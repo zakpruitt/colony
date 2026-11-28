@@ -321,18 +321,29 @@ func _check_call_of_the_wild() -> void:
 		assert_eq(spins[0].source_id, badger, "its own Whirlwind")
 
 
-## On a kill every ally (and beast) is mighty.
+## On a kill every ally and beast is mighty: the near dummy falls to the Ranger's first arrow,
+## after two bites of its mice (the ally stands back, out of reach).
 func _check_pack_howl() -> void:
-	var ally: Combatant = _kit._hero(2)
-	var hero: Combatant = _ranger_holding([&"pack_howl"], {"attack_range": 20.0})
-	var monsters: Array = [_kit._dummy(10, {"max_health": 1}), _kit._dummy(11)]
+	var ally: Combatant = _kit._hero(2, {"move_speed": 0.0})
+	var hero: Combatant = _ranger_holding([&"field_mice", &"pack_howl"], {"attack_range": 20.0})
+	var monsters: Array = [_kit._dummy(10, {"max_health": 27}), _kit._dummy(11)]
 	var battle: Battle = _kit._battle([hero, ally], monsters, 16.0)
 	battle.monsters[0].x = 3.0
-	battle.monsters[1].x = 12.0
-	var events: Array[SimEvent] = _kit._run(battle, 60)
+	battle.monsters[1].x = 8.0
+	var events: Array[SimEvent] = _kit._run(battle, 120)
+	var mice: Array[int] = []
+	for e: SimEvent in _summoned(events, battle, &"field_mouse"):
+		mice.append(e.target_id)
+	assert_eq(mice.size(), 3, "three mice stand")
 	var howl: Array[SimEvent] = _at_use(events, &"pack_howl")
 	assert_false(howl.is_empty(), "Pack Howl answers a kill")
-	assert_eq(_ascending(_given(howl, AbilityEffect.Status.MIGHTY)), [1, 2], "every ally is mighty")
+	var mighty: Array[int] = [1, 2]
+	mighty.append_array(mice)
+	assert_eq(
+		_ascending(_given(howl, AbilityEffect.Status.MIGHTY)),
+		_ascending(mighty),
+		"every ally and beast is mighty"
+	)
 	assert_eq(_lasted(events, AbilityEffect.Status.MIGHTY, 2), ticks_in(5.0), "for 5 s")
 
 
@@ -353,7 +364,7 @@ func _check_marksman() -> void:
 
 	# Piercing Arrow: some hits pierce, 0.8x through armor to the target and the one beside it.
 	var archer: Combatant = _ranger_holding([&"piercing_arrow"], {"attack_range": 20.0})
-	battle = _against(archer, [4.0, 5.0, 8.0], {"armor": 6})
+	battle = _against(archer, [4.0, 4.0 + 1.45, 4.0 + 1.55], {"armor": 6})
 	events = _kit._run(battle, 300)
 	var pierced: Array[SimEvent] = _kit._used(events, &"piercing_arrow")
 	var strikes: int = _kit._of(events, HIT, 1).size() - 2 * pierced.size()
@@ -362,7 +373,11 @@ func _check_marksman() -> void:
 		pierced.size(), strikes, "on some hits, not all: %d of %d" % [pierced.size(), strikes]
 	)
 	landing = _at_use(events, &"piercing_arrow")
-	assert_eq(_ascending(_kit._targets(_kit._of(landing, HIT, 1))), [10, 11], "and the one beside")
+	assert_eq(
+		_ascending(_kit._targets(_kit._of(landing, HIT, 1))),
+		[10, 11],
+		"and the one 1.45 tiles off, not 1.55"
+	)
 	assert_eq(_kit._amounts(_kit._of(landing, HIT, 1)), [8, 8], "for 0.8x, armor or not")
 
 	# Called Shot: the weakest, 2.5x; 5x below 35% health.
@@ -393,15 +408,22 @@ func _check_trapper() -> void:
 	assert_eq(_lasted(events, AbilityEffect.Status.STUNNED, 10), ticks_in(1.5), "for 1.5 s")
 
 	# Net Throw: the furthest and the one beside it slowed for 5 s; not the near one.
-	battle = _against(_ranger_holding([&"net_throw"]), [3.0, 10.0, 11.0])
-	events = _kit._run(battle, 80)
+	battle = _against(_ranger_holding([&"net_throw"]), [3.0, 11.0 - 1.55, 11.0 - 1.45, 11.0])
+	events = []
+	for i: int in 80:
+		events.append_array(_kit._run(battle, 1))
+		if not _given(events, AbilityEffect.Status.SLOWED).is_empty():
+			break
+	var net: CombatStatus = battle.monsters[3].status(AbilityEffect.Status.SLOWED)
+	assert_almost_eq(net.amount if net != null else 0.0, 1.6, 0.001, "slowed by 1.6")
+	events.append_array(_kit._run(battle, 80))
 	landing = _at_use(events, &"net_throw")
 	assert_eq(
 		_ascending(_given(landing, AbilityEffect.Status.SLOWED)),
-		[11, 12],
-		"Net Throw: the furthest and beside"
+		[12, 13],
+		"Net Throw: the furthest and the one 1.45 tiles off, not 1.55"
 	)
-	assert_eq(_lasted(events, AbilityEffect.Status.SLOWED, 12), ticks_in(5.0), "for 5 s")
+	assert_eq(_lasted(events, AbilityEffect.Status.SLOWED, 13), ticks_in(5.0), "for 5 s")
 
 	# Thornfield: every enemy bleeds as the fight starts, for 6 s.
 	battle = _against(_ranger_holding([&"thornfield"]), [3.0, 9.0, 14.0])
@@ -427,8 +449,8 @@ func _check_trapper() -> void:
 	assert_eq(_lasted(events, AbilityEffect.Status.STUNNED, 11), ticks_in(2.0), "held for 2 s")
 	assert_eq(_lasted(events, AbilityEffect.Status.BLEEDING, 11), ticks_in(4.0), "bleeding for 4 s")
 
-	# Deadfall: 3x and a stun within 2 tiles of the nearest.
-	battle = _against(_ranger_holding([&"deadfall"]), [3.0, 4.5, 6.0])
+	# Deadfall: 3x and a stun within 2 tiles of the nearest: at 2.0 hit, at 2.05 not.
+	battle = _against(_ranger_holding([&"deadfall"]), [3.0, 5.0, 5.05])
 	events = _kit._run(battle, 80)
 	landing = _at_use(events, &"deadfall")
 	assert_eq(_ascending(_kit._targets(_kit._of(landing, HIT, 1))), [10, 11], "Deadfall: within 2")
@@ -569,6 +591,7 @@ func test_r7_on_screen() -> void:
 		assert_eq(tally.bars[line].shade, &"pine", "over pine")
 		assert_eq(tally.portraits[line].texture, main.hud.icon(&"rogue"), "the Rogue's picture")
 	_check_beast_drawn(main)
+	_check_ability_lines(main)
 	_check_showcase_beasts()
 	_check_specimen()
 
@@ -611,6 +634,23 @@ func _check_beast_drawn(main: Main) -> void:
 	if mouse != null:
 		assert_eq(mouse._sheet, PixelSheet.load_sheet(PLACEHOLDER_SHEET), "with the placeholder")
 	assert_eq(main.world.summons.colour_of(came.target_id), &"forest", "in the Ranger's colour")
+
+
+## The Ranger's line opened in the tally: its abilities' bars are forest over pine too.
+func _check_ability_lines(main: Main) -> void:
+	var tally: TallyWindow = main.hud.tally
+	var dealt: Callable = func() -> bool:
+		return tally.tally.value(RANGER_ID, Tally.Measure.DAMAGE, Tally.Span.LAST_FIGHT) > 0
+	for i: int in 300:
+		if dealt.call():
+			break
+		_frame(main, 1)
+	tally.open_hero(RANGER_ID)
+	main.hud.advance(STEP)
+	assert_false(tally.ability_lines.is_empty(), "the Ranger's abilities show")
+	for line: Control in tally.ability_lines:
+		var bar: UiBar = line.find_children("*", "UiBar", true, false)[0] as UiBar
+		assert_eq([bar.fill, bar.shade], [&"forest", &"pine"], "an ability's bar in its colours")
 
 
 ## The showcase's Ranger moment: the mice, the hedgehog, the hawk and the badger arrive.

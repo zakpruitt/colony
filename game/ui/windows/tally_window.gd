@@ -325,7 +325,13 @@ func monsters_text(room: float) -> String:
 
 ## [param hero]'s bar colours: its own class's row, else the row of the class it is drawn as.
 static func _bar_colours(hero: Hero) -> Array:
-	return CLASS_BARS.get(hero.class_id, CLASS_BARS.get(hero.def().look(), OTHER_BAR))
+	return CLASS_BARS.get(_bar_class(hero), OTHER_BAR)
+
+
+## The class whose row of [constant CLASS_BARS] colours [param hero]'s bars: its own, else the
+## class it is drawn as.
+static func _bar_class(hero: Hero) -> StringName:
+	return hero.class_id if CLASS_BARS.has(hero.class_id) else hero.def().look()
 
 
 ## A bar [param height] UI pixels tall in the colours of class [param class_id].
@@ -689,7 +695,7 @@ func _refresh_abilities() -> void:
 	# The lines stay from frame to frame and are only filled in again; they are made afresh only
 	# when how many there are, or whose they are, changes (so the window does not refit every
 	# frame).
-	var class_id: StringName = heroes[at].def().look()
+	var class_id: StringName = _bar_class(heroes[at])
 	var whose: String = "%s %s" % [box.get_instance_id(), class_id]
 	if shown.size() != ability_lines.size() or whose != _lines_of:
 		_make_ability_lines(box, shown.size(), class_id)
