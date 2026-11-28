@@ -106,6 +106,9 @@ const CLASS_PATHS: Dictionary[StringName, int] = {
 ## How many times their health the monsters of a class's moment have, so the hero's actions are
 ## seen.
 const CLASS_TOUGHER: int = 6
+## The same for the Ranger's moment, longer still: one fight holds all four beasts arriving and
+## striking, the last called a few seconds in.
+const BEASTS_TOUGHER: int = 12
 ## In the statuses' moment, the statuses on each hero (by place in the party) and on
 ## each monster (by place in the fight; the last also takes any left over), the ability each is
 ## said to come from, and how long each lasts. The fight needs this many monsters at least.
@@ -360,7 +363,10 @@ func _steer() -> void:
 				return
 			_steered[key] = true
 			for monster: Combatant in battle.monsters:
-				monster.max_health = monster.max_health * CLASS_TOUGHER
+				var tougher: int = (
+					BEASTS_TOUGHER if moment() == &"ranger_actions" else CLASS_TOUGHER
+				)
+				monster.max_health = monster.max_health * tougher
 				monster.health = monster.max_health
 		&"statuses":
 			if not _steered.has(key):

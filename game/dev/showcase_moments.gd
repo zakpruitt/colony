@@ -294,7 +294,8 @@ func _stand_up(class_id: StringName) -> void:
 		var made := Hero.new(STAND_IN, Content.hero_class(class_id))
 		made.upgrades = main.simulation.party.upgrades
 		heroes[at] = made
-	main.world._remove(STAND_IN)
+	if main.world.character(STAND_IN) != null:
+		main.world._remove(STAND_IN)
 
 
 ## The party a few steps short of the widest room of its stage that it has not stood in, so the
