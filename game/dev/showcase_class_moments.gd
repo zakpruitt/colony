@@ -15,8 +15,10 @@ const CLASS_STAGE: int = 2
 ## The hero a stand-in takes the place of (the mage): a second cleric while two clerics mend a
 ## wanderer, and in a class's moment a hero of a class the party does not start with.
 const STAND_IN: int = 3
-## The beasts the Ranger's moment waits to see arrive and strike, by their summons' ids.
+## The beasts the Ranger's moment waits to see arrive and strike, and the machines the Tinker's,
+## by their summons' ids.
 const BEASTS: Array[StringName] = [&"field_mouse", &"hedgehog", &"hawk", &"old_badger"]
+const MACHINES: Array[StringName] = [&"gun_turret", &"flame_turret", &"spark_coil", &"siege_cannon"]
 
 ## Set by a watch once its moment has been seen.
 var seen: bool = false
@@ -26,10 +28,10 @@ var _moves_used: Dictionary[StringName, bool] = {}
 var _actions_used: bool = false
 ## The hero a stand-in stands in for, while it does; null otherwise.
 var _stood_down: Hero = null
-## The beasts' moment: the summons seen to arrive (their ids to their kinds), and the kinds seen
+## A summons' moment: the summons seen to arrive (their ids to their kinds), and the kinds seen
 ## striking.
-var _beasts_came: Dictionary[int, StringName] = {}
-var _beasts_struck: Dictionary[StringName, bool] = {}
+var _summons_came: Dictionary[int, StringName] = {}
+var _summons_struck: Dictionary[StringName, bool] = {}
 ## The songs' moment: the actions the singer has used.
 var _songs_sung: Dictionary[StringName, bool] = {}
 
@@ -38,8 +40,8 @@ var _songs_sung: Dictionary[StringName, bool] = {}
 func clear() -> void:
 	_moves_used.clear()
 	_actions_used = false
-	_beasts_came.clear()
-	_beasts_struck.clear()
+	_summons_came.clear()
+	_summons_struck.clear()
 	_songs_sung.clear()
 
 
@@ -102,6 +104,16 @@ func _watch_class(moments: ShowcaseMoments, current: StringName, event: SimEvent
 
 ## The Ranger's moment: seen once each of [constant BEASTS] has arrived and struck.
 func _watch_beasts(moments: ShowcaseMoments, _current: StringName, event: SimEvent) -> void:
+	_watch_summons(moments, BEASTS, event)
+
+
+## The Tinker's moment: seen once each of [constant MACHINES] has arrived and struck.
+func _watch_machines(moments: ShowcaseMoments, _current: StringName, event: SimEvent) -> void:
+	_watch_summons(moments, MACHINES, event)
+
+
+## Seen once a summon of each id in [param wanted] has arrived and struck.
+func _watch_summons(moments: ShowcaseMoments, wanted: Array[StringName], event: SimEvent) -> void:
 	var main: Main = moments.main
 	var battle: Battle = main.simulation.expedition.battle
 	if event == null or battle == null or not main.world.may_animate(event):
@@ -109,10 +121,12 @@ func _watch_beasts(moments: ShowcaseMoments, _current: StringName, event: SimEve
 	if event.kind == SimEvent.Kind.SUMMONED:
 		var summon: Combatant = battle.combatant(event.target_id)
 		if summon != null:
-			_beasts_came[summon.id] = summon.def_id
-	elif event.kind == SimEvent.Kind.HIT and _beasts_came.has(event.source_id):
-		_beasts_struck[_beasts_came[event.source_id]] = true
-	seen = _beasts_struck.size() == BEASTS.size()
+			_summons_came[summon.id] = summon.def_id
+	elif event.kind == SimEvent.Kind.HIT and _summons_came.has(event.source_id):
+		_summons_struck[_summons_came[event.source_id]] = true
+	seen = true
+	for id: StringName in wanted:
+		seen = seen and _summons_struck.has(id)
 
 
 ## The Bard's moment: seen once the singer has used every action of its path, and on one frame

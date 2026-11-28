@@ -55,6 +55,7 @@ const ROWS: Array[Array] = [
 	[&"rogue_actions", "THE ROGUE'S ACTIONS", 1.2, &"class", &"class"],
 	[&"mage_actions", "THE MAGE'S ACTIONS", 1.2, &"class", &"class"],
 	[&"cleric_actions", "THE CLERIC'S ACTIONS", 1.2, &"class", &"class"],
+	[&"tinker_actions", "THE TINKER SETS DOWN ITS MACHINES", 1.5, &"class", &"machines"],
 	[&"bard_actions", "THE BARD SINGS THE PARTY ON", 1.5, &"class", &"songs"],
 	[&"ranger_actions", "THE RANGER CALLS ITS BEASTS", 1.5, &"class", &"beasts"],
 	[&"statuses", "EVERY STATUS, ON A ROW OF FIGHTERS", 2.0, &"class", &"statuses"],
@@ -101,9 +102,10 @@ const CLASS_MOMENTS: Dictionary[StringName, StringName] = {
 	&"cleric_actions": &"cleric",
 	&"ranger_actions": &"ranger",
 	&"bard_actions": &"bard",
+	&"tinker_actions": &"tinker",
 }
 const CLASS_PATHS: Dictionary[StringName, int] = {
-	&"knight": 1, &"rogue": 2, &"mage": 0, &"cleric": 1, &"ranger": 0, &"bard": 0
+	&"knight": 1, &"rogue": 2, &"mage": 0, &"cleric": 1, &"ranger": 0, &"bard": 0, &"tinker": 0
 }
 ## How many times their health the monsters of a class's moment have, so the hero's actions are
 ## seen.
@@ -111,6 +113,9 @@ const CLASS_TOUGHER: int = 6
 ## The same for the Ranger's moment, longer still: one fight holds all four beasts arriving and
 ## striking, the last called a few seconds in.
 const BEASTS_TOUGHER: int = 12
+## The same for the Tinker's moment: its machines are set down one by one, the last some ten
+## seconds in, and it must still find an enemy in its reach.
+const MACHINES_TOUGHER: int = 30
 ## In the statuses' moment, the statuses on each hero (by place in the party) and on
 ## each monster (by place in the fight; the last also takes any left over), the ability each is
 ## said to come from, and how long each lasts. The fight needs this many monsters at least.
@@ -365,9 +370,11 @@ func _steer() -> void:
 				return
 			_steered[key] = true
 			for monster: Combatant in battle.monsters:
-				var tougher: int = (
-					BEASTS_TOUGHER if moment() == &"ranger_actions" else CLASS_TOUGHER
-				)
+				var tougher: int = CLASS_TOUGHER
+				if moment() == &"ranger_actions":
+					tougher = BEASTS_TOUGHER
+				elif moment() == &"tinker_actions":
+					tougher = MACHINES_TOUGHER
 				monster.max_health = monster.max_health * tougher
 				monster.health = monster.max_health
 		&"statuses":

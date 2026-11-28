@@ -76,6 +76,7 @@ Each character has its own main colour, so the party and the monsters read apart
 | `cleric` | `hero` | `silver` hood and robe over `amber` vestments | body, head, arm, weapon (mace) |
 | `ranger` | `hero` | None of its own yet: drawn as the `rogue` (`looks_like`), its tally bar `forest` over `pine`; its beasts are the summons' `placeholder` | (the rogue's) |
 | `bard` | `hero` | None of its own yet: drawn as the `cleric` (`looks_like`), its tally bar `pink` over `plum` | (the cleric's) |
+| `tinker` | `hero` | None of its own yet: drawn as the `knight` (`looks_like`), its tally bar `orange` over `brick`; its machines are the summons' `placeholder` | (the knight's) |
 | `slime` | `monster_small` | `green` | body, eyes |
 | `cave_bat` | `monster_small` | `slate` fur, `plum` wings | wing_back, body, wing |
 | `skeleton` | `monster_small` | `sand` bone, rusty `copper` sword | body, head, arm, weapon |
