@@ -465,9 +465,9 @@ func _check_song_of_return() -> void:
 	var died: Array[int] = []
 	for e: SimEvent in _kit._of(events, SimEvent.Kind.DIED):
 		died.append(e.source_id)
-	assert_gte(died.count(ALLY), 1, "the ally falls: %s" % [died])
+	assert_gte(died.count(ALLY), 2, "the ally falls, is sung up and falls again: %s" % [died])
 	var revived: Array[SimEvent] = _kit._of(events, SimEvent.Kind.REVIVED)
-	assert_eq(revived.size(), 1, "Song of Return: once a fight")
+	assert_eq(revived.size(), 1, "Song of Return: once a fight, not for the second fall")
 	if revived.is_empty():
 		return
 	assert_eq(revived[0].target_id, ALLY, "the fallen ally")
