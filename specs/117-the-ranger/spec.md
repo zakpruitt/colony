@@ -272,6 +272,22 @@ A test that fails for any other reason is a bug in the data or the lane's code.
   for the Bard's), and `game/world/roster_arrivals.gd` (`catch_up` walks a copy of `_leaving`, with a
   test that a stall after a swap prints no error)
 
+## As built (the lead's rulings on the pull request)
+
+- `ColonyTest.add_recruit_class` takes every recruited class in the data out of `Content` until the
+  test ends (setting a chance to 0 does not hide a class from `Roster.still_hidden()`), and
+  `test_112` R7 counts the data's non-starting classes instead of expecting 0.
+- The tally colours a bar, and its ability lines, by the hero's own class when `CLASS_BARS` has a
+  row for it, then by its look (`TallyWindow._bar_class`).
+- The picture specimen shows the four starting classes first, then recruited ones: the Ranger's
+  group follows the Rogue's.
+- The showcase's Ranger moment gives its monsters 12 health (`BEASTS_TOUGHER`) so one fight holds
+  all four beasts; the hero frame reads "Mage" while the Ranger stands in, as for `two_clerics`.
+- `test_018`'s `PASS_LIMIT` is 200 s; `test_096`'s `EXPLORE_HASH` was recorded again (at the
+  Ranger's chance 0 the old hash returns).
+- `RosterArrivals.catch_up` walks a copy of `_leaving`'s keys: freeing its sprites while iterating
+  the typed dictionary errored on a stall after a swap.
+
 ## Open questions
 
 None.

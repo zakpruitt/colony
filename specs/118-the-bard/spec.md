@@ -209,6 +209,16 @@ the whole suite on a scratch copy of `dev` with the Bard's data:
   their `.uid`s, `tests/colony_test.gd` (only if a helper must take a class it does not), and the
   files in "Tests that change"
 - `docs/wiki/index.html`, `docs/style-bible.md` (the cast: the Bard drawn as the Cleric for now)
+- Added once 117 landed: `showcase_moments.gd` stands at 904 of gdlint's 1000 lines, so first move
+  the class moments (`_begin_class`, `_stand_up`, `_watch_class`, `_watch_beasts`,
+  `_watch_statuses` and what only they use) into a new `game/dev/showcase_class_moments.gd` (with
+  its `.uid`), changing nothing they do, then add the Bard's there. A findable Bard moves the same
+  tests a findable Ranger did: `tests/acceptance/test_093_*` (if a cache it compares now finds the
+  Lute), `tests/acceptance/test_096_*` (`EXPLORE_HASH` recorded again only with the evidence 117
+  gave: at the Bard's chance 0 the old hash returns), and `tests/acceptance/test_018_*` only if the
+  pass outgrows `PASS_LIMIT` (200 s). `ColonyTest.add_recruit_class` already sets aside every
+  recruited class in the data. `game/ui/windows/tally_window.gd`'s `_bar_class` needs no change:
+  a `CLASS_BARS` row is enough.
 
 ## Open questions
 
