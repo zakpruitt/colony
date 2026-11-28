@@ -20,10 +20,12 @@ const GATE_KINDS: Array[SimEvent.Kind] = [
 ## no order given, recorded on the code before this spec.
 ## Re-recorded by spec 104, whose quests take longer and are worked by every able hero, and by
 ## spec 117: a cache of this run finds the Ranger's Whistle (at the Ranger's chance 0 the hash was
-## 3549241326, as before).
+## 3549241326, as before), and by spec 118: the Bard's Lute now takes the first share of a cache's
+## roll, so that cache finds another artifact (at the Bard's chance 0 the hash was 3937032468,
+## as before).
 const HASH_SEED: int = 3
 const HASH_TICKS: int = 3000
-const EXPLORE_HASH: int = 3937032468
+const EXPLORE_HASH: int = 386826015
 const SAVED: Array[String] = ["explore", "press_on"]
 const NAMES: Array[String] = ["Explore", "Press on"]
 const LINES: Array[String] = [

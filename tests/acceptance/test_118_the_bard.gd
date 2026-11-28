@@ -633,9 +633,10 @@ func _check_showcase_songs() -> void:
 			on_heroes.has(status), "%s shown on the heroes" % AbilityEffect.Status.keys()[status]
 		)
 	assert_true(sung.has(&"marching_song"), "the Bard sings: %s" % [sung.keys()])
-	assert_eq(
-		showcase.main.simulation.party.heroes[MAGE_PLACE].class_id, &"mage", "the Mage is back"
-	)
+	# The Ranger's moment follows, and its stand-in takes the Bard's place.
+	assert_eq(showcase.moment(), &"ranger_actions", "the Ranger's moment next")
+	var after: StringName = showcase.main.simulation.party.heroes[MAGE_PLACE].class_id
+	assert_ne(after, BARD, "the Bard stands down")
 
 
 ## The picture sheet shows the Bard's group after the Ranger's, wholly on the sheet.
