@@ -219,6 +219,9 @@ the whole suite on a scratch copy of `dev` with the Bard's data:
   pass outgrows `PASS_LIMIT` (200 s). `ColonyTest.add_recruit_class` already sets aside every
   recruited class in the data. `game/ui/windows/tally_window.gd`'s `_bar_class` needs no change:
   a `CLASS_BARS` row is enough.
+- `tests/acceptance/test_095_*` (R1): its gate's cache rolled into the Ranger's share once the
+  Bard's came first; `_at_gate` marks every recruited class's artifact found, so the cache pays as
+  the test expects.
 
 ## Open questions
 
