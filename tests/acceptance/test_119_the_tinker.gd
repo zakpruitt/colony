@@ -132,12 +132,6 @@ static func _strength(battle: Battle, id: int, status: AbilityEffect.Status) -> 
 	return found.amount if found != null else 0.0
 
 
-static func _ascending(list: Array[int]) -> Array[int]:
-	var copy: Array[int] = list.duplicate()
-	copy.sort()
-	return copy
-
-
 ## The SUMMONED events of [param events] that [param id] brought.
 func _came(events: Array[SimEvent], id: StringName) -> Array[SimEvent]:
 	var found: Array[SimEvent] = []
@@ -156,9 +150,18 @@ func _used_by(events: Array[SimEvent], id: StringName, source: int) -> Array[Sim
 	return found
 
 
-## The ids struck by [param source] in [param events].
+## The ids struck by [param source] in [param events], in ascending order.
 func _struck_by(events: Array[SimEvent], source: int) -> Array[int]:
-	return _kit._targets(_kit._of(events, HIT, source))
+	var struck: Array[int] = _kit._targets(_kit._of(events, HIT, source))
+	struck.sort()
+	return struck
+
+
+## Who [param events] put [param status] on, in ascending order.
+func _on_whom(events: Array[SimEvent], status: AbilityEffect.Status) -> Array[int]:
+	var given: Array[int] = _given(events, status)
+	given.sort()
+	return given
 
 
 # --- R1 ------------------------------------------------------------------------
@@ -401,12 +404,12 @@ func _check_spark_coil() -> void:
 	assert_false(arcs.is_empty(), "and arcs")
 	if zaps.size() < 5 or arcs.is_empty():
 		return
-	var nearest: int = _ascending(_kit._targets(zaps)).front()
+	var nearest: int = _kit._targets(zaps).min()
 	assert_eq(nearest, FOE, "the nearest")
 	assert_ne(arcs[0].tick, zaps[3].tick, "not on the fourth zap")
 	assert_lte(arcs[0].tick, zaps[4].tick + 1, "on the fifth")
 	var landing: Array[SimEvent] = _at_use(events, &"overload")
-	assert_eq(_ascending(_struck_by(landing, coil)), [FOE, FOE + 1, FOE + 2], "every enemy")
+	assert_eq(_struck_by(landing, coil), [FOE, FOE + 1, FOE + 2], "every enemy")
 
 
 ## Siege Cannon: heavy shots, and its own Meteor on the furthest enemy and those beside it.
@@ -423,7 +426,7 @@ func _check_siege_cannon() -> void:
 	assert_false(_used_by(events, &"meteor", cannon).is_empty(), "with its own Meteor")
 	var landing: Array[SimEvent] = _at_use(events, &"meteor")
 	assert_eq(
-		_ascending(_struck_by(landing, cannon)),
+		_struck_by(landing, cannon),
 		[FOE + 2, FOE + 3],
 		"the furthest and the one 1.4 tiles off, not 1.6"
 	)
@@ -454,8 +457,8 @@ func _check_overclock() -> void:
 	)
 	events.append_array(_kit._run(battle, 60))
 	assert_eq(
-		_ascending(_given(_at_use(events, &"overclock"), AbilityEffect.Status.HASTED)),
-		_ascending([1, ALLY, decoy]),
+		_on_whom(_at_use(events, &"overclock"), AbilityEffect.Status.HASTED),
+		[1, ALLY, decoy],
 		"every ally and machine"
 	)
 	assert_eq(_lasted(events, AbilityEffect.Status.HASTED, ALLY), ticks_in(5.0), "for 5 s")
@@ -510,7 +513,7 @@ func _check_demolition() -> void:
 	var places: Array = [3.0, 3.0 + 1.45, 3.0 + 1.55]
 	var battle: Battle = _with_ally(_tinker_holding([&"bomb"]), places)
 	var landing: Array[SimEvent] = _at_use(_run_to_use(battle, &"bomb"), &"bomb")
-	assert_eq(_ascending(_struck_by(landing, 1)), [FOE, FOE + 1], "Bomb: the nearest and 1.45 off")
+	assert_eq(_struck_by(landing, 1), [FOE, FOE + 1], "Bomb: the nearest and 1.45 off")
 	assert_eq(_kit._amounts(_kit._of(landing, HIT, 1)), [20, 20], "for 2x")
 
 	# Firebomb: 0.8x on the furthest and those beside it, burning 5 s.
@@ -522,11 +525,9 @@ func _check_demolition() -> void:
 	)
 	events.append_array(_kit._run(battle, 80))
 	landing = _at_use(events, &"firebomb")
-	assert_eq(_ascending(_struck_by(landing, 1)), [FOE + 2, FOE + 3], "Firebomb: the furthest")
+	assert_eq(_struck_by(landing, 1), [FOE + 2, FOE + 3], "Firebomb: the furthest")
 	assert_eq(_kit._amounts(_kit._of(landing, HIT, 1)), [8, 8], "for 0.8x")
-	assert_eq(
-		_ascending(_given(landing, AbilityEffect.Status.BURNING)), [FOE + 2, FOE + 3], "burning"
-	)
+	assert_eq(_on_whom(landing, AbilityEffect.Status.BURNING), [FOE + 2, FOE + 3], "burning")
 	assert_eq(_lasted(events, AbilityEffect.Status.BURNING, FOE + 3), ticks_in(5.0), "for 5 s")
 
 	# Concussion Charge: 1.5x and stunned 2 s within 2 tiles of the nearest, not 2.5.
@@ -534,9 +535,9 @@ func _check_demolition() -> void:
 	events = _run_to_use(battle, &"concussion_charge")
 	events.append_array(_kit._run(battle, 40))
 	landing = _at_use(events, &"concussion_charge")
-	assert_eq(_ascending(_struck_by(landing, 1)), [FOE, FOE + 1], "Concussion Charge: within 2")
+	assert_eq(_struck_by(landing, 1), [FOE, FOE + 1], "Concussion Charge: within 2")
 	assert_eq(_kit._amounts(_kit._of(landing, HIT, 1)), [15, 15], "for 1.5x")
-	assert_eq(_ascending(_given(landing, AbilityEffect.Status.STUNNED)), [FOE, FOE + 1], "stunned")
+	assert_eq(_on_whom(landing, AbilityEffect.Status.STUNNED), [FOE, FOE + 1], "stunned")
 	assert_eq(_lasted(events, AbilityEffect.Status.STUNNED, FOE + 1), ticks_in(2.0), "for 2 s")
 
 	# Powder Keg: every enemy 3.5x and burning 5 s.
@@ -548,9 +549,9 @@ func _check_demolition() -> void:
 	events.append_array(_kit._run(battle, 80))
 	landing = _at_use(events, &"powder_keg")
 	var every: Array[int] = [FOE, FOE + 1, FOE + 2]
-	assert_eq(_ascending(_struck_by(landing, 1)), every, "Powder Keg: every enemy")
+	assert_eq(_struck_by(landing, 1), every, "Powder Keg: every enemy")
 	assert_eq(_kit._amounts(_kit._of(landing, HIT, 1)), [35, 35, 35], "for 3.5x")
-	assert_eq(_ascending(_given(landing, AbilityEffect.Status.BURNING)), every, "burning")
+	assert_eq(_on_whom(landing, AbilityEffect.Status.BURNING), every, "burning")
 	assert_eq(_lasted(events, AbilityEffect.Status.BURNING, FOE + 1), ticks_in(5.0), "for 5 s")
 
 
@@ -567,7 +568,9 @@ func _check_chain_reaction() -> void:
 	for e: SimEvent in _kit._of(landing, HIT, 1):
 		if e.target_id != FOE:
 			blast.append(e)
-	assert_eq(_ascending(_kit._targets(blast)), [FOE + 1, FOE + 2], "every enemy left")
+	var left: Array[int] = _kit._targets(blast)
+	left.sort()
+	assert_eq(left, [FOE + 1, FOE + 2], "every enemy left")
 	assert_eq(_kit._amounts(blast), [8, 8], "for 0.8x")
 
 
@@ -595,8 +598,8 @@ func _check_gadgets() -> void:
 	events.append_array(_kit._run(battle, 80))
 	landing = _at_use(events, &"flash_powder")
 	var every: Array[int] = [FOE, FOE + 1, FOE + 2]
-	assert_eq(_ascending(_given(landing, AbilityEffect.Status.STUNNED)), every, "Flash: stunned")
-	assert_eq(_ascending(_given(landing, AbilityEffect.Status.WEAKENED)), every, "and weakened")
+	assert_eq(_on_whom(landing, AbilityEffect.Status.STUNNED), every, "Flash: stunned")
+	assert_eq(_on_whom(landing, AbilityEffect.Status.WEAKENED), every, "and weakened")
 	assert_eq(_lasted(events, AbilityEffect.Status.STUNNED, FOE + 1), ticks_in(1.5), "for 1.5 s")
 	assert_eq(_lasted(events, AbilityEffect.Status.WEAKENED, FOE + 1), ticks_in(5.0), "for 5 s")
 
