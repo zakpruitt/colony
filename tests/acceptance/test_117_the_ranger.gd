@@ -105,7 +105,7 @@ func _lasted(events: Array[SimEvent], status: AbilityEffect.Status, target: int)
 	return -1
 
 
-static func _sorted(list: Array[int]) -> Array[int]:
+static func _ascending(list: Array[int]) -> Array[int]:
 	var copy: Array[int] = list.duplicate()
 	copy.sort()
 	return copy
@@ -244,7 +244,9 @@ func _check_field_mice() -> void:
 	for e: SimEvent in _kit._of(events, SimEvent.Kind.SUMMON_ENDED):
 		if e.amount == BattleSummons.Ended.REPLACED:
 			replaced.append(e.source_id)
-	assert_eq(_sorted(replaced.slice(0, 3)), _sorted(first), "the second use replaces the oldest")
+	assert_eq(
+		_ascending(replaced.slice(0, 3)), _ascending(first), "the second use replaces the oldest"
+	)
 	var mice: int = 0
 	for summon: Combatant in battle.summons:
 		if summon.def_id == &"field_mouse":
@@ -311,7 +313,7 @@ func _check_call_of_the_wild() -> void:
 	var mighty: Array[int] = _given(
 		_at_use(events, &"call_of_the_wild"), AbilityEffect.Status.MIGHTY
 	)
-	assert_eq(_sorted(mighty), [1, badger], "the might on the Ranger and its badger")
+	assert_eq(_ascending(mighty), [1, badger], "the might on the Ranger and its badger")
 	assert_eq(_lasted(events, AbilityEffect.Status.MIGHTY, 1), ticks_in(8.0), "for 8 s")
 	var spins: Array[SimEvent] = _kit._used(events, &"whirlwind")
 	assert_false(spins.is_empty(), "the badger spins")
@@ -330,7 +332,7 @@ func _check_pack_howl() -> void:
 	var events: Array[SimEvent] = _kit._run(battle, 60)
 	var howl: Array[SimEvent] = _at_use(events, &"pack_howl")
 	assert_false(howl.is_empty(), "Pack Howl answers a kill")
-	assert_eq(_sorted(_given(howl, AbilityEffect.Status.MIGHTY)), [1, 2], "every ally is mighty")
+	assert_eq(_ascending(_given(howl, AbilityEffect.Status.MIGHTY)), [1, 2], "every ally is mighty")
 	assert_eq(_lasted(events, AbilityEffect.Status.MIGHTY, 2), ticks_in(5.0), "for 5 s")
 
 
@@ -360,7 +362,7 @@ func _check_marksman() -> void:
 		pierced.size(), strikes, "on some hits, not all: %d of %d" % [pierced.size(), strikes]
 	)
 	landing = _at_use(events, &"piercing_arrow")
-	assert_eq(_sorted(_kit._targets(_kit._of(landing, HIT, 1))), [10, 11], "and the one beside")
+	assert_eq(_ascending(_kit._targets(_kit._of(landing, HIT, 1))), [10, 11], "and the one beside")
 	assert_eq(_kit._amounts(_kit._of(landing, HIT, 1)), [8, 8], "for 0.8x, armor or not")
 
 	# Called Shot: the weakest, 2.5x; 5x below 35% health.
@@ -395,7 +397,7 @@ func _check_trapper() -> void:
 	events = _kit._run(battle, 80)
 	landing = _at_use(events, &"net_throw")
 	assert_eq(
-		_sorted(_given(landing, AbilityEffect.Status.SLOWED)),
+		_ascending(_given(landing, AbilityEffect.Status.SLOWED)),
 		[11, 12],
 		"Net Throw: the furthest and beside"
 	)
@@ -406,7 +408,7 @@ func _check_trapper() -> void:
 	events = _kit._run(battle, 80)
 	landing = _at_use(events, &"thornfield")
 	assert_eq(
-		_sorted(_given(landing, AbilityEffect.Status.BLEEDING)),
+		_ascending(_given(landing, AbilityEffect.Status.BLEEDING)),
 		[10, 11, 12],
 		"Thornfield: every enemy"
 	)
@@ -417,11 +419,11 @@ func _check_trapper() -> void:
 	events = _kit._run(battle, 80)
 	landing = _at_use(events, &"bramble_pit")
 	assert_eq(
-		_sorted(_given(landing, AbilityEffect.Status.STUNNED)),
+		_ascending(_given(landing, AbilityEffect.Status.STUNNED)),
 		[10, 11],
 		"Bramble Pit: held, not 2 tiles off"
 	)
-	assert_eq(_sorted(_given(landing, AbilityEffect.Status.BLEEDING)), [10, 11], "and bleeding")
+	assert_eq(_ascending(_given(landing, AbilityEffect.Status.BLEEDING)), [10, 11], "and bleeding")
 	assert_eq(_lasted(events, AbilityEffect.Status.STUNNED, 11), ticks_in(2.0), "held for 2 s")
 	assert_eq(_lasted(events, AbilityEffect.Status.BLEEDING, 11), ticks_in(4.0), "bleeding for 4 s")
 
@@ -429,9 +431,9 @@ func _check_trapper() -> void:
 	battle = _against(_ranger_holding([&"deadfall"]), [3.0, 4.5, 6.0])
 	events = _kit._run(battle, 80)
 	landing = _at_use(events, &"deadfall")
-	assert_eq(_sorted(_kit._targets(_kit._of(landing, HIT, 1))), [10, 11], "Deadfall: within 2")
+	assert_eq(_ascending(_kit._targets(_kit._of(landing, HIT, 1))), [10, 11], "Deadfall: within 2")
 	assert_eq(_kit._amounts(_kit._of(landing, HIT, 1)), [30, 30], "for 3x")
-	assert_eq(_sorted(_given(landing, AbilityEffect.Status.STUNNED)), [10, 11], "and stunned")
+	assert_eq(_ascending(_given(landing, AbilityEffect.Status.STUNNED)), [10, 11], "and stunned")
 	assert_eq(_lasted(events, AbilityEffect.Status.STUNNED, 10), ticks_in(2.0), "for 2 s")
 
 
