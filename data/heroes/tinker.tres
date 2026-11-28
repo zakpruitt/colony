@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="HeroClassDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/hero_class_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tinker"
+display_name = "Tinker"
+role = 2
+max_health = 50
+damage = 6
+armor = 2
+attack_interval = 1.2
+windup = 0.4
+attack_range = 5.0
+move_speed = 2.5
+crit_chance = 0.05
+heal_power = 0
+health_per_level = 7
+damage_per_level = 2
+microskills = Array[StringName]([&"lockpicker"])
+microskill_levels = Array[int]([3])
+artifact_name = "Tinker's Wrench"
+artifact_picture = &"tinkers_wrench"
+artifact_chance = 0.05
+recruit_gold = 800
+recruit_resource = &"old_bones"
+recruit_resource_count = 30
+looks_like = &"knight"
