@@ -565,7 +565,11 @@ func _pay_once(area_id: StringName, stage: int, rank: int) -> int:
 	var done: Callable = func() -> bool: return not SidePathRules.is_full(e, stage, 0)
 	for event: SimEvent in _events_until(sim, done, 1200):
 		var mine: bool = event.tick == sim.tick
-		if mine and event.kind in [SimEvent.Kind.LEVEL_UP, SimEvent.Kind.TALENT_POINT_GAINED]:
+		# A class's artifact the cache may also hold is not its payment.
+		var aside: Array[SimEvent.Kind] = [
+			SimEvent.Kind.LEVEL_UP, SimEvent.Kind.TALENT_POINT_GAINED, SimEvent.Kind.ARTIFACT_FOUND
+		]
+		if mine and event.kind in aside:
 			continue
 		if mine and event.kind != SimEvent.Kind.MICROSKILL_LEARNED:
 			told.append(event)

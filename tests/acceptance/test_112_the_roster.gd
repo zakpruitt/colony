@@ -619,7 +619,8 @@ func test_r7_nothing_changes() -> void:
 	assert_true(sim.party.bench.is_empty(), "nobody benched")
 	assert_true(sim.party.artifacts.is_empty(), "no artifact found")
 	assert_eq(sim.party.roster(), sim.party.heroes, "the colony is the four")
-	assert_eq(sim.roster.still_hidden(), 0, "no class to find in the data")
+	var to_find: int = Content.hero_class_ids().size() - Party.STARTING_CLASSES.size()
+	assert_eq(sim.roster.still_hidden(), to_find, "every class to find is still hidden")
 
 	var recorded: Dictionary = load("res://tests/acceptance/test_016_camp_upgrades.gd").get(
 		"RECORDED_HASHES"

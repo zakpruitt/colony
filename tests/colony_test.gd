@@ -53,11 +53,14 @@ const RECRUIT_CLASS: StringName = &"test_recruit"
 var _saved_paths: Array[String] = []
 ## True while [constant RECRUIT_CLASS] is among the classes the data has.
 var _recruit_added: bool = false
+## The data's own recruited classes [method add_recruit_class] took out, put back after the test.
+var _hidden_classes: Dictionary[StringName, HeroClassDef] = {}
 
 
 func after_each() -> void:
 	_delete_saved_files()
 	_remove_recruit_class()
+	_restore_hidden_classes()
 
 
 ## Also after the last test: a Main with a save store saves again when GUT frees it, which is
@@ -65,6 +68,7 @@ func after_each() -> void:
 func after_all() -> void:
 	_delete_saved_files()
 	_remove_recruit_class()
+	_restore_hidden_classes()
 
 
 # --- Input ---------------------------------------------------------------------
@@ -378,10 +382,16 @@ func _full_party(standing: StringName = &"") -> Simulation:
 ## Puts a class that can be recruited among the classes the data has, until the test ends: a copy
 ## of the Knight under the id [constant RECRUIT_CLASS], its artifact the Test Whistle at chance
 ## 0.12, priced 300 gold and 40 glowcaps, looking like the Knight, with a copy of the Knight's
-## talent tree. Returns its id.
+## talent tree. Until the test ends it is the only class to find: the data's own recruited
+## classes are taken out. Returns its id.
 func add_recruit_class() -> StringName:
 	if _recruit_added:
 		return RECRUIT_CLASS
+	for class_id: StringName in Content.hero_class_ids():
+		if not Party.STARTING_CLASSES.has(class_id):
+			_hidden_classes[class_id] = Content.hero_class(class_id)
+	for class_id: StringName in _hidden_classes:
+		_put_content(Content.Kind.HEROES, class_id, null)
 	var def: HeroClassDef = Content.hero_class(&"knight").duplicate() as HeroClassDef
 	def.id = RECRUIT_CLASS
 	def.display_name = "Test Recruit"
@@ -406,6 +416,13 @@ func _remove_recruit_class() -> void:
 	_recruit_added = false
 	_put_content(Content.Kind.HEROES, RECRUIT_CLASS, null)
 	_put_content(Content.Kind.TALENTS, RECRUIT_CLASS, null)
+
+
+## Puts back the classes [method add_recruit_class] took out of the data.
+func _restore_hidden_classes() -> void:
+	for class_id: StringName in _hidden_classes:
+		_put_content(Content.Kind.HEROES, class_id, _hidden_classes[class_id])
+	_hidden_classes.clear()
 
 
 ## Adds [param def] to [param kind] under [param key], or with null takes the key out; the kind's
