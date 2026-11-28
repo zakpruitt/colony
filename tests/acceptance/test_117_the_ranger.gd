@@ -512,10 +512,25 @@ func _ranger_down() -> Main:
 	for i: int in SETTLE_FRAMES:
 		_frame(main)
 	sim.roster.swap(RANGER_ID, MAGE_ID)
-	for i: int in SETTLE_FRAMES:
-		_frame(main)
+	_frame(main)
 	main.hud.advance(STEP)
 	return main
+
+
+## A stall heard while a swapped-out hero still fades ends its fade at once, with no error.
+func test_r7_a_stall_after_a_swap() -> void:
+	_frame_parts = [&"effects", &"hud"]
+	var main: Main = _ranger_down()
+	var sim: Simulation = main.simulation
+	var leaving: CharacterSprite = main.world.character(RANGER_ID)
+	assert_not_null(sim.party.hero(RANGER_ID), "the Ranger went down")
+	sim.roster.swap(MAGE_ID, RANGER_ID)
+	_frame(main)
+	assert_true(is_instance_valid(leaving), "the Ranger's sprite fades")
+	_frame(main, World.STALL_TICKS + 5)
+	assert_true(main.world.catching_up(), "a stalled frame")
+	assert_false(is_instance_valid(leaving), "its fade ended at once")
+	assert_not_null(main.world.character(MAGE_ID), "the Mage is drawn")
 
 
 func test_r7_on_screen() -> void:
