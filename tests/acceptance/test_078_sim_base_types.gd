@@ -89,7 +89,7 @@ func _aimable(battle: Battle, c: Combatant) -> Array[Combatant]:
 	var shut: Array[Combatant] = []
 	var enemies: Array[Combatant] = battle.monsters
 	if c.team == Combatant.Team.MONSTERS:
-		enemies = battle.heroes
+		enemies = battle.heroes + battle.summons  # a summon is aimed at as a hero is (spec 115)
 	for enemy: Combatant in enemies:
 		if enemy.is_alive():
 			if enemy.has_status(AbilityEffect.Status.UNTOUCHABLE):
@@ -105,7 +105,7 @@ func _nearest(battle: Battle, c: Combatant) -> Combatant:
 	var enemies: Array[Combatant] = battle.monsters
 	if c.team == Combatant.Team.MONSTERS:
 		allies = battle.monsters
-		enemies = battle.heroes
+		enemies = battle.heroes + battle.summons
 	var reach: float = c.attack_range + Battle.MIN_SPACING * (allies.size() - 1) + Battle.EPSILON
 	var found: Combatant = null
 	var best: float = INF

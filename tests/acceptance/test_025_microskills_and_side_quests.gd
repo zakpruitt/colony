@@ -12,6 +12,9 @@ const MICROSKILLS: Array = [
 	[&"runereader", &"mage", 4, "Reads old runes"],
 	[&"trapspotter", &"rogue", 6, "Sees a trap before it sees you"],
 ]
+## The classes that are recruited, not started with, and the microskill each learns at a level
+## (spec 117): [microskill, class, level].
+const RECRUITED_LEARNERS: Array = [[&"trapspotter", &"ranger", 4]]
 ## [quest, microskill, reward, kills worth, share of max health lost when it springs].
 const QUESTS: Array = [
 	[&"locked_chest", &"lockpicker", QuestDef.Reward.GOLD, 3.0, 0.0],
@@ -119,12 +122,23 @@ func test_r1_microskills() -> void:
 		var class_def: HeroClassDef = Content.hero_class(class_id)
 		assert_eq(class_def.validate(), PackedStringArray(), "%s is valid" % class_id)
 		var expected: Array[StringName] = []
-		for row: Array in MICROSKILLS:
+		for row: Array in MICROSKILLS + RECRUITED_LEARNERS:
 			var learner: StringName = row[1]
 			var id: StringName = row[0]
 			if learner == class_id:
 				expected.append(id)
 		assert_eq(class_def.microskills, expected, "%s's list" % class_id)
+	for row: Array in RECRUITED_LEARNERS:
+		var skill: StringName = row[0]
+		var learner: StringName = row[1]
+		var class_def: HeroClassDef = Content.hero_class(learner)
+		var at: int = class_def.microskills.find(skill)
+		var level: int = row[2]
+		assert_eq(
+			class_def.microskill_levels[at] if at >= 0 else -1,
+			level,
+			"%s learns %s at %d" % [learner, skill, level]
+		)
 
 	# A hero has one exactly from its level.
 	var party := Party.new()

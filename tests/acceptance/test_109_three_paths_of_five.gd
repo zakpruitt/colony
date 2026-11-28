@@ -142,7 +142,7 @@ func _broken(class_id: StringName) -> TalentTreeDef:
 
 
 func test_r1_three_paths_of_five() -> void:
-	assert_eq(Content.ability_ids().size(), 60, "60 abilities under data/abilities")
+	assert_eq(Content.ability_ids().size(), 75, "75 abilities under data/abilities (spec 117: 15)")
 	for id: StringName in Content.ability_ids():
 		assert_eq(Content.ability(id).validate(), PackedStringArray(), "%s validates" % id)
 	for id: StringName in NEW_ABILITIES:
@@ -175,6 +175,13 @@ func test_r1_three_paths_of_five() -> void:
 		assert_null(tree.path(3), "no fourth path")
 		assert_null(tree.path(-1), "nor one before the first")
 	assert_eq(TalentTreeDef.TIERS, [1, 2, 2, 3, 4] as Array[int], "one, two, one and one a tier")
+	# Every class's tree counts, the recruited classes' too (spec 117).
+	for class_id: StringName in Content.hero_class_ids():
+		if CLASSES.has(class_id) or _tree(class_id) == null:
+			continue
+		for each: SkillPathDef in _tree(class_id).paths:
+			for node: StringName in each.nodes:
+				trees_of[node] = trees_of.get(node, 0) + 1
 	for id: StringName in Content.ability_ids():
 		var trees: int = trees_of.get(id, 0)
 		assert_eq(trees, 1, "%s is a node of exactly one tree" % id)
