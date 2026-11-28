@@ -11,15 +11,17 @@ extends Node
 
 ## UI pixels round the sheet, between cells, between groups and under a group's heading.
 const MARGIN: float = 12.0
-const CELL_GAP: float = 8.0
+const CELL_GAP: float = 6.0
 const GROUP_GAP: float = 20.0
-const ROW_GAP: float = 8.0
+const ROW_GAP: float = 6.0
 ## Seconds between two bursts on the sample slot.
 const BURST_EVERY: float = 1.5
 ## The small states shown beside the large owned one.
 const SMALL_STATES: Array[UiIcon.State] = [
 	UiIcon.State.READY, UiIcon.State.LOCKED, UiIcon.State.CLOSED
 ]
+## How many small states stand side by side before the next row of them.
+const SMALL_COLUMNS: int = 2
 
 ## The UI layer the sheet is drawn on.
 var ui: UiRoot
@@ -81,9 +83,9 @@ func lay_out() -> void:
 		_groups.append(heading)
 		at.x += block.size.x + GROUP_GAP
 		line_height = maxf(line_height, block.size.y)
-	# The burst and the banner take the room right of the last row of groups.
-	var left: float = at.x
-	var top: float = at.y
+	# The burst and the banner take the room under the groups.
+	var left: float = MARGIN
+	var top: float = at.y + line_height + ROW_GAP
 	_sample = UiIcon.new(&"fireball")
 	_sample.position = Vector2(left + 20.0, top + 24.0)
 	_sheet.add_child(_sample)
@@ -190,14 +192,23 @@ func _cell(id: StringName) -> Control:
 	var large := UiIcon.new(id)
 	cell.add_child(large)
 	shown.append(large)
-	var x: float = large.size.x + 3.0
-	for state: UiIcon.State in SMALL_STATES:
+	# The small states two to a row beside the large one, so a class's fifteen fit one line.
+	var left: float = large.size.x + 3.0
+	var right: float = left
+	for i: int in SMALL_STATES.size():
 		var small := UiIcon.new(id, false)
-		small.show_state(state)
-		small.position = Vector2(x, floorf((large.size.y - small.size.y) / 2.0))
+		small.show_state(SMALL_STATES[i])
+		var rows: int = ceili(SMALL_STATES.size() / float(SMALL_COLUMNS))
+		var top: float = floorf((large.size.y - rows * (small.size.y + 2.0) + 2.0) / 2.0)
+		var column: int = i % SMALL_COLUMNS
+		var row: int = floori(i / float(SMALL_COLUMNS))
+		small.position = Vector2(
+			left + column * (small.size.x + 2.0), top + row * (small.size.y + 2.0)
+		)
 		cell.add_child(small)
 		shown.append(small)
-		x += small.size.x + 2.0
+		right = maxf(right, small.position.x + small.size.x + 2.0)
+	var x: float = right
 	_icons[id] = shown
 	var label: Label = WindowText.label("Name", _display_name(id), &"silver")
 	label.position = Vector2(0, large.size.y + 1.0)
