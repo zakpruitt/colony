@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 1
+radius = 2.0
+does = 0
+multiplier = 3.0
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 1
+radius = 2.0
+does = 4
+status = 0
+seconds = 2.0
+amount = 0.0
+
+[resource]
+script = ExtResource("1")
+id = &"deadfall"
+display_name = "Deadfall"
+description = "Drops a deadfall on the nearest enemy: 3x damage to it and those beside it, stunned for 2 s. Every 25 s."
+move = &"channel"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2")])
+cooldown = 25.0
+windup = 0.6
+ready_at_start = true
+anywhere = true

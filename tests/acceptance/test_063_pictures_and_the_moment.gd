@@ -495,9 +495,12 @@ func test_r9_a_sheet_to_look_at() -> void:
 	add_child_autofree(specimen)
 	specimen.ui.set_room_for_test(ROOM_LARGE)
 	specimen.lay_out()
+	# The four a new game starts with, then the recruited classes (spec 117).
 	var groups: Array[String] = []
-	for class_id: StringName in Content.hero_class_ids():
-		groups.append(Content.hero_class(class_id).display_name)
+	for starting: bool in [true, false]:
+		for class_id: StringName in Content.hero_class_ids():
+			if Party.STARTING_CLASSES.has(class_id) == starting:
+				groups.append(Content.hero_class(class_id).display_name)
 	groups.append_array(["Upgrades", "Paragon", "Skills"])
 	assert_eq(specimen.group_names(), groups, "grouped by class, upgrades, paragon and skills")
 	var room := Rect2(Vector2.ZERO, Vector2(ROOM_LARGE))

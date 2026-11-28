@@ -117,8 +117,11 @@ func test_r1_shipped_content_is_valid() -> void:
 		&"mage": HeroClassDef.Role.RANGED,
 		&"cleric": HeroClassDef.Role.HEALER,
 	}
+	# The four a new game starts with, among every class (spec 117 adds one that is recruited).
 	var hero_ids: Array[StringName] = Content.hero_class_ids()
-	assert_eq(hero_ids.size(), 4, "four hero classes: %s" % [hero_ids])
+	assert_eq(Party.STARTING_CLASSES.size(), 4, "four starting classes")
+	for id: StringName in Party.STARTING_CLASSES:
+		assert_true(hero_roles.has(id), "%s starts" % id)
 	for id: StringName in hero_roles:
 		assert_has(hero_ids, id)
 		var def: HeroClassDef = Content.hero_class(id)

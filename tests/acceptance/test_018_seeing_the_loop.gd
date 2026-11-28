@@ -6,8 +6,9 @@ const FRAME: float = 1.0 / 30.0
 const SEED: int = 1
 const KNIGHT: int = 1
 ## The showcase's pass must end within this many seconds (90 at first; raised for spec 056's class
-## and status moments, which the lead allowed).
-const PASS_LIMIT: float = 180.0
+## and status moments, which the lead allowed, and by 20 for spec 117's Ranger moment, about 11,
+## with room for the Bard's).
+const PASS_LIMIT: float = 200.0
 const SHOWCASE_SCENE: String = "res://game/dev/showcase.tscn"
 
 # --- R1 ------------------------------------------------------------------------

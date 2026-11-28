@@ -44,6 +44,7 @@ const CLASS_BARS: Dictionary[StringName, Array] = {
 	&"rogue": [&"orchid", &"plum"],
 	&"mage": [&"blue", &"navy"],
 	&"cleric": [&"amber", &"copper"],
+	&"ranger": [&"forest", &"pine"],
 }
 const OTHER_BAR: Array[StringName] = [&"silver", &"steel"]
 ## The most ability lines an open hero shows; past it, the smallest are summed as "Others".
@@ -322,6 +323,17 @@ func monsters_text(room: float) -> String:
 	return text if UiText.width(text) <= room else fallback
 
 
+## [param hero]'s bar colours: its own class's row, else the row of the class it is drawn as.
+static func _bar_colours(hero: Hero) -> Array:
+	return CLASS_BARS.get(_bar_class(hero), OTHER_BAR)
+
+
+## The class whose row of [constant CLASS_BARS] colours [param hero]'s bars: its own, else the
+## class it is drawn as.
+static func _bar_class(hero: Hero) -> StringName:
+	return hero.class_id if CLASS_BARS.has(hero.class_id) else hero.def().look()
+
+
 ## A bar [param height] UI pixels tall in the colours of class [param class_id].
 static func class_bar(class_id: StringName, height: int) -> UiBar:
 	var colours: Array = CLASS_BARS.get(class_id, OTHER_BAR)
@@ -483,7 +495,7 @@ func _follow_party() -> void:
 		hero_lines[i].name = "Hero%d" % hero.id
 		portraits[i].texture = _portrait(hero, icons)
 		_names[i].text = hero.def().display_name
-		var colours: Array = CLASS_BARS.get(hero.def().look(), OTHER_BAR)
+		var colours: Array = _bar_colours(hero)
 		bars[i].fill = colours[0]
 		bars[i].shade = colours[1]
 		_eased[i].snap(0.0)
@@ -546,7 +558,10 @@ func _build_hero(hero: Hero, icons: PixelSheet) -> void:
 	share.custom_minimum_size.x = UiText.width("100%")
 	text.add_child(share)
 	share_labels.append(share)
-	var bar: UiBar = class_bar(hero.def().look(), BAR_HEIGHT)
+	var colours: Array = _bar_colours(hero)
+	var fill: StringName = colours[0]
+	var shade: StringName = colours[1]
+	var bar := UiBar.new(fill, shade, BAR_HEIGHT)
 	column.add_child(bar)
 	bars.append(bar)
 	_eased.append(EasedValue.new(HeroFrameView.EASE_SECONDS))
@@ -680,7 +695,7 @@ func _refresh_abilities() -> void:
 	# The lines stay from frame to frame and are only filled in again; they are made afresh only
 	# when how many there are, or whose they are, changes (so the window does not refit every
 	# frame).
-	var class_id: StringName = heroes[at].def().look()
+	var class_id: StringName = _bar_class(heroes[at])
 	var whose: String = "%s %s" % [box.get_instance_id(), class_id]
 	if shown.size() != ability_lines.size() or whose != _lines_of:
 		_make_ability_lines(box, shown.size(), class_id)

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 1
+radius = 1.5
+does = 0
+multiplier = 0.8
+ignores_armor = true
+
+[resource]
+script = ExtResource("1")
+id = &"piercing_arrow"
+display_name = "Piercing Arrow"
+description = "A hit has a 40% chance to pierce: 0.8x damage through armor to the target and those beside it."
+move = &"flourish"
+kind = 1
+effects = Array[ExtResource("2")]([SubResource("effect_1")])
+trigger = 1
+chance = 0.4

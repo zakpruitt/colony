@@ -106,10 +106,12 @@ func catch_up() -> void:
 	_arriving.clear()
 	_lines.clear()
 	_departing.clear()
-	for sprite: CharacterSprite in _leaving:
+	# A copy of the keys: a typed dictionary cannot step on past a key that has been freed.
+	var leaving: Array = _leaving.keys()
+	_leaving.clear()
+	for sprite: CharacterSprite in leaving:
 		sprite.get_parent().remove_child(sprite)
 		sprite.free()
-	_leaving.clear()
 
 
 func _on_sim_event(event: SimEvent) -> void:

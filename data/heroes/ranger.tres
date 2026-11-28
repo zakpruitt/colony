@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="HeroClassDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/hero_class_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ranger"
+display_name = "Ranger"
+role = 2
+max_health = 55
+damage = 7
+armor = 1
+attack_interval = 1.1
+windup = 0.3
+attack_range = 6.0
+move_speed = 3.0
+crit_chance = 0.1
+heal_power = 0
+health_per_level = 7
+damage_per_level = 2
+microskills = Array[StringName]([&"trapspotter"])
+microskill_levels = Array[int]([4])
+artifact_name = "Ranger's Whistle"
+artifact_picture = &"rangers_whistle"
+artifact_chance = 0.08
+recruit_gold = 300
+recruit_resource = &"glowcaps"
+recruit_resource_count = 40
+looks_like = &"rogue"

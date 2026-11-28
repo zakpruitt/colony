@@ -32,6 +32,19 @@ const PATH_FIGHT: StringName = &"bone_lord"
 const PATH_FIGHT_LEVEL: int = 15
 const PATH_PARTY_LEVEL: int = 14
 const PATH_SEEDS: int = 5
+## The Mage's place in a new party's four (formation order), where a stand-in goes.
+const MAGE_PLACE: int = 2
+## Every ability seen in play: how long one must have been held to count, and how often an action
+## must have been used by then (a passive must have fired once).
+const HELD_MINUTES: int = 10
+const ACTION_USES: int = 5
+## The full party's play: level 30, every node, from Mossy Hollow stage 18, with the camp upgrades
+## that `dev.py sim --seed=1 --minutes=120 --buy-upgrades --spend-talents --winding` bought.
+const FULL_LEVEL: int = 30
+const FULL_STAGE: int = 18
+const FULL_UPGRADES: Dictionary = {
+	"fat_purse": 3, "field_medicine": 10, "quick_march": 10, "sharp_blades": 3, "stout_armor": 3
+}
 
 ## The class [method add_recruit_class] adds, a copy of the Knight that can be recruited.
 const RECRUIT_CLASS: StringName = &"test_recruit"
@@ -40,11 +53,14 @@ const RECRUIT_CLASS: StringName = &"test_recruit"
 var _saved_paths: Array[String] = []
 ## True while [constant RECRUIT_CLASS] is among the classes the data has.
 var _recruit_added: bool = false
+## The data's own recruited classes [method add_recruit_class] took out, put back after the test.
+var _hidden_classes: Dictionary[StringName, HeroClassDef] = {}
 
 
 func after_each() -> void:
 	_delete_saved_files()
 	_remove_recruit_class()
+	_restore_hidden_classes()
 
 
 ## Also after the last test: a Main with a save store saves again when GUT frees it, which is
@@ -52,6 +68,7 @@ func after_each() -> void:
 func after_all() -> void:
 	_delete_saved_files()
 	_remove_recruit_class()
+	_restore_hidden_classes()
 
 
 # --- Input ---------------------------------------------------------------------
@@ -223,11 +240,13 @@ func _check_king_sooner() -> void:
 
 ## Wins out of [constant PATH_SEEDS] against [constant PATH_FIGHT], with [param class_id]'s hero
 ## holding the five nodes of path [param path] and nothing else (no one, if [param class_id] is
-## empty).
-func _path_wins(class_id: StringName, path: int) -> int:
+## empty). With [param standing] a hero of that class stands in the Mage's place.
+func _path_wins(class_id: StringName, path: int, standing: StringName = &"") -> int:
 	var wins: int = 0
 	for seed_value: int in PATH_SEEDS:
 		var party := Party.new()
+		if standing != &"":
+			stand_in(party, standing, MAGE_PLACE)
 		var heroes: Array[Combatant] = []
 		for hero: Hero in party.heroes:
 			raise(hero, PATH_PARTY_LEVEL)
@@ -244,15 +263,117 @@ func _path_wins(class_id: StringName, path: int) -> int:
 	return wins
 
 
-## Checks that each path of [param class_id] wins most of a fight its bare party never wins.
-func _check_paths_win(class_id: StringName) -> void:
-	assert_eq(_path_wins(&"", -1), 0, "the bare party never beats the %s in 90 s" % PATH_FIGHT)
+## Checks that each path of [param class_id] wins most of a fight its bare party never wins; with
+## [param standing], that class's hero stands in the Mage's place throughout.
+func _check_paths_win(class_id: StringName, standing: StringName = &"") -> void:
+	var bare: int = _path_wins(&"", -1, standing)
+	assert_eq(bare, 0, "the bare party never beats the %s in 90 s" % PATH_FIGHT)
 	var tree: TalentTreeDef = Content.talent_tree(class_id)
 	for path: int in tree.paths.size():
 		var name_text: String = tree.path(path).display_name
-		var wins: int = _path_wins(class_id, path)
+		var wins: int = _path_wins(class_id, path, standing)
 		gut.p("%s %s: %d of %d" % [class_id, name_text, wins, PATH_SEEDS])
 		assert_gte(wins, 3, "%s wins it %d times of %d" % [name_text, wins, PATH_SEEDS])
+
+
+## Puts a hero of [param class_id] in place [param place] of [param party]'s four, in the place
+## of the hero standing there: with that hero's id and the party's camp upgrades, at level 1.
+## Returns it.
+static func stand_in(party: Party, class_id: StringName, place: int) -> Hero:
+	var made := Hero.new(party.heroes[place].id, Content.hero_class(class_id))
+	made.upgrades = party.upgrades
+	party.heroes[place] = made
+	return made
+
+
+# --- Every ability seen (specs 109 and 117) -------------------------------------
+
+
+## Every node of [param class_id]'s tree, path by path, each in its order.
+static func _every_node(class_id: StringName) -> Array[StringName]:
+	var all: Array[StringName] = []
+	for path: SkillPathDef in _tree(class_id).paths:
+		all.append_array(path.nodes)
+	return all
+
+
+## Counts what heroes did over [param ticks] of [param sim]'s play: the tick each node was taken
+## (from [param taken], which holds the nodes held from the start at tick 0) and each ability's
+## uses, keyed "<hero id> <ability id>". With [param path] >= 0 the heroes spend on that path.
+func _play_and_count(
+	sim: Simulation,
+	ticks: int,
+	path: int,
+	taken: Dictionary[String, int],
+	uses: Dictionary[String, int]
+) -> void:
+	for i: int in ticks:
+		var cheapest: StringName = sim.upgrades.cheapest_affordable(sim.party)
+		if cheapest != &"":
+			sim.buy_upgrade(cheapest)
+		if path >= 0:
+			TalentSpender.spend(sim, path)
+		sim.step()
+		for e: SimEvent in sim.drain_events():
+			if e.kind == SimEvent.Kind.TALENT_TAKEN:
+				taken["%d %s" % [e.source_id, e.ability_id]] = sim.tick
+			elif e.kind == SimEvent.Kind.ABILITY_USED and e.source_id < Expedition.FIRST_MONSTER_ID:
+				var key: String = "%d %s" % [e.source_id, e.ability_id]
+				uses[key] = uses.get(key, 0) + 1
+
+
+## One line per ability held for [constant HELD_MINUTES] by the end of [param ticks] that was not
+## seen enough (an action fewer than [constant ACTION_USES] times, a passive never), those in
+## [param excused] aside.
+func _unseen_of(
+	what: String,
+	ticks: int,
+	taken: Dictionary[String, int],
+	uses: Dictionary[String, int],
+	excused: Array[StringName]
+) -> PackedStringArray:
+	var unseen := PackedStringArray()
+	var held_ticks: int = HELD_MINUTES * 60 * Simulation.TICKS_PER_SECOND
+	for key: String in taken:
+		var ability: AbilityDef = Content.ability(StringName(key.get_slice(" ", 1)))
+		if ticks - taken[key] < held_ticks or excused.has(ability.id):
+			continue
+		var count: int = uses.get(key, 0)
+		var wanted: int = ACTION_USES if ability.is_action() else 1
+		if count < wanted:
+			var minutes: float = float(ticks - taken[key]) / (60 * Simulation.TICKS_PER_SECOND)
+			unseen.append(
+				"%s: %s used %d times in %.1f minutes" % [what, ability.id, count, minutes]
+			)
+	return unseen
+
+
+## The party at [constant FULL_LEVEL] with every node, standing at Mossy Hollow stage
+## [constant FULL_STAGE] with [constant FULL_UPGRADES]; with [param standing], a hero of that
+## class (its artifact found) in the Mage's place.
+func _full_party(standing: StringName = &"") -> Simulation:
+	var data: Dictionary = winding_simulation(1).to_save()
+	if standing != &"":
+		var saved_mage: Dictionary = data["heroes"][MAGE_PLACE]
+		saved_mage["class"] = String(standing)
+		data["artifacts"] = [String(standing)]
+	for saved: Dictionary in data["heroes"]:
+		saved["level"] = FULL_LEVEL
+		saved["xp"] = Hero.xp_for_level(FULL_LEVEL)
+		var names: Array = []
+		var class_text: String = saved["class"]
+		for node: StringName in _every_node(StringName(class_text)):
+			names.append(String(node))
+		saved["talents"] = names
+		var tree: TalentTreeDef = _tree(StringName(class_text))
+		var top: int = tree.rank_xp[tree.rank_xp.size() - 1]
+		saved["paths"] = [top, top, top]  # the rank that opens every tier
+	data["upgrades"] = FULL_UPGRADES.duplicate()
+	for field: String in ["last_stable_depth", "deepest_depth", "target_depth"]:
+		data[field] = FULL_STAGE
+	var parsed: Dictionary = _through_json(data)
+	assert_eq(Simulation.save_problems(parsed), PackedStringArray(), "the full party loads")
+	return Simulation.from_save(parsed, Labyrinth.Shape.WINDING)
 
 
 # --- The roster ----------------------------------------------------------------
@@ -261,10 +382,16 @@ func _check_paths_win(class_id: StringName) -> void:
 ## Puts a class that can be recruited among the classes the data has, until the test ends: a copy
 ## of the Knight under the id [constant RECRUIT_CLASS], its artifact the Test Whistle at chance
 ## 0.12, priced 300 gold and 40 glowcaps, looking like the Knight, with a copy of the Knight's
-## talent tree. Returns its id.
+## talent tree. Until the test ends it is the only class to find: the data's own recruited
+## classes are taken out. Returns its id.
 func add_recruit_class() -> StringName:
 	if _recruit_added:
 		return RECRUIT_CLASS
+	for class_id: StringName in Content.hero_class_ids():
+		if not Party.STARTING_CLASSES.has(class_id):
+			_hidden_classes[class_id] = Content.hero_class(class_id)
+	for class_id: StringName in _hidden_classes:
+		_put_content(Content.Kind.HEROES, class_id, null)
 	var def: HeroClassDef = Content.hero_class(&"knight").duplicate() as HeroClassDef
 	def.id = RECRUIT_CLASS
 	def.display_name = "Test Recruit"
@@ -289,6 +416,13 @@ func _remove_recruit_class() -> void:
 	_recruit_added = false
 	_put_content(Content.Kind.HEROES, RECRUIT_CLASS, null)
 	_put_content(Content.Kind.TALENTS, RECRUIT_CLASS, null)
+
+
+## Puts back the classes [method add_recruit_class] took out of the data.
+func _restore_hidden_classes() -> void:
+	for class_id: StringName in _hidden_classes:
+		_put_content(Content.Kind.HEROES, class_id, _hidden_classes[class_id])
+	_hidden_classes.clear()
 
 
 ## Adds [param def] to [param kind] under [param key], or with null takes the key out; the kind's
