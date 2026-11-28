@@ -74,6 +74,7 @@ Each character has its own main colour, so the party and the monsters read apart
 | `rogue` | `hero` | `plum` hood and cloak, `clay` leather | body, head, arm, weapon (dagger) |
 | `mage` | `hero` | `navy` and `blue` robe and hat, `cyan` orb | body, head, arm, weapon (staff) |
 | `cleric` | `hero` | `silver` hood and robe over `amber` vestments | body, head, arm, weapon (mace) |
+| `ranger` | `hero` | None of its own yet: drawn as the `rogue` (`looks_like`), its tally bar `forest` over `pine`; its beasts are the summons' `placeholder` | (the rogue's) |
 | `slime` | `monster_small` | `green` | body, eyes |
 | `cave_bat` | `monster_small` | `slate` fur, `plum` wings | wing_back, body, wing |
 | `skeleton` | `monster_small` | `sand` bone, rusty `copper` sword | body, head, arm, weapon |
