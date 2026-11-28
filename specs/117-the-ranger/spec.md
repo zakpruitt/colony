@@ -263,6 +263,14 @@ A test that fails for any other reason is a bug in the data or the lane's code.
   files in "Tests that change"
 - `docs/wiki/index.html`, `docs/style-bible.md` (the cast: the Ranger drawn as the Rogue for now)
 - `tests/acceptance/test_107_the_quest_story.gd` (only where it counts or lists every class)
+- Added once the specs 112 to 116 had landed (the lane found these with a full check):
+  `tests/acceptance/test_093_*` (R4: leave out the cache's `ARTIFACT_FOUND`, which is not what it
+  checks), `tests/acceptance/test_096_*` (R2: record `EXPLORE_HASH` again, the find being the only
+  difference), `tests/acceptance/test_112_*` and `tests/acceptance/test_114_*` (their fixtures set the
+  Ranger's `artifact_chance` to 0 so the class they add stays the only one hidden),
+  `tests/acceptance/test_018_*` (`PASS_LIMIT` raised by what the Ranger's moment takes, with room
+  for the Bard's), and `game/world/roster_arrivals.gd` (`catch_up` walks a copy of `_leaving`, with a
+  test that a stall after a swap prints no error)
 
 ## Open questions
 
