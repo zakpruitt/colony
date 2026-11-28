@@ -137,14 +137,23 @@ func name_of(id: StringName) -> Label:
 ## Each group: its heading and its ids.
 func _group_list() -> Array[Array]:
 	var made: Array[Array] = []
-	# The four a new game starts with come first, then the classes that are recruited.
+	# The four a new game starts with come first, then the classes that are recruited, in the
+	# order their pictures' sheets stand in UiIcon.SHEETS.
 	var classes: Array[StringName] = []
+	var recruited: Array[StringName] = []
 	for class_id: StringName in Content.hero_class_ids():
 		if Party.STARTING_CLASSES.has(class_id):
 			classes.append(class_id)
-	for class_id: StringName in Content.hero_class_ids():
-		if not classes.has(class_id):
-			classes.append(class_id)
+		else:
+			recruited.append(class_id)
+	var places: Dictionary[StringName, int] = {}
+	for class_id: StringName in recruited:
+		places[class_id] = _sheet_place(class_id)
+	recruited.sort_custom(
+		func(a: StringName, b: StringName) -> bool:
+			return places[a] < places[b] if places[a] != places[b] else a < b
+	)
+	classes.append_array(recruited)
 	for class_id: StringName in classes:
 		var tree: TalentTreeDef = Content.talent_tree(class_id)
 		if tree == null:
@@ -157,6 +166,19 @@ func _group_list() -> Array[Array]:
 	made.append(["Paragon", Content.training_ids()])
 	made.append(["Skills", Content.microskill_ids()])
 	return made
+
+
+## Where in [constant UiIcon.SHEETS] the sheet holding the first picture of [param class_id]'s
+## tree stands, or past the end.
+static func _sheet_place(class_id: StringName) -> int:
+	var tree: TalentTreeDef = Content.talent_tree(class_id)
+	if tree == null or tree.paths.is_empty() or tree.path(0).nodes.is_empty():
+		return UiIcon.SHEETS.size()
+	var first: String = tree.path(0).nodes[0]
+	for i: int in UiIcon.SHEETS.size():
+		if PixelSheet.load_sheet(UiIcon.SHEETS[i]).part_names.has(first):
+			return i
+	return UiIcon.SHEETS.size()
 
 
 ## A group's block: its heading over its cells, wrapped to [param width].

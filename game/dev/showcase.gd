@@ -29,9 +29,9 @@ signal moment_started(moment: StringName)
 signal finished
 
 ## The moments, in order, one row each: its name, what the label says, the seconds it goes on
-## showing once seen, how it begins (&"x" calls [ShowcaseMoments]' _begin_x with its name; &""
-## for nothing), and how it is known to have been seen: an event of that kind, or &"x", which
-## calls _watch_x there.
+## showing once seen, how it begins (&"x" calls [ShowcaseMoments]' _begin_x with its name, or
+## [ShowcaseClassMoments]' where that has one; &"" for nothing), and how it is known to have been
+## seen: an event of that kind, or &"x", which calls _watch_x there.
 const ROWS: Array[Array] = [
 	[&"travelling", "TRAVELLING IN A TUNNEL", 1.0, &"", &"travelling"],
 	[&"chat_bubble", "A CHAT BUBBLE OVER A WALKING HERO", 1.5, &"chat_bubble", &"chat_bubble"],
@@ -55,6 +55,7 @@ const ROWS: Array[Array] = [
 	[&"rogue_actions", "THE ROGUE'S ACTIONS", 1.2, &"class", &"class"],
 	[&"mage_actions", "THE MAGE'S ACTIONS", 1.2, &"class", &"class"],
 	[&"cleric_actions", "THE CLERIC'S ACTIONS", 1.2, &"class", &"class"],
+	[&"bard_actions", "THE BARD SINGS THE PARTY ON", 1.5, &"class", &"songs"],
 	[&"ranger_actions", "THE RANGER CALLS ITS BEASTS", 1.5, &"class", &"beasts"],
 	[&"statuses", "EVERY STATUS, ON A ROW OF FIGHTERS", 2.0, &"class", &"statuses"],
 	[&"quest_chest", "A QUEST: THE ROGUE PICKS A LOCK", 1.0, &"quest", &"quest_done"],
@@ -99,9 +100,10 @@ const CLASS_MOMENTS: Dictionary[StringName, StringName] = {
 	&"mage_actions": &"mage",
 	&"cleric_actions": &"cleric",
 	&"ranger_actions": &"ranger",
+	&"bard_actions": &"bard",
 }
 const CLASS_PATHS: Dictionary[StringName, int] = {
-	&"knight": 1, &"rogue": 2, &"mage": 0, &"cleric": 1, &"ranger": 0
+	&"knight": 1, &"rogue": 2, &"mage": 0, &"cleric": 1, &"ranger": 0, &"bard": 0
 }
 ## How many times their health the monsters of a class's moment have, so the hero's actions are
 ## seen.
@@ -358,7 +360,7 @@ func _steer() -> void:
 			var front: Combatant = battle.heroes[0]
 			if front.is_alive():
 				front.health = maxi(1, front.max_health * 2 / 5)
-		&"knight_actions", &"rogue_actions", &"mage_actions", &"cleric_actions", &"ranger_actions":
+		_ when CLASS_MOMENTS.has(moment()):
 			if _steered.has(key):
 				return
 			_steered[key] = true

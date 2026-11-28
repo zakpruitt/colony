@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 4
+does = 4
+status = 9
+seconds = 6.0
+amount = 0.75
+
+[resource]
+script = ExtResource("1")
+id = &"dirge"
+display_name = "Dirge"
+description = "Every enemy deals 25% less damage for 6 s. Every 14 s."
+move = &"channel"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1")])
+cooldown = 14.0
+windup = 0.4
+ready_at_start = true
+aim = 4
+condition = 4
+condition_tiles = 9.0

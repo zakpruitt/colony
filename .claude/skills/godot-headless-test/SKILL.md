@@ -294,7 +294,10 @@ by value, not with `assert_eq` against ints.
 - gdformat (4.5.0) mangles a lambda of more than one line written as a value in a dictionary literal: it
   copies every comment in the file into the lambda, and the file then fails `--check` for ever. Keep such
   lambdas to one line (`"x": func() -> void: _helper(a),`), and if it has happened, cut the copied comments
-  out by hand. Format writes CRLF on Windows; git turns it back to LF (`.gitattributes`).
+  out by hand. Format writes CRLF on Windows; git turns it back to LF (`.gitattributes`). Until then
+  the file on disk is CRLF, so a Python edit that matches `"...\n"` text in a file `format` has just
+  touched finds nothing (its assert fails, or a plain `replace` silently does nothing): use the Edit
+  tool there, or strip the `\r`s first (`sed -i 's/\r$//' <file>`).
 - `[format] FAIL` with `max-file-lines`: gdlint caps a file at 1000 lines. A long acceptance file stays
   under it with small helpers (one that returns the amounts of every event of a kind, say) rather than
   repeated `if x.size() == 1:` guards. `tests/acceptance/test_005_expedition_loop.gd` sits at exactly 1000:
