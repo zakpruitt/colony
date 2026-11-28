@@ -55,6 +55,7 @@ const ROWS: Array[Array] = [
 	[&"rogue_actions", "THE ROGUE'S ACTIONS", 1.2, &"class", &"class"],
 	[&"mage_actions", "THE MAGE'S ACTIONS", 1.2, &"class", &"class"],
 	[&"cleric_actions", "THE CLERIC'S ACTIONS", 1.2, &"class", &"class"],
+	[&"ranger_actions", "THE RANGER CALLS ITS BEASTS", 1.5, &"class", &"beasts"],
 	[&"statuses", "EVERY STATUS, ON A ROW OF FIGHTERS", 2.0, &"class", &"statuses"],
 	[&"quest_chest", "A QUEST: THE ROGUE PICKS A LOCK", 1.0, &"quest", &"quest_done"],
 	[&"quest_door", "A QUEST: THE KNIGHT FORCES A DOOR", 1.0, &"quest", &"quest_done"],
@@ -97,9 +98,10 @@ const CLASS_MOMENTS: Dictionary[StringName, StringName] = {
 	&"rogue_actions": &"rogue",
 	&"mage_actions": &"mage",
 	&"cleric_actions": &"cleric",
+	&"ranger_actions": &"ranger",
 }
 const CLASS_PATHS: Dictionary[StringName, int] = {
-	&"knight": 1, &"rogue": 2, &"mage": 0, &"cleric": 1
+	&"knight": 1, &"rogue": 2, &"mage": 0, &"cleric": 1, &"ranger": 0
 }
 ## How many times their health the monsters of a class's moment have, so the hero's actions are
 ## seen.
@@ -353,7 +355,7 @@ func _steer() -> void:
 			var front: Combatant = battle.heroes[0]
 			if front.is_alive():
 				front.health = maxi(1, front.max_health * 2 / 5)
-		&"knight_actions", &"rogue_actions", &"mage_actions", &"cleric_actions":
+		&"knight_actions", &"rogue_actions", &"mage_actions", &"cleric_actions", &"ranger_actions":
 			if _steered.has(key):
 				return
 			_steered[key] = true

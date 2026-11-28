@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 0
+does = 0
+multiplier = 0.8
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 0
+does = 4
+status = 0
+seconds = 1.5
+amount = 0.0
+
+[resource]
+script = ExtResource("1")
+id = &"snare"
+display_name = "Snare"
+description = "Throws a snare at the nearest enemy: 0.8x damage and held fast (stunned) for 1.5 s. Every 9 s."
+move = &"throw"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2")])
+cooldown = 9.0
+windup = 0.3
+ready_at_start = true
+anywhere = true

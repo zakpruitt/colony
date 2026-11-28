@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/summon_def.gd" id="3"]
+
+[sub_resource type="Resource" id="summon_1"]
+script = ExtResource("3")
+id = &"field_mouse"
+display_name = "Field Mouse"
+health_share = 0.15
+damage_share = 0.3
+armor = 0
+crit_chance = 0.0
+attack_interval = 0.7
+windup = 0.1
+attack_range = 1.0
+move_speed = 4.5
+ahead = 2.0
+seconds = 8.0
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 2
+does = 5
+summon = SubResource("summon_1")
+count = 3
+summon_cap = 3
+
+[resource]
+script = ExtResource("1")
+id = &"field_mice"
+display_name = "Field Mice"
+description = "Whistles up three field mice that nip at the nearest enemy for 8 s. Every 12 s."
+move = &"shout"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1")])
+cooldown = 12.0
+windup = 0.3
+ready_at_start = true
+aim = 4
+condition = 4
+condition_tiles = 9.0

@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/summon_def.gd" id="3"]
+
+[sub_resource type="Resource" id="summon_1"]
+script = ExtResource("3")
+id = &"hawk"
+display_name = "Hawk"
+health_share = 0.3
+damage_share = 0.7
+armor = 0
+crit_chance = 0.15
+attack_interval = 1.0
+windup = 0.2
+attack_range = 4.0
+move_speed = 5.0
+ahead = 2.0
+seconds = 12.0
+abilities = Array[StringName]([&"ambush"])
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 2
+does = 5
+summon = SubResource("summon_1")
+count = 1
+summon_cap = 1
+
+[resource]
+script = ExtResource("1")
+id = &"hawk"
+display_name = "Hawk"
+description = "Sends a hawk that stuns the nearest enemy as it comes and strikes from the air for 12 s. Every 18 s."
+move = &"throw"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1")])
+cooldown = 18.0
+windup = 0.3
+ready_at_start = true
+aim = 4
+condition = 4
+condition_tiles = 9.0

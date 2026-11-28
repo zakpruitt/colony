@@ -135,7 +135,15 @@ func name_of(id: StringName) -> Label:
 ## Each group: its heading and its ids.
 func _group_list() -> Array[Array]:
 	var made: Array[Array] = []
+	# The four a new game starts with come first, then the classes that are recruited.
+	var classes: Array[StringName] = []
 	for class_id: StringName in Content.hero_class_ids():
+		if Party.STARTING_CLASSES.has(class_id):
+			classes.append(class_id)
+	for class_id: StringName in Content.hero_class_ids():
+		if not classes.has(class_id):
+			classes.append(class_id)
+	for class_id: StringName in classes:
 		var tree: TalentTreeDef = Content.talent_tree(class_id)
 		if tree == null:
 			continue

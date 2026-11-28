@@ -50,8 +50,11 @@ const QUESTS_DONE: Array[StringName] = [
 ]
 ## The rogue's id, and the level of its first microskill.
 const ROGUE: int = 2
-## The hero a second cleric stands in for while two clerics mend a wanderer (the mage).
+## The hero a stand-in takes the place of (the mage): a second cleric while two clerics mend a
+## wanderer, and in a class's moment a hero of a class the party does not start with.
 const STAND_IN: int = 3
+## The beasts the Ranger's moment waits to see arrive and strike, by their summons' ids.
+const BEASTS: Array[StringName] = [&"field_mouse", &"hedgehog", &"hawk", &"old_badger"]
 ## The hero that falls in the camp moment's fight (the mage) and gets up at the camp.
 const FALLS: int = 3
 const FIRST_SKILL_LEVEL: int = 2
@@ -137,8 +140,12 @@ var _rose: bool = false
 ## The four areas' moment: the area being shown (an index into the areas), and those seen.
 var _area_turn: int = -1
 var _areas_seen: Dictionary[StringName, bool] = {}
-## The hero the second cleric stands in for, while it does; null otherwise.
+## The hero a stand-in stands in for, while it does; null otherwise.
 var _stood_down: Hero = null
+## The beasts' moment: the summons seen to arrive (their ids to their kinds), and the kinds seen
+## striking.
+var _beasts_came: Dictionary[int, StringName] = {}
+var _beasts_struck: Dictionary[StringName, bool] = {}
 ## The two clerics' moment: true once both stand at their spots (and the work was hurried), and
 ## the heroes a "QUEST!" has been seen over.
 var _both_at_work: bool = false
@@ -150,6 +157,8 @@ func begin(how: StringName, current: StringName) -> void:
 	_moment = current
 	_moves_used.clear()
 	_actions_used = false
+	_beasts_came.clear()
+	_beasts_struck.clear()
 	if how != &"":
 		call("_begin_%s" % how, current)
 
@@ -226,6 +235,8 @@ func _begin_band(current: StringName) -> void:
 func _begin_class(current: StringName) -> void:
 	settle_now()
 	_cut_to_area(AreaTravel.first_area())
+	var class_id: StringName = Showcase.CLASS_MOMENTS.get(current, &"")
+	_stand_up(class_id if not Party.STARTING_CLASSES.has(class_id) else &"")
 	for hero: Hero in main.simulation.party.heroes:
 		_set_level(hero, CLASS_LEVEL)
 		hero.set_talents([])
@@ -250,7 +261,7 @@ func _begin_quest(current: StringName) -> void:
 	_both_at_work = false
 	_called_out.clear()
 	settle_now()
-	_stand_up(current == &"two_clerics")
+	_stand_up(&"cleric" if current == &"two_clerics" else &"")
 	for hero: Hero in sim.party.heroes:
 		_set_level(hero, QUEST_LEVEL)
 	var rogue: Hero = sim.party.hero(ROGUE)
@@ -263,22 +274,26 @@ func _begin_quest(current: StringName) -> void:
 	_cut_to_quest(QUEST_OF[current])
 
 
-## With [param second_cleric] a cleric stands in for the mage, so two mend a wanderer; without
-## it the mage is back. The world draws the hero again as its class.
-func _stand_up(second_cleric: bool) -> void:
+## A hero of [param class_id] stands in for the mage (a second cleric, so two mend a wanderer;
+## the Ranger, in its moment); with &"" the mage is back. The world draws the hero again as its
+## class.
+func _stand_up(class_id: StringName) -> void:
 	var heroes: Array[Hero] = main.simulation.party.heroes
 	var at: int = -1
 	for i: int in heroes.size():
 		if heroes[i].id == STAND_IN:
 			at = i
-	if at < 0 or second_cleric == (_stood_down != null):
+	if at < 0 or heroes[at].class_id == (class_id if class_id != &"" else &"mage"):
 		return
-	if second_cleric:
+	if _stood_down == null:
 		_stood_down = heroes[at]
-		heroes[at] = Hero.new(STAND_IN, Content.hero_class(&"cleric"))
-	else:
+	if class_id == &"":
 		heroes[at] = _stood_down
 		_stood_down = null
+	else:
+		var made := Hero.new(STAND_IN, Content.hero_class(class_id))
+		made.upgrades = main.simulation.party.upgrades
+		heroes[at] = made
 	main.world._remove(STAND_IN)
 
 
@@ -521,6 +536,20 @@ func _watch_class(event: SimEvent) -> void:
 		_actions_used = _actions_used or ability.is_action()
 		if _actions_used and _moves_used.size() >= CLASS_MOVES_SEEN:
 			_seen = true
+
+
+## The Ranger's moment: seen once each of [constant BEASTS] has arrived and struck.
+func _watch_beasts(event: SimEvent) -> void:
+	var battle: Battle = main.simulation.expedition.battle
+	if event == null or battle == null or not main.world.may_animate(event):
+		return
+	if event.kind == SimEvent.Kind.SUMMONED:
+		var summon: Combatant = battle.combatant(event.target_id)
+		if summon != null:
+			_beasts_came[summon.id] = summon.def_id
+	elif event.kind == SimEvent.Kind.HIT and _beasts_came.has(event.source_id):
+		_beasts_struck[_beasts_came[event.source_id]] = true
+	_seen = _beasts_struck.size() == BEASTS.size()
 
 
 func _watch_statuses(event: SimEvent) -> void:
