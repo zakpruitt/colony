@@ -224,6 +224,11 @@ showcase's leftovers, not the game.</p>
   banner shows its rank, and a shut node says <code>Rank 5 in Guardian opens this</code>. A reset keeps
   the ranks. Saves move to version 11 and hand every hero its talent points back, every path at rank
   0.</td></tr>
+  <tr><td>118 The Bard</td><td>The second class found by luck: a cache may hold a Bard&rsquo;s
+  Lute, and the Bard then waits at camp for 500 gold and 25 Clay. It fights weakly itself and makes
+  the others better with three paths of five, Valor, Lullaby and Ballad, each with its own pictures
+  (placeholders); it is drawn as the Cleric for now. The showcase has a moment of its songs hastening
+  and strengthening the party. See the Bard under Heroes, below.</td></tr>
   <tr><td>117 The Ranger</td><td>The first new class, a lucky find: a cache may hold a Ranger&rsquo;s
   Whistle, and the Ranger then waits at camp for 300 gold and 40 Glowcaps. It shoots from the back and has
   three paths of five, Beastcaller, Marksman and Trapper, each with its own pictures (placeholders); it is
@@ -452,7 +457,7 @@ showcase's leftovers, not the game.</p>
 </ul>
 
 <h3>Not built yet <span class="tag planned">Planned</span></h3>
-<p>More new classes (the Bard, the Tinker and the Witch Doctor, each with its own artifact to find), drawings of the Ranger and its beasts, trades, loot and
+<p>More new classes (the Tinker and the Witch Doctor, each with its own artifact to find), drawings of the Ranger and its beasts and of the Bard, trades, loot and
 equipment, the warren-town at the surface, music, a settings screen, a "new game" button.</p>
 
 <h2 id="run">1. Run the game</h2>
@@ -738,8 +743,8 @@ closes it; left alone it goes after 12 seconds, but never while the mouse is on 
 
 <h2 id="heroes">4. Heroes, talents and paragon</h2>
 <p>Four heroes: the <strong>Knight</strong> (tank, in front), the <strong>Rogue</strong> (striker), the
-<strong>Mage</strong> (caster, at range) and the <strong>Cleric</strong> (healer). A fifth class, the <strong>Ranger</strong>, can be found and recruited
-(below); four go down at a time. Camp upgrades lift all
+<strong>Mage</strong> (caster, at range) and the <strong>Cleric</strong> (healer). Two more classes, the <strong>Ranger</strong> and the <strong>Bard</strong>, can be found and
+recruited (below); four go down at a time. Camp upgrades lift all
 of them at once; talents make one hero different from another.</p>
 
 <h3>The rules of a tree</h3>
@@ -924,6 +929,42 @@ Knight&rsquo;s Taunt), a hawk (which stuns as it comes, with the Rogue&rsquo;s A
 (which spins the Knight&rsquo;s Whirlwind); the <strong>Marksman</strong> shoots through armor, marks
 and finishes foes; the <strong>Trapper</strong> snares, nets and grows thorns that hold foes fast (a
 held foe is stunned).</p>
+
+<h3>Bard</h3>
+<p>The second class the colony can recruit. A cache down a side path may hold a
+<strong>Bard&rsquo;s Lute</strong> (6 caches in 100). Once it is found the Bard waits at camp,
+asking <em>Bring 500 gold and 25 Clay</em>, which gives the Claypits&rsquo; clay a use; recruit it
+and swap it in as you would the Ranger. It stands at the back (5 tiles) and strikes a steady beat,
+once a second, but weakly: its worth is in its songs, which reach every hero and every summoned
+beast. Its swing never heals; its healing power (10, under half the Cleric&rsquo;s) only sizes
+Soothing Song and Refrain. It learns Runereader at level 4, so it can read rune stones when it goes
+down in the Mage&rsquo;s place. It brings no summons. Two Bards&rsquo;, or a Bard&rsquo;s and a
+Cleric&rsquo;s, songs of one kind do not add up: the stronger is kept. Until Zak draws it, it is
+drawn as the Cleric under its own name. Its tally bar is pink.</p>
+<div class="table-wrap">
+<table>
+  <tr><th>Path</th><th>Tier</th><th>Ability</th><th>Kind</th><th>What it does</th></tr>
+  <tr><td>Valor</td><td>1</td><td>Marching Song</td><td>Action</td><td>Every ally strikes 15% faster for 6 s. Every 12 s.</td></tr>
+  <tr><td>Valor</td><td>2</td><td>Rousing Anthem</td><td>Action</td><td>Every ally deals 20% more damage for 6 s. Every 14 s.</td></tr>
+  <tr><td>Valor</td><td>2</td><td>Drumbeat</td><td>Passive</td><td>Every fourth note quickens every ally: 20% faster strikes for 3 s.</td></tr>
+  <tr><td>Valor</td><td>3</td><td>Overture</td><td>Passive</td><td>As a fight starts, the overture rattles every enemy: 20% more damage taken for 10 s.</td></tr>
+  <tr><td>Valor</td><td>4</td><td>Crescendo</td><td>Action</td><td>Every ally deals 50% more damage and strikes 30% faster for 8 s. Every 30 s.</td></tr>
+  <tr><td>Lullaby</td><td>1</td><td>Lullaby</td><td>Action</td><td>Sings the nearest enemy to sleep: stunned for 2 s. Every 10 s.</td></tr>
+  <tr><td>Lullaby</td><td>2</td><td>Dirge</td><td>Action</td><td>Every enemy deals 25% less damage for 6 s. Every 14 s.</td></tr>
+  <tr><td>Lullaby</td><td>2</td><td>Discord</td><td>Passive</td><td>A sour note: every hit has a 30% chance to slow the enemy&rsquo;s strikes by 40% for 3 s.</td></tr>
+  <tr><td>Lullaby</td><td>3</td><td>Slumber</td><td>Action</td><td>Every enemy nods off: stunned for 2 s. Every 24 s.</td></tr>
+  <tr><td>Lullaby</td><td>4</td><td>Requiem</td><td>Action</td><td>Dreads the weakest enemy: it takes 40% more damage, deals 40% less and strikes 40% slower for 6 s. Every 20 s.</td></tr>
+  <tr><td>Ballad</td><td>1</td><td>Soothing Song</td><td>Action</td><td>Every ally mends for 6 s. Every 12 s.</td></tr>
+  <tr><td>Ballad</td><td>2</td><td>Warding Verse</td><td>Action</td><td>Every ally gets a shield of 8% of its health for 6 s. Every 15 s.</td></tr>
+  <tr><td>Ballad</td><td>2</td><td>Refrain</td><td>Passive</td><td>Every third note heals every ally by half the healing power.</td></tr>
+  <tr><td>Ballad</td><td>3</td><td>Stand Fast</td><td>Action</td><td>With another ally below 50%: heals every ally for 15% of its health and shields it (10%) for 6 s. Every 25 s.</td></tr>
+  <tr><td>Ballad</td><td>4</td><td>Song of Return</td><td>Passive</td><td>Once a fight, when an ally falls, sings it back up with 40% health, and every ally deals 30% more damage for 8 s.</td></tr>
+</table>
+</div>
+
+<p><strong>Valor</strong> sings the whole party faster and stronger and rattles every foe as a
+fight starts; <strong>Lullaby</strong> puts foes to sleep, slows them and weakens their blows;
+<strong>Ballad</strong> mends and shields the party and sings the first ally to fall back up.</p>
 
 <h3>Paragon</h3>
 <p>Once a hero has earned its fifteen talent points (level 30), every level after gives a <strong>paragon

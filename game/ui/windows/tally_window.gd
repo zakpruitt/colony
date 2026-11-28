@@ -45,6 +45,7 @@ const CLASS_BARS: Dictionary[StringName, Array] = {
 	&"mage": [&"blue", &"navy"],
 	&"cleric": [&"amber", &"copper"],
 	&"ranger": [&"forest", &"pine"],
+	&"bard": [&"pink", &"plum"],
 }
 const OTHER_BAR: Array[StringName] = [&"silver", &"steel"]
 ## The most ability lines an open hero shows; past it, the smallest are summed as "Others".

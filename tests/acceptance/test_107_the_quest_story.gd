@@ -328,8 +328,8 @@ func test_r4_the_lines_are_data() -> void:
 	bad_speaker.lines[0].speaker = &"narrator"
 	_reported(bad_speaker, "narrator", "a speaker that is none")
 	var bad_class: QuestDef = wanderer.duplicate(true)
-	bad_class.lines[0].class_id = &"bard"
-	_reported(bad_class, "bard", "a class that is no hero class")
+	bad_class.lines[0].class_id = &"no_such_class"
+	_reported(bad_class, "no_such_class", "a class that is no hero class")
 	var long: QuestDef = wanderer.duplicate(true)
 	long.lines[0].text = "x".repeat(49)
 	_reported(long, "48", "a 49-character line")

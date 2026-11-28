@@ -348,6 +348,38 @@ func _unseen_of(
 	return unseen
 
 
+## What a hero of [param class_id], standing in the Mage's place from the start, did not use
+## enough in [param minutes] of play from level 1 on seed [param seed_value], winding, buying
+## upgrades, each hero putting path [param path] first: only its own abilities count, those in
+## [param excused] aside.
+func _unseen_standing_in(
+	class_id: StringName, seed_value: int, path: int, minutes: int, excused: Array[StringName]
+) -> PackedStringArray:
+	var sim: Simulation = winding_simulation(seed_value)
+	var standing: Hero = stand_in(sim.party, class_id, MAGE_PLACE)
+	var taken: Dictionary[String, int] = {}
+	var uses: Dictionary[String, int] = {}
+	var ticks: int = minutes * 60 * Simulation.TICKS_PER_SECOND
+	_play_and_count(sim, ticks, path, taken, uses)
+	var what: String = "seed %d, path %d, at stage %d" % [seed_value, path, sim.expedition.depth]
+	var held: Dictionary[String, int] = {}
+	for key: String in taken:
+		if int(key.get_slice(" ", 0)) == standing.id:
+			held[key] = taken[key]
+	gut.p("%s: %d of the %s's nodes, %s" % [what, held.size(), class_id, _uses_text(held, uses)])
+	assert_gt(held.size(), 0, "%s: the %s took nodes" % [what, class_id])
+	return _unseen_of(what, ticks, held, uses, excused)
+
+
+## "<ability> <uses>" for each key of [param held] (keyed "<hero id> <ability id>"), from
+## [param uses].
+static func _uses_text(held: Dictionary[String, int], uses: Dictionary[String, int]) -> String:
+	var parts: PackedStringArray = []
+	for key: String in held:
+		parts.append("%s %d" % [key.get_slice(" ", 1), uses.get(key, 0)])
+	return ", ".join(parts)
+
+
 ## The party at [constant FULL_LEVEL] with every node, standing at Mossy Hollow stage
 ## [constant FULL_STAGE] with [constant FULL_UPGRADES]; with [param standing], a hero of that
 ## class (its artifact found) in the Mage's place.

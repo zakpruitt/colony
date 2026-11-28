@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="TalentTreeDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/talent_tree_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/skill_path_def.gd" id="2"]
+
+[sub_resource type="Resource" id="path_1"]
+script = ExtResource("2")
+display_name = "Valor"
+summary = "songs of haste and might for the whole party"
+nodes = Array[StringName]([&"marching_song", &"rousing_anthem", &"drumbeat", &"overture", &"crescendo"])
+
+[sub_resource type="Resource" id="path_2"]
+script = ExtResource("2")
+display_name = "Lullaby"
+summary = "lulls, slows and weakens every foe"
+nodes = Array[StringName]([&"lullaby", &"dirge", &"discord", &"slumber", &"requiem"])
+
+[sub_resource type="Resource" id="path_3"]
+script = ExtResource("2")
+display_name = "Ballad"
+summary = "mends, shields and sings the fallen back up"
+nodes = Array[StringName]([&"soothing_song", &"warding_verse", &"refrain", &"stand_fast", &"song_of_return"])
+
+[resource]
+script = ExtResource("1")
+class_id = &"bard"
+paths = Array[ExtResource("2")]([SubResource("path_1"), SubResource("path_2"), SubResource("path_3")])
+rank_xp = Array[int]([7, 17, 35, 63, 105, 168, 245, 343, 455, 595])
+tier_ranks = Array[int]([0, 2, 5, 9])
+uses_counted = 3

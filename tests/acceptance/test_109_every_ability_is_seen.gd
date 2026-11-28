@@ -39,11 +39,15 @@ const RESCUE_PATHS: Array[Dictionary] = [
 ]
 
 
-## The rescues: those named, and every action whose condition waits for a hurt ally, read from
-## the abilities.
+## The rescues: those named, and every action of the four starting classes' trees whose condition
+## waits for a hurt ally, read from the abilities (a recruited class's are its own test's, spec
+## 118).
 func _rescues() -> Array[StringName]:
 	var found: Array[StringName] = NAMED_RESCUES.duplicate()
-	for id: StringName in Content.ability_ids():
+	var four: Array[StringName] = []
+	for class_id: StringName in Party.STARTING_CLASSES:
+		four.append_array(_every_node(class_id))
+	for id: StringName in four:
 		var ability: AbilityDef = Content.ability(id)
 		if ability.is_action() and HURT_ALLY.has(ability.condition) and not found.has(id):
 			found.append(id)
