@@ -253,6 +253,12 @@ A test that fails for any other reason is a bug in the data or the lane's code.
   the files in "Tests that change"
 - `docs/wiki/index.html`, `docs/style-bible.md` (the cast: the Tinker drawn as the Knight for now)
 - `tests/acceptance/test_107_the_quest_story.gd` (only where it counts or lists every class)
+- Added once 117 and 118 landed: the class moments already live in
+  `game/dev/showcase_class_moments.gd`; the Tinker's goes there, before `ranger_actions` (which
+  `test_117` needs to be the last class moment). A findable Tinker moves `tests/acceptance/test_096_*`
+  (`EXPLORE_HASH` recorded again only with the evidence 117 and 118 gave: at the Tinker's chance 0
+  the old hash returns), and `tests/acceptance/test_093_*`, `test_095_*` and `test_018_*` only if
+  they fail for it. Use `ColonyTest._unseen_standing_in` and `_uses_text` rather than new copies.
 
 ## Open questions
 

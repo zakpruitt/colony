@@ -223,6 +223,18 @@ the whole suite on a scratch copy of `dev` with the Bard's data:
   Bard's came first; `_at_gate` marks every recruited class's artifact found, so the cache pays as
   the test expects.
 
+## As built (the lead's rulings on the pull request)
+
+- The class moments live in `game/dev/showcase_class_moments.gd` (`ShowcaseMoments.begin` and
+  `watch` look there first); `showcase_moments.gd` is 812 lines.
+- `bard_actions` comes before `ranger_actions`, because `test_117` asserts the Mage is back right
+  after the Ranger's moment; the Bard's test checks the Bard stands down when the Ranger's begins.
+- The picture specimen orders recruited classes by their place in `UiIcon.SHEETS`.
+- `ColonyTest` gained `_unseen_standing_in` and `_uses_text`; `test_117` keeps its own copies.
+- `test_095`'s gate marks every recruited class's artifact found; `test_096`'s `EXPLORE_HASH` was
+  recorded again (at the Bard's chance 0 the old hash returns).
+- Songs show only as the status marks they give and the Bard's move: no visual of their own.
+
 ## Open questions
 
 None.
