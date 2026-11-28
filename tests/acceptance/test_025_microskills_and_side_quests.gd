@@ -14,7 +14,9 @@ const MICROSKILLS: Array = [
 ]
 ## The classes that are recruited, not started with, and the microskill each learns at a level
 ## (spec 117): [microskill, class, level].
-const RECRUITED_LEARNERS: Array = [[&"trapspotter", &"ranger", 4], [&"runereader", &"bard", 4]]
+const RECRUITED_LEARNERS: Array = [
+	[&"trapspotter", &"ranger", 4], [&"runereader", &"bard", 4], [&"lockpicker", &"tinker", 3]
+]
 ## [quest, microskill, reward, kills worth, share of max health lost when it springs].
 const QUESTS: Array = [
 	[&"locked_chest", &"lockpicker", QuestDef.Reward.GOLD, 3.0, 0.0],
