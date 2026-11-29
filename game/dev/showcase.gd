@@ -55,6 +55,7 @@ const ROWS: Array[Array] = [
 	[&"rogue_actions", "THE ROGUE'S ACTIONS", 1.2, &"class", &"class"],
 	[&"mage_actions", "THE MAGE'S ACTIONS", 1.2, &"class", &"class"],
 	[&"cleric_actions", "THE CLERIC'S ACTIONS", 1.2, &"class", &"class"],
+	[&"witch_doctor_actions", "THE WITCH DOCTOR PLANTS ITS TOTEMS", 1.5, &"class", &"totems"],
 	[&"tinker_actions", "THE TINKER SETS DOWN ITS MACHINES", 1.5, &"class", &"machines"],
 	[&"bard_actions", "THE BARD SINGS THE PARTY ON", 1.5, &"class", &"songs"],
 	[&"ranger_actions", "THE RANGER CALLS ITS BEASTS", 1.5, &"class", &"beasts"],
@@ -103,9 +104,17 @@ const CLASS_MOMENTS: Dictionary[StringName, StringName] = {
 	&"ranger_actions": &"ranger",
 	&"bard_actions": &"bard",
 	&"tinker_actions": &"tinker",
+	&"witch_doctor_actions": &"witch_doctor",
 }
 const CLASS_PATHS: Dictionary[StringName, int] = {
-	&"knight": 1, &"rogue": 2, &"mage": 0, &"cleric": 1, &"ranger": 0, &"bard": 0, &"tinker": 0
+	&"knight": 1,
+	&"rogue": 2,
+	&"mage": 0,
+	&"cleric": 1,
+	&"ranger": 0,
+	&"bard": 0,
+	&"tinker": 0,
+	&"witch_doctor": 1,
 }
 ## How many times their health the monsters of a class's moment have, so the hero's actions are
 ## seen.
@@ -113,8 +122,8 @@ const CLASS_TOUGHER: int = 6
 ## The same for the Ranger's moment, longer still: one fight holds all four beasts arriving and
 ## striking, the last called a few seconds in.
 const BEASTS_TOUGHER: int = 12
-## The same for the Tinker's moment: its machines are set down one by one, the last some ten
-## seconds in, and it must still find an enemy in its reach.
+## The same for the Tinker's moment and the Witch Doctor's: its machines or totems are set down
+## one by one, the last some ten seconds in, and it must still find an enemy in its reach.
 const MACHINES_TOUGHER: int = 30
 ## In the statuses' moment, the statuses on each hero (by place in the party) and on
 ## each monster (by place in the fight; the last also takes any left over), the ability each is
@@ -366,6 +375,8 @@ func _steer() -> void:
 			if front.is_alive():
 				front.health = maxi(1, front.max_health * 2 / 5)
 		_ when CLASS_MOMENTS.has(moment()):
+			if moment() == &"witch_doctor_actions":
+				_wound_for_renewal(battle)
 			if _steered.has(key):
 				return
 			_steered[key] = true
@@ -373,7 +384,7 @@ func _steer() -> void:
 				var tougher: int = CLASS_TOUGHER
 				if moment() == &"ranger_actions":
 					tougher = BEASTS_TOUGHER
-				elif moment() == &"tinker_actions":
+				elif moment() in [&"tinker_actions", &"witch_doctor_actions"]:
 					tougher = MACHINES_TOUGHER
 				monster.max_health = monster.max_health * tougher
 				monster.health = monster.max_health
@@ -403,6 +414,23 @@ func _steer() -> void:
 				for monster: Combatant in battle.monsters:
 					if monster.is_alive():
 						monster.health = 1
+
+
+## While a healing totem stands and no hero is hurt enough for its Renewal, the front hero is
+## wounded: the party's other mending would otherwise keep everyone whole while it stands.
+func _wound_for_renewal(battle: Battle) -> void:
+	var totem: bool = false
+	for summon: Combatant in battle.summons:
+		totem = totem or (summon.def_id == &"healing_totem" and summon.is_alive())
+	if not totem:
+		return
+	var renewal: AbilityDef = Content.ability(&"renewal")
+	for fighter: Combatant in battle.heroes:
+		if fighter.is_alive() and fighter.health_fraction() < renewal.condition_share:
+			return
+	var front: Combatant = battle.heroes[0]
+	if front.is_alive():
+		front.health = maxi(1, front.max_health * 3 / 5)
 
 
 func _on_sim_event(event: SimEvent) -> void:
