@@ -32,8 +32,10 @@ const PATH_FIGHT: StringName = &"bone_lord"
 const PATH_FIGHT_LEVEL: int = 15
 const PATH_PARTY_LEVEL: int = 14
 const PATH_SEEDS: int = 5
-## The Mage's place in a new party's four (formation order), where a stand-in goes.
+## The Mage's place in a new party's four (formation order), where a stand-in goes, and the
+## Cleric's, where a healer's goes.
 const MAGE_PLACE: int = 2
+const CLERIC_PLACE: int = 3
 ## Every ability seen in play: how long one must have been held to count, and how often an action
 ## must have been used by then (a passive must have fired once).
 const HELD_MINUTES: int = 10
@@ -240,13 +242,22 @@ func _check_king_sooner() -> void:
 
 ## Wins out of [constant PATH_SEEDS] against [constant PATH_FIGHT], with [param class_id]'s hero
 ## holding the five nodes of path [param path] and nothing else (no one, if [param class_id] is
-## empty). With [param standing] a hero of that class stands in the Mage's place.
-func _path_wins(class_id: StringName, path: int, standing: StringName = &"") -> int:
-	var wins: int = 0
+## empty). With [param standing] a hero of that class stands in place [param place].
+func _path_wins(
+	class_id: StringName, path: int, standing: StringName = &"", place: int = MAGE_PLACE
+) -> int:
+	return _path_win_seconds(class_id, path, standing, place).size()
+
+
+## As [method _path_wins], the seconds each win took, in seed order.
+func _path_win_seconds(
+	class_id: StringName, path: int, standing: StringName = &"", place: int = MAGE_PLACE
+) -> Array[float]:
+	var wins: Array[float] = []
 	for seed_value: int in PATH_SEEDS:
 		var party := Party.new()
 		if standing != &"":
-			stand_in(party, standing, MAGE_PLACE)
+			stand_in(party, standing, place)
 		var heroes: Array[Combatant] = []
 		for hero: Hero in party.heroes:
 			raise(hero, PATH_PARTY_LEVEL)
@@ -259,19 +270,21 @@ func _path_wins(class_id: StringName, path: int, standing: StringName = &"") -> 
 		while battle.result() == Battle.Result.ONGOING and battle.tick < LIMIT_TICKS_90_S:
 			battle.step()
 		if battle.result() == Battle.Result.HEROES_WON:
-			wins += 1
+			wins.append(float(battle.tick) / Simulation.TICKS_PER_SECOND)
 	return wins
 
 
 ## Checks that each path of [param class_id] wins most of a fight its bare party never wins; with
-## [param standing], that class's hero stands in the Mage's place throughout.
-func _check_paths_win(class_id: StringName, standing: StringName = &"") -> void:
-	var bare: int = _path_wins(&"", -1, standing)
+## [param standing], that class's hero stands in place [param place] throughout.
+func _check_paths_win(
+	class_id: StringName, standing: StringName = &"", place: int = MAGE_PLACE
+) -> void:
+	var bare: int = _path_wins(&"", -1, standing, place)
 	assert_eq(bare, 0, "the bare party never beats the %s in 90 s" % PATH_FIGHT)
 	var tree: TalentTreeDef = Content.talent_tree(class_id)
 	for path: int in tree.paths.size():
 		var name_text: String = tree.path(path).display_name
-		var wins: int = _path_wins(class_id, path, standing)
+		var wins: int = _path_wins(class_id, path, standing, place)
 		gut.p("%s %s: %d of %d" % [class_id, name_text, wins, PATH_SEEDS])
 		assert_gte(wins, 3, "%s wins it %d times of %d" % [name_text, wins, PATH_SEEDS])
 
@@ -348,15 +361,20 @@ func _unseen_of(
 	return unseen
 
 
-## What a hero of [param class_id], standing in the Mage's place from the start, did not use
+## What a hero of [param class_id], standing in place [param place] from the start, did not use
 ## enough in [param minutes] of play from level 1 on seed [param seed_value], winding, buying
 ## upgrades, each hero putting path [param path] first: only its own abilities count, those in
 ## [param excused] aside.
 func _unseen_standing_in(
-	class_id: StringName, seed_value: int, path: int, minutes: int, excused: Array[StringName]
+	class_id: StringName,
+	seed_value: int,
+	path: int,
+	minutes: int,
+	excused: Array[StringName],
+	place: int = MAGE_PLACE
 ) -> PackedStringArray:
 	var sim: Simulation = winding_simulation(seed_value)
-	var standing: Hero = stand_in(sim.party, class_id, MAGE_PLACE)
+	var standing: Hero = stand_in(sim.party, class_id, place)
 	var taken: Dictionary[String, int] = {}
 	var uses: Dictionary[String, int] = {}
 	var ticks: int = minutes * 60 * Simulation.TICKS_PER_SECOND
@@ -382,12 +400,12 @@ static func _uses_text(held: Dictionary[String, int], uses: Dictionary[String, i
 
 ## The party at [constant FULL_LEVEL] with every node, standing at Mossy Hollow stage
 ## [constant FULL_STAGE] with [constant FULL_UPGRADES]; with [param standing], a hero of that
-## class (its artifact found) in the Mage's place.
-func _full_party(standing: StringName = &"") -> Simulation:
+## class (its artifact found) in place [param place].
+func _full_party(standing: StringName = &"", place: int = MAGE_PLACE) -> Simulation:
 	var data: Dictionary = winding_simulation(1).to_save()
 	if standing != &"":
-		var saved_mage: Dictionary = data["heroes"][MAGE_PLACE]
-		saved_mage["class"] = String(standing)
+		var saved_place: Dictionary = data["heroes"][place]
+		saved_place["class"] = String(standing)
 		data["artifacts"] = [String(standing)]
 	for saved: Dictionary in data["heroes"]:
 		saved["level"] = FULL_LEVEL
