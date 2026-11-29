@@ -11,9 +11,9 @@ extends Node
 
 ## UI pixels round the sheet, between cells, between groups and under a group's heading.
 const MARGIN: float = 12.0
-const CELL_GAP: float = 6.0
+const CELL_GAP: float = 4.0
 const GROUP_GAP: float = 20.0
-const ROW_GAP: float = 6.0
+const ROW_GAP: float = 3.0
 ## Seconds between two bursts on the sample slot.
 const BURST_EVERY: float = 1.5
 ## The small states shown beside the large owned one.
