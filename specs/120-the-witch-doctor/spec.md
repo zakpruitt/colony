@@ -255,6 +255,13 @@ A test that fails for any other reason is a bug in the data or the lane's code.
 - `docs/wiki/index.html`, `docs/style-bible.md` (the cast: the Witch Doctor drawn as the Mage for
   now)
 - `tests/acceptance/test_107_the_quest_story.gd` (only where it counts or lists every class)
+- Added once 117 to 119 landed: the class moments live in `game/dev/showcase_class_moments.gd`;
+  the Witch Doctor's goes before `tinker_actions` (the order ends Tinker, Bard, Ranger, which
+  `test_117` and `test_118` need), and a summoning moment uses `_watch_summons`. A findable Witch
+  Doctor may move `tests/acceptance/test_096_*` (`EXPLORE_HASH` recorded again only with the
+  evidence 117 and 118 gave: at its chance 0 the old hash returns), and `test_093_*`, `test_095_*`
+  and `test_018_*` (`PASS_LIMIT`, 225 s) only if they fail for it. Use `ColonyTest`'s shared
+  helpers (`_unseen_standing_in`, `_uses_text`, `_check_paths_win`) rather than new copies.
 
 ## Open questions
 

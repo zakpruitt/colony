@@ -260,6 +260,16 @@ A test that fails for any other reason is a bug in the data or the lane's code.
   the old hash returns), and `tests/acceptance/test_093_*`, `test_095_*` and `test_018_*` only if
   they fail for it. Use `ColonyTest._unseen_standing_in` and `_uses_text` rather than new copies.
 
+## As built (the lead's rulings on the pull request)
+
+- `tinker_actions` comes before `bard_actions` (the Bard's moment must come right before the
+  Ranger's, and the Ranger's last). The Ranger's and Tinker's moments share
+  `ShowcaseClassMoments._watch_summons`; the showcase gives the Tinker's monsters 30 times their
+  health (`MACHINES_TOUGHER`) so the gun turret strikes in the same fight.
+- `test_018`'s `PASS_LIMIT` is 225 s (the pass took 209 s); no recorded hash changed.
+- The request reads "Bring 800 gold and 30 Old bones", from the resource's own plural.
+- The placeholder machines read as pets rather than machines: they wait for Zak's art.
+
 ## Open questions
 
 None.
