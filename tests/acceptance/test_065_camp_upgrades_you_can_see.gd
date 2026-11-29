@@ -12,7 +12,7 @@ const MEDICINE: StringName = &"field_medicine"
 const CLAY: StringName = &"clay"
 const BONES: StringName = &"old_bones"
 const CLAYPITS: StringName = &"claypits"
-const WIKI: String = "res://docs/wiki/index.html"
+const WIKI: String = "res://docs/wiki/camp.html"
 const SHOWCASE: String = "res://game/dev/showcase.tscn"
 
 # --- Helpers -------------------------------------------------------------------

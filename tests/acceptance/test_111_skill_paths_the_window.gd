@@ -796,7 +796,7 @@ func test_r11_help_wiki_and_showcase() -> void:
 		assert_string_contains(idea, words, "the help tells of it")
 	var wiki: String = FileAccess.get_file_as_string(WIKI)
 	var heroes_at: int = wiki.find('<h2 id="heroes">')
-	var heroes: String = wiki.substr(heroes_at, wiki.find('<h2 id="screen">') - heroes_at)
+	var heroes: String = wiki.substr(heroes_at, wiki.find("<h2 ", heroes_at + 1) - heroes_at)
 	for words: String in ["talent point", "tier", "rank"]:
 		assert_string_contains(heroes, words, "the rules of %s" % words)
 	var tree: TalentTreeDef = _tree(&"knight")
