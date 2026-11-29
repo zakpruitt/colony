@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monsters - Colony Wiki</title>
+<link rel="stylesheet" href="wiki.css">
+</head>
+<body>
+<header class="site">
+  <a class="brand" href="index.html"><span class="spr" aria-hidden="true" style="width:32px;height:32px;background-image:url(sprites/ui/hud_icons.png);background-position:-0px 0;background-size:192px 32px"></span> Colony Wiki</a>
+  <nav aria-label="Wiki pages"><ul>
+    <li><a href="index.html">Start here</a></li>
+    <li><a href="loop.html">The loop</a></li>
+    <li><a href="combat.html">Combat</a></li>
+    <li><a href="heroes.html">Heroes</a></li>
+    <li><a href="levels.html">Levels and skills</a></li>
+    <li><a href="camp.html">Camp and gold</a></li>
+    <li><a href="monsters.html" aria-current="page">Monsters</a></li>
+    <li><a href="gallery.html">Pictures</a></li>
+    <li><a href="technical.html">Technical</a></li>
+  </ul></nav>
+</header>
+<main>
+<h1>Monsters</h1>
+<p class="lede">Every monster and guardian, area by area, with the numbers it is written with and what it becomes where the party first meets it.</p>
+<nav class="contents" aria-label="On this page"><p>On this page</p><ol>
+    <li><a href="#growth">How monsters grow</a></li>
+    <li><a href="#mossy-hollow">Mossy Hollow</a></li>
+    <li><a href="#claypits">The Claypits</a></li>
+    <li><a href="#old-crypt">The Old Crypt</a></li>
+    <li><a href="#ember-deep">Ember Deep</a></li>
+    <li><a href="#guardian-notes">Guardians in a fight</a></li>
+</ol></nav>
+
+<h2 id="growth">How monsters grow</h2>
+<p>Every monster has a <em>base level</em>, the level its numbers are written for. On a stage of a higher
+level its health and damage are multiplied by <strong>1.12 for every level above its base</strong>;
+armor, speed, reach, crit chance, XP and gold stay as written. A stage's level is its area's first level
+plus the stage minus one.</p>
+<div class="table-wrap"><table class="num">
+  <tr><th>A monster</th><th>Health and damage</th></tr>
+  <tr><td>0 levels above its base</td><td>x1.00</td></tr>
+  <tr><td>1 levels above its base</td><td>x1.12</td></tr>
+  <tr><td>2 levels above its base</td><td>x1.25</td></tr>
+  <tr><td>5 levels above its base</td><td>x1.76</td></tr>
+  <tr><td>10 levels above its base</td><td>x3.11</td></tr>
+  <tr><td>15 levels above its base</td><td>x5.47</td></tr>
+  <tr><td>20 levels above its base</td><td>x9.65</td></tr>
+  <tr><td>30 levels above its base</td><td>x29.96</td></tr>
+</table></div>
+<p>So a goblin (base level 4: 95 health, 12 damage) on Mossy Hollow 14 is ten levels up: 295 health and 37
+damage, still worth 14 XP. Pushing deeper is a race between that 12% a level and what the party gains from
+levels, talents, upgrades and paragon. The <a href="index.html#windows">stage list</a> colours each stage by
+how it compares with the party's lowest level.</p>
+<p>Monsters in a room are drawn from the kinds the area has shown by that stage, each as likely as its base
+level. Monsters have no abilities of their own: they walk up and strike <span class="tag planned">Monster abilities planned</span>.</p>
+<h2 id="mossy-hollow">Mossy Hollow</h2>
+<p>Brown loam and soft, rounded rooms hung with roots and glowing mushrooms; the first area, open from the start. Stage 1 is level 1. Open from the start. Its resource is <strong>glowcaps</strong>
+<span class="spr" aria-hidden="true" style="width:16px;height:16px;background-image:url(sprites/ui/resource_icons.png);background-position:-0px 0;background-size:64px 16px"></span>.</p>
+<div class="cards"><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Slime" title="Slime" style="width:72px;height:72px;background-image:url(sprites/monsters/slime.png),url(sprites/monsters/slime.png);background-position:-72px 0,-0px 0;background-size:144px 72px,144px 72px"></span></span><figcaption><strong>Slime</strong>from stage 1</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Cave bat" title="Cave bat" style="width:72px;height:72px;background-image:url(sprites/monsters/cave_bat.png),url(sprites/monsters/cave_bat.png),url(sprites/monsters/cave_bat.png);background-position:-144px 0,-72px 0,-0px 0;background-size:216px 72px,216px 72px,216px 72px"></span></span><figcaption><strong>Cave bat</strong>from stage 1</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Spider" title="Spider" style="width:72px;height:72px;background-image:url(sprites/monsters/spider.png),url(sprites/monsters/spider.png),url(sprites/monsters/spider.png);background-position:-144px 0,-72px 0,-0px 0;background-size:216px 72px,216px 72px,216px 72px"></span></span><figcaption><strong>Spider</strong>stage 2 on</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Goblin" title="Goblin" style="width:72px;height:72px;background-image:url(sprites/monsters/goblin.png),url(sprites/monsters/goblin.png),url(sprites/monsters/goblin.png),url(sprites/monsters/goblin.png);background-position:-216px 0,-144px 0,-72px 0,-0px 0;background-size:288px 72px,288px 72px,288px 72px,288px 72px"></span></span><figcaption><strong>Goblin</strong>stage 3 on</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Slime King" title="Slime King" style="width:128px;height:128px;background-image:url(sprites/monsters/slime_king.png),url(sprites/monsters/slime_king.png),url(sprites/monsters/slime_king.png),url(sprites/monsters/slime_king.png);background-position:-384px 0,-256px 0,-128px 0,-0px 0;background-size:512px 128px,512px 128px,512px 128px,512px 128px"></span></span><figcaption><strong>Slime King</strong>guardian, stage 5, 10, 15 ...</figcaption></figure></div>
+<div class="table-wrap"><table>
+  <tr><th>Monster</th><th>Size</th><th>Base level</th><th>Health / damage at base</th><th>Where first met</th><th>Armor</th><th>Strikes every</th><th>Reach</th><th>Crit</th><th>XP</th><th>Gold</th></tr>
+  <tr><td><span class="pic-row"><span class="spr" role="img" aria-label="Slime" title="Slime" style="width:48px;height:48px;background-image:url(sprites/monsters/slime.png),url(sprites/monsters/slime.png);background-position:-48px 0,-0px 0;background-size:96px 48px,96px 48px"></span> <strong>Slime</strong></span></td><td>Small</td><td>1</td><td>50 / 4</td><td>50 / 4</td><td>0</td><td>1.6 s</td><td>1</td><td>0%</td><td>3</td><td>1&ndash;3</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" role="img" aria-label="Cave bat" title="Cave bat" style="width:48px;height:48px;background-image:url(sprites/monsters/cave_bat.png),url(sprites/monsters/cave_bat.png),url(sprites/monsters/cave_bat.png);background-position:-96px 0,-48px 0,-0px 0;background-size:144px 48px,144px 48px,144px 48px"></span> <strong>Cave bat</strong></span></td><td>Small</td><td>1</td><td>16 / 3</td><td>16 / 3</td><td>0</td><td>0.6 s</td><td>1</td><td>5%</td><td>3</td><td>1&ndash;2</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" role="img" aria-label="Spider" title="Spider" style="width:48px;height:48px;background-image:url(sprites/monsters/spider.png),url(sprites/monsters/spider.png),url(sprites/monsters/spider.png);background-position:-96px 0,-48px 0,-0px 0;background-size:144px 48px,144px 48px,144px 48px"></span> <strong>Spider</strong></span></td><td>Small</td><td>3</td><td>24 / 6</td><td>24 / 6</td><td>0</td><td>1.6 s</td><td>5 (shoots)</td><td>5%</td><td>10</td><td>2&ndash;6</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" role="img" aria-label="Goblin" title="Goblin" style="width:48px;height:48px;background-image:url(sprites/monsters/goblin.png),url(sprites/monsters/goblin.png),url(sprites/monsters/goblin.png),url(sprites/monsters/goblin.png);background-position:-144px 0,-96px 0,-48px 0,-0px 0;background-size:192px 48px,192px 48px,192px 48px,192px 48px"></span> <strong>Goblin</strong></span></td><td>Small</td><td>4</td><td>95 / 12</td><td>95 / 12</td><td>1</td><td>0.8 s</td><td>1.2</td><td>10%</td><td>14</td><td>3&ndash;8</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" role="img" aria-label="Slime King" title="Slime King" style="width:64px;height:64px;background-image:url(sprites/monsters/slime_king.png),url(sprites/monsters/slime_king.png),url(sprites/monsters/slime_king.png),url(sprites/monsters/slime_king.png);background-position:-192px 0,-128px 0,-64px 0,-0px 0;background-size:256px 64px,256px 64px,256px 64px,256px 64px"></span> <strong>Slime King</strong></span></td><td>Guardian</td><td>5</td><td>4,500 / 30</td><td>4,500 / 30</td><td>3</td><td>2.6 s</td><td>1.5</td><td>0%</td><td>450</td><td>260&ndash;320</td></tr>
+</table></div>
+<p class="small-print"><em>Where first met</em> is its health and damage on the first stage it appears
+on (Slime stage 1, level 1, Cave bat stage 1, level 1, Spider stage 2, level 2, Goblin stage 3, level 3;
+Slime King stage 5, level 5).</p>
+<h2 id="claypits">The Claypits</h2>
+<p>Red clay cut in broad, flat steps; big, slow, heavily armored brutes and fast hounds. Stage 1 is level 6. Opened by beating the Slime King in Mossy Hollow. Its resource is <strong>clay</strong>
+<span class="spr" aria-hidden="true" style="width:16px;height:16px;background-image:url(sprites/ui/resource_icons.png);background-position:-16px 0;background-size:64px 16px"></span>.</p>
+<div class="cards"><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Mud golem" title="Mud golem" style="width:96px;height:96px;background-image:url(sprites/monsters/mud_golem.png),url(sprites/monsters/mud_golem.png),url(sprites/monsters/mud_golem.png);background-position:-192px 0,-96px 0,-0px 0;background-size:288px 96px,288px 96px,288px 96px"></span></span><figcaption><strong>Mud golem</strong>from stage 1</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Clay hound" title="Clay hound" style="width:72px;height:72px;background-image:url(sprites/monsters/clay_hound.png),url(sprites/monsters/clay_hound.png),url(sprites/monsters/clay_hound.png);background-position:-144px 0,-72px 0,-0px 0;background-size:216px 72px,216px 72px,216px 72px"></span></span><figcaption><strong>Clay hound</strong>from stage 1</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Ogre" title="Ogre" style="width:96px;height:96px;background-image:url(sprites/monsters/ogre.png),url(sprites/monsters/ogre.png),url(sprites/monsters/ogre.png),url(sprites/monsters/ogre.png);background-position:-288px 0,-192px 0,-96px 0,-0px 0;background-size:384px 96px,384px 96px,384px 96px,384px 96px"></span></span><figcaption><strong>Ogre</strong>stage 3 on</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Clay Colossus" title="Clay Colossus" style="width:128px;height:128px;background-image:url(sprites/monsters/clay_colossus.png),url(sprites/monsters/clay_colossus.png),url(sprites/monsters/clay_colossus.png),url(sprites/monsters/clay_colossus.png);background-position:-384px 0,-256px 0,-128px 0,-0px 0;background-size:512px 128px,512px 128px,512px 128px,512px 128px"></span></span><figcaption><strong>Clay Colossus</strong>guardian, stage 5, 10, 15 ...</figcaption></figure></div>
+<div class="table-wrap"><table>
+  <tr><th>Monster</th><th>Size</th><th>Base level</th><th>Health / damage at base</th><th>Where first met</th><th>Armor</th><th>Strikes every</th><th>Reach</th><th>Crit</th><th>XP</th><th>Gold</th></tr>
+  <tr><td><span class="pic-row"><span class="spr" role="img" aria-label="Mud golem" title="Mud golem" style="width:64px;height:64px;background-image:url(sprites/monsters/mud_golem.png),url(sprites/monsters/mud_golem.png),url(sprites/monsters/mud_golem.png);background-position:-128px 0,-64px 0,-0px 0;background-size:192px 64px,192px 64px,192px 64px"></span> <strong>Mud golem</strong></span></td><td>Large</td><td>6</td><td>420 / 40</td><td>420 / 40</td><td>6</td><td>3 s</td><td>1.5</td><td>0%</td><td>50</td><td>12&ndash;28</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" role="img" aria-label="Clay hound" title="Clay hound" style="width:48px;height:48px;background-image:url(sprites/monsters/clay_hound.png),url(sprites/monsters/clay_hound.png),url(sprites/monsters/clay_hound.png);background-position:-96px 0,-48px 0,-0px 0;background-size:144px 48px,144px 48px,144px 48px"></span> <strong>Clay hound</strong></span></td><td>Small</td><td>8</td><td>120 / 18</td><td>120 / 18</td><td>1</td><td>0.7 s</td><td>1</td><td>15%</td><td>60</td><td>14&ndash;32</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" role="img" aria-label="Ogre" title="Ogre" style="width:64px;height:64px;background-image:url(sprites/monsters/ogre.png),url(sprites/monsters/ogre.png),url(sprites/monsters/ogre.png),url(sprites/monsters/ogre.png);background-position:-192px 0,-128px 0,-64px 0,-0px 0;background-size:256px 64px,256px 64px,256px 64px,256px 64px"></span> <strong>Ogre</strong></span></td><td>Large</td><td>5</td><td>260 / 28</td><td>365 / 39</td><td>3</td><td>2.4 s</td><td>1.5</td><td>5%</td><td>40</td><td>10&ndash;25</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" role="img" aria-label="Clay Colossus" title="Clay Colossus" style="width:64px;height:64px;background-image:url(sprites/monsters/clay_colossus.png),url(sprites/monsters/clay_colossus.png),url(sprites/monsters/clay_colossus.png),url(sprites/monsters/clay_colossus.png);background-position:-192px 0,-128px 0,-64px 0,-0px 0;background-size:256px 64px,256px 64px,256px 64px,256px 64px"></span> <strong>Clay Colossus</strong></span></td><td>Guardian</td><td>10</td><td>3,500 / 90</td><td>3,500 / 90</td><td>8</td><td>3.4 s</td><td>1.5</td><td>5%</td><td>700</td><td>340&ndash;420</td></tr>
+</table></div>
+<p class="small-print"><em>Where first met</em> is its health and damage on the first stage it appears
+on (Mud golem stage 1, level 6, Clay hound stage 1, level 6, Ogre stage 3, level 8;
+Clay Colossus stage 5, level 10).</p>
+<h2 id="old-crypt">The Old Crypt</h2>
+<p>Grey-blue stone built square, with urns, pillars and alcoves; the dead that hit hard and shoot from afar. Stage 1 is level 11. Opened by beating the Clay Colossus in The Claypits. Its resource is <strong>old bones</strong>
+<span class="spr" aria-hidden="true" style="width:16px;height:16px;background-image:url(sprites/ui/resource_icons.png);background-position:-32px 0;background-size:64px 16px"></span>.</p>
+<div class="cards"><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Skeleton" title="Skeleton" style="width:72px;height:72px;background-image:url(sprites/monsters/skeleton.png),url(sprites/monsters/skeleton.png),url(sprites/monsters/skeleton.png),url(sprites/monsters/skeleton.png);background-position:-216px 0,-144px 0,-72px 0,-0px 0;background-size:288px 72px,288px 72px,288px 72px,288px 72px"></span></span><figcaption><strong>Skeleton</strong>from stage 1</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Ghoul" title="Ghoul" style="width:72px;height:72px;background-image:url(sprites/monsters/ghoul.png),url(sprites/monsters/ghoul.png),url(sprites/monsters/ghoul.png),url(sprites/monsters/ghoul.png);background-position:-216px 0,-144px 0,-72px 0,-0px 0;background-size:288px 72px,288px 72px,288px 72px,288px 72px"></span></span><figcaption><strong>Ghoul</strong>from stage 1</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Wraith" title="Wraith" style="width:72px;height:72px;background-image:url(sprites/monsters/wraith.png),url(sprites/monsters/wraith.png),url(sprites/monsters/wraith.png),url(sprites/monsters/wraith.png);background-position:-216px 0,-144px 0,-72px 0,-0px 0;background-size:288px 72px,288px 72px,288px 72px,288px 72px"></span></span><figcaption><strong>Wraith</strong>stage 3 on</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Bone Lord" title="Bone Lord" style="width:128px;height:128px;background-image:url(sprites/monsters/bone_lord.png),url(sprites/monsters/bone_lord.png),url(sprites/monsters/bone_lord.png),url(sprites/monsters/bone_lord.png);background-position:-384px 0,-256px 0,-128px 0,-0px 0;background-size:512px 128px,512px 128px,512px 128px,512px 128px"></span></span><figcaption><strong>Bone Lord</strong>guardian, stage 5, 10, 15 ...</figcaption></figure></div>
+<div class="table-wrap"><table>
+  <tr><th>Monster</th><th>Size</th><th>Base level</th><th>Health / damage at base</th><th>Where first met</th><th>Armor</th><th>Strikes every</th><th>Reach</th><th>Crit</th><th>XP</th><th>Gold</th></tr>
+  <tr><td><span class="pic-row"><span class="spr" role="img" aria-label="Skeleton" title="Skeleton" style="width:48px;height:48px;background-image:url(sprites/monsters/skeleton.png),url(sprites/monsters/skeleton.png),url(sprites/monsters/skeleton.png),url(sprites/monsters/skeleton.png);background-position:-144px 0,-96px 0,-48px 0,-0px 0;background-size:192px 48px,192px 48px,192px 48px,192px 48px"></span> <strong>Skeleton</strong></span></td><td>Small</td><td>2</td><td>78 / 14</td><td>216 / 39</td><td>2</td><td>1.2 s</td><td>1.2</td><td>5%</td><td>8</td><td>2&ndash;5</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" role="img" aria-label="Ghoul" title="Ghoul" style="width:48px;height:48px;background-image:url(sprites/monsters/ghoul.png),url(sprites/monsters/ghoul.png),url(sprites/monsters/ghoul.png),url(sprites/monsters/ghoul.png);background-position:-144px 0,-96px 0,-48px 0,-0px 0;background-size:192px 48px,192px 48px,192px 48px,192px 48px"></span> <strong>Ghoul</strong></span></td><td>Small</td><td>11</td><td>340 / 38</td><td>340 / 38</td><td>3</td><td>1.3 s</td><td>1.2</td><td>5%</td><td>90</td><td>20&ndash;45</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" role="img" aria-label="Wraith" title="Wraith" style="width:48px;height:48px;background-image:url(sprites/monsters/wraith.png),url(sprites/monsters/wraith.png),url(sprites/monsters/wraith.png),url(sprites/monsters/wraith.png);background-position:-144px 0,-96px 0,-48px 0,-0px 0;background-size:192px 48px,192px 48px,192px 48px,192px 48px"></span> <strong>Wraith</strong></span></td><td>Small</td><td>13</td><td>140 / 45</td><td>140 / 45</td><td>0</td><td>2 s</td><td>6 (shoots)</td><td>10%</td><td>110</td><td>25&ndash;55</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" role="img" aria-label="Bone Lord" title="Bone Lord" style="width:64px;height:64px;background-image:url(sprites/monsters/bone_lord.png),url(sprites/monsters/bone_lord.png),url(sprites/monsters/bone_lord.png),url(sprites/monsters/bone_lord.png);background-position:-192px 0,-128px 0,-64px 0,-0px 0;background-size:256px 64px,256px 64px,256px 64px,256px 64px"></span> <strong>Bone Lord</strong></span></td><td>Guardian</td><td>15</td><td>4,000 / 40</td><td>4,000 / 40</td><td>6</td><td>1.4 s</td><td>1.5</td><td>25%</td><td>1,200</td><td>560&ndash;700</td></tr>
+</table></div>
+<p class="small-print"><em>Where first met</em> is its health and damage on the first stage it appears
+on (Skeleton stage 1, level 11, Ghoul stage 1, level 11, Wraith stage 3, level 13;
+Bone Lord stage 5, level 15).</p>
+<h2 id="ember-deep">Ember Deep</h2>
+<p>Dark teal rock, jagged, lit by crystals and embers; fire imps, armored beetles and a horror from the deep. Stage 1 is level 16. Opened by beating the Bone Lord in The Old Crypt. Its resource is <strong>embers</strong>
+<span class="spr" aria-hidden="true" style="width:16px;height:16px;background-image:url(sprites/ui/resource_icons.png);background-position:-48px 0;background-size:64px 16px"></span>.</p>
+<div class="cards"><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Fire imp" title="Fire imp" style="width:72px;height:72px;background-image:url(sprites/monsters/fire_imp.png),url(sprites/monsters/fire_imp.png),url(sprites/monsters/fire_imp.png),url(sprites/monsters/fire_imp.png),url(sprites/monsters/fire_imp.png);background-position:-288px 0,-216px 0,-144px 0,-72px 0,-0px 0;background-size:360px 72px,360px 72px,360px 72px,360px 72px,360px 72px"></span></span><figcaption><strong>Fire imp</strong>from stage 1</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Crystal beetle" title="Crystal beetle" style="width:72px;height:72px;background-image:url(sprites/monsters/crystal_beetle.png),url(sprites/monsters/crystal_beetle.png),url(sprites/monsters/crystal_beetle.png);background-position:-144px 0,-72px 0,-0px 0;background-size:216px 72px,216px 72px,216px 72px"></span></span><figcaption><strong>Crystal beetle</strong>from stage 1</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Deep horror" title="Deep horror" style="width:96px;height:96px;background-image:url(sprites/monsters/deep_horror.png),url(sprites/monsters/deep_horror.png),url(sprites/monsters/deep_horror.png),url(sprites/monsters/deep_horror.png),url(sprites/monsters/deep_horror.png);background-position:-384px 0,-288px 0,-192px 0,-96px 0,-0px 0;background-size:480px 96px,480px 96px,480px 96px,480px 96px,480px 96px"></span></span><figcaption><strong>Deep horror</strong>stage 3 on</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Deep Maw" title="Deep Maw" style="width:128px;height:128px;background-image:url(sprites/monsters/deep_maw.png),url(sprites/monsters/deep_maw.png),url(sprites/monsters/deep_maw.png),url(sprites/monsters/deep_maw.png),url(sprites/monsters/deep_maw.png);background-position:-512px 0,-384px 0,-256px 0,-128px 0,-0px 0;background-size:640px 128px,640px 128px,640px 128px,640px 128px,640px 128px"></span></span><figcaption><strong>Deep Maw</strong>guardian, stage 5, 10, 15 ...</figcaption></figure></div>
+<div class="table-wrap"><table>
+  <tr><th>Monster</th><th>Size</th><th>Base level</th><th>Health / damage at base</th><th>Where first met</th><th>Armor</th><th>Strikes every</th><th>Reach</th><th>Crit</th><th>XP</th><th>Gold</th></tr>
+  <tr><td><span class="pic-row"><span class="spr" role="img" aria-label="Fire imp" title="Fire imp" style="width:48px;height:48px;background-image:url(sprites/monsters/fire_imp.png),url(sprites/monsters/fire_imp.png),url(sprites/monsters/fire_imp.png),url(sprites/monsters/fire_imp.png),url(sprites/monsters/fire_imp.png);background-position:-192px 0,-144px 0,-96px 0,-48px 0,-0px 0;background-size:240px 48px,240px 48px,240px 48px,240px 48px,240px 48px"></span> <strong>Fire imp</strong></span></td><td>Small</td><td>7</td><td>45 / 16</td><td>125 / 44</td><td>0</td><td>1.4 s</td><td>5.5 (shoots)</td><td>5%</td><td>55</td><td>13&ndash;30</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" role="img" aria-label="Crystal beetle" title="Crystal beetle" style="width:48px;height:48px;background-image:url(sprites/monsters/crystal_beetle.png),url(sprites/monsters/crystal_beetle.png),url(sprites/monsters/crystal_beetle.png);background-position:-96px 0,-48px 0,-0px 0;background-size:144px 48px,144px 48px,144px 48px"></span> <strong>Crystal beetle</strong></span></td><td>Small</td><td>12</td><td>300 / 18</td><td>472 / 28</td><td>14</td><td>1.6 s</td><td>1</td><td>0%</td><td>100</td><td>22&ndash;50</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" role="img" aria-label="Deep horror" title="Deep horror" style="width:64px;height:64px;background-image:url(sprites/monsters/deep_horror.png),url(sprites/monsters/deep_horror.png),url(sprites/monsters/deep_horror.png),url(sprites/monsters/deep_horror.png),url(sprites/monsters/deep_horror.png);background-position:-256px 0,-192px 0,-128px 0,-64px 0,-0px 0;background-size:320px 64px,320px 64px,320px 64px,320px 64px,320px 64px"></span> <strong>Deep horror</strong></span></td><td>Large</td><td>16</td><td>1,600 / 90</td><td>2,007 / 113</td><td>6</td><td>2.2 s</td><td>1.5</td><td>10%</td><td>220</td><td>50&ndash;110</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" role="img" aria-label="Deep Maw" title="Deep Maw" style="width:64px;height:64px;background-image:url(sprites/monsters/deep_maw.png),url(sprites/monsters/deep_maw.png),url(sprites/monsters/deep_maw.png),url(sprites/monsters/deep_maw.png),url(sprites/monsters/deep_maw.png);background-position:-256px 0,-192px 0,-128px 0,-64px 0,-0px 0;background-size:320px 64px,320px 64px,320px 64px,320px 64px,320px 64px"></span> <strong>Deep Maw</strong></span></td><td>Guardian</td><td>20</td><td>6,500 / 80</td><td>6,500 / 80</td><td>8</td><td>2.4 s</td><td>1.5</td><td>10%</td><td>2,400</td><td>1,200&ndash;1,500</td></tr>
+</table></div>
+<p class="small-print"><em>Where first met</em> is its health and damage on the first stage it appears
+on (Fire imp stage 1, level 16, Crystal beetle stage 1, level 16, Deep horror stage 3, level 18;
+Deep Maw stage 5, level 20).</p>
+<h2 id="guardian-notes">Guardians in a fight</h2>
+<p>A guardian is one huge monster alone in the room with the doorway on, every fifth stage. It fights by
+the same rules as any monster, only far tougher: the Slime King has 4,500 health against a slime's 50. It
+drops its XP to every hero standing, a heap of gold and always 6 or more of the area's resource; its room
+then stays empty for 30 minutes. The first win over each one opens the next area. More on
+<a href="loop.html#guardians">The loop</a>.</p>
+<figure class="shot"><a href="images/guardian2.png"><img src="images/guardian2.png" alt="The Slime King fight." width="1280" height="720" loading="lazy"></a><figcaption>The Slime King on Mossy Hollow 5, with its boss bar at the top. (From the showcase.)</figcaption></figure>
+<p><span class="tag placeholder">Placeholder art</span> Every monster sprite is a placeholder typed as text; the larger ones are the
+same parts at 32 by 32 pixels, guardians at 64 by 64.</p>
+
+<aside class="built-by"><h2 class="small" id="built-by">Built by these specs</h2>
+  <p>Each landed on <code>dev</code> as one pull request; the spec says what was asked and its "As built" what was made. The board is <code>specs/README.md</code>.</p>
+  <ul class="specs">
+    <li>004 Combat core</li>
+    <li>013 Monsters of the deeper bands</li>
+    <li>020 Guardians</li>
+    <li>049 Areas</li>
+    <li>052 Resources</li>
+    <li>054 Zones on screen</li>
+  </ul>
+</aside>
+<nav class="pager" aria-label="Next and previous page"><a href="camp.html">&larr; Camp and gold</a><a href="gallery.html">Pictures &rarr;</a></nav>
+<footer>This page is <code>docs/wiki/monsters.html</code>, part of Colony's wiki. Every number on it was read from the
+code and data on <code>dev</code>; when a change makes it untrue, the same pull request fixes it.</footer>
+</main>
+</body>
+</html>

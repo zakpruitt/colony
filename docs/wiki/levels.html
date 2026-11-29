@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Levels and skills - Colony Wiki</title>
+<link rel="stylesheet" href="wiki.css">
+</head>
+<body>
+<header class="site">
+  <a class="brand" href="index.html"><span class="spr" aria-hidden="true" style="width:32px;height:32px;background-image:url(sprites/ui/hud_icons.png);background-position:-0px 0;background-size:192px 32px"></span> Colony Wiki</a>
+  <nav aria-label="Wiki pages"><ul>
+    <li><a href="index.html">Start here</a></li>
+    <li><a href="loop.html">The loop</a></li>
+    <li><a href="combat.html">Combat</a></li>
+    <li><a href="heroes.html">Heroes</a></li>
+    <li><a href="levels.html" aria-current="page">Levels and skills</a></li>
+    <li><a href="camp.html">Camp and gold</a></li>
+    <li><a href="monsters.html">Monsters</a></li>
+    <li><a href="gallery.html">Pictures</a></li>
+    <li><a href="technical.html">Technical</a></li>
+  </ul></nav>
+</header>
+<main>
+<h1>Levels and skills</h1>
+<p class="lede">How heroes level: the XP curve, where XP comes from, what each level gives, and the microskills that open quests and gates.</p>
+<nav class="contents" aria-label="On this page"><p>On this page</p><ol>
+    <li><a href="#xp">XP and levels</a></li>
+    <li><a href="#growth">What a level gives</a></li>
+    <li><a href="#skills">Microskills</a></li>
+</ol></nav>
+
+<h2 id="xp">XP and levels</h2>
+<p>Heroes gain XP and levels; there is no top level. The total XP a hero needs to be level <em>n</em> is</p>
+<pre><code>(n - 1) x (25n - 30)</code></pre>
+<p>so level 2 takes 20 XP, level 3 takes 90 in all, and each level costs 50 more than the one before.</p>
+<div class="table-wrap"><table class="num">
+  <tr><th>Level</th><th>XP in all</th><th>XP for this level</th><th>Talent points earned</th><th>Paragon points earned</th></tr>
+  <tr><td>2</td><td>20</td><td>20</td><td>1</td><td>0</td></tr>
+  <tr><td>3</td><td>90</td><td>70</td><td>1</td><td>0</td></tr>
+  <tr><td>4</td><td>210</td><td>120</td><td>2</td><td>0</td></tr>
+  <tr><td>5</td><td>380</td><td>170</td><td>2</td><td>0</td></tr>
+  <tr><td>6</td><td>600</td><td>220</td><td>3</td><td>0</td></tr>
+  <tr><td>8</td><td>1,190</td><td>320</td><td>4</td><td>0</td></tr>
+  <tr><td>10</td><td>1,980</td><td>420</td><td>5</td><td>0</td></tr>
+  <tr><td>12</td><td>2,970</td><td>520</td><td>6</td><td>0</td></tr>
+  <tr><td>15</td><td>4,830</td><td>670</td><td>7</td><td>0</td></tr>
+  <tr><td>20</td><td>8,930</td><td>920</td><td>10</td><td>0</td></tr>
+  <tr><td>25</td><td>14,280</td><td>1,170</td><td>12</td><td>0</td></tr>
+  <tr><td>30</td><td>20,880</td><td>1,420</td><td>15</td><td>0</td></tr>
+  <tr><td>35</td><td>28,730</td><td>1,670</td><td>15</td><td>5</td></tr>
+  <tr><td>40</td><td>37,830</td><td>1,920</td><td>15</td><td>10</td></tr>
+  <tr><td>50</td><td>59,780</td><td>2,420</td><td>15</td><td>20</td></tr>
+</table></div>
+<h3>Where XP comes from</h3>
+<ul>
+  <li><strong>Kills.</strong> Every hero standing when a monster dies gets that monster's whole XP; it is
+  not split. A hero who is down when the kill comes gets nothing. A monster's XP is fixed by its kind,
+  whatever the stage (a goblin is worth 14 on Mossy Hollow 4 and on Mossy Hollow 40): see
+  <a href="monsters.html">Monsters</a>. A guardian is worth far more (450 for the Slime King).</li>
+  <li><strong>Caches.</strong> Each cache gives every living hero XP worth 3 average kills of the stage
+  (<a href="loop.html#side-paths">side paths</a>).</li>
+  <li><strong>Rune stones.</strong> The rune stone quest gives every living hero XP worth 2 average kills
+  (<a href="loop.html#quests">quests</a>).</li>
+  <li>Benched heroes, waiting at camp, earn nothing. A recruit arrives at the level of the lowest hero going
+  down, with exactly that level's XP.</li>
+</ul>
+<p>A hero can gain a level in the middle of a fight: it fights on with its new numbers at once and is
+healed by the health the level added. The frame bursts with sparks and the level number steps up in yellow.</p>
+<h2 id="growth">What a level gives</h2>
+<p>Each level adds the class's health and damage per level (its <a href="heroes.html#heroes">table</a>).
+Armor, attack speed, reach, crit chance and healing power do not grow with level. Every even level up to 30
+brings a <a href="heroes.html#heroes">talent point</a>, and every level past 30 a
+<a href="heroes.html#paragon">paragon point</a>.</p>
+<div class="table-wrap"><table class="num">
+  <tr><th>Health / damage at level</th><th>1</th><th>10</th><th>20</th><th>30</th><th>50</th></tr>
+  <tr><td><strong>Knight</strong></td><td>150 / 6</td><td>312 / 15</td><td>492 / 25</td><td>672 / 35</td><td>1,032 / 55</td></tr>
+  <tr><td><strong>Rogue</strong></td><td>60 / 6</td><td>132 / 24</td><td>212 / 44</td><td>292 / 64</td><td>452 / 104</td></tr>
+  <tr><td><strong>Mage</strong></td><td>45 / 18</td><td>99 / 45</td><td>159 / 75</td><td>219 / 105</td><td>339 / 165</td></tr>
+  <tr><td><strong>Cleric</strong></td><td>70 / 3</td><td>160 / 12</td><td>260 / 22</td><td>360 / 32</td><td>560 / 52</td></tr>
+  <tr><td><strong>Ranger</strong></td><td>55 / 7</td><td>118 / 25</td><td>188 / 45</td><td>258 / 65</td><td>398 / 105</td></tr>
+  <tr><td><strong>Bard</strong></td><td>65 / 4</td><td>137 / 13</td><td>217 / 23</td><td>297 / 33</td><td>457 / 53</td></tr>
+  <tr><td><strong>Tinker</strong></td><td>50 / 6</td><td>113 / 24</td><td>183 / 44</td><td>253 / 64</td><td>393 / 104</td></tr>
+  <tr><td><strong>Witch Doctor</strong></td><td>60 / 3</td><td>141 / 12</td><td>231 / 22</td><td>321 / 32</td><td>501 / 52</td></tr>
+</table></div>
+<p class="small-print">Before camp upgrades and paragon points. Sharp Blades and Power multiply damage
+(and healing power); Stout Armor and Toughness multiply health.</p>
+<h2 id="skills">Microskills</h2>
+<p>Microskills are the colony's trades: small things a hero can do besides fight. Each class learns its own
+at fixed levels, and nothing needs to be spent on them. A microskill opens <a href="loop.html#quests">quests</a>
+(rooms with a job in them instead of monsters) and <a href="loop.html#side-paths">gates</a> (the doors of side
+paths). A party without a skill simply walks past what needs it.</p>
+<div class="table-wrap"><table>
+  <tr><th></th><th>Microskill</th><th>What it says</th><th>Who learns it</th><th>Quests it does</th><th>Gates it opens</th></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Lockpicker" title="Lockpicker" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_skills.png);background-position:-0px 0;background-size:160px 32px"></span></td><td><strong>Lockpicker</strong></td><td>Opens locks</td><td>Rogue at 2, Tinker at 3</td><td>Locked Chest</td><td>Locked Gate</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Strongarm" title="Strongarm" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_skills.png);background-position:-96px 0;background-size:160px 32px"></span></td><td><strong>Strongarm</strong></td><td>Forces what is stuck</td><td>Knight at 3</td><td>Stuck Door</td><td>Rubble</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Runereader" title="Runereader" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_skills.png);background-position:-64px 0;background-size:160px 32px"></span></td><td><strong>Runereader</strong></td><td>Reads old runes</td><td>Mage at 4, Bard at 4</td><td>Rune Stone</td><td>Rune Seal</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Mender" title="Mender" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_skills.png);background-position:-32px 0;background-size:160px 32px"></span></td><td><strong>Mender</strong></td><td>Patches up strangers</td><td>Cleric at 3, Witch Doctor at 4</td><td>Hurt Wanderer</td><td>&ndash;</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Trapspotter" title="Trapspotter" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_skills.png);background-position:-128px 0;background-size:160px 32px"></span></td><td><strong>Trapspotter</strong></td><td>Sees a trap before it sees you</td><td>Rogue at 6, Ranger at 4</td><td>Tripwire</td><td>Hidden Crack</td></tr>
+</table></div>
+<p>Learning one drops a banner, adds a journal line and puts a tag on the hero's frame until you look at
+its Skills tab. When the party passes a gate nobody can open yet, a goal names the hero and level that will
+(<em>Mage learns Runereader at level 4: opens rune seals</em>).</p>
+<h3>Working together</h3>
+<p>Every living hero who has a quest's skill works on it, the one with the lowest number leading. Alone a
+quest takes its full time; each extra worker adds 35% of one worker's pace. A gate is always worked by one
+hero. The reward never depends on how many worked.</p>
+<div class="table-wrap"><table class="num">
+  <tr><th>Workers</th><th>1</th><th>2</th><th>3</th><th>4</th></tr>
+  <tr><td>Share of the time alone</td><td>100%</td><td>74%</td><td>59%</td><td>49%</td></tr>
+</table></div>
+
+<aside class="built-by"><h2 class="small" id="built-by">Built by these specs</h2>
+  <p>Each landed on <code>dev</code> as one pull request; the spec says what was asked and its "As built" what was made. The board is <code>specs/README.md</code>.</p>
+  <ul class="specs">
+    <li>005 Expedition loop</li>
+    <li>025 Microskills and side quests</li>
+    <li>028 Seeing side quests and microskills</li>
+    <li>036 A livelier start</li>
+    <li>044 Old saves level up</li>
+    <li>103 Quests</li>
+    <li>104 The skilled party works</li>
+  </ul>
+</aside>
+<nav class="pager" aria-label="Next and previous page"><a href="heroes.html">&larr; Heroes</a><a href="camp.html">Camp and gold &rarr;</a></nav>
+<footer>This page is <code>docs/wiki/levels.html</code>, part of Colony's wiki. Every number on it was read from the
+code and data on <code>dev</code>; when a change makes it untrue, the same pull request fixes it.</footer>
+</main>
+</body>
+</html>

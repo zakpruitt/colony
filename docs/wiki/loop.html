@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The loop - Colony Wiki</title>
+<link rel="stylesheet" href="wiki.css">
+</head>
+<body>
+<header class="site">
+  <a class="brand" href="index.html"><span class="spr" aria-hidden="true" style="width:32px;height:32px;background-image:url(sprites/ui/hud_icons.png);background-position:-0px 0;background-size:192px 32px"></span> Colony Wiki</a>
+  <nav aria-label="Wiki pages"><ul>
+    <li><a href="index.html">Start here</a></li>
+    <li><a href="loop.html" aria-current="page">The loop</a></li>
+    <li><a href="combat.html">Combat</a></li>
+    <li><a href="heroes.html">Heroes</a></li>
+    <li><a href="levels.html">Levels and skills</a></li>
+    <li><a href="camp.html">Camp and gold</a></li>
+    <li><a href="monsters.html">Monsters</a></li>
+    <li><a href="gallery.html">Pictures</a></li>
+    <li><a href="technical.html">Technical</a></li>
+  </ul></nav>
+</header>
+<main>
+<h1>The loop</h1>
+<p class="lede">How the party explores on its own: stages and areas, safe stages, guardians, wipes, rest, travel, side paths and caches, quests, orders, time away and saving.</p>
+<nav class="contents" aria-label="On this page"><p>On this page</p><ol>
+    <li><a href="#labyrinth">The labyrinth and its stages</a></li>
+    <li><a href="#areas">Areas</a></li>
+    <li><a href="#safe">Safe stages, the target and Auto</a></li>
+    <li><a href="#guardians">Guardians</a></li>
+    <li><a href="#wipes">Wipes</a></li>
+    <li><a href="#rest">Resting at camp</a></li>
+    <li><a href="#travel">Walking and travel</a></li>
+    <li><a href="#side-paths">Side paths, gates and caches</a></li>
+    <li><a href="#quests">Quests</a></li>
+    <li><a href="#orders">Party orders</a></li>
+    <li><a href="#away">Time away and game speed</a></li>
+    <li><a href="#saving">Saving</a></li>
+</ol></nav>
+
+<h2 id="labyrinth">The labyrinth and its stages</h2>
+<p>The party goes round a loop that never ends: <strong>walk, fight, collect, rest, go on</strong>. It does
+all of it by itself, and you step in to steer. The whole of it is decided by the simulation, which runs ten
+ticks a second of game time whether or not anything is drawn.</p>
+<ol>
+  <li>The party walks through a stage of an area, room after room, and fights whatever waits there.</li>
+  <li>Each kill gives every hero still standing XP and the party gold, and sometimes the area's resource.</li>
+  <li>After a fight, if anyone is down or badly hurt, the party makes camp where it stands and rests.</li>
+  <li>Once it has held a stage long enough without a wipe, that stage is <em>safe</em>, and Auto sends the party one stage further.</li>
+  <li>Sooner or later it meets something it cannot beat, wipes, and stands up again at its last safe stage, keeping everything it earned. It grows there and tries again.</li>
+  <li>On the way it opens side paths and works quests with its microskills, and every fifth stage a guardian bars the way on.</li>
+</ol>
+<h3>A stage</h3>
+<p>A stage is one cave, seen from the side, three floors tall. Its 7 to 10 rooms stand in two or three
+rows (two rows about one stage in three), each row on a floor of its own, joined along a floor by low
+tunnels and from floor to floor by a ladder. The party comes in by a stone doorway in the first room,
+walks the first row one way, climbs or goes down the ladder, walks the next row back the other way, and
+leaves by the doorway in the last room. There is one route through; off it run up to three
+<a href="#side-paths">side paths</a>. Each room is cut to a shape of its own (an uneven ceiling, leaning
+walls) in its area's manner, over a flat floor where the fight happens, and dressed with its area's
+things: roots and mushrooms, urns and crates, pillars and alcoves, crystals.</p>
+<p>Everything the party has not seen is black: rooms not yet entered, the tunnels and ladders beyond them
+and the earth round them. Only hints show there: a pair of blinking eyes where each monster waits (a
+guardian's are larger and magenta) and a glint where a cache or a quest waits. As the party steps into a
+room the black draws back and its torches catch one by one; when the room's monsters come back behind the
+party it goes black again.</p>
+<h3>Rooms</h3>
+<div class="table-wrap"><table>
+  <tr><th>Room</th><th>How often</th><th>Holds</th></tr>
+  <tr><td>Start</td><td>The first room of stage 1</td><td>A campfire and bedrolls; never monsters</td></tr>
+  <tr><td>Doorway rooms</td><td>The first and last room of every stage</td><td>Never monsters or a quest, except the last room of a guardian's stage, which holds the guardian</td></tr>
+  <tr><td>Plain</td><td>6 in 10 of the other rooms</td><td>2 to 3 monsters, or, 3 times in 10 on each visit, a <a href="#quests">quest</a> instead</td></tr>
+  <tr><td>Den</td><td>3 in 10</td><td>4 to 5 monsters; webs and bones</td></tr>
+  <tr><td>Vault</td><td>1 in 10, at most one a stage (a second one rolled is plain)</td><td>2 to 3 monsters whose gold is doubled; a chest and coins</td></tr>
+</table></div>
+<p>A cleared room fills again after a while: 5 seconds on stage 1 of any area, rising evenly to 90 seconds
+on stage 10 and every stage after. Its new monsters are rolled afresh.</p>
+<div class="table-wrap"><table class="num">
+  <tr><th>Stage</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10+</th></tr>
+  <tr><td>A cleared room refills after (s)</td><td>5</td><td>14</td><td>24</td><td>33</td><td>43</td><td>52</td><td>62</td><td>71</td><td>81</td><td>90</td></tr>
+</table></div>
+<h2 id="areas">Areas</h2>
+<p>The labyrinth is 4 areas. Inside an area the party moves through numbered stages, each one
+level harder than the last: a stage's level is the area's first level plus the stage minus one, so Mossy
+Hollow 5 is level 5 and the Claypits 1 is level 6. Stages go on for ever; a monster on a stage is as
+strong as the stage's level makes it (<a href="monsters.html#growth">how monsters grow</a>).</p>
+<div class="table-wrap"><table>
+  <tr><th>Area</th><th>Stage 1 is level</th><th>Monsters</th><th>Guardian</th><th>Resource</th><th>Opens when</th></tr>
+  <tr><td><strong>Mossy Hollow</strong></td><td>1</td><td>Slime (stage 1), Cave bat (stage 1), Spider (from stage 2), Goblin (from stage 3)</td><td>Slime King</td><td>Glowcaps</td><td>Open from the start</td></tr>
+  <tr><td><strong>The Claypits</strong></td><td>6</td><td>Mud golem (stage 1), Clay hound (stage 1), Ogre (from stage 3)</td><td>Clay Colossus</td><td>Clay</td><td>The Slime King is beaten</td></tr>
+  <tr><td><strong>The Old Crypt</strong></td><td>11</td><td>Skeleton (stage 1), Ghoul (stage 1), Wraith (from stage 3)</td><td>Bone Lord</td><td>Old bones</td><td>The Clay Colossus is beaten</td></tr>
+  <tr><td><strong>Ember Deep</strong></td><td>16</td><td>Fire imp (stage 1), Crystal beetle (stage 1), Deep horror (from stage 3)</td><td>Deep Maw</td><td>Embers</td><td>The Bone Lord is beaten</td></tr>
+</table></div>
+<ul>
+  <li><strong>Which monsters.</strong> A room's monsters are drawn from the area's kinds that have
+  appeared by that stage, each kind as likely as its base level, so the stronger kinds come more often.
+  In the Old Crypt, for example, the skeleton (base level 2) is drawn only 2 times in 26 once the wraith
+  (13) has joined the ghoul (11).</li>
+  <li><strong>Each area keeps its own progress:</strong> its safe stage and its furthest stage. The party
+  can go back to an area and pick up where it left off.</li>
+  <li><strong>Each area looks its own:</strong> Mossy Hollow brown loam and soft rounded rooms, the
+  Claypits red clay in broad flat steps, the Old Crypt grey-blue stone built square, Ember Deep dark teal
+  and jagged, each with its own torchlight, and every stage a little darker than the one before.</li>
+  <li><strong>The same seed gives the same labyrinth.</strong> Every area's stages are generated from the
+  game's seed, so they are the same every time you come back.</li>
+</ul>
+<h2 id="safe">Safe stages, the target and Auto</h2>
+<ul>
+  <li><strong>The target</strong> is the stage the party is trying to be on. Short of it, the party
+  heads on; past it, it heads back; on it, it walks from one end to the other and back, hunting. Set it
+  with <kbd>-</kbd> <kbd>+</kbd>, a click on the stage list, or the Map.</li>
+  <li><strong>Safe (stable).</strong> A stage becomes safe once the party has stood on it, without a wipe
+  and without leaving, for long enough. The time grows by the same factor each stage, from one minute on
+  stage 1 to ten minutes on stage 10, and stays at ten minutes from there on. It goes by the stage's
+  number, so stage 1 of any area is safe in a minute.</li>
+  <li><strong>Auto</strong> (on in a new game, <kbd>A</kbd>) moves the target one stage further each time
+  the party has held its target for that same time (counted from the later of its arrival and the target
+  being set). Turn it off and the party stays where you put it.</li>
+</ul>
+<div class="table-wrap"><table class="num">
+  <tr><th>Stage</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10+</th></tr>
+  <tr><td>Held without a wipe for (m:ss)</td><td>1:00</td><td>1:17</td><td>1:40</td><td>2:09</td><td>2:47</td><td>3:36</td><td>4:38</td><td>6:00</td><td>7:45</td><td>10:00</td></tr>
+</table></div>
+<h2 id="guardians">Guardians</h2>
+<p>Each area's guardian waits alone in the room with the doorway on, on stage 5 and every fifth stage
+after: one huge monster the party must beat to go further. It is meant as a wall. Beating it pays its own
+large XP to every hero standing, a heap of gold, and always the area's resource (6 on stage 1, more
+further in); its room then stays empty for 30 minutes so the party can pass freely. The first win over an
+area's guardian on its first stage opens the next area. Guardians are never met in ordinary rooms, and
+the game remembers which are beaten. The same guardian stands again on stage 10, 15 and so on, each time
+grown by the stage's level: 1.12 to the fifth, about 1.76 times the health and damage.</p>
+<div class="table-wrap"><table>
+  <tr><th>Guardian</th><th>Stands on</th><th>Level first met</th><th>Health / damage there</th><th>Five stages on</th><th>XP each</th><th>Gold</th><th>Resource at stage 5</th></tr>
+  <tr><td><span class="pic-row"><span class="spr" role="img" aria-label="Slime King" title="Slime King" style="width:64px;height:64px;background-image:url(sprites/monsters/slime_king.png),url(sprites/monsters/slime_king.png),url(sprites/monsters/slime_king.png),url(sprites/monsters/slime_king.png);background-position:-192px 0,-128px 0,-64px 0,-0px 0;background-size:256px 64px,256px 64px,256px 64px,256px 64px"></span> Slime King</span></td><td>Mossy Hollow 5, 10, 15 ...</td><td>5</td><td>4,500 / 30</td><td>7,931 / 53</td><td>450</td><td>260 to 320</td><td>12 glowcaps</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" role="img" aria-label="Clay Colossus" title="Clay Colossus" style="width:64px;height:64px;background-image:url(sprites/monsters/clay_colossus.png),url(sprites/monsters/clay_colossus.png),url(sprites/monsters/clay_colossus.png),url(sprites/monsters/clay_colossus.png);background-position:-192px 0,-128px 0,-64px 0,-0px 0;background-size:256px 64px,256px 64px,256px 64px,256px 64px"></span> Clay Colossus</span></td><td>The Claypits 5, 10, 15 ...</td><td>10</td><td>3,500 / 90</td><td>6,168 / 159</td><td>700</td><td>340 to 420</td><td>12 clay</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" role="img" aria-label="Bone Lord" title="Bone Lord" style="width:64px;height:64px;background-image:url(sprites/monsters/bone_lord.png),url(sprites/monsters/bone_lord.png),url(sprites/monsters/bone_lord.png),url(sprites/monsters/bone_lord.png);background-position:-192px 0,-128px 0,-64px 0,-0px 0;background-size:256px 64px,256px 64px,256px 64px,256px 64px"></span> Bone Lord</span></td><td>The Old Crypt 5, 10, 15 ...</td><td>15</td><td>4,000 / 40</td><td>7,049 / 70</td><td>1,200</td><td>560 to 700</td><td>12 old bones</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" role="img" aria-label="Deep Maw" title="Deep Maw" style="width:64px;height:64px;background-image:url(sprites/monsters/deep_maw.png),url(sprites/monsters/deep_maw.png),url(sprites/monsters/deep_maw.png),url(sprites/monsters/deep_maw.png),url(sprites/monsters/deep_maw.png);background-position:-256px 0,-192px 0,-128px 0,-64px 0,-0px 0;background-size:320px 64px,320px 64px,320px 64px,320px 64px,320px 64px"></span> Deep Maw</span></td><td>Ember Deep 5, 10, 15 ...</td><td>20</td><td>6,500 / 80</td><td>11,455 / 141</td><td>2,400</td><td>1,200 to 1,500</td><td>12 embers</td></tr>
+</table></div>
+<p>A guardian fight is staged as a boss fight: its name appears large (<code>SLIME KING</code>, with
+<code>GUARDIAN OF MOSSY HOLLOW 5</code> under it), the screen shakes and a horn sounds; a wide red health
+bar sits at the top centre; and when it dies the screen shakes hard, it bursts in three waves, at least 20
+coins pour out, <code>GUARDIAN SLAIN</code> shows in gold, a fanfare plays and a banner drops in with its
+picture. Under the <a href="#orders">Hold</a> order the party turns back at a living guardian's door.</p>
+<figure class="shot"><a href="images/guardian2.png"><img src="images/guardian2.png" alt="The party of four fighting the Slime King, with the red boss bar at the top." width="1280" height="720" loading="lazy"></a><figcaption>The Slime King on Mossy Hollow 5 against a level-10 party: the boss bar at the top (4,390 / 4,500), the place panel saying <em>Fighting the Slime King</em>, and a goal comparing the party's level with the level the guardian is balanced for. (From the showcase.)</figcaption></figure>
+<h2 id="wipes">Wipes</h2>
+<p>A wipe costs time, never progress. When every hero is down, or a fight is still going after 90
+seconds, the party is beaten. Five seconds later it stands up at full health on the area's last safe
+stage, which becomes its target, and starts counting that stage's time again. XP, levels, gold, resources,
+talents and path ranks are never lost. The monsters that won stay in their room, healed, until the party
+comes back for them. A note over <code>WIPED</code> says what beat the party and suggests what would help
+(<a href="index.html#windows">After a defeat</a>).</p>
+<p>A hero who falls in a fight the party wins lies where it fell until the fight is over, earns no XP for
+kills after it fell, and gets up at the camp that follows.</p>
+<h2 id="rest">Resting at camp</h2>
+<p>After a won fight the party rests if any hero is down or below its pace's share of its own health:
+below 60% under the usual Steady pace (80% Cautious, 40% Bold). It makes camp where it stands: a fire is lit
+in the middle of the line, a bedroll laid at each end, and the heroes sit facing the fire. Every hero heals
+<strong>4% of its maximum health a second</strong> (Field Medicine raises it 10% a rank), and the party walks
+on once all are full. A hero who fell gets up at the camp once the rest has healed it a little, in light and
+green sparks. Resting is also when a <a href="heroes.html#roster">swap</a> of heroes is made.</p>
+<h2 id="travel">Walking and travel</h2>
+<ul>
+  <li><strong>Walking:</strong> the party walks 3 tiles a second and climbs ladders at 4 tiles a second;
+  Quick March raises both by 4% a rank. A small yellow arrow over its heads points the way it is going.</li>
+  <li><strong>Changing stage:</strong> the party walks into a doorway and is gone, the screen dims, a title
+  names where it is going (<em>Mossy Hollow 4</em>), and it steps out of a doorway on the next stage, about
+  four seconds at 1x.</li>
+  <li><strong>Travelling to another area</strong> (from the Map) takes ten seconds on the road
+  (<em>On the way to The Claypits 1</em>), whatever the upgrades. The journey rests the party as ten seconds
+  of resting would, and the fallen stand up. A quest being worked is finished first. The party arrives at
+  the stage you chose; the screen holds dark with <em>Leaving Mossy Hollow</em> and then the arrival's name.</li>
+</ul>
+<h2 id="side-paths">Side paths, gates and caches</h2>
+<p>Every stage has up to three <strong>side paths</strong>: a ladder or a short tunnel off a room of the
+route, ending in a small torchlit room that holds a <strong>cache</strong>. A <strong>gate</strong> closes
+each, and a <a href="levels.html#skills">microskill</a> opens it.</p>
+<div class="table-wrap"><table>
+  <tr><th>Gate</th><th>What it is</th><th>Opened by</th><th>Who learns it (class, level)</th><th>Takes</th></tr>
+  <tr><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:24px;height:44px;background-image:url(sprites/props/locked_gate.png);background-position:-0px 0;background-size:48px 44px"></span> Locked Gate</span></td><td>An iron gate with a heavy lock</td><td>Lockpicker</td><td>Rogue 2, Tinker 3</td><td>4 s</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:32px;height:26px;background-image:url(sprites/props/rubble.png);background-position:-0px 0;background-size:64px 26px"></span> Rubble</span></td><td>A fall of stones across the way</td><td>Strongarm</td><td>Knight 3</td><td>5 s</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:24px;height:44px;background-image:url(sprites/props/rune_seal.png);background-position:-0px 0;background-size:48px 44px"></span> Rune Seal</span></td><td>A door held shut by glowing runes</td><td>Runereader</td><td>Mage 4, Bard 4</td><td>5 s</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:24px;height:44px;background-image:url(sprites/props/hidden_crack.png);background-position:-0px 0;background-size:48px 44px"></span> Hidden Crack</span></td><td>A crack in the wall, easy to miss</td><td>Trapspotter</td><td>Rogue 6, Ranger 4</td><td>3 s</td></tr>
+</table></div>
+<p>When the party comes by a gate a living hero can open, it turns off the route: that hero works the gate
+under a filling bar, everyone walks into the cache room and back, and the party goes on its way. The cache
+pays as the party steps into its room:</p>
+<ul>
+  <li><strong>Gold</strong> worth 6 average kills of that stage's level (Fat Purse raises it);</li>
+  <li><strong>XP</strong> worth 3 average kills for every living hero;</li>
+  <li><strong>the area's resource:</strong> three large monsters' drops (6 on stage 1, a quarter more each stage further);</li>
+  <li><strong>sometimes an artifact:</strong> each cache opened may hold the artifact of a class not yet
+  found: a Ranger's Whistle 8 times in 100, a Bard's Lute 6, a Tinker's Wrench 5, a Witch Doctor's Mask 2
+  (so 21 in 100 that something is found while all four are still out there). See
+  <a href="heroes.html#roster">the roster</a>.</li>
+</ul>
+<div class="table-wrap"><table class="num">
+  <tr><th>Stage level</th><th>Cache gold (before Fat Purse)</th><th>Cache XP for each hero</th></tr>
+  <tr><td>1</td><td>11</td><td>9</td></tr>
+  <tr><td>5</td><td>50</td><td>58</td></tr>
+  <tr><td>10</td><td>95</td><td>119</td></tr>
+  <tr><td>15</td><td>156</td><td>209</td></tr>
+  <tr><td>20</td><td>214</td><td>290</td></tr>
+</table></div>
+<p>An opened cache stays empty, its gate open, for 10 minutes; the party walks past it until then. A wipe
+or a change of stage does not refill it; travelling to the area again does. If nobody can open a gate the
+party walks past and <em>Needs a Lockpicker</em> (or whichever skill) rises over it. No monsters and no
+quests wait on a side path. Under the <a href="#orders">Press on</a> order the party walks past every gate.</p>
+<div class="cards">
+<figure class="fig"><span class="stage"><span class="spr" aria-hidden="true" style="width:80px;height:72px;background-image:url(sprites/props/cache.png);background-position:-0px 0;background-size:160px 72px"></span></span><figcaption><strong>A cache</strong>full, glinting</figcaption></figure>
+<figure class="fig"><span class="stage"><span class="spr" aria-hidden="true" style="width:80px;height:72px;background-image:url(sprites/props/cache.png);background-position:-80px 0;background-size:160px 72px"></span></span><figcaption><strong>Opened</strong>empty for 10 minutes</figcaption></figure>
+<figure class="fig"><span class="stage"><span class="spr" aria-hidden="true" style="width:48px;height:88px;background-image:url(sprites/props/locked_gate.png);background-position:-0px 0;background-size:96px 88px"></span><span class="spr" aria-hidden="true" style="width:48px;height:88px;background-image:url(sprites/props/locked_gate.png);background-position:-48px 0;background-size:96px 88px"></span></span><figcaption><strong>Locked gate</strong>closed and open</figcaption></figure>
+<figure class="fig"><span class="stage"><span class="spr" aria-hidden="true" style="width:48px;height:88px;background-image:url(sprites/props/rune_seal.png);background-position:-0px 0;background-size:96px 88px"></span><span class="spr" aria-hidden="true" style="width:48px;height:88px;background-image:url(sprites/props/rune_seal.png);background-position:-48px 0;background-size:96px 88px"></span></span><figcaption><strong>Rune seal</strong>closed and open</figcaption></figure>
+<figure class="fig"><span class="stage"><span class="spr" aria-hidden="true" style="width:64px;height:52px;background-image:url(sprites/props/rubble.png);background-position:-0px 0;background-size:128px 52px"></span><span class="spr" aria-hidden="true" style="width:64px;height:52px;background-image:url(sprites/props/rubble.png);background-position:-64px 0;background-size:128px 52px"></span></span><figcaption><strong>Rubble</strong>closed and cleared</figcaption></figure>
+<figure class="fig"><span class="stage"><span class="spr" aria-hidden="true" style="width:48px;height:88px;background-image:url(sprites/props/hidden_crack.png);background-position:-0px 0;background-size:96px 88px"></span><span class="spr" aria-hidden="true" style="width:48px;height:88px;background-image:url(sprites/props/hidden_crack.png);background-position:-48px 0;background-size:96px 88px"></span></span><figcaption><strong>Hidden crack</strong>closed and widened</figcaption></figure>
+</div>
+<p>The game says it in words too: the journal and the ticker write <em>The Rogue picked a lock</em>,
+<em>Cache: +120 gold, +9 clay, 40 XP each</em> or <em>A rune seal: needs a Runereader</em>; the place panel
+reads <em>Exploring a side path</em> or <em>Picking a lock</em>; and when the party passes a gate a hero
+will learn to open, a goal names the skill (<em>Mage learns Runereader at level 4: opens rune seals</em>).
+Rest the mouse on a closed gate for its name and who can open it.</p>
+<h2 id="quests">Quests</h2>
+<p>Not every room is a fight. Three plain rooms in ten hold a <strong>quest</strong> instead of monsters,
+each needing a microskill. Every living hero who has it works on it together, the one with the lowest
+number leading; alone it takes the time below, and each helper adds 35% of one worker's pace (two heroes
+take about three quarters of the time, three about three fifths). The reward is the same however many
+work: the gold or XP below, plus a large monster's drop of the area's resource. If nobody can do it the
+party walks past, and the quest waits for a later visit.</p>
+<div class="table-wrap"><table>
+  <tr><th>Quest</th><th>Needs</th><th>Who learns it</th><th>Alone takes</th><th>Pays</th></tr>
+  <tr><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:32px;height:32px;background-image:url(sprites/props/chest.png);background-position:-0px 0;background-size:192px 32px"></span> Locked Chest</span></td><td>Lockpicker</td><td>Rogue 2, Tinker 3</td><td>12 s</td><td>Gold worth 3 kills</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:48px;height:48px;background-image:url(sprites/props/door.png);background-position:-0px 0;background-size:288px 48px"></span> Stuck Door</span></td><td>Strongarm</td><td>Knight 3</td><td>14 s</td><td>Gold worth 2 kills</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:32px;height:48px;background-image:url(sprites/props/wanderer.png);background-position:-0px 0;background-size:384px 48px"></span> Hurt Wanderer</span></td><td>Mender</td><td>Cleric 3, Witch Doctor 4</td><td>12 s</td><td>Gold worth 2 kills</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:48px;height:48px;background-image:url(sprites/props/stone.png);background-position:-0px 0;background-size:864px 48px"></span> Rune Stone</span></td><td>Runereader</td><td>Mage 4, Bard 4</td><td>14 s</td><td>XP worth 2 kills, to every living hero</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:32px;height:32px;background-image:url(sprites/props/wire.png);background-position:-0px 0;background-size:192px 32px"></span> Tripwire</span></td><td>Trapspotter</td><td>Rogue 6, Ranger 4</td><td>10 s</td><td>Gold worth 1 kill; with nobody able it springs: every hero loses 20% of its health (never below 1)</td></tr>
+</table></div>
+<p>A quest's pay is measured in <em>average kills</em> of its stage's level: the gold and XP of every
+ordinary monster of that level or lower, each weighted by its level. Quest gold is not raised by Fat Purse.</p>
+<div class="table-wrap"><table class="num">
+  <tr><th>Stage level</th><th>Gold a kill</th><th>XP a kill</th><th>Locked chest gold</th><th>Rune stone XP</th><th>Resource from a quest</th></tr>
+  <tr><td>1</td><td>1.8</td><td>3.0</td><td>5</td><td>6</td><td>2</td></tr>
+  <tr><td>5</td><td>8.2</td><td>19.2</td><td>25</td><td>39</td><td>4</td></tr>
+  <tr><td>10</td><td>15.9</td><td>39.8</td><td>48</td><td>80</td><td>7</td></tr>
+  <tr><td>15</td><td>26.0</td><td>69.8</td><td>78</td><td>140</td><td>9</td></tr>
+  <tr><td>20</td><td>35.7</td><td>96.8</td><td>107</td><td>194</td><td>12</td></tr>
+</table></div>
+<p>On screen a quest is a little scene. The moment the party finds one it can do, an orange
+<code>QUEST!</code> pops over every hero who will work on it. The prop stands toward the far side of the
+room; the workers walk over and work at it from both sides, each in a pose that fits (the Rogue kneels at
+a lock, the Knight shoulders a door, the Mage raises a hand to the rune stone, the Cleric tends the
+wanderer), while the others sit and watch. They talk in chat bubbles: the wanderer's plea, the lead's first
+line, mutters as the work goes on, a comment from someone sitting, a done line and the wanderer's thanks
+(about sixty lines, kept as data in each quest's file). The prop changes as the job goes: the chest's lid
+comes up and coins fly out, the door swings open, the runes light one by one and send XP to every hero,
+the wire goes slack with a snip, and the mended wanderer gets up and walks off.</p>
+<figure class="shot"><a href="images/fight.png"><img src="images/fight.png" alt="A fight in Mossy Hollow: the four heroes in a line against three monsters." width="1280" height="720" loading="lazy"></a><figcaption>A fight on Mossy Hollow 2 with a level-14 party: the line Knight, Rogue, Mage, Cleric from the front, a bolt from the Mage's staff and a 23 over a monster. The Knight's 384 health is 150 + 13 x 18. (From the showcase's Mage moment.)</figcaption></figure>
+<h2 id="orders">Party orders</h2>
+<p>Three standing orders the party follows by itself, set in the Orders window (<kbd>O</kbd>) and kept in
+the save:</p>
+<ul>
+  <li><strong>Pace:</strong> how hurt a hero may be before the party rests after a fight. Cautious (any
+  hero below 80% health), Steady (below 60%, the usual) or Bold (only below 40%). A fallen hero always
+  means a rest.</li>
+  <li><strong>Guardians:</strong> Challenge (the usual) or Hold, where the party turns back one tile short
+  of a living guardian's room and keeps hunting on that stage until you choose Challenge.</li>
+  <li><strong>Side paths:</strong> Explore (the usual), where the party takes every side path it can
+  open, or Press on, where it walks past every gate (for racing a stage's timer or pushing for a
+  guardian). A party already on a side path finishes it first. Under Press on no gate is said to be
+  sealed, and time away opens no caches.</li>
+</ul>
+<h2 id="away">Time away and game speed</h2>
+<p>Each save remembers the real time it was written. When the game starts it works out how long it was
+closed, at most 8 hours (a minute or less counts as nothing), and plays that time through the same rules,
+as fast as it can, behind a <code>Catching up...</code> bar: eight hours take a few seconds. The party
+fights, levels, opens caches, works quests and wipes as it would have; with auto-buy on it buys upgrades.
+Then the "While you were away" report opens (<a href="index.html#windows">its rows</a>). Talents are never
+spent for you. Quitting during the catch-up loses nothing: no save is written until it ends.</p>
+<p>The game also keeps exact time while its window is minimized or behind others (it draws at most 10
+frames a second then, but the simulation does not slow down). At 2x or 4x speed the game steps two or four
+times as many ticks while the frame has time for them; extras that do not fit are dropped, never saved
+up. Time away and saving always count real time at 1x.</p>
+<h2 id="saving">Saving</h2>
+<p>The game saves by itself every 30 seconds and when it closes, to
+<code>%APPDATA%\Godot\app_userdata\Colony\colony.save</code>. The file is written whole or not at all
+(to a temporary file, then renamed), and the save before it is kept as <code>colony.save.bak</code>; a
+damaged file falls back to the backup.</p>
+<p>A save keeps the colony's <em>progress</em>, not the exact moment: the seed, the time played, gold and
+resources, each hero's class, level, XP, talents, path XP and paragon points, which four go down and who
+waits on the bench, the artifacts found, the area the party is in and each area's safe and furthest
+stage, the areas opened and the guardians beaten, the target, Auto and auto-buy, the three orders and each
+upgrade's rank. Loading stands the party up fresh and full at the doorway of its last safe stage, as after
+a wipe; a fight or quest in progress, positions and room timers are not kept.</p>
+<p>The save is at version 12. Every older version still loads, brought forward one step at a time: when
+the trees became three paths of five (version 10) and when paths began to rank by use (version 11) every
+hero was handed its talent points back to spend again, keeping its paragon points. A damaged or unknown
+save is refused, naming the field, rather than guessed at. Tests, screenshots and the headless run never
+touch the real save. Which windows are open and where is kept apart, in <code>colony.settings</code> (with
+the sound switch), and the game's own window in <code>colony.window</code>.</p>
+
+<aside class="built-by"><h2 class="small" id="built-by">Built by these specs</h2>
+  <p>Each landed on <code>dev</code> as one pull request; the spec says what was asked and its "As built" what was made. The board is <code>specs/README.md</code>.</p>
+  <ul class="specs">
+    <li>003 Labyrinth generation</li>
+    <li>005 Expedition loop</li>
+    <li>014 Saving progress</li>
+    <li>019 Progress while you were away</li>
+    <li>020 Guardians</li>
+    <li>024 Guardian fights that feel like boss fights</li>
+    <li>025 Microskills and quests</li>
+    <li>035 Party orders</li>
+    <li>036 A livelier start</li>
+    <li>049 Areas</li>
+    <li>054 Zones on screen</li>
+    <li>088 The party walks a course</li>
+    <li>089 Winding stages in the simulation</li>
+    <li>092 The game plays winding stages</li>
+    <li>093 Side paths and caches</li>
+    <li>094 Gates and caches in the world</li>
+    <li>095 Gates and caches in words</li>
+    <li>096 The order to press on</li>
+    <li>097 Rooms dark until entered</li>
+    <li>099 The unseen stage is black</li>
+    <li>100 Rooms shaped like caves</li>
+    <li>101 What stands in a cave</li>
+    <li>102 A camp when they rest</li>
+    <li>103 Quests</li>
+    <li>104 The skilled party works</li>
+    <li>106 The quest's stage</li>
+    <li>107 The quest's story</li>
+    <li>108 "QUEST!" over whoever can do it</li>
+  </ul>
+</aside>
+<nav class="pager" aria-label="Next and previous page"><a href="index.html">&larr; Start here</a><a href="combat.html">Combat &rarr;</a></nav>
+<footer>This page is <code>docs/wiki/loop.html</code>, part of Colony's wiki. Every number on it was read from the
+code and data on <code>dev</code>; when a change makes it untrue, the same pull request fixes it.</footer>
+</main>
+</body>
+</html>

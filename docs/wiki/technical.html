@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Technical - Colony Wiki</title>
+<link rel="stylesheet" href="wiki.css">
+</head>
+<body>
+<header class="site">
+  <a class="brand" href="index.html"><span class="spr" aria-hidden="true" style="width:32px;height:32px;background-image:url(sprites/ui/hud_icons.png);background-position:-0px 0;background-size:192px 32px"></span> Colony Wiki</a>
+  <nav aria-label="Wiki pages"><ul>
+    <li><a href="index.html">Start here</a></li>
+    <li><a href="loop.html">The loop</a></li>
+    <li><a href="combat.html">Combat</a></li>
+    <li><a href="heroes.html">Heroes</a></li>
+    <li><a href="levels.html">Levels and skills</a></li>
+    <li><a href="camp.html">Camp and gold</a></li>
+    <li><a href="monsters.html">Monsters</a></li>
+    <li><a href="gallery.html">Pictures</a></li>
+    <li><a href="technical.html" aria-current="page">Technical</a></li>
+  </ul></nav>
+</header>
+<main>
+<h1>Technical</h1>
+<p class="lede">A short look at how Colony's code is built and how work on it is done, and an honest account of what is easy to add and where it is tight.</p>
+<nav class="contents" aria-label="On this page"><p>On this page</p><ol>
+    <li><a href="#shape">How the code is built</a></li>
+    <li><a href="#process">How work gets done</a></li>
+    <li><a href="#harness">The check and the tests</a></li>
+    <li><a href="#extend">How extendable it is</a></li>
+</ol></nav>
+
+<h2 id="shape">How the code is built</h2>
+<p>Colony is a Godot 4.7.2 project in typed GDScript, where every variable, parameter and return has a type
+and every warning is an error. It is split in two, and the split is the most important thing about it.</p>
+<div class="table-wrap"><table>
+  <tr><th>Folder</th><th>Holds</th><th>Size today</th><th>Rule</th></tr>
+  <tr><td><code>sim/</code></td><td>The simulation: the labyrinth, the party, fights, the expedition, saving. Plain typed classes.</td><td>65 scripts, about 8,800 lines</td><td>Pure: no nodes, no engine clocks, no global random. Checked by the <code>boundary</code> step.</td></tr>
+  <tr><td><code>game/</code></td><td>Everything you see and hear: the world view, sprites, effects, sound, the UI layer and its windows, the showcase.</td><td>169 scripts, about 37,900 lines</td><td>Reads the sim's state and events; changes the sim only through its commands.</td></tr>
+  <tr><td><code>data/</code></td><td>All content as <code>.tres</code> resources: 8 classes, 120 abilities, 8 talent trees, 17 monsters, 4 areas, 4 resources, 5 upgrades, 3 paragon stats, 5 microskills, 5 quests, 4 gates.</td><td>183 files</td><td>Each kind has a <code>validate()</code>; the <code>data</code> step runs them all.</td></tr>
+  <tr><td><code>assets/</code></td><td>Sprites (<code>.px</code> text sources and the PNG sheets baked from them), the palette, sounds (<code>.sfx</code> recipes and the WAVs baked from them).</td><td></td><td>The style bible; the art and sound lints.</td></tr>
+  <tr><td><code>tests/</code></td><td>GUT tests: <code>unit/</code> and <code>acceptance/</code>, one acceptance test per spec requirement.</td><td>154 test scripts, about 1,000 tests</td><td>Every test extends <code>ColonyTest</code>.</td></tr>
+  <tr><td><code>tools/</code></td><td><code>dev.py</code> (check, test, shot, sim, import), <code>art.py</code>, <code>sfx.py</code> and their tests.</td><td>27 scripts</td><td>Python standard library only.</td></tr>
+  <tr><td><code>specs/</code></td><td>One folder per spec, the template and the board.</td><td>118 specs</td><td></td></tr>
+</table></div>
+<h3>The simulation</h3>
+<p>The sim runs in fixed <strong>ticks</strong>, ten to a game second. Nothing in it reads a clock: the
+game hands it ticks to step. Nothing in it rolls a global die: all chance comes from a <code>SimRng</code>
+seeded from the game's seed and forked per purpose (loot, fights, the labyrinth), so the same seed and the
+same commands give the same game, tick for tick, which is what lets eight hours away be replayed in seconds,
+lets a test check a fight exactly, and lets <code>dev.py sim</code> measure balance without a window. A test
+(spec 023) checks that watching never changes the game: the same run with and without the view gives the
+same <code>state_hash()</code>.</p>
+<h3>Events out, commands in</h3>
+<p>The sim tells the rest of the game what happened as a stream of <strong>events</strong>
+(<code>SimEvent</code>, 49 kinds: a hit, a death, a level, a gate opened, a hero fielded ...), drained once
+a frame. The <code>World</code> passes them to every listener (sprites, effects, numbers, sound, the
+journal, the tally), and each listener asks <code>World.may_animate(event)</code> before starting anything, so
+a stall or a fast-forward never leaves old animations playing. The game changes the sim only by
+<strong>commands</strong>, a short list of methods on <code>Simulation</code> (set the target, set Auto, set
+an order, travel, buy an upgrade, take a talent, spend paragon, reset, auto-buy) and on the roster (recruit,
+swap). Everything else the view needs it reads.</p>
+<h3>Two layers on screen</h3>
+<p>The world is drawn at 640 by 360 in its own viewport and scaled by a whole number; every window and
+piece of UI is on a sharper layer above it, in UI pixels (at least 960 by 540), themed by one
+<code>UiTheme</code>. Input stays in world coordinates.</p>
+<h3>Content as data</h3>
+<p>Every class, ability, monster, area and the rest is a resource file. <code>Content</code> reads them from
+one table, <code>Content.KINDS</code> (11 kinds), the first time they are asked for; each definition extends
+<code>ContentDef</code> and checks itself. Abilities are built from a small vocabulary of effects (where it
+lands, what it does: damage, heal, push, revive, status, summon), so most new abilities are new data, not code.</p>
+<h2 id="process">How work gets done</h2>
+<p>Colony is built <strong>spec first</strong>. Zak approves every spec and playtests every milestone. The
+lead session writes the specs with Zak, owns the architecture, and starts a <em>lane</em> for each: an
+implementer agent that builds exactly one spec in its own git worktree, writes one acceptance test per
+requirement before the code (and sees each fail first), and opens a pull request into <code>dev</code>. A
+reviewer compares the spec with the diff. Each feature lands as one squashed commit; <code>main</code> moves
+only when Zak promotes a playtested <code>dev</code>. The board is <code>specs/README.md</code>; each spec
+ends with an "As built" saying what was made.</p>
+<p>The rules a lane keeps are in <code>CLAUDE.md</code>, <code>docs/architecture.md</code> (how the code fits
+together) and <code>docs/standards.md</code> (what to extend when you add something), and the skills under
+<code>.claude/skills/</code> (<code>write-spec</code>, <code>implement-spec</code>, <code>land-lane</code>,
+<code>godot-headless-test</code>, <code>create-sprite</code>). When a lane hits a trap a later lane would
+hit too, the lesson goes back into the harness as its own commit.</p>
+<h2 id="harness">The check and the tests</h2>
+<p><code>python tools/dev.py check</code> runs everything CI runs, in steps, and ends with <code>check: PASS</code>
+or names the step that failed. CI runs it as five jobs side by side: the tests in four parts, everything
+else in the fifth.</p>
+<div class="table-wrap"><table>
+  <tr><th>Step</th><th>Checks</th></tr>
+  <tr><td><code>format</code></td><td>gdformat and gdlint on every script (gdlint caps a class at 20 public methods and a file at 1,000 lines).</td></tr>
+  <tr><td><code>boundary</code></td><td>That <code>sim/</code> uses no nodes, engine clocks or global random.</td></tr>
+  <tr><td><code>harness</code></td><td>Rules about source text: no history in comments, <code>.uid</code> files committed, keys read only through <code>KeyBook</code>, label colours through <code>WindowText</code>, tests that write files clean up, no helper copied into a third test, the tighter caps in <code>CAPS</code>, and Conventional Commits since <code>origin/dev</code>.</td></tr>
+  <tr><td><code>art</code></td><td>The art lint (palette, outlines, sizes), that every baked sheet is up to date, the sound lint, and the tool tests that do not start Godot.</td></tr>
+  <tr><td><code>compile</code></td><td>That every script loads with no warnings.</td></tr>
+  <tr><td><code>tools</code></td><td>The tool tests that start Godot.</td></tr>
+  <tr><td><code>tests</code></td><td>Every GUT test, unit and acceptance.</td></tr>
+  <tr><td><code>data</code></td><td>Every content definition's <code>validate()</code>.</td></tr>
+  <tr><td><code>boot</code></td><td>That the main scene starts and runs.</td></tr>
+</table></div>
+<p>Tests drive the real game headless: <code>ColonyTest</code> gives them keys, clicks, raised heroes, a
+stepped sim and <code>make_main()</code>, and the fixtures in <code>tests/support/</code> build the world, the
+HUD or the whole main scene. Since a headless Godot draws nothing, what a test cannot judge (does it
+<em>look</em> right?) is checked with <code>dev.py shot</code> screenshots, which a lane must look at.</p>
+<h2 id="extend">How extendable it is</h2>
+<p>The short answer: <strong>content is cheap, rules are not.</strong> Most of what a player would call
+"more game" (monsters, abilities, upgrades, quests) is data, validated on every check, and appears in every
+window by itself. New <em>kinds</em> of thing need code, and the code that holds the loop is near its limits.
+<code>docs/standards.md</code> is the index of every extension point.</p>
+<div class="table-wrap"><table>
+  <tr><th>To add</th><th>How hard</th><th>What it takes</th><th>Notes</th></tr>
+  <tr><td>A monster</td><td>Easy</td><td>One <code>.tres</code> in <code>data/monsters/</code>, a <code>.px</code> sprite in <code>assets/sprites/monsters/</code>, its id in an area's list.</td><td>Data only. Its rooms, scaling, drops and map card follow.</td></tr>
+  <tr><td>An upgrade, a paragon stat, a resource, a microskill</td><td>Easy</td><td>One <code>.tres</code> each, and a 16x16 picture in its sheet.</td><td>The Camp window lays out a card per upgrade; past six or so cards it would need to scroll.</td></tr>
+  <tr><td>An ability made of existing effects</td><td>Easy</td><td>One <code>.tres</code> in <code>data/abilities/</code> and its picture.</td><td>Damage, heal, push, revive, the 14 statuses and summons cover a lot.</td></tr>
+  <tr><td>A quest or a gate</td><td>Easy to middling</td><td>A <code>.tres</code> (a <code>JobDef</code>), its prop sprites, its lines of story as data.</td><td>Its pose and prop animation are a little code in the view.</td></tr>
+  <tr><td>A key or a window</td><td>Easy</td><td>A row in <code>KeyBook.ROWS</code>; a <code>WindowEntry</code> in <code>WindowBook</code>.</td><td>A test presses every key; the button bar's width is boxed in (see below).</td></tr>
+  <tr><td>An area</td><td>Middling</td><td>An area <code>.tres</code>, its monsters and guardian, a resource.</td><td>Its look: <code>ZoneLook</code> and <code>LabyrinthTiles.STRATA</code> hold four looks, and a fifth area wraps round to the first's. A new look is code and tiles.</td></tr>
+  <tr><td>A class</td><td>Middling, and getting harder</td><td>A hero <code>.tres</code>, a talent tree, 15 ability <code>.tres</code>, a 15-picture sheet, rows in <code>UiIcon.SHEETS</code>, <code>PathColours.COLOURS</code>, <code>TallyWindow.CLASS_BARS</code>, the showcase's class rows, and its tests.</td><td>No sprite of its own yet (<code>looks_like</code>). The picture specimen in the showcase is full: a ninth class needs another layout (spec 120's As built).</td></tr>
+  <tr><td>A new kind of effect or trigger</td><td>Code</td><td><code>AbilityEffect</code> or <code>AbilityDef</code>, <code>BattleAbilities</code>, its view in <code>AbilityEffects</code>.</td><td><code>battle.gd</code> is at its 20-method cap; the work goes in the stateless helpers beside it.</td></tr>
+  <tr><td>A new rule of the expedition</td><td>Hard</td><td><code>sim/expedition/</code>.</td><td><code>Expedition</code> is at 19 of 20 methods and 883 of its 900 lines: a spec that adds to it must first move a read-only part out.</td></tr>
+</table></div>
+<h3>What is good</h3>
+<ul>
+  <li><strong>A pure, seeded sim.</strong> Fights and runs are exact and repeatable; balance is measured,
+  not guessed (<code>dev.py sim</code>); time away is free.</li>
+  <li><strong>One table for each kind of thing.</strong> Content kinds, keys, windows, frame pieces, effects,
+  room decorations and caps each have one place to add a row, and a test or check that holds it.</li>
+  <li><strong>Tests named for requirements.</strong> About a thousand of them, and a harness that turns each
+  lesson into a check.</li>
+</ul>
+<h3>Pressure points</h3>
+<ul>
+  <li><strong>Method caps.</strong> gdlint allows 20 public methods a class. At 20 now: <code>battle.gd</code>,
+  <code>simulation.gd</code>, <code>stage_list.gd</code>, <code>quest_props.gd</code>. At 19:
+  <code>expedition.gd</code>, <code>hero.gd</code>, <code>character_sprite.gd</code>,
+  <code>tally_window.gd</code>, <code>side_props.gd</code>. The fix each time is a small read-only class beside
+  it (as <code>ClimbProgress</code> is for <code>Expedition</code>), which keeps classes small but spreads one
+  idea over several files.</li>
+  <li><strong>Line caps.</strong> <code>expedition.gd</code> is 883 of 900 lines, <code>combat_effects.gd</code>
+  718 of 750, <code>world.gd</code> 957 of gdlint's 1,000, <code>hud.gd</code> 853 lines (held to 15 public
+  methods). Test files are held under 985 lines; <code>test_005</code> is at 970, <code>test_049</code> 944,
+  <code>test_093</code> 938.</li>
+  <li><strong>The picture sheet is full.</strong> The showcase's specimen of every class's pictures had its
+  gaps narrowed to fit the eighth class; a ninth needs a new layout.</li>
+  <li><strong>Four area looks.</strong> A fifth area works but looks like the first until it is given a look.</li>
+  <li><strong>Borrowed bodies.</strong> Four of eight classes, and every summon, are drawn with someone
+  else's sprite.</li>
+  <li><strong>The button bar is boxed in</strong> by its neighbours: at 960x540 it can be no wider than 317 UI
+  pixels, so a seventh window's button needs room found first.</li>
+  <li><strong>The late game is hot.</strong> A fight at depth sends dozens of events a frame; anything per
+  event or per frame must avoid measuring text, searching the tree or reading pixels (<code>CLAUDE.md</code>,
+  "Code that runs per event").</li>
+  <li><strong>The check is long:</strong> fifteen to twenty minutes on one machine, five in CI.</li>
+</ul>
+
+<aside class="built-by"><h2 class="small" id="built-by">Built by these specs</h2>
+  <p>Each landed on <code>dev</code> as one pull request; the spec says what was asked and its "As built" what was made. The board is <code>specs/README.md</code>.</p>
+  <ul class="specs">
+    <li>001 Simulation clock</li>
+    <li>023 Watching must not change the game</li>
+    <li>058 A sharp UI layer</li>
+    <li>069 Sim tidy</li>
+    <li>070 Game tidy</li>
+    <li>071 A shared test base</li>
+    <li>072 One content table</li>
+    <li>074 One list of windows, one list of keys</li>
+    <li>077 A faster check that holds the standards</li>
+    <li>078 A base type for content</li>
+    <li>079 One base type for effect nodes</li>
+    <li>080 Frame pieces share a base type</li>
+    <li>081 Shared test fixtures</li>
+    <li>082 Text rules live in the harness</li>
+  </ul>
+</aside>
+<nav class="pager" aria-label="Next and previous page"><a href="gallery.html">&larr; Pictures</a><span></span></nav>
+<footer>This page is <code>docs/wiki/technical.html</code>, part of Colony's wiki. Every number on it was read from the
+code and data on <code>dev</code>; when a change makes it untrue, the same pull request fixes it.</footer>
+</main>
+</body>
+</html>
