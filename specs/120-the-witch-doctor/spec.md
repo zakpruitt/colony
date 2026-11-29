@@ -263,6 +263,19 @@ A test that fails for any other reason is a bug in the data or the lane's code.
   and `test_018_*` (`PASS_LIMIT`, 225 s) only if they fail for it. Use `ColonyTest`'s shared
   helpers (`_unseen_standing_in`, `_uses_text`, `_check_paths_win`) rather than new copies.
 
+## As built (the lead's rulings on the pull request)
+
+- A recruited healer stands in for the Cleric in the showcase (`HEALER_STAND_IN`), others for the
+  Mage; `stand_up` puts back whichever hero it stood down. `witch_doctor_actions` comes before
+  `tinker_actions`, with `MACHINES_TOUGHER` monsters; `_watch_summons` takes the event kind that
+  counts as acting (`STATUS_BEGAN` for totems), and the showcase wounds the front hero while a
+  healing totem stands and nobody is hurt (`Showcase._wound_for_renewal`), so Renewal fires.
+- The picture specimen's gaps are narrower (`CELL_GAP` 4, `ROW_GAP` 3); a ninth class will need
+  another layout. Some long names now touch their neighbours.
+- `ColonyTest`'s class helpers take a place (`MAGE_PLACE`, `CLERIC_PLACE`); `_path_win_seconds`
+  is new. No number was tuned and no recorded hash changed.
+- The placeholder totems read as pets, not totems: they wait for Zak's art.
+
 ## Open questions
 
 None.
