@@ -224,6 +224,12 @@ showcase's leftovers, not the game.</p>
   banner shows its rank, and a shut node says <code>Rank 5 in Guardian opens this</code>. A reset keeps
   the ranks. Saves move to version 11 and hand every hero its talent points back, every path at rank
   0.</td></tr>
+  <tr><td>119 The Tinker</td><td>The third class found by luck: a cache may hold a Tinker&rsquo;s
+  Wrench, and the Tinker then waits at camp for 800 gold and 30 Old bones, which gives the Old Crypt&rsquo;s
+  bones a use. It stands at the back and fights with what it builds, in three paths of five, Turrets,
+  Demolition and Gadgets, each with its own pictures (placeholders); it is drawn as the Knight for now and
+  its machines as the placeholder creature. The showcase has a moment of its turrets arriving. See the
+  Tinker under Heroes, below.</td></tr>
   <tr><td>118 The Bard</td><td>The second class found by luck: a cache may hold a Bard&rsquo;s
   Lute, and the Bard then waits at camp for 500 gold and 25 Clay. It fights weakly itself and makes
   the others better with three paths of five, Valor, Lullaby and Ballad, each with its own pictures
@@ -457,7 +463,7 @@ showcase's leftovers, not the game.</p>
 </ul>
 
 <h3>Not built yet <span class="tag planned">Planned</span></h3>
-<p>More new classes (the Tinker and the Witch Doctor, each with its own artifact to find), drawings of the Ranger and its beasts and of the Bard, trades, loot and
+<p>More new classes (the Witch Doctor, with its own artifact to find), drawings of the Ranger and its beasts, of the Bard and of the Tinker and its machines, trades, loot and
 equipment, the warren-town at the surface, music, a settings screen, a "new game" button.</p>
 
 <h2 id="run">1. Run the game</h2>
@@ -743,7 +749,7 @@ closes it; left alone it goes after 12 seconds, but never while the mouse is on 
 
 <h2 id="heroes">4. Heroes, talents and paragon</h2>
 <p>Four heroes: the <strong>Knight</strong> (tank, in front), the <strong>Rogue</strong> (striker), the
-<strong>Mage</strong> (caster, at range) and the <strong>Cleric</strong> (healer). Two more classes, the <strong>Ranger</strong> and the <strong>Bard</strong>, can be found and
+<strong>Mage</strong> (caster, at range) and the <strong>Cleric</strong> (healer). Three more classes, the <strong>Ranger</strong>, the <strong>Bard</strong> and the <strong>Tinker</strong>, can be found and
 recruited (below); four go down at a time. Camp upgrades lift all
 of them at once; talents make one hero different from another.</p>
 
@@ -965,6 +971,46 @@ drawn as the Cleric under its own name. Its tally bar is pink.</p>
 <p><strong>Valor</strong> sings the whole party faster and stronger and rattles every foe as a
 fight starts; <strong>Lullaby</strong> puts foes to sleep, slows them and weakens their blows;
 <strong>Ballad</strong> mends and shields the party and sings the first ally to fall back up.</p>
+
+<h3>Tinker</h3>
+<p>The third class the colony can recruit. A cache down a side path may hold a
+<strong>Tinker&rsquo;s Wrench</strong> (5 caches in 100). Once it is found the Tinker waits at camp,
+asking <em>Bring 800 gold and 30 Old bones</em>, which gives the Old Crypt&rsquo;s bones a use; recruit
+it and swap it in as you would the Ranger. It stands at the back (5 tiles) behind its machines and slings
+nuts and bolts, no harder than the Mage it most often replaces; its worth is in what it builds. Its
+machines are summons: their health and damage are shares of the Tinker&rsquo;s own, the turrets never
+move, and each fights with an ability another class already has (the Flame Turret burns with the
+Mage&rsquo;s Ignite, the Spark Coil arcs with Overload, the Siege Cannon shells with Meteor, the Decoy and
+the Clockwork Guard draw blows with the Knight&rsquo;s Bulwark, and the Guard bashes with Shield Bash). It
+learns Lockpicker at level 3. Until Zak draws it, it is drawn as the Knight under its own name, and its
+machines as the pale placeholder creature. Its tally bar is orange over brick.</p>
+<div class="table-wrap">
+<table>
+  <tr><th>Path</th><th>Tier</th><th>Ability</th><th>Kind</th><th>What it does</th></tr>
+  <tr><td>Turrets</td><td>1</td><td>Gun Turret</td><td>Action</td><td>Sets down a gun turret that shoots the nearest enemy in reach for 20 s; a third replaces the oldest. Every 12 s.</td></tr>
+  <tr><td>Turrets</td><td>2</td><td>Flame Turret</td><td>Action</td><td>Sets down a flame turret near the front that sets what it hits burning, for 12 s. Every 16 s.</td></tr>
+  <tr><td>Turrets</td><td>2</td><td>Overclock</td><td>Passive</td><td>On a kill, every ally and machine strikes 25% faster for 5 s.</td></tr>
+  <tr><td>Turrets</td><td>3</td><td>Spark Coil</td><td>Action</td><td>Sets down a spark coil for 12 s that zaps the nearest enemy; every fifth zap arcs to every enemy. Every 16 s.</td></tr>
+  <tr><td>Turrets</td><td>4</td><td>Siege Cannon</td><td>Action</td><td>Wheels out a siege cannon for 16 s: heavy shots, and shells on the furthest enemy and those beside it. Every 32 s.</td></tr>
+  <tr><td>Demolition</td><td>1</td><td>Bomb</td><td>Action</td><td>Throws a bomb at the nearest enemy: 2x damage to it and those beside it. Every 6 s.</td></tr>
+  <tr><td>Demolition</td><td>2</td><td>Firebomb</td><td>Action</td><td>Throws a firebomb at the furthest enemy: 0.8x damage, and it and those beside it burn for 5 s. Every 10 s.</td></tr>
+  <tr><td>Demolition</td><td>2</td><td>Chain Reaction</td><td>Passive</td><td>On a kill, the blast spreads: every enemy takes 0.8x damage.</td></tr>
+  <tr><td>Demolition</td><td>3</td><td>Concussion Charge</td><td>Action</td><td>A charge under the nearest enemy: 1.5x damage to it and those within 2 tiles, stunned for 2 s. Every 12 s.</td></tr>
+  <tr><td>Demolition</td><td>4</td><td>Powder Keg</td><td>Action</td><td>Rolls a powder keg into the fight: every enemy takes 3.5x damage and burns for 5 s. Every 28 s.</td></tr>
+  <tr><td>Gadgets</td><td>1</td><td>Decoy</td><td>Action</td><td>Sets a wind-up decoy near the enemy that draws their blows for 10 s. Every 15 s.</td></tr>
+  <tr><td>Gadgets</td><td>2</td><td>Bear Trap</td><td>Action</td><td>Snaps a bear trap on the nearest enemy: 1x damage through armor, then it bleeds and strikes 50% slower for 4 s. Every 10 s.</td></tr>
+  <tr><td>Gadgets</td><td>2</td><td>Spring Glove</td><td>Passive</td><td>A hit has a 25% chance to punch the enemy 1.5 tiles back.</td></tr>
+  <tr><td>Gadgets</td><td>3</td><td>Flash Powder</td><td>Action</td><td>A flash: every enemy is stunned for 1.5 s and deals 25% less damage for 5 s. Every 20 s.</td></tr>
+  <tr><td>Gadgets</td><td>4</td><td>Clockwork Guard</td><td>Action</td><td>Winds up a clockwork guard that walks to the front, draws blows and bashes for 15 s. Every 30 s.</td></tr>
+</table>
+</div>
+
+<p><strong>Turrets</strong> sets down a gun turret (two at once), a flame turret, a spark coil and a
+siege cannon that fight beside the party; <strong>Demolition</strong> throws bombs and firebombs, stuns
+packs with a concussion charge and spreads each kill&rsquo;s blast to every foe; <strong>Gadgets</strong>
+snaps bear traps, punches foes back with a spring glove, blinds them with flash powder, and sets a decoy
+and a clockwork guard to draw their blows (a decoy never strikes, and draws blows once another hero is
+below 80%).</p>
 
 <h3>Paragon</h3>
 <p>Once a hero has earned its fifteen talent points (level 30), every level after gives a <strong>paragon

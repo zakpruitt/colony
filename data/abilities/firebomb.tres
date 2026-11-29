@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 1
+radius = 1.5
+does = 0
+multiplier = 0.8
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 1
+radius = 1.5
+does = 4
+scale = 0
+status = 3
+seconds = 5.0
+amount = 0.7
+
+[resource]
+script = ExtResource("1")
+id = &"firebomb"
+display_name = "Firebomb"
+description = "Throws a firebomb at the furthest enemy: 0.8x damage, and it and those beside it burn for 5 s. Every 10 s."
+move = &"throw"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2")])
+cooldown = 10.0
+windup = 0.4
+ready_at_start = true
+aim = 2
+anywhere = true
