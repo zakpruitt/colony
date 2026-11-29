@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camp and gold - Colony Wiki</title>
+<link rel="stylesheet" href="wiki.css">
+</head>
+<body>
+<header class="site">
+  <a class="brand" href="index.html"><span class="spr" aria-hidden="true" style="width:32px;height:32px;background-image:url(sprites/ui/hud_icons.png);background-position:-0px 0;background-size:192px 32px"></span> Colony Wiki</a>
+  <nav aria-label="Wiki pages"><ul>
+    <li><a href="index.html">Start here</a></li>
+    <li><a href="loop.html">The loop</a></li>
+    <li><a href="combat.html">Combat</a></li>
+    <li><a href="heroes.html">Heroes</a></li>
+    <li><a href="levels.html">Levels and skills</a></li>
+    <li><a href="camp.html" aria-current="page">Camp and gold</a></li>
+    <li><a href="monsters.html">Monsters</a></li>
+    <li><a href="gallery.html">Pictures</a></li>
+    <li><a href="technical.html">Technical</a></li>
+  </ul></nav>
+</header>
+<main>
+<h1>Camp and gold</h1>
+<p class="lede">Gold and the four resources: where they come from and what they buy. The five camp upgrades with every price, auto-buy, and the Camp window.</p>
+<nav class="contents" aria-label="On this page"><p>On this page</p><ol>
+    <li><a href="#gold">Gold</a></li>
+    <li><a href="#resources">Resources</a></li>
+    <li><a href="#upgrades">Camp upgrades</a></li>
+    <li><a href="#auto-buy">Auto-buy</a></li>
+    <li><a href="#window">The Camp window</a></li>
+</ol></nav>
+
+<h2 id="gold">Gold</h2>
+<p>Gold is the colony's one currency. The purse at the top right counts it up as coins arrive.</p>
+<h3>Where gold comes from</h3>
+<ul>
+  <li><strong>Kills.</strong> Each monster drops a random amount between its two numbers
+  (<a href="monsters.html">Monsters</a>), the same on any stage. A vault's monsters drop twice that. Fat
+  Purse adds 5% a rank.</li>
+  <li><strong>Guardians</strong> drop a heap: 260 to 320 for the Slime King, 1,200 to 1,500 for the Deep Maw.</li>
+  <li><strong>Caches</strong> pay 6 average kills of the stage, raised by Fat Purse.</li>
+  <li><strong>Quests</strong> pay 1 to 3 average kills (not raised by Fat Purse).</li>
+</ul>
+<h3>Where it goes</h3>
+<ul>
+  <li><a href="#upgrades">Camp upgrades</a>, the main sink.</li>
+  <li><a href="heroes.html#roster">Recruiting</a> a class whose artifact was found: 300 to 1,200 gold and a resource.</li>
+  <li><a href="heroes.html#heroes">Resetting</a> a hero's talents: 100 gold per level.</li>
+</ul>
+<p>Gold is never lost: not to a wipe, not to time away.</p>
+<h2 id="resources">Resources</h2>
+<p>Each area has a resource of its own, and only that area's monsters drop it. Resources pay for the later
+ranks of camp upgrades and for recruits, so they are the reason to go back to an area, or push into a new one.</p>
+<div class="cards"><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Glowcap" title="Glowcap" style="width:48px;height:48px;background-image:url(sprites/ui/resource_icons.png);background-position:-0px 0;background-size:192px 48px"></span></span><figcaption><strong>Glowcaps</strong>Mossy Hollow</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Clay" title="Clay" style="width:48px;height:48px;background-image:url(sprites/ui/resource_icons.png);background-position:-48px 0;background-size:192px 48px"></span></span><figcaption><strong>Clay</strong>The Claypits</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Old bone" title="Old bone" style="width:48px;height:48px;background-image:url(sprites/ui/resource_icons.png);background-position:-96px 0;background-size:192px 48px"></span></span><figcaption><strong>Old bones</strong>The Old Crypt</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Ember" title="Ember" style="width:48px;height:48px;background-image:url(sprites/ui/resource_icons.png);background-position:-144px 0;background-size:192px 48px"></span></span><figcaption><strong>Embers</strong>Ember Deep</figcaption></figure></div>
+<div class="table-wrap"><table>
+  <tr><th></th><th>Resource</th><th>Dropped in</th><th>Spent on</th></tr>
+  <tr><td><span class="spr" aria-hidden="true" style="width:24px;height:24px;background-image:url(sprites/ui/resource_icons.png);background-position:-0px 0;background-size:96px 24px"></span></td><td><strong>Glowcaps</strong></td><td>Mossy Hollow</td><td>Field Medicine, Quick March, recruiting the Ranger</td></tr>
+  <tr><td><span class="spr" aria-hidden="true" style="width:24px;height:24px;background-image:url(sprites/ui/resource_icons.png);background-position:-24px 0;background-size:96px 24px"></span></td><td><strong>Clay</strong></td><td>The Claypits</td><td>Stout Armor, recruiting the Bard</td></tr>
+  <tr><td><span class="spr" aria-hidden="true" style="width:24px;height:24px;background-image:url(sprites/ui/resource_icons.png);background-position:-48px 0;background-size:96px 24px"></span></td><td><strong>Old bones</strong></td><td>The Old Crypt</td><td>Sharp Blades, recruiting the Tinker</td></tr>
+  <tr><td><span class="spr" aria-hidden="true" style="width:24px;height:24px;background-image:url(sprites/ui/resource_icons.png);background-position:-72px 0;background-size:96px 24px"></span></td><td><strong>Embers</strong></td><td>Ember Deep</td><td>Fat Purse, recruiting the Witch Doctor</td></tr>
+</table></div>
+<h3>Drops</h3>
+<p>A killed monster drops its area's resource by chance, more for bigger monsters, and the amount grows by
+a quarter of the first stage's amount for every stage further in. A cache pays three large drops; a quest
+one.</p>
+<div class="table-wrap"><table class="num">
+  <tr><th>Monster</th><th>Chance</th><th>Stage 1</th><th>2</th><th>3</th><th>5</th><th>10</th><th>20</th></tr>
+  <tr><td>Small monster</td><td>30%</td><td>1</td><td>1</td><td>2</td><td>2</td><td>3</td><td>6</td></tr>
+  <tr><td>Large monster</td><td>80%</td><td>2</td><td>3</td><td>3</td><td>4</td><td>7</td><td>12</td></tr>
+  <tr><td>Guardian</td><td>100%</td><td>6</td><td>8</td><td>9</td><td>12</td><td>20</td><td>35</td></tr>
+</table></div>
+<p>The first of each resource gets a journal line, and the purse shows an icon and a count for every
+resource held.</p>
+<h2 id="upgrades">Camp upgrades</h2>
+<p>Five camp upgrades lift every hero at once, for good. Each rank adds the same amount, and the bonuses add
+up within an upgrade (Sharp Blades 4 is +20%, not 1.05 to the fourth). The price of each rank is</p>
+<pre><code>gold     = round(base cost x growth ^ rank)
+resource = round(resource base x growth ^ (rank - 3))   from the 4th rank on</code></pre>
+<p>where <em>rank</em> is the rank you have now. The first three ranks of each cost only gold; from the
+fourth on each needs its area's resource too, which is what sends the party into the other areas: Sharp
+Blades needs old bones from the Old Crypt, Fat Purse embers from Ember Deep.</p>
+<div class="table-wrap"><table>
+  <tr><th></th><th>Upgrade</th><th>Raises</th><th>Each rank</th><th>Top rank</th><th>First rank costs</th><th>Each rank costs</th><th>Resource from rank 4</th></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Sharp Blades" title="Sharp Blades" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-96px 0;background-size:160px 32px"></span></td><td><strong>Sharp Blades</strong></td><td>Damage and healing</td><td>+5% a rank</td><td>20</td><td>30</td><td>x1.45</td><td>Old bones (The Old Crypt)</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Stout Armor" title="Stout Armor" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-128px 0;background-size:160px 32px"></span></td><td><strong>Stout Armor</strong></td><td>Maximum health</td><td>+5% a rank</td><td>20</td><td>30</td><td>x1.45</td><td>Clay (The Claypits)</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Field Medicine" title="Field Medicine" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-32px 0;background-size:160px 32px"></span></td><td><strong>Field Medicine</strong></td><td>Healing while resting</td><td>+10% a rank</td><td>10</td><td>25</td><td>x1.5</td><td>Glowcaps (Mossy Hollow)</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Quick March" title="Quick March" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-64px 0;background-size:160px 32px"></span></td><td><strong>Quick March</strong></td><td>Travel speed</td><td>+4% a rank</td><td>10</td><td>25</td><td>x1.5</td><td>Glowcaps (Mossy Hollow)</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Fat Purse" title="Fat Purse" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-0px 0;background-size:160px 32px"></span></td><td><strong>Fat Purse</strong></td><td>Gold from kills</td><td>+5% a rank</td><td>20</td><td>40</td><td>x1.4</td><td>Embers (Ember Deep)</td></tr>
+</table></div>
+<ul>
+  <li><strong>Sharp Blades</strong> raises damage and healing power alike, so it lifts healers too.</li>
+  <li><strong>Stout Armor</strong> raises maximum health; buying it heals each hero by the health it adds.</li>
+  <li><strong>Field Medicine</strong> raises the 4% of maximum health a second a resting hero heals.</li>
+  <li><strong>Quick March</strong> raises walking (3 tiles a second) and climbing (4 tiles a second), not
+  the ten seconds of travel between areas.</li>
+  <li><strong>Fat Purse</strong> raises gold from kills and caches.</li>
+</ul>
+<h3>Every price</h3>
+<h4><span class="spr pic" aria-hidden="true" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-96px 0;background-size:160px 32px"></span> Sharp Blades</h4>
+<div class="table-wrap"><table class="num">
+  <tr><th>Rank</th><th>Gold</th><th>Old bones</th><th>Gives in all</th><th>Gold in all</th><th>Old bones in all</th></tr>
+  <tr><td>0 to 1</td><td>30</td><td>&ndash;</td><td>+5%</td><td>30</td><td>0</td></tr>
+  <tr><td>1 to 2</td><td>44</td><td>&ndash;</td><td>+10%</td><td>74</td><td>0</td></tr>
+  <tr><td>2 to 3</td><td>63</td><td>&ndash;</td><td>+15%</td><td>137</td><td>0</td></tr>
+  <tr><td>3 to 4</td><td>91</td><td>4</td><td>+20%</td><td>228</td><td>4</td></tr>
+  <tr><td>4 to 5</td><td>133</td><td>6</td><td>+25%</td><td>361</td><td>10</td></tr>
+  <tr><td>5 to 6</td><td>192</td><td>8</td><td>+30%</td><td>553</td><td>18</td></tr>
+  <tr><td>6 to 7</td><td>279</td><td>12</td><td>+35%</td><td>832</td><td>30</td></tr>
+  <tr><td>7 to 8</td><td>404</td><td>18</td><td>+40%</td><td>1,236</td><td>48</td></tr>
+  <tr><td>8 to 9</td><td>586</td><td>26</td><td>+45%</td><td>1,822</td><td>74</td></tr>
+  <tr><td>9 to 10</td><td>850</td><td>37</td><td>+50%</td><td>2,672</td><td>111</td></tr>
+  <tr><td>10 to 11</td><td>1,233</td><td>54</td><td>+55%</td><td>3,905</td><td>165</td></tr>
+  <tr><td>11 to 12</td><td>1,787</td><td>78</td><td>+60%</td><td>5,692</td><td>243</td></tr>
+  <tr><td>12 to 13</td><td>2,591</td><td>113</td><td>+65%</td><td>8,283</td><td>356</td></tr>
+  <tr><td>13 to 14</td><td>3,758</td><td>164</td><td>+70%</td><td>12,041</td><td>520</td></tr>
+  <tr><td>14 to 15</td><td>5,448</td><td>238</td><td>+75%</td><td>17,489</td><td>758</td></tr>
+  <tr><td>15 to 16</td><td>7,900</td><td>346</td><td>+80%</td><td>25,389</td><td>1,104</td></tr>
+  <tr><td>16 to 17</td><td>11,455</td><td>501</td><td>+85%</td><td>36,844</td><td>1,605</td></tr>
+  <tr><td>17 to 18</td><td>16,610</td><td>726</td><td>+90%</td><td>53,454</td><td>2,331</td></tr>
+  <tr><td>18 to 19</td><td>24,085</td><td>1,053</td><td>+95%</td><td>77,539</td><td>3,384</td></tr>
+  <tr><td>19 to 20</td><td>34,923</td><td>1,527</td><td>+100%</td><td>112,462</td><td>4,911</td></tr>
+</table></div><h4><span class="spr pic" aria-hidden="true" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-128px 0;background-size:160px 32px"></span> Stout Armor</h4>
+<div class="table-wrap"><table class="num">
+  <tr><th>Rank</th><th>Gold</th><th>Clay</th><th>Gives in all</th><th>Gold in all</th><th>Clay in all</th></tr>
+  <tr><td>0 to 1</td><td>30</td><td>&ndash;</td><td>+5%</td><td>30</td><td>0</td></tr>
+  <tr><td>1 to 2</td><td>44</td><td>&ndash;</td><td>+10%</td><td>74</td><td>0</td></tr>
+  <tr><td>2 to 3</td><td>63</td><td>&ndash;</td><td>+15%</td><td>137</td><td>0</td></tr>
+  <tr><td>3 to 4</td><td>91</td><td>4</td><td>+20%</td><td>228</td><td>4</td></tr>
+  <tr><td>4 to 5</td><td>133</td><td>6</td><td>+25%</td><td>361</td><td>10</td></tr>
+  <tr><td>5 to 6</td><td>192</td><td>8</td><td>+30%</td><td>553</td><td>18</td></tr>
+  <tr><td>6 to 7</td><td>279</td><td>12</td><td>+35%</td><td>832</td><td>30</td></tr>
+  <tr><td>7 to 8</td><td>404</td><td>18</td><td>+40%</td><td>1,236</td><td>48</td></tr>
+  <tr><td>8 to 9</td><td>586</td><td>26</td><td>+45%</td><td>1,822</td><td>74</td></tr>
+  <tr><td>9 to 10</td><td>850</td><td>37</td><td>+50%</td><td>2,672</td><td>111</td></tr>
+  <tr><td>10 to 11</td><td>1,233</td><td>54</td><td>+55%</td><td>3,905</td><td>165</td></tr>
+  <tr><td>11 to 12</td><td>1,787</td><td>78</td><td>+60%</td><td>5,692</td><td>243</td></tr>
+  <tr><td>12 to 13</td><td>2,591</td><td>113</td><td>+65%</td><td>8,283</td><td>356</td></tr>
+  <tr><td>13 to 14</td><td>3,758</td><td>164</td><td>+70%</td><td>12,041</td><td>520</td></tr>
+  <tr><td>14 to 15</td><td>5,448</td><td>238</td><td>+75%</td><td>17,489</td><td>758</td></tr>
+  <tr><td>15 to 16</td><td>7,900</td><td>346</td><td>+80%</td><td>25,389</td><td>1,104</td></tr>
+  <tr><td>16 to 17</td><td>11,455</td><td>501</td><td>+85%</td><td>36,844</td><td>1,605</td></tr>
+  <tr><td>17 to 18</td><td>16,610</td><td>726</td><td>+90%</td><td>53,454</td><td>2,331</td></tr>
+  <tr><td>18 to 19</td><td>24,085</td><td>1,053</td><td>+95%</td><td>77,539</td><td>3,384</td></tr>
+  <tr><td>19 to 20</td><td>34,923</td><td>1,527</td><td>+100%</td><td>112,462</td><td>4,911</td></tr>
+</table></div><h4><span class="spr pic" aria-hidden="true" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-32px 0;background-size:160px 32px"></span> Field Medicine</h4>
+<div class="table-wrap"><table class="num">
+  <tr><th>Rank</th><th>Gold</th><th>Glowcaps</th><th>Gives in all</th><th>Gold in all</th><th>Glowcaps in all</th></tr>
+  <tr><td>0 to 1</td><td>25</td><td>&ndash;</td><td>+10%</td><td>25</td><td>0</td></tr>
+  <tr><td>1 to 2</td><td>38</td><td>&ndash;</td><td>+20%</td><td>63</td><td>0</td></tr>
+  <tr><td>2 to 3</td><td>56</td><td>&ndash;</td><td>+30%</td><td>119</td><td>0</td></tr>
+  <tr><td>3 to 4</td><td>84</td><td>5</td><td>+40%</td><td>203</td><td>5</td></tr>
+  <tr><td>4 to 5</td><td>127</td><td>8</td><td>+50%</td><td>330</td><td>13</td></tr>
+  <tr><td>5 to 6</td><td>190</td><td>11</td><td>+60%</td><td>520</td><td>24</td></tr>
+  <tr><td>6 to 7</td><td>285</td><td>17</td><td>+70%</td><td>805</td><td>41</td></tr>
+  <tr><td>7 to 8</td><td>427</td><td>25</td><td>+80%</td><td>1,232</td><td>66</td></tr>
+  <tr><td>8 to 9</td><td>641</td><td>38</td><td>+90%</td><td>1,873</td><td>104</td></tr>
+  <tr><td>9 to 10</td><td>961</td><td>57</td><td>+100%</td><td>2,834</td><td>161</td></tr>
+</table></div><h4><span class="spr pic" aria-hidden="true" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-64px 0;background-size:160px 32px"></span> Quick March</h4>
+<div class="table-wrap"><table class="num">
+  <tr><th>Rank</th><th>Gold</th><th>Glowcaps</th><th>Gives in all</th><th>Gold in all</th><th>Glowcaps in all</th></tr>
+  <tr><td>0 to 1</td><td>25</td><td>&ndash;</td><td>+4%</td><td>25</td><td>0</td></tr>
+  <tr><td>1 to 2</td><td>38</td><td>&ndash;</td><td>+8%</td><td>63</td><td>0</td></tr>
+  <tr><td>2 to 3</td><td>56</td><td>&ndash;</td><td>+12%</td><td>119</td><td>0</td></tr>
+  <tr><td>3 to 4</td><td>84</td><td>5</td><td>+16%</td><td>203</td><td>5</td></tr>
+  <tr><td>4 to 5</td><td>127</td><td>8</td><td>+20%</td><td>330</td><td>13</td></tr>
+  <tr><td>5 to 6</td><td>190</td><td>11</td><td>+24%</td><td>520</td><td>24</td></tr>
+  <tr><td>6 to 7</td><td>285</td><td>17</td><td>+28%</td><td>805</td><td>41</td></tr>
+  <tr><td>7 to 8</td><td>427</td><td>25</td><td>+32%</td><td>1,232</td><td>66</td></tr>
+  <tr><td>8 to 9</td><td>641</td><td>38</td><td>+36%</td><td>1,873</td><td>104</td></tr>
+  <tr><td>9 to 10</td><td>961</td><td>57</td><td>+40%</td><td>2,834</td><td>161</td></tr>
+</table></div><h4><span class="spr pic" aria-hidden="true" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-0px 0;background-size:160px 32px"></span> Fat Purse</h4>
+<div class="table-wrap"><table class="num">
+  <tr><th>Rank</th><th>Gold</th><th>Embers</th><th>Gives in all</th><th>Gold in all</th><th>Embers in all</th></tr>
+  <tr><td>0 to 1</td><td>40</td><td>&ndash;</td><td>+5%</td><td>40</td><td>0</td></tr>
+  <tr><td>1 to 2</td><td>56</td><td>&ndash;</td><td>+10%</td><td>96</td><td>0</td></tr>
+  <tr><td>2 to 3</td><td>78</td><td>&ndash;</td><td>+15%</td><td>174</td><td>0</td></tr>
+  <tr><td>3 to 4</td><td>110</td><td>4</td><td>+20%</td><td>284</td><td>4</td></tr>
+  <tr><td>4 to 5</td><td>154</td><td>6</td><td>+25%</td><td>438</td><td>10</td></tr>
+  <tr><td>5 to 6</td><td>215</td><td>8</td><td>+30%</td><td>653</td><td>18</td></tr>
+  <tr><td>6 to 7</td><td>301</td><td>11</td><td>+35%</td><td>954</td><td>29</td></tr>
+  <tr><td>7 to 8</td><td>422</td><td>15</td><td>+40%</td><td>1,376</td><td>44</td></tr>
+  <tr><td>8 to 9</td><td>590</td><td>22</td><td>+45%</td><td>1,966</td><td>66</td></tr>
+  <tr><td>9 to 10</td><td>826</td><td>30</td><td>+50%</td><td>2,792</td><td>96</td></tr>
+  <tr><td>10 to 11</td><td>1,157</td><td>42</td><td>+55%</td><td>3,949</td><td>138</td></tr>
+  <tr><td>11 to 12</td><td>1,620</td><td>59</td><td>+60%</td><td>5,569</td><td>197</td></tr>
+  <tr><td>12 to 13</td><td>2,268</td><td>83</td><td>+65%</td><td>7,837</td><td>280</td></tr>
+  <tr><td>13 to 14</td><td>3,175</td><td>116</td><td>+70%</td><td>11,012</td><td>396</td></tr>
+  <tr><td>14 to 15</td><td>4,445</td><td>162</td><td>+75%</td><td>15,457</td><td>558</td></tr>
+  <tr><td>15 to 16</td><td>6,223</td><td>227</td><td>+80%</td><td>21,680</td><td>785</td></tr>
+  <tr><td>16 to 17</td><td>8,712</td><td>317</td><td>+85%</td><td>30,392</td><td>1,102</td></tr>
+  <tr><td>17 to 18</td><td>12,197</td><td>444</td><td>+90%</td><td>42,589</td><td>1,546</td></tr>
+  <tr><td>18 to 19</td><td>17,075</td><td>622</td><td>+95%</td><td>59,664</td><td>2,168</td></tr>
+  <tr><td>19 to 20</td><td>23,905</td><td>871</td><td>+100%</td><td>83,569</td><td>3,039</td></tr>
+</table></div>
+<h2 id="auto-buy">Auto-buy</h2>
+<p>Auto-buy (<kbd>B</kbd> on the Camp window's Upgrades tab, or its switch) lets the camp spend its own gold:
+once every game second it buys the cheapest rank the party can pay for, gold and resource, if there is one.
+It also works through time away, and the "While you were away" report lists what it bought. It is off in
+a new game and kept in the save.</p>
+<h2 id="window">The Camp window</h2>
+<figure class="shot"><a href="images/upgrades.png"><img src="images/upgrades.png" alt="The Camp window's Upgrades tab: five cards with pips, Sharp Blades at rank 5." width="1280" height="720" loading="lazy"></a><figcaption>The Camp window's Upgrades tab, just after Sharp Blades reached rank 5: the banner <em>Sharp Blades, rank 5</em>, the pips filled to 5 with every fifth larger, the next rank at 192 gold and 8 old bones, and the orange line <em>Needs 25 more gold and 8 more old bones, from The Old Crypt</em>. (From the showcase.)</figcaption></figure>
+<p>The Camp window (<kbd>U</kbd>, or the Camp button) has two tabs, <em>Upgrades</em> and <em>Heroes</em>
+(<kbd>Q</kbd> <kbd>E</kbd>, or a click); it opens on the tab it last showed. The Heroes tab is on
+<a href="heroes.html#roster">Heroes</a>.</p>
+<p>The Upgrades tab has one card per camp upgrade. A card shows the upgrade's picture in a framed slot with
+its rank in the corner: the frame pulses yellow when the party can pay for the next rank, is plain and dimmed
+when it cannot, and turns gold for good at the top rank. Beside the picture are the number key and name in
+bold with the rank (<code>3 / 20</code>), then the ranks as pips, one per rank, filled for each bought,
+every fifth larger. Under those, what the upgrade gives now and what the next rank will give, the gain in
+green (<code>Damage and healing  +15%  &gt;  +20%</code>); at the top rank only the total shows, with
+<em>Mastered</em>. One buy button carries the whole price: the gold, and from the fourth rank the resource
+with its icon (<code>91 gold + 4</code>). It can be pressed when the party can pay both; when it cannot, it
+is greyed and a line in orange says what is missing (<em>Needs 12 more clay, from The Claypits</em>). At
+the top rank it reads <code>Max</code>. Rest the mouse on a card for both prices of the next rank, where
+the resource comes from and, if that area is closed, how to open it. The Auto-buy switch (<kbd>B</kbd>)
+stands at the right of the tab row. Keys <kbd>1</kbd> to <kbd>5</kbd> buy, while the window is in front.</p>
+<p><strong>Buying.</strong> When you buy a rank the picture bursts with sparks, the new pip fills with a
+flash and the numbers count up to their new values. A rank auto-buy bought just flashes its pip. Every
+fifth rank, whoever bought it, drops a banner at the top with the picture (<em>Sharp Blades, rank 5</em>
+over <em>+25% damage and healing</em>), and the top rank one of its own (<em>Sharp Blades mastered</em>).
+So a banner comes at every fifth rank and at the top. Nothing plays for purchases made while the
+game caught up. While the Camp window is closed, the Camp button
+carries an amber tag counting the upgrades the party can pay for and the heroes it can recruit.</p>
+
+<aside class="built-by"><h2 class="small" id="built-by">Built by these specs</h2>
+  <p>Each landed on <code>dev</code> as one pull request; the spec says what was asked and its "As built" what was made. The board is <code>specs/README.md</code>.</p>
+  <ul class="specs">
+    <li>016 Camp upgrades: something to spend gold on</li>
+    <li>017 Camp upgrades on screen</li>
+    <li>022 Auto-buy: let the camp spend its own gold</li>
+    <li>052 Resources: a reason to choose an area</li>
+    <li>059 The Camp window, the area map and the tally as windows</li>
+    <li>063 A picture for everything you gain</li>
+    <li>065 Camp upgrades you can see</li>
+    <li>085 The Camp window, the map, the tally and the bar, tested once</li>
+    <li>114 The Heroes tab at camp</li>
+  </ul>
+</aside>
+<nav class="pager" aria-label="Next and previous page"><a href="levels.html">&larr; Levels and skills</a><a href="monsters.html">Monsters &rarr;</a></nav>
+<footer>This page is <code>docs/wiki/camp.html</code>, part of Colony's wiki. Every number on it was read from the
+code and data on <code>dev</code>; when a change makes it untrue, the same pull request fixes it.</footer>
+</main>
+</body>
+</html>

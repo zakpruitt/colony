@@ -1,0 +1,210 @@
+/* Colony's wiki: one stylesheet for every page. Colours come from the game's palette
+   (assets/style/palette.txt). Pages open straight from disk, so nothing here is fetched. */
+
+:root {
+  --bg: #f6f1e7;
+  --panel: #fffdf8;
+  --text: #1e1b26;
+  --muted: #5a6074;
+  --line: #ddd3c0;
+  --accent: #a2591c;
+  --link: #124e89;
+  --code-bg: #ece4d4;
+  --head-bg: #262b44;
+  --head-text: #ead4aa;
+  --head-link: #c0cbdc;
+  --sprite-bg: #3a4466;
+  --built-bg: #d8edd2;
+  --built-text: #265c42;
+  --planned-bg: #f3e1c4;
+  --planned-text: #733e39;
+  --ph-bg: #e6def2;
+  --ph-text: #68386c;
+  --shadow: 0 1px 2px rgba(24, 20, 37, 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #181425;
+    --panel: #221d33;
+    --text: #e8e2d4;
+    --muted: #a7adc0;
+    --line: #3a3550;
+    --accent: #feae34;
+    --link: #7fc8f0;
+    --code-bg: #2d2842;
+    --head-bg: #0f0c18;
+    --head-text: #ead4aa;
+    --head-link: #c0cbdc;
+    --sprite-bg: #262b44;
+    --built-bg: #1f3a2a;
+    --built-text: #a9dfb1;
+    --planned-bg: #3d2a1f;
+    --planned-text: #f0c08a;
+    --ph-bg: #33243a;
+    --ph-text: #e0b2e6;
+    --shadow: none;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-padding-top: 16px; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 17px/1.62 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* The header and its navigation, the same on every page. */
+header.site {
+  background: var(--head-bg);
+  color: var(--head-text);
+  padding: 10px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+}
+header.site .brand {
+  color: var(--head-text);
+  font-weight: 700;
+  font-size: 1.1rem;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+header.site ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 4px; }
+header.site li { margin: 0; }
+header.site nav a {
+  color: var(--head-link);
+  text-decoration: none;
+  padding: 3px 9px;
+  border-radius: 4px;
+  font-size: 0.93rem;
+}
+header.site nav a:hover { background: rgba(255, 255, 255, 0.08); color: #ffffff; }
+header.site nav a[aria-current="page"] { background: #feae34; color: #181425; font-weight: 600; }
+
+main { max-width: 920px; margin: 0 auto; padding: 28px 16px 64px; }
+
+h1 { font-size: 2.1rem; line-height: 1.2; margin: 8px 0 6px; }
+h2 {
+  font-size: 1.5rem;
+  line-height: 1.25;
+  margin: 52px 0 12px;
+  padding-top: 18px;
+  border-top: 2px solid var(--line);
+}
+h3 { font-size: 1.2rem; margin: 30px 0 8px; }
+h4 { font-size: 1.02rem; margin: 22px 0 6px; }
+h2.small { font-size: 1.1rem; margin: 0 0 8px; padding: 0; border: 0; }
+p { margin: 0 0 14px; }
+a { color: var(--link); }
+.lede { color: var(--muted); font-size: 1.08rem; margin-bottom: 22px; }
+ul, ol { margin: 0 0 14px; padding-left: 24px; }
+li { margin-bottom: 5px; }
+strong { font-weight: 650; }
+
+/* The contents list at the top of a page. */
+nav.contents {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px 18px 6px;
+  box-shadow: var(--shadow);
+}
+nav.contents p { margin: 0 0 4px; font-weight: 650; color: var(--muted); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; }
+nav.contents ol { columns: 2; column-gap: 32px; margin: 0 0 6px; }
+@media (max-width: 600px) { nav.contents ol { columns: 1; } }
+
+code, pre, kbd {
+  font: 0.88em/1.5 ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+code { background: var(--code-bg); border-radius: 4px; padding: 1px 5px; }
+pre { background: var(--code-bg); border-radius: 6px; padding: 12px 14px; overflow-x: auto; margin: 0 0 14px; }
+pre code { padding: 0; background: none; }
+kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  text-align: center;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--panel);
+  font-weight: 600;
+}
+
+/* Tables of numbers. */
+.table-wrap { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+th, td { text-align: left; vertical-align: top; padding: 7px 12px 7px 0; border-bottom: 1px solid var(--line); }
+th { font-size: 0.8rem; color: var(--muted); font-weight: 650; text-transform: uppercase; letter-spacing: 0.04em; }
+td code { white-space: nowrap; }
+table.num td:not(:first-child), table.num th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+table.abilities td:first-child { width: 40px; padding-right: 8px; }
+table.abilities td:nth-child(2) { width: 32px; }
+table.abilities td:nth-child(4) { width: 64px; }
+td.n { font-variant-numeric: tabular-nums; }
+.small-print { font-size: 0.86rem; color: var(--muted); }
+
+/* Notes, tags and the box of specs behind a page. */
+.note {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 6px;
+  padding: 12px 16px;
+  margin: 0 0 16px;
+}
+.note p:last-child { margin-bottom: 0; }
+.tag { display: inline-block; font-size: 0.74rem; font-weight: 650; padding: 1px 8px; border-radius: 999px; white-space: nowrap; vertical-align: 1px; }
+.built { background: var(--built-bg); color: var(--built-text); }
+.planned { background: var(--planned-bg); color: var(--planned-text); }
+.placeholder { background: var(--ph-bg); color: var(--ph-text); }
+aside.built-by { margin-top: 56px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 18px 4px; }
+aside.built-by p { color: var(--muted); font-size: 0.9rem; }
+ul.specs { columns: 2; column-gap: 28px; font-size: 0.92rem; }
+@media (max-width: 600px) { ul.specs { columns: 1; } }
+
+/* Pixel art: every sprite is drawn from its baked sheet, scaled up with hard edges. */
+.spr {
+  display: inline-block;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  vertical-align: middle;
+}
+header.site .spr { vertical-align: -2px; }
+.stage {
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: var(--sprite-bg);
+  border-radius: 6px;
+  padding: 8px;
+}
+.cards { display: flex; flex-wrap: wrap; gap: 14px; margin: 6px 0 18px; }
+figure { margin: 0; }
+figure.fig { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; max-width: 180px; }
+figure.fig figcaption { font-size: 0.85rem; color: var(--muted); line-height: 1.3; }
+figure.fig figcaption strong { color: var(--text); display: block; }
+figure.shot { margin: 8px 0 22px; }
+figure.shot img { width: 100%; height: auto; display: block; border-radius: 6px; border: 1px solid var(--line); image-rendering: pixelated; }
+figure.shot figcaption { font-size: 0.88rem; color: var(--muted); margin-top: 6px; }
+.pic-row { display: flex; align-items: center; gap: 10px; }
+
+/* A class's card: its picture beside its numbers. */
+.class-head { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; margin: 8px 0 14px; }
+.class-head .stage { min-width: 112px; min-height: 112px; }
+.class-head .facts { flex: 1 1 320px; }
+.class-head .facts table { font-size: 0.9rem; }
+.path-name { font-weight: 700; padding-left: 8px; border-left: 6px solid var(--path, var(--accent)); }
+.swatch { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -1px; margin-right: 4px; border: 1px solid rgba(0, 0, 0, 0.25); }
+
+nav.pager { display: flex; justify-content: space-between; margin-top: 36px; font-weight: 600; }
+footer { margin-top: 28px; color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--line); padding-top: 12px; }

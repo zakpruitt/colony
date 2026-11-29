@@ -5,7 +5,7 @@ extends "res://tests/support/main_fixture.gd"
 const RICH: int = 1_000_000
 const CLASSES: Array[StringName] = [&"knight", &"rogue", &"mage", &"cleric"]
 const SHOWCASE_SCENE: String = "res://game/dev/showcase.tscn"
-const WIKI: String = "res://docs/wiki/index.html"
+const WIKI: String = "res://docs/wiki/heroes.html"
 
 # --- Helpers -------------------------------------------------------------------
 

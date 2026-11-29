@@ -3,1631 +3,359 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Colony Wiki</title>
-<style>
-  :root {
-    --bg: #f7f5f0;
-    --panel: #ffffff;
-    --text: #1f2328;
-    --muted: #5c6470;
-    --line: #dcd8ce;
-    --accent: #9a5b13;
-    --code-bg: #efece4;
-    --built-bg: #dcefdc;
-    --built-text: #1d5a27;
-    --planned-bg: #ece8dd;
-    --planned-text: #5c5340;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #17181b;
-      --panel: #1f2125;
-      --text: #e6e3dc;
-      --muted: #a09c92;
-      --line: #34363c;
-      --accent: #e0a458;
-      --code-bg: #2a2c31;
-      --built-bg: #1f3a25;
-      --built-text: #a5dcae;
-      --planned-bg: #33312b;
-      --planned-text: #c9c1ab;
-    }
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
-  }
-  main { max-width: 780px; margin: 0 auto; padding: 32px 16px 80px; }
-  h1 { font-size: 2rem; margin: 0 0 4px; }
-  h2 {
-    font-size: 1.35rem;
-    margin: 48px 0 12px;
-    padding-top: 16px;
-    border-top: 1px solid var(--line);
-  }
-  h3 { font-size: 1.05rem; margin: 24px 0 6px; }
-  p { margin: 0 0 14px; }
-  a { color: var(--accent); }
-  .lede { color: var(--muted); margin-bottom: 24px; }
-  nav {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 12px 16px;
-  }
-  nav ol { margin: 0; padding-left: 20px; columns: 2; column-gap: 32px; }
-  @media (max-width: 520px) { nav ol { columns: 1; } }
-  code, pre {
-    font: 0.9em/1.5 ui-monospace, "Cascadia Code", Consolas, monospace;
-    background: var(--code-bg);
-    border-radius: 4px;
-  }
-  code { padding: 1px 5px; }
-  pre { padding: 12px 14px; overflow-x: auto; margin: 0 0 14px; }
-  pre code { padding: 0; background: none; }
-  .table-wrap { overflow-x: auto; margin: 0 0 14px; }
-  table { border-collapse: collapse; width: 100%; }
-  th, td {
-    text-align: left;
-    vertical-align: top;
-    padding: 8px 12px 8px 0;
-    border-bottom: 1px solid var(--line);
-  }
-  th { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
-  td code { white-space: nowrap; }
-  .tag {
-    display: inline-block;
-    font-size: 0.75rem;
-    font-weight: 600;
-    padding: 1px 8px;
-    border-radius: 999px;
-    white-space: nowrap;
-  }
-  .built { background: var(--built-bg); color: var(--built-text); }
-  .planned { background: var(--planned-bg); color: var(--planned-text); }
-  .note {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-left: 4px solid var(--accent);
-    border-radius: 6px;
-    padding: 12px 16px;
-    margin: 0 0 14px;
-  }
-  .note p:last-child { margin-bottom: 0; }
-  ul, ol { margin: 0 0 14px; padding-left: 22px; }
-  li { margin-bottom: 4px; }
-  footer { margin-top: 56px; color: var(--muted); font-size: 0.85rem; }
-</style>
+<title>Colony Wiki - Colony Wiki</title>
+<link rel="stylesheet" href="wiki.css">
 </head>
 <body>
+<header class="site">
+  <a class="brand" href="index.html"><span class="spr" aria-hidden="true" style="width:32px;height:32px;background-image:url(sprites/ui/hud_icons.png);background-position:-0px 0;background-size:192px 32px"></span> Colony Wiki</a>
+  <nav aria-label="Wiki pages"><ul>
+    <li><a href="index.html" aria-current="page">Start here</a></li>
+    <li><a href="loop.html">The loop</a></li>
+    <li><a href="combat.html">Combat</a></li>
+    <li><a href="heroes.html">Heroes</a></li>
+    <li><a href="levels.html">Levels and skills</a></li>
+    <li><a href="camp.html">Camp and gold</a></li>
+    <li><a href="monsters.html">Monsters</a></li>
+    <li><a href="gallery.html">Pictures</a></li>
+    <li><a href="technical.html">Technical</a></li>
+  </ul></nav>
+</header>
 <main>
-
 <h1>Colony Wiki</h1>
-<p class="lede">How the game plays, what is on the screen, how the code is put together, and the commands to
-run it. Everything here works today on the <code>dev</code> branch unless it is marked
-<span class="tag planned">Planned</span>.</p>
-
-<nav>
-  <ol start="0">
-    <li><a href="#now">Where we are</a></li>
-    <li><a href="#run">Run the game</a></li>
-    <li><a href="#game">What the game is</a></li>
-    <li><a href="#loop">How the game plays</a></li>
-    <li><a href="#heroes">Heroes, talents and paragon</a></li>
+<p class="lede">A plain-language guide to Colony: what it is, how to run it, and what everything on the screen does. The other pages explain each part of the game in turn, with the real numbers from the code.</p>
+<nav class="contents" aria-label="On this page"><p>On this page</p><ol>
+    <li><a href="#what">What Colony is</a></li>
+    <li><a href="#run">Getting started</a></li>
+    <li><a href="#commands">Commands</a></li>
     <li><a href="#screen">The screen</a></li>
-    <li><a href="#code">How the code works</a></li>
-    <li><a href="#commands">Dev commands</a></li>
-    <li><a href="#folders">Where things live</a></li>
-    <li><a href="#process">How work gets done</a></li>
-    <li><a href="#status">Status</a></li>
-  </ol>
-</nav>
+    <li><a href="#windows">Windows</a></li>
+    <li><a href="#keys">Keys</a></li>
+    <li><a href="#now">Where things stand</a></li>
+</ol></nav>
 
-<h2 id="now">0. Where we are (17 November 2026): areas and skill trees to check in on</h2>
-<div class="note">
-  <p><strong>In one line:</strong> after Zak played the demo he asked for areas to choose between instead of
-  one descent, and a skill tree of real abilities for every hero. That is now on <code>dev</code>: eight
-  more specs (049 to 056, pull requests #50 to #57), each read by an independent reviewer and fixed before
-  it merged. Nothing is in progress, the full check passes, and nothing has gone to
-  <code>main</code>. Every spec after 001 is <em>provisional</em> until Zak has played it. The direction is
-  in <code>docs/design/world.md</code>, "Areas and skill trees".</p>
-</div>
-
+<h2 id="what">What Colony is</h2>
+<p>Colony is a 2D pixel-art idle RPG that you leave running while you do other things. A party of four
+little pointy-eared heroes from an underground colony explores a labyrinth <em>on its own</em>: it walks
+from room to room, fights whatever it meets, picks up gold and resources, rests when it is hurt, works
+small jobs (a locked chest, a stuck door) and moves on. You are the manager. You choose where it goes,
+spend its talent points, buy camp upgrades, recruit new heroes, set its standing orders and check in now
+and then. Nothing needs fast fingers: the skill is in building the party.</p>
+<figure class="shot"><a href="images/main.png"><img src="images/main.png" alt="The game a minute in: the party climbs a ladder in Mossy Hollow; the place panel, goals, stage list, button bar and hero frames sit round the edges." width="1280" height="720" loading="lazy"></a><figcaption>A new game a minute in. The party (Knight, Rogue, Mage, Cleric) climbs a ladder on Mossy Hollow 1. Round the edges: the place panel and countdown (top left), the goals, the purse (top right), the stage list, the button bar and the four hero frames. The blinking yellow eyes in the dark are monsters waiting in rooms the party has not seen yet.</figcaption></figure>
+<div class="cards"><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Knight" title="Knight" style="width:96px;height:96px;background-image:url(sprites/heroes/knight.png),url(sprites/heroes/knight.png),url(sprites/heroes/knight.png),url(sprites/heroes/knight.png);background-position:-288px 0,-192px 0,-96px 0,-0px 0;background-size:384px 96px,384px 96px,384px 96px,384px 96px"></span></span><figcaption><strong>Knight</strong></figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Rogue" title="Rogue" style="width:96px;height:96px;background-image:url(sprites/heroes/rogue.png),url(sprites/heroes/rogue.png),url(sprites/heroes/rogue.png),url(sprites/heroes/rogue.png);background-position:-288px 0,-192px 0,-96px 0,-0px 0;background-size:384px 96px,384px 96px,384px 96px,384px 96px"></span></span><figcaption><strong>Rogue</strong></figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Mage" title="Mage" style="width:96px;height:96px;background-image:url(sprites/heroes/mage.png),url(sprites/heroes/mage.png),url(sprites/heroes/mage.png),url(sprites/heroes/mage.png);background-position:-288px 0,-192px 0,-96px 0,-0px 0;background-size:384px 96px,384px 96px,384px 96px,384px 96px"></span></span><figcaption><strong>Mage</strong></figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Cleric" title="Cleric" style="width:96px;height:96px;background-image:url(sprites/heroes/cleric.png),url(sprites/heroes/cleric.png),url(sprites/heroes/cleric.png),url(sprites/heroes/cleric.png);background-position:-288px 0,-192px 0,-96px 0,-0px 0;background-size:384px 96px,384px 96px,384px 96px,384px 96px"></span></span><figcaption><strong>Cleric</strong></figcaption></figure></div>
+<h3>Design pillars</h3>
+<ul>
+  <li><strong>Built to be left running.</strong> Leaving it alone is how it is played, even while the game is closed. Progress never goes backwards: a defeat costs time, never levels, gold or resources.</li>
+  <li><strong>The skill is in building the party,</strong> not in fast reactions: which heroes go down, which paths they learn, which upgrades come first, which area to work.</li>
+  <li><strong>Flavour over power.</strong> Rare things (a Witch Doctor's Mask in a cache) give stories, not a must-have.</li>
+  <li><strong>A rich, lively little world.</strong> Simple sprites with a lot of character: heroes leap, spin and cast, torches catch as the party walks in, quests play out as little scenes.</li>
+</ul>
+<h3>What the game holds today</h3>
+<p>8 hero classes (four to start with, four more found by luck), 120 abilities in
+24 skill paths, 4 areas with 13 kinds of monster and 4 guardians,
+4 resources, 5 camp upgrades, 3 paragon stats, 5 microskills,
+5 kinds of quest and 4 kinds of gate. All of it is data under <code>data/</code>:
+each page of this wiki takes its tables straight from those files. Every sprite is a placeholder that Zak
+will redraw; the four classes found by luck do not even have their own yet (<span class="tag placeholder">Placeholder art</span>).</p>
+<h3>How this wiki is laid out</h3>
+<div class="table-wrap"><table>
+  <tr><th>Page</th><th>What it explains</th></tr>
+  <tr><td><a href="index.html">Start here</a></td><td>Running the game and the commands; the screen, every window and every key (this page).</td></tr>
+  <tr><td><a href="loop.html">The loop</a></td><td>The labyrinth, stages and areas, safe stages and Auto, guardians, wipes, resting at camp, travel, side paths, gates and caches, quests, orders, time away and saving.</td></tr>
+  <tr><td><a href="combat.html">Combat</a></td><td>How a fight is laid out, how a fighter chooses what to do, the damage formula, armor, crits, statuses, healing, summons, and what a fight looks like.</td></tr>
+  <tr><td><a href="heroes.html">Heroes</a></td><td>All eight classes with their numbers, their three skill paths and all fifteen abilities each; talent points, path ranks and paragon; the hero window; the roster and recruiting.</td></tr>
+  <tr><td><a href="levels.html">Levels and skills</a></td><td>The XP curve, where XP comes from, what a level gives, and the microskills (Lockpicker, Mender and the rest) with the quests and gates they open.</td></tr>
+  <tr><td><a href="camp.html">Camp and gold</a></td><td>Gold, the four resources, the five camp upgrades with every price, auto-buy, and the Camp window.</td></tr>
+  <tr><td><a href="monsters.html">Monsters</a></td><td>Every monster and guardian, area by area, with its numbers and how it grows.</td></tr>
+  <tr><td><a href="gallery.html">Pictures</a></td><td>Every sprite in the game: heroes, monsters, summons, props, the world, and every picture on the UI.</td></tr>
+  <tr><td><a href="technical.html">Technical</a></td><td>How the code is built, how work is done, and an honest look at how easy it is to extend.</td></tr>
+</table></div>
+<h2 id="run">Getting started</h2>
 <h3>Play it</h3>
-<p>From the project folder, on the <code>dev</code> branch:</p>
+<p>From the <code>colony</code> folder, in any terminal, on the <code>dev</code> branch:</p>
 <pre><code>git pull
 python tools/dev.py import
 godot --path .</code></pre>
-<p>The import is needed once after pulling (new scripts). For a fresh start, first delete
-<code>colony.save</code>, <code>colony.save.bak</code> and <code>colony.settings</code> in
-<code>%APPDATA%\Godot\app_userdata\Colony</code>. An old save loads too: it starts in Mossy Hollow at the
-stage its depth was, gold spent on training comes back, and each hero has the talent points its level has
-earned, unspent. A save from before the three skill paths (spec 109), or from before path ranks (spec
-110), gives every hero its talent points back to spend again, with every path at rank 0; paragon
-points stay.</p>
-
-<h3>Fifteen minutes with it</h3>
-<ol>
-  <li><strong>Watch the party change stage.</strong> It walks out through a doorway, the screen dims with
-  the next stage's name, and it steps out somewhere new. Nothing goes down.</li>
-  <li><strong>Spend the first talent point.</strong> A hero's second level gives one; a goal says so.
-  Click it, or click the hero's frame and open <strong>Talents</strong>. Point at any node to read it.</li>
-  <li><strong>Watch the ability get used.</strong> Its name rises over the hero; a stunned monster has
-  stars round its head, a shielded hero an outline, and so on. <kbd>T</kbd> opens the tally; click a
-  hero's line there to see damage by ability.</li>
-  <li><strong>Mix the paths.</strong> Each class has three; nothing closes. Learn a node from a second
-  path and watch the hero's title follow the path it holds most of. A path's deeper nodes wait for its
-  rank, which grows as the hero fights with it: each banner says <code>Rank N</code>, and a shut node's
-  card says which rank opens it.</li>
-  <li><strong>Beat the Slime King</strong> on Mossy Hollow 5. With talents and upgrades it usually falls
-  at the first try, fifteen to twenty minutes in.</li>
-  <li><strong>Open the Map</strong> (<kbd>W</kbd>, or click the area's name) and send the party to the
-  Claypits. It has its own monsters, its own look and its own resource, clay.</li>
-  <li><strong>Open the Camp</strong> (<kbd>U</kbd>), the camp upgrades. Past rank 3 an upgrade costs a resource as well as
-  gold; the row says which and where it comes from.</li>
-</ol>
-<p>To see every moment in about ninety seconds, labelled, including the map, the four areas, each class's
-actions and every status on a row of fighters:</p>
-<pre><code>godot --path . res://game/dev/showcase.tscn</code></pre>
-<p>When it says it is over, the party is left in Ember Deep with mismatched levels and loses; that is the
-showcase's leftovers, not the game.</p>
-
-<h3>What was added this round</h3>
-<div class="table-wrap">
-<table>
-  <tr><th>Spec</th><th>What you get</th></tr>
-  <tr><td>049 Areas</td><td>Four areas (Mossy Hollow, the Claypits, the Old Crypt, Ember Deep), each with its
-  own monsters and guardian and its own numbered stages. Beating an area's guardian opens the next area. The
-  party can be sent to any open area; the journey takes ten seconds.</td></tr>
-  <tr><td>050 Abilities in combat</td><td>The rules for abilities: actions with a cooldown, passives that fire
-  when something happens, and fourteen statuses (stunned, burning, shielded and so on).</td></tr>
-  <tr><td>051 Talent trees and paragon</td><td>A tree of eleven abilities for each class: a trunk of three,
-  then two paths of four, where taking one closes the other. A talent point at every even level; paragon
-  points from level 15. Buying training with gold is gone. (Spec 109 replaced the tree with three
-  paths of five.)</td></tr>
-  <tr><td>052 Resources</td><td>Glowcaps, clay, old bones and embers, one per area, dropped by its monsters.
-  Upgrade ranks past the third cost one as well as gold.</td></tr>
-  <tr><td>053 The area map</td><td><kbd>W</kbd> opens a list of every area: its monsters, guardian, resource
-  and how far the party has got, with a stage to send it to.</td></tr>
-  <tr><td>054 Zones on screen</td><td>Doorways and a short dark crossing in place of shafts and ladders. Each
-  area has its own colouring. The game says stage, further and back, never depth or deeper.</td></tr>
-  <tr><td>055 The tree on the hero sheet</td><td>The Talents tab: the whole tree, every ability readable, a
-  question before a path is chosen, a paid reset, and paragon points.</td></tr>
-  <tr><td>056 Abilities on screen</td><td>Ability names over fighters, a mark for every status,
-  <code>Miss</code> and <code>Blocked</code>, status icons on hero frames, damage by ability in the
-  tally.</td></tr>
-  <tr><td>057 Lively moves</td><td>Every ability has a move: a leap, a spin, a dash, a heavy swing, a throw, a
-  brace, a shout, a cast, a channel, a prayer or a flourish. Spells are seen: fireballs and ice shards fly,
-  meteors fall, frost spreads, light stands on the healed. Ordinary blows bounce more, a kill or a crit
-  hops, and the party cheers a won fight.</td></tr>
-  <tr><td>060 Hero windows</td><td>Each hero's sheet is its own window: open two or all four at once and
-  compare them side by side. Every talent's picture, name and description shows in the tree without
-  pointing; stats say what raises them.</td></tr>
-  <tr><td>063 Pictures and the moment</td><td>Every ability, camp upgrade, paragon stat and microskill has a
-  picture of its own (57 of them, placeholders): a ball of fire for Fireball, a cracked shield for Last
-  Stand, a fat purse for Fat Purse. They show on the talent tree, the paragon row, the skill cards and the
-  Camp window. Also built, for the next two specs to use: a framed slot showing a picture owned, ready, locked or
-  closed; a tooltip card with the picture; a burst of sparks when something is gained, and a banner that
-  drops in at the top with a fanfare. 064 and 065 decide when they play.</td></tr>
-  <tr><td>109 Three paths of five</td><td>Each class's tree is three named skill paths side by side, each
-  five abilities in four tiers. Nothing locks: points come every two levels to 30 and fill the whole
-  tree. Sixteen new abilities (Earthshaker, Lightning Bolt, Radiance, Resurrection ...), each with its
-  picture. Saves move to version 10 and hand every hero its talent points back.</td></tr>
-  <tr><td>110 Skill paths: ranks earned by use</td><td>A path grows with use, as skills do in Skyrim. Every
-  won fight gives each path XP: the nodes a hero holds in it plus the times its abilities fired (three at
-  most per ability a fight). Ten ranks; tier 2 opens at rank 2, tier 3 at rank 5, the capstone at rank 9.
-  With the headless run's spending the first capstone comes 28 to 43 minutes in and the whole tree at
-  about two hours. Each
-  banner shows its rank, and a shut node says <code>Rank 5 in Guardian opens this</code>. A reset keeps
-  the ranks. Saves move to version 11 and hand every hero its talent points back, every path at rank
-  0.</td></tr>
-  <tr><td>120 The Witch Doctor</td><td>The fourth and rarest class found by luck: a cache may hold
-  a Witch Doctor&rsquo;s Mask (2 caches in 100), and the Witch Doctor then waits at camp for 1200 gold
-  and 25 Embers, which gives Ember Deep&rsquo;s embers a use. It is a healer of a stranger kind and goes
-  down in the Cleric&rsquo;s place, in three paths of five, Hexer, Totems and Spirits, each with its own
-  pictures (placeholders); it is drawn as the Mage for now and its totems as the placeholder creature.
-  The showcase has a moment of its five totems arriving. See the Witch Doctor under Heroes,
-  below.</td></tr>
-  <tr><td>119 The Tinker</td><td>The third class found by luck: a cache may hold a Tinker&rsquo;s
-  Wrench, and the Tinker then waits at camp for 800 gold and 30 Old bones, which gives the Old Crypt&rsquo;s
-  bones a use. It stands at the back and fights with what it builds, in three paths of five, Turrets,
-  Demolition and Gadgets, each with its own pictures (placeholders); it is drawn as the Knight for now and
-  its machines as the placeholder creature. The showcase has a moment of its turrets arriving. See the
-  Tinker under Heroes, below.</td></tr>
-  <tr><td>118 The Bard</td><td>The second class found by luck: a cache may hold a Bard&rsquo;s
-  Lute, and the Bard then waits at camp for 500 gold and 25 Clay. It fights weakly itself and makes
-  the others better with three paths of five, Valor, Lullaby and Ballad, each with its own pictures
-  (placeholders); it is drawn as the Cleric for now. The showcase has a moment of its songs hastening
-  and strengthening the party. See the Bard under Heroes, below.</td></tr>
-  <tr><td>117 The Ranger</td><td>The first new class, a lucky find: a cache may hold a Ranger&rsquo;s
-  Whistle, and the Ranger then waits at camp for 300 gold and 40 Glowcaps. It shoots from the back and has
-  three paths of five, Beastcaller, Marksman and Trapper, each with its own pictures (placeholders); it is
-  drawn as the Rogue for now. The showcase has a moment of its beasts arriving. See the Ranger under
-  Heroes, below.</td></tr>
-  <tr><td>115 Summoned allies (the rules only)</td><td>An ability can now bring a short-lived fighter
-  onto the heroes' side: a hawk, a turret, a totem. It comes a few tiles ahead of the hero who called
-  it, with a share of that hero's health and damage, fights for a set number of seconds and then goes.
-  Monsters attack it like a hero, but healers never spend a heal on it, and it is never revived. A
-  hero can have only so many of one kind at once; a new one replaces the oldest. Its going is not a
-  death, the fight is lost when every hero falls whatever summons still stand, and a monster it kills
-  pays the party as usual. Nothing in the game summons yet: the classes that use them come with their
-  own specs.</td></tr>
-  <tr><td>116 Summoned allies on screen</td><td>A summon is drawn: it pops in beside the hero who
-  called it with a little puff of smoke, faces the monsters, walks or stands where the fight has it,
-  winds up, strikes, flinches and shows its statuses like any fighter. Its damage numbers and the names
-  of its abilities are in its hero's colour (red for the Knight). When it goes, for whatever reason,
-  even when it is struck down, it fades out in a third of a second with another puff: no fall and no
-  skull, since it does not die. In the party tally its damage and healing count to its hero, and the
-  hero's line opened by ability shows it as a line of its own (<code>Hawk 412</code>); what monsters do
-  to it is not on the Taken tab. Until each class draws its own creatures every summon is the same small
-  pale placeholder with cyan eyes.</td></tr>
-  <tr><td>114 The Heroes tab at camp</td><td>The Camp window (<kbd>U</kbd>) has two tabs now,
-  <em>Upgrades</em> (the camp upgrades, as before) and <em>Heroes</em>; <kbd>Q</kbd> and <kbd>E</kbd>
-  change tab, and the window opens on the tab it last showed. The Heroes tab shows a card for each
-  hero <em>Going down</em> and each hero <em>At Camp</em>: its portrait, its class and path, its level.
-  A swap is two clicks: <em>Swap</em> on one card, then <em>Swap</em> on a card in the other group; the
-  swap is made when the party next rests at camp, and until then both cards say <em>After this
-  fight</em>. Click a portrait to open that hero's window. Under the groups, <em>Waiting at Camp</em>
-  lists every hero whose artifact was found, with the artifact, the level it would arrive at and its
-  request (<em>Bring 300 gold and 40 Glowcaps</em>), and a <em>Recruit</em> button; a line says how many
-  heroes are still out there, without naming them. A find drops a banner (<em>Found a Ranger's
-  Whistle</em>), a recruit bursts its card with a banner of its own, and a swap bursts both cards.
-  The Camp button's tag counts the classes you can recruit as well as the upgrades you can buy. No new
-  class exists yet, so in a played game the tab shows the four and <em>Every class has joined the
-  colony</em>.</td></tr>
-  <tr><td>113 The party changes on screen</td><td>When a benched hero goes down in another's place
-  (at camp), the screen follows. The hero who leaves fades away in a puff; the one who comes in fades in
-  at its place by the fire in a puff and says a line (<em>Reporting in!</em>, <em>My turn.</em>,
-  <em>Point me at them.</em> or <em>Fresh boots, ready.</em>). Seen after a stall it simply changes. The
-  hero frames, the hero windows (a window open at the time stays where it was, on its tab, showing the
-  newcomer) and the tally's rows show the four now going down; the tally keeps each hero's session
-  numbers, so one who comes back shows them again. A benched hero has a window of its own, titled with its
-  class, which says <em>At Camp</em> and works like any hero window, its Talents tab and paragon keys
-  included; <kbd>Tab</kbd> goes round the four going down only. The journal says
-  <em>Found a Ranger's Whistle: a Ranger waits at Camp</em>, <em>The Ranger joins the colony</em> and
-  <em>The Ranger goes down in the Knight's place</em>. A class with no pictures of its own yet is drawn
-  as the class it looks like, under its own name. Heroes are recruited and swapped in the Camp
-  window's Heroes tab (spec 114).</td></tr>
-  <tr><td>112 The roster (the rules only)</td><td>The colony can now hold more heroes than the four
-  who go down. Each new class is a lucky find: a cache may hold its artifact (a Ranger's Whistle, say),
-  and its hero then waits at camp with a request, its price in gold and perhaps a resource
-  (<em>Bring 300 gold and 40 Glowcaps</em>). Paid, the hero joins the bench at the level of the
-  lowest hero going down, every point unspent. A benched hero can be swapped in for one going down
-  whenever the party rests at camp; the four always stand tank, striker, caster, healer. A
-  benched hero earns nothing, but its talents can be planned. One hero of each class. Saves move to
-  version 12, adding the bench and the artifacts found. No new class exists yet, so nothing in the game
-  changes: each class comes with its own spec, and specs 113 and 114 put the roster on screen.</td></tr>
-  <tr><td>111 Skill paths: the window</td><td>The Talents tab as three panels side by side, one per path,
-  in the spirit of Skyrim's skill screens. Each panel's banner shows its rank, and a bar in the path's
-  colour fills toward the next (point at it for the numbers). A node its rank holds shut says on its
-  corner, on a small padlock tag, which rank opens it (<code>5</code>), with a dark line into it; its card names everything
-  it waits for, in order (the node above, the rank, a point). A rank-up bursts and the bar fills and
-  starts again, with a banner when it opens a tier or is the top; learning a capstone lights the path
-  from the top down (<em>Knight masters Guardian</em>). The journal records both.</td></tr>
-  <tr><td>064 The talent tree as a tree</td><td>The Talents tab is a tree of pictures: the trunk runs down the
-  middle and forks into two paths, each in its own colour under a banner that says what a hero on it
-  becomes. Point at a node for its card; a strip under the tree shows what is next, with a
-  <code>Learn</code> button. Taking a node bursts it and a banner names it; choosing a path closes the other
-  before your eyes. Paragon points go into medallions, and the Skills tab's cards carry their pictures.
-  (Spec 109 lays it out as three paths side by side, none closing.)</td></tr>
-  <tr><td>068 A button bar that says what it opens</td><td>Every button on the button bar shows its
-  window's name beside its picture, and its key in a small key cap: Help, Journal, Orders, Camp, Map and
-  Tally, then Reset. The help, the goals, the notes and the tooltips use the same words.</td></tr>
-  <tr><td>065 Camp upgrades you can see</td><td>Each upgrade in the Camp window is a card: its picture in a
-  framed slot with the rank on it, pips for the ranks, and what it gives now beside what the next rank
-  gives (<code>Damage and healing  +15%  &gt;  +20%</code>). Buying a rank bursts the picture and fills its
-  pip with a flash; every fifth rank, and the last, drops a banner.</td></tr>
-  <tr><td>066 The run's milestones, announced</td><td>The biggest things a run does are marked on the frame
-  of the screen. A guardian beaten drops a banner with its own sprite (<em>Slime King is beaten</em>, over
-  <em>New area: The Claypits</em> or <em>Mossy Hollow 10 is behind you</em>). A level bursts the hero's
-  frame and its level number steps up in yellow; a talent point gained makes that frame's tag swell: it
-  pulses three times. A new safe stage bursts <em>Safe 3</em> on the place panel.</td></tr>
-  <tr><td>092 Winding stages</td><td>Every stage is three floors tall: rooms in rows, ladders between the
-  floors, a doorway in and a doorway on. A new game, a saved game (it keeps all its progress; the party
-  stands at the doorway in of its safe stage), the time away and the showcase all play them. The
-  separate preview scene is gone: the game is the preview.</td></tr>
-  <tr><td>093 Side paths and caches</td><td>Every stage has up to three side paths off its route, each
-  closed by a gate one microskill opens and ending in a small room with a cache. A party that can open
-  one turns off, works the gate, walks in, takes the cache and comes back.</td></tr>
-  <tr><td>095 Gates and caches in words</td><td>The journal and the ticker tell of each gate opened, each
-  cache and what it paid, and each gate nobody could open. The tally counts them by area, the report
-  after time away has rows for them, the status line says what the party is doing on a side path, and
-  the microskill goal points at the skill that would open a gate the party just passed.</td></tr>
-  <tr><td>094 Gates and caches in the world</td><td>Each gate stands where its side path leaves, closed
-  or open; the hero who can open it is seen working at it; the cache glints at the end of the path and
-  bursts open, its coins, resources and XP flying from it; a gate nobody can open says what it
-  needs.</td></tr>
-  <tr><td>096 The order to press on</td><td>A third party order, Side paths: Explore (the usual) or
-  Press on, under which the party walks past every gate. Chosen in the Orders window and kept in the
-  save.</td></tr>
-  <tr><td>097 Rooms dark until entered</td><td>A stage is dark until it is walked: only the room the
-  party stands in is lit when it arrives. A room it has not entered has its torches out. As the party
-  steps in, the torches catch one after another, nearest first, each with a small flare, and the room
-  stays lit until the party leaves the stage or its monsters come back.</td></tr>
-  <tr><td>099 The unseen stage is black</td><td>Everything the party has not seen on a stage is black:
-  the rooms it has not entered, the tunnels and ladders beyond them and the earth round them. Only
-  hints show in the black: a pair of blinking eyes where each monster waits (a guardian's are larger and
-  magenta), a glint where a cache or a quest waits. A room comes out of the black as the party walks
-  in, with the ways that lead off it, and goes black again, its torches going out one by one, when
-  its monsters come back behind the party. A gate in the black shows no tip under the mouse.</td></tr>
-  <tr><td>100 Rooms shaped like caves</td><td>No room is a box any more. Each has a shape of its own
-  that stays the same every time you see it: an uneven ceiling, walls that lean in, cut corners. Each
-  area is cut its own way: Mossy Hollow soft and rounded, the Claypits in broad flat steps, the Old
-  Crypt built square with a raised middle, the Ember Deep jagged. The floor stays flat and the game
-  plays exactly as it did; torches, webs, stalactites and drips sit on the new ceilings.</td></tr>
-  <tr><td>101 What stands in a cave</td><td>Each area dresses its rooms its own way, from one table:
-  Mossy Hollow has roots hanging from the ceiling, mushrooms, stalactites and stalagmites and puddles;
-  the Claypits urns, pots, crates and a few squat stalagmites; the Old Crypt stone pillars in even rows
-  and alcoves in the back wall holding a skull or a candle stub; the Ember Deep crystals, glowing
-  mushrooms, tall stalagmites and the most stalactites. Stalactites hang in groups under dips of the
-  ceiling, and a column stands where floor and ceiling come close. A room holds one thing to one per
-  two tiles of width, never in a doorway or a ladder, and nothing tall in the middle of a small room,
-  where the fight is.
-  It is all drawing: the game plays as it did.</td></tr>
-  <tr><td>104 The skilled party works</td><td>A quest takes longer, 10 to 14 seconds, and every living
-  hero who has its microskill works on it, not just one. The hero with the lowest number leads (the one
-  you see working, and the one the journal names); each helper makes the job about a third quicker:
-  a 12-second quest takes 12 seconds alone, about 9 with two and about 7 with three. The reward is the
-  same however many work, and gates are opened by one hero as before.</td></tr>
-  <tr><td>106 The quest's stage</td><td>A quest is now a little scene. Its prop stands toward the far
-  side of the room. Every hero who can do the job walks over and works at it, one each side, and the
-  others sit down where they stopped and watch. The prop changes as the job goes: the chest's lid comes
-  up, the door swings open, the runes light one by one, the wire goes slack, and the mended wanderer
-  gets up and walks off the way the party came. A done chest, door, stone or wire stays as it is until
-  the room fills again or the party leaves the stage. Each prop has three looks, three tints and a
-  few things lying round it (coins, broken planks, candles, a dropped pack), so no two rooms look
-  quite the same. The art is a placeholder.</td></tr>
-  <tr><td>107 The quest's story</td><td>Each quest plays out as a little story. The heroes work in a
-  pose that fits the job (kneeling at a lock, shouldering a door, reading a stone, tending the wanderer)
-  instead of hitting it, and say short lines at its moments: the wanderer's plea, the lead's first line
-  as it starts (the microskill's name no longer sits over the bar), a few words as the work goes on, a
-  comment from someone sitting, a done line and the wanderer's thanks. The cleric prays and light falls
-  on the wanderer; a chest spills coins, a stone sends XP motes to every hero, a cut wire snips, a door
-  raises dust. About sixty lines, kept as data.</td></tr>
-  <tr><td>108 "QUEST!" over whoever can do it</td><td>When the party reaches a quest it can do, an
-  orange "QUEST!" pops up over the head of every hero who will work on it, and over the hero who opens a
-  side path's gate. It swells in, holds about a second while drifting up, follows its hero as it walks
-  to the job, and blinks out before the lead's first line. Nothing shows when nobody can do it.</td></tr>
-  <tr><td>067 Opens at a size you can read</td><td>The game opens maximized on a screen with room for it,
-  so the UI is at twice the size; <kbd>F11</kbd> is full screen; and it remembers how you left the
-  window.</td></tr>
-</table>
-</div>
-
-<h3>What to judge when you play</h3>
-<ul>
-  <li><strong>Does it still feel like going down?</strong> The doorway, the crossing and the four looks are
-  meant to end that. The list of stages at the right still runs top to bottom.</li>
-  <li><strong>Is there a reason to go somewhere else?</strong> Today the reasons are different monsters and
-  the resource three upgrades need. Is that enough "intentionality", or do areas need more of their own
-  (their own quests, upgrades only their resource buys)?</li>
-  <li><strong>Are the three paths worth mixing?</strong> Read all twelve paths (section 4 lists every
-  ability). Which abilities are dull, which path would you never take? Some numbers were tuned so each
-  path can win its test fight (the Sunpriest's Wrath hits for ten times the healing power): are they
-  sane in play?</li>
-  <li><strong>Can you see what an ability did?</strong> Names, marks and rings are plain placeholders.
-  Which statuses can you not tell apart?</li>
-  <li><strong>Is it too easy now?</strong> With talents and upgrades both used, an hour of automatic play on
-  one seed had no wipe at all, and the Slime King usually falls at the first try.</li>
-  <li><strong>Is the screen too full?</strong> The top bar now holds resources too, and a fight has names,
-  numbers, marks and drops over it.</li>
-  <li><strong>Can you compare two heroes?</strong> Open two hero windows side by side: can you read a whole
-  tree without touching the mouse? At a 1920x1080 window they cascade instead.</li>
-  <li><strong>The sounds.</strong> Still nobody has heard them. Abilities reuse existing sounds.</li>
-</ul>
-
-<h3>Decisions waiting for Zak</h3>
-<ul>
-  <li><strong>The first guardian is no longer a wall</strong> for a player who spends talents and gold
-  (first win at about 9 minutes on four seeds of five; without either, 14 to 28 minutes). Raise the
-  guardians, or leave it?</li>
-  <li><strong>Talent points:</strong> one at every even level, fifteen in all, so a tree is full at level
-  30. Too fast, too slow?</li>
-  <li><strong>Reset for gold</strong> (100 a level). Nothing closes a path and ranks stay, so a reset only
-  moves points.</li>
-  <li><strong>Path ranks:</strong> with the headless run's spending, each hero's first capstone comes at
-  28 to 43 minutes and its fifteenth node at about two hours (level 30). Too fast, too slow?</li>
-  <li><strong>Which upgrade needs which resource:</strong> Field Medicine and Quick March glowcaps, Stout
-  Armor clay, Sharp Blades old bones, Fat Purse embers. A party that stays in Mossy Hollow runs out of
-  gold before glowcaps (120 to 162 unspent after half an hour), so glowcaps hardly bind.</li>
-  <li><strong>Ember Deep is a wall.</strong> A level-19 party without talents wiped 8 to 10 times in 20
-  minutes there and got no further than stage 3. Not measured again with talents.</li>
-  <li><strong>Abilities changed from the first draft</strong> so that they are used in real fights:
-  Bloodthirst answers being hit, not a kill; Bulwark fires when another hero is below 80%; Taunt and
-  Frost Nova wait for two enemies; a hero uses the action ready longest.</li>
-  <li><strong>While a hero has a talent point to spend</strong>, that goal takes one of the three goal
-  places ahead of the microskill and upgrade goals.</li>
-  <li><strong>The journey rests the party:</strong> ten seconds on the road heal as ten seconds of rest
-  would, and the fallen stand up.</li>
-  <li><strong>Still open from the demo:</strong> pace barely changes how often the party wipes; fallen
-  heroes lie on the field in ordinary fights; heroes stand about 10 pixels from a guardian; one seed in
-  five misses no quest in its first hour; quest gold ignores Fat Purse.</li>
-</ul>
-
-<h3>Known rough edges</h3>
-<ul>
-  <li><strong>Reviews.</strong> All eight pull requests of this round were read by an independent reviewer
-  before merging, and every review found real problems that were then fixed. The fixes themselves were
-  checked by tests and the lead, not read a second time. Expect bugs of the usual kind: at 4x speed,
-  after a hitch, or on returning to the game mid-fight.</li>
-  <li>Nobody has watched the new things in motion. The lead looked at stills of the showcase: the map, the
-  tree, the crossing, the four areas, the status row and the top bar read correctly there.</li>
-  <li>A resource icon near a bar may hop a few pixels when it starts flying to the counter.</li>
-  <li>The headless run (<code>dev.py sim</code>) never travels by itself, so numbers for the later areas
-  come from runs started there.</li>
-  <li>Every ability, upgrade, paragon stat and microskill has its own picture now (spec 063). They are
-  placeholders Zak may redraw: see them all with the pictures sheet (section on commands). Can you tell what
-  each is without its name?</li>
-  <li>In the tally, damage by ability is worked out from the order of events; a hero's total is exact,
-  the split between abilities could be off in rare cases.</li>
-  <li>A frame holding two arrivals in different areas (a long return from time away) may draw the events
-  between them in the last area.</li>
-  <li>No monster has an ability yet: only heroes do.</li>
-  <li>The full check takes fifteen to twenty minutes on one machine. CI runs it as five jobs side by side, in about five minutes.</li>
-</ul>
-
-<h3>Not built yet <span class="tag planned">Planned</span></h3>
-<p>Drawings of the Ranger and its beasts, of the Bard, of the Tinker and its machines and of the Witch Doctor and its totems, trades, loot and
-equipment, the warren-town at the surface, music, a settings screen, a "new game" button.</p>
-
-<h2 id="run">1. Run the game</h2>
-<p>From the <code>colony</code> folder, in any terminal:</p>
-<pre><code>godot --path .</code></pre>
-<p>To open the project in the Godot editor instead (press F5 there to play):</p>
-<pre><code>godot -e --path .</code></pre>
-<p>If the game fails to start after pulling new work or switching branch, rebuild Godot's import cache
-and try again:</p>
-<pre><code>python tools/dev.py import</code></pre>
-<p>The game keeps running while the window is minimised or unfocused, saves by itself every 30 seconds
+<p>The import rebuilds Godot's cache of scripts and art; it is needed once after pulling new work or
+switching branch (a new script, sprite or class name). To open the project in the Godot editor instead,
+run <code>godot -e --path .</code> and press F5 there.</p>
+<p>The game keeps running while its window is minimized or behind others, saves by itself every 30 seconds
 and when it closes, and plays out the time it was closed (up to 8 hours) when it next starts. Sound is
-quiet by default; <kbd>M</kbd> mutes it and the game remembers. A new game opens the help window once.</p>
-<p><strong>The window.</strong> The first time, the game opens maximized, so the UI is drawn at twice
-the size and is easy to read. That needs 1920 by 1080 of room inside the maximized window. On a screen
-that has that room only with nothing around it (a 1920 by 1080 screen, where the taskbar and the title
-bar take some), it opens in full screen instead. On a smaller screen (a laptop) it opens as a 1280 by
-720 window, as it used to, and remembers nothing until you change something.
-<kbd>F11</kbd> switches to full screen (borderless, on the screen the window is on) and back to the
-window as it was. After the first time the game opens the way you left it: windowed, maximized or
-full screen, and a window at the size and place you gave it. That is kept in a small file of its own,
-<code>colony.window</code>, beside the save and the settings file, not in either; delete it to start
-over. If the remembered place is on a screen that is no longer there, the window opens in the middle
-of the screen, and a remembered size bigger than the screen is cut down to it. The screenshot tool and
-the tests never use the file and never maximize.</p>
+quiet by default; <kbd>M</kbd> mutes it and the game remembers. A new game opens the Help window once.</p>
+<p><strong>A fresh start.</strong> Close the game and delete <code>colony.save</code>, <code>colony.save.bak</code>
+and <code>colony.settings</code> in <code>%APPDATA%\Godot\app_userdata\Colony</code>. An old save always
+loads: older versions are brought forward (see <a href="loop.html#saving">Saving</a>).</p>
 
-<h2 id="game">2. What the game is</h2>
-<p>Colony is a 2D pixel-art idle RPG you leave running while you do other things. A party of four heroes
-explores a labyrinth of four areas on its own: it walks, fights, picks up gold and resources, rests and
-moves on. You are the manager: you choose where it goes, spend its talent points, buy camp upgrades, set
-its orders, and check in now and then.</p>
-<h3>Design pillars</h3>
-<ul>
-  <li><strong>Built to be left running.</strong> Leaving it alone is how it is played. Progress never goes backwards.</li>
-  <li><strong>The skill is in building the party,</strong> not in fast reactions.</li>
-  <li><strong>Flavour over power.</strong> Rare things give stories, not a must-have meta.</li>
-  <li><strong>A rich, lively little world.</strong> Simple sprites, a lot of character in items and effects.</li>
-</ul>
-<p>The first design is in
-<a href="https://github.com/zakpruitt/colony/blob/main/docs/design/plan.md"><code>docs/design/plan.md</code></a>;
-the world and the direction since (the colony of little folk, areas, skill trees) are in
-<code>docs/design/world.md</code>.</p>
+<h3>The window</h3>
+<p>The first time, the game opens maximized, so the UI is drawn at twice the size and is easy to read. That
+needs 1920 by 1080 of room inside the maximized window. On a screen that has that room only with nothing
+around it (a 1920 by 1080 screen, where the taskbar and the title bar take some), it opens in full screen
+instead. On a smaller screen (a laptop) it opens as a 1280 by 720 window and remembers nothing until you
+change something. <kbd>F11</kbd> switches to full screen (borderless, on the screen the window is on) and
+back to the window as it was. After the first time the game opens the way you left it: windowed,
+maximized or full screen, and a window at the size and place you gave it. That is kept in a small file of
+its own, <code>colony.window</code>, beside the save and the settings file; delete it to start over. A
+remembered place on a screen that is no longer there opens in the middle of the screen, and a remembered
+size bigger than the screen is cut down to it. To run the real game windowed without it, use
+<code>godot --path . -- --window-default</code>. Screenshots and tests never use the file.</p>
 
-<h2 id="loop">3. How the game plays</h2>
-
-<h3>The loop</h3>
+<h3>The first fifteen minutes</h3>
 <ol>
-  <li>The party (knight, rogue, mage, cleric, in that marching order) walks through a stage of an area, one
-  chamber after another, and fights whatever it walks into.</li>
-  <li>Each kill gives every living hero XP and the party gold, and sometimes the area's resource.</li>
-  <li>After a fight, if anyone is down or badly hurt, the party rests where it stands until all are full.
-  It makes camp there: a fire is lit in the middle of the line, a bedroll is laid at each end, and the
-  heroes sit facing the fire until they are healed, then pack up and walk on. A hero who fell in the fight
-  lies where it fell and gets up at the camp once the rest has healed it a little, in the same light and
-  green sparks as every revival.</li>
-  <li>Once it has held a stage long enough without a wipe, that stage is <em>safe</em> and the party heads
-  one stage further (unless you turned Auto off).</li>
-  <li>Sooner or later it meets something it cannot beat, wipes, and stands up again at its last safe stage.
-  It grows there and tries again.</li>
-  <li>You check in: spend talent points, buy upgrades, choose an area, change the orders. Then you leave
-  it alone again.</li>
+  <li><strong>Watch.</strong> The party walks, fights, rests by a little campfire and walks on. Once it
+  has held stage 1 for a minute it is <em>safe</em>, and Auto sends the party one stage further: it walks
+  out through a doorway, the screen dims with the next stage's name, and it steps out somewhere new.</li>
+  <li><strong>Spend the first talent point.</strong> Level 2 gives one; a goal says so. Click the goal,
+  or the hero's frame, and open <strong>Talents</strong>. Point at any node to read it, click a glowing
+  one to learn it.</li>
+  <li><strong>Watch the ability get used.</strong> Its name rises over the hero; a stunned monster has
+  stars round its head, a shielded hero an outline. <kbd>T</kbd> opens the tally: click a hero's line to
+  see its damage by ability.</li>
+  <li><strong>Buy an upgrade.</strong> <kbd>U</kbd> opens the Camp. Sharp Blades costs 30 gold, which
+  the party has after a minute or so.</li>
+  <li><strong>Beat the Slime King</strong> on Mossy Hollow 5, the first guardian. It opens the Claypits.</li>
+  <li><strong>Open the Map</strong> (<kbd>W</kbd>, or click the area's name) and send the party to the
+  Claypits: its own monsters, its own look and its own resource, clay.</li>
+  <li><strong>Open a side path.</strong> When the Rogue learns Lockpicker at level 2 the party starts
+  turning off the route to open locked gates; each cache at the end may, rarely, hold the artifact of a
+  new class.</li>
 </ol>
-<p><strong>Numbers.</strong> The party walks 3 tiles a second. Every chamber but the first and the two with
-doorways holds 2 to 5 monsters (more in a den; a vault pays double gold). A cleared chamber fills again
-after 5 seconds on stage 1, more slowly on later stages, 90 seconds from stage 10 on. Level 2 costs 20 XP,
-level 3 90, level 5 380. Resting heals 4% of health a second. In a new game the party fights five times or
-more in its first two minutes, every hero is level 2 within half a minute or so, the party reaches stage 2
-after about a minute and a half, and the first upgrade is affordable after about a minute.</p>
-
-<h3>Areas and stages</h3>
-<p>The labyrinth is four areas. Inside an area the party moves through numbered stages, each harder than
-the last; the screen names a place as an area and a stage (<em>Mossy Hollow 3</em>).</p>
-<div class="table-wrap">
-<table>
-  <tr><th>Area</th><th>Stage 1 is level</th><th>Monsters</th><th>Guardian</th><th>Resource</th><th>Opens when</th></tr>
-  <tr><td>Mossy Hollow</td><td>1</td><td>Slime, cave bat, spider, goblin</td><td>Slime King</td><td>Glowcaps</td><td>Open from the start</td></tr>
-  <tr><td>The Claypits</td><td>6</td><td>Mud golem, clay hound, ogre</td><td>Clay Colossus</td><td>Clay</td><td>The Slime King is beaten</td></tr>
-  <tr><td>The Old Crypt</td><td>11</td><td>Skeleton, ghoul, wraith</td><td>Bone Lord</td><td>Old bones</td><td>The Clay Colossus is beaten</td></tr>
-  <tr><td>Ember Deep</td><td>16</td><td>Fire imp, crystal beetle, deep horror</td><td>Deep Maw</td><td>Embers</td><td>The Bone Lord is beaten</td></tr>
-</table>
-</div>
-<ul>
-  <li><strong>How hard a stage is:</strong> monsters there are the area's first level plus the stage minus
-  one. Mossy Hollow 5 is level 5; the Claypits 1 is level 6.</li>
-  <li><strong>Each area keeps its own progress:</strong> its safe stage and the furthest stage reached. The
-  party can go back to an area and pick up where it left off.</li>
-  <li><strong>Travelling:</strong> sending the party to another open area takes ten seconds on the road
-  (<em>On the way to The Claypits 1</em>). The journey rests the party as ten seconds of resting would, and
-  the fallen stand up. A quest being worked is finished first.</li>
-  <li><strong>A monster lives in one area only,</strong> and each area's labyrinth is its own. The same seed
-  always gives the same labyrinth.</li>
-  <li><strong>A stage</strong> is three floors tall. Its seven to ten rooms (plain chambers, dens and at
-  most one vault) stand in two or three rows, each row on a floor of its own, joined along a floor by low
-  tunnels and from one floor to the next by a ladder. The party comes in by a doorway in the first room,
-  walks the first row one way, takes the ladder, walks the next row back the other way, and leaves by the
-  doorway on in the last room; some stages wind down, some up. Nothing branches yet: there is one way
-  through, a little over twice as long a walk as the old single floor. The rooms with the two doorways
-  are empty, unless a guardian holds the way on.</li>
-</ul>
-
-<h3>Safe stages, the target and Auto</h3>
-<ul>
-  <li><strong>The target</strong> is the stage the party is trying to be on. Short of it, the party heads on;
-  past it, it heads back; on it, it walks from one end to the other and back, hunting.</li>
-  <li><strong>Safe (stable).</strong> A stage becomes safe once the party has held it without a wipe for long
-  enough: one minute on stage 1, about 1:17 on stage 2, 2:47 on stage 5, 7:45 on stage 9, and ten minutes
-  from stage 10 on. The time goes by the stage's number, so stage 1 of any area is safe in a minute.</li>
-  <li><strong>Auto</strong> (on in a new game) moves the target one stage further each time the party has
-  held its target for the safe time. Turn it off and the party stays where you put it.</li>
-  <li><strong>A wipe</strong> costs efficiency, never progress. Five seconds after the last hero falls the
-  party stands up at full health on the area's last safe stage, which becomes its target. XP, gold, levels
-  and resources are never lost. A fight still going after 90 seconds counts as a wipe.</li>
-</ul>
-
-<h3>Guardians</h3>
-<p>Each area's guardian waits alone in the chamber with the doorway on, on stage 5 and every fifth stage
-after: one huge monster the party must beat to go further. It is meant as a wall: four level-5 heroes
-without talents almost never beat the Slime King, level-9 heroes almost always do. Beating one pays at
-least ten ordinary kills' worth of XP and gold and always drops several of the area's resource, and its
-chamber then stays empty for 30 minutes so the party can pass freely. The first win over an area's guardian
-opens the next area. Guardians are never met in ordinary fights, and the game remembers which are
-beaten.</p>
-<p>A guardian fight is staged as a boss fight: its name appears large (<code>SLIME KING</code>, with
-<code>GUARDIAN OF MOSSY HOLLOW 5</code> under it), the screen shakes and a horn sounds; a wide red health
-bar sits at the top centre for the whole fight; and when it dies the screen shakes hard, it bursts in
-three waves, at least 20 coins pour out, <code>GUARDIAN SLAIN</code> shows in gold and a fanfare plays.
-A banner then drops in at the top of the screen with the guardian's picture: <em>Slime King is beaten</em>,
-and under it what that gave: <em>New area: The Claypits</em> the first time, <em>Mossy Hollow 10 is behind
-you</em> for a later one. The banner makes no sound of its own (the fanfare is the guardian's). Click the
-banner to send it away.</p>
-
-<h3>Resources</h3>
-<p>Each area gives its own resource. A monster killed there may drop some: a small one about three times
-in ten, a large one eight times in ten, a guardian always and several (6 on stage 1). Further in pays
-more: a quarter more for every stage past the first. A quest finished pays a large monster's drop.
-Resources pay for camp upgrades past their third rank (see "Camp upgrades"), so what you want to build
-decides where the party goes. They are saved, and never lost in a wipe.</p>
-
-<h3>Quests and microskills</h3>
-<p>Not every chamber is a fight. About three plain chambers in ten hold a <em>quest</em> instead of
-monsters. Each needs a <em>microskill</em>, a small knack a hero picks up at a certain level.</p>
-<div class="table-wrap">
-<table>
-  <tr><th>Quest</th><th>Needs</th><th>Learned by</th><th>Pays</th></tr>
-  <tr><td>Locked chest</td><td>Lockpicker</td><td>Rogue, level 2</td><td>Gold</td></tr>
-  <tr><td>Stuck door</td><td>Strongarm</td><td>Knight, level 3</td><td>Gold</td></tr>
-  <tr><td>Hurt wanderer</td><td>Mender</td><td>Cleric, level 3</td><td>Gold</td></tr>
-  <tr><td>Rune stone</td><td>Runereader</td><td>Mage, level 4</td><td>XP worth two kills for every living hero</td></tr>
-  <tr><td>Tripwire</td><td>Trapspotter</td><td>Rogue, level 6</td><td>Gold; unspotted, it springs</td></tr>
-</table>
-</div>
-<p>If someone in the party has the microskill, every hero who has it works at it together, the one with
-the lowest number leading, for 10 to 14 seconds alone (a tripwire 10, a chest or a wanderer 12, a door or
-a rune stone 14) and quicker with help: each extra worker adds about a third of one worker's pace, so two
-heroes take about three quarters of the time and three about three fifths
-(<em>Working: Locked Chest</em>). Then the party gets the reward, the same however many worked: gold worth one to three kills of that stage,
-plus a resource drop. If nobody can, the party walks past and the quest waits for a later visit; a tripwire
-instead springs and every hero loses a fifth of their health (never down to 0, so it cannot wipe the
-party). A quest out in the dark shows a small white glint so you can spot it from afar.</p>
-<p>On screen a quest is a scene: the prop stands two thirds of the way into the room, the workers walk
-over and work at it from both sides, with a bar over the prop filling as they go, and
-everyone else sits down and watches. The prop shows the job: a chest opens, a door swings back, a rune
-stone lights a rune for each quarter of the work, a tripwire goes slack, a mended wanderer stands up and
-walks out of the room. A done prop stays until the room fills again or the party leaves the stage (it is
-not saved). Each room picks one of three looks for its prop (a plain, iron-banded or round chest; a
-hooded traveller, a miner or a pilgrim), a tint, which way it faces and a few things on the floor
-round it, and shows them the same way every time.</p>
-<p>The moment the party finds a quest it can do, an orange "QUEST!" pops up over each hero who will
-work on it (and over the hero who opens a gate on a side path), so you see at once that a quest was
-found and who is taking it. It follows its hero to the job and is gone about a second later. A quest
-nobody can do, a sprung trap and a sealed gate get none.</p>
-<p>Each quest also plays out as a short story. Every job has its own pose: the rogue kneels and works at
-a chest or a wire, the knight shoulders a stuck door (dust puffs at its foot with each shove), the mage
-stands with a hand raised to the rune stone, the cleric kneels and tends the wanderer. The heroes talk:
-the wanderer cries for help as the party comes in, the lead says something as they reach the job (the
-first place you learn who is doing it), the workers mutter as it goes, one of the sitting heroes chips
-in halfway, the lead says it is done, and the wanderer thanks them. Near the end the cleric stops to
-pray and a column of light falls on the wanderer. When the job is done there is a payoff: coins spill
-out of the chest and fly to the rogue, the stone's runes flare and send a mote of XP to every hero, and
-the cut wire gives a little white snip. The lines are kept in the quest's data file, several for each
-moment, so the same quest reads a little differently each time (the same moment always says the same
-thing). At 4x speed only the plea, the done line and the thanks are said.</p>
-
-<h3>Side paths and caches</h3>
-<p>Every stage has one to three <em>side paths</em>: a ladder or a short tunnel off a room of the route,
-ending in a small room that holds a <em>cache</em>. A <em>gate</em> closes each, and a microskill opens
-it.</p>
-<div class="table-wrap">
-<table>
-  <tr><th>Gate</th><th>Needs</th><th>Takes</th></tr>
-  <tr><td>Locked gate</td><td>Lockpicker</td><td>4 seconds</td></tr>
-  <tr><td>Rubble</td><td>Strongarm</td><td>5 seconds</td></tr>
-  <tr><td>Rune seal</td><td>Runereader</td><td>5 seconds</td></tr>
-  <tr><td>Hidden crack</td><td>Trapspotter</td><td>3 seconds</td></tr>
-</table>
-</div>
-<p>When the party comes by a gate someone alive can open, it turns off the route, that hero works the
-gate, and everyone walks to the far wall of the cache room and back, then goes on the way it was going.
-The cache pays as the party steps into its room: gold worth six kills of that stage (Fat Purse raises
-it), XP worth three kills for every living hero, and three large monsters' drops of the area's resource.
-An opened cache stays empty, its gate open, for 10 minutes; the party walks past it until then. A wipe or
-a change of stage does not refill it; travelling to the area again does. If nobody can open a gate the
-party walks past. No monsters and no quests are on a side path.</p>
-<p>The game says it in words. The journal and the ticker write a line when a gate is opened
-(<em>The Rogue picked a lock</em>), when a cache pays (<em>Cache: +120 gold, +9 clay, 40 XP each</em>)
-and when the party passes a gate nobody can open (<em>A rune seal: needs a Runereader</em>). While the
-party is on a side path the status under the area's name reads <em>Exploring a side path</em>, or what
-is being done to the gate (<em>Picking a lock</em>). The tally's Session view counts the gates and
-caches opened and what the caches paid, for the whole session and for each area. After time away the
-report has a row <em>Caches opened</em> and one for the kind of gate passed most often
-(<em>Passed 6 rune seals: needs a Runereader</em>). And when the party has passed a gate on its stage
-that a hero will learn to open, the microskill goal names that skill and what it opens:
-<em>Mage learns Runereader at level 4: opens rune seals</em>.</p>
-<p>You see all of it. A gate stands where its path leaves the room: a barred door with a lock, a heap of
-rubble, a slab with a glowing rune, or a crack in the wall breathing dust. The hero who can open it
-swings at it under a filling bar and the microskill's name, and it then stands open (the door ajar, the
-rubble cleared, the slab dark and split, the crack widened) until the cache refills. The cache is a
-strongbox in the middle of its little torchlit room; full, it glints in the dark like a waiting side
-quest. When the party steps in it bursts into sparks, the coins fly to your purse, the resources to their
-count and the XP to each hero, and it stands open and empty. A gate nobody can open raises
-<em>Needs a Lockpicker</em> (or whichever skill) as the party passes. Rest the mouse on a closed gate to
-read its name, what it is, and who in your party can open it or at what level one of them will. The
-target arrow hides while the party is off on a side path.</p>
-
-<h3>Camp upgrades</h3>
-<p>Gold buys permanent upgrades for the whole party, rank by rank, each rank dearer than the last. The
-first three ranks cost gold alone; from the fourth, each rank also costs the upgrade's resource.</p>
-<div class="table-wrap">
-<table>
-  <tr><th>Upgrade</th><th>Each rank gives</th><th>Ranks</th><th>Resource from rank 4</th></tr>
-  <tr><td>Sharp Blades</td><td>+5% damage and healing</td><td>20</td><td>Old bones (the Old Crypt)</td></tr>
-  <tr><td>Stout Armor</td><td>+5% maximum health</td><td>20</td><td>Clay (the Claypits)</td></tr>
-  <tr><td>Field Medicine</td><td>+10% healing speed while resting</td><td>10</td><td>Glowcaps (Mossy Hollow)</td></tr>
-  <tr><td>Quick March</td><td>+4% travel speed</td><td>10</td><td>Glowcaps (Mossy Hollow)</td></tr>
-  <tr><td>Fat Purse</td><td>+5% gold from kills</td><td>20</td><td>Embers (Ember Deep)</td></tr>
-</table>
-</div>
-<p>Ranks add up: rank 3 of Sharp Blades is +15%. <strong>Auto-buy</strong> (a switch in the Camp window, off in a
-new game) buys the cheapest upgrade the party can pay for once a second of game time, never a rank whose
-resource it lacks, and keeps buying while the game is closed.</p>
-
-<h3>The colony and recruiting</h3>
-<p>The colony can hold more heroes than the four who go down: one hero of each class. A class beyond
-the first four joins by luck. Its <strong>artifact</strong> (a Ranger's Whistle, say) lies in the
-caches at the end of side paths: every cache opened has a small chance of holding it. Once it is found
-the class's hero <em>waits at Camp</em> with a <strong>request</strong>, a price in gold and perhaps a
-resource (<em>Bring 300 gold and 40 Glowcaps</em>). Pay it with <em>Recruit</em> in the Camp window's
-Heroes tab and the hero joins at the level of the lowest hero going down, every talent point unspent and
-every path at rank 0. A new hero joins the <strong>bench</strong>: it waits at camp, earns no XP and
-does no quests, but its talents and paragon points can be planned in its own window (click its
-portrait). <strong>Swapping</strong>: press <em>Swap</em> on a benched hero's card and then on the card
-of the hero it should replace (or the other way round). The swap is made the next time the party rests
-at camp, never in the middle of a fight, a climb or a quest; until then both cards say <em>After this
-fight</em>. The newcomer goes down at full health and the four always stand tank, striker, caster,
-healer. Pressing <em>Swap</em> on the lit card again, on another card of its own group, or
-<kbd>Esc</kbd> drops the choice. Only the four <em>Going down</em> fight.</p>
-
-<h3>Party orders</h3>
-<p>Three standing orders the party follows by itself (<kbd>O</kbd>):</p>
-<ul>
-  <li><strong>Pace:</strong> how hurt it may get before it rests after a fight. Cautious (any hero below 80%
-  health), Steady (below 60%, the usual) or Bold (only below 40%).</li>
-  <li><strong>Guardians:</strong> Challenge (the usual) or Hold, where the party turns back at the guardian's
-  door and keeps hunting on that stage until you choose Challenge.</li>
-  <li><strong>Side paths:</strong> Explore (the usual), where the party takes every side path it can open,
-  or Press on, where it walks past every gate: for racing a stage's timer or pushing for a guardian. A
-  party already on a side path finishes it first. Under Press on no gate is said to be sealed, a closed
-  gate's tip adds <em>The party is pressing on</em>, and time away opens no caches. The journal writes
-  <em>Orders: side paths, press on</em> (or <em>explore</em>) when it changes.</li>
-</ul>
-
-<h3>Time away</h3>
-<p>Each save remembers the real time it was written. When the game starts it works out how long it was
-closed (at most 8 hours; under a minute counts as nothing) and plays that time through the same rules as
-fast as it can, behind a <code>Catching up...</code> bar; eight hours takes a few seconds. Then the
-"While you were away" window opens by itself in the middle of the screen, in front of every other window
-(the windows you left open come back under it), and says as a short list, the numbers lined up on the
-right, how long the party was away, the gold it earned, the resources it gathered (<em>Gathered 40 glowcaps,
-12 clay</em>), the levels each hero gained, where it was and where it is now, monsters slain, wipes,
-guardians slain, quests done and missed (with the microskill the misses needed most), microskills
-learned and, with auto-buy on, upgrades bought. Its <em>Back to the game</em> button or <kbd>Esc</kbd>
-closes it; left alone it goes after 12 seconds, but never while the mouse is on it.</p>
-
-<h2 id="heroes">4. Heroes, talents and paragon</h2>
-<p>Four heroes: the <strong>Knight</strong> (tank, in front), the <strong>Rogue</strong> (striker), the
-<strong>Mage</strong> (caster, at range) and the <strong>Cleric</strong> (healer). Four more classes, the <strong>Ranger</strong>, the <strong>Bard</strong>, the <strong>Tinker</strong> and the <strong>Witch Doctor</strong>, can be found and
-recruited (below); four go down at a time. Camp upgrades lift all
-of them at once; talents make one hero different from another.</p>
-
-<h3>The rules of a tree</h3>
-<ul>
-  <li>Each class has three named <strong>skill paths</strong> of five abilities. A path is a small tree
-  of four tiers: one node, two side by side, one, then a capstone.</li>
-  <li>A hero earns one <strong>talent point at every even level</strong> (2, 4 ... 30): fifteen in all,
-  the whole tree.</li>
-  <li>A node can be learned once a node above it in its path is held: tier 2 needs tier 1, tier 3
-  either tier-2 node, the capstone tier 3. Nothing closes a path: a hero may learn from every path, in
-  any mix, and in time holds all fifteen. Its title names the path it holds most of.</li>
-  <li><strong>A path ranks up by use.</strong> Each won fight gives every hero XP in each of its paths:
-  one for each node it holds there, plus one each time one of that path's abilities acted for it in the
-  fight (each ability counted three times at most, so a passive that fires on every strike does not race
-  ahead). A hero who fell in the fight gains too; a lost fight, or one ended at its 90-second limit, gives
-  nothing. A rank never goes down, and a reset keeps it. The ranks, and the tier each opens:</li>
-  <li>Every node is an ability: an <strong>action</strong> the hero does in a fight (with a cooldown), or a
-  <strong>passive</strong> that fires when something happens. None is a plain bonus to damage or health.</li>
-  <li>A hero uses its abilities from its next fight on. Every action is ready as a fight starts and waits
-  only for its condition (Prayer waits for a hurt ally) and, once used, its cooldown. Of the actions it
-  could use, a hero uses the one that has been ready longest; when several are equal it uses the one it
-  used least recently (the game remembers, and saves, each hero's order of use). After an action its next
-  swing is a plain strike.</li>
-  <li>A <strong>reset</strong> gives a hero back every talent point, for 100 gold per level, outside a
-  fight. Paragon points and path ranks stay.</li>
-  <li><strong>On the Talents tab</strong> (spec 111) the three paths stand side by side as three panels.
-  Each panel's banner gives the path's name, what a hero on it becomes and its rank
-  (<code>Rank 3</code>, <code>Rank 10, top</code>), and under it a bar in the path's colour fills toward
-  the next rank (point at it: <code>Guardian rank 3: 6 of 28 XP to rank 4</code>). A node the rank still
-  holds shut is locked with the rank that opens it on a small padlock tag at its corner (<code>5</code>), and the line into
-  it is dark. A rank-up bursts the rank and the bar fills and starts again; a rank that opens a tier drops
-  a banner (<em>Knight: Guardian rank 5</em>, <em>Bulwark can be learned now</em>), as does the top rank.
-  Learning a capstone lights its path's lines from the top down and drops a bigger banner
-  (<em>Knight masters Guardian</em>).</li>
-</ul>
-
-<div class="table-wrap">
-<table>
-  <tr><th>Rank</th><th>Path XP in all</th><th>Opens</th></tr>
-  <tr><td>1</td><td>7</td><td></td></tr>
-  <tr><td>2</td><td>17</td><td>Tier 2</td></tr>
-  <tr><td>3</td><td>35</td><td></td></tr>
-  <tr><td>4</td><td>63</td><td></td></tr>
-  <tr><td>5</td><td>105</td><td>Tier 3</td></tr>
-  <tr><td>6</td><td>168</td><td></td></tr>
-  <tr><td>7</td><td>245</td><td></td></tr>
-  <tr><td>8</td><td>343</td><td></td></tr>
-  <tr><td>9</td><td>455</td><td>Tier 4, the capstone</td></tr>
-  <tr><td>10</td><td>595</td><td>Nothing more: the top</td></tr>
-</table>
-</div>
-<p>Tier 1 is open from the start. Every class's tree has the same table.</p>
-
-<h3>Knight</h3>
-<div class="table-wrap">
-<table>
-  <tr><th>Path</th><th>Tier</th><th>Ability</th><th>Kind</th><th>What it does</th></tr>
-  <tr><td>Guardian</td><td>1</td><td>Taunt</td><td>Action</td><td>With two enemies or more, makes those that can reach the knight strike it for 4 s. Every 12 s.</td></tr>
-  <tr><td>Guardian</td><td>2</td><td>Hold the Line</td><td>Passive</td><td>As a fight starts, every ally gets a shield of 8% of its health for 10 s.</td></tr>
-  <tr><td>Guardian</td><td>2</td><td>Bottle-top Block</td><td>Passive</td><td>When hit, a 20% chance of a small shield (6% of health) for 5 s.</td></tr>
-  <tr><td>Guardian</td><td>3</td><td>Bulwark</td><td>Action</td><td>With another ally below 80%: taunts for 4 s and shields the knight. Every 15 s.</td></tr>
-  <tr><td>Guardian</td><td>4</td><td>Rallying Cry</td><td>Action</td><td>With an ally below 60%: shields every ally (10% of health) and mends them for 8 s. Every 30 s.</td></tr>
-  <tr><td>Berserker</td><td>1</td><td>Whirlwind</td><td>Action</td><td>Strikes every enemy within 2 tiles for 1.2x damage. Every 6 s.</td></tr>
-  <tr><td>Berserker</td><td>2</td><td>Bloodthirst</td><td>Passive</td><td>When hit, a 25% chance the knight strikes 30% faster for 4 s.</td></tr>
-  <tr><td>Berserker</td><td>2</td><td>Reckless Swing</td><td>Passive</td><td>Every second strike hits double and heals the knight for half of it.</td></tr>
-  <tr><td>Berserker</td><td>3</td><td>Rampage</td><td>Passive</td><td>Once a fight, below 50% health: 50% more damage and 30% faster strikes for 8 s.</td></tr>
-  <tr><td>Berserker</td><td>4</td><td>Earthshaker</td><td>Action</td><td>Leaps in: every enemy takes 2x damage and is stunned for 1 s. Every 25 s.</td></tr>
-  <tr><td>Warlord</td><td>1</td><td>Shield Bash</td><td>Action</td><td>Bashes the nearest enemy for 1.5x damage and stuns it for 1.5 s. Every 8 s.</td></tr>
-  <tr><td>Warlord</td><td>2</td><td>Last Stand</td><td>Passive</td><td>Once a fight, below 30% health: a shield of 30% of health and mending, for 6 s.</td></tr>
-  <tr><td>Warlord</td><td>2</td><td>War Banner</td><td>Passive</td><td>As a fight starts, every ally strikes 15% faster for 10 s.</td></tr>
-  <tr><td>Warlord</td><td>3</td><td>Challenge</td><td>Action</td><td>Calls out the nearest enemy: it takes 30% more damage for 6 s. Every 14 s.</td></tr>
-  <tr><td>Warlord</td><td>4</td><td>Charge</td><td>Action</td><td>Charges the furthest enemy for 2.5x damage, pushing back and stunning it and those beside it for 1 s. Every 20 s.</td></tr>
-</table>
-</div>
-
-<p>The <strong>Guardian</strong> holds the line and keeps the party standing; the <strong>Berserker</strong> fights hurt and heals by hitting; the <strong>Warlord</strong> leads the charge and calls out foes.</p>
-
-<h3>Rogue</h3>
-<div class="table-wrap">
-<table>
-  <tr><th>Path</th><th>Tier</th><th>Ability</th><th>Kind</th><th>What it does</th></tr>
-  <tr><td>Assassin</td><td>1</td><td>Backstab</td><td>Action</td><td>Strikes the furthest enemy for 3x damage and leaves it bleeding for 4 s. Every 8 s.</td></tr>
-  <tr><td>Assassin</td><td>2</td><td>Mark for Death</td><td>Action</td><td>The weakest enemy takes 30% more damage for 6 s. Every 12 s.</td></tr>
-  <tr><td>Assassin</td><td>2</td><td>Finisher</td><td>Action</td><td>Strikes an enemy below 25% health for double damage. Every 5 s.</td></tr>
-  <tr><td>Assassin</td><td>3</td><td>Ambush</td><td>Passive</td><td>As a fight starts, the nearest enemy is stunned for 2 s.</td></tr>
-  <tr><td>Assassin</td><td>4</td><td>Killing Spree</td><td>Passive</td><td>On a kill, the rogue deals 50% more damage for 5 s.</td></tr>
-  <tr><td>Venom</td><td>1</td><td>Poisoned Blades</td><td>Passive</td><td>Every hit leaves the enemy bleeding for 3 s.</td></tr>
-  <tr><td>Venom</td><td>2</td><td>Fan of Knives</td><td>Action</td><td>Strikes every enemy for 0.8x damage. Every 8 s.</td></tr>
-  <tr><td>Venom</td><td>2</td><td>Toxic Cloud</td><td>Action</td><td>The target and the enemies beside it bleed and are weakened (30% less damage) for 4 s. Every 12 s.</td></tr>
-  <tr><td>Venom</td><td>3</td><td>Envenom</td><td>Action</td><td>Strikes the nearest enemy for 2x damage through its armor and leaves it bleeding for 4 s. Every 7 s.</td></tr>
-  <tr><td>Venom</td><td>4</td><td>Plague</td><td>Passive</td><td>On a kill, every enemy starts bleeding for 4 s.</td></tr>
-  <tr><td>Shadow</td><td>1</td><td>Smoke Step</td><td>Passive</td><td>When hit, a 25% chance to dodge half of all strikes for 3 s.</td></tr>
-  <tr><td>Shadow</td><td>2</td><td>Caltrops</td><td>Action</td><td>Every enemy strikes 50% slower for 5 s. Every 14 s.</td></tr>
-  <tr><td>Shadow</td><td>2</td><td>Dizzying Feint</td><td>Passive</td><td>A critical hit weakens the enemy: 30% less damage for 4 s.</td></tr>
-  <tr><td>Shadow</td><td>3</td><td>Shadowstep</td><td>Action</td><td>Steps to the furthest enemy, strikes it for 2x damage and stuns it for 1 s. Every 10 s.</td></tr>
-  <tr><td>Shadow</td><td>4</td><td>Vanish</td><td>Passive</td><td>Once a fight, below 30% health: cannot be hit for 4 s, and mends.</td></tr>
-</table>
-</div>
-
-<p>The <strong>Assassin</strong> bleeds, marks and finishes the weakest foe; the <strong>Venom</strong> spreads bleeding and weakness through packs; the <strong>Shadow</strong> slows, stuns and slips away from every blow.</p>
-
-<h3>Mage</h3>
-<div class="table-wrap">
-<table>
-  <tr><th>Path</th><th>Tier</th><th>Ability</th><th>Kind</th><th>What it does</th></tr>
-  <tr><td>Pyromancer</td><td>1</td><td>Fireball</td><td>Action</td><td>Hits the target and enemies beside it for 1.2x damage and sets them burning. Every 8 s.</td></tr>
-  <tr><td>Pyromancer</td><td>2</td><td>Ignite</td><td>Passive</td><td>Hits have a 50% chance to set the enemy burning for 3 s.</td></tr>
-  <tr><td>Pyromancer</td><td>2</td><td>Wildfire</td><td>Passive</td><td>On a kill, every enemy starts burning for 3 s.</td></tr>
-  <tr><td>Pyromancer</td><td>3</td><td>Meteor</td><td>Action</td><td>Drops a meteor on the furthest enemy: 3x damage to it and those beside it. Every 15 s.</td></tr>
-  <tr><td>Pyromancer</td><td>4</td><td>Inferno</td><td>Action</td><td>With two enemies or more: all burn and take 25% more damage for 5 s. Every 25 s.</td></tr>
-  <tr><td>Frostbinder</td><td>1</td><td>Ice Lance</td><td>Action</td><td>Hits the weakest enemy for 2x damage and stuns it for 1 s. Every 9 s.</td></tr>
-  <tr><td>Frostbinder</td><td>2</td><td>Frost Nova</td><td>Action</td><td>With two enemies or more, a burst around the nearest: enemies there are pushed back and slowed for 3 s. Every 12 s.</td></tr>
-  <tr><td>Frostbinder</td><td>2</td><td>Frost Armor</td><td>Passive</td><td>As a fight starts, every ally gets a shield of 10% of its health for 10 s.</td></tr>
-  <tr><td>Frostbinder</td><td>3</td><td>Deep Freeze</td><td>Action</td><td>Stuns the target and enemies beside it for 2 s. Every 18 s.</td></tr>
-  <tr><td>Frostbinder</td><td>4</td><td>Blizzard</td><td>Action</td><td>Every enemy is slowed and frostbitten, taking damage each second, for 6 s. Every 25 s.</td></tr>
-  <tr><td>Stormcaller</td><td>1</td><td>Lightning Bolt</td><td>Action</td><td>Strikes an enemy for 2.6x damage through its armor. Every 6 s.</td></tr>
-  <tr><td>Stormcaller</td><td>2</td><td>Chain Spark</td><td>Passive</td><td>A critical hit also strikes every enemy for 0.3x damage.</td></tr>
-  <tr><td>Stormcaller</td><td>2</td><td>Static Field</td><td>Passive</td><td>As a fight starts, every enemy strikes 60% slower for 6 s.</td></tr>
-  <tr><td>Stormcaller</td><td>3</td><td>Overload</td><td>Passive</td><td>Every fifth strike also strikes every enemy for 0.6x damage.</td></tr>
-  <tr><td>Stormcaller</td><td>4</td><td>Thunderstorm</td><td>Action</td><td>Every enemy takes 2.5x damage and is stunned for 1 s. Every 28 s.</td></tr>
-</table>
-</div>
-
-<p>The <strong>Pyromancer</strong> sets whole packs burning and drops meteors; the <strong>Frostbinder</strong> freezes foes in place and shields the party; the <strong>Stormcaller</strong> strikes through armor and stuns whole packs.</p>
-
-<h3>Cleric</h3>
-<div class="table-wrap">
-<table>
-  <tr><th>Path</th><th>Tier</th><th>Ability</th><th>Kind</th><th>What it does</th></tr>
-  <tr><td>Lifebinder</td><td>1</td><td>Prayer</td><td>Action</td><td>With an ally below 80%: heals every ally by the healing power. Every 12 s.</td></tr>
-  <tr><td>Lifebinder</td><td>2</td><td>Renewal</td><td>Action</td><td>The weakest hurt ally mends for 8 s. Every 6 s.</td></tr>
-  <tr><td>Lifebinder</td><td>2</td><td>Blessing</td><td>Passive</td><td>As a fight starts, every ally mends for 6 s.</td></tr>
-  <tr><td>Lifebinder</td><td>3</td><td>Sanctuary</td><td>Action</td><td>With an ally below 30%: shields it (30% of its health) for 6 s. Every 15 s.</td></tr>
-  <tr><td>Lifebinder</td><td>4</td><td>Miracle</td><td>Action</td><td>With an ally below 25%: heals every ally for 40% of its health. Every 45 s.</td></tr>
-  <tr><td>Sunpriest</td><td>1</td><td>Smite</td><td>Action</td><td>Strikes an enemy for 1.2x the healing power and weakens it (30% less damage) for 4 s. Every 8 s.</td></tr>
-  <tr><td>Sunpriest</td><td>2</td><td>Holy Fire</td><td>Action</td><td>Strikes an enemy for 0.9x the healing power and sets it burning for 4 s. Every 6 s.</td></tr>
-  <tr><td>Sunpriest</td><td>2</td><td>Judgement</td><td>Passive</td><td>Every strike marks the enemy: 30% more damage taken for 5 s.</td></tr>
-  <tr><td>Sunpriest</td><td>3</td><td>Radiance</td><td>Action</td><td>Strikes every enemy within 2 tiles for 0.4x the healing power and mends every ally within 2 tiles for 6 s. Every 10 s.</td></tr>
-  <tr><td>Sunpriest</td><td>4</td><td>Wrath</td><td>Action</td><td>Strikes every enemy for 10x the healing power and heals every ally by the healing power. Every 10 s.</td></tr>
-  <tr><td>Warden</td><td>1</td><td>Battle Hymn</td><td>Passive</td><td>As a fight starts, every ally strikes 20% faster for 12 s.</td></tr>
-  <tr><td>Warden</td><td>2</td><td>Guardian Angel</td><td>Passive</td><td>Once a fight, when an ally dies it stands up with 40% health.</td></tr>
-  <tr><td>Warden</td><td>2</td><td>Aegis</td><td>Action</td><td>Shields the weakest ally for 15% of its health for 8 s. Every 10 s.</td></tr>
-  <tr><td>Warden</td><td>3</td><td>Hallowed Ground</td><td>Passive</td><td>As a fight starts, the ground is blessed: every enemy deals 20% less damage for 10 s.</td></tr>
-  <tr><td>Warden</td><td>4</td><td>Resurrection</td><td>Passive</td><td>Once a fight, when an ally dies, every fallen ally stands back up with 50% health.</td></tr>
-</table>
-</div>
-
-<p>The <strong>Lifebinder</strong> mends and shields the party through every hurt; the <strong>Sunpriest</strong> burns and judges foes with holy light; the <strong>Warden</strong> hastens, shields and stands the fallen back up.</p>
-
-<h3>Ranger</h3>
-<p>The first class the colony can recruit. It is not one of the four a new game starts with: a cache down
-a side path may hold a <strong>Ranger&rsquo;s Whistle</strong> (8 caches in 100). Once it is found the
-Ranger waits at camp, asking <em>Bring 300 gold and 40 Glowcaps</em>; recruit it in the Camp
-window&rsquo;s Heroes tab and swap it in for any of the four when the party rests at camp. It shoots
-from the back of the line, as the Mage does, with many small arrows (6 tiles, a little shorter than the
-Mage&rsquo;s reach), is quicker on its feet, and learns Trapspotter at level 4. Until Zak draws it, it
-is drawn as the Rogue under its own name, and its beasts as the pale placeholder creature. Its tally
-bar is forest green.</p>
-<div class="table-wrap">
-<table>
-  <tr><th>Path</th><th>Tier</th><th>Ability</th><th>Kind</th><th>What it does</th></tr>
-  <tr><td>Beastcaller</td><td>1</td><td>Field Mice</td><td>Action</td><td>Whistles up three field mice that nip at the nearest enemy for 8 s. Every 12 s.</td></tr>
-  <tr><td>Beastcaller</td><td>2</td><td>Hedgehog</td><td>Action</td><td>Calls a hedgehog that taunts the enemies near it for 10 s. Every 16 s.</td></tr>
-  <tr><td>Beastcaller</td><td>2</td><td>Pack Howl</td><td>Passive</td><td>On a kill, every ally and beast deals 30% more damage for 5 s.</td></tr>
-  <tr><td>Beastcaller</td><td>3</td><td>Hawk</td><td>Action</td><td>Sends a hawk that stuns the nearest enemy as it comes and strikes from the air for 12 s. Every 18 s.</td></tr>
-  <tr><td>Beastcaller</td><td>4</td><td>Call of the Wild</td><td>Action</td><td>An old badger joins the fight for 15 s, and every ally and beast deals 25% more damage for 8 s. Every 30 s.</td></tr>
-  <tr><td>Marksman</td><td>1</td><td>Aimed Shot</td><td>Action</td><td>Shoots the nearest enemy for 2.5x damage through its armor. Every 6 s.</td></tr>
-  <tr><td>Marksman</td><td>2</td><td>Hunter&rsquo;s Mark</td><td>Passive</td><td>As a fight starts, the nearest enemy is marked: it takes 40% more damage for 12 s.</td></tr>
-  <tr><td>Marksman</td><td>2</td><td>Piercing Arrow</td><td>Passive</td><td>A hit has a 40% chance to pierce: 0.8x damage through armor to the target and those beside it.</td></tr>
-  <tr><td>Marksman</td><td>3</td><td>Called Shot</td><td>Action</td><td>Shoots the weakest enemy for 2.5x damage, 5x below 35% health. Every 9 s.</td></tr>
-  <tr><td>Marksman</td><td>4</td><td>Arrow Rain</td><td>Action</td><td>Arrows fall on every enemy: 2x damage through armor. Every 20 s.</td></tr>
-  <tr><td>Trapper</td><td>1</td><td>Snare</td><td>Action</td><td>Throws a snare at the nearest enemy: 0.8x damage and held fast (stunned) for 1.5 s. Every 9 s.</td></tr>
-  <tr><td>Trapper</td><td>2</td><td>Net Throw</td><td>Action</td><td>Nets the furthest enemy and those beside it: they strike 60% slower for 5 s. Every 12 s.</td></tr>
-  <tr><td>Trapper</td><td>2</td><td>Thornfield</td><td>Passive</td><td>As a fight starts, thorns spring up: every enemy bleeds for 6 s.</td></tr>
-  <tr><td>Trapper</td><td>3</td><td>Bramble Pit</td><td>Action</td><td>A bramble pit under the nearest enemy: it and those beside it are held for 2 s and bleed for 4 s. Every 16 s.</td></tr>
-  <tr><td>Trapper</td><td>4</td><td>Deadfall</td><td>Action</td><td>Drops a deadfall on the nearest enemy: 3x damage to it and those beside it, stunned for 2 s. Every 25 s.</td></tr>
-</table>
-</div>
-
-<p>The <strong>Beastcaller</strong> fights beside field mice, a hedgehog (which taunts with the
-Knight&rsquo;s Taunt), a hawk (which stuns as it comes, with the Rogue&rsquo;s Ambush) and an old badger
-(which spins the Knight&rsquo;s Whirlwind); the <strong>Marksman</strong> shoots through armor, marks
-and finishes foes; the <strong>Trapper</strong> snares, nets and grows thorns that hold foes fast (a
-held foe is stunned).</p>
-
-<h3>Bard</h3>
-<p>The second class the colony can recruit. A cache down a side path may hold a
-<strong>Bard&rsquo;s Lute</strong> (6 caches in 100). Once it is found the Bard waits at camp,
-asking <em>Bring 500 gold and 25 Clay</em>, which gives the Claypits&rsquo; clay a use; recruit it
-and swap it in as you would the Ranger. It stands at the back (5 tiles) and strikes a steady beat,
-once a second, but weakly: its worth is in its songs, which reach every hero and every summoned
-beast. Its swing never heals; its healing power (10, under half the Cleric&rsquo;s) only sizes
-Soothing Song and Refrain. It learns Runereader at level 4, so it can read rune stones when it goes
-down in the Mage&rsquo;s place. It brings no summons. Two Bards&rsquo;, or a Bard&rsquo;s and a
-Cleric&rsquo;s, songs of one kind do not add up: the stronger is kept. Until Zak draws it, it is
-drawn as the Cleric under its own name. Its tally bar is pink.</p>
-<div class="table-wrap">
-<table>
-  <tr><th>Path</th><th>Tier</th><th>Ability</th><th>Kind</th><th>What it does</th></tr>
-  <tr><td>Valor</td><td>1</td><td>Marching Song</td><td>Action</td><td>Every ally strikes 15% faster for 6 s. Every 12 s.</td></tr>
-  <tr><td>Valor</td><td>2</td><td>Rousing Anthem</td><td>Action</td><td>Every ally deals 20% more damage for 6 s. Every 14 s.</td></tr>
-  <tr><td>Valor</td><td>2</td><td>Drumbeat</td><td>Passive</td><td>Every fourth note quickens every ally: 20% faster strikes for 3 s.</td></tr>
-  <tr><td>Valor</td><td>3</td><td>Overture</td><td>Passive</td><td>As a fight starts, the overture rattles every enemy: 20% more damage taken for 10 s.</td></tr>
-  <tr><td>Valor</td><td>4</td><td>Crescendo</td><td>Action</td><td>Every ally deals 50% more damage and strikes 30% faster for 8 s. Every 30 s.</td></tr>
-  <tr><td>Lullaby</td><td>1</td><td>Lullaby</td><td>Action</td><td>Sings the nearest enemy to sleep: stunned for 2 s. Every 10 s.</td></tr>
-  <tr><td>Lullaby</td><td>2</td><td>Dirge</td><td>Action</td><td>Every enemy deals 25% less damage for 6 s. Every 14 s.</td></tr>
-  <tr><td>Lullaby</td><td>2</td><td>Discord</td><td>Passive</td><td>A sour note: every hit has a 30% chance to slow the enemy&rsquo;s strikes by 40% for 3 s.</td></tr>
-  <tr><td>Lullaby</td><td>3</td><td>Slumber</td><td>Action</td><td>Every enemy nods off: stunned for 2 s. Every 24 s.</td></tr>
-  <tr><td>Lullaby</td><td>4</td><td>Requiem</td><td>Action</td><td>Dreads the weakest enemy: it takes 40% more damage, deals 40% less and strikes 40% slower for 6 s. Every 20 s.</td></tr>
-  <tr><td>Ballad</td><td>1</td><td>Soothing Song</td><td>Action</td><td>Every ally mends for 6 s. Every 12 s.</td></tr>
-  <tr><td>Ballad</td><td>2</td><td>Warding Verse</td><td>Action</td><td>Every ally gets a shield of 8% of its health for 6 s. Every 15 s.</td></tr>
-  <tr><td>Ballad</td><td>2</td><td>Refrain</td><td>Passive</td><td>Every third note heals every ally by half the healing power.</td></tr>
-  <tr><td>Ballad</td><td>3</td><td>Stand Fast</td><td>Action</td><td>With another ally below 50%: heals every ally for 15% of its health and shields it (10%) for 6 s. Every 25 s.</td></tr>
-  <tr><td>Ballad</td><td>4</td><td>Song of Return</td><td>Passive</td><td>Once a fight, when an ally falls, sings it back up with 40% health, and every ally deals 30% more damage for 8 s.</td></tr>
-</table>
-</div>
-
-<p><strong>Valor</strong> sings the whole party faster and stronger and rattles every foe as a
-fight starts; <strong>Lullaby</strong> puts foes to sleep, slows them and weakens their blows;
-<strong>Ballad</strong> mends and shields the party and sings the first ally to fall back up.</p>
-
-<h3>Tinker</h3>
-<p>The third class the colony can recruit. A cache down a side path may hold a
-<strong>Tinker&rsquo;s Wrench</strong> (5 caches in 100). Once it is found the Tinker waits at camp,
-asking <em>Bring 800 gold and 30 Old bones</em>, which gives the Old Crypt&rsquo;s bones a use; recruit
-it and swap it in as you would the Ranger. It stands at the back (5 tiles) behind its machines and slings
-nuts and bolts, no harder than the Mage it most often replaces; its worth is in what it builds. Its
-machines are summons: their health and damage are shares of the Tinker&rsquo;s own, the turrets never
-move, and each fights with an ability another class already has (the Flame Turret burns with the
-Mage&rsquo;s Ignite, the Spark Coil arcs with Overload, the Siege Cannon shells with Meteor, the Decoy and
-the Clockwork Guard draw blows with the Knight&rsquo;s Bulwark, and the Guard bashes with Shield Bash). It
-learns Lockpicker at level 3. Until Zak draws it, it is drawn as the Knight under its own name, and its
-machines as the pale placeholder creature. Its tally bar is orange over brick.</p>
-<div class="table-wrap">
-<table>
-  <tr><th>Path</th><th>Tier</th><th>Ability</th><th>Kind</th><th>What it does</th></tr>
-  <tr><td>Turrets</td><td>1</td><td>Gun Turret</td><td>Action</td><td>Sets down a gun turret that shoots the nearest enemy in reach for 20 s; a third replaces the oldest. Every 12 s.</td></tr>
-  <tr><td>Turrets</td><td>2</td><td>Flame Turret</td><td>Action</td><td>Sets down a flame turret near the front that sets what it hits burning, for 12 s. Every 16 s.</td></tr>
-  <tr><td>Turrets</td><td>2</td><td>Overclock</td><td>Passive</td><td>On a kill, every ally and machine strikes 25% faster for 5 s.</td></tr>
-  <tr><td>Turrets</td><td>3</td><td>Spark Coil</td><td>Action</td><td>Sets down a spark coil for 12 s that zaps the nearest enemy; every fifth zap arcs to every enemy. Every 16 s.</td></tr>
-  <tr><td>Turrets</td><td>4</td><td>Siege Cannon</td><td>Action</td><td>Wheels out a siege cannon for 16 s: heavy shots, and shells on the furthest enemy and those beside it. Every 32 s.</td></tr>
-  <tr><td>Demolition</td><td>1</td><td>Bomb</td><td>Action</td><td>Throws a bomb at the nearest enemy: 2x damage to it and those beside it. Every 6 s.</td></tr>
-  <tr><td>Demolition</td><td>2</td><td>Firebomb</td><td>Action</td><td>Throws a firebomb at the furthest enemy: 0.8x damage, and it and those beside it burn for 5 s. Every 10 s.</td></tr>
-  <tr><td>Demolition</td><td>2</td><td>Chain Reaction</td><td>Passive</td><td>On a kill, the blast spreads: every enemy takes 0.8x damage.</td></tr>
-  <tr><td>Demolition</td><td>3</td><td>Concussion Charge</td><td>Action</td><td>A charge under the nearest enemy: 1.5x damage to it and those within 2 tiles, stunned for 2 s. Every 12 s.</td></tr>
-  <tr><td>Demolition</td><td>4</td><td>Powder Keg</td><td>Action</td><td>Rolls a powder keg into the fight: every enemy takes 3.5x damage and burns for 5 s. Every 28 s.</td></tr>
-  <tr><td>Gadgets</td><td>1</td><td>Decoy</td><td>Action</td><td>Sets a wind-up decoy near the enemy that draws their blows for 10 s. Every 15 s.</td></tr>
-  <tr><td>Gadgets</td><td>2</td><td>Bear Trap</td><td>Action</td><td>Snaps a bear trap on the nearest enemy: 1x damage through armor, then it bleeds and strikes 50% slower for 4 s. Every 10 s.</td></tr>
-  <tr><td>Gadgets</td><td>2</td><td>Spring Glove</td><td>Passive</td><td>A hit has a 25% chance to punch the enemy 1.5 tiles back.</td></tr>
-  <tr><td>Gadgets</td><td>3</td><td>Flash Powder</td><td>Action</td><td>A flash: every enemy is stunned for 1.5 s and deals 25% less damage for 5 s. Every 20 s.</td></tr>
-  <tr><td>Gadgets</td><td>4</td><td>Clockwork Guard</td><td>Action</td><td>Winds up a clockwork guard that walks to the front, draws blows and bashes for 15 s. Every 30 s.</td></tr>
-</table>
-</div>
-
-<p><strong>Turrets</strong> sets down a gun turret (two at once), a flame turret, a spark coil and a
-siege cannon that fight beside the party; <strong>Demolition</strong> throws bombs and firebombs, stuns
-packs with a concussion charge and spreads each kill&rsquo;s blast to every foe; <strong>Gadgets</strong>
-snaps bear traps, punches foes back with a spring glove, blinds them with flash powder, and sets a decoy
-and a clockwork guard to draw their blows (a decoy never strikes, and draws blows once another hero is
-below 80%).</p>
-
-<h3>Witch Doctor</h3>
-<p>The fourth class the colony can recruit, and the rarest find: a cache down a side path may hold a
-<strong>Witch Doctor&rsquo;s Mask</strong> (2 caches in 100). Once it is found the Witch Doctor waits at
-camp, asking <em>Bring 1200 gold and 25 Embers</em>, the dearest request, which gives Ember Deep&rsquo;s
-embers a use; recruit it and swap it in for the Cleric. It is a healer: its swing heals the most hurt
-hero, as the Cleric&rsquo;s does, but weaker (healing power 16, against the Cleric&rsquo;s 22), and its
-worth is in its hexes, totems and spirits. Every one of its actions is aimed at itself and lands on the
-nearest enemy, every enemy or every ally, so none waits while a hero is hurt; each waits for an enemy
-within 9 tiles. Its chills, drains and totems&rsquo; mending are sized by its healing power. Its totems are
-summons that never move and never strike: each acts only with an ability another class already has (the
-Healing Totem mends with the Cleric&rsquo;s Renewal, the Hex Totem weakens foes with Hallowed Ground as it
-lands, the Ward Totem shields with Aegis, the War Totem hastens with the Knight&rsquo;s War Banner, and the
-Great Totem brings Blessing, Hallowed Ground and Prayer), and the monsters may strike them. A second mark
-of one kind does not add to the first: the stronger is kept. It learns Mender at level 4. It is flavourful,
-never the best: in the guardian fight its paths win a little less often and a little slower than the
-Cleric&rsquo;s. Until Zak draws it, it is drawn as the Mage under its own name, and its totems as the pale
-placeholder creature. Its tally bar is tan over clay.</p>
-<div class="table-wrap">
-<table>
-  <tr><th>Path</th><th>Tier</th><th>Ability</th><th>Kind</th><th>What it does</th></tr>
-  <tr><td>Hexer</td><td>1</td><td>Hex</td><td>Action</td><td>Hexes the nearest enemy: it takes 15% more damage and deals 20% less for 6 s. Every 10 s.</td></tr>
-  <tr><td>Hexer</td><td>2</td><td>Spreading Curse</td><td>Action</td><td>The curse spreads: every enemy takes 20% more damage for 6 s. Every 16 s.</td></tr>
-  <tr><td>Hexer</td><td>2</td><td>Evil Eye</td><td>Passive</td><td>As a fight starts, the evil eye falls on the nearest enemy: it strikes 30% slower for 10 s.</td></tr>
-  <tr><td>Hexer</td><td>3</td><td>Voodoo Doll</td><td>Action</td><td>Pricks a voodoo doll: the nearest enemy takes 1.5x the healing power through its armor and is stunned for 1 s. Every 14 s.</td></tr>
-  <tr><td>Hexer</td><td>4</td><td>Doom</td><td>Action</td><td>Every enemy is doomed: it takes 30% more damage, deals 40% less and strikes 40% slower for 8 s. Every 30 s.</td></tr>
-  <tr><td>Totems</td><td>1</td><td>Healing Totem</td><td>Action</td><td>Plants a healing totem that mends the weakest hurt ally for 15 s. Every 15 s.</td></tr>
-  <tr><td>Totems</td><td>2</td><td>Hex Totem</td><td>Action</td><td>Plants a hex totem: as it lands, every enemy deals 20% less damage for 10 s. Every 22 s.</td></tr>
-  <tr><td>Totems</td><td>2</td><td>Ward Totem</td><td>Action</td><td>Plants a ward totem that shields the weakest ally every 10 s, for 15 s. Every 20 s.</td></tr>
-  <tr><td>Totems</td><td>3</td><td>War Totem</td><td>Action</td><td>Plants a war totem: as it lands, every ally strikes 15% faster for 10 s. Every 25 s.</td></tr>
-  <tr><td>Totems</td><td>4</td><td>Great Totem</td><td>Action</td><td>Raises a great totem for 20 s: every ally mends, every enemy deals 20% less, and it heals the hurt. Every 35 s.</td></tr>
-  <tr><td>Spirits</td><td>1</td><td>Chilling Spirit</td><td>Action</td><td>A cold spirit seizes the nearest enemy: chilled and striking 30% slower for 6 s. Every 10 s.</td></tr>
-  <tr><td>Spirits</td><td>2</td><td>Drain Life</td><td>Action</td><td>Drains the nearest enemy for 1.5x the healing power, healing itself by as much and every ally by the healing power. Every 9 s.</td></tr>
-  <tr><td>Spirits</td><td>2</td><td>Restless Dead</td><td>Passive</td><td>As a fight starts, cold spirits gather: every enemy is chilled for 8 s.</td></tr>
-  <tr><td>Spirits</td><td>3</td><td>Soul Harvest</td><td>Action</td><td>Every enemy takes the healing power through its armor, and every ally mends for 6 s. Every 16 s.</td></tr>
-  <tr><td>Spirits</td><td>4</td><td>Spirit Storm</td><td>Action</td><td>A storm of spirits: every enemy is chilled and strikes 50% slower for 8 s, and every ally heals by 1.5x the healing power. Every 28 s.</td></tr>
-</table>
-</div>
-
-<p><strong>Hexer</strong> marks, weakens and slows foes, one at a time or all at once, and stuns one with a
-voodoo doll; <strong>Totems</strong> plants totems that mend, hex, ward and rouse the party;
-<strong>Spirits</strong> sends cold spirits that chill foes and drain their life into the party.</p>
-
-<h3>Paragon</h3>
-<p>Once a hero has earned its fifteen talent points (level 30), every level after gives a <strong>paragon
-point</strong> instead: the only place plain strength is bought. Each point adds 3% to one of three stats,
-with no limit: <strong>Power</strong> (damage and healing), <strong>Toughness</strong> (maximum health) or
-<strong>Quickness</strong> (attack speed). They are spent on the Talents tab, on the stat's medallion. Buying training with gold
-(spec 029) is gone; a save from before gets that gold back.</p>
-
-<h3>How much talents are worth</h3>
-<p>From headless runs on seeds 1 to 5, the minutes until the first win over the Slime King:</p>
-<div class="table-wrap">
-<table>
-  <tr><th>The party uses</th><th>First win (minutes)</th></tr>
-  <tr><td>Nothing</td><td>14 to 28</td></tr>
-  <tr><td>Upgrades only</td><td>13 to 19</td></tr>
-  <tr><td>Talents only</td><td>9 to 15</td></tr>
-  <tr><td>Both</td><td>9 to 13, at the first meeting on four seeds of five</td></tr>
-</table>
-</div>
-<p>Those times were measured on the two-path trees. With three paths, every path of every class
-beats Old Crypt's guardian at least three times in five with a level-14 party, which loses every time
-with no talents. In play every action a hero holds is used and every passive fires, except the rescues
-(Last Stand, Vanish, Guardian Angel, Miracle, Sanctuary, Rampage, Resurrection, and the actions that wait
-for a hurt ally, such as Bulwark and Prayer), which are seen in fights built to go badly.</p>
-
-<h2 id="screen">5. The screen</h2>
+<p>To see every moment of the game in about two minutes, labelled one by one (the map, the four areas,
+each class's actions, every status, the quests, the Camp), run the showcase. It never touches your save.</p>
+<pre><code>godot --path . res://game/dev/showcase.tscn</code></pre>
+<h2 id="commands">Commands</h2>
+<p>Run from the <code>colony</code> folder. Godot runs headless and through <code>tools/dev.py</code>, which
+sets time limits; the check needs Godot 4.7.2 and Python on the PATH, and <code>uv</code> (or
+<code>pip install gdtoolkit==4.5.0</code>) for the format step. What each check step does is on the
+<a href="technical.html#harness">Technical</a> page.</p>
+<div class="table-wrap"><table>
+  <tr><th>To</th><th>Run</th></tr>
+  <tr><td>Play the game</td><td><code>godot --path .</code></td></tr>
+  <tr><td>Open the editor</td><td><code>godot -e --path .</code></td></tr>
+  <tr><td>Watch the showcase: every moment of the game, labelled</td><td><code>godot --path . res://game/dev/showcase.tscn</code></td></tr>
+  <tr><td>Run everything CI runs (about fifteen to twenty minutes on one machine)</td><td><code>python tools/dev.py check</code></td></tr>
+  <tr><td>Run some check steps only, or all but some (steps: <code>format</code>, <code>boundary</code>, <code>harness</code>, <code>art</code>, <code>compile</code>, <code>tools</code>, <code>tests</code>, <code>data</code>, <code>boot</code>)</td><td><code>python tools/dev.py check --only=compile,tests</code><br><code>python tools/dev.py check --skip=tests</code></td></tr>
+  <tr><td>Run the tests, or those of one file, or one of four parts as a CI job does</td><td><code>python tools/dev.py test</code><br><code>python tools/dev.py test --only=test_sim_rng</code><br><code>python tools/dev.py test --shard=1/4</code></td></tr>
+  <tr><td>Format the code in place</td><td><code>python tools/dev.py format</code></td></tr>
+  <tr><td>Rebuild the import cache (new worktree, new asset, new class name)</td><td><code>python tools/dev.py import</code></td></tr>
+  <tr><td>Bake sprites from their <code>.px</code> text files to <code>.png</code> and <code>.json</code></td><td><code>python tools/art.py bake [&lt;path&gt;]</code></td></tr>
+  <tr><td>Check the art against the style rules</td><td><code>python tools/art.py lint</code></td></tr>
+  <tr><td>Bake sounds from their <code>.sfx</code> recipes to <code>.wav</code></td><td><code>python tools/sfx.py bake [&lt;path&gt;]</code></td></tr>
+  <tr><td>Check the sounds (missing, stale, over 1.2 s, peak above -3 dB)</td><td><code>python tools/sfx.py lint</code></td></tr>
+  <tr><td>Look at every sprite (the gallery)</td><td><code>python tools/dev.py shot --scene=res://game/art/gallery.tscn --name=gallery</code></td></tr>
+  <tr><td>Run the game with no window and print a JSON summary</td><td><code>python tools/dev.py sim --seed=N --minutes=M</code></td></tr>
+  <tr><td>Screenshot the running game into <code>.shots/</code> (the whole window, 1280x720)</td><td><code>python tools/dev.py shot --name=look --seconds=5</code></td></tr>
+  <tr><td>The same, as a 1920x1080 window shows it (the UI's smallest room)</td><td><code>python tools/dev.py shot --name=look --ui-room=960x540</code></td></tr>
+  <tr><td>Screenshot every moment of the showcase, labelled</td><td><code>python tools/dev.py shot --scene=res://game/dev/showcase.tscn --name=show --seconds=1 --count=135</code></td></tr>
+</table></div>
+<div class="table-wrap"><table>
+  <tr><th>Option of <code>dev.py sim</code></th><th>Does</th></tr>
+  <tr><td><code>--seed=N</code>, <code>--minutes=M</code></td><td>Which labyrinth, and how much game time</td></tr>
+  <tr><td><code>--winding</code></td><td>Plays the winding stages the game plays (three floors, ladders, side paths); without it, the old single-floor stages</td></tr>
+  <tr><td><code>--buy-upgrades</code></td><td>Buys the cheapest upgrade the party can pay for, whenever it can</td></tr>
+  <tr><td><code>--spend-talents</code></td><td>Spends talent points and paragon points as they come</td></tr>
+  <tr><td><code>--area=claypits</code></td><td>Starts in that area, opening it for the run (the run never travels by itself)</td></tr>
+  <tr><td><code>--target-depth=3</code></td><td>Sets that target stage at the start</td></tr>
+  <tr><td><code>--stable-seconds=120</code></td><td>Makes every stage safe after that long</td></tr>
+  <tr><td><code>--timeline</code></td><td>Adds when each first happened: level 2, level 5, stage 2, stage 5, the first upgrade, the first guardian met and beaten</td></tr>
+</table></div>
+<h2 id="screen">The screen</h2>
 <p>The labyrinth is seen from the side, like an ant farm, with the party in the middle and the controls at
-the edges. The world's picture is 640 by 360 pixels, scaled up by a whole number with hard edges.</p>
-<p><strong>Two layers.</strong> Over the world sits a sharper <em>UI layer</em>, drawn in finer pixels
-(at least 960 by 540 of them, up to about 1280 by 720), with its own readable font: taller letters, real
-descenders, numbers all one width, and <em>1 l I</em>, <em>0 O</em>, <em>5 S</em> drawn apart. The
-<em>frame of the screen</em> is on it: the place panel, the countdown, the purse, the boss bar and the
-hero frames, with their tooltips (a bold title, then a sentence or two, after the mouse rests 0.4 s).
-Help, the Journal, the Orders, the Camp, the Map, the Tally, the hero windows and the "While
-you were away" report are on it too, as windows, and so are the goals, the stage list, the ticker, the
-note after a defeat and the <code>Catching up...</code> bar. The world's own coarse font is left only for
-what belongs to the world: names and numbers over the fighters, banners like <code>WIPED</code>, and the
-titles of a crossing. Windows are drawn over the goals and the stage list, as over the world; the note
-after a defeat is drawn over every window.</p>
-
+the edges. The world is drawn at 640 by 360 pixels and scaled up by a whole number with hard edges.</p>
+<p><strong>Two layers.</strong> Over the world sits a sharper <em>UI layer</em>, drawn in finer pixels (at
+least 960 by 540 of them, up to about 1280 by 720), with its own readable font: taller letters, real
+descenders, digits all one width, and <em>1 l I</em>, <em>0 O</em>, <em>5 S</em> drawn apart. The
+<em>frame of the screen</em> is on it: the place panel, the countdown, the purse, the boss bar and the hero
+frames, with their tooltips (a bold title, then a sentence or two, after the mouse rests 0.4 s). Every
+window is on it too, and so are the goals, the stage list, the ticker, the note after a defeat and the
+<code>Catching up...</code> bar. The world's own coarse font is kept for what belongs to the world: names
+and numbers over the fighters, banners like <code>WIPED</code>, and the titles of a crossing.</p>
 <h3>Around the edges</h3>
-<div class="table-wrap">
-<table>
+<div class="table-wrap"><table>
   <tr><th>Where</th><th>What</th><th>Says</th></tr>
-  <tr><td>Top left</td><td>The place panel</td><td>The area's name (click it for the Map) beside the stage in big numbers; the target with <kbd>-</kbd> and <kbd>+</kbd>; the Auto switch; and under them a line for what the party is doing, with <em>Safe 3</em> (the stage a wipe sends the party back to; it bursts with sparks and steps up in yellow when a further stage becomes safe) at its right: <em>Heading on to stage 5</em>, <em>Hunting on stage 4</em>, <em>Fighting 3 monsters</em>, <em>Fighting the Slime King</em>, <em>Resting, 64% health</em>, <em>Working: Locked Chest</em>, <em>On the way to The Claypits 1</em>, <em>Holding at the Slime King</em>, <em>Chased home! Regrouping</em>.</td></tr>
+  <tr><td>Top left</td><td>The place panel</td><td>The area's name (click it for the Map) beside the stage in big numbers; the target with <kbd>-</kbd> and <kbd>+</kbd>; the Auto switch; and under them a line for what the party is doing, with <em>Safe 3</em> at its right (the stage a wipe sends the party back to; it bursts with sparks and steps up in yellow when a further stage becomes safe): <em>Heading on to stage 5</em>, <em>Hunting on stage 4</em>, <em>Fighting 3 monsters</em>, <em>Fighting the Slime King</em>, <em>Resting, 64% health</em>, <em>Working: Locked Chest</em>, <em>On the way to The Claypits 1</em>, <em>Holding at the Slime King</em>.</td></tr>
   <tr><td>Right of it</td><td>The countdown</td><td><em>Stable in 8:29</em> over a bar on a stage that is not yet safe; a green <em>Stable</em> once it is; <em>Further in 0:42</em> when Auto is about to move the party on, with what comes next (<em>then stage 3</em>); <em>staying on stage 3</em> with Auto off; <em>Holding</em> at a guardian the party is told to wait for.</td></tr>
   <tr><td>Under it</td><td>Goals (<kbd>G</kbd>)</td><td>Up to three things within reach, each a button with a bar or a price (and a small <code>&gt;</code> when it can be done now); click one to go where it is done.</td></tr>
-  <tr><td>Top right</td><td>The purse, with the speed</td><td>The speed button (<em>1x</em>, <em>2x</em>, <em>4x</em>; lit when faster than 1x, <kbd>F</kbd>), then the gold with its coin, counting up as coins arrive. Each resource the party holds has an icon and a count, on a second row when there are many. From 10,000 the counts shorten (12.3k, 9.9M).</td></tr>
-  <tr><td>Bottom right, above the frames</td><td>The button bar</td><td>A button per window that says what it opens: its picture, its name and its key in a small key cap (<strong>Help</strong> <kbd>H</kbd>, <strong>Journal</strong> <kbd>J</kbd>, <strong>Orders</strong> <kbd>O</kbd>, <strong>Camp</strong> <kbd>U</kbd> for the camp upgrades, <strong>Map</strong> <kbd>W</kbd>, <strong>Tally</strong> <kbd>T</kbd>; a hero's window opens from its frame), lit while its window is open; rest the mouse on one for what its window is for. In the UI's smallest room (a 1920 by 1080 window) each button is its picture over its name, with its key in a smaller key cap at its top right corner, so every name fits in the one row. The Camp button carries an amber tag on the corner of its picture counting the upgrades the party can pay for; the Map button a mark when a new area has opened, until the map is opened (the area's name in the place panel carries one too). The last button, <strong>Reset</strong>, puts every window back in its place.</td></tr>
+  <tr><td>Top right</td><td>The purse, with the speed</td><td>The speed button (<em>1x</em>, <em>2x</em>, <em>4x</em>; lit when faster than 1x, <kbd>F</kbd>), then the gold with its coin, counting up as coins arrive, and an icon and count for each resource held. From 10,000 the counts shorten (12.3k, 9.9M).</td></tr>
+  <tr><td>Bottom right, above the frames</td><td>The button bar</td><td>A button per window that says what it opens: its picture, its name and its key in a small key cap (<strong>Help</strong> <kbd>H</kbd>, <strong>Journal</strong> <kbd>J</kbd>, <strong>Orders</strong> <kbd>O</kbd>, <strong>Camp</strong> <kbd>U</kbd>, <strong>Map</strong> <kbd>W</kbd>, <strong>Tally</strong> <kbd>T</kbd>; a hero's window opens from its frame), lit while its window is open; rest the mouse on one for what its window is for. In the UI's smallest room (a 1920 by 1080 window) each button is its picture over its name, with its key in a smaller key cap at its top right corner, so every name fits in one row. The Camp button carries an amber tag counting the upgrades the party can pay for and the heroes it can recruit; the Map button a mark when a new area has opened, until the map is opened. The last button, <strong>Reset</strong>, puts every window back in its place.</td></tr>
   <tr><td>Right edge, under the purse</td><td>The stage list (<kbd>L</kbd>)</td><td>Twelve stages of this area, headed by the area's name, each guardian's name beside its stage.</td></tr>
-  <tr><td>Bottom</td><td>Four hero frames</td><td>Portrait, class in bold, level, the health bar with its number on it (<em>34 / 40</em>), the XP bar, up to three status icons, and an orange tag when the hero has points to spend or a new microskill. The edge is yellow while the hero's window is open; it flashes red when the hero is hit; a fallen hero shows a skull and <em>Down</em> or <em>Recovering</em>. XP motes fly to the frame. When the hero gains a level the whole frame bursts with sparks and the level number steps up in yellow for a moment; when that level brings a talent point the tag pulses three times, so you see which hero has something to spend. Click a frame to open its window.</td></tr>
+  <tr><td>Bottom</td><td>Four hero frames</td><td>Portrait, class in bold, level, the health bar with its number on it (<em>34 / 40</em>), the XP bar, up to three status icons, and an orange tag when the hero has points to spend or a new microskill. The edge is yellow while the hero's window is open; it flashes red when the hero is hit; a fallen hero shows a skull and <em>Down</em> or <em>Recovering</em>. When the hero gains a level the frame bursts with sparks and its level number steps up in yellow; when that level brings a talent point the tag pulses three times. Click a frame to open the hero's window.</td></tr>
   <tr><td>Just above the frames</td><td>The ticker</td><td>The newest journal line, for 4 seconds; click it to open the journal.</td></tr>
-  <tr><td>Top centre, in a guardian fight</td><td>The boss bar</td><td>The guardian's name in bold over a wide bar with its health as a number (<em>1,234 / 2,000</em>), draining smoothly and flashing on a hit.</td></tr>
-</table>
-</div>
+  <tr><td>Top centre, in a guardian fight</td><td>The boss bar</td><td>The guardian's name in bold over a wide red bar with its health as a number (<em>1,234 / 2,000</em>), draining smoothly and flashing on a hit.</td></tr>
+</table></div>
+<h3>Milestones on the frame</h3>
+<p>The biggest things a run does are marked on the frame of the screen, each with a burst of sparks and a
+banner that drops in at the top with a fanfare (click a banner to send it away):</p>
+<ul>
+  <li><strong>A guardian beaten</strong> drops a banner with its own sprite: <em>Slime King is beaten</em>,
+  over <em>New area: The Claypits</em> the first time, or <em>Mossy Hollow 10 is behind you</em> for a later one.</li>
+  <li><strong>A level</strong> bursts the hero's frame, and its level number steps up in yellow.</li>
+  <li><strong>A talent point gained</strong> makes that frame's tag swell: it pulses three times, so you see which hero has something to spend.</li>
+  <li><strong>A new safe stage</strong> bursts <em>Safe 3</em> on the place panel.</li>
+  <li><strong>A camp upgrade's every fifth rank</strong>, a capstone learned, a path rank that opens a tier, a new class found or recruited: each gets a banner of its own (see the pages for each).</li>
+</ul>
+<figure class="shot"><a href="images/guardian.png"><img src="images/guardian.png" alt="The Slime King is beaten: a banner with its picture says New area: The Claypits." width="1280" height="720" loading="lazy"></a><figcaption>Just after the first guardian: the banner <em>Slime King is beaten</em> over <em>New area: The Claypits</em>, the goal <em>Beat the Slime King</em> ticked, the Map button marked and the ticker saying <em>The Claypits is open</em>. (From the showcase.)</figcaption></figure>
+<h2 id="windows">Windows</h2>
+<p>Help, the Journal, the Orders, the Camp, the Map, the Tally and each hero's window are windows on the UI
+layer. Each has a title bar with its name and a close button. Drag a window by its title bar to put it
+anywhere; its title bar always stays on screen, and if the game's window shrinks a window is moved back on
+screen. Click a window to bring it to the front. Any number can be open at once and the game keeps
+running behind them; a click on a window never reaches the world under it. <kbd>Esc</kbd> closes only the
+front window, and a window's own keys work only while it is the front window. The game remembers which
+windows are open and where each one you dragged is, in <code>colony.settings</code> (not in the save);
+windows left open open again as the game starts, and <strong>Reset</strong> on the button bar puts them all
+back where a new game has them. The Tally stands at the top left, the Camp at the top right and the Map
+between them, so the three can be open together.</p>
 
-<h3>Keys</h3>
-<div class="table-wrap">
-<table>
-  <tr><th>Key</th><th>Does</th></tr>
-  <tr><td><kbd>H</kbd></td><td>Open or close the Help window (its button on the button bar does the same)</td></tr>
-  <tr><td><kbd>Esc</kbd></td><td>Close the front window</td></tr>
-  <tr><td><kbd>-</kbd> <kbd>+</kbd></td><td>Set the target a stage back or further (<kbd>=</kbd> and the keypad work too)</td></tr>
-  <tr><td><kbd>A</kbd></td><td>Auto on or off: go a stage further when the target has been held long enough</td></tr>
-  <tr><td><kbd>W</kbd></td><td>Open or close the Map window, the area map (a click on the area's name, or its button on the button bar, does the same)</td></tr>
-  <tr><td><kbd>U</kbd></td><td>Open or close the Camp window, the camp upgrades and the heroes (or the Camp button on the button bar)</td></tr>
-  <tr><td><kbd>1</kbd> to <kbd>5</kbd></td><td>Buy that upgrade, while the Camp window is the front window on its Upgrades tab</td></tr>
-  <tr><td><kbd>B</kbd></td><td>Auto-buy on or off, while the Camp window is the front window on its Upgrades tab</td></tr>
-  <tr><td><kbd>Tab</kbd></td><td>Open the next hero's window and bring it to the front, whatever is in front; the others stay open</td></tr>
-  <tr><td><kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Close the front window, when it is a hero window</td></tr>
-  <tr><td><kbd>Q</kbd> <kbd>E</kbd></td><td>Previous or next tab of the front window: a hero window's (Stats, Talents, Skills), the Tally window's (Damage, Healing, Taken) or the Camp window's (Upgrades, Heroes)</td></tr>
-  <tr><td><kbd>1</kbd> to <kbd>3</kbd></td><td>Put a paragon point into Power, Toughness or Quickness, when the front window is a hero window on its Talents tab</td></tr>
-  <tr><td><kbd>O</kbd></td><td>Open or close the Orders window, the party's orders</td></tr>
-  <tr><td><kbd>T</kbd></td><td>Open or close the Tally window, the party tally</td></tr>
-  <tr><td><kbd>J</kbd></td><td>Open or close the Journal window</td></tr>
-  <tr><td><kbd>L</kbd></td><td>Hide or show the stage list</td></tr>
-  <tr><td><kbd>G</kbd></td><td>Hide or show the goals</td></tr>
-  <tr><td><kbd>F</kbd></td><td>Game speed: 1x, 2x, 4x, then back to 1x</td></tr>
-  <tr><td><kbd>Z</kbd></td><td>Zoom in to twice the size, or back out</td></tr>
-  <tr><td><kbd>M</kbd></td><td>Sound on or off</td></tr>
-  <tr><td><kbd>F11</kbd></td><td>Full screen on or off</td></tr>
-  <tr><td><kbd>F3</kbd></td><td>Show or hide the developer clock</td></tr>
-</table>
-</div>
-<p>Rest the mouse on any part of the HUD for 0.4 seconds and a small box explains it in one sentence.</p>
+<h3>Help (<kbd>H</kbd>)</h3>
+<p>The idea of the game in five lines and every key, in two columns, built from the same key table the
+game reads, so it is never out of date.</p>
 
-<h3>Windows</h3>
-<p>Help (<kbd>H</kbd>), the Journal (<kbd>J</kbd>), the Orders (<kbd>O</kbd>), the Camp
-(<kbd>U</kbd>), the Map (<kbd>W</kbd>), the Tally (<kbd>T</kbd>) and each hero's window
-(click its frame) are windows on the UI layer. Each has a title bar with its name and a close button. Drag a window by its title bar to put it
-anywhere; it can hang off an edge, but its title bar always stays on screen, and if the game's window
-shrinks a window is moved wholly back on screen. Click anywhere on a window to bring it to the front.
-Any number can be open at once, and the game keeps running behind them; a click on a window never
-reaches the world or a window under it, and pointing at a window shows no hint for what is under it.
-<kbd>Esc</kbd> closes only the front window. The game remembers which windows are open and where each
-one you dragged is, in the settings file beside the sound setting (not in the save); a window you never
-moved sits in its usual place for the size the game's window has. Windows left open open again as the
-game starts, under the "While you were away" report, and the last button on the button bar puts them all back where a
-new game has them.</p>
-<p>The Tally stands at the top left, the Camp at the top right and the Map between them, so the three can
-be open together without covering each other or the hero frames. Any window can stay open beside any
-other. The keys a window answers to work only while it is the front window (the last one opened or
-clicked): <kbd>1</kbd> to <kbd>5</kbd> and <kbd>B</kbd> for the Camp on its Upgrades tab,
-<kbd>1</kbd> to <kbd>3</kbd> for a hero window on its Talents tab, <kbd>Q</kbd> <kbd>E</kbd> for a
-hero window, the Tally or the Camp.
-<kbd>Esc</kbd> closes the front window.</p>
+<h3>The Journal (<kbd>J</kbd>) and the ticker</h3>
+<p>The game remembers the last 50 notable happenings with the game time: a new furthest stage, a stage
+turning safe, a level, a talent point, a path rank, a capstone, a wipe and what beat the party where, a
+guardian slain, an area opened, the first of each resource, an upgrade bought, a quest done, passed or
+sprung, a gate opened or sealed, a cache and what it paid, an artifact found, a hero recruited or swapped
+in. The newest shows for 4 seconds in the <strong>ticker</strong> above the hero frames (click it to open
+the journal); the journal shows at least 20 lines and the mouse wheel scrolls back through all 50.</p>
+
+<h3>The Orders window (<kbd>O</kbd>)</h3>
+<p>The party's three standing orders: <strong>Pace</strong> (Cautious, Steady, Bold), <strong>Guardians</strong>
+(Challenge or Hold) and <strong>Side paths</strong> (Explore or Press on). What each does, with its numbers,
+is on <a href="loop.html#orders">The loop</a>. A change is written in the journal.</p>
+
+<h3>The Camp window (<kbd>U</kbd>)</h3>
+<p>Two tabs, <em>Upgrades</em> and <em>Heroes</em> (<kbd>Q</kbd> <kbd>E</kbd> or a click). The Upgrades tab
+buys camp upgrades (<kbd>1</kbd> to <kbd>5</kbd>, auto-buy with <kbd>B</kbd>): see
+<a href="camp.html#window">Camp and gold</a>. The Heroes tab shows the four going down and the heroes at
+camp, swaps them, and recruits the heroes waiting there: see <a href="heroes.html#roster">Heroes</a>.</p>
 
 <h3>The Area map window (<kbd>W</kbd>)</h3>
-<p>A card for every area. Each card shows the area's name in bold, the level of its first stage, how far
-the party has got (<em>Safe 3, furthest 5</em>), its resource's icon with how many the party holds, and
-its monsters as small sprites (point at one for its name) with its guardian last, ticked in green once
-beaten. The area the party is in says <em>Here</em>; on the road the destination says <em>On the way,
-7 s</em>. A closed area's card is dimmed and says which guardian opens it (<em>Beat the Clay Colossus in
-The Claypits</em>) and what it gives (<em>Gives old bones</em>). Click an open card to choose it: under
-the cards a stage shows between <kbd>-</kbd> and <kbd>+</kbd>, starting at that area's safe stage, from 1
-to one past the furthest, coloured blue, orange or red with the word beside it (<em>Safe</em>,
-<em>Within reach</em>, <em>Dangerous</em>; point at the word for the levels). The Go button says what it
-will do: <em>Travel to The Claypits 3</em>, or for the area the party is in <em>Set target: stage 4</em>.
-A dangerous choice is warned of in the journal. When a guardian opens a new area, the journal says so, a
-goal <em>Visit The Claypits</em> appears and the Map button on the button bar carries a mark until you
-open the Map. A click on the area's name at the top left opens it too.</p>
-
-<h3>The stage list (<kbd>L</kbd>)</h3>
-<p>A list of twelve stages down the right edge, under the purse, headed by the area's name. A white
-diamond marks the party's stage; the safe stage is green; stages reached are outlined and stages never
-reached are dim; a yellow arrow and frame mark the target; a small skull and the guardian's name mark
-each guardian's stage, the name struck through once beaten. Each stage's number is
-coloured for this party, from its lowest hero's level: blue is safe, orange within reach, red dangerous
-(a rough guide, not a promise). Click a stage to make it the target; rest the mouse on one for a line in
-words (for a stage within reach or dangerous it says so; a safe stage needs no warning). The mouse wheel
-scrolls it; a small arrow brings it back to the party.</p>
-
-<h3>Goals (<kbd>G</kbd>)</h3>
-<p>Up to three things to look forward to, the first that apply of: <em>Beat the Slime King</em> (with the
-party's lowest level against the level it is balanced for), <em>Reach Mossy Hollow 6</em> (filling toward
-Auto's next move), <em>Visit The Claypits</em> (a newly opened area), <em>Spend the Knight's talent
-points</em>, <em>Rogue learns Trapspotter at level 6</em>, a hero's paragon points to spend, and <em>Buy
-an upgrade</em> (when the party can pay its gold and its resource). Each line is a button that opens the
-place where it is done: the Camp, a hero's tab, the Orders, the Map or the stage list. A goal done flashes
-green with a tick and the journal gets a line. Goals give no reward: they are a signpost.</p>
-
-<h3>Hero windows (click a frame, or <kbd>Tab</kbd>)</h3>
-<p>Each hero has a window of its own. Click a hero's frame to open its window and again to close it;
-<kbd>Tab</kbd> opens the next hero's window and brings it to the front, leaving the others open, and
-<kbd>Shift</kbd>+<kbd>Tab</kbd> closes the front one. Up to four can be open at once, and the frame of
-every hero whose window is open has a yellow edge. Like every window, a hero window can be dragged by its
-title bar, and one you dragged is remembered where you left it. The keys of a hero window (<kbd>Q</kbd>,
-<kbd>E</kbd>, <kbd>1</kbd> to <kbd>3</kbd>, <kbd>Shift</kbd>+<kbd>Tab</kbd>) work only while it is the
-front window; click anywhere on one to bring it to the front. A hero window and the Camp
-window can be open side by side. A window belongs to a place in the line: when another hero goes down
-there it shows that hero, where it was and on the tab it had. A benched hero has one window of its own,
-which shows the benched hero asked for last, says <em>At Camp</em> and closes when that hero goes down;
-<kbd>Tab</kbd> never opens it.</p>
-<p><strong>Comparing.</strong> A hero window you never dragged takes its place as it opens, by what is
-already open rather than by which hero it is. With 1280 by 720 of UI room the first goes in the left
-column under the top bar and the next in the right column, side by side, clear of the hero frames and the
-button bar; any two heroes compare that way, and a third or fourth cascades from the left. With 960 by 540
-(a 1920x1080 window) they cascade from the top left instead, under the top bar and clear of the hero
-frames and the button bar, each set to the right of the one before so every title shows; there a window
-is too short for a whole tree, so its tabs scroll with the mouse wheel, while the Talents tab's points,
-reset and questions stay in view above what scrolls. Every hero window is the same size, so the same line
-sits at the same height in each.</p>
-<p>The top of a hero window is always there: the hero's portrait at twice its size, class and path in bold
-(<code>Knight, Berserker</code>), level, role, what they are doing (<code>Fighting Goblin</code>,
-<code>Healing Knight</code>, <code>Resting</code>, <code>Down</code>), and health and XP as bars with their
-numbers. Under it are three tabs; <kbd>Q</kbd> and <kbd>E</kbd> change the front window's tab, and each
-window keeps its own:</p>
-<ul>
-  <li><strong>Stats:</strong> Health, Damage, Armor, Attack speed, Crit chance, Range and, for the Cleric,
-  Healing, each on its own line, with what raises it beside it in green, in words
-  (<code>Damage 14   +15% Sharp Blades, +6% Power</code>).</li>
-  <li><strong>Talents:</strong> the hero's three skill paths, as three panels side by side (specs 109
-  to 111). At the top, the unspent points in big letters (<code>2 points to spend</code>), the level that
-  brings the next (<code>Next point at level 6</code>) or <code>All 15 learned</code>, and
-  <code>Reset</code> with its price. Each panel has its path's <strong>banner</strong> on top: its name in
-  its own colour, one line on what a hero on it becomes (<em>Guardian: holds the line and keeps the party
-  standing</em>), its rank (<code>Rank 3</code>, <code>Rank 10, top</code>), and a bar filling toward the
-  next rank (point at it for the XP). Under it the path's five nodes in four rows, joined by arrows: one,
-  two side by side, one, then the capstone, its name in bold and a wider ring in the path's colour. A
-  node is a picture in a frame with its name under it: a square frame for an action, one with cut corners
-  for a passive. A taken node has a gold frame and the line into it lit in the path's colour; one that can
-  be taken now has a yellow frame that pulses; one that waits is locked, and if its path's rank holds it
-  shut a small padlock tag at its corner gives the rank that opens it (<code>5</code>) and the line into it is dark. Point
-  at any node for its card: picture, name, <code>Action, every 8 s</code> or <code>Passive</code>, the
-  whole description, and how it stands (<code>Click to learn</code>, <code>Learned</code>, or each thing
-  it waits for, in order: <code>Take Taunt first</code>, <code>Rank 5 in Guardian opens this (now rank
-  3)</code>, <code>No points: the next comes at level 12</code>). A strip under the tree shows one node in
-  full without pointing: the one under the mouse, else the first that can be taken (with a
-  <code>Learn</code> button), else the first held shut only by its rank, with how far its path has come toward its next rank,
-  as the bar says it (<code>2 of 10 XP to rank 2</code>), else the first not taken. Click a glowing node, or <code>Learn</code>, to take it: the node
-  bursts, the line into it lights and a banner drops in (<em>Knight learned Taunt</em>). A won fight that
-  ranks a path up bursts its rank and sweeps its bar; a rank that opens a tier, or the top rank, drops a
-  banner (<em>Knight: Guardian rank 5</em>). Learning a capstone lights its path's lines from the top down
-  with a bigger banner (<em>Knight masters Guardian</em>). A reset asks at its
-  price. Once the hero has paragon points, three <strong>medallions</strong> sit under the tree, one per
-  stat, with its rank on it and its name and total under it (<code>+6% damage and healing</code>), and the
-  points waiting beside them; a click on one (or <kbd>1</kbd> to <kbd>3</kbd>) spends a point and it
-  bursts. Every tenth rank of a stat gets a banner (<em>Knight: Power 10, +30% damage and healing</em>).
-  The medallions sit below the window's first view: scroll down with the mouse wheel to reach them.</li>
-  <li><strong>Skills:</strong> the class's microskills as cards, each with its picture in a frame: learned
-  ones bright, in white with what they do and the quests they answer; the ones to come dimmed, the
-  picture locked with its level under it (<code>Level 8</code>). Learning one gets a banner, and a burst on
-  its card while the window is open on Skills.</li>
-</ul>
-<p>A small tag on a tab, and on the hero's frame, counts what is waiting there.</p>
-
-<h3>The Camp window: camp upgrades and heroes (<kbd>U</kbd>, the Camp button)</h3>
-<p>Two tabs under the title, <em>Upgrades</em> and <em>Heroes</em> (<kbd>Q</kbd> <kbd>E</kbd>, or click
-one); the window opens on the tab it last showed and is as tall on either. The Upgrades tab has one card
-per camp upgrade; the game keeps running behind it. A card shows the upgrade's picture in a
-framed slot with its rank in the corner: the frame pulses yellow when the party can pay for the next rank,
-is plain and dimmed when it cannot, and turns gold for good at the top rank. Beside the picture are the
-number key and name in bold with the rank (<code>3 / 20</code>) at the end of the line, then the ranks as
-pips, one per rank, filled for each bought, every fifth larger. Under those, what the upgrade gives now and what the next rank
-will give, the gain in green (<code>Damage and healing  +15%  &gt;  +20%</code>); at the top rank only the total
-shows, with <em>Mastered</em>. One buy button carries the whole price: the gold, and from the fourth rank
-the resource with its icon (<code>91 gold + 4</code>). It can be pressed when the party can pay both; when
-it cannot, it is greyed and a line in orange says what is missing (<em>Needs 12 more clay, from The
-Claypits</em>). At the top rank it reads <code>Max</code>. Rest the mouse on a card for a card of its own:
-the picture, both prices of the next rank, where the resource comes from and, if that area is closed, how
-to open it, and what one rank gives. The Auto-buy switch (<kbd>B</kbd>) stands at the right of the tab row, and a sentence at the foot says
-what it does. While the Camp window is closed, the Camp button on the button bar carries an amber tag counting
-the upgrades the party can pay for and the heroes it can recruit.</p>
-<p><strong>Buying.</strong> When you buy a rank (its button or its key) the picture bursts with sparks, the
-new pip fills with a flash and the numbers count up to their new values. A rank auto-buy bought just
-flashes its pip. Every fifth rank, whoever bought it, drops a banner at the top with the picture
-(<em>Sharp Blades, rank 5</em> over <em>+25% damage and healing</em>), and the top rank one of its own
-(<em>Sharp Blades mastered</em>). Nothing plays for purchases made while the game caught up (time away,
-a long stall): the cards simply show where things stand.</p>
-<p><strong>The Heroes tab.</strong> <em>Going down</em> shows the four who fight, in their marching
-order, and <em>At Camp</em> the benched heroes (<em>No one at Camp. Recruit below.</em> while there are
-none), two cards to a row. A card shows the hero's portrait, its class and path in bold
-(<em>Knight, Guardian</em>), its level, <em>At Camp</em> for a benched hero, and a <em>Swap</em>
-button. Rest the mouse on a card for its level, its unspent talent points and the rank of each path;
-click the portrait to open the hero's window. <em>Swap</em> lights a card in yellow and a line says
-<em>Choose who the Ranger replaces</em> (or <em>Choose who replaces the Knight</em>); <em>Swap</em> on a
-card of the other group asks for the swap, and both cards say <em>At the next Camp</em> until the party
-rests at camp and it is made. Under the groups, <em>Waiting at Camp</em> has a card for each hero whose
-artifact was found: its portrait and name, the artifact's picture and name, <em>Arrives at level
-12</em>, its request with the resource's icon, and a <em>Recruit</em> button, greyed while the party is
-short (point at it: <em>Needs 120 more gold</em>). Last, while some classes are still to be found, a
-line says how many (<em>3 more heroes are out there. Their artifacts lie in caches down the side
-paths.</em>), naming none; once every class has joined it says so. The tab scrolls when it holds more
-than fits.</p>
+<figure class="shot"><a href="images/map.png"><img src="images/map.png" alt="The Area map window: a card for each of the four areas, two of them closed." width="1280" height="720" loading="lazy"></a><figcaption>The Area map window during a journey to the Claypits: Mossy Hollow and the Claypits open, the Old Crypt and Ember Deep dimmed with the guardian that opens each. (From the showcase.)</figcaption></figure>
+<p>A card for every area: its name, the level of its first stage, how far the party has got (<em>Safe 3,
+furthest 5</em>), its resource with how many the party holds, and its monsters as small sprites (point at
+one for its name) with its guardian last, ticked in green once beaten. The area the party is in says
+<em>Here</em>; on the road the destination says <em>On the way, 7 s</em>. A closed area is dimmed and says
+which guardian opens it (<em>Beat the Clay Colossus in The Claypits</em>) and what it gives. Click an open
+card to choose it: under the cards a stage shows between <kbd>-</kbd> and <kbd>+</kbd>, from 1 to one past
+the furthest, coloured blue, orange or red with the word beside it (<em>Safe</em>, <em>Within reach</em>,
+<em>Dangerous</em>). The Go button says what it will do: <em>Travel to The Claypits 3</em>, or for the area
+the party is in <em>Set target: stage 4</em>. A click on the area's name at the top left opens the map too.</p>
 
 <h3>The Party tally window (<kbd>T</kbd>)</h3>
 <p>A damage meter. Three tabs show each hero's damage dealt, healing done (only health actually restored)
 or damage taken; a switch picks <em>Last fight</em> or <em>Session</em>, and a line says which fight
-(<em>Last fight: 3 goblins, Mossy Hollow 4, 12 s</em>). Each hero has a line with its portrait, its name,
-its number (right-aligned, the digits all one width) and its share, over a bar in its class colour
-scaled to the largest. Click a hero's line to open its numbers by ability under it, indented, each with a
-thin bar (<em>Whirlwind 412</em>, <em>Strikes 950</em>, <em>Bleeding 88</em>); click again to close them.
-<kbd>Q</kbd> and <kbd>E</kbd> change tab while the tally is the front window. It counts only what happens
-while you watch, is never saved, and changes nothing about the game.</p>
+(<em>Last fight: 3 goblins, Mossy Hollow 4, 12 s</em>). Each hero has a line with its portrait, name,
+number and share, over a bar in its class colour. Click a hero's line to open its numbers by ability
+(<em>Whirlwind 412</em>, <em>Strikes 950</em>, <em>Bleeding 88</em>; a summon's as <em>Hawk 412</em>). The
+Session view also counts gates and caches opened, and what the caches paid, by area. It counts only what
+happens while you watch, is never saved, and changes nothing.</p>
 
-<h3>The journal (<kbd>J</kbd>) and the ticker</h3>
-<p>The game remembers the last 50 notable happenings with the game time: a new furthest stage, a stage
-turning safe, a level up, a talent point gained, a path chosen, a wipe and what beat the party where, a
-guardian slain, an area opened, the first of each resource, an upgrade bought, a quest done, passed
-or sprung, a microskill learned. The newest shows for 4 seconds in the ticker above the hero frames (a
-click on it opens the journal); <kbd>J</kbd> opens the journal window: at least 20 lines in view, and the mouse wheel scrolls back
-through all 50.</p>
+<h3>Hero windows (click a frame, or <kbd>Tab</kbd>)</h3>
+<p>Each hero has a window of its own with three tabs, Stats, Talents and Skills; several can be open side
+by side to compare. They are described on <a href="heroes.html#window">Heroes</a>.</p>
+
+<h3>"While you were away"</h3>
+<p>After time away, a report opens in the middle of the screen, in front of every other window: how long
+the party was away, the gold earned, the resources gathered, the levels each hero gained, where it was and
+where it is now, monsters slain, wipes, guardians slain, quests done and missed, caches opened, the gate
+it passed most often, microskills learned and, with auto-buy on, upgrades bought. Its
+<em>Back to the game</em> button or <kbd>Esc</kbd> closes it; left alone it goes after 12 seconds, but never
+while the mouse is on it.</p>
+
+<h3>Goals (<kbd>G</kbd>)</h3>
+<p>Up to three things to look forward to, the first that apply of: <em>Beat the Slime King</em> (with the
+party's lowest level against the level it is balanced for), <em>Reach Mossy Hollow 6</em>, <em>Visit The
+Claypits</em> (a newly opened area), <em>Spend the Knight's talent points</em>, <em>Rogue learns
+Trapspotter at level 6</em> (or the skill that opens a gate the party just passed), a hero's paragon points,
+and <em>Buy an upgrade</em>. Each is a button that opens where it is done. A goal done flashes green with a
+tick and the journal gets a line. Goals give no reward: they are a signpost.</p>
+
+<h3>The stage list (<kbd>L</kbd>)</h3>
+<p>Twelve stages of the area down the right edge. A white diamond marks the party's stage; the safe stage
+is green; stages reached are outlined and stages never reached are dim; a yellow arrow and frame mark the
+target; a small skull and the guardian's name mark each guardian's stage, struck through once beaten. Each
+number is coloured for this party, from its lowest hero's level: blue is safe, orange within reach, red
+dangerous. Click a stage to make it the target; the mouse wheel scrolls it.</p>
 
 <h3>After a defeat</h3>
 <p>When the party is wiped, a note above <code>WIPED</code> says what beat it and where (<em>Beaten by the
 Slime King on Mossy Hollow 5</em>, with <em>(2 times)</em> from the second defeat in a row), the plainest
 reason when there is one (<em>Heroes are level 6; it is balanced for about 9</em>), and up to three buttons
-that would help: <em>Spend talent points</em>, a hero's paragon points, <em>Buy an upgrade</em> (only when
-the party can pay) or <em>Hold here</em>. It stays until 8 seconds after the heroes stand up (longer while
-the mouse is on it), and it is drawn over every window, so a window you open from it never hides it.</p>
+that would help: <em>Spend talent points</em>, a hero's paragon points, <em>Buy an upgrade</em> or <em>Hold
+here</em>. It stays until 8 seconds after the heroes stand up, drawn over every window.</p>
 
-<h3>The world on screen</h3>
-<ul>
-  <li><strong>One stage at a time,</strong> drawn whole: its rooms on three floors, the tunnels and the
-  ladders between them, and earth all round. Every room is cut to a shape of its own, in its area's
-  manner (rounded in Mossy Hollow, stepped in the Claypits, built in the Old Crypt, jagged in the Ember
-  Deep), over a flat floor. The camera follows the party up and down the ladders as it
-  does along a floor. The way on and the way back are stone doorways in the back wall, one in the first
-  room and one in the last.
-  The party walks into a doorway and is gone, the screen dims, a title names where it is going
-  (<em>Mossy Hollow 4</em>), and it opens on the party stepping out of a doorway on the next stage. The
-  crossing lasts as long as the game takes to change stage: about four seconds at 1x.</li>
-  <li><strong>A journey</strong> to another area holds the dark screen for its ten seconds with <em>Leaving
-  Mossy Hollow</em> and then the arrival's name.</li>
-  <li><strong>Each area has its own look:</strong> Mossy Hollow brown loam, the Claypits red clay, the Old
-  Crypt grey-blue stone, Ember Deep dark teal, each with its own torchlight, and every stage a little
-  darker than the one before.</li>
-  <li><strong>Lit and alive.</strong> Chambers have torches that throw warm, flickering pools of light in
-  hard-edged rings; tunnels are darker; the party carries its own light. A room the party has not
-  walked into yet on this visit is black, with the tunnels and ladders past it and the earth round it:
-  all that shows there is the blinking eyes of the monsters waiting and the glint of a cache or a side
-  quest. As the party steps in, the black draws back from the room and the ways leading off it, and
-  its torches catch one by one. A room whose monsters come back once the party has left it goes
-  black again; so does the whole stage when the party leaves it, falls, or comes back after time
-  away (a hitch only blacks out the rooms that refilled). The start has a campfire and
-  bedrolls, a den webs and bones, a vault a chest and coins; and every room is dressed in its area's
-  manner (roots, urns, pillars, crystals, stalagmites and stalactites). Embers rise, dust drifts, water drips,
-  beetles and moths wander.</li>
-  <li><strong>Chat bubbles.</strong> A character can say a short line in a bubble over its head: a
-  small dark panel like the windows, sharp at any size, with a tail pointing at the speaker. It follows
-  the speaker as they walk and as the camera moves, stays on screen at the edges, and blinks out after one
-  to four seconds (longer lines stay longer). Two bubbles never overlap: the later one moves up. Windows
-  and the button bar cover them, and the mouse passes through them. The heroes and the wanderer speak in them during a quest
-  (see Quests and microskills); the showcase's second moment shows one.</li>
-  <li><strong>The arrow.</strong> While the party is heading for another stage a small yellow arrow over
-  its heads points the way it is going: along the floor, or up or down at a ladder.</li>
-  <li><strong>A wipe.</strong> The party lies where it fell; if it revives on another stage the screen
-  dims, names the safe stage and opens on the heroes standing up there.</li>
-  <li><strong>If the game falls behind</strong> (a long freeze, 4x speed), the screen jumps to the true
-  state instead of replaying old animations.</li>
-</ul>
+<h3>Speed and zoom</h3>
+<p><strong>Speed</strong> (<kbd>F</kbd>): 1x, 2x or 4x, the same game only sooner; every session starts at 1x.
+<strong>Zoom</strong> (<kbd>Z</kbd>): the labyrinth at twice the size, centred on the party. If the game
+falls behind (a long freeze, 4x on a slow machine) the screen jumps to the true state instead of replaying
+old animations.</p>
+<h2 id="keys">Keys</h2>
+<p>Every key the game answers to, in the order the Help window lists them. The game keeps them in one
+table (<code>KeyBook.ROWS</code> in <code>game/ui/key_book.gd</code>, with each window's key in its entry in
+<code>WindowBook</code>), and a test presses every one.</p>
+<div class="table-wrap"><table>
+  <tr><th>Key</th><th>Does</th></tr>
+  <tr><td><kbd>H</kbd></td><td>Open or close the Help window (its button on the button bar does the same)</td></tr>
+  <tr><td><kbd>Esc</kbd></td><td>Close the front window</td></tr>
+  <tr><td><kbd>-</kbd> <kbd>+</kbd></td><td>Set the target a stage back or further (<kbd>=</kbd> and the keypad work too)</td></tr>
+  <tr><td><kbd>A</kbd></td><td>Auto on or off: go a stage further when the target has been held long enough</td></tr>
+  <tr><td><kbd>U</kbd></td><td>Open or close the Camp window, the camp upgrades and the heroes (or the Camp button on the button bar)</td></tr>
+  <tr><td><kbd>B</kbd></td><td>Auto-buy on or off, while the Camp window is the front window on its Upgrades tab</td></tr>
+  <tr><td><kbd>1</kbd> to <kbd>5</kbd></td><td>Buy that upgrade, while the Camp window is the front window on its Upgrades tab</td></tr>
+  <tr><td><kbd>1</kbd> to <kbd>3</kbd></td><td>Put a paragon point into Power, Toughness or Quickness, while a hero window on its Talents tab is the front window</td></tr>
+  <tr><td><kbd>Q</kbd> <kbd>E</kbd></td><td>Previous or next tab of the front window: a hero window's (Stats, Talents, Skills), the Tally window's (Damage, Healing, Taken) or the Camp window's (Upgrades, Heroes)</td></tr>
+  <tr><td><kbd>Tab</kbd></td><td>Open the next hero's window and bring it to the front; the others stay open</td></tr>
+  <tr><td><kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Close the front window, when it is a hero window</td></tr>
+  <tr><td><kbd>J</kbd></td><td>Open or close the Journal window</td></tr>
+  <tr><td><kbd>O</kbd></td><td>Open or close the Orders window, the party's orders</td></tr>
+  <tr><td><kbd>T</kbd></td><td>Open or close the Tally window, the party tally</td></tr>
+  <tr><td><kbd>L</kbd></td><td>Hide or show the stage list</td></tr>
+  <tr><td><kbd>W</kbd></td><td>Open or close the Map window, the area map (a click on the area's name does the same)</td></tr>
+  <tr><td><kbd>G</kbd></td><td>Hide or show the goals</td></tr>
+  <tr><td><kbd>Z</kbd></td><td>Zoom in to twice the size, or back out</td></tr>
+  <tr><td><kbd>F</kbd></td><td>Game speed: 1x, 2x, 4x, then back to 1x</td></tr>
+  <tr><td><kbd>M</kbd></td><td>Sound on or off</td></tr>
+  <tr><td><kbd>F11</kbd></td><td>Full screen on or off</td></tr>
+  <tr><td><kbd>F3</kbd></td><td>Show or hide the developer clock</td></tr>
+</table></div>
+<p>With the mouse: click a hero frame for its window, the area's name for the Map, a goal for where it is
+done, a stage on the stage list to make it the target, the ticker for the journal, and anything with a
+picture for its card. Rest the mouse on any part of the screen for 0.4 seconds and a small box explains it.</p>
+<h2 id="now">Where things stand</h2>
+<p>Everything on these pages works today on the <code>dev</code> branch unless it is marked
+<span class="tag planned">Planned</span>. <code>main</code> moves only when Zak has played a build of <code>dev</code> and promotes it. Work happens spec by spec (see <a href="technical.html#process">How
+work gets done</a>); the board is <code>specs/README.md</code>.</p>
+<div class="note"><p><strong>Not built yet</strong> <span class="tag planned">Planned</span>: drawings of the four classes found by luck
+and of their beasts, machines and totems; loot and equipment; the warren-town at the surface; music; a
+settings screen and a "new game" button; monsters with abilities of their own (only heroes and their
+summons have them).</p></div>
+<p>All the art is placeholder <span class="tag placeholder">Placeholder art</span>: the sprites are typed as text files by the code agents
+in a 32-colour palette, and Zak makes the characters. The pictures on the <a href="gallery.html">Pictures</a>
+page are the game's real current sprites.</p>
 
-<h3>What a fight looks like</h3>
-<ul>
-  <li><strong>Hits:</strong> a number pops out of whoever was hit: white on monsters, red on heroes, big
-  and gold with a <code>!</code> for a critical hit, which also shakes the screen a little. Heals are a
-  green <code>+N</code>.</li>
-  <li><strong>Deaths:</strong> a monster bursts into bits of its own colours; its coins bounce and fly to
-  the gold counter, its resource icons to theirs, and blue XP motes to each hero. A fallen hero topples
-  and lies there until the fight is won.</li>
-  <li><strong>Moves:</strong> every ability has a move the hero makes with its whole body: the Knight leaps
-  into a Shield Bash and spins a Whirlwind, the Rogue dashes through a Backstab and throws Fan of Knives,
-  the Mage lifts off the floor to cast and raises both arms to channel a Meteor, the Cleric bows its head
-  to pray. A passive that fires is a small hop or flick that does not stop what the hero is doing. The
-  blow still lands on the very tick the fight says. To see every move in a loop:
-  <code>godot --path . res://game/entities/character_demo.tscn</code>.</li>
-  <li><strong>Spells:</strong> a fireball flies with a flame trail and bursts, a meteor falls from above, an
-  ice shard flies and shatters, frost spreads along the floor, flakes fall for a blizzard, sparks jump from
-  enemy to enemy, a column of pale gold light stands on whoever is healed, a beam falls for a smite, knives
-  fan out. Fire is orange, frost pale blue, holy pale gold, shadow violet.</li>
-  <li><strong>Abilities:</strong> the ability's name rises over the fighter. An action's wind-up lights the
-  fighter yellow; a heavy blow throws a bigger flash; damage to many draws a ring; a push slides the pushed
-  back with a little dust; a revived hero stands up where it fell. A blow that misses says
-  <code>Miss</code>, and one a shield soaks up whole says <code>Blocked</code>.</li>
-  <li><strong>Level up:</strong> gold sparks and <code>LEVEL UP</code>. A stage turning safe shows
-  <code>MOSSY HOLLOW 3 STABLE</code>.</li>
-</ul>
-<p>Statuses show for exactly as long as they last:</p>
-<div class="table-wrap">
-<table>
-  <tr><th>Status</th><th>What it does</th><th>How it looks</th></tr>
-  <tr><td>Stunned</td><td>Cannot act</td><td>Stars circling the head; the sprite stands still</td></tr>
-  <tr><td>Taunting</td><td>Enemies in reach strike this fighter</td><td>A red <code>!</code> over it</td></tr>
-  <tr><td>Shielded</td><td>Soaks up damage</td><td>An outline that dims as the shield is used</td></tr>
-  <tr><td>Burning</td><td>Damage every second</td><td>An orange wash and motes; orange numbers</td></tr>
-  <tr><td>Bleeding</td><td>Damage every second</td><td>A red wash and motes; red numbers</td></tr>
-  <tr><td>Chilled</td><td>Frost damage every second</td><td>A pale blue wash and motes; pale blue numbers</td></tr>
-  <tr><td>Mending</td><td>Heals every second</td><td>Green motes rising</td></tr>
-  <tr><td>Hasted</td><td>Strikes faster</td><td>A small arrow up</td></tr>
-  <tr><td>Slowed</td><td>Strikes slower</td><td>A small arrow down</td></tr>
-  <tr><td>Mighty</td><td>Deals more damage</td><td>A bright sword</td></tr>
-  <tr><td>Weakened</td><td>Deals less damage</td><td>A broken sword</td></tr>
-  <tr><td>Marked</td><td>Takes more damage</td><td>A target</td></tr>
-  <tr><td>Nimble</td><td>Dodges half of all strikes</td><td>The sprite half faded</td></tr>
-  <tr><td>Untouchable</td><td>Cannot be hit</td><td>The sprite half faded</td></tr>
-</table>
-</div>
-<p>A hero's frame shows up to three status icons, and its tooltip names the hero's class and path and
-every status with the seconds left.</p>
-
-<h3>Help, speed and zoom</h3>
-<ul>
-  <li><strong>Help</strong> (<kbd>H</kbd> or its button on the button bar): the idea in five lines and
-  every key, in two columns.</li>
-  <li><strong>Speed</strong> (<kbd>F</kbd>): 1x, 2x or 4x. It is the same game, only sooner; every session
-  starts at 1x.</li>
-  <li><strong>Zoom</strong> (<kbd>Z</kbd>): the labyrinth at twice the size, centred on the party; the HUD
-  stays the same size.</li>
-</ul>
-
-<h2 id="code">6. How the code works</h2>
-<p>The code is in two halves that are kept strictly apart.</p>
-<div class="table-wrap">
-<table>
-  <tr><th>Half</th><th>Folder</th><th>Job</th></tr>
-  <tr>
-    <td><strong>Simulation</strong></td>
-    <td><code>sim/</code></td>
-    <td>Every rule of the game: movement, fights, abilities, areas, rest, rewards. Plain code with no
-    graphics, no clock and no global randomness, so it can run with no window at all.</td>
-  </tr>
-  <tr>
-    <td><strong>Game</strong></td>
-    <td><code>game/</code></td>
-    <td>Shows the simulation (sprites, effects, HUD) and passes the player's choices to it as commands.
-    Decides no rules.</td>
-  </tr>
-</table>
-</div>
-<h3>Time</h3>
-<p>The simulation moves in fixed ticks, ten per second of game time, and never asks what time it is. A
-driver measures real elapsed time and steps the simulation that many ticks, so the game keeps exact time
-when unfocused or minimised, and time missed while the game was closed is simply more ticks to work
-through. At 2x or 4x the driver steps two or four times as many ticks; if a frame has no time for the
-extra ones they are dropped, not saved up. Time away and saving always count real time at 1x.</p>
-<h3>Randomness</h3>
-<p>Every dice roll comes from a seeded stream (<code>SimRng</code>). The same seed gives the same run,
-which makes bugs repeatable and balance testable. Each system takes its own stream, so adding a resource
-roll never changes what combat rolls. Watching the game never changes it: a game on screen and the same
-seed run headless play out exactly alike.</p>
-<h3>Events</h3>
-<p>The simulation reports what happened as a list of events (a hit, a death, a status begun, an area
-opened). The screen draws from those events, in order, and not from the simulation's state at the end of
-the frame. That matters when many ticks arrive in one frame (4x speed, a hitch): the most common kind of
-bug in this project has been a view reading the live state too early.</p>
-<h3>Content as data</h3>
-<p>Classes, monsters, areas, abilities, talent trees, upgrades, resources, microskills, quests and gates are
-data files under <code>data/</code>, not code. Adding a monster means adding a file. Every data file is
-checked automatically. Today: 4 hero classes, 13 monsters and 4 guardians, 4 areas, 4 resources, 44
-abilities in 4 talent trees, 5 upgrades, 5 microskills, 5 quests and 4 gates.</p>
-<h3>Fights</h3>
-<p>A fight happens on a chamber floor, as a line. Heroes come in from one side in formation; monsters
-spread over the far half. Every tick, each fighter picks the nearest enemy (the cleric instead picks
-whoever is most hurt, if anyone is below 80% health), walks into range and attacks on a rhythm: a short
-wind-up, the strike, then a cooldown. Melee strikes land at once; spells, spit and heals fly as
-projectiles. Damage rolls 85% to 115%, crits double it, armour takes some off, and every hit does at least
-1. Monsters get 12% tougher for each level above the one they first appear at, and heroes grow per level.
-The fight ends when one side is all dead, or as a loss after 90 seconds.</p>
-<h3>Abilities</h3>
-<p>An ability is a file under <code>data/abilities/</code>. An <em>action</em> has a cooldown and a
-wind-up and replaces an ordinary strike when it is ready: it aims at the nearest, weakest or furthest
-enemy, the weakest ally or the fighter itself, and can wait for a condition (an ally or the fighter is low,
-enough enemies are up, an enemy is right next to it, the target is nearly dead). A <em>passive</em> fires
-when something happens: the fight starts, the fighter lands a hit or a crit, kills, is hit, falls below
-some health, loses an ally, or makes its Nth strike; it can have a chance and be once a fight. Either does
-one or more things: damage, healing, a push, standing a fallen ally back up, or a status. The same status
-again starts its time over and keeps the stronger; every status ends with the fight. No monster has an
-ability yet.</p>
-<h3>Art, text and sound</h3>
-<p>Every sprite is typed, not painted: a small text file (<code>.px</code>) where each character is one
-pixel, using only the 32 colours of the master palette (<code>assets/style/palette.txt</code>). A tool
-bakes each into an image, and a lint refuses art that breaks the rules. Characters come in parts (body,
-head, arm, weapon) that the game moves in code: they breathe, bob as they walk, draw back before they
-strike, flinch when hit, hop on a kill, cheer a won fight, make each ability's move and collapse when they
-die. Guardians are drawn 64x64, twice a hero's height. All
-text uses Colony's own pixel fonts, typed the same way: the small one in the world's pixels, and a
-taller, more readable one (with a bold) on the UI layer. The 16 sound effects are baked from text recipes
-(<code>.sfx</code>). The rules are in
-<a href="https://github.com/zakpruitt/colony/blob/main/docs/style-bible.md"><code>docs/style-bible.md</code></a>.
-All of it is placeholder: Zak makes the characters.</p>
-<h3>Saving</h3>
-<p>A save keeps the party's <em>progress</em>, not the exact moment: the seed, the time played, the gold
-and resources, each hero's class, level, XP, talents and paragon points, the area the party is in, each
-area's safe and furthest stage, the open areas and beaten guardians, the target, the Auto and auto-buy
-switches, the orders and each upgrade's rank. Loading stands the party up fresh at its last safe stage, as
-after a wipe. The shape of the stages is not in the save: a save from before the stages wound comes back
-on winding ones with all of its progress. Older saves are brought forward (the save is at version 12, and also holds the benched heroes and
-the artifacts found); a damaged or unknown one is
-refused rather than guessed at. The file is written whole or not at all, and the save before it is kept as
-a backup. It lives at <code>%APPDATA%\Godot\app_userdata\Colony\colony.save</code>; delete it and
-<code>colony.save.bak</code> to start over. Tests, screenshots and headless runs never touch it.</p>
-<p>The technical version of this section is
-<a href="https://github.com/zakpruitt/colony/blob/main/docs/architecture.md"><code>docs/architecture.md</code></a>.</p>
-
-<h2 id="commands">7. Dev commands</h2>
-<p>Run from the <code>colony</code> folder.</p>
-<div class="table-wrap">
-<table>
-  <tr><th>To</th><th>Run</th></tr>
-  <tr><td>Play the game</td><td><code>godot --path .</code></td></tr>
-  <tr><td>Open the editor</td><td><code>godot -e --path .</code></td></tr>
-  <tr><td>Watch the showcase: every moment of the game, labelled, in about ninety seconds (it never touches your save)</td><td><code>godot --path . res://game/dev/showcase.tscn</code></td></tr>
-  <tr><td>Run every check (what CI runs; fifteen to twenty minutes here, about five in CI's five jobs)</td><td><code>python tools/dev.py check</code></td></tr>
-  <tr><td>Run only some check steps</td><td><code>python tools/dev.py check --only=compile,tests</code></td></tr>
-  <tr><td>Run every check step but some (CI's fifth job leaves out the tests)</td><td><code>python tools/dev.py check --skip=tests</code></td></tr>
-  <tr><td>Run the tests</td><td><code>python tools/dev.py test</code></td></tr>
-  <tr><td>Run tests from one file</td><td><code>python tools/dev.py test --only=test_sim_rng</code></td></tr>
-  <tr><td>Run one of four parts of the tests, as one CI job does</td><td><code>python tools/dev.py test --shard=1/4</code></td></tr>
-  <tr><td>Format the code</td><td><code>python tools/dev.py format</code></td></tr>
-  <tr><td>Rebuild the import cache</td><td><code>python tools/dev.py import</code></td></tr>
-  <tr><td>Run the game with no window and print what happened as numbers</td><td><code>python tools/dev.py sim --seed=1 --minutes=60</code></td></tr>
-  <tr><td>The same on the stages the game plays (three floors, ladders, a route that doubles back); without <code>--winding</code> it runs the old single-floor stages, which the game no longer makes. With it the summary also counts the caches opened (<code>caches_opened</code>)</td><td><code>python tools/dev.py sim --seed=1 --minutes=60 --winding</code></td></tr>
-  <tr><td>Screenshot the running game into <code>.shots/</code>: the whole window, world and UI layer, at 1280x720</td><td><code>python tools/dev.py shot --name=look --seconds=5</code></td></tr>
-  <tr><td>The same, as a 1920x1080 window shows it (the UI's smallest room, 960x540)</td><td><code>python tools/dev.py shot --name=look --ui-room=960x540</code></td></tr>
-  <tr><td>Bake sprites from their text files</td><td><code>python tools/art.py bake</code></td></tr>
-  <tr><td>Check the art against the style rules</td><td><code>python tools/art.py lint</code></td></tr>
-  <tr><td>Bake the sound effects from their recipes</td><td><code>python tools/sfx.py bake</code></td></tr>
-  <tr><td>Check the sounds</td><td><code>python tools/sfx.py lint</code></td></tr>
-  <tr><td>See every sprite (the gallery)</td><td><code>godot --path . res://game/art/gallery.tscn</code></td></tr>
-  <tr><td>Watch the cast demo (every character breathing, walking, attacking, hit and dying)</td><td><code>godot --path . res://game/entities/character_demo.tscn</code></td></tr>
-  <tr><td>See the fonts: the UI font, its bold and the old pixel font</td><td><code>godot --path . res://game/ui/font_specimen.tscn</code></td></tr>
-  <tr><td>See every picture (abilities by class, upgrades, paragon, skills) in all four states, with a burst and a banner</td><td><code>godot --path . res://game/ui/picture_specimen.tscn</code></td></tr>
-</table>
-</div>
-<h3>Options of the headless run</h3>
-<div class="table-wrap">
-<table>
-  <tr><th>Option</th><th>Does</th></tr>
-  <tr><td><code>--seed=N</code>, <code>--minutes=M</code></td><td>Which labyrinth, and how much game time</td></tr>
-  <tr><td><code>--buy-upgrades</code></td><td>Buys the cheapest upgrade the party can pay for, whenever it can</td></tr>
-  <tr><td><code>--spend-talents</code></td><td>Spends talent points (trunk, then the first path) and paragon points (into Power)</td></tr>
-  <tr><td><code>--area=claypits</code></td><td>Sends the party to that area at the start, opening it for the run. Without it the run stays in Mossy Hollow: it never travels by itself.</td></tr>
-  <tr><td><code>--target-depth=3</code></td><td>Sets that target stage at the start</td></tr>
-  <tr><td><code>--stable-seconds=120</code></td><td>Makes every stage safe after that long</td></tr>
-  <tr><td><code>--timeline</code></td><td>Adds when each first happened: level 2, level 5, stage 2, stage 5, the first affordable upgrade, the first guardian met and beaten</td></tr>
-</table>
-</div>
-<p>The summary lists where the party ended, each area's safe and furthest stage, the open areas, gold,
-resources, each hero's level and talents, each upgrade's rank, kills by monster, fights won and lost, and
-wipes.</p>
-<h3>What the check does</h3>
-<div class="table-wrap">
-<table>
-  <tr><th>Step</th><th>Fails when</th></tr>
-  <tr><td><code>format</code></td><td>Code is not formatted, or breaks a lint rule</td></tr>
-  <tr><td><code>boundary</code></td><td>Something in <code>sim/</code> uses graphics, a clock or global randomness</td></tr>
-  <tr><td><code>harness</code></td><td>A test that writes files does not clean up after its last test, a script has no <code>.uid</code> file committed beside it, a comment names a spec or tells history, a commit on the branch carries an attribution line or a session link, or a test helper is copied into a third test file instead of shared from <code>tests/support/</code> (names that are really different helpers are listed in <code>tools/local_test_helpers.json</code>). It also fails when the code breaks one of three written rules (only the key table reads a key's repeat flag, a label's colour is set through one helper, every test script builds on the shared test base), naming the file and line, or when one of four files grows past its own limit (<code>expedition.gd</code>, <code>combat_effects.gd</code>, <code>showcase.gd</code> and the HUD's public methods). It warns, without failing, of a file or class close to the lint's limits</td></tr>
-  <tr><td><code>art</code></td><td>A sprite breaks the style rules or is out of date with its text file; or a sound is missing, out of date, longer than 1.2 s or too loud</td></tr>
-  <tr><td><code>compile</code></td><td>Any script has an error or a warning (warnings count as errors)</td></tr>
-  <tr><td><code>tools</code></td><td>A tool test that runs Godot fails: the headless sim runs and the real screenshots</td></tr>
-  <tr><td><code>tests</code></td><td>Any test fails</td></tr>
-  <tr><td><code>data</code></td><td>Any data file does not load or reports a problem</td></tr>
-  <tr><td><code>boot</code></td><td>The game prints an error while starting</td></tr>
-</table>
-</div>
-<p>It first says which commit it checks and whether there are uncommitted changes, and ends with <code>check: PASS</code> or names the step that failed. CI runs the same steps as five jobs side by side: the tests in four parts, everything else in the fifth. Requirements: Godot 4.7.2 and Python
-on the PATH, plus <code>uv</code> (or <code>pip install gdtoolkit==4.5.0</code>) for the format step.</p>
-
-<h2 id="folders">8. Where things live</h2>
-<div class="table-wrap">
-<table>
-  <tr><th>Folder</th><th>Holds</th></tr>
-  <tr><td><code>sim/</code></td><td>The simulation: the game's rules</td></tr>
-  <tr><td><code>game/</code></td><td>Scenes, sprites, effects, the HUD</td></tr>
-  <tr><td><code>data/</code></td><td>Classes, monsters, areas, abilities, talent trees, upgrades, resources, microskills, quests and gates as data files</td></tr>
-  <tr><td><code>assets/</code></td><td>Sprites (text files and the images baked from them), the palette, the font, audio</td></tr>
-  <tr><td><code>tests/</code></td><td>Automated tests</td></tr>
-  <tr><td><code>tools/</code></td><td><code>dev.py</code>, <code>art.py</code>, <code>sfx.py</code> and their helpers</td></tr>
-  <tr><td><code>specs/</code></td><td>One folder per spec, plus the board</td></tr>
-  <tr><td><code>docs/</code></td><td>The design, the architecture, the style bible, this wiki</td></tr>
-  <tr><td><code>.claude/</code></td><td>The agents and skills that build the game</td></tr>
-</table>
-</div>
-
-<h2 id="process">9. How work gets done</h2>
-<p>Colony is built spec-first. A spec says what a piece of the game must do and how we will know it does.</p>
-<ol>
-  <li><strong>Draft.</strong> Zak and the lead Claude session write the spec together. A spec the lead writes
-  alone from Zak's direction is marked <em>provisional</em> until Zak has read it or played the result.</li>
-  <li><strong>Build.</strong> An implementer agent builds exactly that spec in its own copy of the repo,
-  tests first, and opens a pull request into <code>dev</code>.</li>
-  <li><strong>Review.</strong> CI runs the check, and a separate reviewer agent, told nothing about how the
-  build went, compares the spec with the code and tries to break the tests.</li>
-  <li><strong>Land.</strong> The lead merges it into <code>dev</code> as one commit and marks the spec landed.</li>
-  <li><strong>Playtest.</strong> Zak plays <code>dev</code>. <code>main</code> moves only when he promotes it.</li>
-</ol>
-<p>The board and the full process are in
-<a href="https://github.com/zakpruitt/colony/blob/main/specs/README.md"><code>specs/README.md</code></a>.</p>
-
-<h2 id="status">10. Status</h2>
-<div class="table-wrap">
-<table>
-  <tr><th>Milestone</th><th>Delivers</th><th>State</th></tr>
-  <tr><td>M0</td><td>Harness, project skeleton, the simulation clock, the art tools and style bible, the pixel font</td><td><span class="tag built">Built</span></td></tr>
-  <tr><td>M1</td><td>The labyrinth: generation and drawing</td><td><span class="tag built">Built</span></td></tr>
-  <tr><td>M2</td><td>Heroes and monsters that move and fight on their own</td><td><span class="tag built">Built</span></td></tr>
-  <tr><td>M3</td><td>XP, gold, the fallback after a wipe, saving, camp upgrades, guardians, auto-buy</td><td><span class="tag built">Built</span>; loot <span class="tag planned">Planned</span></td></tr>
-  <tr><td>M4</td><td>The party of four, the HUD, the camp upgrades, the hero sheet, orders, quests and microskills</td><td><span class="tag built">Built</span>; the roster and choosing the party <span class="tag built">Built</span>, on <code>dev</code></td></tr>
-  <tr><td>M5</td><td>Time away, light and ambient life, combat effects, sound, the journal, goals, the stage list, help, game speed, the tally, the defeat note</td><td><span class="tag built">Built</span>; music <span class="tag planned">Planned</span></td></tr>
-  <tr><td>M6</td><td>Areas, the map, zones on screen, resources, abilities, talent trees and paragon</td><td><span class="tag built">Built</span>, on <code>dev</code>, waiting for Zak's playtest</td></tr>
-  <tr><td>UI overhaul</td><td>A sharp UI layer over the world with a readable font; windows you can drag, stack and close (Help, the Journal, the Orders, the Camp, the Map, the Tally, the hero windows and the away report); the frame of the screen (place panel, countdown, purse, boss bar, hero frames); and the goals, the stage list, the ticker, the note after a defeat and the catching-up bar</td><td><span class="tag built">Built</span>, on <code>dev</code></td></tr>
-</table>
-</div>
-<p>Everything from spec 002 on is provisional until Zak has played it. Nothing of this round is on
-<code>main</code>.</p>
-
-<footer>This page is <code>docs/wiki/index.html</code>. It is updated in the same pull request as the feature it describes.</footer>
-
+<aside class="built-by"><h2 class="small" id="built-by">Built by these specs</h2>
+  <p>Each landed on <code>dev</code> as one pull request; the spec says what was asked and its "As built" what was made. The board is <code>specs/README.md</code>.</p>
+  <ul class="specs">
+    <li>019 Progress while you were away</li>
+    <li>030 Help, tooltips and live health</li>
+    <li>032 Game speed</li>
+    <li>037 Goals</li>
+    <li>041 After a defeat</li>
+    <li>045 The party tally</li>
+    <li>053 The area map</li>
+    <li>058 A sharp UI layer, a readable font and windows</li>
+    <li>059 The Camp window, the area map and the tally as windows</li>
+    <li>061 The frame of the screen on the sharp layer</li>
+    <li>062 Goals, the stage list and the news on the sharp layer</li>
+    <li>066 The run's milestones, announced</li>
+    <li>067 Opens at a size you can read</li>
+    <li>068 A button bar that says what it opens</li>
+    <li>074 One list of windows, one list of keys</li>
+  </ul>
+</aside>
+<nav class="pager" aria-label="Next and previous page"><span></span><a href="loop.html">The loop &rarr;</a></nav>
+<footer>This page is <code>docs/wiki/index.html</code>, part of Colony's wiki. Every number on it was read from the
+code and data on <code>dev</code>; when a change makes it untrue, the same pull request fixes it.</footer>
 </main>
 </body>
 </html>
