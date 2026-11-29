@@ -29,6 +29,15 @@ base; `check`'s `harness` step fails on one under `tests/unit` or `tests/accepta
 | `run_ticks(simulation, ticks)`, `ticks_in(seconds)`, `_of_kind(events, kind)` | ticks with their events; seconds as ticks; the events of a kind |
 | `LIMIT_TICKS`, `LIMIT_TICKS_10_MIN`, `_5_MIN`, `_3_MIN`, `_90_S` | ceilings for a loop that waits on the simulation |
 
+A new class's tests (specs 117 to 120) share `ColonyTest`'s class helpers: `stand_in`, `_check_paths_win`
+and `_path_win_seconds` (the path fight), `_unseen_standing_in` and `_full_party` (every ability seen), each
+taking the place the class goes down in (`MAGE_PLACE`, or `CLERIC_PLACE` for a healer). Their built-battle
+helpers are not shared, and `_with_ally`, `_run_to_use`, `_strength` and `_lasted` already have two copies
+(`test_117` to `test_119`): a fifth class's test that copies one again fails `harness`. Move the helpers you
+need into `talent_tree_test_base.gd` (your spec's **Paths** must list it and the files losing their copy), or
+write ones of a different shape (`test_120` reads statuses from the fighters and durations from
+`STATUS_BEGAN`'s amount, which is the status's ticks).
+
 ## Then a fixture (`tests/support/`)
 
 A test that builds more than the simulation extends a fixture instead, which brings the build and the frame:

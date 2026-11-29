@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 4
+does = 4
+scale = 1
+status = 13
+seconds = 8.0
+amount = 0.5
+
+[resource]
+script = ExtResource("1")
+id = &"restless_dead"
+display_name = "Restless Dead"
+description = "As a fight starts, cold spirits gather: every enemy is chilled for 8 s."
+move = &"flourish"
+kind = 1
+effects = Array[ExtResource("2")]([SubResource("effect_1")])
+trigger = 0
