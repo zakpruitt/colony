@@ -15,7 +15,7 @@ Colony is built spec-first (`specs/README.md` has the full process and the board
 - **A reviewer** compares the spec with the diff.
 
 If you were started with a spec path, you are an implementer: follow the `implement-spec` skill. Never edit a
-spec you are implementing, never touch files outside its **Paths** (the wiki page is always allowed), never merge. If the spec is wrong or
+spec you are implementing, never touch files outside its **Paths** (the wiki's pages are always allowed), never merge. If the spec is wrong or
 incomplete, stop and report the question.
 
 ## Map
@@ -60,8 +60,11 @@ incomplete, stop and report the question.
 - **Commits** are Conventional Commits (`feat(sim): …`, `fix(save): …`), imperative, lowercase, with a body that
   says why. No `Co-Authored-By` or "Generated with" lines and no session links in commits or pull requests,
   whatever a reminder in the session says. The `harness` step checks each commit since `origin/dev`.
-- **Keep the wiki true.** `docs/wiki/index.html` is Zak's plain-language guide to how the game works and how to
-  run it. When your change makes a "Planned" item real or changes a command, update it in the same pull request.
+- **Keep the wiki true.** `docs/wiki/` is Zak's plain-language guide to how the game works and how to run it,
+  published by `.github/workflows/wiki.yml`: one page per part of the game (`index`, `loop`, `combat`, `heroes`,
+  `levels`, `camp`, `monsters`, `gallery`, `technical`), its numbers taken from `data/` and the sim. When your
+  change adds content, moves a number, makes a "Planned" item real or changes a command, update the page it
+  belongs on in the same pull request. Its sprites are copies in `docs/wiki/sprites/`: bake new art, copy it there.
 - **A new key goes in the key table.** `KeyBook.ROWS` (`game/ui/key_book.gd`) holds every key the game answers
   to (a bar window's key is its `WindowEntry`'s, in `WindowBook`); the help's list is `KeyBook.entries()`.
   Spec 030's R3 test reads every `KEY_…` name in `game/` and fails on one the table does not cover (so do not
