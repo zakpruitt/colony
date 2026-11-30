@@ -65,3 +65,6 @@ request so the reviewer reads the same spec the lane built.
   `game/ui/windows/window_book.gd`) and `tests/acceptance/test_030_help_and_hints.gd` (the key's case in
   `_check_entry`) in Paths: the help panel lists every key the game handles and that test fails for one
   that is missing. Lane 033 stopped on this.
+- **A spec whose code asks `World.catching_up()`** (anything that must stand still in a stall) must list
+  `tests/acceptance/test_076_one_pool_for_effects.gd` in Paths: its `CLEARING` list names every function
+  allowed to make that call. Specs 132 and 134 both stopped a lane on it.
