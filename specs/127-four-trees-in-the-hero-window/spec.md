@@ -39,8 +39,8 @@ For a hero whose class lists abilities, in place of the Talents tab's three pane
 - **R7.** It fits. In the UI's smallest room (960x540) and at 1280x720 every name is whole (none cut,
   none over its neighbour) for a class whose ability and augment names are up to 16 characters, and the
   window is no taller than the Talents tab makes it today.
-- **R8.** A hero of a class with paths has the Talents tab exactly as today: `test_064`, `test_084` and
-  `test_111` pass unedited.
+- **R8.** A hero of a class with paths has the Talents tab exactly as today: `test_055`, `test_060`,
+  `test_064` and `test_111` pass unedited.
 
 ## Interfaces
 
@@ -82,7 +82,7 @@ test put on the shared fixture (`tests/support/`), not copied.
 | R5 | `test_r5_a_card_says_what_a_node_is_and_needs` | The hover card of an open, a closed-by-ability and a closed-by-augment node |
 | R6 | `test_r6_points_reset_and_paragon` | The points label counts down; Reset gives the nodes back for its price; with 23 taken at level 25 a paragon cell takes a point |
 | R7 | `test_r7_it_fits_both_rooms` | At both rooms: no label wider than its column, no two rows overlap, the window's height no more than a path hero's |
-| R8 | none | The three named tests, unedited, in the check |
+| R8 | none | The four named tests, unedited, in the check |
 
 For Zak's playtest: shots of the tab at both rooms from a throwaway scene with the made-up class
 (the lane looks at them and says what it saw); whether a column reads as a tree.
