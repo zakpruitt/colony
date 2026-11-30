@@ -8,8 +8,8 @@ extends RefCounted
 ## the battle tick (the first step is tick 1).
 ##
 ## Two things happen without an event, and the view must not wait for one:
-## [br]- When the battle ends, wind-ups still pending and projectiles still in
-## flight are dropped.
+## [br]- When the battle ends, wind-ups still pending, projectiles still in
+## flight and effects still waiting to land ([BattleEchoes]) are dropped.
 ## [br]- When a target dies, every wind-up aimed at it is cancelled at once.
 ##
 ## Abilities follow [BattleAbilities], statuses [BattleStatuses] and summons [BattleSummons]: a
@@ -43,6 +43,8 @@ var summons: Array[Combatant] = []
 ## The id the next summon tries first; [BattleSummons] moves it on, round from the last to the
 ## first.
 var next_summon_id: int = FIRST_SUMMON_ID
+## The effects waiting to land again, in the order they were laid ([BattleEchoes]).
+var echoes: Array[BattleEchoes.Echo] = []
 
 var _left: float
 var _right: float
@@ -105,6 +107,8 @@ func step() -> void:
 	if tick == 1:
 		BattleAbilities.fight_starts(self)
 	BattleStatuses.pulse(self)
+	if not echoes.is_empty():
+		BattleEchoes.pulse(self)
 	if not summons.is_empty():
 		BattleSummons.pulse(self)
 	_land_projectiles()
@@ -118,9 +122,11 @@ func step() -> void:
 		end()
 
 
-## Ends every summon in the fight (SUMMON_ENDED) and every status (STATUS_ENDED). The battle does
-## this as it ends; whatever stops a fight early (the expedition's time limit) calls it too.
+## Ends every summon in the fight (SUMMON_ENDED) and every status (STATUS_ENDED), and drops every
+## effect still waiting to land. The battle does this as it ends; whatever stops a fight early (the
+## expedition's time limit) calls it too.
 func end() -> void:
+	BattleEchoes.clear(self)
 	if not summons.is_empty():
 		BattleSummons.end_all(self, BattleSummons.Ended.FIGHT_ENDED)
 	for c: Combatant in _fighters:

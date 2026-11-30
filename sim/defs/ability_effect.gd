@@ -11,6 +11,9 @@ enum Lands {
 	ALLIES,  ## every ally, the fighter too; within [member radius] of the fighter if above 0
 	ENEMIES,  ## every enemy; within [member radius] of the fighter if above 0
 	NEAREST_ENEMY,  ## the enemy nearest the fighter, as an ordinary strike would choose it
+	## everyone of the target's side within [member radius] of where the target stood when the
+	## ability landed, found anew at each landing; the place stays where it was
+	GROUND,
 }
 
 ## What the effect does to each receiver.
@@ -102,6 +105,18 @@ const IN_POINTS: Array[Status] = [
 @export var summon: SummonDef
 @export var count: int = 1
 @export var summon_cap: int = 1
+## Seconds after its ability lands that the effect first lands. An action's only.
+@export var delay: float = 0.0
+## How many times the effect lands in all, the first at [member delay]. An action's only.
+@export var repeats: int = 1
+## Seconds between one landing and the next, when [member repeats] is above 1.
+@export var every: float = 0.0
+
+
+## True if this effect does not simply land once on fighters as its ability lands: it waits,
+## repeats or lands on the floor ([BattleEchoes] lands it).
+func comes_later() -> bool:
+	return delay > 0.0 or repeats > 1 or lands == Lands.GROUND
 
 
 ## True if this effect helps whoever it lands on; false if it hurts them.
@@ -119,6 +134,7 @@ func validate() -> PackedStringArray:
 	var problems := PackedStringArray()
 	if radius < 0.0:
 		problems.append("radius %s is negative" % radius)
+	problems.append_array(_timing_problems())
 	match does:
 		Does.DAMAGE:
 			if multiplier <= 0.0:
@@ -153,6 +169,24 @@ func validate() -> PackedStringArray:
 		Does.SUMMON:
 			problems.append_array(_damage_only())
 			problems.append_array(_summon_problems())
+	return problems
+
+
+## The problems of when and where the effect lands: its delay, its repeats and the floor.
+func _timing_problems() -> PackedStringArray:
+	var problems := PackedStringArray()
+	if delay < 0.0:
+		problems.append("delay %s is negative" % delay)
+	if repeats < 1:
+		problems.append("repeats %d is below 1" % repeats)
+	if repeats > 1 and every <= 0.0:
+		problems.append("it repeats, but every %s is not above 0" % every)
+	if lands == Lands.GROUND and radius <= 0.0:
+		problems.append("it lands on the floor, but radius %s is not above 0" % radius)
+	if comes_later() and (does == Does.SUMMON or does == Does.REVIVE):
+		problems.append("a summon or a revive lands at once, never later or on the floor")
+	if comes_later() and on_strike:
+		problems.append("a multiplied strike lands with the strike, never later or on the floor")
 	return problems
 
 

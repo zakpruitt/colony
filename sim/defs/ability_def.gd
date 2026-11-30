@@ -180,6 +180,8 @@ func _effect_problems(effect: AbilityEffect, where: String) -> PackedStringArray
 		problems.append("%s: %s" % [where, problem])
 	if effect.on_strike and not _strikes():
 		problems.append("%s: only a passive on a strike can multiply it" % where)
+	if effect.comes_later() and not is_action():
+		problems.append("%s: only an action's effect waits, repeats or lands on the floor" % where)
 	var side: String = _side_problem(effect)
 	if not side.is_empty():
 		problems.append("%s: %s" % [where, side])
@@ -274,8 +276,14 @@ func _passive_problems() -> PackedStringArray:
 
 ## Why [param effect] could never land on anyone it would make sense on, or "".
 func _side_problem(effect: AbilityEffect) -> String:
+	# A floor effect lands on the target's side, where the target stood.
 	var on_target: bool = (
-		effect.lands in [AbilityEffect.Lands.TARGET, AbilityEffect.Lands.AROUND_TARGET]
+		effect.lands
+		in [
+			AbilityEffect.Lands.TARGET,
+			AbilityEffect.Lands.AROUND_TARGET,
+			AbilityEffect.Lands.GROUND
+		]
 	)
 	var target_is_dead: bool = not is_action() and trigger in [Trigger.KILLS, Trigger.ALLY_DIES]
 	if effect.does == AbilityEffect.Does.SUMMON:
