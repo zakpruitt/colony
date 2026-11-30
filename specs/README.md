@@ -205,7 +205,8 @@ changes the game's systems and is its own round, to be designed with him before 
 | 131 | [The rim light on a Deepglow hero](131-the-rim-light/spec.md) (each figure's outline lifted in its class colour, top edges in the cave's light, made once per class and area; the frame pictures get it too): landed on dev, [#130](https://github.com/zakpruitt/colony/pull/130), provisional | 130 |
 | then | Darker caves in each area's colours: to write, with the tiles | 131 |
 | 132 | [Trailing cloth on the heroes](132-trailing-cloth/spec.md) (a ribbon of its colour behind each hero, a short chain that lags and waves): in-progress, provisional | 131 |
-| then | Each class's moving material; each class's idle extras (the drone, the pet, notes and sparks): to write | 132 |
+| 133 | [The moving materials of the eight classes](133-moving-materials/spec.md) (molten, starlight, blood, gilt, leaf, sound, data, spirit smoke, on a hero's lit pixels and its ribbon): provisional, starts when 132 lands | 132 |
+| then | Each class's idle extras (the drone, the pet, notes and sparks, eye blinks): to write | 133 |
 | then | Monsters, an area a lane, each with moves written for it; a hidden monster's halo must not show through the veil (the glow picture has no veil in it): to write | the heroes |
 | then | Tiles and backdrops; props, camp and quest objects; loot and hit effects; the HUD and windows: to write | the heroes |
 | last | The master palette, the outline rule and every old sheet go; the style bible and the wiki's sprites follow: to write | all of them |
