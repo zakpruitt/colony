@@ -375,7 +375,7 @@ func test_r4_the_tally_follows() -> void:
 	assert_true(_swap(main, RECRUIT, KNIGHT), "the swap is made")
 	main.hud.advance(STEP)
 	assert_eq(_tally_names(main), _names_of(sim.party.heroes), "the rows are the four")
-	assert_eq(tally.portraits[0].texture, main.hud.icon(&"knight"), "drawn as the Knight")
+	assert_eq(tally.portraits[0].texture, HeroPortrait.of(&"knight"), "drawn as the Knight")
 	assert_eq(_row_of(main, recruit), "Test Recruit 0 0%", "the recruit starts the fight at 0")
 	tally.set_span(Tally.Span.SESSION)
 	main.hud.advance(STEP)
@@ -435,13 +435,13 @@ func test_r6_drawn_as_it_looks() -> void:
 		return
 	assert_eq(sprite._sheet, PixelSheet.load_sheet(KNIGHT_SHEET), "the Knight's sheet")
 	var frame: HeroFrameView = _frame_of(main, recruit)
-	assert_eq(frame.icon.texture, main.hud.icon(&"knight"), "the Knight's picture on its frame")
+	assert_eq(frame.icon.texture, HeroPortrait.of(&"knight"), "the Knight's picture on its frame")
 	assert_eq(frame.name_label.text, "Test Recruit", "under its own name")
 	var shown: HeroWindow = _open(main, recruit, HeroWindow.Page.STATS)
-	assert_eq(shown.portrait.texture, main.hud.icon(&"knight"), "and in its window")
+	assert_eq(shown.portrait.texture, HeroPortrait.of(&"knight"), "and in its window")
 	assert_string_starts_with(shown.line(&"class"), "Test Recruit")
 	assert_eq(shown.title, "Test Recruit", "its window's title")
-	assert_eq(main.hud.tally.portraits[0].texture, main.hud.icon(&"knight"), "and the tally")
+	assert_eq(main.hud.tally.portraits[0].texture, HeroPortrait.of(&"knight"), "and the tally")
 	assert_eq(_tally_names(main)[0], "Test Recruit", "under its name")
 	_check_bench_picture(main)
 
@@ -453,8 +453,8 @@ func _check_bench_picture(main: Main) -> void:
 	assert_true(_swap(main, KNIGHT, RECRUIT), "swapped back")
 	windows.open_hero(RECRUIT)
 	var bench: HeroWindow = windows.window_of(RECRUIT)
-	assert_eq(bench.portrait.texture if bench != null else null, main.hud.icon(&"knight"))
-	assert_eq(windows.window_of(knight.id).portrait.texture, main.hud.icon(&"knight"))
+	assert_eq(bench.portrait.texture if bench != null else null, HeroPortrait.of(&"knight"))
+	assert_eq(windows.window_of(knight.id).portrait.texture, HeroPortrait.of(&"knight"))
 
 
 # --- R7 ------------------------------------------------------------------------

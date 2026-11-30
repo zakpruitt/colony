@@ -167,7 +167,9 @@ func test_r1_tally_panel() -> void:
 	for i: int in heroes.size():
 		var who: String = heroes[i].def().display_name
 		assert_true(rows[i + 1].begins_with(who + " "), "row %d is the %s: %s" % [i, who, rows])
-		assert_eq(tally.portraits[i].texture, _hud.icon(heroes[i].class_id), "%s's portrait" % who)
+		assert_eq(
+			tally.portraits[i].texture, HeroPortrait.of(heroes[i].class_id), "%s's portrait" % who
+		)
 		assert_eq(
 			tally.portraits[i].texture, _hud.frames[i].icon.texture, "as frame %d shows it" % i
 		)

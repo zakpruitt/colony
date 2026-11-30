@@ -193,7 +193,10 @@ func refresh(hero: Hero, delta: float) -> void:
 	var part: StringName = &"skull" if _dead else _class_id
 	if part != _icon_part:
 		_icon_part = part
-		icon.texture = _hud.icon(part) if _hud != null else null
+		if _dead:
+			icon.texture = _hud.icon(part) if _hud != null else null
+		else:
+			icon.texture = HeroPortrait.of(part)
 	_refresh_marker(hero, delta)
 	_refresh_statuses()
 	var level_colour: StringName = &"yellow"

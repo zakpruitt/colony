@@ -83,7 +83,7 @@ func test_r2_the_header() -> void:
 	knight.set_talents([] as Array[StringName])
 	var shown: HeroWindow = _open(main, knight, HeroWindow.Page.STATS)
 	await _frames()
-	var icon: Texture2D = main.hud.icon(&"knight")
+	var icon: Texture2D = HeroPortrait.of(&"knight")
 	assert_eq(shown.portrait.texture, icon, "the class portrait")
 	assert_eq(shown.portrait.size, Vector2(icon.get_size()) * 2.0, "at twice the size")
 	assert_eq(shown.line(&"class"), "Knight", "the class")

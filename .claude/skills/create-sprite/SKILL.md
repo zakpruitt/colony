@@ -138,6 +138,15 @@ var shoulder: Vector2i = sheet.part_pivot(&"arm")   # the declared pivot, or the
 var hero: CharacterSprite = CharacterSprite.for_hero(&"knight")   # composed and animated in code
 ```
 
+The rig turns the whole body about the sheet's pivot, so feet that reach far either side of it sink
+through the floor in a lean (a heavy swing turns the body about 0.3 rad at 1.15x wide: a foot 5 pixels
+out sinks 2), and a staff that stands on the floor at rest goes through it when the arm swings down. A
+Deepglow figure is lifted by what its lowest pixel would sink (`CharacterSprite._tip_lift`, from each
+part's convex hull); a master-palette sheet is not, so keep its feet within about 3 pixels of the pivot
+and its weapon off the floor row, or test it as spec 130's R4 test does (`_lowest_pixel`, every pixel of
+every part, not only the feet: a feet-only check missed the Cleric's staff sinking 5).
+`python tools/art.py bake` takes one `.px` path, or none for every source; a folder fails.
+
 A canvas_item shader on a sprite must not sample the texture again: in a Godot 4 `fragment()`, `COLOR`
 already holds the texture's colour times modulate. `texture(TEXTURE, UV) * COLOR` squares every colour and
 drives the sprite off the palette, darker. Work from `COLOR` (see `game/entities/flash.gdshader`). To

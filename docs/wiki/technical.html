@@ -66,7 +66,7 @@ swap). Everything else the view needs it reads.</p>
 piece of UI is on a sharper layer above it, in UI pixels (at least 960 by 540), themed by one
 <code>UiTheme</code>. Input stays in world coordinates.</p>
 <p>What glows has a soft halo. A second picture of the world, through the same camera, holds only what glows:
-every passing effect but its words and numbers, and every character drawn from a Deepglow sheet (none yet).
+every passing effect but its words and numbers, and every character drawn from a Deepglow sheet (the eight heroes).
 It is blurred twice, narrow (about 2 world pixels) and wide (about 9), and both are added over the world in
 the same frame, under the HUD and the UI layer, at strengths 0.9 and 1.0 (<code>WorldGlow</code>). A Deepglow
 character is drawn over the cave's darkness, so the cave never dims its one colour, and under the black of
@@ -161,8 +161,8 @@ window by itself. New <em>kinds</em> of thing need code, and the code that holds
   <li><strong>The picture sheet is full.</strong> The showcase's specimen of every class's pictures had its
   gaps narrowed to fit the eighth class; a ninth needs a new layout.</li>
   <li><strong>Four area looks.</strong> A fifth area works but looks like the first until it is given a look.</li>
-  <li><strong>Borrowed bodies.</strong> Four of eight classes, and every summon, are drawn with someone
-  else's sprite.</li>
+  <li><strong>Borrowed bodies.</strong> Every summon (beasts, machines, totems) is drawn with the placeholder
+  sprite; every class has its own.</li>
   <li><strong>The button bar is boxed in</strong> by its neighbours: at 960x540 it can be no wider than 317 UI
   pixels, so a seventh window's button needs room found first.</li>
   <li><strong>The late game is hot.</strong> A fight at depth sends dozens of events a frame; anything per

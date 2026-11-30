@@ -26,7 +26,7 @@ const FIELDS: Dictionary = {
 	"recruit_gold": 800,
 	"recruit_resource": &"old_bones",
 	"recruit_resource_count": 30,
-	"looks_like": &"knight",
+	"looks_like": &"",
 }
 ## "Three paths of five": each path's name, its summary and its five nodes.
 const TINKER_PATHS: Array = [
@@ -59,7 +59,7 @@ const MACHINES: Dictionary = {
 }
 ## The picture checks of spec 063, run by its own test script.
 const T063 = preload("res://tests/acceptance/test_063_pictures_and_the_moment.gd")
-const KNIGHT_SHEET: String = CharacterSprite.HEROES_DIR + "/knight.png"
+const TINKER_SHEET: String = CharacterSprite.HEROES_DIR + "/tinker.png"
 const PLACEHOLDER_SHEET: String = CharacterSprite.SUMMONS_DIR + "/placeholder.png"
 ## The Mage's id, and the id the recruited Tinker is given (one past the four).
 const MAGE_ID: int = 3
@@ -178,7 +178,7 @@ func test_r1_the_class_as_data() -> void:
 		assert_eq(var_to_str(got), var_to_str(value), "the Tinker's %s" % field)
 	assert_eq(def.microskills, [&"lockpicker"] as Array[StringName], "it learns Lockpicker")
 	assert_eq(def.microskill_levels, [3] as Array[int], "at level 3")
-	assert_eq(def.look(), &"knight", "drawn as the Knight")
+	assert_eq(def.look(), &"tinker", "drawn as itself")
 	assert_eq(def.validate(), PackedStringArray(), "it validates")
 	assert_eq(def.max_health + 13 * def.health_per_level, 141, "141 health at level 14")
 	assert_eq(def.damage + 13 * def.damage_per_level, 32, "32 damage at level 14")
@@ -739,18 +739,18 @@ func test_r7_on_screen() -> void:
 		return
 	assert_eq(tinker.class_id, TINKER, "a Tinker")
 	assert_eq(sim.party.heroes[MAGE_PLACE], tinker, "in the Mage's place")
-	# Drawn as the Knight, under its own name.
+	# Drawn as itself, from its own sheet, under its own name.
 	var sprite: CharacterSprite = main.world.character(TINKER_ID)
 	assert_not_null(sprite, "a sprite")
 	if sprite != null:
-		assert_eq(sprite._sheet, PixelSheet.load_sheet(KNIGHT_SHEET), "the Knight's sheet")
+		assert_eq(sprite._sheet, PixelSheet.load_sheet(TINKER_SHEET), "its own sheet")
 	var frame: HeroFrameView = _frame_of(main, tinker)
-	assert_eq(frame.icon.texture, main.hud.icon(&"knight"), "the Knight's picture on its frame")
+	assert_eq(frame.icon.texture, HeroPortrait.of(&"tinker"), "its own picture on its frame")
 	assert_eq(frame.name_label.text, "Tinker", "under its own name")
 	var shown: HeroWindow = _open(main, tinker, HeroWindow.Page.STATS)
-	assert_eq(shown.portrait.texture, main.hud.icon(&"knight"), "and in its window")
+	assert_eq(shown.portrait.texture, HeroPortrait.of(&"tinker"), "and in its window")
 	assert_eq(shown.title, "Tinker", "its window's title")
-	# The tally: its bar orange over brick, its picture the Knight's.
+	# The tally: its bar orange over brick, its picture its own.
 	var tally: TallyWindow = main.hud.tally
 	main.hud.advance(STEP)
 	var bar: Array = TallyWindow.CLASS_BARS.get(TINKER, [])
@@ -764,7 +764,7 @@ func test_r7_on_screen() -> void:
 	if line >= 0:
 		assert_eq(tally.bars[line].fill, &"orange", "its bar in the tally")
 		assert_eq(tally.bars[line].shade, &"brick", "over brick")
-		assert_eq(tally.portraits[line].texture, main.hud.icon(&"knight"), "the Knight's picture")
+		assert_eq(tally.portraits[line].texture, HeroPortrait.of(&"tinker"), "its own picture")
 	_check_machine_drawn(main)
 	_check_showcase_machines()
 	_check_tinker_specimen()

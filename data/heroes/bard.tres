@@ -26,4 +26,4 @@ artifact_chance = 0.06
 recruit_gold = 500
 recruit_resource = &"clay"
 recruit_resource_count = 25
-looks_like = &"cleric"
+looks_like = &""

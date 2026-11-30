@@ -67,7 +67,7 @@ static func opaque(texture: AtlasTexture) -> Rect2i:
 	var key: String = "%s %s" % [texture.atlas.resource_path, region]
 	if _regions.has(key):
 		return _regions[key]
-	var image: Image = _image_of(texture.atlas)
+	var image: Image = image_of(texture.atlas)
 	var low := Vector2i(region.size)
 	var high := Vector2i(-1, -1)
 	if image != null:
@@ -197,7 +197,8 @@ static func _widest(a: Vector2, b: Vector2) -> Vector2:
 	return Vector2(minf(a.x, b.x), maxf(a.y, b.y))
 
 
-static func _image_of(sheet: Texture2D) -> Image:
+## The pixels of baked sheet [param sheet], readable, or null when they cannot be read.
+static func image_of(sheet: Texture2D) -> Image:
 	var image: Image = sheet.get_image()
 	if image == null or image.is_empty():
 		image = Image.load_from_file(ProjectSettings.globalize_path(sheet.resource_path))

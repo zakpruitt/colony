@@ -1,6 +1,6 @@
 class_name CharacterDemo
 extends Node2D
-## Shows the whole cast (the four heroes, every monster and the guardians) cycling together
+## Shows the whole cast (the eight heroes, every monster and the guardians) cycling together
 ## through idle, walk, melee attack, ranged attack, hit and death, then reappearing: heroes
 ## facing right, monsters facing left, at 2x with their names, and once more below at their real
 ## size. The guardians stand at the end of the monster rows at
@@ -11,7 +11,9 @@ extends Node2D
 ##      --seconds=0.7 --count=10
 ## The cycle is timed so those ten shots catch a wind-up, its strike, and the white flash of a hit.
 
-const HEROES: Array[StringName] = [&"knight", &"rogue", &"mage", &"cleric"]
+const HEROES: Array[StringName] = [
+	&"knight", &"rogue", &"mage", &"cleric", &"ranger", &"bard", &"tinker", &"witch_doctor"
+]
 ## Every monster, by the depth it first appears at: the loam band's on the first row, the deeper
 ## bands' on the second.
 const MONSTERS: Array[StringName] = [
@@ -53,9 +55,11 @@ const ZOOM: float = 2.0
 const HERO_FLOOR: float = 84.0
 const MONSTER_FLOORS: Array[float] = [174.0, 264.0]
 const REAL_SIZE_FLOOR: float = 344.0
-const HERO_SPACING: float = 104.0
+## The first zoomed hero's place across, clear of the knight playing every move at the left.
+const HERO_LEFT: float = 132.0
+const HERO_SPACING: float = 66.0
 const MONSTER_SPACING: float = 70.0
-const REAL_SIZE_SPACING: float = 36.0
+const REAL_SIZE_SPACING: float = 30.0
 const FONT_SIZE: int = 8
 const SCREEN: Vector2 = Vector2(640, 360)
 
@@ -153,7 +157,7 @@ func _advance_moves(delta: float) -> void:
 	_move_label.text = "move: %s" % String(move).replace("_", " ")
 
 
-## The characters in the named rows: the four heroes, then every monster.
+## The characters in the named rows: the eight heroes, then every monster.
 func characters() -> Array[CharacterSprite]:
 	return _cast
 
@@ -241,8 +245,7 @@ func _cast_ids() -> Array[StringName]:
 ## floors below, MONSTERS_PER_ROW to a row.
 func _zoomed_spot(index: int) -> Vector2:
 	if index < HEROES.size():
-		var left: float = (SCREEN.x - (HEROES.size() - 1) * HERO_SPACING) / 2.0
-		return Vector2(roundf(left + index * HERO_SPACING), HERO_FLOOR)
+		return Vector2(roundf(HERO_LEFT + index * HERO_SPACING), HERO_FLOOR)
 	var monster: int = index - HEROES.size()
 	var row: int = monster / MONSTERS_PER_ROW
 	var column: int = monster % MONSTERS_PER_ROW

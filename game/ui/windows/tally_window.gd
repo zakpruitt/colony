@@ -450,9 +450,8 @@ func _build() -> void:
 	_fight_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_fight_label.custom_minimum_size = Vector2(WIDTH, 2 * UiText.LINE_HEIGHT)
 	add_child(_fight_label)
-	var icons: PixelSheet = PixelSheet.load_sheet(HudFrame.ICONS_PATH)
 	for hero: Hero in _simulation.party.heroes:
-		_build_hero(hero, icons)
+		_build_hero(hero)
 	for hero: Hero in _simulation.party.heroes:
 		var line: Label = UiText.label("", &"green")
 		line.name = "Quests%d" % hero.id
@@ -489,14 +488,13 @@ func _button_row(row_name: String) -> HBoxContainer:
 ## Each row shows the hero now going down at its place: its portrait, name and bar's colours.
 func _follow_party() -> void:
 	var heroes: Array[Hero] = _simulation.party.heroes
-	var icons: PixelSheet = PixelSheet.load_sheet(HudFrame.ICONS_PATH)
 	for i: int in mini(heroes.size(), _row_ids.size()):
 		var hero: Hero = heroes[i]
 		if _row_ids[i] == hero.id:
 			continue
 		_row_ids[i] = hero.id
 		hero_lines[i].name = "Hero%d" % hero.id
-		portraits[i].texture = _portrait(hero, icons)
+		portraits[i].texture = _portrait(hero)
 		_names[i].text = hero.def().display_name
 		var colours: Array = _bar_colours(hero)
 		bars[i].fill = colours[0]
@@ -506,10 +504,9 @@ func _follow_party() -> void:
 		_refresh()
 
 
-## The picture of [param hero]'s row: the class it looks like, from [param icons].
-static func _portrait(hero: Hero, icons: PixelSheet) -> Texture2D:
-	var part: StringName = hero.def().look()
-	return icons.part(part) if icons != null and icons.has_part(part) else null
+## The picture of [param hero]'s row: the class it looks like.
+static func _portrait(hero: Hero) -> Texture2D:
+	return HeroPortrait.of(hero.def().look())
 
 
 ## A press on row [param row]'s line opens the line of the hero now in it.
@@ -519,7 +516,7 @@ func _open_row(row: int) -> void:
 
 
 ## Hero [param hero]'s line, clickable, and the box its abilities open in under it.
-func _build_hero(hero: Hero, icons: PixelSheet) -> void:
+func _build_hero(hero: Hero) -> void:
 	var line := HeroLine.new()
 	line.name = "Hero%d" % hero.id
 	line.pressed.connect(_open_row.bind(hero_lines.size()))
@@ -535,7 +532,7 @@ func _build_hero(hero: Hero, icons: PixelSheet) -> void:
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	portrait.custom_minimum_size = PORTRAIT
-	portrait.texture = _portrait(hero, icons)
+	portrait.texture = _portrait(hero)
 	row.add_child(portrait)
 	portraits.append(portrait)
 	var column := VBoxContainer.new()

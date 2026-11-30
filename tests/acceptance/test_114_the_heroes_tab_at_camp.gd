@@ -226,11 +226,12 @@ func test_r2_the_four_and_the_bench() -> void:
 	)
 	assert_eq(_card_ids(tab.bench_cards), _hero_ids(sim.party.bench), "the bench, by id")
 	assert_eq(_card_ids(tab.bench_cards), [RECRUIT] as Array[int], "the recruit at camp")
-	var sheet: PixelSheet = PixelSheet.load_sheet(HudFrame.ICONS_PATH)
 	for card: RosterCard in tab.field_cards + tab.bench_cards:
 		var hero: Hero = sim.party.hero(card.hero_id)
 		var what: String = "card %d" % hero.id
-		assert_eq(card.picture.texture_normal, sheet.part(hero.def().look()), "%s picture" % what)
+		assert_eq(
+			card.picture.texture_normal, HeroPortrait.of(hero.def().look()), "%s picture" % what
+		)
 		assert_eq(card.title_label.text, HeroTalentsTab.title(hero), "%s title" % what)
 		assert_string_contains(card.title_label.text, hero.def().display_name, "%s class" % what)
 		assert_eq(card.level_label.text, "Level %d" % hero.level, "%s level" % what)

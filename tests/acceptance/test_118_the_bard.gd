@@ -26,7 +26,7 @@ const FIELDS: Dictionary = {
 	"recruit_gold": 500,
 	"recruit_resource": &"clay",
 	"recruit_resource_count": 25,
-	"looks_like": &"cleric",
+	"looks_like": &"",
 }
 ## "Three paths of five": each path's name, its summary and its five nodes.
 const BARD_PATHS: Array = [
@@ -49,7 +49,7 @@ const BARD_PATHS: Array = [
 const BARD_COLOURS: Array[StringName] = [&"orange", &"blue", &"pink"]
 ## The picture checks of spec 063, run by its own test script.
 const T063 = preload("res://tests/acceptance/test_063_pictures_and_the_moment.gd")
-const CLERIC_SHEET: String = CharacterSprite.HEROES_DIR + "/cleric.png"
+const BARD_SHEET: String = CharacterSprite.HEROES_DIR + "/bard.png"
 ## The Mage's id, and the id the recruited Bard is given (one past the four).
 const MAGE_ID: int = 3
 const BARD_ID: int = 5
@@ -158,7 +158,7 @@ func test_r1_the_class_as_data() -> void:
 		assert_eq(var_to_str(got), var_to_str(value), "the Bard's %s" % field)
 	assert_eq(def.microskills, [&"runereader"] as Array[StringName], "it learns Runereader")
 	assert_eq(def.microskill_levels, [4] as Array[int], "at level 4")
-	assert_eq(def.look(), &"cleric", "drawn as the Cleric")
+	assert_eq(def.look(), &"bard", "drawn as itself")
 	assert_eq(def.validate(), PackedStringArray(), "it validates")
 	assert_eq(def.max_health + 13 * def.health_per_level, 169, "169 health at level 14")
 	assert_eq(def.damage + 13 * def.damage_per_level, 17, "17 damage at level 14")
@@ -565,18 +565,18 @@ func test_r7_on_screen() -> void:
 		return
 	assert_eq(bard.class_id, BARD, "a Bard")
 	assert_eq(sim.party.heroes[MAGE_PLACE], bard, "in the Mage's place")
-	# Drawn as the Cleric, under its own name.
+	# Drawn as itself, from its own sheet, under its own name.
 	var sprite: CharacterSprite = main.world.character(BARD_ID)
 	assert_not_null(sprite, "a sprite")
 	if sprite != null:
-		assert_eq(sprite._sheet, PixelSheet.load_sheet(CLERIC_SHEET), "the Cleric's sheet")
+		assert_eq(sprite._sheet, PixelSheet.load_sheet(BARD_SHEET), "its own sheet")
 	var frame: HeroFrameView = _frame_of(main, bard)
-	assert_eq(frame.icon.texture, main.hud.icon(&"cleric"), "the Cleric's picture on its frame")
+	assert_eq(frame.icon.texture, HeroPortrait.of(&"bard"), "its own picture on its frame")
 	assert_eq(frame.name_label.text, "Bard", "under its own name")
 	var shown: HeroWindow = _open(main, bard, HeroWindow.Page.STATS)
-	assert_eq(shown.portrait.texture, main.hud.icon(&"cleric"), "and in its window")
+	assert_eq(shown.portrait.texture, HeroPortrait.of(&"bard"), "and in its window")
 	assert_eq(shown.title, "Bard", "its window's title")
-	# The tally: its bar pink over plum, its picture the Cleric's.
+	# The tally: its bar pink over plum, its picture its own.
 	var tally: TallyWindow = main.hud.tally
 	main.hud.advance(STEP)
 	var bar: Array = TallyWindow.CLASS_BARS.get(BARD, [])
@@ -590,7 +590,7 @@ func test_r7_on_screen() -> void:
 	if line >= 0:
 		assert_eq(tally.bars[line].fill, &"pink", "its bar in the tally")
 		assert_eq(tally.bars[line].shade, &"plum", "over plum")
-		assert_eq(tally.portraits[line].texture, main.hud.icon(&"cleric"), "the Cleric's picture")
+		assert_eq(tally.portraits[line].texture, HeroPortrait.of(&"bard"), "its own picture")
 	_check_showcase_songs()
 	_check_bard_specimen()
 

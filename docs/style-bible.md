@@ -48,13 +48,15 @@ has sizes of its own and no outline (see "Deepglow sheets" below).
 
 ## Characters in parts
 
-- A character is drawn as separate parts on one shared canvas (for a hero: `body`, `head`, `arm`, `weapon`),
-  and the game moves the parts in code (bob, swing, recoil). Parts are drawn in file order, later on top.
+- A character is drawn as separate parts on one shared canvas (for a hero: `body`, `head`, `weapon`, `arm`,
+  the hand over the grip), and the game moves the parts in code (bob, swing, recoil). Parts are drawn in file
+  order, later on top. A part the rig has no motion for (a hero's `cape`, `pet` or `drone`) stands where the
+  sheet puts it and moves only as the body does: it leans, squashes, mirrors, flashes and falls with it.
 - Every part keeps its position on the full canvas, so stacking the parts unmoved gives the whole sprite.
 - Parts overlap where they meet (a head sits over the top of the body, an arm over the shoulder) so no gap
   opens when one rotates.
 - The pivot is the pixel on the ground at the feet's centre, by default the bottom centre of the canvas
-  (`16,31` for a hero). The sprite stands and turns around it.
+  (`15,31` for the Deepglow heroes, whose figures are placed for it). The sprite stands and turns around it.
 - A part may name its own pivot, the joint it turns around: `[arm] pivot=18,16` (the shoulder). A part with
   none turns around the sprite's pivot. A pivot outside the canvas is a lint failure. **(lint)**
 - Put the pivot where the part joins the rest: the neck for a head, the shoulder for an arm, the hand's grip
@@ -72,14 +74,14 @@ Each character has its own main colour, so the party and the monsters read apart
 
 | Character | Category | Main colour | Parts |
 |---|---|---|---|
-| `knight` | `hero` | `steel`, with a `red` cape and plume | body, head, arm, weapon (sword) |
-| `rogue` | `hero` | `plum` hood and cloak, `clay` leather | body, head, arm, weapon (dagger) |
-| `mage` | `hero` | `navy` and `blue` robe and hat, `cyan` orb | body, head, arm, weapon (staff) |
-| `cleric` | `hero` | `silver` hood and robe over `amber` vestments | body, head, arm, weapon (mace) |
-| `ranger` | `hero` | None of its own yet: drawn as the `rogue` (`looks_like`), its tally bar `forest` over `pine`; its beasts are the summons' `placeholder` | (the rogue's) |
-| `bard` | `hero` | None of its own yet: drawn as the `cleric` (`looks_like`), its tally bar `pink` over `plum` | (the cleric's) |
-| `tinker` | `hero` | None of its own yet: drawn as the `knight` (`looks_like`), its tally bar `orange` over `brick`; its machines are the summons' `placeholder` | (the knight's) |
-| `witch_doctor` | `hero` | None of its own yet: drawn as the `mage` (`looks_like`), its tally bar `tan` over `clay`; its totems are the summons' `placeholder` | (the mage's) |
+| `knight` | `hero` | Deepglow: black, `knight` orange | body, head, weapon (sword), arm |
+| `rogue` | `hero` | Deepglow: black, `rogue` red | cape, body, head, weapon (dagger), arm |
+| `mage` | `hero` | Deepglow: black, `mage` blue | body, head, weapon (staff), arm |
+| `cleric` | `hero` | Deepglow: black, `cleric` gold | body, head, weapon, arm |
+| `ranger` | `hero` | Deepglow: black, `ranger` green, its tally bar `forest` over `pine`; its beasts are the summons' `placeholder` | cape, body, head, weapon, arm, pet |
+| `bard` | `hero` | Deepglow: black, `bard` pink, its tally bar `pink` over `plum` | body, head, weapon, arm |
+| `tinker` | `hero` | Deepglow: black, `tinker` teal, its tally bar `orange` over `brick`; its machines are the summons' `placeholder` | body, head, weapon, arm, drone |
+| `witch_doctor` | `hero` | Deepglow: black, `witch_doctor` violet, its tally bar `tan` over `clay`; its totems are the summons' `placeholder` | body, head, weapon, arm |
 | `slime` | `monster_small` | `green` | body, eyes |
 | `cave_bat` | `monster_small` | `slate` fur, `plum` wings | wing_back, body, wing |
 | `skeleton` | `monster_small` | `sand` bone, rusty `copper` sword | body, head, arm, weapon |
@@ -519,9 +521,10 @@ pieces above now, and they stay for their colours and marks.
   XP is `cyan`/`blue` on `ink`. Bars ease to a new value over about 0.3 s, never jump.
 - **Text.** Captions in `steel`, values in `white` or `silver`, levels and the target in `yellow`. Big
   numbers (the depth, the gold) are the font at 2x with a 2-pixel shadow. Dim things are `slate`.
-- **Icons** are 16x16 parts of `assets/sprites/ui/hud_icons.px` (category `ui`): a portrait per hero class,
-  cropped from the hero's own head and body, a `skull` for a fallen hero and a `coin`. A new class needs a
-  portrait part named for its id.
+- **Icons** are 16x16: a class's picture is cut from its hero sheet by `HeroPortrait.of` (the parts laid
+  over one another, the square round the head, moved to keep every pixel of the class's colour), so a new
+  class needs no picture of its own. `assets/sprites/ui/hud_icons.px` (category `ui`) holds the `skull` for a
+  fallen hero and the `coin`; its four class portraits are no longer read.
 - **Resource icons** (spec 052) are 8x8 parts of `assets/sprites/ui/resource_icons.px` (category `ui`), one
   named for each resource's id: a `cyan` glowing mushroom on a `silver` stalk (glowcaps), a `sand`-to-`umber`
   lump (clay), two crossed `white`/`silver` bones (old bones) and a coal burning `yellow` to `crimson`
@@ -606,8 +609,8 @@ The knight, `assets/sprites/heroes/knight.px`, is the reference sprite.
 The Deepglow look (black figures, one bright colour each, no ink outline) is written as a **Deepglow
 sheet**: a `.px` file whose header says `palette = deepglow`. Its colours come from a second list,
 `assets/style/deepglow.txt` (`<hex> <name>` on each line, every name and every hex different), not from the
-master palette, and the sheet names the colour of each symbol it draws with. No sheet in the game is one yet;
-the art lanes of the Deepglow round write them.
+master palette, and the sheet names the colour of each symbol it draws with. The eight hero sheets are
+Deepglow sheets (spec 130); the art lanes of the Deepglow round write the rest.
 
 - The header holds one `colour <symbol> = <name>` line for each symbol the grid uses. A symbol is one
   printable character other than `.` (still transparent) and a space; a name is one from `deepglow.txt`. A
