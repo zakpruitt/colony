@@ -632,6 +632,13 @@ with `flora(id)`. So **a new hero class or area adds its lines to `deepglow.txt`
 A class or area missing a line is an error naming it, and every colour asked for it is magenta, so it shows at
 once (spec 122's tests check every class and area in `data/`).
 
+Effects drawn by the game itself take their colours from the same tones. The plain look of an effect
+that comes later (`LaterEffects`, spec 128) lays its floor mark in the user's class `_dim` and brightens
+it to `_hot` for a moment at each landing; its ring is the class colour and its flash on a fighter `_hot`.
+A summon's or a monster's uses the area's light (`<area>_light`, `_dim`, `_hot`) instead. A mark is a
+two-pixel line on the floor with a dotted row above it and a short post at each end; nothing in it is
+faded but its going.
+
 The mock-ups draw with `#` for `fill` (`0b0a14`), `+` for `mid` (`1a1a2e`), and per class `o` for its colour,
 `O` and `E` for its `_hot` tint and `m` for its `_dim` one. Rows from a mock-up go in as they are, placed at
 their offset on the canvas. The worked example is the knight's head from the Deepglow class sheet, its eleven
