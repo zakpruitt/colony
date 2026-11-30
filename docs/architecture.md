@@ -711,7 +711,8 @@ answer by `AbilityTree` or by the path rules; `Hero`, `Expedition` (`TALENT_POIN
 over), so its ranks read 0. It saves as any hero: its nodes in the order taken as `talents`, its `used`
 (which may hold its first ability) and its paragon; `TalentSave.check` replays the nodes and refuses an id
 that is not one of the class's, a repeat, an augment before its ability or before the augment it needs,
-and more nodes than the level pays for. The save version stays 12: a save holding a class's old talents
+and more nodes than the level pays for, and its paragon spent may not pass `TalentRules.paragon_at` (a
+class with paths keeps the looser "level less 14" that older saves need). The save version stays 12: a save holding a class's old talents
 after it moved over is refused. `TalentSpender` takes the first `open` node on each point. The hero
 window's Talents tab shows an empty tree for such a hero until its own view comes.
 

@@ -35,6 +35,7 @@ func _take_out() -> void:
 		return
 	_added = false
 	_put_content(Content.Kind.HEROES, CLASS, null)
+	_put_content(Content.Kind.TALENTS, CLASS, null)
 	for id: StringName in FOUR:
 		_put_content(Content.Kind.ABILITIES, id, null)
 
@@ -191,6 +192,9 @@ func test_r2_it_fights_with_its_loadout() -> void:
 	assert_not_null(shown, "the hero window is open")
 	assert_eq(main.simulation.party.hero(hero.id).class_id, CLASS, "for the four-ability hero")
 	await get_tree().process_frame
+	main.hud.hero_windows.close_all()
+	await get_tree().process_frame
+	assert_false(main.hud.hero_windows.is_open(hero.id), "and closes again")
 
 
 # --- R3 ------------------------------------------------------------------------
@@ -256,6 +260,13 @@ func test_r5_no_path_ranks() -> void:
 	raise_party(sim, 6)
 	var hero: Hero = _four(sim)
 	hero.set_talents([SECOND, THIRD] as Array[StringName])
+	# A class part way over: a talent tree under its id still lists its abilities in a path.
+	var tree: TalentTreeDef = _tree(&"knight").duplicate() as TalentTreeDef
+	tree.class_id = CLASS
+	var path: SkillPathDef = tree.paths[0].duplicate() as SkillPathDef
+	path.nodes = [FIRST, SECOND, THIRD, FOURTH, _node(FIRST, &"a")] as Array[StringName]
+	tree.paths = [path, tree.paths[1], tree.paths[2]] as Array[SkillPathDef]
+	_put_content(Content.Kind.TALENTS, CLASS, tree)
 	var knight: Hero = sim.party.heroes[0]
 	assert_eq(knight.class_id, &"knight", "a knight beside it")
 	knight.set_talents([_tree(&"knight").paths[0].nodes[0]] as Array[StringName])
@@ -274,11 +285,13 @@ func test_r5_no_path_ranks() -> void:
 		return won[0] >= 3
 	assert_true(step_until(sim, collect, LIMIT_TICKS_5_MIN), "three fights won")
 	assert_true(used.has(FIRST) or used.has(SECOND) or used.has(THIRD), "it used its abilities")
-	for event: SimEvent in ranked:
-		assert_ne(event.source_id, hero.id, "no rank for the four-ability hero")
-	for path: int in TalentTreeDef.PATH_COUNT:
-		assert_eq(hero.ranks.xp(path), 0, "no path XP in path %d" % path)
-		assert_eq(hero.ranks.rank(path, _tree(&"knight")), 0, "rank 0 in path %d" % path)
+	var its_ranks: Array[SimEvent] = ranked.filter(
+		func(event: SimEvent) -> bool: return event.source_id == hero.id
+	)
+	assert_eq(its_ranks.size(), 0, "no PATH_RANKED for the four-ability hero")
+	for index: int in TalentTreeDef.PATH_COUNT:
+		assert_eq(hero.ranks.xp(index), 0, "no path XP in path %d" % index)
+		assert_eq(hero.ranks.rank(index, tree), 0, "rank 0 in path %d" % index)
 	assert_gt(knight.ranks.xp(0), 0, "the knight still gains path XP")
 
 
@@ -364,6 +377,18 @@ func test_r7_it_saves_and_loads_and_a_bad_save_is_refused() -> void:
 			_holds_problem(problems, [where, case[2] as String]), "%s: %s" % [case, problems]
 		)
 		assert_null(Simulation.from_save(broken), "refused: %s" % [case[0]])
+	# Paragon spent before its class pays any: level 20 earns none.
+	var early: Dictionary = _through_json(data)
+	var early_hero: Dictionary = early["heroes"][PLACE]
+	early_hero["level"] = 20
+	early_hero["xp"] = Hero.xp_for_level(20)
+	early_hero["paragon"] = {"power": 5}
+	var paragon_problems: PackedStringArray = Simulation.save_problems(early)
+	var paragon_where: String = "heroes[%d].paragon" % PLACE
+	assert_true(
+		_holds_problem(paragon_problems, [paragon_where, "level 20 earns 0"]), str(paragon_problems)
+	)
+	assert_null(Simulation.from_save(early), "refused: paragon at level 20")
 
 
 # --- R8 ------------------------------------------------------------------------

@@ -81,7 +81,7 @@ static func check(
 	if lists_abilities and usable is Array:
 		usable = (usable as Array) + [String(class_def.abilities[0])]
 	_check_used(problems, saved.get("used"), usable, where + ".used")
-	_check_paragon(problems, saved.get("paragon"), level, where + ".paragon")
+	_check_paragon(problems, saved.get("paragon"), class_def, level, where + ".paragon")
 
 
 ## Version 6 had gold training: version 7 drops each hero's ranks, gives back the gold they cost
@@ -280,8 +280,10 @@ static func _check_used(
 			seen[id as String] = true
 
 
+## A class that lists abilities may have spent what [method TalentRules.paragon_at] gives; any
+## other up to [constant _PARAGON_SAVED_AFTER] levels' worth, as older saves allowed.
 static func _check_paragon(
-	problems: PackedStringArray, value: Variant, level: int, where: String
+	problems: PackedStringArray, value: Variant, class_def: HeroClassDef, level: int, where: String
 ) -> void:
 	if not (value is Dictionary):
 		problems.append("%s: missing or not a dictionary of points" % where)
@@ -303,6 +305,8 @@ static func _check_paragon(
 		else:
 			spent += SaveChecks.whole(points[key])
 	var most: int = maxi(level - _PARAGON_SAVED_AFTER, 0)
+	if class_def != null and not class_def.abilities.is_empty():
+		most = TalentRules.paragon_at(class_def, level)
 	if level > 0 and spent > most:
 		problems.append(
 			(
