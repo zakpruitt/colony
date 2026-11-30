@@ -50,6 +50,7 @@ static func lay(
 	)
 	laid.ability_id = ability.id
 	laid.x = _centre(battle, echo, effect)
+	laid.radius = _size(effect)
 	if wait == 0:
 		_land(battle, echo)
 	if echo.left > 0:
@@ -94,6 +95,7 @@ static func _land(battle: Battle, echo: Echo) -> void:
 	var landed: SimEvent = battle.record(SimEvent.Kind.EFFECT_LANDED, echo.user.id, echo.index)
 	landed.ability_id = echo.ability.id
 	landed.x = _centre(battle, echo, effect)
+	landed.radius = _size(effect)
 	BattleAbilities.land(
 		battle, echo.user, echo.ability, effect, echo.target, echo.chain, echo.place
 	)
@@ -112,6 +114,15 @@ static func _centre(battle: Battle, echo: Echo, effect: AbilityEffect) -> float:
 			if nearest != null:
 				return nearest.x
 	return echo.user.x
+
+
+## How far [param effect] reaches from its centre, in tiles: 0 for one that lands on a single
+## fighter.
+static func _size(effect: AbilityEffect) -> float:
+	match effect.lands:
+		AbilityEffect.Lands.TARGET, AbilityEffect.Lands.SELF, AbilityEffect.Lands.NEAREST_ENEMY:
+			return 0.0
+	return effect.radius
 
 
 ## True if [param c] is alive and still in the fight.

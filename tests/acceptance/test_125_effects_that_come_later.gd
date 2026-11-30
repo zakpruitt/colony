@@ -50,10 +50,17 @@ func _receivers_of(events: Array[SimEvent]) -> Array[int]:
 	return found
 
 
-## Checks [param ability] has a problem and [param sound], the same without the mistake, none.
-func _refused_not_sound(sound: AbilityDef, ability: AbilityDef, words: String) -> void:
+## Checks [param sound] has no problem and [param ability], the same with the mistake
+## [param words] names, has one that says [param problem].
+func _refused_not_sound(
+	sound: AbilityDef, ability: AbilityDef, words: String, problem: String
+) -> void:
 	assert_eq(sound.validate(), PackedStringArray(), "%s: without it, sound" % words)
-	assert_false(ability.validate().is_empty(), "%s is refused" % words)
+	var found: PackedStringArray = ability.validate()
+	var named: bool = false
+	for line: String in found:
+		named = named or line.contains(problem)
+	assert_true(named, "%s is refused as %s: %s" % [words, problem, found])
 
 
 # --- R1 ------------------------------------------------------------------------
@@ -253,14 +260,42 @@ func test_r6_the_view_is_told() -> void:
 		assert_eq(laid[0].target_id, 1, "the effect's index")
 		assert_almost_eq(laid[0].x, place, 0.0001, "the place")
 		assert_eq(laid[0].amount, 6, "its life: to the last landing, six ticks")
+		assert_almost_eq(laid[0].radius, 1.0, 0.0001, "its size")
 		assert_gt(events.find(laid[0]), events.find(_used(events, &"later")[0]), "after the use")
 	var landings: Array[SimEvent] = _of(events, SimEvent.Kind.EFFECT_LANDED)
 	assert_eq(_ticks(landings), [landed + 3, landed + 6], "one EFFECT_LANDED for each landing")
 	for e: SimEvent in landings:
 		assert_eq([e.source_id, e.ability_id, e.target_id], [HERO, &"later", 1], "same names")
 		assert_almost_eq(e.x, place, 0.0001, "the same place")
+		assert_almost_eq(e.radius, 1.0, 0.0001, "the same size")
 		var next: SimEvent = events[events.find(e) + 1]
 		assert_eq([next.kind, next.tick], [SimEvent.Kind.HIT, e.tick], "the HIT follows it")
+
+
+func test_r6_the_events_carry_the_size_the_fighter_has() -> void:
+	var timing: Dictionary = {"delay": 0.3}
+	var stored: AbilityEffect = _blow("GROUND", timing.merged({"radius": 1.0}))
+	var single: AbilityEffect = _blow("TARGET", timing.merged({"radius": 2.0}))
+	var added: AbilityEffect = _blow("ENEMIES", timing.merged({"radius": 3.0}))
+	var wider := AugmentDef.new()
+	wider.id = &"wider"
+	wider.adds.assign([added])
+	wider.widens = 0.5
+	var ability: AbilityDef = _action(&"later", [stored, single])
+	ability.augments.assign([wider])
+	var held: AbilityDef = ability.augmented([&"wider"] as Array[StringName])
+	var hero: Combatant = _give(_hero(HERO, STILL), [held])
+	var events: Array[SimEvent] = _run(_battle([hero], [_dummy(FOE)]), 10)
+	var sizes: Dictionary[int, float] = {0: 1.5, 1: 0.0, 2: 3.5}
+	var laid: Array[SimEvent] = _of(events, SimEvent.Kind.EFFECT_LAID)
+	var landings: Array[SimEvent] = _of(events, SimEvent.Kind.EFFECT_LANDED)
+	assert_eq(_targets(laid), [0, 1, 2], "each effect laid, the added one too")
+	assert_eq(_targets(landings), [0, 1, 2], "and each landed")
+	for e: SimEvent in laid + landings:
+		var kind: String = SimEvent.Kind.keys()[e.kind]
+		var size: float = sizes[e.target_id]
+		assert_almost_eq(e.radius, size, 0.0001, "%s %d: radius %s" % [kind, e.target_id, size])
+	assert_almost_eq(ability.effects[0].radius, 1.0, 0.0001, "the stored ability is narrower")
 
 
 func test_r6_an_ability_that_lands_at_once_sends_neither() -> void:
@@ -314,16 +349,15 @@ func test_r7_ended_early_nothing_lands() -> void:
 
 func test_r8_the_data_check_refuses_what_cannot_be() -> void:
 	var sound: AbilityDef = _action(&"sound", [_blow("TARGET")])
-	_refused_not_sound(
-		sound, _action(&"bad", [_blow("TARGET", {"delay": -0.5})]), "a negative delay"
-	)
-	_refused_not_sound(sound, _action(&"bad", [_blow("TARGET", {"repeats": 0})]), "repeats below 1")
-	var no_gap: Dictionary = {"repeats": 3, "every": 0.0}
-	_refused_not_sound(
-		sound, _action(&"bad", [_blow("TARGET", no_gap)]), "repeats with no time between"
-	)
-	var no_room: AbilityEffect = _blow("GROUND", {"radius": 0.0})
-	_refused_not_sound(sound, _action(&"bad", [no_room]), "a floor with no radius")
+	var bad: AbilityDef = _action(&"bad", [_blow("TARGET", {"delay": -0.5})])
+	_refused_not_sound(sound, bad, "a negative delay", "delay -0.5 is negative")
+	bad = _action(&"bad", [_blow("TARGET", {"repeats": 0})])
+	_refused_not_sound(sound, bad, "repeats below 1", "repeats 0 is below 1")
+	bad = _action(&"bad", [_blow("TARGET", {"repeats": 3, "every": 0.0})])
+	_refused_not_sound(sound, bad, "repeats with no time between", "it repeats, but every 0")
+	bad = _action(&"bad", [_blow("GROUND", {"radius": 0.0})])
+	_refused_not_sound(sound, bad, "a floor with no radius", "it lands on the floor, but radius")
+	var at_once: String = "a summon or a revive lands at once"
 	var summon_def := SummonDef.new()
 	summon_def.id = &"hawk"
 	summon_def.display_name = "Hawk"
@@ -332,32 +366,27 @@ func test_r8_the_data_check_refuses_what_cannot_be() -> void:
 	var summon: Dictionary = {"summon": summon_def}
 	var calls: AbilityDef = _action(&"calls", [_fx("SUMMON", "SELF", summon)], {"aim": "SELF"})
 	summon.merge({"delay": 0.5})
-	var late: AbilityDef = _action(&"late", [_fx("SUMMON", "SELF", summon)], {"aim": "SELF"})
-	_refused_not_sound(calls, late, "a summon that waits")
+	bad = _action(&"late", [_fx("SUMMON", "SELF", summon)], {"aim": "SELF"})
+	_refused_not_sound(calls, bad, "a summon that waits", at_once)
 	var revive: Dictionary = {"revive_share": 0.5}
 	var raises: AbilityDef = _action(&"raises", [_fx("REVIVE", "ALLIES", revive)])
-	revive.merge({"repeats": 2, "every": 1.0})
-	_refused_not_sound(
-		raises, _action(&"bad", [_fx("REVIVE", "ALLIES", revive)]), "a revive that repeats"
-	)
+	bad = _action(&"bad", [_fx("REVIVE", "ALLIES", revive.merged({"repeats": 2, "every": 1.0}))])
+	_refused_not_sound(raises, bad, "a revive that repeats", at_once)
 	var on_ground: AbilityEffect = _fx("REVIVE", "GROUND", {"revive_share": 0.5, "radius": 2.0})
-	var ally: Dictionary = {"aim": "WEAKEST_ALLY"}
-	_refused_not_sound(raises, _action(&"bad", [on_ground], ally), "a revive on the floor")
+	bad = _action(&"bad", [on_ground], {"aim": "WEAKEST_ALLY"})
+	_refused_not_sound(raises, bad, "a revive on the floor", at_once)
 	var strike: Dictionary = {"on_strike": true, "multiplier": 2.0}
 	var boost: AbilityDef = _passive(&"boost", "LANDS_HIT", [_blow("TARGET", strike)])
-	strike.merge({"delay": 0.5})
-	_refused_not_sound(
-		boost, _passive(&"bad", "LANDS_HIT", [_blow("TARGET", strike)]), "a late strike"
-	)
+	bad = _passive(&"bad", "LANDS_HIT", [_blow("TARGET", strike.merged({"delay": 0.5}))])
+	_refused_not_sound(boost, bad, "a late strike", "a multiplied strike lands with the strike")
+	var passive: String = "only an action's effect waits, repeats or lands on the floor"
 	var answer: AbilityDef = _passive(&"answer", "LANDS_HIT", [_blow("TARGET")])
-	var waits: AbilityDef = _passive(&"bad", "LANDS_HIT", [_blow("TARGET", {"delay": 0.5})])
-	_refused_not_sound(answer, waits, "a passive's effect that waits")
-	var patch: AbilityEffect = _blow("GROUND", {"radius": 1.0})
-	_refused_not_sound(answer, _passive(&"bad", "LANDS_HIT", [patch]), "a passive's floor")
-	var repeats: Dictionary = {"repeats": 2, "every": 1.0}
-	_refused_not_sound(
-		answer, _passive(&"bad", "LANDS_HIT", [_blow("TARGET", repeats)]), "a passive repeat"
-	)
+	bad = _passive(&"bad", "LANDS_HIT", [_blow("TARGET", {"delay": 0.5})])
+	_refused_not_sound(answer, bad, "a passive's effect that waits", passive)
+	bad = _passive(&"bad", "LANDS_HIT", [_blow("GROUND", {"radius": 1.0})])
+	_refused_not_sound(answer, bad, "a passive's floor", passive)
+	bad = _passive(&"bad", "LANDS_HIT", [_blow("TARGET", {"repeats": 2, "every": 1.0})])
+	_refused_not_sound(answer, bad, "a passive repeat", passive)
 
 
 func test_r8_a_sound_floor_effect_passes() -> void:

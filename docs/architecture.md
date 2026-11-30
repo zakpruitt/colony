@@ -1100,7 +1100,8 @@ or a passive; `Combatant.abilities` lists a fighter's: a hero's talents (spec 05
   `BattleAbilities.use` hands such an effect to `BattleEchoes.lay` in its place among the others,
   which sends `EFFECT_LAID`
   (source the user, `ability_id`, target the effect's index, amount its life in ticks to the last
-  landing, `SimEvent.x` its place in tiles) and keeps it in `Battle.echoes`; with no delay its first
+  landing, `SimEvent.x` its place and `SimEvent.radius` its size in tiles, as the fighter's own
+  augmented copy has it, 0 for one aimed at a single fighter) and keeps it in `Battle.echoes`; with no delay its first
   landing is at once. `Battle.step` calls `BattleEchoes.pulse` after the statuses' pulse and before
   anyone acts, only while something waits. Each landing sends `EFFECT_LANDED` (the same names and
   place) before what it does and is worked out then through `BattleAbilities.land`, as an action's
@@ -1111,8 +1112,8 @@ or a passive; `Combatant.abilities` lists a fighter's: a hero's talents (spec 05
 - **Nothing changes without abilities.** Every new roll (a passive's chance, a nimble dodge) happens only
   when an ability or a status asks for it, and every multiplier is exactly 1 without one, so the recorded
   hashes stand. Events: `ABILITY_STARTED`, `ABILITY_USED`, `STATUS_BEGAN`, `STATUS_ENDED`, `MISSED`,
-  `REVIVED`, `EFFECT_LAID`, `EFFECT_LANDED`, with `SimEvent.ability_id`, `SimEvent.status` and
-  `SimEvent.x`.
+  `REVIVED`, `EFFECT_LAID`, `EFFECT_LANDED`, with `SimEvent.ability_id`, `SimEvent.status`,
+  `SimEvent.x` and `SimEvent.radius`.
 
 ## Moves and spells on screen
 

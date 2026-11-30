@@ -118,6 +118,10 @@ var status: int = -1
 ## A place on the battle's floor, in tiles: where the effect is centred for EFFECT_LAID and
 ## EFFECT_LANDED; 0 otherwise.
 var x: float = 0.0
+## The effect's size in tiles for EFFECT_LAID and EFFECT_LANDED: its radius as the fighter's own
+## ability has it, augments applied, which an ability looked up by id need not have; 0 for one
+## that lands on a single fighter, and for every other kind.
+var radius: float = 0.0
 
 
 ## Every argument is optional, so [code]SimEvent.new()[/code] still works.
