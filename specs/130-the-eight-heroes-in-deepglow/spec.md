@@ -1,9 +1,9 @@
 # 130 — The eight heroes in Deepglow
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 121, 123
-- **Pull request:** —
+- **Pull request:** [#129](https://github.com/zakpruitt/colony/pull/129)
 
 ## Intent
 
