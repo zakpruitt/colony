@@ -182,7 +182,7 @@ func _set_heights(height: float) -> void:
 func advance(delta: float) -> void:
 	var settling: bool = _catching_up()
 	for shown: HeroWindow in _all:
-		if settling:
+		if settling and shown.talents != null:
 			shown.talents.tree_view().stop()
 		if shown.is_open():
 			shown.advance(delta)
@@ -343,7 +343,7 @@ func _on_sim_event(event: SimEvent) -> void:
 func flash_paragon(hero_id: int, index: int) -> void:
 	var shown: HeroWindow = window_of(hero_id)
 	if shown != null:
-		shown.talents.flash_paragon(index)
+		shown.points.flash_paragon(index)
 
 
 ## The tooltip of hero [param hero_id]'s frame, the one place it is
@@ -371,7 +371,7 @@ func _on_taken(event: SimEvent, moment: UiMoment) -> void:
 	var last_tier: int = TalentTreeDef.TIERS[TalentTreeDef.TIERS.size() - 1]
 	var mastered: bool = tree.tier_of(event.ability_id) == last_tier
 	var shown: HeroWindow = _showing(event.source_id, HeroWindow.Page.TALENTS)
-	if shown != null and moment.may_start(event):
+	if shown != null and shown.talents != null and moment.may_start(event):
 		var view: TalentTreeView = shown.talents.tree_view()
 		shown.advance(0.0)  # the node owned before it bursts
 		var node: TalentNode = view.node(event.ability_id)
@@ -395,7 +395,7 @@ func _on_ranked(event: SimEvent, moment: UiMoment) -> void:
 	if tree == null or tree.path(event.target_id) == null:
 		return
 	var shown: HeroWindow = _showing(event.source_id, HeroWindow.Page.TALENTS)
-	if shown != null and moment.may_start(event):
+	if shown != null and shown.talents != null and moment.may_start(event):
 		var banners: Array[PathBanner] = shown.talents.tree_view().banners
 		# One win can rank several paths, each with its own event: every bar whose rank went up
 		# sweeps from the share it showed, started before the window reads the hero once.
@@ -446,10 +446,10 @@ func _on_paragon(event: SimEvent, moment: UiMoment) -> void:
 	if hero == null or event.target_id < 0 or event.target_id >= ids.size():
 		return
 	var shown: HeroWindow = _showing(event.source_id, HeroWindow.Page.TALENTS)
-	var cells: int = shown.talents.paragon_cells.size() if shown != null else 0
+	var cells: int = shown.points.paragon_cells.size() if shown != null else 0
 	if event.target_id < cells and moment.may_start(event):
 		shown.advance(0.0)  # the count up before it bursts
-		moment.burst(shown.talents.paragon_cells[event.target_id].medallion, event)
+		moment.burst(shown.points.paragon_cells[event.target_id].medallion, event)
 	var rank: int = event.amount
 	if rank > 0 and rank % PARAGON_BANNER_EVERY == 0:
 		var def: TrainingDef = Content.training(ids[event.target_id])
