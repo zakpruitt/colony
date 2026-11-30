@@ -29,7 +29,9 @@ Copy `specs/TEMPLATE.md` to `specs/NNN-slug/spec.md` (next free number) and add 
 - **Requirements** are observable. "After a wipe the party is at the last stable depth with full health", not
   "add a `revive()` method". Give numbers where behaviour depends on them, and say which are tunable data.
 - **Interfaces** are exact where other work will depend on them, and silent where it will not. If two lanes
-  will meet at an interface, plan to land its stub yourself before spawning either.
+  will meet at an interface, plan to land its stub yourself before spawning either. A parameter may not
+  share a name with a method of its class (`PixelSheet.eyes(part)` shadows `part()`, an error): read the
+  class before naming one.
 - **Acceptance** has one test per requirement. If you cannot say how a requirement would be tested headless,
   either rewrite it until you can or list it for Zak's playtest. Include the failure case, not only the
   success: a requirement about surviving needs a test where the party does not.
