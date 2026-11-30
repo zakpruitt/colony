@@ -1,9 +1,9 @@
 # 128 — Later effects, seen
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 122, 123, 125
-- **Pull request:** —
+- **Pull request:** [#134](https://github.com/zakpruitt/colony/pull/134)
 
 ## Intent
 
