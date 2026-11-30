@@ -300,7 +300,7 @@ func advance(delta: float) -> void:
 	var part: StringName = &"skull" if _down else hero.def().look()
 	if part != _portrait_part:
 		_portrait_part = part
-		portrait.texture = _icons.part(part) if _icons.has_part(part) else null
+		portrait.texture = _icons.part(part) if _down else HeroPortrait.of(part)
 	if _health.value != _drawn_health or _xp.value != _drawn_xp or _down != _drawn_down:
 		_drawn_health = _health.value
 		_drawn_xp = _xp.value
@@ -486,7 +486,7 @@ func _build_header() -> void:
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_SCALE
 	portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var picture: Texture2D = _icons.part(_hero().def().look()) if _icons != null else null
+	var picture: Texture2D = HeroPortrait.of(_hero().def().look())
 	var shown: Vector2 = Vector2(picture.get_size()) * 2.0 if picture != null else Vector2(32, 32)
 	portrait.size = shown
 	portrait.position = (PORTRAIT_BOX.size - shown) / 2.0

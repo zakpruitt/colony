@@ -152,9 +152,7 @@ static func artifact_of(def: HeroClassDef) -> Texture2D:
 
 ## The portrait of a hero of [param def]: the class it looks like.
 static func portrait(def: HeroClassDef) -> Texture2D:
-	var sheet: PixelSheet = PixelSheet.load_sheet(HudFrame.ICONS_PATH)
-	var part: StringName = def.look()
-	return sheet.part(part) if sheet != null and sheet.has_part(part) else null
+	return HeroPortrait.of(def.look())
 
 
 ## [param hero]'s tooltip: its level, its unspent talent points and the rank of each path.

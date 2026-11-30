@@ -323,7 +323,7 @@ func test_r5_hero_frames() -> void:
 			var rect: Rect2 = frame.get_global_rect()
 			assert_gt(rect.position.y, room.y * 0.8, "%s: at the bottom" % what)
 			assert_lte(rect.end.y, room.y, "%s: inside the room" % what)
-			assert_eq(frame.icon.texture, hud.icon(hero.class_id), "the portrait")
+			assert_eq(frame.icon.texture, HeroPortrait.of(hero.class_id), "the portrait")
 			assert_eq(frame.name_label.text, hero.def().display_name, "the class")
 			assert_eq(frame.name_label.get_theme_font(&"font"), UiText.font(true), "in bold")
 			assert_eq(frame.level_label.text, "Lv %d" % hero.level, "the level")

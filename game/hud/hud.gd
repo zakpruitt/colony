@@ -397,8 +397,8 @@ func shown_gold() -> int:
 	return _shown_gold
 
 
-## The texture of one part of the HUD icon sheet (a class id, [code]skull[/code] or
-## [code]coin[/code]).
+## The texture of one part of the HUD icon sheet ([code]skull[/code] or [code]coin[/code]); a
+## class's picture is [method HeroPortrait.of].
 func icon(part: StringName) -> Texture2D:
 	if _icons == null or not _icons.has_part(part):
 		return null

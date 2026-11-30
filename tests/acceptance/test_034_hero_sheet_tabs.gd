@@ -119,7 +119,7 @@ func test_r2_header_never_changes() -> void:
 		assert_almost_eq(sheet.bar_fraction(&"health"), health, 0.001, "health bar %s" % on)
 		assert_almost_eq(sheet.bar_fraction(&"xp"), xp, 0.001, "XP bar %s" % on)
 		assert_true(sheet.portrait.is_visible_in_tree(), "the portrait %s" % on)
-		assert_eq(sheet.portrait.texture, _hud.icon(&"rogue"), "the rogue's portrait %s" % on)
+		assert_eq(sheet.portrait.texture, HeroPortrait.of(&"rogue"), "the rogue's portrait %s" % on)
 
 
 # --- R3 ------------------------------------------------------------------------

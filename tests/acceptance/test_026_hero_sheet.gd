@@ -133,7 +133,9 @@ func test_r2_who_they_are() -> void:
 		assert_eq(sheet.line(&"level"), "Level %d" % hero.level, "%s: the level" % what)
 		assert_not_null(sheet.portrait, "%s: a portrait" % what)
 		if sheet.portrait != null:
-			assert_eq(sheet.portrait.texture, _hud.icon(hero.class_id), "%s: its class's" % what)
+			assert_eq(
+				sheet.portrait.texture, HeroPortrait.of(hero.class_id), "%s: its class's" % what
+			)
 			var frame_icon: Vector2 = _hud.frames[i].icon.size
 			assert_eq(sheet.portrait.size, frame_icon * 2.0, "%s: twice the frame's size" % what)
 			assert_true(sheet.portrait.is_visible_in_tree(), "%s: shown" % what)
