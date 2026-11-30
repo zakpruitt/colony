@@ -1,9 +1,9 @@
 # 122 — Deepglow colours the game can ask for
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 121
-- **Pull request:** —
+- **Pull request:** [#124](https://github.com/zakpruitt/colony/pull/124)
 
 ## Intent
 
