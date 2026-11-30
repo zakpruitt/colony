@@ -199,7 +199,7 @@ changes the game's systems and is its own round, to be designed with him before 
 | Spec | Status | Depends on |
 |---|---|---|
 | 121 | [Deepglow sheets](121-deepglow-sheets/spec.md) (a second colour list, `.px` files that name their own colours, no outline, free monster sizes; no sprite changes): in-progress | 002, 007 |
-| 122 | Colours as data (a class's colour on its class, an area's light and ramp on its area; the code tables go): to write | 121 |
+| 122 | [Deepglow colours the game can ask for](122-deepglow-colours/spec.md) (one reader of the colour list: a class's three colours, an area's light, ramp and flora; nothing on screen changes): provisional, starts when 121 lands | 121 |
 | 123 | The Deepglow light (figures lit at their edges, glow, darker caves; measured on a late save): to write | 122 |
 
 ### Four abilities, a tree each (2026-11-30 on)
