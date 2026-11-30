@@ -44,8 +44,14 @@ The picture is drawn in two layers, each in its own pixels.
   (`is_deepglow()`, the sheet's `.json` saying `"palette": "deepglow"`, `PixelSheet.palette`) puts
   itself and its parts on both and stands at the absolute z `World.DEEPGLOW_Z` (over the darkness and the
   lamps' glow, under the veil). Everything else stays on layer 1 alone: a new node in the world does not
-  glow unless it is put on the layer. The picture is blurred in four SubViewport passes
-  (`glow_blur.gdshader`; the first weighs colour by alpha, so a transparent pixel adds no haze): narrow
+  glow unless it is put on the layer. The veil blocks the glow of what it hides: it hangs under the
+  darkness, which stays out of the picture, so `WorldGlow` draws a stand-in of it (`GlowVeil`, a child of
+  the `World` with the veil's own material, shown while the veil shows, over the view) on `LAYER` alone,
+  at `VEIL_Z`; the world's viewport culls `LAYER` alone (`canvas_cull_mask`), so only the picture draws
+  it, black, over a hidden Deepglow character and under the effects. The picture is blurred in four SubViewport passes
+  (`glow_blur.gdshader`; the first weighs colour by alpha, so a transparent pixel adds no haze; on
+  this renderer the picture reads back opaque, colour already scaled by coverage, so that weighing
+  changes nothing and a half-faded spark's halo is half as bright): narrow
   (sigma 2 world pixels) at full size and wide (sigma 9) at a quarter, and `glow_add.gdshader` adds
   both, by `NARROW` and `WIDE`, on a canvas layer of the world's viewport (`ADD_LAYER`, under the HUD's
   layer, and so under the UI layer). Each pass is inside the one that reads it, and all inside the world's
