@@ -215,7 +215,7 @@ and removes the old system; the window and each class's effects follow.
 | Spec | Status | Depends on |
 |---|---|---|
 | 124 | [Abilities with augments, in the simulation](124-abilities-with-augments/spec.md) (an augment adds effects or widens; a class's four abilities; a point a level; used by nothing yet): in-progress | 050, 051, 109 |
-| 125 | Effects that land later, repeat or stay (a second hit, an aftershock, a burning floor), for augments: to write | 124 |
+| 125 | [Effects that land later, repeat, or stay on the floor](125-effects-that-come-later/spec.md) (a delay, a repeat and a place on the floor for any effect, with events for the view; used by nothing yet): provisional, starts when 124 lands | 124 |
 | 126 on | The four abilities and 20 augments of each class, as data beside the old (eight lanes): to write | 125 |
 | then | The switch (heroes fight with their four, save 13 with nothing carried over, paths, ranks, old abilities and summons deleted, tests moved); the four trees in the hero window; each class's abilities on screen in Deepglow; help, wiki, showcase: to write | all eight |
 
