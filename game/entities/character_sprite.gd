@@ -130,6 +130,9 @@ const SIT_WEAPON: float = -1.6
 ## How far apart in their cycles two characters created one after another start (a fraction of a
 ## cycle: the golden ratio spreads any number of them evenly).
 const PHASE_SPREAD: float = 0.618034
+## How far above the floor at rest, in pixels, a part that never turns on its own (a head, a hat)
+## may stand and still be brought below it by the body's lean: higher, it is never the lowest.
+const HULL_REACH: float = 12.0
 
 static var _created: int = 0
 ## The sheet each summon id was found to have, worked out once: a summon comes often.
@@ -143,6 +146,8 @@ var held: bool = false
 ## The moves it performs for its abilities, laid over every other layer of its pose.
 ## Read it to see what is playing; start and end moves with [method play_move].
 var moves: CharacterMoves = CharacterMoves.new()
+## How many poses had their hulls turned to find the lowest pixel; one standing still has none.
+var hull_reads: int = 0
 ## True to sit (eased in over SIT_TIME), false to stand (eased out). World sets it.
 var sitting: bool = false
 
@@ -158,10 +163,13 @@ var _wings: Array[StringName] = []
 var _legs: Array[StringName] = []
 ## Where the weapon's pivot is relative to the arm's, so the weapon turns with the arm.
 var _weapon_from_arm: Vector2 = Vector2.ZERO
-## Per part, the corners of its opaque pixels' hull: whichever goes lowest in a pose is one of them.
+## Per part that can be the lowest, the corners of its opaque pixels' hull: whichever goes lowest
+## in a pose is one of them.
 var _hull: Dictionary = {}
 ## How far below the pivot the lowest pixel's bottom edge is at rest: the floor.
 var _rest_low: float = 0.0
+## Per part, how far its lowest pixel stands above the floor at rest.
+var _slack: Dictionary[StringName, float] = {}
 
 var _phase: float = 0.0
 var _time: float = 0.0
@@ -483,8 +491,7 @@ func _build(sheet: PixelSheet, sheet_path: String) -> void:
 	if _parts.has(&"arm") and _parts.has(&"weapon"):
 		_weapon_from_arm = Vector2(sheet.part_pivot(&"weapon") - sheet.part_pivot(&"arm"))
 	if is_deepglow():
-		_hull = _hulls_of(sheet, sheet_path)
-		_rest_low = _lowest(Transform2D.IDENTITY)
+		_find_floor(_hulls_of(sheet, sheet_path))
 	if _parts.has(&"head"):
 		_style = Style.HUMANOID
 	elif not _wings.is_empty():
@@ -569,9 +576,39 @@ func _apply_pose() -> void:
 ## stretched about the pivot (a foot it leans toward, a staff swung down): the body rises by it,
 ## so it tips on its edge instead of through the floor. Every other sheet leans about its pivot.
 func _tip_lift() -> float:
-	if _hull.is_empty():
+	if _slack.is_empty():
 		return 0.0
+	if _rig_turn == 0.0 and _rig_scale.y <= 1.0 and _part_turn.values().all(_is_zero):
+		# Nothing turns: a part sinks only by as far as it is nudged down past its slack.
+		var sink: float = 0.0
+		for key: StringName in _part_nudge:
+			if _slack.has(key):
+				sink = maxf(sink, _part_nudge[key].y - _slack[key])
+		return sink
+	hull_reads += 1
 	return maxf(_lowest(Transform2D(_rig_turn, _rig_scale, 0.0, Vector2.ZERO)) - _rest_low, 0.0)
+
+
+static func _is_zero(value: float) -> bool:
+	return value == 0.0
+
+
+## Reads the floor and each part's slack above it from [param hulls] at rest, and keeps the hulls
+## of the parts that can be the lowest: those that turn, and those near the floor.
+func _find_floor(hulls: Dictionary) -> void:
+	_hull = hulls
+	_rest_low = _lowest(Transform2D.IDENTITY)
+	var kept: Dictionary = {}
+	for key: StringName in hulls:
+		var part: Sprite2D = _parts[key]
+		var low: float = -INF
+		var corners: PackedVector2Array = hulls[key]
+		for corner: Vector2 in corners:
+			low = maxf(low, (part.transform * (part.offset + corner)).y)
+		_slack[key] = _rest_low - low
+		if key in [&"arm", &"weapon"] or _slack[key] <= HULL_REACH:
+			kept[key] = corners
+	_hull = kept
 
 
 ## The lowest point of the parts as they are now posed, under [param rig] about the pivot.
