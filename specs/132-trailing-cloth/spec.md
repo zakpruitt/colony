@@ -34,13 +34,16 @@ and lags behind. This spec draws it in the game.
   toward a place one link length behind the one before it and a little lower, with a slow wave along
   it so a standing hero's ribbon is never still, and no link is ever further than one and a half link
   lengths from the one before. When the hero runs the ribbon streams out behind; when it turns the
-  ribbon swings over to the other side within a second; a hero placed somewhere new (a jump of more
-  than 16 pixels in a frame) has its ribbon laid out straight behind it, not stretched across the room.
+  ribbon swings over to the other side within a second; a hero placed somewhere new (in one frame, more
+  than 16 pixels and more than twice what its walk covers in that frame at the game's speed) has its
+  ribbon laid out straight behind it, not stretched across the room; a hero running at 4x on a slow
+  frame is not such a jump. Two heroes of one class do not wave in step.
 - **R3.** It is drawn in whole pixels in the class's colours: from the hot colour at the anchor through
   the class colour (by three tenths of its length) to the class colour times 0.45 at its end, with a
   second row one pixel under it at 0.8 of that colour for the first three quarters of its length (the
-  Mage's has no second row). It is drawn over the figure, glows with it (spec 123), stands above the
-  darkness, and is hidden by an unseen room as the hero is.
+  Mage's has no second row). It is drawn behind every hero's figure (its own and its neighbours': in the formation a
+  ribbon passes behind the hero it reaches, never across a face), glows as they do (spec 123), stands
+  above the darkness, and is hidden by an unseen room as the hero is.
 - **R4.** It never draws below the floor the hero stands on, and it changes nothing a hero's size
   decides: its bounds, numbers, bubbles, marks, bars and the frame pictures are as they were.
 - **R5.** It follows what the hero does: it flashes white with a hit, falls and lies with a fallen
