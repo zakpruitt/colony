@@ -621,6 +621,17 @@ the art lanes of the Deepglow round write them.
   `palette.txt`). **(lint)**
 - Its baked `.json` has `"palette": "deepglow"`; no other sheet's has a `palette` field.
 
+The game reads the same file through `Deepglow` (`game/art/deepglow.gd`): `Deepglow.colour(name)`, a class's
+tone with `of_class(id)`, an area's light with `of_area(id)`, its cave colours with `ramp(id)` and its glows
+with `flora(id)`. So **a new hero class or area adds its lines to `deepglow.txt`** in the same change:
+
+- A class: `<id>` (its one colour), `<id>_hot` (lighter) and `<id>_dim` (darker).
+- An area: `<id>_light`, `<id>_light_hot`, `<id>_light_dim`; eight cave colours `<id>_0` (darkest) to
+  `<id>_7`, each no darker than the one before; and two glows, `<id>_flora` and `<id>_flora_2`.
+
+A class or area missing a line is an error naming it, and every colour asked for it is magenta, so it shows at
+once (spec 122's tests check every class and area in `data/`).
+
 The mock-ups draw with `#` for `fill` (`0b0a14`), `+` for `mid` (`1a1a2e`), and per class `o` for its colour,
 `O` and `E` for its `_hot` tint and `m` for its `_dim` one. Rows from a mock-up go in as they are, placed at
 their offset on the canvas. The worked example is the knight's head from the Deepglow class sheet, its eleven
