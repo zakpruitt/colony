@@ -199,8 +199,8 @@ changes the game's systems and is its own round, to be designed with him before 
 | Spec | Status | Depends on |
 |---|---|---|
 | 121 | [Deepglow sheets](121-deepglow-sheets/spec.md) (a second colour list, `.px` files that name their own colours, no outline, free monster sizes; no sprite changes): landed on dev, [#123](https://github.com/zakpruitt/colony/pull/123) | 002, 007 |
-| 122 | [Deepglow colours the game can ask for](122-deepglow-colours/spec.md) (one reader of the colour list: a class's three colours, an area's light, ramp and flora; nothing on screen changes): provisional, starts when 121 lands | 121 |
-| 123 | [The Deepglow glow](123-deepglow-glow/spec.md) (a blurred picture of what glows, added over the world: effects now, each Deepglow character as its sheet lands; darker caves and the rim light come with the first heroes): provisional, starts when 121 and 124 land | 121 |
+| 122 | [Deepglow colours the game can ask for](122-deepglow-colours/spec.md) (one reader of the colour list: a class's three colours, an area's light, ramp and flora; nothing on screen changes): in-progress, provisional | 121 |
+| 123 | [The Deepglow glow](123-deepglow-glow/spec.md) (a blurred picture of what glows, added over the world: effects now, each Deepglow character as its sheet lands; darker caves and the rim light come with the first heroes): in-progress, provisional | 121 |
 
 ### Four abilities, a tree each (2026-11-30 on)
 
@@ -218,8 +218,8 @@ trees, which those classes cannot delete while they are borrowed.
 
 | Spec | Status | Depends on |
 |---|---|---|
-| 124 | [Abilities with augments, in the simulation](124-abilities-with-augments/spec.md) (an augment adds effects or widens; a class's four abilities; a point a level; used by nothing yet): in-progress | 050, 051, 109 |
-| 125 | [Effects that land later, repeat, or stay on the floor](125-effects-that-come-later/spec.md) (a delay, a repeat and a place on the floor for any effect, with events for the view; used by nothing yet): provisional, starts when 124 lands | 124 |
+| 124 | [Abilities with augments, in the simulation](124-abilities-with-augments/spec.md) (an augment adds effects or widens; a class's four abilities; a point a level; used by nothing yet): landed on dev, [#122](https://github.com/zakpruitt/colony/pull/122) | 050, 051, 109 |
+| 125 | [Effects that land later, repeat, or stay on the floor](125-effects-that-come-later/spec.md) (a delay, a repeat and a place on the floor for any effect, with events for the view; used by nothing yet): in-progress, provisional | 124 |
 | 126 | [A hero with four abilities](126-a-hero-with-four-abilities/spec.md) (a hero of a class that lists abilities fights with them, takes a node a level, then paragon; a class with paths is as it was): provisional, starts when 125 lands | 124, 125 |
 | 127 | The four trees in the hero window, for a class that has them: to write | 126 |
 | then | Each class moves over, one lane each (its four abilities and 20 augments, its old paths, abilities and spare summons deleted, the tests that named them moved): Ranger, Tinker, Witch Doctor, then Knight, Rogue, Mage, Cleric, Bard: to write | 127 |

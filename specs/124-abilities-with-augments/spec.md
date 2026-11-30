@@ -1,9 +1,9 @@
 # 124 — Abilities with augments, in the simulation
 
-- **Status:** in-progress
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 050, 051, 109
-- **Pull request:** —
+- **Pull request:** [#122](https://github.com/zakpruitt/colony/pull/122)
 
 ## Intent
 
