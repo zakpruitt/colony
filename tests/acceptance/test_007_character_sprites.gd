@@ -525,12 +525,14 @@ func test_r11_demo_runs() -> void:
 		demo.advance(0.05)
 	var cast: Array[CharacterSprite] = demo.characters()
 	# Spec 013 adds eight monsters to the demo's cast, spec 020 four guardians.
-	assert_eq(cast.size(), 21, "the demo shows the nine, spec 013's eight and spec 020's four")
+	assert_eq(
+		cast.size(), 25, "the demo shows the eight heroes, the monsters and the four guardians"
+	)
 	var facing_right: int = 0
 	for character: CharacterSprite in cast:
 		var mirror: Node2D = _part(character, "body").get_parent().get_parent() as Node2D
 		if mirror.scale.x > 0.0:
 			facing_right += 1
-	assert_eq(facing_right, 4, "the four heroes face right, the monsters left")
+	assert_eq(facing_right, 8, "the eight heroes face right, the monsters left")
 	assert_push_error_count(0)
 	assert_engine_error_count(0)

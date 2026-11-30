@@ -62,13 +62,21 @@ static func _veil_in_picture(world: World) -> Node2D:
 	return null
 
 
-## Every Deepglow character among [param world]'s.
+## Every made-up Deepglow figure among [param world]'s characters (the heroes are Deepglow too).
 static func _deepglow_characters(world: World) -> Array[CharacterSprite]:
 	var found: Array[CharacterSprite] = []
 	for child: Node in world.get_node("Characters").get_children():
-		if child is CharacterSprite and (child as CharacterSprite).is_deepglow():
+		var sheet: Texture2D = SpriteBounds.sheet_of(child)
+		if child is CharacterSprite and sheet != null and sheet.resource_path == FIGURE:
 			found.append(child)
 	return found
+
+
+## A master-palette monster standing among [param world]'s characters.
+static func _old_sprite(world: World) -> CharacterSprite:
+	var monster: CharacterSprite = CharacterSprite.for_monster(&"slime")
+	world.get_node("Characters").add_child(monster)
+	return monster
 
 
 # --- R1 ------------------------------------------------------------------------
@@ -154,9 +162,9 @@ func test_r2_effects_glow_and_text_tiles_and_old_sprites_do_not() -> void:
 		var drawn_by_world: int = main.world_viewport.canvas_cull_mask & WorldGlow.LAYER
 		assert_eq(drawn_by_world, 0, "which the world's viewport does not draw: no veil twice")
 
-	var knight: CharacterSprite = world.character(KNIGHT)
-	assert_false(knight.is_deepglow(), "today's knight is a master-palette sheet")
-	for part: Node in knight.find_children("*", "Sprite2D", true, false):
+	var old: CharacterSprite = _old_sprite(world)
+	assert_false(old.is_deepglow(), "a slime is a master-palette sheet")
+	for part: Node in old.find_children("*", "Sprite2D", true, false):
 		assert_false(_in_glow(part as CanvasItem), "and does not glow: %s" % part.name)
 	var figure: CharacterSprite = _figure(world)
 	assert_true(figure.is_deepglow(), "the made-up figure's sheet is a Deepglow sheet")
@@ -179,10 +187,10 @@ func test_r3_a_deepglow_character_is_over_the_darkness_under_the_veil() -> void:
 	assert_eq(_absolute_z(figure), World.DEEPGLOW_Z, "a Deepglow character is drawn there")
 	for part: Node in figure.find_children("*", "Sprite2D", true, false):
 		assert_eq(_absolute_z(part as CanvasItem), World.DEEPGLOW_Z, "every part of it")
-	var knight: CharacterSprite = world.character(KNIGHT)
-	assert_eq(knight.z_index, 0, "today's knight is where it was")
-	assert_true(knight.z_as_relative, "relative to the characters")
-	assert_lt(_absolute_z(knight), Ambience.DARKNESS_Z, "under the darkness")
+	var old: CharacterSprite = _old_sprite(world)
+	assert_eq(old.z_index, 0, "a master-palette slime is where it was")
+	assert_true(old.z_as_relative, "relative to the characters")
+	assert_lt(_absolute_z(old), Ambience.DARKNESS_Z, "under the darkness")
 
 	# In an unseen room, the veil is over the figure in the glow picture too.
 	var view: Rect2 = main.world_viewport.canvas_transform.affine_inverse() * Rect2(0, 0, 640, 360)
@@ -287,6 +295,6 @@ func test_r8_the_showcase_has_a_glow_moment() -> void:
 				together += 1
 	var seen: bool = showcase.evidence.get(&"glow", false)
 	assert_true(seen, "a spell landed while they stood there")
-	assert_gt(together, 30, "the made-up figure stood beside the master-palette knight")
+	assert_gt(together, 30, "the made-up figure stood beside the knight")
 	showcase.advance(STEP)
 	assert_eq(_deepglow_characters(world).size(), 0, "and is gone once the moment is over")

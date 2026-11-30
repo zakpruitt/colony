@@ -26,7 +26,7 @@ const FIELDS: Dictionary = {
 	"recruit_gold": 300,
 	"recruit_resource": &"glowcaps",
 	"recruit_resource_count": 40,
-	"looks_like": &"rogue",
+	"looks_like": &"",
 }
 ## "Three paths of five": each path's name, its summary and its five nodes.
 const RANGER_PATHS: Array = [
@@ -57,7 +57,7 @@ const BEASTS: Dictionary = {
 }
 ## The picture checks of spec 063, run by its own test script.
 const T063 = preload("res://tests/acceptance/test_063_pictures_and_the_moment.gd")
-const ROGUE_SHEET: String = CharacterSprite.HEROES_DIR + "/rogue.png"
+const RANGER_SHEET: String = CharacterSprite.HEROES_DIR + "/ranger.png"
 const PLACEHOLDER_SHEET: String = CharacterSprite.SUMMONS_DIR + "/placeholder.png"
 ## The Mage's id, and the id the recruited Ranger is given (one past the four).
 const MAGE_ID: int = 3
@@ -150,7 +150,7 @@ func test_r1_the_class_as_data() -> void:
 		assert_eq(var_to_str(got), var_to_str(value), "the Ranger's %s" % field)
 	assert_eq(def.microskills, [&"trapspotter"] as Array[StringName], "it learns Trapspotter")
 	assert_eq(def.microskill_levels, [4] as Array[int], "at level 4")
-	assert_eq(def.look(), &"rogue", "drawn as the Rogue")
+	assert_eq(def.look(), &"ranger", "drawn as itself")
 	assert_eq(def.validate(), PackedStringArray(), "it validates")
 	assert_false(Party.STARTING_CLASSES.has(RANGER), "not a starting class")
 	var party := Party.new()
@@ -564,18 +564,18 @@ func test_r7_on_screen() -> void:
 	if ranger == null:
 		return
 	assert_eq(sim.party.heroes[MAGE_PLACE], ranger, "in the Mage's place")
-	# Drawn as the Rogue, under its own name.
+	# Drawn as itself, from its own sheet, under its own name.
 	var sprite: CharacterSprite = main.world.character(RANGER_ID)
 	assert_not_null(sprite, "a sprite")
 	if sprite != null:
-		assert_eq(sprite._sheet, PixelSheet.load_sheet(ROGUE_SHEET), "the Rogue's sheet")
+		assert_eq(sprite._sheet, PixelSheet.load_sheet(RANGER_SHEET), "its own sheet")
 	var frame: HeroFrameView = _frame_of(main, ranger)
-	assert_eq(frame.icon.texture, main.hud.icon(&"rogue"), "the Rogue's picture on its frame")
+	assert_eq(frame.icon.texture, HeroPortrait.of(&"ranger"), "its own picture on its frame")
 	assert_eq(frame.name_label.text, "Ranger", "under its own name")
 	var shown: HeroWindow = _open(main, ranger, HeroWindow.Page.STATS)
-	assert_eq(shown.portrait.texture, main.hud.icon(&"rogue"), "and in its window")
+	assert_eq(shown.portrait.texture, HeroPortrait.of(&"ranger"), "and in its window")
 	assert_eq(shown.title, "Ranger", "its window's title")
-	# The tally: its bar forest over pine, its picture the Rogue's.
+	# The tally: its bar forest over pine, its picture its own.
 	var tally: TallyWindow = main.hud.tally
 	main.hud.advance(STEP)
 	var bar: Array = TallyWindow.CLASS_BARS.get(RANGER, [])
@@ -589,7 +589,7 @@ func test_r7_on_screen() -> void:
 	if line >= 0:
 		assert_eq(tally.bars[line].fill, &"forest", "its bar in the tally")
 		assert_eq(tally.bars[line].shade, &"pine", "over pine")
-		assert_eq(tally.portraits[line].texture, main.hud.icon(&"rogue"), "the Rogue's picture")
+		assert_eq(tally.portraits[line].texture, HeroPortrait.of(&"ranger"), "its own picture")
 	_check_beast_drawn(main)
 	_check_ability_lines(main)
 	_check_showcase_beasts()

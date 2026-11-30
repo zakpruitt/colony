@@ -15,8 +15,8 @@ func test_r7_sheet_gives_parts_by_name() -> void:
 		return
 	assert_eq(sheet.category, "hero")
 	assert_eq(sheet.size, Vector2i(32, 32))
-	assert_eq(sheet.pivot, Vector2i(16, 31))
-	assert_eq(sheet.part_names, PackedStringArray(["body", "head", "arm", "weapon"]))
+	assert_eq(sheet.pivot, Vector2i(15, 31))
+	assert_eq(sheet.part_names, PackedStringArray(["body", "head", "weapon", "arm"]))
 	assert_same(PixelSheet.load_sheet(KNIGHT_PNG), sheet, "sheets are cached per path")
 
 	for index: int in sheet.part_names.size():

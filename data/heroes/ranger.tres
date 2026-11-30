@@ -26,4 +26,4 @@ artifact_chance = 0.08
 recruit_gold = 300
 recruit_resource = &"glowcaps"
 recruit_resource_count = 40
-looks_like = &"rogue"
+looks_like = &""

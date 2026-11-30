@@ -26,4 +26,4 @@ artifact_chance = 0.02
 recruit_gold = 1200
 recruit_resource = &"embers"
 recruit_resource_count = 25
-looks_like = &"mage"
+looks_like = &""
