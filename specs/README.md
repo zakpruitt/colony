@@ -201,6 +201,11 @@ changes the game's systems and is its own round, to be designed with him before 
 | 121 | [Deepglow sheets](121-deepglow-sheets/spec.md) (a second colour list, `.px` files that name their own colours, no outline, free monster sizes; no sprite changes): landed on dev, [#123](https://github.com/zakpruitt/colony/pull/123) | 002, 007 |
 | 122 | [Deepglow colours the game can ask for](122-deepglow-colours/spec.md) (one reader of the colour list: a class's three colours, an area's light, ramp and flora; nothing on screen changes): landed on dev, [#124](https://github.com/zakpruitt/colony/pull/124), provisional | 121 |
 | 123 | [The Deepglow glow](123-deepglow-glow/spec.md) (a blurred picture of what glows, added over the world: effects now, each Deepglow character as its sheet lands; darker caves and the rim light come with the first heroes): in-progress, provisional | 121 |
+| next | The first Deepglow heroes (the eight figures, extracted from the class sheet to `.px` in `.shots/art_poc/px/`; the rim light that keeps a black figure visible; darker caves in each area's colours; `looks_like` goes): to write | 123 |
+| then | Trailing cloth; each class's moving material; each class's idle extras (the drone, the pet, notes, spirits): to write | the heroes |
+| then | Monsters, an area a lane, each with moves written for it; a hidden monster's halo must not show through the veil (the glow picture has no veil in it): to write | the heroes |
+| then | Tiles and backdrops; props, camp and quest objects; loot and hit effects; the HUD and windows: to write | the heroes |
+| last | The master palette, the outline rule and every old sheet go; the style bible and the wiki's sprites follow: to write | all of them |
 
 ### Four abilities, a tree each (2026-11-30 on)
 
