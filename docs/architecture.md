@@ -86,6 +86,17 @@ The picture is drawn in two layers, each in its own pixels.
   world's speed, so a 4x run on a slow frame still drags it) and while `World.catching_up()` (it finds its `World` as it enters the tree). It
   is no `Sprite2D`, so `SpriteBounds` and everything sized by it never see it; `HeroPortrait` cuts from
   the sheet. Tests move it with `step(delta)` and read `links()`, `pixels()` and `colour_at()`.
+- **Moving materials** (spec 133, `HeroMaterial`, `game/entities/hero_material.gd`; the formulas are the
+  style bible's). The flash shader (`flash.gdshader`, every character's) works a class's material out per
+  pixel before the tint, the glow and the flash: from the pixel's place in the world (`MODEL_MATRIX` in
+  the vertex step, passed on and floored to whole world pixels, divided by `material_pixel`) and the
+  engine's `TIME`, so the pattern stays put as a hero walks, is never mirrored, does not follow the game's
+  speed and costs no script time. A `CharacterSprite` of a hero's Deepglow sheet sets its kind once as it is
+  made (`HeroMaterial.wear`); its ribbon draws with a copy of the figure's material that is lit from a
+  lower brightness (`material_overlay`), and the sprite hands both the flash, tint and glow, the flash only
+  when it changes. Every other sprite, and `HeroPortrait`, wears `NONE`. The glow picture draws the same
+  canvas items, so the glow is of the material's colours. `HeroMaterial.parameters_set` counts what is set
+  for it; `HeroMaterial.scale_to` is for a figure drawn bigger than the world (the cast demo).
 - **The UI layer** (`UiRoot`, `game/ui/ui_root.gd`, canvas layer 20) is drawn in *UI pixels*: the largest
   whole UI scale that still leaves at least 960x540 of room (`ui_scale()`, `room()`). 1280x720 gives a scale
   of 1 and 1280x720 of room, 1920x1080 a scale of 2 and 960x540. Everything on it hangs from `UiRoot.frame`,

@@ -400,13 +400,15 @@ func test_r5_it_does_what_the_hero_does() -> void:
 	var flash: ShaderMaterial = (
 		(sprite.get_node("Mirror/Rig") as CanvasItem).material as ShaderMaterial
 	)
-	assert_eq(cloth.material, flash, "lit by the figure's own flash")
+	# Spec 133 gives the ribbon its own copy of the figure's flash, lit from lower down.
+	var look: ShaderMaterial = cloth.material as ShaderMaterial
+	assert_eq(look.shader, flash.shader, "lit by the figure's own flash")
 	sprite.play_hit()
 	_play_lone(sprite, STEP)
-	var shown: float = flash.get_shader_parameter("flash")
+	var shown: float = look.get_shader_parameter("flash")
 	assert_eq(shown, 1.0, "a hit flashes it white")
 	_play_lone(sprite, 0.3)
-	shown = flash.get_shader_parameter("flash")
+	shown = look.get_shader_parameter("flash")
 	assert_eq(shown, 0.0, "and it is itself again")
 
 	var main: Main = _main()

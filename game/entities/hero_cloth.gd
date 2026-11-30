@@ -5,9 +5,11 @@ extends Node2D
 ##
 ## A child of its [CharacterSprite], made and told what it rides by the sprite
 ## ([method make]); it reads the posed head each frame, so it leans, squashes, lifts, bobs and
-## mirrors as the figure does, and it shares the figure's flash material (a hit's white, a
-## status's tint). It moves once a frame in its own [method _process], after the [World] has
-## placed and posed the heroes, by the frame's time capped at [constant MAX_STEP].
+## mirrors as the figure does, and it draws with the sprite's copy of the figure's flash material
+## (a hit's white, a status's tint, the class's [HeroMaterial], lit from a lower brightness than
+## the figure's, as the sheet's overlay is). It moves once a frame in its own
+## [method _process], after the [World] has placed and posed the heroes, by the frame's time capped
+## at [constant MAX_STEP].
 ##
 ## Its links live in the sprite's parent's pixels, divided by the sprite's own scale (the world's,
 ## for a hero in the [World]): gravity is the world's, so a fallen hero's ribbon lies on the
@@ -95,7 +97,7 @@ var _drawn: int = 0
 
 
 ## The ribbon of class [param class_id], drawn from [param sheet], riding [param head] under
-## [param mirror] and [param rig], and lit by [param flash], its wave [param phase] of a turn along
+## [param mirror] and [param rig], drawn with [param flash], its wave [param phase] of a turn along
 ## (the sprite's own phase); null for a class with no row in [constant CLOTHS]. The caller adds it
 ## as the last child of the sprite.
 static func make(

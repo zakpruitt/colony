@@ -651,6 +651,18 @@ its first three quarters (none for the Mage). It is drawn behind every hero's fi
 neighbours', so in the formation it passes behind the hero it reaches; choose an anchor at the back of the
 head or shoulders, where it shows. A cape drawn in a sheet is its own part and is not the ribbon.
 
+**Moving materials** (spec 133, `HeroMaterial`, the constants in `game/entities/flash.gdshader`). A
+hero's colour is a material that moves: knight molten metal, mage starlight, rogue blood, cleric gilt,
+ranger leaf, bard sound, tinker data, witch doctor spirit smoke (the formulas are
+`specs/133-moving-materials/materials.md`). It changes only lit pixels: brightest channel above 0.5 on the
+figure, above 0.2 on the ribbon, and not near white (darkest channel above 0.86 of the brightest), so
+`fill`, `mid`, `_dim`, the rim and a near-white `_hot` stay as drawn. Its tones keep a pixel's brightest
+channel scaled by the tone's own (a dark tone such as the rogue's deep red or the ranger's green
+darkens it); the mage's stars, the cleric's shine and the tinker's data change brightness on purpose.
+The pattern is laid over the world in whole world pixels, so a hero walks through it. The eyes take it
+too: a baked sheet cannot tell an eye from another lit pixel. Monsters, summons and the class
+pictures have none.
+
 A class or area missing a line is an error naming it, and every colour asked for it is magenta, so it shows at
 once (spec 122's tests check every class and area in `data/`).
 

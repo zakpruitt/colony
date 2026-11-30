@@ -162,6 +162,10 @@ var _rim: Color = Color.TRANSPARENT
 var _mirror: Node2D
 var _rig: Node2D
 var _flash: ShaderMaterial
+## The ribbon's copy of [member _flash], which lights its material from lower down; null for none.
+var _cloth_look: ShaderMaterial
+## The flash last handed to the shaders.
+var _shown_flash: float = 0.0
 var _style: Style = Style.BLOB
 var _parts: Dictionary[StringName, Sprite2D] = {}
 var _rest_position: Dictionary[StringName, Vector2] = {}
@@ -378,8 +382,8 @@ func is_deepglow() -> bool:
 func set_status_look(tint: Color, share: float, fade: float) -> void:
 	_tint_share = share
 	_fade = fade
-	_flash.set_shader_parameter("tint", tint)
-	_flash.set_shader_parameter("tint_share", share)
+	_set_look(&"tint", tint)
+	_set_look(&"tint_share", share)
 	_mirror.modulate.a = fade
 
 
@@ -387,8 +391,8 @@ func set_status_look(tint: Color, share: float, fade: float) -> void:
 ## winds up an action.
 func set_glow(color: Color, amount: float) -> void:
 	_glow = amount
-	_flash.set_shader_parameter("glow_color", color)
-	_flash.set_shader_parameter("glow", amount)
+	_set_look(&"glow_color", color)
+	_set_look(&"glow", amount)
 
 
 ## How far the character is washed toward a status's colour, from 0 to 1.
@@ -512,6 +516,7 @@ func _build(sheet: PixelSheet, sheet_path: String) -> void:
 			var class_id: StringName = StringName(sheet_path.get_file().get_basename())
 			_rim = Deepglow.of_class(class_id).colour
 			_draw_rim()
+			HeroMaterial.wear(_flash, HeroMaterial.of(class_id))
 			_add_cloth(class_id)
 
 
@@ -534,15 +539,32 @@ func _draw_rim() -> void:
 
 
 ## Gives a hero of class [param class_id] the ribbon it trails, if its class has one: drawn behind
-## the figures, riding its head, in the figure's flash and in the picture of what glows, waving
-## at this sprite's own phase.
+## the figures, riding its head, in the figure's flash and material (lit from lower down) and in
+## the picture of what glows, waving at this sprite's own phase.
 func _add_cloth(class_id: StringName) -> void:
 	var head: Sprite2D = _parts.get(&"head", null)
-	var cloth: HeroCloth = HeroCloth.make(class_id, _sheet, _mirror, _rig, head, _flash, _phase)
+	var look: ShaderMaterial = _flash.duplicate() as ShaderMaterial
+	HeroMaterial.wear(look, HeroMaterial.of(class_id), true)
+	var cloth: HeroCloth = HeroCloth.make(class_id, _sheet, _mirror, _rig, head, look, _phase)
 	if cloth == null:
 		return
+	_cloth_look = look
 	cloth.visibility_layer = visibility_layer
 	add_child(cloth)
+
+
+## Hands the shaders [param flash] (1 for solid white) when it is not what they have.
+func _show_flash(flash: float) -> void:
+	if flash != _shown_flash:
+		_shown_flash = flash
+		_set_look(&"flash", flash)
+
+
+## Sets [param parameter] of the figure's shader, and of its ribbon's, to [param value].
+func _set_look(parameter: StringName, value: Variant) -> void:
+	_flash.set_shader_parameter(parameter, value)
+	if _cloth_look != null:
+		_cloth_look.set_shader_parameter(parameter, value)
 
 
 ## A Deepglow character is drawn over the cave's darkness, which would dim its one bright colour,
@@ -597,7 +619,7 @@ func _apply_pose() -> void:
 
 	_rig.rotation = _rig_turn
 	_rig.scale = _rig_scale
-	_flash.set_shader_parameter("flash", flash)
+	_show_flash(flash)
 	for key: StringName in _parts:
 		var part: Sprite2D = _parts[key]
 		part.offset = _rest_offset[key] + _nudge_of(key)
@@ -694,7 +716,7 @@ func _reset_pose() -> void:
 	_rig.position = Vector2.ZERO
 	_rig.rotation = 0.0
 	_rig.scale = Vector2.ONE
-	_flash.set_shader_parameter("flash", 0.0)
+	_show_flash(0.0)
 	for key: StringName in _parts:
 		_parts[key].offset = _rest_offset[key]
 		_parts[key].transform = Transform2D(0.0, _rest_position[key])

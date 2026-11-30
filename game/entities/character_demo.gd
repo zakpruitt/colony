@@ -6,7 +6,8 @@ extends Node2D
 ## size. The guardians stand at the end of the monster rows at
 ## their real size, which is already as big as a large monster at 2x.
 ## Each hero trails its ribbon ([HeroCloth]), drawn at its figure's size, so all eight show
-## side by side as they stand, walk, strike and fall.
+## side by side as they stand, walk, strike and fall, and each wears its class's moving material
+## ([HeroMaterial]) in its own pixels, the zoomed ones' twice the size.
 ## At the top left, one more knight plays every move of [constant AbilityDef.MOVES] in
 ## turn, its name under it, in a loop of its own.
 ## Run: python tools/dev.py shot --scene=res://game/entities/character_demo.tscn --name=cast
@@ -110,6 +111,7 @@ func _ready() -> void:
 	_mover.name = "Mover"
 	_mover.position = MOVER_SPOT
 	_mover.scale = Vector2(ZOOM, ZOOM)
+	HeroMaterial.scale_to(_mover, ZOOM)
 	add_child(_mover)
 	_move_label = _label("", MOVER_SPOT + Vector2(-40, 5))
 	_move_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -209,6 +211,7 @@ func _rebuild() -> void:
 		if GUARDIANS.has(id):
 			continue
 		zoomed.scale = Vector2(ZOOM, ZOOM)
+		HeroMaterial.scale_to(zoomed, ZOOM)
 		var real: CharacterSprite = _make(id, hero)
 		real.position = Vector2(_real_size_left() + index * REAL_SIZE_SPACING, REAL_SIZE_FLOOR)
 		_real_size.append(real)
