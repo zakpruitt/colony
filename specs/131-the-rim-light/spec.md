@@ -1,9 +1,9 @@
 # 131 — The rim light on a Deepglow hero
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 130
-- **Pull request:** —
+- **Pull request:** [#130](https://github.com/zakpruitt/colony/pull/130)
 
 ## Intent
 
