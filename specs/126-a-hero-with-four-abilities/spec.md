@@ -1,9 +1,9 @@
 # 126 — A hero with four abilities
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 124, 125
-- **Pull request:** —
+- **Pull request:** [#127](https://github.com/zakpruitt/colony/pull/127)
 
 ## Intent
 
