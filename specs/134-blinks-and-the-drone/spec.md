@@ -1,9 +1,9 @@
 # 134 — Blinking eyes, the Tinker's drone and its lamp
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 133
-- **Pull request:** —
+- **Pull request:** [#133](https://github.com/zakpruitt/colony/pull/133)
 
 ## Intent
 
