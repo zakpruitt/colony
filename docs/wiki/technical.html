@@ -77,7 +77,9 @@ bakes into a PNG sheet and a <code>.json</code> beside it. A sheet draws from on
 the 86 of the Deepglow look (<code>assets/style/deepglow.txt</code>: the black fill, a colour for each class,
 the areas' tones). A Deepglow sheet says <code>palette = deepglow</code> and names the colour of each symbol it
 uses, has no ink outline, and may be any size up to 64 by 64 unless it is a hero (32 by 32), an item or a tile
-(16 by 16). The art lint checks each PNG against the list its source names.</p>
+(16 by 16). The art lint checks each PNG against the list its source names. The game reads the same file through
+<code>Deepglow</code> (<code>game/art/deepglow.gd</code>): ask it for a class's colour, an area's light, its eight
+cave shades or its two glows. A new class or area adds its lines there; one without them shows magenta.</p>
 <h2 id="process">How work gets done</h2>
 <p>Colony is built <strong>spec first</strong>. Zak approves every spec and playtests every milestone. The
 lead session writes the specs with Zak, owns the architecture, and starts a <em>lane</em> for each: an
@@ -180,6 +182,7 @@ window by itself. New <em>kinds</em> of thing need code, and the code that holds
     <li>081 Shared test fixtures</li>
     <li>082 Text rules live in the harness</li>
     <li>121 Deepglow sheets</li>
+    <li>122 Deepglow colours the game can ask for</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="gallery.html">&larr; Pictures</a><span></span></nav>
