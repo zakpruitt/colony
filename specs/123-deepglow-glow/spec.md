@@ -21,10 +21,11 @@ old sprites are too bright to pick glowing pixels out by brightness.
   world under every window, the HUD and the UI layer. Its two strengths are constants in one place.
 - **R2.** What glows: everything in `World.effects_layer` except text (damage numbers, callouts and
   words keep sharp edges), and every `CharacterSprite` whose sheet's `.json` says `"palette":
-  "deepglow"`. Tiles, props, the darkness, the veil, the camp and a character of a master-palette sheet
-  do not. So with today's sprites only effects glow.
+  "deepglow"`. Tiles, props, the darkness, the camp and a character of a master-palette sheet
+  do not. The veil is in the glow picture too, but as a blocker: it draws black there, which adds no
+  light, so what it hides has no halo. So with today's sprites only effects glow.
 - **R3.** A Deepglow character is drawn above the darkness and under the veil, so the cave does not dim
-  it and an unseen room still hides it. A master-palette character is drawn where it is today.
+  it and an unseen room still hides it, halo and all. A master-palette character is drawn where it is today.
 - **R4.** The glow follows the camera exactly: after the camera moves, the glow picture's canvas
   transform equals the world viewport's in the same frame.
 - **R5.** Nothing glows that is not there: after the quiet seconds specs 010 and 024 wait,
