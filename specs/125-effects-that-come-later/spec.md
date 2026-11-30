@@ -1,9 +1,9 @@
 # 125 — Effects that land later, repeat, or stay on the floor
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 124
-- **Pull request:** —
+- **Pull request:** [#125](https://github.com/zakpruitt/colony/pull/125)
 
 ## Intent
 
