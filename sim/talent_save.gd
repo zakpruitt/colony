@@ -7,7 +7,8 @@ extends RefCounted
 ## recently used first: [member Hero.used]), "paths" (its XP in each of its class's three paths, in
 ## path order: [member Hero.ranks]) and "paragon" (a dictionary of [TrainingDef] id to the
 ## points spent in that stat). Unspent points are not saved: they are
-## what the hero's level earns less what it spent.
+## what the hero's level earns less what it spent. A hero whose class lists abilities saves its
+## [AbilityTree] nodes as its talents, and its paths stay at 0.
 
 ## What a version 6 save's gold training cost, by training id: [base cost, growth per rank, maximum
 ## rank]. Only a version 6 save needs them, to give the gold back.
@@ -72,9 +73,14 @@ static func check(
 	if saved.has("training"):
 		problems.append("%s.training: a rank that cannot be given back as gold" % where)
 	_check_talents(problems, saved.get("talents"), class_def, level, where + ".talents")
+	var lists_abilities: bool = class_def != null and not class_def.abilities.is_empty()
 	if _check_paths(problems, saved.get("paths"), where + ".paths") and class_def != null:
-		_check_ranks(problems, saved, Content.talent_tree(class_def.id), where + ".talents")
-	_check_used(problems, saved.get("used"), saved.get("talents"), where + ".used")
+		if not lists_abilities:
+			_check_ranks(problems, saved, Content.talent_tree(class_def.id), where + ".talents")
+	var usable: Variant = saved.get("talents")
+	if lists_abilities and usable is Array:
+		usable = (usable as Array) + [String(class_def.abilities[0])]
+	_check_used(problems, saved.get("used"), usable, where + ".used")
 	_check_paragon(problems, saved.get("paragon"), level, where + ".paragon")
 
 
@@ -167,21 +173,54 @@ static func _check_talents(
 		taken.append(StringName(node as String))
 	if class_def == null:
 		return
-	var tree: TalentTreeDef = Content.talent_tree(class_def.id)
-	if tree == null:
-		if not taken.is_empty():
-			problems.append("%s: the %s class has no talent tree" % [where, class_def.id])
-		return
-	var order: String = tree.order_problem(taken)
+	var order: String = ""
+	if not class_def.abilities.is_empty():
+		order = _ability_problem(class_def, taken)
+	else:
+		var tree: TalentTreeDef = Content.talent_tree(class_def.id)
+		if tree == null:
+			if not taken.is_empty():
+				problems.append("%s: the %s class has no talent tree" % [where, class_def.id])
+			return
+		order = tree.order_problem(taken)
+	var earned: int = TalentRules.points_at(class_def, level)
 	if not order.is_empty():
 		problems.append(where + order)
-	elif level > 0 and taken.size() > TalentRules.talent_points_at(level):
+	elif level > 0 and taken.size() > earned:
 		problems.append(
 			(
 				"%s: %d nodes taken, but level %d earns %d talent points"
-				% [where, taken.size(), level, TalentRules.talent_points_at(level)]
+				% [where, taken.size(), level, earned]
 			)
 		)
+
+
+## What is wrong with [param taken] as the [AbilityTree] nodes of a hero of [param class_def], taken
+## in that order, after "[index]: "; empty if nothing. Each must be a node of the class, taken once,
+## and an augment only after its ability (unless the first) and after the augment it needs.
+static func _ability_problem(class_def: HeroClassDef, taken: Array[StringName]) -> String:
+	var all: Array[StringName] = AbilityTree.nodes(class_def)
+	var so_far: Array[StringName] = []
+	for i: int in taken.size():
+		var node: StringName = taken[i]
+		if not all.has(node):
+			return "[%d]: '%s' is not a node of the %s class" % [i, node, class_def.id]
+		if so_far.has(node):
+			return "[%d]: '%s' is taken twice" % [i, node]
+		var text: String = String(node)
+		var dot: int = text.find(".")
+		if dot >= 0:
+			var ability_id: StringName = StringName(text.left(dot))
+			if class_def.abilities.find(ability_id) > 0 and not so_far.has(ability_id):
+				return "[%d]: '%s' is an augment of %s, which is not held" % [i, node, ability_id]
+			var augment: AugmentDef = Content.ability(ability_id).augment(
+				StringName(text.substr(dot + 1))
+			)
+			var needed: StringName = StringName("%s.%s" % [ability_id, augment.needs])
+			if augment.needs != &"" and not so_far.has(needed):
+				return "[%d]: '%s' needs %s, which is not held" % [i, node, needed]
+		so_far.append(node)
+	return ""
 
 
 ## True if [param value] is a list of three whole numbers of 0 or more; else adds why not.

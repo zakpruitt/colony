@@ -3,7 +3,9 @@ extends RefCounted
 ## One member of the party: its class, level, XP, the health it carries between
 ## fights, its talents and its paragon points. Its fighting numbers come from its
 ## [HeroClassDef], times the party's camp upgrades, times its paragon points; it fights with
-## the abilities of its talents.
+## the abilities of its talents. A hero whose class lists abilities
+## ([member HeroClassDef.abilities]) takes its class's nodes and earns its points by [AbilityTree],
+## and fights with its loadout; any other by its class's talent tree.
 
 ## XP per level step: reaching level n takes (n - 1) * (_XP_STEP * n - _XP_DISCOUNT) in total.
 const _XP_STEP: int = 25
@@ -39,6 +41,11 @@ var _talents: Array[StringName] = []
 var _paragon: Dictionary[int, int] = {}
 ## The factor of each stat in [member _paragon], worked out as its points change.
 var _paragon_factors: Dictionary[int, float] = {}
+## What a hero whose class lists abilities fights with ([method AbilityTree.loadout]), worked out
+## again only when [member talents_changed] moves past [member _loadout_at]: an augmented ability
+## is a new resource each time it is built.
+var _loadout: Array[AbilityDef] = []
+var _loadout_at: int = -1
 
 
 ## A level-1 hero of class [param class_def] at full health.
@@ -105,7 +112,7 @@ func has_microskill(skill_id: StringName) -> bool:
 ## upgrades and the hero's paragon points in its damage, healing power, maximum health and
 ## attack speed, and the abilities of its talents in [method TalentTreeDef.fight_order]: a fighter
 ## tries its actions in that order, so a capstone is not starved by tier 1 in fights of a few
-## seconds.
+## seconds. A hero whose class lists abilities fights with its loadout instead.
 func combatant() -> Combatant:
 	var c: Combatant = Combatant.from_hero(_def, level, id)
 	var power: float = (
@@ -118,6 +125,10 @@ func combatant() -> Combatant:
 	var quickness: float = paragon_multiplier(TrainingDef.Stat.QUICKNESS)
 	if quickness != 1.0:
 		c.attack_interval_ticks = Combatant.seconds_to_ticks(_def.attack_interval / quickness)
+	if _lists_abilities():
+		c.abilities.append_array(_held_loadout())
+		c.used = used
+		return c
 	var tree: TalentTreeDef = Content.talent_tree(class_id) if not _talents.is_empty() else null
 	if tree != null:
 		for ability_id: StringName in tree.fight_order(_talents):
@@ -138,13 +149,16 @@ func talents() -> Array[StringName]:
 
 ## The talent points this hero has earned and not spent.
 func talent_points() -> int:
-	return maxi(TalentRules.talent_points_at(level) - _talents.size(), 0)
+	return maxi(TalentRules.points_at(_def, level) - _talents.size(), 0)
 
 
 ## True if this hero has an unspent talent point and [param ability_id] is a node of its tree
 ## that is open now ([method TalentTreeDef.open_nodes]) and that its path's rank opens
-## ([method TalentTreeDef.rank_needed]).
+## ([method TalentTreeDef.rank_needed]). For a class that lists abilities: a point and
+## [param ability_id] in [method AbilityTree.open].
 func can_take(ability_id: StringName) -> bool:
+	if _lists_abilities():
+		return talent_points() > 0 and AbilityTree.open(_def, _talents).has(ability_id)
 	var tree: TalentTreeDef = Content.talent_tree(class_id)
 	if talent_points() <= 0 or tree == null:
 		return false
@@ -166,7 +180,7 @@ func take_talent(ability_id: StringName) -> bool:
 func set_talents(taken: Array[StringName]) -> void:
 	_talents = taken.duplicate()
 	talents_changed += 1
-	used.assign(used.filter(func(ability_id: StringName) -> bool: return taken.has(ability_id)))
+	used.assign(used.filter(func(ability_id: StringName) -> bool: return _holds(ability_id)))
 
 
 ## Gives back every node: each talent point is unspent. The paths keep their XP and ranks.
@@ -181,7 +195,7 @@ func paragon_points() -> int:
 	var spent: int = 0
 	for stat: int in _paragon:
 		spent += _paragon[stat]
-	return maxi(TalentRules.paragon_points_at(level) - spent, 0)
+	return maxi(TalentRules.paragon_at(_def, level) - spent, 0)
 
 
 ## The paragon points this hero has put into [param stat].
@@ -217,6 +231,25 @@ func paragon_multiplier(stat: TrainingDef.Stat) -> float:
 ## True when this hero has taken a node or spent a paragon point.
 func has_grown() -> bool:
 	return not _talents.is_empty() or not _paragon.is_empty()
+
+
+## True if this hero's class lists abilities, so its nodes are [AbilityTree]'s.
+func _lists_abilities() -> bool:
+	return not _def.abilities.is_empty()
+
+
+## True if this hero may have used action [param ability_id]: one of its nodes, or for a class that
+## lists abilities, its first ability.
+func _holds(ability_id: StringName) -> bool:
+	return _talents.has(ability_id) or (_lists_abilities() and _def.abilities[0] == ability_id)
+
+
+## The loadout of the nodes held now, worked out again only after they changed.
+func _held_loadout() -> Array[AbilityDef]:
+	if _loadout_at != talents_changed:
+		_loadout = AbilityTree.loadout(_def, _talents)
+		_loadout_at = talents_changed
+	return _loadout
 
 
 ## Works out the factor of [param stat] from its points, after they change.

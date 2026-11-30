@@ -112,3 +112,9 @@ func test_saving_a_loaded_simulation_gives_the_same_data() -> void:
 		expected["bench"] = []
 		expected["artifacts"] = []
 		assert_eq(sim.to_save(), expected)
+
+
+func test_the_version_stays_12_with_heroes_of_four_abilities() -> void:
+	# Spec 126 R7: a class moving over to four abilities leaves its old saves to be refused,
+	# with no new version to bring them forward.
+	assert_eq(Simulation.SAVE_VERSION, 12)

@@ -3,7 +3,8 @@ extends RefCounted
 ## The headless run's way of spending talent and paragon points, for
 ## `python tools/dev.py sim --spend-talents` and the tests that compare it: each hero takes the
 ## first node it can of one path (the first unless told), then of the others in path order, passing
-## over nodes its path's rank still holds shut, and puts every paragon point into Power.
+## over nodes its path's rank still holds shut, and puts every paragon point into Power. A hero
+## whose class lists abilities takes the first node of [method AbilityTree.open] on each point.
 
 
 ## Asks [param sim] to spend every point each hero has: one talent command per unspent talent
@@ -13,7 +14,15 @@ extends RefCounted
 static func spend(sim: Simulation, path: int = 0) -> void:
 	for hero: Hero in sim.party.heroes:
 		var tree: TalentTreeDef = Content.talent_tree(hero.class_id)
-		if tree != null:
+		if not hero.def().abilities.is_empty():
+			var taking: Array[StringName] = hero.talents()
+			for point: int in hero.talent_points():
+				var open: Array[StringName] = AbilityTree.open(hero.def(), taking)
+				if open.is_empty():
+					break
+				taking.append(open[0])
+				sim.take_talent(hero.id, open[0])
+		elif tree != null:
 			var plan: Array[StringName] = hero.talents()
 			for point: int in hero.talent_points():
 				var node: StringName = _next(hero, tree, plan, path)
