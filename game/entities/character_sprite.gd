@@ -168,6 +168,8 @@ var _flash: ShaderMaterial
 var _cloth_look: ShaderMaterial
 ## A hero's blinks, drone and lamp; null for any other sprite.
 var _life: HeroLife
+## A hero's idle extras; null for any other sprite.
+var _sparks: HeroSparks
 ## The flash last handed to the shaders.
 var _shown_flash: float = 0.0
 var _style: Style = Style.BLOB
@@ -539,6 +541,7 @@ func _build(sheet: PixelSheet, sheet_path: String) -> void:
 			_add_life(class_id)
 			_draw_rim()
 			HeroMaterial.wear(_flash, HeroMaterial.of(class_id))
+			_add_sparks(class_id)
 			_add_cloth(class_id)
 
 
@@ -568,6 +571,15 @@ func _add_life(class_id: StringName) -> void:
 	_life = HeroLife.make(class_id, _sheet, _parts, _rig, _created - 1, _phase)
 	_life.visibility_layer |= WorldGlow.LAYER
 	_mirror.add_child(_life)
+
+
+## Gives a hero of class [param class_id] its idle extras ([HeroSparks]), drawn over the figure
+## and in the picture of what glows.
+func _add_sparks(class_id: StringName) -> void:
+	_sparks = HeroSparks.make(class_id, _sheet, _mirror, _rig, _parts, _created - 1)
+	if _sparks != null:
+		_sparks.visibility_layer |= WorldGlow.LAYER
+		add_child(_sparks)
 
 
 ## Gives a hero of class [param class_id] the ribbon it trails, if its class has one: drawn behind
@@ -670,6 +682,8 @@ func _apply_pose() -> void:
 	_rig.position = _rig_shift
 	if _life != null:
 		_life.pose(flash > 0.0, _dead, _rig.transform)
+	if _sparks != null:
+		_sparks.pose(flash > 0.0, _dead)
 
 
 ## How far a Deepglow figure's lowest pixel would sink below the floor in this pose, turned and
@@ -758,6 +772,8 @@ func _reset_pose() -> void:
 		_parts[key].transform = Transform2D(0.0, _rest_position[key])
 	if _life != null:
 		_life.pose(false, _dead, _rig.transform)
+	if _sparks != null:
+		_sparks.pose(false, _dead)
 
 
 ## The idle layer, at [param weight] (it fades out while walking).

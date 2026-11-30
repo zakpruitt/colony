@@ -61,6 +61,12 @@ has sizes of its own and no outline (see "Deepglow sheets" below).
   4.3 s, never during a hit's flash or a fall. The Tinker's pack lamp, `tinker_hot` at 7,14 of its body,
   shows `tinker_dim` for 1.0 s of every 1.3 s. Both are drawn as a copy of the part's texture with those
   pixels changed, so they ride the part.
+- Each hero class has idle extras (spec 135, `HeroSparks.EXTRAS`, one table): a glint up the Knight's and
+  the Rogue's blade, the Mage's seven stars, sparks wheeling round the Cleric's sun, the Ranger's
+  fireflies and leaves, the Bard's notes, the Tinker's falling sparks, the Witch Doctor's spirits and
+  smoke. They are whole pixels in the class's colour, `_hot`, `_dim` and `white` only, at most 24 to a
+  hero, never faded: a loose piece blinks out over the last fifth of its life. What sits on the figure
+  rides its part; what has left it stays in the world and stops at the floor.
 - Every part keeps its position on the full canvas, so stacking the parts unmoved gives the whole sprite.
 - Parts overlap where they meet (a head sits over the top of the body, an arm over the shoulder) so no gap
   opens when one rotates.

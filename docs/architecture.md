@@ -113,6 +113,21 @@ The picture is drawn in two layers, each in its own pixels.
   nothing: the life is drawn again only as its blades turn. While `World.catching_up()` its clock stands still and its eyes are
   open. `SpriteBounds.parts_of` finds the drone under the life, so a figure's box and reach are as they
   were; the sprite has no new method for it.
+- **Idle extras** (spec 135, `HeroSparks`, `game/entities/hero_sparks.gd`; what each class shows is its
+  one table, `EXTRAS`). A `CharacterSprite` of a hero's sheet makes a `HeroSparks` (named `Sparks`, on
+  the glow layer, at the figure's z) as its child before the ribbon, and tells it each pose whether the
+  figure flashes or has fallen (`pose(flashing, fallen)`); the sprite has no new method. Its clock is its
+  own, as the life's is (`_process` at `PROCESS_PRIORITY`, the frame's time capped at `MAX_STEP`, its
+  randomness a seeded `RandomNumberGenerator` of its own). Its pieces, at most `MAX_PIECES`, live in
+  packed arrays made once: a piece fixed to the figure (a glint, a star, a spark circling a tip) is
+  placed anew each frame through its part's posed transform; a loose one keeps its place in the
+  sprite's parent's pixels (divided by the sprite's scale), so it stays in the world as the hero moves.
+  All are whole pixels of that grid, drawn through the inverse of the sprite's transform as the ribbon
+  is, kept at or above the row the hero stands on, and drawn with a material of their own lit from the
+  ribbon's lower threshold (`HeroMaterial.wear(look, kind, true)`). Nothing starts while the hero is
+  fallen, hidden or flashing; while `World.catching_up()` every piece is cleared. It asks for a redraw
+  only when its pixels or the sprite's place changed. It is no `Sprite2D` and no passing effect: nothing
+  a hero's size decides sees it, and it never touches `World.effects_layer` or `World.fx`.
 - **The UI layer** (`UiRoot`, `game/ui/ui_root.gd`, canvas layer 20) is drawn in *UI pixels*: the largest
   whole UI scale that still leaves at least 960x540 of room (`ui_scale()`, `room()`). 1280x720 gives a scale
   of 1 and 1280x720 of room, 1920x1080 a scale of 2 and 960x540. Everything on it hangs from `UiRoot.frame`,
