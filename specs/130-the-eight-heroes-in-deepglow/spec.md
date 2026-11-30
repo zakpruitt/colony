@@ -31,7 +31,8 @@ lanes after this one.
   The canvas pivot of the new sheets is 15,31 (today's is 16,31): the feet stand on the same floor
   pixel and hold the same spacing in the formation as today.
 - **R5.** A hero's bounds, used for numbers, bubbles, marks and bars over its head, come from the new
-  sheet: a damage number and a chat bubble clear the Mage's hat, the tallest figure.
+  sheet: a chat bubble, a mark and a bar clear the Mage's hat, the tallest figure. A damage number
+  starts where it does today (a share of the canvas height, which is still 32) and is not moved.
 - **R6.** A class's picture in the hero frames, the hero window, the roster card, the Heroes tab and
   the tally is made from its hero sheet, not from the hand-cropped portraits of `hud_icons`: the
   sheet's parts composed at rest, and from that the 16x16 pixels centred on the head part's opaque
@@ -67,7 +68,7 @@ In `tests/acceptance/test_130_the_eight_heroes_in_deepglow.gd`.
 | R2 | `test_r2_every_class_is_drawn_as_itself` | For each id of `Content.hero_class_ids()`: `look()` is its own id and the sprite `World` makes uses `heroes/<id>.png` |
 | R3 | `test_r3_parts_in_file_order_and_extras_ride_the_body` | The Knight's `arm` draws over its `weapon`; turned, the weapon's grip stays on the arm; the Tinker's `drone` and the Ranger's `pet` and `cape` keep their place on the body through a lean and a mirror and have no turn |
 | R4 | `test_r4_every_move_on_every_class` | For each class, each state and each move played to its end: every part back at rest within a pixel, none left turned; the feet's floor pixel and the formation's spacing as on `dev` |
-| R5 | `test_r5_numbers_clear_the_tallest_hat` | The Mage's bounds top is its hat's top row; a damage number and a bubble for it start above that |
+| R5 | `test_r5_bubbles_clear_the_tallest_hat` | The Mage's bounds top is its hat's top row; a bubble for it starts above that; a damage number's start is as on `dev` |
 | R6 | `test_r6_pictures_come_from_the_hero_sheet` | For each of the eight classes `HeroPortrait.of` gives a 16x16 picture holding the head's coloured pixels, the same object on a second ask; the frame, the hero window, the roster card and the tally show it; a box's size is as on `dev` |
 | R7 | `test_r7_they_glow_flash_and_tint` | A real knight in a `Main` is on the glow layer at `World.DEEPGLOW_Z`; a hit sets the flash; burning sets the tint |
 | R8 | none | Zak reads the pages |
@@ -99,7 +100,8 @@ today's brown caves; is any figure lost in a dark room.
 - `game/art/gallery.gd`, `game/entities/character_demo.gd`
 - `tests/acceptance/test_130_the_eight_heroes_in_deepglow.gd`, and its `.uid`
 - Tests that pin a hero sheet's parts, pivots, pixels or colours, or a class's borrowed look, may follow
-  the new sheets: `test_002`, `test_007`, `test_013`, `test_020`, `test_028`, `test_100`, `test_112`,
+  the new sheets: `test_002`, `test_007`, `test_013`,
+  `test_123` (its "a master-palette character does not glow" asserts move from the knight to a monster), `test_020`, `test_028`, `test_100`, `test_112`,
   `test_113`, `test_114`, `test_117_the_ranger`, `test_118_the_bard`, `test_119_the_tinker`,
   `test_120_the_witch_doctor`, `tests/unit/lively_moves_test_base.gd`, `tests/colony_test.gd`,
   `tools/tests/test_art.py`, `tools/tests/test_007_part_pivots.py` (the lane lists each assert it changed
