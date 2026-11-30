@@ -509,8 +509,10 @@ func _build(sheet: PixelSheet, sheet_path: String) -> void:
 	if is_deepglow():
 		_shine()
 		if sheet_path.begins_with(HEROES_DIR + "/"):
-			_rim = Deepglow.of_class(StringName(sheet_path.get_file().get_basename())).colour
+			var class_id: StringName = StringName(sheet_path.get_file().get_basename())
+			_rim = Deepglow.of_class(class_id).colour
 			_draw_rim()
+			_add_cloth(class_id)
 
 
 func _set_area(shown: StringName) -> void:
@@ -529,6 +531,17 @@ func _draw_rim() -> void:
 	var rimmed: Dictionary[StringName, Texture2D] = DeepglowRim.parts(_sheet, _rim, top)
 	for key: StringName in _parts:
 		_parts[key].texture = rimmed[key]
+
+
+## Gives a hero of class [param class_id] the ribbon it trails, if its class has one: drawn over
+## the figure, riding its head, in the figure's flash and in the picture of what glows.
+func _add_cloth(class_id: StringName) -> void:
+	var head: Sprite2D = _parts.get(&"head", null)
+	var cloth: HeroCloth = HeroCloth.make(class_id, _sheet, _mirror, _rig, head, _flash)
+	if cloth == null:
+		return
+	cloth.visibility_layer = visibility_layer
+	add_child(cloth)
 
 
 ## A Deepglow character is drawn over the cave's darkness, which would dim its one bright colour,

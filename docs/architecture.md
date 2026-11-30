@@ -70,6 +70,18 @@ The picture is drawn in two layers, each in its own pixels.
   tint and the glow are the rig's shader over whichever texture a part draws, so they ride the rim.
   `HeroPortrait` cuts a class's picture from the figure with the edge rim alone (top black); where to cut
   is still found on the sheet's own colours.
+- **Trailing cloth** (spec 132, `HeroCloth`, `game/entities/hero_cloth.gd`). A `CharacterSprite` of a
+  hero's sheet whose class has a row in `HeroCloth.CLOTHS` makes a `HeroCloth` as its last child (over
+  the figure, at its z, on the glow layer) and hands it the mirror, the rig, the head and the flash
+  material; the sprite has no method for it. The cloth reads the posed head each frame, so its anchor
+  leans, squashes, lifts and mirrors with the figure. Its links live in the sprite's parent's pixels
+  (the world's), not the sprite's, so gravity is the world's and a lying hero's ribbon lies on the floor:
+  it is drawn through the inverse of the sprite's transform. It moves in its own `_process` at
+  `PROCESS_PRIORITY` (after the `World` has placed and posed the heroes), by the frame's time capped at
+  `MAX_STEP`, into arrays made once; it is laid out straight on its first frame, after a jump of more
+  than `JUMP` pixels and while `World.catching_up()` (it finds its `World` as it enters the tree). It
+  is no `Sprite2D`, so `SpriteBounds` and everything sized by it never see it; `HeroPortrait` cuts from
+  the sheet. Tests move it with `step(delta)` and read `links()`, `pixels()` and `colour_at()`.
 - **The UI layer** (`UiRoot`, `game/ui/ui_root.gd`, canvas layer 20) is drawn in *UI pixels*: the largest
   whole UI scale that still leaves at least 960x540 of room (`ui_scale()`, `room()`). 1280x720 gives a scale
   of 1 and 1280x720 of room, 1920x1080 a scale of 2 and 960x540. Everything on it hangs from `UiRoot.frame`,
