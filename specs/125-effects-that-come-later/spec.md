@@ -64,7 +64,10 @@ static func pulse(battle: Battle) -> void
 static func clear(battle: Battle) -> void
 ```
 
-`SimEvent` has no field for a place today; the lane adds `var x: float = 0.0` (tiles, the battle's own measure). `Battle.step` calls
+`SimEvent` has no field for a place today; the lane adds `var x: float = 0.0` (tiles, the battle's own measure).
+Both kinds also carry the effect's size: `var radius: float = 0.0` (tiles), the radius as the fighter's own
+ability has it, augments applied (a fighter holds an augmented copy under the same id, so the view cannot
+look the effect up in `Content` by id and index); 0 for an effect aimed at one fighter. `Battle.step` calls
 `BattleEchoes.pulse` after `BattleStatuses.pulse` and before the fighters act; `Battle.end` calls
 `clear`. Time is ticks, by `Combatant.seconds_to_ticks`.
 

@@ -36,6 +36,11 @@ visuals come later and replace it ability by ability.
 
 ## Interfaces
 
+The size and place of a mark or burst come from the event (`SimEvent.radius`, `SimEvent.x`), never from
+`Content.ability(id).effects[index]`: a hero's ability is an augmented copy with more effects and wider
+radii than the stored one. A class's or area's colours are asked for once and kept (`Deepglow` builds its
+answer anew each time).
+
 ```gdscript
 # game/effects/later_effects.gd
 class_name LaterEffects
