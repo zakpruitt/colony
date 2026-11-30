@@ -14,6 +14,7 @@ const MAGE: int = 3
 const CLEARING: Array[String] = [
 	"game/effects/spell_effects.gd:advance",
 	"game/entities/hero_cloth.gd:step",
+	"game/entities/hero_life.gd:_stalled",
 	"game/ui/frame/milestones.gd:_on_sim_event",
 	"game/ui/frame/milestones.gd:advance",
 	"game/ui/ui_moment.gd:advance",
