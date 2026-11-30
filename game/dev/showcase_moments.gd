@@ -404,7 +404,6 @@ func _begin_talent_tree(_current: StringName) -> void:
 	_mastered = false
 
 
-## The report after time away, as a window over the game.
 ## A fight in the dark with the made-up Deepglow figure standing behind the knight.
 func _begin_glow(_current: StringName) -> void:
 	end_glow()
@@ -434,6 +433,7 @@ func end_glow() -> void:
 	_figure = null
 
 
+## The report after time away, as a window over the game.
 func _begin_away_report(_current: StringName) -> void:
 	settle_now()
 	main.away_window = main.ui.show_away(_away_report(), main.simulation.party)
