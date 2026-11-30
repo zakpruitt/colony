@@ -25,7 +25,7 @@ so brightness is kept and a dim tail stays dim. `vnoise` is value noise over `ha
   (.1,.72,.36) .75. Drifts sideways at 3 px/s.
 - **bard, sound**: `w = sin(0.8x - 0.9 floor(9t) + sin(0.5y))` (steps 9 times a second): > 0.7 peach
   (1,.82,.62) .8, < -0.75 violet (.7,.36,1) .8; then mix white by `0.3 (1 - frac(2.2t))^3` (2.2 beats/s).
-- **tinker, data** (`dataOn`, 25-30): 4x6 cells of 1s and 0s scroll down at 9 px/s, each column offset by
+- **tinker, data** (`dataOn`, 25-30): 4x6 cells of 1s and 0s scroll up at 9 px/s (the mock-up samples `y + 9t`), each column offset by
   `40 hash2(cx,91)` and wobbled by `round(sin(0.35y + 2.2t))`; digit = `hash2(cx,cy) < 0.5 ? 1 : 0`. Lit digit
   pixel -> mix white .45; every other lit pixel -> x0.62 (so the tinker's colour is mostly darker than its sheet).
 - **witch_doctor, spirit smoke**: `n = sin(0.55y + 1.6t + 1.8 sin(0.5x + 0.7t)) + 0.5(vnoise(0.3x, 0.3(y + 5t)) - 0.5)`:

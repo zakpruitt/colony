@@ -20,9 +20,10 @@ materials into the game, on the heroes' lit pixels and on their ribbons.
   spirit smoke): the same patterns, speeds and tones. The numbers are tunable; they live in one place.
 - **R2.** A material changes only a hero's lit pixels: those whose brightest channel is above 0.5 and
   that are not near white (darkest channel above 0.86 of the brightest). The black fill, the mid, the
-  rim of spec 131 and a `_hot` highlight that is near white are as they were. A changed pixel keeps its
-  brightness (its brightest channel) within a twentieth, except where the material says otherwise (a
-  star's twinkle, the gilt's shine, the Tinker's data, which is mostly darker).
+  rim of spec 131 and a `_hot` highlight that is near white are as they were. A changed pixel is toned as
+  `materials.md` tones it and no more: a tone toward a full colour keeps the pixel's brightness, and a
+  tone toward a darker one (the Rogue's dark drops, the Ranger's green, the Witch Doctor's deep violet)
+  darkens it as the sheet does.
 - **R3.** The pattern stays put in the world while the hero moves through it, as on the sheet: it is
   worked out from where a pixel is in the world, in whole world pixels, not from where it is on the
   sprite. A mirrored hero's material is not mirrored.
