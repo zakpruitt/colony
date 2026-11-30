@@ -198,7 +198,7 @@ changes the game's systems and is its own round, to be designed with him before 
 
 | Spec | Status | Depends on |
 |---|---|---|
-| 121 | [Deepglow sheets](121-deepglow-sheets/spec.md) (a second colour list, `.px` files that name their own colours, no outline, free monster sizes; no sprite changes): in-progress | 002, 007 |
+| 121 | [Deepglow sheets](121-deepglow-sheets/spec.md) (a second colour list, `.px` files that name their own colours, no outline, free monster sizes; no sprite changes): landed on dev, [#123](https://github.com/zakpruitt/colony/pull/123) | 002, 007 |
 | 122 | [Deepglow colours the game can ask for](122-deepglow-colours/spec.md) (one reader of the colour list: a class's three colours, an area's light, ramp and flora; nothing on screen changes): provisional, starts when 121 lands | 121 |
 | 123 | [The Deepglow glow](123-deepglow-glow/spec.md) (a blurred picture of what glows, added over the world: effects now, each Deepglow character as its sheet lands; darker caves and the rim light come with the first heroes): provisional, starts when 121 and 124 land | 121 |
 

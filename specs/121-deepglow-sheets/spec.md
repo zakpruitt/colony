@@ -1,9 +1,9 @@
 # 121 — Deepglow sheets: a second colour list, and sprites that name their own colours
 
-- **Status:** in-progress
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 002, 007
-- **Pull request:** —
+- **Pull request:** [#123](https://github.com/zakpruitt/colony/pull/123)
 
 ## Intent
 
