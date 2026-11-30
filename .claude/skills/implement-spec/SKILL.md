@@ -55,6 +55,9 @@ per-frame or per-tick path, or a loop that got slower, is a defect, not a matter
 - The `harness` step reads only files git tracks (`tracked_files`): a new test or script that is not yet
   added passes it unseen (a third copy of a helper, a missing `.uid`), and the full check after you commit
   fails. `git add` new files before you trust `harness`.
+- A log of the full check goes in your own worktree's `.shots/`, never a scratchpad or temporary folder:
+  lanes running at once share those, and two have found another lane's run in "their" `check.log`. The
+  log stays empty until the check exits (about half an hour), so wait for the process, not the file.
 - Run `python tools/dev.py check --only=format,boundary,harness,compile` often (under a minute) and
   `python tools/dev.py test --only=test_NNN` for your own tests. The whole suite takes fifteen to twenty
   minutes on one machine (CI runs it in four shards, about five minutes): run it when you change something
