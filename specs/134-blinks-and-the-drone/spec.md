@@ -100,6 +100,8 @@ flicker or strobe.
 - `tests/acceptance/test_134_blinks_and_the_drone.gd`, and its `.uid`
 - `tests/acceptance/test_076_one_pool_for_effects.gd` (only this spec's row in its list of who may ask
   `World.catching_up()`)
+- `tests/colony_test.gd` (one helper that finds a sprite's part by name, for the three tests that each
+  wrote it)
 - A test that pins a baked hero `.json` whole, the Tinker's `drone` riding the body (`test_130`'s R3), or
   a hero sprite's children may follow (the lane lists each assert it changed and why)
 - `docs/wiki/heroes.html`, `docs/architecture.md`, `docs/style-bible.md`
