@@ -150,8 +150,15 @@ var moves: CharacterMoves = CharacterMoves.new()
 var hull_reads: int = 0
 ## True to sit (eased in over SIT_TIME), false to stand (eased out). World sets it.
 var sitting: bool = false
+## The area whose cave light the top of a hero's rim catches ([DeepglowRim]); empty for none. A
+## hero on a Deepglow sheet takes its rimmed parts for it, kept once made; any other sprite
+## ignores it.
+var area: StringName = &"":
+	set = _set_area
 
 var _sheet: PixelSheet
+## The colour a hero's rim lifts its edges to; transparent for a sprite with no rim.
+var _rim: Color = Color.TRANSPARENT
 var _mirror: Node2D
 var _rig: Node2D
 var _flash: ShaderMaterial
@@ -501,6 +508,27 @@ func _build(sheet: PixelSheet, sheet_path: String) -> void:
 	set_facing(1)
 	if is_deepglow():
 		_shine()
+		if sheet_path.begins_with(HEROES_DIR + "/"):
+			_rim = Deepglow.of_class(StringName(sheet_path.get_file().get_basename())).colour
+			_draw_rim()
+
+
+func _set_area(shown: StringName) -> void:
+	if shown == area:
+		return
+	area = shown
+	if _rim.a > 0.0:
+		_draw_rim()
+
+
+## Gives each part its texture rimmed in the class's colour and [member area]'s top light.
+func _draw_rim() -> void:
+	var top: Color = Color.BLACK
+	if not area.is_empty():
+		top = Deepglow.ramp(area)[DeepglowRim.CAVE_STEP]
+	var rimmed: Dictionary[StringName, Texture2D] = DeepglowRim.parts(_sheet, _rim, top)
+	for key: StringName in _parts:
+		_parts[key].texture = rimmed[key]
 
 
 ## A Deepglow character is drawn over the cave's darkness, which would dim its one bright colour,
