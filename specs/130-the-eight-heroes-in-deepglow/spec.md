@@ -78,7 +78,7 @@ today's brown caves; is any figure lost in a dark room.
 
 - `assets/sprites/heroes/` (four sheets replaced, four added, with `.png`, `.json`, `.png.import`)
 - `data/heroes/ranger.tres`, `bard.tres`, `tinker.tres`, `witch_doctor.tres` (`looks_like` only)
-- `game/entities/character_sprite.gd`, `game/entities/character_moves.gd`, `game/entities/sprite_bounds.gd`
+- `game/entities/character_sprite.gd`, `game/entities/character_moves.gd`, `game/world/sprite_bounds.gd`
 - `game/world/world.gd` (the one line that asks for a look)
 - `game/ui/frame/hero_frame_view.gd`, `game/ui/windows/roster_card.gd`, `game/ui/windows/tally_window.gd`
   (only where one draws from a hero sheet or reads `look()`)
