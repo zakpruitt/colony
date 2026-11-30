@@ -36,7 +36,8 @@ lanes after this one.
 - **R6.** A class's picture in the hero frames, the hero window, the roster card, the Heroes tab and
   the tally is made from its hero sheet, not from the hand-cropped portraits of `hud_icons`: the
   sheet's parts composed at rest, and from that the 16x16 pixels centred on the head part's opaque
-  pixels (kept inside the canvas). It is made once a class and kept. Every one of the eight classes
+  pixels (kept inside the canvas, and moved as little as it takes to hold every coloured pixel of the
+  head: the Mage's hat tip). It is made once a class and kept. Every one of the eight classes
   has one; the boxes and the layout stay as they are. `hud_icons` keeps its sheet and its `skull` and
   `coin`; its four portraits are no longer read.
 - **R7.** A hero on a Deepglow sheet is in the glow and above the darkness (spec 123's rule, now true of
