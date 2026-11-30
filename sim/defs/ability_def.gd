@@ -95,7 +95,8 @@ func augment(augment_id: StringName) -> AugmentDef:
 ## This ability with the augments in [param taken] applied: their effects after its own, in the
 ## order the augments stand, and every effect with a radius above 0 wider by what they widen.
 ## An id that is not one of its augments is ignored; with none taken, the ability itself. The
-## stored ability and its effects are never changed.
+## copy carries no augments, so augmenting it again changes nothing. The stored ability and its
+## effects are never changed.
 func augmented(taken: Array[StringName]) -> AbilityDef:
 	var added: Array[AbilityEffect] = []
 	var widen: float = 0.0
@@ -118,6 +119,7 @@ func augmented(taken: Array[StringName]) -> AbilityDef:
 				wider.radius += widen
 				all[i] = wider
 	copy.effects = all
+	copy.augments = []
 	return copy
 
 

@@ -13,12 +13,17 @@ const FOUR: Array[StringName] = [FIRST, SECOND, THIRD, FOURTH]
 
 ## The abilities a test replaced in Content, by id, to put back after it.
 var _replaced: Dictionary[StringName, AbilityDef] = {}
+## A class a test put into Content, taken out after it.
+var _added_class: StringName = &""
 
 
 func after_each() -> void:
 	for id: StringName in _replaced:
 		_put_content(Content.Kind.ABILITIES, id, _replaced[id])
 	_replaced.clear()
+	if _added_class != &"":
+		_put_content(Content.Kind.HEROES, _added_class, null)
+		_added_class = &""
 	super()
 
 
@@ -223,6 +228,16 @@ func test_r3_an_augment_adds_effects_and_widens() -> void:
 	assert_eq(_radii(again), _radii(taken), "asking twice gives the same")
 	assert_eq(again.effects.size(), taken.effects.size())
 
+	var spread: AbilityDef = _blast()
+	spread.augments[0].widens = 1.0
+	spread.augments[2].adds = [_hit(2.0)]
+	var spread_taken: AbilityDef = spread.augmented([&"a", &"c"])
+	assert_eq(spread_taken.effects[3].radius, 3.0, "an added effect with a radius widens too")
+	assert_eq(spread.augments[2].adds[0].radius, 2.0, "the augment keeps its own radius")
+
+	assert_eq(taken.augments.size(), 0, "an augmented ability carries no augments")
+	assert_same(taken.augmented([&"c", &"a"]), taken, "so augmenting it again adds nothing")
+
 
 # --- R4 --------------------------------------------------------------------------
 
@@ -244,6 +259,15 @@ func test_r4_a_class_lists_four_abilities_or_none() -> void:
 	assert_true(_has_problem(missing.validate(), ["nowhere"]), "an id that is not an ability")
 	_put_content(Content.Kind.ABILITIES, FOURTH, _replaced[FOURTH])
 	assert_true(_has_problem(four.validate(), [String(FOURTH), "augments"]), "none of its own")
+
+	var other: HeroClassDef = _class([SECOND])
+	other.id = &"test_other_class"
+	_added_class = other.id
+	_put_content(Content.Kind.HEROES, other.id, other)
+	assert_true(
+		_has_problem(four.validate(), [String(SECOND), "test_other_class"]),
+		"an ability another class lists"
+	)
 
 
 # --- R5 --------------------------------------------------------------------------

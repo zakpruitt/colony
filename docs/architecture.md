@@ -685,7 +685,7 @@ of its ability's `.tres`): an id, a name, a line, the augment of the same abilit
 effects it `adds` and the tiles it `widens`. An augment does nothing else: `AbilityDef.augmented(taken)`
 gives a copy with the taken augments' effects after its own, in the order the augments stand, and every
 effect whose radius is above 0 (the added ones too) wider by their sum; with none taken, the ability
-itself. `AbilityDef.validate` refuses a tree that is not five, a shared id, a need outside the ability, on
+itself. The copy holds no augments, so augmenting it again changes nothing. `AbilityDef.validate` refuses a tree that is not five, a shared id, a need outside the ability, on
 itself or in a loop, an augment that changes nothing, and an added effect that fails its own check or lands
 on the wrong side (the same checks as the ability's own effects); `HeroClassDef.validate` refuses a list
 that is not none or four, a repeat, a passive, an id that is not an ability, one without five augments and
