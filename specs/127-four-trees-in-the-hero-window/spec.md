@@ -1,9 +1,9 @@
 # 127 — The four trees in the hero window
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 126
-- **Pull request:** —
+- **Pull request:** [#128](https://github.com/zakpruitt/colony/pull/128)
 
 ## Intent
 
