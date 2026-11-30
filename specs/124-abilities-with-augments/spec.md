@@ -1,6 +1,6 @@
 # 124 — Abilities with augments, in the simulation
 
-- **Status:** approved (2026-11-30)
+- **Status:** in-progress
 - **Milestone:** M10
 - **Depends on:** 050, 051, 109
 - **Pull request:** —

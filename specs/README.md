@@ -198,7 +198,7 @@ changes the game's systems and is its own round, to be designed with him before 
 
 | Spec | Status | Depends on |
 |---|---|---|
-| 121 | [Deepglow sheets](121-deepglow-sheets/spec.md) (a second colour list, `.px` files that name their own colours, no outline, free monster sizes; no sprite changes): approved (2026-11-30) | 002, 007 |
+| 121 | [Deepglow sheets](121-deepglow-sheets/spec.md) (a second colour list, `.px` files that name their own colours, no outline, free monster sizes; no sprite changes): in-progress | 002, 007 |
 | 122 | Colours as data (a class's colour on its class, an area's light and ramp on its area; the code tables go): to write | 121 |
 | 123 | The Deepglow light (figures lit at their edges, glow, darker caves; measured on a late save): to write | 122 |
 
@@ -214,7 +214,7 @@ and removes the old system; the window and each class's effects follow.
 
 | Spec | Status | Depends on |
 |---|---|---|
-| 124 | [Abilities with augments, in the simulation](124-abilities-with-augments/spec.md) (an augment adds effects or widens; a class's four abilities; a point a level; used by nothing yet): approved (2026-11-30) | 050, 051, 109 |
+| 124 | [Abilities with augments, in the simulation](124-abilities-with-augments/spec.md) (an augment adds effects or widens; a class's four abilities; a point a level; used by nothing yet): in-progress | 050, 051, 109 |
 | 125 | Effects that land later, repeat or stay (a second hit, an aftershock, a burning floor), for augments: to write | 124 |
 | 126 on | The four abilities and 20 augments of each class, as data beside the old (eight lanes): to write | 125 |
 | then | The switch (heroes fight with their four, save 13 with nothing carried over, paths, ranks, old abilities and summons deleted, tests moved); the four trees in the hero window; each class's abilities on screen in Deepglow; help, wiki, showcase: to write | all eight |

@@ -1,6 +1,6 @@
 # 121 — Deepglow sheets: a second colour list, and sprites that name their own colours
 
-- **Status:** approved (2026-11-30)
+- **Status:** in-progress
 - **Milestone:** M10
 - **Depends on:** 002, 007
 - **Pull request:** —
