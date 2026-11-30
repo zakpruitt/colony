@@ -207,7 +207,7 @@ changes the game's systems and is its own round, to be designed with him before 
 | 132 | [Trailing cloth on the heroes](132-trailing-cloth/spec.md) (a ribbon of its colour behind each hero, a short chain that lags and waves): landed on dev, [#131](https://github.com/zakpruitt/colony/pull/131), provisional | 131 |
 | 133 | [The moving materials of the eight classes](133-moving-materials/spec.md) (molten, starlight, blood, gilt, leaf, sound, data, spirit smoke, on a hero's lit pixels and its ribbon): landed on dev, [#132](https://github.com/zakpruitt/colony/pull/132), provisional | 132 |
 | 134 | [Blinking eyes, the Tinker's drone and its lamp](134-blinks-and-the-drone/spec.md) (the art tool records where eyes are; heroes blink; the drone hovers on its own with spinning blades): in-progress, provisional | 133 |
-| then | Each class's idle sparks (glints, stars, motes, notes, spirits, fireflies): to write | 134 |
+| 135 | [Each class's idle sparks](135-idle-sparks/spec.md) (glints, stars, motes, notes, spirits, fireflies, as the sheet has them; a few pixels each, no node per piece): provisional, starts when 134 lands | 134 |
 | then | Monsters, an area a lane, each with moves written for it; a hidden monster's halo must not show through the veil (the glow picture has no veil in it): to write | the heroes |
 | then | Tiles and backdrops; props, camp and quest objects; loot and hit effects; the HUD and windows: to write | the heroes |
 | last | The master palette, the outline rule and every old sheet go; the style bible and the wiki's sprites follow: to write | all of them |
