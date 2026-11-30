@@ -220,10 +220,14 @@ func _open_areas(sim: Simulation) -> Array[String]:
 
 
 ## Records [param seconds] as when [param hero] first held a tier-4 node, and when it first held
-## its whole tree, unless each already happened.
+## its whole tree (for a class that lists abilities, every node), unless each already happened.
 func _note_talent(
 	hero: Hero, seconds: float, capstone_at: Dictionary[int, float], full_at: Dictionary[int, float]
 ) -> void:
+	if hero != null and not hero.def().abilities.is_empty():
+		if AbilityTree.open(hero.def(), hero.talents()).is_empty() and not full_at.has(hero.id):
+			full_at[hero.id] = seconds
+		return
 	var tree: TalentTreeDef = Content.talent_tree(hero.class_id) if hero != null else null
 	if tree == null:
 		return

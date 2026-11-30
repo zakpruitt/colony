@@ -95,6 +95,10 @@ func _init(simulation: Simulation, hero_id: int, width: float, tip: UiTip) -> vo
 	_build_top_row()
 	var hero: Hero = _hero()
 	var tree_def: TalentTreeDef = Content.talent_tree(hero.class_id) if hero != null else null
+	if tree_def == null and hero != null and not hero.def().abilities.is_empty():
+		# A class that lists abilities has no talent tree: an empty view stands in, so the
+		# window's calls on its tree find one.
+		tree_def = TalentTreeDef.new()
 	var top: float = ROW_HEIGHT
 	if tree_def != null:
 		tree = TalentTreeView.new(tree_def, width)

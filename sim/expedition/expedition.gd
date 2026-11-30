@@ -742,7 +742,7 @@ func _give_xp(hero: Hero, amount: int) -> int:
 	var def: HeroClassDef = hero.def()
 	for new_level: int in range(before + 1, hero.level + 1):
 		_emit(SimEvent.Kind.LEVEL_UP, -1, hero.id, new_level)
-		if TalentRules.talent_points_at(new_level) > TalentRules.talent_points_at(new_level - 1):
+		if TalentRules.level_pays(def, new_level):
 			_emit(SimEvent.Kind.TALENT_POINT_GAINED, hero.id, -1, new_level)
 		for i: int in mini(def.microskills.size(), def.microskill_levels.size()):
 			if def.microskill_levels[i] == new_level:

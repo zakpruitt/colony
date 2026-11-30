@@ -724,6 +724,23 @@ for at level 24); `paragon_points_at(level)` one a level after that. `loadout(cl
 hero with those nodes fights with: the first ability and each taken one, in the class's order, each
 `augmented` by its taken augments.
 
+Spec 126 makes a hero of such a class live by them, while a class that lists none keeps its paths as
+above, so the classes can move over one at a time. `Hero` keeps its methods (it is at gdlint's cap) and
+each of `talents`, `talent_points`, `can_take`, `take_talent`, `set_talents`, `reset_talents`,
+`paragon_points` and `combatant` asks `AbilityTree` when `def().abilities` is not empty: its nodes are
+`AbilityTree` nodes, a node may be taken with a point when `open` offers it, and it fights with the
+`loadout`, which the hero keeps and builds again only when `talents_changed` moves (an augmented ability is
+a new resource each time). `TalentRules.points_at`, `paragon_at` and `level_pays` take the class and
+answer by `AbilityTree` or by the path rules; `Hero`, `Expedition` (`TALENT_POINT_GAINED`, at levels 2 to
+24 for such a hero) and `TalentSave` ask them. Such a hero gains no path XP (`PathTraining` passes it
+over), so its ranks read 0. It saves as any hero: its nodes in the order taken as `talents`, its `used`
+(which may hold its first ability) and its paragon; `TalentSave.check` replays the nodes and refuses an id
+that is not one of the class's, a repeat, an augment before its ability or before the augment it needs,
+and more nodes than the level pays for, and its paragon spent may not pass `TalentRules.paragon_at` (a
+class with paths keeps the looser "level less 14" that older saves need). The save version stays 12: a save holding a class's old talents
+after it moved over is refused. `TalentSpender` takes the first `open` node on each point. The hero
+window's Talents tab shows an empty tree for such a hero until its own view comes.
+
 ## The roster
 
 The colony may hold more heroes than the four who go down (spec 112). `Party.heroes` is still exactly the
