@@ -22,8 +22,9 @@ static func _body_of(sprite: CharacterSprite) -> Node2D:
 	return sprite.get_node("Mirror/Rig") as Node2D
 
 
+## The part [param part_name] of [param sprite], on the body or (the Tinker's drone) beside it.
 static func _drawn_part(sprite: CharacterSprite, part_name: StringName) -> Sprite2D:
-	return _body_of(sprite).get_node(NodePath(String(part_name))) as Sprite2D
+	return sprite.find_child(String(part_name), true, false) as Sprite2D
 
 
 static func _image(texture: Texture2D) -> Image:

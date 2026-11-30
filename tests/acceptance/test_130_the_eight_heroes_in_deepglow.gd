@@ -8,11 +8,11 @@ const HEROES_DIR: String = "res://assets/sprites/heroes"
 const KNIGHT: int = 1
 const MAGE: int = 3
 const FRAME: float = 1.0 / 60.0
-## The parts the rig has not met: they ride the body and never turn on their own.
+## The parts the rig has not met: they ride the body and never turn on their own. The Tinker's
+## drone hovers on its own instead (spec 134).
 const EXTRAS: Dictionary[StringName, Array] = {
 	&"rogue": [&"cape"],
 	&"ranger": [&"cape", &"pet"],
-	&"tinker": [&"drone"],
 }
 ## The Deepglow colours a figure's black is drawn in (`assets/style/deepglow.txt`).
 const DARK: Array[StringName] = [&"fill", &"mid"]
@@ -42,8 +42,9 @@ static func _rig(sprite: CharacterSprite) -> Node2D:
 	return sprite.get_node("Mirror/Rig") as Node2D
 
 
+## The part [param part_name] of [param sprite], on the body or (the Tinker's drone) beside it.
 static func _part_named(sprite: CharacterSprite, part_name: StringName) -> Sprite2D:
-	return _rig(sprite).get_node(NodePath(String(part_name))) as Sprite2D
+	return sprite.find_child(String(part_name), true, false) as Sprite2D
 
 
 static func _class_sheet(class_id: StringName) -> PixelSheet:
@@ -225,8 +226,8 @@ func test_r3_parts_in_file_order_and_extras_ride_the_body() -> void:
 	for id: StringName in _classes():
 		var sprite: CharacterSprite = _standing(id)
 		var names: PackedStringArray = []
-		for node: Node in _rig(sprite).get_children():
-			names.append(node.name)
+		for part: Sprite2D in SpriteBounds.parts_of(sprite):
+			names.append(part.name)
 		assert_eq(names, _class_sheet(id).part_names, "%s: parts drawn in the file's order" % id)
 	var knight: CharacterSprite = _standing(&"knight")
 	var arm: Sprite2D = _part_named(knight, &"arm")

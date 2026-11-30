@@ -97,6 +97,20 @@ The picture is drawn in two layers, each in its own pixels.
   when it changes. Every other sprite, and `HeroPortrait`, wears `NONE`. The glow picture draws the same
   canvas items, so the glow is of the material's colours. `HeroMaterial.parameters_set` counts what is set
   for it; `HeroMaterial.scale_to` is for a figure drawn bigger than the world (the cast demo).
+- **Blinks, the drone and the lamp** (spec 134, `HeroLife`, `game/entities/hero_life.gd`). Baking lists
+  a Deepglow sheet's eye pixels (`e`, `E`) per part in its `.json`; `PixelSheet.eyes(part)` reads them. A
+  `CharacterSprite` of a hero's sheet makes a `HeroLife` (named `Life`, on the glow layer) as the Mirror's
+  child after the Rig, drawn with the rig's own material, and gives it the drone part, taken off the rig:
+  so the drone mirrors, flashes, tints and fades with the figure but does not lean, squash or lift with
+  the body. The sprite moves the life's clock on in `_advance_motion` (not while held) and calls
+  `pose(flashing, fallen, rig transform)` at the end of every pose; a fallen hero's life takes the rig's
+  transform, so the drone falls and lies with it. A blink and the lamp give the part its texture with those
+  pixels changed: a copy of the rimmed sheet made once for each set of rimmed parts and kept
+  (`HeroLife.made` counts them), named for the sheet's path as the rim's copy is, so `SpriteBounds`
+  answers as before; `_draw_rim` hands each new rimmed set to `dress`. Each change counts in `redraws`;
+  a frame with none sets nothing. While `World.catching_up()` its clock stands still and its eyes are
+  open. `SpriteBounds.parts_of` finds the drone under the life, so a figure's box and reach are as they
+  were; the sprite has no new method for it.
 - **The UI layer** (`UiRoot`, `game/ui/ui_root.gd`, canvas layer 20) is drawn in *UI pixels*: the largest
   whole UI scale that still leaves at least 960x540 of room (`ui_scale()`, `room()`). 1280x720 gives a scale
   of 1 and 1280x720 of room, 1920x1080 a scale of 2 and 960x540. Everything on it hangs from `UiRoot.frame`,

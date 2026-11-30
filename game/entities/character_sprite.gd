@@ -166,6 +166,8 @@ var _rig: Node2D
 var _flash: ShaderMaterial
 ## The ribbon's copy of [member _flash], which lights its material from lower down; null for none.
 var _cloth_look: ShaderMaterial
+## A hero's blinks, drone and lamp; null for any other sprite.
+var _life: HeroLife
 ## The flash last handed to the shaders.
 var _shown_flash: float = 0.0
 var _style: Style = Style.BLOB
@@ -477,6 +479,8 @@ func _advance_motion(delta: float) -> void:
 		if _cancel_time >= SETTLE_TIME:
 			_cancel_time = -1.0
 	moves.advance(delta)
+	if _life != null:
+		_life.advance(delta)
 
 
 func _build(sheet: PixelSheet, sheet_path: String) -> void:
@@ -534,6 +538,7 @@ func _build(sheet: PixelSheet, sheet_path: String) -> void:
 		if sheet_path.begins_with(HEROES_DIR + "/"):
 			var class_id: StringName = StringName(sheet_path.get_file().get_basename())
 			_rim = Deepglow.of_class(class_id).colour
+			_add_life(class_id)
 			_draw_rim()
 			HeroMaterial.wear(_flash, HeroMaterial.of(class_id))
 			_add_cloth(class_id)
@@ -555,6 +560,16 @@ func _draw_rim() -> void:
 	var rimmed: Dictionary[StringName, Texture2D] = DeepglowRim.parts(_sheet, _rim, top)
 	for key: StringName in _parts:
 		_parts[key].texture = rimmed[key]
+	if _life != null:
+		_life.dress(rimmed)
+
+
+## Gives a hero of class [param class_id] its life ([HeroLife]): its blinks, and a drone that
+## hovers on its own beside the body, taken off the rig.
+func _add_life(class_id: StringName) -> void:
+	_life = HeroLife.make(class_id, _sheet, _parts, _rig, _created - 1, _phase)
+	_life.visibility_layer |= WorldGlow.LAYER
+	_mirror.add_child(_life)
 
 
 ## Gives a hero of class [param class_id] the ribbon it trails, if its class has one: drawn behind
@@ -653,6 +668,8 @@ func _apply_pose() -> void:
 	# A rise the pose already has (a hop) counts toward the lift; a drop (sitting) stays.
 	_rig_shift.y -= maxf(_tip_lift() + minf(_rig_shift.y, 0.0), 0.0)
 	_rig.position = _rig_shift
+	if _life != null:
+		_life.pose(flash > 0.0, _dead, _rig.transform)
 
 
 ## How far a Deepglow figure's lowest pixel would sink below the floor in this pose, turned and
@@ -739,6 +756,8 @@ func _reset_pose() -> void:
 	for key: StringName in _parts:
 		_parts[key].offset = _rest_offset[key]
 		_parts[key].transform = Transform2D(0.0, _rest_position[key])
+	if _life != null:
+		_life.pose(false, _dead, _rig.transform)
 
 
 ## The idle layer, at [param weight] (it fades out while walking).
