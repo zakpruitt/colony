@@ -22,10 +22,6 @@ static func _body_of(sprite: CharacterSprite) -> Node2D:
 	return sprite.get_node("Mirror/Rig") as Node2D
 
 
-static func _drawn_part(sprite: CharacterSprite, part_name: StringName) -> Sprite2D:
-	return _body_of(sprite).get_node(NodePath(String(part_name))) as Sprite2D
-
-
 static func _image(texture: Texture2D) -> Image:
 	var image: Image = SpriteBounds.image_of(texture)
 	image.convert(Image.FORMAT_RGBA8)
@@ -53,7 +49,7 @@ static func _own_figure(sheet: PixelSheet) -> Image:
 static func _drawn_figure(sprite: CharacterSprite, sheet: PixelSheet) -> Image:
 	var textures: Array[Texture2D] = []
 	for part_name: String in sheet.part_names:
-		textures.append(_drawn_part(sprite, StringName(part_name)).texture)
+		textures.append(sprite_part(sprite, StringName(part_name)).texture)
 	return _composed(sheet, textures)
 
 
@@ -106,7 +102,7 @@ static func _in_world(sprite: CharacterSprite, sheet: PixelSheet) -> Dictionary[
 	var own: Image = _own_figure(sheet)
 	var found: Dictionary[Vector2i, Array] = {}
 	for part_name: String in sheet.part_names:
-		var part: Sprite2D = _drawn_part(sprite, StringName(part_name))
+		var part: Sprite2D = sprite_part(sprite, StringName(part_name))
 		if not part.visible:
 			continue
 		var atlas: AtlasTexture = part.texture as AtlasTexture
@@ -223,7 +219,7 @@ func test_r3_made_once_and_rides_the_part() -> void:
 		assert_ne(other[key], first[key], "another area's %s is another texture" % key)
 
 	var sprite: CharacterSprite = _hero_in(&"knight")
-	var arm: Sprite2D = _drawn_part(sprite, &"arm")
+	var arm: Sprite2D = sprite_part(sprite, &"arm")
 	assert_same(arm.texture, first[&"arm"], "the arm is drawn rimmed for its area")
 	sprite.area = OTHER_AREA
 	assert_same(arm.texture, other[&"arm"], "and for another when the area changes")
@@ -244,7 +240,7 @@ func test_r3_made_once_and_rides_the_part() -> void:
 	sprite.set_status_look(Color.RED, 0.5, 1.0)
 	var tinted: float = flash.get_shader_parameter("tint_share")
 	assert_eq(tinted, 0.5, "and a status still tints it")
-	assert_same(_drawn_part(knight, &"arm").texture, first[&"arm"], "in the game too")
+	assert_same(sprite_part(knight, &"arm").texture, first[&"arm"], "in the game too")
 	assert_push_error_count(0)
 
 
@@ -258,7 +254,7 @@ func test_r4_the_shape_is_untouched() -> void:
 		for part_name: String in sheet.part_names:
 			var own: AtlasTexture = sheet.part(StringName(part_name))
 			var drawn: AtlasTexture = (
-				_drawn_part(sprite, StringName(part_name)).texture as AtlasTexture
+				sprite_part(sprite, StringName(part_name)).texture as AtlasTexture
 			)
 			assert_ne(drawn, own, "%s %s is drawn rimmed" % [id, part_name])
 			assert_eq(drawn.region, own.region, "%s %s: the same region" % [id, part_name])
@@ -273,7 +269,7 @@ func test_r4_the_shape_is_untouched() -> void:
 
 		var plain: CharacterSprite = _hero_in(id)
 		for part_name: String in sheet.part_names:
-			_drawn_part(plain, StringName(part_name)).texture = sheet.part(StringName(part_name))
+			sprite_part(plain, StringName(part_name)).texture = sheet.part(StringName(part_name))
 		_forget_bounds()
 		var box: Rect2i = SpriteBounds.box_of(plain)
 		var body: Rect2 = SpriteBounds.body_rect(plain)
@@ -355,7 +351,7 @@ func test_r6_others_get_none() -> void:
 		var sheet: PixelSheet = PixelSheet.load_sheet(paths[index])
 		for part_name: String in sheet.part_names:
 			assert_same(
-				_drawn_part(sprite, StringName(part_name)).texture,
+				sprite_part(sprite, StringName(part_name)).texture,
 				sheet.part(StringName(part_name)),
 				"%s %s: the sheet's own" % [paths[index], part_name]
 			)

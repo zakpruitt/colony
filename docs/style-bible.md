@@ -50,8 +50,17 @@ has sizes of its own and no outline (see "Deepglow sheets" below).
 
 - A character is drawn as separate parts on one shared canvas (for a hero: `body`, `head`, `weapon`, `arm`,
   the hand over the grip), and the game moves the parts in code (bob, swing, recoil). Parts are drawn in file
-  order, later on top. A part the rig has no motion for (a hero's `cape`, `pet` or `drone`) stands where the
+  order, later on top. A part the rig has no motion for (a hero's `cape` or `pet`) stands where the
   sheet puts it and moves only as the body does: it leans, squashes, mirrors, flashes and falls with it.
+  A hero's `drone` hovers on its own instead (spec 134, `HeroLife`): it keeps its place beside the hero,
+  mirrored with it, bobbing `round(2 sin(3.2 t))` pixels, flashes and tints with the body and falls with
+  it, and its blades are a row one pixel above its top in the class's colour, its whole width (canvas x 1
+  to 7) and then without its ends and middle (2, 3, 5, 6), changing 22 times a second.
+- In a Deepglow sheet `e` and `E` are eyes (in the class's colour or its `_hot`): baking lists them per
+  part in the `.json` (`"eyes"`), and a hero's eyes blink to `fill` for 0.11 s once every 3.1, 3.7 or
+  4.3 s, never during a hit's flash or a fall. The Tinker's pack lamp, `tinker_hot` at 7,14 of its body,
+  shows `tinker_dim` for 1.0 s of every 1.3 s. Both are drawn as a copy of the part's texture with those
+  pixels changed, so they ride the part.
 - Every part keeps its position on the full canvas, so stacking the parts unmoved gives the whole sprite.
 - Parts overlap where they meet (a head sits over the top of the body, an arm over the shoulder) so no gap
   opens when one rotates.

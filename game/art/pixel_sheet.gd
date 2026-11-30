@@ -24,6 +24,7 @@ var _path: String
 var _texture: Texture2D
 var _parts: Dictionary[StringName, AtlasTexture] = {}
 var _part_pivots: Dictionary[StringName, Vector2i] = {}
+var _eyes: Dictionary[StringName, Array] = {}
 
 
 ## The sheet baked at res://<...>.png (its .json is beside it). Cached per path.
@@ -55,6 +56,15 @@ func part_pivot(part_name: StringName) -> Vector2i:
 	if _part_pivots.has(part_name):
 		return _part_pivots[part_name]
 	return pivot
+
+
+## The eye pixels of [param part_name], in canvas pixels; empty for a part with none: the `e` and
+## `E` of a Deepglow sheet's source, listed by baking.
+func eyes(part_name: StringName) -> Array[Vector2i]:
+	var found: Array[Vector2i] = []
+	if _eyes.has(part_name):
+		found.assign(_eyes[part_name])
+	return found
 
 
 ## Whether the sheet has a part called [param part_name].
@@ -106,4 +116,21 @@ func _read(png_path: String) -> bool:
 		var x: float = xy[0]
 		var y: float = xy[1]
 		_part_pivots[StringName(str(part_name))] = Vector2i(roundi(x), roundi(y))
+	var eyes_listed: Dictionary = described.get("eyes", {})
+	return _read_eyes(eyes_listed, json_path)
+
+
+func _read_eyes(listed: Dictionary, json_path: String) -> bool:
+	for part_name: Variant in listed:
+		var pixels: Array = listed[part_name]
+		var found: Array[Vector2i] = []
+		for xy: Variant in pixels:
+			var pair: Array = xy if xy is Array else []
+			if pair.size() != 2:
+				push_error("PixelSheet: %s has a malformed eye of '%s'" % [json_path, part_name])
+				return false
+			var x: float = pair[0]
+			var y: float = pair[1]
+			found.append(Vector2i(roundi(x), roundi(y)))
+		_eyes[StringName(str(part_name))] = found
 	return true

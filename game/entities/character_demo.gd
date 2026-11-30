@@ -7,7 +7,9 @@ extends Node2D
 ## their real size, which is already as big as a large monster at 2x.
 ## Each hero trails its ribbon ([HeroCloth]), drawn at its figure's size, so all eight show
 ## side by side as they stand, walk, strike and fall, and each wears its class's moving material
-## ([HeroMaterial]) in its own pixels, the zoomed ones' twice the size.
+## ([HeroMaterial]) in its own pixels, the zoomed ones' twice the size. Each blinks, and the
+## Tinker's drone hovers beside it with its blades spinning and its pack lamp blinking
+## ([HeroLife]).
 ## At the top left, one more knight plays every move of [constant AbilityDef.MOVES] in
 ## turn, its name under it, in a loop of its own.
 ## Run: python tools/dev.py shot --scene=res://game/entities/character_demo.tscn --name=cast

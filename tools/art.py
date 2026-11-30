@@ -13,7 +13,8 @@ describes it. The rules are in docs/style-bible.md; the format in specs/002-art-
 
 A header with `palette = deepglow` makes a Deepglow sheet: its colours come from
 assets/style/deepglow.txt, named one symbol at a time (`colour # = fill`), every line of its
-grid is a row (so a row may begin with `#`), and it has no outline.
+grid is a row (so a row may begin with `#`), and it has no outline. Its symbols `e` and `E` are
+eyes: baking lists each part's eye pixels in the `.json` (`"eyes"`), so the game can find them.
 
 Standard library only: PNGs are written and read with zlib and struct.
 """
@@ -65,6 +66,8 @@ COLOUR_LINE = re.compile(r"^colour\s+(\S)\s*=\s*(\S+)$")
 # outlined.
 DEEPGLOW_SIZES: dict[str, tuple[int, int]] = {"hero": (32, 32), "item": (16, 16), "tile": (16, 16)}
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+# A Deepglow sheet's symbols for eyes; in a master-palette sheet they are ordinary colours.
+EYE_SYMBOLS = ("e", "E")
 
 
 class ArtError(Exception):
@@ -380,7 +383,22 @@ def describe(sprite: Sprite) -> str:
     if sprite.palette:
         # Only a Deepglow sheet names its list: a master-palette sheet's JSON has no such field.
         described["palette"] = sprite.palette
+        eyes = eye_pixels(sprite)
+        if eyes:
+            described["eyes"] = eyes
     return json.dumps(described) + "\n"
+
+
+def eye_pixels(sprite: Sprite) -> dict[str, list[list[int]]]:
+    """Part name -> its eye pixels (canvas x, y, row by row), for the parts that have any."""
+    eyes: dict[str, list[list[int]]] = {}
+    for name, rows in sprite.parts:
+        found = [
+            [x, y] for y, row in enumerate(rows) for x, symbol in enumerate(row) if symbol in EYE_SYMBOLS
+        ]
+        if found:
+            eyes[name] = found
+    return eyes
 
 
 def bake_file(

@@ -150,6 +150,9 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
   blinking, the walk's step), so the same frames give a head a pixel apart. A test comparing two copies
   sets `copy._phase = first._phase` first (spec 132's R6), and a cached measure made from a fresh sprite
   (`SpriteBounds.reach`) gives another answer once its cache is cleared, so compare it only with the cache.
+  To pin a reach against a number measured before a change, measure both with
+  `CharacterSprite._created` set to 0 and that sheet's cache entry erased (spec 134's R7), and set the
+  count back after.
 - A mouse event pushed into the viewport (`get_viewport().push_input(event, true)`) does reach a HUD's
   `_gui_input` and its hover, but only if the HUD is on a `CanvasLayer` above GUT's own window (layer 128,
   whose panel otherwise takes every click) and not on the root canvas (where the world's camera moves it away
