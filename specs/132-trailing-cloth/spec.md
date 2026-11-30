@@ -1,9 +1,9 @@
 # 132 — Trailing cloth on the heroes
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 131
-- **Pull request:** —
+- **Pull request:** [#131](https://github.com/zakpruitt/colony/pull/131)
 
 ## Intent
 
