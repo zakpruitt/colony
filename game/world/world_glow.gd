@@ -9,6 +9,12 @@ extends Node
 ## canvas item above it are on the layer, so the [World], its Characters and its effects layer
 ## are on both layers, and what must not glow stays on layer 1 alone.
 ##
+## The veil blocks the glow of what it hides. The veil itself hangs under the darkness, which must
+## stay out of the picture, so a stand-in of it is drawn there instead: a node of the [World] on
+## [constant LAYER] alone (which the world's viewport does not draw), at the veil's z (over a
+## Deepglow character, under the effects), with the veil's own material over the view. It draws
+## black where the veil does, so it adds no light, and a hidden character has no halo.
+##
 ## That picture is blurred narrow (about 2 world pixels) and wide (about 9, at a quarter of the
 ## size) in four passes, one SubViewport each, and the two blurs are added over the world by a
 ## sprite on a canvas layer of the world's viewport ([constant ADD_LAYER]): under the HUD's layer,
@@ -36,12 +42,18 @@ const WIDE_SIGMA: float = 9.0
 const ADD_LAYER: int = 1
 ## After the [World] (1) and its ambience (2), so the camera has moved this frame.
 const FOLLOW_PRIORITY: int = 10
+## How far past the view's edges the veil's stand-in reaches, in pixels.
+const BLOCK_MARGIN: float = 32.0
 const BLUR: Shader = preload("res://game/world/glow_blur.gdshader")
 const ADD: Shader = preload("res://game/world/glow_add.gdshader")
 
 var _world: World
 var _world_viewport: SubViewport
 var _emission: SubViewport
+## The veil, and its stand-in in the picture with the part of the world it covers.
+var _veil: Node2D
+var _blocker: Node2D
+var _cover: Rect2
 
 
 ## Builds the glow of [param world], which is drawn in [param world_viewport]; this node is to be
@@ -56,6 +68,17 @@ func setup(world: World, world_viewport: SubViewport) -> void:
 	world.effects_layer.child_entered_tree.connect(_on_effect_added)
 	for effect: Node in world.effects_layer.get_children():
 		_on_effect_added(effect)
+	world_viewport.canvas_cull_mask &= ~LAYER  # what is on this layer alone is for the picture
+	_veil = world.ambience.find_child("Veil", true, false) as Node2D
+	if _veil != null:
+		_blocker = Node2D.new()
+		_blocker.name = "GlowVeil"
+		_blocker.z_index = AmbienceDarkness.VEIL_Z
+		_blocker.z_as_relative = false
+		_blocker.visibility_layer = LAYER
+		_blocker.material = _veil.material
+		_blocker.draw.connect(_draw_blocker)
+		world.add_child(_blocker)
 
 	var wide_v: SubViewport = _pass("WideV", WIDE_SIZE, self)
 	var wide_h: SubViewport = _pass("WideH", WIDE_SIZE, wide_v)
@@ -115,6 +138,29 @@ func _follow() -> void:
 		return
 	_world.camera.force_update_scroll()
 	_emission.canvas_transform = _world_viewport.canvas_transform
+	_block()
+
+
+## Shows the veil's stand-in while the veil shows, over the whole view and a margin. It is drawn
+## again only when the part of the world it covers moves.
+func _block() -> void:
+	if _blocker == null:
+		return
+	_blocker.visible = _veil.is_visible_in_tree()
+	if not _blocker.visible:
+		return
+	_blocker.global_transform = _veil.global_transform
+	var view: Rect2 = (
+		_emission.canvas_transform.affine_inverse() * Rect2(Vector2.ZERO, Vector2(SIZE))
+	)
+	var cover: Rect2 = _blocker.global_transform.affine_inverse() * view.grow(BLOCK_MARGIN)
+	if cover != _cover:
+		_cover = cover
+		_blocker.queue_redraw()
+
+
+func _draw_blocker() -> void:
+	_blocker.draw_rect(_cover, Color.WHITE)
 
 
 ## A new effect glows, unless it is text: numbers, callouts and words keep sharp edges.

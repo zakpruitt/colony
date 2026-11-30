@@ -50,6 +50,18 @@ static func _added_layer(glow: WorldGlow) -> CanvasLayer:
 	return found[0] as CanvasLayer if found.size() == 1 else null
 
 
+## The node that draws the veil in the glow picture: one of [param world]'s, with the veil's own
+## material, or null.
+static func _veil_in_picture(world: World) -> Node2D:
+	var veil: CanvasItem = world.ambience.find_child("Veil", true, false) as CanvasItem
+	if veil == null:
+		return null
+	for child: Node in world.get_children():
+		if child is Node2D and child != veil and (child as Node2D).material == veil.material:
+			return child as Node2D
+	return null
+
+
 ## Every Deepglow character among [param world]'s.
 static func _deepglow_characters(world: World) -> Array[CharacterSprite]:
 	var found: Array[CharacterSprite] = []
@@ -131,8 +143,16 @@ func test_r2_effects_glow_and_text_tiles_and_old_sprites_do_not() -> void:
 	assert_not_null(darkness, "the ambience has its darkness")
 	if darkness != null:
 		assert_false(_in_glow(darkness as CanvasItem), "the darkness does not glow")
-		for veil: Node in darkness.get_children():
-			assert_false(_in_glow(veil as CanvasItem), "nor %s" % veil.name)
+		var lamps: Node = darkness.find_child("LampGlow", true, false)
+		assert_not_null(lamps, "the darkness adds the lamps' light back")
+		if lamps != null:
+			assert_false(_in_glow(lamps as CanvasItem), "which does not glow")
+	var blocker: Node2D = _veil_in_picture(world)
+	assert_not_null(blocker, "the veil is in the glow picture, as a blocker")
+	if blocker != null:
+		assert_eq(blocker.visibility_layer, WorldGlow.LAYER, "on the glow's layer alone")
+		var drawn_by_world: int = main.world_viewport.canvas_cull_mask & WorldGlow.LAYER
+		assert_eq(drawn_by_world, 0, "which the world's viewport does not draw: no veil twice")
 
 	var knight: CharacterSprite = world.character(KNIGHT)
 	assert_false(knight.is_deepglow(), "today's knight is a master-palette sheet")
@@ -163,6 +183,27 @@ func test_r3_a_deepglow_character_is_over_the_darkness_under_the_veil() -> void:
 	assert_eq(knight.z_index, 0, "today's knight is where it was")
 	assert_true(knight.z_as_relative, "relative to the characters")
 	assert_lt(_absolute_z(knight), Ambience.DARKNESS_Z, "under the darkness")
+
+	# In an unseen room, the veil is over the figure in the glow picture too.
+	var view: Rect2 = main.world_viewport.canvas_transform.affine_inverse() * Rect2(0, 0, 640, 360)
+	var hidden: Vector2 = Vector2.INF
+	for y: int in range(int(view.position.y) + 8, int(view.end.y) - 8, 8):
+		for x: int in range(int(view.position.x) + 8, int(view.end.x) - 8, 8):
+			if hidden == Vector2.INF and world.ambience.hides(Vector2(x, y)):
+				hidden = Vector2(x, y)
+	assert_ne(hidden, Vector2.INF, "the view holds a place the party has not seen")
+	if hidden == Vector2.INF:
+		return
+	figure.position = hidden
+	await wait_process_frames(2)
+	var blocker: Node2D = _veil_in_picture(world)
+	assert_not_null(blocker, "the veil is in the glow picture")
+	if blocker == null:
+		return
+	assert_true(blocker.visible, "showing while the veil shows")
+	assert_true(_in_glow(blocker), "drawn there")
+	assert_gt(_absolute_z(blocker), _absolute_z(figure), "over the hidden figure")
+	assert_lt(_absolute_z(blocker), World.EFFECTS_Z, "under the effects")
 
 
 # --- R4 ------------------------------------------------------------------------
