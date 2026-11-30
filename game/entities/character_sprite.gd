@@ -347,6 +347,11 @@ func is_dead() -> bool:
 	return _dead
 
 
+## True when its sheet is a Deepglow sheet: it is drawn over the darkness, and its colours glow.
+func is_deepglow() -> bool:
+	return _sheet != null and _sheet.palette == PixelSheet.DEEPGLOW
+
+
 ## Washes the character toward [param tint] by [param share] (0 for none) and draws it
 ## at [param fade] of its opacity (1 for whole), for the statuses it bears.
 func set_status_look(tint: Color, share: float, fade: float) -> void:
@@ -478,6 +483,20 @@ func _build(sheet: PixelSheet, sheet_path: String) -> void:
 	elif not _legs.is_empty():
 		_style = Style.CRAWLER
 	set_facing(1)
+	if is_deepglow():
+		_shine()
+
+
+## A Deepglow character is drawn over the cave's darkness, which would dim its one bright colour,
+## and under the veil; it and every node down to its parts are in the picture of what glows.
+func _shine() -> void:
+	z_index = World.DEEPGLOW_Z
+	z_as_relative = false
+	var drawn: Array[CanvasItem] = [self, _mirror, _rig]
+	for part: Sprite2D in _parts.values():
+		drawn.append(part)
+	for item: CanvasItem in drawn:
+		item.visibility_layer |= WorldGlow.LAYER
 
 
 func _apply_pose() -> void:

@@ -5,10 +5,11 @@ extends Node
 ## at its camp, a hero who fell in a won fight getting up at the camp, going on a stage and back
 ## (the crossing), a wipe and the revival, a stage becoming stable, a fight in each other area, a
 ## guardian's fight, each class's hero using its actions, every status on a row of fighters (each
-## labelled with its statuses), quests (each of the five done, two clerics mending a wanderer
-## while the others sit and watch, one nobody can do, a tripwire sprung and a microskill
-## learned), a dark room lighting as the party walks in (the black leaving it), a room
-## behind the party refilling and going black, a side path (its gate being opened, its cache
+## labelled with its statuses), a made-up Deepglow figure glowing beside the knight while the
+## mage's spells land, quests (each of the five done, two clerics mending a wanderer while the
+## others sit and watch, one nobody can do, a tripwire sprung and a microskill learned), a dark
+## room lighting as the party walks in (the black leaving it), a room behind the party refilling
+## and going black, a side path (its gate being opened, its cache
 ## opening, and a gate nobody can open), the shop and its Heroes tab, the area map with two areas
 ## open and the rest closed, a journey to the Claypits and the arrival there (with the map open on
 ## the way), the four areas' looks in turn, the knight's talent tree (a node taken by a click, a
@@ -60,6 +61,7 @@ const ROWS: Array[Array] = [
 	[&"bard_actions", "THE BARD SINGS THE PARTY ON", 1.5, &"class", &"songs"],
 	[&"ranger_actions", "THE RANGER CALLS ITS BEASTS", 1.5, &"class", &"beasts"],
 	[&"statuses", "EVERY STATUS, ON A ROW OF FIGHTERS", 2.0, &"class", &"statuses"],
+	[&"glow", "A DEEPGLOW FIGURE GLOWS BESIDE THE KNIGHT", 1.5, &"glow", &"glow"],
 	[&"quest_chest", "A QUEST: THE ROGUE PICKS A LOCK", 1.0, &"quest", &"quest_done"],
 	[&"quest_door", "A QUEST: THE KNIGHT FORCES A DOOR", 1.0, &"quest", &"quest_done"],
 	[&"quest_stone", "A QUEST: THE MAGE READS A RUNE STONE", 1.0, &"quest", &"quest_done"],
@@ -340,6 +342,8 @@ func _end_moment() -> void:
 		&"statuses":
 			for hero: Hero in sim.party.heroes:
 				hero.set_talents([])  # the class moments' trees are for those moments only
+		&"glow":
+			_moments.end_glow()
 		&"talent_tree":
 			main.hud.hero_windows.close_all()
 		&"away_report":

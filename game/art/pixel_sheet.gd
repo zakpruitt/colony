@@ -3,6 +3,9 @@ extends RefCounted
 ## A sprite sheet baked by `python tools/art.py bake` from a .px source: one PNG holding the
 ## parts left to right, and a .json beside it that names them. See docs/style-bible.md.
 
+## The [member palette] of a Deepglow sheet.
+const DEEPGLOW: String = "deepglow"
+
 static var _cache: Dictionary[String, PixelSheet] = {}
 
 ## The sprite's category (hero, monster_small, tile, ...).
@@ -13,6 +16,9 @@ var size: Vector2i
 var pivot: Vector2i
 ## The parts, in the order they are drawn.
 var part_names: PackedStringArray
+## The list its colours come from: [constant DEEPGLOW] for a Deepglow sheet, "" for the master
+## palette's.
+var palette: String = ""
 
 var _path: String
 var _texture: Texture2D
@@ -76,6 +82,7 @@ func _read(png_path: String) -> bool:
 		push_error("PixelSheet: cannot load the texture %s" % png_path)
 		return false
 	category = str(described.get("category", ""))
+	palette = str(described.get("palette", ""))
 	# JSON numbers arrive as floats.
 	var width: float = described.get("width", 0.0)
 	var height: float = described.get("height", 0.0)

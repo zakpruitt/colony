@@ -191,6 +191,10 @@ func _start_play() -> void:
 	world.name = "World"
 	world.simulation = simulation
 	world_viewport.add_child(world)
+	world.glow = WorldGlow.new()  # inside the world's viewport, so drawn before it in a frame
+	world.glow.name = "WorldGlow"
+	world_viewport.add_child(world.glow)
+	world.glow.setup(world, world_viewport)
 	effects = CombatEffects.new()
 	effects.name = "CombatEffects"
 	world_viewport.add_child(effects)

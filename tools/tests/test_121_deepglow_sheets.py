@@ -121,7 +121,8 @@ class TestR1NothingChanges(unittest.TestCase):
             self.assertEqual(png, source.with_suffix(".png").read_bytes(), f"{source.name}: PNG bytes")
             described = source.with_suffix(".json").read_text(encoding="utf-8")
             self.assertEqual(art.describe(sprite), described, f"{source.name}: JSON")
-            self.assertNotIn("palette", json.loads(described), source.name)
+            glowing = art.is_deepglow(source.read_text(encoding="utf-8").splitlines())
+            self.assertEqual("palette" in json.loads(described), glowing, source.name)
         self.assertEqual(art.lint(ASSETS, PALETTE_PATH), [], "the lint passes on the game's art")
 
 

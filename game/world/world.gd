@@ -58,6 +58,9 @@ const LOOK_ABOVE: float = 3.0 * TILE
 const FEET_LIFT: Vector2 = Vector2(0, -1)
 ## The effects layer's absolute z: over the ambience's darkness and glow.
 const EFFECTS_Z: int = 110
+## A Deepglow character's absolute z: over the darkness (100) and flame glow (101), under the
+## veil (103), so the cave does not dim it and an unseen room still hides it.
+const DEEPGLOW_Z: int = 102
 ## How far above the feet the party's light sits, in pixels.
 const PARTY_LIGHT_HEIGHT: float = 14.0
 
@@ -74,6 +77,8 @@ var camera: WorldCamera
 var effects_layer: Node2D
 ## Every passing effect on [member effects_layer], made and freed through it.
 var fx: FxPool
+## The blurred picture of what glows, added over the world; set by [Main], null without it.
+var glow: WorldGlow
 ## Which fighters are guardians, kept from the events.
 var guardians: GuardianRecord = GuardianRecord.new()
 ## Light, darkness and decoration around the labyrinth view.
