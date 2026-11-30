@@ -28,7 +28,21 @@ var _frame_parts: Array[StringName] = [&"hud"]
 ## A main scene, its own processing off, laid out for [param room]; [param settings] keeps its
 ## windows' places.
 func _main(room: Vector2i = ROOM_SMALL, settings: SoundSettings = null) -> Main:
+	return _laid_out(make_main(), room, settings)
+
+
+## A main scene playing [param simulation] (saved to this test's file and loaded from it, as a
+## played game would be), its own processing off, laid out for [param room].
+func _main_of(simulation: Simulation, room: Vector2i = ROOM_SMALL) -> Main:
+	assert_true(SaveStore.new(_save_path).write(simulation.to_save()), "the game is saved")
 	var main: Main = make_main()
+	main.save_store = SaveStore.new(_save_path)
+	return _laid_out(main, room)
+
+
+## [param main] put in the tree with [param settings], its own processing off, laid out for
+## [param room].
+func _laid_out(main: Main, room: Vector2i, settings: SoundSettings = null) -> Main:
 	main.settings = settings
 	add_child_autofree(main)
 	main.driver.set_process(false)

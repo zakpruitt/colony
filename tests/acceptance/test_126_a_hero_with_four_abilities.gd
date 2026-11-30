@@ -1,101 +1,35 @@
 extends ColonyTest
 ## Acceptance tests for specs/126-a-hero-with-four-abilities/spec.md, one per requirement.
-## The class and its four abilities, each with five augments, are made here under ids of their
-## own and put in Content until the test ends.
+## The class and its four abilities, each with five augments, are the shared made-up class
+## ([FourAbilityClass]), put in Content until the test ends.
 
-const CLASS: StringName = &"test_four"
-const FIRST: StringName = &"test_strike"
-const SECOND: StringName = &"test_bolt"
-const THIRD: StringName = &"test_ward"
-const FOURTH: StringName = &"test_storm"
-const FOUR: Array[StringName] = [FIRST, SECOND, THIRD, FOURTH]
+const CLASS: StringName = FourAbilityClass.CLASS
+const FIRST: StringName = FourAbilityClass.FIRST
+const SECOND: StringName = FourAbilityClass.SECOND
+const THIRD: StringName = FourAbilityClass.THIRD
+const FOURTH: StringName = FourAbilityClass.FOURTH
+const FOUR: Array[StringName] = FourAbilityClass.FOUR
 ## The place in the party's four the four-ability hero stands in: the Mage's.
 const PLACE: int = MAGE_PLACE
 const RICH: int = 100_000
 
-## True while the class and its abilities are in Content.
-var _added: bool = false
-
 
 func after_each() -> void:
-	_take_out()
+	FourAbilityClass.take_out()
 	super()
 
 
 func after_all() -> void:
-	_take_out()
+	FourAbilityClass.take_out()
 	super()
 
 
 # --- Helpers -------------------------------------------------------------------
 
 
-func _take_out() -> void:
-	if not _added:
-		return
-	_added = false
-	_put_content(Content.Kind.HEROES, CLASS, null)
-	_put_content(Content.Kind.TALENTS, CLASS, null)
-	for id: StringName in FOUR:
-		_put_content(Content.Kind.ABILITIES, id, null)
-
-
-## A hit on the nearest enemy, [param multiplier] times the fighter's damage.
-func _hit_effect(multiplier: float) -> AbilityEffect:
-	var effect := AbilityEffect.new()
-	effect.lands = AbilityEffect.Lands.TARGET
-	effect.does = AbilityEffect.Does.DAMAGE
-	effect.multiplier = multiplier
-	return effect
-
-
-func _augment(id: StringName, needs: StringName, multiplier: float) -> AugmentDef:
-	var augment := AugmentDef.new()
-	augment.id = id
-	augment.display_name = String(id).capitalize()
-	augment.description = "Hits once more."
-	augment.needs = needs
-	augment.adds = [_hit_effect(multiplier)]
-	return augment
-
-
-## An action hitting the nearest enemy every 2 seconds from anywhere, with five augments: a, b
-## (needs a), c, d (needs c), e (needs d).
-func _made_ability(id: StringName) -> AbilityDef:
-	var ability := AbilityDef.new()
-	ability.id = id
-	ability.display_name = String(id).capitalize()
-	ability.description = "Hits the nearest enemy."
-	ability.move = &"cast"
-	ability.cooldown = 2.0
-	ability.ready_at_start = true
-	ability.anywhere = true
-	ability.effects = [_hit_effect(1.5)]
-	ability.augments = [
-		_augment(&"a", &"", 0.1),
-		_augment(&"b", &"a", 0.2),
-		_augment(&"c", &"", 0.3),
-		_augment(&"d", &"c", 0.4),
-		_augment(&"e", &"d", 0.5),
-	]
-	return ability
-
-
-## The four-ability class, a copy of the Mage listing [constant FOUR], put in Content with its
-## abilities.
+## The four-ability class, put in Content with its abilities.
 func _four_class() -> HeroClassDef:
-	var def: HeroClassDef = Content.hero_class(&"mage").duplicate() as HeroClassDef
-	def.id = CLASS
-	def.display_name = "Test Four"
-	def.looks_like = &"mage"
-	def.artifact_name = "Test Lens"
-	def.artifact_chance = 0.5
-	def.recruit_gold = 10
-	def.abilities = FOUR.duplicate()
-	for id: StringName in FOUR:
-		_put_content(Content.Kind.ABILITIES, id, _made_ability(id))
-	_put_content(Content.Kind.HEROES, CLASS, def)
-	_added = true
+	var def: HeroClassDef = FourAbilityClass.put()
 	assert_eq(def.validate(), PackedStringArray(), "the test's class is sound")
 	return def
 
@@ -114,7 +48,7 @@ func _four(sim: Simulation) -> Hero:
 
 
 static func _node(ability_id: StringName, augment_id: StringName) -> StringName:
-	return StringName("%s.%s" % [ability_id, augment_id])
+	return FourAbilityClass.node(ability_id, augment_id)
 
 
 static func _ids_of(abilities: Array[AbilityDef]) -> Array[StringName]:
