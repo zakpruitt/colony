@@ -183,3 +183,39 @@ Zak then chose (2026-11-27) more classes over splitting a class, heroes got by r
 and four classes to come, each with three paths of five: the Ranger, the Bard, the Tinker and the
 Witch Doctor. 112 to 116 are the engine they need; each class is its own later spec. 112 to 114 and
 116 touch files 109 to 111 hold, so they start after 111 lands; 115 needs only 110.
+
+### Deepglow (2026-11-30 on)
+
+Zak chose a new look from browser mock-ups (the class sheet, the world sheet, the ability sheet): black
+figures with one bright colour each, monsters black with light tinted to their area, very dark caves,
+bright effects. This round brings it into the game and removes the old sprites, palette and outline rule.
+The format, the colours as data and the light land first, in that order; then heroes, monsters, the world
+and the windows can run side by side. Each lane deletes the art it replaces, so `dev` looks mixed until
+the round ends. His decisions that day: the class materials are in, the knight has no shield, guardians
+are lit by their area's light like every monster (no gold, no ember), monsters move by code written for
+each one, and each class keeps four abilities (the ability sheet's) with a tree for each: that last one
+changes the game's systems and is its own round, to be designed with him before any ability art lands.
+
+| Spec | Status | Depends on |
+|---|---|---|
+| 121 | [Deepglow sheets](121-deepglow-sheets/spec.md) (a second colour list, `.px` files that name their own colours, no outline, free monster sizes; no sprite changes): approved (2026-11-30) | 002, 007 |
+| 122 | Colours as data (a class's colour on its class, an area's light and ramp on its area; the code tables go): to write | 121 |
+| 123 | The Deepglow light (figures lit at their edges, glow, darker caves; measured on a late save): to write | 122 |
+
+### Four abilities, a tree each (2026-11-30 on)
+
+Zak asked the same day for each class to keep only the four abilities of the ability sheet, and for the
+talent tree to become a small tree of augments under each ability, "kinda like diablo": every augment
+makes its ability visibly do more (more beams, an explosion), none is a plain number. Points come from
+levels alone (one a level; 23 nodes, full at level 24), then paragon. Paths, ranks by use, the 120
+abilities and the twelve summons the sheet does not show are deleted; no save is carried over. The
+mechanism lands first, used by nothing; then the content class by class; then one lane makes the switch
+and removes the old system; the window and each class's effects follow.
+
+| Spec | Status | Depends on |
+|---|---|---|
+| 124 | [Abilities with augments, in the simulation](124-abilities-with-augments/spec.md) (an augment adds effects or widens; a class's four abilities; a point a level; used by nothing yet): approved (2026-11-30) | 050, 051, 109 |
+| 125 | Effects that land later, repeat or stay (a second hit, an aftershock, a burning floor), for augments: to write | 124 |
+| 126 on | The four abilities and 20 augments of each class, as data beside the old (eight lanes): to write | 125 |
+| then | The switch (heroes fight with their four, save 13 with nothing carried over, paths, ranks, old abilities and summons deleted, tests moved); the four trees in the hero window; each class's abilities on screen in Deepglow; help, wiki, showcase: to write | all eight |
+
