@@ -209,13 +209,18 @@ talent tree to become a small tree of augments under each ability, "kinda like d
 makes its ability visibly do more (more beams, an explosion), none is a plain number. Points come from
 levels alone (one a level; 23 nodes, full at level 24), then paragon. Paths, ranks by use, the 120
 abilities and the twelve summons the sheet does not show are deleted; no save is carried over. The
-mechanism lands first, used by nothing; then the content class by class; then one lane makes the switch
-and removes the old system; the window and each class's effects follow.
+mechanism lands first, used by nothing (124, 125). Then a hero learns to live by either system (126),
+so each class moves over in its own lane, deleting its own paths and old abilities as it goes, and the
+old system is removed when the last class has left it. One lane that switched all eight at once would
+have had to move about fifty test files in one pull request. The classes with summons go first (the
+Ranger, the Tinker, the Witch Doctor): their summons fight with abilities borrowed from other classes'
+trees, which those classes cannot delete while they are borrowed.
 
 | Spec | Status | Depends on |
 |---|---|---|
 | 124 | [Abilities with augments, in the simulation](124-abilities-with-augments/spec.md) (an augment adds effects or widens; a class's four abilities; a point a level; used by nothing yet): in-progress | 050, 051, 109 |
 | 125 | [Effects that land later, repeat, or stay on the floor](125-effects-that-come-later/spec.md) (a delay, a repeat and a place on the floor for any effect, with events for the view; used by nothing yet): provisional, starts when 124 lands | 124 |
-| 126 on | The four abilities and 20 augments of each class, as data beside the old (eight lanes): to write | 125 |
-| then | The switch (heroes fight with their four, save 13 with nothing carried over, paths, ranks, old abilities and summons deleted, tests moved); the four trees in the hero window; each class's abilities on screen in Deepglow; help, wiki, showcase: to write | all eight |
-
+| 126 | [A hero with four abilities](126-a-hero-with-four-abilities/spec.md) (a hero of a class that lists abilities fights with them, takes a node a level, then paragon; a class with paths is as it was): provisional, starts when 125 lands | 124, 125 |
+| 127 | The four trees in the hero window, for a class that has them: to write | 126 |
+| then | Each class moves over, one lane each (its four abilities and 20 augments, its old paths, abilities and spare summons deleted, the tests that named them moved): Ranger, Tinker, Witch Doctor, then Knight, Rogue, Mage, Cleric, Bard: to write | 127 |
+| last | The old system goes (paths, ranks, `TalentTreeDef`, save 13 with no steps before it); each class's abilities on screen in Deepglow; help, wiki, showcase: to write | all eight |
