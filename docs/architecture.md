@@ -58,6 +58,18 @@ The picture is drawn in two layers, each in its own pixels.
   viewport, because a viewport is drawn after the viewports inside it: the glow added is of the same
   frame. Size passes by constants, not by a viewport's size in `_ready`; a `TextureRect` in a
   SubViewport draws at the wrong size where a `Sprite2D` does not. It hears no event and keeps no state.
+- **The rim light** (spec 131, `DeepglowRim`, `game/art/deepglow_rim.gd`; the rule is the style
+  bible's). `DeepglowRim.parts(sheet, edge, top)` copies a sheet's pixels once for each pair of colours,
+  lifts the dark edge pixels of the figure composed at rest, and hands back an `AtlasTexture` a part over
+  that copy, kept for the process (`DeepglowRim.made` counts them). The copy's `resource_path` is the
+  sheet's own (`set_path_cache`, outside the resource cache), and no pixel's alpha changes, so
+  `SpriteBounds`, which measures a part by its sheet's path, answers as for the sheet. A `CharacterSprite`
+  of a hero's Deepglow sheet (in `HEROES_DIR`) draws its parts rimmed in its class's colour from the start
+  and takes its `area`'s top light when told one: `World` sets `area` to `labyrinth_view.area` as it makes
+  a hero's sprite and on every sprite as it changes area. Any other sprite ignores `area`. The flash, the
+  tint and the glow are the rig's shader over whichever texture a part draws, so they ride the rim.
+  `HeroPortrait` cuts a class's picture from the figure with the edge rim alone (top black); where to cut
+  is still found on the sheet's own colours.
 - **The UI layer** (`UiRoot`, `game/ui/ui_root.gd`, canvas layer 20) is drawn in *UI pixels*: the largest
   whole UI scale that still leaves at least 960x540 of room (`ui_scale()`, `room()`). 1280x720 gives a scale
   of 1 and 1280x720 of room, 1920x1080 a scale of 2 and 960x540. Everything on it hangs from `UiRoot.frame`,

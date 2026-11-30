@@ -632,6 +632,15 @@ with `flora(id)`. So **a new hero class or area adds its lines to `deepglow.txt`
 - An area: `<id>_light`, `<id>_light_hot`, `<id>_light_dim`; eight cave colours `<id>_0` (darkest) to
   `<id>_7`, each no darker than the one before; and two glows, `<id>_flora` and `<id>_flora_2`.
 
+**The rim light** (spec 131, `DeepglowRim`, `game/art/deepglow_rim.gd`). A hero on a Deepglow sheet is
+drawn with its outline lifted: take the figure composed at rest; a dark pixel of it (brightest channel 0.5
+or less: `fill`, `mid`, a `_dim`) with an empty pixel left, right, above or below (the canvas edge is empty)
+is drawn at least as bright, channel by channel, as its class's colour times `EDGE` (0.3), and with the pixel
+above it empty also at least the area's fifth cave colour (`ramp(area)[4]`) times `TOP` (0.8). Lit pixels and
+those inside the figure are as drawn. So draw a hero's edge in the black and dim colours and let the rim
+light it; do not draw an outline in the class's colour by hand. A class's picture in the frames and windows
+takes the edge rim only. Monsters, summons and other sheets get no rim yet.
+
 A class or area missing a line is an error naming it, and every colour asked for it is magenta, so it shows at
 once (spec 122's tests check every class and area in `data/`).
 
