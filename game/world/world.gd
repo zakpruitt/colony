@@ -104,6 +104,8 @@ var eyes: UnseenEyes
 var summons: SummonSprites
 ## The heroes fading in and out as the four going down change.
 var arrivals: RosterArrivals
+## The plain marks and bursts of effects that come later, beside the effects layer.
+var later_effects: LaterEffects
 ## The bubbles on the UI layer that characters speak in, set by [Main]; null in a world with no UI
 ## layer, where [method say] does nothing. The world moves them on at the end of each sync.
 var bubbles: SpeechBubbles:
@@ -194,6 +196,9 @@ func _ready() -> void:
 	_characters.name = "Characters"
 	_characters.position = FEET_LIFT
 	add_child(_characters)
+	later_effects = LaterEffects.new()
+	add_child(later_effects)
+	later_effects.setup(self)
 	effects_layer = Node2D.new()
 	effects_layer.name = "Effects"
 	# Above the darkness and glow, so bolts, numbers and sparks keep their true colours.
@@ -362,6 +367,7 @@ func sync(delta: float) -> void:
 	_settle_heroes()
 	_remove_unwanted()
 	summons.advance(delta)
+	later_effects.advance(delta, _catching_up)
 	camp.animate(delta)  # before the heroes are given their places: a rest's are the camp's
 	if _catching_up:
 		camp.catch_up()

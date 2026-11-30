@@ -101,6 +101,18 @@ const GLOW_STAGE: int = 2
 const GLOW_KNIGHT: int = 1
 const GLOW_BEHIND: float = 12.0
 
+## The later effects' moment: the made-up ability's id and the hero who uses it; its patch's
+## radius in tiles, landings and seconds between them; its second hit's delay; and the monsters its
+## fight needs and how many times their health they are given, so the patch lands on both.
+const LATER: StringName = &"showcase_later"
+const LATER_HERO: int = 1
+const LATER_RADIUS: float = 3.0
+const LATER_BURNS: int = 4
+const LATER_EVERY: float = 0.4
+const LATER_DELAY: float = 0.6
+const LATER_MONSTERS: int = 2
+const LATER_TOUGHER: int = 20
+
 ## What the front hero says in the chat bubble's moment, and for how long.
 const BUBBLE_LINE: String = "Keep close, everyone. Something moves up ahead."
 const BUBBLE_SECONDS: float = 3.0
@@ -141,6 +153,8 @@ var _both_at_work: bool = false
 var _called_out: Dictionary[int, bool] = {}
 ## The glow's moment: the made-up figure while it stands in the world, else null.
 var _figure: CharacterSprite
+## The later effects' moment: the battle its hero was given the made-up ability in, else null.
+var _later_battle: Battle
 
 
 ## Begins moment [param current] as its row's [param how] says (&"" for nothing to do).
@@ -433,6 +447,22 @@ func end_glow() -> void:
 	_figure = null
 
 
+## A fight of at least two monsters, in which a hero is given a made-up ability whose patch burns
+## the floor four times and whose second hit lands later.
+func _begin_later(_current: StringName) -> void:
+	settle_now()
+	cut_to_fight()
+	_later_battle = null
+
+
+## Takes the made-up ability out of its hero's record of what it used.
+func end_later_effects() -> void:
+	var hero: Hero = main.simulation.party.hero(LATER_HERO)
+	if hero != null:
+		hero.used.erase(LATER)
+	_later_battle = null
+
+
 ## The report after time away, as a window over the game.
 func _begin_away_report(_current: StringName) -> void:
 	settle_now()
@@ -664,6 +694,59 @@ func _place_figure() -> void:
 	var facing: int = 1 if (knight.get_node("Mirror") as Node2D).scale.x > 0.0 else -1
 	_figure.set_facing(facing)
 	_figure.position = knight.position - Vector2(facing * GLOW_BEHIND, 0.0)
+
+
+## The later effects' moment: seen once a landing of the made-up ability is heard with a mark
+## on the floor.
+func _watch_later(event: SimEvent) -> void:
+	_give_later()
+	if event == null or event.kind != SimEvent.Kind.EFFECT_LANDED or event.ability_id != LATER:
+		return
+	_seen = main.world.may_animate(event) and main.world.later_effects.marks() > 0
+
+
+## Gives the fight's hero the made-up ability, ready now, once a fight; a fight of too few
+## monsters is ended and the next one taken.
+func _give_later() -> void:
+	var battle: Battle = main.simulation.expedition.battle
+	if battle == null or battle == _later_battle:
+		return
+	if battle.monsters.size() < LATER_MONSTERS:
+		settle_now()
+		cut_to_fight()
+		return
+	var fighter: Combatant = battle.combatant(LATER_HERO)
+	if fighter == null or not fighter.is_alive():
+		return
+	_later_battle = battle
+	for monster: Combatant in battle.monsters:
+		monster.max_health *= LATER_TOUGHER
+		monster.health = monster.max_health
+	fighter.abilities.assign([_later_ability()])
+	fighter.action_ready_tick[LATER] = battle.tick
+
+
+## The made-up ability: a patch on the floor where its target stood, burning there
+## [constant LATER_BURNS] times, and a second hit on the target after [constant LATER_DELAY].
+static func _later_ability() -> AbilityDef:
+	var patch := AbilityEffect.new()
+	patch.lands = AbilityEffect.Lands.GROUND
+	patch.radius = LATER_RADIUS
+	patch.multiplier = 0.5
+	patch.repeats = LATER_BURNS
+	patch.every = LATER_EVERY
+	var second := AbilityEffect.new()
+	second.delay = LATER_DELAY
+	var ability := AbilityDef.new()
+	ability.id = LATER
+	ability.display_name = "Later"
+	ability.move = &"flourish"
+	ability.windup = 0.1
+	ability.cooldown = 1000.0
+	ability.ready_at_start = true
+	ability.anywhere = true
+	ability.effects.assign([patch, second])
+	return ability
 
 
 func _watch_away_report(event: SimEvent) -> void:

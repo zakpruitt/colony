@@ -1298,6 +1298,26 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   and healing to its summoner, by ability as one line under the summon's name (`Tally.note_summon`;
   a tally made mid-fight is told of those standing), and leaves what a summon takes off Taken. The hero
   frames, hero windows and goals are the party's and never show one.
+- **Effects that come later, seen** (spec 128). `LaterEffects` (`game/effects/later_effects.gd`), made by
+  the `World` (`World.later_effects`) beside `World.effects_layer` (at `World.EFFECTS_Z`, on the glow's
+  layer too) and advanced in each `sync` after the events, draws the plain look of every effect that comes
+  later. An `EFFECT_LAID` with a radius lays a mark on the fight room's floor (`WorldPlaces.fight_line`),
+  `SimEvent.x` give or take `SimEvent.radius` tiles, cut at the room's walls (its floor row is open from
+  wall to wall; one wholly outside the room lays nothing). It never moves, and lasts until the
+  simulation's tick reaches the event's tick plus its life (so a speed change or a held simulation changes
+  nothing), then fades over `FADE_SECONDS` of real time; it is drawn in the user's class tone
+  (`Deepglow.of_class`, dim, brightening to hot for a moment at each landing), a summon's or a monster's
+  in the area's light (`Deepglow.of_area`), each tone asked once and kept. A landing lights the mark of
+  the same user, ability and effect nearest its place. Each `EFFECT_LANDED` bursts in `World.fx` (budget
+  `ability`): an `FxRing` out to the radius (no further than the nearer wall) or, for one with no radius,
+  a small `FxParticle` flash at aiming height. One with no radius that lands on a whole side flashes at
+  its centre (the user) only: the `HIT` events show on each target. The size and place are the event's,
+  never `Content.ability(id)`'s (a hero's copy is augmented). At most `MAX_MARKS` (12), the oldest going
+  first; it redraws only while a mark changes. Every mark goes on `ENCOUNTER_ENDED`, `PARTY_WIPED`, a
+  change of stage or area, and in a frame the world catches up (it is told so by `advance`, so it never
+  reads `World.catching_up()` itself). Before the plain look it asks `own`, a copy of `LaterEffects.OWN`
+  (ability id, then effect index, to a `Callable(world, event)`): a class's own look goes there, ability
+  by ability.
 
 ## Conventions
 
