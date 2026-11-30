@@ -14,8 +14,8 @@ const EXTRAS: Dictionary[StringName, Array] = {
 	&"ranger": [&"cape", &"pet"],
 	&"tinker": [&"drone"],
 }
-## The brightest channel above which a Deepglow pixel is in its class's colours.
-const DARK: float = 0.2
+## The Deepglow colours a figure's black is drawn in (`assets/style/deepglow.txt`).
+const DARK: Array[StringName] = [&"fill", &"mid"]
 
 ## Per watched sprite, its opaque pixels, and the lowest row any of them was drawn in.
 var _drawn_pixels: Dictionary[CharacterSprite, Array] = {}
@@ -112,11 +112,17 @@ func _lowest_pixel(sprite: CharacterSprite) -> int:
 
 ## The box, within [param region] of [param image], around its pixels in a class's colours.
 static func _coloured(image: Image, region: Rect2i) -> Rect2i:
+	var dark: Array[Color] = []
+	for colour_name: StringName in DARK:
+		dark.append(Deepglow.colour(colour_name))
 	var box := Rect2i()
 	for y: int in region.size.y:
 		for x: int in region.size.x:
 			var colour: Color = image.get_pixel(region.position.x + x, region.position.y + y)
-			if colour.a >= 0.5 and maxf(colour.r, maxf(colour.g, colour.b)) > DARK:
+			var black: bool = dark.any(
+				func(each: Color) -> bool: return Color(colour, 1.0).to_rgba32() == each.to_rgba32()
+			)
+			if colour.a >= 0.5 and not black:
 				var pixel := Rect2i(x, y, 1, 1)
 				box = pixel if box.size == Vector2i.ZERO else box.merge(pixel)
 	return box
@@ -348,6 +354,50 @@ func test_r4_every_move_on_every_class() -> void:
 	assert_push_error_count(0)
 
 
+## The lift is worked out every frame for every hero: standing still it turns no hulls, and in a
+## heavy swing, a walk or a breath it is what turning every part's whole hull gives.
+func test_r4_a_lift_costs_nothing_standing_still() -> void:
+	for id: StringName in _classes():
+		var sprite: CharacterSprite = _standing(id)
+		sprite.advance(FRAME)
+		sprite.hull_reads = 0
+		var worst: float = 0.0
+		for i: int in roundi(3.0 / FRAME):
+			sprite.advance(FRAME)
+			worst = maxf(worst, absf(sprite._tip_lift() - _full_lift(sprite, id)))
+		assert_eq(sprite.hull_reads, 0, "%s standing still turns no hulls" % id)
+		var swung: float = 0.0
+		for state: StringName in [&"heavy_swing", &"walk"]:
+			if state == &"walk":
+				sprite.play_walk()
+			else:
+				sprite.play_move(state, 0.3)
+			for i: int in roundi(1.0 / FRAME):
+				sprite.advance(FRAME)
+				var full: float = _full_lift(sprite, id)
+				swung = maxf(swung, full)
+				worst = maxf(worst, absf(sprite._tip_lift() - full))
+			sprite.play_idle()
+		assert_gt(sprite.hull_reads, 0, "%s turns its hulls in a swing" % id)
+		assert_gt(swung, 0.0, "%s is lifted in a heavy swing" % id)
+		assert_almost_eq(worst, 0.0, 0.001, "%s: the shortcut lifts it as the whole hulls do" % id)
+
+
+## How far [param sprite]'s lowest pixel sinks below the floor (1 below its pivot) as it is posed
+## now, turning every corner of every part's hull, none left out.
+static func _full_lift(sprite: CharacterSprite, class_id: StringName) -> float:
+	var path: String = "%s/%s.png" % [HEROES_DIR, class_id]
+	var hulls: Dictionary = CharacterSprite._hulls_of(_class_sheet(class_id), path)
+	var rig := Transform2D(sprite._rig_turn, sprite._rig_scale, 0.0, Vector2.ZERO)
+	var low: float = -INF
+	for key: StringName in hulls:
+		var part: Sprite2D = _part_named(sprite, key)
+		var corners: PackedVector2Array = hulls[key]
+		for corner: Vector2 in corners:
+			low = maxf(low, (rig * part.transform * (part.offset + corner)).y)
+	return maxf(low - 1.0, 0.0)
+
+
 # --- R5 ------------------------------------------------------------------------
 
 
@@ -413,6 +463,12 @@ func test_r6_pictures_come_from_the_hero_sheet() -> void:
 		add_child_autofree(card)
 		assert_same(card.picture.texture_normal, picture, "%s: the roster card shows it" % id)
 		assert_same(TallyWindow._portrait(Hero.new(91, Content.hero_class(id))), picture, "tally")
+
+	# A head whose colours span more than the square is centred on them across that side.
+	assert_eq(HeroPortrait._hold(0, 3, 20), 5, "a span of 20 from 3: centred")
+	assert_eq(HeroPortrait._hold(5, 3, 10), 3, "a span of 10 from 3: moved to hold its start")
+	assert_eq(HeroPortrait._hold(-8, 3, 10), -3, "and to hold its end")
+	assert_eq(HeroPortrait._hold(0, 3, 10), 0, "left where it holds the span")
 
 	assert_eq(HeroFrameView.ICON_BOX, Rect2(5, 14, 20, 20), "the frame's box as it was")
 	assert_eq(HeroFrameView.ICON_SIZE, Vector2(16, 16), "its picture's size as it was")
