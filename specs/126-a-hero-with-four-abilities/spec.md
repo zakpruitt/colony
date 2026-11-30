@@ -65,8 +65,9 @@ static func level_pays(class_def: HeroClassDef, level_number: int) -> bool
 ## Acceptance
 
 In `tests/acceptance/test_126_a_hero_with_four_abilities.gd`. The test builds a class with four
-abilities of five augments each (duplicates of real abilities, as spec 124's test does), puts it and
-them in `Content` with `_put_content`, and takes them out in `after_each`.
+abilities of five augments each, every one made in the test with `AbilityDef.new()` under an id of its
+own (`test_…`), not a duplicate of an ability in `data/`: the class lanes delete those. It puts the class
+and the abilities in `Content` with `_put_content` and takes them out in `after_each`.
 
 | Requirement | Test | What it shows |
 |---|---|---|
