@@ -5,6 +5,8 @@ extends Node2D
 ## facing right, monsters facing left, at 2x with their names, and once more below at their real
 ## size. The guardians stand at the end of the monster rows at
 ## their real size, which is already as big as a large monster at 2x.
+## Each hero trails its ribbon ([HeroCloth]), drawn at its figure's size, so all eight show
+## side by side as they stand, walk, strike and fall.
 ## At the top left, one more knight plays every move of [constant AbilityDef.MOVES] in
 ## turn, its name under it, in a loop of its own.
 ## Run: python tools/dev.py shot --scene=res://game/entities/character_demo.tscn --name=cast

@@ -146,6 +146,10 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
 - `await get_tree().process_frame` resumes before that frame's `_process` calls have run. To see what a node's
   `_process` did, await two frames, or use GUT's `await wait_process_frames(2)`.
 - The headless window is tiny: place a click from the control's own rect, never from a fixed screen point.
+- Two `CharacterSprite`s of the same sheet do not pose alike: each starts at its own `_phase` (breathing,
+  blinking, the walk's step), so the same frames give a head a pixel apart. A test comparing two copies
+  sets `copy._phase = first._phase` first (spec 132's R6), and a cached measure made from a fresh sprite
+  (`SpriteBounds.reach`) gives another answer once its cache is cleared, so compare it only with the cache.
 - A mouse event pushed into the viewport (`get_viewport().push_input(event, true)`) does reach a HUD's
   `_gui_input` and its hover, but only if the HUD is on a `CanvasLayer` above GUT's own window (layer 128,
   whose panel otherwise takes every click) and not on the root canvas (where the world's camera moves it away
