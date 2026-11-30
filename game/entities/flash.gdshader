@@ -66,9 +66,9 @@ const float SOUND_STEPS = 9.0;
 const float SOUND_BEATS = 2.2;
 const vec3 SOUND_PEACH = vec3(1.0, 0.82, 0.62);
 const vec3 SOUND_VIOLET = vec3(0.7, 0.36, 1.0);
-// Data: cells of ones and zeros scroll down through it; the rest of its colour is darker.
+// Data: cells of ones and zeros scroll up through it; the rest of its colour is darker.
 const vec2 DATA_CELL = vec2(4.0, 6.0);
-const float DATA_FALL = 9.0;
+const float DATA_RISE = 9.0;
 const float DATA_LIT = 0.45;
 const float DATA_DIM = 0.62;
 // Spirit smoke: slow curls rise through it, pale where they are thick.
@@ -182,7 +182,7 @@ bool data_on(vec2 p, float t) {
 	float xx = p.x + round(sin(p.y * 0.35 + t * 2.2));
 	float cx = floor(xx / DATA_CELL.x);
 	float lx = mod(xx, DATA_CELL.x);
-	float yy = floor(p.y - t * DATA_FALL + hash2(cx, 91.0) * 40.0);
+	float yy = floor(p.y + t * DATA_RISE + hash2(cx, 91.0) * 40.0);
 	float cy = floor(yy / DATA_CELL.y);
 	float ly = mod(yy, DATA_CELL.y);
 	if (lx == 3.0 || ly == 5.0) {

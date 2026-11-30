@@ -31,13 +31,22 @@ func _made(sprite: CharacterSprite) -> CharacterSprite:
 	return sprite
 
 
-## The body of the shader function [param function] in [param source], up to the next function.
+## The body of the shader function [param function] in [param source], from its opening brace to
+## the one that closes it; empty when there is none.
 static func _function(source: String, function: String) -> String:
 	var start: int = source.find("void %s()" % function)
 	if start < 0:
 		return ""
-	var end: int = source.find("\nvoid ", start + 1)
-	return source.substr(start, end - start if end >= 0 else -1)
+	var open: int = source.find("{", start)
+	var depth: int = 0
+	for at: int in range(open, source.length()):
+		if source[at] == "{":
+			depth += 1
+		elif source[at] == "}":
+			depth -= 1
+			if depth == 0:
+				return source.substr(open, at - open + 1)
+	return ""
 
 
 # --- R1 ------------------------------------------------------------------------
@@ -82,7 +91,8 @@ func test_r2_r3_the_shader_says_so() -> void:
 	assert_string_contains(vertex, spot, "the vertex step writes it")
 	var fragment: String = _function(source, "fragment")
 	assert_string_contains(fragment, "floor(%s" % spot, "in whole world pixels")
-	assert_false(fragment.contains("UV"), "not where the pixel is on the sprite")
+	var on_sprite: RegExMatch = RegEx.create_from_string("\\bUV\\b").search(source)
+	assert_null(on_sprite, "nowhere from where the pixel is on the sprite")
 
 
 # --- R4 ------------------------------------------------------------------------
@@ -169,12 +179,17 @@ func test_r6_others_have_none() -> void:
 		if sprite != null:
 			assert_eq(HeroMaterial.worn(_look(sprite)), HeroMaterial.Kind.NONE, "%s: none" % what)
 	assert_true(others["the glow figure"].is_deepglow(), "the figure is a Deepglow sheet")
-	var portrait: Image = HeroPortrait.of(&"knight").get_image()
-	assert_eq(
-		portrait.get_data(),
-		HeroPortrait._cut(&"knight").get_image().get_data(),
-		"the knight's picture is cut as it was"
-	)
+	# A class's picture is a still image in a window: drawn with no shader, so no material.
+	var main: Main = _main()
+	_frame(main)
+	for place: int in 4:
+		var portrait: TextureRect = main.hud.tally.portraits[place]
+		var hero: Hero = main.simulation.party.heroes[place]
+		assert_same(
+			portrait.texture, HeroPortrait.of(hero.class_id), "%s's picture" % hero.class_id
+		)
+		assert_null(portrait.material, "%s's picture has no shader" % hero.class_id)
+		assert_false(portrait.use_parent_material, "nor takes one from above")
 	assert_push_error_count(0)
 
 
@@ -199,4 +214,27 @@ func test_r7_nothing_is_set_while_it_runs() -> void:
 	assert_eq(HeroMaterial.parameters_set, made, "nothing more is set for the materials")
 	var source: String = CharacterSprite.FLASH_SHADER.code
 	assert_string_contains(_function(source, "fragment"), "TIME", "the engine's own time")
+	assert_push_error_count(0)
+
+
+func test_r7_a_status_look_is_written_once() -> void:
+	# The figure's and the ribbon's shaders are written when a status's look changes, not each
+	# frame it lasts.
+	var main: Main = _main()
+	_frame(main)
+	var knight: CharacterSprite = main.world.character(KNIGHT)
+	var marks: StatusMarks = main.effects.ability_effects.marks
+	var burn := SimEvent.new(SimEvent.Kind.STATUS_BEGAN, main.simulation.tick)
+	burn.target_id = KNIGHT
+	burn.source_id = KNIGHT
+	burn.status = AbilityEffect.Status.BURNING
+	burn.amount = 100
+	marks.book.observe(burn)
+	var before: int = knight.looks_set
+	for frame: int in 60:
+		marks.advance(STEP)
+	assert_gt(knight.shown_tint(), 0.0, "it burns")
+	assert_eq(knight.looks_set, before + 1, "its look is written once in sixty frames")
+	knight.set_glow(Color.WHITE, 0.0)
+	assert_eq(knight.looks_set, before + 1, "an unchanged glow writes nothing")
 	assert_push_error_count(0)

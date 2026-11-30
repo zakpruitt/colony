@@ -148,6 +148,8 @@ var held: bool = false
 var moves: CharacterMoves = CharacterMoves.new()
 ## How many poses had their hulls turned to find the lowest pixel; one standing still has none.
 var hull_reads: int = 0
+## How many times a status's or a wind-up's look was handed to its shaders.
+var looks_set: int = 0
 ## True to sit (eased in over SIT_TIME), false to stand (eased out). World sets it.
 var sitting: bool = false
 ## The area whose cave light the top of a hero's rim catches ([DeepglowRim]); empty for none. A
@@ -205,8 +207,10 @@ var _dead: bool = false
 ## The looks of the statuses it bears and of an action's wind-up (see
 ## [method set_status_look] and [method set_glow]).
 var _tint_share: float = 0.0
+var _tint: Color = Color.WHITE
 var _fade: float = 1.0
 var _glow: float = 0.0
+var _glow_colour: Color = Color.WHITE
 ## How far into the sitting pose it is, moving toward [member sitting] over SIT_TIME.
 var _sit: float = 0.0
 
@@ -379,20 +383,30 @@ func is_deepglow() -> bool:
 
 ## Washes the character toward [param tint] by [param share] (0 for none) and draws it
 ## at [param fade] of its opacity (1 for whole), for the statuses it bears.
+## Its shaders are written only when the look changes.
 func set_status_look(tint: Color, share: float, fade: float) -> void:
+	if fade != _fade:
+		_fade = fade
+		_mirror.modulate.a = fade
+	if tint == _tint and share == _tint_share:
+		return
+	_tint = tint
 	_tint_share = share
-	_fade = fade
 	_set_look(&"tint", tint)
 	_set_look(&"tint_share", share)
-	_mirror.modulate.a = fade
+	looks_set += 1
 
 
 ## Lights the character toward [param color] by [param amount] (0 for none), while it
-## winds up an action.
+## winds up an action. Its shaders are written only when the glow changes.
 func set_glow(color: Color, amount: float) -> void:
+	if color == _glow_colour and amount == _glow:
+		return
 	_glow = amount
+	_glow_colour = color
 	_set_look(&"glow_color", color)
 	_set_look(&"glow", amount)
+	looks_set += 1
 
 
 ## How far the character is washed toward a status's colour, from 0 to 1.
@@ -478,6 +492,11 @@ func _build(sheet: PixelSheet, sheet_path: String) -> void:
 	_flash = ShaderMaterial.new()
 	_flash.shader = FLASH_SHADER
 	_flash.set_shader_parameter("flash", 0.0)
+	# The looks' starting values, which set_status_look and set_glow compare against.
+	_flash.set_shader_parameter("tint", _tint)
+	_flash.set_shader_parameter("tint_share", _tint_share)
+	_flash.set_shader_parameter("glow_color", _glow_colour)
+	_flash.set_shader_parameter("glow", _glow)
 	_rig.material = _flash
 	_mirror.add_child(_rig)
 	for part_name: String in sheet.part_names:
