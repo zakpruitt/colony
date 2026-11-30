@@ -1,9 +1,9 @@
 # 133 — The moving materials of the eight classes
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 132
-- **Pull request:** —
+- **Pull request:** [#132](https://github.com/zakpruitt/colony/pull/132)
 
 ## Intent
 
