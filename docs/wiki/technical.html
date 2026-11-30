@@ -39,7 +39,7 @@ and every warning is an error. It is split in two, and the split is the most imp
   <tr><td><code>sim/</code></td><td>The simulation: the labyrinth, the party, fights, the expedition, saving. Plain typed classes.</td><td>65 scripts, about 8,800 lines</td><td>Pure: no nodes, no engine clocks, no global random. Checked by the <code>boundary</code> step.</td></tr>
   <tr><td><code>game/</code></td><td>Everything you see and hear: the world view, sprites, effects, sound, the UI layer and its windows, the showcase.</td><td>169 scripts, about 37,900 lines</td><td>Reads the sim's state and events; changes the sim only through its commands.</td></tr>
   <tr><td><code>data/</code></td><td>All content as <code>.tres</code> resources: 8 classes, 120 abilities, 8 talent trees, 17 monsters, 4 areas, 4 resources, 5 upgrades, 3 paragon stats, 5 microskills, 5 quests, 4 gates.</td><td>183 files</td><td>Each kind has a <code>validate()</code>; the <code>data</code> step runs them all.</td></tr>
-  <tr><td><code>assets/</code></td><td>Sprites (<code>.px</code> text sources and the PNG sheets baked from them), the palette, sounds (<code>.sfx</code> recipes and the WAVs baked from them).</td><td></td><td>The style bible; the art and sound lints.</td></tr>
+  <tr><td><code>assets/</code></td><td>Sprites (<code>.px</code> text sources and the PNG sheets baked from them), the two colour lists, sounds (<code>.sfx</code> recipes and the WAVs baked from them).</td><td></td><td>The style bible; the art and sound lints.</td></tr>
   <tr><td><code>tests/</code></td><td>GUT tests: <code>unit/</code> and <code>acceptance/</code>, one acceptance test per spec requirement.</td><td>154 test scripts, about 1,000 tests</td><td>Every test extends <code>ColonyTest</code>.</td></tr>
   <tr><td><code>tools/</code></td><td><code>dev.py</code> (check, test, shot, sim, import), <code>art.py</code>, <code>sfx.py</code> and their tests.</td><td>27 scripts</td><td>Python standard library only.</td></tr>
   <tr><td><code>specs/</code></td><td>One folder per spec, the template and the board.</td><td>118 specs</td><td></td></tr>
@@ -70,6 +70,14 @@ piece of UI is on a sharper layer above it, in UI pixels (at least 960 by 540), 
 one table, <code>Content.KINDS</code> (11 kinds), the first time they are asked for; each definition extends
 <code>ContentDef</code> and checks itself. Abilities are built from a small vocabulary of effects (where it
 lands, what it does: damage, heal, push, revive, status, summon), so most new abilities are new data, not code.</p>
+<h3>Sprites as text</h3>
+<p>Every sprite is a <code>.px</code> text file, a grid of one-character symbols, that <code>tools/art.py</code>
+bakes into a PNG sheet and a <code>.json</code> beside it. A sheet draws from one of two colour lists: the
+32 colours of the master palette (<code>assets/style/palette.txt</code>, every sprite in the game today), or
+the 86 of the Deepglow look (<code>assets/style/deepglow.txt</code>: the black fill, a colour for each class,
+the areas' tones). A Deepglow sheet says <code>palette = deepglow</code> and names the colour of each symbol it
+uses, has no ink outline, and may be any size up to 64 by 64 unless it is a hero (32 by 32), an item or a tile
+(16 by 16). The art lint checks each PNG against the list its source names.</p>
 <h2 id="process">How work gets done</h2>
 <p>Colony is built <strong>spec first</strong>. Zak approves every spec and playtests every milestone. The
 lead session writes the specs with Zak, owns the architecture, and starts a <em>lane</em> for each: an
@@ -92,7 +100,7 @@ else in the fifth.</p>
   <tr><td><code>format</code></td><td>gdformat and gdlint on every script (gdlint caps a class at 20 public methods and a file at 1,000 lines).</td></tr>
   <tr><td><code>boundary</code></td><td>That <code>sim/</code> uses no nodes, engine clocks or global random.</td></tr>
   <tr><td><code>harness</code></td><td>Rules about source text: no history in comments, <code>.uid</code> files committed, keys read only through <code>KeyBook</code>, label colours through <code>WindowText</code>, tests that write files clean up, no helper copied into a third test, the tighter caps in <code>CAPS</code>, and Conventional Commits since <code>origin/dev</code>.</td></tr>
-  <tr><td><code>art</code></td><td>The art lint (palette, outlines, sizes), that every baked sheet is up to date, the sound lint, and the tool tests that do not start Godot.</td></tr>
+  <tr><td><code>art</code></td><td>The art lint (each sheet's colour list, outlines, sizes), that every baked sheet is up to date, the sound lint, and the tool tests that do not start Godot.</td></tr>
   <tr><td><code>compile</code></td><td>That every script loads with no warnings.</td></tr>
   <tr><td><code>tools</code></td><td>The tool tests that start Godot.</td></tr>
   <tr><td><code>tests</code></td><td>Every GUT test, unit and acceptance.</td></tr>
@@ -171,6 +179,7 @@ window by itself. New <em>kinds</em> of thing need code, and the code that holds
     <li>080 Frame pieces share a base type</li>
     <li>081 Shared test fixtures</li>
     <li>082 Text rules live in the harness</li>
+    <li>121 Deepglow sheets</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="gallery.html">&larr; Pictures</a><span></span></nav>

@@ -11,6 +11,10 @@ pixel that part turns around: `[arm] pivot=12,14` (spec 007). Baking writes, nex
 the source, a PNG sheet (the parts left to right, in file order) and a `.json` file that
 describes it. The rules are in docs/style-bible.md; the format in specs/002-art-foundation.
 
+A header with `palette = deepglow` makes a Deepglow sheet: its colours come from
+assets/style/deepglow.txt, named one symbol at a time (`colour # = fill`), every line of its
+grid is a row (so a row may begin with `#`), and it has no outline.
+
 Standard library only: PNGs are written and read with zlib and struct.
 """
 
@@ -21,12 +25,14 @@ import re
 import struct
 import sys
 import zlib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets"
 PALETTE_PATH = ASSETS / "style" / "palette.txt"
+DEEPGLOW_PATH = ASSETS / "style" / "deepglow.txt"
+DEEPGLOW = "deepglow"
 
 TRANSPARENT = "."
 OUTLINE_NAME = "ink"
@@ -51,9 +57,13 @@ FONT_CATEGORY = "font"
 FONT_COLOUR_NAME = "white"
 
 REQUIRED_FIELDS = ("category", "size")
-KNOWN_FIELDS = ("category", "size", "pivot")
+KNOWN_FIELDS = ("category", "size", "pivot", "palette")
 PART_HEADER = re.compile(r"^\[([a-z0-9_]+)\](?:\s+pivot\s*=\s*(\S+))?$")
 FIELD_LINE = re.compile(r"^([a-z_]+)\s*=\s*(.*)$")
+COLOUR_LINE = re.compile(r"^colour\s+(\S)\s*=\s*(\S+)$")
+# A Deepglow sheet's fixed sizes; any other category is free up to MAX_FREE_SIZE, and none is
+# outlined.
+DEEPGLOW_SIZES: dict[str, tuple[int, int]] = {"hero": (32, 32), "item": (16, 16), "tile": (16, 16)}
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
@@ -70,6 +80,10 @@ class Sprite:
     parts: list[tuple[str, list[str]]]
     # Part name -> the pixel that part turns around, for the parts that declare one.
     part_pivots: dict[str, tuple[int, int]]
+    # "" for a sheet of the master palette, DEEPGLOW for a Deepglow sheet.
+    palette: str = ""
+    # Symbol -> rgb, the colours a Deepglow sheet names in its header.
+    colours: dict[str, tuple[int, int, int]] = field(default_factory=dict)
 
 
 @dataclass
@@ -105,18 +119,53 @@ def load_palette(path: Path) -> list[Colour]:
     return colours
 
 
+def load_colour_list(path: Path) -> dict[str, tuple[int, int, int]]:
+    """Name -> rgb for a `<hex> <name>` list. Raises ArtError if it is malformed."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as error:
+        raise ArtError(f"{display(path)}: cannot read the colour list ({error})") from None
+    colours: dict[str, tuple[int, int, int]] = {}
+    for number, line in enumerate(text.splitlines(), 1):
+        if not line.strip():
+            continue
+        match = re.fullmatch(r"([0-9a-f]{6}) ([a-z][a-z0-9_]*)", line.strip())
+        if not match:
+            raise ArtError(f"{display(path)}:{number}: expected `<hex> <name>`")
+        hex_value, name = match.groups()
+        rgb = (int(hex_value[0:2], 16), int(hex_value[2:4], 16), int(hex_value[4:6], 16))
+        if name in colours:
+            raise ArtError(f"{display(path)}:{number}: the name `{name}` is given twice")
+        if rgb in colours.values():
+            raise ArtError(f"{display(path)}:{number}: the colour {hex_value} is given twice")
+        colours[name] = rgb
+    return colours
+
+
 # ----------------------------------------------------------------- source
 
 
-def parse_px(text: str, palette: list[Colour]) -> Sprite:
-    """Read a .px source. Raises ArtError naming the first problem found."""
+def parse_px(
+    text: str, palette: list[Colour], deepglow: dict[str, tuple[int, int, int]] | None = None
+) -> Sprite:
+    """Read a .px source. Raises ArtError naming the first problem found.
+
+    [deepglow] is the list a Deepglow sheet names its colours from; when it is None and the
+    sheet is one, the list is read from DEEPGLOW_PATH.
+    """
+    lines = text.splitlines()
+    glowing = is_deepglow(lines)
+    colours: dict[str, tuple[int, int, int]] = {}
+    if glowing and deepglow is None:
+        deepglow = load_colour_list(DEEPGLOW_PATH)
     symbols = {c.symbol for c in palette}
     fields: dict[str, str] = {}
     parts: list[tuple[str, list[str]]] = []
     declared_pivots: dict[str, str] = {}
-    for number, raw in enumerate(text.splitlines(), 1):
+    for number, raw in enumerate(lines, 1):
         line = raw.strip()
-        if not line or line.startswith("#"):
+        # A Deepglow grid's rows may begin with `#`, its usual symbol for the black fill.
+        if not line or (line.startswith("#") and not (glowing and parts)):
             continue
         header = PART_HEADER.match(line)
         if header:
@@ -128,18 +177,30 @@ def parse_px(text: str, palette: list[Colour]) -> Sprite:
                 declared_pivots[name] = header.group(2)
             continue
         if not parts:
-            field = FIELD_LINE.match(line)
-            if not field:
+            colour = COLOUR_LINE.match(line) if glowing else None
+            if colour:
+                colours[colour.group(1)] = named_colour(colour, colours, deepglow or {}, number)
+                continue
+            given = FIELD_LINE.match(line)
+            if not given:
                 raise ArtError(f"line {number}: expected `key = value` or a `[part]` header")
-            key, value = field.group(1), field.group(2).strip()
+            key, value = given.group(1), given.group(2).strip()
             if key not in KNOWN_FIELDS:
                 raise ArtError(f"line {number}: unknown header field `{key}`")
             if key in fields:
                 raise ArtError(f"line {number}: header field `{key}` is given twice")
+            if key == "palette" and value != DEEPGLOW:
+                raise ArtError(f"line {number}: unknown palette `{value}` (known: {DEEPGLOW})")
             fields[key] = value
             continue
         for column, symbol in enumerate(line):
-            if symbol != TRANSPARENT and symbol not in symbols:
+            if symbol == TRANSPARENT:
+                continue
+            if glowing and symbol not in colours:
+                raise ArtError(
+                    f"line {number}: symbol `{symbol}` at column {column + 1} has no `colour` line"
+                )
+            if not glowing and symbol not in symbols:
                 raise ArtError(f"line {number}: unknown symbol `{symbol}` at column {column + 1}")
         parts[-1][1].append(line)
 
@@ -168,7 +229,38 @@ def parse_px(text: str, palette: list[Colour]) -> Sprite:
         if len(rows) != height or (rows and len(rows[0]) != width):
             got = f"{len(rows[0]) if rows else 0}x{len(rows)}"
             raise ArtError(f"part `{name}`: grid is {got}, the header says {width}x{height}")
+    if glowing:
+        return Sprite(category, width, height, pivot, parts, part_pivots, DEEPGLOW, colours)
     return Sprite(category, width, height, pivot, parts, part_pivots)
+
+
+def is_deepglow(lines: list[str]) -> bool:
+    """Whether a source's header, the lines before its first `[part]`, says `palette = deepglow`."""
+    for raw in lines:
+        line = raw.strip()
+        if PART_HEADER.match(line):
+            return False
+        given = FIELD_LINE.match(line)
+        if given and given.group(1) == "palette" and given.group(2).strip() == DEEPGLOW:
+            return True
+    return False
+
+
+def named_colour(
+    line: re.Match[str],
+    colours: dict[str, tuple[int, int, int]],
+    deepglow: dict[str, tuple[int, int, int]],
+    number: int,
+) -> tuple[int, int, int]:
+    """The rgb a `colour <symbol> = <name>` line gives its symbol. Raises ArtError naming the line."""
+    symbol, name = line.group(1), line.group(2)
+    if symbol == TRANSPARENT:
+        raise ArtError(f"line {number}: `{TRANSPARENT}` is transparent and cannot be given a colour")
+    if symbol in colours:
+        raise ArtError(f"line {number}: the symbol `{symbol}` is given a colour twice")
+    if name not in deepglow:
+        raise ArtError(f"line {number}: `{name}` is not a colour of deepglow.txt")
+    return deepglow[name]
 
 
 def parse_pivot(value: str, width: int, height: int, what: str) -> tuple[int, int]:
@@ -186,7 +278,9 @@ def style_problems(sprite: Sprite, palette: list[Colour]) -> list[str]:
     """The rules a well-formed sprite can still break: its size and its outline."""
     problems: list[str] = []
     required, outlined = CATEGORIES[sprite.category]
-    if sprite.category == FONT_CATEGORY:
+    if sprite.palette == DEEPGLOW:
+        required, outlined = DEEPGLOW_SIZES.get(sprite.category), False
+    if sprite.category == FONT_CATEGORY and sprite.palette != DEEPGLOW:
         problems += font_problems(sprite, palette)
     elif required is None:
         if sprite.width > MAX_FREE_SIZE or sprite.height > MAX_FREE_SIZE:
@@ -257,6 +351,8 @@ def outline_gaps(rows: list[str], ink: str) -> list[tuple[int, int]]:
 def render(sprite: Sprite, palette: list[Colour]) -> tuple[int, int, bytes]:
     """The sheet's pixels as 8-bit RGBA rows: parts left to right, in file order."""
     lookup = {c.symbol: (*c.rgb, 255) for c in palette}
+    if sprite.palette == DEEPGLOW:
+        lookup = {symbol: (*rgb, 255) for symbol, rgb in sprite.colours.items()}
     lookup[TRANSPARENT] = (0, 0, 0, 0)
     width = sprite.width * len(sprite.parts)
     out = bytearray()
@@ -281,13 +377,18 @@ def describe(sprite: Sprite) -> str:
         described["part_pivots"] = {
             name: list(sprite.part_pivots[name]) for name, _ in sprite.parts if name in sprite.part_pivots
         }
+    if sprite.palette:
+        # Only a Deepglow sheet names its list: a master-palette sheet's JSON has no such field.
+        described["palette"] = sprite.palette
     return json.dumps(described) + "\n"
 
 
-def bake_file(source: Path, palette: list[Colour]) -> None:
+def bake_file(
+    source: Path, palette: list[Colour], deepglow: dict[str, tuple[int, int, int]] | None = None
+) -> None:
     """Write <source>.png and <source>.json next to a .px file. Raises ArtError if malformed."""
     try:
-        sprite = parse_px(source.read_text(encoding="utf-8"), palette)
+        sprite = parse_px(source.read_text(encoding="utf-8"), palette, deepglow)
     except ArtError as error:
         raise ArtError(f"{display(source)}: {error}") from None
     width, height, raw = render(sprite, palette)
@@ -295,12 +396,15 @@ def bake_file(source: Path, palette: list[Colour]) -> None:
     source.with_suffix(".json").write_text(describe(sprite), encoding="utf-8", newline="\n")
 
 
-def bake_all(assets: Path, palette_path: Path) -> list[Path]:
+def bake_all(assets: Path, palette_path: Path, deepglow_path: Path = DEEPGLOW_PATH) -> list[Path]:
     """Bake every .px file under a folder; return the sources baked."""
     palette = load_palette(palette_path)
     sources = sorted(assets.rglob("*.px"))
+    deepglow: dict[str, tuple[int, int, int]] | None = None
     for source in sources:
-        bake_file(source, palette)
+        if deepglow is None and is_deepglow(source.read_text(encoding="utf-8").splitlines()):
+            deepglow = load_colour_list(deepglow_path)
+        bake_file(source, palette, deepglow)
     return sources
 
 
@@ -392,7 +496,7 @@ def unfilter(scanlines: bytes, height: int, stride: int) -> bytes:
 # ------------------------------------------------------------------ lint
 
 
-def lint(assets: Path, palette_path: Path) -> list[str]:
+def lint(assets: Path, palette_path: Path, deepglow_path: Path = DEEPGLOW_PATH) -> list[str]:
     """Every problem with the art under a folder, one line each, naming the file."""
     try:
         palette = load_palette(palette_path)
@@ -400,10 +504,15 @@ def lint(assets: Path, palette_path: Path) -> list[str]:
         return [str(error)]
     problems: list[str] = []
     sprites: dict[Path, Sprite] = {}
+    deepglow: dict[str, tuple[int, int, int]] = {}
+    try:
+        deepglow = load_colour_list(deepglow_path)
+    except ArtError as error:
+        problems.append(str(error))
 
     for source in sorted(assets.rglob("*.px")):
         try:
-            sprite = parse_px(source.read_text(encoding="utf-8"), palette)
+            sprite = parse_px(source.read_text(encoding="utf-8"), palette, deepglow)
         except ArtError as error:
             problems.append(f"{display(source)}: malformed: {error}")
             continue
@@ -418,15 +527,22 @@ def lint(assets: Path, palette_path: Path) -> list[str]:
                 "run `python tools/art.py bake`"
             )
 
-    allowed = {c.rgb for c in palette}
     for image in sorted(assets.rglob("*.png")):
-        problems += [f"{display(image)}: {p}" for p in png_problems(image, sprites, allowed, palette)]
+        problems += [f"{display(image)}: {p}" for p in png_problems(image, sprites, palette, deepglow)]
     return problems
 
 
 def png_problems(
-    image: Path, sprites: dict[Path, Sprite], allowed: set[tuple[int, int, int]], palette: list[Colour]
+    image: Path,
+    sprites: dict[Path, Sprite],
+    palette: list[Colour],
+    deepglow: dict[str, tuple[int, int, int]],
 ) -> list[str]:
+    """What is wrong with one PNG: colours outside the list its .px names, half transparency, and
+    pixels that differ from baking its source."""
+    source = image.with_suffix(".px")
+    glowing = source in sprites and sprites[source].palette == DEEPGLOW
+    allowed = set(deepglow.values()) if glowing else {c.rgb for c in palette}
     try:
         width, height, raw = decode_png(image.read_bytes())
     except ArtError as error:
@@ -444,11 +560,11 @@ def png_problems(
             partial += 1
     if off_palette:
         shown = " ".join(f"#{r:02x}{g:02x}{b:02x}" for r, g, b in sorted(off_palette)[:8])
-        problems.append(f"{len(off_palette)} colour(s) not in the palette: {shown}")
+        named = f"the {DEEPGLOW} list" if glowing else "the palette"
+        problems.append(f"{len(off_palette)} colour(s) not in {named}: {shown}")
     if partial:
         problems.append(f"{partial} pixel(s) are half transparent (alpha must be 0 or 255)")
 
-    source = image.with_suffix(".px")
     if not source.exists():
         problems.append("no .px source beside it: every PNG under assets/ is baked from one")
     elif source in sprites:
