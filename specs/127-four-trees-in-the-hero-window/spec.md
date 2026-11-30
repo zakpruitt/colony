@@ -104,6 +104,8 @@ For Zak's playtest: shots of the tab at both rooms from a throwaway scene with t
 - `tests/acceptance/test_127_four_trees_in_the_hero_window.gd`, and its `.uid`
 - `tests/acceptance/test_126_a_hero_with_four_abilities.gd` (only to take its class from the fixture)
 - `tests/support/` (the fixture for the made-up class)
+- `sim/party/ability_tree.gd` and its unit test (only read-only static questions the tab would otherwise
+  answer itself: a node's id, whether an ability is known, what closes a node), so no rule is copied into `game/`
 - `docs/architecture.md`
 
 ## Open questions
