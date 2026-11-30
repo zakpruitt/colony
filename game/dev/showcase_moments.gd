@@ -93,6 +93,14 @@ const TREE_STEP: float = 0.6
 const TREE_PATH: int = 0
 const TREE_RANK: int = 9
 
+## The glow's moment: the made-up Deepglow figure, the heroes' level and the stage of the fight,
+## the knight it stands beside and how many pixels behind it.
+const GLOW_FIGURE: String = "res://assets/sprites/dev/deepglow_figure.png"
+const GLOW_LEVEL: int = 14
+const GLOW_STAGE: int = 2
+const GLOW_KNIGHT: int = 1
+const GLOW_BEHIND: float = 12.0
+
 ## What the front hero says in the chat bubble's moment, and for how long.
 const BUBBLE_LINE: String = "Keep close, everyone. Something moves up ahead."
 const BUBBLE_SECONDS: float = 3.0
@@ -131,6 +139,8 @@ var _classes := ShowcaseClassMoments.new()
 ## the heroes a "QUEST!" has been seen over.
 var _both_at_work: bool = false
 var _called_out: Dictionary[int, bool] = {}
+## The glow's moment: the made-up figure while it stands in the world, else null.
+var _figure: CharacterSprite
 
 
 ## Begins moment [param current] as its row's [param how] says (&"" for nothing to do).
@@ -394,6 +404,35 @@ func _begin_talent_tree(_current: StringName) -> void:
 	_mastered = false
 
 
+## A fight in the dark with the made-up Deepglow figure standing behind the knight.
+func _begin_glow(_current: StringName) -> void:
+	end_glow()
+	settle_now()
+	_cut_to_area(AreaTravel.first_area())
+	for hero: Hero in main.simulation.party.heroes:
+		_set_level(hero, GLOW_LEVEL)
+		if hero.class_id == &"mage":  # its spells: the path of its class moment
+			var tree: TalentTreeDef = Content.talent_tree(hero.class_id)
+			hero.set_talents(tree.path(Showcase.CLASS_PATHS[hero.class_id]).nodes)
+	_cut_to_depth(GLOW_STAGE, GLOW_STAGE)
+	cut_to_fight()
+	_figure = CharacterSprite.create(GLOW_FIGURE)
+	main.world.get_node("Characters").add_child(_figure)
+	_place_figure()
+
+
+## Takes the made-up figure out of the world, and the mage's spells for the moment.
+func end_glow() -> void:
+	for hero: Hero in main.simulation.party.heroes:
+		if hero.class_id == &"mage":
+			hero.set_talents([])
+	if _figure == null:
+		return
+	_figure.get_parent().remove_child(_figure)
+	_figure.queue_free()
+	_figure = null
+
+
 ## The report after time away, as a window over the game.
 func _begin_away_report(_current: StringName) -> void:
 	settle_now()
@@ -606,6 +645,25 @@ func _watch_talent_tree(event: SimEvent) -> void:
 		_ranked_at = _moment_time
 	if event.kind == SimEvent.Kind.TALENT_TAKEN and event.ability_id == capstone:
 		_mastered = true
+
+
+## The glow's moment: the figure keeps behind the knight, and is seen once the mage casts.
+func _watch_glow(event: SimEvent) -> void:
+	_place_figure()
+	if event == null or event.kind != SimEvent.Kind.ABILITY_USED:
+		return
+	var hero: Hero = main.simulation.party.hero(event.source_id)
+	_seen = hero != null and hero.class_id == &"mage" and main.world.may_animate(event)
+
+
+## Stands the made-up figure behind the knight, facing as it does.
+func _place_figure() -> void:
+	var knight: CharacterSprite = main.world.character(GLOW_KNIGHT)
+	if _figure == null or knight == null:
+		return
+	var facing: int = 1 if (knight.get_node("Mirror") as Node2D).scale.x > 0.0 else -1
+	_figure.set_facing(facing)
+	_figure.position = knight.position - Vector2(facing * GLOW_BEHIND, 0.0)
 
 
 func _watch_away_report(event: SimEvent) -> void:

@@ -33,6 +33,31 @@ The picture is drawn in two layers, each in its own pixels.
   into that viewport (since spec 062 all it draws there is the world's own veil, the dark of a crossing:
   every other piece it makes is on the UI layer) (`custom_viewport`, set on `NOTIFICATION_SCENE_INSTANTIATED`: set any later, freeing
   `Main` makes the engine undo a connection that is already gone).
+- **The glow** (spec 123, `WorldGlow`, `game/world/world_glow.gd`, `Main` makes it as `World.glow`). A
+  second viewport (`emission_viewport()`, 640x360) shares the world viewport's `World2D` and copies its
+  canvas transform each frame once the world has moved its camera (`Camera2D.force_update_scroll`
+  first: a moved camera hands the viewport its transform only when the frame's transforms flush), but
+  culls to the canvas visibility layer `WorldGlow.LAYER`. A canvas item is drawn there only when it and
+  every canvas item above it are on that layer: `World`, its `Characters` and `World.effects_layer` are
+  on layers 1 and 2; every child the effects layer gets is put on both except `FxText` (numbers,
+  callouts and words keep sharp edges); a `CharacterSprite` of a Deepglow sheet
+  (`is_deepglow()`, the sheet's `.json` saying `"palette": "deepglow"`, `PixelSheet.palette`) puts
+  itself and its parts on both and stands at the absolute z `World.DEEPGLOW_Z` (over the darkness and the
+  lamps' glow, under the veil). Everything else stays on layer 1 alone: a new node in the world does not
+  glow unless it is put on the layer. The veil blocks the glow of what it hides: it hangs under the
+  darkness, which stays out of the picture, so `WorldGlow` draws a stand-in of it (`GlowVeil`, a child of
+  the `World` with the veil's own material, shown while the veil shows, over the view) on `LAYER` alone,
+  at `VEIL_Z`; the world's viewport culls `LAYER` alone (`canvas_cull_mask`), so only the picture draws
+  it, black, over a hidden Deepglow character and under the effects. The picture is blurred in four SubViewport passes
+  (`glow_blur.gdshader`; the first weighs colour by alpha, so a transparent pixel adds no haze; on
+  this renderer the picture reads back opaque, colour already scaled by coverage, so that weighing
+  changes nothing and a half-faded spark's halo is half as bright): narrow
+  (sigma 2 world pixels) at full size and wide (sigma 9) at a quarter, and `glow_add.gdshader` adds
+  both, by `NARROW` and `WIDE`, on a canvas layer of the world's viewport (`ADD_LAYER`, under the HUD's
+  layer, and so under the UI layer). Each pass is inside the one that reads it, and all inside the world's
+  viewport, because a viewport is drawn after the viewports inside it: the glow added is of the same
+  frame. Size passes by constants, not by a viewport's size in `_ready`; a `TextureRect` in a
+  SubViewport draws at the wrong size where a `Sprite2D` does not. It hears no event and keeps no state.
 - **The UI layer** (`UiRoot`, `game/ui/ui_root.gd`, canvas layer 20) is drawn in *UI pixels*: the largest
   whole UI scale that still leaves at least 960x540 of room (`ui_scale()`, `room()`). 1280x720 gives a scale
   of 1 and 1280x720 of room, 1920x1080 a scale of 2 and 960x540. Everything on it hangs from `UiRoot.frame`,

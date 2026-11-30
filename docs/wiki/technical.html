@@ -65,6 +65,13 @@ swap). Everything else the view needs it reads.</p>
 <p>The world is drawn at 640 by 360 in its own viewport and scaled by a whole number; every window and
 piece of UI is on a sharper layer above it, in UI pixels (at least 960 by 540), themed by one
 <code>UiTheme</code>. Input stays in world coordinates.</p>
+<p>What glows has a soft halo. A second picture of the world, through the same camera, holds only what glows:
+every passing effect but its words and numbers, and every character drawn from a Deepglow sheet (none yet).
+It is blurred twice, narrow (about 2 world pixels) and wide (about 9), and both are added over the world in
+the same frame, under the HUD and the UI layer, at strengths 0.9 and 1.0 (<code>WorldGlow</code>). A Deepglow
+character is drawn over the cave's darkness, so the cave never dims its one colour, and under the black of
+rooms the party has not seen, which hides its halo too. Measured on a late save at 1920 by 1080, the glow adds about 0.4 ms of work
+to the graphics card a frame.</p>
 <h3>Content as data</h3>
 <p>Every class, ability, monster, area and the rest is a resource file. <code>Content</code> reads them from
 one table, <code>Content.KINDS</code> (11 kinds), the first time they are asked for; each definition extends
@@ -183,6 +190,7 @@ window by itself. New <em>kinds</em> of thing need code, and the code that holds
     <li>082 Text rules live in the harness</li>
     <li>121 Deepglow sheets</li>
     <li>122 Deepglow colours the game can ask for</li>
+    <li>123 The Deepglow glow</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="gallery.html">&larr; Pictures</a><span></span></nav>
