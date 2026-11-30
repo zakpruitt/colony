@@ -533,11 +533,12 @@ func _draw_rim() -> void:
 		_parts[key].texture = rimmed[key]
 
 
-## Gives a hero of class [param class_id] the ribbon it trails, if its class has one: drawn over
-## the figure, riding its head, in the figure's flash and in the picture of what glows.
+## Gives a hero of class [param class_id] the ribbon it trails, if its class has one: drawn behind
+## the figures, riding its head, in the figure's flash and in the picture of what glows, waving
+## at this sprite's own phase.
 func _add_cloth(class_id: StringName) -> void:
 	var head: Sprite2D = _parts.get(&"head", null)
-	var cloth: HeroCloth = HeroCloth.make(class_id, _sheet, _mirror, _rig, head, _flash)
+	var cloth: HeroCloth = HeroCloth.make(class_id, _sheet, _mirror, _rig, head, _flash, _phase)
 	if cloth == null:
 		return
 	cloth.visibility_layer = visibility_layer

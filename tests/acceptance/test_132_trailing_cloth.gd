@@ -9,6 +9,7 @@ const HEROES: Array[StringName] = [
 	&"knight", &"mage", &"rogue", &"cleric", &"ranger", &"bard", &"tinker", &"witch_doctor"
 ]
 const KNIGHT: int = 1
+const ROGUE: int = 2
 const RECRUIT: int = 5
 ## Where a lone sprite stands, its feet on this row.
 const SPOT: Vector2 = Vector2(200, 160)
@@ -89,6 +90,38 @@ func _check_above(cloth: HeroCloth, floor_row: float, what: String) -> int:
 			under += 1
 	assert_eq(under, 0, "%s: no pixel under the floor row %d" % [what, floor_row])
 	return under
+
+
+## A main scene whose party has camped where it stood, every hero sat by the fire.
+func _camped() -> Main:
+	var camp: Main = _main()
+	for i: int in 30:
+		_cloth_frame(camp)
+	for hero: Hero in camp.simulation.party.heroes:
+		hero.health = 1
+	camp.simulation.expedition._start_rest()
+	for i: int in SETTLE_FRAMES:
+		_cloth_frame(camp)
+	assert_eq(camp.simulation.expedition.state, Expedition.State.RESTING, "the party rests")
+	var knight: CharacterSprite = camp.world.character(KNIGHT)
+	for i: int in 300:
+		if knight.shown_sit() == 1.0:
+			break
+		_cloth_frame(camp, 0)
+	assert_eq(knight.shown_sit(), 1.0, "the knight sits")
+	return camp
+
+
+## The z [param item] is drawn at, its parents' added while it is relative.
+static func _drawn_z(item: CanvasItem) -> int:
+	var z: int = 0
+	var at: Node = item
+	while at is CanvasItem:
+		z += (at as CanvasItem).z_index
+		if not (at as CanvasItem).z_as_relative:
+			break
+		at = at.get_parent()
+	return z
 
 
 ## The party down in [param main], each hero lying on its back.
@@ -192,6 +225,34 @@ func test_r2_it_trails_and_lags() -> void:
 		var reach: float = cloth.links()[index].distance_to(cloth.links()[0])
 		assert_lte(reach, length * index + NEAR, "placed anew, link %d is not stretched" % index)
 
+	# Two knights side by side, alike but for their own phase, wave apart.
+	var other: CharacterSprite = _lone(&"knight")
+	var twin: CharacterSprite = _lone(&"knight")
+	twin._phase = other._phase  # the same breath, so only the wave's phase differs
+	_play_lone(other, 1.0)
+	_play_lone(twin, 1.0)
+	assert_ne(_cloth_of(other).links(), _cloth_of(twin).links(), "two of one class wave apart")
+
+	# A hero running at 4x on a slow frame is moved, not placed: its ribbon lags.
+	var main: Main = _main()
+	main.world.speed = 4
+	for i: int in 30:
+		_cloth_frame(main)
+	var runner: CharacterSprite = main.world.character(KNIGHT)
+	var ribbon: HeroCloth = _cloth_of(runner)
+	var anchor_was: Vector2 = ribbon.links()[0]
+	var stride: float = World.RUN_SPEED * 4.0 * 0.1
+	assert_gt(stride, HeroCloth.JUMP, "(further than the plain jump)")
+	runner.position.x += stride * (runner.get_node("Mirror") as Node2D).scale.x
+	ribbon.step(0.1)
+	var anchor_moved: float = ribbon.links()[0].distance_to(anchor_was)
+	assert_gt(anchor_moved, HeroCloth.JUMP, "(the anchor went that far)")
+	# Laid out anew, every link would be one length from the next; dragged, they stretch out.
+	var longest: float = 0.0
+	for index: int in range(1, ribbon.links().size()):
+		longest = maxf(longest, ribbon.links()[index].distance_to(ribbon.links()[index - 1]))
+	assert_gt(longest, 1.2 * length, "at 4x on a slow frame the ribbon still lags, stretched")
+
 
 # --- R3 ------------------------------------------------------------------------
 
@@ -247,12 +308,28 @@ func test_r3_its_colours_and_layer() -> void:
 	)
 
 	assert_true(cloth.visibility_layer & WorldGlow.LAYER != 0, "on the glow layer")
-	assert_true(cloth.z_as_relative, "at its sprite's z")
-	var z: int = sprite.z_index + cloth.z_index
-	assert_false(sprite.z_as_relative, "which is absolute")
-	assert_gte(z, World.DEEPGLOW_Z, "over the darkness")
+	var z: int = _drawn_z(cloth)
+	assert_gt(z, Ambience.DARKNESS_Z, "over the darkness")
 	assert_lt(z, AmbienceDarkness.VEIL_Z, "under the veil")
-	assert_gt(cloth.get_index(), sprite.get_node("Mirror").get_index(), "drawn over the figure")
+	var head: CanvasItem = sprite.get_node("Mirror/Rig/head") as CanvasItem
+	assert_lt(z, _drawn_z(head), "behind its own figure")
+
+	# In the formation, where the knight's ribbon reaches the rogue it passes behind the rogue.
+	var main: Main = _main()
+	var overlaps: int = 0
+	for i: int in 300:
+		_cloth_frame(main)
+		var rogue: CharacterSprite = main.world.character(ROGUE)
+		var body: Rect2 = SpriteBounds.body_rect(rogue)
+		for pixel: Vector2 in _cloth_of(main.world.character(KNIGHT)).pixels():
+			if body.has_point(pixel + World.FEET_LIFT + Vector2(0.5, 0.5)):
+				overlaps += 1
+		if overlaps > 0:
+			break
+	assert_gt(overlaps, 0, "(the knight's ribbon reaches the rogue)")
+	var knight_ribbon: int = _drawn_z(_cloth_of(main.world.character(KNIGHT)))
+	for part: Sprite2D in SpriteBounds.parts_of(main.world.character(ROGUE)):
+		assert_lt(knight_ribbon, _drawn_z(part), "drawn under the rogue's %s" % part.name)
 
 
 # --- R4 ------------------------------------------------------------------------
@@ -280,21 +357,7 @@ func test_r4_never_under_the_floor_never_in_the_bounds() -> void:
 			under += _check_above(cloth, main.world.feet_position(hero.id).y, "lying")
 	assert_eq(under, 0, "nothing under the floor while they lie")
 
-	var camp: Main = _main()
-	for i: int in 30:
-		_cloth_frame(camp)
-	for hero: Hero in camp.simulation.party.heroes:
-		hero.health = 1
-	camp.simulation.expedition._start_rest()
-	for i: int in SETTLE_FRAMES:
-		_cloth_frame(camp)
-	assert_eq(camp.simulation.expedition.state, Expedition.State.RESTING, "the party rests")
-	var knight: CharacterSprite = camp.world.character(KNIGHT)
-	for i: int in 300:
-		if knight.shown_sit() == 1.0:
-			break
-		_cloth_frame(camp, 0)
-	assert_eq(knight.shown_sit(), 1.0, "the knight sits")
+	var camp: Main = _camped()
 	for hero: Hero in camp.simulation.party.heroes:
 		_check_above(
 			_cloth_of(camp.world.character(hero.id)), camp.world.feet_position(hero.id).y, "sitting"
@@ -410,7 +473,11 @@ func test_r6_cheap_and_steady() -> void:
 	short_frame._phase = long_frame._phase  # breathing in step, so the two pose alike
 	_play_lone(long_frame, 1.0)
 	_play_lone(short_frame, 1.0)
+	_cloth_of(short_frame)._links = _cloth_of(long_frame).links().duplicate()
 	var held: PackedVector2Array = _cloth_of(long_frame).links()
+	_cloth_of(short_frame)._wave_phase = _cloth_of(long_frame)._wave_phase
+	_play_lone(long_frame, STEP)
+	_play_lone(short_frame, STEP)
 	_cloth_of(long_frame).step(2.0)
 	_cloth_of(short_frame).step(0.1)
 	assert_eq(
@@ -420,13 +487,16 @@ func test_r6_cheap_and_steady() -> void:
 	)
 	assert_true(is_same(held, _cloth_of(long_frame).links()), "the same links array across frames")
 
-	var main: Main = _main()
-	for i: int in 60:
-		_cloth_frame(main)
+	# A stall while the party sits at camp: no hero moved, yet each ribbon is laid out straight.
+	var main: Main = _camped()
+	var anchors: Dictionary[HeroCloth, Vector2] = {}
+	for cloth: HeroCloth in _world_cloths(main):
+		anchors[cloth] = cloth.links()[0]
 	_cloth_frame(main, World.STALL_TICKS + 5)
 	assert_true(main.world.catching_up(), "a stalled frame")
 	for cloth: HeroCloth in _world_cloths(main):
 		var links: PackedVector2Array = cloth.links()
+		assert_lt(links[0].distance_to(anchors[cloth]), HeroCloth.JUMP, "(its hero stood still)")
 		var along: Vector2 = links[1] - links[0]
 		for index: int in links.size():
 			var straight: Vector2 = links[0] + along * index

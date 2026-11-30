@@ -12,7 +12,8 @@ extends Node2D
 ## Its links live in the sprite's parent's pixels, divided by the sprite's own scale (the world's,
 ## for a hero in the [World]): gravity is the world's, so a fallen hero's ribbon lies on the
 ## floor, and its pixels are whole pixels of the figure's grid. They are drawn through the inverse
-## of the sprite's transform, over the figure and at its z.
+## of the sprite's transform, at [constant Z] (absolute): behind every hero's figure, its own and
+## its neighbours', so in the formation a ribbon passes behind the hero it reaches.
 
 const MAX_LINKS: int = 12
 ## Class id -> [anchor: Vector2i, links: int, link length: float]. The anchor is a pixel of the
@@ -32,9 +33,14 @@ const ONE_ROW: Array[StringName] = [&"mage"]
 
 ## The longest frame the ribbon moves by, in seconds: a stall does not fling it.
 const MAX_STEP: float = 0.1
-## Further than this in a frame (pixels), the hero was placed, not moved: the ribbon is laid out
-## anew behind it.
+## A move in one frame further than this many pixels, and further than JUMP_RUNS times what the
+## world's fastest run ([constant World.RUN_SPEED]) covers in that frame at its speed, is a hero
+## placed, not moved: the ribbon is laid out anew behind it.
 const JUMP: float = 16.0
+const JUMP_RUNS: float = 2.0
+## Under the heroes' figures ([constant World.DEEPGLOW_Z]), over the darkness and the flames' glow
+## it shares a z with (the characters come after them), under the veil.
+const Z: int = World.DEEPGLOW_Z - 1
 ## How much lower than the one before each link rests, in pixels; a hero lying on the floor
 ## lets it hang a whole link length lower instead.
 const DROP: float = 0.5
@@ -80,6 +86,8 @@ var _head: Sprite2D
 var _world: World
 var _laid: bool = false
 var _time: float = 0.0
+## Where along its wave this ribbon starts, in radians: two heroes of one class wave apart.
+var _wave_phase: float = 0.0
 ## The pixels drawn this frame and their colours, the first [member _drawn] of them.
 var _pixels: PackedVector2Array = []
 var _pixel_colours: PackedColorArray = []
@@ -87,15 +95,17 @@ var _drawn: int = 0
 
 
 ## The ribbon of class [param class_id], drawn from [param sheet], riding [param head] under
-## [param mirror] and [param rig], and lit by [param flash]; null for a class with no row in
-## [constant CLOTHS]. The caller adds it as the last child of the sprite.
+## [param mirror] and [param rig], and lit by [param flash], its wave [param phase] of a turn along
+## (the sprite's own phase); null for a class with no row in [constant CLOTHS]. The caller adds it
+## as the last child of the sprite.
 static func make(
 	class_id: StringName,
 	sheet: PixelSheet,
 	mirror: Node2D,
 	rig: Node2D,
 	head: Sprite2D,
-	flash: Material
+	flash: Material,
+	phase: float = 0.0
 ) -> HeroCloth:
 	if not CLOTHS.has(class_id) or head == null:
 		return null
@@ -104,6 +114,9 @@ static func make(
 	cloth.name = "Cloth"
 	cloth.material = flash
 	cloth.process_priority = PROCESS_PRIORITY
+	cloth.z_index = Z
+	cloth.z_as_relative = false
+	cloth._wave_phase = TAU * phase
 	cloth._mirror = mirror
 	cloth._rig = rig
 	cloth._head = head
@@ -154,7 +167,7 @@ func _process(delta: float) -> void:
 
 ## Moves the ribbon on by [param delta] seconds (at most [constant MAX_STEP]): each link eases
 ## toward its place behind the one before. Laid out straight instead on its first frame, after
-## the hero was placed more than [constant JUMP] pixels away, and while the world catches up.
+## the hero was placed somewhere new (see [constant JUMP]), and while the world catches up.
 ## Called once a frame; tests call it directly.
 func step(delta: float) -> void:
 	if _sprite == null or not is_visible_in_tree():
@@ -167,7 +180,9 @@ func step(delta: float) -> void:
 	var behind: float = 1.0 if _mirror.scale.x < 0.0 else -1.0
 	var drop: float = lerpf(DROP, _length, absf(sin(_sprite.rotation)))
 	var count: int = _links.size()
-	var placed: bool = not _laid or anchor.distance_to(_links[0]) > JUMP
+	var speed: float = float(maxi(_world.speed, 1)) if _world != null else 1.0
+	var jump: float = maxf(JUMP, JUMP_RUNS * World.RUN_SPEED * speed * delta / zoom)
+	var placed: bool = not _laid or anchor.distance_to(_links[0]) > jump
 	if placed or (_world != null and _world.catching_up()):
 		_laid = true
 		var along: Vector2 = Vector2(behind * _length, drop).normalized() * _length
@@ -180,7 +195,7 @@ func step(delta: float) -> void:
 		var reach: float = STRETCH * _length
 		for index: int in range(1, count):
 			var before: Vector2 = _links[index - 1]
-			var wave: float = sin(_time * WAVE_SPEED - index * WAVE_SHIFT + count)
+			var wave: float = sin(_time * WAVE_SPEED - index * WAVE_SHIFT + count + _wave_phase)
 			wave *= WAVE_HEIGHT + WAVE_GROWTH * index
 			var target: Vector2 = before + Vector2(behind * _length, drop + wave)
 			var share: float = 1.0 - pow(EASE_LEFT, seconds * (1.0 - EASE_FADE * index))

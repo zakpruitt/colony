@@ -647,9 +647,9 @@ rest (knight 11,14, 12 links of 2.1; mage 18,0, the hat tip, 7 of 1.7; rogue 12,
 6 of 1.6; ranger 11,14, 9 of 1.9; bard 9,16, 6 of 1.6; tinker 8,12, 5 of 1.6; witch doctor 9,11, 7 of
 1.8). It is whole pixels in the class's colours: `<id>_hot` at the anchor to `<id>` by three tenths of
 its length, then down to `<id>` times 0.45 at its end, with a second row one pixel under it at 0.8 along
-its first three quarters (none for the Mage). It is drawn over the figure, so choose an anchor at the back
-of the head or shoulders where it does not cross the face or the weapon; a cape drawn in a sheet is its own
-part and is not the ribbon.
+its first three quarters (none for the Mage). It is drawn behind every hero's figure, its own and its
+neighbours', so in the formation it passes behind the hero it reaches; choose an anchor at the back of the
+head or shoulders, where it shows. A cape drawn in a sheet is its own part and is not the ribbon.
 
 A class or area missing a line is an error naming it, and every colour asked for it is magenta, so it shows at
 once (spec 122's tests check every class and area in `data/`).

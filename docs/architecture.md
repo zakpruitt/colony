@@ -71,15 +71,19 @@ The picture is drawn in two layers, each in its own pixels.
   `HeroPortrait` cuts a class's picture from the figure with the edge rim alone (top black); where to cut
   is still found on the sheet's own colours.
 - **Trailing cloth** (spec 132, `HeroCloth`, `game/entities/hero_cloth.gd`). A `CharacterSprite` of a
-  hero's sheet whose class has a row in `HeroCloth.CLOTHS` makes a `HeroCloth` as its last child (over
-  the figure, at its z, on the glow layer) and hands it the mirror, the rig, the head and the flash
-  material; the sprite has no method for it. The cloth reads the posed head each frame, so its anchor
+  hero's sheet whose class has a row in `HeroCloth.CLOTHS` makes a `HeroCloth` as its last child (on
+  the glow layer) and hands it the mirror, the rig, the head, the flash material and its own phase,
+  which starts the ribbon's wave so two of one class wave apart; the sprite has no method for it. The
+  cloth draws at the absolute z `HeroCloth.Z`, one under `World.DEEPGLOW_Z`: behind every hero's figure,
+  its own and its neighbours' (no node order could do that, since each ribbon is inside its own
+  sprite), over the darkness and the flames' glow, under the veil. The cloth reads the posed head each frame, so its anchor
   leans, squashes, lifts and mirrors with the figure. Its links live in the sprite's parent's pixels
   (the world's), not the sprite's, so gravity is the world's and a lying hero's ribbon lies on the floor:
   it is drawn through the inverse of the sprite's transform. It moves in its own `_process` at
   `PROCESS_PRIORITY` (after the `World` has placed and posed the heroes), by the frame's time capped at
-  `MAX_STEP`, into arrays made once; it is laid out straight on its first frame, after a jump of more
-  than `JUMP` pixels and while `World.catching_up()` (it finds its `World` as it enters the tree). It
+  `MAX_STEP`, into arrays made once; it is laid out straight on its first frame, after a jump (more
+  than `JUMP` pixels and more than `JUMP_RUNS` times what `World.RUN_SPEED` covers in that frame at the
+  world's speed, so a 4x run on a slow frame still drags it) and while `World.catching_up()` (it finds its `World` as it enters the tree). It
   is no `Sprite2D`, so `SpriteBounds` and everything sized by it never see it; `HeroPortrait` cuts from
   the sheet. Tests move it with `step(delta)` and read `links()`, `pixels()` and `colour_at()`.
 - **The UI layer** (`UiRoot`, `game/ui/ui_root.gd`, canvas layer 20) is drawn in *UI pixels*: the largest
