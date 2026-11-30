@@ -49,6 +49,8 @@ const MOVES: Array[StringName] = [
 	&"prayer",  ## head bowed, then arms raised
 	&"flourish",  ## a short hop and flick that does not stop what the fighter is doing
 ]
+## How many augments an ability with a tree holds.
+const AUGMENTS: int = 5
 @export var id: StringName
 @export var display_name: String
 @export var description: String  # one line
@@ -57,6 +59,9 @@ const MOVES: Array[StringName] = [
 @export var move: StringName
 @export var kind: Kind = Kind.ACTION
 @export var effects: Array[AbilityEffect] = []
+## The ability's tree: none, or exactly [constant AUGMENTS]. Their order is the order their
+## effects are added in.
+@export var augments: Array[AugmentDef] = []
 
 @export_group("Action")
 @export var cooldown: float = 0.0  # seconds, from when it lands
@@ -77,6 +82,43 @@ const MOVES: Array[StringName] = [
 @export var trigger_every: int = 0
 @export var chance: float = 1.0
 @export var once_per_fight: bool = false
+
+
+## The augment of this ability with id [param augment_id], or null.
+func augment(augment_id: StringName) -> AugmentDef:
+	for each: AugmentDef in augments:
+		if each != null and each.id == augment_id:
+			return each
+	return null
+
+
+## This ability with the augments in [param taken] applied: their effects after its own, in the
+## order the augments stand, and every effect with a radius above 0 wider by what they widen.
+## An id that is not one of its augments is ignored; with none taken, the ability itself. The
+## stored ability and its effects are never changed.
+func augmented(taken: Array[StringName]) -> AbilityDef:
+	var added: Array[AbilityEffect] = []
+	var widen: float = 0.0
+	var any: bool = false
+	for each: AugmentDef in augments:
+		if each == null or not taken.has(each.id):
+			continue
+		any = true
+		added.append_array(each.adds)
+		widen += each.widens
+	if not any:
+		return self
+	var copy: AbilityDef = duplicate()
+	var all: Array[AbilityEffect] = effects.duplicate()
+	all.append_array(added)
+	if widen != 0.0:
+		for i: int in all.size():
+			if all[i] != null and all[i].radius > 0.0:
+				var wider: AbilityEffect = all[i].duplicate()
+				wider.radius += widen
+				all[i] = wider
+	copy.effects = all
+	return copy
 
 
 ## True if this ability is an action.
@@ -121,17 +163,78 @@ func validate() -> PackedStringArray:
 	if effects.is_empty():
 		problems.append("it has no effects")
 	for i: int in effects.size():
-		var effect: AbilityEffect = effects[i]
-		if effect == null:
-			problems.append("effects[%d] is empty" % i)
+		problems.append_array(_effect_problems(effects[i], "effects[%d]" % i))
+	problems.append_array(_augment_problems())
+	return problems
+
+
+## The problems of [param effect], each starting with [param where].
+func _effect_problems(effect: AbilityEffect, where: String) -> PackedStringArray:
+	var problems := PackedStringArray()
+	if effect == null:
+		problems.append("%s is empty" % where)
+		return problems
+	for problem: String in effect.validate():
+		problems.append("%s: %s" % [where, problem])
+	if effect.on_strike and not _strikes():
+		problems.append("%s: only a passive on a strike can multiply it" % where)
+	var side: String = _side_problem(effect)
+	if not side.is_empty():
+		problems.append("%s: %s" % [where, side])
+	return problems
+
+
+## The problems of the ability's tree, each naming the ability and the augment
+## ([code]<ability id>.<augment id>[/code]).
+func _augment_problems() -> PackedStringArray:
+	var problems := PackedStringArray()
+	if augments.is_empty():
+		return problems
+	if augments.size() != AUGMENTS:
+		problems.append("%s has %d augments, not %d" % [id, augments.size(), AUGMENTS])
+	var seen: Dictionary[StringName, bool] = {}
+	for i: int in augments.size():
+		var each: AugmentDef = augments[i]
+		if each == null:
+			problems.append("augments[%d] of %s is empty" % [i, id])
 			continue
-		for problem: String in effect.validate():
-			problems.append("effects[%d]: %s" % [i, problem])
-		if effect.on_strike and not _strikes():
-			problems.append("effects[%d]: only a passive on a strike can multiply it" % i)
-		var side: String = _side_problem(effect)
-		if not side.is_empty():
-			problems.append("effects[%d]: %s" % [i, side])
+		var where: String = "augment %s.%s" % [id, each.id]
+		for problem: String in DefChecks.naming_problems(
+			each.id, each.display_name, each.description, "description"
+		):
+			problems.append("%s: %s" % [where, problem])
+		if seen.has(each.id):
+			problems.append("%s: the id is in the tree twice" % where)
+		seen[each.id] = true
+		problems.append_array(_needs_problems(each, where))
+		if each.adds.is_empty() and each.widens == 0.0:
+			problems.append("%s: it changes nothing" % where)
+		if each.widens < 0.0:
+			problems.append("%s: widens %s is negative" % [where, each.widens])
+		for j: int in each.adds.size():
+			problems.append_array(_effect_problems(each.adds[j], "%s: adds[%d]" % [where, j]))
+	return problems
+
+
+## Why what [param each] needs could never be taken before it, or nothing.
+func _needs_problems(each: AugmentDef, where: String) -> PackedStringArray:
+	var problems := PackedStringArray()
+	if each.needs == &"":
+		return problems
+	if each.needs == each.id:
+		problems.append("%s: it needs itself" % where)
+		return problems
+	if augment(each.needs) == null:
+		problems.append("%s: it needs %s, which is not an augment of %s" % [where, each.needs, id])
+		return problems
+	var step: AugmentDef = augment(each.needs)
+	for i: int in augments.size():
+		if step == null or step.needs == &"":
+			return problems
+		if step.needs == each.id:
+			problems.append("%s: its needs form a loop" % where)
+			return problems
+		step = augment(step.needs)
 	return problems
 
 

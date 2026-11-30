@@ -5,6 +5,9 @@ extends ContentDef
 
 enum Role { TANK, MELEE, RANGED, HEALER }
 
+## How many abilities a class that lists them lists.
+const ABILITIES: int = 4
+
 @export var id: StringName
 @export var display_name: String
 @export var role: Role
@@ -37,6 +40,10 @@ enum Role { TANK, MELEE, RANGED, HEALER }
 ## The class whose pictures and sheet this class's heroes are drawn with until it has its own;
 ## &"" for its own.
 @export var looks_like: StringName = &""
+## The class's abilities, as [AbilityDef] ids: none, or exactly [constant ABILITIES] actions,
+## each with its tree of augments, the first known from the start (see [AbilityTree]). An ability
+## belongs to one class only.
+@export var abilities: Array[StringName] = []
 
 
 ## The class this class's heroes are drawn as: [member looks_like], or its own id.
@@ -71,6 +78,7 @@ func validate() -> PackedStringArray:
 				"microskill %s level %d is below 1" % [microskills[i], microskill_levels[i]]
 			)
 	_check_look(problems)
+	_check_abilities(problems)
 	if not Party.STARTING_CLASSES.has(id):
 		_check_request(problems)
 	return problems
@@ -85,6 +93,35 @@ func _check_look(problems: PackedStringArray) -> void:
 		problems.append("looks_like: %s is not a hero class" % looks_like)
 	elif other.looks_like != &"":
 		problems.append("looks_like: %s itself looks like %s" % [looks_like, other.looks_like])
+
+
+## The abilities are none or [constant ABILITIES] actions with trees, each of no other class.
+func _check_abilities(problems: PackedStringArray) -> void:
+	if abilities.is_empty():
+		return
+	if abilities.size() != ABILITIES:
+		problems.append("abilities: %d listed, not %d" % [abilities.size(), ABILITIES])
+	for i: int in abilities.size():
+		var ability_id: StringName = abilities[i]
+		if abilities.find(ability_id) < i:
+			problems.append("abilities: %s is listed twice" % ability_id)
+			continue
+		var ability: AbilityDef = Content.ability(ability_id)
+		if ability == null:
+			problems.append("abilities: %s is not an ability" % ability_id)
+			continue
+		if not ability.is_action():
+			problems.append("abilities: %s is a passive" % ability_id)
+		if ability.augments.size() != AbilityDef.AUGMENTS:
+			problems.append(
+				(
+					"abilities: %s has %d augments, not %d"
+					% [ability_id, ability.augments.size(), AbilityDef.AUGMENTS]
+				)
+			)
+		for other_id: StringName in Content.hero_class_ids():
+			if other_id != id and Content.hero_class(other_id).abilities.has(ability_id):
+				problems.append("abilities: %s is %s's too" % [ability_id, other_id])
 
 
 ## The artifact and the request of a class that is recruited.

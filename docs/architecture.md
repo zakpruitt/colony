@@ -676,6 +676,29 @@ XP only while `ranks.any()`, so a run that spends nothing hashes as it did. The 
 as spec 111 lays them out (Hero windows, above). An `AbilityEffect` with
 `damage_from_healing` deals its multiplier times the fighter's healing power (the Sunpriest's holy damage).
 
+## Abilities with augments
+
+Spec 124 adds the shapes the talent trees will be replaced by; no class uses them yet, so the game plays
+as above. A class may list four abilities (`HeroClassDef.abilities`, `ABILITIES`), all actions, each of one
+class only. Each holds five augments (`AbilityDef.augments`, `AUGMENTS`; an `AugmentDef` is a sub-resource
+of its ability's `.tres`): an id, a name, a line, the augment of the same ability it `needs` (or none), the
+effects it `adds` and the tiles it `widens`. An augment does nothing else: `AbilityDef.augmented(taken)`
+gives a copy with the taken augments' effects after its own, in the order the augments stand, and every
+effect whose radius is above 0 (the added ones too) wider by their sum; with none taken, the ability
+itself. `AbilityDef.validate` refuses a tree that is not five, a shared id, a need outside the ability, on
+itself or in a loop, an augment that changes nothing, and an added effect that fails its own check or lands
+on the wrong side (the same checks as the ability's own effects); `HeroClassDef.validate` refuses a list
+that is not none or four, a repeat, a passive, an id that is not an ability, one without five augments and
+one another class lists.
+
+`AbilityTree` (`sim/party/`) holds the rules. A class's nodes are its abilities after the first and every
+augment, 23 (`<ability id>.<augment id>` for an augment); the first ability is known from the start.
+`open(class_def, taken)` offers an ability not yet known, and an augment of a known ability, not taken,
+whose need is taken. `points_at(level)` is one a level after the first, up to the node count (all paid
+for at level 24); `paragon_points_at(level)` one a level after that. `loadout(class_def, taken)` is what a
+hero with those nodes fights with: the first ability and each taken one, in the class's order, each
+`augmented` by its taken augments.
+
 ## The roster
 
 The colony may hold more heroes than the four who go down (spec 112). `Party.heroes` is still exactly the
