@@ -85,8 +85,10 @@ static func aim(battle: Battle, c: Combatant, ability: AbilityDef) -> Combatant:
 
 ## [param c] uses [param ability] on [param target]: an ABILITY_USED event (unless
 ## [param report] is false), then each effect in order on everyone it lands on. An effect that
-## multiplies a strike belongs to the strike and is not done here. Returns false, with no
-## event, if no effect lands on anyone. [param chain] is how many passives deep the use is.
+## multiplies a strike belongs to the strike and is not done here; one that comes later
+## ([method AbilityEffect.comes_later]) is laid with [method BattleEchoes.lay] in its place.
+## Returns false, with no event, if no effect would land on anyone now. [param chain] is how many
+## passives deep the use is.
 static func use(
 	battle: Battle,
 	c: Combatant,
@@ -97,23 +99,41 @@ static func use(
 ) -> bool:
 	var lands: bool = false
 	for effect: AbilityEffect in ability.effects:
-		if not effect.on_strike and not _receivers(battle, c, effect, target).is_empty():
+		if not effect.on_strike and not _receivers(battle, c, effect, target, target.x).is_empty():
 			lands = true
 			break
 	if not lands:
 		return false
 	if report:
 		battle.record_use(c, target, ability)
-	for effect: AbilityEffect in ability.effects:
+	for i: int in ability.effects.size():
+		var effect: AbilityEffect = ability.effects[i]
 		if effect.on_strike:
 			continue
-		var reviving: bool = effect.does == AbilityEffect.Does.REVIVE
-		for receiver: Combatant in _receivers(battle, c, effect, target):
-			# Worked out before any of them, so one that a passive set off by an earlier receiver
-			# has killed is passed over: nothing but a revive lands on the dead.
-			if receiver.is_alive() != reviving:
-				_apply(battle, c, ability, effect, receiver, chain)
+		if effect.comes_later():
+			BattleEchoes.lay(battle, c, ability, i, target, chain)
+		else:
+			land(battle, c, ability, effect, target, chain)
 	return true
+
+
+## [param effect] of [param c]'s [param ability], used on [param target], lands now on everyone
+## it finds; one that lands on the floor finds them around [param place].
+static func land(
+	battle: Battle,
+	c: Combatant,
+	ability: AbilityDef,
+	effect: AbilityEffect,
+	target: Combatant,
+	chain: int,
+	place: float = 0.0
+) -> void:
+	var reviving: bool = effect.does == AbilityEffect.Does.REVIVE
+	for receiver: Combatant in _receivers(battle, c, effect, target, place):
+		# Worked out before any of them, so one that a passive set off by an earlier receiver
+		# has killed is passed over: nothing but a revive lands on the dead.
+		if receiver.is_alive() != reviving:
+			_apply(battle, c, ability, effect, receiver, chain)
 
 
 ## The passives of [param c] that multiply the ordinary strike it is landing on [param target]
@@ -263,9 +283,10 @@ static func _weakest(side: Array[Combatant]) -> Combatant:
 
 
 ## Whom [param effect] lands on, in the order of their side: the living, or for a revive the
-## fallen heroes of the fighter's own side; never, if it hurts, an enemy that is untouchable.
+## fallen heroes of the fighter's own side; never, if it hurts, an enemy that is untouchable. One
+## that lands on the floor finds them around [param place].
 static func _receivers(
-	battle: Battle, c: Combatant, effect: AbilityEffect, target: Combatant
+	battle: Battle, c: Combatant, effect: AbilityEffect, target: Combatant, place: float
 ) -> Array[Combatant]:
 	var pool: Array[Combatant] = []
 	var center: float = c.x
@@ -277,6 +298,9 @@ static func _receivers(
 		AbilityEffect.Lands.AROUND_TARGET:
 			pool = battle.allies_of(target)
 			center = target.x
+		AbilityEffect.Lands.GROUND:
+			pool = battle.allies_of(target)
+			center = place
 		AbilityEffect.Lands.ALLIES:
 			pool = battle.allies_of(c)
 		AbilityEffect.Lands.ENEMIES:
@@ -287,6 +311,7 @@ static func _receivers(
 				pool = [nearest]
 	var radius: float = effect.radius
 	var by_place: bool = effect.lands == AbilityEffect.Lands.AROUND_TARGET
+	by_place = by_place or effect.lands == AbilityEffect.Lands.GROUND
 	if effect.lands in [AbilityEffect.Lands.ALLIES, AbilityEffect.Lands.ENEMIES]:
 		by_place = radius > 0.0
 	var reviving: bool = effect.does == AbilityEffect.Does.REVIVE

@@ -1092,10 +1092,27 @@ or a passive; `Combatant.abilities` lists a fighter's: a hero's talents (spec 05
   lose when every hero has fallen, whatever summons stand. A monster a summon kills rewards the party
   as a hero's kill does; the summon's own hits, heals and statuses carry its id, and its own ability
   uses are on its own `Combatant.uses`, so they give its summoner no path XP.
+- **Effects that come later (spec 125).** An `AbilityEffect` with a `delay` (seconds after its ability
+  lands), `repeats` (landings in all, `every` seconds apart, the first at the delay) or that lands on
+  `GROUND` (everyone of the target's side within `radius` of where the target stood as the ability
+  landed: the place stays put when the target moves or dies) comes later (`comes_later()`). Only an
+  action's effects may; never a summon, a revive or a multiplied strike (the data check).
+  `BattleAbilities.use` hands such an effect to `BattleEchoes.lay` in its place among the others,
+  which sends `EFFECT_LAID`
+  (source the user, `ability_id`, target the effect's index, amount its life in ticks to the last
+  landing, `SimEvent.x` its place in tiles) and keeps it in `Battle.echoes`; with no delay its first
+  landing is at once. `Battle.step` calls `BattleEchoes.pulse` after the statuses' pulse and before
+  anyone acts, only while something waits. Each landing sends `EFFECT_LANDED` (the same names and
+  place) before what it does and is worked out then through `BattleAbilities.land`, as an action's
+  effect: the user's damage and statuses now, the receivers standing now, armour, the passives a hit
+  sets off. One aimed at its target (`TARGET`, `AROUND_TARGET`) lands on nobody, untold, once the target
+  is dead; any other lands though its user has fallen. `Battle.end` drops everything still waiting,
+  with no event, and nothing of it is saved.
 - **Nothing changes without abilities.** Every new roll (a passive's chance, a nimble dodge) happens only
   when an ability or a status asks for it, and every multiplier is exactly 1 without one, so the recorded
   hashes stand. Events: `ABILITY_STARTED`, `ABILITY_USED`, `STATUS_BEGAN`, `STATUS_ENDED`, `MISSED`,
-  `REVIVED`, with `SimEvent.ability_id` and `SimEvent.status`.
+  `REVIVED`, `EFFECT_LAID`, `EFFECT_LANDED`, with `SimEvent.ability_id`, `SimEvent.status` and
+  `SimEvent.x`.
 
 ## Moves and spells on screen
 

@@ -37,6 +37,8 @@ enum Kind {
 	CACHE_OPENED,
 	SUMMONED,
 	SUMMON_ENDED,
+	EFFECT_LAID,
+	EFFECT_LANDED,
 	ARTIFACT_FOUND,
 	HERO_RECRUITED,
 	HERO_FIELDED,
@@ -95,6 +97,10 @@ var target_id: int = -1
 ## [member target_id] the summon and [member ability_id] the summoning ability. SUMMON_ENDED: why
 ## ([enum BattleSummons.Ended]: 0 its time, 1 it fell, 2 replaced, 3 the fight ended), with
 ## [member source_id] the summon and [member target_id] its summoner.
+## For an effect that comes later ([method AbilityEffect.comes_later]), with [member source_id] the
+## fighter who used the ability, [member ability_id] the ability, [member target_id] the effect's
+## index in its effects and [member x] its place: EFFECT_LAID: how many ticks from now its last
+## landing is; EFFECT_LANDED: 0, sent as each landing begins, before what it does.
 ## For the roster kinds, with [member target_id] a class's place in [method Content.hero_class_ids]
 ## unless said: ARTIFACT_FOUND: 0, with [member source_id] the hero who opened the cache's gate;
 ## HERO_RECRUITED: the gold paid, with [member source_id] the new hero; HERO_FIELDED: 0, with
@@ -104,11 +110,14 @@ var amount: int = 0
 ## "a hazard sprang" for QUEST_MISSED; "a shield absorbed it" for MISSED.
 var flag: bool = false
 ## The [AbilityDef] id for ABILITY_STARTED, ABILITY_USED and STATUS_BEGAN (the ability that put
-## the status there), for STATUS_ENDED and for SUMMONED; the node for TALENT_TAKEN; empty
-## otherwise.
+## the status there), for STATUS_ENDED, for SUMMONED, EFFECT_LAID and EFFECT_LANDED; the node for
+## TALENT_TAKEN; empty otherwise.
 var ability_id: StringName = &""
 ## The [enum AbilityEffect.Status] for STATUS_BEGAN and STATUS_ENDED; -1 otherwise.
 var status: int = -1
+## A place on the battle's floor, in tiles: where the effect is centred for EFFECT_LAID and
+## EFFECT_LANDED; 0 otherwise.
+var x: float = 0.0
 
 
 ## Every argument is optional, so [code]SimEvent.new()[/code] still works.
