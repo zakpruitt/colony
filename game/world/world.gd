@@ -523,6 +523,7 @@ func _ensure_heroes() -> void:
 		var sprite: CharacterSprite = CharacterSprite.for_hero(hero.def().look())
 		if sprite == null:
 			continue
+		sprite.area = labyrinth_view.area
 		_ranges[hero.id] = hero.def().attack_range
 		_add_sprite(hero.id, sprite, _hero_feet(hero.id))
 		sprite.set_facing(PartyPlaces.world_facing(simulation.expedition))
@@ -776,6 +777,8 @@ func _change_area() -> void:
 	side_props.clear()
 	labyrinth_view.show_labyrinth(simulation.labyrinth)
 	labyrinth_view.area = simulation.expedition.place
+	for sprite: CharacterSprite in _sprites.values():
+		sprite.area = labyrinth_view.area
 	_shown = 0  # the next catch-up shows the stage it arrived on
 	_built = []
 	_scan_due = true

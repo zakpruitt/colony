@@ -2,7 +2,8 @@ class_name HeroPortrait
 extends RefCounted
 ## A class's picture in the windows and the frame: the head of its figure, cut from its hero
 ## sheet ([method CharacterSprite.for_hero]'s), so a figure drawn anew shows there with nothing
-## cropped by hand.
+## cropped by hand. A Deepglow figure is cut with its edge rim, so a head keeps its outline in a
+## dark box.
 
 const SIZE: int = 16
 ## The Deepglow colours a figure's black is drawn in; every other colour is its class's.
@@ -35,10 +36,11 @@ static func _cut(class_id: StringName) -> Texture2D:
 	if source == null:
 		return null
 	source.convert(Image.FORMAT_RGBA8)
+	var drawn: Image = _rimmed(sheet, class_id, source)
 	var figure: Image = Image.create_empty(sheet.size.x, sheet.size.y, false, Image.FORMAT_RGBA8)
 	for part_name: String in sheet.part_names:
 		var region := Rect2i(sheet.part(StringName(part_name)).region)
-		figure.blend_rect(source, region, Vector2i.ZERO)
+		figure.blend_rect(drawn, region, Vector2i.ZERO)
 	var corner: Vector2i = (sheet.size - Vector2i(SIZE, SIZE)) / 2
 	if sheet.has_part(&"head"):
 		var head: AtlasTexture = sheet.part(&"head")
@@ -53,6 +55,21 @@ static func _cut(class_id: StringName) -> Texture2D:
 			)
 	corner = corner.clamp(Vector2i.ZERO, sheet.size - Vector2i(SIZE, SIZE))
 	return ImageTexture.create_from_image(figure.get_region(Rect2i(corner, Vector2i(SIZE, SIZE))))
+
+
+## The pixels [param sheet]'s figure is drawn with: on a Deepglow sheet, its parts with the
+## class's edge rim and no area's top light ([DeepglowRim]); else [param source], the sheet's own.
+static func _rimmed(sheet: PixelSheet, class_id: StringName, source: Image) -> Image:
+	if sheet.palette != PixelSheet.DEEPGLOW:
+		return source
+	var edge: Color = Deepglow.of_class(class_id).colour
+	var rimmed: Dictionary[StringName, Texture2D] = DeepglowRim.parts(sheet, edge, Color.BLACK)
+	var part: AtlasTexture = rimmed[StringName(sheet.part_names[0])] as AtlasTexture
+	var image: Image = SpriteBounds.image_of(part.atlas)
+	if image == null:
+		return source
+	image.convert(Image.FORMAT_RGBA8)
+	return image
 
 
 ## Where a side of the square starts, moved from [param start] as little as it takes to hold
