@@ -202,7 +202,8 @@ changes the game's systems and is its own round, to be designed with him before 
 | 122 | [Deepglow colours the game can ask for](122-deepglow-colours/spec.md) (one reader of the colour list: a class's three colours, an area's light, ramp and flora; nothing on screen changes): landed on dev, [#124](https://github.com/zakpruitt/colony/pull/124), provisional | 121 |
 | 123 | [The Deepglow glow](123-deepglow-glow/spec.md) (a blurred picture of what glows, added over the world: effects now, each Deepglow character as its sheet lands; darker caves and the rim light come with the first heroes): landed on dev, [#126](https://github.com/zakpruitt/colony/pull/126), provisional | 121 |
 | 130 | [The eight heroes in Deepglow](130-the-eight-heroes-in-deepglow/spec.md) (the approved figures as sheets, each class drawn as itself, the old four gone; the rig draws parts in file order and carries a cape, a pet and a drone): in-progress, provisional | 121, 123 |
-| then | The rim light that keeps a black figure visible, and darker caves in each area's colours: to write | 130 |
+| 131 | [The rim light on a Deepglow hero](131-the-rim-light/spec.md) (each figure's outline lifted in its class colour, top edges in the cave's light, made once per class and area; the frame pictures get it too): provisional, starts when 130 lands | 130 |
+| then | Darker caves in each area's colours: to write, with the tiles | 131 |
 | then | Trailing cloth; each class's moving material; each class's idle extras (the drone, the pet, notes, spirits): to write | the heroes |
 | then | Monsters, an area a lane, each with moves written for it; a hidden monster's halo must not show through the veil (the glow picture has no veil in it): to write | the heroes |
 | then | Tiles and backdrops; props, camp and quest objects; loot and hit effects; the HUD and windows: to write | the heroes |
