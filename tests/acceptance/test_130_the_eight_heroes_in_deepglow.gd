@@ -42,11 +42,6 @@ static func _rig(sprite: CharacterSprite) -> Node2D:
 	return sprite.get_node("Mirror/Rig") as Node2D
 
 
-## The part [param part_name] of [param sprite], on the body or (the Tinker's drone) beside it.
-static func _part_named(sprite: CharacterSprite, part_name: StringName) -> Sprite2D:
-	return sprite.find_child(String(part_name), true, false) as Sprite2D
-
-
 static func _class_sheet(class_id: StringName) -> PixelSheet:
 	return PixelSheet.load_sheet("%s/%s.png" % [HEROES_DIR, class_id])
 
@@ -230,8 +225,8 @@ func test_r3_parts_in_file_order_and_extras_ride_the_body() -> void:
 			names.append(part.name)
 		assert_eq(names, _class_sheet(id).part_names, "%s: parts drawn in the file's order" % id)
 	var knight: CharacterSprite = _standing(&"knight")
-	var arm: Sprite2D = _part_named(knight, &"arm")
-	var weapon: Sprite2D = _part_named(knight, &"weapon")
+	var arm: Sprite2D = sprite_part(knight, &"arm")
+	var weapon: Sprite2D = sprite_part(knight, &"weapon")
 	assert_gt(arm.get_index(), weapon.get_index(), "the knight's arm draws over its weapon")
 	var sheet: PixelSheet = _class_sheet(&"knight")
 	var grip := Vector2(sheet.part_pivot(&"weapon") - sheet.part_pivot(&"arm"))
@@ -252,7 +247,7 @@ func test_r3_parts_in_file_order_and_extras_ride_the_body() -> void:
 			sprite.advance(FRAME)
 			leaned = leaned or absf(_rig(sprite).rotation) > 0.01
 			for extra: StringName in EXTRAS[id]:
-				var part: Sprite2D = _part_named(sprite, extra)
+				var part: Sprite2D = sprite_part(sprite, extra)
 				assert_eq(part.get_parent(), _rig(sprite), "%s's %s rides the body" % [id, extra])
 				var now: Transform2D = _posed(sprite)[extra]
 				assert_eq(now, rest[extra], "%s's %s keeps its place on the body" % [id, extra])
@@ -266,7 +261,7 @@ func test_r3_parts_in_file_order_and_extras_ride_the_body() -> void:
 			sprite.advance(FRAME)
 			for extra: StringName in EXTRAS[id]:
 				assert_eq(
-					_part_named(sprite, extra).rotation, 0.0, "%s's %s never turns" % [id, extra]
+					sprite_part(sprite, extra).rotation, 0.0, "%s's %s never turns" % [id, extra]
 				)
 	assert_push_error_count(0)
 
@@ -396,7 +391,7 @@ static func _full_lift(sprite: CharacterSprite, class_id: StringName) -> float:
 	var rig := Transform2D(sprite._rig_turn, sprite._rig_scale, 0.0, Vector2.ZERO)
 	var low: float = -INF
 	for key: StringName in hulls:
-		var part: Sprite2D = _part_named(sprite, key)
+		var part: Sprite2D = sprite_part(sprite, key)
 		var corners: PackedVector2Array = hulls[key]
 		for corner: Vector2 in corners:
 			low = maxf(low, (rig * part.transform * (part.offset + corner)).y)

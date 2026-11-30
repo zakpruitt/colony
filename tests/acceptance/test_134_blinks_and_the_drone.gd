@@ -32,7 +32,8 @@ const BEFORE: Dictionary[StringName, Array] = {
 # --- Helpers -------------------------------------------------------------------
 
 
-## A hero of [param class_id] standing alone at SPOT, facing right, processing nothing by itself.
+## A hero of [param class_id] standing alone at SPOT, facing right, processing nothing by itself
+## (its life neither: [method _live_frame] moves both).
 func _lone(class_id: StringName) -> CharacterSprite:
 	var holder := Node2D.new()
 	add_child_autofree(holder)
@@ -43,7 +44,25 @@ func _lone(class_id: StringName) -> CharacterSprite:
 	for child: Node in sprite.get_children():
 		if child is HeroCloth:
 			child.set_process(false)
+	_life(sprite).set_process(false)
 	return sprite
+
+
+## One frame of [param sprite], [param seconds] long: posed, and its life moved on, as the world and
+## the life's own _process do in the game.
+static func _live_frame(sprite: CharacterSprite, seconds: float = STEP) -> void:
+	sprite.advance(seconds)
+	_life(sprite).advance(seconds)
+
+
+## One frame of a fallen [param sprite] rising, [param into] seconds into its rise, as FallenParty
+## plays it: posed anew partway into its collapse, and its life moved on by the frame.
+static func _rising_step(sprite: CharacterSprite, into: float) -> void:
+	var over: float = 1.0 - smoothstep(0.0, 1.0, into / FallenParty.STAND_SECONDS)
+	FallenParty._pose(
+		sprite, lerpf(CharacterSprite.DEATH_POP_TIME + 0.001, FallenParty.FALL_AT, over)
+	)
+	_life(sprite).advance(STEP)
 
 
 static func _life(sprite: CharacterSprite) -> HeroLife:
@@ -52,10 +71,6 @@ static func _life(sprite: CharacterSprite) -> HeroLife:
 
 static func _body_rig(sprite: CharacterSprite) -> Node2D:
 	return sprite.get_node("Mirror/Rig") as Node2D
-
-
-static func _piece(sprite: CharacterSprite, part_name: StringName) -> Sprite2D:
-	return sprite.find_child(String(part_name), true, false) as Sprite2D
 
 
 static func _baked_sheet(class_id: StringName) -> PixelSheet:
@@ -109,7 +124,7 @@ static func _eyes_in_source(class_id: StringName, part_name: String) -> Array[Ve
 static func _blinks_over(sprite: CharacterSprite, seconds: float) -> Array[bool]:
 	var shut: Array[bool] = []
 	for i: int in roundi(seconds / STEP):
-		sprite.advance(STEP)
+		_live_frame(sprite)
 		shut.append(_life(sprite).blinking())
 	return shut
 
@@ -165,14 +180,14 @@ func test_r1_the_game_reads_them() -> void:
 
 func test_r2_a_hero_blinks() -> void:
 	var knight: CharacterSprite = _lone(&"knight")
-	var head: Sprite2D = _piece(knight, &"head")
+	var head: Sprite2D = sprite_part(knight, &"head")
 	var open: Texture2D = head.texture
 	var eyes: Array[Vector2i] = _baked_sheet(&"knight").eyes(&"head")
 	var fill: Color = Deepglow.colour(&"fill")
 	var shut_frames: Array[bool] = []
 	var shut_seen: Texture2D = null
 	for i: int in roundi(20.0 / STEP):
-		knight.advance(STEP)
+		_live_frame(knight)
 		var shut: bool = _life(knight).blinking()
 		shut_frames.append(shut)
 		if shut and shut_seen == null:
@@ -216,13 +231,13 @@ func test_r2_a_hero_blinks() -> void:
 
 	var turned: CharacterSprite = _lone(&"knight")
 	turned.set_facing(-1)
-	var turned_head: Sprite2D = _piece(turned, &"head")
+	var turned_head: Sprite2D = sprite_part(turned, &"head")
 	var turned_open: Texture2D = turned_head.texture
 	var caught: bool = false
 	for i: int in roundi(10.0 / STEP):
 		if not turned.is_attacking():
 			turned.play_attack(0.4, false)
-		turned.advance(STEP)
+		_live_frame(turned)
 		if _life(turned).blinking() and absf(turned_head.rotation) > 0.05:
 			caught = true
 			break
@@ -233,13 +248,29 @@ func test_r2_a_hero_blinks() -> void:
 		assert_eq(_drawn_colour(turned_head, eye), fill, "at its eye pixel %s" % eye)
 
 	var tinker: CharacterSprite = _lone(&"tinker")
-	var tinker_head: Sprite2D = _piece(tinker, &"head")
+	var tinker_head: Sprite2D = sprite_part(tinker, &"head")
 	var tinker_open: Texture2D = tinker_head.texture
 	var blinked: bool = false
 	for i: int in roundi(20.0 / STEP):
-		tinker.advance(STEP)
+		_live_frame(tinker)
 		blinked = blinked or _life(tinker).blinking() or tinker_head.texture != tinker_open
 	assert_false(blinked, "a Tinker never blinks")
+
+	var stunned: CharacterSprite = _lone(&"knight")
+	var frames: int = 0
+	while not _life(stunned).blinking() and frames < 600:
+		_live_frame(stunned)
+		frames += 1
+	assert_true(_life(stunned).blinking(), "(a blink began)")
+	_live_frame(stunned, 0.05)
+	stunned.held = true
+	var shut_for: float = 0.05
+	while _life(stunned).blinking() and shut_for < 1.0:
+		_live_frame(stunned)
+		shut_for += STEP
+	assert_almost_eq(
+		shut_for, HeroLife.BLINK, STEP, "a hero stunned mid-blink opens its eyes on time"
+	)
 	assert_push_error_count(0)
 
 
@@ -248,41 +279,41 @@ func test_r2_a_hero_blinks() -> void:
 
 func test_r3_not_while_hit_or_fallen() -> void:
 	var knight: CharacterSprite = _lone(&"knight")
-	var head: Sprite2D = _piece(knight, &"head")
+	var head: Sprite2D = sprite_part(knight, &"head")
 	var open: Texture2D = head.texture
 	var life: HeroLife = _life(knight)
 	var frames: int = 0
 	while not life.blinking() and frames < 600:
-		knight.advance(STEP)
+		_live_frame(knight)
 		frames += 1
 	assert_true(life.blinking(), "a first blink")
 	var every: int = 0
 	while life.blinking():
-		knight.advance(STEP)
+		_live_frame(knight)
 		every += 1
 	while not life.blinking() and every < 600:
-		knight.advance(STEP)
+		_live_frame(knight)
 		every += 1
 	# The second blink came [every] frames after the first: the next comes as long after this one.
 	for i: int in every - 2:
-		knight.advance(STEP)
+		_live_frame(knight)
 	assert_false(life.blinking(), "two frames before the next blink")
 	knight.play_hit()
 	var during_flash: bool = false
 	for i: int in roundi(0.4 / STEP):
-		knight.advance(STEP)
+		_live_frame(knight)
 		during_flash = during_flash or life.blinking()
 	assert_false(during_flash, "a blink due during a flash does not happen")
 	assert_same(head.texture, open, "the eyes are open after the flash")
 
 	# On to two frames before the blink after that, then fall.
 	for i: int in every - 2 - roundi(0.4 / STEP):
-		knight.advance(STEP)
+		_live_frame(knight)
 	assert_false(life.blinking(), "two frames before the next blink again")
 	knight.play_death()
 	var while_fallen: bool = false
 	for i: int in roundi(1.0 / STEP):
-		knight.advance(STEP)
+		_live_frame(knight)
 		while_fallen = while_fallen or life.blinking()
 	assert_true(knight.is_dead(), "it lies fallen")
 	assert_false(while_fallen, "a blink due while fallen does not happen")
@@ -298,7 +329,7 @@ func test_r3_not_while_hit_or_fallen() -> void:
 
 func test_r4_the_drone_hovers_alone() -> void:
 	var tinker: CharacterSprite = _lone(&"tinker")
-	var drone: Sprite2D = _piece(tinker, &"drone")
+	var drone: Sprite2D = sprite_part(tinker, &"drone")
 	var rig: Node2D = _body_rig(tinker)
 	assert_ne(drone.get_parent(), rig, "the drone is not on the body")
 	var rest: Vector2 = drone.global_position
@@ -309,7 +340,7 @@ func test_r4_the_drone_hovers_alone() -> void:
 	# The worst of each, over the frames: across, beyond the bob, off a whole pixel, turned, scaled.
 	var worst: PackedFloat64Array = [0.0, 0.0, 0.0, 0.0, 0.0]
 	for i: int in roundi(1.5 / STEP):
-		tinker.advance(STEP)
+		_live_frame(tinker)
 		leaned = leaned or absf(rig.rotation) > 0.05
 		lifted = lifted or rig.position.y < -0.5
 		var at: Vector2 = drone.global_position
@@ -339,7 +370,7 @@ func test_r4_the_drone_hovers_alone() -> void:
 	assert_almost_eq(drone.global_position.y - rest.y, expected, NEAR, "round(2 sin(3.2 t))")
 
 	var left: CharacterSprite = _lone(&"tinker")
-	var left_drone: Sprite2D = _piece(left, &"drone")
+	var left_drone: Sprite2D = sprite_part(left, &"drone")
 	var right_at: Vector2 = left_drone.global_position
 	left.set_facing(-1)
 	left.advance(0.0)
@@ -355,7 +386,7 @@ func test_r4_the_drone_hovers_alone() -> void:
 	assert_true(drone.use_parent_material, "the drone draws with its holder's material")
 	assert_same((drone.get_parent() as CanvasItem).material, look, "which is the body's")
 	tinker.play_hit()
-	tinker.advance(STEP)
+	_live_frame(tinker)
 	var flashed: float = look.get_shader_parameter("flash")
 	assert_eq(flashed, 1.0, "so it flashes white with a hit")
 	tinker.set_status_look(Color.RED, 0.5, 1.0)
@@ -370,7 +401,7 @@ func test_r4_the_drone_hovers_alone() -> void:
 	# Fallen as FallenParty lays a hero down: part way into its collapse, a quarter turn about its
 	# feet, lifted so its back lies on the floor.
 	var fallen: CharacterSprite = _lone(&"tinker")
-	var fallen_drone: Sprite2D = _piece(fallen, &"drone")
+	var fallen_drone: Sprite2D = sprite_part(fallen, &"drone")
 	FallenParty._pose(fallen, FallenParty.FALL_AT)
 	assert_eq(_life(fallen).transform, _body_rig(fallen).transform, "it falls with the body")
 	var box: Rect2i = SpriteBounds.box_of(fallen)
@@ -387,10 +418,22 @@ func test_r4_the_drone_hovers_alone() -> void:
 # --- R5 ------------------------------------------------------------------------
 
 
+func test_r4_a_stunned_drone_still_hovers() -> void:
+	var tinker: CharacterSprite = _lone(&"tinker")
+	var drone: Sprite2D = sprite_part(tinker, &"drone")
+	tinker.held = true
+	var heights: Dictionary[float, bool] = {}
+	for i: int in roundi(1.0 / STEP):
+		_live_frame(tinker)
+		heights[drone.global_position.y] = true
+	assert_gte(heights.size(), 3, "a held Tinker's drone still bobs")
+	assert_push_error_count(0)
+
+
 func test_r5_the_blades_spin() -> void:
 	var tinker: CharacterSprite = _lone(&"tinker")
 	var life: HeroLife = _life(tinker)
-	var drone: Sprite2D = _piece(tinker, &"drone")
+	var drone: Sprite2D = sprite_part(tinker, &"drone")
 	var top: int = SpriteBounds.opaque(drone.texture as AtlasTexture).position.y
 	var pivot: Vector2 = Vector2(_baked_sheet(&"tinker").pivot)
 	var colour: Color = Deepglow.of_class(&"tinker").colour
@@ -400,7 +443,7 @@ func test_r5_the_blades_spin() -> void:
 	var before: Array[int] = []
 	var heights: Dictionary[float, bool] = {}
 	for i: int in roundi(1.0 / STEP):
-		tinker.advance(STEP)
+		_live_frame(tinker)
 		var columns: Array[int] = []
 		for rect: Rect2 in life.blades():
 			assert_eq(int(rect.position.y), top - 1, "one row above the drone's top")
@@ -420,6 +463,16 @@ func test_r5_the_blades_spin() -> void:
 	assert_gte(heights.size(), 2, "they bob with the drone")
 	assert_eq(life._colour, colour, "in the Tinker's colour")
 	assert_true(_life(_lone(&"knight")).blades().is_empty(), "a knight has no blades")
+
+	var rising: CharacterSprite = _lone(&"tinker")
+	var rising_life: HeroLife = _life(rising)
+	var turns: int = 0
+	var shown: Array[Rect2] = rising_life.blades()
+	for i: int in roundi(1.0 / STEP):
+		_rising_step(rising, fposmod(i * STEP, FallenParty.STAND_SECONDS))
+		turns += 0 if is_same(rising_life.blades(), shown) else 1
+		shown = rising_life.blades()
+	assert_almost_eq(turns, int(HeroLife.BLADES_PER_SECOND), 1, "22 a second as it rises")
 	assert_push_error_count(0)
 
 
@@ -428,7 +481,7 @@ func test_r5_the_blades_spin() -> void:
 
 func test_r6_the_lamp_blinks() -> void:
 	var tinker: CharacterSprite = _lone(&"tinker")
-	var body: Sprite2D = _piece(tinker, &"body")
+	var body: Sprite2D = sprite_part(tinker, &"body")
 	var lit_texture: Texture2D = body.texture
 	var own: Color = _drawn_colour(body, HeroLife.LAMP)
 	var dim: Color = Deepglow.colour(&"tinker_dim")
@@ -436,7 +489,7 @@ func test_r6_the_lamp_blinks() -> void:
 	var lit: float = 0.0
 	var dim_texture: Texture2D = null
 	for i: int in roundi(13.0 / STEP):
-		tinker.advance(STEP)
+		_live_frame(tinker)
 		if body.texture == lit_texture:
 			lit += STEP
 		elif dim_texture == null:
@@ -454,15 +507,24 @@ func test_r6_the_lamp_blinks() -> void:
 	dim_body.free()
 
 	var walker: CharacterSprite = _lone(&"tinker")
-	var walker_body: Sprite2D = _piece(walker, &"body")
+	var walker_body: Sprite2D = sprite_part(walker, &"body")
 	walker.play_walk()
 	var seen: Dictionary[bool, bool] = {}
 	for i: int in roundi(3.0 / STEP):
-		walker.advance(STEP)
+		_live_frame(walker)
 		if absf(_body_rig(walker).rotation) > 0.01:
 			seen[walker_body.texture == lit_texture] = true
 		assert_eq(walker_body.get_parent(), _body_rig(walker), "the lamp is on the body")
 	assert_eq(seen.size(), 2, "lit and dim through a walk")
+
+	var rising: CharacterSprite = _lone(&"tinker")
+	var rising_body: Sprite2D = sprite_part(rising, &"body")
+	var rising_lit: Texture2D = rising_body.texture
+	var lit_rising: float = 0.0
+	for i: int in roundi(2.6 / STEP):
+		_rising_step(rising, fposmod(i * STEP, FallenParty.STAND_SECONDS))
+		lit_rising += STEP if rising_body.texture == rising_lit else 0.0
+	assert_almost_eq(lit_rising, 0.6, STEP, "lit 0.3 s of every 1.3 s as it rises")
 	assert_push_error_count(0)
 
 
@@ -490,58 +552,77 @@ func test_r7_cheap_and_out_of_the_way() -> void:
 		sprite.play_move(&"heavy_swing", 0.5)
 		var lift: float = 0.0
 		for i: int in 90:
-			sprite.advance(STEP)
+			_live_frame(sprite)
 			lift += _body_rig(sprite).position.y
 		assert_almost_eq(lift, lift_before, 0.001, "%s: lifted as on dev" % id)
 
-	# A redraw only when something drawn changed, and nothing made as it plays.
+	# A redraw only when something drawn changed, and nothing made as it plays: the life is drawn
+	# again only as its blades turn, the body only as its lamp switches, the drone never.
 	var tinker: CharacterSprite = _lone(&"tinker")
 	var life: HeroLife = _life(tinker)
-	var body: Sprite2D = _piece(tinker, &"body")
+	var body: Sprite2D = sprite_part(tinker, &"body")
+	var drone: Sprite2D = sprite_part(tinker, &"drone")
 	var made: int = HeroLife.made
-	var asked: int = life.redraws
-	var changed: int = 0
-	var blades: Array[Rect2] = life.blades()
-	var place: Vector2 = life.position
-	var texture: Texture2D = body.texture
+	await get_tree().process_frame
+	await get_tree().process_frame
+	# Drawn, and textures given, since the counting began: the life, the drone, the body's texture.
+	var counted: Array[int] = [0, 0, 0]
+	life.draw.connect(func() -> void: counted[0] += 1)
+	drone.draw.connect(func() -> void: counted[1] += 1)
+	body.texture_changed.connect(func() -> void: counted[2] += 1)
+	var turns: int = 0
+	var switches: int = 0
 	var still: int = 0
-	for i: int in roundi(3.0 / STEP):
-		tinker.advance(STEP)
-		var now: int = 0
-		now += 1 if not is_same(life.blades(), blades) else 0
-		now += 1 if life.position != place else 0
-		now += 1 if body.texture != texture else 0
-		changed += now
-		still += 1 if now == 0 else 0
+	var blades: Array[Rect2] = life.blades()
+	var texture: Texture2D = body.texture
+	for i: int in roundi(2.0 / STEP):
+		_live_frame(tinker)
+		var turned: bool = not is_same(life.blades(), blades)
+		var switched: bool = body.texture != texture
+		turns += 1 if turned else 0
+		switches += 1 if switched else 0
+		still += 1 if not turned and not switched else 0
 		blades = life.blades()
-		place = life.position
 		texture = body.texture
-	assert_eq(life.redraws - asked, changed, "one redraw for each change, none otherwise")
+		await get_tree().process_frame
+	await get_tree().process_frame
+	assert_gt(turns, 0, "(the blades turned)")
+	assert_eq(counted[0], turns, "the life is drawn once for each turn of the blades")
+	assert_eq(counted[1], 0, "the drone is never drawn again")
+	assert_eq(counted[2], switches, "the body's texture is given only as the lamp switches")
 	assert_gt(still, 0, "some frames change nothing")
 	var knight: CharacterSprite = _lone(&"knight")
-	var knight_life: HeroLife = _life(knight)
-	asked = knight_life.redraws
-	var turns: int = 0
+	var head: Sprite2D = sprite_part(knight, &"head")
+	var given: Array[int] = [0]
+	head.texture_changed.connect(func() -> void: given[0] += 1)
+	var shuts: int = 0
 	var was: bool = false
 	for shut: bool in _blinks_over(knight, 5.0):
-		turns += 1 if shut != was else 0
+		shuts += 1 if shut != was else 0
 		was = shut
-	assert_gt(turns, 0, "the knight blinked")
-	assert_eq(knight_life.redraws - asked, turns, "a knight's: as its eyes shut and open")
+	assert_gt(shuts, 0, "the knight blinked")
+	assert_eq(given[0], shuts, "a knight's head is given a texture as its eyes shut and open")
 	assert_eq(HeroLife.made, made, "no texture made as they play")
 
-	# Nothing moves on while the world catches up after a stall.
+	# Nothing moves on while the world catches up after a stall, and a blink then ends.
 	var main: Main = _main()
 	for i: int in 30:
 		_frame(main)
 	var hero: CharacterSprite = main.world.character(KNIGHT)
 	var hero_life: HeroLife = _life(hero)
+	for i: int in 600:
+		if hero_life.blinking():
+			break
+		hero_life.advance(STEP)
+	assert_true(hero_life.blinking(), "(the knight's eyes are shut)")
 	var clock: float = hero_life._clock
 	_frame(main, World.STALL_TICKS + 5)
 	assert_true(main.world.catching_up(), "a stalled frame")
-	assert_eq(hero_life._clock, clock, "its life stood still")
-	assert_false(hero_life.blinking(), "with its eyes open")
+	assert_false(hero_life.blinking(), "its eyes open as the world catches up")
+	hero_life.advance(STEP)
+	assert_eq(hero_life._clock, clock, "its life stands still")
 	_frame(main)
 	assert_false(main.world.catching_up(), "caught up")
+	hero_life.advance(STEP)
 	assert_gt(hero_life._clock, clock, "and moves on after")
 	assert_push_error_count(0)

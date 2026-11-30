@@ -102,13 +102,15 @@ The picture is drawn in two layers, each in its own pixels.
   `CharacterSprite` of a hero's sheet makes a `HeroLife` (named `Life`, on the glow layer) as the Mirror's
   child after the Rig, drawn with the rig's own material, and gives it the drone part, taken off the rig:
   so the drone mirrors, flashes, tints and fades with the figure but does not lean, squash or lift with
-  the body. The sprite moves the life's clock on in `_advance_motion` (not while held) and calls
-  `pose(flashing, fallen, rig transform)` at the end of every pose; a fallen hero's life takes the rig's
-  transform, so the drone falls and lies with it. A blink and the lamp give the part its texture with those
+  the body. The life's clock is its own, moved by the frame's time in its own `_process` (at
+  `PROCESS_PRIORITY`, after the `World`), never by the sprite: a stunned hero's blink still ends, and
+  `FallenParty` posing a rising hero anew each frame never moves it. The sprite calls
+  `pose(flashing, fallen, rig transform)` at the end of every pose and leaves the drone out of its
+  per-part loop; a fallen hero's life takes the rig's transform, so the drone falls and lies with it. A blink and the lamp give the part its texture with those
   pixels changed: a copy of the rimmed sheet made once for each set of rimmed parts and kept
   (`HeroLife.made` counts them), named for the sheet's path as the rim's copy is, so `SpriteBounds`
-  answers as before; `_draw_rim` hands each new rimmed set to `dress`. Each change counts in `redraws`;
-  a frame with none sets nothing. While `World.catching_up()` its clock stands still and its eyes are
+  answers as before; `_draw_rim` hands each new rimmed set to `dress`. A frame that changes nothing sets
+  nothing: the life is drawn again only as its blades turn. While `World.catching_up()` its clock stands still and its eyes are
   open. `SpriteBounds.parts_of` finds the drone under the life, so a figure's box and reach are as they
   were; the sprite has no new method for it.
 - **The UI layer** (`UiRoot`, `game/ui/ui_root.gd`, canvas layer 20) is drawn in *UI pixels*: the largest

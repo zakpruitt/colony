@@ -479,8 +479,6 @@ func _advance_motion(delta: float) -> void:
 		if _cancel_time >= SETTLE_TIME:
 			_cancel_time = -1.0
 	moves.advance(delta)
-	if _life != null:
-		_life.advance(delta)
 
 
 func _build(sheet: PixelSheet, sheet_path: String) -> void:
@@ -655,6 +653,8 @@ func _apply_pose() -> void:
 	_rig.scale = _rig_scale
 	_show_flash(flash)
 	for key: StringName in _parts:
+		if key == HeroLife.DRONE and _life != null:
+			continue  # it hovers at rest in its life, which places it
 		var part: Sprite2D = _parts[key]
 		part.offset = _rest_offset[key] + _nudge_of(key)
 		part.transform = Transform2D(_turn_of(key), _rest_position[key])

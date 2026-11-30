@@ -629,6 +629,12 @@ static func _colour(label: Label) -> Color:
 
 
 ## Every hero of [param sim] at 0 health.
+## The part [param part_name] of character [param sprite], wherever it hangs: on the body, or (the
+## Tinker's drone) beside it.
+static func sprite_part(sprite: Node, part_name: StringName) -> Sprite2D:
+	return sprite.find_child(String(part_name), true, false) as Sprite2D
+
+
 static func _wipe(sim: Simulation) -> void:
 	for hero: Hero in sim.party.heroes:
 		hero.health = 0

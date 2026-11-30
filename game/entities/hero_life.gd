@@ -5,9 +5,11 @@ extends Node2D
 ## Tinker's pack blinking.
 ##
 ## A child of its [CharacterSprite]'s Mirror, after the Rig, made by the sprite for a hero's sheet
-## ([method make]); the sprite moves its clock on as it moves its own and tells it, each pose,
-## whether the figure flashes or has fallen and how the body is posed. It draws with the body's
-## material, so what it holds flashes, tints and glows as the body does.
+## ([method make]). Its clock is its own, moved on by the frame's time in its own [method _process]
+## at [constant PROCESS_PRIORITY], so a stunned hero's drone still hovers and a blink ends on time,
+## and a pose replayed (a fallen hero rising is posed anew each frame) never moves it. The sprite
+## tells it, each pose, whether the figure flashes or has fallen and how the body is posed. It draws
+## with the body's material, so what it holds flashes, tints and glows as the body does.
 ##
 ## It holds the drone, taken off the body: it stands at the drone's place, mirrored with the facing
 ## and bobbing by whole pixels, and draws the drone's blades; a fallen hero's drone takes the body's
@@ -31,16 +33,14 @@ const LAMP_EVERY: float = 1.3
 const LAMP_LIT: float = 0.3
 ## The part that hovers on its own.
 const DRONE: StringName = &"drone"
+## After the World (1): the heroes are posed this frame.
+const PROCESS_PRIORITY: int = 20
 
 ## How many sets of changed textures have been made in this process.
 static var made: int = 0
 ## Per set of rimmed parts (by its first part's texture): the parts with their eyes shut or their
 ## lamp dim, by part name.
 static var _kept: Dictionary[Texture2D, Dictionary] = {}
-
-## How many times something it shows has changed: a texture given, the drone moved, the blades
-## turned. A frame on which none does asks for no redraw.
-var redraws: int = 0
 
 ## Seconds of its life, standing still while the world catches up.
 var _clock: float = 0.0
@@ -67,6 +67,10 @@ var _shut: bool = false
 ## True while a blink that came due during a flash, a fall or a stall is let pass.
 var _skipped: bool = false
 var _dim: bool = false
+## The figure as last posed: flashing white, fallen, and its body's transform.
+var _flashing: bool = false
+var _fallen: bool = false
+var _body: Transform2D = Transform2D.IDENTITY
 
 
 ## The life of a hero of [param class_id] drawn from [param sheet] with [param parts] (its Sprite2D
@@ -83,6 +87,7 @@ static func make(
 ) -> HeroLife:
 	var life := HeroLife.new()
 	life.name = "Life"
+	life.process_priority = PROCESS_PRIORITY
 	life.material = rig.material
 	life._sheet = sheet
 	life._every = BLINK_EVERY[place % BLINK_EVERY.size()]
@@ -120,15 +125,31 @@ func dress(rimmed: Dictionary[StringName, Texture2D]) -> void:
 		_give(key, shown)
 
 
-## Moves its clock on by [param delta] seconds, unless the world is catching up.
+## Moves its clock on by [param delta] seconds, unless the world is catching up, and shows what
+## it has come to. Called once a frame; tests call it directly.
 func advance(delta: float) -> void:
 	if not _stalled():
 		_clock += delta
+	_show()
 
 
-## Shows what its clock has come to, the figure flashing white when [param flashing] and fallen
-## when [param fallen], its body posed by [param body].
+## Shows the figure as posed: flashing white when [param flashing], fallen when [param fallen], its
+## body posed by [param body].
 func pose(flashing: bool, fallen: bool, body: Transform2D) -> void:
+	_flashing = flashing
+	_fallen = fallen
+	_body = body
+	_show()
+
+
+func _process(delta: float) -> void:
+	advance(delta)
+
+
+## Shows what its clock has come to on the figure as last posed.
+func _show() -> void:
+	var flashing: bool = _flashing
+	var fallen: bool = _fallen
 	var cycle: float = fposmod(_clock + _start, _every)
 	var due: bool = cycle >= _every - BLINK and not _eyed.is_empty()
 	if not due:
@@ -140,28 +161,24 @@ func pose(flashing: bool, fallen: bool, body: Transform2D) -> void:
 		_shut = shut
 		for key: StringName in _eyed:
 			_give(key, shut)
-		redraws += 1
 	if _lamp:
 		var dim: bool = fposmod(_clock, LAMP_EVERY) >= LAMP_LIT
 		if dim != _dim:
 			_dim = dim
 			_give(LAMP_PART, dim)
-			redraws += 1
 	if _drone == null:
 		return
-	var place: Transform2D = body
+	var place: Transform2D = _body
 	if not fallen:
 		place = Transform2D(0.0, Vector2(0.0, -roundf(DRONE_BOB * sin(DRONE_PACE * _clock))))
 	if place != transform:
 		transform = place
-		redraws += 1
 	var turned: Array[Rect2] = (
 		_full if posmod(floori(_clock * BLADES_PER_SECOND), 2) == 0 else _gapped
 	)
 	if not is_same(turned, _blades):
 		_blades = turned
 		queue_redraw()
-		redraws += 1
 
 
 func _enter_tree() -> void:
@@ -210,7 +227,9 @@ func _hold_drone(drone: Sprite2D, colour: Color) -> void:
 
 
 ## [param rimmed]'s parts with their eyes shut (the Deepglow fill) and the lamp dim, by part name,
-## for the parts this life draws on. Made once for each set of rimmed parts.
+## for the parts this life draws on. Made once for each set of rimmed parts. Both changes are in one
+## copy: a sheet with eyes on the lamp's part would show its eyes shut while the lamp is dim, and
+## its lamp dim while it blinks.
 func _changed_of(rimmed: Dictionary[StringName, Texture2D]) -> Dictionary:
 	if _parts.is_empty() or rimmed.is_empty():
 		return {}
