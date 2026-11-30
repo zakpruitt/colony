@@ -100,6 +100,8 @@ the formation.
   flash and state)
 - `game/entities/character_demo.gd`
 - `tests/acceptance/test_132_trailing_cloth.gd`, and its `.uid`
+- `tests/acceptance/test_076_one_pool_for_effects.gd` (only the cloth's row in its list of who may ask
+  `World.catching_up()`)
 - A test that counts a hero sprite's children or everything on the glow layer may follow (the lane lists
   each assert it changed and why)
 - `docs/wiki/heroes.html`, `docs/architecture.md`, `docs/style-bible.md`
