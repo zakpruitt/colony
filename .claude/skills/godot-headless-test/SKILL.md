@@ -252,6 +252,12 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
   tests asserted the list handed over and passed while a walking party's newly lit torches had flames and
   no pools (the choice was skipped on every frame the camera moved); only a screenshot showed it. Assert
   what the shaders take (`test_097`'s `_reaches_shaders`), and look at a shot with the party moving.
+- Headless, `Texture2D.get_image()` (and so `SpriteBounds.image_of`) hands back the image the texture
+  itself keeps, not a copy: change its pixels in place (`set_pixel`, `set_data`, a `convert` to another
+  format) and every later reader of that sheet, in that test and the rest of the run, sees the change.
+  A rendering window gives a copy, so the game looks right while tests pass for the wrong reason
+  (spec 131's rim first passed this way: the sheet's "own" pixels were already rimmed). Call
+  `.duplicate()` before changing a sheet's image.
 
 ## Files
 
