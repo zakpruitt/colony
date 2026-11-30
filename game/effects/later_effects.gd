@@ -5,11 +5,14 @@ extends Node2D
 ##
 ## - EFFECT_LAID with a radius (a patch on the floor, an area that waits or repeats) lays a mark
 ##   on the fight room's floor, as far each way from its place as its radius, cut at the room's
-##   walls. It is in the user's class colour, dim (a summon's or a monster's: the area's light),
-##   lasts for the life the event gives, then fades over [constant FADE_SECONDS].
-## - EFFECT_LANDED brightens its mark for [constant FLASH_SECONDS] (and moves it to the place the
-##   landing gives), and bursts: a ring out to its radius for one with a radius, a small flash at
-##   aiming height for one aimed at a fighter. Bursts are passing effects in [member World.fx].
+##   walls (one wholly outside the room lays nothing). It is in the user's class colour, dim (a
+##   summon's or a monster's: the area's light), lasts until the simulation's tick reaches the end
+##   of the life the event gives, then fades over [constant FADE_SECONDS] of real time. It never
+##   moves.
+## - EFFECT_LANDED brightens, for [constant FLASH_SECONDS], the mark of the same user, ability and
+##   effect nearest its place, and bursts: a ring out to its radius (no further than the nearer
+##   wall) for one with a radius, a small flash at aiming height for one with none. Bursts are
+##   passing effects in [member World.fx].
 ##
 ## The size and place come from the event, never from [method Content.ability]: a hero's ability
 ## is an augmented copy, wider and with more effects than the stored one.
@@ -56,15 +59,17 @@ class Mark:
 	var source: int = -1
 	var ability_id: StringName = &""
 	var index: int = 0
-	## How far it reaches each way from its place, in pixels, and the pixels it covers once cut at
-	## the room's walls (x the left, y the right).
+	## Its place, how far it reaches each way from it, in pixels, and the pixels it covers once cut
+	## at the room's walls (x the left, y the right).
+	var centre: float = 0.0
 	var reach: float = 0.0
 	var span: Vector2 = Vector2.ZERO
 	## The pixel row of the floor it lies on.
 	var floor_y: float = 0.0
 	var tone: DeepglowTone
-	## Real seconds of its life left, then seconds into its fade, and of brightness left.
-	var life: float = 0.0
+	## The simulation tick its life ends on; then the real seconds into its fade, and of brightness
+	## left.
+	var end_tick: int = 0
 	var faded: float = 0.0
 	var flash: float = 0.0
 
@@ -96,7 +101,8 @@ func colour_of(mark: Mark) -> Color:
 	return mark.tone.dim.lerp(mark.tone.hot, share)
 
 
-## Moves the marks on by [param delta] real seconds; with [param catching_up] (a stall), clears
+## Moves the fades and brightness on by [param delta] real seconds (a mark's life is the
+## simulation's ticks); with [param catching_up] (a stall), clears
 ## every one. The world calls it after each sync's events.
 func advance(delta: float, catching_up: bool) -> void:
 	if catching_up:
@@ -104,13 +110,12 @@ func advance(delta: float, catching_up: bool) -> void:
 		return
 	var changing: bool = false
 	var kept: int = 0
+	var now: int = _world.simulation.tick
 	for mark: Mark in _marks:
 		if mark.flash > 0.0:
 			mark.flash -= delta
 			changing = true
-		if mark.life > 0.0:
-			mark.life -= delta
-		else:
+		if now >= mark.end_tick:
 			mark.faded += delta
 			changing = true
 		if mark.faded < FADE_SECONDS:
@@ -126,9 +131,8 @@ func _on_sim_event(event: SimEvent) -> void:
 		SimEvent.Kind.EFFECT_LAID, SimEvent.Kind.EFFECT_LANDED:
 			if not _world.may_animate(event):
 				return
-			var looks: Dictionary = own.get(event.ability_id, {})
-			if looks.has(event.target_id):
-				var look: Callable = looks[event.target_id]
+			if own.has(event.ability_id) and own[event.ability_id].has(event.target_id):
+				var look: Callable = own[event.ability_id][event.target_id]
 				look.call(_world, event)
 			elif event.kind == SimEvent.Kind.EFFECT_LAID:
 				_lay(event)
@@ -143,17 +147,20 @@ func _on_sim_event(event: SimEvent) -> void:
 func _lay(event: SimEvent) -> void:
 	if event.radius <= 0.0:
 		return
+	var reach: float = event.radius * World.TILE
+	var span: Vector2 = _cut(event.x * World.TILE, reach)
+	if span.y <= span.x:
+		return
 	var mark := Mark.new()
 	mark.source = event.source_id
 	mark.ability_id = event.ability_id
 	mark.index = event.target_id
-	mark.reach = event.radius * World.TILE
+	mark.centre = event.x * World.TILE
+	mark.reach = reach
+	mark.span = span
 	mark.floor_y = WorldPlaces.fight_line(_world.simulation.expedition)
-	mark.span = _cut(event.x * World.TILE, mark.reach)
 	mark.tone = _tone_of(event.source_id)
-	var speed: int = maxi(_world.speed, 1)
-	var age: float = float(_world.simulation.tick - event.tick) / Simulation.TICKS_PER_SECOND
-	mark.life = maxf(float(event.amount) / Simulation.TICKS_PER_SECOND - age, 0.0) / speed
+	mark.end_tick = event.tick + event.amount
 	if _marks.size() >= MAX_MARKS:
 		_marks.remove_at(0)
 	_marks.append(mark)
@@ -164,10 +171,9 @@ func _land(event: SimEvent) -> void:
 	var at: float = event.x * World.TILE
 	var floor_y: float = WorldPlaces.fight_line(_world.simulation.expedition)
 	var tone: DeepglowTone = _tone_of(event.source_id)
-	var mark: Mark = _mark_of(event)
+	var mark: Mark = _mark_of(event, at)
 	if mark != null:
 		mark.flash = FLASH_SECONDS
-		mark.span = _cut(at, mark.reach)
 		_redraw()
 	if event.radius > 0.0:
 		var walls: Vector2 = _cut(at, INF)
@@ -191,14 +197,17 @@ func _land(event: SimEvent) -> void:
 		flash.start(Vector2(at, floor_y - World.AIM_HEIGHT))
 
 
-## The newest mark [param event] (a landing) is of, or null.
-func _mark_of(event: SimEvent) -> Mark:
-	for i: int in range(_marks.size() - 1, -1, -1):
-		var mark: Mark = _marks[i]
+## The mark of the same user, ability and effect as [param event] (a landing) nearest
+## [param at], in pixels, or null.
+func _mark_of(event: SimEvent, at: float) -> Mark:
+	var found: Mark = null
+	for mark: Mark in _marks:
 		var same: bool = mark.source == event.source_id and mark.index == event.target_id
-		if same and mark.ability_id == event.ability_id:
-			return mark
-	return null
+		if not same or mark.ability_id != event.ability_id:
+			continue
+		if found == null or absf(mark.centre - at) < absf(found.centre - at):
+			found = mark
+	return found
 
 
 ## The pixels from [param at] less [param reach] to [param at] plus it, cut at the walls of the

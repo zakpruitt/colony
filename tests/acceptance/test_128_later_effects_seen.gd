@@ -87,6 +87,18 @@ func _monster_x() -> float:
 	return _sim.expedition.battle.monsters[0].x
 
 
+## The middle of the room the party is in, in tiles (0 with none).
+func _room_x() -> float:
+	var room: LabyrinthChamber = _sim.expedition.chamber()
+	return 0.0 if room == null else float(room.rect.get_center().x)
+
+
+## Steps [param ticks] ticks, [param per_frame] a frame (fewer than a stall), the world following.
+func _tick_on(ticks: int, per_frame: int = 1) -> void:
+	for i: int in ticks / per_frame:
+		_frame(per_frame)
+
+
 ## The burst nodes in the world's pool (budget ability).
 func _bursts() -> Array[Node2D]:
 	return _world.fx.nodes(LaterEffects.BUDGET)
@@ -118,11 +130,46 @@ func test_r1_a_patch_marks_the_floor() -> void:
 	_show_for(0.5)
 	assert_eq(_later().colour_of(mark), knight.dim, "for a moment")
 
-	_show_for(1.4)  # 1.9 s of its 2 s
-	assert_eq(_later().marks(), 1, "it lasts as long as the event says")
-	_show_for(0.1 + LaterEffects.FADE_SECONDS + 2.0 * STEP)
+	_show_for(3.0)
+	assert_eq(_later().marks(), 1, "real seconds with the simulation held do not end it")
+	_tick_on(19)
+	assert_eq(_later().marks(), 1, "it lasts the ticks the event says")
+	assert_eq(mark.faded, 0.0, "and is not fading a tick before its life ends")
+	_tick_on(1)
+	assert_gt(mark.faded, 0.0, "then it fades")
+	_show_for(LaterEffects.FADE_SECONDS + 2.0 * STEP)
 	assert_lt(LaterEffects.FADE_SECONDS, 0.3, "the fade is under 0.3 s")
-	assert_eq(_later().marks(), 0, "then fades and is gone")
+	assert_eq(_later().marks(), 0, "and is gone")
+
+	# Its life is the simulation's ticks at any speed, the speed changed part way.
+	_lay(x, 1.0, 30)
+	var fast: LaterEffects.Mark = _later().shown()[0]
+	_tick_on(3)
+	_world.speed = 3
+	_tick_on(24, 3)
+	assert_eq(fast.faded, 0.0, "at three times the speed, not fading a frame early")
+	_tick_on(3, 3)
+	assert_gt(fast.faded, 0.0, "and fading once its ticks are up")
+	_show_for(LaterEffects.FADE_SECONDS + 2.0 * STEP)
+	_world.speed = 1
+	assert_eq(_later().marks(), 0, "(gone)")
+
+	# The same hero's same patch, laid twice: a landing lights the nearer, and neither moves.
+	var a: float = room.rect.position.x + 2.0
+	var b: float = room.rect.end.x - 2.0
+	_lay(a, 0.5, 600)
+	_lay(b, 0.5, 600)
+	var first: LaterEffects.Mark = _later().shown()[0]
+	var second: LaterEffects.Mark = _later().shown()[1]
+	var spans: Array[Vector2] = [first.span, second.span]
+	_land(a, 0.5)
+	assert_ne(_later().colour_of(first), knight.dim, "the landing lights the patch it is at")
+	assert_eq(_later().colour_of(second), knight.dim, "not the other")
+	assert_eq([first.span, second.span] as Array[Vector2], spans, "and neither moves")
+	_land(b + 0.2, 0.5)
+	assert_ne(_later().colour_of(second), knight.dim, "a landing at the second lights it")
+	assert_eq([first.span, second.span] as Array[Vector2], spans, "still where they were laid")
+	_later().advance(0.0, true)
 
 	_lay(x, 1.0, 20, Battle.FIRST_SUMMON_ID)
 	var area: DeepglowTone = Deepglow.of_area(_sim.expedition.place)
@@ -147,7 +194,13 @@ func test_r2_each_landing_bursts() -> void:
 	var ring: FxRing = _bursts()[0] as FxRing
 	assert_not_null(ring, "a ring, for an effect on the floor")
 	assert_almost_eq(ring.position.x, x * World.TILE, 0.5, "at its place")
-	assert_gt(ring.reach, 0.0, "out to its radius")
+	var room: LabyrinthChamber = _sim.expedition.chamber()
+	var at: float = x * World.TILE
+	var walls: float = minf(
+		at - room.rect.position.x * World.TILE, room.rect.end.x * World.TILE - at
+	)
+	var reach: float = maxf(minf(1.5 * World.TILE, walls), LaterEffects.RING_LEAST)
+	assert_almost_eq(ring.reach, reach, 0.01, "out to its radius, or the nearer wall")
 	_land(x, 1.5)
 	assert_eq(_bursts().size(), 2, "one more for the next")
 
@@ -188,6 +241,9 @@ func test_r3_it_lies_on_the_rooms_floor() -> void:
 	for column: int in range(first, last + 1):
 		var tile := Vector2i(column, room.floor_row())
 		assert_true(shape.is_open(tile), "%s, under the mark, is open" % tile)
+	var outside: float = room.rect.end.x + 5.0
+	_lay(outside, 1.0, 40)
+	assert_eq(_later().marks(), 1, "a patch wholly outside the room lays nothing")
 	_land(x, 60.0)
 	var ring: FxRing = _bursts()[0] as FxRing
 	assert_lte(ring.reach, (room.rect.size.x * World.TILE) / 2.0, "the ring keeps to the room")
@@ -233,7 +289,7 @@ func test_r4_stale_events_and_endings() -> void:
 	assert_true(wiped, "(the party was wiped)")
 	assert_eq(_later().marks(), 0, "none after a wipe")
 
-	_lay(0.0, 1.0, 60000)
+	_lay(_room_x(), 1.0, 60000)
 	assert_eq(_later().marks(), 1, "(a mark)")
 	_frame(World.STALL_TICKS + 2)
 	assert_true(_world.catching_up(), "(that frame caught up on a stall)")
