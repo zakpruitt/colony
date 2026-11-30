@@ -101,6 +101,8 @@ today's brown caves; is any figure lost in a dark room.
 - `tests/acceptance/test_130_the_eight_heroes_in_deepglow.gd`, and its `.uid`
 - Tests that pin a hero sheet's parts, pivots, pixels or colours, or a class's borrowed look, may follow
   the new sheets: `test_002`, `test_007`, `test_013`,
+  `test_026`, `test_034`, `test_045`, `test_060`, `test_061` (only the assert that compares a class's
+  picture with `hud_icons`' part, which now expects `HeroPortrait.of`),
   `test_123` (its "a master-palette character does not glow" asserts move from the knight to a monster), `test_020`, `test_028`, `test_100`, `test_112`,
   `test_113`, `test_114`, `test_117_the_ranger`, `test_118_the_bard`, `test_119_the_tinker`,
   `test_120_the_witch_doctor`, `tests/unit/lively_moves_test_base.gd`, `tests/colony_test.gd`,
