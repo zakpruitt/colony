@@ -52,6 +52,9 @@ per-frame or per-tick path, or a loop that got slower, is a defect, not a matter
 
 - Rules go in `sim/`, drawing and input in `game/`, content in `data/`. `docs/architecture.md` says why.
 - Type everything. A warning is a compile error here.
+- The `harness` step reads only files git tracks (`tracked_files`): a new test or script that is not yet
+  added passes it unseen (a third copy of a helper, a missing `.uid`), and the full check after you commit
+  fails. `git add` new files before you trust `harness`.
 - Run `python tools/dev.py check --only=format,boundary,harness,compile` often (under a minute) and
   `python tools/dev.py test --only=test_NNN` for your own tests. The whole suite takes fifteen to twenty
   minutes on one machine (CI runs it in four shards, about five minutes): run it when you change something
