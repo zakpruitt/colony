@@ -33,8 +33,6 @@ const PARAGON_CELL_GAP: float = 8.0
 const LINE_Y: float = floorf((TOP_HEIGHT - UiText.LINE_HEIGHT) / 2.0)
 ## The answer that sends each question.
 const ANSWERS: Dictionary[Ask, String] = {Ask.RESET: "Reset", Ask.LEARN: "Learn"}
-## A level past the one that earns any class its last talent point.
-const FAR_LEVEL: int = 1000
 
 ## The top row (the points and the reset, or the question and its answers).
 var top_row: Control
@@ -150,28 +148,24 @@ static func points_text(hero: Hero, all: int) -> String:
 	return "Next point at level %d" % next_paying_level(hero)
 
 
-## Every talent point a hero of [param class_def] earns: the points stop at a level far below
-## [constant FAR_LEVEL].
+## Every talent point a hero of [param class_def] earns.
 static func most_points(class_def: HeroClassDef) -> int:
-	return TalentRules.points_at(class_def, FAR_LEVEL)
+	return TalentRules.points_at(class_def, last_paying_level(class_def))
 
 
 ## The level that earns a hero of [param class_def] its last talent point; paragon points come
 ## after it.
 static func last_paying_level(class_def: HeroClassDef) -> int:
-	var most: int = most_points(class_def)
-	var level: int = 1
-	while level < FAR_LEVEL and TalentRules.points_at(class_def, level) < most:
-		level += 1
-	return level
+	if not class_def.abilities.is_empty():
+		return AbilityTree.last_paying_level()
+	return Hero.TALENT_POINTS * Hero.TALENT_EVERY
 
 
-## The first level above [param hero]'s that earns it a talent point.
+## The first level above [param hero]'s that earns it a talent point, while any is still to come.
 static func next_paying_level(hero: Hero) -> int:
-	var level: int = hero.level + 1
-	while level < FAR_LEVEL and not TalentRules.level_pays(hero.def(), level):
-		level += 1
-	return level
+	if not hero.def().abilities.is_empty():
+		return AbilityTree.next_paying_level(hero.level)
+	return (TalentRules.talent_points_at(hero.level) + 1) * Hero.TALENT_EVERY
 
 
 ## The top row for [param hero]: the points line ([param text], the palette colour
@@ -298,23 +292,9 @@ func _choose_tip() -> String:
 ## The question asked, in words.
 func _question(hero: Hero) -> String:
 	if asked == Ask.LEARN:
-		var ability: AbilityDef = Content.ability(asked_node)
-		var named: String = ability.display_name if ability != null else _augment_name(asked_node)
-		return "Learn %s?" % named
+		return "Learn %s?" % HeroAbilitiesTab.node_name(asked_node)
 	var gold: String = UiFormat.group_thousands(Simulation.reset_price(hero))
 	return "Reset the %s's tree for %s gold?" % [hero.def().display_name, gold]
-
-
-## The name of augment node [param node_id] ([code]<ability id>.<augment id>[/code]).
-static func _augment_name(node_id: StringName) -> String:
-	var parts: PackedStringArray = String(node_id).split(".")
-	var ability: AbilityDef = Content.ability(StringName(parts[0])) if parts.size() == 2 else null
-	if ability == null:
-		return String(node_id)
-	for each: AugmentDef in ability.augments:
-		if each.id == StringName(parts[1]):
-			return each.display_name
-	return String(node_id)
 
 
 func _build_top_row() -> void:

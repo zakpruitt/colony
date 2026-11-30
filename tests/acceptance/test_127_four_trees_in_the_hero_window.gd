@@ -35,9 +35,13 @@ func after_all() -> void:
 ## [constant PLACE]; with [param long_names] every ability and augment has a 16-character name.
 ## [param ability] replaces the made-up ability of its id, when given.
 func _four_main(
-	level: int, room: Vector2i = ROOM_LARGE, long_names: bool = false, ability: AbilityDef = null
+	level: int,
+	room: Vector2i = ROOM_LARGE,
+	long_names: bool = false,
+	ability: AbilityDef = null,
+	one_word: bool = false
 ) -> Main:
-	FourAbilityClass.put(long_names)
+	FourAbilityClass.put(long_names, one_word)
 	if ability != null:
 		_put_content(Content.Kind.ABILITIES, ability.id, ability)
 	var sim := Simulation.new(1)
@@ -415,6 +419,14 @@ func test_r6_points_reset_and_paragon() -> void:
 	var tab: HeroAbilitiesTab = shown.abilities
 	var points: TalentPoints = tab.points
 	var hero: Hero = _four(main)
+	# A class part way over: a talent tree under its id lists its abilities in its first path,
+	# so a path would name the hero once it holds one of them.
+	var tree: TalentTreeDef = _tree(&"knight").duplicate() as TalentTreeDef
+	tree.class_id = CLASS
+	var path: SkillPathDef = tree.paths[0].duplicate() as SkillPathDef
+	path.nodes = [SECOND, THIRD, FOURTH, _node(FIRST, &"a"), _node(FIRST, &"c")]
+	tree.paths = [path, tree.paths[1], tree.paths[2]] as Array[SkillPathDef]
+	_put_content(Content.Kind.TALENTS, CLASS, tree)
 	assert_eq(shown.line(&"class"), "Test Four", "the title names the class alone")
 	assert_eq(points.points_label.text, "2 points to spend", "level 3: two")
 	assert_eq(points.reset_reason_label.text, "Nothing to reset", "nothing to reset")
@@ -477,55 +489,70 @@ func test_r6_points_reset_and_paragon() -> void:
 
 func test_r7_it_fits_both_rooms() -> void:
 	for room: Vector2i in [ROOM_SMALL, ROOM_LARGE]:
-		var what: String = "%dx%d" % [room.x, room.y]
-		var main: Main = _four_main(2, room, true)
-		var hero: Hero = _four(main)
-		var windows: HeroWindows = main.hud.hero_windows
-		windows.open(main.simulation.party.heroes[0].id, HeroWindow.Page.TALENTS)
-		var knight: HeroWindow = windows.window_of(main.simulation.party.heroes[0].id)
-		windows.open(hero.id, HeroWindow.Page.TALENTS)
-		var shown: HeroWindow = windows.window_of(hero.id)
-		main.hud.advance(STEP)
-		var tab: HeroAbilitiesTab = shown.abilities
-		assert_lte(
-			tab.base_height(), knight.talents.base_height(), "%s: no taller than a path tab" % what
-		)
-		assert_lte(shown.body_height(), knight.body_height(), "%s: the window no taller" % what)
-		assert_lte(shown.size.y, knight.size.y, "%s: the window no taller" % what)
-		knight.close()
-		windows.open(hero.id)
-		main.hud.advance(STEP)
-		var columns: Array[Rect2] = tab.columns()
-		for i: int in FOUR.size():
-			var column: Rect2 = _global(tab, columns[i])
-			var placed: Array[AbilityNode] = [tab.node(FOUR[i])]
-			placed.append_array(tab.rows(FOUR[i]))
-			var ability: AbilityDef = Content.ability(FOUR[i])
-			assert_eq(
-				placed[0].name_label.text.replace("\n", " "), ability.display_name, "whole name"
-			)
-			for each: AbilityNode in placed:
-				for label: Label in [each.name_label, each.status_label]:
-					if label == null:
-						continue
-					var inked: Rect2 = _text_rect(label)
-					assert_true(
-						column.encloses(inked),
-						"%s: '%s' in its column %s: %s" % [what, label.text, column, inked]
-					)
-				assert_true(column.encloses(each.get_global_rect()), "%s: in its column" % what)
-				assert_eq(
-					each.name_label.text.replace("\n", " ").length(),
-					16,
-					"%s: '%s' of 16 characters, whole" % [what, each.name_label.text]
+		for one_word: bool in [false, true]:
+			var what: String = "%dx%d%s" % [room.x, room.y, ", one word" if one_word else ""]
+			var main: Main = _four_main(2, room, true, null, one_word)
+			_check_names_fit(main, what, one_word)
+			main.queue_free()
+			await _frames()
+			FourAbilityClass.take_out()
+
+
+## Checks that every name of the four-ability hero's tab in [param main] is whole and inside its
+## node and column, no node over another, and the window no taller than a path hero's.
+func _check_names_fit(main: Main, what: String, one_word: bool) -> void:
+	var hero: Hero = _four(main)
+	var windows: HeroWindows = main.hud.hero_windows
+	windows.open(main.simulation.party.heroes[0].id, HeroWindow.Page.TALENTS)
+	var knight: HeroWindow = windows.window_of(main.simulation.party.heroes[0].id)
+	windows.open(hero.id, HeroWindow.Page.TALENTS)
+	var shown: HeroWindow = windows.window_of(hero.id)
+	main.hud.advance(STEP)
+	var tab: HeroAbilitiesTab = shown.abilities
+	assert_lte(
+		tab.base_height(), knight.talents.base_height(), "%s: no taller than a path tab" % what
+	)
+	assert_lte(shown.body_height(), knight.body_height(), "%s: the window no taller" % what)
+	assert_lte(shown.size.y, knight.size.y, "%s: the window no taller" % what)
+	knight.close()
+	windows.open(hero.id)
+	main.hud.advance(STEP)
+	var columns: Array[Rect2] = tab.columns()
+	for i: int in FOUR.size():
+		var column: Rect2 = _global(tab, columns[i])
+		var placed: Array[AbilityNode] = [tab.node(FOUR[i])]
+		placed.append_array(tab.rows(FOUR[i]))
+		for each: AbilityNode in placed:
+			var named: String = HeroAbilitiesTab.node_name(each.node_id)
+			assert_eq(named.length(), 16, "%s: '%s' of 16 characters" % [what, named])
+			var shown_text: String = each.name_label.text.replace("\n", "").replace(" ", "")
+			assert_eq(shown_text, named.replace(" ", ""), "%s: '%s' whole" % [what, named])
+			var room: Rect2 = each.get_global_rect()
+			for label: Label in [each.name_label, each.status_label]:
+				if label == null:
+					continue
+				var inked: Rect2 = _text_rect(label)
+				var says: String = "%s: '%s'" % [what, label.text.replace("\n", " / ")]
+				assert_lte(inked.end.x, room.end.x, "%s within its node" % says)
+				assert_true(column.encloses(inked), "%s in its column" % says)
+			assert_true(column.encloses(room), "%s: %s in its column" % [what, each.node_id])
+		for a: int in placed.size():
+			for b: int in range(a + 1, placed.size()):
+				assert_false(
+					placed[a].get_global_rect().intersects(placed[b].get_global_rect()),
+					"%s: %s clear of %s" % [what, placed[a].node_id, placed[b].node_id]
 				)
-			for a: int in placed.size():
-				for b: int in range(a + 1, placed.size()):
-					assert_false(
-						placed[a].get_global_rect().intersects(placed[b].get_global_rect()),
-						"%s: %s clear of %s" % [what, placed[a].node_id, placed[b].node_id]
-					)
-		_check_fits(main, shown, what)
-		main.queue_free()
-		await _frames()
-		FourAbilityClass.take_out()
+	if one_word:
+		# The words of 16 letters are at a head and at the deepest row, each broken to fit.
+		var head: AbilityNode = tab.node(FIRST)
+		var deepest: AbilityNode = tab.node(_node(FIRST, &"e"))
+		assert_false(HeroAbilitiesTab.node_name(FIRST).contains(" "), "a head's name: one word")
+		assert_false(HeroAbilitiesTab.node_name(deepest.node_id).contains(" "), "and the deepest")
+		assert_gt(
+			deepest.get_global_rect().position.x,
+			tab.node(_node(FIRST, &"d")).get_global_rect().position.x,
+			"e stands deepest"
+		)
+		assert_gt(head.name_label.text.count("\n"), 0, "%s: the head's word broken" % what)
+		assert_gt(deepest.name_label.text.count("\n"), 0, "%s: the deepest word broken" % what)
+	_check_fits(main, shown, what)

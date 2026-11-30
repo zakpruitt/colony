@@ -6,7 +6,8 @@ extends Control
 ## A head is the ability's picture at twice its size in a square frame ([constant SLOT]; with no
 ## picture, the frame is filled with the class's colour), its name in bold beside it and a status
 ## line under the name ([method set_status]). A row is a small square mark ([constant MARK]) and
-## the augment's name beside it. A name wider than its room takes a second line, never cut.
+## the augment's name beside it. A name wider than its room takes more lines, broken at spaces
+## and inside a word too long for a line ([method broken]), never cut.
 ##
 ## Four states ([enum State]), told apart by more than colour: taken (a lit fill and a tick),
 ## open (a yellow frame pulsing to white and back), open with no point to spend (a steady yellow
@@ -81,7 +82,7 @@ func _init(
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var words_x: float = (SLOT.x + HEAD_GAP) if head else (MARK.x + MARK_GAP)
 	name_label = WindowText.label("Name", "", &"silver", head)
-	var lines: Array[String] = WindowText.wrap(title, width - words_x, head)
+	var lines: Array[String] = broken(title, width - words_x, head)
 	WindowText.set_text(name_label, "\n".join(PackedStringArray(lines)))
 	name_label.position = Vector2(words_x, 0)
 	add_child(name_label)
@@ -104,6 +105,22 @@ func _init(
 	size = Vector2(width, tall)
 	custom_minimum_size = size
 	_apply()
+
+
+## [param text] in lines no wider than [param width] UI pixels: wrapped at spaces, and a word too
+## wide for a line of its own broken across lines, so a name is never cut.
+static func broken(text: String, width: float, bold: bool) -> Array[String]:
+	var lines: Array[String] = []
+	for line: String in WindowText.wrap(text, width, bold):
+		var rest: String = line
+		while UiText.width(rest, bold) - UiText.SPACING > width and rest.length() > 1:
+			var fits: int = rest.length() - 1
+			while fits > 1 and UiText.width(rest.left(fits), bold) - UiText.SPACING > width:
+				fits -= 1
+			lines.append(rest.left(fits))
+			rest = rest.substr(fits)
+		lines.append(rest)
+	return lines
 
 
 ## Shows the node in [param shown] state.

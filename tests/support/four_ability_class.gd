@@ -28,15 +28,22 @@ const LONG_AUGMENT_NAMES: Array[String] = [
 	"Hammered Wardens",
 	"Mumming Warhorns"
 ]
+## Names of 16 letters with no space, for the same test: the abilities' in [constant FOUR] order,
+## and the last augment's, the one that stands deepest.
+const ONE_WORD_ABILITY_NAMES: Array[String] = [
+	"Mammothwarcrowns", "Hammerwoodwalrus", "Wormwoodmammoths", "Moonwormwardmaws"
+]
+const ONE_WORD_AUGMENT_NAME: String = "Wormwoodmammoths"
 
 ## True while the class and its abilities are in Content.
 static var _added: bool = false
 
 
 ## Puts the class and its abilities in Content and returns the class. With [param long_names],
-## every ability and augment has a name of 16 characters; else each is named for its id
-## ([code]Test Strike[/code], [code]A[/code]).
-static func put(long_names: bool = false) -> HeroClassDef:
+## every ability and augment has a name of 16 characters, and with [param one_word] too, the
+## abilities and the last augment have names of 16 letters with no space; else each is named for
+## its id ([code]Test Strike[/code], [code]A[/code]).
+static func put(long_names: bool = false, one_word: bool = false) -> HeroClassDef:
 	var def: HeroClassDef = Content.hero_class(&"mage").duplicate() as HeroClassDef
 	def.id = CLASS
 	def.display_name = "Test Four"
@@ -47,7 +54,12 @@ static func put(long_names: bool = false) -> HeroClassDef:
 	def.abilities = FOUR.duplicate()
 	for i: int in FOUR.size():
 		var named: String = LONG_ABILITY_NAMES[i] if long_names else ""
-		ColonyTest._put_content(Content.Kind.ABILITIES, FOUR[i], made_ability(FOUR[i], named))
+		if long_names and one_word:
+			named = ONE_WORD_ABILITY_NAMES[i]
+		var made: AbilityDef = made_ability(FOUR[i], named)
+		if long_names and one_word:
+			made.augments[AUGMENTS.size() - 1].display_name = ONE_WORD_AUGMENT_NAME
+		ColonyTest._put_content(Content.Kind.ABILITIES, FOUR[i], made)
 	ColonyTest._put_content(Content.Kind.HEROES, CLASS, def)
 	_added = true
 	return def

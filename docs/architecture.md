@@ -751,7 +751,10 @@ member it had (now the same controls as its `points`'), so the path tab is uncha
 lays four columns side by side, each an `AbilityNode` head (the ability's `UiIcon` picture, or a frame
 filled with the class's tally colour, `TallyWindow.CLASS_BARS`; its name; `Known` or `Learn: 1 point`)
 and five `AbilityNode` rows, ordered so an augment that needs another stands directly under it one
-`INDENT` further right (`_ordered`), joined by a line the tab draws (`joins()`). An `AbilityNode` has
+`INDENT` further right (`_ordered`), joined by a line the tab draws (`joins()`). The tab copies no
+rule of the tree: it asks `AbilityTree`'s read-only statics (`node_of`, `ability_of`, `augment_of`,
+`is_known`, `still_needs`, `last_paying_level`, `next_paying_level`), and a name too wide for its line
+is broken once, as the node is built (`AbilityNode.broken`, inside a word if need be). An `AbilityNode` has
 four states (`TAKEN` with a tick, `OPEN` pulsing, `OPEN_NO_POINT` steady, `CLOSED` with a padlock),
 draws itself and emits `clicked`; a click on an open node with a point asks `Learn <name>?` in the
 top row, and `Learn` sends `Simulation.take_talent`. `HeroWindows` touches the path tab's tree only

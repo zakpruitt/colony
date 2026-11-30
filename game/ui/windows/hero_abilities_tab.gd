@@ -49,8 +49,9 @@ var _abilities: Array[StringName] = []
 ## Each column's head, in the class's order; each column's rows, in the order shown.
 var _heads: Array[AbilityNode] = []
 var _rows: Array[Array] = []
-## Every node by id (the first ability's head too).
+## Every node by id (the first ability's head too), and every node in the order built.
 var _by_id: Dictionary[StringName, AbilityNode] = {}
+var _nodes: Array[AbilityNode] = []
 ## Each join: the row needed and the row needing it.
 var _joins: Array[Array] = []
 ## Each column's frame, in the tab's pixels.
@@ -135,7 +136,7 @@ func refresh(delta: float) -> void:
 			size = Vector2(_width, tall)
 			custom_minimum_size = size
 		queue_redraw()
-	for each: AbilityNode in _by_id.values():
+	for each: AbilityNode in _nodes:
 		each.advance(delta)
 	points.advance(delta)
 
@@ -267,13 +268,12 @@ func _show_nodes(hero: Hero) -> void:
 	var open: Array[StringName] = AbilityTree.open(hero.def(), taken)
 	var spare: bool = hero.talent_points() > 0
 	for i: int in _heads.size():
-		var known: bool = i == 0 or taken.has(_heads[i].node_id)
-		if known:
+		if AbilityTree.is_known(hero.def(), taken, _heads[i].node_id):
 			_heads[i].set_status("Known", &"green")
 		else:
 			_heads[i].set_status("Learn: 1 point", &"yellow" if spare else &"steel")
-	for id: StringName in _by_id:
-		var shown: AbilityNode = _by_id[id]
+	for shown: AbilityNode in _nodes:
+		var id: StringName = shown.node_id
 		if shown == _heads[0] or taken.has(id):
 			shown.show_state(AbilityNode.State.TAKEN)
 		elif open.has(id):
@@ -296,12 +296,11 @@ func _card(node_id: StringName) -> UiTip.Card:
 		made.kind = HeroTalentsTab.kind_text(node_id)
 		made.body = ability.description
 	else:
-		var parent: AbilityDef = Content.ability(_ability_of(node_id))
-		var augment: AugmentDef = _augment(node_id)
-		if parent == null or augment == null:
+		var augment: AugmentDef = AbilityTree.augment_of(node_id)
+		if augment == null:
 			return null
 		made.title = augment.display_name
-		made.kind = "Augment of %s" % parent.display_name
+		made.kind = "Augment of %s" % node_name(AbilityTree.ability_of(node_id))
 		made.body = augment.description
 	made.stand = _standing(hero, node_id)
 	made.stand_colour = _standing_colour(hero, node_id)
@@ -319,16 +318,8 @@ func _standing(hero: Hero, node_id: StringName) -> String:
 	if taken.has(node_id):
 		return "Learned"
 	var needs: Array[String] = []
-	var ability_id: StringName = _ability_of(node_id)
-	if node_id != ability_id:
-		if ability_id != _abilities[0] and not taken.has(ability_id):
-			needs.append("Needs %s" % Content.ability(ability_id).display_name)
-		var augment: AugmentDef = _augment(node_id)
-		if augment != null and augment.needs != &"":
-			var needed: StringName = StringName("%s.%s" % [ability_id, augment.needs])
-			var before: AugmentDef = _augment(needed)
-			if before != null and not taken.has(needed):
-				needs.append("Needs %s" % before.display_name)
+	for needed: StringName in AbilityTree.still_needs(hero.def(), taken, node_id):
+		needs.append("Needs %s" % node_name(needed))
 	if not needs.is_empty():
 		return "\n".join(PackedStringArray(needs))
 	if hero.talent_points() > 0:
@@ -344,23 +335,13 @@ func _standing_colour(hero: Hero, node_id: StringName) -> StringName:
 	return &"yellow" if hero.can_take(node_id) else &"steel"
 
 
-## The ability node [param node_id] belongs to: itself for an ability.
-static func _ability_of(node_id: StringName) -> StringName:
-	return StringName(String(node_id).get_slice(".", 0))
-
-
-## The augment node [param node_id] stands for, or null for an ability.
-static func _augment(node_id: StringName) -> AugmentDef:
-	var parts: PackedStringArray = String(node_id).split(".")
-	if parts.size() != 2:
-		return null
-	var ability: AbilityDef = Content.ability(StringName(parts[0]))
-	if ability == null:
-		return null
-	for each: AugmentDef in ability.augments:
-		if each.id == StringName(parts[1]):
-			return each
-	return null
+## The name of node [param node_id]: its ability's, or its augment's; its id when it is neither.
+static func node_name(node_id: StringName) -> String:
+	var ability: AbilityDef = Content.ability(node_id)
+	if ability != null:
+		return ability.display_name
+	var augment: AugmentDef = AbilityTree.augment_of(node_id)
+	return augment.display_name if augment != null else String(node_id)
 
 
 # --- Building ------------------------------------------------------------------
@@ -386,13 +367,14 @@ func _build_columns(hero: Hero) -> void:
 		add_child(made)
 		_heads.append(made)
 		_by_id[ability_id] = made
+		_nodes.append(made)
 		var y: float = made.position.y + made.size.y + HEAD_GAP
 		var column: Array[AbilityNode] = []
 		if ability != null:
 			for placed: Array in _ordered(ability):
 				var augment: AugmentDef = placed[0]
 				var depth: int = placed[1]
-				var id: StringName = StringName("%s.%s" % [ability_id, augment.id])
+				var id: StringName = AbilityTree.node_of(ability_id, augment.id)
 				var step: float = INDENT * depth
 				var row := AbilityNode.new(id, augment.display_name, false, inner - step)
 				row.position = Vector2(x + PAD + step, y)
@@ -400,6 +382,7 @@ func _build_columns(hero: Hero) -> void:
 				add_child(row)
 				column.append(row)
 				_by_id[id] = row
+				_nodes.append(row)
 				y += row.size.y + ROW_GAP
 		_rows.append(column)
 		_join_column(ability_id, column)
@@ -449,10 +432,10 @@ static func _place(
 ## Joins each row of [param column] that needs another to the row it needs.
 func _join_column(ability_id: StringName, column: Array[AbilityNode]) -> void:
 	for row: AbilityNode in column:
-		var augment: AugmentDef = _augment(row.node_id)
+		var augment: AugmentDef = AbilityTree.augment_of(row.node_id)
 		if augment == null or augment.needs == &"":
 			continue
-		var needed: AbilityNode = _by_id.get(StringName("%s.%s" % [ability_id, augment.needs]))
+		var needed: AbilityNode = _by_id.get(AbilityTree.node_of(ability_id, augment.needs))
 		if needed != null:
 			_joins.append([needed, row])
 
