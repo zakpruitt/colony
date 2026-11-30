@@ -738,8 +738,28 @@ over), so its ranks read 0. It saves as any hero: its nodes in the order taken a
 that is not one of the class's, a repeat, an augment before its ability or before the augment it needs,
 and more nodes than the level pays for, and its paragon spent may not pass `TalentRules.paragon_at` (a
 class with paths keeps the looser "level less 14" that older saves need). The save version stays 12: a save holding a class's old talents
-after it moved over is refused. `TalentSpender` takes the first `open` node on each point. The hero
-window's Talents tab shows an empty tree for such a hero until its own view comes.
+after it moved over is refused. `TalentSpender` takes the first `open` node on each point.
+
+Spec 127 gives such a hero its own Talents tab. `HeroWindow._build_pages` builds `HeroTalentsTab` for a
+class with paths and `HeroAbilitiesTab` for one that lists abilities (`HeroWindow.talents` or
+`abilities`, the other null; `_talent_page` is whichever it is). What both share, the top row (points,
+Reset, the question and its two answers) and the paragon medallions under the tree, is `TalentPoints`
+(`HeroWindow.points`, and each tab's `points`): it builds those controls on its tab, keeps the question
+asked (`Ask.RESET` or `Ask.LEARN` with `asked_node`), words the points line from `TalentRules` alone
+(`points_text`, `last_paying_level`), and the tab connects the buttons. `HeroTalentsTab` keeps every
+member it had (now the same controls as its `points`'), so the path tab is unchanged. `HeroAbilitiesTab`
+lays four columns side by side, each an `AbilityNode` head (the ability's `UiIcon` picture, or a frame
+filled with the class's tally colour, `TallyWindow.CLASS_BARS`; its name; `Known` or `Learn: 1 point`)
+and five `AbilityNode` rows, ordered so an augment that needs another stands directly under it one
+`INDENT` further right (`_ordered`), joined by a line the tab draws (`joins()`). The tab copies no
+rule of the tree: it asks `AbilityTree`'s read-only statics (`node_of`, `ability_of`, `augment_of`,
+`is_known`, `still_needs`, `last_paying_level`, `next_paying_level`), and a name too wide for its line
+is broken once, as the node is built (`AbilityNode.broken`, inside a word if need be). An `AbilityNode` has
+four states (`TAKEN` with a tick, `OPEN` pulsing, `OPEN_NO_POINT` steady, `CLOSED` with a padlock),
+draws itself and emits `clicked`; a click on an open node with a point asks `Learn <name>?` in the
+top row, and `Learn` sends `Simulation.take_talent`. `HeroWindows` touches the path tab's tree only
+when the window has one (`shown.talents != null`); a node taken by such a hero gets no burst or banner
+yet. The made-up four-ability class the tests use is `FourAbilityClass` (`tests/support/`).
 
 ## The roster
 

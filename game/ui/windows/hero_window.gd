@@ -11,7 +11,8 @@ extends UiWindow
 ## camp[/code] for a benched hero, whose health shows full), and health and XP as bars with their
 ## numbers. The portrait is the class the hero looks like ([method HeroClassDef.look]). Under
 ## it a row of tabs, each opening one [enum Page]: Stats ([HeroStatsTab]), Talents
-## ([HeroTalentsTab]) and Skills ([HeroSkillsTab]). A tag on the Talents tab counts the hero's
+## ([HeroTalentsTab] for a class with paths, [HeroAbilitiesTab] for one that lists its four
+## abilities) and Skills ([HeroSkillsTab]). A tag on the Talents tab counts the hero's
 ## unspent talent and paragon points, and one on the Skills tab the microskills it learned since
 ## its Skills tab was last open. Each window keeps its own tab.
 ##
@@ -93,7 +94,12 @@ var talents_tag: Tag
 var skills_tag: Tag
 ## The three tabs' contents.
 var stats: HeroStatsTab
+## The Talents tab is one of two, by the hero's class: [member talents] for a class with paths,
+## [member abilities] for one that lists abilities; the other is null. [member points] is the top
+## row and the paragon medallions of whichever it is.
 var talents: HeroTalentsTab
+var abilities: HeroAbilitiesTab
+var points: TalentPoints
 var skills: HeroSkillsTab
 ## Holds the tabs' content under the tab row; it scrolls when the window is shorter than the
 ## tallest tab needs.
@@ -104,6 +110,8 @@ var _tip: UiTip
 var _holder: Control
 var _body: Control
 var _pages: Array[Control] = []
+## The Talents tab's content, whichever of the two it is.
+var _talent_page: Control
 var _page: Page = Page.STATS
 var _icons: PixelSheet
 ## How many microskills the hero had when its Skills tab was last open (or the window was made).
@@ -174,8 +182,8 @@ func show_hero(hero: Hero) -> void:
 	for page_box: Control in _pages:
 		_holder.remove_child(page_box)
 		page_box.queue_free()
-	_body.remove_child(talents.top_row)
-	talents.top_row.queue_free()
+	_body.remove_child(points.top_row)
+	points.top_row.queue_free()
 	_pages.clear()
 	_build_pages(hero)
 	set_body_height(_body.size.y)
@@ -190,13 +198,22 @@ func show_hero(hero: Hero) -> void:
 ## scrolls, so a question always shows.
 func _build_pages(hero: Hero) -> void:
 	stats = HeroStatsTab.new(_simulation, hero.id, WIDTH)
-	talents = HeroTalentsTab.new(_simulation, hero.id, WIDTH, _tip)
+	talents = null
+	abilities = null
+	if hero.def().abilities.is_empty():
+		talents = HeroTalentsTab.new(_simulation, hero.id, WIDTH, _tip)
+		points = talents.points
+		_talent_page = talents
+	else:
+		abilities = HeroAbilitiesTab.new(_simulation, hero.id, WIDTH, _tip)
+		points = abilities.points
+		_talent_page = abilities
 	skills = HeroSkillsTab.new(_simulation, hero.id, WIDTH)
-	for page_box: Control in [stats, talents, skills]:
+	for page_box: Control in [stats, _talent_page, skills]:
 		_holder.add_child(page_box)
 		_pages.append(page_box)
-	var row: Control = talents.top_row
-	talents.remove_child(row)
+	var row: Control = points.top_row
+	_talent_page.remove_child(row)
 	row.position = Vector2(0, PAGE_Y)
 	_body.add_child(row)
 
@@ -207,8 +224,8 @@ func body_height() -> float:
 	var tallest: float = 0.0
 	for page_box: Control in _pages:
 		var tall: float = page_box.size.y
-		if page_box == talents:
-			tall = talents.base_height()
+		if page_box == _talent_page:
+			tall = talents.base_height() if talents != null else abilities.base_height()
 		tallest = maxf(tallest, tall)
 	return PAGE_Y + tallest
 
@@ -332,7 +349,7 @@ func page_marked(which: Page) -> bool:
 ## call it on the front hero window.
 func train_row(index: int) -> void:
 	if is_open() and _page == Page.TALENTS:
-		talents.spend_paragon(index)
+		points.spend_paragon(index)
 
 
 ## The text of a line of the window, for tests, whichever tab is open: &"class", &"role",
@@ -347,7 +364,7 @@ func line(key: StringName) -> String:
 		return shown.text
 	if key == &"microskills":
 		return "\n".join(PackedStringArray(skills.lines()))
-	for cell: ParagonCell in talents.paragon_cells:
+	for cell: ParagonCell in points.paragon_cells:
 		if key == StringName("training_" + String(cell.id)):
 			return cell.text()
 	return stats.line(key) if HeroStatsTab.STAT_NAMES.has(key) else ""
@@ -361,7 +378,7 @@ func _bring_up(key: StringName) -> void:
 	elif key == &"microskills":
 		skills.refresh()
 	elif key in [&"talent_points", &"paragon_points"] or String(key).begins_with("training_"):
-		talents.refresh(0.0)
+		_refresh_talents(0.0)
 
 
 ## The label that shows line [param key] whole, or null for a line made of several.
@@ -370,9 +387,9 @@ func _line_label(key: StringName) -> Label:
 		&"class":
 			return class_label
 		&"talent_points":
-			return talents.points_label
+			return points.points_label
 		&"paragon_points":
-			return talents.paragon_label
+			return points.paragon_label
 	return _values.get(key, null)
 
 
@@ -557,10 +574,19 @@ func _refresh_page(delta: float) -> void:
 		Page.STATS:
 			stats.refresh()
 		Page.TALENTS:
-			talents.refresh(delta)
+			_refresh_talents(delta)
 		Page.SKILLS:
 			skills.refresh()
 	_fit_holder()
+
+
+## Brings the Talents tab, whichever it is, up to date and runs its animations on by
+## [param delta] seconds.
+func _refresh_talents(delta: float) -> void:
+	if talents != null:
+		talents.refresh(delta)
+	else:
+		abilities.refresh(delta)
 
 
 func _set_line(key: StringName, text: String) -> void:
@@ -600,8 +626,8 @@ func _show_page() -> void:
 func _lay_out_scroll() -> void:
 	var on_talents: bool = _page == Page.TALENTS
 	var above: float = HeroTalentsTab.ROW_HEIGHT if on_talents else 0.0
-	talents.top_row.visible = on_talents
-	talents.position = Vector2(0, -HeroTalentsTab.ROW_HEIGHT)  # its own top row is above
+	points.top_row.visible = on_talents
+	_talent_page.position = Vector2(0, -HeroTalentsTab.ROW_HEIGHT)  # its own top row is above
 	scroll.position = Vector2(0, PAGE_Y + above)
 	scroll.custom_minimum_size = Vector2(_body.size.x, maxf(_body.size.y - scroll.position.y, 0.0))
 	scroll.size = scroll.custom_minimum_size
@@ -612,7 +638,7 @@ func _lay_out_scroll() -> void:
 func _fit_holder() -> void:
 	var shown: Control = _pages[_page] if _page < _pages.size() else null
 	var tall: float = shown.size.y if shown != null else 0.0
-	if shown == talents:
+	if shown == _talent_page:
 		tall -= HeroTalentsTab.ROW_HEIGHT
 	if _holder.custom_minimum_size != Vector2(WIDTH, tall):
 		_holder.custom_minimum_size = Vector2(WIDTH, tall)
@@ -654,7 +680,8 @@ func _draw_body() -> void:
 ## not easing from where they were when it closed.
 func _on_open_changed(_window: UiWindow) -> void:
 	if not is_open():
-		talents.tree_view().stop()  # nothing left to play when it opens again
+		if talents != null:
+			talents.tree_view().stop()  # nothing left to play when it opens again
 		return
 	settle()
 	advance(0.0)

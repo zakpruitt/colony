@@ -28,23 +28,16 @@ const BAR_TIP: String = (
 	"Won fights give path XP: one for each node held here, and one each time one of its"
 	+ " abilities acts."
 )
-## The top row's height: the points in letters twice the UI font's size.
-const TOP_HEIGHT: float = UiText.LINE_HEIGHT * 2.0
-## The points' letters, as a multiple of the UI font's size.
-const POINTS_SCALE: int = 2
-## UI pixels between the top row and the tree, the tree and the strip, the strip and the paragon
-## medallions.
-const TREE_GAP: float = 0.0
+## The top row's height, and how far down the tree starts: right under the top row.
+const TOP_HEIGHT: float = TalentPoints.TOP_HEIGHT
+const ROW_HEIGHT: float = TalentPoints.ROW_HEIGHT
+## UI pixels between the tree and the strip, the strip and the paragon medallions.
 const STRIP_GAP: float = 3.0
-const PARAGON_GAP: float = 9.0
-## UI pixels between two things on a row, and between two medallions.
-const ROW_GAP: float = 8.0
-const PARAGON_CELL_GAP: float = 8.0
-## How far down the tree starts: the top row and the gap under it.
-const ROW_HEIGHT: float = TOP_HEIGHT + TREE_GAP
-## Where a line of words stands in the top row: in its middle.
-const LINE_Y: float = floorf((TOP_HEIGHT - UiText.LINE_HEIGHT) / 2.0)
+const PARAGON_GAP: float = TalentPoints.PARAGON_GAP
 
+## The top row and the paragon medallions, which every Talents tab has; the controls below are
+## its.
+var points: TalentPoints
 ## The tree shown: the hero's class's.
 var tree: TalentTreeView
 ## The strip at the foot of the tree.
@@ -71,13 +64,8 @@ var worded: int = 0
 
 var _simulation: Simulation
 var _hero_id: int = -1
-var _asking: Asking = Asking.NOTHING
-## The price a reset question named: if it changes, the question goes.
-var _asked_price: int = 0
 var _width: float = 0.0
-var _paragon_y: float = 0.0
 var _base_height: float = 0.0
-var _middle: float = 0.0
 var _tip: UiTip
 ## What the tab last worded itself from.
 var _read_from: ShownValues = ShownValues.new()
@@ -91,7 +79,6 @@ func _init(simulation: Simulation, hero_id: int, width: float, tip: UiTip) -> vo
 	_simulation = simulation
 	_hero_id = hero_id
 	_width = width
-	_middle = floorf((TOP_HEIGHT - UiTheme.BUTTON_HEIGHT) / 2.0)
 	_build_top_row()
 	var hero: Hero = _hero()
 	var tree_def: TalentTreeDef = Content.talent_tree(hero.class_id) if hero != null else null
@@ -116,20 +103,9 @@ func _init(simulation: Simulation, hero_id: int, width: float, tip: UiTip) -> vo
 	strip.learn_button.pressed.connect(press_learn)
 	add_child(strip)
 	_base_height = strip.position.y + strip.size.y
-	_paragon_y = _base_height + PARAGON_GAP
-	paragon_label = WindowText.label("Paragon", "", &"steel")
-	paragon_label.mouse_filter = Control.MOUSE_FILTER_PASS
-	paragon_label.position = Vector2(
-		0, _paragon_y + floorf((TalentNode.SLOT.y - UiText.LINE_HEIGHT) / 2.0)
-	)
-	add_child(paragon_label)
-	var stats: Array[StringName] = Content.training_ids()
-	for i: int in stats.size():
-		var cell := ParagonCell.new(stats[i], i)
-		cell.position = Vector2(0, _paragon_y)
-		cell.medallion.clicked.connect(spend_paragon.bind(i))
-		add_child(cell)
-		paragon_cells.append(cell)
+	points.build_paragon(_base_height + PARAGON_GAP)
+	paragon_label = points.paragon_label
+	paragon_cells = points.paragon_cells
 	size = Vector2(width, _base_height)
 	custom_minimum_size = size
 	_tip = tip
@@ -138,16 +114,14 @@ func _init(simulation: Simulation, hero_id: int, width: float, tip: UiTip) -> vo
 
 
 func _draw() -> void:
-	if paragon_label.visible:
-		var line_y: float = _paragon_y - ceilf(PARAGON_GAP / 2.0)
-		draw_rect(Rect2(0, line_y, _width, 1), Palette.color(&"dusk"))
+	points.draw_rule()
 
 
 func _notification(what: int) -> void:
 	# The tab or its window was hidden: a question asked on it is forgotten, never answered later
 	# at a price or a choice the player cannot see.
 	if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
-		_asking = Asking.NOTHING
+		points.forget()
 
 
 ## The tab's height without the paragon medallions: the top row, the tree and the strip. A hero
@@ -165,18 +139,16 @@ func refresh(delta: float) -> void:
 	if _hero_changed(hero):
 		worded += 1
 		tree.show_hero(hero)
-		if _asking == Asking.RESET:
-			if not reset_reason(hero).is_empty() or Simulation.reset_price(hero) != _asked_price:
-				_asking = Asking.NOTHING  # in a fight, too poor, or the price is not the one asked
+		if points.asked == TalentPoints.Ask.RESET and not points.reset_still_stands(hero):
+			points.forget()  # in a fight, too poor, or the price is not the one asked
 		if not is_visible_in_tree():
-			_asking = Asking.NOTHING
+			points.forget()
 		_refresh_top(hero)
 		_refresh_strip(hero)
 		_refresh_paragon(hero)
 	tree.advance(delta)
 	strip.advance(delta)
-	for cell: ParagonCell in paragon_cells:
-		cell.advance(delta)
+	points.advance(delta)
 
 
 ## What a click on node [param ability_id] does: one the hero can take now is taken; any other
@@ -186,7 +158,7 @@ func press_node(ability_id: StringName) -> void:
 	if hero == null or tree == null or not tree.has_ability(ability_id) or not is_visible_in_tree():
 		return
 	tree.refresh(hero, 0.0)  # what the simulation says now, not at the last frame
-	_asking = Asking.NOTHING
+	points.forget()
 	if tree.state_of(ability_id) == TalentNode.State.AVAILABLE:
 		_simulation.take_talent(hero.id, ability_id)
 	refresh(0.0)
@@ -202,18 +174,17 @@ func press_learn() -> void:
 func confirm() -> void:
 	var hero: Hero = _hero()
 	if hero == null or not is_visible_in_tree():
-		_asking = Asking.NOTHING
+		points.forget()
 		return
-	if _asking == Asking.RESET:
-		if Simulation.reset_price(hero) == _asked_price and reset_reason(hero).is_empty():
-			_simulation.reset_talents(hero.id)
-	_asking = Asking.NOTHING
+	if points.asked == TalentPoints.Ask.RESET and points.reset_still_stands(hero):
+		_simulation.reset_talents(hero.id)
+	points.forget()
 	refresh(0.0)
 
 
 ## The question's [code]Not yet[/code] answer: nothing is sent.
 func cancel() -> void:
-	_asking = Asking.NOTHING
+	points.forget()
 	refresh(0.0)
 
 
@@ -222,32 +193,24 @@ func press_reset() -> void:
 	var hero: Hero = _hero()
 	if hero == null or not is_visible_in_tree() or not reset_reason(hero).is_empty():
 		return
-	_asking = Asking.RESET
-	_asked_price = Simulation.reset_price(hero)
+	points.ask_reset(hero)
 	refresh(0.0)
 
 
 ## Puts one of the hero's paragon points into the stat of cell [param index] (0-based), if it has
 ## one and the tab shows. A click on the medallion and the number keys call it.
 func spend_paragon(index: int) -> void:
-	var hero: Hero = _hero()
-	if hero == null or index < 0 or index >= paragon_cells.size():
-		return
-	# A press reaching a cell while the tab is hidden does nothing.
-	if hero.paragon_points() <= 0 or not is_visible_in_tree():
-		return
-	_simulation.spend_paragon(hero.id, Content.training(paragon_cells[index].id).stat)
+	points.spend_paragon(index)
 
 
 ## Starts the flash of the cell of stat position [param index] (a point just went in).
 func flash_paragon(index: int) -> void:
-	if index >= 0 and index < paragon_cells.size():
-		paragon_cells[index].start_flash()
+	points.flash_paragon(index)
 
 
 ## What the top row is asking.
 func asking() -> Asking:
-	return _asking
+	return Asking.RESET if points.asked == TalentPoints.Ask.RESET else Asking.NOTHING
 
 
 ## The node of [param ability_id], or null.
@@ -263,13 +226,7 @@ func tree_view() -> TalentTreeView:
 ## Why the hero cannot have a fresh start now ([code]Nothing to reset[/code],
 ## [code]In a fight[/code], [code]Not enough gold[/code]), or "" when it can.
 func reset_reason(hero: Hero) -> String:
-	if hero.talents().is_empty():
-		return "Nothing to reset"
-	if _simulation.expedition.battle != null:
-		return "In a fight"
-	if _simulation.party.gold < Simulation.reset_price(hero):
-		return "Not enough gold"
-	return ""
+	return points.reset_reason(hero)
 
 
 ## How node [param ability_id] stands for [param hero], in words: [code]Learned[/code],
@@ -367,8 +324,10 @@ static func kind_text(ability_id: StringName) -> String:
 
 
 ## The path that names [param hero]: the one where it holds the most nodes (a tie goes to the
-## earlier path), or -1 with no node.
+## earlier path), or -1 with no node and for a class that lists abilities, which has no paths.
 static func path_index(hero: Hero) -> int:
+	if not hero.def().abilities.is_empty():
+		return -1
 	var tree_def: TalentTreeDef = Content.talent_tree(hero.class_id)
 	return tree_def.main_path(hero.talents()) if tree_def != null else -1
 
@@ -400,20 +359,8 @@ func add_tips(tip: UiTip) -> void:
 			tip.attach(tree.banners[i], text)
 			tip.attach(tree.path_labels[i], text)
 			tip.attach(tree.banners[i].rank_bar, _bar_tip.bind(i))
-	tip.attach(reset_button, "A fresh start gives every talent point back, for gold.")
-	tip.attach(choose_button, "Give every node back for the gold named.")
-	tip.attach(not_yet_button, "Keep the tree as it is.")
 	tip.attach(strip.learn_button, "Learn it now.")
-	tip.attach(points_label, "Talent points come with every second level: spend them here.")
-	tip.attach(paragon_label, "Paragon points come with every level once the tree is earned.")
-	for cell: ParagonCell in paragon_cells:
-		var def: TrainingDef = Content.training(cell.id)
-		var text: String = (
-			"Put a paragon point into %s: %s."
-			% [def.display_name, UiFormat.lower_first(def.description).trim_suffix(".")]
-		)
-		for control: Control in [cell.medallion, cell.name_label, cell.total_label]:
-			tip.attach(control, text)
+	points.add_tips(tip, "Talent points come with every second level: spend them here.")
 
 
 # --- Reading and showing -------------------------------------------------------
@@ -438,8 +385,8 @@ func _hero_changed(hero: Hero) -> bool:
 		_read_from.see(hero.paragon_rank(Content.training(cell.id).stat))
 	_read_from.see(_simulation.party.gold)
 	_read_from.see(_simulation.expedition.battle != null)
-	_read_from.see(_asking)
-	_read_from.see(_asked_price)
+	_read_from.see(points.asked)
+	_read_from.see(points.asked_price)
 	_read_from.see(tree.hovered())
 	_read_from.see(is_visible_in_tree())
 	return _read_from.changed()
@@ -468,76 +415,23 @@ func _card(ability_id: StringName) -> UiTip.Card:
 
 
 func _build_top_row() -> void:
-	top_row = Control.new()
-	top_row.name = "TopRow"
-	top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_row.size = Vector2(_width, TOP_HEIGHT)
-	add_child(top_row)
-	points_label = WindowText.label("Points", "", &"yellow", true)
-	points_label.add_theme_font_size_override(&"font_size", UiText.SIZE * POINTS_SCALE)
-	points_label.mouse_filter = Control.MOUSE_FILTER_PASS
-	top_row.add_child(points_label)
-	reset_button = WindowText.button("Reset", "Reset")
+	points = TalentPoints.new(_simulation, _hero_id, _width, self)
+	top_row = points.top_row
+	points_label = points.points_label
+	reset_button = points.reset_button
+	reset_reason_label = points.reset_reason_label
+	ask_label = points.ask_label
+	choose_button = points.choose_button
+	not_yet_button = points.not_yet_button
 	reset_button.pressed.connect(press_reset)
-	top_row.add_child(reset_button)
-	reset_reason_label = _label("ResetReason", &"slate", top_row)
-	ask_label = _label("Ask", &"yellow", top_row)
-	choose_button = WindowText.button("Choose", "Reset")
 	choose_button.pressed.connect(confirm)
-	top_row.add_child(choose_button)
-	not_yet_button = WindowText.button("NotYet", "Not yet")
 	not_yet_button.pressed.connect(cancel)
-	top_row.add_child(not_yet_button)
 
 
 ## The top row: the points and the reset, or the question and its answers.
 func _refresh_top(hero: Hero) -> void:
-	var points: int = hero.talent_points()
-	var text: String = "%d point%s to spend" % [points, "" if points == 1 else "s"]
-	var colour: StringName = &"yellow"
-	if points == 0:
-		colour = &"steel"
-		var earned: int = TalentRules.talent_points_at(hero.level)
-		var all: int = tree.nodes().size()
-		if hero.talents().size() >= all:
-			text = "All %d learned" % all
-		elif earned >= Hero.TALENT_POINTS:
-			text = "No points left"
-		else:
-			text = "Next point at level %d" % ((earned + 1) * Hero.TALENT_EVERY)
-	if points_label.text != text:
-		points_label.text = text
-	points_label.size = Vector2(
-		UiText.width(text, true) * POINTS_SCALE, UiText.LINE_HEIGHT * POINTS_SCALE
-	)
-	WindowText.set_colour(points_label, colour)
-	var price: String = "Reset %s" % UiFormat.group_thousands(Simulation.reset_price(hero))
-	if reset_button.text != price:
-		reset_button.text = price
-		WindowText.fit_button(reset_button)
-	var why: String = reset_reason(hero)
-	reset_button.disabled = not why.is_empty()
-	_show(reset_reason_label, why, &"slate")
-	var asking_now: bool = _asking != Asking.NOTHING
-	for control: Control in [ask_label, choose_button, not_yet_button]:
-		control.visible = asking_now
-	for control: Control in [reset_button, reset_reason_label, points_label]:
-		control.visible = not asking_now
-	reset_button.position = Vector2(_width - reset_button.size.x, _middle)
-	reset_reason_label.position = Vector2(
-		reset_button.position.x - ROW_GAP - reset_reason_label.size.x, LINE_Y
-	)
-	if not asking_now:
-		return
-	var gold: String = UiFormat.group_thousands(Simulation.reset_price(hero))
-	var question: String = "Reset the %s's tree for %s gold?" % [hero.def().display_name, gold]
-	WindowText.fit_button(choose_button)
-	_show(ask_label, question, &"yellow")
-	not_yet_button.position = Vector2(_width - not_yet_button.size.x, _middle)
-	choose_button.position = Vector2(
-		not_yet_button.position.x - ROW_GAP - choose_button.size.x, _middle
-	)
-	ask_label.position = Vector2(choose_button.position.x - ROW_GAP - ask_label.size.x, LINE_Y)
+	var text: String = TalentPoints.points_text(hero, tree.nodes().size())
+	points.show_top(hero, text, &"yellow" if hero.talent_points() > 0 else &"steel")
 
 
 ## The strip: the node under the mouse; with none, the first the hero can take now; with none of
@@ -587,42 +481,8 @@ func _next_on_the_way(hero: Hero) -> StringName:
 
 
 func _refresh_paragon(hero: Hero) -> void:
-	var earned_all: bool = TalentRules.talent_points_at(hero.level) >= Hero.TALENT_POINTS
-	var text: String = (
-		"Paragon points come after level %d" % (Hero.TALENT_POINTS * Hero.TALENT_EVERY)
-	)
-	var colour: StringName = &"steel"
-	var ranks: int = 0
-	for cell: ParagonCell in paragon_cells:
-		ranks += hero.paragon_rank(Content.training(cell.id).stat)
-	if earned_all:
-		var points: int = hero.paragon_points()
-		text = "%d paragon point%s" % [points, "" if points == 1 else "s"]
-		colour = &"yellow" if points > 0 else &"steel"
-	_show(paragon_label, text, colour)
-	var shown: bool = hero.paragon_points() > 0 or ranks > 0
-	paragon_label.visible = shown
-	var x: float = paragon_label.size.x + PARAGON_CELL_GAP * 2.0
-	for cell: ParagonCell in paragon_cells:
-		cell.visible = shown
-		cell.show_hero(hero)
-		cell.position.x = x
-		x += cell.size.x + PARAGON_CELL_GAP
-	var tall: float = _base_height
-	if shown:
-		tall = _paragon_y + paragon_cells[0].size.y if not paragon_cells.is_empty() else _paragon_y
+	var tall: float = points.show_paragon(hero, _base_height)
 	if size.y != tall:
 		size = Vector2(_width, tall)
 		custom_minimum_size = size
 		queue_redraw()
-
-
-func _label(label_name: String, colour: StringName, parent: Control) -> Label:
-	var made: Label = WindowText.label(label_name, "", colour)
-	parent.add_child(made)
-	return made
-
-
-func _show(label: Label, text: String, colour: StringName) -> void:
-	WindowText.set_text(label, text)
-	WindowText.set_colour(label, colour)
