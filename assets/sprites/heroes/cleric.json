@@ -1,1 +1,1 @@
-{"category": "hero", "width": 32, "height": 32, "pivot": [15, 31], "parts": ["body", "head", "weapon", "arm"], "part_pivots": {"head": [15, 16], "weapon": [20, 22], "arm": [17, 19]}, "palette": "deepglow"}
+{"category": "hero", "width": 32, "height": 32, "pivot": [15, 31], "parts": ["body", "head", "weapon", "arm"], "part_pivots": {"head": [15, 16], "weapon": [20, 22], "arm": [17, 19]}, "palette": "deepglow", "eyes": {"head": [[13, 13], [15, 13]]}}
