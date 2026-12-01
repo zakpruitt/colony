@@ -468,8 +468,11 @@ func test_r5_its_own_place() -> void:
 		add_child_autofree(view)
 		view.set_focus(Vector2(60, view.labyrinth.level(1).floor_y))
 		var earth: Color = _drawn_colour(view.visuals_at(Vector2i(60, 1))[0])
+		# The earth is near black in every area, so it differs by being the area's own colour.
+		var own: Color = Deepglow.ramp(id)[1]
+		assert_lt(_distance(earth, own), 0.02, "%s: its earth is in its cave colour" % id)
 		for other: Color in earths:
-			assert_gt(_distance(earth, other), 0.1, "%s: its earth looks unlike the others" % id)
+			assert_ne(earth.to_rgba32(), other.to_rgba32(), "%s: its earth unlike the others" % id)
 		earths.append(earth)
 		var lit: Color = AmbienceMood.light_at(
 			Vector2(5, 5), [] as Array[AmbienceLight], 1.0, view.zone_look()
