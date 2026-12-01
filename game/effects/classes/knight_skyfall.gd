@@ -63,25 +63,20 @@ func started(event: SimEvent, ability: AbilityDef) -> void:
 	_drawer.begin(&"rise", event, maxf(ability.windup, 0.1))
 
 
-## Skyfall is used, as [param ability] (its user's, augments and all).
+## Skyfall is used, as [param ability] (its user's, augments and all): one act for the landing
+## (its wave, columns, shards and Shockwave's wave) and one for the crack.
 func used(event: SimEvent, ability: AbilityDef) -> void:
 	_end_rise(event.source_id)
 	if ability.effects.is_empty() or _drawer._world.character(event.source_id) == null:
 		return
 	var radius: float = maxf(ability.effects[0].radius, 0.5) * World.TILE
-	var floor_y: float = _drawer._floor()
-	var wave: ClassDrawer.Act = _drawer.begin(&"wave", event, WAVE_LIFE)
-	wave.at = Vector2(roundf(wave.at.x), floor_y)
-	wave.reach = radius
-	var land: Vector2 = wave.at
-	_stand_columns(_drawer.begin(&"columns", event, 0.0), land, radius)
-	var shards: ClassDrawer.Act = _drawer.begin(&"shards", event, SHARD_LIFE)
-	shards.at = land
-	_throw_sparks(land, wave.facing)
-	var crack: ClassDrawer.Act = _drawer.begin(&"crack", event, CRACK_LIFE)
-	crack.at = land
+	var landing: KnightDrawer.Look = _drawer.begin_look(&"landing", event, SHARD_LIFE)
+	_stand_columns(landing, landing.at, radius)
+	landing.life = maxf(landing.life, SHARD_LIFE)
+	_throw_sparks(landing.at, landing.facing)
+	var crack: KnightDrawer.Look = _drawer.begin_look(&"crack", event, CRACK_LIFE)
+	crack.at = landing.at
 	crack.reach = radius
-	crack.target = -1
 	var ticks: int = Combatant.seconds_to_ticks(CRACK_LIFE)
 	for effect: AbilityEffect in ability.effects:
 		if effect.lands == AbilityEffect.Lands.GROUND and effect.comes_later():
@@ -89,17 +84,16 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 			var last: int = (
 				wait + (maxi(effect.repeats, 1) - 1) * Combatant.seconds_to_ticks(effect.every)
 			)
-			crack.target = event.tick + last  # the tick its specks stay hot until
+			crack.hot_until = event.tick + last
 			ticks = maxi(ticks, last)
 		elif effect.does == AbilityEffect.Does.PUSH:
-			var shock: ClassDrawer.Act = _drawer.begin(&"wave_tall", event, WAVE_LIFE)
-			shock.at = land
-			shock.reach = maxf(effect.radius, 0.5) * World.TILE
+			landing.shock = maxf(effect.radius, 0.5) * World.TILE
 	crack.end_tick = event.tick + ticks
 	crack.life = ticks / float(Simulation.TICKS_PER_SECOND)
+	_shape_crack(crack)
 
 
-## A later landing of Skyfall: [param effect] as it lands.
+## A later landing of Skyfall that reached someone: [param effect] as it lands.
 func landed(event: SimEvent, effect: AbilityEffect) -> void:
 	if effect.lands != AbilityEffect.Lands.GROUND:
 		return
@@ -110,7 +104,7 @@ func landed(event: SimEvent, effect: AbilityEffect) -> void:
 ## The sparks [param act] sheds as it ages by [param delta]; false if it is not Skyfall's.
 func tick(act: ClassDrawer.Act, delta: float) -> bool:
 	match act.look:
-		&"columns", &"shards", &"crack":
+		&"landing", &"columns", &"crack":
 			return true
 		&"rise":
 			pass
@@ -131,12 +125,18 @@ func tick(act: ClassDrawer.Act, delta: float) -> bool:
 ## Draws [param act]; false if it is not Skyfall's.
 func draw(act: ClassDrawer.Act) -> bool:
 	match act.look:
+		&"landing":
+			var landing: KnightDrawer.Look = act as KnightDrawer.Look
+			_draw_columns(act)
+			if act.age < WAVE_LIFE:
+				_drawer.draw_wave(act.at, act.reach, act.age / WAVE_LIFE, &"wave")
+				if landing.shock > 0.0:
+					_drawer.draw_wave(act.at, landing.shock, act.age / WAVE_LIFE, &"wave_tall")
+			_draw_shards(act)
 		&"columns":
 			_draw_columns(act)
-		&"shards":
-			_draw_shards(act)
 		&"crack":
-			_draw_crack(act)
+			_draw_crack(act as KnightDrawer.Look)
 		&"rise":
 			pass
 		_:
@@ -228,22 +228,25 @@ func _draw_shards(act: ClassDrawer.Act) -> void:
 		)
 
 
-## A jagged dim line on the floor across the crack's reach, with hot specks, its pixels blinking
-## out one by one as it goes.
-func _draw_crack(act: ClassDrawer.Act) -> void:
+## Works out the crack's pixels once: a jagged line on the floor across its reach, now on the
+## floor's top row and now on the one under, a few of its pixels specks.
+func _shape_crack(crack: KnightDrawer.Look) -> void:
+	var y: int = roundi(crack.at.y)
+	for x: int in range(roundi(crack.at.x - crack.reach), roundi(crack.at.x + crack.reach) + 1):
+		var row: int = y - 1 if KnightDrawer._blink(crack.salt, floori(x / 3.0), 8) < 0.5 else y
+		crack.pixels.append(Vector2(x, row))
+		crack.blinks.append(KnightDrawer._blink(crack.salt, x, 7))
+		var speck: bool = KnightDrawer._blink(crack.salt, x, 9) < CRACK_SPECKS
+		crack.kinds.append(1 if speck else 0)
+
+
+## The crack: dim, its specks hot while they are, its pixels blinking out one by one as it goes.
+func _draw_crack(crack: KnightDrawer.Look) -> void:
 	var tone: DeepglowTone = _drawer.tone()
-	var share: float = act.age / maxf(act.life, 0.01)
+	var share: float = crack.age / maxf(crack.life, 0.01)
 	var going: float = clampf((share - CRACK_GOING) / (1.0 - CRACK_GOING), 0.0, 1.0)
-	var hot: bool = act.age < CRACK_HOT or _drawer._world.simulation.tick <= act.target
-	var y: int = roundi(act.at.y)
-	var left: int = roundi(act.at.x - act.reach)
-	var right: int = roundi(act.at.x + act.reach)
-	for x: int in range(left, right + 1):
-		if KnightDrawer._blink(act.salt, x, 7) < going:
-			continue
-		var row: int = y - 1 if KnightDrawer._blink(act.salt, floori(x / 3.0), 8) < 0.5 else y
-		var speck: bool = KnightDrawer._blink(act.salt, x, 9) < CRACK_SPECKS
-		var colour: Color = tone.dim
-		if speck:
-			colour = tone.hot if hot else tone.colour
-		_drawer.px(Vector2(x, row), colour)
+	var hot: bool = crack.age < CRACK_HOT or _drawer._world.simulation.tick <= crack.hot_until
+	var speck: Color = tone.hot if hot else tone.colour
+	for i: int in crack.pixels.size():
+		if crack.blinks[i] >= going:
+			_drawer.px(crack.pixels[i], speck if crack.kinds[i] == 1 else tone.dim)

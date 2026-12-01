@@ -13,6 +13,8 @@ const SKYFALL: StringName = &"skyfall"
 const GUARD: StringName = &"ember_guard"
 const WHIRL: StringName = &"whirl_of_coals"
 const CLEAVE: StringName = &"cinder_cleave"
+## An action no drawer draws, used by the knight for a test.
+const UNDRAWN: StringName = &"comet_fall"
 ## The index of each later effect of Skyfall and Whirl of Coals as a hero holding every node has
 ## them: the ability's own, then each augment's adds in order.
 const FLAME_COLUMNS: int = 2
@@ -234,11 +236,12 @@ func test_r2_skyfall() -> void:
 	assert_eq(rising.size(), 0, "(the embers are its only look then)")
 	var use_tick: int = _sim.tick
 	_uses(SKYFALL, 1)
-	var columns: ClassDrawer.Act = _only(&"columns")
-	var wave: ClassDrawer.Act = _only(&"wave")
+	var columns: ClassDrawer.Act = _only(&"landing")
+	var wave: ClassDrawer.Act = columns  # the landing's one act draws its wave, columns and shards
 	var crack: ClassDrawer.Act = _only(&"crack")
 	assert_eq(_looks(&"rise").size(), 0, "the wind-up's embers end at the use")
-	if columns == null or wave == null or crack == null:
+	assert_eq(_kd().acts().size(), 2, "(one act for the landing, one for the crack)")
+	if columns == null or crack == null:
 		return
 	var landing: float = _world.character(_foe(0)).position.x
 	assert_almost_eq(columns.at.x, landing, 1.0, "the columns stand where it lands")
@@ -246,7 +249,6 @@ func test_r2_skyfall() -> void:
 	assert_eq(crack.at.y, _floor_y(), "the crack lies on the room's floor")
 	assert_almost_eq(crack.reach, 1.5 * World.TILE, 0.01, "across the radius")
 	assert_eq(crack.end_tick, use_tick + Combatant.seconds_to_ticks(3.0), "for 3 s")
-	assert_eq(_looks(&"shards").size(), 1, "shards are thrown up")
 	assert_ne(knight, null, "(the knight is shown)")
 	# The columns, read every 0.05 s: when each is first seen, and how tall it stands.
 	var first_seen: Array[int] = []
@@ -256,10 +258,13 @@ func test_r2_skyfall() -> void:
 		tallest.append(0.0)
 	var base: float = _floor_y() - 1.0
 	var tips: int = 0
+	var shards: int = 0
 	for sample: int in 16:
 		_no_sparks()
 		var drawn: Dictionary[Vector2i, Color] = await _pixels()
 		for place: Vector2i in drawn:
+			if drawn[place] == Deepglow.colour(&"fill"):
+				shards += 1
 			if place.y >= roundi(_floor_y()) - 2 or drawn[place] == Deepglow.colour(&"fill"):
 				continue
 			var index: int = _nearest_column(columns, place.x)
@@ -270,6 +275,7 @@ func test_r2_skyfall() -> void:
 			tips = _wave_tips(drawn, wave)
 		_idle(0.05)
 	assert_gt(tips, 1, "the wave's tips are at its radius as it ends, both ways")
+	assert_gt(shards, 0, "black shards are thrown up")
 	var centre: int = -KnightSkyfall.COLUMN_FIRST
 	for index: int in KnightSkyfall.COLUMNS:
 		assert_gte(first_seen[index], 0, "column %d stood up" % index)
@@ -283,14 +289,14 @@ func test_r2_skyfall() -> void:
 	assert_gt(tallest[centre], tallest[outer] + 4.0, "and shorter")
 	assert_between(tallest[centre], 16.0, 27.0, "the nearest stands up to 26 tall")
 	_idle(0.3)
-	assert_eq(_looks(&"columns").size(), 0, "the columns are gone by 1 s")
+	assert_eq(_looks(&"landing").size(), 0, "the columns are gone by 1 s")
 	assert_true(_kd().acts().has(crack), "the crack is still there")
 	_tick_to(crack.end_tick)
 	assert_false(_kd().acts().has(crack), "and gone after 3 s")
 	_kd().clear()
 	_with(SKYFALL, [&"crater"])
 	_uses(SKYFALL, 1)
-	var wider: ClassDrawer.Act = _only(&"wave")
+	var wider: ClassDrawer.Act = _only(&"landing")
 	if wider != null:
 		assert_almost_eq(wider.reach, 2.0 * World.TILE, 0.01, "further with Crater")
 
@@ -343,13 +349,15 @@ func test_r3_skyfalls_columns_again_and_shockwave() -> void:
 	for i: int in patch.repeats:
 		_idle(0.4)
 		var before: int = _looks(&"columns").size()
-		_hear_now([_lands(SKYFALL, FLAME_COLUMNS, patch.radius)])
+		_hear_now([_lands(SKYFALL, FLAME_COLUMNS, patch.radius), _knight_hits(0)])
 		var now: Array[ClassDrawer.Act] = _looks(&"columns")
 		if now.size() > before:
 			landings += 1
 			var newest: ClassDrawer.Act = now[now.size() - 1]
 			assert_almost_eq(newest.reach, patch.radius * World.TILE, 0.01, "across its radius")
 	assert_eq(landings, patch.repeats, "columns begin again at each of the patch's landings")
+	_hear_now([_lands(SKYFALL, FLAME_COLUMNS, patch.radius)])
+	assert_eq(_looks(&"columns").size(), landings, "(not for a landing that struck no one)")
 	_idle(0.8)
 	_no_sparks()
 	var hot: Dictionary[Vector2i, Color] = await _pixels()
@@ -359,10 +367,10 @@ func test_r3_skyfalls_columns_again_and_shockwave() -> void:
 	_kd().clear()
 	_with(SKYFALL, [&"heavy_landing", &"shockwave"])
 	_uses(SKYFALL, 1)
-	var tall: ClassDrawer.Act = _only(&"wave_tall")
+	var tall: KnightDrawer.Look = _only(&"landing") as KnightDrawer.Look
 	if tall != null:
 		var shock: AbilityEffect = Content.ability(SKYFALL).augments[4].adds[0]
-		assert_almost_eq(tall.reach, shock.radius * World.TILE, 0.01, "a second wave to its radius")
+		assert_almost_eq(tall.shock, shock.radius * World.TILE, 0.01, "a second wave to its radius")
 		_idle(0.2)
 		_no_sparks()
 		var drawn: Dictionary[Vector2i, Color] = await _pixels()
@@ -417,25 +425,43 @@ func test_r4_ember_guard() -> void:
 	var cool: int = _of_colour(drawn, _tone().hot)
 	var sparks: int = _kd().sparks()
 	_hear_now([_ev(SimEvent.Kind.ABILITY_USED, GUARD, _knight), _knight_hits(0), _knight_hits(1)])
-	var flares: Array[ClassDrawer.Act] = _looks(&"wall_flare")
-	assert_eq(flares.size(), 1, "the blow flares the wall, once for all it struck")
 	var walls: Array[ClassDrawer.Act] = _looks(&"wall")
-	wall = walls[walls.size() - 1]  # the second use's, which the blows are credited to
+	assert_eq(walls.size(), 2, "(both uses' walls; one act each, flare and ring and all)")
+	if walls.size() != 2:
+		return
+	var older: KnightDrawer.Look = walls[0] as KnightDrawer.Look
+	var newest: KnightDrawer.Look = walls[1] as KnightDrawer.Look
+	wall = newest  # the second use's, which the blows are credited to
+	assert_lt(older.flared, 0.0, "(the first use's wall does not flare)")
+	assert_gte(newest.flared, 0.0, "the blow flares the wall")
+	_hear_now([_knight_hits(2)])
+	assert_eq(_kd().acts().size(), 2, "once for all it struck")
 	var face := Vector2(wall.at.x + toward * 19.0, wall.at.y)
-	var halo: ClassDrawer.Act = _only(&"halo")
-	if halo != null:
-		assert_eq(halo.at, face, "a ring opens at its face")
 	assert_gte(_kd().sparks() - sparks, KnightGuard.FACE_SPARKS, "sparks fly from its face")
 	_no_sparks()
+	_frame(0)
 	var flared: Dictionary[Vector2i, Color] = await _pixels()
 	assert_gt(_of_colour(flared, _tone().hot), cool + 20, "the wall is hot")
 	var widest: float = 0.0
+	var nearest: float = INF
+	var ring: int = 0
 	for place: Vector2i in flared:
+		var distance: float = Vector2(place).distance_to(wall.at)
 		if flared[place] == _tone().hot:
-			widest = maxf(widest, Vector2(place).distance_to(wall.at))
-	assert_between(widest, 20.0, 21.5, "and 2 wider")
+			widest = maxf(widest, distance)
+			var first: float = Vector2(place).distance_to(older.at)
+			if first < 16.5 or first > 19.5:  # not the first wall's glints
+				nearest = minf(nearest, distance)
+		elif distance > 21.5:
+			ring += 1
+			assert_lt(Vector2(place).distance_to(face), 19.0, "(the ring is about its face)")
+	assert_between(widest, 20.0, 21.5, "its outer edge 2 further out")
+	assert_gte(nearest, 16.0, "its inner edge where it was")
+	assert_gt(ring, 4, "a ring opens at its face")
 	_idle(0.3)
-	assert_eq(_looks(&"wall_flare").size(), 0, "for 0.25 s")
+	_no_sparks()
+	var after: Dictionary[Vector2i, Color] = await _pixels()
+	assert_lt(_of_colour(after, _tone().hot), _of_colour(flared, _tone().hot) - 20, "for 0.25 s")
 	_tick_to(wall.end_tick)
 	assert_false(_kd().acts().has(wall), "the wall is gone after 1.5 s")
 
@@ -446,18 +472,23 @@ func test_r4_ember_guard() -> void:
 func test_r5_ember_guards_bash_shared_wall_and_coals() -> void:
 	_with(GUARD, [&"bash_back"])
 	_uses(GUARD, 0)
-	var sheet: ClassDrawer.Act = _only(&"sheet")
+	var sheet: KnightDrawer.Look = _only(&"wall") as KnightDrawer.Look
 	var push: AbilityEffect = Content.ability(GUARD).augments[1].adds[0]
 	if sheet != null:
-		assert_almost_eq(sheet.reach, push.radius * World.TILE, 0.01, "to its radius")
-		assert_almost_eq(sheet.life, 0.3, 0.001, "in 0.3 s")
+		assert_almost_eq(sheet.sheet, push.radius * World.TILE, 0.01, "to its radius")
+		assert_almost_eq(KnightGuard.SHEET_LIFE, 0.3, 0.001, "in 0.3 s")
 		_idle(0.27)
 		_no_sparks()
 		var drawn: Dictionary[Vector2i, Color] = await _pixels()
 		var furthest: float = 0.0
 		for place: Vector2i in drawn:
 			furthest = maxf(furthest, Vector2(place).distance_to(sheet.at))
-		assert_between(furthest, sheet.reach - 2.0, sheet.reach + 0.5, "the sheet sweeps out")
+		assert_between(furthest, sheet.sheet - 2.0, sheet.sheet + 0.5, "the sheet sweeps out")
+		_idle(0.1)
+		_no_sparks()
+		var gone: Dictionary[Vector2i, Color] = await _pixels()
+		for place: Vector2i in gone:
+			assert_lte(Vector2(place).distance_to(sheet.at), 19.5, "and is gone after 0.3 s")
 	_kd().clear()
 	var dead: Combatant = null
 	var standing: Array[int] = []
@@ -473,13 +504,17 @@ func test_r5_ember_guards_bash_shared_wall_and_coals() -> void:
 	var use_tick: int = _sim.tick
 	_uses(GUARD, 0)
 	var shielded: Array[int] = []
-	for small: ClassDrawer.Act in _looks(&"small_wall"):
-		shielded.append(small.target)
-		assert_almost_eq(small.reach, 19.0 * 0.6, 0.01, "three fifths the size")
-		assert_eq(small.end_tick, use_tick + Combatant.seconds_to_ticks(1.5), "the same 1.5 s")
-		var ally: CharacterSprite = _world.character(small.target)
+	var shared: KnightDrawer.Look = _only(&"wall") as KnightDrawer.Look
+	if shared == null:
+		return
+	assert_eq(shared.end_tick, use_tick + Combatant.seconds_to_ticks(1.5), "the same 1.5 s")
+	assert_almost_eq(KnightGuard.SHARED_SIZE, 0.6, 0.001, "three fifths the size")
+	for i: int in shared.allies.size():
+		shielded.append(shared.allies[i])
+		var ally: CharacterSprite = _world.character(shared.allies[i])
 		var toward: float = signf(_world.character(_foe(0)).position.x - ally.position.x)
-		assert_gt((small.at.x - ally.position.x) * toward, 0.0, "before the ally")
+		assert_gt((shared.ally_at[i].x - ally.position.x) * toward, 0.0, "before the ally")
+		assert_eq(shared.ally_facing[i], toward, "facing its nearest enemy")
 	shielded.sort()
 	standing.sort()
 	assert_eq(shielded, standing, "one before each living ally")
@@ -491,7 +526,7 @@ func test_r5_ember_guards_bash_shared_wall_and_coals() -> void:
 		return
 	assert_eq(coals.end_tick, use_tick + Combatant.seconds_to_ticks(mending.seconds), "its time")
 	_tick_to(use_tick + Combatant.seconds_to_ticks(2.0))
-	assert_eq(_looks(&"wall").size() + _looks(&"small_wall").size(), 0, "(the walls are gone)")
+	assert_eq(_looks(&"wall").size(), 0, "(the walls are gone)")
 	_no_sparks()
 	_idle(2.0)
 	assert_gt(_kd().sparks(), 0, "embers drift up from the Knight while the mending lasts")
@@ -544,10 +579,12 @@ func test_r6_whirl_of_coals() -> void:
 		_no_sparks()
 		_hear_now([_lands(WHIRL, SPIN, spin.radius, true), _knight_hits(0), _knight_hits(1)])
 		assert_gte(_kd().sparks(), 2 * KnightWhirl.SPIN_SPARKS, "a few sparks from each struck")
-		_idle(0.1)
+		_frame(1)  # one burst a fighter a tick: the next landing's tick
 	_no_sparks()
 	_hear_now([_lands(WHIRL, HEAVY, 2.0, true), _knight_hits(0), _knight_hits(1)])
-	assert_gte(_kd().sparks(), 2 * KnightWhirl.HEAVY_SPARKS, "fourteen from each at the heavy blow")
+	var heavy: int = _kd().sparks()
+	assert_gte(heavy, 2 * KnightWhirl.HEAVY_SPARKS, "fourteen from each at the heavy blow")
+	assert_lt(heavy, 3 * KnightWhirl.HEAVY_SPARKS, "(and no more)")
 	var wave: ClassDrawer.Act = _only(&"wave")
 	if wave != null:
 		assert_almost_eq(wave.reach, 2.0 * World.TILE, 0.01, "a wave out to the radius")
@@ -574,12 +611,26 @@ func test_r7_whirls_augments() -> void:
 	if ring == null:
 		return
 	assert_eq(ring.end_tick, use_tick + _last_of(more), "the ring ends at Second Wind's last spin")
-	_hear_now([_lands(WHIRL, HEAVY, heavy.radius), _lands(WHIRL, WAVE, 3.5)])
+	_no_sparks()
+	_hear_now(
+		[
+			_lands(WHIRL, HEAVY, heavy.radius, true),
+			_knight_hits(0),
+			_lands(WHIRL, WAVE, 3.5, true),
+			_knight_hits(0),
+			_knight_hits(1),
+		]
+	)
+	var both: int = _kd().sparks()
+	assert_gte(both, 2 * KnightWhirl.HEAVY_SPARKS, "fourteen from each struck")
+	assert_lt(both, 3 * KnightWhirl.HEAVY_SPARKS, "one burst from one struck by both")
 	assert_eq(_looks(&"wave").size(), 0, "Wave's heavy blow throws no narrow wave")
 	var wide: ClassDrawer.Act = _only(&"wave_tall")
 	if wide != null:
 		assert_almost_eq(wide.reach, 3.5 * World.TILE, 0.01, "Wave's wave is wider")
-	_hear_now([_lands(WHIRL, RING_OF_FIRE, 3.5)])
+	var burning := SimEvent.new(SimEvent.Kind.STATUS_BEGAN, _sim.tick, _knight, _foe(0))
+	burning.ability_id = WHIRL
+	_hear_now([_lands(WHIRL, RING_OF_FIRE, 3.5), burning])
 	var burn: ClassDrawer.Act = _only(&"burn")
 	if burn != null:
 		assert_almost_eq(burn.life, 2.0, 0.001, "Ring of Fire leaves the ellipse 2 s")
@@ -594,9 +645,24 @@ func test_r7_whirls_augments() -> void:
 		assert_gt(far, 10, "burning beyond the ring")
 	_tick_to(use_tick + Combatant.seconds_to_ticks(heavy.delay) + 1)
 	assert_true(_kd().acts().has(ring), "still turning after the heavy blow")
-	_hear_now([_lands(WHIRL, SECOND_WIND, 2.0)])
-	_hear_now([_lands(WHIRL, LAST_EMBER, 2.0)])
+	_hear_now([_lands(WHIRL, SECOND_WIND, 2.0), _knight_hits(0)])
+	_hear_now([_lands(WHIRL, LAST_EMBER, 2.0), _knight_hits(0)])
 	assert_eq(_looks(&"wave_hot").size(), 1, "Last Ember adds a hot wave")
+	_frame(1)
+	_no_sparks()
+	var strike := SimEvent.new(SimEvent.Kind.ATTACK_STARTED, _sim.tick - 1, _knight, _foe(1), 1)
+	_hear_now([strike])
+	_hear_now([_lands(WHIRL, SPIN, 2.0, true), _knight_hits(0), _knight_hits(1)])
+	var spun: int = _kd().sparks()
+	assert_gte(spun, KnightWhirl.SPIN_SPARKS, "sparks from the one the spin struck")
+	assert_lt(spun, 2 * KnightWhirl.SPIN_SPARKS, "none from a strike's blow")
+	_frame(1)
+	_no_sparks()
+	var other: SimEvent = _ev(SimEvent.Kind.ABILITY_USED, UNDRAWN)
+	_hear_now([_lands(WHIRL, SPIN, 2.0, true), _knight_hits(0), other, _knight_hits(1)])
+	spun = _kd().sparks()
+	assert_gte(spun, KnightWhirl.SPIN_SPARKS, "(again from the one the spin struck)")
+	assert_lt(spun, 2 * KnightWhirl.SPIN_SPARKS, "and none from another action's")
 	_tick_to(ring.end_tick)
 	assert_false(_kd().acts().has(ring), "and ends at its own last spin")
 
@@ -612,7 +678,8 @@ func test_r8_nothing_for_no_one_and_ended_with_the_fight() -> void:
 	var wall: ClassDrawer.Act = _only(&"wall")
 	var ring: ClassDrawer.Act = _only(&"ring")
 	var crack: ClassDrawer.Act = _only(&"crack")
-	var wave: ClassDrawer.Act = _only(&"wave")
+	var wave: ClassDrawer.Act = _only(&"landing")
+	_hear_now([_lands(SKYFALL, FLAME_COLUMNS, 2.5), _knight_hits(0)])
 	var columns: ClassDrawer.Act = _only(&"columns")
 	_hear_now([SimEvent.new(SimEvent.Kind.ENCOUNTER_ENDED, _sim.tick, -1, -1, 0, true)])
 	for waiting: ClassDrawer.Act in [wall, ring, crack]:
@@ -629,3 +696,51 @@ func test_r8_nothing_for_no_one_and_ended_with_the_fight() -> void:
 	assert_eq(_kd().acts().size(), 0, "a landing on a dead room draws nothing")
 	for ability: StringName in drawn:
 		assert_eq(_kd().drawn(ability), drawn[ability], "%s begins nothing" % ability)
+	for monster: Combatant in _sim.expedition.battle.monsters:
+		monster.health = monster.max_health
+	_the_last_blow_drawn()
+
+
+## A real fight, stepped by the simulation: the heavy blow of Whirl of Coals, a later landing,
+## kills the last monster, and its wave is drawn and plays out past the fight's end.
+func _the_last_blow_drawn() -> void:
+	var battle: Battle = _sim.expedition.battle
+	var knight: Combatant = battle.combatant(_knight)
+	var last: Combatant = null
+	for monster: Combatant in battle.monsters:
+		if last == null or absf(monster.x - knight.x) < absf(last.x - knight.x):
+			last = monster
+	for monster: Combatant in battle.monsters:
+		if monster != last:
+			monster.health = 0
+	var whirl: AbilityDef = Content.ability(WHIRL)
+	if not knight.abilities.has(whirl):
+		knight.abilities.append(whirl)
+	knight.action_ready_tick[WHIRL] = _sim.tick
+	var used: int = -1
+	for i: int in 200:
+		_frame(1)
+		if not _looks(&"ring").is_empty():
+			used = _sim.tick
+			break
+	assert_gt(used, -1, "(the knight uses Whirl of Coals)")
+	if used < 0:
+		return
+	for hero: Combatant in battle.heroes:
+		hero.ready_tick = NEVER
+		hero.action_ready_tick[WHIRL] = NEVER
+		if hero.state == Combatant.State.WINDUP:
+			hero.state = Combatant.State.IDLE
+	var heavy: AbilityEffect = whirl.effects[HEAVY]
+	_tick_to(used + Combatant.seconds_to_ticks(heavy.delay) - 1)
+	assert_lte(absf(last.x - knight.x), heavy.radius, "(the last monster is within its reach)")
+	last.health = 1
+	var waves: int = _looks(&"wave").size()
+	_frame(1)
+	assert_ne(battle.result(), Battle.Result.ONGOING, "the heavy blow ends the fight")
+	assert_eq(_looks(&"wave").size(), waves + 1, "and its wave is drawn")
+	var blow: Array[ClassDrawer.Act] = _looks(&"wave")
+	if blow.is_empty():
+		return
+	_idle(0.2)
+	assert_true(_kd().acts().has(blow[blow.size() - 1]), "playing out past the fight's end")

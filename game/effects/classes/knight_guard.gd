@@ -6,8 +6,11 @@ extends RefCounted
 ## in radius and [constant WALL_THICK] thick about the Knight's middle, from just behind straight
 ## up round to the floor ahead, its inner edge dithered, bright glints running along it, embers
 ## rising off it. It stands [constant WALL_LIFE], or until the fight ends. As the blow lands on the
-## enemies it reached, the wall flares hot and [constant FLARE_WIDER] wider for
+## enemies it reached, the wall flares hot, its outer edge [constant FLARE_WIDER] further out, for
 ## [constant FLARE_LIFE], sparks fly from its face and a ring of the class colour opens there.
+##
+## One act draws all of a use: the wall, its flare and ring, Bash Back's sheet and Shared Wall's
+## walls. Banked Coals' embers are a second.
 ##
 ## Bash Back: a sheet of flame, a filled crescent, sweeps forward from the wall out to its radius.
 ## Shared Wall: a wall [constant SHARED_SIZE] the size stands as long before each living ally.
@@ -71,14 +74,15 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	if user == null:
 		return
 	var facing: float = _drawer.toward_foes(event.source_id, 1.0)
-	var wall: ClassDrawer.Act = _stand_wall(event, &"wall", user.position, facing, 1.0)
+	var wall: KnightDrawer.Look = _drawer.begin_look(&"wall", event, WALL_LIFE)
+	wall.end_tick = event.tick + Combatant.seconds_to_ticks(WALL_LIFE)
+	wall.facing = facing
+	wall.reach = WALL_RADIUS
+	wall.at = _wall_place(user.position, facing, 1.0)
 	for effect: AbilityEffect in ability.effects:
 		var status: bool = effect.does == AbilityEffect.Does.STATUS
 		if effect.does == AbilityEffect.Does.PUSH:
-			var sheet: ClassDrawer.Act = _drawer.begin(&"sheet", event, SHEET_LIFE)
-			sheet.at = wall.at
-			sheet.facing = facing
-			sheet.reach = maxf(effect.radius * World.TILE, WALL_RADIUS + SHEET_BAND)
+			wall.sheet = maxf(effect.radius * World.TILE, WALL_RADIUS + SHEET_BAND)
 		elif status and effect.status == AbilityEffect.Status.MENDING:
 			_drawer.begin_coals(event, effect.seconds)
 		elif (
@@ -86,22 +90,19 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 			and effect.status == AbilityEffect.Status.SHIELDED
 			and effect.lands == AbilityEffect.Lands.ALLIES
 		):
-			_stand_shared(event)
+			_stand_shared(event, wall)
 
 
 ## A blow of Ember Guard's landed ([param event], a HIT): the wall flares, once a use.
 func struck(event: SimEvent) -> void:
 	if _flared.get(event.source_id, -1) == event.tick:
 		return
-	var wall: ClassDrawer.Act = _wall_of(event.source_id)
+	var wall: KnightDrawer.Look = _wall_of(event.source_id)
 	if wall == null:
 		return
 	_flared[event.source_id] = event.tick
-	var flare: ClassDrawer.Act = _drawer.begin(&"wall_flare", event, FLARE_LIFE)
-	_copy(wall, flare)
+	wall.flared = wall.age
 	var face := Vector2(wall.at.x + wall.facing * wall.reach, wall.at.y)
-	var halo: ClassDrawer.Act = _drawer.begin(&"halo", event, HALO_LIFE)
-	halo.at = face
 	if _face_colours.is_empty():
 		var tone: DeepglowTone = _drawer.tone()
 		_face_colours.assign([Color.WHITE, tone.hot, tone.colour, tone.colour])
@@ -118,67 +119,54 @@ func struck(event: SimEvent) -> void:
 
 ## The embers [param act] sheds as it ages by [param delta]; false if it is not Ember Guard's.
 func tick(act: ClassDrawer.Act, delta: float) -> bool:
-	match act.look:
-		&"wall", &"small_wall":
-			pass
-		&"wall_flare", &"halo", &"sheet":
-			return true
-		_:
-			return false
-	var rng: RandomNumberGenerator = _drawer._rng
-	var share: float = act.reach / WALL_RADIUS
-	if rng.randf() >= delta * WALL_EMBERS * share:
-		return true
-	var degrees: float = rng.randf_range(WALL_FROM, 90.0) * act.facing
-	var at: Vector2 = act.at + KnightDrawer._towards(degrees) * act.reach
-	var drift := Vector2(rng.randf_range(-4.0, 6.0) * act.facing, rng.randf_range(-32.0, -18.0))
-	_drawer.spark(at, drift, _drawer._ember(), rng.randf_range(0.4, 0.6), -8.0)
+	if act.look != &"wall":
+		return false
+	var wall: KnightDrawer.Look = act as KnightDrawer.Look
+	_shed(wall.at, WALL_RADIUS, wall.facing, delta)
+	for i: int in wall.allies.size():
+		_shed(wall.ally_at[i], WALL_RADIUS * SHARED_SIZE, wall.ally_facing[i], delta)
 	return true
 
 
 ## Draws [param act]; false if it is not Ember Guard's.
 func draw(act: ClassDrawer.Act) -> bool:
-	match act.look:
-		&"wall", &"small_wall":
-			_draw_wall(act, false)
-		&"wall_flare":
-			_draw_wall(act, true)
-		&"halo":
-			var share: float = act.age / act.life
-			var radius: float = lerpf(HALO_FROM, HALO_TO, 1.0 - (1.0 - share) * (1.0 - share))
-			_drawer.px_ring(act.at, Vector2(radius, radius), _drawer.tone().colour)
-		&"sheet":
-			_draw_sheet(act)
-		_:
-			return false
+	if act.look != &"wall":
+		return false
+	var wall: KnightDrawer.Look = act as KnightDrawer.Look
+	var since: float = wall.age - wall.flared if wall.flared >= 0.0 else INF
+	_draw_wall(wall.at, WALL_RADIUS, wall.facing, wall.age, since < FLARE_LIFE)
+	for i: int in wall.allies.size():
+		var size: float = WALL_RADIUS * SHARED_SIZE
+		_draw_wall(wall.ally_at[i], size, wall.ally_facing[i], wall.age, false)
+	if since < HALO_LIFE:
+		var share: float = since / HALO_LIFE
+		var radius: float = lerpf(HALO_FROM, HALO_TO, 1.0 - (1.0 - share) * (1.0 - share))
+		var face := Vector2(wall.at.x + wall.facing * wall.reach, wall.at.y)
+		_drawer.px_ring(face, Vector2(radius, radius), _drawer.tone().colour)
+	if wall.sheet > 0.0 and wall.age < SHEET_LIFE:
+		_draw_sheet(wall)
 	return true
 
 
 ## The newest wall of fighter [param id], or null.
-func _wall_of(id: int) -> ClassDrawer.Act:
-	var found: ClassDrawer.Act = null
+func _wall_of(id: int) -> KnightDrawer.Look:
+	var found: KnightDrawer.Look = null
 	for act: ClassDrawer.Act in _drawer._acts:
 		if act.look == &"wall" and act.source == id:
-			found = act
+			found = act as KnightDrawer.Look
 	return found
 
 
-## Stands a wall named [param look] before a fighter whose feet are at [param feet], facing
-## [param facing], [param size] the Knight's own.
-func _stand_wall(
-	event: SimEvent, look: StringName, feet: Vector2, facing: float, size: float
-) -> ClassDrawer.Act:
-	var wall: ClassDrawer.Act = _drawer.begin(look, event, WALL_LIFE)
-	wall.end_tick = event.tick + Combatant.seconds_to_ticks(WALL_LIFE)
-	wall.facing = facing
-	wall.reach = WALL_RADIUS * size
+## A wall's centre before a fighter whose feet are at [param feet], facing [param facing],
+## [param size] the Knight's own.
+func _wall_place(feet: Vector2, facing: float, size: float) -> Vector2:
 	var floor_y: float = _drawer._floor()
-	wall.at = Vector2(roundf(feet.x + facing * WALL_AHEAD * size), floor_y - WALL_ABOVE * size)
-	return wall
+	return Vector2(roundf(feet.x + facing * WALL_AHEAD * size), floor_y - WALL_ABOVE * size)
 
 
-## A smaller wall before each living ally of the Knight, each facing its nearest enemy.
-func _stand_shared(event: SimEvent) -> void:
+## A smaller wall in [param wall] before each living ally of the Knight, each facing its nearest
+## enemy.
+func _stand_shared(event: SimEvent, wall: KnightDrawer.Look) -> void:
 	var battle: Battle = _drawer._world.simulation.expedition.battle
 	var user: Combatant = battle.combatant(event.source_id) if battle != null else null
 	if user == null:
@@ -188,29 +176,32 @@ func _stand_shared(event: SimEvent) -> void:
 		if ally == user or not ally.is_alive() or sprite == null:
 			continue
 		var facing: float = _drawer.toward_foes(ally.id, 1.0)
-		var wall: ClassDrawer.Act = _stand_wall(
-			event, &"small_wall", sprite.position, facing, SHARED_SIZE
-		)
-		wall.target = ally.id
+		wall.allies.append(ally.id)
+		wall.ally_at.append(_wall_place(sprite.position, facing, SHARED_SIZE))
+		wall.ally_facing.append(facing)
 
 
-func _copy(from: ClassDrawer.Act, to: ClassDrawer.Act) -> void:
-	to.ability_id = from.ability_id
-	to.at = from.at
-	to.reach = from.reach
-	to.facing = from.facing
-	to.from = from.from
+## Embers rising off a wall about [param at] of [param radius], as it ages by [param delta].
+func _shed(at: Vector2, radius: float, facing: float, delta: float) -> void:
+	var rng: RandomNumberGenerator = _drawer._rng
+	if rng.randf() >= delta * WALL_EMBERS * radius / WALL_RADIUS:
+		return
+	var degrees: float = rng.randf_range(WALL_FROM, 90.0) * facing
+	var from: Vector2 = at + KnightDrawer._towards(degrees) * radius
+	var drift := Vector2(rng.randf_range(-4.0, 6.0) * facing, rng.randf_range(-32.0, -18.0))
+	_drawer.spark(from, drift, _drawer._ember(), rng.randf_range(0.4, 0.6), -8.0)
 
 
-func _draw_wall(act: ClassDrawer.Act, flare: bool) -> void:
-	_paint_age = act.age
+## A wall about [param at] of [param radius], [param age] old; flaring, all hot and its outer
+## edge [constant FLARE_WIDER] further out.
+func _draw_wall(at: Vector2, radius: float, facing: float, age: float, flare: bool) -> void:
+	_paint_age = age
 	_paint_floor = roundi(_drawer._floor())
 	_paint_hot = flare
-	_paint_share = 1.0 if flare else clampf(act.age / WALL_RISE, 0.0, 1.0)
-	var outer: float = act.reach + (FLARE_WIDER if flare else 0.0)
-	var inner: float = act.reach - WALL_THICK - (FLARE_WIDER if flare else 0.0)
-	var sweep: float = act.facing
-	_drawer.px_crescent(act.at, inner, outer, WALL_FROM * sweep, WALL_TO * sweep, _wall_paint)
+	_paint_share = 1.0 if flare else clampf(age / WALL_RISE, 0.0, 1.0)
+	var outer: float = radius + (FLARE_WIDER if flare else 0.0)
+	var inner: float = radius - WALL_THICK
+	_drawer.px_crescent(at, inner, outer, WALL_FROM * facing, WALL_TO * facing, _wall_paint)
 
 
 ## A wall's pixel [param along] its sweep and [param across] its band at [param place]: none below
@@ -227,17 +218,17 @@ func _wall_colour(along: float, across: float, place: Vector2i) -> Color:
 	return _drawer.tone().hot if glint else _drawer.tone().colour
 
 
-## The sheet sweeps out from the wall to its reach, its band filled, thinning from its tail as it
-## goes.
-func _draw_sheet(act: ClassDrawer.Act) -> void:
-	var share: float = clampf(act.age / act.life, 0.0, 1.0)
+## Bash Back's sheet sweeps out from [param wall] to its reach over [constant SHEET_LIFE], its
+## band filled, thinning from its tail as it goes.
+func _draw_sheet(wall: KnightDrawer.Look) -> void:
+	var share: float = clampf(wall.age / SHEET_LIFE, 0.0, 1.0)
 	_paint_share = share
 	_paint_floor = roundi(_drawer._floor())
 	var start: float = WALL_RADIUS + SHEET_BAND
-	var outer: float = roundf(lerpf(start, act.reach, 1.0 - (1.0 - share) * (1.0 - share)))
-	var sweep: float = act.facing
+	var outer: float = roundf(lerpf(start, wall.sheet, 1.0 - (1.0 - share) * (1.0 - share)))
+	var sweep: float = wall.facing
 	_drawer.px_crescent(
-		act.at, outer - SHEET_BAND, outer, SHEET_FROM * sweep, SHEET_TO * sweep, _sheet_paint
+		wall.at, outer - SHEET_BAND, outer, SHEET_FROM * sweep, SHEET_TO * sweep, _sheet_paint
 	)
 
 

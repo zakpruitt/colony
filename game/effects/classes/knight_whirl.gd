@@ -8,7 +8,8 @@ extends RefCounted
 ## and an inner one, dimmer, both turning [constant TURNS] times a second, with an ellipse of the
 ## same colour on the floor under it; sparks fly off it and bounce. Each spin's landing throws a
 ## few sparks from each fighter it strikes. The heavy blow throws a wave along the floor out to
-## the radius, and more sparks from each fighter struck.
+## the radius, and more sparks from each fighter struck. A fighter throws one burst a tick,
+## however many of the Knight's landings strike it then.
 ##
 ## Second Wind: the ring turns on through its three more spins. Wave: the heavy blow's wave runs
 ## to that wider radius and is two pixels tall. Ring of Fire: the floor's ellipse is left burning,
@@ -45,9 +46,6 @@ const BURN_LIFE: float = 2.0
 const BURN_FLECKS: float = 0.2
 
 var _drawer: KnightDrawer
-## Per Knight: the tick of the last landing heard, and whether it was a heavy one.
-var _blow_tick: Dictionary[int, int] = {}
-var _blow_heavy: Dictionary[int, bool] = {}
 ## Per Knight: whether it held Wave at its last use, so the plain heavy blow throws no wave.
 var _wide: Dictionary[int, bool] = {}
 var _spark_colours: Array[Color] = []
@@ -93,10 +91,8 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	ring.at = user.position
 
 
-## A later landing of Whirl of Coals: [param effect] as it lands, on a room where an enemy stands.
+## A later landing of Whirl of Coals that reached someone: [param effect] as it lands.
 func landed(event: SimEvent, effect: AbilityEffect) -> void:
-	_blow_tick[event.source_id] = event.tick
-	_blow_heavy[event.source_id] = not _is_spin(effect)
 	if _is_spin(effect):
 		return
 	var radius: float = maxf(event.radius, 0.5) * World.TILE
@@ -107,10 +103,11 @@ func landed(event: SimEvent, effect: AbilityEffect) -> void:
 		&"last_ember":
 			look = &"wave_hot"
 		&"ring_of_fire":
-			var burn: ClassDrawer.Act = _drawer.begin(&"burn", event, BURN_LIFE)
+			var burn: KnightDrawer.Look = _drawer.begin_look(&"burn", event, BURN_LIFE)
 			burn.end_tick = event.tick + Combatant.seconds_to_ticks(BURN_LIFE)
 			burn.at = Vector2(roundf(burn.at.x), _drawer._floor() - ELLIPSE_ABOVE)
 			burn.reach = radius
+			_shape_burn(burn)
 			return
 		&"":
 			if effect.does == AbilityEffect.Does.DAMAGE and not _wide.get(event.source_id, false):
@@ -121,24 +118,21 @@ func landed(event: SimEvent, effect: AbilityEffect) -> void:
 	wave.reach = radius
 
 
-## A blow the world told of ([param event], a HIT): if it is one of a landing of Whirl of Coals
-## heard in the same tick, sparks fly from whoever it struck.
-func hit(event: SimEvent) -> void:
-	if _blow_tick.get(event.source_id, -1) != event.tick:
-		return
+## A blow ([param event], a HIT) of a landing of Whirl of Coals, [param effect]: sparks fly from
+## whoever it struck, unless they already have this tick.
+func hit(event: SimEvent, effect: AbilityEffect) -> void:
 	var struck: CharacterSprite = _drawer._world.character(event.target_id)
-	var user: CharacterSprite = _drawer._world.character(event.source_id)
-	if struck == null:
+	if struck == null or not _drawer.first_burst(event):
 		return
+	var user: CharacterSprite = _drawer._world.character(event.source_id)
 	var away: float = 0.0
 	if user != null and user.position.x != struck.position.x:
 		away = signf(struck.position.x - user.position.x)
-	var height: float = SpriteBounds.canvas_height(struck) * CombatEffects.IMPACT_HEIGHT
-	var impact: Vector2 = struck.position - Vector2(0.0, roundf(height))
+	var impact: Vector2 = _drawer.impact_of(struck, event.target_id)
 	if _spark_colours.is_empty():
 		var tone: DeepglowTone = _drawer.tone()
 		_spark_colours.assign([Color.WHITE, tone.hot, tone.colour, tone.colour])
-	var count: int = HEAVY_SPARKS if _blow_heavy.get(event.source_id, false) else SPIN_SPARKS
+	var count: int = SPIN_SPARKS if _is_spin(effect) else HEAVY_SPARKS
 	var rng: RandomNumberGenerator = _drawer._rng
 	for i: int in count:
 		var angle: float = -PI * rng.randf_range(0.08, 0.92)
@@ -177,7 +171,7 @@ func draw(act: ClassDrawer.Act) -> bool:
 		&"ring":
 			_draw_ring(act)
 		&"burn":
-			_draw_burn(act)
+			_draw_burn(act as KnightDrawer.Look)
 		_:
 			return false
 	return true
@@ -236,22 +230,35 @@ func _draw_ellipse(centre: Vector2, radii: Vector2, phase: float, dashed: bool) 
 			_drawer.px(at, colour)
 
 
-## The floor left burning: the ellipse out to the act's reach, its near and far edges, dim with
-## hot flecks that flicker, its pixels blinking out one by one in its last part.
-func _draw_burn(act: ClassDrawer.Act) -> void:
-	var tone: DeepglowTone = _drawer.tone()
-	var share: float = act.age / maxf(act.life, 0.01)
-	var going: float = clampf((share - 0.6) / 0.4, 0.0, 1.0)
+## Works out the burning floor's pixels once: the ellipse out to its reach, its near and far
+## edges, each with the share of its life it blinks out at and a turn of its flicker.
+func _shape_burn(burn: KnightDrawer.Look) -> void:
 	var floor_y: int = roundi(_drawer._floor())
-	var flicker: int = floori(act.age * 8.0)
-	var reach: int = floori(act.reach)
-	var centre: int = roundi(act.at.x)
+	var reach: int = floori(burn.reach)
+	var centre: int = roundi(burn.at.x)
 	for x: int in range(-reach, reach + 1):
-		var depth: float = ELLIPSE.y * sqrt(maxf(1.0 - float(x * x) / (act.reach * act.reach), 0.0))
+		var depth: float = (
+			ELLIPSE.y * sqrt(maxf(1.0 - float(x * x) / (burn.reach * burn.reach), 0.0))
+		)
 		for edge: int in 2:
 			var side: int = edge * 2 - 1
-			var y: int = roundi(act.at.y + side * depth)
-			if y >= floor_y or KnightDrawer._blink(act.salt, x, side) < going:
+			var y: int = roundi(burn.at.y + side * depth)
+			if y >= floor_y:
 				continue
-			var fleck: bool = KnightDrawer._blink(act.salt, x * 2 + side, flicker) < BURN_FLECKS
-			_drawer.px(Vector2(centre + x, y), tone.hot if fleck else tone.dim)
+			burn.pixels.append(Vector2(centre + x, y))
+			burn.blinks.append(KnightDrawer._blink(burn.salt, x, side))
+			burn.kinds.append(floori(KnightDrawer._blink(burn.salt, x * 2 + side, 5) * 255.0))
+
+
+## The floor left burning: dim with hot flecks that flicker, its pixels blinking out one by one
+## in its last part.
+func _draw_burn(burn: KnightDrawer.Look) -> void:
+	var tone: DeepglowTone = _drawer.tone()
+	var share: float = burn.age / maxf(burn.life, 0.01)
+	var going: float = clampf((share - 0.6) / 0.4, 0.0, 1.0)
+	var flicker: float = floorf(burn.age * 8.0) * 0.618
+	for i: int in burn.pixels.size():
+		if burn.blinks[i] < going:
+			continue
+		var fleck: bool = fposmod(burn.kinds[i] / 255.0 + flicker, 1.0) < BURN_FLECKS
+		_drawer.px(burn.pixels[i], tone.hot if fleck else tone.dim)
