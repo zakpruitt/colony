@@ -1,5 +1,5 @@
 """Acceptance test for spec 140, R4: the headless run's summary (`python tools/dev.py sim`) no
-longer reports path ranks; what else it reports is unchanged.
+longer reports path ranks or "capstone_at"; what else it reports is unchanged.
 
 Run: python -m unittest discover tools/tests/godot   (the `tools` check step runs it too)
 Needs Godot, found the way tools/dev.py finds it.
@@ -37,7 +37,7 @@ SUMMARY_KEYS = {
     "caches_opened",
 }
 # Each hero's keys.
-HERO_KEYS = {"class", "level", "xp", "talents", "capstone_at", "full_at"}
+HERO_KEYS = {"class", "level", "xp", "talents", "full_at"}
 
 
 class SimSummaryTest(unittest.TestCase):
@@ -49,6 +49,7 @@ class SimSummaryTest(unittest.TestCase):
         self.assertEqual(len(summary["heroes"]), 4, "four heroes")
         for hero in summary["heroes"]:
             self.assertNotIn("ranks", hero, "no path ranks")
+            self.assertNotIn("capstone_at", hero, "no capstone")
             self.assertEqual(set(hero), HERO_KEYS, f"{hero['class']}'s keys")
             self.assertGreater(len(hero["talents"]), 0, f"{hero['class']} spent its points")
 

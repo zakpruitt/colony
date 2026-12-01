@@ -390,7 +390,7 @@ func test_r4_a_witch_doctor_plays() -> void:
 	_check_repeats(events, full.party.heroes[CLERIC_PLACE], FOUR, 5, repeating)
 	# A Witch Doctor of the party's level in the Cleric's place, holding what the spender takes
 	# with its points, wins the fight the party with the Cleric never wins.
-	var bare: int = _path_wins(&"", -1)
+	var bare: int = _path_wins(&"")
 	assert_eq(bare, 0, "the party without a Witch Doctor never beats the %s in 90 s" % PATH_FIGHT)
 	var spent: int = AbilityTree.points_at(PATH_PARTY_LEVEL)
 	assert_eq(spent, 13, "level 14 pays 13 nodes")
@@ -400,7 +400,7 @@ func test_r4_a_witch_doctor_plays() -> void:
 	at_14.step()
 	assert_eq(fourteen.talents(), _spent_nodes(fourteen), "the fight's build is the spender's")
 	assert_eq(fourteen.talents().size(), 13, "13 nodes")
-	var wins: int = _path_wins(WITCH_DOCTOR, 0, WITCH_DOCTOR, CLERIC_PLACE)
+	var wins: int = _path_wins(WITCH_DOCTOR, WITCH_DOCTOR, CLERIC_PLACE)
 	gut.p("a Witch Doctor with %d nodes: %d of %d" % [spent, wins, PATH_SEEDS])
 	assert_gte(wins, 3, "a Witch Doctor with %d nodes wins %d of %d" % [spent, wins, PATH_SEEDS])
 	# A full tree starves no ability: in 30 minutes of play each of the four is used enough.

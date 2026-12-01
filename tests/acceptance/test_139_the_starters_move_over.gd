@@ -409,7 +409,7 @@ func test_r4_worth_having_cleric() -> void:
 ## The party with a [param class_id] holding the nodes the spender takes at the party's level wins
 ## the fight at least 3 times of 5.
 func _check_worth(class_id: StringName) -> void:
-	var seconds: Array[float] = _path_win_seconds(class_id, 0)
+	var seconds: Array[float] = _path_win_seconds(class_id)
 	var spent: int = AbilityTree.points_at(PATH_PARTY_LEVEL)
 	gut.p(
 		(
@@ -435,7 +435,7 @@ func test_r4_the_bare_party_loses() -> void:
 			hero.talents(), _spent_nodes(hero), "the %s's build is the spender's" % hero.class_id
 		)
 		assert_eq(hero.talents().size(), 13, "13 nodes")
-	var bare: int = _path_wins(&"", -1)
+	var bare: int = _path_wins(&"")
 	gut.p("the bare party: %d of %d" % [bare, PATH_SEEDS])
 	assert_eq(bare, 0, "the bare party never beats the %s in 90 s" % PATH_FIGHT)
 

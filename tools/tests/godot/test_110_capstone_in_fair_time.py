@@ -1,8 +1,7 @@
 """Acceptance tests for spec 110, R7 and R10, as spec 139 has them: the headless run's spending
 fills each hero's whole tree in a fair stretch of play, never sooner than 25 minutes and within
-three hours; at 25 and at 50 minutes, the window the first capstone was held to, each hero has
-reached no lower a level than with the starters' path trees; it never leaves a point
-waiting while a node is open, and names when.
+three hours; at 25 and at 50 minutes each hero has reached no lower a level than the measured
+baseline below; it never leaves a point waiting while a node is open, and names when.
 
 Run: python -m unittest discover tools/tests/godot   (the `tools` check step runs it too)
 Needs Godot, found the way tools/dev.py finds it.
@@ -21,8 +20,8 @@ FULL_FROM = 1500
 # Every node within three hours.
 FULL_BY = 180 * 60
 NODES = 23
-# The level every hero reached, per seed, at 25 and at 50 minutes with the starters' path trees
-# (measured on dev at bb8f51d): each hero reaches no less there.
+# The level every hero reached, per seed, at 25 and at 50 minutes, measured on dev at bb8f51d,
+# before the four starting classes moved to four abilities: each hero reaches no less there.
 LEVEL_AT = {25: {1: 13, 2: 14, 3: 13}, 50: {1: 18, 2: 19, 3: 19}}
 
 
@@ -36,7 +35,7 @@ def _run(seed: int, minutes: int) -> dict:
     )
 
 
-class CapstoneInFairTimeTest(unittest.TestCase):
+class WholeTreeInFairTimeTest(unittest.TestCase):
     runs: dict[int, dict] = {}
 
     @classmethod
@@ -54,7 +53,7 @@ class CapstoneInFairTimeTest(unittest.TestCase):
                 self.assertLessEqual(at, FULL_BY, f"{where}: whole tree too late, {at} s")
                 self.assertEqual(len(hero["talents"]), NODES, where)
 
-    def test_r7_levels_in_the_capstone_window(self) -> None:
+    def test_r7_levels_at_25_and_50_minutes(self) -> None:
         jobs = [(seed, minutes) for seed in SEEDS for minutes in LEVEL_AT]
         with ThreadPoolExecutor(len(jobs)) as pool:
             runs = list(pool.map(lambda job: (job, _run(*job)), jobs))

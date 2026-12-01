@@ -19,9 +19,8 @@ extends SceneTree
 ## open on each point, and every paragon point into Power. Each hero in the summary lists the nodes
 ## it took ("talents").
 ## Each hero in the summary also gives the game time it held every node ("full_at"), null if it
-## never did, and "capstone_at", always null: no class has a capstone. "slime_king_won" is the
-## game time of the first win over the Slime King, or null, and "wipes_before_slime_king" counts
-## the wipes before it (all of the run's, without one).
+## never did. "slime_king_won" is the game time of the first win over the Slime King, or null, and
+## "wipes_before_slime_king" counts the wipes before it (all of the run's, without one).
 ## The summary names the resources the party holds at the end ("resources").
 ## With --winding the simulation's stages are winding ones ([constant Labyrinth.Shape.WINDING]);
 ## the summary also counts the caches the party opened on their side paths ("caches_opened").
@@ -139,7 +138,6 @@ func _init() -> void:
 					"level": hero.level,
 					"xp": hero.xp,
 					"talents": talents,
-					"capstone_at": null,
 					"full_at": full_at.get(hero.id, null),
 				}
 			)

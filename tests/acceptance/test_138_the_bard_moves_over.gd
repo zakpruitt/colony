@@ -399,9 +399,9 @@ func test_r4_a_bard_plays() -> void:
 	_check_repeats(events, full_bard, FOUR, 5, repeating)
 	# A Bard of the party's level, holding what the spender takes with its points, wins the fight
 	# the bare party never wins.
-	var bare: int = _path_wins(&"", -1)
+	var bare: int = _path_wins(&"")
 	assert_eq(bare, 0, "the bare party never beats the %s in 90 s" % PATH_FIGHT)
-	var wins: int = _path_wins(BARD, 0, BARD)
+	var wins: int = _path_wins(BARD, BARD)
 	var spent: int = AbilityTree.points_at(PATH_PARTY_LEVEL)
 	gut.p("a Bard with %d nodes: %d of %d" % [spent, wins, PATH_SEEDS])
 	assert_gte(wins, 3, "a Bard with %d nodes wins it %d times of %d" % [spent, wins, PATH_SEEDS])

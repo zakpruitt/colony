@@ -38,14 +38,29 @@ const GONE_FILES: Array[String] = [
 	"res://game/ui/windows/word_tint.gd",
 	"res://game/ui/windows/hero_talents_tab.gd",
 ]
+## Words that speak of the path system, in a comment or a string: "path" beside a word of
+## talents, classes, skills, ranks or tiers, never a stage's course or a file's path.
+const PATH_WORDS: String = (
+	"(?i)\\bpath (ranks?|xp|trees?|tiers?|banners?|colou?rs?)\\b"
+	+ "|\\b(skill|talent|class's|hero's|starters') paths?\\b"
+	+ "|\\b(three|each|other|first) paths?\\b"
+	+ "|\\bclass(?!'s)\\b[^.]{0,15}\\bpaths?\\b"
+	+ "|\\bpaths? (of|in) (its|the|a) (class|tree)\\b"
+	+ "|\\bcapstone"
+)
 ## The folders whose scripts are read.
 const READ_DIRS: Array[String] = ["res://sim", "res://game", "res://tools"]
+## What the refused saves hold that a new game does not.
+const SAVED_GOLD: int = 777
+const SAVED_TICKS: int = 50
 
 
 func test_r2_no_path_code() -> void:
 	var pattern := RegEx.create_from_string("\\b(%s)\\b" % "|".join(PackedStringArray(GONE_NAMES)))
 	# A hero's path XP was read as `<hero>.ranks.<method>`.
 	var member := RegEx.create_from_string("\\.ranks\\b")
+	var words := RegEx.create_from_string(PATH_WORDS)
+	_check_words(words)
 	var found: Array[String] = []
 	var read: int = 0
 	for path: String in _scripts():
@@ -57,6 +72,9 @@ func test_r2_no_path_code() -> void:
 				found.append("%s:%d names %s" % [path, i + 1, hit.get_string()])
 			if member.search(lines[i]) != null:
 				found.append("%s:%d reads a hero's ranks" % [path, i + 1])
+			var said: RegExMatch = words.search(lines[i])
+			if said != null and not path.get_file().begins_with("test_140"):
+				found.append('%s:%d says "%s"' % [path, i + 1, said.get_string()])
 	assert_gt(read, 100, "the scripts were read")
 	assert_eq(found, [] as Array[String], "no script names the path system")
 	for path: String in GONE_FILES:
@@ -109,8 +127,18 @@ func test_r3_a_save_is_version_13() -> void:
 
 
 func test_r3_an_older_save_is_refused() -> void:
-	var good: Dictionary = _through_json(Simulation.new(3).to_save())
+	# Gold, time and a seed no new game has, so a loaded file shows.
+	var played := Simulation.new(3)
+	played.party.gold = SAVED_GOLD
+	for i: int in SAVED_TICKS:
+		played.step()
+	var good: Dictionary = _through_json(played.to_save())
 	assert_not_null(Simulation.from_save(good), "the version 13 save loads")
+	var loaded: Main = _main_on(good)
+	assert_eq(loaded.simulation.party.gold, SAVED_GOLD, "a Main loads the version 13 save")
+	assert_eq(loaded.simulation.tick, SAVED_TICKS, "at its time")
+	loaded.free()
+	_delete_saved_files()
 	for version: int in [0, 1, 9, 12, 14]:
 		var data: Dictionary = good.duplicate(true)
 		data["version"] = version
@@ -133,20 +161,49 @@ func _check_refused(data: Dictionary, what: String, named: Array) -> void:
 	assert_true(naming, "%s: a problem names it: %s" % [what, Simulation.save_problems(data)])
 	var path: String = save_path()
 	var text: String = JSON.stringify(data)
-	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
-	file.store_string(text)
-	file.close()
-	var main: Main = make_main()
-	main.save_store = SaveStore.new(path)
-	add_child(main)
+	var main: Main = _main_on(data)
 	assert_eq(main.simulation.tick, 0, "%s: a new game starts" % what)
 	assert_eq(main.simulation.party.gold, 0, "%s: with no gold" % what)
+	var seed_value: int = main.simulation.to_save()["seed"]
+	assert_eq(seed_value, Main.SIMULATION_SEED, "%s: from a new game's seed" % what)
 	assert_eq(FileAccess.get_file_as_string(path), text, "%s: the file is kept" % what)
 	main.save_now()
 	var kept: String = FileAccess.get_file_as_string(main.save_store.backup_path())
 	assert_eq(kept, text, "%s: kept as the backup once the new game saves" % what)
 	main.free()
 	_delete_saved_files()
+
+
+## Checks [param words] finds lines like those the path system left, and passes over a course
+## and a file's path.
+func _check_words(words: RegEx) -> void:
+	for line: String in [
+		"# The class and its path once one is chosen, then the statuses.",
+		'help="spend talent points (the first path, then the others)"',
+		"## The starters' path trees, measured on dev.",
+		'## "capstone_at", always null.',
+		"## A hero's path XP in each of its three paths.",
+	]:
+		assert_not_null(words.search(line), "the word scan finds: %s" % line)
+	for line: String in [
+		"## Exploring a side path, its gate's path.",
+		"## Like [SaveStore] it takes its path when created.",
+		"# A path from the base passes, and so does a game class's default path.",
+		"## The distance along the stage's path to the next room.",
+	]:
+		assert_null(words.search(line), "the word scan passes over: %s" % line)
+
+
+## A [Main] in the tree whose save file holds [param data].
+func _main_on(data: Dictionary) -> Main:
+	var path: String = save_path()
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(data))
+	file.close()
+	var main: Main = make_main()
+	main.save_store = SaveStore.new(path)
+	add_child(main)
+	return main
 
 
 ## Every script under [constant READ_DIRS]: GDScript and Python.

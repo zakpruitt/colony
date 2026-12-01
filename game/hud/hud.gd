@@ -466,7 +466,7 @@ func _tip_frame() -> void:
 	for piece: FramePiece in pieces:
 		piece.add_tips(frame_tip)
 	for frame: HeroFrameView in frames:
-		# The class and its path once one is chosen, then the statuses.
+		# The class, then the statuses.
 		frame_tip.attach(frame, frame.tip, frame.tip_title)
 	_tips_given = true
 

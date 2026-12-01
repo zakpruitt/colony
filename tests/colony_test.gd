@@ -239,17 +239,15 @@ func _check_king_sooner() -> void:
 
 ## Wins out of [constant PATH_SEEDS] against [constant PATH_FIGHT], with [param class_id]'s hero
 ## holding the nodes [TalentSpender] takes with the points of [constant PATH_PARTY_LEVEL] and
-## nothing else (no one, if [param class_id] is empty; [param path] is not read). With
-## [param standing] a hero of that class stands in place [param place].
-func _path_wins(
-	class_id: StringName, path: int, standing: StringName = &"", place: int = MAGE_PLACE
-) -> int:
-	return _path_win_seconds(class_id, path, standing, place).size()
+## nothing else (no one, if [param class_id] is empty). With [param standing] a hero of that
+## class stands in place [param place].
+func _path_wins(class_id: StringName, standing: StringName = &"", place: int = MAGE_PLACE) -> int:
+	return _path_win_seconds(class_id, standing, place).size()
 
 
 ## As [method _path_wins], the seconds each win took, in seed order.
 func _path_win_seconds(
-	class_id: StringName, _path: int, standing: StringName = &"", place: int = MAGE_PLACE
+	class_id: StringName, standing: StringName = &"", place: int = MAGE_PLACE
 ) -> Array[float]:
 	var wins: Array[float] = []
 	for seed_value: int in PATH_SEEDS:

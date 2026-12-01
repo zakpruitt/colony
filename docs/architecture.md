@@ -393,7 +393,7 @@ random streams are not saved: `Simulation.from_save(data)` makes a new simulatio
 party up the way revival does (`Arrival.from_save`), alive and full at the arrival point of its last
 stable depth, with every chamber freshly populated. The shape of the stages is not saved either: it is
 what the caller plays (`from_save(data, shape)`, flat unless told; "Winding stages", below), so a save
-of any version loads on either with the same progress.
+loads on either with the same progress.
 
 - **Refused, not guessed at.** `Simulation.save_problems(data)` lists every problem, one line naming the field;
   `from_save` returns `null` if there is any. JSON makes whole numbers floats, so a whole float is read as an

@@ -364,9 +364,9 @@ func test_r4_a_tinker_plays() -> void:
 	# A Tinker of the party's level, holding what the spender takes with its points, wins the fight
 	# the bare party never wins. The bare party is the
 	# first four: a Tinker holding no node still knows Gadget Lob, and wins it now and then.
-	var bare: int = _path_wins(&"", -1)
+	var bare: int = _path_wins(&"")
 	assert_eq(bare, 0, "the bare party never beats the %s in 90 s" % PATH_FIGHT)
-	var wins: int = _path_wins(TINKER, 0, TINKER)
+	var wins: int = _path_wins(TINKER, TINKER)
 	var spent: int = AbilityTree.points_at(PATH_PARTY_LEVEL)
 	gut.p("a Tinker with %d nodes: %d of %d" % [spent, wins, PATH_SEEDS])
 	assert_gte(wins, 3, "a Tinker with %d nodes wins it %d times of %d" % [spent, wins, PATH_SEEDS])
