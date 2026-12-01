@@ -57,7 +57,7 @@ const ROWS: Array[Array] = [
 	[&"mage_actions", "THE MAGE'S ACTIONS", 1.2, &"class", &"class"],
 	[&"cleric_actions", "THE CLERIC'S ACTIONS", 1.2, &"class", &"class"],
 	[&"witch_doctor_actions", "THE WITCH DOCTOR PLANTS ITS TOTEMS", 1.5, &"class", &"totems"],
-	[&"tinker_actions", "THE TINKER SETS DOWN ITS MACHINES", 1.5, &"class", &"machines"],
+	[&"tinker_actions", "THE TINKER: FOUR ABILITIES, EVERY NODE", 0.8, &"class", &"abilities"],
 	[&"bard_actions", "THE BARD SINGS THE PARTY ON", 1.5, &"class", &"songs"],
 	[&"ranger_actions", "THE RANGER: FOUR ABILITIES, EVERY NODE", 0.8, &"class", &"abilities"],
 	[&"ability_trees", "THE RANGER'S TALENTS TAB: A NODE TAKEN", 0.6, &"trees", &"trees"],
@@ -117,7 +117,6 @@ const CLASS_PATHS: Dictionary[StringName, int] = {
 	&"mage": 0,
 	&"cleric": 1,
 	&"bard": 0,
-	&"tinker": 0,
 	&"witch_doctor": 1,
 }
 ## How many times their health the monsters of a class's moment have, so the hero's actions are
@@ -126,9 +125,9 @@ const CLASS_TOUGHER: int = 6
 ## The same for the moment of a class of four abilities, longer still: one fight holds all four
 ## used, the last some seconds in, each with every augment.
 const TREES_TOUGHER: int = 12
-## The same for the Tinker's moment and the Witch Doctor's: its machines or totems are set down
-## one by one, the last some ten seconds in, and it must still find an enemy in its reach.
-const MACHINES_TOUGHER: int = 30
+## The same for the Witch Doctor's moment: its totems are set down one by one, the last some ten
+## seconds in, and it must still find an enemy in its reach.
+const TOTEMS_TOUGHER: int = 30
 ## In the statuses' moment, the statuses on each hero (by place in the party) and on
 ## each monster (by place in the fight; the last also takes any left over), the ability each is
 ## said to come from, and how long each lasts. The fight needs this many monsters at least.
@@ -390,10 +389,10 @@ func _steer() -> void:
 			_steered[key] = true
 			for monster: Combatant in battle.monsters:
 				var tougher: int = CLASS_TOUGHER
-				if moment() == &"ranger_actions":
+				if moment() in [&"ranger_actions", &"tinker_actions"]:
 					tougher = TREES_TOUGHER
-				elif moment() in [&"tinker_actions", &"witch_doctor_actions"]:
-					tougher = MACHINES_TOUGHER
+				elif moment() == &"witch_doctor_actions":
+					tougher = TOTEMS_TOUGHER
 				monster.max_health = monster.max_health * tougher
 				monster.health = monster.max_health
 		&"statuses":

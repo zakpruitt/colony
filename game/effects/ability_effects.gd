@@ -6,7 +6,8 @@ extends Node
 ##   monster's) colour, at most [constant MAX_NAMES] stacked over one fighter. An action is
 ##   named as its wind-up begins, a passive as it fires.
 ## - An action's wind-up lights its fighter (a pulsing glow for its length) and performs its
-##   move; a heavy blow throws a larger spark, damage to many a ring on the floor, a push
+##   move; a heavy blow throws a larger spark, damage to many a ring on the floor (none for an
+##   ability whose [SpellEffects] burst is a square, [constant SpellEffects.SQUARE]), a push
 ##   kicks dust at the feet of those the events say it landed on (its target, and whoever its
 ##   ability's other effects reached in that tick) as they slide. A heal shows the heal effect
 ##   [CombatEffects] already draws for every HEALED, and a revive stands the fallen hero up
@@ -286,8 +287,9 @@ func _used(event: SimEvent, recent: bool) -> void:
 		return
 	if not named:
 		_announce(event.source_id, ability)
+	var square: bool = SpellEffects.KINDS.get(ability.id, &"") in SpellEffects.SQUARE
 	for effect: AbilityEffect in ability.effects:
-		if effect.does == AbilityEffect.Does.DAMAGE and _many(effect):
+		if effect.does == AbilityEffect.Does.DAMAGE and _many(effect) and not square:
 			_ring(event, effect)
 			break
 	for effect: AbilityEffect in ability.effects:

@@ -1,0 +1,111 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 0
+does = 0
+multiplier = 0.4
+delay = 0.6
+repeats = 5
+every = 0.4
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 0
+does = 0
+multiplier = 0.4
+delay = 2.6
+repeats = 5
+every = 0.4
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"long_belt"
+display_name = "Long Belt"
+description = "The sentry keeps firing for five more shots."
+adds = Array[ExtResource("2")]([SubResource("effect_2")])
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 5
+does = 0
+multiplier = 0.4
+delay = 0.8
+repeats = 5
+every = 0.4
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"twin_barrels"
+display_name = "Twin Barrels"
+description = "A second barrel shoots the nearest enemy five times."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 0
+does = 4
+status = 10
+seconds = 4.0
+amount = 1.2
+delay = 0.6
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"tracer"
+display_name = "Tracer"
+description = "A tracer round marks the target to take more harm."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 1
+radius = 1.5
+does = 0
+multiplier = 1.5
+delay = 4.8
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"last_round"
+display_name = "Last Round"
+description = "The sentry ends with a blast around its target."
+needs = &"long_belt"
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 1
+radius = 1.5
+does = 4
+status = 7
+seconds = 3.0
+amount = 1.5
+delay = 0.6
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"suppress"
+display_name = "Suppress"
+description = "Its fire slows everyone near the target."
+needs = &"twin_barrels"
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[resource]
+script = ExtResource("1")
+id = &"sentry"
+display_name = "Sentry"
+description = "Sets down a small sentry that shoots the target five times."
+move = &"brace"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 11.0
+windup = 0.5
+ready_at_start = true
+aim = 0
+anywhere = true

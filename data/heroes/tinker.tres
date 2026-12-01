@@ -27,3 +27,4 @@ recruit_gold = 800
 recruit_resource = &"old_bones"
 recruit_resource_count = 30
 looks_like = &""
+abilities = Array[StringName]([&"gadget_lob", &"sentry", &"scan_beam", &"arc_welder"])

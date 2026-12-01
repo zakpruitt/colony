@@ -18,8 +18,6 @@ const STAND_IN: int = 3
 ## The hero a recruited healer stands in for in its moment (the cleric), as it goes down in a
 ## cleric's place.
 const HEALER_STAND_IN: int = 4
-## The machines the Tinker's moment waits to see arrive and strike, by their summons' ids; the
-## totems the Witch Doctor's waits to see arrive and put a status on someone (they never strike).
 ## The trees' moment: the class of four abilities whose tab it opens, the level its hero stands
 ## at, the node it takes and the seconds before the click on it and before Learn.
 const TREES_CLASS: StringName = &"ranger"
@@ -30,7 +28,8 @@ const TREES_LEARN: float = 0.4
 ## A fight of fewer monsters than this is ended in the moment of a class of four abilities, so an
 ## ability that waits for two enemies is seen.
 const TREES_MONSTERS: int = 2
-const MACHINES: Array[StringName] = [&"gun_turret", &"flame_turret", &"spark_coil", &"siege_cannon"]
+## The totems the Witch Doctor's moment waits to see arrive and put a status on someone (they never
+## strike), by their summons' ids.
 const TOTEMS: Array[StringName] = [
 	&"healing_totem", &"hex_totem", &"ward_totem", &"war_totem", &"great_totem"
 ]
@@ -209,11 +208,6 @@ func _watch_trees(moments: ShowcaseMoments, _current: StringName, event: SimEven
 		_tree_step = 2
 	var node: AbilityNode = tab.node(TREES_NODE)
 	seen = _tree_step == 2 and node != null and node.state() == AbilityNode.State.TAKEN
-
-
-## The Tinker's moment: seen once each of [constant MACHINES] has arrived and struck.
-func _watch_machines(moments: ShowcaseMoments, _current: StringName, event: SimEvent) -> void:
-	_watch_summons(moments, MACHINES, event)
 
 
 ## The Witch Doctor's moment: seen once each of [constant TOTEMS] has arrived and put a status

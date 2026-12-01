@@ -1,1 +1,1 @@
-{"category": "ui", "width": 16, "height": 16, "pivot": [8, 15], "parts": ["gun_turret", "flame_turret", "overclock", "spark_coil", "siege_cannon", "bomb", "firebomb", "chain_reaction", "concussion_charge", "powder_keg", "decoy", "bear_trap", "spring_glove", "flash_powder", "clockwork_guard"]}
+{"category": "ui", "width": 16, "height": 16, "pivot": [8, 15], "parts": ["gadget_lob", "sentry", "scan_beam", "arc_welder"]}

@@ -6,8 +6,11 @@ extends Node
 ## and shatters, a frost burst along the floor, flakes over the enemies, a spark that jumps from
 ## enemy to enemy, a column of light on whoever is healed or blessed, a beam from above, knives in
 ## a fan, flames, a violet puff of shadow, an arrow that flies and splinters, a volley loosed
-## skyward, a beast's streak to its prey and a burst of thorns. Fire reads orange, frost pale blue,
-## holy pale gold, shadow violet, arrows pale wood, the beast tawny, thorns green.
+## skyward, a beast's streak to its prey, a burst of thorns, a lobbed gadget that bursts in a
+## square, a small sentry that stands by its fighter while its shots fly, a straight beam between
+## brackets and a stream of welding sparks. Fire reads orange, frost pale blue, holy pale gold,
+## shadow violet, arrows pale wood, the beast tawny, thorns green, the Tinker's work cyan, all
+## hard lines and squares, never a ring.
 ##
 ## A flying spell leaves its caster in the wind-up's last moments (from ABILITY_STARTED), so it
 ## reaches its target as the wind-up ends; it bursts when ABILITY_USED says the spell landed, on
@@ -66,8 +69,14 @@ const KINDS: Dictionary[StringName, StringName] = {
 	&"skyward_volley": &"volley",
 	&"pounce": &"streak",
 	&"thornsnare": &"thorns",
+	&"gadget_lob": &"gadget",
+	&"sentry": &"sentry",
+	&"scan_beam": &"scan",
+	&"arc_welder": &"welder",
 }
-const FLIES: Array[StringName] = [&"fireball", &"meteor", &"ice_shard", &"arrow"]
+const FLIES: Array[StringName] = [&"fireball", &"meteor", &"ice_shard", &"arrow", &"gadget"]
+## The kinds whose bursts are squares: [AbilityEffects] starts no ring of its own for them.
+const SQUARE: Array[StringName] = [&"gadget", &"sentry", &"scan", &"welder"]
 ## The kinds that show on each fighter the spell reaches, as the events say it does.
 const REACHING: Array[StringName] = [
 	&"blizzard", &"chain_spark", &"flames", &"light_column", &"holy_beam", &"shadow"
@@ -88,6 +97,10 @@ const FAMILY_OF: Dictionary[StringName, StringName] = {
 	&"volley": &"wood",
 	&"streak": &"beast",
 	&"thorns": &"thorn",
+	&"gadget": &"gear",
+	&"sentry": &"gear",
+	&"scan": &"gear",
+	&"welder": &"gear",
 }
 ## The palette colours of each family, the one it reads as first.
 const FAMILIES: Dictionary[StringName, Array] = {
@@ -100,6 +113,7 @@ const FAMILIES: Dictionary[StringName, Array] = {
 	&"wood": [&"sand", &"tan", &"white"],
 	&"beast": [&"tawny", &"peach", &"tan"],
 	&"thorn": [&"green", &"forest", &"sand"],
+	&"gear": [&"cyan", &"white", &"steel"],
 }
 ## Seconds the longest flight takes (a meteor's a little longer), and its head's size in pixels.
 const FLIGHT: float = 0.35
@@ -113,6 +127,27 @@ const METEOR_SIDE: float = 36.0
 const LATE: float = 0.4
 ## How many arrows a volley looses.
 const VOLLEY_ARROWS: int = 5
+## Pixels a lobbed gadget rises above the straight line to its target.
+const LOB_HEIGHT: float = 14.0
+## Seconds a sentry stands as it is set down (until its first shot) and again at each shot; pixels
+## it stands in front of its fighter.
+const SENTRY_STAND: float = 0.7
+const SENTRY_SHOT_STAND: float = 0.5
+const SENTRY_AHEAD: float = 10.0
+## The sentry's squares, each its place from the floor before it (x toward its target) and colour:
+## a box with a lit eye, two feet and a barrel.
+const SENTRY_CELLS: Array[Array] = [
+	[Vector2(-2, -5), &"steel"],
+	[Vector2(0, -5), &"silver"],
+	[Vector2(2, -5), &"steel"],
+	[Vector2(-2, -3), &"steel"],
+	[Vector2(0, -3), &"cyan"],
+	[Vector2(2, -3), &"steel"],
+	[Vector2(-2, -1), &"slate"],
+	[Vector2(2, -1), &"slate"],
+	[Vector2(4, -4), &"steel"],
+	[Vector2(6, -4), &"steel"],
+]
 
 var _world: World
 var _simulation: Simulation
@@ -208,6 +243,9 @@ func _on_sim_event(event: SimEvent) -> void:
 					_reaching[_key(event.source_id, event.ability_id)] = []
 				else:
 					_land(event, KINDS[event.ability_id])
+		SimEvent.Kind.EFFECT_LANDED:
+			if fresh and event.radius <= 0.0:
+				_landed_later(event)
 		SimEvent.Kind.HIT, SimEvent.Kind.HEALED:
 			if fresh and _credit != null:
 				_reach(event.source_id, _credit.ability_id, event.target_id)
@@ -342,6 +380,8 @@ func _fly(flight: Flight, delta: float) -> void:
 	var at: Vector2 = flight.start.lerp(to, s)
 	if flight.kind == &"fireball":
 		at.y -= 6.0 * sin(PI * s)  # a little arc
+	elif flight.kind == &"gadget":
+		at.y -= LOB_HEIGHT * sin(PI * s)
 	flight.head.age = 0.0
 	flight.head.start(at)
 	_trail(flight, at)
@@ -379,6 +419,10 @@ func _shape_head(flight: Flight) -> void:
 			head.shape = FxParticle.Shape.SQUARE
 			head.color = Palette.color(&"white")
 			head.size = 2
+		&"gadget":
+			head.shape = FxParticle.Shape.SQUARE
+			head.color = Palette.color(&"cyan")
+			head.size = 3
 
 
 ## Drops trail squares along the head's path since the last frame.
@@ -398,7 +442,7 @@ func _trail(flight: Flight, at: Vector2) -> void:
 		bit.color = Palette.color(color_name)
 		bit.size = 3 if flight.kind == &"meteor" else 2
 		bit.life = _rng.randf_range(0.12, 0.22)
-		if flight.kind != &"ice_shard" and flight.kind != &"arrow":
+		if not flight.kind in [&"ice_shard", &"arrow", &"gadget"]:
 			bit.velocity = Vector2(_rng.randf_range(-8.0, 8.0), _rng.randf_range(-24.0, -8.0))
 		bit.start(flight.trail_from.lerp(at, float(i + 1) / (count + 1)))
 		flight.bits.append(bit)
@@ -432,6 +476,14 @@ func _land(event: SimEvent, kind: StringName) -> void:
 			_streak(event.source_id, event.target_id)
 		&"thorns":
 			_thorn_burst(event.target_id)
+		&"gadget":
+			_square_burst(event.target_id)
+		&"sentry":
+			_sentry(event.source_id, event.target_id, SENTRY_STAND)
+		&"scan":
+			_scan(event.source_id, event.target_id)
+		&"welder":
+			_arc(event.source_id, event.target_id)
 
 
 ## A burst of [param count] fire squares from the target's chest and a flash of [param flash].
@@ -575,6 +627,150 @@ func _thorn_burst(id: int) -> void:
 		bit.floor_y = feet.y
 		bit.life = _rng.randf_range(0.35, 0.55)
 		bit.start(feet + Vector2(side * 4.0, 0))
+
+
+## A later landing of one fighter's ability on a single fighter: a sentry's shot (the sentry
+## standing again for it) or a welder's sparks.
+func _landed_later(event: SimEvent) -> void:
+	var user: CharacterSprite = _world.character(event.source_id)
+	if user == null:
+		return
+	var at := Vector2(event.x * World.TILE, user.position.y - AIM_HEIGHT)
+	match KINDS.get(event.ability_id, &""):
+		&"sentry":
+			var muzzle: Vector2 = _sentry(event.source_id, -1, SENTRY_SHOT_STAND, at.x)
+			_dashes(&"sentry", muzzle, at + Vector2(0, 6), 0.12)
+			_flash(&"sentry", at + Vector2(0, 6), &"white", 3)
+		&"welder":
+			_sparks(&"welder", at, 5)
+
+
+## A square burst on fighter [param id]: a square of cyan that grows out from its chest, and a
+## white square at its heart.
+func _square_burst(id: int) -> void:
+	var target: CharacterSprite = _world.character(id)
+	if target == null:
+		return
+	var at: Vector2 = target.position + Vector2(0, -AIM_HEIGHT)
+	var core: FxParticle = _particle(&"gadget")
+	if core != null:
+		core.color = Palette.color(&"white")
+		core.size = 5
+		core.life = 0.14
+		core.start(at)
+	for side: int in 4:  # each side a row of squares moving out with it, so the square stays one
+		for step: int in 5:
+			var along: float = lerpf(-2.0, 2.0, step / 4.0)
+			var offset := Vector2(along, 2.0) if side < 2 else Vector2(2.0, along)
+			if side % 2 == 1:
+				offset = -offset
+			var bit: FxParticle = _particle(&"gadget")
+			if bit == null:
+				return
+			bit.color = Palette.color(&"cyan" if step % 2 == 0 else &"white")
+			bit.velocity = offset * 22.0
+			bit.life = 0.32
+			bit.start(at + offset)
+	_sparks(&"gadget", at, 6)
+
+
+## A small sentry, a box of squares with its barrel out, standing on the floor in front of fighter
+## [param id] toward fighter [param target] (or the place [param toward], in pixels) for
+## [param seconds]; the muzzle's place.
+func _sentry(id: int, target: int, seconds: float, toward: float = NAN) -> Vector2:
+	var user: CharacterSprite = _world.character(id)
+	if user == null:
+		return Vector2.ZERO
+	var aim: CharacterSprite = _world.character(target)
+	if aim != null:
+		toward = aim.position.x
+	var facing: float = 1.0 if is_nan(toward) or toward >= user.position.x else -1.0
+	var feet: Vector2 = user.position + Vector2(SENTRY_AHEAD * facing, 0.0)
+	for cell: Array in SENTRY_CELLS:
+		var bit: FxParticle = _particle(&"sentry")
+		if bit == null:
+			break
+		var color_name: StringName = cell[1]
+		var place: Vector2 = cell[0]
+		bit.color = Palette.color(color_name)
+		bit.size = 2
+		bit.life = seconds
+		bit.start(feet + place * Vector2(facing, 1.0))
+	return feet + Vector2(7.0 * facing, -4.0)
+
+
+## A straight beam from fighter [param from]'s hand to fighter [param to], and brackets at the four
+## corners round the one it scans.
+func _scan(from: int, to: int) -> void:
+	var user: CharacterSprite = _world.character(from)
+	var target: CharacterSprite = _world.character(to)
+	if user == null or target == null:
+		return
+	var at: Vector2 = target.position + Vector2(0, -AIM_HEIGHT)
+	var facing: float = signf(at.x - user.position.x) if at.x != user.position.x else 1.0
+	var hand: Vector2 = user.position + Vector2(5.0 * facing, -AIM_HEIGHT)
+	_dashes(&"scan", hand, Vector2(at.x, hand.y), 0.3)
+	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		var tip: Vector2 = at + corner * Vector2(6.0, 8.0)
+		for leg: Vector2 in [
+			Vector2.ZERO, Vector2(-corner.x * 2.0, 0), Vector2(0, -corner.y * 2.0)
+		]:
+			var bit: FxParticle = _particle(&"scan")
+			if bit == null:
+				return
+			bit.color = Palette.color(&"cyan")
+			bit.life = 0.5
+			bit.start(tip + leg)
+
+
+## The welder's arc: a hard zig-zag of squares from fighter [param from]'s torch to fighter
+## [param to], and sparks where it bites.
+func _arc(from: int, to: int) -> void:
+	var user: CharacterSprite = _world.character(from)
+	var target: CharacterSprite = _world.character(to)
+	if user == null or target == null:
+		return
+	var at: Vector2 = target.position + Vector2(0, -AIM_HEIGHT)
+	var facing: float = signf(at.x - user.position.x) if at.x != user.position.x else 1.0
+	var torch: Vector2 = user.position + Vector2(5.0 * facing, -AIM_HEIGHT + 2.0)
+	var steps: int = clampi(ceili(torch.distance_to(at) / 6.0), 2, 16)
+	var last: Vector2 = torch
+	for i: int in steps:
+		var next: Vector2 = torch.lerp(at, float(i + 1) / steps)
+		if i < steps - 1:
+			next.y += 3.0 if i % 2 == 0 else -3.0
+		_dashes(&"welder", last, next, 0.16)
+		last = next
+	_sparks(&"welder", at, 8)
+
+
+## A line of single squares of [param kind] from [param from] to [param to], one every two
+## pixels, every third white, for [param seconds].
+func _dashes(kind: StringName, from: Vector2, to: Vector2, seconds: float) -> void:
+	var steps: int = clampi(ceili(from.distance_to(to) / 2.0), 1, 60)
+	for i: int in steps + 1:
+		var bit: FxParticle = _particle(kind)
+		if bit == null:
+			return
+		bit.color = Palette.color(&"white" if i % 3 == 0 else &"cyan")
+		bit.life = seconds
+		bit.start(from.lerp(to, float(i) / steps).round())
+
+
+## [param count] sparks of [param kind] spraying up from [param at] and falling.
+func _sparks(kind: StringName, at: Vector2, count: int) -> void:
+	var colors: Array = FAMILIES[&"gear"]
+	for i: int in count:
+		var bit: FxParticle = _particle(kind)
+		if bit == null:
+			return
+		var color_name: StringName = colors[i % colors.size()]
+		bit.color = Palette.color(color_name)
+		bit.velocity = Vector2(_rng.randf_range(-50.0, 50.0), -_rng.randf_range(30.0, 80.0))
+		bit.gravity = 320.0
+		bit.floor_y = at.y + AIM_HEIGHT
+		bit.life = _rng.randf_range(0.25, 0.45)
+		bit.start(at)
 
 
 ## A ring of frost that spreads both ways along the floor from the target.
