@@ -102,6 +102,10 @@ clear, does the hound's leap read, does anything of the old style still stand ou
   `clay_colossus_moves.gd`, with their `.uid`
 - `game/entities/monsters/monster_frames.gd`, `monster_life.gd` (only for what Interfaces allows)
 - `tests/acceptance/test_150_the_claypits_monsters.gd`, and its `.uid`
+- `tests/acceptance/test_148_the_rest_of_mossy_hollows_monsters.gd` (only its R2's "no monster outside
+  this list has a script", which breaks with every area: it becomes "every monster with a script has
+  a Deepglow sheet and every monster without one has none", and its `SCRIPTED` list is left as the
+  five of Mossy Hollow)
 - Tests that pin the parts, pixels, colours, body plan or bounds of one of the four, or use one as "a
   monster on the old rig", may follow; that last kind moves to a monster of the same body plan still
   on the rig (the skeleton for a figure with a head, the crystal beetle for one on legs):
