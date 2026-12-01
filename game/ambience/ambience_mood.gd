@@ -14,17 +14,9 @@ const STEPS: int = 3
 ## Each ring's strength is its share of the radius raised to this, so the core is bright and
 ## the outer ring faint: the pool has no hard rim.
 const RING_POWER: float = 1.5
-## Per stratum, in [constant LabyrinthTiles.STRATA] order (loam, clay, stone, deep): the palette
-## colour the darkness leans toward, and how much of it there is (1 is unlit). Loam is warm,
-## clay warmer, stone cold and darker, deep an eerie teal.
-const AMBIENT_HUE: Array[StringName] = [&"tan", &"orange", &"steel", &"cyan"]
-## The deep is lifted so its dark monsters still read outside the party's light.
-const AMBIENT_LEVEL: Array[float] = [0.34, 0.33, 0.36, 0.46]
-## How much of the hue goes into the ambient colour, the rest being grey.
-const AMBIENT_SATURATION: Array[float] = [0.45, 0.6, 0.5, 0.55]
-## Per stratum, the palette colour torchlight leans toward, and how far.
-const LIGHT_HUE: Array[StringName] = [&"amber", &"orange", &"sand", &"cyan"]
-const LIGHT_SATURATION: Array[float] = [0.7, 0.75, 0.45, 0.55]
+## The light everything has with no lamp near it, the same in every stratum: dark and without a
+## hue of its own, so an area's colour comes from its cave and its lamps.
+const AMBIENT: Color = Color(0.34, 0.34, 0.37)
 ## Daylight seeping into the first rows of earth under the surface: how many pixels down each
 ## band of it reaches, and how much light it adds.
 const DAYLIGHT_DEPTHS: Array[float] = [12.0, 28.0, 48.0]
@@ -34,12 +26,12 @@ const DAYLIGHT_LEVELS: Array[float] = [0.35, 0.2, 0.1]
 ## the lit shape is the chamber's shape and no ring is drawn over solid rock.
 const EDGE_EXPOSURE: float = 0.35
 const EARTH_EXPOSURE: float = 0.0
-## Per stratum, how much brighter solid earth is than open space where no lamp reaches, so the
-## earth reads as a mass and tunnels as voids, and chamber outlines stay readable in the dark
-## strata, whose earth and back wall are nearly black (scaled by how little lamplight reaches).
-const EARTH_LIFT: Array[float] = [0.12, 0.12, 0.24, 0.2]
-## Per stratum, the palette colour of the warm glow added near lamps (see glow.gdshader).
-const GLOW_HUE: Array[StringName] = [&"orange", &"orange", &"amber", &"cyan"]
+## Per stratum, how much brighter solid earth is than open space where no lamp reaches (scaled
+## by how little lamplight reaches). None: the back wall is lighter than the rock, so a room
+## reads as a pocket in it without lifting the earth.
+const EARTH_LIFT: Array[float] = [0.0, 0.0, 0.0, 0.0]
+## The area whose colours each stratum wears, in LabyrinthTiles.STRATA order.
+const AREA_OF_BAND: Array[StringName] = [&"mossy_hollow", &"claypits", &"old_crypt", &"ember_deep"]
 ## The level height in world pixels.
 const LEVEL_PIXELS: float = Labyrinth.LEVEL_HEIGHT * LabyrinthView.TILE
 
@@ -60,12 +52,8 @@ static func ambient_color(depth: int) -> Color:
 
 
 ## The ambient light of stratum [param index] (0 loam, 1 clay, 2 stone, 3 deep).
-static func band_ambient(index: int) -> Color:
-	var level: float = AMBIENT_LEVEL[index]
-	var grey := Color(level, level, level)
-	var tone: Color = Palette.color(AMBIENT_HUE[index])
-	var hue := Color(tone.r * level, tone.g * level, tone.b * level)
-	return grey.lerp(hue, AMBIENT_SATURATION[index])
+static func band_ambient(_index: int) -> Color:
+	return AMBIENT
 
 
 ## The colour of torchlight at [param depth], at full strength.
@@ -73,9 +61,16 @@ static func light_tint(depth: int) -> Color:
 	return band_tint(band(depth))
 
 
-## The colour of torchlight in stratum [param index], at full strength.
+## The colour of torchlight in stratum [param index], at full strength: the light of the area
+## whose colours it wears.
 static func band_tint(index: int) -> Color:
-	return Color.WHITE.lerp(Palette.color(LIGHT_HUE[index]), LIGHT_SATURATION[index])
+	return Deepglow.of_area(AREA_OF_BAND[index]).colour
+
+
+## The colour of the glow added near a flame in stratum [param index] (see glow.gdshader): the
+## first glow colour of the area whose colours it wears.
+static func band_glow(index: int) -> Color:
+	return Deepglow.flora(AREA_OF_BAND[index])[0]
 
 
 ## How much of a light reaches [param distance] pixels from it: all of it within [param core]

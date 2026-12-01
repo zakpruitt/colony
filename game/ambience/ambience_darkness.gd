@@ -3,7 +3,7 @@ extends Node2D
 ## The darkness over the labyrinth: one rectangle covering the view, drawn over
 ## the world and the characters, that multiplies everything under it by the light at each pixel
 ## (darkness.gdshader). Its child LampGlow covers the same rectangle just after it and adds a
-## share of the lamps' light back (glow.gdshader), so a dark back wall near a torch turns warm.
+## share of the lamps' light back (glow.gdshader), so a back wall near a torch takes its glow.
 ## It is handed the lights in view each frame; it chooses and sorts them again, and redraws, only
 ## when the view or the lights' places change, and otherwise only passes on their flicker.
 ## Its child Veil covers the same rectangle over the glow and everything that shines there, and
@@ -82,8 +82,8 @@ func _init() -> void:
 	_darkness.set_shader_parameter(&"earth_lift", lifts)
 	_darkness.set_shader_parameter(&"ring_power", AmbienceMood.RING_POWER)
 	var tints: Array[Vector4] = []
-	for hue: StringName in AmbienceMood.GLOW_HUE:
-		var tint: Color = Palette.color(hue)
+	for stratum: int in LabyrinthTiles.STRATA.size():
+		var tint: Color = AmbienceMood.band_glow(stratum)
 		tints.append(Vector4(tint.r, tint.g, tint.b, 1.0))
 	_glow.set_shader_parameter(&"glow_tint", tints)
 	var depths: Array[float] = AmbienceMood.DAYLIGHT_DEPTHS

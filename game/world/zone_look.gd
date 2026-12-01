@@ -52,11 +52,6 @@ func cut() -> RoomCut:
 	return RoomCut.new(CUTS[band])
 
 
-## The palette colour the area's lamplight leans toward.
-func light_hue() -> StringName:
-	return AmbienceMood.LIGHT_HUE[band]
-
-
 ## The share of the area's ambient light this stage keeps: 1 on stage 1, a little less on each
 ## stage after, never below 1 - [constant MOST_DIM].
 func dim() -> float:

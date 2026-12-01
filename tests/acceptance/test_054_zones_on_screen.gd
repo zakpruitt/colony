@@ -442,9 +442,9 @@ func _journey_stays_dark(titles: Array[String], area: StringName, label: String)
 func test_r5_its_own_place() -> void:
 	var ids: Array[StringName] = Content.area_ids()
 	assert_eq(ids.size(), 4, "four areas")
-	var lights: Dictionary[StringName, bool] = {}
+	var lights: Dictionary[Color, bool] = {}
 	for id: StringName in ids:
-		lights[ZoneLook.of(id, 1).light_hue()] = true
+		lights[AmbienceMood.band_tint(ZoneLook.of(id, 1).band)] = true
 	assert_eq(lights.size(), 4, "every area's light differs")
 	for id: StringName in ids:
 		var first: Color = ZoneLook.of(id, 1).ambient()
@@ -452,11 +452,11 @@ func test_r5_its_own_place() -> void:
 		var within: float = _distance(first, sixth)
 		assert_gt(within, 0.0, "%s: stage 6 is a little different" % id)
 		assert_lt(sixth.get_luminance(), first.get_luminance(), "%s: and darker" % id)
+		# The dark itself has no hue of its own: an area differs by its cave and its light.
 		for other: StringName in ids:
-			if other == id:
-				continue
-			var between: float = _distance(first, ZoneLook.of(other, 1).ambient())
-			assert_lt(within, between, "%s 1 and 6 are nearer than %s and %s" % [id, id, other])
+			assert_eq(
+				first, ZoneLook.of(other, 1).ambient(), "%s and %s: the same dark" % [id, other]
+			)
 	# Drawn so: each area's stage is drawn with its own earth, measured from the tiles the view
 	# draws, and its darkness takes its look.
 	var earths: Array[Color] = []
@@ -468,8 +468,11 @@ func test_r5_its_own_place() -> void:
 		add_child_autofree(view)
 		view.set_focus(Vector2(60, view.labyrinth.level(1).floor_y))
 		var earth: Color = _drawn_colour(view.visuals_at(Vector2i(60, 1))[0])
+		# The earth is near black in every area, so it differs by being the area's own colour.
+		var own: Color = Deepglow.ramp(id)[1]
+		assert_lt(_distance(earth, own), 0.02, "%s: its earth is in its cave colour" % id)
 		for other: Color in earths:
-			assert_gt(_distance(earth, other), 0.1, "%s: its earth looks unlike the others" % id)
+			assert_ne(earth.to_rgba32(), other.to_rgba32(), "%s: its earth unlike the others" % id)
 		earths.append(earth)
 		var lit: Color = AmbienceMood.light_at(
 			Vector2(5, 5), [] as Array[AmbienceLight], 1.0, view.zone_look()
