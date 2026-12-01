@@ -381,18 +381,15 @@ func test_r7_upgrades_are_saved() -> void:
 	loaded.step()
 	assert_almost_eq(absf(loaded.expedition.x - x), 0.3 * 1.4, EPSILON, "travel bonus comes back")
 
-	# A version 1 save loads with every rank 0.
+	# A save whose upgrades are left out loads with every rank 0.
 	var old: Dictionary = data.duplicate(true)
-	old["version"] = 1
-	old.erase("upgrades")
+	old["upgrades"] = {}
 	var from_old: Simulation = Simulation.from_save(old)
-	assert_not_null(from_old, "version 1 loads: %s" % Simulation.save_problems(old))
+	assert_not_null(from_old, "no ranks loads: %s" % Simulation.save_problems(old))
 	if from_old != null:
 		for row: Array in UPGRADES:
 			assert_eq(from_old.upgrades.rank(row[0] as StringName), 0)
 		assert_false(from_old.upgrades.any())
-	var upgraded: int = Simulation.upgrade_save(old)["version"]
-	assert_eq(upgraded, Simulation.SAVE_VERSION, "through the upgrade steps")
 
 	# Bad ranks are refused by name; unknown extra keys are not.
 	var cases: Array = [

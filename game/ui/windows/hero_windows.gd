@@ -177,21 +177,11 @@ func _set_heights(height: float) -> void:
 		made.set_body_height(height)
 
 
-## Brings every open window up to date with the simulation. The HUD calls it every frame. While
-## the world catches up, every tree drops what it was playing for the events before.
+## Brings every open window up to date with the simulation. The HUD calls it every frame.
 func advance(delta: float) -> void:
-	var settling: bool = _catching_up()
 	for shown: HeroWindow in _all:
-		if settling and shown.talents != null:
-			shown.talents.tree_view().stop()
 		if shown.is_open():
 			shown.advance(delta)
-
-
-## True while the world catches up on a stall: nothing plays for the events it brings.
-func _catching_up() -> bool:
-	var moment: UiMoment = _ui.moment if _ui != null else null
-	return moment != null and moment.world != null and moment.world.catching_up()
 
 
 ## The window showing hero [param hero_id], or null.
@@ -314,9 +304,7 @@ func open_ids() -> Array[int]:
 
 
 ## Marks a gain the world just reported, through the layer's [UiMoment]: a node taken bursts on
-## its open tree, the line into it lights and a banner names it (a capstone lights its whole path
-## and its banner says the path is mastered); a path ranking up bursts its rank and sweeps its
-## bar, with a banner when the rank opens a tier or is the top; a paragon point spent bursts
+## its open tab and a banner names it ([method _on_node_taken]); a paragon point spent bursts
 ## its medallion, with a banner every tenth rank; a microskill learned gets a banner, and a burst on
 ## its card while the hero's window is open on Skills. Nothing starts for an event that may not
 ## animate: the windows show the end state all the same.
@@ -330,8 +318,6 @@ func _on_sim_event(event: SimEvent) -> void:
 	match event.kind:
 		SimEvent.Kind.TALENT_TAKEN:
 			_on_taken(event, moment)
-		SimEvent.Kind.PATH_RANKED:
-			_on_ranked(event, moment)
 		SimEvent.Kind.PARAGON_SPENT:
 			_on_paragon(event, moment)
 		SimEvent.Kind.MICROSKILL_LEARNED:
@@ -346,48 +332,18 @@ func flash_paragon(hero_id: int, index: int) -> void:
 		shown.points.flash_paragon(index)
 
 
-## The tooltip of hero [param hero_id]'s frame, the one place it is
-## built: [code]Click for details[/code], with the class and the path that names it before it once
-## it holds a node ([code]Knight, Berserker: click for details[/code]), and between them the
-## hero's statuses with their seconds left, [param statuses].
-static func frame_tip(hero: Hero, statuses: String = "") -> String:
-	var named: bool = hero != null and HeroTalentsTab.path_index(hero) >= 0
-	var titled: String = HeroTalentsTab.title(hero) if named else ""
+## The tooltip of [param _hero]'s frame, the one place it is built: [code]Click for details[/code],
+## after the hero's statuses with their seconds left, [param statuses], when it has any.
+static func frame_tip(_hero: Hero, statuses: String = "") -> String:
 	if statuses.is_empty():
-		if titled.is_empty():
-			return HeroFrameView.CLICK_TIP
-		return "%s: %s" % [titled, UiFormat.lower_first(HeroFrameView.CLICK_TIP)]
-	var said: String = statuses if titled.is_empty() else "%s: %s" % [titled, statuses]
-	return "%s. %s" % [said, HeroFrameView.CLICK_TIP]
+		return HeroFrameView.CLICK_TIP
+	return "%s. %s" % [statuses, HeroFrameView.CLICK_TIP]
 
 
 func _on_taken(event: SimEvent, moment: UiMoment) -> void:
 	var hero: Hero = _simulation.party.hero(event.source_id)
-	if hero != null and not hero.def().abilities.is_empty():
+	if hero != null:
 		_on_node_taken(hero, event, moment)
-		return
-	var ability: AbilityDef = Content.ability(event.ability_id)
-	var tree: TalentTreeDef = Content.talent_tree(hero.class_id) if hero != null else null
-	if ability == null or tree == null:
-		return
-	var path: int = tree.path_of(event.ability_id)
-	var last_tier: int = TalentTreeDef.TIERS[TalentTreeDef.TIERS.size() - 1]
-	var mastered: bool = tree.tier_of(event.ability_id) == last_tier
-	var shown: HeroWindow = _showing(event.source_id, HeroWindow.Page.TALENTS)
-	if shown != null and shown.talents != null and moment.may_start(event):
-		var view: TalentTreeView = shown.talents.tree_view()
-		shown.advance(0.0)  # the node owned before it bursts
-		var node: TalentNode = view.node(event.ability_id)
-		if node != null:
-			moment.burst(node.slot, event)
-		if mastered:
-			view.sweep(path)
-		else:
-			view.light(event.ability_id)
-	var headline: String = "%s learned %s" % [hero.def().display_name, ability.display_name]
-	if mastered:
-		headline = "%s masters %s" % [hero.def().display_name, tree.path(path).display_name]
-	moment.announce(event.ability_id, headline, first_sentence(ability.description), event)
 
 
 ## A node of a class of four abilities taken: on the hero's open tab it bursts, and a banner
@@ -410,59 +366,6 @@ func _on_node_taken(hero: Hero, event: SimEvent, moment: UiMoment) -> void:
 	)
 	var picture: StringName = AbilityTree.ability_of(event.ability_id)
 	moment.announce(picture, headline, first_sentence(said), event)
-
-
-## A path ranked up: on the hero's open tree its rank bursts and its bar fills and starts again;
-## a rank that opens a tier gets a banner naming the nodes it opens, and so does the top rank.
-func _on_ranked(event: SimEvent, moment: UiMoment) -> void:
-	var hero: Hero = _simulation.party.hero(event.source_id)
-	var tree: TalentTreeDef = Content.talent_tree(hero.class_id) if hero != null else null
-	if tree == null or tree.path(event.target_id) == null:
-		return
-	var shown: HeroWindow = _showing(event.source_id, HeroWindow.Page.TALENTS)
-	if shown != null and shown.talents != null and moment.may_start(event):
-		var banners: Array[PathBanner] = shown.talents.tree_view().banners
-		# One win can rank several paths, each with its own event: every bar whose rank went up
-		# sweeps from the share it showed, started before the window reads the hero once.
-		for each: PathBanner in banners:
-			var now: int = hero.ranks.rank(each.index, tree)
-			if each.shown_rank() >= 0 and each.shown_rank() < now:
-				each.rank_bar.sweep()
-		shown.advance(0.0)
-		moment.burst(banners[event.target_id].rank_label, event)
-	var who: String = hero.def().display_name
-	var named: String = tree.path(event.target_id).display_name
-	var opens: Array[StringName] = opened_by(tree, event.target_id, event.amount)
-	if not opens.is_empty():
-		var names: Array[String] = []
-		for id: StringName in opens:
-			names.append(Content.ability(id).display_name)
-		moment.announce(
-			opens[0],
-			"%s: %s rank %d" % [who, named, event.amount],
-			"%s can be learned now" % " and ".join(PackedStringArray(names)),
-			event
-		)
-	if event.amount >= tree.rank_xp.size():
-		var path_nodes: Array[StringName] = tree.path(event.target_id).nodes
-		moment.announce(
-			path_nodes[path_nodes.size() - 1],
-			"%s: %s at its top rank" % [who, named],
-			"Every node of %s is open." % named,
-			event
-		)
-
-
-## The nodes of path [param path] of [param tree] that rank [param rank] opens: those of the tier
-## whose rank it is, in path order; none for a rank that opens no tier.
-static func opened_by(tree: TalentTreeDef, path: int, rank: int) -> Array[StringName]:
-	var found: Array[StringName] = []
-	if rank <= 0 or tree.path(path) == null:
-		return found
-	for id: StringName in tree.path(path).nodes:
-		if tree.rank_needed(id) == rank:
-			found.append(id)
-	return found
 
 
 func _on_paragon(event: SimEvent, moment: UiMoment) -> void:

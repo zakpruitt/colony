@@ -44,22 +44,35 @@ func _played() -> Simulation:
 	return sim
 
 
-## Valid save data, written by hand: two heroes, last stable depth 3.
+## Valid save data, written by hand: two heroes, last stable depth 3, every later field at what a
+## game that never used it holds.
 func _valid() -> Dictionary:
 	return {
-		"version": 1,
+		"version": Simulation.SAVE_VERSION,
 		"seed": 99,
 		"tick": 5000,
 		"gold": 321,
 		"heroes":
 		[
-			{"class": "knight", "level": 4, "xp": 300},
-			{"class": "mage", "level": 2, "xp": 60},
+			{"class": "knight", "level": 4, "xp": 300, "talents": [], "used": [], "paragon": {}},
+			{"class": "mage", "level": 2, "xp": 60, "talents": [], "used": [], "paragon": {}},
 		],
 		"last_stable_depth": 3,
 		"deepest_depth": 4,
 		"target_depth": 4,
 		"auto_push": false,
+		"upgrades": {},
+		"auto_buy": false,
+		"pace": "steady",
+		"guardian_order": "challenge",
+		"side_paths": "explore",
+		"area": "mossy_hollow",
+		"areas": {},
+		"open_areas": ["mossy_hollow"],
+		"resources": {},
+		"guardians_beaten": [],
+		"bench": [],
+		"artifacts": [],
 	}
 
 
@@ -165,7 +178,6 @@ func test_r1_progress_is_plain_data() -> void:
 					"xp": hero.xp,
 					"talents": saved.get("talents"),
 					"used": saved.get("used"),
-					"paths": saved.get("paths"),  # spec 110: the path XP, tested there
 					"paragon": saved.get("paragon"),
 				}
 			)
@@ -296,7 +308,7 @@ func test_r4_bad_data_is_refused() -> void:
 		listed[field] = [1]
 		cases.append([field, listed])
 	var cases_by_value: Array = [
-		["version", "version", 13],
+		["version", "version", 14],
 		["class", "heroes", [{"class": "bard", "level": 1, "xp": 0}]],
 		["level", "heroes", [{"class": "knight", "level": 0, "xp": 0}]],
 		["xp", "heroes", [{"class": "knight", "level": 1, "xp": -5}]],
@@ -331,44 +343,6 @@ func test_r4_bad_data_is_refused() -> void:
 		assert_false(problems.is_empty(), "%s refused: %s" % [field, data])
 		assert_true(_any_names(problems, field), "a problem names %s: %s" % [field, problems])
 		assert_null(Simulation.from_save(data), "no simulation from %s" % [data])
-	assert_engine_error_count(0)
-	assert_push_error_count(0)
-
-
-func test_r5_upgrade_is_a_pass_through() -> void:
-	# Spec 016 raised the version to 2, spec 022 to 3, spec 029 to 4, spec 035 to 5, spec 049
-	# to 6, spec 051 to 7, spec 052 to 8, spec 096 to 9, spec 109 to 10, spec 110 to 11 and spec
-	# 112 to 12; their own tests cover those steps.
-	assert_eq(Simulation.SAVE_VERSION, 12)
-	var data: Dictionary = _valid()
-	data["version"] = 12
-	data["bench"] = []
-	data["artifacts"] = []
-	data["side_paths"] = "explore"
-	data["resources"] = {}
-	data["guardians_beaten"] = []
-	data["area"] = "mossy_hollow"
-	data["areas"] = {}
-	data["open_areas"] = ["mossy_hollow"]
-	data["upgrades"] = {}
-	data["auto_buy"] = false
-	data["pace"] = "steady"
-	data["guardian_order"] = "challenge"
-	for saved: Dictionary in data["heroes"]:
-		saved["talents"] = []
-		saved["used"] = []
-		saved["paths"] = [0, 0, 0]
-		saved["paragon"] = {}
-	var current: Dictionary = data.duplicate(true)
-	assert_eq(Simulation.upgrade_save(data), current, "the current version is unchanged")
-	assert_eq(data, current, "and the input is not touched")
-	var parsed: Dictionary = _through_json(current)
-	assert_eq(Simulation.upgrade_save(parsed), parsed, "the same after JSON")
-	for version: int in [0, 13]:
-		var other: Dictionary = _valid()
-		other["version"] = version
-		assert_null(Simulation.from_save(other), "version %d refused" % version)
-		assert_true(_any_names(Simulation.save_problems(other), "version"))
 	assert_engine_error_count(0)
 	assert_push_error_count(0)
 

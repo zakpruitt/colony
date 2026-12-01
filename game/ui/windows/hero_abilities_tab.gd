@@ -293,7 +293,7 @@ func _card(node_id: StringName) -> UiTip.Card:
 	if ability != null:
 		made.picture_id = node_id
 		made.title = ability.display_name
-		made.kind = HeroTalentsTab.kind_text(node_id)
+		made.kind = kind_text(node_id)
 		made.body = ability.description
 	else:
 		var augment: AugmentDef = AbilityTree.augment_of(node_id)
@@ -344,6 +344,22 @@ static func node_name(node_id: StringName) -> String:
 	return augment.display_name if augment != null else String(node_id)
 
 
+## Ability [param ability_id]'s kind in words: [code]Action, every 8 s[/code] or
+## [code]Passive[/code].
+static func kind_text(ability_id: StringName) -> String:
+	var ability: AbilityDef = Content.ability(ability_id)
+	if ability == null:
+		return ""
+	if ability.is_action():
+		return "Action, every %s s" % HeroWindow.tiles(ability.cooldown)
+	return "Passive"
+
+
+## [param hero]'s title on its window, its frame's tooltip and its roster card: its class.
+static func title(hero: Hero) -> String:
+	return hero.def().display_name
+
+
 # --- Building ------------------------------------------------------------------
 
 
@@ -360,8 +376,8 @@ func _build_columns(hero: Hero) -> void:
 		var ability: AbilityDef = Content.ability(ability_id)
 		var x: float = i * (wide + COLUMN_GAP)
 		var inner: float = wide - PAD * 2.0
-		var title: String = ability.display_name if ability != null else String(ability_id)
-		var made := AbilityNode.new(ability_id, title, true, inner, fill)
+		var named: String = ability.display_name if ability != null else String(ability_id)
+		var made := AbilityNode.new(ability_id, named, true, inner, fill)
 		made.position = Vector2(x + PAD, top + PAD)
 		made.clicked.connect(press_node)
 		add_child(made)

@@ -8,12 +8,6 @@ extends "res://tests/support/hud_fixture.gd"
 
 const SEED: int = 51
 const CLASSES: Array[StringName] = [&"knight", &"rogue", &"mage", &"cleric"]
-## What spec 029 charged for training rank r + 1: base * growth ^ r, by training.
-const OLD_PRICES: Dictionary = {
-	"power": [40, 1.35],
-	"toughness": [35, 1.35],
-	"quickness": [45, 1.5],
-}
 # --- Helpers -------------------------------------------------------------------
 
 
@@ -45,40 +39,16 @@ func _take(sim: Simulation, hero: Hero, node: StringName) -> Array[SimEvent]:
 	return sim.drain_events()
 
 
-## A version 6 save of a fresh party, heroes at [param levels], with spec 029's training
-## [param training] for each hero (a dictionary of training id to rank).
-func _version_6(levels: Array[int], training: Array[Dictionary], gold: int) -> Dictionary:
-	var heroes: Array = []
+## A save of a fresh party, heroes at [param levels] with nothing spent, the party holding
+## [param gold].
+func _saved_at(levels: Array[int], gold: int) -> Dictionary:
+	var data: Dictionary = Simulation.new(SEED).to_save()
+	data["gold"] = gold
 	for i: int in CLASSES.size():
-		(
-			heroes
-			. append(
-				{
-					"class": String(CLASSES[i]),
-					"level": levels[i],
-					"xp": Hero.xp_for_level(levels[i]),
-					"training": training[i],
-				}
-			)
-		)
-	return {
-		"version": 6,
-		"seed": SEED,
-		"tick": 0,
-		"gold": gold,
-		"heroes": heroes,
-		"last_stable_depth": 1,
-		"deepest_depth": 1,
-		"target_depth": 1,
-		"auto_push": true,
-		"upgrades": {},
-		"auto_buy": false,
-		"pace": "steady",
-		"guardian_order": "challenge",
-		"area": "mossy_hollow",
-		"areas": {},
-		"open_areas": ["mossy_hollow"],
-	}
+		var saved: Dictionary = (data["heroes"] as Array)[i]
+		saved["level"] = levels[i]
+		saved["xp"] = Hero.xp_for_level(levels[i])
+	return data
 
 
 func _any_names(problems: PackedStringArray, field: String) -> bool:
@@ -381,55 +351,31 @@ func test_r7_fresh_start() -> void:
 
 
 func test_r8_gold_training_is_gone() -> void:
-	var training: Array[Dictionary] = [
-		{"power": 3, "toughness": 2, "quickness": 1}, {"power": 1}, {}, {"quickness": 4}
-	]
-	var paid: int = 0
-	for ranks: Dictionary in training:
-		for id: String in ranks:
-			var price: Array = OLD_PRICES[id]
-			var rank: int = ranks[id]
-			for r: int in rank:
-				var base: int = price[0]
-				var growth: float = price[1]
-				paid += roundi(base * pow(growth, r))
-	assert_eq(paid, 167 + 82 + 45 + 40 + 45 + 68 + 101 + 152, "what spec 029 charged")
+	# Bringing a version 6 save's training forward as gold went with every older save (spec 140);
+	# what a saved hero's level earns is kept.
 	var levels: Array[int] = [32, 9, 1, 14]
 	var talent_points: Array[int] = [23, 8, 0, 13]
 	var paragon_points: Array[int] = [8, 0, 0, 0]
-	var data: Dictionary = _version_6(levels, training, 123)
+	var data: Dictionary = _saved_at(levels, 123)
 	var parsed: Dictionary = JSON.parse_string(JSON.stringify(data))
-	assert_eq(Simulation.save_problems(parsed), PackedStringArray(), "a version 6 save loads")
+	assert_eq(Simulation.save_problems(parsed), PackedStringArray(), "the save loads")
 	var loaded: Simulation = Simulation.from_save(parsed)
 	assert_not_null(loaded)
 	if loaded == null:
 		return
-	assert_eq(loaded.party.gold, 123 + paid, "the gold given back exactly")
+	assert_eq(loaded.party.gold, 123, "the gold as saved")
 	for i: int in levels.size():
 		var hero: Hero = loaded.party.heroes[i]
 		assert_eq(hero.talents(), [] as Array[StringName], "%s: no nodes" % hero.class_id)
 		assert_eq(hero.talent_points(), talent_points[i], "%s: points unspent" % hero.class_id)
 		assert_eq(hero.paragon_points(), paragon_points[i], "%s: paragon" % hero.class_id)
 		for stat: int in TrainingDef.Stat.values():
-			assert_eq(hero.paragon_rank(stat as TrainingDef.Stat), 0, "no ranks carried over")
+			assert_eq(hero.paragon_rank(stat as TrainingDef.Stat), 0, "no ranks")
 		var def: HeroClassDef = hero.def()
 		var health: int = def.max_health + def.health_per_level * (levels[i] - 1)
 		assert_eq(hero.max_health(), health, "%s: no training in its numbers" % hero.class_id)
-	var saved: Dictionary = loaded.to_save()
-	var version: int = saved["version"]
-	assert_eq(
-		version,
-		Simulation.SAVE_VERSION,
-		"saved again at the current version (7 when spec 051 landed)"
-	)
-	for saved_hero: Dictionary in saved["heroes"]:
-		assert_false(saved_hero.has("training"), "with no training")
-	# A version 6 training rank that cannot be read is refused by name, not refunded.
-	var broken: Dictionary = _version_6(levels, training, 0)
-	broken["heroes"][1]["training"] = {"power": 99}
-	assert_true(_any_names(Simulation.save_problems(broken), "heroes[1].training"), "refused")
-	broken["heroes"][1]["training"] = {"luck": 1}
-	assert_true(_any_names(Simulation.save_problems(broken), "heroes[1].training"), "refused")
+	for saved_hero: Dictionary in loaded.to_save()["heroes"]:
+		assert_false(saved_hero.has("training"), "saved with no training")
 
 
 # --- R9 ------------------------------------------------------------------------

@@ -8,9 +8,8 @@ extends Node
 ## bought, a microskill learned, a quest done (with its reward), passed by or sprung (with
 ## the microskill it needed), a gate opened or passed for want of its microskill and what a
 ## cache paid ([SidePathWords]), a class's artifact found, a hero recruited and a hero gone down
-## in another's place, an order changed, a talent point gained, a path taken up and
-## mastered, a path's rank that opens a tier or is its top, and the first of each resource
-## gathered. The
+## in another's place, an order changed, a talent point gained, a node taken, and the first of
+## each resource gathered. The
 ## newest line shows in the ticker just above the party frames
 ## for [constant TICKER_SECONDS], then fades through the palette and goes; events too old to
 ## animate ([method World.is_recent]) are written but not shown there. The list of lines is on
@@ -236,8 +235,6 @@ func _sentence(event: SimEvent) -> String:
 			sentence = _resource_sentence(event)
 		SimEvent.Kind.TALENT_POINT_GAINED, SimEvent.Kind.TALENT_TAKEN:
 			sentence = _talent_sentence(event)
-		SimEvent.Kind.PATH_RANKED:
-			sentence = _rank_sentence(event)
 		SimEvent.Kind.ARTIFACT_FOUND, SimEvent.Kind.HERO_RECRUITED, SimEvent.Kind.HERO_FIELDED:
 			sentence = _roster_sentence(event)
 	return sentence
@@ -269,20 +266,6 @@ func _roster_sentence(event: SimEvent) -> String:
 	return "The %s goes down in the %s's place" % [hero.def().display_name, left.def().display_name]
 
 
-## The sentence for a path reaching a rank that opens a tier, or its top rank
-## ([code]The Knight's Guardian reached rank 5[/code]); "" for any other rank.
-func _rank_sentence(event: SimEvent) -> String:
-	var hero: Hero = _simulation.party.hero(event.source_id)
-	var tree: TalentTreeDef = Content.talent_tree(hero.class_id) if hero != null else null
-	if tree == null or tree.path(event.target_id) == null:
-		return ""
-	var opens: bool = event.amount > 0 and tree.tier_ranks.has(event.amount)
-	if not opens and event.amount < tree.rank_xp.size():
-		return ""
-	var named: String = tree.path(event.target_id).display_name
-	return "The %s's %s reached rank %d" % [hero.def().display_name, named, event.amount]
-
-
 ## The sentence for the first of a resource the party gathers: "First glowcaps, from
 ## Mossy Hollow"; "" for any after it.
 func _resource_sentence(event: SimEvent) -> String:
@@ -297,10 +280,8 @@ func _resource_sentence(event: SimEvent) -> String:
 	return "First %s, from %s" % [ResourceIcon.plural(id), from]
 
 
-## The sentence for a talent point gained ([code]The Knight has a talent point to spend[/code]),
-## a path's tier-1 node taken ([code]The Knight takes up the Guardian path[/code]) or its capstone
-## ([code]The Knight mastered Guardian[/code]), read from the event alone; "" for any other node
-## taken. Every node of a class of four abilities is told ([method _node_sentence]).
+## The sentence for a talent point gained ([code]The Knight has a talent point to spend[/code])
+## or a node taken ([method _node_sentence]), read from the event alone.
 func _talent_sentence(event: SimEvent) -> String:
 	var hero: Hero = _simulation.party.hero(event.source_id)
 	if hero == null:
@@ -308,24 +289,7 @@ func _talent_sentence(event: SimEvent) -> String:
 	var who: String = hero.def().display_name
 	if event.kind == SimEvent.Kind.TALENT_POINT_GAINED:
 		return "The %s has a talent point to spend" % who
-	if not hero.def().abilities.is_empty():
-		return _node_sentence(who, event.ability_id)
-	return _path_sentence(who, hero, event.ability_id)
-
-
-## The sentence for path node [param node_id] taken by [param hero], whom [param who] names: its
-## path's tier-1 node or its capstone; "" for any other.
-static func _path_sentence(who: String, hero: Hero, node_id: StringName) -> String:
-	var tree: TalentTreeDef = Content.talent_tree(hero.class_id)
-	if tree == null or not tree.has_node(node_id):
-		return ""
-	var path_name: String = tree.path(tree.path_of(node_id)).display_name
-	var tier: int = tree.tier_of(node_id)
-	if tier == TalentTreeDef.TIERS[TalentTreeDef.TIERS.size() - 1]:
-		return "The %s mastered %s" % [who, path_name]
-	if tier != 1:
-		return ""
-	return "The %s takes up the %s path" % [who, path_name]
+	return _node_sentence(who, event.ability_id)
 
 
 ## The sentence for node [param node_id] taken by the hero [param who] names, for a class of four

@@ -462,7 +462,6 @@ func test_r2_every_node_has_its_words() -> void:
 func test_r3_the_old_ranger_is_gone() -> void:
 	for id: StringName in OLD_IDS:
 		assert_null(Content.ability(id), "%s is no ability" % id)
-	assert_null(Content.talent_tree(RANGER), "the Ranger has no talent tree")
 	assert_false(path_class_ids().has(RANGER), "nor paths")
 	assert_true(tree_class_ids().has(RANGER), "it has four abilities")
 	var summons: Dictionary[StringName, bool] = {}
@@ -762,7 +761,7 @@ func test_r7_the_words_say_nodes_not_paths() -> void:
 	assert_eq(shown.title, "Ranger", "the window's title")
 	said.append(shown.title)
 	said.append(shown.class_label.text)
-	said.append(HeroTalentsTab.title(ranger))
+	said.append(HeroAbilitiesTab.title(ranger))
 	said.append(RosterCard.tip_text(ranger))
 	for line: String in said:
 		var lower: String = line.to_lower()

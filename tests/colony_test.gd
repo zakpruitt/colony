@@ -336,7 +336,7 @@ func _play_and_count(
 		if cheapest != &"":
 			sim.buy_upgrade(cheapest)
 		if path >= 0:
-			TalentSpender.spend(sim, path)
+			TalentSpender.spend(sim)
 		sim.step()
 		for e: SimEvent in sim.drain_events():
 			if e.kind == SimEvent.Kind.TALENT_TAKEN:
@@ -398,10 +398,6 @@ func _full_party(standing: StringName = &"", place: int = MAGE_PLACE) -> Simulat
 		for node: StringName in _every_node(StringName(class_text)):
 			names.append(String(node))
 		saved["talents"] = names
-		var tree: TalentTreeDef = _tree(StringName(class_text))
-		if tree != null:
-			var top: int = tree.rank_xp[tree.rank_xp.size() - 1]
-			saved["paths"] = [top, top, top]  # the rank that opens every tier
 	data["upgrades"] = FULL_UPGRADES.duplicate()
 	for field: String in ["last_stable_depth", "deepest_depth", "target_depth"]:
 		data[field] = FULL_STAGE
@@ -599,11 +595,6 @@ static func run_ticks(sim: Simulation, ticks: int) -> Array[SimEvent]:
 		sim.step()
 		events.append_array(sim.drain_events())
 	return events
-
-
-## The talent tree of [param class_id].
-static func _tree(class_id: StringName) -> TalentTreeDef:
-	return Content.talent_tree(class_id)
 
 
 ## Sets [param hero] to [param level] by hand, its xp at that level's start and its health full.

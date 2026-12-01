@@ -8,6 +8,8 @@ extends Control
 ## UI pixels between two cards, and between a card's picture and its words.
 const CARD_GAP: float = 10.0
 const PICTURE_GAP: float = 6.0
+## The colour of anything dimmed on a hero window: readable, but plainly not in play.
+const DIM: StringName = &"steel"
 
 ## The cards, in the class's order.
 var cards: Array[Card] = []
@@ -153,7 +155,7 @@ class Card:
 		level_label.visible = not has
 		var low: float = level_label.position.y + level_label.size.y if not has else slot.size.y
 		size = Vector2(_words_x + _width, maxf(bottom, low))
-		var dim: StringName = TalentNode.DIM
+		var dim: StringName = DIM
 		WindowText.set_colour(name_label, &"white" if has else dim)
 		WindowText.set_colour(text_label, &"silver" if has else dim)
 		WindowText.set_colour(answers_label, &"green" if has else dim)

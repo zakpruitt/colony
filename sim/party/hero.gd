@@ -3,19 +3,14 @@ extends RefCounted
 ## One member of the party: its class, level, XP, the health it carries between
 ## fights, its talents and its paragon points. Its fighting numbers come from its
 ## [HeroClassDef], times the party's camp upgrades, times its paragon points; it fights with
-## the abilities of its talents. A hero whose class lists abilities
-## ([member HeroClassDef.abilities]) takes its class's nodes and earns its points by [AbilityTree],
-## and fights with its loadout; any other by its class's talent tree.
+## the abilities of its talents: it takes its class's nodes ([member HeroClassDef.abilities]) and
+## earns its points by [AbilityTree], and fights with its loadout.
 
 ## XP per level step: reaching level n takes (n - 1) * (_XP_STEP * n - _XP_DISCOUNT) in total.
 const _XP_STEP: int = 25
 ## XP taken off each level step: the first levels come quickly, and the late ones cost nearly
 ## the full step.
 const _XP_DISCOUNT: int = 30
-## Talent points a hero can earn: enough to take every node of its tree.
-const TALENT_POINTS: int = 15
-## A talent point comes at every level divisible by this.
-const TALENT_EVERY: int = 2
 
 var id: int
 var class_id: StringName
@@ -28,22 +23,20 @@ var upgrades: Upgrades
 ## in it. Each [method combatant] shares this very list, so a use in a fight is remembered after
 ## it (a tie between ready actions goes to the least recent). Change it in place, never replace it.
 var used: Array[StringName] = []
-## This hero's XP in each of its class's paths, and so their ranks; kept through a fresh start.
-var ranks: PathRanks = PathRanks.new()
 ## Counts every change to the nodes taken, so a view can tell its words are stale without copying
 ## [method talents] each frame.
 var talents_changed: int = 0
 
 var _def: HeroClassDef
-## The talent tree nodes this hero has taken, in the order taken.
+## The nodes this hero has taken, in the order taken.
 var _talents: Array[StringName] = []
 ## The paragon points this hero has spent, by [enum TrainingDef.Stat]; stats with none left out.
 var _paragon: Dictionary[int, int] = {}
 ## The factor of each stat in [member _paragon], worked out as its points change.
 var _paragon_factors: Dictionary[int, float] = {}
-## What a hero whose class lists abilities fights with ([method AbilityTree.loadout]), worked out
-## again only when [member talents_changed] moves past [member _loadout_at]: an augmented ability
-## is a new resource each time it is built.
+## What this hero fights with ([method AbilityTree.loadout]), worked out again only when
+## [member talents_changed] moves past [member _loadout_at]: an augmented ability is a new resource
+## each time it is built.
 var _loadout: Array[AbilityDef] = []
 var _loadout_at: int = -1
 
@@ -110,9 +103,7 @@ func has_microskill(skill_id: StringName) -> bool:
 
 ## A battle combatant for this hero, with the hero's id and current health, the party's
 ## upgrades and the hero's paragon points in its damage, healing power, maximum health and
-## attack speed, and the abilities of its talents in [method TalentTreeDef.fight_order]: a fighter
-## tries its actions in that order, so a capstone is not starved by tier 1 in fights of a few
-## seconds. A hero whose class lists abilities fights with its loadout instead.
+## attack speed, fighting with its loadout.
 func combatant() -> Combatant:
 	var c: Combatant = Combatant.from_hero(_def, level, id)
 	var power: float = (
@@ -125,16 +116,7 @@ func combatant() -> Combatant:
 	var quickness: float = paragon_multiplier(TrainingDef.Stat.QUICKNESS)
 	if quickness != 1.0:
 		c.attack_interval_ticks = Combatant.seconds_to_ticks(_def.attack_interval / quickness)
-	if _lists_abilities():
-		c.abilities.append_array(_held_loadout())
-		c.used = used
-		return c
-	var tree: TalentTreeDef = Content.talent_tree(class_id) if not _talents.is_empty() else null
-	if tree != null:
-		for ability_id: StringName in tree.fight_order(_talents):
-			var ability: AbilityDef = Content.ability(ability_id)
-			if ability != null:
-				c.abilities.append(ability)
+	c.abilities.append_array(_held_loadout())
 	c.used = used
 	return c
 
@@ -152,19 +134,10 @@ func talent_points() -> int:
 	return maxi(TalentRules.points_at(_def, level) - _talents.size(), 0)
 
 
-## True if this hero has an unspent talent point and [param ability_id] is a node of its tree
-## that is open now ([method TalentTreeDef.open_nodes]) and that its path's rank opens
-## ([method TalentTreeDef.rank_needed]). For a class that lists abilities: a point and
-## [param ability_id] in [method AbilityTree.open].
+## True if this hero has an unspent talent point and [param ability_id] is in
+## [method AbilityTree.open].
 func can_take(ability_id: StringName) -> bool:
-	if _lists_abilities():
-		return talent_points() > 0 and AbilityTree.open(_def, _talents).has(ability_id)
-	var tree: TalentTreeDef = Content.talent_tree(class_id)
-	if talent_points() <= 0 or tree == null:
-		return false
-	if ranks.rank(tree.path_of(ability_id), tree) < tree.rank_needed(ability_id):
-		return false
-	return tree.open_nodes(_talents).has(ability_id)
+	return talent_points() > 0 and AbilityTree.open(_def, _talents).has(ability_id)
 
 
 ## Takes node [param ability_id] if [method can_take] allows it. Returns true if it did.
@@ -183,7 +156,7 @@ func set_talents(taken: Array[StringName]) -> void:
 	used.assign(used.filter(func(ability_id: StringName) -> bool: return _holds(ability_id)))
 
 
-## Gives back every node: each talent point is unspent. The paths keep their XP and ranks.
+## Gives back every node: each talent point is unspent.
 func reset_talents() -> void:
 	_talents.clear()
 	talents_changed += 1
@@ -233,15 +206,13 @@ func has_grown() -> bool:
 	return not _talents.is_empty() or not _paragon.is_empty()
 
 
-## True if this hero's class lists abilities, so its nodes are [AbilityTree]'s.
-func _lists_abilities() -> bool:
-	return not _def.abilities.is_empty()
-
-
-## True if this hero may have used action [param ability_id]: one of its nodes, or for a class that
-## lists abilities, its first ability.
+## True if this hero may have used action [param ability_id]: one of its nodes, or its class's
+## first ability.
 func _holds(ability_id: StringName) -> bool:
-	return _talents.has(ability_id) or (_lists_abilities() and _def.abilities[0] == ability_id)
+	return (
+		_talents.has(ability_id)
+		or (not _def.abilities.is_empty() and _def.abilities[0] == ability_id)
+	)
 
 
 ## The loadout of the nodes held now, worked out again only after they changed.

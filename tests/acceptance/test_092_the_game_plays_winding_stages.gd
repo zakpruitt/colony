@@ -46,7 +46,7 @@ func _draws_ladders(view: LabyrinthView, level: LabyrinthLevel) -> bool:
 	return true
 
 
-## A version 9 save with something in every part of the progress: gold, levels, talents, an
+## A save with something in every part of the progress: gold, levels, talents, an
 ## upgrade, a resource, orders, and two areas with their safe and furthest stages.
 func _full_save() -> Dictionary:
 	var sim := Simulation.new(7)
@@ -74,28 +74,41 @@ func _full_save() -> Dictionary:
 	var data: Dictionary = sim.to_save()
 	var version: int = data["version"]
 	var safe: int = data["last_stable_depth"]
-	assert_eq(version, 12, "the save is version 12")
+	assert_eq(version, 13, "the save is version 13")
 	assert_eq(safe, 2, "the safe stage is one past the first")
 	assert_false((data["areas"] as Dictionary).is_empty(), "it has been in two areas")
 	return _through_json(data)
 
 
-## A version 1 save, written by hand: two heroes, last stable depth 3.
+## A save written by hand: two heroes, last stable depth 3, every later field at what a game
+## that never used it holds.
 func _first_save() -> Dictionary:
 	return {
-		"version": 1,
+		"version": 13,
 		"seed": 99,
 		"tick": 5000,
 		"gold": 321,
 		"heroes":
 		[
-			{"class": "knight", "level": 4, "xp": 300},
-			{"class": "mage", "level": 2, "xp": 60},
+			{"class": "knight", "level": 4, "xp": 300, "talents": [], "used": [], "paragon": {}},
+			{"class": "mage", "level": 2, "xp": 60, "talents": [], "used": [], "paragon": {}},
 		],
 		"last_stable_depth": 3,
 		"deepest_depth": 4,
 		"target_depth": 4,
 		"auto_push": false,
+		"upgrades": {},
+		"auto_buy": false,
+		"pace": "steady",
+		"guardian_order": "challenge",
+		"side_paths": "explore",
+		"area": "mossy_hollow",
+		"areas": {},
+		"open_areas": ["mossy_hollow"],
+		"resources": {},
+		"guardians_beaten": [],
+		"bench": [],
+		"artifacts": [],
 	}
 
 
@@ -159,7 +172,7 @@ func test_r1_a_new_game_is_winding() -> void:
 
 func test_r2_a_save_comes_back_winding_with_its_progress() -> void:
 	var saves: Dictionary[String, Dictionary] = {
-		"version 9": _full_save(), "version 1": _first_save()
+		"a full save": _full_save(), "a first save": _first_save()
 	}
 	for what: String in saves:
 		var data: Dictionary = saves[what]
@@ -173,7 +186,7 @@ func test_r2_a_save_comes_back_winding_with_its_progress() -> void:
 		var kept: Dictionary = sim.to_save()
 		var wanted: Dictionary = flat.to_save()
 		var version: int = kept["version"]
-		assert_eq(version, 12, "%s: the save's version stays 12" % what)
+		assert_eq(version, 13, "%s: the save's version stays 13" % what)
 		assert_eq(kept.keys(), wanted.keys(), "%s: nothing is added to the save" % what)
 		for key: String in wanted:
 			var loaded: String = JSON.stringify(kept[key])

@@ -20,7 +20,6 @@ enum Kind {
 	QUESTS,
 	AREAS,
 	ABILITIES,
-	TALENTS,
 	RESOURCES,
 	GATES,
 }
@@ -29,7 +28,7 @@ const DATA_DIR: String = "res://data"
 const ABILITIES_DIR: String = "res://data/abilities"
 
 ## One row a kind, in [enum Kind] order. A definition is found by its [method ContentDef.key]; a
-## second definition with a key already taken is refused, so a class has one talent tree.
+## second definition with a key already taken is refused.
 ## Areas come before resources, whose order they decide.
 const KINDS: Array[Dictionary] = [
 	{"folder": "heroes", "def": preload("res://sim/defs/hero_class_def.gd"), "order": Order.BY_ID},
@@ -52,11 +51,6 @@ const KINDS: Array[Dictionary] = [
 	{"folder": "quests", "def": preload("res://sim/defs/quest_def.gd"), "order": Order.BY_ID},
 	{"folder": "areas", "def": preload("res://sim/defs/area_def.gd"), "order": Order.BY_ORDER},
 	{"folder": "abilities", "def": preload("res://sim/defs/ability_def.gd"), "order": Order.BY_ID},
-	{
-		"folder": "talents",
-		"def": preload("res://sim/defs/talent_tree_def.gd"),
-		"order": Order.BY_ID
-	},
 	{
 		"folder": "resources",
 		"def": preload("res://sim/defs/resource_def.gd"),
@@ -150,11 +144,6 @@ static func ability(id: StringName) -> AbilityDef:
 ## Every ability id, sorted.
 static func ability_ids() -> Array[StringName]:
 	return _ids_of(Kind.ABILITIES)
-
-
-## The talent tree of hero class [param class_id], or null if it has none.
-static func talent_tree(class_id: StringName) -> TalentTreeDef:
-	return _find(Kind.TALENTS, class_id)
 
 
 ## The resource with this id, or null if there is none.

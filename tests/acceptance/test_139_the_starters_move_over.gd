@@ -206,7 +206,6 @@ func _check_names_whole(main: Main, hero: Hero, room: Vector2i) -> void:
 func test_r3_the_paths_are_gone() -> void:
 	var wanted: Array[StringName] = []
 	for class_id: StringName in Content.hero_class_ids():
-		assert_null(Content.talent_tree(class_id), "the %s has no talent tree" % class_id)
 		var def: HeroClassDef = Content.hero_class(class_id)
 		assert_eq(def.abilities.size(), HeroClassDef.ABILITIES, "the %s has four" % class_id)
 		wanted.append_array(def.abilities)
@@ -704,7 +703,7 @@ func test_r7_no_words_of_paths() -> void:
 		assert_eq(shown.title, named, "the window's title")
 		for label: Label in _shown_labels(shown):
 			said.append(label.text)
-		said.append(HeroTalentsTab.title(hero))
+		said.append(HeroAbilitiesTab.title(hero))
 		said.append(RosterCard.tip_text(hero))
 		shown.close()
 	for line: String in said:

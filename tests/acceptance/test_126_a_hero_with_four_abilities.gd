@@ -171,35 +171,7 @@ func test_r4_a_point_a_level_then_paragon() -> void:
 
 # --- R5 ------------------------------------------------------------------------
 
-
-func test_r5_no_path_ranks() -> void:
-	var sim: Simulation = _four_game(1)
-	raise_party(sim, 6)
-	var hero: Hero = _four(sim)
-	hero.set_talents([SECOND, THIRD] as Array[StringName])
-	# Every class has four abilities now: no hero of the party ranks a path.
-	for each: Hero in sim.party.heroes:
-		assert_false(each.def().abilities.is_empty(), "%s: four abilities" % each.class_id)
-	var used: Dictionary[StringName, int] = {}
-	var ranked: Array[SimEvent] = []
-	var won: Array[int] = [0]
-	var collect: Callable = func() -> bool:
-		for event: SimEvent in sim.drain_events():
-			if event.kind == SimEvent.Kind.ABILITY_USED and event.source_id == hero.id:
-				var so_far: int = used.get(event.ability_id, 0)
-				used[event.ability_id] = so_far + 1
-			elif event.kind == SimEvent.Kind.PATH_RANKED:
-				ranked.append(event)
-			elif event.kind == SimEvent.Kind.ENCOUNTER_ENDED and event.flag:
-				won[0] += 1
-		return won[0] >= 3
-	assert_true(step_until(sim, collect, LIMIT_TICKS_5_MIN), "three fights won")
-	assert_true(used.has(FIRST) or used.has(SECOND) or used.has(THIRD), "it used its abilities")
-	assert_eq(ranked.size(), 0, "no PATH_RANKED for any hero")
-	for each: Hero in sim.party.heroes:
-		for index: int in TalentTreeDef.PATH_COUNT:
-			assert_eq(each.ranks.xp(index), 0, "%s: no path XP in path %d" % [each.class_id, index])
-
+# R5's path ranks went with the path system (spec 140): no hero has any to gain.
 
 # --- R6 ------------------------------------------------------------------------
 

@@ -232,7 +232,7 @@ func test_r2_the_four_and_the_bench() -> void:
 		assert_eq(
 			card.picture.texture_normal, HeroPortrait.of(hero.def().look()), "%s picture" % what
 		)
-		assert_eq(card.title_label.text, HeroTalentsTab.title(hero), "%s title" % what)
+		assert_eq(card.title_label.text, HeroAbilitiesTab.title(hero), "%s title" % what)
 		assert_string_contains(card.title_label.text, hero.def().display_name, "%s class" % what)
 		assert_eq(card.level_label.text, "Level %d" % hero.level, "%s level" % what)
 		assert_eq(card.camp_label.is_visible_in_tree(), card.benched, "%s: At Camp" % what)
@@ -244,7 +244,7 @@ func test_r2_the_four_and_the_bench() -> void:
 	knight.set_talents([&"skyfall"] as Array[StringName])
 	_frame(main)
 	var knight_card: RosterCard = _card_of(tab.field_cards, KNIGHT)
-	assert_eq(knight_card.title_label.text, HeroTalentsTab.title(knight), "the title follows")
+	assert_eq(knight_card.title_label.text, HeroAbilitiesTab.title(knight), "the title follows")
 	assert_eq(knight_card.title_label.text, "Knight", "the class alone")
 	# The tooltip.
 	var tip: String = _tip_on(main, knight_card.title_label)

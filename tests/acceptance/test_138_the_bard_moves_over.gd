@@ -338,10 +338,8 @@ func test_r3_the_old_bard_is_gone() -> void:
 	if crescendo != null:
 		assert_eq(crescendo.augments.size(), AbilityDef.AUGMENTS, "the new one, with augments")
 		assert_eq(int(crescendo.aim), AbilityDef.Aim.NEAREST_ENEMY, "aimed at the nearest enemy")
-	assert_null(Content.talent_tree(BARD), "the Bard has no talent tree")
 	assert_false(path_class_ids().has(BARD), "nor paths")
 	assert_true(tree_class_ids().has(BARD), "it has four abilities")
-	assert_false(PathColours.COLOURS.has(BARD), "nor path colours")
 	# No file of the game names one of them.
 	var named: Array[String] = []
 	var files: Dictionary[String, String] = {}
@@ -761,7 +759,7 @@ func test_r7_the_words_say_nodes_not_paths() -> void:
 	assert_eq(shown.title, "Bard", "the window's title")
 	said.append(shown.title)
 	said.append(shown.class_label.text)
-	said.append(HeroTalentsTab.title(bard))
+	said.append(HeroAbilitiesTab.title(bard))
 	said.append(RosterCard.tip_text(bard))
 	for line: String in said:
 		var lower: String = line.to_lower()

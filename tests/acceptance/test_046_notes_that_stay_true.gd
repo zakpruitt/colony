@@ -9,6 +9,8 @@ extends "res://tests/support/hud_fixture.gd"
 
 const SEED: int = 41
 const GUARDIAN_DEPTH: int = 5
+## A level well past the last talent point: the rogue raised to it has paragon points to spend.
+const PARAGON_LEVEL: int = 31
 const DEEP: int = 7
 const SAFE: int = 4
 const RICH: int = 1_000_000
@@ -164,7 +166,7 @@ func test_r3_click_does_what_was_aimed() -> void:
 	_sim.party.gold = RICH
 	# Spec 051: training spends a paragon point, which a level past 14 brings.
 	var rogue: Hero = _sim.party.heroes[1]
-	rogue.gain_xp(Hero.xp_for_level(Hero.TALENT_POINTS * Hero.TALENT_EVERY + 1) - rogue.xp)
+	rogue.gain_xp(Hero.xp_for_level(PARAGON_LEVEL) - rogue.xp)
 	_spend_talents(rogue)
 	assert_true(_guardian_wipe(GUARDIAN_DEPTH), "the party loses to the guardian")
 	var shown: Array[String] = _note().suggestions()

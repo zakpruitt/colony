@@ -247,10 +247,9 @@ func test_r2_the_order_is_an_order() -> void:
 # --- R3 ------------------------------------------------------------------------
 
 
-## R3: the round trip of both values; a version 8 save loads at Explore; a bad value is refused
-## by name.
+## R3: the round trip of both values; a bad value is refused by name.
 func test_r3_the_order_is_saved() -> void:
-	assert_eq(Simulation.SAVE_VERSION, 12, "the save's version")
+	assert_eq(Simulation.SAVE_VERSION, 13, "the save's version")
 	assert_eq(PartyOrders.SIDE_PATHS_SAVED, SAVED, "the names the save writes")
 	var pressing: Dictionary = {}
 	for order: Expedition.SidePaths in [EXPLORE, PRESS_ON]:
@@ -259,7 +258,7 @@ func test_r3_the_order_is_saved() -> void:
 		run_ticks(sim, 5)
 		var data: Dictionary = _through_json(sim.to_save())
 		var version: int = data["version"]
-		assert_eq(version, 12, "%s: saved as version 12" % SAVED[order])
+		assert_eq(version, 13, "%s: saved as version 13" % SAVED[order])
 		assert_eq(str(data.get("side_paths")), SAVED[order], "%s: by name" % SAVED[order])
 		assert_eq(Simulation.save_problems(data).size(), 0, "%s: sound" % SAVED[order])
 		var loaded: Simulation = Simulation.from_save(data)
@@ -267,25 +266,6 @@ func test_r3_the_order_is_saved() -> void:
 		if loaded != null:
 			assert_eq(loaded.expedition.side_paths, order, "%s: it comes back" % SAVED[order])
 		pressing = data
-
-	# Older saves have no such order: they load at Explore.
-	for version: int in [8, 4]:
-		var old: Dictionary = pressing.duplicate(true)
-		old["version"] = version
-		old.erase("side_paths")
-		if version < 5:
-			old.erase("pace")
-			old.erase("guardian_order")
-		var problems: PackedStringArray = Simulation.save_problems(old)
-		assert_eq(problems.size(), 0, "version %d is sound: %s" % [version, problems])
-		var upgraded: Dictionary = Simulation.upgrade_save(old)
-		var reached: int = upgraded["version"]
-		assert_eq(reached, 12, "version %d comes up to 12" % version)
-		assert_eq(str(upgraded.get("side_paths")), "explore", "version %d: at Explore" % version)
-		var old_loaded: Simulation = Simulation.from_save(old)
-		assert_not_null(old_loaded, "version %d loads" % version)
-		if old_loaded != null:
-			assert_eq(old_loaded.expedition.side_paths, EXPLORE, "version %d explores" % version)
 
 	# Any other value is refused, the field named.
 	for bad_value: Variant in [null, 1, "walk", "Explore", "press on", true, [], {}]:

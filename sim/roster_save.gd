@@ -1,7 +1,7 @@
 class_name RosterSave
 extends RefCounted
-## The colony's heroes in the save (the bench and the artifacts found from version 12), kept apart
-## from [Simulation] as [AreaSave] and [ResourceSave] are.
+## The colony's heroes in the save (the four going down, the bench and the artifacts found), kept
+## apart from [Simulation] as [AreaSave] and [ResourceSave] are.
 ##
 ## [code]heroes[/code] lists the heroes going down in formation order and [code]bench[/code] the
 ## benched heroes in id order, each saved alike (class, level, XP and what [TalentSave] keeps).
@@ -61,14 +61,6 @@ static func check(problems: PackedStringArray, data: Dictionary) -> void:
 	var seen: Dictionary[String, bool] = {}
 	_check_classes(problems, listed, "heroes", found, seen)
 	_check_classes(problems, benched, "bench", found, seen)
-
-
-## Version 11 had no bench: version 12 gives the colony an empty one, and no artifact found.
-static func upgrade_11_to_12(data: Dictionary) -> Dictionary:
-	data["version"] = 12
-	data["bench"] = []
-	data["artifacts"] = []
-	return data
 
 
 static func _written(heroes: Array[Hero]) -> Array:

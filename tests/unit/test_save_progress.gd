@@ -2,22 +2,49 @@ extends ColonyTest
 ## Unit tests for loading saved progress (Simulation.from_save, save_problems).
 
 
+## A save written by hand: three heroes with nothing spent, every later field at what a game that
+## never used it holds.
 func _valid() -> Dictionary:
+	var heroes: Array = []
+	for hero: Array in [["cleric", 3, 150], ["knight", 1, 10], ["rogue", 2, 50]]:
+		var paragon: Dictionary = {}
+		for training_id: StringName in Content.training_ids():
+			paragon[String(training_id)] = 0
+		(
+			heroes
+			. append(
+				{
+					"class": hero[0],
+					"level": hero[1],
+					"xp": hero[2],
+					"talents": [],
+					"used": [],
+					"paragon": paragon,
+				}
+			)
+		)
 	return {
-		"version": 1,
+		"version": Simulation.SAVE_VERSION,
 		"seed": 5,
 		"tick": 1200,
 		"gold": 40,
-		"heroes":
-		[
-			{"class": "cleric", "level": 3, "xp": 150},
-			{"class": "knight", "level": 1, "xp": 10},
-			{"class": "rogue", "level": 2, "xp": 50},
-		],
+		"heroes": heroes,
 		"last_stable_depth": 2,
 		"deepest_depth": 3,
 		"target_depth": 3,
 		"auto_push": true,
+		"upgrades": {},
+		"auto_buy": false,
+		"pace": "steady",
+		"guardian_order": "challenge",
+		"side_paths": "explore",
+		"area": "mossy_hollow",
+		"areas": {},
+		"open_areas": ["mossy_hollow"],
+		"resources": {},
+		"guardians_beaten": [],
+		"bench": [],
+		"artifacts": [],
 	}
 
 
@@ -59,8 +86,8 @@ func test_heroes_come_back_in_order_with_fresh_ids() -> void:
 
 func test_problems_name_the_hero() -> void:
 	var data: Dictionary = _valid()
-	var heroes: Array = data["heroes"]
-	heroes[2] = {"class": "rogue", "level": 0, "xp": 50}
+	var rogue: Dictionary = (data["heroes"] as Array)[2]
+	rogue["level"] = 0
 	assert_eq(Simulation.save_problems(data), PackedStringArray(["heroes[2].level: below 1"]))
 
 
@@ -80,41 +107,7 @@ func test_saving_a_loaded_simulation_gives_the_same_data() -> void:
 	var sim: Simulation = Simulation.from_save(_valid())
 	assert_not_null(sim)
 	if sim != null:
-		# Spec 016: a version 1 save comes back as version 2, with every upgrade at rank 0.
+		# Every upgrade is saved, at rank 0 when none is bought.
 		var expected: Dictionary = _valid()
-		expected["version"] = Simulation.SAVE_VERSION
 		expected["upgrades"] = sim.to_save()["upgrades"]
-		expected["auto_buy"] = false  # spec 022: version 3 adds the switch, off
-		# Spec 051: version 7 drops spec 029's training and gives each hero no talents and no
-		# paragon points spent; version 10 gives each no order of use either, and version 11 its
-		# three paths at 0 XP.
-		var ranks: Dictionary = {}
-		for training_id: StringName in Content.training_ids():
-			ranks[String(training_id)] = 0
-		for saved: Dictionary in expected["heroes"]:
-			saved["talents"] = []
-			saved["used"] = []
-			saved["paths"] = [0, 0, 0]
-			saved["paragon"] = ranks
-		# Spec 035: version 5 adds the orders at their defaults.
-		expected["pace"] = "steady"
-		expected["guardian_order"] = "challenge"
-		# Spec 049: version 6 puts the party in Mossy Hollow, with only it open at depth 3.
-		expected["area"] = "mossy_hollow"
-		expected["areas"] = {}
-		expected["open_areas"] = ["mossy_hollow"]
-		# Spec 052: version 8 adds no resources, and no guardian beaten at depth 3.
-		expected["resources"] = {}
-		expected["guardians_beaten"] = []
-		# Spec 096: version 9 adds the side path order at its default.
-		expected["side_paths"] = "explore"
-		# Spec 112: version 12 adds an empty bench and no artifact found.
-		expected["bench"] = []
-		expected["artifacts"] = []
 		assert_eq(sim.to_save(), expected)
-
-
-func test_the_version_stays_12_with_heroes_of_four_abilities() -> void:
-	# Spec 126 R7: a class moving over to four abilities leaves its old saves to be refused,
-	# with no new version to bring them forward.
-	assert_eq(Simulation.SAVE_VERSION, 12)

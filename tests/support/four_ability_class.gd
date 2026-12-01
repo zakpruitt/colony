@@ -65,14 +65,12 @@ static func put(long_names: bool = false, one_word: bool = false) -> HeroClassDe
 	return def
 
 
-## Takes the class, any talent tree under its id and its abilities out of Content, if
-## [method put] put them in.
+## Takes the class and its abilities out of Content, if [method put] put them in.
 static func take_out() -> void:
 	if not _added:
 		return
 	_added = false
 	ColonyTest._put_content(Content.Kind.HEROES, CLASS, null)
-	ColonyTest._put_content(Content.Kind.TALENTS, CLASS, null)
 	for id: StringName in FOUR:
 		ColonyTest._put_content(Content.Kind.ABILITIES, id, null)
 

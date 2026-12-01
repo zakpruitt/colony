@@ -314,10 +314,8 @@ func test_r2_every_node_has_its_words() -> void:
 func test_r3_the_old_witch_doctor_is_gone() -> void:
 	for id: StringName in OLD_IDS:
 		assert_null(Content.ability(id), "%s is no ability" % id)
-	assert_null(Content.talent_tree(WITCH_DOCTOR), "the Witch Doctor has no talent tree")
 	assert_false(path_class_ids().has(WITCH_DOCTOR), "nor paths")
 	assert_true(tree_class_ids().has(WITCH_DOCTOR), "it has four abilities")
-	assert_false(PathColours.COLOURS.has(WITCH_DOCTOR), "nor path colours")
 	# No ability in the data summons anything.
 	var summoning: Array[String] = []
 	for id: StringName in Content.ability_ids():
@@ -823,7 +821,7 @@ func test_r7_the_words_say_nodes_not_paths() -> void:
 	assert_eq(shown.title, "Witch Doctor", "the window's title")
 	said.append(shown.title)
 	said.append(shown.class_label.text)
-	said.append(HeroTalentsTab.title(doctor))
+	said.append(HeroAbilitiesTab.title(doctor))
 	said.append(RosterCard.tip_text(doctor))
 	for line: String in said:
 		var lower: String = line.to_lower()

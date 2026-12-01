@@ -1,7 +1,7 @@
 class_name PictureSpecimen
 extends Node
-## A sheet to look at every picture: grouped by class (each class's talent tree, path by path,
-## or its four abilities), then the camp upgrades, the paragon stats and the microskills. Each
+## A sheet to look at every picture: grouped by class (its four abilities), then the camp
+## upgrades, the paragon stats and the microskills. Each
 ## picture shows large in its owned state with its ready, locked and closed states small beside it,
 ## and its name under it. Under the groups, one slot bursts every
 ## [constant BURST_EVERY] seconds and a banner drops in again whenever the last has gone.
