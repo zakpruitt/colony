@@ -1,9 +1,9 @@
 # 146 — The Knight's abilities, drawn
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 143
-- **Pull request:** —
+- **Pull request:** [#147](https://github.com/zakpruitt/colony/pull/147)
 
 ## Intent
 
