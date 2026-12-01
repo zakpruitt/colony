@@ -776,8 +776,8 @@ as spec 111 lays them out (Hero windows, above). An `AbilityEffect` with
 
 ## Abilities with augments
 
-Spec 124 adds the shapes the talent trees will be replaced by; no class uses them yet, so the game plays
-as above. A class may list four abilities (`HeroClassDef.abilities`, `ABILITIES`), all actions, each of one
+Spec 124 adds the shapes the talent trees will be replaced by; the Ranger lives by them (spec 129), the
+other seven classes still play as above. A class may list four abilities (`HeroClassDef.abilities`, `ABILITIES`), all actions, each of one
 class only. Each holds five augments (`AbilityDef.augments`, `AUGMENTS`; an `AugmentDef` is a sub-resource
 of its ability's `.tres`): an id, a name, a line, the augment of the same ability it `needs` (or none), the
 effects it `adds` and the tiles it `widens`. An augment does nothing else: `AbilityDef.augmented(taken)`
@@ -831,8 +831,25 @@ is broken once, as the node is built (`AbilityNode.broken`, inside a word if nee
 four states (`TAKEN` with a tick, `OPEN` pulsing, `OPEN_NO_POINT` steady, `CLOSED` with a padlock),
 draws itself and emits `clicked`; a click on an open node with a point asks `Learn <name>?` in the
 top row, and `Learn` sends `Simulation.take_talent`. `HeroWindows` touches the path tab's tree only
-when the window has one (`shown.talents != null`); a node taken by such a hero gets no burst or banner
-yet. The made-up four-ability class the tests use is `FourAbilityClass` (`tests/support/`).
+when the window has one (`shown.talents != null`). A node taken by a hero of a class of four abilities
+goes to `HeroWindows._on_node_taken` instead: it bursts on that hero's abilities tab when the tab is open,
+and a banner names it with the first sentence of its line, under its ability's picture (`Ranger learned
+Split Shaft` / `A second arrow follows the first.`). A path class's node keeps `_on_taken`'s banner.
+The made-up four-ability class the tests use is `FourAbilityClass` (`tests/support/`).
+
+**The Ranger moves over (spec 129).** `data/heroes/ranger.tres` lists `longshot`, `skyward_volley`,
+`pounce` and `thornsnare`; it has no talent tree and calls no summon (the beast of Pounce is drawn
+only). Its pictures are the four parts of `pictures_ranger`. On screen each has a `SpellEffects` kind of
+its own (`arrow`, which flies; `volley`, `streak`, `thorns`, on `ABILITY_USED`) beside its move, and its
+later landings are `LaterEffects`' plain look. The words name nodes by their names and never a path or a
+rank: the journal tells every node taken (`The Ranger learns Rend, for Pounce`), the frame tip and the
+titles are the class alone (`HeroTalentsTab.path_index` is -1), `PathColours` has no row for it and
+`PictureSpecimen` groups its four abilities. A test that walks every class's paths asks
+`ColonyTest.path_class_ids()`, and one about the classes of four abilities `tree_class_ids()`. The
+showcase's `ranger_actions` gives the stand-in every node (`ShowcaseClassMoments._begin_class`, at the
+level that pays the last) and is seen once it has used all four; `ability_trees` opens its tab and takes
+a node with the tab's own `press_node` and `confirm`. A stand-in's window is shown again as its class
+(`ShowcaseClassMoments._redraw`).
 
 ## The roster
 

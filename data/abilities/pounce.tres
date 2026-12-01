@@ -1,0 +1,112 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 0
+does = 0
+multiplier = 1.3
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 0
+does = 0
+multiplier = 1.3
+delay = 0.25
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 0
+does = 0
+multiplier = 1.3
+delay = 0.5
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"third_claw"
+display_name = "Third Claw"
+description = "The beast strikes a third time."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 0
+does = 4
+scale = 0
+status = 4
+seconds = 4.0
+amount = 0.4
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"rend"
+display_name = "Rend"
+description = "The beast's bite leaves its target bleeding."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 0
+does = 4
+status = 9
+seconds = 4.0
+amount = 0.75
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"maul"
+display_name = "Maul"
+description = "The mauled enemy hits more weakly for a while."
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 5
+does = 0
+multiplier = 1.3
+delay = 0.3
+repeats = 2
+every = 0.25
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"second_beast"
+display_name = "Second Beast"
+description = "A second beast bites the nearest enemy twice."
+needs = &"third_claw"
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[sub_resource type="Resource" id="effect_7"]
+script = ExtResource("2")
+lands = 3
+does = 4
+status = 8
+seconds = 4.0
+amount = 1.2
+delay = 0.8
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"howl"
+display_name = "Howl"
+description = "The beast howls and every ally hits harder."
+needs = &"rend"
+adds = Array[ExtResource("2")]([SubResource("effect_7")])
+
+[resource]
+script = ExtResource("1")
+id = &"pounce"
+display_name = "Pounce"
+description = "The Ranger's beast leaps on the weakest enemy and bites twice."
+move = &"dash"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 7.0
+windup = 0.3
+ready_at_start = true
+aim = 1
+anywhere = true

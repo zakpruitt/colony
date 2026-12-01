@@ -1,7 +1,7 @@
 class_name PictureSpecimen
 extends Node
-## A sheet to look at every picture: grouped by class (each class's talent tree,
-## path by path), then the camp upgrades, the paragon stats and the microskills. Each
+## A sheet to look at every picture: grouped by class (each class's talent tree, path by path,
+## or its four abilities), then the camp upgrades, the paragon stats and the microskills. Each
 ## picture shows large in its owned state with its ready, locked and closed states small beside it,
 ## and its name under it. Under the groups, one slot bursts every
 ## [constant BURST_EVERY] seconds and a banner drops in again whenever the last has gone.
@@ -155,26 +155,36 @@ func _group_list() -> Array[Array]:
 	)
 	classes.append_array(recruited)
 	for class_id: StringName in classes:
-		var tree: TalentTreeDef = Content.talent_tree(class_id)
-		if tree == null:
-			continue
-		var ids: Array[StringName] = []
-		for each: SkillPathDef in tree.paths:
-			ids.append_array(each.nodes)
-		made.append([Content.hero_class(class_id).display_name, ids])
+		var ids: Array[StringName] = _pictured(class_id)
+		if not ids.is_empty():
+			made.append([Content.hero_class(class_id).display_name, ids])
 	made.append(["Upgrades", Content.upgrade_ids()])
 	made.append(["Paragon", Content.training_ids()])
 	made.append(["Skills", Content.microskill_ids()])
 	return made
 
 
-## Where in [constant UiIcon.SHEETS] the sheet holding the first picture of [param class_id]'s
-## tree stands, or past the end.
-static func _sheet_place(class_id: StringName) -> int:
+## The ids of [param class_id]'s pictures: its four abilities, or every node of its tree, path by
+## path; none for a class with neither.
+static func _pictured(class_id: StringName) -> Array[StringName]:
+	var abilities: Array[StringName] = Content.hero_class(class_id).abilities
+	if not abilities.is_empty():
+		return abilities.duplicate()
+	var ids: Array[StringName] = []
 	var tree: TalentTreeDef = Content.talent_tree(class_id)
-	if tree == null or tree.paths.is_empty() or tree.path(0).nodes.is_empty():
+	if tree != null:
+		for each: SkillPathDef in tree.paths:
+			ids.append_array(each.nodes)
+	return ids
+
+
+## Where in [constant UiIcon.SHEETS] the sheet holding the first picture of [param class_id]
+## stands, or past the end.
+static func _sheet_place(class_id: StringName) -> int:
+	var ids: Array[StringName] = _pictured(class_id)
+	if ids.is_empty():
 		return UiIcon.SHEETS.size()
-	var first: String = tree.path(0).nodes[0]
+	var first: String = ids[0]
 	for i: int in UiIcon.SHEETS.size():
 		if PixelSheet.load_sheet(UiIcon.SHEETS[i]).part_names.has(first):
 			return i

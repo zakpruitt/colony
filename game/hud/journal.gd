@@ -300,7 +300,7 @@ func _resource_sentence(event: SimEvent) -> String:
 ## The sentence for a talent point gained ([code]The Knight has a talent point to spend[/code]),
 ## a path's tier-1 node taken ([code]The Knight takes up the Guardian path[/code]) or its capstone
 ## ([code]The Knight mastered Guardian[/code]), read from the event alone; "" for any other node
-## taken.
+## taken. Every node of a class of four abilities is told ([method _node_sentence]).
 func _talent_sentence(event: SimEvent) -> String:
 	var hero: Hero = _simulation.party.hero(event.source_id)
 	if hero == null:
@@ -308,16 +308,36 @@ func _talent_sentence(event: SimEvent) -> String:
 	var who: String = hero.def().display_name
 	if event.kind == SimEvent.Kind.TALENT_POINT_GAINED:
 		return "The %s has a talent point to spend" % who
+	if not hero.def().abilities.is_empty():
+		return _node_sentence(who, event.ability_id)
+	return _path_sentence(who, hero, event.ability_id)
+
+
+## The sentence for path node [param node_id] taken by [param hero], whom [param who] names: its
+## path's tier-1 node or its capstone; "" for any other.
+static func _path_sentence(who: String, hero: Hero, node_id: StringName) -> String:
 	var tree: TalentTreeDef = Content.talent_tree(hero.class_id)
-	if tree == null or not tree.has_node(event.ability_id):
+	if tree == null or not tree.has_node(node_id):
 		return ""
-	var path_name: String = tree.path(tree.path_of(event.ability_id)).display_name
-	var tier: int = tree.tier_of(event.ability_id)
+	var path_name: String = tree.path(tree.path_of(node_id)).display_name
+	var tier: int = tree.tier_of(node_id)
 	if tier == TalentTreeDef.TIERS[TalentTreeDef.TIERS.size() - 1]:
 		return "The %s mastered %s" % [who, path_name]
 	if tier != 1:
 		return ""
 	return "The %s takes up the %s path" % [who, path_name]
+
+
+## The sentence for node [param node_id] taken by the hero [param who] names, for a class of four
+## abilities: [code]The Ranger learns Pounce[/code] for an ability, [code]The Ranger learns Rend,
+## for Pounce[/code] for an augment; "" for a node that is neither.
+static func _node_sentence(who: String, node_id: StringName) -> String:
+	if Content.ability(node_id) != null:
+		return "The %s learns %s" % [who, HeroAbilitiesTab.node_name(node_id)]
+	if AbilityTree.augment_of(node_id) == null:
+		return ""
+	var ability: String = HeroAbilitiesTab.node_name(AbilityTree.ability_of(node_id))
+	return "The %s learns %s, for %s" % [who, HeroAbilitiesTab.node_name(node_id), ability]
 
 
 ## The sentence for an order changed: "Ordered a Bold pace", "Ordered to hold at

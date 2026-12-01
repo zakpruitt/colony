@@ -11,7 +11,6 @@ const COLOURS: Dictionary[StringName, Array] = {
 	&"rogue": [&"red", &"forest", &"orchid"],
 	&"mage": [&"orange", &"cyan", &"orchid"],
 	&"cleric": [&"pink", &"tan", &"cyan"],
-	&"ranger": [&"tawny", &"crimson", &"pine"],
 	&"bard": [&"orange", &"blue", &"pink"],
 	&"tinker": [&"copper", &"brick", &"cyan"],
 	&"witch_doctor": [&"orchid", &"tan", &"cyan"],
@@ -29,9 +28,6 @@ const SHADES: Dictionary[StringName, StringName] = {
 	&"cyan": &"blue",
 	&"pink": &"tawny",
 	&"tan": &"clay",
-	&"tawny": &"clay",
-	&"crimson": &"dark_brown",
-	&"pine": &"deep_teal",
 }
 ## What is held shut by a path's rank is drawn in: darker than the plain lines, so a tier the
 ## rank has not opened reads as further off.

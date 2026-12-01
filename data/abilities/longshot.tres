@@ -1,0 +1,101 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 0
+does = 0
+multiplier = 2.2
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 0
+does = 0
+multiplier = 0.8
+delay = 0.3
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"split_shaft"
+display_name = "Split Shaft"
+description = "A second arrow follows the first."
+adds = Array[ExtResource("2")]([SubResource("effect_2")])
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 1
+radius = 1.5
+does = 0
+multiplier = 0.8
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"pierce"
+display_name = "Pierce"
+description = "The arrow bursts through and hurts those beside the target."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 0
+does = 4
+status = 0
+seconds = 1.0
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"pinning_arrow"
+display_name = "Pinning Arrow"
+description = "The arrow pins its target where it stands for a second."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 6
+radius = 2.0
+does = 0
+delay = 1.0
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"thorn_burst"
+display_name = "Thorn Burst"
+description = "Thorns burst from the ground where the arrows struck."
+needs = &"split_shaft"
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 6
+radius = 2.0
+does = 0
+multiplier = 0.3
+delay = 0.5
+repeats = 3
+every = 0.5
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"leaf_whirl"
+display_name = "Leaf Whirl"
+description = "A whirl of sharp leaves cuts the ground there three times."
+needs = &"pierce"
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[resource]
+script = ExtResource("1")
+id = &"longshot"
+display_name = "Longshot"
+description = "Shoots the furthest enemy with one heavy arrow."
+move = &"heavy_swing"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 6.0
+windup = 0.8
+ready_at_start = true
+aim = 2
+anywhere = true

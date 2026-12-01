@@ -302,12 +302,34 @@ static func stand_in(party: Party, class_id: StringName, place: int) -> Hero:
 # --- Every ability seen (specs 109 and 117) -------------------------------------
 
 
-## Every node of [param class_id]'s tree, path by path, each in its order.
+## Every node of [param class_id]'s tree, path by path, each in its order; for a class that lists
+## four abilities, every node of [AbilityTree].
 static func _every_node(class_id: StringName) -> Array[StringName]:
+	var def: HeroClassDef = Content.hero_class(class_id)
+	if not def.abilities.is_empty():
+		return AbilityTree.nodes(def)
 	var all: Array[StringName] = []
 	for path: SkillPathDef in _tree(class_id).paths:
 		all.append_array(path.nodes)
 	return all
+
+
+## The ids of the hero classes that still have three paths.
+func path_class_ids() -> Array[StringName]:
+	var found: Array[StringName] = []
+	for class_id: StringName in Content.hero_class_ids():
+		if Content.hero_class(class_id).abilities.is_empty():
+			found.append(class_id)
+	return found
+
+
+## The ids of the hero classes that have four abilities.
+func tree_class_ids() -> Array[StringName]:
+	var found: Array[StringName] = []
+	for class_id: StringName in Content.hero_class_ids():
+		if not Content.hero_class(class_id).abilities.is_empty():
+			found.append(class_id)
+	return found
 
 
 ## Counts what heroes did over [param ticks] of [param sim]'s play: the tick each node was taken
@@ -416,8 +438,9 @@ func _full_party(standing: StringName = &"", place: int = MAGE_PLACE) -> Simulat
 			names.append(String(node))
 		saved["talents"] = names
 		var tree: TalentTreeDef = _tree(StringName(class_text))
-		var top: int = tree.rank_xp[tree.rank_xp.size() - 1]
-		saved["paths"] = [top, top, top]  # the rank that opens every tier
+		if tree != null:
+			var top: int = tree.rank_xp[tree.rank_xp.size() - 1]
+			saved["paths"] = [top, top, top]  # the rank that opens every tier
 	data["upgrades"] = FULL_UPGRADES.duplicate()
 	for field: String in ["last_stable_depth", "deepest_depth", "target_depth"]:
 		data[field] = FULL_STAGE
@@ -662,3 +685,25 @@ static func make_monster_def(overrides: Dictionary = {}) -> MonsterDef:
 	for key: String in overrides:
 		def.set(key, overrides[key])
 	return def
+
+
+## Every script, resource and Python file under [param folder] and the folders in it, its text
+## by its path, into [param into].
+func _texts_in(folder: String, into: Dictionary[String, String]) -> void:
+	for child: String in DirAccess.get_directories_at(folder):
+		_texts_in(folder.path_join(child), into)
+	for file: String in DirAccess.get_files_at(folder):
+		if file.get_extension() in ["gd", "tres", "py"]:
+			into[folder.path_join(file)] = FileAccess.get_file_as_string(folder.path_join(file))
+
+
+## True when [param main]'s moment shows, or holds waiting, a banner [param headline] over
+## [param line].
+func _banner_says(main: Main, headline: String, line: String) -> bool:
+	var moment: UiMoment = main.ui.moment
+	var banners: Array = moment._waiting.duplicate()
+	banners.append(moment._shown)
+	for banner: UiMoment.Banner in banners:
+		if banner != null and banner.headline == headline and banner.line == line:
+			return true
+	return false

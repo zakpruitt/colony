@@ -23,7 +23,7 @@
 </header>
 <main>
 <h1>Heroes</h1>
-<p class="lede">The eight classes with their numbers and all 120 abilities; talent points, skill paths and their ranks; paragon; the hero window; and how the colony recruits and chooses the four who go down.</p>
+<p class="lede">The eight classes with their numbers and every ability; talent points, skill paths and their ranks, and the Ranger's four abilities and their augments; paragon; the hero window; and how the colony recruits and chooses the four who go down.</p>
 <nav class="contents" aria-label="On this page"><p>On this page</p><ol>
     <li><a href="#heroes">Heroes, talents and ranks</a></li>
     <li><a href="#window">The hero window</a></li>
@@ -54,6 +54,8 @@ shows them with what raised each.</p>
 
 <h3>The rules of a tree</h3>
 <ul>
+  <li>The Ranger has four abilities with five augments each instead (<a href="#ranger">its own
+  section</a>); everything else in this list is for the seven classes that still have paths.</li>
   <li>Each class has three named <strong>skill paths</strong> of five abilities. A path is a small tree
   of four tiers: one node, two side by side, one, then a capstone.</li>
   <li>A hero earns one <strong>talent point at every even level</strong> (2, 4 ... 30): fifteen in all,
@@ -380,37 +382,45 @@ the Ranger waits at camp; recruit it in the Camp window's Heroes tab and swap it
 when the party rests at camp. It shoots from the back of the line, as the Mage does, with many small
 arrows (6 tiles, a little shorter than the Mage's reach), is quicker on its feet, and learns
 <strong>Trapspotter</strong> at level 4. Its figure trails a scarf and has a small beast at its
-feet; its summoned beasts are still the pale placeholder creature.</p>
-<p><strong>Beastcaller</strong> fights beside field mice, a hedgehog (which taunts with the
-Knight's Taunt), a hawk (which stuns as it comes, with the Rogue's Ambush) and an old badger (which spins
-the Knight's Whirlwind); <strong>Marksman</strong> shoots through armor, marks and finishes foes;
-<strong>Trapper</strong> snares, nets and grows thorns that hold foes fast (a held foe is stunned).</p>
-<h4 class="path-name" style="--path:#c28569">Beastcaller <span class="small-print">(fights beside mice, a hedgehog and a hawk; drawn in tawny)</span></h4>
+feet, the beast that pounces for it.</p>
+<p>The Ranger is the first class to live by <strong>four abilities</strong> instead of three paths; the other
+seven keep their paths until they move over in turn. It knows <strong>Longshot</strong> from level 1. Each
+talent point, one a level from 2 to 24, learns one of the other three abilities or one of their twenty
+<strong>augments</strong>, five to an ability, each making it visibly do more. An augment waits until its
+ability is known, and two of each five wait for another augment of the same ability. There are no paths and
+no ranks: 23 points learn it all, and paragon points come one a level after 24. Its window&rsquo;s Talents
+tab shows the four side by side, each ability&rsquo;s picture at the head of its column and its augments
+under it. Many of its effects come later or land on the floor: a patch where they will fall glows in the
+Ranger&rsquo;s colour until they have.</p>
 <div class="table-wrap"><table class="abilities">
-  <tr><th></th><th>Tier</th><th>Ability</th><th>Kind</th><th>What it does</th><th>When</th></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Field Mice" title="Field Mice" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_ranger.png);background-position:-0px 0;background-size:480px 32px"></span></td><td>1</td><td>Field Mice</td><td>Action</td><td>Whistles up three field mice that nip at the nearest enemy for 8 s. Every 12 s.</td><td class="small-print">every 12 s, wind-up 0.3 s, aims at itself</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Hedgehog" title="Hedgehog" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_ranger.png);background-position:-32px 0;background-size:480px 32px"></span></td><td>2</td><td>Hedgehog</td><td>Action</td><td>Calls a hedgehog that taunts the enemies near it for 10 s. Every 16 s.</td><td class="small-print">every 16 s, wind-up 0.3 s, aims at itself</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Pack Howl" title="Pack Howl" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_ranger.png);background-position:-64px 0;background-size:480px 32px"></span></td><td>2</td><td>Pack Howl</td><td>Passive</td><td>On a kill, every ally and beast deals 30% more damage for 5 s.</td><td class="small-print">on a kill</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Hawk" title="Hawk" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_ranger.png);background-position:-96px 0;background-size:480px 32px"></span></td><td>3</td><td>Hawk</td><td>Action</td><td>Sends a hawk that stuns the nearest enemy as it comes and strikes from the air for 12 s. Every 18 s.</td><td class="small-print">every 18 s, wind-up 0.3 s, aims at itself</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Call of the Wild" title="Call of the Wild" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_ranger.png);background-position:-128px 0;background-size:480px 32px"></span></td><td>4</td><td>Call of the Wild</td><td>Action</td><td>An old badger joins the fight for 15 s, and every ally and beast deals 25% more damage for 8 s. Every 30 s.</td><td class="small-print">every 30 s, wind-up 0.5 s, aims at itself</td></tr>
+  <tr><th></th><th>Ability</th><th>What it does</th><th>When</th></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Longshot" title="Longshot" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_ranger.png);background-position:-0px 0;background-size:128px 32px"></span></td><td>Longshot</td><td>Shoots the furthest enemy with one heavy arrow: 2.2x damage.</td><td class="small-print">every 6 s, wind-up 0.8 s, the furthest enemy, from anywhere; known from level 1</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Skyward Volley" title="Skyward Volley" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_ranger.png);background-position:-32px 0;background-size:128px 32px"></span></td><td>Skyward Volley</td><td>Looses arrows skyward; they rain three times, 0.25 s apart from 0.6 s after it lands, on everyone within 3 tiles of where the nearest enemy stood: 0.5x damage each time.</td><td class="small-print">every 10 s, wind-up 0.5 s, the nearest enemy, only with 2 or more enemies</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Pounce" title="Pounce" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_ranger.png);background-position:-64px 0;background-size:128px 32px"></span></td><td>Pounce</td><td>The Ranger's beast leaps on the weakest enemy and bites twice: 1.3x damage, and 1.3x again 0.25 s later.</td><td class="small-print">every 7 s, wind-up 0.3 s, the weakest enemy, from anywhere</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Thornsnare" title="Thornsnare" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_ranger.png);background-position:-96px 0;background-size:128px 32px"></span></td><td>Thornsnare</td><td>Roots hold (stun) the nearest enemy and everyone within a tile of it for 2 s; 1.5 s later thorns spring up there: 1.5x damage to everyone within a tile of where it stood.</td><td class="small-print">every 12 s, wind-up 0.5 s, the nearest enemy, from anywhere</td></tr>
 </table></div>
-<h4 class="path-name" style="--path:#a22633">Marksman <span class="small-print">(shoots through armor, marks and finishes foes; drawn in crimson)</span></h4>
 <div class="table-wrap"><table class="abilities">
-  <tr><th></th><th>Tier</th><th>Ability</th><th>Kind</th><th>What it does</th><th>When</th></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Aimed Shot" title="Aimed Shot" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_ranger.png);background-position:-160px 0;background-size:480px 32px"></span></td><td>1</td><td>Aimed Shot</td><td>Action</td><td>Shoots the nearest enemy for 2.5x damage through its armor. Every 6 s.</td><td class="small-print">every 6 s, wind-up 0.5 s, aims at the nearest enemy</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Hunter's Mark" title="Hunter's Mark" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_ranger.png);background-position:-192px 0;background-size:480px 32px"></span></td><td>2</td><td>Hunter's Mark</td><td>Passive</td><td>As a fight starts, the nearest enemy is marked: it takes 40% more damage for 12 s.</td><td class="small-print">as a fight starts</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Piercing Arrow" title="Piercing Arrow" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_ranger.png);background-position:-224px 0;background-size:480px 32px"></span></td><td>2</td><td>Piercing Arrow</td><td>Passive</td><td>A hit has a 40% chance to pierce: 0.8x damage through armor to the target and those beside it.</td><td class="small-print">on a hit it lands, 40% chance</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Called Shot" title="Called Shot" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_ranger.png);background-position:-256px 0;background-size:480px 32px"></span></td><td>3</td><td>Called Shot</td><td>Action</td><td>Shoots the weakest enemy for 2.5x damage, 5x below 35% health. Every 9 s.</td><td class="small-print">every 9 s, wind-up 0.5 s, aims at the weakest enemy</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Arrow Rain" title="Arrow Rain" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_ranger.png);background-position:-288px 0;background-size:480px 32px"></span></td><td>4</td><td>Arrow Rain</td><td>Action</td><td>Arrows fall on every enemy: 2x damage through armor. Every 20 s.</td><td class="small-print">every 20 s, wind-up 0.6 s, aims at itself</td></tr>
-</table></div>
-<h4 class="path-name" style="--path:#265c42">Trapper <span class="small-print">(snares, nets and thorns that hold foes fast; drawn in pine)</span></h4>
-<div class="table-wrap"><table class="abilities">
-  <tr><th></th><th>Tier</th><th>Ability</th><th>Kind</th><th>What it does</th><th>When</th></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Snare" title="Snare" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_ranger.png);background-position:-320px 0;background-size:480px 32px"></span></td><td>1</td><td>Snare</td><td>Action</td><td>Throws a snare at the nearest enemy: 0.8x damage and held fast (stunned) for 1.5 s. Every 9 s.</td><td class="small-print">every 9 s, wind-up 0.3 s, aims at the nearest enemy</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Net Throw" title="Net Throw" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_ranger.png);background-position:-352px 0;background-size:480px 32px"></span></td><td>2</td><td>Net Throw</td><td>Action</td><td>Nets the furthest enemy and those beside it: they strike 60% slower for 5 s. Every 12 s.</td><td class="small-print">every 12 s, wind-up 0.3 s, aims at the furthest enemy</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Thornfield" title="Thornfield" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_ranger.png);background-position:-384px 0;background-size:480px 32px"></span></td><td>2</td><td>Thornfield</td><td>Passive</td><td>As a fight starts, thorns spring up: every enemy bleeds for 6 s.</td><td class="small-print">as a fight starts</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Bramble Pit" title="Bramble Pit" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_ranger.png);background-position:-416px 0;background-size:480px 32px"></span></td><td>3</td><td>Bramble Pit</td><td>Action</td><td>A bramble pit under the nearest enemy: it and those beside it are held for 2 s and bleed for 4 s. Every 16 s.</td><td class="small-print">every 16 s, wind-up 0.4 s, aims at the nearest enemy</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Deadfall" title="Deadfall" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_ranger.png);background-position:-448px 0;background-size:480px 32px"></span></td><td>4</td><td>Deadfall</td><td>Action</td><td>Drops a deadfall on the nearest enemy: 3x damage to it and those beside it, stunned for 2 s. Every 25 s.</td><td class="small-print">every 25 s, wind-up 0.6 s, aims at the nearest enemy</td></tr>
+  <tr><th>Ability</th><th>Augment</th><th>Needs</th><th>What it adds</th></tr>
+  <tr><td>Longshot</td><td>Split Shaft</td><td>&ndash;</td><td>A second arrow follows the first: 0.8x damage to the target 0.3 s later.</td></tr>
+  <tr><td>Longshot</td><td>Pierce</td><td>&ndash;</td><td>The arrow bursts through: 0.8x damage to everyone within 1.5 tiles of the target.</td></tr>
+  <tr><td>Longshot</td><td>Pinning Arrow</td><td>&ndash;</td><td>The target is pinned (stunned) for 1 s.</td></tr>
+  <tr><td>Longshot</td><td>Thorn Burst</td><td>Split Shaft</td><td>1 s later thorns burst where the target stood: 1x damage within 2 tiles.</td></tr>
+  <tr><td>Longshot</td><td>Leaf Whirl</td><td>Pierce</td><td>A whirl of leaves cuts the ground there three times, 0.5 s apart from 0.5 s: 0.3x damage within 2 tiles each time.</td></tr>
+  <tr><td>Skyward Volley</td><td>Second Flight</td><td>&ndash;</td><td>A second rain, as the first, a second later (from 1.6 s).</td></tr>
+  <tr><td>Skyward Volley</td><td>Wide Sky</td><td>&ndash;</td><td>Every patch of the volley is 1.5 tiles wider.</td></tr>
+  <tr><td>Skyward Volley</td><td>Barbed Heads</td><td>&ndash;</td><td>Everyone under the first rain bleeds for 4 s: 0.3x damage a second.</td></tr>
+  <tr><td>Skyward Volley</td><td>Last Arrow</td><td>Second Flight</td><td>One great arrow falls last, at 2.6 s: 2x damage within 1.5 tiles.</td></tr>
+  <tr><td>Skyward Volley</td><td>Pinned Down</td><td>Barbed Heads</td><td>Everyone under the first rain is slowed for 3 s (strikes 50% slower).</td></tr>
+  <tr><td>Pounce</td><td>Third Claw</td><td>&ndash;</td><td>A third bite, at 0.5 s: 1.3x damage.</td></tr>
+  <tr><td>Pounce</td><td>Rend</td><td>&ndash;</td><td>The target bleeds for 4 s: 0.4x damage a second.</td></tr>
+  <tr><td>Pounce</td><td>Maul</td><td>&ndash;</td><td>The target is weakened for 4 s: it deals 25% less damage.</td></tr>
+  <tr><td>Pounce</td><td>Second Beast</td><td>Third Claw</td><td>A second beast bites the nearest enemy at 0.3 s and 0.55 s: 1.3x damage each.</td></tr>
+  <tr><td>Pounce</td><td>Howl</td><td>Rend</td><td>At 0.8 s every ally is mighty for 4 s: 20% more damage.</td></tr>
+  <tr><td>Thornsnare</td><td>Spreading Roots</td><td>&ndash;</td><td>The roots and every patch of thorns are 1.5 tiles wider.</td></tr>
+  <tr><td>Thornsnare</td><td>Second Bloom</td><td>&ndash;</td><td>The thorns spring up again at 2.5 s: 1x damage within a tile.</td></tr>
+  <tr><td>Thornsnare</td><td>Open Wounds</td><td>&ndash;</td><td>Those the roots hold are marked for 5 s: they take 25% more damage.</td></tr>
+  <tr><td>Thornsnare</td><td>Briar Patch</td><td>Spreading Roots</td><td>A briar patch cuts there five times, a second apart from 1 s: 0.3x damage within 2 tiles each time.</td></tr>
+  <tr><td>Thornsnare</td><td>Healing Blossom</td><td>Second Bloom</td><td>At 2.5 s every ally mends for 4 s: 0.3x the Ranger's damage a second, as healing.</td></tr>
 </table></div>
 
 <span id="bard"></span>
@@ -703,7 +713,8 @@ in the line with a puff and says a line over its head (<em>Reporting in!</em>, <
 fire with the others. The hero frames, the hero windows and the tally follow at once, and the journal says
 it: <em>Found a Ranger's Whistle: a Ranger waits at Camp</em>, <em>The Ranger joins the colony</em>,
 <em>The Ranger goes down in the Knight's place</em>.</p>
-<div class="note"><p><strong>Not built yet</strong> <span class="tag planned">Planned</span>: the beasts, machines and totems the found
+<div class="note"><p><strong>Not built yet</strong> <span class="tag planned">Planned</span>: the other seven
+classes moving over to four abilities; the Deepglow look of the Ranger's four; the machines and totems the found
 classes call have no drawings of their own (each is drawn with the pale placeholder creature); more classes beyond these
 eight.</p></div>
 
@@ -730,6 +741,7 @@ eight.</p></div>
     <li>118 The Bard</li>
     <li>119 The Tinker</li>
     <li>120 The Witch Doctor</li>
+    <li>129 The Ranger moves over</li>
     <li>130 The eight heroes in Deepglow</li>
     <li>132 Trailing cloth on the heroes</li>
     <li>133 The moving materials of the eight classes</li>

@@ -61,7 +61,7 @@ func test_r1_every_ability_has_a_move() -> void:
 	]:
 		assert_has(moves, needed, "the set holds %s" % needed)
 	var ids: Array[StringName] = Content.ability_ids()
-	assert_eq(ids.size(), 120, "the 120 abilities (the four found classes' fifteen too)")
+	assert_eq(ids.size(), 109, "the 109 abilities (the found classes' too, the Ranger's four)")
 	var used: Dictionary[StringName, bool] = {}
 	for id: StringName in ids:
 		var ability: AbilityDef = Content.ability(id)
@@ -865,9 +865,12 @@ func test_r9_in_the_showcase_and_the_cast_demo() -> void:
 		add_child_autofree(showcase)
 		showcase.set_process(false)
 		var class_id: StringName = Showcase.CLASS_MOMENTS[moment]
-		var tree: TalentTreeDef = Content.talent_tree(class_id)
 		var own: Dictionary[StringName, bool] = {}
-		for ability_id: StringName in tree.path(Showcase.CLASS_PATHS[class_id]).nodes:
+		var own_ids: Array[StringName] = Content.hero_class(class_id).abilities
+		if own_ids.is_empty():
+			var tree: TalentTreeDef = Content.talent_tree(class_id)
+			own_ids = tree.path(Showcase.CLASS_PATHS[class_id]).nodes
+		for ability_id: StringName in own_ids:
 			own[Content.ability(ability_id).move] = true
 		showcase.skip_to(moment)
 		var seen: Dictionary[StringName, bool] = {}

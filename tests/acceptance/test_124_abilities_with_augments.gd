@@ -5,8 +5,8 @@ extends ColonyTest
 
 ## The class's four abilities, in its order, and a passive.
 const FIRST: StringName = &"fireball"
-const SECOND: StringName = &"aimed_shot"
-const THIRD: StringName = &"arrow_rain"
+const SECOND: StringName = &"shield_bash"
+const THIRD: StringName = &"frost_nova"
 const FOURTH: StringName = &"backstab"
 const PASSIVE: StringName = &"ambush"
 const FOUR: Array[StringName] = [FIRST, SECOND, THIRD, FOURTH]
@@ -138,12 +138,16 @@ func _radii(ability: AbilityDef) -> Array[float]:
 
 
 func test_r1_no_class_lists_abilities_and_no_ability_has_augments() -> void:
-	assert_gt(Content.hero_class_ids().size(), 0, "there are classes")
-	for class_id: StringName in Content.hero_class_ids():
+	assert_gt(path_class_ids().size(), 0, "there are classes with paths")
+	var listed: Array[StringName] = []
+	for class_id: StringName in tree_class_ids():
+		listed.append_array(Content.hero_class(class_id).abilities)
+	for class_id: StringName in path_class_ids():
 		assert_eq(Content.hero_class(class_id).abilities.size(), 0, "%s lists none" % class_id)
 	assert_gt(Content.ability_ids().size(), 0, "there are abilities")
 	for ability_id: StringName in Content.ability_ids():
-		assert_eq(Content.ability(ability_id).augments.size(), 0, "%s has none" % ability_id)
+		if not listed.has(ability_id):
+			assert_eq(Content.ability(ability_id).augments.size(), 0, "%s has none" % ability_id)
 
 
 # --- R2 --------------------------------------------------------------------------
@@ -278,7 +282,7 @@ func test_r5_what_may_be_taken_next() -> void:
 	var nodes: Array[StringName] = AbilityTree.nodes(def)
 	assert_eq(nodes.size(), 23, "3 abilities and 20 augments")
 	assert_false(nodes.has(FIRST), "the first ability is never a node")
-	assert_true(nodes.has(&"arrow_rain.d"), "an augment's id is <ability>.<augment>")
+	assert_true(nodes.has(&"frost_nova.d"), "an augment's id is <ability>.<augment>")
 
 	var start: Array[StringName] = [SECOND, THIRD, FOURTH, &"fireball.a", &"fireball.c"]
 	assert_eq(AbilityTree.open(def, []), start, "at the start, in node order")
@@ -287,13 +291,13 @@ func test_r5_what_may_be_taken_next() -> void:
 	assert_true(opened.has(&"fireball.b"), "b opens once a is taken")
 	assert_false(opened.has(&"fireball.a"), "a taken node is not offered")
 	assert_false(opened.has(&"fireball.d"), "d still needs c")
-	assert_false(opened.has(&"aimed_shot.a"), "nor an augment of an ability not known")
+	assert_false(opened.has(&"shield_bash.a"), "nor an augment of an ability not known")
 
 	var with_second: Array[StringName] = AbilityTree.open(def, [SECOND])
 	assert_false(with_second.has(SECOND), "a known ability is not offered")
-	assert_true(with_second.has(&"aimed_shot.a"), "its augments that need nothing open")
-	assert_true(with_second.has(&"aimed_shot.c"))
-	assert_false(with_second.has(&"aimed_shot.b"))
+	assert_true(with_second.has(&"shield_bash.a"), "its augments that need nothing open")
+	assert_true(with_second.has(&"shield_bash.c"))
+	assert_false(with_second.has(&"shield_bash.b"))
 
 	assert_eq(AbilityTree.open(def, nodes), [] as Array[StringName], "all 23 taken offers nothing")
 
@@ -322,7 +326,7 @@ func test_r7_a_hero_fights_with_what_it_has_taken() -> void:
 	assert_eq(alone.size(), 1, "nothing taken: the first ability alone")
 	assert_same(alone[0], first, "unchanged")
 
-	var taken: Array[StringName] = [&"backstab.a", &"arrow_rain.c", THIRD, &"arrow_rain.a"]
+	var taken: Array[StringName] = [&"backstab.a", &"frost_nova.c", THIRD, &"frost_nova.a"]
 	taken.append(&"nowhere")
 	var fights: Array[AbilityDef] = AbilityTree.loadout(def, taken)
 	assert_eq(fights.size(), 2, "the first and the third; backstab is not known")

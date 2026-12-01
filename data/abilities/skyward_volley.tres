@@ -1,0 +1,108 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 6
+radius = 3.0
+does = 0
+multiplier = 0.5
+delay = 0.6
+repeats = 3
+every = 0.25
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 6
+radius = 3.0
+does = 0
+multiplier = 0.5
+delay = 1.6
+repeats = 3
+every = 0.25
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"second_flight"
+display_name = "Second Flight"
+description = "A second rain of arrows falls a moment later."
+adds = Array[ExtResource("2")]([SubResource("effect_2")])
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"wide_sky"
+display_name = "Wide Sky"
+description = "The arrows fall over a wider patch of ground."
+widens = 1.5
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 6
+radius = 3.0
+does = 4
+scale = 0
+status = 4
+seconds = 4.0
+amount = 0.3
+delay = 0.6
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"barbed_heads"
+display_name = "Barbed Heads"
+description = "Everyone under the first rain bleeds for a while."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 6
+radius = 1.5
+does = 0
+multiplier = 2.0
+delay = 2.6
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"last_arrow"
+display_name = "Last Arrow"
+description = "One great arrow falls last, in the middle."
+needs = &"second_flight"
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 6
+radius = 3.0
+does = 4
+status = 7
+seconds = 3.0
+amount = 1.5
+delay = 0.6
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"pinned_down"
+display_name = "Pinned Down"
+description = "Everyone under the first rain is slowed."
+needs = &"barbed_heads"
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[resource]
+script = ExtResource("1")
+id = &"skyward_volley"
+display_name = "Skyward Volley"
+description = "Looses arrows skyward to rain three times on a group of enemies."
+move = &"channel"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 10.0
+windup = 0.5
+ready_at_start = true
+aim = 0
+anywhere = true
+condition = 3
+condition_count = 2
