@@ -14,6 +14,8 @@ extends Node2D
 ##   wall) for one with a radius, a small flash at aiming height for one with none. Bursts are
 ##   passing effects in [member World.fx].
 ##
+## An ability a class's drawer draws ([method ClassDrawers.takes]) has neither.
+##
 ## The size and place come from the event, never from [method Content.ability]: a hero's ability
 ## is an augmented copy, wider and with more effects than the stored one.
 ##
@@ -131,6 +133,8 @@ func _on_sim_event(event: SimEvent) -> void:
 		SimEvent.Kind.EFFECT_LAID, SimEvent.Kind.EFFECT_LANDED:
 			if not _world.may_animate(event):
 				return
+			if _world.class_drawers != null and _world.class_drawers.takes(event.ability_id):
+				return  # its class's drawer draws it
 			if own.has(event.ability_id) and own[event.ability_id].has(event.target_id):
 				var look: Callable = own[event.ability_id][event.target_id]
 				look.call(_world, event)

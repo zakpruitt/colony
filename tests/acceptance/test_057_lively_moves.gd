@@ -411,6 +411,12 @@ func _see_spell(ability_id: StringName, hero_id: int) -> void:
 	fighter.crit_chance = 0.0
 	if landed < 0:
 		return
+	if _world.class_drawers.takes(ability_id):
+		# Drawn by its class drawer (spec 143), not as a kind of spell.
+		var drawer: ClassDrawer = _world.class_drawers.drawer(&"knight")
+		assert_gt(drawer.drawn(ability_id), 0, "%s is drawn by its class" % ability_id)
+		assert_eq(_spells().particles(kind).size(), 0, "%s shows no %s" % [ability_id, kind])
+		return
 	if kind in [&"fireball", &"meteor", &"ice_shard"]:
 		assert_true(flew, "%s's %s is seen in flight" % [ability_id, kind])
 	var shown: Array[FxParticle] = _spells().particles(kind)
@@ -454,10 +460,11 @@ func test_r4_a_spell_shows_only_on_whom_it_reached() -> void:
 			monsters.append(id)
 	assert_gte(monsters.size(), 2, "enemies to leave one out of")
 	var reached: int = monsters[0]
-	var burning := _event(SimEvent.Kind.STATUS_BEGAN, KNIGHT, reached, 50, &"cinder_cleave")
-	burning.status = AbilityEffect.Status.BURNING
-	_tell([_event(SimEvent.Kind.ABILITY_USED, KNIGHT, reached, 0, &"cinder_cleave"), burning])
-	_only_on(&"flames", reached, [] as Array[int] + monsters.slice(1), "Cinder Cleave")
+	# Not Cinder Cleave: its class drawer draws it (spec 143).
+	var rift := _event(SimEvent.Kind.STATUS_BEGAN, MAGE, reached, 50, &"eventide_rift")
+	rift.status = AbilityEffect.Status.SLOWED
+	_tell([_event(SimEvent.Kind.ABILITY_USED, MAGE, reached, 0, &"eventide_rift"), rift])
+	_only_on(&"shadow", reached, [] as Array[int] + monsters.slice(1), "Eventide Rift")
 	_wait(1.2)
 	var mended := _event(SimEvent.Kind.HEALED, CLERIC, KNIGHT, 30, &"mend")
 	_tell([_event(SimEvent.Kind.ABILITY_USED, CLERIC, KNIGHT, 0, &"mend"), mended])

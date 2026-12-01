@@ -170,6 +170,8 @@ func setup(world: World, simulation: Simulation) -> void:
 		spell_effects.name = "SpellEffects"
 		add_child(spell_effects)
 	spell_effects.setup(world, simulation, ability_effects.credit)
+	if world.class_drawers != null:
+		world.class_drawers.listen(ability_effects.credit)  # after the credit has read each event
 
 
 ## Advances every effect, the world's whole [FxPool] last. Called every frame; tests call it.

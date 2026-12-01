@@ -12,6 +12,7 @@ const MAGE: int = 3
 ## The calls of World.catching_up() outside the world allowed: code that clears what is running
 ## when the world catches up, as "file:function".
 const CLEARING: Array[String] = [
+	"game/effects/classes/class_drawer.gd:advance",
 	"game/effects/spell_effects.gd:advance",
 	"game/entities/hero_cloth.gd:step",
 	"game/entities/hero_life.gd:_stalled",

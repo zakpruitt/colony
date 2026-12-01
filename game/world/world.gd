@@ -102,6 +102,8 @@ var eyes: UnseenEyes
 var arrivals: RosterArrivals
 ## The plain marks and bursts of effects that come later, beside the effects layer.
 var later_effects: LaterEffects
+## Each class's drawer of its abilities' looks, beside the effects layer.
+var class_drawers: ClassDrawers
 ## The bubbles on the UI layer that characters speak in, set by [Main]; null in a world with no UI
 ## layer, where [method say] does nothing. The world moves them on at the end of each sync.
 var bubbles: SpeechBubbles:
@@ -203,6 +205,8 @@ func _ready() -> void:
 	add_child(effects_layer)
 	fx = FxPool.new()
 	fx.setup(effects_layer)
+	class_drawers = ClassDrawers.new()
+	class_drawers.setup(self)
 	guardians.note(simulation)
 	target_marker = TargetMarker.new()
 	target_marker.z_index = EFFECTS_Z
@@ -345,6 +349,7 @@ func sync(delta: float) -> void:
 	_settle_heroes()
 	_remove_unwanted()
 	later_effects.advance(delta, _catching_up)
+	class_drawers.advance(delta, _catching_up)
 	camp.animate(delta)  # before the heroes are given their places: a rest's are the camp's
 	if _catching_up:
 		camp.catch_up()

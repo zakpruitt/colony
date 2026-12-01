@@ -540,15 +540,23 @@ func _check_seen(main: Main, hero_id: int, id: StringName) -> void:
 	var rings: Array[FxRing] = main.effects.ability_effects.rings()
 	var marks: Array[LaterEffects.Mark] = main.world.later_effects.shown()
 	var reach: float = _ring_reach(held)
+	# An ability a class's drawer has taken (spec 143) is seen as that drawer's acts.
+	var drawers: ClassDrawers = main.world.class_drawers
+	var drawer: ClassDrawer = drawers.drawer(main.simulation.party.hero(hero_id).class_id)
+	var taken: bool = drawers.takes(id)
+	var acts_at_start: int = drawer.drawn(id)
 	hurt.health = hurt.max_health  # no one to heal first
 	for i: int in WATCH_TICKS:
 		if id == &"mend" and not seen["used"]:
 			hurt.health = mini(hurt.health, hurt.max_health / 2)
 		var before: Array[Node2D] = main.world.fx.nodes(LaterEffects.BUDGET)
 		seen["landed"] = false
+		var acts: int = drawer.drawn(id)
 		_frame(main, 1)
-		if seen["landed"] and _new_burst(main, before):
+		if seen["landed"] and (_new_burst(main, before) or (taken and drawer.drawn(id) > acts)):
 			seen["later"] = true
+		if taken and seen["used"] and drawer.drawn(id) > acts_at_start:
+			seen["visual"] = true
 		for f: int in FRAMES_PER_TICK - 1:
 			if kind != &"" and seen["used"]:
 				for particle: FxParticle in spells.particles(kind):

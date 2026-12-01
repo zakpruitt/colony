@@ -355,6 +355,29 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
   and spells 120 (`SpellEffects.MAX_PARTICLES`), so at most 570 at once; past its cap an effect
   makes fewer particles, never more.
 
+### Ability drawers (spec 143)
+
+- **Where a class's looks live.** Each class has one drawer, `game/effects/classes/<class_id>_drawer.gd`
+  (`KnightDrawer`, `MageDrawer`, ...), all made from `ClassDrawer`. A drawer lists the abilities it draws
+  (`abilities()`); for those, nothing else draws: no spell kind, no ring of the abilities' effects, no plain
+  mark of an effect that comes later. The name over the user, the wind-up glow, the body's move, the
+  numbers, the heavy-blow spark and the status marks stay the shared ones. A class's lane touches only its
+  own drawer.
+- **Colours.** A drawer draws in whole world pixels in its class's three Deepglow colours (`tone()`: dim,
+  colour, hot) and `white`, on the glow's layer, so what it draws glows. Nothing turns translucent: a piece
+  ends, blinks out pixel by pixel, or shrinks.
+- **Acts and sparks.** What a drawer shows is made of acts and sparks. An act is one thing happening (a
+  cut, a column, a patch on the floor): it has a place, an age and a life, and the drawer draws it from its
+  age alone, so it can be stepped exactly. A spark is a single pixel that flies, falls and bounces on the
+  fight's floor. Both run at the game's speed.
+- **Caps.** At most 24 acts and 160 sparks a drawer; one more ends the oldest. With nothing live a drawer
+  does not redraw; it redraws once more to clear.
+- **A new ability's look** is a function in its class's drawer: add its id to `abilities()`, begin its acts
+  in `_used` (or `_started`, `_landed`, `_struck`) and draw them in `_draw_act` by their `look`. The Knight's
+  Cinder Cleave is the first: a crescent from behind the head to the floor ahead, white-hot at its leading
+  edge and cooling from the tail through hot, the class colour and its dim over 0.8 s, embers lifting off
+  it, sixteen sparks from each fighter it strikes, and a dim two-pixel scorch on the floor for 3 s.
+
 ## UI
 
 The HUD (`game/hud/`, spec 011) sets the pattern for every screen element.
