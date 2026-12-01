@@ -27,12 +27,16 @@ sheets and notes in `specs/144-monsters-that-move-by-their-own-script/` (`sheets
   then drops the 16 to the floor by the blow, bites (two hot pixels under its fangs for a quarter of a
   second) and at the blow throws three web lines fanning forward 26 pixels and five motes; its legs
   are tucked again as it climbs back.
+- **R3a.** A dead monster's script draws nothing of its own (no thread, strand, bubble or bead) while
+  its figure topples: this holds for every scripted monster, the slime and the bat too, and is the
+  rig's doing, not each script's.
 - **R4.** The spider's thread ends at the ceiling as the room is drawn (`RoomShape.ceiling_row` for its
   column, not the room's rectangle), is never longer than 96 pixels (above that it ends dim in the
   dark), and goes with the spider: none for a dead, toppled or unseen one.
 - **R5. The goblin**: it hops in place, its head lifting a pixel at the top of each hop and turning,
   its arm (with the jagged blade) swaying; the blade drips. Attack, a stab: the arm draws back and up
-  and then thrusts 7 pixels forward as the body lunges 10 and leans; at the blow a wide streak from
+  and then thrusts 7 pixels forward as the body lunges 10 and leans, furthest at the blow itself (its
+  clock is mapped as the slime's is); at the blow a wide streak from
   the blade's place 20 pixels forward, six motes and one arc.
 - **R6. The Slime King**: it breathes; its crown bobs and rocks over it; five dim bubbles rise in it;
   three dim motes circle its core; three beads run down its flanks; goo drips along its width and
@@ -95,7 +99,9 @@ clear in green, does anything of the old style still stand out in the area.
 - `assets/sprites/monsters/spider.*`, `goblin.*`, `slime_king.*`
 - `game/entities/monsters/spider_moves.gd`, `goblin_moves.gd`, `slime_king_moves.gd`, with their `.uid`
 - `game/entities/monsters/monster_body.gd`, `monster_life.gd` (only for the one member Interfaces
-  allows), `game/world/world.gd` (only to hand a monster what that member needs)
+  allows, and so that a dead monster's script is asked to draw nothing), `game/world/world.gd` (only
+  to hand a monster what that member needs), `game/world/labyrinth_view.gd` (the ceiling over a point
+  is its to answer, beside `shapes` and `is_open`; `world.gd` is near its 1000 lines)
 - `tests/acceptance/test_148_the_rest_of_mossy_hollows_monsters.gd`, and its `.uid`
 - Tests that pin the parts, pixels, colours, body plan or bounds of one of the three, or use one as "a
   monster on the old rig" or "a character that does not glow", may follow; that last kind moves to a
