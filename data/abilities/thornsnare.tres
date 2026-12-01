@@ -1,0 +1,109 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 1
+radius = 1.0
+does = 4
+status = 0
+seconds = 2.0
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 6
+radius = 1.0
+does = 0
+multiplier = 1.5
+delay = 1.5
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"spreading_roots"
+display_name = "Spreading Roots"
+description = "The roots and thorns cover a wider patch."
+widens = 1.5
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 6
+radius = 1.0
+does = 0
+delay = 2.5
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"second_bloom"
+display_name = "Second Bloom"
+description = "The thorns spring up a second time."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 1
+radius = 1.0
+does = 4
+status = 10
+seconds = 5.0
+amount = 1.25
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"open_wounds"
+display_name = "Open Wounds"
+description = "Those held by the roots take more damage for a while."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 6
+radius = 2.0
+does = 0
+multiplier = 0.3
+delay = 1.0
+repeats = 5
+every = 1.0
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"briar_patch"
+display_name = "Briar Patch"
+description = "A briar patch grows there and cuts for five seconds."
+needs = &"spreading_roots"
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 3
+does = 4
+scale = 0
+status = 5
+seconds = 4.0
+amount = 0.3
+delay = 2.5
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"healing_blossom"
+display_name = "Healing Blossom"
+description = "A blossom opens and slowly heals every ally."
+needs = &"second_bloom"
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[resource]
+script = ExtResource("1")
+id = &"thornsnare"
+display_name = "Thornsnare"
+description = "Roots hold the nearest enemy and those beside it, then thorns spring up."
+move = &"throw"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 12.0
+windup = 0.5
+ready_at_start = true
+aim = 0
+anywhere = true

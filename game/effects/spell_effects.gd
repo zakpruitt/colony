@@ -5,8 +5,9 @@ extends Node
 ## trail and bursts, a meteor that falls from above the screen, a shard of ice that flies straight
 ## and shatters, a frost burst along the floor, flakes over the enemies, a spark that jumps from
 ## enemy to enemy, a column of light on whoever is healed or blessed, a beam from above, knives in
-## a fan, flames, and a violet puff of shadow. Fire reads orange, frost pale blue, holy pale gold,
-## shadow violet.
+## a fan, flames, a violet puff of shadow, an arrow that flies and splinters, a volley loosed
+## skyward, a beast's streak to its prey and a burst of thorns. Fire reads orange, frost pale blue,
+## holy pale gold, shadow violet, arrows pale wood, the beast tawny, thorns green.
 ##
 ## A flying spell leaves its caster in the wind-up's last moments (from ABILITY_STARTED), so it
 ## reaches its target as the wind-up ends; it bursts when ABILITY_USED says the spell landed, on
@@ -61,8 +62,12 @@ const KINDS: Dictionary[StringName, StringName] = {
 	&"toxic_cloud": &"shadow",
 	&"plague": &"shadow",
 	&"shadowstep": &"shadow",
+	&"longshot": &"arrow",
+	&"skyward_volley": &"volley",
+	&"pounce": &"streak",
+	&"thornsnare": &"thorns",
 }
-const FLIES: Array[StringName] = [&"fireball", &"meteor", &"ice_shard"]
+const FLIES: Array[StringName] = [&"fireball", &"meteor", &"ice_shard", &"arrow"]
 ## The kinds that show on each fighter the spell reaches, as the events say it does.
 const REACHING: Array[StringName] = [
 	&"blizzard", &"chain_spark", &"flames", &"light_column", &"holy_beam", &"shadow"
@@ -79,6 +84,10 @@ const FAMILY_OF: Dictionary[StringName, StringName] = {
 	&"holy_beam": &"holy",
 	&"knives": &"steel",
 	&"shadow": &"shadow",
+	&"arrow": &"wood",
+	&"volley": &"wood",
+	&"streak": &"beast",
+	&"thorns": &"thorn",
 }
 ## The palette colours of each family, the one it reads as first.
 const FAMILIES: Dictionary[StringName, Array] = {
@@ -88,6 +97,9 @@ const FAMILIES: Dictionary[StringName, Array] = {
 	&"shadow": [&"orchid", &"plum", &"dusk"],
 	&"spark": [&"white", &"yellow", &"cyan"],
 	&"steel": [&"silver", &"white", &"steel"],
+	&"wood": [&"sand", &"tan", &"white"],
+	&"beast": [&"tawny", &"peach", &"tan"],
+	&"thorn": [&"green", &"forest", &"sand"],
 }
 ## Seconds the longest flight takes (a meteor's a little longer), and its head's size in pixels.
 const FLIGHT: float = 0.35
@@ -99,6 +111,8 @@ const METEOR_ABOVE: float = 12.0
 const METEOR_SIDE: float = 36.0
 ## Seconds a flight may wait at its target for its landing before it goes.
 const LATE: float = 0.4
+## How many arrows a volley looses.
+const VOLLEY_ARROWS: int = 5
 
 var _world: World
 var _simulation: Simulation
@@ -361,6 +375,10 @@ func _shape_head(flight: Flight) -> void:
 			head.shape = FxParticle.Shape.SQUARE
 			head.color = Palette.color(&"cyan")
 			head.size = 3
+		&"arrow":
+			head.shape = FxParticle.Shape.SQUARE
+			head.color = Palette.color(&"white")
+			head.size = 2
 
 
 ## Drops trail squares along the head's path since the last frame.
@@ -380,7 +398,7 @@ func _trail(flight: Flight, at: Vector2) -> void:
 		bit.color = Palette.color(color_name)
 		bit.size = 3 if flight.kind == &"meteor" else 2
 		bit.life = _rng.randf_range(0.12, 0.22)
-		if flight.kind != &"ice_shard":
+		if flight.kind != &"ice_shard" and flight.kind != &"arrow":
 			bit.velocity = Vector2(_rng.randf_range(-8.0, 8.0), _rng.randf_range(-24.0, -8.0))
 		bit.start(flight.trail_from.lerp(at, float(i + 1) / (count + 1)))
 		flight.bits.append(bit)
@@ -406,6 +424,14 @@ func _land(event: SimEvent, kind: StringName) -> void:
 			_frost_burst(event.target_id)
 		&"knives":
 			_knives(event.source_id)
+		&"arrow":
+			_splinters(event.target_id)
+		&"volley":
+			_volley(event.source_id)
+		&"streak":
+			_streak(event.source_id, event.target_id)
+		&"thorns":
+			_thorn_burst(event.target_id)
 
 
 ## A burst of [param count] fire squares from the target's chest and a flash of [param flash].
@@ -456,6 +482,99 @@ func _shatter(id: int) -> void:
 		bit.floor_y = target.position.y
 		bit.life = _rng.randf_range(0.3, 0.5)
 		bit.start(at)
+
+
+## An arrow strikes its target: a flash and a few splinters of shaft falling away.
+func _splinters(id: int) -> void:
+	var target: CharacterSprite = _world.character(id)
+	if target == null:
+		return
+	var at: Vector2 = target.position + Vector2(0, -AIM_HEIGHT)
+	_flash(&"arrow", at, &"white", 6)
+	var colors: Array = FAMILIES[&"wood"]
+	for i: int in 6:
+		var bit: FxParticle = _particle(&"arrow")
+		if bit == null:
+			break
+		var color_name: StringName = colors[i % colors.size()]
+		bit.color = Palette.color(color_name)
+		bit.size = 1
+		bit.velocity = Vector2.from_angle(TAU * i / 6.0) * _rng.randf_range(40.0, 90.0)
+		bit.gravity = 300.0
+		bit.floor_y = target.position.y
+		bit.life = _rng.randf_range(0.25, 0.4)
+		bit.start(at)
+
+
+## Arrows loosed from fighter [param id] up past the top of the screen, fanned the way it faces;
+## where they fall is the floor's mark ([LaterEffects]).
+func _volley(id: int) -> void:
+	var archer: CharacterSprite = _world.character(id)
+	if archer == null:
+		return
+	var facing: float = 1.0 if (archer.get_node("Mirror") as Node2D).scale.x > 0.0 else -1.0
+	var at: Vector2 = archer.position + Vector2(4.0 * facing, -AIM_HEIGHT - 4.0)
+	var colors: Array = FAMILIES[&"wood"]
+	for i: int in VOLLEY_ARROWS:
+		var angle: float = lerpf(-0.5, -0.2, float(i) / (VOLLEY_ARROWS - 1)) * PI
+		var direction := Vector2(cos(angle) * facing, sin(angle))
+		for along: int in 3:  # each arrow a short line of squares, its head first
+			var bit: FxParticle = _particle(&"volley")
+			if bit == null:
+				return
+			var color_name: StringName = &"white" if along == 0 else colors[along % colors.size()]
+			bit.color = Palette.color(color_name)
+			bit.size = 1
+			bit.velocity = direction * 260.0
+			bit.life = 0.35
+			bit.start(at - direction * 2.0 * along)
+
+
+## A streak from fighter [param from] to fighter [param to], the beast's leap, and a flash
+## where it lands.
+func _streak(from: int, to: int) -> void:
+	var leaper: CharacterSprite = _world.character(from)
+	var target: CharacterSprite = _world.character(to)
+	if leaper == null or target == null:
+		return
+	var start: Vector2 = leaper.position + Vector2(0, -6.0)
+	var end: Vector2 = target.position + Vector2(0, -AIM_HEIGHT)
+	var colors: Array = FAMILIES[&"beast"]
+	var steps: int = clampi(ceili(start.distance_to(end) / 4.0), 2, 30)
+	for i: int in steps + 1:
+		var bit: FxParticle = _particle(&"streak")
+		if bit == null:
+			break
+		var u: float = float(i) / steps
+		var color_name: StringName = colors[i % colors.size()]
+		bit.color = Palette.color(color_name)
+		bit.size = 2 if i % 3 == 0 else 1
+		bit.life = lerpf(0.12, 0.3, u)  # the end near the target lingers
+		bit.start(start.lerp(end, u) + Vector2(0, -4.0 * sin(PI * u)))
+	_flash(&"streak", end, &"peach", 8)
+
+
+## A burst of green thorns from the floor under fighter [param id].
+func _thorn_burst(id: int) -> void:
+	var target: CharacterSprite = _world.character(id)
+	if target == null:
+		return
+	var feet: Vector2 = target.position + Vector2(0, -1)
+	_flash(&"thorns", feet + Vector2(0, -4), &"green", 10)
+	var colors: Array = FAMILIES[&"thorn"]
+	for i: int in 14:
+		var bit: FxParticle = _particle(&"thorns")
+		if bit == null:
+			break
+		var color_name: StringName = colors[i % colors.size()]
+		bit.color = Palette.color(color_name)
+		bit.size = 2 if i % 3 == 0 else 1
+		var side: float = lerpf(-1.0, 1.0, float(i) / 13.0)
+		bit.velocity = Vector2(side * _rng.randf_range(20.0, 60.0), -_rng.randf_range(60.0, 120.0))
+		bit.gravity = 240.0
+		bit.floor_y = feet.y
+		bit.life = _rng.randf_range(0.35, 0.55)
+		bit.start(feet + Vector2(side * 4.0, 0))
 
 
 ## A ring of frost that spreads both ways along the floor from the target.

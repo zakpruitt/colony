@@ -59,7 +59,8 @@ const ROWS: Array[Array] = [
 	[&"witch_doctor_actions", "THE WITCH DOCTOR PLANTS ITS TOTEMS", 1.5, &"class", &"totems"],
 	[&"tinker_actions", "THE TINKER SETS DOWN ITS MACHINES", 1.5, &"class", &"machines"],
 	[&"bard_actions", "THE BARD SINGS THE PARTY ON", 1.5, &"class", &"songs"],
-	[&"ranger_actions", "THE RANGER CALLS ITS BEASTS", 1.5, &"class", &"beasts"],
+	[&"ranger_actions", "THE RANGER: FOUR ABILITIES, EVERY NODE", 1.5, &"class", &"abilities"],
+	[&"ability_trees", "THE RANGER'S TALENTS TAB: A NODE TAKEN", 1.0, &"trees", &"trees"],
 	[&"statuses", "EVERY STATUS, ON A ROW OF FIGHTERS", 2.0, &"class", &"statuses"],
 	[&"glow", "A DEEPGLOW FIGURE GLOWS BESIDE THE KNIGHT", 0.8, &"glow", &"glow"],
 	[&"later_effects", "A PATCH BURNS THE FLOOR, A HIT LANDS LATER", 1.4, &"later", &"later"],
@@ -98,7 +99,8 @@ const TOUGHER: int = 3
 ## Where the showcase's Main would keep a save: a per-process name under user:// that is only
 ## ever read (it does not exist), never written. The store is dropped as soon as Main is ready.
 const NO_SAVE_PATH: String = "user://showcase_no_save_%d.json"
-## Each class's moment, and the path (0 to 2) whose five nodes its hero holds there.
+## Each class's moment, and for a class with paths the path (0 to 2) whose five nodes its hero holds
+## there; a class of four abilities holds every node.
 const CLASS_MOMENTS: Dictionary[StringName, StringName] = {
 	&"knight_actions": &"knight",
 	&"rogue_actions": &"rogue",
@@ -114,7 +116,6 @@ const CLASS_PATHS: Dictionary[StringName, int] = {
 	&"rogue": 2,
 	&"mage": 0,
 	&"cleric": 1,
-	&"ranger": 0,
 	&"bard": 0,
 	&"tinker": 0,
 	&"witch_doctor": 1,
@@ -122,9 +123,9 @@ const CLASS_PATHS: Dictionary[StringName, int] = {
 ## How many times their health the monsters of a class's moment have, so the hero's actions are
 ## seen.
 const CLASS_TOUGHER: int = 6
-## The same for the Ranger's moment, longer still: one fight holds all four beasts arriving and
-## striking, the last called a few seconds in.
-const BEASTS_TOUGHER: int = 12
+## The same for the moment of a class of four abilities, longer still: one fight holds all four
+## used, the last some seconds in, each with every augment.
+const TREES_TOUGHER: int = 12
 ## The same for the Tinker's moment and the Witch Doctor's: its machines or totems are set down
 ## one by one, the last some ten seconds in, and it must still find an enemy in its reach.
 const MACHINES_TOUGHER: int = 30
@@ -347,7 +348,7 @@ func _end_moment() -> void:
 			_moments.end_glow()
 		&"later_effects":
 			_moments.end_later_effects()
-		&"talent_tree":
+		&"talent_tree", &"ability_trees":
 			main.hud.hero_windows.close_all()
 		&"away_report":
 			if is_instance_valid(main.away_window):
@@ -390,7 +391,7 @@ func _steer() -> void:
 			for monster: Combatant in battle.monsters:
 				var tougher: int = CLASS_TOUGHER
 				if moment() == &"ranger_actions":
-					tougher = BEASTS_TOUGHER
+					tougher = TREES_TOUGHER
 				elif moment() in [&"tinker_actions", &"witch_doctor_actions"]:
 					tougher = MACHINES_TOUGHER
 				monster.max_health = monster.max_health * tougher

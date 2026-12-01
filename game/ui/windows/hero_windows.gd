@@ -363,6 +363,9 @@ static func frame_tip(hero: Hero, statuses: String = "") -> String:
 
 func _on_taken(event: SimEvent, moment: UiMoment) -> void:
 	var hero: Hero = _simulation.party.hero(event.source_id)
+	if hero != null and not hero.def().abilities.is_empty():
+		_on_node_taken(hero, event, moment)
+		return
 	var ability: AbilityDef = Content.ability(event.ability_id)
 	var tree: TalentTreeDef = Content.talent_tree(hero.class_id) if hero != null else null
 	if ability == null or tree == null:
@@ -385,6 +388,28 @@ func _on_taken(event: SimEvent, moment: UiMoment) -> void:
 	if mastered:
 		headline = "%s masters %s" % [hero.def().display_name, tree.path(path).display_name]
 	moment.announce(event.ability_id, headline, first_sentence(ability.description), event)
+
+
+## A node of a class of four abilities taken: on the hero's open tab it bursts, and a banner
+## names it ([code]Ranger learned Split Shaft[/code]) with the first sentence of what it does,
+## under its ability's picture.
+func _on_node_taken(hero: Hero, event: SimEvent, moment: UiMoment) -> void:
+	var augment: AugmentDef = AbilityTree.augment_of(event.ability_id)
+	var ability: AbilityDef = Content.ability(event.ability_id)
+	if augment == null and ability == null:
+		return
+	var shown: HeroWindow = _showing(event.source_id, HeroWindow.Page.TALENTS)
+	if shown != null and shown.abilities != null and moment.may_start(event):
+		shown.advance(0.0)  # the node shown taken before it bursts
+		var node: AbilityNode = shown.abilities.node(event.ability_id)
+		if node != null:
+			moment.burst(node, event)
+	var said: String = augment.description if augment != null else ability.description
+	var headline: String = (
+		"%s learned %s" % [hero.def().display_name, HeroAbilitiesTab.node_name(event.ability_id)]
+	)
+	var picture: StringName = AbilityTree.ability_of(event.ability_id)
+	moment.announce(picture, headline, first_sentence(said), event)
 
 
 ## A path ranked up: on the hero's open tree its rank bursts and its bar fills and starts again;

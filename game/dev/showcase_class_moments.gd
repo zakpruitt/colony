@@ -18,10 +18,18 @@ const STAND_IN: int = 3
 ## The hero a recruited healer stands in for in its moment (the cleric), as it goes down in a
 ## cleric's place.
 const HEALER_STAND_IN: int = 4
-## The beasts the Ranger's moment waits to see arrive and strike, and the machines the Tinker's,
-## by their summons' ids; the totems the Witch Doctor's waits to see arrive and put a status on
-## someone (they never strike).
-const BEASTS: Array[StringName] = [&"field_mouse", &"hedgehog", &"hawk", &"old_badger"]
+## The machines the Tinker's moment waits to see arrive and strike, by their summons' ids; the
+## totems the Witch Doctor's waits to see arrive and put a status on someone (they never strike).
+## The trees' moment: the class of four abilities whose tab it opens, the level its hero stands
+## at, the node it takes and the seconds before the click on it and before Learn.
+const TREES_CLASS: StringName = &"ranger"
+const TREES_LEVEL: int = 6
+const TREES_NODE: StringName = &"longshot.split_shaft"
+const TREES_CLICK: float = 0.4
+const TREES_LEARN: float = 0.9
+## A fight of fewer monsters than this is ended in the moment of a class of four abilities, so an
+## ability that waits for two enemies is seen.
+const TREES_MONSTERS: int = 2
 const MACHINES: Array[StringName] = [&"gun_turret", &"flame_turret", &"spark_coil", &"siege_cannon"]
 const TOTEMS: Array[StringName] = [
 	&"healing_totem", &"hex_totem", &"ward_totem", &"war_totem", &"great_totem"
@@ -41,6 +49,10 @@ var _summons_came: Dictionary[int, StringName] = {}
 var _summons_struck: Dictionary[StringName, bool] = {}
 ## The songs' moment: the actions the singer has used.
 var _songs_sung: Dictionary[StringName, bool] = {}
+## The moment of a class of four abilities: those its hero has used.
+var _abilities_used: Dictionary[StringName, bool] = {}
+## The trees' moment: 0 before the click on its node, 1 once clicked, 2 once Learn is pressed.
+var _tree_step: int = 0
 
 
 ## Forgets what the last moment saw, as a new one begins.
@@ -50,10 +62,12 @@ func clear() -> void:
 	_summons_came.clear()
 	_summons_struck.clear()
 	_songs_sung.clear()
+	_abilities_used.clear()
 
 
 ## A class's moment, or the statuses': every hero at CLASS_LEVEL, the class's own hero holding its
-## path's five nodes.
+## path's five nodes, or, for a class of four abilities, every node at the level that pays for
+## the last.
 func _begin_class(moments: ShowcaseMoments, current: StringName) -> void:
 	var main: Main = moments.main
 	moments.settle_now()
@@ -63,11 +77,30 @@ func _begin_class(moments: ShowcaseMoments, current: StringName) -> void:
 	for hero: Hero in main.simulation.party.heroes:
 		moments._set_level(hero, CLASS_LEVEL)
 		hero.set_talents([])
-		if Showcase.CLASS_MOMENTS.get(current, &"") == hero.class_id:
+		if class_id != hero.class_id:
+			continue
+		if not hero.def().abilities.is_empty():
+			moments._set_level(hero, AbilityTree.last_paying_level())
+			hero.set_talents(AbilityTree.nodes(hero.def()))
+		else:
 			var tree: TalentTreeDef = Content.talent_tree(hero.class_id)
 			hero.set_talents(tree.path(Showcase.CLASS_PATHS[hero.class_id]).nodes)
 	moments._cut_to_depth(CLASS_STAGE, CLASS_STAGE)
 	moments.cut_to_fight()
+
+
+## The trees' moment: the Ranger stands in at TREES_LEVEL holding nothing, its window open on its
+## Talents tab, out of a fight.
+func _begin_trees(moments: ShowcaseMoments, _current: StringName) -> void:
+	var main: Main = moments.main
+	moments.settle_now()
+	stand_up(main, TREES_CLASS)
+	var hero: Hero = main.simulation.party.hero(STAND_IN)
+	moments._set_level(hero, TREES_LEVEL)
+	hero.set_talents([])
+	_tree_step = 0
+	main.hud.hero_windows.close_all()
+	main.hud.hero_windows.open(STAND_IN, HeroWindow.Page.TALENTS)
 
 
 ## A hero of [param class_id] stands in for the mage of [param main]'s party (a second cleric, so
@@ -110,10 +143,15 @@ static func _place_of(heroes: Array[Hero], id: int) -> int:
 	return -1
 
 
-## The world draws hero [param id] of [param main] again, as its class now.
+## The world draws hero [param id] of [param main] again, as its class now, and its window shows
+## that class's tabs.
 static func _redraw(main: Main, id: int) -> void:
 	if main.world.character(id) != null:
 		main.world._remove(id)
+	var shown: HeroWindow = main.hud.hero_windows.window_of(id)
+	var hero: Hero = main.simulation.party.hero(id)
+	if shown != null and hero != null:
+		shown.show_hero(hero)
 
 
 func _watch_class(moments: ShowcaseMoments, current: StringName, event: SimEvent) -> void:
@@ -131,9 +169,43 @@ func _watch_class(moments: ShowcaseMoments, current: StringName, event: SimEvent
 			seen = true
 
 
-## The Ranger's moment: seen once each of [constant BEASTS] has arrived and struck.
-func _watch_beasts(moments: ShowcaseMoments, _current: StringName, event: SimEvent) -> void:
-	_watch_summons(moments, BEASTS, event)
+## The moment of a class of four abilities: seen once its hero has used each of the four. A fight
+## of fewer than [constant TREES_MONSTERS] monsters is ended and the next one taken.
+func _watch_abilities(moments: ShowcaseMoments, current: StringName, event: SimEvent) -> void:
+	var main: Main = moments.main
+	var hero: Hero = main.simulation.party.hero(STAND_IN)
+	if hero == null or hero.class_id != Showcase.CLASS_MOMENTS[current]:
+		return
+	if event == null:
+		var battle: Battle = main.simulation.expedition.battle
+		if battle != null and battle.monsters.size() < TREES_MONSTERS:
+			moments.settle_now()
+			moments.cut_to_fight()
+		return
+	var used: bool = event.kind == SimEvent.Kind.ABILITY_USED and event.source_id == STAND_IN
+	if used and main.world.may_animate(event):
+		_abilities_used[event.ability_id] = true
+	seen = true
+	for id: StringName in hero.def().abilities:
+		seen = seen and _abilities_used.has(id)
+
+
+## The trees' moment: a click on [constant TREES_NODE] after [constant TREES_CLICK] seconds,
+## Learn after [constant TREES_LEARN]; seen once the node is taken and shows so on the tab.
+func _watch_trees(moments: ShowcaseMoments, _current: StringName, event: SimEvent) -> void:
+	var main: Main = moments.main
+	var shown: HeroWindow = main.hud.hero_windows.window_of(STAND_IN)
+	var tab: HeroAbilitiesTab = shown.abilities if shown != null else null
+	if tab == null or event != null:
+		return
+	if _tree_step == 0 and moments._moment_time >= TREES_CLICK:
+		tab.press_node(TREES_NODE)
+		_tree_step = 1
+	elif _tree_step == 1 and moments._moment_time >= TREES_LEARN:
+		tab.confirm()
+		_tree_step = 2
+	var node: AbilityNode = tab.node(TREES_NODE)
+	seen = _tree_step == 2 and node != null and node.state() == AbilityNode.State.TAKEN
 
 
 ## The Tinker's moment: seen once each of [constant MACHINES] has arrived and struck.

@@ -12,7 +12,8 @@ const IDEA: Array[String] = [
 	"Your party explores on its own, even while the game is closed; skills unlock quests.",
 	"A stable (safe) stage leads on; a wipe goes back to the last safe stage.",
 	"Gold buys upgrades in the Camp: every fifth rank is a milestone.",
-	"Each hero has three skill paths; winning fights with one will rank it up and open later tiers.",
+	"Heroes have three skill paths; winning fights with one will rank it up and open later tiers.",
+	"The Ranger has four abilities instead: each talent point learns one, or an augment of one.",
 	"Recruit heroes in the Camp's Heroes tab: the four Going down are the ones who fight.",
 ]
 const TITLE: String = "Help"
