@@ -352,6 +352,8 @@ const TOUGHER: int = 200
 ## with the first arrow.
 const FIGHT_TOUGHER: int = 10
 const WATCH_TICKS: int = 60
+## The play R4 watches the Ranger with every node for, as spec 117 watched its full tree.
+const PLAYED_MINUTES: int = 30
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -392,30 +394,22 @@ static func _effect_problems(
 	return problems
 
 
-## Every script, resource and Python file under [param folder] and the folders in it, its text
-## by its path, into [param into].
-func _texts_in(folder: String, into: Dictionary[String, String]) -> void:
-	for child: String in DirAccess.get_directories_at(folder):
-		_texts_in(folder.path_join(child), into)
-	for file: String in DirAccess.get_files_at(folder):
-		if file.get_extension() in ["gd", "tres", "py"]:
-			into[folder.path_join(file)] = FileAccess.get_file_as_string(folder.path_join(file))
-
-
-## Plays [param main]'s showcase moment [param wanted] from its start until the next begins, and
-## returns whether it was seen.
-func _showcase_sees(wanted: StringName) -> bool:
-	var scene: PackedScene = load(SHOWCASE_SCENE)
-	var showcase: Showcase = scene.instantiate() as Showcase
+## Plays the showcase from moment [param moments][0] through each of [param moments] in turn, and
+## returns it as the next begins: each is seen, with the Ranger standing in for the Mage.
+func _showcase_through(moments: Array[StringName]) -> Showcase:
+	var showcase: Showcase = (load(SHOWCASE_SCENE) as PackedScene).instantiate() as Showcase
 	add_child_autofree(showcase)
 	showcase.set_process(false)
-	showcase.skip_to(wanted)
-	assert_eq(showcase.moment(), wanted, "%s begins" % wanted)
-	var start: float = showcase.elapsed
-	while showcase.moment() == wanted and showcase.elapsed - start < Showcase.GIVE_UP_SECONDS:
-		showcase.advance(1.0 / 30.0)
-	gut.p("%s: %.1f s" % [wanted, showcase.elapsed - start])
-	return showcase.evidence.get(wanted, false)
+	showcase.skip_to(moments[0])
+	for wanted: StringName in moments:
+		assert_eq(showcase.moment(), wanted, "%s begins" % wanted)
+		var standing: StringName = showcase.main.simulation.party.heroes[MAGE_PLACE].class_id
+		assert_eq(standing, RANGER, "%s: the Ranger stands in for the Mage" % wanted)
+		var start: float = showcase.elapsed
+		while showcase.moment() == wanted and showcase.elapsed - start < Showcase.GIVE_UP_SECONDS:
+			showcase.advance(1.0 / 30.0)
+		assert_true(showcase.evidence.get(wanted, false) as bool, "%s was seen" % wanted)
+	return showcase
 
 
 # --- R1 ------------------------------------------------------------------------
@@ -585,6 +579,17 @@ func test_r4_a_ranger_plays() -> void:
 			single += 1
 	assert_gt(floors, 0, "landings on the floor")
 	assert_gt(single, 0, "second hits")
+	# A full tree starves no ability: in 30 minutes of play each of the four is used enough.
+	var played: Simulation = _full_party(RANGER)
+	var taken: Dictionary[String, int] = {}
+	for ability_id: StringName in FOUR:
+		taken["%d %s" % [id, ability_id]] = 0
+	var uses: Dictionary[String, int] = {}
+	var ticks: int = PLAYED_MINUTES * 60 * Simulation.TICKS_PER_SECOND
+	_play_and_count(played, ticks, -1, taken, uses)
+	gut.p("every node, %d minutes: %s" % [PLAYED_MINUTES, _uses_text(taken, uses)])
+	var unseen: PackedStringArray = _unseen_of("every node", ticks, taken, uses, [])
+	assert_eq(unseen, PackedStringArray(), "seen with every node:\n" + "\n".join(unseen))
 	# A save holding a Ranger with old talents is refused, and the game starts new.
 	var data: Dictionary = _ranger_game(10).to_save()
 	var saved: Dictionary = data["heroes"][MAGE_PLACE]
@@ -634,7 +639,7 @@ func test_r5_each_ability_is_seen() -> void:
 	var fighter: Combatant = battle.combatant(ranger_id)
 	for id: StringName in FOUR:
 		var seen: Dictionary[String, bool] = {
-			"visual": false, "move": false, "later": false, "used": false
+			"visual": false, "move": false, "later": false, "used": false, "landed": false
 		}
 		for other: StringName in FOUR:
 			fighter.action_ready_tick[other] = battle.tick + (0 if other == id else 100_000)
@@ -644,16 +649,21 @@ func test_r5_each_ability_is_seen() -> void:
 				return
 			if event.kind == SimEvent.Kind.ABILITY_USED:
 				seen["used"] = true
+			seen["landed"] = seen["landed"] or event.kind == SimEvent.Kind.EFFECT_LANDED
 		main.world.sim_event.connect(watch)
 		for i: int in WATCH_TICKS:
+			var before: Array[Node2D] = main.world.fx.nodes(LaterEffects.BUDGET)
+			seen["landed"] = false
 			_frame(main, 1)
+			if seen["landed"] and _new_burst(main, before):  # a burst of this ability's landing
+				seen["later"] = true
 			for f: int in FRAMES_PER_TICK - 1:
 				if not main.effects.spell_effects.particles(kind).is_empty():
 					seen["visual"] = true
 				if sprite.moves.playing() == Content.ability(id).move:
 					seen["move"] = true
-				if seen["used"] and _later_shown(main, id):
-					seen["later"] = true
+				for mark: LaterEffects.Mark in main.world.later_effects.shown():
+					seen["later"] = seen["later"] or mark.ability_id == id
 				_frame(main, 0)
 		main.world.sim_event.disconnect(watch)
 		assert_true(seen["used"], "%s was used" % id)
@@ -662,14 +672,11 @@ func test_r5_each_ability_is_seen() -> void:
 		assert_true(seen["later"], "%s: a mark or burst for its later landings" % id)
 
 
-## True while [param main]'s world shows a mark of ability [param id] on the floor, or a burst of
-## a later landing.
-func _later_shown(main: Main, id: StringName) -> bool:
-	for mark: LaterEffects.Mark in main.world.later_effects.shown():
-		if mark.ability_id == id:
-			return true
+## True if [param main]'s world shows a burst of a later landing that is not one of [param before].
+func _new_burst(main: Main, before: Array[Node2D]) -> bool:
 	for node: Node2D in main.world.fx.nodes(LaterEffects.BUDGET):
-		if node is FxRing or (node is FxParticle and (node as FxParticle).kind == &"later_flash"):
+		var flash: bool = node is FxParticle and (node as FxParticle).kind == &"later_flash"
+		if (node is FxRing or flash) and not before.has(node):
 			return true
 	return false
 
@@ -680,11 +687,21 @@ func _later_shown(main: Main, id: StringName) -> bool:
 func test_r6_four_pictures() -> void:
 	var path: String = "res://assets/sprites/ui/pictures_ranger.png"
 	assert_has(UiIcon.SHEETS, path, "its own sheet")
+	var after: int = UiIcon.SHEETS.find("res://assets/sprites/ui/pictures_cleric.png") + 1
+	assert_eq(UiIcon.SHEETS.find(path), after, "right after the Cleric's")
 	var sheet: PixelSheet = PixelSheet.load_sheet(path)
 	assert_eq(sheet.part_names, PackedStringArray(FOUR), "four parts, named for the four")
 	var t063: T063 = T063.new()
+	var ids: Array[StringName] = FOUR.duplicate()
+	ids.append(WHISTLE)
+	# Every other picture in every sheet, by its pixels.
 	var mine: Dictionary[String, StringName] = {}
-	for id: StringName in FOUR:
+	for sheet_path: String in UiIcon.SHEETS:
+		for part: String in PixelSheet.load_sheet(sheet_path).part_names:
+			if not ids.has(StringName(part)):
+				var other: Image = UiIcon.picture(StringName(part)).get_image()
+				mine[Marshalls.raw_to_base64(other.get_data())] = StringName(part)
+	for id: StringName in ids:
 		assert_true(UiIcon.has_picture(id), "%s has a picture" % id)
 		var texture: Texture2D = UiIcon.picture(id)
 		if texture == null:
@@ -698,9 +715,7 @@ func test_r6_four_pictures() -> void:
 		assert_gt(t063._opaque(image), 40, "%s: a picture, not a speck" % id)
 	t063.free()
 	for id: StringName in OLD_IDS:
-		if not OLD_SUMMONS.has(id):
-			assert_false(UiIcon.has_picture(id), "no picture for %s" % id)
-	assert_true(UiIcon.has_picture(WHISTLE), "the Whistle keeps its picture")
+		assert_false(UiIcon.has_picture(id), "no picture for %s" % id)
 	# The tab's heads.
 	var main: Main = _ranger_main(_ranger_game(1))
 	var ranger: Hero = main.simulation.party.heroes[MAGE_PLACE]
@@ -749,12 +764,30 @@ func test_r7_the_words_say_nodes_not_paths() -> void:
 			goal = line
 	assert_eq(goal, "Spend the Ranger's talent points", "the goal")
 	said.append(goal)
-	# The journal's lines for a node taken: an ability, then an augment.
+	# The journal's lines for a node taken: an ability, then an augment, which bursts on its tab
+	# and drops a banner with its name and line; a Knight's node is told as on a path.
 	sim.take_talent(ranger.id, &"pounce")
 	_frame(main)
+	var tab: HeroWindow = _open(main, ranger, HeroWindow.Page.TALENTS)
+	main.hud.advance(STEP)
+	var bursts: int = main.ui.moment.bursts_seen()
 	sim.take_talent(ranger.id, &"pounce.rend")
 	_frame(main)
 	main.hud.advance(STEP)
+	assert_not_null(tab.abilities, "the Ranger's tab of four")
+	assert_gt(main.ui.moment.bursts_seen(), bursts, "Rend bursts on it")
+	var rend: String = HeroWindows.first_sentence(
+		AbilityTree.augment_of(&"pounce.rend").description
+	)
+	assert_true(_banner_says(main, "Ranger learned Rend", rend), "a banner: Rend and its line")
+	var knight: Hero = sim.party.heroes[0]
+	raise(knight, 2)
+	var first: AbilityDef = Content.ability(Content.talent_tree(&"knight").path(0).nodes[0])
+	sim.take_talent(knight.id, first.id)
+	_frame(main)
+	var knight_line: String = HeroWindows.first_sentence(first.description)
+	var headline: String = "Knight learned %s" % first.display_name
+	assert_true(_banner_says(main, headline, knight_line), "the Knight's banner, as on a path")
 	var journal: String = "\n".join(main.hud.journal.lines())
 	assert_string_contains(journal, "The Ranger learns Pounce")
 	assert_string_contains(journal, "The Ranger learns Rend, for Pounce")
@@ -776,14 +809,22 @@ func test_r7_the_words_say_nodes_not_paths() -> void:
 		var lower: String = line.to_lower()
 		assert_false(lower.contains("path"), "no path: '%s'" % line)
 		assert_false(lower.contains("rank"), "no rank: '%s'" % line)
-	# The help says how a tree of four works.
-	var idea: String = " ".join(HelpPanel.IDEA)
-	assert_string_contains(idea, "four abilities")
-	# Both showcase moments run.
-	assert_true(_showcase_sees(&"ranger_actions"), "the Ranger's moment was seen")
-	assert_true(_showcase_sees(&"ability_trees"), "the trees' moment was seen")
-	var at: int = Showcase.names().find(&"ability_trees")
-	assert_gt(at, -1, "a moment named ability_trees")
+	# The help says how a tree of four works, beside paths that are no longer every hero's.
+	var told: Dictionary[String, bool] = {}
+	for idea: String in HelpPanel.IDEA:
+		var lower: String = idea.to_lower()
+		told["paths"] = told.get("paths", false) or lower.begins_with("most heroes have three")
+		var all: bool = true
+		for word: String in ["ranger", "four abilities", "augments", "points"]:
+			all = all and lower.contains(word)
+		told["four"] = told.get("four", false) or all
+		assert_lte(idea.length(), 100, "'%s' within 100 characters" % idea)
+	assert_true(told.get("paths", false) as bool, "three paths for most heroes")
+	assert_true(told.get("four", false) as bool, "a Ranger's four abilities, augments and points")
+	# Both showcase moments run, the Ranger standing in for the Mage, then the Mage is back.
+	var showcase: Showcase = _showcase_through([&"ranger_actions", &"ability_trees"])
+	var back: StringName = showcase.main.simulation.party.heroes[MAGE_PLACE].class_id
+	assert_eq(back, &"mage", "the Mage is back")
 
 
 # --- Recruiting (spec 117) -----------------------------------------------------

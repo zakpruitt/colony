@@ -831,8 +831,10 @@ is broken once, as the node is built (`AbilityNode.broken`, inside a word if nee
 four states (`TAKEN` with a tick, `OPEN` pulsing, `OPEN_NO_POINT` steady, `CLOSED` with a padlock),
 draws itself and emits `clicked`; a click on an open node with a point asks `Learn <name>?` in the
 top row, and `Learn` sends `Simulation.take_talent`. `HeroWindows` touches the path tab's tree only
-when the window has one (`shown.talents != null`); a node taken by such a hero bursts on its open tab and
-drops a banner (`HeroWindows._on_node_taken`: `Ranger learned Split Shaft`, under its ability's picture).
+when the window has one (`shown.talents != null`). A node taken by a hero of a class of four abilities
+goes to `HeroWindows._on_node_taken` instead: it bursts on that hero's abilities tab when the tab is open,
+and a banner names it with the first sentence of its line, under its ability's picture (`Ranger learned
+Split Shaft` / `A second arrow follows the first.`). A path class's node keeps `_on_taken`'s banner.
 The made-up four-ability class the tests use is `FourAbilityClass` (`tests/support/`).
 
 **The Ranger moves over (spec 129).** `data/heroes/ranger.tres` lists `longshot`, `skyward_volley`,

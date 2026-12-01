@@ -25,8 +25,8 @@ const HEALER_STAND_IN: int = 4
 const TREES_CLASS: StringName = &"ranger"
 const TREES_LEVEL: int = 6
 const TREES_NODE: StringName = &"longshot.split_shaft"
-const TREES_CLICK: float = 0.4
-const TREES_LEARN: float = 0.9
+const TREES_CLICK: float = 0.15
+const TREES_LEARN: float = 0.4
 ## A fight of fewer monsters than this is ended in the moment of a class of four abilities, so an
 ## ability that waits for two enemies is seen.
 const TREES_MONSTERS: int = 2
@@ -169,16 +169,19 @@ func _watch_class(moments: ShowcaseMoments, current: StringName, event: SimEvent
 			seen = true
 
 
-## The moment of a class of four abilities: seen once its hero has used each of the four. A fight
-## of fewer than [constant TREES_MONSTERS] monsters is ended and the next one taken.
+## The moment of a class of four abilities: seen once its hero has used each of the four. Until
+## then the party is never out of a fight: one of fewer than [constant TREES_MONSTERS] monsters is
+## ended, and the next is cut to at once, with no walk to it.
 func _watch_abilities(moments: ShowcaseMoments, current: StringName, event: SimEvent) -> void:
 	var main: Main = moments.main
 	var hero: Hero = main.simulation.party.hero(STAND_IN)
 	if hero == null or hero.class_id != Showcase.CLASS_MOMENTS[current]:
 		return
 	if event == null:
-		var battle: Battle = main.simulation.expedition.battle
-		if battle != null and battle.monsters.size() < TREES_MONSTERS:
+		var expedition: Expedition = main.simulation.expedition
+		var battle: Battle = expedition.battle
+		var few: bool = battle != null and battle.monsters.size() < TREES_MONSTERS
+		if not seen and (few or expedition.state != Expedition.State.FIGHTING):
 			moments.settle_now()
 			moments.cut_to_fight()
 		return

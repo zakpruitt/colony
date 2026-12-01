@@ -685,3 +685,25 @@ static func make_monster_def(overrides: Dictionary = {}) -> MonsterDef:
 	for key: String in overrides:
 		def.set(key, overrides[key])
 	return def
+
+
+## Every script, resource and Python file under [param folder] and the folders in it, its text
+## by its path, into [param into].
+func _texts_in(folder: String, into: Dictionary[String, String]) -> void:
+	for child: String in DirAccess.get_directories_at(folder):
+		_texts_in(folder.path_join(child), into)
+	for file: String in DirAccess.get_files_at(folder):
+		if file.get_extension() in ["gd", "tres", "py"]:
+			into[folder.path_join(file)] = FileAccess.get_file_as_string(folder.path_join(file))
+
+
+## True when [param main]'s moment shows, or holds waiting, a banner [param headline] over
+## [param line].
+func _banner_says(main: Main, headline: String, line: String) -> bool:
+	var moment: UiMoment = main.ui.moment
+	var banners: Array = moment._waiting.duplicate()
+	banners.append(moment._shown)
+	for banner: UiMoment.Banner in banners:
+		if banner != null and banner.headline == headline and banner.line == line:
+			return true
+	return false
