@@ -239,5 +239,5 @@ trees, which those classes cannot delete while they are borrowed.
 | 138 | [The Bard moves over](138-the-bard-moves-over/spec.md) (Ballad, Crescendo, Earworm, Bassline, five augments each; its party buffs live in the augments): landed, [#138](https://github.com/zakpruitt/colony/pull/138) | 136 |
 | 139 | [The starters move over](139-the-starters-move-over/spec.md) (Knight, Rogue, Mage and Cleric together, since the shared tests hold the four as one; 16 abilities and 80 augments; no class has a path after it; drawn with what exists): landed, [#140](https://github.com/zakpruitt/colony/pull/140) | 137, 138 |
 | 140 | [The path system goes](140-the-path-system-goes/spec.md) (paths, ranks, `TalentTreeDef`, the path views; save 13 with no steps before it): landed, [#141](https://github.com/zakpruitt/colony/pull/141) | 139 |
-| 141 | [The summon system goes](141-the-summon-system-goes/spec.md) (no ability summons since 137; the beast, turret and drone will be drawn, not fighters): in-progress (provisional) | 140 |
+| 141 | [The summon system goes](141-the-summon-system-goes/spec.md) (no ability summons since 137; the beast, turret and drone will be drawn, not fighters): landed, [#142](https://github.com/zakpruitt/colony/pull/142) | 140 |
 | last | Each class's abilities on screen in Deepglow; help, wiki, showcase: to write | all eight |

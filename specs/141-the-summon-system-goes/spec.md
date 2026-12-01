@@ -1,9 +1,9 @@
 # 141 — The summon system goes
 
-- **Status:** in-progress (provisional)
+- **Status:** landed (provisional)
 - **Milestone:** M10
 - **Depends on:** 140
-- **Pull request:** —
+- **Pull request:** [#142](https://github.com/zakpruitt/colony/pull/142)
 
 ## Intent
 
