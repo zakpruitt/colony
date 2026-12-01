@@ -326,7 +326,9 @@ func _heavy(event: SimEvent) -> void:
 	if target == null:
 		return
 	var feet: Vector2 = target.position
-	var impact: Vector2 = feet + Vector2(0, -roundf(_height(target) * CombatEffects.IMPACT_HEIGHT))
+	var impact: Vector2 = (
+		feet + Vector2(0, -roundf(SpriteBounds.height_on(target, CombatEffects.IMPACT_HEIGHT)))
+	)
 	var flash: FxParticle = _particle(&"heavy")
 	if flash != null:
 		flash.shape = FxParticle.Shape.PUFF
@@ -400,7 +402,7 @@ func _miss(event: SimEvent) -> void:
 	word.gravity = MISS_GRAVITY
 	word.z_index = 1
 	word.follow = keep_text_in_band
-	var height: float = _height(target) * CombatEffects.NUMBER_HEIGHT
+	var height: float = SpriteBounds.height_on(target, CombatEffects.NUMBER_HEIGHT)
 	word.start(target.position + Vector2(0, -roundf(height)))
 	_world.fx.add(word, &"ability_word")
 
@@ -601,11 +603,6 @@ func _particle(kind: StringName) -> FxParticle:
 	made.name = "Particle"
 	made.kind = kind
 	return made if _world.fx.add(made, &"ability") else null
-
-
-## The canvas height of a character's sprite, in pixels.
-static func _height(sprite: CharacterSprite) -> float:
-	return SpriteBounds.canvas_height(sprite)
 
 
 ## The move that keeps [param rect] (world pixels) inside the band of the screen between the

@@ -793,8 +793,11 @@ are still the rig's, and a travelling monster on the floor still hops each step;
 - **The script** sets, each frame it is seen alive and not stunned (`pose`), on its `MonsterBody`: a `shift`
   in pixels, a `lean` in degrees and a `squash`, all about the bottom middle of the pivot pixel; a `frame`;
   and, for any part, a turn in degrees about its pivot and a nudge (`part`). Shifts and nudges are shown in
-  whole pixels. `hover()` is how many pixels it floats: the figure, its bounds and what is over its head go
-  that high; its feet stay on the floor. `landed` is told once as its blow lands; `draw` draws its pieces.
+  whole pixels. `hover()` is how many pixels it floats: the figure, its bounds, what is over its head and
+  whatever an effect puts on its body (an impact, a burst, a sparkle, by `SpriteBounds.height_on`) go that
+  whole height higher; its feet stay on the floor. `landed` is told once as its blow lands, never for a
+  wind-up cancelled before it: that one eases back to its idle over the rig's settle time (0.22 s).
+  `draw` draws its pieces.
   It is written as the sheet faces: +x is forward and a positive lean or turn tips the top forward. So a
   mock-up's formula (the mock-up faces left) goes in with its x, lean and turns negated, and a sprite x of
   the mock-up becomes the width less one, less that x.
@@ -806,7 +809,10 @@ are still the rig's, and a travelling monster on the floor still hops each step;
   (`SlimeMoves._mock`). `t` is the monster's own
   seconds at the game's speed, each monster starting at a different point.
 - **Bits and pieces.** A bit is one pixel the script sheds (`shed`): goo that falls, sticks to the floor
-  and cools to the area's second cave colour; a mote that rises; a spark; a black shard that bounces. A
+  and cools to the area's second cave colour; a mote that rises; a spark; a black shard that bounces. Each
+  kind falls by one gravity (`MonsterBits.GRAVITY`: goo and shards 260 pixels a second a second, sparks
+  140, motes none): the mock-up's goo falls by 300 from a splash, 200 as a drip and 220 off a strand, and
+  260 stands for all three, as `shed` takes no gravity of its own. A
   monster has at most 32, a new one ending the oldest; none begins while the world catches up or while it
   is hidden or off screen. A piece is whatever the sheet cannot hold (a strand, a bubble, a wave, an arc),
   drawn by the script each frame in whole pixels with `dot` and `line`, at places `at_pixel` gives. Both

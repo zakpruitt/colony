@@ -190,7 +190,7 @@ func test_r3_composed_at_pivot() -> void:
 
 
 func test_r4_idle_breathes_out_of_step() -> void:
-	for id: StringName in [&"knight", &"slime", &"goblin", &"spider"]:
+	for id: StringName in [&"knight", &"slime", &"fire_imp", &"spider"]:
 		var sheet: PixelSheet = _sheet_of(id)
 		var first: CharacterSprite = _hero(id) if HEROES.has(id) else _monster(id)
 		var second: CharacterSprite = _hero(id) if HEROES.has(id) else _monster(id)
@@ -222,7 +222,7 @@ func test_r5_walk_is_livelier_than_idle() -> void:
 		&"knight": "arm",
 		&"skeleton": "weapon",
 		&"spider": "legs",
-		&"goblin": "arm",
+		&"fire_imp": "wing",
 	}
 	for id: StringName in swinging:
 		var sheet: PixelSheet = _sheet_of(id)
@@ -479,7 +479,7 @@ func test_r9_death_hides_and_signals_once() -> void:
 
 
 func test_r10_parts_return_to_rest() -> void:
-	for id: StringName in [&"knight", &"mage", &"goblin", &"skeleton", &"spider", &"ogre"]:
+	for id: StringName in [&"knight", &"mage", &"goblin", &"fire_imp", &"spider", &"ogre"]:
 		var sheet: PixelSheet = _sheet_of(id)
 		for sequence: int in 4:
 			var character: CharacterSprite = _hero(id) if HEROES.has(id) else _monster(id)

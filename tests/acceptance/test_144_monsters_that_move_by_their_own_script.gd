@@ -7,8 +7,9 @@ const SPEC_SHEETS: String = "res://specs/144-monsters-that-move-by-their-own-scr
 const MONSTERS: String = "res://assets/sprites/monsters"
 const AREA: StringName = &"mossy_hollow"
 const FRAME: float = 1.0 / 60.0
-## What the goblin's parts and rig add up to through an idle, a walk and an attack, as on dev.
-const GOBLIN_ON_DEV: String = "3100309667"
+## What the goblin's parts and rig add up to through an idle, a walk and an attack, as on dev, each
+## number to a hundredth so every platform prints the same.
+const GOBLIN_ON_DEV: String = "453119634"
 
 
 ## A script that holds one pose and one frame, standing in for a monster's own.
@@ -84,11 +85,22 @@ static func _goblin_print() -> String:
 		for i: int in 40:
 			goblin.advance(FRAME)
 			var rig: Node2D = _rig_of(goblin)
-			found.append("%s" % [rig.transform])
+			found.append(_rounded(rig.transform))
 			for part: Sprite2D in SpriteBounds.parts_of(goblin):
-				found.append("%s %s %s" % [part.name, part.transform, part.offset])
+				var offset := Transform2D(0.0, part.offset)
+				found.append("%s %s %s" % [part.name, _rounded(part.transform), _rounded(offset)])
 	goblin.free()
 	return str(hash(" ".join(found)))
+
+
+## [param transform]'s six numbers to a hundredth, the same text on every platform.
+static func _rounded(transform: Transform2D) -> String:
+	var numbers: PackedStringArray = []
+	for column: Vector2 in [transform.x, transform.y, transform.origin]:
+		for value: float in [column.x, column.y]:
+			var kept: float = snappedf(value, 0.01)
+			numbers.append("%.2f" % (0.0 if absf(kept) < 0.005 else kept))
+	return ",".join(numbers)
 
 
 # --- R1 ------------------------------------------------------------------------
@@ -204,10 +216,14 @@ func test_r5_a_pose_and_a_hover() -> void:
 	var top: float = 50.0 + World.FEET_LIFT.y + box.position.y - 22.0
 	assert_eq(body.position.y, top, "its bounds, and the marks and bubble over them, float with it")
 	var slime: CharacterSprite = autofree(CharacterSprite.for_monster(&"slime"))
-	var number: float = roundf(SpriteBounds.canvas_height(bat) * CombatEffects.NUMBER_HEIGHT)
-	var unlifted: float = roundf(22.0 * CombatEffects.NUMBER_HEIGHT)
-	assert_eq(number, unlifted + 22.0, "a number over it starts 22 higher")
-	assert_eq(SpriteBounds.canvas_height(slime), 24.0, "and one over a slime where it was")
+	for share: float in [CombatEffects.NUMBER_HEIGHT, CombatEffects.IMPACT_HEIGHT, 0.4]:
+		var unlifted: float = 22.0 * share
+		var on_it: float = SpriteBounds.height_on(bat, share)
+		assert_eq(
+			on_it, unlifted + 22.0, "a number or an effect on it %.2f up is 22 higher" % share
+		)
+		var on_slime: float = SpriteBounds.height_on(slime, share)
+		assert_eq(on_slime, 24.0 * share, "and on a slime where it was")
 
 
 # --- R6 ------------------------------------------------------------------------
@@ -352,6 +368,31 @@ func test_r8_the_cave_bat() -> void:
 
 
 func test_r9_hit_dead_stunned_travelling() -> void:
+	var held: CharacterSprite = autofree(CharacterSprite.for_monster(&"slime"))
+	held.advance(FRAME)
+	var own: SlimeMoves = held.monster.moves as SlimeMoves
+	own._drip_in = 99.0  # no idle drop, so any bit would be the attack's
+	var strikes: Array[int] = [0]
+	held.struck.connect(func() -> void: strikes[0] += 1)
+	held.play_attack(0.65, false)
+	_run_for(held, 0.5)
+	assert_lt(_feet_of(held).y, -3.0, "up in its hop when the wind-up is cancelled")
+	held.cancel_attack()
+	var last: Vector2 = _feet_of(held)
+	var largest: float = 0.0
+	for i: int in roundi(0.25 / FRAME):
+		held.advance(FRAME)
+		largest = maxf(largest, _feet_of(held).distance_to(last))
+		last = _feet_of(held)
+	assert_lte(largest, 3.0, "it eases back, no jump of more than 3 pixels a frame")
+	var idle: MonsterBody = _posed(SlimeMoves.new(), &"slime", held.monster.body.t, 0.0)
+	assert_almost_eq(held.monster.body.shift, idle.shift, Vector2(0.01, 0.01), "at idle in 0.25 s")
+	assert_almost_eq(held.monster.body.squash, idle.squash, Vector2(0.01, 0.01), "squash and all")
+	_run_for(held, 1.0)
+	assert_eq(strikes[0], 0, "a cancelled wind-up strikes nothing")
+	assert_lt(own._wave_at, 0.0, "lands nothing")
+	assert_eq(held.monster.bits.count(), 0, "and sheds nothing")
+
 	var slime: CharacterSprite = autofree(CharacterSprite.for_monster(&"slime"))
 	var material: ShaderMaterial = _rig_of(slime).material as ShaderMaterial
 	slime.advance(FRAME)

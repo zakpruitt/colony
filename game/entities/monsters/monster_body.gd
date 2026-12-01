@@ -86,6 +86,30 @@ func figure() -> Transform2D:
 	return Transform2D(0.0, shift.round() + Vector2(0.0, -_hover) + feet - body * feet) * body
 
 
+## Its pose (shift, lean, squash, turns and nudges) kept apart, to ease from.
+func copy() -> MonsterBody:
+	var made := MonsterBody.new(_life, null, _hover)
+	made.shift = shift
+	made.lean = lean
+	made.squash = squash
+	made.turns = turns.duplicate()
+	made.nudges = nudges.duplicate()
+	return made
+
+
+## The pose [param share] of the way from [param from] to its own (shift, lean, squash, turns and
+## nudges); its frame stays its own.
+func ease_from(from: MonsterBody, share: float) -> void:
+	shift = from.shift.lerp(shift, share)
+	lean = lerpf(from.lean, lean, share)
+	squash = from.squash.lerp(squash, share)
+	for key: StringName in from.turns:
+		turns[key] = lerpf(from.turns[key], turns[key] if turns.has(key) else 0.0, share)
+	for key: StringName in from.nudges:
+		var own: Vector2 = nudges[key] if nudges.has(key) else Vector2.ZERO
+		nudges[key] = from.nudges[key].lerp(own, share)
+
+
 ## Back to rest, before a pose.
 func reset() -> void:
 	shift = Vector2.ZERO

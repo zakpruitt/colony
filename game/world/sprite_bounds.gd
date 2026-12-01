@@ -90,16 +90,20 @@ static func opaque(texture: AtlasTexture) -> Rect2i:
 ## Empty when it has no sheet.
 static func box_of(sprite: CharacterSprite) -> Rect2i:
 	var path: String = ""
-	var parts: Array[AtlasTexture] = []
-	for part: Sprite2D in parts_of(sprite):
+	var found: Array[Sprite2D] = parts_of(sprite)
+	for part: Sprite2D in found:
 		var atlas: AtlasTexture = part.texture as AtlasTexture
-		if atlas != null and atlas.atlas != null and not MonsterFrames.is_twin(part.name):
-			parts.append(atlas)
+		if atlas != null and atlas.atlas != null:
 			path = atlas.atlas.resource_path
 	if path.is_empty():
 		return Rect2i()
 	if _bodies.has(path):
 		return _bodies[path]
+	var parts: Array[AtlasTexture] = []
+	for part: Sprite2D in found:
+		var atlas: AtlasTexture = part.texture as AtlasTexture
+		if atlas != null and atlas.atlas != null and not MonsterFrames.is_twin(part.name):
+			parts.append(atlas)
 	var sheet: PixelSheet = PixelSheet.load_sheet(path)
 	var box := Rect2i()
 	if sheet != null:
@@ -122,24 +126,31 @@ static func parts_of(sprite: Node) -> Array[Sprite2D]:
 
 
 ## The baked sheet [param sprite]'s first part is cut from, or null when no part is cut from one.
+## A part drawn from a copy of its sheet (a rim, shut eyes: an [ImageTexture] named for the sheet)
+## answers the sheet itself, so whatever reads its colours reads the sheet's own.
 static func sheet_of(sprite: Node) -> Texture2D:
 	for part: Sprite2D in parts_of(sprite):
 		var atlas: AtlasTexture = part.texture as AtlasTexture
 		if atlas != null and atlas.atlas != null:
+			if atlas.atlas is ImageTexture and ResourceLoader.exists(atlas.atlas.resource_path):
+				return load(atlas.atlas.resource_path) as Texture2D
 			return atlas.atlas
 	return null
 
 
 ## The height of the canvas [param sprite]'s first textured part is drawn on, in pixels (24 when
-## it has none): how tall a character's frame is, whatever its pixels fill. A monster that floats
-## counts its float as the share of the canvas a number starts at
-## ([constant CombatEffects.NUMBER_HEIGHT]), so a number over it starts that many pixels higher.
+## it has none): how tall a character's frame is, whatever its pixels fill.
 static func canvas_height(sprite: Node) -> float:
-	var lift: float = hover(sprite) / CombatEffects.NUMBER_HEIGHT
 	for part: Sprite2D in parts_of(sprite):
 		if part.texture != null:
-			return float(part.texture.get_height()) + lift
-	return 24.0 + lift
+			return float(part.texture.get_height())
+	return 24.0
+
+
+## How many pixels above [param sprite]'s feet an effect on its body goes that is [param share] of
+## the way up its canvas ([method canvas_height]): a floating monster's whole hover over that.
+static func height_on(sprite: Node, share: float) -> float:
+	return canvas_height(sprite) * share + hover(sprite)
 
 
 ## How many pixels [param sprite]'s figure floats over its feet: a scripted monster's

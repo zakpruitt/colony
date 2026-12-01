@@ -29,6 +29,8 @@ const SCREEN_MARGIN: float = 16.0
 
 ## How many sets of frame textures have been made in this process.
 static var made: int = 0
+## Per sheet and area, made as first asked: per frame, the textures of [member _order]'s parts
+## (null for one hidden in it), open and with eyes shut.
 static var _kept: Dictionary[String, Array] = {}
 static var _homes: Dictionary[StringName, StringName] = {}
 
@@ -60,7 +62,16 @@ var _blink_start: float = 0.0
 var _shut: bool = false
 var _frame: int = -1
 var _area: StringName = &""
-var _dressed: String = ""
+## The frame and eyes shown, and the frames for the area it stands in (an entry of [member _kept]).
+var _shown_frame: int = -1
+var _shown_shut: bool = false
+var _frames: Array = []
+## Its parts in a fixed order, and their names.
+var _order: Array[Sprite2D] = []
+var _order_keys: Array[StringName] = []
+## The cancelled wind-up's pose it eases back from, and the seconds since it was cancelled.
+var _from: MonsterBody
+var _settling: float = -1.0
 var _cave: PackedColorArray = []
 var _fill: Color = Color.BLACK
 var _stalled: bool = false
@@ -90,6 +101,9 @@ static func make(
 	life._mirror = mirror
 	life._rig = rig
 	life._parts = parts
+	for key: StringName in parts:
+		life._order.append(parts[key])
+		life._order_keys.append(key)
 	life._hover = roundf(own.hover())
 	life.body = MonsterBody.new(life, sheet, life._hover)
 	life.body.t = phase * T_SPREAD
@@ -124,8 +138,12 @@ func attack(windup: float) -> void:
 	_update_u()
 
 
-## Ends its attack: no blow, and its clock back to 0.
+## Ends its attack: no blow, its clock back to 0, and from a wind-up an ease back to its idle
+## over the rig's settle time.
 func cancel() -> void:
+	if _attack == Attack.WINDUP:
+		_from = body.copy()
+		_settling = 0.0
 	_attack = Attack.NONE
 	_landing = false
 	_update_u()
@@ -137,6 +155,14 @@ func set_area(area: StringName) -> void:
 	body.area = _area
 	body.light = Deepglow.of_area(_area)
 	_cave = Deepglow.ramp(_area)
+	var path: String = _sheet.part(StringName(_sheet.part_names[0])).atlas.resource_path
+	var key: String = "%s %s" % [path, _area]
+	if not _kept.has(key):
+		var frames: Array = []
+		frames.resize(MonsterFrames.count(_sheet.part_names))
+		_kept[key] = frames
+	_frames = _kept[key]
+	_shown_frame = -1
 	_dress()
 
 
@@ -177,6 +203,13 @@ func advance(delta: float, still: bool) -> void:
 	body.reset()
 	moves.pose(body)
 	poses += 1
+	if _settling >= 0.0:
+		_settling += delta
+		var share: float = smoothstep(0.0, 1.0, _settling / CharacterSprite.SETTLE_TIME)
+		body.ease_from(_from, share)
+		if _settling >= CharacterSprite.SETTLE_TIME:
+			_settling = -1.0
+			_from = null
 	if _landing:
 		_landing = false
 		if not _stalled:
@@ -270,22 +303,21 @@ func _on_screen() -> bool:
 
 ## Shows the parts of the frame showing, rimmed for its area, eyes open or shut.
 func _dress() -> void:
-	var frame_shown: int = maxi(_frame, 0)
-	var path: String = _sheet.part(StringName(_sheet.part_names[0])).atlas.resource_path
-	var key: String = "%s %d %s" % [path, frame_shown, _area]
-	var dressed: String = "%s %s" % [key, _shut]
-	if dressed == _dressed:
+	var frame_shown: int = clampi(_frame, 0, _frames.size() - 1)
+	if frame_shown == _shown_frame and _shut == _shown_shut:
 		return
-	_dressed = dressed
-	if not _kept.has(key):
-		_kept[key] = _textures(frame_shown)
-	var sets: Array = _kept[key]
-	var shown: Dictionary = sets[1] if _shut else sets[0]
-	for part_key: StringName in _parts:
-		var part: Sprite2D = _parts[part_key]
-		part.visible = shown.has(part_key)
-		if part.visible:
-			part.texture = shown[part_key]
+	_shown_frame = frame_shown
+	_shown_shut = _shut
+	if _frames[frame_shown] == null:
+		_frames[frame_shown] = _textures(frame_shown)
+	var sets: Array = _frames[frame_shown]
+	var shown: Array = sets[1] if _shut else sets[0]
+	for index: int in _order.size():
+		var texture: Texture2D = shown[index]
+		var part: Sprite2D = _order[index]
+		part.visible = texture != null
+		if texture != null:
+			part.texture = texture
 
 
 ## The parts of [param frame_shown] rimmed for the area, open and with their eyes shut.
@@ -297,7 +329,15 @@ func _textures(frame_shown: int) -> Array:
 		_sheet, shown, light, EDGE, top
 	)
 	made += 1
-	return [rimmed, _shut_eyes(rimmed)]
+	return [_in_order(rimmed), _in_order(_shut_eyes(rimmed))]
+
+
+## [param textures]'s entries in [member _order], null for a part it does not hold.
+func _in_order(textures: Dictionary[StringName, Texture2D]) -> Array:
+	var found: Array = []
+	for key: StringName in _order_keys:
+		found.append(textures[key] if textures.has(key) else null)
+	return found
 
 
 ## [param rimmed] with every eye pixel `fill`, or [param rimmed] itself when it has none.

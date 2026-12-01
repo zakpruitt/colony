@@ -116,7 +116,7 @@ func _struck(event: SimEvent, _ability_id: StringName) -> void:
 	var away: float = 0.0
 	if user != null and user.position.x != struck.position.x:
 		away = signf(struck.position.x - user.position.x)
-	var height: float = SpriteBounds.canvas_height(struck) * CombatEffects.IMPACT_HEIGHT
+	var height: float = SpriteBounds.height_on(struck, CombatEffects.IMPACT_HEIGHT)
 	var impact: Vector2 = struck.position - Vector2(0.0, roundf(height))
 	if _struck_colours.is_empty():
 		_struck_colours.assign([Color.WHITE, tone().hot, tone().colour, tone().colour])
