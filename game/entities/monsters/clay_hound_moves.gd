@@ -24,10 +24,10 @@ const DONE: float = 3.7
 const FORWARD: float = 17.0
 const UP: float = 9.0
 const CREEP: float = 2.0
-## The bite's bar about the mouth, from the bar's corner: its size; and when it shows.
+## The bite's bar about the mouth, from the bar's corner, and its size. It shows from the blow
+## until the hound lands.
 const BAR_FROM: Vector2 = Vector2(-2.0, -1.0)
 const BAR: Vector2i = Vector2i(5, 2)
-const BITE_FROM: float = 2.02
 ## The jaws: two streaks from above and below the mouth closing ahead of it, and their seconds.
 const JAW_TOP: Vector2 = Vector2(2.0, -5.0)
 const JAW_BOTTOM: Vector2 = Vector2(2.0, 5.0)
@@ -102,7 +102,7 @@ func pose(body: MonsterBody) -> void:
 		turn -= 12.0
 	var nod: float = 1.0 if body.frame == 0 and sin(t * 6.0) > 0.6 else 0.0
 	body.part(HEADS[body.frame], -turn, Vector2(0.0, nod))
-	_biting = u >= BITE_FROM and u < LAND
+	_biting = u >= LANDS and u < LAND
 	_panting = body.frame == 0
 	var feet: Vector2 = body.shift.round()
 	if _was < LEAP and u >= LEAP:

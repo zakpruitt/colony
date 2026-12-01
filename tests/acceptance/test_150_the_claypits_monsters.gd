@@ -194,10 +194,10 @@ func test_r2_each_has_a_script_and_lands_on_the_blow() -> void:
 	var mouth: Vector2 = hound.mouth(biting)
 	var bit: Color = _drawn_now(hound, biting).get(mouth, Color.TRANSPARENT)
 	assert_eq(bit, light.hot, "the bite's bar at the blow")
-	var early: MonsterBody = posed_monster(hound, &"clay_hound", 0.0, 1.98)
+	var early: MonsterBody = posed_monster(hound, &"clay_hound", 0.0, 1.995)
 	var none: Dictionary[Vector2, Color] = _drawn_now(hound, early)
 	var not_yet: Color = none.get(hound.mouth(early), Color.TRANSPARENT)
-	assert_ne(not_yet, light.hot, "and not 0.02 s before")
+	assert_ne(not_yet, light.hot, "and not just before")
 	assert_eq(skeleton_print(), SKELETON_ON_DEV, "a skeleton moves as on dev")
 
 
@@ -340,11 +340,17 @@ func test_r4_the_clay_hound() -> void:
 	var dusty: CharacterSprite = autofree(CharacterSprite.for_monster(&"clay_hound"))
 	dusty.advance(FRAME)
 	dusty.play_attack(0.7, false)
-	var dust: int = 0
-	for i: int in 45:
+	var puffs: Array[int] = []
+	var held: int = 0
+	for i: int in 90:
 		dusty.advance(FRAME)
-		dust = maxi(dust, _bits_of(dusty, MonsterMoves.Bit.SHARD))
-	assert_gte(dust, 5, "dust at take-off")
+		var now: int = _bits_of(dusty, MonsterMoves.Bit.SHARD)
+		if now - held >= ClayHoundMoves.DUST:
+			puffs.append(i)
+		held = now
+	assert_eq(puffs.size(), 2, "dust as it takes off and as it lands")
+	if puffs.size() == 2:
+		assert_gt(puffs[1] * FRAME, 0.7, "the second after the blow, as it lands")
 	_check_colours(&"clay_hound")
 
 
@@ -502,10 +508,10 @@ func test_r7_as_every_scripted_monster() -> void:
 		sprite.cancel_attack()
 		sprite.advance(FRAME)
 		var easing: MonsterBody = sprite.monster.body
-		assert_true(
-			not easing.shift.is_equal_approx(Vector2.ZERO) or easing.turns != wound.turns,
-			"%s: a cancelled wind-up eases back" % id
-		)
+		var rest: MonsterBody = posed_monster(MonsterMoves.of(id), id, easing.t, 0.0)
+		var off: float = _pose_apart(easing, rest)
+		assert_gt(off, 0.0, "%s: a frame after a cancel it is not yet at rest" % id)
+		assert_lt(off, _pose_apart(wound, rest), "%s: and nearer rest than its wind-up" % id)
 		advance_for(sprite, 1.0)
 		assert_eq(_struck(moves), -INF, "%s: a cancelled wind-up lands nothing" % id)
 		sprite.visible = false
@@ -542,3 +548,83 @@ func test_r7_as_every_scripted_monster() -> void:
 		assert_eq(sprite.monster.bits.count(), had, "%s: nor sheds" % id)
 		moves.recording = false
 		sprite.queue_free()
+
+
+## How far apart two poses are: their shifts, leans, squashes and part turns, summed.
+static func _pose_apart(one: MonsterBody, other: MonsterBody) -> float:
+	var apart: float = one.shift.distance_to(other.shift) + absf(one.lean - other.lean)
+	apart += one.squash.distance_to(other.squash) * 10.0
+	var keys: Dictionary[StringName, bool] = {}
+	for key: StringName in one.turns:
+		keys[key] = true
+	for key: StringName in other.turns:
+		keys[key] = true
+	for key: StringName in keys:
+		var mine: float = one.turns.get(key, 0.0)
+		var theirs: float = other.turns.get(key, 0.0)
+		apart += absf(mine - theirs)
+	return apart
+
+
+# --- R7a -----------------------------------------------------------------------
+
+
+func test_r7a_a_wind_up_eases_from_the_way_home() -> void:
+	# The hound attacks every 0.7 s with a 0.2 s wind-up; its way home takes longer than that.
+	_check_no_jump(&"clay_hound", 0.2, 0.5)
+	# A slime attacked again 0.2 s after its blow, still landing.
+	_check_no_jump(&"slime", 0.5, 0.2)
+
+
+## [param id] struck once with a wind-up of [param windup], and [param after] seconds after its
+## blow wound up again, stepped a frame at a time: as the new wind-up begins its figure moves no
+## more than 3 pixels, and through it no more than 3 pixels a frame beyond what its script's own
+## pose moves (the hound's leap, compressed into its 0.2 s wind-up, moves faster than that alone).
+func _check_no_jump(id: StringName, windup: float, after: float) -> void:
+	var sprite: CharacterSprite = autofree(CharacterSprite.for_monster(id))
+	var own: MonsterMoves = MonsterMoves.of(id)
+	sprite.advance(FRAME)
+	sprite.play_attack(windup, false)
+	for i: int in roundi((windup + after) / FRAME):
+		sprite.advance(FRAME)
+	var body: MonsterBody = sprite.monster.body
+	var was: PackedVector2Array = _corners(sprite, body)
+	sprite.play_attack(windup, false)
+	sprite.advance(FRAME)
+	var now: PackedVector2Array = _corners(sprite, body)
+	assert_lte(snappedf(_moved(was, now), 0.01), 3.0, "%s: no jump as its next wind-up begins" % id)
+	var most: float = 0.0
+	for i: int in roundi((windup + 0.4) / FRAME):
+		var script_was: PackedVector2Array = _corners(
+			sprite, posed_monster(own, id, body.t, body.u)
+		)
+		was = now
+		sprite.advance(FRAME)
+		now = _corners(sprite, body)
+		var script_now: PackedVector2Array = _corners(
+			sprite, posed_monster(own, id, body.t, body.u)
+		)
+		most = maxf(most, _moved(was, now) - _moved(script_was, script_now))
+	# To a hundredth: shifts are shown in whole pixels, so 3 can come out a hair over.
+	assert_lte(
+		snappedf(most, 0.01), 3.0, "%s: and none as it eases into its wind-up (%.1f)" % [id, most]
+	)
+
+
+## The corners of [param sprite]'s sheet where [param body]'s pose puts them.
+static func _corners(sprite: CharacterSprite, body: MonsterBody) -> PackedVector2Array:
+	var form: Transform2D = body.figure()
+	var size := Vector2(sprite.monster._sheet.size)
+	var pivot := Vector2(sprite.monster._sheet.pivot)
+	var found: PackedVector2Array = []
+	for corner: Vector2 in [Vector2.ZERO, Vector2(size.x, 0.0), size, Vector2(0.0, size.y)]:
+		found.append(form * (corner - pivot))
+	return found
+
+
+## The furthest any of the corners moved from [param was] to [param now].
+static func _moved(was: PackedVector2Array, now: PackedVector2Array) -> float:
+	var most: float = 0.0
+	for c: int in now.size():
+		most = maxf(most, now[c].distance_to(was[c]))
+	return most

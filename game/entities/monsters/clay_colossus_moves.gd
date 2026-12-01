@@ -52,14 +52,16 @@ const SPARKS: int = 16
 const SPARKS_AT: Vector2 = Vector2(0.0, -30.0)
 const WAVE_LIFE: float = 0.5
 const WAVE_REACH: float = 40.0
-## The sheet's pivot: a pixel of the body (which has no pivot of its own) stands where the
-## figure's transform puts it from here.
-const SHEET_PIVOT: Vector2 = Vector2(27.0, 47.0)
+## The two sides the stomp throws shards to.
+const SIDES: Array[float] = [-1.0, 1.0]
 ## How many reshuffles the flames' heights are worked out for before they repeat.
 const SHUFFLES: int = 64
 
 ## Each flame's own height, 0 to 3, for each reshuffle, worked out once.
 static var _heights: PackedByteArray = []
+## The sheet's pivot, read once: a pixel of the body (which has no pivot of its own) stands where
+## the figure's transform puts it from here.
+static var _pivot: Vector2 = -Vector2.ONE
 
 var _rng: RandomNumberGenerator
 ## The game's clock when its last blow landed, and where along the floor; none before the first.
@@ -121,7 +123,7 @@ func landed(body: MonsterBody) -> void:
 	_struck_at = body.t
 	_wave_x = roundf(body.shift.x)
 	var feet: Vector2 = body.shift.round()
-	for side: float in [-1.0, 1.0]:
+	for side: float in SIDES:
 		for i: int in SHARDS_A_SIDE:
 			var at := Vector2(
 				feet.x + side * SHARDS_OUT + _rng.randf_range(-5.0, 5.0),
@@ -137,6 +139,10 @@ func landed(body: MonsterBody) -> void:
 
 func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	var light: DeepglowTone = body.light
+	if _pivot.x < 0.0:
+		_pivot = Vector2(
+			PixelSheet.load_sheet(CharacterSprite.MONSTERS_DIR + "/clay_colossus.png").pivot
+		)
 	var form: Transform2D = body.figure()
 	_draw_flames(body, canvas, form)
 	var slide: int = roundi(EYE_SLIDE / 2.0 + EYE_SLIDE / 2.0 * sin(body.t * 0.9))
@@ -232,7 +238,7 @@ func _draw_lip(body: MonsterBody, canvas: CanvasItem, form: Transform2D) -> void
 ## Body pixel [param pixel] where the figure's transform [param form] puts it: what
 ## [method MonsterBody.at_pixel] gives for the body, worked out with the transform taken once.
 static func _on_body(form: Transform2D, pixel: Vector2i) -> Vector2:
-	return (form * (Vector2(pixel) + Vector2(0.5, 0.5) - SHEET_PIVOT)).floor()
+	return (form * (Vector2(pixel) + Vector2(0.5, 0.5) - _pivot)).floor()
 
 
 ## A wave running both ways along the floor from its feet, [param share] of its run.

@@ -526,7 +526,8 @@ func test_r5_ordinary_fighting_has_more_bounce() -> void:
 			var top: float = standing
 			for i: int in 60:
 				monster.advance(FRAME)
-				top = minf(top, _rig(monster).position.y)
+				if stomped[0] == INF:
+					top = minf(top, _rig(monster).position.y)
 			assert_lte(top, standing - 3.0, "the clay_colossus rises in its wind-up")
 			assert_almost_eq(stomped[0], standing, 0.1, "and is down on the floor at the blow")
 			continue
