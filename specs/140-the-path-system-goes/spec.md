@@ -31,7 +31,7 @@ the steps that brought old saves forward go too.
   and the game starts new, keeping the refused file as the game already keeps a save it cannot read.
   A version 13 save with a `"paths"` field is refused too.
 - **R4.** The headless run's JSON summary (`dev.py sim`) no longer reports path ranks; what else it
-  reports is unchanged.
+  reports is unchanged, but that `capstone_at`, which only a path had, goes too.
 - **R5.** The docs are true: `docs/architecture.md`, `docs/standards.md`, `docs/design/plan.md` where it
   describes paths as built, the wiki's pages, and the skills under `.claude/skills/` say nothing of
   paths, path ranks or save upgrade steps as things the game has.
@@ -74,9 +74,9 @@ a version 13 save.
   `sim/area_save.gd`, `sim/resource_save.gd`, `sim/roster_save.gd`, and any other file under `sim/`
   only to delete what R2 or R3 names
 - `game/ui/windows/` (the path views removed; the rest only to delete what R2 names),
-  `game/hud/journal.gd`, `game/ui/picture_specimen.gd`, `game/dev/` (only to delete what R2 names)
+  `game/hud/` and `game/ui/frame/` (only a comment or word R2 makes untrue), `game/hud/journal.gd`, `game/ui/picture_specimen.gd`, `game/dev/` (only to delete what R2 names)
 - `tools/godot/run_sim.gd`, `tools/godot/talent_spender.gd`, `tools/dev.py` (a rule or cap that names
-  a removed file), `tools/tests/`
+  a removed file, and a command's help that speaks of paths), `tools/tests/`
 - `tests/` (as Acceptance says), new `.uid` files
 - `docs/`, `.claude/skills/`, `CLAUDE.md` (only a sentence made untrue)
 
