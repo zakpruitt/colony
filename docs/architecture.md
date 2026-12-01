@@ -857,8 +857,11 @@ a node with the tab's own `press_node` and `confirm`. A stand-in's window is sho
 which flies on a lob and bursts in a square; `sentry`, a box of squares standing in front of the
 Tinker; `scan`, a straight beam and corner brackets; `welder`, a zig-zag arc). The sentry is drawn,
 not summoned: it stands again for each of its later landings on one fighter, which `SpellEffects`
-hears as `EFFECT_LANDED` (radius 0) and draws as a shot from it; the welder's are sparks. These four
-kinds are `SpellEffects.SQUARE`, for which `AbilityEffects` starts no ring of its own; later landings
+hears as `EFFECT_LANDED` (radius 0) and draws as a shot from it; the welder's are sparks. The
+drawing is `TinkerEffects` (`game/effects/tinker_effects.gd`), which `SpellEffects` hands the four
+kinds to; a later landing shows only when its effect lands on enemies, which it reads from the
+hero's own nodes (the ability's effects, then each held augment's adds, in order), never from the
+fight, already gone when the landing that ends it is heard. These four kinds are `SpellEffects.SQUARE`, for which `AbilityEffects` starts no ring of its own; later landings
 with a radius keep `LaterEffects`' `LaterRing`. The showcase's `tinker_actions` is a moment of four
 abilities, as `ranger_actions` is. Helpers both classes' tests share (`_effect_problems`,
 `_showcase_through`, `_new_burst`) are on `ColonyTest`.
