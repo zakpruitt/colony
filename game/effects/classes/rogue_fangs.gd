@@ -25,6 +25,8 @@ class Cuts:
 	var dripped: float = 0.0
 	## How many Flurry cuts have come.
 	var flurried: int = 0
+	## Whether Deep Cuts keeps the cross dripping for its bleed.
+	var deep: bool = false
 
 
 ## The afterimages of one dash.
@@ -78,12 +80,15 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 		ghosts.at.append(Vector2(x, tall))
 	drawer.keep(dash, ghosts)
 	var second: float = 0.0
+	var last: float = 0.0
 	var bleed: float = 0.0
 	for effect: AbilityEffect in ability.effects:
 		if effect.lands != AbilityEffect.Lands.TARGET:
 			continue
 		if effect.does == AbilityEffect.Does.DAMAGE and effect.repeats > 1 and effect.delay <= 0.0:
 			second = effect.every
+		if effect.does == AbilityEffect.Does.DAMAGE and effect.comes_later():
+			last = maxf(last, effect.delay + (maxi(effect.repeats, 1) - 1) * effect.every)
 		if (
 			effect.does == AbilityEffect.Does.STATUS
 			and effect.status == AbilityEffect.Status.BLEEDING
@@ -95,8 +100,11 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	cuts.used_tick = event.tick
 	cuts.cuts.append(Vector4(-CUT.x, -CUT.y, 0.0, 0.0))
 	drawer.keep(cross, cuts)
+	if last > second:
+		cross.end_tick = event.tick + Combatant.seconds_to_ticks(last) + PAST_LAST
 	if RogueLook.added_by(ability, &"deep_cuts") != null:
-		cross.end_tick = event.tick + Combatant.seconds_to_ticks(bleed)
+		cuts.deep = true
+		cross.end_tick = maxi(cross.end_tick, event.tick + Combatant.seconds_to_ticks(bleed))
 
 
 func landed(
@@ -143,6 +151,8 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 		return
 	cuts.dripped += delta
 	var bright: bool = cuts.crossed < 0.0 or act.age - cuts.crossed < CROSS_LIFE
+	if not bright and not cuts.deep:
+		return
 	var every: float = DRIP_EVERY if bright else DRIP_SLOW
 	if cuts.dripped < every:
 		return
@@ -153,14 +163,21 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 	drawer.drop(spot, Vector2(rng.randf_range(-6.0, 6.0), 0.0))
 
 
-## A cross kept by a bleed that ends with the fight plays out the moments it has left.
+## A cross kept for a bleed or for cuts still to come plays out, as the fight ends, the moments
+## its cross and its cuts already made have left.
 func ending(act: ClassDrawer.Act) -> void:
 	if act.look != &"cross" or act.end_tick < 0:
 		return
 	var cuts: Cuts = drawer.shape_of(act) as Cuts
 	act.end_tick = -1
-	var crossed: float = cuts.crossed if cuts != null and cuts.crossed >= 0.0 else act.age
-	act.life = maxf(act.age, crossed + CROSS_LIFE)
+	act.life = act.age
+	if cuts == null:
+		return
+	var crossed: float = cuts.crossed if cuts.crossed >= 0.0 else act.age
+	act.life = maxf(act.life, crossed + CROSS_LIFE)
+	for i: int in cuts.cuts.size():
+		var cut: Vector4 = cuts.cuts[i]
+		act.life = maxf(act.life, cut.z + cut.w)
 
 
 func draw(act: ClassDrawer.Act) -> void:
@@ -188,8 +205,8 @@ func _draw_ghosts(act: ClassDrawer.Act) -> void:
 			drawer.px_rect(Rect2i(left, feet - y, wide, 1), tone().dim)
 
 
-## The cuts: the cross's two in white, hot, the class colour and dim as it ages, the later ones
-## bright for a moment; all blinking out as the cross goes.
+## The cuts: the cross's two in white, hot, the class colour and dim as it ages, blinking out
+## after [constant CROSS_LIFE] unless Deep Cuts keeps them; the later ones bright for a moment.
 func _draw_cross(act: ClassDrawer.Act) -> void:
 	var cuts: Cuts = drawer.shape_of(act) as Cuts
 	if cuts == null:
@@ -197,6 +214,9 @@ func _draw_cross(act: ClassDrawer.Act) -> void:
 	if act.end_tick < 0 and act.life - act.age < GOING and RogueDrawer.blinked(act.age):
 		return
 	var held: float = act.age - cuts.crossed if cuts.crossed >= 0.0 else 0.0
+	var shown: bool = cuts.deep or held < CROSS_LIFE
+	if not cuts.deep and CROSS_LIFE - held < GOING and RogueDrawer.blinked(act.age):
+		shown = false
 	var colour: Color = tone().hot
 	if held > CROSS_LIFE * COLOUR_SHARE:
 		colour = tone().dim
@@ -205,7 +225,7 @@ func _draw_cross(act: ClassDrawer.Act) -> void:
 	for i: int in cuts.cuts.size():
 		var cut: Vector4 = cuts.cuts[i]
 		var age: float = act.age - cut.z
-		if cut.w > 0.0 and age >= cut.w:
+		if (cut.w > 0.0 and age >= cut.w) or (cut.w <= 0.0 and not shown):
 			continue
 		var half := Vector2(cut.x, cut.y)
 		var own: Color = colour if cut.w <= 0.0 else tone().hot

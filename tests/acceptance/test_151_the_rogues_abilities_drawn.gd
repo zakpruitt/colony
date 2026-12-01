@@ -172,6 +172,15 @@ func _ticks(count: int) -> void:
 		_frame(1)
 
 
+## Plays on to tick [param tick] as the game does, six frames a tick, so the drawer's acts age by
+## the same game seconds as the simulation.
+func _play_to_tick(tick: int) -> void:
+	while _sim.tick < tick:
+		_frame(1)
+		for i: int in 5:
+			_frame(0)
+
+
 ## Shows frames for [param seconds], no tick stepped.
 func _wait_for(seconds: float) -> void:
 	for i: int in roundi(seconds / STEP):
@@ -395,22 +404,34 @@ func test_r3_fangs_augments() -> void:
 	assert_gt(_bright(level, row), 15, "through the cross")
 	_rd().clear()
 	_hold_these([&"third_fang", &"flurry"])
+	var used: int = _sim.tick
 	_use_on(FANGS)
 	cross = _the(&"cross")
 	if cross == null:
 		return
 	cuts = _shape_kept(cross) as RogueFangs.Cuts
+	var fangs: AbilityDef = Content.ability(FANGS)
+	var flurry: AbilityEffect = fangs.augments[3].adds[0]
+	_play_to_tick(used + _ticks_of(fangs.effects[0].every))
+	_land_now(FANGS, &"")
+	_play_to_tick(used + _ticks_of(fangs.augments[0].adds[0].delay))
+	_land_now(FANGS, &"third_fang")
 	var angles: Dictionary[float, bool] = {}
-	for i: int in 4:
-		_ticks(_ticks_of(0.15))
+	for i: int in flurry.repeats:
+		_play_to_tick(used + _ticks_of(flurry.delay) + i * _ticks_of(flurry.every))
+		assert_true(_rd().acts().has(cross), "the cross is there for flurry cut %d" % i)
 		var sparks: int = _rd().sparks()
+		var count: int = cuts.cuts.size()
 		_land_now(FANGS, &"flurry")
 		assert_gt(_rd().sparks(), sparks, "a spark with flurry cut %d" % i)
+		assert_eq(cuts.cuts.size(), count + 1, "Flurry: a cut at landing %d" % i)
 		var cut: Vector4 = cuts.cuts[cuts.cuts.size() - 1]
 		angles[snappedf(atan2(cut.y, cut.x), 0.01)] = true
-	assert_eq(cuts.cuts.size(), 5, "Flurry: four cuts at four landings")
+		var drawn: Dictionary[Vector2i, Color] = await _recorded()
+		assert_gt(_bright(drawn, _about(_foe_id(0), 8)), 2, "drawn at landing %d" % i)
+	assert_eq(cuts.cuts.size(), 7, "Flurry: four cuts at four landings, after three")
 	assert_eq(angles.size(), 4, "each at another angle")
-	var short: Vector4 = cuts.cuts[4]
+	var short: Vector4 = cuts.cuts[cuts.cuts.size() - 1]
 	assert_lt(Vector2(short.x, short.y).length(), 7.0, "short")
 	_rd().clear()
 	_hold_these([&"deep_cuts"])

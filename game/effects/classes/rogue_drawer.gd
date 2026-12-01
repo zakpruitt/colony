@@ -19,6 +19,8 @@ extends ClassDrawer
 ## first. A fight's end ends what waits on it, but what is under way plays out (a knife in the
 ## air, a stab, a thread whipping back).
 
+## A fighter's height while it has no picture yet, as [method SpriteBounds.canvas_height] has it.
+const NO_PICTURE: float = 24.0
 ## Where the hand is held, from the feet, toward the Rogue's facing.
 const HAND: Vector2 = Vector2(6, -14)
 ## A drop: its seconds (its fall and a moment lying on the floor), and its fall.
@@ -177,13 +179,6 @@ func find(look: StringName, source: int) -> Act:
 	return found
 
 
-## Ends [param act] now.
-func end(act: Act) -> void:
-	_acts.erase(act)
-	_shapes.erase(act)
-	_redraw()
-
-
 ## Keeps [param shape] as what [param act]'s look worked out for it, until the act ends.
 func keep(act: Act, shape: RefCounted) -> void:
 	_shapes[act] = shape
@@ -206,7 +201,7 @@ func height_of(id: int) -> float:
 		if part.texture != null:
 			_heights[id] = float(part.texture.get_height())
 			return _heights[id]
-	return SpriteBounds.canvas_height(sprite)  # not kept: asked again once it has its picture
+	return NO_PICTURE  # not kept: asked again once it has its picture
 
 
 ## Where a blow strikes fighter [param id]: its middle, over its feet, a floating monster's whole
@@ -261,12 +256,6 @@ func puff(at: Vector2, size: int, colour: Color) -> void:
 ## True on the frames that a thing blinking out at [param age] is not drawn.
 static func blinked(age: float) -> bool:
 	return int(age * 16.0) % 2 == 1
-
-
-## True for the pixels at [param x], [param y] gone from a thing [param share] of the way through
-## going out, pixel by pixel in a steady order.
-static func gone_at(x: int, y: int, share: float) -> bool:
-	return float(posmod(x * 7 + y * 13, 16)) / 16.0 < share
 
 
 # --- Inside -------------------------------------------------------------------

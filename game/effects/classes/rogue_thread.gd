@@ -125,7 +125,8 @@ func landed(
 				thread.barbed = thread_act.age
 
 
-## Tangle reached another fighter: a thin thread to it.
+## Tangle reached another fighter: a thin thread to it, if it stands within the radius as far as
+## the fight now tells (once the fight is over, the status at the use is enough).
 func status(event: SimEvent) -> void:
 	var thread_act: ClassDrawer.Act = drawer.find(&"thread", event.source_id)
 	var thread: Hooked = drawer.shape_of(thread_act) as Hooked if thread_act != null else null
@@ -136,10 +137,8 @@ func status(event: SimEvent) -> void:
 	var battle: Battle = drawer.world().simulation.expedition.battle
 	var other: Combatant = battle.combatant(event.target_id) if battle != null else null
 	var aimed: Combatant = battle.combatant(thread_act.target) if battle != null else null
-	if other == null or aimed == null:
-		return
-	if absf(other.x - aimed.x) <= thread_act.reach + TANGLE_SLACK:
-		thread.tangled.append(event.target_id)
+	if other == null or aimed == null or absf(other.x - aimed.x) <= thread_act.reach + TANGLE_SLACK:
+		thread.tangled.append(event.target_id)  # a fight over tells nothing: its status is enough
 
 
 func tick(act: ClassDrawer.Act, delta: float) -> void:

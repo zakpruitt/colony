@@ -216,18 +216,24 @@ func _draw_streak(act: ClassDrawer.Act, smoke: Smoke) -> void:
 	var run: float = clampf(act.age / STREAK_RUN, 0.0, 1.0)
 	var going: float = clampf((act.age - STREAK_RUN) / (STREAK_LIFE - STREAK_RUN), 0.0, 1.0)
 	var head: float = lerpf(smoke.streak_from, smoke.streak_to, run)
-	var way: float = signf(smoke.streak_to - smoke.streak_from)
 	var y: int = roundi(drawer.floor_row()) - 1
-	var x: int = roundi(smoke.streak_from)
-	var last: int = roundi(head)
-	var step: int = 1 if way >= 0.0 else -1
-	while true:
-		if not RogueDrawer.gone_at(x, y, going):
-			var hot: bool = absf(head - x) < STREAK_HEAD
-			drawer.px(Vector2(x, y), tone().hot if hot else tone().colour)
-		if x == last:
-			break
-		x += step
+	var left: int = roundi(minf(smoke.streak_from, head))
+	var right: int = roundi(maxf(smoke.streak_from, head))
+	var cut: float = going * 16.0  # a pixel goes once its place in a steady order of 16 is passed
+	var start: int = left
+	var hot_run: bool = false
+	var open: bool = false
+	for x: int in range(left, right + 2):
+		var lit: bool = x <= right and float(posmod(x * 7 + y * 13, 16)) >= cut
+		var hot: bool = absf(head - x) < STREAK_HEAD
+		if open and (not lit or hot != hot_run):
+			var colour: Color = tone().hot if hot_run else tone().colour
+			drawer.px_rect(Rect2i(start, y, x - start, 1), colour)
+			open = false
+		if lit and not open:
+			start = x
+			hot_run = hot
+			open = true
 
 
 ## The stab's line into the target from behind, white then hot; Cull's longer line beside it;
