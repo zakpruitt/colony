@@ -830,3 +830,133 @@ func _check_layout_kept(
 	main.world.sim_event.emit(SimEvent.new(SimEvent.Kind.ENCOUNTER_STARTED, sim.tick, -1, -1))
 	main.world.sim_event.emit(_effect_landed(sim, hero_id, ability_id, index, x))
 	assert_gt(spells.particles(kind).size(), before, "%s: in a fight begun with more" % what)
+
+
+## The help's line reads true for every class of four abilities without naming one, within its
+## five lines of 100 characters; the starting heroes, and only they, still have paths.
+func _check_help_line() -> void:
+	assert_lte(HelpPanel.IDEA.size(), 5, "five lines at most")
+	var four: bool = false
+	var paths: bool = false
+	for idea: String in HelpPanel.IDEA:
+		var lower: String = idea.to_lower()
+		paths = paths or lower.begins_with("the starting heroes have three")
+		if lower.contains("four abilities"):
+			var all: bool = true
+			for word: String in ["augments", "points"]:
+				all = all and lower.contains(word)
+			for class_id: StringName in tree_class_ids():
+				var named: String = Content.hero_class(class_id).display_name.to_lower()
+				all = all and not lower.contains(named)
+			four = four or all
+		assert_lte(idea.length(), 100, "'%s' within 100 characters" % idea)
+	var starting: Array[StringName] = Party.STARTING_CLASSES.duplicate()
+	starting.sort()
+	var with_paths: Array[StringName] = path_class_ids()
+	with_paths.sort()
+	assert_eq(with_paths, starting, "the starting heroes are the ones with paths")
+	assert_true(paths, "three paths for the starting heroes")
+	assert_true(four, "four abilities, augments and points, naming no class")
+
+
+## A row of an ability's table of effects: damage of [param multiplier] landing [param lands],
+## with its radius, delay, repeats and the seconds between them.
+static func _damage_row(
+	lands: AbilityEffect.Lands,
+	multiplier: float,
+	radius: float = 0.0,
+	delay: float = 0.0,
+	repeats: int = 1,
+	every: float = 0.0
+) -> Dictionary:
+	return {
+		"lands": lands,
+		"multiplier": multiplier,
+		"radius": radius,
+		"delay": delay,
+		"repeats": repeats,
+		"every": every
+	}
+
+
+## A row of an ability's table of effects: [param status] for [param seconds] at
+## [param amount], landing [param lands] within [param radius] after [param delay]; in points of
+## the user's healing, or of its damage when [param by_damage].
+static func _status_row(
+	lands: AbilityEffect.Lands,
+	status: AbilityEffect.Status,
+	seconds: float,
+	amount: float,
+	radius: float = 0.0,
+	delay: float = 0.0,
+	by_damage: bool = false
+) -> Dictionary:
+	var row: Dictionary = {
+		"lands": lands,
+		"does": AbilityEffect.Does.STATUS,
+		"status": status,
+		"seconds": seconds,
+		"amount": amount,
+		"radius": radius,
+		"delay": delay,
+	}
+	if by_damage:
+		row["scale"] = AbilityEffect.Scale.FIGHTER_DAMAGE
+	return row
+
+
+## A row of an ability's table of effects: a heal of [param multiplier] of the healing power
+## landing [param lands], with its delay, repeats and the seconds between them.
+static func _heal_row(
+	lands: AbilityEffect.Lands,
+	multiplier: float,
+	delay: float = 0.0,
+	repeats: int = 1,
+	every: float = 0.0
+) -> Dictionary:
+	var row: Dictionary = _damage_row(lands, multiplier, 0.0, delay, repeats, every)
+	row["does"] = AbilityEffect.Does.HEAL
+	return row
+
+
+## Each of [param four] lands in [param events] of a fight, and each effect that repeats lands its
+## every repeat for each laying of it that had time to, counted by its own index in
+## [param hero]'s ability as it holds it (an augment's repeats apart from the ability's own);
+## [param repeating] effects repeat, named in [param which]. A landing on a target that has
+## fallen is not told, so this holds only while each target outlives its repeats: make the
+## fight's monsters tougher.
+func _check_repeats(
+	events: Array[SimEvent], hero: Hero, four: Array[StringName], repeating: int, which: String
+) -> void:
+	var end: int = events[events.size() - 1].tick if not events.is_empty() else 0
+	var held: Dictionary[StringName, AbilityDef] = {}
+	for ability: AbilityDef in hero.combatant().abilities:
+		held[ability.id] = ability
+	var landed: Dictionary[String, int] = {}
+	var due: Dictionary[String, int] = {}
+	var any: Dictionary[StringName, bool] = {}
+	for e: SimEvent in events:
+		if e.source_id != hero.id or not held.has(e.ability_id):
+			continue
+		var key: String = "%s %d" % [e.ability_id, e.target_id]
+		if e.kind == SimEvent.Kind.EFFECT_LANDED:
+			landed[key] = landed.get(key, 0) + 1
+			any[e.ability_id] = true
+		elif e.kind == SimEvent.Kind.EFFECT_LAID and e.tick + e.amount < end:
+			due[key] = due.get(key, 0) + held[e.ability_id].effects[e.target_id].repeats
+	for ability_id: StringName in four:
+		assert_true(any.has(ability_id), "%s lands later" % ability_id)
+	var found: int = 0
+	for ability_id: StringName in held:
+		var effects: Array[AbilityEffect] = held[ability_id].effects
+		for index: int in effects.size():
+			var least: int = effects[index].repeats
+			if least < 2:
+				continue
+			found += 1
+			var key: String = "%s %d" % [ability_id, index]
+			var wanted: int = due.get(key, 0)
+			var count: int = landed.get(key, 0)
+			assert_gte(wanted, least, "%s: a whole laying" % key)
+			assert_gte(count, wanted, "%s: landed %d of %d" % [key, count, wanted])
+	assert_eq(found, repeating, "%s repeat" % which)

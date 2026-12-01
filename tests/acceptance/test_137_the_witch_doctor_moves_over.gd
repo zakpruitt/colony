@@ -76,12 +76,6 @@ const WATCH_TICKS: int = 60
 const FIGHT_TOUGHER: int = 10
 ## The play R4 watches the Witch Doctor with every node for, as spec 120 watched its full tree.
 const PLAYED_MINUTES: int = 30
-## The landings one use of each repeating effect sends, by ability and the effect's index among
-## the ability's own: Pinprick's two pins, Soul Siphon's three draws and three heals.
-const REPEATED: Dictionary[StringName, Dictionary] = {
-	&"pinprick": {0: 2},
-	&"soul_siphon": {0: 3, 1: 3},
-}
 ## The kind of the particles that show Soul Siphon's healing on the party.
 const MEND_KIND: StringName = &"siphon_mend"
 ## Pixels from a fighter's place a drawing on it may stand.
@@ -107,53 +101,6 @@ func _doctor_main(sim: Simulation, room: Vector2i = ROOM_LARGE) -> Main:
 	for i: int in 5:
 		_frame(main)
 	return main
-
-
-## A row of the tables: damage of [param multiplier] landing [param lands], with its radius,
-## delay, repeats and the seconds between them.
-static func _damage_row(
-	lands: L,
-	multiplier: float,
-	radius: float = 0.0,
-	delay: float = 0.0,
-	repeats: int = 1,
-	every: float = 0.0
-) -> Dictionary:
-	return {
-		"lands": lands,
-		"multiplier": multiplier,
-		"radius": radius,
-		"delay": delay,
-		"repeats": repeats,
-		"every": every
-	}
-
-
-## A row of the tables: a heal of [param multiplier] of the healing power landing [param lands],
-## with its delay, repeats and the seconds between them.
-static func _heal_row(
-	lands: L, multiplier: float, delay: float = 0.0, repeats: int = 1, every: float = 0.0
-) -> Dictionary:
-	var row: Dictionary = _damage_row(lands, multiplier, 0.0, delay, repeats, every)
-	row["does"] = D.HEAL
-	return row
-
-
-## A row of the tables: [param status] for [param seconds] at [param amount], landing
-## [param lands] within [param radius] after [param delay]. A status in points is of the healing
-## power, as every row's scale is.
-static func _status_row(
-	lands: L, status: S, seconds: float, amount: float, radius: float = 0.0, delay: float = 0.0
-) -> Dictionary:
-	return {
-		"lands": lands,
-		"does": D.STATUS,
-		"status": status,
-		"seconds": seconds,
-		"amount": amount,
-		"radius": radius,
-		"delay": delay,
-	}
 
 
 ## The first table, a row an ability: its aim, cooldown, wind-up and its effects.
@@ -187,7 +134,7 @@ static func _ability_table() -> Dictionary:
 
 ## The second table: each ability's augments in order, each its id, the augment it needs, the
 ## tiles it widens by and the effects it adds.
-static func _augments() -> Dictionary:
+static func _augment_table() -> Dictionary:
 	return {
 		&"hex_swarm":
 		[
@@ -267,7 +214,7 @@ func test_r1_the_four_abilities_and_their_augments() -> void:
 		var value: Variant = FIELDS[field]
 		assert_eq(var_to_str(got), var_to_str(value), "the Witch Doctor's %s" % field)
 	var abilities: Dictionary = _ability_table()
-	var all_augments: Dictionary = _augments()
+	var all_augments: Dictionary = _augment_table()
 	for id: StringName in FOUR:
 		var ability: AbilityDef = Content.ability(id)
 		assert_not_null(ability, "%s is under data/abilities" % id)
@@ -368,14 +315,14 @@ func test_r3_the_old_witch_doctor_is_gone() -> void:
 			if effect.does == AbilityEffect.Does.SUMMON:
 				summoning.append(String(id))
 	assert_eq(summoning, [] as Array[String], "no ability summons: %s" % [summoning])
-	# No file of the game names one of them. "<hex>", a colour's code in a line's layout, is not
-	# the id.
+	# No file of the game names one of them: an id is named in quotes ("hex" as a colour's code in
+	# words, or "<hex>" in a line's layout, is not the id).
 	var named: Array[String] = []
 	var files: Dictionary[String, String] = {}
 	for folder: String in ["res://sim", "res://game", "res://tools", "res://data"]:
 		_texts_in(folder, files)
 	var pattern := RegEx.create_from_string(
-		"(?<![<\\w])(%s)(?![>\\w])" % "|".join(PackedStringArray(OLD_IDS))
+		"(?<=[\"'])(%s)(?=[\"'])" % "|".join(PackedStringArray(OLD_IDS))
 	)
 	for path: String in files:
 		var found: RegExMatch = pattern.search(files[path])
@@ -425,7 +372,8 @@ func test_r4_a_witch_doctor_plays() -> void:
 			ended = true
 			break
 	assert_true(ended, "the fight ends")
-	_check_repeats(events, id)
+	var repeating: String = "Pinprick, Needle Storm, Soul Siphon's draws and mending, Deep Draw"
+	_check_repeats(events, full.party.heroes[CLERIC_PLACE], FOUR, 5, repeating)
 	# A Witch Doctor of the party's level in the Cleric's place, holding what the spender takes
 	# with its points, wins the fight the party with the Cleric never wins.
 	var bare: int = _path_wins(&"", -1)
@@ -487,41 +435,6 @@ func _check_strikes_heal_no_one(sim: Simulation) -> void:
 			break
 	assert_gt(struck, 0, "the Witch Doctor's strikes hurt the enemy")
 	assert_eq(healed, 0, "and heal no one, the hurt %s neither" % hurt.def_id)
-
-
-## Each ability lands later in [param events] of a fight, and each repeating effect of an
-## ability's own (counted by its index there, which no augment's landing shares) lands its every
-## repeat for each laying of it that had time to. A landing on a target that has fallen is not
-## told, so this holds only while each target outlives its repeats: the monsters are tougher.
-func _check_repeats(events: Array[SimEvent], id: int) -> void:
-	var end: int = events[events.size() - 1].tick if not events.is_empty() else 0
-	var landed: Dictionary[StringName, int] = {}
-	var own: Dictionary[String, int] = {}
-	var due: Dictionary[String, int] = {}
-	for e: SimEvent in events:
-		if e.source_id != id:
-			continue
-		if e.kind == SimEvent.Kind.EFFECT_LANDED:
-			landed[e.ability_id] = landed.get(e.ability_id, 0) + 1
-		var repeats: Dictionary = REPEATED.get(e.ability_id, {})
-		if not repeats.has(e.target_id):
-			continue
-		var key: String = "%s %d" % [e.ability_id, e.target_id]
-		if e.kind == SimEvent.Kind.EFFECT_LANDED:
-			own[key] = own.get(key, 0) + 1
-		elif e.kind == SimEvent.Kind.EFFECT_LAID and e.tick + e.amount < end:
-			due[key] = due.get(key, 0) + (repeats[e.target_id] as int)
-	for ability_id: StringName in FOUR:
-		var count: int = landed.get(ability_id, 0)
-		assert_gt(count, 0, "%s lands later" % ability_id)
-	for ability_id: StringName in REPEATED:
-		var repeats: Dictionary = REPEATED[ability_id]
-		for index: int in repeats:
-			var key: String = "%s %d" % [ability_id, index]
-			var wanted: int = due.get(key, 0)
-			var count: int = own.get(key, 0)
-			assert_gte(wanted, repeats[index] as int, "%s: a whole laying" % key)
-			assert_gte(count, wanted, "%s: its own effect landed %d of %d" % [key, count, wanted])
 
 
 # --- R5 ------------------------------------------------------------------------
@@ -702,6 +615,69 @@ func test_r5_a_last_landing_still_draws() -> void:
 	assert_true(burst, "and burst as every later landing does")
 
 
+## Soul Siphon's stream, its draws and the party's mending keep to a small share of the spell
+## budget, even to an enemy 10 tiles off, and a Mage casting beside it still draws.
+func test_r5_the_stream_keeps_to_its_share() -> void:
+	_frame_parts = [&"effects", &"hud"]
+	var main: Main = _doctor_main(_full_party(WITCH_DOCTOR, CLERIC_PLACE))
+	var sim: Simulation = main.simulation
+	var doctor_id: int = sim.party.heroes[CLERIC_PLACE].id
+	var mage_id: int = sim.party.heroes[MAGE_PLACE].id
+	var fighting: Callable = func() -> bool: return sim.expedition.battle != null
+	assert_true(step_until(sim, fighting, LIMIT_TICKS_5_MIN), "a fight")
+	_frame(main, 0)  # the fight is heard, in a catch-up
+	_frame(main, 0)  # and caught up, so what is told now is drawn
+	var battle: Battle = sim.expedition.battle
+	if battle == null:
+		return
+	var foe: Combatant = battle.monsters[0]
+	var doctor: CharacterSprite = main.world.character(doctor_id)
+	var far: float = doctor.position.x / World.TILE + 10.0
+	main.world.character(foe.id).position.x = far * World.TILE
+	var used := SimEvent.new(SimEvent.Kind.ABILITY_USED, sim.tick, doctor_id, foe.id)
+	used.ability_id = &"soul_siphon"
+	main.world.sim_event.emit(used)
+	var spells: SpellEffects = main.effects.spell_effects
+	var stream: StringName = SpellEffects.KINDS.get(&"soul_siphon", &"")
+	var most: int = spells.particles(stream).size()
+	assert_gt(most, 0, "the stream flows from the far enemy")
+	var draw: AbilityEffect = Content.ability(&"soul_siphon").effects[0]
+	var elapsed: float = 0.0
+	for beat: int in draw.repeats:
+		while elapsed < draw.delay + beat * draw.every - 0.001:
+			_frame(main, 0, 0.05)
+			elapsed += 0.05
+			most = maxi(most, spells.particles(stream).size() + spells.particles(MEND_KIND).size())
+		var drew: int = spells.particles(stream).size()
+		main.world.sim_event.emit(_effect_landed(sim, doctor_id, &"soul_siphon", 0, far))
+		assert_gt(spells.particles(stream).size(), drew, "a draw at landing %d" % beat)
+		var mended: int = spells.particles(MEND_KIND).size()
+		main.world.sim_event.emit(_effect_landed(sim, doctor_id, &"soul_siphon", 1, far))
+		assert_gt(spells.particles(MEND_KIND).size(), mended, "the mending at landing %d" % beat)
+		most = maxi(most, spells.particles(stream).size() + spells.particles(MEND_KIND).size())
+		if beat == 0:  # a Mage casts in the same second
+			var cast := SimEvent.new(SimEvent.Kind.ABILITY_USED, sim.tick, mage_id, foe.id)
+			cast.ability_id = &"fireball"
+			main.world.sim_event.emit(cast)
+			var fire: StringName = SpellEffects.KINDS.get(&"fireball", &"")
+			assert_false(spells.particles(fire).is_empty(), "the Mage's fireball draws")
+	assert_lt(most, FxPool.SPELL / 3, "the stream keeps under a third of the spell budget")
+
+
+## A landing draws by the nodes the fight began with: Soul Siphon's third effect is Shared Soul's
+## mending when the fight began with it alone, Deep Draw's draw once Deep Draw is held too.
+func test_r5_a_landing_keeps_its_fight_s_nodes() -> void:
+	_frame_parts = [&"effects", &"hud"]
+	var main: Main = _doctor_main(_full_party(WITCH_DOCTOR, CLERIC_PLACE))
+	var doctor_id: int = main.simulation.party.heroes[CLERIC_PLACE].id
+	var began: Array[StringName] = [&"soul_siphon", &"soul_siphon.shared_soul"]
+	var more: Array[StringName] = [
+		&"soul_siphon", &"soul_siphon.deep_draw", &"soul_siphon.shared_soul"
+	]
+	var kind: StringName = SpellEffects.KINDS.get(&"soul_siphon", &"")
+	_check_layout_kept(main, doctor_id, began, more, &"soul_siphon", 2, kind)
+
+
 # --- R6 ------------------------------------------------------------------------
 
 
@@ -806,20 +782,9 @@ func test_r7_the_words_say_nodes_not_paths() -> void:
 		var lower: String = line.to_lower()
 		assert_false(lower.contains("path"), "no path: '%s'" % line)
 		assert_false(lower.contains("rank"), "no rank: '%s'" % line)
-	# The help's line reads true for three classes of four, naming none, within its five lines.
-	assert_lte(HelpPanel.IDEA.size(), 5, "five lines at most")
-	var four: bool = false
-	for idea: String in HelpPanel.IDEA:
-		var lower: String = idea.to_lower()
-		var all: bool = lower.begins_with("three classes have four abilities")
-		for word: String in ["augments", "points"]:
-			all = all and lower.contains(word)
-		for named: StringName in tree_class_ids():
-			all = all and not lower.contains(Content.hero_class(named).display_name.to_lower())
-		four = four or all
-		assert_lte(idea.length(), 100, "'%s' within 100 characters" % idea)
-	assert_eq(tree_class_ids().size(), 3, "three classes of four")
-	assert_true(four, "three classes' four abilities, augments and points, none named")
+	# The help's line reads true for every class of four, naming none, and for the paths left.
+	assert_true(tree_class_ids().has(WITCH_DOCTOR), "the Witch Doctor is a class of four")
+	_check_help_line()
 	# The showcase's moment: the Witch Doctor, a fighter now, stands in for the Mage as every
 	# recruited class but a healer does, every node taken, and the Mage is back after.
 	var moment_class: StringName = Showcase.CLASS_MOMENTS.get(&"witch_doctor_actions", &"")

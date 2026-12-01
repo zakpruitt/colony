@@ -28,12 +28,6 @@ const TREES_LEARN: float = 0.4
 ## A fight of fewer monsters than this is ended in the moment of a class of four abilities, so an
 ## ability that waits for two enemies is seen.
 const TREES_MONSTERS: int = 2
-## The totems the Witch Doctor's moment waits to see arrive and put a status on someone (they never
-## strike), by their summons' ids.
-const TOTEMS: Array[StringName] = [
-	&"healing_totem", &"hex_totem", &"ward_totem", &"war_totem", &"great_totem"
-]
-
 ## Set by a watch once its moment has been seen.
 var seen: bool = false
 ## A class's moment: the moves of the abilities its hero has used so far, and whether
@@ -42,10 +36,6 @@ var _moves_used: Dictionary[StringName, bool] = {}
 var _actions_used: bool = false
 ## The hero a stand-in stands in for, while it does; null otherwise.
 var _stood_down: Hero = null
-## A summons' moment: the summons seen to arrive (their ids to their kinds), and the kinds seen
-## acting (striking, or for totems putting on a status).
-var _summons_came: Dictionary[int, StringName] = {}
-var _summons_struck: Dictionary[StringName, bool] = {}
 ## The moment of a class of four abilities: those its hero has used.
 var _abilities_used: Dictionary[StringName, bool] = {}
 ## The trees' moment: 0 before the click on its node, 1 once clicked, 2 once Learn is pressed.
@@ -56,8 +46,6 @@ var _tree_step: int = 0
 func clear() -> void:
 	_moves_used.clear()
 	_actions_used = false
-	_summons_came.clear()
-	_summons_struck.clear()
 	_abilities_used.clear()
 
 
@@ -205,35 +193,6 @@ func _watch_trees(moments: ShowcaseMoments, _current: StringName, event: SimEven
 		_tree_step = 2
 	var node: AbilityNode = tab.node(TREES_NODE)
 	seen = _tree_step == 2 and node != null and node.state() == AbilityNode.State.TAKEN
-
-
-## The Witch Doctor's moment: seen once each of [constant TOTEMS] has arrived and put a status
-## on someone.
-func _watch_totems(moments: ShowcaseMoments, _current: StringName, event: SimEvent) -> void:
-	_watch_summons(moments, TOTEMS, event, SimEvent.Kind.STATUS_BEGAN)
-
-
-## Seen once a summon of each id in [param wanted] has arrived and sent an event of
-## [param acting] (struck, unless told otherwise).
-func _watch_summons(
-	moments: ShowcaseMoments,
-	wanted: Array[StringName],
-	event: SimEvent,
-	acting: SimEvent.Kind = SimEvent.Kind.HIT
-) -> void:
-	var main: Main = moments.main
-	var battle: Battle = main.simulation.expedition.battle
-	if event == null or battle == null or not main.world.may_animate(event):
-		return
-	if event.kind == SimEvent.Kind.SUMMONED:
-		var summon: Combatant = battle.combatant(event.target_id)
-		if summon != null:
-			_summons_came[summon.id] = summon.def_id
-	elif event.kind == acting and _summons_came.has(event.source_id):
-		_summons_struck[_summons_came[event.source_id]] = true
-	seen = true
-	for id: StringName in wanted:
-		seen = seen and _summons_struck.has(id)
 
 
 func _watch_statuses(moments: ShowcaseMoments, _current: StringName, event: SimEvent) -> void:

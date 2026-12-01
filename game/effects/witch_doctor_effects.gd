@@ -1,16 +1,17 @@
 class_name WitchDoctorEffects
 extends RefCounted
 ## The Witch Doctor's curses on screen, drawn for [SpellEffects] in its particles (the spell
-## budget, kinds &"hex", &"doll", &"siphon" and &"juju", and &"siphon_mend" for the party's
+## budget, kinds &"swarm", &"doll", &"siphon" and &"juju", and &"siphon_mend" for the party's
 ## mending), in the Witch Doctor's violet ([method Deepglow.of_class]) with bone.
 ##
 ## At use ([method land]): spirits that circle the target and close in on it, a doll held by the
 ## Witch Doctor, a wavering stream from the target back to its staff, a skull hanging over the
 ## target. At each later landing ([method landed_later]): a pin into the doll for each of
 ## Pinprick's hits, a draw at the target or the party's mending for Soul Siphon, the skull
-## dropping for Big Juju's blow. What a landing is, is read from the hero's own nodes, never from
-## the fight, which is gone by the time the landing that ends it is heard; where it lands, from
-## the event and the sprites.
+## dropping for Big Juju's blow. Which effect a landing is comes from [LaterLayout], never from the
+## fight; where it lands, from the event and the sprites. Every look is a small fixed count of
+## particles whatever the distance, so the stream and the mending keep under a third of the spell
+## budget.
 
 ## The spirits of a swarm: how many, the seconds they circle, the pixels they start out from the
 ## target's chest and how fast they turn (radians a second).
@@ -55,6 +56,9 @@ const STREAM_SECONDS: float = 0.9
 const STREAM_WAVE: float = 3.0
 ## The squares of the small cross that rises on each hero the party's mending reaches.
 const MEND_CROSS: Array[Vector2] = [Vector2.ZERO, Vector2.LEFT, Vector2.RIGHT, Vector2.UP]
+## Seconds a cross shows: less than the time between the stream's landings, so two never stand
+## at once.
+const MEND_SECONDS: float = 0.28
 ## The skull: its squares (2 pixels each, a place from its middle in squares, eye or bone), the
 ## pixels it hangs above the target's feet, and the seconds its fall takes.
 const SKULL_CELLS: Array[Array] = [
@@ -83,12 +87,8 @@ var _rng: RandomNumberGenerator
 var _tone: DeepglowTone
 var _bone: Color
 var _white: Color
+var _layout: LaterLayout
 var _orbits: Array[Orbit] = []
-## Per hero id: its nodes as last read, and the [member Hero.talents_changed] they were read at.
-var _taken: Dictionary[int, Array] = {}
-var _taken_at: Dictionary[int, int] = {}
-## The node id of each augment asked about, made once.
-var _node_ids: Dictionary[AugmentDef, StringName] = {}
 
 
 ## A swarm circling one fighter: whom, its seconds so far, and its spirits.
@@ -99,9 +99,12 @@ class Orbit:
 	var last: Array[Vector2] = []
 
 
-func _init(world: World, simulation: Simulation, rng: RandomNumberGenerator) -> void:
+func _init(
+	world: World, simulation: Simulation, layout: LaterLayout, rng: RandomNumberGenerator
+) -> void:
 	_world = world
 	_simulation = simulation
+	_layout = layout
 	_rng = rng
 	_tone = Deepglow.of_class(&"witch_doctor")
 	_bone = Palette.color(&"sand")
@@ -111,7 +114,7 @@ func _init(world: World, simulation: Simulation, rng: RandomNumberGenerator) -> 
 ## The look of [param kind] as fighter [param event]'s ability lands at use.
 func land(kind: StringName, event: SimEvent) -> void:
 	match kind:
-		&"hex":
+		&"swarm":
 			_swarm(event.target_id)
 		&"doll":
 			_doll(event.source_id, event.target_id, DOLL_STAND)
@@ -136,7 +139,7 @@ func landed_later(event: SimEvent) -> void:
 		if event.target_id == 0:  # its own blow, not an augment's
 			_drop_skull(at.x, user.position.y)
 		return
-	var effect: AbilityEffect = _effect_of(event)
+	var effect: AbilityEffect = _layout.effect_of(event)
 	if effect == null:
 		return
 	if kind == &"doll":
@@ -172,7 +175,7 @@ func _swarm(id: int) -> void:
 	var orbit := Orbit.new()
 	orbit.target = id
 	for i: int in SPIRITS:
-		var head: FxParticle = _particle(&"hex")
+		var head: FxParticle = _particle(&"swarm")
 		if head == null:
 			break
 		head.color = _tone.hot if i % 2 == 0 else _tone.colour
@@ -194,7 +197,7 @@ func _circle(orbit: Orbit, delta: float) -> void:
 			if is_instance_valid(head) and _world.fx.has(head):
 				_world.fx.remove(head)
 		if target != null:
-			_puff(&"hex", target.position + Vector2(0, -SpellEffects.AIM_HEIGHT), 6)
+			_puff(&"swarm", target.position + Vector2(0, -SpellEffects.AIM_HEIGHT), 6)
 		return
 	var centre: Vector2 = target.position + Vector2(0, -SpellEffects.AIM_HEIGHT)
 	var share: float = orbit.time / ORBIT_SECONDS
@@ -208,7 +211,7 @@ func _circle(orbit: Orbit, delta: float) -> void:
 		head.age = 0.0
 		head.start(at)
 		if orbit.last[i] == Vector2.INF or orbit.last[i].distance_to(at) >= TRAIL_STEP:
-			var bit: FxParticle = _particle(&"hex")
+			var bit: FxParticle = _particle(&"swarm")
 			if bit != null:
 				bit.color = _tone.dim
 				bit.life = 0.12
@@ -293,7 +296,7 @@ func _mend_party() -> void:
 				return
 			bit.color = _tone.hot if place == Vector2.ZERO else _tone.colour
 			bit.velocity = Vector2(0, -16.0)
-			bit.life = 0.45
+			bit.life = MEND_SECONDS
 			bit.start(chest + place)
 
 
@@ -366,42 +369,6 @@ func _puff(kind: StringName, at: Vector2, size: int) -> void:
 	flash.size = size
 	flash.life = 0.16
 	flash.start(at)
-
-
-## The effect the later landing [param event] tells of. Its index counts the ability's own
-## effects, then the adds of each augment the hero holds, in the ability's order, as
-## [method AbilityDef.augmented] lays them.
-func _effect_of(event: SimEvent) -> AbilityEffect:
-	var ability: AbilityDef = Content.ability(event.ability_id)
-	var hero: Hero = _simulation.party.hero(event.source_id)
-	if ability == null or hero == null:
-		return null
-	var index: int = event.target_id
-	if index < ability.effects.size():
-		return ability.effects[index]
-	index -= ability.effects.size()
-	var taken: Array = _taken_by(hero)
-	for augment: AugmentDef in ability.augments:
-		if not taken.has(_node_id(ability.id, augment)):
-			continue
-		if index < augment.adds.size():
-			return augment.adds[index]
-		index -= augment.adds.size()
-	return null
-
-
-## [param hero]'s nodes, read again only after they changed.
-func _taken_by(hero: Hero) -> Array:
-	if _taken_at.get(hero.id, -1) != hero.talents_changed:
-		_taken[hero.id] = hero.talents()
-		_taken_at[hero.id] = hero.talents_changed
-	return _taken[hero.id]
-
-
-func _node_id(ability_id: StringName, augment: AugmentDef) -> StringName:
-	if not _node_ids.has(augment):
-		_node_ids[augment] = AbilityTree.node_of(ability_id, augment.id)
-	return _node_ids[augment]
 
 
 func _particle(kind: StringName) -> FxParticle:

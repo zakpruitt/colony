@@ -94,42 +94,6 @@ func _bard_main(sim: Simulation, room: Vector2i = ROOM_LARGE) -> Main:
 	return main
 
 
-## A row of the tables: damage of [param multiplier] landing [param lands], with its radius,
-## delay, repeats and the seconds between them.
-static func _damage_row(
-	lands: L,
-	multiplier: float,
-	radius: float = 0.0,
-	delay: float = 0.0,
-	repeats: int = 1,
-	every: float = 0.0
-) -> Dictionary:
-	return {
-		"lands": lands,
-		"multiplier": multiplier,
-		"radius": radius,
-		"delay": delay,
-		"repeats": repeats,
-		"every": every
-	}
-
-
-## A row of the tables: [param status] for [param seconds] at [param amount], landing
-## [param lands] within [param radius] after [param delay] (points of the Bard's healing).
-static func _status_row(
-	lands: L, status: S, seconds: float, amount: float, radius: float = 0.0, delay: float = 0.0
-) -> Dictionary:
-	return {
-		"lands": lands,
-		"does": AbilityEffect.Does.STATUS,
-		"status": status,
-		"seconds": seconds,
-		"amount": amount,
-		"radius": radius,
-		"delay": delay,
-	}
-
-
 ## The first table, a row an ability: its aim, cooldown, wind-up and its effects.
 static func _ability_rows() -> Dictionary:
 	var near := AbilityDef.Aim.NEAREST_ENEMY
@@ -433,7 +397,8 @@ func test_r4_a_bard_plays() -> void:
 			ended = true
 			break
 	assert_true(ended, "the fight ends")
-	_check_repeats(events, full_bard)
+	var repeating: String = "Ballad, Encore, Earworm, Stuck in the Head and Singalong"
+	_check_repeats(events, full_bard, FOUR, 5, repeating)
 	# A Bard of the party's level, holding what the spender takes with its points, wins the fight
 	# the bare party never wins.
 	var bare: int = _path_wins(&"", -1)
@@ -469,46 +434,6 @@ func test_r4_a_bard_plays() -> void:
 		heroes.append(hero.class_id)
 	assert_eq(heroes, Party.STARTING_CLASSES, "a new game: the four")
 	assert_eq(main.simulation.party.heroes[0].level, 1, "at level 1")
-
-
-## Each ability lands in [param events] of a fight, and each effect that repeats lands its every
-## repeat for each laying of it that had time to, counted by its own index in [param bard]'s
-## ability as it holds it (an augment's repeats apart from the ability's own). A landing on a
-## target that has fallen is not told, so this holds only while each target outlives its repeats:
-## the fight's monsters are made tougher.
-func _check_repeats(events: Array[SimEvent], bard: Hero) -> void:
-	var end: int = events[events.size() - 1].tick if not events.is_empty() else 0
-	var held: Dictionary[StringName, AbilityDef] = {}
-	for ability: AbilityDef in bard.combatant().abilities:
-		held[ability.id] = ability
-	var landed: Dictionary[String, int] = {}
-	var due: Dictionary[String, int] = {}
-	var any: Dictionary[StringName, bool] = {}
-	for e: SimEvent in events:
-		if e.source_id != bard.id or not held.has(e.ability_id):
-			continue
-		var key: String = "%s %d" % [e.ability_id, e.target_id]
-		if e.kind == SimEvent.Kind.EFFECT_LANDED:
-			landed[key] = landed.get(key, 0) + 1
-			any[e.ability_id] = true
-		elif e.kind == SimEvent.Kind.EFFECT_LAID and e.tick + e.amount < end:
-			due[key] = due.get(key, 0) + held[e.ability_id].effects[e.target_id].repeats
-	for ability_id: StringName in FOUR:
-		assert_true(any.has(ability_id), "%s lands later" % ability_id)
-	var repeating: int = 0
-	for ability_id: StringName in held:
-		var effects: Array[AbilityEffect] = held[ability_id].effects
-		for index: int in effects.size():
-			var least: int = effects[index].repeats
-			if least < 2:
-				continue
-			repeating += 1
-			var key: String = "%s %d" % [ability_id, index]
-			var wanted: int = due.get(key, 0)
-			var count: int = landed.get(key, 0)
-			assert_gte(wanted, least, "%s: a whole laying" % key)
-			assert_gte(count, wanted, "%s: landed %d of %d" % [key, count, wanted])
-	assert_eq(repeating, 5, "Ballad, Encore, Earworm, Stuck in the Head and Singalong repeat")
 
 
 # --- R5 ------------------------------------------------------------------------
@@ -852,29 +777,6 @@ func test_r7_the_words_say_nodes_not_paths() -> void:
 	assert_eq(showcase.moment(), &"ranger_actions", "the Ranger's moment next")
 	var back: StringName = stood_down.class_id if stood_down != null else &""
 	assert_eq(back, &"mage", "the Mage is back, then stands down for the Ranger")
-
-
-## The help's line reads true for every class of four abilities without naming one, within its
-## five lines of 100 characters; most heroes still have paths.
-func _check_help_line() -> void:
-	assert_lte(HelpPanel.IDEA.size(), 5, "five lines at most")
-	var four: bool = false
-	var paths: bool = false
-	for idea: String in HelpPanel.IDEA:
-		var lower: String = idea.to_lower()
-		paths = paths or lower.begins_with("most heroes have three")
-		if lower.contains("four abilities"):
-			var all: bool = true
-			for word: String in ["augments", "points"]:
-				all = all and lower.contains(word)
-			for class_id: StringName in tree_class_ids():
-				var named: String = Content.hero_class(class_id).display_name.to_lower()
-				all = all and not lower.contains(named)
-			four = four or all
-		assert_lte(idea.length(), 100, "'%s' within 100 characters" % idea)
-	assert_gt(path_class_ids().size(), tree_class_ids().size(), "most heroes still have paths")
-	assert_true(paths, "three paths for most heroes")
-	assert_true(four, "four abilities, augments and points, naming no class")
 
 
 ## The moment holds the Bard with every node: read as it begins.
