@@ -249,4 +249,5 @@ func _draw_crack(crack: KnightDrawer.Look) -> void:
 	var speck: Color = tone.hot if hot else tone.colour
 	for i: int in crack.pixels.size():
 		if crack.blinks[i] >= going:
-			_drawer.px(crack.pixels[i], speck if crack.kinds[i] == 1 else tone.dim)
+			var place: Vector2 = crack.pixels[i]
+			_drawer._put(int(place.x), int(place.y), speck if crack.kinds[i] == 1 else tone.dim)

@@ -402,7 +402,7 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
   - *Cinder Cleave*: the crescent cut, the scorch, and Backswing's smaller cut swept back.
   - *Skyfall*: embers rise in the wind-up; at the landing a floor wave to the radius, six wavering columns
     (26 tall, 4 shorter and 0.07 s later each step out), eight black shards, sparks, and a 3 s crack.
-  - *Ember Guard*: a 19-pixel wall of heat before the Knight for 1.5 s that flares hot and 2 wider at the
+  - *Ember Guard*: a 19-pixel wall of heat before the Knight for 1.5 s that flares hot, 2 further out, at the
     blow, sparks and a ring from its face; Bash Back's sheet of flame, Shared Wall's smaller walls.
   - *Whirl of Coals*: a turning ring (17 to 20 out, 230 degrees, an inner one dimmer) over a floor ellipse
     until the last spin, sparks from each struck, and a floor wave at the heavy blow.

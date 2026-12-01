@@ -51,17 +51,10 @@ var _wide: Dictionary[int, bool] = {}
 var _spark_colours: Array[Color] = []
 ## The unit ellipse's points, made once.
 var _ellipse := PackedVector2Array()
-## The crescent being drawn, read by the colour callables made once.
-var _paint_turn: float = 0.0
-var _paint_floor: int = 0
-var _outer_paint: Callable
-var _inner_paint: Callable
 
 
 func _init(drawer: KnightDrawer) -> void:
 	_drawer = drawer
-	_outer_paint = _outer_colour
-	_inner_paint = _inner_colour
 	for i: int in ELLIPSE_POINTS:
 		var angle: float = TAU * i / ELLIPSE_POINTS
 		_ellipse.append(Vector2(cos(angle), sin(angle)))
@@ -191,29 +184,38 @@ func _centre(act: ClassDrawer.Act) -> Vector2:
 
 func _draw_ring(act: ClassDrawer.Act) -> void:
 	var centre: Vector2 = _centre(act)
-	_paint_turn = fposmod(act.age * TURNS * act.facing, 1.0)
-	_paint_floor = roundi(_drawer._floor())
-	_drawer.px_crescent(centre, OUTER_IN, OUTER_OUT, 0.0, 360.0, _outer_paint)
-	_drawer.px_crescent(centre, INNER_IN, INNER_OUT, 0.0, 360.0, _inner_paint)
+	var turn: float = fposmod(act.age * TURNS * act.facing, 1.0)
+	var tone: DeepglowTone = _drawer.tone()
+	_draw_band(centre, Vector2(OUTER_IN, OUTER_OUT), turn, OUTER_LONG, tone.hot, tone.colour)
+	var inner_turn: float = turn - (INNER_BEHIND + INNER_LONG) / 360.0
+	_draw_band(centre, Vector2(INNER_IN, INNER_OUT), inner_turn, INNER_LONG, tone.colour, tone.dim)
 	var y: float = _drawer._floor() - ELLIPSE_ABOVE
 	_draw_ellipse(Vector2(centre.x, y), ELLIPSE, act.age * 3.0, true)
 
 
-## An outer crescent's pixel [param along] the full circle and [param across] its band: none
-## outside the crescent as it has turned, thin at its tail, hot at its outer edge.
-func _outer_colour(along: float, across: float, place: Vector2i) -> Color:
-	var share: float = fposmod(along - _paint_turn, 1.0) / (OUTER_LONG / 360.0)
-	if place.y >= _paint_floor or share > 1.0 or across < (1.0 - share) * 0.8:
-		return ClassDrawer.NONE
-	return _drawer.tone().hot if across > 0.55 else _drawer.tone().colour
-
-
-func _inner_colour(along: float, across: float, place: Vector2i) -> Color:
-	var turn: float = _paint_turn - (INNER_BEHIND + INNER_LONG) / 360.0
-	var share: float = fposmod(along - turn, 1.0) / (INNER_LONG / 360.0)
-	if place.y >= _paint_floor or share > 1.0 or across < (1.0 - share) * 0.8:
-		return ClassDrawer.NONE
-	return _drawer.tone().colour if across > 0.55 else _drawer.tone().dim
+## A crescent of the ring about [param centre] between [param radii], [param long] degrees from
+## its lead at [param turn] (a share of the circle), thin at its tail: [param outer] at its outer
+## edge, [param inner] inside it; none on or below the floor. Read from the circle's shape,
+## worked out once, so each frame asks no callable.
+func _draw_band(
+	centre: Vector2, radii: Vector2, turn: float, long: float, outer: Color, inner: Color
+) -> void:
+	var shape: Array = _drawer._crescent(radii.x, radii.y, 0.0, 360.0)
+	var offsets: PackedVector2Array = shape[0]
+	var shares: PackedVector2Array = shape[1]
+	var x: int = roundi(centre.x)
+	var y: int = roundi(centre.y)
+	var floor_y: int = roundi(_drawer._floor())
+	var length: float = long / 360.0
+	for i: int in offsets.size():
+		var at_y: int = y + int(offsets[i].y)
+		if at_y >= floor_y:
+			continue
+		var share: Vector2 = shares[i]
+		var along: float = fposmod(share.x - turn, 1.0) / length
+		if along > 1.0 or share.y < (1.0 - along) * 0.8:
+			continue
+		_drawer._put(x + int(offsets[i].x), at_y, outer if share.y > 0.55 else inner)
 
 
 ## An ellipse about [param centre] of [param radii], above the floor only; [param dashed] leaves
@@ -261,4 +263,5 @@ func _draw_burn(burn: KnightDrawer.Look) -> void:
 		if burn.blinks[i] < going:
 			continue
 		var fleck: bool = fposmod(burn.kinds[i] / 255.0 + flicker, 1.0) < BURN_FLECKS
-		_drawer.px(burn.pixels[i], tone.hot if fleck else tone.dim)
+		var place: Vector2 = burn.pixels[i]
+		_drawer._put(int(place.x), int(place.y), tone.hot if fleck else tone.dim)

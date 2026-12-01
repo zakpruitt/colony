@@ -53,18 +53,14 @@ var _drawer: KnightDrawer
 ## The tick each Knight's wall last flared on, so one blow on many flares it once.
 var _flared: Dictionary[int, int] = {}
 var _face_colours: Array[Color] = []
-## The wall or sheet being drawn, read by the colour callables made once.
-var _paint_age: float = 0.0
+## The sheet being drawn, read by the colour callable made once.
 var _paint_share: float = 0.0
 var _paint_floor: int = 0
-var _paint_hot: bool = false
-var _wall_paint: Callable
 var _sheet_paint: Callable
 
 
 func _init(drawer: KnightDrawer) -> void:
 	_drawer = drawer
-	_wall_paint = _wall_colour
 	_sheet_paint = _sheet_colour
 
 
@@ -192,30 +188,35 @@ func _shed(at: Vector2, radius: float, facing: float, delta: float) -> void:
 	_drawer.spark(from, drift, _drawer._ember(), rng.randf_range(0.4, 0.6), -8.0)
 
 
-## A wall about [param at] of [param radius], [param age] old; flaring, all hot and its outer
-## edge [constant FLARE_WIDER] further out.
+## A wall about [param at] of [param radius], [param age] old, read from its shape (worked out
+## once, so each frame asks no callable): none on or below the floor or past how far it has swept
+## up; its inner half dithered but where a glint runs; hot where a glint is. Flaring, it is all
+## hot and its outer edge [constant FLARE_WIDER] further out.
 func _draw_wall(at: Vector2, radius: float, facing: float, age: float, flare: bool) -> void:
-	_paint_age = age
-	_paint_floor = roundi(_drawer._floor())
-	_paint_hot = flare
-	_paint_share = 1.0 if flare else clampf(age / WALL_RISE, 0.0, 1.0)
 	var outer: float = radius + (FLARE_WIDER if flare else 0.0)
-	var inner: float = radius - WALL_THICK
-	_drawer.px_crescent(at, inner, outer, WALL_FROM * facing, WALL_TO * facing, _wall_paint)
-
-
-## A wall's pixel [param along] its sweep and [param across] its band at [param place]: none below
-## the floor or past how far it has swept up; its inner half dithered but where a glint runs; hot
-## where a glint is, and all hot as it flares.
-func _wall_colour(along: float, across: float, place: Vector2i) -> Color:
-	if place.y >= _paint_floor or along > _paint_share:
-		return ClassDrawer.NONE
-	if _paint_hot:
-		return _drawer.tone().hot
-	var glint: bool = sin(along * 9.0 - _paint_age * 7.0) > WALL_GLINT
-	if across < WALL_DITHERED and not glint and KnightDrawer.dither(place.x, place.y) > 0.5:
-		return ClassDrawer.NONE
-	return _drawer.tone().hot if glint else _drawer.tone().colour
+	var shape: Array = _drawer._crescent(
+		radius - WALL_THICK, outer, WALL_FROM * facing, WALL_TO * facing
+	)
+	var offsets: PackedVector2Array = shape[0]
+	var shares: PackedVector2Array = shape[1]
+	var x: int = roundi(at.x)
+	var y: int = roundi(at.y)
+	var floor_y: int = roundi(_drawer._floor())
+	var risen: float = 1.0 if flare else clampf(age / WALL_RISE, 0.0, 1.0)
+	var tone: DeepglowTone = _drawer.tone()
+	for i: int in offsets.size():
+		var share: Vector2 = shares[i]
+		var place_y: int = y + int(offsets[i].y)
+		if place_y >= floor_y or share.x > risen:
+			continue
+		var place_x: int = x + int(offsets[i].x)
+		if flare:
+			_drawer._put(place_x, place_y, tone.hot)
+			continue
+		var glint: bool = sin(share.x * 9.0 - age * 7.0) > WALL_GLINT
+		if share.y < WALL_DITHERED and not glint and KnightDrawer.dither(place_x, place_y) > 0.5:
+			continue
+		_drawer._put(place_x, place_y, tone.hot if glint else tone.colour)
 
 
 ## Bash Back's sheet sweeps out from [param wall] to its reach over [constant SHEET_LIFE], its

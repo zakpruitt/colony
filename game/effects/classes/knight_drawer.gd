@@ -509,6 +509,7 @@ func _on_sim_event(event: SimEvent) -> void:
 		_windups.erase(id)
 	if event.tick != _heard_tick:
 		_settle()
+		_heard_tick = event.tick
 	if _landers.is_empty():
 		return
 	match event.kind:
