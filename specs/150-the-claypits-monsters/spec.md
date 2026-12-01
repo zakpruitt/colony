@@ -24,7 +24,9 @@ and what the notes leave open.
   area's light, as those sheets and the notes' "Gold and ember" have it.
 - **R2.** Each of the four has a script (`game/entities/monsters/<id>_moves.gd`) and moves by it; no
   other monster moves differently than on `dev`. Every script's clock is mapped so its blow's furthest
-  reach or landing is on the blow itself (as the slime's, the goblin's and the Slime King's are).
+  reach or landing is on the blow itself (as the slime's, the goblin's and the Slime King's are). The
+  hound's blow is its bite: the bar, the jaws and the motes begin at the blow, in the middle of the
+  leap, and it lands after as the notes have it.
 - **R3. The mud golem**: its arm sways and its head dips as it breathes; its chest glows, a hot disc
   that pulses, with a bead running down the crack and a strand between its legs; bits fall off it.
   Attack, an overhead slam: the arm goes up and over, the body leans back then forward, and at the
@@ -72,7 +74,7 @@ In `tests/acceptance/test_150_the_claypits_monsters.gd`.
 | Requirement | Test | What it shows |
 |---|---|---|
 | R1 | `test_r1_the_sheets_are_the_approved_ones` | Each `.px` equals its sheet in spec 144's folder; `palette = deepglow`; no pixel is a gold or ember of the master palette |
-| R2 | `test_r2_each_has_a_script_and_lands_on_the_blow` | `MonsterMoves.of` gives a script for the four; for each, its furthest forward (or lowest, for the slam and the stomp) is at the blow, less 0.02 s before and after; a skeleton's fingerprint is `dev`'s |
+| R2 | `test_r2_each_has_a_script_and_lands_on_the_blow` | `MonsterMoves.of` gives a script for the four; for the golem, the ogre and the Colossus, its lowest or furthest forward is at the blow, less 0.02 s before and after; the hound's bite bar first shows at the blow and not 0.02 s before; a skeleton's fingerprint is `dev`'s |
 | R3 | `test_r3_the_mud_golem` | The chest's disc is drawn and its size changes; a bead is lower on the crack a moment later; in an attack the arm is up before the blow and down at it; a wave and eleven bits begin at the blow |
 | R4 | `test_r4_the_clay_hound` | Frame 0 at rest with a wagging tail; in an attack frame 1, then frame 2 while it is 17 forward and up, a hot bar at its mouth at the blow, back at its place in three hops; each frame's parts turn about that frame's pivots |
 | R5 | `test_r5_the_ogre` | The two heads turn opposite ways; the crystal's disc pulses; in the wind-up dots lie along an arc from crystal to club and the studs whiten in order; a wave, twelve bits and a flash at the blow; the left head bobs after |
