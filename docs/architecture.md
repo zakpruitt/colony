@@ -297,7 +297,9 @@ The picture is drawn in two layers, each in its own pixels.
   small pill inside the slot's bottom right, drawn by the tag itself so nothing hangs past it) and its
   line is in `PathColours.dim()`. `HeroTalentsTab.standing` lists everything a node waits for, one per
   line, in order (the node above, the rank, a point); the strip falls back to the first node held shut
-  only by its rank. The journal writes a tier-opening or top rank and a capstone learned.
+  only by its rank. The journal writes a tier-opening or top rank and a capstone learned. Since spec 139
+  no class has paths, so every hero window builds `HeroAbilitiesTab` (Abilities with augments) and the
+  path tab, its views and these journal lines are reached by no hero until spec 140 removes them.
 - **Pictures and the moment** (spec 063, `game/ui/`): every ability, upgrade, paragon stat and microskill
   has a 16x16 picture, a part named for its id in one of `assets/sprites/ui/pictures_<group>.png`;
   `UiIcon.picture(id)` finds it, and no rule or data field names it. `UiIcon` is the framed slot (owned,
@@ -386,7 +388,7 @@ and the same commands give the same run; a test asserts it.
 Classes, talents, items, monsters and gates are custom resource classes with typed `@export` fields, stored as text
 `.tres` files under `data/`. Adding content means adding a file, not code. Each content class extends
 `ContentDef` (`sim/defs/content_def.gd`), which declares `key()` (what `Content` finds the definition by: its
-`id`, or a talent tree's `class_id`, one tree a class) and `validate() -> PackedStringArray` (one line per
+`id`, or a talent tree's `class_id`, one tree a class; no tree is in `data/` since spec 139) and `validate() -> PackedStringArray` (one line per
 problem). `ContentDef` has no exported field: each class keeps its own `id` and `display_name`. The `data`
 step of the check loads every resource under `data/`, validates each `ContentDef` and fails on any problem.
 
@@ -727,8 +729,13 @@ the counts and `ResourceEffects` (made by `CombatEffects`) sends a drop's icons 
 
 ## Talent trees and paragon
 
-Spec 051, made three paths of five by spec 109. Each class has a `TalentTreeDef` (`data/talents/`, one per
-class, `Content.talent_tree`) holding three `SkillPathDef`s (a name, a summary and five ability ids),
+Since spec 139 no class has a talent tree: every class lists four abilities (Abilities with augments,
+below), `data/talents/` is gone, and what this section and Path ranks describe is reached by no hero. The
+code stays, unreachable, until spec 140 removes it; paragon (`TalentRules.paragon_at`, the medallions)
+is the part every class still uses.
+
+Spec 051, made three paths of five by spec 109. A class with paths had a `TalentTreeDef` (`data/talents/`,
+one per class, `Content.talent_tree`) holding three `SkillPathDef`s (a name, a summary and five ability ids),
 every node an `AbilityDef` under `data/abilities/`. A path's nodes sit in tiers `TalentTreeDef.TIERS`
 (1, 2, 2, 3, 4): tier 2 needs tier 1, tier 3 either tier-2 node, tier 4 tier 3 (`needs`).
 `open_nodes(taken)` is the whole rule of order and nothing closes a path; `order_problem` checks a saved
@@ -753,7 +760,7 @@ never spends a point. When the expedition's 90-second limit ends a fight, it cal
 every status ends with its event and no monster goes back to its chamber carrying one.
 R14: fights last seconds, so every talent action has `ready_at_start` (`TalentTreeDef.validate` refuses one
 that has not) and waits only for its condition; `AbilityDef.Condition.OTHER_ALLY_BELOW` is `ALLY_BELOW`
-without the fighter itself (Bulwark). A second tree for a class is refused by its `validate()`, and
+without the fighter itself (no ability uses it now). A second tree for a class is refused by its `validate()`, and
 `Content` keeps the first.
 `TalentSpender` (`tools/godot/`) is the headless run's way of spending (`dev.py sim --spend-talents`): for
 each point, the first node it can take on the path asked for (0 by default), tier by tier, then the first
@@ -772,12 +779,13 @@ passed is a `PATH_RANKED` (source the hero, target the path's index, amount the 
 A lost fight, or one ended at the 90-second limit, gives nothing. `Party.hash_parts` adds a hero's path
 XP only while `ranks.any()`, so a run that spends nothing hashes as it did. The tab shows ranks
 as spec 111 lays them out (Hero windows, above). An `AbilityEffect` with
-`damage_from_healing` deals its multiplier times the fighter's healing power (the Sunpriest's holy damage).
+`damage_from_healing` deals its multiplier times the fighter's healing power (the Cleric's Judgment, Consecrate and Sunburst).
 
 ## Abilities with augments
 
-Spec 124 adds the shapes the talent trees will be replaced by; the Ranger lives by them (spec 129) and the
-Tinker (spec 136) and the Bard (spec 138), the other five classes still play as above. A class may list four abilities (`HeroClassDef.abilities`, `ABILITIES`), all actions, each of one
+Spec 124 adds the shapes the talent trees are replaced by. The Ranger lives by them (spec 129), then the
+Tinker (spec 136), the Witch Doctor (spec 137), the Bard (spec 138) and, since spec 139, the Knight, the
+Rogue, the Mage and the Cleric: every class. A class may list four abilities (`HeroClassDef.abilities`, `ABILITIES`), all actions, each of one
 class only. Each holds five augments (`AbilityDef.augments`, `AUGMENTS`; an `AugmentDef` is a sub-resource
 of its ability's `.tres`): an id, a name, a line, the augment of the same ability it `needs` (or none), the
 effects it `adds` and the tiles it `widens`. An augment does nothing else: `AbilityDef.augmented(taken)`
@@ -798,7 +806,7 @@ hero with those nodes fights with: the first ability and each taken one, in the 
 `augmented` by its taken augments.
 
 Spec 126 makes a hero of such a class live by them, while a class that lists none keeps its paths as
-above, so the classes can move over one at a time. `Hero` keeps its methods (it is at gdlint's cap) and
+above, so the classes could move over one at a time (since spec 139 none lists none). `Hero` keeps its methods (it is at gdlint's cap) and
 each of `talents`, `talent_points`, `can_take`, `take_talent`, `set_talents`, `reset_talents`,
 `paragon_points` and `combatant` asks `AbilityTree` when `def().abilities` is not empty: its nodes are
 `AbilityTree` nodes, a node may be taken with a point when `open` offers it, and it fights with the
@@ -814,7 +822,7 @@ class with paths keeps the looser "level less 14" that older saves need). The sa
 after it moved over is refused. `TalentSpender` takes the first `open` node on each point.
 
 Spec 127 gives such a hero its own Talents tab. `HeroWindow._build_pages` builds `HeroTalentsTab` for a
-class with paths and `HeroAbilitiesTab` for one that lists abilities (`HeroWindow.talents` or
+class with paths (none since spec 139) and `HeroAbilitiesTab` for one that lists abilities (`HeroWindow.talents` or
 `abilities`, the other null; `_talent_page` is whichever it is). What both share, the top row (points,
 Reset, the question and its two answers) and the paragon medallions under the tree, is `TalentPoints`
 (`HeroWindow.points`, and each tab's `points`): it builds those controls on its tab, keeps the question
@@ -891,6 +899,24 @@ its clearing to. All four are in `SpellEffects.RINGLESS`. The showcase's `witch_
 moment of four abilities, the Witch Doctor standing in for the Mage as any `RANGED` class does. The
 tests of the classes of four share `ColonyTest._damage_row`, `_status_row`, `_most_of_a_laying`,
 `_check_repeats` and `_check_help_line`.
+
+**The starters move over (spec 139).** `knight.tres` lists `cinder_cleave`, `skyfall`, `ember_guard`
+and `whirl_of_coals`; `rogue.tres` `crossed_fangs`, `fan_of_knives`, `shadowstep` and `red_thread`
+(the last two ids of the old Rogue kept for new abilities); `mage.tres` `star_lance`, `comet_fall`,
+`orbit_darts` and `eventide_rift`; `cleric.tres` `judgment`, `mend`, `consecrate` and `sunburst`. Their
+sixty old abilities and `data/talents/` are gone, so `data/abilities/` holds the 32 of the eight classes
+and no class has paths: `ColonyTest.path_class_ids()` is empty, and a new game's four each fight with
+their first ability from level 1. The Cleric is still the one `HEALER`: below 80% its swing heals and it
+holds back what is aimed at an enemy; Judgment, Consecrate and Sunburst measure their damage from its
+healing power (`damage_from_healing`). On screen the sixteen use what is already drawn: a
+`SpellEffects.KINDS` row of an old kind for thirteen (`cinder_cleave` flames, `skyfall` and
+`comet_fall` meteor, `ember_guard` and `mend` light_column, `crossed_fangs` streak, `fan_of_knives`
+knives, `shadowstep` and `eventide_rift` shadow, `red_thread` arrow, `star_lance` ice_shard,
+`orbit_darts` fireball, `judgment` holy_beam), and `AbilityEffects`' ring or `LaterEffects`' mark for
+`whirl_of_coals`, `consecrate` and `sunburst`. Their pictures are the four parts of each starter's
+`pictures_<class>` sheet, each an older picture kept under its new name. The showcase shows no path:
+each class moment gives its hero every node, and the moment that opened a path tree is gone. A save
+holding a starter's old talents is refused and the game starts new.
 
 **Which effect a later landing is** (`LaterLayout`, `game/effects/later_layout.gd`). An
 `EFFECT_LANDED`'s index counts its ability's own effects, then each held augment's adds, in order.
