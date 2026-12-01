@@ -6,9 +6,9 @@
 script = ExtResource("1")
 id = &"witch_doctor"
 display_name = "Witch Doctor"
-role = 3
+role = 2
 max_health = 60
-damage = 3
+damage = 5
 armor = 1
 attack_interval = 1.2
 windup = 0.4

@@ -15,9 +15,9 @@ every = 0.3
 
 [sub_resource type="Resource" id="effect_2"]
 script = ExtResource("2")
-lands = 2
+lands = 3
 does = 1
-multiplier = 0.3
+multiplier = 0.2
 delay = 0.3
 repeats = 3
 every = 0.3
@@ -42,7 +42,7 @@ adds = Array[ExtResource("2")]([SubResource("effect_3")])
 script = ExtResource("2")
 lands = 3
 does = 1
-multiplier = 0.4
+multiplier = 0.6
 delay = 1.2
 
 [sub_resource type="Resource" id="augment_2"]
@@ -104,7 +104,7 @@ adds = Array[ExtResource("2")]([SubResource("effect_7")])
 script = ExtResource("1")
 id = &"soul_siphon"
 display_name = "Soul Siphon"
-description = "A stream draws three hits from the weakest enemy and heals the Witch Doctor."
+description = "A stream draws three hits from the weakest enemy and mends the party."
 move = &"channel"
 kind = 0
 effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2")])

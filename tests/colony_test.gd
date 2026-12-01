@@ -759,10 +759,8 @@ static func _effect_problems(
 
 ## Plays the showcase from moment [param moments][0] through each of [param moments] in turn, and
 ## returns it as the next begins: each is seen, with a hero of [param class_id] standing in for
-## the hero in place [param place] (the Mage's, unless told otherwise).
-func _showcase_through(
-	moments: Array[StringName], class_id: StringName, place: int = MAGE_PLACE
-) -> Showcase:
+## the Mage.
+func _showcase_through(moments: Array[StringName], class_id: StringName) -> Showcase:
 	var scene: PackedScene = load("res://game/dev/showcase.tscn")
 	var showcase: Showcase = scene.instantiate() as Showcase
 	add_child_autofree(showcase)
@@ -770,8 +768,8 @@ func _showcase_through(
 	showcase.skip_to(moments[0])
 	for wanted: StringName in moments:
 		assert_eq(showcase.moment(), wanted, "%s begins" % wanted)
-		var standing: StringName = showcase.main.simulation.party.heroes[place].class_id
-		assert_eq(standing, class_id, "%s: the %s stands in" % [wanted, class_id])
+		var standing: StringName = showcase.main.simulation.party.heroes[MAGE_PLACE].class_id
+		assert_eq(standing, class_id, "%s: the %s stands in for the Mage" % [wanted, class_id])
 		var start: float = showcase.elapsed
 		while showcase.moment() == wanted and showcase.elapsed - start < Showcase.GIVE_UP_SECONDS:
 			showcase.advance(1.0 / 30.0)

@@ -32,13 +32,14 @@ const NAME_CHARS: int = 16
 ## The most lines a description takes on its card.
 const CARD_LINES: int = 2
 
-## "The class, as data" of spec 120: each field and its value.
+## "The class, as data" of spec 120: each field and its value, its role and damage as spec 137
+## gives them.
 const FIELDS: Dictionary = {
 	"display_name": "Witch Doctor",
-	"role": HeroClassDef.Role.HEALER,
+	"role": HeroClassDef.Role.RANGED,
 	"max_health": 60,
 	"health_per_level": 9,
-	"damage": 3,
+	"damage": 5,
 	"damage_per_level": 1,
 	"attack_interval": 1.2,
 	"windup": 0.4,
@@ -81,7 +82,7 @@ const REPEATED: Dictionary[StringName, Dictionary] = {
 	&"pinprick": {0: 2},
 	&"soul_siphon": {0: 3, 1: 3},
 }
-## The kind of the particles that show Soul Siphon's healing on the Witch Doctor.
+## The kind of the particles that show Soul Siphon's healing on the party.
 const MEND_KIND: StringName = &"siphon_mend"
 ## Pixels from a fighter's place a drawing on it may stand.
 const ON_FIGHTER: float = 8.0
@@ -156,7 +157,7 @@ static func _status_row(
 
 
 ## The first table, a row an ability: its aim, cooldown, wind-up and its effects.
-static func _abilities() -> Dictionary:
+static func _ability_table() -> Dictionary:
 	return {
 		&"hex_swarm":
 		[
@@ -177,7 +178,7 @@ static func _abilities() -> Dictionary:
 			AbilityDef.Aim.WEAKEST_ENEMY,
 			9.0,
 			0.5,
-			[_damage_row(L.TARGET, 1.0, 0.0, 0.3, 3, 0.3), _heal_row(L.SELF, 0.3, 0.3, 3, 0.3)]
+			[_damage_row(L.TARGET, 1.0, 0.0, 0.3, 3, 0.3), _heal_row(L.ALLIES, 0.2, 0.3, 3, 0.3)]
 		],
 		&"big_juju":
 		[AbilityDef.Aim.NEAREST_ENEMY, 12.0, 0.8, [_damage_row(L.AROUND_TARGET, 4.0, 1.5, 0.8)]],
@@ -190,12 +191,7 @@ static func _augments() -> Dictionary:
 	return {
 		&"hex_swarm":
 		[
-			[
-				&"lingering_hex",
-				&"",
-				0.0,
-				[_status_row(L.TARGET, S.BLEEDING, 4.0, 0.2, 0.0, 4.0)]
-			],
+			[&"lingering_hex", &"", 0.0, [_status_row(L.TARGET, S.BLEEDING, 4.0, 0.2, 0.0, 4.0)]],
 			[
 				&"spreading_swarm",
 				&"",
@@ -221,23 +217,13 @@ static func _augments() -> Dictionary:
 			[&"fourth_pin", &"", 0.0, [_damage_row(L.TARGET, 3.0, 0.0, 1.8)]],
 			[&"nerve", &"", 0.0, [_status_row(L.TARGET, S.STUNNED, 1.0, 0.0, 0.0, 1.3)]],
 			[&"voodoo_mark", &"", 0.0, [_status_row(L.TARGET, S.MARKED, 5.0, 1.25)]],
-			[
-				&"needle_storm",
-				&"fourth_pin",
-				0.0,
-				[_damage_row(L.TARGET, 1.0, 0.0, 2.0, 4, 0.2)]
-			],
-			[
-				&"shared_pain",
-				&"voodoo_mark",
-				0.0,
-				[_damage_row(L.AROUND_TARGET, 1.5, 1.5, 1.3)]
-			],
+			[&"needle_storm", &"fourth_pin", 0.0, [_damage_row(L.TARGET, 1.0, 0.0, 2.0, 4, 0.2)]],
+			[&"shared_pain", &"voodoo_mark", 0.0, [_damage_row(L.AROUND_TARGET, 1.5, 1.5, 1.3)]],
 		],
 		&"soul_siphon":
 		[
 			[&"deep_draw", &"", 0.0, [_damage_row(L.TARGET, 1.0, 0.0, 1.2, 3, 0.3)]],
-			[&"shared_soul", &"", 0.0, [_heal_row(L.ALLIES, 0.4, 1.2)]],
+			[&"shared_soul", &"", 0.0, [_heal_row(L.ALLIES, 0.6, 1.2)]],
 			[&"drain_strength", &"", 0.0, [_status_row(L.TARGET, S.WEAKENED, 4.0, 0.75)]],
 			[
 				&"soul_feast",
@@ -280,7 +266,7 @@ func test_r1_the_four_abilities_and_their_augments() -> void:
 		var got: Variant = def.get(field)
 		var value: Variant = FIELDS[field]
 		assert_eq(var_to_str(got), var_to_str(value), "the Witch Doctor's %s" % field)
-	var abilities: Dictionary = _abilities()
+	var abilities: Dictionary = _ability_table()
 	var all_augments: Dictionary = _augments()
 	for id: StringName in FOUR:
 		var ability: AbilityDef = Content.ability(id)
@@ -408,7 +394,7 @@ func test_r4_a_witch_doctor_plays() -> void:
 	for ability: AbilityDef in doctor.combatant().abilities:
 		loadout.append(ability.id)
 	assert_eq(loadout, [&"hex_swarm"] as Array[StringName], "level 1: Hex Swarm")
-	_check_heals_with_its_strike(_doctor_game(1))
+	_check_strikes_heal_no_one(_doctor_game(1))
 	# The spender at level 24.
 	raise(doctor, 24)
 	assert_eq(doctor.talent_points(), 23, "level 24: 23 points")
@@ -478,9 +464,9 @@ func test_r4_a_witch_doctor_plays() -> void:
 	assert_eq(main.simulation.party.heroes[0].level, 1, "at level 1")
 
 
-## At level 1, in [param sim]'s first fight, an ally hurt below the healing line is healed by the
-## Witch Doctor's strike: a heal of no ability.
-func _check_heals_with_its_strike(sim: Simulation) -> void:
+## At level 1, in [param sim]'s first fight, with an ally hurt below the old healing line, the
+## Witch Doctor's strikes land on the enemy and it heals no one.
+func _check_strikes_heal_no_one(sim: Simulation) -> void:
 	var doctor_id: int = sim.party.heroes[CLERIC_PLACE].id
 	var fighting: Callable = func() -> bool: return sim.expedition.battle != null
 	assert_true(step_until(sim, fighting, LIMIT_TICKS_3_MIN), "a fight at level 1")
@@ -489,15 +475,18 @@ func _check_heals_with_its_strike(sim: Simulation) -> void:
 		return
 	var hurt: Combatant = battle.combatant(sim.party.heroes[0].id)
 	hurt.health = maxi(1, hurt.max_health * 3 / 10)
-	var healed: bool = false
+	var healed: int = 0
+	var struck: int = 0
 	for i: int in HEAL_TICKS:
 		sim.step()
-		for e: SimEvent in _of_kind(sim.drain_events(), SimEvent.Kind.HEALED, doctor_id):
-			if e.target_id == hurt.id and e.ability_id == &"":
-				healed = true
-		if healed or sim.expedition.battle == null:
+		var events: Array[SimEvent] = sim.drain_events()
+		healed += _of_kind(events, SimEvent.Kind.HEALED, doctor_id).size()
+		for e: SimEvent in _of_kind(events, SimEvent.Kind.HIT, doctor_id):
+			struck += 1 if e.ability_id == &"" and e.target_id >= Expedition.FIRST_MONSTER_ID else 0
+		if sim.expedition.battle == null:
 			break
-	assert_true(healed, "the Witch Doctor's strike heals the hurt %s" % hurt.def_id)
+	assert_gt(struck, 0, "the Witch Doctor's strikes hurt the enemy")
+	assert_eq(healed, 0, "and heal no one, the hurt %s neither" % hurt.def_id)
 
 
 ## Each ability lands later in [param events] of a fight, and each repeating effect of an
@@ -563,9 +552,11 @@ func test_r5_each_ability_is_seen() -> void:
 		monster.max_health *= TOUGHER
 		monster.health = monster.max_health
 		monster.damage = 1
-	# Only the Witch Doctor acts.
+	# Only the Witch Doctor acts, and the Mage, whose spells share the spell budget with its
+	# drawing.
+	var mage_id: int = sim.party.heroes[MAGE_PLACE].id
 	for c: Combatant in battle.heroes + battle.monsters:
-		if c.id != doctor_id:
+		if c.id != doctor_id and c.id != mage_id:
 			c.abilities.clear()
 			c.pending_action = null
 	_frame(main, 0)
@@ -594,6 +585,7 @@ func test_r5_each_ability_is_seen() -> void:
 		main.world.sim_event.connect(watch)
 		var drains_drawn: int = 0
 		var mends_drawn: int = 0
+		var mended: Dictionary = {}
 		for i: int in WATCH_TICKS:
 			var before: Array[Node2D] = main.world.fx.nodes(LaterEffects.BUDGET)
 			var spell_before: Array[Node2D] = main.world.fx.nodes(&"spell")
@@ -604,7 +596,7 @@ func test_r5_each_ability_is_seen() -> void:
 			if seen["landed"] and _new_burst(main, before):  # a burst of this ability's landing
 				seen["later"] = true
 			if id == &"soul_siphon":
-				drains_drawn += _check_siphon_landing(main, heard, doctor_id, spell_before)
+				drains_drawn += _check_siphon_landing(main, heard, spell_before, mended)
 				mends_drawn += 1 if heard["mend"] > 0 else 0
 			for f: int in FRAMES_PER_TICK - 1:
 				if not spells.particles(kind).is_empty():
@@ -622,15 +614,16 @@ func test_r5_each_ability_is_seen() -> void:
 		if id == &"soul_siphon":
 			assert_gt(drains_drawn, 0, "Soul Siphon's draws were heard and drawn")
 			assert_gt(mends_drawn, 0, "Soul Siphon's heals were heard and drawn")
+			assert_gte(mended.size(), 2, "on the party, not one hero: %s" % [mended.keys()])
 
 
 ## Checks what the tick just heard of Soul Siphon drew: for a draw (its effect 0) a new particle
-## of its own on the target it aimed at, for a heal of itself (its effect 1) new particles of
-## [constant MEND_KIND], every one on the Witch Doctor. Returns 1 if a draw was heard.
+## of its own on the target it aimed at, for a heal of the party (its effect 1) new particles of
+## [constant MEND_KIND], every one on a hero standing in the fight. Puts in [param mended] the
+## heroes a heal showed on. Returns 1 if a draw was heard.
 func _check_siphon_landing(
-	main: Main, heard: Dictionary[String, int], doctor_id: int, before: Array[Node2D]
+	main: Main, heard: Dictionary[String, int], before: Array[Node2D], mended: Dictionary
 ) -> int:
-	var doctor: CharacterSprite = main.world.character(doctor_id)
 	var target: CharacterSprite = main.world.character(heard["aimed"])
 	var on_target: bool = false
 	var mends: int = 0
@@ -642,12 +635,18 @@ func _check_siphon_landing(
 			on_target = on_target or absf(particle.position.x - target.position.x) <= ON_FIGHTER
 		elif particle.kind == MEND_KIND:
 			mends += 1
-			var off: float = absf(particle.position.x - doctor.position.x)
-			assert_lte(off, ON_FIGHTER, "Soul Siphon's healing shows on the Witch Doctor")
+			var on: int = -1
+			for hero: Hero in main.simulation.party.heroes:
+				var drawn: CharacterSprite = main.world.character(hero.id)
+				if drawn != null and absf(particle.position.x - drawn.position.x) <= ON_FIGHTER:
+					on = hero.id
+			assert_gte(on, 0, "Soul Siphon's healing shows on a hero")
+			if on >= 0:
+				mended[on] = true
 	if heard["drain"] > 0:
 		assert_true(on_target, "Soul Siphon's draw shows on its target")
 	if heard["mend"] > 0:
-		assert_gt(mends, 0, "Soul Siphon's heal shows on the Witch Doctor")
+		assert_gt(mends, 0, "Soul Siphon's heal shows on the party")
 	return 1 if heard["drain"] > 0 else 0
 
 
@@ -821,32 +820,33 @@ func test_r7_the_words_say_nodes_not_paths() -> void:
 		assert_lte(idea.length(), 100, "'%s' within 100 characters" % idea)
 	assert_eq(tree_class_ids().size(), 3, "three classes of four")
 	assert_true(four, "three classes' four abilities, augments and points, none named")
-	# The showcase's moment: the Witch Doctor stands in for the Cleric, every node taken, and the
-	# Cleric is back after.
+	# The showcase's moment: the Witch Doctor, a fighter now, stands in for the Mage as every
+	# recruited class but a healer does, every node taken, and the Mage is back after.
 	var moment_class: StringName = Showcase.CLASS_MOMENTS.get(&"witch_doctor_actions", &"")
 	assert_eq(moment_class, WITCH_DOCTOR, "the Witch Doctor's moment")
 	assert_false(Showcase.CLASS_PATHS.has(WITCH_DOCTOR), "on no path")
-	var showcase: Showcase = _showcase_through(
-		[&"witch_doctor_actions"], WITCH_DOCTOR, CLERIC_PLACE
-	)
+	var showcase: Showcase = _showcase_through([&"witch_doctor_actions"], WITCH_DOCTOR)
+	var stood_down: Hero = showcase._moments._classes._stood_down
 	assert_eq(showcase.moment(), &"tinker_actions", "the Tinker's moment next")
-	var back: StringName = showcase.main.simulation.party.heroes[CLERIC_PLACE].class_id
-	assert_eq(back, &"cleric", "the Cleric is back")
+	var back: StringName = stood_down.class_id if stood_down != null else &""
+	assert_eq(back, &"mage", "the Mage is back, then stands down for the Tinker")
+	var cleric: StringName = showcase.main.simulation.party.heroes[CLERIC_PLACE].class_id
+	assert_eq(cleric, &"cleric", "the Cleric stays")
 
 
-## The moment holds the Witch Doctor with every node, the Mage staying: read as it begins.
+## The moment holds the Witch Doctor with every node, the Cleric staying: read as it begins.
 func test_r7_the_moment_holds_every_node() -> void:
 	var scene: PackedScene = load(SHOWCASE_SCENE)
 	var showcase: Showcase = scene.instantiate() as Showcase
 	add_child_autofree(showcase)
 	showcase.set_process(false)
 	showcase.skip_to(&"witch_doctor_actions")
-	var doctor: Hero = showcase.main.simulation.party.heroes[CLERIC_PLACE]
-	assert_eq(doctor.class_id, WITCH_DOCTOR, "the Witch Doctor stands in for the Cleric")
+	var doctor: Hero = showcase.main.simulation.party.heroes[MAGE_PLACE]
+	assert_eq(doctor.class_id, WITCH_DOCTOR, "the Witch Doctor stands in for the Mage")
 	var every: Array[StringName] = AbilityTree.nodes(Content.hero_class(WITCH_DOCTOR))
 	assert_eq(doctor.talents(), every, "holding every node")
-	var mage: StringName = showcase.main.simulation.party.heroes[MAGE_PLACE].class_id
-	assert_eq(mage, &"mage", "the Mage stays")
+	var cleric: StringName = showcase.main.simulation.party.heroes[CLERIC_PLACE].class_id
+	assert_eq(cleric, &"cleric", "the Cleric stays")
 
 
 # --- Recruiting (spec 120) -----------------------------------------------------
@@ -866,7 +866,7 @@ func test_recruiting_the_class_as_data() -> void:
 	assert_eq(def.look(), &"witch_doctor", "drawn as itself")
 	assert_eq(def.validate(), PackedStringArray(), "it validates")
 	assert_eq(def.max_health + 13 * def.health_per_level, 177, "177 health at level 14")
-	assert_eq(def.damage + 13 * def.damage_per_level, 16, "16 damage at level 14")
+	assert_eq(def.damage + 13 * def.damage_per_level, 18, "18 damage at level 14")
 	assert_false(Party.STARTING_CLASSES.has(WITCH_DOCTOR), "not a starting class")
 	var party := Party.new()
 	var classes: Array[StringName] = []
