@@ -7,7 +7,8 @@ extends Node
 ##   passive as it fires.
 ## - An action's wind-up lights its fighter (a pulsing glow for its length) and performs its
 ##   move; a heavy blow throws a larger spark, damage to many a ring on the floor (none for an
-##   ability whose [SpellEffects] burst is its own, [constant SpellEffects.RINGLESS]), a push
+##   ability whose [SpellEffects] burst is its own, [constant SpellEffects.RINGLESS], nor for one
+##   a class's drawer draws, [method ClassDrawers.takes]), a push
 ##   kicks dust at the feet of those the events say it landed on (its target, and whoever its
 ##   ability's other effects reached in that tick) as they slide. A heal shows the heal effect
 ##   [CombatEffects] already draws for every HEALED, and a revive stands the fallen hero up
@@ -282,6 +283,8 @@ func _used(event: SimEvent, recent: bool) -> void:
 	if not named:
 		_announce(event.source_id, ability)
 	var square: bool = SpellEffects.KINDS.get(ability.id, &"") in SpellEffects.RINGLESS
+	if _world.class_drawers != null and _world.class_drawers.takes(ability.id):
+		square = true
 	for effect: AbilityEffect in ability.effects:
 		if effect.does == AbilityEffect.Does.DAMAGE and _many(effect) and not square:
 			_ring(event, effect)

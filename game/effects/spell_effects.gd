@@ -22,6 +22,8 @@ extends Node
 ## visual. Nothing starts for an event that may not animate ([method World.may_animate]), and
 ## everything goes while the world catches up on a stall. [CombatEffects] makes and advances it.
 ##
+## An ability a class's drawer draws ([method ClassDrawers.takes]) shows no spell at all.
+##
 ## A visual that shows on whom a spell lands (flakes, flames, light, a beam, shadow, a spark's
 ## jumps) shows only on the fighters the simulation says it reached: those its fighter's HIT,
 ## HEALED, REVIVED and STATUS_BEGAN events of the same tick credit to it, read as [AbilityEffects]
@@ -215,7 +217,7 @@ func live() -> int:
 
 
 func _on_sim_event(event: SimEvent) -> void:
-	var fresh: bool = _world.may_animate(event)
+	var fresh: bool = _world.may_animate(event) and not _drawn_by_class(event.ability_id)
 	if event.tick != _reaching_tick:
 		_reaching.clear()
 		_reaching_tick = event.tick
@@ -260,6 +262,11 @@ func _on_sim_event(event: SimEvent) -> void:
 				_end_flight(flight, true)
 		SimEvent.Kind.PARTY_WIPED, SimEvent.Kind.AREA_CHANGED, SimEvent.Kind.DEPTH_CHANGED:
 			_clear()
+
+
+## True if a class's drawer draws [param ability_id] ([ClassDrawers]): no spell shows for it.
+func _drawn_by_class(ability_id: StringName) -> bool:
+	return _world.class_drawers != null and _world.class_drawers.takes(ability_id)
 
 
 func _key(source: int, ability: StringName) -> String:
