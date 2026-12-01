@@ -1,9 +1,9 @@
 # 139 — The starters move over: four abilities, a tree each
 
-- **Status:** in-progress (provisional)
+- **Status:** landed (provisional)
 - **Milestone:** M10
 - **Depends on:** 137, 138
-- **Pull request:** —
+- **Pull request:** [#140](https://github.com/zakpruitt/colony/pull/140)
 
 ## Intent
 
