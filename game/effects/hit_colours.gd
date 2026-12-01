@@ -2,8 +2,9 @@ class_name HitColours
 extends RefCounted
 ## Whose colours a hit, a heal and a burst take (docs/style-bible.md, "Effects"): a hero's are its
 ## class's ([method Deepglow.of_class]), anything else's the light of the area the fight is in
-## ([method Deepglow.of_area]); and the colours of a monster's sheet, for its burst. Each class's,
-## each area's and each sheet's are worked out once and kept, so a hit looks nothing up.
+## ([method Deepglow.of_area]); and what a monster's burst needs of its body. Each class's, each
+## area's and each kind of monster's are worked out once and kept, so a hit or a death looks nothing
+## up and searches no tree.
 
 
 ## The colours one striker's effects take, kept together.
@@ -42,6 +43,19 @@ class Kit:
 
 ## What an old sheet's burst puffs in.
 var silver: Color = Palette.color(&"silver")
+
+
+## What a monster's burst needs of its body, the same for every monster of its kind.
+class Body:
+	extends RefCounted
+	## How far its body reaches either side of its feet, and the height of its canvas, in pixels.
+	var half_width: float
+	var height: float
+	## Its sheet's colours; and, once a guardian of its kind has died, those weighted by use.
+	var colours: PackedColorArray
+	var weighted: PackedColorArray
+
+
 ## What a sheet with no colours bursts in.
 var blank: Color = Palette.color(&"white")
 
@@ -49,6 +63,7 @@ var _simulation: Simulation
 var _classes: Dictionary[StringName, Kit] = {}
 var _areas: Dictionary[StringName, Kit] = {}
 var _sheets: Dictionary[String, PackedColorArray] = {}
+var _bodies: Dictionary[StringName, Body] = {}
 
 
 func _init(simulation: Simulation) -> void:
@@ -74,6 +89,20 @@ func area() -> Kit:
 	if not _areas.has(place):
 		_areas[place] = Kit.new(Deepglow.of_area(place), false)
 	return _areas[place]
+
+
+## The body of [param sprite], a monster of kind [param kind] (its definition's id), worked out
+## the first time one of its kind dies and kept; an empty [param kind] is worked out each time.
+func body(kind: StringName, sprite: CharacterSprite) -> Body:
+	if _bodies.has(kind):
+		return _bodies[kind]
+	var made := Body.new()
+	made.half_width = SpriteBounds.half_width(sprite)
+	made.height = SpriteBounds.canvas_height(sprite)
+	made.colours = of_sheet(sprite)
+	if kind != &"":
+		_bodies[kind] = made
+	return made
 
 
 ## Every colour drawn in the sheet of [param sprite] other than its ink outline, read from the

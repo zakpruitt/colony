@@ -65,6 +65,8 @@ const PUFF_LIFE: float = 0.3
 ## ring opens to its width in these seconds.
 const AREA_EVERY: int = 3
 const RING_LIFE: float = 0.25
+## The pool's budget its rings are under: their own, not the rings of abilities.
+const RING_BUDGET: StringName = &"burst_ring"
 
 # Coins.
 ## One coin per this much gold, at least 1 and at most COINS_MAX.
@@ -358,22 +360,26 @@ func _died(event: SimEvent, recent: bool) -> void:
 	if dying == null:
 		return
 	_fallen_at = dying.position
-	if recent and is_guardian(event.source_id):
-		_guardian_death(dying)
-	elif recent:
-		_burst(dying)
+	if not recent:
+		return
+	var fighter: Combatant = _world._monsters.get(event.source_id, null)
+	var body: HitColours.Body = hit_colours.body(fighter.def_id if fighter != null else &"", dying)
+	if is_guardian(event.source_id):
+		_guardian_death(dying, body)
+	else:
+		_burst(dying, body)
 
 
-func _burst(dying: CharacterSprite) -> void:
+func _burst(dying: CharacterSprite, body: HitColours.Body) -> void:
 	var feet: Vector2 = dying.position
-	var middle: Vector2 = feet + Vector2(0, -roundf(SpriteBounds.height_on(dying, 0.4)))
-	var colors: PackedColorArray = hit_colours.of_sheet(dying)
+	var middle: Vector2 = feet + Vector2(0, -roundf(body.height * 0.4 + SpriteBounds.hover(dying)))
+	var colors: PackedColorArray = body.colours
 	if colors.is_empty():
 		colors = PackedColorArray([hit_colours.blank])
 	# A Deepglow monster bursts in the area's light too, and a ring of it opens from its middle.
 	var area: HitColours.Kit = hit_colours.area() if dying.is_deepglow() else null
 	if area != null:
-		open_ring(middle, area.colour, SpriteBounds.half_width(dying))
+		open_ring(middle, area.colour, body.half_width)
 	var count: int = _rng.randi_range(14, 18)
 	count = clampi(count, BURST_MIN, BURST_MAX)
 	for i: int in count:
@@ -475,16 +481,16 @@ static func coin_share(amount: int, count: int, index: int) -> int:
 
 ## The biggest moment in the game: a hard shake, a hit-stop, then the guardian bursting in three
 ## waves of its own colours, each opening with a flash.
-func _guardian_death(dying: CharacterSprite) -> void:
+func _guardian_death(dying: CharacterSprite, body: HitColours.Body) -> void:
 	_world.camera.shake(GUARDIAN_DEATH_SHAKE)
 	_world.freeze(GUARDIAN_FREEZE)
 	var feet: Vector2 = dying.position
-	var height: float = _height(dying)
-	var middle: Vector2 = feet + Vector2(0, -roundf(SpriteBounds.height_on(dying, 0.45)))
+	var height: float = body.height
+	var middle: Vector2 = feet + Vector2(0, -roundf(height * 0.45 + SpriteBounds.hover(dying)))
 	# Its colours as often as its sheet uses them, so the burst reads as the guardian's body.
-	var colors: PackedColorArray = FxGuardianWave.weighted_colors(
-		dying, hit_colours.of_sheet(dying)
-	)
+	if body.weighted.is_empty():
+		body.weighted = FxGuardianWave.weighted_colors(dying, body.colours)
+	var colors: PackedColorArray = body.weighted
 	if colors.is_empty():
 		colors = PackedColorArray([hit_colours.blank])
 	var area: HitColours.Kit = hit_colours.area() if dying.is_deepglow() else null
@@ -498,7 +504,7 @@ func _guardian_death(dying: CharacterSprite) -> void:
 		wave.reach = Vector2(maxf(height * 0.4, 6.0), maxf(height * 0.35, 6.0))
 		wave.colors = colors
 		wave.area = area
-		wave.width = SpriteBounds.half_width(dying)
+		wave.width = body.half_width
 		_waves.append(wave)
 	_advance_waves(0.0)
 
@@ -635,7 +641,7 @@ func open_ring(at: Vector2, colour: Color, reach: float) -> void:
 	ring.life = RING_LIFE
 	ring.flat = 1.0
 	ring.position = at.round()
-	_world.fx.add(ring, &"ring")
+	_world.fx.add(ring, RING_BUDGET)
 
 
 ## A bright square that shrinks away in a moment, where something struck or arrived.

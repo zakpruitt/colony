@@ -78,7 +78,7 @@ func burst(fx: CombatEffects, rng: RandomNumberGenerator, spark: Texture2D) -> v
 		ring.life = 0.26
 		ring.start(from)
 	if area != null:
-		fx.open_ring(from, area.colour, width)
+		fx.open_ring(middle, area.colour, width)
 	for i: int in count:
 		var bit: FxParticle = fx.new_particle(&"guardian", CombatEffects.GUARDIAN_ALLOWANCE)
 		if bit == null:

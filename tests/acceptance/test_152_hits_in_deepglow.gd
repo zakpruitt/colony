@@ -21,6 +21,9 @@ const PUT_ID: int = 900
 ## The shader's lit test ([code]ACTOR_LIT[/code]) and the most a dark pixel may move (R1).
 const ACTOR_LIT: float = 0.5
 const DARK_MOVE: float = 0.08
+## A burn's tint and its share on a lit pixel, as the game has them on dev (palette `orange`).
+const BURN: Color = Color("f77622")
+const BURN_SHARE: float = 0.4
 ## R6: the combat and ability particles the seeded fight of [method _fight_particles] made on
 ## dev before this spec.
 const DEV_PARTICLES: int = 1429
@@ -77,7 +80,7 @@ func _heavies() -> Array[FxParticle]:
 
 func _rings() -> Array[FxRing]:
 	var found: Array[FxRing] = []
-	found.assign(_world.fx.nodes(&"ring"))
+	found.assign(_world.fx.nodes(CombatEffects.RING_BUDGET))
 	return found
 
 
@@ -141,6 +144,15 @@ func _check_shader() -> void:
 	assert_string_contains(source, "shade = tone(shade, tint.rgb, tint_share);", "keeps its light")
 	assert_string_contains(source, "shade = mix(shade, tint.rgb, tint_share);", "a lit one as ever")
 	assert_string_contains(source, "material_overlay ? OVERLAY_LIT : ACTOR_LIT", "the one test")
+	assert_string_contains(
+		source,
+		"return mix(colour, to * max(colour.r, max(colour.g, colour.b)), share);",
+		"tone() keeps a pixel's brightest channel"
+	)
+	var lit_at: int = source.find("bool lit = is_lit(shade);")
+	var worn_at: int = source.find("worn(shade")
+	assert_gt(worn_at, -1, "the material is worn")
+	assert_lt(lit_at, worn_at, "lit is read on the sheet's pixel, before the material")
 
 
 ## Fighter [param id] burning, its look handed to its shader; that shader.
@@ -159,8 +171,8 @@ func _burning(id: int) -> ShaderMaterial:
 func _check_burn(sprite: CharacterSprite, look: ShaderMaterial, dark: bool, label: String) -> void:
 	var tint: Color = look.get_shader_parameter("tint")
 	var share: float = look.get_shader_parameter("tint_share")
-	assert_eq(tint, Palette.color(AbilityEffects.STATUS_COLORS[AbilityEffect.Status.BURNING]))
-	assert_almost_eq(share, StatusMarks.TINT_SHARE, 0.001, "%s: today's share" % label)
+	assert_eq(tint.to_html(false), BURN.to_html(false), "%s: a burn's colour" % label)
+	assert_almost_eq(share, BURN_SHARE, 0.001, "%s: a burn's share" % label)
 	var keeps: bool = look.get_shader_parameter("keep_dark") == true
 	assert_eq(keeps, dark, "%s keeps dark" % label)
 	var fill: Color = Deepglow.colour(&"fill")
@@ -180,7 +192,7 @@ func _check_burn(sprite: CharacterSprite, look: ShaderMaterial, dark: bool, labe
 				if colour.a < 0.5:
 					continue
 				var shown: Color = _tinted(colour, tint, share, dark)
-				var washed: Color = colour.lerp(tint, share)
+				var washed: Color = colour.lerp(BURN, BURN_SHARE)
 				if maxf(colour.r, maxf(colour.g, colour.b)) > ACTOR_LIT:
 					lit += 1
 					if not shown.is_equal_approx(Color(washed, 1.0)):
@@ -399,21 +411,29 @@ func test_r5_a_burst_in_the_areas_colours() -> void:
 		assert_almost_eq(ring.radius(), width, 0.5, "to its width")
 		_step_effects(0.03)
 		assert_false(_rings().has(ring), "and gone by 0.25 s")
+	assert_eq(_fx.ability_effects.rings().size(), 0, "no ability's ring: a budget of its own")
 
 	_step_effects(2.0)
 	var king: CharacterSprite = _put(&"slime_king", PUT_ID)
 	assert_true(king.is_deepglow(), "the Slime King is on a Deepglow sheet")
 	var king_sheet: Dictionary[String, bool] = _sheet_colours(king)
-	_fx._guardian_death(king)
-	var seen_rings: Dictionary[int, FxRing] = {}
+	var king_middle: float = (
+		king.position.y - roundf(SpriteBounds.canvas_height(king) * 0.45 + SpriteBounds.hover(king))
+	)
+	_fx._guardian_death(king, _fx.hit_colours.body(&"slime_king", king))
+	var seen_rings: Dictionary[int, Vector2] = {}
 	var seen_bits: Dictionary[int, String] = {}
 	for i: int in 90:
 		for ring: FxRing in _rings():
-			seen_rings[ring.get_instance_id()] = ring
+			seen_rings[ring.get_instance_id()] = ring.position
 		for bit: FxParticle in _particles(&"guardian"):
 			seen_bits[bit.get_instance_id()] = bit.color.to_html(false)
 		_step_effects(FRAME)
 	assert_eq(seen_rings.size(), 3, "a ring a wave")
+	for at: Vector2 in seen_rings.values():
+		assert_almost_eq(at.x, king.position.x, 1.0, "each wave's ring from its middle")
+		assert_almost_eq(at.y, king_middle, 1.0, "each wave's ring from its middle")
+	assert_eq(_fx.ability_effects.rings().size(), 0, "none of them an ability's")
 	var king_lit: int = 0
 	for html: String in seen_bits.values():
 		if light.has(html):
