@@ -84,11 +84,10 @@ const FIGHT_TICKS: int = 850
 const HURT_EVERY: int = 600
 ## The play R4 watches the party with every node for.
 const PLAYED_MINUTES: int = 30
-## The stage the 30 minutes are played on: the full party's own stage would end each fight in
-## seconds.
-const PLAYED_STAGE: int = 30
 ## How long R4's level-1 fight is watched for a heal, in ticks.
 const HEAL_TICKS: int = 600
+## How far, in world pixels, a body may have moved off the ring it was drawn under.
+const RING_SLACK: float = 6.0
 ## The most frames R7 waits for a hero's goal to show.
 const GOAL_FRAMES: int = 120
 ## The picture checks of spec 063, run by its own test script.
@@ -302,7 +301,7 @@ func test_r4_a_new_party_plays() -> void:
 		assert_eq(hero.talent_points(), 0, "and no point")
 	_check_full_fight()
 	# A full tree starves no ability: in 30 minutes of play each of the sixteen is used enough.
-	var played: Simulation = _deep_full_party()
+	var played: Simulation = _full_party()
 	var taken: Dictionary[String, int] = {}
 	for hero: Hero in played.party.heroes:
 		for ability_id: StringName in FOURS[hero.class_id]:
@@ -314,15 +313,6 @@ func test_r4_a_new_party_plays() -> void:
 	var unseen: PackedStringArray = _unseen_of("every node", ticks, taken, uses, [])
 	assert_eq(unseen, PackedStringArray(), "seen with every node:\n" + "\n".join(unseen))
 	assert_eq(taken.size(), 16, "the sixteen counted")
-
-
-## The full party of [method ColonyTest._full_party], but on stage [constant PLAYED_STAGE], where
-## its fights last long enough for an ability that is not ready as a fight starts.
-func _deep_full_party() -> Simulation:
-	var data: Dictionary = _full_party().to_save()
-	for field: String in ["last_stable_depth", "deepest_depth", "target_depth"]:
-		data[field] = PLAYED_STAGE
-	return Simulation.from_save(_through_json(data), Labyrinth.Shape.WINDING)
 
 
 ## At level 1, in [param sim]'s first fight, with an ally hurt, the Cleric's strikes heal it.
@@ -521,14 +511,23 @@ func _check_seen(main: Main, hero_id: int, id: StringName) -> void:
 	var seen: Dictionary[String, bool] = {
 		"visual": false, "move": false, "later": false, "used": false, "landed": false
 	}
+	var target: Array[int] = [-1]
 	var watch: Callable = func(event: SimEvent) -> void:
 		if event.source_id != hero_id or event.ability_id != id:
 			return
+		if event.kind == SimEvent.Kind.ABILITY_USED:
+			target[0] = event.target_id
 		seen["used"] = seen["used"] or event.kind == SimEvent.Kind.ABILITY_USED
 		seen["landed"] = seen["landed"] or event.kind == SimEvent.Kind.EFFECT_LANDED
 	main.world.sim_event.connect(watch)
 	var spells: SpellEffects = main.effects.spell_effects
+	# Only what is new since the use counts: a leftover of the fight before draws nothing of it.
+	var old: Array[FxParticle] = []
+	if kind != &"":
+		old = spells.particles(kind)
 	var rings: Array[FxRing] = main.effects.ability_effects.rings()
+	var marks: Array[LaterEffects.Mark] = main.world.later_effects.shown()
+	var reach: float = _ring_reach(held)
 	hurt.health = hurt.max_health  # no one to heal first
 	for i: int in WATCH_TICKS:
 		if id == &"mend" and not seen["used"]:
@@ -539,12 +538,16 @@ func _check_seen(main: Main, hero_id: int, id: StringName) -> void:
 		if seen["landed"] and _new_burst(main, before):
 			seen["later"] = true
 		for f: int in FRAMES_PER_TICK - 1:
-			if kind != &"" and not spells.particles(kind).is_empty():
-				seen["visual"] = true
+			if kind != &"" and seen["used"]:
+				for particle: FxParticle in spells.particles(kind):
+					seen["visual"] = seen["visual"] or not old.has(particle)
 			for ring: FxRing in main.effects.ability_effects.rings():
-				seen["visual"] = seen["visual"] or (seen["used"] and not rings.has(ring))
+				var ours: bool = _ring_is_of(main, ring, reach, hero_id, target[0])
+				seen["visual"] = seen["visual"] or (seen["used"] and not rings.has(ring) and ours)
 			for mark: LaterEffects.Mark in main.world.later_effects.shown():
-				var own: bool = mark.ability_id == id and mark.source == hero_id
+				var own: bool = (
+					mark.ability_id == id and mark.source == hero_id and not marks.has(mark)
+				)
 				seen["visual"] = seen["visual"] or own
 				seen["later"] = seen["later"] or own
 			if sprite.moves.playing() == held.move:
@@ -556,6 +559,30 @@ func _check_seen(main: Main, hero_id: int, id: StringName) -> void:
 	assert_true(seen["move"], "%s: its hero acted %s" % [id, held.move])
 	if later:
 		assert_true(seen["later"], "%s: a mark or burst for its later landings" % id)
+
+
+## The reach of the ring [AbilityEffects] draws as [param ability] is used (its first blow on many),
+## in world pixels, or 0 for none.
+static func _ring_reach(ability: AbilityDef) -> float:
+	for effect: AbilityEffect in ability.effects:
+		if effect.does == AbilityEffect.Does.DAMAGE and AbilityEffects._many(effect):
+			var tiles: float = (
+				effect.radius if effect.radius > 0.0 else AbilityEffects.RING_EVERYONE
+			)
+			return tiles * World.TILE
+	return 0.0
+
+
+## True when [param ring] is the one a use by [param hero_id] on [param target] draws: its reach,
+## and on the floor under the user or the target (within [constant RING_SLACK]).
+static func _ring_is_of(main: Main, ring: FxRing, reach: float, hero_id: int, target: int) -> bool:
+	if reach <= 0.0 or not is_equal_approx(ring.reach, reach):
+		return false
+	for id: int in [hero_id, target]:
+		var body: CharacterSprite = main.world.character(id)
+		if body != null and absf(ring.position.x - body.position.x) <= RING_SLACK:
+			return true
+	return false
 
 
 # --- R6 ------------------------------------------------------------------------

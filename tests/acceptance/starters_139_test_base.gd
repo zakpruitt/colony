@@ -211,8 +211,7 @@ static func _starter_rows() -> Dictionary:
 			5.0,
 			0.2,
 			&"dash",
-			# 1.5 in the spec's table, tuned for a new game's first guardian (spec 036's R6).
-			[_damage_row(L.TARGET, 0.75, 0.0, 0.0, 2, 0.2), _dot(L.TARGET, S.BLEEDING, 3.0, 0.5)]
+			[_damage_row(L.TARGET, 1.5, 0.0, 0.0, 2, 0.2), _dot(L.TARGET, S.BLEEDING, 3.0, 0.5)]
 		],
 		&"fan_of_knives":
 		[AIM.NEAREST_ENEMY, any, 8.0, 0.3, &"throw", [_damage_row(L.AROUND_TARGET, 1.5, 2.0)]],
@@ -234,7 +233,8 @@ static func _starter_rows() -> Dictionary:
 			&"throw",
 			[_dot(L.TARGET, S.BLEEDING, 3.0, 1.0), _damage_row(L.TARGET, 3.5, 0.0, 1.5)]
 		],
-		&"star_lance": [AIM.NEAREST_ENEMY, any, 6.0, 0.6, &"cast", [_damage_row(L.TARGET, 2.0)]],
+		# 2.0 in the spec's table, tuned for a new game's first guardian (spec 036's R6).
+		&"star_lance": [AIM.NEAREST_ENEMY, any, 6.0, 0.6, &"cast", [_damage_row(L.TARGET, 1.25)]],
 		&"comet_fall":
 		[
 			AIM.NEAREST_ENEMY,
@@ -258,7 +258,7 @@ static func _starter_rows() -> Dictionary:
 				_damage_row(L.AROUND_TARGET, 4.0, 2.0, 1.0)
 			]
 		],
-		# 1.0 in the spec's table, tuned as Crossed Fangs is.
+		# 1.0 in the spec's table, tuned for R4's fight and a new game's first guardian.
 		&"judgment": [AIM.NEAREST_ENEMY, any, 7.0, 0.5, &"cast", [_holy(L.TARGET, 0.5)]],
 		&"mend": [AIM.WEAKEST_ALLY, any, 6.0, 0.4, &"prayer", [_heal_of(L.TARGET, 1.5)]],
 		&"consecrate":
@@ -524,9 +524,7 @@ func _check_ability(ability: AbilityDef, row: Array) -> void:
 		assert_almost_eq(ability.reach, reach, 0.001, "%s's reach" % id)
 	elif ability.aim != AbilityDef.Aim.SELF:
 		assert_true(ability.anywhere, "%s: anywhere" % id)
-	# Not ready as a fight starts, so a new game's first upgrade comes as soon as before (spec 036).
-	var late: bool = id in [&"star_lance", &"judgment"]
-	assert_eq(ability.ready_at_start, not late, "%s: ready as a fight starts, or not" % id)
+	assert_true(ability.ready_at_start, "%s: ready as a fight starts" % id)
 	assert_almost_eq(ability.cooldown, row[2] as float, 0.001, "%s's cooldown" % id)
 	assert_almost_eq(ability.windup, row[3] as float, 0.001, "%s's wind-up" % id)
 	assert_eq(ability.move, row[4] as StringName, "%s's move" % id)

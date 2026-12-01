@@ -460,7 +460,9 @@ func test_r5_a_refilled_room_goes_black() -> void:
 				assert_gt(_bright(behind), 0.0, "the room behind is seen until it refills")
 				_held_frame()
 			else:
-				_play_frame()
+				# The simulation stands while the black closes, so the party is still in its room
+				# however fast it fights.
+				_play_frame(false)
 			played += 1
 			if refilled < 0 and e.quest_in(STAGE, room - 1) != &"":
 				break

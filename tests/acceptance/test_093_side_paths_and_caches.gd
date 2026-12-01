@@ -16,7 +16,7 @@ const ROUTE_HASH: String = "cacbae58e5bbc4fe8db95b903945d3e775fac9db988ffd8542cd
 ## The state hash after ten minutes of a winding run whose heroes never learn a microskill, by
 ## seed, recorded on the code before this spec.
 ## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
-const QUIET_HASHES: Dictionary[int, int] = {3: 1801202475, 8: 1248515066}
+const QUIET_HASHES: Dictionary[int, int] = {3: 3213715282, 8: 1800399020}
 const QUIET_TICKS: int = 6000
 ## The keys of a save before this spec, the side path order spec 096 added and the bench and
 ## artifacts spec 112 added.

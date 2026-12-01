@@ -127,6 +127,9 @@ const MONSTER_STATUSES: Array[Array] = [
 	[AbilityEffect.Status.CHILLED, AbilityEffect.Status.WEAKENED],
 	[AbilityEffect.Status.MARKED],
 ]
+## No ability chills: the chill's sample is built here alone, credited to this name, which names no
+## ability.
+const CHILL_SAMPLE: StringName = &"chill_sample"
 const STATUS_FROM: Dictionary[int, StringName] = {
 	AbilityEffect.Status.STUNNED: &"skyfall",
 	AbilityEffect.Status.TAUNTING: &"ember_guard",
@@ -141,7 +144,7 @@ const STATUS_FROM: Dictionary[int, StringName] = {
 	AbilityEffect.Status.MARKED: &"orbit_darts",
 	AbilityEffect.Status.NIMBLE: &"shadowstep",
 	AbilityEffect.Status.UNTOUCHABLE: &"shadowstep",
-	AbilityEffect.Status.CHILLED: &"star_lance",
+	AbilityEffect.Status.CHILLED: CHILL_SAMPLE,
 }
 const STATUS_SECONDS: float = 30.0
 const STATUS_MONSTERS: int = 3

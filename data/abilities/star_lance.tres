@@ -8,7 +8,7 @@
 script = ExtResource("2")
 lands = 0
 does = 0
-multiplier = 2.0
+multiplier = 1.25
 
 [sub_resource type="Resource" id="effect_2"]
 script = ExtResource("2")
@@ -95,6 +95,6 @@ effects = Array[ExtResource("2")]([SubResource("effect_1")])
 augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
 cooldown = 6.0
 windup = 0.6
-ready_at_start = false
+ready_at_start = true
 aim = 0
 anywhere = true

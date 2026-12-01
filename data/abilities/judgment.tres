@@ -100,6 +100,6 @@ effects = Array[ExtResource("2")]([SubResource("effect_1")])
 augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
 cooldown = 7.0
 windup = 0.5
-ready_at_start = false
+ready_at_start = true
 aim = 0
 anywhere = true

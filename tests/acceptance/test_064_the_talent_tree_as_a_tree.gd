@@ -1,8 +1,8 @@
 extends "res://tests/acceptance/talent_tree_test_base.gd"
 ## Acceptance tests for specs/064-the-talent-tree-as-a-tree/spec.md, the checks of it that are not
-## about a path's tree, now on the Knight's tab of four abilities (spec 139): the points, paragon,
-## skills, nothing lost, a crowded frame and fitting both rooms. How a tab of four draws its nodes
-## is spec 127's.
+## about a path's tree, now on the Knight's tab of four abilities (spec 139): the points, taking a
+## node, paragon, skills, nothing lost, a crowded frame and fitting both rooms. How a tab of four
+## draws its nodes is spec 127's.
 ##
 ## Each test runs the main scene with its own processing off, laid out for a chosen room, and drives
 ## the hero windows with clicks, keys and mouse motion pushed into the viewport as the window sends
@@ -84,6 +84,66 @@ func test_r7_points() -> void:
 	_click(main, points.not_yet_button)
 	_frame(main)
 	assert_eq(knight.talents().size(), 2, "nothing reset")
+
+
+# --- R8 ------------------------------------------------------------------------
+
+
+func test_r8_taking_a_node_is_a_moment() -> void:
+	var main: Main = _game()
+	var moment: UiMoment = main.ui.moment
+	var knight: Hero = _hero(main, &"knight")
+	set_level_keeping_health(knight, 10)
+	knight.set_talents([] as Array[StringName])
+	var shown: HeroWindow = _open(main, knight, HeroWindow.Page.TALENTS)
+	var tab: HeroAbilitiesTab = shown.abilities
+	main.hud.advance(STEP)
+	_clear_banners(main)
+	# Learned now: the node bursts and a banner names it.
+	_learn(main, tab, &"skyfall")
+	assert_eq(knight.talents(), [&"skyfall"] as Array[StringName], "taken")
+	assert_true(moment.is_bursting(tab.node(&"skyfall")), "the node bursts")
+	assert_eq(_banner(main), "Knight learned Skyfall", "a banner")
+	_clear_banners(main)
+	# A stale event, heard as the world catches up: the tab shows it, with no burst and no banner.
+	var bursts: int = moment.bursts_seen()
+	main.simulation.take_talent(knight.id, &"skyfall.crater")
+	_frame(main, STALE_TICKS)
+	main.hud.advance(STEP)
+	assert_true(knight.talents().has(&"skyfall.crater"), "taken")
+	assert_eq(tab.node(&"skyfall.crater").state(), AbilityNode.State.TAKEN, "the tab shows it")
+	assert_eq(moment.bursts_seen(), bursts, "no burst")
+	assert_false(moment.is_bursting(tab.node(&"skyfall.crater")), "nothing playing on it")
+	assert_eq(_banner(main), "", "no banner")
+	# A window closed while its node bursts plays nothing more when it opens again later.
+	var rogue: Hero = _hero(main, &"rogue")
+	set_level_keeping_health(rogue, 10)
+	rogue.set_talents([] as Array[StringName])
+	var closed: HeroWindow = _open(main, rogue, HeroWindow.Page.TALENTS)
+	main.hud.advance(STEP)
+	var first: StringName = AbilityTree.open(rogue.def(), [] as Array[StringName])[0]
+	_learn(main, closed.abilities, first)
+	assert_true(moment.is_bursting(closed.abilities.node(first)), "Learn: a burst")
+	closed.close()
+	main.hud.advance(STEP)
+	for i: int in STALE_TICKS:
+		main.simulation.step()
+	main.hud.hero_windows.open(rogue.id)
+	_frame(main, 0, STEP, [&"hud", &"moment"])
+	assert_false(moment.is_bursting(closed.abilities.node(first)), "nothing playing later")
+	# As the world catches up, what was playing stops.
+	_frame(main)  # the world level with the simulation again
+	_clear_banners(main)
+	var cleric: Hero = _hero(main, &"cleric")
+	set_level_keeping_health(cleric, 10)
+	cleric.set_talents([] as Array[StringName])
+	var caught: HeroWindow = _open(main, cleric, HeroWindow.Page.TALENTS)
+	main.hud.advance(STEP)
+	var taken: StringName = AbilityTree.open(cleric.def(), [] as Array[StringName])[0]
+	_learn(main, caught.abilities, taken)
+	assert_true(moment.is_bursting(caught.abilities.node(taken)), "a burst")
+	_frame(main, STALE_TICKS, STEP, [&"hud", &"moment"])
+	assert_false(moment.is_bursting(caught.abilities.node(taken)), "the burst stops")
 
 
 # --- R9 ------------------------------------------------------------------------

@@ -9,104 +9,189 @@ const ROWS: Dictionary = {
 	&"ambush":
 	{
 		"move": &"flourish",
-		"kind": 1,
-		"trigger": 0,
-		"effects": [{"lands": 5, "does": 4, "status": 0, "seconds": 2.0, "amount": 0.0}],
+		"kind": AbilityDef.Kind.PASSIVE,
+		"trigger": AbilityDef.Trigger.FIGHT_STARTS,
+		"effects":
+		[
+			{
+				"lands": AbilityEffect.Lands.NEAREST_ENEMY,
+				"does": AbilityEffect.Does.STATUS,
+				"status": AbilityEffect.Status.STUNNED,
+				"seconds": 2.0,
+				"amount": 0.0
+			}
+		],
 	},
 	&"backstab":
 	{
 		"move": &"dash",
-		"kind": 0,
+		"kind": AbilityDef.Kind.ACTION,
 		"cooldown": 8.0,
 		"windup": 0.3,
 		"ready_at_start": true,
-		"aim": 2,
+		"aim": AbilityDef.Aim.FURTHEST_ENEMY,
 		"reach": 1.2,
 		"effects":
 		[
-			{"lands": 0, "does": 0, "multiplier": 3.0},
-			{"lands": 0, "does": 4, "scale": 0, "status": 4, "seconds": 4.0, "amount": 0.3},
+			{
+				"lands": AbilityEffect.Lands.TARGET,
+				"does": AbilityEffect.Does.DAMAGE,
+				"multiplier": 3.0
+			},
+			{
+				"lands": AbilityEffect.Lands.TARGET,
+				"does": AbilityEffect.Does.STATUS,
+				"scale": AbilityEffect.Scale.FIGHTER_DAMAGE,
+				"status": AbilityEffect.Status.BLEEDING,
+				"seconds": 4.0,
+				"amount": 0.3
+			},
 		],
 	},
 	&"battle_hymn":
 	{
 		"move": &"shout",
-		"kind": 1,
-		"trigger": 0,
-		"effects": [{"lands": 3, "does": 4, "status": 6, "seconds": 12.0, "amount": 0.8}],
+		"kind": AbilityDef.Kind.PASSIVE,
+		"trigger": AbilityDef.Trigger.FIGHT_STARTS,
+		"effects":
+		[
+			{
+				"lands": AbilityEffect.Lands.ALLIES,
+				"does": AbilityEffect.Does.STATUS,
+				"status": AbilityEffect.Status.HASTED,
+				"seconds": 12.0,
+				"amount": 0.8
+			}
+		],
 	},
 	&"blessing":
 	{
 		"move": &"prayer",
-		"kind": 1,
-		"trigger": 0,
+		"kind": AbilityDef.Kind.PASSIVE,
+		"trigger": AbilityDef.Trigger.FIGHT_STARTS,
 		"effects":
-		[{"lands": 3, "does": 4, "scale": 1, "status": 5, "seconds": 6.0, "amount": 0.25}],
+		[
+			{
+				"lands": AbilityEffect.Lands.ALLIES,
+				"does": AbilityEffect.Does.STATUS,
+				"scale": AbilityEffect.Scale.FIGHTER_HEALING,
+				"status": AbilityEffect.Status.MENDING,
+				"seconds": 6.0,
+				"amount": 0.25
+			}
+		],
 	},
 	&"blizzard":
 	{
 		"move": &"channel",
-		"kind": 0,
+		"kind": AbilityDef.Kind.ACTION,
 		"cooldown": 25.0,
 		"windup": 0.8,
 		"ready_at_start": true,
-		"aim": 4,
-		"condition": 4,
+		"aim": AbilityDef.Aim.SELF,
+		"condition": AbilityDef.Condition.ENEMY_WITHIN,
 		"condition_tiles": 8.0,
 		"effects":
 		[
-			{"lands": 4, "does": 4, "status": 7, "seconds": 6.0, "amount": 1.5},
-			{"lands": 4, "does": 4, "scale": 0, "status": 13, "seconds": 6.0, "amount": 0.25},
+			{
+				"lands": AbilityEffect.Lands.ENEMIES,
+				"does": AbilityEffect.Does.STATUS,
+				"status": AbilityEffect.Status.SLOWED,
+				"seconds": 6.0,
+				"amount": 1.5
+			},
+			{
+				"lands": AbilityEffect.Lands.ENEMIES,
+				"does": AbilityEffect.Does.STATUS,
+				"scale": AbilityEffect.Scale.FIGHTER_DAMAGE,
+				"status": AbilityEffect.Status.CHILLED,
+				"seconds": 6.0,
+				"amount": 0.25
+			},
 		],
 	},
 	&"bloodthirst":
 	{
 		"move": &"flourish",
-		"kind": 1,
-		"trigger": 4,
+		"kind": AbilityDef.Kind.PASSIVE,
+		"trigger": AbilityDef.Trigger.IS_HIT,
 		"chance": 0.25,
-		"effects": [{"lands": 2, "does": 4, "status": 6, "seconds": 4.0, "amount": 0.7}],
+		"effects":
+		[
+			{
+				"lands": AbilityEffect.Lands.SELF,
+				"does": AbilityEffect.Does.STATUS,
+				"status": AbilityEffect.Status.HASTED,
+				"seconds": 4.0,
+				"amount": 0.7
+			}
+		],
 	},
 	&"bulwark":
 	{
 		"move": &"brace",
-		"kind": 0,
+		"kind": AbilityDef.Kind.ACTION,
 		"cooldown": 15.0,
 		"windup": 0.2,
 		"ready_at_start": true,
-		"aim": 4,
-		"condition": 6,
+		"aim": AbilityDef.Aim.SELF,
+		"condition": AbilityDef.Condition.OTHER_ALLY_BELOW,
 		"condition_share": 0.8,
 		"effects":
 		[
-			{"lands": 2, "does": 4, "status": 1, "seconds": 4.0, "amount": 0.0},
-			{"lands": 2, "does": 4, "scale": 2, "status": 2, "seconds": 6.0, "amount": 0.15},
+			{
+				"lands": AbilityEffect.Lands.SELF,
+				"does": AbilityEffect.Does.STATUS,
+				"status": AbilityEffect.Status.TAUNTING,
+				"seconds": 4.0,
+				"amount": 0.0
+			},
+			{
+				"lands": AbilityEffect.Lands.SELF,
+				"does": AbilityEffect.Does.STATUS,
+				"scale": AbilityEffect.Scale.RECEIVER_MAX_HEALTH,
+				"status": AbilityEffect.Status.SHIELDED,
+				"seconds": 6.0,
+				"amount": 0.15
+			},
 		],
 	},
 	&"chain_spark":
 	{
 		"move": &"flourish",
-		"kind": 1,
-		"trigger": 2,
-		"effects": [{"lands": 4, "does": 0, "multiplier": 0.3}],
+		"kind": AbilityDef.Kind.PASSIVE,
+		"trigger": AbilityDef.Trigger.LANDS_CRIT,
+		"effects":
+		[
+			{
+				"lands": AbilityEffect.Lands.ENEMIES,
+				"does": AbilityEffect.Does.DAMAGE,
+				"multiplier": 0.3
+			}
+		],
 	},
 	&"fireball":
 	{
 		"move": &"cast",
-		"kind": 0,
+		"kind": AbilityDef.Kind.ACTION,
 		"cooldown": 8.0,
 		"windup": 0.6,
 		"ready_at_start": true,
 		"reach": 7.0,
 		"effects":
 		[
-			{"lands": 1, "radius": 1.0, "does": 0, "multiplier": 1.2},
 			{
-				"lands": 1,
+				"lands": AbilityEffect.Lands.AROUND_TARGET,
 				"radius": 1.0,
-				"does": 4,
-				"scale": 0,
-				"status": 3,
+				"does": AbilityEffect.Does.DAMAGE,
+				"multiplier": 1.2
+			},
+			{
+				"lands": AbilityEffect.Lands.AROUND_TARGET,
+				"radius": 1.0,
+				"does": AbilityEffect.Does.STATUS,
+				"scale": AbilityEffect.Scale.FIGHTER_DAMAGE,
+				"status": AbilityEffect.Status.BURNING,
 				"seconds": 3.0,
 				"amount": 0.2
 			},
@@ -115,189 +200,336 @@ const ROWS: Dictionary = {
 	&"frost_nova":
 	{
 		"move": &"cast",
-		"kind": 0,
+		"kind": AbilityDef.Kind.ACTION,
 		"cooldown": 12.0,
 		"windup": 0.3,
 		"ready_at_start": true,
 		"anywhere": true,
-		"condition": 3,
+		"condition": AbilityDef.Condition.ENEMIES_AT_LEAST,
 		"condition_count": 2,
 		"effects":
 		[
-			{"lands": 1, "radius": 1.5, "does": 4, "status": 7, "seconds": 3.0, "amount": 1.5},
-			{"lands": 1, "radius": 1.5, "does": 2, "push_tiles": 1.5},
+			{
+				"lands": AbilityEffect.Lands.AROUND_TARGET,
+				"radius": 1.5,
+				"does": AbilityEffect.Does.STATUS,
+				"status": AbilityEffect.Status.SLOWED,
+				"seconds": 3.0,
+				"amount": 1.5
+			},
+			{
+				"lands": AbilityEffect.Lands.AROUND_TARGET,
+				"radius": 1.5,
+				"does": AbilityEffect.Does.PUSH,
+				"push_tiles": 1.5
+			},
 		],
 	},
 	&"guardian_angel":
 	{
 		"move": &"prayer",
-		"kind": 1,
-		"trigger": 6,
+		"kind": AbilityDef.Kind.PASSIVE,
+		"trigger": AbilityDef.Trigger.ALLY_DIES,
 		"once_per_fight": true,
-		"effects": [{"lands": 0, "does": 3, "revive_share": 0.4}],
+		"effects":
+		[
+			{
+				"lands": AbilityEffect.Lands.TARGET,
+				"does": AbilityEffect.Does.REVIVE,
+				"revive_share": 0.4
+			}
+		],
 	},
 	&"ice_lance":
 	{
 		"move": &"cast",
-		"kind": 0,
+		"kind": AbilityDef.Kind.ACTION,
 		"cooldown": 9.0,
 		"windup": 0.5,
 		"ready_at_start": true,
-		"aim": 1,
+		"aim": AbilityDef.Aim.WEAKEST_ENEMY,
 		"reach": 7.0,
 		"effects":
 		[
-			{"lands": 0, "does": 0, "multiplier": 2.0},
-			{"lands": 0, "does": 4, "status": 0, "seconds": 1.0, "amount": 0.0},
+			{
+				"lands": AbilityEffect.Lands.TARGET,
+				"does": AbilityEffect.Does.DAMAGE,
+				"multiplier": 2.0
+			},
+			{
+				"lands": AbilityEffect.Lands.TARGET,
+				"does": AbilityEffect.Does.STATUS,
+				"status": AbilityEffect.Status.STUNNED,
+				"seconds": 1.0,
+				"amount": 0.0
+			},
 		],
 	},
 	&"ignite":
 	{
 		"move": &"flourish",
-		"kind": 1,
-		"trigger": 1,
+		"kind": AbilityDef.Kind.PASSIVE,
+		"trigger": AbilityDef.Trigger.LANDS_HIT,
 		"chance": 0.5,
 		"effects":
-		[{"lands": 0, "does": 4, "scale": 0, "status": 3, "seconds": 3.0, "amount": 0.3}],
+		[
+			{
+				"lands": AbilityEffect.Lands.TARGET,
+				"does": AbilityEffect.Does.STATUS,
+				"scale": AbilityEffect.Scale.FIGHTER_DAMAGE,
+				"status": AbilityEffect.Status.BURNING,
+				"seconds": 3.0,
+				"amount": 0.3
+			}
+		],
 	},
 	&"inferno":
 	{
 		"move": &"channel",
-		"kind": 0,
+		"kind": AbilityDef.Kind.ACTION,
 		"cooldown": 25.0,
 		"windup": 0.6,
 		"ready_at_start": true,
-		"aim": 4,
-		"condition": 3,
+		"aim": AbilityDef.Aim.SELF,
+		"condition": AbilityDef.Condition.ENEMIES_AT_LEAST,
 		"condition_count": 2,
 		"effects":
 		[
-			{"lands": 4, "does": 4, "scale": 0, "status": 3, "seconds": 5.0, "amount": 0.2},
-			{"lands": 4, "does": 4, "status": 10, "seconds": 5.0, "amount": 1.25},
+			{
+				"lands": AbilityEffect.Lands.ENEMIES,
+				"does": AbilityEffect.Does.STATUS,
+				"scale": AbilityEffect.Scale.FIGHTER_DAMAGE,
+				"status": AbilityEffect.Status.BURNING,
+				"seconds": 5.0,
+				"amount": 0.2
+			},
+			{
+				"lands": AbilityEffect.Lands.ENEMIES,
+				"does": AbilityEffect.Does.STATUS,
+				"status": AbilityEffect.Status.MARKED,
+				"seconds": 5.0,
+				"amount": 1.25
+			},
 		],
 	},
 	&"last_stand":
 	{
 		"move": &"brace",
-		"kind": 1,
-		"trigger": 5,
+		"kind": AbilityDef.Kind.PASSIVE,
+		"trigger": AbilityDef.Trigger.FALLS_BELOW,
 		"trigger_share": 0.3,
 		"once_per_fight": true,
 		"effects":
 		[
-			{"lands": 2, "does": 4, "scale": 2, "status": 2, "seconds": 6.0, "amount": 0.3},
-			{"lands": 2, "does": 4, "scale": 2, "status": 5, "seconds": 6.0, "amount": 0.04},
+			{
+				"lands": AbilityEffect.Lands.SELF,
+				"does": AbilityEffect.Does.STATUS,
+				"scale": AbilityEffect.Scale.RECEIVER_MAX_HEALTH,
+				"status": AbilityEffect.Status.SHIELDED,
+				"seconds": 6.0,
+				"amount": 0.3
+			},
+			{
+				"lands": AbilityEffect.Lands.SELF,
+				"does": AbilityEffect.Does.STATUS,
+				"scale": AbilityEffect.Scale.RECEIVER_MAX_HEALTH,
+				"status": AbilityEffect.Status.MENDING,
+				"seconds": 6.0,
+				"amount": 0.04
+			},
 		],
 	},
 	&"mark_for_death":
 	{
 		"move": &"throw",
-		"kind": 0,
+		"kind": AbilityDef.Kind.ACTION,
 		"cooldown": 12.0,
 		"windup": 0.2,
 		"ready_at_start": true,
-		"aim": 1,
+		"aim": AbilityDef.Aim.WEAKEST_ENEMY,
 		"anywhere": true,
-		"effects": [{"lands": 0, "does": 4, "status": 10, "seconds": 6.0, "amount": 1.3}],
+		"effects":
+		[
+			{
+				"lands": AbilityEffect.Lands.TARGET,
+				"does": AbilityEffect.Does.STATUS,
+				"status": AbilityEffect.Status.MARKED,
+				"seconds": 6.0,
+				"amount": 1.3
+			}
+		],
 	},
 	&"meteor":
 	{
 		"move": &"channel",
-		"kind": 0,
+		"kind": AbilityDef.Kind.ACTION,
 		"cooldown": 15.0,
 		"windup": 1.0,
 		"ready_at_start": true,
-		"aim": 2,
+		"aim": AbilityDef.Aim.FURTHEST_ENEMY,
 		"anywhere": true,
-		"effects": [{"lands": 1, "radius": 1.5, "does": 0, "multiplier": 3.0}],
+		"effects":
+		[
+			{
+				"lands": AbilityEffect.Lands.AROUND_TARGET,
+				"radius": 1.5,
+				"does": AbilityEffect.Does.DAMAGE,
+				"multiplier": 3.0
+			}
+		],
 	},
 	&"prayer":
 	{
 		"move": &"prayer",
-		"kind": 0,
+		"kind": AbilityDef.Kind.ACTION,
 		"cooldown": 12.0,
 		"windup": 0.5,
 		"ready_at_start": true,
-		"aim": 3,
+		"aim": AbilityDef.Aim.WEAKEST_ALLY,
 		"anywhere": true,
-		"condition": 1,
+		"condition": AbilityDef.Condition.ALLY_BELOW,
 		"condition_share": 0.8,
-		"effects": [{"lands": 3, "does": 1, "multiplier": 1.0}],
+		"effects":
+		[{"lands": AbilityEffect.Lands.ALLIES, "does": AbilityEffect.Does.HEAL, "multiplier": 1.0}],
 	},
 	&"reckless_swing":
 	{
 		"move": &"heavy_swing",
-		"kind": 1,
-		"trigger": 7,
+		"kind": AbilityDef.Kind.PASSIVE,
+		"trigger": AbilityDef.Trigger.EVERY_NTH_STRIKE,
 		"trigger_every": 2,
 		"effects":
-		[{"lands": 0, "does": 0, "multiplier": 2.0, "life_steal": 0.5, "on_strike": true}],
+		[
+			{
+				"lands": AbilityEffect.Lands.TARGET,
+				"does": AbilityEffect.Does.DAMAGE,
+				"multiplier": 2.0,
+				"life_steal": 0.5,
+				"on_strike": true
+			}
+		],
 	},
 	&"shield_bash":
 	{
 		"move": &"leap",
-		"kind": 0,
+		"kind": AbilityDef.Kind.ACTION,
 		"cooldown": 8.0,
 		"windup": 0.4,
 		"ready_at_start": true,
 		"reach": 1.2,
 		"effects":
 		[
-			{"lands": 0, "does": 0, "multiplier": 1.5},
-			{"lands": 0, "does": 4, "status": 0, "seconds": 1.5, "amount": 0.0},
+			{
+				"lands": AbilityEffect.Lands.TARGET,
+				"does": AbilityEffect.Does.DAMAGE,
+				"multiplier": 1.5
+			},
+			{
+				"lands": AbilityEffect.Lands.TARGET,
+				"does": AbilityEffect.Does.STATUS,
+				"status": AbilityEffect.Status.STUNNED,
+				"seconds": 1.5,
+				"amount": 0.0
+			},
 		],
 	},
 	&"smite":
 	{
 		"move": &"heavy_swing",
-		"kind": 0,
+		"kind": AbilityDef.Kind.ACTION,
 		"cooldown": 8.0,
 		"windup": 0.4,
 		"ready_at_start": true,
 		"reach": 6.0,
 		"effects":
 		[
-			{"lands": 0, "does": 0, "multiplier": 1.2, "damage_from_healing": true},
-			{"lands": 0, "does": 4, "status": 9, "seconds": 4.0, "amount": 0.7},
+			{
+				"lands": AbilityEffect.Lands.TARGET,
+				"does": AbilityEffect.Does.DAMAGE,
+				"multiplier": 1.2,
+				"damage_from_healing": true
+			},
+			{
+				"lands": AbilityEffect.Lands.TARGET,
+				"does": AbilityEffect.Does.STATUS,
+				"status": AbilityEffect.Status.WEAKENED,
+				"seconds": 4.0,
+				"amount": 0.7
+			},
 		],
 	},
 	&"smoke_step":
 	{
 		"move": &"flourish",
-		"kind": 1,
-		"trigger": 4,
+		"kind": AbilityDef.Kind.PASSIVE,
+		"trigger": AbilityDef.Trigger.IS_HIT,
 		"chance": 0.25,
-		"effects": [{"lands": 2, "does": 4, "status": 11, "seconds": 3.0, "amount": 0.5}],
+		"effects":
+		[
+			{
+				"lands": AbilityEffect.Lands.SELF,
+				"does": AbilityEffect.Does.STATUS,
+				"status": AbilityEffect.Status.NIMBLE,
+				"seconds": 3.0,
+				"amount": 0.5
+			}
+		],
 	},
 	&"taunt":
 	{
 		"move": &"shout",
-		"kind": 0,
+		"kind": AbilityDef.Kind.ACTION,
 		"cooldown": 12.0,
 		"windup": 0.2,
 		"ready_at_start": true,
-		"aim": 4,
-		"condition": 3,
+		"aim": AbilityDef.Aim.SELF,
+		"condition": AbilityDef.Condition.ENEMIES_AT_LEAST,
 		"condition_count": 2,
-		"effects": [{"lands": 2, "does": 4, "status": 1, "seconds": 4.0, "amount": 0.0}],
+		"effects":
+		[
+			{
+				"lands": AbilityEffect.Lands.SELF,
+				"does": AbilityEffect.Does.STATUS,
+				"status": AbilityEffect.Status.TAUNTING,
+				"seconds": 4.0,
+				"amount": 0.0
+			}
+		],
 	},
 	&"whirlwind":
 	{
 		"move": &"spin",
-		"kind": 0,
+		"kind": AbilityDef.Kind.ACTION,
 		"cooldown": 6.0,
 		"windup": 0.4,
 		"ready_at_start": true,
 		"reach": 1.2,
-		"effects": [{"lands": 4, "radius": 2.0, "does": 0, "multiplier": 1.2}],
+		"effects":
+		[
+			{
+				"lands": AbilityEffect.Lands.ENEMIES,
+				"radius": 2.0,
+				"does": AbilityEffect.Does.DAMAGE,
+				"multiplier": 1.2
+			}
+		],
 	},
 	&"wildfire":
 	{
 		"move": &"flourish",
-		"kind": 1,
-		"trigger": 3,
+		"kind": AbilityDef.Kind.PASSIVE,
+		"trigger": AbilityDef.Trigger.KILLS,
 		"effects":
-		[{"lands": 4, "does": 4, "scale": 0, "status": 3, "seconds": 3.0, "amount": 0.15}],
+		[
+			{
+				"lands": AbilityEffect.Lands.ENEMIES,
+				"does": AbilityEffect.Does.STATUS,
+				"scale": AbilityEffect.Scale.FIGHTER_DAMAGE,
+				"status": AbilityEffect.Status.BURNING,
+				"seconds": 3.0,
+				"amount": 0.15
+			}
+		],
 	},
 }
 

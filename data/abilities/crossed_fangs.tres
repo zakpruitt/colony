@@ -8,7 +8,7 @@
 script = ExtResource("2")
 lands = 0
 does = 0
-multiplier = 0.75
+multiplier = 1.5
 repeats = 2
 every = 0.2
 

@@ -688,6 +688,13 @@ func test_r5_the_fallen_are_not_mended() -> void:
 	var standing: CharacterSprite = main.world.character(doctor_id)
 	assert_true(fallen.is_dead(), "drawn fallen")
 	assert_false(standing.is_dead(), "the Witch Doctor stands")
+	# Every standing hero is moved clear of the fallen one, so a cross near it can only be on it.
+	var clear: float = fallen.position.x
+	for hero: Hero in sim.party.heroes:
+		var sprite: CharacterSprite = main.world.character(hero.id)
+		if hero.id != front.id and sprite != null and not sprite.is_dead():
+			clear += ON_FIGHTER * 3.0
+			sprite.position.x = clear
 	# Crosses of a landing while the front hero still stood are not this landing's.
 	var before: Array[FxParticle] = main.effects.spell_effects.particles(MEND_KIND)
 	main.world.sim_event.emit(_effect_landed(sim, doctor_id, &"soul_siphon", 1, 0.0))
@@ -696,15 +703,7 @@ func test_r5_the_fallen_are_not_mended() -> void:
 	for particle: FxParticle in main.effects.spell_effects.particles(MEND_KIND):
 		if particle in before:
 			continue
-		# A cross over a standing hero who happens to stand where the fallen lies is that hero's.
-		var over_standing: bool = false
-		for hero: Hero in sim.party.heroes:
-			var sprite: CharacterSprite = main.world.character(hero.id)
-			if hero.id != front.id and sprite != null and not sprite.is_dead():
-				var off: float = absf(particle.position.x - sprite.position.x)
-				over_standing = over_standing or off <= ON_FIGHTER / 2.0
-		var on_it: bool = absf(particle.position.x - fallen.position.x) <= ON_FIGHTER / 2.0
-		if on_it and not over_standing:
+		if absf(particle.position.x - fallen.position.x) <= ON_FIGHTER / 2.0:
 			on_fallen += 1
 		if absf(particle.position.x - standing.position.x) <= ON_FIGHTER / 2.0:
 			on_standing += 1
