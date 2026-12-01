@@ -252,7 +252,8 @@ func _check_king_sooner() -> void:
 
 ## Wins out of [constant PATH_SEEDS] against [constant PATH_FIGHT], with [param class_id]'s hero
 ## holding the five nodes of path [param path] and nothing else (no one, if [param class_id] is
-## empty; a class of four abilities, whatever [param path], every node of its tree). With
+## empty; a class of four abilities, whatever [param path], the nodes [TalentSpender] takes with
+## the points of [constant PATH_PARTY_LEVEL]). With
 ## [param standing] a hero of that class stands in place [param place].
 func _path_wins(
 	class_id: StringName, path: int, standing: StringName = &"", place: int = MAGE_PLACE
@@ -274,10 +275,7 @@ func _path_win_seconds(
 			raise(hero, PATH_PARTY_LEVEL)
 			if hero.class_id == class_id:
 				var tree: TalentTreeDef = Content.talent_tree(class_id)
-				var class_def: HeroClassDef = Content.hero_class(class_id)
-				hero.set_talents(
-					tree.path(path).nodes if tree != null else AbilityTree.nodes(class_def)
-				)
+				hero.set_talents(tree.path(path).nodes if tree != null else _spent_nodes(hero))
 			heroes.append(hero.combatant())
 		var def: MonsterDef = Content.monster(PATH_FIGHT)
 		var monsters: Array[Combatant] = [Combatant.from_monster(def, PATH_FIGHT_LEVEL, 100)]
@@ -287,6 +285,19 @@ func _path_win_seconds(
 		if battle.result() == Battle.Result.HEROES_WON:
 			wins.append(float(battle.tick) / Simulation.TICKS_PER_SECOND)
 	return wins
+
+
+## The nodes [TalentSpender] takes for [param hero], of a class of four abilities, with every
+## point of its level: the first open node on each.
+static func _spent_nodes(hero: Hero) -> Array[StringName]:
+	var def: HeroClassDef = Content.hero_class(hero.class_id)
+	var taken: Array[StringName] = []
+	for i: int in AbilityTree.points_at(hero.level):
+		var open: Array[StringName] = AbilityTree.open(def, taken)
+		if open.is_empty():
+			break
+		taken.append(open[0])
+	return taken
 
 
 ## Checks that each path of [param class_id] wins most of a fight its bare party never wins; with

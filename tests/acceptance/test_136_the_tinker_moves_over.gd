@@ -395,13 +395,15 @@ func test_r4_a_tinker_plays() -> void:
 			break
 	assert_true(ended, "the fight ends")
 	_check_repeats(events, id)
-	# A Tinker holding every node wins the fight the bare party never wins. The bare party is the
+	# A Tinker of the party's level, holding what the spender takes with its points, wins the fight
+	# the bare party never wins. The bare party is the
 	# first four: a Tinker holding no node still knows Gadget Lob, and wins it now and then.
 	var bare: int = _path_wins(&"", -1)
 	assert_eq(bare, 0, "the bare party never beats the %s in 90 s" % PATH_FIGHT)
 	var wins: int = _path_wins(TINKER, 0, TINKER)
-	gut.p("a Tinker with every node: %d of %d" % [wins, PATH_SEEDS])
-	assert_gte(wins, 3, "a Tinker with every node wins it %d times of %d" % [wins, PATH_SEEDS])
+	var spent: int = AbilityTree.points_at(PATH_PARTY_LEVEL)
+	gut.p("a Tinker with %d nodes: %d of %d" % [spent, wins, PATH_SEEDS])
+	assert_gte(wins, 3, "a Tinker with %d nodes wins it %d times of %d" % [spent, wins, PATH_SEEDS])
 	# A full tree starves no ability: in 30 minutes of play each of the four is used enough.
 	var played: Simulation = _full_party(TINKER)
 	var taken: Dictionary[String, int] = {}
@@ -433,7 +435,8 @@ func test_r4_a_tinker_plays() -> void:
 
 ## Each ability lands in [param events] of a fight, and each repeated ability's own effect (its
 ## first, which no augment adds) lands its every repeat for each laying of it that had time to:
-## an augment's landings are not counted.
+## an augment's landings are not counted. A landing on a target that has fallen is not told, so
+## this holds only while each target outlives its repeats: the fight's monsters are made tougher.
 func _check_repeats(events: Array[SimEvent], id: int) -> void:
 	var end: int = events[events.size() - 1].tick if not events.is_empty() else 0
 	var landed: Dictionary[StringName, int] = {}
@@ -534,6 +537,76 @@ func test_r5_each_ability_is_seen() -> void:
 		assert_true(seen["move"], "%s: the Tinker acted %s" % [id, Content.ability(id).move])
 		assert_true(seen["later"], "%s: a mark or burst for its later landings" % id)
 	assert_eq(rings, 0, "no ring but spec 128's later landings: its bursts are squares")
+	# Patch Up mends the Tinker's own side: its landings start no welder sparks; the weld's do.
+	var mend: int = -1
+	for ability: AbilityDef in fighter.abilities:
+		for i: int in ability.effects.size() if ability.id == &"arc_welder" else 0:
+			mend = i if ability.effects[i].lands == L.ALLIES else mend
+	assert_gt(mend, 0, "Patch Up is one of Arc Welder's effects")
+	var spells: SpellEffects = main.effects.spell_effects
+	var sparks: int = spells.particles(&"welder").size()
+	main.world.sim_event.emit(_landing(sim, tinker_id, &"arc_welder", mend, fighter.x))
+	assert_eq(spells.particles(&"welder").size(), sparks, "Patch Up's landing: no sparks")
+	var on: float = battle.monsters[0].x
+	main.world.sim_event.emit(_landing(sim, tinker_id, &"arc_welder", 0, on))
+	assert_gt(spells.particles(&"welder").size(), sparks, "the weld's own landing sparks")
+
+
+## A later landing of fighter [param source]'s [param ability_id], its effect [param index],
+## at [param x] tiles, told now.
+static func _landing(
+	sim: Simulation, source: int, ability_id: StringName, index: int, x: float
+) -> SimEvent:
+	var event := SimEvent.new(SimEvent.Kind.EFFECT_LANDED, sim.tick, source, index)
+	event.ability_id = ability_id
+	event.x = x
+	return event
+
+
+func test_r5_a_last_landing_still_draws() -> void:
+	_frame_parts = [&"effects", &"hud"]
+	if Content.ability(&"sentry") == null:
+		assert_not_null(Content.ability(&"sentry"), "Sentry is an ability")
+		return
+	var main: Main = _tinker_main(_full_party(TINKER))
+	var sim: Simulation = main.simulation
+	var tinker_id: int = sim.party.heroes[MAGE_PLACE].id
+	var fighting: Callable = func() -> bool: return sim.expedition.battle != null
+	assert_true(step_until(sim, fighting, LIMIT_TICKS_5_MIN), "a fight")
+	var battle: Battle = sim.expedition.battle
+	if battle == null:
+		return
+	var fighter: Combatant = battle.combatant(tinker_id)
+	# One monster left, too tough to fall until a sentry's shot is due; only the Tinker acts, and
+	# only with Sentry.
+	var last: Combatant = battle.monsters[0]
+	for monster: Combatant in battle.monsters:
+		if monster != last:
+			battle.deal(fighter, monster, monster.health, false, Battle.Via.ACTION)
+	last.max_health *= TOUGHER
+	last.health = last.max_health
+	last.damage = 1
+	for c: Combatant in battle.heroes:
+		if c.id != tinker_id:
+			c.abilities.clear()
+			c.pending_action = null
+	for id: StringName in FOUR:
+		fighter.action_ready_tick[id] = battle.tick + (0 if id == &"sentry" else 100_000)
+	var spells: SpellEffects = main.effects.spell_effects
+	var drawn: bool = false
+	for i: int in WATCH_TICKS * 4:
+		var due: bool = false
+		for echo: BattleEchoes.Echo in battle.echoes:
+			due = due or (echo.ability.id == &"sentry" and echo.due == battle.tick + 1)
+		if due:
+			last.health = 1  # the shot due next tick ends the fight
+		var before: int = spells.particles(&"sentry").size()
+		_frame(main, 1)
+		if due:
+			assert_null(sim.expedition.battle, "the shot ended the fight")
+			drawn = spells.particles(&"sentry").size() > before
+			break
+	assert_true(drawn, "the shot that ended the fight was drawn")
 
 
 # --- R6 ------------------------------------------------------------------------
