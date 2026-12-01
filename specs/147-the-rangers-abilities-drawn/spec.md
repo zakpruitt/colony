@@ -1,9 +1,9 @@
 # 147 — The Ranger's abilities, drawn
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 143
-- **Pull request:** —
+- **Pull request:** [#148](https://github.com/zakpruitt/colony/pull/148)
 
 ## Intent
 
