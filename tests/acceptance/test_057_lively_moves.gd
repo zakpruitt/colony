@@ -516,6 +516,8 @@ func test_r5_ordinary_fighting_has_more_bounce() -> void:
 		var monster: CharacterSprite = CharacterSprite.for_monster(monster_id)
 		add_child_autofree(monster)
 		monster.set_process(false)
+		if monster.monster != null:
+			continue  # moved by its own script, which test_144 checks
 		var lunge: Vector2 = _swing(monster, false)
 		assert_lte(lunge.x, -3.0, "the %s draws back" % monster_id)
 		assert_gte(lunge.y, 4.0, "the %s steps in" % monster_id)
