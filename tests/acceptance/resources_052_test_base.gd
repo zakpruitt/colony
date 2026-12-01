@@ -22,28 +22,29 @@ const AWAY: Vector2 = Vector2(320, 200)
 ## Spec 016's recorded hashes (an untouched simulation, every 1500 ticks up to 20 minutes) as they
 ## were on dev before this spec: R11 shows the game is the same once the resources are left out.
 ## Re-recorded by spec 104, whose quests take longer and are worked by every able hero.
+## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
 const HASHES_BEFORE: Dictionary = {
 	3:
 	[
-		3793668176,
-		1214036140,
-		3894860287,
-		816719926,
-		637789871,
-		3221476330,
-		3183358185,
-		553252925,
+		2950678283,
+		2317979876,
+		3614529415,
+		3097534276,
+		4034271156,
+		1793389977,
+		1014198908,
+		2343424414,
 	],
 	11:
 	[
-		3372118570,
-		553707688,
-		4259576955,
-		125095287,
-		1890890579,
-		3423291533,
-		2651354059,
-		81195415,
+		3762222997,
+		2577914991,
+		239328441,
+		2853662168,
+		1638967008,
+		3234737237,
+		124816246,
+		984704082,
 	],
 }
 ## R10: minutes the Mossy-only party plays, and the most it may then take to hold clay.

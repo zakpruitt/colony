@@ -13,14 +13,38 @@ const HERO_IDS: Array[int] = [KNIGHT, ROGUE, MAGE, CLERIC]
 const TPS: int = Simulation.TICKS_PER_SECOND
 ## The most ticks these tests wait for a fight, or for one to end.
 const FIGHT_LIMIT_TICKS: int = 20_000
-## The heroes' level in the fights of full trees (every talent point earned), and the path each
-## class takes: the ones with a status that works each second (bleeding, burning).
-const TREE_LEVEL: int = 14
-const PATHS: Dictionary[StringName, int] = {&"knight": 1, &"rogue": 0, &"mage": 0, &"cleric": 1}
+## The heroes' level in the fights of full trees: every node of each class's four abilities.
+const TREE_LEVEL: int = 24
 ## How many times their health the monsters of a watched fight have, so it lasts.
 const TOUGHER: int = 8
 ## A shield as Bulwark puts it on (its real effect, so its strength can be known).
 const BULWARK_SHIELD: int = 1
+## Abilities no class has now that these tests use as examples, built for them
+## ([StandInAbilities]).
+const STAND_INS: Array[StringName] = [
+	&"shield_bash",
+	&"ignite",
+	&"chain_spark",
+	&"wildfire",
+	&"bulwark",
+	&"frost_nova",
+	&"whirlwind",
+	&"meteor",
+	&"taunt",
+	&"smoke_step",
+	&"prayer",
+	&"mark_for_death",
+	&"guardian_angel",
+	&"battle_hymn",
+	&"fireball",
+	&"inferno",
+	&"ice_lance",
+	&"smite",
+	&"blessing",
+	&"backstab",
+	&"bloodthirst",
+	&"blizzard",
+]
 ## R8: how long a name or number may cover a health bar, in seconds: a moment.
 const MOMENT: float = 0.1
 const BY: Dictionary[Tally.Measure, String] = {
@@ -35,6 +59,15 @@ var _heard: Array[SimEvent] = []
 var _at: int = 0
 ## Game seconds owed to the simulation by [method _play_frame].
 var _owed: float = 0.0
+
+
+func before_all() -> void:
+	StandInAbilities.install(STAND_INS)
+
+
+func after_all() -> void:
+	StandInAbilities.remove(STAND_INS)
+	super()
 
 
 func before_each() -> void:
@@ -152,13 +185,11 @@ func _numbers() -> Array[FxText]:
 	return found
 
 
-## Every hero at [constant TREE_LEVEL] holding the five nodes of its class's path ([param paths],
-## by class), full health.
-func _full_trees(paths: Dictionary[StringName, int] = PATHS) -> void:
+## Every hero at [constant TREE_LEVEL] holding every node of its class, full health.
+func _full_trees() -> void:
 	for hero: Hero in _sim.party.heroes:
 		hero.gain_xp(Hero.xp_for_level(TREE_LEVEL) - hero.xp)
-		var tree: TalentTreeDef = Content.talent_tree(hero.class_id)
-		hero.set_talents(tree.path(paths[hero.class_id]).nodes)
+		hero.set_talents(AbilityTree.nodes(hero.def()))
 		hero.health = hero.max_health()
 
 

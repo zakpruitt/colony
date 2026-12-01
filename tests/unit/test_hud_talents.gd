@@ -1,6 +1,6 @@
 extends ColonyTest
-## Unit tests for the talent tree's small pieces (spec 055): the text helpers the Talents tab is
-## built from. Since spec 060 the tab is [HeroTalentsTab] in a hero window.
+## Unit tests for the Talents tab's small pieces (spec 055): the text helpers it is built from.
+## Since spec 139 no starter has a path, so a title names the class alone whatever it holds.
 
 
 func test_wrap_words_keeps_every_line_inside_the_width() -> void:
@@ -11,21 +11,17 @@ func test_wrap_words_keeps_every_line_inside_the_width() -> void:
 		# The ink: the advance less the spacing after the last letter.
 		assert_lte(UiText.width(line) - UiText.SPACING, 120, "'%s' fits" % line)
 	assert_eq(" ".join(PackedStringArray(lines)), text, "no word lost or changed")
-	assert_eq(WindowText.wrap("Taunt", 120.0), ["Taunt"] as Array[String], "a short text")
+	assert_eq(WindowText.wrap("Skyfall", 120.0), ["Skyfall"] as Array[String], "a short text")
 	assert_eq(WindowText.wrap("", 120.0), [] as Array[String], "nothing to wrap")
 
 
 func test_title_and_kind_text() -> void:
 	var sim := Simulation.new(7)
 	var knight: Hero = sim.party.heroes[0]
-	assert_eq(HeroTalentsTab.title(knight), "Knight", "no path yet: the class alone")
-	var tree: TalentTreeDef = Content.talent_tree(knight.class_id)
+	assert_eq(HeroTalentsTab.title(knight), "Knight", "nothing taken: the class alone")
 	knight.level = 8
-	knight.set_talents([tree.path(1).nodes[0]] as Array[StringName])
-	assert_eq(HeroTalentsTab.title(knight), "Knight, %s" % tree.path(1).display_name, "its path")
-	var two: Array[StringName] = [tree.path(1).nodes[0], tree.path(0).nodes[0]]
-	knight.set_talents(two)
-	assert_eq(HeroTalentsTab.title(knight), "Knight, %s" % tree.path(0).display_name, "a tie")
+	knight.set_talents([&"skyfall", &"cinder_cleave.wide_arc"] as Array[StringName])
+	assert_eq(HeroTalentsTab.title(knight), "Knight", "nodes taken: still the class alone")
 	for id: StringName in Content.ability_ids():
 		var ability: AbilityDef = Content.ability(id)
 		var kind: String = HeroTalentsTab.kind_text(id)

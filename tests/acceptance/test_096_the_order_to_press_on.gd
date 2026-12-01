@@ -25,7 +25,8 @@ const GATE_KINDS: Array[SimEvent.Kind] = [
 ## as before).
 const HASH_SEED: int = 3
 const HASH_TICKS: int = 3000
-const EXPLORE_HASH: int = 386826015
+## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
+const EXPLORE_HASH: int = 505147816
 const SAVED: Array[String] = ["explore", "press_on"]
 const NAMES: Array[String] = ["Explore", "Press on"]
 const LINES: Array[String] = [

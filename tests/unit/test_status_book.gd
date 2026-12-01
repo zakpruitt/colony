@@ -1,14 +1,27 @@
 extends ColonyTest
 ## StatusBook (spec 056): the statuses on every fighter, from the events alone, as the sim keeps
 ## them: a stronger status put on again takes its new source; a shield wears down by what the
-## flagged MISSED events say it absorbed.
+## flagged MISSED events say it absorbed. Its examples are abilities no class has now, built in
+## the test ([StandInAbilities]).
 
 const WEAK: int = 1
 const STRONG: int = 3
 const KNIGHT: int = 1
 const FOE: int = Expedition.FIRST_MONSTER_ID + 1
 
+## Abilities no class has, built for these tests ([StandInAbilities]).
+const STAND_INS: Array[StringName] = [&"ignite", &"wildfire", &"bulwark"]
+
 var _book: StatusBook
+
+
+func before_all() -> void:
+	StandInAbilities.install(STAND_INS)
+
+
+func after_all() -> void:
+	StandInAbilities.remove(STAND_INS)
+	super()
 
 
 func before_each() -> void:

@@ -298,10 +298,9 @@ func test_r3_recruiting() -> void:
 	assert_eq(hero.class_id, class_id, "of the class")
 	assert_eq(hero.level, 5, "at the lowest level going down")
 	assert_eq(hero.xp, Hero.xp_for_level(5), "with exactly that level's XP")
-	assert_eq(hero.talent_points(), TalentRules.talent_points_at(5), "every talent point")
+	assert_eq(hero.talent_points(), AbilityTree.points_at(5), "every talent point")
 	assert_eq(hero.paragon_points(), TalentRules.paragon_points_at(5), "every paragon point")
 	assert_true(hero.talents().is_empty(), "no node taken")
-	assert_false(hero.ranks.any(), "every path at 0")
 	assert_eq(hero.health, hero.max_health(), "full health")
 	assert_eq(hero.upgrades, sim.upgrades, "the camp's upgrades")
 	assert_eq(sim.party.roster().size(), 5, "five in the colony")
@@ -338,10 +337,9 @@ func test_r4_choosing_the_four() -> void:
 	var recruit: Hero = sim.party.hero(FIRST_RECRUIT)
 	var rogue: Hero = sim.party.hero(2)
 	raise(rogue, 32)
-	rogue.take_talent(_tree(&"rogue").path(0).nodes[0])
+	rogue.take_talent(&"fan_of_knives")
 	rogue.spend_paragon(TrainingDef.Stat.POWER)
-	rogue.ranks.set_xp(0, 7)
-	var kept: Array = [rogue.level, rogue.xp, rogue.talents(), rogue.ranks.xp(0)]
+	var kept: Array = [rogue.level, rogue.xp, rogue.talents()]
 	recruit.health = 1
 	assert_eq(sim.expedition.state, Expedition.State.TRAVELLING, "travelling")
 	sim.roster.swap(FIRST_RECRUIT, 2)
@@ -362,7 +360,6 @@ func test_r4_choosing_the_four() -> void:
 	# It fought until the rest, so it may have earned more; it lost nothing.
 	assert_eq([rogue.level, rogue.talents()], [kept[0], kept[2]], "the rogue keeps its level")
 	assert_gte(rogue.xp, kept[1] as int, "its XP")
-	assert_gte(rogue.ranks.xp(0), kept[3] as int, "its path XP")
 	assert_eq(rogue.paragon_rank(TrainingDef.Stat.POWER), 1, "and its paragon")
 	assert_true(sim.roster.waiting().is_empty(), "nothing waits")
 
@@ -439,7 +436,7 @@ func test_r5_a_benched_hero() -> void:
 	var rogue: Hero = sim.party.hero(2)
 	assert_eq(sim.party.bench, [rogue] as Array[Hero], "the rogue is benched")
 	raise(rogue, 4)
-	var before: Array = [rogue.level, rogue.xp, rogue.ranks.xp(0), rogue.ranks.xp(1)]
+	var before: Array = [rogue.level, rogue.xp]
 	var won: int = 0
 	var events: Array[SimEvent] = []
 	for i: int in LIMIT_TICKS:
@@ -451,10 +448,7 @@ func test_r5_a_benched_hero() -> void:
 		if won >= 10:
 			break
 	assert_gte(won, 10, "ten fights won")
-	assert_eq(
-		[rogue.level, rogue.xp, rogue.ranks.xp(0), rogue.ranks.xp(1)], before, "nothing earned"
-	)
-	assert_eq(rogue.ranks.xp(2), 0, "no path XP")
+	assert_eq([rogue.level, rogue.xp], before, "nothing earned")
 	for e: SimEvent in events:
 		var by: bool = (
 			(e.kind == SimEvent.Kind.XP_GAINED and e.target_id == 2)
@@ -489,7 +483,8 @@ func test_r5_a_benched_hero() -> void:
 	_step(benched)
 	var hero: Hero = benched.party.hero(FIRST_RECRUIT)
 	raise(hero, 32)
-	var node: StringName = _tree(RECRUIT_CLASS).path(0).nodes[0]
+	var later: Array[StringName] = Content.hero_class(RECRUIT_CLASS).abilities
+	var node: StringName = later[1]
 	benched.take_talent(FIRST_RECRUIT, node)
 	benched.spend_paragon(FIRST_RECRUIT, TrainingDef.Stat.POWER)
 	var taken: Array[SimEvent] = _step(benched)
@@ -498,8 +493,9 @@ func test_r5_a_benched_hero() -> void:
 	assert_eq(hero.talents(), [node] as Array[StringName], "the node taken")
 	assert_eq(hero.paragon_rank(TrainingDef.Stat.POWER), 1, "the point spent")
 	# A node it cannot take yet is refused as it would be for a hero going down.
-	benched.take_talent(FIRST_RECRUIT, _tree(RECRUIT_CLASS).path(0).nodes[4])
-	assert_eq(_of_kind(_step(benched), SimEvent.Kind.TALENT_TAKEN).size(), 0, "rank refused")
+	var shut: AugmentDef = Content.ability(later[2]).augments[0]
+	benched.take_talent(FIRST_RECRUIT, StringName("%s.%s" % [later[2], shut.id]))
+	assert_eq(_of_kind(_step(benched), SimEvent.Kind.TALENT_TAKEN).size(), 0, "shut, refused")
 	var gold: int = benched.party.gold
 	benched.reset_talents(FIRST_RECRUIT)
 	var reset: Array[SimEvent] = _of_kind(_step(benched), SimEvent.Kind.TALENTS_RESET)
@@ -519,8 +515,7 @@ func test_r6_saves() -> void:
 	_until_swapped(sim, [Vector2i(FIRST_RECRUIT, 2)] as Array[Vector2i])
 	var rogue: Hero = sim.party.hero(2)
 	raise(rogue, 6)
-	rogue.take_talent(_tree(&"rogue").path(0).nodes[0])
-	rogue.ranks.set_xp(1, 11)
+	rogue.take_talent(&"fan_of_knives")
 	var data: Dictionary = _through_json(sim.to_save())
 	assert_eq(SaveChecks.whole(data["version"]), 12, "version 12")
 	assert_eq(Simulation.SAVE_VERSION, 12)
@@ -545,7 +540,6 @@ func test_r6_saves() -> void:
 	assert_eq(benched.level, rogue.level, "its level")
 	assert_eq(benched.xp, rogue.xp, "its XP")
 	assert_eq(benched.talents(), rogue.talents(), "its talents")
-	assert_eq(benched.ranks.xp(1), 11, "its paths")
 	assert_eq(benched.upgrades, loaded.upgrades, "the camp's upgrades")
 	assert_eq(loaded.party.artifacts, [RECRUIT_CLASS] as Array[StringName], "the artifact")
 	assert_eq(_through_json(loaded.to_save()), data, "a round trip keeps it all")

@@ -70,24 +70,7 @@ static func _holds_problem(problems: PackedStringArray, parts: Array[String]) ->
 
 # --- R1 ------------------------------------------------------------------------
 
-
-func test_r1_a_class_with_paths_is_as_it_was() -> void:
-	var sim := Simulation.new(1)
-	var knight: Hero = sim.party.heroes[0]
-	assert_eq(knight.class_id, &"knight", "the knight leads")
-	raise(knight, 10)
-	assert_eq(knight.talent_points(), 5, "a point every second level")
-	assert_eq(knight.paragon_points(), 0, "no paragon yet")
-	assert_eq(knight.combatant().abilities.size(), 0, "no abilities before a node")
-	var tree: TalentTreeDef = _tree(&"knight")
-	var open: Array[StringName] = tree.open_nodes([] as Array[StringName])
-	assert_eq(open.size(), TalentTreeDef.PATH_COUNT, "each path's first node is open")
-	for node: StringName in open:
-		assert_true(knight.can_take(node), "%s may be taken" % node)
-	assert_true(knight.take_talent(open[0]), "a node taken")
-	assert_eq(_ids_of(knight.combatant().abilities), [open[0]], "it fights with it")
-	assert_eq(knight.talent_points(), 4, "one point spent")
-
+# R1's class with paths went with the starters' paths (spec 139): no class has one now.
 
 # --- R2 ------------------------------------------------------------------------
 
@@ -194,16 +177,9 @@ func test_r5_no_path_ranks() -> void:
 	raise_party(sim, 6)
 	var hero: Hero = _four(sim)
 	hero.set_talents([SECOND, THIRD] as Array[StringName])
-	# A class part way over: a talent tree under its id still lists its abilities in a path.
-	var tree: TalentTreeDef = _tree(&"knight").duplicate() as TalentTreeDef
-	tree.class_id = CLASS
-	var path: SkillPathDef = tree.paths[0].duplicate() as SkillPathDef
-	path.nodes = [FIRST, SECOND, THIRD, FOURTH, _node(FIRST, &"a")] as Array[StringName]
-	tree.paths = [path, tree.paths[1], tree.paths[2]] as Array[SkillPathDef]
-	_put_content(Content.Kind.TALENTS, CLASS, tree)
-	var knight: Hero = sim.party.heroes[0]
-	assert_eq(knight.class_id, &"knight", "a knight beside it")
-	knight.set_talents([_tree(&"knight").paths[0].nodes[0]] as Array[StringName])
+	# Every class has four abilities now: no hero of the party ranks a path.
+	for each: Hero in sim.party.heroes:
+		assert_false(each.def().abilities.is_empty(), "%s: four abilities" % each.class_id)
 	var used: Dictionary[StringName, int] = {}
 	var ranked: Array[SimEvent] = []
 	var won: Array[int] = [0]
@@ -219,14 +195,10 @@ func test_r5_no_path_ranks() -> void:
 		return won[0] >= 3
 	assert_true(step_until(sim, collect, LIMIT_TICKS_5_MIN), "three fights won")
 	assert_true(used.has(FIRST) or used.has(SECOND) or used.has(THIRD), "it used its abilities")
-	var its_ranks: Array[SimEvent] = ranked.filter(
-		func(event: SimEvent) -> bool: return event.source_id == hero.id
-	)
-	assert_eq(its_ranks.size(), 0, "no PATH_RANKED for the four-ability hero")
-	for index: int in TalentTreeDef.PATH_COUNT:
-		assert_eq(hero.ranks.xp(index), 0, "no path XP in path %d" % index)
-		assert_eq(hero.ranks.rank(index, tree), 0, "rank 0 in path %d" % index)
-	assert_gt(knight.ranks.xp(0), 0, "the knight still gains path XP")
+	assert_eq(ranked.size(), 0, "no PATH_RANKED for any hero")
+	for each: Hero in sim.party.heroes:
+		for index: int in TalentTreeDef.PATH_COUNT:
+			assert_eq(each.ranks.xp(index), 0, "%s: no path XP in path %d" % [each.class_id, index])
 
 
 # --- R6 ------------------------------------------------------------------------

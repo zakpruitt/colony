@@ -17,9 +17,10 @@ func _hero(main: Main, class_id: StringName) -> Hero:
 	return null
 
 
-## The first [param steps] nodes of path [param path] of [param class_id]'s tree, in order.
-func _walked(class_id: StringName, path: int, steps: int) -> Array[StringName]:
-	return Content.talent_tree(class_id).path(path).nodes.slice(0, steps)
+## The first [param steps] nodes of [param class_id], as [method AbilityTree.nodes] lists them (each
+## can be taken once those before it are); [param _path] is not read.
+func _walked(class_id: StringName, _path: int, steps: int) -> Array[StringName]:
+	return AbilityTree.nodes(Content.hero_class(class_id)).slice(0, steps)
 
 
 func _frame_of(main: Main, hero: Hero) -> HeroFrameView:

@@ -23,7 +23,8 @@ const AREAS: Array[StringName] = [MOSSY, CLAY, CRYPT, EMBER]
 ## R1: `Simulation.state_hash()` of a winding game after 5 game minutes, by seed, recorded on
 ## `dev` at 0847f61.
 ## Re-recorded by spec 104, whose quests take longer and are worked by every able hero.
-const RECORDED_HASHES: Dictionary[int, int] = {1: 2264431711, 2: 2383618878, 3: 2535858815}
+## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
+const RECORDED_HASHES: Dictionary[int, int] = {1: 4216328847, 2: 3261150614, 3: 426852490}
 const NEAR: Array[Vector2i] = [
 	Vector2i(-1, -1),
 	Vector2i(0, -1),

@@ -20,3 +20,4 @@ health_per_level = 10
 damage_per_level = 1
 microskills = Array[StringName]([&"mender"])
 microskill_levels = Array[int]([3])
+abilities = Array[StringName]([&"judgment", &"mend", &"consecrate", &"sunburst"])

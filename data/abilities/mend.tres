@@ -1,0 +1,103 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 0
+does = 1
+multiplier = 1.5
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 0
+does = 1
+multiplier = 0.8
+delay = 0.8
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"second_ring"
+display_name = "Second Ring"
+description = "A second heal follows."
+adds = Array[ExtResource("2")]([SubResource("effect_2")])
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 0
+does = 4
+status = 5
+seconds = 4.0
+amount = 0.2
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"lasting_mend"
+display_name = "Lasting Mend"
+description = "The ally mends for a while after."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 0
+does = 4
+status = 2
+seconds = 4.0
+amount = 0.8
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"ward"
+display_name = "Ward"
+description = "The ally is shielded too."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 3
+does = 1
+multiplier = 0.4
+delay = 0.8
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"overflow"
+display_name = "Overflow"
+description = "The second heal reaches every ally."
+needs = &"second_ring"
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 0
+does = 4
+status = 8
+seconds = 4.0
+amount = 1.15
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"stand_firm"
+display_name = "Stand Firm"
+description = "The ally hits harder for a while."
+needs = &"ward"
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[resource]
+script = ExtResource("1")
+id = &"mend"
+display_name = "Mend"
+description = "With an ally badly hurt, a prayer heals the weakest ally."
+move = &"prayer"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 6.0
+windup = 0.4
+ready_at_start = true
+aim = 3
+anywhere = true
+condition = 1
+condition_share = 0.7

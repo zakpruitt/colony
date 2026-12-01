@@ -1,0 +1,110 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 4
+does = 0
+damage_from_healing = true
+delay = 0.5
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 3
+does = 1
+multiplier = 0.5
+delay = 0.5
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 4
+does = 4
+status = 9
+seconds = 4.0
+amount = 0.8
+delay = 0.5
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"blinding_rays"
+display_name = "Blinding Rays"
+description = "Every enemy hits softer for a while."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 3
+does = 4
+status = 5
+seconds = 4.0
+amount = 0.15
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"warm_light"
+display_name = "Warm Light"
+description = "Every ally mends for a while."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 4
+does = 0
+multiplier = 0.8
+damage_from_healing = true
+delay = 1.5
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"second_dawn"
+display_name = "Second Dawn"
+description = "A second burst hurts every enemy again."
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 4
+does = 4
+seconds = 1.0
+delay = 1.5
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"high_noon"
+display_name = "High Noon"
+description = "The second burst stuns every enemy."
+needs = &"second_dawn"
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[sub_resource type="Resource" id="effect_7"]
+script = ExtResource("2")
+lands = 3
+does = 4
+status = 2
+seconds = 4.0
+amount = 0.5
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"rise"
+display_name = "Rise"
+description = "Every ally is shielded too."
+needs = &"warm_light"
+adds = Array[ExtResource("2")]([SubResource("effect_7")])
+
+[resource]
+script = ExtResource("1")
+id = &"sunburst"
+display_name = "Sunburst"
+description = "A burst of sunlight hurts every enemy and heals every ally."
+move = &"channel"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 14.0
+windup = 0.8
+ready_at_start = true
+aim = 4

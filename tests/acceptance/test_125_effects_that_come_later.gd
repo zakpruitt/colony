@@ -2,7 +2,8 @@ extends "res://tests/unit/ability_kit_test_base.gd"
 ## Acceptance tests for specs/125-effects-that-come-later/spec.md, one per requirement.
 ## Each builds its own battle: hero 1 (damage 10, no armor anywhere, an ordinary strike that never
 ## finishes) uses one action, ready at once with a one-tick wind-up, on monsters that stand still
-## and never strike. The action lands on the second tick.
+## and never strike. The action lands on the second tick. R1 (no ability of a class with paths
+## comes later) went when no class had paths.
 
 const HERO: int = 1
 const FOE: int = 10
@@ -61,36 +62,6 @@ func _refused_not_sound(
 	for line: String in found:
 		named = named or line.contains(problem)
 	assert_true(named, "%s is refused as %s: %s" % [words, problem, found])
-
-
-# --- R1 ------------------------------------------------------------------------
-
-
-func test_r1_no_ability_of_a_class_with_paths_comes_later() -> void:
-	var seen: int = 0
-	var looked: Array[StringName] = []
-	var listed: Array[StringName] = []
-	for class_id: StringName in tree_class_ids():
-		listed.append_array(Content.hero_class(class_id).abilities)
-	for id: StringName in Content.ability_ids():
-		if listed.has(id):
-			continue
-		looked.append(id)
-		var ability: AbilityDef = Content.ability(id)
-		var effects: Array[AbilityEffect] = ability.effects.duplicate()
-		for augment: AugmentDef in ability.augments:
-			effects.append_array(augment.adds)
-		for i: int in effects.size():
-			seen += 1
-			assert_false(effects[i].comes_later(), "%s effect %d lands at once" % [id, i])
-	var in_paths: Array[StringName] = []
-	for class_id: StringName in path_class_ids():
-		for path: SkillPathDef in Content.talent_tree(class_id).paths:
-			in_paths.append_array(path.nodes)
-	in_paths.sort()
-	looked.sort()
-	assert_eq(looked, in_paths, "every ability of every class with paths was looked at")
-	assert_gt(seen, looked.size(), "with its effects")
 
 
 # --- R2 ------------------------------------------------------------------------

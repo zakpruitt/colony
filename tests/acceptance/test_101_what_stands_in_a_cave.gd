@@ -9,7 +9,8 @@ const MOST_ROWS: int = RoomShape.MOST_ROWS
 ## R1: `Simulation.state_hash()` of a winding game after 5 game minutes, by seed, recorded on
 ## `dev` at db5fe0d.
 ## Re-recorded by spec 104, whose quests take longer and are worked by every able hero.
-const RECORDED_HASHES: Dictionary[int, int] = {1: 2264431711, 2: 2383618878, 3: 2535858815}
+## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
+const RECORDED_HASHES: Dictionary[int, int] = {1: 4216328847, 2: 3261150614, 3: 426852490}
 ## The props that say what kind a room is: no row of the table.
 const OWN: Array[StringName] = [
 	&"campfire",

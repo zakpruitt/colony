@@ -233,7 +233,7 @@ func test_r5_a_change_shows_on_the_next_frame() -> void:
 		var spend: String = "Spend the %s's talent point" % hero.def().display_name
 		assert_has(hud.goals.lines(), spend, "%s: a level: %s" % [what, _said(hud)])
 		# The point spent: its goal goes.
-		var first: StringName = Content.talent_tree(hero.class_id).path(0).nodes[0]
+		var first: StringName = hero.def().abilities[1]
 		sim.take_talent(hero.id, first)
 		sim.step()
 		hud.advance(STEP)
@@ -351,32 +351,29 @@ func test_r6_an_open_talents_tab_is_still() -> void:
 		var what: String = _room_name(room)
 		set_level_keeping_health(hero, 2)
 		hud.hero_windows.open(hero.id, HeroWindow.Page.TALENTS)
-		var tab: HeroTalentsTab = hud.hero_windows.window_of(hero.id).talents
+		var tab: HeroAbilitiesTab = hud.hero_windows.window_of(hero.id).abilities
 		for i: int in 3:
 			hud.advance(STEP)
 			main.ui.advance(STEP)
-		var first: StringName = Content.talent_tree(hero.class_id).path(0).nodes[0]
-		var state: TalentNode.State = tab.tree.state_of(first)
-		assert_eq(state, TalentNode.State.AVAILABLE, "%s: a node to take" % what)
+		var first: StringName = hero.def().abilities[1]
+		var state: AbilityNode.State = tab.node(first).state()
+		assert_eq(state, AbilityNode.State.OPEN, "%s: a node to take" % what)
+		# The tab reads the nodes' states only as it words itself, so an idle tab asks none.
 		var worded: int = tab.worded
-		var read: int = tab.tree.states_read
 		for i: int in WATCHED_FRAMES:
 			hud.advance(STEP)
 			main.ui.advance(STEP)
 		assert_eq(tab.worded - worded, 0, "%s: an idle tab formats nothing" % what)
-		assert_eq(tab.tree.states_read - read, 0, "%s: and asks no node can_take" % what)
 		# A point spent.
 		sim.take_talent(hero.id, first)
 		sim.step()
 		hud.advance(STEP)
 		assert_eq(tab.worded - worded, 1, "%s: the spent point is worded once" % what)
-		assert_eq(tab.tree.states_read - read, 1, "%s: and read once" % what)
-		state = tab.tree.state_of(first)
-		assert_eq(state, TalentNode.State.TAKEN, "%s: the tree shows it" % what)
-		assert_eq(tab.points_label.text, "Next point at level 4", "%s: the top line" % what)
-		assert_ne(tab.strip.ability_id, first, "%s: the strip moves on" % what)
+		state = tab.node(first).state()
+		assert_eq(state, AbilityNode.State.TAKEN, "%s: the tab shows it" % what)
+		assert_eq(tab.points_label.text, "Next point at level 3", "%s: the top line" % what)
 		# A point gained.
-		set_level_keeping_health(hero, 4)
+		set_level_keeping_health(hero, 3)
 		hud.advance(STEP)
 		assert_eq(tab.points_label.text, "1 point to spend", "%s: a point gained" % what)
 		main.free()

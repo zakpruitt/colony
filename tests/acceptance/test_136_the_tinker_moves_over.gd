@@ -73,9 +73,12 @@ const FRAMES_PER_TICK: int = 6
 ## watched for after it is made ready.
 const TOUGHER: int = 200
 const WATCH_TICKS: int = 60
-## How many times its health each monster of R4's fight has: the party at level 30 would end it
-## at once.
-const FIGHT_TOUGHER: int = 10
+## How many times its health each monster of R4's fight has while it is watched, so none falls
+## and no landing aimed at it is lost: the party at level 30, every hero holding every node,
+## would end it at once.
+const FIGHT_TOUGHER: int = 1000
+## How long R4's fight is watched before its monsters are let fall, inside its 90 s limit.
+const FIGHT_WATCH_TICKS: int = 600
 ## The play R4 watches the Tinker with every node for, as spec 119 watched its full tree.
 const PLAYED_MINUTES: int = 30
 ## The landings at least one use of each repeating ability sends: Sentry's five shots, Arc
@@ -338,17 +341,28 @@ func test_r4_a_tinker_plays() -> void:
 	for monster: Combatant in full.expedition.battle.monsters:  # long enough to use all four
 		monster.max_health *= FIGHT_TOUGHER
 		monster.health = monster.max_health
+		monster.damage = 1  # nor any hero
+	var battle: Battle = full.expedition.battle
 	var events: Array[SimEvent] = []
+	for i: int in FIGHT_WATCH_TICKS:
+		full.step()
+		events.append_array(full.drain_events())
+	var fell: Array[String] = []
+	for e: SimEvent in _of_kind(events, SimEvent.Kind.DIED):
+		var who: Combatant = battle.combatant(e.source_id)
+		fell.append("%d %s" % [e.source_id, who.def_id if who != null else &"?"])
+	assert_eq(fell, [] as Array[String], "no one falls")
+	_check_own_repeats(events, id)
+	if full.expedition.battle != null:
+		for monster: Combatant in full.expedition.battle.monsters:
+			monster.health = mini(monster.health, 1)
 	var ended: bool = false
 	for i: int in LIMIT_TICKS_3_MIN:
 		full.step()
-		var drained: Array[SimEvent] = full.drain_events()
-		events.append_array(drained)
-		if not _of_kind(drained, SimEvent.Kind.ENCOUNTER_ENDED).is_empty():
+		if not _of_kind(full.drain_events(), SimEvent.Kind.ENCOUNTER_ENDED).is_empty():
 			ended = true
 			break
 	assert_true(ended, "the fight ends")
-	_check_own_repeats(events, id)
 	# A Tinker of the party's level, holding what the spender takes with its points, wins the fight
 	# the bare party never wins. The bare party is the
 	# first four: a Tinker holding no node still knows Gadget Lob, and wins it now and then.

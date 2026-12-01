@@ -14,32 +14,33 @@ const GUARDIAN_DEPTH: int = 5
 ## Re-recorded by spec 052, whose hash includes the resources the party holds; the game is
 ## otherwise the same (test_052 R11 checks it against spec 016's hashes from before).
 ## Re-recorded by spec 104, whose quests take longer and are worked by every able hero.
+## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
 const RECORDED_HASHES: Dictionary = {
 	7:
 	[
-		2894827325,
-		1945528636,
-		3118677635,
-		1550622442,
-		1680118055,
-		1451778370,
-		2373762612,
-		1212175059,
-		1901514851,
-		3541346057,
+		3565067386,
+		4224422899,
+		2332045351,
+		2994735856,
+		4277725523,
+		889919111,
+		3576067850,
+		2152583486,
+		735537805,
+		2660816502,
 	],
 	39:
 	[
-		3699167120,
-		2491842055,
-		2065065973,
-		2243162567,
-		1931022560,
-		2238887718,
-		1702414982,
-		1681896107,
-		240244308,
-		3264276818,
+		1013781598,
+		795126490,
+		1700511054,
+		49876707,
+		4294695025,
+		833370882,
+		3306286056,
+		913030006,
+		3950153742,
+		728986211,
 	],
 }
 

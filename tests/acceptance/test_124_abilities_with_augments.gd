@@ -1,7 +1,8 @@
 extends ColonyTest
 ## Acceptance tests for specs/124-abilities-with-augments/spec.md, one per requirement.
 ## The abilities and classes are built here. Where a rule looks an ability up in Content, the
-## test puts a duplicate of a real one, given five augments, in its place until the test ends.
+## test puts a duplicate of a real one, given five augments, in its place until the test ends; the
+## real ones are abilities no class has now, built for these tests ([StandInAbilities]).
 
 ## The class's four abilities, in its order, and a passive.
 const FIRST: StringName = &"fireball"
@@ -10,11 +11,21 @@ const THIRD: StringName = &"frost_nova"
 const FOURTH: StringName = &"backstab"
 const PASSIVE: StringName = &"ambush"
 const FOUR: Array[StringName] = [FIRST, SECOND, THIRD, FOURTH]
+const STAND_INS: Array[StringName] = [FIRST, SECOND, THIRD, FOURTH, PASSIVE]
 
 ## The abilities a test replaced in Content, by id, to put back after it.
 var _replaced: Dictionary[StringName, AbilityDef] = {}
 ## A class a test put into Content, taken out after it.
 var _added_class: StringName = &""
+
+
+func before_all() -> void:
+	StandInAbilities.install(STAND_INS)
+
+
+func after_all() -> void:
+	StandInAbilities.remove(STAND_INS)
+	super()
 
 
 func after_each() -> void:
@@ -138,12 +149,10 @@ func _radii(ability: AbilityDef) -> Array[float]:
 
 
 func test_r1_no_class_lists_abilities_and_no_ability_has_augments() -> void:
-	assert_gt(path_class_ids().size(), 0, "there are classes with paths")
+	# No class has paths now: test_139's R3 checks every class lists four.
 	var listed: Array[StringName] = []
 	for class_id: StringName in tree_class_ids():
 		listed.append_array(Content.hero_class(class_id).abilities)
-	for class_id: StringName in path_class_ids():
-		assert_eq(Content.hero_class(class_id).abilities.size(), 0, "%s lists none" % class_id)
 	assert_gt(Content.ability_ids().size(), 0, "there are abilities")
 	for ability_id: StringName in Content.ability_ids():
 		if not listed.has(ability_id):

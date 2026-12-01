@@ -99,7 +99,7 @@ func open_nodes(taken: Array[StringName]) -> Array[StringName]:
 
 
 ## "" if [param taken] is a legal order of this tree's nodes, else why not, naming the first node
-## that breaks it by its place ("[2]: 'meteor' ...").
+## that breaks it by its place ("[2]: '<node id>' ...").
 func order_problem(taken: Array[StringName]) -> String:
 	var so_far: Array[StringName] = []
 	for i: int in taken.size():

@@ -264,9 +264,9 @@ func test_r5_a_closed_window_does_no_work() -> void:
 		raise(hero, hero.level + 2)
 		_advance_ui(main)
 		# The label itself: line() reads a hidden tab as it would show.
-		var points: String = shown.talents.points_label.text
+		var points: String = shown.points.points_label.text
 		shown.open_page(HeroWindow.Page.TALENTS)
-		assert_ne(shown.talents.points_label.text, points, "%s: not refreshed while hidden" % what)
+		assert_ne(shown.points.points_label.text, points, "%s: not refreshed while hidden" % what)
 		var left: int = hero.talent_points()
 		var said: String = "%d point%s to spend" % [left, "" if left == 1 else "s"]
 		assert_eq(shown.line(&"talent_points"), said, "%s: right as it shows" % what)
@@ -387,7 +387,7 @@ func test_r7_every_colour_is_todays() -> void:
 		var stats: HeroWindow = hud.hero_windows.window_of(heroes[0].id)
 		assert_eq(stats.line_colour(&"activity"), Palette.color(&"silver"), "%s: walking" % what)
 		var talents: HeroWindow = hud.hero_windows.window_of(heroes[1].id)
-		_assert_colour(talents.talents.points_label, &"steel", "%s: no points" % what)
+		_assert_colour(talents.points.points_label, &"steel", "%s: no points" % what)
 		var skills: HeroWindow = hud.hero_windows.window_of(heroes[2].id)
 		_assert_colour(skills.skills.cards[0].name_label, TalentNode.DIM, "%s: to come" % what)
 		# A hero down, a point to spend and a microskill learned.
@@ -398,6 +398,6 @@ func test_r7_every_colour_is_todays() -> void:
 		_assert_colour(hud.frames[0].level_label, &"red", "%s: down" % what)
 		_assert_colour(hud.frames[0].name_label, &"slate", "%s: a name, down" % what)
 		assert_eq(stats.line_colour(&"activity"), Palette.color(&"red"), "%s: down" % what)
-		_assert_colour(talents.talents.points_label, &"yellow", "%s: a point" % what)
+		_assert_colour(talents.points.points_label, &"yellow", "%s: a point" % what)
 		_assert_colour(skills.skills.cards[0].name_label, &"white", "%s: learned" % what)
 		main.free()

@@ -54,16 +54,16 @@ func test_r1_its_own_picture() -> void:
 
 func test_r2_the_slot() -> void:
 	var ui: UiRoot = _ui_root(ROOM_LARGE)
-	var large := UiIcon.new(&"fireball")
-	var small := UiIcon.new(&"fireball", false)
-	var cut := UiIcon.new(&"fireball", true, UiIcon.Shape.CUT)
+	var large := UiIcon.new(&"comet_fall")
+	var small := UiIcon.new(&"comet_fall", false)
+	var cut := UiIcon.new(&"comet_fall", true, UiIcon.Shape.CUT)
 	for i: int in 3:
 		var icon: UiIcon = [large, small, cut][i]
 		icon.position = Vector2(100 + 60 * i, 100)
 		ui.frame.add_child(icon)
 	assert_eq(large.picture_rect.size, Vector2(32, 32), "large: at twice its size")
 	assert_eq(small.picture_rect.size, Vector2(16, 16), "small: at its own size")
-	assert_eq(large.picture_rect.texture, UiIcon.picture(&"fireball"), "the picture")
+	assert_eq(large.picture_rect.texture, UiIcon.picture(&"comet_fall"), "the picture")
 	assert_true(Rect2(Vector2.ZERO, large.size).encloses(large.picture_rect.get_rect()), "framed")
 	assert_gt(large.size.x, 32.0, "the frame is round the picture")
 	assert_lt(small.size.x, large.size.x, "the small frame is small")
@@ -168,20 +168,20 @@ func test_r3_the_card() -> void:
 	ui.frame.add_child(carded)
 	ui.frame.add_child(plain)
 	ui.frame.add_child(tip)
-	tip.attach_card(carded, func() -> UiTip.Card: return _card(&"last_stand", "Needs a point"))
+	tip.attach_card(carded, func() -> UiTip.Card: return _card(&"ember_guard", "Needs a point"))
 	tip.attach(plain, "Just words.", "A title")
 	tip.point_at(carded.get_global_rect().get_center())
 	tip.advance(UiTip.DELAY + 0.05)
 	assert_true(tip.visible, "the card shows after the delay")
 	assert_true(tip.card_shown(), "as a card")
-	assert_eq(tip.card_picture.texture, UiIcon.picture(&"last_stand"), "the picture")
-	assert_eq(tip.card_title.text, "Last Stand", "a bold title")
+	assert_eq(tip.card_picture.texture, UiIcon.picture(&"ember_guard"), "the picture")
+	assert_eq(tip.card_title.text, "Ember Guard", "a bold title")
 	assert_eq(tip.card_title.get_theme_font(&"font"), UiText.font(true), "bold")
 	assert_eq(tip.card_kind.text, "Passive", "the kind")
 	assert_eq(tip.card_kind.get_theme_color(&"font_color"), Palette.color(&"steel"), "in grey")
 	assert_gt(tip.card_body.text.count("\n"), 0, "the body wrapped")
 	assert_eq(
-		tip.card_body.text.replace("\n", " "), Content.ability(&"last_stand").description, "whole"
+		tip.card_body.text.replace("\n", " "), Content.ability(&"ember_guard").description, "whole"
 	)
 	assert_eq(tip.card_stand.text, "Needs a point", "how it stands")
 	assert_eq(tip.card_stand.get_theme_color(&"font_color"), Palette.color(&"orange"), "its colour")

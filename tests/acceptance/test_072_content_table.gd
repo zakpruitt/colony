@@ -122,7 +122,11 @@ func test_r2_every_kind_of_content_is_one_row() -> void:
 	for folder: String in folders:
 		var rows: int = named.get(folder, 0)
 		assert_eq(rows, 1, "data/%s is named by exactly one row" % folder)
-	assert_eq(named.size(), folders.size(), "no row names a folder that is not there")
+	# The talent trees' row stays, unread, until the path code goes: no class has a tree, so its
+	# folder is gone.
+	assert_false(folders.has("talents"), "no talent tree on disk")
+	assert_eq(named.get("talents", 0) as int, 1, "the trees' row is still one")
+	assert_eq(named.size(), folders.size() + 1, "no other row names a folder that is not there")
 
 	var expected: Dictionary[String, Array] = {
 		"heroes": _ids_on_disk("heroes", _by_id),

@@ -12,6 +12,8 @@ extends "res://tests/unit/lively_moves_test_base.gd"
 const GUARDIAN_SEED: int = 1
 const GUARDIAN_DEPTH: int = 5
 const GUARDIAN_LEVEL: int = 40
+## The nodes each hero holds in R3's second fight, the first of its class's list.
+const HALF_NODES: int = 13
 ## How many times its health the guardian has in R3, so the heroes' actions come round.
 const GUARDIAN_TOUGHER: int = 6
 ## The lead given to each move in R2, in seconds: a wind-up of the usual length.
@@ -21,19 +23,17 @@ const RECOVERY: float = 0.4
 ## How close (in frames) a move's blow falls to the event that says it lands: within one tick.
 const SAME_TICK_FRAMES: int = 60 / TPS
 const TICK_SECONDS: float = 1.0 / TPS
-## R4: one real ability for each kind of spell visual, and the hero that uses it.
+## R4: one real ability for each kind of spell visual an ability uses, and the hero that uses
+## it. The frost burst, the blizzard and the chain spark are no ability's kind now.
 const SPELLS: Array[Array] = [
-	[&"fireball", MAGE],
-	[&"meteor", MAGE],
-	[&"ice_lance", MAGE],
-	[&"frost_nova", MAGE],
-	[&"blizzard", MAGE],
-	[&"chain_spark", MAGE],
-	[&"inferno", MAGE],
-	[&"prayer", CLERIC],
-	[&"smite", CLERIC],
+	[&"orbit_darts", MAGE],
+	[&"comet_fall", MAGE],
+	[&"star_lance", MAGE],
+	[&"cinder_cleave", KNIGHT],
+	[&"mend", CLERIC],
+	[&"judgment", CLERIC],
 	[&"fan_of_knives", ROGUE],
-	[&"mark_for_death", ROGUE],
+	[&"shadowstep", ROGUE],
 ]
 ## R4: the colour each family reads as.
 const FAMILY_COLOR: Dictionary[StringName, StringName] = {
@@ -60,10 +60,11 @@ func test_r1_every_ability_has_a_move() -> void:
 		&"flourish"
 	]:
 		assert_has(moves, needed, "the set holds %s" % needed)
-	var ids: Array[StringName] = Content.ability_ids()
-	assert_eq(
-		ids.size(), 76, "the 76 abilities (the found classes' too, every class of four's four)"
-	)
+	var ids: Array[StringName] = []
+	for id: StringName in Content.ability_ids():
+		if not STAND_INS.has(id):
+			ids.append(id)
+	assert_eq(ids.size(), 32, "the 32 abilities, every class's four")
 	var used: Dictionary[StringName, bool] = {}
 	for id: StringName in ids:
 		var ability: AbilityDef = Content.ability(id)
@@ -72,14 +73,14 @@ func test_r1_every_ability_has_a_move() -> void:
 		used[ability.move] = true
 	assert_eq(used.size(), moves.size(), "every move is some ability's")
 	# A few the spec names.
-	assert_eq(Content.ability(&"whirlwind").move, &"spin", "Whirlwind spins")
-	assert_eq(Content.ability(&"meteor").move, &"channel", "Meteor channels")
-	assert_eq(Content.ability(&"backstab").move, &"dash", "Backstab dashes")
-	assert_has([&"leap", &"heavy_swing"], Content.ability(&"shield_bash").move, "Shield Bash")
-	assert_eq(Content.ability(&"prayer").move, &"prayer", "Prayer prays")
+	assert_eq(Content.ability(&"whirl_of_coals").move, &"spin", "Whirl of Coals spins")
+	assert_eq(Content.ability(&"comet_fall").move, &"channel", "Comet Fall channels")
+	assert_eq(Content.ability(&"crossed_fangs").move, &"dash", "Crossed Fangs dashes")
+	assert_has([&"leap", &"heavy_swing"], Content.ability(&"skyfall").move, "Skyfall")
+	assert_eq(Content.ability(&"mend").move, &"prayer", "Mend prays")
 
 	# The data check fails on an ability with no move, or one not in the set.
-	var copy: AbilityDef = Content.ability(&"whirlwind").duplicate(true)
+	var copy: AbilityDef = Content.ability(&"whirl_of_coals").duplicate(true)
 	copy.move = &""
 	assert_gt(copy.validate().size(), 0, "no move is a problem")
 	assert_string_contains(" ".join(copy.validate()), "move")
@@ -176,18 +177,19 @@ func test_r2_a_flourish_does_not_interrupt() -> void:
 
 
 func test_r3_a_move_keeps_the_fight_true() -> void:
-	for path: int in 2:
-		_guardian_fight(path)
+	for full: bool in [true, false]:
+		_guardian_fight(full)
 
 
-## Puts the party of [constant GUARDIAN_LEVEL] with every class's full tree down path [param path]
+## Puts the party of [constant GUARDIAN_LEVEL], every hero holding every node of its class (or, if
+## not [param full], its first [constant HALF_NODES]: its four abilities and some augments),
 ## outside the guardian's chamber, as spec 038's tests do, and plays its fight frame by frame.
-func _guardian_fight(path: int) -> void:
+func _guardian_fight(full: bool) -> void:
 	var simulation := Simulation.new(GUARDIAN_SEED)
 	for hero: Hero in simulation.party.heroes:
 		hero.gain_xp(Hero.xp_for_level(GUARDIAN_LEVEL) - hero.xp)
-		var tree: TalentTreeDef = Content.talent_tree(hero.class_id)
-		hero.set_talents(tree.path(path).nodes)
+		var nodes: Array[StringName] = AbilityTree.nodes(hero.def())
+		hero.set_talents(nodes if full else nodes.slice(0, HALF_NODES))
 		hero.health = hero.max_health()
 	var e: Expedition = simulation.expedition
 	var lair: LabyrinthChamber = simulation.labyrinth.level(GUARDIAN_DEPTH).shaft_chamber()
@@ -199,7 +201,7 @@ func _guardian_fight(path: int) -> void:
 	_heard.clear()
 	_owed = 0.0
 	_build(simulation)
-	var label: String = "path %d" % path
+	var label: String = "every node" if full else "%d nodes" % HALF_NODES
 	var frames: int = 0
 	while not _fighting() and frames < 60 * 120:
 		_play_at_speed()
@@ -436,7 +438,7 @@ func _keep_going(battle: Battle, ability_id: StringName) -> void:
 	for fighter: Combatant in battle.heroes:
 		if fighter.is_alive():
 			fighter.health = fighter.max_health
-	if ability_id == &"prayer":
+	if ability_id == &"mend":
 		var knight: Combatant = battle.combatant(KNIGHT)
 		knight.health = knight.max_health / 2
 
@@ -452,24 +454,23 @@ func test_r4_a_spell_shows_only_on_whom_it_reached() -> void:
 			monsters.append(id)
 	assert_gte(monsters.size(), 2, "enemies to leave one out of")
 	var reached: int = monsters[0]
-	var burning := _event(SimEvent.Kind.STATUS_BEGAN, MAGE, reached, 50, &"inferno")
+	var burning := _event(SimEvent.Kind.STATUS_BEGAN, KNIGHT, reached, 50, &"cinder_cleave")
 	burning.status = AbilityEffect.Status.BURNING
-	_tell([_event(SimEvent.Kind.ABILITY_USED, MAGE, reached, 0, &"inferno"), burning])
-	_only_on(&"flames", reached, [] as Array[int] + monsters.slice(1), "Inferno")
+	_tell([_event(SimEvent.Kind.ABILITY_USED, KNIGHT, reached, 0, &"cinder_cleave"), burning])
+	_only_on(&"flames", reached, [] as Array[int] + monsters.slice(1), "Cinder Cleave")
 	_wait(1.2)
-	var blessed := _event(SimEvent.Kind.STATUS_BEGAN, CLERIC, KNIGHT, 30, &"blessing")
-	blessed.status = AbilityEffect.Status.MIGHTY
-	_tell([_event(SimEvent.Kind.ABILITY_USED, CLERIC, KNIGHT, 0, &"blessing"), blessed])
-	_only_on(&"light_column", KNIGHT, [ROGUE, MAGE, CLERIC] as Array[int], "Blessing")
+	var mended := _event(SimEvent.Kind.HEALED, CLERIC, KNIGHT, 30, &"mend")
+	_tell([_event(SimEvent.Kind.ABILITY_USED, CLERIC, KNIGHT, 0, &"mend"), mended])
+	_only_on(&"light_column", KNIGHT, [ROGUE, MAGE, CLERIC] as Array[int], "Mend")
 	# A beam from above starts under the HUD's top band: it never covers the boss bar (R8).
 	_wait(1.2)
 	_tell(
 		[
-			_event(SimEvent.Kind.ABILITY_USED, CLERIC, reached, 0, &"smite"),
+			_event(SimEvent.Kind.ABILITY_USED, CLERIC, reached, 0, &"judgment"),
 			_event(SimEvent.Kind.HIT, CLERIC, reached, 40),
 		]
 	)
-	_only_on(&"holy_beam", reached, [] as Array[int] + monsters.slice(1), "Smite")
+	_only_on(&"holy_beam", reached, [] as Array[int] + monsters.slice(1), "Judgment")
 	for particle: FxParticle in _spells().particles(&"holy_beam"):
 		var box: Rect2 = _on_screen(particle.rect())
 		assert_gt(box.position.y, HudFrame.TOP_BAND, "the beam starts under the boss bar")
@@ -568,13 +569,13 @@ func test_r6_interrupted_cleanly() -> void:
 		_tell(
 			[
 				_event(SimEvent.Kind.ABILITY_STARTED, KNIGHT, monster, 5, &"shield_bash"),
-				_event(SimEvent.Kind.ABILITY_STARTED, MAGE, monster, 6, &"fireball"),
+				_event(SimEvent.Kind.ABILITY_STARTED, MAGE, monster, 6, &"orbit_darts"),
 			]
 		)
 		_wait(0.3)
 		var knight: CharacterSprite = _world.character(KNIGHT)
 		assert_lt(knight.moves.shift.y, -2.0, "%s: the knight is in the air" % ender)
-		assert_gt(_spells().live(), 0, "%s: the fireball is on its way" % ender)
+		assert_gt(_spells().live(), 0, "%s: the darts are on their way" % ender)
 		_at += 1
 		var told: Array[SimEvent] = []
 		match ender:
@@ -720,7 +721,7 @@ func test_r7_a_stall_starts_nothing_and_leaves_nothing() -> void:
 		_tell(
 			[
 				_event(SimEvent.Kind.ABILITY_STARTED, KNIGHT, monster, 5, &"shield_bash"),
-				_event(SimEvent.Kind.ABILITY_STARTED, MAGE, monster, 6, &"fireball"),
+				_event(SimEvent.Kind.ABILITY_STARTED, MAGE, monster, 6, &"orbit_darts"),
 			]
 		)
 		_wait(0.3)
@@ -734,9 +735,9 @@ func test_r7_a_stall_starts_nothing_and_leaves_nothing() -> void:
 		crit.flag = true
 		var late: Array[SimEvent] = [
 			_event(SimEvent.Kind.ABILITY_STARTED, ROGUE, monster, 5, &"backstab"),
-			_event(SimEvent.Kind.ABILITY_STARTED, MAGE, monster, 6, &"ice_lance"),
-			_event(SimEvent.Kind.ABILITY_USED, MAGE, monster, 0, &"frost_nova"),
-			_event(SimEvent.Kind.ABILITY_USED, CLERIC, monster, 0, &"smite"),
+			_event(SimEvent.Kind.ABILITY_STARTED, MAGE, monster, 6, &"star_lance"),
+			_event(SimEvent.Kind.ABILITY_USED, ROGUE, monster, 0, &"fan_of_knives"),
+			_event(SimEvent.Kind.ABILITY_USED, CLERIC, monster, 0, &"judgment"),
 			_event(SimEvent.Kind.HIT, CLERIC, monster, 20),
 			crit,
 		]
@@ -752,7 +753,7 @@ func test_r7_a_stall_starts_nothing_and_leaves_nothing() -> void:
 		for particle: FxParticle in _spells().all_particles():
 			started += 0 if particle in before else 1
 		for flight: SpellEffects.Flight in _spells()._flights:
-			started += 1 if flight.ability == &"ice_lance" else 0
+			started += 1 if flight.ability == &"star_lance" else 0
 		assert_eq(started, 0, "%s: no spell starts for them" % label)
 		_fx.advance(FRAME)
 		for id: int in _world._sprites:
@@ -789,7 +790,8 @@ func test_r8_still_readable() -> void:
 	_build(Simulation.new(SEED), true)
 	_full_trees()
 	_world.speed = 4
-	assert_true(_find_fight(5, 4, false, TOUGHER * 4), "a fight of four heroes and five monsters")
+	# Monsters that last against every node of a full party (level 24).
+	assert_true(_find_fight(5, 4, false, TOUGHER * 12), "a fight of four heroes and five monsters")
 	assert_eq(_sim.expedition.battle.monsters.size(), 5, "five monsters")
 	var covering: Dictionary[Object, int] = {}
 	var longest: int = 0
@@ -868,11 +870,7 @@ func test_r9_in_the_showcase_and_the_cast_demo() -> void:
 		showcase.set_process(false)
 		var class_id: StringName = Showcase.CLASS_MOMENTS[moment]
 		var own: Dictionary[StringName, bool] = {}
-		var own_ids: Array[StringName] = Content.hero_class(class_id).abilities
-		if own_ids.is_empty():
-			var tree: TalentTreeDef = Content.talent_tree(class_id)
-			own_ids = tree.path(Showcase.CLASS_PATHS[class_id]).nodes
-		for ability_id: StringName in own_ids:
+		for ability_id: StringName in Content.hero_class(class_id).abilities:
 			own[Content.ability(ability_id).move] = true
 		showcase.skip_to(moment)
 		var seen: Dictionary[StringName, bool] = {}

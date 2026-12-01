@@ -1,0 +1,116 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 0
+does = 4
+scale = 0
+status = 4
+seconds = 3.0
+amount = 1.0
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 0
+does = 0
+multiplier = 3.5
+delay = 1.5
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 0
+does = 4
+scale = 0
+status = 4
+seconds = 3.0
+amount = 1.0
+delay = 1.5
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"longer_thread"
+display_name = "Longer Thread"
+description = "The pull leaves the target bleeding again."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 0
+does = 0
+delay = 0.3
+repeats = 3
+every = 0.5
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"barbed"
+display_name = "Barbed"
+description = "The thread's barbs cut three times."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 0
+does = 4
+status = 7
+seconds = 3.0
+amount = 1.5
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"snare"
+display_name = "Snare"
+description = "The thread slows the target."
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 0
+does = 0
+multiplier = 3.0
+ignores_armor = true
+delay = 1.8
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"rip"
+display_name = "Rip"
+description = "A last tug tears through the target's armor."
+needs = &"barbed"
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[sub_resource type="Resource" id="effect_7"]
+script = ExtResource("2")
+lands = 1
+radius = 1.5
+does = 4
+status = 7
+seconds = 3.0
+amount = 1.5
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"tangle"
+display_name = "Tangle"
+description = "The thread slows those near the target too."
+needs = &"snare"
+adds = Array[ExtResource("2")]([SubResource("effect_7")])
+
+[resource]
+script = ExtResource("1")
+id = &"red_thread"
+display_name = "Red Thread"
+description = "A thrown blade on a red thread cuts deep, then is torn back out."
+move = &"throw"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 9.0
+windup = 0.3
+ready_at_start = true
+aim = 0
+anywhere = true
