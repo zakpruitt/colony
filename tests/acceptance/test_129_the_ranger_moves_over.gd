@@ -593,7 +593,11 @@ func test_r5_each_ability_is_seen() -> void:
 	assert_eq(drawer.abilities(), FOUR, "the Ranger's drawer draws its four")
 	for id: StringName in FOUR:
 		var seen: Dictionary[String, bool] = {
-			"visual": false, "move": false, "later": false, "used": false, "landed": false,
+			"visual": false,
+			"move": false,
+			"later": false,
+			"used": false,
+			"landed": false,
 			"using": false
 		}
 		for other: StringName in FOUR:
@@ -618,7 +622,8 @@ func test_r5_each_ability_is_seen() -> void:
 				if sprite.moves.playing() == Content.ability(id).move:
 					seen["move"] = true
 				_frame(main, 0)
-			if seen["landed"] and not seen["using"]:  # what its landing drew: a new act, or a change to its look's shape
+			# What a landing drew in a tick with no use of it: a new act, or its look's shape grown.
+			if seen["landed"] and not seen["using"]:
 				var changed: bool = drawer.drawn(id) > drawn_before
 				changed = changed or _landings_drawn(drawer, id) > marks_before
 				seen["later"] = seen["later"] or changed
@@ -631,8 +636,8 @@ func test_r5_each_ability_is_seen() -> void:
 
 
 ## What the Ranger's [param drawer] shows of [param id]'s later landings, as one number that
-## grows when one is drawn (and only falls as an act ends): the volley's landings heard, the claw marks, the split streak, a
-## bite of the vines or briars, a flare of the whirl.
+## grows when one is drawn (and only falls as an act ends): the volley's landings heard, the claw
+## marks, the split streak, a bite of the vines or briars, a flare of the whirl.
 static func _landings_drawn(drawer: RangerDrawer, id: StringName) -> float:
 	var sum: float = 0.0
 	for act: ClassDrawer.Act in drawer.acts():
