@@ -68,12 +68,14 @@ func _refused_not_sound(
 
 func test_r1_no_ability_of_a_class_with_paths_comes_later() -> void:
 	var seen: int = 0
+	var looked: Array[StringName] = []
 	var listed: Array[StringName] = []
 	for class_id: StringName in tree_class_ids():
 		listed.append_array(Content.hero_class(class_id).abilities)
 	for id: StringName in Content.ability_ids():
 		if listed.has(id):
 			continue
+		looked.append(id)
 		var ability: AbilityDef = Content.ability(id)
 		var effects: Array[AbilityEffect] = ability.effects.duplicate()
 		for augment: AugmentDef in ability.augments:
@@ -81,7 +83,14 @@ func test_r1_no_ability_of_a_class_with_paths_comes_later() -> void:
 		for i: int in effects.size():
 			seen += 1
 			assert_false(effects[i].comes_later(), "%s effect %d lands at once" % [id, i])
-	assert_gt(seen, 60, "every ability's effects were looked at: four classes' fifteen, and more")
+	var in_paths: Array[StringName] = []
+	for class_id: StringName in path_class_ids():
+		for path: SkillPathDef in Content.talent_tree(class_id).paths:
+			in_paths.append_array(path.nodes)
+	in_paths.sort()
+	looked.sort()
+	assert_eq(looked, in_paths, "every ability of every class with paths was looked at")
+	assert_gt(seen, looked.size(), "with its effects")
 
 
 # --- R2 ------------------------------------------------------------------------

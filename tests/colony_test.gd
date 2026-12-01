@@ -409,34 +409,6 @@ func _unseen_of(
 	return unseen
 
 
-## What a hero of [param class_id], standing in place [param place] from the start, did not use
-## enough in [param minutes] of play from level 1 on seed [param seed_value], winding, buying
-## upgrades, each hero putting path [param path] first: only its own abilities count, those in
-## [param excused] aside.
-func _unseen_standing_in(
-	class_id: StringName,
-	seed_value: int,
-	path: int,
-	minutes: int,
-	excused: Array[StringName],
-	place: int = MAGE_PLACE
-) -> PackedStringArray:
-	var sim: Simulation = winding_simulation(seed_value)
-	var standing: Hero = stand_in(sim.party, class_id, place)
-	var taken: Dictionary[String, int] = {}
-	var uses: Dictionary[String, int] = {}
-	var ticks: int = minutes * 60 * Simulation.TICKS_PER_SECOND
-	_play_and_count(sim, ticks, path, taken, uses)
-	var what: String = "seed %d, path %d, at stage %d" % [seed_value, path, sim.expedition.depth]
-	var held: Dictionary[String, int] = {}
-	for key: String in taken:
-		if int(key.get_slice(" ", 0)) == standing.id:
-			held[key] = taken[key]
-	gut.p("%s: %d of the %s's nodes, %s" % [what, held.size(), class_id, _uses_text(held, uses)])
-	assert_gt(held.size(), 0, "%s: the %s took nodes" % [what, class_id])
-	return _unseen_of(what, ticks, held, uses, excused)
-
-
 ## "<ability> <uses>" for each key of [param held] (keyed "<hero id> <ability id>"), from
 ## [param uses].
 static func _uses_text(held: Dictionary[String, int], uses: Dictionary[String, int]) -> String:
@@ -960,3 +932,59 @@ func _check_repeats(
 			assert_gte(wanted, least, "%s: a whole laying" % key)
 			assert_gte(count, wanted, "%s: landed %d of %d" % [key, count, wanted])
 	assert_eq(found, repeating, "%s repeat" % which)
+
+
+## Plays hero [param hero_id]'s use of [param ability_id], as its fighter holds it in the fight
+## going on, on that fight's first monster moved 10 tiles off, then each later landing of each of
+## its effects at the time its data gives, in frames of the world at its speed now; Mage
+## [param mage_id] casts Fireball halfway through, and that is checked to draw. Returns the most
+## spell particles of [param kinds] standing at once.
+func _most_of_a_laying(
+	main: Main, hero_id: int, mage_id: int, ability_id: StringName, kinds: Array[StringName]
+) -> int:
+	var sim: Simulation = main.simulation
+	var battle: Battle = sim.expedition.battle
+	var foe: Combatant = battle.monsters[0]
+	var far: float = main.world.character(hero_id).position.x / World.TILE + 10.0
+	main.world.character(foe.id).position.x = far * World.TILE
+	var held: AbilityDef = null
+	for ability: AbilityDef in battle.combatant(hero_id).abilities:
+		held = ability if ability.id == ability_id else held
+	var landings: Array[Vector2] = []  # (seconds after use, effect index)
+	for i: int in held.effects.size():
+		for k: int in held.effects[i].repeats:
+			landings.append(Vector2(held.effects[i].delay + k * held.effects[i].every, i))
+	landings.sort()
+	var spells: SpellEffects = main.effects.spell_effects
+	var used := SimEvent.new(SimEvent.Kind.ABILITY_USED, sim.tick, hero_id, foe.id)
+	used.ability_id = ability_id
+	main.world.sim_event.emit(used)
+	var most: int = 0
+	var played: float = 0.0  # game seconds
+	var step: float = 0.02  # real seconds a frame
+	for n: int in landings.size():
+		while played < landings[n].x - 0.0001:
+			main.world.sync(step)
+			main.effects.advance(step)
+			played += step * main.world.speed
+			most = maxi(most, _spell_count(spells, kinds))
+		var index: int = int(landings[n].y)
+		var landing: SimEvent = _effect_landed(sim, hero_id, ability_id, index, far)
+		landing.radius = held.effects[index].radius
+		main.world.sim_event.emit(landing)
+		most = maxi(most, _spell_count(spells, kinds))
+		if n == landings.size() / 2:
+			var cast := SimEvent.new(SimEvent.Kind.ABILITY_USED, sim.tick, mage_id, foe.id)
+			cast.ability_id = &"fireball"
+			main.world.sim_event.emit(cast)
+			var fire: StringName = SpellEffects.KINDS.get(&"fireball", &"")
+			var what: String = "%s at %dx" % [ability_id, main.world.speed]
+			assert_false(spells.particles(fire).is_empty(), "%s: the Mage's fireball draws" % what)
+	return most
+
+
+static func _spell_count(spells: SpellEffects, kinds: Array[StringName]) -> int:
+	var count: int = 0
+	for kind: StringName in kinds:
+		count += spells.particles(kind).size()
+	return count

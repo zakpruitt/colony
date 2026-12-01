@@ -315,15 +315,17 @@ func test_r3_the_old_witch_doctor_is_gone() -> void:
 			if effect.does == AbilityEffect.Does.SUMMON:
 				summoning.append(String(id))
 	assert_eq(summoning, [] as Array[String], "no ability summons: %s" % [summoning])
-	# No file of the game names one of them: an id is named in quotes ("hex" as a colour's code in
-	# words, or "<hex>" in a line's layout, is not the id).
+	# No file of the game names one of them. Hex is a word too (a colour's code, "<hex>" in a
+	# line's layout): it counts only in quotes, as an id is written.
 	var named: Array[String] = []
 	var files: Dictionary[String, String] = {}
 	for folder: String in ["res://sim", "res://game", "res://tools", "res://data"]:
 		_texts_in(folder, files)
-	var pattern := RegEx.create_from_string(
-		"(?<=[\"'])(%s)(?=[\"'])" % "|".join(PackedStringArray(OLD_IDS))
-	)
+	var words: PackedStringArray = []
+	for id: StringName in OLD_IDS:
+		if id != &"hex":
+			words.append(id)
+	var pattern := RegEx.create_from_string("\\b(%s)\\b|(?<=[\"'])hex(?=[\"'])" % "|".join(words))
 	for path: String in files:
 		var found: RegExMatch = pattern.search(files[path])
 		if found != null:
@@ -380,6 +382,12 @@ func test_r4_a_witch_doctor_plays() -> void:
 	assert_eq(bare, 0, "the party without a Witch Doctor never beats the %s in 90 s" % PATH_FIGHT)
 	var spent: int = AbilityTree.points_at(PATH_PARTY_LEVEL)
 	assert_eq(spent, 13, "level 14 pays 13 nodes")
+	var at_14: Simulation = _doctor_game(PATH_PARTY_LEVEL)
+	var fourteen: Hero = at_14.party.heroes[CLERIC_PLACE]
+	TalentSpender.spend(at_14)
+	at_14.step()
+	assert_eq(fourteen.talents(), _spent_nodes(fourteen), "the fight's build is the spender's")
+	assert_eq(fourteen.talents().size(), 13, "13 nodes")
 	var wins: int = _path_wins(WITCH_DOCTOR, 0, WITCH_DOCTOR, CLERIC_PLACE)
 	gut.p("a Witch Doctor with %d nodes: %d of %d" % [spent, wins, PATH_SEEDS])
 	assert_gte(wins, 3, "a Witch Doctor with %d nodes wins %d of %d" % [spent, wins, PATH_SEEDS])
@@ -615,53 +623,67 @@ func test_r5_a_last_landing_still_draws() -> void:
 	assert_true(burst, "and burst as every later landing does")
 
 
-## Soul Siphon's stream, its draws and the party's mending keep to a small share of the spell
-## budget, even to an enemy 10 tiles off, and a Mage casting beside it still draws.
-func test_r5_the_stream_keeps_to_its_share() -> void:
+## A whole laying of Pinprick with Needle Storm, and of Soul Siphon with every node, keeps under
+## a third of the spell budget at 1x and at the game's highest speed, even on an enemy 10 tiles
+## off, and a Mage casting in the same second still draws.
+func test_r5_a_laying_keeps_to_its_share() -> void:
+	_frame_parts = [&"effects", &"hud"]
+	for speed: int in [1, Main.SPEEDS.max()]:
+		var main: Main = _doctor_main(_full_party(WITCH_DOCTOR, CLERIC_PLACE))
+		var sim: Simulation = main.simulation
+		var doctor_id: int = sim.party.heroes[CLERIC_PLACE].id
+		var mage_id: int = sim.party.heroes[MAGE_PLACE].id
+		var fighting: Callable = func() -> bool: return sim.expedition.battle != null
+		assert_true(step_until(sim, fighting, LIMIT_TICKS_5_MIN), "a fight")
+		if sim.expedition.battle == null:
+			return
+		_frame(main, 0)  # the fight is heard, in a catch-up
+		_frame(main, 0)  # and caught up, so what is told now is drawn
+		main.set_speed(speed)
+		assert_eq(main.world.speed, speed, "at %dx" % speed)
+		var doll: Array[StringName] = [&"doll"]
+		var most: int = _most_of_a_laying(main, doctor_id, mage_id, &"pinprick", doll)
+		assert_gt(most, 0, "Pinprick's doll at %dx" % speed)
+		assert_lt(most, FxPool.SPELL / 3, "Needle Storm keeps under a third at %dx" % speed)
+		var stream: Array[StringName] = [&"siphon", MEND_KIND]
+		most = _most_of_a_laying(main, doctor_id, mage_id, &"soul_siphon", stream)
+		assert_gt(most, 0, "Soul Siphon's stream at %dx" % speed)
+		assert_lt(most, FxPool.SPELL / 3, "the stream keeps under a third at %dx" % speed)
+
+
+## A hero fallen in the fight shows no mending from Soul Siphon; a hero standing does.
+func test_r5_the_fallen_are_not_mended() -> void:
 	_frame_parts = [&"effects", &"hud"]
 	var main: Main = _doctor_main(_full_party(WITCH_DOCTOR, CLERIC_PLACE))
 	var sim: Simulation = main.simulation
 	var doctor_id: int = sim.party.heroes[CLERIC_PLACE].id
-	var mage_id: int = sim.party.heroes[MAGE_PLACE].id
 	var fighting: Callable = func() -> bool: return sim.expedition.battle != null
 	assert_true(step_until(sim, fighting, LIMIT_TICKS_5_MIN), "a fight")
-	_frame(main, 0)  # the fight is heard, in a catch-up
-	_frame(main, 0)  # and caught up, so what is told now is drawn
 	var battle: Battle = sim.expedition.battle
 	if battle == null:
 		return
-	var foe: Combatant = battle.monsters[0]
-	var doctor: CharacterSprite = main.world.character(doctor_id)
-	var far: float = doctor.position.x / World.TILE + 10.0
-	main.world.character(foe.id).position.x = far * World.TILE
-	var used := SimEvent.new(SimEvent.Kind.ABILITY_USED, sim.tick, doctor_id, foe.id)
-	used.ability_id = &"soul_siphon"
-	main.world.sim_event.emit(used)
-	var spells: SpellEffects = main.effects.spell_effects
-	var stream: StringName = SpellEffects.KINDS.get(&"soul_siphon", &"")
-	var most: int = spells.particles(stream).size()
-	assert_gt(most, 0, "the stream flows from the far enemy")
-	var draw: AbilityEffect = Content.ability(&"soul_siphon").effects[0]
-	var elapsed: float = 0.0
-	for beat: int in draw.repeats:
-		while elapsed < draw.delay + beat * draw.every - 0.001:
-			_frame(main, 0, 0.05)
-			elapsed += 0.05
-			most = maxi(most, spells.particles(stream).size() + spells.particles(MEND_KIND).size())
-		var drew: int = spells.particles(stream).size()
-		main.world.sim_event.emit(_effect_landed(sim, doctor_id, &"soul_siphon", 0, far))
-		assert_gt(spells.particles(stream).size(), drew, "a draw at landing %d" % beat)
-		var mended: int = spells.particles(MEND_KIND).size()
-		main.world.sim_event.emit(_effect_landed(sim, doctor_id, &"soul_siphon", 1, far))
-		assert_gt(spells.particles(MEND_KIND).size(), mended, "the mending at landing %d" % beat)
-		most = maxi(most, spells.particles(stream).size() + spells.particles(MEND_KIND).size())
-		if beat == 0:  # a Mage casts in the same second
-			var cast := SimEvent.new(SimEvent.Kind.ABILITY_USED, sim.tick, mage_id, foe.id)
-			cast.ability_id = &"fireball"
-			main.world.sim_event.emit(cast)
-			var fire: StringName = SpellEffects.KINDS.get(&"fireball", &"")
-			assert_false(spells.particles(fire).is_empty(), "the Mage's fireball draws")
-	assert_lt(most, FxPool.SPELL / 3, "the stream keeps under a third of the spell budget")
+	var front: Combatant = battle.combatant(sim.party.heroes[0].id)
+	front.health = 1
+	for monster: Combatant in battle.monsters:
+		monster.damage = 10000
+	var fell: Callable = func() -> bool: return not front.is_alive()
+	assert_true(step_until(sim, fell, LIMIT_TICKS_3_MIN), "the front hero falls")
+	_frame(main, 0)
+	_frame(main, 0)
+	var fallen: CharacterSprite = main.world.character(front.id)
+	var standing: CharacterSprite = main.world.character(doctor_id)
+	assert_true(fallen.is_dead(), "drawn fallen")
+	assert_false(standing.is_dead(), "the Witch Doctor stands")
+	main.world.sim_event.emit(_effect_landed(sim, doctor_id, &"soul_siphon", 1, 0.0))
+	var on_fallen: int = 0
+	var on_standing: int = 0
+	for particle: FxParticle in main.effects.spell_effects.particles(MEND_KIND):
+		if absf(particle.position.x - fallen.position.x) <= ON_FIGHTER / 2.0:
+			on_fallen += 1
+		if absf(particle.position.x - standing.position.x) <= ON_FIGHTER / 2.0:
+			on_standing += 1
+	assert_eq(on_fallen, 0, "no cross on the fallen hero")
+	assert_gt(on_standing, 0, "a cross on the Witch Doctor")
 
 
 ## A landing draws by the nodes the fight began with: Soul Siphon's third effect is Shared Soul's

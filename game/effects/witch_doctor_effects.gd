@@ -9,9 +9,11 @@ extends RefCounted
 ## target. At each later landing ([method landed_later]): a pin into the doll for each of
 ## Pinprick's hits, a draw at the target or the party's mending for Soul Siphon, the skull
 ## dropping for Big Juju's blow. Which effect a landing is comes from [LaterLayout], never from the
-## fight; where it lands, from the event and the sprites. Every look is a small fixed count of
-## particles whatever the distance, so the stream and the mending keep under a third of the spell
-## budget.
+## fight; where it lands, from the event and the sprites, and whom the mending reaches, from the
+## bodies drawn standing. Every look is a small fixed count of particles whatever the distance: a
+## doll stands once for a laying and only its pins are added, the swarms take a few slots kept for
+## them, and everything that stands through a laying's landings lasts a share of the world's
+## speed, so a laying keeps under a third of the spell budget at any speed.
 
 ## The spirits of a swarm: how many, the seconds they circle, the pixels they start out from the
 ## target's chest and how fast they turn (radians a second).
@@ -21,9 +23,11 @@ const ORBIT_FROM: float = 16.0
 const ORBIT_TURN: float = 9.0
 ## Pixels a spirit moves before it leaves a square of trail behind.
 const TRAIL_STEP: float = 3.0
-## The doll: seconds it stands as it is held up and again at each pin, and its place from the
-## Witch Doctor's feet, x toward the target. Its squares, each a place from its middle and
-## whether it is a stitch.
+## The swarms that can circle at once; a new one past these takes the place of the oldest.
+const ORBIT_SLOTS: int = 4
+## The doll: seconds (of game time) it stands as it is held up and again from each pin, and its
+## place from the Witch Doctor's feet, x toward the target. Its squares, each a place from its
+## middle and whether it is a stitch.
 const DOLL_STAND: float = 0.6
 const DOLL_PIN_STAND: float = 0.55
 const DOLL_AT: Vector2 = Vector2(9, -15)
@@ -56,8 +60,8 @@ const STREAM_SECONDS: float = 0.9
 const STREAM_WAVE: float = 3.0
 ## The squares of the small cross that rises on each hero the party's mending reaches.
 const MEND_CROSS: Array[Vector2] = [Vector2.ZERO, Vector2.LEFT, Vector2.RIGHT, Vector2.UP]
-## Seconds a cross shows: less than the time between the stream's landings, so two never stand
-## at once.
+## Seconds (of game time) a cross shows: less than the time between the stream's landings, so two
+## never stand at once on one hero at any speed.
 const MEND_SECONDS: float = 0.28
 ## The skull: its squares (2 pixels each, a place from its middle in squares, eye or bone), the
 ## pixels it hangs above the target's feet, and the seconds its fall takes.
@@ -88,15 +92,39 @@ var _tone: DeepglowTone
 var _bone: Color
 var _white: Color
 var _layout: LaterLayout
+## [constant ORBIT_SLOTS] swarms, made once and used again; [member _circling] of them in use.
 var _orbits: Array[Orbit] = []
+var _circling: int = 0
+## Per Witch Doctor's id: its doll, kept to stand again while the laying's pins go in.
+var _dolls: Dictionary[int, Doll] = {}
 
 
 ## A swarm circling one fighter: whom, its seconds so far, and its spirits.
 class Orbit:
+	var busy: bool = false
 	var target: int
 	var time: float = 0.0
 	var heads: Array[FxParticle] = []
 	var last: Array[Vector2] = []
+
+	func _init(spirits: int) -> void:
+		heads.resize(spirits)
+		last.resize(spirits)
+
+
+## A doll held up by one Witch Doctor: its squares and its middle.
+class Doll:
+	var bits: Array[FxParticle] = []
+	var middle: Vector2
+
+	## True while every square of it still stands.
+	func standing(fx: FxPool) -> bool:
+		if bits.is_empty():
+			return false
+		for bit: FxParticle in bits:
+			if not is_instance_valid(bit) or not fx.has(bit):
+				return false
+		return true
 
 
 func _init(
@@ -109,6 +137,8 @@ func _init(
 	_tone = Deepglow.of_class(&"witch_doctor")
 	_bone = Palette.color(&"sand")
 	_white = Palette.color(&"white")
+	for i: int in ORBIT_SLOTS:
+		_orbits.append(Orbit.new(SPIRITS))
 
 
 ## The look of [param kind] as fighter [param event]'s ability lands at use.
@@ -156,13 +186,19 @@ func landed_later(event: SimEvent) -> void:
 
 ## Moves every swarm on by [param delta] real seconds; [SpellEffects] calls it each frame.
 func advance(delta: float) -> void:
-	for orbit: Orbit in _orbits.duplicate():
-		_circle(orbit, delta)
+	if _circling == 0:
+		return
+	for i: int in range(_orbits.size() - 1, -1, -1):
+		if _orbits[i].busy:
+			_circle(_orbits[i], delta)
 
 
-## Forgets every swarm (its particles are the spell budget's, taken with the rest).
+## Forgets every swarm and doll (their particles are the spell budget's, taken with the rest).
 func clear() -> void:
-	_orbits.clear()
+	for orbit: Orbit in _orbits:
+		orbit.busy = false
+	_circling = 0
+	_dolls.clear()
 
 
 # --- Hex Swarm -----------------------------------------------------------------
@@ -172,19 +208,43 @@ func clear() -> void:
 func _swarm(id: int) -> void:
 	if _world.character(id) == null:
 		return
-	var orbit := Orbit.new()
+	var orbit: Orbit = _free_orbit()
+	orbit.busy = true
+	_circling += 1
 	orbit.target = id
+	orbit.time = 0.0
 	for i: int in SPIRITS:
 		var head: FxParticle = _particle(&"swarm")
+		orbit.heads[i] = head
+		orbit.last[i] = Vector2.INF
 		if head == null:
-			break
+			continue
 		head.color = _tone.hot if i % 2 == 0 else _tone.colour
 		head.size = 2
 		head.life = 10.0  # kept young while it circles, and taken when it closes in
-		orbit.heads.append(head)
-		orbit.last.append(Vector2.INF)
-	_orbits.append(orbit)
 	_circle(orbit, 0.0)
+
+
+## A slot for a new swarm: a free one, or the oldest, its spirits taken.
+func _free_orbit() -> Orbit:
+	var oldest: Orbit = _orbits[0]
+	for orbit: Orbit in _orbits:
+		if not orbit.busy:
+			return orbit
+		oldest = orbit if orbit.time > oldest.time else oldest
+	_end_orbit(oldest)
+	return oldest
+
+
+## Takes [param orbit]'s spirits and frees its slot.
+func _end_orbit(orbit: Orbit) -> void:
+	for i: int in orbit.heads.size():
+		var head: FxParticle = orbit.heads[i]
+		if is_instance_valid(head) and _world.fx.has(head):
+			_world.fx.remove(head)
+		orbit.heads[i] = null
+	orbit.busy = false
+	_circling -= 1
 
 
 func _circle(orbit: Orbit, delta: float) -> void:
@@ -192,10 +252,7 @@ func _circle(orbit: Orbit, delta: float) -> void:
 	var target: CharacterSprite = _world.character(orbit.target)
 	var done: bool = target == null or orbit.time >= ORBIT_SECONDS
 	if done:
-		_orbits.erase(orbit)
-		for head: FxParticle in orbit.heads:
-			if is_instance_valid(head) and _world.fx.has(head):
-				_world.fx.remove(head)
+		_end_orbit(orbit)
 		if target != null:
 			_puff(&"swarm", target.position + Vector2(0, -SpellEffects.AIM_HEIGHT), 6)
 		return
@@ -228,11 +285,22 @@ func _doll(id: int, target: int, seconds: float, toward: float = NAN) -> Vector2
 	var user: CharacterSprite = _world.character(id)
 	if user == null:
 		return Vector2.ZERO
+	var stand: float = seconds / maxi(_world.speed, 1)
+	var kept: Doll = _dolls.get(id)
+	if kept != null and kept.standing(_world.fx):
+		for bit: FxParticle in kept.bits:
+			bit.age = 0.0
+			bit.life = stand
+		return kept.middle
 	var aim: CharacterSprite = _world.character(target)
 	if aim != null:
 		toward = aim.position.x
 	var facing: float = 1.0 if is_nan(toward) or toward >= user.position.x else -1.0
 	var middle: Vector2 = user.position + DOLL_AT * Vector2(facing, 1.0)
+	var doll: Doll = kept if kept != null else Doll.new()
+	_dolls[id] = doll
+	doll.middle = middle
+	doll.bits.clear()
 	for cell: Array in DOLL_CELLS:
 		var bit: FxParticle = _particle(&"doll")
 		if bit == null:
@@ -240,8 +308,9 @@ func _doll(id: int, target: int, seconds: float, toward: float = NAN) -> Vector2
 		var place: Vector2 = cell[0]
 		var stitch: bool = cell[1]
 		bit.color = _tone.colour if stitch else _bone
-		bit.life = seconds
+		bit.life = stand
 		bit.start(middle + place)
+		doll.bits.append(bit)
 	return middle
 
 
@@ -253,7 +322,7 @@ func _pin(middle: Vector2, turn: int) -> void:
 		if bit == null:
 			return
 		bit.color = _tone.hot if step == 3 else _white
-		bit.life = DOLL_PIN_STAND
+		bit.life = DOLL_PIN_STAND / maxi(_world.speed, 1)
 		bit.start(middle + way * (step + 1))
 
 
@@ -270,7 +339,8 @@ func _stream(from: int, to: int) -> void:
 	var start: Vector2 = target.position + Vector2(0, -SpellEffects.AIM_HEIGHT)
 	var facing: float = signf(start.x - user.position.x) if start.x != user.position.x else 1.0
 	var staff: Vector2 = user.position + Vector2(4.0 * facing, -SpellEffects.AIM_HEIGHT - 6.0)
-	var toward: Vector2 = (staff - start) / STREAM_SECONDS
+	var seconds: float = STREAM_SECONDS / maxi(_world.speed, 1)
+	var toward: Vector2 = (staff - start) / seconds
 	for i: int in STREAM_BITS:
 		var bit: FxParticle = _particle(&"siphon")
 		if bit == null:
@@ -279,15 +349,17 @@ func _stream(from: int, to: int) -> void:
 		var wave: float = sin(s * TAU * 1.5) * STREAM_WAVE * sin(PI * s)
 		bit.color = _tone.hot if i % 3 == 0 else _tone.colour
 		bit.velocity = toward * (1.0 - s)
-		bit.life = STREAM_SECONDS * (1.0 - 0.5 * s)
+		bit.life = seconds * (1.0 - 0.5 * s)
 		bit.start(start.lerp(staff, s) + Vector2(0, wave))
 
 
-## The party mends: a small rising violet cross on each hero drawn standing.
+## The party mends: a small rising violet cross on each hero whose body is drawn standing (a
+## fallen hero's lies dead on screen from the moment its death is heard).
 func _mend_party() -> void:
+	var seconds: float = MEND_SECONDS / maxi(_world.speed, 1)
 	for hero: Hero in _simulation.party.heroes:
 		var drawn: CharacterSprite = _world.character(hero.id)
-		if drawn == null or not drawn.visible or hero.health <= 0:
+		if drawn == null or not drawn.visible or drawn.is_dead():
 			continue
 		var chest: Vector2 = drawn.position + Vector2(0, -SpellEffects.AIM_HEIGHT - 2.0)
 		for place: Vector2 in MEND_CROSS:
@@ -295,8 +367,8 @@ func _mend_party() -> void:
 			if bit == null:
 				return
 			bit.color = _tone.hot if place == Vector2.ZERO else _tone.colour
-			bit.velocity = Vector2(0, -16.0)
-			bit.life = MEND_SECONDS
+			bit.velocity = Vector2(0, -16.0 * MEND_SECONDS / seconds)
+			bit.life = seconds
 			bit.start(chest + place)
 
 
@@ -307,7 +379,7 @@ func _motes_to(kind: StringName, from: Vector2, to: Vector2, count: int) -> void
 		if bit == null:
 			return
 		bit.color = _tone.hot
-		bit.life = 0.3
+		bit.life = 0.3 / maxi(_world.speed, 1)
 		bit.velocity = (to - from) / bit.life + Vector2(0, _rng.randf_range(-12.0, 12.0))
 		bit.start(from)
 
@@ -359,7 +431,8 @@ func _skull(middle: Vector2, velocity: Vector2, seconds: float) -> void:
 # --- Shared --------------------------------------------------------------------
 
 
-## A small puff of [param kind] at [param at], [param size] pixels.
+## A small puff of [param kind] at [param at], [param size] pixels, as short as the world's speed
+## makes the landings that send it.
 func _puff(kind: StringName, at: Vector2, size: int) -> void:
 	var flash: FxParticle = _particle(kind)
 	if flash == null:
@@ -367,7 +440,7 @@ func _puff(kind: StringName, at: Vector2, size: int) -> void:
 	flash.shape = FxParticle.Shape.PUFF
 	flash.color = _tone.hot
 	flash.size = size
-	flash.life = 0.16
+	flash.life = 0.16 / maxi(_world.speed, 1)
 	flash.start(at)
 
 
