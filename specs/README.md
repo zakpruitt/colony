@@ -240,4 +240,6 @@ trees, which those classes cannot delete while they are borrowed.
 | 139 | [The starters move over](139-the-starters-move-over/spec.md) (Knight, Rogue, Mage and Cleric together, since the shared tests hold the four as one; 16 abilities and 80 augments; no class has a path after it; drawn with what exists): landed, [#140](https://github.com/zakpruitt/colony/pull/140) | 137, 138 |
 | 140 | [The path system goes](140-the-path-system-goes/spec.md) (paths, ranks, `TalentTreeDef`, the path views; save 13 with no steps before it): landed, [#141](https://github.com/zakpruitt/colony/pull/141) | 139 |
 | 141 | [The summon system goes](141-the-summon-system-goes/spec.md) (no ability summons since 137; the beast, turret and drone will be drawn, not fighters): landed, [#142](https://github.com/zakpruitt/colony/pull/142) | 140 |
-| last | Each class's abilities on screen in Deepglow; help, wiki, showcase: to write | all eight |
+| 143 | [A drawer for each class's abilities](143-a-drawer-for-each-class/spec.md) (one drawer a class, drawing acts and sparks in the class's colours beside the effects layer; a taken ability is drawn by nothing else; Cinder Cleave as the sheet has it): in progress, provisional | 122, 123, 128, 139 |
+| then | Each class's four abilities in its drawer, a class a lane (one starter class at a time: they share `test_139`); what a hit leaves on its target; the beast, turret and drone: to write | 143 |
+| last | The old spell kinds, the three old class files and the plain later look go; help, wiki, showcase: to write | all eight |
