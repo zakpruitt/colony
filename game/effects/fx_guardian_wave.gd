@@ -10,6 +10,10 @@ var middle: Vector2 = Vector2.ZERO
 var feet_y: float = 0.0
 var reach: Vector2 = Vector2.ONE
 var colors: PackedColorArray = []
+## A Deepglow guardian's area: a share of its pieces in the area's light, its puff in the area's
+## dim and a ring of its light to [member width]; null for a guardian on an old sheet.
+var area: HitColours.Kit
+var width: float = 0.0
 
 
 ## [param distinct] (the colours of [param sprite]'s sheet), each repeated in proportion to how
@@ -51,7 +55,8 @@ static func weighted_colors(
 
 
 ## One wave: the first bursts out from the middle in every direction, the second from points
-## across the body, the last rises from it in slow embers. Each opens with a flash and a ring.
+## across the body, the last rises from it in slow embers. Each opens with a flash and a puff,
+## and a Deepglow guardian's with a ring of the area's light.
 func burst(fx: CombatEffects, rng: RandomNumberGenerator, spark: Texture2D) -> void:
 	var from: Vector2 = middle
 	if index == 1:
@@ -68,15 +73,19 @@ func burst(fx: CombatEffects, rng: RandomNumberGenerator, spark: Texture2D) -> v
 	var ring: FxParticle = fx.new_particle(&"flash", CombatEffects.GUARDIAN_ALLOWANCE)
 	if ring != null:
 		ring.shape = FxParticle.Shape.PUFF
-		ring.color = colors[0]
+		ring.color = area.dim if area != null else colors[0]
 		ring.size = flash_size + 12
 		ring.life = 0.26
 		ring.start(from)
+	if area != null:
+		fx.open_ring(from, area.colour, width)
 	for i: int in count:
 		var bit: FxParticle = fx.new_particle(&"guardian", CombatEffects.GUARDIAN_ALLOWANCE)
 		if bit == null:
 			break
 		bit.color = colors[rng.randi_range(0, colors.size() - 1)]
+		if area != null and i % CombatEffects.AREA_EVERY == 0:
+			bit.color = area.hot if i % (2 * CombatEffects.AREA_EVERY) == 0 else area.colour
 		bit.floor_y = feet_y
 		var at: Vector2 = from
 		match index:
