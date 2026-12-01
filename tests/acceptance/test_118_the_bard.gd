@@ -298,12 +298,12 @@ func _check_drumbeat() -> void:
 	_check_given(events, &"drumbeat", AbilityEffect.Status.HASTED, [1, ALLY], 3.0)
 
 
-## ALLIES reaches a summon standing: a Ranger's mice are sung to.
+## ALLIES reaches a summon standing: a Tinker's turret is sung to.
 func _check_summon_sung_to() -> void:
-	var ranger: Combatant = _kit._hero(ALLY, {"attack_range": 20.0}, HeroClassDef.Role.RANGED)
-	_kit._give(ranger, [Content.ability(&"field_mice")])
+	var tinker: Combatant = _kit._hero(ALLY, {"attack_range": 20.0}, HeroClassDef.Role.RANGED)
+	_kit._give(tinker, [Content.ability(&"gun_turret")])
 	var battle: Battle = _kit._battle(
-		[_bard_holding([&"marching_song"]), ranger], [_kit._dummy(FOE)], 16.0
+		[_bard_holding([&"marching_song"]), tinker], [_kit._dummy(FOE)], 16.0
 	)
 	battle.monsters[0].x = 5.0
 	var events: Array[SimEvent] = _kit._run(battle, 300)
@@ -311,7 +311,7 @@ func _check_summon_sung_to() -> void:
 	for e: SimEvent in _began_by(events, &"marching_song", AbilityEffect.Status.HASTED):
 		if e.target_id >= Battle.FIRST_SUMMON_ID:
 			sung.append(e.target_id)
-	assert_false(sung.is_empty(), "Marching Song hastes the Ranger's mice")
+	assert_false(sung.is_empty(), "Marching Song hastes the Tinker's turret")
 
 
 func _check_lullaby_path() -> void:

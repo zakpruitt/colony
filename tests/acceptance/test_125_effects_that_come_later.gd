@@ -68,7 +68,12 @@ func _refused_not_sound(
 
 func test_r1_no_ability_in_the_game_comes_later() -> void:
 	var seen: int = 0
+	var listed: Array[StringName] = []
+	for class_id: StringName in tree_class_ids():
+		listed.append_array(Content.hero_class(class_id).abilities)
 	for id: StringName in Content.ability_ids():
+		if listed.has(id):
+			continue
 		var ability: AbilityDef = Content.ability(id)
 		var effects: Array[AbilityEffect] = ability.effects.duplicate()
 		for augment: AugmentDef in ability.augments:

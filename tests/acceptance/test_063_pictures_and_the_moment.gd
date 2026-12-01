@@ -645,8 +645,11 @@ func _picture_ids() -> Array[StringName]:
 
 
 func _tree_of(class_id: StringName) -> Array[StringName]:
-	var tree: TalentTreeDef = Content.talent_tree(class_id)
 	var ids: Array[StringName] = []
+	if not Content.hero_class(class_id).abilities.is_empty():
+		ids.append_array(Content.hero_class(class_id).abilities)
+		return ids
+	var tree: TalentTreeDef = Content.talent_tree(class_id)
 	for path: SkillPathDef in tree.paths:
 		ids.append_array(path.nodes)
 	return ids

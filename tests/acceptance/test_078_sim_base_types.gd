@@ -23,7 +23,7 @@ func _kinds() -> Array[Array]:
 		[Content.quest_ids(), Content.quest],
 		[Content.area_ids(), Content.area],
 		[Content.ability_ids(), Content.ability],
-		[Content.hero_class_ids(), Content.talent_tree],
+		[path_class_ids(), Content.talent_tree],
 		[Content.resource_ids(), Content.resource_def],
 		[Content.gate_ids(), Content.gate],
 	]

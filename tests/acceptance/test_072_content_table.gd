@@ -143,9 +143,9 @@ func test_r2_every_kind_of_content_is_one_row() -> void:
 			var id: StringName = def.get(&"id")
 			assert_true(is_same(_getter(folder, id), def), "%s %s is its file" % [folder, id])
 		assert_null(_getter(folder, &"no_such_thing"), "an unknown %s id gives null" % folder)
-	# Talent trees go by their class, one tree a class.
+	# Talent trees go by their class, one tree a class with paths.
 	var trees: Array[Resource] = _on_disk("talents")
-	assert_eq(trees.size(), Content.hero_class_ids().size(), "a tree a class")
+	assert_eq(trees.size(), path_class_ids().size(), "a tree a class with paths")
 	for tree: Resource in trees:
 		var class_id: StringName = (tree as TalentTreeDef).class_id
 		assert_true(is_same(Content.talent_tree(class_id), tree), "the %s tree" % class_id)
