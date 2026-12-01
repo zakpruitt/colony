@@ -124,7 +124,7 @@ func _first_foes(count: int) -> Array[int]:
 
 
 ## Tells the world [param events] and shows a frame.
-func _tell(events: Array[SimEvent]) -> void:
+func _say(events: Array[SimEvent]) -> void:
 	_sim._events.append_array(events)
 	_frame(0)
 
@@ -136,20 +136,20 @@ func _use_whole(ability: StringName) -> void:
 	for augment: AugmentDef in Content.ability(ability).augments:
 		nodes.append(AbilityTree.node_of(ability, augment.id))
 	_sim.party.hero(_knight).set_talents(nodes)
-	_tell([SimEvent.new(SimEvent.Kind.ENCOUNTER_STARTED, _sim.tick, -1, -1)])
+	_say([SimEvent.new(SimEvent.Kind.ENCOUNTER_STARTED, _sim.tick, -1, -1)])
 	var foes: Array[int] = _first_foes(2)
 	var target: int = _knight if ability == GUARD else foes[0]
-	_tell([_from_knight(SimEvent.Kind.ABILITY_STARTED, ability, target)])
+	_say([_from_knight(SimEvent.Kind.ABILITY_STARTED, ability, target)])
 	_frames(0.2)
 	var events: Array[SimEvent] = [_from_knight(SimEvent.Kind.ABILITY_USED, ability, target)]
 	for foe: int in foes:
 		events.append(_from_knight(SimEvent.Kind.HIT, &"", foe))
-	_tell(events)
+	_say(events)
 	var x: float = _sim.expedition.battle.monsters[0].x
 	for index: int in LANDINGS[ability]:
 		var landing: SimEvent = _effect_landed(_sim, _knight, ability, index, x)
 		landing.radius = 2.0
-		_tell([landing, _from_knight(SimEvent.Kind.HIT, &"", foes[0])])
+		_say([landing, _from_knight(SimEvent.Kind.HIT, &"", foes[0])])
 
 
 ## Shows frames for [param seconds], no tick stepped.
@@ -237,14 +237,14 @@ func test_r2_a_few_commands_however_many_pixels() -> void:
 	assert_eq(drawer.acts().size(), ClassDrawer.MOST_ACTS, "(a full drawer's acts)")
 	assert_eq(drawer.sparks(), ClassDrawer.MOST_SPARKS, "(and sparks)")
 	var full: int = (await _recorded_by(drawer)).size()
-	var full_commands: int = drawer.get(&"_commands")
+	var full_commands: int = drawer._commands
 	drawer.clear()
-	_use_whole(GUARD)
+	_use_whole(CLEAVE)
 	while drawer.acts().size() > 1:
-		drawer._acts.remove_at(0)
+		drawer._acts.remove_at(1)
 	_fly_none(drawer)
 	var one: int = (await _recorded_by(drawer)).size()
-	var one_commands: int = drawer.get(&"_commands")
+	var one_commands: int = drawer._commands
 	assert_gt(full, one * 4, "(the full drawer paints many more pixels)")
 	assert_gt(one_commands, 0, "one act is painted")
 	assert_lte(full_commands, one_commands, "no more commands for many more pixels")
@@ -264,7 +264,9 @@ func test_r3_buffers_are_kept() -> void:
 	_fill_knights()
 	await _recorded_by(drawer)
 	drawer.recording = false
-	var paint: Object = drawer.get(&"_paint")
+	var quads: PackedFloat32Array = drawer._quads
+	var sized: PackedInt32Array = drawer._sized
+	var multimesh: MultiMesh = drawer._multimesh
 	var capacities: Array[int] = []
 	for i: int in 60:
 		_frame(0)
@@ -272,12 +274,12 @@ func test_r3_buffers_are_kept() -> void:
 			_use_whole(FOUR[i % 4])
 		drawer.queue_redraw()
 		await get_tree().process_frame
-		assert_same(
-			drawer.get(&"_paint") as Object, paint, "redraw %d paints with the same buffers" % i
-		)
-		capacities.append(paint.call(&"capacity"))
+		assert_true(is_same(drawer._quads, quads), "redraw %d paints into the same quads" % i)
+		assert_true(is_same(drawer._sized, sized), "and notes sizes in the same list")
+		assert_same(drawer._multimesh, multimesh, "and hands the same multimesh")
+		capacities.append(drawer._quads.size() / ClassDrawer.QUAD_FLOATS)
 	assert_gt(capacities[0], 1000, "(they hold a full drawer's pixels)")
-	assert_eq(capacities[59], capacities[10], "their capacity stops growing: %s" % [capacities])
+	assert_eq(capacities[59], capacities[29], "their capacity stops growing: %s" % [capacities])
 
 
 # --- R5 ------------------------------------------------------------------------

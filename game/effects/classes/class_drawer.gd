@@ -25,6 +25,11 @@ const MOST_SPARKS: int = 160
 const SPARK_GRIP: float = 0.7
 ## A colour that [method px_crescent]'s colour callable returns to leave a pixel out.
 const NONE: Color = Color(0, 0, 0, 0)
+## The floats of one quad in [member _quads]: a 2D transform's rows (its width, 0, 0, left; 0,
+## its height, 0, top), then its colour.
+const QUAD_FLOATS: int = 12
+## The quads the buffers first hold; they double as a redraw paints more.
+const FIRST_QUADS: int = 256
 
 
 ## One thing a drawer shows happening.
@@ -52,6 +57,9 @@ class Act:
 	var salt: int = 0
 
 
+## The quad every drawer paints a pixel with, made once.
+static var _unit: ArrayMesh
+
 ## How many times it has asked to be redrawn: a still drawer does not.
 var redraws: int = 0
 ## With it on, each drawing notes every pixel it puts, by place ([member recorded]): for tests.
@@ -78,6 +86,17 @@ var _spark_floor := PackedFloat32Array()
 ## The pixels of each crescent shape drawn, by its measures, worked out once: offsets from the
 ## centre, and each pixel's share along the sweep (x) and across the band (y).
 var _crescents: Dictionary[Vector4, Array] = {}
+## What a redraw paints: a quad of the unit square for each pixel or rectangle, in the order
+## painted, handed to the engine together as the redraw ends ([method _paint]). Made once and
+## grown, never made again. A pixel's quad writes only its place and colour: every quad's size is
+## 1 by 1 but a rectangle's, which [member _sized] notes to be set back.
+var _quads := PackedFloat32Array()
+var _painted: int = 0
+var _sized := PackedInt32Array()
+var _sized_count: int = 0
+var _multimesh: MultiMesh
+## The engine calls the last redraw made: for tests.
+var _commands: int = 0
 
 
 ## Call once: the drawer stands beside [param world]'s effects layer from then on.
@@ -206,14 +225,43 @@ func spark(
 
 ## Puts one pixel of [param colour] at [param at], rounded to the whole pixel.
 func px(at: Vector2, colour: Color) -> void:
-	_put(roundi(at.x), roundi(at.y), colour)
+	# The body of _put, written again: a call a pixel is most of what a pixel costs.
+	var x: int = roundi(at.x)
+	var y: int = roundi(at.y)
+	var index: int = _painted * QUAD_FLOATS
+	if index == _quads.size():
+		_grow()
+	_quads[index + 3] = x
+	_quads[index + 7] = y
+	_quads[index + 8] = colour.r
+	_quads[index + 9] = colour.g
+	_quads[index + 10] = colour.b
+	_quads[index + 11] = colour.a
+	_painted += 1
+	if recording:
+		recorded[Vector2i(x, y)] = colour
 
 
 ## Fills [param rect] with [param colour].
 func px_rect(rect: Rect2i, colour: Color) -> void:
 	if rect.size.x <= 0 or rect.size.y <= 0:
 		return
-	draw_rect(Rect2(rect), colour)
+	var index: int = _painted * QUAD_FLOATS
+	if index == _quads.size():
+		_grow()
+	if _sized_count == _sized.size():
+		_sized.resize(maxi(_sized.size() * 2, 16))
+	_sized[_sized_count] = index
+	_sized_count += 1
+	_quads[index] = rect.size.x
+	_quads[index + 3] = rect.position.x
+	_quads[index + 5] = rect.size.y
+	_quads[index + 7] = rect.position.y
+	_quads[index + 8] = colour.r
+	_quads[index + 9] = colour.g
+	_quads[index + 10] = colour.b
+	_quads[index + 11] = colour.a
+	_painted += 1
 	if recording:
 		for y: int in range(rect.position.y, rect.end.y):
 			for x: int in range(rect.position.x, rect.end.x):
@@ -224,7 +272,8 @@ func px_rect(rect: Rect2i, colour: Color) -> void:
 func px_line(from: Vector2, to: Vector2, colour: Color) -> void:
 	var steps: int = maxi(roundi(maxf(absf(to.x - from.x), absf(to.y - from.y))), 1)
 	for i: int in steps + 1:
-		px(from.lerp(to, float(i) / steps), colour)
+		var at: Vector2 = from.lerp(to, float(i) / steps)
+		_put(roundi(at.x), roundi(at.y), colour)
 
 
 ## A ring of whole pixels about [param centre], [param radius] across and down.
@@ -232,7 +281,8 @@ func px_ring(centre: Vector2, radius: Vector2, colour: Color) -> void:
 	var count: int = ceili((radius.x + radius.y) * 4.0) + 4
 	for i: int in count:
 		var angle: float = TAU * i / count
-		px(centre + Vector2(cos(angle) * radius.x, sin(angle) * radius.y), colour)
+		var at: Vector2 = centre + Vector2(cos(angle) * radius.x, sin(angle) * radius.y)
+		_put(roundi(at.x), roundi(at.y), colour)
 
 
 ## A crescent about [param centre] between radii [param inner] and [param outer], swept from
@@ -427,10 +477,60 @@ func _crescent(inner: float, outer: float, from_degrees: float, to_degrees: floa
 	return shape
 
 
+## Puts one pixel of [param colour] at whole pixel ([param x], [param y]).
 func _put(x: int, y: int, colour: Color) -> void:
-	draw_rect(Rect2(x, y, 1, 1), colour)
+	var index: int = _painted * QUAD_FLOATS
+	if index == _quads.size():
+		_grow()
+	_quads[index + 3] = x
+	_quads[index + 7] = y
+	_quads[index + 8] = colour.r
+	_quads[index + 9] = colour.g
+	_quads[index + 10] = colour.b
+	_quads[index + 11] = colour.a
+	_painted += 1
 	if recording:
 		recorded[Vector2i(x, y)] = colour
+
+
+## Doubles the quads [member _quads] holds, each new one 1 by 1.
+func _grow() -> void:
+	var had: int = _quads.size() / QUAD_FLOATS
+	var most: int = maxi(had * 2, FIRST_QUADS)
+	_quads.resize(most * QUAD_FLOATS)
+	for quad: int in range(had, most):
+		_quads[quad * QUAD_FLOATS] = 1.0
+		_quads[quad * QUAD_FLOATS + 5] = 1.0
+	if _multimesh == null:
+		_multimesh = MultiMesh.new()
+		_multimesh.transform_format = MultiMesh.TRANSFORM_2D
+		_multimesh.use_colors = true
+		_multimesh.mesh = _unit_square()
+	_multimesh.instance_count = most
+
+
+## The quad every pixel is drawn with: the unit square, its corner at its place.
+static func _unit_square() -> ArrayMesh:
+	if _unit == null:
+		var arrays: Array = []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = PackedVector2Array(
+			[Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
+		)
+		arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
+		_unit = ArrayMesh.new()
+		_unit.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return _unit
+
+
+## Hands the engine the quads this redraw painted, in one command; a later one over an earlier.
+func _paint() -> void:
+	if _painted == 0:
+		return
+	_multimesh.visible_instance_count = _painted
+	RenderingServer.multimesh_set_buffer(_multimesh.get_rid(), _quads)
+	draw_multimesh(_multimesh, null)
+	_commands += 1
 
 
 func _redraw() -> void:
@@ -439,9 +539,17 @@ func _redraw() -> void:
 
 
 func _draw() -> void:
+	_commands = 0
+	_painted = 0
+	for i: int in _sized_count:
+		_quads[_sized[i]] = 1.0
+		_quads[_sized[i] + 5] = 1.0
+	_sized_count = 0
 	if recording:
 		recorded.clear()
 	for act: Act in _acts:
 		_draw_act(act)
 	for i: int in _spark_at.size():
-		px(_spark_at[i], _spark_colour[i])
+		var at: Vector2 = _spark_at[i]
+		_put(roundi(at.x), roundi(at.y), _spark_colour[i])
+	_paint()
