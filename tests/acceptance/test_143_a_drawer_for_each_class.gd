@@ -11,6 +11,8 @@ const FIGHT_LIMIT: int = 20_000
 const SHOWCASE_SCENE: String = "res://game/dev/showcase.tscn"
 const CLEAVE: StringName = &"cinder_cleave"
 const MADE_UP: StringName = &"test_cut"
+## An ability no drawer has taken: the Mage's, used by the Knight in these tests.
+const UNTAKEN: StringName = &"comet_fall"
 ## The effects of Cinder Cleave as a hero holding every node has them, in order: its own two,
 ## then Searing Edge's, Backswing's, Third Cut's and Scorched Floor's.
 const BACKSWING: int = 3
@@ -169,7 +171,7 @@ func _drawing() -> Dictionary[Vector2i, Color]:
 
 
 func test_r1_eight_drawers_and_what_each_is_told() -> void:
-	var empty: int = 0
+	var taken_by: Dictionary[StringName, StringName] = {}
 	for class_id: StringName in Content.hero_class_ids():
 		var drawer: ClassDrawer = _drawer(class_id)
 		assert_not_null(drawer, "%s has a drawer" % class_id)
@@ -179,17 +181,17 @@ func test_r1_eight_drawers_and_what_each_is_told() -> void:
 		var script: Script = ClassDrawers.SCRIPTS[class_id]
 		var made_by: Script = drawer.get_script()
 		assert_eq(made_by, script, "%s's drawer is its script's" % class_id)
-		if drawer.abilities().is_empty():
-			empty += 1
+		var own: Array[StringName] = Content.hero_class(class_id).abilities
+		for ability: StringName in drawer.abilities():
+			assert_has(own, ability, "%s's drawer draws only its class's abilities" % class_id)
+			assert_false(taken_by.has(ability), "%s is taken by one drawer only" % ability)
+			taken_by[ability] = class_id
 	assert_eq(
 		ClassDrawers.SCRIPTS.keys(), Content.hero_class_ids() as Array, "in the classes' order"
 	)
-	assert_eq(empty, 7, "seven drawers draw nothing yet")
-	assert_eq(
-		_drawer().abilities(), [CLEAVE] as Array[StringName], "the Knight's draws Cinder Cleave"
-	)
+	assert_has(_drawer().abilities(), CLEAVE, "the Knight's draws Cinder Cleave")
 	assert_true(_world.class_drawers.takes(CLEAVE), "Cinder Cleave is taken")
-	assert_false(_world.class_drawers.takes(&"skyfall"), "Skyfall is not")
+	assert_false(_world.class_drawers.takes(UNTAKEN), "Comet Fall is not")
 	var stand: Stand = _stand()
 	assert_true(_world.class_drawers.takes(MADE_UP), "the stand-in takes the made-up ability")
 	_hold([AbilityTree.node_of(MADE_UP, &"backswing")])
@@ -210,7 +212,7 @@ func test_r1_eight_drawers_and_what_each_is_told() -> void:
 	if not stand.effects.is_empty():
 		assert_eq(stand.effects[0], backswing.adds[0], "the effect told is the augment's")
 	var heard: int = stand.told.size()
-	_use(&"skyfall")
+	_use(UNTAKEN)
 	_use(CLEAVE)
 	assert_eq(stand.told.size(), heard, "told of no other ability")
 
@@ -237,12 +239,12 @@ func test_r2_a_taken_ability_is_drawn_once() -> void:
 	assert_eq(_world.fx.count(LaterEffects.BUDGET), bursts_before, "no LaterEffects burst")
 	assert_gt(_drawer().drawn(CLEAVE), 0, "the Knight's drawer draws it")
 	_show_for(1.0)
-	_hear([_knights(SimEvent.Kind.ABILITY_STARTED, &"skyfall", -2, -1, 4)])
+	_hear([_knights(SimEvent.Kind.ABILITY_STARTED, UNTAKEN, -2, -1, 4)])
 	_show_for(0.1)
-	assert_gt(spells.particles(&"meteor").size(), 0, "Skyfall's meteor flies")
-	_use(&"skyfall")
-	assert_gt(abilities.rings().size(), 0, "Skyfall's ring")
-	assert_eq(_drawer().drawn(&"skyfall"), 0, "nothing of Skyfall's in the drawer")
+	assert_gt(spells.particles(&"meteor").size(), 0, "Comet Fall's meteor flies")
+	_use(UNTAKEN)
+	assert_gt(abilities.rings().size(), 0, "Comet Fall's ring")
+	assert_eq(_drawer().drawn(UNTAKEN), 0, "nothing of Comet Fall's in the drawer")
 
 
 # --- R3 ------------------------------------------------------------------------
