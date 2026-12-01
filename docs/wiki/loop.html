@@ -290,11 +290,10 @@ waits on the bench, the artifacts found, the area the party is in and each area'
 stage, the areas opened and the guardians beaten, the target, Auto and auto-buy, the three orders and each
 upgrade's rank. Loading stands the party up fresh and full at the doorway of its last safe stage, as after
 a wipe; a fight or quest in progress, positions and room timers are not kept.</p>
-<p>The save is at version 12. Every older version still loads, brought forward one step at a time: when
-the trees became three paths of five (version 10) and when paths began to rank by use (version 11) every
-hero was handed its talent points back to spend again, keeping its paragon points. A save holding a hero
-whose talents are from before its class had four abilities is refused, and the game starts new. A damaged or unknown
-save is refused, naming the field, rather than guessed at. Tests, screenshots and the headless run never
+<p>The save is at version 13. A save of any other version is refused and the game starts new: nothing
+brings an older save forward. The refused file is not deleted: it stays where it was until the new game
+first saves, and then it is the backup, <code>colony.save.bak</code>, until the next save after that. A
+damaged save is refused too, naming the field, rather than guessed at. Tests, screenshots and the headless run never
 touch the real save. Which windows are open and where is kept apart, in <code>colony.settings</code> (with
 the sound switch), and the game's own window in <code>colony.window</code>.</p>
 
@@ -329,6 +328,7 @@ the sound switch), and the game's own window in <code>colony.window</code>.</p>
     <li>106 The quest's stage</li>
     <li>107 The quest's story</li>
     <li>108 "QUEST!" over whoever can do it</li>
+    <li>140 The path system goes</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="index.html">&larr; Start here</a><a href="combat.html">Combat &rarr;</a></nav>

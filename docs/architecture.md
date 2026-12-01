@@ -253,7 +253,7 @@ The picture is drawn in two layers, each in its own pixels.
   piece's size or visibility does (`Hud.layouts` counts), words the status line and the road to
   stable only when what they are made from changes (`Hud.worded`), `Goals` reads the goals again
   only then (`Goals.built` counts the goals made) and an open Talents tab words itself and reads
-  its nodes' states only then (`HeroTalentsTab.worded`, `TalentTreeView.states_read`). "What they
+  its nodes' states only then (`HeroAbilitiesTab.worded`). "What they
   are made from" is the simulation's tick, which moves with everything the simulation does, and
   the few values a command or a test changes between ticks. One owner advances each thing that
   moves: `Hud.advance` refreshes its `CrossingVeil` last, and `UiRoot.advance` runs its `UiMoment`
@@ -269,37 +269,14 @@ The picture is drawn in two layers, each in its own pixels.
   the tabs' content scrolls in `HeroWindow.scroll`, the Talents tab's `top_row` standing above it).
   A window lays itself out by hand in 13-pixel lines (`WindowText`),
   sorts its chrome at once (`settle`), refreshes only while open (`advance`, called every frame) and snaps
-  its bars as it opens. The tabs are `HeroStatsTab`, `HeroTalentsTab` (with `TalentTreeView`,
-  `TalentNode`, `ParagonCell`) and `HeroSkillsTab`; they send the same commands the old sheet did. A
-  node's picture is its ability's own (spec 063, below). Spec 064 draws the tree as a tree: each
-  `TalentNode` is a large `UiIcon` with its name under it; `TalentTreeView` lays the three paths (spec
-  109) side by side, each a column of four tier rows under a `PathBanner`, and draws the lines and
-  arrowheads itself
-  (`joins()`, `arrows()`), lit in the path's colour (`PathColours`, a view table by class and path; a
-  path's name is tinted in it wherever the window says it, by a `WordTint` drawn over the label). A
-  node's words are on its card (`UiTip.attach_card`) and in the `NextStrip` at the tree's foot; the
-  paragon medallions sit under that, past the first view (`HeroTalentsTab.base_height()` leaves them
-  out, so two windows on Talents still sit side by side at 1280x720). `HeroWindows.setup` is handed the
-  world and connects its own `_on_sim_event`, which turns a recent `TALENT_TAKEN`, `PARAGON_SPENT` or
-  `MICROSKILL_LEARNED` into a burst and a banner through `UiMoment`. Spec 111 makes each path a panel
-  (`TalentTreeView.panels()`, drawn by the view behind its column): its `PathBanner` carries the rank
-  (`rank_label`) and a `RankBar` (a `UiBar` in the path's colour, its shade from `PathColours.shade`)
-  showing the XP into the rank of its span. `RankStanding` (`game/ui/windows/`) is the one place that
-  works a path's rank, XP into it and span out of the tree's table, and the rank a node is short of
-  (`short_of`); the bar, its tooltip, the strip (`6 of 28 XP to rank 4`, one wording everywhere) and
-  the node states all read it. A `PATH_RANKED` the moment may start bursts the rank and calls
-  `RankBar.sweep()` (fill to the end, start again from empty) on every banner whose shown rank is
-  below the hero's, before the window reads the hero once: one win ranking three paths sends three
-  events, and each bar sweeps from its own old share. A rank that opens a tier, or the top rank, also
-  gets a banner (`HeroWindows.opened_by`). A capstone (`TalentNode.is_end()`: bold name, `END_RING`
-  ring) taken calls `TalentTreeView.sweep(path)`, which lights the path's lines tier by tier, instead
-  of `light`. A node its rank holds shut carries a `RankTag` (a padlock and the rank's number in a
-  small pill inside the slot's bottom right, drawn by the tag itself so nothing hangs past it) and its
-  line is in `PathColours.dim()`. `HeroTalentsTab.standing` lists everything a node waits for, one per
-  line, in order (the node above, the rank, a point); the strip falls back to the first node held shut
-  only by its rank. The journal writes a tier-opening or top rank and a capstone learned. Since spec 139
-  no class has paths, so every hero window builds `HeroAbilitiesTab` (Abilities with augments) and the
-  path tab, its views and these journal lines are reached by no hero until spec 140 removes them.
+  its bars as it opens. The tabs are `HeroStatsTab`, `HeroAbilitiesTab` (the class's four abilities
+  and their augments, "Abilities with augments" below, with `TalentPoints` and the `ParagonCell`
+  medallions) and `HeroSkillsTab`; they send the same commands the old sheet did. A node's picture is
+  its ability's own (spec 063, below). The paragon medallions sit under the columns, past the first view
+  (`HeroAbilitiesTab.base_height()` leaves them out, so two windows on Talents still sit side by side at
+  1280x720). `HeroWindows.setup` is handed the world and connects its own `_on_sim_event`, which turns a
+  recent `TALENT_TAKEN`, `PARAGON_SPENT` or `MICROSKILL_LEARNED` into a burst and a banner through
+  `UiMoment`.
 - **Pictures and the moment** (spec 063, `game/ui/`): every ability, upgrade, paragon stat and microskill
   has a 16x16 picture, a part named for its id in one of `assets/sprites/ui/pictures_<group>.png`;
   `UiIcon.picture(id)` finds it, and no rule or data field names it. `UiIcon` is the framed slot (owned,
@@ -388,7 +365,7 @@ and the same commands give the same run; a test asserts it.
 Classes, talents, items, monsters and gates are custom resource classes with typed `@export` fields, stored as text
 `.tres` files under `data/`. Adding content means adding a file, not code. Each content class extends
 `ContentDef` (`sim/defs/content_def.gd`), which declares `key()` (what `Content` finds the definition by: its
-`id`, or a talent tree's `class_id`, one tree a class; no tree is in `data/` since spec 139) and `validate() -> PackedStringArray` (one line per
+`id`) and `validate() -> PackedStringArray` (one line per
 problem). `ContentDef` has no exported field: each class keeps its own `id` and `display_name`. The `data`
 step of the check loads every resource under `data/`, validates each `ContentDef` and fails on any problem.
 
@@ -416,63 +393,49 @@ random streams are not saved: `Simulation.from_save(data)` makes a new simulatio
 party up the way revival does (`Arrival.from_save`), alive and full at the arrival point of its last
 stable depth, with every chamber freshly populated. The shape of the stages is not saved either: it is
 what the caller plays (`from_save(data, shape)`, flat unless told; "Winding stages", below), so a save
-of any version loads on either with the same progress.
+loads on either with the same progress.
 
 - **Refused, not guessed at.** `Simulation.save_problems(data)` lists every problem, one line naming the field;
   `from_save` returns `null` if there is any. JSON makes whole numbers floats, so a whole float is read as an
   int; a float past 2^53 is refused, so seeds must stay within ±2^53 to survive a save. Those whole-number
   checks, and a dictionary of counts by known id, are `SaveChecks` (`sim/save_checks.gd`), which every part
   of the save (`Simulation`, `AreaSave`, `ResourceSave`, `TalentSave`, `RosterSave`) shares.
-- **Versions.** `SAVE_VERSION` is 12. Loading goes through `Simulation.upgrade_save`, which brings older data
-  forward one step at a time; a new format adds a step there and raises the version. Version 1 to 2 adds
-  `upgrades` (a dictionary of upgrade id to rank) with every rank 0. A rank that is negative, above the
-  upgrade's maximum or for an unknown upgrade is refused by name; unknown extra top-level keys are tolerated.
-  Version 2 to 3 adds `auto_buy` (true or false), off; any other value is refused by name. Version 3 to 4 adds
-  `training` to each saved hero (a dictionary of training id to rank) with every rank 0; a rank that is
-  negative, above the training's maximum or for an unknown training is refused by name
-  (`heroes[1].training.power`). Version 4 to 5 adds `pace` (`cautious`, `steady` or `bold`) and
-  `guardian_order` (`challenge` or `hold`) at `steady` and `challenge`; any other value is refused by name.
-  Version 5 to 6 (spec 049, `AreaSave`) adds `area` (the first area), `areas` (empty) and `open_areas`: the
-  first area, and each later one whose way in (the guardian stages of the areas before it, added up: 5, 10,
-  15) the save's `deepest_depth` went beyond. `last_stable_depth`, `deepest_depth` and `target_depth` are the
-  stages of the area the party is in; `areas` holds every other area it has been in as
-  `{"safe": s, "furthest": f}`. An unknown or closed `area`, an unknown id in `open_areas` or `areas`, and a
-  stage below 1 or a safe stage beyond the furthest are refused by name (`areas.claypits.safe`).
-  Version 6 to 7 (spec 051, `TalentSave`) drops each hero's `training`, adds the gold spec 029 charged for
-  its ranks (the old prices `TalentSave` keeps) to the party's, and gives it `talents` (empty) and `paragon`
-  (empty): every talent and paragon point its level earned is unspent. A version 6 rank that cannot be read is
-  kept, and refused by name (`heroes[1].training`). A version 7 hero's `talents` must be a legal order of its
-  class's tree no longer than its level earns (`heroes[2].talents[4]`, `heroes[1].talents`), and its
-  `paragon` (stat id to points) known stats with whole points no more than its level earns
-  (`heroes[2].paragon.luck`, `heroes[2].paragon`).
-  Version 7 to 8 (spec 052, `ResourceSave`) adds `resources` (resource id to count) empty, and
-  `guardians_beaten` (area ids): each area an open area is opened by, and each whose furthest stage (the
-  party's `deepest_depth` for the area it is in, `areas.<id>.furthest` for another) is past its guardian stage.
-  Upgrade ranks stay. A count that is not a whole number of at least 0 or names an unknown resource, and an
-  unknown area in `guardians_beaten`, are refused by name (`resources.clay`, `guardians_beaten[1]`).
+- **One version.** `SAVE_VERSION` is 13. A save of any other version, or of none, is refused with a
+  problem that names its version (`version: version 12, not 13`), and the game starts new; the refused
+  file stays on disk as any save the game cannot read does, and becomes the backup once the new game
+  saves. Nothing brings an older save forward (spec 140, as Zak decided on 2026-11-30): a new format
+  raises the version and leaves the saves before it to be refused. Unknown extra top-level keys are
+  tolerated.
+- **The fields, and what is refused by name.** `upgrades` is a dictionary of upgrade id to rank (one
+  left out is rank 0); a rank that is negative, above the upgrade's maximum or for an unknown upgrade is
+  refused (`upgrades.stout_armor`). `auto_buy` is true or false. `pace` (`cautious`, `steady` or `bold`),
+  `guardian_order` (`challenge` or `hold`) and `side_paths` (`explore` or `press_on`) are names; any
+  other value is refused. `AreaSave` keeps `area` (the area the party is in), `areas` (every other area
+  it has been in as `{"safe": s, "furthest": f}`) and `open_areas`; `last_stable_depth`,
+  `deepest_depth` and `target_depth` are the stages of the area the party is in. An unknown or closed
+  `area`, an unknown id in `open_areas` or `areas`, and a stage below 1 or a safe stage beyond the
+  furthest are refused (`areas.claypits.safe`). `ResourceSave` keeps `resources` (resource id to count)
+  and `guardians_beaten` (area ids); a count that is not a whole number of at least 0 or names an unknown
+  resource, and an unknown area among the beaten, are refused (`resources.clay`,
+  `guardians_beaten[1]`). `TalentSave` keeps each hero's `talents` (its nodes in the order taken, a legal
+  order of its class's `AbilityTree` no longer than its level earns: `heroes[2].talents[4]`,
+  `heroes[1].talents`), `used` (its actions, least recently used first) and `paragon` (stat id to
+  points, known stats with whole points no more than its level earns: `heroes[2].paragon.luck`,
+  `heroes[2].paragon`); a hero that holds `paths` is refused (`heroes[0].paths`). `RosterSave` writes,
+  reads and checks `heroes`, `bench` and `artifacts`: `heroes` holds the four going down in formation
+  order, `bench` the benched in id order, each hero saved alike, and `artifacts` the class ids found in
+  `Content.hero_class_ids()` order. Ids are not saved: on loading the heroes going down take 1, 2 ...
+  and the bench the next ids. Refused by name: `bench` missing or not a list, a benched hero with any
+  problem a hero going down would have (`bench[0].level`), more than four in `heroes`, a second hero of a
+  class anywhere (`bench[1].class`), `artifacts` missing or not a list, an id in it that is not a class, a
+  starting class or twice (`artifacts[1]`), and a hero of a new class whose artifact is not in it.
 - **The side path order (spec 096).** A third order, `Expedition.side_paths` (`EXPLORE`, the default, or
   `PRESS_ON`), set through `Simulation.set_side_paths` and reported as `ORDER_CHANGED` with order
   `PartyOrders.SIDE_PATHS`. Under Press on `SidePathWalk.travel` turns onto no side path and reports no
   `GATE_SEALED`; a party already on one finishes it. All three orders reach the expedition through
   `Expedition.command_order(which, value)`; the values asked for, their applying on the next tick and their
   part of the state hash are `PendingOrders` (`sim/expedition/pending_orders.gd`). The order has a hash
-  part of its own, there only while it is Press on, so a run that never gives it hashes as it did. Save
-  version 9 adds `side_paths` (`"explore"` or `"press_on"`); a version 8 save loads at Explore.
-  Version 9 to 10 (spec 109, `TalentSave.upgrade_9_to_10`): the trees became three paths of five, so
-  every hero gets its talents back (`talents` and `used` empty) and keeps its paragon points.
-  Version 10 to 11 (spec 110, `TalentSave.upgrade_10_to_11`): paths rank by use, so every hero gets its
-  talents back again and its `paths` (its XP in each of its three paths, in path order) start at
-  `[0, 0, 0]`. `paths` that is missing, not a list of three or holds anything but whole numbers of 0 or
-  more is refused by name (`heroes[2].paths`), as is a node held whose tier needs a higher rank than its
-  path's saved XP gives (`heroes[0].talents[3]`).
-  Version 11 to 12 (spec 112, `RosterSave.upgrade_11_to_12`) adds `bench` (empty) and `artifacts`
-  (none). `RosterSave` writes, reads and checks `heroes` too: `heroes` holds the four going down in
-  formation order, `bench` the benched in id order, each hero saved alike, and `artifacts` the class ids
-  found in `Content.hero_class_ids()` order. Ids are not saved: on loading the heroes going down take 1, 2
-  ... and the bench the next ids. Refused by name: `bench` missing or not a list, a benched hero with any
-  problem a hero going down would have (`bench[0].level`), more than four in `heroes`, a second hero of a
-  class anywhere (`bench[1].class`), `artifacts` missing or not a list, an id in it that is not a class, a
-  starting class or twice (`artifacts[1]`), and a hero of a new class whose artifact is not in it.
+  part of its own, there only while it is Press on, so a run that never gives it hashes as it did.
 - **Orders (spec 035).** `Expedition.pace` and `Expedition.guardian_order`, set through
   `Simulation.set_pace` and `set_guardian_order`, apply on the next step with an `ORDER_CHANGED` event. The
   pace picks the share of health below which a hero makes the party rest (`PartyOrders.rest_below`); under
@@ -486,7 +449,7 @@ of any version loads on either with the same progress.
   `PartyPlaces.anchor(run)` is the anchor's feet in world tiles, `world_facing(run)` the way the party
   faces in the world, `of` a hero's feet (in line behind the anchor along the course) and `walk_goal`
   the distance the anchor walks toward.
-- **Talents and paragon (spec 051).** See "Talent trees and paragon" below. `Simulation.take_talent`,
+- **Talents and paragon (spec 051).** See "Talents and paragon" below. `Simulation.take_talent`,
   `spend_paragon` and `reset_talents` apply on the next step, like `buy_upgrade`. A hero with no node and no
   paragon point spent adds nothing to the state hash.
 - **Auto-buy (spec 022).** `Simulation.set_auto_buy` applies on the next step. While on, the step buys the
@@ -727,65 +690,39 @@ what it was, so the recorded hashes changed only where they now include resource
 (`Simulation.is_guardian_beaten`); the area map reads it. On screen, the `Purse` (spec 061) shows
 the counts and `ResourceEffects` (made by `CombatEffects`) sends a drop's icons rising from the monster to it.
 
-## Talent trees and paragon
+## Talents and paragon
 
-Since spec 139 no class has a talent tree: every class lists four abilities (Abilities with augments,
-below), `data/talents/` is gone, and what this section and Path ranks describe is reached by no hero. The
-code stays, unreachable, until spec 140 removes it; paragon (`TalentRules.paragon_at`, the medallions)
-is the part every class still uses.
-
-Spec 051, made three paths of five by spec 109. A class with paths had a `TalentTreeDef` (`data/talents/`,
-one per class, `Content.talent_tree`) holding three `SkillPathDef`s (a name, a summary and five ability ids),
-every node an `AbilityDef` under `data/abilities/`. A path's nodes sit in tiers `TalentTreeDef.TIERS`
-(1, 2, 2, 3, 4): tier 2 needs tier 1, tier 3 either tier-2 node, tier 4 tier 3 (`needs`).
-`open_nodes(taken)` is the whole rule of order and nothing closes a path; `order_problem` checks a saved
-list against it, and `main_path` names the path a hero holds most of (a tie to the earlier).
-
-A `Hero` keeps the nodes it took, in order, and the paragon points it put into each `TrainingDef.Stat`;
-neither unspent count is stored: `TalentRules.talent_points_at(level)` (one at every even level, up to
-`Hero.TALENT_POINTS`, 15) and `paragon_points_at(level)` (one a level after 30) less what was spent.
-`Hero.combatant()` hands the fighter its nodes' abilities in `TalentTreeDef.fight_order` (highest tier
-first, then path order, then left before right). Of its ready actions with a target, a fighter uses the
-one ready the longest; a tie goes to the one it used least recently (`Hero.used`, the hero's order of use,
-which every combatant of the hero shares and the battle moves an action to the end of; saved as `used`),
-then to that order (`BattleAbilities.choose`). After an action its next swing is a plain strike
-(`Combatant.swung_since_action`). `Hero.combatant()` also multiplies its damage and
-healing, maximum health and attack speed by `1 + points * TrainingDef.per_rank` (3%) of Power, Toughness and
-Quickness, after the camp upgrades. A node taken mid-fight waits for the next fight; a paragon point spent
-mid-fight changes the fighter at once, as spec 029's training did. A fresh start (`reset_talents`) costs
-`Simulation.reset_price(hero)`, a price per level times the hero's level, is refused while
-`Expedition.battle` is set, and leaves paragon points alone. Events: `TALENT_POINT_GAINED` (from `Expedition._give_xp`, beside the
-`LEVEL_UP` that earned it), `TALENT_TAKEN` (with `ability_id`), `PARAGON_SPENT`, `TALENTS_RESET`. Auto-buy
-never spends a point. When the expedition's 90-second limit ends a fight, it calls `Battle.end()` first, so
-every status ends with its event and no monster goes back to its chamber carrying one.
-R14: fights last seconds, so every talent action has `ready_at_start` (`TalentTreeDef.validate` refuses one
-that has not) and waits only for its condition; `AbilityDef.Condition.OTHER_ALLY_BELOW` is `ALLY_BELOW`
-without the fighter itself (no ability uses it now). A second tree for a class is refused by its `validate()`, and
-`Content` keeps the first.
-`TalentSpender` (`tools/godot/`) is the headless run's way of spending (`dev.py sim --spend-talents`): for
-each point, the first node it can take on the path asked for (0 by default), tier by tier, then the first
-it can take on any path, passing over nodes a path's rank holds shut, and every paragon point into Power.
-
-**Path ranks (spec 110).** A path ranks up by use. `Hero.ranks` (`PathRanks`, `sim/party/`) keeps a hero's
-XP in each of its three paths; its rank is how many of the tree's `rank_xp` totals that XP has reached
-(`TalentTreeDef.rank_at`), so a rank never goes down, and a fresh start keeps it. A node can be taken
-only once its path's rank is at least `tier_ranks[tier - 1]` (`TalentTreeDef.rank_needed`, asked by
-`Hero.can_take`); a node held stays held. When the heroes win a fight, `Expedition._end_battle` calls
-`PathTraining.after_win` (`sim/expedition/`): every hero, fallen or not, gains in each path the nodes it
-holds there plus the uses of that path's abilities in the fight, each ability counted at most
-`uses_counted` times. A use is an `ABILITY_USED` with the fighter as source, strike boosts included;
-`Battle.record_use` sends it and counts it in `Combatant.uses` (cleared by `reset_abilities`). Each rank
-passed is a `PATH_RANKED` (source the hero, target the path's index, amount the new rank), in rank order.
-A lost fight, or one ended at the 90-second limit, gives nothing. `Party.hash_parts` adds a hero's path
-XP only while `ranks.any()`, so a run that spends nothing hashes as it did. The tab shows ranks
-as spec 111 lays them out (Hero windows, above). An `AbilityEffect` with
-`damage_from_healing` deals its multiplier times the fighter's healing power (the Cleric's Judgment, Consecrate and Sunburst).
+Every class lists four abilities, and a hero learns things one way: its talent points buy the nodes of
+its class's `AbilityTree` (Abilities with augments, below). A `Hero` keeps the nodes it took, in order,
+and the paragon points it put into each `TrainingDef.Stat`; neither unspent count is stored:
+`TalentRules.points_at` (`AbilityTree.points_at`: one a level after the first, until every node is paid
+for at level 24) and `TalentRules.paragon_at` (`AbilityTree.paragon_points_at`: one a level after that)
+less what was spent. `Hero.combatant()` hands the fighter its loadout. Of its ready actions with a
+target, a fighter uses the one ready the longest; a tie goes to the one it used least recently
+(`Hero.used`, the hero's order of use, which every combatant of the hero shares and the battle moves an
+action to the end of; saved as `used`), then to that order (`BattleAbilities.choose`). After an action its
+next swing is a plain strike (`Combatant.swung_since_action`). `Hero.combatant()` also multiplies its
+damage and healing, maximum health and attack speed by `1 + points * TrainingDef.per_rank` (3%) of
+Power, Toughness and Quickness, after the camp upgrades. A node taken mid-fight waits for the next fight; a
+paragon point spent mid-fight changes the fighter at once, as spec 029's training did. A fresh start
+(`reset_talents`) costs `Simulation.reset_price(hero)`, a price per level times the hero's level, is
+refused while `Expedition.battle` is set, and leaves paragon points alone. Events: `TALENT_POINT_GAINED`
+(from `Expedition._give_xp`, beside the `LEVEL_UP` that earned it), `TALENT_TAKEN` (with `ability_id`),
+`PARAGON_SPENT`, `TALENTS_RESET`. Auto-buy never spends a point. When the expedition's 90-second limit
+ends a fight, it calls `Battle.end()` first, so every status ends with its event and no monster goes back
+to its chamber carrying one. `AbilityDef.Condition.OTHER_ALLY_BELOW` is `ALLY_BELOW` without the fighter
+itself (no ability uses it now). A use is an `ABILITY_USED` with the fighter as source, strike boosts
+included; `Battle.record_use` sends it and counts it in `Combatant.uses` (cleared by `reset_abilities`).
+`TalentSpender` (`tools/godot/`) is the headless run's way of spending (`dev.py sim --spend-talents`):
+for each point, the first node of `AbilityTree.open`, and every paragon point into Power. An
+`AbilityEffect` with `damage_from_healing` deals its multiplier times the fighter's healing power (the
+Cleric's Judgment, Consecrate and Sunburst).
 
 ## Abilities with augments
 
 Spec 124 adds the shapes the talent trees are replaced by. The Ranger lives by them (spec 129), then the
 Tinker (spec 136), the Witch Doctor (spec 137), the Bard (spec 138) and, since spec 139, the Knight, the
-Rogue, the Mage and the Cleric: every class. A class may list four abilities (`HeroClassDef.abilities`, `ABILITIES`), all actions, each of one
+Rogue, the Mage and the Cleric: every class. A class lists four abilities (`HeroClassDef.abilities`, `ABILITIES`), all actions, each of one
 class only. Each holds five augments (`AbilityDef.augments`, `AUGMENTS`; an `AugmentDef` is a sub-resource
 of its ability's `.tres`): an id, a name, a line, the augment of the same ability it `needs` (or none), the
 effects it `adds` and the tiles it `widens`. An augment does nothing else: `AbilityDef.augmented(taken)`
@@ -805,45 +742,38 @@ for at level 24); `paragon_points_at(level)` one a level after that. `loadout(cl
 hero with those nodes fights with: the first ability and each taken one, in the class's order, each
 `augmented` by its taken augments.
 
-Spec 126 makes a hero of such a class live by them, while a class that lists none keeps its paths as
-above, so the classes could move over one at a time (since spec 139 none lists none). `Hero` keeps its methods (it is at gdlint's cap) and
-each of `talents`, `talent_points`, `can_take`, `take_talent`, `set_talents`, `reset_talents`,
-`paragon_points` and `combatant` asks `AbilityTree` when `def().abilities` is not empty: its nodes are
-`AbilityTree` nodes, a node may be taken with a point when `open` offers it, and it fights with the
-`loadout`, which the hero keeps and builds again only when `talents_changed` moves (an augmented ability is
-a new resource each time). `TalentRules.points_at`, `paragon_at` and `level_pays` take the class and
-answer by `AbilityTree` or by the path rules; `Hero`, `Expedition` (`TALENT_POINT_GAINED`, at levels 2 to
-24 for such a hero) and `TalentSave` ask them. Such a hero gains no path XP (`PathTraining` passes it
-over), so its ranks read 0. It saves as any hero: its nodes in the order taken as `talents`, its `used`
-(which may hold its first ability) and its paragon; `TalentSave.check` replays the nodes and refuses an id
-that is not one of the class's, a repeat, an augment before its ability or before the augment it needs,
-and more nodes than the level pays for, and its paragon spent may not pass `TalentRules.paragon_at` (a
-class with paths keeps the looser "level less 14" that older saves need). The save version stays 12: a save holding a class's old talents
-after it moved over is refused. `TalentSpender` takes the first `open` node on each point.
+Spec 126 makes a hero live by them. `Hero` (at gdlint's cap) asks `AbilityTree` in `talents`,
+`talent_points`, `can_take`, `take_talent`, `set_talents`, `reset_talents`, `paragon_points` and
+`combatant`: its nodes are `AbilityTree` nodes, a node may be taken with a point when `open` offers it,
+and it fights with the `loadout`, which the hero keeps and builds again only when `talents_changed`
+moves (an augmented ability is a new resource each time). `TalentRules.points_at`, `paragon_at` and
+`level_pays` answer by `AbilityTree`; `Hero`, `Expedition` (`TALENT_POINT_GAINED`, at levels 2 to 24)
+and `TalentSave` ask them. A hero saves its nodes in the order taken as `talents`, its `used` (which
+may hold its first ability) and its paragon; `TalentSave.check` replays the nodes and refuses an id
+that is not one of the class's, a repeat, an augment before its ability or before the augment it
+needs, and more nodes than the level pays for, and its paragon spent may not pass
+`TalentRules.paragon_at`. `TalentSpender` takes the first `open` node on each point.
 
-Spec 127 gives such a hero its own Talents tab. `HeroWindow._build_pages` builds `HeroTalentsTab` for a
-class with paths (none since spec 139) and `HeroAbilitiesTab` for one that lists abilities (`HeroWindow.talents` or
-`abilities`, the other null; `_talent_page` is whichever it is). What both share, the top row (points,
-Reset, the question and its two answers) and the paragon medallions under the tree, is `TalentPoints`
-(`HeroWindow.points`, and each tab's `points`): it builds those controls on its tab, keeps the question
-asked (`Ask.RESET` or `Ask.LEARN` with `asked_node`), words the points line from `TalentRules` alone
-(`points_text`, `last_paying_level`), and the tab connects the buttons. `HeroTalentsTab` keeps every
-member it had (now the same controls as its `points`'), so the path tab is unchanged. `HeroAbilitiesTab`
-lays four columns side by side, each an `AbilityNode` head (the ability's `UiIcon` picture, or a frame
-filled with the class's tally colour, `TallyWindow.CLASS_BARS`; its name; `Known` or `Learn: 1 point`)
-and five `AbilityNode` rows, ordered so an augment that needs another stands directly under it one
-`INDENT` further right (`_ordered`), joined by a line the tab draws (`joins()`). The tab copies no
-rule of the tree: it asks `AbilityTree`'s read-only statics (`node_of`, `ability_of`, `augment_of`,
-`is_known`, `still_needs`, `last_paying_level`, `next_paying_level`), and a name too wide for its line
-is broken once, as the node is built (`AbilityNode.broken`, inside a word if need be). An `AbilityNode` has
-four states (`TAKEN` with a tick, `OPEN` pulsing, `OPEN_NO_POINT` steady, `CLOSED` with a padlock),
-draws itself and emits `clicked`; a click on an open node with a point asks `Learn <name>?` in the
-top row, and `Learn` sends `Simulation.take_talent`. `HeroWindows` touches the path tab's tree only
-when the window has one (`shown.talents != null`). A node taken by a hero of a class of four abilities
-goes to `HeroWindows._on_node_taken` instead: it bursts on that hero's abilities tab when the tab is open,
-and a banner names it with the first sentence of its line, under its ability's picture (`Ranger learned
-Split Shaft` / `A second arrow follows the first.`). A path class's node keeps `_on_taken`'s banner.
-The made-up four-ability class the tests use is `FourAbilityClass` (`tests/support/`).
+Spec 127 gives a hero its Talents tab, `HeroAbilitiesTab` (`HeroWindow.abilities`). Its top row
+(points, Reset, the question and its two answers) and the paragon medallions under the columns are
+`TalentPoints` (`HeroWindow.points`, and the tab's `points`): it builds those controls on the tab,
+keeps the question asked (`Ask.RESET` or `Ask.LEARN` with `asked_node`), words the points line from
+`TalentRules` alone (`points_text`, `last_paying_level`), and the tab connects the buttons.
+`HeroAbilitiesTab` lays four columns side by side, each an `AbilityNode` head (the ability's `UiIcon`
+picture, or a frame filled with the class's tally colour, `TallyWindow.CLASS_BARS`; its name; `Known`
+or `Learn: 1 point`) and five `AbilityNode` rows, ordered so an augment that needs another stands
+directly under it one `INDENT` further right (`_ordered`), joined by a line the tab draws (`joins()`).
+The tab copies no rule of the tree: it asks `AbilityTree`'s read-only statics (`node_of`, `ability_of`,
+`augment_of`, `is_known`, `still_needs`, `last_paying_level`, `next_paying_level`), and a name too wide
+for its line is broken once, as the node is built (`AbilityNode.broken`, inside a word if need be). An
+`AbilityNode` has four states (`TAKEN` with a tick, `OPEN` pulsing, `OPEN_NO_POINT` steady, `CLOSED`
+with a padlock), draws itself and emits `clicked`; a click on an open node with a point asks
+`Learn <name>?` in the top row, and `Learn` sends `Simulation.take_talent`. A node taken goes to
+`HeroWindows._on_node_taken`: it bursts on that hero's tab when the tab is open, and a banner names it
+with the first sentence of its line, under its ability's picture (`Ranger learned Split Shaft` /
+`A second arrow follows the first.`). `HeroAbilitiesTab.title` is a hero's title on its window and its
+roster card (its class), and `kind_text` an ability's kind on its card. The made-up four-ability class
+the tests use is `FourAbilityClass` (`tests/support/`).
 
 **The Ranger moves over (spec 129).** `data/heroes/ranger.tres` lists `longshot`, `skyward_volley`,
 `pounce` and `thornsnare`; it has no talent tree and calls no summon (the beast of Pounce is drawn
@@ -851,9 +781,8 @@ only). Its pictures are the four parts of `pictures_ranger`. On screen each has 
 its own (`arrow`, which flies; `volley`, `streak`, `thorns`, on `ABILITY_USED`) beside its move, and its
 later landings are `LaterEffects`' plain look. The words name nodes by their names and never a path or a
 rank: the journal tells every node taken (`The Ranger learns Rend, for Pounce`), the frame tip and the
-titles are the class alone (`HeroTalentsTab.path_index` is -1), `PathColours` has no row for it and
-`PictureSpecimen` groups its four abilities. A test that walks every class's paths asks
-`ColonyTest.path_class_ids()`, and one about the classes of four abilities `tree_class_ids()`. The
+titles are the class alone and `PictureSpecimen` groups its four abilities. A test about the classes of
+four abilities asks `ColonyTest.tree_class_ids()` (every class). The
 showcase's `ranger_actions` gives the stand-in every node (`ShowcaseClassMoments._begin_class`, at the
 level that pays the last) and is seen once it has used all four; `ability_trees` opens its tab and takes
 a node with the tab's own `press_node` and `confirm`. A stand-in's window is shown again as its class
@@ -931,7 +860,7 @@ ends) nor from the nodes now (a point spent mid-fight). `TinkerEffects`, `BardEf
 The colony may hold more heroes than the four who go down (spec 112). `Party.heroes` is still exactly the
 four going down, in formation order (by `HeroClassDef.Role`, then id), and every system that reads it is
 unchanged; `Party.bench` holds the rest in id order, `Party.roster()` is both, and `Party.hero(id)` finds
-either. A benched hero earns no XP or path XP, does no quest and opens no gate, but takes talent and
+either. A benched hero earns no XP, does no quest and opens no gate, but takes talent and
 paragon commands as one going down does. The colony holds one hero of each class, since every sentence
 names a hero by its class.
 
@@ -947,7 +876,7 @@ names a hero by its class.
 - **Commands.** `Simulation.roster` (`Roster`, `sim/party/roster.gd`), applied in `Simulation.step` after
   the talent commands. `recruit(class_id)` pays the request on the next step for a class that waits at camp
   (`is_waiting`: found, and none of it in the colony); the hero joins the bench at the level of the
-  lowest going down with that level's XP, every point unspent, every path at 0 (`HERO_RECRUITED`: source
+  lowest going down with that level's XP, every point unspent (`HERO_RECRUITED`: source
   the new id, one more than the largest, target the class's place, amount the gold). `swap(bench_id,
   field_id)` waits (`waiting()`, not saved) for a step that begins with the party resting at camp,
   then each swap still true is made: the newcomer stands at full health and the four are sorted again
@@ -1318,7 +1247,7 @@ or a passive; `Combatant.abilities` lists a fighter's: a hero's talents (spec 05
   is always on the heroes' side, and its fight-start passives answer its coming. The heroes
   lose when every hero has fallen, whatever summons stand. A monster a summon kills rewards the party
   as a hero's kill does; the summon's own hits, heals and statuses carry its id, and its own ability
-  uses are on its own `Combatant.uses`, so they give its summoner no path XP.
+  uses are on its own `Combatant.uses`, not its summoner's.
 - **Effects that come later (spec 125).** An `AbilityEffect` with a `delay` (seconds after its ability
   lands), `repeats` (landings in all, `every` seconds apart, the first at the delay) or that lands on
   `GROUND` (everyone of the target's side within `radius` of where the target stood as the ability

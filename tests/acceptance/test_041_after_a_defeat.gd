@@ -9,6 +9,8 @@ extends "res://tests/support/hud_fixture.gd"
 
 const SEED: int = 41
 const GUARDIAN_DEPTH: int = 5
+## A level well past the last talent point: the rogue raised to it has paragon points to spend.
+const PARAGON_LEVEL: int = 31
 const DEEP: int = 7
 const SAFE: int = 4
 const STRONG_LEVEL: int = 40
@@ -47,7 +49,7 @@ func _trainee() -> Hero:
 ## Gives the rogue a paragon point to spend (spec 051 took the gold off training).
 func _rogue_with_a_point() -> Hero:
 	var rogue: Hero = _sim.party.heroes[1]
-	rogue.gain_xp(Hero.xp_for_level(Hero.TALENT_POINTS * Hero.TALENT_EVERY + 1) - rogue.xp)
+	rogue.gain_xp(Hero.xp_for_level(PARAGON_LEVEL) - rogue.xp)
 	_spend_talents(rogue)
 	return rogue
 

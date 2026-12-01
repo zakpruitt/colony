@@ -285,10 +285,8 @@ func test_r2_every_node_has_its_words() -> void:
 func test_r3_the_old_tinker_is_gone() -> void:
 	for id: StringName in OLD_IDS:
 		assert_null(Content.ability(id), "%s is no ability" % id)
-	assert_null(Content.talent_tree(TINKER), "the Tinker has no talent tree")
 	assert_false(path_class_ids().has(TINKER), "nor paths")
 	assert_true(tree_class_ids().has(TINKER), "it has four abilities")
-	assert_false(PathColours.COLOURS.has(TINKER), "nor path colours")
 	var summons: Dictionary[StringName, bool] = {}
 	for id: StringName in Content.ability_ids():
 		var ability: AbilityDef = Content.ability(id)
@@ -366,9 +364,9 @@ func test_r4_a_tinker_plays() -> void:
 	# A Tinker of the party's level, holding what the spender takes with its points, wins the fight
 	# the bare party never wins. The bare party is the
 	# first four: a Tinker holding no node still knows Gadget Lob, and wins it now and then.
-	var bare: int = _path_wins(&"", -1)
+	var bare: int = _path_wins(&"")
 	assert_eq(bare, 0, "the bare party never beats the %s in 90 s" % PATH_FIGHT)
-	var wins: int = _path_wins(TINKER, 0, TINKER)
+	var wins: int = _path_wins(TINKER, TINKER)
 	var spent: int = AbilityTree.points_at(PATH_PARTY_LEVEL)
 	gut.p("a Tinker with %d nodes: %d of %d" % [spent, wins, PATH_SEEDS])
 	assert_gte(wins, 3, "a Tinker with %d nodes wins it %d times of %d" % [spent, wins, PATH_SEEDS])
@@ -673,7 +671,7 @@ func test_r7_the_words_say_nodes_not_paths() -> void:
 	assert_eq(shown.title, "Tinker", "the window's title")
 	said.append(shown.title)
 	said.append(shown.class_label.text)
-	said.append(HeroTalentsTab.title(tinker))
+	said.append(HeroAbilitiesTab.title(tinker))
 	said.append(RosterCard.tip_text(tinker))
 	for line: String in said:
 		var lower: String = line.to_lower()

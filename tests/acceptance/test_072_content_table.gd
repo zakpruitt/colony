@@ -122,11 +122,9 @@ func test_r2_every_kind_of_content_is_one_row() -> void:
 	for folder: String in folders:
 		var rows: int = named.get(folder, 0)
 		assert_eq(rows, 1, "data/%s is named by exactly one row" % folder)
-	# The talent trees' row stays, unread, until the path code goes: no class has a tree, so its
-	# folder is gone.
 	assert_false(folders.has("talents"), "no talent tree on disk")
-	assert_eq(named.get("talents", 0) as int, 1, "the trees' row is still one")
-	assert_eq(named.size(), folders.size() + 1, "no other row names a folder that is not there")
+	assert_eq(named.get("talents", 0) as int, 0, "and no row for them")
+	assert_eq(named.size(), folders.size(), "no row names a folder that is not there")
 
 	var expected: Dictionary[String, Array] = {
 		"heroes": _ids_on_disk("heroes", _by_id),
@@ -147,13 +145,6 @@ func test_r2_every_kind_of_content_is_one_row() -> void:
 			var id: StringName = def.get(&"id")
 			assert_true(is_same(_getter(folder, id), def), "%s %s is its file" % [folder, id])
 		assert_null(_getter(folder, &"no_such_thing"), "an unknown %s id gives null" % folder)
-	# Talent trees go by their class, one tree a class with paths.
-	var trees: Array[Resource] = _on_disk("talents")
-	assert_eq(trees.size(), path_class_ids().size(), "a tree a class with paths")
-	for tree: Resource in trees:
-		var class_id: StringName = (tree as TalentTreeDef).class_id
-		assert_true(is_same(Content.talent_tree(class_id), tree), "the %s tree" % class_id)
-	assert_null(Content.talent_tree(&"no_such_class"), "a class with no tree")
 	assert_eq(Content.area_of_resource(&"clay"), &"claypits", "clay comes from the Claypits")
 
 

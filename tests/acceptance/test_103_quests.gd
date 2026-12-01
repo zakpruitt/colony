@@ -2,22 +2,25 @@ extends HudFixture
 ## Spec 103: "side quests" become quests, in what the player reads, the code and the data, and
 ## quests and gates share one base definition, [JobDef].
 
-## A save of seed 1 on winding stages after 3000 ticks, written by the game before the rename.
+## A save of seed 1 on winding stages after 3000 ticks, written by the game before the rename at
+## version 9 and written again at version 13 as the steps between brought it: no action used yet,
+## an empty bench and no artifact found.
 const OLD_SAVE: String = (
-	'{"area":"mossy_hollow","areas":{},"auto_buy":false,"auto_push":true,"deepest_depth":3,'
+	'{"area":"mossy_hollow","areas":{},"artifacts":[],"auto_buy":false,"auto_push":true,'
+	+ '"bench":[],"deepest_depth":3,'
 	+ '"gold":226,"guardian_order":"challenge","guardians_beaten":[],"heroes":['
 	+ '{"class":"knight","level":5,"paragon":{"power":0,"quickness":0,"toughness":0},'
-	+ '"talents":[],"xp":427},'
+	+ '"talents":[],"used":[],"xp":427},'
 	+ '{"class":"rogue","level":5,"paragon":{"power":0,"quickness":0,"toughness":0},'
-	+ '"talents":[],"xp":427},'
+	+ '"talents":[],"used":[],"xp":427},'
 	+ '{"class":"mage","level":5,"paragon":{"power":0,"quickness":0,"toughness":0},'
-	+ '"talents":[],"xp":427},'
+	+ '"talents":[],"used":[],"xp":427},'
 	+ '{"class":"cleric","level":5,"paragon":{"power":0,"quickness":0,"toughness":0},'
-	+ '"talents":[],"xp":427}],'
+	+ '"talents":[],"used":[],"xp":427}],'
 	+ '"last_stable_depth":3,"open_areas":["mossy_hollow"],"pace":"steady",'
 	+ '"resources":{"glowcaps":36},"seed":1,"side_paths":"explore","target_depth":4,'
 	+ '"tick":3000,"upgrades":{"fat_purse":0,"field_medicine":0,"quick_march":0,'
-	+ '"sharp_blades":0,"stout_armor":0},"version":9}'
+	+ '"sharp_blades":0,"stout_armor":0},"version":13}'
 )
 ## The steps played from that save, and the hash they gave on the code before the rename.
 const OLD_SAVE_STEPS: int = 600

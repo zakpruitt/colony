@@ -3,7 +3,7 @@ extends Control
 ## One paragon stat under a hero's talent tree: a medallion, the stat's picture in a
 ## large [UiIcon] with the stat's rank as its count, and under it the stat's name and the total its
 ## ranks give ([code]+6% damage and healing[/code]). A click on the medallion spends a point
-## ([HeroTalentsTab]); it shows ready (pulsing) while the hero has one. [method refresh] reads the
+## ([HeroAbilitiesTab]); it shows ready (pulsing) while the hero has one. [method refresh] reads the
 ## hero each frame.
 
 ## The cell's width: room for the longest total under the medallion.

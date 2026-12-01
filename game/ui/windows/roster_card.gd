@@ -4,7 +4,7 @@ extends PanelContainer
 ## waiting at camp to be recruited.
 ##
 ## A hero's card ([method for_hero]) shows its picture (a click on it opens the hero's window),
-## its title ([method HeroTalentsTab.title]), its level, [code]At Camp[/code] when it is benched,
+## its title ([method HeroAbilitiesTab.title]), its level, [code]At Camp[/code] when it is benched,
 ## and a [code]Swap[/code] button with, beside it, [code]At the next Camp[/code] while a swap of it
 ## waits. It is lit (a yellow edge) while it is the choice a swap starts from.
 ##
@@ -39,7 +39,7 @@ var class_id: StringName = &""
 var benched: bool = false
 ## The portrait; a click on a hero's opens its window.
 var picture: TextureButton
-## The title in bold: the hero's class and path, or the waiting class's name.
+## The title in bold: the hero's class, or the waiting class's name.
 var title_label: Label
 ## A hero's: its level, [code]At Camp[/code] (benched only), the Swap button and the mark beside
 ## it ([constant WAITING_WORDS] or "").
@@ -77,7 +77,7 @@ static func for_hero(hero: Hero, at_camp: bool, width: float) -> RosterCard:
 	made.benched = at_camp
 	made.custom_minimum_size.x = width
 	var words: VBoxContainer = made._start(hero.def())
-	made.title_label = _line(words, "Title", HeroTalentsTab.title(hero), &"white", true)
+	made.title_label = _line(words, "Title", HeroAbilitiesTab.title(hero), &"white", true)
 	var second: HBoxContainer = _row(words, LINE_GAP)
 	made.level_label = _line(second, "Level", "Level %d" % hero.level, &"silver")
 	made.camp_label = _line(second, "AtCamp", CAMP_WORDS, &"tan")
@@ -155,25 +155,16 @@ static func portrait(def: HeroClassDef) -> Texture2D:
 	return HeroPortrait.of(def.look())
 
 
-## [param hero]'s tooltip: its level, its unspent talent points and the rank of each path.
+## [param hero]'s tooltip: its level and its unspent talent points.
 static func tip_text(hero: Hero) -> String:
 	var points: int = hero.talent_points()
-	var lines: PackedStringArray = [
-		"Level %d. %d talent point%s unspent." % [hero.level, points, "" if points == 1 else "s"]
-	]
-	var tree: TalentTreeDef = Content.talent_tree(hero.class_id)
-	if tree != null:
-		var ranks: PackedStringArray = []
-		for path: int in tree.paths.size():
-			ranks.append("%s rank %d" % [tree.path(path).display_name, hero.ranks.rank(path, tree)])
-		lines.append(", ".join(ranks) + ".")
-	return "\n".join(lines)
+	return "Level %d. %d talent point%s unspent." % [hero.level, points, "" if points == 1 else "s"]
 
 
 ## Words a hero's card for [param hero]: its title and level, and [param waiting] (a swap of it
 ## asked for) as the mark beside its button.
 func show_hero(hero: Hero, waiting: bool) -> void:
-	WindowText.set_text(title_label, HeroTalentsTab.title(hero))
+	WindowText.set_text(title_label, HeroAbilitiesTab.title(hero))
 	WindowText.set_text(level_label, "Level %d" % hero.level)
 	WindowText.set_text(mark_label, WAITING_WORDS if waiting else "")
 

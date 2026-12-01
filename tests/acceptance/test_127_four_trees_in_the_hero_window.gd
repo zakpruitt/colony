@@ -115,7 +115,6 @@ func test_r1_four_columns_with_their_heads() -> void:
 	assert_not_null(tab, "the four-ability hero's Talents tab is the abilities tab")
 	if tab == null:
 		return
-	assert_null(shown.talents, "with no paths tab")
 	assert_true(tab.is_visible_in_tree(), "it shows")
 	var heads: Array[AbilityNode] = tab.heads()
 	assert_eq(heads.size(), 4, "four heads")

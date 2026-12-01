@@ -6,15 +6,13 @@ extends UiWindow
 ## in the line from 0, or [constant HeroWindows.BENCH_ID]. [method show_hero] makes it another
 ## hero's, keeping its place on the screen and its tab.
 ##
-## A header always shows: the class portrait at twice its size, the class and its path in bold
-## ([code]Knight, Berserker[/code]), the level, the role, what the hero is doing now ([code]At
-## camp[/code] for a benched hero, whose health shows full), and health and XP as bars with their
-## numbers. The portrait is the class the hero looks like ([method HeroClassDef.look]). Under
-## it a row of tabs, each opening one [enum Page]: Stats ([HeroStatsTab]), Talents
-## ([HeroTalentsTab] for a class with paths, [HeroAbilitiesTab] for one that lists its four
-## abilities) and Skills ([HeroSkillsTab]). A tag on the Talents tab counts the hero's
-## unspent talent and paragon points, and one on the Skills tab the microskills it learned since
-## its Skills tab was last open. Each window keeps its own tab.
+## A header always shows: the class portrait at twice its size, the class in bold, the level, the
+## role, what the hero is doing now ([code]At camp[/code] for a benched hero, whose health shows
+## full), and health and XP as bars with their numbers. The portrait is the class the hero looks
+## like ([method HeroClassDef.look]). Under it a row of tabs, each opening one [enum Page]: Stats
+## ([HeroStatsTab]), Talents ([HeroAbilitiesTab]) and Skills ([HeroSkillsTab]). A tag on the
+## Talents tab counts the hero's unspent talent and paragon points, and one on the Skills tab the
+## microskills it learned since its Skills tab was last open. Each window keeps its own tab.
 ##
 ## Every value is read from the simulation at each [method advance], so nothing goes stale across
 ## a level up, a command or a crowded frame. It is laid out by hand ([WindowText]), the same size
@@ -84,9 +82,8 @@ const DOING_COLOURS: Dictionary[String, StringName] = {
 var hero_id: int = -1
 ## The hero's class portrait, at twice its size; a skull while the hero is down.
 var portrait: TextureRect
-## The class (and path) line, in bold, its path's name in the path's colour.
+## The class line, in bold.
 var class_label: Label
-var path_tint: WordTint
 ## The tab buttons, in [enum Page] order; the open tab's is lit.
 var tab_buttons: Array[UiButton] = []
 ## The tags on the Talents and Skills tabs.
@@ -94,10 +91,7 @@ var talents_tag: Tag
 var skills_tag: Tag
 ## The three tabs' contents.
 var stats: HeroStatsTab
-## The Talents tab is one of two, by the hero's class: [member talents] for a class with paths,
-## [member abilities] for one that lists abilities; the other is null. [member points] is the top
-## row and the paragon medallions of whichever it is.
-var talents: HeroTalentsTab
+## The Talents tab, and [member points], its top row and paragon medallions.
 var abilities: HeroAbilitiesTab
 var points: TalentPoints
 var skills: HeroSkillsTab
@@ -110,8 +104,6 @@ var _tip: UiTip
 var _holder: Control
 var _body: Control
 var _pages: Array[Control] = []
-## The Talents tab's content, whichever of the two it is.
-var _talent_page: Control
 var _page: Page = Page.STATS
 var _icons: PixelSheet
 ## How many microskills the hero had when its Skills tab was last open (or the window was made).
@@ -198,22 +190,14 @@ func show_hero(hero: Hero) -> void:
 ## scrolls, so a question always shows.
 func _build_pages(hero: Hero) -> void:
 	stats = HeroStatsTab.new(_simulation, hero.id, WIDTH)
-	talents = null
-	abilities = null
-	if hero.def().abilities.is_empty():
-		talents = HeroTalentsTab.new(_simulation, hero.id, WIDTH, _tip)
-		points = talents.points
-		_talent_page = talents
-	else:
-		abilities = HeroAbilitiesTab.new(_simulation, hero.id, WIDTH, _tip)
-		points = abilities.points
-		_talent_page = abilities
+	abilities = HeroAbilitiesTab.new(_simulation, hero.id, WIDTH, _tip)
+	points = abilities.points
 	skills = HeroSkillsTab.new(_simulation, hero.id, WIDTH)
-	for page_box: Control in [stats, _talent_page, skills]:
+	for page_box: Control in [stats, abilities, skills]:
 		_holder.add_child(page_box)
 		_pages.append(page_box)
 	var row: Control = points.top_row
-	_talent_page.remove_child(row)
+	abilities.remove_child(row)
 	row.position = Vector2(0, PAGE_Y)
 	_body.add_child(row)
 
@@ -224,8 +208,8 @@ func body_height() -> float:
 	var tallest: float = 0.0
 	for page_box: Control in _pages:
 		var tall: float = page_box.size.y
-		if page_box == _talent_page:
-			tall = talents.base_height() if talents != null else abilities.base_height()
+		if page_box == abilities:
+			tall = abilities.base_height()
 		tallest = maxf(tallest, tall)
 	return PAGE_Y + tallest
 
@@ -494,7 +478,6 @@ func _build_header() -> void:
 	class_label = WindowText.label("Class", "", &"white", true)
 	class_label.position = Vector2(TEXT_X, 0)
 	_body.add_child(class_label)
-	path_tint = WordTint.over(class_label)
 	_add_line(&"level", &"yellow", Vector2(0, 0))
 	_add_line(&"role", &"steel", Vector2(TEXT_X, ROLE_Y))
 	_add_line(&"activity", &"silver", Vector2(0, ROLE_Y))
@@ -539,14 +522,9 @@ func _add_line(key: StringName, colour: StringName, at: Vector2) -> void:
 	_values[key] = made
 
 
-## Words the header: the class and path, the role, the level, the numbers and what the hero does.
+## Words the header: the class, the role, the level, the numbers and what the hero does.
 func _show_header(hero: Hero, fighter: Combatant, health: int, max_health: int) -> void:
-	WindowText.set_text(class_label, HeroTalentsTab.title(hero))
-	var walked: String = HeroTalentsTab.path_name(hero)
-	var tints: Dictionary[String, StringName] = {}
-	if not walked.is_empty():
-		tints[walked] = PathColours.of(hero.class_id, HeroTalentsTab.path_index(hero))
-	path_tint.show_words(tints)
+	WindowText.set_text(class_label, HeroAbilitiesTab.title(hero))
 	var role: String = ROLE_WORDS.get(hero.def().role, "")
 	_set_line(&"role", role)
 	_set_line(&"level", "Level %d" % hero.level)
@@ -580,13 +558,9 @@ func _refresh_page(delta: float) -> void:
 	_fit_holder()
 
 
-## Brings the Talents tab, whichever it is, up to date and runs its animations on by
-## [param delta] seconds.
+## Brings the Talents tab up to date and runs its animations on by [param delta] seconds.
 func _refresh_talents(delta: float) -> void:
-	if talents != null:
-		talents.refresh(delta)
-	else:
-		abilities.refresh(delta)
+	abilities.refresh(delta)
 
 
 func _set_line(key: StringName, text: String) -> void:
@@ -625,9 +599,9 @@ func _show_page() -> void:
 ## content's bottom.
 func _lay_out_scroll() -> void:
 	var on_talents: bool = _page == Page.TALENTS
-	var above: float = HeroTalentsTab.ROW_HEIGHT if on_talents else 0.0
+	var above: float = TalentPoints.ROW_HEIGHT if on_talents else 0.0
 	points.top_row.visible = on_talents
-	_talent_page.position = Vector2(0, -HeroTalentsTab.ROW_HEIGHT)  # its own top row is above
+	abilities.position = Vector2(0, -TalentPoints.ROW_HEIGHT)  # its own top row is above
 	scroll.position = Vector2(0, PAGE_Y + above)
 	scroll.custom_minimum_size = Vector2(_body.size.x, maxf(_body.size.y - scroll.position.y, 0.0))
 	scroll.size = scroll.custom_minimum_size
@@ -638,8 +612,8 @@ func _lay_out_scroll() -> void:
 func _fit_holder() -> void:
 	var shown: Control = _pages[_page] if _page < _pages.size() else null
 	var tall: float = shown.size.y if shown != null else 0.0
-	if shown == _talent_page:
-		tall -= HeroTalentsTab.ROW_HEIGHT
+	if shown == abilities:
+		tall -= TalentPoints.ROW_HEIGHT
 	if _holder.custom_minimum_size != Vector2(WIDTH, tall):
 		_holder.custom_minimum_size = Vector2(WIDTH, tall)
 	if _holder.size != _holder.custom_minimum_size:
@@ -680,8 +654,6 @@ func _draw_body() -> void:
 ## not easing from where they were when it closed.
 func _on_open_changed(_window: UiWindow) -> void:
 	if not is_open():
-		if talents != null:
-			talents.tree_view().stop()  # nothing left to play when it opens again
 		return
 	settle()
 	advance(0.0)

@@ -1,34 +1,17 @@
 class_name TalentRules
 extends RefCounted
-## The rules of talent and paragon points that do not need a hero, beside [Hero]. A class that
-## lists abilities ([member HeroClassDef.abilities]) earns its points by [AbilityTree]; any other
-## by its talent tree's rules below.
-
-
-## How many talent points a hero of level [param level_number] has earned: one at every
-## [constant Hero.TALENT_EVERY]th level, up to [constant Hero.TALENT_POINTS].
-static func talent_points_at(level_number: int) -> int:
-	return clampi(floori(float(level_number) / Hero.TALENT_EVERY), 0, Hero.TALENT_POINTS)
-
-
-## How many paragon points a hero of level [param level_number] has earned: one for every level
-## after the one that earned the last talent point.
-static func paragon_points_at(level_number: int) -> int:
-	return maxi(level_number - Hero.TALENT_POINTS * Hero.TALENT_EVERY, 0)
+## The rules of talent and paragon points that do not need a hero, beside [Hero]. A class earns
+## its points by [AbilityTree].
 
 
 ## The talent points a hero of [param class_def] has earned at [param level_number].
-static func points_at(class_def: HeroClassDef, level_number: int) -> int:
-	if not class_def.abilities.is_empty():
-		return AbilityTree.points_at(level_number)
-	return talent_points_at(level_number)
+static func points_at(_class_def: HeroClassDef, level_number: int) -> int:
+	return AbilityTree.points_at(level_number)
 
 
 ## The paragon points a hero of [param class_def] has earned at [param level_number].
-static func paragon_at(class_def: HeroClassDef, level_number: int) -> int:
-	if not class_def.abilities.is_empty():
-		return AbilityTree.paragon_points_at(level_number)
-	return paragon_points_at(level_number)
+static func paragon_at(_class_def: HeroClassDef, level_number: int) -> int:
+	return AbilityTree.paragon_points_at(level_number)
 
 
 ## True if reaching [param level_number] earns a hero of [param class_def] a talent point.

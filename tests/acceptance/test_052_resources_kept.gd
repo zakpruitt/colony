@@ -18,19 +18,6 @@ func test_r9_saves_carry_it() -> void:
 	if loaded != null:
 		for id: StringName in Content.resource_ids():
 			assert_eq(loaded.party.resource(id), sim.party.resource(id), "%s kept" % id)
-	# A version 7 save loads with none, its upgrade ranks kept.
-	var old: Dictionary = saved.duplicate(true)
-	old["version"] = 7
-	old.erase("resources")
-	old.erase("guardians_beaten")
-	old["upgrades"] = {"sharp_blades": 6, "field_medicine": 4}
-	assert_eq(Simulation.save_problems(old), PackedStringArray(), "an old save is fine")
-	var from_old: Simulation = Simulation.from_save(old)
-	assert_not_null(from_old, "and loads")
-	if from_old != null:
-		assert_false(from_old.party.has_resources(), "with no resources")
-		assert_eq(from_old.upgrades.rank(&"sharp_blades"), 6, "ranks it held stay")
-		assert_eq(from_old.upgrades.rank(&"field_medicine"), 4, "every one")
 	# Refused by name.
 	var bad: Dictionary = saved.duplicate(true)
 	bad["resources"] = {"glowcaps": -1, "gold_dust": 4, "clay": 1.5}
@@ -51,7 +38,7 @@ func test_r9_saves_carry_it() -> void:
 	none.erase("resources")
 	assert_true(
 		Simulation.save_problems(none).has("resources: missing or not a dictionary of counts"),
-		"a version 8 save without resources is refused"
+		"a save without resources is refused"
 	)
 
 
@@ -186,53 +173,3 @@ func test_r12_beaten_guardians_are_remembered() -> void:
 	_hud.advance(0.0)
 	for row: AreaMapRow in _hud.area_map.rows:
 		assert_true(row.guardian_thumb.beaten, "%s's guardian shows beaten" % row.area_id)
-	# Older saves: beaten when the area it opens is open or the furthest stage is past it.
-	var old: Dictionary = Simulation.new(SEED).to_save()
-	old["version"] = 7
-	old.erase("resources")
-	old.erase("guardians_beaten")
-	old["open_areas"] = ["mossy_hollow", "claypits", "old_crypt", "ember_deep"]
-	old["area"] = "ember_deep"
-	old["last_stable_depth"] = 6
-	old["deepest_depth"] = 6
-	old["target_depth"] = 6
-	old["areas"] = {"claypits": {"safe": 4, "furthest": 4}, "old_crypt": {"safe": 5, "furthest": 5}}
-	var from_old: Simulation = Simulation.from_save(old)
-	assert_not_null(from_old, "(a version 7 save loads)")
-	if from_old == null:
-		return
-	assert_true(from_old.is_guardian_beaten(MOSSY), "the Claypits are open: the Slime King")
-	assert_true(from_old.is_guardian_beaten(CLAYPITS), "the Old Crypt is open: the Colossus")
-	assert_true(from_old.is_guardian_beaten(CRYPT), "Ember Deep is open: the Bone Lord")
-	assert_true(from_old.is_guardian_beaten(EMBER), "furthest 6, past stage 5: the Deep Maw")
-	# Beyond the guardian's stage in an area the party is not in, its next area not open.
-	var elsewhere: Dictionary = old.duplicate(true)
-	elsewhere["open_areas"] = ["mossy_hollow", "claypits"]
-	elsewhere["area"] = "mossy_hollow"
-	elsewhere["deepest_depth"] = 3
-	elsewhere["last_stable_depth"] = 3
-	elsewhere["target_depth"] = 3
-	elsewhere["areas"] = {"claypits": {"safe": 5, "furthest": 6}}
-	var from_elsewhere: Simulation = Simulation.from_save(elsewhere)
-	assert_not_null(from_elsewhere, "(a version 7 save with the Claypits at 6 loads)")
-	if from_elsewhere != null:
-		assert_true(from_elsewhere.is_guardian_beaten(CLAYPITS), "furthest 6 there: the Colossus")
-		assert_false(from_elsewhere.is_guardian_beaten(CRYPT), "and not the Bone Lord")
-	elsewhere["areas"] = {"claypits": {"safe": 5, "furthest": 5}}
-	var at_the_guardian: Simulation = Simulation.from_save(elsewhere)
-	assert_true(
-		at_the_guardian != null and not at_the_guardian.is_guardian_beaten(CLAYPITS),
-		"furthest 5, the guardian's own stage: not beaten"
-	)
-	var shallow: Dictionary = old.duplicate(true)
-	shallow["open_areas"] = ["mossy_hollow"]
-	shallow["area"] = "mossy_hollow"
-	shallow["deepest_depth"] = 5
-	shallow["last_stable_depth"] = 5
-	shallow["target_depth"] = 5
-	shallow["areas"] = {}
-	var from_shallow: Simulation = Simulation.from_save(shallow)
-	assert_not_null(from_shallow, "(a version 7 save at stage 5 loads)")
-	if from_shallow != null:
-		for id: StringName in Content.area_ids():
-			assert_false(from_shallow.is_guardian_beaten(id), "%s not beaten at stage 5" % id)

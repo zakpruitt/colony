@@ -1,6 +1,6 @@
 class_name ResourceSave
 extends RefCounted
-## The resources and beaten guardians in the save (from save version 8), kept apart from
+## The resources and beaten guardians in the save, kept apart from
 ## [Simulation] as [AreaSave] is.
 ##
 ## [code]resources[/code] is a dictionary of [ResourceDef] id to the count the party holds (one it
@@ -35,27 +35,6 @@ static func read(sim: Simulation, data: Dictionary) -> void:
 		sim.expedition.travel.guardians_beaten[StringName(id_text)] = true
 
 
-## Version 7 had no resources: version 8 gives the party none, and counts an area's guardian beaten
-## when an area it opens is open or the party has been beyond its stage there. Upgrade ranks stay.
-static func upgrade_7_to_8(data: Dictionary) -> Dictionary:
-	data["version"] = 8
-	data["resources"] = {}
-	var open: Array = []
-	if data.get("open_areas") is Array:
-		open = data["open_areas"]
-	var beaten: Array = []
-	for id: StringName in Content.area_ids():
-		var def: AreaDef = Content.area(id)
-		var opens_one: bool = false
-		for other: StringName in Content.area_ids():
-			if Content.area(other).opened_by == id and open.has(String(other)):
-				opens_one = true
-		if opens_one or _furthest(data, id) > def.guardian_stage:
-			beaten.append(String(id))
-	data["guardians_beaten"] = beaten
-	return data
-
-
 ## Adds a problem for each thing wrong with the resources and beaten guardians in [param data],
 ## naming the field.
 static func check(problems: PackedStringArray, data: Dictionary) -> void:
@@ -68,18 +47,3 @@ static func check(problems: PackedStringArray, data: Dictionary) -> void:
 	for i: int in list.size():
 		if typeof(list[i]) != TYPE_STRING or Content.area(StringName(list[i] as String)) == null:
 			problems.append("guardians_beaten[%d]: unknown area '%s'" % [i, str(list[i])])
-
-
-## The furthest stage a version 7 save [param data] holds for area [param id]: the party's deepest
-## depth for the area it is in, the saved furthest stage for another, 0 when unknown.
-static func _furthest(data: Dictionary, id: StringName) -> int:
-	if str(data.get("area")) == String(id):
-		return SaveChecks.whole(data.get("deepest_depth"))
-	var others: Variant = data.get("areas")
-	if not (others is Dictionary):
-		return 0
-	var kept: Variant = (others as Dictionary).get(String(id))
-	if not (kept is Dictionary):
-		return 0
-	var entry: Dictionary = kept
-	return SaveChecks.whole(entry.get("furthest"))

@@ -604,35 +604,6 @@ func test_r8_saves() -> void:
 		assert_eq(landed.area_progress(&"mossy_hollow").y, 1, "Mossy Hollow kept as it was")
 		assert_eq(landed.labyrinth, landed.expedition.travel.labyrinth(&"claypits"))
 
-	# Version 5 saves.
-	var opened_by_depth: Dictionary[int, Array] = {
-		3: [&"mossy_hollow"],
-		7: [&"mossy_hollow", &"claypits"],
-		16: [&"mossy_hollow", &"claypits", &"old_crypt", &"ember_deep"],
-	}
-	for furthest: int in opened_by_depth:
-		var old: Dictionary = Simulation.new(5).to_save()
-		for key: String in ["area", "areas", "open_areas"]:
-			old.erase(key)
-		old["version"] = 5
-		old["last_stable_depth"] = furthest - 1
-		old["deepest_depth"] = furthest
-		old["target_depth"] = furthest
-		var loaded: Simulation = Simulation.from_save(old)
-		assert_not_null(loaded, "a version 5 save at %d loads" % furthest)
-		if loaded == null:
-			continue
-		assert_eq(loaded.expedition.area, &"mossy_hollow", "in Mossy Hollow")
-		assert_eq(
-			loaded.area_progress(&"mossy_hollow"), Vector2i(furthest - 1, furthest), "its depths"
-		)
-		for area: StringName in AREAS:
-			assert_eq(
-				loaded.is_area_open(area),
-				(opened_by_depth[furthest] as Array).has(area),
-				"%s open at furthest depth %d" % [area, furthest]
-			)
-
 	# Bad values, refused by name.
 	var cases: Array = [
 		["area", "nowhere"],

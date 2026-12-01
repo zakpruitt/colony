@@ -338,10 +338,8 @@ func test_r3_the_old_bard_is_gone() -> void:
 	if crescendo != null:
 		assert_eq(crescendo.augments.size(), AbilityDef.AUGMENTS, "the new one, with augments")
 		assert_eq(int(crescendo.aim), AbilityDef.Aim.NEAREST_ENEMY, "aimed at the nearest enemy")
-	assert_null(Content.talent_tree(BARD), "the Bard has no talent tree")
 	assert_false(path_class_ids().has(BARD), "nor paths")
 	assert_true(tree_class_ids().has(BARD), "it has four abilities")
-	assert_false(PathColours.COLOURS.has(BARD), "nor path colours")
 	# No file of the game names one of them.
 	var named: Array[String] = []
 	var files: Dictionary[String, String] = {}
@@ -401,9 +399,9 @@ func test_r4_a_bard_plays() -> void:
 	_check_repeats(events, full_bard, FOUR, 5, repeating)
 	# A Bard of the party's level, holding what the spender takes with its points, wins the fight
 	# the bare party never wins.
-	var bare: int = _path_wins(&"", -1)
+	var bare: int = _path_wins(&"")
 	assert_eq(bare, 0, "the bare party never beats the %s in 90 s" % PATH_FIGHT)
-	var wins: int = _path_wins(BARD, 0, BARD)
+	var wins: int = _path_wins(BARD, BARD)
 	var spent: int = AbilityTree.points_at(PATH_PARTY_LEVEL)
 	gut.p("a Bard with %d nodes: %d of %d" % [spent, wins, PATH_SEEDS])
 	assert_gte(wins, 3, "a Bard with %d nodes wins it %d times of %d" % [spent, wins, PATH_SEEDS])
@@ -761,7 +759,7 @@ func test_r7_the_words_say_nodes_not_paths() -> void:
 	assert_eq(shown.title, "Bard", "the window's title")
 	said.append(shown.title)
 	said.append(shown.class_label.text)
-	said.append(HeroTalentsTab.title(bard))
+	said.append(HeroAbilitiesTab.title(bard))
 	said.append(RosterCard.tip_text(bard))
 	for line: String in said:
 		var lower: String = line.to_lower()

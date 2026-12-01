@@ -477,7 +477,7 @@ func test_r5_the_frames_show_it() -> void:
 	var taken: Array[StringName] = [AbilityTree.nodes(hero.def())[0]]
 	hero.gain_xp(Hero.xp_for_level(TREE_LEVEL) - hero.xp)
 	hero.set_talents(taken)
-	assert_eq(HeroTalentsTab.title(hero), "Knight", "the knight has no path")
+	assert_eq(HeroAbilitiesTab.title(hero), "Knight", "the knight has no path")
 	mouse_move(Vector2(-1000, -1000))
 	_hud.frame_tip.point_at(UiTip.NOWHERE)
 	_hud.frame_tip.point_at(frame.get_global_rect().get_center())

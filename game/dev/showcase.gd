@@ -334,7 +334,7 @@ func _end_moment() -> void:
 			_moments.end_glow()
 		&"later_effects":
 			_moments.end_later_effects()
-		&"talent_tree", &"ability_trees":
+		&"ability_trees":
 			main.hud.hero_windows.close_all()
 		&"away_report":
 			if is_instance_valid(main.away_window):

@@ -18,13 +18,13 @@ func test_wrap_words_keeps_every_line_inside_the_width() -> void:
 func test_title_and_kind_text() -> void:
 	var sim := Simulation.new(7)
 	var knight: Hero = sim.party.heroes[0]
-	assert_eq(HeroTalentsTab.title(knight), "Knight", "nothing taken: the class alone")
+	assert_eq(HeroAbilitiesTab.title(knight), "Knight", "nothing taken: the class alone")
 	knight.level = 8
 	knight.set_talents([&"skyfall", &"cinder_cleave.wide_arc"] as Array[StringName])
-	assert_eq(HeroTalentsTab.title(knight), "Knight", "nodes taken: still the class alone")
+	assert_eq(HeroAbilitiesTab.title(knight), "Knight", "nodes taken: still the class alone")
 	for id: StringName in Content.ability_ids():
 		var ability: AbilityDef = Content.ability(id)
-		var kind: String = HeroTalentsTab.kind_text(id)
+		var kind: String = HeroAbilitiesTab.kind_text(id)
 		if ability.is_action():
 			assert_string_starts_with(kind, "Action, every ", "%s is an action" % id)
 		else:

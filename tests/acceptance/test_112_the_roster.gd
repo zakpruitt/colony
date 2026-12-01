@@ -299,7 +299,7 @@ func test_r3_recruiting() -> void:
 	assert_eq(hero.level, 5, "at the lowest level going down")
 	assert_eq(hero.xp, Hero.xp_for_level(5), "with exactly that level's XP")
 	assert_eq(hero.talent_points(), AbilityTree.points_at(5), "every talent point")
-	assert_eq(hero.paragon_points(), TalentRules.paragon_points_at(5), "every paragon point")
+	assert_eq(hero.paragon_points(), AbilityTree.paragon_points_at(5), "every paragon point")
 	assert_true(hero.talents().is_empty(), "no node taken")
 	assert_eq(hero.health, hero.max_health(), "full health")
 	assert_eq(hero.upgrades, sim.upgrades, "the camp's upgrades")
@@ -508,7 +508,7 @@ func test_r5_a_benched_hero() -> void:
 
 
 ## R6: the save keeps the bench and the artifacts found, gives ids in order on loading, loads a
-## version 11 save with neither, and refuses each bad value by name.
+## new colony's save with neither, and refuses each bad value by name.
 func test_r6_saves() -> void:
 	var sim: Simulation = _with_recruit(1, Labyrinth.Shape.FLAT)
 	sim.roster.swap(FIRST_RECRUIT, 2)
@@ -517,8 +517,8 @@ func test_r6_saves() -> void:
 	raise(rogue, 6)
 	rogue.take_talent(&"fan_of_knives")
 	var data: Dictionary = _through_json(sim.to_save())
-	assert_eq(SaveChecks.whole(data["version"]), 12, "version 12")
-	assert_eq(Simulation.SAVE_VERSION, 12)
+	assert_eq(SaveChecks.whole(data["version"]), 13, "version 13")
+	assert_eq(Simulation.SAVE_VERSION, 13)
 	var artifacts: Array = data["artifacts"]
 	assert_eq(artifacts, [String(RECRUIT_CLASS)], "the artifact found")
 	var bench: Array = data["bench"]
@@ -544,19 +544,14 @@ func test_r6_saves() -> void:
 	assert_eq(loaded.party.artifacts, [RECRUIT_CLASS] as Array[StringName], "the artifact")
 	assert_eq(_through_json(loaded.to_save()), data, "a round trip keeps it all")
 
-	# A version 11 save has no bench and no artifacts.
+	# A new colony's save has an empty bench and no artifact found.
 	var old: Dictionary = _through_json(Simulation.new(3).to_save())
-	old["version"] = 11
-	old.erase("bench")
-	old.erase("artifacts")
-	var upgraded: Dictionary = RosterSave.upgrade_11_to_12(old.duplicate(true))
-	assert_eq(SaveChecks.whole(upgraded["version"]), 12, "brought to 12")
-	var empty_bench: Array = upgraded["bench"]
-	var none_found: Array = upgraded["artifacts"]
+	var empty_bench: Array = old["bench"]
+	var none_found: Array = old["artifacts"]
 	assert_eq(empty_bench, [], "an empty bench")
 	assert_eq(none_found, [], "no artifact")
 	var from_old: Simulation = Simulation.from_save(old)
-	assert_not_null(from_old, "a version 11 save loads: %s" % Simulation.save_problems(old))
+	assert_not_null(from_old, "a new colony's save loads: %s" % Simulation.save_problems(old))
 	if from_old != null:
 		assert_true(from_old.party.bench.is_empty(), "with an empty bench")
 		assert_true(from_old.party.artifacts.is_empty(), "and no artifact found")

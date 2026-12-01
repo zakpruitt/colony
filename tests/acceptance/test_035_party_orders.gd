@@ -343,21 +343,6 @@ func test_r4_saved() -> void:
 	assert_eq(bold_loaded.expedition.pace, BOLD, "Bold comes back")
 	assert_eq(bold_loaded.expedition.guardian_order, CHALLENGE, "with Challenge")
 
-	# The previous version loads with the defaults.
-	var old: Dictionary = data.duplicate(true)
-	old["version"] = 4
-	old.erase("pace")
-	old.erase("guardian_order")
-	assert_eq(Simulation.save_problems(old).size(), 0, "version 4 is fine: %s" % [old])
-	var upgraded: Dictionary = Simulation.upgrade_save(old)
-	var upgraded_version: int = upgraded["version"]
-	assert_eq(upgraded_version, Simulation.SAVE_VERSION, "through the upgrade steps")
-	var old_loaded: Simulation = Simulation.from_save(old)
-	assert_not_null(old_loaded, "version 4 loads")
-	if old_loaded != null:
-		assert_eq(old_loaded.expedition.pace, STEADY, "with Steady")
-		assert_eq(old_loaded.expedition.guardian_order, CHALLENGE, "and Challenge")
-
 	# Bad values are refused by name.
 	for field: String in ["pace", "guardian_order"]:
 		for bad_value: Variant in [null, 1, "fast", "Steady", true, [], {}]:

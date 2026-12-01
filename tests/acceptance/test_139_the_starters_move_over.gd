@@ -206,7 +206,6 @@ func _check_names_whole(main: Main, hero: Hero, room: Vector2i) -> void:
 func test_r3_the_paths_are_gone() -> void:
 	var wanted: Array[StringName] = []
 	for class_id: StringName in Content.hero_class_ids():
-		assert_null(Content.talent_tree(class_id), "the %s has no talent tree" % class_id)
 		var def: HeroClassDef = Content.hero_class(class_id)
 		assert_eq(def.abilities.size(), HeroClassDef.ABILITIES, "the %s has four" % class_id)
 		wanted.append_array(def.abilities)
@@ -410,7 +409,7 @@ func test_r4_worth_having_cleric() -> void:
 ## The party with a [param class_id] holding the nodes the spender takes at the party's level wins
 ## the fight at least 3 times of 5.
 func _check_worth(class_id: StringName) -> void:
-	var seconds: Array[float] = _path_win_seconds(class_id, 0)
+	var seconds: Array[float] = _path_win_seconds(class_id)
 	var spent: int = AbilityTree.points_at(PATH_PARTY_LEVEL)
 	gut.p(
 		(
@@ -436,7 +435,7 @@ func test_r4_the_bare_party_loses() -> void:
 			hero.talents(), _spent_nodes(hero), "the %s's build is the spender's" % hero.class_id
 		)
 		assert_eq(hero.talents().size(), 13, "13 nodes")
-	var bare: int = _path_wins(&"", -1)
+	var bare: int = _path_wins(&"")
 	gut.p("the bare party: %d of %d" % [bare, PATH_SEEDS])
 	assert_eq(bare, 0, "the bare party never beats the %s in 90 s" % PATH_FIGHT)
 
@@ -704,7 +703,7 @@ func test_r7_no_words_of_paths() -> void:
 		assert_eq(shown.title, named, "the window's title")
 		for label: Label in _shown_labels(shown):
 			said.append(label.text)
-		said.append(HeroTalentsTab.title(hero))
+		said.append(HeroAbilitiesTab.title(hero))
 		said.append(RosterCard.tip_text(hero))
 		shown.close()
 	for line: String in said:

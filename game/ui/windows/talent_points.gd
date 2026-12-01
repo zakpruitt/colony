@@ -1,8 +1,7 @@
 class_name TalentPoints
 extends RefCounted
-## What every hero window's Talents tab has, whichever tree it shows ([HeroTalentsTab] for a
-## class with paths, [HeroAbilitiesTab] for one with four abilities): the top row and the paragon
-## medallions under the tree, and the question the top row asks.
+## What a hero window's Talents tab ([HeroAbilitiesTab]) has besides its four columns: the top row
+## and the paragon medallions under the columns, and the question the top row asks.
 ##
 ## The top row holds the unspent talent points in large letters ([code]2 points to spend[/code]),
 ## or the level that brings the next ([code]Next point at level 6[/code]), with the
@@ -92,7 +91,7 @@ func build_paragon(y: float) -> void:
 ## Puts the medallions' band at [param y] on the tab: the paragon points' line beside them.
 func place_paragon(y: float) -> void:
 	_paragon_y = y
-	paragon_label.position = Vector2(0, y + floorf((TalentNode.SLOT.y - UiText.LINE_HEIGHT) / 2.0))
+	paragon_label.position = Vector2(0, y + floorf((AbilityNode.SLOT.y - UiText.LINE_HEIGHT) / 2.0))
 	for cell: ParagonCell in paragon_cells:
 		cell.position = Vector2(cell.position.x, y)
 
@@ -153,19 +152,15 @@ static func most_points(class_def: HeroClassDef) -> int:
 	return TalentRules.points_at(class_def, last_paying_level(class_def))
 
 
-## The level that earns a hero of [param class_def] its last talent point; paragon points come
-## after it.
-static func last_paying_level(class_def: HeroClassDef) -> int:
-	if not class_def.abilities.is_empty():
-		return AbilityTree.last_paying_level()
-	return Hero.TALENT_POINTS * Hero.TALENT_EVERY
+## The level that earns a hero of any class ([param _class_def]) its last talent point; paragon
+## points come after it.
+static func last_paying_level(_class_def: HeroClassDef) -> int:
+	return AbilityTree.last_paying_level()
 
 
 ## The first level above [param hero]'s that earns it a talent point, while any is still to come.
 static func next_paying_level(hero: Hero) -> int:
-	if not hero.def().abilities.is_empty():
-		return AbilityTree.next_paying_level(hero.level)
-	return (TalentRules.talent_points_at(hero.level) + 1) * Hero.TALENT_EVERY
+	return AbilityTree.next_paying_level(hero.level)
 
 
 ## The top row for [param hero]: the points line ([param text], the palette colour

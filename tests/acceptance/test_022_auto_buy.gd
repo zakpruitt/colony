@@ -184,22 +184,7 @@ func test_r4_saved() -> void:
 		if loaded != null:
 			assert_eq(loaded.auto_buy, enabled, "round trip of %s" % enabled)
 
-	# A version 2 save loads with auto-buy off, through the upgrade step.
 	var current: Dictionary = _through_json(Simulation.new(SEED).to_save())
-	var old: Dictionary = current.duplicate(true)
-	old["version"] = 2
-	old.erase("auto_buy")
-	var upgraded: Dictionary = Simulation.upgrade_save(old)
-	var upgraded_version: int = upgraded["version"]
-	assert_eq(upgraded_version, Simulation.SAVE_VERSION, "through the upgrade steps")
-	var added: Variant = upgraded.get("auto_buy")
-	assert_eq(typeof(added), TYPE_BOOL, "the step adds the switch")
-	assert_eq(str(added), "false", "off")
-	var from_old: Simulation = Simulation.from_save(old)
-	assert_not_null(from_old, "version 2 loads: %s" % Simulation.save_problems(old))
-	if from_old != null:
-		assert_false(from_old.auto_buy, "off")
-
 	# A value that is not true or false is refused by name.
 	for bad_value: Variant in [1, 0, "true", null, [], 1.0]:
 		var bad: Dictionary = current.duplicate(true)

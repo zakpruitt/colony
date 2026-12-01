@@ -322,7 +322,7 @@ func test_r5_fresh_start() -> void:
 
 
 func test_r6_saves() -> void:
-	assert_eq(Simulation.SAVE_VERSION, 12)
+	assert_eq(Simulation.SAVE_VERSION, 13)
 	var sim := Simulation.new(SEED)
 	var mage: Hero = sim.party.heroes[2]
 	var cleric: Hero = sim.party.heroes[3]
@@ -346,7 +346,7 @@ func test_r6_saves() -> void:
 	assert_eq(mage.talents(), order, "taken in that order")
 	var data: Dictionary = sim.to_save()
 	var version: int = data["version"]
-	assert_eq(version, 12, "saved at version 12")
+	assert_eq(version, 13, "saved at version 13")
 	var saved_talents: Array = data["heroes"][2]["talents"]
 	assert_eq(saved_talents, _strings(order), "the order")
 	var back: Simulation = Simulation.from_save(_through_json(data))

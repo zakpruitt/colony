@@ -43,7 +43,7 @@ var strike_tick: int = -1
 var ready_tick: int = 0
 
 ## What this fighter does beyond its strike, in the order that breaks a tie between actions ready
-## as long as each other: a hero's talents, the highest tier first; empty for a monster.
+## as long as each other: a hero's loadout, in its class's order; empty for a monster.
 var abilities: Array[AbilityDef] = []
 ## Set by the battle: the action being wound up, or null for an ordinary strike.
 var pending_action: AbilityDef = null

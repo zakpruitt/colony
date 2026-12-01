@@ -389,7 +389,7 @@ func test_r7_every_colour_is_todays() -> void:
 		var talents: HeroWindow = hud.hero_windows.window_of(heroes[1].id)
 		_assert_colour(talents.points.points_label, &"steel", "%s: no points" % what)
 		var skills: HeroWindow = hud.hero_windows.window_of(heroes[2].id)
-		_assert_colour(skills.skills.cards[0].name_label, TalentNode.DIM, "%s: to come" % what)
+		_assert_colour(skills.skills.cards[0].name_label, HeroSkillsTab.DIM, "%s: to come" % what)
 		# A hero down, a point to spend and a microskill learned.
 		heroes[0].health = 0
 		raise(heroes[1], 2)

@@ -473,7 +473,7 @@ func test_r6_skills() -> void:
 					)
 					assert_eq(
 						card.name_label.get_theme_color(&"font_color"),
-						Palette.color(TalentNode.DIM),
+						Palette.color(HeroSkillsTab.DIM),
 						"%s: dimmed" % named
 					)
 		_click_frame(main, hero)

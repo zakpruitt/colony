@@ -9,8 +9,8 @@ extends RefCounted
 const TICKS_PER_SECOND: int = 10
 ## The length of one tick in microseconds of game time.
 const TICK_USEC: int = 1_000_000 / TICKS_PER_SECOND
-## The format of [method to_save]. Raising it means adding a step to [method upgrade_save].
-const SAVE_VERSION: int = 12
+## The format of [method to_save]. A save of any other version is refused.
+const SAVE_VERSION: int = 13
 ## Auto-buy buys at most one upgrade per this many seconds of game time.
 const AUTO_BUY_SECONDS: float = 1.0
 ## A fresh start costs this much gold per level of the hero.
@@ -373,31 +373,30 @@ static func from_save(
 ) -> Simulation:
 	if not save_problems(data).is_empty():
 		return null
-	var current: Dictionary = upgrade_save(data)
-	var sim := Simulation.new(SaveChecks.whole(current["seed"]), shape)
-	sim._tick = SaveChecks.whole(current["tick"])
-	sim.party.gold = SaveChecks.whole(current["gold"])
-	var ranks: Dictionary = current["upgrades"]
+	var sim := Simulation.new(SaveChecks.whole(data["seed"]), shape)
+	sim._tick = SaveChecks.whole(data["tick"])
+	sim.party.gold = SaveChecks.whole(data["gold"])
+	var ranks: Dictionary = data["upgrades"]
 	for key: Variant in ranks:
 		var id_text: String = key
 		sim.upgrades.set_rank(StringName(id_text), SaveChecks.whole(ranks[key]))
-	RosterSave.read(sim, current)
-	var auto_push: bool = current["auto_push"]
-	var stable: int = SaveChecks.whole(current["last_stable_depth"])
-	var deepest: int = SaveChecks.whole(current["deepest_depth"])
-	var target: int = SaveChecks.whole(current["target_depth"])
-	AreaSave.read(sim, current)
-	ResourceSave.read(sim, current)
+	RosterSave.read(sim, data)
+	var auto_push: bool = data["auto_push"]
+	var stable: int = SaveChecks.whole(data["last_stable_depth"])
+	var deepest: int = SaveChecks.whole(data["deepest_depth"])
+	var target: int = SaveChecks.whole(data["target_depth"])
+	AreaSave.read(sim, data)
+	ResourceSave.read(sim, data)
 	Arrival.from_save(sim.expedition, sim._tick, stable, deepest, target, auto_push)
-	var auto_buy_on: bool = current["auto_buy"]
+	var auto_buy_on: bool = data["auto_buy"]
 	sim._auto_buy = auto_buy_on
-	var pace_text: String = current["pace"]
-	var order_text: String = current["guardian_order"]
+	var pace_text: String = data["pace"]
+	var order_text: String = data["guardian_order"]
 	sim.expedition.pace = PartyOrders.PACE_SAVED.find(pace_text) as Expedition.Pace
 	sim.expedition.guardian_order = (
 		PartyOrders.GUARDIAN_SAVED.find(order_text) as Expedition.GuardianOrder
 	)
-	var side_text: String = current["side_paths"]
+	var side_text: String = data["side_paths"]
 	sim.expedition.side_paths = (
 		PartyOrders.SIDE_PATHS_SAVED.find(side_text) as Expedition.SidePaths
 	)
@@ -411,111 +410,36 @@ static func save_problems(data: Dictionary) -> PackedStringArray:
 	if not SaveChecks.is_whole(data.get("version")):
 		problems.append("version: missing or not a whole number")
 		return problems
-	var current: Dictionary = upgrade_save(data)
-	var version: int = SaveChecks.whole(current.get("version"))
+	var version: int = SaveChecks.whole(data.get("version"))
 	if version != SAVE_VERSION:
-		problems.append("version: unknown version %d" % version)
+		problems.append("version: version %d, not %d" % [version, SAVE_VERSION])
 		return problems
-	if not SaveChecks.is_whole(current.get("seed")):
+	if not SaveChecks.is_whole(data.get("seed")):
 		problems.append("seed: missing or not a whole number")
-	SaveChecks.check_whole(problems, current, "tick", 0)
-	SaveChecks.check_whole(problems, current, "gold", 0)
+	SaveChecks.check_whole(problems, data, "tick", 0)
+	SaveChecks.check_whole(problems, data, "gold", 0)
 	for field: String in ["last_stable_depth", "deepest_depth", "target_depth"]:
-		SaveChecks.check_whole(problems, current, field, 1)
-	if typeof(current.get("auto_push")) != TYPE_BOOL:
+		SaveChecks.check_whole(problems, data, field, 1)
+	if typeof(data.get("auto_push")) != TYPE_BOOL:
 		problems.append("auto_push: missing or not true or false")
-	if typeof(current.get("auto_buy")) != TYPE_BOOL:
+	if typeof(data.get("auto_buy")) != TYPE_BOOL:
 		problems.append("auto_buy: missing or not true or false")
-	_check_name(problems, current, "pace", PartyOrders.PACE_SAVED)
-	_check_name(problems, current, "guardian_order", PartyOrders.GUARDIAN_SAVED)
-	_check_name(problems, current, "side_paths", PartyOrders.SIDE_PATHS_SAVED)
-	RosterSave.check(problems, current)
-	var stable: Variant = current.get("last_stable_depth")
-	var deepest: Variant = current.get("deepest_depth")
+	_check_name(problems, data, "pace", PartyOrders.PACE_SAVED)
+	_check_name(problems, data, "guardian_order", PartyOrders.GUARDIAN_SAVED)
+	_check_name(problems, data, "side_paths", PartyOrders.SIDE_PATHS_SAVED)
+	RosterSave.check(problems, data)
+	var stable: Variant = data.get("last_stable_depth")
+	var deepest: Variant = data.get("deepest_depth")
 	if (
 		SaveChecks.is_whole(stable)
 		and SaveChecks.is_whole(deepest)
 		and SaveChecks.whole(stable) > SaveChecks.whole(deepest)
 	):
 		problems.append("last_stable_depth: deeper than deepest_depth")
-	_check_upgrades(problems, current.get("upgrades"))
-	AreaSave.check(problems, current)
-	ResourceSave.check(problems, current)
+	_check_upgrades(problems, data.get("upgrades"))
+	AreaSave.check(problems, data)
+	ResourceSave.check(problems, data)
 	return problems
-
-
-## [param data] brought forward to [constant SAVE_VERSION], one version step at a
-## time, as a copy. Data of an unknown or unreadable version comes back unchanged
-## for [method save_problems] to refuse. A later format adds a step here.
-static func upgrade_save(data: Dictionary) -> Dictionary:
-	var current: Dictionary = data.duplicate(true)
-	if not SaveChecks.is_whole(current.get("version")):
-		return current
-	# Each step turns version n into n + 1.
-	if SaveChecks.whole(current["version"]) == 1:
-		current = _save_1_to_2(current)
-	if SaveChecks.whole(current["version"]) == 2:
-		current = _save_2_to_3(current)
-	if SaveChecks.whole(current["version"]) == 3:
-		current = _save_3_to_4(current)
-	if SaveChecks.whole(current["version"]) == 4:
-		current = _save_4_to_5(current)
-	if SaveChecks.whole(current["version"]) == 5:
-		current = AreaSave.upgrade_5_to_6(current)
-	if SaveChecks.whole(current["version"]) == 6:
-		current = TalentSave.upgrade_6_to_7(current)
-	if SaveChecks.whole(current["version"]) == 7:
-		current = ResourceSave.upgrade_7_to_8(current)
-	if SaveChecks.whole(current["version"]) == 8:
-		current = _save_8_to_9(current)
-	if SaveChecks.whole(current["version"]) == 9:
-		current = TalentSave.upgrade_9_to_10(current)
-	if SaveChecks.whole(current["version"]) == 10:
-		current = TalentSave.upgrade_10_to_11(current)
-	if SaveChecks.whole(current["version"]) == 11:
-		current = RosterSave.upgrade_11_to_12(current)
-	return current
-
-
-## Version 1 had no upgrades: version 2 adds them, every rank 0.
-static func _save_1_to_2(data: Dictionary) -> Dictionary:
-	data["version"] = 2
-	data["upgrades"] = {}
-	return data
-
-
-## Version 2 had no auto-buy: version 3 adds the switch, off.
-static func _save_2_to_3(data: Dictionary) -> Dictionary:
-	data["version"] = 3
-	data["auto_buy"] = false
-	return data
-
-
-## Version 3 had no hero training: version 4 gives each saved hero its training, every rank 0.
-## A hero that is not a dictionary is left for [method save_problems] to refuse.
-static func _save_3_to_4(data: Dictionary) -> Dictionary:
-	data["version"] = 4
-	var heroes: Variant = data.get("heroes")
-	if heroes is Array:
-		for saved: Variant in heroes as Array:
-			if saved is Dictionary:
-				(saved as Dictionary)["training"] = {}
-	return data
-
-
-## Version 4 had no orders: version 5 adds them at their defaults, Steady and Challenge.
-static func _save_4_to_5(data: Dictionary) -> Dictionary:
-	data["version"] = 5
-	data["pace"] = PartyOrders.PACE_SAVED[Expedition.Pace.STEADY]
-	data["guardian_order"] = PartyOrders.GUARDIAN_SAVED[Expedition.GuardianOrder.CHALLENGE]
-	return data
-
-
-## Version 8 had no side path order: version 9 adds it at its default, Explore.
-static func _save_8_to_9(data: Dictionary) -> Dictionary:
-	data["version"] = 9
-	data["side_paths"] = PartyOrders.SIDE_PATHS_SAVED[Expedition.SidePaths.EXPLORE]
-	return data
 
 
 ## Adds a problem unless [param data][[param field]] is one of [param names], naming the field.

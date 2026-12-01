@@ -271,8 +271,8 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 
-## The frame's tooltip, as [method HeroWindows.frame_tip] builds it: the class and its path, the
-## hero's statuses with the seconds each has left, then what a click does.
+## The frame's tooltip, as [method HeroWindows.frame_tip] builds it: the hero's statuses with the
+## seconds each has left, then what a click does.
 func tip() -> String:
 	var tally: TallyWindow = _hud.tally if _hud != null else null
 	var line: String = tally.status_line(hero_id) if tally != null and not _dead else ""

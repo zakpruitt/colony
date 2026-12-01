@@ -1,6 +1,6 @@
 class_name AreaSave
 extends RefCounted
-## The areas in the save (from save version 6), kept apart from [Simulation] so its file stays
+## The areas in the save, kept apart from [Simulation] so its file stays
 ## a readable size.
 ##
 ## [code]area[/code] is the area the party is in (or heading to); its safe, furthest and target
@@ -50,22 +50,6 @@ static func read(sim: Simulation, data: Dictionary) -> void:
 	sim.expedition.travel.restore(sim.expedition, StringName(area_text), open, others)
 
 
-## Version 5 had no areas: version 6 puts the party in the first area, with its depths as that
-## area's stages, and opens each area whose way in lies above the deepest depth reached.
-static func upgrade_5_to_6(data: Dictionary) -> Dictionary:
-	data["version"] = 6
-	data["area"] = String(AreaTravel.first_area())
-	data["areas"] = {}
-	var deepest: int = SaveChecks.whole(data.get("deepest_depth"))
-	var open: Array = []
-	for id: StringName in Content.area_ids():
-		var way_in: int = _way_in(id)
-		if way_in == 0 or deepest > way_in:
-			open.append(String(id))
-	data["open_areas"] = open
-	return data
-
-
 ## Adds a problem for each thing wrong with the areas in [param data], naming the field.
 static func check(problems: PackedStringArray, data: Dictionary) -> void:
 	var open: Variant = data.get("open_areas")
@@ -112,17 +96,3 @@ static func _is_area(value: Variant) -> bool:
 	if typeof(value) != TYPE_STRING and typeof(value) != TYPE_STRING_NAME:
 		return false
 	return Content.area(StringName(str(value))) != null
-
-
-## The furthest depth a version 5 save must have passed for area [param id] to be open: the
-## guardian stages of the areas on the way to it, added up; 0 for an area opened by none.
-static func _way_in(id: StringName) -> int:
-	var total: int = 0
-	var def: AreaDef = Content.area(id)
-	var seen: int = 0
-	while def != null and def.opened_by != &"" and seen < Content.area_ids().size():
-		def = Content.area(def.opened_by)
-		if def != null:
-			total += def.guardian_stage
-		seen += 1
-	return total
