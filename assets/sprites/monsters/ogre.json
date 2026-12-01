@@ -1,1 +1,1 @@
-{"category": "monster_large", "width": 32, "height": 32, "pivot": [16, 31], "parts": ["body", "head", "arm", "weapon"], "part_pivots": {"head": [21, 13], "arm": [15, 13], "weapon": [21, 20]}}
+{"category": "monster_large", "width": 60, "height": 53, "pivot": [25, 52], "parts": ["body", "head_r", "head_l", "club", "arm_r"], "part_pivots": {"head_r": [12, 26], "head_l": [25, 26], "club": [28, 29], "arm_r": [5, 29]}, "palette": "deepglow", "eyes": {"head_r": [[12, 20], [13, 20], [12, 21], [13, 21]], "head_l": [[22, 20], [23, 20], [27, 20], [28, 20]]}}
