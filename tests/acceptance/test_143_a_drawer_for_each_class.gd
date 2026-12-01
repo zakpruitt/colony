@@ -438,6 +438,13 @@ func test_r7_cinder_cleave() -> void:
 	assert_eq(_acts(&"scorch").size(), 0, "the scorch is gone by 3 s")
 	_show_for(1.0)
 	assert_eq(_drawer().acts().size() + _drawer().sparks(), 0, "all gone by 4 s")
+	var struck: CharacterSprite = _world.character(_monster_id(1))
+	_drawer()._struck(_knights(SimEvent.Kind.HIT, &"", _monster_id(1), -1, 5), CLEAVE)
+	var flying: Dictionary[Vector2i, Color] = await _drawing()
+	assert_false(flying.is_empty(), "the sparks are drawn")
+	for place: Vector2i in flying:
+		assert_eq(place.x, roundi(struck.position.x), "they begin at the struck fighter's x")
+	_drawer().clear()
 	_hold([AbilityTree.node_of(CLEAVE, &"wide_arc")])
 	_use(CLEAVE, 0)
 	var wide: Array[ClassDrawer.Act] = _acts(&"cleave")
@@ -478,18 +485,26 @@ func test_r8_its_later_cuts_and_the_scorched_floor() -> void:
 	var tone: DeepglowTone = Deepglow.of_class(&"knight")
 	assert_lt(_on_floor(before, tone.hot, scorch), _on_floor(after, tone.hot, scorch), "it flares")
 	assert_gt(_on_floor(after, tone.hot, scorch), 4, "hot on the floor at the landing")
+	var elsewhere: int = _on_floor(after, tone.hot, scorch, false)
+	assert_eq(elsewhere, 0, "the scorch itself flares, nothing hot beside it")
 	_show_for(4.0)
 	assert_true(_drawer().acts().has(scorch), "it lasts while the patch does, ticks apart")
 	_frame(life + 1)
 	assert_false(_drawer().acts().has(scorch), "and goes with it")
 
 
-## How many pixels of [param colour] [param drawn] has on the floor rows of [param scorch].
-func _on_floor(drawn: Dictionary[Vector2i, Color], colour: Color, scorch: ClassDrawer.Act) -> int:
+## How many pixels of [param colour] [param drawn] has on the floor rows of [param scorch],
+## within its span (or, without [param within], outside it).
+func _on_floor(
+	drawn: Dictionary[Vector2i, Color], colour: Color, scorch: ClassDrawer.Act, within: bool = true
+) -> int:
 	var count: int = 0
+	var left: int = roundi(scorch.at.x - scorch.reach)
+	var right: int = roundi(scorch.at.x + scorch.reach)
 	for place: Vector2i in drawn:
 		var row: int = place.y - roundi(scorch.at.y)
-		if drawn[place] == colour and (row == -1 or row == 0):
+		var inside: bool = place.x >= left and place.x < right
+		if drawn[place] == colour and (row == -1 or row == 0) and inside == within:
 			count += 1
 	return count
 

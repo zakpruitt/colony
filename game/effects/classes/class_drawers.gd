@@ -30,6 +30,8 @@ var _world: World
 var _credit: AbilityCredit
 var _layout: LaterLayout
 var _drawers: Dictionary[StringName, ClassDrawer] = {}
+## The same drawers in a list, gone through each frame and event without making one.
+var _list: Array[ClassDrawer] = []
 ## The drawer of each ability taken.
 var _taking: Dictionary[StringName, ClassDrawer] = {}
 ## Per hero id: the nodes it held as the fight began, and the abilities as it held them then.
@@ -72,12 +74,13 @@ func put(made: ClassDrawer) -> void:
 	if old != null:
 		old.queue_free()
 		_drawers.erase(made.class_id())
+		_list.erase(old)
 	_place(made)
 
 
 ## Moves every drawer on by [param delta] real seconds; with [param catching_up], clears them.
 func advance(delta: float, catching_up: bool) -> void:
-	for each: ClassDrawer in _drawers.values():
+	for each: ClassDrawer in _list:
 		each.advance(delta, catching_up)
 
 
@@ -87,8 +90,9 @@ func _place(made: ClassDrawer) -> void:
 	if _world.effects_layer != null:
 		_world.move_child(made, _world.effects_layer.get_index())
 	_drawers[made.class_id()] = made
+	_list.append(made)
 	_taking.clear()
-	for each: ClassDrawer in _drawers.values():
+	for each: ClassDrawer in _list:
 		for ability_id: StringName in each.abilities():
 			_taking[ability_id] = each
 
@@ -118,7 +122,7 @@ func _on_sim_event(event: SimEvent) -> void:
 			for hero: Hero in _world.simulation.party.heroes:
 				_taken[hero.id] = hero.talents()
 		SimEvent.Kind.ENCOUNTER_ENDED:
-			for each: ClassDrawer in _drawers.values():
+			for each: ClassDrawer in _list:
 				each.fight_over()
 		SimEvent.Kind.PARTY_WIPED:
 			_clear()
@@ -166,10 +170,10 @@ func _held_by(id: int, ability_id: StringName) -> AbilityDef:
 
 
 func _lose(id: int) -> void:
-	for each: ClassDrawer in _drawers.values():
+	for each: ClassDrawer in _list:
 		each.lost(id)
 
 
 func _clear() -> void:
-	for each: ClassDrawer in _drawers.values():
+	for each: ClassDrawer in _list:
 		each.clear()

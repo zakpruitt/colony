@@ -413,7 +413,8 @@ func _see_spell(ability_id: StringName, hero_id: int) -> void:
 		return
 	if _world.class_drawers.takes(ability_id):
 		# Drawn by its class drawer (spec 143), not as a kind of spell.
-		var drawer: ClassDrawer = _world.class_drawers.drawer(&"knight")
+		var class_id: StringName = _sim.party.hero(hero_id).class_id
+		var drawer: ClassDrawer = _world.class_drawers.drawer(class_id)
 		assert_gt(drawer.drawn(ability_id), 0, "%s is drawn by its class" % ability_id)
 		assert_eq(_spells().particles(kind).size(), 0, "%s shows no %s" % [ability_id, kind])
 		return

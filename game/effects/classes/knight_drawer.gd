@@ -8,8 +8,8 @@ extends ClassDrawer
 ## its dim and thinning from the tail, embers lifting off it; sparks fly from whoever it struck,
 ## and the floor under it is scorched for [constant SCORCH_LIFE], or with Scorched Floor for as
 ## long as the patch lasts. Backswing and Third Cut each land as a crescent swept the other way,
-## [constant BACK_SHARE] of the size; each landing of Scorched Floor flares its patch hot with a
-## few embers.
+## [constant BACK_SHARE] of the size; each landing of Scorched Floor flares the scorch hot with
+## a few embers.
 
 const CLEAVE: StringName = &"cinder_cleave"
 ## Game seconds a cut hangs, and the floor under it stays scorched.
@@ -32,10 +32,9 @@ const EMBERS: float = 16.0
 ## Sparks from each fighter a cut strikes.
 const STRUCK_SPARKS: int = 16
 ## The scorch: its middle ahead of the Knight and its half width, as shares of the cut's reach;
-## the share of its life it stays lit before it dims, and when it starts blinking out.
+## the share of its life when it starts blinking out.
 const SCORCH_AHEAD: float = 0.85
 const SCORCH_HALF: float = 0.6
-const SCORCH_LIT: float = 0.1
 const SCORCH_GOING: float = 0.6
 ## A landing of Scorched Floor: its seconds hot, and the embers it throws.
 const FLARE_LIFE: float = 0.3
@@ -43,6 +42,17 @@ const FLARE_EMBERS: int = 5
 
 ## The augments of Cinder Cleave whose later landings it draws, by the effect they add.
 var _later: Dictionary[AbilityEffect, StringName] = {}
+## The colours of the sparks from a fighter struck, made once.
+var _struck_colours: Array[Color] = []
+## The cut being drawn: the share of its life gone and the floor's pixel row, read by the one
+## colour callable [member _cut_paint].
+var _cut_share: float = 0.0
+var _cut_floor: int = 0
+var _cut_paint: Callable
+
+
+func _init() -> void:
+	_cut_paint = _cut_colour
 
 
 func class_id() -> StringName:
@@ -82,8 +92,12 @@ func _landed(event: SimEvent, effect: AbilityEffect) -> void:
 			_place_cut(back, toward)
 			back.facing = -toward
 		&"scorched_floor":
+			var scorch: Act = _scorch_of(event.source_id)
+			if scorch == null:
+				return
 			var flare: Act = begin(&"flare", event, FLARE_LIFE)
-			flare.reach = maxf(event.radius, 0.5) * World.TILE
+			flare.at = scorch.at
+			flare.reach = scorch.reach
 			for i: int in FLARE_EMBERS:
 				var x: float = flare.at.x + _rng.randf_range(-flare.reach, flare.reach)
 				var rise := Vector2(_rng.randf_range(-6.0, 6.0), _rng.randf_range(-40.0, -20.0))
@@ -104,7 +118,9 @@ func _struck(event: SimEvent, _ability_id: StringName) -> void:
 		away = signf(struck.position.x - user.position.x)
 	var height: float = SpriteBounds.canvas_height(struck) * CombatEffects.IMPACT_HEIGHT
 	var impact: Vector2 = struck.position - Vector2(0.0, roundf(height))
-	var colours: Array[Color] = [Color.WHITE, tone().hot, tone().colour, tone().colour]
+	if _struck_colours.is_empty():
+		_struck_colours.assign([Color.WHITE, tone().hot, tone().colour, tone().colour])
+	var colours: Array[Color] = _struck_colours
 	for i: int in STRUCK_SPARKS:
 		var angle: float = -PI * _rng.randf_range(0.08, 0.92)
 		var speed: float = _rng.randf_range(60.0, 210.0)
@@ -135,9 +151,10 @@ func _draw_act(act: Act) -> void:
 		&"cleave", &"backswing":
 			var outer: float = act.reach
 			var inner: float = maxf(outer - CUT_BAND, 1.0)
-			var share: float = clampf(act.age / act.life, 0.0, 1.0)
-			var colour: Callable = cut_colour.bind(share, roundi(act.from.y))
-			px_crescent(act.at, inner, outer, CUT_FROM * act.facing, CUT_TO * act.facing, colour)
+			_cut_share = clampf(act.age / act.life, 0.0, 1.0)
+			_cut_floor = roundi(act.from.y)
+			var sweep: float = act.facing
+			px_crescent(act.at, inner, outer, CUT_FROM * sweep, CUT_TO * sweep, _cut_paint)
 		&"scorch":
 			_draw_scorch(act)
 		&"flare":
@@ -147,11 +164,13 @@ func _draw_act(act: Act) -> void:
 
 
 ## The colour of a cut's pixel [param along] its sweep (0 its tail, 1 its leading edge) and
-## [param across] its band (0 inside, 1 outside), at [param place], with [param share] of its life
-## gone, over the floor at pixel row [param floor_y]: white at its fresh lead, cooling to hot, the
-## class colour and its dim as it ages, thin at the tail and eaten from it; none on the floor.
-func cut_colour(along: float, across: float, place: Vector2i, share: float, floor_y: int) -> Color:
-	if along < share or across < (1.0 - along) * 0.8 or place.y >= floor_y:
+## [param across] its band (0 inside, 1 outside), at [param place], for the cut being drawn
+## ([member _cut_share] of its life gone, over the floor at row [member _cut_floor]): white at its
+## fresh lead, cooling to hot, the class colour and its dim as it ages, thin at the tail and
+## eaten from it; none on the floor.
+func _cut_colour(along: float, across: float, place: Vector2i) -> Color:
+	var share: float = _cut_share
+	if along < share or across < (1.0 - along) * 0.8 or place.y >= _cut_floor:
 		return NONE
 	var heat: float = along - share * 1.3
 	if heat > 0.82 and across > 0.4:
@@ -173,19 +192,20 @@ func _place_cut(act: Act, toward: float) -> void:
 	)
 
 
-## Draws a scorch: a two-pixel line on the floor, lit as it is laid, then dim, its pixels
-## blinking out one by one as it goes. One that lasts as long as a patch stays whole until then.
+## Draws a scorch: a dim two-pixel line on the floor, its pixels blinking out one by one as it
+## goes. One that lasts as long as a patch stays whole until then.
 func _draw_scorch(act: Act) -> void:
 	var share: float = act.age / act.life if act.end_tick < 0 else 0.0
-	var colour: Color = tone().colour if act.age < act.life * SCORCH_LIT else tone().dim
+	var colour: Color = tone().dim
 	var going: float = clampf((share - SCORCH_GOING) / (1.0 - SCORCH_GOING), 0.0, 1.0)
 	var y: int = roundi(act.at.y)
 	var left: int = roundi(act.at.x - act.reach)
 	var right: int = roundi(act.at.x + act.reach)
 	for x: int in range(left, right):
-		for row: int in [y - 1, y]:
-			if _blink(act.salt, x, row) >= going:
-				px(Vector2(x, row), colour)
+		if _blink(act.salt, x, y - 1) >= going:
+			px(Vector2(x, y - 1), colour)
+		if _blink(act.salt, x, y) >= going:
+			px(Vector2(x, y), colour)
 
 
 ## A steady share in [0, 1) for pixel ([param x], [param y]) of an act of [param salt]: the order
@@ -202,6 +222,15 @@ static func _towards(degrees: float) -> Vector2:
 
 func _ember() -> Color:
 	return tone().hot if _rng.randf() < 0.5 else tone().colour
+
+
+## The newest scorch of fighter [param id] that lasts as long as a patch, or null.
+func _scorch_of(id: int) -> Act:
+	var found: Act = null
+	for act: Act in _acts:
+		if act.look == &"scorch" and act.source == id and act.end_tick >= 0:
+			found = act
+	return found
 
 
 ## The effect of Scorched Floor among [param ability]'s, as its user holds it, or null.

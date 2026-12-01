@@ -376,7 +376,8 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
   in `_used` (or `_started`, `_landed`, `_struck`) and draw them in `_draw_act` by their `look`. The Knight's
   Cinder Cleave is the first: a crescent from behind the head to the floor ahead, white-hot at its leading
   edge and cooling from the tail through hot, the class colour and its dim over 0.8 s, embers lifting off
-  it, sixteen sparks from each fighter it strikes, and a dim two-pixel scorch on the floor for 3 s.
+  it, sixteen sparks from each fighter it strikes, and a dim two-pixel scorch on the floor for 3 s
+  (with Scorched Floor, as long as the patch, flaring hot along its length at each landing).
 
 ## UI
 
