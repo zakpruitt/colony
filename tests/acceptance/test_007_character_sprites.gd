@@ -126,7 +126,7 @@ func test_r1_nine_sheets_exist_with_parts() -> void:
 		&"spider": "monster_small",
 		&"ogre": "monster_large",
 	}
-	var humanoids: Array = HEROES + [&"skeleton", &"ogre"]
+	var humanoids: Array = HEROES + [&"skeleton"]
 	for id: StringName in expected:
 		var character: CharacterSprite = _hero(id) if HEROES.has(id) else _monster(id)
 		var sheet: PixelSheet = _sheet_of(id)
@@ -480,7 +480,7 @@ func test_r9_death_hides_and_signals_once() -> void:
 
 func test_r10_parts_return_to_rest() -> void:
 	for id: StringName in [
-		&"knight", &"mage", &"skeleton", &"fire_imp", &"crystal_beetle", &"ogre"
+		&"knight", &"mage", &"skeleton", &"fire_imp", &"crystal_beetle", &"ghoul"
 	]:
 		var sheet: PixelSheet = _sheet_of(id)
 		for sequence: int in 4:

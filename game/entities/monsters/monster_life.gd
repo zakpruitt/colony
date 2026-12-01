@@ -69,9 +69,11 @@ var _frames: Array = []
 ## Its parts in a fixed order, and their names.
 var _order: Array[Sprite2D] = []
 var _order_keys: Array[StringName] = []
-## The cancelled wind-up's pose it eases back from, and the seconds since it was cancelled.
+## The pose it eases from (a cancelled wind-up's, or the one a new wind-up broke into), the
+## seconds since, and over how many it eases.
 var _from: MonsterBody
 var _settling: float = -1.0
+var _settle_over: float = CharacterSprite.SETTLE_TIME
 var _cave: PackedColorArray = []
 var _fill: Color = Color.BLACK
 var _stalled: bool = false
@@ -137,10 +139,18 @@ func blinking() -> bool:
 	return _shut
 
 
-## Begins a wind-up of [param windup] real seconds: the blow lands at its end.
+## Begins a wind-up of [param windup] real seconds: the blow lands at its end. One that breaks
+## into an attack still under way (its way home, most often) eases from the pose it interrupts
+## over the rig's settle time, or over the wind-up when that is shorter, so the blow is still the
+## script's own pose.
 func attack(windup: float) -> void:
+	var under_way: bool = _attack != Attack.NONE or _settling >= 0.0
 	_attack = Attack.WINDUP
 	_windup = maxf(windup, 0.0)
+	if under_way and _windup > 0.0:
+		_from = body.copy()
+		_settling = 0.0
+		_settle_over = minf(CharacterSprite.SETTLE_TIME, _windup)
 	_since = 0.0
 	_after = 0.0
 	_update_u()
@@ -152,6 +162,7 @@ func cancel() -> void:
 	if _attack == Attack.WINDUP:
 		_from = body.copy()
 		_settling = 0.0
+		_settle_over = CharacterSprite.SETTLE_TIME
 	_attack = Attack.NONE
 	_landing = false
 	_update_u()
@@ -219,9 +230,9 @@ func advance(delta: float, still: bool) -> void:
 	poses += 1
 	if _settling >= 0.0:
 		_settling += delta
-		var share: float = smoothstep(0.0, 1.0, _settling / CharacterSprite.SETTLE_TIME)
+		var share: float = smoothstep(0.0, 1.0, _settling / _settle_over)
 		body.ease_from(_from, share)
-		if _settling >= CharacterSprite.SETTLE_TIME:
+		if _settling >= _settle_over:
 			_settling = -1.0
 			_from = null
 	if _landing:

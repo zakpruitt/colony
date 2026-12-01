@@ -905,3 +905,17 @@ every monster's move, with the mock-up's line numbers, are
 - A dead monster's script is not asked to draw, and sheds nothing, while its figure topples (its
   `MonsterLife` sees to it, for every scripted monster): a thread, a drip or a bubble would hang where the
   figure was while it falls.
+
+The Claypits:
+
+- **The mud golem** (`mud_golem_moves.gd`) maps its clock to land at 2.05, so its slam is lowest and
+  furthest forward at the blow; its chest disc pulses in the area's hot colour and grows through the slam,
+  and its small wave runs from 14 pixels ahead of its feet.
+- **The clay hound** (`clay_hound_moves.gd`) maps its clock to land at 2.04; its blow is its bite, the
+  jaws closing in mid-air, before it lands. Its frame is 1 as it bows and lands, 2 in the leap.
+- **The ogre** (`ogre_moves.gd`) maps its clock to land at 2.08, the club's end lowest at the blow; the
+  mock-up's white flash where the club strikes is a hot disc, and its crystal's pulse is its rim going hot
+  past nine tenths.
+- **The Clay Colossus** (`clay_colossus_moves.gd`) maps its clock to land at 2.05; it stomps in place, its
+  arms overhead at the top of the wind-up, and its kiln's flames grow through it. The sparks off its kiln
+  and shoulders rise, so they are shed as motes. The mock-up's white is the area's hot colour in all four.

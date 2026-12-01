@@ -516,6 +516,21 @@ func test_r5_ordinary_fighting_has_more_bounce() -> void:
 		var monster: CharacterSprite = CharacterSprite.for_monster(monster_id)
 		add_child_autofree(monster)
 		monster.set_process(false)
+		if monster_id == &"clay_colossus":
+			# The Colossus stomps where it stands (test_150): up 3 in its wind-up, down at the blow.
+			monster.advance(FRAME)
+			var standing: float = _rig(monster).position.y
+			var stomped: Array[float] = [INF]
+			monster.struck.connect(func() -> void: stomped[0] = _rig(monster).position.y)
+			monster.play_attack(0.3, false)
+			var top: float = standing
+			for i: int in 60:
+				monster.advance(FRAME)
+				if stomped[0] == INF:
+					top = minf(top, _rig(monster).position.y)
+			assert_lte(top, standing - 3.0, "the clay_colossus rises in its wind-up")
+			assert_almost_eq(stomped[0], standing, 0.1, "and is down on the floor at the blow")
+			continue
 		if monster.monster != null:
 			# Moved by its own script (test_144): still further toward its target at the blow.
 			# The spider hangs over the floor and drops onto its target: further down.

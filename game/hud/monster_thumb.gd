@@ -47,7 +47,9 @@ func _init(id: StringName) -> void:
 		return
 	if _sheet.size.y > MOST:
 		_scale = 0.5
-	size = Vector2(_sheet.size) * _scale
+	# The control is whole pixels so it stands on whole pixels; the sheet inside it is drawn at
+	# its true scale, standing on its bottom edge.
+	size = (Vector2(_sheet.size) * _scale).ceil()
 
 
 ## The monster's name, as the map's tooltip says it: [code]Mud Golem[/code].
@@ -58,8 +60,10 @@ func display_name() -> String:
 
 func _draw() -> void:
 	if _sheet != null:
+		var drawn: Vector2 = Vector2(_sheet.size) * _scale
+		var box := Rect2(Vector2(0.0, size.y - drawn.y), drawn)
 		for part: String in MonsterFrames.shown(_sheet.part_names, 0):
-			draw_texture_rect(_sheet.part(StringName(part)), Rect2(Vector2.ZERO, size), false)
+			draw_texture_rect(_sheet.part(StringName(part)), box, false)
 	if not beaten:
 		return
 	var at := Vector2(size.x - 7.0, 0.0)

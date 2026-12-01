@@ -47,6 +47,7 @@ Copy `specs/TEMPLATE.md` to `specs/NNN-slug/spec.md` (next free number) and add 
   A spec that adds a saved field must fence in `tests/unit/test_save_progress.gd` (its round trip lists
   every field a loaded hero saves), and one that changes what a hero may take must fence in
   `game/dev/showcase_moments.gd` (its talent moment takes a node): spec 110 had to touch both.
+  A spec that brings in a monster sheet has its lane run `test --only=test_058` (the area map's thumbs).
 - **Open questions** is where disagreements wait. A spec with one is not ready.
 
 ## Approval

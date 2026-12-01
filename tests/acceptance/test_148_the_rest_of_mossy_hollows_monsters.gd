@@ -122,8 +122,12 @@ func test_r2_each_has_a_script_and_no_other_changed() -> void:
 		var sprite: CharacterSprite = autofree(CharacterSprite.for_monster(id))
 		assert_not_null(sprite.monster, "%s moves by it" % id)
 	for id: StringName in Content.monster_ids():
-		if not SCRIPTED.has(id):
-			assert_null(MonsterMoves.of(id), "%s has none" % id)
+		var sheet: PixelSheet = PixelSheet.load_sheet("%s/%s.png" % [MONSTERS, id])
+		var deepglow: bool = sheet != null and sheet.palette == PixelSheet.DEEPGLOW
+		if MonsterMoves.of(id) != null:
+			assert_true(deepglow, "%s has a script and a Deepglow sheet" % id)
+		else:
+			assert_false(deepglow, "%s has no script and no Deepglow sheet" % id)
 	assert_eq(skeleton_print(), SKELETON_ON_DEV, "a skeleton moves as on dev")
 
 
