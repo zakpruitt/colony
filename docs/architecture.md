@@ -123,8 +123,11 @@ The picture is drawn in two layers, each in its own pixels.
   placed anew each frame through its part's posed transform; a loose one keeps its place in the
   sprite's parent's pixels (divided by the sprite's scale), so it stays in the world as the hero moves.
   All are whole pixels of that grid, drawn through the inverse of the sprite's transform as the ribbon
-  is, kept at or above the row the hero stands on, and drawn with a material of their own lit from the
-  ribbon's lower threshold (`HeroMaterial.wear(look, kind, true)`). Nothing starts while the hero is
+  is. A fixed piece is kept at or above the row the hero stands on; a loose one at or above the row it
+  stood on as the piece started, so a hero climbing on leaves it where it fell. They draw with a
+  material of their own lit from the ribbon's lower threshold (`HeroMaterial.wear(look, kind, true)`);
+  the sprite hands it the figure's tint and glow as they change (never the flash) and the extras take
+  the Mirror's fade. Nothing starts while the hero is
   fallen, hidden or flashing; while `World.catching_up()` every piece is cleared. It asks for a redraw
   only when its pixels or the sprite's place changed. It is no `Sprite2D` and no passing effect: nothing
   a hero's size decides sees it, and it never touches `World.effects_layer` or `World.fx`.
