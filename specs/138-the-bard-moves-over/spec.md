@@ -1,9 +1,9 @@
 # 138 — The Bard moves over: four abilities, a tree each
 
-- **Status:** in-progress (provisional)
+- **Status:** landed (provisional)
 - **Milestone:** M10
 - **Depends on:** 136
-- **Pull request:** —
+- **Pull request:** [#138](https://github.com/zakpruitt/colony/pull/138)
 
 ## Intent
 
