@@ -877,20 +877,6 @@ static func _status_row(
 	return row
 
 
-## A row of an ability's table of effects: a heal of [param multiplier] of the healing power
-## landing [param lands], with its delay, repeats and the seconds between them.
-static func _heal_row(
-	lands: AbilityEffect.Lands,
-	multiplier: float,
-	delay: float = 0.0,
-	repeats: int = 1,
-	every: float = 0.0
-) -> Dictionary:
-	var row: Dictionary = _damage_row(lands, multiplier, 0.0, delay, repeats, every)
-	row["does"] = AbilityEffect.Does.HEAL
-	return row
-
-
 ## Each of [param four] lands in [param events] of a fight, and each effect that repeats lands its
 ## every repeat for each laying of it that had time to, counted by its own index in
 ## [param hero]'s ability as it holds it (an augment's repeats apart from the ability's own);

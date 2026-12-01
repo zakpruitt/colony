@@ -103,6 +103,20 @@ func _doctor_main(sim: Simulation, room: Vector2i = ROOM_LARGE) -> Main:
 	return main
 
 
+## A row of an ability's table of effects: a heal of [param multiplier] of the healing power
+## landing [param lands], with its delay, repeats and the seconds between them.
+static func _heal_row(
+	lands: AbilityEffect.Lands,
+	multiplier: float,
+	delay: float = 0.0,
+	repeats: int = 1,
+	every: float = 0.0
+) -> Dictionary:
+	var row: Dictionary = _damage_row(lands, multiplier, 0.0, delay, repeats, every)
+	row["does"] = AbilityEffect.Does.HEAL
+	return row
+
+
 ## The first table, a row an ability: its aim, cooldown, wind-up and its effects.
 static func _ability_table() -> Dictionary:
 	return {

@@ -889,7 +889,7 @@ hanging over the target that drops at its blow), drawn by `WitchDoctorEffects`
 (`game/effects/witch_doctor_effects.gd`), which `SpellEffects` hands the four kinds, each frame and
 its clearing to. All four are in `SpellEffects.RINGLESS`. The showcase's `witch_doctor_actions` is a
 moment of four abilities, the Witch Doctor standing in for the Mage as any `RANGED` class does. The
-tests of the classes of four share `ColonyTest._damage_row`, `_heal_row`, `_status_row`,
+tests of the classes of four share `ColonyTest._damage_row`, `_status_row`, `_most_of_a_laying`,
 `_check_repeats` and `_check_help_line`.
 
 **Which effect a later landing is** (`LaterLayout`, `game/effects/later_layout.gd`). An
