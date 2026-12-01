@@ -1,9 +1,9 @@
 # 142 — Caves in their area's colours
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 121, 122, 131
-- **Pull request:** —
+- **Pull request:** [#144](https://github.com/zakpruitt/colony/pull/144)
 
 ## Intent
 
