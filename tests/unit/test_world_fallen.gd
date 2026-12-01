@@ -88,7 +88,7 @@ func test_bodies_are_their_opaque_pixels_either_side_of_the_feet() -> void:
 	var king: CharacterSprite = CharacterSprite.for_monster(&"slime_king")
 	var knight: CharacterSprite = CharacterSprite.for_hero(&"knight")
 	var body: Rect2 = SpriteBounds.body_rect(king, Vector2(800, 192))
-	assert_eq(body.size.x, 64.0, "the Slime King's body is its 64 pixels across")
+	assert_eq(body.size.x, 44.0, "the Slime King's body is twice its wider side, 22 pixels")
 	assert_eq(body.get_center().x, 800.0, "centred on its feet")
 	assert_eq(body.end.y, 192.0 + World.FEET_LIFT.y + 1.0, "standing on them")
 	assert_lt(SpriteBounds.half_width(knight), 16.0, "a hero is narrower than its 32-pixel canvas")

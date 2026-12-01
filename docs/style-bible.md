@@ -839,4 +839,16 @@ are still the rig's, and a travelling monster on the floor still hops each step;
 
 The slime (`slime_moves.gd`) and the cave bat (`cave_bat_moves.gd`) are the worked examples; the notes on
 every monster's move, with the mock-up's line numbers, are
-`specs/144-monsters-that-move-by-their-own-script/NOTES.md`.
+`specs/144-monsters-that-move-by-their-own-script/NOTES.md`. The rest of Mossy Hollow:
+
+- **The spider** (`spider_moves.gd`) hangs 16 pixels up on a thread drawn from its back to the ceiling over
+  its column as the room is drawn (`MonsterBody.ceiling`, which its `MonsterLife` asks the `LabyrinthView`
+  for), never longer than 96 pixels: one dim pixel wide, with a pale bead every 7 pixels, the beads sliding
+  down it, from the ceiling toward the spider, 20 pixels a second, as the card has them (the mock-up's code
+  moves them the other way). Its bob fades as it drops, so it lands on the floor at the blow.
+- **The goblin** (`goblin_moves.gd`) maps its clock as the slime does, so its stab is furthest at the blow.
+- **The Slime King** (`slime_king_moves.gd`) maps its clock as the slime does, landing at 2.15; its crown and
+  sunken coins are the area's light, and so are the motes off its crown that the mock-up draws in gold.
+- A dead monster's script is not asked to draw, and sheds nothing, while its figure topples (its
+  `MonsterLife` sees to it, for every scripted monster): a thread, a drip or a bubble would hang where the
+  figure was while it falls.

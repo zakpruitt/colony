@@ -518,10 +518,12 @@ func test_r5_ordinary_fighting_has_more_bounce() -> void:
 		monster.set_process(false)
 		if monster.monster != null:
 			# Moved by its own script (test_144): still further toward its target at the blow.
+			# The spider hangs over the floor and drops onto its target: further down.
 			monster.advance(FRAME)
-			var rest: float = _rig(monster).position.x
+			var axis: int = 1 if monster_id == &"spider" else 0
+			var rest: float = _rig(monster).position[axis]
 			var at_blow: Array[float] = [rest]
-			monster.struck.connect(func() -> void: at_blow[0] = _rig(monster).position.x)
+			monster.struck.connect(func() -> void: at_blow[0] = _rig(monster).position[axis])
 			_swing(monster, false)
 			assert_gt(at_blow[0], rest + 3.0, "the %s is further toward its target" % monster_id)
 			continue

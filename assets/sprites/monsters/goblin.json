@@ -1,1 +1,1 @@
-{"category": "monster_small", "width": 24, "height": 24, "pivot": [12, 23], "parts": ["body", "head", "arm", "weapon"], "part_pivots": {"head": [12, 12], "arm": [14, 13], "weapon": [17, 16]}}
+{"category": "monster_small", "width": 30, "height": 26, "pivot": [14, 25], "parts": ["body", "head", "arm"], "part_pivots": {"head": [14, 15], "arm": [17, 19]}, "palette": "deepglow", "eyes": {"head": [[14, 12], [17, 12]]}}

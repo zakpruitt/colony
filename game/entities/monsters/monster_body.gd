@@ -16,6 +16,10 @@ var attacking: bool = false
 ## The area it stands in, and that area's light.
 var area: StringName = &""
 var light: DeepglowTone
+## Set by its [MonsterLife] for a script that hangs from it (the spider's): how many pixels above
+## its feet the ceiling over it is, as its room is drawn; INF where it stands in no room a [World]
+## shows.
+var ceiling: float = INF
 ## Written by a script; reset before each pose. A shift in pixels, a lean in degrees (positive tips
 ## the top forward) and a squash, all about the feet; and the drawn frame shown.
 var shift: Vector2 = Vector2.ZERO

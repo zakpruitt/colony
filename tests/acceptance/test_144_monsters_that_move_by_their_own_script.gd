@@ -7,9 +7,9 @@ const SPEC_SHEETS: String = "res://specs/144-monsters-that-move-by-their-own-scr
 const MONSTERS: String = "res://assets/sprites/monsters"
 const AREA: StringName = &"mossy_hollow"
 const FRAME: float = 1.0 / 60.0
-## What the goblin's parts and rig add up to through an idle, a walk and an attack, as on dev, each
-## number to a hundredth so every platform prints the same.
-const GOBLIN_ON_DEV: String = "453119634"
+## What the skeleton's parts and rig add up to through an idle, a walk and an attack, as on dev,
+## each number to a hundredth so every platform prints the same.
+const SKELETON_ON_DEV: String = "4199150972"
 
 
 ## A script that holds one pose and one frame, standing in for a monster's own.
@@ -35,72 +35,11 @@ func before_each() -> void:
 	CharacterSprite._created = 0
 
 
-static func _rig_of(sprite: CharacterSprite) -> Node2D:
-	return sprite.get_node("Mirror/Rig") as Node2D
-
-
-## Where the bottom middle of the pivot pixel stands, after the rig's pose.
-static func _feet_of(sprite: CharacterSprite) -> Vector2:
-	return _rig_of(sprite).transform * Vector2(0.5, 1.0)
-
-
 static func _drawn_part(texture: Texture2D) -> Image:
 	var atlas: AtlasTexture = texture as AtlasTexture
 	var image: Image = SpriteBounds.image_of(atlas.atlas).duplicate() as Image
 	image.convert(Image.FORMAT_RGBA8)
 	return image.get_region(Rect2i(atlas.region))
-
-
-static func _run_for(sprite: CharacterSprite, seconds: float) -> void:
-	for i: int in roundi(seconds / FRAME):
-		sprite.advance(FRAME)
-
-
-## A body for [param id]'s sheet at [param t] and [param u], posed by [param moves].
-static func _posed(moves: MonsterMoves, id: StringName, t: float, u: float) -> MonsterBody:
-	var sheet: PixelSheet = PixelSheet.load_sheet("%s/%s.png" % [MONSTERS, id])
-	var body := MonsterBody.new(null, sheet, moves.hover())
-	body.t = t
-	body.u = u
-	body.attacking = u > 0.0
-	body.area = AREA
-	body.light = Deepglow.of_area(AREA)
-	body.reset()
-	moves.pose(body)
-	return body
-
-
-static func _goblin_print() -> String:
-	CharacterSprite._created = 0
-	var goblin: CharacterSprite = CharacterSprite.for_monster(&"goblin")
-	var found: PackedStringArray = []
-	var steps: Array[Callable] = [
-		func() -> void: pass,
-		goblin.play_walk,
-		func() -> void: goblin.play_attack(0.3, false),
-		goblin.play_idle,
-	]
-	for step: Callable in steps:
-		step.call()
-		for i: int in 40:
-			goblin.advance(FRAME)
-			var rig: Node2D = _rig_of(goblin)
-			found.append(_rounded(rig.transform))
-			for part: Sprite2D in SpriteBounds.parts_of(goblin):
-				var offset := Transform2D(0.0, part.offset)
-				found.append("%s %s %s" % [part.name, _rounded(part.transform), _rounded(offset)])
-	goblin.free()
-	return str(hash(" ".join(found)))
-
-
-## [param transform]'s six numbers to a hundredth, the same text on every platform.
-static func _rounded(transform: Transform2D) -> String:
-	var numbers: PackedStringArray = []
-	for column: Vector2 in [transform.x, transform.y, transform.origin]:
-		for value: float in [column.x, column.y]:
-			var kept: float = snappedf(value, 0.01)
-			numbers.append("%.2f" % (0.0 if absf(kept) < 0.005 else kept))
-	return ",".join(numbers)
 
 
 # --- R1 ------------------------------------------------------------------------
@@ -127,12 +66,12 @@ func test_r2_a_script_moves_its_monster_and_no_other() -> void:
 	for i: int in 50:
 		slime.advance(FRAME)
 		var body: MonsterBody = slime.monster.body
-		posed_alone = posed_alone and _rig_of(slime).transform == body.figure()
+		posed_alone = posed_alone and rig_of(slime).transform == body.figure()
 		posed_alone = posed_alone and sprite_part(slime, &"body").transform == Transform2D.IDENTITY
 	assert_true(posed_alone, "only its script poses the rig; its one part stays at rest")
-	var goblin: CharacterSprite = autofree(CharacterSprite.for_monster(&"goblin"))
-	assert_null(goblin.monster, "the goblin has none")
-	assert_eq(_goblin_print(), GOBLIN_ON_DEV, "the goblin moves as on dev")
+	var skeleton: CharacterSprite = autofree(CharacterSprite.for_monster(&"skeleton"))
+	assert_null(skeleton.monster, "the skeleton has none")
+	assert_eq(skeleton_print(), SKELETON_ON_DEV, "the skeleton moves as on dev")
 
 
 # --- R3 ------------------------------------------------------------------------
@@ -200,9 +139,9 @@ func test_r5_a_pose_and_a_hover() -> void:
 	var held := HeldPose.new()
 	bat.monster.moves = held
 	bat.advance(FRAME)
-	var rig: Node2D = _rig_of(bat)
+	var rig: Node2D = rig_of(bat)
 	var feet: Vector2 = Vector2(0.5, 1.0) + Vector2(3, -3) + Vector2(0, -22)
-	assert_eq(_feet_of(bat), feet, "shifted by whole pixels, floating 22 up")
+	assert_eq(rig_feet(bat), feet, "shifted by whole pixels, floating 22 up")
 	assert_almost_eq(rig.rotation, deg_to_rad(10.0), 0.0001, "leaned")
 	assert_almost_eq(rig.scale, Vector2(1.2, 0.9), Vector2(0.0001, 0.0001), "squashed")
 	var wing: Sprite2D = sprite_part(bat, &"wing")
@@ -243,12 +182,12 @@ func test_r6_bits_and_pieces() -> void:
 	assert_eq(bits.place(0), Vector2(41, 75), "the 33rd ended the first")
 	bits.clear()
 	body.shed(MonsterMoves.Bit.GOO, Vector2(0, -10), Vector2.ZERO, 2.0)
-	_run_for(slime, 1.0)
+	advance_for(slime, 1.0)
 	assert_eq(bits.count(), 1, "the goo is there")
 	if bits.count() > 0:
 		assert_true(bits.stuck(0), "stuck")
 		assert_eq(bits.place(0).y, 80.0, "at the room's floor, the row its feet stand on")
-	_run_for(slime, 1.1)
+	advance_for(slime, 1.1)
 	assert_eq(bits.count(), 0, "and gone when its life is")
 	var light: DeepglowTone = Deepglow.of_area(AREA)
 	var allowed: Array[Color] = [light.colour, light.hot, light.dim, Deepglow.colour(&"fill")]
@@ -259,7 +198,7 @@ func test_r6_bits_and_pieces() -> void:
 		moves.recording = true
 		for step: int in 300:
 			var u: float = 0.0 if step < 100 else 1.2 + (step - 100) * 0.01
-			var posed: MonsterBody = _posed(moves, id, step * 0.02, u)
+			var posed: MonsterBody = posed_monster(moves, id, step * 0.02, u)
 			if absf(u - 2.0) < 0.005:
 				moves.landed(posed)
 			moves.draw(posed, null)
@@ -296,24 +235,24 @@ func test_r7_the_slime() -> void:
 	var moves := SlimeMoves.new()
 	moves.recording = true
 	for t: float in [0.3, 1.1, 2.0]:
-		var idle: MonsterBody = _posed(moves, &"slime", t, 0.0)
+		var idle: MonsterBody = posed_monster(moves, &"slime", t, 0.0)
 		assert_almost_eq(idle.squash.x, 1.0 - 0.07 * sin(5.0 * t), 0.0001, "breathes with 5t")
 		assert_almost_eq(idle.squash.y, 1.0 + 0.08 * sin(5.0 * t), 0.0001, "both ways")
 	var light: DeepglowTone = Deepglow.of_area(AREA)
 	moves.drawn.clear()
-	moves.draw(_posed(moves, &"slime", 0.1, 0.0), null)
+	moves.draw(posed_monster(moves, &"slime", 0.1, 0.0), null)
 	assert_eq(moves.drawn.count(light.hot), 2, "two beads")
 	assert_eq(moves.drawn.count(light.dim), 3 + 2, "three bubbles, and a pixel behind each bead")
 	var slime: CharacterSprite = autofree(CharacterSprite.for_monster(&"slime"))
-	_run_for(slime, 3.0)
+	advance_for(slime, 3.0)
 	assert_gt(slime.monster.bits.count(), 0, "goo falls within 3 s")
 	var top: float = 0.0
 	for step: int in 131:
-		top = minf(top, _posed(moves, &"slime", 0.0, 1.35 + step * 0.005).shift.y)
+		top = minf(top, posed_monster(moves, &"slime", 0.0, 1.35 + step * 0.005).shift.y)
 	assert_almost_eq(top, -11.0, 0.05, "11 up at the top of the hop")
-	var blow: MonsterBody = _posed(moves, &"slime", 0.0, 2.0)
+	var blow: MonsterBody = posed_monster(moves, &"slime", 0.0, 2.0)
 	assert_eq(blow.shift.round(), Vector2(8, 0), "8 forward and on the floor at the blow")
-	var after: MonsterBody = _posed(moves, &"slime", 0.0, 2.06)
+	var after: MonsterBody = posed_monster(moves, &"slime", 0.0, 2.06)
 	assert_lt(after.squash.y, 1.0, "flatter than at rest just after")
 	assert_gt(after.squash.x, 1.0, "and wider")
 	slime.monster.bits.clear()
@@ -337,21 +276,21 @@ func test_r8_the_cave_bat() -> void:
 	moves.recording = true
 	var frames: PackedStringArray = []
 	for step: int in 60:
-		var frame: String = str(_posed(moves, &"cave_bat", step * 0.01, 0.0).frame)
+		var frame: String = str(posed_monster(moves, &"cave_bat", step * 0.01, 0.0).frame)
 		if frames.is_empty() or frames[-1] != frame:
 			frames.append(frame)
 	assert_string_contains(",".join(frames), "0,1,2,1,0", "wings up, level, down, level")
 	var t: float = 0.4
-	var idle: MonsterBody = _posed(moves, &"cave_bat", t, 0.0)
+	var idle: MonsterBody = posed_monster(moves, &"cave_bat", t, 0.0)
 	moves.drawn_at.clear()
 	moves.draw(idle, null)
 	var fang: Vector2 = idle.at_pixel(&"body", CaveBatMoves.FANG)
 	assert_has(Array(moves.drawn_at), fang, "a strand hangs at its fang")
-	var wound: MonsterBody = _posed(moves, &"cave_bat", t, 1.55)
+	var wound: MonsterBody = posed_monster(moves, &"cave_bat", t, 1.55)
 	var rest := Vector2(-4.0 * sin(1.3 * t), 3.0 * sin(3.1 * t))
 	assert_lt(wound.shift.y, rest.y - 4.0, "higher at the end of the wind-up")
 	assert_lt(wound.shift.x, rest.x - 4.0, "and further back")
-	var blow: MonsterBody = _posed(moves, &"cave_bat", t, 2.0)
+	var blow: MonsterBody = posed_monster(moves, &"cave_bat", t, 2.0)
 	var swooped: Vector2 = blow.shift - rest
 	assert_almost_eq(swooped, Vector2(16, 15), Vector2(0.01, 0.01), "16 forward, 15 down")
 	assert_eq(blow.frame, 0, "its wings held up at the top of the swoop")
@@ -375,42 +314,42 @@ func test_r9_hit_dead_stunned_travelling() -> void:
 	var strikes: Array[int] = [0]
 	held.struck.connect(func() -> void: strikes[0] += 1)
 	held.play_attack(0.65, false)
-	_run_for(held, 0.5)
-	assert_lt(_feet_of(held).y, -3.0, "up in its hop when the wind-up is cancelled")
+	advance_for(held, 0.5)
+	assert_lt(rig_feet(held).y, -3.0, "up in its hop when the wind-up is cancelled")
 	held.cancel_attack()
-	var last: Vector2 = _feet_of(held)
+	var last: Vector2 = rig_feet(held)
 	var largest: float = 0.0
 	for i: int in roundi(0.25 / FRAME):
 		held.advance(FRAME)
-		largest = maxf(largest, _feet_of(held).distance_to(last))
-		last = _feet_of(held)
+		largest = maxf(largest, rig_feet(held).distance_to(last))
+		last = rig_feet(held)
 	assert_lte(largest, 3.0, "it eases back, no jump of more than 3 pixels a frame")
-	var idle: MonsterBody = _posed(SlimeMoves.new(), &"slime", held.monster.body.t, 0.0)
+	var idle: MonsterBody = posed_monster(SlimeMoves.new(), &"slime", held.monster.body.t, 0.0)
 	assert_almost_eq(held.monster.body.shift, idle.shift, Vector2(0.01, 0.01), "at idle in 0.25 s")
 	assert_almost_eq(held.monster.body.squash, idle.squash, Vector2(0.01, 0.01), "squash and all")
-	_run_for(held, 1.0)
+	advance_for(held, 1.0)
 	assert_eq(strikes[0], 0, "a cancelled wind-up strikes nothing")
 	assert_lt(own._wave_at, 0.0, "lands nothing")
 	assert_eq(held.monster.bits.count(), 0, "and sheds nothing")
 
 	var slime: CharacterSprite = autofree(CharacterSprite.for_monster(&"slime"))
-	var material: ShaderMaterial = _rig_of(slime).material as ShaderMaterial
+	var material: ShaderMaterial = rig_of(slime).material as ShaderMaterial
 	slime.advance(FRAME)
-	var still: Vector2 = _feet_of(slime)
+	var still: Vector2 = rig_feet(slime)
 	slime.play_hit()
 	slime.advance(0.02)
 	var flash: float = material.get_shader_parameter("flash")
 	assert_eq(flash, 1.0, "a hit flashes it white")
-	assert_lt(_feet_of(slime).x, still.x, "and knocks it back")
-	_run_for(slime, 0.4)
+	assert_lt(rig_feet(slime).x, still.x, "and knocks it back")
+	advance_for(slime, 0.4)
 	slime.held = true
 	var asked: int = slime.monster.poses
-	_run_for(slime, 0.5)
+	advance_for(slime, 0.5)
 	assert_eq(slime.monster.poses, asked, "stunned, its script is not asked")
 	slime.held = false
 	watch_signals(slime)
 	slime.play_death()
-	_run_for(slime, CharacterSprite.DEATH_TIME + 0.1)
+	advance_for(slime, CharacterSprite.DEATH_TIME + 0.1)
 	assert_signal_emitted(slime, "died", "a death plays out")
 	assert_false(slime.visible, "and it is gone")
 	assert_eq(slime.monster.poses, asked, "dead, its script is not asked")
@@ -420,14 +359,14 @@ func test_r9_hit_dead_stunned_travelling() -> void:
 	for i: int in 60:
 		walker.advance(FRAME)
 		var posed: Vector2 = walker.monster.body.figure() * Vector2(0.5, 1.0)
-		lifted = lifted or _feet_of(walker).y < posed.y - 0.5
+		lifted = lifted or rig_feet(walker).y < posed.y - 0.5
 	assert_true(lifted, "a travelling slime's feet leave the floor by the rig's hop")
 	var bat: CharacterSprite = autofree(CharacterSprite.for_monster(&"cave_bat"))
 	bat.play_walk()
 	for i: int in 60:
 		bat.advance(FRAME)
 		assert_eq(
-			_rig_of(bat).transform, bat.monster.body.figure(), "a bat travels by its idle only"
+			rig_of(bat).transform, bat.monster.body.figure(), "a bat travels by its idle only"
 		)
 
 
@@ -550,7 +489,7 @@ func test_r13_still_in_a_stall() -> void:
 	slime.advance(FRAME)
 	assert_eq(slime.monster.bits.count(), 0, "those there go in a stall")
 	slime.monster.body.shed(MonsterMoves.Bit.GOO, Vector2.ZERO, Vector2.ZERO, 5.0)
-	_run_for(slime, 2.0)
+	advance_for(slime, 2.0)
 	assert_eq(slime.monster.bits.count(), 0, "and none begins")
 	_world._catching_up = false
 	var nodes: Array[Node] = slime.find_children("*", "", true, false)
