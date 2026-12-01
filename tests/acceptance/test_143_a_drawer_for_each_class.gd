@@ -328,7 +328,6 @@ func test_r5_nothing_for_stale_events_and_cleared_in_a_stall() -> void:
 		SimEvent.Kind.PARTY_WIPED,
 		SimEvent.Kind.DEPTH_CHANGED,
 		SimEvent.Kind.AREA_CHANGED,
-		SimEvent.Kind.ENCOUNTER_ENDED,
 	]
 	for kind: SimEvent.Kind in clears:
 		_use(CLEAVE, 2)
@@ -359,6 +358,16 @@ func test_r5_nothing_for_stale_events_and_cleared_in_a_stall() -> void:
 	stunned.status = AbilityEffect.Status.STUNNED
 	_hear([stunned])
 	assert_eq(_acts(&"wind", stand).size(), 1, "one stunned after its use keeps it")
+	_hear([_knights(SimEvent.Kind.ABILITY_STARTED, MADE_UP, -2, -1, 8)])
+	_hold(EVERY_NODE)
+	_use(CLEAVE, 1)
+	var cut: ClassDrawer.Act = _acts(&"cleave")[0]
+	var patch: ClassDrawer.Act = _acts(&"scorch")[0]
+	assert_gte(patch.end_tick, 0, "with Scorched Floor the scorch is a patch")
+	_hear([SimEvent.new(SimEvent.Kind.ENCOUNTER_ENDED, _sim.tick, -1, -1, 0, true)])
+	assert_true(_drawer().acts().has(cut), "the cleave that ends a fight is still drawn after it")
+	assert_false(_drawer().acts().has(patch), "a patch is not")
+	assert_eq(_acts(&"wind", stand).size(), 1, "the wind-up's act ends, the one used plays out")
 
 
 # --- R6 ------------------------------------------------------------------------

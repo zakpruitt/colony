@@ -327,6 +327,24 @@ func lost(id: int) -> void:
 	_redraw()
 
 
+## The fight is over: what waited on it ends (an act begun in a wind-up, one that lasts as long as
+## a patch); a cut already begun and the sparks play out.
+func fight_over() -> void:
+	var ending: Array[Act] = []
+	for act: Act in _acts:
+		if act.end_tick >= 0:
+			ending.append(act)
+	for winding: Array in _winding.values():
+		for act: Act in winding:
+			ending.append(act)
+	_winding.clear()
+	if ending.is_empty():
+		return
+	for act: Act in ending:
+		_acts.erase(act)
+	_redraw()
+
+
 ## Fighter [param id] has used an ability: what it began in its wind-up is its use's now.
 func used_by(id: int) -> void:
 	_winding.erase(id)

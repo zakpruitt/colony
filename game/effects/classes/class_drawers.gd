@@ -8,8 +8,9 @@ extends RefCounted
 ## For an ability a drawer takes, and for an event [method World.may_animate] allows, its drawer
 ## is told of the wind-up beginning, the use (the ability as its user holds it, augments and
 ## all), each later landing (its effect, counted as [LaterLayout] counts them) and each blow or
-## heal credited to it. A fight's end, a wipe and a change of stage or area clear every drawer; a
-## fighter that dies or is stunned loses what it began in its wind-up.
+## heal credited to it. A wipe and a change of stage or area clear every drawer; a fight's end
+## ends only what waited on the fight (a wind-up's acts, a patch), so the blow that ends it is
+## seen; a fighter that dies or is stunned loses what it began in its wind-up.
 ## [AbilityEffects], [SpellEffects] and [LaterEffects] ask [method takes] and draw nothing of an
 ## ability a drawer has taken.
 
@@ -116,7 +117,10 @@ func _on_sim_event(event: SimEvent) -> void:
 			_held.clear()
 			for hero: Hero in _world.simulation.party.heroes:
 				_taken[hero.id] = hero.talents()
-		SimEvent.Kind.ENCOUNTER_ENDED, SimEvent.Kind.PARTY_WIPED:
+		SimEvent.Kind.ENCOUNTER_ENDED:
+			for each: ClassDrawer in _drawers.values():
+				each.fight_over()
+		SimEvent.Kind.PARTY_WIPED:
 			_clear()
 		SimEvent.Kind.AREA_CHANGED, SimEvent.Kind.DEPTH_CHANGED:
 			_clear()
