@@ -6,11 +6,10 @@ extends Node
 ## and shatters, a frost burst along the floor, flakes over the enemies, a spark that jumps from
 ## enemy to enemy, a column of light on whoever is healed or blessed, a beam from above, knives in
 ## a fan, flames, a violet puff of shadow, an arrow that flies and splinters, a volley loosed
-## skyward, a beast's streak to its prey, a burst of thorns, a lobbed gadget that bursts in a
-## square, a small sentry that stands by its fighter while its shots fly, a straight beam between
-## brackets and a stream of welding sparks. Fire reads orange, frost pale blue, holy pale gold,
-## shadow violet, arrows pale wood, the beast tawny, thorns green, the Tinker's work cyan, all
-## hard lines and squares, never a ring.
+## skyward, a beast's streak to its prey, a burst of thorns, a lobbed gadget bursting in a square,
+## a sentry standing by its fighter as its shots fly, a beam between brackets and welding sparks.
+## Fire reads orange, frost pale blue, holy pale gold, shadow violet, arrows pale wood, the beast
+## tawny, thorns green, the Tinker's work cyan, all hard lines and squares, never a ring.
 ##
 ## A flying spell leaves its caster in the wind-up's last moments (from ABILITY_STARTED), so it
 ## reaches its target as the wind-up ends; it bursts when ABILITY_USED says the spell landed, on
@@ -77,6 +76,8 @@ const KINDS: Dictionary[StringName, StringName] = {
 const FLIES: Array[StringName] = [&"fireball", &"meteor", &"ice_shard", &"arrow", &"gadget"]
 ## The kinds whose bursts are squares: [AbilityEffects] starts no ring of its own for them.
 const SQUARE: Array[StringName] = [&"gadget", &"sentry", &"scan", &"welder"]
+## The flying kinds whose trails hang where they were dropped instead of drifting up.
+const STILL_TRAILS: Array[StringName] = [&"ice_shard", &"arrow", &"gadget"]
 ## The kinds that show on each fighter the spell reaches, as the events say it does.
 const REACHING: Array[StringName] = [
 	&"blizzard", &"chain_spark", &"flames", &"light_column", &"holy_beam", &"shadow"
@@ -129,25 +130,22 @@ const LATE: float = 0.4
 const VOLLEY_ARROWS: int = 5
 ## Pixels a lobbed gadget rises above the straight line to its target.
 const LOB_HEIGHT: float = 14.0
-## Seconds a sentry stands as it is set down (until its first shot) and again at each shot; pixels
-## it stands in front of its fighter.
+## Seconds a sentry stands as it is set down and again at each shot; pixels it stands ahead.
 const SENTRY_STAND: float = 0.7
 const SENTRY_SHOT_STAND: float = 0.5
 const SENTRY_AHEAD: float = 10.0
-## The sentry's squares, each its place from the floor before it (x toward its target) and colour:
-## a box with a lit eye, two feet and a barrel.
-const SENTRY_CELLS: Array[Array] = [
-	[Vector2(-2, -5), &"steel"],
-	[Vector2(0, -5), &"silver"],
-	[Vector2(2, -5), &"steel"],
-	[Vector2(-2, -3), &"steel"],
-	[Vector2(0, -3), &"cyan"],
-	[Vector2(2, -3), &"steel"],
-	[Vector2(-2, -1), &"slate"],
-	[Vector2(2, -1), &"slate"],
-	[Vector2(4, -4), &"steel"],
-	[Vector2(6, -4), &"steel"],
+## The sentry in two-pixel squares from the floor before it, its barrel toward its target: a
+## box with a lit eye and two feet, each letter a colour of [constant SENTRY_INKS].
+const SENTRY_ROWS: PackedStringArray = ["tst  ", "tcttt", "l l  "]
+const SENTRY_INKS: Dictionary[String, StringName] = {
+	"t": &"steel", "s": &"silver", "c": &"cyan", "l": &"slate"
+}
+## The scan's four corner brackets round its target's chest: each its tip and a square along each
+## side, as seen from the top left corner.
+const SCAN_CORNERS: Array[Vector2] = [
+	Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)
 ]
+const SCAN_BRACKET: Array[Vector2] = [Vector2(6, 8), Vector2(4, 8), Vector2(6, 6)]
 
 var _world: World
 var _simulation: Simulation
@@ -442,7 +440,7 @@ func _trail(flight: Flight, at: Vector2) -> void:
 		bit.color = Palette.color(color_name)
 		bit.size = 3 if flight.kind == &"meteor" else 2
 		bit.life = _rng.randf_range(0.12, 0.22)
-		if not flight.kind in [&"ice_shard", &"arrow", &"gadget"]:
+		if not flight.kind in STILL_TRAILS:
 			bit.velocity = Vector2(_rng.randf_range(-8.0, 8.0), _rng.randf_range(-24.0, -8.0))
 		bit.start(flight.trail_from.lerp(at, float(i + 1) / (count + 1)))
 		flight.bits.append(bit)
@@ -629,11 +627,11 @@ func _thorn_burst(id: int) -> void:
 		bit.start(feet + Vector2(side * 4.0, 0))
 
 
-## A later landing of one fighter's ability on a single fighter: a sentry's shot (the sentry
-## standing again for it) or a welder's sparks.
+## A later landing of one fighter's ability on a single enemy: a sentry's shot (the sentry
+## standing again for it) or a welder's sparks. One on its own side (Patch Up) shows nothing here.
 func _landed_later(event: SimEvent) -> void:
 	var user: CharacterSprite = _world.character(event.source_id)
-	if user == null:
+	if user == null or not _on_foes(event):
 		return
 	var at := Vector2(event.x * World.TILE, user.position.y - AIM_HEIGHT)
 	match KINDS.get(event.ability_id, &""):
@@ -643,6 +641,18 @@ func _landed_later(event: SimEvent) -> void:
 			_flash(&"sentry", at + Vector2(0, 6), &"white", 3)
 		&"welder":
 			_sparks(&"welder", at, 5)
+
+
+## Whether the effect [param event] tells of lands on its user's enemies, read from the user's own
+## augmented copy of the ability (an augment's effects are not in the stored one).
+func _on_foes(event: SimEvent) -> bool:
+	var battle: Battle = _simulation.expedition.battle
+	var c: Combatant = battle.combatant(event.source_id) if battle != null else null
+	for ability: AbilityDef in c.abilities if c != null else []:
+		if ability.id == event.ability_id and event.target_id < ability.effects.size():
+			var lands: AbilityEffect.Lands = ability.effects[event.target_id].lands
+			return lands != AbilityEffect.Lands.SELF and lands != AbilityEffect.Lands.ALLIES
+	return false
 
 
 ## A square burst on fighter [param id]: a square of cyan that grows out from its chest, and a
@@ -686,16 +696,15 @@ func _sentry(id: int, target: int, seconds: float, toward: float = NAN) -> Vecto
 		toward = aim.position.x
 	var facing: float = 1.0 if is_nan(toward) or toward >= user.position.x else -1.0
 	var feet: Vector2 = user.position + Vector2(SENTRY_AHEAD * facing, 0.0)
-	for cell: Array in SENTRY_CELLS:
-		var bit: FxParticle = _particle(&"sentry")
-		if bit == null:
-			break
-		var color_name: StringName = cell[1]
-		var place: Vector2 = cell[0]
-		bit.color = Palette.color(color_name)
-		bit.size = 2
-		bit.life = seconds
-		bit.start(feet + place * Vector2(facing, 1.0))
+	for row: int in SENTRY_ROWS.size():
+		for column: int in SENTRY_ROWS[row].length():
+			var ink: String = SENTRY_ROWS[row][column]
+			var bit: FxParticle = _particle(&"sentry") if ink != " " else null
+			if bit != null:
+				bit.color = Palette.color(SENTRY_INKS[ink])
+				bit.size = 2
+				bit.life = seconds
+				bit.start(feet + Vector2((column * 2 - 2) * facing, row * 2 - 5))
 	return feet + Vector2(7.0 * facing, -4.0)
 
 
@@ -710,17 +719,14 @@ func _scan(from: int, to: int) -> void:
 	var facing: float = signf(at.x - user.position.x) if at.x != user.position.x else 1.0
 	var hand: Vector2 = user.position + Vector2(5.0 * facing, -AIM_HEIGHT)
 	_dashes(&"scan", hand, Vector2(at.x, hand.y), 0.3)
-	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
-		var tip: Vector2 = at + corner * Vector2(6.0, 8.0)
-		for leg: Vector2 in [
-			Vector2.ZERO, Vector2(-corner.x * 2.0, 0), Vector2(0, -corner.y * 2.0)
-		]:
+	for corner: Vector2 in SCAN_CORNERS:
+		for place: Vector2 in SCAN_BRACKET:
 			var bit: FxParticle = _particle(&"scan")
 			if bit == null:
 				return
 			bit.color = Palette.color(&"cyan")
 			bit.life = 0.5
-			bit.start(tip + leg)
+			bit.start(at + corner * place)
 
 
 ## The welder's arc: a hard zig-zag of squares from fighter [param from]'s torch to fighter
