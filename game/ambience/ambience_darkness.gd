@@ -60,7 +60,7 @@ func _init() -> void:
 	add_child(_glow_node)
 	_veil.shader = VEIL
 	_veil.set_shader_parameter(&"steps", float(AmbienceMood.STEPS))
-	_veil.set_shader_parameter(&"ring_power", AmbienceMood.RING_POWER)
+	_veil.set_shader_parameter(&"levels", float(AmbienceMood.LEVELS))
 	_veil.set_shader_parameter(&"tile_size", float(LabyrinthView.TILE))
 	_veil_node.name = "Veil"
 	_veil_node.material = _veil
@@ -80,7 +80,6 @@ func _init() -> void:
 	_set_both(&"levels_per_stratum", float(LabyrinthTiles.LEVELS_PER_STRATUM))
 	var lifts := PackedFloat32Array(AmbienceMood.EARTH_LIFT)
 	_darkness.set_shader_parameter(&"earth_lift", lifts)
-	_darkness.set_shader_parameter(&"ring_power", AmbienceMood.RING_POWER)
 	var tints: Array[Vector4] = []
 	for stratum: int in LabyrinthTiles.STRATA.size():
 		var tint: Color = AmbienceMood.band_glow(stratum)
@@ -91,7 +90,7 @@ func _init() -> void:
 	_darkness.set_shader_parameter(&"daylight_depths", Vector3(depths[0], depths[1], depths[2]))
 	_darkness.set_shader_parameter(&"daylight_levels", Vector3(levels[0], levels[1], levels[2]))
 	_glow.set_shader_parameter(&"strength", GLOW_STRENGTH)
-	_set_both(&"steps", float(AmbienceMood.STEPS))
+	_set_both(&"levels", float(AmbienceMood.LEVELS))
 	_set_both(&"earth_exposure", AmbienceMood.EARTH_EXPOSURE)
 	_set_both(&"tile_size", float(LabyrinthView.TILE))
 
