@@ -606,6 +606,14 @@ func test_r5_each_ability_is_seen() -> void:
 	var on: float = battle.monsters[0].x
 	main.world.sim_event.emit(_effect_landed(sim, bard_id, &"crescendo", 2, on))
 	assert_gt(spells.particles(swell).size(), waves, "the last wave's own landing shows")
+	# Earworm's notes and Bassline's boom are drawn at their own landings.
+	for id: StringName in [&"earworm", &"bassline"]:
+		var drawn_as: StringName = SpellEffects.KINDS.get(id, &"")
+		var had: int = spells.particles(drawn_as).size()
+		var landing: SimEvent = _effect_landed(sim, bard_id, id, 0, on)
+		landing.radius = Content.ability(id).effects[0].radius
+		main.world.sim_event.emit(landing)
+		assert_gt(spells.particles(drawn_as).size(), had, "%s's landing: its %s" % [id, drawn_as])
 
 
 func test_r5_a_last_landing_still_draws() -> void:
@@ -653,6 +661,80 @@ func test_r5_a_last_landing_still_draws() -> void:
 			drawn = spells.particles(kind).size() > before
 			break
 	assert_true(drawn, "the arc that ended the fight was drawn")
+
+
+func test_r5_a_node_taken_mid_fight_changes_no_landing() -> void:
+	_frame_parts = [&"effects", &"hud"]
+	var main: Main = _bard_main(_full_party(BARD))
+	var bard_id: int = main.simulation.party.heroes[MAGE_PLACE].id
+	var began: Array[StringName] = [
+		&"crescendo", &"crescendo.fortissimo", &"crescendo.standing_ovation"
+	]
+	var more: Array[StringName] = began + ([&"crescendo.resonance"] as Array[StringName])
+	var crescendo: AbilityDef = Content.ability(&"crescendo")
+	# Standing Ovation's place as the fight began; Resonance's once it is taken.
+	var index: int = crescendo.effects.size() + crescendo.augments[0].adds.size()
+	var kind: StringName = SpellEffects.KINDS.get(&"crescendo", &"")
+	_check_layout_kept(main, bard_id, began, more, &"crescendo", index, kind)
+
+
+func test_r5_the_tune_keeps_to_its_share() -> void:
+	_frame_parts = [&"effects", &"hud"]
+	var main: Main = _bard_main(_full_party(BARD, 1))  # in the Rogue's place, beside the Mage
+	var sim: Simulation = main.simulation
+	var bard_id: int = -1
+	var mage_id: int = -1
+	for hero: Hero in sim.party.heroes:
+		bard_id = hero.id if hero.class_id == BARD else bard_id
+		mage_id = hero.id if hero.class_id == &"mage" else mage_id
+	assert_gt(mage_id, -1, "a Mage beside the Bard")
+	var fighting: Callable = func() -> bool: return sim.expedition.battle != null
+	assert_true(step_until(sim, fighting, LIMIT_TICKS_5_MIN), "a fight")
+	_frame(main, 0)  # the fight is heard, in a catch-up
+	_frame(main, 0)  # and caught up, so what is told now is drawn
+	var battle: Battle = sim.expedition.battle
+	if battle == null:
+		return
+	var foe: Combatant = battle.monsters[0]
+	var bard: CharacterSprite = main.world.character(bard_id)
+	# The furthest enemy, 10 tiles off, where the staff is longest.
+	var far: float = bard.position.x / World.TILE + 10.0
+	main.world.character(foe.id).position.x = far * World.TILE
+	var singalong: int = -1
+	for ability: AbilityDef in battle.combatant(bard_id).abilities:
+		for i: int in ability.effects.size() if ability.id == &"earworm" else 0:
+			var effect: AbilityEffect = ability.effects[i]
+			if effect.lands == L.AROUND_TARGET and effect.does == AbilityEffect.Does.DAMAGE:
+				singalong = i if singalong < 0 else singalong
+	assert_gt(singalong, 0, "Singalong is held")
+	var used := SimEvent.new(SimEvent.Kind.ABILITY_USED, sim.tick, bard_id, foe.id)
+	used.ability_id = &"earworm"
+	main.world.sim_event.emit(used)
+	var spells: SpellEffects = main.effects.spell_effects
+	var tune: StringName = SpellEffects.KINDS.get(&"earworm", &"")
+	var most: int = spells.particles(tune).size()
+	assert_gt(most, 0, "the staff flows to the far enemy")
+	var tune_effect: AbilityEffect = Content.ability(&"earworm").effects[0]
+	var elapsed: float = 0.0
+	for beat: int in tune_effect.repeats:
+		while elapsed < tune_effect.delay + beat * tune_effect.every - 0.001:
+			_frame(main, 0, 0.05)
+			elapsed += 0.05
+			most = maxi(most, spells.particles(tune).size())
+		var had: int = spells.particles(tune).size()
+		main.world.sim_event.emit(_effect_landed(sim, bard_id, &"earworm", 0, far))
+		var around: SimEvent = _effect_landed(sim, bard_id, &"earworm", singalong, far)
+		around.radius = 1.5
+		main.world.sim_event.emit(around)
+		assert_gt(spells.particles(tune).size(), had, "notes at the tune's landing %d" % beat)
+		most = maxi(most, spells.particles(tune).size())
+		if beat == 0:  # a Mage casts in the same second
+			var cast := SimEvent.new(SimEvent.Kind.ABILITY_USED, sim.tick, mage_id, foe.id)
+			cast.ability_id = &"fireball"
+			main.world.sim_event.emit(cast)
+			var fire: StringName = SpellEffects.KINDS.get(&"fireball", &"")
+			assert_false(spells.particles(fire).is_empty(), "the Mage's fireball draws")
+	assert_lt(most, FxPool.SPELL / 3, "the tune keeps under a third of the spell budget")
 
 
 # --- R6 ------------------------------------------------------------------------

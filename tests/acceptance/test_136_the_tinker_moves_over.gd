@@ -545,22 +545,23 @@ func test_r5_each_ability_is_seen() -> void:
 	assert_gt(mend, 0, "Patch Up is one of Arc Welder's effects")
 	var spells: SpellEffects = main.effects.spell_effects
 	var sparks: int = spells.particles(&"welder").size()
-	main.world.sim_event.emit(_landing(sim, tinker_id, &"arc_welder", mend, fighter.x))
+	main.world.sim_event.emit(_effect_landed(sim, tinker_id, &"arc_welder", mend, fighter.x))
 	assert_eq(spells.particles(&"welder").size(), sparks, "Patch Up's landing: no sparks")
 	var on: float = battle.monsters[0].x
-	main.world.sim_event.emit(_landing(sim, tinker_id, &"arc_welder", 0, on))
+	main.world.sim_event.emit(_effect_landed(sim, tinker_id, &"arc_welder", 0, on))
 	assert_gt(spells.particles(&"welder").size(), sparks, "the weld's own landing sparks")
 
 
-## A later landing of fighter [param source]'s [param ability_id], its effect [param index],
-## at [param x] tiles, told now.
-static func _landing(
-	sim: Simulation, source: int, ability_id: StringName, index: int, x: float
-) -> SimEvent:
-	var event := SimEvent.new(SimEvent.Kind.EFFECT_LANDED, sim.tick, source, index)
-	event.ability_id = ability_id
-	event.x = x
-	return event
+func test_r5_a_node_taken_mid_fight_changes_no_landing() -> void:
+	_frame_parts = [&"effects", &"hud"]
+	var main: Main = _tinker_main(_full_party(TINKER))
+	var tinker_id: int = main.simulation.party.heroes[MAGE_PLACE].id
+	var began: Array[StringName] = [&"arc_welder", &"arc_welder.slag", &"arc_welder.patch_up"]
+	var more: Array[StringName] = began + ([&"arc_welder.long_arc"] as Array[StringName])
+	var welder: AbilityDef = Content.ability(&"arc_welder")
+	# Patch Up's place as the fight began; Slag's once Long Arc is taken before it.
+	var index: int = welder.effects.size() + welder.augments[1].adds.size()
+	_check_layout_kept(main, tinker_id, began, more, &"arc_welder", index, &"welder")
 
 
 func test_r5_a_last_landing_still_draws() -> void:

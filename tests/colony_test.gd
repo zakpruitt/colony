@@ -795,3 +795,38 @@ static func _effect_landed(
 	event.ability_id = ability_id
 	event.x = x
 	return event
+
+
+## Checks that a pending landing of hero [param hero_id]'s [param ability_id] draws by the nodes
+## the fight began with: the hero holds [param began] as a fight begins and the world hears it,
+## then [param more] in the middle of it. Its effect [param index], one that lands on the hero's
+## own side under [param began] and on its enemies under [param more], draws nothing of
+## [param kind]; once a fight begins with [param more] it draws.
+func _check_layout_kept(
+	main: Main,
+	hero_id: int,
+	began: Array[StringName],
+	more: Array[StringName],
+	ability_id: StringName,
+	index: int,
+	kind: StringName
+) -> void:
+	var sim: Simulation = main.simulation
+	var hero: Hero = sim.party.hero(hero_id)
+	hero.set_talents(began)
+	var fighting: Callable = func() -> bool: return sim.expedition.battle != null
+	assert_true(step_until(sim, fighting, LIMIT_TICKS_5_MIN), "a fight")
+	if sim.expedition.battle == null:
+		return
+	main.world.sync(0.0)  # the fight's start is heard, in a catch-up
+	main.world.sync(0.0)  # and the world is caught up, so a landing told now is drawn
+	var x: float = sim.expedition.battle.monsters[0].x
+	hero.set_talents(more)
+	var spells: SpellEffects = main.effects.spell_effects
+	var before: int = spells.particles(kind).size()
+	var what: String = "%s's effect %d" % [ability_id, index]
+	main.world.sim_event.emit(_effect_landed(sim, hero_id, ability_id, index, x))
+	assert_eq(spells.particles(kind).size(), before, "%s: as the fight began, no %s" % [what, kind])
+	main.world.sim_event.emit(SimEvent.new(SimEvent.Kind.ENCOUNTER_STARTED, sim.tick, -1, -1))
+	main.world.sim_event.emit(_effect_landed(sim, hero_id, ability_id, index, x))
+	assert_gt(spells.particles(kind).size(), before, "%s: in a fight begun with more" % what)

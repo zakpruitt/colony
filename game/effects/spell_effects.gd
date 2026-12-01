@@ -140,6 +140,7 @@ const VOLLEY_ARROWS: int = 5
 var _world: World
 var _simulation: Simulation
 var _credit: AbilityCredit
+var _layout: LaterLayout
 var _tinker: TinkerEffects
 var _bard: BardEffects
 ## The spells landing in the tick being heard that show on whom they reach: per
@@ -174,8 +175,9 @@ func setup(world: World, simulation: Simulation, credit: AbilityCredit) -> void:
 	_simulation = simulation
 	_credit = credit
 	_rng.seed = 57
-	_tinker = TinkerEffects.new(world, simulation, _rng)
-	_bard = BardEffects.new(world, simulation)
+	_layout = LaterLayout.new(simulation)
+	_tinker = TinkerEffects.new(world, _layout, _rng)
+	_bard = BardEffects.new(world, _layout)
 	if not _world.sim_event.is_connected(_on_sim_event):
 		_world.sim_event.connect(_on_sim_event)
 
@@ -255,6 +257,8 @@ func _on_sim_event(event: SimEvent) -> void:
 				_ground(event.target_id, false)
 		SimEvent.Kind.DIED:
 			_ground(event.source_id, true)
+		SimEvent.Kind.ENCOUNTER_STARTED:
+			_layout.began()
 		SimEvent.Kind.ENCOUNTER_ENDED:
 			for flight: Flight in _flights.duplicate():
 				_end_flight(flight, true)

@@ -859,9 +859,8 @@ Tinker; `scan`, a straight beam and corner brackets; `welder`, a zig-zag arc). T
 not summoned: it stands again for each of its later landings on one fighter, which `SpellEffects`
 hears as `EFFECT_LANDED` (radius 0) and draws as a shot from it; the welder's are sparks. The
 drawing is `TinkerEffects` (`game/effects/tinker_effects.gd`), which `SpellEffects` hands the four
-kinds to; a later landing shows only when its effect lands on enemies, which it reads from the
-hero's own nodes (the ability's effects, then each held augment's adds, in order), never from the
-fight, already gone when the landing that ends it is heard. These four kinds are `SpellEffects.SQUARE`, for which `AbilityEffects` starts no ring of its own; later landings
+kinds to; a later landing shows only when its effect lands on enemies, which `LaterLayout` (below)
+says from the nodes the hero held as the fight began. These four kinds are `SpellEffects.SQUARE`, for which `AbilityEffects` starts no ring of its own; later landings
 with a radius keep `LaterEffects`' `LaterRing`. The showcase's `tinker_actions` is a moment of four
 abilities, as `ranger_actions` is. Helpers both classes' tests share (`_effect_problems`,
 `_showcase_through`, `_new_burst`) are on `ColonyTest`.
@@ -870,14 +869,21 @@ abilities, as `ranger_actions` is. Helpers both classes' tests share (`_effect_p
 and `bassline`; its talent tree and its fifteen songs are gone (Crescendo's id is kept for a new
 ability). All four strike enemies; its party buffs (haste, might, mending, shields) are augments, shown
 by the status marks every hero already carries. Each has a `SpellEffects` kind in the `song` family
-(`sound_arc`, arcs flying to the target; `swell`, a wave bending round it; `tune`, a staff of three
-wavering lines with a note riding it; `bass`, bars racing along the floor), drawn by `BardEffects`
-(`game/effects/bard_effects.gd`) as `TinkerEffects` draws the Tinker's: each later landing
-(`EFFECT_LANDED`) is drawn from the hero's own nodes, cached on `talents_changed`, and only when the
-effect it is lands on enemies (a struck arc, a wave sized by the effect's place, notes circling the
-head, a boom across the radius). Particles are taken from the spell pool under its budget. The
-showcase's `bard_actions` is a moment of four abilities. A test that tells of a later landing builds
-its event with `ColonyTest._effect_landed`.
+(`sound_arc`, arcs flying to the target; `swell`, a wave bending round it, bigger at each landing;
+`tune`, a short phrase of a wavering staff flowing to it, then notes circling its head; `bass`, bars
+racing along the floor), drawn by `BardEffects` (`game/effects/bard_effects.gd`). A later landing
+(`EFFECT_LANDED`) draws only when its effect hurts enemies. Each look is a small fixed count of
+particles whatever the distance, taken from the spell pool under its budget, and the flights' times
+are read once from the abilities' data. The showcase's `bard_actions` is a moment of four abilities.
+A test that tells of a later landing builds its event with `ColonyTest._effect_landed`.
+
+**Which effect a later landing is** (`LaterLayout`, `game/effects/later_layout.gd`). An
+`EFFECT_LANDED`'s index counts its ability's own effects, then each held augment's adds, in order.
+A fight keeps the abilities its heroes held as it began (`Hero.combatant()` at `_start_battle`), so
+`SpellEffects` keeps one `LaterLayout`, which reads every hero's nodes when it hears
+`ENCOUNTER_STARTED` and answers from them, never from the live battle (gone in the tick the fight
+ends) nor from the nodes now (a point spent mid-fight). `TinkerEffects` and `BardEffects` share it;
+`ColonyTest._check_layout_kept` proves it for each.
 
 ## The roster
 
