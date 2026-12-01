@@ -34,9 +34,11 @@ touches nobody else's file.
   pixels that fly, fall and bounce). A drawer holds at most 24 acts and 160 sparks; one more ends the
   oldest. With nothing live a drawer does not redraw; it redraws once more to clear.
 - **R5.** A drawer starts nothing for an event `World.may_animate` refuses, and when the world is
-  catching up it clears everything at once. A fight's end, a wipe and a change of stage or area clear
-  it. An act whose user has died or been stunned before the use ends.
-- **R6.** An act's clock and a spark's flight run at the game's speed, as the pool's particles do.
+  catching up it clears everything at once. A wipe and a change of stage or area clear it. A fight's
+  end ends only what was waiting on the fight (a wind-up's act, a patch on the floor); a cut already
+  begun plays out, so the blow that kills the last monster is seen. An act whose user has died or
+  been stunned before the use ends.
+- **R6.** An act's clock and a spark's flight run at the game's speed (real seconds times `World.speed`).
 - **R7.** Cinder Cleave, as the sheet has it (`ABIL.knight[0]` and `plus('knight', 1, …)` in the sheet's
   script, and its card's words): at the use a wide crescent is cut in front of the Knight, from behind
   its head down to the floor ahead; it hangs for 0.8 s, white-hot at its leading edge and cooling to
@@ -133,7 +135,7 @@ that extends `ClassDrawer` and takes a made-up ability) stands in where a real o
 | R2 | `test_r2_a_taken_ability_is_drawn_once` | Cinder Cleave used in a fight: no spell particle, no `AbilityEffects` ring, no `LaterEffects` mark or burst for it; its name and move as today. Skyfall in the same fight: its particles and ring as on `dev` |
 | R3 | `test_r3_whole_pixels_in_the_class_colours` | The drawer is beside the effects layer at `EFFECTS_Z` and on the glow layer; every colour it recorded drawing is one of the Knight's three or white, opaque, at whole pixels |
 | R4 | `test_r4_caps_and_a_still_drawer` | A 25th act ends the first, a 161st spark the first; with none live the redraw count stops after one more |
-| R5 | `test_r5_nothing_for_stale_events_and_cleared_in_a_stall` | An old event begins nothing; catching up, a wipe and a change of stage each leave no act or spark; a user stunned in its wind-up leaves none |
+| R5 | `test_r5_nothing_for_stale_events_and_cleared_in_a_stall` | An old event begins nothing; catching up, a wipe and a change of stage each leave no act or spark; a user stunned in its wind-up leaves none; the cleave that ends a fight is still drawn after it, a patch is not |
 | R6 | `test_r6_at_the_games_speed` | At speed 3 an act of 0.9 s is gone after 0.3 s of real time |
 | R7 | `test_r7_cinder_cleave` | At the use: one crescent act in front of the Knight reaching the held radius (wider with Wide Arc), hot at its lead; sparks at each struck fighter; a scorch on the room's floor under it, gone by 3 s; all gone by 4 s |
 | R8 | `test_r8_its_later_cuts_and_the_scorched_floor` | With Backswing and Third Cut held, two more crescents at their landings, smaller and facing the other way; with Scorched Floor, a scorch that lasts the patch's ticks and brightens at each landing |
