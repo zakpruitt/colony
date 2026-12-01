@@ -54,10 +54,9 @@ const MOST: int = 6
 ## shortest vine against it.
 const SHOULDER: float = 0.7
 const SHORTEST: float = 0.75
-## Seconds to grow and to sink; ticks a thornsnare is kept past its last bite's, should it not come.
+## Seconds to grow and to sink.
 const GROW: float = 0.4
 const SINK: float = 0.3
-const SPARE: int = 3
 ## Seconds before a bite its tips start to bloom (the soonest and the latest), and to open.
 const BLOOM_SOONEST: float = 0.5
 const BLOOM_LATEST: float = 0.35
@@ -107,7 +106,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	drawer.keep(held, vines)
 	var last_bite: float = maxf(vines.due.x, vines.due.y)
 	if last_bite >= 0.0:
-		held.end_tick = event.tick + Combatant.seconds_to_ticks(last_bite) + SPARE
+		held.end_tick = event.tick + Combatant.seconds_to_ticks(last_bite) + PAST_LAST
 	else:
 		held.life = GROW + SINK + 1.0
 	var patch: AbilityEffect = RangerLook.patch_of(ability)
@@ -115,7 +114,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 		var briar: ClassDrawer.Act = drawer.begin(&"briar", event, INF)
 		briar.at = held.at
 		briar.reach = maxf(patch.radius, 0.5) * World.TILE
-		briar.end_tick = RangerLook.last_landing(patch, event.tick)
+		briar.end_tick = RangerLook.last_landing(patch, event.tick) + RangerLook.PAST_LAST
 		drawer.keep(briar, _briars(briar))
 
 

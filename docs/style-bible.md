@@ -414,7 +414,7 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
     crosses to the target in under 0.1 s and is eaten from its tail by 0.3 s, a dozen leaves shed along it
     drifting down for 1.5 s; an arrow stays in the target (a dim shaft, a hot head) for 1.5 s, ten sparks
     from each fighter struck. Split Shaft: a second streak and arrow beside the first; Pierce: the streak
-    runs on past the target to its radius; Thorn Burst: thorns stand up from the floor across 2 tiles for
+    runs on past the target to its radius; Thorn Burst: thorns stand up from the floor 2 tiles either side of the target for
     0.65 s; Leaf Whirl: leaves circle low over the floor for the patch's life, hot at each landing.
   - **Skyward Volley:** three streaks go up from the bow into the dark; marks blink on the floor where the
     arrows will come down, two a landing, across the radius held; at each landing its two arrows come down
@@ -431,8 +431,8 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
   - **Thornsnare:** four to six vines climb out of the floor round the target to at most its shoulder over
     0.4 s, wavering; their tips bloom (a hot pixel, a dim cross) a moment before the landing; at it the
     thorns bite inward, short hot lines, and the vines sink over 0.3 s. Spreading Roots stands them across
-    the wider radius; Second Bloom keeps them for a second bite; Briar Patch stands low briars across 3.5
-    tiles for the patch's life, biting at each landing; Healing Blossom opens a bloom over each living ally.
+    the wider radius; Second Bloom keeps them for a second bite; Briar Patch stands low briars 3.5 tiles
+    either side for the patch's life, biting at each landing; Healing Blossom opens a bloom over each living ally.
   - What waits on the fight (marks, vines, the whirl, briars, a patch's shafts) ends with it; a streak, an
     arrow coming down and a claw already begun play out.
 

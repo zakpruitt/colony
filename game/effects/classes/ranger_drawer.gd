@@ -6,10 +6,17 @@ extends ClassDrawer
 ## fighter's bow, heel and middle are, each act's shape, leaves and bursts of sparks.
 ##
 ## A later landing is drawn only if it reached someone, and that is read from the events, not
-## the simulation now (whose fight may be over by the time they are heard): a blow, heal, absorbed
-## blow or status from its user follows it in its tick. So a landing waits until the sync's events
-## are all heard ([method advance]) or the fight ends ([method fight_over]), whichever is first.
-## A fight's end ends what waits on it, but what is under way plays out (an arrow coming down).
+## the simulation now (whose fight may be over by the time they are heard). A battle lands what
+## comes later before any fighter acts in a tick, and tells each landing's EFFECT_LANDED just
+## before what it does; so a landing reached someone if a blow, heal, absorbed blow or status
+## (its own ability's) from its user follows it before anything else begins: another landing, a
+## use, a wind-up, a shot. A blow is not credited to the landing's ability ([AbilityCredit] credits
+## blows only after an ABILITY_USED, which comes later in the tick), so a blow's ability cannot be
+## matched; what cannot be told apart is the user's own shot landing just after a landing that
+## reached no one, on a fighter within the landing's reach. A landing waits until the sync's
+## events are all heard ([method advance]) or the fight ends ([method fight_over]), whichever is
+## first. A fight's end ends what waits on it, but what is under way plays out (an arrow coming
+## down).
 
 ## Where the bow is held, from the feet, toward the Ranger's facing.
 const BOW: Vector2 = Vector2(9, -16)
@@ -24,6 +31,22 @@ const BURST_LONG: float = 0.8
 const BURST_BOUNCE: float = 0.45
 ## What a landing's [member _reached] holds while no one is known to be reached.
 const UNREACHED: int = -1
+## Tiles a fighter reached by a landing may stand past its reach: it moved while the sync's ticks
+## ran, and stands where it is now.
+const REACH_SLACK: float = 1.0
+## How an effect lands that, with no radius, reaches its whole side.
+const WHOLE_SIDE: Array[AbilityEffect.Lands] = [
+	AbilityEffect.Lands.ALLIES, AbilityEffect.Lands.ENEMIES
+]
+## The events that begin something other than the landing before them.
+const OTHER_THINGS: Array[SimEvent.Kind] = [
+	SimEvent.Kind.EFFECT_LANDED,
+	SimEvent.Kind.EFFECT_LAID,
+	SimEvent.Kind.ABILITY_STARTED,
+	SimEvent.Kind.ABILITY_USED,
+	SimEvent.Kind.ATTACK_STARTED,
+	SimEvent.Kind.PROJECTILE_LAUNCHED,
+]
 
 ## Each ability's look, by its id.
 var _looks: Dictionary[StringName, RangerLook] = {}
@@ -37,11 +60,15 @@ var _burst_colours: Array[Color] = []
 var _shapes: Dictionary[Act, RefCounted] = {}
 ## The acts whose shapes are let go, gathered in a list kept for it.
 var _gone: Array[Act] = []
-## The later landings heard in this sync, waiting to be drawn: each event, its effect, and the
-## first fighter its events say it reached ([constant UNREACHED] for none yet).
+## The later landings heard in this sync, waiting to be drawn, the first [member _waiting] of
+## each list (kept, not cleared, from sync to sync): each event, its effect, and the first fighter
+## its events say it reached ([constant UNREACHED] for none yet).
 var _landings: Array[SimEvent] = []
 var _landing_effects: Array[AbilityEffect] = []
 var _reached := PackedInt32Array()
+var _waiting: int = 0
+## The waiting landing whose events are being told now, or -1 once something else has begun.
+var _open: int = -1
 
 
 func _init() -> void:
@@ -107,9 +134,16 @@ func _used(event: SimEvent, ability: AbilityDef) -> void:
 func _landed(event: SimEvent, effect: AbilityEffect) -> void:
 	if _world.character(event.source_id) == null:
 		return
-	_landings.append(event)
-	_landing_effects.append(effect)
-	_reached.append(UNREACHED)
+	if _waiting == _landings.size():
+		_landings.append(event)
+		_landing_effects.append(effect)
+		_reached.append(UNREACHED)
+	else:
+		_landings[_waiting] = event
+		_landing_effects[_waiting] = effect
+		_reached[_waiting] = UNREACHED
+	_open = _waiting
+	_waiting += 1
 
 
 func _struck(event: SimEvent, ability_id: StringName) -> void:
@@ -142,11 +176,6 @@ func floor_row() -> float:
 	return _floor()
 
 
-## The acts showing, oldest first: the drawer's own list, to be read, not changed.
-func live() -> Array[Act]:
-	return _acts
-
-
 ## The newest act of [param look] begun by fighter [param source], or null.
 func find(look: StringName, source: int) -> Act:
 	var found: Act = null
@@ -173,16 +202,19 @@ func shape_of(act: Act) -> RefCounted:
 	return _shapes.get(act, null)
 
 
-## The height of fighter [param id]'s picture, read once a fight; 0 when it is not shown.
+## The height of fighter [param id]'s picture, read once a fight once it has one; 0 when it is
+## not shown.
 func height_of(id: int) -> float:
 	if _heights.has(id):
 		return _heights[id]
 	var sprite: CharacterSprite = _world.character(id)
 	if sprite == null:
 		return 0.0
-	var height: float = SpriteBounds.canvas_height(sprite)
-	_heights[id] = height
-	return height
+	for part: Sprite2D in SpriteBounds.parts_of(sprite):
+		if part.texture != null:
+			_heights[id] = float(part.texture.get_height())
+			return _heights[id]
+	return SpriteBounds.canvas_height(sprite)  # not kept: asked again once it has its picture
 
 
 ## Where a blow strikes fighter [param id]: its middle, over its feet, a floating monster's whole
@@ -244,29 +276,51 @@ static func blinked(age: float) -> bool:
 # --- Inside -------------------------------------------------------------------
 
 
-## Notes the fighter each waiting landing's events say it reached: a blow, heal, absorbed blow
-## or status from its user in its tick, after it.
+## Notes the fighter the landing being told reached: a blow, heal, absorbed blow or status of
+## its own from its user, before anything else begins.
 func _on_sim_event(event: SimEvent) -> void:
+	if event.kind in OTHER_THINGS:
+		_open = -1  # a landing of the four is opened again as it is handed in, after this
+		return
+	if _open < 0:
+		return
 	match event.kind:
-		SimEvent.Kind.HIT, SimEvent.Kind.HEALED, SimEvent.Kind.STATUS_BEGAN:
+		SimEvent.Kind.HIT, SimEvent.Kind.HEALED:
 			_reach(event)
+		SimEvent.Kind.STATUS_BEGAN:
+			if event.ability_id == _landings[_open].ability_id:
+				_reach(event)
 		SimEvent.Kind.MISSED:
 			if event.flag:
 				_reach(event)
 
 
 func _reach(event: SimEvent) -> void:
-	for i: int in range(_landings.size() - 1, -1, -1):
-		var landing: SimEvent = _landings[i]
-		if landing.source_id == event.source_id and landing.tick == event.tick:
-			if _reached[i] == UNREACHED:
-				_reached[i] = event.target_id
-			return
+	var landing: SimEvent = _landings[_open]
+	if landing.source_id != event.source_id or landing.tick != event.tick:
+		return
+	if _reached[_open] == UNREACHED and _within(_open, event.target_id):
+		_reached[_open] = event.target_id
+
+
+## True if fighter [param id] stands within the reach of waiting landing [param index], as far as
+## the fight now tells (a fight over tells nothing, and anyone is within); one that lands on a
+## whole side reaches anywhere.
+func _within(index: int, id: int) -> bool:
+	var landing: SimEvent = _landings[index]
+	var lands: AbilityEffect.Lands = _landing_effects[index].lands
+	if landing.radius <= 0.0 and lands in WHOLE_SIDE:
+		return true
+	var battle: Battle = _world.simulation.expedition.battle
+	var fighter: Combatant = battle.combatant(id) if battle != null else null
+	if fighter == null:
+		return true
+	return absf(fighter.x - landing.x) <= landing.radius + REACH_SLACK
 
 
 ## Hands each waiting landing that reached someone to its look, and forgets them all.
 func _settle() -> void:
-	for i: int in _landings.size():
+	for i: int in _waiting:
 		if _reached[i] == UNREACHED:
 			continue
 		var landing: SimEvent = _landings[i]
@@ -276,9 +330,8 @@ func _settle() -> void:
 
 
 func _drop_landings() -> void:
-	_landings.clear()
-	_landing_effects.clear()
-	_reached.resize(0)
+	_waiting = 0
+	_open = -1
 
 
 ## Lets go of the shapes of acts that have ended.

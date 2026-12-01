@@ -5,6 +5,10 @@ extends RefCounted
 ## whatever of its shape does not change (kept with [method RangerDrawer.keep]), and draws them
 ## with the drawer's px functions.
 
+## Ticks a look waiting on a landing is kept past the tick that landing is due on, so its last
+## landing (heard after its tick ran) is drawn before the look ends.
+const PAST_LAST: int = 3
+
 var drawer: RangerDrawer
 
 

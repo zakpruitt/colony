@@ -39,8 +39,6 @@ const UP_LIFE: float = 0.3
 const SLOTS: Array[int] = [1, 4, 2, 5, 0, 3]
 ## The most a mark strays from its spot, as a share of the radius.
 const STRAY: float = 0.05
-## Ticks the marks are kept past their last landing's, should it not come.
-const MARK_SPARE: int = 3
 ## An arrow coming down: its seconds, how far above the floor and back toward the shooter it
 ## starts; then its seconds stuck, and those it blinks out over.
 const FALL: float = 0.18
@@ -81,7 +79,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 		marks.reach = maxf(marks.reach, radius)
 		last = maxi(last, RangerLook.last_landing(effect, event.tick))
 	marks.at = Vector2(centre, drawer.floor_row())
-	marks.end_tick = last + MARK_SPARE
+	marks.end_tick = last + RangerLook.PAST_LAST
 	arrows.at = marks.at
 	arrows.life = float(last - event.tick) / Simulation.TICKS_PER_SECOND + FALL + STUCK
 	for effect: AbilityEffect in ability.effects:

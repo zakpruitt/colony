@@ -44,6 +44,8 @@ func before_each() -> void:
 		monster.health = monster.max_health
 	_frame(0)
 	_frame(1)
+	_quiet_ranger()
+	_tick_by(WATCH_TICKS)  # a use already winding up comes and goes
 	_drawer().clear()
 
 
@@ -137,7 +139,8 @@ func _landing_on(
 	var kind: SimEvent.Kind = SimEvent.Kind.HIT
 	if effect.does == AbilityEffect.Does.STATUS:
 		kind = SimEvent.Kind.STATUS_BEGAN
-	var reached: SimEvent = _rangers(kind, &"", on, 5)
+	var named: StringName = ability if kind == SimEvent.Kind.STATUS_BEGAN else &""
+	var reached: SimEvent = _rangers(kind, named, on, 5)
 	reached.status = effect.status if kind == SimEvent.Kind.STATUS_BEGAN else -1
 	return [landing, reached]
 
@@ -157,6 +160,13 @@ func _land_on_allies(ability: StringName, augment: StringName) -> void:
 			events.append(told[0])
 		events.append(told[1])
 	_ranger_hears(events)
+
+
+## The Ranger uses none of its four abilities for the rest of the fight.
+func _quiet_ranger() -> void:
+	var fighter: Combatant = _sim.expedition.battle.combatant(_ranger)
+	for id: StringName in FOUR:
+		fighter.action_ready_tick[id] = _sim.tick + 100_000
 
 
 ## Steps [param ticks] ticks, one a frame, so no frame is a stall.
@@ -446,7 +456,8 @@ func test_r3_longshots_augments() -> void:
 		Combatant.seconds_to_ticks(patch.delay)
 		+ (patch.repeats - 1) * Combatant.seconds_to_ticks(patch.every)
 	)
-	assert_eq(whirl.end_tick, _sim.tick + life, "Leaf Whirl: for the patch's ticks")
+	var last: int = _sim.tick + life
+	assert_eq(whirl.end_tick, last + RangerLook.PAST_LAST, "Leaf Whirl: past the patch's last")
 	_show_for_seconds(0.5)
 	var low := Rect2i(
 		roundi(whirl.at.x - whirl.reach) - 2,
@@ -461,7 +472,15 @@ func test_r3_longshots_augments() -> void:
 	var hot_before: int = _pixels(before, low, _tone().hot) + _pixels(before, low, Color.WHITE)
 	var hot_after: int = _pixels(after, low, _tone().hot) + _pixels(after, low, Color.WHITE)
 	assert_gt(hot_after, hot_before + 4, "hot at a landing")
-	_tick_by(life + 1)
+	_tick_by(last - _sim.tick)
+	_show_for_seconds(0.4)  # past the flare of the landing before
+	var quiet: Dictionary[Vector2i, Color] = await _drawing()
+	_land(LONGSHOT, &"leaf_whirl")
+	var flared: Dictionary[Vector2i, Color] = await _drawing()
+	var hot_quiet: int = _pixels(quiet, low, _tone().hot) + _pixels(quiet, low, Color.WHITE)
+	var hot_last: int = _pixels(flared, low, _tone().hot) + _pixels(flared, low, Color.WHITE)
+	assert_gt(hot_last, hot_quiet + 4, "hot at its last landing too")
+	_tick_by(RangerLook.PAST_LAST + 1)
 	assert_false(_drawer().acts().has(whirl), "and gone with the patch")
 
 
@@ -812,7 +831,9 @@ func test_r9_thornsnares_augments() -> void:
 			Combatant.seconds_to_ticks(patch.delay)
 			+ (patch.repeats - 1) * Combatant.seconds_to_ticks(patch.every)
 		)
-		assert_eq(briar.end_tick, _sim.tick + life, "Briar Patch: briars for the patch's ticks")
+		var last: int = _sim.tick + life
+		var past: int = last + RangerLook.PAST_LAST
+		assert_eq(briar.end_tick, past, "Briar Patch: briars past the patch's last landing")
 		assert_almost_eq(briar.reach, 3.5 * World.TILE, 0.01, "across its radius")
 		var span := Rect2i(
 			roundi(briar.at.x - briar.reach), roundi(_floor_y()) - 6, roundi(briar.reach * 2.0), 6
@@ -822,7 +843,14 @@ func test_r9_thornsnares_augments() -> void:
 		var biting: Dictionary[Vector2i, Color] = await _drawing()
 		var hot: int = _pixels(biting, span, _tone().hot) + _pixels(biting, span, Color.WHITE)
 		assert_gt(hot, _pixels(still, span, _tone().hot) + 10, "biting at each landing")
-		_tick_by(life + 1)
+		_tick_by(last - _sim.tick)
+		_show_for_seconds(0.4)
+		var quiet: Dictionary[Vector2i, Color] = await _drawing()
+		_land(SNARE, &"briar_patch")
+		var bit: Dictionary[Vector2i, Color] = await _drawing()
+		var hot_last: int = _pixels(bit, span, _tone().hot) + _pixels(bit, span, Color.WHITE)
+		assert_gt(hot_last, _pixels(quiet, span, _tone().hot) + 10, "biting at its last landing")
+		_tick_by(RangerLook.PAST_LAST + 1)
 		assert_eq(_acts(&"briar").size(), 0, "gone with the patch")
 	_drawer().clear()
 	_hold(
@@ -908,6 +936,21 @@ func test_r10_nothing_for_no_one_and_ended_with_the_fight() -> void:
 	assert_eq(rain.heard, 0, "bring no arrow down")
 	assert_eq(vines.bitten, -INF, "and bite no one")
 	assert_eq(briars.bitten, -INF, "nor stir the briars")
+	var hero: int = _living_heroes()[0].id
+	var others: Array[SimEvent] = [_lands(VOLLEY, &"")]
+	others.append(_rangers(SimEvent.Kind.ABILITY_USED, LONGSHOT))
+	others.append(_rangers(SimEvent.Kind.HIT, &"", -2, 5))
+	others.append(_lands(SNARE, &""))
+	var snared: SimEvent = _rangers(SimEvent.Kind.STATUS_BEGAN, LONGSHOT, -2, 5)
+	snared.status = AbilityEffect.Status.BLEEDING
+	others.append(snared)
+	var away: float = _sim.expedition.battle.combatant(hero).x + 20.0
+	others.append(_lands(SNARE, &"briar_patch", away))
+	others.append(_rangers(SimEvent.Kind.HIT, &"", hero, 5))
+	_ranger_hears(others)
+	assert_eq(rain.heard, 0, "a blow after another use is not the landing's")
+	assert_eq(vines.bitten, -INF, "nor another ability's status")
+	assert_eq(briars.bitten, -INF, "nor a blow on a fighter out of its reach")
 	_drawer().clear()
 	_check_the_last_landing_drawn()
 

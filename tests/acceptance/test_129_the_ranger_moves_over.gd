@@ -589,11 +589,12 @@ func test_r5_each_ability_is_seen() -> void:
 	_frame(main, 0)
 	var sprite: CharacterSprite = main.world.character(ranger_id)
 	var fighter: Combatant = battle.combatant(ranger_id)
-	var drawer: ClassDrawer = main.world.class_drawers.drawer(RANGER)
+	var drawer: RangerDrawer = main.world.class_drawers.drawer(RANGER) as RangerDrawer
 	assert_eq(drawer.abilities(), FOUR, "the Ranger's drawer draws its four")
 	for id: StringName in FOUR:
 		var seen: Dictionary[String, bool] = {
-			"visual": false, "move": false, "later": false, "used": false, "landed": false
+			"visual": false, "move": false, "later": false, "used": false, "landed": false,
+			"using": false
 		}
 		for other: StringName in FOUR:
 			fighter.action_ready_tick[other] = battle.tick + (0 if other == id else 100_000)
@@ -603,24 +604,54 @@ func test_r5_each_ability_is_seen() -> void:
 				return
 			if event.kind == SimEvent.Kind.ABILITY_USED:
 				seen["used"] = true
+			if event.kind in [SimEvent.Kind.ABILITY_STARTED, SimEvent.Kind.ABILITY_USED]:
+				seen["using"] = true
 			seen["landed"] = seen["landed"] or event.kind == SimEvent.Kind.EFFECT_LANDED
 		main.world.sim_event.connect(watch)
 		for i: int in WATCH_TICKS:
 			seen["landed"] = false
+			seen["using"] = false
+			var drawn_before: int = drawer.drawn(id)
+			var marks_before: float = _landings_drawn(drawer, id)
 			_frame(main, 1)
-			if seen["landed"]:  # the drawer still shows the ability as its later effect lands
-				for act: ClassDrawer.Act in drawer.acts():
-					seen["later"] = seen["later"] or act.ability_id == id
 			for f: int in FRAMES_PER_TICK - 1:
 				if sprite.moves.playing() == Content.ability(id).move:
 					seen["move"] = true
 				_frame(main, 0)
+			if seen["landed"] and not seen["using"]:  # what its landing drew: a new act, or a change to its look's shape
+				var changed: bool = drawer.drawn(id) > drawn_before
+				changed = changed or _landings_drawn(drawer, id) > marks_before
+				seen["later"] = seen["later"] or changed
 		seen["visual"] = drawer.drawn(id) > drawn
 		main.world.sim_event.disconnect(watch)
 		assert_true(seen["used"], "%s was used" % id)
 		assert_true(seen["visual"], "%s: the Ranger's drawer drew it" % id)
 		assert_true(seen["move"], "%s: the Ranger acted %s" % [id, Content.ability(id).move])
 		assert_true(seen["later"], "%s: drawn as its later effects land" % id)
+
+
+## What the Ranger's [param drawer] shows of [param id]'s later landings, as one number that
+## grows when one is drawn (and only falls as an act ends): the volley's landings heard, the claw marks, the split streak, a
+## bite of the vines or briars, a flare of the whirl.
+static func _landings_drawn(drawer: RangerDrawer, id: StringName) -> float:
+	var sum: float = 0.0
+	for act: ClassDrawer.Act in drawer.acts():
+		if act.ability_id != id:
+			continue
+		var shape: RefCounted = drawer.shape_of(act)
+		if shape is RangerVolley.Rain:
+			sum += (shape as RangerVolley.Rain).heard
+		elif shape is RangerPounce.Claws:
+			sum += (shape as RangerPounce.Claws).marks.size()
+		elif shape is RangerLongshot.Shot:
+			sum += maxf((shape as RangerLongshot.Shot).split_at, 0.0)
+		elif shape is RangerLongshot.Whirl:
+			sum += maxf((shape as RangerLongshot.Whirl).flared, 0.0)
+		elif shape is RangerSnare.Vines:
+			sum += maxf((shape as RangerSnare.Vines).bitten, 0.0)
+		elif shape is RangerSnare.Briars:
+			sum += maxf((shape as RangerSnare.Briars).bitten, 0.0)
+	return sum
 
 
 # --- R6 ------------------------------------------------------------------------
