@@ -47,7 +47,7 @@ func _init(id: StringName) -> void:
 		return
 	if _sheet.size.y > MOST:
 		_scale = 0.5
-	size = Vector2(_sheet.size) * _scale
+	size = (Vector2(_sheet.size) * _scale).ceil()
 
 
 ## The monster's name, as the map's tooltip says it: [code]Mud Golem[/code].
