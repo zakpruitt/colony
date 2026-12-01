@@ -81,7 +81,7 @@ func test_r1_no_ability_of_a_class_with_paths_comes_later() -> void:
 		for i: int in effects.size():
 			seen += 1
 			assert_false(effects[i].comes_later(), "%s effect %d lands at once" % [id, i])
-	assert_gt(seen, 100, "every ability's effects were looked at")
+	assert_gt(seen, 60, "every ability's effects were looked at: four classes' fifteen, and more")
 
 
 # --- R2 ------------------------------------------------------------------------

@@ -56,13 +56,7 @@ const ROWS: Array[Array] = [
 	[&"rogue_actions", "THE ROGUE'S ACTIONS", 1.2, &"class", &"class"],
 	[&"mage_actions", "THE MAGE'S ACTIONS", 1.2, &"class", &"class"],
 	[&"cleric_actions", "THE CLERIC'S ACTIONS", 1.2, &"class", &"class"],
-	[
-		&"witch_doctor_actions",
-		"THE WITCH DOCTOR: FOUR ABILITIES, EVERY NODE",
-		0.8,
-		&"class",
-		&"abilities"
-	],
+	[&"witch_doctor_actions", "THE WITCH DOCTOR'S FOUR, EVERY NODE", 0.8, &"class", &"abilities"],
 	[&"tinker_actions", "THE TINKER: FOUR ABILITIES, EVERY NODE", 0.8, &"class", &"abilities"],
 	[&"bard_actions", "THE BARD: FOUR ABILITIES, EVERY NODE", 0.8, &"class", &"abilities"],
 	[&"ranger_actions", "THE RANGER: FOUR ABILITIES, EVERY NODE", 0.8, &"class", &"abilities"],
