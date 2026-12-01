@@ -1,9 +1,9 @@
 # 144 — Monsters that move by their own script
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 121, 123, 130, 131, 134
-- **Pull request:** —
+- **Pull request:** [#145](https://github.com/zakpruitt/colony/pull/145)
 
 ## Intent
 
