@@ -119,6 +119,8 @@ from the sheet and keeps the sheets under `.shots/151/`. It says what it saw.
   `tests/acceptance/test_128_later_effects_seen.gd` (the lane lists each assert it changed and why in
   the pull request body; a replaced assert must still be able to fail: seen to fail with the drawer's
   landings switched off)
+- `tests/acceptance/test_076_one_pool_for_effects.gd` (only its `_spell` probe's ability, which is one
+  of the Rogue's: it moves to an ability still drawn by `SpellEffects`, the Mage's `star_lance`)
 - `game/dev/showcase_class_moments.gd` (only if the Rogue's moment needs it)
 - `docs/style-bible.md` (Ability drawers only), `docs/wiki/combat.html`, `docs/wiki/index.html`
 
