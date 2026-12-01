@@ -1,6 +1,7 @@
-// The stepped light of the labyrinth (spec 012), shared by darkness.gdshader (which multiplies
-// the world by it) and glow.gdshader (which adds a little of the lamps' colour on top, so dark
-// back walls look lit). The same formula is AmbienceMood.light_at in GDScript; change both.
+// The light of the labyrinth, shared by darkness.gdshader (which multiplies the world by it),
+// glow.gdshader (which adds a little of the lamps' colour on top, so dark back walls look lit)
+// and veil.gdshader (which leaves the party's light uncovered). The same formula is
+// AmbienceMood.falloff, dithered and light_at in GDScript; change both together.
 
 const int MAX_LIGHTS = 32;
 
@@ -9,7 +10,8 @@ uniform vec4 light_shape[MAX_LIGHTS];
 // rgb: the light's colour times its strength.
 uniform vec4 light_color[MAX_LIGHTS];
 uniform int light_count = 0;
-uniform float steps = 3.0;
+// How many even levels a light's strength is drawn in (AmbienceMood.LEVELS).
+uniform float levels = 16.0;
 // How much light reaches each tile of the built levels (red, one pixel per tile), from tile row
 // exposure_origin.y down, exposure_size tiles; earth_exposure outside it. Read per tile.
 uniform sampler2D exposure : filter_nearest, repeat_disable;
@@ -30,6 +32,35 @@ void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 }
 
+// The 4x4 ordered dither, row by row, in sixteenths (AmbienceMood.DITHER).
+const float DITHER[16] = {
+	0.0, 8.0, 2.0, 10.0,
+	12.0, 4.0, 14.0, 6.0,
+	3.0, 11.0, 1.0, 9.0,
+	15.0, 7.0, 13.0, 5.0
+};
+
+// How much of a light reaches distance d from it: all within core, then the smooth curve
+// a * a * (3 - 2a), a the share of the way in from reach, to none at reach.
+float falloff(float d, float reach, float core) {
+	if (reach <= core || d >= reach) {
+		return 0.0;
+	}
+	float a = 1.0 - max(d - core, 0.0) / (reach - core);
+	return a * a * (3.0 - 2.0 * a);
+}
+
+// strength cut to one of the even levels at pixel centre p: the one below, or above where the
+// share past it is over the dither's threshold there. Laid on world pixels, so it stays on the
+// wall as the camera moves.
+float dither(float strength, vec2 p) {
+	float scaled = clamp(strength, 0.0, 1.0) * levels;
+	float lower = floor(scaled);
+	vec2 cell = mod(floor(p), 4.0);
+	float threshold = (DITHER[int(cell.y) * 4 + int(cell.x)] + 0.5) / 16.0;
+	return (lower + (scaled - lower > threshold ? 1.0 : 0.0)) / levels;
+}
+
 // The earth stratum (0 loam, 1 clay, 2 stone, 3 deep) at world row y, as the earth is drawn.
 int stratum_at(float y) {
 	if (zone_band >= 0) {
@@ -47,8 +78,8 @@ float share_at(vec2 p) {
 	return earth_exposure;
 }
 
-// The lamps' light at pixel centre p, whose tile takes share of it, in rings, each ring's strength
-// raised to power. Where pools overlap the strongest wins, channel by channel. A light with a
+// The lamps' light at pixel centre p, whose tile takes share of it: each light's curve raised to
+// power, dithered. Where pools overlap the strongest wins, channel by channel. A light with a
 // core (the party's) lights open space only, and only when with_core is set.
 vec3 lamps(vec2 p, float power, float share, bool with_core) {
 	vec3 total = vec3(0.0);
@@ -64,9 +95,8 @@ vec3 lamps(vec2 p, float power, float share, bool with_core) {
 		}
 		float d = distance(p, light_shape[i].xy);
 		if (d < reach) {
-			float out_of_core = max(d - core, 0.0) / (reach - core);
-			float ring = pow(ceil((1.0 - out_of_core) * steps) / steps, power);
-			total = max(total, light_color[i].rgb * ring * taken);
+			float strength = dither(pow(falloff(d, reach, core), power), p);
+			total = max(total, light_color[i].rgb * strength * taken);
 		}
 	}
 	return total;

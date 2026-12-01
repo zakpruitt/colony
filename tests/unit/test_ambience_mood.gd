@@ -2,16 +2,15 @@ extends ColonyTest
 ## Unit tests for the light formula of spec 012 (AmbienceMood), which darkness.gdshader mirrors.
 
 
-func test_falloff_comes_in_rings() -> void:
+func test_falloff_thins_out_smoothly() -> void:
 	var radius: float = 90.0
-	var values: Dictionary[float, bool] = {}
 	var last: float = 2.0
 	for distance: int in range(0, 100):
 		var value: float = AmbienceMood.falloff(distance, radius)
 		assert_true(value <= last, "it never gets brighter further out (%d px)" % distance)
+		if distance > 0:
+			assert_lt(last - value, 0.05, "no ring's step at %d px" % distance)
 		last = value
-		values[value] = true
-	assert_eq(values.size(), AmbienceMood.STEPS + 1, "STEPS rings and the dark: %s" % [values])
 	assert_eq(AmbienceMood.falloff(0.0, radius), 1.0, "full strength at the centre")
 	assert_eq(AmbienceMood.falloff(radius, radius), 0.0, "nothing at the edge")
 	assert_eq(AmbienceMood.falloff(5.0, 0.0), 0.0, "a light with no reach lights nothing")
@@ -49,7 +48,7 @@ func test_overlapping_lights_take_the_strongest() -> void:
 func test_core_is_full_strength() -> void:
 	assert_eq(AmbienceMood.falloff(0.0, 100.0, 50.0), 1.0)
 	assert_eq(AmbienceMood.falloff(50.0, 100.0, 50.0), 1.0, "the core's edge is still full")
-	assert_lt(AmbienceMood.falloff(70.0, 100.0, 50.0), 1.0, "rings outside the core")
+	assert_lt(AmbienceMood.falloff(70.0, 100.0, 50.0), 1.0, "it thins out past the core")
 	assert_eq(AmbienceMood.falloff(100.0, 100.0, 50.0), 0.0)
 
 

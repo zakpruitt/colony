@@ -1,19 +1,24 @@
 class_name AmbienceMood
 extends RefCounted
 ## How dark each earth stratum is and what colour light takes there, and
-## the stepped light formula. [code]darkness.gdshader[/code] draws the same formula on the GPU;
+## the light formula. [code]light.gdshaderinc[/code] draws the same formula on the GPU;
 ## [method light_at] computes it here so tests can read it. Change one, change both.
 ##
 ## Light is a colour the world is multiplied by: white is unlit, black is pitch dark. Underground
-## it starts at the stratum's ambient colour, and the lights add their colour in rings of
-## [constant STEPS] bands, so it stays pixel art. Where pools overlap the strongest light wins,
-## channel by channel, so overlaps never make extra bands.
+## it starts at the stratum's ambient colour, and each light adds its colour along a smooth curve
+## that thins out to nothing at its reach, with no ring and no rim. On screen that curve is cut
+## into [constant LEVELS] even levels, chosen pixel by pixel through a 4x4 ordered dither laid on
+## the world ([method dithered]), so it stays pixel art. Where pools overlap the strongest light
+## wins, channel by channel.
 
-## How many rings of brightness a light's pool falls off in.
+## How many steps the black over what the party has not seen comes off in (the veil's edge).
 const STEPS: int = 3
-## Each ring's strength is its share of the radius raised to this, so the core is bright and
-## the outer ring faint: the pool has no hard rim.
-const RING_POWER: float = 1.5
+## How many even levels of strength a light is drawn in.
+const LEVELS: int = 16
+## The 4x4 ordered dither, row by row: each pixel's threshold, in sixteenths. A pixel whose
+## strength lies between two levels takes the upper one where the share past the lower is
+## above its threshold, so any 4x4 block averages to the strength.
+const DITHER: PackedInt32Array = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 ## The light everything has with no lamp near it, the same in every stratum: dark and without a
 ## hue of its own, so an area's colour comes from its cave and its lamps.
 const AMBIENT: Color = Color(0.34, 0.34, 0.37)
@@ -21,10 +26,10 @@ const AMBIENT: Color = Color(0.34, 0.34, 0.37)
 ## band of it reaches, and how much light it adds.
 const DAYLIGHT_DEPTHS: Array[float] = [12.0, 28.0, 48.0]
 const DAYLIGHT_LEVELS: Array[float] = [0.35, 0.2, 0.1]
-## How much of a light reaches each tile: all of it in open space, a little on a tile touching
+## How much of a light reaches each tile: all of it in open space, half on a tile touching
 ## open space (a wall's face, the floor's crust), none in the earth beyond. Read per tile, so
 ## the lit shape is the chamber's shape and no ring is drawn over solid rock.
-const EDGE_EXPOSURE: float = 0.35
+const EDGE_EXPOSURE: float = 0.5
 const EARTH_EXPOSURE: float = 0.0
 ## Per stratum, how much brighter solid earth is than open space where no lamp reaches (scaled
 ## by how little lamplight reaches). None: the back wall is lighter than the rock, so a room
@@ -74,12 +79,25 @@ static func band_glow(index: int) -> Color:
 
 
 ## How much of a light reaches [param distance] pixels from it: all of it within [param core]
-## pixels, then [constant STEPS] rings out to [param radius], none past it.
+## pixels, then a smooth curve, [code]a * a * (3 - 2a)[/code] with [code]a[/code] the share of
+## the way in from [param radius], to none at it and past it.
 static func falloff(distance: float, radius: float, core: float = 0.0) -> float:
 	if radius <= core or distance >= radius:
 		return 0.0
-	var out: float = maxf(distance - core, 0.0) / (radius - core)
-	return pow(ceilf((1.0 - out) * STEPS) / STEPS, RING_POWER)
+	var a: float = 1.0 - maxf(distance - core, 0.0) / (radius - core)
+	return a * a * (3.0 - 2.0 * a)
+
+
+## The level the picture shows at a world pixel for a strength: falloff, dithered. One of
+## [constant LEVELS] even levels, the nearer below or above [param strength] by the dither's
+## threshold at [param world_pixel], so the pattern stays put on the world as the camera moves.
+static func dithered(strength: float, world_pixel: Vector2i) -> float:
+	var scaled: float = clampf(strength, 0.0, 1.0) * LEVELS
+	var lower: float = floorf(scaled)
+	var cell: int = posmod(world_pixel.y, 4) * 4 + posmod(world_pixel.x, 4)
+	var threshold: float = (DITHER[cell] + 0.5) / 16.0
+	var level: float = lower + (1.0 if scaled - lower > threshold else 0.0)
+	return level / LEVELS
 
 
 ## The daylight seeping down to world pixel row [param y]: all of it above ground, a few bands

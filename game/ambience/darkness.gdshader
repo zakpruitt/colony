@@ -11,8 +11,6 @@ uniform vec4 ambient[4];
 uniform float ambient_scale = 1.0;
 // Per stratum, how much brighter solid earth is than open space when no lamp reaches it.
 uniform float earth_lift[4];
-// Each ring's strength is raised to this (AmbienceMood.RING_POWER).
-uniform float ring_power = 1.5;
 // Daylight in the first rows of earth: how far down each band reaches, and how much it adds.
 uniform vec3 daylight_depths = vec3(12.0, 28.0, 48.0);
 uniform vec3 daylight_levels = vec3(0.35, 0.2, 0.1);
@@ -32,7 +30,7 @@ void fragment() {
 		} else if (p.y < daylight_depths.z) {
 			total += vec3(daylight_levels.z);
 		}
-		total += lamps(p, ring_power, share, true);
+		total += lamps(p, 1.0, share, true);
 		COLOR = vec4(min(total, vec3(1.0)), 1.0);
 	}
 }

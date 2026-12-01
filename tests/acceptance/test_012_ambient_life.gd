@@ -82,8 +82,7 @@ func test_r1_dark_with_stepped_light() -> void:
 		var unlit: float = ambience.brightness_at(dark)
 		assert_gt(lit, unlit + 0.25, "seed %d: a torch is much brighter than a tunnel" % seed_value)
 		assert_lt(unlit, 0.6, "seed %d: away from light it is dark (%.2f)" % [seed_value, unlit])
-		# Walk a pixel at a time from the torch into the dark: a smooth gradient would change at
-		# almost every pixel, stepped light changes only at the edge of each ring.
+		# Walk a pixel at a time from the torch into the dark: the light changes on the way.
 		var changes: int = 0
 		var samples: int = roundi(torch.light.position.distance_to(dark))
 		var last: float = lit
@@ -93,19 +92,28 @@ func test_r1_dark_with_stepped_light() -> void:
 			if not is_equal_approx(value, last):
 				changes += 1
 			last = value
-		assert_between(
-			changes,
-			2,
-			samples / 8,
-			"seed %d: light comes in bands over %d px" % [seed_value, samples]
-		)
+		assert_gt(changes, 2, "seed %d: light thins out over %d px" % [seed_value, samples])
+		# One light's pool thins out a little at each pixel, with no ring's step, to the dark.
 		var single: Array[AmbienceLight] = [torch.light]
-		var rings: Dictionary[float, bool] = {}
+		var none: Array[AmbienceLight] = []
+		var before: float = AmbienceMood.brightness(
+			AmbienceMood.light_at(torch.light.position, single)
+		)
+		var steepest: float = 0.0
 		for i: int in roundi(torch.light.radius) + 20:
 			var point: Vector2 = torch.light.position + Vector2(i, 0)
-			rings[snappedf(AmbienceMood.brightness(AmbienceMood.light_at(point, single)), 0.0001)] = true
-		assert_between(
-			rings.size(), 2, AmbienceMood.STEPS + 1, "one light's rings: %s" % [rings.keys()]
+			var value: float = AmbienceMood.brightness(AmbienceMood.light_at(point, single))
+			assert_true(
+				value <= before + 0.0001, "seed %d: never brighter further out" % seed_value
+			)
+			steepest = maxf(steepest, before - value)
+			before = value
+		assert_lt(steepest, 0.05, "seed %d: one light's pool has no ring" % seed_value)
+		var past: Vector2 = torch.light.position + Vector2(torch.light.radius + 1.0, 0)
+		assert_eq(
+			AmbienceMood.light_at(past, single),
+			AmbienceMood.light_at(past, none),
+			"seed %d: past its reach a torch lights nothing" % seed_value
 		)
 		assert_almost_eq(ambience.brightness_at(Vector2(300, -40)), 1.0, 0.0001, "daylight")
 		assert_almost_eq(ambience.brightness_at(Vector2(1500, -200)), 1.0, 0.0001, "the sky")
