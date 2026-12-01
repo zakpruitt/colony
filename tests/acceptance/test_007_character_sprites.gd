@@ -190,7 +190,7 @@ func test_r3_composed_at_pivot() -> void:
 
 
 func test_r4_idle_breathes_out_of_step() -> void:
-	for id: StringName in [&"knight", &"slime", &"fire_imp", &"spider"]:
+	for id: StringName in [&"knight", &"slime", &"fire_imp", &"crystal_beetle"]:
 		var sheet: PixelSheet = _sheet_of(id)
 		var first: CharacterSprite = _hero(id) if HEROES.has(id) else _monster(id)
 		var second: CharacterSprite = _hero(id) if HEROES.has(id) else _monster(id)
@@ -221,7 +221,7 @@ func test_r5_walk_is_livelier_than_idle() -> void:
 	var swinging: Dictionary[StringName, String] = {
 		&"knight": "arm",
 		&"skeleton": "weapon",
-		&"spider": "legs",
+		&"crystal_beetle": "legs",
 		&"fire_imp": "wing",
 	}
 	for id: StringName in swinging:
@@ -248,7 +248,7 @@ func test_r5_walk_is_livelier_than_idle() -> void:
 
 
 func test_r5_walkers_do_not_step_in_unison() -> void:
-	for id: StringName in [&"knight", &"spider", &"slime"]:
+	for id: StringName in [&"knight", &"crystal_beetle", &"slime"]:
 		var sheet: PixelSheet = _sheet_of(id)
 		var first: CharacterSprite = _hero(id) if HEROES.has(id) else _monster(id)
 		var second: CharacterSprite = _hero(id) if HEROES.has(id) else _monster(id)
@@ -334,27 +334,27 @@ func test_r7_attack_has_windup_then_strike() -> void:
 	slime.play_attack(0.3, false)
 	_run(slime, 1.2)
 	assert_eq(slime_strikes[0], 1, "a part-less monster's attack fires struck too")
-	# The slime moves by its own script; the goblin still lunges as the rig does.
-	var goblin: CharacterSprite = _monster(&"goblin")
-	var goblin_body: Sprite2D = _part(goblin, "body")
-	var goblin_strikes: Array[int] = [0]
-	goblin.struck.connect(func() -> void: goblin_strikes[0] += 1)
-	goblin.play_attack(0.3, false)
+	# The slime moves by its own script; the skeleton still lunges as the rig does.
+	var skeleton: CharacterSprite = _monster(&"skeleton")
+	var skeleton_body: Sprite2D = _part(skeleton, "body")
+	var skeleton_strikes: Array[int] = [0]
+	skeleton.struck.connect(func() -> void: skeleton_strikes[0] += 1)
+	skeleton.play_attack(0.3, false)
 	var furthest_back: float = 0.0
 	var furthest_forward: float = 0.0
 	for _frame: int in roundi(1.2 / STEP):
-		goblin.advance(STEP)
-		var x: float = _drawn_at(goblin, goblin_body, Vector2(12, 23)).x
-		if goblin_strikes[0] == 0:
+		skeleton.advance(STEP)
+		var x: float = _drawn_at(skeleton, skeleton_body, Vector2(12, 23)).x
+		if skeleton_strikes[0] == 0:
 			furthest_back = minf(furthest_back, x)
 		else:
 			furthest_forward = maxf(furthest_forward, x)
-	assert_lt(furthest_back, -1.0, "the goblin gathers itself backward")
+	assert_lt(furthest_back, -1.0, "the skeleton gathers itself backward")
 	assert_gt(furthest_forward, 3.0, "then lunges forward with its whole body")
 
 
 func test_r7_cancel_attack_ends_the_windup_without_a_strike() -> void:
-	for id: StringName in [&"knight", &"goblin"]:
+	for id: StringName in [&"knight", &"skeleton"]:
 		var character: CharacterSprite = _hero(id) if HEROES.has(id) else _monster(id)
 		var swinger: Sprite2D = _part(character, "arm" if id == &"knight" else "body")
 		var strikes: Array[int] = [0]
@@ -375,7 +375,7 @@ func test_r7_cancel_attack_ends_the_windup_without_a_strike() -> void:
 		var swings: PackedFloat32Array = []
 		for _frame: int in roundi(1.0 / STEP):
 			character.advance(STEP)
-			swings.append(rig.rotation if id == &"goblin" else swinger.rotation)
+			swings.append(rig.rotation if id == &"skeleton" else swinger.rotation)
 		assert_gt(_reversals(swings) + int(swings[0] != 0.0), 0, "%s is still walking" % id)
 
 	# After the strike, cancelling does nothing: the follow-through plays out.
@@ -479,7 +479,9 @@ func test_r9_death_hides_and_signals_once() -> void:
 
 
 func test_r10_parts_return_to_rest() -> void:
-	for id: StringName in [&"knight", &"mage", &"goblin", &"fire_imp", &"spider", &"ogre"]:
+	for id: StringName in [
+		&"knight", &"mage", &"skeleton", &"fire_imp", &"crystal_beetle", &"ogre"
+	]:
 		var sheet: PixelSheet = _sheet_of(id)
 		for sequence: int in 4:
 			var character: CharacterSprite = _hero(id) if HEROES.has(id) else _monster(id)

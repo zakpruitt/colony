@@ -75,6 +75,9 @@ var _settling: float = -1.0
 var _cave: PackedColorArray = []
 var _fill: Color = Color.BLACK
 var _stalled: bool = false
+## The world tile its feet were on when the ceiling over it was last asked for, and the answer.
+var _ceiling_tile: Vector2i = Vector2i(-1, -1)
+var _ceiling_y: float = -INF
 
 
 ## The life of monster [param monster_id] on [param sprite], drawn from [param sheet] with
@@ -186,6 +189,7 @@ func advance(delta: float, still: bool) -> void:
 	if shut != _shut:
 		_shut = shut
 		_dress()
+	body.ceiling = _ceiling()
 	if still:
 		queue_redraw()
 		return
@@ -296,6 +300,22 @@ func _update_u() -> void:
 		_:
 			body.u = 0.0
 	body.attacking = body.u > 0.0
+
+
+## [member MonsterBody.ceiling] as it stands now: the world is asked again only when its feet are
+## on another tile.
+func _ceiling() -> float:
+	var character: CharacterSprite = _sprite as CharacterSprite
+	if character != null and character.is_dead():
+		return 0.0
+	if _world == null or not _sprite.is_inside_tree():
+		return INF
+	var feet: Vector2 = _world.to_local(_sprite.global_position)
+	var tile := Vector2i((feet / World.TILE).floor())
+	if tile != _ceiling_tile:
+		_ceiling_tile = tile
+		_ceiling_y = _world.ceiling_over(feet)
+	return feet.y - _ceiling_y
 
 
 func _on_screen() -> bool:

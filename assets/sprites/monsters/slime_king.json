@@ -1,1 +1,1 @@
-{"category": "boss", "width": 64, "height": 64, "pivot": [32, 63], "parts": ["body", "eyes", "head", "arm"], "part_pivots": {"head": [32, 26], "arm": [50, 42]}}
+{"category": "boss", "width": 48, "height": 46, "pivot": [23, 45], "parts": ["body", "crown"], "part_pivots": {"crown": [24, 17]}, "palette": "deepglow", "eyes": {"body": [[25, 29], [26, 29], [33, 29], [34, 29], [25, 30], [26, 30], [33, 30], [34, 30], [25, 31], [26, 31], [33, 31], [34, 31], [25, 32], [26, 32], [33, 32], [34, 32]]}}

@@ -517,13 +517,22 @@ func test_r5_ordinary_fighting_has_more_bounce() -> void:
 		add_child_autofree(monster)
 		monster.set_process(false)
 		if monster.monster != null:
-			# Moved by its own script (test_144): still further toward its target at the blow.
+			# Moved by its own script (test_144): further toward its target by a tenth of a
+			# second after the blow: forward, or, one that hangs over the floor, down onto it.
 			monster.advance(FRAME)
-			var rest: float = _rig(monster).position.x
-			var at_blow: Array[float] = [rest]
-			monster.struck.connect(func() -> void: at_blow[0] = _rig(monster).position.x)
-			_swing(monster, false)
-			assert_gt(at_blow[0], rest + 3.0, "the %s is further toward its target" % monster_id)
+			var rest: Vector2 = _rig(monster).position
+			var struck_at: Array[int] = [-1]
+			var frame: Array[int] = [0]
+			monster.struck.connect(func() -> void: struck_at[0] = frame[0])
+			monster.play_attack(0.3, false)
+			var toward: float = 0.0
+			for i: int in 60:
+				frame[0] = i
+				monster.advance(FRAME)
+				if struck_at[0] >= 0 and i <= struck_at[0] + 6:
+					var moved: Vector2 = _rig(monster).position - rest
+					toward = maxf(toward, moved.y if monster.monster.hover() > 0.0 else moved.x)
+			assert_gt(toward, 3.0, "the %s is further toward its target" % monster_id)
 			continue
 		var lunge: Vector2 = _swing(monster, false)
 		assert_lte(lunge.x, -3.0, "the %s draws back" % monster_id)

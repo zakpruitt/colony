@@ -324,10 +324,12 @@ func test_r8_guardians_build_and_animate() -> void:
 		if sheet == null:
 			continue
 		assert_eq(sheet.category, "boss", "%s is in the boss category" % id)
-		assert_eq(sheet.size, Vector2i(64, 64), "%s is 64x64" % id)
+		# One moved by its own script is the world sheet's figure, at that sheet's size.
+		if MonsterMoves.of(id) == null:
+			assert_eq(sheet.size, Vector2i(64, 64), "%s is 64x64" % id)
 		assert_true(sheet.has_part(&"body"), "%s has a body" % id)
 		var moving: bool = false
-		for part: StringName in [&"head", &"arm", &"weapon"]:
+		for part: StringName in [&"head", &"arm", &"weapon", &"crown"]:
 			moving = moving or sheet.has_part(part)
 		for part_name: String in sheet.part_names:
 			moving = moving or part_name.begins_with("leg") or part_name.begins_with("wing")

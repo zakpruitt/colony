@@ -614,6 +614,37 @@ static func sprite_part(sprite: Node, part_name: StringName) -> Sprite2D:
 	return sprite.find_child(String(part_name), true, false) as Sprite2D
 
 
+## The rig [param sprite]'s parts hang on.
+static func rig_of(sprite: CharacterSprite) -> Node2D:
+	return sprite.get_node("Mirror/Rig") as Node2D
+
+
+## Where the bottom middle of [param sprite]'s pivot pixel stands, after the rig's pose.
+static func rig_feet(sprite: CharacterSprite) -> Vector2:
+	return rig_of(sprite).transform * Vector2(0.5, 1.0)
+
+
+## Advances [param sprite] by [param seconds] in frames of a sixtieth of a second.
+static func advance_for(sprite: CharacterSprite, seconds: float) -> void:
+	for i: int in roundi(seconds * 60.0):
+		sprite.advance(1.0 / 60.0)
+
+
+## A body for monster [param id]'s sheet in Mossy Hollow at [param t] and [param u], posed by
+## [param moves].
+static func posed_monster(moves: MonsterMoves, id: StringName, t: float, u: float) -> MonsterBody:
+	var sheet: PixelSheet = PixelSheet.load_sheet("res://assets/sprites/monsters/%s.png" % id)
+	var body := MonsterBody.new(null, sheet, moves.hover())
+	body.t = t
+	body.u = u
+	body.attacking = u > 0.0
+	body.area = &"mossy_hollow"
+	body.light = Deepglow.of_area(body.area)
+	body.reset()
+	moves.pose(body)
+	return body
+
+
 static func _wipe(sim: Simulation) -> void:
 	for hero: Hero in sim.party.heroes:
 		hero.health = 0
