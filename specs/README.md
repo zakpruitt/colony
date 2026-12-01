@@ -238,5 +238,6 @@ trees, which those classes cannot delete while they are borrowed.
 | 137 | [The Witch Doctor moves over](137-the-witch-doctor-moves-over/spec.md) (Hex Swarm, Pinprick, Soul Siphon, Big Juju, five augments each; a support that is half fighter, no longer a healer by role (Zak, 2026-12-01); its paths and totems go, so no class summons): landed, [#139](https://github.com/zakpruitt/colony/pull/139) | 136 |
 | 138 | [The Bard moves over](138-the-bard-moves-over/spec.md) (Ballad, Crescendo, Earworm, Bassline, five augments each; its party buffs live in the augments): landed, [#138](https://github.com/zakpruitt/colony/pull/138) | 136 |
 | 139 | [The starters move over](139-the-starters-move-over/spec.md) (Knight, Rogue, Mage and Cleric together, since the shared tests hold the four as one; 16 abilities and 80 augments; no class has a path after it; drawn with what exists): landed, [#140](https://github.com/zakpruitt/colony/pull/140) | 137, 138 |
-| 140 | The path system's code goes (paths, ranks, `TalentTreeDef`, the path views, the save's paths field): to write | 139 |
+| 140 | [The path system goes](140-the-path-system-goes/spec.md) (paths, ranks, `TalentTreeDef`, the path views; save 13 with no steps before it): in-progress (provisional) | 139 |
+| 141 | The summon system goes (no ability summons since 137): to write | 140 |
 | last | Each class's abilities on screen in Deepglow; help, wiki, showcase: to write | all eight |
