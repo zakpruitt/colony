@@ -58,7 +58,7 @@ const ROWS: Array[Array] = [
 	[&"cleric_actions", "THE CLERIC'S ACTIONS", 1.2, &"class", &"class"],
 	[&"witch_doctor_actions", "THE WITCH DOCTOR PLANTS ITS TOTEMS", 1.5, &"class", &"totems"],
 	[&"tinker_actions", "THE TINKER: FOUR ABILITIES, EVERY NODE", 0.8, &"class", &"abilities"],
-	[&"bard_actions", "THE BARD SINGS THE PARTY ON", 1.5, &"class", &"songs"],
+	[&"bard_actions", "THE BARD: FOUR ABILITIES, EVERY NODE", 0.8, &"class", &"abilities"],
 	[&"ranger_actions", "THE RANGER: FOUR ABILITIES, EVERY NODE", 0.8, &"class", &"abilities"],
 	[&"ability_trees", "THE RANGER'S TALENTS TAB: A NODE TAKEN", 0.6, &"trees", &"trees"],
 	[&"statuses", "EVERY STATUS, ON A ROW OF FIGHTERS", 2.0, &"class", &"statuses"],
@@ -116,7 +116,6 @@ const CLASS_PATHS: Dictionary[StringName, int] = {
 	&"rogue": 2,
 	&"mage": 0,
 	&"cleric": 1,
-	&"bard": 0,
 	&"witch_doctor": 1,
 }
 ## How many times their health the monsters of a class's moment have, so the hero's actions are
@@ -389,7 +388,7 @@ func _steer() -> void:
 			_steered[key] = true
 			for monster: Combatant in battle.monsters:
 				var tougher: int = CLASS_TOUGHER
-				if moment() in [&"ranger_actions", &"tinker_actions"]:
+				if moment() in [&"ranger_actions", &"tinker_actions", &"bard_actions"]:
 					tougher = TREES_TOUGHER
 				elif moment() == &"witch_doctor_actions":
 					tougher = TOTEMS_TOUGHER

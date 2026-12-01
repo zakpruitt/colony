@@ -765,12 +765,12 @@ func test_r7_the_words_say_nodes_not_paths() -> void:
 		var lower: String = idea.to_lower()
 		told["paths"] = told.get("paths", false) or lower.begins_with("most heroes have three")
 		var all: bool = true
-		for word: String in ["ranger", "four abilities", "augments", "points"]:
+		for word: String in ["four abilities", "augments", "points"]:
 			all = all and lower.contains(word)
 		told["four"] = told.get("four", false) or all
 		assert_lte(idea.length(), 100, "'%s' within 100 characters" % idea)
 	assert_true(told.get("paths", false) as bool, "three paths for most heroes")
-	assert_true(told.get("four", false) as bool, "a Ranger's four abilities, augments and points")
+	assert_true(told.get("four", false) as bool, "four abilities, augments and points")
 	# Both showcase moments run, the Ranger standing in for the Mage, then the Mage is back.
 	var showcase: Showcase = _showcase_through([&"ranger_actions", &"ability_trees"], RANGER)
 	var back: StringName = showcase.main.simulation.party.heroes[MAGE_PLACE].class_id

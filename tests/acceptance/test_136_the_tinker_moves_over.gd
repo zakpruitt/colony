@@ -710,17 +710,17 @@ func test_r7_the_words_say_nodes_not_paths() -> void:
 		var lower: String = line.to_lower()
 		assert_false(lower.contains("path"), "no path: '%s'" % line)
 		assert_false(lower.contains("rank"), "no rank: '%s'" % line)
-	# The help's line reads true for two classes of four, within its five lines.
+	# The help's line reads true for every class of four, within its five lines.
 	assert_lte(HelpPanel.IDEA.size(), 5, "five lines at most")
 	var four: bool = false
 	for idea: String in HelpPanel.IDEA:
 		var lower: String = idea.to_lower()
-		var all: bool = lower.begins_with("a ranger or a tinker has four abilities")
+		var all: bool = lower.contains("four abilities")
 		for word: String in ["augments", "points"]:
 			all = all and lower.contains(word)
 		four = four or all
 		assert_lte(idea.length(), 100, "'%s' within 100 characters" % idea)
-	assert_true(four, "a Ranger's or a Tinker's four abilities, augments and points")
+	assert_true(four, "four abilities, augments and points")
 	# The showcase's moment: the Tinker stands in, every node taken, and the Mage is back after.
 	var moment_class: StringName = Showcase.CLASS_MOMENTS.get(&"tinker_actions", &"")
 	assert_eq(moment_class, TINKER, "the Tinker's moment")

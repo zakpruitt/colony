@@ -784,3 +784,14 @@ func _new_burst(main: Main, before: Array[Node2D]) -> bool:
 		if (node is FxRing or flash) and not before.has(node):
 			return true
 	return false
+
+
+## A later landing of fighter [param source]'s [param ability_id], its effect [param index],
+## at [param x] tiles, told now.
+static func _effect_landed(
+	sim: Simulation, source: int, ability_id: StringName, index: int, x: float
+) -> SimEvent:
+	var event := SimEvent.new(SimEvent.Kind.EFFECT_LANDED, sim.tick, source, index)
+	event.ability_id = ability_id
+	event.x = x
+	return event

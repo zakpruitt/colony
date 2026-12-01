@@ -2,34 +2,116 @@
 
 [ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
 [ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
 
 [sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 0
+does = 0
+multiplier = 0.8
+delay = 0.3
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 0
+does = 0
+multiplier = 1.5
+delay = 0.7
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 0
+does = 0
+multiplier = 3.5
+delay = 1.1
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 0
+does = 0
+multiplier = 4.0
+delay = 1.5
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"fortissimo"
+display_name = "Fortissimo"
+description = "A fourth wave, the loudest, hits the target."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 1
+radius = 1.5
+does = 0
+multiplier = 1.5
+delay = 1.1
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"resonance"
+display_name = "Resonance"
+description = "The last wave also hurts those near the target."
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 0
+does = 4
+seconds = 1.0
+delay = 1.1
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"deafen"
+display_name = "Deafen"
+description = "The last wave stuns the target for a moment."
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[sub_resource type="Resource" id="effect_7"]
 script = ExtResource("2")
 lands = 3
 does = 4
 status = 8
-seconds = 8.0
-amount = 1.5
+seconds = 4.0
+amount = 1.2
+delay = 1.5
 
-[sub_resource type="Resource" id="effect_2"]
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"standing_ovation"
+display_name = "Standing Ovation"
+description = "After the loudest wave the party hits harder."
+needs = &"fortissimo"
+adds = Array[ExtResource("2")]([SubResource("effect_7")])
+
+[sub_resource type="Resource" id="effect_8"]
 script = ExtResource("2")
-lands = 3
-does = 4
-status = 6
-seconds = 8.0
-amount = 0.7
+lands = 1
+radius = 2.0
+does = 0
+multiplier = 1.0
+delay = 1.6
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"echo"
+display_name = "Echo"
+description = "An echo rolls out wider and hurts them again."
+needs = &"resonance"
+adds = Array[ExtResource("2")]([SubResource("effect_8")])
 
 [resource]
 script = ExtResource("1")
 id = &"crescendo"
 display_name = "Crescendo"
-description = "Every ally deals 50% more damage and strikes 30% faster for 8 s. Every 30 s."
-move = &"channel"
+description = "Three waves of sound, each bigger, hit the nearest enemy harder."
+move = &"shout"
 kind = 0
-effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2")])
-cooldown = 30.0
+effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2"), SubResource("effect_3")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 9.0
 windup = 0.6
 ready_at_start = true
-aim = 4
-condition = 4
-condition_tiles = 9.0
+aim = 0
+anywhere = true

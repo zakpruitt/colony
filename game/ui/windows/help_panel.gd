@@ -16,7 +16,7 @@ const IDEA: Array[String] = [
 		+ " set who's Going down."
 	),
 	"Most heroes have three skill paths; winning with one will rank it up and open later tiers.",
-	"A Ranger or a Tinker has four abilities instead; points learn them, then their augments.",
+	"Some heroes have four abilities instead; points learn them, then their augments.",
 ]
 const TITLE: String = "Help"
 const FOOTER: String = "Click a hero for details. Point at anything for a hint."
