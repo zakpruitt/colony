@@ -1,0 +1,257 @@
+class_name KnightWhirl
+extends RefCounted
+## Whirl of Coals' look, drawn by the [KnightDrawer], which hands it Whirl of Coals' events, acts
+## and the world's blows.
+##
+## From the use until its last spin has landed a ring of fire turns round the Knight: an outer
+## crescent [constant OUTER_IN] to [constant OUTER_OUT] out, [constant OUTER_LONG] degrees long,
+## and an inner one, dimmer, both turning [constant TURNS] times a second, with an ellipse of the
+## same colour on the floor under it; sparks fly off it and bounce. Each spin's landing throws a
+## few sparks from each fighter it strikes. The heavy blow throws a wave along the floor out to
+## the radius, and more sparks from each fighter struck.
+##
+## Second Wind: the ring turns on through its three more spins. Wave: the heavy blow's wave runs
+## to that wider radius and is two pixels tall. Ring of Fire: the floor's ellipse is left burning,
+## dim with hot flecks, out to its radius for [constant BURN_LIFE]. Last Ember: one more wave,
+## hot, as it lands. Bloodheat: embers drift up from the Knight while the mending lasts.
+
+const ID: StringName = &"whirl_of_coals"
+## The ring: its centre's height over the floor; the outer crescent's radii and length in degrees;
+## the inner one's; the turns a game second.
+const RING_ABOVE: float = 14.0
+const OUTER_IN: float = 17.0
+const OUTER_OUT: float = 20.0
+const OUTER_LONG: float = 230.0
+const INNER_IN: float = 10.0
+const INNER_OUT: float = 12.0
+const INNER_LONG: float = 150.0
+## How far round the inner crescent's lead trails the outer's, in degrees.
+const INNER_BEHIND: float = 180.0
+const TURNS: float = 4.0
+## The ellipse on the floor: its radii, its height over the floor, its points and dashes.
+const ELLIPSE: Vector2 = Vector2(21.0, 1.6)
+const ELLIPSE_ABOVE: float = 2.0
+const ELLIPSE_POINTS: int = 96
+const ELLIPSE_DASHES: float = 6.0
+## Sparks flying off the ring each game second.
+const RING_SPARKS: float = 40.0
+## Sparks from each fighter a spin strikes, and that the heavy blow strikes.
+const SPIN_SPARKS: int = 4
+const HEAVY_SPARKS: int = 14
+## Game seconds a wave takes to run out, and the floor burns after Ring of Fire lands; the share
+## of the burning floor's pixels that are hot flecks.
+const WAVE_LIFE: float = 0.4
+const BURN_LIFE: float = 2.0
+const BURN_FLECKS: float = 0.2
+
+var _drawer: KnightDrawer
+## Per Knight: the tick of the last landing heard, and whether it was a heavy one.
+var _blow_tick: Dictionary[int, int] = {}
+var _blow_heavy: Dictionary[int, bool] = {}
+## Per Knight: whether it held Wave at its last use, so the plain heavy blow throws no wave.
+var _wide: Dictionary[int, bool] = {}
+var _spark_colours: Array[Color] = []
+## The unit ellipse's points, made once.
+var _ellipse := PackedVector2Array()
+## The crescent being drawn, read by the colour callables made once.
+var _paint_turn: float = 0.0
+var _paint_floor: int = 0
+var _outer_paint: Callable
+var _inner_paint: Callable
+
+
+func _init(drawer: KnightDrawer) -> void:
+	_drawer = drawer
+	_outer_paint = _outer_colour
+	_inner_paint = _inner_colour
+	for i: int in ELLIPSE_POINTS:
+		var angle: float = TAU * i / ELLIPSE_POINTS
+		_ellipse.append(Vector2(cos(angle), sin(angle)))
+
+
+## Whirl of Coals is used, as [param ability] (its user's, augments and all).
+func used(event: SimEvent, ability: AbilityDef) -> void:
+	var user: CharacterSprite = _drawer._world.character(event.source_id)
+	if user == null:
+		return
+	var last: int = 0
+	var wide: bool = false
+	for effect: AbilityEffect in ability.effects:
+		if _is_spin(effect):
+			var wait: int = Combatant.seconds_to_ticks(effect.delay) if effect.delay > 0.0 else 0
+			var every: int = Combatant.seconds_to_ticks(effect.every)
+			last = maxi(last, wait + (effect.repeats - 1) * every)
+		elif effect.does == AbilityEffect.Does.STATUS:
+			if effect.status == AbilityEffect.Status.MENDING:
+				_drawer.begin_coals(event, effect.seconds)
+		wide = wide or _drawer.augment_of(effect) == &"wave"
+	_wide[event.source_id] = wide
+	var ring: ClassDrawer.Act = _drawer.begin(
+		&"ring", event, last / float(Simulation.TICKS_PER_SECOND)
+	)
+	ring.end_tick = event.tick + last
+	ring.at = user.position
+
+
+## A later landing of Whirl of Coals: [param effect] as it lands, on a room where an enemy stands.
+func landed(event: SimEvent, effect: AbilityEffect) -> void:
+	_blow_tick[event.source_id] = event.tick
+	_blow_heavy[event.source_id] = not _is_spin(effect)
+	if _is_spin(effect):
+		return
+	var radius: float = maxf(event.radius, 0.5) * World.TILE
+	var look: StringName = &""
+	match _drawer.augment_of(effect):
+		&"wave":
+			look = &"wave_tall"
+		&"last_ember":
+			look = &"wave_hot"
+		&"ring_of_fire":
+			var burn: ClassDrawer.Act = _drawer.begin(&"burn", event, BURN_LIFE)
+			burn.end_tick = event.tick + Combatant.seconds_to_ticks(BURN_LIFE)
+			burn.at = Vector2(roundf(burn.at.x), _drawer._floor() - ELLIPSE_ABOVE)
+			burn.reach = radius
+			return
+		&"":
+			if effect.does == AbilityEffect.Does.DAMAGE and not _wide.get(event.source_id, false):
+				look = &"wave"
+	if look == &"":
+		return
+	var wave: ClassDrawer.Act = _drawer.begin(look, event, WAVE_LIFE)
+	wave.reach = radius
+
+
+## A blow the world told of ([param event], a HIT): if it is one of a landing of Whirl of Coals
+## heard in the same tick, sparks fly from whoever it struck.
+func hit(event: SimEvent) -> void:
+	if _blow_tick.get(event.source_id, -1) != event.tick:
+		return
+	var struck: CharacterSprite = _drawer._world.character(event.target_id)
+	var user: CharacterSprite = _drawer._world.character(event.source_id)
+	if struck == null:
+		return
+	var away: float = 0.0
+	if user != null and user.position.x != struck.position.x:
+		away = signf(struck.position.x - user.position.x)
+	var height: float = SpriteBounds.canvas_height(struck) * CombatEffects.IMPACT_HEIGHT
+	var impact: Vector2 = struck.position - Vector2(0.0, roundf(height))
+	if _spark_colours.is_empty():
+		var tone: DeepglowTone = _drawer.tone()
+		_spark_colours.assign([Color.WHITE, tone.hot, tone.colour, tone.colour])
+	var count: int = HEAVY_SPARKS if _blow_heavy.get(event.source_id, false) else SPIN_SPARKS
+	var rng: RandomNumberGenerator = _drawer._rng
+	for i: int in count:
+		var angle: float = -PI * rng.randf_range(0.08, 0.92)
+		var speed: float = rng.randf_range(60.0, 210.0)
+		var velocity := Vector2(cos(angle) * speed + away * 40.0, sin(angle) * speed)
+		var colour: Color = _spark_colours[i % _spark_colours.size()]
+		_drawer.spark(
+			impact, velocity, colour, rng.randf_range(0.4, 1.1), CombatEffects.SPARK_GRAVITY, 0.45
+		)
+
+
+## The sparks [param act] sheds as it ages by [param delta]; false if it is not Whirl of Coals'.
+func tick(act: ClassDrawer.Act, delta: float) -> bool:
+	match act.look:
+		&"ring":
+			pass
+		&"burn":
+			return true
+		_:
+			return false
+	var rng: RandomNumberGenerator = _drawer._rng
+	var count: int = floori(delta * RING_SPARKS + rng.randf())
+	var centre: Vector2 = _centre(act)
+	for i: int in count:
+		var angle: float = rng.randf() * TAU
+		var at: Vector2 = centre + Vector2(cos(angle) * 16.0, sin(angle) * 10.0)
+		var velocity := Vector2(cos(angle) * 90.0, sin(angle) * 60.0 - 30.0)
+		var colour: Color = _drawer.tone().hot if rng.randf() < 0.3 else _drawer.tone().colour
+		_drawer.spark(at, velocity, colour, rng.randf_range(0.3, 0.8), 300.0, 0.45)
+	return true
+
+
+## Draws [param act]; false if it is not Whirl of Coals'.
+func draw(act: ClassDrawer.Act) -> bool:
+	match act.look:
+		&"ring":
+			_draw_ring(act)
+		&"burn":
+			_draw_burn(act)
+		_:
+			return false
+	return true
+
+
+## True if [param effect] is one of the spins: blows that land again and again.
+func _is_spin(effect: AbilityEffect) -> bool:
+	return effect.does == AbilityEffect.Does.DAMAGE and effect.repeats > 1
+
+
+## The ring's centre: over its Knight's feet as it moves, or where it began.
+func _centre(act: ClassDrawer.Act) -> Vector2:
+	var user: CharacterSprite = _drawer._world.character(act.source)
+	var feet: Vector2 = user.position if user != null else act.at
+	return Vector2(roundf(feet.x), _drawer._floor() - RING_ABOVE)
+
+
+func _draw_ring(act: ClassDrawer.Act) -> void:
+	var centre: Vector2 = _centre(act)
+	_paint_turn = fposmod(act.age * TURNS * act.facing, 1.0)
+	_paint_floor = roundi(_drawer._floor())
+	_drawer.px_crescent(centre, OUTER_IN, OUTER_OUT, 0.0, 360.0, _outer_paint)
+	_drawer.px_crescent(centre, INNER_IN, INNER_OUT, 0.0, 360.0, _inner_paint)
+	var y: float = _drawer._floor() - ELLIPSE_ABOVE
+	_draw_ellipse(Vector2(centre.x, y), ELLIPSE, act.age * 3.0, true)
+
+
+## An outer crescent's pixel [param along] the full circle and [param across] its band: none
+## outside the crescent as it has turned, thin at its tail, hot at its outer edge.
+func _outer_colour(along: float, across: float, place: Vector2i) -> Color:
+	var share: float = fposmod(along - _paint_turn, 1.0) / (OUTER_LONG / 360.0)
+	if place.y >= _paint_floor or share > 1.0 or across < (1.0 - share) * 0.8:
+		return ClassDrawer.NONE
+	return _drawer.tone().hot if across > 0.55 else _drawer.tone().colour
+
+
+func _inner_colour(along: float, across: float, place: Vector2i) -> Color:
+	var turn: float = _paint_turn - (INNER_BEHIND + INNER_LONG) / 360.0
+	var share: float = fposmod(along - turn, 1.0) / (INNER_LONG / 360.0)
+	if place.y >= _paint_floor or share > 1.0 or across < (1.0 - share) * 0.8:
+		return ClassDrawer.NONE
+	return _drawer.tone().colour if across > 0.55 else _drawer.tone().dim
+
+
+## An ellipse about [param centre] of [param radii], above the floor only; [param dashed] leaves
+## gaps that move round with [param phase].
+func _draw_ellipse(centre: Vector2, radii: Vector2, phase: float, dashed: bool) -> void:
+	var colour: Color = _drawer.tone().colour
+	var floor_y: int = roundi(_drawer._floor())
+	for i: int in ELLIPSE_POINTS:
+		var share: float = float(i) / ELLIPSE_POINTS
+		if dashed and fposmod(share * ELLIPSE_DASHES + phase, 1.0) < 0.45:
+			continue
+		var at: Vector2 = centre + _ellipse[i] * radii
+		if roundi(at.y) < floor_y:
+			_drawer.px(at, colour)
+
+
+## The floor left burning: the ellipse out to the act's reach, its near and far edges, dim with
+## hot flecks that flicker, its pixels blinking out one by one in its last part.
+func _draw_burn(act: ClassDrawer.Act) -> void:
+	var tone: DeepglowTone = _drawer.tone()
+	var share: float = act.age / maxf(act.life, 0.01)
+	var going: float = clampf((share - 0.6) / 0.4, 0.0, 1.0)
+	var floor_y: int = roundi(_drawer._floor())
+	var flicker: int = floori(act.age * 8.0)
+	var reach: int = floori(act.reach)
+	var centre: int = roundi(act.at.x)
+	for x: int in range(-reach, reach + 1):
+		var depth: float = ELLIPSE.y * sqrt(maxf(1.0 - float(x * x) / (act.reach * act.reach), 0.0))
+		for edge: int in 2:
+			var side: int = edge * 2 - 1
+			var y: int = roundi(act.at.y + side * depth)
+			if y >= floor_y or KnightDrawer._blink(act.salt, x, side) < going:
+				continue
+			var fleck: bool = KnightDrawer._blink(act.salt, x * 2 + side, flicker) < BURN_FLECKS
+			_drawer.px(Vector2(centre + x, y), tone.hot if fleck else tone.dim)
