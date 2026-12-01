@@ -1,9 +1,9 @@
 # 135 — Each class's idle sparks
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 134
-- **Pull request:** —
+- **Pull request:** [#135](https://github.com/zakpruitt/colony/pull/135)
 
 ## Intent
 
