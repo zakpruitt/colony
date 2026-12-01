@@ -36,7 +36,9 @@ keeps a dark figure dark.
   on an old sheet bursts as today.
 - **R6.** Everything here is opaque, in whole pixels and on the glow layer as the effects it replaces
   are; nothing is added to `World.effects_layer` that stays, and the particle budgets are unchanged:
-  a fight makes no more particles than on `dev` (a ring a death apart, inside the ability budget).
+  a fight makes no more particles than on `dev`, a ring a death apart. That ring is in a budget of
+  its own in the pool, not the one `AbilityEffects.rings()` reads, so a test that asks for an ability's
+  rings never sees a death's.
 - **R7.** No colour is looked up by name or built each hit: a class's and an area's colours are
   fetched once and kept (an area's when the area changes). A fight at depth with a party of four keeps
   the 95th percentile frame within 0.2 ms of `dev`.
