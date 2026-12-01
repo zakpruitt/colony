@@ -310,10 +310,18 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
   pixel down and right: `white` on monsters, `red` on heroes, `amber` with `!` for a crit, `green` `+N` for a
   heal. Banners (`LEVEL UP`, `WIPED`, `DEPTH n STABLE`) use the same font, `yellow` or `red`.
 - **Monster bursts** take their colours from the monster's own sheet, without its `ink` outline.
+- **Whose colours** (spec 152, `HitColours`, each class's and area's kept once). A hit's sparks and its
+  small flash are the striker's: a hero's class colour, `_hot` and `_dim` (`Deepglow.of_class`), a crit's
+  `_hot` and `white`; a monster's the light of the area the fight is in, `<area>_light` and its `_hot`. A
+  heal's sparkles are the healer's class colour and `white`, the area's light and `white` for a heal with
+  no hero behind it. A monster on a Deepglow sheet bursts in its sheet's colours with every third piece in
+  the area's light or `_hot`, a puff in the area's `_dim`, and a round ring of the area's light opening
+  from its middle to its width in 0.25 s; a Deepglow guardian's three waves likewise, a ring a wave. A
+  monster on an old sheet bursts as before, its puff `silver`.
 - **Guardians** (spec 024) are the loudest moments. Their announcement is the name at 4x in `white` with
   `GUARDIAN OF DEPTH n` at 2x in `red` under it, in the upper middle of the screen. Their death is a hard
   shake, a 0.2 s freeze, a burst in three waves of the guardian's own colours (each opening with a `white` or
-  `yellow` flash and a ring in its first colour), a fountain of coins and `GUARDIAN SLAIN` at 4x in `yellow`.
+  `yellow` flash and a puff in its first colour, a Deepglow guardian's in the area's `_dim`), a fountain of coins and `GUARDIAN SLAIN` at 4x in `yellow`.
   Only a guardian's death may go past the particle cap, and only by its own particles.
 - **The fallen** (spec 038) are their own sprite turned a quarter turn about the feet, head away from the
   way they faced, and lifted so the back rests on the floor: a quarter turn keeps every pixel whole, so no
@@ -332,8 +340,9 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
 - **Wind-up.** An action's wind-up lights the whole sprite `yellow`, pulsing between a quarter and
   three-fifths at 6 Hz, for exactly the wind-up's length. An ordinary strike's wind-up is never lit.
 - **Landings.** A heavy blow (an ability whose damage is at least 1.5x a strike's; a stun
-  alone does not make it heavy) adds a 15 px `white`
-  flash and ten `amber`/`yellow` shards on top of the usual sparks. Damage to many draws a flat ring of
+  alone does not make it heavy) adds a 15 px flash in the striker's `_hot` and ten shards in its colours
+  and `white` (an area's light for a monster) on top of the usual sparks; none for an ability a class's
+  drawer draws, whose look is the blow. Damage to many draws a flat ring of
   single-pixel squares (one every 4 px, a third as tall as wide) from the fighter or the target out to the
   ability's reach in 0.4 s, then blinks out. A push leaves `tan` and `silver` dust at the feet of those it
   landed on while they slide. `Miss` (`silver`) and `Blocked` (`cyan`) are words at 1x; a shield shows at
@@ -344,7 +353,9 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
 - **Stunned** is three star marks circling the head, and the sprite stops moving. **Shielded** is a 1 px
   outline 2 px off the body, corners cut, that steps from `cyan` to `blue` to `navy` as the shield is used
   up: it dims by palette steps, not by opacity.
-- **Burning, bleeding, chilled** wash the sprite 40% toward `orange`, `red` or `cyan`, with three small motes
+- **Burning, bleeding, chilled** wash the sprite 40% toward `orange`, `red` or `cyan` (on a Deepglow
+  figure only its lit pixels, brightest channel above 0.5; its `fill`, `mid`, `_dim` and rim take the
+  colour's hue at their own brightness, so the figure stays dark), with three small motes
   of their colours (bleeding drips down; the others rise), and their damage numbers take the colour.
   **Mending** is green motes rising.
 - **Nimble and untouchable** draw the sprite at half opacity: the one exception to "never fade", since the
@@ -379,7 +390,7 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
   (`KnightDrawer`, `MageDrawer`, ...), all made from `ClassDrawer`. A drawer lists the abilities it draws
   (`abilities()`); for those, nothing else draws: no spell kind, no ring of the abilities' effects, no plain
   mark of an effect that comes later. The name over the user, the wind-up glow, the body's move, the
-  numbers, the heavy-blow spark and the status marks stay the shared ones. A class's lane touches only its
+  numbers and the status marks stay the shared ones; a heavy blow throws no flash of its own over them. A class's lane touches only its
   own drawer.
 - **Colours.** A drawer draws in whole world pixels in its class's three Deepglow colours (`tone()`: dim,
   colour, hot) and `white`, on the glow's layer, so what it draws glows. Nothing turns translucent: a piece
