@@ -24,6 +24,6 @@ void fragment() {
 		near = texture(seen, cell).r;
 	}
 	float shown = floor(near * steps + 0.5) / steps;
-	float lit = dither(falloff(distance(p, party.xy), party.z, party.w), p);
+	float lit = dither(falloff(distance(p, party.xy), party.z, party.w), dither_threshold(p));
 	COLOR = vec4(0.0, 0.0, 0.0, (1.0 - shown) * (1.0 - lit));
 }

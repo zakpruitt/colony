@@ -18,6 +18,18 @@ static func _larger(a: Color, b: Color) -> Color:
 	return Color(maxf(a.r, b.r), maxf(a.g, b.g), maxf(a.b, b.b), 0.0)
 
 
+## The 16 numbers of the DITHER array in shader [param source], in order.
+static func _shader_dither(source: String) -> PackedInt32Array:
+	var numbers: PackedInt32Array = []
+	var start: int = source.find("DITHER[16] = {")
+	if start < 0:
+		return numbers
+	var body: String = source.substr(start).get_slice("{", 1).get_slice("}", 0)
+	for part: String in body.split(","):
+		numbers.append(roundi(part.strip_edges().to_float()))
+	return numbers
+
+
 # --- R1 ------------------------------------------------------------------------
 
 
@@ -97,12 +109,15 @@ func test_r3_the_shader_says_the_same() -> void:
 	assert_false(source.contains("steps"), "the shader's light takes levels, not steps")
 	for word: String in ["dither(", "lamps("]:
 		assert_string_contains(source, word)
+	assert_eq(_shader_dither(source), AmbienceMood.DITHER, "the shader's dither is AmbienceMood's")
 	var darkness := AmbienceDarkness.new()
 	autofree(darkness)
 	var dark: ShaderMaterial = darkness.material
 	var glow_node: Node2D = darkness.get_node(^"LampGlow")
 	var glow: ShaderMaterial = glow_node.material
-	for material: ShaderMaterial in [dark, glow]:
+	var veil_node: Node2D = darkness.get_node(^"Veil")
+	var veil: ShaderMaterial = veil_node.material
+	for material: ShaderMaterial in [dark, glow, veil]:
 		var levels: float = material.get_shader_parameter(&"levels")
 		assert_eq(
 			levels,

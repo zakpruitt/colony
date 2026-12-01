@@ -92,7 +92,9 @@ func test_r1_dark_with_stepped_light() -> void:
 			if not is_equal_approx(value, last):
 				changes += 1
 			last = value
-		assert_gt(changes, 2, "seed %d: light thins out over %d px" % [seed_value, samples])
+		assert_gt(
+			changes, samples / 2, "seed %d: light thins out over %d px" % [seed_value, samples]
+		)
 		# One light's pool thins out a little at each pixel, with no ring's step, to the dark.
 		var single: Array[AmbienceLight] = [torch.light]
 		var none: Array[AmbienceLight] = []
@@ -114,6 +116,11 @@ func test_r1_dark_with_stepped_light() -> void:
 			AmbienceMood.light_at(past, single),
 			AmbienceMood.light_at(past, none),
 			"seed %d: past its reach a torch lights nothing" % seed_value
+		)
+		assert_gt(
+			AmbienceMood.brightness(AmbienceMood.light_at(torch.light.position, single)),
+			AmbienceMood.brightness(AmbienceMood.light_at(past, single)),
+			"seed %d: the torch alone lights its pool" % seed_value
 		)
 		assert_almost_eq(ambience.brightness_at(Vector2(300, -40)), 1.0, 0.0001, "daylight")
 		assert_almost_eq(ambience.brightness_at(Vector2(1500, -200)), 1.0, 0.0001, "the sky")

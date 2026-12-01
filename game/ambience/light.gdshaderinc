@@ -50,14 +50,18 @@ float falloff(float d, float reach, float core) {
 	return a * a * (3.0 - 2.0 * a);
 }
 
-// strength cut to one of the even levels at pixel centre p: the one below, or above where the
-// share past it is over the dither's threshold there. Laid on world pixels, so it stays on the
-// wall as the camera moves.
-float dither(float strength, vec2 p) {
+// The dither's threshold at pixel centre p, 0 to 1. Laid on world pixels, so the pattern stays
+// on the wall as the camera moves.
+float dither_threshold(vec2 p) {
+	vec2 cell = mod(floor(p), 4.0);
+	return (DITHER[int(cell.y) * 4 + int(cell.x)] + 0.5) / 16.0;
+}
+
+// strength cut to one of the even levels: the one below, or above where the share past it is
+// over the pixel's threshold (dither_threshold).
+float dither(float strength, float threshold) {
 	float scaled = clamp(strength, 0.0, 1.0) * levels;
 	float lower = floor(scaled);
-	vec2 cell = mod(floor(p), 4.0);
-	float threshold = (DITHER[int(cell.y) * 4 + int(cell.x)] + 0.5) / 16.0;
 	return (lower + (scaled - lower > threshold ? 1.0 : 0.0)) / levels;
 }
 
@@ -83,6 +87,7 @@ float share_at(vec2 p) {
 // core (the party's) lights open space only, and only when with_core is set.
 vec3 lamps(vec2 p, float power, float share, bool with_core) {
 	vec3 total = vec3(0.0);
+	float threshold = dither_threshold(p);
 	for (int i = 0; i < MAX_LIGHTS; i++) {
 		if (i >= light_count) {
 			break;
@@ -95,7 +100,7 @@ vec3 lamps(vec2 p, float power, float share, bool with_core) {
 		}
 		float d = distance(p, light_shape[i].xy);
 		if (d < reach) {
-			float strength = dither(pow(falloff(d, reach, core), power), p);
+			float strength = dither(pow(falloff(d, reach, core), power), threshold);
 			total = max(total, light_color[i].rgb * strength * taken);
 		}
 	}
