@@ -50,7 +50,12 @@ const FULL_UPGRADES: Dictionary = {
 
 ## What a field of an ability's effect is when a row of a test's table leaves it out.
 const EFFECT_DEFAULTS: Dictionary = {
-	"does": AbilityEffect.Does.DAMAGE, "radius": 0.0, "delay": 0.0, "repeats": 1, "every": 0.0
+	"does": AbilityEffect.Does.DAMAGE,
+	"radius": 0.0,
+	"delay": 0.0,
+	"repeats": 1,
+	"every": 0.0,
+	"scale": AbilityEffect.Scale.FIGHTER_HEALING,
 }
 
 ## The class [method add_recruit_class] adds, a copy of the Knight that can be recruited.
@@ -247,7 +252,8 @@ func _check_king_sooner() -> void:
 
 ## Wins out of [constant PATH_SEEDS] against [constant PATH_FIGHT], with [param class_id]'s hero
 ## holding the five nodes of path [param path] and nothing else (no one, if [param class_id] is
-## empty). With [param standing] a hero of that class stands in place [param place].
+## empty; a class of four abilities, whatever [param path], every node of its tree). With
+## [param standing] a hero of that class stands in place [param place].
 func _path_wins(
 	class_id: StringName, path: int, standing: StringName = &"", place: int = MAGE_PLACE
 ) -> int:
@@ -267,7 +273,11 @@ func _path_win_seconds(
 		for hero: Hero in party.heroes:
 			raise(hero, PATH_PARTY_LEVEL)
 			if hero.class_id == class_id:
-				hero.set_talents(Content.talent_tree(class_id).path(path).nodes)
+				var tree: TalentTreeDef = Content.talent_tree(class_id)
+				var class_def: HeroClassDef = Content.hero_class(class_id)
+				hero.set_talents(
+					tree.path(path).nodes if tree != null else AbilityTree.nodes(class_def)
+				)
 			heroes.append(hero.combatant())
 		var def: MonsterDef = Content.monster(PATH_FIGHT)
 		var monsters: Array[Combatant] = [Combatant.from_monster(def, PATH_FIGHT_LEVEL, 100)]

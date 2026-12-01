@@ -331,6 +331,7 @@ func test_r3_the_old_tinker_is_gone() -> void:
 	assert_null(Content.talent_tree(TINKER), "the Tinker has no talent tree")
 	assert_false(path_class_ids().has(TINKER), "nor paths")
 	assert_true(tree_class_ids().has(TINKER), "it has four abilities")
+	assert_false(PathColours.COLOURS.has(TINKER), "nor path colours")
 	var summons: Dictionary[StringName, bool] = {}
 	for id: StringName in Content.ability_ids():
 		var ability: AbilityDef = Content.ability(id)
@@ -393,13 +394,14 @@ func test_r4_a_tinker_plays() -> void:
 			ended = true
 			break
 	assert_true(ended, "the fight ends")
-	var landed: Dictionary[StringName, int] = {}
-	for e: SimEvent in _of_kind(events, SimEvent.Kind.EFFECT_LANDED, id):
-		landed[e.ability_id] = landed.get(e.ability_id, 0) + 1
-	for ability_id: StringName in FOUR:
-		var least: int = REPEATED.get(ability_id, 1)
-		var count: int = landed.get(ability_id, 0)
-		assert_gte(count, least, "%s: %d later landings" % [ability_id, count])
+	_check_repeats(events, id)
+	# A Tinker holding every node wins the fight the bare party never wins. The bare party is the
+	# first four: a Tinker holding no node still knows Gadget Lob, and wins it now and then.
+	var bare: int = _path_wins(&"", -1)
+	assert_eq(bare, 0, "the bare party never beats the %s in 90 s" % PATH_FIGHT)
+	var wins: int = _path_wins(TINKER, 0, TINKER)
+	gut.p("a Tinker with every node: %d of %d" % [wins, PATH_SEEDS])
+	assert_gte(wins, 3, "a Tinker with every node wins it %d times of %d" % [wins, PATH_SEEDS])
 	# A full tree starves no ability: in 30 minutes of play each of the four is used enough.
 	var played: Simulation = _full_party(TINKER)
 	var taken: Dictionary[String, int] = {}
@@ -427,6 +429,36 @@ func test_r4_a_tinker_plays() -> void:
 		heroes.append(hero.class_id)
 	assert_eq(heroes, Party.STARTING_CLASSES, "a new game: the four")
 	assert_eq(main.simulation.party.heroes[0].level, 1, "at level 1")
+
+
+## Each ability lands in [param events] of a fight, and each repeated ability's own effect (its
+## first, which no augment adds) lands its every repeat for each laying of it that had time to:
+## an augment's landings are not counted.
+func _check_repeats(events: Array[SimEvent], id: int) -> void:
+	var end: int = events[events.size() - 1].tick if not events.is_empty() else 0
+	var landed: Dictionary[StringName, int] = {}
+	var own: Dictionary[StringName, int] = {}
+	var due: Dictionary[StringName, int] = {}
+	for e: SimEvent in events:
+		if e.source_id != id or e.target_id != 0:
+			continue
+		if e.kind == SimEvent.Kind.EFFECT_LANDED:
+			own[e.ability_id] = own.get(e.ability_id, 0) + 1
+		elif e.kind == SimEvent.Kind.EFFECT_LAID and e.tick + e.amount < end:
+			due[e.ability_id] = due.get(e.ability_id, 0) + REPEATED.get(e.ability_id, 1)
+	for e: SimEvent in _of_kind(events, SimEvent.Kind.EFFECT_LANDED, id):
+		landed[e.ability_id] = landed.get(e.ability_id, 0) + 1
+	for ability_id: StringName in FOUR:
+		var count: int = landed.get(ability_id, 0)
+		assert_gt(count, 0, "%s lands later" % ability_id)
+	for ability_id: StringName in REPEATED:
+		var wanted: int = due.get(ability_id, 0)
+		var count: int = own.get(ability_id, 0)
+		var least: int = REPEATED[ability_id]
+		assert_gte(wanted, least, "%s: a whole laying" % ability_id)
+		assert_gte(
+			count, wanted, "%s: its own effect landed %d of %d" % [ability_id, count, wanted]
+		)
 
 
 # --- R5 ------------------------------------------------------------------------
