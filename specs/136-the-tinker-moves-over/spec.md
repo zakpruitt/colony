@@ -32,7 +32,7 @@ straight beams, never rings.
   | Gadget Lob | Cluster (`cluster`) | | floor radius 1.5: 0.4, three times 0.2 s apart, from 0.4 s |
   | | Shock Coil (`shock_coil`) | | around the target radius 1.5: stunned 1 s |
   | | Big Bang (`big_bang`) | | widens 1.5 |
-  | | Second Lob (`second_lob`) | Cluster | around the nearest enemy radius 1.5: 1.0 at 0.8 s |
+  | | Second Lob (`second_lob`) | Cluster | around the target radius 1.5: 1.0 at 0.8 s |
   | | Live Wire (`live_wire`) | Shock Coil | floor radius 1.5: 0.3, four times 0.5 s apart, from 0.5 s |
   | Sentry | Long Belt (`long_belt`) | | 0.4 to the target, five times 0.4 s apart, from 2.6 s |
   | | Twin Barrels (`twin_barrels`) | | 0.4 to the nearest enemy, five times 0.4 s apart, from 0.8 s |
@@ -64,8 +64,9 @@ straight beams, never rings.
   a save holding a Tinker with old talents is refused and the game starts new.
 - **R5.** On screen each ability shows something of its own from what exists (`SpellEffects.KINDS` or
   `AbilityEffects`): a lobbed gadget and a square burst, a small sentry that stands by the Tinker while
-  its shots fly, a straight beam, a stream of sparks. Its bursts are squares, not rings. Later landings
-  draw as spec 128 draws them, and the hero's body acts a move from `AbilityDef.MOVES`. The Deepglow
+  its shots fly, a straight beam, a stream of sparks. Its bursts are squares, not rings: what the
+  Tinker's own visuals start at use holds no ring. Later landings draw as spec 128 draws them (its
+  `LaterRing` included; squaring those is the later lane's), and the hero's body acts a move from `AbilityDef.MOVES`. The Deepglow
   visuals of the ability sheet are a later lane.
 - **R6.** The four abilities have pictures: `pictures_tinker` holds four parts named for them and its
   other parts go. The hero window's tab shows them at the heads of the columns.
@@ -94,7 +95,7 @@ dropped assert with the check that survives a dropped one.
 | R2 | `test_r2_every_node_has_its_words` | 24 names and descriptions, none empty, none longer than the card holds |
 | R3 | `test_r3_the_old_tinker_is_gone` | None of the old ids is an ability; the Tinker has no talent tree; none of its summons can be made; no file names one |
 | R4 | `test_r4_a_tinker_plays` | Level 1 loadout; the spender at level 24 leaves 23 nodes and no point; 30 minutes with all 23, each ability used five times or more, with `EFFECT_LANDED` from its repeats; an old save is refused |
-| R5 | `test_r5_each_ability_is_seen` | For each of the four used in a `Main`: a visual of its own kind started, a move played, a mark or burst for its later landings that is that ability's; no ring is started by a Tinker's ability |
+| R5 | `test_r5_each_ability_is_seen` | For each of the four used in a `Main`: a visual of its own kind started, a move played, a mark or burst for its later landings that is that ability's; no `FxRing` but spec 128's `LaterRing` is started by a Tinker's ability |
 | R6 | `test_r6_four_pictures` | `UiIcon` has a picture for each of the four and none for the old ones; the tab's heads show them; the sheet stands where it stood in `UiIcon.SHEETS` |
 | R7 | `test_r7_the_words_say_nodes_not_paths` | The journal line, the goal, the frame tip and the title for a Tinker; the help's line; the showcase moment runs, the Tinker stands in and the Mage is back after |
 | R8 | none | Zak reads the page |
