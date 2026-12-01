@@ -14,6 +14,10 @@ const GONE_FILES: Array[String] = [
 	"res://game/world/summon_sprites.gd",
 	"res://game/world/summon_sprites.gd.uid",
 ]
+## The kinds of file read, scripts, scenes, shaders and data alike.
+const READ_EXTENSIONS: Array[String] = [
+	"gd", "tres", "py", "tscn", "gdshader", "gdshaderinc", "json", "cfg", "md", "txt"
+]
 ## Every kind of effect there is, by the number an ability file stores.
 const KINDS: Dictionary[String, int] = {
 	"DAMAGE": 0,
@@ -31,8 +35,13 @@ func test_r2_no_summon_code() -> void:
 	_check_word(word)
 	var files: Dictionary[String, String] = {}
 	for folder: String in READ_DIRS:
-		_texts_in(folder, files)
+		_files_in(folder, files)
 	assert_gt(files.size(), 100, "the files were read")
+	var kinds: Dictionary[String, bool] = {}
+	for path: String in files:
+		kinds[path.get_extension()] = true
+	for kind: String in ["gd", "tscn", "gdshader", "py"]:
+		assert_true(kinds.has(kind), "the .%s files were read" % kind)
 	var found: Array[String] = []
 	for path: String in files:
 		var text: String = files[path]
@@ -47,6 +56,8 @@ func test_r2_no_summon_code() -> void:
 	assert_eq(does, KINDS as Dictionary, "the kinds of effect, each with its number as before")
 	for path: String in GONE_FILES:
 		assert_false(FileAccess.file_exists(path), "%s is gone" % path)
+	var sheets: String = "res://assets/sprites/summons"
+	assert_false(DirAccess.dir_exists_absolute(sheets), "the placeholder's folder is gone")
 
 
 func test_r3_the_data_holds_no_summon() -> void:
@@ -83,6 +94,16 @@ func test_r3_the_data_holds_no_summon() -> void:
 			problems.append("%s: %s" % [path, problem])
 	assert_gt(texts.size(), 50, "the data was read")
 	assert_eq(problems, [] as Array[String], "\n".join(problems))
+
+
+## Every file of [constant READ_EXTENSIONS] under [param folder] and the folders in it, its text by
+## its path, into [param into].
+static func _files_in(folder: String, into: Dictionary[String, String]) -> void:
+	for child: String in DirAccess.get_directories_at(folder):
+		_files_in(folder.path_join(child), into)
+	for file: String in DirAccess.get_files_at(folder):
+		if file.get_extension() in READ_EXTENSIONS:
+			into[folder.path_join(file)] = FileAccess.get_file_as_string(folder.path_join(file))
 
 
 ## Checks [param word] finds lines like those the summon system had, and passes over others.
