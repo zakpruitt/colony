@@ -104,6 +104,10 @@ func test_r8_taking_a_node_is_a_moment() -> void:
 	assert_eq(knight.talents(), [&"skyfall"] as Array[StringName], "taken")
 	assert_true(moment.is_bursting(tab.node(&"skyfall")), "the node bursts")
 	assert_eq(_banner(main), "Knight learned Skyfall", "a banner")
+	var skyfall: AbilityDef = Content.ability(&"skyfall")
+	var line: String = HeroWindows.first_sentence(skyfall.description)
+	assert_eq(moment.banner_line.text.replace("\n", " "), line, "with its first sentence")
+	assert_eq(moment.banner_picture.texture, UiIcon.picture(&"skyfall"), "with its picture")
 	_clear_banners(main)
 	# A stale event, heard as the world catches up: the tab shows it, with no burst and no banner.
 	var bursts: int = moment.bursts_seen()

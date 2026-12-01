@@ -566,3 +566,26 @@ static func _row_problems(
 	effect: AbilityEffect, row: Dictionary, what: String
 ) -> PackedStringArray:
 	return _effect_problems(effect, MORE_DEFAULTS.merged(row, true), what)
+
+
+## What of the starters' abilities was not seen enough in [param minutes] of play from level 1 on
+## seed [param seed_value], winding, buying upgrades and spending as [TalentSpender] does: every
+## ability held [constant ColonyTest.HELD_MINUTES] used [constant ColonyTest.ACTION_USES] times.
+## [param counts] gains "<ability> <uses>" for each ability held.
+func _unseen_in_a_fresh_game(
+	seed_value: int, minutes: int, counts: PackedStringArray
+) -> PackedStringArray:
+	var sim: Simulation = winding_simulation(seed_value)
+	var held: Dictionary[String, int] = {}
+	for hero: Hero in sim.party.heroes:
+		held["%d %s" % [hero.id, hero.def().abilities[0]]] = 0
+	var taken: Dictionary[String, int] = {}
+	var uses: Dictionary[String, int] = {}
+	var ticks: int = minutes * 60 * Simulation.TICKS_PER_SECOND
+	_play_and_count(sim, ticks, 0, taken, uses)
+	# Only an ability is used; an augment changes what its ability does.
+	for key: String in taken:
+		if Content.ability(StringName(key.get_slice(" ", 1))) != null:
+			held[key] = taken[key]
+	counts.append("seed %d: %s" % [seed_value, _uses_text(held, uses)])
+	return _unseen_of("seed %d" % seed_value, ticks, held, uses, [] as Array[StringName])

@@ -82,6 +82,9 @@ const FIGHT_TICKS: int = 850
 ## Ticks between the times R4's fight hurts its front hero, so that Mend has someone to heal; the
 ## Cleric acts on the enemy between.
 const HURT_EVERY: int = 600
+## A fresh game's play R4 watches, from level 1, and its seeds.
+const FRESH_MINUTES: int = 60
+const FRESH_SEEDS: Array[int] = [1, 2, 3]
 ## The play R4 watches the party with every node for.
 const PLAYED_MINUTES: int = 30
 ## How long R4's level-1 fight is watched for a heal, in ticks.
@@ -376,6 +379,16 @@ func _check_full_fight() -> void:
 		assert_eq(later.size(), expected, "the %s's abilities that land later" % hero.class_id)
 		var row: Array = repeating[hero.class_id]
 		_check_repeats(events, hero, later, row[0] as int, row[1] as String)
+
+
+## A fresh game starves no ability: an hour from level 1, spending every point as the headless run
+## does, each ability held ten minutes is used five times.
+func test_r4_a_fresh_game_uses_every_ability() -> void:
+	var counts := PackedStringArray()
+	for seed_value: int in FRESH_SEEDS:
+		var missed: PackedStringArray = _unseen_in_a_fresh_game(seed_value, FRESH_MINUTES, counts)
+		assert_eq(missed, PackedStringArray(), "seen in play:\n" + "\n".join(missed))
+	gut.p("\n".join(counts))
 
 
 func test_r4_worth_having_knight() -> void:
