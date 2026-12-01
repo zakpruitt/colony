@@ -1,9 +1,9 @@
 # 145 — Soft light
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 142
-- **Pull request:** —
+- **Pull request:** [#146](https://github.com/zakpruitt/colony/pull/146)
 
 ## Intent
 
