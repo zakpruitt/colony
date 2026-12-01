@@ -1,9 +1,9 @@
 # 137 — The Witch Doctor moves over: four abilities, a tree each
 
-- **Status:** in-progress (provisional)
+- **Status:** landed (provisional)
 - **Milestone:** M10
 - **Depends on:** 136
-- **Pull request:** —
+- **Pull request:** [#139](https://github.com/zakpruitt/colony/pull/139)
 
 ## Intent
 
@@ -85,7 +85,7 @@ fight with no healer. With its totems gone no class summons a fighter.
   `witch_doctor_actions` moment shows the four abilities with every node taken, and what the showcase
   did to keep a healing totem busy goes; the whole pass stays under 228 s (the lane says what it takes).
 - **R8.** The wiki is true: `docs/wiki/heroes.html` gives the Witch Doctor its four abilities and 20
-  augments in a table, the paragraph about who still has paths names five classes, and no page says a
+  augments in a table, the paragraph about who still has paths names the four classes left, and no page says a
   hero summons a totem.
 
 ## Interfaces
