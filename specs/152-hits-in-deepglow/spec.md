@@ -1,9 +1,9 @@
 # 152 — Hits in Deepglow
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 143, 144, 148
-- **Pull request:** —
+- **Pull request:** [#153](https://github.com/zakpruitt/colony/pull/153)
 
 ## Intent
 
