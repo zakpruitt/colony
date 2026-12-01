@@ -127,6 +127,10 @@ incomplete, stop and report the question.
   keep it (`FxText._box`, `SpriteBounds._posed_span`), and lift whatever does not change out of the
   loop (`NumberPlace.place` works out the paths of the numbers showing once, not once per spot it
   tries). Call `queue_redraw` only while something drawn is changing (`UiMoment.advance`).
+  In a `_draw` that paints single pixels, the number of canvas commands is not the cost (a few
+  thousand `draw_rect` calls are about 15 microseconds to the renderer); each GDScript call is, about
+  200 ns a pixel and 1000 ns if a callable is asked for its colour (spec 149 measured it): cut calls
+  a pixel and paint runs as rectangles before reaching for a mesh or a texture.
 - **Lessons go back into the harness.** If you hit a trap a future lane would hit too, add it to the relevant
   skill or to this file, as its own commit.
 
