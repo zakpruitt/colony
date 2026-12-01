@@ -132,6 +132,10 @@ says what it saw.
   class whose drawer takes nothing yet (one of the Cleric's; for a heavy blow, a heavy one of any such
   class), and nothing else in them changes:
   `tests/acceptance/test_076_one_pool_for_effects.gd` (its `_spell` probe's `star_lance`),
+  `tests/colony_test.gd` (`_most_of_a_laying`'s lance, used by `test_137`; the file is at its line cap,
+  so the change adds no line), `tests/acceptance/test_138_the_bard_moves_over.gd` (the same check: both
+  ask that the spell budget still leaves room for another hero's spell, and their words follow the
+  stand-in),
   `tests/acceptance/test_152_hits_in_deepglow.gd` (its heavy blow no drawer takes, Comet Fall, once
   spec 152 has landed), `tests/acceptance/test_143_a_drawer_for_each_class.gd`,
   `test_146_the_knights_abilities_drawn.gd`, `test_147_the_rangers_abilities_drawn.gd`,
