@@ -125,17 +125,22 @@ The labyrinth (`game/world/labyrinth_view.gd`) is drawn from the sheets in `asse
 category `tile` (16x16, not outlined). Each sheet holds many parts; the view picks a part per tile.
 
 - **Earth strata.** `loam`, `clay`, `stone` and `deep` each cover five levels (1-5, 6-10, 11-15, 16-20, then
-  loam again). Each uses three earth tones (base, highlight, shadow), a lighter floor-top colour and a darker
-  back wall:
+  loam again). Each is a Deepglow sheet (`palette = deepglow`) in the cave colours of the area that wears it
+  (`loam` Mossy Hollow, `clay` the Claypits, `stone` the Old Crypt, `deep` Ember Deep), and in nothing else.
+  A pixel's colour is chosen by what it is, `N` being the area's `<id>_N`:
 
-  | Stratum | Earth (base, highlight, shadow) | Floor top | Back wall |
-  |---|---|---|---|
-  | `loam` | `umber`, `clay`, `dark_brown` | `tan` | `dark_brown` |
-  | `clay` | `clay`, `tawny`, `umber` | `tan` | `dark_brown` |
-  | `stone` | `dusk`, `slate`, `night` | `steel` | `ink` |
-  | `deep` | `deep_teal`, `pine`, `night` | `forest` | `ink` |
+  | What the pixel is | Colour |
+  |---|---|
+  | Earth, base | `_1` |
+  | Earth, highlight (a feature, a lit face, the floor's crust) | `_2` |
+  | Earth, shadow, and the boundary under a ceiling | `_0` |
+  | Floor top | `_3` |
+  | Back wall | `_4` |
+  | A mark, hole or crack on the back wall; shade on the back wall | `_3` |
+  | A bite out of a ragged edge (open space showing) | `_4` |
 
-- **The back wall is always darker than the earth**, so open space reads at a glance.
+- **The back wall is lighter than the earth**, so a room is a pocket of colour in near-black rock, as on the
+  Deepglow world sheet, and the floor is a thin line along its foot.
 - **Buried earth** (`buried_0` to `buried_12`) is mostly the plain `buried_0`; the others carry one small
   feature (a speck, a stone, a clod, a streak) kept a pixel clear of the tile's edge. Features are rare and
   sit in different places, so no pattern lines up into a grid. The view picks a variant from the tile's
@@ -144,9 +149,10 @@ category `tile` (16x16, not outlined). Each sheet holds many parts; the view pic
   W=8): `edge_<mask>_<variant>` on earth next to open space, `shade_<mask>` on back wall next to earth, and
   `corner_<mask>` (NE=1, SE=2, SW=4, NW=8) where a floor meets a wall.
   - A **floor** is flat, with a lit top: a row of the floor-top colour over a crust of highlight.
-  - A **ceiling** and the **walls** are bitten ragged by up to two pixels. The bites take the shade colour of
-    the open space; the boundary is `ink` (or the shadow) under a ceiling, highlight on a face turned to the
-    left (lit), shadow on a face turned to the right.
+  - A **ceiling** and the **walls** are bitten ragged by up to two pixels. The bites take the back wall's
+    colour; the boundary is the shadow under a ceiling, highlight on a face turned to the left (lit),
+    shadow on a face turned to the right. `loam`'s ceilings have no shadow above that boundary, where the
+    other three have a pixel of it.
   - **Shade** falls on the back wall under a ceiling and beside the walls, never above a floor.
 - **The ladder** (`ladder.px`) is two tiles wide, as shafts are: `left` and `right`, with `top_left` and
   `top_right` standing on the floor above the shaft. Wood is `tan` with `clay` and `umber`.
@@ -163,9 +169,10 @@ category `tile` (16x16, not outlined). Each sheet holds many parts; the view pic
 - **The surface** (`surface.px`): `sky` is plain `blue`; `ground` is the grass line in `green`, `forest` and
   `pine`, sitting directly on the first row of earth.
 
-The four stratum sheets share their shapes and differ only in the colours of the table above (they were
-written by a throwaway script, as the `create-sprite` skill allows). Keep them that way: a change to a shape
-belongs in all four sheets, and a new stratum is the same shapes in a new row of the table.
+The four stratum sheets share their shapes (but for `loam`'s ceilings, above) and their grids, and differ
+only in their `colour` lines: symbols `0` to `4` are the area's `_0` to `_4` (they were written by a
+throwaway script, as the `create-sprite` skill allows). Keep them that way: a change to a shape belongs in
+all four sheets, and a new stratum is the same grid with a new area's colours.
 
 ## Light and decoration
 
@@ -175,24 +182,30 @@ Underground is dark, and light comes from torches, the campfire, gold and glowin
 - **Light comes in rings, not gradients.** A lamp's pool is three bands (`AmbienceMood.STEPS`): a bright core,
   a middle ring and a faint outer ring. Where pools overlap the stronger light wins (the maximum, never the
   sum), so overlaps add no extra bands. Edges move by whole pixels when they flicker.
-- **Two passes.** A multiply pass darkens the world (and the characters) to the stratum's ambient colour and
-  lifts it toward unlit in each pool. Multiplying alone can never make the dark back wall look lit, so an
-  additive pass puts a little of the stratum's glow colour back near each flame. Keep the added glow small
+- **Two passes.** A multiply pass darkens the world (and the characters) to the ambient colour and
+  lifts it toward the lamp's light in each pool. Multiplying alone can never make the dark back wall look
+  lit, so an additive pass puts a little of the area's glow colour back near each flame. Keep the added glow small
   (`AmbienceDarkness.GLOW_STRENGTH`) or the pools turn to pale fog.
 - **Light fills open space, not earth.** Light is read per tile: a lamp lights open tiles fully, a tile of earth
   touching open space (a wall face, the floor crust) a little, and earth further in not at all, so the lit
-  shape is the chamber's shape, never a disc laid over the rock. The earth instead sits a little brighter than
-  unlit open space, more so in the stone and the deep, so walls and floor lines always read: dark, not black.
+  shape is the chamber's shape, never a disc laid over the rock. Out of every lamp the earth is as dark as
+  unlit open space (`AmbienceMood.EARTH_LIFT` is 0): the rooms read because their back wall is lighter
+  than the rock, not because the rock is lifted.
 - **The party is always in true colour.** The party's light is white, has a full-strength core covering the
   formation of four and a tile either side, then rings; it lights open space only and adds no glow.
-- **Mood by stratum:**
+- **Mood by area.** The dark is the same in every area and has no hue of its own: the ambient light is
+  0.34, 0.34, 0.37 on stage 1 (`AmbienceMood.AMBIENT`), each later stage keeping 2% less of it down to
+  80%. A torch's pool at full strength is the area's light (`Deepglow.of_area(id).colour`) and the glow
+  near a flame its first glow colour (`Deepglow.flora(id)[0]`); the campfire's and a room prop's light lean
+  from it toward `orange` by 0.3. The un-zoned view takes the same four moods by stratum
+  (`AmbienceMood.AREA_OF_BAND`).
 
-  | Stratum | Darkness leans to | Torchlight leans to | Glow | Flames |
+  | Stratum | Area | Torchlight | Glow | Flames |
   |---|---|---|---|---|
-  | `loam` | `tan` (warm) | `amber` | `orange` | orange |
-  | `clay` | `orange` (warmer) | `orange` | `orange` | orange |
-  | `stone` | `steel` (cold, darker) | `sand` | `amber` | orange |
-  | `deep` | `cyan` (eerie teal) | `cyan` | `cyan` | teal (`teal_` frames) |
+  | `loam` | Mossy Hollow | `mossy_hollow_light` | `mossy_hollow_flora` | orange |
+  | `clay` | The Claypits | `claypits_light` | `claypits_flora` | orange |
+  | `stone` | The Old Crypt | `old_crypt_light` | `old_crypt_flora` | orange |
+  | `deep` | Ember Deep | `ember_deep_light` | `ember_deep_flora` | teal (`teal_` frames) |
 
 - **What glows is drawn over the darkness:** flames, embers, glints and glowing mushrooms and crystals. They are
   never dimmed, so keep them small.
@@ -621,7 +634,7 @@ The Deepglow look (black figures, one bright colour each, no ink outline) is wri
 sheet**: a `.px` file whose header says `palette = deepglow`. Its colours come from a second list,
 `assets/style/deepglow.txt` (`<hex> <name>` on each line, every name and every hex different), not from the
 master palette, and the sheet names the colour of each symbol it draws with. The eight hero sheets are
-Deepglow sheets (spec 130); the art lanes of the Deepglow round write the rest.
+Deepglow sheets (spec 130), and so are the four earth sheets; the art lanes of the Deepglow round write the rest.
 
 - The header holds one `colour <symbol> = <name>` line for each symbol the grid uses. A symbol is one
   printable character other than `.` (still transparent) and a space; a name is one from `deepglow.txt`. A

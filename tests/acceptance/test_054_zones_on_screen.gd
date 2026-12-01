@@ -442,9 +442,9 @@ func _journey_stays_dark(titles: Array[String], area: StringName, label: String)
 func test_r5_its_own_place() -> void:
 	var ids: Array[StringName] = Content.area_ids()
 	assert_eq(ids.size(), 4, "four areas")
-	var lights: Dictionary[StringName, bool] = {}
+	var lights: Dictionary[Color, bool] = {}
 	for id: StringName in ids:
-		lights[ZoneLook.of(id, 1).light_hue()] = true
+		lights[AmbienceMood.band_tint(ZoneLook.of(id, 1).band)] = true
 	assert_eq(lights.size(), 4, "every area's light differs")
 	for id: StringName in ids:
 		var first: Color = ZoneLook.of(id, 1).ambient()
@@ -452,11 +452,11 @@ func test_r5_its_own_place() -> void:
 		var within: float = _distance(first, sixth)
 		assert_gt(within, 0.0, "%s: stage 6 is a little different" % id)
 		assert_lt(sixth.get_luminance(), first.get_luminance(), "%s: and darker" % id)
+		# The dark itself has no hue of its own: an area differs by its cave and its light.
 		for other: StringName in ids:
-			if other == id:
-				continue
-			var between: float = _distance(first, ZoneLook.of(other, 1).ambient())
-			assert_lt(within, between, "%s 1 and 6 are nearer than %s and %s" % [id, id, other])
+			assert_eq(
+				first, ZoneLook.of(other, 1).ambient(), "%s and %s: the same dark" % [id, other]
+			)
 	# Drawn so: each area's stage is drawn with its own earth, measured from the tiles the view
 	# draws, and its darkness takes its look.
 	var earths: Array[Color] = []

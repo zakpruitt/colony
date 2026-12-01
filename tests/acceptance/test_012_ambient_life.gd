@@ -52,10 +52,6 @@ func _shafts_px(depth: int) -> Array[Rect2]:
 	return shafts
 
 
-func _luma(color: Color) -> float:
-	return 0.299 * color.r + 0.587 * color.g + 0.114 * color.b
-
-
 ## A point in open space at [param depth] further than every light's reach.
 func _dark_point(ambience: Ambience, depth: int) -> Vector2:
 	var level: LabyrinthLevel = _view.labyrinth.level(depth)
@@ -382,28 +378,30 @@ func test_r7_depth_mood() -> void:
 	for depth: int in [3, 8, 13, 18]:
 		ambient.append(AmbienceMood.ambient_color(depth))
 		tint.append(AmbienceMood.light_tint(depth))
+	# The dark has no hue of its own; each band's lamplight is its area's.
 	for i: int in 4:
+		assert_eq(ambient[i], ambient[0], "ambient of bands 0 and %d" % i)
 		for j: int in range(i + 1, 4):
-			assert_ne(ambient[i], ambient[j], "ambient of bands %d and %d" % [i, j])
 			assert_ne(tint[i], tint[j], "light tint of bands %d and %d" % [i, j])
-	var loam: Color = ambient[0]
-	var clay: Color = ambient[1]
-	var stone: Color = ambient[2]
-	var deep: Color = ambient[3]
-	assert_gt(loam.r, loam.b, "loam is warm")
-	assert_gt(clay.r - clay.b, loam.r - loam.b, "clay is warmer")
-	assert_gt(stone.b, stone.r, "stone is cold")
-	assert_lt(_luma(stone), _luma(loam), "stone is darker")
-	assert_gt(deep.g, deep.r, "deep is teal")
-	assert_gt(deep.b, deep.r, "deep is teal")
-	assert_eq(AmbienceMood.ambient_color(21), loam, "the bands repeat like the earth")
-	# Dark, never black: unlit earth stays readable in every band, the stone's included.
+	var loam: Color = tint[0]
+	var clay: Color = tint[1]
+	var stone: Color = tint[2]
+	var deep: Color = tint[3]
+	assert_gt(loam.r, loam.b, "loam's light is warm")
+	assert_gt(clay.r - clay.b, loam.r - loam.b, "clay's warmer")
+	assert_gt(stone.b, stone.r, "stone's cold")
+	assert_gt(deep.g, deep.r, "deep's teal")
+	assert_gt(deep.b, deep.r, "deep's teal")
+	assert_eq(AmbienceMood.ambient_color(21), ambient[0], "the bands repeat like the earth")
+	assert_eq(AmbienceMood.light_tint(21), loam, "and their light with them")
+	# Dark, never black: unlit earth is as dark as unlit open space in every band, the room's
+	# back wall being lighter than the rock.
 	var none: Array[AmbienceLight] = []
 	for depth: int in [3, 8, 13, 18]:
-		var rock: Color = AmbienceMood.light_at(
-			Vector2(100, (depth - 1) * H * TILE + 100), none, AmbienceMood.EARTH_EXPOSURE
-		)
-		assert_gt(AmbienceMood.brightness(rock), 0.35, "depth %d earth is readable" % depth)
+		var at := Vector2(100, (depth - 1) * H * TILE + 100)
+		var rock: Color = AmbienceMood.light_at(at, none, AmbienceMood.EARTH_EXPOSURE)
+		assert_eq(rock, AmbienceMood.light_at(at, none), "depth %d earth is not lifted" % depth)
+		assert_gt(AmbienceMood.brightness(rock), 0.3, "depth %d earth is dark, not black" % depth)
 
 	var glowing_above: Array[String] = []
 	var glowing_below: int = 0
