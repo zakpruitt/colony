@@ -50,8 +50,12 @@ and what the notes leave open.
   blinks, glows and is hidden unseen as specs 144 and 148 have it, and a cancelled wind-up eases back.
   The Clay Colossus's guardian fight reads as today (its bar, name, entrance and death), and so do
   the quests and the words that name these monsters.
+- **R7a.** A wind-up that begins while a monster is still coming back from its last blow (the hound
+  attacks every 0.7 s and its way home takes longer) eases from the pose it interrupts over the same
+  0.22 s a cancelled wind-up takes; no monster jumps in one frame. This is the rig's doing
+  (`MonsterLife`), for every scripted monster.
 - **R8.** A room of eight of them (the four mixed) costs within 0.3 ms a frame of the same room on
-  `dev`, mean and 99th percentile; every texture is made when the monster is added; no script searches
+  `dev` at the mean and 0.35 ms at the 99th percentile; every texture is made when the monster is added; no script searches
   the tree, formats a string or builds an array each frame, and a shape that does not change (an arc,
   a trail, the studs' places) is worked out once.
 - **R9.** `docs/style-bible.md` (Monsters in Deepglow) has a line for each of the four,
@@ -80,6 +84,7 @@ In `tests/acceptance/test_150_the_claypits_monsters.gd`.
 | R5 | `test_r5_the_ogre` | The two heads turn opposite ways; the crystal's disc pulses; in the wind-up dots lie along an arc from crystal to club and the studs whiten in order; a wave, twelve bits and a flash at the blow; the left head bobs after |
 | R6 | `test_r6_the_clay_colossus` | Eleven flames on the kiln that change; the eye's bar moves along the slit; a trickle below the kiln; in an attack both arms are overhead and the flames taller, then a wave, sixteen shards and sixteen sparks at the blow |
 | R7 | `test_r7_as_every_scripted_monster` | For each: a hit flashes it, death topples it and its script draws and sheds nothing, a stall clears its bits, unseen it shows nothing, a cancelled wind-up lands nothing |
+| R7a | `test_r7a_a_wind_up_eases_from_the_way_home` | A hound struck into a second wind-up 0.7 s after its blow, stepped a frame at a time: its figure never moves more than 3 pixels in a frame; the same for a slime attacked again mid-landing |
 | R8 | none | The lane's measurement, in its report |
 | R9 | none | Zak reads the pages |
 
@@ -102,7 +107,8 @@ clear, does the hound's leap read, does anything of the old style still stand ou
 - `assets/sprites/monsters/mud_golem.*`, `clay_hound.*`, `ogre.*`, `clay_colossus.*`
 - `game/entities/monsters/mud_golem_moves.gd`, `clay_hound_moves.gd`, `ogre_moves.gd`,
   `clay_colossus_moves.gd`, with their `.uid`
-- `game/entities/monsters/monster_frames.gd`, `monster_life.gd` (only for what Interfaces allows)
+- `game/entities/monsters/monster_frames.gd`, `monster_life.gd` (only for what Interfaces allows and
+  for R7a)
 - `game/hud/monster_thumb.gd` (only so a thumb's size is whole pixels: the ogre's sheet is 53 tall and
   is shown at half size)
 - `tests/acceptance/test_150_the_claypits_monsters.gd`, and its `.uid`
