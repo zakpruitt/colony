@@ -152,6 +152,8 @@ var sitting: bool = false
 ## ignores it.
 var area: StringName = &"":
 	set = _set_area
+## A monster moved by its own script ([MonsterLife]); null for any other sprite. Read it, never set.
+var monster: MonsterLife
 
 var _sheet: PixelSheet
 ## The colour a hero's rim lifts its edges to; transparent for a sprite with no rim.
@@ -273,6 +275,8 @@ func play_attack(windup_seconds: float, ranged: bool) -> void:
 	_ranged = ranged
 	_released = false
 	_cancel_time = -1.0
+	if monster != null:
+		monster.attack(_windup)
 	_apply_pose()
 
 
@@ -300,6 +304,8 @@ func cancel_attack() -> void:
 	_cancel_from = _attack_curve()
 	_attack_time = -1.0
 	_cancel_time = 0.0
+	if monster != null:
+		monster.cancel()
 	_apply_pose()
 
 
@@ -323,6 +329,8 @@ func play_death() -> void:
 		return
 	_dead = true
 	_death_time = 0.0
+	if monster != null:
+		monster.cancel()
 	_walking = false
 	sitting = false
 	_sit = 0.0
@@ -445,6 +453,8 @@ func advance(delta: float) -> void:
 			visible = false
 			died.emit()
 			return
+	if monster != null:
+		monster.advance(delta, held or _dead)
 	_apply_pose()
 
 
@@ -529,6 +539,11 @@ func _build(sheet: PixelSheet, sheet_path: String) -> void:
 			HeroMaterial.wear(_flash, HeroMaterial.of(class_id))
 			_add_sparks(class_id)
 			_add_cloth(class_id)
+	if sheet_path.begins_with(MONSTERS_DIR + "/"):
+		var id := StringName(sheet_path.get_file().get_basename())
+		monster = MonsterLife.make(id, self, sheet, _mirror, _rig, _parts, _phase)
+		if monster != null:
+			add_child(monster)
 
 
 func _set_area(shown: StringName) -> void:
@@ -537,6 +552,8 @@ func _set_area(shown: StringName) -> void:
 	area = shown
 	if _rim.a > 0.0:
 		_draw_rim()
+	if monster != null:
+		monster.set_area(shown)
 
 
 ## Gives each part its texture rimmed in the class's colour and [member area]'s top light.
@@ -621,13 +638,18 @@ func _apply_pose() -> void:
 	_part_nudge.clear()
 	var flash: float = 0.0
 
-	_pose_breath(1.0 - _walk_weight)
-	if _walk_weight > 0.0:
-		_pose_walk(_walk_weight)
-	if _attack_time >= 0.0:
-		_pose_attack(_attack_curve())
-	if _cancel_time >= 0.0:
-		_pose_attack(_cancel_from * (1.0 - smoothstep(0.0, 1.0, _cancel_time / SETTLE_TIME)))
+	if monster == null:
+		_pose_breath(1.0 - _walk_weight)
+		if _walk_weight > 0.0:
+			_pose_walk(_walk_weight)
+		if _attack_time >= 0.0:
+			_pose_attack(_attack_curve())
+		if _cancel_time >= 0.0:
+			_pose_attack(_cancel_from * (1.0 - smoothstep(0.0, 1.0, _cancel_time / SETTLE_TIME)))
+	elif _walk_weight > 0.0 and monster.hover() == 0.0:
+		# A scripted monster on the floor keeps only the step's hop; one that floats, none.
+		var hop: float = absf(sin(PI * (_walk_time / STEP_TIME + 2.0 * _phase)))
+		_rig_shift.y -= _walk_weight * (BLOB_HOP if _style == Style.BLOB else STEP_HOP) * hop
 	moves.pose()
 	_rig_shift += moves.shift
 	_rig_turn += moves.turn
@@ -654,6 +676,9 @@ func _apply_pose() -> void:
 	_rig.rotation = _rig_turn
 	_rig.scale = _rig_scale
 	_show_flash(flash)
+	if monster != null:
+		monster.place(_rig_shift, _rig_turn, _rig_scale, _part_turn, _part_nudge)
+		return
 	for key: StringName in _parts:
 		if key == HeroLife.DRONE and _life != null:
 			continue  # it hovers at rest in its life, which places it

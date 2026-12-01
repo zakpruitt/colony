@@ -160,7 +160,7 @@ func test_r2_sheet_returns_part_pivots() -> void:
 	assert_eq(knight.part_pivot(&"arm"), Vector2i(18, 16), "a declared pivot")
 	assert_eq(knight.part_pivot(&"body"), knight.pivot, "no declared pivot: the sprite's pivot")
 	var slime: PixelSheet = _sheet_of(&"slime")
-	assert_eq(slime.part_pivot(&"body"), Vector2i(12, 23))
+	assert_eq(slime.part_pivot(&"body"), Vector2i(11, 23))
 
 
 func test_r3_composed_at_pivot() -> void:
@@ -190,7 +190,7 @@ func test_r3_composed_at_pivot() -> void:
 
 
 func test_r4_idle_breathes_out_of_step() -> void:
-	for id: StringName in [&"knight", &"slime", &"cave_bat", &"spider"]:
+	for id: StringName in [&"knight", &"slime", &"fire_imp", &"spider"]:
 		var sheet: PixelSheet = _sheet_of(id)
 		var first: CharacterSprite = _hero(id) if HEROES.has(id) else _monster(id)
 		var second: CharacterSprite = _hero(id) if HEROES.has(id) else _monster(id)
@@ -222,7 +222,7 @@ func test_r5_walk_is_livelier_than_idle() -> void:
 		&"knight": "arm",
 		&"skeleton": "weapon",
 		&"spider": "legs",
-		&"cave_bat": "wing",
+		&"fire_imp": "wing",
 	}
 	for id: StringName in swinging:
 		var sheet: PixelSheet = _sheet_of(id)
@@ -329,26 +329,32 @@ func test_r7_attack_has_windup_then_strike() -> void:
 		assert_true(passed_rest, "the strike passes the rest pose (ranged %s)" % ranged)
 
 	var slime: CharacterSprite = _monster(&"slime")
-	var slime_body: Sprite2D = _part(slime, "body")
 	var slime_strikes: Array[int] = [0]
 	slime.struck.connect(func() -> void: slime_strikes[0] += 1)
 	slime.play_attack(0.3, false)
+	_run(slime, 1.2)
+	assert_eq(slime_strikes[0], 1, "a part-less monster's attack fires struck too")
+	# The slime moves by its own script; the goblin still lunges as the rig does.
+	var goblin: CharacterSprite = _monster(&"goblin")
+	var goblin_body: Sprite2D = _part(goblin, "body")
+	var goblin_strikes: Array[int] = [0]
+	goblin.struck.connect(func() -> void: goblin_strikes[0] += 1)
+	goblin.play_attack(0.3, false)
 	var furthest_back: float = 0.0
 	var furthest_forward: float = 0.0
 	for _frame: int in roundi(1.2 / STEP):
-		slime.advance(STEP)
-		var x: float = _drawn_at(slime, slime_body, Vector2(12, 23)).x
-		if slime_strikes[0] == 0:
+		goblin.advance(STEP)
+		var x: float = _drawn_at(goblin, goblin_body, Vector2(12, 23)).x
+		if goblin_strikes[0] == 0:
 			furthest_back = minf(furthest_back, x)
 		else:
 			furthest_forward = maxf(furthest_forward, x)
-	assert_eq(slime_strikes[0], 1, "a part-less monster's attack fires struck too")
-	assert_lt(furthest_back, -1.0, "the slime gathers itself backward")
+	assert_lt(furthest_back, -1.0, "the goblin gathers itself backward")
 	assert_gt(furthest_forward, 3.0, "then lunges forward with its whole body")
 
 
 func test_r7_cancel_attack_ends_the_windup_without_a_strike() -> void:
-	for id: StringName in [&"knight", &"slime"]:
+	for id: StringName in [&"knight", &"goblin"]:
 		var character: CharacterSprite = _hero(id) if HEROES.has(id) else _monster(id)
 		var swinger: Sprite2D = _part(character, "arm" if id == &"knight" else "body")
 		var strikes: Array[int] = [0]
@@ -369,7 +375,7 @@ func test_r7_cancel_attack_ends_the_windup_without_a_strike() -> void:
 		var swings: PackedFloat32Array = []
 		for _frame: int in roundi(1.0 / STEP):
 			character.advance(STEP)
-			swings.append(rig.rotation if id == &"slime" else swinger.rotation)
+			swings.append(rig.rotation if id == &"goblin" else swinger.rotation)
 		assert_gt(_reversals(swings) + int(swings[0] != 0.0), 0, "%s is still walking" % id)
 
 	# After the strike, cancelling does nothing: the follow-through plays out.
@@ -473,7 +479,7 @@ func test_r9_death_hides_and_signals_once() -> void:
 
 
 func test_r10_parts_return_to_rest() -> void:
-	for id: StringName in [&"knight", &"mage", &"slime", &"cave_bat", &"spider", &"ogre"]:
+	for id: StringName in [&"knight", &"mage", &"goblin", &"fire_imp", &"spider", &"ogre"]:
 		var sheet: PixelSheet = _sheet_of(id)
 		for sequence: int in 4:
 			var character: CharacterSprite = _hero(id) if HEROES.has(id) else _monster(id)

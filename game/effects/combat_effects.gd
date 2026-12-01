@@ -280,7 +280,6 @@ func _hit(event: SimEvent) -> void:
 	if target == null:
 		return
 	var feet: Vector2 = target.position
-	var height: float = _height(target)
 	var away: float = 1.0
 	var attacker: CharacterSprite = _world.character(event.source_id)
 	if attacker != null and not is_equal_approx(attacker.position.x, feet.x):
@@ -293,7 +292,9 @@ func _hit(event: SimEvent) -> void:
 	color_name = ability_effects.number_color(event, color_name)  # a status's own
 	var words: String = str(event.amount) + ("!" if crit else "")
 	_number(event.target_id, words, color_name, CRIT_SCALE if crit else NUMBER_SCALE, &"damage")
-	var impact: Vector2 = feet + Vector2(-away * 3.0, -roundf(height * IMPACT_HEIGHT))
+	var impact: Vector2 = (
+		feet + Vector2(-away * 3.0, -roundf(SpriteBounds.height_on(target, IMPACT_HEIGHT)))
+	)
 	var count: int = (
 		_rng.randi_range(CRIT_SPARKS_MIN, CRIT_SPARKS_MAX)
 		if crit
@@ -327,6 +328,7 @@ func _healed(event: SimEvent) -> void:
 	var color_name: StringName = ability_effects.number_color(event, &"green")
 	_number(event.target_id, "+%d" % event.amount, color_name, NUMBER_SCALE, &"heal")
 	var height: float = _height(target)
+	var lift: float = SpriteBounds.hover(target)
 	for i: int in 6:
 		var sparkle: FxParticle = new_particle(&"sparkle")
 		if sparkle == null:
@@ -336,7 +338,9 @@ func _healed(event: SimEvent) -> void:
 		sparkle.size = 1 + i % 2
 		sparkle.velocity = Vector2(_rng.randf_range(-12.0, 12.0), _rng.randf_range(-40.0, -15.0))
 		sparkle.life = _rng.randf_range(0.4, 0.7)
-		var around := Vector2(_rng.randf_range(-9.0, 9.0), -_rng.randf_range(2.0, height * 0.8))
+		var around := Vector2(
+			_rng.randf_range(-9.0, 9.0), -_rng.randf_range(2.0, height * 0.8) - lift
+		)
 		sparkle.start(target.position + around.round())
 
 
@@ -357,8 +361,7 @@ func _died(event: SimEvent, recent: bool) -> void:
 
 func _burst(dying: CharacterSprite) -> void:
 	var feet: Vector2 = dying.position
-	var height: float = _height(dying)
-	var middle: Vector2 = feet + Vector2(0, -roundf(height * 0.4))
+	var middle: Vector2 = feet + Vector2(0, -roundf(SpriteBounds.height_on(dying, 0.4)))
 	var colors: PackedColorArray = _colors_of(dying)
 	if colors.is_empty():
 		colors = PackedColorArray([Palette.color(&"white")])
@@ -466,7 +469,7 @@ func _guardian_death(dying: CharacterSprite) -> void:
 	_world.freeze(GUARDIAN_FREEZE)
 	var feet: Vector2 = dying.position
 	var height: float = _height(dying)
-	var middle: Vector2 = feet + Vector2(0, -roundf(height * 0.45))
+	var middle: Vector2 = feet + Vector2(0, -roundf(SpriteBounds.height_on(dying, 0.45)))
 	# Its colours as often as its sheet uses them, so the burst reads as the guardian's body.
 	var colors: PackedColorArray = FxGuardianWave.weighted_colors(dying, _colors_of(dying))
 	if colors.is_empty():
@@ -548,7 +551,9 @@ func _number(
 	if live_numbers() >= MAX_NUMBERS:
 		return
 	var target: CharacterSprite = _world.character(target_id)
-	var base: Vector2 = target.position + Vector2(0, -roundf(_height(target) * NUMBER_HEIGHT))
+	var base: Vector2 = (
+		target.position + Vector2(0, -roundf(SpriteBounds.height_on(target, NUMBER_HEIGHT)))
+	)
 	var number: FxText = new_text(kind)
 	number.text = words
 	number.color = Palette.color(color_name)

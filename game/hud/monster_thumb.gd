@@ -1,10 +1,11 @@
 class_name MonsterThumb
 extends Control
-## A monster's sprite at rest, small, for the area map: its parts drawn together as the world
-## draws them standing still, at 1x when the sprite is at most [constant MOST] pixels tall
-## and at half size when larger (a guardian's 64-pixel sprite), standing on the bottom edge. A
-## guardian's thumb shows a 7x5 [code]green[/code] tick in its top-right corner once beaten. A
-## closed area's thumbs are [member dim]: darkened in colour, never by opacity.
+## A monster's sprite at rest, small, for the area map: its parts (its drawn frame 0's:
+## [MonsterFrames]) drawn together as the world draws them standing still, at 1x when the sprite
+## is at most [constant MOST] pixels tall and at half size when larger (a guardian's 64-pixel
+## sprite), standing on the bottom edge. A guardian's thumb shows a 7x5 [code]green[/code] tick
+## in its top-right corner once beaten. A closed area's thumbs are [member dim]: darkened in
+## colour, never by opacity.
 
 ## The tallest sprite drawn at 1x; a taller one is drawn at half size.
 const MOST: int = 32
@@ -57,7 +58,7 @@ func display_name() -> String:
 
 func _draw() -> void:
 	if _sheet != null:
-		for part: String in _sheet.part_names:
+		for part: String in MonsterFrames.shown(_sheet.part_names, 0):
 			draw_texture_rect(_sheet.part(StringName(part)), Rect2(Vector2.ZERO, size), false)
 	if not beaten:
 		return

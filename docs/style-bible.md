@@ -777,3 +777,56 @@ colour E = knight_hot
 ```
 
 Bake and lint it like any other sheet: `python tools/art.py bake <path>`, then `python tools/art.py lint`.
+
+### Monsters in Deepglow
+
+A monster of the world sheet is a Deepglow sheet as above, turned to face right as every sheet does, and
+moved by a **script of its own**, `game/entities/monsters/<id>_moves.gd`, extending `MonsterMoves`. A monster
+with a script is posed by it and by nothing of the rig's body plans: no breath, wing beat, arm swing or lunge.
+A hit (the white flash, the knock back and squash), a death (the pop, the fade), a stun and a status's tint
+are still the rig's, and a travelling monster on the floor still hops each step; one that floats does not.
+
+- **Frames.** A part named `<part>_f<k>` is shown in place of `<part>` while the script asks for frame `k`
+  and hidden otherwise; a part with no such twin shows in every frame (`MonsterFrames`). Write a twin
+  straight after the part it replaces, so the file's order is the draw order for every frame. Wherever the
+  monster is drawn at rest (the area map, a milestone, the gallery, its bounds) it is frame 0.
+- **The script** sets, each frame it is seen alive and not stunned (`pose`), on its `MonsterBody`: a `shift`
+  in pixels, a `lean` in degrees and a `squash`, all about the bottom middle of the pivot pixel; a `frame`;
+  and, for any part, a turn in degrees about its pivot and a nudge (`part`). Shifts and nudges are shown in
+  whole pixels. `hover()` is how many pixels it floats: the figure, its bounds, what is over its head and
+  whatever an effect puts on its body (an impact, a burst, a sparkle, by `SpriteBounds.height_on`) go that
+  whole height higher; its feet stay on the floor. `landed` is told once as its blow lands, never for a
+  wind-up cancelled before it: that one eases back to its idle over the rig's settle time (0.22 s).
+  `draw` draws its pieces.
+  It is written as the sheet faces: +x is forward and a positive lean or turn tips the top forward. So a
+  mock-up's formula (the mock-up faces left) goes in with its x, lean and turns negated, and a sprite x of
+  the mock-up becomes the width less one, less that x.
+- **The clock.** `u` is the mock-up's: 2.0 as the blow lands; through the wind-up it runs from
+  `2.0 - lead()` up to 2.0 over the monster's wind-up, however long that is; after the blow it runs on in
+  seconds at the game's speed until `tail()` has passed or the next wind-up begins; with no attack it is 0.
+  So a mock-up's `bump(u, a, b, c)` goes in as written (`MonsterMoves.bump`). Where a mock-up's blow lands
+  at another moment (its slime comes down at 2.1), the script maps `u` onto it so it lands on the blow
+  (`SlimeMoves._mock`). `t` is the monster's own
+  seconds at the game's speed, each monster starting at a different point.
+- **Bits and pieces.** A bit is one pixel the script sheds (`shed`): goo that falls, sticks to the floor
+  and cools to the area's second cave colour; a mote that rises; a spark; a black shard that bounces. Each
+  kind falls by one gravity (`MonsterBits.GRAVITY`: goo and shards 260 pixels a second a second, sparks
+  140, motes none): the mock-up's goo falls by 300 from a splash, 200 as a drip and 220 off a strand, and
+  260 stands for all three, as `shed` takes no gravity of its own. A
+  monster has at most 32, a new one ending the oldest; none begins while the world catches up or while it
+  is hidden or off screen. A piece is whatever the sheet cannot hold (a strand, a bubble, a wave, an arc),
+  drawn by the script each frame in whole pixels with `dot` and `line`, at places `at_pixel` gives. Both
+  are drawn in the area's light (`_light`, `_hot`, `_dim`), its cave colours or `fill`, opaque, never
+  faded but by going, over the figure and in the glow.
+- **The rim.** A Deepglow monster has the rim light of the figure composed in the frame shown: a dark
+  pixel with an empty neighbour is at least its area's light times 0.15, and with the pixel above empty at
+  least the area's fifth cave colour times 0.8, the area being the one it stands in. It is worked out
+  once for each monster, frame and area.
+- **Eyes.** Its `e` pixels turn `fill` for 0.11 s every 3.1 s, from a start of its own, and stay open while
+  the world catches up.
+- **Unseen.** Where the stage is still black nothing of it shows and its script is not run; its eyes in the
+  black are the ambience's.
+
+The slime (`slime_moves.gd`) and the cave bat (`cave_bat_moves.gd`) are the worked examples; the notes on
+every monster's move, with the mock-up's line numbers, are
+`specs/144-monsters-that-move-by-their-own-script/NOTES.md`.

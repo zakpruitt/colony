@@ -156,14 +156,20 @@ func test_r7_demo_shows_all_thirteen() -> void:
 	await wait_process_frames(30)
 	for _step: int in roundi(CharacterDemo.CYCLE_SECONDS * 1.5 / 0.05):
 		demo.advance(0.05)
-	var bodies: Array[Texture2D] = []
+	# A body part's sheet and region, not its texture: a Deepglow monster shows its parts rimmed,
+	# cut from a copy named for the sheet.
+	var bodies: Array[String] = []
 	for character: CharacterSprite in demo.characters():
-		bodies.append(_part(character, "body").texture)
+		var body: AtlasTexture = _part(character, "body").texture as AtlasTexture
+		var sheet_path: String = SpriteBounds.sheet_of(character).resource_path
+		bodies.append("%s %s" % [sheet_path, body.region if body != null else Rect2()])
 	for id: StringName in Content.monster_ids():
-		var sheet: PixelSheet = PixelSheet.load_sheet("%s/%s.png" % [MONSTERS_DIR, id])
+		var path: String = "%s/%s.png" % [MONSTERS_DIR, id]
+		var sheet: PixelSheet = PixelSheet.load_sheet(path)
 		assert_not_null(sheet, "%s has a sheet" % id)
 		if sheet != null:
-			assert_has(bodies, sheet.part(&"body"), "the demo shows the %s" % id)
+			var shown: String = "%s %s" % [path, sheet.part(&"body").region]
+			assert_has(bodies, shown, "the demo shows the %s's body" % id)
 	for id: StringName in Content.monster_ids():
 		var name_shown: bool = false
 		for label: Label in demo.find_children("*", "Label", true, false):

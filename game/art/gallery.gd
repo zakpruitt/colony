@@ -59,7 +59,7 @@ func _sheet_row(png_path: String, sheet: PixelSheet) -> Control:
 		var picture: Control = _picture(sheet, [StringName(part_name)], ZOOM)
 		cells.add_child(_cell(picture, part_name))
 	var all_parts: Array[StringName] = []
-	for part_name: String in sheet.part_names:
+	for part_name: String in MonsterFrames.shown(sheet.part_names, 0):
 		all_parts.append(StringName(part_name))
 	cells.add_child(_cell(_picture(sheet, all_parts, ZOOM), "composed"))
 	cells.add_child(_cell(_picture(sheet, all_parts, 1), "1x"))
