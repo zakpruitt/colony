@@ -14,9 +14,8 @@ extends Node2D
 ## (the party's while it rests), Characters,
 ## Effects and the camera; and FallenParty, which keeps the fallen on screen and tells a wipe,
 ## ZoneCrossing, which dims the screen between places, and UnseenEyes, the eyes of the monsters
-## waiting in the black; SummonSprites, which gives each summon in a fight its sprite among
-## the Characters; and RosterArrivals, which fades a hero out and another in when the four going
-## down change. A hero not going down has no sprite of the world's. Beside them it keeps a
+## waiting in the black; and RosterArrivals, which fades a hero out and another in when the four
+## going down change. A hero not going down has no sprite of the world's. Beside them it keeps a
 ## QuestStage (not a node): who works a quest, where, and who sits and watches.
 ##
 ## The world shows one stage at a time, as its own place ([member LabyrinthView.zoned]).
@@ -99,9 +98,6 @@ var fallen_party: FallenParty
 var crossing: ZoneCrossing
 ## The eyes of the monsters waiting where the party has not seen.
 var eyes: UnseenEyes
-## The summons' sprites: it adds, moves and removes them, through [method add_summon] and
-## [method remove_summon].
-var summons: SummonSprites
 ## The heroes fading in and out as the four going down change.
 var arrivals: RosterArrivals
 ## The plain marks and bursts of effects that come later, beside the effects layer.
@@ -226,10 +222,6 @@ func _ready() -> void:
 	eyes = UnseenEyes.new()
 	add_child(eyes)
 	eyes.setup(self)
-	summons = SummonSprites.new()
-	summons.name = "SummonSprites"
-	add_child(summons)
-	summons.setup(self)
 	arrivals = RosterArrivals.new()
 	arrivals.name = "RosterArrivals"
 	add_child(arrivals)
@@ -255,23 +247,9 @@ func toggle_zoom() -> void:
 	camera.set_zoom_level(2 if camera.zoom_level() == 1 else 1)
 
 
-## The sprite of a hero going down (ids below 50), summon (ids 50-99) or monster (ids from 100),
-## or null.
+## The sprite of a hero going down (ids below 100) or monster (ids from 100), or null.
 func character(id: int) -> CharacterSprite:
 	return _sprites.get(id, null)
-
-
-## Shows summon [param id] as [param sprite] at [param at], striking from [param reach] tiles: a
-## character like any other from now on, placed where [member summons] says.
-func add_summon(id: int, sprite: CharacterSprite, at: Vector2, reach: float) -> void:
-	_add_sprite(id, sprite, at)
-	_ranges[id] = reach
-
-
-## Takes summon [param id]'s sprite away at once; nothing for an id that is no summon's.
-func remove_summon(id: int) -> void:
-	if SummonSprites.is_summon_id(id) and _sprites.has(id):
-		_remove(id)
 
 
 ## Pixel position of that character's feet, or Vector2.ZERO if there is none. A hero lying on its
@@ -366,7 +344,6 @@ func sync(delta: float) -> void:
 
 	_settle_heroes()
 	_remove_unwanted()
-	summons.advance(delta)
 	later_effects.advance(delta, _catching_up)
 	camp.animate(delta)  # before the heroes are given their places: a rest's are the camp's
 	if _catching_up:
@@ -653,7 +630,7 @@ func _remove_unwanted() -> void:
 		return
 	_party_changed = false
 	for id: int in _sprites.keys():
-		if _monsters.has(id) or summons.has(id) or _goes_down(id):
+		if _monsters.has(id) or _goes_down(id):
 			continue
 		fallen_party.let_go(id, _sprites[id])
 		var sprite: CharacterSprite = _forget(id)
@@ -705,8 +682,6 @@ func _show(event: SimEvent, animate: bool) -> void:
 		SimEvent.Kind.DIED:
 			fallen_party.fell(event.source_id)  # one rising after a revive lies again
 			_died(event.source_id, animate)
-		SimEvent.Kind.SUMMON_ENDED:
-			_lose_aim(event.source_id)  # its own fades: SummonSprites
 		SimEvent.Kind.ENCOUNTER_STARTED:
 			_scan_due = true
 		SimEvent.Kind.AREA_CHANGED:
@@ -734,7 +709,7 @@ func _struck(attacker: int, tick: int) -> void:
 		_windups.erase(attacker)
 
 
-## Fighter [param id] has left the fight, fallen or ended: no wind-up of its or at it goes on.
+## Fighter [param id] has fallen: no wind-up of its or at it goes on.
 func _lose_aim(id: int) -> void:
 	_windups.erase(id)
 	for attacker: int in _windups.keys():
@@ -862,8 +837,6 @@ func _follow(delta: float) -> void:
 		var goal: Vector2
 		if _monsters.has(id):
 			goal = Vector2(_monsters[id].x * TILE, _floors[id])
-		elif summons.has(id):
-			goal = summons.goal_of(id)
 		else:
 			var working: Vector2 = quest_stage.goal_for(
 				id, quest_props.goal_for(id, _hero_feet(id))
@@ -884,9 +857,9 @@ func _follow(delta: float) -> void:
 
 
 ## True for a hero on its feet: one that goes from floor to floor by the stage's ladders. A
-## monster or summon keeps to its room's floor, and a fallen or rising hero is lifted where it lies.
+## monster keeps to its room's floor, and a fallen or rising hero is lifted where it lies.
 func _walks_the_stage(id: int) -> bool:
-	var floored: bool = _monsters.has(id) or summons.has(id)
+	var floored: bool = _monsters.has(id)
 	return not (floored or fallen_party.is_lying(id) or fallen_party.is_standing(id))
 
 
@@ -916,12 +889,10 @@ func _act() -> void:
 			walking = moving or fighter.state == Combatant.State.MOVING
 			facing = _toward(sprite, fighter.target_id, 0)
 			if facing == 0:
-				facing = summons.facing_of(id) if summons.has(id) else ahead
+				facing = ahead
 		elif _monsters.has(id):
 			# Waiting: facing the side the party is on.
 			facing = 1 if party_at >= sprite.position.x else -1
-		elif summons.has(id):
-			facing = summons.facing_of(id)  # a fading summon keeps facing the way it faced
 		else:
 			facing = quest_stage.facing_of(id, camp.facing_of(id, ahead))
 			match expedition.state:

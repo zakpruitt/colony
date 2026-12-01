@@ -23,9 +23,6 @@ const OLD_IDS: Array[StringName] = [
 	&"flash_powder",
 	&"clockwork_guard",
 ]
-const OLD_SUMMONS: Array[StringName] = [
-	&"gun_turret", &"flame_turret", &"spark_coil", &"siege_cannon", &"decoy", &"clockwork_guard"
-]
 
 const L := AbilityEffect.Lands
 const S := AbilityEffect.Status
@@ -287,17 +284,6 @@ func test_r3_the_old_tinker_is_gone() -> void:
 		assert_null(Content.ability(id), "%s is no ability" % id)
 	assert_false(path_class_ids().has(TINKER), "nor paths")
 	assert_true(tree_class_ids().has(TINKER), "it has four abilities")
-	var summons: Dictionary[StringName, bool] = {}
-	for id: StringName in Content.ability_ids():
-		var ability: AbilityDef = Content.ability(id)
-		var effects: Array[AbilityEffect] = ability.effects.duplicate()
-		for augment: AugmentDef in ability.augments:
-			effects.append_array(augment.adds)
-		for effect: AbilityEffect in effects:
-			if effect.does == AbilityEffect.Does.SUMMON and effect.summon != null:
-				summons[effect.summon.id] = true
-	for id: StringName in OLD_SUMMONS:
-		assert_false(summons.has(id), "no ability sets down a %s" % id)
 	# No file of the game names one of them.
 	var named: Array[String] = []
 	var files: Dictionary[String, String] = {}

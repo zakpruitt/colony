@@ -776,8 +776,8 @@ roster card (its class), and `kind_text` an ability's kind on its card. The made
 the tests use is `FourAbilityClass` (`tests/support/`).
 
 **The Ranger moves over (spec 129).** `data/heroes/ranger.tres` lists `longshot`, `skyward_volley`,
-`pounce` and `thornsnare`; it has no talent tree and calls no summon (the beast of Pounce is drawn
-only). Its pictures are the four parts of `pictures_ranger`. On screen each has a `SpellEffects` kind of
+`pounce` and `thornsnare`; it has no talent tree (the beast of Pounce is drawn as part of the
+ability). Its pictures are the four parts of `pictures_ranger`. On screen each has a `SpellEffects` kind of
 its own (`arrow`, which flies; `volley`, `streak`, `thorns`, on `ABILITY_USED`) beside its move, and its
 later landings are `LaterEffects`' plain look. The words name nodes by their names and never a path or a
 rank: the journal tells every node taken (`The Ranger learns Rend, for Pounce`), the frame tip and the
@@ -789,11 +789,10 @@ a node with the tab's own `press_node` and `confirm`. A stand-in's window is sho
 (`ShowcaseClassMoments._redraw`).
 
 **The Tinker moves over (spec 136).** `data/heroes/tinker.tres` lists `gadget_lob`, `sentry`,
-`scan_beam` and `arc_welder`, its talent tree and its machines gone with their abilities (the
-`SummonDef` rules stay, though no ability summons now). Each has a `SpellEffects` kind (`gadget`,
+`scan_beam` and `arc_welder`, its talent tree and its machines gone with their abilities. Each has a `SpellEffects` kind (`gadget`,
 which flies on a lob and bursts in a square; `sentry`, a box of squares standing in front of the
 Tinker; `scan`, a straight beam and corner brackets; `welder`, a zig-zag arc). The sentry is drawn,
-not summoned: it stands again for each of its later landings on one fighter, which `SpellEffects`
+not a fighter: it stands again for each of its later landings on one fighter, which `SpellEffects`
 hears as `EFFECT_LANDED` (radius 0) and draws as a shot from it; the welder's are sparks. The
 drawing is `TinkerEffects` (`game/effects/tinker_effects.gd`), which `SpellEffects` hands the four
 kinds to; a later landing shows only when its effect lands on enemies, which `LaterLayout` (below)
@@ -816,7 +815,7 @@ A test that tells of a later landing builds its event with `ColonyTest._effect_l
 
 **The Witch Doctor moves over (spec 137).** `data/heroes/witch_doctor.tres` lists `hex_swarm`,
 `pinprick`, `soul_siphon` and `big_juju`; its talent tree, its fifteen abilities and its five totems
-are gone, so no ability in `data/` summons. Its role is `RANGED`: its swing heals no one, and its
+are gone. Its role is `RANGED`: its swing heals no one, and its
 healing power only sizes the bleeding and mending its abilities give. Soul Siphon draws three hits from
 its target and heals every ally three times as it does. Each ability has a `SpellEffects` kind in
 the `curse` family (`swarm`, spirits circling the target and closing in; `doll`, a doll held up by the
@@ -1218,41 +1217,11 @@ or a passive; `Combatant.abilities` lists a fighter's: a hero's talents (spec 05
   burning, bleeding, chilled, mending) are a multiple of the fighter's damage or healing, or of the
   receiver's maximum health, fixed when they are put on; one worth nothing is not put on. Putting a status
   on again moves its end and keeps the stronger amount, but not its once-a-second clock.
-- **Summons (spec 115).** An `AbilityEffect` that does `SUMMON` (it lands on `SELF`) carries a
-  `SummonDef` (`sim/defs/summon_def.gd`, a sub-resource: health, damage and healing as shares of the
-  summoner's, its own armor, crit, timing, range, move speed, `ahead`, lifetime and ability ids), a
-  `count` and a `summon_cap`. The rules are `BattleSummons` (`sim/combat/battle_summons.gd`): each
-  summon is `Combatant.from_summon` (its `owner_id` the summoner, `ends_tick` when its time is up),
-  pushed `ahead` tiles toward the enemy inside the room, and put in `Battle.summons` with
-  `Battle.add_summon`; its fight-start passives answer its coming, and `SUMMONED` reports it (source
-  the summoner, target the summon, amount the lifetime in ticks). `Battle.heroes` stays the party's
-  fighters; `allies_of` and `enemies_of` give the heroes' side as heroes then summons, and
-  `fighters()` heroes, summons, monsters: lists made anew only as a summon comes or goes, so a walk of
-  one is never changed under it, and the act loop walks the list as the tick began, so a summon acts
-  from the next tick. A summon is a target like any hero (nearest, weakest, furthest, an area effect,
-  a taunt), but a healer's hurt ally, a `WEAKEST_ALLY` aim, an ally-below condition and a revive pick
-  heroes only. A summon keeps no place in the heroes' line: spacing, the reach over shoulders, a
-  taunt's reach and the places heroes take count heroes only (`Battle._line_of`). One with a move
-  speed of 0 never walks: it strikes what is in its range or waits; one with no damage share never
-  strikes and acts only through its abilities, with no swing between them (an aura). Ids
-  run from `Battle.FIRST_SUMMON_ID` (50) to `LAST_SUMMON_ID` (99) in turn (`Battle.next_summon_id`),
-  skipping one held; a summoner's summons of one id over its cap replace its oldest, and past fifty at
-  once the oldest in the fight goes. A summon ends (`BattleSummons.end_summon`, `SUMMON_ENDED`, source
-  the summon, target its summoner, amount `BattleSummons.Ended`) when its time is up, when it falls,
-  when it is replaced and when the fight ends (`Battle.end`). Its end is never a death: no `DIED`, no
-  kill or ally's death passive, no revive; its own statuses end with it, and of those it put on
-  anyone the ones that work each second from it (burning, bleeding, chilled, mending), while the
-  rest keep their time; no status is put on from it once it has gone (one felled mid-action), a
-  shot it fired or one at it lands on nobody, and it leaves every list and `combatant()`. A summon
-  is always on the heroes' side, and its fight-start passives answer its coming. The heroes
-  lose when every hero has fallen, whatever summons stand. A monster a summon kills rewards the party
-  as a hero's kill does; the summon's own hits, heals and statuses carry its id, and its own ability
-  uses are on its own `Combatant.uses`, not its summoner's.
 - **Effects that come later (spec 125).** An `AbilityEffect` with a `delay` (seconds after its ability
   lands), `repeats` (landings in all, `every` seconds apart, the first at the delay) or that lands on
   `GROUND` (everyone of the target's side within `radius` of where the target stood as the ability
   landed: the place stays put when the target moves or dies) comes later (`comes_later()`). Only an
-  action's effects may; never a summon, a revive or a multiplied strike (the data check).
+  action's effects may; never a revive or a multiplied strike (the data check).
   `BattleAbilities.use` hands such an effect to `BattleEchoes.lay` in its place among the others,
   which sends `EFFECT_LAID`
   (source the user, `ability_id`, target the effect's index, amount its life in ticks to the last
@@ -1320,23 +1289,6 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   guardians, updated from events, for the sounds and the combat effects alike.
 - An ordinary strike's draw back and step are stronger (`BODY_WINDUP_SHIFT`, `BODY_STRIKE_SHIFT`) and a
   ranged shot recoils; none of it changes a tick.
-- **Summons on screen** (spec 116). `SummonSprites` (`game/world/summon_sprites.gd`), made by the
-  `World` (`World.summons`) and advanced in each `sync` after the events, gives each summon standing in
-  the fight a `CharacterSprite` among the characters through `World.add_summon` and takes it away with
-  `World.remove_summon`; from then on the world acts it out as any fighter (wind-ups, shots, hits, moves,
-  status marks), its place the simulation's on the fight's floor (`SummonSprites.goal_of`), eased and
-  walking as a monster's. Its sheet is `CharacterSprite.for_summon(id)`:
-  `assets/sprites/summons/<id>.png`, else `placeholder.png`, found once per id. A `SUMMONED` that
-  `may_animate` makes it at once with a puff (an `FxParticle` `PUFF` in `World.fx`, budget `combat`);
-  a summon heard late, or standing with no word of its coming, is given its sprite by `advance` with no
-  puff, and one already ended is never shown. A `SUMMON_ENDED`, for any reason, is no death: the sprite
-  fades over `FADE_SECONDS` (0.3) with a puff and goes, or goes at once when stale; wind-ups at it end
-  (`World._lose_aim`, `FightMoves`). It knows whose each summon is and its name (`owner_of`, `name_of`,
-  `colour_of`: the summoner's class bar colour), from `SUMMONED` and the battle: `AbilityEffects`
-  colours a summon's names and damage numbers as its summoner, and the `Tally` counts a summon's damage
-  and healing to its summoner, by ability as one line under the summon's name (`Tally.note_summon`;
-  a tally made mid-fight is told of those standing), and leaves what a summon takes off Taken. The hero
-  frames, hero windows and goals are the party's and never show one.
 - **Effects that come later, seen** (spec 128). `LaterEffects` (`game/effects/later_effects.gd`), made by
   the `World` (`World.later_effects`) beside `World.effects_layer` (at `World.EFFECTS_Z`, on the glow's
   layer too) and advanced in each `sync` after the events, draws the plain look of every effect that comes
@@ -1345,7 +1297,7 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   wall to wall; one wholly outside the room lays nothing). It never moves, and lasts until the
   simulation's tick reaches the event's tick plus its life (so a speed change or a held simulation changes
   nothing), then fades over `FADE_SECONDS` of real time; it is drawn in the user's class tone
-  (`Deepglow.of_class`, dim, brightening to hot for a moment at each landing), a summon's or a monster's
+  (`Deepglow.of_class`, dim, brightening to hot for a moment at each landing), a monster's
   in the area's light (`Deepglow.of_area`), each tone asked once and kept. A landing lights the mark of
   the same user, ability and effect nearest its place. Each `EFFECT_LANDED` bursts in `World.fx` (budget
   `ability`): an `FxRing` out to the radius (no further than the nearer wall) or, for one with no radius,

@@ -34,8 +34,6 @@ enum Kind {
 	GATE_OPENED,
 	GATE_SEALED,
 	CACHE_OPENED,
-	SUMMONED,
-	SUMMON_ENDED,
 	EFFECT_LAID,
 	EFFECT_LANDED,
 	ARTIFACT_FOUND,
@@ -92,10 +90,6 @@ var target_id: int = -1
 ## path's place in [member LabyrinthLevel.side_paths], with the same source and target;
 ## GATE_SEALED: the needed microskill's position, with [member target_id] the gate's position;
 ## CACHE_OPENED: the side path's place, with [member source_id] the hero who opened its gate.
-## SUMMONED: the summon's lifetime in ticks, with [member source_id] the summoner,
-## [member target_id] the summon and [member ability_id] the summoning ability. SUMMON_ENDED: why
-## ([enum BattleSummons.Ended]: 0 its time, 1 it fell, 2 replaced, 3 the fight ended), with
-## [member source_id] the summon and [member target_id] its summoner.
 ## For an effect that comes later ([method AbilityEffect.comes_later]), with [member source_id] the
 ## fighter who used the ability, [member ability_id] the ability, [member target_id] the effect's
 ## index in its effects and [member x] its place: EFFECT_LAID: how many ticks from now its last
@@ -109,7 +103,7 @@ var amount: int = 0
 ## "a hazard sprang" for QUEST_MISSED; "a shield absorbed it" for MISSED.
 var flag: bool = false
 ## The [AbilityDef] id for ABILITY_STARTED, ABILITY_USED and STATUS_BEGAN (the ability that put
-## the status there), for STATUS_ENDED, for SUMMONED, EFFECT_LAID and EFFECT_LANDED; the node for
+## the status there), for STATUS_ENDED, for EFFECT_LAID and EFFECT_LANDED; the node for
 ## TALENT_TAKEN; empty otherwise.
 var ability_id: StringName = &""
 ## The [enum AbilityEffect.Status] for STATUS_BEGAN and STATUS_ENDED; -1 otherwise.

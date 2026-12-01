@@ -23,13 +23,12 @@
 </header>
 <main>
 <h1>Combat</h1>
-<p class="lede">How a fight is played out: the line-up, how each fighter chooses what to do, the damage formula, armor and crits, statuses, healing and summons.</p>
+<p class="lede">How a fight is played out: the line-up, how each fighter chooses what to do, the damage formula, armor and crits, statuses and healing.</p>
 <nav class="contents" aria-label="On this page"><p>On this page</p><ol>
     <li><a href="#layout">How a fight is laid out</a></li>
     <li><a href="#damage">Damage, armor and crits</a></li>
     <li><a href="#actions">Actions, passives and healing</a></li>
     <li><a href="#statuses">Statuses</a></li>
-    <li><a href="#summons">Summons</a></li>
     <li><a href="#look">What a fight looks like</a></li>
 </ol></nav>
 
@@ -125,7 +124,7 @@ counted on the tally.</p>
 <p>Healing power is a class's own number (22 for a Cleric, 16 for a Witch Doctor, 10 for a Bard) and does
 <em>not</em> grow with level: only Sharp Blades and the Power paragon stat raise it. That is why a healer's
 actions that work from its healing power matter more and more as health totals climb.</p>
-<p>Healers never heal summons. Out of a fight the party heals by <a href="loop.html#rest">resting</a>.</p>
+<p>Out of a fight the party heals by <a href="loop.html#rest">resting</a>.</p>
 <h3>Reviving</h3>
 <p>An ability could stand a fallen hero back up in the fight with a share of its health, but no class's
 does today: a hero who falls stays down until the camp after the fight.</p>
@@ -151,24 +150,6 @@ from the fighter who put it there: its damage, its healing power, or the receive
   <tr><td><span class="spr" role="img" aria-label="Untouchable" title="Untouchable" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-252px 0;background-size:294px 21px"></span></td><td><strong>Untouchable</strong></td><td>Helps</td><td>Nothing an enemy does lands on it, and enemies aim at someone else while anyone else on its side stands.</td><td>1: Shadowstep</td></tr>
   <tr><td><span class="spr" role="img" aria-label="Chilled" title="Chilled" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-273px 0;background-size:294px 21px"></span></td><td><strong>Chilled</strong></td><td>Hurts</td><td>Takes cold damage each second, through armor; kept apart from burning and bleeding so it can be shown in blue.</td><td>none today</td></tr>
 </table></div>
-<h2 id="summons">Summons</h2>
-<p>An ability can call up allies, though no class's does now (the beast of the Ranger's Pounce and the
-sentry of the Tinker's are only drawn: they are not summons). A summon would fight on the heroes' side for
-a few seconds and then go.</p>
-<ul>
-  <li>Its health, damage and healing are <strong>shares of its summoner's</strong>, taken when it is
-  called (each at least 1), so it grows with the hero.</li>
-  <li>A summoner may have only so many of one kind at once; calling another past that replaces the oldest.</li>
-  <li>A summon is never healed by healers and never revived. It goes when its time is up, when it is
-  struck down, when a newer one replaces it, or when the fight ends; a summon's end is not a death, so it
-  sets off nothing that answers a kill or an ally dying. When its summoner falls, its summons fight on until
-  their time is up. The fight is decided by the heroes and the monsters alone: summons left standing do not
-  keep it going.</li>
-  <li>Summons can have abilities of their own. The damage a summon does is counted as its summoner's on the
-  tally, as a line of its own.</li>
-</ul>
-<p><span class="tag placeholder">Placeholder art</span> A summon would be drawn as the same placeholder sprite for now
-<span class="spr" role="img" aria-label="The summon placeholder" title="The summon placeholder" style="width:48px;height:48px;background-image:url(sprites/summons/placeholder.png),url(sprites/summons/placeholder.png),url(sprites/summons/placeholder.png),url(sprites/summons/placeholder.png);background-position:-144px 0,-96px 0,-48px 0,-0px 0;background-size:192px 48px,192px 48px,192px 48px,192px 48px"></span>, tinted; their own drawings are planned.</p>
 <h2 id="look">What a fight looks like</h2>
 <figure class="shot"><a href="images/talents.png"><img src="images/talents.png" alt="A hero window on the Talents tab with four ability columns." width="1280" height="720" loading="lazy"></a><figcaption>Not a fight, but what a fight is built from: a Ranger's Talents tab with its four abilities and their augments (see Heroes).</figcaption></figure>
 <p>What you see in a fight follows what the simulation decided, a moment later:</p>
@@ -187,7 +168,7 @@ a few seconds and then go.</p>
   <li><strong>Effects that come later.</strong> An ability's effect can wait, land again and again, or lie
   on the floor where its target stood (the Cleric's Consecrate, the Ranger's Thornsnare). While it lies there a thin
   mark glows on the room's floor, as wide as it reaches and cut at the walls, dim in the hero's class
-  colour (a summon's or a monster's in the area's light), brightening each time it lands; each landing
+  colour (a monster's in the area's light), brightening each time it lands; each landing
   shows a ring out to its reach, or a small flash on the one it was aimed at. At most 12 marks show at
   once, and they go when the fight ends. Each class's own look will replace this plain one.</li>
   <li><strong>Sound.</strong> Each strike, crit, heal, death, level and ability kind has a short sound
@@ -207,8 +188,6 @@ a few seconds and then go.</p>
     <li>057 Lively moves</li>
     <li>076 One pool for effects</li>
     <li>078 A cheaper fight tick</li>
-    <li>115 Summoned allies in the simulation</li>
-    <li>116 Summoned allies on screen</li>
     <li>128 Later effects, seen</li>
   </ul>
 </aside>

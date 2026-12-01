@@ -94,10 +94,10 @@ Each character has its own main colour, so the party and the monsters read apart
 | `rogue` | `hero` | Deepglow: black, `rogue` red | cape, body, head, weapon (dagger), arm |
 | `mage` | `hero` | Deepglow: black, `mage` blue | body, head, weapon (staff), arm |
 | `cleric` | `hero` | Deepglow: black, `cleric` gold | body, head, weapon, arm |
-| `ranger` | `hero` | Deepglow: black, `ranger` green, its tally bar `forest` over `pine`; its beasts are the summons' `placeholder` | cape, body, head, weapon, arm, pet |
+| `ranger` | `hero` | Deepglow: black, `ranger` green, its tally bar `forest` over `pine` | cape, body, head, weapon, arm, pet |
 | `bard` | `hero` | Deepglow: black, `bard` pink, its tally bar `pink` over `plum` | body, head, weapon, arm |
-| `tinker` | `hero` | Deepglow: black, `tinker` teal, its tally bar `orange` over `brick`; its machines are the summons' `placeholder` | body, head, weapon, arm, drone |
-| `witch_doctor` | `hero` | Deepglow: black, `witch_doctor` violet, its tally bar `tan` over `clay`; its totems are the summons' `placeholder` | body, head, weapon, arm |
+| `tinker` | `hero` | Deepglow: black, `tinker` teal, its tally bar `orange` over `brick` | body, head, weapon, arm, drone |
+| `witch_doctor` | `hero` | Deepglow: black, `witch_doctor` violet, its tally bar `tan` over `clay` | body, head, weapon, arm |
 | `slime` | `monster_small` | `green` | body, eyes |
 | `cave_bat` | `monster_small` | `slate` fur, `plum` wings | wing_back, body, wing |
 | `skeleton` | `monster_small` | `sand` bone, rusty `copper` sword | body, head, arm, weapon |
@@ -115,11 +115,6 @@ Each character has its own main colour, so the party and the monsters read apart
 | `clay_colossus` | `boss` | `clay` with `slate` stone plates, `orange` glowing cracks, `yellow` eyes | legs_back, body, head, arm (stone fist) |
 | `bone_lord` | `boss` | `sand` bone under `dusk` armour, `plum` cloak, `cyan` eyes, `steel` great blade | body, head, arm, weapon (great blade) |
 | `deep_maw` | `boss` | `pine` and `deep_teal`, `crimson` and `magenta` maw with `white` teeth, `cyan` eyes | legs_back, body, eyes, legs, arm (tentacle) |
-
-A summon (spec 116) is drawn from `assets/sprites/summons/<summon id>.px` (category `monster_small`),
-or, until its class draws its own, from `summons/placeholder.px`: a small pale creature, no more than 12
-pixels tall, in `silver`, `white` and `steel` with `cyan` eyes (legs_back, body, legs, eyes), so a summon
-reads as small and on the heroes' side beside the monsters' colours.
 
 Monsters take colours from their depth band: the loam's are free, the clay's are warm, the stone's are cold,
 and the deep's are teal and strange.
@@ -655,7 +650,7 @@ is drawn at least as bright, channel by channel, as its class's colour times `ED
 above it empty also at least the area's fifth cave colour (`ramp(area)[4]`) times `TOP` (0.8). Lit pixels and
 those inside the figure are as drawn. So draw a hero's edge in the black and dim colours and let the rim
 light it; do not draw an outline in the class's colour by hand. A class's picture in the frames and windows
-takes the edge rim only. Monsters, summons and other sheets get no rim yet.
+takes the edge rim only. Monsters and other sheets get no rim yet.
 
 **Trailing cloth** (spec 132, `HeroCloth.CLOTHS`, `game/entities/hero_cloth.gd`). Every hero trails one
 ribbon, drawn in code, never in the sheet: a chain of up to 12 links from an anchor pixel of its canvas at
@@ -676,7 +671,7 @@ figure, above 0.2 on the ribbon, and not near white (darkest channel above 0.86 
 channel scaled by the tone's own (a dark tone such as the rogue's deep red or the ranger's green
 darkens it); the mage's stars, the cleric's shine and the tinker's data change brightness on purpose.
 The pattern is laid over the world in whole world pixels, so a hero walks through it. The eyes take it
-too: a baked sheet cannot tell an eye from another lit pixel. Monsters, summons and the class
+too: a baked sheet cannot tell an eye from another lit pixel. Monsters and the class
 pictures have none.
 
 A class or area missing a line is an error naming it, and every colour asked for it is magenta, so it shows at
@@ -685,7 +680,7 @@ once (spec 122's tests check every class and area in `data/`).
 Effects drawn by the game itself take their colours from the same tones. The plain look of an effect
 that comes later (`LaterEffects`, spec 128) lays its floor mark in the user's class `_dim` and brightens
 it to `_hot` for a moment at each landing; its ring is the class colour and its flash on a fighter `_hot`.
-A summon's or a monster's uses the area's light (`<area>_light`, `_dim`, `_hot`) instead. A mark is a
+A monster's uses the area's light (`<area>_light`, `_dim`, `_hot`) instead. A mark is a
 two-pixel line on the floor with a dotted row above it and a short post at each end; nothing in it is
 faded but its going.
 

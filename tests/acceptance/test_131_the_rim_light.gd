@@ -336,12 +336,10 @@ static func _within_a_byte(a: Color, b: Color) -> bool:
 func test_r6_others_get_none() -> void:
 	var others: Array[CharacterSprite] = [
 		CharacterSprite.for_monster(&"slime"),
-		CharacterSprite.for_summon(&"no_such_summon"),
 		CharacterSprite.create(ShowcaseMoments.GLOW_FIGURE),
 	]
 	var paths: Array[String] = [
 		"%s/slime.png" % CharacterSprite.MONSTERS_DIR,
-		"%s/%s.png" % [CharacterSprite.SUMMONS_DIR, CharacterSprite.PLACEHOLDER],
 		ShowcaseMoments.GLOW_FIGURE,
 	]
 	for index: int in others.size():
@@ -355,5 +353,5 @@ func test_r6_others_get_none() -> void:
 				sheet.part(StringName(part_name)),
 				"%s %s: the sheet's own" % [paths[index], part_name]
 			)
-	assert_true(others[2].is_deepglow(), "the glow moment's figure is a Deepglow sheet")
+	assert_true(others[1].is_deepglow(), "the glow moment's figure is a Deepglow sheet")
 	assert_push_error_count(0)

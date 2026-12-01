@@ -83,14 +83,14 @@ static func clear(battle: Battle) -> void:
 
 
 ## One landing of [param echo]: EFFECT_LANDED, then the effect on everyone it finds now. One
-## aimed at its target lands on nobody, and is not told, once the target is dead or gone.
+## aimed at its target lands on nobody, and is not told, once the target is dead.
 static func _land(battle: Battle, echo: Echo) -> void:
 	var effect: AbilityEffect = echo.ability.effects[echo.index]
 	echo.left -= 1
 	echo.due += echo.every
 	var aimed: bool = effect.lands == AbilityEffect.Lands.TARGET
 	aimed = aimed or effect.lands == AbilityEffect.Lands.AROUND_TARGET
-	if aimed and not _standing(battle, echo.target):
+	if aimed and not echo.target.is_alive():
 		return
 	var landed: SimEvent = battle.record(SimEvent.Kind.EFFECT_LANDED, echo.user.id, echo.index)
 	landed.ability_id = echo.ability.id
@@ -123,8 +123,3 @@ static func _size(effect: AbilityEffect) -> float:
 		AbilityEffect.Lands.TARGET, AbilityEffect.Lands.SELF, AbilityEffect.Lands.NEAREST_ENEMY:
 			return 0.0
 	return effect.radius
-
-
-## True if [param c] is alive and still in the fight.
-static func _standing(battle: Battle, c: Combatant) -> bool:
-	return c.is_alive() and battle.combatant(c.id) == c

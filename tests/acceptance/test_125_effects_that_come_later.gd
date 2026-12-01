@@ -342,17 +342,7 @@ func test_r8_the_data_check_refuses_what_cannot_be() -> void:
 	_refused_not_sound(sound, bad, "repeats with no time between", "it repeats, but every 0")
 	bad = _action(&"bad", [_blow("GROUND", {"radius": 0.0})])
 	_refused_not_sound(sound, bad, "a floor with no radius", "it lands on the floor, but radius")
-	var at_once: String = "a summon or a revive lands at once"
-	var summon_def := SummonDef.new()
-	summon_def.id = &"hawk"
-	summon_def.display_name = "Hawk"
-	var hawk: Dictionary = {"move_speed": 3.0, "attack_range": 4.0, "seconds": 8.0}
-	_set_all(summon_def, hawk.merged({"health_share": 0.5, "ahead": 2.0}))
-	var summon: Dictionary = {"summon": summon_def}
-	var calls: AbilityDef = _action(&"calls", [_fx("SUMMON", "SELF", summon)], {"aim": "SELF"})
-	summon.merge({"delay": 0.5})
-	bad = _action(&"late", [_fx("SUMMON", "SELF", summon)], {"aim": "SELF"})
-	_refused_not_sound(calls, bad, "a summon that waits", at_once)
+	var at_once: String = "a revive lands at once"
 	var revive: Dictionary = {"revive_share": 0.5}
 	var raises: AbilityDef = _action(&"raises", [_fx("REVIVE", "ALLIES", revive)])
 	bad = _action(&"bad", [_fx("REVIVE", "ALLIES", revive.merged({"repeats": 2, "every": 1.0}))])

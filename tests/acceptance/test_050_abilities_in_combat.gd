@@ -158,6 +158,18 @@ func test_r2_actions() -> void:
 	hurt.health = 40
 	assert_eq(_of(_run(battle, 1), SimEvent.Kind.ABILITY_STARTED).size(), 1, "an ally at 40%")
 
+	# Another ally below half health: the fighter itself does not count.
+	var other_below: Dictionary = {
+		"aim": "SELF", "condition": "OTHER_ALLY_BELOW", "condition_share": 0.5
+	}
+	healer = _give(_hero(1, {"heal_power": 10}), [_action(&"mend", mend, other_below)])
+	healer.health = 40
+	hurt = _hero(2, {}, HeroClassDef.Role.TANK)
+	battle = _battle([healer, hurt], [_dummy(10)])
+	assert_eq(_of(_run(battle, 5), SimEvent.Kind.ABILITY_STARTED).size(), 0, "itself at 40%")
+	hurt.health = 40
+	assert_eq(_of(_run(battle, 1), SimEvent.Kind.ABILITY_STARTED).size(), 1, "another at 40%")
+
 	# The fighter itself below 30%.
 	var self_below: Dictionary = {"aim": "SELF", "condition": "SELF_BELOW", "condition_share": 0.3}
 	var heal_self: Array = [_fx("HEAL", "SELF", {"multiplier": 0.1, "scale": "FIGHTER_HEALING"})]

@@ -171,14 +171,10 @@ func test_r1_a_patch_marks_the_floor() -> void:
 	assert_eq([first.span, second.span] as Array[Vector2], spans, "still where they were laid")
 	_later().advance(0.0, true)
 
-	_lay(x, 1.0, 20, Battle.FIRST_SUMMON_ID)
 	var area: DeepglowTone = Deepglow.of_area(_sim.expedition.place)
-	assert_eq(
-		_later().colour_of(_later().shown()[0]), area.dim, "a summon's is in the area's light"
-	)
 	var monster: int = _sim.expedition.battle.monsters[0].id
 	_lay(x, 1.0, 20, monster)
-	assert_eq(_later().colour_of(_later().shown()[1]), area.dim, "and a class-less user's")
+	assert_eq(_later().colour_of(_later().shown()[0]), area.dim, "a class-less user's")
 
 
 # --- R2 ------------------------------------------------------------------------
