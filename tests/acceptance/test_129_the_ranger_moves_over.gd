@@ -303,10 +303,6 @@ const AUGMENTS: Dictionary = {
 		],
 	],
 }
-## What a field of an effect is when a row of the tables leaves it out.
-const EFFECT_DEFAULTS: Dictionary = {
-	"does": D.DAMAGE, "radius": 0.0, "delay": 0.0, "repeats": 1, "every": 0.0
-}
 ## The longest name a node's line shows without breaking it (spec 127's made-up names).
 const NAME_CHARS: int = 16
 ## The most lines a description takes on its card.
@@ -373,43 +369,6 @@ func _ranger_main(sim: Simulation, room: Vector2i = ROOM_LARGE) -> Main:
 	for i: int in 5:
 		_frame(main)
 	return main
-
-
-## The problems with [param effect] against [param wanted], one line each, named [param what].
-static func _effect_problems(
-	effect: AbilityEffect, wanted: Dictionary, what: String
-) -> PackedStringArray:
-	var problems := PackedStringArray()
-	var fields: Dictionary = EFFECT_DEFAULTS.merged(wanted, true)
-	for field: String in fields:
-		var got: Variant = effect.get(field)
-		var value: Variant = fields[field]
-		if typeof(value) == TYPE_FLOAT:
-			var got_number: float = got
-			var value_number: float = value
-			if not is_equal_approx(got_number, value_number):
-				problems.append("%s: %s is %s, not %s" % [what, field, got, value])
-		elif got != value:
-			problems.append("%s: %s is %s, not %s" % [what, field, got, value])
-	return problems
-
-
-## Plays the showcase from moment [param moments][0] through each of [param moments] in turn, and
-## returns it as the next begins: each is seen, with the Ranger standing in for the Mage.
-func _showcase_through(moments: Array[StringName]) -> Showcase:
-	var showcase: Showcase = (load(SHOWCASE_SCENE) as PackedScene).instantiate() as Showcase
-	add_child_autofree(showcase)
-	showcase.set_process(false)
-	showcase.skip_to(moments[0])
-	for wanted: StringName in moments:
-		assert_eq(showcase.moment(), wanted, "%s begins" % wanted)
-		var standing: StringName = showcase.main.simulation.party.heroes[MAGE_PLACE].class_id
-		assert_eq(standing, RANGER, "%s: the Ranger stands in for the Mage" % wanted)
-		var start: float = showcase.elapsed
-		while showcase.moment() == wanted and showcase.elapsed - start < Showcase.GIVE_UP_SECONDS:
-			showcase.advance(1.0 / 30.0)
-		assert_true(showcase.evidence.get(wanted, false) as bool, "%s was seen" % wanted)
-	return showcase
 
 
 # --- R1 ------------------------------------------------------------------------
@@ -672,15 +631,6 @@ func test_r5_each_ability_is_seen() -> void:
 		assert_true(seen["later"], "%s: a mark or burst for its later landings" % id)
 
 
-## True if [param main]'s world shows a burst of a later landing that is not one of [param before].
-func _new_burst(main: Main, before: Array[Node2D]) -> bool:
-	for node: Node2D in main.world.fx.nodes(LaterEffects.BUDGET):
-		var flash: bool = node is FxParticle and (node as FxParticle).kind == &"later_flash"
-		if (node is FxRing or flash) and not before.has(node):
-			return true
-	return false
-
-
 # --- R6 ------------------------------------------------------------------------
 
 
@@ -822,7 +772,7 @@ func test_r7_the_words_say_nodes_not_paths() -> void:
 	assert_true(told.get("paths", false) as bool, "three paths for most heroes")
 	assert_true(told.get("four", false) as bool, "a Ranger's four abilities, augments and points")
 	# Both showcase moments run, the Ranger standing in for the Mage, then the Mage is back.
-	var showcase: Showcase = _showcase_through([&"ranger_actions", &"ability_trees"])
+	var showcase: Showcase = _showcase_through([&"ranger_actions", &"ability_trees"], RANGER)
 	var back: StringName = showcase.main.simulation.party.heroes[MAGE_PLACE].class_id
 	assert_eq(back, &"mage", "the Mage is back")
 
