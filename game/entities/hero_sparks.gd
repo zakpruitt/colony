@@ -17,8 +17,11 @@ extends Node2D
 ## transform as the ribbon is. A piece fixed to the figure (a glint, a star, anything at the tip)
 ## is placed anew each frame from the part it is on, posed and mirrored as drawn; a loose one (a
 ## risen spark, a note, a leaf, smoke, a drop) keeps its place in the world as the hero moves on.
-## Nothing goes below the row the hero stands on. Pieces live in arrays made once, at most
-## [constant MAX_PIECES] of them; it is drawn again only when what it shows has changed.
+## A fixed piece goes no lower than the row the hero stands on, a loose one no lower than the row
+## it stood on as the piece started. It draws with a material of its own, and the sprite hands it
+## the figure's tint and glow as they change; it takes the figure's fade. Pieces live in arrays
+## made once, at most [constant MAX_PIECES] of them; it is drawn again only when what it shows has
+## changed.
 
 ## How a row of [constant EXTRAS] makes its pieces: a glint running along a part every so often,
 ## stars twinkling at fixed points, pieces circling a point, or pieces started at a rate.
@@ -333,6 +336,9 @@ var _life: PackedFloat32Array = []
 var _at: PackedVector2Array = []
 var _speed: PackedVector2Array = []
 var _seed: PackedFloat32Array = []
+## Per piece, the row it may go no lower than: a loose piece's is the floor the hero stood on as
+## it started, so a hero climbing on leaves it where it fell.
+var _ground: PackedFloat32Array = []
 var _alive: int = 0
 
 ## The pixels drawn and their colours, the first [member _drawn] of them.
@@ -350,6 +356,8 @@ var _pivot: Vector2 = Vector2.ZERO
 ## The body at rest, facing right, in pixels from the pivot pixel.
 var _box: Rect2 = Rect2()
 var _floor: float = 0.0
+## The row the pixels being laid out may go no lower than.
+var _lowest: float = 0.0
 var _facing: float = 1.0
 var _zoom: float = 1.0
 var _sprite: Node2D
@@ -547,6 +555,8 @@ func advance(delta: float) -> void:
 	var seconds: float = minf(delta, MAX_STEP)
 	_clock += seconds
 	_measure()
+	if modulate != _mirror.modulate:
+		modulate = _mirror.modulate
 	var quiet: bool = _flashing or _fallen or not is_visible_in_tree()
 	quiet = quiet or _sprite.modulate.a <= 0.0
 	for piece: int in MAX_PIECES:
@@ -593,6 +603,7 @@ func _lay_out() -> void:
 	_at.resize(MAX_PIECES)
 	_speed.resize(MAX_PIECES)
 	_seed.resize(MAX_PIECES)
+	_ground.resize(MAX_PIECES)
 	_pixels.resize(MAX_PIECES * PIECE_PIXELS)
 	_colours.resize(MAX_PIECES * PIECE_PIXELS)
 
@@ -641,7 +652,7 @@ func _floor_edge() -> float:
 
 
 ## Ages [param piece] by [param seconds], ending it at the end of its life; a loose piece moves,
-## falls, and stops on the floor.
+## falls, and stops on the floor it started over.
 func _move(piece: int, seconds: float) -> void:
 	_age[piece] += seconds
 	var row: int = _row_of[piece]
@@ -656,8 +667,8 @@ func _move(piece: int, seconds: float) -> void:
 		return
 	var speed: Vector2 = _speed[piece] + Vector2(0.0, extra.fall * seconds)
 	var at: Vector2 = _at[piece] + speed * seconds
-	if at.y > _floor + 0.5:
-		at.y = _floor + 0.5
+	if at.y > _ground[piece] + 0.5:
+		at.y = _ground[piece] + 0.5
 		speed = Vector2.ZERO
 	_speed[piece] = speed
 	_at[piece] = at
@@ -700,6 +711,7 @@ func _start(row: int, member: int) -> void:
 	_life[piece] = extra.life + _rng.randf() * extra.life_spread
 	_seed[piece] = _rng.randf() * TAU
 	_speed[piece] = Vector2.ZERO
+	_ground[piece] = _floor
 	_alive += 1
 	_started[row] += 1
 	if extra.kept():
@@ -741,6 +753,7 @@ func _lay_piece(piece: int) -> void:
 	var extra: Extra = _rows[_row_of[piece]]
 	var share: float = _age[piece] / _life[piece]
 	var tone: DeepglowTone = _tone
+	_lowest = _floor if extra.fixed else _ground[piece]
 	match extra.look:
 		Look.GLINT:
 			_put(_on_part(piece, extra.at.lerp(extra.to, share).round()), Color.WHITE)
@@ -852,11 +865,11 @@ func _first_pixel(piece: int) -> Vector2:
 	return _on_part(piece, _at[piece])
 
 
-## Draws [param pixel] in [param colour], kept above the floor, noting when it changed.
+## Draws [param pixel] in [param colour], kept above [member _lowest], noting when it changed.
 func _put(pixel: Vector2, colour: Color) -> void:
 	if _drawn >= _pixels.size():
 		return
-	var kept := Vector2(pixel.x, minf(pixel.y, _floor))
+	var kept := Vector2(pixel.x, minf(pixel.y, _lowest))
 	if _pixels[_drawn] != kept or _colours[_drawn] != colour:
 		_pixels[_drawn] = kept
 		_colours[_drawn] = colour

@@ -27,6 +27,26 @@ const ON_DEV: Dictionary[StringName, Array] = {
 	&"witch_doctor": [Rect2i(-8, -30, 19, 31), 30.3304, "93a7781a734972f02ea7f7b1b8de3f3e"],
 }
 
+## What each class shows, by kind: ["kept", how many show at once], ["every", seconds between
+## starts] or ["rate", pieces started a second].
+const SHOWS: Dictionary[StringName, Dictionary] = {
+	&"knight": {&"glint": [&"every", 2.6], &"spark": [&"rate", 5.0]},
+	&"mage":
+	{
+		&"hat_star": [&"kept", 2.0],
+		&"robe_star": [&"kept", 5.0],
+		&"orb_mote": [&"kept", 2.0],
+		&"falling_star": [&"rate", 0.45],
+	},
+	&"rogue": {&"glint": [&"every", 3.1], &"drop": [&"rate", 1.3], &"shard": [&"rate", 4.0]},
+	&"cleric":
+	{&"sun_spark": [&"kept", 4.0], &"mote": [&"rate", 3.0], &"robe_glint": [&"rate", 1.1]},
+	&"ranger": {&"firefly": [&"kept", 3.0], &"leaf": [&"rate", 0.9]},
+	&"bard": {&"note": [&"every", 0.55]},
+	&"tinker": {&"pack_spark": [&"rate", 3.6]},
+	&"witch_doctor": {&"spirit": [&"kept", 3.0], &"smoke": [&"rate", 3.0]},
+}
+
 # --- Helpers -------------------------------------------------------------------
 
 
@@ -97,15 +117,19 @@ static func _z_drawn_at(item: CanvasItem) -> int:
 	return z
 
 
+## A piece of [param kind] lying on the floor its hero stood on at SPOT, or -1.
+static func _resting(sparks: HeroSparks, kind: StringName) -> int:
+	for piece: int in HeroSparks.MAX_PIECES:
+		var row: int = sparks._row_of[piece]
+		if row >= 0 and sparks._rows[row].kind == kind and sparks._at[piece].y == SPOT.y + 0.5:
+			return piece
+	return -1
+
+
 ## The colours a piece of [param class_id] may be drawn in: the class's three, and white.
 static func _allowed(class_id: StringName) -> Array[Color]:
 	var tone: DeepglowTone = Deepglow.of_class(class_id)
 	return [tone.colour, tone.hot, tone.dim, Color.WHITE]
-
-
-## How many pieces of [param extra] are started in [param seconds], by its rate.
-static func _expected(extra: HeroSparks.Extra, seconds: float) -> float:
-	return seconds / extra.every * extra.burst
 
 
 # --- R1 ------------------------------------------------------------------------
@@ -118,24 +142,43 @@ func test_r1_each_class_has_its_extras() -> void:
 		assert_not_null(sparks, "%s has its extras" % id)
 		if sparks == null:
 			continue
-		assert_eq(sparks._rows.size(), HeroSparks.EXTRAS[id].size(), "%s: every row" % id)
+		var shown: Dictionary = SHOWS[id]
+		var kinds: Array[StringName] = []
+		for extra: HeroSparks.Extra in sparks._rows:
+			kinds.append(extra.kind)
+		assert_eq_deep(kinds, Array(shown.keys(), TYPE_STRING_NAME, "", null))
 		var drawn: int = 0
 		for i: int in roundi(12.0 / STEP):
 			_idle_frame(sprite)
 			drawn = maxi(drawn, sparks.pixels().size())
+			if i == 2:
+				for kind: StringName in shown:
+					var kept: Array = shown[kind]
+					var showing: float = kept[1]
+					if kept[0] == &"kept":
+						assert_eq(
+							sparks.places(kind).size(), int(showing), "%s: %s showing" % [id, kind]
+						)
 		assert_gt(drawn, 0, "%s: something is drawn" % id)
-		for extra: HeroSparks.Extra in sparks._rows:
-			var count: int = sparks.started(extra.kind)
-			if extra.kept():
-				assert_between(count, extra.count, extra.count * 4, "%s %s" % [id, extra.kind])
-				continue
-			var expected: float = _expected(extra, 12.0)
-			assert_between(
-				float(count),
-				expected * 2.0 / 3.0,
-				expected * 4.0 / 3.0,
-				"%s %s: %d started in 12 s, about %.1f" % [id, extra.kind, count, expected]
-			)
+		for kind: StringName in shown:
+			var how: Array = shown[kind]
+			var number: float = how[1]
+			var count: int = sparks.started(kind)
+			var what: String = "%s %s: %d started in 12 s" % [id, kind, count]
+			match how[0]:
+				&"kept":
+					assert_between(count, int(number), int(number) * 4, what)
+				&"every":
+					var whole: int = floori(12.0 / number)
+					assert_between(count, whole, whole + 1, "%s, one every %.2f s" % [what, number])
+				&"rate":
+					var expected: float = 12.0 * number
+					assert_between(
+						float(count),
+						expected * 2.0 / 3.0,
+						expected * 4.0 / 3.0,
+						"%s, about %.1f" % [what, expected]
+					)
 
 	# Walking and fighting, they still start.
 	var knight: CharacterSprite = _idle_hero(&"knight")
@@ -208,6 +251,47 @@ func test_r2_fixed_rides_loose_stays() -> void:
 		after, before + speed * frames * STEP, Vector2.ONE * 0.01, "the note keeps its place"
 	)
 	assert_lt(absf(after.x - before.x), 10.0, "it did not walk 40 pixels with the bard")
+
+	# Up a ladder: what lies on the floor stays there, and what falls lands on the floor it left.
+	for class_id: StringName in [&"rogue", &"tinker"]:
+		var climber: CharacterSprite = _idle_hero(class_id)
+		var lying: HeroSparks = _sparks_of(climber)
+		var kind: StringName = &"drop" if class_id == &"rogue" else &"pack_spark"
+		var piece: int = -1
+		for i: int in roundi(12.0 / STEP):
+			_idle_frame(climber)
+			piece = _resting(lying, kind)
+			if piece >= 0 and lying._life[piece] - lying._age[piece] > 0.22:
+				break
+			piece = -1
+		assert_gt(piece, -1, "(%s: a %s lies on the floor)" % [class_id, kind])
+		if piece < 0:
+			continue
+		var rest: Vector2 = lying._at[piece]
+		for i: int in 12:
+			climber.position.y -= 4.0
+			_idle_frame(climber)
+		assert_eq(
+			lying._at[piece], rest, "%s: the %s stays as the hero climbs 48 px" % [class_id, kind]
+		)
+		assert_has(lying.pixels(), rest.floor(), "%s: and is drawn there" % class_id)
+
+	var rogue: CharacterSprite = _idle_hero(&"rogue")
+	var falling: HeroSparks = _sparks_of(rogue)
+	var drop: int = -1
+	for i: int in roundi(8.0 / STEP):
+		_idle_frame(rogue)
+		for piece: int in HeroSparks.MAX_PIECES:
+			var row: int = falling._row_of[piece]
+			if row >= 0 and falling._rows[row].kind == &"drop" and falling._age[piece] < 0.05:
+				drop = piece
+		if drop >= 0:
+			break
+	assert_gt(drop, -1, "(a drop has just started)")
+	rogue.position.y -= 48.0
+	for i: int in 30:
+		_idle_frame(rogue)
+	assert_eq(falling._at[drop].y, SPOT.y + 0.5, "a drop falls to the floor it left")
 	assert_push_error_count(0)
 
 
@@ -247,6 +331,30 @@ func test_r3_colours_layer_and_floor() -> void:
 			HeroMaterial.OVERLAY
 		)
 		assert_true(overlay, "%s: lit from the ribbon's lower threshold" % id)
+
+	# They take the figure's look: a status's tint, a wind-up's glow and a fade.
+	var burning: CharacterSprite = _idle_hero(&"knight")
+	var lit: HeroSparks = _sparks_of(burning)
+	var look: ShaderMaterial = lit.material as ShaderMaterial
+	burning.set_status_look(Color.ORANGE_RED, 0.4, 0.5)
+	burning.set_glow(Color.YELLOW, 0.3)
+	for i: int in 30:
+		_idle_frame(burning)
+	var tint: Color = look.get_shader_parameter("tint")
+	var share: float = look.get_shader_parameter("tint_share")
+	var glow: float = look.get_shader_parameter("glow")
+	assert_eq(tint, Color.ORANGE_RED, "a burning knight's sparks hold its tint")
+	assert_almost_eq(share, 0.4, 0.0001, "as far as the figure")
+	assert_almost_eq(glow, 0.3, 0.0001, "and its wind-up's glow")
+	assert_almost_eq(lit.modulate.a, 0.5, 0.0001, "a faded hero's extras are faded")
+	burning.play_hit()
+	_idle_frame(burning)
+	var flash: Variant = look.get_shader_parameter("flash")
+	var flashed: bool = flash is float and (flash as float) > 0.0
+	assert_false(flashed, "a hit's white stays on the figure")
+	burning.set_status_look(Color.WHITE, 0.0, 1.0)
+	_idle_frame(burning)
+	assert_almost_eq(lit.modulate.a, 1.0, 0.0001, "whole again with the figure")
 
 	var rogue: CharacterSprite = _idle_hero(&"rogue")
 	var drops: HeroSparks = _sparks_of(rogue)

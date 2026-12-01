@@ -604,11 +604,15 @@ func _show_flash(flash: float) -> void:
 		_set_look(&"flash", flash)
 
 
-## Sets [param parameter] of the figure's shader, and of its ribbon's, to [param value].
+## Sets [param parameter] of the figure's shader, and of its ribbon's and extras', to
+## [param value].
 func _set_look(parameter: StringName, value: Variant) -> void:
 	_flash.set_shader_parameter(parameter, value)
 	if _cloth_look != null:
 		_cloth_look.set_shader_parameter(parameter, value)
+	# A hit's white stays on the figure: a spark that has left it does not flash.
+	if _sparks != null and parameter != &"flash":
+		(_sparks.material as ShaderMaterial).set_shader_parameter(parameter, value)
 
 
 ## A Deepglow character is drawn over the cave's darkness, which would dim its one bright colour,
