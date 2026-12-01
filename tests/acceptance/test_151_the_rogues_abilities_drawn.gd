@@ -633,26 +633,26 @@ func test_r7_shadowsteps_augments() -> void:
 	if trail != null:
 		assert_eq(trail.end_tick, _sim.tick + _ticks_of(dodge), "Slip Away: for the dodge's ticks")
 	_land_now(STEP_ID, &"smoke_bomb")
-	var bomb: ClassDrawer.Act = _the(&"bomb")
-	if bomb == null:
+	var haze: ClassDrawer.Act = _the(&"haze")
+	if haze == null:
 		return
-	assert_almost_eq(bomb.reach, 2.0 * World.TILE, 0.01, "Smoke Bomb: across its radius")
+	assert_almost_eq(haze.reach, 2.0 * World.TILE, 0.01, "Smoke Bomb: across its radius")
 	_wait_for(0.3)
 	var hanging: Dictionary[Vector2i, Color] = await _recorded()
-	var x: int = roundi(bomb.at.x)
+	var x: int = roundi(haze.at.x)
 	var left := Rect2i(
-		x - roundi(bomb.reach) - 4, roundi(_ground()) - 12, roundi(bomb.reach) - 8, 12
+		x - roundi(haze.reach) - 4, roundi(_ground()) - 12, roundi(haze.reach) - 8, 12
 	)
-	var right := Rect2i(x + 12, roundi(_ground()) - 12, roundi(bomb.reach) - 8, 12)
+	var right := Rect2i(x + 12, roundi(_ground()) - 12, roundi(haze.reach) - 8, 12)
 	assert_gt(_tally(hanging, left), 4, "smoke low on one side")
 	assert_gt(_tally(hanging, right), 4, "and the other")
 	var rogue: CharacterSprite = _world.character(_rogue)
 	var off := Rect2i(roundi(rogue.position.x) - 14, roundi(rogue.position.y) - 30, 28, 28)
 	assert_gt(_tally(hanging, off), 3, "smoke trails off the Rogue")
 	_wait_for(1.0)
-	assert_true(_rd().acts().has(bomb), "the smoke hangs")
+	assert_true(_rd().acts().has(haze), "the smoke hangs")
 	_wait_for(0.25)
-	assert_false(_rd().acts().has(bomb), "for 1.5 s")
+	assert_false(_rd().acts().has(haze), "for 1.5 s")
 	if trail == null:
 		return
 	_ticks(trail.end_tick - _sim.tick - 1)
@@ -860,7 +860,7 @@ func test_r10_nothing_for_no_one_and_ended_with_the_fight() -> void:
 	var fan: ClassDrawer.Act = _the(&"fan")
 	var step: ClassDrawer.Act = _the(&"step")
 	_tell_now([SimEvent.new(SimEvent.Kind.ENCOUNTER_ENDED, _sim.tick, -1, -1, 0, true)])
-	for look: StringName in [&"thread", &"floor", &"bomb", &"trail"]:
+	for look: StringName in [&"thread", &"floor", &"haze", &"trail"]:
 		assert_eq(_showing(look).size(), 0, "%s ends with the fight" % look)
 	assert_true(_rd().acts().has(fan), "a knife in the air plays out")
 	assert_true(_rd().acts().has(cross), "a cut begun plays out")

@@ -7,10 +7,10 @@ extends RogueLook
 ##
 ## Cull lands as a second, longer stab line, white-hot if the target died of it. Twist the Knife
 ## turns the line a quarter and sprays drops again. Smoke Bomb spreads smoke low across its
-## radius round the target, hanging [constant BOMB_LIFE] ("bomb"). With Slip Away thin smoke
+## radius round the target, hanging [constant BOMB_LIFE] ("haze"). With Slip Away thin smoke
 ## trails off the Rogue for as long as its dodge lasts ("trail").
 ##
-## The bomb's smoke and the trail wait on the fight; the step and the stab play out.
+## Smoke Bomb's smoke and the trail wait on the fight; the step and the stab play out.
 
 
 ## The smoke and the streak of one step.
@@ -112,16 +112,16 @@ func landed(
 				stab.life = maxf(stab.life, stab.age + TURN + TWIST_LIFE)
 				drawer.spray(stab.at, STAB_SPRAY, -stab.facing)
 		&"smoke_bomb":
-			var bomb: ClassDrawer.Act = drawer.begin(&"bomb", event, BOMB_LIFE)
-			bomb.reach = maxf(event.radius, 0.5) * World.TILE
+			var haze: ClassDrawer.Act = drawer.begin(&"haze", event, BOMB_LIFE)
+			haze.reach = maxf(event.radius, 0.5) * World.TILE
 			var smoke := Smoke.new()
 			var rng: RandomNumberGenerator = drawer.rng()
 			for i: int in BOMB_PUFFS:
-				var x: float = bomb.at.x + rng.randf_range(-bomb.reach, bomb.reach)
-				var y: float = bomb.at.y - rng.randf_range(2.0, BOMB_LOW)
+				var x: float = haze.at.x + rng.randf_range(-haze.reach, haze.reach)
+				var y: float = haze.at.y - rng.randf_range(2.0, BOMB_LOW)
 				smoke.puffs.append(Vector4(x, y, rng.randf_range(-3.0, 3.0), 0.0))
 				smoke.lives.append(BOMB_LIFE * rng.randf_range(0.8, 1.0))
-			drawer.keep(bomb, smoke)
+			drawer.keep(haze, smoke)
 
 
 func tick(act: ClassDrawer.Act, _delta: float) -> void:
@@ -134,9 +134,9 @@ func tick(act: ClassDrawer.Act, _delta: float) -> void:
 		act.from = user.position
 
 
-## The bomb's hanging smoke and the trail end with the fight.
+## Smoke Bomb's hanging smoke and the trail end with the fight.
 func ending(act: ClassDrawer.Act) -> void:
-	if act.look == &"bomb" or act.look == &"trail":
+	if act.look == &"haze" or act.look == &"trail":
 		act.end_tick = 0
 
 
@@ -149,7 +149,7 @@ func draw(act: ClassDrawer.Act) -> void:
 				_draw_puffs(act, smoke, true)
 		&"stab":
 			_draw_stab(act)
-		&"bomb":
+		&"haze":
 			var smoke: Smoke = drawer.shape_of(act) as Smoke
 			if smoke != null and (act.life - act.age > 0.2 or not RogueDrawer.blinked(act.age)):
 				_draw_puffs(act, smoke, false)
