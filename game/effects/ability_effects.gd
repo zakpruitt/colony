@@ -74,6 +74,8 @@ const STATUS_COLORS: Dictionary[int, StringName] = {
 var credit: AbilityCredit = AbilityCredit.new()
 ## The marks of the statuses, beside the effects layer.
 var marks: StatusMarks
+## Whose colours a heavy blow takes: [CombatEffects]' own, or one of its own when it has none.
+var hit_colours: HitColours
 
 var _world: World
 var _simulation: Simulation
@@ -104,6 +106,8 @@ func setup(world: World, simulation: Simulation) -> void:
 	_world = world
 	_simulation = simulation
 	_rng.seed = 56
+	if hit_colours == null:
+		hit_colours = HitColours.new(simulation)
 	var sheet: PixelSheet = PixelSheet.load_sheet(CombatEffects.SPARK_SHEET)
 	_spark_texture = sheet.part(&"spark") if sheet != null else null
 	if not _world.sim_event.is_connected(_on_sim_event):
@@ -319,9 +323,14 @@ static func is_heavy(ability: AbilityDef) -> bool:
 	return false
 
 
+## A heavy blow's flash in its striker's hot and shards in its colours and white
+## ([member hit_colours]); none for an ability a class's drawer draws, whose look is the blow.
 func _heavy(event: SimEvent) -> void:
 	if credit.ability_id == &"" or not is_heavy(Content.ability(credit.ability_id)):
 		return
+	if _world.class_drawers != null and _world.class_drawers.takes(credit.ability_id):
+		return
+	var kit: HitColours.Kit = hit_colours.of(event.source_id)
 	var target: CharacterSprite = _world.character(event.target_id)
 	if target == null:
 		return
@@ -332,16 +341,15 @@ func _heavy(event: SimEvent) -> void:
 	var flash: FxParticle = _particle(&"heavy")
 	if flash != null:
 		flash.shape = FxParticle.Shape.PUFF
-		flash.color = Palette.color(&"white")
+		flash.color = kit.hot
 		flash.size = HEAVY_FLASH
 		flash.life = 0.16
 		flash.start(impact)
-	var colors: Array[StringName] = [&"white", &"yellow", &"amber"]
 	for i: int in HEAVY_SHARDS:
 		var shard: FxParticle = _particle(&"heavy")
 		if shard == null:
 			break
-		shard.color = Palette.color(colors[i % colors.size()])
+		shard.color = kit.shards[i % kit.shards.size()]
 		shard.texture = _spark_texture if i % 2 == 0 else null
 		shard.size = 4 if i % 3 == 0 else 3
 		var angle: float = TAU * (i + _rng.randf()) / HEAVY_SHARDS

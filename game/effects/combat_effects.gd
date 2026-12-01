@@ -45,9 +45,6 @@ const SPARKS_MAX: int = 8
 const CRIT_SPARKS_MIN: int = 16
 const CRIT_SPARKS_MAX: int = 20
 const SPARK_GRAVITY: float = 420.0
-## The colours of a hit's sparks, and of a crit's (brighter).
-const SPARK_COLORS: Array[StringName] = [&"amber", &"orange", &"yellow"]
-const CRIT_SPARK_COLORS: Array[StringName] = [&"white", &"yellow", &"white"]
 ## How high on the target the sparks fly from, as a share of the sprite's height.
 const IMPACT_HEIGHT: float = 0.45
 
@@ -64,6 +61,12 @@ const BURST_MAX: int = 20
 const BURST_GRAVITY: float = 380.0
 const PUFF_SIZE: int = 14
 const PUFF_LIFE: float = 0.3
+## A Deepglow monster's burst: every this many of its pieces is in the area's light or hot, and its
+## ring opens to its width in these seconds.
+const AREA_EVERY: int = 3
+const RING_LIFE: float = 0.25
+## The pool's budget its rings are under: their own, not the rings of abilities.
+const RING_BUDGET: StringName = &"burst_ring"
 
 # Coins.
 ## One coin per this much gold, at least 1 and at most COINS_MAX.
@@ -111,6 +114,8 @@ var ability_effects: AbilityEffects
 var resource_effects: ResourceEffects
 ## Spells seen flying and landing, advanced with these.
 var spell_effects: SpellEffects
+## Whose colours each hit, heal and burst takes.
+var hit_colours: HitColours
 
 var _world: World
 var _simulation: Simulation
@@ -124,8 +129,6 @@ var _fallen_at: Vector2 = Vector2.ZERO
 ## Per bolt (instance id): where its trail last dropped a square; and the bolts already flashed.
 var _trail_from: Dictionary[int, Vector2] = {}
 var _flashed: Dictionary[int, bool] = {}
-## Colours of each monster sheet, by its path.
-var _sheet_colors: Dictionary[String, PackedColorArray] = {}
 ## A guardian's burst waves still to come.
 var _waves: Array[FxGuardianWave] = []
 
@@ -143,12 +146,14 @@ func setup(world: World, simulation: Simulation) -> void:
 	_world = world
 	_simulation = simulation
 	_rng.seed = 10
+	hit_colours = HitColours.new(simulation)
 	var sheet: PixelSheet = PixelSheet.load_sheet(SPARK_SHEET)
 	_spark_texture = sheet.part(&"spark") if sheet != null else null
 	if ability_effects == null:
 		ability_effects = AbilityEffects.new()
 		ability_effects.name = "AbilityEffects"
 		add_child(ability_effects)
+	ability_effects.hit_colours = hit_colours
 	ability_effects.setup(world, simulation)  # it hears each event first: see _hit
 	if not _world.sim_event.is_connected(_on_sim_event):
 		_world.sim_event.connect(_on_sim_event)
@@ -300,12 +305,13 @@ func _hit(event: SimEvent) -> void:
 		if crit
 		else _rng.randi_range(SPARKS_MIN, SPARKS_MAX)
 	)
-	var colors: Array[StringName] = CRIT_SPARK_COLORS if crit else SPARK_COLORS
+	var kit: HitColours.Kit = hit_colours.of(event.source_id)
+	var colors: PackedColorArray = kit.crit if crit else kit.sparks
 	for i: int in count:
 		var spark: FxParticle = new_particle(&"spark")
 		if spark == null:
 			break
-		spark.color = Palette.color(colors[i % colors.size()])
+		spark.color = colors[i % colors.size()]
 		spark.texture = _spark_texture if i % 2 == 0 else null
 		spark.size = 3 if crit and i % 3 == 0 else 2
 		var speed: float = _rng.randf_range(60.0, 150.0) * (1.4 if crit else 1.0)
@@ -315,7 +321,7 @@ func _hit(event: SimEvent) -> void:
 		spark.life = _rng.randf_range(0.22, 0.4) * (1.3 if crit else 1.0)
 		spark.floor_y = feet.y
 		spark.start(impact)
-	_flash(impact, Palette.color(&"white"), 11 if crit else 5)
+	_flash(impact, kit.crit_flash if crit else kit.flash, 11 if crit else 5)
 	if crit:
 		_world.camera.shake(CRIT_SHAKE)
 		_world.freeze(CRIT_FREEZE)
@@ -329,11 +335,12 @@ func _healed(event: SimEvent) -> void:
 	_number(event.target_id, "+%d" % event.amount, color_name, NUMBER_SCALE, &"heal")
 	var height: float = _height(target)
 	var lift: float = SpriteBounds.hover(target)
+	var sparkles: PackedColorArray = hit_colours.of(event.source_id).sparkles
 	for i: int in 6:
 		var sparkle: FxParticle = new_particle(&"sparkle")
 		if sparkle == null:
 			break
-		sparkle.color = Palette.color(&"green" if i % 2 == 0 else &"white")
+		sparkle.color = sparkles[i % 2]
 		sparkle.texture = _spark_texture if i % 3 == 0 else null
 		sparkle.size = 1 + i % 2
 		sparkle.velocity = Vector2(_rng.randf_range(-12.0, 12.0), _rng.randf_range(-40.0, -15.0))
@@ -353,18 +360,26 @@ func _died(event: SimEvent, recent: bool) -> void:
 	if dying == null:
 		return
 	_fallen_at = dying.position
-	if recent and is_guardian(event.source_id):
-		_guardian_death(dying)
-	elif recent:
-		_burst(dying)
+	if not recent:
+		return
+	var fighter: Combatant = _world._monsters.get(event.source_id, null)
+	var body: HitColours.Body = hit_colours.body(fighter.def_id if fighter != null else &"", dying)
+	if is_guardian(event.source_id):
+		_guardian_death(dying, body)
+	else:
+		_burst(dying, body)
 
 
-func _burst(dying: CharacterSprite) -> void:
+func _burst(dying: CharacterSprite, body: HitColours.Body) -> void:
 	var feet: Vector2 = dying.position
-	var middle: Vector2 = feet + Vector2(0, -roundf(SpriteBounds.height_on(dying, 0.4)))
-	var colors: PackedColorArray = _colors_of(dying)
+	var middle: Vector2 = feet + Vector2(0, -roundf(body.height * 0.4 + SpriteBounds.hover(dying)))
+	var colors: PackedColorArray = body.colours
 	if colors.is_empty():
-		colors = PackedColorArray([Palette.color(&"white")])
+		colors = PackedColorArray([hit_colours.blank])
+	# A Deepglow monster bursts in the area's light too, and a ring of it opens from its middle.
+	var area: HitColours.Kit = hit_colours.area() if dying.is_deepglow() else null
+	if area != null:
+		open_ring(middle, area.colour, body.half_width)
 	var count: int = _rng.randi_range(14, 18)
 	count = clampi(count, BURST_MIN, BURST_MAX)
 	for i: int in count:
@@ -372,6 +387,8 @@ func _burst(dying: CharacterSprite) -> void:
 		if bit == null:
 			break
 		bit.color = colors[_rng.randi_range(0, colors.size() - 1)]
+		if area != null and i % AREA_EVERY == 0:
+			bit.color = area.hot if i % (2 * AREA_EVERY) == 0 else area.colour
 		bit.size = _rng.randi_range(2, 3)
 		var angle: float = _rng.randf_range(PI * 1.05, PI * 1.95)
 		var speed: float = _rng.randf_range(70.0, 170.0)
@@ -385,7 +402,7 @@ func _burst(dying: CharacterSprite) -> void:
 	var puff: FxParticle = new_particle(&"puff")
 	if puff != null:
 		puff.shape = FxParticle.Shape.PUFF
-		puff.color = Palette.color(&"silver")
+		puff.color = area.dim if area != null else hit_colours.silver
 		puff.size = PUFF_SIZE
 		puff.life = PUFF_LIFE
 		puff.velocity = Vector2(0, -12)
@@ -464,16 +481,19 @@ static func coin_share(amount: int, count: int, index: int) -> int:
 
 ## The biggest moment in the game: a hard shake, a hit-stop, then the guardian bursting in three
 ## waves of its own colours, each opening with a flash.
-func _guardian_death(dying: CharacterSprite) -> void:
+func _guardian_death(dying: CharacterSprite, body: HitColours.Body) -> void:
 	_world.camera.shake(GUARDIAN_DEATH_SHAKE)
 	_world.freeze(GUARDIAN_FREEZE)
 	var feet: Vector2 = dying.position
-	var height: float = _height(dying)
-	var middle: Vector2 = feet + Vector2(0, -roundf(SpriteBounds.height_on(dying, 0.45)))
+	var height: float = body.height
+	var middle: Vector2 = feet + Vector2(0, -roundf(height * 0.45 + SpriteBounds.hover(dying)))
 	# Its colours as often as its sheet uses them, so the burst reads as the guardian's body.
-	var colors: PackedColorArray = FxGuardianWave.weighted_colors(dying, _colors_of(dying))
+	if body.weighted.is_empty():
+		body.weighted = FxGuardianWave.weighted_colors(dying, body.colours)
+	var colors: PackedColorArray = body.weighted
 	if colors.is_empty():
-		colors = PackedColorArray([Palette.color(&"white")])
+		colors = PackedColorArray([hit_colours.blank])
+	var area: HitColours.Kit = hit_colours.area() if dying.is_deepglow() else null
 	for i: int in GUARDIAN_WAVE_TIMES.size():
 		var wave := FxGuardianWave.new()
 		wave.due = GUARDIAN_WAVE_TIMES[i]
@@ -483,6 +503,8 @@ func _guardian_death(dying: CharacterSprite) -> void:
 		wave.feet_y = feet.y
 		wave.reach = Vector2(maxf(height * 0.4, 6.0), maxf(height * 0.35, 6.0))
 		wave.colors = colors
+		wave.area = area
+		wave.width = body.half_width
 		_waves.append(wave)
 	_advance_waves(0.0)
 
@@ -609,6 +631,19 @@ func new_particle(kind: StringName, allowance: int = 0) -> FxParticle:
 	return made if _world.fx.add(made, &"combat", allowance) else null
 
 
+## A round ring of [param colour] opening from [param at] out to [param reach] pixels in
+## [constant RING_LIFE]: a Deepglow monster's burst, or a wave of a guardian's.
+func open_ring(at: Vector2, colour: Color, reach: float) -> void:
+	var ring := FxRing.new()
+	ring.name = "Ring"
+	ring.color = colour
+	ring.reach = maxf(reach, FxRing.START)
+	ring.life = RING_LIFE
+	ring.flat = 1.0
+	ring.position = at.round()
+	_world.fx.add(ring, RING_BUDGET)
+
+
 ## A bright square that shrinks away in a moment, where something struck or arrived.
 func _flash(at: Vector2, color: Color, size: int) -> void:
 	var flash: FxParticle = new_particle(&"flash")
@@ -657,20 +692,6 @@ func _purse() -> Vector2:
 ## A point on a hero's chest, where motes fly to.
 func _chest(hero_id: int) -> Vector2:
 	return _world.feet_position(hero_id) + Vector2(0, -14)
-
-
-## Every colour drawn in the sheet of [param sprite] other than its ink outline, read from the
-## sheet's pixels once per sheet.
-func _colors_of(sprite: CharacterSprite) -> PackedColorArray:
-	var sheet: Texture2D = SpriteBounds.sheet_of(sprite)
-	if sheet == null:
-		return PackedColorArray()
-	var path: String = sheet.resource_path
-	if _sheet_colors.has(path):
-		return _sheet_colors[path]
-	var colors: PackedColorArray = sheet_colors(sheet)
-	_sheet_colors[path] = colors
-	return colors
 
 
 ## The distinct opaque colours of a sheet, without [code]ink[/code] unless it has nothing else.

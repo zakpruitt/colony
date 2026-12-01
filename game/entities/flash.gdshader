@@ -3,7 +3,9 @@
 //
 // `flash` turns it solid white while 1, keeping its shape. `tint` washes it toward a status's
 // colour by `tint_share` (burning, bleeding, chilled), and `glow` lights it toward `glow_color`
-// while it winds up an action.
+// while it winds up an action. On a Deepglow figure (`keep_dark`) the tint washes only its lit
+// pixels; its dark ones (`fill`, `mid`, a `_dim`, the rim) take the tint's hue at their own
+// brightness, so a black figure stays black and its rim takes the status's colour.
 //
 // The material is worked out per pixel from where the pixel is in the world, in whole world
 // pixels, and from the engine's TIME, so its pattern stays put as the hero walks through it, is
@@ -15,6 +17,8 @@ shader_type canvas_item;
 uniform float flash : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float tint_share : hint_range(0.0, 1.0) = 0.0;
+// True on a Deepglow figure: a status's tint keeps its dark pixels dark.
+uniform bool keep_dark = false;
 uniform vec4 glow_color : source_color = vec4(1.0);
 uniform float glow : hint_range(0.0, 1.0) = 0.0;
 // HeroMaterial.Kind: 0 draws the colours as they are.
@@ -209,11 +213,16 @@ vec3 spirit(vec3 c, vec2 p, float t) {
 	return c;
 }
 
+// True where `c` is one of the figure's lit pixels (a ribbon's, lit from lower down), not its
+// black, its dim colours or its rim.
+bool is_lit(vec3 c) {
+	return max(c.r, max(c.g, c.b)) > (material_overlay ? OVERLAY_LIT : ACTOR_LIT);
+}
+
 // The colour `c` of the whole world pixel `p` shows at `t` seconds, in the material worn.
 vec3 worn(vec3 c, vec2 p, float t) {
 	float bright = max(c.r, max(c.g, c.b));
-	float lit = material_overlay ? OVERLAY_LIT : ACTOR_LIT;
-	if (bright <= lit || min(c.r, min(c.g, c.b)) > NEAR_WHITE * bright) {
+	if (!is_lit(c) || min(c.r, min(c.g, c.b)) > NEAR_WHITE * bright) {
 		return c;
 	}
 	switch (hero_material) {
@@ -241,10 +250,16 @@ void fragment() {
 	// COLOR already holds the texture's colour (times modulate); sampling TEXTURE again would
 	// square every colour and push the sprite off the palette.
 	vec3 shade = COLOR.rgb;
+	// Whether the sheet's pixel is lit, before a material brightens or darkens it.
+	bool lit = is_lit(shade);
 	if (hero_material != 0) {
 		shade = worn(shade, floor(world_spot / material_pixel), TIME);
 	}
-	shade = mix(shade, tint.rgb, tint_share);
+	if (keep_dark && !lit) {
+		shade = tone(shade, tint.rgb, tint_share);
+	} else {
+		shade = mix(shade, tint.rgb, tint_share);
+	}
 	shade = mix(shade, glow_color.rgb, glow);
 	COLOR = vec4(mix(shade, vec3(1.0), flash), COLOR.a);
 }

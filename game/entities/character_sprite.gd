@@ -497,6 +497,7 @@ func _build(sheet: PixelSheet, sheet_path: String) -> void:
 	_flash.set_shader_parameter("tint_share", _tint_share)
 	_flash.set_shader_parameter("glow_color", _glow_colour)
 	_flash.set_shader_parameter("glow", _glow)
+	_flash.set_shader_parameter("keep_dark", is_deepglow())  # a status keeps it dark
 	_rig.material = _flash
 	_mirror.add_child(_rig)
 	for part_name: String in sheet.part_names:

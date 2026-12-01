@@ -124,11 +124,11 @@ func test_r2_heal_numbers() -> void:
 	assert_almost_eq(numbers[0].position.x, feet.x, 8.0, "over the healed hero")
 	var sparkles: Array[FxParticle] = _particles(&"sparkle")
 	assert_gte(sparkles.size(), 3, "with a few sparkles")
-	var green: bool = false
+	var healers: bool = false
 	for sparkle: FxParticle in sparkles:
-		green = green or sparkle.color == Palette.color(&"green")
+		healers = healers or sparkle.color == Deepglow.of_class(&"cleric").colour
 		assert_lt(sparkle.position.distance_to(feet), 32.0, "around the hero")
-	assert_true(green, "green sparkles")
+	assert_true(healers, "sparkles in the healer's colour")
 	var start_y: float = numbers[0].position.y
 	_advance(0.2)
 	assert_lt(numbers[0].position.y, start_y, "rising")
