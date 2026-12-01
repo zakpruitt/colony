@@ -9,7 +9,8 @@ extends Node2D
 ## side by side as they stand, walk, strike and fall, and each wears its class's moving material
 ## ([HeroMaterial]) in its own pixels, the zoomed ones' twice the size. Each blinks, and the
 ## Tinker's drone hovers beside it with its blades spinning and its pack lamp blinking
-## ([HeroLife]).
+## ([HeroLife]). Each shows its class's idle extras ([HeroSparks]): the Knight's glint and sparks,
+## the Mage's stars, the Bard's notes and the rest, at its figure's size.
 ## At the top left, one more knight plays every move of [constant AbilityDef.MOVES] in
 ## turn, its name under it, in a loop of its own.
 ## Run: python tools/dev.py shot --scene=res://game/entities/character_demo.tscn --name=cast
@@ -114,6 +115,7 @@ func _ready() -> void:
 	_mover.position = MOVER_SPOT
 	_mover.scale = Vector2(ZOOM, ZOOM)
 	HeroMaterial.scale_to(_mover, ZOOM)
+	_zoom_sparks(_mover)
 	add_child(_mover)
 	_move_label = _label("", MOVER_SPOT + Vector2(-40, 5))
 	_move_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -214,9 +216,18 @@ func _rebuild() -> void:
 			continue
 		zoomed.scale = Vector2(ZOOM, ZOOM)
 		HeroMaterial.scale_to(zoomed, ZOOM)
+		_zoom_sparks(zoomed)
 		var real: CharacterSprite = _make(id, hero)
 		real.position = Vector2(_real_size_left() + index * REAL_SIZE_SPACING, REAL_SIZE_FLOOR)
 		_real_size.append(real)
+
+
+## Draws the material of [param sprite]'s extras at the zoomed size, as its figure's is.
+static func _zoom_sparks(sprite: CharacterSprite) -> void:
+	for child: Node in sprite.get_children():
+		if child is HeroSparks:
+			var look: ShaderMaterial = (child as HeroSparks).material as ShaderMaterial
+			look.set_shader_parameter(HeroMaterial.PIXEL, ZOOM)
 
 
 func _make(id: StringName, hero: bool) -> CharacterSprite:
