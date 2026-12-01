@@ -7,9 +7,10 @@ extends Node
 ## enemy to enemy, a column of light on whoever is healed or blessed, a beam from above, knives in
 ## a fan, flames, a violet puff of shadow, an arrow that flies and splinters, a volley loosed
 ## skyward, a beast's streak to its prey, a burst of thorns, the Tinker's work, drawn by
-## [TinkerEffects], and the Bard's songs, drawn by [BardEffects]. Fire reads orange, frost pale
-## blue, holy pale gold, shadow violet, arrows pale wood, the beast tawny, thorns green, the
-## Tinker's work cyan, the Bard's songs pink.
+## [TinkerEffects], the Bard's songs, drawn by [BardEffects], and the Witch Doctor's curses, drawn
+## by [WitchDoctorEffects]. Fire reads orange, frost pale blue, holy pale gold, shadow violet,
+## arrows pale wood, the beast tawny, thorns green, the Tinker's work cyan, the Bard's songs pink,
+## the Witch Doctor's curses its own violet.
 ##
 ## A flying spell leaves its caster in the wind-up's last moments (from ABILITY_STARTED), so it
 ## reaches its target as the wind-up ends; it bursts when ABILITY_USED says the spell landed, on
@@ -76,10 +77,17 @@ const KINDS: Dictionary[StringName, StringName] = {
 	&"crescendo": &"swell",
 	&"earworm": &"tune",
 	&"bassline": &"bass",
+	&"hex_swarm": &"swarm",
+	&"pinprick": &"doll",
+	&"soul_siphon": &"siphon",
+	&"big_juju": &"juju",
 }
 const FLIES: Array[StringName] = [&"fireball", &"meteor", &"ice_shard", &"arrow", &"gadget"]
-## The kinds whose bursts are squares: [AbilityEffects] starts no ring of its own for them.
-const SQUARE: Array[StringName] = [&"gadget", &"sentry", &"scan", &"welder"]
+## The kinds whose bursts are their own (the Tinker's squares, the Witch Doctor's skull):
+## [AbilityEffects] starts no ring for them.
+const RINGLESS: Array[StringName] = [
+	&"gadget", &"sentry", &"scan", &"welder", &"swarm", &"doll", &"siphon", &"juju"
+]
 ## The flying kinds whose trails hang where they were dropped instead of drifting up.
 const STILL_TRAILS: Array[StringName] = [&"ice_shard", &"arrow", &"gadget"]
 ## The kinds that show on each fighter the spell reaches, as the events say it does.
@@ -110,6 +118,10 @@ const FAMILY_OF: Dictionary[StringName, StringName] = {
 	&"swell": &"song",
 	&"tune": &"song",
 	&"bass": &"song",
+	&"swarm": &"curse",
+	&"doll": &"curse",
+	&"siphon": &"curse",
+	&"juju": &"curse",
 }
 ## The palette colours of each family, the one it reads as first.
 const FAMILIES: Dictionary[StringName, Array] = {
@@ -124,6 +136,7 @@ const FAMILIES: Dictionary[StringName, Array] = {
 	&"thorn": [&"green", &"forest", &"sand"],
 	&"gear": [&"cyan", &"white", &"steel"],
 	&"song": [&"pink", &"white", &"plum"],
+	&"curse": [&"orchid", &"plum", &"sand"],
 }
 ## Seconds the longest flight takes (a meteor's a little longer), and its head's size in pixels.
 const FLIGHT: float = 0.35
@@ -143,6 +156,7 @@ var _credit: AbilityCredit
 var _layout: LaterLayout
 var _tinker: TinkerEffects
 var _bard: BardEffects
+var _witch: WitchDoctorEffects
 ## The spells landing in the tick being heard that show on whom they reach: per
 ## "source:ability", the fighters shown on so far, in order.
 var _reaching: Dictionary[String, Array] = {}
@@ -178,6 +192,7 @@ func setup(world: World, simulation: Simulation, credit: AbilityCredit) -> void:
 	_layout = LaterLayout.new(simulation)
 	_tinker = TinkerEffects.new(world, _layout, _rng)
 	_bard = BardEffects.new(world, _layout)
+	_witch = WitchDoctorEffects.new(world, simulation, _layout, _rng)
 	if not _world.sim_event.is_connected(_on_sim_event):
 		_world.sim_event.connect(_on_sim_event)
 
@@ -192,6 +207,7 @@ func advance(delta: float) -> void:
 		return
 	for flight: Flight in _flights.duplicate():
 		_fly(flight, delta)
+	_witch.advance(delta)
 
 
 ## The particles of [param kind] showing now (a flight's head and trail among them).
@@ -242,6 +258,7 @@ func _on_sim_event(event: SimEvent) -> void:
 				_tinker.landed_later(event)
 			if fresh:
 				_bard.landed_later(event)
+				_witch.landed_later(event)
 		SimEvent.Kind.HIT, SimEvent.Kind.HEALED:
 			if fresh and _credit != null:
 				_reach(event.source_id, _credit.ability_id, event.target_id)
@@ -332,6 +349,7 @@ func _ground(id: int, as_target: bool) -> void:
 func _clear() -> void:
 	for flight: Flight in _flights.duplicate():
 		_end_flight(flight, true)
+	_witch.clear()
 	for particle: FxParticle in all_particles():
 		_world.fx.remove(particle)
 
@@ -478,6 +496,8 @@ func _land(event: SimEvent, kind: StringName) -> void:
 			_tinker.land(kind, event)
 		&"sound_arc", &"swell", &"tune", &"bass":
 			_bard.land(kind, event)
+		&"swarm", &"doll", &"siphon", &"juju":
+			_witch.land(kind, event)
 
 
 ## A burst of [param count] fire squares from the target's chest and a flash of [param flash].

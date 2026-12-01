@@ -1,0 +1,101 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 1
+radius = 1.5
+does = 0
+multiplier = 4.0
+delay = 0.8
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 1
+radius = 1.5
+does = 4
+status = 0
+seconds = 1.0
+amount = 0.0
+delay = 0.8
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"jawbreaker"
+display_name = "Jawbreaker"
+description = "The skull's fall stuns everyone it hits."
+adds = Array[ExtResource("2")]([SubResource("effect_2")])
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"bigger_juju"
+display_name = "Bigger Juju"
+description = "A bigger skull falls on a wider space."
+widens = 1.0
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 4
+does = 4
+status = 9
+seconds = 4.0
+amount = 0.8
+delay = 0.8
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"dread"
+display_name = "Dread"
+description = "As the skull falls, every enemy hits more weakly."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 6
+radius = 2.0
+does = 0
+multiplier = 1.5
+delay = 1.6
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"aftershock"
+display_name = "Aftershock"
+description = "The floor where it fell shakes again a moment later."
+needs = &"bigger_juju"
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 3
+does = 4
+status = 8
+seconds = 4.0
+amount = 1.2
+delay = 0.8
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"skulls_favour"
+display_name = "Skull's Favour"
+description = "As the skull falls, every ally hits harder."
+needs = &"dread"
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[resource]
+script = ExtResource("1")
+id = &"big_juju"
+display_name = "Big Juju"
+description = "A great skull hangs over the nearest enemy, then drops on all near it."
+move = &"prayer"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 12.0
+windup = 0.8
+ready_at_start = true
+aim = 0
+anywhere = true

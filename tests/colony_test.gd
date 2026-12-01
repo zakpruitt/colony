@@ -409,34 +409,6 @@ func _unseen_of(
 	return unseen
 
 
-## What a hero of [param class_id], standing in place [param place] from the start, did not use
-## enough in [param minutes] of play from level 1 on seed [param seed_value], winding, buying
-## upgrades, each hero putting path [param path] first: only its own abilities count, those in
-## [param excused] aside.
-func _unseen_standing_in(
-	class_id: StringName,
-	seed_value: int,
-	path: int,
-	minutes: int,
-	excused: Array[StringName],
-	place: int = MAGE_PLACE
-) -> PackedStringArray:
-	var sim: Simulation = winding_simulation(seed_value)
-	var standing: Hero = stand_in(sim.party, class_id, place)
-	var taken: Dictionary[String, int] = {}
-	var uses: Dictionary[String, int] = {}
-	var ticks: int = minutes * 60 * Simulation.TICKS_PER_SECOND
-	_play_and_count(sim, ticks, path, taken, uses)
-	var what: String = "seed %d, path %d, at stage %d" % [seed_value, path, sim.expedition.depth]
-	var held: Dictionary[String, int] = {}
-	for key: String in taken:
-		if int(key.get_slice(" ", 0)) == standing.id:
-			held[key] = taken[key]
-	gut.p("%s: %d of the %s's nodes, %s" % [what, held.size(), class_id, _uses_text(held, uses)])
-	assert_gt(held.size(), 0, "%s: the %s took nodes" % [what, class_id])
-	return _unseen_of(what, ticks, held, uses, excused)
-
-
 ## "<ability> <uses>" for each key of [param held] (keyed "<hero id> <ability id>"), from
 ## [param uses].
 static func _uses_text(held: Dictionary[String, int], uses: Dictionary[String, int]) -> String:
@@ -830,3 +802,175 @@ func _check_layout_kept(
 	main.world.sim_event.emit(SimEvent.new(SimEvent.Kind.ENCOUNTER_STARTED, sim.tick, -1, -1))
 	main.world.sim_event.emit(_effect_landed(sim, hero_id, ability_id, index, x))
 	assert_gt(spells.particles(kind).size(), before, "%s: in a fight begun with more" % what)
+
+
+## The help's line reads true for every class of four abilities without naming one, within its
+## five lines of 100 characters; the starting heroes, and only they, still have paths.
+func _check_help_line() -> void:
+	assert_lte(HelpPanel.IDEA.size(), 5, "five lines at most")
+	var four: bool = false
+	var paths: bool = false
+	for idea: String in HelpPanel.IDEA:
+		var lower: String = idea.to_lower()
+		paths = paths or lower.begins_with("the starting heroes have three")
+		if lower.contains("four abilities"):
+			var all: bool = true
+			for word: String in ["augments", "points"]:
+				all = all and lower.contains(word)
+			for class_id: StringName in tree_class_ids():
+				var named: String = Content.hero_class(class_id).display_name.to_lower()
+				all = all and not lower.contains(named)
+			four = four or all
+		assert_lte(idea.length(), 100, "'%s' within 100 characters" % idea)
+	var starting: Array[StringName] = Party.STARTING_CLASSES.duplicate()
+	starting.sort()
+	var with_paths: Array[StringName] = path_class_ids()
+	with_paths.sort()
+	assert_eq(with_paths, starting, "the starting heroes are the ones with paths")
+	assert_true(paths, "three paths for the starting heroes")
+	assert_true(four, "four abilities, augments and points, naming no class")
+
+
+## A row of an ability's table of effects: damage of [param multiplier] landing [param lands],
+## with its radius, delay, repeats and the seconds between them.
+static func _damage_row(
+	lands: AbilityEffect.Lands,
+	multiplier: float,
+	radius: float = 0.0,
+	delay: float = 0.0,
+	repeats: int = 1,
+	every: float = 0.0
+) -> Dictionary:
+	return {
+		"lands": lands,
+		"multiplier": multiplier,
+		"radius": radius,
+		"delay": delay,
+		"repeats": repeats,
+		"every": every
+	}
+
+
+## A row of an ability's table of effects: [param status] for [param seconds] at
+## [param amount], landing [param lands] within [param radius] after [param delay]; in points of
+## the user's healing, or of its damage when [param by_damage].
+static func _status_row(
+	lands: AbilityEffect.Lands,
+	status: AbilityEffect.Status,
+	seconds: float,
+	amount: float,
+	radius: float = 0.0,
+	delay: float = 0.0,
+	by_damage: bool = false
+) -> Dictionary:
+	var row: Dictionary = {
+		"lands": lands,
+		"does": AbilityEffect.Does.STATUS,
+		"status": status,
+		"seconds": seconds,
+		"amount": amount,
+		"radius": radius,
+		"delay": delay,
+	}
+	if by_damage:
+		row["scale"] = AbilityEffect.Scale.FIGHTER_DAMAGE
+	return row
+
+
+## Each of [param four] lands in [param events] of a fight, and each effect that repeats lands its
+## every repeat for each laying of it that had time to, counted by its own index in
+## [param hero]'s ability as it holds it (an augment's repeats apart from the ability's own);
+## [param repeating] effects repeat, named in [param which]. A landing on a target that has
+## fallen is not told, so this holds only while each target outlives its repeats: make the
+## fight's monsters tougher.
+func _check_repeats(
+	events: Array[SimEvent], hero: Hero, four: Array[StringName], repeating: int, which: String
+) -> void:
+	var end: int = events[events.size() - 1].tick if not events.is_empty() else 0
+	var held: Dictionary[StringName, AbilityDef] = {}
+	for ability: AbilityDef in hero.combatant().abilities:
+		held[ability.id] = ability
+	var landed: Dictionary[String, int] = {}
+	var due: Dictionary[String, int] = {}
+	var any: Dictionary[StringName, bool] = {}
+	for e: SimEvent in events:
+		if e.source_id != hero.id or not held.has(e.ability_id):
+			continue
+		var key: String = "%s %d" % [e.ability_id, e.target_id]
+		if e.kind == SimEvent.Kind.EFFECT_LANDED:
+			landed[key] = landed.get(key, 0) + 1
+			any[e.ability_id] = true
+		elif e.kind == SimEvent.Kind.EFFECT_LAID and e.tick + e.amount < end:
+			due[key] = due.get(key, 0) + held[e.ability_id].effects[e.target_id].repeats
+	for ability_id: StringName in four:
+		assert_true(any.has(ability_id), "%s lands later" % ability_id)
+	var found: int = 0
+	for ability_id: StringName in held:
+		var effects: Array[AbilityEffect] = held[ability_id].effects
+		for index: int in effects.size():
+			var least: int = effects[index].repeats
+			if least < 2:
+				continue
+			found += 1
+			var key: String = "%s %d" % [ability_id, index]
+			var wanted: int = due.get(key, 0)
+			var count: int = landed.get(key, 0)
+			assert_gte(wanted, least, "%s: a whole laying" % key)
+			assert_gte(count, wanted, "%s: landed %d of %d" % [key, count, wanted])
+	assert_eq(found, repeating, "%s repeat" % which)
+
+
+## Plays hero [param hero_id]'s use of [param ability_id], as its fighter holds it in the fight
+## going on, on that fight's first monster moved 10 tiles off, then each later landing of each of
+## its effects at the time its data gives, in frames of the world at its speed now; Mage
+## [param mage_id] casts Fireball halfway through, and that is checked to draw. Returns the most
+## spell particles of [param kinds] standing at once.
+func _most_of_a_laying(
+	main: Main, hero_id: int, mage_id: int, ability_id: StringName, kinds: Array[StringName]
+) -> int:
+	var sim: Simulation = main.simulation
+	var battle: Battle = sim.expedition.battle
+	var foe: Combatant = battle.monsters[0]
+	var far: float = main.world.character(hero_id).position.x / World.TILE + 10.0
+	main.world.character(foe.id).position.x = far * World.TILE
+	var held: AbilityDef = null
+	for ability: AbilityDef in battle.combatant(hero_id).abilities:
+		held = ability if ability.id == ability_id else held
+	var landings: Array[Vector2] = []  # (seconds after use, effect index)
+	for i: int in held.effects.size():
+		for k: int in held.effects[i].repeats:
+			landings.append(Vector2(held.effects[i].delay + k * held.effects[i].every, i))
+	landings.sort()
+	var spells: SpellEffects = main.effects.spell_effects
+	var used := SimEvent.new(SimEvent.Kind.ABILITY_USED, sim.tick, hero_id, foe.id)
+	used.ability_id = ability_id
+	main.world.sim_event.emit(used)
+	var most: int = 0
+	var played: float = 0.0  # game seconds
+	var step: float = 0.02  # real seconds a frame
+	for n: int in landings.size():
+		while played < landings[n].x - 0.0001:
+			main.world.sync(step)
+			main.effects.advance(step)
+			played += step * main.world.speed
+			most = maxi(most, _spell_count(spells, kinds))
+		var index: int = int(landings[n].y)
+		var landing: SimEvent = _effect_landed(sim, hero_id, ability_id, index, far)
+		landing.radius = held.effects[index].radius
+		main.world.sim_event.emit(landing)
+		most = maxi(most, _spell_count(spells, kinds))
+		if n == landings.size() / 2:
+			var cast := SimEvent.new(SimEvent.Kind.ABILITY_USED, sim.tick, mage_id, foe.id)
+			cast.ability_id = &"fireball"
+			main.world.sim_event.emit(cast)
+			var fire: StringName = SpellEffects.KINDS.get(&"fireball", &"")
+			var what: String = "%s at %dx" % [ability_id, main.world.speed]
+			assert_false(spells.particles(fire).is_empty(), "%s: the Mage's fireball draws" % what)
+	return most
+
+
+static func _spell_count(spells: SpellEffects, kinds: Array[StringName]) -> int:
+	var count: int = 0
+	for kind: StringName in kinds:
+		count += spells.particles(kind).size()
+	return count

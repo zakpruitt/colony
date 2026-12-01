@@ -104,52 +104,6 @@ func _tinker_main(sim: Simulation, room: Vector2i = ROOM_LARGE) -> Main:
 	return main
 
 
-## A row of the tables: damage of [param multiplier] landing [param lands], with its radius,
-## delay, repeats and the seconds between them.
-static func _damage_row(
-	lands: L,
-	multiplier: float,
-	radius: float = 0.0,
-	delay: float = 0.0,
-	repeats: int = 1,
-	every: float = 0.0
-) -> Dictionary:
-	return {
-		"lands": lands,
-		"multiplier": multiplier,
-		"radius": radius,
-		"delay": delay,
-		"repeats": repeats,
-		"every": every
-	}
-
-
-## A row of the tables: [param status] for [param seconds] at [param amount], landing
-## [param lands] within [param radius] after [param delay]; scaled by the Tinker's damage when
-## [param by_damage].
-static func _status_row(
-	lands: L,
-	status: S,
-	seconds: float,
-	amount: float,
-	radius: float = 0.0,
-	delay: float = 0.0,
-	by_damage: bool = false
-) -> Dictionary:
-	var row: Dictionary = {
-		"lands": lands,
-		"does": AbilityEffect.Does.STATUS,
-		"status": status,
-		"seconds": seconds,
-		"amount": amount,
-		"radius": radius,
-		"delay": delay,
-	}
-	if by_damage:
-		row["scale"] = FIGHTER_DAMAGE
-	return row
-
-
 ## The first table, a row an ability: its aim, cooldown, wind-up and its effects.
 static func _abilities() -> Dictionary:
 	return {
@@ -394,7 +348,7 @@ func test_r4_a_tinker_plays() -> void:
 			ended = true
 			break
 	assert_true(ended, "the fight ends")
-	_check_repeats(events, id)
+	_check_own_repeats(events, id)
 	# A Tinker of the party's level, holding what the spender takes with its points, wins the fight
 	# the bare party never wins. The bare party is the
 	# first four: a Tinker holding no node still knows Gadget Lob, and wins it now and then.
@@ -437,7 +391,7 @@ func test_r4_a_tinker_plays() -> void:
 ## first, which no augment adds) lands its every repeat for each laying of it that had time to:
 ## an augment's landings are not counted. A landing on a target that has fallen is not told, so
 ## this holds only while each target outlives its repeats: the fight's monsters are made tougher.
-func _check_repeats(events: Array[SimEvent], id: int) -> void:
+func _check_own_repeats(events: Array[SimEvent], id: int) -> void:
 	var end: int = events[events.size() - 1].tick if not events.is_empty() else 0
 	var landed: Dictionary[StringName, int] = {}
 	var own: Dictionary[StringName, int] = {}

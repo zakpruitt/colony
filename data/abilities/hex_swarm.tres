@@ -1,0 +1,115 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 0
+does = 0
+multiplier = 2.0
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 0
+does = 4
+status = 4
+seconds = 4.0
+amount = 0.2
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 0
+does = 4
+status = 4
+seconds = 4.0
+amount = 0.2
+delay = 4.0
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"lingering_hex"
+display_name = "Lingering Hex"
+description = "A second bleeding takes hold as the first runs out."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 1
+radius = 1.5
+does = 4
+status = 4
+seconds = 4.0
+amount = 0.15
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"spreading_swarm"
+display_name = "Spreading Swarm"
+description = "Enemies near the target bleed as well."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 0
+does = 4
+status = 9
+seconds = 5.0
+amount = 0.75
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"wither"
+display_name = "Wither"
+description = "The swarmed enemy hits more weakly for a while."
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 5
+does = 4
+status = 4
+seconds = 4.0
+amount = 0.2
+delay = 1.0
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"second_swarm"
+display_name = "Second Swarm"
+description = "A second swarm leaves the nearest enemy bleeding."
+needs = &"lingering_hex"
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[sub_resource type="Resource" id="effect_7"]
+script = ExtResource("2")
+lands = 1
+radius = 2.0
+does = 4
+status = 7
+seconds = 4.0
+amount = 1.4
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"plague"
+display_name = "Plague"
+description = "Enemies near the target strike more slowly for a while."
+needs = &"spreading_swarm"
+adds = Array[ExtResource("2")]([SubResource("effect_7")])
+
+[resource]
+script = ExtResource("1")
+id = &"hex_swarm"
+display_name = "Hex Swarm"
+description = "Spirits swarm the nearest enemy, hurt it and leave it bleeding."
+move = &"cast"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 7.0
+windup = 0.6
+ready_at_start = true
+aim = 0
+anywhere = true

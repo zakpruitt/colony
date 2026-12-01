@@ -62,9 +62,7 @@ func test_r1_every_ability_has_a_move() -> void:
 		assert_has(moves, needed, "the set holds %s" % needed)
 	var ids: Array[StringName] = Content.ability_ids()
 	assert_eq(
-		ids.size(),
-		87,
-		"the 87 abilities (the found classes' too, the Ranger's, the Tinker's and the Bard's four)"
+		ids.size(), 76, "the 76 abilities (the found classes' too, every class of four's four)"
 	)
 	var used: Dictionary[StringName, bool] = {}
 	for id: StringName in ids:

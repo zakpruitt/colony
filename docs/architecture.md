@@ -853,14 +853,14 @@ a node with the tab's own `press_node` and `confirm`. A stand-in's window is sho
 
 **The Tinker moves over (spec 136).** `data/heroes/tinker.tres` lists `gadget_lob`, `sentry`,
 `scan_beam` and `arc_welder`, its talent tree and its machines gone with their abilities (the
-`SummonDef` rules stay, for the Witch Doctor's totems). Each has a `SpellEffects` kind (`gadget`,
+`SummonDef` rules stay, though no ability summons now). Each has a `SpellEffects` kind (`gadget`,
 which flies on a lob and bursts in a square; `sentry`, a box of squares standing in front of the
 Tinker; `scan`, a straight beam and corner brackets; `welder`, a zig-zag arc). The sentry is drawn,
 not summoned: it stands again for each of its later landings on one fighter, which `SpellEffects`
 hears as `EFFECT_LANDED` (radius 0) and draws as a shot from it; the welder's are sparks. The
 drawing is `TinkerEffects` (`game/effects/tinker_effects.gd`), which `SpellEffects` hands the four
 kinds to; a later landing shows only when its effect lands on enemies, which `LaterLayout` (below)
-says from the nodes the hero held as the fight began. These four kinds are `SpellEffects.SQUARE`, for which `AbilityEffects` starts no ring of its own; later landings
+says from the nodes the hero held as the fight began. These four kinds are in `SpellEffects.RINGLESS`, for which `AbilityEffects` starts no ring of its own; later landings
 with a radius keep `LaterEffects`' `LaterRing`. The showcase's `tinker_actions` is a moment of four
 abilities, as `ranger_actions` is. Helpers both classes' tests share (`_effect_problems`,
 `_showcase_through`, `_new_burst`) are on `ColonyTest`.
@@ -877,12 +877,27 @@ particles whatever the distance, taken from the spell pool under its budget, and
 are read once from the abilities' data. The showcase's `bard_actions` is a moment of four abilities.
 A test that tells of a later landing builds its event with `ColonyTest._effect_landed`.
 
+**The Witch Doctor moves over (spec 137).** `data/heroes/witch_doctor.tres` lists `hex_swarm`,
+`pinprick`, `soul_siphon` and `big_juju`; its talent tree, its fifteen abilities and its five totems
+are gone, so no ability in `data/` summons. Its role is `RANGED`: its swing heals no one, and its
+healing power only sizes the bleeding and mending its abilities give. Soul Siphon draws three hits from
+its target and heals every ally three times as it does. Each ability has a `SpellEffects` kind in
+the `curse` family (`swarm`, spirits circling the target and closing in; `doll`, a doll held up by the
+Witch Doctor that takes a pin at each of Pinprick's hits; `siphon`, a stream of a fixed ten squares
+from the target to the staff, small crosses rising on each standing hero at each heal; `juju`, a skull
+hanging over the target that drops at its blow), drawn by `WitchDoctorEffects`
+(`game/effects/witch_doctor_effects.gd`), which `SpellEffects` hands the four kinds, each frame and
+its clearing to. All four are in `SpellEffects.RINGLESS`. The showcase's `witch_doctor_actions` is a
+moment of four abilities, the Witch Doctor standing in for the Mage as any `RANGED` class does. The
+tests of the classes of four share `ColonyTest._damage_row`, `_status_row`, `_most_of_a_laying`,
+`_check_repeats` and `_check_help_line`.
+
 **Which effect a later landing is** (`LaterLayout`, `game/effects/later_layout.gd`). An
 `EFFECT_LANDED`'s index counts its ability's own effects, then each held augment's adds, in order.
 A fight keeps the abilities its heroes held as it began (`Hero.combatant()` at `_start_battle`), so
 `SpellEffects` keeps one `LaterLayout`, which reads every hero's nodes when it hears
 `ENCOUNTER_STARTED` and answers from them, never from the live battle (gone in the tick the fight
-ends) nor from the nodes now (a point spent mid-fight). `TinkerEffects` and `BardEffects` share it;
+ends) nor from the nodes now (a point spent mid-fight). `TinkerEffects`, `BardEffects` and `WitchDoctorEffects` share it;
 `ColonyTest._check_layout_kept` proves it for each.
 
 ## The roster

@@ -15,7 +15,10 @@ const IDEA: Array[String] = [
 		"Gold buys Camp upgrades (fifth ranks: milestones); recruit in its Heroes tab,"
 		+ " set who's Going down."
 	),
-	"Most heroes have three skill paths; winning with one will rank it up and open later tiers.",
+	(
+		"The starting heroes have three skill paths; winning with one will rank it up and open"
+		+ " later tiers."
+	),
 	"Some heroes have four abilities instead; points learn them, then their augments.",
 ]
 const TITLE: String = "Help"

@@ -11,7 +11,6 @@ const COLOURS: Dictionary[StringName, Array] = {
 	&"rogue": [&"red", &"forest", &"orchid"],
 	&"mage": [&"orange", &"cyan", &"orchid"],
 	&"cleric": [&"pink", &"tan", &"cyan"],
-	&"witch_doctor": [&"orchid", &"tan", &"cyan"],
 }
 ## A path's colour when nothing names it: an unknown class or path.
 const PLAIN: StringName = &"steel"
