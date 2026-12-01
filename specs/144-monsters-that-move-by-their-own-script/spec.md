@@ -39,8 +39,9 @@ all seventeen.
 - **R5.** A script sets, each frame: a shift, a lean in degrees and a squash, all about the feet; a
   frame; and for any part by name a turn in degrees about its pivot and a nudge. Shown positions are
   whole pixels. It says how high the monster floats (`hover()`): the figure, its bounds, and what is
-  over its head (bar, marks, numbers, bubble, the target marker) are that many pixels up; its feet's
-  place for the simulation and the formation is unchanged.
+  over its head (bar, marks, numbers, bubble, the target marker) are that many pixels up, and so is whatever an effect puts on its body (an impact, a
+  burst, a sparkle): by the whole hover, not a share of it; its feet's place for the simulation and
+  the formation is unchanged.
 - **R6.** A script may shed **bits** and draw **pieces**. Bits are single pixels (goo that falls,
   sticks to the floor and cools; a mote that rises; a spark; a shard that bounces), at most 32 a
   monster. Pieces are whatever the sheet cannot hold (a strand, a bubble, a thread, a wave on the
@@ -58,7 +59,9 @@ all seventeen.
 - **R9.** A scripted monster is hit, dies, is stunned, takes a status's tint and travels as today's rig
   does it: the white flash, the knock back and squash, the death pop, the fade; while it travels a
   monster on the floor keeps the rig's step hop over its idle, a floating one only its idle. A dead or
-  stunned monster's script is not asked.
+  stunned monster's script is not asked. A wind-up cancelled before its blow lands nothing (no
+  `landed`, no bit) and the monster eases back to its idle over the rig's settle time (0.22 s); it
+  does not snap.
 - **R10.** A Deepglow monster has the rim light: on the figure composed in the frame shown, a dark
   pixel with an empty neighbour is at least its area's light times 0.15, and with the pixel above it
   empty at least the area's fifth cave colour times 0.8. The area is the one it stands in. It is made
@@ -142,7 +145,7 @@ in the test stand in where the two real monsters would not do.
 | R6 | `test_r6_bits_and_pieces` | A 33rd bit ends the first; goo sticks at the room's floor and is gone when its life is; every colour a script drew is one of the area's light or cave colours or `fill`, opaque; the canvas is on the glow layer |
 | R7 | `test_r7_the_slime` | Idle: its squash moves with `5t`, three bubbles and two beads are drawn, goo falls within 3 s. An attack: it is 11 up at the top of the hop, 8 forward at the blow, flatter than at rest just after, and 7 goo and a floor wave begin at the blow, not before |
 | R8 | `test_r8_the_cave_bat` | Idle: frames go 0, 1, 2, 1; a strand hangs at its fang. An attack: it is higher and further back at the end of the wind-up, 15 down and 16 forward at the blow with frame 0 held at the top, three arcs begin at the blow, and no strand shows meanwhile |
-| R9 | `test_r9_hit_dead_stunned_travelling` | A hit flashes it and knocks it back; a death plays and frees it; stunned or dead its script is not asked; travelling, the slime's feet leave the floor by the rig's hop and the bat's do not change |
+| R9 | `test_r9_hit_dead_stunned_travelling` | A cancelled wind-up gives no `struck`, no `landed` and no bit, and the pose is back at idle within 0.25 s without a jump of more than 3 pixels a frame. A hit flashes it and knocks it back; a death plays and frees it; stunned or dead its script is not asked; travelling, the slime's feet leave the floor by the rig's hop and the bat's do not change |
 | R10 | `test_r10_the_rim` | The slime in Mossy Hollow: a `fill` pixel at its top edge is at least `mossy_hollow_4` times 0.8, one at its side at least the light times 0.15, one inside as drawn, a lit one as drawn; asked twice, the same texture |
 | R11 | `test_r11_it_blinks` | Its eye pixels are `fill` for 0.11 s in each 3.1 s and lit otherwise |
 | R12 | `test_r12_seen_it_glows_unseen_it_is_nothing` | In a `Main`: a slime in the party's room is on the glow layer at `World.DEEPGLOW_Z`; one in a room not yet seen draws nothing, sheds nothing and its script's `pose` is not called; `UnseenEyes` still shows its eyes |
@@ -178,6 +181,9 @@ bats, frame times before and after.
   `game/art/gallery.gd`, `game/entities/character_demo.gd`, `game/ambience/ambience_demo.gd` (only where
   one composes a monster's parts or reads its style)
 - `tests/acceptance/test_144_monsters_that_move_by_their_own_script.gd`, and its `.uid`
+- Files under `game/effects/` only where one asks how high a sprite's body is to place an effect on
+  it, and only to ask one new function of `SpriteBounds` for it (`combat_effects.gd` is capped at 750
+  lines)
 - `tests/acceptance/test_076_one_pool_for_effects.gd` (its `CLEARING` list)
 - Tests that pin the slime's or the bat's parts, pixels, colours, body plan or bounds, or that use one
   of them as "a character that does not glow", may follow (that last kind moves to the goblin):
