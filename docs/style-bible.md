@@ -396,6 +396,16 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
   edge and cooling from the tail through hot, the class colour and its dim over 0.8 s, embers lifting off
   it, sixteen sparks from each fighter it strikes, and a dim two-pixel scorch on the floor for 3 s
   (with Scorched Floor, as long as the patch, flaring hot along its length at each landing).
+- **The Knight's looks** (`knight_drawer.gd`; a look too big for it gets a `RefCounted` of its own beside
+  it, `knight_skyfall.gd`, `knight_guard.gd`, `knight_whirl.gd`, that the drawer hands its acts to).
+  Arcs and columns of heat, a line each:
+  - *Cinder Cleave*: the crescent cut, the scorch, and Backswing's smaller cut swept back.
+  - *Skyfall*: embers rise in the wind-up; at the landing a floor wave to the radius, six wavering columns
+    (26 tall, 4 shorter and 0.07 s later each step out), eight black shards, sparks, and a 3 s crack.
+  - *Ember Guard*: a 19-pixel wall of heat before the Knight for 1.5 s that flares hot and 2 wider at the
+    blow, sparks and a ring from its face; Bash Back's sheet of flame, Shared Wall's smaller walls.
+  - *Whirl of Coals*: a turning ring (17 to 20 out, 230 degrees, an inner one dimmer) over a floor ellipse
+    until the last spin, sparks from each struck, and a floor wave at the heavy blow.
 
 ## UI
 
