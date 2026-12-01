@@ -1,9 +1,9 @@
 # 149 — Drawers paint in one go
 
-- **Status:** provisional
+- **Status:** withdrawn (2026-12-01)
 - **Milestone:** M10
 - **Depends on:** 143, 146
-- **Pull request:** —
+- **Pull request:** [#150](https://github.com/zakpruitt/colony/pull/150), closed unmerged
 
 ## Intent
 
@@ -12,6 +12,17 @@ A class's drawer paints its looks one pixel at a time, each pixel a canvas comma
 costs 0.45 to 0.8 ms a frame more than before they were, and six more classes are to come. This spec
 makes a drawer hand the engine its pixels together, so a look's cost is the working out of its pixels
 and little more. Nothing on screen changes.
+
+## Outcome
+
+Built and measured, not merged: the premise was wrong. On the fight this spec names, the per-pixel
+`draw_rect` commands cost the renderer about 15 microseconds a frame; one multimesh in their place
+gave the same frame time (95th percentile 5.9 to 6.6 ms against `dev`'s 6.0 to 6.3, 5.7 with the
+drawers hidden). The cost is GDScript working out each pixel: about 115 ns for a call, 200 to 250 ns
+for a pixel however it reaches the engine, and 1070 ns for a crescent pixel that asks a colour
+callable. A real saving is in each class's own files (fewer calls a pixel, no callable a pixel, a
+shape kept as a strip of rectangles), and for a party of one hero a class the looks cost about 0.1 ms
+a class.
 
 ## Requirements
 
