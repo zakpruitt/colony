@@ -131,6 +131,10 @@ incomplete, stop and report the question.
   thousand `draw_rect` calls are about 15 microseconds to the renderer); each GDScript call is, about
   200 ns a pixel and 1000 ns if a callable is asked for its colour (spec 149 measured it): cut calls
   a pixel and paint runs as rectangles before reaching for a mesh or a texture.
+- **Old ids are banned words.** The moves-over tests (129, 136 to 139) fail on a removed ability's id in
+  `sim/`, `game/`, `tools/` or `data/`, comments included (most as a whole word, such as `bomb`; 139 when
+  quoted or joined by an underscore), and 140 fails on the path system's names. Run
+  `test --only=test_129`, `test_13` and `test_140` after naming new things.
 - **Lessons go back into the harness.** If you hit a trap a future lane would hit too, add it to the relevant
   skill or to this file, as its own commit.
 
