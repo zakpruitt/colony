@@ -435,6 +435,30 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
     either side for the patch's life, biting at each landing; Healing Blossom opens a bloom over each living ally.
   - What waits on the fight (marks, vines, the whirl, briars, a patch's shafts) ends with it; a streak, an
     arrow coming down and a claw already begun play out.
+- **The Rogue's four** (`RogueDrawer`, a look each in `rogue_fangs.gd`, `rogue_knives.gd`, `rogue_step.gd`,
+  `rogue_thread.gd`, all made from `RogueLook`). Straight cuts and drops, quick, close and red: a drop is a
+  spark that falls and lies on the floor a moment (1.1 s in all).
+  - **Crossed Fangs:** three dim afterimages stand between the Rogue and the target, thinning one after
+    another in 0.2 s; one cut crosses the target at the use and a second the other way at the second cut;
+    the cross stays 0.6 s, hot, then the class colour, then dim, dripping, eight drops sprayed as it
+    closes; it goes with the target. Third Fang: a level cut through it; Flurry: four short cuts at four
+    angles, a spark each; Deep Cuts: the cross drips for the bleed's 5 s.
+  - **Fan of Knives:** five short streaks (dim tail, hot body, white tip) fly from the hand in 0.16 s, 0.04 s
+    apart; three stay in the target (a hot edge, a dim hilt) 1.5 s, two in the floor short of it 2 s; each
+    other fighter struck takes one. More Knives: a second fan; Knives in the Floor: the floor's knives stay
+    for the patch, white then hot at each landing with a short cut rising.
+  - **Shadowstep:** a dozen puffs rise at the Rogue; a red streak runs along the floor to 12 pixels behind
+    the target in 0.1 s and goes out pixel by pixel by 0.45 s, eight puffs rising there; at the stab a short
+    line enters the target from behind, white then hot, eight drops out its front. Cull: a longer line
+    beside it, white if the target died of it; Twist the Knife: the line turns a quarter, drops again;
+    Smoke Bomb: puffs low across its radius for 1.5 s; Slip Away: thin wisps off the Rogue for the dodge.
+  - **Red Thread:** a sagging, swaying line from the hand to the target, a flickering hook in it, drops
+    falling along it; at the tearing out it is white and taut, sprays ten drops and whips back to the hand
+    in 0.2 s. Barbed: three barbs hot along it at each landing; Rip: a short white tug and a spray; Tangle:
+    dim threads from the target to each other fighter it reached; Longer Thread: drops from the target for
+    the bleed's 3 s.
+  - What waits on the fight (the thread, knives in the floor, the bomb's smoke, the wisps, a bleed's drops)
+    ends with it; a cut, a knife in the air, a stab and a thread whipping back play out.
 
 ## UI
 
