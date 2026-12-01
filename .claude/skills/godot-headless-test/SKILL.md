@@ -122,6 +122,11 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
 - An old ability id a test only used as its example can be built in the test: `StandInAbilities`
   (`tests/support/`) holds the starters' old abilities, installed through `_put_content` and removed in
   `after_all`.
+- A burst or banner of `UiMoment` stops on a frame the world catches up only if that frame advances the
+  moment: `MainFixture._frame` moves on `_frame_parts` (`[&"hud"]` by default), so a stale-event check
+  passes `[&"hud", &"moment"]`, or it sees a burst the game would have dropped.
+- `var a: Array[T] = x if c else [] as Array[T]` compiles and fails at run time ("an array of type
+  Array"): the ternary loses the element type. Declare it empty and assign in an `if`.
 - Bound a battle loop by its own step count, not `battle.tick`, and fail the test at the limit:
   `Battle.step()` stops moving the tick once the battle has a result, so a broken `result()` spins forever
   with the tick standing still.
