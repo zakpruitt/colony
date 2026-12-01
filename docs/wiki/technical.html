@@ -38,7 +38,7 @@ and every warning is an error. It is split in two, and the split is the most imp
   <tr><th>Folder</th><th>Holds</th><th>Size today</th><th>Rule</th></tr>
   <tr><td><code>sim/</code></td><td>The simulation: the labyrinth, the party, fights, the expedition, saving. Plain typed classes.</td><td>65 scripts, about 8,800 lines</td><td>Pure: no nodes, no engine clocks, no global random. Checked by the <code>boundary</code> step.</td></tr>
   <tr><td><code>game/</code></td><td>Everything you see and hear: the world view, sprites, effects, sound, the UI layer and its windows, the showcase.</td><td>169 scripts, about 37,900 lines</td><td>Reads the sim's state and events; changes the sim only through its commands.</td></tr>
-  <tr><td><code>data/</code></td><td>All content as <code>.tres</code> resources: 8 classes, 120 abilities, 8 talent trees, 17 monsters, 4 areas, 4 resources, 5 upgrades, 3 paragon stats, 5 microskills, 5 quests, 4 gates.</td><td>183 files</td><td>Each kind has a <code>validate()</code>; the <code>data</code> step runs them all.</td></tr>
+  <tr><td><code>data/</code></td><td>All content as <code>.tres</code> resources: 8 classes, 109 abilities, 7 talent trees, 17 monsters, 4 areas, 4 resources, 5 upgrades, 3 paragon stats, 5 microskills, 5 quests, 4 gates.</td><td>183 files</td><td>Each kind has a <code>validate()</code>; the <code>data</code> step runs them all.</td></tr>
   <tr><td><code>assets/</code></td><td>Sprites (<code>.px</code> text sources and the PNG sheets baked from them), the two colour lists, sounds (<code>.sfx</code> recipes and the WAVs baked from them).</td><td></td><td>The style bible; the art and sound lints.</td></tr>
   <tr><td><code>tests/</code></td><td>GUT tests: <code>unit/</code> and <code>acceptance/</code>, one acceptance test per spec requirement.</td><td>154 test scripts, about 1,000 tests</td><td>Every test extends <code>ColonyTest</code>.</td></tr>
   <tr><td><code>tools/</code></td><td><code>dev.py</code> (check, test, shot, sim, import), <code>art.py</code>, <code>sfx.py</code> and their tests.</td><td>27 scripts</td><td>Python standard library only.</td></tr>
@@ -166,7 +166,7 @@ window by itself. New <em>kinds</em> of thing need code, and the code that holds
   <li><strong>The picture sheet is full.</strong> The showcase's specimen of every class's pictures had its
   gaps narrowed to fit the eighth class; a ninth needs a new layout.</li>
   <li><strong>Four area looks.</strong> A fifth area works but looks like the first until it is given a look.</li>
-  <li><strong>Borrowed bodies.</strong> Every summon (beasts, machines, totems) is drawn with the placeholder
+  <li><strong>Borrowed bodies.</strong> Every summon (machines, totems) is drawn with the placeholder
   sprite; every class has its own.</li>
   <li><strong>The button bar is boxed in</strong> by its neighbours: at 960x540 it can be no wider than 317 UI
   pixels, so a seventh window's button needs room found first.</li>

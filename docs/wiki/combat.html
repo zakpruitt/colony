@@ -91,7 +91,8 @@ once, then 6 a second for 3 seconds, through armor.</p>
 <h2 id="actions">Actions, passives and healing</h2>
 <p>A hero without talents only strikes. Each talent it learns is an <strong>action</strong> (something it
 chooses to do, with a cooldown) or a <strong>passive</strong> (something that happens by itself when its
-moment comes). The fifteen of each class are on <a href="heroes.html#classes">Heroes</a>.</p>
+moment comes). The fifteen of each class are on <a href="heroes.html#classes">Heroes</a>, and the
+Ranger's four abilities and their augments too.</p>
 <h3>How a fighter chooses an action</h3>
 <p>Each tick, a fighter that is not busy looks at its actions. One is <em>ready</em> when it is off
 cooldown, its condition holds (an ally below half health, three enemies within 2 tiles, the fighter's own
@@ -152,8 +153,8 @@ from the fighter who put it there: its damage, its healing power, or the receive
   <tr><td><span class="spr" role="img" aria-label="Chilled" title="Chilled" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-273px 0;background-size:294px 21px"></span></td><td><strong>Chilled</strong></td><td>Hurts</td><td>Takes cold damage each second, through armor; kept apart from burning and bleeding so it can be shown in blue.</td><td>4: Blizzard, Chilling Spirit, Restless Dead, Spirit Storm</td></tr>
 </table></div>
 <h2 id="summons">Summons</h2>
-<p>Some abilities call up allies: the Ranger's beasts, the Tinker's turrets and machines and the Witch
-Doctor's totems. A summon fights on the heroes' side for a few seconds and then goes.</p>
+<p>Some abilities call up allies: the Tinker's turrets and machines and the Witch
+Doctor's totems (the beast of the Ranger's Pounce is only drawn: it is not a summon). A summon fights on the heroes' side for a few seconds and then goes.</p>
 <ul>
   <li>Its health, damage and healing are <strong>shares of its summoner's</strong>, taken when it is
   called (each at least 1), so it grows with the hero.</li>
@@ -163,15 +164,11 @@ Doctor's totems. A summon fights on the heroes' side for a few seconds and then 
   sets off nothing that answers a kill or an ally dying. When its summoner falls, its summons fight on until
   their time is up. The fight is decided by the heroes and the monsters alone: summons left standing do not
   keep it going.</li>
-  <li>Summons can have abilities of their own (the Hedgehog taunts, the Great Totem heals and blesses). The
-  damage a summon does is counted as its summoner's on the tally, as a line of its own (<em>Hawk 412</em>).</li>
+  <li>Summons can have abilities of their own (the Flame Turret ignites, the Great Totem heals and blesses). The
+  damage a summon does is counted as its summoner's on the tally, as a line of its own (<em>Gun Turret 412</em>).</li>
 </ul>
 <div class="table-wrap"><table>
   <tr><th>Summon</th><th>Called by</th><th>How many</th><th>Its share of the summoner's</th><th>Armor</th><th>Moves</th><th>Lasts</th><th>Its own abilities</th></tr>
-  <tr><td><strong>Field Mouse</strong></td><td>Ranger: Field Mice</td><td>3 (up to 3)</td><td>15% health, 30% damage</td><td>0</td><td>reach 1</td><td>8 s</td><td>&ndash;</td></tr>
-  <tr><td><strong>Hedgehog</strong></td><td>Ranger: Hedgehog</td><td>1</td><td>100% health, 30% damage</td><td>4</td><td>reach 1</td><td>10 s</td><td>Taunt</td></tr>
-  <tr><td><strong>Hawk</strong></td><td>Ranger: Hawk</td><td>1</td><td>30% health, 70% damage</td><td>0</td><td>reach 4</td><td>12 s</td><td>Ambush</td></tr>
-  <tr><td><strong>Old Badger</strong></td><td>Ranger: Call of the Wild</td><td>1</td><td>120% health, 100% damage</td><td>4</td><td>reach 1.2</td><td>15 s</td><td>Whirlwind</td></tr>
   <tr><td><strong>Gun Turret</strong></td><td>Tinker: Gun Turret</td><td>1 (up to 2)</td><td>60% health, 60% damage</td><td>3</td><td>stands still</td><td>20 s</td><td>&ndash;</td></tr>
   <tr><td><strong>Flame Turret</strong></td><td>Tinker: Flame Turret</td><td>1</td><td>80% health, 50% damage</td><td>3</td><td>stands still</td><td>12 s</td><td>Ignite</td></tr>
   <tr><td><strong>Spark Coil</strong></td><td>Tinker: Spark Coil</td><td>1</td><td>60% health, 50% damage</td><td>2</td><td>stands still</td><td>12 s</td><td>Overload</td></tr>
