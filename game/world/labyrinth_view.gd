@@ -44,7 +44,14 @@ var labyrinth: Labyrinth
 ## Set before entering the tree: true to show each stage as its own place.
 var zoned: bool = false
 ## Zoned: the area [member labyrinth] belongs to, which gives the stages their look.
-var area: StringName = &""
+var area: StringName = &"":
+	set(value):
+		if value != area:
+			cuts += 1
+		area = value
+## How many times the stages built or the way their rooms are cut have changed: an answer of
+## [method ceiling_over] kept from before another count is stale.
+var cuts: int = 0
 
 var _levels: Dictionary[int, Node2D] = {}
 var _surface: TileMapLayer
@@ -69,10 +76,12 @@ func set_focus(world_tiles: Vector2) -> void:
 		if absi(built - depth) > keep:
 			_levels[built].free()
 			_levels.erase(built)
+			cuts += 1
 			level_freed.emit(built)
 	for near: int in range(maxi(1, depth - reach), depth + reach + 1):
 		if not _levels.has(near):
 			_levels[near] = _build_level(near)
+			cuts += 1
 			level_built.emit(near)
 
 
@@ -170,6 +179,7 @@ func show_labyrinth(other: Labyrinth) -> void:
 		level_freed.emit(built)
 	labyrinth = other
 	_shapes.clear()
+	cuts += 1
 
 
 ## Depths currently built, ascending.
@@ -179,6 +189,24 @@ func built_depths() -> Array[int]:
 		depths.append(depth)
 	depths.sort()
 	return depths
+
+
+## The world pixel row the ceiling over [param point] (in world pixels) starts at, as the room it
+## is in is drawn: its [RoomShape]'s ceiling over that column on a winding stage, its rectangle's
+## top otherwise; -INF where no room of a built stage holds it.
+func ceiling_over(point: Vector2) -> float:
+	var tile := Vector2i((point / TILE).floor())
+	for depth: int in _levels:
+		var level: LabyrinthLevel = labyrinth.level(depth)
+		if not level.band.has_point(tile):
+			continue
+		for room: LabyrinthChamber in level.chambers:
+			if room.rect.has_point(tile):
+				return _ceiling_of(depth, room, tile.x)
+		for path: SidePath in level.side_paths:
+			if path.room.rect.has_point(tile):
+				return _ceiling_of(depth, path.room, tile.x)
+	return -INF
 
 
 ## True if this world tile is open space (walkable or climbable air): inside a chamber, a
@@ -221,6 +249,13 @@ func visuals_at(tile: Vector2i) -> PackedStringArray:
 ## World pixel position of a world tile position (for placing things on the floor).
 static func to_pixels(world_tiles: Vector2) -> Vector2:
 	return world_tiles * TILE
+
+
+func _ceiling_of(depth: int, room: LabyrinthChamber, column: int) -> float:
+	var cut: StageShapes = shapes(depth)
+	var shape: RoomShape = cut.shape_of(room) if cut != null else null
+	var row: int = shape.ceiling_row(column) if shape != null else room.rect.position.y
+	return row * TILE
 
 
 ## Rows of world each stage takes.

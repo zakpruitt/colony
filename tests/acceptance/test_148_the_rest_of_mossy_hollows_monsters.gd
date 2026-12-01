@@ -49,38 +49,6 @@ static func _canvas(sheet_id: StringName) -> Image:
 	return canvas
 
 
-static func _skeleton_print() -> String:
-	CharacterSprite._created = 0
-	var skeleton: CharacterSprite = CharacterSprite.for_monster(&"skeleton")
-	var found: PackedStringArray = []
-	var steps: Array[Callable] = [
-		func() -> void: pass,
-		skeleton.play_walk,
-		func() -> void: skeleton.play_attack(0.3, false),
-		skeleton.play_idle,
-	]
-	for step: Callable in steps:
-		step.call()
-		for i: int in 40:
-			skeleton.advance(FRAME)
-			found.append(_rounded(rig_of(skeleton).transform))
-			for part: Sprite2D in SpriteBounds.parts_of(skeleton):
-				var offset := Transform2D(0.0, part.offset)
-				found.append("%s %s %s" % [part.name, _rounded(part.transform), _rounded(offset)])
-	skeleton.free()
-	return str(hash(" ".join(found)))
-
-
-## [param transform]'s six numbers to a hundredth, the same text on every platform.
-static func _rounded(transform: Transform2D) -> String:
-	var numbers: PackedStringArray = []
-	for column: Vector2 in [transform.x, transform.y, transform.origin]:
-		for value: float in [column.x, column.y]:
-			var kept: float = snappedf(value, 0.01)
-			numbers.append("%.2f" % (0.0 if absf(kept) < 0.005 else kept))
-	return ",".join(numbers)
-
-
 ## Every colour [param id]'s script draws through an idle and an attack is its area's light,
 ## one of its cave colours or `fill`, opaque.
 func _check_colours(id: StringName) -> void:
@@ -156,7 +124,7 @@ func test_r2_each_has_a_script_and_no_other_changed() -> void:
 	for id: StringName in Content.monster_ids():
 		if not SCRIPTED.has(id):
 			assert_null(MonsterMoves.of(id), "%s has none" % id)
-	assert_eq(_skeleton_print(), SKELETON_ON_DEV, "a skeleton moves as on dev")
+	assert_eq(skeleton_print(), SKELETON_ON_DEV, "a skeleton moves as on dev")
 
 
 # --- R3 ------------------------------------------------------------------------
@@ -292,10 +260,6 @@ func test_r4_the_thread_ends_at_the_ceiling() -> void:
 	advance_for(spider, 0.2)
 	assert_eq(spider.monster.poses, asked, "an unseen one is not posed")
 	assert_false(spider.monster.is_visible_in_tree(), "and nothing of it, thread and all, shows")
-	spider.visible = true
-	spider.play_death()
-	spider.advance(FRAME)
-	assert_eq(_pieces(spider.monster.moves, body).size(), 0, "a dead one draws no thread")
 	spider.queue_free()
 
 
@@ -319,19 +283,16 @@ func test_r5_the_goblin() -> void:
 	var dripping: Dictionary[Vector2, Color] = _pieces(moves, low)
 	var tip: Vector2 = low.at_pixel(&"arm", GoblinMoves.BLADE_TIP)
 	assert_true(dripping.has(tip), "a drip begins at the blade")
-	var wound: MonsterBody = posed_monster(moves, &"goblin", 0.0, 1.9)
+	var wound: MonsterBody = posed_monster(moves, &"goblin", 0.0, 1.87)
 	assert_lt(wound.nudges[&"arm"].x, 0.0, "before the blow the arm is behind its rest")
 	assert_gt(wound.turns[&"arm"], -26.0 - 0.01, "drawn back")
 	assert_lt(wound.turns[&"arm"], -20.0, "and up")
-	var thrust: float = -INF
-	var lunge: float = -INF
-	for step: int in 11:
-		var striking: MonsterBody = posed_monster(moves, &"goblin", 0.0, 2.0 + step * 0.01)
-		thrust = maxf(thrust, striking.nudges[&"arm"].x)
-		lunge = maxf(lunge, striking.shift.x)
-	assert_almost_eq(thrust, 7.0, 0.05, "the arm thrusts 7 forward at the blow")
-	assert_almost_eq(lunge, 10.0, 0.05, "the body lunges 10")
 	var blow: MonsterBody = posed_monster(moves, &"goblin", 0.0, 2.0)
+	assert_almost_eq(blow.nudges[&"arm"].x, 7.0, 0.01, "the arm thrusts 7 forward at the blow")
+	assert_almost_eq(blow.shift.x, 10.0, 0.01, "the body lunges 10")
+	for step: float in [-0.02, 0.02]:
+		var near: MonsterBody = posed_monster(moves, &"goblin", 0.0, 2.0 + step)
+		assert_lt(near.shift.x, blow.shift.x, "furthest at the blow itself (%.2f)" % step)
 	assert_gt(blow.lean, 0.0, "leaning in")
 	moves.landed(blow)
 	var struck: Dictionary[Vector2, Color] = _pieces(moves, blow)
@@ -474,7 +435,6 @@ func test_r7_as_every_scripted_monster() -> void:
 		advance_for(sprite, CharacterSprite.DEATH_TIME * 0.95)
 		assert_lt(rig_of(sprite).rotation, standing - 0.1, "%s: death topples it" % id)
 		assert_eq(sprite.monster.poses, asked, "%s: and stops its script" % id)
-		assert_eq(_pieces(moves, sprite.monster.body).size(), 0, "%s: and its pieces" % id)
 		advance_for(sprite, CharacterSprite.DEATH_TIME * 0.1)
 		assert_signal_emitted(sprite, "died", "%s: a death plays out" % id)
 		sprite.queue_free()
@@ -487,3 +447,24 @@ func test_r7_as_every_scripted_monster() -> void:
 		var tall_goblin: float = SpriteBounds.canvas_height(goblin) * share
 		assert_eq(on_goblin, tall_goblin, "on a goblin where it was")
 		assert_eq(on_spider - tall_spider, on_goblin - tall_goblin + 16.0, "on a spider 16 higher")
+	# R3a: the rig, not each script, keeps a dead monster's pieces (a thread, a strand, a bubble)
+	# from being drawn or shed while it topples. Headless Godot still draws, so a frame shows it.
+	for id: StringName in SCRIPTED:
+		var sprite: CharacterSprite = CharacterSprite.for_monster(id)
+		_world._characters.add_child(sprite)
+		sprite.position = hero
+		var moves: MonsterMoves = sprite.monster.moves
+		moves.recording = true
+		moves.drawn.clear()
+		await wait_process_frames(3)
+		assert_gt(moves.drawn.size(), 0, "%s: its script draws while it lives" % id)
+		sprite.play_death()
+		await wait_process_frames(1)
+		moves.drawn.clear()
+		await wait_process_frames(3)
+		assert_eq(moves.drawn.size(), 0, "%s: dead, its script draws nothing as it topples" % id)
+		var had: int = sprite.monster.bits.count()
+		sprite.monster.body.shed(MonsterMoves.Bit.MOTE, Vector2.ZERO, Vector2.ZERO, 5.0)
+		assert_eq(sprite.monster.bits.count(), had, "%s: nor sheds" % id)
+		moves.recording = false
+		sprite.queue_free()

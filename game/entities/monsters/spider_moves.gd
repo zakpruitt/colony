@@ -84,8 +84,6 @@ func landed(body: MonsterBody) -> void:
 
 
 func draw(body: MonsterBody, canvas: CanvasItem) -> void:
-	if body.ceiling <= 0.0:
-		return  # dead: nothing hangs on it
 	var light: DeepglowTone = body.light
 	_draw_thread(body, canvas)
 	if _hangs_venom(body.u):
@@ -103,17 +101,25 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 			line(canvas, _struck_from + WEB_FROM[i], _struck_from + WEB_TO[i], colour)
 
 
-## The thread from the ceiling over it down to its back: dim, a pale bead every
+## The thread from the ceiling over it down to its back: one dim pixel wide, a pale bead every
 ## [constant BEAD_EVERY] pixels counted from the ceiling, the beads running down.
 func _draw_thread(body: MonsterBody, canvas: CanvasItem) -> void:
 	var back: int = roundi(body.shift.y) - int(HANGS) - BACK
 	var ceiling: int = -floori(minf(body.ceiling, 4096.0))
 	var top: int = maxi(ceiling, back - LONGEST)
 	var dark_until: int = top + DARK_END if top > ceiling else top
+	if back <= top:
+		return
+	if canvas != null:
+		canvas.draw_rect(Rect2(0.0, top, 1.0, back - top), body.light.dim)
+	if recording:
+		for y: int in range(top, back):
+			drawn.append(body.light.dim)
+			drawn_at.append(Vector2(0.0, y))
 	var run: int = floori(body.t * BEAD_SPEED)
-	for y: int in range(top, back):
-		var bead: bool = y >= dark_until and posmod(y - ceiling - run, BEAD_EVERY) == 0
-		dot(canvas, Vector2(0.0, y), body.light.colour if bead else body.light.dim)
+	var first: int = dark_until + posmod(ceiling + run - dark_until, BEAD_EVERY)
+	for y: int in range(first, back, BEAD_EVERY):
+		dot(canvas, Vector2(0.0, y), body.light.colour)
 
 
 ## The venom from under its fangs: it stretches, thins past seven tenths of its run, and lets go.

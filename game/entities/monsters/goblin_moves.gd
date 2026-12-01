@@ -22,6 +22,14 @@ const MOTES: int = 6
 const ARC_FROM: Vector2 = Vector2(24.0, -9.0)
 const ARC_SPEED: float = 40.0
 const ARC_LIFE: float = 0.25
+## The blow on the mock-up's clock: its wind-up is stretched to land here, so the stab is furthest
+## as the game's blow lands.
+const LANDS: float = 2.04
+
+## The lower quarter of the pixels about a middle, out to the arc's widest, nearest first: their
+## offsets and their distances, worked out once.
+static var _arc_at: PackedVector2Array = []
+static var _arc_far: PackedFloat32Array = []
 
 var _rng: RandomNumberGenerator
 ## The game's clock when its last blow landed, and its posed feet then; none before the first.
@@ -42,7 +50,7 @@ func pose(body: MonsterBody) -> void:
 	if _rng == null:
 		_rng = RandomNumberGenerator.new()
 		_rng.seed = hash(body.t)
-	var u: float = body.u
+	var u: float = _mock(body.u)
 	var windup: float = bump(u, 1.45, 1.9, 2.0)
 	var stab: float = bump(u, 1.95, 2.04, 2.5)
 	var hop: float = absf(sin(body.t * 5.0))
@@ -76,10 +84,8 @@ func landed(body: MonsterBody) -> void:
 
 
 func draw(body: MonsterBody, canvas: CanvasItem) -> void:
-	if body.ceiling <= 0.0:
-		return  # dead: nothing of its own goes on as it falls
 	var light: DeepglowTone = body.light
-	if _drips(body.u):
+	if _drips(_mock(body.u)):
 		_draw_drip(body, canvas)
 	var age: float = body.t - _struck_at
 	if age >= 0.0 and age < STREAK_LIFE:
@@ -110,19 +116,44 @@ func _draw_drip(body: MonsterBody, canvas: CanvasItem) -> void:
 		dot(canvas, top + Vector2(0.0, j), colour)
 
 
-## The lower half of a ring of [param radius] about [param middle], one pixel thick.
+## The lower quarter of a ring of [param radius] about [param middle], one pixel thick.
 func _draw_arc(canvas: CanvasItem, middle: Vector2, radius: float, colour: Color) -> void:
-	var most: int = ceili(radius) + 1
+	if _arc_at.is_empty():
+		_work_out_arc()
+	for i: int in _arc_at.size():
+		var distance: float = _arc_far[i]
+		if distance > radius:
+			break
+		if distance >= radius - 1.0:
+			dot(canvas, middle + _arc_at[i], colour)
+
+
+## The places of [method _draw_arc], for every ring it draws in [constant ARC_LIFE].
+static func _work_out_arc() -> void:
+	var most: int = ceili(3.0 + ARC_LIFE * 22.0) + 1
+	var found: Array[Vector3] = []
 	for y: int in range(-most, most + 1):
 		for x: int in range(-most, most + 1):
-			var distance: float = Vector2(x, y).length()
-			if distance < radius - 1.0 or distance > radius:
-				continue
 			var angle: float = rad_to_deg(atan2(x, -y))
 			if angle < 0.0:
 				angle += 360.0
 			if angle >= 135.0 and angle <= 225.0:
-				dot(canvas, middle + Vector2(x, y), colour)
+				found.append(Vector3(x, y, Vector2(x, y).length()))
+	found.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.z < b.z)
+	for place: Vector3 in found:
+		_arc_at.append(Vector2(place.x, place.y))
+		_arc_far.append(place.z)
+
+
+## The game's clock [param u] on the mock-up's: from the wind-up's start to 2.0 stretched over the
+## way to [constant LANDS], what follows [constant LANDS] less 2.0 later.
+func _mock(u: float) -> float:
+	if u <= 0.0:
+		return u
+	if u >= 2.0:
+		return u + LANDS - 2.0
+	var start: float = 2.0 - lead()
+	return start + (u - start) * (LANDS - start) / (2.0 - start)
 
 
 ## True while the blade drips: not from the wind-up until the stab is nearly over.

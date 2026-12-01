@@ -75,8 +75,12 @@ var _settling: float = -1.0
 var _cave: PackedColorArray = []
 var _fill: Color = Color.BLACK
 var _stalled: bool = false
-## The world tile its feet were on when the ceiling over it was last asked for, and the answer.
+## True for a script that reads [member MonsterBody.ceiling]; only then is the world asked for it.
+var _hangs: bool = false
+## The world tile its feet were on when the ceiling over it was last asked for, the view's
+## [member LabyrinthView.cuts] then, and the answer.
 var _ceiling_tile: Vector2i = Vector2i(-1, -1)
+var _ceiling_cuts: int = -1
 var _ceiling_y: float = -INF
 
 
@@ -108,6 +112,7 @@ static func make(
 		life._order.append(parts[key])
 		life._order_keys.append(key)
 	life._hover = roundf(own.hover())
+	life._hangs = own is SpiderMoves
 	life.body = MonsterBody.new(life, sheet, life._hover)
 	life.body.t = phase * T_SPREAD
 	life._blink_start = phase * BLINK_EVERY
@@ -189,7 +194,8 @@ func advance(delta: float, still: bool) -> void:
 	if shut != _shut:
 		_shut = shut
 		_dress()
-	body.ceiling = _ceiling()
+	if _hangs:
+		body.ceiling = _ceiling()
 	if still:
 		queue_redraw()
 		return
@@ -261,7 +267,7 @@ func place(
 ## feet) for [param life] of the game's seconds; nothing while the world catches up, or while it is
 ## hidden or off screen.
 func shed(bit: MonsterMoves.Bit, at: Vector2, velocity: Vector2, life: float) -> void:
-	if _stalled or not _sprite.visible or not _on_screen():
+	if _stalled or _dead() or not _sprite.visible or not _on_screen():
 		return
 	var facing: Transform2D = _mirror.transform
 	var place_at: Vector2 = _sprite.position + facing * at
@@ -279,9 +285,10 @@ func _enter_tree() -> void:
 func _draw() -> void:
 	if not _sprite.visible:
 		return
-	draw_set_transform_matrix(_mirror.transform)
-	moves.draw(body, self)
-	draw_set_transform_matrix(Transform2D.IDENTITY)
+	if not _dead():
+		draw_set_transform_matrix(_mirror.transform)
+		moves.draw(body, self)
+		draw_set_transform_matrix(Transform2D.IDENTITY)
 	for index: int in bits.count():
 		var colour: Color = bits.colour(index, body.light, _cave, _fill)
 		if colour.a <= 0.0:
@@ -302,19 +309,24 @@ func _update_u() -> void:
 	body.attacking = body.u > 0.0
 
 
-## [member MonsterBody.ceiling] as it stands now: the world is asked again only when its feet are
-## on another tile.
-func _ceiling() -> float:
+## True once its sprite is dead: its script then draws and sheds nothing while the figure topples.
+func _dead() -> bool:
 	var character: CharacterSprite = _sprite as CharacterSprite
-	if character != null and character.is_dead():
-		return 0.0
-	if _world == null or not _sprite.is_inside_tree():
+	return character != null and character.is_dead()
+
+
+## [member MonsterBody.ceiling] as it stands now: the view is asked again only when its feet are on
+## another tile or the view's rooms have changed.
+func _ceiling() -> float:
+	if _world == null or _world.labyrinth_view == null or not _sprite.is_inside_tree():
 		return INF
+	var view: LabyrinthView = _world.labyrinth_view
 	var feet: Vector2 = _world.to_local(_sprite.global_position)
 	var tile := Vector2i((feet / World.TILE).floor())
-	if tile != _ceiling_tile:
+	if tile != _ceiling_tile or view.cuts != _ceiling_cuts:
 		_ceiling_tile = tile
-		_ceiling_y = _world.ceiling_over(feet)
+		_ceiling_cuts = view.cuts
+		_ceiling_y = view.ceiling_over(view.to_local(_world.to_global(feet)))
 	return feet.y - _ceiling_y
 
 

@@ -265,27 +265,6 @@ func feet_position(id: int) -> Vector2:
 	return fallen_party.feet_of(id, sprite.position) if sprite != null else Vector2.ZERO
 
 
-## The world pixel row the ceiling over [param point] starts at, as the room it is in is drawn:
-## its [RoomShape]'s ceiling over that column on a winding stage, its rectangle's top on a flat
-## one; -INF where no room of a built stage holds it.
-func ceiling_over(point: Vector2) -> float:
-	var tile := Vector2i((point / TILE).floor())
-	for depth: int in _built:
-		var level: LabyrinthLevel = simulation.labyrinth.level(depth)
-		if not level.band.has_point(tile):
-			continue
-		var rooms: Array[LabyrinthChamber] = level.chambers.duplicate()
-		for path: SidePath in level.side_paths:
-			rooms.append(path.room)
-		for room: LabyrinthChamber in rooms:
-			if room.rect.has_point(tile):
-				var cut: StageShapes = labyrinth_view.shapes(depth)
-				var shape: RoomShape = cut.shape_of(room) if cut != null else null
-				var row: int = shape.ceiling_row(tile.x) if shape != null else room.rect.position.y
-				return row * TILE
-	return -INF
-
-
 ## True when [param event] may start a move, an effect, a sound or a flash: it is recent and the
 ## world is not catching up. Every listener to [signal sim_event] asks this and nothing else.
 func may_animate(event: SimEvent) -> bool:

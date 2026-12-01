@@ -122,8 +122,6 @@ func landed(body: MonsterBody) -> void:
 
 
 func draw(body: MonsterBody, canvas: CanvasItem) -> void:
-	if body.ceiling <= 0.0:
-		return  # dead: nothing of its own goes on as it falls
 	var light: DeepglowTone = body.light
 	for i: int in BUBBLES:
 		var rise: float = fposmod(body.t * 0.35 + i * 0.23, 1.0)

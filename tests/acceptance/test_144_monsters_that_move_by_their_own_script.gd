@@ -42,39 +42,6 @@ static func _drawn_part(texture: Texture2D) -> Image:
 	return image.get_region(Rect2i(atlas.region))
 
 
-static func _skeleton_print() -> String:
-	CharacterSprite._created = 0
-	var skeleton: CharacterSprite = CharacterSprite.for_monster(&"skeleton")
-	var found: PackedStringArray = []
-	var steps: Array[Callable] = [
-		func() -> void: pass,
-		skeleton.play_walk,
-		func() -> void: skeleton.play_attack(0.3, false),
-		skeleton.play_idle,
-	]
-	for step: Callable in steps:
-		step.call()
-		for i: int in 40:
-			skeleton.advance(FRAME)
-			var rig: Node2D = rig_of(skeleton)
-			found.append(_rounded(rig.transform))
-			for part: Sprite2D in SpriteBounds.parts_of(skeleton):
-				var offset := Transform2D(0.0, part.offset)
-				found.append("%s %s %s" % [part.name, _rounded(part.transform), _rounded(offset)])
-	skeleton.free()
-	return str(hash(" ".join(found)))
-
-
-## [param transform]'s six numbers to a hundredth, the same text on every platform.
-static func _rounded(transform: Transform2D) -> String:
-	var numbers: PackedStringArray = []
-	for column: Vector2 in [transform.x, transform.y, transform.origin]:
-		for value: float in [column.x, column.y]:
-			var kept: float = snappedf(value, 0.01)
-			numbers.append("%.2f" % (0.0 if absf(kept) < 0.005 else kept))
-	return ",".join(numbers)
-
-
 # --- R1 ------------------------------------------------------------------------
 
 
@@ -104,7 +71,7 @@ func test_r2_a_script_moves_its_monster_and_no_other() -> void:
 	assert_true(posed_alone, "only its script poses the rig; its one part stays at rest")
 	var skeleton: CharacterSprite = autofree(CharacterSprite.for_monster(&"skeleton"))
 	assert_null(skeleton.monster, "the skeleton has none")
-	assert_eq(_skeleton_print(), SKELETON_ON_DEV, "the skeleton moves as on dev")
+	assert_eq(skeleton_print(), SKELETON_ON_DEV, "the skeleton moves as on dev")
 
 
 # --- R3 ------------------------------------------------------------------------

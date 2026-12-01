@@ -645,6 +645,30 @@ static func posed_monster(moves: MonsterMoves, id: StringName, t: float, u: floa
 	return body
 
 
+## A hash of the skeleton's rig and parts through an idle, a walk, an attack and an idle, each
+## number to a hundredth so every platform prints the same.
+static func skeleton_print() -> String:
+	var rounded: Callable = func(form: Transform2D) -> String:
+		var numbers: PackedStringArray = []
+		for value: float in [form.x.x, form.x.y, form.y.x, form.y.y, form.origin.x, form.origin.y]:
+			numbers.append("%.2f" % (0.0 if absf(value) < 0.005 else snappedf(value, 0.01)))
+		return ",".join(numbers)
+	CharacterSprite._created = 0
+	var skeleton: CharacterSprite = CharacterSprite.for_monster(&"skeleton")
+	var found: PackedStringArray = []
+	var attack: Callable = skeleton.play_attack.bind(0.3, false)
+	for step: Callable in [func() -> void: pass, skeleton.play_walk, attack, skeleton.play_idle]:
+		step.call()
+		for i: int in 40:
+			skeleton.advance(1.0 / 60.0)
+			found.append(str(rounded.call(rig_of(skeleton).transform)))
+			for part: Sprite2D in SpriteBounds.parts_of(skeleton):
+				var own: String = rounded.call(Transform2D(0.0, part.offset))
+				found.append("%s %s %s" % [part.name, rounded.call(part.transform), own])
+	skeleton.free()
+	return str(hash(" ".join(found)))
+
+
 static func _wipe(sim: Simulation) -> void:
 	for hero: Hero in sim.party.heroes:
 		hero.health = 0
