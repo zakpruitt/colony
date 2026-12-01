@@ -1,9 +1,9 @@
 # 129 — The Ranger moves over: four abilities, a tree each
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 126, 127, 128
-- **Pull request:** —
+- **Pull request:** [#136](https://github.com/zakpruitt/colony/pull/136)
 
 ## Intent
 
