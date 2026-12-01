@@ -119,6 +119,8 @@ square, does an augment read as "more".
   `docs/wiki/sprites/` copies
 - `game/ui/ui_icon.gd`, `game/ui/picture_specimen.gd`
 - `game/effects/spell_effects.gd`, `game/effects/ability_effects.gd`
+- `game/effects/tinker_effects.gd`, and its `.uid` (the Tinker's drawing, moved out of `spell_effects.gd`
+  to keep that file under its line cap)
 - `game/ui/windows/path_colours.gd`, `game/ui/windows/help_panel.gd`, `game/hud/journal.gd`
 - `game/dev/showcase.gd`, `game/dev/showcase_class_moments.gd`
 - `tests/colony_test.gd`, `tests/acceptance/test_136_the_tinker_moves_over.gd`, and its `.uid`
