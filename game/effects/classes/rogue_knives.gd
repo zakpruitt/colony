@@ -1,0 +1,233 @@
+class_name RogueKnives
+extends RogueLook
+## Fan of Knives. At the use five knives fly from the Rogue's hand in a spread, each a short hot
+## streak ("fan"): three end in the target and stay in it, short dim hilts with a hot edge, for
+## [constant STUCK] (going with it if it dies); two stick in the floor short of it and stay
+## [constant FLOOR_STAY] ("floor"). Each other fighter the ability strikes takes a knife too.
+##
+## More Knives lands as a second fan. With Knives in the Floor the knives in the floor stay for as
+## long as its patch lasts and flash hot at each of its landings, a short cut rising from each.
+##
+## The knives in the floor wait on the fight; those in the air and in fighters play out.
+
+
+## The knives of one fan or more, in the air and in fighters.
+class Fan:
+	extends RefCounted
+	## Each knife's start and end: its user's hand and where it ends against its target's feet.
+	var from := PackedVector2Array()
+	var to := PackedVector2Array()
+	## The act's age as each set off.
+	var since := PackedFloat32Array()
+	## The fighter each ends in.
+	var into := PackedInt32Array()
+	## The fighters given a knife of their own, the target apart.
+	var struck := PackedInt32Array()
+
+
+## The knives in the floor.
+class Floor:
+	extends RefCounted
+	## Each knife's place on the floor (x), and the act's age as it lands.
+	var x := PackedFloat32Array()
+	var lands := PackedFloat32Array()
+	## The act's age at the patch's last landing.
+	var flared: float = -INF
+
+
+const ID: StringName = &"fan_of_knives"
+## Seconds a knife takes to fly, and between one setting off and the next.
+const FLIGHT: float = 0.16
+const APART: float = 0.04
+## Which of the five end in the floor (the others in the target), in the order they set off.
+const IN_FLOOR: Array[bool] = [false, true, false, true, false]
+## Where the three in the target end, against its middle, toward the thrower: up and down.
+const IN_TARGET: Array[float] = [-4.0, 0.0, 4.0]
+## Pixels short of the target the two in the floor stick, at most, and as a share of the way.
+const SHORT_OF: Array[float] = [24.0, 14.0]
+const SHORT_SHARE: Array[float] = [0.6, 0.35]
+## Seconds a knife stays in a fighter, and in the floor, and those it blinks out over.
+const STUCK: float = 1.5
+const FLOOR_STAY: float = 2.0
+const GOING: float = 0.3
+## A streak's length behind its tip, its hot part, its white tip.
+const TAIL: float = 9.0
+const BODY: float = 4.0
+const TIP: float = 1.5
+## A hilt's length out of a fighter; a knife in the floor's length.
+const HILT: float = 4.0
+const FLOOR_KNIFE: float = 6.0
+## Knives in the Floor: a landing's seconds hot, and its cut's rise.
+const FLARE: float = 0.25
+const RISE: float = 8.0
+
+
+func used(event: SimEvent, ability: AbilityDef) -> void:
+	if drawer.world().character(event.target_id) == null:
+		return
+	var fan: ClassDrawer.Act = drawer.begin(&"fan", event, 0.0)
+	var knives := Fan.new()
+	drawer.keep(fan, knives)
+	var floor_act: ClassDrawer.Act = drawer.begin(&"floor", event, 0.0)
+	floor_act.at = Vector2(floor_act.at.x, drawer.floor_row())
+	drawer.keep(floor_act, Floor.new())
+	_throw(fan, floor_act)
+	var patch: AbilityEffect = RogueLook.added_by(ability, &"knives_in_the_floor")
+	if patch != null:
+		floor_act.end_tick = RogueLook.last_landing(patch, event.tick) + PAST_LAST
+
+
+func landed(
+	event: SimEvent, _effect: AbilityEffect, augment: StringName, _reached: int, _felled: bool
+) -> void:
+	match augment:
+		&"more_knives":
+			var first: ClassDrawer.Act = drawer.find(&"fan", event.source_id)
+			var floor_act: ClassDrawer.Act = drawer.find(&"floor", event.source_id)
+			if first == null or floor_act == null or not drawer.standing(first.target):
+				return
+			var fan: ClassDrawer.Act = drawer.begin(&"fan", event, 0.0)
+			fan.target = first.target
+			fan.from = first.from
+			fan.facing = first.facing
+			fan.at = first.at
+			drawer.keep(fan, Fan.new())
+			_throw(fan, floor_act)
+		&"knives_in_the_floor":
+			var floor_act: ClassDrawer.Act = drawer.find(&"floor", event.source_id)
+			var stuck: Floor = drawer.shape_of(floor_act) as Floor if floor_act != null else null
+			if stuck != null:
+				stuck.flared = floor_act.age
+
+
+## Another fighter struck takes a knife of its own.
+func struck(event: SimEvent) -> void:
+	if event.kind != SimEvent.Kind.HIT or not drawer.standing(event.target_id):
+		return
+	var fan: ClassDrawer.Act = drawer.find(&"fan", event.source_id)
+	var knives: Fan = drawer.shape_of(fan) as Fan if fan != null else null
+	if knives == null or event.target_id == fan.target or knives.struck.has(event.target_id):
+		return
+	knives.struck.append(event.target_id)
+	var sprite: CharacterSprite = drawer.world().character(event.target_id)
+	var end: Vector2 = drawer.middle_of(event.target_id) - sprite.position
+	_knife(fan, knives, event.target_id, end + Vector2(-fan.facing * 3.0, 0.0), fan.age)
+
+
+## Knives in the floor that wait on the fight end with it.
+func ending(act: ClassDrawer.Act) -> void:
+	if act.look == &"floor":
+		act.end_tick = 0
+
+
+func draw(act: ClassDrawer.Act) -> void:
+	match act.look:
+		&"fan":
+			_draw_fan(act)
+		&"floor":
+			_draw_floor(act)
+
+
+## Five knives from the user's hand now: three into [param fan]'s target, two into the floor
+## short of it ([param floor_act]).
+func _throw(fan: ClassDrawer.Act, floor_act: ClassDrawer.Act) -> void:
+	var knives: Fan = drawer.shape_of(fan) as Fan
+	var stuck: Floor = drawer.shape_of(floor_act) as Floor
+	var target: CharacterSprite = drawer.world().character(fan.target)
+	if knives == null or stuck == null or target == null:
+		return
+	var middle: Vector2 = drawer.middle_of(fan.target) - target.position
+	var way: float = absf(target.position.x - fan.from.x)
+	var high: int = 0
+	var low: int = 0
+	for i: int in IN_FLOOR.size():
+		var since: float = fan.age + APART * i
+		if not IN_FLOOR[i]:
+			var end := middle + Vector2(-fan.facing * 3.0, IN_TARGET[high])
+			_knife(fan, knives, fan.target, end, since)
+			high += 1
+			continue
+		var short: float = minf(SHORT_OF[low], way * SHORT_SHARE[low])
+		var x: float = roundf(target.position.x - fan.facing * short)
+		knives.from.append(RogueDrawer.hand(fan.from, fan.facing))
+		knives.to.append(Vector2(x, drawer.floor_row() - 1.0))
+		knives.since.append(since)
+		knives.into.append(-1)
+		stuck.x.append(x)
+		stuck.lands.append(floor_act.age + APART * i + FLIGHT)
+		floor_act.life = maxf(floor_act.life, floor_act.age + APART * i + FLIGHT + FLOOR_STAY)
+		low += 1
+
+
+## A knife from the user's hand at [param since] into fighter [param into], ending [param end]
+## from its feet.
+func _knife(fan: ClassDrawer.Act, knives: Fan, into: int, end: Vector2, since: float) -> void:
+	knives.from.append(RogueDrawer.hand(fan.from, fan.facing))
+	knives.to.append(end)
+	knives.since.append(since)
+	knives.into.append(into)
+	fan.life = maxf(fan.life, since + FLIGHT + STUCK)
+
+
+## The knives in the air as short streaks, and those in fighters as dim hilts with a hot edge.
+func _draw_fan(act: ClassDrawer.Act) -> void:
+	var knives: Fan = drawer.shape_of(act) as Fan
+	if knives == null:
+		return
+	for i: int in knives.from.size():
+		var t: float = act.age - knives.since[i]
+		if t < 0.0:
+			continue
+		var into: int = knives.into[i]
+		var end: Vector2 = knives.to[i]
+		if into >= 0:
+			var sprite: CharacterSprite = drawer.world().character(into)
+			if sprite == null or sprite.is_dead():
+				continue
+			end += sprite.position
+		if t < FLIGHT:
+			_draw_streak(knives.from[i], end, t / FLIGHT)
+		elif into >= 0 and t < FLIGHT + STUCK:
+			if t > FLIGHT + STUCK - GOING and RogueDrawer.blinked(t):
+				continue
+			var away: float = signf(knives.from[i].x - end.x)
+			drawer.px(end, tone().hot)
+			drawer.px_line(end + Vector2(away, -1.0), end + Vector2(away * HILT, -2.0), tone().dim)
+
+
+## A knife [param share] of its way from [param from] to [param to]: a short streak, dim behind,
+## the class colour, a white tip.
+func _draw_streak(from: Vector2, to: Vector2, share: float) -> void:
+	var tip: Vector2 = from.lerp(to, share)
+	var back: Vector2 = (from - to).normalized()
+	drawer.px_line(tip + back * TAIL, tip + back * BODY, tone().dim)
+	drawer.px_line(tip + back * BODY, tip + back * TIP, tone().hot)
+	drawer.px_line(tip + back * TIP, tip, Color.WHITE)
+
+
+## The knives in the floor, slanting, a hot edge where they enter; hot at a landing of the patch,
+## a short cut rising from each.
+func _draw_floor(act: ClassDrawer.Act) -> void:
+	var stuck: Floor = drawer.shape_of(act) as Floor
+	if stuck == null:
+		return
+	var y: float = roundf(act.at.y) - 1.0
+	var flare: float = act.age - stuck.flared
+	var going: bool = act.end_tick < 0 and act.life - act.age < GOING
+	if going and RogueDrawer.blinked(act.age):
+		return
+	var f: float = act.facing
+	for i: int in stuck.x.size():
+		if act.age < stuck.lands[i]:
+			continue
+		var x: float = stuck.x[i]
+		var top := Vector2(x - f * 3.0, y - FLOOR_KNIFE)
+		if flare < FLARE:
+			var hot: Color = Color.WHITE if flare < FLARE * 0.3 else tone().hot
+			drawer.px_line(top, Vector2(x, y), hot)
+			var rise: float = RISE * flare / FLARE
+			drawer.px_line(Vector2(x, y - 2.0 - rise), Vector2(x, y - 5.0 - rise), tone().hot)
+			continue
+		drawer.px_line(top, Vector2(x - f, y - 2.0), tone().dim)
+		drawer.px(Vector2(x, y - 1.0), tone().hot)
+		drawer.px(Vector2(x, y), tone().colour)
