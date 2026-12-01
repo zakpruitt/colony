@@ -185,6 +185,9 @@ bats, frame times before and after.
   it, and only to ask one new function of `SpriteBounds` for it (`combat_effects.gd` is capped at 750
   lines)
 - `tests/acceptance/test_076_one_pool_for_effects.gd` (its `CLEARING` list)
+- `tests/acceptance/test_038_rough_edges.gd` (only the samples of `MONSTER_REFERENCE` in which a slime
+  or a cave bat is being toppled: the approved sheets have another outline, so a toppled body is
+  lifted by another amount; every other sample stays as it is)
 - Tests that pin the slime's or the bat's parts, pixels, colours, body plan or bounds, or that use one
   of them as "a character that does not glow", may follow (that last kind moves to the goblin):
   `test_004`, `test_007`, `test_013`, `test_015`, `test_020`, `test_024`, `test_049`, `test_052`,
