@@ -211,7 +211,8 @@ changes the game's systems and is its own round, to be designed with him before 
 | 135 | [Each class's idle sparks](135-idle-sparks/spec.md) (glints, stars, motes, notes, spirits, fireflies, as the sheet has them; a few pixels each, no node per piece): landed on dev, [#135](https://github.com/zakpruitt/colony/pull/135), provisional | 134 |
 | 144 | [Monsters that move by their own script](144-monsters-that-move-by-their-own-script/spec.md) (drawn frames, a script a monster on the mock-up's clock, bits and pieces, the rim and the blink, nothing shown in an unseen room; the slime and the cave bat as drawn; all seventeen sheets and the notes on their moves are in its folder): landed on dev, [#145](https://github.com/zakpruitt/colony/pull/145), provisional | 121, 123, 130, 131, 134 |
 | 148 | [The rest of Mossy Hollow's monsters](148-the-rest-of-mossy-hollows-monsters/spec.md) (the spider on its thread, the goblin and the Slime King move by their own scripts in Deepglow): landed on dev, [#149](https://github.com/zakpruitt/colony/pull/149), provisional | 144 |
-| then | The other twelve monsters, an area a lane (the Claypits, the Old Crypt, Ember Deep), each a sheet and a script; then the old body plans go: to write | 144 |
+| 150 | [The Claypits' monsters](150-the-claypits-monsters/spec.md) (the mud golem, the clay hound with its three drawn frames, the two-headed ogre and the Clay Colossus move by their own scripts in Deepglow): in progress, provisional | 144, 148 |
+| then | The other eight monsters, an area a lane (the Old Crypt, Ember Deep), each a sheet and a script; then the old body plans go: to write | 144 |
 | then | Tiles and backdrops; props, camp and quest objects; loot and hit effects; the HUD and windows: to write | the heroes |
 | last | The master palette, the outline rule and every old sheet go; the style bible and the wiki's sprites follow: to write | all of them |
 
