@@ -181,7 +181,13 @@ This is a large lane. It follows specs 129, 136, 137 and 138 for everything they
     each step won.
   - Every test or tool that measures how far a party gets in a time (stages reached, a boss beaten, a
     capstone in fair time) passes with its numbers unchanged. If one cannot, by tuning within the
-    bounds above, the lane stops and says which and what it measured.
+    bounds above, the lane stops and says which and what it measured. Three rulings of the lead
+    (2026-12-01, each told to Zak): every ability is ready as a fight starts, as R1's tables imply,
+    and `test_036`'s limit for a new game's first upgrade may rise from 90 s to 95 s for it; the
+    time to a path's capstone, which no class has now, becomes the level a hero has reached at 25
+    and at 50 minutes, held to no less than `dev` reaches on the same seeds; and "fewer wipes before
+    the Slime King with nodes than without" becomes "no more", since a new party no longer wipes
+    there at all.
   - A save holding a starter with old talents is refused and the game starts new, as for the classes
     before (Zak, 2026-11-30: no save migration).
 - **R5.** On screen each of the 16 shows something from what exists: a `SpellEffects.KINDS` row of a
