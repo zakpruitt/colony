@@ -66,6 +66,7 @@ it lives.
 - `game/` (only to delete what R2 names)
 - `tools/` (a rule, cap or tool that names a removed file), `tools/tests/`
 - `tests/` (as Acceptance says), new `.uid` files
+- `assets/sprites/summons/` (removed: the placeholder no code draws)
 - `docs/`, `.claude/skills/`, `CLAUDE.md` (only a sentence made untrue)
 
 ## Open questions
