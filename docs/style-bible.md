@@ -179,20 +179,25 @@ all four sheets, and a new stratum is the same grid with a new area's colours.
 Underground is dark, and light comes from torches, the campfire, gold and glowing things (spec 012,
 `game/ambience/`). Every sprite is still drawn in the palette; the light is applied over it on screen.
 
-- **Light comes in rings, not gradients.** A lamp's pool is three bands (`AmbienceMood.STEPS`): a bright core,
-  a middle ring and a faint outer ring. Where pools overlap the stronger light wins (the maximum, never the
-  sum), so overlaps add no extra bands. Edges move by whole pixels when they flicker.
+- **Light thins out into the dark, in fine dither.** A lamp's pool has no ring and no rim: its strength falls
+  from full at its centre to nothing at its reach along a smooth curve (`a * a * (3 - 2a)`, `a` the share of
+  the way in from the reach; `AmbienceMood.falloff`). On screen it stays pixels: each world pixel shows one of
+  16 even levels (`AmbienceMood.LEVELS`), the nearer below or above by a 4x4 ordered dither laid on the
+  world's pixel grid, so the pattern stays on the wall as the camera moves and a flicker moves it by whole
+  pixels. Where pools overlap the stronger light wins (the maximum, never the sum).
 - **Two passes.** A multiply pass darkens the world (and the characters) to the ambient colour and
   lifts it toward the lamp's light in each pool. Multiplying alone can never make the dark back wall look
   lit, so an additive pass puts a little of the area's glow colour back near each flame. Keep the added glow small
   (`AmbienceDarkness.GLOW_STRENGTH`) or the pools turn to pale fog.
 - **Light fills open space, not earth.** Light is read per tile: a lamp lights open tiles fully, a tile of earth
-  touching open space (a wall face, the floor crust) a little, and earth further in not at all, so the lit
-  shape is the chamber's shape, never a disc laid over the rock. Out of every lamp the earth is as dark as
+  touching open space (a wall face, the floor crust) by half (`AmbienceMood.EDGE_EXPOSURE`), so a lit room's
+  floor line and wall faces show, and earth further in not at all. The lit shape is the chamber's shape,
+  never a disc laid over the rock. Out of every lamp the earth is as dark as
   unlit open space (`AmbienceMood.EARTH_LIFT` is 0): the rooms read because their back wall is lighter
   than the rock, not because the rock is lifted.
 - **The party is always in true colour.** The party's light is white, has a full-strength core covering the
-  formation of four and a tile either side, then rings; it lights open space only and adds no glow.
+  formation of four and a tile either side, then thins out like a lamp's; it lights open space only and adds
+  no glow.
 - **Mood by area.** The dark is the same in every area and has no hue of its own: the ambient light is
   0.34, 0.34, 0.37 on stage 1 (`AmbienceMood.AMBIENT`), each later stage keeping 2% less of it down to
   80%. A torch's pool at full strength is the area's light (`Deepglow.of_area(id).colour`) and the glow
