@@ -249,6 +249,24 @@ func _round(id: int) -> Rect2i:
 	return Rect2i(roundi(middle.x) - 16, roundi(middle.y) - 15, 32, 30)
 
 
+## The box [param tall] pixels over the floor across [param act]'s reach and [param spare] more.
+func _over_floor(act: ClassDrawer.Act, spare: int, tall: int) -> Rect2i:
+	var left: int = roundi(act.at.x - act.reach) - spare
+	return Rect2i(left, roundi(_floor_y()) - tall, roundi(act.reach * 2.0) + 1 + spare * 2, tall)
+
+
+## The box [param tall] pixels over the floor from x [param a] to [param b], [param spare] wider.
+func _between(a: float, b: float, tall: int, spare: int) -> Rect2i:
+	var left: int = roundi(minf(a, b))
+	return Rect2i(left, roundi(_floor_y()) - tall, roundi(absf(b - a)) + spare, tall)
+
+
+## The tick a patch laid now lands for the last time.
+func _last_landing(patch: AbilityEffect) -> int:
+	var every: int = Combatant.seconds_to_ticks(patch.every)
+	return _sim.tick + Combatant.seconds_to_ticks(patch.delay) + (patch.repeats - 1) * every
+
+
 ## The living fighters of the heroes' side.
 func _living_heroes() -> Array[Combatant]:
 	var found: Array[Combatant] = []
@@ -363,9 +381,7 @@ func test_r2_longshot() -> void:
 		[_rangers(SimEvent.Kind.ABILITY_USED, LONGSHOT), _rangers(SimEvent.Kind.HIT, &"", -2, 5)]
 	)
 	assert_gt(_drawer().sparks(), sparks + 5, "sparks fly from the target")
-	for again: ClassDrawer.Act in _acts(&"shot").slice(1):
-		_drawer().end(again)
-	for again: ClassDrawer.Act in _acts(&"arrow").slice(1):
+	for again: ClassDrawer.Act in _acts(&"shot").slice(1) + _acts(&"arrow").slice(1):
 		_drawer().end(again)
 	if arrow == null:
 		return
@@ -436,12 +452,7 @@ func test_r3_longshots_augments() -> void:
 		assert_almost_eq(thorns.reach, 2.0 * World.TILE, 0.01, "across its radius")
 		_show_for_seconds(0.2)
 		var drawn: Dictionary[Vector2i, Color] = await _drawing()
-		var span := Rect2i(
-			roundi(thorns.at.x - thorns.reach),
-			roundi(_floor_y()) - 10,
-			roundi(thorns.reach * 2.0) + 1,
-			10
-		)
+		var span: Rect2i = _over_floor(thorns, 0, 10)
 		assert_gt(_pixels(drawn, span, _tone().colour), 20, "thorns standing up from the floor")
 		_show_for_seconds(0.5)
 		assert_eq(_acts(&"thorns").size(), 0, "gone after their 0.65 s")
@@ -452,19 +463,10 @@ func test_r3_longshots_augments() -> void:
 	if whirl == null:
 		return
 	var patch: AbilityEffect = Content.ability(LONGSHOT).augments[4].adds[0]
-	var life: int = (
-		Combatant.seconds_to_ticks(patch.delay)
-		+ (patch.repeats - 1) * Combatant.seconds_to_ticks(patch.every)
-	)
-	var last: int = _sim.tick + life
+	var last: int = _last_landing(patch)
 	assert_eq(whirl.end_tick, last + RangerLook.PAST_LAST, "Leaf Whirl: past the patch's last")
 	_show_for_seconds(0.5)
-	var low := Rect2i(
-		roundi(whirl.at.x - whirl.reach) - 2,
-		roundi(_floor_y()) - 12,
-		roundi(whirl.reach * 2.0) + 5,
-		12
-	)
+	var low: Rect2i = _over_floor(whirl, 2, 12)
 	var before: Dictionary[Vector2i, Color] = await _drawing()
 	assert_gt(_pixels(before, low), 8, "leaves circle low over the floor")
 	_land(LONGSHOT, &"leaf_whirl")
@@ -653,12 +655,7 @@ func test_r6_pounce() -> void:
 	var behind: float = (ranger.position.x - pounce.from.x) * toward
 	assert_between(behind, 2.0, 16.0, "the streak leaves from the Ranger's heel")
 	assert_almost_eq(pounce.at.x, target.position.x, 6.0, "for the target")
-	var low := Rect2i(
-		roundi(minf(pounce.from.x, target.position.x)),
-		roundi(_floor_y()) - 30,
-		roundi(absf(target.position.x - pounce.from.x)) + 1,
-		30
-	)
+	var low: Rect2i = _between(pounce.from.x, target.position.x, 30, 1)
 	assert_gt(_pixels(drawn, low, _tone().colour), 3, "along the floor toward it")
 	var claws: RangerPounce.Claws = _shape(pounce) as RangerPounce.Claws
 	assert_eq(claws.marks.size(), 1, "a claw mark at the use")
@@ -670,12 +667,7 @@ func test_r6_pounce() -> void:
 	var waits: float = pounce.life - RangerPounce.HOME_LIFE
 	assert_gt(waits, bite, "the way home after the bites")
 	_show_for_seconds(waits - pounce.age - 0.05)
-	var gap := Rect2i(
-		roundi(minf(ranger.position.x, target.position.x)),
-		roundi(_floor_y()) - 20,
-		roundi(absf(target.position.x - ranger.position.x)),
-		20
-	)
+	var gap: Rect2i = _between(ranger.position.x, target.position.x, 20, 0)
 	var before: Dictionary[Vector2i, Color] = await _drawing()
 	_show_for_seconds(0.2)
 	var going: Dictionary[Vector2i, Color] = await _drawing()
@@ -827,17 +819,11 @@ func test_r9_thornsnares_augments() -> void:
 	var briar: ClassDrawer.Act = _one(&"briar")
 	if briar != null:
 		var patch: AbilityEffect = Content.ability(SNARE).augments[3].adds[0]
-		var life: int = (
-			Combatant.seconds_to_ticks(patch.delay)
-			+ (patch.repeats - 1) * Combatant.seconds_to_ticks(patch.every)
-		)
-		var last: int = _sim.tick + life
+		var last: int = _last_landing(patch)
 		var past: int = last + RangerLook.PAST_LAST
 		assert_eq(briar.end_tick, past, "Briar Patch: briars past the patch's last landing")
 		assert_almost_eq(briar.reach, 3.5 * World.TILE, 0.01, "across its radius")
-		var span := Rect2i(
-			roundi(briar.at.x - briar.reach), roundi(_floor_y()) - 6, roundi(briar.reach * 2.0), 6
-		)
+		var span: Rect2i = _over_floor(briar, 0, 6)
 		var still: Dictionary[Vector2i, Color] = await _drawing()
 		_land(SNARE, &"briar_patch")
 		var biting: Dictionary[Vector2i, Color] = await _drawing()
@@ -937,16 +923,15 @@ func test_r10_nothing_for_no_one_and_ended_with_the_fight() -> void:
 	assert_eq(vines.bitten, -INF, "and bite no one")
 	assert_eq(briars.bitten, -INF, "nor stir the briars")
 	var hero: int = _living_heroes()[0].id
-	var others: Array[SimEvent] = [_lands(VOLLEY, &"")]
-	others.append(_rangers(SimEvent.Kind.ABILITY_USED, LONGSHOT))
-	others.append(_rangers(SimEvent.Kind.HIT, &"", -2, 5))
-	others.append(_lands(SNARE, &""))
 	var snared: SimEvent = _rangers(SimEvent.Kind.STATUS_BEGAN, LONGSHOT, -2, 5)
-	snared.status = AbilityEffect.Status.BLEEDING
-	others.append(snared)
 	var away: float = _sim.expedition.battle.combatant(hero).x + 20.0
-	others.append(_lands(SNARE, &"briar_patch", away))
-	others.append(_rangers(SimEvent.Kind.HIT, &"", hero, 5))
+	var others: Array[SimEvent] = [
+		_lands(VOLLEY, &""), _rangers(SimEvent.Kind.ABILITY_USED, LONGSHOT)
+	]
+	others.append_array([_rangers(SimEvent.Kind.HIT, &"", -2, 5), _lands(SNARE, &""), snared])
+	others.append_array(
+		[_lands(SNARE, &"briar_patch", away), _rangers(SimEvent.Kind.HIT, &"", hero, 5)]
+	)
 	_ranger_hears(others)
 	assert_eq(rain.heard, 0, "a blow after another use is not the landing's")
 	assert_eq(vines.bitten, -INF, "nor another ability's status")
