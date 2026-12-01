@@ -116,10 +116,6 @@ Each character has its own main colour, so the party and the monsters read apart
 | `bone_lord` | `boss` | `sand` bone under `dusk` armour, `plum` cloak, `cyan` eyes, `steel` great blade | body, head, arm, weapon (great blade) |
 | `deep_maw` | `boss` | `pine` and `deep_teal`, `crimson` and `magenta` maw with `white` teeth, `cyan` eyes | legs_back, body, eyes, legs, arm (tentacle) |
 
-`assets/sprites/summons/placeholder.px` (category `monster_small`) is a small pale creature, no more
-than 12 pixels tall, in `silver`, `white` and `steel` with `cyan` eyes (legs_back, body, legs, eyes). No
-code draws it: the fighters it stood in for are gone (spec 141).
-
 Monsters take colours from their depth band: the loam's are free, the clay's are warm, the stone's are cold,
 and the deep's are teal and strange.
 
