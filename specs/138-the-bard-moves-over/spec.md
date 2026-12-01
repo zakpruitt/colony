@@ -123,6 +123,9 @@ read as "more", can the party's buffs be seen.
 - `game/ui/ui_icon.gd`, `game/ui/picture_specimen.gd`
 - `game/effects/spell_effects.gd`, `game/effects/ability_effects.gd`, `game/effects/bard_effects.gd`,
   and its `.uid`
+- `game/effects/later_layout.gd`, and its `.uid` (one helper that says which effect a later landing
+  is, from the nodes a hero held as the fight began; `BardEffects` and `TinkerEffects` both use it),
+  `game/effects/tinker_effects.gd`, `tests/acceptance/test_136_the_tinker_moves_over.gd`
 - `game/ui/windows/path_colours.gd`, `game/ui/windows/help_panel.gd`, `game/hud/journal.gd`
 - `game/dev/showcase.gd`, `game/dev/showcase_class_moments.gd`
 - `tests/colony_test.gd`, `tests/acceptance/test_138_the_bard_moves_over.gd`, and its `.uid`
