@@ -1,9 +1,9 @@
 # 140 — The path system goes
 
-- **Status:** in-progress (provisional)
+- **Status:** landed (provisional)
 - **Milestone:** M10
 - **Depends on:** 139
-- **Pull request:** —
+- **Pull request:** [#141](https://github.com/zakpruitt/colony/pull/141)
 
 ## Intent
 
