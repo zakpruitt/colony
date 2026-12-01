@@ -1,9 +1,9 @@
 # 136 — The Tinker moves over: four abilities, a tree each
 
-- **Status:** in-progress (provisional)
+- **Status:** landed (provisional)
 - **Milestone:** M10
 - **Depends on:** 129
-- **Pull request:** —
+- **Pull request:** [#137](https://github.com/zakpruitt/colony/pull/137)
 
 ## Intent
 
