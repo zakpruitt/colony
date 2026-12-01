@@ -1,0 +1,108 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 1
+radius = 2.0
+does = 4
+status = 7
+seconds = 2.0
+amount = 1.5
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 1
+radius = 2.0
+does = 0
+multiplier = 4.0
+delay = 1.0
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"wider_rift"
+display_name = "Wider Rift"
+description = "The rift opens wider."
+widens = 1.0
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 1
+radius = 2.0
+does = 4
+seconds = 1.0
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"drawn_in"
+display_name = "Drawn In"
+description = "Those near the rift are held still."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 6
+radius = 2.0
+does = 0
+multiplier = 0.5
+delay = 2.0
+repeats = 3
+every = 1.0
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"star_dust"
+display_name = "Star Dust"
+description = "Star dust burns three times where the rift was."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 1
+radius = 2.0
+does = 0
+multiplier = 2.5
+delay = 1.5
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"collapse"
+display_name = "Collapse"
+description = "The rift collapses in a second burst."
+needs = &"drawn_in"
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 3
+does = 4
+status = 8
+seconds = 4.0
+amount = 1.15
+delay = 1.0
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"afterglow"
+display_name = "Afterglow"
+description = "Every ally hits harder for a while."
+needs = &"star_dust"
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[resource]
+script = ExtResource("1")
+id = &"eventide_rift"
+display_name = "Eventide Rift"
+description = "A rift opens on the nearest enemy, slows those near it, then bursts."
+move = &"channel"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 14.0
+windup = 0.8
+ready_at_start = true
+aim = 0
+anywhere = true

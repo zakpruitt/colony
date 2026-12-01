@@ -227,7 +227,7 @@ func _check_entry(main: Main, label: String) -> void:
 				hud.hero_windows.open(hero.id, HeroWindow.Page.TALENTS)  # spec 034, spec 060
 				# Spec 051: a row spends a paragon point, which levels past 14 bring.
 				hero.gain_xp(Hero.xp_for_level(40) - hero.xp)
-				var tab: HeroTalentsTab = hud.hero_windows.window_of(hero.id).talents
+				var tab: TalentPoints = hud.hero_windows.window_of(hero.id).points
 				var cells: Array[ParagonCell] = tab.paragon_cells
 				var training: StringName = cells[code - KEY_1].id
 				var stat: TrainingDef.Stat = Content.training(training).stat

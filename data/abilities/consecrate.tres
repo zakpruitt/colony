@@ -1,0 +1,103 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 6
+radius = 2.0
+does = 0
+multiplier = 0.3
+damage_from_healing = true
+delay = 0.5
+repeats = 4
+every = 1.0
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"wider_ground"
+display_name = "Wider Ground"
+description = "The holy ground is wider."
+widens = 1.0
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 6
+radius = 2.0
+does = 0
+multiplier = 0.3
+damage_from_healing = true
+delay = 4.5
+repeats = 3
+every = 1.0
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"longer_rite"
+display_name = "Longer Rite"
+description = "The ground burns three times more."
+adds = Array[ExtResource("2")]([SubResource("effect_2")])
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 3
+does = 4
+status = 5
+seconds = 4.0
+amount = 0.1
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"blessed_floor"
+display_name = "Blessed Floor"
+description = "Every ally mends for a while."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 6
+radius = 2.0
+does = 0
+damage_from_healing = true
+delay = 7.5
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"pyre"
+display_name = "Pyre"
+description = "The ground ends in a great flare."
+needs = &"longer_rite"
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 3
+does = 4
+status = 2
+seconds = 4.0
+amount = 0.4
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"sanctified"
+display_name = "Sanctified"
+description = "Every ally is shielded too."
+needs = &"blessed_floor"
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[resource]
+script = ExtResource("1")
+id = &"consecrate"
+display_name = "Consecrate"
+description = "Holy ground under the nearest enemy burns its side four times."
+move = &"channel"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 10.0
+windup = 0.6
+ready_at_start = true
+aim = 0
+anywhere = true

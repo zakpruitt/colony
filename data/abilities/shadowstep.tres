@@ -2,30 +2,114 @@
 
 [ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
 [ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
 
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("2")
-lands = 0
-does = 0
-multiplier = 2.0
+lands = 2
+does = 4
+status = 12
+seconds = 1.5
 
 [sub_resource type="Resource" id="effect_2"]
 script = ExtResource("2")
 lands = 0
+does = 0
+multiplier = 4.0
+delay = 0.5
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 2
 does = 4
-status = 0
-seconds = 1.0
+status = 11
+seconds = 4.0
+amount = 0.5
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"slip_away"
+display_name = "Slip Away"
+description = "Afterwards the Rogue dodges half of all strikes."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 0
+does = 4
+scale = 0
+status = 4
+seconds = 4.0
+amount = 1.0
+delay = 0.5
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"throat_cut"
+display_name = "Throat Cut"
+description = "The strike leaves the target bleeding."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 0
+does = 0
+multiplier = 2.0
+low_health_below = 0.3
+low_multiplier = 3.0
+delay = 0.5
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"cull"
+display_name = "Cull"
+description = "A second strike, three times as hard on a target nearly dead."
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 0
+does = 0
+multiplier = 2.5
+delay = 1.0
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"twist_the_knife"
+display_name = "Twist the Knife"
+description = "The knife turns once more."
+needs = &"throat_cut"
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[sub_resource type="Resource" id="effect_7"]
+script = ExtResource("2")
+lands = 1
+radius = 2.0
+does = 4
+status = 9
+seconds = 4.0
+amount = 0.8
+delay = 0.5
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"smoke_bomb"
+display_name = "Smoke Bomb"
+description = "Smoke leaves those near the target hitting softer."
+needs = &"slip_away"
+adds = Array[ExtResource("2")]([SubResource("effect_7")])
 
 [resource]
 script = ExtResource("1")
 id = &"shadowstep"
 display_name = "Shadowstep"
-description = "Steps to the furthest enemy, strikes it for 2x damage and stuns it for 1 s. Every 10 s."
+description = "The Rogue slips into shadow, then stabs the weakest enemy."
 move = &"dash"
 kind = 0
 effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
 cooldown = 10.0
 windup = 0.3
 ready_at_start = true
-aim = 2
-reach = 1.2
+aim = 1
+anywhere = true

@@ -6,13 +6,12 @@ const ARCHITECTURE: String = "res://docs/architecture.md"
 ## R3: how many fights are watched, and for how many ticks each at most.
 const FIGHTS: int = 200
 const FIGHT_TICKS: int = 120
-## R2: the place of the talent trees, found by their class, in [method _kinds].
-const TALENTS_ROW: int = 8
 
 # --- Helpers -------------------------------------------------------------------
 
 
-## Each kind Content keeps: its ids, and the definition it gives for one of them.
+## Each kind Content keeps with definitions: its ids, and the definition it gives for one of them
+## (no class has a talent tree, so that kind holds none).
 func _kinds() -> Array[Array]:
 	return [
 		[Content.hero_class_ids(), Content.hero_class],
@@ -23,7 +22,6 @@ func _kinds() -> Array[Array]:
 		[Content.quest_ids(), Content.quest],
 		[Content.area_ids(), Content.area],
 		[Content.ability_ids(), Content.ability],
-		[path_class_ids(), Content.talent_tree],
 		[Content.resource_ids(), Content.resource_def],
 		[Content.gate_ids(), Content.gate],
 	]
@@ -173,10 +171,7 @@ func test_r2_every_definition_is_a_content_def() -> void:
 			if def is ContentDef:
 				assert_ne((def as ContentDef).key(), &"", "%s has a key" % id)
 				assert_eq((def as ContentDef).key(), id, "%s is found by its key" % id)
-			if k == TALENTS_ROW:
-				assert_eq((def as TalentTreeDef).class_id, id, "a tree's key is its class")
-			else:
-				assert_eq(def.get(&"id") as StringName, id, "%s's key is its id" % id)
+			assert_eq(def.get(&"id") as StringName, id, "%s's key is its id" % id)
 
 
 func test_r2_data_reports_what_it_did() -> void:
@@ -192,7 +187,6 @@ func test_r2_data_reports_what_it_did() -> void:
 		],
 		[func(d: AreaDef) -> void: d.order = 0, ["order 0 is below 1"]],
 		[func(d: AbilityDef) -> void: d.move = &"", ["move is empty"]],
-		[func(d: TalentTreeDef) -> void: d.class_id = &"", ["class_id is empty"]],
 		[func(d: ResourceDef) -> void: d.plural = "", ["plural is empty"]],
 		[
 			func(d: GateDef) -> void: d.work_seconds = 9.0,

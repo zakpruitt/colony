@@ -23,14 +23,14 @@
 </header>
 <main>
 <h1>Heroes</h1>
-<p class="lede">The eight classes with their numbers and every ability; talent points, skill paths and their ranks, and the four abilities and their augments of the Ranger, the Tinker, the Bard and the Witch Doctor; paragon; the hero window; and how the colony recruits and chooses the four who go down.</p>
+<p class="lede">The eight classes with their numbers and every ability; talent points, and each class's four abilities and their augments; paragon; the hero window; and how the colony recruits and chooses the four who go down.</p>
 <nav class="contents" aria-label="On this page"><p>On this page</p><ol>
-    <li><a href="#heroes">Heroes, talents and ranks</a></li>
+    <li><a href="#heroes">Heroes and talents</a></li>
     <li><a href="#window">The hero window</a></li>
     <li><a href="#roster">The colony and recruiting</a></li>
 </ol></nav>
 
-<h2 id="heroes">Heroes, talents and ranks</h2>
+<h2 id="heroes">Heroes and talents</h2>
 <p>Eight classes. A new game starts with four, one of each role: the <strong>Knight</strong> (Tank), the
 <strong>Rogue</strong> (Striker), the <strong>Mage</strong> (Caster) and the <strong>Cleric</strong>
 (Healer). Four more, the <strong>Ranger</strong>, the <strong>Bard</strong>, the <strong>Tinker</strong>
@@ -54,50 +54,19 @@ shows them with what raised each.</p>
 
 <h3>The rules of a tree</h3>
 <ul>
-  <li>The Ranger, the Tinker, the Bard and the Witch Doctor have four abilities with five augments each
-  instead (<a href="#ranger">the Ranger&rsquo;s section</a>, <a href="#tinker">the Tinker&rsquo;s</a>, <a
-  href="#bard">the Bard&rsquo;s</a>, <a href="#witch_doctor">the Witch Doctor&rsquo;s</a>); everything else
-  in this list is for the four classes that still have paths, the Knight, the Rogue, the Mage and the
-  Cleric.</li>
-  <li>Each class has three named <strong>skill paths</strong> of five abilities. A path is a small tree
-  of four tiers: one node, two side by side, one, then a capstone.</li>
-  <li>A hero earns one <strong>talent point at every even level</strong> (2, 4 ... 30): fifteen in all,
-  the whole tree. One point learns one node.</li>
-  <li>A node can be learned once a node above it in its path is held: tier 2 needs tier 1, tier 3
-  either tier-2 node, the capstone tier 3. Nothing closes a path: a hero may learn from every path, in
-  any mix, and in time holds all fifteen. Its title names the path it holds most of
-  (<em>Knight, Guardian</em>).</li>
-  <li><strong>A path ranks up by use.</strong> Each won fight gives every hero going down XP in each of its
-  paths: one for each node it holds there, plus one each time one of that path's abilities acted for it in
-  the fight (each ability counted three times at most, so a passive that fires on every strike does not
-  race ahead). A hero who fell in the fight gains too; a lost fight, or one ended at its 90-second limit,
-  gives nothing. A rank never goes down, and a reset keeps it. A tier opens only when its path has the rank
-  below:</li>
-</ul>
-<div class="table-wrap"><table class="num">
-  <tr><th>Rank</th><th>Path XP in all</th><th>Opens</th></tr>
-  <tr><td>1</td><td>7</td><td></td></tr>
-  <tr><td>2</td><td>17</td><td>Tier 2</td></tr>
-  <tr><td>3</td><td>35</td><td></td></tr>
-  <tr><td>4</td><td>63</td><td></td></tr>
-  <tr><td>5</td><td>105</td><td>Tier 3</td></tr>
-  <tr><td>6</td><td>168</td><td></td></tr>
-  <tr><td>7</td><td>245</td><td></td></tr>
-  <tr><td>8</td><td>343</td><td></td></tr>
-  <tr><td>9</td><td>455</td><td>Tier 4, the capstone</td></tr>
-  <tr><td>10</td><td>595</td><td>Nothing more: the top</td></tr>
-</table></div>
-<p>Tier 1 is open from the start (rank 0). Every class's tree has the same table. A brand-new hero with
-one node in a path and that ability used three times a fight gains 4 path XP a fight, so rank 2 (tier 2)
-comes after about five fights; at that pace rank 9 (the capstone) would take over a hundred, but a
-hero holding more of a path, and using more of it, gains several times as fast.</p>
-<ul>
-  <li>Every node is an ability: an <strong>action</strong> the hero does in a fight (with a cooldown), or a
-  <strong>passive</strong> that fires when something happens. None is a plain bonus to damage or health.
-  How a hero chooses among its actions is on <a href="combat.html#actions">Combat</a>.</li>
-  <li>A hero uses a new ability from its next fight on.</li>
+  <li>Every class has <strong>four abilities</strong>, each with five <strong>augments</strong>. A hero
+  knows its class's first ability from level 1, so a new game's four each have one from the start.</li>
+  <li>A hero earns one <strong>talent point at every level from 2 to 24</strong>: 23 in all, the whole
+  tree. One point learns one of the other three abilities, or one augment of an ability the hero knows.</li>
+  <li>Two of each ability's five augments wait for another augment of the same ability (the table of each
+  class says which). Nothing else closes a node: a hero may learn in any order, and in time holds all
+  23.</li>
+  <li>An augment makes its ability visibly do more: another hit, a wider ring, a status, a patch on the
+  floor. Every ability is an <strong>action</strong> the hero chooses in a fight, with a cooldown; how it
+  chooses is on <a href="combat.html#actions">Combat</a>.</li>
+  <li>A hero uses what it learned from its next fight on.</li>
   <li>A <strong>reset</strong> gives a hero back every talent point, for 100 gold per level, outside a
-  fight. Paragon points and path ranks stay.</li>
+  fight. The first ability stays known, and paragon points stay.</li>
 </ul>
 
 <h3 id="classes">The eight classes</h3>
@@ -148,9 +117,9 @@ smoke, a drop) stays where it is in the world as the hero moves on, and stops at
   <tr><td>Tinker</td><td>About once a second, a burst of four sparks falls from the pack</td></tr>
   <tr><td>Witch Doctor</td><td>Three spirits circle the skull on the staff, each with a short tail, and smoke rises off the hat</td></tr>
 </table></div>
-<p>Each class below: its sprite, its numbers, how it plays, and its three paths with all fifteen
-abilities. <em>When</em> gives an action's cooldown (counted from when it lands), its wind-up and whom it
-aims at, or what sets a passive off. Every picture beside an ability is the one the game shows on its node
+<p>Each class below: its sprite, its numbers, how it plays, and its four abilities with all twenty
+augments. <em>When</em> gives an ability's cooldown (counted from when it lands), its wind-up, whom it
+aims at and how far it reaches. Every picture beside an ability is the one the game shows on its node
 and its card <span class="tag placeholder">Placeholder art</span>.</p>
 <span id="knight"></span>
 <h3>Knight</h3>
@@ -173,35 +142,36 @@ and its card <span class="tag placeholder">Placeholder art</span>.</p>
 <p>The tank, and the front of the line. The most health and armor of any class and a slow,
 steady swing; it is built to be hit so nobody else is. A new game starts with one. It learns
 <strong>Strongarm</strong> at level 3, so it can force stuck doors and clear rubble.</p>
-<p><strong>Guardian</strong> taunts, shields and holds the line; <strong>Berserker</strong> fights
-hurt, heals itself by hitting and spins through packs; <strong>Warlord</strong> charges, rallies the party
-and calls foes out.</p>
-<h4 class="path-name" style="--path:#0099db">Guardian <span class="small-print">(holds the line and keeps the party standing; drawn in blue)</span></h4>
+<p>The Knight lives by <strong>four abilities</strong>, as every class does: it knows <strong>Cinder Cleave</strong> from level 1, and each talent point, one a level from 2 to 24, learns one of the other three or one of their twenty <strong>augments</strong>. An augment waits until its ability is known, and two of each five wait for another augment of the same ability; 23 points learn it all. Its four are fire and weight: a burning cleave through those round its target, a leap that crashes down and stuns, a guard of embers that draws every enemy onto its shield, and three burning spins ending in a heavy blow.</p>
 <div class="table-wrap"><table class="abilities">
-  <tr><th></th><th>Tier</th><th>Ability</th><th>Kind</th><th>What it does</th><th>When</th></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Taunt" title="Taunt" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_knight.png);background-position:-32px 0;background-size:480px 32px"></span></td><td>1</td><td>Taunt</td><td>Action</td><td>With two enemies or more, makes those that can reach the knight strike it for 4 s. Every 12 s.</td><td class="small-print">every 12 s, wind-up 0.2 s, aims at itself</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Hold the Line" title="Hold the Line" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_knight.png);background-position:-96px 0;background-size:480px 32px"></span></td><td>2</td><td>Hold the Line</td><td>Passive</td><td>As a fight starts, every ally gets a shield of 8% of its health for 10 s.</td><td class="small-print">as a fight starts</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Bottle-top Block" title="Bottle-top Block" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_knight.png);background-position:-64px 0;background-size:480px 32px"></span></td><td>2</td><td>Bottle-top Block</td><td>Passive</td><td>When hit, a 20% chance of a small shield (6% of health) for 5 s.</td><td class="small-print">when it is hit, 20% chance</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Bulwark" title="Bulwark" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_knight.png);background-position:-160px 0;background-size:480px 32px"></span></td><td>3</td><td>Bulwark</td><td>Action</td><td>With another ally below 80%: taunts for 4 s and shields the knight. Every 15 s.</td><td class="small-print">every 15 s, wind-up 0.2 s, aims at itself</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Rallying Cry" title="Rallying Cry" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_knight.png);background-position:-192px 0;background-size:480px 32px"></span></td><td>4</td><td>Rallying Cry</td><td>Action</td><td>With an ally below 60%: shields every ally (10% of health) and mends them for 8 s. Every 30 s.</td><td class="small-print">every 30 s, wind-up 0.4 s, aims at itself</td></tr>
+  <tr><th></th><th>Ability</th><th>What it does</th><th>When</th></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Cinder Cleave" title="Cinder Cleave" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_knight.png);background-position:-0px 0;background-size:128px 32px"></span></td><td>Cinder Cleave</td><td>A burning swing: 1x damage to everyone within 1.5 tiles of the target, and the target burns for 3 s, 0.5x damage a second.</td><td class="small-print">every 6 s, wind-up 0.4 s, the nearest enemy, within 1.5 tiles; known from level 1</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Skyfall" title="Skyfall" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_knight.png);background-position:-32px 0;background-size:128px 32px"></span></td><td>Skyfall</td><td>The Knight leaps and crashes down on the nearest enemy: 3x damage to everyone within 1.5 tiles of it, and it is stunned for 1 s.</td><td class="small-print">every 10 s, wind-up 0.5 s, the nearest enemy, from anywhere</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Ember Guard" title="Ember Guard" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_knight.png);background-position:-64px 0;background-size:128px 32px"></span></td><td>Ember Guard</td><td>A shield of embers: the Knight is shielded for 5 s (20% of its health) and taunts for 5 s, so every enemy that can reach it strikes it; every enemy within 2 tiles of it takes 1x damage.</td><td class="small-print">every 12 s, wind-up 0.3 s, itself</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Whirl of Coals" title="Whirl of Coals" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_knight.png);background-position:-96px 0;background-size:128px 32px"></span></td><td>Whirl of Coals</td><td>Three burning spins, 0.3 s apart: 0.8x damage to every enemy within 2 tiles each time, then a heavy blow at 1 s: 2.5x damage within 2 tiles.</td><td class="small-print">every 9 s, wind-up 0.4 s, the nearest enemy, within 1.5 tiles</td></tr>
 </table></div>
-<h4 class="path-name" style="--path:#e43b44">Berserker <span class="small-print">(fights hurt and heals by hitting; drawn in red)</span></h4>
 <div class="table-wrap"><table class="abilities">
-  <tr><th></th><th>Tier</th><th>Ability</th><th>Kind</th><th>What it does</th><th>When</th></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Whirlwind" title="Whirlwind" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_knight.png);background-position:-224px 0;background-size:480px 32px"></span></td><td>1</td><td>Whirlwind</td><td>Action</td><td>Strikes every enemy within 2 tiles for 1.2x damage. Every 6 s.</td><td class="small-print">every 6 s, wind-up 0.4 s, aims at the nearest enemy</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Bloodthirst" title="Bloodthirst" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_knight.png);background-position:-256px 0;background-size:480px 32px"></span></td><td>2</td><td>Bloodthirst</td><td>Passive</td><td>When hit, a 25% chance the knight strikes 30% faster for 4 s.</td><td class="small-print">when it is hit, 25% chance</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Reckless Swing" title="Reckless Swing" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_knight.png);background-position:-288px 0;background-size:480px 32px"></span></td><td>2</td><td>Reckless Swing</td><td>Passive</td><td>Every second strike hits double and heals the knight for half of it.</td><td class="small-print">every second strike</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Rampage" title="Rampage" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_knight.png);background-position:-320px 0;background-size:480px 32px"></span></td><td>3</td><td>Rampage</td><td>Passive</td><td>Once a fight, below 50% health: 50% more damage and 30% faster strikes for 8 s.</td><td class="small-print">when it falls below 50%, once a fight</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Earthshaker" title="Earthshaker" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_knight.png);background-position:-352px 0;background-size:480px 32px"></span></td><td>4</td><td>Earthshaker</td><td>Action</td><td>Leaps in: every enemy takes 2x damage and is stunned for 1 s. Every 25 s.</td><td class="small-print">every 25 s, wind-up 0.5 s, aims at the nearest enemy</td></tr>
-</table></div>
-<h4 class="path-name" style="--path:#d77643">Warlord <span class="small-print">(leads the charge and calls out foes; drawn in copper)</span></h4>
-<div class="table-wrap"><table class="abilities">
-  <tr><th></th><th>Tier</th><th>Ability</th><th>Kind</th><th>What it does</th><th>When</th></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Shield Bash" title="Shield Bash" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_knight.png);background-position:-0px 0;background-size:480px 32px"></span></td><td>1</td><td>Shield Bash</td><td>Action</td><td>Bashes the nearest enemy for 1.5x damage and stuns it for 1.5 s. Every 8 s.</td><td class="small-print">every 8 s, wind-up 0.4 s, aims at the nearest enemy</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Last Stand" title="Last Stand" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_knight.png);background-position:-128px 0;background-size:480px 32px"></span></td><td>2</td><td>Last Stand</td><td>Passive</td><td>Once a fight, below 30% health: a shield of 30% of health and mending, for 6 s.</td><td class="small-print">when it falls below 30%, once a fight</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="War Banner" title="War Banner" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_knight.png);background-position:-384px 0;background-size:480px 32px"></span></td><td>2</td><td>War Banner</td><td>Passive</td><td>As a fight starts, every ally strikes 15% faster for 10 s.</td><td class="small-print">as a fight starts</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Challenge" title="Challenge" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_knight.png);background-position:-416px 0;background-size:480px 32px"></span></td><td>3</td><td>Challenge</td><td>Action</td><td>Calls out the nearest enemy: it takes 30% more damage for 6 s. Every 14 s.</td><td class="small-print">every 14 s, wind-up 0.2 s, aims at the nearest enemy</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Charge" title="Charge" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_knight.png);background-position:-448px 0;background-size:480px 32px"></span></td><td>4</td><td>Charge</td><td>Action</td><td>Charges the furthest enemy for 2.5x damage, pushing back and stunning it and those beside it for 1 s. Every 20 s.</td><td class="small-print">every 20 s, wind-up 0.4 s, aims at the furthest enemy</td></tr>
+  <tr><th>Ability</th><th>Augment</th><th>Needs</th><th>What it adds</th></tr>
+  <tr><td>Cinder Cleave</td><td>Wide Arc</td><td>&ndash;</td><td>The swing reaches 0.5 tiles further round.</td></tr>
+  <tr><td>Cinder Cleave</td><td>Searing Edge</td><td>&ndash;</td><td>Everyone within 1.5 tiles of the target burns for 4 s: 0.5x damage a second.</td></tr>
+  <tr><td>Cinder Cleave</td><td>Backswing</td><td>&ndash;</td><td>A second swing at 0.5 s: 1.5x damage within 1.5 tiles of the target.</td></tr>
+  <tr><td>Cinder Cleave</td><td>Third Cut</td><td>Backswing</td><td>A third swing at 1 s: 2x damage within 1.5 tiles of the target.</td></tr>
+  <tr><td>Cinder Cleave</td><td>Scorched Floor</td><td>Searing Edge</td><td>The floor where the target stood burns three times, a second apart from 1 s: 0.8x damage within 1.5 tiles each time.</td></tr>
+  <tr><td>Skyfall</td><td>Crater</td><td>&ndash;</td><td>The landing, and every patch of the ability, is 0.5 tiles wider.</td></tr>
+  <tr><td>Skyfall</td><td>Flame Columns</td><td>&ndash;</td><td>Two columns of fire rise where it lands, at 0.4 s and 0.8 s: 1.2x damage within 2.5 tiles each.</td></tr>
+  <tr><td>Skyfall</td><td>Heavy Landing</td><td>&ndash;</td><td>Everyone within 1.5 tiles of the target is slowed for 4 s (strikes 40% slower).</td></tr>
+  <tr><td>Skyfall</td><td>Afterburn</td><td>Flame Columns</td><td>Everyone within 1.5 tiles of the target burns for 4 s: 0.5x damage a second.</td></tr>
+  <tr><td>Skyfall</td><td>Shockwave</td><td>Heavy Landing</td><td>Everyone within 2.5 tiles of the target is thrown back 1.5 tiles.</td></tr>
+  <tr><td>Ember Guard</td><td>Banked Coals</td><td>&ndash;</td><td>The Knight mends for 5 s: 3% of its health a second.</td></tr>
+  <tr><td>Ember Guard</td><td>Bash Back</td><td>&ndash;</td><td>Every enemy within 2 tiles is thrown back 1.5 tiles.</td></tr>
+  <tr><td>Ember Guard</td><td>Kindle</td><td>&ndash;</td><td>Every enemy within 2 tiles burns for 4 s: 0.5x damage a second.</td></tr>
+  <tr><td>Ember Guard</td><td>Stagger</td><td>Bash Back</td><td>Every enemy within 2 tiles is weakened for 4 s: it deals 20% less damage.</td></tr>
+  <tr><td>Ember Guard</td><td>Shared Wall</td><td>Banked Coals</td><td>Every ally is shielded for 4 s: 10% of its health.</td></tr>
+  <tr><td>Whirl of Coals</td><td>Second Wind</td><td>&ndash;</td><td>Three more spins, 0.3 s apart from 1.3 s: 0.8x damage within 2 tiles each.</td></tr>
+  <tr><td>Whirl of Coals</td><td>Wave</td><td>&ndash;</td><td>The heavy blow sends a wave further out: at 1 s, 1.5x damage to every enemy within 3.5 tiles.</td></tr>
+  <tr><td>Whirl of Coals</td><td>Bloodheat</td><td>&ndash;</td><td>The Knight mends for 4 s: 2% of its health a second.</td></tr>
+  <tr><td>Whirl of Coals</td><td>Ring of Fire</td><td>Wave</td><td>At 1 s every enemy within 3.5 tiles burns for 4 s: 0.5x damage a second.</td></tr>
+  <tr><td>Whirl of Coals</td><td>Last Ember</td><td>Second Wind</td><td>One last great blow at 2.2 s: 3x damage to every enemy within 2 tiles.</td></tr>
 </table></div>
 
 <span id="rogue"></span>
@@ -226,35 +196,36 @@ and calls foes out.</p>
 fastest feet and a 20% chance to crit. It stands right behind the Knight. A new game starts with one. It
 learns <strong>Lockpicker</strong> at level 2 and <strong>Trapspotter</strong> at level 6, which makes it
 the party's key to side paths.</p>
-<p><strong>Assassin</strong> stabs the furthest foe, marks the weakest and finishes the dying;
-<strong>Venom</strong> poisons blades and spreads clouds; <strong>Shadow</strong> vanishes, dodges and
-strikes from nowhere.</p>
-<h4 class="path-name" style="--path:#e43b44">Assassin <span class="small-print">(bleeds, marks and finishes the weakest foe; drawn in red)</span></h4>
+<p>The Rogue lives by <strong>four abilities</strong>: it knows <strong>Crossed Fangs</strong> from level 1, and each talent point, one a level from 2 to 24, learns one of the other three or one of their twenty <strong>augments</strong>. An augment waits until its ability is known, and two of each five wait for another augment of the same ability; 23 points learn it all. Its four are blades and blood: two quick cuts that leave a wound, a fan of knives through a pack, a step through shadow onto the weakest foe, and a blade on a red thread thrown in and torn back out.</p>
 <div class="table-wrap"><table class="abilities">
-  <tr><th></th><th>Tier</th><th>Ability</th><th>Kind</th><th>What it does</th><th>When</th></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Backstab" title="Backstab" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_rogue.png);background-position:-0px 0;background-size:480px 32px"></span></td><td>1</td><td>Backstab</td><td>Action</td><td>Strikes the furthest enemy for 3x damage and leaves it bleeding for 4 s. Every 8 s.</td><td class="small-print">every 8 s, wind-up 0.3 s, aims at the furthest enemy</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Mark for Death" title="Mark for Death" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_rogue.png);background-position:-128px 0;background-size:480px 32px"></span></td><td>2</td><td>Mark for Death</td><td>Action</td><td>The weakest enemy takes 30% more damage for 6 s. Every 12 s.</td><td class="small-print">every 12 s, wind-up 0.2 s, aims at the weakest enemy</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Finisher" title="Finisher" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_rogue.png);background-position:-64px 0;background-size:480px 32px"></span></td><td>2</td><td>Finisher</td><td>Action</td><td>Strikes an enemy below 25% health for double damage. Every 5 s.</td><td class="small-print">every 5 s, wind-up 0.2 s, aims at the weakest enemy</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Ambush" title="Ambush" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_rogue.png);background-position:-160px 0;background-size:480px 32px"></span></td><td>3</td><td>Ambush</td><td>Passive</td><td>As a fight starts, the nearest enemy is stunned for 2 s.</td><td class="small-print">as a fight starts</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Killing Spree" title="Killing Spree" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_rogue.png);background-position:-192px 0;background-size:480px 32px"></span></td><td>4</td><td>Killing Spree</td><td>Passive</td><td>On a kill, the rogue deals 50% more damage for 5 s.</td><td class="small-print">on a kill</td></tr>
+  <tr><th></th><th>Ability</th><th>What it does</th><th>When</th></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Crossed Fangs" title="Crossed Fangs" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_rogue.png);background-position:-0px 0;background-size:128px 32px"></span></td><td>Crossed Fangs</td><td>Two quick cuts, 0.2 s apart: 1.5x damage each, and the target bleeds for 3 s, 0.5x damage a second.</td><td class="small-print">every 5 s, wind-up 0.2 s, the nearest enemy, within 1.5 tiles; known from level 1</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Fan of Knives" title="Fan of Knives" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_rogue.png);background-position:-32px 0;background-size:128px 32px"></span></td><td>Fan of Knives</td><td>A fan of knives: 1.5x damage to the nearest enemy and everyone within 2 tiles of it.</td><td class="small-print">every 8 s, wind-up 0.3 s, the nearest enemy, from anywhere</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Shadowstep" title="Shadowstep" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_rogue.png);background-position:-64px 0;background-size:128px 32px"></span></td><td>Shadowstep</td><td>The Rogue slips into shadow, untouchable for 1.5 s, then stabs the weakest enemy at 0.5 s: 4x damage.</td><td class="small-print">every 10 s, wind-up 0.3 s, the weakest enemy, from anywhere</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Red Thread" title="Red Thread" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_rogue.png);background-position:-96px 0;background-size:128px 32px"></span></td><td>Red Thread</td><td>A blade on a red thread: the target bleeds for 3 s, 1x damage a second, and at 1.5 s the blade is torn back out: 3.5x damage.</td><td class="small-print">every 9 s, wind-up 0.3 s, the nearest enemy, from anywhere</td></tr>
 </table></div>
-<h4 class="path-name" style="--path:#3e8948">Venom <span class="small-print">(spreads bleeding and weakness through packs; drawn in forest)</span></h4>
 <div class="table-wrap"><table class="abilities">
-  <tr><th></th><th>Tier</th><th>Ability</th><th>Kind</th><th>What it does</th><th>When</th></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Poisoned Blades" title="Poisoned Blades" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_rogue.png);background-position:-96px 0;background-size:480px 32px"></span></td><td>1</td><td>Poisoned Blades</td><td>Passive</td><td>Every hit leaves the enemy bleeding for 3 s.</td><td class="small-print">on a hit it lands</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Fan of Knives" title="Fan of Knives" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_rogue.png);background-position:-224px 0;background-size:480px 32px"></span></td><td>2</td><td>Fan of Knives</td><td>Action</td><td>Strikes every enemy for 0.8x damage. Every 8 s.</td><td class="small-print">every 8 s, wind-up 0.3 s, aims at itself</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Toxic Cloud" title="Toxic Cloud" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_rogue.png);background-position:-352px 0;background-size:480px 32px"></span></td><td>2</td><td>Toxic Cloud</td><td>Action</td><td>The target and the enemies beside it bleed and are weakened (30% less damage) for 4 s. Every 12 s.</td><td class="small-print">every 12 s, wind-up 0.3 s, aims at the nearest enemy</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Envenom" title="Envenom" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_rogue.png);background-position:-384px 0;background-size:480px 32px"></span></td><td>3</td><td>Envenom</td><td>Action</td><td>Strikes the nearest enemy for 2x damage through its armor and leaves it bleeding for 4 s. Every 7 s.</td><td class="small-print">every 7 s, wind-up 0.3 s, aims at the nearest enemy</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Plague" title="Plague" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_rogue.png);background-position:-416px 0;background-size:480px 32px"></span></td><td>4</td><td>Plague</td><td>Passive</td><td>On a kill, every enemy starts bleeding for 4 s.</td><td class="small-print">on a kill</td></tr>
-</table></div>
-<h4 class="path-name" style="--path:#b55088">Shadow <span class="small-print">(slows, stuns and slips away from every blow; drawn in orchid)</span></h4>
-<div class="table-wrap"><table class="abilities">
-  <tr><th></th><th>Tier</th><th>Ability</th><th>Kind</th><th>What it does</th><th>When</th></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Smoke Step" title="Smoke Step" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_rogue.png);background-position:-32px 0;background-size:480px 32px"></span></td><td>1</td><td>Smoke Step</td><td>Passive</td><td>When hit, a 25% chance to dodge half of all strikes for 3 s.</td><td class="small-print">when it is hit, 25% chance</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Caltrops" title="Caltrops" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_rogue.png);background-position:-256px 0;background-size:480px 32px"></span></td><td>2</td><td>Caltrops</td><td>Action</td><td>Every enemy strikes 50% slower for 5 s. Every 14 s.</td><td class="small-print">every 14 s, wind-up 0.2 s, aims at itself</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Dizzying Feint" title="Dizzying Feint" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_rogue.png);background-position:-288px 0;background-size:480px 32px"></span></td><td>2</td><td>Dizzying Feint</td><td>Passive</td><td>A critical hit weakens the enemy: 30% less damage for 4 s.</td><td class="small-print">on a crit it lands</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Shadowstep" title="Shadowstep" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_rogue.png);background-position:-448px 0;background-size:480px 32px"></span></td><td>3</td><td>Shadowstep</td><td>Action</td><td>Steps to the furthest enemy, strikes it for 2x damage and stuns it for 1 s. Every 10 s.</td><td class="small-print">every 10 s, wind-up 0.3 s, aims at the furthest enemy</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Vanish" title="Vanish" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_rogue.png);background-position:-320px 0;background-size:480px 32px"></span></td><td>4</td><td>Vanish</td><td>Passive</td><td>Once a fight, below 30% health: cannot be hit for 4 s, and mends.</td><td class="small-print">when it falls below 30%, once a fight</td></tr>
+  <tr><th>Ability</th><th>Augment</th><th>Needs</th><th>What it adds</th></tr>
+  <tr><td>Crossed Fangs</td><td>Third Fang</td><td>&ndash;</td><td>A third cut at 0.6 s: 2x damage.</td></tr>
+  <tr><td>Crossed Fangs</td><td>Deep Cuts</td><td>&ndash;</td><td>The target bleeds for 5 s: 0.8x damage a second.</td></tr>
+  <tr><td>Crossed Fangs</td><td>Opening</td><td>&ndash;</td><td>The target is marked for 4 s: it takes 20% more damage.</td></tr>
+  <tr><td>Crossed Fangs</td><td>Flurry</td><td>Third Fang</td><td>Four fast cuts, 0.15 s apart from 0.9 s: 1x damage each.</td></tr>
+  <tr><td>Crossed Fangs</td><td>Exposed</td><td>Opening</td><td>The target is weakened for 4 s: it deals 20% less damage.</td></tr>
+  <tr><td>Fan of Knives</td><td>More Knives</td><td>&ndash;</td><td>A second fan at 0.4 s: 1x damage within 2 tiles of the target.</td></tr>
+  <tr><td>Fan of Knives</td><td>Barbed Tips</td><td>&ndash;</td><td>Everyone within 2 tiles of the target bleeds for 4 s: 0.5x damage a second.</td></tr>
+  <tr><td>Fan of Knives</td><td>Pinning</td><td>&ndash;</td><td>Everyone within 2 tiles of the target is slowed for 4 s (strikes 40% slower).</td></tr>
+  <tr><td>Fan of Knives</td><td>Knives in the Floor</td><td>More Knives</td><td>Knives left in the floor cut three times, a second apart from 1 s: 0.6x damage within 2 tiles each time.</td></tr>
+  <tr><td>Fan of Knives</td><td>Hamstring</td><td>Pinning</td><td>Everyone within 2 tiles of the target is stunned for 1 s.</td></tr>
+  <tr><td>Shadowstep</td><td>Slip Away</td><td>&ndash;</td><td>The Rogue is nimble for 4 s: half the ordinary strikes at it miss.</td></tr>
+  <tr><td>Shadowstep</td><td>Throat Cut</td><td>&ndash;</td><td>At 0.5 s the target bleeds for 4 s: 1x damage a second.</td></tr>
+  <tr><td>Shadowstep</td><td>Cull</td><td>&ndash;</td><td>A second strike at 0.5 s: 2x damage, three times as much on a target below 30% health.</td></tr>
+  <tr><td>Shadowstep</td><td>Twist the Knife</td><td>Throat Cut</td><td>The knife turns at 1 s: 2.5x damage.</td></tr>
+  <tr><td>Shadowstep</td><td>Smoke Bomb</td><td>Slip Away</td><td>At 0.5 s everyone within 2 tiles of the target is weakened for 4 s: it deals 20% less damage.</td></tr>
+  <tr><td>Red Thread</td><td>Longer Thread</td><td>&ndash;</td><td>At 1.5 s the target bleeds again for 3 s: 1x damage a second.</td></tr>
+  <tr><td>Red Thread</td><td>Barbed</td><td>&ndash;</td><td>The thread's barbs cut three times, 0.5 s apart from 0.3 s: 1x damage each.</td></tr>
+  <tr><td>Red Thread</td><td>Snare</td><td>&ndash;</td><td>The target is slowed for 3 s (strikes 50% slower).</td></tr>
+  <tr><td>Red Thread</td><td>Rip</td><td>Barbed</td><td>A last tug at 1.8 s: 3x damage, through armor.</td></tr>
+  <tr><td>Red Thread</td><td>Tangle</td><td>Snare</td><td>Everyone within 1.5 tiles of the target is slowed for 3 s (strikes 50% slower).</td></tr>
 </table></div>
 
 <span id="mage"></span>
@@ -278,34 +249,36 @@ strikes from nowhere.</p>
 <p>The caster: the least health and no armor, but by far the biggest single hit (18 damage at
 level 1, +3 a level) from the longest reach, 7 tiles, every 2 seconds. Armor hardly touches it. A new game
 starts with one. It learns <strong>Runereader</strong> at level 4: rune stones and rune seals.</p>
-<p><strong>Pyromancer</strong> burns packs; <strong>Frostbinder</strong> slows, freezes and
-shields itself in ice; <strong>Stormcaller</strong> chains lightning from foe to foe.</p>
-<h4 class="path-name" style="--path:#f77622">Pyromancer <span class="small-print">(sets whole packs burning and drops meteors; drawn in orange)</span></h4>
+<p>The Mage lives by <strong>four abilities</strong>: it knows <strong>Star Lance</strong> from level 1, and each talent point, one a level from 2 to 24, learns one of the other three or one of their twenty <strong>augments</strong>. An augment waits until its ability is known, and two of each five wait for another augment of the same ability; 23 points learn it all. Its four are starlight: a lance at the nearest foe, a comet that falls on a pack a moment after the cast, five darts that circle in on the weakest, and a rift that slows those near it and then bursts.</p>
 <div class="table-wrap"><table class="abilities">
-  <tr><th></th><th>Tier</th><th>Ability</th><th>Kind</th><th>What it does</th><th>When</th></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Fireball" title="Fireball" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_mage.png);background-position:-0px 0;background-size:480px 32px"></span></td><td>1</td><td>Fireball</td><td>Action</td><td>Hits the target and enemies beside it for 1.2x damage and sets them burning. Every 8 s.</td><td class="small-print">every 8 s, wind-up 0.6 s, aims at the nearest enemy</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Ignite" title="Ignite" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_mage.png);background-position:-96px 0;background-size:480px 32px"></span></td><td>2</td><td>Ignite</td><td>Passive</td><td>Hits have a 50% chance to set the enemy burning for 3 s.</td><td class="small-print">on a hit it lands, 50% chance</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Wildfire" title="Wildfire" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_mage.png);background-position:-160px 0;background-size:480px 32px"></span></td><td>2</td><td>Wildfire</td><td>Passive</td><td>On a kill, every enemy starts burning for 3 s.</td><td class="small-print">on a kill</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Meteor" title="Meteor" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_mage.png);background-position:-128px 0;background-size:480px 32px"></span></td><td>3</td><td>Meteor</td><td>Action</td><td>Drops a meteor on the furthest enemy: 3x damage to it and those beside it. Every 15 s.</td><td class="small-print">every 15 s, wind-up 1 s, aims at the furthest enemy</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Inferno" title="Inferno" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_mage.png);background-position:-192px 0;background-size:480px 32px"></span></td><td>4</td><td>Inferno</td><td>Action</td><td>With two enemies or more: all burn and take 25% more damage for 5 s. Every 25 s.</td><td class="small-print">every 25 s, wind-up 0.6 s, aims at itself</td></tr>
+  <tr><th></th><th>Ability</th><th>What it does</th><th>When</th></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Star Lance" title="Star Lance" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_mage.png);background-position:-0px 0;background-size:128px 32px"></span></td><td>Star Lance</td><td>A lance of starlight strikes the nearest enemy: 1.25x damage.</td><td class="small-print">every 6 s, wind-up 0.6 s, the nearest enemy, from anywhere; known from level 1</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Comet Fall" title="Comet Fall" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_mage.png);background-position:-32px 0;background-size:128px 32px"></span></td><td>Comet Fall</td><td>A comet falls at 0.6 s: 2x damage to the nearest enemy and everyone within 2.5 tiles of it.</td><td class="small-print">every 11 s, wind-up 0.8 s, the nearest enemy, from anywhere</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Orbit Darts" title="Orbit Darts" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_mage.png);background-position:-64px 0;background-size:128px 32px"></span></td><td>Orbit Darts</td><td>Five darts of light circle in on the weakest enemy, 0.2 s apart from 0.4 s: 0.6x damage each.</td><td class="small-print">every 8 s, wind-up 0.4 s, the weakest enemy, from anywhere</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Eventide Rift" title="Eventide Rift" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_mage.png);background-position:-96px 0;background-size:128px 32px"></span></td><td>Eventide Rift</td><td>A rift opens on the nearest enemy: everyone within 2 tiles of it is slowed for 2 s (strikes 50% slower), and at 1 s it bursts: 4x damage within 2 tiles.</td><td class="small-print">every 14 s, wind-up 0.8 s, the nearest enemy, from anywhere</td></tr>
 </table></div>
-<h4 class="path-name" style="--path:#2ce8f5">Frostbinder <span class="small-print">(freezes foes in place and shields the party; drawn in cyan)</span></h4>
 <div class="table-wrap"><table class="abilities">
-  <tr><th></th><th>Tier</th><th>Ability</th><th>Kind</th><th>What it does</th><th>When</th></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Ice Lance" title="Ice Lance" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_mage.png);background-position:-224px 0;background-size:480px 32px"></span></td><td>1</td><td>Ice Lance</td><td>Action</td><td>Hits the weakest enemy for 2x damage and stuns it for 1 s. Every 9 s.</td><td class="small-print">every 9 s, wind-up 0.5 s, aims at the weakest enemy</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Frost Nova" title="Frost Nova" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_mage.png);background-position:-32px 0;background-size:480px 32px"></span></td><td>2</td><td>Frost Nova</td><td>Action</td><td>With two enemies or more, a burst around the nearest: enemies there are pushed back and slowed for 3 s. Every 12 s.</td><td class="small-print">every 12 s, wind-up 0.3 s, aims at the nearest enemy</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Frost Armor" title="Frost Armor" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_mage.png);background-position:-256px 0;background-size:480px 32px"></span></td><td>2</td><td>Frost Armor</td><td>Passive</td><td>As a fight starts, every ally gets a shield of 10% of its health for 10 s.</td><td class="small-print">as a fight starts</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Deep Freeze" title="Deep Freeze" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_mage.png);background-position:-288px 0;background-size:480px 32px"></span></td><td>3</td><td>Deep Freeze</td><td>Action</td><td>Stuns the target and enemies beside it for 2 s. Every 18 s.</td><td class="small-print">every 18 s, wind-up 0.5 s, aims at the nearest enemy</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Blizzard" title="Blizzard" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_mage.png);background-position:-320px 0;background-size:480px 32px"></span></td><td>4</td><td>Blizzard</td><td>Action</td><td>Every enemy is slowed and frostbitten, taking damage each second, for 6 s. Every 25 s.</td><td class="small-print">every 25 s, wind-up 0.8 s, aims at itself</td></tr>
-</table></div>
-<h4 class="path-name" style="--path:#b55088">Stormcaller <span class="small-print">(strikes through armor and stuns whole packs; drawn in orchid)</span></h4>
-<div class="table-wrap"><table class="abilities">
-  <tr><th></th><th>Tier</th><th>Ability</th><th>Kind</th><th>What it does</th><th>When</th></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Lightning Bolt" title="Lightning Bolt" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_mage.png);background-position:-352px 0;background-size:480px 32px"></span></td><td>1</td><td>Lightning Bolt</td><td>Action</td><td>Strikes an enemy for 2.6x damage through its armor. Every 6 s.</td><td class="small-print">every 6 s, wind-up 0.4 s, aims at the nearest enemy</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Chain Spark" title="Chain Spark" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_mage.png);background-position:-64px 0;background-size:480px 32px"></span></td><td>2</td><td>Chain Spark</td><td>Passive</td><td>A critical hit also strikes every enemy for 0.3x damage.</td><td class="small-print">on a crit it lands</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Static Field" title="Static Field" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_mage.png);background-position:-384px 0;background-size:480px 32px"></span></td><td>2</td><td>Static Field</td><td>Passive</td><td>As a fight starts, every enemy strikes 60% slower for 6 s.</td><td class="small-print">as a fight starts</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Overload" title="Overload" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_mage.png);background-position:-416px 0;background-size:480px 32px"></span></td><td>3</td><td>Overload</td><td>Passive</td><td>Every fifth strike also strikes every enemy for 0.6x damage.</td><td class="small-print">every fifth strike</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Thunderstorm" title="Thunderstorm" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_mage.png);background-position:-448px 0;background-size:480px 32px"></span></td><td>4</td><td>Thunderstorm</td><td>Action</td><td>Every enemy takes 2.5x damage and is stunned for 1 s. Every 28 s.</td><td class="small-print">every 28 s, wind-up 0.6 s, aims at itself</td></tr>
+  <tr><th>Ability</th><th>Augment</th><th>Needs</th><th>What it adds</th></tr>
+  <tr><td>Star Lance</td><td>Piercing Light</td><td>&ndash;</td><td>The light bursts on those beside the target: 1x damage within 1.5 tiles.</td></tr>
+  <tr><td>Star Lance</td><td>Lingering Glare</td><td>&ndash;</td><td>The target burns for 4 s: 0.3x damage a second.</td></tr>
+  <tr><td>Star Lance</td><td>Twin Lance</td><td>&ndash;</td><td>A second lance at 0.5 s: 1.5x damage.</td></tr>
+  <tr><td>Star Lance</td><td>Third Star</td><td>Twin Lance</td><td>A third lance at 1 s: 2x damage.</td></tr>
+  <tr><td>Star Lance</td><td>Blinding</td><td>Lingering Glare</td><td>The target is weakened for 4 s: it deals 20% less damage.</td></tr>
+  <tr><td>Comet Fall</td><td>Bigger Comets</td><td>&ndash;</td><td>The comet, and every patch of the ability, is 1 tile wider.</td></tr>
+  <tr><td>Comet Fall</td><td>Craters</td><td>&ndash;</td><td>The crater burns three times, a second apart from 1.6 s: 0.5x damage within 2.5 tiles each time.</td></tr>
+  <tr><td>Comet Fall</td><td>Impact</td><td>&ndash;</td><td>At 0.6 s everyone the comet hits is stunned for 1 s.</td></tr>
+  <tr><td>Comet Fall</td><td>Fourth Comet</td><td>Bigger Comets</td><td>Another comet falls at 1.2 s: 1.5x damage within 2.5 tiles.</td></tr>
+  <tr><td>Comet Fall</td><td>Smoulder</td><td>Craters</td><td>The crater bursts into flame at 4.6 s: 1.5x damage within 2.5 tiles.</td></tr>
+  <tr><td>Orbit Darts</td><td>Seven Stars</td><td>&ndash;</td><td>Two more darts, 0.2 s apart from 1.4 s: 0.6x damage each.</td></tr>
+  <tr><td>Orbit Darts</td><td>Scatter</td><td>&ndash;</td><td>Each of the five darts also hits those beside the target: 0.4x damage within 1.5 tiles.</td></tr>
+  <tr><td>Orbit Darts</td><td>Guiding Star</td><td>&ndash;</td><td>The target is marked for 4 s: it takes 20% more damage.</td></tr>
+  <tr><td>Orbit Darts</td><td>Supernova</td><td>Seven Stars</td><td>The darts end in a burst of light at 2 s: 2x damage within 1.5 tiles of the target.</td></tr>
+  <tr><td>Orbit Darts</td><td>Star Ward</td><td>Guiding Star</td><td>The Mage is shielded for 4 s: 20% of its health.</td></tr>
+  <tr><td>Eventide Rift</td><td>Wider Rift</td><td>&ndash;</td><td>The rift, and every patch of the ability, is 1 tile wider.</td></tr>
+  <tr><td>Eventide Rift</td><td>Drawn In</td><td>&ndash;</td><td>Everyone within 2 tiles of the target is stunned for 1 s.</td></tr>
+  <tr><td>Eventide Rift</td><td>Star Dust</td><td>&ndash;</td><td>Star dust burns where the rift was three times, a second apart from 2 s: 0.5x damage within 2 tiles each time.</td></tr>
+  <tr><td>Eventide Rift</td><td>Collapse</td><td>Drawn In</td><td>The rift collapses in a second burst at 1.5 s: 2.5x damage within 2 tiles.</td></tr>
+  <tr><td>Eventide Rift</td><td>Afterglow</td><td>Star Dust</td><td>At 1 s every ally is mighty for 4 s: 15% more damage.</td></tr>
 </table></div>
 
 <span id="cleric"></span>
@@ -330,34 +303,36 @@ shields itself in ice; <strong>Stormcaller</strong> chains lightning from foe to
 22; when nobody is hurt it strikes, weakly. Healing power does not grow with level (only Sharp Blades and
 Power raise it), so its actions carry it later on. A new game starts with one. It learns
 <strong>Mender</strong> at level 3, to tend hurt wanderers.</p>
-<p><strong>Lifebinder</strong> mends the whole party; <strong>Sunpriest</strong> smites with its
-healing power; <strong>Warden</strong> shields the weakest and stands the fallen back up.</p>
-<h4 class="path-name" style="--path:#f6757a">Lifebinder <span class="small-print">(mends and shields the party through every hurt; drawn in pink)</span></h4>
+<p>The Cleric lives by <strong>four abilities</strong>: it knows <strong>Judgment</strong> from level 1, and each talent point, one a level from 2 to 24, learns one of the other three or one of their twenty <strong>augments</strong>. An augment waits until its ability is known, and two of each five wait for another augment of the same ability; 23 points learn it all. Every number below that says <em>healing power</em> is a multiple of its healing power (22), as damage or as healing, so its abilities grow with Sharp Blades and Power, not with level. Its four are holy light: a column that strikes the nearest foe, a prayer that heals the weakest ally when one is badly hurt, holy ground that burns under a foe four times, and a burst of sunlight that hurts every enemy and heals every ally at once. While a hero is below 80% its swing heals and it holds back the abilities aimed at an enemy.</p>
 <div class="table-wrap"><table class="abilities">
-  <tr><th></th><th>Tier</th><th>Ability</th><th>Kind</th><th>What it does</th><th>When</th></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Prayer" title="Prayer" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_cleric.png);background-position:-0px 0;background-size:480px 32px"></span></td><td>1</td><td>Prayer</td><td>Action</td><td>With an ally below 80%: heals every ally by the healing power. Every 12 s.</td><td class="small-print">every 12 s, wind-up 0.5 s, aims at the weakest ally</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Renewal" title="Renewal" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_cleric.png);background-position:-96px 0;background-size:480px 32px"></span></td><td>2</td><td>Renewal</td><td>Action</td><td>The weakest hurt ally mends for 8 s. Every 6 s.</td><td class="small-print">every 6 s, wind-up 0.3 s, aims at the weakest ally</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Blessing" title="Blessing" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_cleric.png);background-position:-32px 0;background-size:480px 32px"></span></td><td>2</td><td>Blessing</td><td>Passive</td><td>As a fight starts, every ally mends for 6 s.</td><td class="small-print">as a fight starts</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Sanctuary" title="Sanctuary" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_cleric.png);background-position:-128px 0;background-size:480px 32px"></span></td><td>3</td><td>Sanctuary</td><td>Action</td><td>With an ally below 30%: shields it (30% of its health) for 6 s. Every 15 s.</td><td class="small-print">every 15 s, wind-up 0.2 s, aims at the weakest ally</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Miracle" title="Miracle" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_cleric.png);background-position:-192px 0;background-size:480px 32px"></span></td><td>4</td><td>Miracle</td><td>Action</td><td>With an ally below 25%: heals every ally for 40% of its health. Every 45 s.</td><td class="small-print">every 45 s, wind-up 0.6 s, aims at the weakest ally</td></tr>
+  <tr><th></th><th>Ability</th><th>What it does</th><th>When</th></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Judgment" title="Judgment" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_cleric.png);background-position:-0px 0;background-size:128px 32px"></span></td><td>Judgment</td><td>A column of light strikes the nearest enemy: 0.5x the healing power, as damage.</td><td class="small-print">every 7 s, wind-up 0.5 s, the nearest enemy, from anywhere; known from level 1</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Mend" title="Mend" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_cleric.png);background-position:-32px 0;background-size:128px 32px"></span></td><td>Mend</td><td>A prayer heals the weakest ally: 1.5x the healing power.</td><td class="small-print">every 6 s, wind-up 0.4 s, the weakest ally, from anywhere, only with an ally below 70%</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Consecrate" title="Consecrate" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_cleric.png);background-position:-64px 0;background-size:128px 32px"></span></td><td>Consecrate</td><td>Holy ground under the nearest enemy burns four times, a second apart from 0.5 s: 0.3x the healing power as damage within 2 tiles each time.</td><td class="small-print">every 10 s, wind-up 0.6 s, the nearest enemy, from anywhere</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Sunburst" title="Sunburst" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_cleric.png);background-position:-96px 0;background-size:128px 32px"></span></td><td>Sunburst</td><td>A burst of sunlight at 0.5 s: every enemy takes 1x the healing power as damage, and every ally is healed 0.5x it.</td><td class="small-print">every 14 s, wind-up 0.8 s, itself</td></tr>
 </table></div>
-<h4 class="path-name" style="--path:#e4a672">Sunpriest <span class="small-print">(burns and judges foes with holy light; drawn in tan)</span></h4>
 <div class="table-wrap"><table class="abilities">
-  <tr><th></th><th>Tier</th><th>Ability</th><th>Kind</th><th>What it does</th><th>When</th></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Smite" title="Smite" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_cleric.png);background-position:-64px 0;background-size:480px 32px"></span></td><td>1</td><td>Smite</td><td>Action</td><td>Strikes an enemy for 1.2x the healing power and weakens it (30% less damage) for 4 s. Every 8 s.</td><td class="small-print">every 8 s, wind-up 0.4 s, aims at the nearest enemy</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Holy Fire" title="Holy Fire" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_cleric.png);background-position:-224px 0;background-size:480px 32px"></span></td><td>2</td><td>Holy Fire</td><td>Action</td><td>Strikes an enemy for 0.9x the healing power and sets it burning for 4 s. Every 6 s.</td><td class="small-print">every 6 s, wind-up 0.4 s, aims at the nearest enemy</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Judgement" title="Judgement" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_cleric.png);background-position:-288px 0;background-size:480px 32px"></span></td><td>2</td><td>Judgement</td><td>Passive</td><td>Every strike marks the enemy: 30% more damage taken for 5 s.</td><td class="small-print">every 1th strike</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Radiance" title="Radiance" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_cleric.png);background-position:-352px 0;background-size:480px 32px"></span></td><td>3</td><td>Radiance</td><td>Action</td><td>Strikes every enemy within 2 tiles for 0.4x the healing power and mends every ally within 2 tiles for 6 s. Every 10 s.</td><td class="small-print">every 10 s, wind-up 0.4 s, aims at the nearest enemy</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Wrath" title="Wrath" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_cleric.png);background-position:-320px 0;background-size:480px 32px"></span></td><td>4</td><td>Wrath</td><td>Action</td><td>Strikes every enemy for 10x the healing power and heals every ally by the healing power. Every 10 s.</td><td class="small-print">every 10 s, wind-up 0.6 s, aims at itself</td></tr>
-</table></div>
-<h4 class="path-name" style="--path:#2ce8f5">Warden <span class="small-print">(hastens, shields and stands the fallen back up; drawn in cyan)</span></h4>
-<div class="table-wrap"><table class="abilities">
-  <tr><th></th><th>Tier</th><th>Ability</th><th>Kind</th><th>What it does</th><th>When</th></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Battle Hymn" title="Battle Hymn" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_cleric.png);background-position:-256px 0;background-size:480px 32px"></span></td><td>1</td><td>Battle Hymn</td><td>Passive</td><td>As a fight starts, every ally strikes 20% faster for 12 s.</td><td class="small-print">as a fight starts</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Guardian Angel" title="Guardian Angel" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_cleric.png);background-position:-160px 0;background-size:480px 32px"></span></td><td>2</td><td>Guardian Angel</td><td>Passive</td><td>Once a fight, when an ally dies it stands up with 40% health.</td><td class="small-print">when an ally dies, once a fight</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Aegis" title="Aegis" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_cleric.png);background-position:-384px 0;background-size:480px 32px"></span></td><td>2</td><td>Aegis</td><td>Action</td><td>Shields the weakest ally for 15% of its health for 8 s. Every 10 s.</td><td class="small-print">every 10 s, wind-up 0.3 s, aims at the weakest ally</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Hallowed Ground" title="Hallowed Ground" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_cleric.png);background-position:-416px 0;background-size:480px 32px"></span></td><td>3</td><td>Hallowed Ground</td><td>Passive</td><td>As a fight starts, the ground is blessed: every enemy deals 20% less damage for 10 s.</td><td class="small-print">as a fight starts</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Resurrection" title="Resurrection" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_cleric.png);background-position:-448px 0;background-size:480px 32px"></span></td><td>4</td><td>Resurrection</td><td>Passive</td><td>Once a fight, when an ally dies, every fallen ally stands back up with 50% health.</td><td class="small-print">when an ally dies, once a fight</td></tr>
+  <tr><th>Ability</th><th>Augment</th><th>Needs</th><th>What it adds</th></tr>
+  <tr><td>Judgment</td><td>Halo</td><td>&ndash;</td><td>Every ally mends for 3 s: 0.1x the healing power a second.</td></tr>
+  <tr><td>Judgment</td><td>Wider Light</td><td>&ndash;</td><td>The light strikes those beside the target too: 0.5x the healing power as damage within 1.5 tiles.</td></tr>
+  <tr><td>Judgment</td><td>Verdict</td><td>&ndash;</td><td>The target is weakened for 4 s: it deals 20% less damage.</td></tr>
+  <tr><td>Judgment</td><td>Second Column</td><td>Wider Light</td><td>A second column falls at 0.8 s: 0.8x the healing power as damage within 1.5 tiles.</td></tr>
+  <tr><td>Judgment</td><td>Sentence</td><td>Verdict</td><td>The target is marked for 4 s: it takes 20% more damage.</td></tr>
+  <tr><td>Mend</td><td>Second Ring</td><td>&ndash;</td><td>A second heal at 0.8 s: 0.8x the healing power.</td></tr>
+  <tr><td>Mend</td><td>Lasting Mend</td><td>&ndash;</td><td>The ally mends for 4 s after: 0.2x the healing power a second.</td></tr>
+  <tr><td>Mend</td><td>Ward</td><td>&ndash;</td><td>The ally is shielded for 4 s: 0.8x the healing power.</td></tr>
+  <tr><td>Mend</td><td>Overflow</td><td>Second Ring</td><td>At 0.8 s every ally is healed 0.4x the healing power.</td></tr>
+  <tr><td>Mend</td><td>Stand Firm</td><td>Ward</td><td>The ally is mighty for 4 s: 15% more damage.</td></tr>
+  <tr><td>Consecrate</td><td>Wider Ground</td><td>&ndash;</td><td>The holy ground, and every patch of the ability, is 1 tile wider.</td></tr>
+  <tr><td>Consecrate</td><td>Longer Rite</td><td>&ndash;</td><td>The ground burns three times more, a second apart from 4.5 s: 0.3x the healing power as damage each time.</td></tr>
+  <tr><td>Consecrate</td><td>Blessed Floor</td><td>&ndash;</td><td>Every ally mends for 4 s: 0.1x the healing power a second.</td></tr>
+  <tr><td>Consecrate</td><td>Pyre</td><td>Longer Rite</td><td>The ground ends in a great flare at 7.5 s: 1x the healing power as damage within 2 tiles.</td></tr>
+  <tr><td>Consecrate</td><td>Sanctified</td><td>Blessed Floor</td><td>Every ally is shielded for 4 s: 0.4x the healing power.</td></tr>
+  <tr><td>Sunburst</td><td>Blinding Rays</td><td>&ndash;</td><td>At 0.5 s every enemy is weakened for 4 s: it deals 20% less damage.</td></tr>
+  <tr><td>Sunburst</td><td>Warm Light</td><td>&ndash;</td><td>Every ally mends for 4 s: 0.15x the healing power a second.</td></tr>
+  <tr><td>Sunburst</td><td>Second Dawn</td><td>&ndash;</td><td>A second burst at 1.5 s: every enemy takes 0.8x the healing power as damage.</td></tr>
+  <tr><td>Sunburst</td><td>High Noon</td><td>Second Dawn</td><td>At 1.5 s every enemy is stunned for 1 s.</td></tr>
+  <tr><td>Sunburst</td><td>Rise</td><td>Warm Light</td><td>Every ally is shielded for 4 s: 0.5x the healing power.</td></tr>
 </table></div>
 
 <span id="ranger"></span>
@@ -386,13 +361,12 @@ when the party rests at camp. It shoots from the back of the line, as the Mage d
 arrows (6 tiles, a little shorter than the Mage's reach), is quicker on its feet, and learns
 <strong>Trapspotter</strong> at level 4. Its figure trails a scarf and has a small beast at its
 feet, the beast that pounces for it.</p>
-<p>The Ranger is the first class to live by <strong>four abilities</strong> instead of three paths, the
-Tinker the second, the Bard the third and the Witch Doctor the fourth; the other four, the Knight, the
-Rogue, the Mage and the Cleric, keep their paths until they move over in turn. It knows <strong>Longshot</strong> from level 1. Each
+<p>The Ranger lives by <strong>four abilities</strong>, as every class does. It knows
+<strong>Longshot</strong> from level 1. Each
 talent point, one a level from 2 to 24, learns one of the other three abilities or one of their twenty
 <strong>augments</strong>, five to an ability, each making it visibly do more. An augment waits until its
-ability is known, and two of each five wait for another augment of the same ability. There are no paths and
-no ranks: 23 points learn it all, and paragon points come one a level after 24. Its window&rsquo;s Talents
+ability is known, and two of each five wait for another augment of the same ability: 23 points learn it
+all, and paragon points come one a level after 24. Its window&rsquo;s Talents
 tab shows the four side by side, each ability&rsquo;s picture at the head of its column and its augments
 under it. Many of its effects come later or land on the floor: a patch where they will fall glows in the
 Ranger&rsquo;s colour until they have.</p>
@@ -451,7 +425,7 @@ Ranger&rsquo;s colour until they have.</p>
 once a second, but weakly: its worth is in its songs. Its swing never heals (it is a Caster, not a Healer);
 its healing power (10, under half the Cleric's) only sizes the mending and shields its songs give. It learns
 <strong>Runereader</strong> at level 4, so it can read rune stones in the Mage's place.</p>
-<p>The Bard lives by <strong>four abilities</strong>, as the Ranger and the Tinker do: it knows
+<p>The Bard lives by <strong>four abilities</strong>: it knows
 <strong>Ballad</strong> from level 1, and each talent point, one a level from 2 to 24, learns one of the
 other three or one of their twenty <strong>augments</strong>. An augment waits until its ability is known,
 and two of each five wait for another augment of the same ability; 23 points learn it all. All four strike
@@ -514,7 +488,7 @@ status has. Two songs of one kind do not add up: the stronger is kept.</p>
 caches in 100). Its price gives the Old Crypt's bones a use. It stands at the back (5 tiles) and slings nuts
 and bolts, no harder than the Mage it most often replaces; its worth is in what it builds and throws. It
 learns <strong>Lockpicker</strong> at level 3. Its figure has a small drone hovering behind it.</p>
-<p>The Tinker lives by <strong>four abilities</strong>, as the Ranger does: it knows <strong>Gadget
+<p>The Tinker lives by <strong>four abilities</strong>: it knows <strong>Gadget
 Lob</strong> from level 1, and each talent point, one a level from 2 to 24, learns one of the other three or
 one of their twenty <strong>augments</strong>. An augment waits until its ability is known, and two of each
 five wait for another augment of the same ability; 23 points learn it all. Everything it does is drawn in
@@ -580,7 +554,7 @@ must have with it: it curses, weakens and drains the enemy, and what it drains m
 that takes it in the Cleric's place can win a hard fight with no healer. Its healing power (16) sizes the
 mending and the bleeding its abilities give. It learns <strong>Mender</strong> at level 4. Nothing it does
 summons anything: no class sets down a fighter of its own.</p>
-<p>The Witch Doctor lives by <strong>four abilities</strong>, as the Ranger, the Tinker and the Bard do: it
+<p>The Witch Doctor lives by <strong>four abilities</strong>: it
 knows <strong>Hex Swarm</strong> from level 1, and each talent point, one a level from 2 to 24, learns one of
 the other three or one of their twenty <strong>augments</strong>. An augment waits until its ability is
 known, and two of each five wait for another augment of the same ability; 23 points learn it all. All four
@@ -621,7 +595,7 @@ colour until they land, as the Ranger&rsquo;s do.</p>
 
 <h3 id="paragon">Paragon</h3>
 
-<p>Once a hero has earned its fifteen talent points (level 30), every level after gives a
+<p>Once a hero has earned its 23 talent points (level 24), every level after gives a
 <strong>paragon point</strong> instead: the only place plain strength is bought. Each point adds 3% to one
 of three stats, with no limit. They are spent on the Talents tab, on the stat's medallion, or with
 <kbd>1</kbd> to <kbd>3</kbd> while that tab is the front window. Every tenth point in one stat gets a
@@ -636,7 +610,7 @@ banner (<em>Knight: Power 10, +30% damage and healing</em>).</p>
 1.5 x 1.3 = 1.95 times its damage. Quickness shortens the time between strikes: 10 points make it 1 / 1.3 of
 what it was.</p>
 <h2 id="window">The hero window</h2>
-<figure class="shot"><a href="images/talents.png"><img src="images/talents.png" alt="A Knight's hero window on its Talents tab: three panels, Guardian, Berserker and Warlord, with a banner." width="1280" height="720" loading="lazy"></a><figcaption>A Knight's hero window on the Talents tab, three panels side by side: Guardian at rank 9, Berserker and Warlord at rank 2. The banner at the top says <em>Knight: Guardian rank 9</em> and <em>Rallying Cry can be learned now</em>. (From the showcase.)</figcaption></figure>
+<figure class="shot"><a href="images/talents.png"><img src="images/talents.png" alt="A Ranger's hero window on its Talents tab: four columns, one an ability, each with its augments under it." width="1280" height="720" loading="lazy"></a><figcaption>A Ranger's hero window on the Talents tab: its four abilities side by side, each at the head of its column with its five augments under it. Split Shaft was just learned: its box is ticked and the banner says <em>Ranger learned Split Shaft</em>. Every class's tab looks the same. (From the showcase.)</figcaption></figure>
 <p>Each hero has a hero window of its own. Click a hero's frame to open its window and again to close it;
 <kbd>Tab</kbd> opens the next hero's window and brings it to the front, leaving the others open, and
 <kbd>Shift</kbd>+<kbd>Tab</kbd> closes the front one. Up to four can be open at once, and the frame of
@@ -650,38 +624,31 @@ in the right column, side by side; a third or fourth cascades from the left. Wit
 window) they cascade from the top left, each set to the right of the one before so every title shows;
 there a window is too short for a whole tree, so its tabs scroll with the mouse wheel. Every hero window
 is the same size, so the same line sits at the same height in each.</p>
-<p>The top of a hero window is always there: the portrait at twice its size, class and path in bold
-(<code>Knight, Berserker</code>), level, role, what the hero is doing (<code>Fighting Goblin</code>,
+<p>The top of a hero window is always there: the portrait at twice its size, the class in bold
+(<code>Knight</code>), level, role, what the hero is doing (<code>Fighting Goblin</code>,
 <code>Healing Knight</code>, <code>Resting</code>, <code>Down</code>), and health and XP as bars with their
 numbers. Under it are three tabs; <kbd>Q</kbd> and <kbd>E</kbd> change the front window's tab.</p>
 <h3>Stats</h3>
 <p>Health, Damage, Armor, Attack speed, Crit chance, Range and, for a hero with healing power, Healing,
 each on its own line with what raises it beside it in green (<code>Damage 14   +15% Sharp Blades, +6% Power</code>).</p>
 <h3>Talents</h3>
-<p>The hero's three paths as three panels side by side. At the top, the unspent points in big letters
-(<code>2 points to spend</code>), the level that brings the next (<code>Next point at level 6</code>) or
-<code>All 15 learned</code>, and <code>Reset</code> with its price.</p>
+<p>The hero's four abilities as four columns side by side, in its class's order. At the top, the unspent
+points in big letters (<code>2 points to spend</code>), the level that brings the next (<code>Next point
+at level 6</code>) or <code>All 23 learned</code>, and <code>Reset</code> with its price.</p>
 <ul>
-  <li>Each panel has its path's <strong>banner</strong> on top: its name in its own colour, one line on what
-  a hero on it becomes (<em>Guardian: holds the line and keeps the party standing</em>), its rank
-  (<code>Rank 3</code>, <code>Rank 10, top</code>), and a bar filling toward the next rank (point at it:
-  <code>Guardian rank 3: 6 of 28 XP to rank 4</code>).</li>
-  <li>Under it the path's five nodes in four rows, joined by arrows; the capstone has its name in bold and
-  a wider ring. A square frame is an action, one with cut corners a passive. A taken node has a gold frame
-  and the line into it lit; one that can be taken now has a yellow frame that pulses; one its path's rank
-  still holds shut has a small padlock tag with the rank that opens it.</li>
-  <li>Point at any node for its card: picture, name, <code>Action, every 8 s</code> or <code>Passive</code>,
-  the whole description, and how it stands (<code>Click to learn</code>, <code>Learned</code>,
-  <code>Take Taunt first</code>, <code>Rank 5 in Guardian opens this (now rank 3)</code>, <code>No points:
-  the next comes at level 12</code>). A strip under the tree shows one node in full without pointing, with
-  a <code>Learn</code> button when it can be taken.</li>
-  <li>Click a glowing node, or <code>Learn</code>, to take it: the node bursts, the line into it lights and a
-  banner drops in (<em>Knight learned Taunt</em>). A rank that opens a tier, or the top rank, drops a banner
-  (<em>Knight: Guardian rank 5</em>); learning a capstone lights its path from the top down with a bigger
-  banner (<em>Knight masters Guardian</em>). A reset asks at its price.</li>
-  <li>Once the hero has paragon points, three <strong>medallions</strong> sit under the tree, one per stat,
-  with its rank on it and its total under it (<code>+6% damage and healing</code>); a click spends a point.
-  Scroll down to reach them.</li>
+  <li>Each column's head is the ability: its picture, its name and a line under it, <code>Known</code> for
+  the first and any learned, <code>Learn: 1 point</code> for one not yet.</li>
+  <li>Under it the ability's five augments, one a row. An augment that needs another stands under it, a
+  step to the right, joined to it by a line, so a column reads as a small tree from the top down. Each
+  shows how it stands: learned, open (pulsing while the hero has a point), or still shut.</li>
+  <li>Point at any node for its card: its name, the whole description and how it stands; a shut augment
+  says what it needs.</li>
+  <li>Click an open node while the hero has a point and the top row asks <code>Learn Skyfall?</code>,
+  answered <code>Learn</code> or <code>Not yet</code>. Learning drops a banner (<em>Knight learned
+  Skyfall</em>) with the first sentence of what it does. A reset asks at its price.</li>
+  <li>Once the hero has paragon points, three <strong>medallions</strong> sit under the columns, one per
+  stat, with its rank on it and its total under it (<code>+6% damage and healing</code>); a click spends a
+  point. Scroll down to reach them.</li>
 </ul>
 <h3>Skills</h3>
 <p>The class's microskills as cards: learned ones bright, with what they do and the quests and gates they
@@ -707,7 +674,7 @@ price in gold and a resource from one area:</p>
   <tr><td><strong>Witch Doctor</strong></td><td>Witch Doctor's Mask</td><td>2 in 100</td><td>1200 gold and 25 Embers</td><td>Ember Deep</td></tr>
 </table></div>
 <p>Pay it with <em>Recruit</em> in the Camp window's Heroes tab and the hero joins at the level of the lowest
-hero going down, every talent point unspent and every path at rank 0. A new hero joins the
+hero going down, every talent point unspent. A new hero joins the
 <strong>bench</strong>: it waits at camp, earns no XP and does no quests, but its talents and paragon points
 can be planned in its own window.</p>
 <h3>Choosing the four, and swaps</h3>
@@ -720,9 +687,9 @@ lit card again, on another card of its own group, or <kbd>Esc</kbd> drops the ch
 <h3>The Heroes tab at camp</h3>
 <figure class="shot"><a href="images/camp.png"><img src="images/camp.png" alt="The Camp window's Heroes tab: four heroes going down with Swap buttons, nobody at camp yet." width="1280" height="720" loading="lazy"></a><figcaption>The Camp window's Heroes tab in a new game: the four <em>Going down</em> with their Swap buttons, <em>No one at Camp. Recruit below.</em>, and <em>Waiting at Camp</em> saying how many heroes are still out there. (From the showcase.)</figcaption></figure>
 <p><em>Going down</em> shows the four who fight, in their marching order, and <em>At Camp</em> the benched
-heroes (<em>No one at Camp. Recruit below.</em> while there are none). A card shows the portrait, class and
-path in bold (<em>Knight, Guardian</em>), level, and a <em>Swap</em> button; rest the mouse on one for its
-unspent points and the rank of each path, click the portrait for the hero's window. Under the groups,
+heroes (<em>No one at Camp. Recruit below.</em> while there are none). A card shows the portrait, the class
+in bold (<em>Knight</em>), level, and a <em>Swap</em> button; rest the mouse on one for its level and unspent
+points, click the portrait for the hero's window. Under the groups,
 <em>Waiting at Camp</em> has a card for each hero whose artifact was found: portrait and name, the
 artifact's picture and name, <em>Arrives at level 12</em>, its request with the resource's icon, and a
 <em>Recruit</em> button, greyed while the party is short (<em>Needs 120 more gold</em>). Last, while some
@@ -735,9 +702,9 @@ in the line with a puff and says a line over its head (<em>Reporting in!</em>, <
 fire with the others. The hero frames, the hero windows and the tally follow at once, and the journal says
 it: <em>Found a Ranger's Whistle: a Ranger waits at Camp</em>, <em>The Ranger joins the colony</em>,
 <em>The Ranger goes down in the Knight's place</em>.</p>
-<div class="note"><p><strong>Not built yet</strong> <span class="tag planned">Planned</span>: the other four
-classes moving over to four abilities; the Deepglow look of the Ranger's four; more classes beyond these
-eight.</p></div>
+<div class="note"><p><strong>Not built yet</strong> <span class="tag planned">Planned</span>: the Deepglow
+look of every class's four abilities (today they borrow the drawings the game already had); more classes
+beyond these eight.</p></div>
 
 <aside class="built-by"><h2 class="small" id="built-by">Built by these specs</h2>
   <p>Each landed on <code>dev</code> as one pull request; the spec says what was asked and its "As built" what was made. The board is <code>specs/README.md</code>.</p>
@@ -769,6 +736,9 @@ eight.</p></div>
     <li>134 Blinking eyes, the Tinker's drone and its lamp</li>
     <li>135 Each class's idle sparks</li>
     <li>136 The Tinker moves over</li>
+    <li>137 The Witch Doctor moves over</li>
+    <li>138 The Bard moves over</li>
+    <li>139 The starters move over</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="combat.html">&larr; Combat</a><a href="levels.html">Levels and skills &rarr;</a></nav>

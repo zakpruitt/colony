@@ -227,7 +227,7 @@ func _resource(tick: int, monster: int) -> Array[SimEvent]:
 
 func _spell(tick: int, monster: int) -> Array[SimEvent]:
 	var spell := SimEvent.new(SimEvent.Kind.ABILITY_USED, tick, MAGE, monster)
-	spell.ability_id = &"frost_nova"
+	spell.ability_id = &"fan_of_knives"  # a kind drawn as it is used
 	return [spell]
 
 

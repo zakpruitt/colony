@@ -68,9 +68,9 @@ const FRAMES_PER_TICK: int = 6
 ## watched for after it is made ready.
 const TOUGHER: int = 200
 const WATCH_TICKS: int = 60
-## How many times its health each monster of R4's fight has: the party at level 30 would end it
-## at once.
-const FIGHT_TOUGHER: int = 10
+## How many times its health each monster of R4's fight has: so many that none falls (cutting off
+## a repeat aimed at it) before the fight's 90-second limit ends it.
+const FIGHT_TOUGHER: int = 1000
 ## The play R4 watches the Bard with every node for.
 const PLAYED_MINUTES: int = 30
 
@@ -655,10 +655,10 @@ func test_r5_the_tune_keeps_to_its_share() -> void:
 		most = maxi(most, spells.particles(tune).size())
 		if beat == 0:  # a Mage casts in the same second
 			var cast := SimEvent.new(SimEvent.Kind.ABILITY_USED, sim.tick, mage_id, foe.id)
-			cast.ability_id = &"fireball"
+			cast.ability_id = &"star_lance"
 			main.world.sim_event.emit(cast)
-			var fire: StringName = SpellEffects.KINDS.get(&"fireball", &"")
-			assert_false(spells.particles(fire).is_empty(), "the Mage's fireball draws")
+			var fire: StringName = SpellEffects.KINDS.get(&"star_lance", &"")
+			assert_false(spells.particles(fire).is_empty(), "the Mage's lance draws")
 	assert_lt(most, FxPool.SPELL / 3, "the tune keeps under a third of the spell budget")
 
 
@@ -771,7 +771,6 @@ func test_r7_the_words_say_nodes_not_paths() -> void:
 	# The showcase's moment: the Bard stands in, every node taken, and the Mage is back after.
 	var moment_class: StringName = Showcase.CLASS_MOMENTS.get(&"bard_actions", &"")
 	assert_eq(moment_class, BARD, "the Bard's moment")
-	assert_false(Showcase.CLASS_PATHS.has(BARD), "on no path")
 	var showcase: Showcase = _showcase_through([&"bard_actions"], BARD)
 	var stood_down: Hero = showcase._moments._classes._stood_down
 	assert_eq(showcase.moment(), &"ranger_actions", "the Ranger's moment next")

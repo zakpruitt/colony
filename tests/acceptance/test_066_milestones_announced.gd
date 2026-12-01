@@ -91,6 +91,15 @@ func _headlines(main: Main, seconds: float = 8.0) -> Array[String]:
 	return shown
 
 
+## [param headlines] without those of an artifact found ([code]Found a Ranger's Whistle[/code]).
+func _not_finds(headlines: Array[String]) -> Array[String]:
+	var kept: Array[String] = []
+	for headline: String in headlines:
+		if not headline.begins_with("Found a"):
+			kept.append(headline)
+	return kept
+
+
 ## An event of [param kind] stamped [param ticks_ago] ticks before now, sent as the world sends.
 func _emit_old(
 	main: Main, kind: SimEvent.Kind, source: int, target: int, amount: int, ticks_ago: int
@@ -201,7 +210,8 @@ func test_r1_a_guardian_beaten() -> void:
 			assert_eq(shown.x / sprite.get_width(), shown.y / sprite.get_height(), "even")
 			assert_eq(fmod(shown.x, sprite.get_width()), 0.0, "%s: whole" % guardian)
 	var seen: Array[String] = _headlines(main)
-	assert_eq(seen, ["Slime King is beaten"] as Array[String], "one banner, not two")
+	# What a cache found on the way down is told too: only the guardian's banners count here.
+	assert_eq(_not_finds(seen), ["Slime King is beaten"] as Array[String], "one banner, not two")
 
 	# A guardian that opens nothing: the stage it held is behind the party.
 	var again: Main = _start()
@@ -210,7 +220,8 @@ func test_r1_a_guardian_beaten() -> void:
 	_frame(again)
 	assert_eq(again.ui.moment.shown_headline(), "Slime King is beaten", "a banner again")
 	assert_eq(again.ui.moment.banner_line.text, "Mossy Hollow 10 is behind you", "the stage")
-	assert_eq(_headlines(again), ["Slime King is beaten"] as Array[String], "and only it")
+	var told: Array[String] = _not_finds(_headlines(again))
+	assert_eq(told, ["Slime King is beaten"] as Array[String], "and only it")
 
 
 # --- R2 ------------------------------------------------------------------------
@@ -292,12 +303,17 @@ func test_r4_a_talent_point() -> void:
 	var main: Main = _start()
 	var knight: Hero = main.simulation.party.heroes[0]
 	var frame: HeroFrameView = _frame_of(main, knight.id)
+	# Every level from 2 to 24 pays a talent point; one past it pays a paragon point instead.
+	var rogue: Hero = main.simulation.party.heroes[1]
+	var rogue_frame: HeroFrameView = _frame_of(main, rogue.id)
+	_set_level(rogue, AbilityTree.last_paying_level())
+	_frame(main)
+	_earn_level(main, rogue, AbilityTree.last_paying_level() + 1)
+	_frame(main)
+	assert_eq(rogue_frame.tag_pulse, 0.0, "a level without a point pulses nothing")
 	_set_level(knight, 4)
 	_frame(main)
-	_earn_level(main, knight, 5)  # no point at level 5
-	_frame(main)
-	assert_eq(frame.tag_pulse, 0.0, "a level without a point pulses nothing")
-	_earn_level(main, knight, 6)
+	_earn_level(main, knight, 5)
 	_frame(main)
 	assert_true(frame.marker.visible, "the tag shows the point")
 	assert_gt(frame.tag_pulse, 0.0, "and pulses")

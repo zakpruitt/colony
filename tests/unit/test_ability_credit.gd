@@ -1,5 +1,6 @@
 extends ColonyTest
 ## AbilityCredit (spec 056): what each blow and heal was, from the events alone and in their order.
+## Its examples are abilities no class has now, built in the test ([StandInAbilities]).
 
 const KNIGHT: int = 1
 const MAGE: int = 3
@@ -7,7 +8,21 @@ const CLERIC: int = 4
 const FOE: int = Expedition.FIRST_MONSTER_ID + 1
 const OTHER_FOE: int = Expedition.FIRST_MONSTER_ID + 2
 
+## Abilities no class has, built for these tests ([StandInAbilities]).
+const STAND_INS: Array[StringName] = [
+	&"meteor", &"ignite", &"wildfire", &"prayer", &"shield_bash", &"whirlwind", &"reckless_swing"
+]
+
 var _credit: AbilityCredit
+
+
+func before_all() -> void:
+	StandInAbilities.install(STAND_INS)
+
+
+func after_all() -> void:
+	StandInAbilities.remove(STAND_INS)
+	super()
 
 
 func before_each() -> void:

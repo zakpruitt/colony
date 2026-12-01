@@ -2,14 +2,25 @@ extends "res://tests/unit/ability_kit_test_base.gd"
 ## Acceptance tests for specs/115-summoned-allies-in-the-simulation/spec.md, one per requirement.
 ## The fighters, abilities and helpers they build with are in tests/unit/ability_kit_test_base.gd;
 ## the summons are a hawk (moves, strikes from 4 tiles, 8 s), a turret (never moves, range 5,
-## 12 s, cap 2) and a totem (never moves, heals, with Battle Hymn as its ability).
+## 12 s, cap 2) and a totem (never moves, heals, with Battle Hymn as its ability). Battle Hymn and
+## Guardian Angel are abilities no class has now, built for these tests ([StandInAbilities]).
 
 const T050: Script = preload("res://tests/acceptance/test_050_abilities_in_combat.gd")
 const T100: Script = preload("res://tests/acceptance/test_100_rooms_shaped_like_caves.gd")
 const FIRST: int = Battle.FIRST_SUMMON_ID
+const STAND_INS: Array[StringName] = [&"battle_hymn", &"guardian_angel"]
 
 ## Abilities a test put into Content for a while, taken out after it.
 var _added: Array[StringName] = []
+
+
+func before_all() -> void:
+	StandInAbilities.install(STAND_INS)
+
+
+func after_all() -> void:
+	StandInAbilities.remove(STAND_INS)
+	super()
 
 
 func after_each() -> void:
@@ -598,25 +609,6 @@ func test_r5_who_wins_and_credit() -> void:
 	assert_eq(healer.uses.keys(), [&"raise_totem"], "not the totem's hymn")
 	var sung: int = credited.combatant(FIRST + 1).uses.get(&"battle_hymn", 0)
 	assert_eq(sung, 1, "the totem's own")
-
-	# Path XP: the cleric's summoning ability counts, its totem's Battle Hymn does not.
-	var sim := Simulation.new(SEED)
-	var cleric: Hero = sim.party.heroes[3]
-	assert_eq(cleric.class_id, &"cleric")
-	raise(cleric, 4)
-	cleric.set_talents([&"battle_hymn"] as Array[StringName])
-	var fighter: Combatant = cleric.combatant()
-	fighter.abilities.assign([_summoning(&"prayer", _totem())])
-	var monsters: Array[Combatant] = [_dummy(101)]
-	var heroes: Array[Combatant] = [fighter]
-	var fought := Battle.new(heroes, monsters, 0.0, 14.0, true, SimRng.new(SEED))
-	events = _run(fought, 5)
-	assert_eq(_used(events, &"battle_hymn").size(), 1, "the totem sang")
-	PathTraining.after_win(sim.expedition, fought)
-	var xp: Array[int] = []
-	for path: int in TalentTreeDef.PATH_COUNT:
-		xp.append(cleric.ranks.xp(path))
-	assert_eq(xp, [1, 0, 1] as Array[int], "a use of the summoning; the hymn held, not used")
 
 	# In an expedition: a monster the hawk kills rewards the party as a hero's kill would.
 	var run := Simulation.new(SEED)

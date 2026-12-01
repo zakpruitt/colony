@@ -110,7 +110,8 @@ func _dive() -> AbilityDef:
 
 
 ## A main scene in a fight whose monsters last (and, unless [param harmless] is false, barely
-## hurt), the world settled on it; its events are heard into [member _heard] from then on.
+## hurt) and whose heroes hold no ability of their own, the world settled on it; its events are
+## heard into [member _heard] from then on.
 func _summon_fight(harmless: bool = true) -> Main:
 	var main: Main = _main(ROOM_LARGE)
 	var sim: Simulation = main.simulation
@@ -123,6 +124,9 @@ func _summon_fight(harmless: bool = true) -> Main:
 		monster.health = monster.max_health
 		if harmless:
 			monster.damage = 1
+	# The party's own first abilities would move it about: only the summons a test gives act.
+	for hero: Combatant in sim.expedition.battle.heroes:
+		hero.abilities.clear()
 	_frame(main, 0)
 	_frame(main, 0)
 	assert_false(main.world.catching_up(), "the world has caught up with the fight")

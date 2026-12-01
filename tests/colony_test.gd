@@ -26,10 +26,11 @@ const LIMIT_TICKS_3_MIN: int = 1800
 const LIMIT_TICKS_90_S: int = 900
 ## How long a headless run may take to beat the Slime King.
 const KING_LIMIT_MINUTES: float = 60.0
-## The fight each path must win and the bare party loses: Old Crypt's guardian at its own
-## level, against a party of [constant PATH_PARTY_LEVEL], on [constant PATH_SEEDS] battle seeds.
+## The fight a hero's spent nodes must win and the bare party loses: Old Crypt's guardian at
+## level [constant PATH_FIGHT_LEVEL], against a party of [constant PATH_PARTY_LEVEL], on
+## [constant PATH_SEEDS] battle seeds.
 const PATH_FIGHT: StringName = &"bone_lord"
-const PATH_FIGHT_LEVEL: int = 15
+const PATH_FIGHT_LEVEL: int = 16
 const PATH_PARTY_LEVEL: int = 14
 const PATH_SEEDS: int = 5
 ## The Mage's place in a new party's four (formation order), where a stand-in goes, and the
@@ -189,26 +190,9 @@ static func before_guardian(
 	return shaft
 
 
-## Spends [param hero]'s talent points on its tree's first path, then its second, then its third, in
-## order, giving each path the XP its deepest node held needs.
+## Spends every talent point of [param hero]'s level as [TalentSpender] would.
 static func _spend_talents(hero: Hero) -> void:
-	var tree: TalentTreeDef = Content.talent_tree(hero.class_id)
-	var order: Array[StringName] = tree.path(0).nodes.duplicate()
-	order.append_array(tree.path(1).nodes)
-	order.append_array(tree.path(2).nodes)
-	var taken: Array[StringName] = order.slice(0, TalentRules.talent_points_at(hero.level))
-	hero.set_talents(taken)
-	for node: StringName in taken:
-		give_rank(hero, node)
-
-
-## Gives [param hero]'s path of [param node] the XP the node's tier needs, if it has less.
-static func give_rank(hero: Hero, node: StringName) -> void:
-	var tree: TalentTreeDef = Content.talent_tree(hero.class_id)
-	var needed: int = tree.rank_needed(node)
-	var path: int = tree.path_of(node)
-	if needed > 0 and hero.ranks.rank(path, tree) < needed:
-		hero.ranks.set_xp(path, tree.rank_xp[needed - 1])
+	hero.set_talents(_spent_nodes(hero))
 
 
 # --- Talents worth having (specs 051 and 109) ---------------------------------
@@ -233,7 +217,8 @@ func _until_king(seed_value: int, spending: bool) -> Array[float]:
 	return [-1.0, float(wipes)] as Array[float]
 
 
-## Checks that spending reaches the first Slime King win sooner, with fewer wipes, on seeds 1 to 5.
+## Checks that spending reaches the first Slime King win sooner, on seeds 1 to 5, never with more
+## wipes, and with fewer whenever the party without talents wipes at all.
 func _check_king_sooner() -> void:
 	var report: PackedStringArray = []
 	for seed_value: int in range(1, 6):
@@ -246,14 +231,15 @@ func _check_king_sooner() -> void:
 		report.append(line)
 		assert_gt(spent[0], 0.0, "with talents the King falls, " + line)
 		assert_true(plain[0] < 0.0 or spent[0] < plain[0], "sooner, " + line)
-		assert_lt(spent[1], plain[1], "with fewer wipes, " + line)
+		# A new party fights with each hero's first ability and may not wipe at all.
+		assert_lte(spent[1], plain[1], "with no more wipes, " + line)
+		assert_true(plain[1] == 0 or spent[1] < plain[1], "with fewer wipes, " + line)
 	gut.p("\n".join(report))
 
 
 ## Wins out of [constant PATH_SEEDS] against [constant PATH_FIGHT], with [param class_id]'s hero
-## holding the five nodes of path [param path] and nothing else (no one, if [param class_id] is
-## empty; a class of four abilities, whatever [param path], the nodes [TalentSpender] takes with
-## the points of [constant PATH_PARTY_LEVEL]). With
+## holding the nodes [TalentSpender] takes with the points of [constant PATH_PARTY_LEVEL] and
+## nothing else (no one, if [param class_id] is empty; [param path] is not read). With
 ## [param standing] a hero of that class stands in place [param place].
 func _path_wins(
 	class_id: StringName, path: int, standing: StringName = &"", place: int = MAGE_PLACE
@@ -263,7 +249,7 @@ func _path_wins(
 
 ## As [method _path_wins], the seconds each win took, in seed order.
 func _path_win_seconds(
-	class_id: StringName, path: int, standing: StringName = &"", place: int = MAGE_PLACE
+	class_id: StringName, _path: int, standing: StringName = &"", place: int = MAGE_PLACE
 ) -> Array[float]:
 	var wins: Array[float] = []
 	for seed_value: int in PATH_SEEDS:
@@ -274,8 +260,7 @@ func _path_win_seconds(
 		for hero: Hero in party.heroes:
 			raise(hero, PATH_PARTY_LEVEL)
 			if hero.class_id == class_id:
-				var tree: TalentTreeDef = Content.talent_tree(class_id)
-				hero.set_talents(tree.path(path).nodes if tree != null else _spent_nodes(hero))
+				hero.set_talents(_spent_nodes(hero))
 			heroes.append(hero.combatant())
 		var def: MonsterDef = Content.monster(PATH_FIGHT)
 		var monsters: Array[Combatant] = [Combatant.from_monster(def, PATH_FIGHT_LEVEL, 100)]
@@ -300,21 +285,6 @@ static func _spent_nodes(hero: Hero) -> Array[StringName]:
 	return taken
 
 
-## Checks that each path of [param class_id] wins most of a fight its bare party never wins; with
-## [param standing], that class's hero stands in place [param place] throughout.
-func _check_paths_win(
-	class_id: StringName, standing: StringName = &"", place: int = MAGE_PLACE
-) -> void:
-	var bare: int = _path_wins(&"", -1, standing, place)
-	assert_eq(bare, 0, "the bare party never beats the %s in 90 s" % PATH_FIGHT)
-	var tree: TalentTreeDef = Content.talent_tree(class_id)
-	for path: int in tree.paths.size():
-		var name_text: String = tree.path(path).display_name
-		var wins: int = _path_wins(class_id, path, standing, place)
-		gut.p("%s %s: %d of %d" % [class_id, name_text, wins, PATH_SEEDS])
-		assert_gte(wins, 3, "%s wins it %d times of %d" % [name_text, wins, PATH_SEEDS])
-
-
 ## Puts a hero of [param class_id] in place [param place] of [param party]'s four, in the place
 ## of the hero standing there: with that hero's id and the party's camp upgrades, at level 1.
 ## Returns it.
@@ -328,16 +298,9 @@ static func stand_in(party: Party, class_id: StringName, place: int) -> Hero:
 # --- Every ability seen (specs 109 and 117) -------------------------------------
 
 
-## Every node of [param class_id]'s tree, path by path, each in its order; for a class that lists
-## four abilities, every node of [AbilityTree].
+## Every node of [param class_id], as [method AbilityTree.nodes] lists them.
 static func _every_node(class_id: StringName) -> Array[StringName]:
-	var def: HeroClassDef = Content.hero_class(class_id)
-	if not def.abilities.is_empty():
-		return AbilityTree.nodes(def)
-	var all: Array[StringName] = []
-	for path: SkillPathDef in _tree(class_id).paths:
-		all.append_array(path.nodes)
-	return all
+	return AbilityTree.nodes(Content.hero_class(class_id))
 
 
 ## The ids of the hero classes that still have three paths.
@@ -452,8 +415,8 @@ func _full_party(standing: StringName = &"", place: int = MAGE_PLACE) -> Simulat
 
 ## Puts a class that can be recruited among the classes the data has, until the test ends: a copy
 ## of the Knight under the id [constant RECRUIT_CLASS], its artifact the Test Whistle at chance
-## 0.12, priced 300 gold and 40 glowcaps, looking like the Knight, with a copy of the Knight's
-## talent tree. Until the test ends it is the only class to find: the data's own recruited
+## 0.12, priced 300 gold and 40 glowcaps, looking like the Knight, with copies of the Knight's
+## four abilities. Until the test ends it is the only class to find: the data's own recruited
 ## classes are taken out. Returns its id.
 func add_recruit_class() -> StringName:
 	if _recruit_added:
@@ -472,21 +435,27 @@ func add_recruit_class() -> StringName:
 	def.recruit_resource = &"glowcaps"
 	def.recruit_resource_count = 40
 	def.looks_like = &"knight"
-	var tree: TalentTreeDef = Content.talent_tree(&"knight").duplicate() as TalentTreeDef
-	tree.class_id = RECRUIT_CLASS
+	# A class's abilities are its own: the recruit fights with copies of the Knight's.
+	var own: Array[StringName] = []
+	for id: StringName in def.abilities:
+		var copy: AbilityDef = Content.ability(id).duplicate() as AbilityDef
+		copy.id = StringName("%s_%s" % [RECRUIT_CLASS, id])
+		_put_content(Content.Kind.ABILITIES, copy.id, copy)
+		own.append(copy.id)
+	def.abilities = own
 	_put_content(Content.Kind.HEROES, RECRUIT_CLASS, def)
-	_put_content(Content.Kind.TALENTS, RECRUIT_CLASS, tree)
 	_recruit_added = true
 	return RECRUIT_CLASS
 
 
-## Takes [constant RECRUIT_CLASS] and its tree out of the data again, if a test put them in.
+## Takes [constant RECRUIT_CLASS] out of the data again, if a test put it in.
 func _remove_recruit_class() -> void:
 	if not _recruit_added:
 		return
 	_recruit_added = false
+	for id: StringName in Content.hero_class(RECRUIT_CLASS).abilities:
+		_put_content(Content.Kind.ABILITIES, id, null)
 	_put_content(Content.Kind.HEROES, RECRUIT_CLASS, null)
-	_put_content(Content.Kind.TALENTS, RECRUIT_CLASS, null)
 
 
 ## Puts back the classes [method add_recruit_class] took out of the data.
@@ -804,30 +773,25 @@ func _check_layout_kept(
 	assert_gt(spells.particles(kind).size(), before, "%s: in a fight begun with more" % what)
 
 
-## The help's line reads true for every class of four abilities without naming one, within its
-## five lines of 100 characters; the starting heroes, and only they, still have paths.
+## The help's line about abilities reads true for every hero, naming no class, within its five
+## lines of 100 characters; no line says paths or tiers, and no class has paths.
 func _check_help_line() -> void:
 	assert_lte(HelpPanel.IDEA.size(), 5, "five lines at most")
 	var four: bool = false
-	var paths: bool = false
 	for idea: String in HelpPanel.IDEA:
 		var lower: String = idea.to_lower()
-		paths = paths or lower.begins_with("the starting heroes have three")
+		for word: String in ["path", "tier"]:
+			assert_false(lower.contains(word), "no %s: '%s'" % [word, idea])
 		if lower.contains("four abilities"):
-			var all: bool = true
-			for word: String in ["augments", "points"]:
-				all = all and lower.contains(word)
-			for class_id: StringName in tree_class_ids():
-				var named: String = Content.hero_class(class_id).display_name.to_lower()
-				all = all and not lower.contains(named)
+			var all: bool = lower.contains("augments") and lower.contains("points")
+			for class_id: StringName in Content.hero_class_ids():
+				all = (
+					all and not lower.contains(Content.hero_class(class_id).display_name.to_lower())
+				)
 			four = four or all
 		assert_lte(idea.length(), 100, "'%s' within 100 characters" % idea)
-	var starting: Array[StringName] = Party.STARTING_CLASSES.duplicate()
-	starting.sort()
-	var with_paths: Array[StringName] = path_class_ids()
-	with_paths.sort()
-	assert_eq(with_paths, starting, "the starting heroes are the ones with paths")
-	assert_true(paths, "three paths for the starting heroes")
+	assert_eq(path_class_ids(), [] as Array[StringName], "no class has paths")
+	assert_eq(tree_class_ids(), Content.hero_class_ids(), "every class has four abilities")
 	assert_true(four, "four abilities, augments and points, naming no class")
 
 
@@ -923,7 +887,7 @@ func _check_repeats(
 ## Plays hero [param hero_id]'s use of [param ability_id], as its fighter holds it in the fight
 ## going on, on that fight's first monster moved 10 tiles off, then each later landing of each of
 ## its effects at the time its data gives, in frames of the world at its speed now; Mage
-## [param mage_id] casts Fireball halfway through, and that is checked to draw. Returns the most
+## [param mage_id] casts Star Lance halfway through, and that is checked to draw. Returns the most
 ## spell particles of [param kinds] standing at once.
 func _most_of_a_laying(
 	main: Main, hero_id: int, mage_id: int, ability_id: StringName, kinds: Array[StringName]
@@ -961,11 +925,11 @@ func _most_of_a_laying(
 		most = maxi(most, _spell_count(spells, kinds))
 		if n == landings.size() / 2:
 			var cast := SimEvent.new(SimEvent.Kind.ABILITY_USED, sim.tick, mage_id, foe.id)
-			cast.ability_id = &"fireball"
+			cast.ability_id = &"star_lance"
 			main.world.sim_event.emit(cast)
-			var fire: StringName = SpellEffects.KINDS.get(&"fireball", &"")
+			var lance: StringName = SpellEffects.KINDS.get(&"star_lance", &"")
 			var what: String = "%s at %dx" % [ability_id, main.world.speed]
-			assert_false(spells.particles(fire).is_empty(), "%s: the Mage's fireball draws" % what)
+			assert_false(spells.particles(lance).is_empty(), "%s: the Mage's lance draws" % what)
 	return most
 
 

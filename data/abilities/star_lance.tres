@@ -1,0 +1,100 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 0
+does = 0
+multiplier = 1.25
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 1
+radius = 1.5
+does = 0
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"piercing_light"
+display_name = "Piercing Light"
+description = "The light bursts on those beside the target."
+adds = Array[ExtResource("2")]([SubResource("effect_2")])
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 0
+does = 4
+scale = 0
+status = 3
+seconds = 4.0
+amount = 0.3
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"lingering_glare"
+display_name = "Lingering Glare"
+description = "The target keeps burning for a while."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 0
+does = 0
+multiplier = 1.5
+delay = 0.5
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"twin_lance"
+display_name = "Twin Lance"
+description = "A second lance follows."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 0
+does = 0
+multiplier = 2.0
+delay = 1.0
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"third_star"
+display_name = "Third Star"
+description = "A third lance follows the second."
+needs = &"twin_lance"
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 0
+does = 4
+status = 9
+seconds = 4.0
+amount = 0.8
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"blinding"
+display_name = "Blinding"
+description = "The glare leaves the target hitting softer."
+needs = &"lingering_glare"
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[resource]
+script = ExtResource("1")
+id = &"star_lance"
+display_name = "Star Lance"
+description = "A lance of starlight strikes the nearest enemy."
+move = &"cast"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 6.0
+windup = 0.6
+ready_at_start = true
+aim = 0
+anywhere = true

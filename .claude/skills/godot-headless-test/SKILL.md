@@ -114,6 +114,19 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
 - A change to the default game (tuning, timing) breaks every recorded hash at once, and they are in several
   files with different intervals (016 and 022 every 1500 ticks, 035 every 600, and others since). `grep -rn
   RECORDED_HASHES tests/` and re-run each test's own loop; a later merge can bring in a new one.
+- A check of an ability's repeats (`ColonyTest._check_repeats`) only holds while each target outlives
+  them, and a party holding every node kills fast. Make the monsters 1000 times tougher with 1 damage and
+  let the battle's 90-second limit end the fight (it ends as a loss, every hero falls at once), rather
+  than tuning a multiplier that the next stronger class breaks. A watch of N ticks that asserts "no one
+  falls" must stop before that limit (900 ticks).
+- An old ability id a test only used as its example can be built in the test: `StandInAbilities`
+  (`tests/support/`) holds the starters' old abilities, installed through `_put_content` and removed in
+  `after_all`.
+- A burst or banner of `UiMoment` stops on a frame the world catches up only if that frame advances the
+  moment: `MainFixture._frame` moves on `_frame_parts` (`[&"hud"]` by default), so a stale-event check
+  passes `[&"hud", &"moment"]`, or it sees a burst the game would have dropped.
+- `var a: Array[T] = x if c else [] as Array[T]` compiles and fails at run time ("an array of type
+  Array"): the ternary loses the element type. Declare it empty and assign in an `if`.
 - Bound a battle loop by its own step count, not `battle.tick`, and fail the test at the limit:
   `Battle.step()` stops moving the tick once the battle has a result, so a broken `result()` spins forever
   with the tick standing still.

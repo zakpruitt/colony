@@ -484,8 +484,17 @@ func test_r3_the_old_ranger_is_gone() -> void:
 	var words: Array[StringName] = OLD_IDS.duplicate()
 	words.append_array(OLD_SUMMONS)
 	var pattern := RegEx.create_from_string("\\b(%s)\\b" % "|".join(PackedStringArray(words)))
+	# An augment of an ability today may share an old id (the Rogue's Snare): it names no ability.
+	var augments: PackedStringArray = []
+	for id: StringName in Content.ability_ids():
+		for augment: AugmentDef in Content.ability(id).augments:
+			augments.append(String(augment.id))
+	var augment_ids := RegEx.create_from_string('&"(%s)"' % "|".join(augments))
 	for path: String in files:
-		var found: RegExMatch = pattern.search(files[path])
+		var text: String = files[path]
+		if path.begins_with("res://data/abilities/"):
+			text = augment_ids.sub(text, "", true)
+		var found: RegExMatch = pattern.search(text)
 		if found != null:
 			named.append("%s names %s" % [path, found.get_string()])
 	assert_eq(named, [] as Array[String], "\n".join(named))
@@ -715,7 +724,7 @@ func test_r7_the_words_say_nodes_not_paths() -> void:
 	assert_eq(goal, "Spend the Ranger's talent points", "the goal")
 	said.append(goal)
 	# The journal's lines for a node taken: an ability, then an augment, which bursts on its tab
-	# and drops a banner with its name and line; a Knight's node is told as on a path.
+	# and drops a banner with its name and line; a Knight's node is told the same way.
 	sim.take_talent(ranger.id, &"pounce")
 	_frame(main)
 	var tab: HeroWindow = _open(main, ranger, HeroWindow.Page.TALENTS)
@@ -732,12 +741,12 @@ func test_r7_the_words_say_nodes_not_paths() -> void:
 	assert_true(_banner_says(main, "Ranger learned Rend", rend), "a banner: Rend and its line")
 	var knight: Hero = sim.party.heroes[0]
 	raise(knight, 2)
-	var first: AbilityDef = Content.ability(Content.talent_tree(&"knight").path(0).nodes[0])
+	var first: AbilityDef = Content.ability(&"skyfall")
 	sim.take_talent(knight.id, first.id)
 	_frame(main)
 	var knight_line: String = HeroWindows.first_sentence(first.description)
 	var headline: String = "Knight learned %s" % first.display_name
-	assert_true(_banner_says(main, headline, knight_line), "the Knight's banner, as on a path")
+	assert_true(_banner_says(main, headline, knight_line), "the Knight's banner too")
 	var journal: String = "\n".join(main.hud.journal.lines())
 	assert_string_contains(journal, "The Ranger learns Pounce")
 	assert_string_contains(journal, "The Ranger learns Rend, for Pounce")
@@ -759,20 +768,8 @@ func test_r7_the_words_say_nodes_not_paths() -> void:
 		var lower: String = line.to_lower()
 		assert_false(lower.contains("path"), "no path: '%s'" % line)
 		assert_false(lower.contains("rank"), "no rank: '%s'" % line)
-	# The help says how a tree of four works, beside paths that are no longer every hero's.
-	var told: Dictionary[String, bool] = {}
-	for idea: String in HelpPanel.IDEA:
-		var lower: String = idea.to_lower()
-		told["paths"] = (
-			told.get("paths", false) or lower.begins_with("the starting heroes have three")
-		)
-		var all: bool = true
-		for word: String in ["four abilities", "augments", "points"]:
-			all = all and lower.contains(word)
-		told["four"] = told.get("four", false) or all
-		assert_lte(idea.length(), 100, "'%s' within 100 characters" % idea)
-	assert_true(told.get("paths", false) as bool, "three paths for the starting heroes")
-	assert_true(told.get("four", false) as bool, "four abilities, augments and points")
+	# The help says how a tree of four works, for every hero now.
+	_check_help_line()
 	# Both showcase moments run, the Ranger standing in for the Mage, then the Mage is back.
 	var showcase: Showcase = _showcase_through([&"ranger_actions", &"ability_trees"], RANGER)
 	var back: StringName = showcase.main.simulation.party.heroes[MAGE_PLACE].class_id

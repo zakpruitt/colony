@@ -49,9 +49,8 @@ func clear() -> void:
 	_abilities_used.clear()
 
 
-## A class's moment, or the statuses': every hero at CLASS_LEVEL, the class's own hero holding its
-## path's five nodes, or, for a class of four abilities, every node at the level that pays for
-## the last.
+## A class's moment, or the statuses': every hero at CLASS_LEVEL, the class's own hero holding
+## every node at the level that pays for the last.
 func _begin_class(moments: ShowcaseMoments, current: StringName) -> void:
 	var main: Main = moments.main
 	moments.settle_now()
@@ -61,14 +60,9 @@ func _begin_class(moments: ShowcaseMoments, current: StringName) -> void:
 	for hero: Hero in main.simulation.party.heroes:
 		moments._set_level(hero, CLASS_LEVEL)
 		hero.set_talents([])
-		if class_id != hero.class_id:
-			continue
-		if not hero.def().abilities.is_empty():
+		if class_id == hero.class_id:
 			moments._set_level(hero, AbilityTree.last_paying_level())
 			hero.set_talents(AbilityTree.nodes(hero.def()))
-		else:
-			var tree: TalentTreeDef = Content.talent_tree(hero.class_id)
-			hero.set_talents(tree.path(Showcase.CLASS_PATHS[hero.class_id]).nodes)
 	moments._cut_to_depth(CLASS_STAGE, CLASS_STAGE)
 	moments.cut_to_fight()
 

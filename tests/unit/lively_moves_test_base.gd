@@ -128,11 +128,11 @@ func _hop(id: int) -> float:
 	return rise
 
 
+## Every hero of [param simulation] at [constant TREE_LEVEL] holding every node of its class.
 func _full_trees_of(simulation: Simulation) -> void:
 	for hero: Hero in simulation.party.heroes:
 		hero.gain_xp(Hero.xp_for_level(TREE_LEVEL) - hero.xp)
-		var tree: TalentTreeDef = Content.talent_tree(hero.class_id)
-		hero.set_talents(tree.path(PATHS[hero.class_id]).nodes)
+		hero.set_talents(AbilityTree.nodes(hero.def()))
 		hero.health = hero.max_health()
 
 

@@ -86,7 +86,7 @@ func lay_out() -> void:
 	# The burst and the banner take the room under the groups.
 	var left: float = MARGIN
 	var top: float = at.y + line_height + ROW_GAP
-	_sample = UiIcon.new(&"fireball")
+	_sample = UiIcon.new(&"comet_fall")
 	_sample.position = Vector2(left + 20.0, top + 24.0)
 	_sheet.add_child(_sample)
 	var caption: Label = WindowText.label("Caption", "A burst, then a banner", &"steel")
@@ -111,7 +111,7 @@ func advance(delta: float) -> void:
 		moment.burst(_sample)
 	if moment.shown_headline().is_empty() and moment.waiting() == 0:
 		moment.announce(
-			&"miracle", "Cleric learned Miracle", "Heals every ally for 40% of its health"
+			&"sunburst", "Cleric learned Sunburst", "Hurts every enemy and heals every ally"
 		)
 	moment.advance(delta)
 
@@ -164,18 +164,9 @@ func _group_list() -> Array[Array]:
 	return made
 
 
-## The ids of [param class_id]'s pictures: its four abilities, or every node of its tree, path by
-## path; none for a class with neither.
+## The ids of [param class_id]'s pictures: its four abilities.
 static func _pictured(class_id: StringName) -> Array[StringName]:
-	var abilities: Array[StringName] = Content.hero_class(class_id).abilities
-	if not abilities.is_empty():
-		return abilities.duplicate()
-	var ids: Array[StringName] = []
-	var tree: TalentTreeDef = Content.talent_tree(class_id)
-	if tree != null:
-		for each: SkillPathDef in tree.paths:
-			ids.append_array(each.nodes)
-	return ids
+	return Content.hero_class(class_id).abilities.duplicate()
 
 
 ## Where in [constant UiIcon.SHEETS] the sheet holding the first picture of [param class_id]

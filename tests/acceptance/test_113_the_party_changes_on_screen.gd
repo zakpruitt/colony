@@ -280,10 +280,11 @@ func test_r3_the_windows_follow() -> void:
 	windows.open_hero(KNIGHT)
 	_click(main, bench.tab_buttons[HeroWindow.Page.TALENTS])
 	_frame(main)
-	var first: StringName = Content.talent_tree(&"knight").path(0).nodes[0]
-	_click(main, bench.talents.node(first).slot)
+	var first: StringName = &"skyfall"
+	_click(main, bench.abilities.node(first))
+	_click(main, bench.points.choose_button)
 	_frame(main)
-	assert_eq(knight.talents(), [first] as Array[StringName], "a click takes a node")
+	assert_eq(knight.talents(), [first] as Array[StringName], "a click and Learn take a node")
 	var points: int = knight.paragon_points()
 	assert_gt(points, 0, "a paragon point to spend")
 	_press(main, KEY_1)

@@ -24,13 +24,9 @@ func before_each() -> void:
 ## the gold off training: a row spends a paragon point). Its tree is filled, so the paragon
 ## points are all it has to spend (spec 055 counts talent points on the same tab).
 func _give_paragon(hero: Hero, points: int) -> void:
-	var level: int = Hero.TALENT_POINTS * Hero.TALENT_EVERY + points
+	var level: int = AbilityTree.last_paying_level() + points
 	hero.gain_xp(Hero.xp_for_level(level) - hero.xp)
-	var tree: TalentTreeDef = Content.talent_tree(hero.class_id)
-	var full: Array[StringName] = []
-	for path: SkillPathDef in tree.paths:
-		full.append_array(path.nodes)
-	hero.set_talents(full)
+	hero.set_talents(AbilityTree.nodes(hero.def()))
 	assert_eq(hero.talent_points(), 0, "%s: no talent point to spend" % hero.class_id)
 
 
@@ -147,7 +143,7 @@ func test_r3_three_tabs() -> void:
 		var damage: String = stat_text.get_slice(" ", 1)
 		assert_eq(_text_shown(sheet, "Damage"), stats, "the stat names only on Stats %s" % on)
 		assert_eq(_text_shown(sheet, damage), stats, "and their values %s" % on)
-		assert_eq(sheet.talents.is_visible_in_tree(), talents, "the tree only on Talents %s" % on)
+		assert_eq(sheet.abilities.is_visible_in_tree(), talents, "the tree only on Talents %s" % on)
 		# Spec 060 R6: a card, its name over what it does.
 		var skill_name: String = skill_text.get_slice(":", 0)
 		assert_eq(_text_shown(sheet, skill_name), skills, "microskills only on Skills %s" % on)
@@ -155,7 +151,7 @@ func test_r3_three_tabs() -> void:
 	# A hidden tab's train button is not shown, so it takes no click, and a press does nothing.
 	_give_paragon(rogue, 5)
 	_hud.advance(0.016)
-	var power: ParagonCell = sheet.talents.paragon_cells[0]
+	var power: ParagonCell = sheet.abilities.paragon_cells[0]
 	assert_eq(power.id, POWER, "the first paragon stat is Power")
 	for page: HeroWindow.Page in [HeroWindow.Page.STATS, HeroWindow.Page.SKILLS]:
 		sheet.open_page(page)
@@ -374,7 +370,7 @@ func test_r9_out_of_the_way() -> void:
 			for control: Control in shown:
 				var box: Rect2 = control.get_global_rect()
 				var where: String = "%s %s %s" % [what, _name(control), box]
-				if sheet.talents.is_ancestor_of(control) and box.end.y > rect.end.y:
+				if sheet.abilities.is_ancestor_of(control) and box.end.y > rect.end.y:
 					# Spec 064 R9: the paragon medallions sit under the tree, past the first view
 					# of the part that scrolls (test_064's R9 scrolls to them, its R13 checks the
 					# tab fits): inside the window across, below its top.

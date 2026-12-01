@@ -22,7 +22,8 @@ const OLD_SAVE: String = (
 ## The steps played from that save, and the hash they gave on the code before the rename.
 const OLD_SAVE_STEPS: int = 600
 ## Re-recorded by spec 104, whose quests take longer and are worked by every able hero.
-const OLD_SAVE_HASH: int = 1594568790
+## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
+const OLD_SAVE_HASH: int = 2565084087
 ## The folders whose scripts and resources must not say "side quest", and the one line allowed to.
 const CHECKED_FOLDERS: Array[String] = ["res://sim", "res://game", "res://data"]
 const FORK_LABEL: String = '"sidequest/"'

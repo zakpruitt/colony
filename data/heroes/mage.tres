@@ -20,3 +20,4 @@ health_per_level = 6
 damage_per_level = 3
 microskills = Array[StringName]([&"runereader"])
 microskill_levels = Array[int]([4])
+abilities = Array[StringName]([&"star_lance", &"comet_fall", &"orbit_darts", &"eventide_rift"])

@@ -1,0 +1,108 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 1
+radius = 1.5
+does = 0
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 0
+does = 4
+scale = 0
+status = 3
+seconds = 3.0
+amount = 0.5
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"wide_arc"
+display_name = "Wide Arc"
+description = "The swing reaches further round."
+widens = 0.5
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 1
+radius = 1.5
+does = 4
+scale = 0
+status = 3
+seconds = 4.0
+amount = 0.5
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"searing_edge"
+display_name = "Searing Edge"
+description = "Everyone the swing hits is set alight."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 1
+radius = 1.5
+does = 0
+multiplier = 1.5
+delay = 0.5
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"backswing"
+display_name = "Backswing"
+description = "A second swing comes back the other way."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 1
+radius = 1.5
+does = 0
+multiplier = 2.0
+delay = 1.0
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"third_cut"
+display_name = "Third Cut"
+description = "A third swing follows the second."
+needs = &"backswing"
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 6
+radius = 1.5
+does = 0
+multiplier = 0.8
+delay = 1.0
+repeats = 3
+every = 1.0
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"scorched_floor"
+display_name = "Scorched Floor"
+description = "The floor where the target stood burns three times."
+needs = &"searing_edge"
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[resource]
+script = ExtResource("1")
+id = &"cinder_cleave"
+display_name = "Cinder Cleave"
+description = "A burning swing hits those round the target and sets it alight."
+move = &"heavy_swing"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 6.0
+windup = 0.4
+ready_at_start = true
+aim = 0
+reach = 1.5

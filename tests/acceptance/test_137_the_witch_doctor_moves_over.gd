@@ -71,9 +71,9 @@ const FRAMES_PER_TICK: int = 6
 ## watched for after it is made ready.
 const TOUGHER: int = 200
 const WATCH_TICKS: int = 60
-## How many times its health each monster of R4's fight has: the party at level 30 would end it
-## at once.
-const FIGHT_TOUGHER: int = 10
+## How many times its health each monster of R4's fight has: so many that none falls (cutting off
+## a repeat aimed at it) before the fight's 90-second limit ends it.
+const FIGHT_TOUGHER: int = 1000
 ## The play R4 watches the Witch Doctor with every node for, as spec 120 watched its full tree.
 const PLAYED_MINUTES: int = 30
 ## The kind of the particles that show Soul Siphon's healing on the party.
@@ -688,10 +688,21 @@ func test_r5_the_fallen_are_not_mended() -> void:
 	var standing: CharacterSprite = main.world.character(doctor_id)
 	assert_true(fallen.is_dead(), "drawn fallen")
 	assert_false(standing.is_dead(), "the Witch Doctor stands")
+	# Every standing hero is moved clear of the fallen one, so a cross near it can only be on it.
+	var clear: float = fallen.position.x
+	for hero: Hero in sim.party.heroes:
+		var sprite: CharacterSprite = main.world.character(hero.id)
+		if hero.id != front.id and sprite != null and not sprite.is_dead():
+			clear += ON_FIGHTER * 3.0
+			sprite.position.x = clear
+	# Crosses of a landing while the front hero still stood are not this landing's.
+	var before: Array[FxParticle] = main.effects.spell_effects.particles(MEND_KIND)
 	main.world.sim_event.emit(_effect_landed(sim, doctor_id, &"soul_siphon", 1, 0.0))
 	var on_fallen: int = 0
 	var on_standing: int = 0
 	for particle: FxParticle in main.effects.spell_effects.particles(MEND_KIND):
+		if particle in before:
+			continue
 		if absf(particle.position.x - fallen.position.x) <= ON_FIGHTER / 2.0:
 			on_fallen += 1
 		if absf(particle.position.x - standing.position.x) <= ON_FIGHTER / 2.0:
@@ -825,7 +836,6 @@ func test_r7_the_words_say_nodes_not_paths() -> void:
 	# recruited class but a healer does, every node taken, and the Mage is back after.
 	var moment_class: StringName = Showcase.CLASS_MOMENTS.get(&"witch_doctor_actions", &"")
 	assert_eq(moment_class, WITCH_DOCTOR, "the Witch Doctor's moment")
-	assert_false(Showcase.CLASS_PATHS.has(WITCH_DOCTOR), "on no path")
 	var showcase: Showcase = _showcase_through([&"witch_doctor_actions"], WITCH_DOCTOR)
 	var stood_down: Hero = showcase._moments._classes._stood_down
 	assert_eq(showcase.moment(), &"tinker_actions", "the Tinker's moment next")

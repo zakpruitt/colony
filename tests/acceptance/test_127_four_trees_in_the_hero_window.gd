@@ -419,14 +419,6 @@ func test_r6_points_reset_and_paragon() -> void:
 	var tab: HeroAbilitiesTab = shown.abilities
 	var points: TalentPoints = tab.points
 	var hero: Hero = _four(main)
-	# A class part way over: a talent tree under its id lists its abilities in its first path,
-	# so a path would name the hero once it holds one of them.
-	var tree: TalentTreeDef = _tree(&"knight").duplicate() as TalentTreeDef
-	tree.class_id = CLASS
-	var path: SkillPathDef = tree.paths[0].duplicate() as SkillPathDef
-	path.nodes = [SECOND, THIRD, FOURTH, _node(FIRST, &"a"), _node(FIRST, &"c")]
-	tree.paths = [path, tree.paths[1], tree.paths[2]] as Array[SkillPathDef]
-	_put_content(Content.Kind.TALENTS, CLASS, tree)
 	assert_eq(shown.line(&"class"), "Test Four", "the title names the class alone")
 	assert_eq(points.points_label.text, "2 points to spend", "level 3: two")
 	assert_eq(points.reset_reason_label.text, "Nothing to reset", "nothing to reset")
@@ -473,8 +465,17 @@ func test_r6_points_reset_and_paragon() -> void:
 		assert_true(cell.is_visible_in_tree(), "%s: a cell" % cell.id)
 		assert_gt(cell.get_global_rect().position.y, columns_end, "%s: under the trees" % cell.id)
 	assert_eq(points.paragon_cells.size(), 3, "three cells")
+	# The medallions grew the tab: its scroll knows its new length once laid out.
+	await _frames()
 	shown.scroll.scroll_vertical = int(shown.scroll.get_v_scroll_bar().max_value)
+	await _frames()
 	main.hud.advance(STEP)
+	assert_true(
+		shown.scroll.get_global_rect().encloses(
+			points.paragon_cells[0].medallion.get_global_rect()
+		),
+		"scrolled down, the medallion shows"
+	)
 	_click(main, points.paragon_cells[0].medallion)
 	_frame(main)
 	main.hud.advance(STEP)
@@ -499,7 +500,8 @@ func test_r7_it_fits_both_rooms() -> void:
 
 
 ## Checks that every name of the four-ability hero's tab in [param main] is whole and inside its
-## node and column, no node over another, and the window no taller than a path hero's.
+## node and column, no node over another, and the window, open on that tab, within the room with
+## every text whole and clear of the others.
 func _check_names_fit(main: Main, what: String, one_word: bool) -> void:
 	var hero: Hero = _four(main)
 	var windows: HeroWindows = main.hud.hero_windows
@@ -509,12 +511,9 @@ func _check_names_fit(main: Main, what: String, one_word: bool) -> void:
 	var shown: HeroWindow = windows.window_of(hero.id)
 	main.hud.advance(STEP)
 	var tab: HeroAbilitiesTab = shown.abilities
-	assert_lte(
-		tab.base_height(), knight.talents.base_height(), "%s: no taller than a path tab" % what
-	)
-	assert_lte(shown.body_height(), knight.body_height(), "%s: the window no taller" % what)
-	assert_lte(shown.size.y, knight.size.y, "%s: the window no taller" % what)
 	knight.close()
+	main.hud.advance(STEP)
+	_check_fits(main, shown, "%s: the window" % what)
 	windows.open(hero.id)
 	main.hud.advance(STEP)
 	var columns: Array[Rect2] = tab.columns()

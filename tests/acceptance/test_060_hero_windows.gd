@@ -91,7 +91,7 @@ func test_r2_the_header() -> void:
 	set_level_keeping_health(knight, 10)
 	knight.set_talents(_walked(&"knight", 1, 1))
 	main.hud.advance(STEP)
-	assert_eq(shown.line(&"class"), "Knight, Berserker", "and its path")
+	assert_eq(shown.line(&"class"), "Knight", "the class alone, whatever it holds")
 	assert_eq(shown.line(&"role"), "Tank", "the role")
 	assert_eq(shown.line(&"level"), "Level 10", "the level")
 	var doing: String = shown.line(&"activity")
@@ -129,7 +129,7 @@ func test_r3_tabs() -> void:
 	var main: Main = _main(ROOM_LARGE)
 	var knight: Hero = _hero(main, &"knight")
 	var mage: Hero = _hero(main, &"mage")
-	set_level_keeping_health(knight, 4)
+	set_level_keeping_health(knight, 3)
 	var first: HeroWindow = _open(main, knight, HeroWindow.Page.TALENTS)
 	var names: Array[String] = []
 	for button: UiButton in first.tab_buttons:
@@ -139,10 +139,12 @@ func test_r3_tabs() -> void:
 		HeroWindow.TAB_NAMES, ["Stats", "Talents", "Skills"] as Array[String], "Training is Talents"
 	)
 	assert_eq(first.tab_buttons[HeroWindow.Page.TALENTS].text, "Talents", "the tab's name")
-	# A node's picture is its ability's 16x16 at twice its size, in every class's tree.
+	# An ability's picture is its 16x16 at twice its size, at the head of each class's columns.
 	for hero: Hero in main.simulation.party.heroes:
-		for node: TalentNode in _window(main, hero).talents.tree_view().nodes():
-			assert_eq(node.icon.size, Vector2(32, 32), "%s: 16x16 at twice its size" % node.name)
+		var heads: Array[AbilityNode] = _window(main, hero).abilities.heads()
+		assert_eq(heads.size(), 4, "%s: four heads" % hero.class_id)
+		for node: AbilityNode in heads:
+			assert_eq(node.picture.size, Vector2(32, 32), "%s: 16x16 at twice its size" % node.name)
 	# The window keeps one size on every tab: it does not grow for the tree.
 	var tall: Vector2 = first.size
 	_click(main, first.tab_buttons[HeroWindow.Page.STATS])
@@ -154,7 +156,8 @@ func test_r3_tabs() -> void:
 	assert_eq(first.talents_tag.text, "2", "two talent points")
 	var tab: Rect2 = first.tab_buttons[HeroWindow.Page.TALENTS].get_global_rect()
 	assert_true(first.talents_tag.get_global_rect().intersects(tab), "on the tab")
-	_click(main, first.talents.node(Content.talent_tree(&"knight").path(0).nodes[0]))
+	_click(main, first.abilities.node(&"skyfall"))
+	_click(main, first.points.choose_button)
 	_frame(main)
 	assert_eq(first.talents_tag.text, "1", "one left")
 	set_level_keeping_health(mage, 3)
@@ -184,7 +187,7 @@ func test_r3_tabs() -> void:
 	_click_frame(main, knight)
 	assert_eq(first.page(), HeroWindow.Page.TALENTS, "the knight's opens on Talents")
 	assert_eq(second.page(), HeroWindow.Page.SKILLS, "the mage's on Skills")
-	assert_true(first.talents.is_visible_in_tree(), "showing it")
+	assert_true(first.abilities.is_visible_in_tree(), "showing it")
 	assert_false(first.stats.is_visible_in_tree(), "and only it")
 
 
@@ -343,22 +346,26 @@ func test_r5_the_tree_readable_without_pointing() -> void:
 	var main: Main = _main(ROOM_LARGE)
 	for class_id: StringName in CLASSES:
 		var hero: Hero = _hero(main, class_id)
-		var class_tree: TalentTreeDef = Content.talent_tree(class_id)
-		for path: int in 3:
+		var later: Array[StringName] = Content.hero_class(class_id).abilities.slice(1)
+		for held: StringName in later:
 			set_level_keeping_health(hero, 10)
-			hero.set_talents(_walked(class_id, path, 1))
+			hero.set_talents([held] as Array[StringName])
 			var opened: HeroWindow = _open(main, hero, HeroWindow.Page.TALENTS)
 			main.hud.advance(STEP)
-			var view: TalentTreeView = opened.talents.tree_view()
-			for id: StringName in class_tree.path(path).nodes.slice(3):
-				var later: TalentNode = view.node(id)
-				# Spec 064: its name, where spec 060 had its description.
-				assert_true(later.name_label.is_visible_in_tree(), "%s: still readable" % id)
-				assert_eq(
-					later.name_label.get_theme_color(&"font_color"),
-					Palette.color(&"silver"),
-					"%s: not yet, and plain" % id
-				)
+			var tab: HeroAbilitiesTab = opened.abilities
+			# The augments of an ability not held: not yet, yet named in plain words.
+			for other: StringName in later:
+				if other == held:
+					continue
+				for row: AbilityNode in tab.rows(other):
+					var id: StringName = row.node_id
+					assert_true(row.name_label.is_visible_in_tree(), "%s: still readable" % id)
+					assert_eq(row.state(), AbilityNode.State.CLOSED, "%s: not yet" % id)
+					assert_eq(
+						row.name_label.get_theme_color(&"font_color"),
+						Palette.color(&"steel"),
+						"%s: not yet, and plain" % id
+					)
 			_click_frame(main, hero)
 
 
@@ -387,7 +394,8 @@ func test_r5_a_question_seen_without_scrolling() -> void:
 	var main: Main = _main(ROOM_SMALL)
 	var mage: Hero = _hero(main, &"mage")
 	main.simulation.party.gold = RICH
-	set_level_keeping_health(mage, 8)
+	# Paragon points: their medallions under the columns make the tab too tall for the room.
+	set_level_keeping_health(mage, AbilityTree.last_paying_level() + 3)
 	mage.set_talents(_walked(&"mage", 0, 3))
 	var shown: HeroWindow = _open(main, mage, HeroWindow.Page.TALENTS)
 	await _frames()
@@ -397,12 +405,12 @@ func test_r5_a_question_seen_without_scrolling() -> void:
 	await _frames()
 	var scrolled: int = shown.scroll.scroll_vertical
 	assert_gt(scrolled, 0, "scrolled down")
-	_click(main, shown.talents.reset_button)
+	_click(main, shown.points.reset_button)
 	await _frames()
-	assert_eq(shown.talents.asking(), HeroTalentsTab.Asking.RESET, "the question")
+	assert_eq(shown.abilities.asking(), TalentPoints.Ask.RESET, "the question")
 	var window: Rect2 = shown.get_global_rect()
 	for control: Control in [
-		shown.talents.ask_label, shown.talents.choose_button, shown.talents.not_yet_button
+		shown.points.ask_label, shown.points.choose_button, shown.points.not_yet_button
 	]:
 		assert_true(control.is_visible_in_tree(), "%s shows" % control.name)
 		assert_true(
@@ -410,7 +418,7 @@ func test_r5_a_question_seen_without_scrolling() -> void:
 		)
 		assert_false(shown.scroll.is_ancestor_of(control), "%s outside what scrolls" % control.name)
 	assert_eq(shown.scroll.scroll_vertical, scrolled, "the view stays where it was")
-	_click(main, shown.talents.choose_button)
+	_click(main, shown.points.choose_button)
 	_frame(main)
 	assert_eq(mage.talents(), [] as Array[StringName], "Reset sends it")
 
@@ -514,8 +522,10 @@ func test_r7_compare() -> void:
 					_check_clear(main, shown, named)
 				main.hud.hero_windows.close_all()
 		main.free()
-	# Too short at 960x540 for the whole tree: the Talents tab scrolls inside the window.
+	# Too short at 960x540 for the whole tab with its paragon medallions: it scrolls inside the
+	# window.
 	var small: Main = _main(ROOM_SMALL)
+	set_level_keeping_health(small.simulation.party.heroes[3], AbilityTree.last_paying_level() + 3)
 	var front: HeroWindow = _open(small, small.simulation.party.heroes[3], HeroWindow.Page.TALENTS)
 	await _frames()
 	assert_true(front.scrolls(), "960x540: the Talents tab scrolls")
@@ -523,22 +533,32 @@ func test_r7_compare() -> void:
 	assert_true(Rect2(Vector2.ZERO, Vector2(ROOM_SMALL)).encloses(view), "the scrolled view shows")
 	var bar: VScrollBar = front.scroll.get_v_scroll_bar()
 	assert_true(bar.is_visible_in_tree(), "960x540: with its scroll bar")
-	var lowest: TalentNode = front.talents.tree_view().path_nodes[0][3]
+	var lowest: Control = front.points.paragon_cells[front.points.paragon_cells.size() - 1]
 	var at: Vector2 = small.ui.ui_to_world(view.get_center())
 	mouse_button(at, true, MOUSE_BUTTON_WHEEL_DOWN)
 	mouse_button(at, false, MOUSE_BUTTON_WHEEL_DOWN)
 	assert_gt(front.scroll.scroll_vertical, 0, "960x540: the wheel scrolls it")
 	front.scroll.scroll_vertical = int(bar.max_value)
 	await _frames()
-	# Spec 064: the last node's name, and the strip at the tree's foot (the paragon row shows only
-	# once there are paragon points).
 	assert_true(
-		view.encloses(_text_rect(lowest.name_label)),
-		"960x540: scrolled down, the last node reads whole"
+		view.encloses(lowest.get_global_rect()), "960x540: scrolled down, the last medallion shows"
 	)
-	assert_true(view.encloses(front.talents.strip.get_global_rect()), "and the strip too")
+	var deepest: AbilityNode = _lowest_node(front.abilities)
+	front.scroll.scroll_vertical = 0
+	await _frames()
+	assert_true(view.encloses(_text_rect(deepest.name_label)), "and at its top, every node reads")
 	front.open_page(HeroWindow.Page.STATS)
 	assert_eq(front.scroll.scroll_vertical, 0, "another tab starts at its top")
+
+
+## The node of [param tab] standing lowest.
+func _lowest_node(tab: HeroAbilitiesTab) -> AbilityNode:
+	var lowest: AbilityNode = null
+	for head: AbilityNode in tab.heads():
+		for row: AbilityNode in tab.rows(head.node_id):
+			if lowest == null or row.get_global_rect().end.y > lowest.get_global_rect().end.y:
+				lowest = row
+	return lowest
 
 
 # --- R9 ------------------------------------------------------------------------
@@ -549,7 +569,6 @@ func test_r9_true_in_a_crowded_frame() -> void:
 	var sim: Simulation = main.simulation
 	var knight: Hero = _hero(main, &"knight")
 	var cleric: Hero = _hero(main, &"cleric")
-	var tree: TalentTreeDef = Content.talent_tree(&"knight")
 	var first: HeroWindow = _open(main, knight, HeroWindow.Page.TALENTS)
 	var second: HeroWindow = _open(main, cleric, HeroWindow.Page.STATS)
 	main.hud.advance(STEP)
@@ -559,7 +578,7 @@ func test_r9_true_in_a_crowded_frame() -> void:
 	cleric.xp = Hero.xp_for_level(3) - 1
 	set_level_keeping_health(knight, 2)
 	knight.xp = Hero.xp_for_level(4) - 1
-	sim.take_talent(knight.id, tree.path(0).nodes[0])
+	sim.take_talent(knight.id, &"skyfall")
 	for i: int in 300:
 		sim.step()
 	main.world.sync(STEP)
@@ -577,7 +596,7 @@ func test_r9_true_in_a_crowded_frame() -> void:
 		var points: int = hero.talent_points()
 		var said: String = "%d point%s to spend" % [points, "" if points == 1 else "s"]
 		if points == 0:
-			said = shown.talents.points_label.text  # the next point's level, checked below
+			said = shown.points.points_label.text  # the next point's level, checked below
 			assert_true(said.begins_with("Next point at level"), "%s: %s" % [named, said])
 		assert_eq(shown.line(&"talent_points"), said, "%s: the points" % named)
 		assert_eq(shown.line(&"level"), "Level %d" % hero.level, "%s: the level" % named)
@@ -611,9 +630,9 @@ func test_r10_fits() -> void:
 		main.simulation.party.gold = RICH
 		for class_id: StringName in CLASSES:
 			var hero: Hero = _hero(main, class_id)
-			for path: int in 3:
+			for path: int in 3:  # each later ability held alone
 				set_level_keeping_health(hero, 33)
-				hero.set_talents(_walked(class_id, path, 1))
+				hero.set_talents(_walked(class_id, path, path + 1).slice(path))
 				var shown: HeroWindow = null
 				var one_size: Vector2 = _window(main, hero).size
 				for page: HeroWindow.Page in [
@@ -629,10 +648,10 @@ func test_r10_fits() -> void:
 				# The question fits too.
 				_open(main, hero, HeroWindow.Page.TALENTS)
 				main.hud.advance(STEP)
-				_click(main, shown.talents.reset_button)
+				_click(main, shown.points.reset_button)
 				await _frames()
 				_check_fits(main, shown, "%s %s asking to reset" % [room, class_id])
-				shown.talents.cancel()
+				shown.abilities.cancel()
 				_click_frame(main, hero)
 		# The extreme values: twenty ranks of each upgrade asked for, every hero at level 99.
 		for i: int in 20:

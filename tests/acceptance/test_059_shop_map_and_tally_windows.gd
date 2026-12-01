@@ -190,7 +190,14 @@ func test_r4_the_tally_reads_at_a_glance() -> void:
 		_frame(main)
 		var healed: bool = _count(SimEvent.Kind.HEALED) > 0
 		var fighting: bool = main.simulation.expedition.state == Expedition.State.FIGHTING
-		if _count(SimEvent.Kind.ENCOUNTER_ENDED) >= 2 and healed and not fighting:
+		# The first hero fights with its first ability from level 1: its lines for it and for
+		# the burning it leaves are there before the lines are counted.
+		var damage: Tally.Measure = Tally.Measure.DAMAGE
+		var by: Dictionary[String, int] = tally.tally.by_ability(
+			heroes[0].id, damage, Tally.Span.SESSION
+		)
+		var used: bool = by.size() >= 3
+		if _count(SimEvent.Kind.ENCOUNTER_ENDED) >= 2 and healed and used and not fighting:
 			break
 	assert_gte(_count(SimEvent.Kind.ENCOUNTER_ENDED), 2, "setup: two fights")
 	press(KEY_T)

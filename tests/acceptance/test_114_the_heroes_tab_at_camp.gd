@@ -239,24 +239,17 @@ func test_r2_the_four_and_the_bench() -> void:
 		assert_eq(card.benched, sim.party.bench.has(hero), "%s: its group" % what)
 	assert_eq(tab.bench_cards[0].camp_label.text, "At Camp", "a card at camp says so")
 	assert_eq(tab.field_cards[0].level_label.text, "Level 7", "a level as it is now")
-	# A path walked names the hero.
+	# A node taken: the title follows the hero's own, its class.
 	var knight: Hero = sim.party.hero(KNIGHT)
-	knight.set_talents([Content.talent_tree(&"knight").path(0).nodes[0]] as Array[StringName])
-	knight.ranks.set_xp(0, 50)
+	knight.set_talents([&"skyfall"] as Array[StringName])
 	_frame(main)
 	var knight_card: RosterCard = _card_of(tab.field_cards, KNIGHT)
 	assert_eq(knight_card.title_label.text, HeroTalentsTab.title(knight), "the title follows")
-	assert_ne(knight_card.title_label.text, "Knight", "a path's name in it")
+	assert_eq(knight_card.title_label.text, "Knight", "the class alone")
 	# The tooltip.
 	var tip: String = _tip_on(main, knight_card.title_label)
 	assert_string_contains(tip, "Level %d" % knight.level, "the tip: level")
 	assert_string_contains(tip, "%d talent point" % knight.talent_points(), "unspent points")
-	var tree: TalentTreeDef = Content.talent_tree(&"knight")
-	for path: int in tree.paths.size():
-		var rank: String = (
-			"%s rank %d" % [tree.path(path).display_name, knight.ranks.rank(path, tree)]
-		)
-		assert_string_contains(tip, rank, "the tip: a path's rank")
 	# A click on a picture opens that hero's window.
 	_click(main, knight_card.picture)
 	assert_true(main.hud.hero_windows.is_open(KNIGHT), "the Knight's window opens")
@@ -550,14 +543,9 @@ func _check_tab(main: Main, what: String) -> void:
 				fail_test("%s: '%s' overlaps '%s'" % [what, labels[a].text, labels[b].text])
 
 
-## Gives [param hero] the first node of the path with the longest name, so its title is longest.
+## Gives [param hero] every node its class has, its card's fullest state.
 static func _longest_title(hero: Hero) -> void:
-	var tree: TalentTreeDef = Content.talent_tree(hero.class_id)
-	var longest: int = 0
-	for path: int in tree.paths.size():
-		if tree.path(path).display_name.length() > tree.path(longest).display_name.length():
-			longest = path
-	hero.set_talents([tree.path(longest).nodes[0]] as Array[StringName])
+	hero.set_talents(AbilityTree.nodes(hero.def()))
 
 
 func test_r6_fits() -> void:

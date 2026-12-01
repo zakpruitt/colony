@@ -1,0 +1,105 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 0
+does = 0
+multiplier = 0.5
+damage_from_healing = true
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 3
+does = 4
+status = 5
+seconds = 3.0
+amount = 0.1
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"halo"
+display_name = "Halo"
+description = "Every ally mends for a while."
+adds = Array[ExtResource("2")]([SubResource("effect_2")])
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 1
+radius = 1.5
+does = 0
+multiplier = 0.5
+damage_from_healing = true
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"wider_light"
+display_name = "Wider Light"
+description = "The light strikes those beside the target too."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 0
+does = 4
+status = 9
+seconds = 4.0
+amount = 0.8
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"verdict"
+display_name = "Verdict"
+description = "The target hits softer for a while."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 1
+radius = 1.5
+does = 0
+multiplier = 0.8
+damage_from_healing = true
+delay = 0.8
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"second_column"
+display_name = "Second Column"
+description = "A second column falls on them."
+needs = &"wider_light"
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 0
+does = 4
+status = 10
+seconds = 4.0
+amount = 1.2
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"sentence"
+display_name = "Sentence"
+description = "The target takes more harm for a while."
+needs = &"verdict"
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[resource]
+script = ExtResource("1")
+id = &"judgment"
+display_name = "Judgment"
+description = "A column of light strikes the nearest enemy."
+move = &"cast"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 7.0
+windup = 0.5
+ready_at_start = true
+aim = 0
+anywhere = true

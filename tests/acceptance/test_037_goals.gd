@@ -394,7 +394,7 @@ func test_r4_frames_point_at_themselves() -> void:
 	if hero == _learner()[0]:
 		hero = _sim.party.heroes[2]
 	var frame: HeroFrameView = _hero_frame(hero)
-	_level(hero, Hero.TALENT_POINTS * Hero.TALENT_EVERY + 1, true)
+	_level(hero, AbilityTree.last_paying_level() + 1, true)
 	# The microskills learned on the way are seen first, so the marker is the point alone.
 	var sheet: HeroWindow = windows.window_of(hero.id)
 	windows.open(hero.id, HeroWindow.Page.SKILLS)

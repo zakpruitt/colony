@@ -12,9 +12,7 @@ extends Node
 ## black leaving it), a room behind the party refilling and going black, a side path (its gate being
 ## opened, its cache opening, and a gate nobody can open), the shop and its Heroes tab, the area map
 ## with two areas open and the rest closed, a journey to the Claypits and the arrival there (with
-## the map open on the way), the four areas' looks in turn, the knight's talent tree (a node taken
-## by a click, a path ranking up after a won fight, then that path's capstone learned) and the
-## report after time away.
+## the map open on the way), the four areas' looks in turn and the report after time away.
 ##
 ## It runs a real [Main] (with no save store) and steers its simulation only through the
 ## simulation's own classes: hero health, level and XP, a combatant's crit chance, the expedition's
@@ -82,8 +80,6 @@ const ROWS: Array[Array] = [
 	[&"area_map", "THE MAP: WHERE THE PARTY CAN GO", 1.5, &"area_map", &"area_map"],
 	[&"journey", "A JOURNEY TO THE CLAYPITS", 1.2, &"journey", &"journey"],
 	[&"four_areas", "THE FOUR AREAS", 0.2, &"four_areas", &"four_areas"],
-	# A node taken by a click, a path ranking up after a won fight, then its capstone learned.
-	[&"talent_tree", "A TALENT, A PATH RANKS UP, A CAPSTONE", 5.0, &"talent_tree", &"talent_tree"],
 	[&"away_report", "THE AWAY REPORT", 2.0, &"away_report", &"away_report"],
 ]
 ## The caption's place on screen, in the world's pixels: along the bottom, or, where the button
@@ -99,8 +95,7 @@ const TOUGHER: int = 3
 ## Where the showcase's Main would keep a save: a per-process name under user:// that is only
 ## ever read (it does not exist), never written. The store is dropped as soon as Main is ready.
 const NO_SAVE_PATH: String = "user://showcase_no_save_%d.json"
-## Each class's moment, and for a class with paths the path (0 to 2) whose five nodes its hero holds
-## there; a class of four abilities holds every node.
+## Each class's moment; its hero holds every node there.
 const CLASS_MOMENTS: Dictionary[StringName, StringName] = {
 	&"knight_actions": &"knight",
 	&"rogue_actions": &"rogue",
@@ -110,12 +105,6 @@ const CLASS_MOMENTS: Dictionary[StringName, StringName] = {
 	&"bard_actions": &"bard",
 	&"tinker_actions": &"tinker",
 	&"witch_doctor_actions": &"witch_doctor",
-}
-const CLASS_PATHS: Dictionary[StringName, int] = {
-	&"knight": 1,
-	&"rogue": 2,
-	&"mage": 0,
-	&"cleric": 1,
 }
 ## How many times their health the monsters of a class's moment have, so the hero's actions are
 ## seen.
@@ -138,21 +127,24 @@ const MONSTER_STATUSES: Array[Array] = [
 	[AbilityEffect.Status.CHILLED, AbilityEffect.Status.WEAKENED],
 	[AbilityEffect.Status.MARKED],
 ]
+## No ability chills: the chill's sample is built here alone, credited to this name, which names no
+## ability.
+const CHILL_SAMPLE: StringName = &"chill_sample"
 const STATUS_FROM: Dictionary[int, StringName] = {
-	AbilityEffect.Status.STUNNED: &"shield_bash",
-	AbilityEffect.Status.TAUNTING: &"taunt",
-	AbilityEffect.Status.SHIELDED: &"bulwark",
-	AbilityEffect.Status.BURNING: &"ignite",
-	AbilityEffect.Status.BLEEDING: &"poisoned_blades",
-	AbilityEffect.Status.MENDING: &"renewal",
-	AbilityEffect.Status.HASTED: &"battle_hymn",
-	AbilityEffect.Status.SLOWED: &"caltrops",
-	AbilityEffect.Status.MIGHTY: &"killing_spree",
-	AbilityEffect.Status.WEAKENED: &"smite",
-	AbilityEffect.Status.MARKED: &"mark_for_death",
-	AbilityEffect.Status.NIMBLE: &"smoke_step",
-	AbilityEffect.Status.UNTOUCHABLE: &"vanish",
-	AbilityEffect.Status.CHILLED: &"blizzard",
+	AbilityEffect.Status.STUNNED: &"skyfall",
+	AbilityEffect.Status.TAUNTING: &"ember_guard",
+	AbilityEffect.Status.SHIELDED: &"ember_guard",
+	AbilityEffect.Status.BURNING: &"cinder_cleave",
+	AbilityEffect.Status.BLEEDING: &"crossed_fangs",
+	AbilityEffect.Status.MENDING: &"mend",
+	AbilityEffect.Status.HASTED: &"ballad",
+	AbilityEffect.Status.SLOWED: &"eventide_rift",
+	AbilityEffect.Status.MIGHTY: &"eventide_rift",
+	AbilityEffect.Status.WEAKENED: &"judgment",
+	AbilityEffect.Status.MARKED: &"orbit_darts",
+	AbilityEffect.Status.NIMBLE: &"shadowstep",
+	AbilityEffect.Status.UNTOUCHABLE: &"shadowstep",
+	AbilityEffect.Status.CHILLED: CHILL_SAMPLE,
 }
 const STATUS_SECONDS: float = 30.0
 const STATUS_MONSTERS: int = 3

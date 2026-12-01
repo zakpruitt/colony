@@ -147,7 +147,7 @@ picture. Under the <a href="#orders">Hold</a> order the party turns back at a li
 <p>A wipe costs time, never progress. When every hero is down, or a fight is still going after 90
 seconds, the party is beaten. Five seconds later it stands up at full health on the area's last safe
 stage, which becomes its target, and starts counting that stage's time again. XP, levels, gold, resources,
-talents and path ranks are never lost. The monsters that won stay in their room, healed, until the party
+talents and paragon points are never lost. The monsters that won stay in their room, healed, until the party
 comes back for them. A note over <code>WIPED</code> says what beat the party and suggests what would help
 (<a href="index.html#windows">After a defeat</a>).</p>
 <p>A hero who falls in a fight the party wins lies where it fell until the fight is over, earns no XP for
@@ -285,14 +285,15 @@ up. Time away and saving always count real time at 1x.</p>
 (to a temporary file, then renamed), and the save before it is kept as <code>colony.save.bak</code>; a
 damaged file falls back to the backup.</p>
 <p>A save keeps the colony's <em>progress</em>, not the exact moment: the seed, the time played, gold and
-resources, each hero's class, level, XP, talents, path XP and paragon points, which four go down and who
+resources, each hero's class, level, XP, talents and paragon points, which four go down and who
 waits on the bench, the artifacts found, the area the party is in and each area's safe and furthest
 stage, the areas opened and the guardians beaten, the target, Auto and auto-buy, the three orders and each
 upgrade's rank. Loading stands the party up fresh and full at the doorway of its last safe stage, as after
 a wipe; a fight or quest in progress, positions and room timers are not kept.</p>
 <p>The save is at version 12. Every older version still loads, brought forward one step at a time: when
 the trees became three paths of five (version 10) and when paths began to rank by use (version 11) every
-hero was handed its talent points back to spend again, keeping its paragon points. A damaged or unknown
+hero was handed its talent points back to spend again, keeping its paragon points. A save holding a hero
+whose talents are from before its class had four abilities is refused, and the game starts new. A damaged or unknown
 save is refused, naming the field, rather than guessed at. Tests, screenshots and the headless run never
 touch the real save. Which windows are open and where is kept apart, in <code>colony.settings</code> (with
 the sound switch), and the game's own window in <code>colony.window</code>.</p>

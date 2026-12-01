@@ -1,0 +1,122 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 2
+does = 4
+scale = 2
+status = 2
+seconds = 5.0
+amount = 0.2
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 2
+does = 4
+status = 1
+seconds = 5.0
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 4
+radius = 2.0
+does = 0
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 2
+does = 4
+scale = 2
+status = 5
+seconds = 5.0
+amount = 0.03
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"banked_coals"
+display_name = "Banked Coals"
+description = "The Knight mends while the guard holds."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 4
+radius = 2.0
+does = 2
+push_tiles = 1.5
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"bash_back"
+display_name = "Bash Back"
+description = "Enemies close by are thrown back."
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 4
+radius = 2.0
+does = 4
+scale = 0
+status = 3
+seconds = 4.0
+amount = 0.5
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"kindle"
+display_name = "Kindle"
+description = "Enemies close by are set alight."
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[sub_resource type="Resource" id="effect_7"]
+script = ExtResource("2")
+lands = 4
+radius = 2.0
+does = 4
+status = 9
+seconds = 4.0
+amount = 0.8
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"stagger"
+display_name = "Stagger"
+description = "Enemies close by hit softer for a while."
+needs = &"bash_back"
+adds = Array[ExtResource("2")]([SubResource("effect_7")])
+
+[sub_resource type="Resource" id="effect_8"]
+script = ExtResource("2")
+lands = 3
+does = 4
+scale = 2
+status = 2
+seconds = 4.0
+amount = 0.1
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"shared_wall"
+display_name = "Shared Wall"
+description = "Every ally gets a smaller shield too."
+needs = &"banked_coals"
+adds = Array[ExtResource("2")]([SubResource("effect_8")])
+
+[resource]
+script = ExtResource("1")
+id = &"ember_guard"
+display_name = "Ember Guard"
+description = "A shield of embers draws enemies in and scorches those close."
+move = &"brace"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2"), SubResource("effect_3")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 12.0
+windup = 0.3
+ready_at_start = true
+aim = 4

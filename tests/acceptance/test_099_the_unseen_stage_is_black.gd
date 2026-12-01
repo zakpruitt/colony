@@ -8,6 +8,8 @@ extends "res://tests/support/dark_stage_fixture.gd"
 
 ## A stage whose way on a guardian holds.
 const GUARDIAN_STAGE: int = 5
+## The health a held fight's monsters have, more than a party deals in one tick.
+const HELD_HEALTH: int = 1_000_000
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -458,9 +460,7 @@ func test_r5_a_refilled_room_goes_black() -> void:
 		for wait: int in 900:
 			if refilled < 0:
 				assert_gt(_bright(behind), 0.0, "the room behind is seen until it refills")
-				_held_frame()
-			else:
-				_play_frame()
+			_held_frame()
 			played += 1
 			if refilled < 0 and e.quest_in(STAGE, room - 1) != &"":
 				break
@@ -566,7 +566,8 @@ func _torch_count(room: int) -> int:
 	return _torches_of(room).size()
 
 
-## A frame in which the fight the party is in does not end: everyone whole before each tick.
+## A frame in which the fight the party is in does not end: everyone whole before each tick, and
+## each monster too tough to fall within one ([constant HELD_HEALTH]), however strong the party.
 func _held_frame() -> void:
 	if _frames_played % FRAMES_PER_TICK == 0:
 		for i: int in maxi(_world.speed, 1):
@@ -580,6 +581,7 @@ func _hold_fight() -> void:
 	if e.battle != null:
 		for monster: Combatant in e.battle.monsters:
 			if monster.is_alive():
+				monster.max_health = maxi(monster.max_health, HELD_HEALTH)
 				monster.health = monster.max_health
 	for hero: Hero in _sim.party.heroes:
 		if hero.is_alive():

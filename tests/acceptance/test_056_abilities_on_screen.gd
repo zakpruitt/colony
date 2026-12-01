@@ -7,7 +7,8 @@ extends "res://tests/unit/abilities_on_screen_test_base.gd"
 ## rules (BattleStatuses, Battle.deal, Battle.revive) record the events; [method _deliver] hands
 ## them to the simulation's event list, stamped from the tick the battle began on, and syncs a
 ## frame, so the world, the effects and the HUD hear them as they would in play. The others run
-## real fights of a party with full talent trees.
+## real fights of a party with full talent trees. Abilities no class has now (Shield Bash, Ignite,
+## Guardian Angel and others) are built for these tests ([StandInAbilities]).
 
 # --- R1 ------------------------------------------------------------------------
 
@@ -216,17 +217,16 @@ func test_r2_an_action_looks_different_from_a_strike() -> void:
 
 ## R2 in a real fight: a cleric with Guardian Angel stands a fallen hero up, and it is seen up.
 func test_r2_a_revive_in_a_real_fight() -> void:
-	var paths: Dictionary[StringName, int] = PATHS.duplicate()
-	paths[&"cleric"] = 2
-	_full_trees(paths)
-	# Only the Warden's first two nodes: its shields would keep everyone up, and Resurrection
-	# would answer the death first.
+	# The heroes at the level of full trees with only their first abilities: the shields and
+	# heals of every node would keep everyone up.
 	for hero: Hero in _sim.party.heroes:
-		if hero.class_id == &"cleric":
-			hero.set_talents([&"battle_hymn", &"guardian_angel"] as Array[StringName])
-	# Monsters that last (the full paths end an ordinary fight before anyone falls) and fell a
-	# hero in a few blows, so one falls and Guardian Angel answers.
+		hero.gain_xp(Hero.xp_for_level(TREE_LEVEL) - hero.xp)
+		hero.health = hero.max_health()
+	# Monsters that last and fell a hero in a few blows, so one falls and Guardian Angel answers.
 	assert_true(_find_fight(2, 1, true, TOUGHER * 10), "a fight")
+	# No class has Guardian Angel now: the cleric's fighter is given it for this fight.
+	var angel: AbilityDef = Content.ability(&"guardian_angel")
+	_sim.expedition.battle.combatant(CLERIC).abilities.append(angel)
 	var hardiest: int = 0
 	for hero: Hero in _sim.party.heroes:
 		hardiest = maxi(hardiest, hero.max_health())
@@ -472,20 +472,17 @@ func test_r5_the_frames_show_it() -> void:
 	_hud.frame_tip.point_at(frame.get_global_rect().get_center())
 	_hud.frame_tip.advance(UiTip.DELAY + 0.1)
 	assert_eq(_hud.frame_tip.shown_text(), line, "as the HUD's tooltip")
-	# With a path chosen (spec 055), the class and its path come first, then the statuses.
+	# With a node taken, no path is named: the statuses alone, as before.
 	var hero: Hero = _sim.party.hero(KNIGHT)
-	var tree: TalentTreeDef = Content.talent_tree(hero.class_id)
-	var taken: Array[StringName] = [tree.path(0).nodes[0]]
+	var taken: Array[StringName] = [AbilityTree.nodes(hero.def())[0]]
 	hero.gain_xp(Hero.xp_for_level(TREE_LEVEL) - hero.xp)
 	hero.set_talents(taken)
-	var titled: String = HeroTalentsTab.title(hero)
-	assert_true(titled.begins_with("Knight, "), "the knight has a path")
-	var both: String = "%s: Shielded 6 s, Mending 8 s, Hasted 12 s, Mighty 5 s. Click for details"
+	assert_eq(HeroTalentsTab.title(hero), "Knight", "the knight has no path")
 	mouse_move(Vector2(-1000, -1000))
 	_hud.frame_tip.point_at(UiTip.NOWHERE)
 	_hud.frame_tip.point_at(frame.get_global_rect().get_center())
 	_hud.frame_tip.advance(UiTip.DELAY + 0.1)
-	assert_eq(_hud.frame_tip.shown_text(), both % titled, "path and statuses, in one tooltip")
+	assert_eq(_hud.frame_tip.shown_text(), line, "the statuses, in one tooltip")
 	hero.set_talents([])
 	var other: HeroFrameView = _hud.frames[1] if _hud.frames[0] == frame else _hud.frames[0]
 	assert_eq(other.status_icons.kinds, [] as Array[int], "a hero with none shows none")
@@ -509,12 +506,9 @@ func test_r6_the_tally_knows_abilities() -> void:
 	var named: Dictionary[String, bool] = {}
 	var problems: Array[String] = []
 	var tally: Tally = _hud.tally.tally
-	# Every path of every tree, in turn, over a long run of real fights.
-	for path: int in 2:
-		var paths: Dictionary[StringName, int] = {}
-		for class_id: StringName in PATHS:
-			paths[class_id] = path
-		_full_trees(paths)
+	# Every node of every class, over two long runs of real fights.
+	for run: int in 2:
+		_full_trees()
 		var fights: int = 0
 		for i: int in 6:
 			if not _find_fight(2):
@@ -527,7 +521,7 @@ func test_r6_the_tally_knows_abilities() -> void:
 				if not _fighting():
 					break
 			_frame()
-		assert_gt(fights, 3, "path %d: fights were fought" % path)
+		assert_gt(fights, 3, "run %d: fights were fought" % run)
 	for id: int in HERO_IDS:
 		for measure: Tally.Measure in [Tally.Measure.DAMAGE, Tally.Measure.HEALING]:
 			var lines: Dictionary[String, int] = tally.by_ability(id, measure, Tally.Span.SESSION)
@@ -762,7 +756,8 @@ func test_r8_still_readable() -> void:
 	_build(Simulation.new(SEED), true)
 	_full_trees()
 	_world.speed = 4
-	assert_true(_find_fight(5, 4, false, TOUGHER * 4), "a fight of four heroes and five monsters")
+	# Monsters that last against every node of a full party (level 24).
+	assert_true(_find_fight(5, 4, false, TOUGHER * 12), "a fight of four heroes and five monsters")
 	assert_eq(_sim.expedition.battle.monsters.size(), 5, "five monsters")
 	_frame()  # the world catches up on the hunt, which starts nothing (spec 076 R3)
 	var covering: Dictionary[FxText, int] = {}
@@ -907,9 +902,8 @@ func test_r9_in_the_showcase() -> void:
 				assert_has(labels, ShownStatus.status_name(kind), "labelled on the row")
 		else:
 			var class_id: StringName = Showcase.CLASS_MOMENTS[moment]
-			var tree: TalentTreeDef = Content.talent_tree(class_id)
 			var actions: int = 0
-			for ability_id: StringName in tree.path(Showcase.CLASS_PATHS[class_id]).nodes:
+			for ability_id: StringName in Content.hero_class(class_id).abilities:
 				var ability: AbilityDef = Content.ability(ability_id)
 				if ability.is_action() and names.has(ability.display_name):
 					actions += 1

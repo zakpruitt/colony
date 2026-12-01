@@ -222,7 +222,8 @@ func test_r5_decisions_come_early() -> void:
 	text += "\n" + _report(_bought, ["ranks_10"] as Array[String])
 	for seed_value: int in SEEDS:
 		var where: String = "seed %d\n%s" % [seed_value, text]
-		assert_lte(_time(_plain[seed_value], "upgrade"), 90.0, "an upgrade affordable, " + where)
+		# 95 s by spec 139's ruling, every first ability being ready as a fight starts.
+		assert_lte(_time(_plain[seed_value], "upgrade"), 95.0, "an upgrade affordable, " + where)
 		assert_gte(
 			_bought[seed_value]["ranks_10"] as int, 6, "6 ranks bought by minute 10, " + where
 		)

@@ -1,0 +1,106 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 1
+radius = 1.5
+does = 0
+multiplier = 3.0
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 0
+does = 4
+seconds = 1.0
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"crater"
+display_name = "Crater"
+description = "The landing hits a wider ring."
+widens = 0.5
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 6
+radius = 2.5
+does = 0
+multiplier = 1.2
+delay = 0.4
+repeats = 2
+every = 0.4
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"flame_columns"
+display_name = "Flame Columns"
+description = "Two columns of fire rise where it lands."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 1
+radius = 1.5
+does = 4
+status = 7
+seconds = 4.0
+amount = 1.4
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"heavy_landing"
+display_name = "Heavy Landing"
+description = "Those near the landing are slowed."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 1
+radius = 1.5
+does = 4
+scale = 0
+status = 3
+seconds = 4.0
+amount = 0.5
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"afterburn"
+display_name = "Afterburn"
+description = "Those near the landing are set alight."
+needs = &"flame_columns"
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 1
+radius = 2.5
+does = 2
+push_tiles = 1.5
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"shockwave"
+display_name = "Shockwave"
+description = "Those near the landing are thrown back."
+needs = &"heavy_landing"
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[resource]
+script = ExtResource("1")
+id = &"skyfall"
+display_name = "Skyfall"
+description = "The Knight leaps and crashes down on the nearest enemy, stunning it."
+move = &"leap"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 10.0
+windup = 0.5
+ready_at_start = true
+aim = 0
+anywhere = true
