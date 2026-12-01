@@ -13,6 +13,8 @@ const RECRUIT: int = 5
 ## Where a lone sprite stands, its feet on this row.
 const SPOT: Vector2 = Vector2(200, 160)
 const FIGURE: String = "res://assets/sprites/dev/deepglow_figure.png"
+## Frames a climbing hero takes to go 48 pixels up.
+const CLIMB_FRAMES: int = 4
 ## Frames for a camp to set up and its heroes to sit.
 const SETTLE_FRAMES: int = 40
 ## Each class's box at rest, its reach and the MD5 of its picture's pixels, as on `dev`.
@@ -50,12 +52,18 @@ const SHOWS: Dictionary[StringName, Dictionary] = {
 # --- Helpers -------------------------------------------------------------------
 
 
-## A hero of [param class_id] standing alone at SPOT, facing right, processing nothing by itself
+## A hero of [param class_id] standing alone at SPOT, facing right, made as the first sprite (the
+## same phase and seed whatever ran before), processing nothing by itself
 ## (its ribbon, life and extras neither: [method _idle_frame] moves the figure and its extras).
 func _idle_hero(class_id: StringName) -> CharacterSprite:
 	var holder := Node2D.new()
 	add_child_autofree(holder)
+	# Made as the first sprite of the process, whatever ran before: its phase and its extras' seed
+	# are the same in every order the tests run in.
+	var made_so_far: int = CharacterSprite._created
+	CharacterSprite._created = 0
 	var sprite: CharacterSprite = CharacterSprite.for_hero(class_id)
+	CharacterSprite._created = made_so_far + 1
 	sprite.set_process(false)
 	holder.add_child(sprite)
 	sprite.position = SPOT
@@ -117,11 +125,14 @@ static func _z_drawn_at(item: CanvasItem) -> int:
 	return z
 
 
-## A piece of [param kind] lying on the floor its hero stood on at SPOT, or -1.
-static func _resting(sparks: HeroSparks, kind: StringName) -> int:
+## A piece of [param kind] lying on the floor its hero stood on at SPOT that will still be alive
+## and lit (not yet blinking out) [param seconds] from now, or -1.
+static func _resting(sparks: HeroSparks, kind: StringName, seconds: float) -> int:
 	for piece: int in HeroSparks.MAX_PIECES:
 		var row: int = sparks._row_of[piece]
-		if row >= 0 and sparks._rows[row].kind == kind and sparks._at[piece].y == SPOT.y + 0.5:
+		if row < 0 or sparks._rows[row].kind != kind or sparks._at[piece].y != SPOT.y + 0.5:
+			continue
+		if sparks._age[piece] + seconds < sparks._life[piece] * HeroSparks.BLINK_FROM:
 			return piece
 	return -1
 
@@ -260,16 +271,15 @@ func test_r2_fixed_rides_loose_stays() -> void:
 		var piece: int = -1
 		for i: int in roundi(12.0 / STEP):
 			_idle_frame(climber)
-			piece = _resting(lying, kind)
-			if piece >= 0 and lying._life[piece] - lying._age[piece] > 0.22:
+			piece = _resting(lying, kind, CLIMB_FRAMES * STEP)
+			if piece >= 0:
 				break
-			piece = -1
 		assert_gt(piece, -1, "(%s: a %s lies on the floor)" % [class_id, kind])
 		if piece < 0:
 			continue
 		var rest: Vector2 = lying._at[piece]
-		for i: int in 12:
-			climber.position.y -= 4.0
+		for i: int in CLIMB_FRAMES:
+			climber.position.y -= 48.0 / CLIMB_FRAMES
 			_idle_frame(climber)
 		assert_eq(
 			lying._at[piece], rest, "%s: the %s stays as the hero climbs 48 px" % [class_id, kind]
