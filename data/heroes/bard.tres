@@ -27,3 +27,4 @@ recruit_gold = 500
 recruit_resource = &"clay"
 recruit_resource_count = 25
 looks_like = &""
+abilities = Array[StringName]([&"ballad", &"crescendo", &"earworm", &"bassline"])

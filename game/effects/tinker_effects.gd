@@ -7,8 +7,8 @@ extends RefCounted
 ## At use ([method land]): a lobbed gadget's square burst, a small sentry standing in front of its
 ## fighter, a straight beam with brackets round the one it scans, a welder's zig-zag arc. At each
 ## later landing on a single enemy ([method landed_later]): the sentry standing again for its
-## shot, or the welder's sparks. Whether a landing is on an enemy is read from the hero's own
-## nodes, never from the fight, which is gone by the time the landing that ends it is heard.
+## shot, or the welder's sparks. Whether a landing is on an enemy is read by [LaterLayout], from
+## the nodes the hero held as the fight began.
 
 ## Pixels a lobbed gadget rises above the straight line to its target.
 const LOB_HEIGHT: float = 14.0
@@ -39,18 +39,13 @@ const SCAN_CORNERS: Array[Vector2] = [
 const SCAN_BRACKET: Array[Vector2] = [Vector2(6, 8), Vector2(4, 8), Vector2(6, 6)]
 
 var _world: World
-var _simulation: Simulation
+var _layout: LaterLayout
 var _rng: RandomNumberGenerator
-## Per hero id: its nodes as last read, and the [member Hero.talents_changed] they were read at.
-var _taken: Dictionary[int, Array] = {}
-var _taken_at: Dictionary[int, int] = {}
-## The node id of each augment asked about, made once.
-var _node_ids: Dictionary[AugmentDef, StringName] = {}
 
 
-func _init(world: World, simulation: Simulation, rng: RandomNumberGenerator) -> void:
+func _init(world: World, layout: LaterLayout, rng: RandomNumberGenerator) -> void:
 	_world = world
-	_simulation = simulation
+	_layout = layout
 	_rng = rng
 
 
@@ -75,7 +70,7 @@ func landed_later(event: SimEvent) -> void:
 	if kind != &"sentry" and kind != &"welder":
 		return
 	var user: CharacterSprite = _world.character(event.source_id)
-	if user == null or not _on_foes(event):
+	if user == null or not LaterLayout.on_foes(_layout.effect_of(event)):
 		return
 	var at := Vector2(event.x * World.TILE, user.position.y - SpellEffects.AIM_HEIGHT)
 	if kind == &"sentry":
@@ -84,45 +79,6 @@ func landed_later(event: SimEvent) -> void:
 		_flash(&"sentry", at + Vector2(0, 6))
 	else:
 		_sparks(&"welder", at, 5)
-
-
-## Whether the effect [param event] tells of lands on its user's enemies. Its index counts the
-## ability's own effects, then the adds of each augment the hero holds, in the ability's order, as
-## [method AbilityDef.augmented] lays them.
-func _on_foes(event: SimEvent) -> bool:
-	var ability: AbilityDef = Content.ability(event.ability_id)
-	var hero: Hero = _simulation.party.hero(event.source_id)
-	if ability == null or hero == null:
-		return false
-	var index: int = event.target_id
-	var effect: AbilityEffect = ability.effects[index] if index < ability.effects.size() else null
-	if effect == null:
-		index -= ability.effects.size()
-		var taken: Array = _taken_by(hero)
-		for augment: AugmentDef in ability.augments:
-			if not taken.has(_node_id(ability.id, augment)):
-				continue
-			if index < augment.adds.size():
-				effect = augment.adds[index]
-				break
-			index -= augment.adds.size()
-	if effect == null:
-		return false
-	return effect.lands != AbilityEffect.Lands.SELF and effect.lands != AbilityEffect.Lands.ALLIES
-
-
-## [param hero]'s nodes, read again only after they changed.
-func _taken_by(hero: Hero) -> Array:
-	if _taken_at.get(hero.id, -1) != hero.talents_changed:
-		_taken[hero.id] = hero.talents()
-		_taken_at[hero.id] = hero.talents_changed
-	return _taken[hero.id]
-
-
-func _node_id(ability_id: StringName, augment: AugmentDef) -> StringName:
-	if not _node_ids.has(augment):
-		_node_ids[augment] = AbilityTree.node_of(ability_id, augment.id)
-	return _node_ids[augment]
 
 
 ## A square burst on fighter [param id]: a square of cyan that grows out from its chest, and a

@@ -46,8 +46,6 @@ var _stood_down: Hero = null
 ## acting (striking, or for totems putting on a status).
 var _summons_came: Dictionary[int, StringName] = {}
 var _summons_struck: Dictionary[StringName, bool] = {}
-## The songs' moment: the actions the singer has used.
-var _songs_sung: Dictionary[StringName, bool] = {}
 ## The moment of a class of four abilities: those its hero has used.
 var _abilities_used: Dictionary[StringName, bool] = {}
 ## The trees' moment: 0 before the click on its node, 1 once clicked, 2 once Learn is pressed.
@@ -60,7 +58,6 @@ func clear() -> void:
 	_actions_used = false
 	_summons_came.clear()
 	_summons_struck.clear()
-	_songs_sung.clear()
 	_abilities_used.clear()
 
 
@@ -237,39 +234,6 @@ func _watch_summons(
 	seen = true
 	for id: StringName in wanted:
 		seen = seen and _summons_struck.has(id)
-
-
-## The Bard's moment: seen once the singer has used every action of its path, and on one frame
-## every hero standing in the fight shows each status those songs put on the party.
-func _watch_songs(moments: ShowcaseMoments, current: StringName, event: SimEvent) -> void:
-	var main: Main = moments.main
-	var battle: Battle = main.simulation.expedition.battle
-	var singer: Hero = main.simulation.party.hero(STAND_IN)
-	if battle == null or singer == null or singer.class_id != Showcase.CLASS_MOMENTS[current]:
-		return
-	if event != null:
-		var used: bool = event.kind == SimEvent.Kind.ABILITY_USED and event.source_id == STAND_IN
-		if used and main.world.may_animate(event):
-			_songs_sung[event.ability_id] = true
-		return
-	var wanted: Dictionary[AbilityEffect.Status, bool] = {}
-	for id: StringName in singer.talents():
-		var ability: AbilityDef = Content.ability(id)
-		if ability.is_action() and not _songs_sung.has(id):
-			return
-		for effect: AbilityEffect in ability.effects:
-			if effect.does == AbilityEffect.Does.STATUS:
-				if effect.lands == AbilityEffect.Lands.ALLIES:
-					wanted[effect.status] = true
-	var marks: StatusMarks = main.effects.ability_effects.marks
-	for hero: Combatant in battle.heroes:
-		if not hero.is_alive():
-			continue
-		var shown: Array[int] = marks.shown(hero.id)
-		for status: AbilityEffect.Status in wanted:
-			if not shown.has(int(status)):
-				return
-	seen = true
 
 
 func _watch_statuses(moments: ShowcaseMoments, _current: StringName, event: SimEvent) -> void:

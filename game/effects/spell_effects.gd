@@ -6,9 +6,10 @@ extends Node
 ## and shatters, a frost burst along the floor, flakes over the enemies, a spark that jumps from
 ## enemy to enemy, a column of light on whoever is healed or blessed, a beam from above, knives in
 ## a fan, flames, a violet puff of shadow, an arrow that flies and splinters, a volley loosed
-## skyward, a beast's streak to its prey, a burst of thorns, and the Tinker's work, drawn by
-## [TinkerEffects]. Fire reads orange, frost pale blue, holy pale gold, shadow violet, arrows pale
-## wood, the beast tawny, thorns green, the Tinker's work cyan.
+## skyward, a beast's streak to its prey, a burst of thorns, the Tinker's work, drawn by
+## [TinkerEffects], and the Bard's songs, drawn by [BardEffects]. Fire reads orange, frost pale
+## blue, holy pale gold, shadow violet, arrows pale wood, the beast tawny, thorns green, the
+## Tinker's work cyan, the Bard's songs pink.
 ##
 ## A flying spell leaves its caster in the wind-up's last moments (from ABILITY_STARTED), so it
 ## reaches its target as the wind-up ends; it bursts when ABILITY_USED says the spell landed, on
@@ -71,6 +72,10 @@ const KINDS: Dictionary[StringName, StringName] = {
 	&"sentry": &"sentry",
 	&"scan_beam": &"scan",
 	&"arc_welder": &"welder",
+	&"ballad": &"sound_arc",
+	&"crescendo": &"swell",
+	&"earworm": &"tune",
+	&"bassline": &"bass",
 }
 const FLIES: Array[StringName] = [&"fireball", &"meteor", &"ice_shard", &"arrow", &"gadget"]
 ## The kinds whose bursts are squares: [AbilityEffects] starts no ring of its own for them.
@@ -101,6 +106,10 @@ const FAMILY_OF: Dictionary[StringName, StringName] = {
 	&"sentry": &"gear",
 	&"scan": &"gear",
 	&"welder": &"gear",
+	&"sound_arc": &"song",
+	&"swell": &"song",
+	&"tune": &"song",
+	&"bass": &"song",
 }
 ## The palette colours of each family, the one it reads as first.
 const FAMILIES: Dictionary[StringName, Array] = {
@@ -114,6 +123,7 @@ const FAMILIES: Dictionary[StringName, Array] = {
 	&"beast": [&"tawny", &"peach", &"tan"],
 	&"thorn": [&"green", &"forest", &"sand"],
 	&"gear": [&"cyan", &"white", &"steel"],
+	&"song": [&"pink", &"white", &"plum"],
 }
 ## Seconds the longest flight takes (a meteor's a little longer), and its head's size in pixels.
 const FLIGHT: float = 0.35
@@ -130,7 +140,9 @@ const VOLLEY_ARROWS: int = 5
 var _world: World
 var _simulation: Simulation
 var _credit: AbilityCredit
+var _layout: LaterLayout
 var _tinker: TinkerEffects
+var _bard: BardEffects
 ## The spells landing in the tick being heard that show on whom they reach: per
 ## "source:ability", the fighters shown on so far, in order.
 var _reaching: Dictionary[String, Array] = {}
@@ -163,7 +175,9 @@ func setup(world: World, simulation: Simulation, credit: AbilityCredit) -> void:
 	_simulation = simulation
 	_credit = credit
 	_rng.seed = 57
-	_tinker = TinkerEffects.new(world, simulation, _rng)
+	_layout = LaterLayout.new(simulation)
+	_tinker = TinkerEffects.new(world, _layout, _rng)
+	_bard = BardEffects.new(world, _layout)
 	if not _world.sim_event.is_connected(_on_sim_event):
 		_world.sim_event.connect(_on_sim_event)
 
@@ -226,6 +240,8 @@ func _on_sim_event(event: SimEvent) -> void:
 		SimEvent.Kind.EFFECT_LANDED:
 			if fresh and event.radius <= 0.0:
 				_tinker.landed_later(event)
+			if fresh:
+				_bard.landed_later(event)
 		SimEvent.Kind.HIT, SimEvent.Kind.HEALED:
 			if fresh and _credit != null:
 				_reach(event.source_id, _credit.ability_id, event.target_id)
@@ -241,6 +257,8 @@ func _on_sim_event(event: SimEvent) -> void:
 				_ground(event.target_id, false)
 		SimEvent.Kind.DIED:
 			_ground(event.source_id, true)
+		SimEvent.Kind.ENCOUNTER_STARTED:
+			_layout.began()
 		SimEvent.Kind.ENCOUNTER_ENDED:
 			for flight: Flight in _flights.duplicate():
 				_end_flight(flight, true)
@@ -458,6 +476,8 @@ func _land(event: SimEvent, kind: StringName) -> void:
 			_thorn_burst(event.target_id)
 		&"gadget", &"sentry", &"scan", &"welder":
 			_tinker.land(kind, event)
+		&"sound_arc", &"swell", &"tune", &"bass":
+			_bard.land(kind, event)
 
 
 ## A burst of [param count] fire squares from the target's chest and a flash of [param flash].

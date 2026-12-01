@@ -239,6 +239,9 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
   the simulation far between syncs silently starts nothing. Step in small runs with a `sync` between, call
   `main.world.sync(STEP)` once more before testing a start with no events (spec 063's `_settled`), and
   assert `catching_up()` is false where it matters. The world's first sync is not catching up.
+  An assert that nothing is drawn passes on its own while the world catches up (spec 138's first
+  mid-fight check did, after one `sync` past `step_until`): pair it with the same event drawing
+  something once the case changes (`ColonyTest._check_layout_kept`).
 - `UiMoment` runs its bursts and banners in its own `_process`, and a test's loop runs no frames: in a loop
   that drives the showcase or the world by hand, call `main.ui.moment.advance(dt)` (and `main.hud.advance(dt)`)
   each step, or no banner ever shows (spec 064 R14).
