@@ -569,12 +569,8 @@ func test_r4_a_ranger_plays() -> void:
 
 func test_r5_each_ability_is_seen() -> void:
 	_frame_parts = [&"effects", &"hud"]
-	var kinds: Dictionary[StringName, bool] = {}
 	for id: StringName in FOUR:
-		assert_true(SpellEffects.KINDS.has(id), "%s has a visual" % id)
-		kinds[SpellEffects.KINDS.get(id, &"")] = true
 		assert_has(AbilityDef.MOVES, Content.ability(id).move, "%s acts a move" % id)
-	assert_eq(kinds.size(), 4, "a kind of its own each")
 	var main: Main = _ranger_main(_full_party(RANGER))
 	var sim: Simulation = main.simulation
 	var ranger_id: int = sim.party.heroes[MAGE_PLACE].id
@@ -593,13 +589,15 @@ func test_r5_each_ability_is_seen() -> void:
 	_frame(main, 0)
 	var sprite: CharacterSprite = main.world.character(ranger_id)
 	var fighter: Combatant = battle.combatant(ranger_id)
+	var drawer: ClassDrawer = main.world.class_drawers.drawer(RANGER)
+	assert_eq(drawer.abilities(), FOUR, "the Ranger's drawer draws its four")
 	for id: StringName in FOUR:
 		var seen: Dictionary[String, bool] = {
 			"visual": false, "move": false, "later": false, "used": false, "landed": false
 		}
 		for other: StringName in FOUR:
 			fighter.action_ready_tick[other] = battle.tick + (0 if other == id else 100_000)
-		var kind: StringName = SpellEffects.KINDS.get(id, &"")
+		var drawn: int = drawer.drawn(id)
 		var watch: Callable = func(event: SimEvent) -> void:
 			if event.source_id != ranger_id or event.ability_id != id:
 				return
@@ -608,24 +606,21 @@ func test_r5_each_ability_is_seen() -> void:
 			seen["landed"] = seen["landed"] or event.kind == SimEvent.Kind.EFFECT_LANDED
 		main.world.sim_event.connect(watch)
 		for i: int in WATCH_TICKS:
-			var before: Array[Node2D] = main.world.fx.nodes(LaterEffects.BUDGET)
 			seen["landed"] = false
 			_frame(main, 1)
-			if seen["landed"] and _new_burst(main, before):  # a burst of this ability's landing
-				seen["later"] = true
+			if seen["landed"]:  # the drawer still shows the ability as its later effect lands
+				for act: ClassDrawer.Act in drawer.acts():
+					seen["later"] = seen["later"] or act.ability_id == id
 			for f: int in FRAMES_PER_TICK - 1:
-				if not main.effects.spell_effects.particles(kind).is_empty():
-					seen["visual"] = true
 				if sprite.moves.playing() == Content.ability(id).move:
 					seen["move"] = true
-				for mark: LaterEffects.Mark in main.world.later_effects.shown():
-					seen["later"] = seen["later"] or mark.ability_id == id
 				_frame(main, 0)
+		seen["visual"] = drawer.drawn(id) > drawn
 		main.world.sim_event.disconnect(watch)
 		assert_true(seen["used"], "%s was used" % id)
-		assert_true(seen["visual"], "%s: its %s showed" % [id, kind])
+		assert_true(seen["visual"], "%s: the Ranger's drawer drew it" % id)
 		assert_true(seen["move"], "%s: the Ranger acted %s" % [id, Content.ability(id).move])
-		assert_true(seen["later"], "%s: a mark or burst for its later landings" % id)
+		assert_true(seen["later"], "%s: drawn as its later effects land" % id)
 
 
 # --- R6 ------------------------------------------------------------------------

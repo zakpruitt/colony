@@ -406,6 +406,35 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
     blow, sparks and a ring from its face; Bash Back's sheet of flame, Shared Wall's smaller walls.
   - *Whirl of Coals*: a turning ring (17 to 20 out, 230 degrees, an inner one dimmer) over a floor ellipse
     until the last spin, sparks from each struck, and a floor wave at the heavy blow.
+- **The Ranger's four** (`RangerDrawer`, a look each in `ranger_longshot.gd`, `ranger_volley.gd`,
+  `ranger_pounce.gd`, `ranger_snare.gd`). A look works its shape out once as its act begins (where the
+  leaves start, where each volley arrow will come down, each vine's height and lean) and keeps it beside the
+  act; a later landing is drawn only if a blow, a heal or a status follows it in its tick.
+  - **Longshot:** a hot point grows at the bow through the wind-up; at the use a white-headed streak
+    crosses to the target in under 0.1 s and is eaten from its tail by 0.3 s, a dozen leaves shed along it
+    drifting down for 1.5 s; an arrow stays in the target (a dim shaft, a hot head) for 1.5 s, ten sparks
+    from each fighter struck. Split Shaft: a second streak and arrow beside the first; Pierce: the streak
+    runs on past the target to its radius; Thorn Burst: thorns stand up from the floor across 2 tiles for
+    0.65 s; Leaf Whirl: leaves circle low over the floor for the patch's life, hot at each landing.
+  - **Skyward Volley:** three streaks go up from the bow into the dark; marks blink on the floor where the
+    arrows will come down, two a landing, across the radius held; at each landing its two arrows come down
+    steeply onto their marks and stay stuck in the floor (a dim shaft, a hot nock) for 2 s, a few sparks
+    and a leaf at each. Second Flight adds its landings' marks and arrows; Wide Sky spreads them; Last
+    Arrow is one arrow twice as thick with a ring of the class colour opening under it; with Barbed Heads
+    or Pinned Down the shafts stay for the patch's life, their nocks flaring white at each landing.
+  - **Pounce:** two rings rise over the Ranger (the whistle); a streak leaves the heel along the floor and
+    arcs up onto the target; a claw mark of three parallel cuts crosses it, another the other way at the
+    second bite; a dimmer streak bounds home to the heel in two hops (0.4 s). The beast drawn at the heel
+    does not move. Third Claw: a third mark; Second Beast: a second streak and claws on the other enemy it
+    reached (none when it reached the pounce's own target); Howl: a ring from the heel and a rising ring
+    over each living ally.
+  - **Thornsnare:** four to six vines climb out of the floor round the target to at most its shoulder over
+    0.4 s, wavering; their tips bloom (a hot pixel, a dim cross) a moment before the landing; at it the
+    thorns bite inward, short hot lines, and the vines sink over 0.3 s. Spreading Roots stands them across
+    the wider radius; Second Bloom keeps them for a second bite; Briar Patch stands low briars across 3.5
+    tiles for the patch's life, biting at each landing; Healing Blossom opens a bloom over each living ally.
+  - What waits on the fight (marks, vines, the whirl, briars, a patch's shafts) ends with it; a streak, an
+    arrow coming down and a claw already begun play out.
 
 ## UI
 
