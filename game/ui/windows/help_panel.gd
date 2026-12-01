@@ -13,7 +13,7 @@ const IDEA: Array[String] = [
 	"A stable (safe) stage leads on; a wipe goes back to the last safe stage.",
 	"Gold buys upgrades in the Camp: every fifth rank is a milestone.",
 	"Heroes have three skill paths; winning fights with one will rank it up and open later tiers.",
-	"Recruit in the Camp's Heroes tab; the four Going down fight. A Ranger has four abilities instead.",
+	"Recruit in the Camp's Heroes tab; the four Going down fight. Rangers have four abilities.",
 ]
 const TITLE: String = "Help"
 const FOOTER: String = "Click a hero for details. Point at anything for a hint."
