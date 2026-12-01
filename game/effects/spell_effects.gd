@@ -6,8 +6,9 @@ extends Node
 ## and shatters, a frost burst along the floor, flakes over the enemies, a spark that jumps from
 ## enemy to enemy, a column of light on whoever is healed or blessed, a beam from above, knives in
 ## a fan, flames, a violet puff of shadow, an arrow that flies and splinters, a volley loosed
-## skyward, a beast's streak to its prey and a burst of thorns. Fire reads orange, frost pale blue,
-## holy pale gold, shadow violet, arrows pale wood, the beast tawny, thorns green.
+## skyward, a beast's streak to its prey, a burst of thorns, and the Tinker's work, drawn by
+## [TinkerEffects]. Fire reads orange, frost pale blue, holy pale gold, shadow violet, arrows pale
+## wood, the beast tawny, thorns green, the Tinker's work cyan.
 ##
 ## A flying spell leaves its caster in the wind-up's last moments (from ABILITY_STARTED), so it
 ## reaches its target as the wind-up ends; it bursts when ABILITY_USED says the spell landed, on
@@ -66,8 +67,16 @@ const KINDS: Dictionary[StringName, StringName] = {
 	&"skyward_volley": &"volley",
 	&"pounce": &"streak",
 	&"thornsnare": &"thorns",
+	&"gadget_lob": &"gadget",
+	&"sentry": &"sentry",
+	&"scan_beam": &"scan",
+	&"arc_welder": &"welder",
 }
-const FLIES: Array[StringName] = [&"fireball", &"meteor", &"ice_shard", &"arrow"]
+const FLIES: Array[StringName] = [&"fireball", &"meteor", &"ice_shard", &"arrow", &"gadget"]
+## The kinds whose bursts are squares: [AbilityEffects] starts no ring of its own for them.
+const SQUARE: Array[StringName] = [&"gadget", &"sentry", &"scan", &"welder"]
+## The flying kinds whose trails hang where they were dropped instead of drifting up.
+const STILL_TRAILS: Array[StringName] = [&"ice_shard", &"arrow", &"gadget"]
 ## The kinds that show on each fighter the spell reaches, as the events say it does.
 const REACHING: Array[StringName] = [
 	&"blizzard", &"chain_spark", &"flames", &"light_column", &"holy_beam", &"shadow"
@@ -88,6 +97,10 @@ const FAMILY_OF: Dictionary[StringName, StringName] = {
 	&"volley": &"wood",
 	&"streak": &"beast",
 	&"thorns": &"thorn",
+	&"gadget": &"gear",
+	&"sentry": &"gear",
+	&"scan": &"gear",
+	&"welder": &"gear",
 }
 ## The palette colours of each family, the one it reads as first.
 const FAMILIES: Dictionary[StringName, Array] = {
@@ -100,6 +113,7 @@ const FAMILIES: Dictionary[StringName, Array] = {
 	&"wood": [&"sand", &"tan", &"white"],
 	&"beast": [&"tawny", &"peach", &"tan"],
 	&"thorn": [&"green", &"forest", &"sand"],
+	&"gear": [&"cyan", &"white", &"steel"],
 }
 ## Seconds the longest flight takes (a meteor's a little longer), and its head's size in pixels.
 const FLIGHT: float = 0.35
@@ -113,10 +127,10 @@ const METEOR_SIDE: float = 36.0
 const LATE: float = 0.4
 ## How many arrows a volley looses.
 const VOLLEY_ARROWS: int = 5
-
 var _world: World
 var _simulation: Simulation
 var _credit: AbilityCredit
+var _tinker: TinkerEffects
 ## The spells landing in the tick being heard that show on whom they reach: per
 ## "source:ability", the fighters shown on so far, in order.
 var _reaching: Dictionary[String, Array] = {}
@@ -149,6 +163,7 @@ func setup(world: World, simulation: Simulation, credit: AbilityCredit) -> void:
 	_simulation = simulation
 	_credit = credit
 	_rng.seed = 57
+	_tinker = TinkerEffects.new(world, simulation, _rng)
 	if not _world.sim_event.is_connected(_on_sim_event):
 		_world.sim_event.connect(_on_sim_event)
 
@@ -208,6 +223,9 @@ func _on_sim_event(event: SimEvent) -> void:
 					_reaching[_key(event.source_id, event.ability_id)] = []
 				else:
 					_land(event, KINDS[event.ability_id])
+		SimEvent.Kind.EFFECT_LANDED:
+			if fresh and event.radius <= 0.0:
+				_tinker.landed_later(event)
 		SimEvent.Kind.HIT, SimEvent.Kind.HEALED:
 			if fresh and _credit != null:
 				_reach(event.source_id, _credit.ability_id, event.target_id)
@@ -342,6 +360,8 @@ func _fly(flight: Flight, delta: float) -> void:
 	var at: Vector2 = flight.start.lerp(to, s)
 	if flight.kind == &"fireball":
 		at.y -= 6.0 * sin(PI * s)  # a little arc
+	elif flight.kind == &"gadget":
+		at.y -= TinkerEffects.LOB_HEIGHT * sin(PI * s)
 	flight.head.age = 0.0
 	flight.head.start(at)
 	_trail(flight, at)
@@ -379,6 +399,10 @@ func _shape_head(flight: Flight) -> void:
 			head.shape = FxParticle.Shape.SQUARE
 			head.color = Palette.color(&"white")
 			head.size = 2
+		&"gadget":
+			head.shape = FxParticle.Shape.SQUARE
+			head.color = Palette.color(&"cyan")
+			head.size = 3
 
 
 ## Drops trail squares along the head's path since the last frame.
@@ -398,7 +422,7 @@ func _trail(flight: Flight, at: Vector2) -> void:
 		bit.color = Palette.color(color_name)
 		bit.size = 3 if flight.kind == &"meteor" else 2
 		bit.life = _rng.randf_range(0.12, 0.22)
-		if flight.kind != &"ice_shard" and flight.kind != &"arrow":
+		if not flight.kind in STILL_TRAILS:
 			bit.velocity = Vector2(_rng.randf_range(-8.0, 8.0), _rng.randf_range(-24.0, -8.0))
 		bit.start(flight.trail_from.lerp(at, float(i + 1) / (count + 1)))
 		flight.bits.append(bit)
@@ -432,6 +456,8 @@ func _land(event: SimEvent, kind: StringName) -> void:
 			_streak(event.source_id, event.target_id)
 		&"thorns":
 			_thorn_burst(event.target_id)
+		&"gadget", &"sentry", &"scan", &"welder":
+			_tinker.land(kind, event)
 
 
 ## A burst of [param count] fire squares from the target's chest and a flash of [param flash].

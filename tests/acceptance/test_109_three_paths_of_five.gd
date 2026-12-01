@@ -143,7 +143,7 @@ func _broken(class_id: StringName) -> TalentTreeDef:
 
 func test_r1_three_paths_of_five() -> void:
 	assert_eq(
-		Content.ability_ids().size(), 109, "109 abilities: 15 a class with paths, 4 the Ranger's"
+		Content.ability_ids().size(), 98, "98 abilities: 15 a class with paths, 4 a class of four"
 	)
 	for id: StringName in Content.ability_ids():
 		assert_eq(Content.ability(id).validate(), PackedStringArray(), "%s validates" % id)

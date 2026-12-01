@@ -1,0 +1,120 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 0
+does = 0
+multiplier = 0.25
+delay = 0.2
+repeats = 4
+every = 0.2
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 0
+does = 0
+multiplier = 1.2
+delay = 1.0
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 0
+does = 0
+multiplier = 0.25
+delay = 1.2
+repeats = 4
+every = 0.2
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"long_arc"
+display_name = "Long Arc"
+description = "The sparks keep streaming for longer."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 0
+does = 4
+scale = 0
+status = 4
+seconds = 4.0
+amount = 0.4
+delay = 1.0
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"slag"
+display_name = "Slag"
+description = "Hot slag leaves the target bleeding."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 1
+radius = 1.0
+does = 4
+status = 0
+seconds = 1.0
+delay = 1.0
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"flash"
+display_name = "Flash"
+description = "A bright flash stuns everyone near the target."
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 5
+does = 0
+multiplier = 0.8
+delay = 1.2
+repeats = 2
+every = 0.3
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"chain_arc"
+display_name = "Chain Arc"
+description = "An arc jumps to the nearest enemy, twice."
+needs = &"long_arc"
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[sub_resource type="Resource" id="effect_7"]
+script = ExtResource("2")
+lands = 3
+does = 4
+scale = 0
+status = 5
+seconds = 4.0
+amount = 0.3
+delay = 1.0
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"patch_up"
+display_name = "Patch Up"
+description = "The welder patches up every ally a little at a time."
+needs = &"slag"
+adds = Array[ExtResource("2")]([SubResource("effect_7")])
+
+[resource]
+script = ExtResource("1")
+id = &"arc_welder"
+display_name = "Arc Welder"
+description = "A stream of sparks burns the weakest enemy, then a hot weld lands."
+move = &"channel"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 8.0
+windup = 0.3
+ready_at_start = true
+aim = 1
+anywhere = true

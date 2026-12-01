@@ -776,8 +776,8 @@ as spec 111 lays them out (Hero windows, above). An `AbilityEffect` with
 
 ## Abilities with augments
 
-Spec 124 adds the shapes the talent trees will be replaced by; the Ranger lives by them (spec 129), the
-other seven classes still play as above. A class may list four abilities (`HeroClassDef.abilities`, `ABILITIES`), all actions, each of one
+Spec 124 adds the shapes the talent trees will be replaced by; the Ranger lives by them (spec 129) and the
+Tinker (spec 136), the other six classes still play as above. A class may list four abilities (`HeroClassDef.abilities`, `ABILITIES`), all actions, each of one
 class only. Each holds five augments (`AbilityDef.augments`, `AUGMENTS`; an `AugmentDef` is a sub-resource
 of its ability's `.tres`): an id, a name, a line, the augment of the same ability it `needs` (or none), the
 effects it `adds` and the tiles it `widens`. An augment does nothing else: `AbilityDef.augmented(taken)`
@@ -850,6 +850,21 @@ showcase's `ranger_actions` gives the stand-in every node (`ShowcaseClassMoments
 level that pays the last) and is seen once it has used all four; `ability_trees` opens its tab and takes
 a node with the tab's own `press_node` and `confirm`. A stand-in's window is shown again as its class
 (`ShowcaseClassMoments._redraw`).
+
+**The Tinker moves over (spec 136).** `data/heroes/tinker.tres` lists `gadget_lob`, `sentry`,
+`scan_beam` and `arc_welder`, its talent tree and its machines gone with their abilities (the
+`SummonDef` rules stay, for the Witch Doctor's totems). Each has a `SpellEffects` kind (`gadget`,
+which flies on a lob and bursts in a square; `sentry`, a box of squares standing in front of the
+Tinker; `scan`, a straight beam and corner brackets; `welder`, a zig-zag arc). The sentry is drawn,
+not summoned: it stands again for each of its later landings on one fighter, which `SpellEffects`
+hears as `EFFECT_LANDED` (radius 0) and draws as a shot from it; the welder's are sparks. The
+drawing is `TinkerEffects` (`game/effects/tinker_effects.gd`), which `SpellEffects` hands the four
+kinds to; a later landing shows only when its effect lands on enemies, which it reads from the
+hero's own nodes (the ability's effects, then each held augment's adds, in order), never from the
+fight, already gone when the landing that ends it is heard. These four kinds are `SpellEffects.SQUARE`, for which `AbilityEffects` starts no ring of its own; later landings
+with a radius keep `LaterEffects`' `LaterRing`. The showcase's `tinker_actions` is a moment of four
+abilities, as `ranger_actions` is. Helpers both classes' tests share (`_effect_problems`,
+`_showcase_through`, `_new_burst`) are on `ColonyTest`.
 
 ## The roster
 

@@ -1,0 +1,100 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 1
+radius = 1.5
+does = 0
+multiplier = 1.5
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 6
+radius = 1.5
+does = 0
+multiplier = 0.4
+delay = 0.4
+repeats = 3
+every = 0.2
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"cluster"
+display_name = "Cluster"
+description = "Three small charges pop on the floor where it lands."
+adds = Array[ExtResource("2")]([SubResource("effect_2")])
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 1
+radius = 1.5
+does = 4
+status = 0
+seconds = 1.0
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"shock_coil"
+display_name = "Shock Coil"
+description = "The burst stuns everyone near the target for a moment."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"big_bang"
+display_name = "Big Bang"
+description = "The burst reaches much further."
+widens = 1.5
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 1
+radius = 1.5
+does = 0
+multiplier = 1.0
+delay = 0.8
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"second_lob"
+display_name = "Second Lob"
+description = "A second gadget follows and bursts on the same spot."
+needs = &"cluster"
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 6
+radius = 1.5
+does = 0
+multiplier = 0.3
+delay = 0.5
+repeats = 4
+every = 0.5
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"live_wire"
+display_name = "Live Wire"
+description = "Sparks crackle on the floor there for a while."
+needs = &"shock_coil"
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[resource]
+script = ExtResource("1")
+id = &"gadget_lob"
+display_name = "Gadget Lob"
+description = "Lobs a gadget at the nearest enemy; it bursts on all near it."
+move = &"throw"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 6.0
+windup = 0.6
+ready_at_start = true
+aim = 0
+anywhere = true

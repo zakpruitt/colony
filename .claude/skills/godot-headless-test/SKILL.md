@@ -265,6 +265,10 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
   A rendering window gives a copy, so the game looks right while tests pass for the wrong reason
   (spec 131's rim first passed this way: the sheet's "own" pixels were already rimmed). Call
   `.duplicate()` before changing a sheet's image.
+- A node's `name` is not its identity once a second one of that name joins the same parent: Godot
+  renames it (`@Node2D@900`), so counting `FxPool` rings by `name == "LaterRing"` miscounts as soon as
+  two later landings overlap (spec 136's R5 first counted 68 "other" rings this way). Ask the pool by
+  budget instead (`World.fx.nodes(&"ring")`), as `test_136`'s `_rings` does.
 
 ## Files
 
