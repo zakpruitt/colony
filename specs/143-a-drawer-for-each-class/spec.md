@@ -1,9 +1,9 @@
 # 143 — A drawer for each class's abilities
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 122, 123, 128, 139
-- **Pull request:** —
+- **Pull request:** [#143](https://github.com/zakpruitt/colony/pull/143)
 
 ## Intent
 
