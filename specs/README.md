@@ -208,7 +208,8 @@ changes the game's systems and is its own round, to be designed with him before 
 | 133 | [The moving materials of the eight classes](133-moving-materials/spec.md) (molten, starlight, blood, gilt, leaf, sound, data, spirit smoke, on a hero's lit pixels and its ribbon): landed on dev, [#132](https://github.com/zakpruitt/colony/pull/132), provisional | 132 |
 | 134 | [Blinking eyes, the Tinker's drone and its lamp](134-blinks-and-the-drone/spec.md) (the art tool records where eyes are; heroes blink; the drone hovers on its own with spinning blades): landed on dev, [#133](https://github.com/zakpruitt/colony/pull/133), provisional | 133 |
 | 135 | [Each class's idle sparks](135-idle-sparks/spec.md) (glints, stars, motes, notes, spirits, fireflies, as the sheet has them; a few pixels each, no node per piece): landed on dev, [#135](https://github.com/zakpruitt/colony/pull/135), provisional | 134 |
-| then | Monsters, an area a lane, each with moves written for it; a hidden monster's halo must not show through the veil (the glow picture has no veil in it): to write | the heroes |
+| 144 | [Monsters that move by their own script](144-monsters-that-move-by-their-own-script/spec.md) (drawn frames, a script a monster on the mock-up's clock, bits and pieces, the rim and the blink, nothing shown in an unseen room; the slime and the cave bat as drawn; all seventeen sheets and the notes on their moves are in its folder): in progress, provisional | 121, 123, 130, 131, 134 |
+| then | The other fifteen monsters, an area a lane (the rest of Mossy Hollow, the Claypits, the Old Crypt, Ember Deep), each a sheet and a script; then the old body plans go: to write | 144 |
 | then | Tiles and backdrops; props, camp and quest objects; loot and hit effects; the HUD and windows: to write | the heroes |
 | last | The master palette, the outline rule and every old sheet go; the style bible and the wiki's sprites follow: to write | all of them |
 
