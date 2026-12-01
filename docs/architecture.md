@@ -777,7 +777,7 @@ as spec 111 lays them out (Hero windows, above). An `AbilityEffect` with
 ## Abilities with augments
 
 Spec 124 adds the shapes the talent trees will be replaced by; the Ranger lives by them (spec 129) and the
-Tinker (spec 136), the other six classes still play as above. A class may list four abilities (`HeroClassDef.abilities`, `ABILITIES`), all actions, each of one
+Tinker (spec 136) and the Bard (spec 138), the other five classes still play as above. A class may list four abilities (`HeroClassDef.abilities`, `ABILITIES`), all actions, each of one
 class only. Each holds five augments (`AbilityDef.augments`, `AUGMENTS`; an `AugmentDef` is a sub-resource
 of its ability's `.tres`): an id, a name, a line, the augment of the same ability it `needs` (or none), the
 effects it `adds` and the tiles it `widens`. An augment does nothing else: `AbilityDef.augmented(taken)`
@@ -865,6 +865,19 @@ fight, already gone when the landing that ends it is heard. These four kinds are
 with a radius keep `LaterEffects`' `LaterRing`. The showcase's `tinker_actions` is a moment of four
 abilities, as `ranger_actions` is. Helpers both classes' tests share (`_effect_problems`,
 `_showcase_through`, `_new_burst`) are on `ColonyTest`.
+
+**The Bard moves over (spec 138).** `data/heroes/bard.tres` lists `ballad`, `crescendo`, `earworm`
+and `bassline`; its talent tree and its fifteen songs are gone (Crescendo's id is kept for a new
+ability). All four strike enemies; its party buffs (haste, might, mending, shields) are augments, shown
+by the status marks every hero already carries. Each has a `SpellEffects` kind in the `song` family
+(`sound_arc`, arcs flying to the target; `swell`, a wave bending round it; `tune`, a staff of three
+wavering lines with a note riding it; `bass`, bars racing along the floor), drawn by `BardEffects`
+(`game/effects/bard_effects.gd`) as `TinkerEffects` draws the Tinker's: each later landing
+(`EFFECT_LANDED`) is drawn from the hero's own nodes, cached on `talents_changed`, and only when the
+effect it is lands on enemies (a struck arc, a wave sized by the effect's place, notes circling the
+head, a boom across the radius). Particles are taken from the spell pool under its budget. The
+showcase's `bard_actions` is a moment of four abilities. A test that tells of a later landing builds
+its event with `ColonyTest._effect_landed`.
 
 ## The roster
 
