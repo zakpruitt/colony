@@ -17,7 +17,7 @@ enum Lands {
 }
 
 ## What the effect does to each receiver.
-enum Does { DAMAGE, HEAL, PUSH, REVIVE, STATUS, SUMMON }
+enum Does { DAMAGE, HEAL, PUSH, REVIVE, STATUS }
 
 ## What a heal, or a status measured in points (shield, burning, bleeding, mending), is a
 ## multiple of.
@@ -101,10 +101,6 @@ const IN_POINTS: Array[Status] = [
 @export var status: Status = Status.STUNNED
 @export var seconds: float = 0.0
 @export var amount: float = 0.0
-## SUMMON: who comes, how many come each use, and the most of it one summoner may have at once.
-@export var summon: SummonDef
-@export var count: int = 1
-@export var summon_cap: int = 1
 ## Seconds after its ability lands that the effect first lands. An action's only.
 @export var delay: float = 0.0
 ## How many times the effect lands in all, the first at [member delay]. An action's only.
@@ -122,7 +118,7 @@ func comes_later() -> bool:
 ## True if this effect helps whoever it lands on; false if it hurts them.
 func is_helpful() -> bool:
 	match does:
-		Does.HEAL, Does.REVIVE, Does.SUMMON:
+		Does.HEAL, Does.REVIVE:
 			return true
 		Does.STATUS:
 			return status in _HELPFUL
@@ -166,9 +162,6 @@ func validate() -> PackedStringArray:
 		Does.STATUS:
 			problems.append_array(_damage_only())
 			problems.append_array(_status_problems())
-		Does.SUMMON:
-			problems.append_array(_damage_only())
-			problems.append_array(_summon_problems())
 	return problems
 
 
@@ -183,8 +176,8 @@ func _timing_problems() -> PackedStringArray:
 		problems.append("it repeats, but every %s is not above 0" % every)
 	if lands == Lands.GROUND and radius <= 0.0:
 		problems.append("it lands on the floor, but radius %s is not above 0" % radius)
-	if comes_later() and (does == Does.SUMMON or does == Does.REVIVE):
-		problems.append("a summon or a revive lands at once, never later or on the floor")
+	if comes_later() and does == Does.REVIVE:
+		problems.append("a revive lands at once, never later or on the floor")
 	if comes_later() and on_strike:
 		problems.append("a multiplied strike lands with the strike, never later or on the floor")
 	return problems
@@ -194,20 +187,6 @@ func _damage_only() -> PackedStringArray:
 	if damage_from_healing:
 		return PackedStringArray(["damage_from_healing is set on an effect that is not DAMAGE"])
 	return PackedStringArray()
-
-
-func _summon_problems() -> PackedStringArray:
-	var problems := PackedStringArray()
-	if summon == null:
-		problems.append("a summon effect has no summon")
-	else:
-		for problem: String in summon.validate():
-			problems.append("summon: %s" % problem)
-	if count < 1:
-		problems.append("count %d is below 1" % count)
-	if summon_cap < 1:
-		problems.append("summon_cap %d is below 1" % summon_cap)
-	return problems
 
 
 func _status_problems() -> PackedStringArray:

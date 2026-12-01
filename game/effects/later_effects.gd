@@ -6,7 +6,7 @@ extends Node2D
 ## - EFFECT_LAID with a radius (a patch on the floor, an area that waits or repeats) lays a mark
 ##   on the fight room's floor, as far each way from its place as its radius, cut at the room's
 ##   walls (one wholly outside the room lays nothing). It is in the user's class colour, dim (a
-##   summon's or a monster's: the area's light), lasts until the simulation's tick reaches the end
+##   monster's: the area's light), lasts until the simulation's tick reaches the end
 ##   of the life the event gives, then fades over [constant FADE_SECONDS] of real time. It never
 ##   moves.
 ## - EFFECT_LANDED brightens, for [constant FLASH_SECONDS], the mark of the same user, ability and
@@ -225,7 +225,7 @@ func _cut(at: float, reach: float) -> Vector2:
 ## The tone of fighter [param id]'s marks: a hero's class, else the area's light.
 func _tone_of(id: int) -> DeepglowTone:
 	var hero: Hero = null
-	if id >= 0 and id < Battle.FIRST_SUMMON_ID:
+	if id >= 0 and id < Expedition.FIRST_MONSTER_ID:
 		hero = _world.simulation.party.hero(id)
 	if hero != null:
 		if not _class_tones.has(hero.class_id):

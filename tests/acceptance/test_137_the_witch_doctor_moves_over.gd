@@ -316,17 +316,6 @@ func test_r3_the_old_witch_doctor_is_gone() -> void:
 		assert_null(Content.ability(id), "%s is no ability" % id)
 	assert_false(path_class_ids().has(WITCH_DOCTOR), "nor paths")
 	assert_true(tree_class_ids().has(WITCH_DOCTOR), "it has four abilities")
-	# No ability in the data summons anything.
-	var summoning: Array[String] = []
-	for id: StringName in Content.ability_ids():
-		var ability: AbilityDef = Content.ability(id)
-		var effects: Array[AbilityEffect] = ability.effects.duplicate()
-		for augment: AugmentDef in ability.augments:
-			effects.append_array(augment.adds)
-		for effect: AbilityEffect in effects:
-			if effect.does == AbilityEffect.Does.SUMMON:
-				summoning.append(String(id))
-	assert_eq(summoning, [] as Array[String], "no ability summons: %s" % [summoning])
 	# No file of the game names one of them. Hex is a word too (a colour's code, "<hex>" in a
 	# line's layout): it counts only in quotes, as an id is written.
 	var named: Array[String] = []

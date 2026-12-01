@@ -170,7 +170,6 @@ func test_r5_flash_tint_and_glow_still_work() -> void:
 func test_r6_others_have_none() -> void:
 	var others: Dictionary[String, CharacterSprite] = {
 		"a slime": _made(CharacterSprite.for_monster(&"slime")),
-		"a summon": _made(CharacterSprite.for_summon(&"no_sheet_of_its_own")),
 		"the glow figure": _made(CharacterSprite.create(ShowcaseMoments.GLOW_FIGURE)),
 	}
 	for what: String in others:
