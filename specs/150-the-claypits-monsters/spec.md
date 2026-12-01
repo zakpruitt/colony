@@ -1,9 +1,9 @@
 # 150 — The Claypits' monsters
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 144, 148
-- **Pull request:** —
+- **Pull request:** [#152](https://github.com/zakpruitt/colony/pull/152)
 
 ## Intent
 
@@ -84,7 +84,7 @@ In `tests/acceptance/test_150_the_claypits_monsters.gd`.
 | R5 | `test_r5_the_ogre` | The two heads turn opposite ways; the crystal's disc pulses; in the wind-up dots lie along an arc from crystal to club and the studs whiten in order; a wave, twelve bits and a flash at the blow; the left head bobs after |
 | R6 | `test_r6_the_clay_colossus` | Eleven flames on the kiln that change; the eye's bar moves along the slit; a trickle below the kiln; in an attack both arms are overhead and the flames taller, then a wave, sixteen shards and sixteen sparks at the blow |
 | R7 | `test_r7_as_every_scripted_monster` | For each: a hit flashes it, death topples it and its script draws and sheds nothing, a stall clears its bits, unseen it shows nothing, a cancelled wind-up lands nothing |
-| R7a | `test_r7a_a_wind_up_eases_from_the_way_home` | A hound struck into a second wind-up 0.7 s after its blow, stepped a frame at a time: its figure never moves more than 3 pixels in a frame; the same for a slime attacked again mid-landing |
+| R7a | `test_r7a_a_wind_up_eases_from_the_way_home` | A hound struck into a second wind-up 0.7 s after its blow, stepped a frame at a time: at the frame the wind-up begins its figure moves at most 3 pixels, and through the ease no frame moves more than 3 pixels beyond what the script's own pose moves in it (the leap itself is about 7 a frame); the same for a slime attacked again mid-landing |
 | R8 | none | The lane's measurement, in its report |
 | R9 | none | Zak reads the pages |
 
