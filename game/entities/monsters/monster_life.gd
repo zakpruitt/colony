@@ -29,8 +29,8 @@ const SCREEN_MARGIN: float = 16.0
 
 ## How many sets of frame textures have been made in this process.
 static var made: int = 0
-## Per sheet and area, made as first asked: per frame, the textures of [member _order]'s parts
-## (null for one hidden in it), open and with eyes shut.
+## Per sheet and area, made all at once as a monster is first set in that area: per frame, the
+## textures of [member _order]'s parts (null for one hidden in it), open and with eyes shut.
 static var _kept: Dictionary[String, Array] = {}
 static var _homes: Dictionary[StringName, StringName] = {}
 
@@ -162,6 +162,10 @@ func set_area(area: StringName) -> void:
 		frames.resize(MonsterFrames.count(_sheet.part_names))
 		_kept[key] = frames
 	_frames = _kept[key]
+	# Every frame's textures now, as it is placed or moves area, never first in a fight.
+	for index: int in _frames.size():
+		if _frames[index] == null:
+			_frames[index] = _textures(index)
 	_shown_frame = -1
 	_dress()
 
@@ -308,8 +312,6 @@ func _dress() -> void:
 		return
 	_shown_frame = frame_shown
 	_shown_shut = _shut
-	if _frames[frame_shown] == null:
-		_frames[frame_shown] = _textures(frame_shown)
 	var sets: Array = _frames[frame_shown]
 	var shown: Array = sets[1] if _shut else sets[0]
 	for index: int in _order.size():
