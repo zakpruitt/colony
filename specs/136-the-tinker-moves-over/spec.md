@@ -1,6 +1,6 @@
 # 136 — The Tinker moves over: four abilities, a tree each
 
-- **Status:** provisional
+- **Status:** in-progress (provisional)
 - **Milestone:** M10
 - **Depends on:** 129
 - **Pull request:** —
