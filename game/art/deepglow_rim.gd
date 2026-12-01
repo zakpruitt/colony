@@ -29,15 +29,29 @@ static var _kept: Dictionary[String, Dictionary] = {}
 ## edges are lifted to; [param top] is the light its top edges catch; black for none. Made once
 ## for each sheet and pair of colours, then kept.
 static func parts(sheet: PixelSheet, edge: Color, top: Color) -> Dictionary[StringName, Texture2D]:
+	return figure(sheet, sheet.part_names, edge, EDGE, top)
+
+
+## The parts [param shown] of [param sheet] (one drawn frame of a monster: [MonsterFrames]) with
+## the rim of the figure they compose drawn in, by part name: a dark edge pixel lifted to at least
+## [param edge] times [param edge_share], one with nothing above it to [param top] times
+## [constant TOP] too. Made once for each sheet, set of parts, share and pair of colours, then
+## kept.
+static func figure(
+	sheet: PixelSheet, shown: PackedStringArray, edge: Color, edge_share: float, top: Color
+) -> Dictionary[StringName, Texture2D]:
 	var first: AtlasTexture = sheet.part(StringName(sheet.part_names[0]))
 	var path: String = first.atlas.resource_path
-	var key: String = "%s %s %s" % [path, edge.to_html(false), top.to_html(false)]
+	var key: String = (
+		"%s %s %s %s %s"
+		% [path, ",".join(shown), edge_share, edge.to_html(false), top.to_html(false)]
+	)
 	if _kept.has(key):
 		return _kept[key]
 	var found: Dictionary[StringName, Texture2D] = {}
 	var image: Image = SpriteBounds.image_of(first.atlas)
 	if image == null:
-		for part_name: String in sheet.part_names:
+		for part_name: String in shown:
 			found[StringName(part_name)] = sheet.part(StringName(part_name))
 		_kept[key] = found
 		return found
@@ -45,15 +59,16 @@ static func parts(sheet: PixelSheet, edge: Color, top: Color) -> Dictionary[Stri
 	image = image.duplicate() as Image
 	image.convert(Image.FORMAT_RGBA8)
 	var bytes: PackedByteArray = image.get_data()
-	var floors: Array[PackedByteArray] = [_bytes_of(edge, EDGE), _bytes_of(top, TOP)]
-	_draw_rim(bytes, image.get_width(), sheet, _solid(bytes, image.get_width(), sheet), floors)
+	var floors: Array[PackedByteArray] = [_bytes_of(edge, edge_share), _bytes_of(top, TOP)]
+	var width: int = image.get_width()
+	_draw_rim(bytes, width, sheet, shown, _solid(bytes, width, sheet, shown), floors)
 	image.set_data(image.get_width(), image.get_height(), false, Image.FORMAT_RGBA8, bytes)
 	var rimmed: ImageTexture = ImageTexture.create_from_image(image)
 	# Named for the sheet it was cut from, outside the resource cache: whatever measures a part by
 	# its sheet's path (SpriteBounds) finds the same shape, as the rim makes no pixel opaque or
 	# empty.
 	rimmed.set_path_cache(path)
-	for part_name: String in sheet.part_names:
+	for part_name: String in shown:
 		var region := AtlasTexture.new()
 		region.atlas = rimmed
 		region.region = sheet.part(StringName(part_name)).region
@@ -63,13 +78,15 @@ static func parts(sheet: PixelSheet, edge: Color, top: Color) -> Dictionary[Stri
 	return found
 
 
-## Which pixels of one canvas are opaque in the figure composed at rest: any part's, laid over one
-## another. [param bytes] are a sheet [param width] pixels wide, four bytes a pixel; the answer is
-## a byte a pixel of the canvas, row by row.
-static func _solid(bytes: PackedByteArray, width: int, sheet: PixelSheet) -> PackedByteArray:
+## Which pixels of one canvas are opaque in the figure [param shown] composes at rest: any part's,
+## laid over one another. [param bytes] are a sheet [param width] pixels wide, four bytes a pixel;
+## the answer is a byte a pixel of the canvas, row by row.
+static func _solid(
+	bytes: PackedByteArray, width: int, sheet: PixelSheet, shown: PackedStringArray
+) -> PackedByteArray:
 	var solid := PackedByteArray()
 	solid.resize(sheet.size.x * sheet.size.y)
-	for part_name: String in sheet.part_names:
+	for part_name: String in shown:
 		var corner := Vector2i(sheet.part(StringName(part_name)).region.position)
 		for y: int in sheet.size.y:
 			for x: int in sheet.size.x:
@@ -78,17 +95,18 @@ static func _solid(bytes: PackedByteArray, width: int, sheet: PixelSheet) -> Pac
 	return solid
 
 
-## Lifts, in every part, each dark pixel at a place on the edge of [param solid]: to at least
-## [code]floors[0][/code], and, with nothing above it, [code]floors[1][/code] too.
+## Lifts, in every part [param shown], each dark pixel at a place on the edge of [param solid]: to
+## at least [code]floors[0][/code], and, with nothing above it, [code]floors[1][/code] too.
 static func _draw_rim(
 	bytes: PackedByteArray,
 	width: int,
 	sheet: PixelSheet,
+	shown: PackedStringArray,
 	solid: PackedByteArray,
 	floors: Array[PackedByteArray]
 ) -> void:
 	var size: Vector2i = sheet.size
-	for part_name: String in sheet.part_names:
+	for part_name: String in shown:
 		var corner := Vector2i(sheet.part(StringName(part_name)).region.position)
 		for y: int in size.y:
 			for x: int in size.x:

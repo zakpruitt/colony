@@ -18,15 +18,16 @@ static var _reaches: Dictionary[String, float] = {}
 
 
 ## The body of [param sprite] in world pixels, standing at [param feet] (its position, by
-## default): its opaque pixels at rest, as wide either side of the feet as its wider side, so the
-## box does not change when it turns. An empty Rect2 at the feet if it has no sheet.
+## default): its opaque pixels at rest (a monster's in its frame 0, as high as it floats), as wide
+## either side of the feet as its wider side, so the box does not change when it turns. An empty
+## Rect2 at the feet if it has no sheet.
 static func body_rect(sprite: CharacterSprite, feet: Vector2 = Vector2.INF) -> Rect2:
 	var at: Vector2 = sprite.position if feet == Vector2.INF else feet
 	var box: Rect2i = box_of(sprite)
 	if box.size == Vector2i.ZERO:
 		return Rect2(at, Vector2.ZERO)
 	var half: float = maxf(float(-box.position.x), float(box.end.x))
-	var top: float = at.y + World.FEET_LIFT.y + box.position.y
+	var top: float = at.y + World.FEET_LIFT.y + box.position.y - hover(sprite)
 	return Rect2(at.x - half, top, 2.0 * half, box.size.y)
 
 
@@ -84,14 +85,15 @@ static func opaque(texture: AtlasTexture) -> Rect2i:
 	return found
 
 
-## The box around the opaque pixels of [param sprite]'s parts at rest, facing right, in pixels
-## from its sheet's pivot pixel (which covers 0 to 1). Empty when it has no sheet.
+## The box around the opaque pixels of [param sprite]'s parts at rest (a monster's drawn frame 0:
+## [MonsterFrames]), facing right, in pixels from its sheet's pivot pixel (which covers 0 to 1).
+## Empty when it has no sheet.
 static func box_of(sprite: CharacterSprite) -> Rect2i:
 	var path: String = ""
 	var parts: Array[AtlasTexture] = []
 	for part: Sprite2D in parts_of(sprite):
 		var atlas: AtlasTexture = part.texture as AtlasTexture
-		if atlas != null and atlas.atlas != null:
+		if atlas != null and atlas.atlas != null and not MonsterFrames.is_twin(part.name):
 			parts.append(atlas)
 			path = atlas.atlas.resource_path
 	if path.is_empty():
@@ -129,12 +131,24 @@ static func sheet_of(sprite: Node) -> Texture2D:
 
 
 ## The height of the canvas [param sprite]'s first textured part is drawn on, in pixels (24 when
-## it has none): how tall a character's frame is, whatever its pixels fill.
+## it has none): how tall a character's frame is, whatever its pixels fill. A monster that floats
+## counts its float as the share of the canvas a number starts at
+## ([constant CombatEffects.NUMBER_HEIGHT]), so a number over it starts that many pixels higher.
 static func canvas_height(sprite: Node) -> float:
+	var lift: float = hover(sprite) / CombatEffects.NUMBER_HEIGHT
 	for part: Sprite2D in parts_of(sprite):
 		if part.texture != null:
-			return float(part.texture.get_height())
-	return 24.0
+			return float(part.texture.get_height()) + lift
+	return 24.0 + lift
+
+
+## How many pixels [param sprite]'s figure floats over its feet: a scripted monster's
+## ([method MonsterLife.hover]), 0 for any other.
+static func hover(sprite: Node) -> float:
+	var character: CharacterSprite = sprite as CharacterSprite
+	if character == null or character.monster == null:
+		return 0.0
+	return character.monster.hover()
 
 
 ## The path of the baked sheet [param sprite] is drawn from, or "" when it has none.

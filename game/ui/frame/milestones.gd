@@ -104,7 +104,8 @@ func advance(delta: float) -> void:
 
 
 ## The picture of guardian [param monster_id] for a banner: its sprite as it stands, every part
-## of its sheet drawn in order, cut to what is drawn. Null for an unknown one.
+## of its sheet's frame 0 ([MonsterFrames]) drawn in order, cut to what is drawn. Null for an
+## unknown one.
 static func guardian_picture(monster_id: StringName) -> Texture2D:
 	if _pictures.has(monster_id):
 		return _pictures[monster_id]
@@ -116,7 +117,7 @@ static func guardian_picture(monster_id: StringName) -> Texture2D:
 		return null
 	var whole := Image.create_empty(sheet.size.x, sheet.size.y, false, Image.FORMAT_RGBA8)
 	var canvas := Rect2i(Vector2i.ZERO, sheet.size)
-	for part_name: String in sheet.part_names:
+	for part_name: String in MonsterFrames.shown(sheet.part_names, 0):
 		var part: Image = sheet.part(StringName(part_name)).get_image()
 		if part == null or part.is_empty():
 			return null

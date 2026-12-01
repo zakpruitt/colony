@@ -362,6 +362,7 @@ func sync(delta: float) -> void:
 	_act()
 	quest_props.animate(delta)
 	side_props.animate(delta)
+	_hide_unseen()
 	if _frozen > 0.0:
 		_frozen -= delta
 		for id: int in _sprites:
@@ -526,10 +527,20 @@ func _add_monster(monster: Combatant, floor_pixels: float) -> void:
 	var sprite: CharacterSprite = CharacterSprite.for_monster(monster.def_id)
 	if sprite == null:
 		return
+	sprite.area = labyrinth_view.area
 	_monsters[monster.id] = monster
 	_floors[monster.id] = floor_pixels
 	_ranges[monster.id] = monster.attack_range
 	_add_sprite(monster.id, sprite, Vector2(monster.x * TILE, floor_pixels))
+
+
+## A monster moved by its own script shows nothing while it stands where the stage is still
+## black: no figure, glow, bit or piece, and its script is not run ([UnseenEyes] shows its eyes).
+func _hide_unseen() -> void:
+	for id: int in _monsters:
+		var sprite: CharacterSprite = _sprites[id]
+		if sprite.monster != null and not sprite.is_dead():
+			sprite.visible = not ambience.hides(SpriteBounds.body_rect(sprite).get_center())
 
 
 ## Finds the monsters waiting in every built level and gives each new one a sprite.

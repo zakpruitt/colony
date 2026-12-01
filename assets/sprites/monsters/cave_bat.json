@@ -1,1 +1,1 @@
-{"category": "monster_small", "width": 24, "height": 24, "pivot": [12, 23], "parts": ["wing_back", "body", "wing"], "part_pivots": {"wing_back": [10, 9], "wing": [14, 9]}}
+{"category": "monster_small", "width": 36, "height": 22, "pivot": [17, 21], "parts": ["wing_back", "wing_back_f1", "wing_back_f2", "wing", "wing_f1", "wing_f2", "body"], "palette": "deepglow", "eyes": {"body": [[15, 8], [20, 8]]}}

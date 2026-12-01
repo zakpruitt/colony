@@ -1,0 +1,344 @@
+class_name MonsterLife
+extends Node2D
+## A monster moved by its own script ([MonsterMoves]; docs/style-bible.md, "Monsters in Deepglow").
+## Made by its [CharacterSprite] ([method make]) as the sprite's last child, it is the one canvas
+## its bits and pieces are drawn on, in the picture of what glows, over the figure.
+##
+## It keeps the script's clocks: [member MonsterBody.u] on the mock-up's clock of the attack the
+## sprite plays, [member MonsterBody.t] its own seconds at the game's speed. Each frame the sprite
+## advances it ([method advance]) and then has it place the rig and the parts ([method place]):
+## the script's pose under the rig's hit, death and step hop. It shows the drawn frame the script
+## asks for, each part rimmed in the light of the area it stands in for the figure of that frame,
+## and its eyes shut now and then: copies of the sheet made once for each frame and area and kept.
+## A stunned or dead monster's script is not asked, nor a hidden one's; while the [World] catches
+## up its bits go, nothing begins and its eyes are open.
+
+enum Attack { NONE, WINDUP, AFTER }
+
+## Seconds a blink lasts, and between the starts of two.
+const BLINK: float = 0.11
+const BLINK_EVERY: float = 3.1
+## Seconds of its own clock two monsters made one after another start apart, at most.
+const T_SPREAD: float = 60.0
+## How far a dark edge pixel is lifted toward its area's light.
+const EDGE: float = 0.15
+## The area a monster with none to stand in is lit by, when no area lists it.
+const HOME: StringName = &"mossy_hollow"
+## Pixels around the screen inside which a monster still sheds.
+const SCREEN_MARGIN: float = 16.0
+
+## How many sets of frame textures have been made in this process.
+static var made: int = 0
+static var _kept: Dictionary[String, Array] = {}
+static var _homes: Dictionary[StringName, StringName] = {}
+
+## Its script, the body the script poses, and its bits.
+var moves: MonsterMoves
+var body: MonsterBody
+var bits: MonsterBits = MonsterBits.new()
+## The game's speed when it has no [World] to ask.
+var pace: float = 1.0
+## How many times its script was asked for a pose.
+var poses: int = 0
+
+var _id: StringName
+var _sheet: PixelSheet
+var _sprite: Node2D
+var _mirror: Node2D
+var _rig: Node2D
+var _parts: Dictionary[StringName, Sprite2D] = {}
+var _world: World
+var _hover: float = 0.0
+var _attack: Attack = Attack.NONE
+## Real seconds of the wind-up, and since it began; the game's seconds since the blow.
+var _windup: float = 0.0
+var _since: float = 0.0
+var _after: float = 0.0
+var _landing: bool = false
+var _blink_clock: float = 0.0
+var _blink_start: float = 0.0
+var _shut: bool = false
+var _frame: int = -1
+var _area: StringName = &""
+var _dressed: String = ""
+var _cave: PackedColorArray = []
+var _fill: Color = Color.BLACK
+var _stalled: bool = false
+
+
+## The life of monster [param monster_id] on [param sprite], drawn from [param sheet] with
+## [param parts] on [param rig] in [param mirror], at [param phase] of a turn (the sprite's own);
+## null when the monster has no script. The caller adds it to the sprite after the Mirror.
+static func make(
+	monster_id: StringName,
+	sprite: Node2D,
+	sheet: PixelSheet,
+	mirror: Node2D,
+	rig: Node2D,
+	parts: Dictionary[StringName, Sprite2D],
+	phase: float
+) -> MonsterLife:
+	var own: MonsterMoves = MonsterMoves.of(monster_id)
+	if own == null:
+		return null
+	var life := MonsterLife.new()
+	life.name = "Life"
+	life.moves = own
+	life._id = monster_id
+	life._sheet = sheet
+	life._sprite = sprite
+	life._mirror = mirror
+	life._rig = rig
+	life._parts = parts
+	life._hover = roundf(own.hover())
+	life.body = MonsterBody.new(life, sheet, life._hover)
+	life.body.t = phase * T_SPREAD
+	life._blink_start = phase * BLINK_EVERY
+	life._fill = Deepglow.colour(&"fill")
+	life.visibility_layer |= WorldGlow.LAYER
+	life.set_area(&"")
+	return life
+
+
+## How many pixels its figure floats over its feet.
+func hover() -> float:
+	return _hover
+
+
+## The drawn frame showing.
+func frame() -> int:
+	return _frame
+
+
+## True while its eyes are shut.
+func blinking() -> bool:
+	return _shut
+
+
+## Begins a wind-up of [param windup] real seconds: the blow lands at its end.
+func attack(windup: float) -> void:
+	_attack = Attack.WINDUP
+	_windup = maxf(windup, 0.0)
+	_since = 0.0
+	_after = 0.0
+	_update_u()
+
+
+## Ends its attack: no blow, and its clock back to 0.
+func cancel() -> void:
+	_attack = Attack.NONE
+	_landing = false
+	_update_u()
+
+
+## Shows it in [param area]'s light; an empty one is its own area's.
+func set_area(area: StringName) -> void:
+	_area = area if not area.is_empty() else _home(_id)
+	body.area = _area
+	body.light = Deepglow.of_area(_area)
+	_cave = Deepglow.ramp(_area)
+	_dress()
+
+
+## Moves its clocks on by [param delta] real seconds and asks its script for a pose, unless it is
+## [param still] (stunned or dead) or hidden. Called by its sprite before it places the parts.
+func advance(delta: float, still: bool) -> void:
+	_stalled = _world != null and _world.catching_up()
+	var speed: float = float(maxi(_world.speed, 1)) if _world != null else pace
+	var game: float = delta * speed
+	if _stalled:
+		bits.clear()
+	else:
+		_blink_clock += delta
+		bits.step(game)
+	var shut: bool = fposmod(_blink_clock + _blink_start, BLINK_EVERY) >= BLINK_EVERY - BLINK
+	shut = shut and not _stalled
+	if shut != _shut:
+		_shut = shut
+		_dress()
+	if still:
+		queue_redraw()
+		return
+	body.t += game
+	if _attack == Attack.WINDUP:
+		_since += delta
+		if _since >= _windup:
+			_attack = Attack.AFTER
+			_after = (_since - _windup) * speed
+			_landing = true
+	elif _attack == Attack.AFTER:
+		_after += game
+		if _after >= moves.tail():
+			_attack = Attack.NONE
+	_update_u()
+	if not _sprite.visible:
+		return
+	body.delta = game
+	body.reset()
+	moves.pose(body)
+	poses += 1
+	if _landing:
+		_landing = false
+		if not _stalled:
+			moves.landed(body)
+	if body.frame != _frame:
+		_frame = body.frame
+		_dress()
+	queue_redraw()
+
+
+## Places the rig and the parts: the script's pose under the rig's [param shift], [param turn]
+## and [param scale] (a hit, a death, a step's hop) and its turns and nudges by part.
+func place(
+	shift: Vector2,
+	turn: float,
+	scale_by: Vector2,
+	turns: Dictionary[StringName, float],
+	nudges: Dictionary[StringName, Vector2]
+) -> void:
+	var lean: float = turn + deg_to_rad(body.lean)
+	var basis := Transform2D(lean, scale_by * body.squash, 0.0, Vector2.ZERO)
+	var feet := Vector2(0.5, 1.0)
+	var at: Vector2 = (shift + body.shift).round() + Vector2(0.0, -_hover) + feet - basis * feet
+	_rig.transform = Transform2D(0.0, at) * basis
+	var middle := Vector2(0.5, 0.5)
+	for key: StringName in _parts:
+		var part: Sprite2D = _parts[key]
+		var radians: float = turns[key] if turns.has(key) else 0.0
+		if body.turns.has(key):
+			radians += deg_to_rad(body.turns[key])
+		var nudge: Vector2 = nudges[key] if nudges.has(key) else Vector2.ZERO
+		if body.nudges.has(key):
+			nudge += body.nudges[key]
+		var pivot := Vector2(_sheet.part_pivot(key))
+		part.offset = -pivot
+		var rest: Vector2 = pivot - Vector2(_sheet.pivot) + nudge.round()
+		part.transform = Transform2D(radians, rest + middle - middle.rotated(radians))
+
+
+## Sheds one [param bit] at [param at] moving at [param velocity] (both as the sheet faces, from the
+## feet) for [param life] of the game's seconds; nothing while the world catches up, or while it is
+## hidden or off screen.
+func shed(bit: MonsterMoves.Bit, at: Vector2, velocity: Vector2, life: float) -> void:
+	if _stalled or not _sprite.visible or not _on_screen():
+		return
+	var facing: Transform2D = _mirror.transform
+	var place_at: Vector2 = _sprite.position + facing * at
+	bits.add(bit, place_at, facing.basis_xform(velocity), life, _sprite.position.y)
+
+
+func _enter_tree() -> void:
+	_world = null
+	var above: Node = get_parent()
+	while above != null and _world == null:
+		_world = above as World
+		above = above.get_parent()
+
+
+func _draw() -> void:
+	if not _sprite.visible:
+		return
+	draw_set_transform_matrix(_mirror.transform)
+	moves.draw(body, self)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+	for index: int in bits.count():
+		var colour: Color = bits.colour(index, body.light, _cave, _fill)
+		if colour.a <= 0.0:
+			continue
+		var size: Vector2 = Vector2(2, 2) if bits.big(index) else Vector2.ONE
+		draw_rect(Rect2(bits.place(index).floor() - _sprite.position, size), colour)
+
+
+func _update_u() -> void:
+	match _attack:
+		Attack.WINDUP:
+			var share: float = _since / _windup if _windup > 0.0 else 1.0
+			body.u = 2.0 - moves.lead() * (1.0 - minf(share, 1.0))
+		Attack.AFTER:
+			body.u = 2.0 + _after
+		_:
+			body.u = 0.0
+	body.attacking = body.u > 0.0
+
+
+func _on_screen() -> bool:
+	if not is_inside_tree():
+		return true
+	var seen: Rect2 = get_viewport_rect().grow(SCREEN_MARGIN)
+	return seen.has_point(get_global_transform_with_canvas().origin)
+
+
+## Shows the parts of the frame showing, rimmed for its area, eyes open or shut.
+func _dress() -> void:
+	var frame_shown: int = maxi(_frame, 0)
+	var path: String = _sheet.part(StringName(_sheet.part_names[0])).atlas.resource_path
+	var key: String = "%s %d %s" % [path, frame_shown, _area]
+	var dressed: String = "%s %s" % [key, _shut]
+	if dressed == _dressed:
+		return
+	_dressed = dressed
+	if not _kept.has(key):
+		_kept[key] = _textures(frame_shown)
+	var sets: Array = _kept[key]
+	var shown: Dictionary = sets[1] if _shut else sets[0]
+	for part_key: StringName in _parts:
+		var part: Sprite2D = _parts[part_key]
+		part.visible = shown.has(part_key)
+		if part.visible:
+			part.texture = shown[part_key]
+
+
+## The parts of [param frame_shown] rimmed for the area, open and with their eyes shut.
+func _textures(frame_shown: int) -> Array:
+	var shown: PackedStringArray = MonsterFrames.shown(_sheet.part_names, frame_shown)
+	var top: Color = _cave[DeepglowRim.CAVE_STEP]
+	var light: Color = Deepglow.of_area(_area).colour
+	var rimmed: Dictionary[StringName, Texture2D] = DeepglowRim.figure(
+		_sheet, shown, light, EDGE, top
+	)
+	made += 1
+	return [rimmed, _shut_eyes(rimmed)]
+
+
+## [param rimmed] with every eye pixel `fill`, or [param rimmed] itself when it has none.
+func _shut_eyes(rimmed: Dictionary[StringName, Texture2D]) -> Dictionary[StringName, Texture2D]:
+	var eyed: Array[StringName] = []
+	for key: StringName in rimmed:
+		if not _sheet.eyes(key).is_empty():
+			eyed.append(key)
+	if eyed.is_empty() or rimmed.is_empty():
+		return rimmed
+	var first: AtlasTexture = rimmed.values()[0] as AtlasTexture
+	var image: Image = SpriteBounds.image_of(first.atlas)
+	if image == null:
+		return rimmed
+	image = image.duplicate() as Image
+	image.convert(Image.FORMAT_RGBA8)
+	for key: StringName in eyed:
+		var corner := Vector2i((rimmed[key] as AtlasTexture).region.position)
+		for eye: Vector2i in _sheet.eyes(key):
+			image.set_pixelv(corner + eye, _fill)
+	var texture: ImageTexture = ImageTexture.create_from_image(image)
+	# Named for its sheet, as the rimmed copy is: SpriteBounds measures a part by its sheet's path.
+	texture.set_path_cache(first.atlas.resource_path)
+	var found: Dictionary[StringName, Texture2D] = {}
+	for key: StringName in rimmed:
+		var region := AtlasTexture.new()
+		region.atlas = texture
+		region.region = (rimmed[key] as AtlasTexture).region
+		found[key] = region
+	return found
+
+
+## The area whose list holds monster [param id], or [constant HOME].
+static func _home(id: StringName) -> StringName:
+	if _homes.has(id):
+		return _homes[id]
+	var found: StringName = HOME
+	for area_id: StringName in Content.area_ids():
+		var area: AreaDef = Content.area(area_id)
+		if area != null and (area.monsters.has(id) or area.guardian == id):
+			found = area_id
+			break
+	_homes[id] = found
+	return found
