@@ -335,11 +335,11 @@ static func _within_a_byte(a: Color, b: Color) -> bool:
 
 func test_r6_others_get_none() -> void:
 	var others: Array[CharacterSprite] = [
-		CharacterSprite.for_monster(&"slime"),
+		CharacterSprite.for_monster(&"goblin"),
 		CharacterSprite.create(ShowcaseMoments.GLOW_FIGURE),
 	]
 	var paths: Array[String] = [
-		"%s/slime.png" % CharacterSprite.MONSTERS_DIR,
+		"%s/goblin.png" % CharacterSprite.MONSTERS_DIR,
 		ShowcaseMoments.GLOW_FIGURE,
 	]
 	for index: int in others.size():
