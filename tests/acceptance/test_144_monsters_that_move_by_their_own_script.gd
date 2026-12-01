@@ -291,9 +291,13 @@ func test_r7_the_slime() -> void:
 	var slime: CharacterSprite = autofree(CharacterSprite.for_monster(&"slime"))
 	_run_for(slime, 3.0)
 	assert_gt(slime.monster.bits.count(), 0, "goo falls within 3 s")
-	assert_eq(_posed(moves, &"slime", 0.0, 1.925).shift.y, -11.0, "11 up at the top of the hop")
-	assert_eq(roundf(_posed(moves, &"slime", 0.0, 2.1).shift.x), 8.0, "8 forward as it lands")
-	var after: MonsterBody = _posed(moves, &"slime", 0.0, 2.16)
+	var top: float = 0.0
+	for step: int in 131:
+		top = minf(top, _posed(moves, &"slime", 0.0, 1.35 + step * 0.005).shift.y)
+	assert_almost_eq(top, -11.0, 0.05, "11 up at the top of the hop")
+	var blow: MonsterBody = _posed(moves, &"slime", 0.0, 2.0)
+	assert_eq(blow.shift.round(), Vector2(8, 0), "8 forward and on the floor at the blow")
+	var after: MonsterBody = _posed(moves, &"slime", 0.0, 2.06)
 	assert_lt(after.squash.y, 1.0, "flatter than at rest just after")
 	assert_gt(after.squash.x, 1.0, "and wider")
 	slime.monster.bits.clear()

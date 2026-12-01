@@ -14,6 +14,9 @@ const SPLASH: int = 7
 ## Seconds a wave runs, and how far either way it reaches.
 const WAVE_LIFE: float = 0.5
 const WAVE_REACH: float = 20.0
+## Where the mock-up's clock lands the hop: its wind-up runs on to here and the rest comes this
+## much later than the blow, so the slime comes down as its blow lands.
+const LANDS: float = 2.1
 ## The bubbles: their column in the sheet and where in their rise each starts.
 const BUBBLE_X: Array[int] = [19, 16, 8]
 const BUBBLE_SEED: Array[float] = [0.0, 0.37, 0.74]
@@ -60,7 +63,7 @@ func pose(body: MonsterBody) -> void:
 		_rng = RandomNumberGenerator.new()
 		_rng.seed = hash(body.t)
 		_drip_in = _rng.randf_range(DRIP_EVERY.x, DRIP_EVERY.y)
-	var u: float = body.u
+	var u: float = _mock(body.u)
 	var breath: float = sin(body.t * 5.0)
 	var hop: float = bump(u, 1.75, 2.0, 2.3)
 	var crouch: float = bump(u, 1.35, 1.75, 1.85)
@@ -125,3 +128,14 @@ func _draw_wave(canvas: CanvasItem, share: float, light: DeepglowTone) -> void:
 		dot(canvas, Vector2(_wave_x + x, 0.0), light.hot)
 		if off > reach - 4.0:
 			dot(canvas, Vector2(_wave_x + x, -1.0), light.colour)
+
+
+## The mock-up's [code]u[/code] for the game's [param u]: the wind-up from [code]2.0 - lead()[/code]
+## to 2.0 stretched over the way to [constant LANDS], what follows [constant LANDS] less 2.0 later.
+func _mock(u: float) -> float:
+	if u <= 0.0:
+		return u
+	if u >= 2.0:
+		return u + LANDS - 2.0
+	var start: float = 2.0 - lead()
+	return start + (u - start) * (LANDS - start) / (2.0 - start)

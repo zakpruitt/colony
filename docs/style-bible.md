@@ -801,7 +801,9 @@ are still the rig's, and a travelling monster on the floor still hops each step;
 - **The clock.** `u` is the mock-up's: 2.0 as the blow lands; through the wind-up it runs from
   `2.0 - lead()` up to 2.0 over the monster's wind-up, however long that is; after the blow it runs on in
   seconds at the game's speed until `tail()` has passed or the next wind-up begins; with no attack it is 0.
-  So a mock-up's `bump(u, a, b, c)` goes in as written (`MonsterMoves.bump`). `t` is the monster's own
+  So a mock-up's `bump(u, a, b, c)` goes in as written (`MonsterMoves.bump`). Where a mock-up's blow lands
+  at another moment (its slime comes down at 2.1), the script maps `u` onto it so it lands on the blow
+  (`SlimeMoves._mock`). `t` is the monster's own
   seconds at the game's speed, each monster starting at a different point.
 - **Bits and pieces.** A bit is one pixel the script sheds (`shed`): goo that falls, sticks to the floor
   and cools to the area's second cave colour; a mote that rises; a spark; a black shard that bounces. A
