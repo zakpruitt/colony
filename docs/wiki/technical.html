@@ -81,7 +81,7 @@ runs; the pictures in the frames and windows take the outline only.</p>
 <p>Every class, ability, monster, area and the rest is a resource file. <code>Content</code> reads them from
 one table, <code>Content.KINDS</code> (11 kinds), the first time they are asked for; each definition extends
 <code>ContentDef</code> and checks itself. Abilities are built from a small vocabulary of effects (where it
-lands, what it does: damage, heal, push, revive, status, summon), so most new abilities are new data, not code.</p>
+lands, what it does: damage, heal, push, revive, status), so most new abilities are new data, not code.</p>
 <h3>Sprites as text</h3>
 <p>Every sprite is a <code>.px</code> text file, a grid of one-character symbols, that <code>tools/art.py</code>
 bakes into a PNG sheet and a <code>.json</code> beside it. A sheet draws from one of two colour lists: the
@@ -134,7 +134,7 @@ window by itself. New <em>kinds</em> of thing need code, and the code that holds
   <tr><th>To add</th><th>How hard</th><th>What it takes</th><th>Notes</th></tr>
   <tr><td>A monster</td><td>Easy</td><td>One <code>.tres</code> in <code>data/monsters/</code>, a <code>.px</code> sprite in <code>assets/sprites/monsters/</code>, its id in an area's list.</td><td>Data only. Its rooms, scaling, drops and map card follow.</td></tr>
   <tr><td>An upgrade, a paragon stat, a resource, a microskill</td><td>Easy</td><td>One <code>.tres</code> each, and a 16x16 picture in its sheet.</td><td>The Camp window lays out a card per upgrade; past six or so cards it would need to scroll.</td></tr>
-  <tr><td>An ability made of existing effects</td><td>Easy</td><td>One <code>.tres</code> in <code>data/abilities/</code> and its picture.</td><td>Damage, heal, push, revive, the 14 statuses and summons cover a lot.</td></tr>
+  <tr><td>An ability made of existing effects</td><td>Easy</td><td>One <code>.tres</code> in <code>data/abilities/</code> and its picture.</td><td>Damage, heal, push, revive and the 14 statuses cover a lot.</td></tr>
   <tr><td>A quest or a gate</td><td>Easy to middling</td><td>A <code>.tres</code> (a <code>JobDef</code>), its prop sprites, its lines of story as data.</td><td>Its pose and prop animation are a little code in the view.</td></tr>
   <tr><td>A key or a window</td><td>Easy</td><td>A row in <code>KeyBook.ROWS</code>; a <code>WindowEntry</code> in <code>WindowBook</code>.</td><td>A test presses every key; the button bar's width is boxed in (see below).</td></tr>
   <tr><td>An area</td><td>Middling</td><td>An area <code>.tres</code>, its monsters and guardian, a resource.</td><td>Its look: <code>ZoneLook</code> and <code>LabyrinthTiles.STRATA</code> hold four looks, and a fifth area wraps round to the first's. A new look is code and tiles.</td></tr>
@@ -166,8 +166,6 @@ window by itself. New <em>kinds</em> of thing need code, and the code that holds
   <li><strong>The picture sheet is full.</strong> The showcase's specimen of every class's pictures had its
   gaps narrowed to fit the eighth class; a ninth needs a new layout.</li>
   <li><strong>Four area looks.</strong> A fifth area works but looks like the first until it is given a look.</li>
-  <li><strong>Borrowed bodies.</strong> A summon, which no class calls now, would be drawn with the
-  placeholder sprite; every class has its own.</li>
   <li><strong>The button bar is boxed in</strong> by its neighbours: at 960x540 it can be no wider than 317 UI
   pixels, so a seventh window's button needs room found first.</li>
   <li><strong>The late game is hot.</strong> A fight at depth sends dozens of events a frame; anything per
