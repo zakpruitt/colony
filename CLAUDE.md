@@ -178,10 +178,11 @@ moved after `super._ready()` is seen running to its new place. Such a script is 
 Screenshots stay in `.shots/` (ignored by git). A whole shot shown by the Read tool hides small things and
 shifts colours (pale light pools looked like grey fog in it): before judging lighting or small props, crop a
 region with `art.decode_png` / `art.encode_png` in a scratch script and enlarge it 3x.
-A Deepglow figure is drawn a second time into `WorldGlow`'s picture, whose two blurs are added at 0.9 and
-1.0, so a colour its shader gives a large flat area comes out about three times as bright on screen (a
-0.25 grey flash on the Slime King shows near 170/255). Judge a figure's brightness in a shot, not from
-the shader's numbers.
+Whatever is drawn into `WorldGlow`'s picture (every Deepglow figure, and every effect on the effects
+layer but its text) is drawn there a second time, and the picture's two blurs are added at 0.9 and 1.0,
+so a large flat area of a colour comes out about three times as bright on screen (a 0.25 grey flash on
+the Slime King showed near 170/255; spec 155 settled on 0.08). Judge brightness in a shot, not from the
+numbers in a shader or an effect.
 A shot cannot show the mouse: `shot` runs the scene in a `SubViewport` of its own, which no mouse
 reaches, and a node in the world gets no mouse events in the game either (`WorldView` ignores the mouse):
 it polls `get_global_mouse_position()`. Give such a node a method that takes the point
