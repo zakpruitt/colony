@@ -24,7 +24,7 @@ const OVERLAY_LIT: float = 0.2
 ## The most a `fill` pixel may move under the glow (R2), and the share of a flash a dark pixel
 ## takes (R3).
 const DARK_MOVE: float = 0.08
-const DARK_FLASH: float = 0.25
+const DARK_FLASH: float = 0.08
 ## The glow's least and most, as on dev.
 const GLOW_LOW: float = 0.25
 const GLOW_HIGH: float = 0.6
@@ -160,7 +160,7 @@ func _check_shader() -> void:
 		"shade = mix(shade, glow_color.rgb, glow);",
 		"COLOR = vec4(mix(shade, vec3(1.0), white), COLOR.a);",
 	]
-	assert_true(source.contains("const float DARK_FLASH = 0.25;"), "a quarter of the flash")
+	assert_true(source.contains("const float DARK_FLASH = 0.08;"), "0.08 of the flash")
 	assert_true(source.contains("const float ACTOR_LIT = 0.5;"), "lit above half")
 	assert_true(source.contains("material_overlay ? OVERLAY_LIT : ACTOR_LIT"), "the one lit test")
 	var at: int = 0
@@ -266,6 +266,43 @@ func test_r2_the_glow_keeps_a_figure_dark() -> void:
 # --- R3 ------------------------------------------------------------------------
 
 
+## The rim's pixels of [param sprite]: those its rimmed parts draw that its sheet does not.
+static func _rim_pixels(sprite: CharacterSprite) -> Array[Color]:
+	var found: Array[Color] = []
+	for part: Sprite2D in SpriteBounds.parts_of(sprite):
+		var rimmed: AtlasTexture = part.texture as AtlasTexture
+		var drawn: AtlasTexture = sprite._sheet.part(StringName(part.name)) as AtlasTexture
+		if rimmed == null or drawn == null or rimmed.atlas == drawn.atlas:
+			continue
+		var image: Image = SpriteBounds.image_of(rimmed.atlas).get_region(Rect2i(rimmed.region))
+		var sheet: Image = SpriteBounds.image_of(drawn.atlas).get_region(Rect2i(drawn.region))
+		for y: int in image.get_height():
+			for x: int in image.get_width():
+				var colour: Color = image.get_pixel(x, y)
+				if colour.a >= 0.5 and not colour.is_equal_approx(sheet.get_pixel(x, y)):
+					found.append(Color(colour, 1.0))
+	return found
+
+
+## Checks that a rim pixel and a `mid` pixel of [param sprite] are dark and move 0.08 of the flash
+## [param look] holds toward white, as `fill` does.
+func _check_rim_and_mid(sprite: CharacterSprite, look: ShaderMaterial) -> void:
+	var rims: Array[Color] = _rim_pixels(sprite)
+	var mid: Color = Deepglow.colour(&"mid")
+	var mids: Array[Color] = []
+	for colour: Color in _sheet_pixels(sprite):
+		if colour.to_html(false) == mid.to_html(false):
+			mids.append(colour)
+	assert_gt(rims.size(), 0, "the Knight has rim pixels")
+	assert_gt(mids.size(), 0, "the Knight has mid pixels")
+	var off: int = 0
+	for colour: Color in rims + mids:
+		assert_lte(_brightest(colour), ACTOR_LIT, "%s is dark" % colour)
+		if not _shaded(colour, look).is_equal_approx(colour.lerp(Color.WHITE, DARK_FLASH)):
+			off += 1
+	assert_eq(off, 0, "the rim and mid move 0.08 of the flash, as fill does")
+
+
 func test_r3_a_flash_keeps_a_figure_dark() -> void:
 	_check_shader()
 	var skeleton: CharacterSprite = _put_monster(&"skeleton", PUT_ID + 1)
@@ -291,7 +328,9 @@ func test_r3_a_flash_keeps_a_figure_dark() -> void:
 					off += 1
 		assert_gt(whites, 0, "%s has pixels that turn white" % label)
 		assert_true(fills > 0 or not dark, "%s has fill pixels" % label)
-		assert_eq(off, 0, "%s: lit white, fill a quarter of the way" % label)
+		assert_eq(off, 0, "%s: lit white, fill 0.08 of the way" % label)
+		if dark:
+			_check_rim_and_mid(sprite, look)
 		var frames: int = 0
 		while _number(look, "flash") == 1.0 and frames < 60:
 			sprite.advance(FRAME)

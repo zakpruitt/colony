@@ -344,8 +344,9 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
   so the figure stays dark and its light and rim pulse. A sprite on an old sheet is lit `yellow`
   all over.
 - **A hit's flash.** A struck sprite flashes for 0.08 s as it flinches. A Deepglow figure's lit
-  pixels turn `white` and its dark ones (`fill`, `mid`, `_dim`, the rim) only a quarter of the way
-  there, so a black figure flashes dark grey and an ability drawn over it stays clear. A sprite on
+  pixels turn `white` and its dark ones (`fill`, `mid`, `_dim`, the rim) only 0.08 of the way
+  there; the glow pass brightens that about threefold, so a black figure flashes dark grey with
+  white lights and an ability drawn over it stays clear. A sprite on
   an old sheet flashes solid `white`.
 - **Landings.** A heavy blow (an ability whose damage is at least 1.5x a strike's; a stun
   alone does not make it heavy) adds a 15 px flash in the striker's `_hot` and ten shards in its colours

@@ -37,7 +37,7 @@ const float ACTOR_LIT = 0.5;
 const float OVERLAY_LIT = 0.2;
 const float NEAR_WHITE = 0.86;
 // The share of a flash a dark pixel of a Deepglow figure takes.
-const float DARK_FLASH = 0.25;
+const float DARK_FLASH = 0.08;
 
 // Molten: tongues of heat rise; red where it cools, yellow to white where it is hottest.
 const vec2 MOLTEN_SCALE = vec2(0.45, 0.28);
