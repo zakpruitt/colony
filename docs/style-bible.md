@@ -505,6 +505,35 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
     through its status mark).
   - What waits on the fight (the aim, the rings, a crater's patch, the stars still circling, the ward)
     ends with it; a beam, a comet in the air, a dart in flight and a cross already begun play out.
+- **The Tinker's four** (`TinkerDrawer`, a look each in `tinker_lob.gd`, `tinker_sentry.gd`,
+  `tinker_scan.gd`, `tinker_welder.gd`, all made from `TinkerLook`). Machined: squares, corner brackets,
+  bars, straight streaks and jagged arcs, painted as rectangles; ones and zeros are drawn digits (a 1x5
+  stroke, a 3x5 frame), never a font. A burst is square: an outline opening to the radius held in 0.4 s,
+  its corners hard and last, a white square at its heart, ones and zeros drifting up and going out.
+  - **Gadget Lob:** over the wind-up's last 0.25 s a 3x3 dark gadget with a blinking hot middle arcs (18
+    pixels high) from the hand to the target's feet, a dashed line running from the drone with it; at the
+    landing the square burst across the radius. Cluster: a small square popping on the floor at each of
+    its three landings, left, right, then in the middle; Big Bang widens the burst; Second Lob: a second
+    gadget timed to its landing, bursting the same; Live Wire: short jagged sparks standing on the floor
+    across its radius for the patch, bright at each landing.
+  - **Sentry:** a small turret (a dark box on two feet, a lit eye, a barrel) is tossed down 14 pixels in
+    front of the Tinker and brackets close round the target's picture; at each landing a short hot streak
+    crosses barrel to target in 0.05 s, the barrel kicks back, the brackets go white and a casing is
+    thrown up behind and falls. Long Belt fires the same; Twin Barrels: a second barrel and streak, to
+    the fighter it struck; Tracer: a longer white streak leaving a dim line 0.4 s; Last Round: a square
+    burst round the target.
+  - **Scan Beam:** a drone shape (drawn here; the Tinker's own drone stays put) hovers over the target, a
+    thin beam sweeping across it, brackets at its corners, and a 19-pixel bar under the floor fills to the
+    heavy shot; at it the bar goes white, a thick white streak strikes from the drone shape and ones and
+    zeros scatter. Lock On: a second streak; Wide Scan: brackets round each other fighter it marked;
+    Overload: a square burst; Readout: three digits rising over each ally reached.
+  - **Arc Welder:** a jagged arc (seven points, jagging anew twelve times a second) joins the wrench's tip
+    and the target, sparks showering off the weld point at each landing; at the weld the arc goes white
+    and thick for 0.12 s and a square burst opens on the target. Long Arc sparks the same; Chain Arc: a
+    second arc to the fighter it struck; Flash: a white square across its radius for 0.1 s; Patch Up: a
+    small rising square over each ally mended.
+  - What waits on the fight (the turret, the scan, the arc, the wire) ends with it; a gadget in the air,
+    a streak, a flare its last landing began and a burst play out.
 
 ## UI
 
