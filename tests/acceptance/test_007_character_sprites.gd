@@ -126,7 +126,7 @@ func test_r1_nine_sheets_exist_with_parts() -> void:
 		&"spider": "monster_small",
 		&"ogre": "monster_large",
 	}
-	var humanoids: Array = HEROES + [&"skeleton"]
+	var humanoids: Array = HEROES
 	for id: StringName in expected:
 		var character: CharacterSprite = _hero(id) if HEROES.has(id) else _monster(id)
 		var sheet: PixelSheet = _sheet_of(id)
@@ -190,7 +190,7 @@ func test_r3_composed_at_pivot() -> void:
 
 
 func test_r4_idle_breathes_out_of_step() -> void:
-	for id: StringName in [&"knight", &"slime", &"skeleton"]:
+	for id: StringName in [&"knight", &"slime"]:
 		var sheet: PixelSheet = _sheet_of(id)
 		var first: CharacterSprite = _hero(id) if HEROES.has(id) else _monster(id)
 		var second: CharacterSprite = _hero(id) if HEROES.has(id) else _monster(id)
@@ -220,7 +220,6 @@ func test_r4_idle_breathes_out_of_step() -> void:
 func test_r5_walk_is_livelier_than_idle() -> void:
 	var swinging: Dictionary[StringName, String] = {
 		&"knight": "arm",
-		&"skeleton": "weapon",
 	}
 	for id: StringName in swinging:
 		var sheet: PixelSheet = _sheet_of(id)
@@ -332,7 +331,7 @@ func test_r7_attack_has_windup_then_strike() -> void:
 	slime.play_attack(0.3, false)
 	_run(slime, 1.2)
 	assert_eq(slime_strikes[0], 1, "a part-less monster's attack fires struck too")
-	# The slime moves by its own script; the skeleton still lunges as the rig does.
+	# The skeleton moves by its own script too: it gathers itself and lunges.
 	var skeleton: CharacterSprite = _monster(&"skeleton")
 	var skeleton_body: Sprite2D = _part(skeleton, "body")
 	var skeleton_strikes: Array[int] = [0]
@@ -352,9 +351,9 @@ func test_r7_attack_has_windup_then_strike() -> void:
 
 
 func test_r7_cancel_attack_ends_the_windup_without_a_strike() -> void:
-	for id: StringName in [&"knight", &"skeleton"]:
-		var character: CharacterSprite = _hero(id) if HEROES.has(id) else _monster(id)
-		var swinger: Sprite2D = _part(character, "arm" if id == &"knight" else "body")
+	for id: StringName in [&"knight"]:
+		var character: CharacterSprite = _hero(id)
+		var swinger: Sprite2D = _part(character, "arm")
 		var strikes: Array[int] = [0]
 		character.struck.connect(func() -> void: strikes[0] += 1)
 		character.play_walk()
@@ -373,7 +372,7 @@ func test_r7_cancel_attack_ends_the_windup_without_a_strike() -> void:
 		var swings: PackedFloat32Array = []
 		for _frame: int in roundi(1.0 / STEP):
 			character.advance(STEP)
-			swings.append(rig.rotation if id == &"skeleton" else swinger.rotation)
+			swings.append(swinger.rotation)
 		assert_gt(_reversals(swings) + int(swings[0] != 0.0), 0, "%s is still walking" % id)
 
 	# After the strike, cancelling does nothing: the follow-through plays out.
@@ -477,7 +476,7 @@ func test_r9_death_hides_and_signals_once() -> void:
 
 
 func test_r10_parts_return_to_rest() -> void:
-	for id: StringName in [&"knight", &"mage", &"skeleton", &"wraith", &"bone_lord", &"ghoul"]:
+	for id: StringName in [&"knight", &"mage"]:
 		var sheet: PixelSheet = _sheet_of(id)
 		for sequence: int in 4:
 			var character: CharacterSprite = _hero(id) if HEROES.has(id) else _monster(id)

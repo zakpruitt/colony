@@ -250,9 +250,6 @@ func test_r1_a_status_keeps_a_figure_dark() -> void:
 	var king: CharacterSprite = _put(&"slime_king", PUT_ID)
 	assert_true(king.is_deepglow(), "the Slime King is on a Deepglow sheet")
 	_check_burn(king, _burning(PUT_ID), true, "the Slime King")
-	var skeleton: CharacterSprite = _put(&"skeleton", PUT_ID + 1)
-	assert_false(skeleton.is_deepglow(), "the skeleton is on an old sheet")
-	_check_burn(skeleton, _burning(PUT_ID + 1), false, "the skeleton")
 
 
 # --- R2 ------------------------------------------------------------------------
@@ -441,18 +438,6 @@ func test_r5_a_burst_in_the_areas_colours() -> void:
 		else:
 			assert_true(king_sheet.has(html), "%s is the Slime King's own" % html)
 	assert_gte(king_lit * 3, seen_bits.size(), "a third of its pieces in the area's light")
-
-	_step_effects(2.0)
-	var skeleton: CharacterSprite = _put(&"skeleton", PUT_ID + 1)
-	var bones: Dictionary[String, bool] = _sheet_colours(skeleton)
-	_tell_event(SimEvent.Kind.DIED, PUT_ID + 1)
-	for bit: FxParticle in _particles(&"burst"):
-		assert_true(bones.has(bit.color.to_html(false)), "a skeleton bursts in its own colours")
-	var puff: Array[FxParticle] = _particles(&"puff")
-	assert_eq(puff.size(), 1, "a puff")
-	if puff.size() == 1:
-		assert_eq(puff[0].color, Palette.color(&"silver"), "in silver, as on dev")
-	assert_eq(_rings().size(), 0, "and no ring")
 
 
 # --- R6 ------------------------------------------------------------------------

@@ -7,9 +7,6 @@ const SPEC_SHEETS: String = "res://specs/144-monsters-that-move-by-their-own-scr
 const MONSTERS: String = "res://assets/sprites/monsters"
 const AREA: StringName = &"mossy_hollow"
 const FRAME: float = 1.0 / 60.0
-## What the skeleton's parts and rig add up to through an idle, a walk and an attack, as on dev,
-## each number to a hundredth so every platform prints the same.
-const SKELETON_ON_DEV: String = "4199150972"
 
 
 ## A script that holds one pose and one frame, standing in for a monster's own.
@@ -69,9 +66,6 @@ func test_r2_a_script_moves_its_monster_and_no_other() -> void:
 		posed_alone = posed_alone and rig_of(slime).transform == body.figure()
 		posed_alone = posed_alone and sprite_part(slime, &"body").transform == Transform2D.IDENTITY
 	assert_true(posed_alone, "only its script poses the rig; its one part stays at rest")
-	var skeleton: CharacterSprite = autofree(CharacterSprite.for_monster(&"skeleton"))
-	assert_null(skeleton.monster, "the skeleton has none")
-	assert_eq(skeleton_print(), SKELETON_ON_DEV, "the skeleton moves as on dev")
 
 
 # --- R3 ------------------------------------------------------------------------

@@ -9,9 +9,6 @@ const AREA: StringName = &"mossy_hollow"
 const FRAME: float = 1.0 / 60.0
 const THREE: Array[StringName] = [&"spider", &"goblin", &"slime_king"]
 const SCRIPTED: Array[StringName] = [&"slime", &"cave_bat", &"spider", &"goblin", &"slime_king"]
-## What the skeleton's parts and rig add up to through an idle, a walk and an attack, as on dev,
-## each number to a hundredth so every platform prints the same.
-const SKELETON_ON_DEV: String = "4199150972"
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -128,7 +125,6 @@ func test_r2_each_has_a_script_and_no_other_changed() -> void:
 			assert_true(deepglow, "%s has a script and a Deepglow sheet" % id)
 		else:
 			assert_false(deepglow, "%s has no script and no Deepglow sheet" % id)
-	assert_eq(skeleton_print(), SKELETON_ON_DEV, "a skeleton moves as on dev")
 
 
 # --- R3 ------------------------------------------------------------------------

@@ -324,8 +324,7 @@ func test_r8_guardians_build_and_animate() -> void:
 		if sheet == null:
 			continue
 		assert_eq(sheet.category, "boss", "%s is in the boss category" % id)
-		# The Slime King, the Clay Colossus and the Deep Maw are the world sheet's figures, at its
-		# sizes.
+		# Every guardian is a world sheet figure, at its size.
 		var size: Vector2i = Vector2i(64, 64)
 		if id == &"slime_king":
 			size = Vector2i(48, 46)
@@ -333,6 +332,8 @@ func test_r8_guardians_build_and_animate() -> void:
 			size = Vector2i(56, 48)
 		elif id == &"deep_maw":
 			size = Vector2i(64, 50)
+		elif id == &"bone_lord":
+			size = Vector2i(64, 58)
 		assert_eq(sheet.size, size, "%s is %dx%d" % [id, size.x, size.y])
 		assert_true(sheet.has_part(&"body"), "%s has a body" % id)
 		var moving: bool = false
@@ -340,6 +341,13 @@ func test_r8_guardians_build_and_animate() -> void:
 			moving = moving or sheet.has_part(part)
 		for part_name: String in sheet.part_names:
 			moving = moving or part_name.begins_with("leg") or part_name.begins_with("wing")
+		if id == &"bone_lord":
+			# Its one part is its body; its two hands are drawn by its script, circling it.
+			var lord := BoneLordMoves.new()
+			posed_monster(lord, id, 0.0, 0.0)
+			var was: Vector2 = lord.hand(0)
+			posed_monster(lord, id, 0.5, 0.0)
+			moving = lord.hand(0).distance_to(was) > 3.0
 		assert_true(moving, "%s has a part that animates besides its body" % id)
 		var character: CharacterSprite = CharacterSprite.for_monster(id)
 		assert_not_null(character, "%s builds" % id)

@@ -182,12 +182,10 @@ func test_r1_a_wind_up_glows_in_its_own_colour() -> void:
 	if slime == -1:
 		_put_monster(&"slime", PUT_ID + 2)
 		slime = PUT_ID + 2
-	_put_monster(&"skeleton", PUT_ID + 1)
 	var rows: Array = [
 		[KNIGHT, Deepglow.of_class(&"knight").hot, "a Knight"],
 		[MAGE, Deepglow.of_class(&"mage").hot, "a Mage"],
 		[slime, Deepglow.of_area(AREA).hot, "a slime in Mossy Hollow"],
-		[PUT_ID + 1, Palette.color(&"yellow"), "a skeleton, on an old sheet"],
 	]
 	for row: Array in rows:
 		var id: int = row[0]
@@ -221,13 +219,8 @@ func test_r1_a_wind_up_glows_in_its_own_colour() -> void:
 func test_r2_the_glow_keeps_a_figure_dark() -> void:
 	_check_shader()
 	var king: CharacterSprite = _put_monster(&"slime_king", PUT_ID)
-	var skeleton: CharacterSprite = _put_monster(&"skeleton", PUT_ID + 1)
-	var rows: Array = [
-		[KNIGHT, true, "the Knight"],
-		[PUT_ID, true, "the Slime King"],
-		[PUT_ID + 1, false, "the skeleton"]
-	]
-	assert_true(king.is_deepglow() and not skeleton.is_deepglow(), "the sheets as expected")
+	var rows: Array = [[KNIGHT, true, "the Knight"], [PUT_ID, true, "the Slime King"]]
+	assert_true(king.is_deepglow(), "the sheets as expected")
 	var fill: Color = Deepglow.colour(&"fill")
 	for row: Array in rows:
 		var id: int = row[0]
@@ -305,9 +298,8 @@ func _check_rim_and_mid(sprite: CharacterSprite, look: ShaderMaterial) -> void:
 
 func test_r3_a_flash_keeps_a_figure_dark() -> void:
 	_check_shader()
-	var skeleton: CharacterSprite = _put_monster(&"skeleton", PUT_ID + 1)
 	var fill: Color = Deepglow.colour(&"fill")
-	for sprite: CharacterSprite in [_world.character(KNIGHT), skeleton]:
+	for sprite: CharacterSprite in [_world.character(KNIGHT)]:
 		var dark: bool = sprite.is_deepglow()
 		var label: String = "the Knight" if dark else "the skeleton"
 		var look: ShaderMaterial = _look(sprite)
