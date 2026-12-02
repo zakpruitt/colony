@@ -1,0 +1,300 @@
+class_name MageDarts
+extends MageLook
+## Orbit Darts ("orbit"). At the use as many stars as the hero holds darts circle the Mage on a
+## faint flat ring, each trailing three dimmer points; at each of the ability's dart landings one
+## peels off, curves up and into the target in [constant FLIGHT] and ends there in a spark and a
+## small flash, the last with a larger one. A star that has left is no longer on the ring.
+##
+## Seven Stars circles seven, the two more leaving at its landings. With Scatter each dart's
+## spark is struck from every fighter beside the target that its landing reached. Supernova opens
+## a ring of light across its radius from the target with a four-pointed flash ("nova"). Star Ward
+## circles a ring of small stars round the Mage for as long as its shield lasts ("ward"). Guiding
+## Star shows through the status marks.
+##
+## The stars still circling and the ward wait on the fight; a dart in the air, its flash and the
+## nova play out.
+
+
+## The stars of one use.
+class Orbit:
+	extends RefCounted
+	## Each star's place round the ring (radians), the act's age as it left (-1 on the ring),
+	## where it left from, its flash's arm, and whether it has arrived.
+	var offset := PackedFloat32Array()
+	var left := PackedFloat32Array()
+	var from := PackedVector2Array()
+	var flash := PackedFloat32Array()
+	var arrived := PackedByteArray()
+	## The next star to leave.
+	var next: int = 0
+	## The tick the last dart is due on.
+	var last_tick: int = -1
+	## The act's age as the fight ended: no star is drawn on the ring after it.
+	var over: float = INF
+	## Scatter: the fighters beside the target each dart's landing reached, the act's age its
+	## spark is due at, and how many have had theirs.
+	var beside := PackedInt32Array()
+	var beside_due := PackedFloat32Array()
+	var beside_done: int = 0
+
+
+const ID: StringName = &"orbit_darts"
+## The ring: its middle over the Mage's feet, its radii, how fast the stars go round (radians a
+## second), the trail's points' spacing (seconds behind).
+const RING_UP: float = 20.0
+const RING_ACROSS: float = 2.0
+const RING: Vector2 = Vector2(15, 8)
+const TURN: float = 4.0
+const TRAIL: float = 0.03
+## A dart's seconds from the ring to the target, and how high its curve rises past its start.
+const FLIGHT: float = 0.15
+const RISE: Vector2 = Vector2(18, -26)
+## A dart's flash's arm at the target, the last one's, and the sparks of each.
+const SPARK_FLASH: float = 3.0
+const LAST_FLASH: float = 12.0
+const SPARKS: int = 4
+const LAST_SPARKS: int = 10
+## Supernova: its seconds and its ring's dashes.
+const NOVA_LIFE: float = 0.5
+## Star Ward: its stars, their ring round the Mage's middle and their turning.
+const WARD_STARS: int = 8
+const WARD: Vector2 = Vector2(12, 5)
+const WARD_TURN: float = 2.5
+
+
+func used(event: SimEvent, ability: AbilityDef) -> void:
+	if drawer.world().character(event.target_id) == null:
+		return
+	var act: ClassDrawer.Act = drawer.begin(&"orbit", event, INF)
+	act.at = drawer.middle_of(event.target_id)
+	var orbit := Orbit.new()
+	var count: int = 0
+	for augment: StringName in [ID, &"seven_stars"]:
+		var darts: AbilityEffect = (
+			MageLook.own_later(ability, AbilityEffect.Does.DAMAGE)
+			if augment == ID
+			else MageLook.added_by(ability, augment)
+		)
+		if darts == null:
+			continue
+		count += maxi(darts.repeats, 1)
+		orbit.last_tick = maxi(orbit.last_tick, MageLook.last_landing(darts, event.tick))
+	for i: int in count:
+		orbit.offset.append(TAU * i / count)
+		orbit.left.append(-1.0)
+		orbit.from.append(Vector2.ZERO)
+		orbit.flash.append(SPARK_FLASH)
+		orbit.arrived.append(0)
+	act.end_tick = orbit.last_tick + PAST_LAST
+	drawer.keep(act, orbit)
+
+
+func landed(
+	event: SimEvent, effect: AbilityEffect, augment: StringName, first: int, count: int
+) -> void:
+	match augment:
+		ID, &"seven_stars":
+			_peel(event)
+		&"scatter":
+			var act: ClassDrawer.Act = drawer.find(&"orbit", event.source_id)
+			var orbit: Orbit = drawer.shape_of(act) as Orbit if act != null else null
+			if orbit == null:
+				return
+			for i: int in range(first, first + count):
+				if drawer.reached(i) != act.target:
+					orbit.beside.append(drawer.reached(i))
+					orbit.beside_due.append(act.age + FLIGHT)
+		&"supernova":
+			var nova: ClassDrawer.Act = drawer.begin(&"nova", event, NOVA_LIFE)
+			var target: ClassDrawer.Act = drawer.find(&"orbit", event.source_id)
+			nova.target = target.target if target != null else drawer.reached(first)
+			nova.at = drawer.middle_of(nova.target)
+			nova.reach = maxf(event.radius, effect.radius) * World.TILE
+
+
+## Star Ward's shield: the ward's stars, for its seconds unless it breaks first.
+func status(event: SimEvent) -> void:
+	if event.status != AbilityEffect.Status.SHIELDED or event.target_id != event.source_id:
+		return
+	var plain: AbilityDef = Content.ability(ID)
+	var seconds: float = 0.0
+	for augment: AugmentDef in plain.augments:
+		if augment.id == &"star_ward" and not augment.adds.is_empty():
+			seconds = augment.adds[0].seconds
+	var old: ClassDrawer.Act = drawer.find(&"ward", event.source_id)
+	if old != null:
+		old.end_tick = -1
+		old.life = old.age
+	var ward: ClassDrawer.Act = drawer.begin(&"ward", event, INF)
+	ward.end_tick = event.tick + Combatant.seconds_to_ticks(seconds)
+
+
+func status_ended(event: SimEvent) -> void:
+	if event.status != AbilityEffect.Status.SHIELDED:
+		return
+	var ward: ClassDrawer.Act = drawer.find(&"ward", event.target_id)
+	if ward != null and ward.end_tick >= 0:
+		ward.end_tick = -1
+		ward.life = ward.age
+
+
+func tick(act: ClassDrawer.Act, _delta: float) -> void:
+	var user: CharacterSprite = drawer.world().character(act.source)
+	if act.look == &"ward":
+		if user == null or user.is_dead():
+			act.end_tick = -1
+			act.life = act.age
+		return
+	var orbit: Orbit = drawer.shape_of(act) as Orbit
+	if act.look != &"orbit" or orbit == null:
+		return
+	if user != null:
+		act.from = user.position
+	if drawer.standing(act.target):
+		act.at = drawer.middle_of(act.target)
+	for i: int in orbit.left.size():
+		if orbit.left[i] < 0.0 or orbit.arrived[i] == 1 or act.age < orbit.left[i] + FLIGHT:
+			continue
+		orbit.arrived[i] = 1
+		var last: bool = orbit.flash[i] == LAST_FLASH
+		_burst(act.at, LAST_SPARKS if last else SPARKS)
+	while orbit.beside_done < orbit.beside.size():
+		if act.age < orbit.beside_due[orbit.beside_done]:
+			break
+		var id: int = orbit.beside[orbit.beside_done]
+		if drawer.standing(id):
+			_burst(drawer.middle_of(id), SPARKS)
+		orbit.beside_done += 1
+
+
+## Darts in the air and their flashes play out; the stars still circling, and the ward, end with
+## the fight.
+func ending(act: ClassDrawer.Act) -> void:
+	var orbit: Orbit = drawer.shape_of(act) as Orbit
+	if act.look != &"orbit" or orbit == null:
+		return
+	var done: float = 0.0
+	for since: float in orbit.left:
+		if since >= 0.0:
+			done = maxf(done, since + FLIGHT + FLASH_LIFE)
+	orbit.over = act.age
+	MageLook.play_out(act, done)
+
+
+func draw(act: ClassDrawer.Act) -> void:
+	match act.look:
+		&"ward":
+			_draw_ward(act)
+		&"nova":
+			_draw_nova(act)
+		&"orbit":
+			_draw_orbit(act)
+
+
+## The ring's middle for a Mage standing at [param feet], facing [param facing].
+static func ring_middle(feet: Vector2, facing: float) -> Vector2:
+	return feet + Vector2(RING_ACROSS * facing, -RING_UP)
+
+
+## Where star [param index] of [param orbit] is on its ring at [param age].
+func on_ring(act: ClassDrawer.Act, orbit: Orbit, index: int, age: float) -> Vector2:
+	var angle: float = age * TURN + orbit.offset[index]
+	var middle: Vector2 = ring_middle(act.from, act.facing)
+	return middle + Vector2(cos(angle) * RING.x, sin(angle) * RING.y)
+
+
+## How many stars of [param act] (an "orbit") are still on the ring.
+func circling(act: ClassDrawer.Act) -> int:
+	var orbit: Orbit = drawer.shape_of(act) as Orbit
+	if orbit == null or act.age >= orbit.over:
+		return 0
+	return orbit.left.size() - orbit.next
+
+
+## Where a dart that left from [param from] is, [param share] of its way to [param to]: curving
+## up and over into it.
+func dart_at(from: Vector2, to: Vector2, facing: float, share: float) -> Vector2:
+	var bend: Vector2 = from + Vector2(RISE.x * facing, RISE.y)
+	var a: Vector2 = from.lerp(bend, share)
+	var b: Vector2 = bend.lerp(to, share)
+	return a.lerp(b, share)
+
+
+func _peel(event: SimEvent) -> void:
+	var act: ClassDrawer.Act = drawer.find(&"orbit", event.source_id)
+	var orbit: Orbit = drawer.shape_of(act) as Orbit if act != null else null
+	if orbit == null or orbit.next >= orbit.left.size():
+		return
+	var index: int = orbit.next
+	orbit.next += 1
+	orbit.left[index] = act.age
+	orbit.from[index] = on_ring(act, orbit, index, act.age)
+	if event.tick >= orbit.last_tick or orbit.next == orbit.left.size():
+		orbit.flash[index] = LAST_FLASH
+		act.end_tick = -1
+		act.life = act.age + FLIGHT + FLASH_LIFE
+
+
+func _burst(at: Vector2, count: int) -> void:
+	var rng: RandomNumberGenerator = drawer.rng()
+	for i: int in count:
+		var velocity := Vector2(rng.randf_range(-60.0, 60.0), rng.randf_range(-70.0, 10.0))
+		var colour: Color = Color.WHITE if i % 3 == 0 else tone().colour
+		drawer.spark(at, velocity, colour, rng.randf_range(0.2, 0.45), 120.0, 0.3)
+
+
+func _draw_orbit(act: ClassDrawer.Act) -> void:
+	var orbit: Orbit = drawer.shape_of(act) as Orbit
+	if orbit == null:
+		return
+	if circling(act) > 0:
+		var middle: Vector2 = ring_middle(act.from, act.facing)
+		drawer.ring(middle, RING, tone().dim, 2, 3, act.age * 0.6)
+	for i: int in orbit.left.size():
+		var since: float = orbit.left[i]
+		if since < 0.0:
+			if act.age < orbit.over:
+				_draw_star(act, orbit, i)
+			continue
+		var flight: float = (act.age - since) / FLIGHT
+		if flight < 1.0:
+			var head: Vector2 = dart_at(orbit.from[i], act.at, act.facing, flight)
+			var back: float = maxf(flight - 0.25, 0.0)
+			var tail: Vector2 = dart_at(orbit.from[i], act.at, act.facing, back)
+			drawer.line(tail, head, tone().colour)
+			drawer.star(head, 1, tone().colour)
+		else:
+			flash_at(act.at, act.age - since - FLIGHT, orbit.flash[i])
+
+
+## A star on the ring, its arms pulsing, three dimmer points trailing it.
+func _draw_star(act: ClassDrawer.Act, orbit: Orbit, index: int) -> void:
+	for q: int in range(4, 1, -1):
+		var behind: Vector2 = on_ring(act, orbit, index, act.age - q * TRAIL)
+		drawer.px(behind, tone().dim if q == 4 else tone().colour)
+	var pulse: float = sin(act.age * 9.0 + index)
+	drawer.star(on_ring(act, orbit, index, act.age), 1 if pulse > -0.4 else 0, tone().colour)
+
+
+## Supernova: a ring opening across its radius from the target, dashed as it goes, and a flash.
+func _draw_nova(act: ClassDrawer.Act) -> void:
+	var share: float = act.age / NOVA_LIFE
+	var radius: float = lerpf(4.0, act.reach, MageLook.ease_out(share))
+	var colour: Color = Color.WHITE if share < 0.25 else tone().colour
+	if share < 0.6:
+		drawer.ring(act.at, Vector2(radius, radius * 0.7), colour)
+	else:
+		drawer.ring(act.at, Vector2(radius, radius * 0.7), tone().dim, 2, 2)
+	flash_at(act.at, act.age, LAST_FLASH)
+
+
+## Star Ward: small stars circling the Mage's middle.
+func _draw_ward(act: ClassDrawer.Act) -> void:
+	var user: CharacterSprite = drawer.world().character(act.source)
+	if user == null:
+		return
+	var middle: Vector2 = drawer.middle_of(act.source)
+	for i: int in WARD_STARS:
+		var angle: float = act.age * WARD_TURN + TAU * i / WARD_STARS
+		var at: Vector2 = middle + Vector2(cos(angle) * WARD.x, sin(angle) * WARD.y)
+		drawer.star(at, 1 if sin(angle) > 0.0 else 0, tone().colour)

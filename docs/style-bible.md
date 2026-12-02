@@ -479,6 +479,32 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
     the bleed's 3 s.
   - What waits on the fight (the thread, knives in the floor, the bomb's smoke, the wisps, a bleed's drops)
     ends with it; a cut, a knife in the air, a stab and a thread whipping back play out.
+- **The Mage's four** (`MageDrawer`, a look each in `mage_lance.gd`, `mage_comet.gd`, `mage_darts.gd`,
+  `mage_rift.gd`, all made from `MageLook`). Starlight: thin straight lines, rings and four-pointed flashes
+  whose arms shrink over 0.35 s, drawn from the orb at the staff's tip.
+  - **Star Lance:** rays fall inward to the orb through the wind-up, and a dim dashed line marks the aim
+    for its last 60%; at the use a beam joins orb and target (three rows wide, then one; white, then the
+    class colour; gone by 0.4 s), a 16-pixel flash stands on the target and seven twinkles left along the
+    path go out one by one within the second. Piercing Light: a small flash on each other fighter it
+    struck; Twin Lance and Third Star: a thinner beam from the orb and an 11-pixel flash at each landing.
+  - **Comet Fall:** a dim dashed ring on the floor across the radius for the last 0.6 s before each
+    comet; the comet falls steeply from the sky in 0.38 s (white head, hot tail, motes behind) and lands
+    on its tick: a hot wave runs along the floor, fourteen sparks, and a crater line dims over 1.5 s.
+    Bigger Comets widens ring and crater; Fourth Comet a second comet and crater; Craters keeps them for
+    the patch, flaring white at each landing; Smoulder stands low flames along them for 0.5 s.
+  - **Orbit Darts:** a faint ring with a star for each dart circles the Mage (five, seven with Seven
+    Stars); at each landing one peels off and streaks to the target in 0.15 s, a spark and a small flash
+    there; the last one's flash is the largest. Scatter: a spark on each other fighter it struck;
+    Supernova: a ring opening across its radius in 0.5 s; Star Ward: eight stars turning round the Mage
+    for the shield's seconds; Guiding Star shows through the status marks.
+  - **Eventide Rift:** two dashed rings round the target turning opposite ways (half the radius out, the
+    inner hot), rays falling into them; they close just before the burst; at it a white cross as wide as
+    the radius stands 0.3 s with a halo, a dozen motes drifting down. Wider Rift: wider rings and a third,
+    dim one outside; Collapse: a smaller second cross; Star Dust: bright motes drifting for the patch;
+    Afterglow: a star rising over each ally reached. The target is not moved or squeezed (Drawn In shows
+    through its status mark).
+  - What waits on the fight (the aim, the rings, a crater's patch, the stars still circling, the ward)
+    ends with it; a beam, a comet in the air, a dart in flight and a cross already begun play out.
 
 ## UI
 

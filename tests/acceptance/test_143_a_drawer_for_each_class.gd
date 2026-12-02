@@ -11,8 +11,8 @@ const FIGHT_LIMIT: int = 20_000
 const SHOWCASE_SCENE: String = "res://game/dev/showcase.tscn"
 const CLEAVE: StringName = &"cinder_cleave"
 const MADE_UP: StringName = &"test_cut"
-## An ability no drawer has taken: the Mage's, used by the Knight in these tests.
-const UNTAKEN: StringName = &"comet_fall"
+## An ability no drawer has taken: the Bard's, used by the Knight in these tests.
+const UNTAKEN: StringName = &"bassline"
 ## The effects of Cinder Cleave as a hero holding every node has them, in order: its own two,
 ## then Searing Edge's, Backswing's, Third Cut's and Scorched Floor's.
 const BACKSWING: int = 3
@@ -191,7 +191,7 @@ func test_r1_eight_drawers_and_what_each_is_told() -> void:
 	)
 	assert_has(_drawer().abilities(), CLEAVE, "the Knight's draws Cinder Cleave")
 	assert_true(_world.class_drawers.takes(CLEAVE), "Cinder Cleave is taken")
-	assert_false(_world.class_drawers.takes(UNTAKEN), "Comet Fall is not")
+	assert_false(_world.class_drawers.takes(UNTAKEN), "Bassline is not")
 	var stand: Stand = _stand()
 	assert_true(_world.class_drawers.takes(MADE_UP), "the stand-in takes the made-up ability")
 	_hold([AbilityTree.node_of(MADE_UP, &"backswing")])
@@ -241,10 +241,10 @@ func test_r2_a_taken_ability_is_drawn_once() -> void:
 	_show_for(1.0)
 	_hear([_knights(SimEvent.Kind.ABILITY_STARTED, UNTAKEN, -2, -1, 4)])
 	_show_for(0.1)
-	assert_gt(spells.particles(&"meteor").size(), 0, "Comet Fall's meteor flies")
 	_use(UNTAKEN)
-	assert_gt(abilities.rings().size(), 0, "Comet Fall's ring")
-	assert_eq(_drawer().drawn(UNTAKEN), 0, "nothing of Comet Fall's in the drawer")
+	assert_gt(spells.particles(&"bass").size(), 0, "Bassline's waves")
+	assert_gt(abilities.rings().size(), 0, "Bassline's ring")
+	assert_eq(_drawer().drawn(UNTAKEN), 0, "nothing of Bassline's in the drawer")
 
 
 # --- R3 ------------------------------------------------------------------------
