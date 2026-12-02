@@ -557,8 +557,11 @@ func test_r5_ordinary_fighting_has_more_bounce() -> void:
 			var rest: float = _rig(monster).position[axis]
 			var at_blow: Array[float] = [rest]
 			monster.struck.connect(func() -> void: at_blow[0] = _rig(monster).position[axis])
-			_swing(monster, false)
+			var span: Vector2 = _swing(monster, false)
 			assert_gt(at_blow[0], rest + 3.0, "the %s is further toward its target" % monster_id)
+			if [&"skeleton", &"ghoul"].has(monster_id):
+				# The skeleton's cut and the ghoul's lunge draw back 3 first (test_157).
+				assert_lte(span.x, rest - 2.5, "the %s draws back" % monster_id)
 			continue
 		var lunge: Vector2 = _swing(monster, false)
 		assert_lte(lunge.x, -3.0, "the %s draws back" % monster_id)

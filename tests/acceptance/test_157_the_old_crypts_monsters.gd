@@ -39,7 +39,9 @@ static func _in(drawn: Dictionary[Vector2, Color], colours: Array[Color]) -> Arr
 
 ## How many of [param places] are between [param inner] and [param outer] pixels from
 ## [param middle] (pixel middles).
-static func _between(places: Array[Vector2], middle: Vector2, inner: float, outer: float) -> int:
+static func _count_in_ring(
+	places: Array[Vector2], middle: Vector2, inner: float, outer: float
+) -> int:
 	var found: int = 0
 	for at: Vector2 in places:
 		var far: float = at.distance_to(middle)
@@ -230,7 +232,7 @@ static func _wisps_ahead(moves: WraithMoves, body: MonsterBody) -> int:
 	var drawn: Dictionary[Vector2, Color] = _drawn_later(moves, body, 0.25)
 	var found: int = 0
 	for at: Vector2 in _in(drawn, [body.light.hot]):
-		found += 1 if at.x > moves.lamp().x + 4.0 else 0
+		found += 1 if at.x > WraithMoves.lamp(body).x + 4.0 else 0
 	return found
 
 
@@ -333,11 +335,11 @@ func test_r4_the_ghoul() -> void:
 		for y: int in 4:
 			var lit: Color = drawn.get(corner + Vector2(-2.0, y), Color.TRANSPARENT)
 			tall += 1 if lit == body.light.colour or lit == body.light.hot else 0
-		assert_eq(tall, moves.gape(), "a lit bar as tall as the jaw hangs open")
+		assert_eq(tall, GhoulMoves.gape(body), "a lit bar as tall as the jaw hangs open")
 		heights[tall] = true
 		var strands: int = 0
 		for x: int in [0, -3]:
-			strands += 1 if drawn.has(corner + Vector2(x, moves.gape() + 2)) else 0
+			strands += 1 if drawn.has(corner + Vector2(x, GhoulMoves.gape(body) + 2)) else 0
 		assert_eq(strands, 2, "two strands from the mouth")
 	assert_gt(heights.size(), 1, "whose height changes")
 	assert_false(heights.has(0), "and is always open at rest")
@@ -350,7 +352,7 @@ func test_r4_the_ghoul() -> void:
 	var glare: Dictionary[Vector2, Color] = _drawn_now(moves, crouched)
 	var eye: Color = glare.get(crouched.at_pixel(&"head", GhoulMoves.EYE), Color.TRANSPARENT)
 	assert_eq(eye, crouched.light.hot, "its eye glares before the blow")
-	assert_gt(moves.gape(), 2, "its jaw wider")
+	assert_gt(GhoulMoves.gape(crouched), 2, "its jaw wider")
 	var tip := Vector2i(17, 23)
 	var back_tip := Vector2i(13, 23)
 	var claw_rest: float = rest.at_pixel(&"claw", tip).x - rest.shift.x
@@ -379,8 +381,8 @@ func test_r4_the_ghoul() -> void:
 		trails.append(at + Vector2(0.5, 0.5))
 	var near: Vector2 = smeared.shift.round() + GhoulMoves.TRAILS_AT[0] + Vector2(0.5, 0.5)
 	var behind: Vector2 = smeared.shift.round() + GhoulMoves.TRAILS_AT[2] + Vector2(0.5, 0.5)
-	assert_gt(_between(trails, near, 11.5, 14.5), 4, "a first trail")
-	assert_gt(_between(trails, near, 14.6, 16.5), 4, "a second, further out")
+	assert_gt(_count_in_ring(trails, near, 11.5, 14.5), 4, "a first trail")
+	assert_gt(_count_in_ring(trails, near, 14.6, 16.5), 4, "a second, further out")
 	var third: int = 0
 	for at: Vector2 in trails:
 		var mine: float = at.distance_to(behind)
@@ -433,14 +435,14 @@ func test_r5_the_wraith() -> void:
 	assert_eq(moved.size(), 6, "that bob")
 	# The flare: the lamp higher and larger, the eyes hot.
 	var calm: MonsterBody = posed_monster(moves, &"wraith", 0.0, 0.0)
-	var calm_lamp: Vector2 = moves.lamp()
-	var calm_disc: int = _between(
+	var calm_lamp: Vector2 = WraithMoves.lamp(calm)
+	var calm_disc: int = _count_in_ring(
 		_in(_drawn_now(moves, calm), [calm.light.hot]), calm_lamp + Vector2(0, 1), 0.0, 3.0
 	)
 	var flared: MonsterBody = posed_monster(moves, &"wraith", 0.0, 1.95)
-	var flared_lamp: Vector2 = moves.lamp()
+	var flared_lamp: Vector2 = WraithMoves.lamp(flared)
 	var drawn_flare: Dictionary[Vector2, Color] = _drawn_now(moves, flared)
-	var flared_disc: int = _between(
+	var flared_disc: int = _count_in_ring(
 		_in(drawn_flare, [flared.light.hot]), flared_lamp + Vector2(0, 1), 0.0, 3.0
 	)
 	assert_lt(flared_lamp.y - flared.shift.y, calm_lamp.y - calm.shift.y - 1.0, "lamp lifted")
@@ -456,13 +458,13 @@ func test_r5_the_wraith() -> void:
 	var own: WraithMoves = wraith.monster.moves as WraithMoves
 	wraith.advance(FRAME * 1.5)
 	var struck: MonsterBody = wraith.monster.body
-	var lamp: Vector2 = own.lamp() + Vector2(0.5, 0.5)
+	var lamp: Vector2 = WraithMoves.lamp(struck) + Vector2(0.5, 0.5)
 	assert_gt(_blow_of(own), -INF, "the blow lands")
 	var early: Dictionary[Vector2, Color] = _drawn_later(own, struck, 0.05)
 	var ring: Array[Vector2] = []
 	for at: Vector2 in _in(early, [struck.light.colour]):
 		ring.append(at + Vector2(0.5, 0.5))
-	assert_gt(_between(ring, lamp, 6.0, 8.5), 20, "a halo opens on the lamp")
+	assert_gt(_count_in_ring(ring, lamp, 6.0, 8.5), 20, "a halo opens on the lamp")
 	var places: Array[float] = []
 	for age: float in [0.25, 0.45]:
 		var heads: Array[Vector2] = []
@@ -496,6 +498,14 @@ func test_r6_the_bone_lord() -> void:
 	var was: Vector2 = moves.hand(0) - heart
 	posed_monster(moves, &"bone_lord", t + 0.4, 0.0)
 	assert_gt((moves.hand(0) - moves.heart()).distance_to(was), 5.0, "further round a moment later")
+	# From one end of the ring: at the other in half a lap, back in 3.7 s.
+	posed_monster(moves, &"bone_lord", 0.0, 0.0)
+	var end: Vector2 = moves.hand(0) - moves.heart()
+	posed_monster(moves, &"bone_lord", 1.85, 0.0)
+	var across: float = (moves.hand(0) - moves.heart()).distance_to(end)
+	assert_gt(across, 40.0, "across the ring in half a lap")
+	posed_monster(moves, &"bone_lord", 3.7, 0.0)
+	assert_lte((moves.hand(0) - moves.heart()).distance_to(end), 1.0, "back round in 3.7 s")
 	# Behind, nothing over the body; in front, over it.
 	body = posed_monster(moves, &"bone_lord", t, 0.0)
 	var drawn: Dictionary[Vector2, Color] = _drawn_now(moves, body)
@@ -686,3 +696,86 @@ func test_r7_as_every_scripted_monster() -> void:
 			assert_gt(ahead.size(), 5, "%s draws after its blow (facing %d)" % [id, facing])
 			var mean: float = sum / maxi(ahead.size(), 1)
 			assert_gt(mean, 5.0, "%s: on its target's side (facing %d, %.1f)" % [id, facing, mean])
+
+
+func test_r7_what_a_script_draws_eases_with_its_figure() -> void:
+	# A wind-up cancelled late eases back to rest: a frame on, the lamp and the mouth are drawn on
+	# the parts where the rig has eased them, not where the rest pose would put them.
+	var wraith: CharacterSprite = _cancelled_late(&"wraith", _flared)
+	var body: MonsterBody = wraith.monster.body
+	var hand: Vector2 = body.at_pixel(&"arm", WraithMoves.LAMP)
+	var rest: MonsterBody = posed_monster(MonsterMoves.of(&"wraith"), &"wraith", body.t, 0.0)
+	var rest_hand: Vector2 = rest.at_pixel(&"arm", WraithMoves.LAMP)
+	assert_gt(hand.distance_to(rest_hand), 2.0, "the wraith's arm still raised")
+	var drawn: Dictionary[Vector2, Color] = _drawn_now(wraith.monster.moves, body)
+	var under: Color = drawn.get(hand + Vector2(0, 1), Color.TRANSPARENT)
+	assert_eq(under, body.light.hot, "the lamp's disc under the arm's hand")
+	var hot: Array[Vector2] = _in(drawn, [body.light.hot])
+	assert_gt(_count_in_ring(hot, hand + Vector2(0.5, 1.5), 0.0, 3.0), 9, "and still flared")
+	var ghoul: CharacterSprite = _cancelled_late(&"ghoul", _gaping)
+	var crouched: MonsterBody = ghoul.monster.body
+	var jaw: int = roundi(crouched.nudges[&"jaw"].y)
+	assert_gt(jaw, 2, "the ghoul's jaw still wide")
+	var corner: Vector2 = crouched.at_pixel(&"body", Vector2i(GhoulMoves.MOUTH))
+	var mouth: Dictionary[Vector2, Color] = _drawn_now(ghoul.monster.moves, crouched)
+	var tall: int = 0
+	for y: int in 8:
+		var lit: Color = mouth.get(corner + Vector2(-2.0, y), Color.TRANSPARENT)
+		tall += 1 if lit == crouched.light.colour or lit == crouched.light.hot else 0
+	assert_eq(tall, jaw, "the lit mouth fills the jaw's gap")
+	# The Bone Lord's hands, between and through three attacks: no jump the script does not make.
+	var lord: CharacterSprite = autofree(CharacterSprite.for_monster(&"bone_lord"))
+	var moves: BoneLordMoves = lord.monster.moves as BoneLordMoves
+	var own := BoneLordMoves.new()
+	var def: MonsterDef = Content.monster(&"bone_lord")
+	lord.advance(MONSTER_FRAME)
+	var standing: MonsterBody = lord.monster.body
+	var most: float = 0.0
+	for attack: int in 3:
+		lord.play_attack(def.windup, false)
+		for i: int in roundi(def.attack_interval / MONSTER_FRAME):
+			moves.draw(standing, null)
+			var was: PackedVector2Array = _hands_of(moves)
+			posed_monster(own, &"bone_lord", standing.t, standing.u)
+			var script_was: PackedVector2Array = _hands_of(own)
+			lord.advance(MONSTER_FRAME)
+			moves.draw(standing, null)
+			var now: PackedVector2Array = _hands_of(moves)
+			posed_monster(own, &"bone_lord", standing.t, standing.u)
+			var script_now: PackedVector2Array = _hands_of(own)
+			for h: int in 2:
+				var moved: float = was[h].distance_to(now[h])
+				most = maxf(most, moved - script_was[h].distance_to(script_now[h]))
+	assert_lte(most, 3.0, "the Bone Lord's hands: no jump through three attacks (%.1f)" % most)
+
+
+## A [param id] whose wind-up is cancelled once [param late] says its body is far into it, a
+## frame after the cancel.
+func _cancelled_late(id: StringName, late: Callable) -> CharacterSprite:
+	var sprite: CharacterSprite = autofree(CharacterSprite.for_monster(id))
+	sprite.advance(MONSTER_FRAME)
+	sprite.play_attack(sprite.monster.moves.lead(), false)
+	var frames: int = 0
+	while not late.call(sprite.monster.body) and frames < 120:
+		sprite.advance(MONSTER_FRAME)
+		frames += 1
+	assert_lt(sprite.monster.body.u, 2.0, "%s cancelled before its blow" % id)
+	sprite.cancel_attack()
+	sprite.advance(MONSTER_FRAME)
+	return sprite
+
+
+## The Bone Lord's two hands from its heart, as [param moves] last placed them.
+static func _hands_of(moves: BoneLordMoves) -> PackedVector2Array:
+	return PackedVector2Array([moves.hand(0) - moves.heart(), moves.hand(1) - moves.heart()])
+
+
+## True once the wraith's lamp is lifted and flared.
+static func _flared(body: MonsterBody) -> bool:
+	return body.u >= 1.85
+
+
+## True once the ghoul's jaw hangs 3 open in its crouch.
+static func _gaping(body: MonsterBody) -> bool:
+	var jaw: Vector2 = body.nudges[&"jaw"] if body.nudges.has(&"jaw") else Vector2.ZERO
+	return body.u > 1.0 and jaw.y >= 3.0

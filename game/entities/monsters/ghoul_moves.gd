@@ -38,6 +38,9 @@ const BAND_REACH: float = 64.0
 const MOTES_AT: Vector2 = Vector2(18.0, -9.0)
 const MOTES: int = 7
 const GOO: int = 4
+## Its glare is kept in the body's nudges under a name no part has, so an ease from a cancelled
+## wind-up blends it with the jaw and head.
+const GLARE: StringName = &"glare"
 
 ## The trails' bands about their middles row by row, one after another (where each begins in
 ## them, by trail): each row's height from the middle, its first and last column, and the first
@@ -55,10 +58,7 @@ var _rng: RandomNumberGenerator
 ## The game's clock when its last blow landed; none before the first.
 var _struck_at: float = -INF
 var _strands_were: PackedFloat32Array = [0.0, 0.0]
-## How many pixels its jaw hangs open, the crouch (its glare), and the trails' share (below 0
-## for none), as last posed.
-var _gape: int = 0
-var _glare: float = 0.0
+## The trails' share (below 0 for none), as last posed.
 var _smear: float = -1.0
 
 
@@ -90,11 +90,11 @@ func pose(body: MonsterBody) -> void:
 	var sway: float = sin(t * 1.8)
 	var twitch: float = sin(t * 40.0) * 7.0 if sin(t * 0.9 + 2.0) > 0.93 else 0.0
 	var scratch: float = sin(t * 11.0) * 6.0 if sin(t * 0.7) > 0.6 else 0.0
-	_glare = crouch
-	_gape = maxi(0, roundi((1.4 + 0.6 * sway + 2.0 * crouch) * (1.0 - snap)))
+	var open: int = maxi(0, roundi((1.4 + 0.6 * sway + 2.0 * crouch) * (1.0 - snap)))
 	var nod: float = sway * 4.0 + 8.0 * crouch - 10.0 * lunge + twitch
 	body.part(&"head", -nod)
-	body.part(&"jaw", -nod, Vector2(0.0, _gape))
+	body.part(&"jaw", -nod, Vector2(0.0, open))
+	body.part(GLARE, 0.0, Vector2(crouch, 0.0))
 	var swing: float = sway * 5.0 - 55.0 * crouch + 70.0 * lunge
 	body.part(&"claw", -(swing + scratch * (1.0 - crouch) * (1.0 - lunge)))
 	body.part(&"claw_back", -(-sway * 5.0 - 40.0 * crouch + 62.0 * rake))
@@ -106,8 +106,10 @@ func pose(body: MonsterBody) -> void:
 	var form: Transform2D = body.figure()
 	for i: int in STRANDS.size():
 		var run: float = fposmod(t * STRAND_RATE + STRAND_SEEDS[i], 1.0)
-		if run < _strands_were[i] and _gape > 0:
-			var end: Vector2 = _strand_top(form, i) + Vector2(0.0, _length(_strands_were[i], i))
+		if run < _strands_were[i] and open > 0:
+			var end: Vector2 = (
+				_strand_top(form, open, i) + Vector2(0.0, _length(_strands_were[i], i))
+			)
 			body.shed(MonsterMoves.Bit.GOO, end, Vector2(0.0, 10.0), 1.5)
 		_strands_were[i] = run
 
@@ -120,7 +122,7 @@ func landed(body: MonsterBody) -> void:
 		at += Vector2(_rng.randf_range(-3.0, 3.0), _rng.randf_range(-2.0, 2.0))
 		var velocity := Vector2(_rng.randf_range(-12.0, 12.0), -18.0 * (0.4 + _rng.randf()))
 		body.shed(MonsterMoves.Bit.MOTE, at.round(), velocity, 0.4 + _rng.randf() * 0.5)
-	var mouth: Vector2 = _strand_top(body.figure(), 0)
+	var mouth: Vector2 = _strand_top(body.figure(), gape(body), 0)
 	for i: int in GOO:
 		var velocity := Vector2(30.0 + _rng.randf() * 50.0, -20.0 - _rng.randf() * 40.0)
 		body.shed(MonsterMoves.Bit.GOO, mouth, velocity, 1.4)
@@ -129,20 +131,22 @@ func landed(body: MonsterBody) -> void:
 func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	var light: DeepglowTone = body.light
 	var form: Transform2D = body.figure()
-	if _gape > 0:
+	var open: int = gape(body)
+	if open > 0:
 		var corner: Vector2 = _on_body(form, MOUTH)
 		var back: Vector2 = corner - Vector2(MOUTH_WIDE - 1, 0.0)
-		_rect(canvas, back, Vector2(MOUTH_WIDE, _gape), light.colour)
-		var deep: Vector2 = Vector2(MOUTH_WIDE - 2, maxi(1, _gape - 1))
+		_rect(canvas, back, Vector2(MOUTH_WIDE, open), light.colour)
+		var deep: Vector2 = Vector2(MOUTH_WIDE - 2, maxi(1, open - 1))
 		_rect(canvas, back + Vector2(1.0, 0.0), deep, light.hot)
 		for i: int in STRANDS.size():
 			var run: float = fposmod(body.t * STRAND_RATE + STRAND_SEEDS[i], 1.0)
 			var length: int = _length(run, i)
-			var top: Vector2 = _strand_top(form, i)
+			var top: Vector2 = _strand_top(form, open, i)
 			if length > 1:
 				_rect(canvas, top, Vector2(1.0, length - 1), light.colour)
 			dot(canvas, top + Vector2(0.0, length - 1), light.hot)
-	if _glare > 0.3:
+	var glare: float = body.nudges[GLARE].x if body.nudges.has(GLARE) else 0.0
+	if glare > 0.3:
 		var eye: Vector2 = body.at_pixel(&"head", EYE)
 		dot(canvas, eye, light.hot)
 		dot(canvas, eye + Vector2(1.0, 0.0), light.colour)
@@ -155,9 +159,11 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 			_draw_trail(body, canvas, i)
 
 
-## How many pixels its jaw hangs open, as last posed.
-func gape() -> int:
-	return _gape
+## How many pixels its jaw hangs open as [param body] stands (as posed, or as eased once the rig
+## settles): the jaw's nudge, in the whole pixels the rig places it by.
+static func gape(body: MonsterBody) -> int:
+	var jaw: Vector2 = body.nudges[&"jaw"] if body.nudges.has(&"jaw") else Vector2.ZERO
+	return maxi(0, roundi(jaw.y))
 
 
 ## Trail [param index]: the band between its radii, from where its stroke has reached back to
@@ -191,11 +197,11 @@ func _draw_trail(body: MonsterBody, canvas: CanvasItem, index: int) -> void:
 		_rect(canvas, middle + Vector2(outer, y), Vector2(last - outer + 1, 1.0), body.light.hot)
 
 
-## Where strand [param index] hangs from: under the jaw at the mouth's columns, in the figure
-## [param form].
-func _strand_top(form: Transform2D, index: int) -> Vector2:
+## Where strand [param index] hangs from: under a jaw [param open] pixels open, at the mouth's
+## columns, in the figure [param form].
+func _strand_top(form: Transform2D, open: int, index: int) -> Vector2:
 	var corner: Vector2 = _on_body(form, MOUTH)
-	return corner + Vector2(-STRANDS[index], _gape + 2)
+	return corner + Vector2(-STRANDS[index], open + 2)
 
 
 ## A rectangle of [param size] pixels from [param at] in [param colour], drawn as one.

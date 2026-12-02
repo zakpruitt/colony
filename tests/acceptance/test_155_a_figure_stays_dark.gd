@@ -299,36 +299,33 @@ func _check_rim_and_mid(sprite: CharacterSprite, look: ShaderMaterial) -> void:
 func test_r3_a_flash_keeps_a_figure_dark() -> void:
 	_check_shader()
 	var fill: Color = Deepglow.colour(&"fill")
-	for sprite: CharacterSprite in [_world.character(KNIGHT)]:
-		var dark: bool = sprite.is_deepglow()
-		var label: String = "the Knight" if dark else "the skeleton"
-		var look: ShaderMaterial = _look(sprite)
-		sprite.play_hit()
-		assert_eq(_number(look, "flash"), 1.0, "%s flashes" % label)
-		var whites: int = 0
-		var fills: int = 0
-		var off: int = 0
-		for colour: Color in _sheet_pixels(sprite):
-			var shown: Color = _shaded(colour, look)
-			if _brightest(colour) > ACTOR_LIT or not dark:
-				whites += 1
-				if not shown.is_equal_approx(Color.WHITE):
-					off += 1
-			elif colour.to_html(false) == fill.to_html(false):
-				fills += 1
-				if not shown.is_equal_approx(fill.lerp(Color.WHITE, DARK_FLASH)):
-					off += 1
-		assert_gt(whites, 0, "%s has pixels that turn white" % label)
-		assert_true(fills > 0 or not dark, "%s has fill pixels" % label)
-		assert_eq(off, 0, "%s: lit white, fill 0.08 of the way" % label)
-		if dark:
-			_check_rim_and_mid(sprite, look)
-		var frames: int = 0
-		while _number(look, "flash") == 1.0 and frames < 60:
-			sprite.advance(FRAME)
-			frames += 1
-		assert_eq(frames, FLASH_FRAMES, "%s's flash ends when it does on dev" % label)
-		assert_eq(_number(look, "flash"), 0.0, "%s: and is gone" % label)
+	var sprite: CharacterSprite = _world.character(KNIGHT)
+	var look: ShaderMaterial = _look(sprite)
+	sprite.play_hit()
+	assert_eq(_number(look, "flash"), 1.0, "the Knight flashes")
+	var whites: int = 0
+	var fills: int = 0
+	var off: int = 0
+	for colour: Color in _sheet_pixels(sprite):
+		var shown: Color = _shaded(colour, look)
+		if _brightest(colour) > ACTOR_LIT:
+			whites += 1
+			if not shown.is_equal_approx(Color.WHITE):
+				off += 1
+		elif colour.to_html(false) == fill.to_html(false):
+			fills += 1
+			if not shown.is_equal_approx(fill.lerp(Color.WHITE, DARK_FLASH)):
+				off += 1
+	assert_gt(whites, 0, "the Knight has pixels that turn white")
+	assert_gt(fills, 0, "the Knight has fill pixels")
+	assert_eq(off, 0, "the Knight: lit white, fill 0.08 of the way")
+	_check_rim_and_mid(sprite, look)
+	var frames: int = 0
+	while _number(look, "flash") == 1.0 and frames < 60:
+		sprite.advance(FRAME)
+		frames += 1
+	assert_eq(frames, FLASH_FRAMES, "the Knight's flash ends when it does on dev")
+	assert_eq(_number(look, "flash"), 0.0, "the Knight: and is gone")
 
 
 # --- R4 ------------------------------------------------------------------------

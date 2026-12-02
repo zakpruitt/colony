@@ -88,9 +88,13 @@ const WAVE_LIFE: float = 0.5
 const HAND_KEYS: Array[StringName] = [&"hand_0", &"hand_1"]
 const CAST_KEY: StringName = &"cast"
 ## A hand's top left from where it is drawn, and how finely the ring is walked to find every place
-## a hand behind the body can stand at rest.
+## a hand behind the body can stand at rest; the orb's radius in its palm at rest.
 const HAND_CORNER: Vector2i = Vector2i(-3, -4)
+const ORB_RADIUS: float = 1.2
 const RING_STEPS: int = 2048
+## How far its hands have risen when the one behind the body comes in front of it: nearly beside
+## its head, clear of the body, so it does not show through as it rises.
+const RISEN: float = 0.9
 
 ## A hand's runs of one colour, palm down then fingers up (where each begins in them): each one's
 ## row, first column (from the hand's left) and width, and 1 for its area's light. The body's
@@ -104,11 +108,15 @@ static var _hand_lit: PackedByteArray = []
 static var _body_starts: PackedInt32Array = []
 static var _body_from: PackedInt32Array = []
 static var _body_to: PackedInt32Array = []
-## A palm-down hand behind the body, by where its top left falls on the sheet: the runs of it the
-## body leaves showing, four numbers each (row, column, width, 1 for its area's light). Every
-## place a hand stands at rest is worked out as the first Bone Lord is made; one eased off the
-## ring is added the first time it is drawn there.
-static var _hidden: Dictionary[Vector2i, PackedInt32Array] = {}
+## A hand at rest (palm down, its orb in its palm) as runs of one colour, four numbers each (row,
+## column, width, and 0 for fill, 1 for its area's light, 2 for its hot), and as three white
+## masks, one a colour, to draw it tinted: first in front of the body, then behind it at every
+## place on the sheet its top left falls at rest, every pixel the body is drawn on left out (by
+## that place, which of them it is). Worked out as the first Bone Lord is made; a hand behind
+## the body anywhere else is clipped run by run as it is drawn.
+static var _rest_runs: Array[PackedInt32Array] = []
+static var _rest_masks: Array[ImageTexture] = []
+static var _rest_at: Dictionary[Vector2i, int] = {}
 ## Each hand shape drawn white, its dark pixels in the first and its lit ones in the second: a
 ## hand in front is the two, tinted.
 static var _hand_dark: Array[ImageTexture] = []
@@ -153,7 +161,7 @@ func _init() -> void:
 		)
 		_pivot = Vector2(sheet.pivot)
 		_work_out_body(sheet)
-		_work_out_hidden()
+		_work_out_rest()
 
 
 func hover() -> float:
@@ -323,7 +331,7 @@ func _place_hands(body: MonsterBody) -> void:
 		var key: StringName = HAND_KEYS[i]
 		var at: Vector2 = body.nudges[key] if body.nudges.has(key) else Vector2.ZERO
 		_hands[i] = (_heart + at).round()
-		_behind[i] = 1 if _cast < 0.2 and sin(_turns[i]) < 0.0 else 0
+		_behind[i] = 1 if _down < 0.05 and _up < RISEN and sin(_turns[i]) < 0.0 else 0
 
 
 ## True while hand [param index] drips: in front, and not casting.
@@ -339,11 +347,13 @@ func _draw_hand(
 	var hidden: bool = _behind[index] == 1
 	var at: Vector2 = _hands[index]
 	if _cast < 0.3:
+		var turn: float = _turns[index]
+		var now := Vector2(-cos(turn) * RING.x, sin(turn) * RING.y)
 		for j: int in range(1, TRAIL + 1):
-			var back: float = _turns[index] - j * TRAIL_STEP
-			var point := Vector2(-cos(back) * RING.x, sin(back) * RING.y + RING_LOW)
+			var back: float = turn - j * TRAIL_STEP
+			var point := Vector2(-cos(back) * RING.x, sin(back) * RING.y) - now
 			var colour: Color = light.colour if j < 3 else light.dim
-			_put(canvas, (_heart + point).round(), 1, colour, hidden, to_sheet)
+			_put(canvas, (at + point).round(), 1, colour, hidden, to_sheet)
 	elif _up > 0.3 and _down < 0.3:
 		var side: float = 1.0 if index == 1 else -1.0
 		var middle: Vector2 = _heart + Vector2(-side * CAST_AT.x, CAST_AT.y)
@@ -354,14 +364,14 @@ func _draw_hand(
 	var up: bool = _up > 0.4 and _down < 0.5
 	var shape: int = 1 if up else 0
 	var corner: Vector2 = at + Vector2(HAND_CORNER)
-	if hidden and _plain and shape == 0:
-		var key := Vector2i(corner + _to_sheet)
-		if not _hidden.has(key):
-			_hidden[key] = _clip_hand(key)
-		var runs: PackedInt32Array = _hidden[key]
-		for k: int in range(0, runs.size(), 4):
-			var colour: Color = light.colour if runs[k + 3] == 1 else _fill
-			_rect(canvas, corner + Vector2(runs[k + 1], runs[k]), Vector2(runs[k + 2], 1.0), colour)
+	var at_rest: bool = shape == 0 and _cast == 0.0
+	var stamp: int = -1
+	if at_rest and not hidden:
+		stamp = 0
+	elif at_rest and _plain:
+		stamp = _rest_at.get(Vector2i(corner + _to_sheet), -1)
+	if stamp >= 0:
+		_stamp(canvas, stamp, corner, light)
 	elif not hidden:
 		if canvas != null:
 			canvas.draw_texture(_hand_dark[shape], corner.floor(), _fill)
@@ -376,19 +386,36 @@ func _draw_hand(
 			var start := Vector2(_hand_column[run], _hand_row[run])
 			var colour: Color = light.colour if _hand_lit[run] == 1 else _fill
 			_put(canvas, corner + start, _hand_wide[run], colour, hidden, to_sheet)
-	var orb: Vector2 = at if up else at + Vector2(0.0, -1.0)
-	var radius: float = 1.2 + 0.5 * minf(1.0, _cast)
-	var reach: int = ceili(radius)
-	for y: int in range(-reach, reach + 1):
-		var room: float = radius * radius + 0.3 - y * y
-		if room < 0.0:
-			continue
-		var half: int = floori(sqrt(room))
-		_put(canvas, orb + Vector2(-half, y), half * 2 + 1, light.colour, hidden, to_sheet)
-	_put(canvas, orb, 1, light.hot, hidden, to_sheet)
+	if stamp < 0:
+		var orb: Vector2 = at if up else at + Vector2(0.0, -1.0)
+		var radius: float = ORB_RADIUS + 0.5 * minf(1.0, _cast)
+		var reach: int = ceili(radius)
+		for y: int in range(-reach, reach + 1):
+			var room: float = radius * radius + 0.3 - y * y
+			if room < 0.0:
+				continue
+			var half: int = floori(sqrt(room))
+			_put(canvas, orb + Vector2(-half, y), half * 2 + 1, light.colour, hidden, to_sheet)
+		_put(canvas, orb, 1, light.hot, hidden, to_sheet)
 	if _drips(index):
 		var top: Vector2 = at + Vector2(0.0, 4.0)
 		_draw_strand(canvas, top, t, DROOL_RATE, HAND_SEEDS[index], HAND_MOST, light)
+
+
+## Resting hand [param index] (0 in front of the body) with its top left at [param corner]: three
+## masks tinted, and its runs while recording.
+func _stamp(canvas: CanvasItem, index: int, corner: Vector2, light: DeepglowTone) -> void:
+	var at: Vector2 = corner.floor()
+	if canvas != null:
+		canvas.draw_texture(_rest_masks[index * 3], at, _fill)
+		canvas.draw_texture(_rest_masks[index * 3 + 1], at, light.colour)
+		canvas.draw_texture(_rest_masks[index * 3 + 2], at, light.hot)
+	if recording:
+		var runs: PackedInt32Array = _rest_runs[index]
+		for k: int in range(0, runs.size(), 4):
+			var tone: int = runs[k + 3]
+			var colour: Color = _fill if tone == 0 else (light.colour if tone == 1 else light.hot)
+			_rect(null, at + Vector2(runs[k + 1], runs[k]), Vector2(runs[k + 2], 1.0), colour)
 
 
 ## A run of [param wide] pixels from [param at] in [param colour]; [param hidden], it leaves out
@@ -553,49 +580,79 @@ static func _make_hand_textures() -> void:
 		_hand_lit_mask.append(ImageTexture.create_from_image(lit))
 
 
-## The runs of a palm-down hand behind the body at every place on its ring, for [method _draw_hand].
-static func _work_out_hidden() -> void:
+## The hand at rest in front of the body, and behind it at every place on the sheet a hand's top
+## left falls as it goes round the back of the ring.
+static func _work_out_rest() -> void:
+	var front: Image = _rest_image()
+	_add_rest(front)
 	for step: int in RING_STEPS:
 		var turn: float = TAU * step / RING_STEPS
 		if sin(turn) >= 0.0:
 			continue
 		var point := Vector2(-cos(turn) * RING.x, sin(turn) * RING.y + RING_LOW).round()
 		var key: Vector2i = HEART + Vector2i(point) + HAND_CORNER
-		if not _hidden.has(key):
-			_hidden[key] = _clip_hand(key)
+		if _rest_at.has(key):
+			continue
+		var clipped: Image = front.duplicate()
+		for y: int in clipped.get_height():
+			for x: int in clipped.get_width():
+				if _body_has(key + Vector2i(x, y)):
+					clipped.set_pixel(x, y, Color.BLACK)
+		_rest_at[key] = _rest_runs.size()
+		_add_rest(clipped)
 
 
-## The runs of a palm-down hand whose top left is on sheet pixel [param corner] that the body
-## leaves showing: four numbers each, its row, column, width and 1 for its area's light.
-static func _clip_hand(corner: Vector2i) -> PackedInt32Array:
-	var runs: PackedInt32Array = []
+## A palm-down hand with its orb at rest, each pixel's red its colour: 1 fill, 2 its area's
+## light, 3 its hot, 0 nothing.
+static func _rest_image() -> Image:
+	var image: Image = Image.create_empty(HAND[0].length(), HAND.size(), false, Image.FORMAT_R8)
 	for run: int in range(_hand_starts[0], _hand_starts[1]):
-		var row: int = _hand_row[run]
-		var first: int = corner.x + _hand_column[run]
-		var last: int = first + _hand_wide[run] - 1
-		var sheet_row: int = corner.y + row
-		var from: int = first
-		if sheet_row >= 0 and sheet_row < _body_starts.size() - 1:
-			for body_run: int in range(_body_starts[sheet_row], _body_starts[sheet_row + 1]):
-				if _body_to[body_run] < from:
-					continue
-				if _body_from[body_run] > last:
-					break
-				if _body_from[body_run] > from:
-					_add_run(
-						runs, row, from - corner.x, _body_from[body_run] - from, _hand_lit[run]
-					)
-				from = _body_to[body_run] + 1
-		if from <= last:
-			_add_run(runs, row, from - corner.x, last - from + 1, _hand_lit[run])
-	return runs
+		var row := Rect2i(_hand_column[run], _hand_row[run], _hand_wide[run], 1)
+		image.fill_rect(row, Color8(1 + _hand_lit[run], 0, 0))
+	var middle := Vector2i(-HAND_CORNER.x, -HAND_CORNER.y - 1)
+	var reach: int = ceili(ORB_RADIUS)
+	for y: int in range(-reach, reach + 1):
+		var room: float = ORB_RADIUS * ORB_RADIUS + 0.3 - y * y
+		if room < 0.0:
+			continue
+		var half: int = floori(sqrt(room))
+		image.fill_rect(Rect2i(middle.x - half, middle.y + y, half * 2 + 1, 1), Color8(2, 0, 0))
+	image.set_pixelv(middle, Color8(3, 0, 0))
+	return image
 
 
-static func _add_run(runs: PackedInt32Array, row: int, column: int, wide: int, lit: int) -> void:
-	runs.append(row)
-	runs.append(column)
-	runs.append(wide)
-	runs.append(lit)
+## Adds [param image] (a hand at rest, as [method _rest_image] gives it) as runs and three masks.
+static func _add_rest(image: Image) -> void:
+	var runs: PackedInt32Array = []
+	for y: int in image.get_height():
+		var x: int = 0
+		while x < image.get_width():
+			var tone: int = image.get_pixel(x, y).r8
+			var from: int = x
+			while x < image.get_width() and image.get_pixel(x, y).r8 == tone:
+				x += 1
+			if tone > 0:
+				runs.append_array(PackedInt32Array([y, from, x - from, tone - 1]))
+	_rest_runs.append(runs)
+	for tone: int in range(1, 4):
+		var mask: Image = Image.create_empty(
+			image.get_width(), image.get_height(), false, Image.FORMAT_RGBA8
+		)
+		for y: int in image.get_height():
+			for x: int in image.get_width():
+				if image.get_pixel(x, y).r8 == tone:
+					mask.set_pixel(x, y, Color.WHITE)
+		_rest_masks.append(ImageTexture.create_from_image(mask))
+
+
+## True where sheet pixel [param pixel] is one the body is drawn on.
+static func _body_has(pixel: Vector2i) -> bool:
+	if pixel.y < 0 or pixel.y >= _body_starts.size() - 1:
+		return false
+	for run: int in range(_body_starts[pixel.y], _body_starts[pixel.y + 1]):
+		if pixel.x >= _body_from[run] and pixel.x <= _body_to[run]:
+			return true
+	return false
 
 
 ## The body's opaque runs, row by row, read from [param sheet] once.

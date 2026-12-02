@@ -490,6 +490,33 @@ func test_r10_parts_return_to_rest() -> void:
 			assert_eq(rig.position.x, 0.0, "%s has not drifted sideways" % id)
 			assert_eq(rig.rotation, 0.0, "%s stands upright" % id)
 			assert_eq(_flash(character), 0.0, "%s is not left flashing" % id)
+	# Every monster moves by its own script: after a hit, a walk, a facing flip and a cancelled
+	# wind-up it stands upright, unflashed, at the rest pose its script gives.
+	for id: StringName in Content.monster_ids():
+		var monster: CharacterSprite = _monster(id)
+		monster.play_hit()
+		_run(monster, 0.4)
+		monster.play_walk()
+		_run(monster, 1.3)
+		monster.set_facing(-1)
+		monster.play_attack(0.5, true)
+		_run(monster, 0.3)
+		monster.cancel_attack()
+		_run(monster, 0.2)
+		monster.play_idle()
+		_run(monster, 1.5)
+		var rig: Node2D = rig_of(monster)
+		var flash: float = (rig.material as ShaderMaterial).get_shader_parameter("flash")
+		assert_eq(flash, 0.0, "%s is not left flashing" % id)
+		var body: MonsterBody = monster.monster.body
+		var rest: MonsterBody = posed_monster(MonsterMoves.of(id), id, body.t, 0.0)
+		assert_eq(body.shift, rest.shift, "%s at its rest place" % id)
+		assert_eq(body.lean, rest.lean, "%s at its rest lean" % id)
+		assert_eq(body.turns, rest.turns, "%s's parts at rest" % id)
+		# The rig is its script's figure and nothing more: no hit's tip or step's drift left on it.
+		var figure: Transform2D = rest.figure()
+		assert_almost_eq(rig.rotation, figure.get_rotation(), 0.0001, "%s stands upright" % id)
+		assert_eq(rig.position, figure.origin, "%s has not drifted" % id)
 
 
 ## Plays one of R10's sequences of animations to its end.

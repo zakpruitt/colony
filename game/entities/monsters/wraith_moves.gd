@@ -40,6 +40,9 @@ const HALO_LIFE: float = 0.45
 const HALO_RADII: Vector2 = Vector2(5.0, 16.0)
 const HALO_DASHED: float = 0.6
 const DASHES: int = 24
+## The lamp's flare is kept in the body's nudges under a name no part has, so an ease from a
+## cancelled wind-up blends it with the arm.
+const GLOW: StringName = &"lamp_glow"
 
 ## Every place a ring about its middle can hold, nearer distances first, with its distance and
 ## whether it is lit once the ring is dashed; where in those the places [code]k[/code] to
@@ -59,9 +62,6 @@ static var _pivot: Vector2 = -Vector2.ONE
 var _struck_at: float = -INF
 var _struck_lamp: Vector2 = Vector2.ZERO
 var _leak_was: float = 0.0
-## The lamp's flare, and the lamp, as last posed.
-var _glow: float = 0.0
-var _lamp: Vector2 = Vector2.ZERO
 
 
 func _init() -> void:
@@ -86,39 +86,41 @@ func tail() -> float:
 func pose(body: MonsterBody) -> void:
 	var u: float = body.u
 	var t: float = body.t
-	_glow = bump(u, 1.3, 1.95, 2.3)
+	var glow: float = bump(u, 1.3, 1.95, 2.3)
 	var drift: float = bump(u, 1.95, 2.1, 2.8)
 	body.shift = Vector2(-sin(t * 1.1) * 2.0 - DRIFT * drift, sin(t * 2.1) * 2.5)
-	body.lean = -sin(t * 1.1) * 3.0 - 5.0 * _glow
-	body.part(&"arm", -sin(t * 2.1) * 4.0 - 18.0 * _glow)
-	_lamp = body.at_pixel(&"arm", LAMP)
+	body.lean = -sin(t * 1.1) * 3.0 - 5.0 * glow
+	body.part(&"arm", -sin(t * 2.1) * 4.0 - 18.0 * glow)
+	body.part(GLOW, 0.0, Vector2(glow, 0.0))
 	var leak: float = fposmod(t * LEAK_RATE + LEAK_SEED, 1.0)
-	if leak < _leak_was and _glow < 0.5:
-		var end: Vector2 = _lamp + Vector2(0.0, LEAK_BELOW + _length(_leak_was))
+	if leak < _leak_was and glow < 0.5:
+		var end: Vector2 = lamp(body) + Vector2(0.0, LEAK_BELOW + _length(_leak_was))
 		body.shed(MonsterMoves.Bit.GOO, end, Vector2(0.0, 10.0), 1.6)
 	_leak_was = leak
 
 
 func landed(body: MonsterBody) -> void:
 	_struck_at = body.t - maxf(body.u - 2.0, 0.0)
-	_struck_lamp = _lamp
+	_struck_lamp = lamp(body)
 
 
 func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	var light: DeepglowTone = body.light
 	var t: float = body.t
 	var form: Transform2D = body.figure()
-	_draw_disc(canvas, _lamp + Vector2(0.0, DISC_BELOW), DISC_RADIUS + _glow, light.hot)
-	dot(canvas, _lamp + Vector2(0.0, -1.0 - roundf(_glow)), light.colour)
-	if _glow < 0.5:
-		_draw_leak(canvas, _lamp + Vector2(0.0, LEAK_BELOW), t, light)
-	if _glow > 0.4:
+	var glow: float = flare(body)
+	var at: Vector2 = lamp(body)
+	_draw_disc(canvas, at + Vector2(0.0, DISC_BELOW), DISC_RADIUS + glow, light.hot)
+	dot(canvas, at + Vector2(0.0, -1.0 - roundf(glow)), light.colour)
+	if glow < 0.5:
+		_draw_leak(canvas, at + Vector2(0.0, LEAK_BELOW), t, light)
+	if glow > 0.4:
 		for eye: Vector2i in EYES:
 			dot(canvas, _on_body(form, Vector2(eye)), light.hot)
 	for i: int in TATTERS:
-		var at: Vector2 = _tatter(form, t, i)
-		if at.is_finite():
-			dot(canvas, at, light.dim)
+		var hangs: Vector2 = _tatter(form, t, i)
+		if hangs.is_finite():
+			dot(canvas, hangs, light.dim)
 	_draw_smoke(body, canvas)
 	var age: float = t - _struck_at
 	if age >= 0.0 and age < WISP_LIFE:
@@ -127,9 +129,15 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 		_draw_halo(canvas, _struck_lamp, age / HALO_LIFE, light.colour)
 
 
-## Where its lamp hangs, as last posed, from its feet as the sheet faces.
-func lamp() -> Vector2:
-	return _lamp
+## Where its lamp hangs as [param body] stands (its arm as posed, or as eased once the rig
+## settles), from its feet as the sheet faces.
+static func lamp(body: MonsterBody) -> Vector2:
+	return body.at_pixel(&"arm", LAMP)
+
+
+## How far its lamp has flared, from 0 to 1, as [param body] stands.
+static func flare(body: MonsterBody) -> float:
+	return body.nudges[GLOW].x if body.nudges.has(GLOW) else 0.0
 
 
 ## Where tatter [param index] hangs under its hem as [param body] stands, from its feet as the
@@ -207,19 +215,41 @@ func _draw_smoke(body: MonsterBody, canvas: CanvasItem) -> void:
 		dot(canvas, (from + Vector2(-2.0 * age + waver, fall * age)).round(), body.light.dim)
 
 
-## A one-pixel ring about [param middle] [param share] of its life, growing, dashed late on.
+## A one-pixel ring about [param middle] [param share] of its life, growing, dashed late on:
+## whole, each row of it is one or two runs; dashed, its places are taken from the ring.
 func _draw_halo(canvas: CanvasItem, middle: Vector2, share: float, colour: Color) -> void:
 	var out: float = 1.0 - (1.0 - share) * (1.0 - share)
 	var radius: float = HALO_RADII.x + (HALO_RADII.y - HALO_RADII.x) * out
 	var dashed: bool = share >= HALO_DASHED
+	if not dashed:
+		_draw_whole_ring(canvas, middle.round(), radius, colour)
+		return
 	var last: int = _ring_starts.size() - 1
 	var first: int = _ring_starts[clampi(floori(radius - 1.0), 0, last)]
 	var end: int = _ring_starts[clampi(floori(radius) + 1, 0, last)]
 	for i: int in range(first, end):
 		if _ring_far[i] < radius - 1.0 or _ring_far[i] > radius:
 			continue
-		if not dashed or _ring_dash[i] == 1:
+		if _ring_dash[i] == 1:
 			dot(canvas, middle.round() + _ring_at[i], colour)
+
+
+## Every pixel from [param radius] - 1 to [param radius] out from [param middle], a row at a time.
+func _draw_whole_ring(canvas: CanvasItem, middle: Vector2, radius: float, colour: Color) -> void:
+	var inner: float = radius - 1.0
+	var reach: int = floori(radius)
+	for y: int in range(-reach, reach + 1):
+		var far: int = floori(sqrt(radius * radius - y * y))
+		var room: float = inner * inner - y * y
+		var near: int = ceili(sqrt(room)) if room > 0.0 else 0
+		if near > far:
+			continue
+		if near == 0:
+			_rect(canvas, middle + Vector2(-far, y), Vector2(far * 2 + 1, 1.0), colour)
+			continue
+		var wide := Vector2(far - near + 1, 1.0)
+		_rect(canvas, middle + Vector2(near, y), wide, colour)
+		_rect(canvas, middle + Vector2(-far, y), wide, colour)
 
 
 ## A rectangle of [param size] pixels from [param at] in [param colour], drawn as one.
