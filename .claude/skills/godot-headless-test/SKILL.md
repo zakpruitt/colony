@@ -127,6 +127,10 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
   passes `[&"hud", &"moment"]`, or it sees a burst the game would have dropped.
 - `var a: Array[T] = x if c else [] as Array[T]` compiles and fails at run time ("an array of type
   Array"): the ternary loses the element type. Declare it empty and assign in an `if`.
+- To make a fighter use an action now (or never), set `Combatant.action_ready_tick[id]` from the
+  battle's clock, `battle.tick`, not `Simulation.tick`: `BattleAbilities.ready_target` compares it with
+  `Battle.tick`, which counts from the fight's start. A ready tick taken from the simulation can lie in
+  the battle's future, and the action never comes (a shot scene forcing a cast that way never cast).
 - Bound a battle loop by its own step count, not `battle.tick`, and fail the test at the limit:
   `Battle.step()` stops moving the tick once the battle has a result, so a broken `result()` spins forever
   with the tick standing still.
