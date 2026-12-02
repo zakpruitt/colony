@@ -8,8 +8,10 @@ extends Node2D
 ##   ([member CharacterSprite.held]);
 ## - taunting, marked, mighty, weakened, hasted, slowed: their marks in a row over the head (a
 ##   red "!", a target, a bright or a broken sword, an arrow up or down);
-## - shielded: an outline round the body that dims (cyan, blue, navy) as the shield is used, by
-##   what the flagged MISSED events say it absorbed;
+## - shielded: a thin dome over the body in the wearer's own light ([WardArc]), whole with a
+##   glint running along it, then dashed, then dotted and dim as the shield is used, by what the
+##   flagged MISSED events say it absorbed; a shield used up breaks into motes, one that times out
+##   simply goes;
 ## - burning, bleeding, chilled: the sprite washed orange, red or pale blue, with small motes of
 ##   that colour (their damage numbers take it too, [method AbilityEffects.number_color]);
 ## - mending: green motes rising;
@@ -49,10 +51,41 @@ const MOTE_COLORS: Dictionary[int, Array] = {
 	AbilityEffect.Status.CHILLED: [&"cyan", &"white", &"cyan"],
 	AbilityEffect.Status.MENDING: [&"green", &"white", &"green"],
 }
-## The shield's outline colour as the shield is used: above two thirds left, above a third, below.
-const SHIELD_COLORS: Array[StringName] = [&"cyan", &"blue", &"navy"]
+## What the last draw notes of a ward, by [enum WardArc.Step].
+const WARD_WORDS: Array[String] = ["ward:whole", "ward:worn", "ward:thin"]
+## Seconds the glint of a whole ward takes to run along it once.
+const GLINT_SECONDS: float = 2.0
+## Where a ward is drawn from: the corner this far left of and over its body's.
+const WARD_CORNER: Vector2 = Vector2(WardArc.SIDE, WardArc.OVER)
+## A broken ward's motes: how many, their kind and the budget they are made under, the seconds
+## they live, how fast they fly out (pixels a second) and how much of it each second keeps
+## (e^-drag).
+const BREAK_MOTES: int = 6
+const BREAK_KIND: StringName = &"ward_break"
+const BREAK_BUDGET: StringName = &"ability"
+const BREAK_LIFE: float = 0.3
+const BREAK_SPEED: float = 40.0
+const BREAK_DRAG: float = 4.0
+
+
+## What one fighter's ward needs to be drawn, fetched once while it is shielded.
+class Ward:
+	extends RefCounted
+	var arc: WardArc
+	var size: Vector2i
+	## The wearer's light, and its dim (a hero's class, a monster's area: [HitColours]).
+	var light: Color
+	var dim: Color
+
 
 var book: StatusBook
+## Whose colours a ward takes; made over the world's simulation if none is handed in.
+var hit_colours: HitColours
+## With it on, each draw notes every pixel it paints, by place: for tests.
+var recording: bool = false
+var recorded: Dictionary[Vector2i, Color] = {}
+## How many times a ward's colours have been fetched (the tests count it).
+var colour_asks: int = 0
 
 var _world: World
 var _sheet: PixelSheet
@@ -62,8 +95,17 @@ var _shown: Dictionary[int, Array] = {}
 ## The fighters whose sprite was given a status's look last frame.
 var _looked: Dictionary[int, bool] = {}
 ## What the last draw drew on each fighter, as words ("star", "mark:taunting",
-## "outline:cyan", "mote:burning"): the tests read what is truly drawn.
+## "ward:whole", "mote:burning"): the tests read what is truly drawn.
 var _drawn: Dictionary[int, Array] = {}
+## Per shielded fighter drawn: its ward's shape and colours.
+var _wards: Dictionary[int, Ward] = {}
+## Per fighter: the tick a blow left its shield with nothing, so its end that tick is a break.
+var _spent: Dictionary[int, int] = {}
+var _white: Color = Deepglow.colour(&"white")
+## Per fighter drawn: its sprite's instance id and its body relative to its feet, so a frame does
+## not search the sprite's parts again (a sprite's sheet and hover do not change).
+var _sprite_ids: Dictionary[int, int] = {}
+var _bodies: Dictionary[int, Rect2] = {}
 
 
 ## Call once, before the first advance.
@@ -71,6 +113,11 @@ func setup(world: World, statuses: StatusBook) -> void:
 	_world = world
 	book = statuses
 	_sheet = PixelSheet.load_sheet(SHEET_PATH)
+	if hit_colours == null:
+		hit_colours = HitColours.new(world.simulation)
+	# After the book's own listener, so a blow it heard has already worn the shield.
+	if not _world.sim_event.is_connected(_on_sim_event):
+		_world.sim_event.connect(_on_sim_event)
 
 
 ## The mark of status [param kind], from the sheet of status marks (the HUD uses it too).
@@ -129,12 +176,7 @@ func shield_left(id: int) -> float:
 	return book.shield_left(id)
 
 
-## The outline's colour for fighter [param id]'s shield now: it dims as the shield is used.
-func shield_color(id: int) -> Color:
-	return Palette.color(SHIELD_COLORS[_shield_step(id)])
-
-
-## Which of [constant SHIELD_COLORS] fighter [param id]'s shield is drawn in now.
+## How fighter [param id]'s ward is drawn now ([enum WardArc.Step]).
 func _shield_step(id: int) -> int:
 	var left: float = shield_left(id)
 	return 0 if left > 2.0 / 3.0 else (1 if left > 1.0 / 3.0 else 2)
@@ -163,15 +205,16 @@ func _look(sprite: CharacterSprite, kinds: Array[int]) -> void:
 
 func _draw() -> void:
 	_drawn.clear()
+	if recording:
+		recorded.clear()
 	for id: int in _shown:
 		var sprite: CharacterSprite = _world.character(id)
 		if sprite == null:
 			continue
 		var kinds: Array = _shown[id]
-		var body: Rect2 = SpriteBounds.body_rect(sprite)
+		var body: Rect2 = _body_of(id, sprite)
 		if AbilityEffect.Status.SHIELDED in kinds:
-			_draw_outline(body.grow(2.0), shield_color(id))
-			_note(id, "outline:%s" % SHIELD_COLORS[_shield_step(id)])
+			_draw_ward(id, body)
 		for kind: int in MOTE_COLORS:
 			if kind in kinds:
 				_draw_motes(id, kind, body)
@@ -198,13 +241,126 @@ func _note(id: int, what: String) -> void:
 	_drawn[id] = words
 
 
-## A rectangle's edge, one pixel wide, its corners cut.
-func _draw_outline(rect: Rect2, colour: Color) -> void:
-	var r: Rect2 = Rect2(rect.position.round(), rect.size.round())
-	draw_rect(Rect2(r.position.x + 1, r.position.y, r.size.x - 2, 1), colour)
-	draw_rect(Rect2(r.position.x + 1, r.end.y - 1, r.size.x - 2, 1), colour)
-	draw_rect(Rect2(r.position.x, r.position.y + 1, 1, r.size.y - 2), colour)
-	draw_rect(Rect2(r.end.x - 1, r.position.y + 1, 1, r.size.y - 2), colour)
+## Fighter [param id]'s ward over [param body]: its kept rectangles for the shield's step, and a
+## whole one's glint, placed by the frame's time.
+func _draw_ward(id: int, body: Rect2) -> void:
+	var ward: Ward = _ward_of(id, body.size)
+	var step: int = _shield_step(id)
+	var corner: Vector2 = body.position.round() - WARD_CORNER
+	var colour: Color = ward.dim if step == WardArc.Step.THIN else ward.light
+	draw_texture(ward.arc.texture(step), corner, colour)
+	var glint := Rect2()
+	if step == WardArc.Step.WHOLE:
+		var share: float = fposmod(_time / GLINT_SECONDS + id * 0.37, 1.0)
+		glint = Rect2(corner + ward.arc.at_share(share), Vector2.ONE)
+		draw_rect(glint, _white)
+	if recording:
+		for run: Rect2 in ward.arc.runs(step):
+			_record(Rect2(corner + run.position, run.size), colour)
+		if glint.has_area():
+			_record(glint, _white)
+	_note(id, WARD_WORDS[step])
+
+
+## Fighter [param id]'s ward over a body [param size] big: its colours fetched the first time, its
+## shape asked for again only when the size changes.
+func _ward_of(id: int, size: Vector2) -> Ward:
+	var box := Vector2i(size.round())
+	var ward: Ward = _wards.get(id, null)
+	if ward == null:
+		ward = Ward.new()
+		var kit: HitColours.Kit = hit_colours.of(id)
+		colour_asks += 1
+		ward.light = kit.colour
+		ward.dim = kit.dim
+		_wards[id] = ward
+	if ward.arc == null or ward.size != box:
+		ward.size = box
+		ward.arc = WardArc.of(box)
+	return ward
+
+
+func _on_sim_event(event: SimEvent) -> void:
+	match event.kind:
+		SimEvent.Kind.MISSED:
+			var shield: ShownStatus = book.find(event.target_id, AbilityEffect.Status.SHIELDED)
+			# A shield of unknown strength (below 0) counts as spent too: an end that tick tells.
+			if event.flag and shield != null and shield.amount < 0.5:
+				_spent[event.target_id] = event.tick
+		SimEvent.Kind.STATUS_ENDED:
+			if event.status != AbilityEffect.Status.SHIELDED:
+				return
+			var spent_on: int = _spent.get(event.target_id, -1)
+			if spent_on == event.tick:
+				_break(event)
+			_spent.erase(event.target_id)
+			_wards.erase(event.target_id)
+		SimEvent.Kind.ENCOUNTER_ENDED, SimEvent.Kind.PARTY_WIPED, SimEvent.Kind.AREA_CHANGED:
+			_forget()
+		SimEvent.Kind.DEPTH_CHANGED:
+			_forget()
+
+
+func _forget() -> void:
+	_spent.clear()
+	_wards.clear()
+	_sprite_ids.clear()
+	_bodies.clear()
+
+
+## Fighter [param id]'s body where [param sprite] stands now, as [method SpriteBounds.body_rect]
+## has it, its shape worked out once for the sprite.
+func _body_of(id: int, sprite: CharacterSprite) -> Rect2:
+	var sprite_id: int = sprite.get_instance_id()
+	var kept_for: int = _sprite_ids.get(id, 0)
+	if kept_for != sprite_id:
+		var shape: Rect2 = SpriteBounds.body_rect(sprite, Vector2.ZERO)
+		if shape.size == Vector2.ZERO:
+			return SpriteBounds.body_rect(sprite)  # no sheet yet: nothing to keep
+		_sprite_ids[id] = sprite_id
+		_bodies[id] = shape
+	var body: Rect2 = _bodies[id]
+	return Rect2(body.position + sprite.position, body.size)
+
+
+## The ward of the fighter whose shield [param event] ended, used up, flying apart: motes of its
+## light thrown outward from along the arc.
+func _break(event: SimEvent) -> void:
+	var sprite: CharacterSprite = _world.character(event.target_id)
+	if not _world.may_animate(event) or _world.fx == null or not _drawable(sprite):
+		return
+	var body: Rect2 = _body_of(event.target_id, sprite)
+	var ward: Ward = _ward_of(event.target_id, body.size)
+	var corner: Vector2 = body.position.round() - WARD_CORNER
+	var centre: Vector2 = corner + Vector2(ward.arc.at_share(1.0).x / 2.0, WardArc.OVER)
+	centre.y += floorf(body.size.y / 2.0)
+	var last: int = ward.arc.points.size() - 1
+	for i: int in BREAK_MOTES:
+		var at: Vector2 = corner + ward.arc.points[roundi(float(last * i) / (BREAK_MOTES - 1))]
+		var away: Vector2 = (at - centre).normalized()
+		var mote := FxParticle.new()
+		mote.name = "WardMote"
+		mote.kind = BREAK_KIND
+		mote.color = ward.light
+		mote.size = 2
+		mote.life = BREAK_LIFE
+		mote.drag = BREAK_DRAG
+		mote.velocity = (away if away != Vector2.ZERO else Vector2.UP) * BREAK_SPEED
+		if _world.fx.add(mote, BREAK_BUDGET):
+			mote.start(at)
+
+
+## Fills [param rect] with [param colour], noting its pixels while [member recording].
+func _paint(rect: Rect2, colour: Color) -> void:
+	draw_rect(rect, colour)
+	if recording:
+		_record(rect, colour)
+
+
+func _record(rect: Rect2, colour: Color) -> void:
+	for y: int in range(roundi(rect.position.y), roundi(rect.end.y)):
+		for x: int in range(roundi(rect.position.x), roundi(rect.end.x)):
+			recorded[Vector2i(x, y)] = colour
 
 
 func _draw_mark(kind: int, at: Vector2) -> bool:
@@ -245,4 +401,4 @@ func _draw_motes(id: int, kind: int, body: Rect2) -> void:
 		var at := Vector2(across, body.position.y + height).round()
 		var colour_name: StringName = colours[i % colours.size()]
 		var size: float = 2.0 if i == 0 else 1.0
-		draw_rect(Rect2(at, Vector2(size, size)), Palette.color(colour_name))
+		_paint(Rect2(at, Vector2(size, size)), Palette.color(colour_name))

@@ -275,7 +275,7 @@ func test_r3_statuses_can_be_seen() -> void:
 	var drawn_as: Dictionary[int, String] = {
 		AbilityEffect.Status.STUNNED: "star",
 		AbilityEffect.Status.TAUNTING: "mark:taunting",
-		AbilityEffect.Status.SHIELDED: "outline:cyan",
+		AbilityEffect.Status.SHIELDED: "ward:whole",
 		AbilityEffect.Status.BURNING: "mote:burning",
 		AbilityEffect.Status.BLEEDING: "mote:bleeding",
 		AbilityEffect.Status.MENDING: "mote:mending",
@@ -317,7 +317,7 @@ func test_r3_statuses_can_be_seen() -> void:
 				battle.deal(foe, knight, roundi(shield.amount * 0.8), false, Battle.Via.STRIKE)
 				_deliver(battle)
 				await get_tree().process_frame
-				assert_has(_marks().drawn(KNIGHT), "outline:navy", "fading as it is used")
+				assert_has(_marks().drawn(KNIGHT), "ward:thin", "fading as it is used")
 		if colours.has(kind):
 			assert_eq(_tint_of(sprite), StatusMarks.TINT_SHARE, "%s: tinted" % label)
 			# Its next whole second, it works: its number in its colour.
@@ -733,7 +733,7 @@ func test_r7_marks_follow_the_events_not_the_fight() -> void:
 	_tell(held_back)
 	assert_eq(_marks().shown(KNIGHT), [] as Array[int], "gone once it is")
 
-	# The shield's outline dims by what the events say it absorbed, not by what is left now.
+	# The shield's ward dims by what the events say it absorbed, not by what is left now.
 	BattleStatuses.apply(battle, knight, knight, _bulwark_shield(), &"bulwark")
 	_deliver(battle)
 	var shield: CombatStatus = knight.status(AbilityEffect.Status.SHIELDED)
@@ -741,12 +741,12 @@ func test_r7_marks_follow_the_events_not_the_fight() -> void:
 	held_back = battle.drain_events()
 	_frame()
 	await get_tree().process_frame
-	assert_has(_marks().drawn(KNIGHT), "outline:cyan", "whole, until the blow is heard")
+	assert_has(_marks().drawn(KNIGHT), "ward:whole", "whole, until the blow is heard")
 	for event: SimEvent in held_back:
 		event.tick += _base
 	_tell(held_back)
 	await get_tree().process_frame
-	assert_has(_marks().drawn(KNIGHT), "outline:navy", "worn down once it is")
+	assert_has(_marks().drawn(KNIGHT), "ward:thin", "worn down once it is")
 
 
 # --- R8 ------------------------------------------------------------------------
