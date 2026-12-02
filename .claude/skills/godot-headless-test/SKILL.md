@@ -410,6 +410,17 @@ by value, not with `assert_eq` against ints.
   sight. Keep the output (`python tools/dev.py test --shard=2/4 > .shots/shard2.log 2>&1`), and when the
   names are still missing run the scripts of that shard one at a time with `--only=`. Do not pipe a shard
   through a `grep` that keeps a few lines round each failure: it loses the same names.
+- **`[tests] FAIL` with every test passing is a `SCRIPT ERROR` above the last 400 lines.** The step fails on
+  any `SCRIPT ERROR` in the output, and orphan lists push it out of the tail. Run that shard's scripts
+  through Godot yourself to see it all, putting the failing shard's I and N where `I, N` stands:
+  `python -c "import sys; sys.path.insert(0,'tools'); import dev; print(','.join('res://'+s for s in
+  dev.shard_scripts(dev.test_scripts(), I, N)))" > .shots/s.txt`, then `godot_console --headless --path
+  . -s res://addons/gut/gut_cmdln.gd -gexit -gconfig= -glog=1 "-gtest=$(cat .shots/s.txt)" >
+  .shots/s.log 2>&1`, and search it for `SCRIPT ERROR`. One cause seen: a test helper named after a
+  `Node` callback that runs once as a node is made or added (`_init`, `_enter_tree`, `_ready`). GUT
+  makes the script's instance and adds it before any `before_each`, so a helper that reads the fight
+  errors there (`_process` and `_physics_process` would run every frame instead). Never name a test
+  helper after a `Node` callback.
 - **`check` runs each lint on the repository once.** A tool test tries the lint on a made-up tree; it does
   not run it on the repository again, and it does not call a real step that runs the tool tests (patch
   `dev.run` and read the commands, as `test_077`'s art step test does).
