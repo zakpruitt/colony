@@ -324,16 +324,19 @@ func test_r8_guardians_build_and_animate() -> void:
 		if sheet == null:
 			continue
 		assert_eq(sheet.category, "boss", "%s is in the boss category" % id)
-		# The Slime King and the Clay Colossus are the world sheet's figures, at its sizes.
+		# The Slime King, the Clay Colossus and the Deep Maw are the world sheet's figures, at its
+		# sizes.
 		var size: Vector2i = Vector2i(64, 64)
 		if id == &"slime_king":
 			size = Vector2i(48, 46)
 		elif id == &"clay_colossus":
 			size = Vector2i(56, 48)
+		elif id == &"deep_maw":
+			size = Vector2i(64, 50)
 		assert_eq(sheet.size, size, "%s is %dx%d" % [id, size.x, size.y])
 		assert_true(sheet.has_part(&"body"), "%s has a body" % id)
 		var moving: bool = false
-		for part: StringName in [&"head", &"arm", &"weapon", &"crown"]:
+		for part: StringName in [&"head", &"arm", &"weapon", &"crown", &"tail"]:
 			moving = moving or sheet.has_part(part)
 		for part_name: String in sheet.part_names:
 			moving = moving or part_name.begins_with("leg") or part_name.begins_with("wing")

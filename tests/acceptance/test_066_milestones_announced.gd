@@ -116,15 +116,15 @@ func _fx_text(main: Main, words: String) -> bool:
 	return false
 
 
-## Asserts [param picture] is [param monster]'s sprite as its sheet draws it: every part, the
-## later over the earlier, cut to what is drawn (worked out here from the sheet, pixel by pixel).
+## Asserts [param picture] is [param monster]'s sprite as its sheet draws it at rest: every part
+## of frame 0, the later over the earlier, cut to what is drawn (worked out from the sheet).
 func _assert_whole_sprite(monster: StringName, picture: Texture2D) -> void:
 	var sheet: PixelSheet = PixelSheet.load_sheet("res://assets/sprites/monsters/%s.png" % monster)
 	var drawn: Dictionary[Vector2i, Color] = {}
 	var from: Vector2i = sheet.size
 	var to: Vector2i = Vector2i.ZERO
 	assert_gt(sheet.part_names.size(), 1, "%s: a sprite of several parts" % monster)
-	for part_name: String in sheet.part_names:
+	for part_name: String in MonsterFrames.shown(sheet.part_names, 0):
 		var part: Image = sheet.part(StringName(part_name)).get_image()
 		var own: int = 0
 		for y: int in part.get_height():

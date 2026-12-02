@@ -531,6 +531,20 @@ func test_r5_ordinary_fighting_has_more_bounce() -> void:
 			assert_lte(top, standing - 3.0, "the clay_colossus rises in its wind-up")
 			assert_almost_eq(stomped[0], standing, 0.1, "and is down on the floor at the blow")
 			continue
+		if monster_id == &"fire_imp" or monster_id == &"deep_horror":
+			# The imp throws a fireball and the horror stares (test_154): neither steps in. The
+			# imp's ball leaves toward its target at the blow; the horror swells.
+			monster.advance(FRAME)
+			var swelled: Array[float] = [1.0]
+			monster.struck.connect(func() -> void: swelled[0] = _rig(monster).scale.x)
+			_swing(monster, false)
+			var imp: FireImpMoves = monster.monster.moves as FireImpMoves
+			if imp != null:
+				assert_gt(imp._struck_at, -INF, "the fire_imp's ball leaves at the blow")
+				assert_gt(FireImpMoves.BALL_SPEED.x, 0.0, "toward its target")
+			else:
+				assert_gt(swelled[0], 1.05, "the deep_horror swells at the blow")
+			continue
 		if monster.monster != null:
 			# Moved by its own script (test_144): still further toward its target at the blow.
 			# The spider hangs over the floor and drops onto its target: further down.

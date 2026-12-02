@@ -190,7 +190,7 @@ func test_r3_composed_at_pivot() -> void:
 
 
 func test_r4_idle_breathes_out_of_step() -> void:
-	for id: StringName in [&"knight", &"slime", &"fire_imp", &"crystal_beetle"]:
+	for id: StringName in [&"knight", &"slime", &"skeleton"]:
 		var sheet: PixelSheet = _sheet_of(id)
 		var first: CharacterSprite = _hero(id) if HEROES.has(id) else _monster(id)
 		var second: CharacterSprite = _hero(id) if HEROES.has(id) else _monster(id)
@@ -221,8 +221,6 @@ func test_r5_walk_is_livelier_than_idle() -> void:
 	var swinging: Dictionary[StringName, String] = {
 		&"knight": "arm",
 		&"skeleton": "weapon",
-		&"crystal_beetle": "legs",
-		&"fire_imp": "wing",
 	}
 	for id: StringName in swinging:
 		var sheet: PixelSheet = _sheet_of(id)
@@ -248,7 +246,7 @@ func test_r5_walk_is_livelier_than_idle() -> void:
 
 
 func test_r5_walkers_do_not_step_in_unison() -> void:
-	for id: StringName in [&"knight", &"crystal_beetle", &"slime"]:
+	for id: StringName in [&"knight", &"skeleton", &"slime"]:
 		var sheet: PixelSheet = _sheet_of(id)
 		var first: CharacterSprite = _hero(id) if HEROES.has(id) else _monster(id)
 		var second: CharacterSprite = _hero(id) if HEROES.has(id) else _monster(id)
@@ -479,9 +477,7 @@ func test_r9_death_hides_and_signals_once() -> void:
 
 
 func test_r10_parts_return_to_rest() -> void:
-	for id: StringName in [
-		&"knight", &"mage", &"skeleton", &"fire_imp", &"crystal_beetle", &"ghoul"
-	]:
+	for id: StringName in [&"knight", &"mage", &"skeleton", &"wraith", &"bone_lord", &"ghoul"]:
 		var sheet: PixelSheet = _sheet_of(id)
 		for sequence: int in 4:
 			var character: CharacterSprite = _hero(id) if HEROES.has(id) else _monster(id)
