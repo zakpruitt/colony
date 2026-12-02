@@ -44,6 +44,15 @@ var _drool_was: float = 0.0
 var _gather: float = 0.0
 
 
+func _init() -> void:
+	if _ball.is_empty():
+		var reach: int = ceili(BALL_RADIUS)
+		for y: int in range(-reach, reach + 1):
+			for x: int in range(-reach, reach + 1):
+				if x * x + y * y <= BALL_RADIUS * BALL_RADIUS + 0.3:
+					_ball.append(Vector2(x, y))
+
+
 func hover() -> float:
 	return HOVER
 
@@ -141,12 +150,6 @@ func _draw_disc(
 
 ## The ball [param age] seconds after it left: a hot disc and a dotted tail behind it, flickering.
 func _draw_ball(canvas: CanvasItem, t: float, age: float, light: DeepglowTone) -> void:
-	if _ball.is_empty():
-		var reach: int = ceili(BALL_RADIUS)
-		for y: int in range(-reach, reach + 1):
-			for x: int in range(-reach, reach + 1):
-				if x * x + y * y <= BALL_RADIUS * BALL_RADIUS + 0.3:
-					_ball.append(Vector2(x, y))
 	var middle: Vector2 = _ball_from + BALL_SPEED * age
 	for offset: Vector2 in _ball:
 		dot(canvas, middle + offset, light.hot)

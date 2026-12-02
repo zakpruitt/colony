@@ -51,18 +51,21 @@ const RAYS: int = 6
 const RAY_SPEED: float = 60.0
 const RAY_LIFE: float = 0.35
 
-## Every place a ring about its middle can hold, nearest first, with its distance and whether it
-## is lit once the ring is dashed; and the big eye's disc, its hot middle and its pupil, each as
-## rows (first column, row, width): worked out once.
+## Every place a ring about its middle can hold, nearer distances first, with its distance and
+## whether it is lit once the ring is dashed; and the big eye's disc, its hot middle and its
+## pupil, each as rows (first column, row, width): worked out as the first horror is made.
 static var _ring_at: PackedVector2Array = []
 static var _ring_far: PackedFloat32Array = []
 static var _ring_dash: PackedByteArray = []
+## Where in those the places [code]k[/code] to [code]k + 1[/code] pixels out begin, by [code]k[/code].
+static var _ring_starts: PackedInt32Array = []
 static var _eye_rows: PackedVector3Array = []
 static var _hot_rows: PackedVector3Array = []
 static var _pupil_rows: PackedVector3Array = []
-## The sheet's pivot, read once: a pixel of the body (which has no pivot of its own) stands where
-## the figure's transform puts it from here.
+## The sheet's pivot: a pixel of the body (which has no pivot of its own) stands where the
+## figure's transform puts it from here.
 static var _pivot: Vector2 = -Vector2.ONE
+static var _fill: Color = Color.BLACK
 
 var _rng: RandomNumberGenerator
 ## The game's clock when its last blow landed, and its posed feet then; none before the first.
@@ -74,6 +77,19 @@ var _mouth_was: float = 0.0
 var _drips_were: PackedFloat32Array = [0.0, 0.0]
 ## How far its eyes are open for the attack, as last posed.
 var _open: float = 0.0
+
+
+func _init() -> void:
+	if _ring_at.is_empty():
+		_work_out_ring()
+		_eye_rows = _disc(EYE_RADIUS)
+		_hot_rows = _disc(EYE_HOT_RADIUS)
+		_pupil_rows = _disc(PUPIL_RADIUS)
+		_fill = Deepglow.colour(&"fill")
+	if _pivot.x < 0.0:
+		_pivot = Vector2(
+			PixelSheet.load_sheet(CharacterSprite.MONSTERS_DIR + "/deep_horror.png").pivot
+		)
 
 
 func hover() -> float:
@@ -135,10 +151,6 @@ func landed(body: MonsterBody) -> void:
 func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	var light: DeepglowTone = body.light
 	var t: float = body.t
-	if _pivot.x < 0.0:
-		_pivot = Vector2(
-			PixelSheet.load_sheet(CharacterSprite.MONSTERS_DIR + "/deep_horror.png").pivot
-		)
 	var form: Transform2D = body.figure()
 	_draw_eye(body, canvas, _on_body(form, EYE))
 	for i: int in SMALL_EYES.size():
@@ -180,16 +192,12 @@ func _eye_open(index: int, t: float) -> bool:
 ## The big eye: a pale disc, hot within as it brightens, a black pupil looking left and right
 ## and a glint.
 func _draw_eye(body: MonsterBody, canvas: CanvasItem, middle: Vector2) -> void:
-	if _eye_rows.is_empty():
-		_eye_rows = _disc(EYE_RADIUS)
-		_hot_rows = _disc(EYE_HOT_RADIUS)
-		_pupil_rows = _disc(PUPIL_RADIUS)
 	var light: DeepglowTone = body.light
 	_rows(canvas, middle, _eye_rows, light.colour)
 	if _open > 0.5:
 		_rows(canvas, middle, _hot_rows, light.hot)
 	var look: float = roundf(sin(body.t * 0.8) * 1.2)
-	_rows(canvas, middle + Vector2(1.0 - look, 0.0), _pupil_rows, Deepglow.colour(&"fill"))
+	_rows(canvas, middle + Vector2(1.0 - look, 0.0), _pupil_rows, _fill)
 	_row(canvas, middle + Vector2(2.0 - look, -1.0), 1, light.hot)
 
 
@@ -253,14 +261,15 @@ func _draw_rays(canvas: CanvasItem, age: float, light: DeepglowTone) -> void:
 
 ## A one-pixel ring about [param middle] [param share] of its life, growing, dashed late on.
 func _draw_halo(canvas: CanvasItem, middle: Vector2, share: float, colour: Color) -> void:
-	if _ring_at.is_empty():
-		_work_out_ring()
 	var out: float = 1.0 - (1.0 - share) * (1.0 - share)
 	var radius: float = HALO_RADII.x + (HALO_RADII.y - HALO_RADII.x) * out
 	var dashed: bool = share >= HALO_DASHED
-	for i: int in range(_ring_far.bsearch(radius - 1.0), _ring_far.size()):
-		if _ring_far[i] > radius:
-			break
+	var last: int = _ring_starts.size() - 1
+	var first: int = _ring_starts[clampi(floori(radius - 1.0), 0, last)]
+	var end: int = _ring_starts[clampi(floori(radius) + 1, 0, last)]
+	for i: int in range(first, end):
+		if _ring_far[i] < radius - 1.0 or _ring_far[i] > radius:
+			continue
 		if not dashed or _ring_dash[i] == 1:
 			dot(canvas, middle.round() + _ring_at[i], colour)
 
@@ -281,21 +290,37 @@ static func _disc(radius: float) -> PackedVector3Array:
 	return found
 
 
-## The places of [method _draw_halo], for every radius it grows through.
+## The places of [method _draw_halo], for every radius it grows through, grouped by whole
+## distance: two passes over the square, counting each distance's places and then setting them.
 static func _work_out_ring() -> void:
 	var most: int = ceili(HALO_RADII.y) + 1
-	var found: Array[Vector3] = []
+	var counts: PackedInt32Array = []
+	counts.resize(most + 2)
+	counts.fill(0)
 	for y: int in range(-most, most + 1):
 		for x: int in range(-most, most + 1):
 			var far: float = Vector2(x, y).length()
 			if far <= HALO_RADII.y and far >= HALO_RADII.x - 1.0:
-				found.append(Vector3(x, y, far))
-	found.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.z < b.z)
-	for place: Vector3 in found:
-		_ring_at.append(Vector2(place.x, place.y))
-		_ring_far.append(place.z)
-		var around: float = (rad_to_deg(atan2(place.x, -place.y)) + 180.0) / 360.0
-		_ring_dash.append(1 if floori(around * DASHES) % 2 == 1 else 0)
+				counts[floori(far) + 1] += 1
+	_ring_starts.resize(most + 2)
+	_ring_starts.fill(0)
+	for k: int in range(1, most + 2):
+		_ring_starts[k] = _ring_starts[k - 1] + counts[k]
+	var size: int = _ring_starts[most + 1]
+	_ring_at.resize(size)
+	_ring_far.resize(size)
+	_ring_dash.resize(size)
+	var next: PackedInt32Array = _ring_starts.duplicate()
+	for y: int in range(-most, most + 1):
+		for x: int in range(-most, most + 1):
+			var far: float = Vector2(x, y).length()
+			if far <= HALO_RADII.y and far >= HALO_RADII.x - 1.0:
+				var index: int = next[floori(far)]
+				next[floori(far)] += 1
+				_ring_at[index] = Vector2(x, y)
+				_ring_far[index] = far
+				var around: float = (rad_to_deg(atan2(x, -y)) + 180.0) / 360.0
+				_ring_dash[index] = 1 if floori(around * DASHES) % 2 == 1 else 0
 
 
 static func _length(run: float, most: int) -> int:

@@ -59,9 +59,10 @@ const SPARKS_FROM: Vector2 = Vector2(22.0, -24.0)
 static var _arc: PackedFloat32Array = []
 static var _disc: PackedVector2Array = []
 static var _strand_rows: PackedVector2Array = []
-## The sheet's pivot, read once: a pixel of the body (which has no pivot or turn of its own)
-## stands where the figure's transform puts it from here.
+## The sheet's pivot: a pixel of the body (which has no pivot or turn of its own) stands where the
+## figure's transform puts it from here.
 static var _pivot: Vector2 = -Vector2.ONE
+static var _fill: Color = Color.BLACK
 
 var _rng: RandomNumberGenerator
 ## The game's clock when its last blow landed, and where its wave runs from; none before the first.
@@ -73,6 +74,17 @@ var _lip_was: float = 0.0
 var _wide: float = 0.0
 var _snap: float = 0.0
 var _tip: Vector2 = Vector2.ZERO
+var _posed: bool = false
+
+
+func _init() -> void:
+	if _arc.is_empty():
+		_work_out_shapes()
+		_fill = Deepglow.colour(&"fill")
+	if _pivot.x < 0.0:
+		_pivot = Vector2(
+			PixelSheet.load_sheet(CharacterSprite.MONSTERS_DIR + "/deep_maw.png").pivot
+		)
 
 
 func lead() -> float:
@@ -84,6 +96,7 @@ func tail() -> float:
 
 
 func pose(body: MonsterBody) -> void:
+	_posed = true
 	if _rng == null:
 		_rng = RandomNumberGenerator.new()
 		_rng.seed = hash(body.t)
@@ -131,8 +144,9 @@ func landed(body: MonsterBody) -> void:
 
 
 func draw(body: MonsterBody, canvas: CanvasItem) -> void:
-	if _arc.is_empty():
-		_work_out_shapes()
+	# Its lure's tip is placed as it is posed: before that there is no stalk to draw.
+	if not _posed:
+		return
 	var light: DeepglowTone = body.light
 	var t: float = body.t
 	_draw_lure(body, canvas)
@@ -152,10 +166,9 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 ## goes hot as it pulses and stays hot in the wind-up.
 func _draw_lure(body: MonsterBody, canvas: CanvasItem) -> void:
 	var root: Vector2 = body.at_pixel(&"body", LURE_ROOT)
-	var fill: Color = Deepglow.colour(&"fill")
 	for i: int in STALK + 1:
 		var share: float = float(i) / STALK
-		dot(canvas, root.lerp(_tip, share) - Vector2(0.0, _arc[i]), fill)
+		dot(canvas, root.lerp(_tip, share) - Vector2(0.0, _arc[i]), _fill)
 	var pulse: float = 0.75 + 0.25 * sin(body.t * 4.0)
 	var rim: Color = body.light.hot if pulse + _wide > 0.9 else body.light.colour
 	var middle: Vector2 = (_tip + Vector2(0.0, DISC_BELOW)).floor()
@@ -166,10 +179,6 @@ func _draw_lure(body: MonsterBody, canvas: CanvasItem) -> void:
 ## Between the teeth of the frame showing: a dim dotted strand from the upper fangs to the
 ## lower at each depth, with a pale bead running down it.
 func _draw_teeth_strands(body: MonsterBody, canvas: CanvasItem) -> void:
-	if _pivot.x < 0.0:
-		_pivot = Vector2(
-			PixelSheet.load_sheet(CharacterSprite.MONSTERS_DIR + "/deep_maw.png").pivot
-		)
 	var form: Transform2D = body.figure()
 	for i: int in STRAND_DEPTHS.size():
 		var rows: Vector2 = _strand_rows[body.frame * STRAND_DEPTHS.size() + i]
