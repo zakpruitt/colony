@@ -1,9 +1,9 @@
 # 159 — A shield in Deepglow
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 152, 155
-- **Pull request:** —
+- **Pull request:** [#160](https://github.com/zakpruitt/colony/pull/160)
 
 ## Intent
 
