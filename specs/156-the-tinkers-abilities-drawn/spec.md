@@ -1,9 +1,9 @@
 # 156 — The Tinker's abilities, drawn
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 143, 151, 152
-- **Pull request:** —
+- **Pull request:** [#157](https://github.com/zakpruitt/colony/pull/157)
 
 ## Intent
 

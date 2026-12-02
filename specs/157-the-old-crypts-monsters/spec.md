@@ -108,6 +108,8 @@ read, does anything of the old style still stand out.
 - `game/entities/monsters/skeleton_moves.gd`, `ghoul_moves.gd`, `wraith_moves.gd`,
   `bone_lord_moves.gd`, with their `.uid`
 - `tests/acceptance/test_157_the_old_crypts_monsters.gd`, and its `.uid`
+- `tests/support/scripted_monster_fixture.gd`, and its `.uid` (the helpers tests 150 and 154 each had a
+  copy of, which this spec's test needs too)
 - Tests that pin the parts, pixels, colours, body plan or bounds of one of the four may follow. These
   are the last monsters on the old rig and the last figures on an old sheet, so an assert that used
   one as "a monster on the old rig" or "a figure on an old sheet" has no subject left: it is removed,
