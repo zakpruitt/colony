@@ -337,8 +337,16 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
   fighter's colour (a hero's class bar colour, a monster's most vivid sheet
   colour). At most two stack over one fighter, the newest nearest the head, 8 px apart. Names, words and damage
   numbers are kept inside the band between the HUD's top and bottom panels.
-- **Wind-up.** An action's wind-up lights the whole sprite `yellow`, pulsing between a quarter and
-  three-fifths at 6 Hz, for exactly the wind-up's length. An ordinary strike's wind-up is never lit.
+- **Wind-up.** An action's wind-up lights the sprite, pulsing between a quarter and three-fifths at
+  6 Hz, for exactly the wind-up's length. An ordinary strike's wind-up is never lit. A Deepglow hero
+  glows in its class's `_hot`, a Deepglow monster in the `_hot` of the area's light, and only their
+  lit pixels move toward it: `fill`, `mid`, `_dim` and the rim take its hue at their own brightness,
+  so the figure stays dark and its light and rim pulse. A sprite on an old sheet is lit `yellow`
+  all over.
+- **A hit's flash.** A struck sprite flashes for 0.08 s as it flinches. A Deepglow figure's lit
+  pixels turn `white` and its dark ones (`fill`, `mid`, `_dim`, the rim) only a quarter of the way
+  there, so a black figure flashes dark grey and an ability drawn over it stays clear. A sprite on
+  an old sheet flashes solid `white`.
 - **Landings.** A heavy blow (an ability whose damage is at least 1.5x a strike's; a stun
   alone does not make it heavy) adds a 15 px flash in the striker's `_hot` and ten shards in its colours
   and `white` (an area's light for a monster) on top of the usual sparks; none for an ability a class's
