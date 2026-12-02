@@ -461,11 +461,10 @@ func test_r4_a_spell_shows_only_on_whom_it_reached() -> void:
 			monsters.append(id)
 	assert_gte(monsters.size(), 2, "enemies to leave one out of")
 	var reached: int = monsters[0]
-	# Not Cinder Cleave: its class drawer draws it (spec 143).
-	var rift := _event(SimEvent.Kind.STATUS_BEGAN, MAGE, reached, 50, &"eventide_rift")
-	rift.status = AbilityEffect.Status.SLOWED
-	_tell([_event(SimEvent.Kind.ABILITY_USED, MAGE, reached, 0, &"eventide_rift"), rift])
-	_only_on(&"shadow", reached, [] as Array[int] + monsters.slice(1), "Eventide Rift")
+	# Not Cinder Cleave nor Eventide Rift: their class drawers draw them (specs 143, 153).
+	var judged := _event(SimEvent.Kind.HIT, CLERIC, reached, 50)
+	_tell([_event(SimEvent.Kind.ABILITY_USED, CLERIC, reached, 0, &"judgment"), judged])
+	_only_on(&"holy_beam", reached, [] as Array[int] + monsters.slice(1), "Judgment")
 	_wait(1.2)
 	var mended := _event(SimEvent.Kind.HEALED, CLERIC, KNIGHT, 30, &"mend")
 	_tell([_event(SimEvent.Kind.ABILITY_USED, CLERIC, KNIGHT, 0, &"mend"), mended])
@@ -618,13 +617,13 @@ func test_r6_interrupted_cleanly() -> void:
 		_tell(
 			[
 				_event(SimEvent.Kind.ABILITY_STARTED, KNIGHT, monster, 5, &"shield_bash"),
-				_event(SimEvent.Kind.ABILITY_STARTED, MAGE, monster, 6, &"orbit_darts"),
+				_event(SimEvent.Kind.ABILITY_STARTED, MAGE, monster, 6, &"star_lance"),
 			]
 		)
 		_wait(0.3)
 		var knight: CharacterSprite = _world.character(KNIGHT)
 		assert_lt(knight.moves.shift.y, -2.0, "%s: the knight is in the air" % ender)
-		assert_gt(_spells().live(), 0, "%s: the darts are on their way" % ender)
+		assert_gt(_mage_acts(), 0, "%s: the lance's aim is drawn" % ender)
 		_at += 1
 		var told: Array[SimEvent] = []
 		match ender:
@@ -656,9 +655,9 @@ func test_r6_interrupted_cleanly() -> void:
 			if not sprite.is_dead():
 				assert_almost_eq(_rig(sprite).position.x, 0.0, 0.5, "%s: over it" % ender)
 				assert_gte(_rig(sprite).position.y, -CharacterSprite.STEP_HOP, "%s: down" % ender)
-		assert_eq(_spells().live(), 0, "%s: no spell visual left" % ender)
+		assert_eq(_spells().live() + _mage_acts(), 0, "%s: no spell visual left" % ender)
 		_wait(1.0)
-		assert_eq(_spells().live(), 0, "%s: nor later" % ender)
+		assert_eq(_spells().live() + _mage_acts(), 0, "%s: nor later" % ender)
 
 
 func test_r6_a_held_hero_starts_no_move() -> void:
@@ -770,12 +769,12 @@ func test_r7_a_stall_starts_nothing_and_leaves_nothing() -> void:
 		_tell(
 			[
 				_event(SimEvent.Kind.ABILITY_STARTED, KNIGHT, monster, 5, &"shield_bash"),
-				_event(SimEvent.Kind.ABILITY_STARTED, MAGE, monster, 6, &"orbit_darts"),
+				_event(SimEvent.Kind.ABILITY_STARTED, MAGE, monster, 6, &"star_lance"),
 			]
 		)
 		_wait(0.3)
 		assert_true(_world.character(KNIGHT).moves.is_moving(), "%s: a move under way" % label)
-		assert_gt(_spells().live(), 0, "%s: a spell under way" % label)
+		assert_gt(_mage_acts(), 0, "%s: a spell under way" % label)
 		var before: Array[FxParticle] = _spells().all_particles()
 		# Ticks go by with no frame; the frame after them hears events a tick old.
 		_sim._tick += World.STALL_TICKS + 4
@@ -803,13 +802,19 @@ func test_r7_a_stall_starts_nothing_and_leaves_nothing() -> void:
 			started += 0 if particle in before else 1
 		for flight: SpellEffects.Flight in _spells()._flights:
 			started += 1 if flight.ability == &"star_lance" else 0
+		started += _world.class_drawers.drawer(&"mage").drawn(&"star_lance") - 1  # its first aim
 		assert_eq(started, 0, "%s: no spell starts for them" % label)
 		_fx.advance(FRAME)
 		for id: int in _world._sprites:
 			var sprite: CharacterSprite = _world.character(id)
 			assert_eq(sprite.moves.names(), [] as Array[StringName], "%s: %d still" % [label, id])
 			assert_true(_move_at_rest(sprite), "%s: %d at rest" % [label, id])
-		assert_eq(_spells().live(), 0, "%s: no spell visual left" % label)
+		assert_eq(_spells().live() + _mage_acts(), 0, "%s: no spell visual left" % label)
+
+
+## The acts the Mage's drawer is showing.
+func _mage_acts() -> int:
+	return _world.class_drawers.drawer(&"mage").acts().size()
 
 
 func _shortened_at_4x() -> void:
