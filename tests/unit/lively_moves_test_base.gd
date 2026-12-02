@@ -149,3 +149,36 @@ func _first_fight_end(simulation: Simulation, watched: bool) -> int:
 		if fought and simulation.expedition.state != Expedition.State.FIGHTING:
 			return simulation.tick
 	return -1
+
+
+## How far ahead of monster [param id], facing [param facing], each hot pixel its script draws
+## [param after] seconds after its blow lies, in world pixels: positive on the side it faces.
+func _hot_ahead_after_blow(id: StringName, facing: int, after: float) -> PackedFloat32Array:
+	var sprite: CharacterSprite = CharacterSprite.for_monster(id)
+	add_child_autofree(sprite)
+	sprite.set_process(false)
+	sprite.position = Vector2(200, 200)
+	sprite.set_facing(facing)
+	sprite.advance(FRAME)
+	var struck: Array[bool] = [false]
+	sprite.struck.connect(func() -> void: struck[0] = true)
+	sprite.play_attack(0.3, false)
+	while not struck[0]:
+		sprite.advance(FRAME)
+	for i: int in roundi(after / FRAME):
+		sprite.advance(FRAME)
+	var life: MonsterLife = sprite.monster
+	life.moves.recording = true
+	life.moves.drawn.clear()
+	life.moves.drawn_at.clear()
+	life.moves.draw(life.body, null)
+	var ahead: PackedFloat32Array = []
+	var hot: Color = life.body.light.hot
+	# The script draws through the mirror, as MonsterLife._draw sets it.
+	var mirror: Node2D = sprite.get_node("Mirror") as Node2D
+	var place: Transform2D = life.get_global_transform() * mirror.transform
+	for i: int in life.moves.drawn_at.size():
+		if life.moves.drawn[i] == hot:
+			var at: Vector2 = place * (life.moves.drawn_at[i] + Vector2(0.5, 0.5))
+			ahead.append((at.x - sprite.global_position.x) * facing)
+	return ahead

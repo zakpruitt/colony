@@ -939,3 +939,21 @@ The Claypits:
 - **The Clay Colossus** (`clay_colossus_moves.gd`) maps its clock to land at 2.05; it stomps in place, its
   arms overhead at the top of the wind-up, and its kiln's flames grow through it. The sparks off its kiln
   and shoulders rise, so they are shed as motes. The mock-up's white is the area's hot colour in all four.
+
+Ember Deep:
+
+- **The fire imp** (`fire_imp_moves.gd`) floats 10 pixels up; its blow is on the mock-up's 2.0, as the
+  fireball leaves. Its flame, sparks, drool and fireball, ember in the mock-up, are the area's light; the
+  ball gathering at its hand is a disc in the area's colour with a hot core (the mock-up's white), and
+  the fireball a hot disc with a dotted tail in the area's colour. Its sparks rise, so they are motes.
+- **The crystal beetle** (`crystal_beetle_moves.gd`) maps its clock to land at 2.1, so its lunge is
+  furthest at the blow; its twinkles, white in the mock-up, are hot pixels drawn over its hot shards (they
+  show in the glow), its horn's with two pixels of the area's colour beside it.
+- **The deep horror** (`deep_horror_moves.gd`) floats 4 pixels up and lands on 2.0. Its eyes are all
+  drawn: the big one a disc in the area's colour, hot within as it brightens, with a `fill` pupil.
+  Its tentacles' wind-up adds to their resting splay, so their tips draw together (the mock-up's sign
+  spreads them, against its own note).
+- **The Deep Maw** (`deep_maw_moves.gd`) maps its clock to land at 2.02, its jaws shut at the blow. It
+  stands 3 pixels into the floor. Its jaws rest at 0.45 open and breathe 0.3 either way, so it dips into
+  frame 0 as the notes say (the mock-up's numbers never leave frame 1); its lure's disc pulses by its
+  rim going hot, and its throat sparks rise as motes.

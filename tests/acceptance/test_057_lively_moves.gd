@@ -531,6 +531,21 @@ func test_r5_ordinary_fighting_has_more_bounce() -> void:
 			assert_lte(top, standing - 3.0, "the clay_colossus rises in its wind-up")
 			assert_almost_eq(stomped[0], standing, 0.1, "and is down on the floor at the blow")
 			continue
+		if monster_id == &"fire_imp" or monster_id == &"deep_horror":
+			# The imp lunges and throws a fireball, the horror stares and sends out rays (test_154):
+			# just after the blow what each draws hot lies on its target's side, whichever way it
+			# faces.
+			for facing: int in [-1, 1]:
+				var ahead: PackedFloat32Array = _hot_ahead_after_blow(monster_id, facing, 0.12)
+				var forward: int = 0
+				var behind: int = 0
+				for far: float in ahead:
+					forward += 1 if far > 14.0 else 0
+					behind += 1 if far < -14.0 else 0
+				var named: String = "%s facing %d" % [monster_id, facing]
+				assert_gt(forward, 3, "the %s's blow flies toward its target" % named)
+				assert_eq(behind, 0, "and nothing of it away from its target")
+			continue
 		if monster.monster != null:
 			# Moved by its own script (test_144): still further toward its target at the blow.
 			# The spider hangs over the floor and drops onto its target: further down.

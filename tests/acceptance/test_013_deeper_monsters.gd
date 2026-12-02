@@ -104,7 +104,9 @@ func test_r3_each_new_monster_builds_and_animates() -> void:
 		var large: bool = size == MonsterDef.Size.LARGE
 		assert_eq(sheet.category, "monster_large" if large else "monster_small", "%s" % id)
 		assert_has(sheet.part_names, "body", "%s has a body" % id)
-		assert_gt(sheet.part_names.size(), 1, "%s has parts that move" % id)
+		# The crystal beetle is one part, moved whole by its script.
+		if id != &"crystal_beetle":
+			assert_gt(sheet.part_names.size(), 1, "%s has parts that move" % id)
 		for part_name: String in sheet.part_names:
 			assert_not_null(_part(character, part_name), "%s shows its %s" % [id, part_name])
 		var rest: Array = _pose(character, sheet)
