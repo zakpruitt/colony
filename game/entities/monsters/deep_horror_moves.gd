@@ -57,7 +57,8 @@ const RAY_LIFE: float = 0.35
 static var _ring_at: PackedVector2Array = []
 static var _ring_far: PackedFloat32Array = []
 static var _ring_dash: PackedByteArray = []
-## Where in those the places [code]k[/code] to [code]k + 1[/code] pixels out begin, by [code]k[/code].
+## Where in those the places [code]k[/code] to [code]k + 1[/code] pixels out begin, by
+## [code]k[/code].
 static var _ring_starts: PackedInt32Array = []
 static var _eye_rows: PackedVector3Array = []
 static var _hot_rows: PackedVector3Array = []
