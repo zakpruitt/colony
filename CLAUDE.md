@@ -131,6 +131,12 @@ incomplete, stop and report the question.
   thousand `draw_rect` calls are about 15 microseconds to the renderer); each GDScript call is, about
   200 ns a pixel and 1000 ns if a callable is asked for its colour (spec 149 measured it): cut calls
   a pixel and paint runs as rectangles before reaching for a mesh or a texture.
+- **A class drawer's later landings are its `LandingBook`'s** (`game/effects/classes/landing_book.gd`).
+  A drawer makes one in its `setup`, tells it every event from a `sim_event` connection made there
+  (before `ClassDrawers` listens), opens each landing in `_landed` and settles in `advance` and
+  `fight_over`; it never keeps landings, reach or shots due itself. The `harness` step fails a
+  `_settle`, `_reach`, `_find_shots` or `_drop_landings` anywhere under that folder, a look's
+  private helper too: name such a helper for what it measures.
 - **Old ids are banned words.** The moves-over tests (129, 136 to 139) fail on a removed ability's id in
   `sim/`, `game/`, `tools/` or `data/`, comments included (most as a whole word, such as `bomb`; 139 when
   quoted or joined by an underscore), and 140 fails on the path system's names. Run
