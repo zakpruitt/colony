@@ -1,9 +1,9 @@
 # 155 — A figure stays dark
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 152
-- **Pull request:** —
+- **Pull request:** [#154](https://github.com/zakpruitt/colony/pull/154)
 
 ## Intent
 
