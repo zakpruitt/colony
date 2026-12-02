@@ -359,9 +359,19 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
 - **Status marks** (`assets/sprites/ui/status_icons.px`, one 7x7 part per status, named as the status) sit
   in a row 2 px over the head: taunting (a red `!`), marked (a target), mighty (a bright sword), weakened
   (a broken one), hasted (an arrow up), slowed (an arrow down). The same marks are the hero frame's icons.
-- **Stunned** is three star marks circling the head, and the sprite stops moving. **Shielded** is a 1 px
-  outline 2 px off the body, corners cut, that steps from `cyan` to `blue` to `navy` as the shield is used
-  up: it dims by palette steps, not by opacity.
+- **Stunned** is three star marks circling the head, and the sprite stops moving.
+- **Shielded** (spec 159, `StatusMarks` and `WardArc`) is a ward, not a box: the upper half of an
+  ellipse, 1 px thick, as wide as the body plus 3 px a side, its top 3 px over the head and its two ends
+  at the body's middle height; nothing below that. It is the wearer's own light, as `HitColours` keeps
+  it: a hero's class colour, a monster's `<area>_light`; never the master palette's `cyan`, `blue` or
+  `navy`. It wears by steps, never by opacity: with more than two thirds of the shield left it is whole,
+  with one `white` pixel running along it once every 2 s; above a third it is dashed (3 on, 2 off);
+  below, dotted (1 on, 3 off) in the same colour: a `_dim` cannot be seen on a cave's wall, so the
+  dots alone say it is thin. A shield used up (its end straight after the blow that emptied it)
+  breaks into six 2 px motes of its
+  colour thrown outward from along the arc, shrinking away in 0.3 s (the ability effects' budget); one
+  that times out simply goes. Each arc's shape is worked out once per body size and drawn as one
+  picture tinted to its colour.
 - **Burning, bleeding, chilled** wash the sprite 40% toward `orange`, `red` or `cyan` (on a Deepglow
   figure only its lit pixels, brightest channel above 0.5; its `fill`, `mid`, `_dim` and rim take the
   colour's hue at their own brightness, so the figure stays dark), with three small motes
