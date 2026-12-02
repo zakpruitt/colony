@@ -453,6 +453,7 @@ func test_r5_each_ability_is_seen() -> void:
 	_frame(main, 0)
 	var sprite: CharacterSprite = main.world.character(tinker_id)
 	var fighter: Combatant = battle.combatant(tinker_id)
+	var drawer: ClassDrawer = main.world.class_drawers.drawer(TINKER)
 	var rings: int = 0
 	for id: StringName in FOUR:
 		var seen: Dictionary[String, bool] = {
@@ -460,7 +461,7 @@ func test_r5_each_ability_is_seen() -> void:
 		}
 		for other: StringName in FOUR:
 			fighter.action_ready_tick[other] = battle.tick + (0 if other == id else 100_000)
-		var kind: StringName = SpellEffects.KINDS.get(id, &"")
+		var drawn: int = drawer.drawn(id)
 		var watch: Callable = func(event: SimEvent) -> void:
 			if event.source_id != tinker_id or event.ability_id != id:
 				return
@@ -469,39 +470,53 @@ func test_r5_each_ability_is_seen() -> void:
 			seen["landed"] = seen["landed"] or event.kind == SimEvent.Kind.EFFECT_LANDED
 		main.world.sim_event.connect(watch)
 		for i: int in WATCH_TICKS:
-			var before: Array[Node2D] = main.world.fx.nodes(LaterEffects.BUDGET)
+			var acts: int = drawer.drawn(id)
+			var flying: int = drawer.sparks()
 			seen["landed"] = false
 			_frame(main, 1)
-			if seen["landed"] and _new_burst(main, before):  # a burst of this ability's landing
+			# A landing of this ability's drawn in the drawer: an act begun, or sparks thrown.
+			if seen["landed"] and (drawer.drawn(id) > acts or drawer.sparks() > flying):
 				seen["later"] = true
 			for f: int in FRAMES_PER_TICK - 1:
 				rings += _rings(main)
-				if not main.effects.spell_effects.particles(kind).is_empty():
-					seen["visual"] = true
 				if sprite.moves.playing() == Content.ability(id).move:
 					seen["move"] = true
-				for mark: LaterEffects.Mark in main.world.later_effects.shown():
-					seen["later"] = seen["later"] or mark.ability_id == id
 				_frame(main, 0)
+		seen["visual"] = drawer.drawn(id) > drawn
 		main.world.sim_event.disconnect(watch)
 		assert_true(seen["used"], "%s was used" % id)
-		assert_true(seen["visual"], "%s: its %s showed" % [id, kind])
+		assert_true(seen["visual"], "%s: the Tinker's drawer drew it" % id)
 		assert_true(seen["move"], "%s: the Tinker acted %s" % [id, Content.ability(id).move])
-		assert_true(seen["later"], "%s: a mark or burst for its later landings" % id)
+		assert_true(seen["later"], "%s: its later landings drawn" % id)
 	assert_eq(rings, 0, "no ring but spec 128's later landings: its bursts are squares")
-	# Patch Up mends the Tinker's own side: its landings start no welder sparks; the weld's do.
+	# Patch Up mends the Tinker's own side: its landings throw no sparks; the weld's do.
 	var mend: int = -1
 	for ability: AbilityDef in fighter.abilities:
 		for i: int in ability.effects.size() if ability.id == &"arc_welder" else 0:
 			mend = i if ability.effects[i].lands == L.ALLIES else mend
 	assert_gt(mend, 0, "Patch Up is one of Arc Welder's effects")
-	var spells: SpellEffects = main.effects.spell_effects
-	var sparks: int = spells.particles(&"welder").size()
-	main.world.sim_event.emit(_effect_landed(sim, tinker_id, &"arc_welder", mend, fighter.x))
-	assert_eq(spells.particles(&"welder").size(), sparks, "Patch Up's landing: no sparks")
-	var on: float = battle.monsters[0].x
-	main.world.sim_event.emit(_effect_landed(sim, tinker_id, &"arc_welder", 0, on))
-	assert_gt(spells.particles(&"welder").size(), sparks, "the weld's own landing sparks")
+	var foe: Combatant = battle.monsters[0]
+	var welding := SimEvent.new(SimEvent.Kind.ABILITY_USED, sim.tick, tinker_id, foe.id)
+	welding.ability_id = &"arc_welder"
+	main.world.sim_event.emit(welding)
+	_frame(main, 0)
+	var sparks: int = drawer.sparks()
+	_tell_landing(main, tinker_id, mend, fighter.x, tinker_id)
+	assert_eq(drawer.sparks(), sparks, "Patch Up's landing: no sparks")
+	_tell_landing(main, tinker_id, 0, foe.x, foe.id)
+	assert_gt(drawer.sparks(), sparks, "the weld's own landing sparks")
+
+
+## Tells Arc Welder's landing of effect [param index] at [param x] from [param tinker_id], as it
+## reaches fighter [param reached], and shows a frame.
+func _tell_landing(main: Main, tinker_id: int, index: int, x: float, reached: int) -> void:
+	var sim: Simulation = main.simulation
+	main.world.sim_event.emit(_effect_landed(sim, tinker_id, &"arc_welder", index, x))
+	var reach := SimEvent.new(SimEvent.Kind.HEALED, sim.tick, tinker_id, reached)
+	reach.ability_id = &"arc_welder"
+	reach.amount = 1
+	main.world.sim_event.emit(reach)
+	_frame(main, 0)
 
 
 func test_r5_a_node_taken_mid_fight_changes_no_landing() -> void:
@@ -513,7 +528,24 @@ func test_r5_a_node_taken_mid_fight_changes_no_landing() -> void:
 	var welder: AbilityDef = Content.ability(&"arc_welder")
 	# Patch Up's place as the fight began; Slag's once Long Arc is taken before it.
 	var index: int = welder.effects.size() + welder.augments[1].adds.size()
-	_check_layout_kept(main, tinker_id, began, more, &"arc_welder", index, &"welder")
+	var sim: Simulation = main.simulation
+	sim.party.hero(tinker_id).set_talents(began)
+	var fighting: Callable = func() -> bool: return sim.expedition.battle != null
+	assert_true(step_until(sim, fighting, LIMIT_TICKS_5_MIN), "a fight")
+	if sim.expedition.battle == null:
+		return
+	main.world.sync(0.0)  # the fight's start is heard, in a catch-up
+	main.world.sync(0.0)  # and the world is caught up, so a landing told now is drawn
+	var x: float = sim.expedition.battle.monsters[0].x
+	sim.party.hero(tinker_id).set_talents(more)
+	var drawer: ClassDrawer = main.world.class_drawers.drawer(TINKER)
+	var patches: int = drawer.drawn(&"arc_welder")
+	_tell_landing(main, tinker_id, index, x, tinker_id)
+	assert_eq(drawer.drawn(&"arc_welder"), patches + 1, "as the fight began, Patch Up's squares")
+	main.world.sim_event.emit(SimEvent.new(SimEvent.Kind.ENCOUNTER_STARTED, sim.tick, -1, -1))
+	patches = drawer.drawn(&"arc_welder")
+	_tell_landing(main, tinker_id, index, x, tinker_id)
+	assert_eq(drawer.drawn(&"arc_welder"), patches, "in a fight begun with more, Slag's: none")
 
 
 func test_r5_a_last_landing_still_draws() -> void:
@@ -545,7 +577,7 @@ func test_r5_a_last_landing_still_draws() -> void:
 			c.pending_action = null
 	for id: StringName in FOUR:
 		fighter.action_ready_tick[id] = battle.tick + (0 if id == &"sentry" else 100_000)
-	var spells: SpellEffects = main.effects.spell_effects
+	var drawer: ClassDrawer = main.world.class_drawers.drawer(TINKER)
 	var drawn: bool = false
 	for i: int in WATCH_TICKS * 4:
 		var due: bool = false
@@ -553,11 +585,11 @@ func test_r5_a_last_landing_still_draws() -> void:
 			due = due or (echo.ability.id == &"sentry" and echo.due == battle.tick + 1)
 		if due:
 			last.health = 1  # the shot due next tick ends the fight
-		var before: int = spells.particles(&"sentry").size()
+		var before: int = drawer.sparks()
 		_frame(main, 1)
 		if due:
 			assert_null(sim.expedition.battle, "the shot ended the fight")
-			drawn = spells.particles(&"sentry").size() > before
+			drawn = drawer.sparks() > before  # the shot's casing
 			break
 	assert_true(drawn, "the shot that ended the fight was drawn")
 
