@@ -153,8 +153,8 @@ static func height_on(sprite: Node, share: float) -> float:
 	return canvas_height(sprite) * share + hover(sprite)
 
 
-## How many pixels [param sprite]'s figure floats over its feet: a scripted monster's
-## ([method MonsterLife.hover]), 0 for any other.
+## How many pixels [param sprite]'s figure floats over its feet: a monster's
+## ([method MonsterLife.hover]), 0 for a hero or any other.
 static func hover(sprite: Node) -> float:
 	var character: CharacterSprite = sprite as CharacterSprite
 	if character == null or character.monster == null:

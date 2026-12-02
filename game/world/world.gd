@@ -55,7 +55,7 @@ const LOOK_ABOVE: float = 3.0 * TILE
 ## The characters are lifted by that one row, so feet stand on the floor line instead of sinking
 ## one pixel into it, while every position (and [method feet_position]) is the floor pixel itself.
 const FEET_LIFT: Vector2 = Vector2(0, -1)
-## Where, from a scripted monster's feet, the world asks whether the black still hides it.
+## Where, from a monster's feet, the world asks whether the black still hides it.
 const UNSEEN_PROBE: Vector2 = Vector2(0, -4)
 ## The effects layer's absolute z: over the ambience's darkness and glow.
 const EFFECTS_Z: int = 110
@@ -536,14 +536,14 @@ func _add_monster(monster: Combatant, floor_pixels: float) -> void:
 	_add_sprite(monster.id, sprite, Vector2(monster.x * TILE, floor_pixels))
 
 
-## A monster moved by its own script shows nothing while it stands where the stage is still
-## black: no figure, glow, bit or piece, and its script is not run ([UnseenEyes] shows its eyes).
+## A monster shows nothing while it stands where the stage is still black: no figure, glow, bit
+## or piece, and its script is not run ([UnseenEyes] shows its eyes).
 ## It is judged just over its feet, in its room's open floor rows, never by its body: a bat
 ## floating up into a low room's ceiling rock is still in its room.
 func _hide_unseen() -> void:
 	for id: int in _monsters:
 		var sprite: CharacterSprite = _sprites[id]
-		if sprite.monster != null and not sprite.is_dead():
+		if not sprite.is_dead():
 			sprite.visible = not ambience.hides(sprite.position + UNSEEN_PROBE)
 
 

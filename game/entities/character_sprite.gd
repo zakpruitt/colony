@@ -19,13 +19,6 @@ signal struck
 ## Fires once, when the death collapse has ended and the character is hidden.
 signal died
 
-enum Style {
-	HUMANOID,  ## Has a head: the head and arm bob as it breathes.
-	FLIER,  ## Has wings: it hovers and beats them.
-	CRAWLER,  ## Has legs but no head: its body bobs over its legs.
-	BLOB,  ## Nothing else: the whole body squashes and stretches.
-}
-
 const HEROES_DIR: String = "res://assets/sprites/heroes"
 const MONSTERS_DIR: String = "res://assets/sprites/monsters"
 const FLASH_SHADER: Shader = preload("res://game/entities/flash.gdshader")
@@ -33,14 +26,6 @@ const FLASH_SHADER: Shader = preload("res://game/entities/flash.gdshader")
 # Idle.
 ## Seconds for one breath.
 const BREATH_PERIOD: float = 1.9
-## How far a blob squashes as it breathes (a fraction of its height).
-const BLOB_BREATH: float = 0.07
-## Seconds for one hover of a flier, and how many pixels it rises and falls.
-const HOVER_PERIOD: float = 1.3
-const HOVER_HEIGHT: float = 1.5
-## Seconds for one wing beat, and how many pixels a wing moves up and down while hovering.
-const WING_BEAT: float = 0.36
-const WING_LIFT: float = 2.0
 ## Seconds between blinks, and how long the eyes stay shut.
 const BLINK_EVERY: float = 3.3
 const BLINK_TIME: float = 0.12
@@ -48,16 +33,14 @@ const BLINK_TIME: float = 0.12
 # Walking.
 ## Seconds per step: the body bobs once per step, a swinging part swings once per two.
 const STEP_TIME: float = 0.3
-## How many pixels the body rises on each step (a blob hops higher).
+## How many pixels the body rises on each step; a monster on the floor whose sheet has no head
+## (a slime, a beetle) bounces this higher.
 const STEP_HOP: float = 1.5
-const BLOB_HOP: float = 3.0
+const HEADLESS_HOP: float = 3.0
 ## How far the body leans into its walk, in radians.
 const WALK_LEAN: float = 0.08
-## How far an arm and its weapon swing, and how far legs swing, in radians.
+## How far an arm and its weapon swing, in radians.
 const ARM_SWING: float = 0.3
-const LEG_SWING: float = 0.25
-## How far wings beat while flying, in radians.
-const WING_SWING: float = 0.6
 ## Seconds to blend between standing and walking.
 const WALK_BLEND: float = 0.15
 
@@ -152,7 +135,8 @@ var sitting: bool = false
 ## ignores it.
 var area: StringName = &"":
 	set = _set_area
-## A monster moved by its own script ([MonsterLife]); null for any other sprite. Read it, never set.
+## A monster's life, which its own script moves ([MonsterLife]); null for a hero or any other
+## sprite. Read it, never set.
 var monster: MonsterLife
 
 var _sheet: PixelSheet
@@ -169,12 +153,9 @@ var _life: HeroLife
 var _sparks: HeroSparks
 ## The flash last handed to the shaders.
 var _shown_flash: float = 0.0
-var _style: Style = Style.BLOB
 var _parts: Dictionary[StringName, Sprite2D] = {}
 var _rest_position: Dictionary[StringName, Vector2] = {}
 var _rest_offset: Dictionary[StringName, Vector2] = {}
-var _wings: Array[StringName] = []
-var _legs: Array[StringName] = []
 ## Where the weapon's pivot is relative to the arm's, so the weapon turns with the arm.
 var _weapon_from_arm: Vector2 = Vector2.ZERO
 ## Per part that can be the lowest, the corners of its opaque pixels' hull: whichever goes lowest
@@ -243,8 +224,12 @@ static func for_hero(class_id: StringName) -> CharacterSprite:
 	return create("%s/%s.png" % [HEROES_DIR, class_id])
 
 
-## The monster [param monster_id], from assets/sprites/monsters/<id>.png.
+## The monster [param monster_id], from assets/sprites/monsters/<id>.png, moved by its script
+## ([method MonsterMoves.of]). Returns null, with an error naming the monster, if it has none.
 static func for_monster(monster_id: StringName) -> CharacterSprite:
+	if MonsterMoves.of(monster_id) == null:
+		push_error("CharacterSprite: monster %s has no script of its own" % monster_id)
+		return null
 	return create("%s/%s.png" % [MONSTERS_DIR, monster_id])
 
 
@@ -515,20 +500,10 @@ func _build(sheet: PixelSheet, sheet_path: String) -> void:
 		part.position = _rest_position[key]
 		_rig.add_child(part)
 		_parts[key] = part
-		if part_name.begins_with("wing"):
-			_wings.append(key)
-		elif part_name.begins_with("leg"):
-			_legs.append(key)
 	if _parts.has(&"arm") and _parts.has(&"weapon"):
 		_weapon_from_arm = Vector2(sheet.part_pivot(&"weapon") - sheet.part_pivot(&"arm"))
 	if is_deepglow():
 		_find_floor(_hulls_of(sheet, sheet_path))
-	if _parts.has(&"head"):
-		_style = Style.HUMANOID
-	elif not _wings.is_empty():
-		_style = Style.FLIER
-	elif not _legs.is_empty():
-		_style = Style.CRAWLER
 	set_facing(1)
 	if is_deepglow():
 		_shine()
@@ -543,8 +518,7 @@ func _build(sheet: PixelSheet, sheet_path: String) -> void:
 	if sheet_path.begins_with(MONSTERS_DIR + "/"):
 		var id := StringName(sheet_path.get_file().get_basename())
 		monster = MonsterLife.make(id, self, sheet, _mirror, _rig, _parts, _phase)
-		if monster != null:
-			add_child(monster)
+		add_child(monster)
 
 
 func _set_area(shown: StringName) -> void:
@@ -648,9 +622,10 @@ func _apply_pose() -> void:
 		if _cancel_time >= 0.0:
 			_pose_attack(_cancel_from * (1.0 - smoothstep(0.0, 1.0, _cancel_time / SETTLE_TIME)))
 	elif _walk_weight > 0.0 and monster.hover() == 0.0:
-		# A scripted monster on the floor keeps only the step's hop; one that floats, none.
+		# A monster on the floor keeps only the step's hop; one that floats, none.
 		var hop: float = absf(sin(PI * (_walk_time / STEP_TIME + 2.0 * _phase)))
-		_rig_shift.y -= _walk_weight * (BLOB_HOP if _style == Style.BLOB else STEP_HOP) * hop
+		var height: float = STEP_HOP if _parts.has(&"head") else HEADLESS_HOP
+		_rig_shift.y -= _walk_weight * height * hop
 	moves.pose()
 	_rig_shift += moves.shift
 	_rig_turn += moves.turn
@@ -792,59 +767,26 @@ func _reset_pose() -> void:
 		_sparks.pose(false, _dead)
 
 
-## The idle layer, at [param weight] (it fades out while walking).
+## The idle layer, at [param weight] (it fades out while walking): on the out-breath the head,
+## then the arm and its weapon a moment later, sink one pixel.
 func _pose_breath(weight: float) -> void:
 	if weight <= 0.0:
 		return
 	var breath: float = sin(TAU * (_time / BREATH_PERIOD + _phase))
-	match _style:
-		Style.HUMANOID:
-			# On the out-breath the head, then the arm a moment later, sink one pixel.
-			var lagged: float = sin(TAU * (_time / BREATH_PERIOD + _phase) - 0.7)
-			_nudge(&"head", Vector2(0, _pixel(weight * (0.5 - 0.5 * breath))))
-			var arm_drop: float = _pixel(weight * (0.5 - 0.5 * lagged))
-			_nudge(&"arm", Vector2(0, arm_drop))
-			_nudge(&"weapon", Vector2(0, arm_drop))
-		Style.FLIER:
-			var hover: float = sin(TAU * (_time / HOVER_PERIOD + _phase))
-			_rig_shift.y += weight * HOVER_HEIGHT * (hover - 1.0)
-			var beat: float = sin(TAU * (_time / WING_BEAT + _phase))
-			for wing: StringName in _wings:
-				_nudge(wing, Vector2(0, _pixel(weight * WING_LIFT * beat)))
-		Style.CRAWLER:
-			_nudge(&"body", Vector2(0, _pixel(weight * (0.5 - 0.5 * breath))))
-		Style.BLOB:
-			_rig_scale *= Vector2(
-				1.0 - weight * BLOB_BREATH * breath, 1.0 + weight * BLOB_BREATH * breath
-			)
+	var lagged: float = sin(TAU * (_time / BREATH_PERIOD + _phase) - 0.7)
+	_nudge(&"head", Vector2(0, _pixel(weight * (0.5 - 0.5 * breath))))
+	var arm_drop: float = _pixel(weight * (0.5 - 0.5 * lagged))
+	_nudge(&"arm", Vector2(0, arm_drop))
+	_nudge(&"weapon", Vector2(0, arm_drop))
 
 
 ## The walk layer, at [param weight] (it blends in and out over WALK_BLEND).
 func _pose_walk(weight: float) -> void:
 	# Offset by the character's phase (two steps a cycle), so a crowd does not march in step.
 	var steps: float = _walk_time / STEP_TIME + 2.0 * _phase
-	var hop: float = absf(sin(PI * steps))
-	var swing: float = sin(PI * steps)
-	match _style:
-		Style.BLOB:
-			_rig_shift.y -= weight * BLOB_HOP * hop
-			var stretch: float = weight * 0.12 * (hop * 2.0 - 1.0)
-			_rig_scale *= Vector2(1.0 - stretch, 1.0 + stretch)
-			_rig_turn += weight * WALK_LEAN
-		Style.FLIER:
-			_rig_shift.y -= weight * STEP_HOP * hop
-			_rig_turn += weight * WALK_LEAN
-		_:
-			_rig_shift.y -= weight * STEP_HOP * hop
-			_rig_turn += weight * WALK_LEAN
-	_turn(&"arm", weight * ARM_SWING * swing)
-	for leg: StringName in _legs:
-		var side: float = -1.0 if String(leg).ends_with("back") else 1.0
-		_turn(leg, weight * LEG_SWING * swing * side)
-	var beat: float = sin(TAU * (_walk_time / WING_BEAT + _phase))
-	for wing: StringName in _wings:
-		var side: float = -1.0 if String(wing).ends_with("back") else 1.0
-		_turn(wing, weight * WING_SWING * beat * side)
+	_rig_shift.y -= weight * STEP_HOP * absf(sin(PI * steps))
+	_rig_turn += weight * WALK_LEAN
+	_turn(&"arm", weight * ARM_SWING * sin(PI * steps))
 
 
 ## Where the attack is on its curve: -1 wound up, 0 at rest, +1 struck through.
@@ -886,12 +828,6 @@ func _pose_attack(curve: float) -> void:
 	_rig_shift.x += forward * LUNGE_FORWARD - back * LUNGE_BACK
 	_rig_scale *= Vector2(1.0 + 0.15 * back + 0.18 * forward, 1.0 - 0.18 * back - 0.1 * forward)
 	_rig_turn += 0.12 * forward
-	for wing: StringName in _wings:
-		var side: float = -1.0 if String(wing).ends_with("back") else 1.0
-		_turn(wing, side * (0.6 * back - 0.4 * forward))
-	for leg: StringName in _legs:
-		var side: float = -1.0 if String(leg).ends_with("back") else 1.0
-		_turn(leg, side * 0.25 * (back - forward))
 
 
 ## The sitting layer, [param share] of the way down: lower and shorter about the feet, a little
