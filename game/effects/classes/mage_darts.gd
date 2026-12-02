@@ -106,7 +106,8 @@ func landed(
 					orbit.beside_due.append(act.age + FLIGHT)
 		&"supernova":
 			var nova: ClassDrawer.Act = drawer.begin(&"nova", event, NOVA_LIFE)
-			nova.target = drawer.reached(first)
+			var target: ClassDrawer.Act = drawer.find(&"orbit", event.source_id)
+			nova.target = target.target if target != null else drawer.reached(first)
 			nova.at = drawer.middle_of(nova.target)
 			nova.reach = maxf(event.radius, effect.radius) * World.TILE
 

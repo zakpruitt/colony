@@ -11,9 +11,13 @@ extends ClassDrawer
 ## heard). A battle lands what comes later before any fighter acts in a tick, and tells each
 ## landing's EFFECT_LANDED just before what it does; so a landing reached the fighters a blow,
 ## heal, absorbed blow or status (its own ability's) from its user names after it, before
-## anything else begins: another landing, a use, a wind-up, a shot. The one blow of the user's
-## that follows a landing without being its own is a shot or strike of the user's falling due in
-## that tick, and that is known from the PROJECTILE_LAUNCHED or ATTACK_STARTED that told of it.
+## anything else begins: another landing, a use, a wind-up, a shot. A Mage's shot lands after
+## the tick's landings, so its blow follows them too; it is known from the PROJECTILE_LAUNCHED
+## that told of it, and it is the last blow on its target in the tick, or the only one unless
+## that target died (a landing that killed it, the shot then missing, still counts).
+## This listens to the world's events before [ClassDrawers] does (it connects in [method setup],
+## which the world calls first), so a landing's EFFECT_LANDED closes the landing before it and
+## [method _landed] then opens it.
 ## A landing waits until the sync's events are all heard ([method advance]) or the fight ends
 ## ([method fight_over]), whichever is first. A fight's end ends what waits on it, but what is
 ## under way plays out (a beam, a comet in the air, a dart in the air, a cross).
@@ -48,15 +52,21 @@ var _gone: Array[Act] = []
 ## each list (kept, not cleared, from sync to sync): each event and its effect.
 var _landings: Array[SimEvent] = []
 var _landing_effects: Array[AbilityEffect] = []
-## The fighters the waiting landings reached, the first [member _reach_count]: each one's id and
-## the index of the landing that reached it.
+## The fighters the waiting landings named, the first [member _reach_count], as told: each one's
+## id, the index of the landing, and 1 if it was a blow on the user's shot's target as it lands.
 var _reach_ids := PackedInt32Array()
 var _reach_of := PackedInt32Array()
+var _reach_due := PackedByteArray()
 var _reach_count: int = 0
+## The fighters the landings reached, once the shots are told from them: each id, the landings'
+## in order ([method reached]).
+var _reached := PackedInt32Array()
+## The fighters that died in this sync, and the tick each did.
+var _died: Dictionary[int, int] = {}
 var _waiting: int = 0
 ## The waiting landing whose events are being told now, or -1 once something else has begun.
 var _open: int = -1
-## Per fighter: its shot or strike falling due, as Vector2i(target id, the tick it lands on).
+## Per Mage: its shot falling due, as Vector2i(target id, the tick it lands on).
 var _due: Dictionary[int, Vector2i] = {}
 ## A unit circle's points, worked out once.
 var _unit := PackedVector2Array()
@@ -193,7 +203,7 @@ func shape_of(act: Act) -> RefCounted:
 ## The id of the [param index]th fighter the landing being handed in reached ([method
 ## MageLook.landed] gives where its fighters begin and how many there are).
 func reached(index: int) -> int:
-	return _reach_ids[index]
+	return _reached[index]
 
 
 ## The height of fighter [param id]'s picture, read once a fight; 0 when it is not shown.
@@ -233,11 +243,6 @@ static func orb(feet: Vector2, facing: float) -> Vector2:
 	return feet + Vector2(ORB.x * facing, ORB.y)
 
 
-## True on the frames that a thing blinking out at [param age] is not drawn.
-static func blinked(age: float) -> bool:
-	return int(age * 16.0) % 2 == 1
-
-
 ## A line of whole pixels from [param from] to [param to] in [param colour], painted as runs
 ## along its longer way. With [param on] above 0 it is dashed: [param on] pixels lit, then
 ## [param off] dark, the pattern moved on by [param phase] pixels.
@@ -255,30 +260,29 @@ func line(
 		_put(x0, y0, colour)
 		return
 	var across: bool = wide >= tall
-	var period: int = on + off
-	var start: int = -1  # the run's first step, -1 for none
-	var lane: int = 0  # the run's row (across) or column
-	var first: int = 0
-	var last: int = 0
-	for i: int in steps + 1:
-		var lit: bool = on <= 0 or posmod(i + phase, period) < on
-		var share: float = float(i) / steps
-		var x: int = roundi(lerpf(x0, x1, share))
-		var y: int = roundi(lerpf(y0, y1, share))
-		var here: int = y if across else x
-		var along: int = x if across else y
-		if start >= 0 and (not lit or here != lane):
-			_run(across, lane, first, last, colour)
-			start = -1
-		if not lit:
+	var main: Vector2i = Vector2i(x0, x1) if across else Vector2i(y0, y1)
+	var minor: Vector2i = Vector2i(y0, y1) if across else Vector2i(x0, x1)
+	var step: int = signi(main.y - main.x)
+	var lanes: int = absi(minor.y - minor.x)
+	var lane_step: int = signi(minor.y - minor.x)
+	for j: int in lanes + 1:
+		# Steps a to b sit on lane j: those whose share of the minor way rounds to it.
+		var a: int = 0 if j == 0 else ceili((j - 0.5) * steps / float(lanes))
+		var b: int = steps if j == lanes else ceili((j + 0.5) * steps / float(lanes)) - 1
+		var lane: int = minor.x + lane_step * j
+		if on <= 0:
+			_run(across, lane, main.x + step * a, main.x + step * b, colour)
 			continue
-		if start < 0:
-			start = i
-			lane = here
-			first = along
-		last = along
-	if start >= 0:
-		_run(across, lane, first, last, colour)
+		var period: int = on + off
+		var k: int = a
+		while k <= b:
+			var into: int = posmod(k + phase, period)
+			if into >= on:
+				k += period - into
+				continue
+			var end: int = mini(b, k + on - into - 1)
+			_run(across, lane, main.x + step * k, main.x + step * end, colour)
+			k = end + 1
 
 
 ## A ring about [param centre], [param radius] across and down, in [param colour], from a unit
@@ -378,8 +382,15 @@ func _run(across: bool, lane: int, first: int, last: int, colour: Color) -> void
 ## its end, is its look's.
 func _on_sim_event(event: SimEvent) -> void:
 	match event.kind:
-		SimEvent.Kind.PROJECTILE_LAUNCHED, SimEvent.Kind.ATTACK_STARTED:
-			_due[event.source_id] = Vector2i(event.target_id, event.tick + event.amount)
+		SimEvent.Kind.PROJECTILE_LAUNCHED:
+			if _is_mage(event.source_id):
+				_due[event.source_id] = Vector2i(event.target_id, event.tick + event.amount)
+		SimEvent.Kind.DIED:
+			_died[event.source_id] = event.tick
+		SimEvent.Kind.EFFECT_LAID:
+			var by: MageLook = _looks.get(event.ability_id)
+			if by != null and _world.character(event.source_id) != null:
+				by.laid(event)
 		SimEvent.Kind.STATUS_ENDED:
 			if _looks.has(event.ability_id):
 				_looks[event.ability_id].status_ended(event)
@@ -407,41 +418,74 @@ func _reach(event: SimEvent) -> void:
 	if landing.source_id != event.source_id or landing.tick != event.tick:
 		return
 	var due: Vector2i = _due.get(event.source_id, Vector2i(-1, -1))
-	if due.x == event.target_id and due.y == event.tick:
-		_due.erase(event.source_id)  # the user's own shot or strike landing
-		return
-	for i: int in _reach_count:
-		if _reach_of[i] == _open and _reach_ids[i] == event.target_id:
-			return
+	var shot: bool = event.kind == SimEvent.Kind.HIT or event.kind == SimEvent.Kind.MISSED
+	shot = shot and due.x == event.target_id and due.y == event.tick
 	if _reach_count == _reach_ids.size():
 		_reach_ids.append(event.target_id)
 		_reach_of.append(_open)
+		_reach_due.append(1 if shot else 0)
 	else:
 		_reach_ids[_reach_count] = event.target_id
 		_reach_of[_reach_count] = _open
+		_reach_due[_reach_count] = 1 if shot else 0
 	_reach_count += 1
 
 
-## Hands each waiting landing that reached someone to its look, and forgets them all.
+## Hands each waiting landing that reached someone to its look, and forgets them all. Of the
+## blows named on a Mage's shot's target as it lands, the last is the shot's, or the only one
+## unless that target died in its tick.
 func _settle() -> void:
-	var from: int = 0
+	for i: int in _reach_count:
+		if _reach_due[i] == 0:
+			continue
+		var source: int = _landings[_reach_of[i]].source_id
+		var last: int = i
+		var named: int = 0
+		for k: int in range(i, _reach_count):
+			if _reach_due[k] == 1 and _landings[_reach_of[k]].source_id == source:
+				last = k
+				named += 1
+		var target: int = _reach_ids[i]
+		var died: bool = _died.get(target, -1) == _landings[_reach_of[i]].tick
+		if named > 1 or not died:
+			_reach_due[last] = 2  # the shot's own blow
+		for k: int in range(i, _reach_count):
+			if _reach_due[k] == 1 and _landings[_reach_of[k]].source_id == source:
+				_reach_due[k] = 0
 	for i: int in _waiting:
-		var count: int = 0
-		while from + count < _reach_count and _reach_of[from + count] == i:
-			count += 1
+		var first: int = _reached.size()
+		for k: int in _reach_count:
+			if _reach_of[k] != i or _reach_due[k] == 2:
+				continue
+			var id: int = _reach_ids[k]
+			var seen: bool = false
+			for m: int in range(first, _reached.size()):
+				seen = seen or _reached[m] == id
+			if not seen:
+				_reached.append(id)
+		var count: int = _reached.size() - first
 		if count > 0:
 			var landing: SimEvent = _landings[i]
 			var effect: AbilityEffect = _landing_effects[i]
 			var look: MageLook = _looks[landing.ability_id]
-			look.landed(landing, effect, _augment_of(effect), from, count)
-		from += count
+			look.landed(landing, effect, _augment_of(effect), first, count)
 	_drop_landings()
+
+
+## True when fighter [param id] is a hero of the Mage's class.
+func _is_mage(id: int) -> bool:
+	for hero: Hero in _world.simulation.party.heroes:
+		if hero.id == id:
+			return hero.class_id == class_id()
+	return false
 
 
 func _drop_landings() -> void:
 	_waiting = 0
 	_open = -1
 	_reach_count = 0
+	_reached.resize(0)
+	_died.clear()
 
 
 ## Lets go of the shapes of acts that have ended.

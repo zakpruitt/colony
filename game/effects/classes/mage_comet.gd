@@ -110,6 +110,18 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	drawer.keep(act, comets)
 
 
+## Where a comet will land, as the battle lays it: its mark and its landing stand there.
+func laid(event: SimEvent) -> void:
+	var act: ClassDrawer.Act = drawer.find(&"comets", event.source_id)
+	var comets: Comets = drawer.shape_of(act) as Comets if act != null else null
+	if comets == null:
+		return
+	for i: int in comets.ticks.size():
+		if comets.ticks[i] == event.tick + event.amount:
+			comets.x[i] = event.x * World.TILE
+			return
+
+
 func landed(
 	event: SimEvent, effect: AbilityEffect, augment: StringName, _first: int, _count: int
 ) -> void:
@@ -218,7 +230,6 @@ func _comet_landed(event: SimEvent, fourth: bool) -> void:
 	if comets.landed[index] >= 0.0:
 		return
 	comets.landed[index] = act.age
-	comets.x[index] = event.x * World.TILE
 	comets.reach[index] = event.radius * World.TILE
 	var rng: RandomNumberGenerator = drawer.rng()
 	var at := Vector2(comets.x[index], act.at.y - 2.0)

@@ -48,6 +48,12 @@ func status(_event: SimEvent) -> void:
 	pass
 
 
+## A later effect of the ability was laid ([param event], an EFFECT_LAID from its user, its
+## [code]x[/code] where it will land).
+func laid(_event: SimEvent) -> void:
+	pass
+
+
 ## A status of the ability's ended ([param event], a STATUS_ENDED).
 func status_ended(_event: SimEvent) -> void:
 	pass

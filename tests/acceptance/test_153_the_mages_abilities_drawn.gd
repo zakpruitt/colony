@@ -599,9 +599,13 @@ func test_r7_darts_augments() -> void:
 	var shield: float = _added_effect(DARTS, &"star_ward").seconds
 	assert_eq(ward.end_tick, used.tick + Combatant.seconds_to_ticks(shield), "for the shield")
 	var warded: Dictionary[Vector2i, Color] = await _snap()
-	var around: Vector2i = _mid(_mage)
-	var mage_box := Rect2i(around.x - 14, around.y - 7, 29, 15)
-	assert_gte(_lit(warded, mage_box, [Color.WHITE] as Array[Color]), 8, "Star Ward's stars")
+	var middle: Vector2 = _md().middle_of(_mage)
+	var shown: int = 0
+	for i: int in MageDarts.WARD_STARS:  # each at its place on the ward's own ring, not the darts'
+		var angle: float = ward.age * MageDarts.WARD_TURN + TAU * i / MageDarts.WARD_STARS
+		var at: Vector2 = middle + Vector2(cos(angle), sin(angle)) * MageDarts.WARD
+		shown += 1 if warded.get(Vector2i(roundi(at.x), roundi(at.y))) == Color.WHITE else 0
+	assert_eq(shown, MageDarts.WARD_STARS, "Star Ward's stars, round the Mage's middle")
 	var seven: AbilityEffect = _added_effect(DARTS, &"seven_stars")
 	_play_to(_tick_of(seven, used.tick, seven.repeats - 1))
 	assert_eq(look.circling(orbit), 0, "and seven leave")
@@ -831,8 +835,10 @@ func test_r10_nothing_for_no_one_and_ended_with_the_fight() -> void:
 	_frame(0)
 	_frame(0)
 	assert_eq(_md().drawn(COMET), acts, "nor one with nothing after it")
+	var beside: int = _foe_ids()[1] if _foe_ids()[0] == foe else _foe_ids()[0]
 	var reached: SimEvent = _effect_landed(_sim, _mage, COMET, 0, x)
-	_sim._events.append_array([reached, SimEvent.new(SimEvent.Kind.HIT, _sim.tick, _mage, foe, 5)])
+	var blow := SimEvent.new(SimEvent.Kind.HIT, _sim.tick, _mage, beside, 5)
+	_sim._events.append_array([reached, blow])
 	_frame(0)
 	assert_eq(_md().drawn(COMET), acts + 1, "while one a blow follows is drawn")
 	_md().clear()
@@ -898,3 +904,59 @@ func _waiting_ends(ability: StringName, augments: Array[StringName]) -> void:
 			assert_true(_md().acts().has(orbit), "a dart in the air plays out")
 			_hold_for(0.6)
 			assert_false(_md().acts().has(orbit), "and is gone")
+
+
+## R6 and R10: a dart landing on the tick the Mage's wind-up ends (its shot leaving, no blow)
+## or its shot lands on the same target (the shot's blow coming after it in the tick) is drawn;
+## so is one that kills that target, ending the fight, so that the shot lands on no one.
+func test_r10_a_landing_as_the_mages_shot_lands() -> void:
+	_battle_with([])
+	var fighter: Combatant = _sim.expedition.battle.combatant(_mage)
+	fighter.windup_ticks = 3  # shots often under way, so that some meet a dart
+	fighter.attack_interval_ticks = 2
+	var darts: AbilityEffect = _added_effect(DARTS, &"")
+	var met: Dictionary[StringName, int] = {&"leaves": 0, &"lands": 0}
+	for attempt: int in 16:
+		for i: int in attempt % 3:  # uses at different ticks of the Mage's swing
+			_step_tick()
+		var used: SimEvent = _cast(DARTS)
+		if used == null:
+			return
+		var orbit: ClassDrawer.Act = _sole(&"orbit")
+		if orbit == null:
+			return
+		var kept: MageDarts.Orbit = _md().shape_of(orbit) as MageDarts.Orbit
+		for k: int in darts.repeats:
+			var tick: int = _tick_of(darts, used.tick, k)
+			_play_to(tick - 1)
+			var meets: StringName = _shot_on(used.target_id, tick)
+			var last: bool = meets == &"lands" and met[&"leaves"] > 0 and met[&"lands"] > 0
+			if last:
+				for monster: Combatant in _sim.expedition.battle.monsters:
+					monster.health = 1 if monster.id == used.target_id else 0
+					if monster.id != used.target_id:
+						monster.state = Combatant.State.DEAD
+			_step_tick()
+			if meets != &"":
+				met[meets] += 1
+				assert_gte(kept.left[k], 0.0, "dart %d, as the shot %s, peels" % [k, meets])
+			if last:
+				assert_null(_sim.expedition.battle, "the dart ended the fight")
+				assert_gte(kept.left[k], 0.0, "the landing that ended the fight is drawn")
+				return
+		_play_to(_tick_of(darts, used.tick, darts.repeats - 1) + 6)
+	assert_true(false, "a dart met the Mage's shot leaving and landing (%s)" % [met])
+
+
+## How the Mage's shot meets [param target] at [param tick], as heard so far: &"leaves" when its
+## wind-up on it ends then, &"lands" when its shot lands on it then, &"" otherwise.
+func _shot_on(target: int, tick: int) -> StringName:
+	for i: int in range(_heard.size() - 1, -1, -1):
+		var event: SimEvent = _heard[i]
+		if event.source_id != _mage or event.target_id != target:
+			continue
+		if event.kind == SimEvent.Kind.PROJECTILE_LAUNCHED and event.tick + event.amount == tick:
+			return &"lands"
+		if event.kind == SimEvent.Kind.ATTACK_STARTED and event.tick + event.amount == tick:
+			return &"leaves"
+	return &""

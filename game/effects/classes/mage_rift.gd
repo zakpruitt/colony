@@ -77,6 +77,9 @@ const CROSS_LIFE: float = 0.3
 const CROSS_UP: float = 0.8
 const CROSS_DOWN: float = 0.5
 const HALO_LIFE: float = 0.5
+## The share of the cross's life its arms have class-colour edges, and how far out they reach.
+const CROSS_EDGED: float = 0.4
+const CROSS_EDGE: float = 0.6
 const COLLAPSE_SIZE: float = 0.6
 const BURST_SPARKS: int = 14
 ## Star dust after the burst: how many motes, across and up from the middle (shares of the
@@ -274,8 +277,8 @@ func _draw_rays(act: ClassDrawer.Act, rift: Rift, radius: float) -> void:
 		drawer.line(start, start - way * long, tone().colour if i % 2 == 0 else tone().hot)
 
 
-## A cross [param since] seconds old, [param size] of the radius: snapping out, thinning; a halo
-## opening round it.
+## A cross [param since] seconds old, [param size] of the radius: one-pixel white arms snapping
+## out, edged in the class colour near the middle at first; a dim dashed halo opening round it.
 func _draw_cross(act: ClassDrawer.Act, since: float, size: float) -> void:
 	if since < 0.0:
 		return
@@ -284,23 +287,20 @@ func _draw_cross(act: ClassDrawer.Act, since: float, size: float) -> void:
 	if since < CROSS_LIFE:
 		var u: float = since / CROSS_LIFE
 		var long: int = roundi(act.reach * size * MageLook.ease_out(u))
-		var half: int = 1 if u < 0.4 else 0
 		var up: int = roundi(long * CROSS_UP)
 		var low: int = mini(y + roundi(long * CROSS_DOWN), roundi(drawer.floor_row()) - 1)
 		if long > 0:
-			drawer.px_rect(Rect2i(x - long, y - half, long * 2 + 1, half * 2 + 1), Color.WHITE)
-			drawer.px_rect(
-				Rect2i(x - half, y - up, half * 2 + 1, maxi(low - y + up + 1, 1)), Color.WHITE
-			)
-			if u < 0.5:
-				var side: int = roundi(long * 0.7)
-				drawer.px_rect(Rect2i(x - side, y - 2, side * 2 + 1, 1), tone().colour)
-				drawer.px_rect(Rect2i(x - side, y + 2, side * 2 + 1, 1), tone().colour)
+			if u < CROSS_EDGED:
+				var side: int = roundi(long * CROSS_EDGE)
+				var rise: int = roundi(up * CROSS_EDGE)
+				drawer.px_rect(Rect2i(x - side, y - 1, side * 2 + 1, 3), tone().colour)
+				drawer.px_rect(Rect2i(x - 1, y - rise, 3, rise + 1), tone().colour)
+			drawer.px_rect(Rect2i(x - long, y, long * 2 + 1, 1), Color.WHITE)
+			drawer.px_rect(Rect2i(x, y - up, 1, maxi(low - y + up + 1, 1)), Color.WHITE)
 	if since < HALO_LIFE:
 		var h: float = since / HALO_LIFE
 		var radius: float = 6.0 + act.reach * size * MageLook.ease_out(h)
-		var colour: Color = tone().colour if h < 0.6 else tone().dim
-		drawer.ring(act.at, Vector2(radius, radius * 0.8), colour, 0 if h < 0.6 else 2, 2)
+		drawer.ring(act.at, Vector2(radius, radius * 0.8), tone().dim, 2, 2)
 
 
 ## Afterglow: a small star rising over each ally it reached that still stands.
