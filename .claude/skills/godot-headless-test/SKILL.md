@@ -429,6 +429,15 @@ by value, not with `assert_eq` against ints.
   makes the script's instance and adds it before any `before_each`, so a helper that reads the fight
   errors there (`_process` and `_physics_process` would run every frame instead). Never name a test
   helper after a `Node` callback.
+- **A test cannot reach an `assert` in the code it tests.** A failed `assert` prints `SCRIPT ERROR:
+  Assertion failed`, which fails the `tests` step whatever GUT's asserts say, and returns from the function
+  there. Put the error a test checks in a `push_error` (`assert_push_error`) on a path the test takes, and
+  the `assert` on a path it does not (spec 161: `CharacterSprite.for_monster` pushes the error naming a
+  monster with no script and returns null; `MonsterLife.make` asserts).
+- **Two `StringName`s compare by where they are stored, not by their letters.** `a.name < b.name` (a
+  node's name is a `StringName`) sorts in an order that changes from one process to the next, so a test
+  that sorts parts that way and hashes what it reads passes once and fails the next run. Compare
+  `String(a.name) < String(b.name)`.
 - **`check` runs each lint on the repository once.** A tool test tries the lint on a made-up tree; it does
   not run it on the repository again, and it does not call a real step that runs the tool tests (patch
   `dev.run` and read the commands, as `test_077`'s art step test does).
