@@ -27,39 +27,45 @@ class Light:
 	var half: int = 0
 	## The column's top row, worked out once.
 	var top: float = 0.0
-	## Wider Light: the fighters beside the target it struck, and each one's light's top row.
+	## Wider Light: the fighters beside the target it struck, the first [member lit_count]: each
+	## one's id, its light's top row and its feet when struck (it may die of the blow).
 	var lit := PackedInt32Array()
 	var lit_top := PackedFloat32Array()
+	var lit_feet := PackedVector2Array()
+	var lit_count: int = 0
 
 
-## The allies Halo reached, and the tick it did.
+## The allies Halo reached, the first [member count], and the tick it did.
 class Halos:
 	extends RefCounted
 	var allies := PackedInt32Array()
+	var count: int = 0
 	var tick: int = -1
 
 
 const ID: StringName = &"judgment"
-## The rings: the outer's radius without Wider Light, the inner's share of it, how flat each is,
-## the share of the wind-up they take to open, and how fast each turns.
+## The rings: the outer's radius without Wider Light, the inner's share of it, how flat each is
+## (its half-height; the front half of each is drawn hot over it), the share of the wind-up they
+## take to open, and how fast each turns.
 const RING: float = 14.0
 const INNER: float = 0.57
-const RING_DOWN: float = 2.5
-const INNER_DOWN: float = 1.5
+const RING_DOWN: float = 4.0
+const INNER_DOWN: float = 2.5
 const OPENING: float = 0.9
 const OUTER_TURN: float = 1.2
 const INNER_TURN: float = -1.6
-## The halo of the wind-up: the share of it it starts at, how high over the head it starts and
-## ends, its half-width.
+## The halo of the wind-up (a [constant ClericLook.HALO] outline): the share of it it starts at,
+## and how high over the head it starts and ends.
 const HALO_FROM: float = 0.2
 const HALO_HIGH: float = 34.0
 const HALO_LOW: float = 4.0
-const HALO_WIDE: float = 6.0
 ## Seconds the wind-up's look may outlast it, frames apart from the use that ends it.
 const SLACK: float = 0.3
-## The column: its half-width for the plain rings (it grows with them), its seconds, its height
-## at most, and how long the rings on the floor stay after the use.
-const COLUMN_HALF: float = 4.0
+## The column: its half-width for the plain rings (it grows with them, to [constant
+## COLUMN_WIDEST] at most: 9 pixels in all, so the glow pass does not turn it into a white bar),
+## its seconds, its height at most, and how long the rings on the floor stay after the use.
+const COLUMN_HALF: float = 3.0
+const COLUMN_WIDEST: int = 4
 const COLUMN_LIFE: float = 0.4
 const COLUMN_MOST: float = 110.0
 const FLOOR_STAYS: float = 0.5
@@ -100,8 +106,11 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	act.at = Vector2(act.at.x, drawer.floor_row())
 	var light := Light.new()
 	light.reach = _reach(ability)
-	light.half = roundi(COLUMN_HALF * light.reach / RING)
+	light.half = mini(roundi(COLUMN_HALF * light.reach / RING), COLUMN_WIDEST)
 	light.top = _top(act.at, event.target_id)
+	light.lit.resize(ClericLook.MOST)
+	light.lit_top.resize(ClericLook.MOST)
+	light.lit_feet.resize(ClericLook.MOST)
 	act.life = maxf(act.life, FLOOR_STAYS)
 	drawer.keep(act, light)
 	var rng: RandomNumberGenerator = drawer.rng()
@@ -121,10 +130,16 @@ func struck(event: SimEvent) -> void:
 	var light: Light = drawer.shape_of(act) as Light if act != null else null
 	if light == null or act.age > 0.0 or event.target_id == act.target:
 		return
-	if light.lit.has(event.target_id) or drawer.world().character(event.target_id) == null:
+	var sprite: CharacterSprite = drawer.world().character(event.target_id)
+	if sprite == null or light.lit_count >= ClericLook.MOST:
 		return
-	light.lit.append(event.target_id)
-	light.lit_top.append(drawer.head_of(event.target_id).y - LIT_ABOVE)
+	for i: int in light.lit_count:
+		if light.lit[i] == event.target_id:
+			return
+	light.lit[light.lit_count] = event.target_id
+	light.lit_top[light.lit_count] = drawer.head_of(event.target_id).y - LIT_ABOVE
+	light.lit_feet[light.lit_count] = sprite.position
+	light.lit_count += 1
 
 
 ## Second Column: a thinner column where it landed.
@@ -137,7 +152,7 @@ func landed(
 	var light := Light.new()
 	var ability: AbilityDef = Content.ability(ID)
 	light.reach = maxf(RING, event.radius * World.TILE)
-	var full: float = COLUMN_HALF * light.reach / RING
+	var full: float = mini(roundi(COLUMN_HALF * light.reach / RING), COLUMN_WIDEST)
 	light.half = maxi(roundi(full * SECOND_SHARE), 1)
 	light.top = _top(act.at, -1)
 	light.windup = ability.windup
@@ -154,9 +169,14 @@ func status(event: SimEvent) -> void:
 		act = drawer.begin(&"halos", event, HALO_LIFE)
 		halos = Halos.new()
 		halos.tick = event.tick
+		halos.allies.resize(ClericLook.MOST)
 		drawer.keep(act, halos)
-	if not halos.allies.has(event.target_id):
-		halos.allies.append(event.target_id)
+	for i: int in halos.count:
+		if halos.allies[i] == event.target_id:
+			return
+	if halos.count < ClericLook.MOST:
+		halos.allies[halos.count] = event.target_id
+		halos.count += 1
 
 
 func tick(act: ClassDrawer.Act, _delta: float) -> void:
@@ -230,17 +250,20 @@ func _draw_judge(act: ClassDrawer.Act) -> void:
 	if high < 0.0:
 		return
 	var share: float = clampf(act.age / light.windup, 0.0, 1.0)
-	var wide: float = HALO_WIDE - 2.0 * share
-	drawer.ring(Vector2(act.at.x, act.at.y - roundf(high)), Vector2(wide, 1.5), tone().colour)
+	var colour: Color = tone().colour if share < 0.7 else tone().hot
+	drawer.ring(Vector2(act.at.x, act.at.y - roundf(high)), ClericLook.HALO, colour)
 
 
 func _draw_rings(at: Vector2, reach: float, age: float) -> void:
 	if reach < 1.0:
 		return
-	var middle := Vector2(at.x, at.y - 2.0)
-	drawer.ring(middle, Vector2(reach, RING_DOWN), tone().colour, 8, 2, age * OUTER_TURN)
+	var middle := Vector2(at.x, at.y - RING_DOWN)
+	var outer := Vector2(reach, RING_DOWN)
+	drawer.ring(middle, outer, tone().colour, 8, 2, age * OUTER_TURN)
+	drawer.ring(middle, outer, tone().hot, 8, 2, age * OUTER_TURN, false)
 	var inner := Vector2(reach * INNER, INNER_DOWN)
-	drawer.ring(middle, inner, tone().hot, 5, 2, age * INNER_TURN)
+	drawer.ring(middle, inner, tone().colour, 5, 2, age * INNER_TURN)
+	drawer.ring(middle, inner, tone().hot, 5, 2, age * INNER_TURN, false)
 
 
 func _draw_column(act: ClassDrawer.Act) -> void:
@@ -259,11 +282,8 @@ func _draw_column(act: ClassDrawer.Act) -> void:
 		var colour: Color = tone().colour if share < 0.6 else tone().dim
 		drawer.ring(Vector2(act.at.x, y), Vector2(maxf(wide, 1.0), 1.5), colour)
 	_draw_light(act.at, light.top, light.half, act.age)
-	for i: int in light.lit.size():
-		var id: int = light.lit[i]
-		if drawer.standing(id):
-			var feet: Vector2 = drawer.world().character(id).position
-			_draw_light(feet, light.lit_top[i], LIT_HALF, act.age)
+	for i: int in light.lit_count:
+		_draw_light(light.lit_feet[i], light.lit_top[i], LIT_HALF, act.age)
 
 
 ## A column [param since] seconds old from [param bottom] up to [param top], [param half] wide
@@ -284,7 +304,8 @@ func _draw_halos(act: ClassDrawer.Act) -> void:
 	if share > 0.8 and int(act.age * 20.0) % 2 == 1:
 		return
 	var colour: Color = tone().hot if share < 0.25 else tone().colour
-	for id: int in halos.allies:
+	for i: int in halos.count:
+		var id: int = halos.allies[i]
 		if drawer.standing(id):
 			var over: Vector2 = drawer.head_of(id) - Vector2(0.0, HALO_OVER)
-			drawer.ring(over, Vector2(4.0, 1.0), colour)
+			drawer.ring(over, ClericLook.HALO, colour)

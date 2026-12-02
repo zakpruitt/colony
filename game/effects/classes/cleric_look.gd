@@ -18,6 +18,10 @@ const DOWN_ABOVE: float = 6.0
 const UP_LIFE: float = 0.6
 const UP_RING: Vector2 = Vector2(5, 1.5)
 const UP_RISE: float = 10.0
+## Fighters a look keeps a piece for, at most: its lists are this long from the act's start.
+const MOST: int = 16
+## A halo's half-width and half-height: a small ellipse's outline.
+const HALO: Vector2 = Vector2(4, 2)
 
 var drawer: ClericDrawer
 

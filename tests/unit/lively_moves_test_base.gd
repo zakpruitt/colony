@@ -182,3 +182,41 @@ func _hot_ahead_after_blow(id: StringName, facing: int, after: float) -> PackedF
 			var at: Vector2 = place * (life.moves.drawn_at[i] + Vector2(0.5, 0.5))
 			ahead.append((at.x - sprite.global_position.x) * facing)
 	return ahead
+
+
+## A drawer for the Cleric that takes none of its abilities: their spells show as before.
+class TakingNothing:
+	extends ClassDrawer
+
+	func class_id() -> StringName:
+		return &"cleric"
+
+	func abilities() -> Array[StringName]:
+		return []
+
+
+## What the Cleric's drawer draws now that reaches furthest, in world pixels, by act: each column
+## (Judgment's and Second Column's), Sunburst's rays still showing, each strip.
+func _cleric_boxes() -> Dictionary[Object, Rect2]:
+	var boxes: Dictionary[Object, Rect2] = {}
+	var drawer: ClericDrawer = _world.class_drawers.drawer(&"cleric") as ClericDrawer
+	if drawer == null:
+		return boxes
+	for act: ClassDrawer.Act in drawer.acts():
+		var light: ClericJudgment.Light = drawer.shape_of(act) as ClericJudgment.Light
+		var sun: ClericSunburst.Sun = drawer.shape_of(act) as ClericSunburst.Sun
+		var strip: ClericConsecrate.Strip = drawer.shape_of(act) as ClericConsecrate.Strip
+		if light != null and act.look != &"judge" and act.age < ClericJudgment.COLUMN_LIFE:
+			var wide: float = light.half * 2.0 + 1.0
+			boxes[act] = Rect2(act.at.x - light.half, light.top, wide, act.at.y - light.top)
+		elif sun != null:
+			var box := Rect2(act.at, Vector2.ZERO)
+			for k: int in sun.throws:
+				if act.age - sun.thrown[k] < ClericSunburst.RAY_LIFE:
+					for j: int in ClericSunburst.RAYS:
+						box = box.expand(sun.to[k * ClericSunburst.RAYS + j])
+			if box.has_area():
+				boxes[act] = box
+		elif strip != null:
+			boxes[act] = Rect2(act.at.x - strip.left, act.at.y - 3.0, strip.left + strip.right, 3.0)
+	return boxes

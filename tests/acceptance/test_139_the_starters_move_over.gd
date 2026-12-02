@@ -552,11 +552,11 @@ func _check_seen(main: Main, hero_id: int, id: StringName) -> void:
 		var before: Array[Node2D] = main.world.fx.nodes(LaterEffects.BUDGET)
 		seen["landed"] = false
 		var acts: int = drawer.drawn(id)
-		var landings: int = _landings_drawn(drawer)
+		var landings: int = _landings_drawn(drawer, id)
 		_frame(main, 1)
 		if seen["landed"] and (_new_burst(main, before) or (taken and drawer.drawn(id) > acts)):
 			seen["later"] = true
-		if seen["landed"] and taken and _landings_drawn(drawer) > landings:
+		if seen["landed"] and taken and _landings_drawn(drawer, id) > landings:
 			seen["later"] = true  # drawn into an act standing already: the Cleric's strip, its disc
 		if taken and seen["used"] and drawer.drawn(id) > acts_at_start:
 			seen["visual"] = true
@@ -584,11 +584,21 @@ func _check_seen(main: Main, hero_id: int, id: StringName) -> void:
 		assert_true(seen["later"], "%s: a mark or burst for its later landings" % id)
 
 
-## How many later landings [param drawer] has drawn into acts it shows already, where it counts
-## them (the Cleric's, spec 158), or 0.
-static func _landings_drawn(drawer: ClassDrawer) -> int:
+## How many later landings of [param ability_id] [param drawer] has drawn into acts standing
+## already, where it draws them so (the Cleric's strip flares, its sun throws rays: spec 158), or 0.
+static func _landings_drawn(drawer: ClassDrawer, ability_id: StringName) -> int:
 	var cleric: ClericDrawer = drawer as ClericDrawer
-	return cleric.landings if cleric != null else 0
+	var drawn: int = 0
+	if cleric == null:
+		return drawn
+	for act: ClassDrawer.Act in cleric.acts():
+		if act.ability_id != ability_id:
+			continue
+		var strip: ClericConsecrate.Strip = cleric.shape_of(act) as ClericConsecrate.Strip
+		var sun: ClericSunburst.Sun = cleric.shape_of(act) as ClericSunburst.Sun
+		drawn += strip.flares if strip != null else 0
+		drawn += sun.throws if sun != null else 0
+	return drawn
 
 
 ## The reach of the ring [AbilityEffects] draws as [param ability] is used (its first blow on many),

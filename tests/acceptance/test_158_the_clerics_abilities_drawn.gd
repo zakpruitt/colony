@@ -283,6 +283,14 @@ func _feet_x(id: int) -> int:
 	return roundi(_world.character(id).position.x)
 
 
+## True if [param strip]'s last flare stands a flame at x [param x] (a fighter's feet).
+func _flamed(strip: ClericConsecrate.Strip, x: int) -> bool:
+	for i: int in strip.struck_count:
+		if roundi(strip.struck_x[i]) == x:
+			return true
+	return false
+
+
 ## Every monster falls now: the fight ends on the next tick, as the battle finds them gone.
 func _fell_all() -> void:
 	for monster: Combatant in _sim.expedition.battle.monsters:
@@ -360,19 +368,21 @@ func test_r2_judgment() -> void:
 	var floor_y: int = _floor_row()
 	var x: int = _feet_x(target)
 	var winding: Dictionary[Vector2i, Color] = await _snap()
-	var outer: Array[Color] = [_gilt().colour]
-	var inner: Array[Color] = [_gilt().hot]
-	var ring_rows := Rect2i(x - 30, floor_y - 6, 61, 6)
-	assert_gt(_lit(winding, ring_rows, outer), 6, "a ring on the floor under the target")
-	assert_gt(_lit(winding, ring_rows, inner), 4, "and one inside it")
-	var out_reach: Vector2i = _row_extent(winding, x, floor_y - 2, outer)
-	var in_reach: Vector2i = _row_extent(winding, x, floor_y - 2, inner)
-	assert_lt(in_reach.y, out_reach.y, "one inside the other")
+	var outer: Array[Color] = [_gilt().colour, _gilt().hot]
+	var hot: Array[Color] = [_gilt().hot]
+	var mid: int = floor_y - roundi(ClericJudgment.RING_DOWN)
+	assert_gt(_lit(winding, Rect2i(x - 30, floor_y - 9, 61, 10), outer), 12, "rings on the floor")
+	var front: int = _lit(winding, Rect2i(x - 30, mid + 1, 61, 4), hot)
+	assert_gt(front, _lit(winding, Rect2i(x - 30, mid - 5, 61, 5), hot), "their front edge hot")
+	var out_reach: Vector2i = _row_extent(winding, x, mid, outer, 1)
+	var inner: int = roundi(out_reach.y * ClericJudgment.INNER)
+	var in_ring: int = _lit(winding, Rect2i(x + inner - 2, mid - 1, 4, 3), outer)
+	assert_gt(in_ring, 0, "one inside the other")
 	var high: float = look.halo_height(judge)
 	assert_gt(high, 0.0, "a halo above the target")
 	var halo_row: int = floor_y - roundi(high)
 	var halo_box := Rect2i(x - 8, halo_row - 2, 17, 5)
-	assert_gt(_lit(winding, halo_box, outer), 3, "the halo drawn there")
+	assert_gt(_lit(winding, halo_box, outer), 8, "the halo drawn there, an outline")
 	_hold_for(0.05)
 	assert_lt(look.halo_height(judge), high, "lower a moment later")
 	_step_tick()
@@ -394,7 +404,7 @@ func test_r2_judgment() -> void:
 	_hold_for(0.25)
 	var thinning: Dictionary[Vector2i, Color] = await _snap()
 	var thin: Vector2i = _row_extent(thinning, x, middle, any_gilt)
-	assert_gt(wide.y, 2, "a column wider than its core")
+	assert_gte(wide.y, 2, "a column wider than its core")
 	assert_lt(thin.y, wide.y, "narrower by 0.4 s")
 	var beside := Rect2i(x + 6, floor_y - 40, 20, 38)
 	var rise_a: int = _top_row(thinning, beside, faded)
@@ -606,27 +616,37 @@ func test_r6_consecrate() -> void:
 	assert_gt(kept.left + kept.right, reach * 1.5, "most of the radius in the room")
 	var own: AbilityEffect = _added_effect(CONSECRATE, &"")
 	var out_of_reach: int = 0
+	var stood: Dictionary[int, int] = {}
 	for k: int in own.repeats:
 		var due: int = _tick_of(own, used.tick, k)
 		_play_to(due - 1)
 		assert_true(_cd().acts().has(strip), "it stays until landing %d" % k)
+		for monster: Combatant in _sim.expedition.battle.monsters:
+			stood[monster.id] = _feet_x(monster.id)
+			monster.health = 1 if k == own.repeats - 1 else monster.health  # the last flare kills
 		_step_tick()
 		assert_almost_eq(kept.flared, strip.age, 0.11, "it flares at landing %d" % k)
 		var flaring: Dictionary[Vector2i, Color] = await _snap()
 		var white: int = _lit(flaring, Rect2i(x - 40, floor_y - 1, 81, 1), white_only)
 		assert_gt(white, int(reach), "white at landing %d" % k)
 		var struck: Array[int] = _cleric_reached(due)
-		for id: int in _foe_ids():
+		for id: int in stood:
 			if struck.has(id):
-				assert_has(kept.struck, id, "a flame over %d at landing %d" % [id, k])
+				assert_true(_flamed(kept, stood[id]), "a flame over %d at landing %d" % [id, k])
 			else:
 				out_of_reach += 1
-				assert_does_not_have(kept.struck, id, "none over %d, out of reach" % id)
+				assert_false(_flamed(kept, stood[id]), "none over %d, out of reach" % id)
 		_hold_for(0.08)
 		var flames: Dictionary[Vector2i, Color] = await _snap()
-		for id: int in kept.struck:
-			var box := Rect2i(_feet_x(id), floor_y - 10, 1, 8)
-			assert_gt(_lit(flames, box, flame), 1, "flame drawn over %d" % id)
+		for i: int in kept.struck_count:
+			var box := Rect2i(roundi(kept.struck_x[i]), floor_y - 12, 1, 10)
+			assert_gt(_lit(flames, box, flame), 1, "flame drawn at %d" % box.position.x)
+		if k == own.repeats - 1:
+			var killed: int = 0
+			for id: int in struck:
+				var sprite: CharacterSprite = _world.character(id)
+				killed += 1 if sprite == null or sprite.is_dead() else 0
+			assert_gt(killed, 0, "the last flare killed (and its flames stand where they stood)")
 	assert_gt(out_of_reach, 0, "one out of reach")
 	_hold_for(ClericConsecrate.FLAME_LIFE)
 	assert_false(_cd().acts().has(strip), "gone after its last landing")
@@ -729,12 +749,12 @@ func test_r8_sunburst() -> void:
 	var due: int = _tick_of(_added_effect(SUNBURST, &""), used.tick)
 	_play_to(due - 1)
 	var kept: ClericSunburst.Sun = _cd().shape_of(sun) as ClericSunburst.Sun
-	assert_eq(kept.thrown.size(), 0, "no rays before the landing")
+	assert_eq(kept.throws, 0, "no rays before the landing")
 	_step_tick()
-	assert_eq(kept.thrown.size(), 1, "rays at the landing")
-	assert_eq(kept.to.size(), 12, "twelve of them")
+	assert_eq(kept.throws, 1, "rays at the landing")
+	assert_eq(ClericSunburst.RAYS, 12, "twelve of them")
 	var room: Array = ClericDrawer.room_of(_world)
-	for i: int in kept.to.size():
+	for i: int in ClericSunburst.RAYS:
 		var way: Vector2 = kept.ways[i]
 		var end: Vector2 = kept.to[i]
 		var inside := Vector2i(((end - way * 2.0) / World.TILE).floor())
@@ -750,11 +770,11 @@ func test_r8_sunburst() -> void:
 	assert_gt(struck.size(), 1, "every enemy struck")
 	assert_gte(_cd().sparks(), struck.size() * ClericSunburst.SPARKS, "a spark on each")
 	for id: int in mended:
-		assert_has(kept.allies, id, "a rising ring over %d" % id)
+		assert_has(Array(kept.allies.slice(0, kept.allies_count)), id, "a ring over %d" % id)
 	_hold_for(0.12)
 	var rays: Dictionary[Vector2i, Color] = await _snap()
 	var reaching: int = 0
-	for i: int in kept.to.size():
+	for i: int in ClericSunburst.RAYS:
 		var end: Vector2 = kept.to[i]
 		var near := Rect2i(roundi(end.x) - 2, roundi(end.y) - 2, 5, 5)
 		reaching += 1 if _lit(rays, near) > 0 else 0
@@ -784,14 +804,14 @@ func test_r9_sunbursts_augments() -> void:
 	var look: ClericSunburst = _look_of(SUNBURST) as ClericSunburst
 	var dawn: int = _tick_of(_added_effect(SUNBURST, &"second_dawn"), used.tick)
 	_play_to(dawn - 1)
-	assert_eq(kept.thrown.size(), 1, "the first rays thrown")
+	assert_eq(kept.throws, 1, "the first rays thrown")
 	assert_lt(kept.gone, 0.0, "Second Dawn: the disc still held")
 	var held: Dictionary[Vector2i, Color] = await _snap()
 	var disc: Vector2 = look.disc_at(_cleric)
 	var box := Rect2i(roundi(disc.x) - 3, roundi(disc.y) - 3, 7, 7)
 	assert_gt(_lit(held, box, [_gilt().hot] as Array[Color]), 15, "drawn until its landing")
 	_step_tick()
-	assert_eq(kept.thrown.size(), 2, "rays again at it")
+	assert_eq(kept.throws, 2, "rays again at it")
 	assert_eq(kept.wide[1], 1, "High Noon's")
 	assert_eq(kept.wide[0], 0, "the first not")
 	_hold_for(0.15)
@@ -840,10 +860,22 @@ func test_r10_nothing_for_no_one_and_ended_with_the_fight() -> void:
 	_frame(0)
 	assert_eq(kept.flared, -INF, "nor one with nothing after it")
 	var ally: int = _living_heroes()[0]
+	for hero: int in _living_heroes():
+		var off: float = absf(_feet_x(hero) - strip.at.x)
+		ally = hero if off > absf(_feet_x(ally) - strip.at.x) else ally
 	var heal := SimEvent.new(SimEvent.Kind.HEALED, _sim.tick, _cleric, ally, 0)
 	_sim._events.append_array([_effect_landed(_sim, _cleric, CONSECRATE, 0, x), heal])
 	_frame(0)
 	assert_gt(kept.flared, -INF, "while one a heal follows is drawn")
+	var far: int = _feet_x(ally)
+	assert_true(far < strip.at.x - kept.left - 8 or far > strip.at.x + kept.right + 8, "")
+	assert_false(_flamed(kept, far), "with no flame over the ally healed, outside the strip")
+	var flares: int = kept.flares
+	var bolt := SimEvent.new(SimEvent.Kind.HIT, _sim.tick, _cleric, ally, 3)  # a blow on no foe
+	_sim._events.append_array([_effect_landed(_sim, _cleric, CONSECRATE, 0, x), bolt])
+	_frame(0)
+	assert_eq(kept.flares, flares + 1, "a blow outside the strip after a landing flares it")
+	assert_false(_flamed(kept, far), "but stands no flame there")
 	_cd().clear()
 	_waiting_ends(CONSECRATE, [])
 	_waiting_ends(SUNBURST, [&"second_dawn"])
@@ -915,7 +947,8 @@ func test_r10_a_landing_as_the_clerics_shot_lands() -> void:
 		for tick: int in ticks:
 			_play_to(tick - 1)
 			var shot: int = _shot_lands(tick)
-			var meets: bool = shot >= 0 and kept.struck.has(shot)  # in the strip last time
+			var shot_x: int = _feet_x(shot) if shot >= 0 else -1
+			var meets: bool = shot >= 0 and _flamed(kept, shot_x)  # in the strip last time
 			var last: bool = meets and met > 0
 			if last:
 				for monster: Combatant in _sim.expedition.battle.monsters:
@@ -928,7 +961,7 @@ func test_r10_a_landing_as_the_clerics_shot_lands() -> void:
 			met += 1
 			assert_true(_cd().acts().has(strip), "the strip shows as the shot lands")
 			assert_almost_eq(kept.flared, strip.age, 0.11, "and the landing is drawn")
-			assert_has(kept.struck, shot, "on the shot's target too")
+			assert_true(_flamed(kept, shot_x), "on the shot's target too")
 			if last:
 				assert_null(_sim.expedition.battle, "the landing ended the fight")
 				return

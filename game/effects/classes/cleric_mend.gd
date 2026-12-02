@@ -70,8 +70,9 @@ func landed(
 		&"overflow":
 			var rings: ClassDrawer.Act = drawer.begin(&"rings", event, ClericLook.DOWN_LIFE)
 			var allies := Allies.new()
-			for i: int in range(first, first + count):
-				allies.ids.append(drawer.reached(i))
+			allies.ids.resize(count)
+			for i: int in count:
+				allies.ids[i] = drawer.reached(first + i)
 			drawer.keep(rings, allies)
 
 

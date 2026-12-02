@@ -2,11 +2,12 @@ class_name ClericConsecrate
 extends ClericLook
 ## Consecrate. At the use ("strip") a short white line stands on the floor at the planted staff's
 ## foot for [constant PLANT_LIFE], and a strip of floor across the radius held under the target
-## turns gold, opening over [constant OPENING]: a line of the class colour on the floor's top row
-## with hot ends [constant EDGE] pixels long and a dim one over its middle, cut at the room's
-## walls as drawn, motes rising off it. It stays for as long as the ability has landings to come.
+## turns gold, opening over [constant OPENING]: a hot line on the floor's top row with a line of
+## the class colour over it, hot ends [constant EDGE] pixels long and a dim row over its middle,
+## cut at the room's walls as drawn, motes rising off it, plain on the floor all its life. It
+## stays for as long as the ability has landings to come.
 ## At each landing it flares: the whole line white for [constant FLARE_LIFE], and a short flame
-## over each fighter it struck for [constant FLAME_LIFE].
+## over where each fighter it struck within its span stood, for [constant FLAME_LIFE].
 ##
 ## Wider Ground widens the strip with the radius. Longer Rite keeps it through its three more
 ## landings, flaring at each. Pyre stands flames along the whole strip, twice as tall, for
@@ -24,23 +25,30 @@ class Strip:
 	var right: float = 0.0
 	## The tick its last landing is due on.
 	var last_tick: int = -1
-	## The act's age at the last flare and at Pyre's landing.
+	## The act's age at the last flare and at Pyre's landing, and how many flares it has made.
 	var flared: float = -INF
 	var pyre: float = -INF
-	## The fighters the last flare struck.
-	var struck := PackedInt32Array()
+	var flares: int = 0
+	## Where the fighters the last flare struck stood, the first [member struck_count]: each one's
+	## feet's x as the landing was told (a fighter the flare kills is marked dead before it draws).
+	var struck_x := PackedFloat32Array()
+	var struck_count: int = 0
 	## Game seconds of motes owed.
 	var shed: float = 0.0
 
 
-## The allies Blessed Floor and Sanctified reached, and the tick they did.
+## The allies Blessed Floor and Sanctified reached, the first [member count], and the tick they
+## did.
 class Blessing:
 	extends RefCounted
 	var allies := PackedInt32Array()
+	var count: int = 0
 	var tick: int = -1
 
 
 const ID: StringName = &"consecrate"
+## The augments whose landings keep the strip after the ability's own.
+const KEEPING: Array[StringName] = [&"longer_rite", &"pyre"]
 ## The planted staff's line: its seconds, its height, its white share.
 const PLANT_LIFE: float = 0.35
 const PLANT_TALL: int = 7
@@ -49,7 +57,7 @@ const PLANT_WHITE: float = 0.3
 const OPENING: float = 0.15
 const EDGE: int = 3
 const MIDDLE: float = 0.6
-const MOTES: float = 14.0
+const MOTES: float = 20.0
 ## A flare: seconds the line is white, and the flames over those struck: their seconds and
 ## height.
 const FLARE_LIFE: float = 0.15
@@ -71,8 +79,9 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	act.from = ClericDrawer.staff_foot(act.from, act.facing)
 	act.reach = own.radius * World.TILE
 	var strip := Strip.new()
+	strip.struck_x.resize(ClericLook.MOST)
 	strip.last_tick = ClericLook.last_landing(own, event.tick)
-	for augment: StringName in [&"longer_rite", &"pyre"]:
+	for augment: StringName in KEEPING:
 		var more: AbilityEffect = ClericLook.added_by(ability, augment)
 		if more != null:
 			strip.last_tick = maxi(strip.last_tick, ClericLook.last_landing(more, event.tick))
@@ -92,7 +101,9 @@ func laid(event: SimEvent) -> void:
 
 
 ## Each landing flares the strip standing where it lands (a use before may still be landing
-## elsewhere); Pyre's stands its flames. The last lets the strip go after.
+## elsewhere), a flame over each fighter it struck within the strip's span (the Cleric's own
+## shot may kill a fighter elsewhere in the tick); Pyre's stands its flames. The last lets the
+## strip go after.
 func landed(
 	event: SimEvent, _effect: AbilityEffect, augment: StringName, first: int, count: int
 ) -> void:
@@ -101,9 +112,17 @@ func landed(
 	if strip == null:
 		return
 	strip.flared = act.age
-	strip.struck.resize(count)
+	strip.flares += 1
+	strip.struck_count = 0
+	var slack: float = World.TILE * 0.5
 	for i: int in count:
-		strip.struck[i] = drawer.reached(first + i)
+		var x: float = drawer.reached_at(first + i).x
+		var inside: bool = (
+			x >= act.at.x - strip.left - slack and x <= act.at.x + strip.right + slack
+		)
+		if inside and strip.struck_count < ClericLook.MOST:
+			strip.struck_x[strip.struck_count] = x
+			strip.struck_count += 1
 	var after: float = FLAME_LIFE
 	if augment == &"pyre":
 		strip.pyre = act.age
@@ -132,9 +151,14 @@ func status(event: SimEvent) -> void:
 		act = drawer.begin(&"hallows", event, ClericLook.UP_LIFE)
 		blessing = Blessing.new()
 		blessing.tick = event.tick
+		blessing.allies.resize(ClericLook.MOST)
 		drawer.keep(act, blessing)
-	if not blessing.allies.has(event.target_id):
-		blessing.allies.append(event.target_id)
+	for i: int in blessing.count:
+		if blessing.allies[i] == event.target_id:
+			return
+	if blessing.count < ClericLook.MOST:
+		blessing.allies[blessing.count] = event.target_id
+		blessing.count += 1
 
 
 func tick(act: ClassDrawer.Act, delta: float) -> void:
@@ -156,8 +180,8 @@ func draw(act: ClassDrawer.Act) -> void:
 	if act.look == &"hallows":
 		var blessing: Blessing = drawer.shape_of(act) as Blessing
 		if blessing != null:
-			for id: int in blessing.allies:
-				ring_up(id, act.age)
+			for i: int in blessing.count:
+				ring_up(blessing.allies[i], act.age)
 		return
 	var strip: Strip = drawer.shape_of(act) as Strip
 	if strip == null:
@@ -171,24 +195,23 @@ func draw(act: ClassDrawer.Act) -> void:
 	var since: float = act.age - strip.flared
 	var flaring: bool = since < FLARE_LIFE
 	var pyre: float = act.age - strip.pyre
-	var line: Color = Color.WHITE if flaring else tone().colour
-	drawer.px_rect(Rect2i(x - left, row, left + right + 1, 1), line)
-	var edge: int = mini(EDGE, left + right + 1)
-	drawer.px_rect(Rect2i(x - left, row, edge, 1), tone().hot)
-	drawer.px_rect(Rect2i(x + right - edge + 1, row, edge, 1), tone().hot)
+	var wide: int = left + right + 1
+	drawer.px_rect(Rect2i(x - left, row, wide, 1), Color.WHITE if flaring else tone().hot)
+	drawer.px_rect(Rect2i(x - left, row - 1, wide, 1), Color.WHITE if flaring else tone().colour)
+	var edge: int = mini(EDGE, wide)
+	drawer.px_rect(Rect2i(x - left, row - 2, edge, 2), tone().hot)
+	drawer.px_rect(Rect2i(x + right - edge + 1, row - 2, edge, 2), tone().hot)
 	var middle_l: int = roundi(left * MIDDLE)
 	var middle_r: int = roundi(right * MIDDLE)
 	var over: Color = tone().hot if flaring else tone().dim
-	drawer.px_rect(Rect2i(x - middle_l, row - 1, middle_l + middle_r + 1, 1), over)
+	drawer.px_rect(Rect2i(x - middle_l, row - 2, middle_l + middle_r + 1, 1), over)
 	if since < FLAME_LIFE and pyre >= PYRE_LIFE:
-		for id: int in strip.struck:
-			if drawer.standing(id):
-				var feet: float = drawer.world().character(id).position.x
-				_flame(roundi(feet), row - 1, FLAME_TALL, since / FLAME_LIFE, id)
+		for i: int in strip.struck_count:
+			_flame(roundi(strip.struck_x[i]), row - 2, FLAME_TALL, since / FLAME_LIFE, i)
 	if pyre < PYRE_LIFE:
 		var k: int = 0
 		for fx: int in range(x - left, x + right + 1, PYRE_APART):
-			_flame(fx, row - 1, PYRE_TALL, pyre / PYRE_LIFE, k)
+			_flame(fx, row - 2, PYRE_TALL, pyre / PYRE_LIFE, k)
 			k += 1
 
 

@@ -30,16 +30,19 @@ class Sun:
 	var noon: bool = false
 	## The act's age the disc went at (-1 while held).
 	var gone: float = -1.0
-	## Each throw of rays: its start (the act's age), whether it is High Noon's, and the tick.
+	## Each throw of rays, the first [member throws] of [constant THROWS]: its start (the act's
+	## age) and whether it is High Noon's; and the tick of the last.
 	var thrown := PackedFloat32Array()
 	var wide := PackedByteArray()
+	var throws: int = 0
 	var thrown_tick: int = -1
 	## Each ray's ends, [constant RAYS] a throw: from the disc, to where it leaves the room.
 	var from := PackedVector2Array()
 	var to := PackedVector2Array()
-	## The allies mended, and the act's age each was.
+	## The allies mended, the first [member allies_count], and the act's age each was.
 	var allies := PackedInt32Array()
 	var allies_since := PackedFloat32Array()
+	var allies_count: int = 0
 
 
 const ID: StringName = &"sunburst"
@@ -62,6 +65,8 @@ const RAY_RUN: float = 0.25
 const RAY_WHITE: float = 0.25
 ## Sparks from each enemy struck.
 const SPARKS: int = 3
+## Throws of rays a use may make: its own landing's and Second Dawn's.
+const THROWS: int = 2
 
 
 func started(event: SimEvent, ability: AbilityDef) -> void:
@@ -73,14 +78,29 @@ func started(event: SimEvent, ability: AbilityDef) -> void:
 	for i: int in RAYS:
 		var angle: float = turn + TAU * i / RAYS
 		sun.ways.append(Vector2(cos(angle), sin(angle)))
+	sun.thrown.resize(THROWS)
+	sun.wide.resize(THROWS)
+	sun.from.resize(THROWS * RAYS)
+	sun.to.resize(THROWS * RAYS)
+	sun.allies.resize(ClericLook.MOST)
+	sun.allies_since.resize(ClericLook.MOST)
 	drawer.keep(act, sun)
 
 
+## The disc is held on to the last landing; one whose wind-up was not drawn begins it here.
 func used(event: SimEvent, ability: AbilityDef) -> void:
-	var act: ClassDrawer.Act = drawer.find(&"sun", event.source_id)
-	var sun: Sun = drawer.shape_of(act) as Sun if act != null else null
 	var own: AbilityEffect = ClericLook.own_later(ability, AbilityEffect.Does.DAMAGE)
-	if sun == null or own == null:
+	if own == null:
+		return
+	var act: ClassDrawer.Act = drawer.find(&"sun", event.source_id)
+	if act == null:
+		started(event, ability)
+		act = drawer.find(&"sun", event.source_id)
+		var fresh: Sun = drawer.shape_of(act) as Sun if act != null else null
+		if fresh != null:
+			fresh.windup = 0.0
+	var sun: Sun = drawer.shape_of(act) as Sun if act != null else null
+	if sun == null:
 		return
 	sun.room = ClericDrawer.room_of(drawer.world())
 	var last: int = ClericLook.last_landing(own, event.tick)
@@ -102,7 +122,7 @@ func landed(
 	if sun == null or sun.room.is_empty():
 		return
 	var dawn: bool = augment == &"second_dawn" or augment == &"high_noon"
-	if sun.thrown_tick != event.tick:
+	if sun.thrown_tick != event.tick and sun.throws < THROWS:
 		_throw(act, sun, dawn and sun.noon)
 		sun.thrown_tick = event.tick
 		var last: bool = sun.dawn_tick < 0 or dawn
@@ -112,12 +132,12 @@ func landed(
 			act.life = act.age + maxf(RAY_LIFE, ClericLook.UP_LIFE)
 	var rng: RandomNumberGenerator = drawer.rng()
 	for i: int in range(first, first + count):
-		var id: int = drawer.reached(i)
-		if effect.does == AbilityEffect.Does.HEAL:
-			sun.allies.append(id)
-			sun.allies_since.append(act.age)
-		elif effect.does == AbilityEffect.Does.DAMAGE and drawer.standing(id):
-			var at: Vector2 = drawer.middle_of(id)
+		if effect.does == AbilityEffect.Does.HEAL and sun.allies_count < ClericLook.MOST:
+			sun.allies[sun.allies_count] = drawer.reached(i)
+			sun.allies_since[sun.allies_count] = act.age
+			sun.allies_count += 1
+		elif effect.does == AbilityEffect.Does.DAMAGE:
+			var at: Vector2 = drawer.reached_at(i, true)  # where it stood: the rays may kill it
 			for k: int in SPARKS:
 				var velocity := Vector2(rng.randf_range(-60.0, 60.0), rng.randf_range(-70.0, -10.0))
 				var colour: Color = Color.WHITE if k == 0 else tone().hot
@@ -136,10 +156,10 @@ func ending(act: ClassDrawer.Act) -> void:
 	if sun == null:
 		return
 	var done: float = 0.0
-	for since: float in sun.thrown:
-		done = maxf(done, since + RAY_LIFE)
-	for since: float in sun.allies_since:
-		done = maxf(done, since + ClericLook.UP_LIFE)
+	for i: int in sun.throws:
+		done = maxf(done, sun.thrown[i] + RAY_LIFE)
+	for i: int in sun.allies_count:
+		done = maxf(done, sun.allies_since[i] + ClericLook.UP_LIFE)
 	if sun.gone < 0.0:
 		sun.gone = act.age
 	ClericLook.play_out(act, done)
@@ -151,14 +171,14 @@ func draw(act: ClassDrawer.Act) -> void:
 		return
 	if sun.gone < 0.0:
 		_draw_disc(act, sun)
-	for i: int in sun.thrown.size():
+	for i: int in sun.throws:
 		var since: float = act.age - sun.thrown[i]
 		if since < 0.0 or since >= RAY_LIFE:
 			continue
 		for j: int in RAYS:
 			var k: int = i * RAYS + j
 			_draw_ray(sun.from[k], sun.to[k], since / RAY_LIFE, sun.wide[i] == 1, j)
-	for i: int in sun.allies.size():
+	for i: int in sun.allies_count:
 		ring_up(sun.allies[i], act.age - sun.allies_since[i])
 
 
@@ -179,12 +199,14 @@ func closing_radius(act: ClassDrawer.Act) -> float:
 
 ## Throws [constant RAYS] rays from the disc to where each leaves the room.
 func _throw(act: ClassDrawer.Act, sun: Sun, wide: bool) -> void:
-	sun.thrown.append(act.age)
-	sun.wide.append(1 if wide else 0)
-	for way: Vector2 in sun.ways:
-		var start: Vector2 = act.at + way * (DISC + 2.0)
-		sun.from.append(start)
-		sun.to.append(ClericDrawer.ray_end(sun.room, act.at, way))
+	var k: int = sun.throws
+	sun.thrown[k] = act.age
+	sun.wide[k] = 1 if wide else 0
+	sun.throws += 1
+	for j: int in RAYS:
+		var way: Vector2 = sun.ways[j]
+		sun.from[k * RAYS + j] = act.at + way * (DISC + 2.0)
+		sun.to[k * RAYS + j] = ClericDrawer.ray_end(sun.room, act.at, way)
 
 
 func _draw_disc(act: ClassDrawer.Act, sun: Sun) -> void:

@@ -40,9 +40,6 @@ const RING_POINTS: int = 96
 ## Tiles a ray or a column is followed through the room, at most.
 const MOST_TILES: int = 40
 
-## How many later landings it has handed to its looks since it was made: for tests.
-var landings: int = 0
-
 ## Each ability's look, by its id.
 var _looks: Dictionary[StringName, ClericLook] = {}
 ## The augment (or, for one of its own, the ability) of each of the four abilities' effects.
@@ -59,14 +56,21 @@ var _landings: Array[SimEvent] = []
 var _landing_effects: Array[AbilityEffect] = []
 ## The fighters the waiting landings named, the first [member _reach_count], as told: each one's
 ## id, the index of the landing, and 1 if it was a blow or heal on the user's shot's target as
-## it lands.
+## it lands; and where its feet and middle stood when told (a fighter the landing kills is
+## marked dead before its look draws).
 var _reach_ids := PackedInt32Array()
 var _reach_of := PackedInt32Array()
 var _reach_due := PackedByteArray()
+var _reach_feet := PackedVector2Array()
+var _reach_middle := PackedVector2Array()
 var _reach_count: int = 0
-## The fighters the landings reached, once the shots are told from them: each id, the landings'
-## in order ([method reached]).
+## The fighters the landings reached, once the shots are told from them, the first
+## [member _reached_count]: each id and its place as told, the landings' in order
+## ([method reached], [method reached_at]).
 var _reached := PackedInt32Array()
+var _reached_feet := PackedVector2Array()
+var _reached_middle := PackedVector2Array()
+var _reached_count: int = 0
 ## The fighters that died in this sync, and the tick each did.
 var _died: Dictionary[int, int] = {}
 var _waiting: int = 0
@@ -217,6 +221,12 @@ func shape_of(act: Act) -> RefCounted:
 ## ClericLook.landed] gives where its fighters begin and how many there are).
 func reached(index: int) -> int:
 	return _reached[index]
+
+
+## Where the [param index]th fighter the landing being handed in reached stood as the landing
+## was told: its feet, or with [param middle] where a blow strikes it.
+func reached_at(index: int, middle: bool = false) -> Vector2:
+	return _reached_middle[index] if middle else _reached_feet[index]
 
 
 ## The height of fighter [param id]'s picture, read once a fight; 0 when it is not shown.
@@ -455,10 +465,15 @@ func _reach(event: SimEvent) -> void:
 		_reach_ids.append(event.target_id)
 		_reach_of.append(_open)
 		_reach_due.append(1 if shot else 0)
+		_reach_feet.append(Vector2.ZERO)
+		_reach_middle.append(Vector2.ZERO)
 	else:
 		_reach_ids[_reach_count] = event.target_id
 		_reach_of[_reach_count] = _open
 		_reach_due[_reach_count] = 1 if shot else 0
+	var sprite: CharacterSprite = _world.character(event.target_id)
+	_reach_feet[_reach_count] = sprite.position if sprite != null else Vector2(0.0, _floor())
+	_reach_middle[_reach_count] = middle_of(event.target_id)
 	_reach_count += 1
 
 
@@ -484,24 +499,35 @@ func _settle() -> void:
 			if _reach_due[k] == 1 and _landings[_reach_of[k]].source_id == source:
 				_reach_due[k] = 0
 	for i: int in _waiting:
-		var first: int = _reached.size()
+		var first: int = _reached_count
 		for k: int in _reach_count:
 			if _reach_of[k] != i or _reach_due[k] == 2:
 				continue
 			var id: int = _reach_ids[k]
 			var seen: bool = false
-			for m: int in range(first, _reached.size()):
+			for m: int in range(first, _reached_count):
 				seen = seen or _reached[m] == id
 			if not seen:
-				_reached.append(id)
-		var count: int = _reached.size() - first
+				_note_reached(k)
+		var count: int = _reached_count - first
 		if count > 0:
 			var landing: SimEvent = _landings[i]
 			var effect: AbilityEffect = _landing_effects[i]
 			var look: ClericLook = _looks[landing.ability_id]
 			look.landed(landing, effect, _augment_of(effect), first, count)
-			landings += 1
 	_drop_landings()
+
+
+## Notes the fighter of told event [param k] as reached, writing into the lists kept for it.
+func _note_reached(k: int) -> void:
+	if _reached_count == _reached.size():
+		_reached.append(0)
+		_reached_feet.append(Vector2.ZERO)
+		_reached_middle.append(Vector2.ZERO)
+	_reached[_reached_count] = _reach_ids[k]
+	_reached_feet[_reached_count] = _reach_feet[k]
+	_reached_middle[_reached_count] = _reach_middle[k]
+	_reached_count += 1
 
 
 ## True when fighter [param id] is a hero of the Cleric's class.
@@ -516,7 +542,7 @@ func _drop_landings() -> void:
 	_waiting = 0
 	_open = -1
 	_reach_count = 0
-	_reached.resize(0)
+	_reached_count = 0
 	_died.clear()
 
 
