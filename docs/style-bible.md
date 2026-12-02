@@ -366,7 +366,9 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
   it: a hero's class colour, a monster's `<area>_light`; never the master palette's `cyan`, `blue` or
   `navy`. It wears by steps, never by opacity: with more than two thirds of the shield left it is whole,
   with one `white` pixel running along it once every 2 s; above a third it is dashed (3 on, 2 off);
-  below, dotted (1 on, 3 off) in the wearer's `_dim`. A shield used up breaks into six 2 px motes of its
+  below, dotted (1 on, 3 off) in the same colour: a `_dim` cannot be seen on a cave's wall, so the
+  dots alone say it is thin. A shield used up (its end straight after the blow that emptied it)
+  breaks into six 2 px motes of its
   colour thrown outward from along the arc, shrinking away in 0.3 s (the ability effects' budget); one
   that times out simply goes. Each arc's shape is worked out once per body size and drawn as one
   picture tinted to its colour.

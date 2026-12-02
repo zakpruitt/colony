@@ -220,10 +220,12 @@ func test_r2_in_its_own_light() -> void:
 
 func test_r3_it_wears_away() -> void:
 	var light: Color = Deepglow.of_class(&"knight").colour
-	var dim: Color = Deepglow.of_class(&"knight").dim
 	_shield(KNIGHT)
 	await _let_draw()
+	var full: float = _marks().book.find(KNIGHT, AbilityEffect.Status.SHIELDED).full
+	assert_eq(fmod(full, 3.0), 0.0, "a shield in thirds, so its steps can be met exactly")
 	var arc: Array[Vector2i] = _arc_points(KNIGHT)
+	_check_pictures(_body_box(KNIGHT).size)
 	# Whole: every pixel of the arc, one of them white, the white one moving along it.
 	var glints: Dictionary[Vector2i, bool] = {}
 	for frame: int in 120:
@@ -244,14 +246,44 @@ func test_r3_it_wears_away() -> void:
 		glints.size(), floori(arc.size() / 3.0), "the glint runs along the arc over two seconds"
 	)
 	await _check_step(KNIGHT, 0.7, 0)
-	await _check_step(KNIGHT, 0.6, 1)
+	await _check_step(KNIGHT, 2.0 / 3.0, 1)  # more than two thirds is whole; two thirds is not
+	await _check_step(KNIGHT, 0.5, 1)
 	await _let_draw()
 	_check_gaps(arc, 2, 3, light, "worn")
 	await _check_step(KNIGHT, 0.4, 1)
-	await _check_step(KNIGHT, 0.3, 2)
+	await _check_step(KNIGHT, 1.0 / 3.0, 2)  # more than a third is worn; a third is thin
 	await _check_step(KNIGHT, 0.2, 2)
 	await _let_draw()
-	_check_gaps(arc, 3, 1, dim, "thin")
+	_check_gaps(arc, 3, 1, light, "thin, in the same colour")
+
+
+## Checks that the picture drawn for each step of a ward over a body [param size] big holds
+## exactly the pixels of that step's runs, all white (tinted as it is drawn).
+func _check_pictures(size: Vector2i) -> void:
+	var ward: WardArc = WardArc.of(size)
+	for step: int in WardArc.Step.size():
+		var wanted: Dictionary[Vector2i, bool] = {}
+		for run: Rect2 in ward.runs(step):
+			for y: int in range(int(run.position.y), int(run.end.y)):
+				for x: int in range(int(run.position.x), int(run.end.x)):
+					wanted[Vector2i(x, y)] = true
+		var picture: Image = ward.texture(step).get_image()
+		assert_not_null(picture, "step %d: its picture can be read" % step)
+		if picture == null:
+			continue
+		var found: int = 0
+		var stray: int = 0
+		for y: int in picture.get_height():
+			for x: int in picture.get_width():
+				var colour: Color = picture.get_pixel(x, y)
+				if colour.a < 0.5:
+					continue
+				if wanted.has(Vector2i(x, y)) and colour.is_equal_approx(Color.WHITE):
+					found += 1
+				else:
+					stray += 1
+		assert_eq(found, wanted.size(), "step %d: every pixel of its runs in its picture" % step)
+		assert_eq(stray, 0, "step %d: nothing else in its picture" % step)
 
 
 ## A blow leaving [param left] of fighter [param id]'s shield, which then shows as [param step].
@@ -325,6 +357,33 @@ func test_r4_it_breaks() -> void:
 		SimEvent.Kind.STATUS_ENDED, KNIGHT, AbilityEffect.Status.SHIELDED, 0, false, _sim.tick + 5
 	)
 	assert_eq(_motes().size(), 0, "a shield timed out throws none")
+
+	# A blow that uses it up, however much the book thought was left, then its end: a break.
+	_shield(KNIGHT)
+	await _let_draw()
+	_hear_ward(SimEvent.Kind.MISSED, KNIGHT, -1, 1, true)
+	assert_gt(_marks().shield_left(KNIGHT), 0.5, "the book thinks most of it is left")
+	_hear_ward(SimEvent.Kind.STATUS_ENDED, KNIGHT, AbilityEffect.Status.SHIELDED)
+	assert_eq(_motes().size(), StatusMarks.BREAK_MOTES, "the end straight after the blow breaks it")
+	_fx.advance(0.31)
+	assert_eq(_motes().size(), 0, "and they go")
+
+	# A shield of unknown strength that times out after a partial block simply goes.
+	var unknown := SimEvent.new(SimEvent.Kind.STATUS_BEGAN, _sim.tick, KNIGHT, KNIGHT, LONG)
+	unknown.status = AbilityEffect.Status.SHIELDED
+	_world.sim_event.emit(unknown)
+	await _let_draw()
+	_hear_ward(SimEvent.Kind.MISSED, KNIGHT, -1, 3, true)
+	_hear_ward(
+		SimEvent.Kind.STATUS_ENDED, KNIGHT, AbilityEffect.Status.SHIELDED, 0, false, _sim.tick + 5
+	)
+	assert_eq(_motes().size(), 0, "unknown strength, timed out later: none")
+	_world.sim_event.emit(unknown)
+	await _let_draw()
+	_hear_ward(SimEvent.Kind.MISSED, KNIGHT, -1, 3, true)
+	_hear_ward(SimEvent.Kind.HIT, KNIGHT, -1, 2)
+	_hear_ward(SimEvent.Kind.STATUS_ENDED, KNIGHT, AbilityEffect.Status.SHIELDED)
+	assert_eq(_motes().size(), 0, "unknown strength, an end not straight after the blow: none")
 
 	# A stale shield's end throws none.
 	var old: int = _sim.tick - 900

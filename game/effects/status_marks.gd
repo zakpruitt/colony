@@ -9,7 +9,7 @@ extends Node2D
 ## - taunting, marked, mighty, weakened, hasted, slowed: their marks in a row over the head (a
 ##   red "!", a target, a bright or a broken sword, an arrow up or down);
 ## - shielded: a thin dome over the body in the wearer's own light ([WardArc]), whole with a
-##   glint running along it, then dashed, then dotted and dim as the shield is used, by what the
+##   glint running along it, then dashed, then dotted as the shield is used, by what the
 ##   flagged MISSED events say it absorbed; a shield used up breaks into motes, one that times out
 ##   simply goes;
 ## - burning, bleeding, chilled: the sprite washed orange, red or pale blue, with small motes of
@@ -73,9 +73,8 @@ class Ward:
 	extends RefCounted
 	var arc: WardArc
 	var size: Vector2i
-	## The wearer's light, and its dim (a hero's class, a monster's area: [HitColours]).
+	## The wearer's light (a hero's class, a monster's area: [HitColours]).
 	var light: Color
-	var dim: Color
 
 
 var book: StatusBook
@@ -99,8 +98,9 @@ var _looked: Dictionary[int, bool] = {}
 var _drawn: Dictionary[int, Array] = {}
 ## Per shielded fighter drawn: its ward's shape and colours.
 var _wards: Dictionary[int, Ward] = {}
-## Per fighter: the tick a blow left its shield with nothing, so its end that tick is a break.
-var _spent: Dictionary[int, int] = {}
+## The event heard last: a shield's end straight after a blow its shield took, on that fighter
+## and in that tick, is the battle using it up ([method Battle.deal] records them so).
+var _last_heard: SimEvent
 var _white: Color = Deepglow.colour(&"white")
 ## Per fighter drawn: its sprite's instance id and its body relative to its feet, so a frame does
 ## not search the sprite's parts again (a sprite's sheet and hover do not change).
@@ -247,8 +247,7 @@ func _draw_ward(id: int, body: Rect2) -> void:
 	var ward: Ward = _ward_of(id, body.size)
 	var step: int = _shield_step(id)
 	var corner: Vector2 = body.position.round() - WARD_CORNER
-	var colour: Color = ward.dim if step == WardArc.Step.THIN else ward.light
-	draw_texture(ward.arc.texture(step), corner, colour)
+	draw_texture(ward.arc.texture(step), corner, ward.light)
 	var glint := Rect2()
 	if step == WardArc.Step.WHOLE:
 		var share: float = fposmod(_time / GLINT_SECONDS + id * 0.37, 1.0)
@@ -256,7 +255,7 @@ func _draw_ward(id: int, body: Rect2) -> void:
 		draw_rect(glint, _white)
 	if recording:
 		for run: Rect2 in ward.arc.runs(step):
-			_record(Rect2(corner + run.position, run.size), colour)
+			_record(Rect2(corner + run.position, run.size), ward.light)
 		if glint.has_area():
 			_record(glint, _white)
 	_note(id, WARD_WORDS[step])
@@ -272,7 +271,6 @@ func _ward_of(id: int, size: Vector2) -> Ward:
 		var kit: HitColours.Kit = hit_colours.of(id)
 		colour_asks += 1
 		ward.light = kit.colour
-		ward.dim = kit.dim
 		_wards[id] = ward
 	if ward.arc == null or ward.size != box:
 		ward.size = box
@@ -281,19 +279,14 @@ func _ward_of(id: int, size: Vector2) -> Ward:
 
 
 func _on_sim_event(event: SimEvent) -> void:
+	var before: SimEvent = _last_heard
+	_last_heard = event
 	match event.kind:
-		SimEvent.Kind.MISSED:
-			var shield: ShownStatus = book.find(event.target_id, AbilityEffect.Status.SHIELDED)
-			# A shield of unknown strength (below 0) counts as spent too: an end that tick tells.
-			if event.flag and shield != null and shield.amount < 0.5:
-				_spent[event.target_id] = event.tick
 		SimEvent.Kind.STATUS_ENDED:
 			if event.status != AbilityEffect.Status.SHIELDED:
 				return
-			var spent_on: int = _spent.get(event.target_id, -1)
-			if spent_on == event.tick:
+			if _used_up(before, event):
 				_break(event)
-			_spent.erase(event.target_id)
 			_wards.erase(event.target_id)
 		SimEvent.Kind.ENCOUNTER_ENDED, SimEvent.Kind.PARTY_WIPED, SimEvent.Kind.AREA_CHANGED:
 			_forget()
@@ -301,8 +294,19 @@ func _on_sim_event(event: SimEvent) -> void:
 			_forget()
 
 
+## True when shield end [param ended] comes straight after [param blow], a blow its shield took
+## on the same fighter in the same tick: the shield was used up, not timed out.
+static func _used_up(blow: SimEvent, ended: SimEvent) -> bool:
+	return (
+		blow != null
+		and blow.kind == SimEvent.Kind.MISSED
+		and blow.flag
+		and blow.target_id == ended.target_id
+		and blow.tick == ended.tick
+	)
+
+
 func _forget() -> void:
-	_spent.clear()
 	_wards.clear()
 	_sprite_ids.clear()
 	_bodies.clear()
