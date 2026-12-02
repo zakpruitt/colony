@@ -1,9 +1,9 @@
 # 158 — The Cleric's abilities, drawn
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 143, 151, 153
-- **Pull request:** —
+- **Pull request:** [#158](https://github.com/zakpruitt/colony/pull/158)
 
 ## Intent
 
