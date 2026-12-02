@@ -1,0 +1,193 @@
+class_name TinkerSentry
+extends TinkerLook
+## Sentry. At the use a small turret (a dark box with a lit eye, two feet and a barrel) is tossed
+## down on the floor [constant AHEAD] pixels in front of the Tinker, and four corner brackets close
+## round the target and stay with it ("turret"). At each of its landings a short hot streak
+## crosses from the barrel to the target, the barrel kicks back a pixel, the brackets flash white
+## and a casing (one dim pixel) is thrown up behind the turret and falls. The turret stands until
+## the last landing the Tinker holds for it has been seen, or goes with the target if it dies.
+##
+## Long Belt's five more landings fire the same. Twin Barrels puts a second barrel on the turret
+## and a second streak at each of its landings, to the fighter it struck. Tracer's shot is a
+## longer white streak that leaves a dim line a moment. Last Round opens a square burst across its
+## radius round the target at its landing. Suppress shows through the status marks.
+##
+## The turret waits on the fight; a streak begun and a burst play out.
+
+
+## What a turret keeps: where it stands, whether it has a second barrel, and the act's age at its
+## last shot, Twin Barrels' and Tracer's (-INF for none), and its shots so far.
+class Turret:
+	extends TinkerLook.Kept
+	var spot: Vector2 = Vector2.ZERO
+	var hand: Vector2 = Vector2.ZERO
+	var twin: bool = false
+	var shot: float = -INF
+	var shots: int = 0
+	var twin_shot: float = -INF
+	var twin_to: int = -1
+	var traced: float = -INF
+
+
+const ID: StringName = &"sentry"
+## Pixels in front of the Tinker's feet the turret stands; seconds it is in the air, and pixels it
+## rises on the way.
+const AHEAD: float = 14.0
+const TOSS: float = 0.2
+const TOSS_HIGH: float = 10.0
+## Seconds the brackets take to close, and the pixels they start out; their arms' pixels, and
+## the pixels from a fighter's middle to their sides.
+const CLOSE: float = 0.2
+const CLOSE_FROM: float = 8.0
+const ARM: int = 3
+const BRACKET_WIDE: int = 9
+## A shot: the seconds its streak takes to cross, its life, the seconds the barrel is kicked back
+## and the brackets white.
+const CROSS: float = 0.05
+const STREAK: float = 0.1
+const KICK: float = 0.07
+const LIT: float = 0.1
+## A casing: its speeds (pixels a second) back and up, its fall, bounce and life.
+const CASING_BACK: Vector2 = Vector2(24, 54)
+const CASING_UP: Vector2 = Vector2(60, 90)
+const CASING_FALL: float = 420.0
+const CASING_BOUNCE: float = 0.4
+const CASING_LIFE: float = 0.6
+## Tracer: the seconds its streak is white, the pixels it runs past the target, and the seconds
+## its dim line stays.
+const TRACE_WHITE: float = 0.1
+const TRACE_LONGER: float = 10.0
+const TRACE_LINE: float = 0.4
+## Ones and zeros of Last Round's burst.
+const BITS: int = 10
+## Tiles: the least reach a burst is drawn across.
+const NEAR_TILE: float = 0.5
+
+
+func used(event: SimEvent, ability: AbilityDef) -> void:
+	if drawer.world().character(event.target_id) == null:
+		return
+	var act: ClassDrawer.Act = drawer.begin(&"turret", event, INF)
+	act.end_tick = TinkerLook.last_of(ability, event.tick) + PAST_LAST
+	var turret := Turret.new()
+	turret.spot = Vector2(roundf(act.from.x + act.facing * AHEAD), drawer.floor_row() - 1.0)
+	turret.hand = TinkerDrawer.on_figure(act.from, TinkerDrawer.HAND, act.facing)
+	turret.twin = TinkerLook.held(ability, &"twin_barrels") != null
+	drawer.keep(act, turret)
+
+
+func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName, reached: int) -> void:
+	var act: ClassDrawer.Act = drawer.find(&"turret", event.source_id, ID)
+	var turret: Turret = drawer.shape_of(act) as Turret if act != null else null
+	if augment == &"last_round":
+		var centre: Vector2 = drawer.middle_of(reached)
+		var half: float = maxf(event.radius, NEAR_TILE) * World.TILE
+		open_square(burst_at(event, centre), centre, half, BITS)
+	if turret == null:
+		return
+	match augment:
+		ID, &"long_belt":
+			turret.shot = act.age
+			turret.shots += 1
+			turret.busy = maxf(turret.busy, act.age + STREAK)
+			_casing(act, turret)
+		&"twin_barrels":
+			turret.twin_shot = act.age
+			turret.twin_to = reached
+			turret.busy = maxf(turret.busy, act.age + STREAK)
+		&"tracer":
+			turret.traced = act.age
+			turret.busy = maxf(turret.busy, act.age + TRACE_WHITE)
+	seen_last(act, event)
+
+
+func tick(act: ClassDrawer.Act, _delta: float) -> void:
+	if act.look == &"turret" and act.end_tick >= 0 and not drawer.standing(act.target):
+		var turret: Turret = drawer.shape_of(act) as Turret
+		act.end_tick = -1
+		act.life = maxf(act.age, turret.busy if turret != null else -INF)
+
+
+func draw(act: ClassDrawer.Act) -> void:
+	if act.look != &"turret":
+		super(act)
+		return
+	var turret: Turret = drawer.shape_of(act) as Turret
+	if turret == null:
+		return
+	var f: float = act.facing
+	var spot: Vector2 = turret.spot
+	if act.age < TOSS:
+		var share: float = act.age / TOSS
+		spot = (
+			turret.hand.lerp(turret.spot, share)
+			- Vector2(0.0, TOSS_HIGH * 4.0 * share * (1.0 - share))
+		)
+	var x: int = roundi(spot.x)
+	var y: int = roundi(spot.y)
+	var kicked: int = 1 if act.age - turret.shot < KICK else 0
+	var dim: Color = tone().dim
+	drawer.px_rect(_span(x, -2, 5, f, y - 4, 3), dim)
+	drawer.px_rect(_span(x, -3, 1, f, y, 1), dim)
+	drawer.px_rect(_span(x, -2, 1, f, y - 1, 1), dim)
+	drawer.px_rect(_span(x, 2, 1, f, y - 1, 1), dim)
+	drawer.px_rect(_span(x, 3, 1, f, y, 1), dim)
+	var eye: Color = tone().hot if int(act.age * 3.0) % 4 != 3 else tone().colour
+	drawer.px_rect(_span(x, 0, 1, f, y - 3, 1), eye)
+	drawer.px_rect(_span(x, 3 - kicked, 3, f, y - 4, 1), tone().colour)
+	var muzzle := Vector2(x + f * (6 - kicked), y - 4)
+	var second := Vector2(x + f * 6, y - 2)
+	if turret.twin:
+		drawer.px_rect(_span(x, 3, 3, f, y - 2, 1), tone().colour)
+	if act.age < TOSS or not drawer.standing(act.target):
+		return
+	var middle: Vector2 = drawer.middle_of(act.target)
+	_draw_brackets(act, turret)
+	var shot: float = act.age - turret.shot
+	if shot < STREAK:
+		var end: Vector2 = middle + Vector2(0.0, (turret.shots % 3 - 1) * 2.0)
+		_streak(muzzle, end, shot, tone().hot)
+	var twin: float = act.age - turret.twin_shot
+	if twin < STREAK and drawer.standing(turret.twin_to):
+		_streak(second, drawer.middle_of(turret.twin_to), twin, tone().hot)
+	var traced: float = act.age - turret.traced
+	if traced < TRACE_WHITE:
+		var past: Vector2 = middle + (middle - muzzle).normalized() * TRACE_LONGER
+		TinkerPaint.line(drawer, muzzle, past, Color.WHITE)
+	elif traced < TRACE_LINE:
+		TinkerPaint.line(drawer, muzzle, middle, tone().dim)
+
+
+## Four corner brackets round the target's picture, closing in as the turret lands, white just
+## after a shot.
+func _draw_brackets(act: ClassDrawer.Act, turret: Turret) -> void:
+	var out: int = roundi(CLOSE_FROM * (1.0 - clampf((act.age - TOSS) / CLOSE, 0.0, 1.0)))
+	var lit: bool = act.age - turret.shot < LIT or act.age - turret.twin_shot < LIT
+	var box: Rect2i = drawer.box_of(act.target, BRACKET_WIDE).grow(out)
+	TinkerPaint.outline(drawer, box, Color.WHITE if lit else tone().colour, ARM)
+
+
+## A streak [param age] seconds into its crossing from [param from] to [param to].
+func _streak(from: Vector2, to: Vector2, age: float, colour: Color) -> void:
+	var head: float = age / CROSS
+	var tail: float = (age - (STREAK - CROSS)) / CROSS
+	TinkerPaint.part(drawer, from, to, tail, head, colour)
+
+
+## A casing thrown up from behind the turret's box, falling.
+func _casing(act: ClassDrawer.Act, turret: Turret) -> void:
+	var rng: RandomNumberGenerator = drawer.rng()
+	var at: Vector2 = turret.spot + Vector2(-act.facing, -5.0)
+	var velocity := Vector2(
+		-act.facing * rng.randf_range(CASING_BACK.x, CASING_BACK.y),
+		-rng.randf_range(CASING_UP.x, CASING_UP.y)
+	)
+	drawer.spark(at, velocity, tone().dim, CASING_LIFE, CASING_FALL, CASING_BOUNCE)
+
+
+## A rectangle [param tall] rows from row [param y], [param long] pixels from [param from] pixels
+## out from [param x] toward [param facing].
+static func _span(x: int, from: int, long: int, facing: float, y: int, tall: int) -> Rect2i:
+	if facing >= 0.0:
+		return Rect2i(x + from, y, long, tall)
+	return Rect2i(x - from - long + 1, y, long, tall)
