@@ -1,9 +1,9 @@
 # 153 — The Mage's abilities, drawn
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 143, 146, 147, 151
-- **Pull request:** —
+- **Pull request:** [#156](https://github.com/zakpruitt/colony/pull/156)
 
 ## Intent
 
