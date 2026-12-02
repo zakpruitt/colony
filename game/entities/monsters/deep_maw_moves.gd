@@ -59,6 +59,9 @@ const SPARKS_FROM: Vector2 = Vector2(22.0, -24.0)
 static var _arc: PackedFloat32Array = []
 static var _disc: PackedVector2Array = []
 static var _strand_rows: PackedVector2Array = []
+## The sheet's pivot, read once: a pixel of the body (which has no pivot or turn of its own)
+## stands where the figure's transform puts it from here.
+static var _pivot: Vector2 = -Vector2.ONE
 
 var _rng: RandomNumberGenerator
 ## The game's clock when its last blow landed, and where its wave runs from; none before the first.
@@ -163,6 +166,11 @@ func _draw_lure(body: MonsterBody, canvas: CanvasItem) -> void:
 ## Between the teeth of the frame showing: a dim dotted strand from the upper fangs to the
 ## lower at each depth, with a pale bead running down it.
 func _draw_teeth_strands(body: MonsterBody, canvas: CanvasItem) -> void:
+	if _pivot.x < 0.0:
+		_pivot = Vector2(
+			PixelSheet.load_sheet(CharacterSprite.MONSTERS_DIR + "/deep_maw.png").pivot
+		)
+	var form: Transform2D = body.figure()
 	for i: int in STRAND_DEPTHS.size():
 		var rows: Vector2 = _strand_rows[body.frame * STRAND_DEPTHS.size() + i]
 		if rows.x > rows.y:
@@ -170,9 +178,15 @@ func _draw_teeth_strands(body: MonsterBody, canvas: CanvasItem) -> void:
 		var column: int = CORNER_X + STRAND_DEPTHS[i]
 		for y: int in range(int(rows.x), int(rows.y) + 1):
 			if (y + i) % 2 == 0:
-				dot(canvas, body.at_pixel(&"body", Vector2i(column, y)), body.light.dim)
+				dot(canvas, _on_body(form, Vector2i(column, y)), body.light.dim)
 		var bead: int = roundi(lerpf(rows.x, rows.y, fposmod(body.t * 0.5 + i * 0.37, 1.0)))
-		dot(canvas, body.at_pixel(&"body", Vector2i(column, bead)), body.light.colour)
+		dot(canvas, _on_body(form, Vector2i(column, bead)), body.light.colour)
+
+
+## Body pixel [param pixel] where the figure's transform [param form] puts it: what
+## [method MonsterBody.at_pixel] gives for the body, with the transform taken once.
+static func _on_body(form: Transform2D, pixel: Vector2i) -> Vector2:
+	return (form * (Vector2(pixel) + Vector2(0.5, 0.5) - _pivot)).floor()
 
 
 ## A strand hanging from [param top]: it stretches, thins past seven tenths of its run, and lets go.

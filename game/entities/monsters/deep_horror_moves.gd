@@ -52,12 +52,17 @@ const RAY_SPEED: float = 60.0
 const RAY_LIFE: float = 0.35
 
 ## Every place a ring about its middle can hold, nearest first, with its distance and whether it
-## is lit once the ring is dashed; and the big eye's disc, its pupil's: worked out once.
+## is lit once the ring is dashed; and the big eye's disc, its hot middle and its pupil, each as
+## rows (first column, row, width): worked out once.
 static var _ring_at: PackedVector2Array = []
 static var _ring_far: PackedFloat32Array = []
 static var _ring_dash: PackedByteArray = []
-static var _eye_at: PackedVector2Array = []
-static var _pupil_at: PackedVector2Array = []
+static var _eye_rows: PackedVector3Array = []
+static var _hot_rows: PackedVector3Array = []
+static var _pupil_rows: PackedVector3Array = []
+## The sheet's pivot, read once: a pixel of the body (which has no pivot of its own) stands where
+## the figure's transform puts it from here.
+static var _pivot: Vector2 = -Vector2.ONE
 
 var _rng: RandomNumberGenerator
 ## The game's clock when its last blow landed, and its posed feet then; none before the first.
@@ -130,16 +135,19 @@ func landed(body: MonsterBody) -> void:
 func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	var light: DeepglowTone = body.light
 	var t: float = body.t
-	_draw_eye(body, canvas)
+	if _pivot.x < 0.0:
+		_pivot = Vector2(
+			PixelSheet.load_sheet(CharacterSprite.MONSTERS_DIR + "/deep_horror.png").pivot
+		)
+	var form: Transform2D = body.figure()
+	_draw_eye(body, canvas, _on_body(form, EYE))
 	for i: int in SMALL_EYES.size():
 		if _eye_open(i, t):
-			var at: Vector2 = body.at_pixel(&"body", SMALL_EYES[i])
-			dot(canvas, at, light.hot)
-			dot(canvas, at + Vector2(-1.0, 0.0), light.colour)
+			var at: Vector2 = _on_body(form, SMALL_EYES[i])
+			_row(canvas, at + Vector2(-1.0, 0.0), 1, light.colour)
+			_row(canvas, at, 1, light.hot)
 	if _open < 0.4:
-		_draw_strand(
-			canvas, body.at_pixel(&"body", MOUTH), t, MOUTH_RATE, MOUTH_SEED, MOUTH_MOST, light
-		)
+		_draw_strand(canvas, _on_body(form, MOUTH), t, MOUTH_RATE, MOUTH_SEED, MOUTH_MOST, light)
 	for i: int in DRIPS.size():
 		var tip: Vector2 = body.at_pixel(DRIPS[i], DRIP_AT[i])
 		_draw_strand(canvas, tip, t, DRIP_RATES[i], DRIP_SEEDS[i], DRIP_MOST, light)
@@ -171,22 +179,40 @@ func _eye_open(index: int, t: float) -> bool:
 
 ## The big eye: a pale disc, hot within as it brightens, a black pupil looking left and right
 ## and a glint.
-func _draw_eye(body: MonsterBody, canvas: CanvasItem) -> void:
-	if _eye_at.is_empty():
-		_eye_at = _disc(EYE_RADIUS)
-		_pupil_at = _disc(PUPIL_RADIUS)
+func _draw_eye(body: MonsterBody, canvas: CanvasItem, middle: Vector2) -> void:
+	if _eye_rows.is_empty():
+		_eye_rows = _disc(EYE_RADIUS)
+		_hot_rows = _disc(EYE_HOT_RADIUS)
+		_pupil_rows = _disc(PUPIL_RADIUS)
 	var light: DeepglowTone = body.light
-	var middle: Vector2 = body.at_pixel(&"body", EYE)
-	var hot_within: float = EYE_HOT_RADIUS * EYE_HOT_RADIUS if _open > 0.5 else -1.0
-	for offset: Vector2 in _eye_at:
-		var hot: bool = offset.length_squared() <= hot_within
-		dot(canvas, middle + offset, light.hot if hot else light.colour)
+	_rows(canvas, middle, _eye_rows, light.colour)
+	if _open > 0.5:
+		_rows(canvas, middle, _hot_rows, light.hot)
 	var look: float = roundf(sin(body.t * 0.8) * 1.2)
-	var pupil: Vector2 = middle + Vector2(1.0 - look, 0.0)
-	var fill: Color = Deepglow.colour(&"fill")
-	for offset: Vector2 in _pupil_at:
-		dot(canvas, pupil + offset, fill)
-	dot(canvas, middle + Vector2(2.0 - look, -1.0), light.hot)
+	_rows(canvas, middle + Vector2(1.0 - look, 0.0), _pupil_rows, Deepglow.colour(&"fill"))
+	_row(canvas, middle + Vector2(2.0 - look, -1.0), 1, light.hot)
+
+
+## [param rows] (first column, row, width) about [param middle] in [param colour].
+func _rows(canvas: CanvasItem, middle: Vector2, rows: PackedVector3Array, colour: Color) -> void:
+	for row: Vector3 in rows:
+		_row(canvas, middle + Vector2(row.x, row.y), int(row.z), colour)
+
+
+## A row of [param wide] pixels from [param at] in [param colour], drawn as one.
+func _row(canvas: CanvasItem, at: Vector2, wide: int, colour: Color) -> void:
+	if canvas != null:
+		canvas.draw_rect(Rect2(at.floor(), Vector2(wide, 1)), colour)
+	if recording:
+		for x: int in wide:
+			drawn.append(colour)
+			drawn_at.append(at.floor() + Vector2(x, 0.0))
+
+
+## Body pixel [param pixel] where the figure's transform [param form] puts it: what
+## [method MonsterBody.at_pixel] gives for the body, worked out with the transform taken once.
+static func _on_body(form: Transform2D, pixel: Vector2i) -> Vector2:
+	return (form * (Vector2(pixel) + Vector2(0.5, 0.5) - _pivot)).floor()
 
 
 ## A strand hanging from [param top]: it stretches, thins past seven tenths of its run, and lets go.
@@ -239,14 +265,19 @@ func _draw_halo(canvas: CanvasItem, middle: Vector2, share: float, colour: Color
 			dot(canvas, middle.round() + _ring_at[i], colour)
 
 
-## The places in a disc of [param radius] about its middle.
-static func _disc(radius: float) -> PackedVector2Array:
-	var found: PackedVector2Array = []
+## The rows (first column, row, width) of a disc of [param radius] about its middle.
+static func _disc(radius: float) -> PackedVector3Array:
+	var found: PackedVector3Array = []
 	var reach: int = ceili(radius)
 	for y: int in range(-reach, reach + 1):
+		var first: int = reach + 1
+		var last: int = -reach - 1
 		for x: int in range(-reach, reach + 1):
 			if x * x + y * y <= radius * radius + 0.3:
-				found.append(Vector2(x, y))
+				first = mini(first, x)
+				last = maxi(last, x)
+		if first <= last:
+			found.append(Vector3(first, y, last - first + 1))
 	return found
 
 
