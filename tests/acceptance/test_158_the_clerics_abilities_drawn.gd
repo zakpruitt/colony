@@ -65,10 +65,10 @@ func _battle_with(augments: Array[StringName]) -> void:
 			fighter.abilities = []
 	_frame(0)
 	_frame(1)
-	_hush()
+	_quiet_cleric()
 	for i: int in 90:  # a use already begun comes and goes, its later landings too
 		_frame(1)
-		_hush()  # a use resets its cooldown
+		_quiet_cleric()  # a use resets its cooldown
 	_cd().clear()
 	_heard.clear()
 	if not _world.sim_event.is_connected(_overhear):
@@ -88,7 +88,7 @@ func _gilt() -> DeepglowTone:
 
 
 ## The Cleric uses none of its four abilities from now on.
-func _hush() -> void:
+func _quiet_cleric() -> void:
 	var fighter: Combatant = _sim.expedition.battle.combatant(_cleric)
 	for id: StringName in FOUR:
 		fighter.action_ready_tick[id] = _sim.expedition.battle.tick + 100_000
@@ -126,7 +126,7 @@ func _hurt_one() -> int:
 ## Lets the Cleric's [param ability] be used now. Returns the tick it was let.
 func _let(ability: StringName) -> int:
 	var fighter: Combatant = _sim.expedition.battle.combatant(_cleric)
-	_hush()
+	_quiet_cleric()
 	fighter.action_ready_tick[ability] = _sim.expedition.battle.tick
 	return _sim.tick
 
@@ -141,7 +141,7 @@ func _cast(ability: StringName) -> SimEvent:
 		for k: int in range(from, _heard.size()):
 			var event: SimEvent = _heard[k]
 			if event.kind == SimEvent.Kind.ABILITY_USED and event.ability_id == ability:
-				_hush()
+				_quiet_cleric()
 				return event
 		for f: int in FRAMES_A_TICK - 1:
 			_frame(0)
