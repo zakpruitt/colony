@@ -1,9 +1,9 @@
 # 157 — The Old Crypt's monsters
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 144, 148, 150, 154
-- **Pull request:** —
+- **Pull request:** [#159](https://github.com/zakpruitt/colony/pull/159)
 
 ## Intent
 
