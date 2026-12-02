@@ -131,6 +131,15 @@ The picture is drawn in two layers, each in its own pixels.
   fallen, hidden or flashing; while `World.catching_up()` every piece is cleared. It asks for a redraw
   only when its pixels or the sprite's place changed. It is no `Sprite2D` and no passing effect: nothing
   a hero's size decides sees it, and it never touches `World.effects_layer` or `World.fx`.
+- **Monsters** are a sheet and a script. A new one is a `MonsterDef` under `data/monsters/`, a Deepglow
+  sheet at `assets/sprites/monsters/<id>.px` (baked) and `game/entities/monsters/<id>_moves.gd`, a class
+  extending `MonsterMoves` that poses a `MonsterBody` from its clocks and draws what is not a part (the
+  style bible's "Monsters in Deepglow"). `CharacterSprite.for_monster` refuses an id with no script, with
+  an error naming it, and the `data` check step fails on a monster in `data/monsters/` without one
+  (`dev.py`'s `unscripted_monsters`). The sprite makes a `MonsterLife` (named `Life`, its `monster`) that
+  keeps the script's clocks, asks it for a pose each frame and places the parts; from the rig a monster
+  takes the hit, the death, the stun, the facing, the looks (flash, tint, glow) and, on the floor, the
+  step's hop. The rig has no body plans: whatever a monster's parts are called, its script moves them.
 - **The UI layer** (`UiRoot`, `game/ui/ui_root.gd`, canvas layer 20) is drawn in *UI pixels*: the largest
   whole UI scale that still leaves at least 960x540 of room (`ui_scale()`, `room()`). 1280x720 gives a scale
   of 1 and 1280x720 of room, 1920x1080 a scale of 2 and 960x540. Everything on it hangs from `UiRoot.frame`,
