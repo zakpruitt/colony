@@ -552,9 +552,12 @@ func _check_seen(main: Main, hero_id: int, id: StringName) -> void:
 		var before: Array[Node2D] = main.world.fx.nodes(LaterEffects.BUDGET)
 		seen["landed"] = false
 		var acts: int = drawer.drawn(id)
+		var landings: int = _landings_drawn(drawer)
 		_frame(main, 1)
 		if seen["landed"] and (_new_burst(main, before) or (taken and drawer.drawn(id) > acts)):
 			seen["later"] = true
+		if seen["landed"] and taken and _landings_drawn(drawer) > landings:
+			seen["later"] = true  # drawn into an act standing already: the Cleric's strip, its disc
 		if taken and seen["used"] and drawer.drawn(id) > acts_at_start:
 			seen["visual"] = true
 		for f: int in FRAMES_PER_TICK - 1:
@@ -579,6 +582,13 @@ func _check_seen(main: Main, hero_id: int, id: StringName) -> void:
 	assert_true(seen["move"], "%s: its hero acted %s" % [id, held.move])
 	if later:
 		assert_true(seen["later"], "%s: a mark or burst for its later landings" % id)
+
+
+## How many later landings [param drawer] has drawn into acts it shows already, where it counts
+## them (the Cleric's, spec 158), or 0.
+static func _landings_drawn(drawer: ClassDrawer) -> int:
+	var cleric: ClericDrawer = drawer as ClericDrawer
+	return cleric.landings if cleric != null else 0
 
 
 ## The reach of the ring [AbilityEffects] draws as [param ability] is used (its first blow on many),

@@ -461,25 +461,22 @@ func test_r4_a_spell_shows_only_on_whom_it_reached() -> void:
 			monsters.append(id)
 	assert_gte(monsters.size(), 2, "enemies to leave one out of")
 	var reached: int = monsters[0]
-	# Not Cinder Cleave nor Eventide Rift: their class drawers draw them (specs 143, 153).
-	var judged := _event(SimEvent.Kind.STATUS_BEGAN, CLERIC, reached, 50, &"judgment")
-	judged.status = AbilityEffect.Status.WEAKENED
-	_tell([_event(SimEvent.Kind.ABILITY_USED, CLERIC, reached, 0, &"judgment"), judged])
-	_only_on(&"holy_beam", reached, [] as Array[int] + monsters.slice(1), "Judgment")
-	_wait(1.2)
-	var mended := _event(SimEvent.Kind.HEALED, CLERIC, KNIGHT, 30, &"mend")
-	_tell([_event(SimEvent.Kind.ABILITY_USED, CLERIC, KNIGHT, 0, &"mend"), mended])
-	_only_on(&"light_column", KNIGHT, [ROGUE, MAGE, CLERIC] as Array[int], "Mend")
+	# Not Cinder Cleave, Eventide Rift, Judgment nor Mend: their class drawers draw them (specs
+	# 143, 153, 158). Big Juju is the Witch Doctor's, whose drawer takes nothing yet.
+	var judged := _event(SimEvent.Kind.STATUS_BEGAN, CLERIC, reached, 50, &"big_juju")
+	judged.status = AbilityEffect.Status.STUNNED
+	_tell([_event(SimEvent.Kind.ABILITY_USED, CLERIC, reached, 0, &"big_juju"), judged])
+	_only_on(&"juju", reached, [] as Array[int] + monsters.slice(1), "Big Juju")
 	# A beam from above starts under the HUD's top band: it never covers the boss bar (R8).
 	_wait(1.2)
 	_tell(
 		[
-			_event(SimEvent.Kind.ABILITY_USED, CLERIC, reached, 0, &"judgment"),
+			_event(SimEvent.Kind.ABILITY_USED, CLERIC, reached, 0, &"big_juju"),
 			_event(SimEvent.Kind.HIT, CLERIC, reached, 40),
 		]
 	)
-	_only_on(&"holy_beam", reached, [] as Array[int] + monsters.slice(1), "Judgment")
-	for particle: FxParticle in _spells().particles(&"holy_beam"):
+	_only_on(&"juju", reached, [] as Array[int] + monsters.slice(1), "Big Juju")
+	for particle: FxParticle in _spells().particles(&"juju"):
 		var box: Rect2 = _on_screen(particle.rect())
 		assert_gt(box.position.y, HudFrame.TOP_BAND, "the beam starts under the boss bar")
 		if particle.shape == FxParticle.Shape.COLUMN:
@@ -871,6 +868,7 @@ func test_r8_still_readable() -> void:
 		for particle: FxParticle in _spells().all_particles():
 			spells += 1
 			boxes[particle] = _on_screen(particle.rect())
+		spells += _world.class_drawers.drawer(&"cleric").acts().size()  # its spells, drawn (158)
 		for shown: Object in boxes:
 			var over: bool = false
 			for bar: Rect2 in bars:

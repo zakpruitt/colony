@@ -14,7 +14,7 @@ const GUARD: StringName = &"ember_guard"
 const WHIRL: StringName = &"whirl_of_coals"
 const CLEAVE: StringName = &"cinder_cleave"
 ## An action no drawer draws, used by the knight for a test.
-const UNDRAWN: StringName = &"judgment"
+const UNDRAWN: StringName = &"big_juju"
 ## The index of each later effect of Skyfall and Whirl of Coals as a hero holding every node has
 ## them: the ability's own, then each augment's adds in order.
 const FLAME_COLUMNS: int = 2
