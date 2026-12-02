@@ -134,7 +134,7 @@ func _step_to_event(kind: SimEvent.Kind, ability: StringName, limit: int = 80) -
 
 ## The Tinker uses [param ability] as soon as it can, once: its ABILITY_USED.
 func _make_use(ability: StringName) -> SimEvent:
-	_ready()
+	_free_to_act()
 	_fighter().action_ready_tick[ability] = _sim.expedition.battle.tick
 	var used: SimEvent = _step_to_event(SimEvent.Kind.ABILITY_USED, ability)
 	_hush()
@@ -143,7 +143,7 @@ func _make_use(ability: StringName) -> SimEvent:
 
 
 ## The Tinker may use an ability now, its swing since the last one or not.
-func _ready() -> void:
+func _free_to_act() -> void:
 	_fighter().ready_tick = _sim.expedition.battle.tick
 	_fighter().swung_since_action = true
 
@@ -331,7 +331,7 @@ func test_r1_the_drawer_takes_all_four() -> void:
 
 
 func test_r2_gadget_lob() -> void:
-	_ready()
+	_free_to_act()
 	_fighter().action_ready_tick[LOB] = _sim.expedition.battle.tick
 	var started: SimEvent = _step_to_event(SimEvent.Kind.ABILITY_STARTED, LOB)
 	_hush()
@@ -649,7 +649,7 @@ func test_r7_scans_augments() -> void:
 	assert_gt(_tally(locked, _about(used.target_id, 30), Color.WHITE), 10, "drawn")
 	for far: float in [1.0, 5.0]:
 		_fight_with([&"wide_scan"])
-		_ready()
+		_free_to_act()
 		_fighter().action_ready_tick[SCAN] = _sim.expedition.battle.tick
 		var started: SimEvent = _step_to_event(SimEvent.Kind.ABILITY_STARTED, SCAN)
 		_hush()
