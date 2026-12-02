@@ -18,14 +18,15 @@ colours, which wears away as the shield is used.
 - **R1. A dome, not a box.** A shielded fighter has a thin arc over it in place of the rectangle: the
   upper half of an ellipse, one pixel thick, as wide as its body plus 3 pixels a side and reaching 3
   pixels over its head, its two ends coming down to the body's middle height. Nothing is drawn below
-  that, and no rectangle anywhere. It follows the fighter as it moves, lunges and hovers.
+  that, and no rectangle anywhere. It follows the fighter as it moves and hovers; like the box
+  before it, it stays at the fighter's standing place through a lunge.
 - **R2. In the fighter's own light.** The arc is the wearer's pale colour: a hero's class
   (`Deepglow.of_class`), a monster's area, through the colours `HitColours` already keeps for each
   fighter. No cyan, blue or navy of the master palette.
 - **R3. It wears away.** With more than two thirds of the shield left the arc is whole, with a slow
   glint, one white pixel, running along it once every two seconds. With more than a third left it is
-  dashed (three pixels on, two off). Below that it is dotted (one on, three off) and dimmer (the
-  wearer's dim colour). The steps are the ones the box has today, from the same share.
+  dashed (three pixels on, two off). Below that it is dotted (one on, three off), in the same
+  colour: the dots alone say it is thin, since a dim colour cannot be seen on a cave's wall. The steps are the ones the box has today, from the same share.
 - **R4. It breaks.** When a shield ends with none left (used up, not timed out) six motes of the
   arc's colour fly outward from where the arc was and fade in 0.3 s, through `World.fx` under a
   budget, and only if `World.may_animate` says so for the event that ended it. A shield that times
@@ -56,7 +57,7 @@ the tests as other drawers keep theirs).
 |---|---|---|
 | R1 | `test_r1_a_dome_not_a_box` | For a shielded Knight and a shielded bat: painted pixels above the body's middle height forming an arc as wide as the body plus 6, its top 3 over the head; none below the middle; no full-height vertical run; the arc moves with the sprite when it is moved and rides a hover |
 | R2 | `test_r2_in_its_own_light` | The Knight's arc is the Knight's pale, the Mage's the Mage's, a slime's Mossy Hollow's pale; no painted pixel is cyan, blue or navy of the master palette |
-| R3 | `test_r3_it_wears_away` | A whole shield paints an unbroken arc and, over two seconds, one white pixel at different places along it; after blows that leave half, gaps of two; after blows that leave a fifth, single pixels in the dim colour; the steps change at two thirds and one third |
+| R3 | `test_r3_it_wears_away` | A whole shield paints an unbroken arc and, over two seconds, one white pixel at different places along it; after blows that leave half, gaps of two; after blows that leave a fifth, single pixels three apart in the same colour; the steps change at two thirds and one third |
 | R4 | `test_r4_it_breaks` | A shield used up throws six motes in the arc's colour that are gone by 0.3 s and counted in their budget; a shield that times out throws none; a stale event throws none |
 | R5 | `test_r5_the_words` | `drawn(id)` holds "ward:whole", then "ward:worn", then "ward:thin" as the shield is used, and never a word beginning "outline:"; a burning, stunned, taunting fighter's other words are those of `dev` |
 | R6 | `test_r6_nothing_built_each_frame` | The same shielded fighter drawn over sixty frames asks for its arc's points once (a counter on the table) and its colours once |
