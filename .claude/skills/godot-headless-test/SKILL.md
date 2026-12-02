@@ -391,7 +391,8 @@ by value, not with `assert_eq` against ints.
   it) before running the step.
 - Something drawn row by row never shows, and nothing errors: a span worked out as `floori` or `ceili` of
   a division that can be infinite (a slope's cotangent at 0 or 90 degrees, a width over a zero height)
-  is a huge negative `int`, so the loop runs zero times. Clamp the float before rounding it (spec 157's
+  is a huge negative `int` (what an x86 processor gives for a float too large for one; another may
+  give something else), so the loop runs zero times. Clamp the float before rounding it (spec 157's
   `BAND_REACH`), and have a test count the pixels drawn, not only that the call ran.
 - **Passes locally, fails in CI:** CI is Linux, where paths are case-sensitive (`res://Sim/x.gd` is not
   `res://sim/x.gd`) and nothing untracked exists. `git status` for files you forgot to add, `.uid` files included.
