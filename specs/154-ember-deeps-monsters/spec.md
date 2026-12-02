@@ -1,9 +1,9 @@
 # 154 — Ember Deep's monsters
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 144, 148, 150
-- **Pull request:** —
+- **Pull request:** [#155](https://github.com/zakpruitt/colony/pull/155)
 
 ## Intent
 
