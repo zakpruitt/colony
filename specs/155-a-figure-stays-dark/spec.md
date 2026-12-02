@@ -24,8 +24,9 @@ light goes to its lit pixels and its rim.
   their own brightness, as a status's tint does, so `fill` moves by no more than 0.08. A figure on an
   old sheet glows as today, in yellow.
 - **R3. A hit's flash keeps a figure dark.** On a Deepglow figure the flash turns lit pixels white, as
-  today, and moves dark pixels toward white by a quarter of the flash (a solid black figure flashes
-  to dark grey, its rim and lights to white). Its length is as today. A figure on an old sheet
+  today, and moves dark pixels (the rim too) toward white by 0.08 of the flash. The game's glow pass
+  brightens a figure about threefold on screen, so that is the share at which a solid black figure
+  shows as dark grey, its lights white. Its length is as today. A figure on an old sheet
   flashes solid white as today.
 - **R4.** A figure's ribbon and its extras (the pieces `HeroSparks` draws with a material of their
   own) follow the figure in R2 and R3 and in spec 152's status tint: none of them is washed while
@@ -52,7 +53,7 @@ the test, and asserts the shader's source has those lines in that order (as spec
 |---|---|---|
 | R1 | `test_r1_a_wind_up_glows_in_its_own_colour` | A Knight winding up has its class's hot as its glow colour, a Mage the Mage's; a slime in Mossy Hollow that area's hot; a skeleton yellow; the amount is within today's low and high |
 | R2 | `test_r2_the_glow_keeps_a_figure_dark` | At the highest glow every `fill` pixel of the Knight and of the Slime King is within 0.08 of `fill`, and a lit pixel has moved toward the glow colour by that amount; a skeleton's every pixel has |
-| R3 | `test_r3_a_flash_keeps_a_figure_dark` | At a full flash a lit pixel of the Knight is white and a `fill` pixel has moved a quarter of the way; a skeleton's every pixel is white; the flash ends when it does on `dev` |
+| R3 | `test_r3_a_flash_keeps_a_figure_dark` | At a full flash a lit pixel of the Knight is white and a `fill` pixel has moved 0.08 of the way; a skeleton's every pixel is white; the flash ends when it does on `dev` |
 | R4 | `test_r4_ribbon_and_extras_follow` | The Knight's ribbon material and each extra's have the keep-dark flag; with a burn, a glow and a flash on, their dark pixels pass the same checks |
 | R5 | `test_r5_nothing_set_while_quiet` | Over the same seeded fight `looks_set` is no higher than a count captured on `dev`; no `Palette.color` or `Deepglow.of_` call is in the per-frame glow path (the harness's way: the source is read) |
 | R6 | none | Zak reads the page |
