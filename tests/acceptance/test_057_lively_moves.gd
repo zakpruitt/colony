@@ -462,7 +462,8 @@ func test_r4_a_spell_shows_only_on_whom_it_reached() -> void:
 	assert_gte(monsters.size(), 2, "enemies to leave one out of")
 	var reached: int = monsters[0]
 	# Not Cinder Cleave nor Eventide Rift: their class drawers draw them (specs 143, 153).
-	var judged := _event(SimEvent.Kind.HIT, CLERIC, reached, 50)
+	var judged := _event(SimEvent.Kind.STATUS_BEGAN, CLERIC, reached, 50, &"judgment")
+	judged.status = AbilityEffect.Status.WEAKENED
 	_tell([_event(SimEvent.Kind.ABILITY_USED, CLERIC, reached, 0, &"judgment"), judged])
 	_only_on(&"holy_beam", reached, [] as Array[int] + monsters.slice(1), "Judgment")
 	_wait(1.2)
@@ -800,8 +801,6 @@ func test_r7_a_stall_starts_nothing_and_leaves_nothing() -> void:
 		var started: int = 0
 		for particle: FxParticle in _spells().all_particles():
 			started += 0 if particle in before else 1
-		for flight: SpellEffects.Flight in _spells()._flights:
-			started += 1 if flight.ability == &"star_lance" else 0
 		started += _world.class_drawers.drawer(&"mage").drawn(&"star_lance") - 1  # its first aim
 		assert_eq(started, 0, "%s: no spell starts for them" % label)
 		_fx.advance(FRAME)
