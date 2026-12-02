@@ -470,6 +470,7 @@ static func make(
 	var look := ShaderMaterial.new()
 	look.shader = CharacterSprite.FLASH_SHADER
 	HeroMaterial.wear(look, HeroMaterial.of(class_id), true)
+	look.set_shader_parameter("keep_dark", true)  # a hero with extras is on a Deepglow sheet
 	sparks.material = look
 	for row: Dictionary in EXTRAS[class_id]:
 		var extra := Extra.new(row)

@@ -38,7 +38,8 @@ const MAX_NAMES: int = 2
 const BAND_MARGIN: float = 2.0
 
 # Wind-ups.
-## The glow's colour, its least and most, and how many times a second it pulses.
+## The glow's colour on an old sheet (a Deepglow figure glows in its own hot colour), its least
+## and most, and how many times a second it pulses.
 const GLOW_COLOR: StringName = &"yellow"
 const GLOW_LOW: float = 0.25
 const GLOW_HIGH: float = 0.6
@@ -85,6 +86,10 @@ var _spark_texture: Texture2D
 var _glows: Dictionary[int, float] = {}
 var _aims: Dictionary[int, int] = {}
 var _glow_time: float = 0.0
+## Per fighter winding up: its glow's colour, fetched as the wind-up begins.
+var _glow_colours: Dictionary[int, Color] = {}
+## [constant GLOW_COLOR], looked up once.
+var _old_glow: Color = Palette.color(GLOW_COLOR)
 ## Per fighter: the action named as its wind-up began, so its landing is not named again.
 var _announced: Dictionary[int, StringName] = {}
 ## Per pushed fighter: seconds of dust left.
@@ -265,6 +270,7 @@ func _started(event: SimEvent, recent: bool) -> void:
 	var left: float = maxf(float(event.amount) / Simulation.TICKS_PER_SECOND - age, 0.0) / speed
 	_glows[event.source_id] = left
 	_aims[event.source_id] = event.target_id
+	_glow_colours[event.source_id] = _glow_colour(event.source_id, sprite)
 	_light(event.source_id)
 	if not recent:
 		return
@@ -560,7 +566,14 @@ func _light(id: int) -> void:
 	if sprite == null:
 		return
 	var wave: float = 0.5 + 0.5 * sin(_glow_time * TAU * GLOW_RATE)
-	sprite.set_glow(Palette.color(GLOW_COLOR), lerpf(GLOW_LOW, GLOW_HIGH, wave))
+	var colour: Color = _glow_colours.get(id, _old_glow)
+	sprite.set_glow(colour, lerpf(GLOW_LOW, GLOW_HIGH, wave))
+
+
+## The colour fighter [param id], shown as [param sprite], glows in: a Deepglow hero's class's hot,
+## a Deepglow monster's area's hot ([HitColours] keeps both), anything else yellow.
+func _glow_colour(id: int, sprite: CharacterSprite) -> Color:
+	return hit_colours.of(id).hot if sprite.is_deepglow() else _old_glow
 
 
 func _advance_glows(delta: float) -> void:
@@ -578,9 +591,11 @@ func _stop_glow(id: int, cancel: bool) -> void:
 		return
 	_glows.erase(id)
 	_aims.erase(id)
+	var colour: Color = _glow_colours.get(id, _old_glow)
+	_glow_colours.erase(id)
 	var sprite: CharacterSprite = _world.character(id)
 	if sprite != null:
-		sprite.set_glow(Palette.color(GLOW_COLOR), 0.0)
+		sprite.set_glow(colour, 0.0)
 		if cancel:
 			sprite.cancel_attack()
 

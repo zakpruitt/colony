@@ -3,9 +3,11 @@
 //
 // `flash` turns it solid white while 1, keeping its shape. `tint` washes it toward a status's
 // colour by `tint_share` (burning, bleeding, chilled), and `glow` lights it toward `glow_color`
-// while it winds up an action. On a Deepglow figure (`keep_dark`) the tint washes only its lit
-// pixels; its dark ones (`fill`, `mid`, a `_dim`, the rim) take the tint's hue at their own
-// brightness, so a black figure stays black and its rim takes the status's colour.
+// while it winds up an action. On a Deepglow figure (`keep_dark`) the tint and the glow wash only
+// its lit pixels; its dark ones (`fill`, `mid`, a `_dim`, the rim) take their hue at their own
+// brightness, so a black figure stays black and its rim takes their colour, and a flash moves
+// them only DARK_FLASH of the way to white, so a struck black figure is dark grey, not a white
+// blot over whatever is drawn on it.
 //
 // The material is worked out per pixel from where the pixel is in the world, in whole world
 // pixels, and from the engine's TIME, so its pattern stays put as the hero walks through it, is
@@ -17,7 +19,7 @@ shader_type canvas_item;
 uniform float flash : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float tint_share : hint_range(0.0, 1.0) = 0.0;
-// True on a Deepglow figure: a status's tint keeps its dark pixels dark.
+// True on a Deepglow figure: a status's tint, a glow and a flash keep its dark pixels dark.
 uniform bool keep_dark = false;
 uniform vec4 glow_color : source_color = vec4(1.0);
 uniform float glow : hint_range(0.0, 1.0) = 0.0;
@@ -34,6 +36,8 @@ uniform float material_pixel = 1.0;
 const float ACTOR_LIT = 0.5;
 const float OVERLAY_LIT = 0.2;
 const float NEAR_WHITE = 0.86;
+// The share of a flash a dark pixel of a Deepglow figure takes.
+const float DARK_FLASH = 0.08;
 
 // Molten: tongues of heat rise; red where it cools, yellow to white where it is hottest.
 const vec2 MOLTEN_SCALE = vec2(0.45, 0.28);
@@ -255,11 +259,14 @@ void fragment() {
 	if (hero_material != 0) {
 		shade = worn(shade, floor(world_spot / material_pixel), TIME);
 	}
+	float white = flash;
 	if (keep_dark && !lit) {
 		shade = tone(shade, tint.rgb, tint_share);
+		shade = tone(shade, glow_color.rgb, glow);
+		white *= DARK_FLASH;
 	} else {
 		shade = mix(shade, tint.rgb, tint_share);
+		shade = mix(shade, glow_color.rgb, glow);
 	}
-	shade = mix(shade, glow_color.rgb, glow);
-	COLOR = vec4(mix(shade, vec3(1.0), flash), COLOR.a);
+	COLOR = vec4(mix(shade, vec3(1.0), white), COLOR.a);
 }
