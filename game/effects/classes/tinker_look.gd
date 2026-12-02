@@ -75,7 +75,7 @@ func draw(act: ClassDrawer.Act) -> void:
 func ending(act: ClassDrawer.Act) -> void:
 	var kept: Kept = drawer.shape_of(act) as Kept
 	var busy: float = kept.busy if kept != null else -INF
-	if kept != null and kept.flared_on >= drawer.world().simulation.tick:
+	if kept != null and kept.flared_on >= drawer.ended_on:
 		busy = maxf(busy, kept.flared_to)
 	if act.age < busy:
 		act.end_tick = -1
@@ -97,10 +97,28 @@ func seen_last(act: ClassDrawer.Act, event: SimEvent) -> void:
 
 
 ## [param act]'s landing [param event] begins a flare in [param kept] that lasts [param seconds]:
-## if that landing ends the fight, the flare plays out.
+## if that landing ends the fight or kills what the act is aimed at, the flare plays out.
 func flare_for(act: ClassDrawer.Act, kept: Kept, event: SimEvent, seconds: float) -> void:
 	kept.flared_to = maxf(kept.flared_to, act.age + seconds)
 	kept.flared_on = event.tick
+
+
+## [param act], aimed at a fighter that is no longer standing, ends once what it began is done:
+## a streak or the flare of the landing that killed it.
+func target_gone(act: ClassDrawer.Act) -> void:
+	var kept: Kept = drawer.shape_of(act) as Kept
+	act.end_tick = -1
+	act.life = act.age
+	if kept != null:
+		act.life = maxf(act.life, maxf(kept.busy, kept.flared_to))
+
+
+## Where a burst of [param event]'s round the fighter [param act] is aimed at opens: on that
+## fighter, or where the landing came down when the act has ended.
+func round_target(act: ClassDrawer.Act, event: SimEvent) -> Vector2:
+	if act != null:
+		return drawer.middle_of(act.target)
+	return Vector2(event.x * World.TILE, drawer.floor_row() - TinkerDrawer.NO_PICTURE * 0.5)
 
 
 ## A square burst of [param event]'s user and ability at [param centre]: the burst act it is

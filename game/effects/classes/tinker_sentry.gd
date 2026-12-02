@@ -1,11 +1,12 @@
 class_name TinkerSentry
 extends TinkerLook
-## Sentry. At the use a small turret (a dark box with a lit eye, two feet and a barrel) is tossed
-## down on the floor [constant AHEAD] pixels in front of the Tinker, and four corner brackets close
-## round the target and stay with it ("turret"). At each of its landings a short hot streak
-## crosses from the barrel to the target, the barrel kicks back a pixel, the brackets flash white
-## and a casing (one dim pixel) is thrown up behind the turret and falls. The turret stands until
-## the last landing the Tinker holds for it has been seen, or goes with the target if it dies.
+## Sentry. At the use a small turret (a dark box edged in the class colour, a hot eye, two feet
+## and a barrel) is tossed down on the floor [constant AHEAD] pixels in front of the Tinker, and
+## four corner brackets close round the target and stay with it ("turret"). At each of its
+## landings a short hot streak crosses from the barrel to the target, the barrel kicks back a
+## pixel, the brackets flash white and a casing (one dim pixel) is thrown up behind the turret and
+## falls. The turret stands until the last landing the Tinker holds for it has been seen, or goes
+## with the target if it dies (a streak toward where it stood playing out).
 ##
 ## Long Belt's five more landings fire the same. Twin Barrels puts a second barrel on the turret
 ## and a second streak at each of its landings, to the fighter it struck. Tracer's shot is a
@@ -80,7 +81,7 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName, reache
 	var act: ClassDrawer.Act = drawer.find(&"turret", event.source_id, ID)
 	var turret: Turret = drawer.shape_of(act) as Turret if act != null else null
 	if augment == &"last_round":
-		var centre: Vector2 = drawer.middle_of(reached)
+		var centre: Vector2 = round_target(act, event)
 		var half: float = maxf(event.radius, NEAR_TILE) * World.TILE
 		open_square(burst_at(event, centre), centre, half, BITS)
 	if turret == null:
@@ -103,9 +104,7 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName, reache
 
 func tick(act: ClassDrawer.Act, _delta: float) -> void:
 	if act.look == &"turret" and act.end_tick >= 0 and not drawer.standing(act.target):
-		var turret: Turret = drawer.shape_of(act) as Turret
-		act.end_tick = -1
-		act.life = maxf(act.age, turret.busy if turret != null else -INF)
+		target_gone(act)
 
 
 func draw(act: ClassDrawer.Act) -> void:
@@ -126,29 +125,31 @@ func draw(act: ClassDrawer.Act) -> void:
 	var x: int = roundi(spot.x)
 	var y: int = roundi(spot.y)
 	var kicked: int = 1 if act.age - turret.shot < KICK else 0
-	var dim: Color = tone().dim
-	drawer.px_rect(_span(x, -2, 5, f, y - 4, 3), dim)
-	drawer.px_rect(_span(x, -3, 1, f, y, 1), dim)
-	drawer.px_rect(_span(x, -2, 1, f, y - 1, 1), dim)
-	drawer.px_rect(_span(x, 2, 1, f, y - 1, 1), dim)
-	drawer.px_rect(_span(x, 3, 1, f, y, 1), dim)
-	var eye: Color = tone().hot if int(act.age * 3.0) % 4 != 3 else tone().colour
-	drawer.px_rect(_span(x, 0, 1, f, y - 3, 1), eye)
-	drawer.px_rect(_span(x, 3 - kicked, 3, f, y - 4, 1), tone().colour)
+	var edge: Color = tone().colour
+	TinkerPaint.outline(drawer, Rect2i(x - 3, y - 5, 7, 4), edge)
+	drawer.px_rect(Rect2i(x - 2, y - 4, 5, 2), tone().dim)
+	drawer.px_rect(Rect2i(x - 2, y - 1, 1, 1), tone().dim)
+	drawer.px_rect(Rect2i(x + 2, y - 1, 1, 1), tone().dim)
+	drawer.px_rect(Rect2i(x - 3, y, 1, 1), edge)
+	drawer.px_rect(Rect2i(x + 3, y, 1, 1), edge)
+	var eye: Color = tone().hot if int(act.age * 3.0) % 4 != 3 else Color.WHITE
+	drawer.px_rect(_span(x, 0, 1, f, y - 4, 1), eye)
+	drawer.px_rect(_span(x, 4 - kicked, 3, f, y - 4, 1), edge)
 	var muzzle := Vector2(x + f * (6 - kicked), y - 4)
-	var second := Vector2(x + f * 6, y - 2)
+	var second := Vector2(x + f * 6, y - 3)
 	if turret.twin:
-		drawer.px_rect(_span(x, 3, 3, f, y - 2, 1), tone().colour)
-	if act.age < TOSS or not drawer.standing(act.target):
+		drawer.px_rect(_span(x, 4, 3, f, y - 3, 1), edge)
+	if act.age < TOSS:
 		return
 	var middle: Vector2 = drawer.middle_of(act.target)
-	_draw_brackets(act, turret)
+	if drawer.standing(act.target):
+		_draw_brackets(act, turret)
 	var shot: float = act.age - turret.shot
 	if shot < STREAK:
 		var end: Vector2 = middle + Vector2(0.0, (turret.shots % 3 - 1) * 2.0)
 		_streak(muzzle, end, shot, tone().hot)
 	var twin: float = act.age - turret.twin_shot
-	if twin < STREAK and drawer.standing(turret.twin_to):
+	if twin < STREAK and drawer.knows(turret.twin_to):
 		_streak(second, drawer.middle_of(turret.twin_to), twin, tone().hot)
 	var traced: float = act.age - turret.traced
 	if traced < TRACE_WHITE:

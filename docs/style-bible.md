@@ -516,8 +516,9 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
     its three landings, left, right, then in the middle; Big Bang widens the burst; Second Lob: a second
     gadget timed to its landing, bursting the same; Live Wire: short jagged sparks standing on the floor
     across its radius for the patch, bright at each landing.
-  - **Sentry:** a small turret (a dark box on two feet, a lit eye, a barrel) is tossed down 14 pixels in
-    front of the Tinker and brackets close round the target's picture; at each landing a short hot streak
+  - **Sentry:** a small turret (a dark box edged in the class colour on two feet, a hot eye, a barrel)
+    is tossed down 14 pixels in front of the Tinker and brackets close round the target's figure where it
+    is (a flier's in the air); at each landing a short hot streak
     crosses barrel to target in 0.05 s, the barrel kicks back, the brackets go white and a casing is
     thrown up behind and falls. Long Belt fires the same; Twin Barrels: a second barrel and streak, to
     the fighter it struck; Tracer: a longer white streak leaving a dim line 0.4 s; Last Round: a square

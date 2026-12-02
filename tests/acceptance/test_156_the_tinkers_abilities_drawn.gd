@@ -1,12 +1,8 @@
 extends "res://tests/support/hud_fixture.gd"
 ## Acceptance tests for specs/156-the-tinkers-abilities-drawn/spec.md, one per requirement (R11
-## is the lane's measurement, R12 Zak's reading of the pages).
-##
-## Each test builds a World with its CombatEffects (no HUD) on a seeded simulation with a Tinker in
-## the Mage's place holding the nodes its row names, steps it into a real fight of two or more
-## monsters that cannot fall, quiets every other fighter's abilities, and lets the Tinker use one
-## ability at a time on the simulation's own timing, six frames a tick as the game plays it. Only
-## R10's landings that reach no one are told by hand.
+## is the lane's measurement, R12 Zak's reading of the pages). Each builds a World on a real fight
+## of monsters that cannot fall, a Tinker in the Mage's place using one ability at a time on the
+## simulation's timing, six frames a tick; only landings checked against a shot are told by hand.
 
 const SEED: int = 156
 const FIGHT_LIMIT: int = 20_000
@@ -31,9 +27,6 @@ var _beats: int = 0
 
 func before_each() -> void:
 	_fight_with([])
-
-
-# --- Helpers -------------------------------------------------------------------
 
 
 ## A new game with a Tinker holding its four abilities and [param augments] (augment ids of any of
@@ -73,7 +66,7 @@ func _fight_with(augments: Array[StringName]) -> void:
 	_heard.clear()
 	_world.sim_event.connect(func(event: SimEvent) -> void: _heard.append(event))
 	_frame(0)
-	_play_ticks(10)  # a use already winding up comes and goes
+	_to(_sim.tick + 10)  # a use already winding up comes and goes
 	_td().clear()
 
 
@@ -108,10 +101,6 @@ func _just_before(tick: int) -> void:
 	assert_lt(_sim.tick, tick, "tick %d is still to come" % tick)
 	while _sim.tick < tick - 1 or _beats != 0:
 		_beat()
-
-
-func _play_ticks(count: int) -> void:
-	_to(_sim.tick + count)
 
 
 func _frames(count: int) -> void:
@@ -267,6 +256,61 @@ static func _sides_of(
 	return true
 
 
+## Plays a use of [param ability] to its landing [param k] of [param effect], which kills the
+## target, and counts the hot or white pixels two frames on within 2 of the line from where
+## [param from] says [param look]'s act starts to where the target stood (but its last 16).
+func _killing(
+	ability: StringName, effect: AbilityEffect, k: int, look: StringName, from: Callable
+) -> int:
+	var used: SimEvent = _make_use(ability)
+	_just_before(_due(used, effect, k))
+	var target: Combatant = _sim.expedition.battle.combatant(used.target_id)
+	target.health = 1
+	var start: Vector2 = from.call(_the(look))
+	var end: Vector2 = _td().middle_of(target.id)
+	_frames(2)
+	assert_false(target.is_alive(), "%s: its landing %d kills" % [ability, k])
+	var drawn: Dictionary[Vector2i, Color] = await _recorded()
+	var found: int = 0
+	for place: Vector2i in drawn:
+		var at := Vector2(place)
+		var near: Vector2 = Geometry2D.get_closest_point_to_segment(at, start, end)
+		var lit: bool = drawn[place] == Color.WHITE or drawn[place] == _teal().hot
+		found += 1 if lit and at.distance_to(near) <= 2.0 and at.distance_to(end) > 16.0 else 0
+	return found
+
+
+## The Tinker's event of [param kind] on fighter [param on] this tick, of [param ability].
+func _tinker_event(kind: SimEvent.Kind, on: int, ability: StringName = &"") -> SimEvent:
+	var event := SimEvent.new(kind, _sim.tick, _tinker, on)
+	event.ability_id = ability
+	return event
+
+
+## Tells, this tick, landing [param augment] of [param ability] where fighter [param at] stands,
+## after a shot of the Tinker's falling due now on [param shot]; then a blow on each of
+## [param struck] (a heal on a hero), then [param after].
+func _tell_landing(
+	ability: StringName, augment: StringName, at: int, shot: int, struck: Array[int], after := []
+) -> void:
+	var told: Array[SimEvent] = [_tinker_event(SimEvent.Kind.PROJECTILE_LAUNCHED, shot)]
+	var def: AbilityDef = Content.ability(ability)
+	var held: Array[StringName] = _sim.party.hero(_tinker).talents()
+	var index: int = def.effects.size()
+	for each: AugmentDef in def.augments:
+		if each.id == augment:
+			break
+		index += each.adds.size() if held.has(AbilityTree.node_of(ability, each.id)) else 0
+	told.append(_effect_landed(_sim, _tinker, ability, index, _x(at) / World.TILE))
+	told[1].radius = 1.5
+	for id: int in struck:
+		var hero: bool = id < Expedition.FIRST_MONSTER_ID
+		told.append(_tinker_event(SimEvent.Kind.HEALED if hero else SimEvent.Kind.HIT, id, ability))
+	told.append_array(after)
+	_sim._events.append_array(told)
+	_frame(0)
+
+
 ## Kills fighter [param id] in the fight, by the Tinker's hand.
 func _kill(id: int) -> void:
 	var battle: Battle = _sim.expedition.battle
@@ -340,8 +384,6 @@ func test_r2_gadget_lob() -> void:
 		return
 	var lob: ClassDrawer.Act = _the(&"lob")
 	var flights: TinkerLob.Flights = _kept_of(lob) as TinkerLob.Flights
-	if flights == null:
-		return
 	var target: int = started.target_id
 	var hand: Vector2 = flights.place(0, flights.off[0])
 	var top: Vector2 = flights.place(0, (flights.off[0] + flights.lands[0]) / 2.0)
@@ -367,8 +409,6 @@ func test_r2_gadget_lob() -> void:
 	assert_false(_td().acts().has(lob), "the gadget is down")
 	var burst_act: ClassDrawer.Act = _the(&"burst")
 	var burst: TinkerBurst = _kept_of(burst_act) as TinkerBurst
-	if burst == null:
-		return
 	var centre: Vector2 = burst.at[0]
 	assert_almost_eq(centre.x, _x(target), NEAR, "the burst is at the target")
 	var radius: int = roundi(Content.ability(LOB).effects[0].radius * World.TILE)
@@ -397,8 +437,6 @@ func test_r3_lobs_augments() -> void:
 	var used: SimEvent = _make_use(LOB)
 	var burst: TinkerBurst = _kept_of(_the(&"burst")) as TinkerBurst
 	var cluster: AbilityEffect = _adds(LOB, &"cluster")
-	if burst == null or used == null:
-		return
 	var spots: Dictionary[float, bool] = {}
 	for k: int in cluster.repeats:
 		_to(_due(used, cluster, k))
@@ -413,8 +451,6 @@ func test_r3_lobs_augments() -> void:
 	_make_use(LOB)
 	var wide: ClassDrawer.Act = _the(&"burst")
 	burst = _kept_of(wide) as TinkerBurst
-	if burst == null:
-		return
 	var radius: int = roundi((1.5 + 1.5) * World.TILE)
 	var wider: Dictionary[Vector2i, Color] = await _opened(wide)
 	assert_true(
@@ -426,8 +462,6 @@ func test_r3_lobs_augments() -> void:
 	_to(_due(used, second) - 1)
 	var lob: ClassDrawer.Act = _the(&"lob")
 	var flights: TinkerLob.Flights = _kept_of(lob) as TinkerLob.Flights
-	if flights == null:
-		return
 	assert_eq(flights.off.size(), 2, "Second Lob: a second gadget, in the air before its landing")
 	var flying: Dictionary[Vector2i, Color] = await _recorded()
 	var at: Vector2 = flights.place(1, lob.age)
@@ -440,8 +474,6 @@ func test_r3_lobs_augments() -> void:
 	used = _make_use(LOB)
 	var wire: AbilityEffect = _adds(LOB, &"live_wire")
 	var patch: ClassDrawer.Act = _the(&"wire")
-	if patch == null:
-		return
 	var last: int = _due(used, wire, wire.repeats - 1)
 	assert_eq(patch.end_tick, last + TinkerLook.PAST_LAST, "Live Wire: for the patch's ticks")
 	var floor_box := Rect2i(
@@ -460,7 +492,7 @@ func test_r3_lobs_augments() -> void:
 		assert_gt(
 			_glowing(hot, floor_box), _glowing(quiet, floor_box) + 8, "bright at landing %d" % k
 		)
-	_play_ticks(TinkerLook.PAST_LAST)
+	_to(_sim.tick + TinkerLook.PAST_LAST)
 	assert_false(_td().acts().has(patch), "and gone with the patch")
 
 
@@ -471,8 +503,6 @@ func test_r4_sentry() -> void:
 	var used: SimEvent = _make_use(SENTRY)
 	var turret_act: ClassDrawer.Act = _the(&"turret")
 	var turret: TinkerSentry.Turret = _kept_of(turret_act) as TinkerSentry.Turret
-	if turret == null:
-		return
 	var target: int = used.target_id
 	var toward: float = signf(_x(target) - _x(_tinker))
 	assert_eq(turret.spot.y, _tinker_floor() - 1.0, "the turret on the floor")
@@ -480,7 +510,9 @@ func test_r4_sentry() -> void:
 	_frames(FRAMES_A_TICK * 5)
 	var standing: Dictionary[Vector2i, Color] = await _recorded()
 	var under := Rect2i(roundi(turret.spot.x) - 4, roundi(turret.spot.y) - 5, 9, 6)
-	assert_gt(_tally(standing, under, _teal().dim), 12, "a dark box on two feet")
+	assert_gt(_tally(standing, under, _teal().dim), 10, "a dark box on two feet")
+	assert_gt(_tally(standing, under, _teal().colour), 16, "edged in the class colour")
+	assert_eq(_glowing(standing, under), 1, "with a hot eye")
 	var corner: Rect2i = _corner(target)
 	assert_eq(_tally(standing, corner, _teal().colour), 5, "brackets round the target")
 	_world.character(target).position.x += 8.0
@@ -502,6 +534,9 @@ func test_r4_sentry() -> void:
 		assert_true(_td().acts().has(turret_act), "the turret is there at shot %d" % k)
 	_frames(FRAMES_A_TICK)
 	assert_false(_td().acts().has(turret_act), "gone once the last has been seen")
+	var muzzle: Callable = func(act: ClassDrawer.Act) -> Vector2:
+		return (_kept_of(act) as TinkerSentry.Turret).spot - Vector2(0, 4)
+	assert_gt(await _killing(SENTRY, own, 1, &"turret", muzzle), 4, "a killing shot's streak")
 	used = _make_use(SENTRY)
 	assert_eq(_showing(&"turret").size(), 1, "a turret again")
 	_kill(used.target_id)
@@ -518,8 +553,6 @@ func test_r5_sentrys_augments() -> void:
 	var turret_act: ClassDrawer.Act = _the(&"turret")
 	var turret: TinkerSentry.Turret = _kept_of(turret_act) as TinkerSentry.Turret
 	var belt: AbilityEffect = _adds(SENTRY, &"long_belt")
-	if turret == null:
-		return
 	var own: AbilityEffect = Content.ability(SENTRY).effects[0]
 	for k: int in belt.repeats:
 		_to(_due(used, belt, k))
@@ -530,8 +563,6 @@ func test_r5_sentrys_augments() -> void:
 	used = _make_use(SENTRY)
 	turret = _kept_of(_the(&"turret")) as TinkerSentry.Turret
 	var twin: AbilityEffect = _adds(SENTRY, &"twin_barrels")
-	if turret == null:
-		return
 	assert_true(turret.twin, "Twin Barrels: a second barrel")
 	for k: int in 2:
 		_to(_due(used, twin, k))
@@ -546,8 +577,6 @@ func test_r5_sentrys_augments() -> void:
 	_fight_with([&"tracer"])
 	used = _make_use(SENTRY)
 	turret = _kept_of(_the(&"turret")) as TinkerSentry.Turret
-	if turret == null:
-		return
 	_to(_due(used, _adds(SENTRY, &"tracer")))
 	var traced: Dictionary[Vector2i, Color] = await _recorded()
 	var middle: Vector2 = _td().middle_of(used.target_id)
@@ -566,12 +595,11 @@ func test_r5_sentrys_augments() -> void:
 	_to(_due(used, last))
 	var burst_act: ClassDrawer.Act = _the(&"burst")
 	var burst: TinkerBurst = _kept_of(burst_act) as TinkerBurst
-	if burst == null:
-		return
 	assert_almost_eq(burst.at[0].x, _x(used.target_id), NEAR, "Last Round: round the target")
 	var square: Dictionary[Vector2i, Color] = await _opened(burst_act)
 	var radius: int = roundi(last.radius * World.TILE)
 	assert_true(_sides_of(square, burst.at[0], radius), "a square across its radius")
+	_round_the_target()
 
 
 # --- R6 ------------------------------------------------------------------------
@@ -583,9 +611,7 @@ func test_r6_scan_beam() -> void:
 	var rest: Vector2 = drone.global_position - tinker.global_position
 	var used: SimEvent = _make_use(SCAN)
 	var scan_act: ClassDrawer.Act = _the(&"scan")
-	var scan: TinkerScan.Scan = _kept_of(scan_act) as TinkerScan.Scan
-	if scan == null:
-		return
+	assert_true(_kept_of(scan_act) is TinkerScan.Scan, "its shape kept")
 	var target: int = used.target_id
 	var look: TinkerScan = TinkerScan.new(_td())
 	var shown: Dictionary[Vector2i, Color] = await _recorded()
@@ -626,6 +652,10 @@ func test_r6_scan_beam() -> void:
 	var now: Vector2 = drone.global_position - tinker.global_position
 	assert_almost_eq(now.x, rest.x, 1.0, "where it was")
 	assert_almost_eq(now.y, rest.y, 3.0, "bobbing as it does")
+	_fight_with([])
+	var drone_at: Callable = func(act: ClassDrawer.Act) -> Vector2:
+		return TinkerScan.new(_td()).eye_of(act)
+	assert_gt(await _killing(SCAN, heavy, 0, &"scan", drone_at), 6, "a killing shot's streak")
 
 
 ## The row of the scan's bar that fills, under fighter [param id] as it stands now.
@@ -641,8 +671,6 @@ func test_r7_scans_augments() -> void:
 	_fight_with([&"lock_on"])
 	var used: SimEvent = _make_use(SCAN)
 	var scan: TinkerScan.Scan = _kept_of(_the(&"scan")) as TinkerScan.Scan
-	if scan == null:
-		return
 	_to(_due(used, _adds(SCAN, &"lock_on")))
 	assert_gt(scan.locked, -INF, "Lock On: a second thick streak")
 	var locked: Dictionary[Vector2i, Color] = await _recorded()
@@ -667,8 +695,6 @@ func test_r7_scans_augments() -> void:
 		other.x = aimed.x - way * far
 		used = _step_to_event(SimEvent.Kind.ABILITY_USED, SCAN)
 		scan = _kept_of(_the(&"scan")) as TinkerScan.Scan
-		if scan == null:
-			return
 		if far < 2.0:
 			assert_eq(scan.marked, PackedInt32Array([other.id]), "Wide Scan: brackets round it")
 			var drawn: Dictionary[Vector2i, Color] = await _recorded()
@@ -681,8 +707,6 @@ func test_r7_scans_augments() -> void:
 	_to(_due(used, overload))
 	var burst_act: ClassDrawer.Act = _the(&"burst")
 	var burst: TinkerBurst = _kept_of(burst_act) as TinkerBurst
-	if burst == null:
-		return
 	var square: Dictionary[Vector2i, Color] = await _opened(burst_act)
 	var radius: int = roundi(overload.radius * World.TILE)
 	assert_true(_sides_of(square, burst.at[0], radius), "Overload: a square across its radius")
@@ -694,8 +718,6 @@ func test_r7_scans_augments() -> void:
 	used = _make_use(SCAN)
 	_to(_due(used, _adds(SCAN, &"readout")))
 	var readout: TinkerScan.Readout = _kept_of(_the(&"readout")) as TinkerScan.Readout
-	if readout == null:
-		return
 	var over: Array[int] = []
 	over.assign(Array(readout.over))
 	over.sort()
@@ -715,8 +737,6 @@ func test_r7_scans_augments() -> void:
 func test_r8_arc_welder() -> void:
 	var used: SimEvent = _make_use(WELDER)
 	var arc: ClassDrawer.Act = _the(&"arc")
-	if arc == null:
-		return
 	var target: int = used.target_id
 	var tinker: CharacterSprite = _world.character(_tinker)
 	var torch: Vector2 = TinkerDrawer.on_figure(tinker.position, TinkerDrawer.TORCH, arc.facing)
@@ -754,6 +774,8 @@ func test_r8_arc_welder() -> void:
 		assert_almost_eq(burst.at[0].x, _x(target), NEAR, "on it")
 	_frames(FRAMES_A_TICK * 2)
 	assert_false(_td().acts().has(arc), "the arc ends after its last landing")
+	var torch_at: Callable = func(act: ClassDrawer.Act) -> Vector2: return act.from
+	assert_gt(await _killing(WELDER, weld, 0, &"arc", torch_at), 6, "a killing weld, white")
 	used = _make_use(WELDER)
 	assert_eq(_showing(&"arc").size(), 1, "an arc again")
 	_kill(used.target_id)
@@ -769,8 +791,6 @@ func test_r9_welders_augments() -> void:
 	var used: SimEvent = _make_use(WELDER)
 	var arc: ClassDrawer.Act = _the(&"arc")
 	var long: AbilityEffect = _adds(WELDER, &"long_arc")
-	if arc == null:
-		return
 	for k: int in long.repeats:
 		_just_before(_due(used, long, k))
 		var sparks: int = _td().sparks()
@@ -786,8 +806,6 @@ func test_r9_welders_augments() -> void:
 	arc = _the(&"arc")
 	var held: TinkerWelder.Held = _kept_of(arc) as TinkerWelder.Held
 	var chain: AbilityEffect = _adds(WELDER, &"chain_arc")
-	if held == null:
-		return
 	assert_ne(used.target_id, near.id, "the weld on the weakest, the chain to the nearest")
 	for k: int in chain.repeats:
 		_to(_due(used, chain, k))
@@ -803,8 +821,6 @@ func test_r9_welders_augments() -> void:
 	var flash: AbilityEffect = _adds(WELDER, &"flash")
 	_to(_due(used, flash))
 	var burst: TinkerBurst = _kept_of(_the(&"burst")) as TinkerBurst
-	if burst == null:
-		return
 	var at: int = burst.kind.find(TinkerBurst.Kind.FLASH)
 	assert_gt(at, -1, "Flash: a white square")
 	if at < 0:
@@ -826,8 +842,6 @@ func test_r9_welders_augments() -> void:
 	used = _make_use(WELDER)
 	_to(_due(used, _adds(WELDER, &"patch_up")))
 	var mended: TinkerWelder.Mended = _kept_of(_the(&"patch")) as TinkerWelder.Mended
-	if mended == null:
-		return
 	var over: Array[int] = []
 	over.assign(Array(mended.over))
 	over.sort()
@@ -853,8 +867,7 @@ func test_r10_nothing_for_no_one_and_ended_with_the_fight() -> void:
 	var turret: TinkerSentry.Turret = _kept_of(_the(&"turret")) as TinkerSentry.Turret
 	var scan: TinkerScan.Scan = _kept_of(_the(&"scan")) as TinkerScan.Scan
 	var arc: TinkerWelder.Held = _kept_of(_the(&"arc")) as TinkerWelder.Held
-	if turret == null or scan == null or arc == null or sentry == null:
-		return
+
 	var shots: int = turret.shots
 	var sparks: int = _td().sparks()
 	var acts: int = _td().acts().size()
@@ -878,6 +891,42 @@ func test_r10_nothing_for_no_one_and_ended_with_the_fight() -> void:
 	assert_true(scan_used != null and welder_used != null, "all used in the fight")
 	_ended_with_the_fight(every)
 	_the_last_shot_drawn()
+	_the_shot_is_no_landing()
+
+
+## The Tinker's own shot, due on a landing's tick, is not taken for that landing's blow.
+func _the_shot_is_no_landing() -> void:
+	_fight_with([&"weak_point", &"readout"])
+	var foe: int = _sim.expedition.battle.monsters[0].id
+	_tell_landing(SCAN, &"readout", _tinker, foe, [_tinker, foe] as Array[int])
+	var readout: TinkerScan.Readout = _kept_of(_the(&"readout")) as TinkerScan.Readout
+	assert_false(readout != null and readout.over.has(foe), "no readout over the shot's target")
+	_fight_with([&"cluster"])
+	foe = _sim.expedition.battle.monsters[0].id
+	_tell_landing(LOB, &"cluster", foe, foe, [foe] as Array[int])
+	assert_eq(_showing(&"burst").size(), 0, "a landing that reached no one, its shot after it")
+	var died: Array[SimEvent] = [_tinker_event(SimEvent.Kind.DIED, -1)]
+	died[0].source_id = foe
+	_tell_landing(LOB, &"cluster", foe, foe, [foe] as Array[int], died)
+	assert_eq(_showing(&"burst").size(), 1, "a landing that killed the shot's target is drawn")
+
+
+## Last Round, Overload and Second Lob burst round the target, listed after a fighter beside it.
+func _round_the_target() -> void:
+	var rows: Array[StringName] = [SENTRY, &"long_belt", &"last_round", SCAN, &"lock_on"]
+	rows.append_array([&"overload", LOB, &"cluster", &"second_lob"])
+	for r: int in range(0, rows.size(), 3):
+		_fight_with([rows[r + 1], rows[r + 2]])
+		var used: SimEvent = _make_use(rows[r])
+		var other: int = _sim.expedition.battle.monsters[0].id
+		if other == used.target_id:
+			other = _sim.expedition.battle.monsters[1].id
+		var struck: Array[int] = [other, used.target_id]
+		_tell_landing(rows[r], rows[r + 2], used.target_id, -1, struck)
+		var newest: ClassDrawer.Act = _showing(&"burst").back()
+		var burst: TinkerBurst = _kept_of(newest) as TinkerBurst
+		var x: float = burst.at[burst.at.size() - 1].x if burst != null else -1.0
+		assert_almost_eq(x, _x(used.target_id), NEAR, "%s: round the target" % rows[r + 2])
 
 
 ## Turret, bar, arc and wire end with the fight; a gadget in the air and a burst play out.
@@ -889,8 +938,7 @@ func _ended_with_the_fight(every: Array[StringName]) -> void:
 		var lob: ClassDrawer.Act = _the(&"lob")
 		var flights: TinkerLob.Flights = _kept_of(lob) as TinkerLob.Flights
 		var burst: ClassDrawer.Act = _the(&"burst")
-		if flights == null or flights.off.size() < 2:
-			return
+		assert_eq(flights.off.size() if flights != null else 0, 2, "two gadgets thrown")
 		while lob.age < flights.off[1] + 0.05:
 			_beat()
 		var waits: int = 0
@@ -918,7 +966,7 @@ func _the_last_shot_drawn() -> void:
 	for monster: Combatant in battle.monsters:
 		if monster != last:
 			_kill(monster.id)
-	_play_ticks(2)
+	_to(_sim.tick + 2)
 	var used: SimEvent = _make_use(SENTRY)
 	var turret_act: ClassDrawer.Act = _the(&"turret")
 	var turret: TinkerSentry.Turret = _kept_of(turret_act) as TinkerSentry.Turret

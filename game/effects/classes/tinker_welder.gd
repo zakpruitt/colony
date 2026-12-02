@@ -5,7 +5,7 @@ extends TinkerLook
 ## for it ("arc"); at each of its landings sparks shower off the weld point and fall. At its own
 ## last landing, the hot weld, it overloads: the arc goes white and thick for
 ## [constant OVERLOAD] and a square burst opens on the target. The arc follows both ends and ends
-## if either dies.
+## if either dies; a flare the target's killing landing began plays out toward where it stood.
 ##
 ## Long Arc's four more landings shower sparks the same, the arc held through them. Chain Arc
 ## jumps a second arc from the target to the fighter it struck at each of its two landings. Flash
@@ -72,7 +72,8 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName, reached
 	if augment == &"patch_up":
 		var patch: ClassDrawer.Act = drawer.begin(&"patch", event, PATCH_LIFE)
 		var mended := Mended.new()
-		for id: int in drawer.reached():
+		for i: int in drawer.reached_count():
+			var id: int = drawer.reached_id(i)
 			if drawer.standing(id):
 				mended.over.append(id)
 		drawer.keep(patch, mended)
@@ -110,10 +111,12 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName, reached
 func tick(act: ClassDrawer.Act, _delta: float) -> void:
 	if act.look == &"arc":
 		var user: CharacterSprite = drawer.world().character(act.source)
-		if user == null or user.is_dead() or not drawer.standing(act.target):
+		if user == null or user.is_dead():
 			act.end_tick = -1
 			act.life = act.age
 			return
+		if act.end_tick >= 0 and not drawer.standing(act.target):
+			target_gone(act)
 		_follow(act)
 
 
@@ -151,7 +154,7 @@ func _draw_arc(act: ClassDrawer.Act) -> void:
 	var y: int = roundi(act.at.y)
 	drawer.px_rect(Rect2i(x - 1, y - 1, 3, 3), tone().hot)
 	drawer.px_rect(Rect2i(x, y, 1, 1), Color.WHITE)
-	if act.age - arc.chained < CHAIN and drawer.standing(arc.chain_to):
+	if act.age - arc.chained < CHAIN and drawer.knows(arc.chain_to):
 		var to: Vector2 = drawer.middle_of(arc.chain_to)
 		TinkerPaint.arc(drawer, act.at, to, POINTS, key + 2, OUTER, tone().hot)
 

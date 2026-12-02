@@ -11,13 +11,15 @@ extends ClassDrawer
 ## lands what comes later before any fighter acts in a tick, and tells each landing's
 ## EFFECT_LANDED just before what it does; so a landing reached a fighter if a blow, heal,
 ## absorbed blow or status (its own ability's) from its user follows it before anything else
-## begins: another landing, a use, a wind-up, a shot. A blow is not credited to the landing's
-## ability ([AbilityCredit] credits blows only after an ABILITY_USED, which comes later in the
-## tick), so a blow from the user's own shot landing just after a landing that reached no one is
-## told apart only by where its fighter's picture stands: within the landing's reach or not. A
-## landing waits until the sync's events are all heard ([method advance]) or the fight ends
-## ([method fight_over]), whichever is first. A fight's end ends what waits on it, but what is
-## under way plays out (a gadget in the air, a streak, a burst).
+## begins: another landing, a use, a wind-up, a shot. The Tinker's own shot lands after the
+## tick's landings with nothing between, so its blow follows them too: it is known from the
+## PROJECTILE_LAUNCHED that told of it, and it is the last blow on its target in the tick, or the
+## only one unless that target died (a landing that killed it, the shot then missing, still
+## counts). A blow on the floor or round the user is also taken only where its fighter's picture
+## stands within the landing's reach. A landing waits until the sync's events are all heard
+## ([method advance]) or the fight ends ([method fight_over]), whichever is first. A fight's end
+## ends what waits on it, but what is under way plays out (a gadget in the air, a streak, a
+## burst), and a fighter that died is drawn to where it last stood ([method middle_of]).
 
 ## A fighter's height while it has no picture, as [method SpriteBounds.canvas_height] has it.
 const NO_PICTURE: float = 24.0
@@ -26,10 +28,12 @@ const NO_PICTURE: float = 24.0
 const HAND: Vector2 = Vector2(4, -11)
 const TORCH: Vector2 = Vector2(5, -23)
 const DRONE: Vector2 = Vector2(-11, -26)
-## What a landing's first reached fighter is while no one is known to be reached.
-const UNREACHED: int = -1
-## The most fighters noted as reached by one landing.
-const MOST_REACHED: int = 8
+## The blows, heals and statuses noted at first for a sync's landings; more are made room for.
+const NOTED: int = 32
+## What a noted blow is: one a landing gave, one that may be its user's shot, the shot's own.
+const GIVEN: int = 0
+const MAY_BE_SHOT: int = 1
+const SHOT: int = 2
 ## Tiles a fighter reached by a landing may stand past its reach: its picture moves on to where
 ## the fight has it a little after.
 const REACH_SLACK: float = 1.0
@@ -53,32 +57,39 @@ const SHOWER_FALL: float = 420.0
 const SHOWER_BOUNCE: float = 0.45
 const SHOWER_LIFE: Vector2 = Vector2(0.3, 0.8)
 
+## The tick the last fight ended on.
+var ended_on: int = -1
 ## Each ability's look, by its id.
 var _looks: Dictionary[StringName, TinkerLook] = {}
 ## The augment (or, for one of its own, the ability) of each of the four abilities' effects.
 var _later: Dictionary[AbilityEffect, StringName] = {}
-## Each fighter's picture height, read once a fight.
+## Each fighter's picture height, read once a fight; where its middle last was while it stood.
 var _heights: Dictionary[int, float] = {}
+var _middles: Dictionary[int, Vector2] = {}
+## For each fighter whose shot is on its way, its target and the tick it lands on.
+var _due: Dictionary[int, Vector2i] = {}
+## The tick each fighter died on, in this sync.
+var _died: Dictionary[int, int] = {}
 ## What each act's look worked out once as it began, by act.
 var _shapes: Dictionary[Act, RefCounted] = {}
 ## The acts whose shapes are let go, gathered in a list kept for it.
 var _gone: Array[Act] = []
 ## The later landings heard in this sync, waiting to be drawn, the first [member _waiting] of
-## each list (kept, not cleared, from sync to sync): each event, its effect and the first fighter
-## its events say it reached ([constant UNREACHED] for none yet).
+## each list (kept, not cleared, from sync to sync): each event and its effect.
 var _landings: Array[SimEvent] = []
 var _landing_effects: Array[AbilityEffect] = []
-var _first := PackedInt32Array()
-## Every fighter the waiting landings reached, the first [member _noted] of them, each with the
-## index of its landing.
+var _waiting: int = 0
+## Every blow, heal or status noted for the waiting landings, the first [member _noted] of them:
+## the fighter, the index of its landing, and what it is ([constant GIVEN] and on).
 var _reached_ids := PackedInt32Array()
 var _reached_by := PackedInt32Array()
+var _reached_as := PackedByteArray()
 var _noted: int = 0
-var _waiting: int = 0
 ## The waiting landing whose events are being told now, or -1 once something else has begun.
 var _open: int = -1
-## The fighters the landing being drawn reached, its first first.
+## The fighters the landing being drawn reached, its first first: the first [member _count].
 var _this := PackedInt32Array()
+var _count: int = 0
 
 
 func _init() -> void:
@@ -86,8 +97,10 @@ func _init() -> void:
 	_looks[TinkerSentry.ID] = TinkerSentry.new(self)
 	_looks[TinkerScan.ID] = TinkerScan.new(self)
 	_looks[TinkerWelder.ID] = TinkerWelder.new(self)
-	_reached_ids.resize(MOST_REACHED * 4)
-	_reached_by.resize(MOST_REACHED * 4)
+	_reached_ids.resize(NOTED)
+	_reached_by.resize(NOTED)
+	_reached_as.resize(NOTED)
+	_this.resize(NOTED)
 
 
 func setup(stage: World) -> void:
@@ -133,7 +146,7 @@ func fight_over() -> void:
 			used_by(act.source)  # a gadget in the air is no wind-up the fight's end takes
 	super()
 	_let_go()
-	_heights.clear()
+	_due.clear()
 
 
 func clear() -> void:
@@ -141,6 +154,8 @@ func clear() -> void:
 	super()
 	_shapes.clear()
 	_heights.clear()
+	_middles.clear()
+	_due.clear()
 
 
 func _started(event: SimEvent, ability: AbilityDef) -> void:
@@ -159,11 +174,9 @@ func _landed(event: SimEvent, effect: AbilityEffect) -> void:
 	if _waiting == _landings.size():
 		_landings.append(event)
 		_landing_effects.append(effect)
-		_first.append(UNREACHED)
 	else:
 		_landings[_waiting] = event
 		_landing_effects[_waiting] = effect
-		_first[_waiting] = UNREACHED
 	_open = _waiting
 	_waiting += 1
 
@@ -215,9 +228,14 @@ func shape_of(act: Act) -> RefCounted:
 	return _shapes.get(act, null)
 
 
-## The fighters the landing being drawn reached, its first first: read it as it is handed in.
-func reached() -> PackedInt32Array:
-	return _this
+## How many fighters the landing being drawn reached: read it as it is handed in.
+func reached_count() -> int:
+	return _count
+
+
+## The [param i]th fighter the landing being drawn reached, its first first.
+func reached_id(i: int) -> int:
+	return _this[i]
 
 
 ## The height of fighter [param id]'s picture, kept once a fight; 0 when it is not shown.
@@ -237,24 +255,38 @@ func height_of(id: int) -> float:
 
 
 ## Where a blow strikes fighter [param id]: its middle, over its feet, a floating monster's whole
-## hover higher; the floor at x 0 when it is not shown.
+## hover higher. Once it has died, where its middle last was while it stood (where it lies, if it
+## was never drawn standing); the floor at x 0 when it was never shown.
 func middle_of(id: int) -> Vector2:
 	var sprite: CharacterSprite = _world.character(id)
-	if sprite == null:
-		return Vector2(0.0, _floor())
+	if sprite == null or sprite.is_dead():
+		if _middles.has(id):
+			return _middles[id]
+		if sprite == null:
+			return Vector2(0.0, _floor())
 	var up: float = height_of(id) * CombatEffects.IMPACT_HEIGHT + SpriteBounds.hover(sprite)
-	return sprite.position - Vector2(0.0, roundf(up))
+	var middle: Vector2 = sprite.position - Vector2(0.0, roundf(up))
+	if not sprite.is_dead():
+		_middles[id] = middle
+	return middle
 
 
-## The box of fighter [param id]'s picture, [param wide] pixels to either side of its feet, from
-## a pixel over its head to a pixel under its feet.
+## True if fighter [param id] is shown or was seen standing: [method middle_of] knows where it is.
+func knows(id: int) -> bool:
+	return _middles.has(id) or _world.character(id) != null
+
+
+## The box of fighter [param id]'s picture where it is, [param wide] pixels to either side of its
+## middle, from a pixel over its head to a pixel under its lowest row (a floating monster's whole
+## hover over the floor).
 func box_of(id: int, wide: int) -> Rect2i:
 	var sprite: CharacterSprite = _world.character(id)
 	if sprite == null:
 		return Rect2i()
 	var feet: Vector2i = Vector2i(sprite.position.round())
-	var top: int = feet.y - roundi(height_of(id) + SpriteBounds.hover(sprite)) - 1
-	return Rect2i(feet.x - wide, top, wide * 2 + 1, feet.y + 2 - top)
+	var low: int = feet.y - roundi(SpriteBounds.hover(sprite)) + 1
+	var top: int = low - roundi(height_of(id)) - 2
+	return Rect2i(feet.x - wide, top, wide * 2 + 1, low - top + 1)
 
 
 ## True if fighter [param id] is shown and standing.
@@ -286,9 +318,20 @@ func shower(at: Vector2, count: int, away: float) -> void:
 
 
 ## Notes the fighters the landing being told reached: a blow, heal, absorbed blow or status of
-## its own from its user, before anything else begins. A status of one of the four outside a
-## landing is its look's.
+## its own from its user, before anything else begins. Notes each fighter's shot falling due and
+## each death, and the fight's start and end. A status of one of the four outside a landing is
+## its look's.
 func _on_sim_event(event: SimEvent) -> void:
+	match event.kind:
+		SimEvent.Kind.PROJECTILE_LAUNCHED:
+			_due[event.source_id] = Vector2i(event.target_id, event.tick + event.amount)
+		SimEvent.Kind.DIED:
+			_died[event.source_id] = event.tick
+		SimEvent.Kind.ENCOUNTER_STARTED:
+			_heights.clear()
+			_middles.clear()
+		SimEvent.Kind.ENCOUNTER_ENDED:
+			ended_on = event.tick
 	if event.kind in OTHER_THINGS:
 		_open = -1  # a landing of the four is opened again as it is handed in, after this
 		return
@@ -314,15 +357,17 @@ func _reach(event: SimEvent) -> void:
 		return
 	if not _within(_open, event.target_id):
 		return
-	if _first[_open] == UNREACHED:
-		_first[_open] = event.target_id
-	for i: int in _noted:
-		if _reached_by[i] == _open and _reached_ids[i] == event.target_id:
-			return
-	if _noted < _reached_ids.size():
-		_reached_ids[_noted] = event.target_id
-		_reached_by[_noted] = _open
-		_noted += 1
+	var due: Vector2i = _due.get(event.source_id, Vector2i(-1, -1))
+	var shot: bool = event.kind == SimEvent.Kind.HIT or event.kind == SimEvent.Kind.MISSED
+	shot = shot and due.x == event.target_id and due.y == event.tick
+	if _noted == _reached_ids.size():
+		_reached_ids.resize(_noted * 2)
+		_reached_by.resize(_noted * 2)
+		_reached_as.resize(_noted * 2)
+	_reached_ids[_noted] = event.target_id
+	_reached_by[_noted] = _open
+	_reached_as[_noted] = MAY_BE_SHOT if shot else GIVEN
+	_noted += 1
 
 
 ## True if fighter [param id]'s picture stands within the reach of waiting landing [param index].
@@ -339,27 +384,60 @@ func _within(index: int, id: int) -> bool:
 	return absf(sprite.position.x / World.TILE - landing.x) <= landing.radius + REACH_SLACK
 
 
-## Hands each waiting landing that reached someone to its look, and forgets them all.
+## Hands each waiting landing that reached someone to its look, and forgets them all. Of the
+## blows named on a fighter's shot's target as it lands, the last is the shot's, or the only one
+## unless that target died in its tick.
 func _settle() -> void:
+	_find_shots()
 	for i: int in _waiting:
-		if _first[i] == UNREACHED:
+		_count = 0
+		for k: int in _noted:
+			if _reached_by[k] != i or _reached_as[k] == SHOT:
+				continue
+			var id: int = _reached_ids[k]
+			var seen: bool = false
+			for m: int in _count:
+				seen = seen or _this[m] == id
+			if seen:
+				continue
+			if _count == _this.size():
+				_this.resize(_count * 2)
+			_this[_count] = id
+			_count += 1
+		if _count == 0:
 			continue
 		var landing: SimEvent = _landings[i]
 		var effect: AbilityEffect = _landing_effects[i]
-		_this.resize(0)
-		for k: int in _noted:
-			if _reached_by[k] == i:
-				_this.append(_reached_ids[k])
-		var look: TinkerLook = _looks[landing.ability_id]
 		var augment: StringName = _later.get(effect, &"")
-		look.landed(landing, effect, augment, _first[i])
+		_looks[landing.ability_id].landed(landing, effect, augment, _this[0])
 	_drop_landings()
+
+
+## Marks which of the noted blows that may be a shot is the shot's own.
+func _find_shots() -> void:
+	for i: int in _noted:
+		if _reached_as[i] != MAY_BE_SHOT:
+			continue
+		var source: int = _landings[_reached_by[i]].source_id
+		var last: int = i
+		var named: int = 0
+		for k: int in range(i, _noted):
+			if _reached_as[k] == MAY_BE_SHOT and _landings[_reached_by[k]].source_id == source:
+				last = k
+				named += 1
+		var died: bool = _died.get(_reached_ids[i], -1) == _landings[_reached_by[i]].tick
+		if named > 1 or not died:
+			_reached_as[last] = SHOT
+		for k: int in range(i, _noted):
+			if _reached_as[k] == MAY_BE_SHOT and _landings[_reached_by[k]].source_id == source:
+				_reached_as[k] = GIVEN
 
 
 func _drop_landings() -> void:
 	_waiting = 0
 	_open = -1
 	_noted = 0
+	_died.clear()
 
 
 ## Lets go of the shapes of acts that have ended.

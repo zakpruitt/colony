@@ -6,7 +6,8 @@ extends TinkerLook
 ## floor below the target fills from the use to the ability's later landing, the heavy shot
 ## ("scan"). At that landing the scan lands: the bar flashes white, a thick straight streak
 ## strikes the target from the drone shape and ones and zeros scatter. The drone shape and the
-## brackets stay until the last landing the Tinker holds; the scan goes with its target.
+## brackets stay until the last landing the Tinker holds; the scan goes with its target, the shot
+## and the bar's flash of a landing that killed it playing out over where it stood.
 ##
 ## Lock On strikes a second thick streak at its landing. Wide Scan brackets every other fighter it
 ## marked within its radius. Overload opens a square burst across its radius at its landing.
@@ -75,23 +76,24 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	drawer.keep(act, scan)
 
 
-func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName, reached: int) -> void:
+func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName, _reached: int) -> void:
+	var scan_act: ClassDrawer.Act = drawer.find(&"scan", event.source_id, ID)
 	match augment:
 		&"overload":
-			var centre: Vector2 = drawer.middle_of(reached)
+			var centre: Vector2 = round_target(scan_act, event)
 			var half: float = maxf(event.radius, NEAR_TILE) * World.TILE
 			open_square(burst_at(event, centre), centre, half, BITS)
 		&"readout":
 			var act: ClassDrawer.Act = drawer.begin(&"readout", event, READOUT_LIFE)
 			var readout := Readout.new()
 			var rng: RandomNumberGenerator = drawer.rng()
-			for id: int in drawer.reached():
+			for i: int in drawer.reached_count():
+				var id: int = drawer.reached_id(i)
 				if drawer.standing(id):
 					readout.over.append(id)
-					for i: int in READOUT_DIGITS:
+					for k: int in READOUT_DIGITS:
 						readout.ones.append(rng.randi() % 2)
 			drawer.keep(act, readout)
-	var scan_act: ClassDrawer.Act = drawer.find(&"scan", event.source_id, ID)
 	var scan: Scan = drawer.shape_of(scan_act) as Scan if scan_act != null else null
 	if scan == null:
 		return
@@ -125,9 +127,7 @@ func status(event: SimEvent) -> void:
 
 func tick(act: ClassDrawer.Act, _delta: float) -> void:
 	if act.look == &"scan" and act.end_tick >= 0 and not drawer.standing(act.target):
-		var scan: Scan = drawer.shape_of(act) as Scan
-		act.end_tick = -1
-		act.life = maxf(act.age, scan.busy if scan != null else -INF)
+		target_gone(act)
 
 
 func draw(act: ClassDrawer.Act) -> void:
@@ -140,37 +140,39 @@ func draw(act: ClassDrawer.Act) -> void:
 			super(act)
 
 
-## The drone shape over the target: where its eye is.
+## The drone shape over the target (over where it last stood, once it has died): where its eye is.
 func eye_of(act: ClassDrawer.Act) -> Vector2:
-	var target: CharacterSprite = drawer.world().character(act.target)
-	if target == null:
+	if not drawer.knows(act.target):
 		return act.at
-	var over: float = drawer.height_of(act.target) + SpriteBounds.hover(target) + HOVER
+	var middle: Vector2 = drawer.middle_of(act.target)
+	var over: float = drawer.height_of(act.target) * (1.0 - CombatEffects.IMPACT_HEIGHT) + HOVER
 	var bob: float = roundf(sin(act.age * 3.2) * BOB)
-	return Vector2(roundf(target.position.x), target.position.y - roundf(over) + bob)
+	return Vector2(roundf(middle.x), middle.y - roundf(over) + bob)
 
 
 func _draw_scan(act: ClassDrawer.Act) -> void:
 	var scan: Scan = drawer.shape_of(act) as Scan
 	if scan == null:
 		return
-	if not drawer.standing(act.target):
-		return
 	var target: CharacterSprite = drawer.world().character(act.target)
+	if target == null:
+		return
+	var standing: bool = not target.is_dead()
 	var eye: Vector2 = eye_of(act)
 	var feet_y: float = drawer.floor_row() - 1.0
-	var x: float = target.position.x
-	if scan.shot < 0.0:
+	var x: float = roundf(eye.x)
+	if scan.shot < 0.0 and standing:
 		var end := Vector2(roundf(x + sin(act.age * SWEEP_PACE) * SWEEP), feet_y)
 		TinkerPaint.line(drawer, eye + Vector2(0, 2), end, tone().hot)
 		drawer.px_rect(Rect2i(roundi(end.x) - 2, roundi(feet_y), 5, 1), tone().hot)
 	drawer.px_rect(Rect2i(roundi(eye.x) - 3, roundi(eye.y) - 1, 7, 3), tone().dim)
 	drawer.px_rect(Rect2i(roundi(eye.x) - 2, roundi(eye.y) - 2, 5, 1), tone().dim)
 	drawer.px_rect(Rect2i(roundi(eye.x), roundi(eye.y), 1, 1), tone().hot)
-	_brackets(act.target, tone().colour)
-	for id: int in scan.marked:
-		if drawer.standing(id):
-			_brackets(id, tone().dim)
+	if standing:
+		_brackets(act.target, tone().colour)
+		for id: int in scan.marked:
+			if drawer.standing(id):
+				_brackets(id, tone().dim)
 	_draw_bar(act, scan, x)
 	var middle: Vector2 = drawer.middle_of(act.target)
 	_draw_shot(eye + Vector2(0, 2), middle, act.age - scan.shot)

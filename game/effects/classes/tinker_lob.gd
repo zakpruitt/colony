@@ -128,7 +128,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 		drawer.keep(floor_act, sparks)
 
 
-func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName, reached: int) -> void:
+func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName, _reached: int) -> void:
 	match augment:
 		&"cluster":
 			var reach: float = maxf(event.radius, NEAR_TILE) * World.TILE
@@ -151,9 +151,9 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName, reache
 			if flights != null:
 				for i: int in flights.lands.size():
 					flights.lands[i] = minf(flights.lands[i], lob.age)
-			var centre: Vector2 = drawer.middle_of(reached)
-			if not drawer.standing(reached):
-				centre = Vector2(event.x * World.TILE, drawer.floor_row() - LOW * 2.0)
+			var centre := Vector2(event.x * World.TILE, drawer.floor_row() - LOW * 2.0)
+			if flights != null and drawer.knows(flights.to[flights.to.size() - 1]):
+				centre.y = drawer.middle_of(flights.to[flights.to.size() - 1]).y
 			var half: float = maxf(event.radius, NEAR_TILE) * World.TILE
 			open_square(burst_at(event, centre), centre, half, BITS)
 		&"live_wire":
