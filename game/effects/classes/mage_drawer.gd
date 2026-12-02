@@ -6,35 +6,16 @@ extends ClassDrawer
 ## at the staff's tip and a fighter's middle are, and lines, rings and stars painted as runs of
 ## pixels rather than a call a pixel.
 ##
-## A later landing is drawn only if it reached someone, and that is read from the events of its
-## tick alone, never from the simulation now (whose fight may be over by the time they are
-## heard). A battle lands what comes later before any fighter acts in a tick, and tells each
-## landing's EFFECT_LANDED just before what it does; so a landing reached the fighters a blow,
-## heal, absorbed blow or status (its own ability's) from its user names after it, before
-## anything else begins: another landing, a use, a wind-up, a shot. A Mage's shot lands after
-## the tick's landings, so its blow follows them too; it is known from the PROJECTILE_LAUNCHED
-## that told of it, and it is the last blow on its target in the tick, or the only one unless
-## that target died (a landing that killed it, the shot then missing, still counts).
-## This listens to the world's events before [ClassDrawers] does (it connects in [method setup],
-## which the world calls first), so a landing's EFFECT_LANDED closes the landing before it and
-## [method _landed] then opens it.
-## A landing waits until the sync's events are all heard ([method advance]) or the fight ends
-## ([method fight_over]), whichever is first. A fight's end ends what waits on it, but what is
-## under way plays out (a beam, a comet in the air, a dart in the air, a cross).
+## A later landing is drawn only if it reached someone: its [LandingBook] keeps the landings
+## heard in a sync, whom each reached and the Mage's own shots due, and hands each on as the sync
+## settles ([method advance]) or the fight ends ([method fight_over]), whichever is first. A
+## fight's end ends what waits on it, but what is under way plays out (a beam, a comet in the
+## air, a dart in the air, a cross).
 
 ## A fighter's height while it has no picture, as [method SpriteBounds.canvas_height] has it.
 const NO_PICTURE: float = 24.0
 ## Where the orb at the staff's tip is, from the feet, toward the Mage's facing.
 const ORB: Vector2 = Vector2(5, -29)
-## The events that begin something other than the landing before them.
-const OTHER_THINGS: Array[SimEvent.Kind] = [
-	SimEvent.Kind.EFFECT_LANDED,
-	SimEvent.Kind.EFFECT_LAID,
-	SimEvent.Kind.ABILITY_STARTED,
-	SimEvent.Kind.ABILITY_USED,
-	SimEvent.Kind.ATTACK_STARTED,
-	SimEvent.Kind.PROJECTILE_LAUNCHED,
-]
 ## Pixels a unit ring is worked out for, at most, round its edge.
 const RING_POINTS: int = 96
 
@@ -48,26 +29,10 @@ var _heights: Dictionary[int, float] = {}
 var _shapes: Dictionary[Act, RefCounted] = {}
 ## The acts whose shapes are let go, gathered in a list kept for it.
 var _gone: Array[Act] = []
-## The later landings heard in this sync, waiting to be drawn, the first [member _waiting] of
-## each list (kept, not cleared, from sync to sync): each event and its effect.
-var _landings: Array[SimEvent] = []
-var _landing_effects: Array[AbilityEffect] = []
-## The fighters the waiting landings named, the first [member _reach_count], as told: each one's
-## id, the index of the landing, and 1 if it was a blow on the user's shot's target as it lands.
-var _reach_ids := PackedInt32Array()
-var _reach_of := PackedInt32Array()
-var _reach_due := PackedByteArray()
-var _reach_count: int = 0
-## The fighters the landings reached, once the shots are told from them: each id, the landings'
-## in order ([method reached]).
-var _reached := PackedInt32Array()
-## The fighters that died in this sync, and the tick each did.
-var _died: Dictionary[int, int] = {}
-var _waiting: int = 0
-## The waiting landing whose events are being told now, or -1 once something else has begun.
-var _open: int = -1
-## Per Mage: its shot falling due, as Vector2i(target id, the tick it lands on).
-var _due: Dictionary[int, Vector2i] = {}
+## The later landings heard and whom they reached; made as the drawer is set up.
+var _book: LandingBook
+## Hands a settled landing to its look, made once.
+var _draw_landing: Callable
 ## A unit circle's points, worked out once.
 var _unit := PackedVector2Array()
 
@@ -77,6 +42,7 @@ func _init() -> void:
 	_looks[MageComet.ID] = MageComet.new(self)
 	_looks[MageDarts.ID] = MageDarts.new(self)
 	_looks[MageRift.ID] = MageRift.new(self)
+	_draw_landing = _hand_on
 	for i: int in RING_POINTS:
 		var angle: float = TAU * i / RING_POINTS
 		_unit.append(Vector2(cos(angle), sin(angle)))
@@ -84,6 +50,7 @@ func _init() -> void:
 
 func setup(stage: World) -> void:
 	super(stage)
+	_book = LandingBook.new(stage, class_id(), LandingBook.ANYWHERE, [])
 	if not stage.sim_event.is_connected(_on_sim_event):
 		stage.sim_event.connect(_on_sim_event)
 
@@ -98,10 +65,11 @@ func abilities() -> Array[StringName]:
 
 ## Draws the landings this sync heard that reached someone, then ages everything.
 func advance(delta: float, catching_up: bool) -> void:
-	if catching_up:
-		_drop_landings()
-	else:
-		_settle()
+	if _book != null:
+		if catching_up:
+			_book.clear()
+		else:
+			_book.settle(_draw_landing)
 	super(delta, catching_up)
 	_let_go()
 
@@ -109,21 +77,23 @@ func advance(delta: float, catching_up: bool) -> void:
 ## Draws the landings heard before it (the one that ended the fight among them), lets what is
 ## under way play out, and ends what waits on the fight.
 func fight_over() -> void:
-	_settle()
+	if _book != null:
+		_book.settle(_draw_landing)
+		_book.fight_over()
 	for act: Act in _acts:
 		_looks[act.ability_id].ending(act)
 	super()
 	_let_go()
 	_heights.clear()
-	_due.clear()
 
 
 func clear() -> void:
-	_drop_landings()
+	if _book != null:
+		_book.clear()
+		_book.fight_over()
 	super()
 	_shapes.clear()
 	_heights.clear()
-	_due.clear()
 
 
 func _started(event: SimEvent, ability: AbilityDef) -> void:
@@ -141,14 +111,7 @@ func _used(event: SimEvent, ability: AbilityDef) -> void:
 func _landed(event: SimEvent, effect: AbilityEffect) -> void:
 	if _world.character(event.source_id) == null:
 		return
-	if _waiting == _landings.size():
-		_landings.append(event)
-		_landing_effects.append(effect)
-	else:
-		_landings[_waiting] = event
-		_landing_effects[_waiting] = effect
-	_open = _waiting
-	_waiting += 1
+	_book.open(event, effect)
 
 
 func _struck(event: SimEvent, ability_id: StringName) -> void:
@@ -203,7 +166,7 @@ func shape_of(act: Act) -> RefCounted:
 ## The id of the [param index]th fighter the landing being handed in reached ([method
 ## MageLook.landed] gives where its fighters begin and how many there are).
 func reached(index: int) -> int:
-	return _reached[index]
+	return _book.reached_id(index)
 
 
 ## The height of fighter [param id]'s picture, read once a fight; 0 when it is not shown.
@@ -376,17 +339,10 @@ func _run(across: bool, lane: int, first: int, last: int, colour: Color) -> void
 		px_rect(Rect2i(lane, low, 1, long), colour)
 
 
-## Notes the fighters the landing being told reached: a blow, heal, absorbed blow or status of
-## its own from its user, before anything else begins. Notes each fighter's shot or strike
-## falling due, which is never a landing's. A status of one of the four outside a landing, and
-## its end, is its look's.
+## Tells the book every event; a status of one of the four outside a landing, and its end, and
+## a laying, are their look's.
 func _on_sim_event(event: SimEvent) -> void:
 	match event.kind:
-		SimEvent.Kind.PROJECTILE_LAUNCHED:
-			if _is_mage(event.source_id):
-				_due[event.source_id] = Vector2i(event.target_id, event.tick + event.amount)
-		SimEvent.Kind.DIED:
-			_died[event.source_id] = event.tick
 		SimEvent.Kind.EFFECT_LAID:
 			var by: MageLook = _looks.get(event.ability_id)
 			if by != null and _world.character(event.source_id) != null:
@@ -394,98 +350,18 @@ func _on_sim_event(event: SimEvent) -> void:
 		SimEvent.Kind.STATUS_ENDED:
 			if _looks.has(event.ability_id):
 				_looks[event.ability_id].status_ended(event)
-	if event.kind in OTHER_THINGS:
-		_open = -1  # a landing of the four is opened again as it is handed in, after this
+	_book.hear(event)
+	if event.kind != SimEvent.Kind.STATUS_BEGAN or _book.telling():
 		return
-	if _open < 0:
-		if event.kind == SimEvent.Kind.STATUS_BEGAN and _looks.has(event.ability_id):
-			if _world.character(event.source_id) != null and _world.may_animate(event):
-				_looks[event.ability_id].status(event)
-		return
-	match event.kind:
-		SimEvent.Kind.HIT, SimEvent.Kind.HEALED:
-			_reach(event)
-		SimEvent.Kind.STATUS_BEGAN:
-			if event.ability_id == _landings[_open].ability_id:
-				_reach(event)
-		SimEvent.Kind.MISSED:
-			if event.flag:
-				_reach(event)
+	if _looks.has(event.ability_id) and _world.character(event.source_id) != null:
+		if _world.may_animate(event):
+			_looks[event.ability_id].status(event)
 
 
-func _reach(event: SimEvent) -> void:
-	var landing: SimEvent = _landings[_open]
-	if landing.source_id != event.source_id or landing.tick != event.tick:
-		return
-	var due: Vector2i = _due.get(event.source_id, Vector2i(-1, -1))
-	var shot: bool = event.kind == SimEvent.Kind.HIT or event.kind == SimEvent.Kind.MISSED
-	shot = shot and due.x == event.target_id and due.y == event.tick
-	if _reach_count == _reach_ids.size():
-		_reach_ids.append(event.target_id)
-		_reach_of.append(_open)
-		_reach_due.append(1 if shot else 0)
-	else:
-		_reach_ids[_reach_count] = event.target_id
-		_reach_of[_reach_count] = _open
-		_reach_due[_reach_count] = 1 if shot else 0
-	_reach_count += 1
-
-
-## Hands each waiting landing that reached someone to its look, and forgets them all. Of the
-## blows named on a Mage's shot's target as it lands, the last is the shot's, or the only one
-## unless that target died in its tick.
-func _settle() -> void:
-	for i: int in _reach_count:
-		if _reach_due[i] == 0:
-			continue
-		var source: int = _landings[_reach_of[i]].source_id
-		var last: int = i
-		var named: int = 0
-		for k: int in range(i, _reach_count):
-			if _reach_due[k] == 1 and _landings[_reach_of[k]].source_id == source:
-				last = k
-				named += 1
-		var target: int = _reach_ids[i]
-		var died: bool = _died.get(target, -1) == _landings[_reach_of[i]].tick
-		if named > 1 or not died:
-			_reach_due[last] = 2  # the shot's own blow
-		for k: int in range(i, _reach_count):
-			if _reach_due[k] == 1 and _landings[_reach_of[k]].source_id == source:
-				_reach_due[k] = 0
-	for i: int in _waiting:
-		var first: int = _reached.size()
-		for k: int in _reach_count:
-			if _reach_of[k] != i or _reach_due[k] == 2:
-				continue
-			var id: int = _reach_ids[k]
-			var seen: bool = false
-			for m: int in range(first, _reached.size()):
-				seen = seen or _reached[m] == id
-			if not seen:
-				_reached.append(id)
-		var count: int = _reached.size() - first
-		if count > 0:
-			var landing: SimEvent = _landings[i]
-			var effect: AbilityEffect = _landing_effects[i]
-			var look: MageLook = _looks[landing.ability_id]
-			look.landed(landing, effect, _augment_of(effect), first, count)
-	_drop_landings()
-
-
-## True when fighter [param id] is a hero of the Mage's class.
-func _is_mage(id: int) -> bool:
-	for hero: Hero in _world.simulation.party.heroes:
-		if hero.id == id:
-			return hero.class_id == class_id()
-	return false
-
-
-func _drop_landings() -> void:
-	_waiting = 0
-	_open = -1
-	_reach_count = 0
-	_reached.resize(0)
-	_died.clear()
+## Hands a landing the book settled to its look, with the fighters it reached.
+func _hand_on(landing: SimEvent, effect: AbilityEffect) -> void:
+	var look: MageLook = _looks[landing.ability_id]
+	look.landed(landing, effect, _augment_of(effect), 0, _book.reached_count())
 
 
 ## Lets go of the shapes of acts that have ended.

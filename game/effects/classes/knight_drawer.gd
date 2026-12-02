@@ -3,11 +3,10 @@ extends ClassDrawer
 ## The looks of the Knight's abilities: arcs and columns of heat. Cinder Cleave's is drawn here;
 ## Skyfall's, Ember Guard's and Whirl of Coals' each live in a class of their own beside it
 ## ([KnightSkyfall], [KnightGuard], [KnightWhirl]), which this drawer hands their events and acts
-## to. A later landing of theirs is drawn only if it reached someone: the events of the tick it
-## landed in are kept, and once that tick has been heard ([method _settle]) a blow, a status or a
-## shield's block of the Knight's that followed the landing, before any other landing, wind-up or
-## action of the Knight's, is the landing's, unless it is the Knight's ordinary strike. Nothing of
-## the simulation's state now is asked, so a landing that ends the fight is drawn too.
+## to. A later landing of theirs is drawn only if it reached someone, as its [LandingBook] tells
+## it once the sync is heard: the Knight strikes without a bolt, so its ordinary strike is told
+## from the landing by its wind-up. Nothing of the simulation's state now is asked, so a landing
+## that ends the fight is drawn too.
 ##
 ## Cinder Cleave: at the use a wide crescent is cut in front of the Knight, from behind its head
 ## down to the floor ahead, as far round as the ability's radius as the Knight holds it. It hangs
@@ -95,17 +94,11 @@ var _guard: KnightGuard
 var _whirl: KnightWhirl
 ## The colours of the sparks from a fighter struck, made once.
 var _struck_colours: Array[Color] = []
-## The events of tick [member _heard_tick] from each Knight with a later landing of Skyfall or
-## Whirl of Coals in it, from that landing on, in order, with each landing's effect beside it
-## (null for any other event); the fighters that died in it.
-var _heard: Array[SimEvent] = []
-var _heard_effect: Array[AbilityEffect] = []
-var _heard_tick: int = -1
-var _landers: Dictionary[int, bool] = {}
-var _died: Dictionary[int, bool] = {}
-## Per fighter: its ordinary strike's wind-up, as Vector2i(target id, the tick it strikes on), so
-## a strike landing in the tick of a landing is not taken for one of its blows.
-var _windups: Dictionary[int, Vector2i] = {}
+## The later landings of Skyfall and Whirl of Coals heard and whom they reached; made as the
+## drawer is set up.
+var _book: LandingBook
+## Hands a settled landing to its look, made once.
+var _draw_landing: Callable
 ## The fighters that have thrown a burst of sparks in the tick [member _burst_tick], by
 ## Vector2i(the Knight's id, the struck one's id): one burst each a tick.
 var _bursts: Dictionary[Vector2i, bool] = {}
@@ -121,6 +114,7 @@ var _cut_paint: Callable
 
 func _init() -> void:
 	_cut_paint = _cut_colour
+	_draw_landing = _hand_on
 	_skyfall = KnightSkyfall.new(self)
 	_guard = KnightGuard.new(self)
 	_whirl = KnightWhirl.new(self)
@@ -130,6 +124,7 @@ func _init() -> void:
 ## Coals throws sparks from each fighter its spins strike.
 func setup(world: World) -> void:
 	super(world)
+	_book = LandingBook.new(world, class_id(), LandingBook.ANYWHERE, [])
 	if not world.sim_event.is_connected(_on_sim_event):
 		world.sim_event.connect(_on_sim_event)
 
@@ -222,23 +217,30 @@ func first_burst(event: SimEvent) -> bool:
 	return true
 
 
-## Settles the tick heard last first, so whatever has landed in it is drawn.
+## Draws the landings this sync heard that reached someone, then ages everything.
 func advance(delta: float, catching_up: bool) -> void:
-	if not catching_up:
-		_settle()
+	if _book != null:
+		if catching_up:
+			_book.clear()
+		else:
+			_book.settle(_draw_landing)
 	super(delta, catching_up)
 
 
 func clear() -> void:
-	_forget()
+	if _book != null:
+		_book.clear()
+		_book.fight_over()
 	_heights.clear()
 	super()
 
 
-## Settles the tick heard last first: the blow that ends the fight is in it, and its look plays out.
+## Draws the landings heard before it: the blow that ends the fight is among them, and its look
+## plays out.
 func fight_over() -> void:
-	_settle()
-	_windups.clear()
+	if _book != null:
+		_book.settle(_draw_landing)
+		_book.fight_over()
 	_heights.clear()
 	super()
 
@@ -304,8 +306,7 @@ func _cleave(event: SimEvent, ability: AbilityDef) -> void:
 
 func _landed(event: SimEvent, effect: AbilityEffect) -> void:
 	if event.ability_id == SKYFALL or event.ability_id == WHIRL:
-		_hear(event, effect)
-		_landers[event.source_id] = true
+		_book.open(event, effect)
 		return
 	if event.ability_id != CLEAVE:
 		return
@@ -494,99 +495,19 @@ func _shed_coals(act: Act, delta: float) -> void:
 	spark(at, drift, _ember(), _rng.randf_range(0.6, 0.9), -8.0)
 
 
-## The world's events, kept while a Knight has a later landing in the tick heard: its blows,
-## statuses and blocks, and its wind-ups and actions, which end what is the landing's. A wind-up
-## is noted always, and each death in a kept tick.
+## Tells the book every event.
 func _on_sim_event(event: SimEvent) -> void:
-	var id: int = event.source_id
-	var action: bool = false
-	if event.kind == SimEvent.Kind.ABILITY_STARTED or event.kind == SimEvent.Kind.ABILITY_USED:
-		var used: AbilityDef = Content.ability(event.ability_id)
-		action = used == null or used.is_action()
-	if event.kind == SimEvent.Kind.ATTACK_STARTED:
-		_windups[id] = Vector2i(event.target_id, event.tick + event.amount)
-	elif action:
-		_windups.erase(id)
-	if event.tick != _heard_tick:
-		_settle()
-		_heard_tick = event.tick
-	if _landers.is_empty():
+	_book.hear(event)
+
+
+## Draws a landing the book settled, once, and throws Whirl of Coals' sparks from each fighter
+## its blows struck.
+func _hand_on(landing: SimEvent, effect: AbilityEffect) -> void:
+	if landing.ability_id == SKYFALL:
+		_skyfall.landed(landing, effect)
 		return
-	match event.kind:
-		SimEvent.Kind.DIED:
-			_died[id] = true
-		SimEvent.Kind.HIT, SimEvent.Kind.STATUS_BEGAN, SimEvent.Kind.ATTACK_STARTED:
-			if _landers.has(id):
-				_hear(event, null)
-		SimEvent.Kind.MISSED:
-			if event.flag and _landers.has(id):  # a blow a shield absorbed
-				_hear(event, null)
-		SimEvent.Kind.ABILITY_STARTED, SimEvent.Kind.ABILITY_USED:
-			if action and _landers.has(id):
-				_hear(event, null)
-
-
-## Keeps [param event] (a landing's when [param effect] is its effect), first settling the tick
-## heard before if it is of another.
-func _hear(event: SimEvent, effect: AbilityEffect) -> void:
-	if event.tick != _heard_tick:
-		_settle()
-		_heard_tick = event.tick
-	if _world.may_animate(event):
-		_heard.append(event)
-		_heard_effect.append(effect)
-
-
-## The tick kept is all heard: each landing that reached someone is drawn, once, and each of its
-## blows throws Whirl of Coals' sparks. A Knight's strike due on a fighter in the tick is its last
-## blow or block on it, or its only one unless that fighter died: a landing that killed the one
-## it was winding up on still counts.
-func _settle() -> void:
-	if _heard.is_empty():
-		_forget()
-		return
-	var strikes: Dictionary[int, int] = {}
-	var counts: Dictionary[int, int] = {}
-	for i: int in _heard.size():
-		var event: SimEvent = _heard[i]
-		if event.kind != SimEvent.Kind.HIT and event.kind != SimEvent.Kind.MISSED:
-			continue
-		if _windups.get(event.source_id, Vector2i(-1, -1)) == Vector2i(event.target_id, event.tick):
-			strikes[event.source_id] = i
-			counts[event.source_id] = counts.get(event.source_id, 0) + 1
-	for id: int in counts:
-		if counts[id] == 1 and _died.has(_heard[strikes[id]].target_id):
-			strikes.erase(id)
-	var landing_at: Dictionary[int, int] = {}
-	var shown: Dictionary[int, bool] = {}
-	for i: int in _heard.size():
-		var event: SimEvent = _heard[i]
-		var id: int = event.source_id
-		if _heard_effect[i] != null:
-			landing_at[id] = i
-			continue
-		var at: int = landing_at.get(id, -1)
-		var reach: bool = event.kind == SimEvent.Kind.HIT or event.kind == SimEvent.Kind.MISSED
-		if not reach and event.kind != SimEvent.Kind.STATUS_BEGAN:
-			landing_at.erase(id)  # a wind-up or an action of its own
-			continue
-		if at < 0 or strikes.get(id, -1) == i:
-			continue
-		var landing: SimEvent = _heard[at]
-		if not shown.has(at):
-			shown[at] = true
-			if landing.ability_id == SKYFALL:
-				_skyfall.landed(landing, _heard_effect[at])
-			else:
-				_whirl.landed(landing, _heard_effect[at])
-		if event.kind == SimEvent.Kind.HIT and landing.ability_id == WHIRL:
-			_whirl.hit(event, _heard_effect[at])
-	_forget()
-
-
-## Drops the tick kept.
-func _forget() -> void:
-	_heard.clear()
-	_heard_effect.clear()
-	_landers.clear()
-	_died.clear()
+	_whirl.landed(landing, effect)
+	for i: int in _book.reached_count():
+		var told: SimEvent = _book.reached_event(i)
+		if told.kind == SimEvent.Kind.HIT:
+			_whirl.hit(told, effect)

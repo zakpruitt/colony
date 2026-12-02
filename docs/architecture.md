@@ -1318,6 +1318,18 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   reads `World.catching_up()` itself). Before the plain look it asks `own`, a copy of `LaterEffects.OWN`
   (ability id, then effect index, to a `Callable(world, event)`): a class's own look goes there, ability
   by ability.
+- **Each class's abilities, drawn** (specs 143, 160). `ClassDrawers` (`game/effects/classes/`), made
+  by the `World` (`World.class_drawers`), holds one `ClassDrawer` a class and tells it of its abilities'
+  wind-ups, uses, later landings and credited blows; nothing else draws those abilities. A drawer takes
+  its later landings from its own `LandingBook` (`landing_book.gd`), made in its `setup`: it tells the
+  book every event from a `sim_event` connection made before `ClassDrawers` listens (`hear`), opens
+  each landing it is handed (`open`), and as the sync settles (`advance`) or the fight ends
+  (`fight_over`) the book calls back once for each landing that reached someone, the reach read
+  through `reached_count`, `reached_id` and `reached_at` (where each stood as told). The book tells the
+  class's heroes' own shots (a bolt from its PROJECTILE_LAUNCHED, a blow from its wind-up) from a
+  landing's reach, and leaves out fighters past a ground or area landing's radius and the drawer's
+  slack. What differs by class (the slack, the landings that land on a whole side) is given to the
+  book as it is made. No drawer keeps landings of its own (`check`'s `harness` step).
 
 ## Conventions
 
