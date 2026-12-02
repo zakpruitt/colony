@@ -386,6 +386,14 @@ by value, not with `assert_eq` against ints.
   a typed local first (`var health: int = case[1]`). A file near gdlint's 1000 lines: write enum values by
   name through a small setter (`_set_all(effect, {"lands": "TARGET"})`) rather than in full.
 - `[boot] FAIL`: the main scene printed an error while starting; the line is in the output.
+- `[harness] FAIL` says a test does not extend `ColonyTest` though its chain does: the `harness` step reads
+  only files git tracks, so a new base or fixture it extends is missing to it. `git add -N <file>` (or add
+  it) before running the step.
+- Something drawn row by row never shows, and nothing errors: a span worked out as `floori` or `ceili` of
+  a division that can be infinite (a slope's cotangent at 0 or 90 degrees, a width over a zero height)
+  is a huge negative `int` (what an x86 processor gives for a float too large for one; another may
+  give something else), so the loop runs zero times. Clamp the float before rounding it (spec 157's
+  `BAND_REACH`), and have a test count the pixels drawn, not only that the call ran.
 - **Passes locally, fails in CI:** CI is Linux, where paths are case-sensitive (`res://Sim/x.gd` is not
   `res://sim/x.gd`) and nothing untracked exists. `git status` for files you forgot to add, `.uid` files included.
 - **One Godot run at a time per machine, from you.** Other lanes run theirs too, and a test that errors

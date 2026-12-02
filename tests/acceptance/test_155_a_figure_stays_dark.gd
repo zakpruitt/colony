@@ -182,12 +182,10 @@ func test_r1_a_wind_up_glows_in_its_own_colour() -> void:
 	if slime == -1:
 		_put_monster(&"slime", PUT_ID + 2)
 		slime = PUT_ID + 2
-	_put_monster(&"skeleton", PUT_ID + 1)
 	var rows: Array = [
 		[KNIGHT, Deepglow.of_class(&"knight").hot, "a Knight"],
 		[MAGE, Deepglow.of_class(&"mage").hot, "a Mage"],
 		[slime, Deepglow.of_area(AREA).hot, "a slime in Mossy Hollow"],
-		[PUT_ID + 1, Palette.color(&"yellow"), "a skeleton, on an old sheet"],
 	]
 	for row: Array in rows:
 		var id: int = row[0]
@@ -221,13 +219,8 @@ func test_r1_a_wind_up_glows_in_its_own_colour() -> void:
 func test_r2_the_glow_keeps_a_figure_dark() -> void:
 	_check_shader()
 	var king: CharacterSprite = _put_monster(&"slime_king", PUT_ID)
-	var skeleton: CharacterSprite = _put_monster(&"skeleton", PUT_ID + 1)
-	var rows: Array = [
-		[KNIGHT, true, "the Knight"],
-		[PUT_ID, true, "the Slime King"],
-		[PUT_ID + 1, false, "the skeleton"]
-	]
-	assert_true(king.is_deepglow() and not skeleton.is_deepglow(), "the sheets as expected")
+	var rows: Array = [[KNIGHT, true, "the Knight"], [PUT_ID, true, "the Slime King"]]
+	assert_true(king.is_deepglow(), "the sheets as expected")
 	var fill: Color = Deepglow.colour(&"fill")
 	for row: Array in rows:
 		var id: int = row[0]
@@ -305,38 +298,34 @@ func _check_rim_and_mid(sprite: CharacterSprite, look: ShaderMaterial) -> void:
 
 func test_r3_a_flash_keeps_a_figure_dark() -> void:
 	_check_shader()
-	var skeleton: CharacterSprite = _put_monster(&"skeleton", PUT_ID + 1)
 	var fill: Color = Deepglow.colour(&"fill")
-	for sprite: CharacterSprite in [_world.character(KNIGHT), skeleton]:
-		var dark: bool = sprite.is_deepglow()
-		var label: String = "the Knight" if dark else "the skeleton"
-		var look: ShaderMaterial = _look(sprite)
-		sprite.play_hit()
-		assert_eq(_number(look, "flash"), 1.0, "%s flashes" % label)
-		var whites: int = 0
-		var fills: int = 0
-		var off: int = 0
-		for colour: Color in _sheet_pixels(sprite):
-			var shown: Color = _shaded(colour, look)
-			if _brightest(colour) > ACTOR_LIT or not dark:
-				whites += 1
-				if not shown.is_equal_approx(Color.WHITE):
-					off += 1
-			elif colour.to_html(false) == fill.to_html(false):
-				fills += 1
-				if not shown.is_equal_approx(fill.lerp(Color.WHITE, DARK_FLASH)):
-					off += 1
-		assert_gt(whites, 0, "%s has pixels that turn white" % label)
-		assert_true(fills > 0 or not dark, "%s has fill pixels" % label)
-		assert_eq(off, 0, "%s: lit white, fill 0.08 of the way" % label)
-		if dark:
-			_check_rim_and_mid(sprite, look)
-		var frames: int = 0
-		while _number(look, "flash") == 1.0 and frames < 60:
-			sprite.advance(FRAME)
-			frames += 1
-		assert_eq(frames, FLASH_FRAMES, "%s's flash ends when it does on dev" % label)
-		assert_eq(_number(look, "flash"), 0.0, "%s: and is gone" % label)
+	var sprite: CharacterSprite = _world.character(KNIGHT)
+	var look: ShaderMaterial = _look(sprite)
+	sprite.play_hit()
+	assert_eq(_number(look, "flash"), 1.0, "the Knight flashes")
+	var whites: int = 0
+	var fills: int = 0
+	var off: int = 0
+	for colour: Color in _sheet_pixels(sprite):
+		var shown: Color = _shaded(colour, look)
+		if _brightest(colour) > ACTOR_LIT:
+			whites += 1
+			if not shown.is_equal_approx(Color.WHITE):
+				off += 1
+		elif colour.to_html(false) == fill.to_html(false):
+			fills += 1
+			if not shown.is_equal_approx(fill.lerp(Color.WHITE, DARK_FLASH)):
+				off += 1
+	assert_gt(whites, 0, "the Knight has pixels that turn white")
+	assert_gt(fills, 0, "the Knight has fill pixels")
+	assert_eq(off, 0, "the Knight: lit white, fill 0.08 of the way")
+	_check_rim_and_mid(sprite, look)
+	var frames: int = 0
+	while _number(look, "flash") == 1.0 and frames < 60:
+		sprite.advance(FRAME)
+		frames += 1
+	assert_eq(frames, FLASH_FRAMES, "the Knight's flash ends when it does on dev")
+	assert_eq(_number(look, "flash"), 0.0, "the Knight: and is gone")
 
 
 # --- R4 ------------------------------------------------------------------------

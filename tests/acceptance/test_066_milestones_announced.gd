@@ -123,7 +123,9 @@ func _assert_whole_sprite(monster: StringName, picture: Texture2D) -> void:
 	var drawn: Dictionary[Vector2i, Color] = {}
 	var from: Vector2i = sheet.size
 	var to: Vector2i = Vector2i.ZERO
-	assert_gt(sheet.part_names.size(), 1, "%s: a sprite of several parts" % monster)
+	# The Bone Lord's sheet is its body alone: its hands are drawn by its script, not its picture.
+	var parts: int = 0 if monster == &"bone_lord" else 1
+	assert_gt(sheet.part_names.size(), parts, "%s: a sprite of its sheet's parts" % monster)
 	for part_name: String in MonsterFrames.shown(sheet.part_names, 0):
 		var part: Image = sheet.part(StringName(part_name)).get_image()
 		var own: int = 0

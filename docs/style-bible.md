@@ -1048,3 +1048,22 @@ Ember Deep:
   stands 3 pixels into the floor. Its jaws rest at 0.45 open and breathe 0.3 either way, so it dips into
   frame 0 as the notes say (the mock-up's numbers never leave frame 1); its lure's disc pulses by its
   rim going hot, and its throat sparks rise as motes.
+
+Old Crypt (the last four: every monster now moves by a script of its own):
+
+- **The skeleton** (`skeleton_moves.gd`) maps its clock to land at 2.05, its blade furthest down and its
+  body 7 forward at the blow. The glint on its blade's tip, the drips' last pixels and the trail's outer
+  half are hot (the mock-up's white); its eye smoke is drawn from its clock alone, as bits have no smoke.
+- **The ghoul** (`ghoul_moves.gd`) maps its clock to land at 2.06, its lunge 10 forward at the blow. The
+  mock-up never draws its claw trails (each sweep's angles run the wrong way for its loop); they are
+  drawn as the claws move, from low and forward up behind. Its mouth is a bar in the area's colour as tall
+  as its jaw hangs open, hot inside, and its eye glares hot as it crouches.
+- **The wraith** (`wraith_moves.gd`) floats 5 pixels up and lands on 2.0. The mock-up's numbers lower
+  the lamp, lean it forward and drift it forward; the notes and the spec say it lifts the lamp, leans
+  back and drifts back 4 as the wisps leave, and the script follows the words. The lamp is a hot disc
+  with a pixel of the area's colour over it; its wisps slow as they fly.
+- **The Bone Lord** (`bone_lord_moves.gd`) floats 3 pixels up and lands on 2.0. Its two hands circle
+  its heart on a flat ring; the one behind is cut wherever the body's sheet is opaque (the runs read once
+  from the sheet). Its hands and the cast they make are kept in the body's nudges under names no part
+  has, so the ease from a cancelled cast brings them home with the body. Its eye bars and each spike's
+  tip are hot; the five spikes rise one after another from the blow, stand and sink.

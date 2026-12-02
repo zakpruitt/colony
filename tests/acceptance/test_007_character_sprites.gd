@@ -126,7 +126,7 @@ func test_r1_nine_sheets_exist_with_parts() -> void:
 		&"spider": "monster_small",
 		&"ogre": "monster_large",
 	}
-	var humanoids: Array = HEROES + [&"skeleton"]
+	var humanoids: Array = HEROES
 	for id: StringName in expected:
 		var character: CharacterSprite = _hero(id) if HEROES.has(id) else _monster(id)
 		var sheet: PixelSheet = _sheet_of(id)
@@ -190,7 +190,7 @@ func test_r3_composed_at_pivot() -> void:
 
 
 func test_r4_idle_breathes_out_of_step() -> void:
-	for id: StringName in [&"knight", &"slime", &"skeleton"]:
+	for id: StringName in [&"knight", &"slime"]:
 		var sheet: PixelSheet = _sheet_of(id)
 		var first: CharacterSprite = _hero(id) if HEROES.has(id) else _monster(id)
 		var second: CharacterSprite = _hero(id) if HEROES.has(id) else _monster(id)
@@ -220,7 +220,6 @@ func test_r4_idle_breathes_out_of_step() -> void:
 func test_r5_walk_is_livelier_than_idle() -> void:
 	var swinging: Dictionary[StringName, String] = {
 		&"knight": "arm",
-		&"skeleton": "weapon",
 	}
 	for id: StringName in swinging:
 		var sheet: PixelSheet = _sheet_of(id)
@@ -332,7 +331,7 @@ func test_r7_attack_has_windup_then_strike() -> void:
 	slime.play_attack(0.3, false)
 	_run(slime, 1.2)
 	assert_eq(slime_strikes[0], 1, "a part-less monster's attack fires struck too")
-	# The slime moves by its own script; the skeleton still lunges as the rig does.
+	# The skeleton moves by its own script too: it gathers itself and lunges.
 	var skeleton: CharacterSprite = _monster(&"skeleton")
 	var skeleton_body: Sprite2D = _part(skeleton, "body")
 	var skeleton_strikes: Array[int] = [0]
@@ -352,9 +351,9 @@ func test_r7_attack_has_windup_then_strike() -> void:
 
 
 func test_r7_cancel_attack_ends_the_windup_without_a_strike() -> void:
-	for id: StringName in [&"knight", &"skeleton"]:
-		var character: CharacterSprite = _hero(id) if HEROES.has(id) else _monster(id)
-		var swinger: Sprite2D = _part(character, "arm" if id == &"knight" else "body")
+	for id: StringName in [&"knight"]:
+		var character: CharacterSprite = _hero(id)
+		var swinger: Sprite2D = _part(character, "arm")
 		var strikes: Array[int] = [0]
 		character.struck.connect(func() -> void: strikes[0] += 1)
 		character.play_walk()
@@ -373,7 +372,7 @@ func test_r7_cancel_attack_ends_the_windup_without_a_strike() -> void:
 		var swings: PackedFloat32Array = []
 		for _frame: int in roundi(1.0 / STEP):
 			character.advance(STEP)
-			swings.append(rig.rotation if id == &"skeleton" else swinger.rotation)
+			swings.append(swinger.rotation)
 		assert_gt(_reversals(swings) + int(swings[0] != 0.0), 0, "%s is still walking" % id)
 
 	# After the strike, cancelling does nothing: the follow-through plays out.
@@ -477,7 +476,7 @@ func test_r9_death_hides_and_signals_once() -> void:
 
 
 func test_r10_parts_return_to_rest() -> void:
-	for id: StringName in [&"knight", &"mage", &"skeleton", &"wraith", &"bone_lord", &"ghoul"]:
+	for id: StringName in [&"knight", &"mage"]:
 		var sheet: PixelSheet = _sheet_of(id)
 		for sequence: int in 4:
 			var character: CharacterSprite = _hero(id) if HEROES.has(id) else _monster(id)
@@ -491,6 +490,33 @@ func test_r10_parts_return_to_rest() -> void:
 			assert_eq(rig.position.x, 0.0, "%s has not drifted sideways" % id)
 			assert_eq(rig.rotation, 0.0, "%s stands upright" % id)
 			assert_eq(_flash(character), 0.0, "%s is not left flashing" % id)
+	# Every monster moves by its own script: after a hit, a walk, a facing flip and a cancelled
+	# wind-up it stands upright, unflashed, at the rest pose its script gives.
+	for id: StringName in Content.monster_ids():
+		var monster: CharacterSprite = _monster(id)
+		monster.play_hit()
+		_run(monster, 0.4)
+		monster.play_walk()
+		_run(monster, 1.3)
+		monster.set_facing(-1)
+		monster.play_attack(0.5, true)
+		_run(monster, 0.3)
+		monster.cancel_attack()
+		_run(monster, 0.2)
+		monster.play_idle()
+		_run(monster, 1.5)
+		var rig: Node2D = rig_of(monster)
+		var flash: float = (rig.material as ShaderMaterial).get_shader_parameter("flash")
+		assert_eq(flash, 0.0, "%s is not left flashing" % id)
+		var body: MonsterBody = monster.monster.body
+		var rest: MonsterBody = posed_monster(MonsterMoves.of(id), id, body.t, 0.0)
+		assert_eq(body.shift, rest.shift, "%s at its rest place" % id)
+		assert_eq(body.lean, rest.lean, "%s at its rest lean" % id)
+		assert_eq(body.turns, rest.turns, "%s's parts at rest" % id)
+		# The rig is its script's figure and nothing more: no hit's tip or step's drift left on it.
+		var figure: Transform2D = rest.figure()
+		assert_almost_eq(rig.rotation, figure.get_rotation(), 0.0001, "%s stands upright" % id)
+		assert_eq(rig.position, figure.origin, "%s has not drifted" % id)
 
 
 ## Plays one of R10's sequences of animations to its end.

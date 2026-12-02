@@ -538,10 +538,11 @@ func test_r5_ordinary_fighting_has_more_bounce() -> void:
 			assert_lte(top, standing - 3.0, "the clay_colossus rises in its wind-up")
 			assert_almost_eq(stomped[0], standing, 0.1, "and is down on the floor at the blow")
 			continue
-		if monster_id == &"fire_imp" or monster_id == &"deep_horror":
-			# The imp lunges and throws a fireball, the horror stares and sends out rays (test_154):
-			# just after the blow what each draws hot lies on its target's side, whichever way it
-			# faces.
+		if [&"fire_imp", &"deep_horror", &"wraith", &"bone_lord"].has(monster_id):
+			# The imp lunges and throws a fireball, the horror stares and sends out rays (test_154),
+			# the wraith drifts back as its wisps fly and the Bone Lord casts where it stands as its
+			# spikes rise (test_157): just after the blow what each draws hot lies on its target's
+			# side, whichever way it faces.
 			for facing: int in [-1, 1]:
 				var ahead: PackedFloat32Array = _hot_ahead_after_blow(monster_id, facing, 0.12)
 				var forward: int = 0
@@ -550,7 +551,9 @@ func test_r5_ordinary_fighting_has_more_bounce() -> void:
 					forward += 1 if far > 14.0 else 0
 					behind += 1 if far < -14.0 else 0
 				var named: String = "%s facing %d" % [monster_id, facing]
-				assert_gt(forward, 3, "the %s's blow flies toward its target" % named)
+				# The wraith's three wisps have a hot head each.
+				var least: int = 3 if monster_id == &"wraith" else 4
+				assert_gte(forward, least, "the %s's blow flies toward its target" % named)
 				assert_eq(behind, 0, "and nothing of it away from its target")
 			continue
 		if monster.monster != null:
@@ -561,8 +564,11 @@ func test_r5_ordinary_fighting_has_more_bounce() -> void:
 			var rest: float = _rig(monster).position[axis]
 			var at_blow: Array[float] = [rest]
 			monster.struck.connect(func() -> void: at_blow[0] = _rig(monster).position[axis])
-			_swing(monster, false)
+			var span: Vector2 = _swing(monster, false)
 			assert_gt(at_blow[0], rest + 3.0, "the %s is further toward its target" % monster_id)
+			if [&"skeleton", &"ghoul"].has(monster_id):
+				# The skeleton's cut and the ghoul's lunge draw back 3 first (test_157).
+				assert_lte(span.x, rest - 2.5, "the %s draws back" % monster_id)
 			continue
 		var lunge: Vector2 = _swing(monster, false)
 		assert_lte(lunge.x, -3.0, "the %s draws back" % monster_id)

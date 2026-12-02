@@ -1,4 +1,4 @@
-extends "res://tests/support/dark_stage_fixture.gd"
+extends "res://tests/support/scripted_monster_fixture.gd"
 ## Spec 154: the fire imp, the crystal beetle, the deep horror and the Deep Maw brought in as the
 ## world sheet draws them, each moved by a script of its own. Headless Godot draws nothing, so these
 ## read the poses, the bits and what a script records it drew.
@@ -8,8 +8,6 @@ const MONSTERS: String = "res://assets/sprites/monsters"
 const AREA: StringName = &"ember_deep"
 const FRAME: float = 1.0 / 60.0
 const FOUR: Array[StringName] = [&"fire_imp", &"crystal_beetle", &"deep_horror", &"deep_maw"]
-## What the skeleton's parts and rig add up to through an idle, a walk and an attack, as on dev.
-const SKELETON_ON_DEV: String = "4199150972"
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -17,29 +15,6 @@ const SKELETON_ON_DEV: String = "4199150972"
 func before_each() -> void:
 	super()
 	CharacterSprite._created = 0
-
-
-## What [param moves] draws of [param body] now, place by place, with its colour.
-static func _drawn_now(moves: MonsterMoves, body: MonsterBody) -> Dictionary[Vector2, Color]:
-	moves.recording = true
-	moves.drawn.clear()
-	moves.drawn_at.clear()
-	moves.draw(body, null)
-	var found: Dictionary[Vector2, Color] = {}
-	for i: int in moves.drawn_at.size():
-		found[moves.drawn_at[i]] = moves.drawn[i]
-	return found
-
-
-## What [param moves] draws of [param body] [param age] seconds of its own clock later.
-static func _drawn_later(
-	moves: MonsterMoves, body: MonsterBody, age: float
-) -> Dictionary[Vector2, Color]:
-	var now: float = body.t
-	body.t += age
-	var drawn: Dictionary[Vector2, Color] = _drawn_now(moves, body)
-	body.t = now
-	return drawn
 
 
 ## When [param moves]' last blow landed, -INF before the first.
@@ -51,26 +26,6 @@ static func _blow_of(moves: MonsterMoves) -> float:
 	if moves is DeepHorrorMoves:
 		return (moves as DeepHorrorMoves)._struck_at
 	return (moves as DeepMawMoves)._struck_at
-
-
-## [param id]'s sprite with its wind-up of [param windup] played to a frame before its blow; the
-## bits it holds are cleared.
-func _before_blow(id: StringName, windup: float) -> CharacterSprite:
-	var sprite: CharacterSprite = autofree(CharacterSprite.for_monster(id))
-	sprite.advance(FRAME)
-	sprite.play_attack(windup, false)
-	for i: int in roundi(windup / FRAME) - 1:
-		sprite.advance(FRAME)
-	sprite.monster.bits.clear()
-	return sprite
-
-
-## How many of [param sprite]'s bits are of [param kind].
-static func _bits_of(sprite: CharacterSprite, kind: MonsterMoves.Bit) -> int:
-	var found: int = 0
-	for i: int in sprite.monster.bits.count():
-		found += 1 if sprite.monster.bits.kind(i) == kind else 0
-	return found
 
 
 ## How many of [param drawn]'s places are between [param inner] and [param outer] pixels from
@@ -206,7 +161,6 @@ func test_r2_each_has_a_script_and_lands_on_the_blow() -> void:
 	var ringed: int = _ring_count(at_blow, middle, 7.0, 8.5)
 	assert_gt(ringed, unringed + 20, "its halo begins at the blow, not a frame before")
 	assert_eq(eyes.open_eyes(horror.monster.body), 6, "every small eye open at the blow")
-	assert_eq(skeleton_print(), SKELETON_ON_DEV, "a skeleton moves as on dev")
 
 
 # --- R3 ------------------------------------------------------------------------
@@ -575,50 +529,6 @@ func test_r7_as_every_scripted_monster() -> void:
 	for id: StringName in FOUR:
 		var def: MonsterDef = Content.monster(id)
 		_check_three_attacks(id, def.windup, def.attack_interval)
-
-
-## How far apart two poses are: their shifts, leans, squashes and part turns, summed.
-static func _pose_apart(one: MonsterBody, other: MonsterBody) -> float:
-	var apart: float = one.shift.distance_to(other.shift) + absf(one.lean - other.lean)
-	apart += one.squash.distance_to(other.squash) * 10.0
-	var keys: Dictionary[StringName, bool] = {}
-	for key: StringName in one.turns:
-		keys[key] = true
-	for key: StringName in other.turns:
-		keys[key] = true
-	for key: StringName in keys:
-		var mine: float = one.turns.get(key, 0.0)
-		var theirs: float = other.turns.get(key, 0.0)
-		apart += absf(mine - theirs)
-	return apart
-
-
-## [param id] attacking three times, a wind-up of [param windup] every [param interval] seconds:
-## its feet never move more than 3 pixels in a frame beyond what its script's own pose moves.
-func _check_three_attacks(id: StringName, windup: float, interval: float) -> void:
-	var sprite: CharacterSprite = autofree(CharacterSprite.for_monster(id))
-	var own: MonsterMoves = MonsterMoves.of(id)
-	sprite.advance(FRAME)
-	var body: MonsterBody = sprite.monster.body
-	var most: float = 0.0
-	var frames: int = roundi(interval / FRAME)
-	var homes: Array[float] = []
-	for attack: int in 3:
-		if attack > 0:
-			# How far its feet stand from where its script poses them at rest, then.
-			var rest: MonsterBody = posed_monster(own, id, body.t, 0.0)
-			homes.append((body.figure() * Vector2.ZERO).distance_to(rest.figure() * Vector2.ZERO))
-		sprite.play_attack(windup, false)
-		for i: int in frames:
-			var was: Vector2 = body.figure() * Vector2.ZERO
-			var script_was: Vector2 = posed_monster(own, id, body.t, body.u).figure() * Vector2.ZERO
-			sprite.advance(FRAME)
-			var now: Vector2 = body.figure() * Vector2.ZERO
-			var script_now: Vector2 = posed_monster(own, id, body.t, body.u).figure() * Vector2.ZERO
-			most = maxf(most, was.distance_to(now) - script_was.distance_to(script_now))
-	assert_lte(snappedf(most, 0.01), 3.0, "%s: no jump through three attacks (%.1f)" % [id, most])
-	for home: float in homes:
-		assert_lte(home, 0.5, "%s: at its rest pose before its next wind-up (%.2f)" % [id, home])
 
 
 ## How many hot pixels [param moves] would draw 14 or more ahead of [param body]'s feet a tenth

@@ -1,4 +1,4 @@
-extends "res://tests/support/dark_stage_fixture.gd"
+extends "res://tests/support/scripted_monster_fixture.gd"
 ## Spec 150: the mud golem, the clay hound, the ogre and the Clay Colossus brought in as the world
 ## sheet draws them, each moved by a script of its own. Headless Godot draws nothing, so these read
 ## the poses, the bits and what a script records it drew.
@@ -8,9 +8,6 @@ const MONSTERS: String = "res://assets/sprites/monsters"
 const AREA: StringName = &"mossy_hollow"
 const FRAME: float = 1.0 / 60.0
 const FOUR: Array[StringName] = [&"mud_golem", &"clay_hound", &"ogre", &"clay_colossus"]
-## What the skeleton's parts and rig add up to through an idle, a walk and an attack, as on dev,
-## each number to a hundredth so every platform prints the same.
-const SKELETON_ON_DEV: String = "4199150972"
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -18,18 +15,6 @@ const SKELETON_ON_DEV: String = "4199150972"
 func before_each() -> void:
 	super()
 	CharacterSprite._created = 0
-
-
-## What [param moves] draws of [param body] now, place by place, with its colour.
-static func _drawn_now(moves: MonsterMoves, body: MonsterBody) -> Dictionary[Vector2, Color]:
-	moves.recording = true
-	moves.drawn.clear()
-	moves.drawn_at.clear()
-	moves.draw(body, null)
-	var found: Dictionary[Vector2, Color] = {}
-	for i: int in moves.drawn_at.size():
-		found[moves.drawn_at[i]] = moves.drawn[i]
-	return found
 
 
 ## When [param moves]' last blow landed, -INF before the first.
@@ -41,26 +26,6 @@ static func _struck(moves: MonsterMoves) -> float:
 	if moves is OgreMoves:
 		return (moves as OgreMoves)._struck_at
 	return (moves as ClayColossusMoves)._struck_at
-
-
-## [param id]'s sprite with its wind-up of [param windup] played to a frame before its blow; the
-## bits it holds are cleared.
-func _before_blow(id: StringName, windup: float) -> CharacterSprite:
-	var sprite: CharacterSprite = autofree(CharacterSprite.for_monster(id))
-	sprite.advance(FRAME)
-	sprite.play_attack(windup, false)
-	for i: int in roundi(windup / FRAME) - 1:
-		sprite.advance(FRAME)
-	sprite.monster.bits.clear()
-	return sprite
-
-
-## How many of [param sprite]'s bits are of [param kind].
-static func _bits_of(sprite: CharacterSprite, kind: MonsterMoves.Bit) -> int:
-	var found: int = 0
-	for i: int in sprite.monster.bits.count():
-		found += 1 if sprite.monster.bits.kind(i) == kind else 0
-	return found
 
 
 ## True when a pixel of the floor row (y 0 or -1) is drawn further than [param reach] ahead of
@@ -198,7 +163,6 @@ func test_r2_each_has_a_script_and_lands_on_the_blow() -> void:
 	var none: Dictionary[Vector2, Color] = _drawn_now(hound, early)
 	var not_yet: Color = none.get(hound.mouth(early), Color.TRANSPARENT)
 	assert_ne(not_yet, light.hot, "and not just before")
-	assert_eq(skeleton_print(), SKELETON_ON_DEV, "a skeleton moves as on dev")
 
 
 # --- R3 ------------------------------------------------------------------------
@@ -548,22 +512,6 @@ func test_r7_as_every_scripted_monster() -> void:
 		assert_eq(sprite.monster.bits.count(), had, "%s: nor sheds" % id)
 		moves.recording = false
 		sprite.queue_free()
-
-
-## How far apart two poses are: their shifts, leans, squashes and part turns, summed.
-static func _pose_apart(one: MonsterBody, other: MonsterBody) -> float:
-	var apart: float = one.shift.distance_to(other.shift) + absf(one.lean - other.lean)
-	apart += one.squash.distance_to(other.squash) * 10.0
-	var keys: Dictionary[StringName, bool] = {}
-	for key: StringName in one.turns:
-		keys[key] = true
-	for key: StringName in other.turns:
-		keys[key] = true
-	for key: StringName in keys:
-		var mine: float = one.turns.get(key, 0.0)
-		var theirs: float = other.turns.get(key, 0.0)
-		apart += absf(mine - theirs)
-	return apart
 
 
 # --- R7a -----------------------------------------------------------------------
