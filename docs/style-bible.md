@@ -477,6 +477,8 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
     in 0.2 s. Barbed: three barbs hot along it at each landing; Rip: a short white tug and a spray; Tangle:
     dim threads from the target to each other fighter it reached; Longer Thread: drops from the target for
     the bleed's 3 s.
+  - What waits on the fight (the thread, knives in the floor, the bomb's smoke, the wisps, a bleed's drops)
+    ends with it; a cut, a knife in the air, a stab and a thread whipping back play out.
 - **The Mage's four** (`MageDrawer`, a look each in `mage_lance.gd`, `mage_comet.gd`, `mage_darts.gd`,
   `mage_rift.gd`, all made from `MageLook`). Starlight: thin straight lines, rings and four-pointed flashes
   whose arms shrink over 0.35 s, drawn from the orb at the staff's tip.
@@ -503,8 +505,6 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
     through its status mark).
   - What waits on the fight (the aim, the rings, a crater's patch, the stars still circling, the ward)
     ends with it; a beam, a comet in the air, a dart in flight and a cross already begun play out.
-  - What waits on the fight (the thread, knives in the floor, the bomb's smoke, the wisps, a bleed's drops)
-    ends with it; a cut, a knife in the air, a stab and a thread whipping back play out.
 
 ## UI
 
