@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roadmap - Colony Wiki</title>
+<link rel="stylesheet" href="wiki.css">
+</head>
+<body>
+<header class="site">
+  <a class="brand" href="index.html"><span class="spr" aria-hidden="true" style="width:32px;height:32px;background-image:url(sprites/ui/hud_icons.png);background-position:-0px 0;background-size:192px 32px"></span> Colony Wiki</a>
+  <nav aria-label="Wiki pages"><ul>
+    <li><a href="index.html">Start here</a></li>
+    <li><a href="loop.html">The loop</a></li>
+    <li><a href="combat.html">Combat</a></li>
+    <li><a href="heroes.html">Heroes</a></li>
+    <li><a href="levels.html">Levels and skills</a></li>
+    <li><a href="camp.html">Camp and gold</a></li>
+    <li><a href="monsters.html">Monsters</a></li>
+    <li><a href="gallery.html">Pictures</a></li>
+    <li><a href="technical.html">Technical</a></li>
+    <li><a href="roadmap.html" aria-current="page">Roadmap</a></li>
+  </ul></nav>
+</header>
+<main>
+<h1>Roadmap: the Deepglow round</h1>
+<p class="lede">Written 2026-12-02, when work paused. The goal Zak set: the whole game in the Deepglow art style (black figures, one colour a class, very dark caves lit in each area's colour, bright thin effects), with the new ability system: four abilities a class, a tree of five augments under each.</p>
+<nav class="contents" aria-label="On this page"><p>On this page</p><ol>
+    <li><a href="#where-we-are-in-one-paragraph">Where we are in one paragraph</a></li>
+    <li><a href="#done">Done</a></li>
+    <li><a href="#in-flight-when-work-paused">In flight when work paused</a></li>
+    <li><a href="#what-is-left-in-order">What is left, in order</a></li>
+    <li><a href="#decisions-the-lead-made-that-zak-has-not-confirmed">Decisions the lead made that Zak has not confirmed</a></li>
+    <li><a href="#soft-spots-seen-in-shots">Soft spots seen in shots</a></li>
+    <li><a href="#housekeeping">Housekeeping</a></li>
+</ol></nav>
+<p>Everything below is on <code>dev</code> as provisional specs. Nothing of this round is on <code>main</code>: Zak has not playtested it. The board with every spec and pull request is <code>specs/README.md</code>.</p>
+<h2 id="where-we-are-in-one-paragraph">Where we are in one paragraph</h2>
+<p>The two big systems are done: every class fights with four abilities and their augment trees, and the old path, rank and summon systems are deleted. The figures are done: all eight heroes and all seventeen monsters are Deepglow figures. The caves are in their areas' colours. Six of the eight classes have their abilities drawn in the new style. What is left is the last two classes' ability looks, then everything that is not a fighter or an ability: props, camp, loot, the HUD and windows, and finally deleting the old palette and the old effect code.</p>
+<h2 id="done">Done</h2>
+<h3>1. The foundation (specs 121 to 123)</h3>
+<ul>
+  <li>A second colour list and sprite sheets that name their own colours.</li>
+  <li>One place the game asks for a class's three colours or an area's light.</li>
+  <li>The glow: a blurred picture of whatever is lit, added over the world.</li>
+</ul>
+<h3>2. The talent revamp (specs 124 to 129, 136 to 141)</h3>
+<ul>
+  <li>An ability can have augments that add effects, widen it, repeat it, land later or stay on the floor. A hero has four abilities and takes one node a level; at 24 the trees are full and paragon points begin.</li>
+  <li>The hero window shows the four trees: an ability at the head of each column, its five augments under it.</li>
+  <li>Every class moved over: Ranger, Tinker, Witch Doctor, Bard, then Knight, Rogue, Mage and Cleric together. That is 32 abilities and 160 augments.</li>
+  <li>Deleted: the three-paths-of-five system, ranks by use, the 120 old abilities, and summons as fighters (the beast, turret and drone are drawn, not simulated). Saves are version 13 with no migration from before.</li>
+</ul>
+<h3>3. Heroes (specs 130 to 135)</h3>
+<ul>
+  <li>The eight approved figures as sheets, with the rim light in the class colour.</li>
+  <li>A trailing ribbon, the moving materials (molten, starlight, blood, gilt, leaf, sound, data, spirit smoke), blinking eyes, the Tinker's drone, and each class's idle sparks.</li>
+</ul>
+<h3>4. Caves (specs 142, 145)</h3>
+<ul>
+  <li>The four areas' earth in their own cave colours, and soft light without rings.</li>
+</ul>
+<h3>5. Monsters (specs 144, 148, 150, 154, 157)</h3>
+<ul>
+  <li>Every monster is a sheet plus a script of its own moves, taken from the approved mock-up: Mossy Hollow (5), the Claypits (4), Ember Deep (4), the Old Crypt (4).</li>
+</ul>
+<h3>6. Abilities drawn in the new style (specs 143, 146, 147, 151, 153, 156, 158)</h3>
+<ul>
+  <li>One drawer a class paints its abilities in the class's colours, with a look for every augment's later landing.</li>
+  <li>Done: Knight, Ranger, Rogue, Mage, Tinker, Cleric.</li>
+</ul>
+<h3>7. Fights read as Deepglow (specs 152, 155, 159)</h3>
+<ul>
+  <li>Hits, heals and death bursts in the striker's, healer's and area's colours.</li>
+  <li>A wind-up glows in the figure's own colour and a hit whitens only its lit pixels, so a dark figure is never washed out.</li>
+  <li>A shield is a thin dome in the wearer's colour that wears from whole to dashed to dotted, and breaks into motes. The cyan box is gone.</li>
+</ul>
+<h2 id="in-flight-when-work-paused">In flight when work paused</h2>
+<table>
+  <tr><th>Spec</th><th>What</th><th>State</th></tr>
+  <tr><td>160</td><td>One landing book: the six drawers' copies of "whom did this ability's later hit reach" become one class; the Ranger and Rogue gain the fix the others have</td><td>Built in its worktree (two commits, branch not yet a pull request); the lane was cut off before reporting. Resume the lane, then review</td></tr>
+  <tr><td>161</td><td>The old monster rig goes: the four body plans are removed from the character sprite; a monster with no script fails the check</td><td>Pull request #161 open, CI green. Its review was cut off. Resume or rerun the review, then merge</td></tr>
+</table>
+<h2 id="what-is-left-in-order">What is left, in order</h2>
+<ol>
+  <li><strong>Land 160 and 161.</strong></li>
+  <li><strong>The Bard's and the Witch Doctor's abilities, drawn.</strong> A lane each, built on the landing book. After them no class uses the old ability looks.</li>
+  <li><strong>Things in the caves.</strong> The world mock-up has designs for the quest props (chest, gate, rune seal, rubble, the hurt wanderer), the camp, and gold and resources ("props are pale like monsters; anything you can gain from carries gold"). Its sources are on this machine under <code>.shots/art_poc/world/</code>, not in git: the first step is to pull those sprites out into a spec folder, as was done for the monsters. The 22 ambience sheets (torch, mushroom, bones, ladder and so on) are still in the old palette and have no approved Deepglow design: that needs Zak.</li>
+  <li><strong>Loot.</strong> A kill pays out in the monster's own light; coins and resources fly to the purse.</li>
+  <li><strong>Small fight leftovers.</strong> Damage numbers (left alone on purpose: their colours carry meaning, Zak's call); impact particles and crit sparks; the status marks' colours; the Ranger's beast and the Rogue's body not being moved by abilities; a stun freezing a monster's pieces in mid-air.</li>
+  <li><strong>The HUD and windows.</strong> The mock-up has the screen, hero frames, bars, buttons, a window, talent nodes and tooltips. Nothing of it is built. This is the largest piece left.</li>
+  <li><strong>Portraits.</strong> Sheet-only pictures (the area map's thumbnails, the "Guardian slain" banner) show the Bone Lord without hands and the wraith without its lamp, since scripts draw those.</li>
+  <li><strong>Removal.</strong> The master palette, the old spell kinds, <code>TinkerEffects</code>, <code>BardEffects</code>, <code>WitchDoctorEffects</code>, the plain later-effects look, and any old sheet.</li>
+  <li><strong>Zak playtests <code>dev</code>, then promotes it to <code>main</code>.</strong></li>
+</ol>
+<h2 id="decisions-the-lead-made-that-zak-has-not-confirmed">Decisions the lead made that Zak has not confirmed</h2>
+<p>Look for these when you play. Each can be changed with a small spec.</p>
+<ul>
+  <li><strong>Abilities:</strong> 5 augments an ability, 23 nodes a class, full at 24. The beast, turret and drone are drawn, not fighters. Abilities do not move a hero's body (Sunburst does not lift the Cleric, Shadowstep does not move the Rogue, Eventide Rift does not squeeze its target).</li>
+  <li><strong>Monsters:</strong> no gold or ember on any monster, guardians included; the Slime King's crown keeps its shape in the area's light. The deep horror's tentacles close in on an attack; the Deep Maw's jaw numbers differ from the notes. Every monster eases into a wind-up that interrupts its last attack. The clay hound never trots home in a long fight.</li>
+  <li><strong>Fights:</strong> death rings on monsters; no death pop; a faint hit flash on dark pixels (8%); wind-up glow in the class's or area's hot colour.</li>
+  <li><strong>The shield's dome</strong> is the lead's design, not from a sheet. It stays put while a figure lunges out from under it, and the nearly spent step is faint on the Mage.</li>
+  <li><strong>Caves:</strong> the back wall is lighter than the rock.</li>
+  <li><strong>Costs near their limits:</strong> a room of eight Old Crypt monsters (+0.3 ms at the 99th percentile against a 0.35 limit); four Clerics casting constantly (0.72 ms of drawing against 1 ms).</li>
+</ul>
+<h2 id="soft-spots-seen-in-shots">Soft spots seen in shots</h2>
+<ul>
+  <li>The Rogue's cross and stab are hard to see at melee distance; Orbit Darts' stars are faint.</li>
+  <li>Judgment's column blooms white for its first two frames.</li>
+  <li>The Tinker's turret stands on the side it faces even if the enemies are behind.</li>
+  <li>Hits on small monsters read mostly through sparks and numbers.</li>
+</ul>
+<h2 id="housekeeping">Housekeeping</h2>
+<ul>
+  <li>Merged lane branches are still on GitHub: the lead is not permitted to delete remote branches.</li>
+  <li>Leftover worktree folders under <code>.claude/worktrees/</code> that are not the lead's: <code>agent-ab3f5770475a29b83</code> (empty, busy), <code>agent-a878b8825a7d62fde</code>, <code>agent-af0bfb0a98e343779</code>, <code>flip-probe</code>.</li>
+  <li>Harness changes made by lanes this round, for Zak to read: <code>CLAUDE.md</code> (the cost of drawing single pixels, banned old ids, the glow pass brightening about threefold) and the <code>godot-headless-test</code> and <code>write-spec</code> skills (several traps from the lanes).</li>
+  <li>Shots of each spec's result are kept under <code>.shots/&lt;spec number&gt;/</code> on this machine.</li>
+</ul>
+<nav class="pager" aria-label="Next and previous page"><a href="technical.html">&larr; Technical</a><span></span></nav>
+<footer>This page is <code>docs/wiki/roadmap.html</code>, part of Colony's wiki, written from <code>docs/deepglow-roadmap.md</code> on 2 December 2026. The board with every spec is <code>specs/README.md</code>.</footer>
+</main>
+</body>
+</html>
