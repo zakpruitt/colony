@@ -931,7 +931,7 @@ func _check_repeats(
 ## Plays hero [param hero_id]'s use of [param ability_id], as its fighter holds it in the fight
 ## going on, on that fight's first monster moved 10 tiles off, then each later landing of each of
 ## its effects at the time its data gives, in frames of the world at its speed now; Mage
-## [param mage_id] casts Star Lance halfway through, and that is checked to draw. Returns the most
+## [param mage_id] casts Bassline halfway through, and that is checked to draw. Returns the most
 ## spell particles of [param kinds] standing at once.
 func _most_of_a_laying(
 	main: Main, hero_id: int, mage_id: int, ability_id: StringName, kinds: Array[StringName]
@@ -969,11 +969,11 @@ func _most_of_a_laying(
 		most = maxi(most, _spell_count(spells, kinds))
 		if n == landings.size() / 2:
 			var cast := SimEvent.new(SimEvent.Kind.ABILITY_USED, sim.tick, mage_id, foe.id)
-			cast.ability_id = &"star_lance"
+			cast.ability_id = &"bassline"
 			main.world.sim_event.emit(cast)
-			var lance: StringName = SpellEffects.KINDS.get(&"star_lance", &"")
+			var bass: StringName = SpellEffects.KINDS.get(&"bassline", &"")
 			var what: String = "%s at %dx" % [ability_id, main.world.speed]
-			assert_false(spells.particles(lance).is_empty(), "%s: the Mage's lance draws" % what)
+			assert_false(spells.particles(bass).is_empty(), "%s: the Bassline draws" % what)
 	return most
 
 

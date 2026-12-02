@@ -651,12 +651,12 @@ func test_r5_the_tune_keeps_to_its_share() -> void:
 		main.world.sim_event.emit(around)
 		assert_gt(spells.particles(tune).size(), had, "notes at the tune's landing %d" % beat)
 		most = maxi(most, spells.particles(tune).size())
-		if beat == 0:  # a Mage casts in the same second
+		if beat == 0:  # a hero casts Bassline in the same second
 			var cast := SimEvent.new(SimEvent.Kind.ABILITY_USED, sim.tick, mage_id, foe.id)
-			cast.ability_id = &"star_lance"
+			cast.ability_id = &"bassline"
 			main.world.sim_event.emit(cast)
-			var fire: StringName = SpellEffects.KINDS.get(&"star_lance", &"")
-			assert_false(spells.particles(fire).is_empty(), "the Mage's lance draws")
+			var boom: StringName = SpellEffects.KINDS.get(&"bassline", &"")
+			assert_false(spells.particles(boom).is_empty(), "the Bassline draws")
 	assert_lt(most, FxPool.SPELL / 3, "the tune keeps under a third of the spell budget")
 
 

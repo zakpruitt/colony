@@ -319,10 +319,10 @@ func test_r3_no_white_square_on_a_drawn_ability() -> void:
 	_tell_event(SimEvent.Kind.HIT, KNIGHT, monster, 40)
 	assert_eq(_heavies().size(), 0, "nor does Skyfall's, the Knight's drawer's too")
 	_step_effects(1.0)
-	const COMET: StringName = &"comet_fall"
-	assert_false(_world.class_drawers.takes(COMET), "no drawer takes the Mage's Comet Fall")
-	assert_true(AbilityEffects.is_heavy(Content.ability(COMET)), "a heavy blow")
-	_tell_event(SimEvent.Kind.ABILITY_USED, MAGE, monster, 0, false, COMET)
+	const BASS: StringName = &"bassline"
+	assert_false(_world.class_drawers.takes(BASS), "no drawer takes the Bard's Bassline")
+	assert_true(AbilityEffects.is_heavy(Content.ability(BASS)), "a heavy blow")
+	_tell_event(SimEvent.Kind.ABILITY_USED, MAGE, monster, 0, false, BASS)
 	_tell_event(SimEvent.Kind.HIT, MAGE, monster, 40)
 	var heavies: Array[FxParticle] = _heavies()
 	assert_eq(heavies.size(), AbilityEffects.HEAVY_SHARDS + 1, "a flash and its shards")
