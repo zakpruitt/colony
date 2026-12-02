@@ -172,8 +172,11 @@ func ring_up(id: int, since: float) -> void:
 
 
 ## An upright column of light from [param bottom] (its middle's floor pixel) up to row
-## [param top], [param half] pixels each side of its middle: white at its core, hot, then the
-## class colour and dim at its edges; each band one run.
+## [param top], [param half] pixels each side of its middle: a white core one pixel wide, a hot
+## pixel each side of it once [param half] is 4 or more, the class colour at most 2 pixels out,
+## and dim to its edges; each band one run, laid over the one outside it. The bright bands stay
+## narrow however wide the column: the glow pass shows a wide pale shape about three times as
+## bright, a white bar rather than a column of light.
 func column(bottom: Vector2, top: float, half: int) -> void:
 	var x: int = roundi(bottom.x)
 	var y0: int = roundi(top)
@@ -181,13 +184,12 @@ func column(bottom: Vector2, top: float, half: int) -> void:
 	if tall <= 0 or half < 0:
 		return
 	if half >= 1:
-		drawer.px_rect(Rect2i(x - half, y0, 1, tall), tone().dim)
-		drawer.px_rect(Rect2i(x + half, y0, 1, tall), tone().dim)
-	if half >= 2:
-		drawer.px_rect(Rect2i(x - half + 1, y0, 1, tall), tone().colour)
-		drawer.px_rect(Rect2i(x + half - 1, y0, 1, tall), tone().colour)
-	if half >= 3:
-		drawer.px_rect(Rect2i(x - half + 2, y0, half * 2 - 3, tall), tone().hot)
+		drawer.px_rect(Rect2i(x - half, y0, half * 2 + 1, tall), tone().dim)
+	var lit: int = mini(2, half - 1)
+	if lit >= 1:
+		drawer.px_rect(Rect2i(x - lit, y0, lit * 2 + 1, tall), tone().colour)
+	if half >= 4:
+		drawer.px_rect(Rect2i(x - 1, y0, 3, tall), tone().hot)
 	drawer.px_rect(Rect2i(x, y0, 1, tall), Color.WHITE)
 
 

@@ -535,6 +535,36 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
     small rising square over each ally mended.
   - What waits on the fight (the turret, the scan, the arc, the wire) ends with it; a gadget in the air,
     a streak, a flare its last landing began and a burst play out.
+- **The Cleric's four** (`ClericDrawer`, a look each in `cleric_judgment.gd`, `cleric_mend.gd`,
+  `cleric_consecrate.gd`, `cleric_sunburst.gd`, all made from `ClericLook`). Gilt: rings passing down over
+  a fighter, upright columns and straight rays, the room as drawn setting how far light reaches. A column
+  keeps its bright bands narrow (a one-pixel white core, a hot pixel each side, the class colour at most
+  two out, dim to its edges): the glow pass shows a wide pale shape as a white bar.
+  - **Judgment:** through the wind-up a double ring lies on the floor under the target and a halo comes
+    down over its head; at the use a column stands from the floor up past the target to the ceiling (at
+    most 110 pixels), four pixels each side of its core, thinning to its core over 0.4 s, and two small
+    rings rise off it. Wider Light widens rings and column with the radius and stands each fighter
+    beside that it struck in a thin light of its own; Second Column stands a column half as wide at its landing; Halo
+    lowers a halo over each ally it reached. Verdict and Sentence show through the status marks.
+  - **Mend:** two gold rings pass down over the ally, from over its head to its feet, 0.15 s apart (0.5 s
+    in all, the second smaller and hot), following it; a short white line across its chest closes from
+    both ends as the first ring passes, and a few motes rise. Second Ring passes a third ring at its
+    landing; Overflow one over every ally it mends there; Ward a dashed ring turning at chest height, its
+    front half brighter, while the shield lasts.
+  - **Consecrate:** a short white line at the planted staff's foot, and a strip of floor across the
+    radius turns gold (hot ends, a dim row over its middle), cut at the room's walls, motes rising off
+    it; it stays while landings remain and flares white at each, a short flame over each fighter struck.
+    Wider Ground widens it; Longer Rite keeps it through seven flares; Pyre stands flames twice as tall
+    along it for 0.5 s, and the strip goes after; Blessed Floor and Sanctified raise a small ring over
+    each ally they reach.
+  - **Sunburst:** a hot disc with a white middle over the Cleric's head, a dim ring round it and short
+    rays growing off it, while a ring closes in from 44 pixels out over the wind-up; at the landing
+    twelve rays run out to the room's walls, floor and ceiling and are eaten from the disc outward,
+    white at first, gone in 0.4 s. Each enemy struck takes a few sparks and each ally healed a small
+    rising ring. The Cleric is not lifted. Second Dawn holds the disc until its landing and throws the
+    rays again there; with High Noon those rays are white and two pixels thick.
+  - What waits on the fight (the disc, the strip, the ward) ends with it; a column, rays thrown, a flare,
+    a flame and the rings play out.
 
 ## UI
 

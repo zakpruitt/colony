@@ -5,10 +5,9 @@ extends ClericLook
 ## radius with Wider Light), a short mark standing at each end of the outer; a small halo comes
 ## down from high over the target toward its head. At the use ("column") a column of light
 ## stands in the rings from the floor up past the target to the ceiling of the room as it is
-## drawn (at most [constant COLUMN_MOST] pixels), a white core, hot, then the class colour and
-## dim at its edges, [constant COLUMN_HALF] pixels each side (more with Wider Light), thinning to
-## nothing over [constant COLUMN_LIFE]; motes rise off it and two rings rise off the floor and
-## shrink away.
+## drawn (at most [constant COLUMN_MOST] pixels), its bands as [method ClericLook.column] lays
+## them, [constant COLUMN_HALF] pixels each side (more with Wider Light), thinning to nothing over
+## [constant COLUMN_LIFE]; motes rise off it and two rings rise off the floor and shrink away.
 ##
 ## Wider Light stands each fighter beside the target that it struck in a thin light of its own.
 ## Second Column stands a second, thinner column at its landing ("second"). Halo stands a small
