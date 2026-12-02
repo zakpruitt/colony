@@ -178,13 +178,11 @@ func test_r2_each_has_a_script_and_lands_on_the_blow() -> void:
 	var imp: CharacterSprite = _before_blow(&"fire_imp", 0.4)
 	var own: FireImpMoves = imp.monster.moves as FireImpMoves
 	assert_eq(own._struck_at, -INF, "no ball before the blow")
-	imp.advance(FRAME * 1.5)
+	imp.advance(FRAME - 0.005)
+	assert_eq(_ball_ahead(own, imp.monster.body), 0, "and none drawn 0.005 s before it")
+	imp.advance(0.01)
 	assert_eq(own._struck_at, imp.monster.body.t, "the ball leaves at the blow")
-	var early: MonsterBody = posed_monster(FireImpMoves.new(), &"fire_imp", 0.0, 1.995)
-	var not_yet := FireImpMoves.new()
-	not_yet.pose(early)
-	assert_false(not_yet.flying(early), "and not 0.005 s before it")
-	assert_true(own.flying(imp.monster.body), "it flies from the blow")
+	assert_gt(_ball_ahead(own, imp.monster.body), 4, "and is drawn flying from it")
 	# The beetle's lunge and the Maw's snap: furthest forward at the blow.
 	for id: StringName in [&"crystal_beetle", &"deep_maw"]:
 		var moves: MonsterMoves = MonsterMoves.of(id)
@@ -437,6 +435,10 @@ static func _hot_near(drawn: Dictionary[Vector2, Color], middle: Vector2) -> int
 
 func test_r6_the_deep_maw() -> void:
 	var moves := DeepMawMoves.new()
+	var sheet: PixelSheet = PixelSheet.load_sheet(CharacterSprite.MONSTERS_DIR + "/deep_maw.png")
+	var unposed := MonsterBody.new(null, sheet, moves.hover())
+	unposed.light = Deepglow.of_area(&"ember_deep")
+	assert_true(_drawn_now(moves, unposed).is_empty(), "drawn before its first pose: no stalk")
 	var light: DeepglowTone = Deepglow.of_area(&"mossy_hollow")
 	var sunk: MonsterBody = posed_monster(moves, &"deep_maw", 0.0, 0.0)
 	assert_eq(sunk.shift.round().y, 3.0, "its feet 3 below the floor")
@@ -600,7 +602,12 @@ func _check_three_attacks(id: StringName, windup: float, interval: float) -> voi
 	var body: MonsterBody = sprite.monster.body
 	var most: float = 0.0
 	var frames: int = roundi(interval / FRAME)
+	var homes: Array[float] = []
 	for attack: int in 3:
+		if attack > 0:
+			# How far its feet stand from where its script poses them at rest, then.
+			var rest: MonsterBody = posed_monster(own, id, body.t, 0.0)
+			homes.append((body.figure() * Vector2.ZERO).distance_to(rest.figure() * Vector2.ZERO))
 		sprite.play_attack(windup, false)
 		for i: int in frames:
 			var was: Vector2 = body.figure() * Vector2.ZERO
@@ -610,3 +617,15 @@ func _check_three_attacks(id: StringName, windup: float, interval: float) -> voi
 			var script_now: Vector2 = posed_monster(own, id, body.t, body.u).figure() * Vector2.ZERO
 			most = maxf(most, was.distance_to(now) - script_was.distance_to(script_now))
 	assert_lte(snappedf(most, 0.01), 3.0, "%s: no jump through three attacks (%.1f)" % [id, most])
+	for home: float in homes:
+		assert_lte(home, 0.5, "%s: at its rest pose before its next wind-up (%.2f)" % [id, home])
+
+
+## How many hot pixels [param moves] would draw 14 or more ahead of [param body]'s feet a tenth
+## of a second on, as [param body] stands now: its ball, once one is flying, and nothing else.
+static func _ball_ahead(moves: MonsterMoves, body: MonsterBody) -> int:
+	var drawn: Dictionary[Vector2, Color] = _drawn_later(moves, body, 0.1)
+	var found: int = 0
+	for at: Vector2 in drawn:
+		found += 1 if drawn[at] == body.light.hot and at.x >= body.shift.x + 14.0 else 0
+	return found
