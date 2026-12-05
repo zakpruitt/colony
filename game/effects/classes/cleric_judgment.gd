@@ -92,7 +92,7 @@ func started(event: SimEvent, ability: AbilityDef) -> void:
 	act.at = Vector2(act.at.x, drawer.floor_row())
 	var light := Light.new()
 	light.windup = ability.windup
-	light.reach = _reach(ability)
+	light.reach = _ring_radius(ability)
 	drawer.keep(act, light)
 
 
@@ -105,7 +105,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	var act: ClassDrawer.Act = drawer.begin(&"column", event, RISE_APART + RISE_LIFE)
 	act.at = Vector2(act.at.x, drawer.floor_row())
 	var light := Light.new()
-	light.reach = _reach(ability)
+	light.reach = _ring_radius(ability)
 	light.half = mini(roundi(COLUMN_HALF * light.reach / RING), COLUMN_WIDEST)
 	light.top = _top(act.at, event.target_id)
 	light.lit.resize(ClericLook.MOST)
@@ -213,7 +213,7 @@ func halo_height(act: ClassDrawer.Act) -> float:
 
 
 ## The rings' radius as Judgment is held: Wider Light's radius, or [constant RING].
-func _reach(ability: AbilityDef) -> float:
+func _ring_radius(ability: AbilityDef) -> float:
 	var wider: AbilityEffect = ClericLook.added_by(ability, &"wider_light")
 	if wider == null:
 		return RING

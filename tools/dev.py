@@ -133,6 +133,11 @@ LABEL_SETTER = "game/ui/windows/window_text.gd"
 # The folders whose scripts are tests or their bases, and the class each one reaches.
 TEST_FOLDERS = ("tests/unit/", "tests/acceptance/")
 TEST_BASE_CLASS = "ColonyTest"
+# The class drawers' folder, the one script in it that keeps their landings, and the functions
+# that keep them, which no other drawer declares again.
+DRAWERS_FOLDER = "game/effects/classes/"
+LANDING_BOOK = "game/effects/classes/landing_book.gd"
+LANDING_FUNCTIONS = ("_settle", "_reach", "_find_shots", "_drop_landings")
 
 # Names the simulation may not use: they tie it to the scene tree, to real
 # time, or to the global random state, any of which breaks headless,
@@ -450,14 +455,16 @@ def reaches_test_base(script: str, texts: dict[str, str], class_names: dict[str,
 
 
 def rule_problems(root: Path = ROOT) -> list[str]:
-    """Three rules about what a script's text may say, on the scripts git tracks under [root];
+    """Four rules about what a script's text may say, on the scripts git tracks under [root];
     each problem names its file and line, and what to do instead.
 
     Under game/ only KEY_GUARD reads a key event's echo (`.echo` or `is_echo(`). In LABEL_CODE
     only LABEL_SETTER overrides a label's font colour. A script under TEST_FOLDERS extends
-    TEST_BASE_CLASS, itself or through its bases. Comments are not read.
+    TEST_BASE_CLASS, itself or through its bases. Under DRAWERS_FOLDER only LANDING_BOOK
+    declares one of LANDING_FUNCTIONS. Comments are not read.
     """
     echo = re.compile(r"\.echo\b|\bis_echo\(")
+    landing_function = re.compile(r"^(?:static\s+)?func\s+(%s)\b" % "|".join(LANDING_FUNCTIONS))
     font_colour = re.compile(r'add_theme_color_override\(\s*&?"font_color"')
     texts = {
         script: (root / script).read_text(encoding="utf-8")
@@ -487,6 +494,14 @@ def rule_problems(root: Path = ROOT) -> list[str]:
                     f"{script}:{number}: sets a label's font colour by hand; call"
                     " WindowText.set_colour(label, colour), which sets it only on a change"
                 )
+        if script.startswith(DRAWERS_FOLDER) and script != LANDING_BOOK:
+            for number, line in enumerate(code, 1):
+                found = landing_function.match(line)
+                if found:
+                    problems.append(
+                        f"{script}:{number}: declares {found.group(1)}, the landings' own;"
+                        " hold a LandingBook and let it keep them"
+                    )
         if script.startswith(TEST_FOLDERS) and not reaches_test_base(script, texts, class_names):
             extends = [n for n, line in enumerate(code, 1) if line.startswith("extends")]
             problems.append(
