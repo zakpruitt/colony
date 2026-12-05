@@ -959,8 +959,9 @@ moved by a **script of its own**, `game/entities/monsters/<id>_moves.gd`, extend
 monster has one: the `data` check step fails on a monster in `data/monsters/` without, and its sprite is
 refused with an error naming it. The script alone poses it; the rig gives it no breath, arm swing or lunge.
 A hit (the white flash, the knock back and squash), a death (the pop, the fade), a stun and a status's tint
-are still the rig's, and a travelling monster on the floor still hops each step, 1.5 pixels high, or 3 for a
-sheet with no `head` part (a slime's bounce); one that floats does not.
+are still the rig's, and a travelling monster on the floor still hops each step; one that floats does not.
+The hop's height is not a drawing rule: the rig still reads it from whether a part is named `head`, a
+leftover to be moved into each monster's script, so do not name parts for it.
 
 - **Frames.** A part named `<part>_f<k>` is shown in place of `<part>` while the script asks for frame `k`
   and hidden otherwise; a part with no such twin shows in every frame (`MonsterFrames`). Write a twin

@@ -33,8 +33,8 @@ const BLINK_TIME: float = 0.12
 # Walking.
 ## Seconds per step: the body bobs once per step, a swinging part swings once per two.
 const STEP_TIME: float = 0.3
-## How many pixels the body rises on each step; a monster on the floor whose sheet has no head
-## (a slime, a beetle) bounces this higher.
+## How many pixels the body rises on each step; a monster on the floor whose sheet has no part
+## named `head` bounces this higher, kept so every monster walks as before.
 const STEP_HOP: float = 1.5
 const HEADLESS_HOP: float = 3.0
 ## How far the body leans into its walk, in radians.
