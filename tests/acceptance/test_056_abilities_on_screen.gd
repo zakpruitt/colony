@@ -642,7 +642,7 @@ func test_r7_true_in_a_crowded_frame() -> void:
 		var sprite: CharacterSprite = _world.character(id)
 		if sprite != null:
 			assert_false(sprite.held, "%d is not held" % id)
-			assert_eq(sprite.shown_fade(), 1.0, "%d is whole" % id)
+			assert_eq(_opacity_of(sprite), 1.0, "%d is whole" % id)
 			assert_eq(sprite.shown_tint(), 0.0, "%d is untinted" % id)
 			assert_eq(sprite.shown_glow(), 0.0, "%d is not lit" % id)
 	for id: int in monsters:

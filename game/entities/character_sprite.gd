@@ -405,11 +405,6 @@ func shown_tint() -> float:
 	return _tint_share
 
 
-## The share of its opacity it is drawn at: below 1 while nimble or untouchable.
-func shown_fade() -> float:
-	return _fade
-
-
 ## How far it is lit by an action's wind-up, from 0 to 1.
 func shown_glow() -> float:
 	return _glow
