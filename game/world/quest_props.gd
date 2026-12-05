@@ -2,13 +2,13 @@ class_name QuestProps
 extends Node2D
 ## The quests waiting in the labyrinth, and the work on one. Each chamber of a
 ## built level that holds a quest ([method Expedition.quest_in]) shows its prop on the
-## floor toward the far side of the room ([method spot_in]), in the look, tint and facing that
-## chamber gives it ([QuestLooks]) and with its dressing lying round it, as far away as monsters
-## are shown. While the party works a quest, each worker works at the prop in its quest's pose
-## once it stands at its spot ([QuestStage], [QuestStory]; emitting [signal worked] once a cycle),
-## its story is told ([member story]), and a small bar over the prop fills with
-## [method Expedition.work_progress]; who works is told by the lead's first line, not over the
-## bar. A rune stone lights a rune for each quarter of the work.
+## floor toward the far side of the room ([method spot_in]), in the look and facing that chamber
+## gives it and in its area's light ([QuestLooks]), with its dressing lying round it, as far away
+## as monsters are shown. While the party works a quest, each worker works at the prop in its
+## quest's pose once it stands at its spot ([QuestStage], [QuestStory]; emitting
+## [signal worked] once a cycle), its story is told ([member story]), and a small bar over the
+## prop fills with [method Expedition.work_progress]; who works is told by the lead's first line,
+## not over the bar. A rune stone lights a rune for each quarter of the work.
 ##
 ## A done quest's prop shows its done part (an open chest, a lit stone) until its room holds
 ## something again or the world shows another stage; a mended wanderer stands, then walks off
@@ -20,8 +20,9 @@ extends Node2D
 ## [method goal_for] as it moves each hero, and [method animate] once a frame. Props are drawn
 ## under the darkness, like the monsters; the bar (and a gate's name over it), like the effects.
 ##
-## A waiting prop out of the party's light carries a glint ([PropGlints]), so a quest waiting in
-## the dark reads from across the level. In the party's light, or done, it has none.
+## A waiting prop out of the party's light carries a glint ([PropGlints]) in its gold, or in its
+## area's light if it has no gold, so a quest waiting in the dark reads from across the level. In
+## the party's light, or done, it has none.
 ##
 ## A side path's gate is opened by one worker: while the party opens one
 ## ([method SideProps.worked_spot]) it stands beside the gate on the side the party came from and
@@ -537,6 +538,7 @@ func _add(key: Vector2i, quest: StringName) -> void:
 		runes.centered = false
 		runes.offset = made.offset
 		runes.flip_h = made.flip_h
+		runes.use_parent_material = true
 		runes.visible = false
 		made.add_child(runes)
 		shown.runes = runes
@@ -545,6 +547,7 @@ func _add(key: Vector2i, quest: StringName) -> void:
 	add_child(made)
 	_props[key] = shown
 	_waiting[key] = made
+	_glints.set_tone(key, shown.looks.glint_tone())
 
 
 ## The pieces of dressing [param looks] lays round a prop standing at [param at].
@@ -562,6 +565,7 @@ func _dress(looks: QuestLooks, at: Vector2) -> Node2D:
 		piece.centered = false
 		piece.offset = -Vector2(sheet.pivot) - Vector2(0, 1)
 		piece.position = Vector2(looks.dressing_at[i], 0.0)
+		piece.material = looks.material()
 		holder.add_child(piece)
 	return holder
 

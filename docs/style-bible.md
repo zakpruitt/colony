@@ -239,15 +239,19 @@ Underground is dark, and light comes from torches, the campfire, gold and glowin
   dressed stone. Nothing on the floor taller than 12 pixels
   stands in the middle third of a room 12 columns wide or less, where the fight is, and no new
   decoration gives light.
-- **Quest props** (`assets/sprites/props/`, spec 028): one plain prop per quest, placeholder by
-  decision: `chest` (locked chest, `item`), `door` (stuck door, `fx` 24x24), `wanderer` (hurt wanderer, `item`),
-  `stone` (rune stone, `fx` 24x24, `cyan` runes) and `wire` (tripwire, `item`). Each has a hand-drawn `ink`
-  outline, stands on the floor line two-thirds of the way across its chamber (spec 106, `QuestProps.spot_in`),
-  and is drawn under the darkness like the
-  monsters. Its colours are its burst when the quest is done. Out of the party's light (spec 038) it
-  carries a glint (the ambience `sparkle`) at its opaque box's top corner, drawn above the darkness: a
-  slow pulse (small, big, small, then nothing, every 2 s), gone in the light and gone for good when the
-  quest is done.
+- **Quest props** (`assets/sprites/props/`, specs 028 and 164): one prop per quest, each in three looks,
+  and the dressing lying round it: `chest` (locked chest, `fx` 22x24), `door` (stuck door, `fx` 24x24),
+  `wanderer` (hurt wanderer, `fx` 16x24), `stone` (rune stone, `fx` 24x24) and `wire` (tripwire, `item`),
+  and `quest_dressing` (`fx` 8x8). They are Deepglow sheets drawn as the monsters are: **a prop is pale
+  like a monster, and anything you can gain from carries gold.** A black shape in `fill` and `mid`, picked
+  out in a few thin pixels of Mossy Hollow's light (`_light`, `_light_hot`, `_light_dim`, swapped to the
+  area's own by `QuestLooks.material()`), with `gold`, `gold_hot` and `gold_dim` only on the chest's seam and
+  lock, the wanderer's lamp and the coins and key of the dressing. No outline. A prop stands on the floor
+  line two-thirds of the way across its chamber (spec 106, `QuestProps.spot_in`) and is drawn under the
+  darkness like the monsters. Its colours are its burst when the quest is done. Out of the party's light
+  (spec 038) it carries a glint (the ambience `sparkle`, its tips in the prop's gold or the area's light and
+  its heart in their hot shade) at its opaque box's top corner, drawn above the darkness: a slow pulse
+  (small, big, small, then nothing, every 2 s), gone in the light and gone for good when the quest is done.
 
 ## Text
 
