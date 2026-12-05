@@ -1,9 +1,9 @@
 # 160 — One landing book for the drawers
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 146, 147, 151, 153, 156, 158
-- **Pull request:** —
+- **Pull request:** [#162](https://github.com/zakpruitt/colony/pull/162)
 
 ## Intent
 
