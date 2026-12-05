@@ -1,0 +1,29 @@
+# clay: Deepglow icon from .shots/art_poc/world/base.js (world-2.html), rows pasted at their mock-up offsets.
+# Clay (Claypits), 16x16 icon.
+# `o`/`O`/`m` are the light of the area it was drawn in (claypits); `r`/`R`/`d` are gold.
+category = item
+size = 16x16
+pivot = 8,15
+palette = deepglow
+colour + = mid
+colour o = claypits_light
+colour O = claypits_light_hot
+colour m = claypits_light_dim
+
+[body]
+................
+................
+................
+................
+.....mmmmmm.....
+...mmoooommmm...
+..mmoommmmmmmm..
+..mommmOOmmmmm..
+.mmmmmOmmOmmmmm.
+.mmmmOmOmmOmmmm.
+.mmmmOmmOOmmmmm.
+..mmmmOmmmmmmm..
+..mmmmmOOOmmmm..
+...mmmmmmmmmm...
+....++++++++....
+................
