@@ -260,6 +260,22 @@ func test_r4_the_dome_follows_its_wearer() -> void:
 	await _let_draw()
 	assert_eq(knight.rig_shift(), Vector2.ZERO, "still again")
 	assert_eq(_painted(), standing, "still again: back where it was")
+	# Facing left, a lunge goes left and a knockback right, and the dome goes with them.
+	knight.set_facing(-1)
+	advance_for(knight, 1.0)
+	await _let_draw()
+	assert_eq(knight.rig_shift(), Vector2.ZERO, "facing left, still")
+	var left_standing: Array[Vector2i] = _painted()
+	assert_gt(left_standing.size(), 0, "facing left: the dome is drawn")
+	knight.play_attack(0.0, false)
+	knight.advance(LUNGED)
+	await _check_moved(knight, left_standing, "facing left, lunging")
+	assert_lt(knight.rig_shift().x, 0.0, "facing left, lunging: it lunges left")
+	advance_for(knight, 1.0)
+	knight.play_hit()
+	knight.advance(KNOCKED)
+	await _check_moved(knight, left_standing, "facing left, knocked back")
+	assert_gt(knight.rig_shift().x, 0.0, "facing left, knocked back: pushed right")
 
 
 ## Checks the dome is drawn as [param standing] moved by [param sprite]'s rig shift.

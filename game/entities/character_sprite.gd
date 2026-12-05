@@ -672,12 +672,10 @@ func _apply_pose() -> void:
 	if _parts.has(&"eyes"):
 		var blink: float = fposmod(_time + _phase * BLINK_EVERY, BLINK_EVERY)
 		_parts[&"eyes"].visible = blink >= BLINK_TIME
-	# The pose's own moves, before the tip lift: a breath that sinks a part past its slack lifts
-	# the body a pixel, and a ward over a figure standing still does not bob with it.
-	_posed_shift = _rig_shift
 	# A rise the pose already has (a hop) counts toward the lift; a drop (sitting) stays.
 	_rig_shift.y -= maxf(_tip_lift() + minf(_rig_shift.y, 0.0), 0.0)
 	_rig.position = _rig_shift
+	_posed_shift = _rig_shift
 	if _life != null:
 		_life.pose(flash > 0.0, _dead, _rig.transform)
 	if _sparks != null:

@@ -255,7 +255,7 @@ func _note(id: int, what: String) -> void:
 func _draw_ward(id: int, body: Rect2, shift: Vector2) -> void:
 	var ward: Ward = _ward_of(id, body.size)
 	var step: int = _shield_step(id)
-	var corner: Vector2 = body.position.round() + shift - WARD_CORNER
+	var corner: Vector2 = (body.position + shift).round() - WARD_CORNER
 	draw_texture(ward.arc.texture(step), corner, ward.light)
 	var glint := Rect2()
 	if step == WardArc.Step.WHOLE:
