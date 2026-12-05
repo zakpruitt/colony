@@ -87,8 +87,9 @@ var _ceiling_y: float = -INF
 
 
 ## The life of monster [param monster_id] on [param sprite], drawn from [param sheet] with
-## [param parts] on [param rig] in [param mirror], at [param phase] of a turn (the sprite's own);
-## null when the monster has no script. The caller adds it to the sprite after the Mirror.
+## [param parts] on [param rig] in [param mirror], at [param phase] of a turn (the sprite's own).
+## Every monster has a script: one with none stops at an assert. The caller adds it to the sprite
+## after the Mirror.
 static func make(
 	monster_id: StringName,
 	sprite: Node2D,
@@ -99,8 +100,7 @@ static func make(
 	phase: float
 ) -> MonsterLife:
 	var own: MonsterMoves = MonsterMoves.of(monster_id)
-	if own == null:
-		return null
+	assert(own != null, "MonsterLife: monster %s has no script" % monster_id)
 	var life := MonsterLife.new()
 	life.name = "Life"
 	life.moves = own

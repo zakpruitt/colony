@@ -79,10 +79,10 @@ has sizes of its own and no outline (see "Deepglow sheets" below).
   for a weapon (the weapon is carried by the arm and turns again at the grip), the root of a wing, the hip of
   a leg.
 - Characters face right; the game mirrors them to face left.
-- Part names say how the game moves them (`game/entities/character_sprite.gd`): `head`, `arm` and `weapon`
-  bob and swing; `wing...` beats; `leg...` swings, and a name ending in `back` swings the other way; `eyes`
-  blink. A character with a head breathes by moving its head and arm a pixel; with wings it hovers; with
-  legs and no head its body bobs; with none of these it squashes. Draw `eyes` over closed lids on the body.
+- A hero's part names say how the game moves them (`game/entities/character_sprite.gd`): `head`, `arm`
+  and `weapon` bob and swing, the head and arm sinking a pixel as it breathes; a part named `eyes` blinks
+  (draw it over closed lids on the body). A monster's parts are moved by its script, whatever they are
+  called ("Monsters in Deepglow" below).
 
 ### The cast
 
@@ -965,10 +965,13 @@ Bake and lint it like any other sheet: `python tools/art.py bake <path>`, then `
 ### Monsters in Deepglow
 
 A monster of the world sheet is a Deepglow sheet as above, turned to face right as every sheet does, and
-moved by a **script of its own**, `game/entities/monsters/<id>_moves.gd`, extending `MonsterMoves`. A monster
-with a script is posed by it and by nothing of the rig's body plans: no breath, wing beat, arm swing or lunge.
+moved by a **script of its own**, `game/entities/monsters/<id>_moves.gd`, extending `MonsterMoves`. Every
+monster has one: the `data` check step fails on a monster in `data/monsters/` without, and its sprite is
+refused with an error naming it. The script alone poses it; the rig gives it no breath, arm swing or lunge.
 A hit (the white flash, the knock back and squash), a death (the pop, the fade), a stun and a status's tint
 are still the rig's, and a travelling monster on the floor still hops each step; one that floats does not.
+The hop's height is not a drawing rule: the rig still reads it from whether a part is named `head`, a
+leftover to be moved into each monster's script, so do not name parts for it.
 
 - **Frames.** A part named `<part>_f<k>` is shown in place of `<part>` while the script asks for frame `k`
   and hidden otherwise; a part with no such twin shows in every frame (`MonsterFrames`). Write a twin

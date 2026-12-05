@@ -57,6 +57,9 @@ ERROR_MARKERS = ("SCRIPT ERROR", "Parse Error", "ERROR:")
 SHARED_TEST_BASE = "tests/colony_test.gd"
 # The fixtures tests extend or make, held to the comment rule as the base is.
 TEST_FIXTURES = "tests/support"
+# Where monsters are listed, and where the script that moves each one lives.
+MONSTER_DATA = "data/monsters"
+MONSTER_SCRIPTS = "game/entities/monsters"
 
 # A helper defined in more test scripts than this belongs in a fixture or the base.
 MAX_HELPER_COPIES = 2
@@ -850,10 +853,27 @@ def step_tests(only: str | None = None, shard: tuple[int, int] | None = None) ->
     return f"{passing.group(1)} passing{which}"
 
 
+def unscripted_monsters(root: Path = ROOT) -> list[str]:
+    """One line for each monster under data/monsters with no script of its own to move it
+    (`<id>_moves.gd` among the monster scripts), naming it and the file to write."""
+    problems = []
+    for path in sorted((root / MONSTER_DATA).glob("*.tres")):
+        found = re.search(r'^id = &"([^"]+)"', path.read_text(encoding="utf-8"), re.MULTILINE)
+        monster_id = found.group(1) if found else path.stem
+        script = f"{MONSTER_SCRIPTS}/{monster_id}_moves.gd"
+        if not (root / script).is_file():
+            where = path.relative_to(root).as_posix()
+            problems.append(f"{where}: monster {monster_id} has no script: write {script}")
+    return problems
+
+
 def step_data() -> str:
     ensure_imported()
     code, output = godot(["-s", "res://tools/godot/validate_data.gd"], timeout=300)
     require_clean(code, output, "data validation")
+    unscripted = unscripted_monsters()
+    if unscripted:
+        raise StepFailed("\n".join(unscripted))
     return last_line(output, "[data]")
 
 
