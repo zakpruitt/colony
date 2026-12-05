@@ -28,8 +28,8 @@ const DARK_FLASH: float = 0.08
 ## The glow's least and most, as on dev.
 const GLOW_LOW: float = 0.25
 const GLOW_HIGH: float = 0.6
-## A burn's tint and its share, as on dev (palette `orange`).
-const BURN: Color = Color("f77622")
+## A burn's tint and its share: Deepglow `ember` (spec 169).
+const BURN: Color = Color("ff8f66")
 const BURN_SHARE: float = 0.4
 ## R3: frames of a sixtieth of a second a hit's flash lasts on dev.
 const FLASH_FRAMES: int = 5
