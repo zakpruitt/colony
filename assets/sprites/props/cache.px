@@ -1,43 +1,52 @@
-# A cache at the end of a side path: a banded strongbox; open, its lid thrown back, empty.
+# A cache at the end of a side path: a dark strongbox, a gold seam under its lid and a gold
+# lock while it is full; open, its lid thrown back, empty and dark.
 category = fx
 size = 20x18
+palette = deepglow
+colour # = fill
+colour + = mid
+colour o = mossy_hollow_light
+colour m = mossy_hollow_light_dim
+colour r = gold
+colour R = gold_hot
+colour d = gold_dim
 
 [closed]
 ....................
 ....................
 ....................
 ....................
-...pppppppppppppp...
-..p3kl33333333kl3p..
-.p33kl33333333kl33p.
-.p44kl44444444kl44p.
-.p44kl44444444kl44p.
-.p44kl44bbbb44kl44p.
-.pmmmmmmbaa9mmmmmmp.
-.p33kl33bpp933kl33p.
-.p44kl44bpp944kl44p.
-.p44kl44baa944kl44p.
-.p44kl44444444kl44p.
-.p55kl55555555kl55p.
-.pmmmmmmmmmmmmmmmmp.
-..pppppppppppppppp..
+...#ommmmmmmmmmm#...
+..m#+##########+##..
+..##+##########+##..
+..##+##########+##..
+..##+###dddd###+##..
+..drddrddRrdrddrdd..
+..##+###dr#d###+##..
+..##+###drrd###+##..
+..##+###dddd###+##..
+..##+##########+##..
+..##+##########+##..
+..##+##########+##..
+..++++++++++++++++..
+..################..
 
 [open]
 ....................
-...pppppppppppppp...
-..p5mm55555555mm5p..
-.p56mm66666666mm65p.
-.p56mm66666666mm65p.
-.p56mm66666666mm65p.
-.p56mm66666666mm65p.
-.p55mm55555555mm55p.
-.ppoooooooooooooopp.
-.ppoooooooooooooopp.
-.pppppppppppppppppp.
-.p33kl33aaaa33kl33p.
-.p44kl44999944kl44p.
-.p44kl44999944kl44p.
-.p44kl44444444kl44p.
-.p55kl55555555kl55p.
-.pmmmmmmmmmmmmmmmmp.
-..pppppppppppppppp..
+...#ommmmmmmmmmm#...
+...##+########+##...
+...##+########+##...
+...##+########+##...
+...##+########+##...
+...##+########+##...
+...##+########+##...
+...##+########+##...
+..m++++++++++++++#..
+..m++++++++++++++#..
+..##+##########+##..
+..##+####++####+##..
+..##+##########+##..
+..##+##########+##..
+..##+##########+##..
+..++++++++++++++++..
+..################..
