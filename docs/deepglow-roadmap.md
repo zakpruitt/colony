@@ -59,12 +59,20 @@ and finally deleting the old palette and the old effect code.
 - A shield is a thin dome in the wearer's colour that wears from whole to dashed to dotted, and
   breaks into motes. The cyan box is gone.
 
-## In flight when work paused
+## In flight when work paused (2026-12-05)
+
+Landed this run: 161 (the old monster rig, PR #161) and 160 (one landing book, PR #162). Specs 162 to
+170 are written and on `dev` (see the board).
 
 | Spec | What | State |
 |---|---|---|
-| 160 | One landing book: the six drawers' copies of "whom did this ability's later hit reach" become one class; the Ranger and Rogue gain the fix the others have | Built (two commits) and pushed as branch `feat/160-one-landing-book`; no pull request yet and its tests not yet run to the end: the lane was cut off before reporting. Check it, open the pull request, review |
-| 161 | The old monster rig goes: the four body plans are removed from the character sprite; a monster with no script fails the check | Pull request #161 open, CI green. Its review was cut off. Resume or rerun the review, then merge |
+| 164 | Quest props in Deepglow | PR #163, CI green, lead looked at the crops (good); a reviewer was reading it. Merge when clean. Its lane left `docs/architecture.md`'s "tint" line for the lead |
+| 162 | The Bard's abilities drawn | Lane running (branch from c0bdeab); no PR seen yet |
+| 169 | Statuses in Deepglow, dome follows its wearer | Lane was told to retire `shown_fade()` (spec amended) and open its PR; check `gh pr list` and its worktree |
+| 163, 165 to 168, 170 | Witch Doctor, side paths, cave things, camp, loot, monster scripts | Written, not started. 163 after 162; 165 after 164; 166 after 165; 167 after 166; 170 not beside 169 (both edit `character_sprite.gd`) |
+
+Known: `test_133`'s `test_r7_nothing_is_set_while_it_runs` fails locally on `dev` (150 against 126
+material sets) though CI passes; not yet looked into.
 
 ## What is left, in order
 
@@ -93,6 +101,13 @@ and finally deleting the old palette and the old effect code.
 ## Decisions the lead made that Zak has not confirmed
 
 Look for these when you play. Each can be changed with a small spec.
+
+- **Statuses (169):** burning `ember`, bleeding the Rogue's red, chilled the Mage's pale blue, mending
+  the Ranger's green. The shield's dome now moves with its wearer.
+- **Quest props (164):** the wood tints are gone; the rune stone keeps a quest stone's 24x24 with four
+  runes (the mock-up's seal has six); door, tripwire, the wanderer's other looks and the dressing are
+  the lane's design.
+- **A monster's hop** is still read from a part named `head` until spec 170 lands.
 
 - **Abilities:** 5 augments an ability, 23 nodes a class, full at 24. The beast, turret and drone
   are drawn, not fighters. Abilities do not move a hero's body (Sunburst does not lift the Cleric,
