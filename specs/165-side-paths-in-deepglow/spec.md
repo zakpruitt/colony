@@ -1,9 +1,9 @@
 # 165 — The side paths' gates, caches and doorways in Deepglow
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 164
-- **Pull request:** —
+- **Pull request:** [#166](https://github.com/zakpruitt/colony/pull/166)
 
 ## Intent
 
