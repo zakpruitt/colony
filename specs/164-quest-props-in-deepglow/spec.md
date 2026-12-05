@@ -1,9 +1,9 @@
 # 164 — The quest props in Deepglow
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 142, 144
-- **Pull request:** —
+- **Pull request:** [#163](https://github.com/zakpruitt/colony/pull/163)
 
 ## Intent
 
