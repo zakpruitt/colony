@@ -6,7 +6,8 @@ extends Node2D
 ## party's light a prop has none.
 ##
 ## Whoever shows the props ([QuestProps], [SideProps]) makes one as its child and calls
-## [method pulse] once a frame with the props that may glint.
+## [method pulse] once a frame with the props that may glint, and may give a prop the colours its
+## glint shines in ([method set_tone]); one given none shines in the sparkle's own.
 
 ## The glint's sheet, and its pulse: seconds for one swell, and the share of it spent small, big,
 ## small again (the rest dark).
@@ -22,6 +23,12 @@ var _time: float = 0.0
 var _parts: Dictionary[Vector2i, StringName] = {}
 ## The parts being worked out, kept between pulses so a frame makes no new table.
 var _next: Dictionary[Vector2i, StringName] = {}
+## The colours given to props, by their owner's key: the tips of a glint in the colour, its heart
+## in the hot shade.
+var _tones: Dictionary[Vector2i, DeepglowTone] = {}
+## Each sparkle part's pixels, its heart's and its tips', worked out once.
+var _hearts: Dictionary[StringName, PackedVector2Array] = {}
+var _tips: Dictionary[StringName, PackedVector2Array] = {}
 
 
 ## Call once, in the tree, before the first pulse.
@@ -30,6 +37,18 @@ func setup(world: World) -> void:
 	name = "Glints"
 	z_index = AmbienceDarkness.HINTS_Z
 	z_as_relative = false
+
+
+## Gives the prop pulsed under [param key] a glint in [param tone].
+func set_tone(key: Vector2i, tone: DeepglowTone) -> void:
+	_tones[key] = tone
+
+
+## The colour of the heart of the glint of the prop under [param key]: its tone's hot shade, or
+## transparent if it was given none.
+func colour_of(key: Vector2i) -> Color:
+	var tone: DeepglowTone = _tones.get(key, null)
+	return tone.hot if tone != null else Color.TRANSPARENT
 
 
 ## The sparkle part glinting now on the prop pulsed under [param key] ([code]&"small"[/code] or
@@ -85,6 +104,41 @@ func _draw() -> void:
 		return
 	for key: Vector2i in _parts:
 		var waiting: Sprite2D = _props.get(key, null)
-		if waiting != null and is_instance_valid(waiting):
-			var at: Vector2 = _glint_at(waiting) - (Vector2(sparkle.size) / 2.0).floor()
+		if waiting == null or not is_instance_valid(waiting):
+			continue
+		var at: Vector2 = _glint_at(waiting) - (Vector2(sparkle.size) / 2.0).floor()
+		var tone: DeepglowTone = _tones.get(key, null)
+		if tone == null:
 			draw_texture(sparkle.part(_parts[key]), at)
+			continue
+		_learn(sparkle, _parts[key])
+		for spot: Vector2 in _tips[_parts[key]]:
+			draw_rect(Rect2(at + spot, Vector2.ONE), tone.colour)
+		for spot: Vector2 in _hearts[_parts[key]]:
+			draw_rect(Rect2(at + spot, Vector2.ONE), tone.hot)
+
+
+## Finds the pixels of [param sparkle]'s part [param part_name] once: its white ones are its heart.
+func _learn(sparkle: PixelSheet, part_name: StringName) -> void:
+	if _hearts.has(part_name):
+		return
+	var atlas: AtlasTexture = sparkle.part(part_name)
+	var image: Image = SpriteBounds.image_of(atlas.atlas)
+	var region := Rect2i(atlas.region)
+	var hearts: PackedVector2Array = []
+	var tips: PackedVector2Array = []
+	_hearts[part_name] = hearts
+	_tips[part_name] = tips
+	if image == null:
+		return
+	for y: int in region.size.y:
+		for x: int in region.size.x:
+			var colour: Color = image.get_pixelv(region.position + Vector2i(x, y))
+			if colour.a <= 0.0:
+				continue
+			if colour.is_equal_approx(Color.WHITE):
+				hearts.append(Vector2(x, y))
+			else:
+				tips.append(Vector2(x, y))
+	_hearts[part_name] = hearts
+	_tips[part_name] = tips

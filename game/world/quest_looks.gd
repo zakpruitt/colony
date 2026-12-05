@@ -1,7 +1,7 @@
 class_name QuestLooks
 extends RefCounted
-## How one chamber shows its quest's prop: which of the prop's looks, a tint (a palette swap),
-## whether it is mirrored, and the little things lying round it (its dressing).
+## How one chamber shows its quest's prop: which of the prop's looks, whether it is mirrored, the
+## little things lying round it (its dressing), and the light of its area ([method material]).
 ##
 ## All of it is chosen by [method choose] from a [RandomNumberGenerator] seeded from the area,
 ## the stage and the chamber's index, never the simulation's stream: a room shows its quest the
@@ -32,43 +32,10 @@ const DONE: Dictionary[StringName, StringName] = {
 	&"tripwire": &"slack",
 	&"hurt_wanderer": &"stand",
 }
-## Swaps of a prop's wood: none, paler, darker.
-const WOOD_TINTS: Array[Dictionary] = [
-	{},
-	{&"tan": &"sand", &"clay": &"tan", &"umber": &"clay", &"dark_brown": &"umber"},
-	{&"tan": &"clay", &"clay": &"umber", &"umber": &"dark_brown"},
-]
-## Each quest's tints: the first changes nothing.
-const TINTS: Dictionary[StringName, Array] = {
-	&"locked_chest": WOOD_TINTS,
-	&"stuck_door": WOOD_TINTS,
-	&"tripwire": WOOD_TINTS,
-	&"rune_stone":
-	[
-		{},
-		{&"silver": &"sand", &"steel": &"tan", &"slate": &"clay", &"dusk": &"umber"},
-		{&"silver": &"steel", &"steel": &"slate", &"slate": &"dusk", &"dusk": &"night"},
-	],
-	&"hurt_wanderer":
-	[
-		{},
-		# A pilgrim's robe (sand, shaded tan) changes too, and with it the staffs' tan.
-		{
-			&"green": &"blue",
-			&"forest": &"navy",
-			&"pine": &"night",
-			&"sand": &"silver",
-			&"tan": &"steel",
-		},
-		{
-			&"green": &"red",
-			&"forest": &"crimson",
-			&"pine": &"plum",
-			&"sand": &"clay",
-			&"tan": &"umber",
-		},
-	],
-}
+## The area whose light the prop sheets are drawn in: a prop there needs no swap.
+const HOME: StringName = &"mossy_hollow"
+## The quests whose props carry gold (something to gain): their glint is gold.
+const GOLDEN: Array[StringName] = [&"locked_chest", &"hurt_wanderer"]
 ## The quest whose prop is never mirrored: a door hangs on the wall side (its hinge is drawn on
 ## the right).
 const HINGED: StringName = &"stuck_door"
@@ -110,12 +77,12 @@ void fragment() {
 """
 
 static var _shader: Shader
-static var _materials: Dictionary[String, ShaderMaterial] = {}
+static var _materials: Dictionary[StringName, ShaderMaterial] = {}
 
 var quest: StringName
 var look: StringName
-## Which of [constant TINTS] for the quest; 0 for none.
-var tint: int = 0
+## The area the prop stands in.
+var place: StringName
 var mirrored: bool = false
 ## The dressing's parts, and where each lies: pixels from the prop's foot along the floor.
 var dressing: Array[StringName] = []
@@ -135,12 +102,13 @@ static func choose(
 ) -> QuestLooks:
 	var made := QuestLooks.new()
 	made.quest = quest_id
+	made.place = area
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("quest_looks/%s/%d/%d" % [area, depth, chamber_index])
 	var looks: Array = LOOKS.get(quest_id, [&"plain"])
 	made.look = looks[rng.randi_range(0, looks.size() - 1)]
-	var tints: Array = TINTS.get(quest_id, [{}])
-	made.tint = rng.randi_range(0, tints.size() - 1)
+	# A spare draw, so the facing and dressing drawn after it are the ones each room has shown.
+	rng.randi_range(0, 2)
 	made.mirrored = rng.randi_range(0, 1) == 1
 	if quest_id == HINGED:
 		# The hinge (drawn on the right) on the side of the nearer wall.
@@ -172,31 +140,37 @@ func part_name(state: StringName) -> StringName:
 	return StringName("%s_%s" % [look, state])
 
 
-## The palette swap of this look's tint, or null when it has none.
+## The palette swap that shows the prop and its dressing in its area's light: each of
+## [constant HOME]'s light, hot and dim to the area's own. Null in [constant HOME] itself, and
+## where no area is given.
 func material() -> ShaderMaterial:
-	var tints: Array = TINTS.get(quest, [{}])
-	var swaps: Dictionary = tints[tint]
-	if swaps.is_empty():
+	if place == HOME or place == &"":
 		return null
-	var key: String = "%s/%d" % [quest, tint]
-	if _materials.has(key):
-		return _materials[key]
+	if _materials.has(place):
+		return _materials[place]
 	if _shader == null:
 		_shader = Shader.new()
 		_shader.code = SWAP_SHADER
+	var home: DeepglowTone = Deepglow.of_area(HOME)
+	var there: DeepglowTone = Deepglow.of_area(place)
 	var made := ShaderMaterial.new()
 	made.shader = _shader
-	var from: PackedColorArray = []
-	var to: PackedColorArray = []
-	for colour: StringName in swaps:
-		var into: StringName = swaps[colour]
-		from.append(Palette.color(colour))
-		to.append(Palette.color(into))
-	made.set_shader_parameter(&"from_colors", from)
-	made.set_shader_parameter(&"to_colors", to)
-	made.set_shader_parameter(&"count", from.size())
-	_materials[key] = made
+	made.set_shader_parameter(&"from_colors", PackedColorArray([home.colour, home.hot, home.dim]))
+	made.set_shader_parameter(&"to_colors", PackedColorArray([there.colour, there.hot, there.dim]))
+	made.set_shader_parameter(&"count", 3)
+	_materials[place] = made
 	return made
+
+
+## The colours of the prop's glint: its gold if it carries any, else its area's light.
+func glint_tone() -> DeepglowTone:
+	if GOLDEN.has(quest):
+		var gold := DeepglowTone.new()
+		gold.colour = Deepglow.colour(&"gold")
+		gold.hot = Deepglow.colour(&"gold_hot")
+		gold.dim = Deepglow.colour(&"gold_dim")
+		return gold
+	return Deepglow.of_area(place if place != &"" else HOME)
 
 
 ## The rectangles the dressing covers round a prop standing at [param spot], in world pixels:
