@@ -11,8 +11,8 @@ const FIGHT_LIMIT: int = 20_000
 const SHOWCASE_SCENE: String = "res://game/dev/showcase.tscn"
 const CLEAVE: StringName = &"cinder_cleave"
 const MADE_UP: StringName = &"test_cut"
-## An ability no drawer has taken: the Bard's, used by the Knight in these tests.
-const UNTAKEN: StringName = &"bassline"
+## An ability no drawer has taken: the Witch Doctor's, used by the Knight in these tests.
+const UNTAKEN: StringName = &"big_juju"
 ## The effects of Cinder Cleave as a hero holding every node has them, in order: its own two,
 ## then Searing Edge's, Backswing's, Third Cut's and Scorched Floor's.
 const BACKSWING: int = 3
@@ -191,7 +191,7 @@ func test_r1_eight_drawers_and_what_each_is_told() -> void:
 	)
 	assert_has(_drawer().abilities(), CLEAVE, "the Knight's draws Cinder Cleave")
 	assert_true(_world.class_drawers.takes(CLEAVE), "Cinder Cleave is taken")
-	assert_false(_world.class_drawers.takes(UNTAKEN), "Bassline is not")
+	assert_false(_world.class_drawers.takes(UNTAKEN), "Big Juju is not")
 	var stand: Stand = _stand()
 	assert_true(_world.class_drawers.takes(MADE_UP), "the stand-in takes the made-up ability")
 	_hold([AbilityTree.node_of(MADE_UP, &"backswing")])
@@ -242,9 +242,12 @@ func test_r2_a_taken_ability_is_drawn_once() -> void:
 	_hear([_knights(SimEvent.Kind.ABILITY_STARTED, UNTAKEN, -2, -1, 4)])
 	_show_for(0.1)
 	_use(UNTAKEN)
-	assert_gt(spells.particles(&"bass").size(), 0, "Bassline's waves")
-	assert_gt(abilities.rings().size(), 0, "Bassline's ring")
-	assert_eq(_drawer().drawn(UNTAKEN), 0, "nothing of Bassline's in the drawer")
+	assert_gt(spells.particles(&"juju").size(), 0, "Big Juju's skull")
+	var heavy: int = 0
+	for particle: FxParticle in abilities.all_particles():
+		heavy += 1 if particle.kind == &"heavy" else 0
+	assert_gt(heavy, 0, "Big Juju's heavy blow")
+	assert_eq(_drawer().drawn(UNTAKEN), 0, "nothing of Big Juju's in the drawer")
 
 
 # --- R3 ------------------------------------------------------------------------

@@ -473,13 +473,14 @@ func test_r5_each_ability_is_seen() -> void:
 	var fighter: Combatant = battle.combatant(bard_id)
 	var marks: StatusMarks = main.effects.ability_effects.marks
 	var on_allies: Dictionary[int, bool] = {}
+	var drawer: BardDrawer = main.world.class_drawers.drawer(BARD) as BardDrawer
 	for id: StringName in FOUR:
 		var seen: Dictionary[String, bool] = {
 			"visual": false, "move": false, "later": false, "used": false, "landed": false
 		}
 		for other: StringName in FOUR:
 			fighter.action_ready_tick[other] = battle.tick + (0 if other == id else 100_000)
-		var kind: StringName = SpellEffects.KINDS.get(id, &"")
+		var drawn: int = drawer.drawn(id)
 		var watch: Callable = func(event: SimEvent) -> void:
 			if event.source_id != bard_id or event.ability_id != id:
 				return
@@ -488,18 +489,15 @@ func test_r5_each_ability_is_seen() -> void:
 			seen["landed"] = seen["landed"] or event.kind == SimEvent.Kind.EFFECT_LANDED
 		main.world.sim_event.connect(watch)
 		for i: int in WATCH_TICKS:
-			var before: Array[Node2D] = main.world.fx.nodes(LaterEffects.BUDGET)
+			var landings: int = drawer.landings_drawn()
 			seen["landed"] = false
 			_frame(main, 1)
-			if seen["landed"] and _new_burst(main, before):  # a burst of this ability's landing
+			# A landing of this ability's drawn in the drawer.
+			if seen["landed"] and drawer.landings_drawn() > landings:
 				seen["later"] = true
 			for f: int in FRAMES_PER_TICK - 1:
-				if not main.effects.spell_effects.particles(kind).is_empty():
-					seen["visual"] = true
 				if sprite.moves.playing() == Content.ability(id).move:
 					seen["move"] = true
-				for mark: LaterEffects.Mark in main.world.later_effects.shown():
-					seen["later"] = seen["later"] or mark.ability_id == id
 				if id == &"ballad":
 					for hero: Combatant in battle.heroes:
 						if hero.id == bard_id:
@@ -507,36 +505,65 @@ func test_r5_each_ability_is_seen() -> void:
 						for shown: int in marks.shown(hero.id):
 							on_allies[shown] = true
 				_frame(main, 0)
+		seen["visual"] = drawer.drawn(id) > drawn
 		main.world.sim_event.disconnect(watch)
 		assert_true(seen["used"], "%s was used" % id)
-		assert_true(seen["visual"], "%s: its %s showed" % [id, kind])
+		assert_true(seen["visual"], "%s: the Bard's drawer drew it" % id)
 		assert_true(seen["move"], "%s: the Bard acted %s" % [id, Content.ability(id).move])
-		assert_true(seen["later"], "%s: a mark or burst for its later landings" % id)
+		assert_true(seen["later"], "%s: its later landings drawn" % id)
 	# Ballad's augments help the party, and the party shows it.
 	assert_true(on_allies.has(int(S.HASTED)), "Marching Beat's haste shows on an ally")
 	assert_true(on_allies.has(int(S.MIGHTY)), "Rousing Chorus's might shows on an ally")
-	# Standing Ovation lands on the Bard's own side: its landing starts no wave; the waves' do.
+	# Standing Ovation lands on the Bard's own side: its landing makes no burst; the loudest
+	# wave's does.
 	var ovation: int = -1
 	for ability: AbilityDef in fighter.abilities:
 		for i: int in ability.effects.size() if ability.id == &"crescendo" else 0:
 			ovation = i if ability.effects[i].lands == L.ALLIES else ovation
 	assert_gt(ovation, 2, "Standing Ovation is one of Crescendo's effects")
-	var spells: SpellEffects = main.effects.spell_effects
-	var swell: StringName = SpellEffects.KINDS.get(&"crescendo", &"")
-	var waves: int = spells.particles(swell).size()
-	main.world.sim_event.emit(_effect_landed(sim, bard_id, &"crescendo", ovation, fighter.x))
-	assert_eq(spells.particles(swell).size(), waves, "Standing Ovation's landing: no wave")
-	var on: float = battle.monsters[0].x
-	main.world.sim_event.emit(_effect_landed(sim, bard_id, &"crescendo", 2, on))
-	assert_gt(spells.particles(swell).size(), waves, "the last wave's own landing shows")
+	var foe: Combatant = battle.monsters[0]
+	_tell_use(main, bard_id, &"crescendo", foe.id)
+	var waves: BardCrescendo.Waves = (
+		drawer.shape_of(drawer.find(&"waves", bard_id)) as BardCrescendo.Waves
+	)
+	var ally: int = battle.heroes[0].id if battle.heroes[0].id != bard_id else battle.heroes[1].id
+	_tell_bard_landing(main, bard_id, &"crescendo", ovation, fighter.x, ally)
+	assert_eq(waves.burst_since, -INF, "Standing Ovation's landing: no burst")
+	_tell_bard_landing(main, bard_id, &"crescendo", waves.count - 1, foe.x, foe.id)
+	assert_gt(waves.burst_since, -INF, "the loudest wave's own landing bursts")
 	# Earworm's notes and Bassline's boom are drawn at their own landings.
 	for id: StringName in [&"earworm", &"bassline"]:
-		var drawn_as: StringName = SpellEffects.KINDS.get(id, &"")
-		var had: int = spells.particles(drawn_as).size()
-		var landing: SimEvent = _effect_landed(sim, bard_id, id, 0, on)
-		landing.radius = Content.ability(id).effects[0].radius
-		main.world.sim_event.emit(landing)
-		assert_gt(spells.particles(drawn_as).size(), had, "%s's landing: its %s" % [id, drawn_as])
+		_tell_use(main, bard_id, id, foe.id)
+		var had: int = drawer.notes().count()
+		_tell_bard_landing(main, bard_id, id, 0, foe.x, foe.id)
+		assert_gt(drawer.notes().count(), had, "%s's landing: its notes" % id)
+
+
+## Tells hero [param bard_id]'s use of [param ability] on [param foe], and shows a frame.
+func _tell_use(main: Main, bard_id: int, ability: StringName, foe: int) -> void:
+	var used := SimEvent.new(SimEvent.Kind.ABILITY_USED, main.simulation.tick, bard_id, foe)
+	used.ability_id = ability
+	main.world.sim_event.emit(used)
+	_frame(main, 0)
+
+
+## Tells [param ability]'s landing of effect [param index] at [param x] from [param bard_id], as
+## it reaches fighter [param reached] (a blow on a monster, a status on a hero), and shows a frame.
+func _tell_bard_landing(
+	main: Main, bard_id: int, ability: StringName, index: int, x: float, reached: int
+) -> void:
+	var sim: Simulation = main.simulation
+	var landing: SimEvent = _effect_landed(sim, bard_id, ability, index, x)
+	var held: Array[AbilityEffect] = Content.ability(ability).effects
+	landing.radius = held[index].radius if index < held.size() else 0.0
+	main.world.sim_event.emit(landing)
+	var hero: bool = reached < Expedition.FIRST_MONSTER_ID
+	var kind: SimEvent.Kind = SimEvent.Kind.STATUS_BEGAN if hero else SimEvent.Kind.HIT
+	var reach := SimEvent.new(kind, sim.tick, bard_id, reached, 1)
+	reach.ability_id = ability
+	reach.status = AbilityEffect.Status.MIGHTY
+	main.world.sim_event.emit(reach)
+	_frame(main, 0)
 
 
 func test_r5_a_last_landing_still_draws() -> void:
@@ -568,8 +595,7 @@ func test_r5_a_last_landing_still_draws() -> void:
 			c.pending_action = null
 	for id: StringName in FOUR:
 		fighter.action_ready_tick[id] = battle.tick + (0 if id == &"ballad" else 100_000)
-	var kind: StringName = SpellEffects.KINDS.get(&"ballad", &"")
-	var spells: SpellEffects = main.effects.spell_effects
+	var drawer: BardDrawer = main.world.class_drawers.drawer(BARD) as BardDrawer
 	var drawn: bool = false
 	for i: int in WATCH_TICKS * 4:
 		var due: bool = false
@@ -577,11 +603,11 @@ func test_r5_a_last_landing_still_draws() -> void:
 			due = due or (echo.ability.id == &"ballad" and echo.due == battle.tick + 1)
 		if due:
 			last.health = 1  # the arc due next tick ends the fight
-		var before: int = spells.particles(kind).size()
+		var before: int = drawer.landings_drawn()
 		_frame(main, 1)
 		if due:
 			assert_null(sim.expedition.battle, "the arc ended the fight")
-			drawn = spells.particles(kind).size() > before
+			drawn = drawer.landings_drawn() > before
 			break
 	assert_true(drawn, "the arc that ended the fight was drawn")
 
@@ -597,8 +623,23 @@ func test_r5_a_node_taken_mid_fight_changes_no_landing() -> void:
 	var crescendo: AbilityDef = Content.ability(&"crescendo")
 	# Standing Ovation's place as the fight began; Resonance's once it is taken.
 	var index: int = crescendo.effects.size() + crescendo.augments[0].adds.size()
-	var kind: StringName = SpellEffects.KINDS.get(&"crescendo", &"")
-	_check_layout_kept(main, bard_id, began, more, &"crescendo", index, kind)
+	var sim: Simulation = main.simulation
+	sim.party.hero(bard_id).set_talents(began)
+	var fighting: Callable = func() -> bool: return sim.expedition.battle != null
+	assert_true(step_until(sim, fighting, LIMIT_TICKS_5_MIN), "a fight")
+	if sim.expedition.battle == null:
+		return
+	main.world.sync(0.0)  # the fight's start is heard, in a catch-up
+	main.world.sync(0.0)  # and the world is caught up, so a landing told now is drawn
+	var foe: Combatant = sim.expedition.battle.monsters[0]
+	sim.party.hero(bard_id).set_talents(more)
+	var drawer: BardDrawer = main.world.class_drawers.drawer(BARD) as BardDrawer
+	var sparks: int = drawer.sparks()
+	_tell_bard_landing(main, bard_id, &"crescendo", index, foe.x, foe.id)
+	assert_eq(drawer.sparks(), sparks, "as the fight began, Standing Ovation's: no sparks")
+	main.world.sim_event.emit(SimEvent.new(SimEvent.Kind.ENCOUNTER_STARTED, sim.tick, -1, -1))
+	_tell_bard_landing(main, bard_id, &"crescendo", index, foe.x, foe.id)
+	assert_gt(drawer.sparks(), sparks, "in a fight begun with more, Resonance's sparks")
 
 
 func test_r5_the_tune_keeps_to_its_share() -> void:
@@ -630,34 +671,33 @@ func test_r5_the_tune_keeps_to_its_share() -> void:
 			if effect.lands == L.AROUND_TARGET and effect.does == AbilityEffect.Does.DAMAGE:
 				singalong = i if singalong < 0 else singalong
 	assert_gt(singalong, 0, "Singalong is held")
-	var used := SimEvent.new(SimEvent.Kind.ABILITY_USED, sim.tick, bard_id, foe.id)
-	used.ability_id = &"earworm"
-	main.world.sim_event.emit(used)
-	var spells: SpellEffects = main.effects.spell_effects
-	var tune: StringName = SpellEffects.KINDS.get(&"earworm", &"")
-	var most: int = spells.particles(tune).size()
-	assert_gt(most, 0, "the staff flows to the far enemy")
+	var drawer: BardDrawer = main.world.class_drawers.drawer(BARD) as BardDrawer
+	_tell_use(main, bard_id, &"earworm", foe.id)
+	var staff: ClassDrawer.Act = drawer.find(&"staff", bard_id)
+	assert_not_null(staff, "the staff flows to the far enemy")
+	if staff == null:
+		return
+	var most: int = drawer.notes().count()
 	var tune_effect: AbilityEffect = Content.ability(&"earworm").effects[0]
 	var elapsed: float = 0.0
 	for beat: int in tune_effect.repeats:
 		while elapsed < tune_effect.delay + beat * tune_effect.every - 0.001:
 			_frame(main, 0, 0.05)
 			elapsed += 0.05
-			most = maxi(most, spells.particles(tune).size())
-		var had: int = spells.particles(tune).size()
-		main.world.sim_event.emit(_effect_landed(sim, bard_id, &"earworm", 0, far))
-		var around: SimEvent = _effect_landed(sim, bard_id, &"earworm", singalong, far)
-		around.radius = 1.5
-		main.world.sim_event.emit(around)
-		assert_gt(spells.particles(tune).size(), had, "notes at the tune's landing %d" % beat)
-		most = maxi(most, spells.particles(tune).size())
+			most = maxi(most, drawer.notes().count())
+		var had: int = drawer.notes().count()
+		_tell_bard_landing(main, bard_id, &"earworm", 0, foe.x, foe.id)
+		_tell_bard_landing(main, bard_id, &"earworm", singalong, foe.x, foe.id)
+		assert_gt(drawer.notes().count(), had, "notes at the tune's landing %d" % beat)
+		most = maxi(most, drawer.notes().count())
 		if beat == 0:  # a hero casts Bassline in the same second
+			var booms: int = drawer.drawn(&"bassline")
 			var cast := SimEvent.new(SimEvent.Kind.ABILITY_USED, sim.tick, mage_id, foe.id)
 			cast.ability_id = &"bassline"
 			main.world.sim_event.emit(cast)
-			var boom: StringName = SpellEffects.KINDS.get(&"bassline", &"")
-			assert_false(spells.particles(boom).is_empty(), "the Bassline draws")
-	assert_lt(most, FxPool.SPELL / 3, "the tune keeps under a third of the spell budget")
+			assert_gt(drawer.drawn(&"bassline"), booms, "the Bassline draws")
+	assert_true(drawer.acts().has(staff), "the staff stands through the tune")
+	assert_lt(most, BardNotes.MOST / 3, "the tune keeps under a third of the notes kept")
 
 
 # --- R6 ------------------------------------------------------------------------
