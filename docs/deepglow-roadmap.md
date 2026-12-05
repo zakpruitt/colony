@@ -76,7 +76,8 @@ and finally deleting the old palette and the old effect code.
    monsters; anything you can gain from carries gold"). Its sources are on this machine under
    `.shots/art_poc/world/`, not in git: the first step is to pull those sprites out into a spec
    folder, as was done for the monsters. The 22 ambience sheets (torch, mushroom, bones, ladder and
-   so on) are still in the old palette and have no approved Deepglow design: that needs Zak.
+   so on) have no approved Deepglow design: Zak ruled on 2026-12-04 that the lanes design them in the
+   Deepglow style themselves, and he will rework them after.
 4. **Loot.** A kill pays out in the monster's own light; coins and resources fly to the purse.
 5. **Small fight leftovers.** Damage numbers (left alone on purpose: their colours carry meaning,
    Zak's call); impact particles and crit sparks; the status marks' colours; the Ranger's beast and
