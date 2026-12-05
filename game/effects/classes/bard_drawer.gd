@@ -33,6 +33,8 @@ var _book: LandingBook
 var _draw_landing: Callable
 ## The notes flying.
 var _notes := BardNotes.new()
+## How many later landings that reached someone have been handed to the looks.
+var _handed: int = 0
 
 
 func _init() -> void:
@@ -151,6 +153,11 @@ func notes() -> BardNotes:
 	return _notes
 
 
+## How many later landings that reached someone have been drawn since the drawer was made.
+func landings_drawn() -> int:
+	return _handed
+
+
 ## The newest act of [param look] begun by fighter [param source], or null.
 func find(look: StringName, source: int) -> Act:
 	var found: Act = null
@@ -248,6 +255,7 @@ func _on_sim_event(event: SimEvent) -> void:
 func _hand_on(landing: SimEvent, effect: AbilityEffect) -> void:
 	var look: BardLook = _looks[landing.ability_id]
 	look.landed(landing, effect, _augment_of(effect), _book.reached_count())
+	_handed += 1
 
 
 ## Lets go of the shapes of acts that have ended.

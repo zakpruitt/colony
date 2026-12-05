@@ -118,12 +118,13 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName, count: 
 			note_over(drawer.reached(i), event.tick)
 		return
 	var act: ClassDrawer.Act = drawer.find(&"waves", event.source_id)
+	if augment == &"resonance":
+		_resonate(act.target if act != null else -1, count)
+		return
 	var waves: Waves = drawer.shape_of(act) as Waves if act != null else null
 	if waves == null:
 		return
 	match augment:
-		&"resonance":
-			_resonate(act, count)
 		&"echo":
 			waves.echo_since = act.age
 			waves.echo_x = event.x * World.TILE
@@ -216,11 +217,11 @@ func _burst(act: ClassDrawer.Act, waves: Waves, count: int) -> void:
 	throw_notes(Vector2(feet.x, drawer.floor_row() - 12.0), BURST_NOTES, 25.0, 20.0)
 
 
-## Resonance: sparks off each fighter beside the target it struck.
-func _resonate(act: ClassDrawer.Act, count: int) -> void:
+## Resonance: sparks off each fighter beside [param target] (-1: none) it struck.
+func _resonate(target: int, count: int) -> void:
 	var rng: RandomNumberGenerator = drawer.rng()
 	for i: int in count:
-		if drawer.reached(i) == act.target:
+		if drawer.reached(i) == target:
 			continue
 		var middle: Vector2 = drawer.reached_at(i, true)
 		for s: int in SPARKS:

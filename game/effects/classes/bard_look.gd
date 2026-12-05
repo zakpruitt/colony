@@ -92,7 +92,7 @@ func tone() -> DeepglowTone:
 ## A note rises over ally [param id]'s head, once in tick [param on_tick] however many of the
 ## ability's effects reach it.
 func note_over(id: int, on_tick: int) -> void:
-	if not drawer.standing(id):
+	if id >= Expedition.FIRST_MONSTER_ID or not drawer.standing(id):
 		return
 	if on_tick != _noted_tick:
 		_noted_tick = on_tick
