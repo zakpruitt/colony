@@ -79,6 +79,9 @@ In `tests/acceptance/test_169_statuses_in_deepglow.gd`.
   `test_133_*.gd`, `test_130_*.gd`, `test_056_*.gd`, `tests/unit/abilities_on_screen_test_base.gd`:
   only an assert on a status colour, each listed in the pull request
 - `docs/wiki/combat.html` (what a status looks like)
+- `CharacterSprite` is at gdlint's 20 public methods: `shown_fade()` goes to make room for `rig_shift()`,
+  and its one caller, `tests/acceptance/test_056_abilities_on_screen.gd` (one line), reads the
+  opacity through its test base instead
 
 ## Open questions
 
