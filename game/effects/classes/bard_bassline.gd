@@ -1,0 +1,208 @@
+class_name BardBassline
+extends BardLook
+## Bassline ("bars"). At the use a small wave runs along the floor at the Bard's feet, and a row
+## of bars ([constant BAR_WIDE] pixels wide, one every [constant BAR_APART]) races along the floor
+## from the Bard toward the target, its front arriving as the landing is due: the bars at the
+## front rise to [constant BAR_HIGH] pixels with a hot top, those behind it stay low and jitter,
+## and sparks are kicked up at the front. At the landing, when it reaches someone, a wave runs
+## along the floor at the target across the radius held and three notes are thrown up; the bars
+## fall over [constant FALL] either way. The target is not thrown up.
+##
+## Sub Bass widens the wave at the target with the radius. Reverb raises bars again across its
+## radius round where the boom was at its landing, and lets them fall. Groove and Feel the Beat
+## raise a note over each ally they reach; Feel the Beat's shield shows through the shared shield
+## look, The Drop through the status marks.
+##
+## Racing bars end with the fight; falling bars, a wave and the notes play out.
+
+
+## What one Bassline shows as it goes.
+class Bars:
+	extends RefCounted
+	## Where the row starts and the column its front arrives at, and the way it runs.
+	var x0: float = 0.0
+	var x1: float = 0.0
+	var way: float = 1.0
+	## Seconds from the use to the landing: the front arrives then.
+	var arrive: float = 0.0
+	## How many bars the row has.
+	var count: int = 0
+	## The Bard's feet, for the small wave at the use.
+	var feet_x: float = 0.0
+	## The boom's wave: start (the act's age), place and half-width; -INF before it.
+	var boom_since: float = -INF
+	var boom_x: float = 0.0
+	var boom_half: float = 0.0
+	## Reverb's bars: start, place and half-width.
+	var reverb_since: float = -INF
+	var reverb_x: float = 0.0
+	var reverb_half: float = 0.0
+	## The act's age the fight ended at, or INF; game seconds of sparks owed.
+	var cut: float = INF
+	var shed: float = 0.0
+
+
+const ID: StringName = &"bassline"
+## The bars: their width, the pixels from one to the next, their height at the front, how wide
+## the front's swell is, how low and how much those behind it jitter, and their fall's seconds.
+const BAR_WIDE: int = 3
+const BAR_APART: int = 4
+const BAR_HIGH: float = 15.0
+const FRONT: float = 8.0
+const LOW: float = 2.0
+const JITTER: float = 3.0
+const FALL: float = 0.6
+## Pixels past the target the row runs on, and ahead of the Bard it starts.
+const PAST: float = 8.0
+const AHEAD: float = 10.0
+## The small wave at the Bard's feet, and the boom's: seconds and half-width.
+const SMALL_LIFE: float = 0.35
+const SMALL_HALF: float = 12.0
+const BOOM_LIFE: float = 0.4
+const BOOM_NOTES: int = 3
+## Reverb's bars: seconds, and height at most.
+const REVERB_LIFE: float = 0.6
+const REVERB_HIGH: float = 10.0
+## Sparks a second kicked up at the front.
+const SPARKS: float = 34.0
+
+
+func used(event: SimEvent, ability: AbilityDef) -> void:
+	if not drawer.standing(event.target_id):
+		return
+	var source: CharacterSprite = drawer.world().character(event.source_id)
+	var target: CharacterSprite = drawer.world().character(event.target_id)
+	var bars := Bars.new()
+	bars.way = 1.0 if target.position.x >= source.position.x else -1.0
+	bars.feet_x = source.position.x
+	bars.x0 = source.position.x + AHEAD * bars.way
+	bars.x1 = target.position.x
+	if (bars.x1 - bars.x0) * bars.way < 0.0:
+		bars.x0 = source.position.x
+	bars.count = floori((absf(bars.x1 - bars.x0) + PAST) / BAR_APART) + 1
+	var life: float = 0.0
+	for effect: AbilityEffect in ability.effects:
+		if effect.comes_later() and effect.does == AbilityEffect.Does.DAMAGE:
+			if effect.lands == AbilityEffect.Lands.GROUND:
+				life = maxf(life, BardLook.last_after(effect) + REVERB_LIFE)
+			elif bars.arrive <= 0.0:
+				bars.arrive = BardLook.last_after(effect)
+	life = maxf(life, bars.arrive + FALL)
+	var act: ClassDrawer.Act = drawer.begin(&"bars", event, life + 0.1)
+	drawer.keep(act, bars)
+
+
+func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName, count: int) -> void:
+	if augment == &"groove" or augment == &"feel_the_beat":
+		for i: int in count:
+			note_over(drawer.reached(i), event.tick)
+		return
+	var act: ClassDrawer.Act = drawer.find(&"bars", event.source_id)
+	var bars: Bars = drawer.shape_of(act) as Bars if act != null else null
+	if bars == null:
+		return
+	if augment == &"reverb":
+		bars.reverb_since = act.age
+		bars.reverb_x = event.x * World.TILE
+		bars.reverb_half = event.radius * World.TILE
+	elif augment == ID and bars.boom_since == -INF:
+		bars.boom_since = act.age
+		bars.boom_x = event.x * World.TILE
+		bars.boom_half = event.radius * World.TILE
+		throw_notes(Vector2(bars.boom_x, drawer.floor_row() - 14.0), BOOM_NOTES, 15.0, 22.0)
+		act.life = maxf(act.life, act.age + BOOM_LIFE)
+
+
+func tick(act: ClassDrawer.Act, delta: float) -> void:
+	var bars: Bars = drawer.shape_of(act) as Bars
+	if bars == null or act.age >= bars.arrive or act.age >= bars.cut:
+		return
+	bars.shed += delta
+	var rng: RandomNumberGenerator = drawer.rng()
+	var front: float = front_x(bars, act.age)
+	while bars.shed >= 1.0 / SPARKS:
+		bars.shed -= 1.0 / SPARKS
+		var at := Vector2(front + rng.randf_range(-3.0, 3.0), drawer.floor_row() - 14.0)
+		var way := Vector2(rng.randf_range(-10.0, 10.0), -rng.randf_range(30.0, 60.0))
+		drawer.spark(at, way, tone().hot, 0.35, 120.0, 0.3)
+
+
+## Racing bars end; falling ones, a wave and Reverb's bars play out. Bars whose landing was
+## handed on (the one that ended the fight) are falling, not racing, even before they arrive.
+func ending(act: ClassDrawer.Act) -> void:
+	var bars: Bars = drawer.shape_of(act) as Bars
+	if bars == null:
+		return
+	var boomed: bool = bars.boom_since != -INF
+	if not boomed:
+		bars.cut = act.age
+	var done: float = maxf(SMALL_LIFE, bars.boom_since + BOOM_LIFE)
+	done = maxf(done, bars.reverb_since + REVERB_LIFE)
+	if boomed or act.age >= bars.arrive:
+		done = maxf(done, bars.arrive + FALL)
+	BardLook.play_out(act, done)
+
+
+func draw(act: ClassDrawer.Act) -> void:
+	var bars: Bars = drawer.shape_of(act) as Bars
+	if bars == null:
+		return
+	floor_wave(bars.feet_x, act.age, SMALL_LIFE, SMALL_HALF)
+	var racing_cut: bool = (
+		bars.boom_since == -INF and bars.cut < bars.arrive and act.age >= bars.cut
+	)
+	if not racing_cut and act.age < bars.arrive + FALL:
+		_draw_row(act, bars)
+	floor_wave(bars.boom_x, act.age - bars.boom_since, BOOM_LIFE, bars.boom_half)
+	_draw_reverb(act, bars)
+
+
+## Where the row's front is at [param age].
+static func front_x(bars: Bars, age: float) -> float:
+	var share: float = clampf(age / maxf(bars.arrive, 0.05), 0.0, 1.0)
+	return lerpf(bars.x0, bars.x1, share)
+
+
+## The height of bar [param i] of [param bars] at [param age], in whole pixels.
+static func bar_height(bars: Bars, i: int, age: float) -> int:
+	var x: float = bars.x0 + bars.way * (i * BAR_APART + 1)
+	var front: float = front_x(bars, age)
+	var off: float = (x - front) / FRONT
+	var high: float = BAR_HIGH * exp(-off * off)
+	if (front - x) * bars.way > 0.0:
+		high = maxf(high, LOW + JITTER * absf(sin(age * 13.0 + i * 1.7)))
+	if age > bars.arrive:
+		high *= 1.0 - clampf((age - bars.arrive) / FALL, 0.0, 1.0)
+	return roundi(high)
+
+
+func _draw_row(act: ClassDrawer.Act, bars: Bars) -> void:
+	var floor_y: int = roundi(drawer.floor_row())
+	for i: int in bars.count:
+		var high: int = bar_height(bars, i, act.age)
+		if high <= 0:
+			continue
+		var x: int = roundi(bars.x0 + bars.way * i * BAR_APART)
+		if bars.way < 0.0:
+			x -= BAR_WIDE - 1
+		drawer.px_rect(Rect2i(x, floor_y - high + 1, BAR_WIDE, high - 1), tone().colour)
+		drawer.px_rect(Rect2i(x, floor_y - high, BAR_WIDE, 1), tone().hot)
+
+
+## Reverb: bars rising and falling across its radius round the boom.
+func _draw_reverb(act: ClassDrawer.Act, bars: Bars) -> void:
+	var since: float = act.age - bars.reverb_since
+	if since < 0.0 or since >= REVERB_LIFE:
+		return
+	var floor_y: int = roundi(drawer.floor_row())
+	var swell: float = sin(PI * since / REVERB_LIFE)
+	var half: int = roundi(bars.reverb_half)
+	var mid: int = roundi(bars.reverb_x)
+	for dx: int in range(-half, half + 1, BAR_APART):
+		var edge: float = 1.0 - absf(dx) / maxf(half + 1.0, 1.0)
+		var jitter: float = 0.6 + 0.4 * absf(sin(since * 13.0 + dx * 0.4))
+		var high: int = roundi(REVERB_HIGH * swell * edge * jitter)
+		if high <= 0:
+			continue
+		drawer.px_rect(Rect2i(mid + dx - 1, floor_y - high + 1, BAR_WIDE, high - 1), tone().colour)
+		drawer.px_rect(Rect2i(mid + dx - 1, floor_y - high, BAR_WIDE, 1), tone().hot)

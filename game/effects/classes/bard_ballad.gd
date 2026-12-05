@@ -1,0 +1,149 @@
+class_name BardBallad
+extends BardLook
+## Ballad ("song"). From the use until the last landing the Bard holds for it, an arc of sound
+## leaves the Bard's instrument every [constant APART] and travels to the target's middle in
+## [constant FLIGHT]: a short arc spanning the way to the target, growing as it travels, hot as it
+## leaves and blinking out as it arrives; a mote rises off the Bard with each. At each landing that
+## reaches the target a halo stands on it for [constant BardLook.HALO_LIFE].
+##
+## Third Verse and Encore keep the arcs leaving until their last landing, a halo at each; with
+## Third Verse held a note rides out among the arcs every [constant VERSE_APART]. Marching Beat,
+## Soothing Verse and Rousing Chorus raise a note over each ally they reach. Arcs stop leaving
+## when the target falls or the fight ends; an arc in the air, a halo and the notes play out.
+
+
+## What one Ballad shows as it goes.
+class Song:
+	extends RefCounted
+	## The target's middle, followed while it stands.
+	var aim: Vector2 = Vector2.ZERO
+	## Seconds from the use to the last landing held: arcs leave until then.
+	var last: float = 0.0
+	## The act's age arcs stopped leaving at (the target fell or the fight ended), or INF.
+	var stopped: float = INF
+	## How many arcs have left.
+	var launched: int = 0
+	## Whether Third Verse is held, and game seconds of its notes owed.
+	var verse: bool = false
+	var shed: float = 0.0
+	## The halos standing: where and from what age, the first [member halos].
+	var halo_at := PackedVector2Array()
+	var halo_since := PackedFloat32Array()
+	var halos: int = 0
+
+
+const ID: StringName = &"ballad"
+## Seconds between arcs, and each one's flight.
+const APART: float = 0.13
+const FLIGHT: float = 0.4
+## An arc: its radius as it leaves and as it arrives, its half-span in degrees, its height each
+## side at most, the share of its flight it is hot for and the share after which it blinks out.
+const ARC_FROM: float = 3.0
+const ARC_TO: float = 10.0
+const ARC_HALF: float = 42.0
+const ARC_TALL: float = 9.0
+const ARC_HOT: float = 0.3
+const ARC_BLINK: float = 0.75
+## Third Verse's notes: seconds apart and pixels a second toward the target.
+const VERSE_APART: float = 0.26
+const VERSE_SPEED: float = 78.0
+## The augments whose landings keep the arcs leaving.
+
+
+func used(event: SimEvent, ability: AbilityDef) -> void:
+	if not drawer.standing(event.target_id):
+		return
+	var song := Song.new()
+	song.aim = drawer.middle_of(event.target_id)
+	for effect: AbilityEffect in ability.effects:
+		if effect.comes_later() and effect.does == AbilityEffect.Does.DAMAGE:
+			song.last = maxf(song.last, BardLook.last_after(effect))
+	song.verse = BardLook.added_by(ability, &"third_verse") != null
+	song.halo_at.resize(BardLook.MOST)
+	song.halo_since.resize(BardLook.MOST)
+	var life: float = song.last + FLIGHT + BardLook.HALO_LIFE + 0.2
+	var act: ClassDrawer.Act = drawer.begin(&"song", event, life)
+	drawer.keep(act, song)
+
+
+## A halo on the target at each landing that reached it.
+func landed(event: SimEvent, _effect: AbilityEffect, _augment: StringName, count: int) -> void:
+	var act: ClassDrawer.Act = drawer.find(&"song", event.source_id)
+	var song: Song = drawer.shape_of(act) as Song if act != null else null
+	if song == null:
+		return
+	for i: int in count:
+		if drawer.reached(i) == act.target and song.halos < BardLook.MOST:
+			song.halo_at[song.halos] = drawer.reached_at(i, true)
+			song.halo_since[song.halos] = act.age
+			song.halos += 1
+			return
+
+
+## Marching Beat, Soothing Verse and Rousing Chorus: a note over each ally reached.
+func status(event: SimEvent) -> void:
+	if event.target_id < Expedition.FIRST_MONSTER_ID:
+		note_over(event.target_id, event.tick)
+
+
+func tick(act: ClassDrawer.Act, delta: float) -> void:
+	var song: Song = drawer.shape_of(act) as Song
+	if song == null:
+		return
+	if drawer.standing(act.target):
+		song.aim = drawer.middle_of(act.target)
+	elif song.stopped == INF:
+		song.stopped = act.age
+	var until: float = minf(song.last, song.stopped)
+	var rng: RandomNumberGenerator = drawer.rng()
+	var from: Vector2 = BardDrawer.instrument(act.from, act.facing)
+	while song.launched * APART <= minf(act.age, until):
+		song.launched += 1
+		var mote := Vector2(act.from.x + rng.randf_range(-7.0, 7.0), act.from.y - 22.0)
+		var velocity := Vector2(rng.randf_range(-12.0, 12.0), -rng.randf_range(30.0, 54.0))
+		drawer.spark(mote, velocity, tone().hot if rng.randf() < 0.5 else tone().colour, 0.6, -10.0)
+	if not song.verse or act.age > until:
+		return
+	song.shed += delta
+	while song.shed >= VERSE_APART:
+		song.shed -= VERSE_APART
+		var way: Vector2 = (song.aim - from).normalized() * VERSE_SPEED + Vector2(0.0, -8.0)
+		drawer.notes().throw(from, way, FLIGHT * 1.5, rng.randf() * 6.0)
+
+
+## The arcs stop leaving; those in the air and the halos play out.
+func ending(act: ClassDrawer.Act) -> void:
+	var song: Song = drawer.shape_of(act) as Song
+	if song == null:
+		return
+	song.stopped = minf(song.stopped, act.age)
+	var done: float = (song.launched - 1) * APART + FLIGHT
+	for i: int in song.halos:
+		done = maxf(done, song.halo_since[i] + BardLook.HALO_LIFE)
+	BardLook.play_out(act, done)
+
+
+func draw(act: ClassDrawer.Act) -> void:
+	var song: Song = drawer.shape_of(act) as Song
+	if song == null:
+		return
+	var from: Vector2 = BardDrawer.instrument(act.from, act.facing)
+	var first: int = maxi(0, floori((act.age - FLIGHT) / APART))
+	for k: int in range(first, song.launched):
+		var since: float = act.age - k * APART
+		if since < 0.0 or since >= FLIGHT:
+			continue
+		var share: float = since / FLIGHT
+		var at: Vector2 = from.lerp(song.aim, share)
+		var radius: float = roundf(lerpf(ARC_FROM, ARC_TO, share))
+		var colour: Color = tone().hot if share < ARC_HOT else tone().colour
+		var behind: Vector2 = at - Vector2(radius * act.facing, 0.0)
+		var blink: bool = share > ARC_BLINK
+		arc(behind, radius, 1, ARC_HALF, act.facing, colour, colour, ARC_TALL, blink, k)
+	for i: int in song.halos:
+		halo(song.halo_at[i], act.age - song.halo_since[i])
+
+
+## Seconds from the use at which arc [param k] arrives, for tests.
+static func arrives(k: int) -> float:
+	return k * APART + FLIGHT

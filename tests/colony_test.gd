@@ -945,11 +945,11 @@ func _most_of_a_laying(
 		most = maxi(most, _spell_count(spells, kinds))
 		if n == landings.size() / 2:
 			var cast := SimEvent.new(SimEvent.Kind.ABILITY_USED, sim.tick, mage_id, foe.id)
-			cast.ability_id = &"bassline"
+			cast.ability_id = &"big_juju"
 			main.world.sim_event.emit(cast)
-			var bass: StringName = SpellEffects.KINDS.get(&"bassline", &"")
+			var bass: StringName = SpellEffects.KINDS.get(&"big_juju", &"")
 			var what: String = "%s at %dx" % [ability_id, main.world.speed]
-			assert_false(spells.particles(bass).is_empty(), "%s: the Bassline draws" % what)
+			assert_false(spells.particles(bass).is_empty(), "%s: the Big Juju draws" % what)
 	return most
 
 

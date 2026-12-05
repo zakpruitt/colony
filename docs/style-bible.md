@@ -584,6 +584,36 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
     rays again there; with High Noon those rays are white and two pixels thick.
   - What waits on the fight (the disc, the strip, the ward) ends with it; a column, rays thrown, a flare,
     a flame and the rings play out.
+- **The Bard's four** (`BardDrawer`, a look each in `bard_ballad.gd`, `bard_crescendo.gd`,
+  `bard_earworm.gd`, `bard_bassline.gd`, all made from `BardLook`; its notes are one pool, `BardNotes`).
+  Pink: arcs of sound, a staff of lines, notes and bars along the floor. An arc is one run a row, its
+  outer pixel hot and, three deep or more, its inner pixel dim, so a wide wave is not a pale bar through
+  the glow; nothing is drawn on or under the floor's row.
+  - **Ballad:** from the use to its last landing a short arc leaves the instrument every 0.13 s and flies
+    to the target's middle in 0.4 s, growing, hot as it leaves and blinking out as it arrives; a halo
+    opens on the target at each landing that reaches it. Third Verse and Encore keep the arcs leaving
+    through their landings, Third Verse with a note riding among them; Marching Beat, Soothing Verse and
+    Rousing Chorus raise a note over each ally they reach.
+  - **Crescendo:** three arcs (1, 2 and 3 pixels deep), each faster than the one before, leave the
+    instrument so that each reaches the target as its landing is due, notes rising off the Bard as they
+    start; each holds there 0.12 s, blinking. The loudest one's landing bursts: a wave along the floor
+    under the target and four notes. Fortissimo adds a fourth wave, 4 deep, and the burst is its;
+    Resonance widens the burst to its radius and sparks each fighter beside it struck; Echo rolls a wider
+    floor wave at its landing; Standing Ovation raises a note over each ally.
+  - **Earworm:** a staff of three wavy lines, 3 pixels apart (the middle in the class colour, the outer
+    two dim), grows from the instrument to the target (the furthest enemy) in 0.4 s, notes riding along
+    it and circling the target's head while landings remain; at each landing a note pops off the target
+    and a flat ring pulses on the floor under it. At its last landing it pulls back toward the target
+    in 0.2 s, a halo stands at the target's feet and six notes are thrown. Stuck in the Head keeps it
+    three landings more; Catchy widens the ring to its radius and pops a note off each fighter it
+    weakened; Singalong pops a note off each fighter it struck.
+  - **Bassline:** a row of bars, 3 pixels wide and one every 4, races along the floor from the Bard
+    toward the target, its front arriving as the landing is due: front bars up to 15 pixels with a hot
+    top, those behind low and jittering. At the landing a wave runs along the floor at the target across
+    the radius and three notes are thrown; the bars fall over 0.6 s. Sub Bass widens the wave; Reverb
+    raises bars again round the boom at its landing; Groove and Feel the Beat raise a note over each ally.
+  - What waits on the fight (the staff, arcs still to leave, racing bars) ends with it; an arc or wave
+    under way, a burst, falling bars, a halo and the notes play out.
 
 ## UI
 
