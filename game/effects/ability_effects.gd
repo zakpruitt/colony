@@ -64,8 +64,14 @@ const MISS_LIFE: float = 0.6
 const MISS_LEAP: float = 45.0
 const MISS_GRAVITY: float = 90.0
 
-## The colour of a status's damage numbers and of its tint and motes.
+## The Deepglow colour a status washes its bearer toward ([StatusMarks]).
 const STATUS_COLORS: Dictionary[int, StringName] = {
+	AbilityEffect.Status.BURNING: &"ember",
+	AbilityEffect.Status.BLEEDING: &"rogue",
+	AbilityEffect.Status.CHILLED: &"mage_hot",
+}
+## The palette colour of a status's damage numbers: text keeps the master palette.
+const NUMBER_COLORS: Dictionary[int, StringName] = {
 	AbilityEffect.Status.BURNING: &"orange",
 	AbilityEffect.Status.BLEEDING: &"red",
 	AbilityEffect.Status.CHILLED: &"cyan",
@@ -75,7 +81,8 @@ const STATUS_COLORS: Dictionary[int, StringName] = {
 var credit: AbilityCredit = AbilityCredit.new()
 ## The marks of the statuses, beside the effects layer.
 var marks: StatusMarks
-## Whose colours a heavy blow takes: [CombatEffects]' own, or one of its own when it has none.
+## Whose colours a heavy blow and a ward take: [CombatEffects]' own, or one of its own when it
+## has none; handed on to [member marks].
 var hit_colours: HitColours
 
 var _world: World
@@ -127,6 +134,7 @@ func setup(world: World, simulation: Simulation) -> void:
 		marks.z_as_relative = false
 		_world.add_child(marks)
 		_world.move_child(marks, _world.effects_layer.get_index())
+	marks.hit_colours = hit_colours  # one object answers whose light it is, for the whole fight
 	marks.setup(world, credit.statuses)
 	credit.statuses.power = _power
 
@@ -161,8 +169,8 @@ func keep_drop_in_band(icon: FxResource) -> void:
 ## The colour a damage or heal number of [param event] is drawn in: a status's own colour for
 ## damage a burning, bleeding or chilled status did, [param fallback] otherwise.
 func number_color(event: SimEvent, fallback: StringName) -> StringName:
-	if event == _last_hit and STATUS_COLORS.has(credit.status):
-		return STATUS_COLORS[credit.status]
+	if event == _last_hit and NUMBER_COLORS.has(credit.status):
+		return NUMBER_COLORS[credit.status]
 	return fallback
 
 

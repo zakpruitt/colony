@@ -21,8 +21,8 @@ const PUT_ID: int = 900
 ## The shader's lit test ([code]ACTOR_LIT[/code]) and the most a dark pixel may move (R1).
 const ACTOR_LIT: float = 0.5
 const DARK_MOVE: float = 0.08
-## A burn's tint and its share on a lit pixel, as the game has them on dev (palette `orange`).
-const BURN: Color = Color("f77622")
+## A burn's tint and its share on a lit pixel: Deepglow `ember` (spec 169).
+const BURN: Color = Color("ff8f66")
 const BURN_SHARE: float = 0.4
 ## R6: the combat and ability particles the seeded fight of [method _fight_particles] made on
 ## dev before this spec.

@@ -202,6 +202,8 @@ var _rig_turn: float
 var _rig_scale: Vector2
 var _part_turn: Dictionary[StringName, float] = {}
 var _part_nudge: Dictionary[StringName, Vector2] = {}
+## The shift the last pose gave the body, in the Mirror's pixels ([method rig_shift]).
+var _posed_shift: Vector2 = Vector2.ZERO
 
 
 ## A character showing every part of the sheet baked at [param sheet_path] (a res:// .png),
@@ -390,6 +392,12 @@ func set_glow(color: Color, amount: float) -> void:
 	_set_look(&"glow_color", color)
 	_set_look(&"glow", amount)
 	looks_set += 1
+
+
+## How far the rig moves the body from the sprite's place this frame (lunge, knockback, hop,
+## sit), in the sprite's parent's whole pixels.
+func rig_shift() -> Vector2:
+	return Vector2(roundf(_posed_shift.x * _facing), roundf(_posed_shift.y)) * scale
 
 
 ## How far the character is washed toward a status's colour, from 0 to 1.
@@ -653,6 +661,7 @@ func _apply_pose() -> void:
 	_rig.scale = _rig_scale
 	_show_flash(flash)
 	if monster != null:
+		_posed_shift = _rig_shift
 		monster.place(_rig_shift, _rig_turn, _rig_scale, _part_turn, _part_nudge)
 		return
 	for key: StringName in _parts:
@@ -668,6 +677,9 @@ func _apply_pose() -> void:
 	if _parts.has(&"eyes"):
 		var blink: float = fposmod(_time + _phase * BLINK_EVERY, BLINK_EVERY)
 		_parts[&"eyes"].visible = blink >= BLINK_TIME
+	# The pose's own moves, before the tip lift: a breath that sinks a part past its slack lifts
+	# the body a pixel, and a ward over a figure standing still does not bob with it.
+	_posed_shift = _rig_shift
 	# A rise the pose already has (a hop) counts toward the lift; a drop (sitting) stays.
 	_rig_shift.y -= maxf(_tip_lift() + minf(_rig_shift.y, 0.0), 0.0)
 	_rig.position = _rig_shift
@@ -754,6 +766,7 @@ static func _hulls_of(sheet: PixelSheet, sheet_path: String) -> Dictionary:
 
 
 func _reset_pose() -> void:
+	_posed_shift = Vector2.ZERO
 	_rig.position = Vector2.ZERO
 	_rig.rotation = 0.0
 	_rig.scale = Vector2.ONE

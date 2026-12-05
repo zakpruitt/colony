@@ -8,13 +8,16 @@ extends Node2D
 ##   ([member CharacterSprite.held]);
 ## - taunting, marked, mighty, weakened, hasted, slowed: their marks in a row over the head (a
 ##   red "!", a target, a bright or a broken sword, an arrow up or down);
-## - shielded: a thin dome over the body in the wearer's own light ([WardArc]), whole with a
+## - shielded: a thin dome over the body in the wearer's own light ([WardArc]), drawn where the
+##   rig draws the body ([method CharacterSprite.rig_shift]: it lunges, is knocked back and hops
+##   with its wearer), whole with a
 ##   glint running along it, then dashed, then dotted as the shield is used, by what the
 ##   flagged MISSED events say it absorbed; a shield used up breaks into motes, one that times out
 ##   simply goes;
-## - burning, bleeding, chilled: the sprite washed orange, red or pale blue, with small motes of
-##   that colour (their damage numbers take it too, [method AbilityEffects.number_color]);
-## - mending: green motes rising;
+## - burning, bleeding, chilled: the sprite washed ember, the Rogue's red or the Mage's pale
+##   blue ([constant AbilityEffects.STATUS_COLORS], Deepglow names), with small motes of those
+##   colours; a Deepglow figure's dark pixels keep their brightness under the wash;
+## - mending: motes in the Ranger's green rising;
 ## - nimble, untouchable: the sprite half faded.
 ##
 ## A child of the [World] just before [member World.effects_layer], at its height: over the
@@ -42,14 +45,15 @@ const STAR_TURNS: float = 0.8
 const TINT_SHARE: float = 0.4
 ## The share of its opacity a nimble or untouchable sprite is drawn at.
 const FADE: float = 0.5
-## Motes: how many each status shows, the seconds one takes to cross the body, and their colours.
+## Motes: how many each status shows, the seconds one takes to cross the body, and their colours
+## (Deepglow names, one a mote).
 const MOTES: int = 3
 const MOTE_SECONDS: float = 0.9
 const MOTE_COLORS: Dictionary[int, Array] = {
-	AbilityEffect.Status.BURNING: [&"orange", &"amber", &"yellow"],
-	AbilityEffect.Status.BLEEDING: [&"red", &"crimson", &"red"],
-	AbilityEffect.Status.CHILLED: [&"cyan", &"white", &"cyan"],
-	AbilityEffect.Status.MENDING: [&"green", &"white", &"green"],
+	AbilityEffect.Status.BURNING: [&"ember", &"ember_hot", &"white"],
+	AbilityEffect.Status.BLEEDING: [&"rogue", &"rogue_dim", &"rogue"],
+	AbilityEffect.Status.CHILLED: [&"mage", &"white", &"mage_hot"],
+	AbilityEffect.Status.MENDING: [&"ranger", &"white", &"ranger"],
 }
 ## What the last draw notes of a ward, by [enum WardArc.Step].
 const WARD_WORDS: Array[String] = ["ward:whole", "ward:worn", "ward:thin"]
@@ -78,7 +82,8 @@ class Ward:
 
 
 var book: StatusBook
-## Whose colours a ward takes; made over the world's simulation if none is handed in.
+## Whose colours a ward takes: [CombatEffects]' own, handed on by [AbilityEffects]; made over the
+## world's simulation only when none is handed in (marks used alone).
 var hit_colours: HitColours
 ## With it on, each draw notes every pixel it paints, by place: for tests.
 var recording: bool = false
@@ -102,6 +107,9 @@ var _wards: Dictionary[int, Ward] = {}
 ## and in that tick, is the battle using it up ([method Battle.deal] records them so).
 var _last_heard: SimEvent
 var _white: Color = Deepglow.colour(&"white")
+## [constant MOTE_COLORS] and [constant AbilityEffects.STATUS_COLORS], looked up once.
+var _mote_colours: Dictionary[int, PackedColorArray] = _colours_of(MOTE_COLORS)
+var _washes: Dictionary[int, Color] = _wash_colours()
 ## Per fighter drawn: its sprite's instance id and its body relative to its feet, so a frame does
 ## not search the sprite's parts again (a sprite's sheet and hover do not change).
 var _sprite_ids: Dictionary[int, int] = {}
@@ -191,9 +199,9 @@ func _drawable(sprite: CharacterSprite) -> bool:
 func _look(sprite: CharacterSprite, kinds: Array[int]) -> void:
 	var tint := Color.WHITE
 	var share: float = 0.0
-	for kind: int in AbilityEffects.STATUS_COLORS:
+	for kind: int in _washes:
 		if kind in kinds:
-			tint = Palette.color(AbilityEffects.STATUS_COLORS[kind])
+			tint = _washes[kind]
 			share = TINT_SHARE
 			break
 	var faded: bool = (
@@ -214,7 +222,7 @@ func _draw() -> void:
 		var kinds: Array = _shown[id]
 		var body: Rect2 = _body_of(id, sprite)
 		if AbilityEffect.Status.SHIELDED in kinds:
-			_draw_ward(id, body)
+			_draw_ward(id, body, sprite.rig_shift())
 		for kind: int in MOTE_COLORS:
 			if kind in kinds:
 				_draw_motes(id, kind, body)
@@ -241,12 +249,13 @@ func _note(id: int, what: String) -> void:
 	_drawn[id] = words
 
 
-## Fighter [param id]'s ward over [param body]: its kept rectangles for the shield's step, and a
-## whole one's glint, placed by the frame's time.
-func _draw_ward(id: int, body: Rect2) -> void:
+## Fighter [param id]'s ward over [param body] at rest, moved by [param shift] (whole pixels) to
+## where its rig draws the body: its kept rectangles for the shield's step, and a whole one's
+## glint, placed by the frame's time.
+func _draw_ward(id: int, body: Rect2, shift: Vector2) -> void:
 	var ward: Ward = _ward_of(id, body.size)
 	var step: int = _shield_step(id)
-	var corner: Vector2 = body.position.round() - WARD_CORNER
+	var corner: Vector2 = body.position.round() + shift - WARD_CORNER
 	draw_texture(ward.arc.texture(step), corner, ward.light)
 	var glint := Rect2()
 	if step == WardArc.Step.WHOLE:
@@ -394,7 +403,7 @@ func _draw_stars(id: int, middle: float, body: Rect2) -> void:
 ## Small motes of status [param kind] over [param body]: drips falling for bleeding, rising for
 ## the rest.
 func _draw_motes(id: int, kind: int, body: Rect2) -> void:
-	var colours: Array = MOTE_COLORS[kind]
+	var colours: PackedColorArray = _mote_colours[kind]
 	var falling: bool = kind == AbilityEffect.Status.BLEEDING
 	for i: int in MOTES:
 		var start: float = float(i) / MOTES + id * 0.13 + kind * 0.29
@@ -403,6 +412,24 @@ func _draw_motes(id: int, kind: int, body: Rect2) -> void:
 		across += roundf(sin((phase + i) * TAU) * 1.5)
 		var height: float = body.size.y * (0.25 + 0.65 * phase if falling else 0.9 - 0.85 * phase)
 		var at := Vector2(across, body.position.y + height).round()
-		var colour_name: StringName = colours[i % colours.size()]
 		var size: float = 2.0 if i == 0 else 1.0
-		_paint(Rect2(at, Vector2(size, size)), Palette.color(colour_name))
+		_paint(Rect2(at, Vector2(size, size)), colours[i % colours.size()])
+
+
+## The Deepglow colours of [param names] (status to names), by status.
+static func _colours_of(names: Dictionary[int, Array]) -> Dictionary[int, PackedColorArray]:
+	var found: Dictionary[int, PackedColorArray] = {}
+	for kind: int in names:
+		var colours: PackedColorArray = []
+		for colour_name: StringName in names[kind]:
+			colours.append(Deepglow.colour(colour_name))
+		found[kind] = colours
+	return found
+
+
+## The Deepglow colour each washing status washes a sprite toward, by status.
+static func _wash_colours() -> Dictionary[int, Color]:
+	var found: Dictionary[int, Color] = {}
+	for kind: int in AbilityEffects.STATUS_COLORS:
+		found[kind] = Deepglow.colour(AbilityEffects.STATUS_COLORS[kind])
+	return found
