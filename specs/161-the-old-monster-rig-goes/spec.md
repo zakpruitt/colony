@@ -1,9 +1,9 @@
 # 161 — The old monster rig goes
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 157
-- **Pull request:** —
+- **Pull request:** [#161](https://github.com/zakpruitt/colony/pull/161)
 
 ## Intent
 
