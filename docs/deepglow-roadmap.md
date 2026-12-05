@@ -63,7 +63,7 @@ and finally deleting the old palette and the old effect code.
 
 | Spec | What | State |
 |---|---|---|
-| 160 | One landing book: the six drawers' copies of "whom did this ability's later hit reach" become one class; the Ranger and Rogue gain the fix the others have | Built in its worktree (two commits, branch not yet a pull request); the lane was cut off before reporting. Resume the lane, then review |
+| 160 | One landing book: the six drawers' copies of "whom did this ability's later hit reach" become one class; the Ranger and Rogue gain the fix the others have | Built (two commits) and pushed as branch `feat/160-one-landing-book`; no pull request yet and its tests not yet run to the end: the lane was cut off before reporting. Check it, open the pull request, review |
 | 161 | The old monster rig goes: the four body plans are removed from the character sprite; a monster with no script fails the check | Pull request #161 open, CI green. Its review was cut off. Resume or rerun the review, then merge |
 
 ## What is left, in order
