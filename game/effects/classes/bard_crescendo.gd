@@ -53,7 +53,7 @@ const MOST_WAVES: int = 4
 const SPEEDS: Array[float] = [62.0, 92.0, 125.0, 150.0]
 const FASTER: float = 1.15
 const HALF_SPANS: Array[float] = [34.0, 44.0, 54.0, 60.0]
-const TALL: float = 26.0
+const TALL: float = 20.0
 ## Seconds a wave holds at the target, blinking out.
 const HOLD: float = 0.12
 ## The burst: its floor wave's seconds and half-width without Resonance, and its notes.
@@ -181,15 +181,15 @@ func draw(act: ClassDrawer.Act) -> void:
 			continue
 		var radius: float = minf(4.0 + waves.speeds[k] * since, distance)
 		var blink: bool = act.age > waves.dues[k]
-		var colour: Color = tone().colour if waves.thick[k] > 1 else tone().hot
+		var edge: Color = tone().hot if waves.thick[k] > 1 else tone().colour
 		arc(
 			waves.from,
 			radius,
 			waves.thick[k],
 			HALF_SPANS[k],
 			act.facing,
-			colour,
-			tone().hot,
+			tone().colour,
+			edge,
 			TALL,
 			blink,
 			k

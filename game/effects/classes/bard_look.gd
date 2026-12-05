@@ -123,7 +123,8 @@ func throw_notes(at: Vector2, count: int, spread: float, lift: float) -> void:
 ## An arc of sound about [param centre], [param radius] out and [param thick] pixels deep,
 ## spanning [param half] degrees each side of straight ahead ([param facing] 1 right, -1 left), no
 ## taller than [param tall] each side of the centre and never on or under the floor's row: one
-## run a row in [param colour], its outer pixel in [param hot]. With [param blink] every other
+## run a row in [param colour], its outer pixel in [param hot] and, three deep or more, its inner
+## pixel dim, so a wide wave is not a pale bar through the glow. With [param blink] every other
 ## row (by [param salt]) is left out.
 func arc(
 	centre: Vector2,
@@ -159,6 +160,8 @@ func arc(
 		var b: int = maxi(roundi(out), a)
 		_run(y, cx, a, b, facing, colour)
 		_run(y, cx, b, b, facing, hot)
+		if thick >= 3 and b - a >= 2:
+			_run(y, cx, a, a, facing, tone().dim)
 
 
 ## A ring about [param centre], [param radius] across and down, in [param colour], painted as
