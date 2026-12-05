@@ -464,7 +464,7 @@ func test_r9_each_room_looks_its_own() -> void:
 			var looks: QuestLooks = QuestLooks.choose(
 				&"mossy_hollow", 1 + chamber / 6, chamber % 6, quest, spot, span
 			)
-			kinds["%s %d %s" % [looks.look, looks.tint, looks.mirrored]] = true
+			kinds["%s %s" % [looks.look, looks.mirrored]] = true
 			assert_between(looks.dressing.size(), 1, 3, "%s: 1 to 3 pieces" % quest)
 			for piece: StringName in looks.dressing:
 				assert_has(QuestLooks.DRESSING[quest], piece, "%s's own dressing" % quest)
@@ -513,9 +513,9 @@ func test_r9_each_room_looks_its_own() -> void:
 		for piece: Sprite2D in props.dressing_of(_at.x, _at.y):
 			pieces.append([piece.name, piece.global_position])
 		var prop: Sprite2D = props.prop(_at.x, _at.y)
-		shown.append([looks.look, looks.tint, looks.mirrored, prop.flip_h, pieces])
+		shown.append([looks.look, looks.mirrored, prop.flip_h, pieces])
 		assert_eq(pieces.size(), looks.dressing.size(), "each piece of dressing is shown")
-		assert_eq(prop.material, looks.material(), "with its tint")
+		assert_eq(prop.material, looks.material(), "in its area's light")
 	var first: Array = shown[0]
 	var second: Array = shown[1]
 	assert_eq(str(first), str(second), "the same both times")
@@ -526,5 +526,5 @@ func test_r9_each_room_looks_its_own() -> void:
 		var sim: Simulation = winding_simulation(seed_value)
 		var view: LabyrinthView = zoned_view(sim.labyrinth, 2)
 		var looks: QuestLooks = QuestProps.looks_in(view, 2, 0, CHEST)
-		chosen.append("%s %d %s" % [looks.look, looks.tint, looks.mirrored])
+		chosen.append("%s %s" % [looks.look, looks.mirrored])
 	assert_eq(chosen[0], chosen[1], "the same look in games of different seeds")

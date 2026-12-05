@@ -1,1 +1,1 @@
-{"category": "item", "width": 16, "height": 16, "pivot": [8, 15], "parts": ["plain_locked", "plain_open", "iron_locked", "iron_open", "coffer_locked", "coffer_open"]}
+{"category": "fx", "width": 22, "height": 24, "pivot": [11, 23], "parts": ["plain_locked", "plain_open", "iron_locked", "iron_open", "coffer_locked", "coffer_open"], "palette": "deepglow"}
