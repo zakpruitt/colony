@@ -93,6 +93,7 @@ and any `test_0*` the lane finds): each changed assert listed in the pull reques
 
 - `assets/sprites/ambience/*` (the `.px` and what `art.py bake` makes from it)
 - `game/ambience/*.gd` (only colours, lights' tints, the teal frames' names and the swap)
+- `game/world/unseen_eyes.gd` (only giving the eyes the shown area's swap, `PropLight.material`)
 - `tests/acceptance/test_166_the_caves_things_in_deepglow.gd`, and its `.uid`
 - Tests that pin a cave thing's colour, each changed assert listed in the pull request
 - `docs/style-bible.md`, `docs/wiki/levels.html`, `docs/wiki/gallery.html`, `docs/wiki/sprites/`,
