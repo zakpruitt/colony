@@ -10,7 +10,8 @@ extends Node2D
 ##
 ## A child of [World], beside [QuestProps] and drawn under the darkness like it. The world calls
 ## [method scan] whenever it looks for waiting monsters and [method animate] once a frame.
-## A full cache out of the party's light carries a glint ([PropGlints]); a closed hidden crack
+## Each is shown in its area's light ([method PropLight.material]). A full cache out of the
+## party's light carries a glint in its gold ([PropGlints]); a closed hidden crack
 ## breathes a few motes; a closed gate under the mouse shows its [GateTip], unless it stands
 ## where the world is drawn black ([method Ambience.hides]).
 ## [QuestProps] asks which gate is being worked ([method worked_spot]) to stand the worker by it.
@@ -47,6 +48,8 @@ var _caches: Dictionary[Vector2i, Sprite2D] = {}
 ## The full caches: those that may glint.
 var _full: Dictionary[Vector2i, Sprite2D] = {}
 var _glints: PropGlints
+## The colours of a full cache's glint: its gold.
+var _gold := DeepglowTone.new()
 ## The side path whose gate was heard to open on the trip the party is on.
 var _passed: Vector2i = NONE
 ## The tick of the last cache heard to open, and where that cache stands.
@@ -74,6 +77,9 @@ func setup(world: World, simulation: Simulation) -> void:
 	_glints = PropGlints.new()
 	add_child(_glints)
 	_glints.setup(world)
+	_gold.colour = Deepglow.colour(&"gold")
+	_gold.hot = Deepglow.colour(&"gold_hot")
+	_gold.dim = Deepglow.colour(&"gold_dim")
 	tip = GateTip.new()
 	add_child(tip)
 	if not world.sim_event.is_connected(_on_sim_event):
@@ -263,6 +269,7 @@ func scan(built: Array[int]) -> void:
 			if not _gates.has(key):
 				_gates[key] = _add(paths[index].gate, gate_spot(stage, index))
 				_caches[key] = _add(CACHE, cache_spot(stage, index))
+				_glints.set_tone(key, _gold)
 			_refresh(key)
 
 
@@ -372,6 +379,8 @@ func _add(id: StringName, feet: Vector2) -> Sprite2D:
 	made.set_meta(&"sheet", id)
 	made.centered = false
 	made.position = feet
+	var view: LabyrinthView = _world.labyrinth_view
+	made.material = PropLight.material(view.area if view != null else &"")
 	add_child(made)
 	# Under the motes and the glints, which were added first.
 	move_child(made, 0)

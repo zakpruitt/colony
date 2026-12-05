@@ -33,7 +33,7 @@ const DONE: Dictionary[StringName, StringName] = {
 	&"hurt_wanderer": &"stand",
 }
 ## The area whose light the prop sheets are drawn in: a prop there needs no swap.
-const HOME: StringName = &"mossy_hollow"
+const HOME: StringName = PropLight.HOME
 ## The quests whose props carry gold (something to gain): their glint is gold.
 const GOLDEN: Array[StringName] = [&"locked_chest", &"hurt_wanderer"]
 ## The quest whose prop is never mirrored: a door hangs on the wall side (its hinge is drawn on
@@ -59,26 +59,6 @@ const SLOTS: Array[float] = [-28.0, -24.0, 24.0, 28.0]
 const PIECE_HALF: float = 4.0
 ## At most this many pieces round one prop.
 const MOST_PIECES: int = 3
-## A palette swap, done on the colours already drawn ([code]COLOR[/code], never a second sample
-## of the texture). Each colour that matches a [code]from[/code] becomes its [code]to[/code].
-const SWAP_SHADER: String = """
-shader_type canvas_item;
-uniform vec4 from_colors[6];
-uniform vec4 to_colors[6];
-uniform int count = 0;
-void fragment() {
-	for (int i = 0; i < 6; i++) {
-		if (i < count && distance(COLOR.rgb, from_colors[i].rgb) < 0.01) {
-			COLOR.rgb = to_colors[i].rgb;
-			break;
-		}
-	}
-}
-"""
-
-static var _shader: Shader
-static var _materials: Dictionary[StringName, ShaderMaterial] = {}
-
 var quest: StringName
 var look: StringName
 ## The area the prop stands in.
@@ -140,26 +120,10 @@ func part_name(state: StringName) -> StringName:
 	return StringName("%s_%s" % [look, state])
 
 
-## The palette swap that shows the prop and its dressing in its area's light: each of
-## [constant HOME]'s light, hot and dim to the area's own. Null in [constant HOME] itself, and
-## where no area is given.
+## The palette swap that shows the prop and its dressing in its area's light
+## ([method PropLight.material]): null in [constant HOME] itself, and where no area is given.
 func material() -> ShaderMaterial:
-	if place == HOME or place == &"":
-		return null
-	if _materials.has(place):
-		return _materials[place]
-	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = SWAP_SHADER
-	var home: DeepglowTone = Deepglow.of_area(HOME)
-	var there: DeepglowTone = Deepglow.of_area(place)
-	var made := ShaderMaterial.new()
-	made.shader = _shader
-	made.set_shader_parameter(&"from_colors", PackedColorArray([home.colour, home.hot, home.dim]))
-	made.set_shader_parameter(&"to_colors", PackedColorArray([there.colour, there.hot, there.dim]))
-	made.set_shader_parameter(&"count", 3)
-	_materials[place] = made
-	return made
+	return PropLight.material(place)
 
 
 ## The colours of the prop's glint: its gold if it carries any, else its area's light.

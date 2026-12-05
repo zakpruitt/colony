@@ -1,49 +1,55 @@
-# A doorway (spec 054): the way on to the next stage, or back, in a chamber's far wall.
+# A doorway: the way on to the next stage, or back, in a chamber's far wall. A dark opening
+# framed by stones whose edges catch the light, a threshold on the floor.
 category = fx
 size = 32x44
+palette = deepglow
+colour # = fill
+colour + = mid
+colour o = mossy_hollow_light
+colour m = mossy_hollow_light_dim
 
 [doorway]
 ................................
-..............pppp..............
-..........ppppllllpppp..........
-........ppllllllllllllpp........
-.......pllllllkkkkllllllp.......
-......pllllkkkooookkkllllp......
-.....plllkkoooppppoookklllp.....
-....plllkooppppppppppooklllp....
-...plllkooppppppppppppooklllp...
-...pllkooppppppppppppppoomllp...
-..plllkoppppppppppppppppoklllp..
-..pllkoppppppppppppppppppomllp..
-.pnnnnopppppppppppppppppponnnnp.
-.pllkoppppppppppppppppppppomllp.
-.pllkoppppppppppppppppppppomllp.
-.pllkoppppppppppppppppppppomllp.
-.pllkoppppppppppppppppppppomllp.
-.pllkoppppppppppppppppppppomllp.
-.pllkoppppppppppppppppppppomllp.
-.pllkoppppppppppppppppppppomllp.
-.pllkoppppppppppppppppppppomllp.
-.pllkoppppppppppppppppppppomllp.
-.pllkoppppppppppppppppppppomllp.
-.pllkoppppppppppppppppppppomllp.
-.pnnnopppppppppppppppppppponnnp.
-.plnkoppppppppppppppppppppomnlp.
-.pllkoppppppppppppppppppppomllp.
-.pllkoppppppppppppppppppppomllp.
-.pllkoppppppppppppppppppppomllp.
-.pllkoppppppppppppppppppppomllp.
-.pllkoppppppppppppppppppppomllp.
-.pllkoppppppppppppppppppppomllp.
-.pllkoppppppppppppppppppppomllp.
-.pllkoppppppppppppppppppppomllp.
-.pnnnopppppppppppppppppppponnnp.
-.plnkoppppppppppppppppppppomnlp.
-.pllkoppppppppppppppppppppomllp.
-.pllkoppppppppppppppppppppomllp.
-.pllkoppppppppppppppppppppomllp.
-.pllkoppppppppppppppppppppomllp.
-.pllkoppppppppppppppppppppomllp.
-.pllkoppppppppppppppppppppomllp.
-.pmmmmmmmmmmmmmmmmmmmmmmmmmmmmp.
-.nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.
+...........ommm##mmmm...........
+.........oo++++##++++mm.........
+.......#o++++++##++++++m#.......
+......##+++++++##+++++++##......
+.....o+##++++++##++++++##+m.....
+....o+++##++########++##+++m....
+...o+++++##############+++++m...
+...++++++##############++++++...
+..#+++++################+++++#..
+..####+##################+####..
+..++########################++..
+.o++++####################++++m.
+.m++++####################+++++.
+.+++++####################+++++.
+.++#++####################m+#++.
+.++#++####################m+#++.
+.m+#++####################++#++.
+.++#++####################++#++.
+.++#++####################++#++.
+.##############################.
+.mmm#m####################m#+++.
+.+++#+####################m#+++.
+.+++#+####################+#+++.
+.+++#+####################+#+++.
+.m++#+####################+#+++.
+.##############################.
+.mm#mm####################m+#++.
+.++#++####################m+#++.
+.m+#++####################++#++.
+.++#++####################++#++.
+.++#++####################++#++.
+.##############################.
+.mmm#m####################m#+++.
+.+++#+####################m#+++.
+.+++#+####################+#+++.
+.+++#+####################+#+++.
+.m++#+####################+#+++.
+.##############################.
+.mm#mm####################m+#++.
+.++#++####################m+#++.
+.m+#++####################++#++.
+.++#++####################++#++.
+.mmmmmm++++++++++++++++++++++++.

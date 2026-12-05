@@ -351,7 +351,8 @@ func _surround(layer: TileMapLayer, sheet: StringName, top: int) -> void:
 			)
 
 
-## Zoned: a doorway sprite at each of [method doorways], behind everything on the stage.
+## Zoned: a doorway sprite at each of [method doorways], behind everything on the stage, in the
+## area's light.
 func _place_doorways(level: Node2D, depth: int) -> void:
 	var texture: AtlasTexture = PixelSheet.load_sheet(DOORWAY).part(&"doorway")
 	var rects: Array[Rect2] = doorways(depth)
@@ -362,6 +363,7 @@ func _place_doorways(level: Node2D, depth: int) -> void:
 		door.texture = texture
 		door.centered = false
 		door.position = rect.position
+		door.material = PropLight.material(area)
 		level.add_child(door)
 
 
