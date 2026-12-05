@@ -1,9 +1,9 @@
 # 169 — Statuses in Deepglow, and a shield that follows its wearer
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 152, 155, 159, 161
-- **Pull request:** —
+- **Pull request:** [#165](https://github.com/zakpruitt/colony/pull/165)
 
 ## Intent
 
