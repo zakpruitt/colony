@@ -48,7 +48,6 @@ const ARC_BLINK: float = 0.75
 const VERSE_APART: float = 0.26
 const VERSE_SPEED: float = 78.0
 ## The augments whose landings keep the arcs leaving.
-const KEEPING: Array[StringName] = [&"third_verse", &"encore"]
 
 
 func used(event: SimEvent, ability: AbilityDef) -> void:

@@ -369,10 +369,10 @@ func test_r3_ballads_augments() -> void:
 		var halos: int = song.halos
 		_tick_on()
 		assert_eq(song.halos, halos + 1, "Encore: a halo at its landing %d" % k)
-		if k < encore.repeats - 1:
-			assert_lt(song.launched * BardBallad.APART, act.age + 0.2, "arcs still leaving")
 	assert_almost_eq(song.last, BardLook.last_after(encore), 0.001, "until Encore's last")
-	assert_eq(_sim.tick, last, "")
+	assert_gte(act.age, song.last, "the song has reached Encore's last")
+	assert_gt(song.launched * BardBallad.APART, song.last, "arcs left until Encore's last")
+	assert_eq(_sim.tick, last, "the loop ran to Encore's last landing")
 
 
 # --- R4 ------------------------------------------------------------------------
@@ -486,7 +486,7 @@ func test_r5_crescendos_augments() -> void:
 	assert_gt(waves.burst_since, -INF, "the burst at the fourth")
 	assert_almost_eq(waves.burst_half, resonance.radius * World.TILE, 0.5, "across the radius")
 	var ovation: int = _due_tick(_held_effect(CRESCENDO, &"standing_ovation"), used.tick)
-	assert_eq(_sim.tick, ovation, "")
+	assert_eq(_sim.tick, ovation, "Standing Ovation lands with the fourth wave")
 	_note_over_allies("Standing Ovation")
 	_on_to(_due_tick(_held_effect(CRESCENDO, &"echo"), used.tick))
 	assert_gt(waves.echo_since, -INF, "Echo's wave at its landing")
@@ -754,6 +754,7 @@ func test_r10_nothing_for_no_one_and_ended_with_the_fight() -> void:
 	_frame(0)
 	assert_eq(song.halos, 1, "while one a status of its own follows is drawn")
 	_killing_landing()
+	await _killing_bassline()
 	await _ends_with_fight(EARWORM)
 	await _ends_with_fight(BALLAD)
 	await _ends_with_fight(BASSLINE)
@@ -774,6 +775,31 @@ func _killing_landing() -> void:
 	_tick_on()
 	assert_null(_sim.expedition.battle, "the landing ended the fight")
 	assert_gt(waves.burst_since, -INF, "and its burst is drawn")
+
+
+## Bassline's landing kills the last monster and ends the fight: its bars still fall.
+func _killing_bassline() -> void:
+	_bard_fight([])
+	var used: SimEvent = _bard_uses(BASSLINE)
+	if used == null:
+		return
+	var act: ClassDrawer.Act = _one_act(&"bars")
+	var bars: BardBassline.Bars = _bd().shape_of(act) as BardBassline.Bars
+	_on_to(_due_tick(Content.ability(BASSLINE).effects[0], used.tick) - 1)
+	for monster: Combatant in _sim.expedition.battle.monsters:
+		monster.health = 1 if monster.id == used.target_id else 0
+		if monster.id != used.target_id:
+			monster.state = Combatant.State.DEAD
+	_tick_on()
+	assert_null(_sim.expedition.battle, "Bassline's landing ended the fight")
+	assert_gt(bars.boom_since, -INF, "and its boom is drawn")
+	_play_frames(0.1)
+	var drawn: Dictionary[Vector2i, Color] = await _drawn_now()
+	var floor_y: int = _floor_y_now()
+	var lo: int = mini(roundi(bars.x0), roundi(bars.x1))
+	var row := Rect2i(lo, floor_y - 12, absi(roundi(bars.x1 - bars.x0)) + 1, 8)
+	assert_true(_bd().acts().has(act), "the bars are kept")
+	assert_gt(_pixels_in(drawn, row), 0, "its bars still fall 0.1 s after, under its notes")
 
 
 ## The fight ends while [param ability]'s use waits on it.
@@ -810,8 +836,7 @@ func _ends_with_fight(ability: StringName) -> void:
 			var lo: int = mini(roundi(bars.x0), roundi(bars.x1))
 			var upper := Rect2i(lo, floor_y - 18, absi(roundi(bars.x1 - bars.x0)), 15)
 			assert_eq(_pixels_in(drawn, upper), 0, "but the racing bars end")
-			assert_gt(
-				_pixels_in(drawn, Rect2i(roundi(bars.feet_x) - 14, floor_y - 2, 29, 2)), 0, ""
-			)
+			var feet := Rect2i(roundi(bars.feet_x) - 14, floor_y - 2, 29, 2)
+			assert_gt(_pixels_in(drawn, feet), 0, "the wave at the Bard's feet is drawn")
 			_play_frames(BardBassline.SMALL_LIFE)
 			assert_false(_bd().acts().has(act), "and is gone")

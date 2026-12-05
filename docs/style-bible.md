@@ -603,7 +603,7 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
   - **Earworm:** a staff of three wavy lines, 3 pixels apart (the middle in the class colour, the outer
     two dim), grows from the instrument to the target (the furthest enemy) in 0.4 s, notes riding along
     it and circling the target's head while landings remain; at each landing a note pops off the target
-    and a dashed ring pulses on the floor under it. At its last landing it pulls back toward the target
+    and a flat ring pulses on the floor under it. At its last landing it pulls back toward the target
     in 0.2 s, a halo stands at the target's feet and six notes are thrown. Stuck in the Head keeps it
     three landings more; Catchy widens the ring to its radius and pops a note off each fighter it
     weakened; Singalong pops a note off each fighter it struck.

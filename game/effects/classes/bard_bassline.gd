@@ -127,15 +127,18 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 		drawer.spark(at, way, tone().hot, 0.35, 120.0, 0.3)
 
 
-## Racing bars end; falling ones, a wave and Reverb's bars play out.
+## Racing bars end; falling ones, a wave and Reverb's bars play out. Bars whose landing was
+## handed on (the one that ended the fight) are falling, not racing, even before they arrive.
 func ending(act: ClassDrawer.Act) -> void:
 	var bars: Bars = drawer.shape_of(act) as Bars
 	if bars == null:
 		return
-	bars.cut = act.age
+	var boomed: bool = bars.boom_since != -INF
+	if not boomed:
+		bars.cut = act.age
 	var done: float = maxf(SMALL_LIFE, bars.boom_since + BOOM_LIFE)
 	done = maxf(done, bars.reverb_since + REVERB_LIFE)
-	if act.age >= bars.arrive:
+	if boomed or act.age >= bars.arrive:
 		done = maxf(done, bars.arrive + FALL)
 	BardLook.play_out(act, done)
 
@@ -145,7 +148,9 @@ func draw(act: ClassDrawer.Act) -> void:
 	if bars == null:
 		return
 	floor_wave(bars.feet_x, act.age, SMALL_LIFE, SMALL_HALF)
-	var racing_cut: bool = bars.cut <= bars.arrive and act.age >= bars.cut
+	var racing_cut: bool = (
+		bars.boom_since == -INF and bars.cut < bars.arrive and act.age >= bars.cut
+	)
 	if not racing_cut and act.age < bars.arrive + FALL:
 		_draw_row(act, bars)
 	floor_wave(bars.boom_x, act.age - bars.boom_since, BOOM_LIFE, bars.boom_half)
