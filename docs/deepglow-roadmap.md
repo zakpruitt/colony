@@ -77,10 +77,18 @@ describes the old doorway; `PropGlints._tones` is never cleared; drawers repeat 
 landing schedule (`last_landing`) and each other's helpers; `Ambience.set_camp_light` builds a tone
 every frame of a rest.
 
-Resumed the same day: 167 and 168 are in progress. `test_133`'s
+Resumed the same day: 168 landed (#169), 167 and 170 are in progress. `test_133`'s
 `test_r7_nothing_is_set_while_it_runs` no longer fails alone: the 24 extra material sets were the
 four heroes' sheets being measured once a process (`SpriteBounds.reach`), and the test now lets a
 first fight pass before it counts.
+
+### 9. Loot and quest moments (spec 168)
+- The coin is gold and each resource icon is in the light of the area it comes from (embers in
+  ember on a dark coal). A kill's coins flash in the area's light for a tenth of a second, then are
+  gold; a cache's and a chest's are gold from the start. A quest's dust, flares and sparks take the
+  light of the area the party is in.
+- Left in the old colours, outside that spec: the cyan XP motes and twinkles beside loot, and a
+  mended wanderer's heal sparkles (`QuestStory`).
 
 ## What is left, in order
 
@@ -115,6 +123,9 @@ Look for these when you play. Each can be changed with a small spec.
   torch, urn, web. Each keeps its master-palette shape, its outline taken off and its colours moved
   to the rule in `docs/style-bible.md` ("Sheets", under "Light and decoration").
 
+- **Loot (168):** a done quest's burst takes its prop's colours with the area's light swapped in;
+  door dust is the area's dim and plain light, the rune flare its plain light, the wire's snip its
+  hot light. The old bones icon is low in contrast on the HUD's dark panel.
 - **Abilities:** 5 augments an ability, 23 nodes a class, full at 24. The beast, turret and drone
   are drawn, not fighters. Abilities do not move a hero's body (Sunburst does not lift the Cleric,
   Shadowstep does not move the Rogue, Eventide Rift does not squeeze its target).
