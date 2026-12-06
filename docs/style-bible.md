@@ -636,8 +636,8 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
   A stamp forms and dissolves run by run, never translucent.
   - **Hex Swarm:** through the wind-up six spirits (a hot head, a tail fading to dim) leave the staff one
     after another, loop over and circle the target, tightening, as a dashed curse ring closes on its feet;
-    at the blow a white curse mark (hot after 0.15 s), a halo, a small floor wave, motes, and a ring round
-    the feet widening over 0.9 s. Spreading Swarm and Plague mark each fighter beside it they reach;
+    at the blow a curse mark (a one-pixel white cross, then the sheet's violet one after 0.13 s), a halo, a
+    small floor wave, motes, and a ring round the feet widening over 0.9 s. Spreading Swarm and Plague mark each fighter beside it they reach;
     Lingering Hex flares the mark white at its landing; Second Swarm sends three spirits to the enemy it
     reached, which then wears the mark.
   - **Pinprick:** a doll rises before the Witch Doctor, bobbing, a dotted line crawling to the target; at
@@ -646,8 +646,8 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
     Needle Storm adds four quick pins; Shared Pain pins each fighter beside the target it struck.
   - **Soul Siphon:** a double coil of smoke grows from the target to the staff in 0.18 s, waving, beads of
     soul and wisps running up it to a growing disc at the staff; a dot of light on the target at each
-    draw, a mote over each ally mended; after the last draw it pulls in to the staff and a halo stands
-    there. Deep Draw keeps it to the sixth draw; Shared Soul and Soul Feast raise a mote over each ally.
+    draw, a mote over each ally mended; after the last landing held (a draw, or Shared Soul's mending)
+    it pulls in to the staff and a halo stands there. Deep Draw keeps it to the sixth draw; Shared Soul and Soul Feast raise a mote over each ally.
   - **Big Juju:** a great dim skull with lit eyes forms over the target, hovering and smoking, and opens
     its jaw as the landing nears; when it reaches someone it drops and bites, a wave runs across the
     radius and motes fly, and it is gone 0.35 s later (a landing that reached no one lets it dissolve with

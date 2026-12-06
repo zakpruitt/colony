@@ -21,8 +21,7 @@ const HALO_MOST: float = 10.0
 const MOTE_LIFE: float = 0.9
 ## A puff of smoke: its seconds.
 const SMOKE_LIFE: float = 0.8
-## The allies a mote rises over in one tick, at most; and fighters a look keeps a piece for.
-const MOST_MOTED: int = 16
+## The allies a mote rises over in one tick, and the fighters a look keeps a piece for, at most.
 const MOST: int = 16
 ## The share of a dashed ring's every stretch that is left out.
 const GAP: float = 0.45
@@ -41,7 +40,7 @@ func _init(by: WitchDoctorDrawer) -> void:
 	for i: int in RING_POINTS:
 		var angle: float = TAU * i / RING_POINTS
 		_unit.append(Vector2(cos(angle), sin(angle)))
-	_moted.resize(MOST_MOTED)
+	_moted.resize(MOST)
 
 
 ## The ability's wind-up begins ([param ability] as its user holds it).
@@ -104,7 +103,7 @@ func mote_over(id: int, on_tick: int) -> void:
 	for i: int in _moted_count:
 		if _moted[i] == id:
 			return
-	if _moted_count < MOST_MOTED:
+	if _moted_count < MOST:
 		_moted[_moted_count] = id
 		_moted_count += 1
 	var rng: RandomNumberGenerator = drawer.rng()
@@ -252,23 +251,6 @@ static func last_landing(effect: AbilityEffect, from: int) -> int:
 	return from + wait + (maxi(effect.repeats, 1) - 1) * every
 
 
-## The effect [param augment_id] adds as [param ability] (as its user holds it) has it, or null
-## when it is not held.
-static func added_by(ability: AbilityDef, augment_id: StringName) -> AbilityEffect:
-	var plain: AbilityDef = Content.ability(ability.id)
-	if plain == null:
-		return null
-	var index: int = plain.effects.size()
-	for augment: AugmentDef in plain.augments:
-		var held: bool = not augment.adds.is_empty() and index < ability.effects.size()
-		held = held and _same(augment.adds[0], ability.effects[index])
-		if augment.id == augment_id:
-			return ability.effects[index] if held else null
-		if held:
-			index += augment.adds.size()
-	return null
-
-
 ## Eases [param share] (0 to 1) out.
 static func ease_out(share: float) -> float:
 	var left: float = 1.0 - clampf(share, 0.0, 1.0)
@@ -284,17 +266,3 @@ static func ease_in(share: float) -> float:
 ## The share (0 to 1) [param at] has come from [param from] to [param to].
 static func share_of(at: float, from: float, to: float) -> float:
 	return clampf((at - from) / maxf(to - from, 0.0001), 0.0, 1.0)
-
-
-## The effects an augmented ability holds may be copies (a widened radius): the same effect is
-## one with the same delay, repeats, does, status and landing.
-static func _same(a: AbilityEffect, b: AbilityEffect) -> bool:
-	if a == b:
-		return true
-	return (
-		a.delay == b.delay
-		and a.repeats == b.repeats
-		and a.does == b.does
-		and a.status == b.status
-		and a.lands == b.lands
-	)

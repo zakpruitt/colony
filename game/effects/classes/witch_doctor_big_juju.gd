@@ -65,7 +65,7 @@ const WAVE_LIFE: float = 0.45
 const MOTES: int = 14
 const MOTE_SPREAD: float = 10.0
 ## Smoke off the hovering skull: puffs a second.
-const SMOKE_RATE: float = 28.0
+const SMOKE_RATE: float = 16.0
 ## The sheet's skull and jaw.
 const SKULL: Array[String] = [
 	".#####.", "#######", "#oo#oo#", "#oo#oo#", "###.###", ".#####.", ".#.#.#."

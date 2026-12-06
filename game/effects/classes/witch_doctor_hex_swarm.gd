@@ -6,7 +6,7 @@ extends WitchDoctorLook
 ## in the last [constant CLOSE] seconds a dashed curse ring closes on the target's feet. When the
 ## use's blow reaches the target a halo stands on it, a small wave runs along the floor, a dozen
 ## motes rise, and a dashed ring round its feet widens over [constant RING_LIFE], hot at first and
-## blinking out at the end, with the curse mark on the target: white for its first moment, hot
+## blinking out at the end, with the curse mark on the target: white for its first moment, violet
 ## after, blinking out with the ring.
 ##
 ## Spreading Swarm and Plague stand the curse mark on each fighter beside the target they reach.
@@ -95,11 +95,14 @@ const SMOKE_SHARE: float = 0.75
 ## Second Swarm's spirits: how many, and their seconds in the air.
 const SECOND_SPIRITS: int = 3
 const SECOND_FLY: float = 0.3
-## The sheet's curse mark.
+## The sheet's curse mark; and its white flash, drawn a pixel thin, since a white area blooms
+## through the glow.
 const CURSE: Array[String] = ["O.O", ".O.", "O.O"]
+const CURSE_FLASH: Array[String] = ["O....O", ".O..O.", "..OO..", "..OO..", ".O..O.", "O....O"]
 
-## The curse mark, as runs.
+## The curse mark and its flash, as runs.
 var curse := WitchDoctorStamp.new(CURSE, 2)
+var flash := WitchDoctorStamp.new(CURSE_FLASH, 1)
 
 
 func started(event: SimEvent, ability: AbilityDef) -> void:
@@ -236,15 +239,18 @@ func draw(act: ClassDrawer.Act) -> void:
 
 
 ## The curse mark on a fighter standing at [param feet], [param share] of the way through its
-## life (nothing outside 0 to 1): white at first, hot after, blinking out at the end.
+## life (nothing outside 0 to 1): a thin white cross at first, the class colour after, blinking
+## out at the end.
 func mark(feet: Vector2, share: float, age: float) -> void:
 	if share < 0.0 or share >= 1.0:
 		return
 	if share >= RING_BLINK and int(age * 16.0) % 2 == 1:
 		return
 	var at := Vector2i(roundi(feet.x) + MARK_AT.x, roundi(feet.y) + MARK_AT.y)
-	var colour: Color = Color.WHITE if share < MARK_WHITE else tone().hot
-	curse.draw(drawer, at, colour, colour)
+	if share < MARK_WHITE:
+		flash.draw(drawer, at, Color.WHITE, Color.WHITE)
+	else:
+		curse.draw(drawer, at, tone().colour, tone().colour)
 
 
 ## Where spirit [param i] is at the act's age [param age], or Vector2.INF while it is not out:

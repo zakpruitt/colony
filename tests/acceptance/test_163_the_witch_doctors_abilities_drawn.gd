@@ -367,7 +367,7 @@ func test_r2_hex_swarm() -> void:
 	var feet: Vector2i = Vector2i(swarm.hit_at.round())
 	var mark := Rect2i(feet.x - 3, feet.y - 11, 6, 6)
 	var white: Array[Color] = [Color.WHITE]
-	assert_gte(_pixels_in(marked, mark, white), 16, "the curse mark white at first")
+	assert_gte(_pixels_in(marked, mark, white), 10, "the curse mark white at first, thin")
 	_play_frames(0.1)
 	_wd()._fly_sparks(INF)
 	var opened: Dictionary[Vector2i, Color] = await _wd_pixels()
@@ -381,7 +381,8 @@ func test_r2_hex_swarm() -> void:
 	_wd()._fly_sparks(INF)
 	var wide: Dictionary[Vector2i, Color] = await _wd_pixels()
 	assert_gt(_farthest(wide, widest, feet.x), near, "the ring round its feet wider")
-	assert_gte(_pixels_in(wide, mark, hot), 16, "the mark hot after its first moment")
+	var violet: Array[Color] = [_violet().colour]
+	assert_gte(_pixels_in(wide, mark, violet), 16, "the mark violet after its first moment")
 	_play_frames(0.45)
 	var gone: Dictionary[Vector2i, Color] = await _wd_pixels()
 	assert_eq(_pixels_in(gone, Rect2i(feet.x - 20, floor_y - 30, 41, 30)), 0, "gone by 0.9 s")
@@ -411,7 +412,7 @@ func test_r3_hex_swarms_augments() -> void:
 		var mark := Rect2i(roundi(feet.x) - 3, roundi(feet.y) - 11, 6, 6)
 		if bled.has(monster.id):
 			beside += 1
-			assert_gte(_pixels_in(drawn, mark), 16, "Spreading Swarm: the mark on %d" % monster.id)
+			assert_gte(_pixels_in(drawn, mark), 10, "Spreading Swarm: the mark on %d" % monster.id)
 		elif monster.id != used.target_id:
 			var clear: bool = absf(feet.x - _stands(used.target_id).x) > 24.0
 			for other: int in bled:
@@ -436,7 +437,7 @@ func test_r3_hex_swarms_augments() -> void:
 	_play_frames(WitchDoctorHexSwarm.SECOND_FLY)
 	var stood: Dictionary[Vector2i, Color] = await _wd_pixels()
 	var on := Rect2i(roundi(to.x) - 3, roundi(to.y) - 11, 6, 6)
-	assert_gte(_pixels_in(stood, on), 16, "and the mark stands on it")
+	assert_gte(_pixels_in(stood, on), 10, "and the mark stands on it")
 	var lingering: AbilityEffect = _held_effect(HEX, &"lingering_hex")
 	_on_to(_due_tick(lingering, used.tick) - 1)
 	assert_true(_wd().acts().has(act), "the swarm waits for Lingering Hex")
@@ -446,7 +447,7 @@ func test_r3_hex_swarms_augments() -> void:
 	var again: Dictionary[Vector2i, Color] = await _wd_pixels()
 	var at: Vector2i = Vector2i(swarm.again_at.round())
 	var flare := Rect2i(at.x - 3, at.y - 11, 6, 6)
-	assert_gte(_pixels_in(again, flare, [Color.WHITE] as Array[Color]), 16, "flaring white")
+	assert_gte(_pixels_in(again, flare, [Color.WHITE] as Array[Color]), 10, "flaring white")
 
 
 # --- R4 ------------------------------------------------------------------------
@@ -674,6 +675,19 @@ func test_r7_soul_siphons_augments() -> void:
 	assert_eq(coil.dots, 5, "a dot at each of five")
 	_a_tick()
 	assert_lt(coil.pulled, INF, "pulled in at the sixth")
+	# Shared Soul alone: its mending, after the last draw, is the last landing the coil waits for.
+	_doctor_fight([&"shared_soul"], true)
+	used = _wd_does(SOUL)
+	coil = _wd().shape_of(_the_one(&"coil")) as WitchDoctorSoulSiphon.Coil
+	if used == null or coil == null:
+		return
+	var mended: int = _due_tick(soul, used.tick)
+	assert_gt(mended, _due_tick(_held_effect(SOUL), used.tick, 2), "after the last draw")
+	assert_eq(coil.last_tick, mended, "Shared Soul: until its mending")
+	_on_to(mended - 1)
+	assert_eq(coil.pulled, INF, "the coil stands for Shared Soul's mending")
+	_a_tick()
+	assert_lt(coil.pulled, INF, "pulled in at its mending")
 
 
 # --- R8 ------------------------------------------------------------------------

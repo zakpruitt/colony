@@ -4,7 +4,8 @@ extends WitchDoctorLook
 ## of the staff over [constant GROW], one strand in the class colour (hot near the staff) and one
 ## dim, waving in counter-phase; three hot beads of soul travel along it toward the staff, wisps
 ## rise off the target and fly to the staff, and a hot disc at the staff's head grows while it
-## runs. It stands for as long as the ability has landings to come on the target. At each landing
+## runs. It stands for as long as the ability, as its user holds it, has landings to come (on the
+## target or on its allies: Shared Soul's mending keeps it too). At each landing
 ## that strikes the target a small dot of light shows on it; each ally it mends takes a rising
 ## mote. After the last landing held the coil pulls in toward the staff over [constant PULL] and a
 ## halo stands at the staff's head. The target's body is not changed.
@@ -56,7 +57,7 @@ const DISC_FROM: float = 1.0
 const DISC_GROWS: float = 1.5
 const DISC_SECONDS: float = 1.1
 ## Wisps off the target: a second, their seconds to the staff, and how far they start about it.
-const WISP_RATE: float = 26.0
+const WISP_RATE: float = 14.0
 const WISP_LIFE: float = 0.6
 const WISP_SPREAD: float = 6.0
 ## A dot of light on the target: its seconds, and the share of them its middle is white.
@@ -77,8 +78,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	coil.from = Vector2(target.position.x, drawer.floor_row() - FROM_UP)
 	coil.last_tick = event.tick
 	for effect: AbilityEffect in ability.effects:
-		var draws: bool = effect.lands == AbilityEffect.Lands.TARGET
-		if effect.comes_later() and draws and effect.does == AbilityEffect.Does.DAMAGE:
+		if effect.comes_later():
 			coil.last_tick = maxi(coil.last_tick, WitchDoctorLook.last_landing(effect, event.tick))
 	coil.dot_at.resize(MOST)
 	coil.dot_since.resize(MOST)
@@ -87,7 +87,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	drawer.keep(act, coil)
 
 
-func landed(event: SimEvent, effect: AbilityEffect, augment: StringName, count: int) -> void:
+func landed(event: SimEvent, effect: AbilityEffect, _augment: StringName, count: int) -> void:
 	var act: ClassDrawer.Act = drawer.find(&"coil", event.source_id)
 	var coil: Coil = drawer.shape_of(act) as Coil if act != null else null
 	var draws: bool = effect.does == AbilityEffect.Does.DAMAGE
@@ -99,7 +99,7 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName, count: 
 			coil.dot_at[coil.dots] = drawer.reached_at(i, true)
 			coil.dot_since[coil.dots] = act.age
 			coil.dots += 1
-	if coil == null or (augment != ID and augment != &"deep_draw"):
+	if coil == null:
 		return
 	coil.handed = act.age
 	if event.tick >= coil.last_tick and coil.pulled == INF:
