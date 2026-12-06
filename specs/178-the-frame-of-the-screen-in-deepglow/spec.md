@@ -118,6 +118,8 @@ In `tests/acceptance/test_178_the_frame_of_the_screen_in_deepglow.gd`.
   `game/ui/speech_bubbles.gd` (colours only)
 - `tests/acceptance/test_178_the_frame_of_the_screen_in_deepglow.gd`, and its `.uid`
 - Any test that asserts an old colour of a frame piece: that assert only
+- `tests/acceptance/test_075`'s idle-screen test: a hero's frame may draw once a step of the bars'
+  clock (R8a); anything else drawing on an idle screen still fails
 - `tests/support/` (a helper a second test already has, moved to its fixture)
 - `tools/dev.py`, `tools/tests/` (the `harness` rule of 177 widened to this spec's `game/` Paths)
 - `docs/style-bible.md`, `docs/wiki/loop.html`, `docs/wiki/heroes.html`, `docs/wiki/levels.html`
