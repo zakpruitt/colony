@@ -85,6 +85,11 @@ per-frame or per-tick path, or a loop that got slower, is a defect, not a matter
   the old result by hand (spec 170's portraits against `test_066`'s `_assert_whole_sprite`). Run the
   spec's listed tests again once the change is in, before the full check.
 
+- **A change to how a figure stands moves `test_161`'s fingerprints** (it hashes every hero's and
+  monster's poses through walks, attacks, a stun and a death). Run it as soon as the behaviour is in;
+  a fingerprint that moves when the spec's Paths do not list that test is a question for the lead,
+  not an edit.
+
 ## 5. Finish
 
 1. `python tools/dev.py format`. Re-read the spec against your diff (`git diff origin/dev...HEAD`): every
