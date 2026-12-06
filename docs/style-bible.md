@@ -161,11 +161,12 @@ category `tile` (16x16, not outlined). Each sheet holds many parts; the view pic
   Crypt `stone`, Ember Deep `deep` (with that stratum's mood below). Each stage after an area's first keeps
   2% less of its ambient light, never less than 80%, so later stages read a little darker without becoming
   another place. The ladder and the surface are not drawn there; the ways on and back are doorways.
-- **The doorway** (`props/doorway.px`, category `fx`, 32x44) is a rounded stone arch two tiles wide, standing
-  on the floor where a shaft would have met it: `steel` blocks lit with `silver` and shaded with `slate` and
-  `dusk`, outlined in `ink`, a `night` and `ink` dark inside so the party can vanish into it, and a
-  threshold on the floor. It is the same in
-  every area; the area's light colours it.
+- **The doorway** (`props/doorway.px`, a Deepglow sheet, category `fx`, 32x44) is a rounded stone arch two
+  tiles wide, standing on the floor where a shaft would have met it: blocks of `mid` with `fill` joints, a
+  wide `fill` opening so the party can vanish into it, and a threshold of `mid` along the floor. Only the
+  stones' edges catch the light: `mossy_hollow_light` on the arch's upper left, `mossy_hollow_light_dim`
+  along its top and right and on the edges of the blocks below. It is the same sheet in every area: the
+  area's light is swapped in for Mossy Hollow's (`PropLight`, as for the quest props and the gates).
 - **The surface** (`surface.px`): `sky` is plain `blue`; `ground` is the grass line in `green`, `forest` and
   `pine`, sitting directly on the first row of earth.
 

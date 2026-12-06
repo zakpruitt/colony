@@ -227,9 +227,12 @@ func test_r2_the_opener_works_at_the_gate() -> void:
 				from = path.course.point_at(0.0).x * TILE
 			var side: float = signf(from - gate.x)
 			assert_ne(side, 0.0, "%s: the party came from one side" % what)
+			var clear: float = (
+				_world.side_props.gate(2, found.y).texture.get_width() / 2.0 + QuestProps.GATE_CLEAR
+			)
 			assert_almost_eq(
 				worker.position.x,
-				gate.x + side * QuestProps.WORK_GAP,
+				gate.x + side * clear,
 				0.6,
 				"%s: beside the gate, on the side the party came from" % what
 			)

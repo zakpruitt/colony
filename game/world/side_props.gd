@@ -240,6 +240,8 @@ static func sheet_of(id: StringName, dir: String = DIR) -> PixelSheet:
 func clear() -> void:
 	for shown: Sprite2D in _gates.values() + _caches.values():
 		shown.free()
+	for key: Vector2i in _gates:
+		_glints.forget(key)
 	_gates.clear()
 	_caches.clear()
 	_full.clear()
@@ -262,6 +264,7 @@ func scan(built: Array[int]) -> void:
 			_gates.erase(key)
 			_caches.erase(key)
 			_full.erase(key)
+			_glints.forget(key)
 	for stage: int in built:
 		var paths: Array[SidePath] = _simulation.labyrinth.level(stage).side_paths
 		for index: int in paths.size():

@@ -7,7 +7,8 @@ extends Node2D
 ##
 ## Whoever shows the props ([QuestProps], [SideProps]) makes one as its child and calls
 ## [method pulse] once a frame with the props that may glint, and may give a prop the colours its
-## glint shines in ([method set_tone]); one given none shines in the sparkle's own.
+## glint shines in ([method set_tone]); one given none shines in the sparkle's own. The owner
+## has its tone forgotten ([method forget]) when it takes the prop away.
 
 ## The glint's sheet, and its pulse: seconds for one swell, and the share of it spent small, big,
 ## small again (the rest dark).
@@ -42,6 +43,18 @@ func setup(world: World) -> void:
 ## Gives the prop pulsed under [param key] a glint in [param tone].
 func set_tone(key: Vector2i, tone: DeepglowTone) -> void:
 	_tones[key] = tone
+
+
+## Forgets the tone of the prop under [param key]: its owner has taken it away.
+func forget(key: Vector2i) -> void:
+	_tones.erase(key)
+
+
+## The keys of the props given a tone and not yet forgotten ([method forget]).
+func toned() -> Array[Vector2i]:
+	var keys: Array[Vector2i] = []
+	keys.assign(_tones.keys())
+	return keys
 
 
 ## The colour of the heart of the glint of the prop under [param key]: its tone's hot shade, or

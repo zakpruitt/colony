@@ -25,9 +25,9 @@ extends Node2D
 ## the party's light, or done, it has none.
 ##
 ## A side path's gate is opened by one worker: while the party opens one
-## ([method SideProps.worked_spot]) it stands beside the gate on the side the party came from and
-## swings at it on the slow repeat, and the bar and the microskill's name show between it and
-## the gate.
+## ([method SideProps.worked_spot]) it stands beside the gate on the side the party came from,
+## clear of it ([constant GATE_CLEAR]), and swings at it on the slow repeat, and the bar and the
+## microskill's name show between it and the gate.
 
 ## A worker struck at its work: a cycle of a quest's pose, or a swing at a gate.
 signal worked(hero_id: int)
@@ -53,6 +53,8 @@ const WANDERER: StringName = &"hurt_wanderer"
 const STONE: StringName = &"rune_stone"
 ## Pixels between a worker's feet and the prop's middle: the lead stands just short of it.
 const WORK_GAP: float = 11.0
+## Pixels between a gate's edge and the middle of the hero opening it.
+const GATE_CLEAR: float = 8.0
 ## Seconds between a gate opener's swings (and of a cycle of a quest's pose), and each swing's
 ## wind-up.
 const SWING_SECONDS: float = 0.8
@@ -100,6 +102,9 @@ var _waiting: Dictionary[Vector2i, Sprite2D] = {}
 var _dropped: Dictionary[Vector2i, Shown] = {}
 ## Each chamber's prop's place, worked out once.
 var _spots: Dictionary[Vector2i, Vector2] = {}
+## The open floor of the room each side path leaves, by Vector2i(stage, side path), worked out
+## once: a gate's opener stands on it.
+var _gate_floors: Dictionary[Vector2i, Vector2] = {}
 ## The bar and the name, over the darkness.
 var _overlay: Node2D
 ## Seconds to the gate opener's next swing.
@@ -290,9 +295,11 @@ func clear() -> void:
 	for table: Dictionary[Vector2i, Shown] in [_props, _done, _dropped]:
 		for key: Vector2i in table.keys():
 			_free(table[key])
+			_glints.forget(key)
 		table.clear()
 	_waiting.clear()
 	_spots.clear()
+	_gate_floors.clear()
 
 
 ## Gives every chamber of [param built] that holds a quest its prop, and takes away the
@@ -310,6 +317,7 @@ func scan(built: Array[int]) -> void:
 		if wanted.has(key) or expedition.is_populated(key.x, key.y):
 			_free(_done[key])
 			_done.erase(key)
+			_forget_if_gone(key)
 	for key: Vector2i in _props.keys():
 		if not wanted.has(key) or _props[key].sprite.name != String(wanted[key]):
 			if _dropped.has(key):
@@ -323,13 +331,33 @@ func scan(built: Array[int]) -> void:
 
 
 ## Where hero [param id] is heading this frame: beside the gate for its opener (on the side the
-## party came from), [param goal] (where the simulation has it) for everyone else. The workers of
-## a quest are [QuestStage]'s.
+## party came from, clear of the gate), [param goal] (where the simulation has it) for everyone
+## else. The workers of a quest are [QuestStage]'s.
 func goal_for(id: int, goal: Vector2) -> Vector2:
 	var gate: Vector2 = _gate_worked()
 	if not gate.is_finite() or id != _simulation.expedition.worker_id():
 		return goal
-	return Vector2(gate.x - _world.side_props.worked_side() * WORK_GAP, gate.y)
+	return Vector2(_opener_x(gate.x), gate.y)
+
+
+## Where the opener of the gate standing at [param gate_x] stands across: half the gate's width
+## and GATE_CLEAR from its middle, on the side the party came from, or at the end of the floor of
+## the room the side path leaves if that comes first.
+func _opener_x(gate_x: float) -> float:
+	var run: Expedition = _simulation.expedition
+	var sides: SideProps = _world.side_props
+	var shown: Sprite2D = sides.gate(run.depth, run.side_path)
+	var half: float = 0.0
+	if shown != null and shown.texture != null:
+		half = shown.texture.get_width() / 2.0
+	var x: float = gate_x - sides.worked_side() * (half + GATE_CLEAR)
+	var key := Vector2i(run.depth, run.side_path)
+	if not _gate_floors.has(key):
+		var level: LabyrinthLevel = _simulation.labyrinth.level(run.depth)
+		var room: int = level.course.chamber_at(level.side_paths[run.side_path].at)
+		_gate_floors[key] = floor_span(_world.labyrinth_view, run.depth, room)
+	var span: Vector2 = _gate_floors[key]
+	return clampf(x, span.x, span.y)
 
 
 ## Lets go of the props taken away this frame, moves the done ones on, has the workers work once
@@ -343,6 +371,8 @@ func animate(delta: float) -> void:
 func _animate_work(delta: float) -> void:
 	for key: Vector2i in _dropped:
 		_free(_dropped[key])
+		if not _props.has(key) and not _done.has(key):
+			_glints.forget(key)
 	_dropped.clear()
 	_glints.pulse(delta, _waiting)
 	_advance_done(delta)
@@ -422,6 +452,7 @@ func catch_up() -> void:
 	for key: Vector2i in gone:
 		_free(_done[key])
 		_done.erase(key)
+		_forget_if_gone(key)
 
 
 ## Moves the done props on: a mended wanderer stands, then walks off the way the party came and
@@ -451,6 +482,7 @@ func _advance_done(delta: float) -> void:
 	for key: Vector2i in gone:
 		_free(_done[key])
 		_done.erase(key)
+		_forget_if_gone(key)
 
 
 func _on_sim_event(event: SimEvent) -> void:
@@ -478,6 +510,7 @@ func _on_sim_event(event: SimEvent) -> void:
 	if quest == WANDERER:
 		if not _world.may_animate(event):
 			_free(shown)  # a late mending: the wanderer has long gone
+			_forget_if_gone(key)
 			return
 		shown.way = -PartyPlaces.world_facing(_simulation.expedition)
 		shown.since = 0.0
@@ -577,6 +610,12 @@ func _show_part(shown: Shown, state: StringName) -> void:
 	shown.part = state
 	var sheet: PixelSheet = sheet_of(shown.looks.quest)
 	shown.sprite.texture = sheet.part(shown.looks.part_name(state))
+
+
+## Lets the glints forget the tone of the prop under [param key] once no prop stands there.
+func _forget_if_gone(key: Vector2i) -> void:
+	if not _props.has(key) and not _done.has(key) and not _dropped.has(key):
+		_glints.forget(key)
 
 
 func _free(shown: Shown) -> void:
