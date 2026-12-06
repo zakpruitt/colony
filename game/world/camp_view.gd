@@ -13,10 +13,15 @@ extends Node2D
 ## [method World.may_animate]) sets the camp up over CAMP_SETUP: the bedrolls unroll, the logs set
 ## down in a puff of dust, then the flames catch. A rest the world first sees any other way (late,
 ## catching up, after time away) is shown whole at once. When the rest ends the fire goes out in a
-## puff of smoke and the bedrolls roll up over CAMP_PACK. Its four sprites are made once and
+## puff of smoke and the bedrolls roll up over CAMP_PACK. Its sprites are made once and
 ## reused; each frame it only moves them and shows them. A hero who goes down in another's place
 ## while the party rests ([constant SimEvent.Kind.HERO_FIELDED]) takes that one's place by the fire.
 ## Its sheets are drawn in Mossy Hollow's light and shown in the shown area's ([PropLight]).
+##
+## Behind the fire, on the side away from the room's nearer wall, a dark tent rises from the floor
+## over the first TENT_RISE of the setting up and comes down with the packing; this node draws its
+## gold pennant over it ([method _draw]), and both are under the darkness and the heroes. While the
+## fire burns it throws sparks into [member World.fx], none in a frame that catches up.
 
 ## Nothing shown; setting up; whole; being packed away.
 enum Phase { NONE, SETTING, WHOLE, PACKING }
@@ -29,6 +34,7 @@ const CAMP_REACH: float = 12.0
 const CAMP_SETUP: float = 0.5
 const CAMP_PACK: float = 0.5
 const SHEETS: String = "res://assets/sprites/ambience/"
+const TENT_SHEET: String = "res://assets/sprites/props/camp.png"
 ## Pixels between a bedroll's end and the outermost hero's feet: clear of the hero's back.
 const BED_GAP: float = 10.0
 ## Within the setting-up (shares of it): the bedrolls unroll until UNROLLED, the logs drop from
@@ -45,6 +51,38 @@ const LIGHT_RAISE: float = 11.0
 ## How many puffs the logs' dust and the fire's smoke throw.
 const DUST_PUFFS: int = 5
 const SMOKE_PUFFS: int = 6
+## Pixels from the fire's middle to the tent's nearer edge, as the world mock-up pitches it.
+const TENT_GAP: float = 11.0
+## The share of the setting up over which the tent rises to its full height.
+const TENT_RISE: float = 0.5
+## The tent sheet's column the pole stands in: the right one of the peak's two.
+const POLE_COLUMN: int = 13
+## The pole's height and the flag's length, in pixels; the flag's rows, fewer at its free end.
+const POLE_HEIGHT: int = 6
+const FLAG_LENGTH: int = 7
+const FLAG_ROWS: int = 3
+const FLAG_END_ROWS: int = 2
+## The flag waves on sin(time * WAVE_RATE + column * WAVE_STEP), by up to a pixel at its free end.
+const WAVE_RATE: float = 4.0
+const WAVE_STEP: float = 0.8
+## Seconds between sparks from the fire (about nine a second), how long one lives, how it moves
+## (pixels a second aside and up, and its lift), and the share of its life after which it burns
+## ember_hot.
+const SPARK_EVERY: Vector2 = Vector2(0.05, 0.17)
+const SPARK_LIFE: Vector2 = Vector2(0.8, 1.4)
+const SPARK_SIDE: float = 8.0
+const SPARK_RISE: Vector2 = Vector2(18.0, 44.0)
+const SPARK_LIFT: float = -16.0
+const SPARK_HOT_AT: float = 0.5
+## How far above the fire's feet a spark starts, and how far to either side.
+const SPARK_FROM: float = 8.0
+const SPARK_SPREAD: float = 3.0
+## A long frame starts at most this many sparks.
+const SPARKS_AT_ONCE: int = 3
+const SPARK_SEED: int = 16701
+
+## What the last [method _draw] painted of the pennant and its pole: world pixel to colour.
+var pennant_drawn: Dictionary[Vector2i, Color] = {}
 
 var _world: World
 var _simulation: Simulation
@@ -52,6 +90,7 @@ var _logs: Sprite2D
 var _flame: Sprite2D
 var _red: Sprite2D
 var _green: Sprite2D
+var _tent: Sprite2D
 var _flames: Array[Texture2D] = []
 var _phase: Phase = Phase.NONE
 var _share: float = 0.0
@@ -70,6 +109,22 @@ var _flame_frame: int = -1
 var _lit: bool = false
 ## The area whose light the camp is shown in.
 var _area: StringName = PropLight.HOME
+## The side of the fire the tent stands on (1 right, -1 left), and the pole's column in the world.
+var _tent_side: int = 1
+var _pole_x: float = 0.0
+## The pennant as last drawn: the tent's top (INF while it is hidden) and each flag column's wave.
+var _drawn_top: float = INF
+var _drawn_waves: PackedInt32Array = []
+var _waves: PackedInt32Array = []
+var _rng := RandomNumberGenerator.new()
+var _spark_in: float = 0.0
+## The sparks in flight that have not yet turned ember_hot.
+var _sparks: Array[FxParticle] = []
+var _ember: Color
+var _ember_hot: Color
+var _fill: Color
+var _gold: Color
+var _gold_hot: Color
 
 
 func setup(world: World, simulation: Simulation) -> void:
@@ -77,6 +132,10 @@ func setup(world: World, simulation: Simulation) -> void:
 	_simulation = simulation
 	var fire: PixelSheet = PixelSheet.load_sheet(SHEETS + "campfire.png")
 	var beds: PixelSheet = PixelSheet.load_sheet(SHEETS + "bedroll.png")
+	_tent = _part(PixelSheet.load_sheet(TENT_SHEET), &"tent", "Tent")
+	_tent.region_enabled = true
+	# Drawn before this node's own drawing (the pennant) and every other part: behind the fire.
+	_tent.show_behind_parent = true
 	_red = _part(beds, &"red", "BedrollRed")
 	_green = _part(beds, &"green", "BedrollGreen")
 	_red.region_enabled = true
@@ -85,6 +144,14 @@ func setup(world: World, simulation: Simulation) -> void:
 	for frame: int in 4:
 		_flames.append(fire.part(StringName("flame_%d" % frame)))
 	_flame = _part(fire, &"flame_0", "Flame")
+	_waves.resize(FLAG_LENGTH)
+	_drawn_waves.resize(FLAG_LENGTH)
+	_rng.seed = SPARK_SEED
+	_ember = Deepglow.colour(&"ember")
+	_ember_hot = Deepglow.colour(&"ember_hot")
+	_fill = Deepglow.colour(&"fill")
+	_gold = Deepglow.colour(&"gold")
+	_gold_hot = Deepglow.colour(&"gold_hot")
 	_show_parts()
 	if not world.sim_event.is_connected(_on_sim_event):
 		world.sim_event.connect(_on_sim_event)
@@ -151,13 +218,14 @@ func animate(delta: float) -> void:
 			var was: float = _share
 			_share = minf(_share + delta / CAMP_SETUP, 1.0)
 			if was < LOGS_DOWN and _share >= LOGS_DOWN:
-				_puffs(DUST_PUFFS, &"tan", 3, 0.35, Vector2(14.0, -6.0))
+				_puffs(DUST_PUFFS, true, 3, 0.35, Vector2(14.0, -6.0))
 			if _share >= 1.0:
 				_phase = Phase.WHOLE
 		Phase.PACKING:
 			_share = maxf(_share - delta / CAMP_PACK, 0.0)
 			if _share <= 0.0:
 				_phase = Phase.NONE
+	_spark(delta)
 	_show_parts()
 
 
@@ -249,6 +317,23 @@ func _lay_out() -> void:
 	var logs: Vector2 = Vector2(_logs.texture.get_size())
 	_logs.position = Vector2(_fire.x - logs.x / 2.0, _fire.y - logs.y)
 	_flame.position = _logs.position
+	_pitch(run, ahead)
+
+
+## Stands the tent beside the fire, on the side away from the nearer wall of the room the party
+## rests in (behind the party, in a tunnel), with its pole over its peak.
+func _pitch(run: Expedition, ahead: int) -> void:
+	_tent_side = -ahead
+	var here: LabyrinthChamber = run.chamber()
+	if here != null:
+		var span: Vector2 = QuestProps.floor_span(_world.labyrinth_view, run.depth, here.index)
+		_tent_side = 1 if _fire.x - span.x <= span.y - _fire.x else -1
+	var width: int = _tent.texture.get_width()
+	var left: float = _fire.x + TENT_GAP if _tent_side > 0 else _fire.x - TENT_GAP - width
+	_tent.position.x = left
+	# The sheet is even about its peak: mirrored, the pole keeps to the column nearer the fire.
+	var column: int = POLE_COLUMN if _tent_side > 0 else width - 1 - POLE_COLUMN
+	_pole_x = left + column
 
 
 ## The rest is over: the fire goes out (in a puff of smoke for an end heard as it happens) and the
@@ -257,7 +342,7 @@ func _pack() -> void:
 	if _phase == Phase.NONE:
 		return
 	if _smoke and _share >= LOGS_DOWN:
-		_puffs(SMOKE_PUFFS, &"silver", 5, 0.6, Vector2(8.0, -20.0))
+		_puffs(SMOKE_PUFFS, false, 5, 0.6, Vector2(8.0, -20.0))
 	_phase = Phase.PACKING
 
 
@@ -282,6 +367,88 @@ func _show_parts() -> void:
 	if burning != _lit:
 		_lit = burning
 		_world.ambience.set_camp_light(_fire - Vector2(0.0, LIGHT_RAISE), burning)
+	_show_tent()
+
+
+## Shows as much of the tent as has risen, standing on the floor, and redraws the pennant only when
+## the tent's top or the flag's wave has moved.
+func _show_tent() -> void:
+	var risen: float = clampf(_share / TENT_RISE, 0.0, 1.0) if _phase != Phase.NONE else 0.0
+	var full: Vector2 = Vector2(_tent.texture.get_size())
+	var rows: float = roundf(full.y * risen)
+	_tent.visible = rows > 0.0
+	var top: float = _fire.y - rows if _tent.visible else INF
+	if _tent.visible:
+		var region := Rect2(Vector2.ZERO, Vector2(full.x, rows))
+		if _tent.region_rect != region:
+			_tent.region_rect = region
+		_tent.position.y = top
+		for column: int in FLAG_LENGTH:
+			var reach: float = float(column) / (FLAG_LENGTH - 2)
+			_waves[column] = roundi(sin(_time * WAVE_RATE + column * WAVE_STEP) * reach)
+	if top != _drawn_top or (_tent.visible and _waves != _drawn_waves):
+		_drawn_top = top
+		for column: int in FLAG_LENGTH:
+			_drawn_waves[column] = _waves[column]
+		queue_redraw()
+
+
+## The pennant: a pole of fill over the tent's peak and a gold flag flying from its top, away from
+## the fire, its top edge gold_hot. Recorded in [member pennant_drawn].
+func _draw() -> void:
+	pennant_drawn.clear()
+	if _drawn_top == INF:
+		return
+	var pole_top: float = _drawn_top - POLE_HEIGHT
+	_paint(Rect2(_pole_x, pole_top, 1.0, POLE_HEIGHT), _fill)
+	for column: int in FLAG_LENGTH:
+		var x: float = _pole_x + _tent_side * (column + 1)
+		var y: float = pole_top + _drawn_waves[column]
+		var rows: int = FLAG_ROWS if column < FLAG_LENGTH - FLAG_END_ROWS else FLAG_END_ROWS
+		_paint(Rect2(x, y, 1.0, 1.0), _gold_hot)
+		_paint(Rect2(x, y + 1.0, 1.0, rows - 1.0), _gold)
+
+
+## Draws [param box] in [param colour] and records its pixels.
+func _paint(box: Rect2, colour: Color) -> void:
+	draw_rect(box, colour)
+	for y: int in int(box.size.y):
+		for x: int in int(box.size.x):
+			pennant_drawn[Vector2i(int(box.position.x) + x, int(box.position.y) + y)] = colour
+
+
+## Throws the fire's sparks while it burns (none in a frame that catches up on a stall), and turns
+## each in flight ember_hot once SPARK_HOT_AT of its life has passed.
+func _spark(delta: float) -> void:
+	for i: int in range(_sparks.size() - 1, -1, -1):
+		if not is_instance_valid(_sparks[i]) or not _world.fx.has(_sparks[i]):
+			_sparks.remove_at(i)
+		elif _sparks[i].age >= _sparks[i].life * SPARK_HOT_AT:
+			_sparks[i].color = _ember_hot
+			_sparks.remove_at(i)
+	var burning: bool = (_phase == Phase.SETTING or _phase == Phase.WHOLE) and _share >= FLAMES_AT
+	if not burning or _world.catching_up():
+		return
+	_spark_in -= delta
+	var started: int = 0
+	while _spark_in <= 0.0 and started < SPARKS_AT_ONCE:
+		_spark_in += _rng.randf_range(SPARK_EVERY.x, SPARK_EVERY.y)
+		started += 1
+		var spark := FxParticle.new()
+		spark.name = "Particle"
+		spark.kind = &"camp_spark"
+		spark.color = _ember
+		spark.velocity = Vector2(
+			_rng.randf_range(-SPARK_SIDE, SPARK_SIDE), -_rng.randf_range(SPARK_RISE.x, SPARK_RISE.y)
+		)
+		spark.gravity = SPARK_LIFT
+		spark.life = _rng.randf_range(SPARK_LIFE.x, SPARK_LIFE.y)
+		if not _world.fx.add(spark, &"combat"):
+			break
+		var aside: float = roundf(_rng.randf_range(-SPARK_SPREAD, SPARK_SPREAD))
+		spark.start(_fire + Vector2(aside, -SPARK_FROM))
+		_sparks.append(spark)
+	_spark_in = maxf(_spark_in, 0.0)
 
 
 ## Shows [param bed] unrolled to [param share] of its width, from its pillow end.
@@ -294,15 +461,18 @@ static func _bed_width(bed: Sprite2D, share: float) -> void:
 		bed.region_rect = region
 
 
-## [param count] puffs of [param colour] from the fire's middle, of size [param size] and life up
-## to [param life], thrown out up to [param spread] (x either way, y up): passing effects.
-func _puffs(count: int, colour: StringName, size: int, life: float, spread: Vector2) -> void:
+## [param count] puffs from the fire's middle, of size [param size] and life up to [param life],
+## thrown out up to [param spread] (x either way, y up): passing effects. Dust is in the area's dim
+## light; smoke is in mid and that by turns.
+func _puffs(count: int, dust: bool, size: int, life: float, spread: Vector2) -> void:
+	var dim: Color = Deepglow.of_area(_area).dim
+	var mid: Color = Deepglow.colour(&"mid")
 	for i: int in count:
 		var puff := FxParticle.new()
 		puff.name = "Particle"
 		puff.kind = &"camp_puff"
 		puff.shape = FxParticle.Shape.PUFF
-		puff.color = Palette.color(colour)
+		puff.color = dim if dust or i % 2 == 1 else mid
 		puff.size = size + i % 2
 		var side: float = (float(i) / maxf(count - 1, 1) - 0.5) * 2.0
 		puff.velocity = Vector2(side * spread.x, spread.y * (0.6 + 0.4 * float(i % 3) / 2.0))
