@@ -47,8 +47,8 @@ class FramePaletteRule(TempTree):
         self.assertTrue((dev.ROOT / dev.UI_FRAME_FOLDER).is_dir(), "the frame's folder exists")
         self.write("game/ui/frame/purse.gd", ASKS_THE_UI)
         self.write("game/hud/hud.gd", ASKS_THE_UI)
-        # A window's content is not the frame's.
-        self.write("game/ui/windows/shop_window.gd", ASKS_THE_PALETTE)
+        # The world's effects are not the frame's.
+        self.write("game/effects/combat_effects.gd", ASKS_THE_PALETTE)
         self.assertEqual(dev.rule_problems(self.root), [], "the UI's colours, and others' code")
 
         # Any script under the frame's folder, a new one too.

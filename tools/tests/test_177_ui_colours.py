@@ -49,7 +49,7 @@ class PaletteRule(TempTree):
             self.assertTrue((dev.ROOT / script).is_file(), f"{script} exists")
         self.write("game/ui/ui_bar.gd", ASKS_THE_UI)
         # Only the shared pieces are held to it.
-        self.write("game/ui/windows/shop_window.gd", ASKS_THE_PALETTE)
+        self.write("game/effects/combat_effects.gd", ASKS_THE_PALETTE)
         self.assertEqual(dev.rule_problems(self.root), [], "the UI's colours, and others' code")
 
         self.write("game/ui/ui_bar.gd", ASKS_THE_PALETTE)

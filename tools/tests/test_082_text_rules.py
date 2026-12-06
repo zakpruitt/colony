@@ -151,7 +151,7 @@ class TextRules(TempTree):
 
         places = {
             "game/hud/goals.gd": (COLOURS_BY_HAND, 6),
-            "game/ui/windows/shop_window.gd": (COLOURS_WRAPPED, 5),
+            "game/ui/sound_panel.gd": (COLOURS_WRAPPED, 5),
             "game/effects/fx_text.gd": (COLOURS_BY_HAND, 6),
             "game/save/away_window.gd": (COLOURS_BY_HAND, 6),
             "game/main.gd": (COLOURS_BY_HAND, 6),
