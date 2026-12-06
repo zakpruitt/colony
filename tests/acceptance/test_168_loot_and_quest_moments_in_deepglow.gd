@@ -23,6 +23,10 @@ const QUESTS: Array[StringName] = [
 ]
 ## A level at which every hero can do every quest and open every gate of its class.
 const ABLE: int = 12
+## The particles QuestEffects makes, by kind (a mended wanderer's heal sparkles are QuestStory's).
+const QUEST_KINDS: Array[StringName] = [
+	&"door_dust", &"rune_flare", &"snip", &"quest_burst", &"quest_puff", &"cache_spark"
+]
 const FLASH_FRAMES: int = 7
 
 # --- Helpers -------------------------------------------------------------------
@@ -94,12 +98,13 @@ func _party_short_of(quest: StringName) -> Simulation:
 	return null
 
 
-## Every particle under the quest budget now, by node, into [param seen].
-func _note_particles(seen: Dictionary[FxParticle, Color]) -> void:
+## Every particle under the quest budget now, by its instance id, into [param seen] as
+## [kind, colour].
+func _note_particles(seen: Dictionary[int, Array]) -> void:
 	for node: Node2D in _world.fx.nodes(&"quest"):
 		var bit := node as FxParticle
-		if bit != null and not seen.has(bit):
-			seen[bit] = bit.color
+		if bit != null and not seen.has(bit.get_instance_id()):
+			seen[bit.get_instance_id()] = [bit.kind, bit.color]
 
 
 ## The callouts showing now, checked for their colour.
@@ -110,7 +115,7 @@ func _check_callouts() -> void:
 
 ## Plays [param quest] from before its room to a second after it is done, noting its particles.
 ## True when it was done.
-func _play_quest(quest: StringName, seen: Dictionary[FxParticle, Color]) -> bool:
+func _play_quest(quest: StringName, seen: Dictionary[int, Array]) -> bool:
 	var sim: Simulation = _party_short_of(quest)
 	if sim == null:
 		return false
@@ -148,7 +153,8 @@ func _open_cache() -> bool:
 
 func test_r1_a_gold_coin() -> void:
 	var px: Dictionary = _px_of(COIN_PX)
-	assert_eq(px["palette"], PixelSheet.DEEPGLOW, "the coin is a Deepglow source")
+	var palette: String = px["palette"]
+	assert_eq(palette, PixelSheet.DEEPGLOW, "the coin is a Deepglow source")
 	var parts: Dictionary = px["parts"]
 	for part: StringName in FxCoin.SPIN:
 		assert_true(parts.has(String(part)), "the coin has its %s" % part)
@@ -171,7 +177,8 @@ func test_r1_a_gold_coin() -> void:
 
 func test_r2_resource_icons_in_their_areas_light() -> void:
 	var px: Dictionary = _px_of(ICONS_PX)
-	assert_eq(px["palette"], PixelSheet.DEEPGLOW, "the icons are a Deepglow source")
+	var palette: String = px["palette"]
+	assert_eq(palette, PixelSheet.DEEPGLOW, "the icons are a Deepglow source")
 	var sheet: PixelSheet = PixelSheet.load_sheet(ICONS_PNG)
 	assert_eq(sheet.palette, PixelSheet.DEEPGLOW, "baked as Deepglow")
 	var parts: Dictionary = px["parts"]
@@ -199,7 +206,7 @@ func test_r2_resource_icons_in_their_areas_light() -> void:
 
 func test_r3_quest_moments_in_deepglow() -> void:
 	var deepglow: Dictionary[String, String] = _deepglow_names()
-	var seen: Dictionary[FxParticle, Color] = {}
+	var seen: Dictionary[int, Array] = {}
 	for quest: StringName in QUESTS:
 		assert_true(_play_quest(quest, seen), "%s is done" % quest)
 	assert_true(_open_cache(), "a cache opens")
@@ -208,15 +215,22 @@ func test_r3_quest_moments_in_deepglow() -> void:
 		_note_particles(seen)
 		_play_frame()
 	var kinds: Dictionary[StringName, bool] = {}
-	for bit: FxParticle in seen:
-		var colour: Color = seen[bit]
+	var wrong: Dictionary[String, bool] = {}
+	for id: int in seen:
+		var kind: StringName = seen[id][0]
+		var colour: Color = seen[id][1]
 		var key: String = colour.to_html(false)
-		kinds[bit.kind] = true
-		assert_true(deepglow.has(key), "%s: %s is a Deepglow colour" % [bit.kind, key])
-		if bit.kind == &"cache_spark":
+		if not QUEST_KINDS.has(kind):
+			continue
+		kinds[kind] = true
+		if not deepglow.has(key):
+			wrong["%s: %s is no Deepglow colour" % [kind, key]] = true
+		if kind == &"cache_spark":
 			sparks += 1
-			assert_has(GOLD_NAMES, deepglow.get(key, key), "a cache's spark is gold")
-	for kind: StringName in [&"door_dust", &"rune_flare", &"snip", &"quest_burst", &"quest_puff"]:
+			if not GOLD_NAMES.has(deepglow.get(key, key)):
+				wrong["a cache's spark in %s, not gold" % deepglow.get(key, key)] = true
+	assert_eq(wrong.keys(), [], "every particle in Deepglow, a cache's in gold")
+	for kind: StringName in QUEST_KINDS:
 		assert_true(kinds.has(kind), "%s seen" % kind)
 	assert_gt(sparks, 8, "the cache's sparks seen")
 	assert_eq(QuestEffects.CALLOUT_COLOUR, &"orange", "the callout keeps its colour")
@@ -236,9 +250,12 @@ func test_r4_coins_leave_in_the_monsters_light() -> void:
 	var paid: bool = false
 	for i: int in LIMIT_TICKS_5_MIN * FRAMES_PER_TICK:
 		for event: SimEvent in _play_frame():
-			paid = paid or (
-				event.kind == SimEvent.Kind.GOLD_GAINED
-				and event.source_id >= Expedition.FIRST_MONSTER_ID
+			paid = (
+				paid
+				or (
+					event.kind == SimEvent.Kind.GOLD_GAINED
+					and event.source_id >= Expedition.FIRST_MONSTER_ID
+				)
 			)
 		if paid:
 			break
