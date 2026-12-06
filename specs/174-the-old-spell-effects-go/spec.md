@@ -41,8 +41,11 @@ the last picture those files drew, becomes Deepglow.
   wide column and the motes, its hot shade for the narrow one), under the pool's `ability` budget
   or the one its sparkles use. No `Palette` name is left in it.
 - **R7. The showcase still shows a later effect.** The showcase's `later_effects` moment keeps its
-  label and place (135 moments); what tells it the moment was seen asks the class's drawer for the
-  patch, not the deleted class.
+  label and place (135 moments). Its made-up ability, which no drawer takes and only the deleted
+  class drew, goes: the moment gives the Knight Cinder Cleave holding Backswing (a hit that lands
+  later) and Scorched Floor (a patch), ready at once. It is seen when a Scorched Floor landing is
+  heard and the Knight's drawer holds a scorch act (read from `acts()`; no new public method).
+  This one moment's picture changes, from the plain mark to the Knight's scorch; R9 says so.
 - **R8. The tests follow.** A test of a deleted class's own behaviour is deleted (`test_128`, the
   spell parts of `test_057` and `lively_moves_test_base.gd`). An assert that a deleted class draws
   nothing for a drawn ability (`spells.live()`, `SpellEffects.KINDS`, `LaterEffects.Mark` in tests
@@ -100,6 +103,7 @@ In `tests/acceptance/test_174_the_old_spell_effects_go.gd`.
 - `tests/acceptance/test_128_later_effects_seen.gd` and its `.uid` (deleted)
 - `tests/acceptance/` tests 057, 076, 136 to 139, 143, 146, 147, 151, 153, 156, 158, 162, 163,
   `tests/unit/lively_moves_test_base.gd`, `tests/colony_test.gd`, `tests/support/`: as R8 says
+- `tests/acceptance/` test 107: the budget its heal-light assert reads, that word only
 - Any other file under `game/`, `tools/` or `tests/` that names a deleted class: that line only,
   listed in the pull request
 - `docs/architecture.md`, `docs/style-bible.md`, `docs/wiki/technical.html`,
