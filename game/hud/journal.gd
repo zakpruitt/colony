@@ -17,10 +17,21 @@ extends Node
 ## [signal written]; the ticker is there too ([Ticker]), from [method ticker_text] and
 ## [method ticker_colour].
 ##
-## A line has a colour by what it tells ([method tones], [constant TONES]): gold for a gain,
+## A line has a colour by what it tells ([method tone_of], [constant TONES]): gold for a gain,
 ## [code]soft[/code] for a loss or a miss, whose words say so, [code]bone[/code] for any other.
 ##
 ## The node draws nothing. It moves only in [method advance], so a test can step it exactly.
+
+
+## A hero's class named in a line: the word, the UI colour it shows in and how far along the
+## sentence it starts, in UI pixels. Worked out as the line is written, so showing it measures
+## nothing.
+class Named:
+	extends RefCounted
+	var word: String
+	var tint: StringName
+	var x: float
+
 
 ## Emitted after a line is written.
 signal written
@@ -63,6 +74,8 @@ var _world: World
 var _times: Array[String] = []
 var _sentences: Array[String] = []
 var _tones: Array[StringName] = []
+## The class each line names first, null for a line that names none.
+var _named: Array[Named] = []
 ## The ticker's line, and seconds since it was written.
 var _ticker_line: String = ""
 var _ticker_age: float = INF
@@ -118,9 +131,27 @@ func lines() -> Array[String]:
 	return all
 
 
-## The UI colour of every line kept, newest first, as [method lines] lists them.
-func tones() -> Array[StringName]:
-	return _tones.duplicate()
+## The game time, the sentence and the UI colour of line [param index] (0 is the newest).
+func time_of(index: int) -> String:
+	return _times[index]
+
+
+func sentence_of(index: int) -> String:
+	return _sentences[index]
+
+
+func tone_of(index: int) -> StringName:
+	return _tones[index]
+
+
+## The hero class line [param index] names first, or null when it names none.
+func name_of(index: int) -> Named:
+	return _named[index]
+
+
+## How many lines are kept.
+func count() -> int:
+	return _sentences.size()
 
 
 ## The sentence in the ticker, or "" when nothing is showing.
@@ -186,10 +217,24 @@ func _keep(sentence: String, tick: int, tone: StringName) -> void:
 	_times.push_front(clock(tick))
 	_sentences.push_front(sentence)
 	_tones.push_front(tone)
+	_named.push_front(_name_in(sentence))
 	if _sentences.size() > CAPACITY:
+		_named.resize(CAPACITY)
 		_times.resize(CAPACITY)
 		_sentences.resize(CAPACITY)
 		_tones.resize(CAPACITY)
+
+
+func _name_in(sentence: String) -> Named:
+	var found: Array = ClassTint.named_in(sentence)
+	if found.is_empty():
+		return null
+	var at: int = found[0]
+	var named_here := Named.new()
+	named_here.word = found[1]
+	named_here.tint = found[2]
+	named_here.x = UiText.width(sentence.left(at))
+	return named_here
 
 
 ## Writes [param sentence] (unless it is "") as a line of [param tick] in the UI colour

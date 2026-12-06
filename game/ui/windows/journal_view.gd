@@ -80,10 +80,11 @@ func setup(journal: Journal) -> void:
 	refresh()
 
 
-## Brings the list up to date with the journal, as [method refresh] does. Called every frame by
-## [UiRoot].
+## Brings the list up to date with the journal, as [method refresh] does, while the window is
+## open: a closed one waits, and catches up on the frame it opens. Called every frame by [UiRoot].
 func advance(_delta: float) -> void:
-	refresh()
+	if _dirty and is_visible_in_tree():
+		refresh()
 
 
 ## Brings the list up to date with the journal if it has written since; tests call it.
@@ -91,17 +92,16 @@ func refresh() -> void:
 	if not _dirty or _journal == null:
 		return
 	_dirty = false
-	var all: Array[String] = _journal.lines()
-	var tones: Array[StringName] = _journal.tones()
-	_empty.visible = all.is_empty()
+	var kept: int = _journal.count()
+	_empty.visible = kept == 0
 	for i: int in _rows.size():
-		var has: bool = i < all.size()
+		var has: bool = i < kept
 		_rows[i].visible = has
 		if has:
-			_times[i].text = all[i].get_slice("  ", 0)
-			_sentences[i].text = all[i].substr(_times[i].text.length() + 2)
-			WindowText.set_colour(_sentences[i], tones[i])
-			_pick_out_name(_names[i], _sentences[i].text)
+			_times[i].text = _journal.time_of(i)
+			_sentences[i].text = _journal.sentence_of(i)
+			WindowText.set_colour(_sentences[i], _journal.tone_of(i))
+			_pick_out_name(_names[i], _journal.name_of(i))
 
 
 ## The colour of the sentence at [param index] (0 is the newest), and the label of the hero's
@@ -114,19 +114,15 @@ func name_label(index: int) -> Label:
 	return _names[index]
 
 
-## Puts [param over] on the first hero class [param text] names, in that class's colour; hidden
-## for a line that names none.
-func _pick_out_name(over: Label, text: String) -> void:
-	var found: Array = ClassTint.named_in(text)
-	over.visible = not found.is_empty()
-	if found.is_empty():
+## Puts [param over] on the hero class a line names, [param named], in that class's colour;
+## hidden for a line that names none.
+func _pick_out_name(over: Label, named: Journal.Named) -> void:
+	over.visible = named != null
+	if named == null:
 		return
-	var at: int = found[0]
-	var named: String = found[1]
-	var tint: StringName = found[2]
-	WindowText.set_text(over, named)
-	WindowText.set_colour(over, tint)
-	over.position = Vector2(UiText.width(text.left(at)), 0.0)
+	WindowText.set_text(over, named.word)
+	WindowText.set_colour(over, named.tint)
+	over.position = Vector2(named.x, 0.0)
 
 
 ## Every line listed, top to bottom, as the journal writes them ("12:04  Mage reached level 4").

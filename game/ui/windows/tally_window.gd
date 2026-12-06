@@ -325,10 +325,10 @@ func monsters_text(room: float) -> String:
 	return text if UiText.width(text) <= room else fallback
 
 
-## An ability's bar [param height] UI pixels tall: a tube in the dim of the UI colour
-## [param tint], its hero's class's.
+## An ability's bar [param height] UI pixels tall: a tube in the UI colour [param tint], its
+## hero's class's.
 static func class_bar(tint: StringName, height: int) -> UiBar:
-	return UiBar.new(ClassTint.dim(tint), &"", height)
+	return UiBar.new(tint, &"", height)
 
 
 func _shown() -> void:

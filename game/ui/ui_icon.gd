@@ -17,7 +17,9 @@ extends Control
 ## never share an edge colour, lit or not, at any point of the blink: owned keeps its edge under
 ## the mouse and brightens its picture instead.
 ##
-## Its pulse runs in [method advance], which its owner calls every frame (as a talent node's is).
+## A ready slot blinks on the frame's clock ([method FramePiece.blink_dim]), so everything on
+## screen that blinks does so together; [method advance], which its owner calls every frame,
+## redraws it as the blink turns.
 
 ## A left click on the slot.
 signal clicked
@@ -51,8 +53,6 @@ const SMALL_FRAME: float = 1.0
 ## Pixels cut from each corner of a [constant Shape.CUT] frame, large and small.
 const LARGE_CUT: float = 4.0
 const SMALL_CUT: float = 2.0
-## Seconds of one pulse of a ready slot, its bright half then its dim half.
-const PULSE_SECONDS: float = 1.2
 ## How much of a [member tint] washes the inside of an owned slot, over [code]fill[/code].
 const TINT_SHARE: float = 0.16
 ## The border's colour ready: whole, in the dim half of its blink, and under the mouse.
@@ -62,6 +62,8 @@ const READY_LIT: StringName = &"gold_hot"
 ## How much of the picture's colour shows when locked, and when closed.
 const LOCKED_TINT: Color = Color(0.5, 0.5, 0.5)
 const CLOSED_TINT: Color = Color(0.16, 0.16, 0.18)
+## The picture of a locked slot with [member closed_look]: a closed talent node's quarter.
+const QUARTER_TINT: Color = Color(0.25, 0.25, 0.25)
 ## The picture's colour under the mouse, owned or ready: a little brighter than its own.
 const LIT_TINT: Color = Color(1.3, 1.3, 1.3)
 ## The padlock, in 5x6 cells of one pixel (large: two), drawn at the bottom right of a closed slot:
@@ -82,12 +84,16 @@ var tint: StringName = &"":
 		if tint != value:
 			tint = value
 			queue_redraw()
+## A locked slot shown as a closed talent node is: [code]fill[/code] inside and the picture at
+## a quarter. Set before it is shown.
+var closed_look: bool = false
 
 var _id: StringName
 var _large: bool = true
 var _shape: Shape = Shape.SQUARE
 var _state: State = State.OWNED
-var _time: float = 0.0
+## Whether the last draw was in the blink's dim half.
+var _dim: bool = false
 var _lit: bool = false
 var _over: Control
 
@@ -152,7 +158,6 @@ func show_state(shown: State) -> void:
 	if shown == _state:
 		return
 	_state = shown
-	_time = 0.0
 	_apply()
 
 
@@ -173,14 +178,12 @@ func set_count(text: String) -> void:
 	count_label.position = (size - count_label.size - Vector2(1, 0)).floor()
 
 
-## Runs a ready slot's pulse on by [param delta] seconds.
-func advance(delta: float) -> void:
-	if _state != State.READY:
+## Redraws a ready slot when the blink has turned.
+func advance(_delta: float) -> void:
+	if _state != State.READY or _dim == FramePiece.blink_dim():
 		return
-	var was: StringName = frame_colour()
-	_time = fmod(_time + delta, PULSE_SECONDS)
-	if was != frame_colour():
-		queue_redraw()
+	_dim = not _dim
+	queue_redraw()
 
 
 ## The points of the frame's outer edge, clockwise from the top left: four for a square frame,
@@ -216,14 +219,15 @@ func frame_colour() -> StringName:
 		State.READY:
 			if _lit:
 				return READY_LIT
-			return READY if _time < PULSE_SECONDS / 2.0 else READY_DIM
+			return READY_DIM if FramePiece.blink_dim() else READY
 	return UiColours.FAINT if _lit else UiColours.EDGE
 
 
 ## The colour inside the frame, behind the picture: [code]mid[/code], a wash of the
-## [member tint] when owned with one, [code]fill[/code] when closed.
+## [member tint] when owned with one, [code]fill[/code] when closed or locked with
+## [member closed_look].
 func fill_colour() -> Color:
-	if _state == State.CLOSED:
+	if _state == State.CLOSED or (_state == State.LOCKED and closed_look):
 		return UiColours.colour(UiColours.FILL)
 	if _state == State.OWNED and tint != &"":
 		return UiColours.over(tint, TINT_SHARE)
@@ -318,7 +322,7 @@ func _set_lit(lit: bool) -> void:
 func _apply() -> void:
 	match _state:
 		State.LOCKED:
-			picture_rect.modulate = LOCKED_TINT
+			picture_rect.modulate = QUARTER_TINT if closed_look else LOCKED_TINT
 		State.CLOSED:
 			picture_rect.modulate = CLOSED_TINT
 		_:

@@ -96,12 +96,14 @@ func test_r2_the_slot() -> void:
 	large.show_state(UiIcon.State.OWNED)
 	var owned_colours: Dictionary[StringName, bool] = {}
 	for i: int in 20:
+		UiBar.tick(0.05)
 		large.advance(0.05)
 		owned_colours[large.frame_colour()] = true
 	assert_eq(owned_colours.size(), 1, "owned does not pulse")
 	large.show_state(UiIcon.State.READY)
 	var ready_colours: Dictionary[StringName, bool] = {}
 	for i: int in 30:
+		UiBar.tick(0.05)
 		large.advance(0.05)
 		ready_colours[large.frame_colour()] = true
 	assert_gt(ready_colours.size(), 1, "ready pulses gently")
@@ -116,6 +118,7 @@ func test_r2_the_slot() -> void:
 			large.show_state(state)
 			assert_eq(large.is_lit(), lit, "lit: %s" % lit)
 			for i: int in 30:
+				UiBar.tick(0.05)
 				large.advance(0.05)
 				edges[state][large.frame_colour()] = true
 	for colour: StringName in edges[UiIcon.State.OWNED]:

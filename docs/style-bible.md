@@ -766,24 +766,24 @@ world still reads from `TallyWindow.CLASS_BARS` for the ability names over a her
 - **Talent nodes.** A taken node has a border of the class's colour and a fill of the class's colour at
   16% over `fill`, its tick in the class's colour, its picture at full; a head's name is then the class's
   colour, an augment's `bone`. One that can be taken now has a `gold` border that blinks to `gold_dim`, on
-  the node's own 1.2 s pulse, and a `gold` name. One that is open with no point to spend has a steady `bone`
+  the one blink's clock, and a `gold` name. One that is open with no point to spend has a steady `bone`
   border and a `bone` name. A closed one is `fill` with an `edge` border, a `faint` padlock, a `soft` name
   and its picture at 25%. `Known` and such lines are `soft`; `Learn: 1 point` is `gold` with a point to
   spend and `faint` with none. Points to spend are `gold`, in big letters; with none the line is `soft`. A
   join is the class's colour once the node it needs is taken, `faint` before. A paragon cell's medallion
-  has the same three looks (held, to take, closed), and one a hero cannot yet rank is `mid` with an `edge`
-  border and its picture at half.
+  has the same three looks: held, to take, and with no rank and no point a closed node's (`fill`, an
+  `edge` border, its picture at 25%, no padlock).
 - **A hero's tooltip** (an ability, an augment, a node) names it in bold in the class's colour; its kind
   and timing are `soft` on the line under it; its text is `soft`; what you can do (`Click to learn`) is
   `gold`, what is done (`Known`, `Learned`) `soft`, what stops you (`Needs Fireball`) `faint`. An upgrade's
   card is named in `bone`.
-- **A picture's frame** (`UiIcon`) is `mid` with an `edge` border; `gold`, blinking to `gold_dim`, when it
-  is something to act on (`gold_hot` under the mouse); owned, a `soft` border, or with a tint the tint's
+- **A picture's frame** (`UiIcon`) is `mid` with an `edge` border; `gold`, blinking to `gold_dim` on the
+  one blink's clock, when it is something to act on (`gold_hot` under the mouse); owned, a `soft` border, or with a tint the tint's
   colour over a fill of it at 16%; closed, `fill` with the picture near black. A padlock is `faint`.
 - **The camp.** The card under the mouse is `mid` with an `edge` border, and nothing on it moves. A name is
   `bone`, its key `faint`, rank and numbers `soft`, what the next rank gives `bone` (`Mastered` in `gold`);
-  a number counting up after a buy is `gold`. A rank is a row of pips, whole rectangles with no outline:
-  `bone` for a rank held, `mid` for one not; a pip just bought flashes `white` then `gold` in a `gold`
+  a number counting up after a buy is `gold`. A rank is a row of pips: a whole `bone` rectangle for a rank held, `fill` inside an
+  `edge` border for one not, so it shows on the card under the mouse too; a pip just bought flashes `white` then `gold` in a `gold`
   ring. The buy button carries the price: lit `gold` while the party can pay, off and dashed while it
   cannot, with a dashed `faint` line (2 pixels on, 2 off, 2 under the baseline) under each part of the
   price the party is short of, the gold or the resource with its icon. `Needs ...` is `soft`.
@@ -791,14 +791,14 @@ world still reads from `TallyWindow.CLASS_BARS` for the ability names over a her
   at camp, or one waiting to be recruited, an `edge` border; the choice a swap starts from a `gold` one.
   Level is `bone`, `At Camp` and a mark `soft`, an artifact's name `gold`, a request `bone`; `Recruit` is
   lit while the party can pay and off while it cannot. The line that says what to choose is `gold`.
-- **The map.** An open area's name is its light's colour (`<area>_light`), a closed one's `faint`. The card
+- **The map.** An open area's name is its light's colour (`<area>_light`), a closed one's `soft`. The card
   of the area the party is in carries the `gold` diamond before `Here`, which is `bone`; `On the way` is
-  `soft`. An open area's level is `bone` and its stages `soft`; a closed one's `soft` and `faint`. A card
+  `soft`. An open area's level is `bone` and its stages `soft`; a closed one's level `soft` and its stages `faint`. A card
   is `fill` with an `edge` border, `mid` under the mouse, a `gold` border when chosen, no border when
   closed. In the foot the stage is `bone` and its risk `soft` at any risk; a dangerous one has the stage
   list's 2x9 `bone` tick after the word, blinking.
-- **The tally.** A hero's name is its class's colour and its bar a tube of it; an ability's bar is the
-  class's dim (`knight_dim`). Numbers are `bone`, shares and captions `soft`. The open line, and the one
+- **The tally.** A hero's name is its class's colour and its bar a tube of it; an ability's bar is a
+  smaller tube of the same colour. Numbers are `bone`, shares and captions `soft`. The open line, and the one
   under the mouse, is `mid` with an `edge` border. The open measure and span are lit buttons.
 - **The journal and the away report.** A line that tells a gain (a stage reached, a level, a quest done, a
   guardian slain, something found) is `gold`; a loss or a miss (a wipe, a quest missed, a gate left

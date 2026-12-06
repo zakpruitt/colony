@@ -54,11 +54,14 @@ var diamond_drawn: Rect2 = Rect2()
 var _hovered: bool = false
 ## True while the party is in this area: the card carries the diamond.
 var _here: bool = false
+## The name of the area's light among the UI's colours, made once: it is asked every frame.
+var _light: StringName
 var _head: HBoxContainer
 
 
 func _init(id: StringName) -> void:
 	area_id = id
+	_light = StringName("%s_light" % id)
 	name = "Row_%s" % id
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var def: AreaDef = Content.area(id)
@@ -177,7 +180,7 @@ func show_area(
 		is_open = open
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if open else Control.CURSOR_ARROW
 		_restyle()
-	_show_text(name_label, name_label.text, light() if open else UiColours.FAINT)
+	_show_text(name_label, name_label.text, light() if open else UiColours.SOFT)
 	_show_text(tag_label, tag, tag_colour)
 	_show_text(level_label, level, UiColours.BONE if open else UiColours.SOFT)
 	_show_text(stages_label, stages, UiColours.SOFT if open else UiColours.FAINT)
@@ -204,7 +207,7 @@ func show_resource(held: int) -> void:
 
 ## The name of the colour of the area's light, its name's colour while it is open.
 func light() -> StringName:
-	return StringName("%s_light" % area_id)
+	return _light
 
 
 ## The party's diamond, in gold, before the tag of the card of the area it is in.

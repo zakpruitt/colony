@@ -3,7 +3,7 @@ extends RefCounted
 ## The colour a hero's things take in a window (docs/style-bible.md, "The UI in Deepglow"): its
 ## class's, by its name in [UiColours], so a label, a bar and a border all ask the one list. A
 ## class is known by the class it is drawn as ([method HeroClassDef.look]); one with no figure
-## has no colour of its own and is [code]bone[/code], its dim [code]soft[/code].
+## has no colour of its own and is [code]bone[/code].
 
 ## Each look asked for and the name of its colour: a window asks for every label it colours.
 static var _found: Dictionary[StringName, StringName] = {}
@@ -55,9 +55,3 @@ static func named_in(text: String) -> Array:
 
 static func _is_letter(character: String) -> bool:
 	return not character.is_empty() and character.to_lower() != character.to_upper()
-
-
-## The name of the dim of the colour called [param tint]: a class's own dim, or
-## [code]soft[/code] for one with none.
-static func dim(tint: StringName) -> StringName:
-	return UiColours.SOFT if tint == UiColours.BONE else StringName("%s_dim" % tint)

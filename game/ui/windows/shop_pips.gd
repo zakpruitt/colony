@@ -4,9 +4,10 @@ extends Control
 ## one line, filled for each rank bought, every fifth pip larger so the ranks can be counted at a
 ## glance. The pip of a rank just bought fills with a flash ([method flash_pip]).
 ##
-## Drawn here in code as pips of light, whole rectangles with no outline: a filled pip
-## [code]bone[/code], an empty one [code]mid[/code]; the flashing pip is white, then gold,
-## inside a gold ring. Its width is what [method width_for] gives for its count.
+## Drawn here in code as pips of light: a filled pip a whole [code]bone[/code] rectangle, an
+## empty one [code]fill[/code] inside an [code]edge[/code] border, so it shows on a card under
+## the mouse too; the flashing pip is white, then gold, inside a gold ring. Its width is what
+## [method width_for] gives for its count.
 
 ## Seconds a pip flashes after its rank is bought.
 const FLASH_SECONDS: float = 0.5
@@ -15,9 +16,11 @@ const SMALL: int = 7
 const LARGE: int = 9
 const GAP: int = 2
 
-## What the last draw painted: each pip's box and its colour. Tests read them.
+## What the last draw painted: each pip's box, its colour and its border's (an empty pip's
+## alone differs from its inside). Tests read them.
 var drawn_boxes: Array[Rect2] = []
 var drawn_colours: PackedColorArray = []
+var drawn_borders: PackedColorArray = []
 
 var _count: int = 0
 var _filled: int = 0
@@ -119,17 +122,26 @@ func _local_rect(index: int) -> Rect2:
 func _draw() -> void:
 	var flashing_now: int = flashing()
 	var held: Color = UiColours.colour(UiColours.BONE)
-	var empty: Color = UiColours.colour(UiColours.MID)
+	var empty: Color = UiColours.colour(UiColours.FILL)
+	var edge: Color = UiColours.colour(UiColours.EDGE)
 	var gold: Color = UiColours.colour(UiColours.GOLD)
 	drawn_boxes.clear()
 	drawn_colours.clear()
+	drawn_borders.clear()
 	for i: int in _count:
 		var box: Rect2 = _local_rect(i)
 		var colour: Color = held if is_filled(i) else empty
+		var border: Color = colour if is_filled(i) else edge
 		if i == flashing_now:
 			draw_rect(box.grow(1.0), gold)
 			var bright: bool = _flash > FLASH_SECONDS / 2.0
 			colour = UiColours.colour(UiColours.WHITE) if bright else gold
-		draw_rect(box, colour)
+			border = colour
+		if border != colour:
+			draw_rect(box, border)
+			draw_rect(box.grow(-1.0), colour)
+		else:
+			draw_rect(box, colour)
 		drawn_boxes.append(box)
 		drawn_colours.append(colour)
+		drawn_borders.append(border)

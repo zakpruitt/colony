@@ -142,7 +142,7 @@ func test_r2_closed_areas() -> void:
 	assert_eq(
 		_map().row(EMBER).level_label.text, "Beat the Bone Lord in The Old Crypt", "and the last"
 	)
-	assert_eq(_colour(clay.name_label), UiColours.colour(&"slate"), "a closed name is dimmed")
+	assert_eq(_colour(clay.name_label), UiColours.colour(&"soft"), "a closed name is quieter")
 	assert_eq(
 		_colour(mossy.name_label), UiColours.of_area(MOSSY).colour, "an open one is its light's"
 	)

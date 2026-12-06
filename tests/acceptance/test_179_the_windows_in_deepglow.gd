@@ -28,6 +28,8 @@ const WINDOW_IDS: Array[StringName] = [
 ## The share of a colour left in the dim half of a blink, and a class's share in a taken node.
 const DIM: float = 0.35
 const TAKEN: float = 0.16
+## Seconds of half a blink: two steps of the bars' clock, which every blink on screen keeps.
+const HALF_BLINK: float = UiBar.SHIMMER_SECONDS / 4.0
 const ARMOR: StringName = &"stout_armor"
 const CLAY: StringName = &"clay"
 const MOSSY: StringName = &"mossy_hollow"
@@ -228,8 +230,17 @@ func test_r2_the_hero_window() -> void:
 	assert_eq(_colour(shown.class_label), _ui(tint), "the class's name in its colour")
 	assert_eq(shown.portrait_edge(), _ui(tint), "the portrait's border too")
 	assert_eq(shown.health_colour(), _ui(tint), "and the health bar")
-	assert_eq(HeroWindow.XP_BAR_HEIGHT, UiBar.THIN_HEIGHT, "experience is the thin line")
-	assert_eq(HeroFrameView.XP_COLOUR, UiColours.BONE, "in bone")
+	await _frames()
+	assert_eq(shown.bars_drawn.size(), 2, "the body draws its two bars")
+	if shown.bars_drawn.size() == 2:
+		var tube: Rect2 = shown.bars_drawn[0]
+		var thin: Rect2 = shown.bars_drawn[1]
+		assert_gt(tube.size.y, float(UiBar.THIN_HEIGHT), "health is drawn as a tube")
+		assert_eq(shown.bar_colours[0], _ui(tint), "in the class's colour")
+		assert_eq(thin.size.y, float(UiBar.THIN_HEIGHT), "experience is drawn as the thin line")
+		assert_eq(shown.bar_colours[1], _ui(&"bone"), "in bone")
+		assert_eq(thin.position.y, tube.position.y, "on the health bar's line")
+		assert_gt(thin.position.x, tube.end.x, "beside it")
 	assert_eq(shown.line_colour(&"activity"), _ui(&"bone"), "the state word is bone")
 	# The bars are drawn again as the tube's bands step, and not between steps.
 	await _frames()
@@ -327,7 +338,7 @@ func test_r3_talent_nodes() -> void:
 	assert_true(open.is_pulsing(), "one to take blinks")
 	var first: StringName = open.frame_colour()
 	assert_true(first in [&"gold", &"gold_dim"], "in gold")
-	open.advance(AbilityNode.PULSE_SECONDS / 2.0)
+	UiBar.tick(HALF_BLINK)
 	var second: StringName = open.frame_colour()
 	assert_true(second in [&"gold", &"gold_dim"], "and gold's dim")
 	assert_ne(first, second, "it blinks")
@@ -354,21 +365,44 @@ func test_r3_talent_nodes() -> void:
 	assert_eq(last.frame_colour(), &"edge", "in an edge border")
 	last.show_state(was)
 	assert_eq(last.picture.modulate, Color.WHITE, "and at full when not")
-	# A paragon cell's medallion has the same three looks.
+	# A paragon cell has the same three looks: with no rank and no point, a closed node's.
 	assert_gt(tab.paragon_cells.size(), 0, "setup: paragon cells")
+	assert_eq(hero.paragon_points(), 0, "setup: no paragon point yet")
 	for cell: ParagonCell in tab.paragon_cells:
 		var medal: UiIcon = cell.medallion
+		cell.show_hero(hero)
 		assert_eq(medal.tint, tint, "%s: the class's" % cell.id)
-		medal.show_state(UiIcon.State.OWNED)
-		assert_eq(medal.frame_colour(), tint, "%s held: the class's border" % cell.id)
-		assert_eq(medal.fill_colour(), UiColours.over(tint, TAKEN), "%s held: its fill" % cell.id)
-		medal.show_state(UiIcon.State.READY)
-		medal.advance(0.0)
-		assert_true(medal.frame_colour() in [&"gold", &"gold_dim"], "%s to take: gold" % cell.id)
-		medal.show_state(UiIcon.State.CLOSED)
 		assert_eq(medal.frame_colour(), &"edge", "%s closed: an edge border" % cell.id)
 		assert_eq(medal.fill_colour(), _ui(&"fill"), "%s closed: fill" % cell.id)
+		assert_eq(
+			medal.picture_rect.modulate,
+			Color(0.25, 0.25, 0.25),
+			"%s: its picture at 25%%" % cell.id
+		)
 		assert_eq(_colour(cell.name_label), _ui(&"bone"), "%s: its name" % cell.id)
+	# A point to spend: every cell blinks gold. One spent: that cell takes the class's colour.
+	raise(hero, TalentPoints.last_paying_level(hero.def()) + 1)
+	_frame(main, 2)
+	assert_gt(hero.paragon_points(), 0, "setup: a paragon point")
+	var spent: ParagonCell = tab.paragon_cells[0]
+	for cell: ParagonCell in tab.paragon_cells:
+		var first_edge: StringName = cell.medallion.frame_colour()
+		assert_true(first_edge in [&"gold", &"gold_dim"], "%s to take: gold" % cell.id)
+	var gold_edge: StringName = spent.medallion.frame_colour()
+	UiBar.tick(HALF_BLINK)
+	assert_ne(spent.medallion.frame_colour(), gold_edge, "and it blinks")
+	assert_true(spent.medallion.frame_colour() in [&"gold", &"gold_dim"], "in gold's dim")
+	while hero.paragon_points() > 0:
+		main.simulation.spend_paragon(hero.id, Content.training(spent.id).stat)
+		_frame(main, 1)
+	_frame(main, 2)
+	assert_gt(hero.paragon_rank(Content.training(spent.id).stat), 0, "setup: a rank held")
+	assert_eq(spent.medallion.frame_colour(), tint, "held: the class's border")
+	assert_eq(spent.medallion.fill_colour(), UiColours.over(tint, TAKEN), "held: its fill")
+	assert_eq(spent.medallion.picture_rect.modulate, Color.WHITE, "held: its picture at full")
+	var bare: UiIcon = tab.paragon_cells[1].medallion
+	assert_eq(bare.frame_colour(), &"edge", "no point left: the others closed again")
+	assert_eq(bare.fill_colour(), _ui(&"fill"), "on fill")
 
 
 # --- R4 ------------------------------------------------------------------------
@@ -464,9 +498,11 @@ func test_r5_the_camp_and_its_roster() -> void:
 	assert_eq(_colour(row.needs_label), _ui(&"soft"), "a need is soft")
 	assert_eq(row.icon.frame_colour(), &"edge", "a picture's frame: an edge border")
 	assert_eq(row.icon.fill_colour(), _ui(&"mid"), "on mid")
-	for colour: Color in row.pips.drawn_colours:
-		assert_eq(colour, _ui(&"mid"), "no rank held: every pip mid")
+	for i: int in row.pips.drawn_colours.size():
+		assert_eq(row.pips.drawn_colours[i], _ui(&"fill"), "no rank held: every pip fill")
+		assert_eq(row.pips.drawn_borders[i], _ui(&"edge"), "in an edge border")
 	assert_gt(row.pips.drawn_colours.size(), 0, "the pips are drawn")
+	assert_ne(_ui(&"edge"), _ui(&"mid"), "so an empty pip shows on a card under the mouse")
 	# Short of gold and clay: a line under each. Rich, short of clay alone: under the clay.
 	sim.upgrades.set_rank(ARMOR, 3)
 	sim.expedition.travel.open[CLAYPITS] = true
@@ -499,7 +535,9 @@ func test_r5_the_camp_and_its_roster() -> void:
 	await _frames()
 	assert_eq(sim.upgrades.rank(row.id), 1, "setup: a rank held")
 	assert_eq(row.pips.drawn_colours[0], _ui(&"bone"), "a rank held: bone")
-	assert_eq(row.pips.drawn_colours[1], _ui(&"mid"), "the next: mid")
+	assert_eq(row.pips.drawn_borders[0], _ui(&"bone"), "whole, with no border")
+	assert_eq(row.pips.drawn_colours[1], _ui(&"fill"), "the next: fill")
+	assert_eq(row.pips.drawn_borders[1], _ui(&"edge"), "in an edge border")
 	assert_gt(row.pips.drawn_boxes[0].get_area(), 0.0, "a filled rectangle")
 	# The roster.
 	shop.set_page(ShopWindow.Page.HEROES)
@@ -557,10 +595,10 @@ func test_r6_the_map() -> void:
 	assert_true(tag_at.grow(2.0).intersects(diamond.grow_individual(0, 0, 12, 0)), "on its line")
 	assert_true(here.get_global_rect().encloses(diamond), "on the card")
 	assert_true(here.name_label.get_global_rect().end.x >= 0.0)
-	# A closed area: its name faint, no diamond, sunk into the window.
+	# A closed area: its name soft, no diamond, sunk into the window.
 	var closed: AreaMapRow = map.row(CLAYPITS)
 	assert_false(closed.is_open, "setup: the Claypits are closed")
-	assert_eq(_colour(closed.name_label), _ui(&"faint"), "a closed name is faint")
+	assert_eq(_colour(closed.name_label), _ui(&"soft"), "a closed name is soft")
 	assert_eq(_colour(closed.level_label), _ui(&"soft"), "what opens it is soft")
 	assert_eq(_colour(closed.stages_label), _ui(&"faint"), "its level faint")
 	assert_eq(closed.diamond_drawn.get_area(), 0.0, "no diamond where the party is not")
@@ -615,12 +653,12 @@ func test_r7_the_other_windows() -> void:
 		assert_eq(tally.bars[i].fill, tint, "%s: its bar in its colour" % tint)
 		assert_false(tally.bars[i].thin, "%s: a tube" % tint)
 	assert_gt(tally.ability_lines.size(), 0, "setup: the first hero's abilities")
-	var dim: StringName = ClassTint.dim(ClassTint.of(heroes[0]))
-	assert_eq(_ui(dim), UiColours.of_class(ClassTint.of(heroes[0])).dim, "the class's dim")
+	var own: StringName = ClassTint.of(heroes[0])
 	for line: Control in tally.ability_lines:
 		var found: Array[Node] = line.find_children("*", "UiBar", true, false)
 		assert_eq(found.size(), 1, "an ability's bar")
-		assert_eq((found[0] as UiBar).fill, dim, "in its class's colour dimmed")
+		assert_eq((found[0] as UiBar).fill, own, "in its class's colour")
+		assert_false((found[0] as UiBar).thin, "a tube")
 	var first: TallyWindow.HeroLine = tally.hero_lines[0] as TallyWindow.HeroLine
 	assert_eq(first.box_colours(), [&"mid", &"edge"] as Array[StringName], "an open line")
 	var other: TallyWindow.HeroLine = tally.hero_lines[1] as TallyWindow.HeroLine
@@ -637,13 +675,36 @@ func test_r7_the_other_windows() -> void:
 	main.ui.windows.open_window(UiRoot.JOURNAL)
 	var view: JournalView = _content(main, UiRoot.JOURNAL) as JournalView
 	var knight: Hero = _hero(main, &"knight")
+	# A level gained, as the simulation tells it: the line it writes is gold.
+	var level_up := SimEvent.new(SimEvent.Kind.LEVEL_UP, main.simulation.tick, -1, knight.id, 9)
+	main.world.sim_event.emit(level_up)
+	assert_eq(journal.sentence_of(0), "Knight reached level 9", "setup: the level's line")
+	assert_eq(journal.tone_of(0), &"gold", "a level gained is written in gold")
+	var wiped := SimEvent.new(SimEvent.Kind.PARTY_WIPED, main.simulation.tick, -1, -1, 0)
+	main.world.sim_event.emit(wiped)
+	assert_eq(journal.tone_of(0), &"soft", "a wipe in soft")
+	assert_string_contains(journal.sentence_of(0), "Beaten", "and its word says so")
+	main.ui.advance(STEP)
+	assert_eq(view.sentence_colour(0), _ui(&"soft"), "the wipe as shown")
+	assert_eq(view.sentence_colour(1), _ui(&"gold"), "the level as shown")
+	assert_eq(_colour(view.name_label(1)), _ui(ClassTint.of(knight)), "its hero in its colour")
+	assert_eq(view.name_label(1).position.x, 0.0, "at the line's start")
+	# A closed journal does not bring its rows up to date; it does as it opens.
+	main.ui.windows.close_window(UiRoot.JOURNAL)
+	main.ui.advance(STEP)
+	journal.announce("Written while it was closed")
+	main.ui.advance(STEP)
+	assert_ne(view.shown_lines()[0].get_slice("  ", 1), "Written while it was closed", "closed")
+	main.ui.windows.open_window(UiRoot.JOURNAL)
+	main.ui.advance(STEP)
+	assert_eq(view.shown_lines()[0].get_slice("  ", 1), "Written while it was closed", "open")
 	journal.announce("The Knight looks about")
 	journal.write("The Knight found a thing")
 	_frame(main, 0)
 	view.refresh()
-	assert_eq(journal.tones()[0], &"gold", "what was gained is gold")
-	assert_eq(journal.tones()[1], &"bone", "any other line is bone")
-	assert_eq(journal.tones().size(), journal.lines().size(), "a colour a line")
+	assert_eq(journal.tone_of(0), &"gold", "what was gained is gold")
+	assert_eq(journal.tone_of(1), &"bone", "any other line is bone")
+	assert_eq(journal.count(), journal.lines().size(), "a colour a line")
 	assert_eq(view.sentence_colour(0), _ui(&"gold"), "as shown")
 	assert_eq(view.sentence_colour(1), _ui(&"bone"), "as shown")
 	var named: Label = view.name_label(0)

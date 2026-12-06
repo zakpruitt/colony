@@ -30,8 +30,6 @@ const MARK_GAP: float = 4.0
 const HEAD_GAP: float = 6.0
 ## A head's badge, at its slot's bottom right: the tick or the padlock.
 const BADGE: Vector2 = Vector2(9, 9)
-## Seconds of one blink of an open node: its whole half, then its dim half.
-const PULSE_SECONDS: float = 1.2
 ## How much of a closed head's picture shows.
 const CLOSED_TINT: Color = Color(0.25, 0.25, 0.25)
 ## How much of the class's colour washes the inside of a taken node, over [code]fill[/code].
@@ -70,7 +68,8 @@ var status_label: Label
 var picture: TextureRect
 
 var _state: State = State.CLOSED
-var _time: float = 0.0
+## Whether the last draw was in the blink's dim half.
+var _dim: bool = false
 ## The name of the hero's class's colour: a taken node's border and wash.
 var _tint: StringName = UiColours.BONE
 
@@ -134,7 +133,6 @@ func show_state(shown: State) -> void:
 	if shown == _state:
 		return
 	_state = shown
-	_time = 0.0
 	_apply()
 
 
@@ -156,14 +154,13 @@ func set_status(text: String, colour: StringName) -> void:
 	WindowText.set_colour(status_label, colour)
 
 
-## Runs an open node's pulse on by [param delta] seconds.
-func advance(delta: float) -> void:
-	if _state != State.OPEN:
+## Redraws an open node when the blink has turned. It blinks on the frame's clock
+## ([method FramePiece.blink_dim]), with everything else on screen that does.
+func advance(_delta: float) -> void:
+	if _state != State.OPEN or _dim == FramePiece.blink_dim():
 		return
-	var was: StringName = frame_colour()
-	_time = fmod(_time + delta, PULSE_SECONDS)
-	if was != frame_colour():
-		queue_redraw()
+	_dim = not _dim
+	queue_redraw()
 
 
 ## The name of the colour of the frame's edge now: the class's taken, gold open (its dim on
@@ -173,7 +170,7 @@ func frame_colour() -> StringName:
 		State.TAKEN:
 			return _tint
 		State.OPEN:
-			return OPEN if _time < PULSE_SECONDS / 2.0 else OPEN_DIM
+			return OPEN_DIM if FramePiece.blink_dim() else OPEN
 		State.OPEN_NO_POINT:
 			return UiColours.BONE
 	return UiColours.EDGE

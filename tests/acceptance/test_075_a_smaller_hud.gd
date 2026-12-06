@@ -358,13 +358,13 @@ static func _has_method(object: Object, method: String) -> bool:
 func test_r7_a_labels_colour_is_set_one_way() -> void:
 	var label := Label.new()
 	var changes: int = WindowText.changes
-	WindowText.set_colour(label, &"orange")
-	WindowText.set_colour(label, &"orange")
+	WindowText.set_colour(label, &"gold")
+	WindowText.set_colour(label, &"gold")
 	assert_eq(WindowText.changes - changes, 1, "the same colour twice is set once")
-	_assert_colour(label, &"orange", "the label")
-	WindowText.set_colour(label, &"green")
+	_assert_colour(label, &"gold", "the label")
+	WindowText.set_colour(label, &"soft")
 	assert_eq(WindowText.changes - changes, 2, "a new colour is set")
-	_assert_colour(label, &"green", "the label")
+	_assert_colour(label, &"soft", "the label")
 	label.free()
 
 
@@ -389,25 +389,24 @@ func test_r7_every_colour_is_todays() -> void:
 		_assert_colour(hud.place_panel.stage_label, &"bone", "%s: the stage" % what)
 		_assert_colour(hud.place_panel.status_label, &"soft", "%s: the status" % what)
 		_assert_colour(hud.place_panel.safe_label, &"soft", "%s: the safe stage" % what)
-		_assert_colour(hud.countdown.note_label, &"silver", "%s: the countdown" % what)
-		_assert_colour(hud.purse.gold_label, &"yellow", "%s: the gold" % what)
+		_assert_colour(hud.countdown.note_label, &"bone", "%s: the countdown" % what)
+		_assert_colour(hud.purse.gold_label, &"gold", "%s: the gold" % what)
 		_assert_colour(hud.ticker.label, &"bone", "%s: the ticker" % what)
 		for i: int in hud.goals.count():
 			var row: GoalRow = hud.goals_view.rows[i]
 			_assert_colour(row.sentence_label, &"bone", "%s: goal %d" % [what, i])
-			var price: StringName = &"yellow" if GoalRow.is_gold(hud.goals.goal_at(i)) else &"steel"
+			var price: StringName = &"gold" if GoalRow.is_gold(hud.goals.goal_at(i)) else &"soft"
 			_assert_colour(row.detail_label, price, "%s: goal %d's count" % [what, i])
 		var card: ShopRow = hud.shop.rows[0]
-		_assert_colour(card.rank_label, &"steel", "%s: a card's rank" % what)
+		_assert_colour(card.rank_label, &"soft", "%s: a card's rank" % what)
 		_assert_colour(card.now_label, &"soft", "%s: what it gives" % what)
-		_assert_colour(card.next_label, &"green", "%s: what it will" % what)
-		var risk: StringName = DepthLadder.RISK_COLOURS[hud.area_map.risk(Content.area_ids()[0], 1)]
+		_assert_colour(card.next_label, &"bone", "%s: what it will" % what)
 		_assert_colour(hud.area_map.stage_label, &"bone", "%s: the map's stage" % what)
-		_assert_colour(hud.area_map.risk_label, risk, "%s: the map's risk" % what)
+		_assert_colour(hud.area_map.risk_label, &"soft", "%s: the map's risk" % what)
 		var stats: HeroWindow = hud.hero_windows.window_of(heroes[0].id)
-		assert_eq(stats.line_colour(&"activity"), UiColours.colour(&"silver"), "%s: walking" % what)
+		assert_eq(stats.line_colour(&"activity"), UiColours.colour(&"bone"), "%s: walking" % what)
 		var talents: HeroWindow = hud.hero_windows.window_of(heroes[1].id)
-		_assert_colour(talents.points.points_label, &"steel", "%s: no points" % what)
+		_assert_colour(talents.points.points_label, &"soft", "%s: no points" % what)
 		var skills: HeroWindow = hud.hero_windows.window_of(heroes[2].id)
 		_assert_colour(skills.skills.cards[0].name_label, HeroSkillsTab.DIM, "%s: to come" % what)
 		# A hero down, a point to spend and a microskill learned.
@@ -419,6 +418,6 @@ func test_r7_every_colour_is_todays() -> void:
 		_assert_colour(hud.frames[0].name_label, &"faint", "%s: a name, down" % what)
 		var down: Array[Color] = [UiColours.colour(&"bone"), UiColours.colour(&"faint")]
 		assert_true(stats.line_colour(&"activity") in down, "%s: down, blinking" % what)
-		_assert_colour(talents.points.points_label, &"yellow", "%s: a point" % what)
+		_assert_colour(talents.points.points_label, &"gold", "%s: a point" % what)
 		_assert_colour(skills.skills.cards[0].name_label, &"bone", "%s: learned" % what)
 		main.free()

@@ -88,6 +88,10 @@ var points: TalentPoints
 var skills: HeroSkillsTab
 ## How many times the header's portrait box and bars have been drawn. Tests read it.
 var body_draws: int = 0
+## What the last draw of the body gave [UiBar] to paint: the health bar's box then the
+## experience line's, and each one's colour. Tests read them.
+var bars_drawn: Array[Rect2] = []
+var bar_colours: PackedColorArray = []
 ## Holds the tabs' content under the tab row; it scrolls when the window is shorter than the
 ## tallest tab needs.
 var scroll: ScrollContainer
@@ -667,7 +671,7 @@ func _refresh_tags(hero: Hero) -> void:
 
 
 ## The portrait's box in the class's colour, the line under the tabs, the health bar as a tube
-## in the class's colour and the experience line under the XP numbers, level with the tube's foot.
+## in the class's colour and the experience line under the XP numbers, level with the tube's top.
 func _draw_body() -> void:
 	body_draws += 1
 	_body.draw_rect(PORTRAIT_BOX, portrait_edge())
@@ -678,9 +682,10 @@ func _draw_body() -> void:
 	var tube := Rect2(TEXT_X, BARS_Y, _half() - GAP - TEXT_X, HEALTH_BAR_HEIGHT)
 	UiBar.draw_bar(_body, tube, filled, health, health, health)
 	var bone: Color = UiColours.colour(HeroFrameView.XP_COLOUR)
-	var top: float = BARS_Y + HEALTH_BAR_HEIGHT - XP_BAR_HEIGHT
-	var thin := Rect2(_half(), top, WIDTH - _half(), XP_BAR_HEIGHT)
+	var thin := Rect2(_half(), BARS_Y, WIDTH - _half(), XP_BAR_HEIGHT)
 	UiBar.draw_bar(_body, thin, _xp.value, bone, bone, bone)
+	bars_drawn.assign([tube, thin])
+	bar_colours = PackedColorArray([health, bone])
 
 
 ## A window just opened: laid out at once, every line read now and the bars at their values,

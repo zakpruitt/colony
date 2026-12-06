@@ -5,7 +5,8 @@ extends Control
 ## ranks give ([code]+6% damage and healing[/code]). A click on the medallion spends a point
 ## ([HeroAbilitiesTab]). The medallion has a talent node's looks: a border and a wash of the
 ## hero's class's colour once the stat has a rank, a gold border that blinks while the hero has
-## a point to spend, dark with its picture dimmed with neither. [method refresh] reads the hero
+## a point to spend, [code]fill[/code] in an [code]edge[/code] border with its picture at a
+## quarter with neither. [method refresh] reads the hero
 ## each frame.
 
 ## The cell's width: room for the longest total under the medallion.
@@ -37,6 +38,7 @@ func _init(training_id: StringName, index: int) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	medallion = UiIcon.new(training_id, true, UiIcon.Shape.CUT)
 	medallion.name = "Medallion"
+	medallion.closed_look = true
 	medallion.mouse_filter = Control.MOUSE_FILTER_PASS  # the wheel goes on to the window's scroll
 	medallion.position = Vector2(floorf((WIDTH - medallion.size.x) / 2.0), 0)
 	add_child(medallion)

@@ -920,7 +920,7 @@ func _check_ability_lines(main: Main) -> void:
 	assert_false(tally.ability_lines.is_empty(), "the Ranger's abilities show")
 	for line: Control in tally.ability_lines:
 		var bar: UiBar = line.find_children("*", "UiBar", true, false)[0] as UiBar
-		assert_eq([bar.fill, bar.shade], [&"ranger_dim", &""], "an ability's bar in its colour")
+		assert_eq([bar.fill, bar.shade], [&"ranger", &""], "an ability's bar in its colour")
 
 
 func test_recruiting_the_wiki() -> void:

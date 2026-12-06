@@ -251,7 +251,7 @@ func test_r3_each_node_shows_its_state() -> void:
 		assert_not_null(shown, "%s shown" % id)
 		if shown == null:
 			continue
-		shown.advance(AbilityNode.PULSE_SECONDS * 0.75)
+		shown.advance(0.9)
 		assert_false(shown.is_pulsing(), "level 1: %s does not pulse" % id)
 		if opened.has(id):
 			assert_eq(shown.state(), AbilityNode.State.OPEN_NO_POINT, "%s: open, no point" % id)
@@ -269,7 +269,9 @@ func test_r3_each_node_shows_its_state() -> void:
 			assert_eq(shown.state(), AbilityNode.State.OPEN, "level 2: %s open" % id)
 			assert_true(shown.is_pulsing(), "level 2: %s pulses" % id)
 			var first: StringName = shown.frame_colour()
-			shown.advance(AbilityNode.PULSE_SECONDS / 2.0)
+			# Half a blink of the bars' clock, which every blink on screen keeps.
+			UiBar.tick(UiBar.SHIMMER_SECONDS / 4.0)
+			shown.advance(0.0)
 			assert_ne(shown.frame_colour(), first, "%s: its frame steps" % id)
 		else:
 			assert_eq(shown.state(), AbilityNode.State.CLOSED, "level 2: %s closed" % id)
