@@ -188,7 +188,7 @@ func draw(act: ClassDrawer.Act) -> void:
 	var middle: Vector2 = doll_middle(shape, act.age)
 	if act.age < shape.cut and shown > 0.0:
 		_draw_line(act, shape, middle, shown)
-		doll.draw(drawer, Vector2i(middle) + STAMP_AT, tone().colour, tone().hot, shown)
+		doll.draw(drawer, Vector2i(middle) + STAMP_AT, tone().dim, tone().hot, shown)
 	for i: int in shape.pins:
 		var since: float = act.age - shape.since[i]
 		var way := Vector2(cos(shape.angle[i]) * shape.facing, sin(shape.angle[i]))
