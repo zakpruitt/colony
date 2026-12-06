@@ -105,6 +105,11 @@ func test_r1_a_tent_goes_up_and_comes_down() -> void:
 			assert_lte(rect.end.x, fire.x, "away from the nearer, right wall")
 		else:
 			assert_gte(rect.position.x, fire.x, "away from the nearer, left wall")
+	for hero: Hero in _sim.party.heroes:
+		var feet: float = _camp().goal_for(hero.id, _world.character(hero.id).position).x
+		assert_false(
+			feet > rect.position.x and feet < rect.end.x, "hero %d not in front of it" % hero.id
+		)
 	var logs: CanvasItem = _camp().get_node("Logs")
 	assert_true(
 		_tent().show_behind_parent or _tent().get_index() < logs.get_index(), "behind the fire"

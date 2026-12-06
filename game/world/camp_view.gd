@@ -18,7 +18,8 @@ extends Node2D
 ## while the party rests ([constant SimEvent.Kind.HERO_FIELDED]) takes that one's place by the fire.
 ## Its sheets are drawn in Mossy Hollow's light and shown in the shown area's ([PropLight]).
 ##
-## Behind the fire, on the side away from the room's nearer wall, a dark tent rises from the floor
+## Behind the fire, on the side away from the room's nearer wall and over that side's bedroll (past
+## the heroes, so none sits in front of it), a dark tent rises from the floor
 ## over the first TENT_RISE of the setting up and comes down with the packing; this node draws its
 ## gold pennant over it ([method _draw]), and both are under the darkness and the heroes. While the
 ## fire burns it throws sparks into [member World.fx], none in a frame that catches up.
@@ -51,8 +52,6 @@ const LIGHT_RAISE: float = 11.0
 ## How many puffs the logs' dust and the fire's smoke throw.
 const DUST_PUFFS: int = 5
 const SMOKE_PUFFS: int = 6
-## Pixels from the fire's middle to the tent's nearer edge, as the world mock-up pitches it.
-const TENT_GAP: float = 11.0
 ## The share of the setting up over which the tent rises to its full height.
 const TENT_RISE: float = 0.5
 ## The tent sheet's column the pole stands in: the right one of the peak's two.
@@ -329,7 +328,10 @@ func _pitch(run: Expedition, ahead: int) -> void:
 		var span: Vector2 = QuestProps.floor_span(_world.labyrinth_view, run.depth, here.index)
 		_tent_side = 1 if _fire.x - span.x <= span.y - _fire.x else -1
 	var width: int = _tent.texture.get_width()
-	var left: float = _fire.x + TENT_GAP if _tent_side > 0 else _fire.x - TENT_GAP - width
+	# Over the bedroll on that side, past the heroes sitting there, so none of them stands in front.
+	var bed: Sprite2D = _green if _tent_side > 0 else _red
+	var middle: float = bed.position.x + bed.texture.get_width() / 2.0
+	var left: float = roundf(middle - width / 2.0)
 	_tent.position.x = left
 	# The sheet is even about its peak: mirrored, the pole keeps to the column nearer the fire.
 	var column: int = POLE_COLUMN if _tent_side > 0 else width - 1 - POLE_COLUMN
