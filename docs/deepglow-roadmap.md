@@ -10,11 +10,11 @@ playtested it. The board with every spec and pull request is `specs/README.md`.
 ## Where we are in one paragraph
 
 The two big systems are done: every class fights with four abilities and their augment trees, and the
-old path, rank and summon systems are deleted. The figures are done: all eight heroes and all
-seventeen monsters are Deepglow figures. The caves are in their areas' colours. Six of the eight
-classes have their abilities drawn in the new style. What is left is the last two classes' ability
-looks, then everything that is not a fighter or an ability: props, camp, loot, the HUD and windows,
-and finally deleting the old palette and the old effect code.
+old path, rank and summon systems are deleted. Everything in the world is Deepglow: all eight heroes,
+all seventeen monsters, the caves, the props, the camp, loot, and every class's abilities, drawn by a
+drawer of its own; the old effect code is deleted. What is left is the UI over it (panels, the frame of
+the screen, the windows), which is being built from the world sheet's mock-up, and then deleting the old
+palette.
 
 ## Done
 
@@ -67,29 +67,13 @@ and finally deleting the old palette and the old effect code.
   something to gain.
 - Statuses take Deepglow colours on lit pixels only, and the shield's dome follows its wearer (169).
 
-## Paused (2026-12-06)
+## The run of 2026-12-06
 
-Zak paused the run after the in-flight specs landed, for a new direction. Written and on `dev`, not
-started: 167 (the camp), 168 (loot and quest moments), 170 (monster scripts own their walk). Follow-ups
-the reviews named: the gate's worker stands over the wider gate's bars (`QuestProps.WORK_GAP`); the
-rubble and rune seal are shorter, so check they still close a ladder; `docs/style-bible.md` still
-describes the old doorway; `PropGlints._tones` is never cleared; drawers repeat the simulation's
-landing schedule (`last_landing`) and each other's helpers; `Ambience.set_camp_light` builds a tone
-every frame of a rest.
-
-Resumed the same day: 167 (#170), 168 (#169) and 170 (#171) and 171 (#172, the review
-follow-ups) and 172 (#173, a stunned monster comes to rest) and 173 (#174, the party waits short of a gate)
-landed, then 174 (#176, the old spell effects deleted) and 175 (#175, the class drawers' copied
-helpers given one home each), then 176 (#177, a blow's marks play out through a stun). Nothing is
-in progress. `test_133`'s
-`test_r7_nothing_is_set_while_it_runs` no longer fails alone: the 24 extra material sets were the
-four heroes' sheets being measured once a process (`SpriteBounds.reach`), and the test now lets a
-first fight pass before it counts.
-
-### 10. Monster scripts own their walk, and portraits (spec 170)
-- A script says its own hop; the copied helpers are one copy each, held by a harness rule.
-- The area map's thumbs, the milestone banners and the gallery show what a script draws: the Bone
-  Lord has its hands and the wraith its lamp.
+Zak paused the run for a new direction and resumed it the same day. Landed since: 167 (#170), 168
+(#169), 170 (#171), 171 (#172), 172 (#173), 173 (#174), 174 (#176), 175 (#175), 176 (#177).
+`test_133`'s `test_r7_nothing_is_set_while_it_runs` no longer fails alone: the 24 extra material
+sets were the four heroes' sheets being measured once a process (`SpriteBounds.reach`), and the
+test now lets a first fight pass before it counts.
 
 ### 9. The camp, loot and quest moments (specs 167, 168)
 - A rest shows a dark tent with a waving gold pennant, ember sparks rising from the fire, and
@@ -98,20 +82,34 @@ first fight pass before it counts.
   ember on a dark coal). A kill's coins flash in the area's light for a tenth of a second, then are
   gold; a cache's and a chest's are gold from the start. A quest's dust, flares and sparks take the
   light of the area the party is in.
-- Left in the old colours, outside that spec: the cyan XP motes and twinkles beside loot, and a
-  mended wanderer's heal sparkles (`QuestStory`).
+- Left in the old colours: the cyan XP motes and twinkles beside loot.
+
+### 10. Monster scripts own their walk, and portraits (spec 170)
+- A script says its own hop; the copied helpers are one copy each, held by a harness rule.
+- The area map's thumbs, the milestone banners and the gallery show what a script draws: the Bone
+  Lord has its hands and the wraith its lamp.
+
+### 11. Follow-ups, gates and stuns (specs 171 to 173, 176)
+- A gate's opener stands clear of the gate and the rest of the party lines up behind it, facing it.
+- A stunned monster eases to its rest pose, and its blow's marks finish in their own time.
+- A mended wanderer's sparkles and heal light are the Ranger's green.
+
+### 12. Old code out (specs 174, 175)
+- The effects that drew abilities before the class drawers are deleted.
+- The helpers the eight drawers copied from each other have one home each.
 
 ## What is left, in order
 
-1. **A taller rubble.** At 34x20 it reads as a low heap more than a closed way: Zak's to redraw.
-2. **Small fight leftovers.** Impact particles and crit sparks; the Ranger's beast and the Rogue's body
-   not being moved by abilities.
-3. **The HUD and windows.** The mock-up has the screen, hero frames, bars, buttons, a window, talent
-   nodes and tooltips. Nothing of it is built. This is the largest piece left.
-4. **Removal.** The master palette (the HUD and windows still use it) and any old sheet. The old
-   spell effects, the Tinker's, Bard's and Witch Doctor's old looks and the plain later-effects look
-   are gone (spec 174).
-6. **Zak playtests `dev`, then promotes it to `main`.**
+1. **The UI in Deepglow** (Zak, 2026-12-06: a first pass by the lead, to iterate on together). The
+   mock-up is the world sheet's "The screen" and "The pieces", copied to
+   `specs/177-the-ui-theme-in-deepglow/mock/ui-mock.html`. Three specs: 177 the colours, theme and
+   shared pieces (in progress); 178 the frame of the screen; 179 the windows.
+2. **Removal.** The master palette, once the UI no longer uses it, and any old sheet.
+3. **Clean-up and the wiki**, as Zak asked for after the UI pass.
+4. **Small fight leftovers** that need Zak: impact particles and crit sparks; the Ranger's beast and
+   the Rogue's body not being moved by abilities; a taller rubble (34x20 reads as a low heap); the
+   stun's stars, still yellow with a dark outline.
+5. **Zak playtests `dev`, then promotes it to `main`.**
 
 ## Decisions the lead made that Zak has not confirmed
 

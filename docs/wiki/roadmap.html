@@ -36,7 +36,7 @@
 </ol></nav>
 <p>Everything below is on <code>dev</code> as provisional specs. Nothing of this round is on <code>main</code>: Zak has not playtested it. The board with every spec and pull request is <code>specs/README.md</code>.</p>
 <h2 id="where-we-are-in-one-paragraph">Where we are in one paragraph</h2>
-<p>The two big systems are done: every class fights with four abilities and their augment trees, and the old path, rank and summon systems are deleted. The figures are done: all eight heroes and all seventeen monsters are Deepglow figures. The caves are in their areas' colours. Six of the eight classes have their abilities drawn in the new style. What is left is the last two classes' ability looks, then everything that is not a fighter or an ability: props, camp, loot, the HUD and windows, and finally deleting the old palette and the old effect code.</p>
+<p>The two big systems are done: every class fights with four abilities and their augment trees, and the old path, rank and summon systems are deleted. Everything in the world is Deepglow: all eight heroes, all seventeen monsters, the caves, the props, the camp, loot, and every class's abilities, drawn by a drawer of its own; the old effect code is deleted. What is left is the UI over it (panels, the frame of the screen, the windows), which is being built from the world sheet's mock-up, and then deleting the old palette.</p>
 <h2 id="done">Done</h2>
 <h3>1. The foundation (specs 121 to 123)</h3>
 <ul>
@@ -94,8 +94,8 @@
 <ol>
   <li><strong>The camp and loot.</strong> A rest shows the mock-up's tent and pennant; a kill pays out in the monster's own light; coins and resources fly to the purse.</li>
   <li><strong>Small fight leftovers.</strong> Impact particles and crit sparks; the Ranger's beast and the Rogue's body not being moved by abilities.</li>
-  <li><strong>The HUD and windows.</strong> The mock-up has the screen, hero frames, bars, buttons, a window, talent nodes and tooltips. Nothing of it is built. This is the largest piece left.</li>
-  <li><strong>Removal.</strong> The master palette (the HUD and windows still use it) and any old sheet. The old spell effects, the Tinker's, Bard's and Witch Doctor's old looks and the plain later-effects look are gone (spec 174).</li>
+  <li><strong>The UI in Deepglow.</strong> A first pass, for Zak to iterate on, from the world sheet's mock-up of the screen and its pieces. Three specs: 177 the colours, theme and shared pieces (being built); 178 the frame of the screen; 179 the windows.</li>
+  <li><strong>Removal.</strong> The master palette, once the UI no longer uses it, and any old sheet.</li>
   <li><strong>Zak playtests <code>dev</code>, then promotes it to <code>main</code>.</strong></li>
 </ol>
 <h2 id="decisions-the-lead-made-that-zak-has-not-confirmed">Decisions the lead made that Zak has not confirmed</h2>
