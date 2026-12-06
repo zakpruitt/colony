@@ -23,6 +23,9 @@ const GATES: Dictionary[StringName, StringName] = {
 ## The level at which [method _party_short_of] raises the party: every hero can do every
 ## quest of its class.
 const QUEST_LEVEL: int = 12
+## Stages and seeds [method _first_of_gate] looks over for a gate of each kind.
+const GATE_STAGES: int = 5
+const GATE_SEEDS: int = 40
 
 var _wrong: Array[String] = []
 
@@ -66,6 +69,20 @@ func _find(stage: int, tunnel: bool, from: int = 1) -> Vector2i:
 				return Vector2i(seed_value, index)
 	fail_test("no such side path on stage %d" % stage)
 	return Vector2i(1, 0)
+
+
+## The first side path closed by [param gate] over the seeds and stages, as
+## Vector3i(seed, stage, place).
+func _first_of_gate(gate: StringName) -> Vector3i:
+	for seed_value: int in range(1, GATE_SEEDS):
+		var maze: Labyrinth = winding_labyrinth(seed_value)
+		for stage: int in range(1, GATE_STAGES + 1):
+			var paths: Array[SidePath] = maze.level(stage).side_paths
+			for index: int in paths.size():
+				if paths[index].gate == gate:
+					return Vector3i(seed_value, stage, index)
+	fail_test("no %s in %d seeds" % [gate, GATE_SEEDS])
+	return Vector3i(1, 1, 0)
 
 
 ## Stands [param sim]'s party on [param stage], [param back] tiles of the main course short of
