@@ -178,7 +178,10 @@ A plain grey shot means the scene's script did not load (a typing warning is an 
 print it): run `python tools/dev.py check --only=compile` on it. A throwaway scene for a shot must not be
 committed: write it and its script under `.shots/` (`--scene=res://.shots/<name>.tscn` loads it), which git
 ignores and no check step reads. To shoot one showcase moment without the minute before it, make that throwaway scene a script that
-`extends Showcase` and calls `skip_to(&"<moment>")` after `super._ready()`. To shoot one moment of the
+`extends Showcase` and calls `skip_to(&"<moment>")` after `super._ready()`. The full showcase command
+(`--seconds=1 --count=135`) is 135 seconds of play and ends near moment 26 of 48 (the Ranger's): a
+moment after it (the glow, later effects, the quests, the windows) is only seen that way. A `shot`
+run beside the whole test suite can time out (195 s) partway: run shots on a quiet machine. To shoot one moment of the
 game (a ladder, a crossing, a wipe), make it a script that `extends Main` and overrides `_load_or_new()` to
 return the simulation already standing there (`Simulation.new(SIMULATION_SEED, STAGE_SHAPE)`,
 `Arrival.from_save`, then `expedition._place(<distance>)`, a distance along the stage's course): a party
