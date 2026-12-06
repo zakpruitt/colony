@@ -77,7 +77,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 			rain.spots.append(_spot(centre, radius, i))
 			rain.landed.append(-1.0)
 		marks.reach = maxf(marks.reach, radius)
-		last = maxi(last, RangerLook.last_landing(effect, event.tick))
+		last = maxi(last, DrawerEffects.last_landing(effect, event.tick))
 	marks.at = Vector2(centre, drawer.floor_row())
 	marks.end_tick = last + RangerLook.PAST_LAST
 	arrows.at = marks.at

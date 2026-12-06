@@ -109,9 +109,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	shape.last_tick = event.tick
 	for effect: AbilityEffect in ability.effects:
 		if effect.comes_later() and effect.lands == AbilityEffect.Lands.TARGET:
-			shape.last_tick = maxi(
-				shape.last_tick, WitchDoctorLook.last_landing(effect, event.tick)
-			)
+			shape.last_tick = maxi(shape.last_tick, DrawerEffects.last_landing(effect, event.tick))
 	shape.since.resize(MOST_PINS)
 	shape.angle.resize(MOST_PINS)
 	shape.hard.resize(MOST_PINS)
@@ -175,7 +173,7 @@ func ending(act: ClassDrawer.Act) -> void:
 	var done: float = shape.fade_since + FADE if shape.fade_since < INF else -INF
 	for i: int in shape.pins:
 		done = maxf(done, shape.since[i] + PIN_LIFE)
-	WitchDoctorLook.play_out(act, done)
+	DrawerMath.play_out(act, done)
 
 
 func draw(act: ClassDrawer.Act) -> void:
@@ -200,7 +198,7 @@ func draw(act: ClassDrawer.Act) -> void:
 ## Where the doll's middle is at the act's age [param age], in whole pixels: rising, then
 ## bobbing.
 func doll_middle(shape: Doll, age: float) -> Vector2:
-	var rise: float = RISE_BY * (1.0 - WitchDoctorLook.ease_out(age / RISE))
+	var rise: float = RISE_BY * (1.0 - DrawerMath.ease_out(age / RISE))
 	var bob: float = sin(age * BOB_SPEED) * BOB
 	var at: Vector2 = shape.feet + Vector2(DOLL_AT.x * shape.facing, DOLL_AT.y + rise + bob)
 	return at.round()

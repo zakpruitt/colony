@@ -150,20 +150,13 @@ func tone() -> DeepglowTone:
 	return drawer.tone()
 
 
-## The tick of the last landing of [param effect], laid at tick [param from].
-static func last_landing(effect: AbilityEffect, from: int) -> int:
-	var wait: int = Combatant.seconds_to_ticks(effect.delay) if effect.delay > 0.0 else 0
-	var every: int = Combatant.seconds_to_ticks(effect.every)
-	return from + wait + (maxi(effect.repeats, 1) - 1) * every
-
-
 ## The tick of the last landing of all that [param ability] (as its user holds it) lays when used
 ## at tick [param from]; [param from] itself if it lays nothing.
 static func last_of(ability: AbilityDef, from: int) -> int:
 	var last: int = from
 	for effect: AbilityEffect in ability.effects:
 		if effect.comes_later():
-			last = maxi(last, last_landing(effect, from))
+			last = maxi(last, DrawerEffects.last_landing(effect, from))
 	return last
 
 

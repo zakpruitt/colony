@@ -79,7 +79,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	coil.last_tick = event.tick
 	for effect: AbilityEffect in ability.effects:
 		if effect.comes_later():
-			coil.last_tick = maxi(coil.last_tick, WitchDoctorLook.last_landing(effect, event.tick))
+			coil.last_tick = maxi(coil.last_tick, DrawerEffects.last_landing(effect, event.tick))
 	coil.dot_at.resize(MOST)
 	coil.dot_since.resize(MOST)
 	var act: ClassDrawer.Act = drawer.begin(&"coil", event, INF)
@@ -137,7 +137,7 @@ func ending(act: ClassDrawer.Act) -> void:
 	var done: float = coil.pulled + PULL + HALO_LIFE if coil.pulled < INF else -INF
 	for i: int in coil.dots:
 		done = maxf(done, coil.dot_since[i] + DOT_LIFE)
-	WitchDoctorLook.play_out(act, done)
+	DrawerMath.play_out(act, done)
 
 
 func draw(act: ClassDrawer.Act) -> void:

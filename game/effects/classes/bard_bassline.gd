@@ -140,7 +140,7 @@ func ending(act: ClassDrawer.Act) -> void:
 	done = maxf(done, bars.reverb_since + REVERB_LIFE)
 	if boomed or act.age >= bars.arrive:
 		done = maxf(done, bars.arrive + FALL)
-	BardLook.play_out(act, done)
+	DrawerMath.play_out(act, done)
 
 
 func draw(act: ClassDrawer.Act) -> void:

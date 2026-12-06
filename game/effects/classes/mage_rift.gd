@@ -100,7 +100,7 @@ const GLOW_RISE: float = 8.0
 func used(event: SimEvent, ability: AbilityDef) -> void:
 	if drawer.world().character(event.target_id) == null:
 		return
-	var own: AbilityEffect = MageLook.own_later(ability, AbilityEffect.Does.DAMAGE)
+	var own: AbilityEffect = DrawerEffects.own_later(ability, AbilityEffect.Does.DAMAGE)
 	if own == null:
 		return
 	var act: ClassDrawer.Act = drawer.begin(&"rift", event, INF)
@@ -110,13 +110,13 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	rift.burst = own.delay
 	rift.wider = own.radius > Content.ability(ID).effects[1].radius
 	var last: int = event.tick + Combatant.seconds_to_ticks(own.delay)
-	var collapse: AbilityEffect = MageLook.added_by(ability, &"collapse")
+	var collapse: AbilityEffect = DrawerEffects.added_by(ability, &"collapse")
 	if collapse != null:
 		rift.collapse = collapse.delay
 		last = maxi(last, event.tick + Combatant.seconds_to_ticks(collapse.delay))
-	var dust: AbilityEffect = MageLook.added_by(ability, &"star_dust")
+	var dust: AbilityEffect = DrawerEffects.added_by(ability, &"star_dust")
 	if dust != null:
-		rift.dust_tick = MageLook.last_landing(dust, event.tick)
+		rift.dust_tick = DrawerEffects.last_landing(dust, event.tick)
 		rift.dust_reach = dust.radius * World.TILE
 	var rng: RandomNumberGenerator = drawer.rng()
 	for i: int in RAYS:
@@ -171,7 +171,7 @@ func ending(act: ClassDrawer.Act) -> void:
 	for since: float in rift.cross_since:
 		done = maxf(done, since + HALO_LIFE)
 	rift.over = act.age
-	MageLook.play_out(act, done)
+	DrawerMath.play_out(act, done)
 
 
 func draw(act: ClassDrawer.Act) -> void:
@@ -188,7 +188,7 @@ func ring_radius(act: ClassDrawer.Act, age: float) -> float:
 	var rift: Rift = drawer.shape_of(act) as Rift
 	if rift == null or rift.burst_at >= 0.0 or age >= rift.over or age >= rift.burst:
 		return 0.0
-	var opening: float = MageLook.ease_out(age / OPEN)
+	var opening: float = DrawerMath.ease_out(age / OPEN)
 	var closing: float = clampf((age - (rift.burst - CLOSING)) / CLOSING, 0.0, 1.0)
 	return act.reach * RING_SHARE * opening * (1.0 - closing * closing)
 
@@ -286,7 +286,7 @@ func _draw_cross(act: ClassDrawer.Act, since: float, size: float) -> void:
 	var y: int = roundi(act.at.y)
 	if since < CROSS_LIFE:
 		var u: float = since / CROSS_LIFE
-		var long: int = roundi(act.reach * size * MageLook.ease_out(u))
+		var long: int = roundi(act.reach * size * DrawerMath.ease_out(u))
 		var up: int = roundi(long * CROSS_UP)
 		var low: int = mini(y + roundi(long * CROSS_DOWN), roundi(drawer.floor_row()) - 1)
 		if long > 0:
@@ -299,7 +299,7 @@ func _draw_cross(act: ClassDrawer.Act, since: float, size: float) -> void:
 			drawer.px_rect(Rect2i(x, y - up, 1, maxi(low - y + up + 1, 1)), Color.WHITE)
 	if since < HALO_LIFE:
 		var h: float = since / HALO_LIFE
-		var radius: float = 6.0 + act.reach * size * MageLook.ease_out(h)
+		var radius: float = 6.0 + act.reach * size * DrawerMath.ease_out(h)
 		drawer.ring(act.at, Vector2(radius, radius * 0.8), tone().dim, 2, 2)
 
 

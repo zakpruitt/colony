@@ -63,16 +63,10 @@ func tone() -> DeepglowTone:
 	return drawer.tone()
 
 
-## The tick of the last landing of [param effect], laid at tick [param from].
-static func last_landing(effect: AbilityEffect, from: int) -> int:
-	var wait: int = Combatant.seconds_to_ticks(effect.delay)
-	var every: int = Combatant.seconds_to_ticks(effect.every)
-	return from + wait + (maxi(effect.repeats, 1) - 1) * every
-
-
-## The first effect [param augment_id] adds, if [param ability] (as its user holds it) has it;
-## null otherwise.
-static func added_by(ability: AbilityDef, augment_id: StringName) -> AbilityEffect:
+## The first effect [param augment_id] adds, as the augment has it, if [param ability] (as its
+## user holds it) holds that very effect; null otherwise, a widened copy too. Unlike
+## [method DrawerEffects.added_by], which answers the held copy, a widened one included.
+static func added_unchanged(ability: AbilityDef, augment_id: StringName) -> AbilityEffect:
 	var plain: AbilityDef = Content.ability(ability.id)
 	if plain == null:
 		return null

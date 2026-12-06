@@ -138,6 +138,17 @@ TEST_BASE_CLASS = "ColonyTest"
 DRAWERS_FOLDER = "game/effects/classes/"
 LANDING_BOOK = "game/effects/classes/landing_book.gd"
 LANDING_FUNCTIONS = ("_settle", "_reach", "_find_shots", "_drop_landings")
+# The helpers the drawers and their looks share, each with the one script under DRAWERS_FOLDER
+# that declares it: a look or drawer that wants one calls it there.
+DRAWER_HELPERS = {
+    "last_landing": DRAWERS_FOLDER + "drawer_effects.gd",
+    "added_by": DRAWERS_FOLDER + "drawer_effects.gd",
+    "own_later": DRAWERS_FOLDER + "drawer_effects.gd",
+    "play_out": DRAWERS_FOLDER + "drawer_math.gd",
+    "ease_out": DRAWERS_FOLDER + "drawer_math.gd",
+    "_let_go": DRAWERS_FOLDER + "class_drawer.gd",
+    "_augment_of": DRAWERS_FOLDER + "class_drawer.gd",
+}
 # The one monster script that holds the helpers every monster's script shares, and the names a
 # script gave its own copy of one.
 MONSTER_BASE = MONSTER_SCRIPTS + "/monster_moves.gd"
@@ -459,18 +470,20 @@ def reaches_test_base(script: str, texts: dict[str, str], class_names: dict[str,
 
 
 def rule_problems(root: Path = ROOT) -> list[str]:
-    """Five rules about what a script's text may say, on the scripts git tracks under [root];
+    """Six rules about what a script's text may say, on the scripts git tracks under [root];
     each problem names its file and line, and what to do instead.
 
     Under game/ only KEY_GUARD reads a key event's echo (`.echo` or `is_echo(`). In LABEL_CODE
     only LABEL_SETTER overrides a label's font colour. A script under TEST_FOLDERS extends
     TEST_BASE_CLASS, itself or through its bases. Under DRAWERS_FOLDER only LANDING_BOOK
-    declares one of LANDING_FUNCTIONS. Under MONSTER_SCRIPTS only MONSTER_BASE declares one of
+    declares one of LANDING_FUNCTIONS, and each of DRAWER_HELPERS is declared only in the script
+    it names. Under MONSTER_SCRIPTS only MONSTER_BASE declares one of
     MONSTER_HELPERS. Comments are not read.
     """
     echo = re.compile(r"\.echo\b|\bis_echo\(")
     landing_function = re.compile(r"^(?:static\s+)?func\s+(%s)\b" % "|".join(LANDING_FUNCTIONS))
     monster_helper = re.compile(r"^(?:static\s+)?func\s+(%s)\(" % "|".join(MONSTER_HELPERS))
+    drawer_helper = re.compile(r"^(?:static\s+)?func\s+(%s)\(" % "|".join(DRAWER_HELPERS))
     font_colour = re.compile(r'add_theme_color_override\(\s*&?"font_color"')
     texts = {
         script: (root / script).read_text(encoding="utf-8")
@@ -507,6 +520,15 @@ def rule_problems(root: Path = ROOT) -> list[str]:
                     problems.append(
                         f"{script}:{number}: declares {found.group(1)}, the landings' own;"
                         " hold a LandingBook and let it keep them"
+                    )
+        if script.startswith(DRAWERS_FOLDER):
+            for number, line in enumerate(code, 1):
+                found = drawer_helper.match(line)
+                if found and DRAWER_HELPERS[found.group(1)] != script:
+                    home = DRAWER_HELPERS[found.group(1)]
+                    problems.append(
+                        f"{script}:{number}: declares {found.group(1)} again; call the one in"
+                        f" {home}, or name a function that differs for what it does"
                     )
         if script.startswith(MONSTER_SCRIPTS + "/") and script != MONSTER_BASE:
             for number, line in enumerate(code, 1):

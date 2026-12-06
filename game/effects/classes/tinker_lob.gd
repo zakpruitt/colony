@@ -120,7 +120,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 		var floor_act: ClassDrawer.Act = drawer.begin(&"wire", event, INF)
 		floor_act.at = Vector2(target.position.x, drawer.floor_row())
 		floor_act.reach = maxf(wire.radius, NEAR_TILE) * World.TILE
-		floor_act.end_tick = TinkerLook.last_landing(wire, event.tick) + PAST_LAST
+		floor_act.end_tick = DrawerEffects.last_landing(wire, event.tick) + PAST_LAST
 		var sparks := Wire.new()
 		for i: int in WIRE_SPARKS:
 			var share: float = (i + 0.5) / WIRE_SPARKS * 2.0 - 1.0

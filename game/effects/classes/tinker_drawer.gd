@@ -44,15 +44,9 @@ const SHOWER_LIFE: Vector2 = Vector2(0.3, 0.8)
 var ended_on: int = -1
 ## Each ability's look, by its id.
 var _looks: Dictionary[StringName, TinkerLook] = {}
-## The augment (or, for one of its own, the ability) of each of the four abilities' effects.
-var _later: Dictionary[AbilityEffect, StringName] = {}
 ## Each fighter's picture height, read once a fight; where its middle last was while it stood.
 var _heights: Dictionary[int, float] = {}
 var _middles: Dictionary[int, Vector2] = {}
-## What each act's look worked out once as it began, by act.
-var _shapes: Dictionary[Act, RefCounted] = {}
-## The acts whose shapes are let go, gathered in a list kept for it.
-var _gone: Array[Act] = []
 ## The later landings heard and whom they reached; made as the drawer is set up.
 var _book: LandingBook
 ## Hands a settled landing to its look, made once.
@@ -72,15 +66,8 @@ func setup(stage: World) -> void:
 	_book = LandingBook.new(stage, class_id(), REACH_SLACK, WHOLE_SIDE)
 	if not stage.sim_event.is_connected(_on_sim_event):
 		stage.sim_event.connect(_on_sim_event)
-	for ability_id: StringName in abilities():
-		var ability: AbilityDef = Content.ability(ability_id)
-		if ability == null:
-			continue
-		for own: AbilityEffect in ability.effects:
-			_later[own] = ability_id
-		for augment: AugmentDef in ability.augments:
-			for added: AbilityEffect in augment.adds:
-				_later[added] = augment.id
+	# Filled here rather than on the first landing, so a landing reads the table with no call.
+	_fill_later()
 
 
 func class_id() -> StringName:
@@ -299,15 +286,3 @@ func _on_sim_event(event: SimEvent) -> void:
 func _hand_on(landing: SimEvent, effect: AbilityEffect) -> void:
 	var augment: StringName = _later.get(effect, &"")
 	_looks[landing.ability_id].landed(landing, effect, augment, _book.reached_id(0))
-
-
-## Lets go of the shapes of acts that have ended.
-func _let_go() -> void:
-	if _shapes.is_empty():
-		return
-	_gone.clear()
-	for act: Act in _shapes:
-		if not _acts.has(act):
-			_gone.append(act)
-	for act: Act in _gone:
-		_shapes.erase(act)

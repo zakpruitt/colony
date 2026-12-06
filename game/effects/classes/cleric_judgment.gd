@@ -214,7 +214,7 @@ func halo_height(act: ClassDrawer.Act) -> float:
 
 ## The rings' radius as Judgment is held: Wider Light's radius, or [constant RING].
 func _ring_radius(ability: AbilityDef) -> float:
-	var wider: AbilityEffect = ClericLook.added_by(ability, &"wider_light")
+	var wider: AbilityEffect = DrawerEffects.added_by(ability, &"wider_light")
 	if wider == null:
 		return RING
 	return maxf(RING, wider.radius * World.TILE)
@@ -237,7 +237,7 @@ func _draw_judge(act: ClassDrawer.Act) -> void:
 	var light: Light = drawer.shape_of(act) as Light
 	if light == null:
 		return
-	var open: float = ClericLook.ease_out(act.age / maxf(light.windup * OPENING, 0.01))
+	var open: float = DrawerMath.ease_out(act.age / maxf(light.windup * OPENING, 0.01))
 	_draw_rings(act.at, light.reach * open, act.age)
 	var stub: int = roundi(light.reach * open)
 	var row: int = roundi(act.at.y)
@@ -277,7 +277,7 @@ func _draw_column(act: ClassDrawer.Act) -> void:
 		if since < 0.0 or since >= RISE_LIFE:
 			continue
 		var share: float = since / RISE_LIFE
-		var y: float = act.at.y - 4.0 - roundf(RISE_HIGH * ClericLook.ease_out(share))
+		var y: float = act.at.y - 4.0 - roundf(RISE_HIGH * DrawerMath.ease_out(share))
 		var wide: float = (light.reach * 0.7 - 4.0 * share) * (1.0 if k == 0 else 0.8)
 		var colour: Color = tone().colour if share < 0.6 else tone().dim
 		drawer.ring(Vector2(act.at.x, y), Vector2(maxf(wide, 1.0), 1.5), colour)

@@ -87,8 +87,10 @@ class Look:
 	var kinds := PackedByteArray()
 
 
-## The augments of the Knight's abilities, by the effect they add.
-var _later: Dictionary[AbilityEffect, StringName] = {}
+## The augments of the Knight's abilities, by the effect they add. Its own table, not
+## [member ClassDrawer._later]: an ability's own effect is &"" here, which the Knight's looks
+## and [KnightWhirl] read as "no augment", where the shared table answers the ability's id.
+var _added: Dictionary[AbilityEffect, StringName] = {}
 var _skyfall: KnightSkyfall
 var _guard: KnightGuard
 var _whirl: KnightWhirl
@@ -139,15 +141,15 @@ func abilities() -> Array[StringName]:
 
 ## The id of the augment of one of the Knight's abilities that adds [param effect], or &"".
 func augment_of(effect: AbilityEffect) -> StringName:
-	if _later.is_empty():
+	if _added.is_empty():
 		for ability_id: StringName in abilities():
 			var ability: AbilityDef = Content.ability(ability_id)
 			if ability == null:
 				continue
 			for augment: AugmentDef in ability.augments:
 				for added: AbilityEffect in augment.adds:
-					_later[added] = augment.id
-	return _later.get(effect, &"")
+					_added[added] = augment.id
+	return _added.get(effect, &"")
 
 
 ## 1 if the nearest standing enemy of fighter [param id] is to its right, -1 to its left, and

@@ -118,7 +118,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 		var whirl: ClassDrawer.Act = drawer.begin(&"whirl", event, INF)
 		whirl.at = Vector2(whirl.at.x, drawer.floor_row())
 		whirl.reach = maxf(patch.radius, NEAR_TILE) * World.TILE
-		whirl.end_tick = RangerLook.last_landing(patch, event.tick) + RangerLook.PAST_LAST
+		whirl.end_tick = DrawerEffects.last_landing(patch, event.tick) + RangerLook.PAST_LAST
 		drawer.keep(whirl, _whirl(whirl))
 
 

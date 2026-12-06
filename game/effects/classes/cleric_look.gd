@@ -92,58 +92,6 @@ func tone() -> DeepglowTone:
 	return drawer.tone()
 
 
-## Lets [param act] play out to its age [param done] rather than wait on the fight; with nothing
-## left to play, it ends with the fight.
-static func play_out(act: ClassDrawer.Act, done: float) -> void:
-	if act.age < done:
-		act.end_tick = -1
-		act.life = done
-	else:
-		act.end_tick = 0
-
-
-## The tick of the last landing of [param effect], laid at tick [param from].
-static func last_landing(effect: AbilityEffect, from: int) -> int:
-	var wait: int = Combatant.seconds_to_ticks(effect.delay)
-	var every: int = Combatant.seconds_to_ticks(effect.every)
-	return from + wait + (maxi(effect.repeats, 1) - 1) * every
-
-
-## The effect [param augment_id] adds as [param ability] (as its user holds it) has it, or null
-## when it is not held.
-static func added_by(ability: AbilityDef, augment_id: StringName) -> AbilityEffect:
-	var plain: AbilityDef = Content.ability(ability.id)
-	if plain == null:
-		return null
-	var index: int = plain.effects.size()
-	for augment: AugmentDef in plain.augments:
-		var held: bool = not augment.adds.is_empty() and index < ability.effects.size()
-		held = held and _same(augment.adds[0], ability.effects[index])
-		if augment.id == augment_id:
-			return ability.effects[index] if held else null
-		if held:
-			index += augment.adds.size()
-	return null
-
-
-## The ability's own effect that comes later and does [param does], as held, or null.
-static func own_later(ability: AbilityDef, does: AbilityEffect.Does) -> AbilityEffect:
-	var plain: AbilityDef = Content.ability(ability.id)
-	if plain == null:
-		return null
-	for i: int in mini(plain.effects.size(), ability.effects.size()):
-		var effect: AbilityEffect = ability.effects[i]
-		if effect.does == does and effect.comes_later():
-			return effect
-	return null
-
-
-## Eases [param share] (0 to 1) out.
-static func ease_out(share: float) -> float:
-	var left: float = 1.0 - clampf(share, 0.0, 1.0)
-	return 1.0 - left * left
-
-
 ## Where a ring passing down over fighter [param id] is, [param since] seconds into its pass:
 ## from over its head to its feet; NAN across before or after it.
 func ring_down_at(id: int, since: float) -> Vector2:
@@ -170,7 +118,9 @@ func ring_up(id: int, since: float) -> void:
 	if since < 0.0 or since >= UP_LIFE or not drawer.standing(id):
 		return
 	var share: float = since / UP_LIFE
-	var at: Vector2 = drawer.head_of(id) - Vector2(0.0, 2.0 + roundf(UP_RISE * ease_out(share)))
+	var at: Vector2 = (
+		drawer.head_of(id) - Vector2(0.0, 2.0 + roundf(UP_RISE * DrawerMath.ease_out(share)))
+	)
 	var colour: Color = tone().hot if share < 0.3 else tone().colour
 	drawer.ring(at, UP_RING if share < 0.7 else UP_RING * 0.6, colour)
 
@@ -195,17 +145,3 @@ func column(bottom: Vector2, top: float, half: int) -> void:
 	if half >= 4:
 		drawer.px_rect(Rect2i(x - 1, y0, 3, tall), tone().hot)
 	drawer.px_rect(Rect2i(x, y0, 1, tall), Color.WHITE)
-
-
-## The effects an augmented ability holds may be copies (a widened radius): the same effect is
-## one with the same delay, repeats, does and status.
-static func _same(a: AbilityEffect, b: AbilityEffect) -> bool:
-	if a == b:
-		return true
-	return (
-		a.delay == b.delay
-		and a.repeats == b.repeats
-		and a.does == b.does
-		and a.status == b.status
-		and a.lands == b.lands
-	)

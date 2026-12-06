@@ -114,7 +114,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 		var briar: ClassDrawer.Act = drawer.begin(&"briar", event, INF)
 		briar.at = held.at
 		briar.reach = maxf(patch.radius, 0.5) * World.TILE
-		briar.end_tick = RangerLook.last_landing(patch, event.tick) + RangerLook.PAST_LAST
+		briar.end_tick = DrawerEffects.last_landing(patch, event.tick) + RangerLook.PAST_LAST
 		drawer.keep(briar, _briars(briar))
 
 

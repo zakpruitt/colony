@@ -79,8 +79,8 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	staff.last_tick = event.tick
 	for effect: AbilityEffect in ability.effects:
 		if effect.comes_later() and effect.lands == AbilityEffect.Lands.TARGET:
-			staff.last_tick = maxi(staff.last_tick, BardLook.last_landing(effect, event.tick))
-	var catchy: AbilityEffect = BardLook.added_by(ability, &"catchy")
+			staff.last_tick = maxi(staff.last_tick, DrawerEffects.last_landing(effect, event.tick))
+	var catchy: AbilityEffect = DrawerEffects.added_by(ability, &"catchy")
 	staff.ring_half = RING_HALF
 	if catchy != null:
 		staff.ring_half = maxf(RING_HALF, catchy.radius * World.TILE)
@@ -148,7 +148,7 @@ func ending(act: ClassDrawer.Act) -> void:
 		done = maxf(done, staff.pulled + PULL)
 	for i: int in staff.rings:
 		done = maxf(done, staff.ring_since[i] + RING_LIFE)
-	BardLook.play_out(act, done)
+	DrawerMath.play_out(act, done)
 
 
 func draw(act: ClassDrawer.Act) -> void:
@@ -161,7 +161,7 @@ func draw(act: ClassDrawer.Act) -> void:
 		var since: float = act.age - staff.ring_since[i]
 		if since >= 0.0 and since < RING_LIFE:
 			var share: float = since / RING_LIFE
-			var wide: float = roundf(lerpf(6.0, staff.ring_half, BardLook.ease_out(share)))
+			var wide: float = roundf(lerpf(6.0, staff.ring_half, DrawerMath.ease_out(share)))
 			var colour: Color = tone().hot if share < 0.25 else tone().colour
 			var row: float = drawer.floor_row() - 2.0
 			ring(Vector2(staff.to.x, row), Vector2(wide, maxf(roundf(wide * 0.25), 1.0)), colour)
@@ -171,7 +171,7 @@ func draw(act: ClassDrawer.Act) -> void:
 ## How far the staff reaches from the Bard at [param age], as a share of the way (0 to 1), and
 ## from where it is pulled back: Vector2(back, front).
 func reach(staff: Staff, age: float) -> Vector2:
-	var front: float = BardLook.ease_out(age / GROW)
+	var front: float = DrawerMath.ease_out(age / GROW)
 	var back: float = 0.0
 	if age >= staff.pulled:
 		back = clampf((age - staff.pulled) / PULL, 0.0, 1.0)

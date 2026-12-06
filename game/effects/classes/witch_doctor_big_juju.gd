@@ -84,13 +84,11 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	shape.x = drawer.world().character(event.target_id).position.x
 	var own: AbilityEffect = ability.effects[0]
 	shape.due = own.delay
-	shape.due_tick = WitchDoctorLook.last_landing(own, event.tick)
+	shape.due_tick = DrawerEffects.last_landing(own, event.tick)
 	shape.last_tick = shape.due_tick
 	for effect: AbilityEffect in ability.effects:
 		if effect.comes_later():
-			shape.last_tick = maxi(
-				shape.last_tick, WitchDoctorLook.last_landing(effect, event.tick)
-			)
+			shape.last_tick = maxi(shape.last_tick, DrawerEffects.last_landing(effect, event.tick))
 	var act: ClassDrawer.Act = drawer.begin(&"skull", event, INF)
 	act.end_tick = shape.last_tick + WitchDoctorLook.PAST_LAST
 	drawer.keep(act, shape)
@@ -154,7 +152,7 @@ func ending(act: ClassDrawer.Act) -> void:
 		shape.cut = act.age
 	var done: float = maxf(shape.bite_since + maxf(GONE, WAVE_LIFE), shape.fade_since + GONE)
 	done = maxf(done, shape.shock_since + WAVE_LIFE)
-	WitchDoctorLook.play_out(act, done)
+	DrawerMath.play_out(act, done)
 
 
 func draw(act: ClassDrawer.Act) -> void:
@@ -188,7 +186,7 @@ func skull_top(shape: Skull, age: float) -> float:
 ## How far its jaw is open at [param age] (0 shut, 1 open): opening as the landing comes near,
 ## shutting as it bites.
 static func jaw_open(shape: Skull, age: float) -> float:
-	var open: float = WitchDoctorLook.ease_out(
+	var open: float = DrawerMath.ease_out(
 		WitchDoctorLook.share_of(age, shape.due - OPENS, shape.due - OPEN)
 	)
 	if shape.bite_since != -INF:

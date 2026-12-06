@@ -90,8 +90,8 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	act.at = Vector2(aimed.position.x, drawer.floor_row())
 	var comets := Comets.new()
 	comets.down = Vector2(FALL_ACROSS * act.facing, FALL_DOWN).normalized()
-	var own: AbilityEffect = MageLook.own_later(ability, AbilityEffect.Does.DAMAGE)
-	var fourth: AbilityEffect = MageLook.added_by(ability, &"fourth_comet")
+	var own: AbilityEffect = DrawerEffects.own_later(ability, AbilityEffect.Does.DAMAGE)
+	var fourth: AbilityEffect = DrawerEffects.added_by(ability, &"fourth_comet")
 	var last: int = event.tick
 	for effect: AbilityEffect in [own, fourth]:
 		if effect == null:
@@ -104,9 +104,11 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 		last = maxi(last, comets.ticks[comets.ticks.size() - 1])
 	act.end_tick = last + PAST_LAST
 	for augment: StringName in [&"craters", &"smoulder"]:
-		var patch: AbilityEffect = MageLook.added_by(ability, augment)
+		var patch: AbilityEffect = DrawerEffects.added_by(ability, augment)
 		if patch != null:
-			comets.patch_tick = maxi(comets.patch_tick, MageLook.last_landing(patch, event.tick))
+			comets.patch_tick = maxi(
+				comets.patch_tick, DrawerEffects.last_landing(patch, event.tick)
+			)
 	drawer.keep(act, comets)
 
 
@@ -179,7 +181,7 @@ func ending(act: ClassDrawer.Act) -> void:
 		elif act.age >= comets.due[i] - FALL:
 			done = maxf(done, comets.due[i])
 	comets.over = act.age
-	MageLook.play_out(act, done)
+	DrawerMath.play_out(act, done)
 
 
 func draw(act: ClassDrawer.Act) -> void:
@@ -283,7 +285,7 @@ func _flames(crater: Crater, event: SimEvent, effect: AbilityEffect) -> void:
 ## The wave [param share] of its life along the floor from [param x] out to [param reach]: a hot
 ## band at its front, the class colour at its tips.
 func _draw_wave(x: float, floor_y: float, reach: float, share: float) -> void:
-	var front: float = reach * MageLook.ease_out(share)
+	var front: float = reach * DrawerMath.ease_out(share)
 	var band: float = WAVE_BAND * (1.0 - share) + 2.0
 	var row: int = roundi(floor_y) - 1
 	var outer: int = roundi(front)

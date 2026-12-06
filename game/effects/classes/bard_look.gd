@@ -206,7 +206,7 @@ func halo(centre: Vector2, since: float) -> void:
 	if since < 0.0 or since >= HALO_LIFE:
 		return
 	var share: float = since / HALO_LIFE
-	var wide: float = roundf(lerpf(HALO_FROM, HALO_MOST, ease_out(share)))
+	var wide: float = roundf(lerpf(HALO_FROM, HALO_MOST, DrawerMath.ease_out(share)))
 	var colour: Color = tone().hot if share < 0.25 else tone().colour
 	ring(centre, Vector2(wide, maxf(roundf(wide * 0.5), 1.0)), colour, share >= 0.6)
 
@@ -218,7 +218,7 @@ func floor_wave(x: float, since: float, life: float, half: float) -> void:
 	if since < 0.0 or since >= life:
 		return
 	var share: float = since / life
-	var reach: int = roundi(half * ease_out(share))
+	var reach: int = roundi(half * DrawerMath.ease_out(share))
 	var band: int = maxi(roundi(half * 0.3 * (1.0 - share)), 1) + 1
 	var row: int = roundi(drawer.floor_row()) - 1
 	var mid: int = roundi(x)
@@ -237,60 +237,6 @@ func _run(y: int, x: int, a: int, b: int, facing: float, colour: Color) -> void:
 	drawer.px_rect(Rect2i(low, y, b - a + 1, 1), colour)
 
 
-## Lets [param act] play out to its age [param done] rather than wait on the fight; with nothing
-## left to play, it ends with the fight.
-static func play_out(act: ClassDrawer.Act, done: float) -> void:
-	if act.age < done:
-		act.end_tick = -1
-		act.life = done
-	else:
-		act.end_tick = 0
-
-
 ## Seconds from the use to the last landing of [param effect].
 static func last_after(effect: AbilityEffect) -> float:
 	return effect.delay + (maxi(effect.repeats, 1) - 1) * effect.every
-
-
-## The tick of the last landing of [param effect], used at tick [param from].
-static func last_landing(effect: AbilityEffect, from: int) -> int:
-	var wait: int = Combatant.seconds_to_ticks(effect.delay)
-	var every: int = Combatant.seconds_to_ticks(effect.every)
-	return from + wait + (maxi(effect.repeats, 1) - 1) * every
-
-
-## The effect [param augment_id] adds as [param ability] (as its user holds it) has it, or null
-## when it is not held.
-static func added_by(ability: AbilityDef, augment_id: StringName) -> AbilityEffect:
-	var plain: AbilityDef = Content.ability(ability.id)
-	if plain == null:
-		return null
-	var index: int = plain.effects.size()
-	for augment: AugmentDef in plain.augments:
-		var held: bool = not augment.adds.is_empty() and index < ability.effects.size()
-		held = held and _same(augment.adds[0], ability.effects[index])
-		if augment.id == augment_id:
-			return ability.effects[index] if held else null
-		if held:
-			index += augment.adds.size()
-	return null
-
-
-## Eases [param share] (0 to 1) out.
-static func ease_out(share: float) -> float:
-	var left: float = 1.0 - clampf(share, 0.0, 1.0)
-	return 1.0 - left * left
-
-
-## The effects an augmented ability holds may be copies (a widened radius): the same effect is
-## one with the same delay, repeats, does, status and landing.
-static func _same(a: AbilityEffect, b: AbilityEffect) -> bool:
-	if a == b:
-		return true
-	return (
-		a.delay == b.delay
-		and a.repeats == b.repeats
-		and a.does == b.does
-		and a.status == b.status
-		and a.lands == b.lands
-	)

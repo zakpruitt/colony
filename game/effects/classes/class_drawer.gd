@@ -78,6 +78,14 @@ var _spark_floor := PackedFloat32Array()
 ## The pixels of each crescent shape drawn, by its measures, worked out once: offsets from the
 ## centre, and each pixel's share along the sweep (x) and across the band (y).
 var _crescents: Dictionary[Vector4, Array] = {}
+## The augment (or, for one of its own, the ability) of each of the class's abilities' effects,
+## filled by [method _fill_later]: for the class's code, through [method _augment_of].
+var _later: Dictionary[AbilityEffect, StringName] = {}
+## What each act's look worked out once as it began, by act: the class's code keeps and reads
+## it, and [method _let_go] lets go of an ended act's.
+var _shapes: Dictionary[Act, RefCounted] = {}
+## The acts whose shapes are let go, gathered in a list kept for it.
+var _gone: Array[Act] = []
 
 
 ## Call once: the drawer stands beside [param world]'s effects layer from then on.
@@ -177,6 +185,39 @@ func begin(look: StringName, event: SimEvent, life: float) -> Act:
 		_winding[act.source] = winding
 	_redraw()
 	return act
+
+
+## The id of the augment of one of the class's abilities that adds [param effect], the ability's
+## own id for one of its own, or &"" for any other; the table is filled on the first ask.
+func _augment_of(effect: AbilityEffect) -> StringName:
+	if _later.is_empty():
+		_fill_later()
+	return _later.get(effect, &"")
+
+
+## Fills [member _later] from the abilities [method abilities] names, as Content has them.
+func _fill_later() -> void:
+	for ability_id: StringName in abilities():
+		var ability: AbilityDef = Content.ability(ability_id)
+		if ability == null:
+			continue
+		for own: AbilityEffect in ability.effects:
+			_later[own] = ability_id
+		for augment: AugmentDef in ability.augments:
+			for added: AbilityEffect in augment.adds:
+				_later[added] = augment.id
+
+
+## Lets go of the shapes of acts that have ended.
+func _let_go() -> void:
+	if _shapes.is_empty():
+		return
+	_gone.clear()
+	for act: Act in _shapes:
+		if not _acts.has(act):
+			_gone.append(act)
+	for act: Act in _gone:
+		_shapes.erase(act)
 
 
 ## Sends a spark from [param at] at [param velocity] (pixels a second) in [param colour] for

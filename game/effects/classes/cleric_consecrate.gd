@@ -71,7 +71,7 @@ const PYRE_TALL: float = FLAME_TALL * 2.0
 
 func used(event: SimEvent, ability: AbilityDef) -> void:
 	var aimed: CharacterSprite = drawer.world().character(event.target_id)
-	var own: AbilityEffect = ClericLook.own_later(ability, AbilityEffect.Does.DAMAGE)
+	var own: AbilityEffect = DrawerEffects.own_later(ability, AbilityEffect.Does.DAMAGE)
 	if aimed == null or own == null:
 		return
 	var act: ClassDrawer.Act = drawer.begin(&"strip", event, INF)
@@ -80,11 +80,11 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	act.reach = own.radius * World.TILE
 	var strip := Strip.new()
 	strip.struck_x.resize(ClericLook.MOST)
-	strip.last_tick = ClericLook.last_landing(own, event.tick)
+	strip.last_tick = DrawerEffects.last_landing(own, event.tick)
 	for augment: StringName in KEEPING:
-		var more: AbilityEffect = ClericLook.added_by(ability, augment)
+		var more: AbilityEffect = DrawerEffects.added_by(ability, augment)
 		if more != null:
-			strip.last_tick = maxi(strip.last_tick, ClericLook.last_landing(more, event.tick))
+			strip.last_tick = maxi(strip.last_tick, DrawerEffects.last_landing(more, event.tick))
 	act.end_tick = strip.last_tick + PAST_LAST
 	drawer.keep(act, strip)
 	_cut(act, strip)
@@ -137,7 +137,7 @@ func ending(act: ClassDrawer.Act) -> void:
 	var strip: Strip = drawer.shape_of(act) as Strip
 	if act.look != &"strip" or strip == null:
 		return
-	ClericLook.play_out(act, maxf(strip.flared + FLAME_LIFE, strip.pyre + PYRE_LIFE))
+	DrawerMath.play_out(act, maxf(strip.flared + FLAME_LIFE, strip.pyre + PYRE_LIFE))
 
 
 ## Blessed Floor and Sanctified: a ring rising over each ally reached as the use came.
@@ -187,7 +187,7 @@ func draw(act: ClassDrawer.Act) -> void:
 	if strip == null:
 		return
 	_draw_plant(act)
-	var open: float = ClericLook.ease_out(act.age / OPENING)
+	var open: float = DrawerMath.ease_out(act.age / OPENING)
 	var left: int = roundi(strip.left * open)
 	var right: int = roundi(strip.right * open)
 	var x: int = roundi(act.at.x)
