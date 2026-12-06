@@ -118,6 +118,8 @@ var _hud: Hud
 ## The hero, as last refreshed.
 var _hero: Hero
 var _class_id: StringName
+## The name of the frame's colour: its class's, or bone for a class with no figure and so none.
+var _tint: StringName = UiColours.BONE
 var _icon_part: StringName = &""
 var _dead: bool = false
 var _flash: float = 0.0
@@ -142,6 +144,7 @@ func _init(hero: Hero, hud: Hud) -> void:
 	_hero = hero
 	_hud = hud
 	_class_id = hero.def().look()
+	_tint = _tint_of(_class_id)
 	name = "Frame%d" % hero.id
 	size = SIZE
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -155,7 +158,7 @@ func _init(hero: Hero, hud: Hud) -> void:
 	icon.position = ICON_BOX.position + (ICON_BOX.size - ICON_SIZE) / 2.0
 	icon.size = ICON_SIZE
 	add_child(icon)
-	name_label = UiText.label(hero.def().display_name, _class_id, true)
+	name_label = UiText.label(hero.def().display_name, _tint, true)
 	name_label.name = "Name"
 	name_label.position = Vector2(HEALTH_BAR.position.x, TEXT_Y)
 	add_child(name_label)
@@ -183,6 +186,7 @@ func show_hero(hero: Hero) -> void:
 	hero_id = hero.id
 	_hero = hero
 	_class_id = hero.def().look()
+	_tint = _tint_of(_class_id)
 	fighter = null
 	WindowText.set_text(name_label, hero.def().display_name)
 	_skills_seen = hero.microskills().size()
@@ -281,7 +285,7 @@ func _show_words(hero: Hero, points: Vector2i, level_colour: StringName) -> void
 	WindowText.set_text(health_label, "" if _dead else number)
 	_lay_out()
 	WindowText.set_colour(level_label, level_colour)
-	WindowText.set_colour(name_label, UiColours.FAINT if _dead else _class_id)
+	WindowText.set_colour(name_label, UiColours.FAINT if _dead else _tint)
 
 
 ## The bars show the hero's health and XP at once, and a flash or pulse ends: after a stall, when
@@ -370,8 +374,8 @@ func health_color() -> Color:
 	if _dead:
 		return UiColours.colour(UiColours.FAINT)
 	if is_low():
-		return FramePiece.blinking(_class_id, UiColours.MID)
-	return UiColours.colour(_class_id)
+		return FramePiece.blinking(_tint, UiColours.MID)
+	return UiColours.colour(_tint)
 
 
 ## The XP bar's fraction as drawn this frame.
@@ -452,7 +456,7 @@ func edge_colour() -> Color:
 	if _dead:
 		return UiColours.colour(UiColours.FAINT)
 	if marked:
-		return UiColours.colour(_class_id)
+		return UiColours.colour(_tint)
 	return UiColours.colour(UiColours.EDGE)
 
 
@@ -467,7 +471,7 @@ func box_colour(border: bool = false) -> Color:
 	if border:
 		if _dead:
 			return UiColours.colour(UiColours.EDGE)
-		return UiColours.over(_class_id, BOX_EDGE_SHARE, UiColours.EDGE)
+		return UiColours.over(_tint, BOX_EDGE_SHARE, UiColours.EDGE)
 	if _flash > 0.0:
 		return UiColours.over(UiColours.WHITE, FLASH_SHARE, UiColours.MID)
 	return UiColours.colour(UiColours.MID)
@@ -515,3 +519,11 @@ func _bar_fraction() -> float:
 
 static func _health_fraction(hero: Hero) -> float:
 	return clampf(float(hero.health) / float(maxi(hero.max_health(), 1)), 0.0, 1.0)
+
+
+## The UI colour a hero looking like [param look] has: only a class with a sheet has a colour
+## of its own in the Deepglow list.
+static func _tint_of(look: StringName) -> StringName:
+	if ResourceLoader.exists("%s/%s.png" % [CharacterSprite.HEROES_DIR, look]):
+		return look
+	return UiColours.BONE

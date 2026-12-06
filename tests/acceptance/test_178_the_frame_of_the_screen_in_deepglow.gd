@@ -539,7 +539,10 @@ func test_r7_the_boss_bar() -> void:
 	assert_eq(bar.bar_colour(), _c(&"white"), "white")
 	bar.advance(BossBarView.FLASH_SECONDS + 0.01)
 	assert_eq(bar.bar_colour(), UiColours.of_area(here).colour, "then its light again")
-	# Drawn again only as its bands slide.
+	# Drawn again only as its bands slide. The test moves the bars' clock itself: the layer's
+	# own frames would step it under a slow run.
+	main.ui.set_process(false)
+	main.hud.set_process(false)
 	bar.catch_up()
 	_to_step(4)
 	bar.advance(0.0)
