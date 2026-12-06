@@ -108,6 +108,11 @@ Look for these when you play. Each can be changed with a small spec.
   runes (the mock-up's seal has six); door, tripwire, the wanderer's other looks and the dressing are
   the lane's design.
 - **A monster's hop** is still read from a part named `head` until spec 170 lands.
+- **Cave things (166):** the lane designed all 22 ambience sheets in Deepglow, for Zak to rework
+  (`assets/sprites/ambience/`): bedroll, bones, buried, campfire, chest, coins, column, crate,
+  critters, crypt, crystal, eyes, mushroom, nest, puddle, roots, sparkle, stalactite, stalagmite,
+  torch, urn, web. Each keeps its master-palette shape, its outline taken off and its colours moved
+  to the rule in `docs/style-bible.md` ("Sheets", under "Light and decoration").
 
 - **Abilities:** 5 augments an ability, 23 nodes a class, full at 24. The beast, turret and drone
   are drawn, not fighters. Abilities do not move a hero's body (Sunburst does not lift the Cleric,

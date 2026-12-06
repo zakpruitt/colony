@@ -177,7 +177,7 @@ all four sheets, and a new stratum is the same grid with a new area's colours.
 ## Light and decoration
 
 Underground is dark, and light comes from torches, the campfire, gold and glowing things (spec 012,
-`game/ambience/`). Every sprite is still drawn in the palette; the light is applied over it on screen.
+`game/ambience/`). The light is applied over the sprites on screen.
 
 - **Light thins out into the dark, in fine dither.** A lamp's pool has no ring and no rim: its strength falls
   from full at its centre to nothing at its reach along a smooth curve (`a * a * (3 - 2a)`, `a` the share of
@@ -201,27 +201,42 @@ Underground is dark, and light comes from torches, the campfire, gold and glowin
 - **Mood by area.** The dark is the same in every area and has no hue of its own: the ambient light is
   0.34, 0.34, 0.37 on stage 1 (`AmbienceMood.AMBIENT`), each later stage keeping 2% less of it down to
   80%. A torch's pool at full strength is the area's light (`Deepglow.of_area(id).colour`) and the glow
-  near a flame its first glow colour (`Deepglow.flora(id)[0]`); the campfire's and a room prop's light lean
-  from it toward `orange` by 0.3. The un-zoned view takes the same four moods by stratum
-  (`AmbienceMood.AREA_OF_BAND`).
+  near a flame its first glow colour (`Deepglow.flora(id)[0]`); the campfire's light leans from it toward
+  `ember` by 0.3, a vault's gleam is `gold` and a glowing prop's light its flora colour. The un-zoned view
+  takes the same four moods by stratum (`AmbienceMood.AREA_OF_BAND`).
 
   | Stratum | Area | Torchlight | Glow | Flames |
   |---|---|---|---|---|
-  | `loam` | Mossy Hollow | `mossy_hollow_light` | `mossy_hollow_flora` | orange |
-  | `clay` | The Claypits | `claypits_light` | `claypits_flora` | orange |
-  | `stone` | The Old Crypt | `old_crypt_light` | `old_crypt_flora` | orange |
-  | `deep` | Ember Deep | `ember_deep_light` | `ember_deep_flora` | teal (`teal_` frames) |
+  | `loam` | Mossy Hollow | `mossy_hollow_light` | `mossy_hollow_flora` | the area's light |
+  | `clay` | The Claypits | `claypits_light` | `claypits_flora` | the area's light |
+  | `stone` | The Old Crypt | `old_crypt_light` | `old_crypt_flora` | the area's light |
+  | `deep` | Ember Deep | `ember_deep_light` | `ember_deep_flora` | the area's light (`teal_` frames) |
 
 - **What glows is drawn over the darkness:** flames, embers, glints and glowing mushrooms and crystals. They are
   never dimmed, so keep them small.
-- **Sheets** (`assets/sprites/ambience/`): props are `fx` sheets with a hand-drawn `ink` outline where they
-  stand apart from the wall (the chest is an `item`); webs, stalactites and the puddle are unoutlined, part of
-  the cave. Buried things (`buried.px`, `tile`) are pale against the earth (`sand`, `white`, `steel`) so they
-  read in the dark, and sit near the middle of their tile.
+- **Sheets** (`assets/sprites/ambience/`, spec 166) are Deepglow sheets, `fx` (the chest an `item`, the
+  buried things a `tile`), with no outline. **A cave's thing is a black shape with the area's light on its
+  edge:**
+  - bodies in `fill` and `mid`, or the area's cave colours `<area>_0` to `<area>_3` for what is part of the
+    rock (dripstone, roots, buried things a step lighter than the earth round them);
+  - where the light catches, the area's `_light_dim`, `_light` and `_light_hot`, a pixel wide, on the side
+    toward the room (the top of a floor prop, a root's tip, a stalactite's lit edge);
+  - what glows on its own in the area's `_flora` or `_flora_2` (Ember Deep's caps and crystals);
+  - `gold`, `gold_hot` and `gold_dim` only on gold (the vault's chest and coins, the sparkle);
+  - fire: a torch's flame is the area's light (`_light` body, `_light_hot` core, one `white` pixel at its
+    heart); the START chamber's campfire burns in `ember`, `ember_hot` and `ember_dim`, the one warm thing
+    in a cave; embers are `ember_hot` then `ember`; dust is the area's `_light_dim`, a drip its `_light`;
+  - bones and eggs pale in `_light_dim`, never white; eyes in the dark two pixels each of `_light_hot`;
+    critters black with one pixel of light.
+
+  A sheet used in every area is drawn in Mossy Hollow's names and shown in each area's own by
+  `AmbienceSwap` (the area's light, hot, dim and cave colours `_1` to `_3`, swapped on the level's
+  canvases; the eyes take `PropLight`'s swap). A sheet or part used in one area only (roots, urn, crate,
+  the crypt's pieces, crystals, Ember Deep's caps, each stratum's dripstone, the `teal_` torch frames) is
+  drawn in that area's names. Buried things sit near the middle of their tile.
 - **Torches** hang on the back wall two rows above the floor, one per seven tiles of chamber width, never over
   a shaft. In a room the party has not entered a torch is out: the sheet's `unlit` part (the bracket gone
-  cold, `steel` and `slate` to `dusk`, its head `ink` and `dark_brown`) in place of `bracket`, no flame, no
-  embers and no pool. A torch that catches flares: its pool starts at 0.4 of its size, swells to 1.3 in a
+  cold, `fill` and `mid` with no light on it) in place of `bracket`, no flame, no embers and no pool. A torch that catches flares: its pool starts at 0.4 of its size, swells to 1.3 in a
   tenth of a second and settles in 0.3 (`AmbienceRooms`). **Props** stand on the floor (a puddle sinks two pixels into the crust) or hang from the ceiling (two
   pixels sunk into its ragged edge), never over a shaft, and never suggest a wall or a ledge.
 - **Each chamber kind has a look:** START a campfire between bedrolls; DEN corner webs, a hanging spider,
@@ -231,12 +246,12 @@ Underground is dark, and light comes from torches, the campfire, gold and glowin
   Crypt pillars in even rows, alcoves holding a skull or an unlit candle stub, and corner webs, but no
   dripstone; the Ember Deep crystals singly and in clusters, glowing mushrooms, tall stalagmites and the
   most stalactites. A room holds one decoration to one per two columns, a cache room fewer.
-- **Dripstone** is unoutlined, part of the cave, and comes in a part for each stratum (`loam`, `clay`,
-  `stone`, `deep`), like the earth. Stalagmites are 8, 14 and 22 pixels tall; stalactites three lengths,
+- **Dripstone** is part of the cave, and comes in a part for each stratum (`loam`, `clay`,
+  `stone`, `deep`), like the earth, each in its area's cave colours `_1` and `_2`, its lit edge `_light_dim`. Stalagmites are 8, 14 and 22 pixels tall; stalactites three lengths,
   hanging in groups of two to four under a dip of the ceiling. A column (`column.px`) is a `_top` and a
   `_foot` for each stratum and each gap of 4 or 5 rows, meeting between floor and ceiling; the crypt's
-  pillar (`crypt.px`, outlined in `ink`) is a capital, a drum repeated down to the base, and a base, in
-  dressed stone. Nothing on the floor taller than 12 pixels
+  pillar (`crypt.px`) is a capital, a drum repeated down to the base, and a base, in dark dressed stone
+  with the Old Crypt's dim light down its lit edge. Nothing on the floor taller than 12 pixels
   stands in the middle third of a room 12 columns wide or less, where the fight is, and no new
   decoration gives light.
 - **Quest props** (`assets/sprites/props/`, specs 028 and 164): one prop per quest, each in three looks,
