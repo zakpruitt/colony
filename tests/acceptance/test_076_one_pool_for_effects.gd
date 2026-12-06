@@ -32,6 +32,8 @@ var _levels_told: int = 0
 func _start_main() -> Main:
 	_main = make_main()
 	add_child_autofree(_main)
+	# The Witch Doctor's drawer stands aside, so Big Juju is a spell drawn as it is used (_spell).
+	_main.world.class_drawers.put(TakingNothing.new(&"witch_doctor"))
 	_main.driver.set_process(false)
 	_main.world.set_process(false)
 	_main.effects.set_process(false)
@@ -228,7 +230,7 @@ func _resource(tick: int, monster: int) -> Array[SimEvent]:
 
 func _spell(tick: int, monster: int) -> Array[SimEvent]:
 	var spell := SimEvent.new(SimEvent.Kind.ABILITY_USED, tick, MAGE, monster)
-	spell.ability_id = &"big_juju"  # a kind drawn as it is used
+	spell.ability_id = &"big_juju"  # a kind drawn as it is used, its drawer standing aside
 	return [spell]
 
 

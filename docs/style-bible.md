@@ -629,6 +629,33 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
     raises bars again round the boom at its landing; Groove and Feel the Beat raise a note over each ally.
   - What waits on the fight (the staff, arcs still to leave, racing bars) ends with it; an arc or wave
     under way, a burst, falling bars, a halo and the notes play out.
+- **The Witch Doctor's four** (`WitchDoctorDrawer`, a look each in `witch_doctor_hex_swarm.gd`,
+  `witch_doctor_pinprick.gd`, `witch_doctor_soul_siphon.gd`, `witch_doctor_big_juju.gd`, all made from
+  `WitchDoctorLook`; the sheet's doll, skull and curse mark are `WitchDoctorStamp`s, painted as runs).
+  Violet: spirits, a doll and its pins, a coil of smoke, a great skull, from the head of the skull staff.
+  A stamp forms and dissolves run by run, never translucent.
+  - **Hex Swarm:** through the wind-up six spirits (a hot head, a tail fading to dim) leave the staff one
+    after another, loop over and circle the target, tightening, as a dashed curse ring closes on its feet;
+    at the blow a curse mark (a one-pixel white cross, then the sheet's violet one after 0.13 s), a halo, a
+    small floor wave, motes, and a ring round the feet widening over 0.9 s. Spreading Swarm and Plague mark each fighter beside it they reach;
+    Lingering Hex flares the mark white at its landing; Second Swarm sends three spirits to the enemy it
+    reached, which then wears the mark.
+  - **Pinprick:** a doll rises before the Witch Doctor, bobbing, a dotted line crawling to the target; at
+    each landing a pin flies into the doll and shows on the target at the same angle (shaft violet, point
+    white), the third and Fourth Pin's two pixels wide, with puffs; it dissolves after the last pin.
+    Needle Storm adds four quick pins; Shared Pain pins each fighter beside the target it struck.
+  - **Soul Siphon:** a double coil of smoke grows from the target to the staff in 0.18 s, waving, beads of
+    soul and wisps running up it to a growing disc at the staff; a dot of light on the target at each
+    draw, a mote over each ally mended; after the last landing held (a draw, or Shared Soul's mending)
+    it pulls in to the staff and a halo stands there. Deep Draw keeps it to the sixth draw; Shared Soul and Soul Feast raise a mote over each ally.
+  - **Big Juju:** a great dim skull with lit eyes forms over the target, hovering and smoking, and opens
+    its jaw as the landing nears; when it reaches someone it drops and bites, a wave runs across the
+    radius and motes fly, and it is gone 0.35 s later (a landing that reached no one lets it dissolve with
+    no wave). Bigger Juju widens the wave; Aftershock rolls a second wave where it fell; Skull's Favour
+    raises a mote over each ally.
+  - What waits on the fight (spirits, the doll, the coil, a hovering skull) ends with it, unless the
+    landing that ended it was just handed on: that pin, pull or bite plays out. Marks, rings, halos, waves,
+    pins on fighters and motes play out.
 
 ## UI
 
