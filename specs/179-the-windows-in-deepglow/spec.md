@@ -101,6 +101,9 @@ In `tests/acceptance/test_179_the_windows_in_deepglow.gd`.
 - What any window says, its layout, size, keys, the font.
 - Pictures (`pictures_*`, `hud_icons`, `resource_icons`): they keep their art.
 - The world, `sim/`, `data/`.
+- `TallyWindow.CLASS_BARS` and `OTHER_BAR`: the world's ability names read them
+  (`game/effects/ability_effects.gd`), so they stay, unused by any window, until the palette is
+  removed. A tooltip's kind stays on its own line (`ui_tip.gd` lays it out).
 
 ## Paths
 
@@ -112,6 +115,8 @@ In `tests/acceptance/test_179_the_windows_in_deepglow.gd`.
   `cache_reader.gd` (colours only)
 - `tests/acceptance/test_179_the_windows_in_deepglow.gd`, and its `.uid`
 - Any test that asserts an old colour of a window's content: that assert only
+- `tests/acceptance/test_075_*`'s idle-screen test: an open hero window's body may draw once a
+  step of `UiBar.step()`, as its bars are tubes (R7a)
 - `tests/support/` (a helper a second test already has, moved to its fixture)
 - `tools/dev.py`, `tools/tests/` (the `harness` rule of 177 widened to this spec's `game/` Paths)
 - `docs/style-bible.md`, `docs/wiki/heroes.html`, `docs/wiki/camp.html`, `docs/wiki/levels.html`
