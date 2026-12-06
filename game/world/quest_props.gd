@@ -27,9 +27,9 @@ extends Node2D
 ## A side path's gate is opened by one worker: while the party opens one
 ## ([method SideProps.worked_spot]) it stands beside the gate on the side the party came from,
 ## clear of it ([constant GATE_CLEAR]), and swings at it on the slow repeat, and the bar and the
-## microskill's name show between it and the gate. The heroes the simulation has nearer the gate
-## than the opener wait behind it instead, WAIT_GAP apart and facing the gate, so nobody else
-## stands on a gate being worked.
+## microskill's name show between it and the gate. The other living heroes line up behind it in
+## the party's order, WAIT_GAP apart and facing the gate, so nobody else stands on a gate being
+## worked.
 
 ## A worker struck at its work: a cycle of a quest's pose, or a swing at a gate.
 signal worked(hero_id: int)
@@ -58,7 +58,7 @@ const WORK_GAP: float = 11.0
 ## Pixels between a gate's edge and the middle of the hero opening it.
 const GATE_CLEAR: float = 8.0
 ## Pixels between one hero waiting at a gate and the next.
-const WAIT_GAP: float = 10.0
+const WAIT_GAP: float = 14.0
 ## No gate worked.
 const NO_GATE: Vector2i = Vector2i(0, -1)
 ## Seconds between a gate opener's swings (and of a cycle of a quest's pose), and each swing's
@@ -113,6 +113,17 @@ var _spots: Dictionary[Vector2i, Vector2] = {}
 var _worked_gate: Vector2i = NO_GATE
 var _gate_floor: Vector2 = Vector2.ZERO
 var _gate_half: float = 0.0
+## While a gate is worked: where across each living hero but the opener waits, by id, filled in
+## place; the tick and the gate (as [member _worked_gate]) they were worked out for, and how many
+## times they have been; where across the opener stands, the gate's floor, and the way from the
+## line to the gate (1 right, -1 left).
+var _waits: Dictionary[int, float] = {}
+var _waits_tick: int = -1
+var _waits_gate: Vector2i = NO_GATE
+var _waits_worked: int = 0
+var _opener_at: float = 0.0
+var _gate_y: float = 0.0
+var _waits_way: int = 1
 ## The bar and the name, over the darkness.
 var _overlay: Node2D
 ## Seconds to the gate opener's next swing.
@@ -308,6 +319,7 @@ func clear() -> void:
 	_waiting.clear()
 	_spots.clear()
 	_worked_gate = NO_GATE
+	_waits_gate = NO_GATE
 
 
 ## Gives every chamber of [param built] that holds a quest its prop, and takes away the
@@ -339,41 +351,47 @@ func scan(built: Array[int]) -> void:
 
 
 ## Where hero [param id] is heading this frame: beside the gate for its opener (on the side the
-## party came from, clear of the gate), behind the opener for a living hero the simulation has
-## nearer the gate than the opener ([method _waiting_x]), [param goal] (where the simulation has
-## it) for everyone else. The workers of a quest are [QuestStage]'s.
+## party came from, clear of the gate), in the line behind the opener for every other living hero
+## ([method _work_out_waits]), [param goal] (where the simulation has it) for a fallen one and
+## whenever no gate is worked. The workers of a quest are [QuestStage]'s.
 func goal_for(id: int, goal: Vector2) -> Vector2:
+	if not _work_out_waits():
+		return goal
+	if id == _simulation.expedition.worker_id():
+		return Vector2(_opener_at, _gate_y)
+	if _waits.has(id):
+		return Vector2(_waits[id], _gate_y)
+	return goal
+
+
+## Works out where the opener stands and where across each other living hero waits, once a tick
+## and again when the worked gate changes: the first in the party's order from the front WAIT_GAP
+## behind the opener on the side the party came from, each next WAIT_GAP behind the one before,
+## kept on the floor of the room the side path leaves. False while no gate is worked.
+func _work_out_waits() -> bool:
 	var gate: Vector2 = _gate_worked()
 	if not gate.is_finite():
-		return goal
-	var opener: float = _opener_x(gate.x)
-	if id == _simulation.expedition.worker_id():
-		return Vector2(opener, gate.y)
-	var waits: float = _waiting_x(id, goal, gate.x, opener)
-	return Vector2(waits, gate.y) if is_finite(waits) else goal
-
-
-## Where across hero [param id], which the simulation has at [param goal], waits while the gate at
-## [param gate_x] is opened from [param opener]: WAIT_GAP behind the opener for the first living
-## hero (in the party's order from the front) that the simulation has nearer the gate than the
-## opener, WAIT_GAP behind that one for the next, and so on, kept on the floor of the room the
-## side path leaves. INF for the opener, a fallen hero, or one already further back.
-func _waiting_x(id: int, goal: Vector2, gate_x: float, opener: float) -> float:
+		_waits_gate = NO_GATE
+		return false
 	var run: Expedition = _simulation.expedition
-	var way: int = _world.side_props.worked_side()
-	var short: float = (gate_x - opener) * way
-	if (gate_x - goal.x) * way >= short:
-		return INF
+	var key := Vector2i(run.depth, run.side_path)
+	if key == _waits_gate and _simulation.tick == _waits_tick:
+		return true
+	_waits_gate = key
+	_waits_tick = _simulation.tick
+	_waits_worked += 1
+	_opener_at = _opener_x(gate.x)
+	_gate_y = gate.y
+	_waits_way = _world.side_props.worked_side()
+	_waits.clear()
 	var rank: int = 0
 	for hero: Hero in _simulation.party.heroes:
 		if hero.id == run.worker_id() or not hero.is_alive():
 			continue
-		if hero.id == id:
-			var x: float = opener - way * WAIT_GAP * (rank + 1)
-			return clampf(x, _gate_floor.x, _gate_floor.y)
-		if (gate_x - WorldPlaces.feet(run.hero_position(hero.id)).x) * way < short:
-			rank += 1
-	return INF
+		rank += 1
+		var x: float = _opener_at - _waits_way * WAIT_GAP * rank
+		_waits[hero.id] = clampf(x, _gate_floor.x, _gate_floor.y)
+	return true
 
 
 ## Where the opener of the gate standing at [param gate_x] stands across: half the gate's width
@@ -470,16 +488,12 @@ func _open_gate(delta: float, gate: Vector2) -> void:
 ## Turns each hero waiting behind the opener toward the gate once it stands at its place. Called
 ## after [World] has faced every hero for the frame, so this facing is the one drawn.
 func _face_the_gate() -> void:
-	var run: Expedition = _simulation.expedition
-	var way: int = _world.side_props.worked_side()
-	for hero: Hero in _simulation.party.heroes:
-		var sprite: CharacterSprite = _world.character(hero.id)
-		if sprite == null or hero.id == run.worker_id():
-			continue
-		var feet: Vector2 = WorldPlaces.feet(run.hero_position(hero.id))
-		var place: Vector2 = goal_for(hero.id, feet)
-		if place != feet and sprite.position.distance_to(place) <= ARRIVED:
-			sprite.set_facing(way)
+	if not _work_out_waits():
+		return
+	for id: int in _waits:
+		var sprite: CharacterSprite = _world.character(id)
+		if sprite != null and sprite.position.distance_to(Vector2(_waits[id], _gate_y)) <= ARRIVED:
+			sprite.set_facing(_waits_way)
 
 
 ## A stone being read lights one more rune for each quarter of the work.

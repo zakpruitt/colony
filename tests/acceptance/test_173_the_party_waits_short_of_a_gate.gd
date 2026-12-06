@@ -11,10 +11,20 @@ const SETTLE_FRAMES: int = 90
 const NEAR: float = 0.6
 ## Frames in a second.
 const SECOND_FRAMES: int = 60
+## Pixels from each gate's middle to its opener (the first number: half the gate's width and
+## GATE_CLEAR) and to each hero lined up behind it, in the party's order (WAIT_GAP apart).
+const BEHIND: Dictionary[StringName, Vector4] = {
+	&"hidden_crack": Vector4(20, 34, 48, 62),
+	&"locked_gate": Vector4(25, 39, 53, 67),
+	&"rubble": Vector4(25, 39, 53, 67),
+	&"rune_seal": Vector4(23, 37, 51, 65),
+}
 
 ## The side path being worked, and the floor of the room it leaves, in world pixels.
 var _path: SidePath
 var _span: Vector2 = Vector2.ZERO
+## The way the party walked the course to the gate.
+var _walked: int = 1
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -26,6 +36,7 @@ func _working_at(kind: StringName, way: int = 1) -> void:
 	_sim = winding_simulation(found.x)
 	_sim.set_auto_push(false)
 	set_party_level(_sim, ABLE)
+	_walked = way
 	_path = _stand_before(_sim, found.y, found.z, way)
 	_show(_sim, 1, true)
 	_world.side_props.follows_mouse = false
@@ -42,45 +53,32 @@ func _done_with_world() -> void:
 	_fx.free()
 
 
-## The way from the opener to the gate: 1 right, -1 left.
-func _way() -> float:
+## The way from the side the party came from to the gate: 1 right, -1 left. Back along the main
+## course for a ladder's gate, the room's side of the tunnel for a tunnel's.
+func _way() -> int:
 	var gate: Vector2 = _world.side_props.worked_spot()
-	var opener: CharacterSprite = _world.character(_sim.expedition.worker_id())
-	return signf(gate.x - opener.position.x)
+	var level: LabyrinthLevel = _sim.labyrinth.level(_sim.expedition.depth)
+	var from: float = level.course.point_at(_path.at - _walked * 2.0).x * TILE
+	if _is_tunnel(_path):
+		from = _path.course.point_at(0.0).x * TILE
+	return 1 if gate.x > from else -1
 
 
-## Where each living hero but the opener stands while the gate is worked, by id: behind the opener
-## WAIT_GAP apart in the party's order if the simulation has it nearer the gate than the opener,
-## else where the simulation has it.
-func _places() -> Dictionary[int, Vector2]:
-	var run: Expedition = _sim.expedition
-	var gate: Vector2 = _world.side_props.worked_spot()
-	var opener: float = _world.character(run.worker_id()).position.x
-	var way: float = _way()
-	var short: float = (gate.x - opener) * way
-	var places: Dictionary[int, Vector2] = {}
-	var waiting: int = 0
-	for hero: Hero in _sim.party.heroes:
-		if hero.id == run.worker_id() or not hero.is_alive():
-			continue
-		var own: Vector2 = _feet(hero.id)
-		if (gate.x - own.x) * way >= short:
-			places[hero.id] = own
-			continue
-		waiting += 1
-		var x: float = clampf(opener - way * QuestProps.WAIT_GAP * waiting, _span.x, _span.y)
-		places[hero.id] = Vector2(x, gate.y)
-	return places
-
-
-## The ids of the heroes [method _places] puts behind the opener.
+## The ids of every living hero but the opener, in the party's order from the front.
 func _waiting() -> Array[int]:
 	var found: Array[int] = []
-	var places: Dictionary[int, Vector2] = _places()
-	for id: int in places:
-		if places[id] != _feet(id):
-			found.append(id)
+	for hero: Hero in _sim.party.heroes:
+		if hero.id != _sim.expedition.worker_id() and hero.is_alive():
+			found.append(hero.id)
 	return found
+
+
+## Where the hero [param place] places behind the gate's middle stands (0 the opener), from
+## [constant BEHIND], kept on the room's floor.
+func _expected_x(kind: StringName, place: int) -> float:
+	var gate: Vector2 = _world.side_props.worked_spot()
+	var x: float = gate.x - _way() * BEHIND[kind][place]
+	return clampf(x, _span.x, _span.y)
 
 
 ## Where every hero's sprite stands, by id.
@@ -116,55 +114,57 @@ func _all_at_their_places(what: String) -> void:
 
 
 func test_r1_nobody_stands_on_a_gate_being_worked() -> void:
-	var waited: int = 0
-	var kept: int = 0
+	var clamped: int = 0
 	for kind: StringName in Content.gate_ids():
-		_working_at(kind)
-		var run: Expedition = _sim.expedition
-		var gate: Vector2 = _world.side_props.worked_spot()
-		var opener: CharacterSprite = _world.character(run.worker_id())
-		var places: Dictionary[int, Vector2] = _places()
-		for id: int in places:
-			var at: Vector2 = _world.character(id).position
-			var what: String = "%s, hero %d" % [kind, id]
-			assert_gte(
-				absf(at.x - gate.x) + NEAR,
-				absf(opener.position.x - gate.x),
-				"%s: no nearer the gate than its opener" % what
-			)
-			assert_almost_eq(at.x, places[id].x, NEAR, "%s: at its place across" % what)
-			assert_almost_eq(at.y, places[id].y, NEAR, "%s: at its place's height" % what)
-			if places[id] == _feet(id):
-				kept += 1
-				continue
-			waited += 1
-			assert_almost_eq(at.y, gate.y, NEAR, "%s: on the gate's floor" % what)
-			assert_between(at.x, _span.x - NEAR, _span.y + NEAR, "%s: on the room's floor" % what)
-		_done_with_world()
-	assert_gt(waited, 0, "some heroes wait behind an opener")
-	assert_gt(kept, 0, "some heroes already stood further back")
+		for walked: int in [1, -1]:
+			_working_at(kind, walked)
+			var run: Expedition = _sim.expedition
+			var gate: Vector2 = _world.side_props.worked_spot()
+			var opener: CharacterSprite = _world.character(run.worker_id())
+			var how: String = "%s walked %d" % [kind, walked]
+			assert_almost_eq(opener.position.x, _expected_x(kind, 0), NEAR, "%s: opener" % how)
+			var line: Array[int] = _waiting()
+			assert_eq(line.size(), _sim.party.heroes.size() - 1, "%s: all but the opener" % how)
+			for place: int in line.size():
+				var at: Vector2 = _world.character(line[place]).position
+				var what: String = "%s, hero %d" % [how, line[place]]
+				var x: float = _expected_x(kind, place + 1)
+				if x != gate.x - _way() * BEHIND[kind][place + 1]:
+					clamped += 1
+				assert_almost_eq(at.x, x, NEAR, "%s: in its place in the line" % what)
+				assert_almost_eq(at.y, gate.y, NEAR, "%s: on the gate's floor" % what)
+				assert_between(
+					at.x, _span.x - NEAR, _span.y + NEAR, "%s: on the room's floor" % what
+				)
+				assert_gt(
+					absf(at.x - gate.x),
+					absf(opener.position.x - gate.x),
+					"%s: behind the opener" % what
+				)
+			# Worked out once a tick, not for each hero each frame.
+			var before: int = _world.quest_props._waits_worked
+			var ticks: int = 0
+			for i: int in SECOND_FRAMES:
+				if _frames_played % FRAMES_PER_TICK == 0:
+					ticks += 1
+				_play_frame()
+			var worked: int = _world.quest_props._waits_worked - before
+			assert_between(worked, 1, ticks, "%s: worked out at most once a tick" % how)
+			_done_with_world()
+	gut.p("lines that met the room's end: %d" % clamped)
 	# A dead hero is not placed, and those behind it close up.
-	_working_at(&"rune_seal")
-	var gone: Array[int] = _waiting()
-	assert_gt(gone.size(), 1, "two heroes wait at the rune seal")
-	if gone.size() < 2:
-		_done_with_world()
-		return
-	var dead: int = gone[0]
+	_working_at(&"locked_gate")
+	var before_death: Array[int] = _waiting()
+	var dead: int = before_death[0]
 	_sim.party.hero(dead).health = 0
-	var feet: Vector2 = _feet(dead)
-	assert_eq(_world.quest_props.goal_for(dead, feet), feet, "the dead hero is not placed")
 	for i: int in SETTLE_FRAMES:
 		_play_frame()
-	assert_false(_places().has(dead), "the dead hero has no place")
-	var next: CharacterSprite = _world.character(gone[1])
-	var working: CharacterSprite = _world.character(_sim.expedition.worker_id())
-	assert_almost_eq(
-		absf(next.position.x - working.position.x),
-		QuestProps.WAIT_GAP,
-		NEAR,
-		"the next living hero waits first"
-	)
+	var feet: Vector2 = _feet(dead)
+	assert_eq(_world.quest_props.goal_for(dead, feet), feet, "the dead hero is not placed")
+	var next: CharacterSprite = _world.character(before_death[1])
+	assert_almost_eq(next.position.x, _expected_x(&"locked_gate", 1), NEAR, "the next closes up")
+	var last: CharacterSprite = _world.character(before_death[2])
+	assert_almost_eq(last.position.x, _expected_x(&"locked_gate", 2), NEAR, "and the one after")
 	_done_with_world()
 
 
@@ -176,7 +176,7 @@ func test_r2_they_face_the_gate() -> void:
 	for kind: StringName in Content.gate_ids():
 		for walked: int in [1, -1]:
 			_working_at(kind, walked)
-			var way: int = roundi(_way())
+			var way: int = _way()
 			for id: int in _waiting():
 				seen += 1
 				var sprite: CharacterSprite = _world.character(id)
