@@ -77,12 +77,14 @@ describes the old doorway; `PropGlints._tones` is never cleared; drawers repeat 
 landing schedule (`last_landing`) and each other's helpers; `Ambience.set_camp_light` builds a tone
 every frame of a rest.
 
-Resumed the same day: 168 landed (#169), 167 and 170 are in progress. `test_133`'s
+Resumed the same day: 167 (#170) and 168 (#169) landed, 170 is in progress. `test_133`'s
 `test_r7_nothing_is_set_while_it_runs` no longer fails alone: the 24 extra material sets were the
 four heroes' sheets being measured once a process (`SpriteBounds.reach`), and the test now lets a
 first fight pass before it counts.
 
-### 9. Loot and quest moments (spec 168)
+### 9. The camp, loot and quest moments (specs 167, 168)
+- A rest shows a dark tent with a waving gold pennant, ember sparks rising from the fire, and
+  dust and smoke in Deepglow colours.
 - The coin is gold and each resource icon is in the light of the area it comes from (embers in
   ember on a dark coal). A kill's coins flash in the area's light for a tenth of a second, then are
   gold; a cache's and a chest's are gold from the start. A quest's dust, flares and sparks take the
@@ -123,6 +125,10 @@ Look for these when you play. Each can be changed with a small spec.
   torch, urn, web. Each keeps its master-palette shape, its outline taken off and its colours moved
   to the rule in `docs/style-bible.md` ("Sheets", under "Light and decoration").
 
+- **The camp (167):** the tent stands over the far bedroll, past the sitting heroes, not beside the
+  fire as the mock-up has it: there the black heroes hid the black tent. The camp's own fire is
+  mostly hidden behind the heroes, as it was. In the Claypits, warm all over, the camp is not
+  clearly the one warm place.
 - **Loot (168):** a done quest's burst takes its prop's colours with the area's light swapped in;
   door dust is the area's dim and plain light, the rune flare its plain light, the wire's snip its
   hot light. The old bones icon is low in contrast on the HUD's dark panel.
