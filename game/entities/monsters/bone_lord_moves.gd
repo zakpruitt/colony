@@ -127,9 +127,9 @@ static var _pivot: Vector2 = -Vector2.ONE
 static var _fill: Color = Color.BLACK
 
 var _rng: RandomNumberGenerator
-## The game's clock when its last blow landed, where its feet stood then, and how many spikes
-## have thrown their shards since; none before the first.
-var _struck_at: float = -INF
+## How long before it was told its last blow had landed, where its feet stood then, and how
+## many spikes have thrown their shards since.
+var _late: float = 0.0
 var _struck_x: float = 0.0
 var _thrown: int = SPIKES
 ## The hands as last posed: where each is drawn, whether it is behind the body, and its turn on
@@ -225,7 +225,7 @@ func pose(body: MonsterBody) -> void:
 
 
 func landed(body: MonsterBody) -> void:
-	_struck_at = body.t - maxf(body.u - 2.0, 0.0)
+	_late = maxf(body.u - 2.0, 0.0)
 	_struck_x = roundf(body.shift.x)
 	_thrown = 0
 	_throw(body)
@@ -271,7 +271,7 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	dot(canvas, on_body(form, Vector2(SPINE_X, SPINE.x + bead), _pivot), light.hot)
 	_draw_ooze(canvas, on_body(form, Vector2(HEM), _pivot), t, light)
 	_draw_smoke(body, canvas)
-	var age: float = t - _struck_at
+	var age: float = body.struck + _late
 	if age >= 0.0 and age < WAVE_LIFE:
 		_draw_wave(canvas, age / WAVE_LIFE, light)
 	if age >= 0.0 and age < spikes_last():
@@ -314,7 +314,12 @@ func spike_x(index: int) -> float:
 
 ## The shards and motes of each spike that has risen since the blow and not yet thrown them.
 func _throw(body: MonsterBody) -> void:
-	while _thrown < SPIKES and body.t - _struck_at >= _thrown * SPIKE_GAP:
+	var age: float = body.struck + _late
+	while _thrown < SPIKES and age >= _thrown * SPIKE_GAP:
+		# One whose rise passed while it was not posed (a stun) and has sunk throws nothing.
+		if age - _thrown * SPIKE_GAP >= SPIKE_STANDS + SPIKE_SINKS:
+			_thrown += 1
+			continue
 		var x: float = spike_x(_thrown)
 		for i: int in SPIKE_SHARDS:
 			var at := Vector2(x + _rng.randf_range(-5.0, 5.0), -1.0 - _rng.randf() * 6.0)

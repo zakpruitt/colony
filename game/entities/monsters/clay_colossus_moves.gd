@@ -64,8 +64,7 @@ static var _heights: PackedByteArray = []
 static var _pivot: Vector2 = -Vector2.ONE
 
 var _rng: RandomNumberGenerator
-## The game's clock when its last blow landed, and where along the floor; none before the first.
-var _struck_at: float = -INF
+## Where along the floor its last blow landed.
 var _wave_x: float = 0.0
 var _beads_were: PackedFloat32Array = [0.0, 0.0]
 var _lip_was: float = 0.0
@@ -120,7 +119,6 @@ func pose(body: MonsterBody) -> void:
 
 
 func landed(body: MonsterBody) -> void:
-	_struck_at = body.t
 	_wave_x = roundf(body.shift.x)
 	var feet: Vector2 = body.shift.round()
 	for side: float in SIDES:
@@ -152,7 +150,7 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	_block(canvas, eye, Vector2i(EYE_WIDE, 1), light.hot)
 	_draw_trickle(body, canvas, form)
 	_draw_lip(body, canvas, form)
-	var age: float = body.t - _struck_at
+	var age: float = body.struck
 	if age >= 0.0 and age < WAVE_LIFE:
 		_draw_wave(canvas, age / WAVE_LIFE, light)
 

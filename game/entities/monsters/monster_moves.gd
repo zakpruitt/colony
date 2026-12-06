@@ -8,7 +8,9 @@ extends RefCounted
 ##
 ## [method pose] sets the figure each frame it is seen alive and free, and while it settles into a
 ## stun (then at rest: [code]u[/code] 0, its clock stopped); [method landed] is
-## told once as its blow lands; [method draw] draws its pieces (what the sheet cannot hold) on the
+## told once as its blow lands, [member MonsterBody.struck] then 0: a mark the blow leaves is
+## timed on [code]struck[/code], which a stun does not stop, never on [code]t[/code];
+## [method draw] draws its pieces (what the sheet cannot hold) on the
 ## canvas in whole pixels, with [method dot] and [method line], from the feet in the sheet's
 ## pixels. Every colour it draws is one of its area's light ([member MonsterBody.light]), its cave
 ## colours ([method Deepglow.ramp]) or [code]fill[/code], opaque.

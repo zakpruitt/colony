@@ -32,8 +32,7 @@ static var _arc_at: PackedVector2Array = []
 static var _arc_far: PackedFloat32Array = []
 
 var _rng: RandomNumberGenerator
-## The game's clock when its last blow landed, and its posed feet then; none before the first.
-var _struck_at: float = -INF
+## Its posed feet as its last blow landed.
 var _struck_from: Vector2 = Vector2.ZERO
 var _drip_was: float = 0.0
 
@@ -74,7 +73,6 @@ func pose(body: MonsterBody) -> void:
 
 
 func landed(body: MonsterBody) -> void:
-	_struck_at = body.t
 	_struck_from = body.shift.round()
 	for i: int in MOTES:
 		var at: Vector2 = _struck_from + MOTES_AT
@@ -87,7 +85,7 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	var light: DeepglowTone = body.light
 	if _drips(_mock(body.u)):
 		_draw_drip(body, canvas)
-	var age: float = body.t - _struck_at
+	var age: float = body.struck
 	if age >= 0.0 and age < STREAK_LIFE:
 		var colour: Color = light.hot if age < STREAK_LIFE * 0.4 else light.colour
 		line(canvas, _struck_from + STREAK_FROM, _struck_from + STREAK_TO, colour)

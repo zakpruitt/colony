@@ -9,6 +9,9 @@ extends RefCounted
 var u: float = 0.0
 ## The monster's own seconds at the game's speed, started at a point of its own.
 var t: float = 0.0
+## Seconds since its last blow landed, in the game's seconds; INF before its first. Runs on
+## through a stun.
+var struck: float = INF
 ## The game's seconds since the last pose.
 var delta: float = 0.0
 ## True while [member u] is not 0.

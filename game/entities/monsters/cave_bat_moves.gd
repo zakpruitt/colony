@@ -20,8 +20,7 @@ const STREAK_FROM: Vector2 = Vector2(-10.0, -22.0)
 const STREAK_TO: Vector2 = Vector2(6.0, -8.0)
 const STREAK_LIFE: float = 0.18
 
-## The game's clock when its last blow landed, and where it was then; none before the first.
-var _struck_at: float = -INF
+## Where it was as its last blow landed.
 var _struck_from: Vector2 = Vector2.ZERO
 var _strand_was: float = 0.0
 
@@ -62,7 +61,6 @@ func pose(body: MonsterBody) -> void:
 
 
 func landed(body: MonsterBody) -> void:
-	_struck_at = body.t
 	_struck_from = body.shift.round() + Vector2(0.0, -hover())
 
 
@@ -70,7 +68,7 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	var light: DeepglowTone = body.light
 	if not body.attacking:
 		_draw_strand(body, canvas)
-	var age: float = body.t - _struck_at
+	var age: float = body.struck
 	for i: int in ARC_SPEEDS.size():
 		var life: float = ARC_LIFE + i * ARC_LIFE_STEP
 		if age >= 0.0 and age < life:

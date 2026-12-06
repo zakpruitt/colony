@@ -43,8 +43,7 @@ static var _ring_starts: PackedInt32Array = []
 static var _pivot: Vector2 = -Vector2.ONE
 
 var _rng: RandomNumberGenerator
-## The game's clock when its last blow landed, and its posed feet then; none before the first.
-var _struck_at: float = -INF
+## Its posed feet as its last blow landed.
 var _struck_from: Vector2 = Vector2.ZERO
 ## The mock-up's clock as last posed, so the dust goes once.
 var _was: float = 0.0
@@ -95,7 +94,6 @@ func pose(body: MonsterBody) -> void:
 
 
 func landed(body: MonsterBody) -> void:
-	_struck_at = body.t
 	_struck_from = body.shift.round()
 
 
@@ -116,7 +114,7 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	if _flare > 0.6:
 		for i: int in EDGE:
 			dot(canvas, on_body(form, Vector2(HORN_EDGE + Vector2i(-i, i)), _pivot), light.hot)
-	var age: float = t - _struck_at
+	var age: float = body.struck
 	if age >= 0.0 and age < RAY_LIFE:
 		_draw_rays(canvas, age, light)
 	if age >= 0.0 and age < HALO_LIFE:

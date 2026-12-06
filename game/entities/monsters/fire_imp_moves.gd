@@ -36,8 +36,7 @@ const TAIL_DOTS: int = 5
 static var _ball: PackedVector2Array = []
 
 var _rng: RandomNumberGenerator
-## The game's clock when its last blow landed, and where the ball left from; none before the first.
-var _struck_at: float = -INF
+## Where the ball left from as its last blow landed.
 var _ball_from: Vector2 = Vector2.ZERO
 var _drool_was: float = 0.0
 ## The wind-up (the ball gathering, the flame growing), as last posed.
@@ -93,7 +92,6 @@ func pose(body: MonsterBody) -> void:
 
 
 func landed(body: MonsterBody) -> void:
-	_struck_at = body.t
 	_ball_from = body.shift.round() + BALL_FROM + Vector2(0.0, -HOVER)
 
 
@@ -109,12 +107,12 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 		var hand: Vector2 = body.at_pixel(&"body", HAND)
 		_draw_disc(canvas, hand, _gather * 2.6, _gather * 1.2, light)
 	if flying(body):
-		_draw_ball(canvas, body.t, body.t - _struck_at, light)
+		_draw_ball(canvas, body.t, body.struck, light)
 
 
 ## True while its last ball is in the air.
 func flying(body: MonsterBody) -> bool:
-	var age: float = body.t - _struck_at
+	var age: float = body.struck
 	return age >= 0.0 and age < BALL_LIFE
 
 

@@ -58,8 +58,8 @@ static var _wane: float = 0.0
 ## figure's transform puts it from here.
 static var _pivot: Vector2 = -Vector2.ONE
 
-## The game's clock when its last blow landed, and where the lamp was then; none before the first.
-var _struck_at: float = -INF
+## How long before it was told its last blow had landed, and where the lamp was then.
+var _late: float = 0.0
 var _struck_lamp: Vector2 = Vector2.ZERO
 var _leak_was: float = 0.0
 
@@ -100,7 +100,7 @@ func pose(body: MonsterBody) -> void:
 
 
 func landed(body: MonsterBody) -> void:
-	_struck_at = body.t - maxf(body.u - 2.0, 0.0)
+	_late = maxf(body.u - 2.0, 0.0)
 	_struck_lamp = lamp(body)
 
 
@@ -122,7 +122,7 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 		if hangs.is_finite():
 			dot(canvas, hangs, light.dim)
 	_draw_smoke(body, canvas)
-	var age: float = t - _struck_at
+	var age: float = body.struck + _late
 	if age >= 0.0 and age < WISP_LIFE:
 		_draw_wisps(canvas, age, t, light)
 	if age >= 0.0 and age < HALO_LIFE:

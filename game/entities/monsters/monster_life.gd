@@ -11,7 +11,9 @@ extends Node2D
 ## asks for, each part rimmed in the light of the area it stands in for the figure of that frame,
 ## and its eyes shut now and then: copies of the sheet made once for each frame and area and kept.
 ## A stunned monster comes to its script's pose at rest over [constant STUN_SETTLE] and stays
-## there, its script asked no more and its own clock stopped, until the stun ends. A dead
+## there, its script asked no more and its own clock stopped, until the stun ends. The clock of
+## its last blow ([member MonsterBody.struck]) runs on through the stun, so the marks the blow
+## left play out and go. A dead
 ## monster's script is not asked, nor a hidden one's; while the [World] catches up its bits go,
 ## nothing begins and its eyes are open.
 
@@ -197,12 +199,13 @@ func set_area(area: StringName) -> void:
 
 ## Moves its clocks on by [param delta] real seconds and asks its script for a pose, unless it is
 ## [param still] (stunned or dead) or hidden. One that is still and alive is stunned: its attack
-## ends, its clocks stop, and its script is asked for its pose at rest only until it has eased
-## there. Called by its sprite before it places the parts.
+## ends, its clocks stop but its blow's, and its script is asked for its pose at rest only until
+## it has eased there. Called by its sprite before it places the parts.
 func advance(delta: float, still: bool) -> void:
 	_stalled = _world != null and _world.catching_up()
 	var speed: float = float(maxi(_world.speed, 1)) if _world != null else pace
 	var game: float = delta * speed
+	body.struck += game
 	if _stalled:
 		bits.clear()
 	else:
@@ -243,6 +246,7 @@ func advance(delta: float, still: bool) -> void:
 	if _landing:
 		_landing = false
 		if not _stalled:
+			body.struck = 0.0
 			moves.landed(body)
 	_show_frame()
 	queue_redraw()

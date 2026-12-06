@@ -65,8 +65,7 @@ static var _pivot: Vector2 = -Vector2.ONE
 static var _fill: Color = Color.BLACK
 
 var _rng: RandomNumberGenerator
-## The game's clock when its last blow landed, and where its wave runs from; none before the first.
-var _struck_at: float = -INF
+## Where its last blow's wave runs from.
 var _wave_x: float = 0.0
 var _lure_was: float = 0.0
 var _lip_was: float = 0.0
@@ -138,7 +137,6 @@ func pose(body: MonsterBody) -> void:
 
 
 func landed(body: MonsterBody) -> void:
-	_struck_at = body.t
 	var feet: Vector2 = body.shift.round()
 	_wave_x = feet.x + WAVE_AHEAD
 	for i: int in SPARKS:
@@ -161,7 +159,7 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 			_draw_teeth_strands(body, canvas)
 		var lip: Vector2 = body.at_pixel(&"body", LIP)
 		_draw_strand(canvas, lip, t, LIP_RATE, LIP_SEED, LIP_MOST, light)
-	var age: float = t - _struck_at
+	var age: float = body.struck
 	if age >= 0.0 and age < WAVE_LIFE:
 		_draw_wave(canvas, age / WAVE_LIFE, light)
 
