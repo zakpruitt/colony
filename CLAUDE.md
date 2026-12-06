@@ -102,6 +102,11 @@ incomplete, stop and report the question.
   (`UiTheme.WINDOW`, `FRAME`, `TIP`) is a `UiTheme.PanelBox`, not a `StyleBoxFlat`: a cast to that is
   null. A bar drawn with `UiBar.draw_bar` shimmers only when its owner redraws: redraw on a change of
   `UiBar.step()`.
+  That clock is static and shared by every test in a process, and whatever blinks reads it
+  (`FramePiece.blink_dim`): a test that reads a blinking thing's colour first ticks `UiBar` to a
+  known half (`test_063`), or CI fails in a shard where an earlier test left it dim.
+  A window content's `advance` runs every frame, open or not (`UiRoot`): one that rebuilds rows
+  returns unless it is seen, and its test opens the window first.
 - **The game's window is `WindowSettings`' business** (spec 067): a played game opens maximized and
   remembers its window in `user://colony.window`; tests, `shot` and headless runs get none
   (`Main.window_settings` is null). To run the real game windowed without it, pass `-- --window-default`;
