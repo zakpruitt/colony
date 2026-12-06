@@ -77,6 +77,10 @@ R4's test is written first and seen to pass on the unchanged code; R1 and R2 are
 - `game/entities/monsters/` (`monster_body.gd`, `monster_life.gd`, `monster_moves.gd`'s comments,
   and each `<id>_moves.gd` that times a mark from its blow)
 - `tests/acceptance/test_176_a_blows_marks_play_out_through_a_stun.gd`, and its `.uid`
+- `tests/acceptance/` tests 144, 148, 150, 154 and 157 and `tests/support/`: what reads a script's
+  own record of its blow (`_struck_at`, `_wave_at`), sets a hand-made body's blow or ages a mark by
+  `t` reads, sets or ages `body.struck`; what each assert proves does not change, and each is
+  listed in the pull request
 - `tests/support/` (a helper a second test already has, moved to its fixture)
 - `docs/style-bible.md` (the monster section), `docs/wiki/combat.html`,
   `docs/deepglow-roadmap.md`, `docs/wiki/roadmap.html`
