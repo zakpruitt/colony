@@ -38,11 +38,14 @@ Spec 161 removed the old monster rig but left three things behind:
   `func _on_body(`, naming the file and line. The trails (`_draw_trail`, `_work_out_trail(s)` in the
   ghoul, ogre and skeleton) are left where they are unless the three are the same code, in which case
   they move too and the pull request says so.
-- **R4. Portraits show what the script draws.** Each of the three portrait places draws a monster at
-  rest the way the world does standing still: its sheet's parts and then its script's pieces at rest
-  (the script's `pose` and `draw` with a body at `u = 0`, not attacking, no time passed), painted
-  once into the picture when it is made, not each frame. The Bone Lord's thumb shows its hands and the
-  wraith's its lamp. A monster whose script draws nothing at rest looks as on `dev`.
+- **R4. Portraits show the monster as the world does.** Each of the three portrait places draws a
+  monster the way the world draws it standing still: its sheet's parts as its script's `pose` leaves
+  them at rest (the frame it asks for, its shifts and turns; a body at `u = 0`, not attacking, no
+  time passed) and then the script's pieces from `draw`, painted once into the picture when it is
+  made, not each frame. The picture keeps the size it has on `dev` (the sheet's box): whatever falls
+  outside it is cut (the spider's thread above its sheet, the wraith's lowest pixels). Every script
+  paints something at rest (the slime's bubbles, 7 pixels), so every portrait may differ a little
+  from `dev`'s; the Bone Lord's shows its hands and the wraith's its lamp.
 - **R5. Docs.** `docs/standards.md`, `docs/architecture.md` and `docs/style-bible.md` stop saying the
   hop is read from a `head` part (spec 161's note) and say a script gives its hop; `docs/standards.md`
   lists `rect` and `on_body` under what a new monster script extends from.
@@ -71,7 +74,7 @@ In `tests/acceptance/test_170_monster_scripts_own_their_walk.gd`.
 | R1 | `test_r1_the_script_says_its_hop` | Each monster's `hop()` is 3 for those that hopped 3 on `dev` (listed in the test) and 1.5 for the rest; `character_sprite.gd`'s source reads no part named `head` for a monster's hop and has no `HEADLESS_HOP` |
 | R2 | none new | `test_161` passes unedited |
 | R3 | `test_r3_one_copy_of_each_helper` | No monster script declares `_rect` or `_on_body` (the source is read); `rect` records what it paints; the harness rule in `tools/tests/` on a made-up tree |
-| R4 | `test_r4_portraits_show_what_the_script_draws` | The Bone Lord's and the wraith's thumbs hold pixels where their script draws its hands and lamp at rest, which their sheet alone does not; a slime's thumb equals its sheet's; the same for a milestone picture |
+| R4 | `test_r4_portraits_show_what_the_script_draws` | For every monster the portrait's pixels are the ones its posed parts and its script's pieces at rest cover, inside the sheet's box and nowhere outside it; the Bone Lord's and the wraith's thumbs hold pixels where their script draws its hands and lamp, which their sheet alone does not; the slime's holds its bubbles; the spider's is no taller than its sheet; the same picture for a milestone and the gallery |
 | R5 | none | Zak reads the pages |
 
 The lane shoots the area map (each area's row) and the gallery's monster page at both rooms, crops the
