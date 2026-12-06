@@ -80,7 +80,8 @@ every frame of a rest.
 Resumed the same day: 167 (#170), 168 (#169) and 170 (#171) and 171 (#172, the review
 follow-ups) and 172 (#173, a stunned monster comes to rest) and 173 (#174, the party waits short of a gate)
 landed, then 174 (#176, the old spell effects deleted) and 175 (#175, the class drawers' copied
-helpers given one home each). Nothing is in progress. `test_133`'s
+helpers given one home each), then 176 (#177, a blow's marks play out through a stun). Nothing is
+in progress. `test_133`'s
 `test_r7_nothing_is_set_while_it_runs` no longer fails alone: the 24 extra material sets were the
 four heroes' sheets being measured once a process (`SpriteBounds.reach`), and the test now lets a
 first fight pass before it counts.
@@ -150,6 +151,10 @@ Look for these when you play. Each can be changed with a small spec.
   after: the proof that the deleted classes drew nothing for any of the 32 abilities stands in.
 - **The drawers' other copies (175):** a dozen small public helpers (`keep`, `shape_of`,
   `floor_row` and others) are still repeated in the drawers; `LaterLayout.on_foes` has no caller.
+- **A blow's marks through a stun (176):** they finish in their own time and are gone, where they
+  hung for the whole stun. The Bone Lord's spikes that rise as it settles into a stun throw no
+  shards; the fire imp's ball and the wraith's wisps finish but do not flicker while stunned; at
+  60 frames a second a mark can sit one pixel from where it was on some frames.
 - **A stun (172):** a stunned monster eases to its rest pose in 0.15 s and stands or floats there,
   where it froze in the pose it was caught in; one stunned mid-step comes down to the floor. It still
   blinks. The stun's stars are still the old yellow with a dark outline.
