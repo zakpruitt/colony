@@ -136,7 +136,7 @@ func _wd_does(ability: StringName, kind: SimEvent.Kind = SimEvent.Kind.ABILITY_U
 
 
 ## The fighters the Witch Doctor's [param kind] events named at tick [param tick].
-func _named(tick: int, kind: SimEvent.Kind = SimEvent.Kind.HIT) -> Array[int]:
+func _named_by_doctor(tick: int, kind: SimEvent.Kind = SimEvent.Kind.HIT) -> Array[int]:
 	var found: Array[int] = []
 	for event: SimEvent in _heard:
 		var by: bool = event.kind == kind and event.source_id == _doctor
@@ -403,7 +403,7 @@ func test_r3_hex_swarms_augments() -> void:
 	var swarm: WitchDoctorHexSwarm.Swarm = _wd().shape_of(act) as WitchDoctorHexSwarm.Swarm
 	_wd()._fly_sparks(INF)
 	var drawn: Dictionary[Vector2i, Color] = await _wd_pixels()
-	var bled: Array[int] = _named(used.tick, SimEvent.Kind.STATUS_BEGAN)
+	var bled: Array[int] = _named_by_doctor(used.tick, SimEvent.Kind.STATUS_BEGAN)
 	bled.erase(used.target_id)
 	var beside: int = 0
 	var away: int = 0
@@ -535,7 +535,7 @@ func test_r5_pinpricks_augments() -> void:
 	for monster: Combatant in _sim.expedition.battle.monsters:
 		stood[monster.id] = _stands(monster.id)
 	_a_tick()
-	var struck: Array[int] = _named(hard)
+	var struck: Array[int] = _named_by_doctor(hard)
 	var beside: int = 0
 	var away: int = 0
 	for id: int in stood:
