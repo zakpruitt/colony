@@ -14,7 +14,7 @@ static var changes: int = 0
 
 
 ## A [Label] called [param label_name] showing [param text] in the UI font (its bold if
-## [param bold]) in the palette colour [param colour], as big as its text, its lines
+## [param bold]) in the UI colour [param colour], as big as its text, its lines
 ## [constant UiText.LINE_HEIGHT] apart, never taking the mouse.
 static func label(
 	label_name: String, text: String, colour: StringName, bold: bool = false
@@ -42,9 +42,10 @@ static func set_text(shown: Label, text: String) -> void:
 	shown.size = Vector2(widest, lines.size() * UiText.LINE_HEIGHT)
 
 
-## Draws [param of]'s text in the palette colour [param colour], unless it already is.
+## Draws [param of]'s text in the UI colour [param colour] ([method UiColours.colour]), unless
+## it already is.
 static func set_colour(of: Control, colour: StringName) -> void:
-	var wanted: Color = Palette.color(colour)
+	var wanted: Color = UiColours.colour(colour)
 	if of.has_theme_color_override(&"font_color") and of.get_theme_color(&"font_color") == wanted:
 		return
 	changes += 1

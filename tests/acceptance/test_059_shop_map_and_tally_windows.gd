@@ -145,7 +145,7 @@ func test_r3_the_map_reads_at_a_glance() -> void:
 	assert_eq(map.chosen(), CLAYPITS, "a click chooses the card")
 	assert_eq(map.stage_label.text, "2", "at its safe stage")
 	var safe: StringName = DepthLadder.RISK_COLOURS[map.risk(CLAYPITS, 2)]
-	assert_eq(_colour(map.stage_label), Palette.color(safe), "coloured by how it looks")
+	assert_eq(_colour(map.stage_label), UiColours.colour(safe), "coloured by how it looks")
 	assert_eq(map.risk_label.text, "Safe", "with that word beside it")
 	assert_eq(map.go_button.text, "Travel to The Claypits 2")
 	_click_on(main, map.plus_button)

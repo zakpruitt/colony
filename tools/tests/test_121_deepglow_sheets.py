@@ -129,12 +129,16 @@ class TestR1NothingChanges(unittest.TestCase):
 class TestR2TheList(DeepglowTestCase):
     def test_r2_the_deepglow_list_is_the_specs_list(self) -> None:
         self.assertTrue(DEEPGLOW_PATH.exists(), "assets/style/deepglow.txt exists")
-        self.assertEqual(DEEPGLOW_PATH.read_bytes(), SPEC_LIST.read_bytes(), "byte for byte")
+        listed = DEEPGLOW_PATH.read_bytes()
+        spec = SPEC_LIST.read_bytes()
+        self.assertEqual(listed[: len(spec)], spec, "the spec's list, byte for byte, comes first")
         lines = DEEPGLOW_PATH.read_text(encoding="utf-8").splitlines()
-        self.assertEqual(len(lines), 86)
+        self.assertEqual(len(spec.splitlines()), 86)
+        # Spec 177 adds the UI's three: a border, quieter text and the quietest.
+        self.assertEqual(lines[86:], ["2f3354 edge", "8d96b8 soft", "535a7c faint"])
         colours = art.load_colour_list(DEEPGLOW_PATH)
-        self.assertEqual(len(colours), 86, "every name different")
-        self.assertEqual(len(set(colours.values())), 86, "every hex different")
+        self.assertEqual(len(colours), 89, "every name different")
+        self.assertEqual(len(set(colours.values())), 89, "every hex different")
         self.assertEqual(colours["fill"], (0x0B, 0x0A, 0x14))
         self.assertEqual(colours["knight"], (0xFF, 0x7A, 0x2C))
 

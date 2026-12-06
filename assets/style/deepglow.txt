@@ -84,3 +84,6 @@ ffd2c2 ember_hot
 ffc94a gold
 ffe9b7 gold_hot
 6b541f gold_dim
+2f3354 edge
+8d96b8 soft
+535a7c faint

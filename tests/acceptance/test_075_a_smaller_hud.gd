@@ -86,7 +86,7 @@ func _colour_of(label: Control) -> Color:
 
 
 func _assert_colour(label: Control, colour: StringName, what: String) -> void:
-	assert_eq(_colour_of(label), Palette.color(colour), "%s is %s" % [what, colour])
+	assert_eq(_colour_of(label), UiColours.colour(colour), "%s is %s" % [what, colour])
 
 
 # --- R2 ------------------------------------------------------------------------
@@ -385,7 +385,7 @@ func test_r7_every_colour_is_todays() -> void:
 		_assert_colour(hud.area_map.stage_label, risk, "%s: the map's stage" % what)
 		_assert_colour(hud.area_map.risk_label, risk, "%s: the map's risk" % what)
 		var stats: HeroWindow = hud.hero_windows.window_of(heroes[0].id)
-		assert_eq(stats.line_colour(&"activity"), Palette.color(&"silver"), "%s: walking" % what)
+		assert_eq(stats.line_colour(&"activity"), UiColours.colour(&"silver"), "%s: walking" % what)
 		var talents: HeroWindow = hud.hero_windows.window_of(heroes[1].id)
 		_assert_colour(talents.points.points_label, &"steel", "%s: no points" % what)
 		var skills: HeroWindow = hud.hero_windows.window_of(heroes[2].id)
@@ -397,7 +397,7 @@ func test_r7_every_colour_is_todays() -> void:
 		_advance_ui(main)
 		_assert_colour(hud.frames[0].level_label, &"red", "%s: down" % what)
 		_assert_colour(hud.frames[0].name_label, &"slate", "%s: a name, down" % what)
-		assert_eq(stats.line_colour(&"activity"), Palette.color(&"red"), "%s: down" % what)
+		assert_eq(stats.line_colour(&"activity"), UiColours.colour(&"red"), "%s: down" % what)
 		_assert_colour(talents.points.points_label, &"yellow", "%s: a point" % what)
 		_assert_colour(skills.skills.cards[0].name_label, &"white", "%s: learned" % what)
 		main.free()

@@ -39,7 +39,7 @@ var key_hint: String = ""
 var keycode: Key
 ## Its picture on the button bar.
 var icon: Texture2D
-## A count the button bar shows on the window's button as an amber tag (the shop's upgrades
+## A count the button bar shows on the window's button as a gold marker (the shop's upgrades
 ## the party can pay for, the map's areas opened since it was last open); 0 shows none.
 ## The window's content tells it ([signal WindowContent.badge_changed]).
 var badge: int = 0
@@ -93,7 +93,7 @@ func _init(
 	title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(title_label)
 	if not key_label.is_empty():
-		var hint: Label = UiText.label("%s or Esc to close" % key_label, &"slate")
+		var hint: Label = UiText.label("%s or Esc to close" % key_label, UiColours.FAINT)
 		hint.name = "Hint"
 		hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(hint)

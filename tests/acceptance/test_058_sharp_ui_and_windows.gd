@@ -272,7 +272,9 @@ func _rows(character: String, bold: bool) -> Vector2i:
 
 func test_r4_a_theme() -> void:
 	var main: Main = _main(ROOM_SMALL)
-	var palette: PackedColorArray = Palette.all()
+	var palette: PackedColorArray = []
+	for listed: StringName in UiColours.NAMES:
+		palette.append(UiColours.colour(listed))
 	var button := UiButton.new("Shop", "U")
 	main.ui.frame.add_child(button)
 	var plain := UiButton.new("Shop")
@@ -334,24 +336,22 @@ func test_r4_a_theme() -> void:
 	main.ui.windows.open_window(UiRoot.ORDERS)
 	await _frames()
 	var window: UiWindow = main.ui.windows.window(UiRoot.ORDERS)
-	var panel: StyleBoxFlat = window.get_theme_stylebox(&"panel") as StyleBoxFlat
+	var panel: UiTheme.PanelBox = window.get_theme_stylebox(&"panel") as UiTheme.PanelBox
 	var bar: StyleBoxFlat = window.title_bar.get_theme_stylebox(&"panel") as StyleBoxFlat
-	assert_eq(panel.border_width_top, 1, "a one-pixel edge")
-	assert_gt(
-		panel.border_color.get_luminance(), panel.bg_color.get_luminance() + 0.2, "a light edge"
-	)
-	assert_lt(panel.bg_color.get_luminance(), 0.2, "on a dark panel")
-	assert_gt(bar.bg_color.get_luminance(), panel.bg_color.get_luminance(), "a lighter title bar")
-	assert_lt(bar.bg_color.get_luminance() - panel.bg_color.get_luminance(), 0.1, "slightly")
-	for colour: Color in [panel.bg_color, panel.border_color, bar.bg_color]:
+	assert_eq(panel.get_margin(SIDE_TOP), 1.0, "a one-pixel edge")
+	assert_gt(panel.edge.get_luminance(), panel.fill.get_luminance() + 0.1, "a light edge")
+	assert_lt(panel.fill.get_luminance(), 0.2, "on a dark panel")
+	assert_gt(bar.bg_color.get_luminance(), panel.fill.get_luminance(), "a lighter title bar")
+	assert_lt(bar.bg_color.get_luminance() - panel.fill.get_luminance(), 0.1, "slightly")
+	for colour: Color in [panel.fill, panel.edge, bar.bg_color]:
 		assert_true(palette.has(colour), "%s is a palette colour" % colour)
 	assert_gte(window.close_button.size.y, 20.0, "the close button can be hit")
 	# Defined in one place: everything on the layer takes the one theme.
 	assert_eq(main.ui.frame.theme, UiTheme.theme(), "the layer's theme")
 	for control: Control in [window, window.title_bar, button, main.ui.bar]:
 		assert_eq(control.theme, null, "%s takes it from the layer" % control.name)
-	var tip: StyleBoxFlat = main.ui.bar.tip.get_theme_stylebox(&"panel") as StyleBoxFlat
-	assert_true(palette.has(tip.bg_color), "the tooltip is themed too")
+	var tip: UiTheme.PanelBox = main.ui.bar.tip.get_theme_stylebox(&"panel") as UiTheme.PanelBox
+	assert_true(palette.has(tip.fill), "the tooltip is themed too")
 	var scroll: StyleBoxFlat = window.get_theme_stylebox(&"grabber", &"VScrollBar") as StyleBoxFlat
 	assert_not_null(scroll, "and the scroll bars")
 

@@ -95,7 +95,7 @@ func test_r1_goals() -> void:
 		hud.advance(Goals.FLASH_SECONDS)
 		assert_eq(
 			done.sentence_label.get_theme_color(&"font_color"),
-			Palette.color(&"green"),
+			UiColours.colour(&"green"),
 			"%s: then green, with its tick" % what
 		)
 		await _frames()
@@ -152,7 +152,7 @@ func test_r2_stage_list() -> void:
 			var colour: StringName = DepthLadder.RISK_COLOURS[list.risk(depth)]
 			assert_eq(
 				number.get_theme_color(&"font_color"),
-				Palette.color(colour),
+				UiColours.colour(colour),
 				"%s: stage %d's colour" % [what, depth]
 			)
 			if not seen.has(list.risk(depth)):
@@ -216,7 +216,7 @@ func test_r2_stage_list() -> void:
 		named = _guardian_label(list, guardian)
 		assert_not_null(named, "%s: still named" % what)
 		if named != null:
-			assert_eq(named.get_theme_color(&"font_color"), Palette.color(&"steel"), "dimmed")
+			assert_eq(named.get_theme_color(&"font_color"), UiColours.colour(&"steel"), "dimmed")
 		assert_true(list.marks(GUARDIAN_DEPTH).has(&"guardian_beaten"), "%s: struck" % what)
 		await _frames()
 		var strikes: Array = list.drawn.get(&"strike", [])

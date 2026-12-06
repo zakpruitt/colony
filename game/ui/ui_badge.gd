@@ -1,8 +1,8 @@
 class_name UiBadge
 extends Control
-## The amber tag on a button of the bar: a number in [code]ink[/code] on a small
-## [code]amber[/code] tag that pulses to
-## [code]orange[/code] and back, lifting a pixel on the beat. [UiButtonBar] shows it at its
+## The marker on a button of the bar: a number in [code]fill[/code] on a small
+## [code]gold[/code] tag that pulses between full and dim in two steps, lifting a pixel on the
+## beat. [UiButtonBar] shows it at its
 ## button's top-right corner while its window's [member UiWindow.badge] is above 0, on a layer of
 ## its own over the bar's buttons and under the windows.
 
@@ -11,6 +11,8 @@ const PULSE_SECONDS: float = 0.8
 ## The tag's height, and the space either side of its number, in UI pixels.
 const HEIGHT: float = 13.0
 const PAD: float = 3.0
+## How much of the tag is gold in the dim half of its pulse.
+const DIM_SHARE: float = 0.35
 
 ## The number the tag shows.
 var count: int = 0:
@@ -33,13 +35,8 @@ func _init() -> void:
 func _draw() -> void:
 	var bright: bool = pulse() < 0.5
 	var rect := Rect2(Vector2(0, 0.0 if bright else 1.0), Vector2(size.x, HEIGHT))
-	draw_rect(rect, Palette.color(&"ink"))
-	var face: Rect2 = rect.grow(-1.0)
-	draw_rect(face, Palette.color(&"amber" if bright else &"orange"))
-	draw_rect(
-		Rect2(face.position, Vector2(face.size.x, 1)),
-		Palette.color(&"yellow" if bright else &"amber")
-	)
+	draw_rect(rect, text_colour())
+	draw_rect(rect.grow(-1.0), tag_colour())
 	draw_string(
 		UiText.font(true),
 		Vector2(PAD + 1.0, rect.position.y + 11.0),
@@ -47,8 +44,21 @@ func _draw() -> void:
 		HORIZONTAL_ALIGNMENT_LEFT,
 		-1,
 		UiText.SIZE,
-		Palette.color(&"ink")
+		text_colour()
 	)
+
+
+## The tag's colour now: [code]gold[/code] in the bright half of the pulse, gold at
+## [constant DIM_SHARE] in the dim half.
+func tag_colour() -> Color:
+	if pulse() < 0.5:
+		return UiColours.colour(UiColours.GOLD)
+	return UiColours.over(UiColours.GOLD, DIM_SHARE)
+
+
+## The colour of the number, and of the line round the tag.
+func text_colour() -> Color:
+	return UiColours.colour(UiColours.FILL)
 
 
 ## Runs the pulse on by [param delta] seconds.

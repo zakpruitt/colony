@@ -242,12 +242,12 @@ func test_r4_what_they_can_do() -> void:
 		_check_stats(sheet, hero, "after upgrades")
 		assert_string_contains(sheet.line(&"stat_damage"), "+15% ", "the damage bonus")
 		assert_string_contains(sheet.line(&"stat_health"), "+15% ", "the health bonus")
-		assert_eq(_bonus_colour(sheet, &"stat_damage"), Palette.color(&"green"), "in green")
-		assert_eq(_bonus_colour(sheet, &"stat_health"), Palette.color(&"green"))
+		assert_eq(_bonus_colour(sheet, &"stat_damage"), UiColours.colour(&"green"), "in green")
+		assert_eq(_bonus_colour(sheet, &"stat_health"), UiColours.colour(&"green"))
 		assert_false(sheet.line(&"stat_armor").contains("+"), "armor has no upgrade")
 	sheet = _open(_hero(3).id)
 	assert_string_contains(sheet.line(&"stat_healing"), "+15% ", "healing gains the bonus")
-	assert_eq(_bonus_colour(sheet, &"stat_healing"), Palette.color(&"green"))
+	assert_eq(_bonus_colour(sheet, &"stat_healing"), UiColours.colour(&"green"))
 
 
 # --- R5 ------------------------------------------------------------------------
@@ -290,7 +290,7 @@ func test_r5_what_they_are_doing() -> void:
 	rogue.state = Combatant.State.DEAD
 	assert_eq(_activity(_hero(1)), "Down", "a hero fallen in the fight is down")
 	sheet = _windows().window_of(_hero(1).id)
-	assert_eq(sheet.line_colour(&"activity"), Palette.color(&"red"), "in red")
+	assert_eq(sheet.line_colour(&"activity"), UiColours.colour(&"red"), "in red")
 
 	_sim.expedition.battle = null
 	_sim.expedition.state = Expedition.State.RESTING
@@ -301,7 +301,7 @@ func test_r5_what_they_are_doing() -> void:
 	knight.health = 0
 	assert_eq(_activity(knight), "Down", "a dead hero is down")
 	sheet = _windows().window_of(knight.id)
-	assert_eq(sheet.line_colour(&"activity"), Palette.color(&"red"), "in red")
+	assert_eq(sheet.line_colour(&"activity"), UiColours.colour(&"red"), "in red")
 	assert_eq(_activity(cleric), "Walking", "while the others walk")
 	_sim.expedition.state = Expedition.State.REVIVING
 	assert_eq(_activity(knight), "Recovering", "during a revival")

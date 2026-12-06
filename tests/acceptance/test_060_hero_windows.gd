@@ -326,7 +326,9 @@ func test_r4_stats_with_reasons() -> void:
 	assert_eq(shown.line(&"stat_armor"), "Armor %d" % fighter.armor, "armour: nothing raises it")
 	for key: StringName in [&"stat_damage", &"stat_health", &"stat_attack_speed"]:
 		var reason: Label = shown.stats.reason_labels[key]
-		assert_eq(reason.get_theme_color(&"font_color"), Palette.color(&"green"), "%s green" % key)
+		assert_eq(
+			reason.get_theme_color(&"font_color"), UiColours.colour(&"green"), "%s green" % key
+		)
 		var value: Label = shown.stats.value_labels[key]
 		assert_gt(reason.position.x, value.position.x, "%s: beside the value" % key)
 		assert_eq(reason.position.y, value.position.y, "%s: on its line" % key)
@@ -363,7 +365,7 @@ func test_r5_the_tree_readable_without_pointing() -> void:
 					assert_eq(row.state(), AbilityNode.State.CLOSED, "%s: not yet" % id)
 					assert_eq(
 						row.name_label.get_theme_color(&"font_color"),
-						Palette.color(&"steel"),
+						UiColours.colour(&"steel"),
 						"%s: not yet, and plain" % id
 					)
 			_click_frame(main, hero)
@@ -473,7 +475,7 @@ func test_r6_skills() -> void:
 					)
 					assert_eq(
 						card.name_label.get_theme_color(&"font_color"),
-						Palette.color(HeroSkillsTab.DIM),
+						UiColours.colour(HeroSkillsTab.DIM),
 						"%s: dimmed" % named
 					)
 		_click_frame(main, hero)

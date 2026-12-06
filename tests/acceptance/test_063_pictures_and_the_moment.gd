@@ -178,13 +178,15 @@ func test_r3_the_card() -> void:
 	assert_eq(tip.card_title.text, "Ember Guard", "a bold title")
 	assert_eq(tip.card_title.get_theme_font(&"font"), UiText.font(true), "bold")
 	assert_eq(tip.card_kind.text, "Passive", "the kind")
-	assert_eq(tip.card_kind.get_theme_color(&"font_color"), Palette.color(&"steel"), "in grey")
+	assert_eq(tip.card_kind.get_theme_color(&"font_color"), UiColours.colour(&"soft"), "in grey")
 	assert_gt(tip.card_body.text.count("\n"), 0, "the body wrapped")
 	assert_eq(
 		tip.card_body.text.replace("\n", " "), Content.ability(&"ember_guard").description, "whole"
 	)
 	assert_eq(tip.card_stand.text, "Needs a point", "how it stands")
-	assert_eq(tip.card_stand.get_theme_color(&"font_color"), Palette.color(&"orange"), "its colour")
+	assert_eq(
+		tip.card_stand.get_theme_color(&"font_color"), UiColours.colour(&"orange"), "its colour"
+	)
 	var order: Array[Label] = [tip.card_title, tip.card_kind, tip.card_body, tip.card_stand]
 	for i: int in range(1, order.size()):
 		assert_gte(

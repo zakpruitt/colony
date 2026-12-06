@@ -653,30 +653,80 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
 
 The HUD (`game/hud/`, spec 011) sets the pattern for every screen element.
 
+### The UI in Deepglow
+
+The UI is in the world's look (spec 177): dark panels with a lit corner, bone-white text, gold for what
+matters. Its colours are one list, `UiColours` (`game/ui/ui_colours.gd`), read from
+`assets/style/deepglow.txt`; a shared piece of the UI holds no colour of its own.
+
+| Name | Hex | For |
+|---|---|---|
+| `fill` | `#0b0a14` | A panel, a button at rest |
+| `mid` | `#1a1a2e` | A title bar, a bar's track, a row or button under the mouse |
+| `edge` | `#2f3354` | A border |
+| `bone` | `#e6efff` | Text |
+| `soft` | `#8d96b8` | Quieter text: a caption, a key, a tab at rest |
+| `faint` | `#535a7c` | The quietest text, and what is off |
+| `gold` | `#ffc94a` | What you gain or can act on: a title, a lit button, a marker |
+| `white` | `#ffffff` | A bar's leading edge and shimmer |
+
+A class's colour (`knight`, `knight_hot`, `knight_dim`) and an area's light are asked by name from the
+same place (`UiColours.colour`, `of_class`, `of_area`). An unknown name is magenta.
+
+**The UI says a state in words, brightness and blinking, never in a colour.** There is no red for danger
+and no green for good: a thing that is on is lit gold, a thing that is off is faint and dashed, a thing
+that wants attention blinks, and what a hero is doing is a word. Nothing on the UI layer glows or blurs:
+a lit thing is lit by its colour against `fill`.
+
+- **A panel** (a window, a piece of the frame of the screen, a tooltip) is `fill` with a one-pixel `edge`
+  border, a `bone` mark over the border at its top left corner (4 pixels along each side) and a `faint`
+  one at its bottom right. It is one stylebox, `UiTheme.PanelBox`, behind `UiTheme.WINDOW`, `FRAME` and
+  `TIP`. A window's title bar is `mid` with an `edge` line under it, its name in bold `gold`,
+  `<key> or Esc to close` in `faint`, and an `x` button.
+- **A button** has four looks: at rest `fill` with an `edge` border and `bone` text; under the mouse `mid`
+  with a `bone` border; lit (a toggle that is on, or pressed) a `gold` border, `gold` text and a 2-pixel
+  band along its bottom, inside the border, of gold at 30% over `fill` (`gold_hot` text when also under
+  the mouse); off, `faint` text and a dashed `edge` border, 2 pixels on and 2 off. At least 4 UI pixels of
+  padding round the text and 20 or more tall; a key hint (`Shop  U`) in `soft` after the text.
+- **A key cap** is `soft` text on `fill` with an `edge` border, two pixels of it below (`faint` text on a
+  button that is off).
+- **A marker** (`UiBadge`) is a bold `fill` number on a `gold` tag that pulses between full and 35% in two
+  steps, lifting a pixel on the beat.
+- **A bar** (`UiBar`) is light in a tube: a `mid` track with an `edge` border, the fill in the colour it is
+  given (`bone` if none), a one-pixel `white` leading edge at the fill's end (none when empty or full) and
+  a shimmer, slanted bands of white at 34% over the fill, 2 pixels wide every 16, sliding one spacing each
+  1.6 s in 8 steps. The thin bar is the experience line: 3 pixels, `bone` on `mid`, nothing more. A bar
+  fills in whole pixels and has no darker bottom row.
+- **A tooltip** is a panel with `bone` text, its title bold `gold`; a card's kind is `soft`.
+- **A tab** at rest is `fill` with an `edge` border and `soft` text; under the mouse `mid` with `bone`
+  text; the open one `fill` with a `gold` line along its top and `gold` text; off, `faint`.
+- **A scroll bar** is a `fill` track with a `faint` grabber, `soft` under the mouse, `bone` held.
+
+Until the frame of the screen (spec 178) and the windows (spec 179) are restyled, their code passes the
+master palette's names, and each is shown as the UI colour `UiColours.OLD` gives it: `silver` is `bone`,
+`slate` `faint`, `steel` `edge`, `night` and `ink` `fill`, `dusk` `mid`, `yellow`, `sand`, `amber`,
+`orange` and `copper` `gold`, `green`, `cyan` and `peach` `bone`, and the rest (`red`, `crimson`, `blue`,
+`forest`, `pine`, `tan`, `pink` and the other dark or dull ones) `soft`. So where the paragraphs below
+name a palette colour for a piece of the UI layer, read it through that table.
+
 **The UI layer (spec 058).** Windows and the button bar are drawn on the sharp layer in UI pixels, themed in
-one place (`UiTheme`, `game/ui/ui_theme.gd`): a window is a `night` panel with a one-pixel `steel` edge and a
-`dusk` title bar (its name in bold `yellow`, `<key> or Esc to close` in `slate`, an `x` button). Buttons
-have four looks: `dusk` with a `slate` edge, `slate` with a `silver` edge under the mouse, `pine` with a
-`green` edge when pressed or lit (text one pixel lower), `night` when disabled; at least 4 UI pixels of
-padding round the text and 20 or more tall; a key hint (`Shop  U`) in `steel` after the text. Tooltips are
-one sentence, `white` on `ink` with a `steel` edge. The button bar sits at the bottom right just above the
+one place (`UiTheme`, `game/ui/ui_theme.gd`), in the looks above. Tooltips are one sentence. The button
+bar sits at the bottom right just above the
 hero frames: a button per window, 28 tall, with a 16x16 icon (`assets/sprites/ui/window_icons.px`), the
-window's one-word name in the plain weight and its key in a key cap (an `ink` box with a `steel` edge, two
-pixels of it below, the letter in `silver`; `white` on a `silver` edge under the mouse), then `Reset`,
+window's one-word name in the plain weight and its key in a key cap, then `Reset`,
 which puts the windows back (spec 068). A bar button has less padding than other buttons, 4 pixels at the
 sides and 3 above and below, and 2 between buttons, so the row fits. Where the row is short of room
 (960x540) each button is its icon over its name, 38 tall, with the key in a smaller cap (one pixel of
-`ink` round the letter) on the button's top right corner, over its edge. A bar button's tooltip is
-`<title> (<key>): <what the window is for>.` A button's marker (`UiBadge`) is an `amber`
-tag with a bold `ink` number, pulsing to `orange`, on the top left corner of the button's icon, reaching
+`fill` round the letter) on the button's top right corner, over its edge. A bar button's tooltip is
+`<title> (<key>): <what the window is for>.` A button's marker is on the top left corner of the button's
+icon, reaching
 no more than 2 pixels outside the button (so never onto the next button, nor under a window standing
 beside the bar) and never on its name or key, on the bar's own
 layer: over the bar, under every window (spec 062).
 
 **The management windows (spec 059).** The shop, the area map and the tally are windows. Their numbers and
 ranks are `white`, captions and sentences `silver`, hints `steel` or `slate`, a bonus `green`, and what is
-missing `orange`. A thin bar (`UiBar`) has a `dusk` edge, an `ink` track and a fill with its darker shade on
-the bottom row (`green`/`forest` for ranks; the hero's class colours in the tally). A row or card that can be
+missing `orange`. A bar is a `UiBar` (ranks, and the hero's class colour in the tally). A row or card that can be
 clicked is a `night` box that lights to `dusk` with a `steel` edge under the mouse; the chosen one has a
 `yellow` edge; a closed area's card is sunk (`night` edge) with its text in `slate` and its sprites dimmed.
 Numbers in a column are right-aligned; the font's digits are all one width, so they line up.
@@ -736,8 +786,8 @@ pieces above now, and they stay for their colours and marks.
   `silver` over two or three lines, and the reason in `red` (`green` `Taken`, `yellow` `Click to take it`);
   a question replaces it in `yellow`, with its two buttons under it. The paragon points come last, past
   another `dusk` line: a `+1` button, the stat's name in `white` and its bonus in `green` for each.
-- **Markers** that ask for attention are a small `amber` tag with an `ink` number, pulsing to `orange` and
-  lifting a pixel on the beat, pinned to the top-right corner of the button they belong to.
+- **Markers** that ask for attention are the UI's marker (above), pinned to a corner of the button they
+  belong to.
 - **The boss bar** (spec 024) is a top-band panel of its own between the depth panel and the shop tab,
   centred, at most 240 pixels wide: the guardian's name in capitals over a 7-pixel `red`/`crimson` bar with a
   `pink` top row, an `amber` trail of lost health draining behind it, and a `white` flash on each hit.

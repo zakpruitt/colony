@@ -60,7 +60,7 @@ func _number_colour(depth: int) -> Color:
 
 
 func _risk_colour(risk: DepthLadder.Risk) -> Color:
-	return Palette.color(DepthLadder.RISK_COLOURS[risk])
+	return UiColours.colour(DepthLadder.RISK_COLOURS[risk])
 
 
 ## The mouse moved onto the ladder at [param at]: the GUI tells it the mouse entered (spec 047

@@ -277,7 +277,9 @@ func test_r3_reads_lit_tagged_and_disabled() -> void:
 			assert_true(button.button_pressed, "%s: drawn lit" % named)
 			var lit: StyleBoxFlat = button.get_theme_stylebox(&"pressed") as StyleBoxFlat
 			assert_ne(
-				lit.bg_color, rest.bg_color, "%s: a lit button's face is another colour" % named
+				button.get_theme_color(&"font_pressed_color"),
+				button.get_theme_color(&"font_color"),
+				"%s: a lit button's name is another colour" % named
 			)
 			assert_ne(lit.border_color, rest.border_color, "%s: and its edge" % named)
 			assert_eq(button.text, NAMES[id], "%s: still named while lit" % named)
@@ -305,7 +307,11 @@ func test_r3_reads_lit_tagged_and_disabled() -> void:
 		var off: StyleBoxFlat = help.get_theme_stylebox(&"disabled") as StyleBoxFlat
 		assert_eq(help.text, "Help", "%s: a disabled button keeps its name" % room)
 		assert_ne(help.get_theme_color(&"font_disabled_color"), off.bg_color, "%s: readable" % room)
-		assert_ne(off.bg_color, rest_of(help).bg_color, "%s: and told apart" % room)
+		assert_ne(
+			help.get_theme_color(&"font_disabled_color"),
+			help.get_theme_color(&"font_color"),
+			"%s: and told apart" % room
+		)
 		mouse_move(Vector2(-10, -10))
 		main.free()
 

@@ -144,6 +144,16 @@ The picture is drawn in two layers, each in its own pixels.
   whole UI scale that still leaves at least 960x540 of room (`ui_scale()`, `room()`). 1280x720 gives a scale
   of 1 and 1280x720 of room, 1920x1080 a scale of 2 and 960x540. Everything on it hangs from `UiRoot.frame`,
   which carries the one theme (`UiTheme`); text there is `UiText`, the UI font.
+- **The UI's colours** are one list, `UiColours` (`game/ui/ui_colours.gd`): `fill`, `mid`, `edge`, `bone`,
+  `soft`, `faint`, `gold` and `white`, a class's colour and an area's light, read from
+  `assets/style/deepglow.txt` through `Deepglow`. The shared pieces (`UiTheme`, `UiButton`, `UiBar`,
+  `UiBadge`, `UiTip`, `UiWindow`, `UiText`, `WindowText`) ask it and nothing else; the `harness` step fails
+  on `Palette.` in one. Code that passes a master palette name to `UiText.label`,
+  `WindowText.set_colour`, `UiBar` or `UiTheme.box` gets the UI colour `UiColours.OLD` gives that name,
+  until the frame of the screen and the windows are restyled and the table goes. A panel's look is one
+  stylebox, `UiTheme.PanelBox` (fill, border, two corner marks), shared by `UiTheme.WINDOW`, `FRAME` and
+  `TIP`: it is not a `StyleBoxFlat`, so code that wants a panel's colours asks `UiColours`. The bars'
+  shimmer has one clock, `UiBar.tick`, moved on by `UiRoot.advance`; a bar redraws on a step, not a frame.
 - **Coordinates.** While a `UiRoot` is in the tree the window is in `CONTENT_SCALE_MODE_CANVAS_ITEMS` with
   a content size of 640x360: the root viewport still *thinks* in world pixels, so every input event and
   the world keep their 640x360 coordinates (tests push mouse events there), while drawing is at
@@ -203,7 +213,7 @@ The picture is drawn in two layers, each in its own pixels.
   to `UiRoot.setup`, which puts each in a window. `HelpPanel`, `JournalView` and `OrdersPanel` are
   made by their entries and advanced by `UiRoot.advance`; no content runs its own `_process`.
   They open and close through their window (`WindowContent.open`), so without a `UiRoot` (a HUD-only
-  test) they never open: such a test adds one. `UiBar` is the UI layer's thin bar.
+  test) they never open: such a test adds one. `UiBar` is the UI layer's bar.
 - **One list of windows, one table of keys** (spec 074). `WindowBook.entries()`
   (`game/ui/windows/window_book.gd`) lists the bar's windows in order, a `WindowEntry` each: its id,
   title, short name, key, the sentence its tooltip ends with, its icon part, its default place (a
