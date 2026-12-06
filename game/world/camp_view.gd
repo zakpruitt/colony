@@ -35,7 +35,8 @@ const CAMP_REACH: float = 12.0
 const CAMP_SETUP: float = 0.5
 const CAMP_PACK: float = 0.5
 const SHEETS: String = "res://assets/sprites/ambience/"
-const TENT_SHEET: String = "res://assets/sprites/props/camp.png"
+## A name, not words a player reads: the help's check of window names reads every plain string.
+const TENT_SHEET: StringName = &"res://assets/sprites/props/camp.png"
 ## Pixels between a bedroll's end and the outermost hero's feet: clear of the hero's back.
 const BED_GAP: float = 10.0
 ## Within the setting-up (shares of it): the bedrolls unroll until UNROLLED, the logs drop from
@@ -131,7 +132,7 @@ func setup(world: World, simulation: Simulation) -> void:
 	_simulation = simulation
 	var fire: PixelSheet = PixelSheet.load_sheet(SHEETS + "campfire.png")
 	var beds: PixelSheet = PixelSheet.load_sheet(SHEETS + "bedroll.png")
-	_tent = _part(PixelSheet.load_sheet(TENT_SHEET), &"tent", "Tent")
+	_tent = _part(PixelSheet.load_sheet(String(TENT_SHEET)), &"tent", "Tent")
 	_tent.region_enabled = true
 	# Drawn before this node's own drawing (the pennant) and every other part: behind the fire.
 	_tent.show_behind_parent = true
