@@ -57,6 +57,10 @@ you chose.
   `UiBar` tubes (R2), redrawn as `UiBar.step()` changes while the window is open. A picture's
   frame (`UiIcon`, amber and yellow in the camp) is `mid` with an `edge` border, `gold` when it is
   something to act on. Rank pips are filled `bone` or `mid` rectangles, not outlines.
+- **R7b. What 178 left.** `HeroFrameView.GREEN_ABOVE` and `RED_BELOW`, kept only so the hero
+  window compiles, go: the hero window asks `HeroFrameView.is_low()` or the share itself. The
+  journal's lines give UI colour names (`bone`, `soft`, `gold`, a class's), and the ticker's map
+  of the old names goes with them (`game/ui/frame/ticker.gd`, that map only).
 - **R8. Nothing moves, nothing costs.** No window's size or layout changes (tests 059 to 061,
   064, 068 pass unedited at both rooms). Blinking redraws a piece only as its step changes. A test
   that asserts an old colour of a window's content is changed to the new one, that assert only,
@@ -102,6 +106,8 @@ In `tests/acceptance/test_179_the_windows_in_deepglow.gd`.
 
 - `game/ui/windows/` (every file but `window_text.gd`), `game/ui/ui_icon.gd`,
   `game/ui/font_specimen.gd`, `game/ui/picture_specimen.gd`
+- `game/ui/frame/hero_frame_view.gd` (the two constants) and `game/ui/frame/ticker.gd` (its map of
+  old names), as R7b says
 - `game/hud/journal.gd`, `tally.gd`, `away_story.gd`, `side_path_tally.gd`, `side_path_words.gd`,
   `cache_reader.gd` (colours only)
 - `tests/acceptance/test_179_the_windows_in_deepglow.gd`, and its `.uid`
