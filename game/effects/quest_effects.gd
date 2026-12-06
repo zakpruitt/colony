@@ -13,6 +13,10 @@ extends Node
 ## [CombatEffects] makes it. It listens to [signal World.sim_event] and makes its words and
 ## particles through the world's [FxPool], at most [constant MAX_PARTICLES] particles at once.
 ## An event that may not animate ([method World.may_animate]) shows nothing.
+##
+## Every particle is in a Deepglow colour: the work's dust, flares, sparks and puffs in the light
+## of the area the party is in ([method _light]), whatever pays in gold. The words keep their
+## [Palette] colours, which say what happened.
 
 ## The word over a hero who takes on a quest or a gate, and its colour.
 const CALLOUT: String = "QUEST!"
@@ -49,11 +53,11 @@ const MISS_LIFE: float = 1.8
 const SPRUNG_LIFE: float = 1.2
 const LEARNED_LIFE: float = 2.0
 const SEALED_LIFE: float = 2.0
-## The sparks of a cache opening: how many, their colours, and how high over its floor they
-## start.
+## The sparks of a cache opening: how many, their Deepglow colours (what pays is gold), and how
+## high over its floor they start.
 const CACHE_SPARKS_MIN: int = 16
 const CACHE_SPARKS_MAX: int = 22
-const CACHE_COLOURS: Array[StringName] = [&"yellow", &"amber", &"white"]
+const CACHE_COLOURS: Array[StringName] = [&"gold", &"gold_hot", &"gold"]
 const CACHE_RAISE: float = 8.0
 ## How fast the words rise, in pixels per second.
 const RISE: float = 14.0
@@ -170,12 +174,13 @@ func _on_worked(_hero_id: int) -> void:
 	if _simulation.expedition.working_quest() != &"stuck_door":
 		return
 	var foot: Vector2 = _prop_spot()
+	var light: DeepglowTone = _light()
 	for i: int in DUST_PUFFS:
 		var puff: FxParticle = _particle(&"door_dust")
 		if puff == null:
 			return
 		puff.shape = FxParticle.Shape.PUFF
-		puff.color = Palette.color(&"sand" if i % 2 == 0 else &"silver")
+		puff.color = light.dim if i % 2 == 0 else light.colour
 		puff.size = _rng.randi_range(3, 5)
 		puff.life = _rng.randf_range(0.35, 0.55)
 		puff.velocity = Vector2(_rng.randf_range(-14.0, 14.0), -_rng.randf_range(4.0, 10.0))
@@ -200,10 +205,11 @@ func _spill_coins(feet: Vector2, opener: int) -> void:
 ## The stone's runes flare, and a mote of XP drifts from it to each living hero.
 func _flare(feet: Vector2) -> void:
 	var runes: Vector2 = feet + Vector2(0, -RUNE_RAISE)
+	var light: DeepglowTone = _light()
 	var flare: FxParticle = _particle(&"rune_flare")
 	if flare != null:
 		flare.shape = FxParticle.Shape.PUFF
-		flare.color = Palette.color(&"cyan")
+		flare.color = light.colour
 		flare.size = FLARE_SIZE
 		flare.life = FLARE_LIFE
 		flare.start(runes)
@@ -211,7 +217,7 @@ func _flare(feet: Vector2) -> void:
 		var spark: FxParticle = _particle(&"rune_flare")
 		if spark == null:
 			break
-		spark.color = Palette.color(&"white" if i % 2 == 0 else &"cyan")
+		spark.color = light.hot if i % 2 == 0 else light.colour
 		spark.size = 1 + i % 2
 		var angle: float = TAU * (i + _rng.randf()) / FLARE_SPARKS
 		spark.velocity = Vector2.from_angle(angle) * _rng.randf_range(30.0, 60.0)
@@ -229,13 +235,14 @@ func _flare(feet: Vector2) -> void:
 		_world.fx.add(mote, &"quest")
 
 
-## A small white snip where the wire was cut.
+## A small bright snip where the wire was cut.
 func _snip(feet: Vector2) -> void:
 	var at: Vector2 = feet + Vector2(0, -SNIP_RAISE)
+	var light: DeepglowTone = _light()
 	var flash: FxParticle = _particle(&"snip")
 	if flash != null:
 		flash.shape = FxParticle.Shape.PUFF
-		flash.color = Palette.color(&"white")
+		flash.color = light.hot
 		flash.size = 5
 		flash.life = 0.15
 		flash.start(at)
@@ -243,7 +250,7 @@ func _snip(feet: Vector2) -> void:
 		var spark: FxParticle = _particle(&"snip")
 		if spark == null:
 			break
-		spark.color = Palette.color(&"white")
+		spark.color = light.hot if i == 0 else light.colour
 		spark.size = 1
 		var angle: float = _rng.randf_range(PI * 1.05, PI * 1.95)
 		spark.velocity = Vector2(cos(angle), sin(angle)) * _rng.randf_range(40.0, 80.0)
@@ -361,7 +368,7 @@ func _cache_opened(index: int) -> void:
 		var spark: FxParticle = _particle(&"cache_spark")
 		if spark == null:
 			break
-		spark.color = Palette.color(CACHE_COLOURS[i % CACHE_COLOURS.size()])
+		spark.color = Deepglow.colour(CACHE_COLOURS[i % CACHE_COLOURS.size()])
 		spark.size = 2 + i % 2
 		var angle: float = _rng.randf_range(PI * 1.1, PI * 1.9)
 		spark.velocity = Vector2(cos(angle), sin(angle)) * _rng.randf_range(70.0, 170.0)
@@ -491,7 +498,7 @@ func _burst(quest: StringName, feet: Vector2, height: float) -> void:
 	if puff == null:
 		return
 	puff.shape = FxParticle.Shape.PUFF
-	puff.color = Palette.color(&"white")
+	puff.color = _light().dim
 	puff.size = CombatEffects.PUFF_SIZE
 	puff.life = CombatEffects.PUFF_LIFE
 	puff.velocity = Vector2(0, -12)
@@ -547,9 +554,29 @@ func _prop_height(quest: StringName) -> float:
 	return float(sheet.size.y) if sheet != null else 16.0
 
 
+## The colours of [param quest]'s prop as it shows here: its sheet's, drawn in
+## [constant PropLight.HOME]'s light, with that light swapped for this area's as
+## [method PropLight.material] swaps it.
 func _prop_colours(quest: StringName) -> PackedColorArray:
 	var sheet: PixelSheet = QuestProps.sheet_of(quest)
 	if sheet == null:
 		return PackedColorArray()
 	var part: AtlasTexture = sheet.part(StringName(sheet.part_names[0]))
-	return CombatEffects.sheet_colors(part.atlas)
+	var colours: PackedColorArray = CombatEffects.sheet_colors(part.atlas)
+	var home: DeepglowTone = Deepglow.of_area(PropLight.HOME)
+	var here: DeepglowTone = _light()
+	var from: PackedStringArray = [
+		home.colour.to_html(false), home.hot.to_html(false), home.dim.to_html(false)
+	]
+	var to: PackedColorArray = [here.colour, here.hot, here.dim]
+	for i: int in colours.size():
+		var swapped: int = from.find(colours[i].to_html(false))
+		if swapped >= 0:
+			colours[i] = to[swapped]
+	return colours
+
+
+## The light of the area the party is in: the work's dust, flares, sparks and puffs take it.
+func _light() -> DeepglowTone:
+	var place: StringName = _simulation.expedition.place
+	return Deepglow.of_area(place if place != &"" else PropLight.HOME)

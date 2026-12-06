@@ -1,44 +1,61 @@
-# Resource icons (spec 052): one 8x8 part per resource, named by its id, beside the gold, on the
-# shop's rows and the area map, and rising from a monster that drops one. Light from the top-left.
+# Resource icons: one 8x8 part per resource, named by its id, beside the gold, on the shop's rows
+# and the area map, and rising from a monster that drops one. After the world mock-up's 16x16
+# icons (specs/164-quest-props-in-deepglow/sheet/): each in the light of the area it comes from, so
+# a price tells you where to go; embers glow in ember on a dark coal.
 category = ui
 size = 8x8
+palette = deepglow
+colour # = fill
+colour + = mid
+colour a = mossy_hollow_light
+colour A = mossy_hollow_light_hot
+colour z = mossy_hollow_light_dim
+colour c = claypits_light
+colour C = claypits_light_hot
+colour y = claypits_light_dim
+colour o = old_crypt_light
+colour O = old_crypt_light_hot
+colour x = old_crypt_light_dim
+colour r = ember
+colour R = ember_hot
+colour d = ember_dim
 
 [glowcaps]
-..pppp..
-.pijiip.
-pjiiiihp
-phhhhhgp
-.ppkkpp.
-..pjkp..
-..pklp..
-..pppp..
+..aaaa..
+.aAAaaa.
+aAaaaAaa
+aaaaaaaa
+zzzzzzzz
+...zz...
+...z+...
+..zzzz..
 
 [clay]
 ........
-..pppp..
-.p2334p.
-p233345p
-p334455p
-p344556p
-.pppppp.
-........
+..yyyy..
+.ycccyyy
+ycCCyCyy
+ycCyyCyy
+yyyCCyyy
+.yyyyyy.
+..++++..
 
 [old_bones]
-pp....pp
-pjp..pkp
-.pjppkp.
-..pjkp..
-..pkjp..
-.pkppjp.
-pkp..plp
-pp....pp
+.....oO.
+.....OOo
+....xoo.
+...xoo..
+..xoo...
+.oox....
+oOOo....
+.oO.....
 
 [embers]
-...pp...
-..pbap..
-.pbaa9p.
-.pba99p.
-pba9987p
-p998877p
-.p8777p.
-..pppp..
+...r....
+..rRr.r.
+..rRRrR.
+.+#rR#+.
++#d##r#+
++r#Rd##+
+.++++++.
+........

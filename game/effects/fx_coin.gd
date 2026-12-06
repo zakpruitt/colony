@@ -27,6 +27,12 @@ const FLY_ACCELERATION: float = 1400.0
 const ARRIVE: float = 6.0
 ## Seconds after which a coin arrives wherever it is, so none is ever lost.
 const MAX_LIFE: float = 4.0
+## Seconds a coin with a [member flash] shows it before it is gold.
+const FLASH_SECONDS: float = 0.1
+
+## The coin's shape in white, each spin frame cut from it: tinted, it draws in a flat colour.
+static var _white: Texture2D
+static var _white_parts: Dictionary[StringName, AtlasTexture] = {}
 
 ## Its share of the gain, in gold.
 var share: int = 1
@@ -40,11 +46,16 @@ var landed: bool = false
 ## Seconds it rests on the floor before it flies.
 var rest_time: float = 0.4
 var age: float = 0.0
+## The light it leaves a kill's burst in, flat over its whole shape for its first
+## [constant FLASH_SECONDS]; transparent for a coin that is gold from the start.
+var flash: Color = Color.TRANSPARENT
 
 var _exact: Vector2
 var _resting: float = 0.0
 var _speed: float = FLY_SPEED
 var _sheet: PixelSheet
+## Seconds since it started; [member age] starts at a random spin.
+var _lived: float = 0.0
 
 
 func _init() -> void:
@@ -58,6 +69,11 @@ func start(at: Vector2) -> void:
 	queue_redraw()
 
 
+## Whether it shows its [member flash] now, not its gold.
+func flashing() -> bool:
+	return flash.a > 0.0 and _lived < FLASH_SECONDS
+
+
 ## Moves it on by [param delta] seconds toward its [member target]. False once it has arrived.
 func advance(delta: float) -> bool:
 	if _arrived(delta):
@@ -69,6 +85,7 @@ func advance(delta: float) -> bool:
 func _arrived(delta: float) -> bool:
 	var goal: Vector2 = target.call() if target.is_valid() else _exact
 	age += delta
+	_lived += delta
 	match phase:
 		Phase.SPILL:
 			velocity.y += GRAVITY * delta
@@ -105,6 +122,31 @@ func _draw() -> void:
 	var frame: StringName = SPIN[int(age / SPIN_FRAME) % SPIN.size()]
 	if phase == Phase.REST:
 		frame = &"face"
-	var texture: AtlasTexture = _sheet.part(frame)
 	var pivot: Vector2i = _sheet.part_pivot(frame)
-	draw_texture(texture, -Vector2(pivot))
+	if flashing():
+		draw_texture(_white_part(frame), -Vector2(pivot), flash)
+		return
+	draw_texture(_sheet.part(frame), -Vector2(pivot))
+
+
+## Spin frame [param frame] of the coin's shape in white, made once a process.
+func _white_part(frame: StringName) -> AtlasTexture:
+	if _white_parts.has(frame):
+		return _white_parts[frame]
+	var part: AtlasTexture = _sheet.part(frame)
+	if _white == null:
+		var image: Image = part.atlas.get_image()
+		if image == null or image.is_empty():
+			return part
+		if image.is_compressed():
+			image.decompress()
+		image.convert(Image.FORMAT_RGBA8)
+		for y: int in image.get_height():
+			for x: int in image.get_width():
+				image.set_pixel(x, y, Color(1.0, 1.0, 1.0, image.get_pixel(x, y).a))
+		_white = ImageTexture.create_from_image(image)
+	var white := AtlasTexture.new()
+	white.atlas = _white
+	white.region = part.region
+	_white_parts[frame] = white
+	return white
