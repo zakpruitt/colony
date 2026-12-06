@@ -1050,12 +1050,19 @@ are still the rig's, and a travelling monster on the floor still hops each step;
 The hop's height is the script's too (`MonsterMoves.hop()`, 1.5 px unless it says otherwise; the slimes,
 the ogre, the crystal beetle and the deep maw say 3): a part's name chooses nothing.
 
+**A stunned monster rests.** When a stun begins its attack ends with no blow and it eases, over
+`MonsterLife.STUN_SETTLE` (0.15 s of real time), from the pose the stun caught to its script's pose at rest
+(`u` 0, `t` stopped where it was): on the floor, or at its hover height if it floats, its step's hop gone
+with it. Its pieces are drawn for that pose. Then nothing of it moves, its script is not asked and no bit
+begins (those in the air fall on) until the stun ends, when its clock runs on from where it stopped. One
+that was idle when stunned is at rest already. A hit or a death still plays over it.
+
 - **Frames.** A part named `<part>_f<k>` is shown in place of `<part>` while the script asks for frame `k`
   and hidden otherwise; a part with no such twin shows in every frame (`MonsterFrames`). Write a twin
   straight after the part it replaces, so the file's order is the draw order for every frame. Wherever the
   monster is drawn at rest (the area map, a milestone, the gallery, its bounds) it is frame 0.
-- **The script** sets, each frame it is seen alive and not stunned (`pose`), on its `MonsterBody`: a `shift`
-  in pixels, a `lean` in degrees and a `squash`, all about the bottom middle of the pivot pixel; a `frame`;
+- **The script** sets, each frame it is seen alive and not resting in a stun (`pose`), on its
+  `MonsterBody`: a `shift` in pixels, a `lean` in degrees and a `squash`, all about the bottom middle of the pivot pixel; a `frame`;
   and, for any part, a turn in degrees about its pivot and a nudge (`part`). Shifts and nudges are shown in
   whole pixels. `hover()` is how many pixels it floats: the figure, its bounds, what is over its head and
   whatever an effect puts on its body (an impact, a burst, a sparkle, by `SpriteBounds.height_on`) go that
@@ -1078,7 +1085,7 @@ the ogre, the crystal beetle and the deep maw say 3): a part's name chooses noth
   140, motes none): the mock-up's goo falls by 300 from a splash, 200 as a drip and 220 off a strand, and
   260 stands for all three, as `shed` takes no gravity of its own. A
   monster has at most 32, a new one ending the oldest; none begins while the world catches up or while it
-  is hidden or off screen. A piece is whatever the sheet cannot hold (a strand, a bubble, a wave, an arc),
+  is stunned, hidden or off screen. A piece is whatever the sheet cannot hold (a strand, a bubble, a wave, an arc),
   drawn by the script each frame in whole pixels with `dot` and `line`, at places `at_pixel` gives. Both
   are drawn in the area's light (`_light`, `_hot`, `_dim`), its cave colours or `fill`, opaque, never
   faded but by going, over the figure and in the glow.
