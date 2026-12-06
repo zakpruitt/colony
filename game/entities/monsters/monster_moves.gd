@@ -6,7 +6,8 @@ extends RefCounted
 ## as the sheet faces: +x is forward, a positive lean or turn tips the top forward, and a sprite x
 ## of the mock-up (which faces left) is the sheet's width less one, less that x.
 ##
-## [method pose] sets the figure each frame it is seen alive and not stunned; [method landed] is
+## [method pose] sets the figure each frame it is seen alive and free, and while it settles into a
+## stun (then at rest: [code]u[/code] 0, its clock stopped); [method landed] is
 ## told once as its blow lands; [method draw] draws its pieces (what the sheet cannot hold) on the
 ## canvas in whole pixels, with [method dot] and [method line], from the feet in the sheet's
 ## pixels. Every colour it draws is one of its area's light ([member MonsterBody.light]), its cave
@@ -81,7 +82,7 @@ func tail() -> float:
 	return 0.5
 
 
-## Sets [param body]'s pose: every frame it is seen, alive and not stunned.
+## Sets [param body]'s pose: every frame it is seen alive, but for one resting in a stun.
 func pose(_body: MonsterBody) -> void:
 	pass
 
