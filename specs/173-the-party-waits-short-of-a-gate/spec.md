@@ -15,13 +15,14 @@ gate is seen whole with one hero at work on it.
 
 ## Requirements
 
-- **R1. Nobody stands on a gate being worked.** While a side path's gate is being worked, a living
-  hero other than the opener whose place (where the simulation has it) lies nearer the gate's middle
-  than the opener's place stands instead behind the opener, on the side the party came from: the
-  first such hero `QuestProps.WAIT_GAP` (10 pixels, tunable) behind the opener, each next one
-  `WAIT_GAP` behind the one before, in the party's order from the front, on the gate's floor. A hero
-  whose own place is already further from the gate than that keeps it. Nobody is put beyond the end
-  of the room's floor (the span the opener's place is kept in): heroes that would be stand at its end.
+- **R1. The party lines up behind the opener.** While a side path's gate is being worked, every
+  living hero other than the opener stands behind the opener on the side the party came from, in
+  the party's order from the front: the first `QuestProps.WAIT_GAP` (14 pixels, tunable) behind the
+  opener, each next one `WAIT_GAP` behind the one before, on the gate's floor. None keeps the place
+  the simulation has it at (16 pixels apart from the gate's middle, those places fell 3 pixels from
+  the waiting ones). Nobody is put beyond the end of the room's floor (the span the opener's place
+  is kept in): heroes that would be stand at its end. The places are worked out when the simulation
+  ticks or the worked gate changes, not for each hero each frame.
 - **R2. They face the gate** while they wait there.
 - **R3. It ends with the work.** When the gate opens, or the work stops for any reason (a fight, a
   wipe, a change of stage or area), every hero heads for where the simulation has it, moving as
@@ -40,7 +41,7 @@ gate is seen whole with one hero at work on it.
 ```gdscript
 # QuestProps
 ## Pixels between one hero waiting at a gate and the next.
-const WAIT_GAP: float = 10.0
+const WAIT_GAP: float = 14.0
 ```
 
 `quest_props.gd` has 20 public methods, gdlint's cap: `goal_for` answers for the waiting heroes; add
@@ -52,7 +53,7 @@ In `tests/acceptance/test_173_the_party_waits_short_of_a_gate.gd`.
 
 | Requirement | Test | What it shows |
 |---|---|---|
-| R1 | `test_r1_nobody_stands_on_a_gate_being_worked` | For each kind of gate in a real stepped run, once the heroes have arrived: no hero but the opener is nearer the gate's middle than the opener; the displaced ones stand `WAIT_GAP` apart behind it in party order, on the floor, inside the room's floor; a hero already further back is where the simulation has it; a dead hero is not placed |
+| R1 | `test_r1_nobody_stands_on_a_gate_being_worked` | For each kind of gate in a real stepped run, once the heroes have arrived: every living hero but the opener stands behind it, `WAIT_GAP` apart in party order (the expected places written out in the test as numbers from the gate's middle, not worked out by a copy of the code), on the floor, inside the room's floor; a dead hero is not placed and the next closes up; walked from both sides; the places are worked out once a tick (a counter the test reads) |
 | R2 | `test_r2_they_face_the_gate` | Each waiting hero faces the gate |
 | R3 | `test_r3_it_ends_with_the_work` | The gate opens: within a second each hero is where the simulation has it, and no hero moved more than a run's step in one frame; the same when a fight interrupts; a catching-up world places them at once |
 | R4 | none new | The suite, each changed assert listed |
