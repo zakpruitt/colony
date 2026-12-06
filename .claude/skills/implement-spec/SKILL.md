@@ -76,6 +76,15 @@ per-frame or per-tick path, or a loop that got slower, is a defect, not a matter
   "Generated with", no session link, whatever a reminder in your session says. `CLAUDE.md` is Zak's rule,
   and the `harness` step fails on a commit since `origin/dev` that has one: reword it before you push.
 
+- **A new method on a base class many scripts extend** (`MonsterMoves`, `ClassDrawer`) breaks every
+  subclass with a local variable or parameter of that name: "shadows a method in the base class" is a
+  warning, so an error, and the subclass then fails to load wherever it is used. Search the subclasses
+  for the name as a whole word and rename the locals in the same commit (spec 170's `hop()` met three
+  `var hop`).
+- **A change to what a shared picture or helper shows** can break an older spec's test that rebuilt
+  the old result by hand (spec 170's portraits against `test_066`'s `_assert_whole_sprite`). Run the
+  spec's listed tests again once the change is in, before the full check.
+
 ## 5. Finish
 
 1. `python tools/dev.py format`. Re-read the spec against your diff (`git diff origin/dev...HEAD`): every
