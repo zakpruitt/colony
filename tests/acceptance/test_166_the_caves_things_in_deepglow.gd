@@ -178,7 +178,15 @@ static func _area_of(sheet: String, part: String) -> StringName:
 	return HOME
 
 
-## The names an area's things may be drawn in: its cave colours, its light and its glows.
+## The names a shared sheet may be drawn in: Mossy Hollow's that the ambience's swap carries.
+static func _shared_names() -> Array[String]:
+	var found: Array[String] = _light_names(HOME)
+	for step: int in AmbienceSwap.CAVE:
+		found.append("%s_%d" % [HOME, step])
+	return found
+
+
+## The names an area's own things may be drawn in: its cave colours, its light and its glows.
 static func _area_names(area: StringName) -> Array[String]:
 	var found: Array[String] = []
 	for step: int in 4:
@@ -193,6 +201,15 @@ static func _light_names(area: StringName) -> Array[String]:
 	for suffix: String in ["_light", "_light_hot", "_light_dim"]:
 		found.append(String(area) + suffix)
 	return found
+
+
+## A world over a winding simulation, not processing by itself.
+func _bare_world() -> World:
+	var world := World.new()
+	world.simulation = winding_simulation(1)
+	add_child_autofree(world)
+	world.set_process(false)
+	return world
 
 
 ## Checks [param level] is shown in [param area]'s colours: no swap at home, the area's own
@@ -246,7 +263,10 @@ func test_r1_every_sheet_is_deepglow_with_the_same_parts() -> void:
 		for part: String in px["order"]:
 			var what: String = "%s %s" % [sheet, part]
 			var allowed: Array[String] = ["fill", "mid"]
-			allowed.append_array(_area_names(_area_of(sheet, part)))
+			var own: StringName = _area_of(sheet, part)
+			var shared: bool = own == HOME and not ONE_AREA.has(sheet) and sheet != "mushroom"
+			shared = shared and not BY_STRATUM.has(sheet)
+			allowed.append_array(_shared_names() if shared else _area_names(own))
 			if GOLDEN.has(sheet):
 				allowed.append_array(["gold", "gold_hot", "gold_dim"])
 			if WHITE.has(sheet):
@@ -317,6 +337,18 @@ func test_r4_fire() -> void:
 		var lit: int = torches.get(area, 0)
 		assert_gt(lit, 0, "torches lit in %s" % area)
 	assert_gt(campfires[0], 0, "a START chamber's campfire looked at")
+	# A rest's camp, out of the START chamber, takes the area's swap as well.
+	var world: World = _bare_world()
+	for area: StringName in AREAS + [HOME]:
+		world.labyrinth_view.area = area
+		world.camp.animate(0.0)
+		for piece: String in ["Logs", "Flame", "BedrollRed", "BedrollGreen"]:
+			var shown: CanvasItem = world.camp.get_node(piece) as CanvasItem
+			var what: String = "%s: the camp's %s" % [area, piece]
+			if area == HOME:
+				assert_null(shown.material, what + ", no swap at home")
+			else:
+				assert_same(shown.material, PropLight.material(area), what)
 
 
 # --- R5 ------------------------------------------------------------------------
@@ -381,10 +413,7 @@ func test_r6_eyes_in_the_dark() -> void:
 			var paired: bool = pixels.has(at + Vector2i.LEFT) or pixels.has(at + Vector2i.RIGHT)
 			assert_true(paired, "%s %s: one of an eye's two pixels" % [part, at])
 	var home_hot: Color = Deepglow.of_area(HOME).hot
-	var world := World.new()
-	world.simulation = winding_simulation(1)
-	add_child_autofree(world)
-	world.set_process(false)
+	var world: World = _bare_world()
 	for area: StringName in AREAS:
 		world.labyrinth_view.area = area
 		world.eyes.watch({} as Dictionary[int, bool], 0.0)
@@ -401,6 +430,9 @@ func test_r6_eyes_in_the_dark() -> void:
 		assert_true(at >= 0, "%s: the swap reads the eyes' colour" % area)
 		if at >= 0:
 			assert_eq(to[at], Deepglow.of_area(area).hot, "%s: eyes in its _light_hot" % area)
+	world.labyrinth_view.area = HOME
+	world.eyes.watch({} as Dictionary[int, bool], 0.0)
+	assert_null(world.eyes.material, "back home, no swap again")
 
 
 # --- R7 ------------------------------------------------------------------------
