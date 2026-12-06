@@ -78,7 +78,8 @@ landing schedule (`last_landing`) and each other's helpers; `Ambience.set_camp_l
 every frame of a rest.
 
 Resumed the same day: 167 (#170), 168 (#169) and 170 (#171) and 171 (#172, the review
-follow-ups) landed; 172 (a stunned monster comes to rest) is in progress. `test_133`'s
+follow-ups) and 172 (#173, a stunned monster comes to rest) landed; 173 (the party waits short of a
+gate) is in progress. `test_133`'s
 `test_r7_nothing_is_set_while_it_runs` no longer fails alone: the 24 extra material sets were the
 four heroes' sheets being measured once a process (`SpriteBounds.reach`), and the test now lets a
 first fight pass before it counts.
@@ -100,10 +101,11 @@ first fight pass before it counts.
 
 ## What is left, in order
 
-1. **The party's front hero stands on a closed gate** (its opener now stands clear), and the rubble
-   (34x20) reads as a low heap more than a closed way: a small spec, and a taller rubble for Zak.
+1. **The party waits short of a gate being opened** (173, in progress); the rubble (34x20) reads as
+   a low heap more than a closed way: a taller rubble is Zak's.
 2. **Small fight leftovers.** Impact particles and crit sparks; the Ranger's beast and the Rogue's body
-   not being moved by abilities; a stun freezing a monster's pieces in mid-air (172, in progress).
+   not being moved by abilities; a blow's own marks (the bat's arcs, the hound's jaw streaks) staying
+   in the air for the whole of a stun that follows the blow within a second.
 3. **The HUD and windows.** The mock-up has the screen, hero frames, bars, buttons, a window, talent
    nodes and tooltips. Nothing of it is built. This is the largest piece left.
 4. **Removal.** The master palette, the old spell kinds, `TinkerEffects`, `BardEffects`,
@@ -139,8 +141,9 @@ Look for these when you play. Each can be changed with a small spec.
 - **Follow-ups (171):** a gate's opener stands half the gate's width plus 8 pixels from its middle
   (25, 25, 23, and 20 for the hidden crack; it was 11); a mended wanderer's sparkles are the Ranger's
   green, its hot shade and white. The cyan XP motes beside loot are left: cyan is XP's colour.
-- **A stun (172, in progress):** a stunned monster eases to its rest pose in 0.15 s and stands there,
-  where it froze in the pose it was caught in.
+- **A stun (172):** a stunned monster eases to its rest pose in 0.15 s and stands or floats there,
+  where it froze in the pose it was caught in; one stunned mid-step comes down to the floor. It still
+  blinks. The stun's stars are still the old yellow with a dark outline.
 - **Loot (168):** a done quest's burst takes its prop's colours with the area's light swapped in;
   door dust is the area's dim and plain light, the rune flare its plain light, the wire's snip its
   hot light. The old bones icon is low in contrast on the HUD's dark panel.
