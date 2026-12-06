@@ -13,7 +13,8 @@ extends Node2D
 ## Buried draws the things in the earth, behind it and only when the level is built, as they never
 ## move; its child Glow draws what shines on its own (flames, embers, glints, glowing props) over
 ## the darkness. A torch or a campfire that is not lit ([member AmbienceProp.lit], which
-## [AmbienceRooms] sets) is drawn cold: no flame, no embers.
+## [AmbienceRooms] sets) is drawn cold: no flame, no embers. All three are shown in the band's
+## area's colours ([AmbienceSwap]).
 
 const DIR: String = "res://assets/sprites/ambience/"
 const TILE: int = LabyrinthView.TILE
@@ -143,6 +144,8 @@ var _shapes: StageShapes
 var _top: int
 var _rows: int
 var _band: int
+## The light of the area whose colours the band wears.
+var _tone: DeepglowTone
 ## The floor line, in world pixels, of the chamber being dressed.
 var _floor_px: float
 var _mote_cap: int = MAX_MOTES
@@ -186,6 +189,7 @@ func build(view: LabyrinthView, level_depth: int) -> void:
 	_seed = level_seed(level)
 	_rng.seed = _seed
 	_band = view.band_of(depth)
+	_tone = Deepglow.of_area(AmbienceSwap.area_of(_band))
 	_map = AmbienceOpenMap.new(view, depth)
 	_shapes = view.shapes(depth)
 	exposure = _map.exposure
@@ -248,6 +252,9 @@ func build(view: LabyrinthView, level_depth: int) -> void:
 	_glow.z_as_relative = false
 	_glow.draw.connect(_draw_glow)
 	add_child(_glow)
+	var swap: ShaderMaterial = AmbienceSwap.material(AmbienceSwap.area_of(_band))
+	for drawn: CanvasItem in [self, _buried, _glow]:
+		drawn.material = swap
 
 
 ## Steps the flames, flicker and motion by [param delta] seconds.
@@ -347,7 +354,7 @@ func _place_torches(chamber: LabyrinthChamber, most: int = 0) -> void:
 		torch.unlit = _part("torch", "unlit")
 		torch.flame = true
 		for frame: int in 4:
-			# The deep stratum's torches burn with an eerie teal flame.
+			# The deep stratum's torches have frames of their own, in Ember Deep's light.
 			var flame: String = "teal_%d" if _band == 3 else "flame_%d"
 			torch.frames.append(_part("torch", flame % frame))
 		torch.frame_rate = FLAME_RATE
@@ -662,7 +669,7 @@ func _draw() -> void:
 	for prop: AmbienceProp in _all_props:
 		if prop.texture != null:
 			_draw_prop(self, prop, prop.texture)
-	AmbienceMoteDraw.lit(self, motes, _time)
+	AmbienceMoteDraw.lit(self, motes, _time, _tone)
 
 
 func _draw_glow() -> void:

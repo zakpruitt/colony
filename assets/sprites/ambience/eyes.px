@@ -1,18 +1,20 @@
-# The eyes of a monster waiting in a place the party has not seen: drawn unlit, over the black.
-# A guardian's are the large pair.
+# The eyes of a monster waiting in a place the party has not seen: two pixels each of the
+# area's hot light, drawn unlit over the black. A guardian's are the wider pair.
 category = fx
 size = 10x5
+palette = deepglow
+colour O = mossy_hollow_light_hot
 
 [small]
 ..........
-..bb..bb..
-..ab..ba..
+..OO..OO..
+..........
 ..........
 ..........
 
 [large]
 ..........
-qq......qq
-qtq....qtq
-.qq....qq.
+..........
+.OO....OO.
+..........
 ..........

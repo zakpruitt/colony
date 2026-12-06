@@ -182,7 +182,7 @@ static func _place_hoard(room: AmbienceRoom, floor_free: Array[int], centre: flo
 		Vector2((column + width * 0.5) * TILE, room.floor_px - 8),
 		AmbienceLevel.GLEAM_RADIUS,
 		AmbienceLevel.GLEAM_ENERGY,
-		Palette.color(&"yellow"),
+		Deepglow.colour(&"gold"),
 		AmbienceLevel.GLEAM_FLICKER,
 		room.roll(9, column)
 	)
@@ -203,7 +203,7 @@ static func _light_campfire(room: AmbienceRoom, prop: AmbienceProp) -> void:
 		prop.rect.position + Vector2(12, 13),
 		AmbienceLevel.CAMPFIRE_RADIUS,
 		AmbienceLevel.CAMPFIRE_ENERGY,
-		AmbienceMood.band_tint(room.band).lerp(Palette.color(&"orange"), 0.3),
+		AmbienceMood.band_tint(room.band).lerp(Deepglow.colour(&"ember"), 0.3),
 		AmbienceLevel.CAMPFIRE_FLICKER,
 		room.roll(3, roundi(prop.rect.position.x))
 	)

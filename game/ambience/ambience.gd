@@ -23,9 +23,9 @@ const DARKNESS_Z: int = 100
 const PARTY_CORE: float = 58.0
 const PARTY_RADIUS: float = 100.0
 const PARTY_ENERGY: float = 0.9
-## The camp's fire is tinted toward orange by this share, as the start room's campfire is, and
+## The camp's fire is tinted toward ember by this share, as the start room's campfire is, and
 ## seeds its flicker with this.
-const CAMP_ORANGE: float = 0.3
+const CAMP_EMBER: float = 0.3
 const CAMP_LIGHT_SEED: int = 7177
 
 ## Where the party's light is, in world pixels. Whoever owns the party sets it every frame.
@@ -72,7 +72,7 @@ func setup(view: LabyrinthView) -> void:
 	_darkness.z_as_relative = false
 	add_child(_darkness)
 	_party_light = AmbienceLight.new(
-		&"party", party_light_position, PARTY_RADIUS, PARTY_ENERGY, Palette.color(&"white")
+		&"party", party_light_position, PARTY_RADIUS, PARTY_ENERGY, Deepglow.colour(&"white")
 	)
 	_party_light.core = PARTY_CORE
 	view.level_built.connect(_on_level_built)
@@ -142,7 +142,7 @@ func set_camp_light(at: Vector2, lit: bool) -> void:
 		)
 	var look: ZoneLook = _view.zone_look() if _view != null else null
 	var band: int = look.band if look != null else 0
-	_camp_light.color = AmbienceMood.band_tint(band).lerp(Palette.color(&"orange"), CAMP_ORANGE)
+	_camp_light.color = AmbienceMood.band_tint(band).lerp(Deepglow.colour(&"ember"), CAMP_EMBER)
 	_camp_light.position = at
 	_camp_light.advance(_time)
 	if not _camp_lit:

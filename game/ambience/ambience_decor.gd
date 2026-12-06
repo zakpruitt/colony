@@ -29,7 +29,7 @@ const FILL: StringName = &"fill"
 const ROWS: StringName = &"rows"
 
 ## More about a row. SINK: pixels its foot sinks into the floor's crust. GLOW: it shines on its
-## own, in these palette colours, one for each of its parts. GATHER: under a dip of the ceiling it
+## own, in these Deepglow colours, one for each of its parts. GATHER: under a dip of the ceiling it
 ## hangs in a group of this many (least, most), each of another part. CLUSTER: this many (least,
 ## most) stand in neighbouring columns. PAIR: the kind that may stand in its column with it, one
 ## on the floor and one on the ceiling. GAP: it fits only where its column's ceiling is this many
@@ -125,7 +125,10 @@ const TABLE: Array[Dictionary] = [
 				4,
 				"crystal",
 				["cyan", "cyan", "orchid"],
-				{GLOW: [&"cyan", &"cyan", &"orchid"], CLUSTER: Vector2i(1, 3)}
+				{
+					GLOW: [&"ember_deep_flora_2", &"ember_deep_flora_2", &"ember_deep_flora_2"],
+					CLUSTER: Vector2i(1, 3)
+				}
 			],
 			[
 				&"glow_mushroom",
@@ -133,7 +136,7 @@ const TABLE: Array[Dictionary] = [
 				3,
 				"mushroom",
 				["glow_cyan", "glow_cyan", "glow_green"],
-				{GLOW: [&"cyan", &"cyan", &"green"]}
+				{GLOW: [&"ember_deep_flora", &"ember_deep_flora", &"ember_deep_flora_2"]}
 			],
 			[
 				&"stalagmite",

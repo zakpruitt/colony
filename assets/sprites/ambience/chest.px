@@ -1,6 +1,14 @@
-# The VAULT's treasure chest: wood bound in steel, a brass lock. It stands on the bottom row.
+# The VAULT's treasure chest: dark wood and bands, lit along its lid, a gold seam and a gold
+# lock. It stands on the bottom row.
 category = item
 size = 16x16
+palette = deepglow
+colour # = fill
+colour + = mid
+colour m = mossy_hollow_light_dim
+colour g = gold
+colour h = gold_hot
+colour d = gold_dim
 
 [closed]
 ................
@@ -8,14 +16,14 @@ size = 16x16
 ................
 ................
 ................
-...pppppppppp...
-..p3333333333p..
-.p3l33333333l4p.
-.p4l44444444l5p.
-.p4l444aa444l5p.
-.p55555ab55555p.
-.p4l444ab444l5p.
-.p4l44444444l5p.
-.p4l44444444l5p.
-.p5m55555555m5p.
-..pppppppppppp..
+................
+...mmmmmmmmmm...
+..m++++++++++m..
+..#+########++..
+..#+###gg###++..
+..dddddghddddd..
+..#+###gh###++..
+..#+########++..
+..#+########++..
+..++++++++++++..
+..############..
