@@ -136,6 +136,11 @@ incomplete, stop and report the question.
   keep it (`FxText._box`, `SpriteBounds._posed_span`), and lift whatever does not change out of the
   loop (`NumberPlace.place` works out the paths of the numbers showing once, not once per spot it
   tries). Call `queue_redraw` only while something drawn is changing (`UiMoment.advance`).
+  A piece that paints a tube itself (`UiBar.draw_bar` in its `_draw`) is not a `UiBar`, so nothing
+  redraws it as the bands slide: have it see `UiBar.step()` in its `ShownValues` while it is seen
+  and its bar holds something (`HeroFrameView`), and blink on the same clock
+  (`FramePiece.blink_dim`). A test that an idle screen draws nothing (spec 075's R4) must then
+  allow that piece one draw a step.
   In a `_draw` that paints single pixels, the number of canvas commands is not the cost (a few
   thousand `draw_rect` calls are about 15 microseconds to the renderer); each GDScript call is, about
   200 ns a pixel and 1000 ns if a callable is asked for its colour (spec 149 measured it): cut calls
