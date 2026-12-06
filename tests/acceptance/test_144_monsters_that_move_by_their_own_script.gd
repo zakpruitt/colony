@@ -190,10 +190,15 @@ func test_r6_bits_and_pieces() -> void:
 	for id: StringName in [&"slime", &"cave_bat"]:
 		var moves: MonsterMoves = MonsterMoves.of(id)
 		moves.recording = true
+		var since: float = INF
 		for step: int in 300:
 			var u: float = 0.0 if step < 100 else 1.2 + (step - 100) * 0.01
 			var posed: MonsterBody = posed_monster(moves, id, step * 0.02, u)
+			since += 0.02
+			posed.struck = since
 			if absf(u - 2.0) < 0.005:
+				since = 0.0
+				posed.struck = 0.0
 				moves.landed(posed)
 			moves.draw(posed, null)
 		assert_gt(moves.drawn.size(), 50, "%s draws pieces" % id)
@@ -254,12 +259,11 @@ func test_r7_the_slime() -> void:
 	for i: int in roundi(0.65 / FRAME) - 1:
 		slime.advance(FRAME)
 	var before: int = slime.monster.bits.count()
-	var own: SlimeMoves = slime.monster.moves as SlimeMoves
-	assert_lt(own._wave_at, 0.0, "no wave before the blow")
+	assert_eq(slime.monster.body.struck, INF, "no wave before the blow")
 	slime.advance(FRAME * 1.5)
 	assert_almost_eq(slime.monster.body.u, 2.0, 0.03, "the blow")
 	assert_gte(slime.monster.bits.count(), before + SlimeMoves.SPLASH, "7 drops thrown at the blow")
-	assert_eq(own._wave_at, slime.monster.body.t, "and a wave begins")
+	assert_eq(slime.monster.body.struck, 0.0, "and a wave begins")
 
 
 # --- R8 ------------------------------------------------------------------------
@@ -288,12 +292,13 @@ func test_r8_the_cave_bat() -> void:
 	var swooped: Vector2 = blow.shift - rest
 	assert_almost_eq(swooped, Vector2(16, 15), Vector2(0.01, 0.01), "16 forward, 15 down")
 	assert_eq(blow.frame, 0, "its wings held up at the top of the swoop")
+	blow.struck = 0.0
 	moves.landed(blow)
 	moves.drawn_at.clear()
 	moves.draw(blow, null)
 	var hung: Vector2 = blow.at_pixel(&"body", CaveBatMoves.FANG)
 	assert_does_not_have(Array(moves.drawn_at), hung, "no strand meanwhile")
-	assert_eq(moves._struck_at, t, "the arcs begin at the blow")
+	assert_eq(blow.struck, 0.0, "the arcs begin at the blow")
 	assert_gt(moves.drawn_at.size(), 6, "and are drawn")
 
 
@@ -323,7 +328,7 @@ func test_r9_hit_dead_stunned_travelling() -> void:
 	assert_almost_eq(held.monster.body.squash, idle.squash, Vector2(0.01, 0.01), "squash and all")
 	advance_for(held, 1.0)
 	assert_eq(strikes[0], 0, "a cancelled wind-up strikes nothing")
-	assert_lt(own._wave_at, 0.0, "lands nothing")
+	assert_eq(held.monster.body.struck, INF, "lands nothing")
 	assert_eq(held.monster.bits.count(), 0, "and sheds nothing")
 
 	var slime: CharacterSprite = autofree(CharacterSprite.for_monster(&"slime"))

@@ -17,17 +17,6 @@ func before_each() -> void:
 	CharacterSprite._created = 0
 
 
-## When [param moves]' last blow landed, -INF before the first.
-static func _blow_of(moves: MonsterMoves) -> float:
-	if moves is FireImpMoves:
-		return (moves as FireImpMoves)._struck_at
-	if moves is CrystalBeetleMoves:
-		return (moves as CrystalBeetleMoves)._struck_at
-	if moves is DeepHorrorMoves:
-		return (moves as DeepHorrorMoves)._struck_at
-	return (moves as DeepMawMoves)._struck_at
-
-
 ## How many of [param drawn]'s places are between [param inner] and [param outer] pixels from
 ## [param middle].
 static func _ring_count(
@@ -58,15 +47,20 @@ func _draws_in_its_light(id: StringName) -> void:
 	var moves: MonsterMoves = MonsterMoves.of(id)
 	moves.recording = true
 	var sheet: PixelSheet = PixelSheet.load_sheet("%s/%s.png" % [MONSTERS, id])
+	var since: float = INF
 	for step: int in 300:
 		var body := MonsterBody.new(null, sheet, moves.hover())
 		body.t = step * 0.02
+		since += 0.02
+		body.struck = since
 		body.u = 0.0 if step < 100 else 1.0 + (step - 100) * 0.01
 		body.attacking = body.u > 0.0
 		body.area = AREA
 		body.light = light
 		moves.pose(body)
 		if absf(body.u - 2.0) < 0.005:
+			since = 0.0
+			body.struck = 0.0
 			moves.landed(body)
 		moves.draw(body, null)
 	assert_gt(moves.drawn.size(), 50, "%s draws pieces" % id)
@@ -132,11 +126,11 @@ func test_r2_each_has_a_script_and_lands_on_the_blow() -> void:
 	# The imp's ball leaves it at the blow, not a frame before.
 	var imp: CharacterSprite = _before_blow(&"fire_imp", 0.4)
 	var own: FireImpMoves = imp.monster.moves as FireImpMoves
-	assert_eq(own._struck_at, -INF, "no ball before the blow")
+	assert_eq(imp.monster.body.struck, INF, "no ball before the blow")
 	imp.advance(FRAME - 0.005)
 	assert_eq(_ball_ahead(own, imp.monster.body), 0, "and none drawn 0.005 s before it")
 	imp.advance(0.01)
-	assert_eq(own._struck_at, imp.monster.body.t, "the ball leaves at the blow")
+	assert_eq(imp.monster.body.struck, 0.0, "the ball leaves at the blow")
 	assert_gt(_ball_ahead(own, imp.monster.body), 4, "and is drawn flying from it")
 	# The beetle's lunge and the Maw's snap: furthest forward at the blow.
 	for id: StringName in [&"crystal_beetle", &"deep_maw"]:
@@ -156,7 +150,7 @@ func test_r2_each_has_a_script_and_lands_on_the_blow() -> void:
 	var before: Dictionary[Vector2, Color] = _drawn_now(eyes, horror.monster.body)
 	var unringed: int = _ring_count(before, middle, 7.0, 8.5)
 	horror.advance(FRAME * 1.5)
-	assert_eq(eyes._struck_at, horror.monster.body.t, "the horror's blow lands")
+	assert_eq(horror.monster.body.struck, 0.0, "the horror's blow lands")
 	var at_blow: Dictionary[Vector2, Color] = _drawn_now(eyes, horror.monster.body)
 	var ringed: int = _ring_count(at_blow, middle, 7.0, 8.5)
 	assert_gt(ringed, unringed + 20, "its halo begins at the blow, not a frame before")
@@ -218,6 +212,7 @@ func test_r3_the_fire_imp() -> void:
 	assert_gt(places[1].y, places[0].y, "and lower")
 	assert_true(own.flying(struck), "flying")
 	struck.t += FireImpMoves.BALL_LIFE + 0.01
+	struck.struck += FireImpMoves.BALL_LIFE + 0.01
 	assert_false(own.flying(struck), "for about half a second")
 	_draws_in_its_light(&"fire_imp")
 
@@ -267,7 +262,7 @@ func test_r4_the_crystal_beetle() -> void:
 	beetle.play_attack(0.5, false)
 	var dust: int = 0
 	var own: CrystalBeetleMoves = beetle.monster.moves as CrystalBeetleMoves
-	while own._struck_at == -INF:
+	while beetle.monster.body.struck == INF:
 		beetle.advance(FRAME)
 		dust = maxi(dust, _bits_of(beetle, MonsterMoves.Bit.SHARD))
 	assert_eq(dust, CrystalBeetleMoves.DUST, "dust behind it")
@@ -428,7 +423,7 @@ func test_r6_the_deep_maw() -> void:
 	var maw: CharacterSprite = _before_blow(&"deep_maw", 0.8)
 	var own: DeepMawMoves = maw.monster.moves as DeepMawMoves
 	maw.advance(FRAME * 1.5)
-	assert_eq(own._struck_at, maw.monster.body.t, "the snap lands at the blow")
+	assert_eq(maw.monster.body.struck, 0.0, "the snap lands at the blow")
 	assert_eq(_bits_of(maw, MonsterMoves.Bit.SPARK), DeepMawMoves.SPARKS, "fourteen sparks")
 	assert_eq(DeepMawMoves.SPARKS, 14, "fourteen")
 	var struck: MonsterBody = maw.monster.body
@@ -478,7 +473,7 @@ func test_r7_as_every_scripted_monster() -> void:
 		assert_gt(off, 0.0, "%s: a frame after a cancel it is not yet at rest" % id)
 		assert_lt(off, _pose_apart(wound, rest), "%s: and nearer rest than its wind-up" % id)
 		advance_for(sprite, 1.0)
-		assert_eq(_blow_of(moves), -INF, "%s: a cancelled wind-up lands nothing" % id)
+		assert_eq(sprite.monster.body.struck, INF, "%s: a cancelled wind-up lands nothing" % id)
 		sprite.visible = false
 		var asked: int = sprite.monster.poses
 		advance_for(sprite, 0.2)

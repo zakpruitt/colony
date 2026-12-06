@@ -55,8 +55,6 @@ static var _band_hot: PackedInt32Array = []
 static var _pivot: Vector2 = -Vector2.ONE
 
 var _rng: RandomNumberGenerator
-## The game's clock when its last blow landed; none before the first.
-var _struck_at: float = -INF
 var _strands_were: PackedFloat32Array = [0.0, 0.0]
 ## The trails' share (below 0 for none), as last posed.
 var _smear: float = -1.0
@@ -115,7 +113,6 @@ func pose(body: MonsterBody) -> void:
 
 
 func landed(body: MonsterBody) -> void:
-	_struck_at = body.t - maxf(body.u - 2.0, 0.0)
 	var feet: Vector2 = body.shift.round()
 	for i: int in MOTES:
 		var at: Vector2 = feet + MOTES_AT
