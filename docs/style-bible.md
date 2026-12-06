@@ -747,12 +747,70 @@ and holds something.
   `white` then `bone` and its sparks go `gold_hot`, `gold`, `gold_dim`; **a beaten guardian's tick** on the
   map is `gold`; **a speech bubble** is its own `fill` box with an `edge` border and `bone` text.
 
-Until the windows (spec 179) are restyled, their code passes the master palette's names, and each is shown
-as the UI colour `UiColours.OLD` gives it: `silver` is `bone`, `slate` `faint`, `steel` `soft`, `night` and
-`ink` `fill`, `dusk` `mid`, `yellow`, `sand`, `amber`, `orange` and `copper` `gold`, `green`, `cyan` and
-`peach` `bone`, and the rest (`red`, `crimson`, `blue`, `forest`, `pine`, `tan`, `pink` and the other dark or
-dull ones) `soft`. So where the paragraphs below name a palette colour for a window, read it through that
-table; where they name one for a piece of the frame of the screen, the rules just above replace it.
+**The windows (spec 179).** A window's content gives a colour the same four meanings. A hero's things are
+its class's colour, asked by name through `ClassTint` (`game/ui/windows/class_tint.gd`; a class with no
+figure of its own is `bone`, its dim `soft`); `gold` is what you can take or afford; what you lack is dim,
+and a price you are short of is underlined with dashes; a rank is pips of light. No window's script names
+`Palette` or a master-palette colour (the `harness` step and spec 179's R1 test check), bar the pairs the
+world still reads from `TallyWindow.CLASS_BARS` for the ability names over a hero's head.
+
+- **The hero window.** The title is the class in bold `gold`, as every window's. Under it the class's name
+  is the class's colour and the portrait stands in a `mid` box with a border of the class's colour (`edge`
+  for a hero down). Role and captions are `soft`, the health number `bone`, the level `soft` and `gold`
+  while the hero has a point to spend. The health bar is a tube of the class's colour, drawn again only as
+  its bands step, and blinks between whole and 35% over `mid` at a quarter of its health or less;
+  experience is the thin `bone` line. The state word (`Fighting`, `Resting`, `Down`) is `bone`, and `Down`
+  blinks between `bone` and `faint`. A tab's tag is a marker: `fill` on `gold`.
+- **Stats and skills.** A stat's name is `soft`, its number `bone`, what raises it `gold`. A skill the hero
+  has is `bone` with what it answers in `soft`; one to come is `faint`, name, level and answers.
+- **Talent nodes.** A taken node has a border of the class's colour and a fill of the class's colour at
+  16% over `fill`, its tick in the class's colour, its picture at full; a head's name is then the class's
+  colour, an augment's `bone`. One that can be taken now has a `gold` border that blinks to `gold_dim`, on
+  the node's own 1.2 s pulse, and a `gold` name. One that is open with no point to spend has a steady `bone`
+  border and a `bone` name. A closed one is `fill` with an `edge` border, a `faint` padlock, a `soft` name
+  and its picture at 25%. `Known` and such lines are `soft`; `Learn: 1 point` is `gold` with a point to
+  spend and `faint` with none. Points to spend are `gold`, in big letters; with none the line is `soft`. A
+  join is the class's colour once the node it needs is taken, `faint` before. A paragon cell's medallion
+  has the same three looks (held, to take, closed), and one a hero cannot yet rank is `mid` with an `edge`
+  border and its picture at half.
+- **A hero's tooltip** (an ability, an augment, a node) names it in bold in the class's colour; its kind
+  and timing are `soft` on the line under it; its text is `soft`; what you can do (`Click to learn`) is
+  `gold`, what is done (`Known`, `Learned`) `soft`, what stops you (`Needs Fireball`) `faint`. An upgrade's
+  card is named in `bone`.
+- **A picture's frame** (`UiIcon`) is `mid` with an `edge` border; `gold`, blinking to `gold_dim`, when it
+  is something to act on (`gold_hot` under the mouse); owned, a `soft` border, or with a tint the tint's
+  colour over a fill of it at 16%; closed, `fill` with the picture near black. A padlock is `faint`.
+- **The camp.** The card under the mouse is `mid` with an `edge` border, and nothing on it moves. A name is
+  `bone`, its key `faint`, rank and numbers `soft`, what the next rank gives `bone` (`Mastered` in `gold`);
+  a number counting up after a buy is `gold`. A rank is a row of pips, whole rectangles with no outline:
+  `bone` for a rank held, `mid` for one not; a pip just bought flashes `white` then `gold` in a `gold`
+  ring. The buy button carries the price: lit `gold` while the party can pay, off and dashed while it
+  cannot, with a dashed `faint` line (2 pixels on, 2 off, 2 under the baseline) under each part of the
+  price the party is short of, the gold or the resource with its icon. `Needs ...` is `soft`.
+- **The roster.** A card's title is the class's colour. A hero in the party has a border of its colour; one
+  at camp, or one waiting to be recruited, an `edge` border; the choice a swap starts from a `gold` one.
+  Level is `bone`, `At Camp` and a mark `soft`, an artifact's name `gold`, a request `bone`; `Recruit` is
+  lit while the party can pay and off while it cannot. The line that says what to choose is `gold`.
+- **The map.** An open area's name is its light's colour (`<area>_light`), a closed one's `faint`. The card
+  of the area the party is in carries the `gold` diamond before `Here`, which is `bone`; `On the way` is
+  `soft`. An open area's level is `bone` and its stages `soft`; a closed one's `soft` and `faint`. A card
+  is `fill` with an `edge` border, `mid` under the mouse, a `gold` border when chosen, no border when
+  closed. In the foot the stage is `bone` and its risk `soft` at any risk; a dangerous one has the stage
+  list's 2x9 `bone` tick after the word, blinking.
+- **The tally.** A hero's name is its class's colour and its bar a tube of it; an ability's bar is the
+  class's dim (`knight_dim`). Numbers are `bone`, shares and captions `soft`. The open line, and the one
+  under the mouse, is `mid` with an `edge` border. The open measure and span are lit buttons.
+- **The journal and the away report.** A line that tells a gain (a stage reached, a level, a quest done, a
+  guardian slain, something found) is `gold`; a loss or a miss (a wipe, a quest missed, a gate left
+  sealed) is `soft`, and its words say which; any other is `bone`. The first hero class a line names is
+  in that class's colour. Times are `soft`. In the report a hero's row has its name in its class's colour
+  and its levels in `gold` (`soft` for none).
+- **Orders and help.** The chosen option of an order is a lit button; an order's name is `soft` and what it
+  means `bone`. Each key in the help is in a key cap: `soft` bold letters on `fill` in an `edge` border, two
+  pixels of it below.
+
+Where the paragraphs below still name a master-palette colour for a window or a piece of the frame of the
+screen, the rules above replace it.
 
 **The UI layer (spec 058).** Windows and the button bar are drawn on the sharp layer in UI pixels, themed in
 one place (`UiTheme`, `game/ui/ui_theme.gd`), in the looks above. Tooltips are one sentence. The button
