@@ -1,34 +1,40 @@
-# A gold coin, spinning: face, turning, edge on, turning back.
+# A gold coin, spinning: face, turning, edge on, turning back. After the world mock-up's gold
+# icon (specs/164-quest-props-in-deepglow/sheet/gold.px): a gold rim lit at the top left, dim at
+# the bottom right, an inner ring struck into the face.
 category = fx
 size = 8x8
 pivot = 4,4
+palette = deepglow
+colour r = gold
+colour R = gold_hot
+colour d = gold_dim
 
 [face]
-..pppp..
-.pbbbap.
-pbjbbaap
-pbbaaa9p
-pbaaaa9p
-paaa991p
-.p9991p.
-..pppp..
+..rrrr..
+.rRRRrr.
+rRrrrrdr
+rRrRRrdr
+rRrRdrdr
+rrrddrdr
+.rddddr.
+..rrrr..
 
 [turn]
-...pp...
-..pbap..
-.pbjaap.
-.pbaa9p.
-.pbaa9p.
-.pa991p.
-..p91p..
-...pp...
+...rr...
+..rRRr..
+.rRrrdr.
+.rRRrdr.
+.rRrddr.
+.rrrddr.
+..rddr..
+...rr...
 
 [edge]
-...pp...
-...pbp..
-...pap..
-...pap..
-...pap..
-...p9p..
-...p1p..
-...pp...
+...rr...
+...Rr...
+...Rr...
+...Rd...
+...Rd...
+...rd...
+...rd...
+...rr...

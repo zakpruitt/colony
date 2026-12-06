@@ -40,6 +40,11 @@ var landed: bool = false
 ## Seconds it rests on the floor before it flies.
 var rest_time: float = 0.4
 var age: float = 0.0
+var flash: Color = Color.TRANSPARENT
+
+
+func flashing() -> bool:
+	return false
 
 var _exact: Vector2
 var _resting: float = 0.0
