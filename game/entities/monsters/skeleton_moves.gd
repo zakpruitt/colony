@@ -179,8 +179,8 @@ func _draw_rag(body: MonsterBody, canvas: CanvasItem) -> void:
 	for i: int in RAG:
 		var wave: float = sin(body.t * RAG_SPEED - i * RAG_LAG) * (i / 3.0)
 		var row: float = roundf(RAG_FROM.y + i * RAG_DROP + wave)
-		var at: Vector2 = _on_body(form, Vector2(RAG_FROM.x - i, row))
-		_rect(canvas, at, Vector2(1.0, 3.0 if i < 4 else 2.0), _fill)
+		var at: Vector2 = on_body(form, Vector2(RAG_FROM.x - i, row), _pivot)
+		rect(canvas, at, Vector2(1.0, 3.0 if i < 4 else 2.0), _fill)
 		if i == RAG - 1:
 			dot(canvas, at + Vector2(0.0, -1.0), body.light.dim)
 			dot(canvas, at + Vector2(0.0, 2.0), body.light.dim)
@@ -229,9 +229,9 @@ func _draw_trail(body: MonsterBody, canvas: CanvasItem) -> void:
 			continue
 		var hot: int = _band_hot[row]
 		var pale: int = mini(last, hot - 1) - first + 1
-		_rect(canvas, middle + Vector2(first, y), Vector2(pale, 1.0), light.colour)
+		rect(canvas, middle + Vector2(first, y), Vector2(pale, 1.0), light.colour)
 		var from: int = maxi(first, hot)
-		_rect(canvas, middle + Vector2(from, y), Vector2(last - from + 1, 1.0), light.hot)
+		rect(canvas, middle + Vector2(from, y), Vector2(last - from + 1, 1.0), light.hot)
 
 
 ## A strand of [param most] pixels at most hanging from [param top], [param run] of its way.
@@ -240,7 +240,7 @@ func _draw_strand(
 ) -> void:
 	var length: int = _length(run, most)
 	if length > 1:
-		_rect(canvas, top, Vector2(1.0, length - 1), light.colour)
+		rect(canvas, top, Vector2(1.0, length - 1), light.colour)
 	dot(canvas, top + Vector2(0.0, length - 1), light.hot)
 
 
@@ -264,10 +264,10 @@ func _wave_runs(
 	if first > last:
 		return
 	if first == 0:
-		_rect(canvas, Vector2(middle - last, y), Vector2(last * 2 + 1, 1.0), colour)
+		rect(canvas, Vector2(middle - last, y), Vector2(last * 2 + 1, 1.0), colour)
 		return
-	_rect(canvas, Vector2(middle - last, y), Vector2(last - first + 1, 1.0), colour)
-	_rect(canvas, Vector2(middle + first, y), Vector2(last - first + 1, 1.0), colour)
+	rect(canvas, Vector2(middle - last, y), Vector2(last - first + 1, 1.0), colour)
+	rect(canvas, Vector2(middle + first, y), Vector2(last - first + 1, 1.0), colour)
 
 
 ## The five rays [param share] of their life: each a streak running out from ahead of its feet,
@@ -281,19 +281,6 @@ func _draw_rays(canvas: CanvasItem, share: float, light: DeepglowTone) -> void:
 		var near: Vector2 = (from + _ray_ways[i] * length * out * 0.8).round()
 		var far: Vector2 = (from + _ray_ways[i] * length * (0.3 + out)).round()
 		line(canvas, near, far, colour)
-
-
-## A rectangle of [param size] pixels from [param at] in [param colour], drawn as one.
-func _rect(canvas: CanvasItem, at: Vector2, size: Vector2, colour: Color) -> void:
-	if size.x <= 0.0 or size.y <= 0.0:
-		return
-	if canvas != null:
-		canvas.draw_rect(Rect2(at.floor(), size), colour)
-	if recording:
-		for y: int in int(size.y):
-			for x: int in int(size.x):
-				drawn.append(colour)
-				drawn_at.append(at.floor() + Vector2(x, y))
 
 
 ## True while it stands at rest, neither lifting nor cutting.
@@ -367,12 +354,6 @@ static func _work_out_shapes() -> void:
 			_band_from.append(first)
 			_band_to.append(last)
 			_band_hot.append(mini(hot, last + 1))
-
-
-## Body pixel [param pixel] where the figure's transform [param form] puts it: what
-## [method MonsterBody.at_pixel] gives for the body, with the transform taken once.
-static func _on_body(form: Transform2D, pixel: Vector2) -> Vector2:
-	return (form * (pixel + Vector2(0.5, 0.5) - _pivot)).floor()
 
 
 ## A number from 0 to 1 that [param seed_at] always gives, and its neighbours do not.

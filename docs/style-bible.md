@@ -1046,8 +1046,8 @@ monster has one: the `data` check step fails on a monster in `data/monsters/` wi
 refused with an error naming it. The script alone poses it; the rig gives it no breath, arm swing or lunge.
 A hit (the white flash, the knock back and squash), a death (the pop, the fade), a stun and a status's tint
 are still the rig's, and a travelling monster on the floor still hops each step; one that floats does not.
-The hop's height is not a drawing rule: the rig still reads it from whether a part is named `head`, a
-leftover to be moved into each monster's script, so do not name parts for it.
+The hop's height is the script's too (`MonsterMoves.hop()`, 1.5 px unless it says otherwise; the slimes,
+the ogre, the crystal beetle and the deep maw say 3): a part's name chooses nothing.
 
 - **Frames.** A part named `<part>_f<k>` is shown in place of `<part>` while the script asks for frame `k`
   and hidden otherwise; a part with no such twin shows in every frame (`MonsterFrames`). Write a twin

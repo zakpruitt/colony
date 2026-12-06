@@ -79,6 +79,10 @@ var _wave_at: float = -INF
 var _wave_x: float = 0.0
 
 
+func hop() -> float:
+	return 3.0
+
+
 func lead() -> float:
 	return 0.7
 

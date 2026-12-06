@@ -76,6 +76,10 @@ var _smear: float = -1.0
 var _mock_u: float = 0.0
 
 
+func hop() -> float:
+	return 3.0
+
+
 func lead() -> float:
 	return 0.85
 

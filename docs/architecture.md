@@ -139,7 +139,7 @@ The picture is drawn in two layers, each in its own pixels.
   (`dev.py`'s `unscripted_monsters`). The sprite makes a `MonsterLife` (named `Life`, its `monster`) that
   keeps the script's clocks, asks it for a pose each frame and places the parts; from the rig a monster
   takes the hit, the death, the stun, the facing, the looks (flash, tint, glow) and, on the floor, the
-  step's hop. The rig has no body plans: whatever a monster's parts are called, its script moves them. One exception is left: the rig still picks the walk's hop height by whether the sheet has a part named `head` (1.5 px, else 3), to keep every monster's walk as it was; it is to move into each script.
+  step's hop. The rig has no body plans: whatever a monster's parts are called, its script moves them. The hop's height is the script's (`MonsterMoves.hop()`, 1.5 px by default), asked once as the sprite is made. The helpers scripts share are `MonsterMoves`' own (`dot`, `line`, `rect`, `on_body`): the `harness` step fails on a monster script that declares its own `_rect` or `_on_body`.
 - **The UI layer** (`UiRoot`, `game/ui/ui_root.gd`, canvas layer 20) is drawn in *UI pixels*: the largest
   whole UI scale that still leaves at least 960x540 of room (`ui_scale()`, `room()`). 1280x720 gives a scale
   of 1 and 1280x720 of room, 1920x1080 a scale of 2 and 960x540. Everything on it hangs from `UiRoot.frame`,

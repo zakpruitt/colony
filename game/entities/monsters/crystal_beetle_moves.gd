@@ -61,6 +61,10 @@ func _init() -> void:
 		)
 
 
+func hop() -> float:
+	return 3.0
+
+
 func lead() -> float:
 	return 0.7
 
@@ -102,16 +106,16 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	var form: Transform2D = body.figure()
 	var twinkle: float = fposmod(t * 0.6, 1.6) / 0.35
 	if charged or (twinkle > 0.0 and twinkle < 1.0):
-		var tip: Vector2 = _on_body(form, HORN_TIP)
+		var tip: Vector2 = on_body(form, Vector2(HORN_TIP), _pivot)
 		dot(canvas, tip, light.hot)
 		dot(canvas, tip + Vector2(0.0, -1.0), light.colour)
 		dot(canvas, tip + Vector2(1.0, 0.0), light.colour)
 	for i: int in SHARDS.size():
 		if charged or fposmod(t * 0.9 + i * 0.3, 1.8) < 0.3:
-			dot(canvas, _on_body(form, SHARDS[i]), light.hot)
+			dot(canvas, on_body(form, Vector2(SHARDS[i]), _pivot), light.hot)
 	if _flare > 0.6:
 		for i: int in EDGE:
-			dot(canvas, _on_body(form, HORN_EDGE + Vector2i(-i, i)), light.hot)
+			dot(canvas, on_body(form, Vector2(HORN_EDGE + Vector2i(-i, i)), _pivot), light.hot)
 	var age: float = t - _struck_at
 	if age >= 0.0 and age < RAY_LIFE:
 		_draw_rays(canvas, age, light)
@@ -202,9 +206,3 @@ static func _work_out_ring() -> void:
 				_ring_far[index] = far
 				var around: float = (rad_to_deg(atan2(x, -y)) + 180.0) / 360.0
 				_ring_dash[index] = 1 if floori(around * DASHES) % 2 == 1 else 0
-
-
-## Body pixel [param pixel] where the figure's transform [param form] puts it: what
-## [method MonsterBody.at_pixel] gives for the body, with the transform taken once.
-static func _on_body(form: Transform2D, pixel: Vector2i) -> Vector2:
-	return (form * (Vector2(pixel) + Vector2(0.5, 0.5) - _pivot)).floor()

@@ -138,6 +138,10 @@ TEST_BASE_CLASS = "ColonyTest"
 DRAWERS_FOLDER = "game/effects/classes/"
 LANDING_BOOK = "game/effects/classes/landing_book.gd"
 LANDING_FUNCTIONS = ("_settle", "_reach", "_find_shots", "_drop_landings")
+# The one monster script that holds the helpers every monster's script shares, and the names a
+# script gave its own copy of one.
+MONSTER_BASE = MONSTER_SCRIPTS + "/monster_moves.gd"
+MONSTER_HELPERS = {"_rect": "rect", "_on_body": "on_body"}
 
 # Names the simulation may not use: they tie it to the scene tree, to real
 # time, or to the global random state, any of which breaks headless,
@@ -455,16 +459,18 @@ def reaches_test_base(script: str, texts: dict[str, str], class_names: dict[str,
 
 
 def rule_problems(root: Path = ROOT) -> list[str]:
-    """Four rules about what a script's text may say, on the scripts git tracks under [root];
+    """Five rules about what a script's text may say, on the scripts git tracks under [root];
     each problem names its file and line, and what to do instead.
 
     Under game/ only KEY_GUARD reads a key event's echo (`.echo` or `is_echo(`). In LABEL_CODE
     only LABEL_SETTER overrides a label's font colour. A script under TEST_FOLDERS extends
     TEST_BASE_CLASS, itself or through its bases. Under DRAWERS_FOLDER only LANDING_BOOK
-    declares one of LANDING_FUNCTIONS. Comments are not read.
+    declares one of LANDING_FUNCTIONS. Under MONSTER_SCRIPTS only MONSTER_BASE declares one of
+    MONSTER_HELPERS. Comments are not read.
     """
     echo = re.compile(r"\.echo\b|\bis_echo\(")
     landing_function = re.compile(r"^(?:static\s+)?func\s+(%s)\b" % "|".join(LANDING_FUNCTIONS))
+    monster_helper = re.compile(r"^(?:static\s+)?func\s+(%s)\(" % "|".join(MONSTER_HELPERS))
     font_colour = re.compile(r'add_theme_color_override\(\s*&?"font_color"')
     texts = {
         script: (root / script).read_text(encoding="utf-8")
@@ -501,6 +507,14 @@ def rule_problems(root: Path = ROOT) -> list[str]:
                     problems.append(
                         f"{script}:{number}: declares {found.group(1)}, the landings' own;"
                         " hold a LandingBook and let it keep them"
+                    )
+        if script.startswith(MONSTER_SCRIPTS + "/") and script != MONSTER_BASE:
+            for number, line in enumerate(code, 1):
+                found = monster_helper.match(line)
+                if found:
+                    problems.append(
+                        f"{script}:{number}: declares {found.group(1)}, a copy of a shared"
+                        f" helper; call MonsterMoves.{MONSTER_HELPERS[found.group(1)]}"
                     )
         if script.startswith(TEST_FOLDERS) and not reaches_test_base(script, texts, class_names):
             extends = [n for n, line in enumerate(code, 1) if line.startswith("extends")]

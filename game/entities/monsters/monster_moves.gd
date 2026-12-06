@@ -23,7 +23,8 @@ const DIR: String = "res://game/entities/monsters/"
 ## The most bits one monster has at once: a new one ends the oldest.
 const MOST_BITS: int = 32
 
-## True to keep what [method dot] drew since [member drawn] was last cleared (tests).
+## True to keep what [method dot] and [method rect] drew since [member drawn] was last cleared
+## (tests).
 var recording: bool = false
 ## The colours, and the places, drawn while [member recording].
 var drawn: PackedColorArray = []
@@ -54,9 +55,20 @@ static func seg(a: float, b: float, u: float) -> float:
 	return clampf((u - a) / (b - a), 0.0, 1.0)
 
 
+## A sheet pixel's middle on the body posed by [param form], about [param pivot]: what
+## [method MonsterBody.at_pixel] gives for a part that never turns, with the transform taken once.
+static func on_body(form: Transform2D, pixel: Vector2, pivot: Vector2) -> Vector2:
+	return (form * (pixel + Vector2(0.5, 0.5) - pivot)).floor()
+
+
 ## How many pixels above its feet it floats.
 func hover() -> float:
 	return 0.0
+
+
+## Pixels the body rises on each step of a walk on the floor.
+func hop() -> float:
+	return 1.5
 
 
 ## How long before its blow its wind-up begins, on the mock-up's clock.
@@ -92,6 +104,19 @@ func dot(canvas: CanvasItem, at: Vector2, colour: Color) -> void:
 	if recording:
 		drawn.append(colour)
 		drawn_at.append(at.floor())
+
+
+## Paints a rectangle on [param canvas] (if any) and records its pixels when recording.
+func rect(canvas: CanvasItem, at: Vector2, size: Vector2, colour: Color) -> void:
+	if size.x <= 0.0 or size.y <= 0.0:
+		return
+	if canvas != null:
+		canvas.draw_rect(Rect2(at.floor(), size), colour)
+	if recording:
+		for y: int in int(size.y):
+			for x: int in int(size.x):
+				drawn.append(colour)
+				drawn_at.append(at.floor() + Vector2(x, y))
 
 
 ## Draws a line of pixels from [param from] to [param to] in [param colour] on [param canvas].

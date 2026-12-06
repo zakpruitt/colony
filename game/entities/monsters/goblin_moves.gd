@@ -53,17 +53,17 @@ func pose(body: MonsterBody) -> void:
 	var u: float = _mock(body.u)
 	var windup: float = bump(u, 1.45, 1.9, 2.0)
 	var stab: float = bump(u, 1.95, 2.04, 2.5)
-	var hop: float = absf(sin(body.t * 5.0))
+	var bounce: float = absf(sin(body.t * 5.0))
 	body.part(
 		&"arm",
 		-(6.0 * sin(body.t * 3.0) + 26.0 * windup - 14.0 * stab),
 		Vector2(7.0 * stab - 3.0 * windup, 0.0)
 	)
-	var head_up: float = -1.0 if hop > 0.6 else 0.0
+	var head_up: float = -1.0 if bounce > 0.6 else 0.0
 	body.part(
 		&"head", -(5.0 * sin(body.t * 2.5) + 8.0 * windup - 10.0 * stab), Vector2(0.0, head_up)
 	)
-	body.shift = Vector2(10.0 * stab - 4.0 * windup, -1.5 * hop * (1.0 - stab))
+	body.shift = Vector2(10.0 * stab - 4.0 * windup, -1.5 * bounce * (1.0 - stab))
 	body.lean = -(7.0 * windup - 12.0 * stab)
 	body.squash = Vector2(1.0, 1.0 - 0.08 * windup)
 	var drip: float = fposmod(body.t * DRIP_RATE + DRIP_SEED, 1.0)

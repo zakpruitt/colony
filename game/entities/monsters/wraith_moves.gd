@@ -116,7 +116,7 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 		_draw_leak(canvas, at + Vector2(0.0, LEAK_BELOW), t, light)
 	if glow > 0.4:
 		for eye: Vector2i in EYES:
-			dot(canvas, _on_body(form, Vector2(eye)), light.hot)
+			dot(canvas, on_body(form, Vector2(eye), _pivot), light.hot)
 	for i: int in TATTERS:
 		var hangs: Vector2 = _tatter(form, t, i)
 		if hangs.is_finite():
@@ -153,7 +153,7 @@ func _tatter(form: Transform2D, t: float, index: int) -> Vector2:
 	var bob := Vector2(
 		-roundf(sin(t * 2.0 + index) * 1.5), roundf(2.0 + 2.0 * sin(t * 3.0 + index * 1.3))
 	)
-	return _on_body(form, hem) + bob
+	return on_body(form, hem, _pivot) + bob
 
 
 ## Where wisp [param index] is [param age] seconds after it left the lamp at [param from]: it
@@ -170,7 +170,7 @@ func _draw_wisps(canvas: CanvasItem, age: float, t: float, light: DeepglowTone) 
 		head.y += sin(t * 9.0 + i * 2.0) * 1.5
 		head = head.floor()
 		dot(canvas, head, light.hot)
-		_rect(canvas, head + Vector2(-2.0, 0.0), Vector2(2.0, 1.0), light.colour)
+		rect(canvas, head + Vector2(-2.0, 0.0), Vector2(2.0, 1.0), light.colour)
 		dot(canvas, head + Vector2(-4.0, 0.0), light.dim)
 
 
@@ -183,7 +183,7 @@ func _draw_disc(canvas: CanvasItem, middle: Vector2, radius: float, colour: Colo
 		if room < 0.0:
 			continue
 		var half: int = floori(sqrt(room))
-		_rect(canvas, middle.floor() + Vector2(-half, y), Vector2(half * 2 + 1, 1.0), colour)
+		rect(canvas, middle.floor() + Vector2(-half, y), Vector2(half * 2 + 1, 1.0), colour)
 
 
 ## The lamp's leak hanging from [param top]: it stretches, thins past seven tenths of its run,
@@ -245,24 +245,11 @@ func _draw_whole_ring(canvas: CanvasItem, middle: Vector2, radius: float, colour
 		if near > far:
 			continue
 		if near == 0:
-			_rect(canvas, middle + Vector2(-far, y), Vector2(far * 2 + 1, 1.0), colour)
+			rect(canvas, middle + Vector2(-far, y), Vector2(far * 2 + 1, 1.0), colour)
 			continue
 		var wide := Vector2(far - near + 1, 1.0)
-		_rect(canvas, middle + Vector2(near, y), wide, colour)
-		_rect(canvas, middle + Vector2(-far, y), wide, colour)
-
-
-## A rectangle of [param size] pixels from [param at] in [param colour], drawn as one.
-func _rect(canvas: CanvasItem, at: Vector2, size: Vector2, colour: Color) -> void:
-	if size.x <= 0.0 or size.y <= 0.0:
-		return
-	if canvas != null:
-		canvas.draw_rect(Rect2(at.floor(), size), colour)
-	if recording:
-		for y: int in int(size.y):
-			for x: int in int(size.x):
-				drawn.append(colour)
-				drawn_at.append(at.floor() + Vector2(x, y))
+		rect(canvas, middle + Vector2(near, y), wide, colour)
+		rect(canvas, middle + Vector2(-far, y), wide, colour)
 
 
 ## The wisps' speeds and the halo's ring: two passes over the square, counting each whole
@@ -299,12 +286,6 @@ static func _work_out_shapes() -> void:
 				_ring_far[index] = far
 				var around: float = (rad_to_deg(atan2(x, -y)) + 180.0) / 360.0
 				_ring_dash[index] = 1 if floori(around * DASHES) % 2 == 1 else 0
-
-
-## Body pixel [param pixel] where the figure's transform [param form] puts it: what
-## [method MonsterBody.at_pixel] gives for the body, with the transform taken once.
-static func _on_body(form: Transform2D, pixel: Vector2) -> Vector2:
-	return (form * (pixel + Vector2(0.5, 0.5) - _pivot)).floor()
 
 
 ## A number from 0 to 1 that [param seed_at] always gives, and its neighbours do not.

@@ -165,7 +165,7 @@ func _draw_flames(body: MonsterBody, canvas: CanvasItem, form: Transform2D) -> v
 		_work_out_heights()
 	var shuffle: int = posmod(floori(body.t * RESHUFFLE), SHUFFLES)
 	var grow: int = roundi(2.0 * _flare)
-	var first: Vector2 = _on_body(form, KILN)
+	var first: Vector2 = on_body(form, Vector2(KILN), _pivot)
 	var hot: Color = body.light.hot
 	var pale: Color = body.light.colour
 	for i: int in FLAMES:
@@ -192,7 +192,7 @@ func _draw_flames(body: MonsterBody, canvas: CanvasItem, form: Transform2D) -> v
 func _draw_trickle(body: MonsterBody, canvas: CanvasItem, form: Transform2D) -> void:
 	var count: int = RUN.y - RUN.x + 1
 	var shift: int = floori(body.t * DASH_SPEED)
-	var top: Vector2 = _on_body(form, Vector2i(RUN_X, RUN.x))
+	var top: Vector2 = on_body(form, Vector2(RUN_X, RUN.x), _pivot)
 	var i: int = 0
 	while i < count:
 		var place: int = posmod(i + shift, 3)
@@ -200,8 +200,8 @@ func _draw_trickle(body: MonsterBody, canvas: CanvasItem, form: Transform2D) -> 
 			i += 1
 			continue
 		var last: int = mini(i + (2 - place), count - 1)
-		var from: Vector2 = _on_body(form, Vector2i(RUN_X, RUN.x + i))
-		var to: Vector2 = _on_body(form, Vector2i(RUN_X, RUN.x + last)) if last > i else from
+		var from: Vector2 = on_body(form, Vector2(RUN_X, RUN.x + i), _pivot)
+		var to: Vector2 = on_body(form, Vector2(RUN_X, RUN.x + last), _pivot) if last > i else from
 		_block(canvas, Vector2(top.x, from.y), Vector2i(1, int(to.y - from.y) + 1), body.light.dim)
 		i = last + 1
 	for start: float in BEAD_SEEDS:
@@ -209,7 +209,7 @@ func _draw_trickle(body: MonsterBody, canvas: CanvasItem, form: Transform2D) -> 
 		var at: int = mini(count - 1, floori(run * count))
 		for j: int in range(maxi(0, at - 1), at + 1):
 			var colour: Color = body.light.hot if j == at else body.light.colour
-			dot(canvas, _on_body(form, Vector2i(RUN_X, RUN.x + j)), colour)
+			dot(canvas, on_body(form, Vector2(RUN_X, RUN.x + j), _pivot), colour)
 
 
 ## A block of [param size] pixels from [param at] in [param colour], drawn as one.
@@ -228,17 +228,11 @@ func _block(canvas: CanvasItem, at: Vector2, size: Vector2i, colour: Color) -> v
 func _draw_lip(body: MonsterBody, canvas: CanvasItem, form: Transform2D) -> void:
 	var run: float = fposmod(body.t * LIP_RATE + LIP_SEED, 1.0)
 	var length: int = _length(run)
-	var top: Vector2 = _on_body(form, LIP)
+	var top: Vector2 = on_body(form, Vector2(LIP), _pivot)
 	for j: int in length:
 		if run > 0.7 and j > 0 and j < length - 2 and j % 2 == 1:
 			continue
 		dot(canvas, top + Vector2(0.0, j), body.light.hot if j == length - 1 else body.light.colour)
-
-
-## Body pixel [param pixel] where the figure's transform [param form] puts it: what
-## [method MonsterBody.at_pixel] gives for the body, worked out with the transform taken once.
-static func _on_body(form: Transform2D, pixel: Vector2i) -> Vector2:
-	return (form * (Vector2(pixel) + Vector2(0.5, 0.5) - _pivot)).floor()
 
 
 ## A wave running both ways along the floor from its feet, [param share] of its run.
