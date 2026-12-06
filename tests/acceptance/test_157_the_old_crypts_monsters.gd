@@ -17,17 +17,6 @@ func before_each() -> void:
 	CharacterSprite._created = 0
 
 
-## When [param moves]' last blow landed, -INF before the first.
-static func _blow_of(moves: MonsterMoves) -> float:
-	if moves is SkeletonMoves:
-		return (moves as SkeletonMoves)._struck_at
-	if moves is GhoulMoves:
-		return (moves as GhoulMoves)._struck_at
-	if moves is WraithMoves:
-		return (moves as WraithMoves)._struck_at
-	return (moves as BoneLordMoves)._struck_at
-
-
 ## The places of [param drawn] in [param colours].
 static func _in(drawn: Dictionary[Vector2, Color], colours: Array[Color]) -> Array[Vector2]:
 	var found: Array[Vector2] = []
@@ -80,15 +69,20 @@ func _draws_in_its_light(id: StringName) -> void:
 	var moves: MonsterMoves = MonsterMoves.of(id)
 	moves.recording = true
 	var sheet: PixelSheet = PixelSheet.load_sheet("%s/%s.png" % [MONSTERS, id])
+	var since: float = INF
 	for step: int in 300:
 		var body := MonsterBody.new(null, sheet, moves.hover())
 		body.t = step * 0.02
+		since += 0.02
+		body.struck = since
 		body.u = 0.0 if step < 100 else 1.0 + (step - 100) * 0.01
 		body.attacking = body.u > 0.0
 		body.area = AREA
 		body.light = light
 		moves.pose(body)
 		if absf(body.u - 2.0) < 0.005:
+			since = 0.0
+			body.struck = 0.0
 			moves.landed(body)
 		moves.draw(body, null)
 	assert_gt(moves.drawn.size(), 50, "%s draws pieces" % id)
@@ -111,7 +105,7 @@ func _lit_ahead_after_blow(id: StringName, facing: int, after: float) -> PackedF
 	var life: MonsterLife = sprite.monster
 	sprite.play_attack(0.4, false)
 	for i: int in 120:
-		if _blow_of(life.moves) > -INF:
+		if life.body.struck < INF:
 			break
 		sprite.advance(FRAME)
 	advance_for(sprite, after)
@@ -291,7 +285,7 @@ func test_r3_the_skeleton() -> void:
 	var own: SkeletonMoves = skeleton.monster.moves as SkeletonMoves
 	skeleton.advance(FRAME * 1.5)
 	var landing: MonsterBody = skeleton.monster.body
-	assert_gt(_blow_of(own), -INF, "the cut lands")
+	assert_lt(skeleton.monster.body.struck, INF, "the cut lands")
 	assert_eq(_bits_of(skeleton, MonsterMoves.Bit.MOTE), SkeletonMoves.MOTES, "eight motes")
 	assert_eq(SkeletonMoves.MOTES, 8, "eight")
 	var ahead: float = landing.shift.round().x + SkeletonMoves.WAVE_AHEAD
@@ -391,9 +385,8 @@ func test_r4_the_ghoul() -> void:
 	assert_gt(third, 2, "and a third, behind the other claw")
 	# At the blow: seven motes and four drops of goo.
 	var ghoul: CharacterSprite = _before_blow(&"ghoul", 0.4)
-	var own: GhoulMoves = ghoul.monster.moves as GhoulMoves
 	ghoul.advance(FRAME * 1.5)
-	assert_gt(_blow_of(own), -INF, "the lunge lands")
+	assert_lt(ghoul.monster.body.struck, INF, "the lunge lands")
 	assert_eq(_bits_of(ghoul, MonsterMoves.Bit.MOTE), 7, "seven motes")
 	assert_eq(_bits_of(ghoul, MonsterMoves.Bit.GOO), 4, "four goo")
 	assert_eq(ghoul.monster.body.shift.round().x, 10.0, "spat as it lunges")
@@ -459,7 +452,7 @@ func test_r5_the_wraith() -> void:
 	wraith.advance(FRAME * 1.5)
 	var struck: MonsterBody = wraith.monster.body
 	var lamp: Vector2 = WraithMoves.lamp(struck) + Vector2(0.5, 0.5)
-	assert_gt(_blow_of(own), -INF, "the blow lands")
+	assert_lt(wraith.monster.body.struck, INF, "the blow lands")
 	var early: Dictionary[Vector2, Color] = _drawn_later(own, struck, 0.05)
 	var ring: Array[Vector2] = []
 	for at: Vector2 in _in(early, [struck.light.colour]):
@@ -543,7 +536,7 @@ func test_r6_the_bone_lord() -> void:
 	var own: BoneLordMoves = lord.monster.moves as BoneLordMoves
 	lord.advance(FRAME * 1.5)
 	var struck: MonsterBody = lord.monster.body
-	var since: float = struck.t - own._struck_at
+	var since: float = struck.struck + own._late
 	assert_almost_eq(since, FRAME * 0.5, 0.002, "its clock of the blow is the blow's")
 	for i: int in BoneLordMoves.SPIKES:
 		var rising: float = i * BoneLordMoves.SPIKE_GAP + 0.035 - since
@@ -635,7 +628,7 @@ func test_r7_as_every_scripted_monster() -> void:
 		assert_gt(off, 0.0, "%s: soon after a cancel it is not yet at rest" % id)
 		assert_lt(off, wound_off, "%s: and nearer rest than its wind-up" % id)
 		advance_for(sprite, 1.0)
-		assert_eq(_blow_of(moves), -INF, "%s: a cancelled wind-up lands nothing" % id)
+		assert_eq(sprite.monster.body.struck, INF, "%s: a cancelled wind-up lands nothing" % id)
 		sprite.visible = false
 		var asked: int = sprite.monster.poses
 		advance_for(sprite, 0.2)

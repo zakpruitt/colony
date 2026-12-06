@@ -65,8 +65,7 @@ static var _band_to: PackedInt32Array = []
 static var _band_hot: PackedInt32Array = []
 
 var _rng: RandomNumberGenerator
-## The game's clock when its last blow landed, and its posed feet then; none before the first.
-var _struck_at: float = -INF
+## Its posed feet as its last blow landed.
 var _struck_from: Vector2 = Vector2.ZERO
 var _drool_was: float = 0.0
 ## The wind-up and the stroke, and the trail's share (below 0 for none), as last posed.
@@ -121,7 +120,6 @@ func pose(body: MonsterBody) -> void:
 
 
 func landed(body: MonsterBody) -> void:
-	_struck_at = body.t
 	_struck_from = body.shift.round()
 	for i: int in SHARDS:
 		var at := Vector2(
@@ -163,7 +161,7 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 			if float(i) / STUDS.size() > lit * 1.3:
 				break
 			dot(canvas, body.at_pixel(&"club", STUDS[i]), light.hot)
-	var age: float = body.t - _struck_at
+	var age: float = body.struck
 	if age >= 0.0 and age < WAVE_LIFE:
 		_draw_wave(canvas, age / WAVE_LIFE, light)
 	if age >= 0.0 and age < FLASH_LIFE:

@@ -17,26 +17,18 @@ func before_each() -> void:
 	CharacterSprite._created = 0
 
 
-## When [param moves]' last blow landed, -INF before the first.
-static func _struck(moves: MonsterMoves) -> float:
-	if moves is MudGolemMoves:
-		return (moves as MudGolemMoves)._struck_at
-	if moves is ClayHoundMoves:
-		return (moves as ClayHoundMoves)._struck_at
-	if moves is OgreMoves:
-		return (moves as OgreMoves)._struck_at
-	return (moves as ClayColossusMoves)._struck_at
-
-
 ## True when a pixel of the floor row (y 0 or -1) is drawn further than [param reach] ahead of
 ## [param from], before [param age] seconds of its wave have passed.
 static func _wave_ahead(
 	moves: MonsterMoves, body: MonsterBody, from: float, reach: float, age: float
 ) -> bool:
 	var now: float = body.t
+	var since: float = body.struck
 	body.t += age
+	body.struck += age
 	var drawn: Dictionary[Vector2, Color] = _drawn_now(moves, body)
 	body.t = now
+	body.struck = since
 	for at: Vector2 in drawn:
 		if at.y >= -1.0 and at.y <= 0.0 and at.x > from + reach:
 			return true
@@ -52,10 +44,15 @@ func _check_colours(id: StringName) -> void:
 		allowed.append(colour)
 	var moves: MonsterMoves = MonsterMoves.of(id)
 	moves.recording = true
+	var since: float = INF
 	for step: int in 300:
 		var u: float = 0.0 if step < 100 else 1.0 + (step - 100) * 0.01
 		var posed: MonsterBody = posed_monster(moves, id, step * 0.02, u)
+		since += 0.02
+		posed.struck = since
 		if absf(u - 2.0) < 0.005:
+			since = 0.0
+			posed.struck = 0.0
 			moves.landed(posed)
 		moves.draw(posed, null)
 	assert_gt(moves.drawn.size(), 50, "%s draws pieces" % id)
@@ -211,9 +208,9 @@ func test_r3_the_mud_golem() -> void:
 	assert_gt(blow.lean, 0.0, "then forward")
 	var golem: CharacterSprite = _before_blow(&"mud_golem", 0.6)
 	var own: MudGolemMoves = golem.monster.moves as MudGolemMoves
-	assert_eq(own._struck_at, -INF, "nothing before the blow")
+	assert_eq(golem.monster.body.struck, INF, "nothing before the blow")
 	golem.advance(FRAME * 1.5)
-	assert_eq(own._struck_at, golem.monster.body.t, "the slam lands at the blow")
+	assert_eq(golem.monster.body.struck, 0.0, "the slam lands at the blow")
 	assert_gte(_bits_of(golem, MonsterMoves.Bit.SHARD), MudGolemMoves.SHARDS, "eleven shards")
 	assert_eq(MudGolemMoves.SHARDS, 11, "eleven")
 	var feet: float = golem.monster.body.shift.round().x
@@ -367,7 +364,7 @@ func test_r5_the_ogre() -> void:
 	var ogre: CharacterSprite = _before_blow(&"ogre", 0.85)
 	var own: OgreMoves = ogre.monster.moves as OgreMoves
 	ogre.advance(FRAME * 1.5)
-	assert_eq(own._struck_at, ogre.monster.body.t, "the club lands at the blow")
+	assert_eq(ogre.monster.body.struck, 0.0, "the club lands at the blow")
 	assert_eq(_bits_of(ogre, MonsterMoves.Bit.SHARD), 12, "twelve shards")
 	assert_eq(_bits_of(ogre, MonsterMoves.Bit.MOTE), 12, "twelve motes")
 	var struck: MonsterBody = ogre.monster.body
@@ -433,7 +430,7 @@ func test_r6_the_clay_colossus() -> void:
 	var colossus: CharacterSprite = _before_blow(&"clay_colossus", 1.0)
 	var own: ClayColossusMoves = colossus.monster.moves as ClayColossusMoves
 	colossus.advance(FRAME * 1.5)
-	assert_eq(own._struck_at, colossus.monster.body.t, "the stomp lands at the blow")
+	assert_eq(colossus.monster.body.struck, 0.0, "the stomp lands at the blow")
 	assert_eq(_bits_of(colossus, MonsterMoves.Bit.SHARD), 16, "sixteen shards")
 	assert_eq(_bits_of(colossus, MonsterMoves.Bit.SPARK), 16, "sixteen sparks")
 	var feet: float = colossus.monster.body.shift.round().x
@@ -477,7 +474,7 @@ func test_r7_as_every_scripted_monster() -> void:
 		assert_gt(off, 0.0, "%s: a frame after a cancel it is not yet at rest" % id)
 		assert_lt(off, _pose_apart(wound, rest), "%s: and nearer rest than its wind-up" % id)
 		advance_for(sprite, 1.0)
-		assert_eq(_struck(moves), -INF, "%s: a cancelled wind-up lands nothing" % id)
+		assert_eq(sprite.monster.body.struck, INF, "%s: a cancelled wind-up lands nothing" % id)
 		sprite.visible = false
 		var asked: int = sprite.monster.poses
 		advance_for(sprite, 0.2)

@@ -1041,7 +1041,9 @@ the ogre, the crystal beetle and the deep maw say 3): a part's name chooses noth
 (`u` 0, `t` stopped where it was): on the floor, or at its hover height if it floats, its step's hop gone
 with it. Its pieces are drawn for that pose. Then nothing of it moves, its script is not asked and no bit
 begins (those in the air fall on) until the stun ends, when its clock runs on from where it stopped. One
-that was idle when stunned is at rest already. A hit or a death still plays over it.
+that was idle when stunned is at rest already. A hit or a death still plays over it. The marks of a blow
+it had just landed (an arc, a streak, a wave, a ball) are not stopped: they are timed on `struck`, which
+runs on, so they play out where the blow was struck and are gone when their life is, as with no stun.
 
 - **Frames.** A part named `<part>_f<k>` is shown in place of `<part>` while the script asks for frame `k`
   and hidden otherwise; a part with no such twin shows in every frame (`MonsterFrames`). Write a twin
@@ -1064,7 +1066,10 @@ that was idle when stunned is at rest already. A hit or a death still plays over
   So a mock-up's `bump(u, a, b, c)` goes in as written (`MonsterMoves.bump`). Where a mock-up's blow lands
   at another moment (its slime comes down at 2.1), the script maps `u` onto it so it lands on the blow
   (`SlimeMoves._mock`). `t` is the monster's own
-  seconds at the game's speed, each monster starting at a different point.
+  seconds at the game's speed, each monster starting at a different point. `struck` is the seconds, at
+  the game's speed, since its last blow landed (`INF` before its first): 0 as `landed` is told, and
+  counted on through a stun, which stops `t`. A mark a blow leaves is timed on `struck`, never on a
+  record of `t` at the blow; idle and attack formulas keep `t` and `u`.
 - **Bits and pieces.** A bit is one pixel the script sheds (`shed`): goo that falls, sticks to the floor
   and cools to the area's second cave colour; a mote that rises; a spark; a black shard that bounces. Each
   kind falls by one gravity (`MonsterBits.GRAVITY`: goo and shards 260 pixels a second a second, sparks

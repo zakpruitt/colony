@@ -55,11 +55,16 @@ func _check_colours(id: StringName) -> void:
 		allowed.append(colour)
 	var moves: MonsterMoves = MonsterMoves.of(id)
 	moves.recording = true
+	var since: float = INF
 	for step: int in 300:
 		var u: float = 0.0 if step < 100 else 1.2 + (step - 100) * 0.01
 		var posed: MonsterBody = posed_monster(moves, id, step * 0.02, u)
+		since += 0.02
+		posed.struck = since
 		posed.ceiling = 60.0
 		if absf(u - 2.0) < 0.005:
+			since = 0.0
+			posed.struck = 0.0
 			moves.landed(posed)
 		moves.draw(posed, null)
 	assert_gt(moves.drawn.size(), 50, "%s draws pieces" % id)
@@ -68,15 +73,6 @@ func _check_colours(id: StringName) -> void:
 		if not allowed.has(colour) or colour.a != 1.0:
 			wrong += 1
 	assert_eq(wrong, 0, "%s: every piece in the area's light, its cave or fill, opaque" % id)
-
-
-## When [param moves]' last blow landed, -INF before the first.
-static func _last_blow(moves: MonsterMoves) -> float:
-	if moves is SlimeKingMoves:
-		return (moves as SlimeKingMoves)._wave_at
-	if moves is GoblinMoves:
-		return (moves as GoblinMoves)._struck_at
-	return (moves as SpiderMoves)._struck_at
 
 
 # --- R1 ------------------------------------------------------------------------
@@ -180,6 +176,7 @@ func test_r3_the_spider() -> void:
 	var after: Dictionary[Vector2, Color] = _pieces(moves, bitten)
 	assert_false(after.has(bitten.at_pixel(&"body", SpiderMoves.VENOM) + Vector2(0, 1)), "bit")
 	assert_eq(bitten.frame, 1, "its legs tucked as it climbs back")
+	blow.struck = 0.0
 	moves.landed(blow)
 	var webs: Dictionary[Vector2, Color] = _pieces(moves, blow)
 	var feet: Vector2 = blow.shift.round() + Vector2(0, -16)
@@ -194,10 +191,9 @@ func test_r3_the_spider() -> void:
 	for i: int in roundi(0.8 / FRAME) - 1:
 		spider.advance(FRAME)
 	var before: int = spider.monster.bits.count()
-	var own: SpiderMoves = spider.monster.moves as SpiderMoves
-	assert_lt(own._struck_at, 0.0, "nothing thrown before the blow")
+	assert_eq(spider.monster.body.struck, INF, "nothing thrown before the blow")
 	spider.advance(FRAME * 1.5)
-	assert_eq(own._struck_at, spider.monster.body.t, "the lines begin at the blow")
+	assert_eq(spider.monster.body.struck, 0.0, "the lines begin at the blow")
 	assert_gte(spider.monster.bits.count(), before + SpiderMoves.MOTES, "and five motes")
 	_check_colours(&"spider")
 
@@ -294,6 +290,7 @@ func test_r5_the_goblin() -> void:
 		var near: MonsterBody = posed_monster(moves, &"goblin", 0.0, 2.0 + step)
 		assert_lt(near.shift.x, blow.shift.x, "furthest at the blow itself (%.2f)" % step)
 	assert_gt(blow.lean, 0.0, "leaning in")
+	blow.struck = 0.0
 	moves.landed(blow)
 	var struck: Dictionary[Vector2, Color] = _pieces(moves, blow)
 	var from: Vector2 = blow.shift.round()
@@ -302,6 +299,7 @@ func test_r5_the_goblin() -> void:
 	assert_eq(GoblinMoves.STREAK_TO.x - GoblinMoves.STREAK_FROM.x, 20.0, "20 long")
 	assert_true(struck.has(from + GoblinMoves.STREAK_FROM + Vector2(0, 1)), "wide")
 	blow.t += 0.1
+	blow.struck += 0.1
 	var arc: int = 0
 	for at: Vector2 in _pieces(moves, blow):
 		arc += 1 if at.y - from.y > -7.0 and at.x - from.x > 24.0 else 0
@@ -373,8 +371,10 @@ func test_r6_the_slime_king() -> void:
 	blow.t += 0.15
 	var without: Dictionary[Vector2, Color] = _pieces(moves, blow)
 	blow.t -= 0.15
+	blow.struck = 0.0
 	moves.landed(blow)
 	blow.t += 0.15
+	blow.struck += 0.15
 	var behind: bool = false
 	var ahead: bool = false
 	for at: Vector2 in _pieces(moves, blow):
@@ -422,7 +422,7 @@ func test_r7_as_every_scripted_monster() -> void:
 		advance_for(sprite, moves.lead() / 2.0)
 		sprite.cancel_attack()
 		advance_for(sprite, 1.0)
-		assert_eq(_last_blow(moves), -INF, "%s: a cancelled wind-up lands nothing" % id)
+		assert_eq(sprite.monster.body.struck, INF, "%s: a cancelled wind-up lands nothing" % id)
 		sprite.visible = false
 		var asked: int = sprite.monster.poses
 		advance_for(sprite, 0.2)

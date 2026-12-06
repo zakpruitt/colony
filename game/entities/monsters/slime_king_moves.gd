@@ -74,8 +74,7 @@ const BEADS: Array[Vector4] = [
 const BEAD_SEED: Array[float] = [0.0, 0.55, 0.35]
 
 var _rng: RandomNumberGenerator
-## The game's clock when its last wave began, and where along the floor; none before the first.
-var _wave_at: float = -INF
+## Where along the floor its last wave began.
 var _wave_x: float = 0.0
 
 
@@ -116,7 +115,6 @@ func pose(body: MonsterBody) -> void:
 
 
 func landed(body: MonsterBody) -> void:
-	_wave_at = body.t
 	_wave_x = roundf(body.shift.x)
 	for i: int in SPLASH:
 		var spread: float = _rng.randf_range(-0.5, 0.5) * SPLASH_WIDE
@@ -139,7 +137,7 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 		dot(canvas, body.at_pixel(&"body", Vector2i(at.round())), light.dim)
 	for i: int in BEADS.size():
 		_draw_bead(body, canvas, BEADS[i], BEAD_SEED[i])
-	var age: float = body.t - _wave_at
+	var age: float = body.struck
 	if age >= 0.0 and age < WAVE_LIFE:
 		_draw_wave(canvas, age / WAVE_LIFE, light)
 

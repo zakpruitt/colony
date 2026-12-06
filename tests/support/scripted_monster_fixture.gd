@@ -21,14 +21,18 @@ static func _drawn_now(moves: MonsterMoves, body: MonsterBody) -> Dictionary[Vec
 	return found
 
 
-## What [param moves] draws of [param body] [param age] seconds of its own clock later.
+## What [param moves] draws of [param body] [param age] seconds later, on its own clock and its
+## blow's.
 static func _drawn_later(
 	moves: MonsterMoves, body: MonsterBody, age: float
 ) -> Dictionary[Vector2, Color]:
 	var now: float = body.t
+	var since: float = body.struck
 	body.t += age
+	body.struck += age
 	var drawn: Dictionary[Vector2, Color] = _drawn_now(moves, body)
 	body.t = now
+	body.struck = since
 	return drawn
 
 

@@ -104,8 +104,7 @@ first fight pass before it counts.
 
 1. **A taller rubble.** At 34x20 it reads as a low heap more than a closed way: Zak's to redraw.
 2. **Small fight leftovers.** Impact particles and crit sparks; the Ranger's beast and the Rogue's body
-   not being moved by abilities; a blow's own marks (the bat's arcs, the hound's jaw streaks) staying
-   in the air for the whole of a stun that follows the blow within a second.
+   not being moved by abilities.
 3. **The HUD and windows.** The mock-up has the screen, hero frames, bars, buttons, a window, talent
    nodes and tooltips. Nothing of it is built. This is the largest piece left.
 4. **Removal.** The master palette (the HUD and windows still use it) and any old sheet. The old

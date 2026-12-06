@@ -45,8 +45,7 @@ const DROOL_RATE: float = 0.7
 const DROOL_SEED: float = 0.3
 
 var _rng: RandomNumberGenerator
-## The game's clock when its last bite landed, and its mouth then; none before the first.
-var _struck_at: float = -INF
+## Its mouth as its last bite landed.
 var _bit_at: Vector2 = Vector2.ZERO
 var _drool_was: float = 0.0
 ## The mock-up's clock as last posed, to tell when the leap's moments pass.
@@ -118,7 +117,6 @@ func pose(body: MonsterBody) -> void:
 
 
 func landed(body: MonsterBody) -> void:
-	_struck_at = body.t
 	_bit_at = mouth(body)
 	for i: int in MOTES:
 		var at: Vector2 = _bit_at + MOTES_AT
@@ -140,7 +138,7 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 		for j: int in length:
 			var colour: Color = light.hot if j == length - 1 else light.colour
 			dot(canvas, at + Vector2(0.0, 1.0 + j), colour)
-	var age: float = body.t - _struck_at
+	var age: float = body.struck
 	if age >= 0.0 and age < JAW_LIFE:
 		var colour: Color = light.hot if age < JAW_LIFE * 0.4 else light.colour
 		line(canvas, _bit_at + JAW_TOP, _bit_at + JAW_TO, colour)
