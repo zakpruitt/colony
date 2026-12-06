@@ -272,5 +272,6 @@ trees, which those classes cannot delete while they are borrowed.
 | 172 | [A stunned monster comes to rest](172-a-stunned-monster-comes-to-rest/spec.md) (a stun eases a monster to its rest pose with its pieces, not frozen in mid-air; heroes as before): landed ([#173](https://github.com/zakpruitt/colony/pull/173)) | 144, 161, 169, 170 |
 | 173 | [The party waits short of a gate being opened](173-the-party-waits-short-of-a-gate/spec.md) (whoever is not opening a gate waits behind the opener, not on the gate; view only): landed ([#174](https://github.com/zakpruitt/colony/pull/174)) | 165, 171 |
 | 174 | [The old spell effects go](174-the-old-spell-effects-go/spec.md) (the effects that drew abilities before the class drawers are deleted; the wanderer's heal light becomes Deepglow): in progress | 143, 163, 171 |
+| 175 | [The class drawers share their helpers](175-drawers-share-their-helpers/spec.md) (the helpers eight drawers copied get one home each; nothing on screen changes): in progress | 143, 163 |
 | then | Each other class's four abilities in its drawer, a class a lane (one starter class at a time: they share `test_139`); what a hit leaves on its target; the beast, turret and drone: to write | 143 |
 | last | The old spell kinds, the three old class files and the plain later look go; help, wiki, showcase: to write | all eight |
