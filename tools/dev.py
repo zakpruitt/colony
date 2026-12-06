@@ -130,6 +130,21 @@ KEY_GUARD = "game/ui/key_book.gd"
 # The UI's code, where a label's colour goes through one setter, and the setter's own script.
 LABEL_CODE = ("game/hud/", "game/ui/", "game/effects/", "game/save/", "game/main.gd")
 LABEL_SETTER = "game/ui/windows/window_text.gd"
+# The UI's shared pieces: their colours are UiColours names, never the master palette's.
+UI_SHARED = (
+    "game/ui/ui_colours.gd",
+    "game/ui/ui_theme.gd",
+    "game/ui/ui_button.gd",
+    "game/ui/ui_bar.gd",
+    "game/ui/ui_badge.gd",
+    "game/ui/ui_tip.gd",
+    "game/ui/ui_window.gd",
+    "game/ui/ui_windows.gd",
+    "game/ui/ui_root.gd",
+    "game/ui/ui_text.gd",
+    "game/ui/windows/window_text.gd",
+    "game/ui/ui_button_bar.gd",
+)
 # The folders whose scripts are tests or their bases, and the class each one reaches.
 TEST_FOLDERS = ("tests/unit/", "tests/acceptance/")
 TEST_BASE_CLASS = "ColonyTest"
@@ -470,7 +485,7 @@ def reaches_test_base(script: str, texts: dict[str, str], class_names: dict[str,
 
 
 def rule_problems(root: Path = ROOT) -> list[str]:
-    """Six rules about what a script's text may say, on the scripts git tracks under [root];
+    """Seven rules about what a script's text may say, on the scripts git tracks under [root];
     each problem names its file and line, and what to do instead.
 
     Under game/ only KEY_GUARD reads a key event's echo (`.echo` or `is_echo(`). In LABEL_CODE
@@ -478,8 +493,10 @@ def rule_problems(root: Path = ROOT) -> list[str]:
     TEST_BASE_CLASS, itself or through its bases. Under DRAWERS_FOLDER only LANDING_BOOK
     declares one of LANDING_FUNCTIONS, and each of DRAWER_HELPERS is declared only in the script
     it names. Under MONSTER_SCRIPTS only MONSTER_BASE declares one of
-    MONSTER_HELPERS. Comments are not read.
+    MONSTER_HELPERS. No script of UI_SHARED asks the master palette (`Palette.`). Comments are
+    not read.
     """
+    palette = re.compile(r"\bPalette\.")
     echo = re.compile(r"\.echo\b|\bis_echo\(")
     landing_function = re.compile(r"^(?:static\s+)?func\s+(%s)\b" % "|".join(LANDING_FUNCTIONS))
     monster_helper = re.compile(r"^(?:static\s+)?func\s+(%s)\(" % "|".join(MONSTER_HELPERS))
@@ -504,6 +521,13 @@ def rule_problems(root: Path = ROOT) -> list[str]:
                     problems.append(
                         f"{script}:{number}: reads a key event's echo; ask"
                         " KeyBook.pressed(event, key) or KeyBook.fresh_key(event)"
+                    )
+        if script in UI_SHARED:
+            for number, line in enumerate(code, 1):
+                if palette.search(line):
+                    problems.append(
+                        f"{script}:{number}: asks the master palette in a shared piece of the"
+                        " UI; ask UiColours.colour(name) for one of the UI's colours"
                     )
         if script.startswith(LABEL_CODE) and script != LABEL_SETTER:
             joined = "\n".join(code)

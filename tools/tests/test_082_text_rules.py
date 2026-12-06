@@ -70,7 +70,7 @@ COLOURS_BY_HAND = (
     "\n"
     "func _ready() -> void:\n"
     "\tvar label := Label.new()\n"
-    '\tlabel.add_theme_color_override("font_color", Palette.color(&"silver"))\n'
+    '\tlabel.add_theme_color_override("font_color", UiColours.colour(&"bone"))\n'
     "\tadd_child(label)\n"
 )
 # The same call as gdformat wraps a long one: it opens on line 5, its name is on line 6.

@@ -264,7 +264,7 @@ func test_r3_a_level() -> void:
 	var lifts: Array[float] = []
 	while elapsed < 0.55:
 		assert_gt(frame.level_step, 0.0, "stepping at %.2f s" % elapsed)
-		assert_eq(_colour(frame.level_label), Palette.color(&"yellow"), "in yellow")
+		assert_eq(_colour(frame.level_label), UiColours.colour(&"yellow"), "in yellow")
 		var lift: float = rest.y - frame.level_label.position.y
 		assert_gt(lift, 0.0, "raised at %.2f s" % elapsed)
 		if lifts.is_empty() or lifts[-1] != lift:
@@ -343,14 +343,14 @@ func test_r5_a_new_safe_stage() -> void:
 	e.target_depth = 2
 	_frame(main)
 	var rest: Vector2 = panel.safe_label.position
-	assert_eq(_colour(panel.safe_label), Palette.color(&"silver"), "silver at rest")
+	assert_eq(_colour(panel.safe_label), UiColours.colour(&"silver"), "silver at rest")
 	var safe: bool = _frames_until(main, func() -> bool: return e.last_stable_depth == 2, 2_000)
 	assert_true(safe, "stage 2 becomes safe")
 	_frame(main, 0)
 	assert_eq(panel.safe_label.text, "Safe 2", "the panel says so")
 	assert_true(moment.is_bursting(panel.safe_label), "Safe N bursts")
 	assert_gt(panel.safe_step, 0.0, "and steps up")
-	assert_eq(_colour(panel.safe_label), Palette.color(&"yellow"), "in yellow")
+	assert_eq(_colour(panel.safe_label), UiColours.colour(&"yellow"), "in yellow")
 	assert_lt(panel.safe_label.position.y, rest.y, "raised")
 	assert_eq(panel.safe_label.position.x, rest.x, "in its place sideways")
 	var elapsed: float = 0.0
@@ -358,7 +358,7 @@ func test_r5_a_new_safe_stage() -> void:
 		_frame(main, 0)
 		elapsed += STEP
 	assert_eq(panel.safe_step, 0.0, "the step ends")
-	assert_eq(_colour(panel.safe_label), Palette.color(&"silver"), "silver again")
+	assert_eq(_colour(panel.safe_label), UiColours.colour(&"silver"), "silver again")
 	assert_eq(panel.safe_label.position, rest, "back in its place")
 	assert_false(moment.is_bursting(panel.safe_label), "the burst over")
 

@@ -148,9 +148,9 @@ static func character_of(part: String) -> String:
 	return ""
 
 
-## A [Label] showing [param text] in the UI font (its bold if [param bold]), in the palette colour
+## A [Label] showing [param text] in the UI font (its bold if [param bold]), in the UI colour
 ## called [param colour].
-static func label(text: String, colour: StringName = &"silver", bold: bool = false) -> Label:
+static func label(text: String, colour: StringName = UiColours.BONE, bold: bool = false) -> Label:
 	var made := Label.new()
 	made.text = text
 	made.mouse_filter = Control.MOUSE_FILTER_IGNORE

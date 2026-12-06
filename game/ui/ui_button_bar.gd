@@ -19,7 +19,7 @@ extends HBoxContainer
 ## keys dropped from the buttons ([member shows_keys] is false; the tooltips still name them).
 ## The buttons are [constant UiTheme.BAR_BUTTON]s, padded a little less than other buttons.
 ##
-## A window's amber tag stands on the top left corner of its button's icon, no more than
+## A window's gold marker stands on the top left corner of its button's icon, no more than
 ## [constant TAG_OUTSIDE] outside the button, so a window beside the bar never cuts it, and clear
 ## of the name and the key.
 
@@ -55,7 +55,7 @@ var shows_keys: bool = true
 var stacked: bool = false
 ## A button per window id.
 var buttons: Dictionary[StringName, UiButton] = {}
-## Each button's amber tag, shown while its window's [member UiWindow.badge] is
+## Each button's gold marker, shown while its window's [member UiWindow.badge] is
 ## above 0: told by its content's [signal WindowContent.badge_changed], never looked for.
 var badges: Dictionary[StringName, UiBadge] = {}
 ## The tags' own layer, just after the bar on the UI layer: drawn over every button,

@@ -65,7 +65,11 @@ swap). Everything else the view needs it reads.</p>
 <h3>Two layers on screen</h3>
 <p>The world is drawn at 640 by 360 in its own viewport and scaled by a whole number; every window and
 piece of UI is on a sharper layer above it, in UI pixels (at least 960 by 540), themed by one
-<code>UiTheme</code>. Input stays in world coordinates.</p>
+<code>UiTheme</code>. Its colours are one short list, <code>UiColours</code>: a near-black for panels, a
+step lighter for title bars and a bar's track, a border, three strengths of text (bone white, a quieter
+grey-blue, a faint one for what is off), gold for what you gain or can act on, and white; plus each class's
+colour and each area's light. The UI says a state in words, brightness and blinking, not in a colour. Input
+stays in world coordinates.</p>
 <p>What glows has a soft halo. A second picture of the world, through the same camera, holds only what glows:
 every passing effect but its words and numbers, and every character drawn from a Deepglow sheet (the eight heroes).
 It is blurred twice, narrow (about 2 world pixels) and wide (about 9), and both are added over the world in
@@ -87,8 +91,8 @@ lands, what it does: damage, heal, push, revive, status), so most new abilities 
 <p>Every sprite is a <code>.px</code> text file, a grid of one-character symbols, that <code>tools/art.py</code>
 bakes into a PNG sheet and a <code>.json</code> beside it. A sheet draws from one of two colour lists: the
 32 colours of the master palette (<code>assets/style/palette.txt</code>, every sprite in the game today), or
-the 86 of the Deepglow look (<code>assets/style/deepglow.txt</code>: the black fill, a colour for each class,
-the areas' tones). A Deepglow sheet says <code>palette = deepglow</code> and names the colour of each symbol it
+the 89 of the Deepglow look (<code>assets/style/deepglow.txt</code>: the black fill, a colour for each class,
+the areas' tones, the UI's border and quiet text). A Deepglow sheet says <code>palette = deepglow</code> and names the colour of each symbol it
 uses, has no ink outline, and may be any size up to 64 by 64 unless it is a hero (32 by 32), an item or a tile
 (16 by 16). The art lint checks each PNG against the list its source names. The game reads the same file through
 <code>Deepglow</code> (<code>game/art/deepglow.gd</code>): ask it for a class's colour, an area's light, its eight
@@ -114,7 +118,7 @@ else in the fifth.</p>
   <tr><th>Step</th><th>Checks</th></tr>
   <tr><td><code>format</code></td><td>gdformat and gdlint on every script (gdlint caps a class at 20 public methods and a file at 1,000 lines).</td></tr>
   <tr><td><code>boundary</code></td><td>That <code>sim/</code> uses no nodes, engine clocks or global random.</td></tr>
-  <tr><td><code>harness</code></td><td>Rules about source text: no history in comments, <code>.uid</code> files committed, keys read only through <code>KeyBook</code>, label colours through <code>WindowText</code>, tests that write files clean up, no helper copied into a third test, the tighter caps in <code>CAPS</code>, and Conventional Commits since <code>origin/dev</code>.</td></tr>
+  <tr><td><code>harness</code></td><td>Rules about source text: no history in comments, <code>.uid</code> files committed, keys read only through <code>KeyBook</code>, label colours through <code>WindowText</code>, the UI's shared pieces asking <code>UiColours</code> and never the master palette, tests that write files clean up, no helper copied into a third test, the tighter caps in <code>CAPS</code>, and Conventional Commits since <code>origin/dev</code>.</td></tr>
   <tr><td><code>art</code></td><td>The art lint (each sheet's colour list, outlines, sizes), that every baked sheet is up to date, the sound lint, and the tool tests that do not start Godot.</td></tr>
   <tr><td><code>compile</code></td><td>That every script loads with no warnings.</td></tr>
   <tr><td><code>tools</code></td><td>The tool tests that start Godot.</td></tr>
@@ -196,6 +200,7 @@ window by itself. New <em>kinds</em> of thing need code, and the code that holds
     <li>122 Deepglow colours the game can ask for</li>
     <li>123 The Deepglow glow</li>
     <li>131 The rim light on a Deepglow hero</li>
+    <li>177 The UI's theme in Deepglow</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="gallery.html">&larr; Pictures</a><a href="roadmap.html">Roadmap &rarr;</a></nav>

@@ -162,12 +162,13 @@ func setup(simulation: Simulation, hud: Hud, settings: SoundSettings) -> void:
 		hud.windows = windows
 
 
-## Advances the contents this layer made, its bar, its [member moment] and then its
-## [member milestones] by [param delta] seconds. Called every frame; tests call it.
+## Advances the contents this layer made, the bars' shimmer, its bar, its [member moment] and
+## then its [member milestones] by [param delta] seconds. Called every frame; tests call it.
 func advance(delta: float) -> void:
 	for content: WindowContent in _advanced:
 		if is_instance_valid(content):
 			content.advance(delta)
+	UiBar.tick(delta)
 	if bar != null:
 		bar.advance(delta)
 	if moment != null:

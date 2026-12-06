@@ -72,14 +72,14 @@ func _init() -> void:
 	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_box.add_theme_constant_override(&"separation", 1)
 	add_child(_box)
-	title_label = UiText.label("", &"yellow", true)
+	title_label = UiText.label("", UiColours.GOLD, true)
 	title_label.name = "Title"
 	title_label.visible = false
 	_box.add_child(title_label)
 	label = Label.new()
 	label.name = "Text"
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	WindowText.set_colour(label, &"white")
+	WindowText.set_colour(label, UiColours.BONE)
 	_box.add_child(label)
 	_make_card()
 
@@ -321,10 +321,10 @@ class Card:
 	var kind: String
 	## The words, wrapped to the card's width.
 	var body: String
-	## The last line, how the thing stands ("Click to learn"), in the palette colour
+	## The last line, how the thing stands ("Click to learn"), in the UI colour
 	## [member stand_colour]; "" for none.
 	var stand: String
-	var stand_colour: StringName = &"yellow"
+	var stand_colour: StringName = UiColours.GOLD
 
 
 func _make_card() -> void:
@@ -341,10 +341,10 @@ func _make_card() -> void:
 	card_picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	card_picture.size = CARD_PICTURE
 	_card_box.add_child(card_picture)
-	card_title = WindowText.label("CardTitle", "", &"white", true)
-	card_kind = WindowText.label("CardKind", "", &"steel")
-	card_body = WindowText.label("CardBody", "", &"silver")
-	card_stand = WindowText.label("CardStand", "", &"yellow")
+	card_title = WindowText.label("CardTitle", "", UiColours.BONE, true)
+	card_kind = WindowText.label("CardKind", "", UiColours.SOFT)
+	card_body = WindowText.label("CardBody", "", UiColours.BONE)
+	card_stand = WindowText.label("CardStand", "", UiColours.GOLD)
 	for part: Label in [card_title, card_kind, card_body, card_stand]:
 		_card_box.add_child(part)
 

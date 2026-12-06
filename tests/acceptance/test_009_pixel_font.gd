@@ -139,7 +139,7 @@ func test_r6_pixel_text_helpers() -> void:
 	add_child_autofree(label)
 	assert_eq(label.text, "Gold 3,450")
 	assert_eq(label.get_theme_font(&"font"), PixelText.font())
-	assert_eq(label.get_theme_color(&"font_color"), Palette.color(&"yellow"), "tinted")
+	assert_eq(label.get_theme_color(&"font_color"), UiColours.colour(&"yellow"), "tinted")
 	assert_eq(label.get_theme_color(&"font_shadow_color"), Palette.color(&"ink"), "ink shadow")
 	assert_eq(label.get_theme_constant(&"shadow_offset_x"), 1, "1-pixel shadow")
 	assert_eq(label.get_theme_constant(&"shadow_offset_y"), 1, "1-pixel shadow")
