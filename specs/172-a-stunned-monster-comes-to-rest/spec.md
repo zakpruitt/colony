@@ -77,7 +77,12 @@ Run `test_144`, `test_161`, `test_169` and `test_170` one at a time as well.
 ## Paths
 
 - `game/entities/monsters/monster_life.gd`, `game/entities/monsters/monster_body.gd`
-- `game/entities/character_sprite.gd` (only what hands a monster its stun)
+- `game/entities/character_sprite.gd` (only what hands a monster its stun, and a held monster's
+  step coming down to the floor)
+- `game/entities/monsters/monster_moves.gd` (the comments that say when `pose` is asked)
+- `tests/acceptance/test_161_the_old_monster_rig_goes.gd` (its `ON_DEV` fingerprints of the monsters
+  its sequence stuns in an attack's tail, which now ease to rest: those lines only, each listed in
+  the pull request)
 - `tests/acceptance/test_172_a_stunned_monster_comes_to_rest.gd`, and its `.uid`
 - `tests/acceptance/test_076_one_pool_for_effects.gd` (only its `CLEARING` list, if needed)
 - `tests/support/` (a helper a second test already has, moved to its fixture)
