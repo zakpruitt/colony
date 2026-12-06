@@ -18,8 +18,10 @@ setting up and packing in Deepglow colours.
 
 - **R1. The tent.** While the party rests, a dark tent (the mock-up's, its rows in
   `specs/164-quest-props-in-deepglow/sheet/campfire.px`, part `tent`, as a new Deepglow sheet
-  `assets/sprites/props/camp.px` with a `tent` part) stands behind the fire on the side away from the
-  room's nearer wall, under the heroes, on the floor line. It goes up with the setting up (it is shown
+  `assets/sprites/props/camp.px` with a `tent` part) stands past the sitting heroes on the side away from
+  the room's nearer wall (centred over that side's bedroll: 11 pixels from the fire, as the mock-up
+  has it, the black heroes sat in front of the black tent and it could not be seen), wholly inside
+  the room's floor, drawn behind the fire and under the heroes, on the floor line. It goes up with the setting up (it is shown
   from the moment the bedrolls start to unroll, rising from the floor over the first half of
   `CAMP_SETUP`) and comes down with the packing. A rest seen whole at once shows it whole.
 - **R2. The pennant.** A gold pennant waves at the top of the tent's pole: a one-pixel `fill` pole six
@@ -30,7 +32,8 @@ setting up and packing in Deepglow colours.
   `ember_hot`); its light keeps its reach and leans to `ember`. While the fire burns, sparks rise from
   it now and then (about nine a second, as the mock-up's), each a pixel of `ember` going to
   `ember_hot`, drifting up and slightly aside for about a second, passing effects in `World.fx` and
-  started only when `World.may_animate` allows and the world is not catching up.
+  started only while the world is not catching up (a spark has no event to ask
+  `World.may_animate` about); the sparks in flight are removed when it catches up.
 - **R4. Deepglow puffs.** The setting up's dust and the packing's smoke are in Deepglow colours (the
   area's `_light_dim` for dust, `mid` and the area's `_light_dim` for smoke), not `Palette`'s.
 - **R5. Nothing else about the camp changes.** Where heroes sit and face, the bedrolls' places and
@@ -44,7 +47,8 @@ setting up and packing in Deepglow colours.
 
 ## Interfaces
 
-None new.
+None new. What R2's test reads of the pennant is the lane's, and must cost nothing each frame it
+is drawn (no container filled per pixel in `_draw`).
 
 ## Acceptance
 
@@ -73,6 +77,7 @@ In `tests/acceptance/test_167_the_camp_in_deepglow.gd`.
 - `tests/acceptance/test_167_the_camp_in_deepglow.gd`, and its `.uid`
 - `tests/acceptance/test_076_one_pool_for_effects.gd` (only if a new function that asks
   `World.catching_up()` must be listed in its `CLEARING`)
+- `tests/support/` (a helper a second test already has, moved to its fixture)
 - `docs/wiki/camp.html`, `docs/wiki/loop.html`, `docs/wiki/gallery.html`, `docs/wiki/sprites/`
 
 ## Open questions
