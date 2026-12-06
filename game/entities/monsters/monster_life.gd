@@ -170,7 +170,7 @@ func cancel() -> void:
 
 ## Shows it in [param area]'s light; an empty one is its own area's.
 func set_area(area: StringName) -> void:
-	_area = area if not area.is_empty() else _home(_id)
+	_area = area if not area.is_empty() else home_of(_id)
 	body.area = _area
 	body.light = Deepglow.of_area(_area)
 	_cave = Deepglow.ramp(_area)
@@ -416,7 +416,7 @@ func _shut_eyes(rimmed: Dictionary[StringName, Texture2D]) -> Dictionary[StringN
 
 
 ## The area whose list holds monster [param id], or [constant HOME].
-static func _home(id: StringName) -> StringName:
+static func home_of(id: StringName) -> StringName:
 	if _homes.has(id):
 		return _homes[id]
 	var found: StringName = HOME

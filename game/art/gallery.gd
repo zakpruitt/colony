@@ -61,18 +61,34 @@ func _sheet_row(png_path: String, sheet: PixelSheet) -> Control:
 	var all_parts: Array[StringName] = []
 	for part_name: String in MonsterFrames.shown(sheet.part_names, 0):
 		all_parts.append(StringName(part_name))
-	cells.add_child(_cell(_picture(sheet, all_parts, ZOOM), "composed"))
-	cells.add_child(_cell(_picture(sheet, all_parts, 1), "1x"))
+	var portrait: Texture2D = null
+	if png_path.get_base_dir() == CharacterSprite.MONSTERS_DIR:
+		portrait = MonsterPortrait.texture(StringName(png_path.get_file().get_basename()))
+	if portrait != null:
+		cells.add_child(_cell(_layers(sheet.size * ZOOM, [portrait]), "composed"))
+		cells.add_child(_cell(_layers(sheet.size, [portrait]), "1x"))
+	else:
+		cells.add_child(_cell(_picture(sheet, all_parts, ZOOM), "composed"))
+		cells.add_child(_cell(_picture(sheet, all_parts, 1), "1x"))
 	return row
 
 
 ## The given parts stacked in order on one canvas, scaled by [param zoom].
 func _picture(sheet: PixelSheet, parts: Array[StringName], zoom: int) -> Control:
-	var canvas := Control.new()
-	canvas.custom_minimum_size = Vector2(sheet.size * zoom)
+	var textures: Array[Texture2D] = []
 	for part_name: StringName in parts:
+		textures.append(sheet.part(part_name))
+	return _layers(sheet.size * zoom, textures)
+
+
+## [param textures] stacked in order on one canvas of [param pixels]. A monster's composed
+## picture is one layer: its [MonsterPortrait], as the world draws it standing still.
+func _layers(pixels: Vector2i, textures: Array[Texture2D]) -> Control:
+	var canvas := Control.new()
+	canvas.custom_minimum_size = Vector2(pixels)
+	for texture: Texture2D in textures:
 		var layer := TextureRect.new()
-		layer.texture = sheet.part(part_name)
+		layer.texture = texture
 		layer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		layer.stretch_mode = TextureRect.STRETCH_SCALE
 		layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

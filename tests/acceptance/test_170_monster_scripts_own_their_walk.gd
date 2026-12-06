@@ -10,6 +10,7 @@ const HOPPED_THREE: Array[StringName] = [
 	&"crystal_beetle", &"deep_maw", &"ogre", &"slime", &"slime_king"
 ]
 const PAINT: Color = Color(0.25, 0.5, 0.75)
+const GALLERY: String = "res://game/art/gallery.tscn"
 
 # --- R1 ------------------------------------------------------------------------
 
@@ -102,3 +103,162 @@ func test_r3_on_body_is_the_bodys_own_pixel() -> void:
 			body.at_pixel(&"body", pixel),
 			"sheet pixel %s lands where the body puts it" % pixel
 		)
+
+
+# --- R4 ------------------------------------------------------------------------
+
+
+func test_r4_portraits_show_what_the_script_draws() -> void:
+	for id: StringName in Content.monster_ids():
+		var sheet: PixelSheet = _monster_sheet(id)
+		var portrait: Image = MonsterPortrait.image(id)
+		assert_not_null(portrait, "%s has a portrait" % id)
+		if portrait == null:
+			continue
+		assert_eq(portrait.get_size(), sheet.size, "%s's portrait keeps its sheet's box" % id)
+		_check_pieces(id, sheet, portrait)
+		_check_parts(id, sheet, portrait)
+		assert_same(MonsterPortrait.image(id), portrait, "%s's is painted once" % id)
+
+	assert_gt(_beyond_sheet(&"bone_lord"), 40, "the Bone Lord's hands, which its sheet lacks")
+	assert_gt(_beyond_sheet(&"wraith"), 2, "the wraith's lamp, which its sheet lacks")
+	assert_eq(_pieces_shown(&"slime"), 7, "the slime's bubbles and beads")
+	var spider := MonsterThumb.new(&"spider")
+	autofree(spider)
+	assert_eq(spider.size.y, float(_monster_sheet(&"spider").size.y), "the spider's thread is cut")
+
+
+func test_r4_the_three_places_show_the_one_picture() -> void:
+	for id: StringName in [&"bone_lord", &"wraith", &"slime"]:
+		var thumb := MonsterThumb.new(id)
+		autofree(thumb)
+		assert_same(thumb._picture, MonsterPortrait.texture(id), "%s's thumb is its portrait" % id)
+	var whole: Image = MonsterPortrait.image(&"bone_lord")
+	var banner: Image = Milestones.guardian_picture(&"bone_lord").get_image()
+	var used: Rect2i = whole.get_used_rect()
+	assert_eq(banner.get_size(), used.size, "the banner's picture is the portrait, cut to it")
+	assert_eq(banner.get_data(), whole.get_region(used).get_data(), "pixel for pixel")
+
+	var gallery: Gallery = (load(GALLERY) as PackedScene).instantiate()
+	add_child_autofree(gallery)
+	for id: StringName in [&"bone_lord", &"wraith"]:
+		var shown: int = 0
+		for layer: Node in gallery.find_children("*", "TextureRect", true, false):
+			if (layer as TextureRect).texture == MonsterPortrait.texture(id):
+				shown += 1
+		assert_eq(shown, 2, "the gallery's composed and 1x pictures of %s are its portrait" % id)
+
+
+func _monster_sheet(id: StringName) -> PixelSheet:
+	return PixelSheet.load_sheet("%s/%s.png" % [CharacterSprite.MONSTERS_DIR, id])
+
+
+## Where [param id]'s script paints at rest, in the picture's pixels, and the last colour there.
+func _pieces_at_rest(id: StringName, sheet: PixelSheet) -> Dictionary[Vector2i, Color]:
+	var moves: MonsterMoves = MonsterMoves.of(id)
+	var body: MonsterBody = MonsterPortrait.body_at_rest(id, sheet, moves)
+	moves.recording = true
+	moves.draw(body, null)
+	var found: Dictionary[Vector2i, Color] = {}
+	for index: int in moves.drawn.size():
+		found[Vector2i(moves.drawn_at[index]) + sheet.pivot] = moves.drawn[index]
+	return found
+
+
+## Every piece painted inside the sheet's box is in the portrait, in its colour.
+func _check_pieces(id: StringName, sheet: PixelSheet, portrait: Image) -> void:
+	var pieces: Dictionary[Vector2i, Color] = _pieces_at_rest(id, sheet)
+	assert_gt(pieces.size(), 0, "%s's script paints something at rest" % id)
+	var box := Rect2i(Vector2i.ZERO, sheet.size)
+	var wrong: int = 0
+	for at: Vector2i in pieces:
+		if box.has_point(at) and not portrait.get_pixelv(at).is_equal_approx(pieces[at]):
+			wrong += 1
+	assert_eq(wrong, 0, "%s's pieces are in its portrait, each in its colour" % id)
+
+
+## The portrait's pixels are those the posed parts and the pieces cover: to the pixel for a pose
+## of whole-pixel moves, to a pixel's breadth where a part is turned, leaned or squashed.
+func _check_parts(id: StringName, sheet: PixelSheet, portrait: Image) -> void:
+	var body: MonsterBody = MonsterPortrait.body_at_rest(id, sheet, MonsterMoves.of(id))
+	var box := Rect2i(Vector2i.ZERO, sheet.size)
+	var covered: Dictionary[Vector2i, bool] = {}
+	for at: Vector2i in _pieces_at_rest(id, sheet):
+		if box.has_point(at):
+			covered[at] = true
+	var whole: bool = body.lean == 0.0 and body.squash == Vector2.ONE
+	for part_name: String in MonsterFrames.shown(sheet.part_names, body.frame):
+		var key := StringName(part_name)
+		whole = whole and (not body.turns.has(key) or body.turns[key] == 0.0)
+		var part: Image = sheet.part(key).get_image()
+		for y: int in part.get_height():
+			for x: int in part.get_width():
+				if part.get_pixel(x, y).a > 0.0:
+					var at: Vector2i = Vector2i(body.at_pixel(key, Vector2i(x, y))) + sheet.pivot
+					if box.has_point(at):
+						covered[at] = true
+	var slack: int = 0 if whole else 1
+	var stray: int = 0
+	var shown: int = 0
+	for y: int in portrait.get_height():
+		for x: int in portrait.get_width():
+			if portrait.get_pixel(x, y).a > 0.0:
+				shown += 1
+				if not _covered_near(covered, Vector2i(x, y), slack):
+					stray += 1
+	assert_eq(stray, 0, "%s's portrait paints nothing its parts and pieces do not cover" % id)
+	var missing: int = 0
+	for at: Vector2i in covered:
+		if not _shows_near(portrait, at, slack):
+			missing += 1
+	assert_eq(missing, 0, "%s's portrait holds all its parts and pieces cover" % id)
+	if whole:
+		assert_eq(shown, covered.size(), "%s: the same pixels, no more and no fewer" % id)
+
+
+func _covered_near(covered: Dictionary[Vector2i, bool], at: Vector2i, slack: int) -> bool:
+	for dy: int in range(-slack, slack + 1):
+		for dx: int in range(-slack, slack + 1):
+			if covered.has(at + Vector2i(dx, dy)):
+				return true
+	return false
+
+
+func _shows_near(portrait: Image, at: Vector2i, slack: int) -> bool:
+	var box := Rect2i(Vector2i.ZERO, portrait.get_size())
+	for dy: int in range(-slack, slack + 1):
+		for dx: int in range(-slack, slack + 1):
+			var beside: Vector2i = at + Vector2i(dx, dy)
+			if box.has_point(beside) and portrait.get_pixelv(beside).a > 0.0:
+				return true
+	return false
+
+
+## How many of the portrait's pixels are painted where no part of [param id]'s sheet is, in any
+## frame.
+func _beyond_sheet(id: StringName) -> int:
+	var sheet: PixelSheet = _monster_sheet(id)
+	var portrait: Image = MonsterPortrait.image(id)
+	var count: int = 0
+	for y: int in portrait.get_height():
+		for x: int in portrait.get_width():
+			if portrait.get_pixel(x, y).a <= 0.0:
+				continue
+			var held: bool = false
+			for part_name: String in sheet.part_names:
+				held = held or sheet.part(StringName(part_name)).get_image().get_pixel(x, y).a > 0.0
+			if not held:
+				count += 1
+	return count
+
+
+## How many of [param id]'s pieces at rest its portrait shows, each in its colour.
+func _pieces_shown(id: StringName) -> int:
+	var sheet: PixelSheet = _monster_sheet(id)
+	var portrait: Image = MonsterPortrait.image(id)
+	var pieces: Dictionary[Vector2i, Color] = _pieces_at_rest(id, sheet)
+	var count: int = 0
+	for at: Vector2i in pieces:
+		if portrait.get_pixelv(at).is_equal_approx(pieces[at]):
+			count += 1
+	return count
