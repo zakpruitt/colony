@@ -317,7 +317,8 @@ func test_r3_no_white_square_on_a_drawn_ability() -> void:
 	assert_eq(_heavies().size(), 0, "nor does Skyfall's, the Knight's drawer's too")
 	_step_effects(1.0)
 	const BASS: StringName = &"big_juju"
-	assert_false(_world.class_drawers.takes(BASS), "no drawer takes the Witch Doctor's Big Juju")
+	_world.class_drawers.put(TakingNothing.new(&"witch_doctor"))
+	assert_false(_world.class_drawers.takes(BASS), "with its drawer aside, none takes Big Juju")
 	assert_true(AbilityEffects.is_heavy(Content.ability(BASS)), "a heavy blow")
 	_tell_event(SimEvent.Kind.ABILITY_USED, MAGE, monster, 0, false, BASS)
 	_tell_event(SimEvent.Kind.HIT, MAGE, monster, 40)

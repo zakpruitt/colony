@@ -758,41 +758,6 @@ static func _effect_landed(
 	return event
 
 
-## Checks that a pending landing of hero [param hero_id]'s [param ability_id] draws by the nodes
-## the fight began with: the hero holds [param began] as a fight begins and the world hears it,
-## then [param more] in the middle of it. Its effect [param index], one that lands on the hero's
-## own side under [param began] and on its enemies under [param more], draws nothing of
-## [param kind]; once a fight begins with [param more] it draws.
-func _check_layout_kept(
-	main: Main,
-	hero_id: int,
-	began: Array[StringName],
-	more: Array[StringName],
-	ability_id: StringName,
-	index: int,
-	kind: StringName
-) -> void:
-	var sim: Simulation = main.simulation
-	var hero: Hero = sim.party.hero(hero_id)
-	hero.set_talents(began)
-	var fighting: Callable = func() -> bool: return sim.expedition.battle != null
-	assert_true(step_until(sim, fighting, LIMIT_TICKS_5_MIN), "a fight")
-	if sim.expedition.battle == null:
-		return
-	main.world.sync(0.0)  # the fight's start is heard, in a catch-up
-	main.world.sync(0.0)  # and the world is caught up, so a landing told now is drawn
-	var x: float = sim.expedition.battle.monsters[0].x
-	hero.set_talents(more)
-	var spells: SpellEffects = main.effects.spell_effects
-	var before: int = spells.particles(kind).size()
-	var what: String = "%s's effect %d" % [ability_id, index]
-	main.world.sim_event.emit(_effect_landed(sim, hero_id, ability_id, index, x))
-	assert_eq(spells.particles(kind).size(), before, "%s: as the fight began, no %s" % [what, kind])
-	main.world.sim_event.emit(SimEvent.new(SimEvent.Kind.ENCOUNTER_STARTED, sim.tick, -1, -1))
-	main.world.sim_event.emit(_effect_landed(sim, hero_id, ability_id, index, x))
-	assert_gt(spells.particles(kind).size(), before, "%s: in a fight begun with more" % what)
-
-
 ## The help's line about abilities reads true for every hero, naming no class, within its five
 ## lines of 100 characters; no line says paths or tiers, and no class has paths.
 func _check_help_line() -> void:
@@ -906,12 +871,11 @@ func _check_repeats(
 
 ## Plays hero [param hero_id]'s use of [param ability_id], as its fighter holds it in the fight
 ## going on, on that fight's first monster moved 10 tiles off, then each later landing of each of
-## its effects at the time its data gives, in frames of the world at its speed now; Mage
-## [param mage_id] casts Bassline halfway through, and that is checked to draw. Returns the most
-## spell particles of [param kinds] standing at once.
-func _most_of_a_laying(
-	main: Main, hero_id: int, mage_id: int, ability_id: StringName, kinds: Array[StringName]
-) -> int:
+## its effects at the time its data gives, each reaching that monster (or, for one that lands on
+## the hero's side, the hero), in frames of the world at its speed now; Mage [param mage_id]
+## casts Big Juju as the last lands, and that is checked to draw in the Witch Doctor's drawer.
+## Returns the most sparks the hero's class drawer holds at once before that cast.
+func _most_of_a_laying(main: Main, hero_id: int, mage_id: int, ability_id: StringName) -> int:
 	var sim: Simulation = main.simulation
 	var battle: Battle = sim.expedition.battle
 	var foe: Combatant = battle.monsters[0]
@@ -925,7 +889,7 @@ func _most_of_a_laying(
 		for k: int in held.effects[i].repeats:
 			landings.append(Vector2(held.effects[i].delay + k * held.effects[i].every, i))
 	landings.sort()
-	var spells: SpellEffects = main.effects.spell_effects
+	var drawer: ClassDrawer = main.world.class_drawers.drawer(sim.party.hero(hero_id).class_id)
 	var used := SimEvent.new(SimEvent.Kind.ABILITY_USED, sim.tick, hero_id, foe.id)
 	used.ability_id = ability_id
 	main.world.sim_event.emit(used)
@@ -937,24 +901,22 @@ func _most_of_a_laying(
 			main.world.sync(step)
 			main.effects.advance(step)
 			played += step * main.world.speed
-			most = maxi(most, _spell_count(spells, kinds))
+			most = maxi(most, drawer.sparks())
 		var index: int = int(landings[n].y)
 		var landing: SimEvent = _effect_landed(sim, hero_id, ability_id, index, far)
 		landing.radius = held.effects[index].radius
 		main.world.sim_event.emit(landing)
-		most = maxi(most, _spell_count(spells, kinds))
-		if n == landings.size() / 2:
-			var cast := SimEvent.new(SimEvent.Kind.ABILITY_USED, sim.tick, mage_id, foe.id)
-			cast.ability_id = &"big_juju"
-			main.world.sim_event.emit(cast)
-			var bass: StringName = SpellEffects.KINDS.get(&"big_juju", &"")
-			var what: String = "%s at %dx" % [ability_id, main.world.speed]
-			assert_false(spells.particles(bass).is_empty(), "%s: the Big Juju draws" % what)
+		var ours: bool = held.effects[index].lands == AbilityEffect.Lands.ALLIES
+		var kind: SimEvent.Kind = SimEvent.Kind.HEALED if ours else SimEvent.Kind.HIT
+		var reach := SimEvent.new(kind, sim.tick, hero_id, hero_id if ours else foe.id, 1)
+		reach.ability_id = ability_id
+		main.world.sim_event.emit(reach)
+		most = maxi(most, drawer.sparks())
+	var doctor: ClassDrawer = main.world.class_drawers.drawer(&"witch_doctor")
+	var skulls: int = doctor.drawn(&"big_juju")
+	var cast := SimEvent.new(SimEvent.Kind.ABILITY_USED, sim.tick, mage_id, foe.id)
+	cast.ability_id = &"big_juju"
+	main.world.sim_event.emit(cast)
+	var what: String = "%s at %dx" % [ability_id, main.world.speed]
+	assert_gt(doctor.drawn(&"big_juju"), skulls, "%s: the Big Juju draws" % what)
 	return most
-
-
-static func _spell_count(spells: SpellEffects, kinds: Array[StringName]) -> int:
-	var count: int = 0
-	for kind: StringName in kinds:
-		count += spells.particles(kind).size()
-	return count

@@ -461,16 +461,18 @@ func test_r4_a_spell_shows_only_on_whom_it_reached() -> void:
 			monsters.append(id)
 	assert_gte(monsters.size(), 2, "enemies to leave one out of")
 	var reached: int = monsters[0]
-	# Not Cinder Cleave, Eventide Rift, Judgment nor Mend: their class drawers draw them (specs
-	# 143, 153, 158). Big Juju is the Witch Doctor's, whose drawer takes nothing yet.
+	# Every class's drawer draws its own abilities (specs 143 to 163): Big Juju is told with the
+	# Witch Doctor's drawer standing aside, so its spell shows as one no drawer takes.
+	_world.class_drawers.put(TakingNothing.new(&"witch_doctor"))
 	var judged := _event(SimEvent.Kind.STATUS_BEGAN, CLERIC, reached, 50, &"big_juju")
 	judged.status = AbilityEffect.Status.STUNNED
 	_tell([_event(SimEvent.Kind.ABILITY_USED, CLERIC, reached, 0, &"big_juju"), judged])
 	_only_on(&"juju", reached, [] as Array[int] + monsters.slice(1), "Big Juju")
+	_world.class_drawers.put(WitchDoctorDrawer.new())
 	# No ability no drawer takes heals as it is used: Mend is told with the Cleric's drawer
 	# standing aside, so the heal's spell still shows only on whom it reached.
 	_wait(1.2)
-	_world.class_drawers.put(TakingNothing.new())
+	_world.class_drawers.put(TakingNothing.new(&"cleric"))
 	var mended := _event(SimEvent.Kind.HEALED, CLERIC, KNIGHT, 30, &"mend")
 	_tell([_event(SimEvent.Kind.ABILITY_USED, CLERIC, KNIGHT, 0, &"mend"), mended])
 	_only_on(&"light_column", KNIGHT, [ROGUE, MAGE, CLERIC] as Array[int], "Mend")

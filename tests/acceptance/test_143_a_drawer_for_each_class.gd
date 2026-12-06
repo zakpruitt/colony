@@ -11,7 +11,8 @@ const FIGHT_LIMIT: int = 20_000
 const SHOWCASE_SCENE: String = "res://game/dev/showcase.tscn"
 const CLEAVE: StringName = &"cinder_cleave"
 const MADE_UP: StringName = &"test_cut"
-## An ability no drawer has taken: the Witch Doctor's, used by the Knight in these tests.
+## An ability no drawer takes once the Witch Doctor's drawer stands aside for a stand-in that
+## takes nothing ([TakingNothing]): the Witch Doctor's, used by the Knight in these tests.
 const UNTAKEN: StringName = &"big_juju"
 ## The effects of Cinder Cleave as a hero holding every node has them, in order: its own two,
 ## then Searing Edge's, Backswing's, Third Cut's and Scorched Floor's.
@@ -191,6 +192,7 @@ func test_r1_eight_drawers_and_what_each_is_told() -> void:
 	)
 	assert_has(_drawer().abilities(), CLEAVE, "the Knight's draws Cinder Cleave")
 	assert_true(_world.class_drawers.takes(CLEAVE), "Cinder Cleave is taken")
+	_world.class_drawers.put(TakingNothing.new(&"witch_doctor"))
 	assert_false(_world.class_drawers.takes(UNTAKEN), "Big Juju is not")
 	var stand: Stand = _stand()
 	assert_true(_world.class_drawers.takes(MADE_UP), "the stand-in takes the made-up ability")
@@ -239,6 +241,7 @@ func test_r2_a_taken_ability_is_drawn_once() -> void:
 	assert_eq(_world.fx.count(LaterEffects.BUDGET), bursts_before, "no LaterEffects burst")
 	assert_gt(_drawer().drawn(CLEAVE), 0, "the Knight's drawer draws it")
 	_show_for(1.0)
+	_world.class_drawers.put(TakingNothing.new(&"witch_doctor"))
 	_hear([_knights(SimEvent.Kind.ABILITY_STARTED, UNTAKEN, -2, -1, 4)])
 	_show_for(0.1)
 	_use(UNTAKEN)

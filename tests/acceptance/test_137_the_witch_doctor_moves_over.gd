@@ -76,8 +76,6 @@ const WATCH_TICKS: int = 60
 const FIGHT_TOUGHER: int = 1000
 ## The play R4 watches the Witch Doctor with every node for, as spec 120 watched its full tree.
 const PLAYED_MINUTES: int = 30
-## The kind of the particles that show Soul Siphon's healing on the party.
-const MEND_KIND: StringName = &"siphon_mend"
 ## Pixels from a fighter's place a drawing on it may stand.
 const ON_FIGHTER: float = 8.0
 ## How long R4's level-1 fight is watched for a heal, in ticks.
@@ -474,8 +472,7 @@ func test_r5_each_ability_is_seen() -> void:
 		monster.max_health *= TOUGHER
 		monster.health = monster.max_health
 		monster.damage = 1
-	# Only the Witch Doctor acts, and the Mage, whose spells share the spell budget with its
-	# drawing.
+	# Only the Witch Doctor acts, and the Mage.
 	var mage_id: int = sim.party.heroes[MAGE_PLACE].id
 	for c: Combatant in battle.heroes + battle.monsters:
 		if c.id != doctor_id and c.id != mage_id:
@@ -485,14 +482,14 @@ func test_r5_each_ability_is_seen() -> void:
 	_frame(main, 0)
 	var sprite: CharacterSprite = main.world.character(doctor_id)
 	var fighter: Combatant = battle.combatant(doctor_id)
-	var spells: SpellEffects = main.effects.spell_effects
+	var drawer: WitchDoctorDrawer = _wd_drawer(main)
 	for id: StringName in FOUR:
 		var seen: Dictionary[String, bool] = {
 			"visual": false, "move": false, "later": false, "used": false, "landed": false
 		}
 		for other: StringName in FOUR:
 			fighter.action_ready_tick[other] = battle.tick + (0 if other == id else 100_000)
-		var kind: StringName = SpellEffects.KINDS.get(id, &"")
+		var drawn: int = drawer.drawn(id)
 		var heard: Dictionary[String, int] = {"aimed": -1, "drain": 0, "mend": 0}
 		var watch: Callable = func(event: SimEvent) -> void:
 			if event.source_id != doctor_id or event.ability_id != id:
@@ -509,67 +506,73 @@ func test_r5_each_ability_is_seen() -> void:
 		var mends_drawn: int = 0
 		var mended: Dictionary = {}
 		for i: int in WATCH_TICKS:
-			var before: Array[Node2D] = main.world.fx.nodes(LaterEffects.BUDGET)
-			var spell_before: Array[Node2D] = main.world.fx.nodes(&"spell")
+			var landings: int = drawer.landings_drawn()
+			var coil: WitchDoctorSoulSiphon.Coil = _coil(drawer, doctor_id)
+			var dots: int = coil.dots if coil != null else 0
 			seen["landed"] = false
 			heard["drain"] = 0
 			heard["mend"] = 0
 			_frame(main, 1)
-			if seen["landed"] and _new_burst(main, before):  # a burst of this ability's landing
+			# A landing of this ability's drawn in the drawer.
+			if seen["landed"] and drawer.landings_drawn() > landings:
 				seen["later"] = true
 			if id == &"soul_siphon":
-				drains_drawn += _check_siphon_landing(main, heard, spell_before, mended)
+				drains_drawn += _check_siphon_landing(main, doctor_id, heard, dots, mended)
 				mends_drawn += 1 if heard["mend"] > 0 else 0
 			for f: int in FRAMES_PER_TICK - 1:
-				if not spells.particles(kind).is_empty():
-					seen["visual"] = true
 				if sprite.moves.playing() == Content.ability(id).move:
 					seen["move"] = true
-				for mark: LaterEffects.Mark in main.world.later_effects.shown():
-					seen["later"] = seen["later"] or mark.ability_id == id
 				_frame(main, 0)
+		seen["visual"] = drawer.drawn(id) > drawn
 		main.world.sim_event.disconnect(watch)
 		assert_true(seen["used"], "%s was used" % id)
-		assert_true(seen["visual"], "%s: its %s showed" % [id, kind])
+		assert_true(seen["visual"], "%s: the Witch Doctor's drawer drew it" % id)
 		assert_true(seen["move"], "%s: the Witch Doctor acted %s" % [id, Content.ability(id).move])
-		assert_true(seen["later"], "%s: a mark or burst for its later landings" % id)
+		assert_true(seen["later"], "%s: its later landings drawn" % id)
 		if id == &"soul_siphon":
 			assert_gt(drains_drawn, 0, "Soul Siphon's draws were heard and drawn")
 			assert_gt(mends_drawn, 0, "Soul Siphon's heals were heard and drawn")
 			assert_gte(mended.size(), 2, "on the party, not one hero: %s" % [mended.keys()])
 
 
-## Checks what the tick just heard of Soul Siphon drew: for a draw (its effect 0) a new particle
-## of its own on the target it aimed at, for a heal of the party (its effect 1) new particles of
-## [constant MEND_KIND], every one on a hero standing in the fight. Puts in [param mended] the
-## heroes a heal showed on. Returns 1 if a draw was heard.
+func _wd_drawer(main: Main) -> WitchDoctorDrawer:
+	return main.world.class_drawers.drawer(WITCH_DOCTOR) as WitchDoctorDrawer
+
+
+## The newest coil of [param doctor_id]'s Soul Siphon, or null.
+static func _coil(drawer: WitchDoctorDrawer, doctor_id: int) -> WitchDoctorSoulSiphon.Coil:
+	return drawer.shape_of(drawer.find(&"coil", doctor_id)) as WitchDoctorSoulSiphon.Coil
+
+
+## Checks a tick's Soul Siphon: a draw (effect 0) adds a dot to the coil (it had [param dots]) on
+## its target, a heal (effect 1) motes over heroes standing, put in [param mended]. 1 for a draw.
 func _check_siphon_landing(
-	main: Main, heard: Dictionary[String, int], before: Array[Node2D], mended: Dictionary
+	main: Main, doctor_id: int, heard: Dictionary[String, int], dots: int, mended: Dictionary
 ) -> int:
+	var drawer: WitchDoctorDrawer = _wd_drawer(main)
 	var target: CharacterSprite = main.world.character(heard["aimed"])
-	var on_target: bool = false
-	var mends: int = 0
-	for node: Node2D in main.world.fx.nodes(&"spell"):
-		var particle: FxParticle = node as FxParticle
-		if particle == null or before.has(node):
-			continue
-		if particle.kind == &"siphon" and target != null:
-			on_target = on_target or absf(particle.position.x - target.position.x) <= ON_FIGHTER
-		elif particle.kind == MEND_KIND:
-			mends += 1
-			var on: int = -1
-			for hero: Hero in main.simulation.party.heroes:
-				var drawn: CharacterSprite = main.world.character(hero.id)
-				if drawn != null and absf(particle.position.x - drawn.position.x) <= ON_FIGHTER:
-					on = hero.id
-			assert_gte(on, 0, "Soul Siphon's healing shows on a hero")
-			if on >= 0:
-				mended[on] = true
 	if heard["drain"] > 0:
+		var coil: WitchDoctorSoulSiphon.Coil = _coil(drawer, doctor_id)
+		var on_target: bool = coil != null and coil.dots > dots and target != null
+		if on_target:
+			on_target = absf(coil.dot_at[coil.dots - 1].x - target.position.x) <= ON_FIGHTER
 		assert_true(on_target, "Soul Siphon's draw shows on its target")
 	if heard["mend"] > 0:
-		assert_gt(mends, 0, "Soul Siphon's heal shows on the party")
+		var moted: Array[int] = _moted(main)
+		assert_gt(moted.size(), 0, "Soul Siphon's heal shows on the party")
+		for id: int in moted:
+			assert_true(drawer.standing(id), "Soul Siphon's healing shows on a hero")
+			mended[id] = true
 	return 1 if heard["drain"] > 0 else 0
+
+
+## The heroes Soul Siphon's look put a mote over this tick.
+func _moted(main: Main) -> Array[int]:
+	var look: WitchDoctorSoulSiphon = _wd_drawer(main)._looks[&"soul_siphon"]
+	var found: Array[int] = []
+	for i: int in look._moted_count if look._moted_tick == main.simulation.tick else 0:
+		found.append(look._moted[i])
+	return found
 
 
 func test_r5_a_last_landing_still_draws() -> void:
@@ -601,34 +604,33 @@ func test_r5_a_last_landing_still_draws() -> void:
 			c.pending_action = null
 	for id: StringName in FOUR:
 		fighter.action_ready_tick[id] = battle.tick + (0 if id == &"pinprick" else 100_000)
-	var spells: SpellEffects = main.effects.spell_effects
-	var kind: StringName = SpellEffects.KINDS.get(&"pinprick", &"")
+	var drawer: WitchDoctorDrawer = _wd_drawer(main)
 	var drawn: bool = false
-	var burst: bool = false
+	var stands: bool = false
 	for i: int in WATCH_TICKS * 4:
 		var due: bool = false
 		for echo: BattleEchoes.Echo in battle.echoes:
 			due = due or (echo.ability.id == &"pinprick" and echo.due == battle.tick + 1)
 		if due:
 			last.health = 1  # the pin due next tick ends the fight
-		var before: Array[FxParticle] = spells.particles(kind)
-		var later_before: Array[Node2D] = main.world.fx.nodes(LaterEffects.BUDGET)
+		var before: int = drawer.landings_drawn()
 		_frame(main, 1)
 		if due:
 			assert_null(sim.expedition.battle, "the pin ended the fight")
-			for particle: FxParticle in spells.particles(kind):
-				drawn = drawn or not before.has(particle)
-			burst = _new_burst(main, later_before)
+			drawn = drawer.landings_drawn() > before
+			var doll: ClassDrawer.Act = drawer.find(&"doll", doctor_id)
+			stands = doll != null and drawer.acts().has(doll)
 			break
 	assert_true(drawn, "the pin that ended the fight was drawn in the doll")
-	assert_true(burst, "and burst as every later landing does")
+	assert_true(stands, "and the doll stands for it")
 
 
 ## A whole laying of Pinprick with Needle Storm, and of Soul Siphon with every node, keeps under
-## a third of the spell budget at 1x and at the game's highest speed, even on an enemy 10 tiles
-## off, and a Mage casting in the same second still draws.
+## a third of the drawer's sparks at 1x and at the game's highest speed, even on an enemy 10 tiles
+## off, and a Big Juju cast in the same second still draws.
 func test_r5_a_laying_keeps_to_its_share() -> void:
 	_frame_parts = [&"effects", &"hud"]
+	var third: int = ClassDrawer.MOST_SPARKS / 3
 	for speed: int in [1, Main.SPEEDS.max()]:
 		var main: Main = _doctor_main(_full_party(WITCH_DOCTOR, CLERIC_PLACE))
 		var sim: Simulation = main.simulation
@@ -642,14 +644,12 @@ func test_r5_a_laying_keeps_to_its_share() -> void:
 		_frame(main, 0)  # and caught up, so what is told now is drawn
 		main.set_speed(speed)
 		assert_eq(main.world.speed, speed, "at %dx" % speed)
-		var doll: Array[StringName] = [&"doll"]
-		var most: int = _most_of_a_laying(main, doctor_id, mage_id, &"pinprick", doll)
-		assert_gt(most, 0, "Pinprick's doll at %dx" % speed)
-		assert_lt(most, FxPool.SPELL / 3, "Needle Storm keeps under a third at %dx" % speed)
-		var stream: Array[StringName] = [&"siphon", MEND_KIND]
-		most = _most_of_a_laying(main, doctor_id, mage_id, &"soul_siphon", stream)
-		assert_gt(most, 0, "Soul Siphon's stream at %dx" % speed)
-		assert_lt(most, FxPool.SPELL / 3, "the stream keeps under a third at %dx" % speed)
+		var most: int = _most_of_a_laying(main, doctor_id, mage_id, &"pinprick")
+		assert_gt(most, 0, "Pinprick's pins at %dx" % speed)
+		assert_lt(most, third, "Needle Storm keeps under a third at %dx" % speed)
+		most = _most_of_a_laying(main, doctor_id, mage_id, &"soul_siphon")
+		assert_gt(most, 0, "Soul Siphon's coil at %dx" % speed)
+		assert_lt(most, third, "the coil keeps under a third at %dx" % speed)
 
 
 ## A hero fallen in the fight shows no mending from Soul Siphon; a hero standing does.
@@ -671,31 +671,18 @@ func test_r5_the_fallen_are_not_mended() -> void:
 	assert_true(step_until(sim, fell, LIMIT_TICKS_3_MIN), "the front hero falls")
 	_frame(main, 0)
 	_frame(main, 0)
-	var fallen: CharacterSprite = main.world.character(front.id)
-	var standing: CharacterSprite = main.world.character(doctor_id)
-	assert_true(fallen.is_dead(), "drawn fallen")
-	assert_false(standing.is_dead(), "the Witch Doctor stands")
-	# Every standing hero is moved clear of the fallen one, so a cross near it can only be on it.
-	var clear: float = fallen.position.x
-	for hero: Hero in sim.party.heroes:
-		var sprite: CharacterSprite = main.world.character(hero.id)
-		if hero.id != front.id and sprite != null and not sprite.is_dead():
-			clear += ON_FIGHTER * 3.0
-			sprite.position.x = clear
-	# Crosses of a landing while the front hero still stood are not this landing's.
-	var before: Array[FxParticle] = main.effects.spell_effects.particles(MEND_KIND)
+	assert_true(main.world.character(front.id).is_dead(), "drawn fallen")
+	assert_false(main.world.character(doctor_id).is_dead(), "the Witch Doctor stands")
+	# A heal told on both: one on the fallen hero is one no standing hero would show.
 	main.world.sim_event.emit(_effect_landed(sim, doctor_id, &"soul_siphon", 1, 0.0))
-	var on_fallen: int = 0
-	var on_standing: int = 0
-	for particle: FxParticle in main.effects.spell_effects.particles(MEND_KIND):
-		if particle in before:
-			continue
-		if absf(particle.position.x - fallen.position.x) <= ON_FIGHTER / 2.0:
-			on_fallen += 1
-		if absf(particle.position.x - standing.position.x) <= ON_FIGHTER / 2.0:
-			on_standing += 1
-	assert_eq(on_fallen, 0, "no cross on the fallen hero")
-	assert_gt(on_standing, 0, "a cross on the Witch Doctor")
+	for id: int in [front.id, doctor_id]:
+		var healed := SimEvent.new(SimEvent.Kind.HEALED, sim.tick, doctor_id, id, 1)
+		healed.ability_id = &"soul_siphon"
+		main.world.sim_event.emit(healed)
+	_frame(main, 0)
+	var moted: Array[int] = _moted(main)
+	assert_false(moted.has(front.id), "no mote over the fallen hero")
+	assert_true(moted.has(doctor_id), "a mote over the Witch Doctor")
 
 
 ## A landing draws by the nodes the fight began with: Soul Siphon's third effect is Shared Soul's
@@ -703,13 +690,39 @@ func test_r5_the_fallen_are_not_mended() -> void:
 func test_r5_a_landing_keeps_its_fight_s_nodes() -> void:
 	_frame_parts = [&"effects", &"hud"]
 	var main: Main = _doctor_main(_full_party(WITCH_DOCTOR, CLERIC_PLACE))
-	var doctor_id: int = main.simulation.party.heroes[CLERIC_PLACE].id
-	var began: Array[StringName] = [&"soul_siphon", &"soul_siphon.shared_soul"]
-	var more: Array[StringName] = [
-		&"soul_siphon", &"soul_siphon.deep_draw", &"soul_siphon.shared_soul"
-	]
-	var kind: StringName = SpellEffects.KINDS.get(&"soul_siphon", &"")
-	_check_layout_kept(main, doctor_id, began, more, &"soul_siphon", 2, kind)
+	var sim: Simulation = main.simulation
+	var doctor_id: int = sim.party.heroes[CLERIC_PLACE].id
+	sim.party.hero(doctor_id).set_talents([&"soul_siphon", &"soul_siphon.shared_soul"])
+	var fighting: Callable = func() -> bool: return sim.expedition.battle != null
+	assert_true(step_until(sim, fighting, LIMIT_TICKS_5_MIN), "a fight")
+	if sim.expedition.battle == null:
+		return
+	main.world.sync(0.0)  # the fight's start is heard, in a catch-up
+	main.world.sync(0.0)  # and the world is caught up, so a landing told now is drawn
+	var foe: Combatant = sim.expedition.battle.monsters[0]
+	var more: Array[StringName] = [&"soul_siphon", &"soul_siphon.deep_draw"]
+	more.append(&"soul_siphon.shared_soul")
+	sim.party.hero(doctor_id).set_talents(more)
+	var drawer: WitchDoctorDrawer = _wd_drawer(main)
+	var used := SimEvent.new(SimEvent.Kind.ABILITY_USED, sim.tick, doctor_id, foe.id)
+	used.ability_id = &"soul_siphon"
+	main.world.sim_event.emit(used)
+	_frame(main, 0)
+	for began: bool in [true, false]:
+		if not began:
+			var starts := SimEvent.new(SimEvent.Kind.ENCOUNTER_STARTED, sim.tick, -1, -1)
+			main.world.sim_event.emit(starts)
+		var dots: int = _coil(drawer, doctor_id).dots
+		main.world.sim_event.emit(_effect_landed(sim, doctor_id, &"soul_siphon", 2, foe.x))
+		var hit := SimEvent.new(SimEvent.Kind.HIT, sim.tick, doctor_id, foe.id, 1)
+		hit.ability_id = &"soul_siphon"
+		main.world.sim_event.emit(hit)
+		_frame(main, 0)
+		var now: int = _coil(drawer, doctor_id).dots
+		if began:
+			assert_eq(now, dots, "as the fight began, Shared Soul's mending: no draw")
+		else:
+			assert_gt(now, dots, "in a fight begun with more, Deep Draw's draw")
 
 
 # --- R6 ------------------------------------------------------------------------

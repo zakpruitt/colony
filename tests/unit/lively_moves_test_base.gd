@@ -184,17 +184,6 @@ func _hot_ahead_after_blow(id: StringName, facing: int, after: float) -> PackedF
 	return ahead
 
 
-## A drawer for the Cleric that takes none of its abilities: their spells show as before.
-class TakingNothing:
-	extends ClassDrawer
-
-	func class_id() -> StringName:
-		return &"cleric"
-
-	func abilities() -> Array[StringName]:
-		return []
-
-
 ## What the Cleric's drawer draws now that reaches furthest, in world pixels, by act: each column
 ## (Judgment's and Second Column's), Sunburst's rays still showing, each strip.
 func _cleric_boxes() -> Dictionary[Object, Rect2]:
