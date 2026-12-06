@@ -411,24 +411,15 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
   air. The blow lands on the simulation's tick; the recovery after is at most 0.4 s.
 - **Bounce.** An ordinary strike draws back 3.5 px and steps in 4.5; a ranged shot recoils 2.5. A kill or a
   crit hops 5 px; after a won fight each living hero cheers (a 6 px hop, weapon raised), 0.12 s apart.
-- **Spells** are palette squares only, one colour family each: fire `orange`, `amber`, `yellow`, `red`;
-  frost `cyan`, `white`, `silver`; holy `yellow`, `sand`, `white`; shadow `orchid`, `plum`, `dusk`; spark
-  `white`, `yellow`, `cyan`; thrown steel `silver`, `white`, `steel`. A fireball and an ice shard fly with a
-  trail, a meteor falls from above the screen, frost spreads along the floor, flakes fall for a blizzard, a
-  spark jumps from enemy to enemy, a column of light stands on whoever is healed, a beam falls for a smite.
-  Every spell is gone within a second of landing. A spell that shows on whom it lands shows only on
-  the fighters the fight's events say it reached, and a beam starts under the HUD's top band.
 - **Particle caps.** Each kind of effect keeps its own: spec 010's combat effects 300
-  (`CombatEffects.MAX_PARTICLES`), spec 056's ability effects 150 (`AbilityEffects.MAX_PARTICLES`)
-  and spells 120 (`SpellEffects.MAX_PARTICLES`), so at most 570 at once; past its cap an effect
-  makes fewer particles, never more.
+  (`CombatEffects.MAX_PARTICLES`) and spec 056's ability effects 150 (`AbilityEffects.MAX_PARTICLES`),
+  so at most 450 at once; past its cap an effect makes fewer particles, never more.
 
 ### Ability drawers (spec 143)
 
 - **Where a class's looks live.** Each class has one drawer, `game/effects/classes/<class_id>_drawer.gd`
   (`KnightDrawer`, `MageDrawer`, ...), all made from `ClassDrawer`. A drawer lists the abilities it draws
-  (`abilities()`); for those, nothing else draws: no spell kind, no ring of the abilities' effects, no plain
-  mark of an effect that comes later. The name over the user, the wind-up glow, the body's move, the
+  (`abilities()`); for those, nothing else draws: no ring of the abilities' effects. The name over the user, the wind-up glow, the body's move, the
   numbers and the status marks stay the shared ones; a heavy blow throws no flash of its own over them. A class's lane touches only its
   own drawer.
 - **Colours.** A drawer draws in whole world pixels in its class's three Deepglow colours (`tone()`: dim,
@@ -980,12 +971,7 @@ pictures have none.
 A class or area missing a line is an error naming it, and every colour asked for it is magenta, so it shows at
 once (spec 122's tests check every class and area in `data/`).
 
-Effects drawn by the game itself take their colours from the same tones. The plain look of an effect
-that comes later (`LaterEffects`, spec 128) lays its floor mark in the user's class `_dim` and brightens
-it to `_hot` for a moment at each landing; its ring is the class colour and its flash on a fighter `_hot`.
-A monster's uses the area's light (`<area>_light`, `_dim`, `_hot`) instead. A mark is a
-two-pixel line on the floor with a dotted row above it and a short post at each end; nothing in it is
-faded but its going.
+Effects drawn by the game itself take their colours from the same tones.
 
 The mock-ups draw with `#` for `fill` (`0b0a14`), `+` for `mid` (`1a1a2e`), and per class `o` for its colour,
 `O` and `E` for its `_hot` tint and `m` for its `_dim` one. Rows from a mock-up go in as they are, placed at

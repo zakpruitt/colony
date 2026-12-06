@@ -786,9 +786,8 @@ the tests use is `FourAbilityClass` (`tests/support/`).
 
 **The Ranger moves over (spec 129).** `data/heroes/ranger.tres` lists `longshot`, `skyward_volley`,
 `pounce` and `thornsnare`; it has no talent tree (the beast of Pounce is drawn as part of the
-ability). Its pictures are the four parts of `pictures_ranger`. On screen each has a `SpellEffects` kind of
-its own (`arrow`, which flies; `volley`, `streak`, `thorns`, on `ABILITY_USED`) beside its move, and its
-later landings are `LaterEffects`' plain look. The words name nodes by their names and never a path or a
+ability). Its pictures are the four parts of `pictures_ranger`. On screen `RangerDrawer` draws all
+four beside its move, later landings too. The words name nodes by their names and never a path or a
 rank: the journal tells every node taken (`The Ranger learns Rend, for Pounce`), the frame tip and the
 titles are the class alone and `PictureSpecimen` groups its four abilities. A test about the classes of
 four abilities asks `ColonyTest.tree_class_ids()` (every class). The
@@ -798,41 +797,24 @@ a node with the tab's own `press_node` and `confirm`. A stand-in's window is sho
 (`ShowcaseClassMoments._redraw`).
 
 **The Tinker moves over (spec 136).** `data/heroes/tinker.tres` lists `gadget_lob`, `sentry`,
-`scan_beam` and `arc_welder`, its talent tree and its machines gone with their abilities. Each has a `SpellEffects` kind (`gadget`,
-which flies on a lob and bursts in a square; `sentry`, a box of squares standing in front of the
-Tinker; `scan`, a straight beam and corner brackets; `welder`, a zig-zag arc). The sentry is drawn,
-not a fighter: it stands again for each of its later landings on one fighter, which `SpellEffects`
-hears as `EFFECT_LANDED` (radius 0) and draws as a shot from it; the welder's are sparks. The
-drawing is `TinkerEffects` (`game/effects/tinker_effects.gd`), which `SpellEffects` hands the four
-kinds to; a later landing shows only when its effect lands on enemies, which `LaterLayout` (below)
-says from the nodes the hero held as the fight began. These four kinds are in `SpellEffects.RINGLESS`, for which `AbilityEffects` starts no ring of its own; later landings
-with a radius keep `LaterEffects`' `LaterRing`. The showcase's `tinker_actions` is a moment of four
-abilities, as `ranger_actions` is. Helpers both classes' tests share (`_effect_problems`,
-`_showcase_through`, `_new_burst`) are on `ColonyTest`.
+`scan_beam` and `arc_welder`, its talent tree and its machines gone with their abilities. The
+sentry is drawn, not a fighter: it stands again for each of its later landings on one fighter
+(`EFFECT_LANDED`, radius 0). `TinkerDrawer` draws all four. The showcase's `tinker_actions` is a
+moment of four abilities, as `ranger_actions` is. Helpers both classes' tests share
+(`_effect_problems`, `_showcase_through`) are on `ColonyTest`.
 
 **The Bard moves over (spec 138).** `data/heroes/bard.tres` lists `ballad`, `crescendo`, `earworm`
 and `bassline`; its talent tree and its fifteen songs are gone (Crescendo's id is kept for a new
 ability). All four strike enemies; its party buffs (haste, might, mending, shields) are augments, shown
-by the status marks every hero already carries. Each has a `SpellEffects` kind in the `song` family
-(`sound_arc`, arcs flying to the target; `swell`, a wave bending round it, bigger at each landing;
-`tune`, a short phrase of a wavering staff flowing to it, then notes circling its head; `bass`, bars
-racing along the floor), drawn by `BardEffects` (`game/effects/bard_effects.gd`). A later landing
-(`EFFECT_LANDED`) draws only when its effect hurts enemies. Each look is a small fixed count of
-particles whatever the distance, taken from the spell pool under its budget, and the flights' times
-are read once from the abilities' data. The showcase's `bard_actions` is a moment of four abilities.
+by the status marks every hero already carries. `BardDrawer` draws all four. The showcase's `bard_actions` is a moment of four abilities.
 A test that tells of a later landing builds its event with `ColonyTest._effect_landed`.
 
 **The Witch Doctor moves over (spec 137).** `data/heroes/witch_doctor.tres` lists `hex_swarm`,
 `pinprick`, `soul_siphon` and `big_juju`; its talent tree, its fifteen abilities and its five totems
 are gone. Its role is `RANGED`: its swing heals no one, and its
 healing power only sizes the bleeding and mending its abilities give. Soul Siphon draws three hits from
-its target and heals every ally three times as it does. Each ability has a `SpellEffects` kind in
-the `curse` family (`swarm`, spirits circling the target and closing in; `doll`, a doll held up by the
-Witch Doctor that takes a pin at each of Pinprick's hits; `siphon`, a stream of a fixed ten squares
-from the target to the staff, small crosses rising on each standing hero at each heal; `juju`, a skull
-hanging over the target that drops at its blow), drawn by `WitchDoctorEffects`
-(`game/effects/witch_doctor_effects.gd`), which `SpellEffects` hands the four kinds, each frame and
-its clearing to. All four are in `SpellEffects.RINGLESS`. The showcase's `witch_doctor_actions` is a
+its target and heals every ally three times as it does. `WitchDoctorDrawer` draws all four. The
+showcase's `witch_doctor_actions` is a
 moment of four abilities, the Witch Doctor standing in for the Mage as any `RANGED` class does. The
 tests of the classes of four share `ColonyTest._damage_row`, `_status_row`, `_most_of_a_laying`,
 `_check_repeats` and `_check_help_line`.
@@ -845,12 +827,8 @@ sixty old abilities and `data/talents/` are gone, so `data/abilities/` holds the
 and no class has paths: `ColonyTest.path_class_ids()` is empty, and a new game's four each fight with
 their first ability from level 1. The Cleric is still the one `HEALER`: below 80% its swing heals and it
 holds back what is aimed at an enemy; Judgment, Consecrate and Sunburst measure their damage from its
-healing power (`damage_from_healing`). On screen the sixteen use what is already drawn: a
-`SpellEffects.KINDS` row of an old kind for thirteen (`cinder_cleave` flames, `skyfall` and
-`comet_fall` meteor, `ember_guard` and `mend` light_column, `crossed_fangs` streak, `fan_of_knives`
-knives, `shadowstep` and `eventide_rift` shadow, `red_thread` arrow, `star_lance` ice_shard,
-`orbit_darts` fireball, `judgment` holy_beam), and `AbilityEffects`' ring or `LaterEffects`' mark for
-`whirl_of_coals`, `consecrate` and `sunburst`. Their pictures are the four parts of each starter's
+healing power (`damage_from_healing`). On screen each class's drawer draws its four (below).
+Their pictures are the four parts of each starter's
 `pictures_<class>` sheet, each an older picture kept under its new name. The showcase shows no path:
 each class moment gives its hero every node, and the moment that opened a path tree is gone. A save
 holding a starter's old talents is refused and the game starts new.
@@ -858,10 +836,9 @@ holding a starter's old talents is refused and the game starts new.
 **Which effect a later landing is** (`LaterLayout`, `game/effects/later_layout.gd`). An
 `EFFECT_LANDED`'s index counts its ability's own effects, then each held augment's adds, in order.
 A fight keeps the abilities its heroes held as it began (`Hero.combatant()` at `_start_battle`), so
-`SpellEffects` keeps one `LaterLayout`, which reads every hero's nodes when it hears
+`ClassDrawers` keeps one `LaterLayout`, which reads every hero's nodes when it hears
 `ENCOUNTER_STARTED` and answers from them, never from the live battle (gone in the tick the fight
-ends) nor from the nodes now (a point spent mid-fight). `TinkerEffects`, `BardEffects` and `WitchDoctorEffects` share it;
-`ColonyTest._check_layout_kept` proves it for each.
+ends) nor from the nodes now (a point spent mid-fight), and hands each drawer the effect a landing is.
 
 ## The roster
 
@@ -1130,8 +1107,9 @@ catches up) plays each quest as a short story.
   stopped or replaced, with no vertical shift of its own (the feet stay on the floor line); each
   new cycle (`CharacterMoves.cycles`) is a stroke, and `QuestProps` emits `worked` for it. A worker
   still walking plays none. From three quarters of a wanderer's work each cleric at it prays once,
-  and the heal light (`SpellEffects.light_column_at(fx, feet, rng)`, the same a healed hero shows)
-  stands on the wanderer as the prayer's blow falls; heal sparkles rise over it while tended.
+  and the heal light (two columns, the wide one in the Ranger's colour and the narrow one in its
+  hot shade, with motes of the Ranger's colour rising in them, under the `quest` budget) stands on
+  the wanderer as the prayer's blow falls; heal sparkles rise over it while tended.
 - **Lines** are data: `QuestDef.lines`, each a `QuestLine` (beat, speaker, class or any, text of at
   most 48 characters), checked by `QuestDef.validate`. They are said through `World.say_for` at the
   beats: the wanderer's plea at `QUEST_STARTED` (and once on a `QUEST_MISSED` walked past), the
@@ -1274,19 +1252,12 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   number showing, is `NumberPlace`'s; the beats of the loop (a level up, resting z's, the WIPED and
   stable banners, a revival's light, a guardian's coming and fall) are `LoopBeats`', which it makes
   and advances and which hears its own events.
-- **`SpellEffects`** (`game/effects/spell_effects.gd`), made and advanced by `CombatEffects`, maps an
-  ability to a kind of spell (`KINDS`) drawn from palette particles in one colour family each: a flight
-  (fireball, meteor, ice shard) leaves on `ABILITY_STARTED` and arrives as the wind-up ends; the rest
-  burst on `ABILITY_USED`. Flakes, flames, light, beams, shadow and a spark's jumps show only on the
-  fighters the same tick's `HIT`, `HEALED`, `REVIVED` and `STATUS_BEGAN` events credit to the spell,
-  read through `AbilityEffects`' `AbilityCredit`. It clears everything on an interrupt or while the
-  world catches up.
 - **One pool, one gate, one guardian record** (spec 076). Every passing effect (texts, particles, coins,
   motes, rings, resource icons) is added to the `World`'s `FxPool` (`World.fx`, `game/effects/fx_pool.gd`)
   under a budget name; the pool parents it to `World.effects_layer`, advances it each frame (every
   pooled node is an `FxNode`, whose `advance(delta) -> bool` returns false when it is finished) and
-  frees it, tidying its lists in place. Four budgets are capped:
-  combat 300, ability 150, spell 120, quest 120 (`FxPool.CAPS`); a guardian's death may pass combat's
+  frees it, tidying its lists in place. Three budgets are capped:
+  combat 300, ability 150, quest 120 (`FxPool.CAPS`); a guardian's death may pass combat's
   by its allowance. What a node follows or flies to is a callable on it (`FxText.follow`,
   `FxCoin.target`, ...), and arrivals are its signals. Every view that starts a move, effect, sound or
   flash for an event asks `World.may_animate(event)` (recent, and the world not catching up); only code
@@ -1298,26 +1269,6 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   guardians, updated from events, for the sounds and the combat effects alike.
 - An ordinary strike's draw back and step are stronger (`BODY_WINDUP_SHIFT`, `BODY_STRIKE_SHIFT`) and a
   ranged shot recoils; none of it changes a tick.
-- **Effects that come later, seen** (spec 128). `LaterEffects` (`game/effects/later_effects.gd`), made by
-  the `World` (`World.later_effects`) beside `World.effects_layer` (at `World.EFFECTS_Z`, on the glow's
-  layer too) and advanced in each `sync` after the events, draws the plain look of every effect that comes
-  later. An `EFFECT_LAID` with a radius lays a mark on the fight room's floor (`WorldPlaces.fight_line`),
-  `SimEvent.x` give or take `SimEvent.radius` tiles, cut at the room's walls (its floor row is open from
-  wall to wall; one wholly outside the room lays nothing). It never moves, and lasts until the
-  simulation's tick reaches the event's tick plus its life (so a speed change or a held simulation changes
-  nothing), then fades over `FADE_SECONDS` of real time; it is drawn in the user's class tone
-  (`Deepglow.of_class`, dim, brightening to hot for a moment at each landing), a monster's
-  in the area's light (`Deepglow.of_area`), each tone asked once and kept. A landing lights the mark of
-  the same user, ability and effect nearest its place. Each `EFFECT_LANDED` bursts in `World.fx` (budget
-  `ability`): an `FxRing` out to the radius (no further than the nearer wall) or, for one with no radius,
-  a small `FxParticle` flash at aiming height. One with no radius that lands on a whole side flashes at
-  its centre (the user) only: the `HIT` events show on each target. The size and place are the event's,
-  never `Content.ability(id)`'s (a hero's copy is augmented). At most `MAX_MARKS` (12), the oldest going
-  first; it redraws only while a mark changes. Every mark goes on `ENCOUNTER_ENDED`, `PARTY_WIPED`, a
-  change of stage or area, and in a frame the world catches up (it is told so by `advance`, so it never
-  reads `World.catching_up()` itself). Before the plain look it asks `own`, a copy of `LaterEffects.OWN`
-  (ability id, then effect index, to a `Callable(world, event)`): a class's own look goes there, ability
-  by ability.
 - **Each class's abilities, drawn** (specs 143, 160). `ClassDrawers` (`game/effects/classes/`), made
   by the `World` (`World.class_drawers`), holds one `ClassDrawer` a class and tells it of its abilities'
   wind-ups, uses, later landings and credited blows; nothing else draws those abilities. A drawer takes
