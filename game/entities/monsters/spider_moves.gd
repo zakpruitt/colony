@@ -34,8 +34,7 @@ const MOTES_AT: Vector2 = Vector2(25.0, -2.0)
 const MOTES: int = 5
 
 var _rng: RandomNumberGenerator
-## The game's clock when its last blow landed, and its posed feet then; none before the first.
-var _struck_at: float = -INF
+## Its posed feet as its last blow landed.
 var _struck_from: Vector2 = Vector2.ZERO
 var _venom_was: float = 0.0
 
@@ -74,7 +73,6 @@ func pose(body: MonsterBody) -> void:
 
 
 func landed(body: MonsterBody) -> void:
-	_struck_at = body.t
 	_struck_from = _feet(body)
 	for i: int in MOTES:
 		var at: Vector2 = _struck_from + MOTES_AT
@@ -92,7 +90,7 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 		var fangs: Vector2 = body.at_pixel(&"body", VENOM)
 		for offset: Vector2i in BITE:
 			dot(canvas, fangs + Vector2(offset), light.hot)
-	var age: float = body.t - _struck_at
+	var age: float = body.struck
 	for i: int in WEB_FROM.size():
 		if age >= 0.0 and age < WEB_LIFE[i]:
 			var colour: Color = light.dim if i == WEB_FROM.size() - 1 else light.colour

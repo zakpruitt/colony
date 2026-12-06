@@ -72,8 +72,8 @@ static var _pivot: Vector2 = -Vector2.ONE
 static var _fill: Color = Color.BLACK
 
 var _rng: RandomNumberGenerator
-## The game's clock when its last blow landed, and its posed feet then; none before the first.
-var _struck_at: float = -INF
+## How long before it was told its last blow had landed, and its posed feet then.
+var _late: float = 0.0
 var _struck_from: Vector2 = Vector2.ZERO
 ## Each ray's length, drawn at the blow.
 var _ray_lengths: PackedFloat32Array = []
@@ -134,7 +134,7 @@ func pose(body: MonsterBody) -> void:
 
 
 func landed(body: MonsterBody) -> void:
-	_struck_at = body.t - maxf(body.u - 2.0, 0.0)
+	_late = maxf(body.u - 2.0, 0.0)
 	_struck_from = body.shift.round()
 	for i: int in RAYS:
 		_ray_lengths[i] = 7.0 + _rng.randf() * 5.0
@@ -160,7 +160,7 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 			dot(canvas, body.at_pixel(&"blade", TIP), light.hot)
 	_draw_rag(body, canvas)
 	_draw_smoke(body, canvas)
-	var age: float = t - _struck_at
+	var age: float = body.struck + _late
 	if age >= 0.0 and age < WAVE_LIFE:
 		_draw_wave(canvas, age / WAVE_LIFE, light)
 	if age >= 0.0 and age < RAY_LIFE:

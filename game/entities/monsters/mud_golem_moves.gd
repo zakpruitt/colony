@@ -47,9 +47,7 @@ const WAVE_LIFE: float = 0.5
 const WAVE_REACH: float = 20.0
 
 var _rng: RandomNumberGenerator
-## The game's clock when its last blow landed, and where along the floor its wave began; none
-## before the first.
-var _struck_at: float = -INF
+## Where along the floor its last blow's wave began.
 var _wave_x: float = 0.0
 var _strand_was: float = 0.0
 ## The chest's glow the slam adds, as last posed.
@@ -95,7 +93,6 @@ func pose(body: MonsterBody) -> void:
 
 
 func landed(body: MonsterBody) -> void:
-	_struck_at = body.t
 	_wave_x = roundf(body.shift.x + SLAM_AHEAD)
 	for i: int in SHARDS:
 		var at := Vector2(
@@ -121,7 +118,7 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 		var colour: Color = light.hot if i == at else light.colour
 		dot(canvas, body.at_pixel(&"body", CRACK[i]), colour)
 	_draw_strand(body, canvas)
-	var age: float = body.t - _struck_at
+	var age: float = body.struck
 	if age >= 0.0 and age < WAVE_LIFE:
 		_draw_wave(canvas, age / WAVE_LIFE, light)
 

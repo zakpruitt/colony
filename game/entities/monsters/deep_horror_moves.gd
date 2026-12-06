@@ -69,8 +69,7 @@ static var _pivot: Vector2 = -Vector2.ONE
 static var _fill: Color = Color.BLACK
 
 var _rng: RandomNumberGenerator
-## The game's clock when its last blow landed, and its posed feet then; none before the first.
-var _struck_at: float = -INF
+## Its posed feet as its last blow landed.
 var _struck_from: Vector2 = Vector2.ZERO
 ## Each ray's length for the last blow, drawn as it lands.
 var _ray_lengths: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
@@ -143,7 +142,6 @@ func pose(body: MonsterBody) -> void:
 
 
 func landed(body: MonsterBody) -> void:
-	_struck_at = body.t
 	_struck_from = body.shift.round() + Vector2(0.0, -HOVER)
 	for i: int in RAYS:
 		_ray_lengths[i] = 10.0 + _rng.randf() * 8.0
@@ -172,7 +170,7 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	for i: int in DRIPS.size():
 		var tip: Vector2 = body.at_pixel(DRIPS[i], DRIP_AT[i])
 		_draw_strand(canvas, tip, t, DRIP_RATES[i], DRIP_SEEDS[i], DRIP_MOST, light)
-	var age: float = t - _struck_at
+	var age: float = body.struck
 	if age >= 0.0 and age < RAY_LIFE:
 		_draw_rays(canvas, age, light)
 	if age >= 0.0 and age < HALO_LIFE:
