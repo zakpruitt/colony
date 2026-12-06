@@ -16,6 +16,7 @@ extends Node2D
 ## puff of smoke and the bedrolls roll up over CAMP_PACK. Its four sprites are made once and
 ## reused; each frame it only moves them and shows them. A hero who goes down in another's place
 ## while the party rests ([constant SimEvent.Kind.HERO_FIELDED]) takes that one's place by the fire.
+## Its sheets are drawn in Mossy Hollow's light and shown in the shown area's ([PropLight]).
 
 ## Nothing shown; setting up; whole; being packed away.
 enum Phase { NONE, SETTING, WHOLE, PACKING }
@@ -67,6 +68,8 @@ var _facings: Dictionary[int, int] = {}
 var _time: float = 0.0
 var _flame_frame: int = -1
 var _lit: bool = false
+## The area whose light the camp is shown in.
+var _area: StringName = PropLight.HOME
 
 
 func setup(world: World, simulation: Simulation) -> void:
@@ -128,6 +131,11 @@ func setup_share() -> float:
 ## the heroes.
 func animate(delta: float) -> void:
 	_time += delta
+	if _world.labyrinth_view.area != _area:
+		_area = _world.labyrinth_view.area
+		var swap: ShaderMaterial = PropLight.material(_area)
+		for sprite: Sprite2D in [_logs, _flame, _red, _green]:
+			sprite.material = swap
 	var resting: bool = _simulation.expedition.state == Expedition.State.RESTING
 	if resting and not _resting:
 		_lay_out()

@@ -32,7 +32,7 @@ var _kept: Array[Rect2] = []
 var _left: int = 0
 var _gathered: Dictionary[int, bool] = {}
 var _colonnaded: bool = false
-## The palette colour each decoration that glows will shine in, until it is in the room.
+## The Deepglow colour each decoration that glows will shine in, until it is in the room.
 var _tints: Dictionary[AmbienceProp, StringName] = {}
 
 
@@ -353,7 +353,7 @@ func _commit(prop: AmbienceProp) -> void:
 		prop.rect.get_center(),
 		AmbienceLevel.GLOW_RADIUS,
 		AmbienceLevel.GLOW_ENERGY,
-		Palette.color(tint),
+		Deepglow.colour(tint),
 		0.0,
 		0
 	)

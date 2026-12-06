@@ -5,7 +5,8 @@ extends Node2D
 ## larger pair of the sheet. A monster the party can see has none.
 ##
 ## A child of [World], which calls [method watch] once a frame with the monsters waiting. It
-## redraws itself only when a pair comes, goes, moves, shuts or opens, and nothing else.
+## redraws itself only when a pair comes, goes, moves, shuts or opens, and nothing else. The
+## sheet is drawn in Mossy Hollow's light and shown in the shown area's ([PropLight]).
 
 const SHEET: String = "res://assets/sprites/ambience/eyes.png"
 const SMALL: StringName = &"small"
@@ -31,6 +32,8 @@ var _at: Dictionary[int, Vector2] = {}
 var _clock: Dictionary[int, float] = {}
 var _parts: Dictionary[int, StringName] = {}
 var _rolls: int = 0
+## The area whose light the eyes are shown in.
+var _area: StringName = PropLight.HOME
 
 
 ## Call once, in the tree, before the first watch.
@@ -66,6 +69,9 @@ func count() -> int:
 ## black and takes it from the rest, and moves the blinks on by [param delta] seconds.
 func watch(waiting: Dictionary[int, bool], delta: float) -> void:
 	var changed: bool = false
+	if _world.labyrinth_view.area != _area:
+		_area = _world.labyrinth_view.area
+		material = PropLight.material(_area)
 	var unseen: int = 0
 	for id: int in waiting:
 		var sprite: CharacterSprite = _world.character(id)
