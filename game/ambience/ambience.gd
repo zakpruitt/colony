@@ -30,6 +30,8 @@ const CAMP_LIGHT_SEED: int = 7177
 
 ## Where the party's light is, in world pixels. Whoever owns the party sets it every frame.
 var party_light_position: Vector2
+## How many times the camp fire's colour has been worked out (for tests).
+var camp_colours_made: int = 0
 
 ## Which rooms of the stage shown are lit, and the torches catching in one just entered.
 var rooms := AmbienceRooms.new()
@@ -43,6 +45,8 @@ var _lights_at: int = -1
 ## The light of the party's camp fire, made at the first camp, and whether it burns now.
 var _camp_light: AmbienceLight
 var _camp_lit: bool = false
+## The band whose tint the camp fire's colour was worked out for.
+var _camp_band: int = -1
 ## Seconds since the ambience began: the camp fire flickers by it.
 var _time: float = 0.0
 
@@ -124,6 +128,8 @@ func follow_party(run: Expedition, stage: int, arrived: bool, quiet: bool, tick:
 
 
 ## Lights the camp's fire at [param at] (world pixels), or puts it out with [param lit] false.
+## Called every frame of a rest: the fire's colour is worked out only as it is lit or when the
+## area's band changes.
 func set_camp_light(at: Vector2, lit: bool) -> void:
 	if not lit:
 		if _camp_lit:
@@ -142,7 +148,10 @@ func set_camp_light(at: Vector2, lit: bool) -> void:
 		)
 	var look: ZoneLook = _view.zone_look() if _view != null else null
 	var band: int = look.band if look != null else 0
-	_camp_light.color = AmbienceMood.band_tint(band).lerp(Deepglow.colour(&"ember"), CAMP_EMBER)
+	if not _camp_lit or band != _camp_band:
+		_camp_band = band
+		camp_colours_made += 1
+		_camp_light.color = AmbienceMood.band_tint(band).lerp(Deepglow.colour(&"ember"), CAMP_EMBER)
 	_camp_light.position = at
 	_camp_light.advance(_time)
 	if not _camp_lit:

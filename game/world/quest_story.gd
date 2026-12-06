@@ -39,11 +39,11 @@ const WATCH_AT: float = 0.5
 const THANKS_AFTER: float = 0.4
 ## The game speed from which only the plea, done and thanks are said.
 const QUIET_SPEED: int = 4
-## Seconds between two heal sparkles over a tended wanderer, and how high above its feet they
-## start, in pixels.
+## Seconds between two heal sparkles over a tended wanderer, how high above its feet they
+## start, in pixels, and their colours (Deepglow names): mending's, the Ranger's green.
 const SPARKLE_EVERY: float = 0.3
 const SPARKLE_RAISE: Vector2 = Vector2(4.0, 14.0)
-const SPARKLE_COLOURS: Array[StringName] = [&"sand", &"white", &"yellow"]
+const SPARKLE_COLOURS: Array[StringName] = [&"ranger", &"white", &"ranger_hot"]
 
 var _world: World
 var _simulation: Simulation
@@ -280,7 +280,7 @@ func _sparkle() -> void:
 	made.kind = &"heal_sparkle"
 	if not _world.fx.add(made, &"quest"):
 		return
-	made.color = Palette.color(SPARKLE_COLOURS[_fx_rng.randi() % SPARKLE_COLOURS.size()])
+	made.color = Deepglow.colour(SPARKLE_COLOURS[_fx_rng.randi() % SPARKLE_COLOURS.size()])
 	made.size = 1
 	made.velocity = Vector2(0, -_fx_rng.randf_range(10.0, 18.0))
 	made.life = _fx_rng.randf_range(0.6, 0.9)

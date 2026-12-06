@@ -28,6 +28,8 @@ const QUEST_KINDS: Array[StringName] = [
 	&"door_dust", &"rune_flare", &"snip", &"quest_burst", &"quest_puff", &"cache_spark"
 ]
 const FLASH_FRAMES: int = 7
+## An area other than Mossy Hollow, where quests are played in their own light.
+const ELSEWHERE: StringName = &"claypits"
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -76,28 +78,6 @@ static func _deepglow_names() -> Dictionary[String, String]:
 	return found
 
 
-## A flat simulation whose able party stands a step outside a room holding [param quest] on its
-## first visit, walking in.
-func _party_short_of(quest: StringName) -> Simulation:
-	for seed_value: int in range(1, 1000):
-		var sim := Simulation.new(seed_value)
-		var e: Expedition = sim.expedition
-		for depth: int in range(1, 4):
-			for room: LabyrinthChamber in sim.labyrinth.level(depth).chambers:
-				if e.quest_in(depth, room.index) != quest:
-					continue
-				sim.set_auto_push(false)
-				e.depth = depth
-				e.target_depth = depth
-				e.deepest_depth = depth
-				e.x = room.rect.position.x - 0.1
-				e.facing = 1
-				raise_party(sim, ABLE)
-				return sim
-	fail_test("no seed has a %s on stages 1 to 3" % quest)
-	return null
-
-
 ## Every particle under the quest budget now, by its instance id, into [param seen] as
 ## [kind, colour].
 func _note_particles(seen: Dictionary[int, Array]) -> void:
@@ -113,10 +93,10 @@ func _check_callouts() -> void:
 		assert_eq((node as FxText).color, Palette.color(&"orange"), "QUEST! keeps its orange")
 
 
-## Plays [param quest] from before its room to a second after it is done, noting its particles.
-## True when it was done.
-func _play_quest(quest: StringName, seen: Dictionary[int, Array]) -> bool:
-	var sim: Simulation = _party_short_of(quest)
+## Plays [param quest] (in [param area], when one is given) from before its room to a second
+## after it is done, noting its particles. True when it was done.
+func _play_quest(quest: StringName, seen: Dictionary[int, Array], area: StringName = &"") -> bool:
+	var sim: Simulation = _party_short_of(quest, area)
 	if sim == null:
 		return false
 	_show(sim, 1, true)
@@ -192,6 +172,9 @@ func test_r2_resource_icons_in_their_areas_light() -> void:
 		var lit: bool = false
 		for colour_name: String in names:
 			lit = lit or colour_name == light or colour_name.begins_with(light + "_")
+			if icon != "embers":
+				var ember: bool = colour_name == "ember" or colour_name.begins_with("ember_")
+				assert_false(ember, "%s: no ember colour (%s)" % [icon, colour_name])
 			for area: String in AREAS:
 				if not light.begins_with(area + "_"):
 					assert_false(
@@ -239,6 +222,36 @@ func test_r3_quest_moments_in_deepglow() -> void:
 	assert_eq(QuestEffects.LEARNED_COLOUR, &"yellow", "and a lesson's")
 	assert_eq(QuestEffects.REWARD_COLOURS[QuestDef.Reward.GOLD], &"yellow", "gold's words")
 	assert_eq(QuestEffects.REWARD_COLOURS[QuestDef.Reward.XP], &"cyan", "XP's words")
+	_check_another_area(deepglow)
+
+
+## A door forced and runes read in [constant ELSEWHERE]: the dust and the flare in its light, and
+## no burst holding Mossy Hollow's.
+func _check_another_area(deepglow: Dictionary[String, String]) -> void:
+	var seen: Dictionary[int, Array] = {}
+	for quest: StringName in [&"stuck_door", &"rune_stone"]:
+		assert_true(_play_quest(quest, seen, ELSEWHERE), "%s is done in %s" % [quest, ELSEWHERE])
+		assert_eq(_sim.expedition.place, ELSEWHERE, "%s: played in %s" % [quest, ELSEWHERE])
+	var light: String = "%s_light" % ELSEWHERE
+	var home: String = "%s_light" % PropLight.HOME
+	var counts: Dictionary[StringName, int] = {}
+	var wrong: Dictionary[String, bool] = {}
+	for id: int in seen:
+		var kind: StringName = seen[id][0]
+		var colour: String = deepglow.get((seen[id][1] as Color).to_html(false), "?")
+		var before: int = counts.get(kind, 0)
+		counts[kind] = before + 1
+		var lit: bool = colour == light or colour.begins_with(light + "_")
+		if (kind == &"door_dust" or kind == &"rune_flare") and not lit:
+			wrong["%s in %s, not %s" % [kind, colour, light]] = true
+		if kind == &"quest_burst" and (colour == home or colour.begins_with(home + "_")):
+			wrong["a burst holds %s" % colour] = true
+	assert_eq(
+		wrong.keys(), [], "the dust and flare in %s's light, no burst in %s" % [ELSEWHERE, home]
+	)
+	for kind: StringName in [&"door_dust", &"rune_flare", &"quest_burst"]:
+		var count: int = counts.get(kind, 0)
+		assert_gt(count, 0, "%s seen in %s" % [kind, ELSEWHERE])
 
 
 # --- R4 ------------------------------------------------------------------------
