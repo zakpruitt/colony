@@ -1,9 +1,9 @@
 # 166 — The caves' things in Deepglow
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 142, 145, 165
-- **Pull request:** —
+- **Pull request:** [#168](https://github.com/zakpruitt/colony/pull/168)
 
 ## Intent
 
