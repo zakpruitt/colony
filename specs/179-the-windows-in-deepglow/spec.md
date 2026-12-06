@@ -53,6 +53,10 @@ you chose.
   old colours a class go. In the journal and the away story a line's gain is `gold`, a hero's
   name its class's colour, a loss or a miss `soft` with its word saying so, nothing green, orange
   or cyan. Orders' chosen option is a lit button. Help's keys are key caps (spec 177).
+- **R7a. What 177's shots showed.** The hero window's own health and experience lines are
+  `UiBar` tubes (R2), redrawn as `UiBar.step()` changes while the window is open. A picture's
+  frame (`UiIcon`, amber and yellow in the camp) is `mid` with an `edge` border, `gold` when it is
+  something to act on. Rank pips are filled `bone` or `mid` rectangles, not outlines.
 - **R8. Nothing moves, nothing costs.** No window's size or layout changes (tests 059 to 061,
   064, 068 pass unedited at both rooms). Blinking redraws a piece only as its step changes. A test
   that asserts an old colour of a window's content is changed to the new one, that assert only,

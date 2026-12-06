@@ -57,6 +57,15 @@ you chose.
   spec 177's. Text is `bone`, quieter text `soft`; what was yellow for gain is `gold`; the name of
   a hero in a line is its class's colour; nothing is red, green, orange or cyan. A marker on a
   button is spec 177's `UiBadge`.
+- **R8a. What 177's shots showed.** A piece that draws a bar with `UiBar.draw_bar` (a hero's
+  frame, the countdown, a goal, the boss bar) redraws as `UiBar.step()` changes, so its bands
+  slide, and only while it is seen and its bar is neither empty nor hidden. A number drawn over a
+  bar (a hero's health) has no bands under it: the bands are left out across the number's width,
+  or the number has a 1-pixel `fill` outline, whichever reads better in a shot; say which. A
+  hero's face when hit flashes `white` at the strength it flashed red, not a red box. The speech
+  bubble is `fill` with an `edge` border and `bone` text, its own box (a panel's stylebox is not a
+  `StyleBoxFlat`). The marker on a bar button must read over the button's icon at both steps of
+  its pulse: if its dim step does not, the lane raises it as a question for spec 177's piece.
 - **R9. Nothing moves, nothing costs.** No piece's size or place changes (tests 059, 06x, 068
   pass unedited at both rooms). Blinking redraws a piece only as its step changes. A test that
   asserts an old colour of a frame piece is changed to the new one, that assert only, each listed.
