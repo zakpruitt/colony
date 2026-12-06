@@ -1,7 +1,142 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Deepglow UI mock-up (from the world sheet)</title>
-<!-- The UI part of the Deepglow world sheet Zak saw: "The screen" and "The pieces". The fight canvas is blank here (its renderer is not copied); the HUD over it and the kit of pieces are whole. Open in a browser. -->
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!-- The UI part of the Deepglow world sheet Zak saw: "The screen" and "The pieces". The fight canvas is blank here (its renderer is not copied); the HUD over it and the kit of pieces are whole. The UI's styles begin at the comment "the Deepglow UI". Open in a browser. -->
+<style>
+/* Layout: one column. Area by area, a row of live monster cards; then props, currency, and the HUD drawn
+   over a live fight, then its pieces at reading size. Single dark look on purpose, as on the class and
+   ability sheets: everything here is a cave interior or sits over one. */
+:root {
+  color-scheme: dark;
+  --ink: #181425; --night: #1f1b33; --panel: #262b44; --line: #3a4466;
+  --text: #dfe4ee; --dim: #9aa7c0; --amber: #feae34; --sand: #ead4aa;
+  /* the Deepglow UI's own tokens */
+  --fill: #0b0a14; --mid: #1a1a2e; --edge: #2f3354; --bone: #e6efff; --soft: #8d96b8; --faint: #535a7c; --gold: #ffc94a;
+  --display: "Pixelify Sans", "Courier New", monospace;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+body { background: var(--ink); color: var(--text); font-family: var(--body); font-size: 16px; line-height: 1.55; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 40px 72px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 56px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 700; margin: 0; text-wrap: balance; line-height: 1.1; }
+h1 { font-size: clamp(2rem, 6vw, 3.25rem); color: var(--sand); }
+h2 { font-size: clamp(1.5rem, 4vw, 2.1rem); }
+p { margin: 0; max-width: 68ch; }
+.lede { color: var(--dim); font-size: 1.06rem; }
+header { display: flex; flex-direction: column; gap: 16px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.controls span { color: var(--dim); font-size: 0.9rem; margin-right: 4px; }
+.controls button { font: 500 0.9rem var(--body); color: var(--text); background: var(--panel); border: 1px solid var(--line); padding: 7px 14px; border-radius: 3px; cursor: pointer; }
+.controls button:hover { border-color: var(--dim); }
+.controls button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.controls button[aria-pressed="true"] { background: var(--amber); color: var(--ink); border-color: var(--amber); }
+.scene { display: block; width: 100%; max-width: 100%; image-rendering: pixelated; image-rendering: crisp-edges; background: #000; border: 1px solid var(--line); cursor: pointer; }
+.plate { display: flex; flex-direction: column; gap: 14px; }
+.plate-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+.plate h2 { color: var(--k, var(--sand)); }
+.pitch { color: var(--dim); font-size: 1rem; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 24px 20px; }
+.card { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.card .scene { aspect-ratio: 120 / 84; border-color: color-mix(in srgb, var(--k, var(--line)) 40%, var(--line)); }
+.card h3 { font-size: 1.2rem; color: var(--k, var(--sand)); display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-top: 4px; }
+.card h3 span { font-family: var(--body); font-weight: 500; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+.card p { font-size: 0.93rem; }
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+.rule { background: var(--fill); border: 1px solid var(--edge); padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.rule h3 { font-size: 1.15rem; color: var(--bone); }
+.rule p { font-size: 0.93rem; color: var(--dim); }
+.sw { display: flex; gap: 4px; flex-wrap: wrap; }
+.sw i { width: 18px; height: 18px; background: var(--c); box-shadow: 0 0 10px color-mix(in srgb, var(--c) 60%, transparent); }
+.coins { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 20px; }
+.coin { display: grid; grid-template-columns: 84px 1fr; gap: 12px; align-items: start; min-width: 0; }
+.coin .scene { aspect-ratio: 1; border-color: var(--edge); }
+.coin h3 { font-size: 1.1rem; color: var(--k); }
+.coin p { font-size: 0.88rem; color: var(--dim); }
+section.text { display: flex; flex-direction: column; gap: 14px; }
+section.text h2 { color: var(--sand); }
+ul { margin: 0; padding-left: 20px; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.cap { color: var(--dim); font-size: 0.86rem; }
+
+/* ---- the Deepglow UI. Sizes are in em so the same pieces serve the screen mock and the kit. ---- */
+.ui { font-family: var(--display); font-weight: 500; color: var(--bone); line-height: 1.15; font-size: 13px; }
+.ui * { box-sizing: border-box; }
+.pn { position: relative; background: var(--fill); border: 1px solid var(--edge); padding: 0.5em 0.65em; }
+.pn::before { content: ""; position: absolute; left: -1px; top: -1px; width: 0.55em; height: 0.55em; border-left: 1px solid var(--bone); border-top: 1px solid var(--bone); }
+.pn::after { content: ""; position: absolute; right: -1px; bottom: -1px; width: 0.55em; height: 0.55em; border-right: 1px solid var(--faint); border-bottom: 1px solid var(--faint); }
+.ui .t-soft { color: var(--soft); } .ui .t-faint { color: var(--faint); }
+.ui .t-gold { color: var(--gold); text-shadow: 0 0 0.7em color-mix(in srgb, var(--gold) 55%, transparent); }
+.ui .t-k { color: var(--k); text-shadow: 0 0 0.7em color-mix(in srgb, var(--k) 55%, transparent); }
+.ui .cap { font-size: 0.82em; letter-spacing: 0.1em; text-transform: uppercase; color: var(--soft); }
+.ui svg { display: inline-block; width: 1.4em; height: 1.4em; vertical-align: -0.32em; filter: drop-shadow(0 0 0.3em color-mix(in srgb, var(--g, #fff) 50%, transparent)); }
+.bar { position: relative; height: 0.7em; background: var(--mid); border: 1px solid var(--edge); overflow: hidden; }
+.bar u { position: absolute; left: 0; top: 0; bottom: 0; text-decoration: none; background: var(--k, var(--bone)); box-shadow: 0 0 0.8em var(--k, var(--bone));
+  background-image: repeating-linear-gradient(100deg, transparent 0 0.5em, color-mix(in srgb, #fff 34%, transparent) 0.5em 0.7em, transparent 0.7em 1.6em); background-size: 3.2em 100%; animation: flow 1.6s steps(8) infinite; }
+.bar u::after { content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 0.2em; background: #fff; }
+.bar.thin { height: 0.32em; border: 0; background: var(--mid); } .bar.thin u { background: var(--bone); box-shadow: none; animation: none; background-image: none; } .bar.thin u::after { display: none; }
+.bar.gold u { --k: var(--gold); }
+@keyframes flow { to { background-position: 3.2em 0; } }
+@keyframes pulse { 50% { opacity: 0.35; } }
+.hf { --k: #fff; width: 13.6em; display: grid; grid-template-columns: 2.3em 1fr auto; gap: 0.25em 0.5em; align-items: center; }
+.hf .sig { grid-row: span 3; width: 2.3em; height: 2.3em; display: grid; place-items: center; background: var(--mid); border: 1px solid color-mix(in srgb, var(--k) 45%, var(--edge)); }
+.hf .sig svg { width: 1.6em; height: 1.6em; --g: var(--k); vertical-align: 0; }
+.hf b { font-weight: 700; color: var(--k); text-shadow: 0 0 0.7em color-mix(in srgb, var(--k) 55%, transparent); }
+.hf i { font-style: normal; color: var(--soft); font-size: 0.9em; }
+.hf .bar { grid-column: 2 / 4; }
+.hf.low .bar:not(.thin) u { animation: flow 1.6s steps(8) infinite, pulse 0.5s steps(2) infinite; }
+.hf.low i { color: var(--bone); animation: pulse 0.5s steps(2) infinite; }
+.hf.down { --k: #4a4f6e !important; } .hf.down b, .hf.down .bar u { text-shadow: none; box-shadow: none; } .hf.down i { color: var(--bone); }
+.hf.sel { border-color: var(--k); box-shadow: 0 0 1em color-mix(in srgb, var(--k) 35%, transparent); }
+.btn { display: inline-flex; align-items: center; gap: 0.45em; font: inherit; color: var(--bone); background: var(--fill); border: 1px solid var(--edge); padding: 0.4em 0.75em; cursor: default; white-space: nowrap; }
+.btn.hot { border-color: var(--bone); background: var(--mid); }
+.btn.lit { border-color: var(--gold); color: var(--gold); text-shadow: 0 0 0.7em color-mix(in srgb, var(--gold) 55%, transparent); box-shadow: inset 0 -0.2em 0 color-mix(in srgb, var(--gold) 30%, transparent), 0 0 0.9em color-mix(in srgb, var(--gold) 25%, transparent); }
+.btn.off { color: var(--faint); border-style: dashed; }
+kbd { font: inherit; font-size: 0.82em; color: var(--soft); border: 1px solid var(--edge); border-bottom-width: 2px; padding: 0 0.35em; background: var(--fill); }
+.badge { display: inline-block; background: var(--gold); color: var(--fill); font-weight: 700; font-size: 0.82em; padding: 0 0.35em; box-shadow: 0 0 0.8em var(--gold); animation: pulse 1s steps(2) infinite; }
+.row { display: flex; align-items: center; gap: 0.6em; }
+.pips { display: inline-flex; gap: 0.15em; } .pips s { width: 0.42em; height: 0.7em; background: var(--mid); text-decoration: none; } .pips s.on { background: var(--bone); box-shadow: 0 0 0.4em var(--bone); }
+.node { width: 3em; height: 3em; display: grid; place-items: center; background: var(--fill); border: 1px solid var(--edge); }
+.node svg { width: 1.9em; height: 1.9em; vertical-align: 0; }
+.node.taken { border-color: var(--k); background: color-mix(in srgb, var(--k) 16%, var(--fill)); box-shadow: 0 0 0.9em color-mix(in srgb, var(--k) 40%, transparent); }
+.node.open { border-color: var(--gold); animation: pulse 1s steps(2) infinite; }
+.node.shut svg { opacity: 0.25; }
+.tip { max-width: 22em; } .tip p { color: var(--soft); max-width: none; font-size: 0.95em; margin-top: 0.3em; }
+.win { width: min(100%, 27em); padding: 0; }
+.win .tb { display: flex; justify-content: space-between; align-items: center; padding: 0.45em 0.65em; border-bottom: 1px solid var(--edge); background: var(--mid); }
+.win .bd { padding: 0.5em 0.65em; display: flex; flex-direction: column; gap: 0.45em; }
+.shop { display: grid; grid-template-columns: 2.4em 1fr auto; gap: 0.15em 0.6em; align-items: center; padding: 0.4em; border: 1px solid transparent; }
+.shop.hover { border-color: var(--edge); background: var(--mid); }
+.shop .pic { grid-row: span 2; width: 2.4em; height: 2.4em; display: grid; place-items: center; background: var(--mid); border: 1px solid var(--edge); }
+.shop .btn { grid-row: span 2; }
+.shop small { font-size: 0.9em; color: var(--soft); display: flex; gap: 0.7em; align-items: center; flex-wrap: wrap; }
+.shop .lack { color: var(--faint); text-decoration: underline dashed; text-underline-offset: 0.2em; }
+.stage { display: grid; grid-template-columns: 1.4em 1.6em 1fr; align-items: center; height: 1.55em; gap: 0.3em; }
+.stage .n { text-align: right; color: var(--soft); } .stage.reach .n { color: var(--bone); } .stage.risk .n { color: var(--bone); } .stage.risk .n::before { content: "!"; color: var(--bone); animation: pulse 0.6s steps(2) infinite; }
+.stage .rung { height: 100%; border-left: 1px solid var(--faint); border-right: 1px solid var(--faint); position: relative; }
+.stage .rung::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--faint); }
+.stage.held .rung::after { background: var(--bone); height: 2px; box-shadow: 0 0 0.5em var(--bone); }
+.stage.here .rung::before { content: ""; position: absolute; left: 50%; top: 50%; width: 0.6em; height: 0.6em; transform: translate(-50%, -50%) rotate(45deg); background: var(--gold); box-shadow: 0 0 0.8em var(--gold); z-index: 1; }
+.stage em { font-style: normal; font-size: 0.9em; color: var(--soft); white-space: nowrap; }
+
+.screen-scroll { overflow-x: auto; border: 1px solid var(--line); background: #000; }
+.screen { position: relative; min-width: 860px; container-type: inline-size; }
+.screen .scene { border: 0; aspect-ratio: 320 / 180; }
+.hud { position: absolute; inset: 0; font-size: calc(100cqw / 96); pointer-events: none; }
+.hud > * { position: absolute; }
+.hud .place { left: 0.8em; top: 0.8em; display: flex; gap: 0.9em; align-items: center; }
+.hud .big { font-size: 1.9em; font-weight: 700; line-height: 1; }
+.hud .goals { left: 0.8em; top: 6.7em; width: 19em; display: flex; flex-direction: column; gap: 0.45em; }
+.hud .purse { right: 0.8em; top: 0.8em; display: flex; gap: 1em; align-items: center; }
+.hud .stages { right: 0.8em; top: 4.2em; width: 12em; }
+.hud .boss { left: 50%; top: 0.8em; transform: translateX(-50%); width: 22em; text-align: center; }
+.hud .frames { left: 50%; bottom: 0.8em; transform: translateX(-50%); display: flex; gap: 0.5em; }
+.hud .barrow { right: 0.8em; bottom: 5.6em; display: flex; gap: 0.3em; }
+.hud .ticker { left: 0.8em; bottom: 5.6em; white-space: nowrap; }
+.kit { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 28px 24px; }
+.piece { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.piece > .stagebox { background: #05050b; border: 1px solid var(--line); padding: 18px 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; min-height: 96px; }
+.piece h3 { font-size: 1.2rem; font-weight: 700; color: var(--sand); }
+.piece > p { font: 400 0.93rem/1.55 var(--body); color: var(--dim); }
+.kit.ui { font-size: 15px; }
+@media (prefers-reduced-motion: reduce) { .bar u, .badge, .node.open, .hf.low i, .stage.risk .n::before { animation: none !important; } }
+</style>
 </head><body><div class="wrap">
   <section class="plate">
     <div class="plate-head"><h2>The screen</h2><span class="pitch">The class sheet's fight with the whole HUD over it. Scroll sideways on a narrow screen.</span></div>
