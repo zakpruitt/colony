@@ -549,10 +549,9 @@ static func _coil(drawer: WitchDoctorDrawer, doctor_id: int) -> WitchDoctorSoulS
 func _check_siphon_landing(
 	main: Main, doctor_id: int, heard: Dictionary[String, int], dots: int, mended: Dictionary
 ) -> int:
-	var drawer: WitchDoctorDrawer = _wd_drawer(main)
 	var target: CharacterSprite = main.world.character(heard["aimed"])
 	if heard["drain"] > 0:
-		var coil: WitchDoctorSoulSiphon.Coil = _coil(drawer, doctor_id)
+		var coil: WitchDoctorSoulSiphon.Coil = _coil(_wd_drawer(main), doctor_id)
 		var on_target: bool = coil != null and coil.dots > dots and target != null
 		if on_target:
 			on_target = absf(coil.dot_at[coil.dots - 1].x - target.position.x) <= ON_FIGHTER
@@ -561,7 +560,9 @@ func _check_siphon_landing(
 		var moted: Array[int] = _moted(main)
 		assert_gt(moted.size(), 0, "Soul Siphon's heal shows on the party")
 		for id: int in moted:
-			assert_true(drawer.standing(id), "Soul Siphon's healing shows on a hero")
+			var hero: Combatant = main.simulation.expedition.battle.combatant(id)
+			var living: bool = hero != null and hero.is_alive() and id < Expedition.FIRST_MONSTER_ID
+			assert_true(living, "Soul Siphon's healing shows on a living hero")
 			mended[id] = true
 	return 1 if heard["drain"] > 0 else 0
 

@@ -873,8 +873,8 @@ func _check_repeats(
 ## going on, on that fight's first monster moved 10 tiles off, then each later landing of each of
 ## its effects at the time its data gives, each reaching that monster (or, for one that lands on
 ## the hero's side, the hero), in frames of the world at its speed now; Mage [param mage_id]
-## casts Big Juju as the last lands, and that is checked to draw in the Witch Doctor's drawer.
-## Returns the most sparks the hero's class drawer holds at once before that cast.
+## casts Big Juju halfway through, and a frame later its skull is checked to stand in the Witch
+## Doctor's drawer. Returns the most sparks the hero's class drawer holds at once, the skull's too.
 func _most_of_a_laying(main: Main, hero_id: int, mage_id: int, ability_id: StringName) -> int:
 	var sim: Simulation = main.simulation
 	var battle: Battle = sim.expedition.battle
@@ -912,11 +912,15 @@ func _most_of_a_laying(main: Main, hero_id: int, mage_id: int, ability_id: Strin
 		reach.ability_id = ability_id
 		main.world.sim_event.emit(reach)
 		most = maxi(most, drawer.sparks())
-	var doctor: ClassDrawer = main.world.class_drawers.drawer(&"witch_doctor")
-	var skulls: int = doctor.drawn(&"big_juju")
-	var cast := SimEvent.new(SimEvent.Kind.ABILITY_USED, sim.tick, mage_id, foe.id)
-	cast.ability_id = &"big_juju"
-	main.world.sim_event.emit(cast)
-	var what: String = "%s at %dx" % [ability_id, main.world.speed]
-	assert_gt(doctor.drawn(&"big_juju"), skulls, "%s: the Big Juju draws" % what)
+		if n == landings.size() / 2:
+			var cast := SimEvent.new(SimEvent.Kind.ABILITY_USED, sim.tick, mage_id, foe.id)
+			cast.ability_id = &"big_juju"
+			main.world.sim_event.emit(cast)
+			main.world.sync(step)
+			main.effects.advance(step)
+			played += step * main.world.speed
+			var doctor: WitchDoctorDrawer = main.world.class_drawers.drawer(&"witch_doctor")
+			var skull: ClassDrawer.Act = doctor.find(&"skull", mage_id)
+			var what: String = "%s at %dx" % [ability_id, main.world.speed]
+			assert_true(doctor.acts().has(skull), "%s: the Big Juju's skull stands" % what)
 	return most
