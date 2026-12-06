@@ -1,7 +1,7 @@
 class_name LaterLayout
 extends RefCounted
-## Which effect a later landing (EFFECT_LANDED) tells of, for the drawings of classes of four
-## abilities ([TinkerEffects], [BardEffects]).
+## Which effect a later landing (EFFECT_LANDED) tells of, for the class drawers
+## ([ClassDrawers]).
 ##
 ## A landing's index counts its ability's own effects, then the adds of each augment the hero
 ## held, in the ability's order, as [method AbilityDef.augmented] lays them. A fight keeps the

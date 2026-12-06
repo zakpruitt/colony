@@ -226,7 +226,6 @@ func test_r3_the_paths_are_gone() -> void:
 			assert_has(FOURS[&"rogue"], id, "the Rogue's")
 		else:
 			assert_null(Content.ability(id), "%s is no ability" % id)
-		assert_false(SpellEffects.KINDS.has(id) and not KEPT.has(id), "%s draws as none" % id)
 	# The old ids that are something else are that.
 	assert_has(AbilityDef.MOVES, &"prayer", "prayer is a move")
 	assert_has(PartyOrders.GUARDIAN_SAVED, "challenge", "challenge is a guardian order")
@@ -241,7 +240,7 @@ func test_r3_the_paths_are_gone() -> void:
 
 ## Each file under sim/, game/, tools/ and data/ that names an old id as an ability: in quotes, as
 ## an id is written, or as an ability's file; one of two words or more anywhere, as a whole word.
-## The ids kept, the ids that are something else and the spells' kinds of the same name apart.
+## The ids kept and the ids that are something else apart.
 func _old_ids_named() -> Array[String]:
 	var named: Array[String] = []
 	var files: Dictionary[String, String] = {}
@@ -252,8 +251,7 @@ func _old_ids_named() -> Array[String]:
 	for id: StringName in OLD_IDS:
 		if KEPT.has(id) or ALSO.has(id):
 			continue
-		if not SpellEffects.FAMILY_OF.has(id):
-			quoted.append(id)
+		quoted.append(id)
 		if String(id).contains("_"):
 			joined.append(id)
 	var pattern := RegEx.create_from_string(
@@ -263,20 +261,10 @@ func _old_ids_named() -> Array[String]:
 		)
 	)
 	for path: String in files:
-		var text: String = files[path]
-		if path.ends_with("spell_effects.gd"):
-			text = _without_kind_names(text)
-		var found: RegExMatch = pattern.search(text)
+		var found: RegExMatch = pattern.search(files[path])
 		if found != null:
 			named.append("%s names %s" % [path, found.get_string()])
 	return named
-
-
-## [param text] with each spell kind's name in quotes taken out (a kind is not an ability).
-static func _without_kind_names(text: String) -> String:
-	for kind: StringName in SpellEffects.FAMILY_OF:
-		text = text.replace('&"%s"' % kind, '&""')
-	return text
 
 
 # --- R4 ------------------------------------------------------------------------
@@ -519,7 +507,6 @@ func _check_seen(main: Main, hero_id: int, id: StringName) -> void:
 		later = later or effect.comes_later()
 	var hurt: Combatant = battle.combatant(main.simulation.party.heroes[0].id)
 	var sprite: CharacterSprite = main.world.character(hero_id)
-	var kind: StringName = SpellEffects.KINDS.get(id, &"")
 	var seen: Dictionary[String, bool] = {
 		"visual": false, "move": false, "later": false, "used": false, "landed": false
 	}
@@ -532,13 +519,8 @@ func _check_seen(main: Main, hero_id: int, id: StringName) -> void:
 		seen["used"] = seen["used"] or event.kind == SimEvent.Kind.ABILITY_USED
 		seen["landed"] = seen["landed"] or event.kind == SimEvent.Kind.EFFECT_LANDED
 	main.world.sim_event.connect(watch)
-	var spells: SpellEffects = main.effects.spell_effects
 	# Only what is new since the use counts: a leftover of the fight before draws nothing of it.
-	var old: Array[FxParticle] = []
-	if kind != &"":
-		old = spells.particles(kind)
 	var rings: Array[FxRing] = main.effects.ability_effects.rings()
-	var marks: Array[LaterEffects.Mark] = main.world.later_effects.shown()
 	var reach: float = _ring_reach(held)
 	# An ability a class's drawer has taken (spec 143) is seen as that drawer's acts.
 	var drawers: ClassDrawers = main.world.class_drawers
@@ -549,36 +531,26 @@ func _check_seen(main: Main, hero_id: int, id: StringName) -> void:
 	for i: int in WATCH_TICKS:
 		if id == &"mend" and not seen["used"]:
 			hurt.health = mini(hurt.health, hurt.max_health / 2)
-		var before: Array[Node2D] = main.world.fx.nodes(LaterEffects.BUDGET)
 		seen["landed"] = false
 		var acts: int = drawer.drawn(id)
 		var landings: int = _landings_drawn(drawer, id)
 		_frame(main, 1)
-		if seen["landed"] and (_new_burst(main, before) or (taken and drawer.drawn(id) > acts)):
+		if seen["landed"] and taken and drawer.drawn(id) > acts:
 			seen["later"] = true
 		if seen["landed"] and taken and _landings_drawn(drawer, id) > landings:
 			seen["later"] = true  # drawn into an act standing already: the Cleric's strip, its disc
 		if taken and seen["used"] and drawer.drawn(id) > acts_at_start:
 			seen["visual"] = true
 		for f: int in FRAMES_PER_TICK - 1:
-			if kind != &"" and seen["used"]:
-				for particle: FxParticle in spells.particles(kind):
-					seen["visual"] = seen["visual"] or not old.has(particle)
 			for ring: FxRing in main.effects.ability_effects.rings():
 				var ours: bool = _ring_is_of(main, ring, reach, hero_id, target[0])
 				seen["visual"] = seen["visual"] or (seen["used"] and not rings.has(ring) and ours)
-			for mark: LaterEffects.Mark in main.world.later_effects.shown():
-				var own: bool = (
-					mark.ability_id == id and mark.source == hero_id and not marks.has(mark)
-				)
-				seen["visual"] = seen["visual"] or own
-				seen["later"] = seen["later"] or own
 			if sprite.moves.playing() == held.move:
 				seen["move"] = true
 			_frame(main, 0)
 	main.world.sim_event.disconnect(watch)
 	assert_true(seen["used"], "%s was used" % id)
-	assert_true(seen["visual"], "%s: something drawn as it lands (%s)" % [id, kind])
+	assert_true(seen["visual"], "%s: something drawn as it lands" % id)
 	assert_true(seen["move"], "%s: its hero acted %s" % [id, held.move])
 	if later:
 		assert_true(seen["later"], "%s: a mark or burst for its later landings" % id)

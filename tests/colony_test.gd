@@ -738,15 +738,6 @@ func _showcase_through(moments: Array[StringName], class_id: StringName) -> Show
 	return showcase
 
 
-## True if [param main]'s world shows a burst of a later landing that is not one of [param before].
-func _new_burst(main: Main, before: Array[Node2D]) -> bool:
-	for node: Node2D in main.world.fx.nodes(LaterEffects.BUDGET):
-		var flash: bool = node is FxParticle and (node as FxParticle).kind == &"later_flash"
-		if (node is FxRing or flash) and not before.has(node):
-			return true
-	return false
-
-
 ## A later landing of fighter [param source]'s [param ability_id], its effect [param index],
 ## at [param x] tiles, told now.
 static func _effect_landed(

@@ -107,8 +107,9 @@ first fight pass before it counts.
    in the air for the whole of a stun that follows the blow within a second.
 3. **The HUD and windows.** The mock-up has the screen, hero frames, bars, buttons, a window, talent
    nodes and tooltips. Nothing of it is built. This is the largest piece left.
-4. **Removal.** The master palette, the old spell kinds, `TinkerEffects`, `BardEffects`,
-   `WitchDoctorEffects`, the plain later-effects look, and any old sheet.
+4. **Removal.** The master palette (the HUD and windows still use it) and any old sheet. The old
+   spell effects, the Tinker's, Bard's and Witch Doctor's old looks and the plain later-effects look
+   are gone (spec 174).
 6. **Zak playtests `dev`, then promotes it to `main`.**
 
 ## Decisions the lead made that Zak has not confirmed

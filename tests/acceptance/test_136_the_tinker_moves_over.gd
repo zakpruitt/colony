@@ -82,7 +82,7 @@ const PLAYED_MINUTES: int = 30
 ## Welder's four sparks.
 const REPEATED: Dictionary[StringName, int] = {&"sentry": 5, &"arc_welder": 4}
 ## The pool budgets a ring other than a later landing's can be under.
-const RING_BUDGETS: Array[StringName] = [&"ring", &"spell", &"combat"]
+const RING_BUDGETS: Array[StringName] = [&"ring", &"combat"]
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -177,9 +177,8 @@ static func _augments() -> Dictionary:
 	}
 
 
-## The rings [param main]'s world shows that are not spec 128's later landings (its LaterRing,
-## the only ring under [constant LaterEffects.BUDGET]; a node's name is no guide, as a second of a
-## name is renamed).
+## The rings [param main]'s world shows under [constant RING_BUDGETS] (a node's name is no
+## guide, as a second of a name is renamed).
 static func _rings(main: Main) -> int:
 	var found: int = 0
 	for budget: StringName in RING_BUDGETS:
@@ -421,13 +420,9 @@ func _check_own_repeats(events: Array[SimEvent], id: int) -> void:
 
 func test_r5_each_ability_is_seen() -> void:
 	_frame_parts = [&"effects", &"hud"]
-	var kinds: Dictionary[StringName, bool] = {}
 	for id: StringName in FOUR:
-		assert_true(SpellEffects.KINDS.has(id), "%s has a visual" % id)
-		kinds[SpellEffects.KINDS.get(id, &"")] = true
 		var ability: AbilityDef = Content.ability(id)
 		assert_has(AbilityDef.MOVES, ability.move if ability != null else &"", "%s acts" % id)
-	assert_eq(kinds.size(), 4, "a kind of its own each")
 	if Content.ability(FOUR[0]) == null:
 		return
 	var main: Main = _tinker_main(_full_party(TINKER))

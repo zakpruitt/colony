@@ -6,7 +6,7 @@ extends Node
 ## (the crossing), a wipe and the revival, a stage becoming stable, a fight in each other area, a
 ## guardian's fight, each class's hero using its actions, every status on a row of fighters (each
 ## labelled with its statuses), a made-up Deepglow figure glowing beside the knight while the mage's
-## spells land, a patch on the floor that burns four times and a hit that lands later, quests (each
+## spells land, the Knight's Cinder Cleave burning the floor and swinging back later, quests (each
 ## of the five done, two clerics mending a wanderer while the others sit and watch, one nobody can
 ## do, a tripwire sprung and a microskill learned), a dark room lighting as the party walks in (the
 ## black leaving it), a room behind the party refilling and going black, a side path (its gate being

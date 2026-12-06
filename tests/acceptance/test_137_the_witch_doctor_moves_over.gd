@@ -449,13 +449,9 @@ func _check_strikes_heal_no_one(sim: Simulation) -> void:
 
 func test_r5_each_ability_is_seen() -> void:
 	_frame_parts = [&"effects", &"hud"]
-	var kinds: Dictionary[StringName, bool] = {}
 	for id: StringName in FOUR:
-		assert_true(SpellEffects.KINDS.has(id), "%s has a visual" % id)
-		kinds[SpellEffects.KINDS.get(id, &"")] = true
 		var ability: AbilityDef = Content.ability(id)
 		assert_has(AbilityDef.MOVES, ability.move if ability != null else &"", "%s acts" % id)
-	assert_eq(kinds.size(), 4, "a kind of its own each")
 	if Content.ability(FOUR[0]) == null:
 		return
 	var main: Main = _doctor_main(_full_party(WITCH_DOCTOR, CLERIC_PLACE))

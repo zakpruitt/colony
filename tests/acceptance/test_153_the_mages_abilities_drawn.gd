@@ -253,36 +253,23 @@ func test_r1_the_drawer_takes_all_four() -> void:
 	assert_eq(_md().abilities(), FOUR, "the Mage's drawer takes its four")
 	for id: StringName in FOUR:
 		assert_true(_world.class_drawers.takes(id), "%s is taken" % id)
-	var spells: SpellEffects = _fx.spell_effects
 	var rings: AbilityEffects = _fx.ability_effects
 	for id: StringName in FOUR:
 		var drawn: int = _md().drawn(id)
-		var particles: int = 0
 		var ringed: int = 0
 		var heavy: int = 0
-		var marked: int = 0
-		var bursts: int = 0
 		var used: SimEvent = _cast(id)
 		if used == null:
 			continue
 		for i: int in WATCH_TICKS:
 			_step_tick()
-			particles += spells.live()
 			ringed += rings.rings().size()
 			for particle: FxParticle in rings.all_particles():
 				heavy += 1 if particle.kind == &"heavy" else 0
-			for node: Node2D in _world.fx.nodes(LaterEffects.BUDGET):
-				var flash: bool = node is FxParticle and (node as FxParticle).kind == &"later_flash"
-				bursts += 1 if node is FxRing or flash else 0
-			for mark: LaterEffects.Mark in _world.later_effects.shown():
-				marked += 1 if mark.ability_id == id else 0
 		assert_gt(_md().drawn(id), drawn, "%s: the drawer drew it" % id)
 		assert_lte(_md().drawn(id) - drawn, 4, "%s: a full-tree use begins at most 4 acts" % id)
-		assert_eq(particles, 0, "%s: no spell particle" % id)
 		assert_eq(ringed, 0, "%s: no use ring" % id)
 		assert_eq(heavy, 0, "%s: no heavy particle" % id)
-		assert_eq(marked, 0, "%s: no plain mark" % id)
-		assert_eq(bursts, 0, "%s: no plain burst" % id)
 
 
 # --- R2 ------------------------------------------------------------------------

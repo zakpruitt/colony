@@ -102,8 +102,6 @@ var crossing: ZoneCrossing
 var eyes: UnseenEyes
 ## The heroes fading in and out as the four going down change.
 var arrivals: RosterArrivals
-## The plain marks and bursts of effects that come later, beside the effects layer.
-var later_effects: LaterEffects
 ## Each class's drawer of its abilities' looks, beside the effects layer.
 var class_drawers: ClassDrawers
 ## The bubbles on the UI layer that characters speak in, set by [Main]; null in a world with no UI
@@ -196,9 +194,6 @@ func _ready() -> void:
 	_characters.name = "Characters"
 	_characters.position = FEET_LIFT
 	add_child(_characters)
-	later_effects = LaterEffects.new()
-	add_child(later_effects)
-	later_effects.setup(self)
 	effects_layer = Node2D.new()
 	effects_layer.name = "Effects"
 	# Above the darkness and glow, so bolts, numbers and sparks keep their true colours.
@@ -350,7 +345,6 @@ func sync(delta: float) -> void:
 
 	_settle_heroes()
 	_remove_unwanted()
-	later_effects.advance(delta, _catching_up)
 	class_drawers.advance(delta, _catching_up)
 	camp.animate(delta)  # before the heroes are given their places: a rest's are the camp's
 	if _catching_up:
