@@ -73,6 +73,13 @@ func test_r2_the_slot() -> void:
 	var frames: Dictionary[UiIcon.State, StringName] = {}
 	var tints: Dictionary[UiIcon.State, Color] = {}
 	var locks: Dictionary[UiIcon.State, bool] = {}
+	# The blink is on the bars' clock, which earlier tests leave anywhere: bring it to its
+	# whole half before reading a ready frame.
+	for i: int in 40:
+		if not FramePiece.blink_dim():
+			break
+		UiBar.tick(0.05)
+	assert_false(FramePiece.blink_dim(), "setup: the whole half of the blink")
 	for state: UiIcon.State in [
 		UiIcon.State.OWNED, UiIcon.State.READY, UiIcon.State.LOCKED, UiIcon.State.CLOSED
 	]:
