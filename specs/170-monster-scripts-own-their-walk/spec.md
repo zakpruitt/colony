@@ -94,6 +94,9 @@ test_066 and test_144 to test_157's monster tests one at a time.
   helper class beside `monster_thumb.gd` with its `.uid`
 - `tools/dev.py` (the rule), `tools/tests/` (its test)
 - `tests/acceptance/test_170_monster_scripts_own_their_walk.gd`, and its `.uid`
+- `tests/acceptance/test_066_milestones_announced.gd` (`_assert_whole_sprite` only: it rebuilt the
+  banner's picture from the sheet's first frame, which R4 makes untrue)
+- `docs/wiki/roadmap.html`
 - `docs/standards.md`, `docs/architecture.md`, `docs/style-bible.md` (the monster lines only)
 
 ## Open questions
