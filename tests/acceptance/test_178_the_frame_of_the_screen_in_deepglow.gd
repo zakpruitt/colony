@@ -39,6 +39,13 @@ func _to_step(step: int) -> void:
 	fail_test("the bars' clock never came to step %d" % step)
 
 
+## Counts the draws of [param control] from now on, in the one place of the array returned.
+func _hear(control: Control) -> Array[int]:
+	var count: Array[int] = [0]
+	control.draw.connect(func() -> void: count[0] += 1)
+	return count
+
+
 ## The colour [param colours] holds for [param kind], magenta for none.
 func _shade(colours: Dictionary[StringName, Color], kind: StringName) -> Color:
 	var found: Color = colours.get(kind, Color.MAGENTA)
@@ -290,8 +297,12 @@ func _check_gold_level_and_draws(hero: Hero, holder: Control) -> void:
 	await _frames()
 	assert_eq(frame.draws, before + 1, "the next step slides its bands: one draw")
 	frame.visible = false
+	await _frames()
+	var hidden: int = frame.draws
 	_to_step(6)
 	frame.refresh(hero, STEP)
+	await _frames()
+	assert_eq(frame.draws, hidden, "a hidden frame is not drawn on a step")
 	frame.visible = true
 	await _frames()
 	_to_step(7)
@@ -346,6 +357,20 @@ func test_r3_the_place_panel_and_countdown() -> void:
 	assert_eq(_colour(countdown.note_label), _c(&"bone"), "the countdown's note")
 	assert_eq(_colour(countdown.next_label), _c(&"soft"), "what comes next")
 	assert_eq(countdown.bar_colour(), _c(&"gold"), "its bar is a gold tube")
+	main.ui.set_process(false)
+	main.hud.set_process(false)
+	_to_step(4)
+	countdown.show_road("Stable in 1:00", "then stage 2", 0.4, PlacePanel.HEIGHT)
+	await _frames()
+	var slid: Array[int] = _hear(countdown.bar)
+	for i: int in 6:
+		countdown.show_road("Stable in 1:00", "then stage 2", 0.4, PlacePanel.HEIGHT)
+	await _frames()
+	assert_eq(slid[0], 0, "a still countdown is not drawn again within a step")
+	_to_step(5)
+	countdown.show_road("Stable in 1:00", "then stage 2", 0.4, PlacePanel.HEIGHT)
+	await _frames()
+	assert_eq(slid[0], 1, "the next step slides its bands: one draw")
 	countdown.show_road("Stable", "staying on stage 1", 1.0, PlacePanel.HEIGHT)
 	assert_eq(_colour(countdown.note_label), _c(&"bone"), "Stable is bone")
 	var catch_up := CatchUpBar.new()
@@ -383,6 +408,27 @@ func test_r4_goals() -> void:
 		_c(&"fill").lerp(_c(&"gold"), DIM),
 		"and it blinks: the dim half"
 	)
+	# A row with a tube is drawn again as its bands slide a step, and not between.
+	main.ui.set_process(false)
+	main.hud.set_process(false)
+	for i: int in 200:
+		if reach.slides():
+			break
+		main.simulation.step()
+		main.hud.advance(STEP)
+	assert_true(reach.slides(), "the goal of reaching has a tube that holds something")
+	_to_step(4)
+	view.advance(0.0)
+	await _frames()
+	var slid: Array[int] = _hear(reach)
+	for i: int in 6:
+		view.advance(0.0)
+	await _frames()
+	assert_eq(slid[0], 0, "a still row is not drawn again within a step")
+	_to_step(5)
+	view.advance(0.0)
+	await _frames()
+	assert_eq(slid[0], 1, "the next step slides its bands: one draw")
 	# A goal of learning, on a row of its own: the thin bone line.
 	var holder := Control.new()
 	holder.theme = UiTheme.theme()
@@ -479,7 +525,7 @@ func test_r6_the_stage_list() -> void:
 		var depth: int = int(number.text)
 		numbers[depth] = number
 		var risk: DepthLadder.Risk = list.risk(depth)
-		var wanted: StringName = &"soft" if risk == DepthLadder.Risk.SAFE else &"bone"
+		var wanted: StringName = &"bone" if risk == DepthLadder.Risk.REACHABLE else &"soft"
 		assert_eq(_colour(number), _c(wanted), "stage %d's number" % depth)
 		if risk == DepthLadder.Risk.DANGEROUS:
 			dangerous += 1

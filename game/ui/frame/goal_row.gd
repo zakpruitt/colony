@@ -162,8 +162,8 @@ func slides() -> bool:
 
 
 func _draw() -> void:
-	drawn = {}
-	drawn_colours = {}
+	drawn.clear()
+	drawn_colours.clear()
 	if _goal == null:
 		return
 	if _goal.flash > 0.0:

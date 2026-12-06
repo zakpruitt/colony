@@ -233,7 +233,7 @@ func refresh(hero: Hero, delta: float) -> void:
 	var dim: bool = FramePiece.blink_dim()
 	var low: bool = is_low()
 	var level_colour: StringName = UiColours.SOFT
-	if _pulse > 0.0 or level_step > 0.0 or marker.visible:
+	if _pulse > 0.0 or level_step > 0.0 or HeroWindow.unspent(hero) > 0:
 		level_colour = UiColours.GOLD
 	if _pulse > 0.0 and level_step <= 0.0 and int(_pulse / 0.1) % 2 == 0:
 		level_colour = GOLD_HOT
@@ -246,13 +246,15 @@ func refresh(hero: Hero, delta: float) -> void:
 	_worded.see(recovering)
 	_worded.see(_dead)
 	_worded.see(points)
-	_worded.see(level_colour)
 	_worded.see(marker.visible)
 	_worded.see(marker.size.x)
 	_worded.see(maxf(1.0 if _pulse > 0.0 else 0.0, step_lift(level_step)))
 	_worded.see(status_icons.kinds.size())
 	if _worded.changed():
-		_show_words(hero, points, level_colour)
+		_show_words(hero, points)
+	# A colour is set only when it changes, and lays nothing out: a blink costs no words.
+	WindowText.set_colour(level_label, level_colour)
+	WindowText.set_colour(name_label, UiColours.FAINT if _dead else _tint)
 	_drawn.begin()
 	_drawn.see(_flash > 0.0)
 	_drawn.see(marked)
@@ -269,8 +271,8 @@ func refresh(hero: Hero, delta: float) -> void:
 		queue_redraw()
 
 
-## Words the level and the health, colours the level and the name, and lays them out.
-func _show_words(hero: Hero, points: Vector2i, level_colour: StringName) -> void:
+## Words the level and the health, and lays them out.
+func _show_words(hero: Hero, points: Vector2i) -> void:
 	# Where the level was, "Down" for a fallen hero, "Recovering" during a revival.
 	var level_text: String = "Lv %d" % hero.level
 	if recovering:
@@ -284,8 +286,6 @@ func _show_words(hero: Hero, points: Vector2i, level_colour: StringName) -> void
 	)
 	WindowText.set_text(health_label, "" if _dead else number)
 	_lay_out()
-	WindowText.set_colour(level_label, level_colour)
-	WindowText.set_colour(name_label, UiColours.FAINT if _dead else _tint)
 
 
 ## The bars show the hero's health and XP at once, and a flash or pulse ends: after a stall, when

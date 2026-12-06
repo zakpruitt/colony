@@ -294,9 +294,9 @@ func test_r3_ticker() -> void:
 		hud.advance(Journal.TICKER_SECONDS - 0.1)
 		assert_eq(ticker.label.text, sentence, "%s: still there before 4 s" % what)
 		assert_eq(ticker.label.get_theme_color(&"font_color"), UiColours.colour(&"bone"))
-		hud.advance(0.2)
-		assert_ne(
-			ticker.label.get_theme_color(&"font_color"), Palette.color(&"white"), "then it fades"
+		hud.advance(0.1 + Journal.FADE_STEP * 1.5)
+		assert_eq(
+			ticker.label.get_theme_color(&"font_color"), UiColours.colour(&"soft"), "then it fades"
 		)
 		hud.advance(Journal.FADE_STEP * Journal.FADE_COLOURS.size())
 		assert_false(ticker.is_visible_in_tree(), "%s: and goes" % what)

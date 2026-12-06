@@ -735,8 +735,8 @@ and holds something.
   1x).
 - **The stage list.** A held stage has a `bone` rung, 2 pixels; any other a `faint` one, 1 pixel. The
   party is a `gold` diamond with its number framed in `bone`; the target's number is framed in `gold`,
-  with a `gold` arrow. A safe stage's number is `soft`, one within reach `bone`, and a dangerous one
-  `bone` with a 2x9 `bone` tick (`!`) before it that blinks. A guardian's name is `soft`, `bone` on a
+  with a `gold` arrow. A stage within reach has its number in `bone`, any other in `soft`, and a dangerous
+  one has a 2x9 `bone` tick (`!`) before its number that blinks. A guardian's name is `soft`, `bone` on a
   dangerous stage, `faint` with a `soft` line through it once beaten (its skull `faint` too).
 - **The boss bar.** The guardian's name is `bone`; its bar is a tube in its area's light
   (`UiColours.of_area`), a hit flashes it `white`, and lost health drains behind the fill in the light's
