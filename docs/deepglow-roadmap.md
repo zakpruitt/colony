@@ -77,10 +77,16 @@ describes the old doorway; `PropGlints._tones` is never cleared; drawers repeat 
 landing schedule (`last_landing`) and each other's helpers; `Ambience.set_camp_light` builds a tone
 every frame of a rest.
 
-Resumed the same day: 167 (#170) and 168 (#169) landed, 170 is in progress. `test_133`'s
+Resumed the same day: 167 (#170), 168 (#169) and 170 (#171) landed; 171 (the review follow-ups) is in
+progress. `test_133`'s
 `test_r7_nothing_is_set_while_it_runs` no longer fails alone: the 24 extra material sets were the
 four heroes' sheets being measured once a process (`SpriteBounds.reach`), and the test now lets a
 first fight pass before it counts.
+
+### 10. Monster scripts own their walk, and portraits (spec 170)
+- A script says its own hop; the copied helpers are one copy each, held by a harness rule.
+- The area map's thumbs, the milestone banners and the gallery show what a script draws: the Bone
+  Lord has its hands and the wraith its lamp.
 
 ### 9. The camp, loot and quest moments (specs 167, 168)
 - A rest shows a dark tent with a waving gold pennant, ember sparks rising from the fire, and
@@ -94,16 +100,13 @@ first fight pass before it counts.
 
 ## What is left, in order
 
-1. **The camp (167) and loot (168).** A rest shows the mock-up's tent and pennant; a kill pays out in
-   the monster's own light; coins and resources fly to the purse.
+1. **The review follow-ups (171)**, then the party's front hero standing on a closed gate, and the
+   rubble that reads as a low heap more than a closed way.
 2. **Small fight leftovers.** Impact particles and crit sparks; the Ranger's beast and the Rogue's body
-   not being moved by abilities; a stun freezing a monster's pieces in mid-air; monster scripts owning
-   their walk (170).
+   not being moved by abilities; a stun freezing a monster's pieces in mid-air.
 3. **The HUD and windows.** The mock-up has the screen, hero frames, bars, buttons, a window, talent
    nodes and tooltips. Nothing of it is built. This is the largest piece left.
-4. **Portraits.** Sheet-only pictures (the area map's thumbnails, the "Guardian slain" banner) show
-   the Bone Lord without hands and the wraith without its lamp, since scripts draw those.
-5. **Removal.** The master palette, the old spell kinds, `TinkerEffects`, `BardEffects`,
+4. **Removal.** The master palette, the old spell kinds, `TinkerEffects`, `BardEffects`,
    `WitchDoctorEffects`, the plain later-effects look, and any old sheet.
 6. **Zak playtests `dev`, then promotes it to `main`.**
 
@@ -116,7 +119,11 @@ Look for these when you play. Each can be changed with a small spec.
 - **Quest props (164):** the wood tints are gone; the rune stone keeps a quest stone's 24x24 with four
   runes (the mock-up's seal has six); door, tripwire, the wanderer's other looks and the dressing are
   the lane's design.
-- **A monster's hop** is still read from a part named `head` until spec 170 lands.
+- **Monster portraits (170):** every thumb, banner and gallery picture is the monster posed at rest
+  with what its script draws, cut to the sheet's box (the spider's thread is cut, the wraith loses
+  its lowest pixels), so each may differ a little from before. Parts keep the sheet's colours and are
+  not rimmed in the area's light. Five monsters hop 3 pixels (slime, Slime King, ogre, crystal
+  beetle, Deep Maw), the rest 1.5, as they did.
 - **Side paths (165):** the gate, rubble and seal take the mock-up's sizes (34x44, 34x20, 30x32); the hidden crack, cache and doorway are the lane's design.
 - **Witch Doctor (163):** the doll and the skull's bone are dim violet (in the class colour they bloomed into a pale ghost); the curse mark flashes as a thin white X, then a violet cross.
 - **Cave things (166):** the lane designed all 22 ambience sheets in Deepglow, for Zak to rework
