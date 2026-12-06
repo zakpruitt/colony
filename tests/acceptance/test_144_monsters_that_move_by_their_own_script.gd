@@ -292,14 +292,21 @@ func test_r8_the_cave_bat() -> void:
 	var swooped: Vector2 = blow.shift - rest
 	assert_almost_eq(swooped, Vector2(16, 15), Vector2(0.01, 0.01), "16 forward, 15 down")
 	assert_eq(blow.frame, 0, "its wings held up at the top of the swoop")
-	blow.struck = 0.0
+	# Told of its blow, but with the blow's clock not begun: nothing of the arcs or the streak.
 	moves.landed(blow)
+	moves.drawn_at.clear()
+	moves.draw(blow, null)
+	var unstruck: Array = Array(moves.drawn_at)
+	var streak: Vector2 = blow.shift.round() + Vector2(0.0, -moves.hover())
+	streak += CaveBatMoves.STREAK_FROM
+	assert_does_not_have(unstruck, streak, "no streak while the blow's clock has not begun")
+	blow.struck = 0.0
 	moves.drawn_at.clear()
 	moves.draw(blow, null)
 	var hung: Vector2 = blow.at_pixel(&"body", CaveBatMoves.FANG)
 	assert_does_not_have(Array(moves.drawn_at), hung, "no strand meanwhile")
-	assert_eq(blow.struck, 0.0, "the arcs begin at the blow")
-	assert_gt(moves.drawn_at.size(), 6, "and are drawn")
+	assert_has(Array(moves.drawn_at), streak, "the streak begins at the blow, where it swooped")
+	assert_gt(moves.drawn_at.size(), unstruck.size() + 6, "and the arcs with it")
 
 
 # --- R9 ------------------------------------------------------------------------
