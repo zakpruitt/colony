@@ -432,8 +432,8 @@ func _gold(event: SimEvent) -> void:
 	var feet: Vector2 = _gain_origin(event, source.position if source != null else _fallen_at)
 	var guardian: bool = is_guardian(event.source_id)
 	var count: int = guardian_coin_count(event.amount) if guardian else coin_count(event.amount)
-	var kill: bool = event.source_id >= Expedition.FIRST_MONSTER_ID
-	var flash: Color = hit_colours.area().hot if kill else Color.TRANSPARENT  # a cache's: gold
+	var kill: bool = event.source_id >= Expedition.FIRST_MONSTER_ID  # a cache's, a quest's: gold
+	var flash: Color = hit_colours.area().hot if kill else Color.TRANSPARENT
 	for i: int in count:
 		var coin := FxCoin.new()
 		coin.name = "Coin"

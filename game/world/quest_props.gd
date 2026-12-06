@@ -55,6 +55,8 @@ const STONE: StringName = &"rune_stone"
 const WORK_GAP: float = 11.0
 ## Pixels between a gate's edge and the middle of the hero opening it.
 const GATE_CLEAR: float = 8.0
+## No gate worked.
+const NO_GATE: Vector2i = Vector2i(0, -1)
 ## Seconds between a gate opener's swings (and of a cycle of a quest's pose), and each swing's
 ## wind-up.
 const SWING_SECONDS: float = 0.8
@@ -102,9 +104,11 @@ var _waiting: Dictionary[Vector2i, Sprite2D] = {}
 var _dropped: Dictionary[Vector2i, Shown] = {}
 ## Each chamber's prop's place, worked out once.
 var _spots: Dictionary[Vector2i, Vector2] = {}
-## The open floor of the room each side path leaves, by Vector2i(stage, side path), worked out
-## once: a gate's opener stands on it.
-var _gate_floors: Dictionary[Vector2i, Vector2] = {}
+## The gate last worked, as Vector2i(stage, side path) (index -1 for none), worked out once: the
+## open floor of the room its side path leaves, where its opener stands, and half its width.
+var _worked_gate: Vector2i = NO_GATE
+var _gate_floor: Vector2 = Vector2.ZERO
+var _gate_half: float = 0.0
 ## The bar and the name, over the darkness.
 var _overlay: Node2D
 ## Seconds to the gate opener's next swing.
@@ -299,7 +303,7 @@ func clear() -> void:
 		table.clear()
 	_waiting.clear()
 	_spots.clear()
-	_gate_floors.clear()
+	_worked_gate = NO_GATE
 
 
 ## Gives every chamber of [param built] that holds a quest its prop, and takes away the
@@ -346,18 +350,22 @@ func goal_for(id: int, goal: Vector2) -> Vector2:
 func _opener_x(gate_x: float) -> float:
 	var run: Expedition = _simulation.expedition
 	var sides: SideProps = _world.side_props
-	var shown: Sprite2D = sides.gate(run.depth, run.side_path)
-	var half: float = 0.0
-	if shown != null and shown.texture != null:
-		half = shown.texture.get_width() / 2.0
-	var x: float = gate_x - sides.worked_side() * (half + GATE_CLEAR)
 	var key := Vector2i(run.depth, run.side_path)
-	if not _gate_floors.has(key):
+	if key != _worked_gate:
+		_worked_gate = key
 		var level: LabyrinthLevel = _simulation.labyrinth.level(run.depth)
-		var room: int = level.course.chamber_at(level.side_paths[run.side_path].at)
-		_gate_floors[key] = floor_span(_world.labyrinth_view, run.depth, room)
-	var span: Vector2 = _gate_floors[key]
-	return clampf(x, span.x, span.y)
+		var path: SidePath = level.side_paths[run.side_path]
+		var room: int = level.course.chamber_at(path.at)
+		_gate_floor = floor_span(_world.labyrinth_view, run.depth, room)
+		var shown: Sprite2D = sides.gate(run.depth, run.side_path)
+		var sheet: PixelSheet = SideProps.sheet_of(path.gate, sides.sheets)
+		_gate_half = 0.0
+		if shown != null and shown.texture != null:
+			_gate_half = shown.texture.get_width() / 2.0
+		elif sheet != null:
+			_gate_half = sheet.size.x / 2.0
+	var x: float = gate_x - sides.worked_side() * (_gate_half + GATE_CLEAR)
+	return clampf(x, _gate_floor.x, _gate_floor.y)
 
 
 ## Lets go of the props taken away this frame, moves the done ones on, has the workers work once

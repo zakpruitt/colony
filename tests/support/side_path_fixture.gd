@@ -20,6 +20,10 @@ const GATES: Dictionary[StringName, StringName] = {
 	&"rune_seal": &"runereader",
 }
 
+## The level at which [method _party_short_of] raises the party: every hero can do every
+## quest of its class.
+const QUEST_LEVEL: int = 12
+
 var _wrong: Array[String] = []
 
 
@@ -275,3 +279,35 @@ func _check_earth(level: LabyrinthLevel, where: String) -> void:
 				_wrong.append("%s: ladder %s leaves room %s" % [where, path.ladder, room])
 			if not foot and (shared.has_area() or path.ladder.position.y != room.end.y):
 				_wrong.append("%s: ladder %s is not under room %s" % [where, path.ladder, room])
+
+
+## A flat simulation whose able party stands a step outside a room holding [param quest] on its
+## first visit, walking in; in [param area] when one is given (arrived there first).
+func _party_short_of(quest: StringName, area: StringName = &"") -> Simulation:
+	for seed_value: int in range(1, 1000):
+		var sim := Simulation.new(seed_value)
+		var e: Expedition = sim.expedition
+		if area != &"":
+			e.travel.open[area] = true
+			sim.set_destination(area, 1)
+			for i: int in 400:
+				sim.step()
+				if e.area == area and e.state != Expedition.State.JOURNEYING:
+					break
+			sim.drain_events()
+			if e.place != area:
+				continue
+		for depth: int in range(1, 4):
+			for room: LabyrinthChamber in sim.labyrinth.level(depth).chambers:
+				if e.quest_in(depth, room.index) != quest:
+					continue
+				sim.set_auto_push(false)
+				e.depth = depth
+				e.target_depth = depth
+				e.deepest_depth = depth
+				e.x = room.rect.position.x - 0.1
+				e.facing = 1
+				raise_party(sim, QUEST_LEVEL)
+				return sim
+	fail_test("no seed has a %s on stages 1 to 3" % quest)
+	return null

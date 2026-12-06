@@ -28,29 +28,7 @@ func _first_of_gate(gate: StringName) -> Vector3i:
 	return Vector3i(1, 1, 0)
 
 
-## A flat simulation whose able party stands a step outside a room holding [param quest] on its
-## first visit, walking in.
-func _short_of_quest(quest: StringName) -> Simulation:
-	for seed_value: int in range(1, 1000):
-		var sim := Simulation.new(seed_value)
-		var e: Expedition = sim.expedition
-		for depth: int in range(1, 4):
-			for room: LabyrinthChamber in sim.labyrinth.level(depth).chambers:
-				if e.quest_in(depth, room.index) != quest:
-					continue
-				sim.set_auto_push(false)
-				e.depth = depth
-				e.target_depth = depth
-				e.deepest_depth = depth
-				e.x = room.rect.position.x - 0.1
-				e.facing = 1
-				raise_party(sim, ABLE)
-				return sim
-	fail_test("no seed has a %s on stages 1 to 3" % quest)
-	return null
-
-
-## Every tone kept by the glints under [param owner] (a [QuestProps] or a [SideProps]).
+## Every tone kept by the glints under [param shower] (a [QuestProps] or a [SideProps]).
 static func _tones_of(shower: Node) -> Array[Vector2i]:
 	return (shower.get_node("Glints") as PropGlints).toned()
 
@@ -59,6 +37,7 @@ static func _tones_of(shower: Node) -> Array[Vector2i]:
 
 
 func test_r1_the_opener_stands_clear_of_the_gate() -> void:
+	var unclamped: Array[StringName] = []
 	for kind: StringName in Content.gate_ids():
 		var found: Vector3i = _first_of_gate(kind)
 		_sim = winding_simulation(found.x)
@@ -91,13 +70,16 @@ func test_r1_the_opener_stands_clear_of_the_gate() -> void:
 		assert_almost_eq(opener.position.y, gate.y, 0.6, "%s: on the gate's floor" % what)
 		assert_between(opener.position.x, span.x, span.y, "%s: on the room's floor" % what)
 		if place == gate.x + side * reach:
+			unclamped.append(kind)
 			assert_almost_eq(
 				absf(opener.position.x - gate.x), reach, 0.6, "%s: half its width and more" % what
 			)
 		_world.free()
 		_fx.free()
+	assert_true(unclamped.has(&"locked_gate"), "the locked gate's floor reaches past its opener")
+	assert_gt(unclamped.size(), 0, "a gate whose opener stands half its width and more from it")
 	# A quest's lead keeps WORK_GAP.
-	var sim: Simulation = _short_of_quest(&"locked_chest")
+	var sim: Simulation = _party_short_of(&"locked_chest")
 	_show(sim, 1, true)
 	assert_true(_play_until(SimEvent.Kind.QUEST_STARTED, 300), "the chest is found")
 	for i: int in SETTLE_FRAMES:
@@ -114,7 +96,7 @@ func test_r1_the_opener_stands_clear_of_the_gate() -> void:
 
 
 func test_r2_the_wanderers_sparkles_are_deepglow() -> void:
-	var sim: Simulation = _short_of_quest(&"hurt_wanderer")
+	var sim: Simulation = _party_short_of(&"hurt_wanderer")
 	_show(sim, 1, true)
 	var ranger: DeepglowTone = Deepglow.of_class(&"ranger")
 	var allowed: Dictionary[String, String] = {
@@ -180,6 +162,21 @@ func test_r3_glint_tones_do_not_pile_up() -> void:
 		assert_ne(key.x, 1, "nor for stage 1's caches")
 		assert_not_null(sides.cache(key.x, key.y), "a cache's tone is of one that stands: %s" % key)
 	assert_gt(kept, 0, "stage 6's props keep theirs")
+	var quest_tones: Array[Vector2i] = _tones_of(quests)
+	var side_tones: Array[Vector2i] = _tones_of(sides)
+	var standing: int = 0
+	for stage: int in _world.labyrinth_view.built_depths():
+		for chamber: int in _sim.labyrinth.level(stage).chambers.size():
+			if quests.prop(stage, chamber) != null:
+				standing += 1
+				var key := Vector2i(stage, chamber)
+				assert_has(quest_tones, key, "a waiting quest prop keeps its tone: %s" % key)
+		for index: int in _sim.labyrinth.level(stage).side_paths.size():
+			if sides.cache(stage, index) != null:
+				standing += 1
+				var key := Vector2i(stage, index)
+				assert_has(side_tones, key, "a cache that stands keeps its tone: %s" % key)
+	assert_gt(standing, 0, "props stand on the stages built")
 
 
 # --- R4 ------------------------------------------------------------------------
