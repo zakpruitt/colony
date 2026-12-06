@@ -81,9 +81,6 @@ const SPARK_SPREAD: float = 3.0
 const SPARKS_AT_ONCE: int = 3
 const SPARK_SEED: int = 16701
 
-## What the last [method _draw] painted of the pennant and its pole: world pixel to colour.
-var pennant_drawn: Dictionary[Vector2i, Color] = {}
-
 var _world: World
 var _simulation: Simulation
 var _logs: Sprite2D
@@ -118,7 +115,7 @@ var _drawn_waves: PackedInt32Array = []
 var _waves: PackedInt32Array = []
 var _rng := RandomNumberGenerator.new()
 var _spark_in: float = 0.0
-## The sparks in flight that have not yet turned ember_hot.
+## The fire's sparks in flight.
 var _sparks: Array[FxParticle] = []
 var _ember: Color
 var _ember_hot: Color
@@ -230,8 +227,13 @@ func animate(delta: float) -> void:
 
 
 ## The world caught up on a stall: whatever was setting up is whole and whatever was being packed
-## is gone, at once, with no puff. The world calls it after [method animate] in such a frame.
+## is gone, at once, with no puff, and the sparks in flight are taken away. The world calls it
+## after [method animate] in such a frame.
 func catch_up() -> void:
+	for i: int in _sparks.size():
+		if is_instance_valid(_sparks[i]):
+			_world.fx.remove(_sparks[i])
+	_sparks.clear()
 	match _phase:
 		Phase.SETTING:
 			_share = 1.0
@@ -321,18 +323,22 @@ func _lay_out() -> void:
 
 
 ## Stands the tent beside the fire, on the side away from the nearer wall of the room the party
-## rests in (behind the party, in a tunnel), with its pole over its peak.
+## rests in (behind the party, in a tunnel), wholly inside that room's floor, with its pole over
+## its peak.
 func _pitch(run: Expedition, ahead: int) -> void:
 	_tent_side = -ahead
 	var here: LabyrinthChamber = run.chamber()
+	var span: Vector2 = Vector2(-INF, INF)
 	if here != null:
-		var span: Vector2 = QuestProps.floor_span(_world.labyrinth_view, run.depth, here.index)
+		span = QuestProps.floor_span(_world.labyrinth_view, run.depth, here.index)
 		_tent_side = 1 if _fire.x - span.x <= span.y - _fire.x else -1
 	var width: int = _tent.texture.get_width()
 	# Over the bedroll on that side, past the heroes sitting there, so none of them stands in front.
 	var bed: Sprite2D = _green if _tent_side > 0 else _red
 	var middle: float = bed.position.x + bed.texture.get_width() / 2.0
 	var left: float = roundf(middle - width / 2.0)
+	# Never into the wall: against the far wall it stands as far out as the floor lets it.
+	left = maxf(minf(left, span.y - width), span.x)
 	_tent.position.x = left
 	# The sheet is even about its peak: mirrored, the pole keeps to the column nearer the fire.
 	var column: int = POLE_COLUMN if _tent_side > 0 else width - 1 - POLE_COLUMN
@@ -397,27 +403,44 @@ func _show_tent() -> void:
 
 
 ## The pennant: a pole of fill over the tent's peak and a gold flag flying from its top, away from
-## the fire, its top edge gold_hot. Recorded in [member pennant_drawn].
+## the fire, its top edge gold_hot ([method pennant_pixels] says what it paints).
 func _draw() -> void:
-	pennant_drawn.clear()
 	if _drawn_top == INF:
 		return
-	var pole_top: float = _drawn_top - POLE_HEIGHT
-	_paint(Rect2(_pole_x, pole_top, 1.0, POLE_HEIGHT), _fill)
+	draw_rect(_pole_rect(), _fill)
 	for column: int in FLAG_LENGTH:
-		var x: float = _pole_x + _tent_side * (column + 1)
-		var y: float = pole_top + _drawn_waves[column]
-		var rows: int = FLAG_ROWS if column < FLAG_LENGTH - FLAG_END_ROWS else FLAG_END_ROWS
-		_paint(Rect2(x, y, 1.0, 1.0), _gold_hot)
-		_paint(Rect2(x, y + 1.0, 1.0, rows - 1.0), _gold)
+		var flag: Rect2 = _flag_rect(column)
+		draw_rect(Rect2(flag.position, Vector2(1.0, 1.0)), _gold_hot)
+		draw_rect(Rect2(flag.position + Vector2(0.0, 1.0), flag.size - Vector2(0.0, 1.0)), _gold)
 
 
-## Draws [param box] in [param colour] and records its pixels.
-func _paint(box: Rect2, colour: Color) -> void:
-	draw_rect(box, colour)
-	for y: int in int(box.size.y):
-		for x: int in int(box.size.x):
-			pennant_drawn[Vector2i(int(box.position.x) + x, int(box.position.y) + y)] = colour
+## The pixels the pennant was last drawn with, world pixel to colour; empty while it is hidden.
+## Worked out on asking from what [method _draw] drew by, for a test to read.
+func pennant_pixels() -> Dictionary[Vector2i, Color]:
+	var pixels: Dictionary[Vector2i, Color] = {}
+	if _drawn_top == INF:
+		return pixels
+	var pole: Rect2 = _pole_rect()
+	for y: int in int(pole.size.y):
+		pixels[Vector2i(pole.position) + Vector2i(0, y)] = _fill
+	for column: int in FLAG_LENGTH:
+		var flag: Rect2 = _flag_rect(column)
+		for y: int in int(flag.size.y):
+			pixels[Vector2i(flag.position) + Vector2i(0, y)] = _gold_hot if y == 0 else _gold
+	return pixels
+
+
+## The pole as last drawn: a pixel wide, standing on the tent's top.
+func _pole_rect() -> Rect2:
+	return Rect2(_pole_x, _drawn_top - POLE_HEIGHT, 1.0, POLE_HEIGHT)
+
+
+## Column [param column] of the flag as last drawn, counted from the pole: a pixel wide.
+func _flag_rect(column: int) -> Rect2:
+	var x: float = _pole_x + _tent_side * (column + 1)
+	var y: float = _drawn_top - POLE_HEIGHT + _drawn_waves[column]
+	var rows: int = FLAG_ROWS if column < FLAG_LENGTH - FLAG_END_ROWS else FLAG_END_ROWS
+	return Rect2(x, y, 1.0, rows)
 
 
 ## Throws the fire's sparks while it burns (none in a frame that catches up on a stall), and turns
@@ -428,7 +451,6 @@ func _spark(delta: float) -> void:
 			_sparks.remove_at(i)
 		elif _sparks[i].age >= _sparks[i].life * SPARK_HOT_AT:
 			_sparks[i].color = _ember_hot
-			_sparks.remove_at(i)
 	var burning: bool = (_phase == Phase.SETTING or _phase == Phase.WHOLE) and _share >= FLAMES_AT
 	if not burning or _world.catching_up():
 		return

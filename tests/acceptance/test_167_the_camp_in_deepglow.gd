@@ -134,6 +134,40 @@ func test_r1_a_tent_goes_up_and_comes_down() -> void:
 		_sim.step()
 	_world.sync(FRAME)
 	assert_eq(_tent_rows(), full, "a rest seen late: whole at once")
+	_pack_away()
+
+	# A rest by either end of a room: each wall nearer in turn, the tent inside the floor.
+	var sides: Dictionary[int, bool] = {}
+	var level: LabyrinthLevel = _sim.labyrinth.level(1)
+	for room: LabyrinthChamber in level.chambers:
+		var walls: Vector2 = QuestProps.floor_span(_world.labyrinth_view, 1, room.index)
+		for column: float in [walls.x / TILE + 2.0, walls.y / TILE - 2.0]:
+			_sim.expedition._place(level.course.distance_in(room.index, column))
+			if _sim.expedition.chamber() != room:
+				continue
+			_begin_rest()
+			for f: int in 40:
+				_play_frame()
+			if _sim.expedition.state == Expedition.State.RESTING:
+				var at: Vector2 = _camp().fire_feet()
+				var tent: Rect2 = _tent_rect()
+				var what: String = "room %d, fire at %d" % [room.index, roundi(at.x)]
+				assert_between(tent.position.x, walls.x, walls.y - tent.size.x, what + ": inside")
+				var right: bool = tent.position.x >= at.x
+				assert_eq(right, at.x - walls.x <= walls.y - at.x, what + ": from the nearer wall")
+				sides[1 if right else -1] = true
+			_pack_away()
+		if sides.size() == 2:
+			break
+	assert_eq(sides.size(), 2, "(rests seen with either wall the nearer)")
+
+
+## The party is whole: the rest ends, and the camp is packed away.
+func _pack_away() -> void:
+	for hero: Hero in _sim.party.heroes:
+		hero.health = hero.max_health()
+	for f: int in 90:
+		_play_frame(_sim.expedition.state == Expedition.State.RESTING)
 
 
 # --- R2 ------------------------------------------------------------------------
@@ -143,8 +177,9 @@ func test_r1_a_tent_goes_up_and_comes_down() -> void:
 func _gold_drawn() -> Dictionary[Vector2i, Color]:
 	var gold: Dictionary[Vector2i, Color] = {}
 	var ok: Array[Color] = [Deepglow.colour(&"gold"), Deepglow.colour(&"gold_hot")]
-	for at: Vector2i in _camp().pennant_drawn:
-		var colour: Color = _camp().pennant_drawn[at]
+	var drawn: Dictionary[Vector2i, Color] = _camp().pennant_pixels()
+	for at: Vector2i in drawn:
+		var colour: Color = drawn[at]
 		if ok.has(colour):
 			gold[at] = colour
 	return gold
@@ -162,8 +197,9 @@ func test_r2_a_gold_pennant() -> void:
 	var first: Dictionary[Vector2i, Color] = _gold_drawn()
 	assert_gt(first.size(), 10, "gold drawn while resting")
 	var pole: Array[Vector2i] = []
-	for at: Vector2i in _camp().pennant_drawn:
-		if _camp().pennant_drawn[at] == Deepglow.colour(&"fill"):
+	var drawn: Dictionary[Vector2i, Color] = _camp().pennant_pixels()
+	for at: Vector2i in drawn:
+		if drawn[at] == Deepglow.colour(&"fill"):
 			pole.append(at)
 	assert_eq(pole.size(), 6, "a pole six pixels high")
 	var pole_top: int = int(rect.position.y) - 6
@@ -245,17 +281,14 @@ func test_r3_ember_fire_and_sparks() -> void:
 	assert_between(started.size(), 10, 30, "about nine sparks a second")
 	assert_gt(turned, 0, "(a spark looked at late in its life)")
 
-	# None while catching up.
-	var before: int = known.size()
+	# None while catching up, and those in flight taken away.
+	var before: int = _sparks().size()
+	assert_gt(before, 0, "(sparks in flight before the stall)")
 	for i: int in World.STALL_TICKS + 2:
 		_sim.step()
 	_world.sync(0.5)
 	assert_true(_world.catching_up(), "(that frame caught up)")
-	var stalled: int = 0
-	for spark: FxParticle in _sparks():
-		if not known.has(spark.get_instance_id()):
-			stalled += 1
-	assert_eq(stalled, 0, "no spark while catching up")
+	assert_eq(_sparks().size(), 0, "no spark while catching up, none left in flight")
 	_world.sync(0.5)
 	assert_false(_world.catching_up(), "(the next frame does not)")
 	var fresh: int = 0
@@ -264,11 +297,27 @@ func test_r3_ember_fire_and_sparks() -> void:
 			fresh += 1
 	assert_gt(fresh, 0, "allowed again, it sparks: %d before" % before)
 
-	# None after the fire is out.
-	_end_rest()
-	for f: int in roundi((CampView.CAMP_PACK + 1.6) / FRAME):
-		_play_frame(false)
-	assert_eq(_sparks().size(), 0, "no sparks once the fire is out")
+	# None after the fire is out: no spark starts from the frame its flames are gone.
+	for spark: FxParticle in _sparks():
+		known[spark.get_instance_id()] = true
+	for hero: Hero in _sim.party.heroes:
+		hero.health = hero.max_health()
+	var flame_out: Sprite2D = _camp().get_node("Flame") as Sprite2D
+	var out_frames: int = 0
+	var after_out: int = 0
+	var ended: bool = false
+	for f: int in roundi(3.0 / FRAME):
+		ended = ended or _sim.expedition.state != Expedition.State.RESTING
+		_play_frame(not ended)
+		for spark: FxParticle in _sparks():
+			if not known.has(spark.get_instance_id()):
+				known[spark.get_instance_id()] = true
+				after_out += 0 if flame_out.visible else 1
+		out_frames += 0 if flame_out.visible else 1
+	assert_true(ended, "(the rest ended)")
+	assert_gt(out_frames, 0, "(the fire went out)")
+	assert_eq(after_out, 0, "no spark starts once the fire is out")
+	assert_eq(_sparks().size(), 0, "and those in flight are gone")
 
 
 # --- R4 ------------------------------------------------------------------------
