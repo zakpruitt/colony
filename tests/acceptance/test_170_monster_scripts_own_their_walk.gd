@@ -156,7 +156,7 @@ func _monster_sheet(id: StringName) -> PixelSheet:
 ## Where [param id]'s script paints at rest, in the picture's pixels, and the last colour there.
 func _pieces_at_rest(id: StringName, sheet: PixelSheet) -> Dictionary[Vector2i, Color]:
 	var moves: MonsterMoves = MonsterMoves.of(id)
-	var body: MonsterBody = MonsterPortrait.body_at_rest(id, sheet, moves)
+	var body: MonsterBody = _body_at_rest(id, sheet, moves)
 	moves.recording = true
 	moves.draw(body, null)
 	var found: Dictionary[Vector2i, Color] = {}
@@ -177,15 +177,18 @@ func _check_pieces(id: StringName, sheet: PixelSheet, portrait: Image) -> void:
 	assert_eq(wrong, 0, "%s's pieces are in its portrait, each in its colour" % id)
 
 
-## The portrait's pixels are those the posed parts and the pieces cover: to the pixel for a pose
-## of whole-pixel moves, to a pixel's breadth where a part is turned, leaned or squashed.
+## The portrait is the picture worked out here from the sheet and the script alone: each part's
+## own colours where [method MonsterBody.at_pixel] puts them, in the sheet's order, the later over
+## the earlier, and then the pieces. To the pixel and the colour for a pose of whole-pixel moves;
+## where a part is turned, leaned or squashed, a pixel may be its neighbour's, or one of two the
+## turn puts on the same place.
 func _check_parts(id: StringName, sheet: PixelSheet, portrait: Image) -> void:
-	var body: MonsterBody = MonsterPortrait.body_at_rest(id, sheet, MonsterMoves.of(id))
+	var body: MonsterBody = _body_at_rest(id, sheet, MonsterMoves.of(id))
 	var box := Rect2i(Vector2i.ZERO, sheet.size)
-	var covered: Dictionary[Vector2i, bool] = {}
-	for at: Vector2i in _pieces_at_rest(id, sheet):
-		if box.has_point(at):
-			covered[at] = true
+	var wanted: Dictionary[Vector2i, Color] = {}
+	# Every colour the part on top puts on a place: a turn can put two of its pixels on one.
+	var on_top: Dictionary[Vector2i, PackedColorArray] = {}
+	var top_part: Dictionary[Vector2i, String] = {}
 	var whole: bool = body.lean == 0.0 and body.squash == Vector2.ONE
 	for part_name: String in MonsterFrames.shown(sheet.part_names, body.frame):
 		var key := StringName(part_name)
@@ -193,43 +196,69 @@ func _check_parts(id: StringName, sheet: PixelSheet, portrait: Image) -> void:
 		var part: Image = sheet.part(key).get_image()
 		for y: int in part.get_height():
 			for x: int in part.get_width():
-				if part.get_pixel(x, y).a > 0.0:
+				var colour: Color = part.get_pixel(x, y)
+				if colour.a > 0.0:
 					var at: Vector2i = Vector2i(body.at_pixel(key, Vector2i(x, y))) + sheet.pivot
 					if box.has_point(at):
-						covered[at] = true
+						wanted[at] = colour
+						if top_part.get(at, "") != part_name:
+							top_part[at] = part_name
+							on_top[at] = PackedColorArray()
+						on_top[at].append(colour)
+	var pieces: Dictionary[Vector2i, Color] = _pieces_at_rest(id, sheet)
+	for at: Vector2i in pieces:
+		if box.has_point(at):
+			wanted[at] = pieces[at]
+			on_top[at] = PackedColorArray([pieces[at]])
 	var slack: int = 0 if whole else 1
 	var stray: int = 0
 	var shown: int = 0
 	for y: int in portrait.get_height():
 		for x: int in portrait.get_width():
-			if portrait.get_pixel(x, y).a > 0.0:
+			var got: Color = portrait.get_pixel(x, y)
+			if got.a > 0.0:
 				shown += 1
-				if not _covered_near(covered, Vector2i(x, y), slack):
+				if not _wanted_near(on_top, Vector2i(x, y), got, slack):
 					stray += 1
-	assert_eq(stray, 0, "%s's portrait paints nothing its parts and pieces do not cover" % id)
+	assert_eq(stray, 0, "%s's portrait paints only its parts' and pieces' colours, in place" % id)
 	var missing: int = 0
-	for at: Vector2i in covered:
-		if not _shows_near(portrait, at, slack):
+	for at: Vector2i in wanted:
+		if not _shows_near(portrait, at, wanted[at], slack):
 			missing += 1
-	assert_eq(missing, 0, "%s's portrait holds all its parts and pieces cover" % id)
+	assert_eq(missing, 0, "%s's portrait holds every colour its parts and pieces put there" % id)
 	if whole:
-		assert_eq(shown, covered.size(), "%s: the same pixels, no more and no fewer" % id)
+		assert_eq(shown, wanted.size(), "%s: the same pixels, no more and no fewer" % id)
 
 
-func _covered_near(covered: Dictionary[Vector2i, bool], at: Vector2i, slack: int) -> bool:
+## The body of [param id] as its script poses it at rest, in its own area's light, on the floor.
+func _body_at_rest(id: StringName, sheet: PixelSheet, moves: MonsterMoves) -> MonsterBody:
+	var body := MonsterBody.new(null, sheet, 0.0)
+	body.area = MonsterLife.home_of(id)
+	body.light = Deepglow.of_area(body.area)
+	moves.pose(body)
+	return body
+
+
+func _wanted_near(
+	wanted: Dictionary[Vector2i, PackedColorArray], at: Vector2i, colour: Color, slack: int
+) -> bool:
 	for dy: int in range(-slack, slack + 1):
 		for dx: int in range(-slack, slack + 1):
-			if covered.has(at + Vector2i(dx, dy)):
-				return true
+			var beside: Vector2i = at + Vector2i(dx, dy)
+			if not wanted.has(beside):
+				continue
+			for own: Color in wanted[beside]:
+				if own.is_equal_approx(colour):
+					return true
 	return false
 
 
-func _shows_near(portrait: Image, at: Vector2i, slack: int) -> bool:
+func _shows_near(portrait: Image, at: Vector2i, colour: Color, slack: int) -> bool:
 	var box := Rect2i(Vector2i.ZERO, portrait.get_size())
 	for dy: int in range(-slack, slack + 1):
 		for dx: int in range(-slack, slack + 1):
 			var beside: Vector2i = at + Vector2i(dx, dy)
-			if box.has_point(beside) and portrait.get_pixelv(beside).a > 0.0:
+			if box.has_point(beside) and portrait.get_pixelv(beside).is_equal_approx(colour):
 				return true
 	return false
 

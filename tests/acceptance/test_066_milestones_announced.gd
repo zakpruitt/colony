@@ -117,7 +117,8 @@ func _fx_text(main: Main, words: String) -> bool:
 
 
 ## Asserts [param picture] is [param monster]'s sprite as the world draws it standing still (its
-## [MonsterPortrait]: its posed parts and its script's pieces), cut to what is drawn.
+## [MonsterPortrait]: its posed parts and its script's pieces), cut to what is drawn. That the
+## portrait itself holds each part's colours in order is spec 170's test, from the sheet alone.
 func _assert_whole_sprite(monster: StringName, picture: Texture2D) -> void:
 	var whole: Image = MonsterPortrait.image(monster)
 	assert_not_null(whole, "%s: a portrait of its sheet's parts" % monster)
