@@ -41,6 +41,9 @@ and names its colours from `assets/style/deepglow.txt` instead of the master pal
   go in the header only.
 - No outline. `hero` is 32x32, `item` and `tile` 16x16; monsters, bosses, `fx` and `ui` any size up to
   64x64.
+- Redrawing an outlined master-palette sheet in Deepglow: taking its `ink` outline off lifts whatever
+  stands on the floor by a pixel when its lowest row was all outline (a mushroom's stem foot, a chest's
+  base), and spec 012's test fails ("on the floor", off by one). Keep that row, in `fill`.
 
 Paste a mock-up's rows in as they are, at their offset on the canvas. The knight's head from the class sheet:
 
