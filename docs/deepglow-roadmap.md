@@ -79,7 +79,8 @@ every frame of a rest.
 
 Resumed the same day: 167 (#170), 168 (#169) and 170 (#171) and 171 (#172, the review
 follow-ups) and 172 (#173, a stunned monster comes to rest) and 173 (#174, the party waits short of a gate)
-landed. Nothing is in progress. `test_133`'s
+landed, then 174 (#176, the old spell effects deleted) and 175 (#175, the class drawers' copied
+helpers given one home each). Nothing is in progress. `test_133`'s
 `test_r7_nothing_is_set_while_it_runs` no longer fails alone: the 24 extra material sets were the
 four heroes' sheets being measured once a process (`SpriteBounds.reach`), and the test now lets a
 first fight pass before it counts.
@@ -144,6 +145,12 @@ Look for these when you play. Each can be changed with a small spec.
 - **Waiting at a gate (173):** while a gate is opened, everyone but the opener lines up behind it
   in party order, 14 pixels apart, facing the gate; the simulation's places do not change. A hero
   who dies between ticks keeps its place in the line until the next tick.
+- **The wanderer's heal light (174):** the light over a wanderer mended at a quest is the Ranger's
+  green with a pale core, where it was pale gold; the showcase's later-effect moment plays the
+  Knight's Scorched Floor and Backswing. Its `statuses` and `glow` moments were not shot before and
+  after: the proof that the deleted classes drew nothing for any of the 32 abilities stands in.
+- **The drawers' other copies (175):** a dozen small public helpers (`keep`, `shape_of`,
+  `floor_row` and others) are still repeated in the drawers; `LaterLayout.on_foes` has no caller.
 - **A stun (172):** a stunned monster eases to its rest pose in 0.15 s and stands or floats there,
   where it froze in the pose it was caught in; one stunned mid-step comes down to the floor. It still
   blinks. The stun's stars are still the old yellow with a dark outline.
