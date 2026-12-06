@@ -110,7 +110,7 @@ In `tests/acceptance/test_179_the_windows_in_deepglow.gd`.
 - `game/ui/windows/` (every file but `window_text.gd`), `game/ui/ui_icon.gd`,
   `game/ui/font_specimen.gd`, `game/ui/picture_specimen.gd`
 - `game/ui/frame/hero_frame_view.gd` (the two constants) and `game/ui/frame/ticker.gd` (its map of
-  old names), as R7b says
+  old names, and its picking out of a class's name, which may call the windows' one), as R7b says
 - `game/hud/journal.gd`, `tally.gd`, `away_story.gd`, `side_path_tally.gd`, `side_path_words.gd`,
   `cache_reader.gd` (colours only)
 - `tests/acceptance/test_179_the_windows_in_deepglow.gd`, and its `.uid`
