@@ -702,12 +702,57 @@ a lit thing is lit by its colour against `fill`.
   text; the open one `fill` with a `gold` line along its top and `gold` text; off, `faint`.
 - **A scroll bar** is a `fill` track with a `faint` grabber, `soft` under the mouse, `bone` held.
 
-Until the frame of the screen (spec 178) and the windows (spec 179) are restyled, their code passes the
-master palette's names, and each is shown as the UI colour `UiColours.OLD` gives it: `silver` is `bone`,
-`slate` `faint`, `steel` `soft`, `night` and `ink` `fill`, `dusk` `mid`, `yellow`, `sand`, `amber`,
-`orange` and `copper` `gold`, `green`, `cyan` and `peach` `bone`, and the rest (`red`, `crimson`, `blue`,
-`forest`, `pine`, `tan`, `pink` and the other dark or dull ones) `soft`. So where the paragraphs below
-name a palette colour for a piece of the UI layer, read it through that table.
+**The frame of the screen (spec 178).** The pieces round the edge of the screen give a colour four
+meanings and no others: a class's colour is that hero's; an area's light is that area's guardian's; `gold`
+is a gain or something to act on; `bone`, `soft` and `faint` are louder and quieter. Fighting, resting,
+down, recovering, safe, within reach and dangerous are said by the words the frame already shows, by
+`bone` against `soft` or `faint`, and by blinking. **A blink** is two steps, whole and 35% (as the marker
+pulses), 0.4 s each, on the bars' clock (`FramePiece.blink_dim`), so everything that blinks blinks
+together. A piece that draws a bar draws it again only as the shimmer steps, and only while it is seen
+and holds something.
+
+- **A hero's frame** is its class's: the name in bold in the class's colour, the health bar a tube of the
+  class's colour at any health, the portrait in a `mid` box whose border is the class's colour at 45% over
+  `edge`, the two corner marks of a panel. The level is `soft`; `gold` for a level just gained or points
+  to spend. The experience bar is the thin `bone` line. The health number is `bone` with a one-pixel
+  `fill` outline, so it reads on any class's colour and on the bands sliding under it. At a quarter of its
+  health or less the bar and the level blink (the level between `bone` and `faint`). A hit flashes the
+  border `white` and the portrait's box white at 45% over `mid` for 0.12 s; the fill never changes. The
+  chosen hero's frame (its window open) has a border of the class's colour. A hero down is grey: name,
+  border and bar `faint`, the word `Down` in `bone`; `Recovering` likewise while the bar fills in `soft`
+  as the revival comes. Status icons keep their pictures.
+- **The place panel.** The area's name, `Target`, the line of what the party is doing (whatever it is)
+  and `Safe N` are `soft`; the stage number, large, and the target are `bone`; a stage just reached is
+  `gold` for a moment and `Safe N` steps up in `gold`. `Auto on` is a lit button.
+- **The countdown and the catching-up bar** are `gold` tubes; the countdown's note (`Stable` too) is
+  `bone` and what comes next `soft`.
+- **Goals.** A sentence is `bone`, its detail `soft`, a price `gold`. A goal of reaching has a `gold`
+  tube; one of learning (a level, a microskill) the thin `bone` line. A goal met flashes a `gold` border
+  on `mid`, then shows a `gold` tick and its sentence in `gold` until it leaves. The `>` of a goal to act
+  on is `gold` and blinks.
+- **The purse.** Gold is `gold`, `gold_hot` as a coin bumps it; a resource's count is `bone`, its icon
+  carrying the colour, and `faint` while it shows none. The speed is `soft` (lit, as a button is, above
+  1x).
+- **The stage list.** A held stage has a `bone` rung, 2 pixels; any other a `faint` one, 1 pixel. The
+  party is a `gold` diamond with its number framed in `bone`; the target's number is framed in `gold`,
+  with a `gold` arrow. A stage within reach has its number in `bone`, any other in `soft`, and a dangerous
+  one has a 2x9 `bone` tick (`!`) before its number that blinks. A guardian's name is `soft`, `bone` on a
+  dangerous stage, `faint` with a `soft` line through it once beaten (its skull `faint` too).
+- **The boss bar.** The guardian's name is `bone`; its bar is a tube in its area's light
+  (`UiColours.of_area`), a hit flashes it `white`, and lost health drains behind the fill in the light's
+  dim. Its number is outlined as a hero's is.
+- **The ticker** is `bone`, with the first hero class it names in that class's colour; **the defeat
+  note** is `bone`, its first line bold; **a milestone's banner** is a `fill` box with a `gold` border, its
+  headline bold `gold`, its line `bone`, its picture in a `mid` box with an `edge` border; **a burst** flashes
+  `white` then `bone` and its sparks go `gold_hot`, `gold`, `gold_dim`; **a beaten guardian's tick** on the
+  map is `gold`; **a speech bubble** is its own `fill` box with an `edge` border and `bone` text.
+
+Until the windows (spec 179) are restyled, their code passes the master palette's names, and each is shown
+as the UI colour `UiColours.OLD` gives it: `silver` is `bone`, `slate` `faint`, `steel` `soft`, `night` and
+`ink` `fill`, `dusk` `mid`, `yellow`, `sand`, `amber`, `orange` and `copper` `gold`, `green`, `cyan` and
+`peach` `bone`, and the rest (`red`, `crimson`, `blue`, `forest`, `pine`, `tan`, `pink` and the other dark or
+dull ones) `soft`. So where the paragraphs below name a palette colour for a window, read it through that
+table; where they name one for a piece of the frame of the screen, the rules just above replace it.
 
 **The UI layer (spec 058).** Windows and the button bar are drawn on the sharp layer in UI pixels, themed in
 one place (`UiTheme`, `game/ui/ui_theme.gd`), in the looks above. Tooltips are one sentence. The button
@@ -732,28 +777,26 @@ clicked is a `night` box that lights to `dusk` with a `steel` edge under the mou
 Numbers in a column are right-aligned; the font's digits are all one width, so they line up.
 
 **Goals, stages and news (spec 062).** The last of the HUD is on the sharp layer, in UI pixels, on the
-theme's panels (`night` with a `slate` edge), and windows draw over it as over the world.
+theme's panels, and windows draw over it as over the world. Their colours are "The frame of the
+screen", above.
 
-- **The goals** sit under the place panel at the left: `Goals` in bold `steel` and `G hide` in `slate`
-  over up to three rows. A row is a small `steel` square (a `green` tick once done), the sentence in `white`,
-  and under it a 6-pixel bar (`cyan`/`blue` for levels and XP, `yellow`/`amber` for depth) with its count
-  in `steel` to its right; a gold goal has no bar and its price in `yellow`, then a `yellow` `>`. A row
-  under the mouse is lit `dusk` with a `slate` edge; a finished one flashes `forest` with a `green` edge,
-  then its sentence and bar turn `green` for 3 s.
+- **The goals** sit under the place panel at the left: `Goals` in bold `soft` and `G hide` in `faint`
+  over up to three rows. A row is a small `soft` square (a tick once done), the sentence, and under it a
+  6-pixel place for its bar with its count to its right; a goal to act on has no bar and its price, then
+  a `>`. A row under the mouse is lit as a button is.
 - **The stage list** stands at the right edge under the purse, 150 pixels wide: the area's name in bold
-  `steel` over a `dusk` line, then 12 rows of 24 pixels with the same rails, rungs, diamond, arrow and
-  skull as the old ladder (rules below), each stage's number in bold in its risk colour and, beside a
-  guardian's stage, the guardian's name (`white`, `steel` once beaten, crossed in `red`). Its hover line is
-  the theme's tooltip box, left of the list.
-- **The ticker** is one line of `white` on a small panel just above the hero frames, centred unless that
-  would put it under the button bar; it steps down `silver`, `steel`, `slate` as before, and a click on it
-  opens the journal.
-- **The defeat note** is a panel in the upper middle with its first line in bold `white`, the reason in
-  `silver` and up to three theme buttons; it lies over every window and nothing hides it.
+  `soft` over an `edge` line, then 12 rows of 24 pixels between two `faint` rails, each stage's number in
+  bold and, beside a guardian's stage, a skull and the guardian's name. Its hover line is the theme's
+  tooltip box, left of the list.
+- **The ticker** is one line on a small panel just above the hero frames, centred unless that would put
+  it under the button bar; it steps down `bone`, `soft`, `faint` as it goes, and a click on it opens the
+  journal.
+- **The defeat note** is a panel in the upper middle with its first line in bold, the reason under it
+  and up to three theme buttons; it lies over every window and nothing hides it.
 - **The away report** is a window in the middle of the room: a two-column list (labels in `silver` or the
   row's colour, values bold and right-aligned) and a `Back to the game` button.
-- **The catching-up bar** is a panel with a `steel` edge in the middle of an `ink` room: `Catching up...`
-  in bold `white` over a `yellow`/`orange` bar on `dusk`.
+- **The catching-up bar** is a panel in the middle of a `fill` room: `Catching up...` in bold `bone` over
+  a `gold` tube.
 
 The rules below were the old HUD's, in the world's pixels; the panels they describe are windows or the
 pieces above now, and they stay for their colours and marks.
@@ -789,8 +832,8 @@ pieces above now, and they stay for their colours and marks.
 - **Markers** that ask for attention are the UI's marker (above), pinned to a corner of the button they
   belong to.
 - **The boss bar** (spec 024) is a top-band panel of its own between the depth panel and the shop tab,
-  centred, at most 240 pixels wide: the guardian's name in capitals over a 7-pixel `red`/`crimson` bar with a
-  `pink` top row, an `amber` trail of lost health draining behind it, and a `white` flash on each hit.
+  centred: the guardian's name in capitals over a bar in its area's light ("The frame of the screen",
+  above).
 - **Reading the party** (spec 027). The depth panel's state is a short sentence in the state's colour
   (`Heading down to depth 5`, `Fighting the Slime King`), and the panel grows to hold it, never into the boss
   bar or the shop tab. The road to stable is the panel's third column, after its own `dusk` divider:

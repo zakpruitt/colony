@@ -1,6 +1,7 @@
 class_name SpeechBubble
 extends Control
-## One line a character says: a rounded panel in the window's colours with the line in the UI font
+## One line a character says: a rounded box of its own, [code]fill[/code] with an
+## [code]edge[/code] border, with the line in [code]bone[/code] in the UI font
 ## ([UiText]), wrapped to [constant WIDTH] on at most [constant MOST_LINES] lines, and a tail
 ## ([member tail]) under it whose tip is at [method tip]. [SpeechBubbles] keeps a few, reuses them
 ## and places them every frame.
@@ -31,9 +32,6 @@ const MORE: String = "..."
 
 ## Text measurements made by every bubble, for tests: only [method start] adds to it.
 static var measures: int = 0
-## The panel's colours, read once from the window's look in [UiTheme].
-static var _fill: Color = Color.TRANSPARENT
-static var _edge: Color = Color.TRANSPARENT
 
 ## Who says it: an int character id or a Callable returning a world point.
 var speaker: Variant
@@ -198,32 +196,38 @@ static func _fitting(words: String, most: int) -> String:
 	return words.left(length)
 
 
-static func _colours() -> void:
-	if _fill.a > 0.0:
-		return
-	var look: StyleBoxFlat = UiTheme.theme().get_stylebox(&"panel", UiTheme.WINDOW) as StyleBoxFlat
-	_fill = look.bg_color if look != null else Palette.color(&"night")
-	_edge = look.border_color if look != null else Palette.color(&"steel")
+## The box's fill, its border and its text.
+static func fill_colour() -> Color:
+	return UiColours.colour(UiColours.FILL)
+
+
+static func edge_colour() -> Color:
+	return UiColours.colour(UiColours.EDGE)
+
+
+static func text_colour() -> Color:
+	return UiColours.colour(UiColours.BONE)
 
 
 func _draw() -> void:
 	redraws += 1
-	_colours()
+	var fill: Color = fill_colour()
+	var edge: Color = edge_colour()
 	var w: float = size.x
 	var h: float = size.y
 	# A panel with its corners cut off: the fill, then a one-pixel edge round it.
-	draw_rect(Rect2(1, CORNER, w - 2, h - 2 * CORNER), _fill)
-	draw_rect(Rect2(CORNER, 1, w - 2 * CORNER, h - 2), _fill)
-	draw_rect(Rect2(CORNER, 0, w - 2 * CORNER, 1), _edge)
-	draw_rect(Rect2(CORNER, h - 1, w - 2 * CORNER, 1), _edge)
-	draw_rect(Rect2(0, CORNER, 1, h - 2 * CORNER), _edge)
-	draw_rect(Rect2(w - 1, CORNER, 1, h - 2 * CORNER), _edge)
+	draw_rect(Rect2(1, CORNER, w - 2, h - 2 * CORNER), fill)
+	draw_rect(Rect2(CORNER, 1, w - 2 * CORNER, h - 2), fill)
+	draw_rect(Rect2(CORNER, 0, w - 2 * CORNER, 1), edge)
+	draw_rect(Rect2(CORNER, h - 1, w - 2 * CORNER, 1), edge)
+	draw_rect(Rect2(0, CORNER, 1, h - 2 * CORNER), edge)
+	draw_rect(Rect2(w - 1, CORNER, 1, h - 2 * CORNER), edge)
 	for corner: Vector2 in [
 		Vector2(1, 1), Vector2(w - 2, 1), Vector2(1, h - 2), Vector2(w - 2, h - 2)
 	]:
-		draw_rect(Rect2(corner, Vector2.ONE), _edge)
+		draw_rect(Rect2(corner, Vector2.ONE), edge)
 	var font: Font = UiText.font()
-	var ink: Color = Palette.color(&"white")
+	var ink: Color = text_colour()
 	for index: int in _lines.size():
 		var baseline: float = 1 + PAD_TOP + UiText.ASCENT + index * UiText.LINE_HEIGHT
 		var at := Vector2(1 + PAD_X, baseline)
@@ -239,11 +243,12 @@ class _Tail:
 		var bubble: SpeechBubble = get_parent() as SpeechBubble
 		if bubble != null:
 			bubble.redraws += 1
-		SpeechBubble._colours()
+		var fill: Color = SpeechBubble.fill_colour()
+		var edge: Color = SpeechBubble.edge_colour()
 		var half: int = SpeechBubble.TAIL_HALF
 		for row: int in SpeechBubble.TAIL_DROP + 1:
 			var reach_x: int = half - row
 			if reach_x > 0:
-				draw_rect(Rect2(half - reach_x + 1, row, 2 * reach_x - 1, 1), SpeechBubble._fill)
-			draw_rect(Rect2(half - reach_x, row, 1, 1), SpeechBubble._edge)
-			draw_rect(Rect2(half + reach_x, row, 1, 1), SpeechBubble._edge)
+				draw_rect(Rect2(half - reach_x + 1, row, 2 * reach_x - 1, 1), fill)
+			draw_rect(Rect2(half - reach_x, row, 1, 1), edge)
+			draw_rect(Rect2(half + reach_x, row, 1, 1), edge)

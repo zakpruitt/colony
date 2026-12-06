@@ -23,7 +23,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
 	for i: int in 2:
-		var label: Label = UiText.label("", &"white" if i == 0 else &"silver", i == 0)
+		var label: Label = UiText.label("", UiColours.BONE, i == 0)
 		label.name = "Line%d" % i
 		add_child(label)
 		labels.append(label)
@@ -61,8 +61,7 @@ func show_note(
 		if label.text != lines[i]:
 			label.text = lines[i]
 			label.reset_size()
-		var own: StringName = &"white" if i == 0 else &"silver"
-		WindowText.set_colour(label, own if fade == &"" else fade)
+		WindowText.set_colour(label, UiColours.BONE if fade == &"" else fade)
 		width = maxf(width, WindowText.ink(label))
 		label.position.y = y
 		y += UiText.LINE_HEIGHT + 2.0

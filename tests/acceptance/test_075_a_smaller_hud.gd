@@ -151,9 +151,21 @@ func test_r4_an_idle_screen_sets_nothing() -> void:
 		for part: Control in _idle_parts(main):
 			_hear_draws(part)
 		var changes: int = WindowText.changes
+		var steps: int = 0
+		var step: int = UiBar.step()
 		for i: int in WATCHED_FRAMES:
 			await get_tree().process_frame
+			if UiBar.step() != step:
+				step = UiBar.step()
+				steps += 1
 		assert_eq(WindowText.changes - changes, 0, "%s: no text or colour set" % room)
+		# A hero's frame draws its health bar again as the bar's bands slide a step (spec 178),
+		# and at no other time; nothing else is drawn at all.
+		for frame: HeroFrameView in main.hud.frames:
+			var path: String = str(frame.get_path())
+			var drawn: int = _draws.get(path, 0)
+			assert_lte(drawn, steps, "%s: a frame draws once a step" % room)
+			_draws.erase(path)
 		assert_eq(_draws.keys(), [], "%s: nothing redrawn" % room)
 		_draws.clear()
 		main.free()
@@ -364,17 +376,18 @@ func test_r7_every_colour_is_todays() -> void:
 		_advance_ui(main)
 		var what: String = "%s" % room
 		for frame: HeroFrameView in hud.frames:
-			_assert_colour(frame.level_label, &"yellow", "%s: a level" % what)
-			_assert_colour(frame.name_label, &"white", "%s: a name" % what)
-		_assert_colour(hud.place_panel.stage_label, &"white", "%s: the stage" % what)
-		_assert_colour(hud.place_panel.status_label, &"silver", "%s: the status" % what)
-		_assert_colour(hud.place_panel.safe_label, &"silver", "%s: the safe stage" % what)
+			_assert_colour(frame.level_label, &"soft", "%s: a level" % what)
+			var own: StringName = sim.party.hero(frame.hero_id).def().look()
+			_assert_colour(frame.name_label, own, "%s: a name" % what)
+		_assert_colour(hud.place_panel.stage_label, &"bone", "%s: the stage" % what)
+		_assert_colour(hud.place_panel.status_label, &"soft", "%s: the status" % what)
+		_assert_colour(hud.place_panel.safe_label, &"soft", "%s: the safe stage" % what)
 		_assert_colour(hud.countdown.note_label, &"silver", "%s: the countdown" % what)
 		_assert_colour(hud.purse.gold_label, &"yellow", "%s: the gold" % what)
-		_assert_colour(hud.ticker.label, &"white", "%s: the ticker" % what)
+		_assert_colour(hud.ticker.label, &"bone", "%s: the ticker" % what)
 		for i: int in hud.goals.count():
 			var row: GoalRow = hud.goals_view.rows[i]
-			_assert_colour(row.sentence_label, &"white", "%s: goal %d" % [what, i])
+			_assert_colour(row.sentence_label, &"bone", "%s: goal %d" % [what, i])
 			var price: StringName = &"yellow" if GoalRow.is_gold(hud.goals.goal_at(i)) else &"steel"
 			_assert_colour(row.detail_label, price, "%s: goal %d's count" % [what, i])
 		var card: ShopRow = hud.shop.rows[0]
@@ -395,8 +408,8 @@ func test_r7_every_colour_is_todays() -> void:
 		raise(heroes[1], 2)
 		raise(heroes[2], skills.skills.cards[0].level)
 		_advance_ui(main)
-		_assert_colour(hud.frames[0].level_label, &"red", "%s: down" % what)
-		_assert_colour(hud.frames[0].name_label, &"slate", "%s: a name, down" % what)
+		_assert_colour(hud.frames[0].level_label, &"bone", "%s: down" % what)
+		_assert_colour(hud.frames[0].name_label, &"faint", "%s: a name, down" % what)
 		assert_eq(stats.line_colour(&"activity"), UiColours.colour(&"red"), "%s: down" % what)
 		_assert_colour(talents.points.points_label, &"yellow", "%s: a point" % what)
 		_assert_colour(skills.skills.cards[0].name_label, &"white", "%s: learned" % what)

@@ -311,12 +311,11 @@ func test_r5_target_is_easy_to_find() -> void:
 	var ladder: StageList = _ladder()
 	_situation(7, 3, 9, 10)
 	var colours: Dictionary[StringName, StringName] = StageList.MARK_COLOURS
-	assert_eq(colours[&"target"], &"yellow", "the target's mark is yellow")
-	assert_eq(colours[&"party"], &"white", "the party's mark is white")
+	assert_eq(colours[&"target"], &"gold", "the target's mark is gold")
+	assert_eq(colours[&"party"], &"bone", "the party's mark is bone")
 	for risk: DepthLadder.Risk in DepthLadder.RISK_COLOURS:
 		var risk_colour: StringName = DepthLadder.RISK_COLOURS[risk]
-		for mark: StringName in [&"target", &"party"]:
-			assert_ne(colours[mark], risk_colour, "the %s's mark is not a risk colour" % mark)
+		assert_ne(colours[&"target"], risk_colour, "the target's mark is not a number's colour")
 
 	for mark_depth: Array in [[&"target", 10], [&"party", 7]]:
 		var mark: StringName = mark_depth[0]

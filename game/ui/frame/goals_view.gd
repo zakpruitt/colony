@@ -4,6 +4,8 @@ extends FramePiece
 ## [code]Goals[/code] with the [kbd]G[/kbd] hint, and a [GoalRow] per goal [Goals] shows, each a
 ## button; a click on one asks [method Goals.press]. It only draws what [Goals] decides, and lays
 ## itself out each time the goals move ([signal Goals.refreshed]), so it is never a frame behind.
+## A row whose bar's bands slide or whose arrow blinks is drawn again as the bars' clock steps,
+## and only then.
 
 ## Space inside the panel's edge, the title row's height and the gap between rows, in UI pixels.
 const PAD: float = 4.0
@@ -18,17 +20,20 @@ var title_label: Label
 var hint_label: Label
 
 var _goals: Goals
+## The step of the bars' clock, and the half of the blink, the rows were last drawn at.
+var _step: int = -1
+var _dim: bool = false
 
 
 func _init() -> void:
 	name = "GoalsView"
 	theme_type_variation = UiTheme.FRAME
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	title_label = UiText.label(Goals.TITLE, &"steel", true)
+	title_label = UiText.label(Goals.TITLE, UiColours.SOFT, true)
 	title_label.name = "Title"
 	title_label.position = Vector2(PAD + 2.0, PAD - 1.0)
 	add_child(title_label)
-	hint_label = UiText.label(Goals.HIDE_HINT, &"slate")
+	hint_label = UiText.label(Goals.HIDE_HINT, UiColours.FAINT)
 	hint_label.name = "Hint"
 	add_child(hint_label)
 	for i: int in Goals.MOST:
@@ -46,6 +51,22 @@ func setup(goals: Goals) -> void:
 		rows[i].pressed.connect(_on_pressed.bind(i))
 	goals.refreshed.connect(refresh)
 	refresh()
+
+
+## Draws again the rows whose picture moves with the bars' clock, when it steps.
+func advance(_delta: float) -> void:
+	var step: int = UiBar.step()
+	if step == _step:
+		return
+	_step = step
+	var dim: bool = FramePiece.blink_dim()
+	var blinked: bool = dim != _dim
+	_dim = dim
+	if not is_visible_in_tree():
+		return
+	for row: GoalRow in rows:
+		if row.visible and (row.slides() or (blinked and row.blinks())):
+			row.queue_redraw()
 
 
 ## Shows the goals as [Goals] has them now and sizes the panel to hold them.

@@ -95,8 +95,8 @@ func test_r1_goals() -> void:
 		hud.advance(Goals.FLASH_SECONDS)
 		assert_eq(
 			done.sentence_label.get_theme_color(&"font_color"),
-			UiColours.colour(&"green"),
-			"%s: then green, with its tick" % what
+			UiColours.colour(&"gold"),
+			"%s: then gold, with its tick" % what
 		)
 		await _frames()
 		var tick: Array = done.drawn.get(&"tick", [])
@@ -216,7 +216,7 @@ func test_r2_stage_list() -> void:
 		named = _guardian_label(list, guardian)
 		assert_not_null(named, "%s: still named" % what)
 		if named != null:
-			assert_eq(named.get_theme_color(&"font_color"), UiColours.colour(&"steel"), "dimmed")
+			assert_eq(named.get_theme_color(&"font_color"), UiColours.colour(&"faint"), "dimmed")
 		assert_true(list.marks(GUARDIAN_DEPTH).has(&"guardian_beaten"), "%s: struck" % what)
 		await _frames()
 		var strikes: Array = list.drawn.get(&"strike", [])
@@ -293,10 +293,10 @@ func test_r3_ticker() -> void:
 		# For 4 seconds, then it fades and goes.
 		hud.advance(Journal.TICKER_SECONDS - 0.1)
 		assert_eq(ticker.label.text, sentence, "%s: still there before 4 s" % what)
-		assert_eq(ticker.label.get_theme_color(&"font_color"), Palette.color(&"white"))
-		hud.advance(0.2)
-		assert_ne(
-			ticker.label.get_theme_color(&"font_color"), Palette.color(&"white"), "then it fades"
+		assert_eq(ticker.label.get_theme_color(&"font_color"), UiColours.colour(&"bone"))
+		hud.advance(0.1 + Journal.FADE_STEP * 1.5)
+		assert_eq(
+			ticker.label.get_theme_color(&"font_color"), UiColours.colour(&"soft"), "then it fades"
 		)
 		hud.advance(Journal.FADE_STEP * Journal.FADE_COLOURS.size())
 		assert_false(ticker.is_visible_in_tree(), "%s: and goes" % what)

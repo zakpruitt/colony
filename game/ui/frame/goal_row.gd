@@ -1,11 +1,12 @@
 class_name GoalRow
 extends Button
 ## One goal on the sharp layer: a button drawn by the theme with a
-## dot (a tick once achieved), the goal's sentence and, under it, a thin bar with the count at its
-## right; a goal with no bar shows its count (a price) at the sentence's right, and a goal the
-## player can act on now a small [code]>[/code] at the row's right edge. A left click emits
-## [signal Button.pressed]; a finished goal is disabled, so it is neither lit nor clicked, and it
-## flashes then shows its tick in green.
+## dot (a tick once achieved), the goal's sentence and, under it, a bar with the count at its
+## right: a gold tube for a goal of reaching, the thin bone line for one of learning. A goal with
+## no bar shows its count (a price, in gold) at the sentence's right, and a goal the player can
+## act on now a small gold [code]>[/code] at the row's right edge, which blinks. A left click
+## emits [signal Button.pressed]; a finished goal is disabled, so it is neither lit nor clicked,
+## and it flashes then shows its tick and its sentence in gold.
 
 ## A line of text's height, the bar's height and the gap under the sentence, in UI pixels.
 const LINE: float = UiText.LINE_HEIGHT
@@ -17,13 +18,10 @@ const TEXT_X: float = 16.0
 const DETAIL_GAP: float = 6.0
 ## The bar's least width.
 const MIN_BAR: float = 90.0
-## The bar's colours for each kind of goal: XP and levels in cyan, depth in yellow.
-const BAR_COLOURS: Dictionary[Goals.Kind, Array] = {
-	Goals.Kind.GUARDIAN: [&"cyan", &"blue"],
-	Goals.Kind.DEPTH: [&"yellow", &"amber"],
-	Goals.Kind.MICROSKILL: [&"cyan", &"blue"],
-}
-## A tick in 9x7 pixels, drawn in code: [code]#[/code] is green.
+## The goals of learning (levels and experience): their bar is the thin line. Every other bar
+## is a tube.
+const LEARNING: Array[Goals.Kind] = [Goals.Kind.GUARDIAN, Goals.Kind.MICROSKILL]
+## A tick in 9x7 pixels, drawn in code: [code]#[/code] is gold.
 const TICK: Array[String] = [
 	"........#",
 	".......##",
@@ -33,7 +31,7 @@ const TICK: Array[String] = [
 	"..###....",
 	"...#.....",
 ]
-## The [code]>[/code] in 4x7 pixels, drawn in code: [code]#[/code] is yellow.
+## The [code]>[/code] in 4x7 pixels, drawn in code: [code]#[/code] is gold.
 const ARROW: Array[String] = ["#...", "##..", ".##.", "..##", ".##.", "##..", "#..."]
 ## UI pixels the arrow takes at the row's right, with the gap before it.
 const ARROW_ROOM: float = 10.0
@@ -41,6 +39,8 @@ const ARROW_ROOM: float = 10.0
 var sentence_label: Label
 ## What the last drawing put where, by kind, in this control's own pixels (for tests).
 var drawn: Dictionary[StringName, Array] = {}
+## The colour the last drawing gave each kind (for tests).
+var drawn_colours: Dictionary[StringName, Color] = {}
 var detail_label: Label
 
 var _goal: Goals.Goal
@@ -54,11 +54,11 @@ func _init() -> void:
 	focus_mode = Control.FOCUS_NONE
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	clip_contents = true
-	sentence_label = UiText.label("", &"white")
+	sentence_label = UiText.label("", UiColours.BONE)
 	sentence_label.name = "Sentence"
 	sentence_label.position = Vector2(TEXT_X, PAD - 2.0)
 	add_child(sentence_label)
-	detail_label = UiText.label("", &"steel")
+	detail_label = UiText.label("", UiColours.SOFT)
 	detail_label.name = "Detail"
 	add_child(detail_label)
 
@@ -107,11 +107,11 @@ func show_goal(goal: Goals.Goal, width: float, detail_column: float) -> void:
 	mouse_default_cursor_shape = (
 		Control.CURSOR_ARROW if finished else Control.CURSOR_POINTING_HAND
 	)
-	# White over the flash's bright fill, then green with the tick.
-	var green: bool = finished and goal.flash <= Goals.FLASH_SECONDS / 2.0
-	_show(sentence_label, goal.sentence, &"green" if green else &"white")
+	# Bone through the flash's bright half, then gold with the tick.
+	var met: bool = finished and goal.flash <= Goals.FLASH_SECONDS / 2.0
+	_show(sentence_label, goal.sentence, UiColours.GOLD if met else UiColours.BONE)
 	var price: bool = is_gold(goal)
-	_show(detail_label, goal.detail, &"yellow" if price else &"steel")
+	_show(detail_label, goal.detail, UiColours.GOLD if price else UiColours.SOFT)
 	var right: float = width - PAD
 	_arrow = Rect2()
 	if price:
@@ -151,59 +151,75 @@ func bar_rect() -> Rect2:
 	return _bar
 
 
+## True while the row's [code]>[/code] blinks: a goal to act on, not yet met.
+func blinks() -> bool:
+	return _arrow.has_area()
+
+
+## True while the row's bar is a tube with something in it: its bands slide.
+func slides() -> bool:
+	return _bar.has_area() and _goal.progress > 0.0 and not _is_line()
+
+
 func _draw() -> void:
-	drawn = {}
+	drawn.clear()
+	drawn_colours.clear()
 	if _goal == null:
 		return
 	if _goal.flash > 0.0:
 		var bright: bool = _goal.flash > Goals.FLASH_SECONDS / 2.0
-		var fill: Color = Palette.color(&"forest" if bright else &"dusk")
-		var edge: Color = Palette.color(&"green" if bright else &"slate")
-		draw_rect(Rect2(Vector2.ZERO, size), edge)
-		draw_rect(Rect2(Vector2.ONE, size - Vector2(2, 2)), fill)
+		draw_rect(
+			Rect2(Vector2.ZERO, size),
+			UiColours.colour(UiColours.GOLD if bright else UiColours.FAINT)
+		)
+		draw_rect(Rect2(Vector2.ONE, size - Vector2(2, 2)), UiColours.colour(UiColours.MID))
 	if _arrow.has_area():
-		_draw_pixels(ARROW, _arrow.position, Palette.color(&"yellow"))
+		_draw_pixels(ARROW, _arrow.position, FramePiece.blinking(UiColours.GOLD), &"arrow")
 	var dot_y: float = PAD + 1.0
 	if _goal.celebrate > 0.0:
-		_draw_pixels(TICK, Vector2(4, dot_y), Palette.color(&"green"), &"tick")
+		_draw_pixels(TICK, Vector2(4, dot_y), UiColours.colour(UiColours.GOLD), &"tick")
 	else:
-		draw_rect(Rect2(6, dot_y + 2.0, 5, 5), Palette.color(&"steel"))
-		draw_rect(Rect2(6, dot_y + 2.0, 5, 1), Palette.color(&"silver"))
+		draw_rect(Rect2(6, dot_y + 2.0, 5, 5), UiColours.colour(UiColours.SOFT))
+		draw_rect(Rect2(6, dot_y + 2.0, 5, 1), UiColours.colour(UiColours.BONE))
 	if not _bar.has_area():
 		return
-	var colours: Array = BAR_COLOURS.get(_goal.kind, [&"yellow", &"amber"])
-	if _goal.celebrate > 0.0:
-		colours = [&"green", &"forest"]
-	var colour: StringName = colours[0]
-	var shade: StringName = colours[1]
-	_draw_bar(Palette.color(colour), Palette.color(shade))
+	var at: Rect2 = _bar
+	var colour: Color = UiColours.colour(UiColours.GOLD)
+	if _is_line():
+		var down: float = floorf((_bar.size.y - UiBar.THIN_HEIGHT) / 2.0)
+		at = Rect2(_bar.position.x, _bar.position.y + down, _bar.size.x, UiBar.THIN_HEIGHT)
+		colour = UiColours.colour(UiColours.BONE)
+	UiBar.draw_bar(self, at, _goal.progress, colour, colour, colour)
+	drawn[&"bar"] = [at]
+	drawn_colours[&"bar"] = colour
 
 
-## The goal's bar in [param colour] with its [param shade] on an ink track, noted in
-## [member drawn].
-func _draw_bar(colour: Color, shade: Color) -> void:
-	UiBar.draw_bar(self, _bar, _goal.progress, colour, shade, Palette.color(&"ink"))
-	drawn[&"bar"] = [_bar]
+## True for a goal of learning still being worked toward: its bar is the thin line. Once met
+## it is a gold tube like any other.
+func _is_line() -> bool:
+	return _goal.kind in LEARNING and _goal.celebrate <= 0.0
 
 
-## Draws [param pixels] ([code]#[/code] in [param colour]) at [param at], with an ink shadow a pixel
-## below; noted in [member drawn] as [param kind] unless that is empty.
+## Draws [param pixels] ([code]#[/code] in [param colour]) at [param at], with a shadow in the
+## panel's fill a pixel below; noted in [member drawn] as [param kind] unless that is empty.
 func _draw_pixels(
 	pixels: Array[String], at: Vector2, colour: Color, kind: StringName = &""
 ) -> void:
 	if kind != &"":
 		drawn[kind] = [Rect2(at, Vector2(pixels[0].length(), pixels.size() + 1))]
+		drawn_colours[kind] = colour
+	var shadow: Color = UiColours.colour(UiColours.FILL)
 	for y: int in pixels.size():
 		for x: int in pixels[y].length():
 			if pixels[y][x] == "#":
-				draw_rect(Rect2(at + Vector2(x, y + 1), Vector2.ONE), Palette.color(&"ink"))
+				draw_rect(Rect2(at + Vector2(x, y + 1), Vector2.ONE), shadow)
 	for y: int in pixels.size():
 		for x: int in pixels[y].length():
 			if pixels[y][x] == "#":
 				draw_rect(Rect2(at + Vector2(x, y), Vector2.ONE), colour)
 
 
-## Shows [param words] on [param label], sized to them, in the palette colour [param colour].
+## Shows [param words] on [param label], sized to them, in the UI colour [param colour].
 static func _show(label: Label, words: String, colour: StringName) -> void:
 	WindowText.set_text(label, words)
 	WindowText.set_colour(label, colour)

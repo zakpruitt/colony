@@ -4,10 +4,11 @@ extends FramePiece
 ## name as a button (a click opens the area map; [member area_mark] counts the areas
 ## opened since the map was last opened), the stage in large digits, the target with its
 ## [code]-[/code] and [code]+[/code] buttons, and the Auto switch. Under it, the line saying what
-## the party is doing and why ([method Hud.status_text], in the state's colour), and at the right
-## the safe stage ([code]Safe 3[/code]): kept off the top row so the panel leaves the boss bar room
-## at 960x540. The texts are the HUD's; this only draws them, and the HUD connects the buttons.
-## A new safe stage steps [code]Safe N[/code] up in yellow ([method step_safe], run on by
+## the party is doing and why ([method Hud.status_text], quiet whatever it is: the words say
+## the state), and at the right the safe stage ([code]Safe 3[/code]): kept off the top row so
+## the panel leaves the boss bar room at 960x540. The texts are the HUD's; this only
+## draws them, and the HUD connects the buttons.
+## A new safe stage steps [code]Safe N[/code] up in gold ([method step_safe], run on by
 ## [method run_step]; [Milestones] calls both).
 
 ## The panel's height; its rows' tops; the space inside its edge and between neighbours.
@@ -57,24 +58,25 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	area_button = UiButton.new("")
 	area_button.name = "AreaButton"
+	WindowText.set_colour(area_button, UiColours.SOFT)
 	add_child(area_button)
 	area_mark = UiBadge.new()
 	area_mark.name = "AreaMark"
 	add_child(area_mark)
-	stage_label = UiText.label("1", &"white", true)
+	stage_label = UiText.label("1", UiColours.BONE, true)
 	stage_label.name = "StageNumber"
 	stage_label.add_theme_font_size_override(&"font_size", UiText.SIZE * STAGE_SCALE)
 	add_child(stage_label)
-	safe_label = UiText.label("", &"silver")
+	safe_label = UiText.label("", UiColours.SOFT)
 	safe_label.name = "Safe"
 	add_child(safe_label)
-	target_caption = UiText.label("Target", &"steel")
+	target_caption = UiText.label("Target", UiColours.SOFT)
 	target_caption.name = "TargetCaption"
 	add_child(target_caption)
 	minus_button = UiButton.new("-")
 	minus_button.name = "Minus"
 	add_child(minus_button)
-	target_label = UiText.label("", &"yellow", true)
+	target_label = UiText.label("", UiColours.BONE, true)
 	target_label.name = "Target"
 	add_child(target_label)
 	plus_button = UiButton.new("+")
@@ -83,7 +85,7 @@ func _init() -> void:
 	auto_button = UiButton.new("Auto off")
 	auto_button.name = "Auto"
 	add_child(auto_button)
-	status_label = UiText.label("", &"silver")
+	status_label = UiText.label("", UiColours.SOFT)
 	status_label.name = "Status"
 	add_child(status_label)
 
@@ -132,7 +134,7 @@ func show_place(
 	lay_out()
 
 
-## [code]Safe N[/code] steps up, in yellow, for [constant HeroFrameView.STEP_SECONDS].
+## [code]Safe N[/code] steps up, in gold, for [constant HeroFrameView.STEP_SECONDS].
 func step_safe() -> void:
 	safe_step = HeroFrameView.STEP_SECONDS
 	_show_step()
@@ -210,8 +212,8 @@ func lay_out() -> void:
 	size = Vector2(ceilf(x + PAD), HEIGHT)
 
 
-## The safe stage as its step has it now: yellow and raised while stepping, else silver in place.
+## The safe stage as its step has it now: gold and raised while stepping, else quiet in place.
 func _show_step() -> void:
-	var colour: StringName = &"yellow" if safe_step > 0.0 else &"silver"
+	var colour: StringName = UiColours.GOLD if safe_step > 0.0 else UiColours.SOFT
 	WindowText.set_colour(safe_label, colour)
 	lay_out()

@@ -59,6 +59,21 @@ func _number_colour(depth: int) -> Color:
 	return label.get_theme_color(&"font_color") if label != null else Color.TRANSPARENT
 
 
+## The stages whose number the list has drawn a tick before, once it has drawn.
+func _ticked() -> Array[int]:
+	var ladder: StageList = _ladder()
+	ladder.queue_redraw()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var found: Array[int] = []
+	var ticks: Array = ladder.drawn.get(&"tick", [])
+	for tick: Rect2 in ticks:
+		var depth: int = ladder.depth_at(tick.get_center())
+		if _number(depth) != null and not found.has(depth):
+			found.append(depth)
+	return found
+
+
 func _risk_colour(risk: DepthLadder.Risk) -> Color:
 	return UiColours.colour(DepthLadder.RISK_COLOURS[risk])
 
@@ -116,15 +131,11 @@ func _count(sentence: String) -> int:
 
 func test_r1_rungs_show_risk() -> void:
 	var ladder: StageList = _ladder()
-	var colours: Array[Color] = []
-	for risk: DepthLadder.Risk in [
-		DepthLadder.Risk.SAFE, DepthLadder.Risk.REACHABLE, DepthLadder.Risk.DANGEROUS
-	]:
-		var colour: Color = _risk_colour(risk)
-		assert_false(colours.has(colour), "each risk has its own colour")
-		colours.append(colour)
-		for mark: StringName in [&"white", &"yellow", &"green"]:
-			assert_ne(colour, Palette.color(mark), "%s is not the %s of a mark" % [risk, mark])
+	# No colour says a risk (spec 178): a safe stage is quiet, the others loud, and a
+	# dangerous one has its tick.
+	assert_eq(_risk_colour(DepthLadder.Risk.SAFE), UiColours.colour(&"soft"), "safe is quiet")
+	assert_eq(_risk_colour(DepthLadder.Risk.REACHABLE), UiColours.colour(&"bone"), "in reach")
+	assert_eq(_risk_colour(DepthLadder.Risk.DANGEROUS), UiColours.colour(&"soft"), "dangerous")
 
 	# [lowest level, safe depth, then each depth with the risk it shows]
 	var held: DepthLadder.Risk = DepthLadder.Risk.SAFE
@@ -146,6 +157,14 @@ func test_r1_rungs_show_risk() -> void:
 			var what: String = "level %d, safe %d, depth %d" % [lowest, safe, depth]
 			assert_eq(ladder.risk(depth), risk, "%s: %s" % [what, DepthLadder.Risk.keys()[risk]])
 			assert_eq(_number_colour(depth), _risk_colour(risk), "%s: its number's colour" % what)
+		# Danger is told by the tick: on each dangerous stage on show, and on no other.
+		var ticked: Array[int] = await _ticked()
+		for depth: int in expected:
+			var far_off: bool = expected[depth] == far
+			var what: String = "level %d, safe %d, depth %d" % [lowest, safe, depth]
+			assert_eq(ticked.has(depth), far_off, "%s: a tick only on a dangerous stage" % what)
+		for depth: int in ticked:
+			assert_eq(ladder.risk(depth), far, "stage %d has a tick: it is dangerous" % depth)
 
 	# The party's own rung and the target's are coloured by risk too.
 	_levels(1)

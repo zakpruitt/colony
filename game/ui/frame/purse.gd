@@ -4,6 +4,8 @@ extends FramePiece
 ## with its coin, then each resource the party holds with its icon and count, in
 ## [method Content.resource_ids] order; one it has none of is not shown. Counts are
 ## in the font's equal-width digits, shortened from 10,000 ([method UiFormat.short_count]).
+## Gold is gold; a resource's count is bone, its icon carrying the colour, and faint while it
+## still shows none.
 ##
 ## The gold count is the HUD's ([method Hud.shown_gold]), which counts each coin in as it lands. The
 ## resource counts tick up the same way: a drop's icons ([ResourceEffects]) count in
@@ -49,17 +51,18 @@ func _init(coin: Texture2D = null) -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP  # a click here goes no further (to the world)
 	speed_button = UiButton.new("1x")  # every speed is as wide: the digits are
 	speed_button.name = "SpeedButton"
+	WindowText.set_colour(speed_button, UiColours.SOFT)
 	add_child(speed_button)
 	coin_icon = _icon_rect("Coin", coin)
 	add_child(coin_icon)
-	gold_label = UiText.label("0", &"yellow", true)
+	gold_label = UiText.label("0", UiColours.GOLD, true)
 	gold_label.name = "Gold"
 	add_child(gold_label)
 	for id: StringName in Content.resource_ids():
 		var icon: TextureRect = _icon_rect("Icon_%s" % id, ResourceIcon.texture(id))
 		add_child(icon)
 		icons[id] = icon
-		var label: Label = UiText.label("", &"white", true)
+		var label: Label = UiText.label("", UiColours.BONE, true)
 		label.name = "Count_%s" % id
 		add_child(label)
 		labels[id] = label
@@ -192,6 +195,7 @@ func lay_out(height: float) -> float:
 			if labels[id].text != text:
 				labels[id].text = text
 				labels[id].reset_size()
+			WindowText.set_colour(labels[id], UiColours.FAINT if shown(id) <= 0 else UiColours.BONE)
 			entries.append([icons[id], labels[id]])
 	# Which row each entry goes on.
 	var rows: Array[int] = []
