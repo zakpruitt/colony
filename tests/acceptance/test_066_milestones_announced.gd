@@ -116,39 +116,23 @@ func _fx_text(main: Main, words: String) -> bool:
 	return false
 
 
-## Asserts [param picture] is [param monster]'s sprite as its sheet draws it at rest: every part
-## of frame 0, the later over the earlier, cut to what is drawn (worked out from the sheet).
+## Asserts [param picture] is [param monster]'s sprite as the world draws it standing still (its
+## [MonsterPortrait]: its posed parts and its script's pieces), cut to what is drawn.
 func _assert_whole_sprite(monster: StringName, picture: Texture2D) -> void:
-	var sheet: PixelSheet = PixelSheet.load_sheet("res://assets/sprites/monsters/%s.png" % monster)
-	var drawn: Dictionary[Vector2i, Color] = {}
-	var from: Vector2i = sheet.size
-	var to: Vector2i = Vector2i.ZERO
-	# The Bone Lord's sheet is its body alone: its hands are drawn by its script, not its picture.
-	var parts: int = 0 if monster == &"bone_lord" else 1
-	assert_gt(sheet.part_names.size(), parts, "%s: a sprite of its sheet's parts" % monster)
-	for part_name: String in MonsterFrames.shown(sheet.part_names, 0):
-		var part: Image = sheet.part(StringName(part_name)).get_image()
-		var own: int = 0
-		for y: int in part.get_height():
-			for x: int in part.get_width():
-				var pixel: Color = part.get_pixel(x, y)
-				if pixel.a > 0.5:
-					drawn[Vector2i(x, y)] = pixel
-					from = Vector2i(mini(from.x, x), mini(from.y, y))
-					to = Vector2i(maxi(to.x, x), maxi(to.y, y))
-					own += 1
-		assert_gt(own, 0, "%s: its %s has pixels" % [monster, part_name])
+	var whole: Image = MonsterPortrait.image(monster)
+	assert_not_null(whole, "%s: a portrait of its sheet's parts" % monster)
+	var used: Rect2i = whole.get_used_rect()
+	assert_gt(used.size.x * used.size.y, 0, "%s: its portrait has pixels" % monster)
 	var image: Image = picture.get_image()
-	var size := Vector2i(image.get_width(), image.get_height())
-	assert_eq(size, to - from + Vector2i.ONE, "%s: cut to what is drawn" % monster)
+	assert_eq(image.get_size(), used.size, "%s: cut to what is drawn" % monster)
 	var wrong: int = 0
-	for y: int in size.y:
-		for x: int in size.x:
-			var want: Color = drawn.get(Vector2i(x, y) + from, Color(0, 0, 0, 0))
+	for y: int in used.size.y:
+		for x: int in used.size.x:
+			var want: Color = whole.get_pixelv(used.position + Vector2i(x, y))
 			var got: Color = image.get_pixel(x, y)
 			if (want.a > 0.5) != (got.a > 0.5) or (want.a > 0.5 and not got.is_equal_approx(want)):
 				wrong += 1
-	assert_eq(wrong, 0, "%s: every part is drawn, pixel for pixel" % monster)
+	assert_eq(wrong, 0, "%s: every part and piece is drawn, pixel for pixel" % monster)
 
 
 ## Asserts the banner's picture is shown at a whole multiple of its own size, inside the banner.
