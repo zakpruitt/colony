@@ -67,7 +67,7 @@
 <h3>6. Abilities drawn in the new style (specs 143, 146, 147, 151, 153, 156, 158)</h3>
 <ul>
   <li>One drawer a class paints its abilities in the class's colours, with a look for every augment's later landing.</li>
-  <li>Done: Knight, Ranger, Rogue, Mage, Tinker, Cleric.</li>
+  <li>Done: all eight classes.</li>
 </ul>
 <h3>7. Fights read as Deepglow (specs 152, 155, 159)</h3>
 <ul>
@@ -75,19 +75,19 @@
   <li>A wind-up glows in the figure's own colour and a hit whitens only its lit pixels, so a dark figure is never washed out.</li>
   <li>A shield is a thin dome in the wearer's colour that wears from whole to dashed to dotted, and breaks into motes. The cyan box is gone.</li>
 </ul>
-<h2 id="in-flight-when-work-paused">In flight when work paused</h2>
-<table>
-  <tr><th>Spec</th><th>What</th><th>State</th></tr>
-  <tr><td>160</td><td>One landing book: the six drawers' copies of "whom did this ability's later hit reach" become one class; the Ranger and Rogue gain the fix the others have</td><td>Built (two commits) and pushed as branch <code>feat/160-one-landing-book</code>; no pull request yet and its tests not yet run to the end: the lane was cut off before reporting. Check it, open the pull request, review</td></tr>
-  <tr><td>161</td><td>The old monster rig goes: the four body plans are removed from the character sprite; a monster with no script fails the check</td><td>Pull request #161 open, CI green. Its review was cut off. Resume or rerun the review, then merge</td></tr>
-</table>
+<h3>8. Every class drawn, the world in Deepglow (specs 160 to 166, 169)</h3>
+<ul>
+  <li>One landing book tells every drawer whom a later landing reached; the old monster rig is gone.</li>
+  <li>The Bard and the Witch Doctor have their own drawers: no class uses the old ability looks.</li>
+  <li>Quest props, the side paths' gates, caches and doorway, and the caves' 22 ambience sheets, torches, eyes and rest camp are dark shapes in the area's light, with gold only where there is something to gain.</li>
+  <li>Statuses take Deepglow colours on lit pixels only, and the shield's dome follows its wearer.</li>
+</ul>
+<h2 id="paused">Paused</h2>
+<p>The run paused on 2026-12-06 after the specs in flight landed, for a new direction. Written but not started: 167 (the camp), 168 (loot and quest moments), 170 (monster scripts own their walk).</p>
 <h2 id="what-is-left-in-order">What is left, in order</h2>
 <ol>
-  <li><strong>Land 160 and 161.</strong></li>
-  <li><strong>The Bard's and the Witch Doctor's abilities, drawn.</strong> A lane each, built on the landing book. After them no class uses the old ability looks.</li>
-  <li><strong>Things in the caves.</strong> The world mock-up has designs for the quest props (chest, gate, rune seal, rubble, the hurt wanderer), the camp, and gold and resources ("props are pale like monsters; anything you can gain from carries gold"). Its sources are on this machine under <code>.shots/art_poc/world/</code>, not in git: the first step is to pull those sprites out into a spec folder, as was done for the monsters. The 22 ambience sheets (torch, mushroom, bones, ladder and so on) are still in the old palette and have no approved Deepglow design: Zak ruled on 2026-12-04 that the lanes design them in the Deepglow style themselves, and he will rework them after.</li>
-  <li><strong>Loot.</strong> A kill pays out in the monster's own light; coins and resources fly to the purse.</li>
-  <li><strong>Small fight leftovers.</strong> Damage numbers (left alone on purpose: their colours carry meaning, Zak's call); impact particles and crit sparks; the status marks' colours; the Ranger's beast and the Rogue's body not being moved by abilities; a stun freezing a monster's pieces in mid-air.</li>
+  <li><strong>The camp and loot.</strong> A rest shows the mock-up's tent and pennant; a kill pays out in the monster's own light; coins and resources fly to the purse.</li>
+  <li><strong>Small fight leftovers.</strong> Impact particles and crit sparks; the Ranger's beast and the Rogue's body not being moved by abilities; a stun freezing a monster's pieces in mid-air; monster scripts owning their walk.</li>
   <li><strong>The HUD and windows.</strong> The mock-up has the screen, hero frames, bars, buttons, a window, talent nodes and tooltips. Nothing of it is built. This is the largest piece left.</li>
   <li><strong>Portraits.</strong> Sheet-only pictures (the area map's thumbnails, the "Guardian slain" banner) show the Bone Lord without hands and the wraith without its lamp, since scripts draw those.</li>
   <li><strong>Removal.</strong> The master palette, the old spell kinds, <code>TinkerEffects</code>, <code>BardEffects</code>, <code>WitchDoctorEffects</code>, the plain later-effects look, and any old sheet.</li>

@@ -1,9 +1,9 @@
 # 163 — The Witch Doctor's abilities, drawn
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** M10
 - **Depends on:** 143, 160, 162
-- **Pull request:** —
+- **Pull request:** [#167](https://github.com/zakpruitt/colony/pull/167)
 
 ## Intent
 

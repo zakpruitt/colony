@@ -59,44 +59,41 @@ and finally deleting the old palette and the old effect code.
 - A shield is a thin dome in the wearer's colour that wears from whole to dashed to dotted, and
   breaks into motes. The cyan box is gone.
 
-## In flight when work paused (2026-12-05)
+### 8. Every class drawn, the world in Deepglow (specs 160 to 166, 169)
+- One landing book tells every drawer whom a later landing reached (160); the old monster rig is gone (161).
+- The Bard (162) and the Witch Doctor (163) have their own drawers: no class uses the old ability looks.
+- Quest props (164), the side paths' gates, caches and doorway (165) and the caves' 22 ambience sheets,
+  torches, eyes and rest camp (166) are dark shapes in the area's light, gold only where there is
+  something to gain.
+- Statuses take Deepglow colours on lit pixels only, and the shield's dome follows its wearer (169).
 
-Landed this run: 161 (the old monster rig, PR #161) and 160 (one landing book, PR #162). Specs 162 to
-170 are written and on `dev` (see the board).
+## Paused (2026-12-06)
 
-| Spec | What | State |
-|---|---|---|
-| 164 | Quest props in Deepglow | PR #163, CI green, lead looked at the crops (good); a reviewer was reading it. Merge when clean. Its lane left `docs/architecture.md`'s "tint" line for the lead |
-| 162 | The Bard's abilities drawn | Lane running (branch from c0bdeab); no PR seen yet |
-| 169 | Statuses in Deepglow, dome follows its wearer | Lane was told to retire `shown_fade()` (spec amended) and open its PR; check `gh pr list` and its worktree |
-| 163, 165 to 168, 170 | Witch Doctor, side paths, cave things, camp, loot, monster scripts | Written, not started. 163 after 162; 165 after 164; 166 after 165; 167 after 166; 170 not beside 169 (both edit `character_sprite.gd`) |
+Zak paused the run after the in-flight specs landed, for a new direction. Written and on `dev`, not
+started: 167 (the camp), 168 (loot and quest moments), 170 (monster scripts own their walk). Follow-ups
+the reviews named: the gate's worker stands over the wider gate's bars (`QuestProps.WORK_GAP`); the
+rubble and rune seal are shorter, so check they still close a ladder; `docs/style-bible.md` still
+describes the old doorway; `PropGlints._tones` is never cleared; drawers repeat the simulation's
+landing schedule (`last_landing`) and each other's helpers; `Ambience.set_camp_light` builds a tone
+every frame of a rest.
 
-Known: `test_133`'s `test_r7_nothing_is_set_while_it_runs` fails locally on `dev` (150 against 126
-material sets) though CI passes; not yet looked into.
+Known: `test_133`'s `test_r7_nothing_is_set_while_it_runs` fails alone on `dev` (150 against 126
+material sets) and passes in the full check and CI.
 
 ## What is left, in order
 
-1. **Land 160 and 161.**
-2. **The Bard's and the Witch Doctor's abilities, drawn.** A lane each, built on the landing book.
-   After them no class uses the old ability looks.
-3. **Things in the caves.** The world mock-up has designs for the quest props (chest, gate, rune
-   seal, rubble, the hurt wanderer), the camp, and gold and resources ("props are pale like
-   monsters; anything you can gain from carries gold"). Its sources are on this machine under
-   `.shots/art_poc/world/`, not in git: the first step is to pull those sprites out into a spec
-   folder, as was done for the monsters. The 22 ambience sheets (torch, mushroom, bones, ladder and
-   so on) have no approved Deepglow design: Zak ruled on 2026-12-04 that the lanes design them in the
-   Deepglow style themselves, and he will rework them after.
-4. **Loot.** A kill pays out in the monster's own light; coins and resources fly to the purse.
-5. **Small fight leftovers.** Damage numbers (left alone on purpose: their colours carry meaning,
-   Zak's call); impact particles and crit sparks; the status marks' colours; the Ranger's beast and
-   the Rogue's body not being moved by abilities; a stun freezing a monster's pieces in mid-air.
-6. **The HUD and windows.** The mock-up has the screen, hero frames, bars, buttons, a window, talent
+1. **The camp (167) and loot (168).** A rest shows the mock-up's tent and pennant; a kill pays out in
+   the monster's own light; coins and resources fly to the purse.
+2. **Small fight leftovers.** Impact particles and crit sparks; the Ranger's beast and the Rogue's body
+   not being moved by abilities; a stun freezing a monster's pieces in mid-air; monster scripts owning
+   their walk (170).
+3. **The HUD and windows.** The mock-up has the screen, hero frames, bars, buttons, a window, talent
    nodes and tooltips. Nothing of it is built. This is the largest piece left.
-7. **Portraits.** Sheet-only pictures (the area map's thumbnails, the "Guardian slain" banner) show
+4. **Portraits.** Sheet-only pictures (the area map's thumbnails, the "Guardian slain" banner) show
    the Bone Lord without hands and the wraith without its lamp, since scripts draw those.
-8. **Removal.** The master palette, the old spell kinds, `TinkerEffects`, `BardEffects`,
+5. **Removal.** The master palette, the old spell kinds, `TinkerEffects`, `BardEffects`,
    `WitchDoctorEffects`, the plain later-effects look, and any old sheet.
-9. **Zak playtests `dev`, then promotes it to `main`.**
+6. **Zak playtests `dev`, then promotes it to `main`.**
 
 ## Decisions the lead made that Zak has not confirmed
 
@@ -108,6 +105,8 @@ Look for these when you play. Each can be changed with a small spec.
   runes (the mock-up's seal has six); door, tripwire, the wanderer's other looks and the dressing are
   the lane's design.
 - **A monster's hop** is still read from a part named `head` until spec 170 lands.
+- **Side paths (165):** the gate, rubble and seal take the mock-up's sizes (34x44, 34x20, 30x32); the hidden crack, cache and doorway are the lane's design.
+- **Witch Doctor (163):** the doll and the skull's bone are dim violet (in the class colour they bloomed into a pale ghost); the curse mark flashes as a thin white X, then a violet cross.
 - **Cave things (166):** the lane designed all 22 ambience sheets in Deepglow, for Zak to rework
   (`assets/sprites/ambience/`): bedroll, bones, buried, campfire, chest, coins, column, crate,
   critters, crypt, crystal, eyes, mushroom, nest, puddle, roots, sparkle, stalactite, stalagmite,
