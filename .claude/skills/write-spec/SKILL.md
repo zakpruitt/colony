@@ -71,3 +71,7 @@ request so the reviewer reads the same spec the lane built.
 - **A spec whose code asks `World.catching_up()`** (anything that must stand still in a stall) must list
   `tests/acceptance/test_076_one_pool_for_effects.gd` in Paths: its `CLEARING` list names every function
   allowed to make that call. Specs 132 and 134 both stopped a lane on it.
+- **A spec that replaces or removes a member, private ones too,** must list every test that names it:
+  search `tests/` for the name before fixing Paths. Tests here read private members (`_struck_at` on
+  a monster's script), and a test that names a member that is gone does not compile, so `check`
+  fails for the whole suite. Spec 176 stopped a lane on five such tests.
