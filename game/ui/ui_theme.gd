@@ -191,6 +191,8 @@ class PanelBox:
 	extends StyleBox
 	## How far a corner mark runs along each side, in UI pixels.
 	const MARK: float = 4.0
+	## How many strokes the two marks are.
+	const MARKS: int = 4
 
 	var fill: Color
 	var edge: Color
@@ -210,13 +212,23 @@ class PanelBox:
 	## them: the top left's along the top and down the left, the bottom right's along the bottom
 	## and up the right.
 	func marks(rect: Rect2) -> Array[Rect2]:
+		var made: Array[Rect2] = []
+		for index: int in MARKS:
+			made.append(mark(rect, index))
+		return made
+
+	## Stroke [param index] of the marks on a panel at [param rect]: 0 and 1 are the top left's,
+	## 2 and 3 the bottom right's.
+	func mark(rect: Rect2, index: int) -> Rect2:
 		var far: Vector2 = rect.end
-		return [
-			Rect2(rect.position, Vector2(MARK, 1)),
-			Rect2(rect.position, Vector2(1, MARK)),
-			Rect2(far.x - MARK, far.y - 1, MARK, 1),
-			Rect2(far.x - 1, far.y - MARK, 1, MARK),
-		]
+		match index:
+			0:
+				return Rect2(rect.position, Vector2(MARK, 1))
+			1:
+				return Rect2(rect.position, Vector2(1, MARK))
+			2:
+				return Rect2(far.x - MARK, far.y - 1, MARK, 1)
+		return Rect2(far.x - 1, far.y - MARK, 1, MARK)
 
 	func _draw(to_canvas_item: RID, rect: Rect2) -> void:
 		RenderingServer.canvas_item_add_rect(to_canvas_item, rect, edge)
@@ -226,13 +238,6 @@ class PanelBox:
 			RenderingServer.canvas_item_add_rect(to_canvas_item, line, top)
 		if not marked or rect.size.x < 2.0 * MARK or rect.size.y < 2.0 * MARK:
 			return
-		var at: Vector2 = rect.position
-		var far: Vector2 = rect.end
-		RenderingServer.canvas_item_add_rect(to_canvas_item, Rect2(at, Vector2(MARK, 1)), lit)
-		RenderingServer.canvas_item_add_rect(to_canvas_item, Rect2(at, Vector2(1, MARK)), lit)
-		RenderingServer.canvas_item_add_rect(
-			to_canvas_item, Rect2(far.x - MARK, far.y - 1, MARK, 1), quiet
-		)
-		RenderingServer.canvas_item_add_rect(
-			to_canvas_item, Rect2(far.x - 1, far.y - MARK, 1, MARK), quiet
-		)
+		for index: int in MARKS:
+			var colour: Color = lit if index < 2 else quiet
+			RenderingServer.canvas_item_add_rect(to_canvas_item, mark(rect, index), colour)

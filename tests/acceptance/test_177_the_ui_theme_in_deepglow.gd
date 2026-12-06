@@ -408,6 +408,9 @@ func test_r6_a_bar_is_light_in_a_tube() -> void:
 	thin.thin = true
 	autofree(thin)
 	assert_eq(thin.custom_minimum_size.y, 3.0, "thin: 3 pixels")
+	thin.thin = false
+	assert_eq(thin.custom_minimum_size.y, 6.0, "no longer thin: the height it was made with")
+	thin.thin = true
 	assert_eq(thin.fill, &"bone", "a bar given no colour is bone")
 	# The clock: a step each 0.2 s, and a bar redraws only on a step, its fraction or its colour.
 	var before: int = UiBar.step()
@@ -420,6 +423,13 @@ func test_r6_a_bar_is_light_in_a_tube() -> void:
 	assert_eq(UiBar.step(), before, "a step lasts 0.2 s")
 	UiBar.tick(0.02)
 	assert_eq(UiBar.step(), (before + 1) % 8, "then the next")
+	# The game moves the clock: a frame of the UI layer is a tick.
+	var main: Main = _main(ROOM_SMALL)
+	UiBar.tick(0.05)
+	before = UiBar.step()
+	main.ui.advance(0.2)
+	assert_eq(UiBar.step(), (before + 1) % 8, "UiRoot.advance moves the shimmer on")
+	main.free()
 	var holder := VBoxContainer.new()
 	holder.size = Vector2(120, 80)
 	_themed(holder)

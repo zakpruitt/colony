@@ -25,9 +25,9 @@ const THIN_HEIGHT: float = 3.0
 static var _clock: float = 0.0
 ## The bars in the tree: each is asked to redraw when the shimmer steps.
 static var _live: Array[UiBar] = []
-## What [method draw_bar] paints, kept between calls.
-static var _rects: Array[Rect2] = []
-static var _colours: PackedColorArray = []
+## Given to [method _tube] when it paints on a canvas: never written, so never grown.
+static var _no_rects: Array[Rect2] = []
+static var _no_colours: PackedColorArray = []
 
 ## How much of the bar is filled, from 0 to 1.
 var fraction: float = 0.0:
@@ -50,14 +50,13 @@ var thin: bool = false:
 	set(value):
 		if thin != value:
 			thin = value
-			if thin:
-				custom_minimum_size.y = THIN_HEIGHT
+			custom_minimum_size.y = THIN_HEIGHT if thin else _height
 			queue_redraw()
 ## How many times the bar has been drawn. Tests read it.
 var draws: int = 0
 
-var _own_rects: Array[Rect2] = []
-var _own_colours: PackedColorArray = []
+## The height the bar was made with, which it has again when it is no longer thin.
+var _height: float = 6.0
 
 
 func _init(
@@ -67,6 +66,7 @@ func _init(
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fill = fill_colour
 	shade = shade_colour
+	_height = height
 	custom_minimum_size.y = height
 
 
@@ -101,20 +101,33 @@ static func strokes(
 	rects: Array[Rect2],
 	colours: PackedColorArray
 ) -> void:
+	_tube(null, rects, colours, rect, fraction_in, colour, step_in, thin_line)
+
+
+## The one working out of a bar's strokes: each is painted on [param canvas] as it is found, or,
+## with no canvas, appended to [param rects] and [param colours]. Painting keeps nothing, so a
+## bar drawn every frame builds no array.
+static func _tube(
+	canvas: CanvasItem,
+	rects: Array[Rect2],
+	colours: PackedColorArray,
+	rect: Rect2,
+	fraction_in: float,
+	colour: Color,
+	step_in: int,
+	thin_line: bool
+) -> void:
 	var inner: Rect2 = rect
 	if not thin_line:
-		rects.append(rect)
-		colours.append(UiColours.colour(UiColours.EDGE))
+		_put(canvas, rects, colours, rect, UiColours.colour(UiColours.EDGE))
 		inner = rect.grow(-1.0)
-	rects.append(inner)
-	colours.append(UiColours.colour(UiColours.MID))
+	_put(canvas, rects, colours, inner, UiColours.colour(UiColours.MID))
 	var filled: float = roundf(inner.size.x * clampf(fraction_in, 0.0, 1.0))
 	if fraction_in > 0.0:
 		filled = maxf(filled, 1.0)
 	if filled <= 0.0:
 		return
-	rects.append(Rect2(inner.position, Vector2(filled, inner.size.y)))
-	colours.append(colour)
+	_put(canvas, rects, colours, Rect2(inner.position, Vector2(filled, inner.size.y)), colour)
 	if thin_line:
 		return
 	var white: Color = UiColours.colour(UiColours.WHITE)
@@ -129,12 +142,22 @@ static func strokes(
 			var from: float = maxf(x, 0.0)
 			var to: float = minf(x + BAND_WIDE, filled)
 			if to > from:
-				rects.append(Rect2(inner.position.x + from, inner.position.y + row, to - from, 1.0))
-				colours.append(band)
+				var piece := Rect2(inner.position.x + from, inner.position.y + row, to - from, 1.0)
+				_put(canvas, rects, colours, piece, band)
 			x += BAND_EVERY
 	if filled < inner.size.x:
-		rects.append(Rect2(inner.position.x + filled - 1.0, inner.position.y, 1.0, inner.size.y))
-		colours.append(white)
+		var lead := Rect2(inner.position.x + filled - 1.0, inner.position.y, 1.0, inner.size.y)
+		_put(canvas, rects, colours, lead, white)
+
+
+static func _put(
+	canvas: CanvasItem, rects: Array[Rect2], colours: PackedColorArray, rect: Rect2, colour: Color
+) -> void:
+	if canvas != null:
+		canvas.draw_rect(rect, colour)
+		return
+	rects.append(rect)
+	colours.append(colour)
 
 
 ## Draws a bar on [param canvas], as the frame's pieces draw theirs: the same tube at
@@ -149,11 +172,8 @@ static func draw_bar(
 	_shade_color: Color,
 	_empty: Color
 ) -> void:
-	_rects.clear()
-	_colours.clear()
-	strokes(rect, fraction_in, color, step(), rect.size.y <= THIN_HEIGHT, _rects, _colours)
-	for i: int in _rects.size():
-		canvas.draw_rect(_rects[i], _colours[i])
+	var thin_line: bool = rect.size.y <= THIN_HEIGHT
+	_tube(canvas, _no_rects, _no_colours, rect, fraction_in, color, step(), thin_line)
 
 
 ## True while the bar's look changes with the shimmer's step: shown, filled and not thin.
@@ -171,9 +191,5 @@ func _exit_tree() -> void:
 
 func _draw() -> void:
 	draws += 1
-	_own_rects.clear()
-	_own_colours.clear()
 	var track := Rect2(Vector2.ZERO, size.floor())
-	strokes(track, fraction, UiColours.colour(fill), step(), thin, _own_rects, _own_colours)
-	for i: int in _own_rects.size():
-		draw_rect(_own_rects[i], _own_colours[i])
+	_tube(self, _no_rects, _no_colours, track, fraction, UiColours.colour(fill), step(), thin)
