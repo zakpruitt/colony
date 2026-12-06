@@ -141,6 +141,9 @@ incomplete, stop and report the question.
   `sim/`, `game/`, `tools/` or `data/`, comments included (most as a whole word, such as `bomb`; 139 when
   quoted or joined by an underscore), and 140 fails on the path system's names. Run
   `test --only=test_129`, `test_13` and `test_140` after naming new things.
+- **A window's word in a plain string is checked.** Spec 068's R2 test reads every `"..."` under `game/`
+  and fails on a window's name spelled otherwise, a path too (`"res://…/camp.png"` reads as "camp", not
+  "Camp"). A path or id is a name: write it as a `StringName` (`&"res://…/camp.png"`), which it skips.
 - **Lessons go back into the harness.** If you hit a trap a future lane would hit too, add it to the relevant
   skill or to this file, as its own commit.
 
@@ -181,6 +184,10 @@ return the simulation already standing there (`Simulation.new(SIMULATION_SEED, S
 `Arrival.from_save`, then `expedition._place(<distance>)`, a distance along the stage's course): a party
 moved after `super._ready()` is seen running to its new place. Such a script is for
 `dev.py shot` only: played with plain `godot` it is a played `Main`, which opens and writes the player's save.
+To shoot a moment of the view that lasts half a second (a camp setting up), do not lower
+`Engine.time_scale`: the simulation keeps its own clock and `shot`'s `--seconds` stretch with the scale, so
+the shots land somewhere else. Turn off `world`'s processing and call `world.sync(delta * 0.1)` yourself
+in the throwaway `Main`'s `_process`; time its stages by `Time.get_ticks_msec()`.
 Screenshots stay in `.shots/` (ignored by git). A whole shot shown by the Read tool hides small things and
 shifts colours (pale light pools looked like grey fog in it): before judging lighting or small props, crop a
 region with `art.decode_png` / `art.encode_png` in a scratch script and enlarge it 3x.
