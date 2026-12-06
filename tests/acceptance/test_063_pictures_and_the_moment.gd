@@ -81,9 +81,9 @@ func test_r2_the_slot() -> void:
 		frames[state] = large.frame_colour()
 		tints[state] = large.picture_rect.modulate
 		locks[state] = large.has_lock()
-	assert_eq(frames[UiIcon.State.OWNED], &"amber", "owned: a gold frame")
+	assert_eq(frames[UiIcon.State.OWNED], &"soft", "owned: a quiet frame")
 	assert_eq(tints[UiIcon.State.OWNED], Color.WHITE, "owned: full colour")
-	assert_eq(frames[UiIcon.State.READY], &"yellow", "ready: a yellow frame")
+	assert_eq(frames[UiIcon.State.READY], &"gold", "ready: a gold frame")
 	assert_eq(tints[UiIcon.State.READY], Color.WHITE, "ready: full colour")
 	var locked: Color = tints[UiIcon.State.LOCKED]
 	var closed: Color = tints[UiIcon.State.CLOSED]

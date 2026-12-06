@@ -82,9 +82,9 @@ func setup(simulation: Simulation, world: World, width: float) -> void:
 	_going = _grid("Going")
 	bench_heading = _heading("AtCamp", BENCH_WORDS, SECTION_GAP)
 	_bench = _grid("Bench")
-	empty_line = WindowText.label("Empty", EMPTY_WORDS, &"steel")
+	empty_line = WindowText.label("Empty", EMPTY_WORDS, UiColours.SOFT)
 	add_child(empty_line)
-	choosing_line = WindowText.label("Choosing", "", &"yellow")
+	choosing_line = WindowText.label("Choosing", "", UiColours.GOLD)
 	choosing_line.custom_minimum_size.y = UiText.LINE_HEIGHT  # kept, so the tab never jumps
 	add_child(choosing_line)
 	waiting_heading = _heading("Waiting", WAITING_WORDS, SECTION_GAP)
@@ -93,7 +93,7 @@ func setup(simulation: Simulation, world: World, width: float) -> void:
 	_waiting.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_waiting.add_theme_constant_override(&"separation", CARD_GAP)
 	add_child(_waiting)
-	hidden_line = WindowText.label("Hidden", "", &"steel")
+	hidden_line = WindowText.label("Hidden", "", UiColours.SOFT)
 	add_child(hidden_line)
 	if world != null:
 		world.sim_event.connect(_on_sim_event)
@@ -398,7 +398,7 @@ func _heading(heading_name: String, text: String, gap: int) -> Label:
 		space.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		space.custom_minimum_size.y = gap
 		add_child(space)
-	var made: Label = WindowText.label(heading_name, text, &"steel", true)
+	var made: Label = WindowText.label(heading_name, text, UiColours.SOFT, true)
 	add_child(made)
 	return made
 

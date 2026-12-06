@@ -65,10 +65,8 @@ func show_line(
 		label.reset_size()
 		_pick_out_name(text)
 	# A fresh line is bone, as all text is; the fade's colours are the journal's.
-	var shown: Color = UiColours.colour(colour)
-	var fresh: bool = shown == UiColours.colour(UiColours.WHITE)
-	fresh = fresh or shown == UiColours.colour(UiColours.BONE)
-	WindowText.set_colour(label, UiColours.BONE if fresh else colour)
+	var fresh: bool = colour == UiColours.BONE
+	WindowText.set_colour(label, colour)
 	name_label.visible = fresh and not name_label.text.is_empty()
 	var width: float = maxf(UiText.width(text) - UiText.SPACING, 0.0) + PAD.x * 2.0 + 1.0
 	size = Vector2(width, HEIGHT)

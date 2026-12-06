@@ -1,17 +1,22 @@
 class_name ShopRow
 extends PanelContainer
 ## One upgrade's card in the Shop window. At its left the upgrade's picture in a large [UiIcon] with
-## the rank as its count: ready (a pulsing yellow frame) when the party can pay, locked when it
-## cannot, owned in gold for good at the top rank. Beside it the number key and the name in bold
+## the rank as its count: ready (a gold frame that blinks) when the party can pay, locked when it
+## cannot, owned for good at the top rank. Beside it the number key and the name in bold
 ## with the rank in words at the end of the line ([code]3 / 20[/code]), under them the ranks as
 ## [ShopPips] across the whole text column, and one buy button with the whole price: the gold, and
 ## from the rank that also costs the upgrade's resource that price with the resource's icon; at the
 ## top rank it reads [code]Max[/code]. Under those, what the upgrade gives now and what the next
-## rank gives, side by side with an arrow, the gain in green
+## rank gives, side by side with an arrow, the gain louder than what it gives now
 ## ([code]Damage and healing  +15%  >  +20%[/code]; at the top rank the total with
 ## [code]Mastered[/code]); and across the card's foot,
 ## while the party cannot pay, what is missing in words ([code]Needs 12 more clay, from The
 ## Claypits[/code]).
+##
+## No colour on the card says a state (docs/style-bible.md, "The UI in Deepglow"): the card under
+## the mouse is [code]mid[/code] with an [code]edge[/code] border; the buy button is lit gold
+## while the party can pay and off, its border dashed, while it cannot, with a dashed line under
+## each part of the price the party is short of ([member short_marks]).
 ##
 ## [method refresh] reads everything from the simulation every frame the shop is open, and words
 ## and colours the card only when what it shows has changed; while the shop is closed only its
@@ -30,6 +35,10 @@ const NUMBERS_GAP: int = 6
 const PAD: int = 3
 ## The words after the total at the top rank.
 const MASTERED: String = "Mastered"
+## The dashed line under a part of the price the party is short of: how far under the text's
+## baseline it runs, and the length of each dash and of each gap.
+const SHORT_DROP: float = 2.0
+const SHORT_DASH: float = 2.0
 
 ## The upgrade this card shows.
 var id: StringName
@@ -52,8 +61,17 @@ var next_label: Label
 var needs_label: Label
 ## Buys the next rank: its text is the whole price, its icon the resource's from that rank on.
 var buy_button: UiButton
+## The lines the last draw of the buy button put under the parts of its price the party is short
+## of, each from its first dash to its last, in the button's pixels: none while it can pay.
+var short_marks: Array[Rect2] = []
 
 var _affordable: bool = false
+## True while the mouse is on the card or on anything in it.
+var _under_mouse: bool = false
+## How much gold and how much of the resource the next rank's price is beyond the party.
+var _short_gold: int = 0
+var _short_resource: int = 0
+var _boxes: Array[StyleBox] = []
 ## The numbers stepping: the rank they step from, and the seconds of the step left.
 var _step_from: int = 0
 var _step: float = 0.0
@@ -66,9 +84,13 @@ func _init(upgrade_id: StringName, index: int) -> void:
 	id = upgrade_id
 	name = "Row%d" % (index + 1)
 	mouse_filter = Control.MOUSE_FILTER_PASS
+	# At rest no box, under the mouse a lit one; the space inside is the same in both.
 	var empty := StyleBoxEmpty.new()
 	empty.set_content_margin_all(PAD)
+	_boxes = [empty, UiTheme.box(UiColours.MID, UiColours.EDGE, PAD - 1, PAD - 1)]
 	add_theme_stylebox_override(&"panel", empty)
+	mouse_entered.connect(show_under_mouse.bind(true))
+	mouse_exited.connect(_on_mouse_left)
 	var def: UpgradeDef = Content.upgrade(upgrade_id)
 	var whole := _box(self, true, 0)
 	var top := _box(whole, false, GAP)
@@ -85,10 +107,10 @@ func _init(upgrade_id: StringName, index: int) -> void:
 	# The name line ends with the rank in words at the column's right edge, so the pips under it
 	# have the whole column.
 	var head := _box(text, false, 4)
-	key_label = _line(head, "Key", str(index + 1), &"slate", true)
-	name_label = _line(head, "Name", def.display_name, &"white", true)
+	key_label = _line(head, "Key", str(index + 1), UiColours.FAINT, true)
+	name_label = _line(head, "Name", def.display_name, UiColours.BONE, true)
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rank_label = _line(head, "Rank", "", &"steel")
+	rank_label = _line(head, "Rank", "", UiColours.SOFT)
 	rank_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var rank := _box(text, false, 0)
 	rank.custom_minimum_size.y = UiText.LINE_HEIGHT
@@ -102,16 +124,17 @@ func _init(upgrade_id: StringName, index: int) -> void:
 	holder.custom_minimum_size.x = button_width()
 	buy_button = UiButton.new("")
 	buy_button.name = "Buy"
-	buy_button.toggle_mode = false
 	buy_button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	buy_button.draw.connect(_draw_shortfall)
+	buy_button.mouse_exited.connect(_on_mouse_left)
 	buy_button.size_flags_horizontal = Control.SIZE_SHRINK_END
 	holder.add_child(buy_button)
 	var numbers := _box(right, false, NUMBERS_GAP)
-	gives_label = _line(numbers, "Gives", def.gives, &"silver")
-	now_label = _line(numbers, "Now", "", &"white", true)
-	arrow_label = _line(numbers, "Arrow", ">", &"slate")
-	next_label = _line(numbers, "Next", "", &"green", true)
-	needs_label = _line(whole, "Needs", "", &"orange")
+	gives_label = _line(numbers, "Gives", def.gives, UiColours.SOFT)
+	now_label = _line(numbers, "Now", "", UiColours.SOFT, true)
+	arrow_label = _line(numbers, "Arrow", ">", UiColours.FAINT)
+	next_label = _line(numbers, "Next", "", UiColours.BONE, true)
+	needs_label = _line(whole, "Needs", "", UiColours.SOFT)
 	needs_label.custom_minimum_size.y = UiText.LINE_HEIGHT  # kept, so the card never jumps
 
 
@@ -235,10 +258,76 @@ func refresh(upgrades: Upgrades, party: Party, delta: float) -> void:
 		buy_button.text = text
 	buy_button.icon = ResourceIcon.texture(def.resource) if not maxed and needed > 0 else null
 	buy_button.disabled = maxed or not _affordable
-	var short_gold: int = maxi(price - party.gold, 0) if not maxed else 0
-	var short_resource: int = maxi(needed - party.resource(def.resource), 0) if not maxed else 0
-	needs_label.text = needs_for(def, short_gold, short_resource)
-	WindowText.set_colour(rank_label, &"yellow" if flash() > 0.0 else &"steel")
+	buy_button.lit = _affordable and not maxed
+	_short_gold = maxi(price - party.gold, 0) if not maxed else 0
+	_short_resource = maxi(needed - party.resource(def.resource), 0) if not maxed else 0
+	needs_label.text = needs_for(def, _short_gold, _short_resource)
+	buy_button.queue_redraw()
+	var flashing: bool = flash() > 0.0
+	WindowText.set_colour(rank_label, UiColours.GOLD if flashing else UiColours.SOFT)
+
+
+## Lights the card as the one under the mouse, or lets it rest.
+func show_under_mouse(under: bool) -> void:
+	if under == _under_mouse:
+		return
+	_under_mouse = under
+	add_theme_stylebox_override(&"panel", _boxes[1 if under else 0])
+
+
+## True while the card is lit as the one under the mouse.
+func is_under_mouse() -> bool:
+	return _under_mouse
+
+
+## The mouse left the card or its button: it rests unless the mouse is still on it (the button
+## takes the mouse from the card, and gives it back).
+func _on_mouse_left() -> void:
+	show_under_mouse(Rect2(Vector2.ZERO, size).has_point(get_local_mouse_position()))
+
+
+## Where the buy button's text starts, in its pixels: centred in what its box and its icon
+## leave, as the button draws it.
+func _price_left() -> float:
+	var box: StyleBox = buy_button.get_theme_stylebox(&"disabled")
+	var room: float = buy_button.size.x - box.get_margin(SIDE_LEFT) - box.get_margin(SIDE_RIGHT)
+	if buy_button.icon != null:
+		room -= buy_button.icon.get_width() + buy_button.get_theme_constant(&"h_separation")
+	var wide: float = UiText.width(buy_button.text, true) - UiText.SPACING
+	return box.get_margin(SIDE_LEFT) + maxf(floorf((room - wide) / 2.0), 0.0)
+
+
+## Draws, on the buy button, a dashed line under each part of the price the party is short of:
+## the gold, and the resource with its icon.
+func _draw_shortfall() -> void:
+	short_marks.clear()
+	if _short_gold <= 0 and _short_resource <= 0:
+		return
+	var text: String = buy_button.text
+	var left: float = _price_left()
+	var plus: int = text.find(" + ")
+	var gold_text: String = text if plus < 0 else text.left(plus)
+	var y: float = floorf((buy_button.size.y - UiText.LINE_HEIGHT) / 2.0) + UiText.ASCENT
+	y += SHORT_DROP
+	if _short_gold > 0:
+		_dashes(left, left + UiText.width(gold_text, true) - UiText.SPACING, y)
+	if _short_resource > 0 and plus >= 0:
+		var from: float = left + UiText.width(text.left(plus + 3), true)
+		var to: float = left + UiText.width(text, true) - UiText.SPACING
+		if buy_button.icon != null:
+			to += buy_button.get_theme_constant(&"h_separation") + buy_button.icon.get_width()
+		_dashes(from, to, y)
+
+
+## A dashed line on the buy button from [param from] to [param to] at [param y], in
+## [code]faint[/code]; noted in [member short_marks].
+func _dashes(from: float, to: float, y: float) -> void:
+	var colour: Color = UiColours.colour(UiColours.FAINT)
+	var x: float = from
+	while x < to:
+		buy_button.draw_rect(Rect2(x, y, minf(SHORT_DASH, to - x), 1.0), colour)
+		x += SHORT_DASH * 2.0
+	short_marks.append(Rect2(from, y, to - from, 1.0))
 
 
 ## Runs the card's pulse, its pip's flash and its stepping numbers on by [param delta] seconds,
@@ -293,7 +382,7 @@ func card(simulation: Simulation) -> UiTip.Card:
 	made.kind = "Camp upgrade, rank %d of %d" % [simulation.upgrades.rank(id), def.max_rank]
 	made.body = tip_text(simulation)
 	made.stand = sentence(def)
-	made.stand_colour = &"green"
+	made.stand_colour = UiColours.BONE
 	return made
 
 
@@ -333,22 +422,22 @@ func tip_text(simulation: Simulation) -> String:
 
 
 ## Shows what the upgrade gives now and at the next rank; while stepping, the numbers count from
-## [member _step_from]'s toward [param rank]'s, the total in yellow.
+## [member _step_from]'s toward [param rank]'s, the total in gold.
 func _show_numbers(def: UpgradeDef, rank: int) -> void:
 	var shown: float = float(rank)
 	if _step > 0.0 and _step_from < rank:
 		shown = lerpf(float(_step_from), float(rank), 1.0 - _step / STEP_SECONDS)
 	var now: String = "+%d%%" % roundi(shown * def.per_rank * 100.0)
 	now_label.text = now
-	WindowText.set_colour(now_label, &"yellow" if _step > 0.0 else &"white")
+	WindowText.set_colour(now_label, UiColours.GOLD if _step > 0.0 else UiColours.SOFT)
 	var top: bool = rank >= def.max_rank
 	arrow_label.visible = not top
 	if top:
 		next_label.text = MASTERED
-		WindowText.set_colour(next_label, &"yellow")
+		WindowText.set_colour(next_label, UiColours.GOLD)
 		return
 	next_label.text = "+%d%%" % roundi((shown + 1.0) * def.per_rank * 100.0)
-	WindowText.set_colour(next_label, &"green")
+	WindowText.set_colour(next_label, UiColours.BONE)
 
 
 ## A box container in [param parent]: a column ([param column]) or a row, its children

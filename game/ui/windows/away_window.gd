@@ -2,9 +2,10 @@ class_name AwayWindow
 extends UiWindow
 ## The report after time away: a window that opens by itself in
 ## the middle of the room, in front of every other, telling [AwayStory]'s rows as a short list with
-## the values right-aligned, over a button that closes it. [kbd]Esc[/kbd] closes it as it closes
-## any front window; it also goes by itself after [constant SHOW_SECONDS], but never while the
-## mouse is on it. It is not one of the windows kept in the settings and has no button on the bar.
+## the values right-aligned (a hero's name in its class's colour), over a button that closes
+## it. [kbd]Esc[/kbd] closes it as it closes any front window; it also goes by itself after
+## [constant SHOW_SECONDS], but never while the mouse is on it. It is
+## not one of the windows kept in the settings and has no button on the bar.
 
 ## The window's id.
 const ID: StringName = &"away"
@@ -43,6 +44,7 @@ func _init(report: AwayReport, party: Party) -> void:
 		var label: Label = UiText.label(row.label, row.colour)
 		grid.add_child(label)
 		labels.append(label)
+		_name_hero(label, row)
 		var value: Label = UiText.label(row.value, row.colour, true)
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -67,6 +69,22 @@ func _input(event: InputEvent) -> void:
 	var motion: InputEventMouseMotion = event as InputEventMouseMotion
 	if motion != null:
 		_mouse = motion.position
+
+
+## Shows the hero [param row] names in its class's colour: the whole label when the label is
+## the name, else the name alone, over the label's own letters.
+func _name_hero(label: Label, row: AwayStory.Row) -> void:
+	if row.label_colour == row.colour:
+		return
+	var found: Array = ClassTint.named_in(row.label)
+	if found.is_empty() or found[1] == row.label:
+		WindowText.set_colour(label, row.label_colour)
+		return
+	var at: int = found[0]
+	var named: String = found[1]
+	var over: Label = WindowText.label("HeroName", named, row.label_colour)
+	over.position = Vector2(UiText.width(row.label.left(at)), 0.0)
+	label.add_child(over)
 
 
 ## Counts down the time left while the mouse is off the report; closes it when it runs out.

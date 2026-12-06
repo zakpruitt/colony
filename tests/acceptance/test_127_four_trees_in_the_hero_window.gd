@@ -120,7 +120,7 @@ func test_r1_four_columns_with_their_heads() -> void:
 	assert_eq(heads.size(), 4, "four heads")
 	var columns: Array[Rect2] = tab.columns()
 	assert_eq(columns.size(), 4, "four columns")
-	var colour: StringName = TallyWindow.CLASS_BARS[&"mage"][0]
+	var colour: StringName = ClassTint.of_class(&"mage")
 	for i: int in heads.size():
 		var head: AbilityNode = heads[i]
 		var ability: AbilityDef = Content.ability(FOUR[i])
@@ -255,7 +255,7 @@ func test_r3_each_node_shows_its_state() -> void:
 		assert_false(shown.is_pulsing(), "level 1: %s does not pulse" % id)
 		if opened.has(id):
 			assert_eq(shown.state(), AbilityNode.State.OPEN_NO_POINT, "%s: open, no point" % id)
-			assert_eq(shown.frame_colour(), &"yellow", "%s: a bright frame, still" % id)
+			assert_eq(shown.frame_colour(), &"bone", "%s: a bright frame, still" % id)
 			assert_false(shown.has_lock() or shown.has_tick(), "%s: no tick, no lock" % id)
 		else:
 			assert_eq(shown.state(), AbilityNode.State.CLOSED, "%s: closed" % id)

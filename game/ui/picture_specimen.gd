@@ -60,11 +60,11 @@ func lay_out() -> void:
 	_sheet.size = room
 	ui.frame.add_child(_sheet)
 	var back := ColorRect.new()
-	back.color = Palette.color(&"dusk")
+	back.color = UiColours.colour(UiColours.MID)
 	back.size = room
 	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sheet.add_child(back)
-	var title: Label = WindowText.label("Title", "Pictures (spec 063)", &"yellow", true)
+	var title: Label = WindowText.label("Title", "Pictures (spec 063)", UiColours.GOLD, true)
 	title.position = Vector2(MARGIN, MARGIN / 2.0)
 	_sheet.add_child(title)
 	var at := Vector2(MARGIN, title.position.y + UiText.LINE_HEIGHT + ROW_GAP)
@@ -89,7 +89,7 @@ func lay_out() -> void:
 	_sample = UiIcon.new(&"comet_fall")
 	_sample.position = Vector2(left + 20.0, top + 24.0)
 	_sheet.add_child(_sample)
-	var caption: Label = WindowText.label("Caption", "A burst, then a banner", &"steel")
+	var caption: Label = WindowText.label("Caption", "A burst, then a banner", UiColours.SOFT)
 	caption.position = Vector2(left, top)
 	_sheet.add_child(caption)
 	moment = UiMoment.new()
@@ -233,7 +233,7 @@ func _cell(id: StringName) -> Control:
 		right = maxf(right, small.position.x + small.size.x + 2.0)
 	var x: float = right
 	_icons[id] = shown
-	var label: Label = WindowText.label("Name", _display_name(id), &"silver")
+	var label: Label = WindowText.label("Name", _display_name(id), UiColours.BONE)
 	label.position = Vector2(0, large.size.y + 1.0)
 	cell.add_child(label)
 	_names[id] = label

@@ -166,6 +166,13 @@ func test_r4_an_idle_screen_sets_nothing() -> void:
 			var drawn: int = _draws.get(path, 0)
 			assert_lte(drawn, steps, "%s: a frame draws once a step" % room)
 			_draws.erase(path)
+		# So does an open hero window's body, for its health bar (spec 179).
+		for hero: Hero in main.simulation.party.heroes:
+			var shown: HeroWindow = main.hud.hero_windows.window_of(hero.id)
+			for path: String in _draws.keys():
+				if path.begins_with(str(shown.get_path()) + "/") and path.ends_with("/Body/Body"):
+					assert_lte(_draws[path], steps, "%s: a window's bars once a step" % room)
+					_draws.erase(path)
 		assert_eq(_draws.keys(), [], "%s: nothing redrawn" % room)
 		_draws.clear()
 		main.free()
@@ -392,10 +399,10 @@ func test_r7_every_colour_is_todays() -> void:
 			_assert_colour(row.detail_label, price, "%s: goal %d's count" % [what, i])
 		var card: ShopRow = hud.shop.rows[0]
 		_assert_colour(card.rank_label, &"steel", "%s: a card's rank" % what)
-		_assert_colour(card.now_label, &"white", "%s: what it gives" % what)
+		_assert_colour(card.now_label, &"soft", "%s: what it gives" % what)
 		_assert_colour(card.next_label, &"green", "%s: what it will" % what)
 		var risk: StringName = DepthLadder.RISK_COLOURS[hud.area_map.risk(Content.area_ids()[0], 1)]
-		_assert_colour(hud.area_map.stage_label, risk, "%s: the map's stage" % what)
+		_assert_colour(hud.area_map.stage_label, &"bone", "%s: the map's stage" % what)
 		_assert_colour(hud.area_map.risk_label, risk, "%s: the map's risk" % what)
 		var stats: HeroWindow = hud.hero_windows.window_of(heroes[0].id)
 		assert_eq(stats.line_colour(&"activity"), UiColours.colour(&"silver"), "%s: walking" % what)
@@ -410,7 +417,8 @@ func test_r7_every_colour_is_todays() -> void:
 		_advance_ui(main)
 		_assert_colour(hud.frames[0].level_label, &"bone", "%s: down" % what)
 		_assert_colour(hud.frames[0].name_label, &"faint", "%s: a name, down" % what)
-		assert_eq(stats.line_colour(&"activity"), UiColours.colour(&"red"), "%s: down" % what)
+		var down: Array[Color] = [UiColours.colour(&"bone"), UiColours.colour(&"faint")]
+		assert_true(stats.line_colour(&"activity") in down, "%s: down, blinking" % what)
 		_assert_colour(talents.points.points_label, &"yellow", "%s: a point" % what)
-		_assert_colour(skills.skills.cards[0].name_label, &"white", "%s: learned" % what)
+		_assert_colour(skills.skills.cards[0].name_label, &"bone", "%s: learned" % what)
 		main.free()

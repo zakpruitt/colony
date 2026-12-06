@@ -460,8 +460,8 @@ func test_r7_sheet_lists_microskills() -> void:
 		assert_false(text.contains(upcoming), "%s: no longer to come" % class_id)
 		row_label = _row(sheet, skill)
 		if row_label != null:
-			var white: Color = row_label.get_theme_color(&"font_color")
-			assert_eq(white, Palette.color(&"white"), "%s: white once learned" % skill)
+			var bone: Color = row_label.get_theme_color(&"font_color")
+			assert_eq(bone, UiColours.colour(&"bone"), "%s: bone once learned" % skill)
 	# Rogue at level 2: one of each, in the class's order.
 	_set_level(sim.party.hero(ROGUE), 2)
 	sheet = _open(ROGUE)

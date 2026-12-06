@@ -6,12 +6,13 @@ extends PanelContainer
 ## A hero's card ([method for_hero]) shows its picture (a click on it opens the hero's window),
 ## its title ([method HeroAbilitiesTab.title]), its level, [code]At Camp[/code] when it is benched,
 ## and a [code]Swap[/code] button with, beside it, [code]At the next Camp[/code] while a swap of it
-## waits. It is lit (a yellow edge) while it is the choice a swap starts from.
+## waits. Its title is its class's colour, and so is its border while it is in the party; it
+## is lit (a gold border) while it is the choice a swap starts from.
 ##
 ## A waiting class's card ([method for_recruit]) shows the class's picture and name, the artifact
 ## that was found (its picture and name), the level it would arrive at, its request in the hero's
-## words with the resource's icon, and a [code]Recruit[/code] button, off while the party is short
-## of the request.
+## words with the resource's icon, and a [code]Recruit[/code] button, lit gold while the party
+## can pay the request and off while it is short of it.
 
 ## A left click on the card itself, not on its picture or a button.
 signal pressed
@@ -55,12 +56,15 @@ var arrives_label: Label
 var request_label: Label
 var request_icon: TextureRect
 var recruit_button: UiButton
-## True while the card is the choice a swap starts from: drawn with a yellow edge.
+## True while the card is the choice a swap starts from: drawn with a gold border.
 var lit: bool = false:
 	set(value):
 		if lit != value:
 			lit = value
 			_restyle()
+
+## The name of the class's colour: the title's, and the border's of a hero in the party.
+var _tint: StringName = UiColours.BONE
 
 
 func _init() -> void:
@@ -75,19 +79,21 @@ static func for_hero(hero: Hero, at_camp: bool, width: float) -> RosterCard:
 	made.hero_id = hero.id
 	made.class_id = hero.class_id
 	made.benched = at_camp
+	made._tint = ClassTint.of(hero)
+	made._restyle()
 	made.custom_minimum_size.x = width
 	var words: VBoxContainer = made._start(hero.def())
-	made.title_label = _line(words, "Title", HeroAbilitiesTab.title(hero), &"white", true)
+	made.title_label = _line(words, "Title", HeroAbilitiesTab.title(hero), made._tint, true)
 	var second: HBoxContainer = _row(words, LINE_GAP)
-	made.level_label = _line(second, "Level", "Level %d" % hero.level, &"silver")
-	made.camp_label = _line(second, "AtCamp", CAMP_WORDS, &"tan")
+	made.level_label = _line(second, "Level", "Level %d" % hero.level, UiColours.BONE)
+	made.camp_label = _line(second, "AtCamp", CAMP_WORDS, UiColours.SOFT)
 	made.camp_label.visible = at_camp
 	var third: HBoxContainer = _row(words, LINE_GAP)
 	made.swap_button = WindowText.button("Swap", "Swap")
 	made.swap_button.toggle_mode = false
 	made.swap_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	third.add_child(made.swap_button)
-	made.mark_label = _line(third, "Mark", "", &"orange")
+	made.mark_label = _line(third, "Mark", "", UiColours.SOFT)
 	made.mark_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return made
 
@@ -98,25 +104,25 @@ static func for_recruit(waiting: StringName, width: float) -> RosterCard:
 	var made := RosterCard.new()
 	made.name = "Recruit_%s" % waiting
 	made.class_id = waiting
+	made._tint = ClassTint.of_look(def.look())
 	made.custom_minimum_size.x = width
 	var words: VBoxContainer = made._start(def)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var head: HBoxContainer = _row(words, LINE_GAP)
-	made.title_label = _line(head, "Title", def.display_name, &"white", true)
+	made.title_label = _line(head, "Title", def.display_name, made._tint, true)
 	made.artifact_picture = _picture_rect("Artifact", artifact_of(def), ARTIFACT_PICTURE)
 	made.artifact_picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(made.artifact_picture)
-	made.artifact_label = _line(head, "ArtifactName", def.artifact_name, &"amber")
-	made.arrives_label = _line(words, "Arrives", "", &"silver")
+	made.artifact_label = _line(head, "ArtifactName", def.artifact_name, UiColours.GOLD)
+	made.arrives_label = _line(words, "Arrives", "", UiColours.SOFT)
 	var asks: HBoxContainer = _row(words, 2)
-	made.request_label = _line(asks, "Request", request_text(def), &"tan")
+	made.request_label = _line(asks, "Request", request_text(def), UiColours.BONE)
 	made.request_icon = ResourceIcon.rect(def.recruit_resource)
 	made.request_icon.name = "RequestIcon"
 	made.request_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	made.request_icon.visible = def.recruit_resource != &"" and def.recruit_resource_count > 0
 	asks.add_child(made.request_icon)
 	made.recruit_button = WindowText.button("Recruit", "Recruit")
-	made.recruit_button.toggle_mode = false
 	made.recruit_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	(words.get_parent() as Control).add_child(made.recruit_button)
 	return made
@@ -174,6 +180,7 @@ func show_hero(hero: Hero, waiting: bool) -> void:
 func show_recruit(level: int, can_pay: bool) -> void:
 	WindowText.set_text(arrives_label, "Arrives at level %d" % level)
 	recruit_button.disabled = not can_pay
+	recruit_button.lit = can_pay
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -206,9 +213,19 @@ func _start(def: HeroClassDef) -> VBoxContainer:
 	return words
 
 
+## The name of the border's colour: gold for the choice a swap starts from, the class's for a
+## hero in the party, else a panel's.
+func edge_colour() -> StringName:
+	if lit:
+		return UiColours.GOLD
+	if hero_id >= 0 and not benched:
+		return _tint
+	return UiColours.EDGE
+
+
 func _restyle() -> void:
-	var edge: StringName = &"yellow" if lit else &"dusk"
-	add_theme_stylebox_override(&"panel", UiTheme.box(&"night", edge, PAD - 1, PAD - 1))
+	var box: StyleBoxFlat = UiTheme.box(UiColours.FILL, edge_colour(), PAD - 1, PAD - 1)
+	add_theme_stylebox_override(&"panel", box)
 
 
 static func _row(parent: Control, separation: int) -> HBoxContainer:

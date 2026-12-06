@@ -138,7 +138,7 @@ func setup(simulation: Simulation, world: World) -> void:
 	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	foot.add_theme_constant_override(&"separation", 2)
 	_upgrades.add_child(foot)
-	auto_buy_caption = UiText.label(AUTO_BUY_LINE, &"steel")
+	auto_buy_caption = UiText.label(AUTO_BUY_LINE, UiColours.SOFT)
 	auto_buy_caption.name = "AutoBuyCaption"
 	foot.add_child(auto_buy_caption)
 	if world != null:
@@ -155,10 +155,16 @@ func setup(simulation: Simulation, world: World) -> void:
 func add_tips(tips: UiTip) -> void:
 	tip = tips
 	for row: ShopRow in rows:
-		tip.attach_card(row, func() -> UiTip.Card: return row.card(_simulation))
+		tip.attach_card(row, _card_of.bind(row))
 	for i: int in tab_buttons.size():
 		tip.attach(tab_buttons[i], TAB_TIPS[i])
 	heroes.add_tips(tips)
+
+
+## [param row]'s card, its name [code]bone[/code] as an upgrade's is.
+func _card_of(row: ShopRow) -> UiTip.Card:
+	CardTint.show(tip, UiColours.BONE)
+	return row.card(_simulation)
 
 
 ## Brings every row up to date with the simulation while the shop is open, runs the flashes, and
@@ -314,10 +320,10 @@ func _show_page() -> void:
 		tab_buttons[i].lit = i == _page
 
 
-## A one-pixel line across the window, in dusk.
+## A one-pixel line across the window, as quiet as a bar's track.
 func _rule() -> ColorRect:
 	var line := ColorRect.new()
-	line.color = Palette.color(&"dusk")
+	line.color = UiColours.colour(UiColours.MID)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.custom_minimum_size.y = 1
 	return line

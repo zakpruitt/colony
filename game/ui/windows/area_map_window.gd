@@ -51,8 +51,15 @@ var choose_label: Label
 var news: AreaNews
 ## The tooltips of the cards and the foot, given by [method add_tips]; null until then.
 var tip: UiTip
+## The box a dangerous stage's tick was last drawn in after the risk's word, in the chooser's
+## pixels (no area while the stage is not dangerous), and the colour it was drawn in.
+var tick_drawn: Rect2 = Rect2()
+var tick_colour: Color = Color.TRANSPARENT
 
 var _simulation: Simulation
+## What the foot's tick last looked like (none, lit, dim) and the risk's words it stood after.
+var _tick_look: int = 0
+var _tick_text: String = ""
 ## The stage list whose target Go reads, and the journal a dangerous Go writes in; null for a
 ## window on its own.
 var _ladder: StageList
@@ -249,7 +256,7 @@ func _build_foot() -> void:
 	spacer.custom_minimum_size.y = FOOT_GAP - CARD_GAP
 	add_child(spacer)
 	var line := ColorRect.new()
-	line.color = Palette.color(&"dusk")
+	line.color = UiColours.colour(UiColours.MID)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.custom_minimum_size.y = 1
 	add_child(line)
@@ -259,23 +266,24 @@ func _build_foot() -> void:
 	first.add_theme_constant_override(&"separation", 4)
 	first.custom_minimum_size.y = UiTheme.BUTTON_HEIGHT
 	add_child(first)
-	choose_label = UiText.label(CHOOSE_HINT, &"steel")
+	choose_label = UiText.label(CHOOSE_HINT, UiColours.SOFT)
 	choose_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	choose_label.size_flags_vertical = Control.SIZE_FILL
 	first.add_child(choose_label)
 	_chooser = HBoxContainer.new()
 	_chooser.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_chooser.add_theme_constant_override(&"separation", 4)
+	_chooser.draw.connect(_draw_tick)
 	first.add_child(_chooser)
-	place_label = _foot_label("Place", &"white", true)
+	place_label = _foot_label("Place", UiColours.BONE, true)
 	minus_button = _foot_button("Minus", "-")
 	minus_button.pressed.connect(step_stage.bind(-1))
-	stage_label = _foot_label("Stage", &"cyan", true)
+	stage_label = _foot_label("Stage", UiColours.BONE, true)
 	stage_label.custom_minimum_size.x = UiText.width("000", true)
 	stage_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	plus_button = _foot_button("Plus", "+")
 	plus_button.pressed.connect(step_stage.bind(1))
-	risk_label = _foot_label("Risk", &"cyan")
+	risk_label = _foot_label("Risk", UiColours.SOFT)
 	var second := HBoxContainer.new()
 	second.name = "GoLine"
 	second.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -319,14 +327,14 @@ func _show_row(shown: AreaMapRow) -> void:
 	var e: Expedition = _simulation.expedition
 	var is_open_now: bool = _simulation.is_area_open(id)
 	var tag: String = ""
-	var tag_colour: StringName = &"green"
+	var tag_colour: StringName = UiColours.BONE
 	var journeying: bool = e.state == Expedition.State.JOURNEYING
 	if journeying and id == e.area:
 		var left: int = ceili(
 			float(maxi(e.travel.arrive_tick - _simulation.tick, 0)) / Simulation.TICKS_PER_SECOND
 		)
 		tag = AreaMapRow.ON_THE_WAY % left
-		tag_colour = &"tan"
+		tag_colour = UiColours.SOFT
 	elif not journeying and id == news.here:
 		tag = AreaMapRow.HERE
 	var level: String = "Stage 1 is level %d" % def.level_at(1)
@@ -352,16 +360,39 @@ func _show_foot() -> void:
 	go_button.visible = chosen_now
 	if not chosen_now:
 		return
-	var colour: StringName = DepthLadder.RISK_COLOURS[risk(_chosen, _stage)]
 	place_label.text = "%s, stage" % PlaceText.area_name(_chosen)
 	stage_label.text = str(_stage)
-	WindowText.set_colour(stage_label, colour)
 	minus_button.disabled = _stage <= 1
 	plus_button.disabled = _stage >= stage_limit(_chosen)
 	risk_label.text = _risk_text(_chosen, _stage)
-	WindowText.set_colour(risk_label, colour)
 	if go_button.text != go_text():
 		go_button.text = go_text()
+	# A dangerous stage's tick blinks: the foot is drawn again only as its look changes.
+	var look: int = 0
+	if risk(_chosen, _stage) == DepthLadder.Risk.DANGEROUS:
+		look = 2 if FramePiece.blink_dim() else 1
+	if look != _tick_look or risk_label.text != _tick_text:
+		_tick_look = look
+		_tick_text = risk_label.text
+		_chooser.queue_redraw()
+
+
+## A dangerous stage's tick after its word in the foot, bone and blinking as the stage list's
+## does; noted in [member tick_drawn].
+func _draw_tick() -> void:
+	tick_drawn = Rect2()
+	if _chosen == &"" or risk(_chosen, _stage) != DepthLadder.Risk.DANGEROUS:
+		return
+	var colour: Color = FramePiece.blinking(UiColours.BONE)
+	var wide: float = StageList.TICK[0].length()
+	var top: float = floorf((risk_label.size.y - UiText.LINE_HEIGHT) / 2.0)
+	top += risk_label.position.y + UiText.ASCENT - UiText.CAP_HEIGHT
+	var at := Vector2(risk_label.position.x + WindowText.ink(risk_label) + StageList.TICK_GAP, top)
+	for y: int in StageList.TICK.size():
+		if StageList.TICK[y][0] == "#":
+			_chooser.draw_rect(Rect2(at.x, at.y + y, wide, 1.0), colour)
+	tick_drawn = Rect2(at, Vector2(wide, StageList.TICK.size()))
+	tick_colour = colour
 
 
 ## The word for how [param stage] of [param area_id] looks: "Safe", "Within reach" or

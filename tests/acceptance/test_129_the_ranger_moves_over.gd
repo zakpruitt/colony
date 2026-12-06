@@ -900,8 +900,8 @@ func test_recruiting_on_screen() -> void:
 			line = i
 	assert_gte(line, 0, "the Ranger has a row: %s" % [rows])
 	if line >= 0:
-		assert_eq(tally.bars[line].fill, &"forest", "its bar in the tally")
-		assert_eq(tally.bars[line].shade, &"pine", "over pine")
+		assert_eq(tally.bars[line].fill, &"ranger", "its bar in the tally")
+		assert_eq(tally.bars[line].shade, &"", "a tube of its colour alone")
 		assert_eq(tally.portraits[line].texture, HeroPortrait.of(&"ranger"), "its own picture")
 	_check_ability_lines(main)
 
@@ -920,7 +920,7 @@ func _check_ability_lines(main: Main) -> void:
 	assert_false(tally.ability_lines.is_empty(), "the Ranger's abilities show")
 	for line: Control in tally.ability_lines:
 		var bar: UiBar = line.find_children("*", "UiBar", true, false)[0] as UiBar
-		assert_eq([bar.fill, bar.shade], [&"forest", &"pine"], "an ability's bar in its colours")
+		assert_eq([bar.fill, bar.shade], [&"ranger_dim", &""], "an ability's bar in its colour")
 
 
 func test_recruiting_the_wiki() -> void:

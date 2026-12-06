@@ -8,7 +8,8 @@ extends PanelContainer
 ##
 ## The card is a button: an open area's card lights under the mouse and a left click emits
 ## [signal clicked]; a closed area's card takes the click and does nothing. The chosen card has a
-## yellow edge.
+## gold border. An open area's name is the colour of its light, and the card of the area the
+## party is in carries a gold diamond before its tag, as the stage list marks the party's stage.
 
 ## A left click on an open area's card.
 signal clicked
@@ -21,6 +22,10 @@ const THUMB_GAP: int = 2
 ## The tags after an area's name.
 const HERE: String = "Here"
 const ON_THE_WAY: String = "On the way, %d s"
+## The party's diamond: its rows' half widths from its top to its bottom, and the pixels
+## between it and the tag after it.
+const DIAMOND: Array[int] = [0, 1, 2, 3, 2, 1, 0]
+const DIAMOND_GAP: float = 5.0
 
 ## The area shown.
 var area_id: StringName
@@ -42,8 +47,14 @@ var chosen: bool = false:
 		if chosen != value:
 			chosen = value
 			_restyle()
+## The box the party's diamond was last drawn in, in the card's pixels; no area while the party
+## is elsewhere.
+var diamond_drawn: Rect2 = Rect2()
 
 var _hovered: bool = false
+## True while the party is in this area: the card carries the diamond.
+var _here: bool = false
+var _head: HBoxContainer
 
 
 func _init(id: StringName) -> void:
@@ -58,10 +69,12 @@ func _init(id: StringName) -> void:
 	var head := HBoxContainer.new()
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	whole.add_child(head)
-	name_label = _add(head, "Name", PlaceText.area_name(id), &"white", true)
+	_head = head
+	head.sort_children.connect(queue_redraw)
+	name_label = _add(head, "Name", PlaceText.area_name(id), UiColours.BONE, true)
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tag_label = _add(head, "Tag", "", &"green", true)
-	level_label = _add(whole, "Level", "", &"silver")
+	tag_label = _add(head, "Tag", "", UiColours.BONE, true)
+	level_label = _add(whole, "Level", "", UiColours.BONE)
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override(&"separation", GAP)
@@ -72,7 +85,7 @@ func _init(id: StringName) -> void:
 	text.alignment = BoxContainer.ALIGNMENT_END
 	text.custom_minimum_size.x = text_width()
 	row.add_child(text)
-	stages_label = _add(text, "Stages", "", &"steel")
+	stages_label = _add(text, "Stages", "", UiColours.SOFT)
 	var held := HBoxContainer.new()
 	held.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	held.add_theme_constant_override(&"separation", 3)
@@ -80,7 +93,7 @@ func _init(id: StringName) -> void:
 	resource_icon = ResourceIcon.rect(def.resource if def != null else &"")
 	resource_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	held.add_child(resource_icon)
-	resource_label = _add(held, "Resource", "", &"white")
+	resource_label = _add(held, "Resource", "", UiColours.BONE)
 	var sprites := HBoxContainer.new()
 	sprites.name = "Sprites"
 	sprites.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -95,7 +108,7 @@ func _init(id: StringName) -> void:
 		sprites.add_child(thumb)
 		thumbs.append(thumb)
 	var line := ColorRect.new()
-	line.color = Palette.color(&"dusk")
+	line.color = UiColours.colour(UiColours.EDGE)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.custom_minimum_size = Vector2(1, 0)
 	sprites.add_child(line)
@@ -164,10 +177,13 @@ func show_area(
 		is_open = open
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if open else Control.CURSOR_ARROW
 		_restyle()
-	_show_text(name_label, name_label.text, &"white" if open else &"slate")
+	_show_text(name_label, name_label.text, light() if open else UiColours.FAINT)
 	_show_text(tag_label, tag, tag_colour)
-	_show_text(level_label, level, &"silver" if open else &"steel")
-	_show_text(stages_label, stages, &"steel" if open else &"slate")
+	_show_text(level_label, level, UiColours.BONE if open else UiColours.SOFT)
+	_show_text(stages_label, stages, UiColours.SOFT if open else UiColours.FAINT)
+	if _here != (tag == HERE):
+		_here = tag == HERE
+		queue_redraw()
 	resource_icon.modulate = Color.WHITE if open else MonsterThumb.DIM
 	for thumb: MonsterThumb in thumbs:
 		thumb.dim = not open
@@ -183,7 +199,29 @@ func show_resource(held: int) -> void:
 	var text: String = "%s %s" % [UiFormat.group_thousands(held), plural]
 	if not is_open:
 		text = "Gives " + plural
-	_show_text(resource_label, text, &"white" if is_open else &"steel")
+	_show_text(resource_label, text, UiColours.BONE if is_open else UiColours.FAINT)
+
+
+## The name of the colour of the area's light, its name's colour while it is open.
+func light() -> StringName:
+	return StringName("%s_light" % area_id)
+
+
+## The party's diamond, in gold, before the tag of the card of the area it is in.
+func _draw() -> void:
+	diamond_drawn = Rect2()
+	if not _here or _head == null:
+		return
+	var tall: int = DIAMOND.size()
+	var at: Vector2 = _head.get_parent_control().position + _head.position + tag_label.position
+	at.x -= DIAMOND_GAP + tall
+	at.y += floorf((tag_label.size.y - tall) / 2.0)
+	var gold: Color = UiColours.colour(UiColours.GOLD)
+	var middle: float = floorf(tall / 2.0)
+	for y: int in tall:
+		var half: float = DIAMOND[y]
+		draw_rect(Rect2(at.x + middle - half, at.y + y, half * 2.0 + 1.0, 1.0), gold)
+	diamond_drawn = Rect2(at, Vector2(tall, tall))
 
 
 ## True while the card is lit under the mouse: an open area's, shown.
@@ -218,22 +256,27 @@ func _notification(what: int) -> void:
 		_hovered = false
 
 
-## The card's box: dark at rest, lighter under the mouse, a yellow edge when chosen, and sunk into
-## the window when closed. The padding is the same in every state.
-func _restyle() -> void:
-	var fill: StringName = &"night"
-	var edge: StringName = &"dusk"
+## The names of the card's fill and its border: a panel's at rest, [code]mid[/code] under the
+## mouse, a gold border when chosen, and no border (sunk into the window) when closed.
+func box_colours() -> Array[StringName]:
+	var fill: StringName = UiColours.FILL
+	var edge: StringName = UiColours.EDGE
 	if not is_open:
-		edge = &"night"
+		edge = UiColours.FILL
 	elif is_highlighted():
-		fill = &"dusk"
-		edge = &"steel"
+		fill = UiColours.MID
 	if chosen:
-		edge = &"yellow"
-	var box: StyleBoxFlat = UiTheme.box(fill, edge, PAD, PAD)
-	if fill == edge:
+		edge = UiColours.GOLD
+	return [fill, edge]
+
+
+## The card's box. The padding is the same in every state.
+func _restyle() -> void:
+	var colours: Array[StringName] = box_colours()
+	var box: StyleBoxFlat = UiTheme.box(colours[0], colours[1], PAD, PAD)
+	if colours[0] == colours[1]:
 		box.set_border_width_all(1)
-		box.border_color = Palette.color(edge)
+		box.border_color = UiColours.colour(colours[1])
 		box.set_content_margin_all(PAD + 1)
 	add_theme_stylebox_override(&"panel", box)
 

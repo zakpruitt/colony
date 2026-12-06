@@ -37,7 +37,7 @@ const ROLE_Y: float = 13.0
 const NUMBERS_Y: float = 27.0
 const BARS_Y: float = 41.0
 const HEALTH_BAR_HEIGHT: float = 6.0
-const XP_BAR_HEIGHT: float = 4.0
+const XP_BAR_HEIGHT: float = UiBar.THIN_HEIGHT
 ## UI pixels between two things on a line, and between the health half and the XP half.
 const GAP: float = 12.0
 ## The row of tabs, the space between tabs (room for a tag on a tab's corner), the line under the
@@ -66,17 +66,8 @@ const DOING_WORDS: Dictionary[Expedition.State, String] = {
 	Expedition.State.CLIMBING: "Moving on",
 	Expedition.State.REVIVING: "Recovering",
 }
-## The colour of each activity, matching the HUD's state word.
-const DOING_COLOURS: Dictionary[String, StringName] = {
-	"Walking": &"silver",
-	"Fighting": &"orange",
-	"Healing": &"green",
-	"Resting": &"green",
-	"Moving on": &"tan",
-	"Recovering": &"pink",
-	"Down": &"red",
-	"At": &"tan",
-}
+## What a hero who has fallen is doing: the one state word that blinks.
+const DOWN_WORDS: String = "Down"
 
 ## The hero this window is for.
 var hero_id: int = -1
@@ -95,6 +86,8 @@ var stats: HeroStatsTab
 var abilities: HeroAbilitiesTab
 var points: TalentPoints
 var skills: HeroSkillsTab
+## How many times the header's portrait box and bars have been drawn. Tests read it.
+var body_draws: int = 0
 ## Holds the tabs' content under the tab row; it scrolls when the window is shorter than the
 ## tallest tab needs.
 var scroll: ScrollContainer
@@ -121,6 +114,12 @@ var _shown: ShownValues = ShownValues.new()
 var _drawn_health: float = -1.0
 var _drawn_xp: float = -1.0
 var _drawn_down: bool = false
+## The step of the bars' clock the header was last drawn at (-1 while its bar holds nothing),
+## and whether that was the dim half of a low hero's blink.
+var _drawn_step: int = -1
+var _drawn_dim: bool = false
+## The name of the hero's colour: its class's.
+var _tint: StringName = UiColours.BONE
 ## The hero's level when its microskills were last counted, and the count.
 var _learned_at: int = -1
 var _learned: int = 0
@@ -138,6 +137,7 @@ func _init(simulation: Simulation, hero: Hero, place: int, tip: UiTip) -> void:
 	_tip = tip
 	_body = body
 	hero_id = hero.id
+	_tint = ClassTint.of(hero)
 	_icons = PixelSheet.load_sheet(HudFrame.ICONS_PATH)
 	_skills_seen = hero.microskills().size()
 	_build_header()
@@ -166,6 +166,8 @@ func _init(simulation: Simulation, hero: Hero, place: int, tip: UiTip) -> void:
 ## stands at the window's place, or is asked for on the bench.
 func show_hero(hero: Hero) -> void:
 	hero_id = hero.id
+	_tint = ClassTint.of(hero)
+	WindowText.set_colour(class_label, _tint)
 	title = hero.def().display_name
 	_skills_seen = hero.microskills().size()
 	_learned_at = -1
@@ -285,11 +287,47 @@ func advance(delta: float) -> void:
 	if part != _portrait_part:
 		_portrait_part = part
 		portrait.texture = _icons.part(part) if _down else HeroPortrait.of(part)
-	if _health.value != _drawn_health or _xp.value != _drawn_xp or _down != _drawn_down:
+	_blink(hero)
+	# The health bar's bands slide a step at a time, and only on a bar that is seen and filled.
+	var step: int = UiBar.step() if is_open() and not _down and _health.value > 0.0 else -1
+	var dim: bool = is_low() and FramePiece.blink_dim()
+	var still: bool = _health.value == _drawn_health and _xp.value == _drawn_xp
+	if not still or _down != _drawn_down or step != _drawn_step or dim != _drawn_dim:
 		_drawn_health = _health.value
 		_drawn_xp = _xp.value
 		_drawn_down = _down
+		_drawn_step = step
+		_drawn_dim = dim
 		_body.queue_redraw()
+
+
+## True while a living hero's health is at or under [constant HeroFrameView.LOW_AT]: its bar
+## blinks, as its frame's does.
+func is_low() -> bool:
+	return not _down and _health.value <= HeroFrameView.LOW_AT
+
+
+## The health bar's colour now: the class's at any health, dimmed in the dim half of a low
+## hero's blink.
+func health_colour() -> Color:
+	if is_low():
+		return FramePiece.blinking(_tint, UiColours.MID)
+	return UiColours.colour(_tint)
+
+
+## The border of the portrait's box: the class's colour, a panel's edge for a hero down.
+func portrait_edge() -> Color:
+	return UiColours.colour(UiColours.EDGE if _down else _tint)
+
+
+## The colours that change with no word changing: the level in gold while the hero has a point
+## to spend, and the state word of a hero down blinking.
+func _blink(hero: Hero) -> void:
+	var waiting: bool = HeroWindow.unspent(hero) > 0
+	WindowText.set_colour(_values[&"level"], UiColours.GOLD if waiting else UiColours.SOFT)
+	var doing: Label = _values[&"activity"]
+	var dim: bool = doing.text == DOWN_WORDS and FramePiece.blink_dim()
+	WindowText.set_colour(doing, UiColours.FAINT if dim else UiColours.BONE)
 
 
 ## The open tab (or the one that will be open when the window next opens).
@@ -437,7 +475,7 @@ func _activity(fighter: Combatant) -> String:
 	if expedition.state == Expedition.State.REVIVING:
 		return DOING_WORDS[Expedition.State.REVIVING]
 	if _down:
-		return "Down"
+		return DOWN_WORDS
 	if expedition.state == Expedition.State.FIGHTING:
 		return _fighting(fighter)
 	if DOING_WORDS.has(expedition.state):
@@ -473,20 +511,20 @@ func _build_header() -> void:
 	portrait.size = shown
 	portrait.position = (PORTRAIT_BOX.size - shown) / 2.0
 	_body.add_child(portrait)
-	class_label = WindowText.label("Class", "", &"white", true)
+	class_label = WindowText.label("Class", "", _tint, true)
 	class_label.position = Vector2(TEXT_X, 0)
 	_body.add_child(class_label)
-	_add_line(&"level", &"yellow", Vector2(0, 0))
-	_add_line(&"role", &"steel", Vector2(TEXT_X, ROLE_Y))
-	_add_line(&"activity", &"silver", Vector2(0, ROLE_Y))
-	var health_caption: Label = WindowText.label("HealthCaption", "Health", &"steel")
+	_add_line(&"level", UiColours.SOFT, Vector2(0, 0))
+	_add_line(&"role", UiColours.SOFT, Vector2(TEXT_X, ROLE_Y))
+	_add_line(&"activity", UiColours.BONE, Vector2(0, ROLE_Y))
+	var health_caption: Label = WindowText.label("HealthCaption", "Health", UiColours.SOFT)
 	health_caption.position = Vector2(TEXT_X, NUMBERS_Y)
 	_body.add_child(health_caption)
-	var xp_caption: Label = WindowText.label("XpCaption", "XP", &"steel")
+	var xp_caption: Label = WindowText.label("XpCaption", "XP", UiColours.SOFT)
 	xp_caption.position = Vector2(_half(), NUMBERS_Y)
 	_body.add_child(xp_caption)
-	_add_line(&"health", &"white", Vector2(0, NUMBERS_Y))
-	_add_line(&"xp", &"silver", Vector2(0, NUMBERS_Y))
+	_add_line(&"health", UiColours.BONE, Vector2(0, NUMBERS_Y))
+	_add_line(&"xp", UiColours.SOFT, Vector2(0, NUMBERS_Y))
 
 
 ## The tab row: a button per tab, the two tags pinned to their tabs' corners, and the keys hint.
@@ -499,7 +537,7 @@ func _build_tabs(tip: UiTip) -> void:
 		_body.add_child(tab)
 		tab_buttons.append(tab)
 		x += tab.size.x + TAB_GAP
-	var hint: Label = WindowText.label("KeysHint", KEYS_HINT, &"slate")
+	var hint: Label = WindowText.label("KeysHint", KEYS_HINT, UiColours.FAINT)
 	var middle: float = floorf((UiTheme.BUTTON_HEIGHT - UiText.LINE_HEIGHT) / 2.0)
 	hint.position = Vector2(WIDTH - hint.size.x, TABS_Y + middle)
 	_body.add_child(hint)
@@ -536,10 +574,7 @@ func _show_header(hero: Hero, fighter: Combatant, health: int, max_health: int) 
 			% [hero.xp - floor_xp, next_xp - floor_xp, next_xp - hero.xp, hero.level + 1]
 		)
 	)
-	var doing: String = _activity(fighter)
-	_set_line(&"activity", doing)
-	var colour: StringName = DOING_COLOURS.get(doing.get_slice(" ", 0), &"silver")
-	WindowText.set_colour(_values[&"activity"], colour)
+	_set_line(&"activity", _activity(fighter))
 	_lay_out_header()
 
 
@@ -631,21 +666,21 @@ func _refresh_tags(hero: Hero) -> void:
 	skills_tag.show_count(maxi(learned - _skills_seen, 0), tab_buttons[Page.SKILLS])
 
 
+## The portrait's box in the class's colour, the line under the tabs, the health bar as a tube
+## in the class's colour and the experience line under the XP numbers, level with the tube's foot.
 func _draw_body() -> void:
-	var ink: Color = Palette.color(&"ink")
-	var dusk: Color = Palette.color(&"dusk")
-	_body.draw_rect(PORTRAIT_BOX, dusk)
-	_body.draw_rect(PORTRAIT_BOX.grow(-1.0), ink)
-	_body.draw_rect(Rect2(0, TAB_LINE_Y, WIDTH, 1), dusk)
-	var health_bar := Rect2(TEXT_X, BARS_Y, _half() - GAP - TEXT_X, HEALTH_BAR_HEIGHT)
-	var health_colour: StringName = &"red"
-	if not _down and _health.value > HeroFrameView.GREEN_ABOVE:
-		health_colour = &"green"
-	elif not _down and _health.value >= HeroFrameView.RED_BELOW:
-		health_colour = &"yellow"
-	_bar(health_bar, _health.value, Palette.color(health_colour))
-	var xp_bar := Rect2(_half(), BARS_Y, WIDTH - _half(), XP_BAR_HEIGHT)
-	_bar(xp_bar, _xp.value, Palette.color(&"cyan"))
+	body_draws += 1
+	_body.draw_rect(PORTRAIT_BOX, portrait_edge())
+	_body.draw_rect(PORTRAIT_BOX.grow(-1.0), UiColours.colour(UiColours.MID))
+	_body.draw_rect(Rect2(0, TAB_LINE_Y, WIDTH, 1), UiColours.colour(UiColours.EDGE))
+	var health: Color = health_colour()
+	var filled: float = 0.0 if _down else _health.value
+	var tube := Rect2(TEXT_X, BARS_Y, _half() - GAP - TEXT_X, HEALTH_BAR_HEIGHT)
+	UiBar.draw_bar(_body, tube, filled, health, health, health)
+	var bone: Color = UiColours.colour(HeroFrameView.XP_COLOUR)
+	var top: float = BARS_Y + HEALTH_BAR_HEIGHT - XP_BAR_HEIGHT
+	var thin := Rect2(_half(), top, WIDTH - _half(), XP_BAR_HEIGHT)
+	UiBar.draw_bar(_body, thin, _xp.value, bone, bone, bone)
 
 
 ## A window just opened: laid out at once, every line read now and the bars at their values,
@@ -658,16 +693,6 @@ func _on_open_changed(_window: UiWindow) -> void:
 	_health.snap(_health_goal)
 	_xp.snap(_xp_goal)
 	_body.queue_redraw()
-
-
-## A bar in [param rect]: an ink edge, filled from the left to [param fraction] in [param colour].
-func _bar(rect: Rect2, fraction: float, colour: Color) -> void:
-	_body.draw_rect(rect, Palette.color(&"ink"))
-	var inner: Rect2 = rect.grow(-1.0)
-	_body.draw_rect(inner, Palette.color(&"dark_brown"))
-	var filled: float = roundf(inner.size.x * clampf(fraction, 0.0, 1.0))
-	if filled > 0.0:
-		_body.draw_rect(Rect2(inner.position, Vector2(filled, inner.size.y)), colour)
 
 
 ## A small count on the corner of a tab: what waits there.
@@ -683,9 +708,10 @@ class Tag:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_theme_font_override(&"font", UiText.font(true))
 		add_theme_font_size_override(&"font_size", UiText.SIZE)
-		WindowText.set_colour(self, &"ink")
+		WindowText.set_colour(self, UiColours.FILL)
 		add_theme_constant_override(&"line_spacing", 0)
-		var box: StyleBoxFlat = UiTheme.box(&"yellow", &"amber", 2, 0)
+		# A gold tag with no border: the padding keeps the pixel a border took.
+		var box: StyleBoxFlat = UiTheme.box(UiColours.GOLD, UiColours.GOLD, 3, 1)
 		add_theme_stylebox_override(&"normal", box)
 
 	## Shows [param shown] while above 0, on the top right corner of [param tab].

@@ -143,7 +143,9 @@ func test_r2_closed_areas() -> void:
 		_map().row(EMBER).level_label.text, "Beat the Bone Lord in The Old Crypt", "and the last"
 	)
 	assert_eq(_colour(clay.name_label), UiColours.colour(&"slate"), "a closed name is dimmed")
-	assert_eq(_colour(mossy.name_label), Palette.color(&"white"), "an open one is not")
+	assert_eq(
+		_colour(mossy.name_label), UiColours.of_area(MOSSY).colour, "an open one is its light's"
+	)
 	for thumb: MonsterThumb in clay.thumbs + [clay.guardian_thumb]:
 		assert_true(thumb.dim, "%s is dimmed" % thumb.monster_id)
 		assert_eq(thumb.self_modulate.a, 1.0, "darkened, not faded")
@@ -226,9 +228,10 @@ func test_r4_the_warning_travels() -> void:
 	_map().open()
 	_map().choose(MOSSY)
 	_hud.advance(STEP)
+	# The stage is bone at any risk: the word beside it says how it looks.
 	var colours: Dictionary[DepthLadder.Risk, Color] = {}
 	for risk: DepthLadder.Risk in DepthLadder.RISK_COLOURS:
-		colours[risk] = UiColours.colour(DepthLadder.RISK_COLOURS[risk])
+		colours[risk] = UiColours.colour(&"bone")
 	assert_eq(_colour(_map().stage_label), colours[DepthLadder.Risk.SAFE], "stage 3: safe")
 	_map().step_stage(3)
 	assert_eq(_map().stage_shown(), 6, "setup: stage 6, level 6")

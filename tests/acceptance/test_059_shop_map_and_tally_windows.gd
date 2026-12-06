@@ -144,8 +144,7 @@ func test_r3_the_map_reads_at_a_glance() -> void:
 	await _frames()
 	assert_eq(map.chosen(), CLAYPITS, "a click chooses the card")
 	assert_eq(map.stage_label.text, "2", "at its safe stage")
-	var safe: StringName = DepthLadder.RISK_COLOURS[map.risk(CLAYPITS, 2)]
-	assert_eq(_colour(map.stage_label), UiColours.colour(safe), "coloured by how it looks")
+	assert_eq(_colour(map.stage_label), UiColours.colour(&"bone"), "in bone at any risk")
 	assert_eq(map.risk_label.text, "Safe", "with that word beside it")
 	assert_eq(map.go_button.text, "Travel to The Claypits 2")
 	_click_on(main, map.plus_button)
@@ -221,8 +220,7 @@ func test_r4_the_tally_reads_at_a_glance() -> void:
 	var right_edge: float = -1.0
 	for i: int in heroes.size():
 		var hero: Hero = heroes[i]
-		var colours: Array = TallyWindow.CLASS_BARS[hero.class_id]
-		var own: StringName = colours[0]
+		var own: StringName = ClassTint.of(hero)
 		assert_eq(tally.bars[i].fill, own, "%s's bar in its colour" % hero.class_id)
 		var value: int = tally.tally.value(hero.id, Tally.Measure.DAMAGE, Tally.Span.SESSION)
 		assert_eq(tally.value_labels[i].text, UiFormat.group_thousands(value), "its number")
