@@ -103,7 +103,8 @@ test now lets a first fight pass before it counts.
 1. **The UI in Deepglow** (Zak, 2026-12-06: a first pass by the lead, to iterate on together). The
    mock-up is the world sheet's "The screen" and "The pieces", copied to
    `specs/177-the-ui-theme-in-deepglow/mock/ui-mock.html`. Three specs: 177 the colours, theme and
-   shared pieces (in progress); 178 the frame of the screen; 179 the windows.
+   shared pieces (#178, landed); 178 the frame of the screen (in progress); 179 the windows. Until
+   179 lands the tally's class bars are grey or gold: old colour names pass through a table.
 2. **Removal.** The master palette, once the UI no longer uses it, and any old sheet.
 3. **Clean-up and the wiki**, as Zak asked for after the UI pass.
 4. **Small fight leftovers** that need Zak: impact particles and crit sparks; the Ranger's beast and
