@@ -203,6 +203,10 @@ func test_r7_nothing_is_set_while_it_runs() -> void:
 		HeroMaterial.Kind.MOLTEN,
 		"the sprites are made, wearing their materials"
 	)
+	# The first move of each hero measures its sheet once a process, on a sprite made for that
+	# (SpriteBounds.reach), which wears its material: let a first fight pass before counting.
+	for frame: int in 600:
+		_frame(main, 1 if frame % 6 == 0 else 0)
 	var made: int = HeroMaterial.parameters_set
 	var fought: int = 0
 	for frame: int in 600:  # ten seconds at 60 frames a second, a tick every sixth

@@ -77,8 +77,10 @@ describes the old doorway; `PropGlints._tones` is never cleared; drawers repeat 
 landing schedule (`last_landing`) and each other's helpers; `Ambience.set_camp_light` builds a tone
 every frame of a rest.
 
-Known: `test_133`'s `test_r7_nothing_is_set_while_it_runs` fails alone on `dev` (150 against 126
-material sets) and passes in the full check and CI.
+Resumed the same day: 167 and 168 are in progress. `test_133`'s
+`test_r7_nothing_is_set_while_it_runs` no longer fails alone: the 24 extra material sets were the
+four heroes' sheets being measured once a process (`SpriteBounds.reach`), and the test now lets a
+first fight pass before it counts.
 
 ## What is left, in order
 
