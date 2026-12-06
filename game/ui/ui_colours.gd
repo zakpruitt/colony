@@ -25,7 +25,7 @@ const NAMES: Array[StringName] = [FILL, MID, EDGE, BONE, SOFT, FAINT, GOLD, WHIT
 const OLD: Dictionary[StringName, StringName] = {
 	&"silver": BONE,
 	&"slate": FAINT,
-	&"steel": EDGE,
+	&"steel": SOFT,
 	&"night": FILL,
 	&"ink": FILL,
 	&"dusk": MID,

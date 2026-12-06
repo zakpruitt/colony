@@ -115,7 +115,7 @@ func test_r2_old_names_resolve_in_one_place() -> void:
 	var fixed: Dictionary[StringName, StringName] = {
 		&"silver": &"bone",
 		&"slate": &"faint",
-		&"steel": &"edge",
+		&"steel": &"soft",
 		&"night": &"fill",
 		&"ink": &"fill",
 		&"dusk": &"mid",

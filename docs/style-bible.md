@@ -704,7 +704,7 @@ a lit thing is lit by its colour against `fill`.
 
 Until the frame of the screen (spec 178) and the windows (spec 179) are restyled, their code passes the
 master palette's names, and each is shown as the UI colour `UiColours.OLD` gives it: `silver` is `bone`,
-`slate` `faint`, `steel` `edge`, `night` and `ink` `fill`, `dusk` `mid`, `yellow`, `sand`, `amber`,
+`slate` `faint`, `steel` `soft`, `night` and `ink` `fill`, `dusk` `mid`, `yellow`, `sand`, `amber`,
 `orange` and `copper` `gold`, `green`, `cyan` and `peach` `bone`, and the rest (`red`, `crimson`, `blue`,
 `forest`, `pine`, `tan`, `pink` and the other dark or dull ones) `soft`. So where the paragraphs below
 name a palette colour for a piece of the UI layer, read it through that table.
