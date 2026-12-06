@@ -78,8 +78,8 @@ landing schedule (`last_landing`) and each other's helpers; `Ambience.set_camp_l
 every frame of a rest.
 
 Resumed the same day: 167 (#170), 168 (#169) and 170 (#171) and 171 (#172, the review
-follow-ups) and 172 (#173, a stunned monster comes to rest) landed; 173 (the party waits short of a
-gate) is in progress. `test_133`'s
+follow-ups) and 172 (#173, a stunned monster comes to rest) and 173 (#174, the party waits short of a gate)
+landed. Nothing is in progress. `test_133`'s
 `test_r7_nothing_is_set_while_it_runs` no longer fails alone: the 24 extra material sets were the
 four heroes' sheets being measured once a process (`SpriteBounds.reach`), and the test now lets a
 first fight pass before it counts.
@@ -101,8 +101,7 @@ first fight pass before it counts.
 
 ## What is left, in order
 
-1. **The party waits short of a gate being opened** (173, in progress); the rubble (34x20) reads as
-   a low heap more than a closed way: a taller rubble is Zak's.
+1. **A taller rubble.** At 34x20 it reads as a low heap more than a closed way: Zak's to redraw.
 2. **Small fight leftovers.** Impact particles and crit sparks; the Ranger's beast and the Rogue's body
    not being moved by abilities; a blow's own marks (the bat's arcs, the hound's jaw streaks) staying
    in the air for the whole of a stun that follows the blow within a second.
@@ -141,6 +140,9 @@ Look for these when you play. Each can be changed with a small spec.
 - **Follow-ups (171):** a gate's opener stands half the gate's width plus 8 pixels from its middle
   (25, 25, 23, and 20 for the hidden crack; it was 11); a mended wanderer's sparkles are the Ranger's
   green, its hot shade and white. The cyan XP motes beside loot are left: cyan is XP's colour.
+- **Waiting at a gate (173):** while a gate is opened, everyone but the opener lines up behind it
+  in party order, 14 pixels apart, facing the gate; the simulation's places do not change. A hero
+  who dies between ticks keeps its place in the line until the next tick.
 - **A stun (172):** a stunned monster eases to its rest pose in 0.15 s and stands or floats there,
   where it froze in the pose it was caught in; one stunned mid-step comes down to the floor. It still
   blinks. The stun's stars are still the old yellow with a dark outline.
