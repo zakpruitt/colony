@@ -32,7 +32,7 @@ const PROSE: PackedStringArray = [
 	"Knight hits Rat for 12 (crit!)  HP 34/40  x2  +15% gold",
 ]
 ## The palette colours the world font's sample is shown in.
-const TINTS: Array[StringName] = [&"white", &"yellow", &"cyan", &"red"]
+const TINTS: Array[StringName] = [UiColours.WHITE, UiColours.GOLD, UiColours.BONE, UiColours.SOFT]
 const MARGIN: int = 8
 const GAP: int = 4
 ## The UI font's half: where it starts across the room, and the room it is laid out for.
@@ -45,7 +45,7 @@ var ui: UiRoot
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var background := ColorRect.new()
-	background.color = Palette.color(&"dusk")
+	background.color = UiColours.colour(UiColours.MID)
 	background.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
 
@@ -59,7 +59,7 @@ func _ready() -> void:
 	rows.add_theme_constant_override("separation", GAP)
 	margin.add_child(rows)
 
-	rows.add_child(PixelText.label(WORLD_FONT, &"yellow"))
+	rows.add_child(PixelText.label(WORLD_FONT, UiColours.GOLD))
 	# Plain labels: what any Label gets from the project theme.
 	for line: String in CHARACTER_SET:
 		rows.add_child(_plain(line))
@@ -73,10 +73,8 @@ func _ready() -> void:
 	panels.add_theme_constant_override("h_separation", GAP)
 	panels.add_theme_constant_override("v_separation", GAP)
 	rows.add_child(panels)
-	panels.add_child(_panel(Palette.color(&"ink")))
-	panels.add_child(_panel(Palette.color(&"night")))
-	panels.add_child(_panel(Palette.color(&"silver")))
-	panels.add_child(_panel(Palette.color(&"sand")))
+	for under: StringName in [UiColours.FILL, UiColours.EDGE, UiColours.BONE, UiColours.GOLD]:
+		panels.add_child(_panel(UiColours.colour(under)))
 
 	ui = UiRoot.new()
 	add_child(ui)
@@ -121,13 +119,14 @@ func _ui_half() -> void:
 	rows.add_theme_constant_override("separation", 2)
 	margin.add_child(rows)
 	for bold: bool in [false, true]:
-		rows.add_child(UiText.label("UI font, bold" if bold else "UI font", &"yellow", true))
+		var heading: String = "UI font, bold" if bold else "UI font"
+		rows.add_child(UiText.label(heading, UiColours.GOLD, true))
 		for line: String in UI_CHARACTER_SET:
 			rows.add_child(UiText.label(line, &"white", bold))
-		rows.add_child(UiText.label(LOOKALIKES, &"cyan", bold))
-		rows.add_child(UiText.label(SAMPLE, &"yellow", bold))
+		rows.add_child(UiText.label(LOOKALIKES, UiColours.SOFT, bold))
+		rows.add_child(UiText.label(SAMPLE, UiColours.GOLD, bold))
 		for line: String in PROSE:
-			rows.add_child(UiText.label(line, &"silver", bold))
+			rows.add_child(UiText.label(line, UiColours.BONE, bold))
 		var gap := Control.new()
 		gap.custom_minimum_size.y = MARGIN
 		rows.add_child(gap)

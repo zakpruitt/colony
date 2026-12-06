@@ -76,7 +76,7 @@ func _init(simulation: Simulation, hero_id: int, width: float, host: Control) ->
 ## Makes the medallions and the paragon points' line and puts them on the tab, their band at
 ## [param y].
 func build_paragon(y: float) -> void:
-	paragon_label = WindowText.label("Paragon", "", &"steel")
+	paragon_label = WindowText.label("Paragon", "", UiColours.SOFT)
 	paragon_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	_host.add_child(paragon_label)
 	var stats: Array[StringName] = Content.training_ids()
@@ -163,7 +163,7 @@ static func next_paying_level(hero: Hero) -> int:
 	return AbilityTree.next_paying_level(hero.level)
 
 
-## The top row for [param hero]: the points line ([param text], the palette colour
+## The top row for [param hero]: the points line ([param text], the UI colour
 ## [param colour]) and the reset, or the question asked and its answers.
 func show_top(hero: Hero, text: String, colour: StringName) -> void:
 	if points_label.text != text:
@@ -178,7 +178,7 @@ func show_top(hero: Hero, text: String, colour: StringName) -> void:
 		WindowText.fit_button(reset_button)
 	var why: String = reset_reason(hero)
 	reset_button.disabled = not why.is_empty()
-	_show(reset_reason_label, why, &"slate")
+	_show(reset_reason_label, why, UiColours.FAINT)
 	var asking_now: bool = asked != Ask.NOTHING
 	for control: Control in [ask_label, choose_button, not_yet_button]:
 		control.visible = asking_now
@@ -193,7 +193,7 @@ func show_top(hero: Hero, text: String, colour: StringName) -> void:
 	if choose_button.text != ANSWERS[asked]:
 		choose_button.text = ANSWERS[asked]
 	WindowText.fit_button(choose_button)
-	_show(ask_label, _question(hero), &"yellow")
+	_show(ask_label, _question(hero), UiColours.GOLD)
 	not_yet_button.position = Vector2(_width - not_yet_button.size.x, _middle)
 	choose_button.position = Vector2(
 		not_yet_button.position.x - ROW_GAP - choose_button.size.x, _middle
@@ -207,14 +207,14 @@ func show_top(hero: Hero, text: String, colour: StringName) -> void:
 func show_paragon(hero: Hero, base: float) -> float:
 	var earned_all: bool = TalentRules.points_at(hero.def(), hero.level) >= most_points(hero.def())
 	var text: String = "Paragon points come after level %d" % last_paying_level(hero.def())
-	var colour: StringName = &"steel"
+	var colour: StringName = UiColours.SOFT
 	var ranks: int = 0
 	for cell: ParagonCell in paragon_cells:
 		ranks += hero.paragon_rank(Content.training(cell.id).stat)
 	if earned_all:
 		var points: int = hero.paragon_points()
 		text = "%d paragon point%s" % [points, "" if points == 1 else "s"]
-		colour = &"yellow" if points > 0 else &"steel"
+		colour = UiColours.GOLD if points > 0 else UiColours.SOFT
 	_show(paragon_label, text, colour)
 	var shown: bool = hero.paragon_points() > 0 or ranks > 0
 	paragon_label.visible = shown
@@ -233,7 +233,7 @@ func show_paragon(hero: Hero, base: float) -> float:
 func draw_rule() -> void:
 	if paragon_label.visible:
 		var line_y: float = _paragon_y - ceilf(PARAGON_GAP / 2.0)
-		_host.draw_rect(Rect2(0, line_y, _width, 1), Palette.color(&"dusk"))
+		_host.draw_rect(Rect2(0, line_y, _width, 1), UiColours.colour(UiColours.EDGE))
 
 
 ## Runs the medallions' pulses and flashes on by [param delta] seconds.
@@ -298,14 +298,14 @@ func _build_top_row() -> void:
 	top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_row.size = Vector2(_width, TOP_HEIGHT)
 	_host.add_child(top_row)
-	points_label = WindowText.label("Points", "", &"yellow", true)
+	points_label = WindowText.label("Points", "", UiColours.GOLD, true)
 	points_label.add_theme_font_size_override(&"font_size", UiText.SIZE * POINTS_SCALE)
 	points_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	top_row.add_child(points_label)
 	reset_button = WindowText.button("Reset", "Reset")
 	top_row.add_child(reset_button)
-	reset_reason_label = _label("ResetReason", &"slate")
-	ask_label = _label("Ask", &"yellow")
+	reset_reason_label = _label("ResetReason", UiColours.FAINT)
+	ask_label = _label("Ask", UiColours.GOLD)
 	choose_button = WindowText.button("Choose", "Reset")
 	top_row.add_child(choose_button)
 	not_yet_button = WindowText.button("NotYet", "Not yet")

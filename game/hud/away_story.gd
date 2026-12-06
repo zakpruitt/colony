@@ -2,7 +2,9 @@ class_name AwayStory
 extends RefCounted
 ## What the report after time away says: how long the party was away and what changed, as rows
 ## of a short list, each a label and a value (a number, where there is one). A row is shown only
-## when there is something to say. [AwayWindow] draws it, the values right-aligned.
+## when there is something to say. [AwayWindow] draws it, the values right-aligned. A row's
+## colour says no state: gold for what was gained, [code]soft[/code] for a loss or a miss, whose
+## words say so, a hero's name in its class's colour.
 
 ## The report's title.
 const TITLE: String = "While you were away"
@@ -17,11 +19,16 @@ class Row:
 	var label: String
 	var value: String
 	var colour: StringName
+	## The label's own colour, where it is not the row's: a hero's name in its class's.
+	var label_colour: StringName
 
-	func _init(label_in: String, value_in: String, colour_in: StringName) -> void:
+	func _init(
+		label_in: String, value_in: String, colour_in: StringName, named_in: StringName = &""
+	) -> void:
 		label = label_in
 		value = value_in
 		colour = colour_in
+		label_colour = colour_in if named_in == &"" else named_in
 
 	## The row as one line of text: the label, then the value.
 	func text() -> String:
@@ -50,53 +57,54 @@ static func duration(seconds: float) -> String:
 ## The rows telling of [param report], in order; [param party] names the heroes.
 static func rows(report: AwayReport, party: Party) -> Array[Row]:
 	var made: Array[Row] = []
-	made.append(Row.new("Away", duration(report.seconds), &"white"))
-	made.append(Row.new("Gold", "+" + UiFormat.group_thousands(report.gold_gained), &"yellow"))
+	var gold: StringName = UiColours.GOLD
+	var bone: StringName = UiColours.BONE
+	made.append(Row.new("Away", duration(report.seconds), bone))
+	made.append(Row.new("Gold", "+" + UiFormat.group_thousands(report.gold_gained), gold))
 	_resource_rows(report, made)
-	made.append(Row.new(where(report), "", &"silver"))
-	made.append(Row.new("Slain", UiFormat.group_thousands(report.kills), &"silver"))
-	made.append(Row.new("Wipes", str(report.wipes), &"silver"))
+	made.append(Row.new(where(report), "", bone))
+	made.append(Row.new("Slain", UiFormat.group_thousands(report.kills), bone))
+	made.append(Row.new("Wipes", str(report.wipes), UiColours.SOFT))
 	_quest_rows(report, made)
 	for hero: Hero in party.heroes:
 		var gained: int = report.levels_gained.get(hero.id, 0)
 		var word: String = "level" if gained == 1 else "levels"
-		var colour: StringName = &"green" if gained > 0 else &"steel"
-		made.append(Row.new(hero.def().display_name, "+%d %s" % [gained, word], colour))
+		var colour: StringName = gold if gained > 0 else UiColours.SOFT
+		var levels: String = "+%d %s" % [gained, word]
+		made.append(Row.new(hero.def().display_name, levels, colour, ClassTint.of(hero)))
 	_learned_rows(report, party, made)
 	if report.upgrades_bought > 0:
-		made.append(Row.new("Upgrades bought", str(report.upgrades_bought), &"green"))
+		made.append(Row.new("Upgrades bought", str(report.upgrades_bought), bone))
 	return made
 
 
 ## Guardians slain, quests done and missed, and the microskill the misses needed most;
 ## then the caches opened and the kind of gate passed most often for want of a microskill.
 static func _quest_rows(report: AwayReport, made: Array[Row]) -> void:
+	var gold: StringName = UiColours.GOLD
+	var soft: StringName = UiColours.SOFT
 	if report.guardians_slain > 0:
 		made.append(
-			Row.new("Guardians slain", UiFormat.group_thousands(report.guardians_slain), &"amber")
+			Row.new("Guardians slain", UiFormat.group_thousands(report.guardians_slain), gold)
 		)
 		var deepest: String = (
 			Content.monster(report.deepest_guardian).display_name
 			if report.deepest_guardian != &""
 			else "?"
 		)
-		made.append(Row.new("Furthest guardian", deepest, &"amber"))
+		made.append(Row.new("Furthest guardian", deepest, gold))
 	if report.quests_done > 0:
-		made.append(Row.new("Quests done", UiFormat.group_thousands(report.quests_done), &"green"))
+		made.append(Row.new("Quests done", UiFormat.group_thousands(report.quests_done), gold))
 	if report.quests_missed > 0:
-		made.append(
-			Row.new("Quests missed", UiFormat.group_thousands(report.quests_missed), &"orange")
-		)
+		made.append(Row.new("Quests missed", UiFormat.group_thousands(report.quests_missed), soft))
 		if report.most_needed_microskill != &"":
 			var skill: String = Content.microskill(report.most_needed_microskill).display_name
-			made.append(Row.new("Most needed:", skill, &"orange"))
+			made.append(Row.new("Most needed:", skill, soft))
 	if report.caches_opened > 0:
-		made.append(
-			Row.new("Caches opened", UiFormat.group_thousands(report.caches_opened), &"green")
-		)
+		made.append(Row.new("Caches opened", UiFormat.group_thousands(report.caches_opened), gold))
 	var gate: GateDef = Content.gate(report.most_sealed_gate)
 	if gate != null and report.gates_sealed > 0:
-		made.append(Row.new(SidePathWords.passed(gate, report.gates_sealed), "", &"orange"))
+		made.append(Row.new(SidePathWords.passed(gate, report.gates_sealed), "", soft))
 
 
 ## The resources gathered, on one row: "Gathered 12 glowcaps, 3 clay"; none when nothing was
@@ -108,10 +116,11 @@ static func _resource_rows(report: AwayReport, made: Array[Row]) -> void:
 		if gained > 0:
 			parts.append("%s %s" % [UiFormat.group_thousands(gained), ResourceIcon.plural(id)])
 	if not parts.is_empty():
-		made.append(Row.new("Gathered", ", ".join(parts), &"tan"))
+		made.append(Row.new("Gathered", ", ".join(parts), UiColours.GOLD))
 	for id: StringName in report.resources_first:
 		var from: String = PlaceText.area_name(Content.area_of_resource(id))
-		made.append(Row.new("First %s, from %s" % [ResourceIcon.plural(id), from], "", &"tan"))
+		var first: String = "First %s, from %s" % [ResourceIcon.plural(id), from]
+		made.append(Row.new(first, "", UiColours.GOLD))
 
 
 ## One row per microskill learned, at most [constant MAX_LEARNED_LINES], then "and N more".
@@ -127,7 +136,8 @@ static func _learned_rows(report: AwayReport, party: Party, made: Array[Row]) ->
 			if learned.y >= 0 and learned.y < ids.size()
 			else "?"
 		)
-		made.append(Row.new("%s learned %s" % [who, skill], "", &"cyan"))
+		var tint: StringName = ClassTint.of(hero) if hero != null else UiColours.GOLD
+		made.append(Row.new("%s learned %s" % [who, skill], "", UiColours.GOLD, tint))
 	var rest: int = report.microskills_learned.size() - shown
 	if rest > 0:
-		made.append(Row.new("and %d more" % rest, "", &"steel"))
+		made.append(Row.new("and %d more" % rest, "", UiColours.SOFT))

@@ -943,8 +943,8 @@ func test_recruiting_on_screen() -> void:
 			line = i
 	assert_gte(line, 0, "the Witch Doctor has a row: %s" % [rows])
 	if line >= 0:
-		assert_eq(tally.bars[line].fill, &"tan", "its bar in the tally")
-		assert_eq(tally.bars[line].shade, &"clay", "over clay")
+		assert_eq(tally.bars[line].fill, &"witch_doctor", "its bar in the tally")
+		assert_eq(tally.bars[line].shade, &"", "a tube of its colour alone")
 		assert_eq(
 			tally.portraits[line].texture, HeroPortrait.of(&"witch_doctor"), "its own picture"
 		)

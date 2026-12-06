@@ -164,6 +164,19 @@ UI_FRAME = (
     "game/ui/speech_bubble.gd",
     "game/ui/speech_bubbles.gd",
 )
+# The windows and what they show, held to the same: every script of their folder, and these.
+UI_WINDOWS_FOLDER = "game/ui/windows/"
+UI_WINDOWS = (
+    "game/ui/ui_icon.gd",
+    "game/ui/font_specimen.gd",
+    "game/ui/picture_specimen.gd",
+    "game/hud/journal.gd",
+    "game/hud/tally.gd",
+    "game/hud/away_story.gd",
+    "game/hud/side_path_tally.gd",
+    "game/hud/side_path_words.gd",
+    "game/hud/cache_reader.gd",
+)
 # The folders whose scripts are tests or their bases, and the class each one reaches.
 TEST_FOLDERS = ("tests/unit/", "tests/acceptance/")
 TEST_BASE_CLASS = "ColonyTest"
@@ -512,8 +525,9 @@ def rule_problems(root: Path = ROOT) -> list[str]:
     TEST_BASE_CLASS, itself or through its bases. Under DRAWERS_FOLDER only LANDING_BOOK
     declares one of LANDING_FUNCTIONS, and each of DRAWER_HELPERS is declared only in the script
     it names. Under MONSTER_SCRIPTS only MONSTER_BASE declares one of
-    MONSTER_HELPERS. No script of UI_SHARED or UI_FRAME, nor any under UI_FRAME_FOLDER, asks
-    the master palette (`Palette.`). Comments are not read.
+    MONSTER_HELPERS. No script of UI_SHARED, UI_FRAME or UI_WINDOWS, nor any under
+    UI_FRAME_FOLDER or UI_WINDOWS_FOLDER, asks the master palette (`Palette.`). Comments are
+    not read.
     """
     palette = re.compile(r"\bPalette\.")
     echo = re.compile(r"\.echo\b|\bis_echo\(")
@@ -542,8 +556,13 @@ def rule_problems(root: Path = ROOT) -> list[str]:
                         " KeyBook.pressed(event, key) or KeyBook.fresh_key(event)"
                     )
         framed = script in UI_FRAME or script.startswith(UI_FRAME_FOLDER)
-        if script in UI_SHARED or framed:
-            where = "the frame of the screen" if framed else "a shared piece of the UI"
+        windowed = script in UI_WINDOWS or script.startswith(UI_WINDOWS_FOLDER)
+        if script in UI_SHARED or framed or windowed:
+            where = "a window"
+            if script in UI_SHARED:
+                where = "a shared piece of the UI"
+            elif framed:
+                where = "the frame of the screen"
             for number, line in enumerate(code, 1):
                 if palette.search(line):
                     problems.append(

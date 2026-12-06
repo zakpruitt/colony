@@ -3,17 +3,18 @@ extends Control
 ## One place on a four-ability hero's Talents tab ([HeroAbilitiesTab]): an ability at the head of
 ## its column, or one of its augments in a row under it.
 ##
-## A head is the ability's picture at twice its size in a square frame ([constant SLOT]; with no
-## picture, the frame is filled with the class's colour), its name in bold beside it and a status
-## line under the name ([method set_status]). A row is a small square mark ([constant MARK]) and
-## the augment's name beside it. A name wider than its room takes more lines, broken at spaces
-## and inside a word too long for a line ([method broken]), never cut.
+## A head is the ability's picture at twice its size in a square frame ([constant SLOT]), its
+## name in bold beside it and a status line under the name ([method set_status]). A row is a
+## small square mark ([constant MARK]) and the augment's name beside it. A name wider than its
+## room takes more lines, broken at spaces and inside a word too long for a line
+## ([method broken]), never cut.
 ##
-## Four states ([enum State]), told apart by more than colour: taken (a lit fill and a tick),
-## open (a yellow frame pulsing to white and back), open with no point to spend (a steady yellow
-## frame) and closed (a dim frame and a padlock). The node is the width it is made with and as tall
-## as its lines; a left click anywhere on it emits [signal clicked]. It reads nothing itself: its
-## tab sets its state and runs its pulse.
+## Four states ([enum State]), told apart by more than colour (docs/style-bible.md, "The UI in
+## Deepglow"): taken (a border of the hero's class's colour, a wash of it inside, and a tick),
+## open (a gold border that blinks, the name in gold), open with no point to spend (a steady
+## bone border) and closed (dark, a panel's border, its picture barely there and a padlock). The
+## node is the width it is made with and as tall as its lines; a left click anywhere on it emits
+## [signal clicked]. It reads nothing itself: its tab sets its state and runs its blink.
 
 ## A left click on the node.
 signal clicked(node_id: StringName)
@@ -29,10 +30,13 @@ const MARK_GAP: float = 4.0
 const HEAD_GAP: float = 6.0
 ## A head's badge, at its slot's bottom right: the tick or the padlock.
 const BADGE: Vector2 = Vector2(9, 9)
-## Seconds of one pulse of an open node: its yellow half, then its white half.
-const PULSE_SECONDS: float = 1.2
 ## How much of a closed head's picture shows.
-const CLOSED_TINT: Color = Color(0.4, 0.4, 0.42)
+const CLOSED_TINT: Color = Color(0.25, 0.25, 0.25)
+## How much of the class's colour washes the inside of a taken node, over [code]fill[/code].
+const TAKEN_SHARE: float = 0.16
+## The border's colour open: whole, and in the dim half of its blink.
+const OPEN: StringName = UiColours.GOLD
+const OPEN_DIM: StringName = &"gold_dim"
 ## The tick, one pixel a cell, drawn in a 7x7 box: [code]#[/code] inked.
 const TICK: Array[String] = [
 	"......#",
@@ -45,12 +49,12 @@ const TICK: Array[String] = [
 ]
 ## The padlock, one pixel a cell: [code]#[/code] its body and shackle, [code]k[/code] its keyhole.
 const LOCK: Array[String] = [".###.", "#...#", "#####", "##k##", "#####"]
-## The name's colour in each state.
+## The name's colour in each state; a taken head's is its class's.
 const NAME_COLOURS: Dictionary[State, StringName] = {
-	State.TAKEN: &"white",
-	State.OPEN: &"yellow",
-	State.OPEN_NO_POINT: &"silver",
-	State.CLOSED: &"steel",
+	State.TAKEN: UiColours.BONE,
+	State.OPEN: UiColours.GOLD,
+	State.OPEN_NO_POINT: UiColours.BONE,
+	State.CLOSED: UiColours.SOFT,
 }
 
 ## The node's id: the ability's for a head, [code]<ability id>.<augment id>[/code] for a row.
@@ -64,24 +68,25 @@ var status_label: Label
 var picture: TextureRect
 
 var _state: State = State.CLOSED
-var _time: float = 0.0
-## The palette colour that fills a head's slot when it has no picture.
-var _fill: StringName = &"night"
+## Whether the last draw was in the blink's dim half.
+var _dim: bool = false
+## The name of the hero's class's colour: a taken node's border and wash.
+var _tint: StringName = UiColours.BONE
 
 
 ## A node for [param id], named [param title], [param width] UI pixels wide: a head when
-## [param is_head], filled with the palette colour [param fill] when it has no picture.
+## [param is_head], taken in the UI colour [param tint], its hero's class's.
 func _init(
-	id: StringName, title: String, is_head: bool, width: float, fill: StringName = &"night"
+	id: StringName, title: String, is_head: bool, width: float, tint: StringName = UiColours.BONE
 ) -> void:
 	node_id = id
 	head = is_head
-	_fill = fill
+	_tint = tint
 	name = "Node_%s" % id
 	mouse_filter = Control.MOUSE_FILTER_PASS  # the wheel goes on to the window's scroll
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var words_x: float = (SLOT.x + HEAD_GAP) if head else (MARK.x + MARK_GAP)
-	name_label = WindowText.label("Name", "", &"silver", head)
+	name_label = WindowText.label("Name", "", UiColours.BONE, head)
 	var lines: Array[String] = broken(title, width - words_x, head)
 	WindowText.set_text(name_label, "\n".join(PackedStringArray(lines)))
 	name_label.position = Vector2(words_x, 0)
@@ -98,7 +103,7 @@ func _init(
 		picture.size = SLOT - Vector2(4, 4)
 		picture.texture = UiIcon.picture(id)
 		add_child(picture)
-		status_label = WindowText.label("Status", "", &"steel")
+		status_label = WindowText.label("Status", "", UiColours.SOFT)
 		status_label.position = Vector2(words_x, tall)
 		add_child(status_label)
 		tall = maxf(SLOT.y, tall + UiText.LINE_HEIGHT)
@@ -128,7 +133,6 @@ func show_state(shown: State) -> void:
 	if shown == _state:
 		return
 	_state = shown
-	_time = 0.0
 	_apply()
 
 
@@ -142,7 +146,7 @@ func is_pulsing() -> bool:
 	return _state == State.OPEN
 
 
-## Shows [param text] in the palette colour [param colour] on a head's status line.
+## Shows [param text] in the UI colour [param colour] on a head's status line.
 func set_status(text: String, colour: StringName) -> void:
 	if status_label == null:
 		return
@@ -150,27 +154,26 @@ func set_status(text: String, colour: StringName) -> void:
 	WindowText.set_colour(status_label, colour)
 
 
-## Runs an open node's pulse on by [param delta] seconds.
-func advance(delta: float) -> void:
-	if _state != State.OPEN:
+## Redraws an open node when the blink has turned. It blinks on the frame's clock
+## ([method FramePiece.blink_dim]), with everything else on screen that does.
+func advance(_delta: float) -> void:
+	if _state != State.OPEN or _dim == FramePiece.blink_dim():
 		return
-	var was: StringName = frame_colour()
-	_time = fmod(_time + delta, PULSE_SECONDS)
-	if was != frame_colour():
-		queue_redraw()
+	_dim = not _dim
+	queue_redraw()
 
 
-## The palette colour of the frame's edge now: amber taken, yellow open (white on the pulse's
-## second half), yellow open with no point, dusk closed.
+## The name of the colour of the frame's edge now: the class's taken, gold open (its dim on
+## the blink's second half), bone open with no point, a panel's edge closed.
 func frame_colour() -> StringName:
 	match _state:
 		State.TAKEN:
-			return &"amber"
+			return _tint
 		State.OPEN:
-			return &"yellow" if _time < PULSE_SECONDS / 2.0 else &"white"
+			return OPEN_DIM if FramePiece.blink_dim() else OPEN
 		State.OPEN_NO_POINT:
-			return &"yellow"
-	return &"dusk"
+			return UiColours.BONE
+	return UiColours.EDGE
 
 
 ## The slot (a head) or the mark (a row), in the node's own pixels.
@@ -180,9 +183,16 @@ func mark_rect() -> Rect2:
 	return Rect2(Vector2(0, floorf((UiText.LINE_HEIGHT - MARK.y) / 2.0)), MARK)
 
 
-## The palette colour inside a head's frame when it has no picture: its class's.
+## The name of the colour a taken node is lit in: its hero's class's.
 func fill_colour() -> StringName:
-	return _fill
+	return _tint
+
+
+## The colour inside the frame now: a wash of the class's colour taken, else a panel's fill.
+func inside_colour() -> Color:
+	if _state == State.TAKEN:
+		return UiColours.over(_tint, TAKEN_SHARE)
+	return UiColours.colour(UiColours.FILL)
 
 
 ## True when the node shows a tick (it is taken).
@@ -204,32 +214,22 @@ func _gui_input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	var box: Rect2 = mark_rect()
-	draw_rect(box, Palette.color(frame_colour()))
-	var inner: Rect2 = box.grow(-1.0)
-	if head:
-		draw_rect(inner, Palette.color(&"ink"))
-		inner = inner.grow(-1.0)
-		var plain: StringName = _fill if picture.texture == null else &"night"
-		draw_rect(inner, Palette.color(&"night" if _state == State.CLOSED else plain))
-		if _state == State.TAKEN or _state == State.CLOSED:
-			var badge := Rect2(box.end - BADGE, BADGE)
-			_draw_sign(badge)
+	draw_rect(box, UiColours.colour(frame_colour()))
+	draw_rect(box.grow(-1.0), inside_colour())
+	if _state != State.TAKEN and _state != State.CLOSED:
 		return
-	var fill: StringName = &"night"
-	match _state:
-		State.TAKEN:
-			fill = &"amber"
-		State.CLOSED:
-			fill = &"ink"
-	draw_rect(inner, Palette.color(fill))
-	if _state == State.TAKEN or _state == State.CLOSED:
+	if head:
+		# The badge at the slot's corner, on the panel's fill so it reads over the picture.
+		var badge := Rect2(box.end - BADGE - Vector2.ONE, BADGE)
+		draw_rect(badge, UiColours.colour(UiColours.FILL))
+		_draw_sign(badge)
+	else:
 		_draw_sign(box)
 
 
-## The tick (taken) or the padlock (closed) in [param box], on a fill of its own.
+## The tick (taken, in the class's colour) or the padlock (closed) in [param box].
 func _draw_sign(box: Rect2) -> void:
 	var taken: bool = _state == State.TAKEN
-	draw_rect(box, Palette.color(&"amber" if taken else &"ink"))
 	var cells: Array[String] = TICK if taken else LOCK
 	var at: Vector2 = box.position + (box.size - Vector2(cells[0].length(), cells.size())) / 2.0
 	at = at.floor()
@@ -238,15 +238,18 @@ func _draw_sign(box: Rect2) -> void:
 			var symbol: String = cells[y][x]
 			if symbol == ".":
 				continue
-			var colour: StringName = &"ink"
+			var colour: StringName = _tint
 			if not taken:
-				colour = &"ink" if symbol == "k" else &"steel"
-			draw_rect(Rect2(at + Vector2(x, y), Vector2.ONE), Palette.color(colour))
+				colour = UiColours.FILL if symbol == "k" else UiColours.FAINT
+			draw_rect(Rect2(at + Vector2(x, y), Vector2.ONE), UiColours.colour(colour))
 
 
 ## Shows the state: the name's colour, a head's picture dimmed when closed, and the frame.
 func _apply() -> void:
-	WindowText.set_colour(name_label, NAME_COLOURS[_state])
+	var named: StringName = NAME_COLOURS[_state]
+	if head and _state == State.TAKEN:
+		named = _tint
+	WindowText.set_colour(name_label, named)
 	if picture != null:
 		picture.modulate = CLOSED_TINT if _state == State.CLOSED else Color.WHITE
 	queue_redraw()

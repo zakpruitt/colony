@@ -3,14 +3,17 @@ extends Control
 ## One paragon stat under a hero's talent tree: a medallion, the stat's picture in a
 ## large [UiIcon] with the stat's rank as its count, and under it the stat's name and the total its
 ## ranks give ([code]+6% damage and healing[/code]). A click on the medallion spends a point
-## ([HeroAbilitiesTab]); it shows ready (pulsing) while the hero has one. [method refresh] reads the
-## hero each frame.
+## ([HeroAbilitiesTab]). The medallion has a talent node's looks: a border and a wash of the
+## hero's class's colour once the stat has a rank, a gold border that blinks while the hero has
+## a point to spend, [code]fill[/code] in an [code]edge[/code] border with its picture at a
+## quarter with neither. [method refresh] reads the hero
+## each frame.
 
 ## The cell's width: room for the longest total under the medallion.
 const WIDTH: float = 132.0
 ## UI pixels between the medallion and the name.
 const GAP: float = 1.0
-## Seconds a stat's total shows in yellow after a point goes in.
+## Seconds a stat's total shows in gold after a point goes in.
 const FLASH_SECONDS: float = 0.5
 
 ## The stat this cell shows: a [TrainingDef] id.
@@ -35,15 +38,16 @@ func _init(training_id: StringName, index: int) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	medallion = UiIcon.new(training_id, true, UiIcon.Shape.CUT)
 	medallion.name = "Medallion"
+	medallion.closed_look = true
 	medallion.mouse_filter = Control.MOUSE_FILTER_PASS  # the wheel goes on to the window's scroll
 	medallion.position = Vector2(floorf((WIDTH - medallion.size.x) / 2.0), 0)
 	add_child(medallion)
 	picture = medallion.picture_rect
 	var def: TrainingDef = Content.training(training_id)
-	name_label = WindowText.label("Name", def.display_name, &"white", true)
+	name_label = WindowText.label("Name", def.display_name, UiColours.BONE, true)
 	name_label.mouse_filter = Control.MOUSE_FILTER_PASS  # for its tooltip
 	add_child(name_label)
-	total_label = WindowText.label("Total", "", &"green")
+	total_label = WindowText.label("Total", "", UiColours.SOFT)
 	total_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(total_label)
 	rank_label = total_label
@@ -56,6 +60,7 @@ func show_hero(hero: Hero) -> void:
 	var def: TrainingDef = Content.training(id)
 	var rank: int = hero.paragon_rank(def.stat)
 	_rank = rank
+	medallion.tint = ClassTint.of(hero)
 	medallion.set_count(str(rank))
 	var can_spend: bool = hero.paragon_points() > 0
 	var look: UiIcon.State = UiIcon.State.OWNED if rank > 0 else UiIcon.State.LOCKED
@@ -106,11 +111,11 @@ func flash() -> float:
 	return _flash
 
 
-## The total's colour: yellow while the cell flashes, else green once it has a rank.
+## The total's colour: gold while the cell flashes, else quiet, the quietest with no rank.
 func _show_colour() -> void:
-	var colour: StringName = &"green" if _rank > 0 else &"steel"
+	var colour: StringName = UiColours.SOFT if _rank > 0 else UiColours.FAINT
 	if _flash > 0.0:
-		colour = &"yellow"
+		colour = UiColours.GOLD
 	WindowText.set_colour(total_label, colour)
 
 

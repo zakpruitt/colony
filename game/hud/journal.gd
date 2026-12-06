@@ -11,13 +11,27 @@ extends Node
 ## in another's place, an order changed, a talent point gained, a node taken, and the first of
 ## each resource gathered. The
 ## newest line shows in the ticker just above the party frames
-## for [constant TICKER_SECONDS], then fades through the palette and goes; events too old to
+## for [constant TICKER_SECONDS], then fades through quieter colours and goes; events too old to
 ## animate ([method World.is_recent]) are written but not shown there. The list of lines is on
 ## the UI layer: the Journal window ([kbd]J[/kbd]) is a [JournalView] of this journal, told by
 ## [signal written]; the ticker is there too ([Ticker]), from [method ticker_text] and
 ## [method ticker_colour].
 ##
+## A line has a colour by what it tells ([method tone_of], [constant TONES]): gold for a gain,
+## [code]soft[/code] for a loss or a miss, whose words say so, [code]bone[/code] for any other.
+##
 ## The node draws nothing. It moves only in [method advance], so a test can step it exactly.
+
+
+## A hero's class named in a line: the word, the UI colour it shows in and how far along the
+## sentence it starts, in UI pixels. Worked out as the line is written, so showing it measures
+## nothing.
+class Named:
+	extends RefCounted
+	var word: String
+	var tint: StringName
+	var x: float
+
 
 ## Emitted after a line is written.
 signal written
@@ -29,8 +43,26 @@ const CAPACITY: int = 50
 ## Seconds the newest line shows in the ticker at full strength.
 const TICKER_SECONDS: float = 4.0
 ## Then its text steps down through these colours, each for FADE_STEP seconds, and it goes.
-const FADE_COLOURS: Array[StringName] = [&"silver", &"steel", &"slate"]
+const FADE_COLOURS: Array[StringName] = [UiColours.BONE, UiColours.SOFT, UiColours.FAINT]
 const FADE_STEP: float = 0.2
+## The colour of the line each kind of event writes: gold for a gain, [code]soft[/code] for a
+## loss or a miss; a kind with no row writes in [code]bone[/code].
+const TONES: Dictionary[SimEvent.Kind, StringName] = {
+	SimEvent.Kind.DEPTH_CHANGED: UiColours.GOLD,
+	SimEvent.Kind.STABLE_DEPTH_REACHED: UiColours.GOLD,
+	SimEvent.Kind.AREA_OPENED: UiColours.GOLD,
+	SimEvent.Kind.LEVEL_UP: UiColours.GOLD,
+	SimEvent.Kind.GUARDIAN_SLAIN: UiColours.GOLD,
+	SimEvent.Kind.MICROSKILL_LEARNED: UiColours.GOLD,
+	SimEvent.Kind.QUEST_DONE: UiColours.GOLD,
+	SimEvent.Kind.RESOURCE_GAINED: UiColours.GOLD,
+	SimEvent.Kind.TALENT_POINT_GAINED: UiColours.GOLD,
+	SimEvent.Kind.ARTIFACT_FOUND: UiColours.GOLD,
+	SimEvent.Kind.HERO_RECRUITED: UiColours.GOLD,
+	SimEvent.Kind.PARTY_WIPED: UiColours.SOFT,
+	SimEvent.Kind.QUEST_MISSED: UiColours.SOFT,
+	SimEvent.Kind.GATE_SEALED: UiColours.SOFT,
+}
 
 ## The note after a defeat, whose first line is a wipe's line here; null for a line of the
 ## journal's own. The [Hud] hands it over once it is made.
@@ -38,9 +70,12 @@ var defeat_note: DefeatNote
 
 var _simulation: Simulation
 var _world: World
-## Lines as written, newest first: the game time and the sentence.
+## Lines as written, newest first: the game time, the sentence and its colour.
 var _times: Array[String] = []
 var _sentences: Array[String] = []
+var _tones: Array[StringName] = []
+## The class each line names first, null for a line that names none.
+var _named: Array[Named] = []
 ## The ticker's line, and seconds since it was written.
 var _ticker_line: String = ""
 var _ticker_age: float = INF
@@ -96,17 +131,40 @@ func lines() -> Array[String]:
 	return all
 
 
+## The game time, the sentence and the UI colour of line [param index] (0 is the newest).
+func time_of(index: int) -> String:
+	return _times[index]
+
+
+func sentence_of(index: int) -> String:
+	return _sentences[index]
+
+
+func tone_of(index: int) -> StringName:
+	return _tones[index]
+
+
+## The hero class line [param index] names first, or null when it names none.
+func name_of(index: int) -> Named:
+	return _named[index]
+
+
+## How many lines are kept.
+func count() -> int:
+	return _sentences.size()
+
+
 ## The sentence in the ticker, or "" when nothing is showing.
 func ticker_text() -> String:
 	var fade: float = _ticker_age - TICKER_SECONDS
 	return _ticker_line if fade < FADE_STEP * FADE_COLOURS.size() else ""
 
 
-## The ticker's text colour now: white while fresh, then each of [constant FADE_COLOURS].
+## The ticker's text colour now: bone while fresh, then each of [constant FADE_COLOURS].
 func ticker_colour() -> StringName:
 	var fade: float = _ticker_age - TICKER_SECONDS
 	if fade < 0.0 or ticker_text().is_empty():
-		return &"white"
+		return UiColours.BONE
 	return FADE_COLOURS[clampi(floori(fade / FADE_STEP), 0, FADE_COLOURS.size() - 1)]
 
 
@@ -115,11 +173,7 @@ func ticker_colour() -> StringName:
 func write(sentence: String) -> void:
 	if _simulation == null or sentence.is_empty():
 		return
-	_times.push_front(clock(_simulation.tick))
-	_sentences.push_front(sentence)
-	if _sentences.size() > CAPACITY:
-		_times.resize(CAPACITY)
-		_sentences.resize(CAPACITY)
+	_keep(sentence, _simulation.tick, UiColours.GOLD)
 	written.emit()
 
 
@@ -128,7 +182,8 @@ func write(sentence: String) -> void:
 func announce(sentence: String) -> void:
 	if _simulation == null or sentence.is_empty():
 		return
-	write(sentence)
+	_keep(sentence, _simulation.tick, UiColours.BONE)
+	written.emit()
 	_ticker_line = sentence
 	_ticker_age = 0.0
 	ticker_changed.emit()
@@ -150,22 +205,45 @@ func _on_sim_event(event: SimEvent) -> void:
 	var pay: CacheReader.Pay = _caches.heard(event)
 	var late: bool = pay != null and pay.tick != event.tick
 	if late:
-		_note(SidePathWords.cache(pay), pay.tick, event)
-	_note(_sentence(event), event.tick, event)
+		_note(SidePathWords.cache(pay), pay.tick, event, UiColours.GOLD)
+	var tone: StringName = TONES.get(event.kind, UiColours.BONE)
+	_note(_sentence(event), event.tick, event, tone)
 	if pay != null and not late:
-		_note(SidePathWords.cache(pay), pay.tick, event)
+		_note(SidePathWords.cache(pay), pay.tick, event, UiColours.GOLD)
 
 
-## Writes [param sentence] (unless it is "") as a line of [param tick], and shows it in the
-## ticker if [param event], which brought it, is fresh enough to show.
-func _note(sentence: String, tick: int, event: SimEvent) -> void:
-	if sentence.is_empty():
-		return
+## Keeps [param sentence] as the newest line, of [param tick], in the UI colour [param tone].
+func _keep(sentence: String, tick: int, tone: StringName) -> void:
 	_times.push_front(clock(tick))
 	_sentences.push_front(sentence)
+	_tones.push_front(tone)
+	_named.push_front(_name_in(sentence))
 	if _sentences.size() > CAPACITY:
+		_named.resize(CAPACITY)
 		_times.resize(CAPACITY)
 		_sentences.resize(CAPACITY)
+		_tones.resize(CAPACITY)
+
+
+func _name_in(sentence: String) -> Named:
+	var found: Array = ClassTint.named_in(sentence)
+	if found.is_empty():
+		return null
+	var at: int = found[0]
+	var named_here := Named.new()
+	named_here.word = found[1]
+	named_here.tint = found[2]
+	named_here.x = UiText.width(sentence.left(at))
+	return named_here
+
+
+## Writes [param sentence] (unless it is "") as a line of [param tick] in the UI colour
+## [param tone], and shows it in the ticker if [param event], which brought it, is fresh enough
+## to show.
+func _note(sentence: String, tick: int, event: SimEvent, tone: StringName) -> void:
+	if sentence.is_empty():
+		return
+	_keep(sentence, tick, tone)
 	if _world == null or _world.may_animate(event):
 		_ticker_line = sentence
 		_ticker_age = 0.0

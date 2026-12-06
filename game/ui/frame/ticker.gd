@@ -17,9 +17,6 @@ const HEIGHT: float = UiText.LINE_HEIGHT + PAD.y * 2.0
 ## UI pixels between the ticker and the top of the hero frames.
 const GAP: float = 4.0
 
-## Each hero class's name and the colour it is drawn in.
-static var _classes: Dictionary[String, StringName] = {}
-
 var label: Label
 ## The hero's name in the line, in its class's colour, drawn over [member label]'s own letters;
 ## hidden for a line that names no class and while the line fades.
@@ -65,10 +62,8 @@ func show_line(
 		label.reset_size()
 		_pick_out_name(text)
 	# A fresh line is bone, as all text is; the fade's colours are the journal's.
-	var shown: Color = UiColours.colour(colour)
-	var fresh: bool = shown == UiColours.colour(UiColours.WHITE)
-	fresh = fresh or shown == UiColours.colour(UiColours.BONE)
-	WindowText.set_colour(label, UiColours.BONE if fresh else colour)
+	var fresh: bool = colour == UiColours.BONE
+	WindowText.set_colour(label, colour)
 	name_label.visible = fresh and not name_label.text.is_empty()
 	var width: float = maxf(UiText.width(text) - UiText.SPACING, 0.0) + PAD.x * 2.0 + 1.0
 	size = Vector2(width, HEIGHT)
@@ -79,28 +74,13 @@ func show_line(
 ## Finds the first hero class [param text] names as a whole word and puts [member name_label]
 ## over it in the class's colour; no name, an empty label.
 func _pick_out_name(text: String) -> void:
-	if _classes.is_empty():
-		for id: StringName in Content.hero_class_ids():
-			var def: HeroClassDef = Content.hero_class(id)
-			_classes[def.display_name] = def.look()
-	var first: int = -1
-	var found: String = ""
-	for named: String in _classes:
-		var at: int = text.find(named)
-		if at < 0 or (first >= 0 and at >= first):
-			continue
-		var before: String = text.substr(at - 1, 1) if at > 0 else " "
-		var after: String = text.substr(at + named.length(), 1)
-		if _is_letter(before) or _is_letter(after):
-			continue
-		first = at
-		found = named
-	WindowText.set_text(name_label, found)
+	var found: Array = ClassTint.named_in(text)
 	if found.is_empty():
+		WindowText.set_text(name_label, "")
 		return
-	WindowText.set_colour(name_label, _classes[found])
+	var first: int = found[0]
+	var named: String = found[1]
+	var tint: StringName = found[2]
+	WindowText.set_text(name_label, named)
+	WindowText.set_colour(name_label, tint)
 	name_label.position = PAD + Vector2(UiText.width(text.left(first)), 0.0)
-
-
-static func _is_letter(character: String) -> bool:
-	return not character.is_empty() and character.to_lower() != character.to_upper()

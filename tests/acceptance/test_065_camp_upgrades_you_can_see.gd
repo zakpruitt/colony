@@ -281,7 +281,7 @@ func test_r4_what_is_missing() -> void:
 	var clay: int = sim.upgrades.resource_cost(ARMOR)
 	assert_true(armor.needs_label.is_visible_in_tree(), "the card says what is missing")
 	assert_eq(armor.needs_label.text, "Needs %d more clay, from The Claypits" % (clay - 1))
-	assert_eq(_colour(armor.needs_label), UiColours.colour(&"orange"), "in orange")
+	assert_eq(_colour(armor.needs_label), UiColours.colour(&"soft"), "in soft")
 	assert_true(armor.get_global_rect().encloses(armor.needs_label.get_global_rect()), "on it")
 	assert_eq(_row(main, BLADES).needs_label.text, "", "nothing missing where it can pay")
 	sim.party.gold = 0

@@ -41,9 +41,6 @@ const TAG_PULSE_SECONDS: float = 0.3
 const TAG_POP: float = 1.4
 ## At or under this share of its health a living hero is low: the bar and the level blink.
 const LOW_AT: float = 0.25
-## The shares of health the hero window's own bar steps at.
-const GREEN_ABOVE: float = 0.5
-const RED_BELOW: float = LOW_AT
 ## How much of the portrait's border is the class's colour, over [code]edge[/code].
 const BOX_EDGE_SHARE: float = 0.45
 ## How much of the portrait's box is white in a hit's flash, over [code]mid[/code].

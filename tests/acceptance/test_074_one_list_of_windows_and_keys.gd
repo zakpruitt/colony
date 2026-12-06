@@ -241,6 +241,9 @@ func test_r4_every_window_content_is_a_window_content() -> void:
 	var journal: JournalView = main.ui.windows.window(UiRoot.JOURNAL).content as JournalView
 	main.hud.journal.write("A line for the layer")
 	main.ui.advance(STEP)
+	assert_eq(journal.shown_lines().size(), 0, "closed, its rows wait")
+	main.ui.windows.open_window(UiRoot.JOURNAL)
+	main.ui.advance(STEP)
 	assert_eq(journal.shown_lines(), main.hud.journal.lines(), "the layer advances the journal")
 
 

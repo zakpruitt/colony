@@ -57,6 +57,9 @@ var _joins: Array[Array] = []
 ## Each column's frame, in the tab's pixels.
 var _columns: Array[Rect2] = []
 var _read_from: ShownValues = ShownValues.new()
+## The tooltip that shows the nodes' cards (null for none), and the name of the hero's colour.
+var _tip: UiTip
+var _tint: StringName = UiColours.BONE
 
 
 ## The tab of hero [param hero_id], [param width] UI pixels wide; [param tip] gives its controls
@@ -67,6 +70,7 @@ func _init(simulation: Simulation, hero_id: int, width: float, tip: UiTip) -> vo
 	_simulation = simulation
 	_hero_id = hero_id
 	_width = width
+	_tip = tip
 	points = TalentPoints.new(simulation, hero_id, width, self)
 	top_row = points.top_row
 	points_label = points.points_label
@@ -90,14 +94,14 @@ func _init(simulation: Simulation, hero_id: int, width: float, tip: UiTip) -> vo
 
 
 func _draw() -> void:
-	var frame: Color = Palette.color(&"dusk")
+	var frame: Color = UiColours.colour(UiColours.EDGE)
 	for column: Rect2 in _columns:
 		draw_rect(column, frame, false, 1.0)
 	for join: Array in _joins:
 		var needed: AbilityNode = join[0]
 		var dependant: AbilityNode = join[1]
 		var lit: bool = needed.state() == AbilityNode.State.TAKEN
-		var colour: Color = Palette.color(&"amber" if lit else &"slate")
+		var colour: Color = UiColours.colour(_tint if lit else UiColours.FAINT)
 		for part: Rect2 in _join_rects(needed, dependant):
 			draw_rect(part, colour)
 	points.draw_rule()
@@ -130,7 +134,8 @@ func refresh(delta: float) -> void:
 			points.forget()
 		_show_nodes(hero)
 		var text: String = TalentPoints.points_text(hero, AbilityTree.nodes(hero.def()).size())
-		points.show_top(hero, text, &"yellow" if hero.talent_points() > 0 else &"steel")
+		var spare: bool = hero.talent_points() > 0
+		points.show_top(hero, text, UiColours.GOLD if spare else UiColours.SOFT)
 		var tall: float = points.show_paragon(hero, _base_height)
 		if size.y != tall:
 			size = Vector2(_width, tall)
@@ -269,9 +274,10 @@ func _show_nodes(hero: Hero) -> void:
 	var spare: bool = hero.talent_points() > 0
 	for i: int in _heads.size():
 		if AbilityTree.is_known(hero.def(), taken, _heads[i].node_id):
-			_heads[i].set_status("Known", &"green")
+			_heads[i].set_status("Known", UiColours.SOFT)
 		else:
-			_heads[i].set_status("Learn: 1 point", &"yellow" if spare else &"steel")
+			var learn: StringName = UiColours.GOLD if spare else UiColours.FAINT
+			_heads[i].set_status("Learn: 1 point", learn)
 	for shown: AbilityNode in _nodes:
 		var id: StringName = shown.node_id
 		if shown == _heads[0] or taken.has(id):
@@ -283,11 +289,12 @@ func _show_nodes(hero: Hero) -> void:
 
 
 ## Node [param node_id]'s card: its picture (an ability's), name, kind, description and how it
-## stands.
+## stands. The name is in the hero's class's colour, the description quieter.
 func _card(node_id: StringName) -> UiTip.Card:
 	var hero: Hero = _hero()
 	if hero == null:
 		return null
+	CardTint.show(_tip, _tint)
 	var made := UiTip.Card.new()
 	var ability: AbilityDef = Content.ability(node_id)
 	if ability != null:
@@ -329,10 +336,12 @@ func _standing(hero: Hero, node_id: StringName) -> String:
 	return "No points: the next comes at level %d" % TalentPoints.next_paying_level(hero)
 
 
+## The colour of how a node stands: gold for what the player can do now, quiet for what is
+## done, the quietest for what stops it.
 func _standing_colour(hero: Hero, node_id: StringName) -> StringName:
 	if node_id == _abilities[0] or hero.talents().has(node_id):
-		return &"green"
-	return &"yellow" if hero.can_take(node_id) else &"steel"
+		return UiColours.SOFT
+	return UiColours.GOLD if hero.can_take(node_id) else UiColours.FAINT
 
 
 ## The name of node [param node_id]: its ability's, or its augment's; its id when it is neither.
@@ -369,7 +378,7 @@ func _build_columns(hero: Hero) -> void:
 	if count == 0:
 		return
 	var wide: float = floorf((_width - COLUMN_GAP * (count - 1)) / count)
-	var fill: StringName = _class_colour(hero)
+	_tint = ClassTint.of(hero)
 	var top: float = TalentPoints.ROW_HEIGHT
 	for i: int in count:
 		var ability_id: StringName = _abilities[i]
@@ -377,7 +386,7 @@ func _build_columns(hero: Hero) -> void:
 		var x: float = i * (wide + COLUMN_GAP)
 		var inner: float = wide - PAD * 2.0
 		var named: String = ability.display_name if ability != null else String(ability_id)
-		var made := AbilityNode.new(ability_id, named, true, inner, fill)
+		var made := AbilityNode.new(ability_id, named, true, inner, _tint)
 		made.position = Vector2(x + PAD, top + PAD)
 		made.clicked.connect(press_node)
 		add_child(made)
@@ -392,7 +401,7 @@ func _build_columns(hero: Hero) -> void:
 				var depth: int = placed[1]
 				var id: StringName = AbilityTree.node_of(ability_id, augment.id)
 				var step: float = INDENT * depth
-				var row := AbilityNode.new(id, augment.display_name, false, inner - step)
+				var row := AbilityNode.new(id, augment.display_name, false, inner - step, _tint)
 				row.position = Vector2(x + PAD + step, y)
 				row.clicked.connect(press_node)
 				add_child(row)
@@ -470,15 +479,6 @@ static func _join_rects(needed: AbilityNode, dependant: AbilityNode) -> Array[Re
 		Rect2(x, from.end.y, 1, mid - from.end.y + 1),
 		Rect2(x + 1, mid, to.position.x - x - 1, 1),
 	]
-
-
-## The palette colour of [param hero]'s class, as its tally bars show it.
-static func _class_colour(hero: Hero) -> StringName:
-	var class_id: StringName = hero.class_id
-	if not TallyWindow.CLASS_BARS.has(class_id):
-		class_id = hero.def().look()
-	var colours: Array = TallyWindow.CLASS_BARS.get(class_id, TallyWindow.OTHER_BAR)
-	return colours[0]
 
 
 func _add_tips(tip: UiTip) -> void:

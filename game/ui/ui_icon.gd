@@ -5,16 +5,21 @@ extends Control
 ## ([method picture]). Large, the 16x16 picture is drawn at twice its size (32 UI pixels) in a
 ## bevelled frame; small, at its own size in a thin one.
 ##
-## Four states, told apart by more than colour: [b]owned[/b] (full colour, a gold frame),
-## [b]ready[/b] (full colour, a yellow frame that pulses gently, stepping to white and back),
-## [b]locked[/b] (the picture dimmed, a plain frame) and [b]closed[/b] (the picture dark and barely
-## there, a small padlock at the corner). The frame is square or has cut corners ([enum Shape]),
-## can carry a short count at the bottom right in the UI font's equal-width digits, brightens
-## under the mouse and emits [signal clicked] on a left click. Owned and ready never share an edge
-## colour, lit or not, at any point of the pulse: owned keeps its gold edge under the mouse and
-## brightens its picture and bevel instead.
+## The frame is [code]mid[/code] with a border, and no colour of it says a state but gold,
+## for something to act on (docs/style-bible.md, "The UI in Deepglow"). Four states, told
+## apart by more than colour: [b]owned[/b] (full colour, a [code]soft[/code] border, or with a
+## [member tint] that colour's border and a wash of it inside), [b]ready[/b] (full colour, a
+## [code]gold[/code] border that blinks), [b]locked[/b] (the picture dimmed, an
+## [code]edge[/code] border) and [b]closed[/b] (the picture dark and barely there on
+## [code]fill[/code], a small padlock at the corner). The frame is square or has cut corners
+## ([enum Shape]), can carry a short count at the bottom right in the UI font's equal-width
+## digits, brightens under the mouse and emits [signal clicked] on a left click. Owned and ready
+## never share an edge colour, lit or not, at any point of the blink: owned keeps its edge under
+## the mouse and brightens its picture instead.
 ##
-## Its pulse runs in [method advance], which its owner calls every frame (as a talent node's is).
+## A ready slot blinks on the frame's clock ([method FramePiece.blink_dim]), so everything on
+## screen that blinks does so together; [method advance], which its owner calls every frame,
+## redraws it as the blink turns.
 
 ## A left click on the slot.
 signal clicked
@@ -41,21 +46,28 @@ const SHEETS: Array[String] = [
 ]
 ## A picture's own size, in pixels.
 const PICTURE_SIZE: Vector2 = Vector2(16, 16)
-## The frame's width round the picture, large and small: an edge and a bevel, or the edge alone.
+## The frame's width round the picture, large and small: an edge and a pixel of the fill, or
+## the edge alone.
 const LARGE_FRAME: float = 2.0
 const SMALL_FRAME: float = 1.0
 ## Pixels cut from each corner of a [constant Shape.CUT] frame, large and small.
 const LARGE_CUT: float = 4.0
 const SMALL_CUT: float = 2.0
-## Seconds of one pulse of a ready slot, its bright half then its dim half.
-const PULSE_SECONDS: float = 1.2
+## How much of a [member tint] washes the inside of an owned slot, over [code]fill[/code].
+const TINT_SHARE: float = 0.16
+## The border's colour ready: whole, in the dim half of its blink, and under the mouse.
+const READY: StringName = UiColours.GOLD
+const READY_DIM: StringName = &"gold_dim"
+const READY_LIT: StringName = &"gold_hot"
 ## How much of the picture's colour shows when locked, and when closed.
 const LOCKED_TINT: Color = Color(0.5, 0.5, 0.5)
 const CLOSED_TINT: Color = Color(0.16, 0.16, 0.18)
+## The picture of a locked slot with [member closed_look]: a closed talent node's quarter.
+const QUARTER_TINT: Color = Color(0.25, 0.25, 0.25)
 ## The picture's colour under the mouse, owned or ready: a little brighter than its own.
 const LIT_TINT: Color = Color(1.3, 1.3, 1.3)
 ## The padlock, in 5x6 cells of one pixel (large: two), drawn at the bottom right of a closed slot:
-## [code]#[/code] the steel body and shackle, [code]k[/code] its keyhole.
+## [code]#[/code] its body and shackle, [code]k[/code] its keyhole.
 const LOCK: Array[String] = [".###.", "#...#", "#####", "##k##", "##k##", "#####"]
 
 static var _pictures: Dictionary[StringName, Texture2D] = {}
@@ -65,12 +77,23 @@ static var _loaded: bool = false
 var picture_rect: TextureRect
 ## The count at the bottom right ("3", "12/20"), hidden when there is none.
 var count_label: Label
+## The name of a colour an owned slot takes for its border and washes its inside with (a
+## hero's class's, for a thing that is that hero's); &"" for none.
+var tint: StringName = &"":
+	set(value):
+		if tint != value:
+			tint = value
+			queue_redraw()
+## A locked slot shown as a closed talent node is: [code]fill[/code] inside and the picture at
+## a quarter. Set before it is shown.
+var closed_look: bool = false
 
 var _id: StringName
 var _large: bool = true
 var _shape: Shape = Shape.SQUARE
 var _state: State = State.OWNED
-var _time: float = 0.0
+## Whether the last draw was in the blink's dim half.
+var _dim: bool = false
 var _lit: bool = false
 var _over: Control
 
@@ -105,10 +128,10 @@ func _init(picture_id: StringName, large: bool = true, shape: Shape = Shape.SQUA
 	_over.size = size
 	_over.draw.connect(_draw_over)
 	add_child(_over)
-	count_label = UiText.label("", &"white", true)
+	count_label = UiText.label("", UiColours.BONE, true)
 	count_label.name = "Count"
 	count_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	count_label.add_theme_color_override(&"font_shadow_color", Palette.color(&"ink"))
+	count_label.add_theme_color_override(&"font_shadow_color", UiColours.colour(UiColours.FILL))
 	count_label.add_theme_constant_override(&"shadow_offset_x", 1)
 	count_label.add_theme_constant_override(&"shadow_offset_y", 1)
 	count_label.visible = false
@@ -135,7 +158,6 @@ func show_state(shown: State) -> void:
 	if shown == _state:
 		return
 	_state = shown
-	_time = 0.0
 	_apply()
 
 
@@ -156,14 +178,12 @@ func set_count(text: String) -> void:
 	count_label.position = (size - count_label.size - Vector2(1, 0)).floor()
 
 
-## Runs a ready slot's pulse on by [param delta] seconds.
-func advance(delta: float) -> void:
-	if _state != State.READY:
+## Redraws a ready slot when the blink has turned.
+func advance(_delta: float) -> void:
+	if _state != State.READY or _dim == FramePiece.blink_dim():
 		return
-	var was: StringName = frame_colour()
-	_time = fmod(_time + delta, PULSE_SECONDS)
-	if was != frame_colour():
-		queue_redraw()
+	_dim = not _dim
+	queue_redraw()
 
 
 ## The points of the frame's outer edge, clockwise from the top left: four for a square frame,
@@ -188,20 +208,30 @@ func outline() -> PackedVector2Array:
 	)
 
 
-## The palette colour of the frame's edge now: amber when owned (under the mouse too: its picture
-## and bevel brighten instead), yellow (white on the pulse's second half, and under the mouse) when
-## ready, slate when locked, dusk when closed, these two a step brighter under the mouse.
+## The name of the colour of the frame's edge now: the [member tint] or [code]soft[/code] when
+## owned (under the mouse too: its picture brightens instead), [code]gold[/code] when ready (its
+## dim on the blink's second half, its hot under the mouse), [code]edge[/code] when locked or
+## closed, [code]faint[/code] under the mouse.
 func frame_colour() -> StringName:
 	match _state:
 		State.OWNED:
-			return &"amber"
+			return UiColours.SOFT if tint == &"" else tint
 		State.READY:
 			if _lit:
-				return &"white"
-			return &"yellow" if _time < PULSE_SECONDS / 2.0 else &"white"
-		State.LOCKED:
-			return &"silver" if _lit else &"slate"
-	return &"slate" if _lit else &"dusk"
+				return READY_LIT
+			return READY_DIM if FramePiece.blink_dim() else READY
+	return UiColours.FAINT if _lit else UiColours.EDGE
+
+
+## The colour inside the frame, behind the picture: [code]mid[/code], a wash of the
+## [member tint] when owned with one, [code]fill[/code] when closed or locked with
+## [member closed_look].
+func fill_colour() -> Color:
+	if _state == State.CLOSED or (_state == State.LOCKED and closed_look):
+		return UiColours.colour(UiColours.FILL)
+	if _state == State.OWNED and tint != &"":
+		return UiColours.over(tint, TINT_SHARE)
+	return UiColours.colour(UiColours.MID)
 
 
 ## True when the padlock shows (the slot is closed).
@@ -222,26 +252,8 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
-	var border: float = _border()
-	var edge: Color = Palette.color(frame_colour())
-	var light: StringName = &"dusk"
-	var dark: StringName = &"night"
-	match _state:
-		State.OWNED:
-			light = &"white" if _lit else &"yellow"
-			dark = &"copper"
-		State.READY:
-			light = &"white" if frame_colour() == &"yellow" else &"yellow"
-			dark = &"orange"
-		State.LOCKED:
-			light = &"steel"
-			dark = &"dusk"
-	_fill(outline(), edge)
-	if _large:  # the bevel: light on the top and left, dark on the bottom and right
-		_fill(_inset(1.0), Palette.color(dark))
-		_fill(_inset(1.0, true), Palette.color(light))
-	var fill: StringName = &"ink" if _state == State.CLOSED else &"night"
-	_fill(_inset(border), Palette.color(fill))
+	_fill(outline(), UiColours.colour(frame_colour()))
+	_fill(_inset(SMALL_FRAME), fill_colour())
 
 
 ## Draws the padlock over a closed slot's picture.
@@ -251,61 +263,27 @@ func _draw_over() -> void:
 	var cell: float = 2.0 if _large else 1.0
 	var at: Vector2 = size - Vector2(5, 6) * cell - Vector2.ONE * (cell + 1.0)
 	_over.draw_rect(
-		Rect2(at - Vector2.ONE, Vector2(5, 6) * cell + Vector2(2, 2)), Palette.color(&"ink")
+		Rect2(at - Vector2.ONE, Vector2(5, 6) * cell + Vector2(2, 2)),
+		UiColours.colour(UiColours.FILL)
 	)
 	for y: int in LOCK.size():
 		for x: int in LOCK[y].length():
 			var symbol: String = LOCK[y][x]
 			if symbol == ".":
 				continue
-			var colour: StringName = &"ink" if symbol == "k" else (&"silver" if y < 2 else &"steel")
+			var colour: StringName = UiColours.FILL if symbol == "k" else UiColours.FAINT
 			_over.draw_rect(
-				Rect2(at + Vector2(x, y) * cell, Vector2.ONE * cell), Palette.color(colour)
+				Rect2(at + Vector2(x, y) * cell, Vector2.ONE * cell), UiColours.colour(colour)
 			)
 
 
-## The frame's outline moved [param by] pixels in. With [param light_half], only the top-left half
-## of that ring's area: the outline cut along the diagonal, for the bevel's light.
-func _inset(by: float, light_half: bool = false) -> PackedVector2Array:
-	var points: PackedVector2Array = PackedVector2Array()
+## The frame's outline moved [param by] pixels in.
+func _inset(by: float) -> PackedVector2Array:
 	var cut: float = (LARGE_CUT if _large else SMALL_CUT) if _shape == Shape.CUT else 0.0
 	var c: float = maxf(cut - by * 0.4, 0.0) if cut > 0.0 else 0.0
 	var lo: float = by
 	var hi_x: float = size.x - by
 	var hi_y: float = size.y - by
-	if light_half:
-		# The top-left of the ring: along the top and down the left, one pixel thick.
-		if c > 0.0:
-			(
-				points
-				. append_array(
-					[
-						Vector2(lo, lo + c),
-						Vector2(lo + c, lo),
-						Vector2(hi_x - c, lo),
-						Vector2(hi_x - c, lo + 1.0),
-						Vector2(lo + c, lo + 1.0),
-						Vector2(lo + 1.0, lo + c),
-						Vector2(lo + 1.0, hi_y - c),
-						Vector2(lo, hi_y - c),
-					]
-				)
-			)
-		else:
-			(
-				points
-				. append_array(
-					[
-						Vector2(lo, lo),
-						Vector2(hi_x, lo),
-						Vector2(hi_x, lo + 1.0),
-						Vector2(lo + 1.0, lo + 1.0),
-						Vector2(lo + 1.0, hi_y),
-						Vector2(lo, hi_y),
-					]
-				)
-			)
-		return points
 	if c <= 0.0:
 		return PackedVector2Array(
 			[Vector2(lo, lo), Vector2(hi_x, lo), Vector2(hi_x, hi_y), Vector2(lo, hi_y)]
@@ -344,7 +322,7 @@ func _set_lit(lit: bool) -> void:
 func _apply() -> void:
 	match _state:
 		State.LOCKED:
-			picture_rect.modulate = LOCKED_TINT
+			picture_rect.modulate = QUARTER_TINT if closed_look else LOCKED_TINT
 		State.CLOSED:
 			picture_rect.modulate = CLOSED_TINT
 		_:

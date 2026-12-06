@@ -95,7 +95,7 @@ func setup(simulation: Simulation, tips: UiTip) -> void:
 	rows.add_theme_constant_override(&"v_separation", ROW_GAP)
 	add_child(rows)
 	for order: int in ORDER_NAMES.size():
-		var title: Label = UiText.label(ORDER_NAMES[order], &"steel", true)
+		var title: Label = UiText.label(ORDER_NAMES[order], UiColours.SOFT, true)
 		title.custom_minimum_size.x = NAME_WIDTH
 		title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		rows.add_child(title)
@@ -116,7 +116,7 @@ func setup(simulation: Simulation, tips: UiTip) -> void:
 			if tips != null:
 				tips.attach(button, OrdersPanel.tip(order, value))
 		choice_buttons.append(buttons)
-		var explained: Label = UiText.label("", &"white")
+		var explained: Label = UiText.label("", UiColours.BONE)
 		explained.custom_minimum_size.x = LINE_WIDTH
 		explained.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		rows.add_child(explained)

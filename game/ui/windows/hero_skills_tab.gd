@@ -1,15 +1,16 @@
 class_name HeroSkillsTab
 extends Control
 ## A hero window's Skills tab: a [HeroSkillsTab.Card] per microskill the hero's class learns, in the
-## class's order. A learned one shows its picture owned, its name in white, what it does, and which
-## quests it answers; one still to come is dimmed, its picture locked with its level under it.
+## class's order. A learned one shows its picture owned, its name and what it does in
+## [code]bone[/code] and which quests it answers in [code]soft[/code]; one still to come is
+## [code]faint[/code], its picture locked with its level under it.
 ## Read from the simulation at each [method refresh].
 
 ## UI pixels between two cards, and between a card's picture and its words.
 const CARD_GAP: float = 10.0
 const PICTURE_GAP: float = 6.0
-## The colour of anything dimmed on a hero window: readable, but plainly not in play.
-const DIM: StringName = &"steel"
+## The colour of a skill the hero lacks: readable, but plainly not in play.
+const DIM: StringName = UiColours.FAINT
 
 ## The cards, in the class's order.
 var cards: Array[Card] = []
@@ -101,7 +102,7 @@ class Card:
 		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(slot)
 		picture = slot.picture_rect
-		level_label = WindowText.label("Level", "Level %d" % at_level, &"steel")
+		level_label = WindowText.label("Level", "Level %d" % at_level, DIM)
 		add_child(level_label)
 		# The slot and its level centred in one column, as wide as the wider of them.
 		var column: float = maxf(slot.size.x, level_label.size.x)
@@ -112,13 +113,13 @@ class Card:
 		_words_x = column + PICTURE_GAP
 		_width = width - _words_x
 		width = _width
-		name_label = WindowText.label("Name", shown.display_name, &"white", true)
+		name_label = WindowText.label("Name", shown.display_name, UiColours.BONE, true)
 		name_label.position = Vector2(_words_x, 0)
 		add_child(name_label)
-		text_label = WindowText.label("Text", "", &"silver")
+		text_label = WindowText.label("Text", "", UiColours.BONE)
 		text_label.position = Vector2(_words_x, UiText.LINE_HEIGHT)
 		add_child(text_label)
-		answers_label = WindowText.label("Answers", "", &"green")
+		answers_label = WindowText.label("Answers", "", UiColours.SOFT)
 		add_child(answers_label)
 		var quests: Array[String] = []
 		for quest_id: StringName in Content.quest_ids():
@@ -135,7 +136,7 @@ class Card:
 		learned = true
 		show_learned(false)
 
-	## Shows the card as learned (white, what it does, the slot owned) or to come (dimmed, its
+	## Shows the card as learned (bone, what it does, the slot owned) or to come (faint, its
 	## level, the slot locked).
 	func show_learned(has: bool) -> void:
 		if has == learned:
@@ -156,6 +157,6 @@ class Card:
 		var low: float = level_label.position.y + level_label.size.y if not has else slot.size.y
 		size = Vector2(_words_x + _width, maxf(bottom, low))
 		var dim: StringName = DIM
-		WindowText.set_colour(name_label, &"white" if has else dim)
-		WindowText.set_colour(text_label, &"silver" if has else dim)
-		WindowText.set_colour(answers_label, &"green" if has else dim)
+		WindowText.set_colour(name_label, UiColours.BONE if has else dim)
+		WindowText.set_colour(text_label, UiColours.BONE if has else dim)
+		WindowText.set_colour(answers_label, UiColours.SOFT if has else dim)

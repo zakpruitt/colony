@@ -37,8 +37,10 @@ const SPAN_TIPS: Array[String] = [
 	"Count only the last fight, or the one under way.",
 	"Count everything since the game was opened or loaded.",
 ]
-## Each class's bar: its colour and the darker bottom row, from the hero's own main colour
-## ([code]docs/style-bible.md[/code], The cast).
+## The master palette's colour pair of each class. The tally draws none of them: its bars are
+## the classes' Deepglow colours ([ClassTint]). The world still names an ability over a hero's
+## head in the first of its pair ([code]game/effects/ability_effects.gd[/code]), and reads them
+## here.
 const CLASS_BARS: Dictionary[StringName, Array] = {
 	&"knight": [&"red", &"crimson"],
 	&"rogue": [&"orchid", &"plum"],
@@ -323,23 +325,10 @@ func monsters_text(room: float) -> String:
 	return text if UiText.width(text) <= room else fallback
 
 
-## [param hero]'s bar colours: its own class's row, else the row of the class it is drawn as.
-static func _bar_colours(hero: Hero) -> Array:
-	return CLASS_BARS.get(_bar_class(hero), OTHER_BAR)
-
-
-## The class whose row of [constant CLASS_BARS] colours [param hero]'s bars: its own, else the
-## class it is drawn as.
-static func _bar_class(hero: Hero) -> StringName:
-	return hero.class_id if CLASS_BARS.has(hero.class_id) else hero.def().look()
-
-
-## A bar [param height] UI pixels tall in the colours of class [param class_id].
-static func class_bar(class_id: StringName, height: int) -> UiBar:
-	var colours: Array = CLASS_BARS.get(class_id, OTHER_BAR)
-	var fill: StringName = colours[0]
-	var shade: StringName = colours[1]
-	return UiBar.new(fill, shade, height)
+## An ability's bar [param height] UI pixels tall: a tube in the UI colour [param tint], its
+## hero's class's.
+static func class_bar(tint: StringName, height: int) -> UiBar:
+	return UiBar.new(tint, &"", height)
 
 
 func _shown() -> void:
@@ -420,7 +409,6 @@ func _build() -> void:
 	for i: int in TAB_NAMES.size():
 		var tab := UiButton.new(TAB_NAMES[i])
 		tab.name = "%sTab" % TAB_NAMES[i]
-		tab.toggle_mode = false
 		tab.pressed.connect(set_measure.bind(i as Tally.Measure))
 		tabs.add_child(tab)
 		tab_buttons.append(tab)
@@ -428,18 +416,17 @@ func _build() -> void:
 	for i: int in SPAN_NAMES.size():
 		var button := UiButton.new(SPAN_NAMES[i])
 		button.name = "%sSpan" % SPAN_NAMES[i].replace(" ", "")
-		button.toggle_mode = false
 		button.pressed.connect(set_span.bind(i as Tally.Span))
 		spans.add_child(button)
 		span_buttons.append(button)
-	var keys: Label = UiText.label(KEYS_HINT, &"slate")
+	var keys: Label = UiText.label(KEYS_HINT, UiColours.FAINT)
 	keys.name = "KeysHint"
 	keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	keys.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	keys.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	keys.size_flags_vertical = Control.SIZE_FILL
 	spans.add_child(keys)
-	_fight_label = UiText.label("", &"silver")
+	_fight_label = UiText.label("", UiColours.BONE)
 	_fight_label.name = "Fight"
 	_fight_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_fight_label.custom_minimum_size = Vector2(WIDTH, 2 * UiText.LINE_HEIGHT)
@@ -447,22 +434,23 @@ func _build() -> void:
 	for hero: Hero in _simulation.party.heroes:
 		_build_hero(hero)
 	for hero: Hero in _simulation.party.heroes:
-		var line: Label = UiText.label("", &"green")
+		var line: Label = UiText.label("", UiColours.SOFT)
 		line.name = "Quests%d" % hero.id
 		line.visible = false
 		add_child(line)
 		_quest_labels.append(line)
 	for i: int in 2 * (1 + Content.area_ids().size()):
-		var line: Label = UiText.label("", &"tan" if i % 2 == 0 else &"silver")
+		# What was counted, then what it paid: the gain in gold.
+		var line: Label = UiText.label("", UiColours.BONE if i % 2 == 0 else UiColours.GOLD)
 		line.name = "SidePaths%d" % i
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		line.custom_minimum_size.x = WIDTH
 		line.visible = false
 		add_child(line)
 		_side_labels.append(line)
-	_caption = UiText.label("", &"steel")
+	_caption = UiText.label("", UiColours.SOFT)
 	_caption.name = "ByAbility"
-	_note = UiText.label(TAKEN_NOTE, &"steel")
+	_note = UiText.label(TAKEN_NOTE, UiColours.SOFT)
 	_note.name = "TakenNote"
 	if not _ability_boxes.is_empty():
 		_ability_boxes[0].add_child(_caption)
@@ -490,9 +478,8 @@ func _follow_party() -> void:
 		hero_lines[i].name = "Hero%d" % hero.id
 		portraits[i].texture = _portrait(hero)
 		_names[i].text = hero.def().display_name
-		var colours: Array = _bar_colours(hero)
-		bars[i].fill = colours[0]
-		bars[i].shade = colours[1]
+		WindowText.set_colour(_names[i], ClassTint.of(hero))
+		bars[i].fill = ClassTint.of(hero)
 		_eased[i].snap(0.0)
 	if is_open():
 		_refresh()
@@ -538,24 +525,21 @@ func _build_hero(hero: Hero) -> void:
 	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	text.add_theme_constant_override(&"separation", 6)
 	column.add_child(text)
-	var hero_name: Label = UiText.label(hero.def().display_name, &"white", true)
+	var hero_name: Label = UiText.label(hero.def().display_name, ClassTint.of(hero), true)
 	hero_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text.add_child(hero_name)
 	_names.append(hero_name)
-	var value: Label = UiText.label("0", &"white")
+	var value: Label = UiText.label("0", UiColours.BONE)
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	value.custom_minimum_size.x = UiText.width(LONGEST_NUMBER)
 	text.add_child(value)
 	value_labels.append(value)
-	var share: Label = UiText.label("0%", &"steel")
+	var share: Label = UiText.label("0%", UiColours.SOFT)
 	share.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	share.custom_minimum_size.x = UiText.width("100%")
 	text.add_child(share)
 	share_labels.append(share)
-	var colours: Array = _bar_colours(hero)
-	var fill: StringName = colours[0]
-	var shade: StringName = colours[1]
-	var bar := UiBar.new(fill, shade, BAR_HEIGHT)
+	var bar := UiBar.new(ClassTint.of(hero), &"", BAR_HEIGHT)
 	column.add_child(bar)
 	bars.append(bar)
 	_eased.append(EasedValue.new(HeroFrameView.EASE_SECONDS))
@@ -573,19 +557,20 @@ func _build_hero(hero: Hero) -> void:
 	_ability_boxes.append(box)
 
 
-## One ability's line: its name, its number right-aligned, and a thin bar of [param fraction].
-func _ability_line(named: String, amount: int, fraction: float, class_id: StringName) -> Control:
+## One ability's line: its name, its number right-aligned, and a thin bar of [param fraction]
+## in the dim of the UI colour [param tint].
+func _ability_line(named: String, amount: int, fraction: float, tint: StringName) -> Control:
 	var line := HBoxContainer.new()
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.add_theme_constant_override(&"separation", 6)
-	var label: Label = UiText.label(named, &"silver")
+	var label: Label = UiText.label(named, UiColours.SOFT)
 	label.custom_minimum_size.x = ability_name_width()
 	line.add_child(label)
-	var value: Label = UiText.label(UiFormat.group_thousands(amount), &"white")
+	var value: Label = UiText.label(UiFormat.group_thousands(amount), UiColours.BONE)
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	value.custom_minimum_size.x = UiText.width(LONGEST_NUMBER)
 	line.add_child(value)
-	var bar: UiBar = class_bar(class_id, ABILITY_BAR_HEIGHT)
+	var bar: UiBar = class_bar(tint, ABILITY_BAR_HEIGHT)
 	bar.fraction = fraction
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -689,10 +674,10 @@ func _refresh_abilities() -> void:
 	# The lines stay from frame to frame and are only filled in again; they are made afresh only
 	# when how many there are, or whose they are, changes (so the window does not refit every
 	# frame).
-	var class_id: StringName = _bar_class(heroes[at])
-	var whose: String = "%s %s" % [box.get_instance_id(), class_id]
+	var tint: StringName = ClassTint.of(heroes[at])
+	var whose: String = "%s %s" % [box.get_instance_id(), tint]
 	if shown.size() != ability_lines.size() or whose != _lines_of:
-		_make_ability_lines(box, shown.size(), class_id)
+		_make_ability_lines(box, shown.size(), tint)
 		_lines_of = whose
 	var largest: int = 0
 	for named: String in shown:
@@ -721,15 +706,15 @@ func _ability_names(amounts: Dictionary[String, int]) -> Array[String]:
 	return names
 
 
-## Replaces the ability lines with [param count] new ones in [param box], with bars in the colours
-## of [param class_id].
-func _make_ability_lines(box: VBoxContainer, count: int, class_id: StringName) -> void:
+## Replaces the ability lines with [param count] new ones in [param box], with bars in the dim
+## of the UI colour [param tint].
+func _make_ability_lines(box: VBoxContainer, count: int, tint: StringName) -> void:
 	for line: Control in ability_lines:
 		line.get_parent().remove_child(line)
 		line.queue_free()
 	ability_lines.clear()
 	for i: int in count:
-		var line: Control = _ability_line("", 0, 0.0, class_id)
+		var line: Control = _ability_line("", 0, 0.0, tint)
 		box.add_child(line)
 		ability_lines.append(line)
 
@@ -794,8 +779,16 @@ class HeroLine:
 			_hovered = what == NOTIFICATION_MOUSE_ENTER
 			_restyle()
 
+	## The names of the line's fill and its border: [code]mid[/code] with an [code]edge[/code]
+	## border under the mouse and while open, else a panel's fill and no border.
+	func box_colours() -> Array[StringName]:
+		if _hovered or opened:
+			return [UiColours.MID, UiColours.EDGE]
+		return [UiColours.FILL, UiColours.FILL]
+
 	func _restyle() -> void:
-		var fill: StringName = &"dusk" if _hovered or opened else &"night"
-		var edge: StringName = &"steel" if opened else fill
-		var box: StyleBoxFlat = UiTheme.box(fill, edge, 2, 2)
+		var colours: Array[StringName] = box_colours()
+		# An open line is a pixel roomier than a closed one; under the mouse it keeps its room.
+		var pad: int = 2 if opened or colours[0] == colours[1] else 1
+		var box: StyleBoxFlat = UiTheme.box(colours[0], colours[1], pad, pad)
 		add_theme_stylebox_override(&"panel", box)
