@@ -36,8 +36,7 @@ as 1). This spec gives each helper one home. Nothing on screen changes.
   `ClassDrawer` as private members a subclass uses. A drawer whose version differs (the Knight's
   `_augment_of` returns `&""` for an ability's own effect; the Tinker has no `_augment_of`) keeps
   what differs and says why in a comment. `ClassDrawer` gains no public method (it has 19).
-- **R5. No copy is left.** No two files under `game/effects/classes/` define a function of the
-  same name with the same body. A `harness` rule checks it for the names this spec moves
+- **R5. No copy of a moved helper is left.** A `harness` rule checks the names this spec moves
   (`last_landing`, `play_out`, `ease_out`, `added_by`, `own_later`, `_let_go`, `_augment_of`): a
   second definition of one under that folder fails the step, naming the file and line; the rule is
   tried on a made-up tree in `tools/tests/`. A drawer R3 or R4 lets keep its own has renamed it.
@@ -66,6 +65,9 @@ In `tests/acceptance/test_175_drawers_share_their_helpers.gd`.
 
 ## Out of scope
 
+- The drawers' other repeated members (`keep`, `shape_of`, `world`, `rng`, `floor_row`,
+  `middle_of`, `standing`, `height_of`, `head_of`, `find`, `floor_wave`, `_run`): moving them needs
+  public methods `ClassDrawer` has no room for, a spec of their own.
 - What any drawer draws, its colours, its timings (but for R2's one rounding).
 - `LandingBook`'s own working; `ClassDrawers`; the old effects (spec 174 deletes them).
 - Anything in `sim/` or `data/`.
