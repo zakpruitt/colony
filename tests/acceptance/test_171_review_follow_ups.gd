@@ -5,27 +5,10 @@ extends "res://tests/support/side_path_fixture.gd"
 
 ## A level at which every hero can do every quest and open every gate of its class.
 const ABLE: int = 12
-## Stages looked over for a gate of each kind, and seeds.
-const STAGES: int = 5
-const SEEDS: int = 40
 ## Frames played once a gate's work has started, for its opener to reach its place.
 const SETTLE_FRAMES: int = 90
 
 # --- Helpers -------------------------------------------------------------------
-
-
-## The first side path closed by [param gate] over the seeds and stages, as
-## Vector3i(seed, stage, place).
-func _first_of_gate(gate: StringName) -> Vector3i:
-	for seed_value: int in range(1, SEEDS):
-		var maze: Labyrinth = winding_labyrinth(seed_value)
-		for stage: int in range(1, STAGES + 1):
-			var paths: Array[SidePath] = maze.level(stage).side_paths
-			for index: int in paths.size():
-				if paths[index].gate == gate:
-					return Vector3i(seed_value, stage, index)
-	fail_test("no %s in %d seeds" % [gate, SEEDS])
-	return Vector3i(1, 1, 0)
 
 
 ## Every tone kept by the glints under [param shower] (a [QuestProps] or a [SideProps]).
