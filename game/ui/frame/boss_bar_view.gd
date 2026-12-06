@@ -5,10 +5,12 @@ extends FramePiece
 ## on it ([code]1,234 / 2,000[/code]).
 ##
 ## It reads the fight from [member Expedition.battle]: it shows while the battle has a guardian
-## in it and hides as soon as there is none (won, wiped, or anything else). The bar eases toward
-## the guardian's health, a trail of lost health drains after it, and it flashes white for a moment
-## on each recent hit. It moves only in [method advance], so a test can step it exactly; the
-## [Hud] places it, and it centres its own texts as they change.
+## in it and hides as soon as there is none (won, wiped, or anything else). The bar is a tube in
+## the light of the guardian's area; it eases toward the guardian's health, a trail of lost
+## health drains after it in the light's dim, and it flashes white for a moment on each recent
+## hit. It moves only in [method advance], so a test can step it exactly, and is drawn again only
+## when what it shows changes or its bands slide; the [Hud] places it, and it centres its own
+## texts as they change.
 
 ## The widest the panel grows, in UI pixels, and as a share of the room's width (so that, beside
 ## the place panel and the countdown, it can still sit near the centre at 960x540).
@@ -31,6 +33,8 @@ const TIP: String = "A guardian holds the way on: beat it to go further."
 var name_label: Label
 ## The guardian's health as a number, on the bar.
 var health_label: Label
+## How many times the bar has been drawn. Tests read it.
+var draws: int = 0
 
 var _simulation: Simulation
 var _world: World
@@ -38,6 +42,11 @@ var _guardian_id: int = -1
 var _shown := EasedValue.new(EASE_SECONDS)
 var _trail := EasedValue.new(TRAIL_SECONDS)
 var _flash: float = 0.0
+## The light of the area the guardian holds, and that area.
+var _light: DeepglowTone
+var _light_of: StringName = &""
+## What the bar was last drawn from.
+var _drawn: ShownValues = ShownValues.new()
 
 
 func _init() -> void:
@@ -46,10 +55,10 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP  # a click here goes no further (to the world)
 	visible = false
 	size = Vector2(MAX_WIDTH, 40)
-	name_label = UiText.label("", &"white", true)
+	name_label = UiText.label("", UiColours.BONE, true)
 	name_label.name = "Name"
 	add_child(name_label)
-	health_label = UiText.label("", &"white", true)
+	health_label = UiText.label("", UiColours.BONE, true)
 	health_label.name = "Health"
 	add_child(health_label)
 
@@ -94,7 +103,17 @@ func advance(delta: float) -> void:
 		health_label.reset_size()
 		_centre_texts()
 	visible = true
-	queue_redraw()
+	_drawn.begin()
+	_drawn.see(_shown.value)
+	_drawn.see(_trail.value)
+	_drawn.see(_flash > 0.0)
+	_drawn.see(number)
+	_drawn.see(size)
+	_drawn.see(_simulation.expedition.place)
+	# The bands slide a step at a time, and only on a bar that is seen and holds something.
+	_drawn.see(UiBar.step() if _shown.value > 0.0 and is_visible_in_tree() else -1)
+	if _drawn.changed():
+		queue_redraw()
 
 
 ## The bar and its trail show the guardian's health at once, and a flash ends (after a stall).
@@ -125,6 +144,18 @@ func add_tips(tips: UiTip) -> void:
 ## Where the bar is drawn, in the panel.
 func bar_rect() -> Rect2:
 	return Rect2(PAD, BAR_Y, size.x - PAD * 2.0, BAR_HEIGHT)
+
+
+## The light of the area [param area_id]: the colour of its guardian's bar.
+static func light(area_id: StringName) -> Color:
+	return UiColours.of_area(area_id).colour
+
+
+## The bar's fill now: white in a hit's flash, else the light of the area the party is in.
+func bar_colour() -> Color:
+	if _flash > 0.0:
+		return UiColours.colour(UiColours.WHITE)
+	return _area_light().colour
 
 
 ## True while the bar is on screen.
@@ -161,27 +192,44 @@ func _guardian() -> Combatant:
 	return CombatEffects.battle_guardian(_simulation)
 
 
+## The light of the area the party is in, read again only when the area changes.
+func _area_light() -> DeepglowTone:
+	var here: StringName = _simulation.expedition.place if _simulation != null else &""
+	if _light == null or here != _light_of:
+		_light_of = here
+		_light = UiColours.of_area(here)
+	return _light
+
+
 func _draw() -> void:
+	draws += 1
 	var bar: Rect2 = bar_rect()
-	# Lost health first, in amber, draining after the bar; then the health itself.
-	UiBar.draw_bar(
-		self,
-		bar,
-		_trail.value,
-		Palette.color(&"amber"),
-		Palette.color(&"orange"),
-		Palette.color(&"ink")
-	)
+	var fill: Color = bar_colour()
+	UiBar.draw_bar(self, bar, _shown.value, fill, fill, fill)
+	# Lost health, draining after the bar: the light's dim, from the fill's end to the trail's.
 	var inner: Rect2 = bar.grow(-1.0)
-	var filled: float = roundf(inner.size.x * clampf(_shown.value, 0.0, 1.0))
-	if filled <= 0.0:
+	var from: float = roundf(inner.size.x * clampf(_shown.value, 0.0, 1.0))
+	if _shown.value > 0.0:
+		from = maxf(from, 1.0)
+	var to: float = roundf(inner.size.x * clampf(_trail.value, 0.0, 1.0))
+	if to > from:
+		var lost := Rect2(inner.position.x + from, inner.position.y, to - from, inner.size.y)
+		draw_rect(lost, _area_light().dim)
+	if health_label.text.is_empty():
 		return
-	var colour: Color = Palette.color(&"white") if _flash > 0.0 else Palette.color(&"red")
-	var shade: Color = Palette.color(&"silver") if _flash > 0.0 else Palette.color(&"crimson")
-	draw_rect(Rect2(inner.position, Vector2(filled, inner.size.y)), colour)
-	draw_rect(Rect2(inner.position, Vector2(filled, 1)), Palette.color(&"pink"))
-	var bottom: Vector2 = inner.position + Vector2(0, inner.size.y - 1)
-	draw_rect(Rect2(bottom, Vector2(filled, 1)), shade)
+	var font: Font = UiText.font(true)
+	var at: Vector2 = health_label.position + Vector2(0.0, UiText.ASCENT)
+	var outline: Color = UiColours.colour(HeroFrameView.NUMBER_OUTLINE)
+	for offset: Vector2 in HeroFrameView.AROUND:
+		draw_string(
+			font,
+			at + offset,
+			health_label.text,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			UiText.SIZE,
+			outline
+		)
 
 
 func _on_sim_event(event: SimEvent) -> void:

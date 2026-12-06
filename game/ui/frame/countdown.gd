@@ -6,6 +6,7 @@ extends FramePiece
 ## counts, and what comes next beside the bar ([code]then stage 4[/code], [code]staying on stage
 ## 3[/code], [code]Orders (O) to go in[/code]). The texts are the HUD's ([method Hud.stable_text]);
 ## this only draws them. Hidden while there is nothing to say (on the way to another area).
+## The bar is a gold tube, drawn again as its bands slide while it is seen and holds something.
 
 ## UI pixels inside the panel's edge, the bar's size, and the gap between the bar and the next.
 const PAD: float = 6.0
@@ -24,13 +25,15 @@ var _progress: float = 0.0
 ## The note and what comes next as last shown: the same words are not laid out again.
 var _note: String = ""
 var _next: String = ""
+## The step of the bars' clock the bar was last drawn at; -1 while its bands do not slide.
+var _slid: int = -1
 
 
 func _init() -> void:
 	name = "Countdown"
 	theme_type_variation = UiTheme.FRAME
 	mouse_filter = Control.MOUSE_FILTER_STOP  # a click here goes no further (to the world)
-	note_label = UiText.label("", &"silver", true)
+	note_label = UiText.label("", UiColours.BONE, true)
 	note_label.name = "Note"
 	add_child(note_label)
 	bar = Control.new()
@@ -39,7 +42,7 @@ func _init() -> void:
 	bar.size = BAR
 	bar.draw.connect(_draw_bar)
 	add_child(bar)
-	next_label = UiText.label("", &"steel")
+	next_label = UiText.label("", UiColours.SOFT)
 	next_label.name = "Next"
 	add_child(next_label)
 
@@ -47,9 +50,13 @@ func _init() -> void:
 ## Shows [param note] over its bar, [param filled] (0 to 1) filled while it counts, and
 ## [param next] beside the bar; [param height] is the panel's.
 func show_road(note: String, next: String, filled: float, height: float) -> void:
+	var slid: int = -1
+	if bar.visible and filled > 0.0 and is_visible_in_tree():
+		slid = UiBar.step()
 	if note == _note and next == _next and height == size.y:
-		if not is_equal_approx(_progress, filled):
+		if not is_equal_approx(_progress, filled) or slid != _slid:
 			_progress = filled
+			_slid = slid
 			bar.queue_redraw()
 		return
 	_note = note
@@ -57,7 +64,6 @@ func show_road(note: String, next: String, filled: float, height: float) -> void
 	var counting: bool = note.contains(" in ")
 	WindowText.set_text(note_label, note)
 	WindowText.set_text(next_label, next)
-	WindowText.set_colour(note_label, &"green" if note == "Stable" else &"silver")
 	bar.visible = counting
 	if not is_equal_approx(_progress, filled):
 		_progress = filled
@@ -73,6 +79,11 @@ func show_road(note: String, next: String, filled: float, height: float) -> void
 	if not next_label.text.is_empty() or counting:
 		right = maxf(right, next_x + next_label.size.x)
 	size = Vector2(ceilf(right + PAD), height)
+
+
+## The bar's fill: gold, the road to something gained.
+func bar_colour() -> Color:
+	return UiColours.colour(UiColours.GOLD)
 
 
 ## The share of the bar filled, as last shown.
@@ -99,11 +110,5 @@ func _tip() -> String:
 
 
 func _draw_bar() -> void:
-	UiBar.draw_bar(
-		bar,
-		Rect2(Vector2.ZERO, BAR),
-		_progress,
-		Palette.color(&"yellow"),
-		Palette.color(&"amber"),
-		Palette.color(&"ink")
-	)
+	var fill: Color = bar_colour()
+	UiBar.draw_bar(bar, Rect2(Vector2.ZERO, BAR), _progress, fill, fill, fill)

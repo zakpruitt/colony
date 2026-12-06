@@ -15,12 +15,13 @@ enum Risk { SAFE, REACHABLE, DANGEROUS }
 
 ## What [method hover_text] adds to a stage that can be clicked.
 const CLICK_HINT: String = "Click to send the party here"
-## A stage number's colour for each risk: none of them the white, yellow or green of the party's,
-## the target's or the safe stage's marks.
+## A stage number's colour for each risk: quiet for a safe stage, loud for one the party can
+## reach and for a dangerous one. No colour says danger: the stage list marks a dangerous stage
+## with a tick that blinks, and its line says so in words.
 const RISK_COLOURS: Dictionary[Risk, StringName] = {
-	Risk.SAFE: &"cyan",
-	Risk.REACHABLE: &"orange",
-	Risk.DANGEROUS: &"red",
+	Risk.SAFE: UiColours.SOFT,
+	Risk.REACHABLE: UiColours.BONE,
+	Risk.DANGEROUS: UiColours.BONE,
 }
 
 var _simulation: Simulation

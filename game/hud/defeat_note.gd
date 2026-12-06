@@ -40,7 +40,7 @@ const WIPED_GAP: float = 6.0
 const LINGER_SECONDS: float = 8.0
 ## Then the text steps down through these colours, each for FADE_STEP seconds,
 ## and the note goes.
-const FADE_COLOURS: Array[StringName] = [&"silver", &"steel", &"slate"]
+const FADE_COLOURS: Array[StringName] = [UiColours.BONE, UiColours.SOFT, UiColours.FAINT]
 const FADE_STEP: float = 0.2
 ## Each suggestion's tooltip: one plain sentence.
 const TIPS: Dictionary[Help, String] = {

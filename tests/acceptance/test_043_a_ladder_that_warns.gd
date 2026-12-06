@@ -116,15 +116,11 @@ func _count(sentence: String) -> int:
 
 func test_r1_rungs_show_risk() -> void:
 	var ladder: StageList = _ladder()
-	var colours: Array[Color] = []
-	for risk: DepthLadder.Risk in [
-		DepthLadder.Risk.SAFE, DepthLadder.Risk.REACHABLE, DepthLadder.Risk.DANGEROUS
-	]:
-		var colour: Color = _risk_colour(risk)
-		assert_false(colours.has(colour), "each risk has its own colour")
-		colours.append(colour)
-		for mark: StringName in [&"white", &"yellow", &"green"]:
-			assert_ne(colour, Palette.color(mark), "%s is not the %s of a mark" % [risk, mark])
+	# No colour says a risk (spec 178): a safe stage is quiet, the others loud, and a
+	# dangerous one has its tick.
+	assert_eq(_risk_colour(DepthLadder.Risk.SAFE), UiColours.colour(&"soft"), "safe is quiet")
+	assert_eq(_risk_colour(DepthLadder.Risk.REACHABLE), UiColours.colour(&"bone"), "in reach")
+	assert_eq(_risk_colour(DepthLadder.Risk.DANGEROUS), UiColours.colour(&"bone"), "dangerous")
 
 	# [lowest level, safe depth, then each depth with the risk it shows]
 	var held: DepthLadder.Risk = DepthLadder.Risk.SAFE

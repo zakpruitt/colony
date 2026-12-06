@@ -41,7 +41,8 @@ func test_r1_party_frames() -> void:
 	var knight: Hero = _sim.party.hero(KNIGHT)
 	var frame: HeroFrameView = frames[0]
 	assert_almost_eq(frame.shown_health(), 1.0, 0.001, "full health")
-	assert_eq(frame.health_color(), Palette.color(&"green"), "green at 100%")
+	var own: Color = UiColours.of_class(knight.def().look()).colour
+	assert_eq(frame.health_color(), own, "the class's colour at 100%")
 
 	_set_health(knight, 0.4)
 	_hud.advance(0.05)
@@ -50,12 +51,12 @@ func test_r1_party_frames() -> void:
 	_hud.advance(0.1)
 	_hud.advance(0.2)
 	assert_almost_eq(frame.shown_health(), 0.4, 0.001, "and arrives within about 0.3 s")
-	assert_eq(frame.health_color(), Palette.color(&"yellow"), "yellow at 40%")
+	assert_eq(frame.health_color(), own, "and at 40%")
 
 	_set_health(knight, 0.1)
 	_hud.advance(0.4)
 	assert_almost_eq(frame.shown_health(), 0.1, 0.001, "10%")
-	assert_eq(frame.health_color(), Palette.color(&"red"), "red at 10%")
+	assert_true(frame.is_low(), "low at 10%: the bar blinks in the class's colour")
 
 	var mage: Hero = _sim.party.hero(MAGE)
 	mage.level = 3
@@ -218,6 +219,6 @@ func test_r8_frames_are_drawn_on_a_dark_panel() -> void:
 	for frame: HeroFrameView in _hud.frames:
 		assert_eq(
 			frame.fill_colour(),
-			Palette.color(&"night"),
+			UiColours.colour(UiColours.FILL),
 			"the bars are drawn on their frame's dark panel"
 		)

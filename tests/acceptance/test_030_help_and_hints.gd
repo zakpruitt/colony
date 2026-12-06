@@ -56,7 +56,8 @@ func test_r1_frames_show_live_health() -> void:
 	_hud.advance(0.5)
 	assert_almost_eq(frame.shown_health(), live, 0.001, "and arrives at the battle's health")
 	assert_ne(hero.health, fighter.health, "which is not yet the hero's own")
-	assert_eq(frame.health_color(), Palette.color(&"yellow"), "coloured by the battle's health")
+	var class_colour: Color = UiColours.of_class(hero.def().look()).colour
+	assert_eq(frame.health_color(), class_colour, "in the class's colour at the battle's health")
 
 	_world.sim_event.emit(SimEvent.new(SimEvent.Kind.HIT, _sim.tick, -1, hero.id, 5))
 	_hud.advance(0.016)

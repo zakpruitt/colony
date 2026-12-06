@@ -93,13 +93,15 @@ func _init() -> void:
 	banner.mouse_filter = Control.MOUSE_FILTER_STOP
 	banner.clip_contents = true
 	banner.visible = false
-	banner.add_theme_stylebox_override(&"panel", UiTheme.box(&"night", &"amber"))
+	banner.add_theme_stylebox_override(&"panel", UiTheme.box(UiColours.FILL, UiColours.GOLD))
 	banner.gui_input.connect(_on_banner_input)
 	add_child(banner)
-	banner_picture_frame = Panel.new()  # a gold frame round the picture
+	banner_picture_frame = Panel.new()  # the picture's own box
 	banner_picture_frame.name = "PictureFrame"
 	banner_picture_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	banner_picture_frame.add_theme_stylebox_override(&"panel", UiTheme.box(&"ink", &"yellow"))
+	banner_picture_frame.add_theme_stylebox_override(
+		&"panel", UiTheme.box(UiColours.MID, UiColours.EDGE)
+	)
 	banner_picture_frame.position = Vector2.ONE * (BANNER_PAD - 2.0)
 	banner_picture_frame.size = BANNER_PICTURE + Vector2(4, 4)
 	banner.add_child(banner_picture_frame)
@@ -112,9 +114,9 @@ func _init() -> void:
 	banner_picture.position = Vector2.ONE * BANNER_PAD
 	banner_picture.size = BANNER_PICTURE
 	banner.add_child(banner_picture)
-	banner_headline = WindowText.label("Headline", "", &"yellow", true)
+	banner_headline = WindowText.label("Headline", "", UiColours.GOLD, true)
 	banner.add_child(banner_headline)
-	banner_line = WindowText.label("Line", "", &"silver")
+	banner_line = WindowText.label("Line", "", UiColours.BONE)
 	banner.add_child(banner_line)
 
 
@@ -265,21 +267,28 @@ func _draw() -> void:
 		var middle: Vector2 = _middle(running.control)
 		var half: Vector2 = _half(running.control) * _pop(running.time)
 		if running.time < FLASH_SECONDS:
-			var colour: StringName = &"white" if running.time < FLASH_SECONDS / 2.0 else &"silver"
+			var early: bool = running.time < FLASH_SECONDS / 2.0
 			var box := Rect2(middle - half, half * 2.0).grow(1.0)
-			draw_rect(box, Palette.color(colour), false, 2.0)
-		var spark_colour: StringName = &"yellow"
-		if running.time > BURST_SECONDS * 0.66:
-			spark_colour = &"orange"
-		elif running.time > BURST_SECONDS * 0.33:
-			spark_colour = &"amber"
+			var flash: Color = UiColours.colour(UiColours.WHITE if early else UiColours.BONE)
+			draw_rect(box, flash, false, 2.0)
+		var spark: Color = UiColours.colour(spark_colour(running.time))
+		var around: Color = UiColours.colour(UiColours.FILL)
 		var reach: float = _reach(running)
 		for i: int in SPARKS:
 			var turn: float = TAU * float(i) / SPARKS
 			var at: Vector2 = (middle + Vector2.from_angle(turn) * reach).round()
 			var square := Rect2(at - Vector2.ONE * SPARK_SIZE / 2.0, Vector2.ONE * SPARK_SIZE)
-			draw_rect(square.grow(1.0), Palette.color(&"ink"))
-			draw_rect(square, Palette.color(spark_colour))
+			draw_rect(square.grow(1.0), around)
+			draw_rect(square, spark)
+
+
+## The colour of a burst's sparks [param time] seconds in: gold's hot, then gold, then its dim.
+static func spark_colour(time: float) -> StringName:
+	if time > BURST_SECONDS * 0.66:
+		return &"gold_dim"
+	if time > BURST_SECONDS * 0.33:
+		return UiColours.GOLD
+	return &"gold_hot"
 
 
 ## True when a moment may start for [param event] now: it is recent and the world is not catching

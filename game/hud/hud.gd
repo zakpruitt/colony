@@ -39,16 +39,8 @@ const GOLD_CATCH_UP_SECONDS: float = 3.0
 const GOLD_BUMP_SECONDS: float = 0.15
 ## Seconds the depth number is emphasised after a change of depth.
 const DEPTH_EMPHASIS_SECONDS: float = 0.6
-## The colour of each expedition state's line ([member HudFrame.STATE_WORDS] has its word).
-const STATE_COLOURS: Dictionary[Expedition.State, StringName] = {
-	Expedition.State.TRAVELLING: &"silver",
-	Expedition.State.FIGHTING: &"orange",
-	Expedition.State.RESTING: &"green",
-	Expedition.State.CLIMBING: &"tan",
-	Expedition.State.REVIVING: &"pink",
-	Expedition.State.WORKING: &"amber",
-	Expedition.State.JOURNEYING: &"tan",
-}
+## The gold count's colour while a coin bumps it.
+const GOLD_HOT: StringName = &"gold_hot"
 
 ## The frame of the screen: the room-sized control its pieces hang from.
 var screen_frame: Control
@@ -258,12 +250,18 @@ func advance(delta: float) -> void:
 	var stalled: bool = _seen_tick >= 0 and _simulation.tick - _seen_tick > _stall_ticks()
 	_seen_tick = _simulation.tick
 	var reviving: bool = _simulation.expedition.state == Expedition.State.REVIVING
+	var recovery: float = 0.0
+	if reviving:
+		var whole: float = Combatant.seconds_to_ticks(Expedition.REVIVE_SECONDS)
+		var left: float = _simulation.expedition.revive_tick - _simulation.tick
+		recovery = clampf(1.0 - left / maxf(whole, 1.0), 0.0, 1.0)
 	var battle: Battle = _simulation.expedition.battle
 	var fighting: bool = _simulation.expedition.state == Expedition.State.FIGHTING
 	for hero: Hero in _simulation.party.heroes:
 		var frame: HeroFrameView = _frames_by_id.get(hero.id, null)
 		if frame != null:
 			frame.recovering = reviving
+			frame.recovery = recovery
 			frame.gold = _simulation.party.gold  # for its marker
 			frame.fighter = battle.combatant(hero.id) if fighting and battle != null else null
 			frame.refresh(hero, delta)
@@ -545,14 +543,15 @@ func _mark_frames() -> void:
 	_advance_shop(0.0)
 
 
-## Takes over Main's tick readout, [param clock], if there is one: dim, on an ink backing, hidden.
+## Takes over Main's tick readout, [param clock], if there is one: faint, on a fill backing,
+## hidden.
 func _adopt_clock(clock: Label) -> void:
 	clock_label = clock
 	if clock_label == null:
 		return
-	WindowText.set_colour(clock_label, &"slate")
+	WindowText.set_colour(clock_label, UiColours.FAINT)
 	var backing := StyleBoxFlat.new()
-	backing.bg_color = Palette.color(&"ink")
+	backing.bg_color = UiColours.colour(UiColours.FILL)
 	backing.set_content_margin_all(2)
 	backing.anti_aliasing = false
 	clock_label.add_theme_stylebox_override(&"normal", backing)
@@ -578,7 +577,7 @@ func _advance_gold(delta: float) -> void:
 
 func _show_gold() -> void:
 	var lift: float = 1.0 if _gold_bump > GOLD_BUMP_SECONDS / 2.0 else 0.0
-	var colour: StringName = &"white" if _gold_bump > 0.0 else &"yellow"
+	var colour: StringName = GOLD_HOT if _gold_bump > 0.0 else UiColours.GOLD
 	if _gold_text.is_empty() or _shown_gold != _gold_text_of:
 		_gold_text_of = _shown_gold
 		_gold_text = UiFormat.short_count(_shown_gold)  # short, so the resources fit beside it
@@ -597,7 +596,6 @@ func _advance_depth(delta: float) -> void:
 	_auto_on = expedition.auto_push
 	var emphasis: bool = _depth_emphasis > 0.0
 	var lift: float = 1.0 if _depth_emphasis > DEPTH_EMPHASIS_SECONDS - 0.15 else 0.0
-	var state_colour: StringName = STATE_COLOURS.get(expedition.state, &"silver")
 	if _place_changed():
 		worded += 1
 		_area_text = PlaceText.area_name(expedition.place)
@@ -607,13 +605,13 @@ func _advance_depth(delta: float) -> void:
 	place_panel.show_place(
 		_area_text,
 		_depth,
-		&"yellow" if emphasis else &"white",
+		UiColours.GOLD if emphasis else UiColours.BONE,
 		lift,
 		expedition.last_stable_depth,
 		target,
 		_auto_on,
 		_status,
-		state_colour
+		UiColours.SOFT
 	)
 	countdown.show_road(_road[0], _road[1], _road_filled, PlacePanel.HEIGHT)
 

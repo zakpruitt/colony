@@ -4,11 +4,13 @@ extends FramePiece
 ## at the right edge, headed by the area's name, shallow at the top, with the party's stage always
 ## among them. What each stage is comes from [DepthLadder]; this draws it and hears the mouse.
 ##
-## A row shows its number, coloured by how the stage looks for this party ([method risk]), and,
-## drawn in code, what it is: the party's stage (a bright diamond that bobs, its number framed in
-## white), the safe stage (a green bar), held (solid), visited (outlined), never reached (dim), the
-## target (its number framed in yellow, with a yellow arrow) and a guardian's stage (a skull and the
-## guardian's name beside it, struck through while it is beaten). A click on a row asks for that
+## A row shows its number, loud for a stage the party can reach or a dangerous one and quiet for
+## a safe one ([method risk]), and, drawn in code, what it is: the party's stage (a gold diamond
+## that bobs, its number framed in bone), a held stage (a bone rung, 2 pixels) or one not held
+## (a faint rung, 1 pixel), the target (its number framed in gold, with a gold arrow), a
+## dangerous stage (a bone tick before its number, which blinks) and a guardian's stage (a skull
+## and the guardian's name beside it, struck through while it is beaten). No colour says a
+## state: the words of a row's line do. A click on a row asks for that
 ## target ([method click_depth]); resting the mouse on one shows a line in words beside the list
 ## ([member hint]). The wheel scrolls it ([method scroll_by]); while scrolled away an arrow points
 ## toward the party, and a click on it, or [constant RETURN_SECONDS] without the mouse over the
@@ -44,8 +46,13 @@ const RAIL_LEFT: float = 44.0
 const RAIL_RIGHT: float = 58.0
 const SKULL_X: float = 62.0
 const NAME_X: float = 70.0
-## The row's bar height.
-const BAR_HEIGHT: float = 4.0
+## The height of a held stage's rung, and of any other's.
+const HELD_HEIGHT: float = 2.0
+const RUNG_HEIGHT: float = 1.0
+## A dangerous stage's tick in 2x9 pixels, as tall as a digit: [code]#[/code] is bone. It stands
+## [constant TICK_GAP] pixels before the number.
+const TICK: Array[String] = ["##", "##", "##", "##", "##", "##", "..", "##", "##"]
+const TICK_GAP: float = 2.0
 ## Seconds a row flashes after [method flash], and one blink of it (half lit, half not).
 const FLASH_SECONDS: float = 1.0
 const BLINK_SECONDS: float = 0.25
@@ -57,9 +64,12 @@ const BELOW_DEEPEST: int = 6
 const RETURN_SECONDS: float = 5.0
 ## The arrow toward the party while scrolled away: its box's size, centred on the rails.
 const ARROW_SIZE: Vector2 = Vector2(17, 10)
-## The frame round the number of the target's row and of the party's, in palette
-## colours that are none of [constant DepthLadder.RISK_COLOURS].
-const MARK_COLOURS: Dictionary[StringName, StringName] = {&"target": &"yellow", &"party": &"white"}
+## The frame round the number of the target's row (gold: where the party is sent) and of the
+## party's.
+const MARK_COLOURS: Dictionary[StringName, StringName] = {
+	&"target": UiColours.GOLD,
+	&"party": UiColours.BONE,
+}
 ## Each frame's box inside its row (x from the row's left, y from its top): the target's round the
 ## number column, its left edge where the target's arrow points, and the party's one pixel inside
 ## it, so a party on its target shows both.
@@ -74,6 +84,8 @@ const DELAY: float = UiTip.DELAY
 var hint: PanelContainer
 ## What the last drawing put where, by kind, in this control's own pixels (for tests).
 var drawn: Dictionary[StringName, Array] = {}
+## The colour the last drawing gave each kind (for tests).
+var drawn_colours: Dictionary[StringName, Color] = {}
 ## The stage whose row is outlined as under the mouse, or 0. The list sets it; others read it.
 var hovered: int = 0
 ## What each stage is.
@@ -121,6 +133,9 @@ var _marker_layer: Control
 var _rungs_shown: Array = []
 var _arrow_shown: Array = []
 var _marker_shown: Array = []
+## True while a dangerous stage is on show: its tick blinks, so the rows are drawn again as the
+## blink turns.
+var _risky: bool = false
 
 
 func _init() -> void:
@@ -184,7 +199,8 @@ func _notification(what: int) -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(PADDING, CAPTION_HEIGHT, WIDTH - PADDING * 2.0, 1.0), Palette.color(&"dusk"))
+	var line := Rect2(PADDING, CAPTION_HEIGHT, WIDTH - PADDING * 2.0, 1.0)
+	draw_rect(line, UiColours.colour(UiColours.EDGE))
 
 
 ## Call once, before the first advance: the list shows [param simulation]'s stages; [param journal]
@@ -192,7 +208,7 @@ func _draw() -> void:
 func setup(simulation: Simulation, journal: Journal) -> void:
 	_simulation = simulation
 	ladder = DepthLadder.new(simulation, journal)
-	_caption = UiText.label(PlaceText.area_name(simulation.expedition.place), &"steel", true)
+	_caption = UiText.label(PlaceText.area_name(simulation.expedition.place), UiColours.SOFT, true)
 	_caption.name = "Caption"
 	_caption.position = Vector2(PADDING + 2.0, 3.0)
 	add_child(_caption)
@@ -205,11 +221,11 @@ func setup(simulation: Simulation, journal: Journal) -> void:
 	_rungs.draw.connect(_draw_rungs)
 	add_child(_rungs)
 	for i: int in RUNGS + 1:
-		var number: Label = UiText.label("", &"silver", true)
+		var number: Label = UiText.label("", UiColours.SOFT, true)
 		number.name = "Number%d" % i
 		_rungs.add_child(number)
 		_numbers.append(number)
-		var guardian: Label = UiText.label("", &"white")
+		var guardian: Label = UiText.label("", UiColours.SOFT)
 		guardian.name = "Guardian%d" % i
 		_rungs.add_child(guardian)
 		_names.append(guardian)
@@ -517,10 +533,10 @@ func _build_hint() -> void:
 	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lines.add_theme_constant_override(&"separation", 1)
 	hint.add_child(lines)
-	_hint_text = UiText.label("", &"white")
+	_hint_text = UiText.label("", UiColours.BONE)
 	_hint_text.name = "Text"
 	lines.add_child(_hint_text)
-	_hint_risk = UiText.label("", &"white")
+	_hint_risk = UiText.label("", UiColours.BONE)
 	_hint_risk.name = "Risk"
 	lines.add_child(_hint_risk)
 
@@ -561,6 +577,7 @@ func _show_hint() -> void:
 ## Each number's and guardian's name's text, colour and place, for the rows on show now.
 func _place_labels() -> void:
 	var top: int = floori(_scroll)
+	_risky = false
 	for i: int in _numbers.size():
 		var depth: int = top + i
 		var number: Label = _numbers[i]
@@ -568,8 +585,10 @@ func _place_labels() -> void:
 		if number.text != text:
 			number.text = text
 			number.reset_size()
-		var colour: StringName = DepthLadder.RISK_COLOURS[risk(depth)]
-		WindowText.set_colour(number, colour)
+		var looks: DepthLadder.Risk = risk(depth)
+		var dangerous: bool = looks == DepthLadder.Risk.DANGEROUS
+		_risky = _risky or dangerous
+		WindowText.set_colour(number, DepthLadder.RISK_COLOURS[looks])
 		var row: float = floorf(rung_rect(depth).position.y - RUNGS_TOP)
 		var ink: float = UiText.width(text, true) - UiText.SPACING
 		number.position = Vector2(NUMBER_RIGHT - ink, row + _text_y())
@@ -582,8 +601,11 @@ func _place_labels() -> void:
 		if guardian.text != named:
 			guardian.text = named
 			guardian.reset_size()
-		var beaten: bool = guardian.visible and ladder.guardian_beaten(depth)
-		WindowText.set_colour(guardian, &"steel" if beaten else &"white")
+		# A guardian's name is quiet, loud on a dangerous stage, and faint once it is beaten.
+		var name_colour: StringName = UiColours.BONE if dangerous else UiColours.SOFT
+		if guardian.visible and ladder.guardian_beaten(depth):
+			name_colour = UiColours.FAINT
+		WindowText.set_colour(guardian, name_colour)
 		guardian.position = Vector2(NAME_X, row + _text_y())
 
 
@@ -596,7 +618,7 @@ func _redraw_changed() -> void:
 		rows.append(ladder.guardian_name(depth))
 	var blink: bool = fmod(FLASH_SECONDS - _flash, BLINK_SECONDS) < BLINK_SECONDS / 2.0
 	var lit: int = _flash_depth if is_flashing(_flash_depth) and blink else 0
-	var rungs: Array = [_scroll, hovered, lit, rows]
+	var rungs: Array = [_scroll, hovered, lit, rows, _risky and FramePiece.blink_dim()]
 	if rungs != _rungs_shown:
 		_rungs_shown = rungs
 		_rungs.queue_redraw()
@@ -614,9 +636,9 @@ func _redraw_changed() -> void:
 ## over it.
 func _draw_rungs() -> void:
 	var canvas: Control = _rungs
-	for kind: StringName in [&"arrow", &"target_frame", &"party_frame"]:
+	for kind: StringName in [&"arrow", &"target_frame", &"party_frame", &"held", &"rung", &"tick"]:
 		drawn[kind] = []
-	var rail: Color = Palette.color(&"slate")
+	var rail: Color = UiColours.colour(UiColours.FAINT)
 	var span: float = RUNGS * PITCH
 	canvas.draw_rect(Rect2(RAIL_LEFT, 0.0, 1.0, span), rail)
 	canvas.draw_rect(Rect2(RAIL_RIGHT, 0.0, 1.0, span), rail)
@@ -644,7 +666,7 @@ func _draw_marker_layer() -> void:
 			var name_box: Rect2 = mark_rect(depth, &"name")
 			var y: float = name_box.position.y - RUNGS_TOP + UiText.ASCENT - 4.0
 			var line := Rect2(name_box.position.x - 1.0, y, name_box.size.x + 2.0, 1.0)
-			_paint(_marker_layer, &"strike", line, Palette.color(&"red"))
+			_paint(_marker_layer, &"strike", line, UiColours.colour(UiColours.SOFT))
 	var bob: float = 1.0 if _time < BOB_SECONDS / 2.0 else 0.0
 	_draw_marker(_marker_layer, _marker_at() - Vector2(0.0, bob))
 
@@ -655,18 +677,18 @@ func _marker_at() -> Vector2:
 	return Vector2(floorf((RAIL_LEFT + RAIL_RIGHT + 1.0) / 2.0), party_y)
 
 
-## The arrow toward the party while scrolled away: a white triangle on a night box with an ink
-## edge, pointing up or down.
+## The arrow toward the party while scrolled away: a bone triangle on a panel's box, pointing
+## up or down.
 func _draw_party_arrow(canvas: Control, box: Rect2) -> void:
-	canvas.draw_rect(box, Palette.color(&"night"))
-	_outline(canvas, box, Palette.color(&"steel"))
+	canvas.draw_rect(box, UiColours.colour(UiColours.FILL))
+	_outline(canvas, box, UiColours.colour(UiColours.EDGE))
 	var up: bool = arrow_points_up()
 	var middle: float = box.position.x + floorf(box.size.x / 2.0)
 	for row: int in 5:
 		var half: int = row if up else 4 - row
 		canvas.draw_rect(
 			Rect2(middle - half, box.position.y + 2.0 + row, half * 2.0 + 1.0, 1.0),
-			Palette.color(&"white")
+			UiColours.colour(UiColours.BONE)
 		)
 
 
@@ -674,63 +696,78 @@ func _draw_rung(canvas: Control, depth: int, row: float) -> void:
 	var shown: Array[StringName] = marks(depth)
 	var middle: float = row + floorf(PITCH / 2.0)
 	if depth == hovered:
-		_outline(canvas, Rect2(1.0, row + 1.0, WIDTH - 2.0, PITCH - 2.0), Palette.color(&"slate"))
+		var under := Rect2(1.0, row + 1.0, WIDTH - 2.0, PITCH - 2.0)
+		_outline(canvas, under, UiColours.colour(UiColours.SOFT))
 	if is_flashing(depth) and fmod(FLASH_SECONDS - _flash, BLINK_SECONDS) < BLINK_SECONDS / 2.0:
 		var lit := Rect2(1.0, row + 1.0, WIDTH - 2.0, PITCH - 2.0)
-		_outline(canvas, lit, Palette.color(&"yellow"))
-		_outline(canvas, lit.grow(-1.0), Palette.color(&"amber"))
+		_outline(canvas, lit, UiColours.colour(UiColours.GOLD))
+		_outline(canvas, lit.grow(-1.0), UiColours.over(UiColours.GOLD, FramePiece.DIM_SHARE))
 	# Frames round the target's and the party's numbers (drawn under the numbers).
 	for mark: StringName in MARK_BOXES:
 		if shown.has(mark):
 			var box := Rect2(MARK_BOXES[mark].position + Vector2(0.0, row), MARK_BOXES[mark].size)
-			_outline(canvas, box, Palette.color(MARK_COLOURS[mark]), StringName("%s_frame" % mark))
-	var bar := Rect2(RAIL_LEFT, middle - 2.0, RAIL_RIGHT - RAIL_LEFT + 1.0, BAR_HEIGHT)
-	if shown.has(&"safe"):
-		canvas.draw_rect(bar, Palette.color(&"green"))
-		canvas.draw_rect(
-			Rect2(bar.position.x, bar.end.y - 1.0, bar.size.x, 1.0), Palette.color(&"forest")
-		)
-	elif shown.has(&"held"):
-		canvas.draw_rect(bar, Palette.color(&"silver"))
-		canvas.draw_rect(
-			Rect2(bar.position.x, bar.end.y - 1.0, bar.size.x, 1.0), Palette.color(&"steel")
-		)
-	elif shown.has(&"visited"):
-		_outline(canvas, bar, Palette.color(&"steel"))
+			var frame: Color = UiColours.colour(MARK_COLOURS[mark])
+			_outline(canvas, box, frame, StringName("%s_frame" % mark))
+	var across: float = RAIL_RIGHT - RAIL_LEFT + 1.0
+	if shown.has(&"held"):
+		var held := Rect2(RAIL_LEFT, middle - 1.0, across, HELD_HEIGHT)
+		_paint(canvas, &"held", held, UiColours.colour(UiColours.BONE))
 	else:
-		canvas.draw_rect(Rect2(bar.position.x, middle, bar.size.x, 1.0), Palette.color(&"dusk"))
+		var rung := Rect2(RAIL_LEFT, middle, across, RUNG_HEIGHT)
+		_paint(canvas, &"rung", rung, UiColours.colour(UiColours.FAINT))
+	if risk(depth) == DepthLadder.Risk.DANGEROUS:
+		_draw_tick(canvas, depth, row)
 	if shown.has(&"guardian"):
 		_draw_skull(canvas, Vector2(SKULL_X, middle - 3.0), shown.has(&"guardian_beaten"))
 	if shown.has(&"target"):
 		_draw_arrow(canvas, Vector2(ARROW_X, middle))
 
 
+## A dangerous stage's tick before the number of the row at [param depth], whose top is
+## [param row]: bone, dim in the dim half of the frame's blink. Noted in [member drawn] as one
+## box.
+func _draw_tick(canvas: Control, depth: int, row: float) -> void:
+	var index: int = depth - floori(_scroll)
+	if index < 0 or index >= _numbers.size():
+		return
+	var colour: Color = FramePiece.blinking(UiColours.BONE)
+	var wide: float = TICK[0].length()
+	var top: float = row + _text_y() + UiText.ASCENT - UiText.CAP_HEIGHT
+	var at := Vector2(_numbers[index].position.x - TICK_GAP - wide, top)
+	for y: int in TICK.size():
+		if TICK[y][0] == "#":
+			canvas.draw_rect(Rect2(at.x, at.y + y, wide, 1.0), colour)
+	_record(canvas, &"tick", Rect2(at, Vector2(wide, TICK.size())))
+	drawn_colours[&"tick"] = colour
+
+
 ## A 1-pixel edge round [param rect]; noted in [member drawn] as [param kind] unless that is empty.
 func _outline(canvas: Control, rect: Rect2, colour: Color, kind: StringName = &"") -> void:
 	if kind != &"":
 		_record(canvas, kind, rect)
+		drawn_colours[kind] = colour
 	canvas.draw_rect(Rect2(rect.position, Vector2(rect.size.x, 1.0)), colour)
 	canvas.draw_rect(Rect2(rect.position.x, rect.end.y - 1.0, rect.size.x, 1.0), colour)
 	canvas.draw_rect(Rect2(rect.position, Vector2(1.0, rect.size.y)), colour)
 	canvas.draw_rect(Rect2(rect.end.x - 1.0, rect.position.y, 1.0, rect.size.y), colour)
 
 
-## The party's diamond: white with an ink edge, centred on [param at].
+## The party's diamond: gold with an edge in the panel's fill and a glint of gold's hot,
+## centred on [param at].
 func _draw_marker(canvas: Control, at: Vector2) -> void:
+	var around: Color = UiColours.colour(UiColours.FILL)
+	var gold: Color = UiColours.colour(UiColours.GOLD)
 	for dy: int in range(-5, 6):
 		var half: int = 5 - absi(dy)
-		canvas.draw_rect(
-			Rect2(at.x - half - 1.0, at.y + dy, half * 2.0 + 3.0, 1.0), Palette.color(&"ink")
-		)
+		canvas.draw_rect(Rect2(at.x - half - 1.0, at.y + dy, half * 2.0 + 3.0, 1.0), around)
 	for dy: int in range(-4, 5):
 		var half: int = 4 - absi(dy)
-		canvas.draw_rect(
-			Rect2(at.x - half, at.y + dy, half * 2.0 + 1.0, 1.0), Palette.color(&"white")
-		)
-	canvas.draw_rect(Rect2(at.x - 1.0, at.y - 2.0, 1.0, 1.0), Palette.color(&"cyan"))
+		canvas.draw_rect(Rect2(at.x - half, at.y + dy, half * 2.0 + 1.0, 1.0), gold)
+	canvas.draw_rect(Rect2(at.x - 1.0, at.y - 2.0, 1.0, 1.0), UiColours.colour(&"gold_hot"))
+	drawn_colours[&"diamond"] = gold
 
 
-## The target's arrow: a yellow triangle pointing right, its tip toward the number.
+## The target's arrow: a gold triangle pointing right, its tip toward the number.
 func _draw_arrow(canvas: Control, at: Vector2) -> void:
 	for column: int in 5:
 		var half: int = 4 - column
@@ -738,7 +775,7 @@ func _draw_arrow(canvas: Control, at: Vector2) -> void:
 			canvas,
 			&"arrow",
 			Rect2(at.x + column, at.y - half, 1.0, half * 2.0 + 1.0),
-			Palette.color(&"yellow")
+			UiColours.colour(UiColours.GOLD)
 		)
 
 
@@ -746,6 +783,7 @@ func _draw_arrow(canvas: Control, at: Vector2) -> void:
 func _paint(canvas: Control, kind: StringName, rect: Rect2, colour: Color) -> void:
 	canvas.draw_rect(rect, colour)
 	_record(canvas, kind, rect)
+	drawn_colours[kind] = colour
 
 
 ## Notes in [member drawn] that a [param kind] was drawn at [param rect] on [param canvas] (one of
@@ -758,7 +796,7 @@ func _record(canvas: Control, kind: StringName, rect: Rect2) -> void:
 
 ## A guardian's skull at [param at] (its top-left), dim when beaten.
 func _draw_skull(canvas: Control, at: Vector2, beaten: bool) -> void:
-	var bone: Color = Palette.color(&"slate") if beaten else Palette.color(&"white")
+	var bone: Color = UiColours.colour(UiColours.FAINT if beaten else UiColours.BONE)
 	for y: int in SKULL.size():
 		for x: int in SKULL[y].length():
 			if SKULL[y][x] == "#":

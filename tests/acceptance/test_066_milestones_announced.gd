@@ -343,7 +343,7 @@ func test_r5_a_new_safe_stage() -> void:
 	e.target_depth = 2
 	_frame(main)
 	var rest: Vector2 = panel.safe_label.position
-	assert_eq(_colour(panel.safe_label), UiColours.colour(&"silver"), "silver at rest")
+	assert_eq(_colour(panel.safe_label), UiColours.colour(&"soft"), "soft at rest")
 	var safe: bool = _frames_until(main, func() -> bool: return e.last_stable_depth == 2, 2_000)
 	assert_true(safe, "stage 2 becomes safe")
 	_frame(main, 0)
@@ -358,7 +358,7 @@ func test_r5_a_new_safe_stage() -> void:
 		_frame(main, 0)
 		elapsed += STEP
 	assert_eq(panel.safe_step, 0.0, "the step ends")
-	assert_eq(_colour(panel.safe_label), UiColours.colour(&"silver"), "silver again")
+	assert_eq(_colour(panel.safe_label), UiColours.colour(&"soft"), "soft again")
 	assert_eq(panel.safe_label.position, rest, "back in its place")
 	assert_false(moment.is_bursting(panel.safe_label), "the burst over")
 
