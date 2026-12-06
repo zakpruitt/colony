@@ -117,8 +117,8 @@ static var _created: int = 0
 ## Per sheet path, per part: the corners of its opaque pixels' convex hull, in the part's canvas.
 static var _hulls: Dictionary[String, Dictionary] = {}
 
-## True while the character is stunned: it stands still in the pose it had, though a hit
-## or a death still plays.
+## True while the character is stunned: a hero stands still in the pose it had and a monster
+## comes to rest ([MonsterLife]), though a hit or a death still plays.
 var held: bool = false
 ## The moves it performs for its abilities, laid over every other layer of its pose.
 ## Read it to see what is playing; start and end moves with [method play_move].
@@ -430,6 +430,9 @@ func advance(delta: float) -> void:
 		return
 	if not held:
 		_advance_motion(delta)
+	elif monster != null:
+		# A stunned monster comes to rest: its step's hop eases out as its script's pose does.
+		_walk_weight = move_toward(_walk_weight, 0.0, delta / WALK_BLEND)
 	if _hit_time >= 0.0:
 		_hit_time += delta
 		if _hit_time >= HIT_TIME:

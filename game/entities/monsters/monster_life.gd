@@ -10,8 +10,10 @@ extends Node2D
 ## the script's pose under the rig's hit, death and step hop. It shows the drawn frame the script
 ## asks for, each part rimmed in the light of the area it stands in for the figure of that frame,
 ## and its eyes shut now and then: copies of the sheet made once for each frame and area and kept.
-## A stunned or dead monster's script is not asked, nor a hidden one's; while the [World] catches
-## up its bits go, nothing begins and its eyes are open.
+## A stunned monster comes to its script's pose at rest over [constant STUN_SETTLE] and stays
+## there, its script asked no more and its own clock stopped, until the stun ends. A dead
+## monster's script is not asked, nor a hidden one's; while the [World] catches up its bits go,
+## nothing begins and its eyes are open.
 
 enum Attack { NONE, WINDUP, AFTER }
 
@@ -26,6 +28,8 @@ const EDGE: float = 0.15
 const HOME: StringName = &"mossy_hollow"
 ## Pixels around the screen inside which a monster still sheds.
 const SCREEN_MARGIN: float = 16.0
+## Real seconds a monster takes to come to its rest pose when a stun begins.
+const STUN_SETTLE: float = 0.15
 
 ## How many sets of frame textures have been made in this process.
 static var made: int = 0
@@ -77,6 +81,8 @@ var _settle_over: float = CharacterSprite.SETTLE_TIME
 var _cave: PackedColorArray = []
 var _fill: Color = Color.BLACK
 var _stalled: bool = false
+## True while it is stunned and alive.
+var _stunned: bool = false
 ## True for a script that reads [member MonsterBody.ceiling]; only then is the world asked for it.
 var _hangs: bool = false
 ## The world tile its feet were on when the ceiling over it was last asked for, the view's
@@ -190,7 +196,9 @@ func set_area(area: StringName) -> void:
 
 
 ## Moves its clocks on by [param delta] real seconds and asks its script for a pose, unless it is
-## [param still] (stunned or dead) or hidden. Called by its sprite before it places the parts.
+## [param still] (stunned or dead) or hidden. One that is still and alive is stunned: its attack
+## ends, its clocks stop, and its script is asked for its pose at rest only until it has eased
+## there. Called by its sprite before it places the parts.
 func advance(delta: float, still: bool) -> void:
 	_stalled = _world != null and _world.catching_up()
 	var speed: float = float(maxi(_world.speed, 1)) if _world != null else pace
@@ -207,7 +215,14 @@ func advance(delta: float, still: bool) -> void:
 		_dress()
 	if _hangs:
 		body.ceiling = _ceiling()
+	var stunned: bool = still and not _dead()
+	if stunned and not _stunned:
+		_stun()
+	_stunned = stunned
 	if still:
+		if stunned and _settling >= 0.0 and _sprite.visible:
+			_pose(delta, 0.0)
+			_show_frame()
 		queue_redraw()
 		return
 	body.t += game
@@ -224,24 +239,12 @@ func advance(delta: float, still: bool) -> void:
 	_update_u()
 	if not _sprite.visible:
 		return
-	body.delta = game
-	body.reset()
-	moves.pose(body)
-	poses += 1
-	if _settling >= 0.0:
-		_settling += delta
-		var share: float = smoothstep(0.0, 1.0, _settling / _settle_over)
-		body.ease_from(_from, share)
-		if _settling >= _settle_over:
-			_settling = -1.0
-			_from = null
+	_pose(delta, game)
 	if _landing:
 		_landing = false
 		if not _stalled:
 			moves.landed(body)
-	if body.frame != _frame:
-		_frame = body.frame
-		_dress()
+	_show_frame()
 	queue_redraw()
 
 
@@ -276,9 +279,9 @@ func place(
 
 ## Sheds one [param bit] at [param at] moving at [param velocity] (both as the sheet faces, from the
 ## feet) for [param life] of the game's seconds; nothing while the world catches up, or while it is
-## hidden or off screen.
+## stunned, hidden or off screen.
 func shed(bit: MonsterMoves.Bit, at: Vector2, velocity: Vector2, life: float) -> void:
-	if _stalled or _dead() or not _sprite.visible or not _on_screen():
+	if _stalled or _stunned or _dead() or not _sprite.visible or not _on_screen():
 		return
 	var facing: Transform2D = _mirror.transform
 	var place_at: Vector2 = _sprite.position + facing * at
@@ -306,6 +309,41 @@ func _draw() -> void:
 			continue
 		var size: Vector2 = Vector2(2, 2) if bits.big(index) else Vector2.ONE
 		draw_rect(Rect2(bits.place(index).floor() - _sprite.position, size), colour)
+
+
+## A stun begins: its attack ends with no blow, and from anything but its idle it eases to rest
+## over [constant STUN_SETTLE]. One already idle has the pose its stopped clock gives.
+func _stun() -> void:
+	var moving: bool = _attack != Attack.NONE or _settling >= 0.0
+	_attack = Attack.NONE
+	_landing = false
+	_update_u()
+	if moving:
+		_from = body.copy()
+		_settling = 0.0
+		_settle_over = STUN_SETTLE
+
+
+## Asks its script for a pose [param game] of the game's seconds after the last, and eases to it
+## from the pose it is leaving, [param delta] real seconds further on.
+func _pose(delta: float, game: float) -> void:
+	body.delta = game
+	body.reset()
+	moves.pose(body)
+	poses += 1
+	if _settling >= 0.0:
+		_settling += delta
+		var share: float = smoothstep(0.0, 1.0, _settling / _settle_over)
+		body.ease_from(_from, share)
+		if _settling >= _settle_over:
+			_settling = -1.0
+			_from = null
+
+
+func _show_frame() -> void:
+	if body.frame != _frame:
+		_frame = body.frame
+		_dress()
 
 
 func _update_u() -> void:
