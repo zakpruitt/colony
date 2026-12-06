@@ -112,8 +112,6 @@ var quest_effects: QuestEffects
 var ability_effects: AbilityEffects
 ## Resource drops rising and flying to the purse, advanced with these.
 var resource_effects: ResourceEffects
-## Spells seen flying and landing, advanced with these.
-var spell_effects: SpellEffects
 ## Whose colours each hit, heal and burst takes.
 var hit_colours: HitColours
 
@@ -170,11 +168,6 @@ func setup(world: World, simulation: Simulation) -> void:
 		add_child(resource_effects)
 	resource_effects.setup(world, _screen_to_world)
 	resource_effects.keep = ability_effects.keep_drop_in_band
-	if spell_effects == null:
-		spell_effects = SpellEffects.new()
-		spell_effects.name = "SpellEffects"
-		add_child(spell_effects)
-	spell_effects.setup(world, simulation, ability_effects.credit)
 	if world.class_drawers != null:
 		world.class_drawers.listen(ability_effects.credit)  # after the credit has read each event
 
@@ -184,7 +177,6 @@ func advance(delta: float) -> void:
 	if _world == null or _world.fx == null:
 		return
 	ability_effects.advance(delta)
-	spell_effects.advance(delta)
 	resource_effects.advance(delta)
 	_beats.light_revival()
 	_advance_waves(delta)

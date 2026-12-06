@@ -223,29 +223,23 @@ func test_r1_eight_drawers_and_what_each_is_told() -> void:
 
 
 func test_r2_a_taken_ability_is_drawn_once() -> void:
-	var spells: SpellEffects = _fx.spell_effects
 	var abilities: AbilityEffects = _fx.ability_effects
-	var bursts_before: int = _world.fx.count(LaterEffects.BUDGET)
 	_hear([_knights(SimEvent.Kind.ABILITY_STARTED, CLEAVE, -2, -1, 4)])
 	var moving: Array[StringName] = _world.character(_knight).moves.names()
 	assert_false(moving.is_empty(), "its move plays")
 	_use(CLEAVE, 2)
 	assert_has(abilities.names_over(_knight), "Cinder Cleave", "its name over the user")
-	assert_eq(spells.live(), 0, "no spell particle")
 	assert_eq(abilities.rings().size(), 0, "no ring of AbilityEffects")
 	var laid: SimEvent = _knights(SimEvent.Kind.EFFECT_LAID, CLEAVE, BACKSWING, -1, 5)
 	laid.x = _monster_x()
 	laid.radius = 1.5
 	_hear([laid, _landing(CLEAVE, BACKSWING)])
-	assert_eq(_world.later_effects.marks(), 0, "no LaterEffects mark")
-	assert_eq(_world.fx.count(LaterEffects.BUDGET), bursts_before, "no LaterEffects burst")
 	assert_gt(_drawer().drawn(CLEAVE), 0, "the Knight's drawer draws it")
 	_show_for(1.0)
 	_world.class_drawers.put(TakingNothing.new(&"witch_doctor"))
 	_hear([_knights(SimEvent.Kind.ABILITY_STARTED, UNTAKEN, -2, -1, 4)])
 	_show_for(0.1)
 	_use(UNTAKEN)
-	assert_gt(spells.particles(&"juju").size(), 0, "Big Juju's skull")
 	var heavy: int = 0
 	for particle: FxParticle in abilities.all_particles():
 		heavy += 1 if particle.kind == &"heavy" else 0

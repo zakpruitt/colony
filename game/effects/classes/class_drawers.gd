@@ -11,8 +11,8 @@ extends RefCounted
 ## heal credited to it. A wipe and a change of stage or area clear every drawer; a fight's end
 ## ends only what waited on the fight (a wind-up's acts, a patch), so the blow that ends it is
 ## seen; a fighter that dies or is stunned loses what it began in its wind-up.
-## [AbilityEffects], [SpellEffects] and [LaterEffects] ask [method takes] and draw nothing of an
-## ability a drawer has taken.
+## [AbilityEffects] asks [method takes] and draws no ring or heavy blow for an ability a drawer
+## has taken.
 
 ## The eight drawers by class id, in Content.hero_class_ids() order.
 const SCRIPTS: Dictionary[StringName, Script] = {

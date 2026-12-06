@@ -439,14 +439,10 @@ func test_r4_a_bard_plays() -> void:
 
 func test_r5_each_ability_is_seen() -> void:
 	_frame_parts = [&"effects", &"hud"]
-	var kinds: Dictionary[StringName, bool] = {}
 	for id: StringName in FOUR:
-		assert_true(SpellEffects.KINDS.has(id), "%s has a visual" % id)
-		kinds[SpellEffects.KINDS.get(id, &"")] = true
 		var ability: AbilityDef = Content.ability(id)
 		assert_has(AbilityDef.MOVES, ability.move if ability != null else &"", "%s acts" % id)
-	assert_eq(kinds.size(), 4, "a kind of its own each")
-	if Content.ability(FOUR[0]) == null or not SpellEffects.KINDS.has(FOUR[0]):
+	if Content.ability(FOUR[0]) == null:
 		return
 	var main: Main = _bard_main(_full_party(BARD))
 	var sim: Simulation = main.simulation
@@ -568,8 +564,7 @@ func _tell_bard_landing(
 
 func test_r5_a_last_landing_still_draws() -> void:
 	_frame_parts = [&"effects", &"hud"]
-	if Content.ability(&"ballad") == null or not SpellEffects.KINDS.has(&"ballad"):
-		assert_true(SpellEffects.KINDS.has(&"ballad"), "Ballad is an ability with a visual")
+	if Content.ability(&"ballad") == null:
 		return
 	var main: Main = _bard_main(_full_party(BARD))
 	var sim: Simulation = main.simulation

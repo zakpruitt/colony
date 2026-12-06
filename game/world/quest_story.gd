@@ -13,8 +13,9 @@ extends Node
 ## - thanks: the wanderer, [constant THANKS_AFTER] seconds after that, while it stands.
 ##
 ## A wanderer is tended: from three quarters of the work each cleric at it prays once
-## ([constant PRAYER]), and the heal light ([method SpellEffects.light_column_at]) stands on the
-## wanderer as the prayer's blow falls; small heal sparkles rise over it while it is tended.
+## ([constant PRAYER]), and the heal light (two columns with motes rising in them, in mending's
+## colours) stands on the wanderer as the prayer's blow falls; small heal sparkles rise over it
+## while it is tended.
 ##
 ## The beats follow [method Expedition.work_progress], not the clock, so at any speed they come in
 ## order; at [constant QUIET_SPEED] or above only the plea, done and thanks are said. A line is
@@ -44,6 +45,16 @@ const QUIET_SPEED: int = 4
 const SPARKLE_EVERY: float = 0.3
 const SPARKLE_RAISE: Vector2 = Vector2(4.0, 14.0)
 const SPARKLE_COLOURS: Array[StringName] = [&"ranger", &"white", &"ranger_hot"]
+## The heal light's columns, wide then narrow: [Deepglow name, width in pixels, seconds]; their
+## height in pixels; and its motes: how many, their colour, how fast they rise in pixels a second,
+## their seconds, and how far from the feet they start (across, then up).
+const LIGHT_COLUMNS: Array[Array] = [[&"ranger", 9, 0.5], [&"ranger_hot", 3, 0.45]]
+const LIGHT_HEIGHT: int = 40
+const LIGHT_MOTES: int = 5
+const LIGHT_MOTE_COLOUR: StringName = &"ranger"
+const LIGHT_MOTE_RISE: Vector2 = Vector2(30.0, 55.0)
+const LIGHT_MOTE_LIFE: Vector2 = Vector2(0.4, 0.6)
+const LIGHT_MOTE_FROM: Vector2 = Vector2(4.0, 14.0)
 
 var _world: World
 var _simulation: Simulation
@@ -270,7 +281,38 @@ func _light() -> void:
 	_lit = true
 	_light_in = -1.0
 	var feet: Vector2 = _props.spot(_key.x, _key.y)
-	SpellEffects.light_column_at(_world.fx, feet, _fx_rng)
+	for column: Array in LIGHT_COLUMNS:
+		var light: FxParticle = _light_bit()
+		if light == null:
+			return
+		light.shape = FxParticle.Shape.COLUMN
+		var colour_name: StringName = column[0]
+		light.color = Deepglow.colour(colour_name)
+		light.size = column[1]
+		light.height = LIGHT_HEIGHT
+		light.life = column[2]
+		light.start(feet)
+	for i: int in LIGHT_MOTES:
+		var mote: FxParticle = _light_bit()
+		if mote == null:
+			return
+		mote.color = Deepglow.colour(LIGHT_MOTE_COLOUR)
+		mote.size = 1
+		mote.velocity = Vector2(0, -_fx_rng.randf_range(LIGHT_MOTE_RISE.x, LIGHT_MOTE_RISE.y))
+		mote.life = _fx_rng.randf_range(LIGHT_MOTE_LIFE.x, LIGHT_MOTE_LIFE.y)
+		var off := Vector2(
+			_fx_rng.randf_range(-LIGHT_MOTE_FROM.x, LIGHT_MOTE_FROM.x),
+			-_fx_rng.randf_range(2.0, LIGHT_MOTE_FROM.y)
+		)
+		mote.start((feet + off).round())
+
+
+## One piece of the heal light, in the pool under the sparkles' budget, or null when it is spent.
+func _light_bit() -> FxParticle:
+	var made := FxParticle.new()
+	made.name = "HealLight"
+	made.kind = &"light_column"
+	return made if _world.fx.add(made, &"quest") else null
 
 
 ## One small sparkle rising over the wanderer.

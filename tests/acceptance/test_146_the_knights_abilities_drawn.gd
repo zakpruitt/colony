@@ -191,8 +191,6 @@ func test_r1_the_drawer_takes_all_four() -> void:
 	assert_eq(
 		Content.hero_class(&"knight").abilities, four as Array, "as the Knight's class has them"
 	)
-	var spells: SpellEffects = _fx.spell_effects
-	var bursts: int = _later_bursts()
 	for ability: StringName in [SKYFALL, GUARD, WHIRL]:
 		assert_true(_world.class_drawers.takes(ability), "%s is taken" % ability)
 		_with(ability, _every(ability))
@@ -204,23 +202,9 @@ func test_r1_the_drawer_takes_all_four() -> void:
 			[_lands(ability, FLAME_COLUMNS, 2.5), _lands(ability, HEAVY, 2.0), _knight_hits(0)]
 		)
 		_idle(0.1)
-		assert_eq(spells.live(), 0, "%s: no spell particle" % ability)
 		assert_eq(_fx.ability_effects.rings().size(), 0, "%s: no use ring" % ability)
-		assert_eq(_world.later_effects.marks(), 0, "%s: no plain mark" % ability)
-		assert_eq(_later_bursts(), bursts, "%s: no burst" % ability)
 		assert_gt(_kd().drawn(ability), 0, "%s: the Knight's drawer draws it" % ability)
 		_kd().clear()
-
-
-## How many rings and flashes [LaterEffects] shows (its budget is shared with the heavy blow's
-## spark and a push's dust, which stay).
-func _later_bursts() -> int:
-	var count: int = 0
-	for node: Node2D in _world.fx.nodes(LaterEffects.BUDGET):
-		var flash: FxParticle = node as FxParticle
-		if node is FxRing or (flash != null and flash.kind == &"later_flash"):
-			count += 1
-	return count
 
 
 # --- R2 ------------------------------------------------------------------------

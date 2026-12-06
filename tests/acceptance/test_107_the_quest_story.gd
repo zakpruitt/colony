@@ -208,7 +208,7 @@ func test_r2_the_wanderer_is_healed() -> void:
 		# Only while the work goes on: DONE lights a wanderer no prayer lit, and must not hide it.
 		var lights: Array[Node2D] = []
 		if _is_working():
-			lights = _world.fx.nodes(&"spell")
+			lights = _world.fx.nodes(&"quest")
 		for node: Node2D in lights:
 			var bit := node as FxParticle
 			if bit != null and bit.kind == &"light_column":

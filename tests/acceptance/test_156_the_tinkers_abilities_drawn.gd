@@ -12,8 +12,6 @@ const SENTRY: StringName = &"sentry"
 const SCAN: StringName = &"scan_beam"
 const WELDER: StringName = &"arc_welder"
 const FOUR: Array[StringName] = [LOB, SENTRY, SCAN, WELDER]
-## The spell kinds the four were drawn as before their drawer took them.
-const OLD_KINDS: Array[StringName] = [&"gadget", &"sentry", &"scan", &"welder"]
 ## Ticks a use is watched for: its later landings, Last Round's too, are all in by then.
 const WATCH_TICKS: int = 55
 const FRAMES_A_TICK: int = 6
@@ -330,30 +328,19 @@ func test_r1_the_drawer_takes_all_four() -> void:
 		for each: AugmentDef in Content.ability(ability).augments:
 			every.append(each.id)
 	_fight_with(every)
-	var spells: SpellEffects = _fx.spell_effects
 	var rings: AbilityEffects = _fx.ability_effects
 	for id: StringName in FOUR:
 		var drawn: int = _td().drawn(id)
-		var particles: int = 0
 		var ringed: int = 0
 		var heavy: int = 0
-		var bursts: int = 0
-		var marked: int = 0
 		var most: int = 0
 		var used: SimEvent = _make_use(id)
 		for i: int in WATCH_TICKS * FRAMES_A_TICK:
 			if i > 0:
 				_beat()
-			for kind: StringName in OLD_KINDS:
-				particles += spells.particles(kind).size()
 			ringed += rings.rings().size()
 			for node: Node2D in _world.fx.nodes(&"ability"):
 				heavy += 1 if node is FxParticle and (node as FxParticle).kind == &"heavy" else 0
-			for node: Node2D in _world.fx.nodes(LaterEffects.BUDGET):
-				var flash: bool = node is FxParticle and (node as FxParticle).kind == &"later_flash"
-				bursts += 1 if node is FxRing or flash else 0
-			for mark: LaterEffects.Mark in _world.later_effects.shown():
-				marked += 1 if mark.ability_id == id else 0
 			var live: int = 0
 			for act: ClassDrawer.Act in _td().acts():
 				live += 1 if act.ability_id == id else 0
@@ -363,11 +350,8 @@ func test_r1_the_drawer_takes_all_four() -> void:
 		assert_between(
 			_td().drawn(id) - drawn, 1, 4, "%s: a full-tree use begins 4 acts at most" % id
 		)
-		assert_eq(particles, 0, "%s: no spell particle" % id)
 		assert_eq(ringed, 0, "%s: no use ring" % id)
 		assert_eq(heavy, 0, "%s: no heavy particle" % id)
-		assert_eq(marked, 0, "%s: no plain mark" % id)
-		assert_eq(bursts, 0, "%s: no plain burst" % id)
 		assert_between(most, 1, 4, "%s: a few acts at once with every node" % id)
 
 

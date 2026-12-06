@@ -92,15 +92,12 @@ const GLOW_STAGE: int = 2
 const GLOW_KNIGHT: int = 1
 const GLOW_BEHIND: float = 12.0
 
-## The later effects' moment: the made-up ability's id and the hero who uses it; its patch's
-## radius in tiles, landings and seconds between them; its second hit's delay; and the monsters its
-## fight needs and how many times their health they are given, so the patch lands on both.
-const LATER: StringName = &"showcase_later"
+## The later effects' moment: the Knight and the ability it uses, the augments it holds (a hit
+## that lands later, a patch), and the monsters its fight needs and how many times their health
+## they are given, so the patch lands on both.
 const LATER_HERO: int = 1
-const LATER_RADIUS: float = 3.0
-const LATER_BURNS: int = 4
-const LATER_EVERY: float = 0.4
-const LATER_DELAY: float = 0.6
+const LATER: StringName = &"cinder_cleave"
+const LATER_AUGMENTS: Array[StringName] = [&"backswing", &"scorched_floor"]
 const LATER_MONSTERS: int = 2
 const LATER_TOUGHER: int = 20
 
@@ -410,19 +407,25 @@ func end_glow() -> void:
 	_figure = null
 
 
-## A fight of at least two monsters, in which a hero is given a made-up ability whose patch burns
-## the floor four times and whose second hit lands later.
+## A fight of at least two monsters, in which the Knight, holding Cinder Cleave's Backswing and
+## Scorched Floor from before the fight, uses it: a patch burns the floor and a hit lands later.
 func _begin_later(_current: StringName) -> void:
 	settle_now()
+	var hero: Hero = main.simulation.party.hero(LATER_HERO)
+	if hero != null:
+		var held: Array[StringName] = []
+		for augment: StringName in LATER_AUGMENTS:
+			held.append(AbilityTree.node_of(LATER, augment))
+		hero.set_talents(held)
 	cut_to_fight()
 	_later_battle = null
 
 
-## Takes the made-up ability out of its hero's record of what it used.
+## Takes the Knight's augments back.
 func end_later_effects() -> void:
 	var hero: Hero = main.simulation.party.hero(LATER_HERO)
 	if hero != null:
-		hero.used.erase(LATER)
+		hero.set_talents([])
 	_later_battle = null
 
 
@@ -635,17 +638,28 @@ func _place_figure() -> void:
 	_figure.position = knight.position - Vector2(facing * GLOW_BEHIND, 0.0)
 
 
-## The later effects' moment: seen once a landing of the made-up ability is heard with a mark
-## on the floor.
+## The later effects' moment: seen once a landing of Scorched Floor is heard while the Knight's
+## drawer holds a scorch that lasts as long as the patch.
 func _watch_later(event: SimEvent) -> void:
 	_give_later()
 	if event == null or event.kind != SimEvent.Kind.EFFECT_LANDED or event.ability_id != LATER:
 		return
-	_seen = main.world.may_animate(event) and main.world.later_effects.marks() > 0
+	if event.target_id != _scorch_index() or not main.world.may_animate(event):
+		return
+	var drawer: ClassDrawer = main.world.class_drawers.drawer(&"knight")
+	for act: ClassDrawer.Act in drawer.acts():
+		if act.look == &"scorch" and act.source == LATER_HERO and act.end_tick >= 0:
+			_seen = true
 
 
-## Gives the fight's hero the made-up ability, ready now, once a fight; a fight of too few
-## monsters is ended and the next one taken.
+## The index of Scorched Floor's effect among Cinder Cleave's as the Knight holds it: the last,
+## as augments add their effects in the ability's order.
+static func _scorch_index() -> int:
+	return Content.ability(LATER).augmented(LATER_AUGMENTS).effects.size() - 1
+
+
+## Makes the Knight's Cinder Cleave ready now, once a fight; a fight of too few monsters, or one
+## begun before the Knight held its augments, is ended and the next one taken.
 func _give_later() -> void:
 	var battle: Battle = main.simulation.expedition.battle
 	if battle == null or battle == _later_battle:
@@ -657,35 +671,18 @@ func _give_later() -> void:
 	var fighter: Combatant = battle.combatant(LATER_HERO)
 	if fighter == null or not fighter.is_alive():
 		return
+	var held: AbilityDef = null
+	for ability: AbilityDef in fighter.abilities:
+		held = ability if ability.id == LATER else held
+	if held == null or held.effects.size() <= _scorch_index():
+		settle_now()
+		cut_to_fight()
+		return
 	_later_battle = battle
 	for monster: Combatant in battle.monsters:
 		monster.max_health *= LATER_TOUGHER
 		monster.health = monster.max_health
-	fighter.abilities.assign([_later_ability()])
 	fighter.action_ready_tick[LATER] = battle.tick
-
-
-## The made-up ability: a patch on the floor where its target stood, burning there
-## [constant LATER_BURNS] times, and a second hit on the target after [constant LATER_DELAY].
-static func _later_ability() -> AbilityDef:
-	var patch := AbilityEffect.new()
-	patch.lands = AbilityEffect.Lands.GROUND
-	patch.radius = LATER_RADIUS
-	patch.multiplier = 0.5
-	patch.repeats = LATER_BURNS
-	patch.every = LATER_EVERY
-	var second := AbilityEffect.new()
-	second.delay = LATER_DELAY
-	var ability := AbilityDef.new()
-	ability.id = LATER
-	ability.display_name = "Later"
-	ability.move = &"flourish"
-	ability.windup = 0.1
-	ability.cooldown = 1000.0
-	ability.ready_at_start = true
-	ability.anywhere = true
-	ability.effects.assign([patch, second])
-	return ability
 
 
 func _watch_away_report(event: SimEvent) -> void:

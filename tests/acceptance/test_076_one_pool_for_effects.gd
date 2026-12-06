@@ -13,7 +13,6 @@ const MAGE: int = 3
 ## when the world catches up, as "file:function".
 const CLEARING: Array[String] = [
 	"game/effects/classes/class_drawer.gd:advance",
-	"game/effects/spell_effects.gd:advance",
 	"game/entities/hero_cloth.gd:step",
 	"game/entities/hero_life.gd:_stalled",
 	"game/entities/hero_sparks.gd:advance",
@@ -33,8 +32,6 @@ var _levels_told: int = 0
 func _start_main() -> Main:
 	_main = make_main()
 	add_child_autofree(_main)
-	# The Witch Doctor's drawer stands aside, so Big Juju is a spell drawn as it is used (_spell).
-	_main.world.class_drawers.put(TakingNothing.new(&"witch_doctor"))
 	_main.driver.set_process(false)
 	_main.world.set_process(false)
 	_main.effects.set_process(false)
@@ -111,7 +108,6 @@ func _probes() -> Dictionary[String, Array]:
 			func() -> int: return fx.ability_effects.texts().size(),
 			func() -> void: pass
 		],
-		"spells": [_spell, fx.spell_effects.live, func() -> void: pass],
 		"quest words": [_learned, _main.world.fx.count.bind(&"quest_text"), func() -> void: pass],
 		"resource icons":
 		[
@@ -229,12 +225,6 @@ func _resource(tick: int, monster: int) -> Array[SimEvent]:
 	return [SimEvent.new(SimEvent.Kind.RESOURCE_GAINED, tick, monster, 0, 2)]
 
 
-func _spell(tick: int, monster: int) -> Array[SimEvent]:
-	var spell := SimEvent.new(SimEvent.Kind.ABILITY_USED, tick, MAGE, monster)
-	spell.ability_id = &"big_juju"  # a kind drawn as it is used, its drawer standing aside
-	return [spell]
-
-
 func _bolt(tick: int, monster: int) -> Array[SimEvent]:
 	return [SimEvent.new(SimEvent.Kind.PROJECTILE_LAUNCHED, tick, MAGE, monster, 20)]
 
@@ -275,16 +265,14 @@ func test_r2_every_kind_stops_at_its_budget() -> void:
 	var makers: Dictionary[StringName, Callable] = {
 		&"combat": fx.new_particle.bind(&"filler"),
 		&"ability": fx.ability_effects._particle.bind(&"filler"),
-		&"spell": fx.spell_effects._particle.bind(&"filler"),
 		&"quest": fx.quest_effects._particle.bind(&"filler"),
 	}
 	var caps: Dictionary[StringName, int] = {
 		&"combat": CombatEffects.MAX_PARTICLES,
 		&"ability": AbilityEffects.MAX_PARTICLES,
-		&"spell": SpellEffects.MAX_PARTICLES,
 		&"quest": QuestEffects.MAX_PARTICLES,
 	}
-	assert_eq(caps, {&"combat": 300, &"ability": 150, &"spell": 120, &"quest": 120}, "the caps")
+	assert_eq(caps, {&"combat": 300, &"ability": 150, &"quest": 120}, "the caps")
 	for budget: StringName in makers:
 		var made: Object = null
 		for i: int in caps[budget]:
@@ -296,7 +284,7 @@ func test_r2_every_kind_stops_at_its_budget() -> void:
 	assert_eq(fx.quest_effects.live_particles(), 120, "quest effects stop at theirs")
 	var guardian: FxParticle = fx.new_particle(&"guardian", CombatEffects.GUARDIAN_ALLOWANCE)
 	assert_not_null(guardian, "a guardian's death may go past combat's cap by its allowance")
-	assert_eq(world.effects_layer.get_child_count(), 300 + 150 + 120 + 120 + 1, "all on the layer")
+	assert_eq(world.effects_layer.get_child_count(), 300 + 150 + 120 + 1, "all on the layer")
 
 
 func test_r2_the_layer_empties_after_quiet() -> void:

@@ -5,7 +5,7 @@ extends "res://tests/unit/lively_moves_test_base.gd"
 ## it, every _process turned off, and frames played by hand. A move is read from the sprite itself:
 ## its Rig node (the whole body: position, turn, scale) and its parts' angles, and from
 ## [member CharacterSprite.moves], which says what is playing and what the moves add to the pose.
-## Spell visuals are read from the [SpellEffects] that [CombatEffects] makes.
+## An ability's look is read from its class's drawer.
 
 ## The seed and the guardian of spec 038's guardian fights: the Slime King on stage 5, on the
 ## party's right.
@@ -23,8 +23,7 @@ const RECOVERY: float = 0.4
 ## How close (in frames) a move's blow falls to the event that says it lands: within one tick.
 const SAME_TICK_FRAMES: int = 60 / TPS
 const TICK_SECONDS: float = 1.0 / TPS
-## R4: one real ability for each kind of spell visual an ability uses, and the hero that uses
-## it. The frost burst, the blizzard and the chain spark are no ability's kind now.
+## R4: real abilities, and the hero that uses each.
 const SPELLS: Array[Array] = [
 	[&"orbit_darts", MAGE],
 	[&"comet_fall", MAGE],
@@ -35,10 +34,6 @@ const SPELLS: Array[Array] = [
 	[&"fan_of_knives", ROGUE],
 	[&"shadowstep", ROGUE],
 ]
-## R4: the colour each family reads as.
-const FAMILY_COLOR: Dictionary[StringName, StringName] = {
-	&"fire": &"orange", &"frost": &"cyan", &"holy": &"yellow", &"shadow": &"orchid"
-}
 
 # --- R1 ------------------------------------------------------------------------
 
@@ -371,16 +366,12 @@ func test_r4_spells_are_seen() -> void:
 
 
 ## Gives hero [param hero_id] the one ability [param ability_id] in the fight going on, lets it
-## use it, and watches its visual from its first event to a second after it lands.
+## use it, and watches until it lands: its class's drawer draws it.
 func _see_spell(ability_id: StringName, hero_id: int) -> void:
 	var battle: Battle = _sim.expedition.battle
 	var ability: AbilityDef = Content.ability(ability_id)
-	var kind: StringName = SpellEffects.KINDS.get(ability_id, &"")
-	assert_ne(kind, &"", "%s has a spell visual" % ability_id)
-	if kind == &"" or battle == null:
+	if battle == null:
 		return
-	var family: Array = SpellEffects.FAMILIES[SpellEffects.FAMILY_OF[kind]]
-	var main_color: StringName = FAMILY_COLOR.get(SpellEffects.FAMILY_OF[kind], family[0])
 	var fighter: Combatant = battle.combatant(hero_id)
 	fighter.abilities = [ability]
 	fighter.pending_action = null
@@ -388,8 +379,6 @@ func _see_spell(ability_id: StringName, hero_id: int) -> void:
 	fighter.action_ready_tick[ability_id] = battle.tick
 	if ability_id == &"chain_spark":
 		fighter.crit_chance = 1.0
-	var started: bool = false
-	var flew: bool = false
 	var landed: int = -1
 	var frames: int = 0
 	while landed < 0 and frames < 60 * 30:
@@ -400,40 +389,17 @@ func _see_spell(ability_id: StringName, hero_id: int) -> void:
 		for event: SimEvent in _heard.slice(start):
 			if event.source_id != hero_id or event.ability_id != ability_id:
 				continue
-			if event.kind == SimEvent.Kind.ABILITY_STARTED:
-				started = true
-			elif event.kind == SimEvent.Kind.ABILITY_USED and landed < 0:
+			if event.kind == SimEvent.Kind.ABILITY_USED and landed < 0:
 				landed = frames
-		if started and landed < 0 and not _spells().particles(kind).is_empty():
-			flew = true
 	assert_gt(landed, -1, "%s was used in the fight" % ability_id)
 	fighter.abilities = []
 	fighter.crit_chance = 0.0
 	if landed < 0:
 		return
-	if _world.class_drawers.takes(ability_id):
-		# Drawn by its class drawer (spec 143), not as a kind of spell.
-		var class_id: StringName = _sim.party.hero(hero_id).class_id
-		var drawer: ClassDrawer = _world.class_drawers.drawer(class_id)
-		assert_gt(drawer.drawn(ability_id), 0, "%s is drawn by its class" % ability_id)
-		assert_eq(_spells().particles(kind).size(), 0, "%s shows no %s" % [ability_id, kind])
-		return
-	if kind in [&"fireball", &"meteor", &"ice_shard"]:
-		assert_true(flew, "%s's %s is seen in flight" % [ability_id, kind])
-	var shown: Array[FxParticle] = _spells().particles(kind)
-	assert_gt(shown.size(), 0, "%s's %s shows as it lands" % [ability_id, kind])
-	var main_seen: bool = false
-	for particle: FxParticle in shown:
-		var named: bool = false
-		for color_name: StringName in family:
-			named = named or particle.color == Palette.color(color_name)
-		assert_true(named, "%s: every square of %s's colours" % [kind, family])
-		main_seen = main_seen or particle.color == Palette.color(main_color)
-	assert_true(main_seen, "%s reads %s" % [kind, main_color])
-	for i: int in 60:
-		_keep_going(battle, &"")
-		_play_at_speed()
-	assert_eq(_spells().particles(kind).size(), 0, "%s is gone a second after landing" % kind)
+	# Drawn by its class drawer (spec 143).
+	var class_id: StringName = _sim.party.hero(hero_id).class_id
+	var drawer: ClassDrawer = _world.class_drawers.drawer(class_id)
+	assert_gt(drawer.drawn(ability_id), 0, "%s is drawn by its class" % ability_id)
 
 
 ## Keeps the watched fight going: no one dies, and the heroes are hurt enough for a heal.
@@ -461,24 +427,7 @@ func test_r4_a_spell_shows_only_on_whom_it_reached() -> void:
 			monsters.append(id)
 	assert_gte(monsters.size(), 2, "enemies to leave one out of")
 	var reached: int = monsters[0]
-	# Every class's drawer draws its own abilities (specs 143 to 163): Big Juju is told with the
-	# Witch Doctor's drawer standing aside, so its spell shows as one no drawer takes.
-	_world.class_drawers.put(TakingNothing.new(&"witch_doctor"))
-	var judged := _event(SimEvent.Kind.STATUS_BEGAN, CLERIC, reached, 50, &"big_juju")
-	judged.status = AbilityEffect.Status.STUNNED
-	_tell([_event(SimEvent.Kind.ABILITY_USED, CLERIC, reached, 0, &"big_juju"), judged])
-	_only_on(&"juju", reached, [] as Array[int] + monsters.slice(1), "Big Juju")
-	_world.class_drawers.put(WitchDoctorDrawer.new())
-	# No ability no drawer takes heals as it is used: Mend is told with the Cleric's drawer
-	# standing aside, so the heal's spell still shows only on whom it reached.
-	_wait(1.2)
-	_world.class_drawers.put(TakingNothing.new(&"cleric"))
-	var mended := _event(SimEvent.Kind.HEALED, CLERIC, KNIGHT, 30, &"mend")
-	_tell([_event(SimEvent.Kind.ABILITY_USED, CLERIC, KNIGHT, 0, &"mend"), mended])
-	_only_on(&"light_column", KNIGHT, [ROGUE, MAGE, CLERIC] as Array[int], "Mend")
-	_world.class_drawers.put(ClericDrawer.new())
 	# A light from above starts under the HUD's top band: it never covers the boss bar (R8).
-	_wait(1.2)
 	_tell(
 		[
 			_event(SimEvent.Kind.ABILITY_USED, CLERIC, reached, 0, &"judgment"),
@@ -671,9 +620,9 @@ func test_r6_interrupted_cleanly() -> void:
 			if not sprite.is_dead():
 				assert_almost_eq(_rig(sprite).position.x, 0.0, 0.5, "%s: over it" % ender)
 				assert_gte(_rig(sprite).position.y, -CharacterSprite.STEP_HOP, "%s: down" % ender)
-		assert_eq(_spells().live() + _mage_acts(), 0, "%s: no spell visual left" % ender)
+		assert_eq(_mage_acts(), 0, "%s: no spell visual left" % ender)
 		_wait(1.0)
-		assert_eq(_spells().live() + _mage_acts(), 0, "%s: nor later" % ender)
+		assert_eq(_mage_acts(), 0, "%s: nor later" % ender)
 
 
 func test_r6_a_held_hero_starts_no_move() -> void:
@@ -768,7 +717,6 @@ func test_r7_true_in_a_crowded_frame() -> void:
 		assert_false(sprite.moves.is_moving(), "%d starts no move" % id)
 		assert_true(_move_at_rest(sprite), "%d at rest" % id)
 		assert_eq(sprite.position, _world._goals[id], "%d where the simulation has it" % id)
-	assert_eq(_spells().live(), 0, "no spell visual")
 
 	# At 4x a move is shortened to fit, and still shows.
 	_shortened_at_4x()
@@ -791,7 +739,6 @@ func test_r7_a_stall_starts_nothing_and_leaves_nothing() -> void:
 		_wait(0.3)
 		assert_true(_world.character(KNIGHT).moves.is_moving(), "%s: a move under way" % label)
 		assert_gt(_mage_acts(), 0, "%s: a spell under way" % label)
-		var before: Array[FxParticle] = _spells().all_particles()
 		# Ticks go by with no frame; the frame after them hears events a tick old.
 		_sim._tick += World.STALL_TICKS + 4
 		_at = -1
@@ -813,17 +760,14 @@ func test_r7_a_stall_starts_nothing_and_leaves_nothing() -> void:
 		_sim._events.append_array(late)
 		_world.sync(FRAME)
 		# Before the effects move on: nothing was started for the events past.
-		var started: int = 0
-		for particle: FxParticle in _spells().all_particles():
-			started += 0 if particle in before else 1
-		started += _world.class_drawers.drawer(&"mage").drawn(&"star_lance") - 1  # its first aim
+		var started: int = _world.class_drawers.drawer(&"mage").drawn(&"star_lance") - 1  # its first aim
 		assert_eq(started, 0, "%s: no spell starts for them" % label)
 		_fx.advance(FRAME)
 		for id: int in _world._sprites:
 			var sprite: CharacterSprite = _world.character(id)
 			assert_eq(sprite.moves.names(), [] as Array[StringName], "%s: %d still" % [label, id])
 			assert_true(_move_at_rest(sprite), "%s: %d at rest" % [label, id])
-		assert_eq(_spells().live() + _mage_acts(), 0, "%s: no spell visual left" % label)
+		assert_eq(_mage_acts(), 0, "%s: no spell visual left" % label)
 
 
 ## The acts the Mage's drawer is showing.
@@ -883,9 +827,6 @@ func test_r8_still_readable() -> void:
 			if sprite != null and sprite.moves.is_moving():
 				moves += 1
 				boxes[sprite] = _on_screen(_drawn_rect(sprite))
-		for particle: FxParticle in _spells().all_particles():
-			spells += 1
-			boxes[particle] = _on_screen(particle.rect())
 		var drawn: Dictionary[Object, Rect2] = _cleric_boxes()
 		for act: Object in drawn:
 			spells += 1
@@ -899,7 +840,6 @@ func test_r8_still_readable() -> void:
 		var count: int = _fx.live_particles()
 		most_particles = maxi(most_particles, count)
 		assert_lte(count, CombatEffects.MAX_PARTICLES, "spec 010's particle limit")
-		assert_lte(_spells().live(), SpellEffects.MAX_PARTICLES, "the spells' own limit")
 
 	assert_gt(frames, 60, "the fight was watched for a while")
 	assert_gt(moves, 0, "moves were played")

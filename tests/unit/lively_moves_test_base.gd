@@ -1,7 +1,7 @@
 extends "res://tests/unit/abilities_on_screen_test_base.gd"
 ## Spec 057's helpers for its acceptance tests (tests/acceptance/test_057_lively_moves.gd), on top
-## of spec 056's rig: reading a move from a sprite's Rig node and its drawn pixels, the spell
-## visuals, an ordinary swing, a hop, and fights with every class's full tree.
+## of spec 056's rig: reading a move from a sprite's Rig node and its drawn pixels, an ordinary
+## swing, a hop, and fights with every class's full tree.
 
 var _part_pixels: Dictionary[String, Array] = {}
 
@@ -29,10 +29,6 @@ func _part_turn(sprite: CharacterSprite) -> float:
 ## The move's own share of [param sprite]'s pose is nothing.
 func _move_at_rest(sprite: CharacterSprite) -> bool:
 	return sprite.moves.at_rest()
-
-
-func _spells() -> SpellEffects:
-	return _fx.spell_effects
 
 
 func _opaque_pixels(atlas: AtlasTexture) -> Array:
@@ -92,20 +88,6 @@ func _drawn_rect(sprite: CharacterSprite) -> Rect2:
 		low = Vector2i(mini(low.x, pixel.x), mini(low.y, pixel.y))
 		high = Vector2i(maxi(high.x, pixel.x), maxi(high.y, pixel.y))
 	return Rect2(Vector2(low), Vector2(high - low + Vector2i.ONE))
-
-
-func _only_on(kind: StringName, on: int, others: Array[int], label: String) -> void:
-	var shown: Array[FxParticle] = _spells().particles(kind)
-	assert_gt(shown.size(), 0, "%s shows" % label)
-	var x: float = _world.character(on).position.x
-	for particle: FxParticle in shown:
-		assert_almost_eq(particle.position.x, x, 12.0, "%s shows on whom it reached" % label)
-	for other: int in others:
-		var at: float = _world.character(other).position.x
-		if absf(at - x) < 24.0:
-			continue  # a neighbour within 24 px is held by the first loop's 12 px
-		for particle: FxParticle in shown:
-			assert_gt(absf(particle.position.x - at), 12.0, "%s leaves %d out" % [label, other])
 
 
 func _swing(sprite: CharacterSprite, ranged: bool) -> Vector2:

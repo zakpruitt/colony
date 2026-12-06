@@ -294,40 +294,26 @@ func test_r1_the_drawer_takes_all_four() -> void:
 			hero.abilities = []
 	for monster: Combatant in battle.monsters:
 		monster.damage = 1
-	var spells: SpellEffects = _fx.spell_effects
 	var rings: AbilityEffects = _fx.ability_effects
 	for each: StringName in FOUR:
 		fighter.action_ready_tick[each] = battle.tick + 100_000
 	_tick_by(WATCH_TICKS)
 	_show_for_seconds(1.0)
-	assert_eq(spells.live(), 0, "no other hero's spell still to come")
 	for id: StringName in FOUR:
 		for other: StringName in FOUR:
 			fighter.action_ready_tick[other] = battle.tick + (0 if other == id else 100_000)
 		var drawn: int = _drawer().drawn(id)
-		var bursts: int = 0
-		var particles: int = 0
 		var ringed: int = 0
-		var marked: int = 0
 		var most: int = 0
 		for i: int in WATCH_TICKS:
 			_frame(1)
-			particles += spells.live()
 			ringed += rings.rings().size()
-			for node: Node2D in _world.fx.nodes(LaterEffects.BUDGET):
-				var flash: bool = node is FxParticle and (node as FxParticle).kind == &"later_flash"
-				bursts += 1 if node is FxRing or flash else 0
-			for mark: LaterEffects.Mark in _world.later_effects.shown():
-				marked += 1 if mark.ability_id == id else 0
 			var live: int = 0
 			for act: ClassDrawer.Act in _drawer().acts():
 				live += 1 if act.ability_id == id else 0
 			most = maxi(most, live)
 		assert_gt(_drawer().drawn(id), drawn, "%s: the drawer drew it" % id)
-		assert_eq(particles, 0, "%s: no spell particle" % id)
 		assert_eq(ringed, 0, "%s: no use ring" % id)
-		assert_eq(marked, 0, "%s: no plain mark" % id)
-		assert_eq(bursts, 0, "%s: no plain burst" % id)
 		assert_between(most, 1, 4, "%s: a few acts at once with every node" % id)
 
 

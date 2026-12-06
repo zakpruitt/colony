@@ -12,13 +12,11 @@ extends RefCounted
 ## The particles each effect class may have at once.
 const COMBAT: int = 300
 const ABILITY: int = 150
-const SPELL: int = 120
 const QUEST: int = 120
 ## The capped budgets, by name.
 const CAPS: Dictionary[StringName, int] = {
 	&"combat": COMBAT,
 	&"ability": ABILITY,
-	&"spell": SPELL,
 	&"quest": QUEST,
 }
 
@@ -97,7 +95,7 @@ func has(node: Node2D) -> bool:
 	return node != null and _budget_of.has(node)
 
 
-## Takes [param node] off the layer and frees it now, before its end (a spell grounded, a name
+## Takes [param node] off the layer and frees it now, before its end (a name
 ## pushed out). Nothing for a node the pool does not hold.
 func remove(node: Node2D) -> void:
 	if not has(node):
