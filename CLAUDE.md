@@ -93,6 +93,15 @@ incomplete, stop and report the question.
   from the theme only once it is on the layer, so measure again as it opens (`ShopWindow._fit_heroes`). A
   `UiButton` draws `lit` only with `toggle_mode` on, its default: a tab row that turns it off never shows
   its open tab.
+- **A colour on the UI layer is a `UiColours` name** (spec 177; `docs/style-bible.md`, "The UI in
+  Deepglow"). The shared pieces (`UI_SHARED` in `tools/dev.py`) never ask `Palette`: the `harness` step
+  fails on it. A master palette name passed to `UiText.label`, `WindowText.set_colour`, `UiBar` or
+  `UiTheme.box` is shown as the UI colour `UiColours.OLD` gives it, so a test of a label's colour
+  compares with `UiColours.colour(name)`, never `Palette.color(name)`, and two palette names can be one
+  colour on screen (`yellow`, `amber` and `orange` are all `gold`). A panel's stylebox
+  (`UiTheme.WINDOW`, `FRAME`, `TIP`) is a `UiTheme.PanelBox`, not a `StyleBoxFlat`: a cast to that is
+  null. A bar drawn with `UiBar.draw_bar` shimmers only when its owner redraws: redraw on a change of
+  `UiBar.step()`.
 - **The game's window is `WindowSettings`' business** (spec 067): a played game opens maximized and
   remembers its window in `user://colony.window`; tests, `shot` and headless runs get none
   (`Main.window_settings` is null). To run the real game windowed without it, pass `-- --window-default`;
