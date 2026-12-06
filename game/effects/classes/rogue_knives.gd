@@ -72,9 +72,9 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	floor_act.at = Vector2(floor_act.at.x, drawer.floor_row())
 	drawer.keep(floor_act, Floor.new())
 	_throw(fan, floor_act)
-	var patch: AbilityEffect = RogueLook.added_by(ability, &"knives_in_the_floor")
+	var patch: AbilityEffect = RogueLook.added_unchanged(ability, &"knives_in_the_floor")
 	if patch != null:
-		floor_act.end_tick = RogueLook.last_landing(patch, event.tick) + PAST_LAST
+		floor_act.end_tick = DrawerEffects.last_landing(patch, event.tick) + PAST_LAST
 
 
 func landed(

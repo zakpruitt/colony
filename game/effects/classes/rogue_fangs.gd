@@ -102,7 +102,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	drawer.keep(cross, cuts)
 	if last > second:
 		cross.end_tick = event.tick + Combatant.seconds_to_ticks(last) + PAST_LAST
-	if RogueLook.added_by(ability, &"deep_cuts") != null:
+	if RogueLook.added_unchanged(ability, &"deep_cuts") != null:
 		cuts.deep = true
 		cross.end_tick = maxi(cross.end_tick, event.tick + Combatant.seconds_to_ticks(bleed))
 

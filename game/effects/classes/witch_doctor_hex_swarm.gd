@@ -130,9 +130,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	swarm.last_tick = event.tick
 	for effect: AbilityEffect in ability.effects:
 		if effect.comes_later():
-			swarm.last_tick = maxi(
-				swarm.last_tick, WitchDoctorLook.last_landing(effect, event.tick)
-			)
+			swarm.last_tick = maxi(swarm.last_tick, DrawerEffects.last_landing(effect, event.tick))
 	swarm.mark_at.resize(MOST)
 	swarm.mark_since.resize(MOST)
 	act.life = act.age + RING_LIFE + 0.1
@@ -210,7 +208,7 @@ func ending(act: ClassDrawer.Act) -> void:
 		done = maxf(done, swarm.mark_since[i] + RING_LIFE)
 	done = maxf(done, swarm.again_since + RING_LIFE)
 	done = maxf(done, swarm.second_since + SECOND_FLY + RING_LIFE)
-	WitchDoctorLook.play_out(act, done)
+	DrawerMath.play_out(act, done)
 
 
 func draw(act: ClassDrawer.Act) -> void:
@@ -226,7 +224,7 @@ func draw(act: ClassDrawer.Act) -> void:
 		halo(swarm.hit_at + Vector2(0.0, -ORBIT_UP), since)
 		floor_wave(swarm.hit_at.x, since, WAVE_LIFE, WAVE_HALF)
 		if share < RING_BLINK or int(act.age * 16.0) % 2 == 0:
-			var wide: float = RING_FROM + (RING_TO - RING_FROM) * WitchDoctorLook.ease_out(share)
+			var wide: float = RING_FROM + (RING_TO - RING_FROM) * DrawerMath.ease_out(share)
 			var colour: Color = tone().hot if share < RING_HOT else tone().colour
 			var centre := Vector2(swarm.hit_at.x, swarm.hit_at.y - RING_UP)
 			ring(centre, Vector2(wide, wide * FLAT), colour, DASHES, act.age * 2.0)
@@ -268,7 +266,7 @@ static func spirit_at(swarm: Swarm, i: int, age: float) -> Vector2:
 	var u: float = (age - leaves) / fly
 	if u >= 1.0:
 		return round_at
-	var e: float = WitchDoctorLook.ease_out(u)
+	var e: float = DrawerMath.ease_out(u)
 	var loop: float = (1.0 if i % 2 == 1 else -1.0) * sin(u * PI) * (6.0 + i * 2.0)
 	return swarm.staff.lerp(round_at, e) + Vector2(0.0, loop - sin(u * PI) * 5.0)
 
@@ -323,7 +321,7 @@ func _draw_second(act: ClassDrawer.Act, swarm: Swarm) -> void:
 			if u <= 0.0:
 				continue
 			var lift: float = sin(u * PI) * (8.0 + i * 3.0)
-			var at: Vector2 = swarm.staff.lerp(to, WitchDoctorLook.ease_out(u))
+			var at: Vector2 = swarm.staff.lerp(to, DrawerMath.ease_out(u))
 			drawer.px_rect(Rect2i(roundi(at.x) - 1, roundi(at.y - lift) - 1, 2, 2), tone().hot)
 		return
 	mark(swarm.second_at, (since - SECOND_FLY) / RING_LIFE, act.age)

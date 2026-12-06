@@ -76,10 +76,10 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 		var own: bool = Content.ability(ID).effects.has(effect)
 		if own and effect.does == AbilityEffect.Does.DAMAGE and effect.delay > 0.0:
 			thread.tear = effect.delay
-	var rip: AbilityEffect = RogueLook.added_by(ability, &"rip")
+	var rip: AbilityEffect = RogueLook.added_unchanged(ability, &"rip")
 	if rip != null:
 		thread.rip_tick = event.tick + Combatant.seconds_to_ticks(rip.delay)
-	var tangle: AbilityEffect = RogueLook.added_by(ability, &"tangle")
+	var tangle: AbilityEffect = RogueLook.added_unchanged(ability, &"tangle")
 	if tangle != null:
 		thread_act.reach = tangle.radius
 	drawer.keep(thread_act, thread)

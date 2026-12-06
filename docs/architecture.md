@@ -1330,6 +1330,13 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   landing's reach, and leaves out fighters past a ground or area landing's radius and the drawer's
   slack. What differs by class (the slack, the landings that land on a whole side) is given to the
   book as it is made. No drawer keeps landings of its own (`check`'s `harness` step).
+  The helpers the drawers share have one home each (spec 175): `ClassDrawer` keeps the table from an
+  effect to the augment that adds it (`_augment_of`) and the shapes a look worked out for each act,
+  let go as the act ends (`_shapes`, `_let_go`); `DrawerEffects` answers the tick of an effect's last
+  landing (`last_landing`, the tick of its last `EFFECT_LANDED`) and finds the effect an augment adds
+  (`added_by`) or the ability's own later one (`own_later`); `DrawerMath` holds the curves
+  (`ease_out`, `play_out`). The `harness` step fails a second declaration of one of these under the
+  folder (`DRAWER_HELPERS` in `tools/dev.py`).
 
 ## Conventions
 

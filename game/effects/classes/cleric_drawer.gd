@@ -24,14 +24,8 @@ const MOST_TILES: int = 40
 
 ## Each ability's look, by its id.
 var _looks: Dictionary[StringName, ClericLook] = {}
-## The augment (or, for one of its own, the ability) of each of the four abilities' effects.
-var _later: Dictionary[AbilityEffect, StringName] = {}
 ## Each fighter's picture height, read once a fight.
 var _heights: Dictionary[int, float] = {}
-## What each act's look worked out once as it began, by act.
-var _shapes: Dictionary[Act, RefCounted] = {}
-## The acts whose shapes are let go, gathered in a list kept for it.
-var _gone: Array[Act] = []
 ## The later landings heard and whom they reached; made as the drawer is set up.
 var _book: LandingBook
 ## Hands a settled landing to its look, made once.
@@ -397,31 +391,3 @@ func _on_sim_event(event: SimEvent) -> void:
 func _hand_on(landing: SimEvent, effect: AbilityEffect) -> void:
 	var look: ClericLook = _looks[landing.ability_id]
 	look.landed(landing, effect, _augment_of(effect), 0, _book.reached_count())
-
-
-## Lets go of the shapes of acts that have ended.
-func _let_go() -> void:
-	if _shapes.is_empty():
-		return
-	_gone.clear()
-	for act: Act in _shapes:
-		if not _acts.has(act):
-			_gone.append(act)
-	for act: Act in _gone:
-		_shapes.erase(act)
-
-
-## The id of the augment of one of the four abilities that adds [param effect], or the
-## ability's own id for one of its own.
-func _augment_of(effect: AbilityEffect) -> StringName:
-	if _later.is_empty():
-		for ability_id: StringName in abilities():
-			var ability: AbilityDef = Content.ability(ability_id)
-			if ability == null:
-				continue
-			for own: AbilityEffect in ability.effects:
-				_later[own] = ability_id
-			for augment: AugmentDef in ability.augments:
-				for added: AbilityEffect in augment.adds:
-					_later[added] = augment.id
-	return _later.get(effect, &"")

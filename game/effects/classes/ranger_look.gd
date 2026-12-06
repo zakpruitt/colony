@@ -65,10 +65,3 @@ static func patch_of(ability: AbilityDef) -> AbilityEffect:
 		if effect.lands == AbilityEffect.Lands.GROUND and effect.repeats > 1:
 			return effect
 	return null
-
-
-## The tick of the last landing of [param effect], laid at tick [param from].
-static func last_landing(effect: AbilityEffect, from: int) -> int:
-	var wait: int = Combatant.seconds_to_ticks(effect.delay)
-	var every: int = Combatant.seconds_to_ticks(effect.every)
-	return from + wait + (maxi(effect.repeats, 1) - 1) * every

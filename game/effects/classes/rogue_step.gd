@@ -83,7 +83,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	_puffs(smoke, PUFFS_HERE, step.from.x, tall, 0.0)
 	_puffs(smoke, PUFFS_THERE, smoke.streak_to, drawer.height_of(event.target_id), STREAK_RUN)
 	drawer.keep(step, smoke)
-	var dodge: AbilityEffect = RogueLook.added_by(ability, &"slip_away")
+	var dodge: AbilityEffect = RogueLook.added_unchanged(ability, &"slip_away")
 	if dodge != null:
 		var trail: ClassDrawer.Act = drawer.begin(&"trail", event, INF)
 		trail.end_tick = event.tick + Combatant.seconds_to_ticks(dodge.seconds)

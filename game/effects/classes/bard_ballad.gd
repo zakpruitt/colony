@@ -58,7 +58,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	for effect: AbilityEffect in ability.effects:
 		if effect.comes_later() and effect.does == AbilityEffect.Does.DAMAGE:
 			song.last = maxf(song.last, BardLook.last_after(effect))
-	song.verse = BardLook.added_by(ability, &"third_verse") != null
+	song.verse = DrawerEffects.added_by(ability, &"third_verse") != null
 	song.halo_at.resize(BardLook.MOST)
 	song.halo_since.resize(BardLook.MOST)
 	var life: float = song.last + FLIGHT + BardLook.HALO_LIFE + 0.2
@@ -120,7 +120,7 @@ func ending(act: ClassDrawer.Act) -> void:
 	var done: float = (song.launched - 1) * APART + FLIGHT
 	for i: int in song.halos:
 		done = maxf(done, song.halo_since[i] + BardLook.HALO_LIFE)
-	BardLook.play_out(act, done)
+	DrawerMath.play_out(act, done)
 
 
 func draw(act: ClassDrawer.Act) -> void:

@@ -76,7 +76,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	)
 	waves.from = BardDrawer.instrument(source.position, facing if facing != 0.0 else 1.0)
 	waves.aim = drawer.middle_of(event.target_id)
-	var resonance: AbilityEffect = BardLook.added_by(ability, &"resonance")
+	var resonance: AbilityEffect = DrawerEffects.added_by(ability, &"resonance")
 	waves.burst_half = BURST_HALF
 	if resonance != null:
 		waves.burst_half = maxf(BURST_HALF, resonance.radius * World.TILE)
@@ -88,7 +88,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	var delays: Array[float] = []
 	for i: int in plain.effects.size():
 		delays.append(ability.effects[i].delay)
-	var fourth: AbilityEffect = BardLook.added_by(ability, &"fortissimo")
+	var fourth: AbilityEffect = DrawerEffects.added_by(ability, &"fortissimo")
 	if fourth != null:
 		delays.append(fourth.delay)
 	var distance: float = maxf(absf(waves.aim.x - waves.from.x), 1.0)
@@ -167,7 +167,7 @@ func ending(act: ClassDrawer.Act) -> void:
 	for k: int in waves.count:
 		if waves.starts[k] <= act.age:
 			done = maxf(done, waves.dues[k] + HOLD)
-	BardLook.play_out(act, done)
+	DrawerMath.play_out(act, done)
 
 
 func draw(act: ClassDrawer.Act) -> void:

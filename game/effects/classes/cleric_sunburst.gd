@@ -89,7 +89,7 @@ func started(event: SimEvent, ability: AbilityDef) -> void:
 
 ## The disc is held on to the last landing; one whose wind-up was not drawn begins it here.
 func used(event: SimEvent, ability: AbilityDef) -> void:
-	var own: AbilityEffect = ClericLook.own_later(ability, AbilityEffect.Does.DAMAGE)
+	var own: AbilityEffect = DrawerEffects.own_later(ability, AbilityEffect.Does.DAMAGE)
 	if own == null:
 		return
 	var act: ClassDrawer.Act = drawer.find(&"sun", event.source_id)
@@ -103,12 +103,12 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	if sun == null:
 		return
 	sun.room = ClericDrawer.room_of(drawer.world())
-	var last: int = ClericLook.last_landing(own, event.tick)
-	var dawn: AbilityEffect = ClericLook.added_by(ability, &"second_dawn")
+	var last: int = DrawerEffects.last_landing(own, event.tick)
+	var dawn: AbilityEffect = DrawerEffects.added_by(ability, &"second_dawn")
 	if dawn != null:
-		sun.dawn_tick = ClericLook.last_landing(dawn, event.tick)
+		sun.dawn_tick = DrawerEffects.last_landing(dawn, event.tick)
 		last = maxi(last, sun.dawn_tick)
-	sun.noon = ClericLook.added_by(ability, &"high_noon") != null
+	sun.noon = DrawerEffects.added_by(ability, &"high_noon") != null
 	act.life = INF
 	act.end_tick = last + PAST_LAST
 
@@ -162,7 +162,7 @@ func ending(act: ClassDrawer.Act) -> void:
 		done = maxf(done, sun.allies_since[i] + ClericLook.UP_LIFE)
 	if sun.gone < 0.0:
 		sun.gone = act.age
-	ClericLook.play_out(act, done)
+	DrawerMath.play_out(act, done)
 
 
 func draw(act: ClassDrawer.Act) -> void:
@@ -233,7 +233,7 @@ func _draw_disc(act: ClassDrawer.Act, sun: Sun) -> void:
 ## Ray [param index] of a throw from [param from] to [param to], [param share] of its life old:
 ## running out, then eaten from the disc outward; with [param wide], white and two pixels thick.
 func _draw_ray(from: Vector2, to: Vector2, share: float, wide: bool, index: int) -> void:
-	var tip: Vector2 = from.lerp(to, ClericLook.ease_out(minf(share / RAY_RUN, 1.0)))
+	var tip: Vector2 = from.lerp(to, DrawerMath.ease_out(minf(share / RAY_RUN, 1.0)))
 	var tail: Vector2 = from.lerp(to, share * share)
 	var colour: Color = tone().hot if index % 2 == 0 else tone().colour
 	if wide or share < RAY_WHITE:

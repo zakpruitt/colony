@@ -71,14 +71,14 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	var count: int = 0
 	for augment: StringName in [ID, &"seven_stars"]:
 		var darts: AbilityEffect = (
-			MageLook.own_later(ability, AbilityEffect.Does.DAMAGE)
+			DrawerEffects.own_later(ability, AbilityEffect.Does.DAMAGE)
 			if augment == ID
-			else MageLook.added_by(ability, augment)
+			else DrawerEffects.added_by(ability, augment)
 		)
 		if darts == null:
 			continue
 		count += maxi(darts.repeats, 1)
-		orbit.last_tick = maxi(orbit.last_tick, MageLook.last_landing(darts, event.tick))
+		orbit.last_tick = maxi(orbit.last_tick, DrawerEffects.last_landing(darts, event.tick))
 	for i: int in count:
 		orbit.offset.append(TAU * i / count)
 		orbit.left.append(-1.0)
@@ -178,7 +178,7 @@ func ending(act: ClassDrawer.Act) -> void:
 		if since >= 0.0:
 			done = maxf(done, since + FLIGHT + FLASH_LIFE)
 	orbit.over = act.age
-	MageLook.play_out(act, done)
+	DrawerMath.play_out(act, done)
 
 
 func draw(act: ClassDrawer.Act) -> void:
@@ -279,7 +279,7 @@ func _draw_star(act: ClassDrawer.Act, orbit: Orbit, index: int) -> void:
 ## Supernova: a ring opening across its radius from the target, dashed as it goes, and a flash.
 func _draw_nova(act: ClassDrawer.Act) -> void:
 	var share: float = act.age / NOVA_LIFE
-	var radius: float = lerpf(4.0, act.reach, MageLook.ease_out(share))
+	var radius: float = lerpf(4.0, act.reach, DrawerMath.ease_out(share))
 	var colour: Color = Color.WHITE if share < 0.25 else tone().colour
 	if share < 0.6:
 		drawer.ring(act.at, Vector2(radius, radius * 0.7), colour)
