@@ -33,10 +33,9 @@ const BLINK_TIME: float = 0.12
 # Walking.
 ## Seconds per step: the body bobs once per step, a swinging part swings once per two.
 const STEP_TIME: float = 0.3
-## How many pixels the body rises on each step; a monster on the floor whose sheet has no part
-## named `head` bounces this higher, kept so every monster walks as before.
+## How many pixels a hero's body rises on each step; a monster's script says its own
+## ([method MonsterMoves.hop]).
 const STEP_HOP: float = 1.5
-const HEADLESS_HOP: float = 3.0
 ## How far the body leans into its walk, in radians.
 const WALK_LEAN: float = 0.08
 ## How far an arm and its weapon swing, in radians.
@@ -167,6 +166,8 @@ var _rest_low: float = 0.0
 var _slack: Dictionary[StringName, float] = {}
 
 var _phase: float = 0.0
+## How many pixels a monster on the floor rises on each step, as its script said when it was made.
+var _monster_hop: float = STEP_HOP
 var _time: float = 0.0
 var _facing: int = 1
 var _walking: bool = false
@@ -521,6 +522,7 @@ func _build(sheet: PixelSheet, sheet_path: String) -> void:
 	if sheet_path.begins_with(MONSTERS_DIR + "/"):
 		var id := StringName(sheet_path.get_file().get_basename())
 		monster = MonsterLife.make(id, self, sheet, _mirror, _rig, _parts, _phase)
+		_monster_hop = monster.moves.hop()
 		add_child(monster)
 
 
@@ -627,8 +629,7 @@ func _apply_pose() -> void:
 	elif _walk_weight > 0.0 and monster.hover() == 0.0:
 		# A monster on the floor keeps only the step's hop; one that floats, none.
 		var hop: float = absf(sin(PI * (_walk_time / STEP_TIME + 2.0 * _phase)))
-		var height: float = STEP_HOP if _parts.has(&"head") else HEADLESS_HOP
-		_rig_shift.y -= _walk_weight * height * hop
+		_rig_shift.y -= _walk_weight * _monster_hop * hop
 	moves.pose()
 	_rig_shift += moves.shift
 	_rig_turn += moves.turn

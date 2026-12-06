@@ -133,17 +133,17 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	var form: Transform2D = body.figure()
 	var open: int = gape(body)
 	if open > 0:
-		var corner: Vector2 = _on_body(form, MOUTH)
+		var corner: Vector2 = on_body(form, MOUTH, _pivot)
 		var back: Vector2 = corner - Vector2(MOUTH_WIDE - 1, 0.0)
-		_rect(canvas, back, Vector2(MOUTH_WIDE, open), light.colour)
+		rect(canvas, back, Vector2(MOUTH_WIDE, open), light.colour)
 		var deep: Vector2 = Vector2(MOUTH_WIDE - 2, maxi(1, open - 1))
-		_rect(canvas, back + Vector2(1.0, 0.0), deep, light.hot)
+		rect(canvas, back + Vector2(1.0, 0.0), deep, light.hot)
 		for i: int in STRANDS.size():
 			var run: float = fposmod(body.t * STRAND_RATE + STRAND_SEEDS[i], 1.0)
 			var length: int = _length(run, i)
 			var top: Vector2 = _strand_top(form, open, i)
 			if length > 1:
-				_rect(canvas, top, Vector2(1.0, length - 1), light.colour)
+				rect(canvas, top, Vector2(1.0, length - 1), light.colour)
 			dot(canvas, top + Vector2(0.0, length - 1), light.hot)
 	var glare: float = body.nudges[GLARE].x if body.nudges.has(GLARE) else 0.0
 	if glare > 0.3:
@@ -192,29 +192,16 @@ func _draw_trail(body: MonsterBody, canvas: CanvasItem, index: int) -> void:
 			continue
 		var hot: int = _band_hot[row]
 		var pale: int = mini(last, hot - 1) - first + 1
-		_rect(canvas, middle + Vector2(first, y), Vector2(pale, 1.0), body.light.colour)
+		rect(canvas, middle + Vector2(first, y), Vector2(pale, 1.0), body.light.colour)
 		var outer: int = maxi(first, hot)
-		_rect(canvas, middle + Vector2(outer, y), Vector2(last - outer + 1, 1.0), body.light.hot)
+		rect(canvas, middle + Vector2(outer, y), Vector2(last - outer + 1, 1.0), body.light.hot)
 
 
 ## Where strand [param index] hangs from: under a jaw [param open] pixels open, at the mouth's
 ## columns, in the figure [param form].
 func _strand_top(form: Transform2D, open: int, index: int) -> Vector2:
-	var corner: Vector2 = _on_body(form, MOUTH)
+	var corner: Vector2 = on_body(form, MOUTH, _pivot)
 	return corner + Vector2(-STRANDS[index], open + 2)
-
-
-## A rectangle of [param size] pixels from [param at] in [param colour], drawn as one.
-func _rect(canvas: CanvasItem, at: Vector2, size: Vector2, colour: Color) -> void:
-	if size.x <= 0.0 or size.y <= 0.0:
-		return
-	if canvas != null:
-		canvas.draw_rect(Rect2(at.floor(), size), colour)
-	if recording:
-		for y: int in int(size.y):
-			for x: int in int(size.x):
-				drawn.append(colour)
-				drawn_at.append(at.floor() + Vector2(x, y))
 
 
 ## The mock-up's [code]u[/code] for the game's [param u]: the wind-up from [code]2.0 - lead()[/code]
@@ -286,12 +273,6 @@ static func _work_out_trails() -> void:
 				_band_to.append(last)
 				_band_hot.append(mini(hot, last + 1))
 	_band_starts.append(_band_y.size())
-
-
-## Body pixel [param pixel] where the figure's transform [param form] puts it: what
-## [method MonsterBody.at_pixel] gives for the body, with the transform taken once.
-static func _on_body(form: Transform2D, pixel: Vector2) -> Vector2:
-	return (form * (pixel + Vector2(0.5, 0.5) - _pivot)).floor()
 
 
 static func _length(run: float, index: int) -> int:

@@ -82,12 +82,12 @@ func pose(body: MonsterBody) -> void:
 	var back: float = 0.0
 	if bowing:
 		back = sin(t * 32.0) * 0.7 + CREEP * seg(BOW, 1.9, u)
-	var hop: float = 0.0
+	var bounce: float = 0.0
 	if trotting:
-		hop = absf(sin(seg(BACK, HAPPY, u) * PI * 3.0)) * 3.0
+		bounce = absf(sin(seg(BACK, HAPPY, u) * PI * 3.0)) * 3.0
 	if happy:
-		hop = absf(sin(t * 13.0)) * 1.5
-	body.shift = Vector2(FORWARD * ahead - back, -(UP * air + hop))
+		bounce = absf(sin(t * 13.0)) * 1.5
+	body.shift = Vector2(FORWARD * ahead - back, -(UP * air + bounce))
 	body.lean = -(-14.0 + 26.0 * leap) if leaping else 0.0
 	var breath: float = sin(t * 6.0) * 0.025 if body.frame == 0 else 0.0
 	var settle: float = 0.1 * (1.0 - seg(LAND, BACK, u)) if landing else 0.0

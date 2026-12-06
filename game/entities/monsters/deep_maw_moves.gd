@@ -87,6 +87,10 @@ func _init() -> void:
 		)
 
 
+func hop() -> float:
+	return 3.0
+
+
 func lead() -> float:
 	return 0.8
 
@@ -187,15 +191,9 @@ func _draw_teeth_strands(body: MonsterBody, canvas: CanvasItem) -> void:
 		var column: int = CORNER_X + STRAND_DEPTHS[i]
 		for y: int in range(int(rows.x), int(rows.y) + 1):
 			if (y + i) % 2 == 0:
-				dot(canvas, _on_body(form, Vector2i(column, y)), body.light.dim)
+				dot(canvas, on_body(form, Vector2(column, y), _pivot), body.light.dim)
 		var bead: int = roundi(lerpf(rows.x, rows.y, fposmod(body.t * 0.5 + i * 0.37, 1.0)))
-		dot(canvas, _on_body(form, Vector2i(column, bead)), body.light.colour)
-
-
-## Body pixel [param pixel] where the figure's transform [param form] puts it: what
-## [method MonsterBody.at_pixel] gives for the body, with the transform taken once.
-static func _on_body(form: Transform2D, pixel: Vector2i) -> Vector2:
-	return (form * (Vector2(pixel) + Vector2(0.5, 0.5) - _pivot)).floor()
+		dot(canvas, on_body(form, Vector2(column, bead), _pivot), body.light.colour)
 
 
 ## A strand hanging from [param top]: it stretches, thins past seven tenths of its run, and lets go.

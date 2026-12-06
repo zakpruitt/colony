@@ -50,6 +50,10 @@ var _wave_at: float = -INF
 var _wave_x: float = 0.0
 
 
+func hop() -> float:
+	return 3.0
+
+
 func lead() -> float:
 	return 0.65
 
@@ -65,12 +69,12 @@ func pose(body: MonsterBody) -> void:
 		_drip_in = _rng.randf_range(DRIP_EVERY.x, DRIP_EVERY.y)
 	var u: float = _mock(body.u)
 	var breath: float = sin(body.t * 5.0)
-	var hop: float = bump(u, 1.75, 2.0, 2.3)
+	var bounce: float = bump(u, 1.75, 2.0, 2.3)
 	var crouch: float = bump(u, 1.35, 1.75, 1.85)
 	var land: float = bump(u, 2.1, 2.16, 2.5)
 	body.squash = Vector2(
-		1.0 - 0.07 * breath + 0.22 * crouch - 0.12 * hop + 0.2 * land,
-		1.0 + 0.08 * breath - 0.28 * crouch + 0.2 * hop - 0.22 * land
+		1.0 - 0.07 * breath + 0.22 * crouch - 0.12 * bounce + 0.2 * land,
+		1.0 + 0.08 * breath - 0.28 * crouch + 0.2 * bounce - 0.22 * land
 	)
 	body.shift = Vector2(8.0 * bump(u, 1.75, 2.1, 2.8), -11.0 * sin(PI * seg(1.75, 2.1, u)))
 	_drip_in -= body.delta

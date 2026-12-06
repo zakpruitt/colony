@@ -1,7 +1,7 @@
 class_name MonsterThumb
 extends Control
-## A monster's sprite at rest, small, for the area map: its parts (its drawn frame 0's:
-## [MonsterFrames]) drawn together as the world draws them standing still, at 1x when the sprite
+## A monster's sprite at rest, small, for the area map: its picture as the world draws it
+## standing still ([MonsterPortrait]: its posed parts and its script's pieces), at 1x when it
 ## is at most [constant MOST] pixels tall and at half size when larger (a guardian's 64-pixel
 ## sprite), standing on the bottom edge. A guardian's thumb shows a 7x5 [code]green[/code] tick
 ## in its top-right corner once beaten. A closed area's thumbs are [member dim]: darkened in
@@ -33,6 +33,7 @@ var dim: bool = false:
 			queue_redraw()
 
 var _sheet: PixelSheet
+var _picture: Texture2D
 var _scale: float = 1.0
 
 
@@ -45,6 +46,7 @@ func _init(id: StringName) -> void:
 	if _sheet == null:
 		size = Vector2(16, 16)
 		return
+	_picture = MonsterPortrait.texture(id)
 	if _sheet.size.y > MOST:
 		_scale = 0.5
 	# The control is whole pixels so it stands on whole pixels; the sheet inside it is drawn at
@@ -59,11 +61,9 @@ func display_name() -> String:
 
 
 func _draw() -> void:
-	if _sheet != null:
+	if _picture != null:
 		var drawn: Vector2 = Vector2(_sheet.size) * _scale
-		var box := Rect2(Vector2(0.0, size.y - drawn.y), drawn)
-		for part: String in MonsterFrames.shown(_sheet.part_names, 0):
-			draw_texture_rect(_sheet.part(StringName(part)), box, false)
+		draw_texture_rect(_picture, Rect2(Vector2(0.0, size.y - drawn.y), drawn), false)
 	if not beaten:
 		return
 	var at := Vector2(size.x - 7.0, 0.0)

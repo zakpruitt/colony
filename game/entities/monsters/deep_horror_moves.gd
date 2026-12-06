@@ -153,14 +153,22 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	var light: DeepglowTone = body.light
 	var t: float = body.t
 	var form: Transform2D = body.figure()
-	_draw_eye(body, canvas, _on_body(form, EYE))
+	_draw_eye(body, canvas, on_body(form, Vector2(EYE), _pivot))
 	for i: int in SMALL_EYES.size():
 		if _eye_open(i, t):
-			var at: Vector2 = _on_body(form, SMALL_EYES[i])
+			var at: Vector2 = on_body(form, Vector2(SMALL_EYES[i]), _pivot)
 			_row(canvas, at + Vector2(-1.0, 0.0), 1, light.colour)
 			_row(canvas, at, 1, light.hot)
 	if _open < 0.4:
-		_draw_strand(canvas, _on_body(form, MOUTH), t, MOUTH_RATE, MOUTH_SEED, MOUTH_MOST, light)
+		_draw_strand(
+			canvas,
+			on_body(form, Vector2(MOUTH), _pivot),
+			t,
+			MOUTH_RATE,
+			MOUTH_SEED,
+			MOUTH_MOST,
+			light
+		)
 	for i: int in DRIPS.size():
 		var tip: Vector2 = body.at_pixel(DRIPS[i], DRIP_AT[i])
 		_draw_strand(canvas, tip, t, DRIP_RATES[i], DRIP_SEEDS[i], DRIP_MOST, light)
@@ -216,12 +224,6 @@ func _row(canvas: CanvasItem, at: Vector2, wide: int, colour: Color) -> void:
 		for x: int in wide:
 			drawn.append(colour)
 			drawn_at.append(at.floor() + Vector2(x, 0.0))
-
-
-## Body pixel [param pixel] where the figure's transform [param form] puts it: what
-## [method MonsterBody.at_pixel] gives for the body, worked out with the transform taken once.
-static func _on_body(form: Transform2D, pixel: Vector2i) -> Vector2:
-	return (form * (Vector2(pixel) + Vector2(0.5, 0.5) - _pivot)).floor()
 
 
 ## A strand hanging from [param top]: it stretches, thins past seven tenths of its run, and lets go.

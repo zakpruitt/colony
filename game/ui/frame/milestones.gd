@@ -19,9 +19,6 @@ extends Node
 ## snaps its hero frames on the same stall). Every burst and banner here is quiet: each of these
 ## events has a sound of its own. It reads the simulation and changes nothing in it.
 
-## Where a monster's sheet is, by its id.
-const SHEET_PATH: String = CharacterSprite.MONSTERS_DIR + "/%s.png"
-
 static var _pictures: Dictionary[StringName, Texture2D] = {}
 
 var _simulation: Simulation
@@ -103,28 +100,14 @@ func advance(delta: float) -> void:
 	_hud.place_panel.run_step(delta)
 
 
-## The picture of guardian [param monster_id] for a banner: its sprite as it stands, every part
-## of its sheet's frame 0 ([MonsterFrames]) drawn in order, cut to what is drawn. Null for an
-## unknown one.
+## The picture of guardian [param monster_id] for a banner: its sprite as the world draws it
+## standing still ([MonsterPortrait]), cut to what is drawn. Null for an unknown one.
 static func guardian_picture(monster_id: StringName) -> Texture2D:
 	if _pictures.has(monster_id):
 		return _pictures[monster_id]
-	var path: String = SHEET_PATH % monster_id
-	if not ResourceLoader.exists(path):
+	var whole: Image = MonsterPortrait.image(monster_id)
+	if whole == null:
 		return null
-	var sheet: PixelSheet = PixelSheet.load_sheet(path)
-	if sheet == null:
-		return null
-	var whole := Image.create_empty(sheet.size.x, sheet.size.y, false, Image.FORMAT_RGBA8)
-	var canvas := Rect2i(Vector2i.ZERO, sheet.size)
-	for part_name: String in MonsterFrames.shown(sheet.part_names, 0):
-		var part: Image = sheet.part(StringName(part_name)).get_image()
-		if part == null or part.is_empty():
-			return null
-		if part.is_compressed():
-			part.decompress()
-		part.convert(Image.FORMAT_RGBA8)
-		whole.blend_rect(part, canvas, Vector2i.ZERO)
 	var used: Rect2i = whole.get_used_rect()
 	if used.size.x <= 0 or used.size.y <= 0:
 		return null

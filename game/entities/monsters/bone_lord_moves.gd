@@ -216,7 +216,9 @@ func pose(body: MonsterBody) -> void:
 		_hands_were[i] = run
 	var hem: float = fposmod(t * HEM_RATE, 1.0)
 	if hem < _hem_was:
-		var end: Vector2 = _on_body(form, Vector2(HEM)) + Vector2(0.0, _length(_hem_was, HEM_MOST))
+		var end: Vector2 = (
+			on_body(form, Vector2(HEM), _pivot) + Vector2(0.0, _length(_hem_was, HEM_MOST))
+		)
 		body.shed(MonsterMoves.Bit.GOO, end, Vector2(0.0, 10.0), 1.6)
 	_hem_was = hem
 	_throw(body)
@@ -244,24 +246,30 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 		_draw_hand(canvas, i, t, light, to_sheet)
 	if _cast < 0.3:
 		_draw_strand(
-			canvas, _on_body(form, Vector2(MOUTH)), t, DROOL_RATE, MOUTH_SEED, MOUTH_MOST, light
+			canvas,
+			on_body(form, Vector2(MOUTH), _pivot),
+			t,
+			DROOL_RATE,
+			MOUTH_SEED,
+			MOUTH_MOST,
+			light
 		)
 	if _cast > 0.5:
 		for corner: Vector2 in EYE_BARS:
-			_rect(canvas, _on_body(form, corner), EYE_BAR, light.hot)
+			rect(canvas, on_body(form, corner, _pivot), EYE_BAR, light.hot)
 	for i: int in WISPS:
 		if sin(t * 2.3 + i * 2.1) <= -0.3:
 			continue
 		var hem := Vector2(WISP_FROM.x - 3 * i, WISP_FROM.y + posmod(i * 5, 4))
-		var at: Vector2 = _on_body(form, hem)
+		var at: Vector2 = on_body(form, hem, _pivot)
 		at += Vector2(-roundf(sin(t * 2.0 + i) * 1.5), roundf(2.0 + 2.0 * sin(t * 3.0 + i * 1.3)))
 		dot(canvas, at, light.dim)
 	var count: int = SPINE.y - SPINE.x + 1
 	var bead: int = mini(count - 1, floori(fposmod(t * SPINE_RATE, 1.0) * count))
 	if bead > 0:
-		dot(canvas, _on_body(form, Vector2(SPINE_X, SPINE.x + bead - 1)), light.colour)
-	dot(canvas, _on_body(form, Vector2(SPINE_X, SPINE.x + bead)), light.hot)
-	_draw_ooze(canvas, _on_body(form, Vector2(HEM)), t, light)
+		dot(canvas, on_body(form, Vector2(SPINE_X, SPINE.x + bead - 1), _pivot), light.colour)
+	dot(canvas, on_body(form, Vector2(SPINE_X, SPINE.x + bead), _pivot), light.hot)
+	_draw_ooze(canvas, on_body(form, Vector2(HEM), _pivot), t, light)
 	_draw_smoke(body, canvas)
 	var age: float = t - _struck_at
 	if age >= 0.0 and age < WAVE_LIFE:
@@ -326,7 +334,7 @@ func _place_hands(body: MonsterBody) -> void:
 	_up = cast.x
 	_down = cast.y
 	_cast = _up + _down
-	_heart = _on_body(body.figure(), Vector2(HEART))
+	_heart = on_body(body.figure(), Vector2(HEART), _pivot)
 	for i: int in 2:
 		var key: StringName = HAND_KEYS[i]
 		var at: Vector2 = body.nudges[key] if body.nudges.has(key) else Vector2.ZERO
@@ -380,7 +388,7 @@ func _draw_hand(
 			for run: int in range(_hand_starts[shape], _hand_starts[shape + 1]):
 				var start := Vector2(_hand_column[run], _hand_row[run])
 				var colour: Color = light.colour if _hand_lit[run] == 1 else _fill
-				_rect(null, corner + start, Vector2(_hand_wide[run], 1.0), colour)
+				rect(null, corner + start, Vector2(_hand_wide[run], 1.0), colour)
 	else:
 		for run: int in range(_hand_starts[shape], _hand_starts[shape + 1]):
 			var start := Vector2(_hand_column[run], _hand_row[run])
@@ -415,7 +423,7 @@ func _stamp(canvas: CanvasItem, index: int, corner: Vector2, light: DeepglowTone
 		for k: int in range(0, runs.size(), 4):
 			var tone: int = runs[k + 3]
 			var colour: Color = _fill if tone == 0 else (light.colour if tone == 1 else light.hot)
-			_rect(null, at + Vector2(runs[k + 1], runs[k]), Vector2(runs[k + 2], 1.0), colour)
+			rect(null, at + Vector2(runs[k + 1], runs[k]), Vector2(runs[k + 2], 1.0), colour)
 
 
 ## A run of [param wide] pixels from [param at] in [param colour]; [param hidden], it leaves out
@@ -424,12 +432,12 @@ func _put(
 	canvas: CanvasItem, at: Vector2, wide: int, colour: Color, hidden: bool, to_sheet: Transform2D
 ) -> void:
 	if not hidden:
-		_rect(canvas, at, Vector2(wide, 1.0), colour)
+		rect(canvas, at, Vector2(wide, 1.0), colour)
 		return
 	var sheet: Vector2 = (to_sheet * (at.floor() + Vector2(0.5, 0.5)) + _pivot).floor()
 	var row: int = int(sheet.y)
 	if row < 0 or row >= _body_starts.size() - 1:
-		_rect(canvas, at, Vector2(wide, 1.0), colour)
+		rect(canvas, at, Vector2(wide, 1.0), colour)
 		return
 	var first: int = int(sheet.x)
 	var last: int = first + wide - 1
@@ -439,9 +447,9 @@ func _put(
 			continue
 		if _body_from[run] > last:
 			break
-		_rect(canvas, at + Vector2(from - first, 0.0), Vector2(_body_from[run] - from, 1.0), colour)
+		rect(canvas, at + Vector2(from - first, 0.0), Vector2(_body_from[run] - from, 1.0), colour)
 		from = _body_to[run] + 1
-	_rect(canvas, at + Vector2(from - first, 0.0), Vector2(last - from + 1, 1.0), colour)
+	rect(canvas, at + Vector2(from - first, 0.0), Vector2(last - from + 1, 1.0), colour)
 
 
 ## Spike [param index] standing [param tall] pixels: three wide at its foot with a pale edge on
@@ -451,9 +459,9 @@ func _draw_spike(canvas: CanvasItem, index: int, tall: int, light: DeepglowTone)
 		return
 	var x: float = spike_x(index)
 	var wide: int = ceili(tall * 0.4)
-	_rect(canvas, Vector2(x - 1.0, 1.0 - wide), Vector2(2.0, wide), _fill)
-	_rect(canvas, Vector2(x + 1.0, 1.0 - wide), Vector2(1.0, wide), light.colour)
-	_rect(canvas, Vector2(x, 1.0 - tall), Vector2(1.0, tall - wide), light.colour)
+	rect(canvas, Vector2(x - 1.0, 1.0 - wide), Vector2(2.0, wide), _fill)
+	rect(canvas, Vector2(x + 1.0, 1.0 - wide), Vector2(1.0, wide), light.colour)
+	rect(canvas, Vector2(x, 1.0 - tall), Vector2(1.0, tall - wide), light.colour)
 	if tall > 1:
 		dot(canvas, Vector2(x, -tall), light.hot)
 		dot(canvas, Vector2(x, -tall - 1.0), light.colour)
@@ -472,7 +480,7 @@ func _draw_strand(
 ) -> void:
 	var length: int = _length(fposmod(t * rate + start, 1.0), most)
 	if length > 1:
-		_rect(canvas, top, Vector2(1.0, length - 1), light.colour)
+		rect(canvas, top, Vector2(1.0, length - 1), light.colour)
 	dot(canvas, top + Vector2(0.0, length - 1), light.hot)
 
 
@@ -525,23 +533,10 @@ func _wave_runs(
 	if first > last:
 		return
 	if first == 0:
-		_rect(canvas, Vector2(middle - last, y), Vector2(last * 2 + 1, 1.0), colour)
+		rect(canvas, Vector2(middle - last, y), Vector2(last * 2 + 1, 1.0), colour)
 		return
-	_rect(canvas, Vector2(middle - last, y), Vector2(last - first + 1, 1.0), colour)
-	_rect(canvas, Vector2(middle + first, y), Vector2(last - first + 1, 1.0), colour)
-
-
-## A rectangle of [param size] pixels from [param at] in [param colour], drawn as one.
-func _rect(canvas: CanvasItem, at: Vector2, size: Vector2, colour: Color) -> void:
-	if size.x <= 0.0 or size.y <= 0.0:
-		return
-	if canvas != null:
-		canvas.draw_rect(Rect2(at.floor(), size), colour)
-	if recording:
-		for y: int in int(size.y):
-			for x: int in int(size.x):
-				drawn.append(colour)
-				drawn_at.append(at.floor() + Vector2(x, y))
+	rect(canvas, Vector2(middle - last, y), Vector2(last - first + 1, 1.0), colour)
+	rect(canvas, Vector2(middle + first, y), Vector2(last - first + 1, 1.0), colour)
 
 
 ## A hand's runs, palm down and then fingers up.
@@ -676,12 +671,6 @@ static func _work_out_body(sheet: PixelSheet) -> void:
 			_body_from.append(from)
 			_body_to.append(x - 1)
 	_body_starts.append(_body_from.size())
-
-
-## Body pixel [param pixel] where the figure's transform [param form] puts it: what
-## [method MonsterBody.at_pixel] gives for the body, with the transform taken once.
-static func _on_body(form: Transform2D, pixel: Vector2) -> Vector2:
-	return (form * (pixel + Vector2(0.5, 0.5) - _pivot)).floor()
 
 
 ## A number from 0 to 1 that [param seed_at] always gives, and its neighbours do not.
