@@ -280,5 +280,6 @@ trees, which those classes cannot delete while they are borrowed.
 | 180 | [The old palette leaves the game](180-the-old-palette-leaves-the-game/spec.md) (the world's numbers, banners and callouts in Deepglow colours; `Palette` and the old names deleted): landed ([#181](https://github.com/zakpruitt/colony/pull/181)) |
 | 181 | [Clean-up after the UI round](181-clean-up-after-the-ui-round/spec.md) (dead code, one copy of each helper; nothing the game does changes): landed ([#183](https://github.com/zakpruitt/colony/pull/183)) |
 | 182 | [The style bible and the wiki made true](182-the-style-bible-and-wiki-made-true/spec.md) (docs only: Deepglow first, dead rules deleted, the wiki's colours and numbers checked): landed ([#182](https://github.com/zakpruitt/colony/pull/182)) |
+| 183 | [The wiki shows the game moving](183-the-wiki-shows-the-game-moving/spec.md) (every picture retaken from today's game; looping clips of each class, ability, monster and moment, recorded from the game): in progress |
 | then | Each other class's four abilities in its drawer, a class a lane (one starter class at a time: they share `test_139`); what a hit leaves on its target; the beast, turret and drone: to write | 143 |
 | last | The old spell kinds, the three old class files and the plain later look go; help, wiki, showcase: to write | all eight |
