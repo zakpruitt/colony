@@ -77,7 +77,7 @@ func test_r1_every_sheet_is_a_deepglow_sheet() -> void:
 	for sheet_name: String in SHEETS:
 		var source: String = FileAccess.get_file_as_string(FOLDER + sheet_name + ".px")
 		assert_true(
-			_header(source).has("palette = deepglow"), "%s: says palette = deepglow" % sheet_name
+			_px_header(source).has("palette = deepglow"), "%s: says palette = deepglow" % sheet_name
 		)
 		var sheet: PixelSheet = PixelSheet.load_sheet(FOLDER + sheet_name + ".png")
 		assert_not_null(sheet, "%s: baked" % sheet_name)
@@ -92,9 +92,9 @@ func test_r1_every_sheet_is_a_deepglow_sheet() -> void:
 		var size: Vector2i = STATUS_SIZE if sheet_name == "status_icons" else PICTURE_SIZE
 		assert_eq(sheet.size, size, "%s: the same size" % sheet_name)
 		for part: String in parts:
-			for colour: String in _colours_of(_part_image(sheet_name, part)):
+			for colour: String in _colour_counts(_sheet_part_image(sheet_name, part)):
 				assert_true(
-					_deepglow_names().has(colour),
+					_deepglow_hexes().has(colour),
 					"%s/%s: #%s is a Deepglow colour" % [sheet_name, part, colour]
 				)
 
@@ -103,8 +103,10 @@ func test_r2_a_picture_is_a_dark_shape_lit_by_one_colour() -> void:
 	for sheet_name: String in LIGHT:
 		for part: String in SHEETS[sheet_name]:
 			var what: String = "%s/%s" % [sheet_name, part]
-			var counts: Dictionary[String, int] = _colours_of(_part_image(sheet_name, part))
-			var allowed: Dictionary[String, bool] = _allowed(sheet_name, part)
+			var counts: Dictionary[String, int] = _colour_counts(
+				_sheet_part_image(sheet_name, part)
+			)
+			var allowed: Dictionary[String, bool] = _picture_colours(sheet_name, part)
 			for colour: String in counts:
 				assert_ne(colour, INK, "%s: no ink" % what)
 				assert_true(
@@ -112,13 +114,13 @@ func test_r2_a_picture_is_a_dark_shape_lit_by_one_colour() -> void:
 					"%s: #%s is its body, white or a step of its light" % [what, colour]
 				)
 			assert_lte(
-				_count(counts, _hex(&"white")),
+				_pixels_of(counts, _glow_hex(&"white")),
 				MOST_WHITE,
 				"%s: white only at the hottest point" % what
 			)
 			var lit: int = 0
-			for step: StringName in _steps(LIGHT[sheet_name]):
-				lit += _count(counts, _hex(step))
+			for step: StringName in _light_steps(LIGHT[sheet_name]):
+				lit += _pixels_of(counts, _glow_hex(step))
 			assert_gt(lit, 0, "%s: lit, so it reads on a panel of fill" % what)
 
 
@@ -128,13 +130,15 @@ func test_r3_whose_colour() -> void:
 		var seen: Dictionary[String, String] = {}
 		for part: String in SHEETS[sheet_name]:
 			var what: String = "%s/%s" % [sheet_name, part]
-			var image: Image = _part_image(sheet_name, part)
-			var counts: Dictionary[String, int] = _colours_of(image)
-			assert_gte(_count(counts, _hex(light)), LEAST_LIT, "%s: lit in %s" % [what, light])
+			var image: Image = _sheet_part_image(sheet_name, part)
+			var counts: Dictionary[String, int] = _colour_counts(image)
+			assert_gte(
+				_pixels_of(counts, _glow_hex(light)), LEAST_LIT, "%s: lit in %s" % [what, light]
+			)
 			if light != &"gold":
 				var gold: int = 0
-				for step: StringName in _steps(&"gold"):
-					gold += _count(counts, _hex(step))
+				for step: StringName in _light_steps(&"gold"):
+					gold += _pixels_of(counts, _glow_hex(step))
 				if GOLD_THINGS.has(part):
 					assert_gt(gold, 0, "%s: its coin is gold" % what)
 				else:
@@ -155,40 +159,47 @@ func test_r3_whose_colour() -> void:
 
 
 func test_r4_icons() -> void:
-	var bone: String = _hex(&"bone")
-	var soft: String = _hex(&"soft")
+	var bone: String = _glow_hex(&"bone")
+	var soft: String = _glow_hex(&"soft")
 	for part: String in SHEETS["window_icons"]:
-		var counts: Dictionary[String, int] = _colours_of(_part_image("window_icons", part))
+		var counts: Dictionary[String, int] = _colour_counts(
+			_sheet_part_image("window_icons", part)
+		)
 		for colour: String in counts:
 			assert_true(
 				colour == bone or colour == soft, "window icon %s: bone and soft only" % part
 			)
-		assert_gt(_count(counts, bone), _count(counts, soft), "window icon %s: mostly bone" % part)
-	var skull: Dictionary[String, int] = _colours_of(_part_image("hud_icons", "skull"))
+		assert_gt(
+			_pixels_of(counts, bone), _pixels_of(counts, soft), "window icon %s: mostly bone" % part
+		)
+	var skull: Dictionary[String, int] = _colour_counts(_sheet_part_image("hud_icons", "skull"))
 	for colour: String in skull:
 		assert_true(
-			colour == bone or colour == soft or colour == _hex(&"fill"), "the skull: bone on fill"
+			colour == bone or colour == soft or colour == _glow_hex(&"fill"),
+			"the skull: bone on fill"
 		)
-	assert_gt(_count(skull, bone), 40, "the skull is bone")
-	assert_gt(_count(skull, _hex(&"fill")), 0, "with sockets of fill")
-	var coin: Dictionary[String, int] = _colours_of(_part_image("hud_icons", "coin"))
+	assert_gt(_pixels_of(skull, bone), 40, "the skull is bone")
+	assert_gt(_pixels_of(skull, _glow_hex(&"fill")), 0, "with sockets of fill")
+	var coin: Dictionary[String, int] = _colour_counts(_sheet_part_image("hud_icons", "coin"))
 	var gold: Array[String] = []
-	for step: StringName in _steps(&"gold"):
-		gold.append(_hex(step))
+	for step: StringName in _light_steps(&"gold"):
+		gold.append(_glow_hex(step))
 	for colour: String in coin:
 		assert_true(gold.has(colour), "the coin: gold")
-	assert_gt(_count(coin, _hex(&"gold")), 20, "the coin is gold")
+	assert_gt(_pixels_of(coin, _glow_hex(&"gold")), 20, "the coin is gold")
 	var shapes: Dictionary[String, String] = {}
 	for part: String in SHEETS["status_icons"]:
-		var image: Image = _part_image("status_icons", part)
+		var image: Image = _sheet_part_image("status_icons", part)
 		var light: StringName = STATUS_LIGHT.get(part, &"bone")
-		var allowed: Dictionary[String, bool] = {_hex(&"white"): true}
-		for step: StringName in _steps(light):
-			allowed[_hex(step)] = true
-		var counts: Dictionary[String, int] = _colours_of(image)
+		var allowed: Dictionary[String, bool] = {_glow_hex(&"white"): true}
+		for step: StringName in _light_steps(light):
+			allowed[_glow_hex(step)] = true
+		var counts: Dictionary[String, int] = _colour_counts(image)
 		for colour: String in counts:
 			assert_true(allowed.has(colour), "status %s: #%s is %s" % [part, colour, light])
-		assert_lte(_count(counts, _hex(&"white")), MOST_WHITE, "status %s: little white" % part)
+		assert_lte(
+			_pixels_of(counts, _glow_hex(&"white")), MOST_WHITE, "status %s: little white" % part
+		)
 		var shape: String = _drawn_mask(image)
 		var twin: String = shapes[shape] if shapes.has(shape) else ""
 		assert_false(shapes.has(shape), "status %s is not the shape of %s" % [part, twin])
@@ -199,7 +210,7 @@ func test_r4_icons() -> void:
 
 
 ## The lines of a source before its first part.
-func _header(source: String) -> PackedStringArray:
+func _px_header(source: String) -> PackedStringArray:
 	var lines: PackedStringArray = []
 	for line: String in source.split("\n"):
 		if line.begins_with("["):
@@ -208,13 +219,13 @@ func _header(source: String) -> PackedStringArray:
 	return lines
 
 
-func _part_image(sheet_name: String, part: String) -> Image:
+func _sheet_part_image(sheet_name: String, part: String) -> Image:
 	return PixelSheet.load_sheet(FOLDER + sheet_name + ".png").part(StringName(part)).get_image()
 
 
 ## How many pixels of each colour (as hex) [param image] holds; a pixel neither clear nor
 ## solid counts under "half".
-func _colours_of(image: Image) -> Dictionary[String, int]:
+func _colour_counts(image: Image) -> Dictionary[String, int]:
 	var counts: Dictionary[String, int] = {}
 	for y: int in image.get_height():
 		for x: int in image.get_width():
@@ -222,11 +233,11 @@ func _colours_of(image: Image) -> Dictionary[String, int]:
 			if pixel.a == 0.0:
 				continue
 			var key: String = pixel.to_html(false) if pixel.a == 1.0 else "half"
-			counts[key] = _count(counts, key) + 1
+			counts[key] = _pixels_of(counts, key) + 1
 	return counts
 
 
-func _count(counts: Dictionary[String, int], colour: String) -> int:
+func _pixels_of(counts: Dictionary[String, int], colour: String) -> int:
 	return counts[colour] if counts.has(colour) else 0
 
 
@@ -241,32 +252,32 @@ func _drawn_mask(image: Image) -> String:
 
 ## The steps of the light [param light]: its dim, itself and its hot (bone's dim is soft, and
 ## white is its hot, counted apart).
-func _steps(light: StringName) -> Array[StringName]:
+func _light_steps(light: StringName) -> Array[StringName]:
 	if light == &"bone":
 		return [&"soft", &"bone"]
 	return [StringName("%s_dim" % light), light, StringName("%s_hot" % light)]
 
 
 ## The colours (as hex) a picture may hold.
-func _allowed(sheet_name: String, part: String) -> Dictionary[String, bool]:
+func _picture_colours(sheet_name: String, part: String) -> Dictionary[String, bool]:
 	var allowed: Dictionary[String, bool] = {
-		_hex(&"fill"): true, _hex(&"mid"): true, _hex(&"white"): true
+		_glow_hex(&"fill"): true, _glow_hex(&"mid"): true, _glow_hex(&"white"): true
 	}
-	for step: StringName in _steps(LIGHT[sheet_name]):
-		allowed[_hex(step)] = true
+	for step: StringName in _light_steps(LIGHT[sheet_name]):
+		allowed[_glow_hex(step)] = true
 	if GOLD_THINGS.has(part):
-		for step: StringName in _steps(&"gold"):
-			allowed[_hex(step)] = true
+		for step: StringName in _light_steps(&"gold"):
+			allowed[_glow_hex(step)] = true
 	return allowed
 
 
-func _hex(colour_name: StringName) -> String:
+func _glow_hex(colour_name: StringName) -> String:
 	assert_true(Deepglow.has_colour(colour_name), "%s is a Deepglow colour" % colour_name)
 	return Deepglow.colour(colour_name).to_html(false)
 
 
 ## Every colour of assets/style/deepglow.txt, as hex.
-func _deepglow_names() -> Dictionary[String, bool]:
+func _deepglow_hexes() -> Dictionary[String, bool]:
 	var found: Dictionary[String, bool] = {}
 	for line: String in FileAccess.get_file_as_string(Deepglow.PATH).split("\n", false):
 		var fields: PackedStringArray = line.strip_edges().split(" ", false)
