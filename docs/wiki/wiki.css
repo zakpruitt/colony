@@ -196,6 +196,13 @@ figure.fig figcaption strong { color: var(--text); display: block; }
 figure.shot { margin: 8px 0 22px; }
 figure.shot img { width: 100%; height: auto; display: block; border-radius: 6px; border: 1px solid var(--line); image-rendering: pixelated; }
 figure.shot figcaption { font-size: 0.88rem; color: var(--muted); margin-top: 6px; }
+/* A clip recorded from the game: it loops while it is on screen (wiki.js). */
+figure.clip { margin: 8px 0 22px; }
+figure.clip video { width: 100%; height: auto; display: block; border-radius: 6px; border: 1px solid var(--line); background: #000; image-rendering: pixelated; }
+figure.clip figcaption { font-size: 0.88rem; color: var(--muted); margin-top: 6px; }
+figure.clip figcaption strong { color: var(--text); }
+.clips { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 12px; margin: 8px 0 18px; }
+.clips figure.clip { margin: 0; }
 .pic-row { display: flex; align-items: center; gap: 10px; }
 
 /* A class's card: its picture beside its numbers. */
