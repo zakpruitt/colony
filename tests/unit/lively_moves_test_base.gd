@@ -136,7 +136,12 @@ func _first_fight_end(simulation: Simulation, watched: bool) -> int:
 ## How far ahead of monster [param id], facing [param facing], each hot pixel its script draws
 ## [param after] seconds after its blow lies, in world pixels: positive on the side it faces.
 func _hot_ahead_after_blow(id: StringName, facing: int, after: float) -> PackedFloat32Array:
+	# Made as the first sprite of the process, whatever ran before: a monster's sway starts from
+	# how many sprites were made before it, and the wraith's lamp sways its wisps' start with it.
+	var made_so_far: int = CharacterSprite._created
+	CharacterSprite._created = 0
 	var sprite: CharacterSprite = CharacterSprite.for_monster(id)
+	CharacterSprite._created = made_so_far + 1
 	add_child_autofree(sprite)
 	sprite.set_process(false)
 	sprite.position = Vector2(200, 200)
