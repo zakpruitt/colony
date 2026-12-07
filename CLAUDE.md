@@ -192,6 +192,7 @@ incomplete, stop and report the question.
 | Run the simulation headless, print a JSON summary | `python tools/dev.py sim --seed=N --minutes=M [--target-depth=D] [--stable-seconds=S] [--buy-upgrades] [--timeline] [--area=ID] [--spend-talents] [--winding]` (`--winding`: on winding stages, as the game plays them; without it, flat ones) |
 | Play every moment of the loop, labelled (rare ones too), and screenshot it | `python tools/dev.py shot --scene=res://game/dev/showcase.tscn --name=show --seconds=1 --count=135` |
 | Screenshot the running game (the whole window, 1280x720) | `python tools/dev.py shot [--name=<n>] [--seconds=2] [--count=1] [--scene=res://…] [--ui-room=960x540]` → `.shots/<n>.png` |
+| Record the running game as a short video (needs `ffmpeg` on `PATH`; frames at a steady step of game time) | `python tools/dev.py clip [--name=<n>] [--scene=res://…] [--seconds=4] [--fps=30] [--start=0] [--crop=x,y,w,h] [--scale=1] [--ui-room=960x540]` → `.shots/<n>.mp4` and its first frame, `.shots/<n>.png` |
 
 ## Looking at the game
 
