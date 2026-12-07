@@ -92,7 +92,7 @@ func test_r1_every_sheet_is_a_deepglow_sheet() -> void:
 		var size: Vector2i = STATUS_SIZE if sheet_name == "status_icons" else PICTURE_SIZE
 		assert_eq(sheet.size, size, "%s: the same size" % sheet_name)
 		for part: String in parts:
-			for colour: String in _colours_of(_image(sheet_name, part)):
+			for colour: String in _colours_of(_part_image(sheet_name, part)):
 				assert_true(
 					_deepglow_names().has(colour),
 					"%s/%s: #%s is a Deepglow colour" % [sheet_name, part, colour]
@@ -103,7 +103,7 @@ func test_r2_a_picture_is_a_dark_shape_lit_by_one_colour() -> void:
 	for sheet_name: String in LIGHT:
 		for part: String in SHEETS[sheet_name]:
 			var what: String = "%s/%s" % [sheet_name, part]
-			var counts: Dictionary[String, int] = _colours_of(_image(sheet_name, part))
+			var counts: Dictionary[String, int] = _colours_of(_part_image(sheet_name, part))
 			var allowed: Dictionary[String, bool] = _allowed(sheet_name, part)
 			for colour: String in counts:
 				assert_ne(colour, INK, "%s: no ink" % what)
@@ -128,7 +128,7 @@ func test_r3_whose_colour() -> void:
 		var seen: Dictionary[String, String] = {}
 		for part: String in SHEETS[sheet_name]:
 			var what: String = "%s/%s" % [sheet_name, part]
-			var image: Image = _image(sheet_name, part)
+			var image: Image = _part_image(sheet_name, part)
 			var counts: Dictionary[String, int] = _colours_of(image)
 			assert_gte(_count(counts, _hex(light)), LEAST_LIT, "%s: lit in %s" % [what, light])
 			if light != &"gold":
@@ -158,20 +158,20 @@ func test_r4_icons() -> void:
 	var bone: String = _hex(&"bone")
 	var soft: String = _hex(&"soft")
 	for part: String in SHEETS["window_icons"]:
-		var counts: Dictionary[String, int] = _colours_of(_image("window_icons", part))
+		var counts: Dictionary[String, int] = _colours_of(_part_image("window_icons", part))
 		for colour: String in counts:
 			assert_true(
 				colour == bone or colour == soft, "window icon %s: bone and soft only" % part
 			)
 		assert_gt(_count(counts, bone), _count(counts, soft), "window icon %s: mostly bone" % part)
-	var skull: Dictionary[String, int] = _colours_of(_image("hud_icons", "skull"))
+	var skull: Dictionary[String, int] = _colours_of(_part_image("hud_icons", "skull"))
 	for colour: String in skull:
 		assert_true(
 			colour == bone or colour == soft or colour == _hex(&"fill"), "the skull: bone on fill"
 		)
 	assert_gt(_count(skull, bone), 40, "the skull is bone")
 	assert_gt(_count(skull, _hex(&"fill")), 0, "with sockets of fill")
-	var coin: Dictionary[String, int] = _colours_of(_image("hud_icons", "coin"))
+	var coin: Dictionary[String, int] = _colours_of(_part_image("hud_icons", "coin"))
 	var gold: Array[String] = []
 	for step: StringName in _steps(&"gold"):
 		gold.append(_hex(step))
@@ -180,7 +180,7 @@ func test_r4_icons() -> void:
 	assert_gt(_count(coin, _hex(&"gold")), 20, "the coin is gold")
 	var shapes: Dictionary[String, String] = {}
 	for part: String in SHEETS["status_icons"]:
-		var image: Image = _image("status_icons", part)
+		var image: Image = _part_image("status_icons", part)
 		var light: StringName = STATUS_LIGHT.get(part, &"bone")
 		var allowed: Dictionary[String, bool] = {_hex(&"white"): true}
 		for step: StringName in _steps(light):
@@ -189,7 +189,7 @@ func test_r4_icons() -> void:
 		for colour: String in counts:
 			assert_true(allowed.has(colour), "status %s: #%s is %s" % [part, colour, light])
 		assert_lte(_count(counts, _hex(&"white")), MOST_WHITE, "status %s: little white" % part)
-		var shape: String = _shape(image)
+		var shape: String = _drawn_mask(image)
 		var twin: String = shapes[shape] if shapes.has(shape) else ""
 		assert_false(shapes.has(shape), "status %s is not the shape of %s" % [part, twin])
 		shapes[shape] = part
@@ -208,7 +208,7 @@ func _header(source: String) -> PackedStringArray:
 	return lines
 
 
-func _image(sheet_name: String, part: String) -> Image:
+func _part_image(sheet_name: String, part: String) -> Image:
 	return PixelSheet.load_sheet(FOLDER + sheet_name + ".png").part(StringName(part)).get_image()
 
 
@@ -231,7 +231,7 @@ func _count(counts: Dictionary[String, int], colour: String) -> int:
 
 
 ## Which pixels of [param image] are drawn, as a string of 0 and 1.
-func _shape(image: Image) -> String:
+func _drawn_mask(image: Image) -> String:
 	var shape: String = ""
 	for y: int in image.get_height():
 		for x: int in image.get_width():
