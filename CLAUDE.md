@@ -215,6 +215,11 @@ return the simulation already standing there (`Simulation.new(SIMULATION_SEED, S
 `Arrival.from_save`, then `expedition._place(<distance>)`, a distance along the stage's course): a party
 moved after `super._ready()` is seen running to its new place. Such a script is for
 `dev.py shot` only: played with plain `godot` it is a played `Main`, which opens and writes the player's save.
+A subclass of `Showcase` cannot declare a constant its parent has (a parse error, so a grey shot).
+A `clip` is steady only if something steps the sim by `delta`: `SimDriver` steps by the wall clock, so a
+recorded scene extends `Showcase` or leaves its drivers to `shot.gd`'s clip mode; the wiki's scenes are
+`tools/godot/wiki_scene.gd`, which no check step runs, so retake (`python tools/wiki_media.py`) after
+changing what it reaches into.
 To shoot a moment of the view that lasts half a second (a camp setting up), do not lower
 `Engine.time_scale`: the simulation keeps its own clock and `shot`'s `--seconds` stretch with the scale, so
 the shots land somewhere else. Turn off `world`'s processing and call `world.sync(delta * 0.1)` yourself
