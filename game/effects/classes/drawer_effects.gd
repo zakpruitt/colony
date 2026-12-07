@@ -59,25 +59,20 @@ static func _same(a: AbilityEffect, b: AbilityEffect) -> bool:
 	)
 
 
-## A wave along the floor of [param drawer], whose floor is pixel row [param floor_row], in
-## [param tone], from [param x] out to [param half] pixels each way, [param since] seconds into
-## its [param life]: two short bands on the floor's top row running out to their ends,
-## shortening as they go, the class colour over their outer ends.
+## A wave along the floor of [param drawer], in its class's colours, from [param x] out to
+## [param half] pixels each way, [param since] seconds into its [param life]: two short bands on
+## the floor's top row running out to their ends, shortening as they go, the class colour over
+## their outer ends. Outside its life it reads nothing.
 static func floor_wave(
-	drawer: ClassDrawer,
-	floor_row: float,
-	tone: DeepglowTone,
-	x: float,
-	since: float,
-	life: float,
-	half: float
+	drawer: ClassDrawer, x: float, since: float, life: float, half: float
 ) -> void:
 	if since < 0.0 or since >= life:
 		return
 	var share: float = since / life
 	var reach: int = roundi(half * DrawerMath.ease_out(share))
 	var band: int = maxi(roundi(half * 0.3 * (1.0 - share)), 1) + 1
-	var row: int = roundi(floor_row) - 1
+	var row: int = roundi(ClassDrawer.floor_of(drawer)) - 1
+	var tone: DeepglowTone = drawer.tone()
 	var mid: int = roundi(x)
 	var from: int = maxi(reach - band, 0)
 	var edge: int = mini(3, reach - from)

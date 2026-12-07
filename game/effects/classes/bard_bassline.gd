@@ -147,22 +147,14 @@ func draw(act: ClassDrawer.Act) -> void:
 	var bars: Bars = drawer.shape_of(act) as Bars
 	if bars == null:
 		return
-	DrawerEffects.floor_wave(
-		drawer, drawer.floor_row(), tone(), bars.feet_x, act.age, SMALL_LIFE, SMALL_HALF
-	)
+	DrawerEffects.floor_wave(drawer, bars.feet_x, act.age, SMALL_LIFE, SMALL_HALF)
 	var racing_cut: bool = (
 		bars.boom_since == -INF and bars.cut < bars.arrive and act.age >= bars.cut
 	)
 	if not racing_cut and act.age < bars.arrive + FALL:
 		_draw_row(act, bars)
 	DrawerEffects.floor_wave(
-		drawer,
-		drawer.floor_row(),
-		tone(),
-		bars.boom_x,
-		act.age - bars.boom_since,
-		BOOM_LIFE,
-		bars.boom_half
+		drawer, bars.boom_x, act.age - bars.boom_since, BOOM_LIFE, bars.boom_half
 	)
 	_draw_reverb(act, bars)
 

@@ -448,6 +448,12 @@ func _run(across: bool, lane: int, first: int, last: int, colour: Color) -> void
 		px_rect(Rect2i(lane, low, 1, long), colour)
 
 
+## The pixel row of the fight's floor under [param drawer], for a shared helper outside the
+## drawers.
+static func floor_of(drawer: ClassDrawer) -> float:
+	return drawer._floor()
+
+
 ## The pixel row of the fight's floor.
 func _floor() -> float:
 	return WorldPlaces.fight_line(_world.simulation.expedition)

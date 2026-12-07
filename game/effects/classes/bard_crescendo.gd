@@ -195,22 +195,10 @@ func draw(act: ClassDrawer.Act) -> void:
 			k
 		)
 	DrawerEffects.floor_wave(
-		drawer,
-		drawer.floor_row(),
-		tone(),
-		waves.burst_x,
-		act.age - waves.burst_since,
-		BURST_LIFE,
-		waves.burst_half
+		drawer, waves.burst_x, act.age - waves.burst_since, BURST_LIFE, waves.burst_half
 	)
 	DrawerEffects.floor_wave(
-		drawer,
-		drawer.floor_row(),
-		tone(),
-		waves.echo_x,
-		act.age - waves.echo_since,
-		ECHO_LIFE,
-		waves.echo_half
+		drawer, waves.echo_x, act.age - waves.echo_since, ECHO_LIFE, waves.echo_half
 	)
 
 

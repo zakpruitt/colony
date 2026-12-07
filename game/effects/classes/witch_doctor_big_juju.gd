@@ -170,22 +170,10 @@ func draw(act: ClassDrawer.Act) -> void:
 		if shown > 0.0:
 			_draw_skull(act, shape, shown)
 	DrawerEffects.floor_wave(
-		drawer,
-		drawer.floor_row(),
-		tone(),
-		shape.x,
-		act.age - shape.bite_since,
-		WAVE_LIFE,
-		shape.wave_half
+		drawer, shape.x, act.age - shape.bite_since, WAVE_LIFE, shape.wave_half
 	)
 	DrawerEffects.floor_wave(
-		drawer,
-		drawer.floor_row(),
-		tone(),
-		shape.shock_x,
-		act.age - shape.shock_since,
-		WAVE_LIFE,
-		shape.shock_half
+		drawer, shape.shock_x, act.age - shape.shock_since, WAVE_LIFE, shape.shock_half
 	)
 
 
