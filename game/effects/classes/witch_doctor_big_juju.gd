@@ -169,8 +169,24 @@ func draw(act: ClassDrawer.Act) -> void:
 			shown = minf(shown, 1.0 - WitchDoctorLook.share_of(act.age, going, end))
 		if shown > 0.0:
 			_draw_skull(act, shape, shown)
-	floor_wave(shape.x, act.age - shape.bite_since, WAVE_LIFE, shape.wave_half)
-	floor_wave(shape.shock_x, act.age - shape.shock_since, WAVE_LIFE, shape.shock_half)
+	DrawerEffects.floor_wave(
+		drawer,
+		drawer.floor_row(),
+		tone(),
+		shape.x,
+		act.age - shape.bite_since,
+		WAVE_LIFE,
+		shape.wave_half
+	)
+	DrawerEffects.floor_wave(
+		drawer,
+		drawer.floor_row(),
+		tone(),
+		shape.shock_x,
+		act.age - shape.shock_since,
+		WAVE_LIFE,
+		shape.shock_half
+	)
 
 
 ## The skull's top row at the act's age [param age]: hovering and bobbing, then dropping at the

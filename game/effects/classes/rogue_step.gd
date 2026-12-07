@@ -151,7 +151,7 @@ func draw(act: ClassDrawer.Act) -> void:
 			_draw_stab(act)
 		&"haze":
 			var smoke: Smoke = drawer.shape_of(act) as Smoke
-			if smoke != null and (act.life - act.age > 0.2 or not RogueDrawer.blinked(act.age)):
+			if smoke != null and (act.life - act.age > 0.2 or not DrawerMath.blinked(act.age)):
 				_draw_puffs(act, smoke, false)
 		&"trail":
 			_draw_trail(act)

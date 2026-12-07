@@ -322,17 +322,6 @@ func flash(at: Vector2, long: float, short: float, colour: Color, thick: int = 1
 # --- Inside -------------------------------------------------------------------
 
 
-## One run of a line: across (a row, [param lane] its y) or upright (a column), from
-## [param first] to [param last] along it.
-func _run(across: bool, lane: int, first: int, last: int, colour: Color) -> void:
-	var low: int = mini(first, last)
-	var long: int = absi(last - first) + 1
-	if across:
-		px_rect(Rect2i(low, lane, long, 1), colour)
-	else:
-		px_rect(Rect2i(lane, low, 1, long), colour)
-
-
 ## Tells the book every event; a status of one of the four outside a landing, and its end, and
 ## a laying, are their look's.
 func _on_sim_event(event: SimEvent) -> void:

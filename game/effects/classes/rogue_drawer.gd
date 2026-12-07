@@ -216,11 +216,6 @@ func puff(at: Vector2, size: int, colour: Color) -> void:
 	px_rect(Rect2i(x + size, y - size + 1, 1, size * 2 - 1), colour)
 
 
-## True on the frames that a thing blinking out at [param age] is not drawn.
-static func blinked(age: float) -> bool:
-	return int(age * 16.0) % 2 == 1
-
-
 # --- Inside -------------------------------------------------------------------
 
 

@@ -222,7 +222,9 @@ func draw(act: ClassDrawer.Act) -> void:
 	if since >= 0.0 and since < RING_LIFE:
 		var share: float = since / RING_LIFE
 		halo(swarm.hit_at + Vector2(0.0, -ORBIT_UP), since)
-		floor_wave(swarm.hit_at.x, since, WAVE_LIFE, WAVE_HALF)
+		DrawerEffects.floor_wave(
+			drawer, drawer.floor_row(), tone(), swarm.hit_at.x, since, WAVE_LIFE, WAVE_HALF
+		)
 		if share < RING_BLINK or int(act.age * 16.0) % 2 == 0:
 			var wide: float = RING_FROM + (RING_TO - RING_FROM) * DrawerMath.ease_out(share)
 			var colour: Color = tone().hot if share < RING_HOT else tone().colour

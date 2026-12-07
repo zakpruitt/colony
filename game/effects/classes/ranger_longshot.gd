@@ -270,7 +270,7 @@ func _draw_streak(from: Vector2, to: Vector2, age: float, wide: bool) -> void:
 func _draw_arrow(act: ClassDrawer.Act, at: Vector2, age: float) -> void:
 	if age < 0.0 or age >= ARROW_LIFE:
 		return
-	if age > ARROW_LIFE - ARROW_GOING and RangerDrawer.blinked(age):
+	if age > ARROW_LIFE - ARROW_GOING and DrawerMath.blinked(age):
 		return
 	var f: float = act.facing
 	var quiver: float = 0.0
@@ -289,7 +289,7 @@ func _draw_leaves(act: ClassDrawer.Act, shot: Shot) -> void:
 	var floor_y: float = drawer.floor_row() - 1.0
 	for i: int in shot.leaves.size():
 		var life: float = shot.lives[i]
-		if t >= life or (t > life * (1.0 - LEAF_GOING) and RangerDrawer.blinked(t + i * 0.03)):
+		if t >= life or (t > life * (1.0 - LEAF_GOING) and DrawerMath.blinked(t + i * 0.03)):
 			continue
 		var leaf: Vector4 = shot.leaves[i]
 		var turn: float = t * 4.0 + i * 1.7

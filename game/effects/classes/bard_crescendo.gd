@@ -194,8 +194,24 @@ func draw(act: ClassDrawer.Act) -> void:
 			blink,
 			k
 		)
-	floor_wave(waves.burst_x, act.age - waves.burst_since, BURST_LIFE, waves.burst_half)
-	floor_wave(waves.echo_x, act.age - waves.echo_since, ECHO_LIFE, waves.echo_half)
+	DrawerEffects.floor_wave(
+		drawer,
+		drawer.floor_row(),
+		tone(),
+		waves.burst_x,
+		act.age - waves.burst_since,
+		BURST_LIFE,
+		waves.burst_half
+	)
+	DrawerEffects.floor_wave(
+		drawer,
+		drawer.floor_row(),
+		tone(),
+		waves.echo_x,
+		act.age - waves.echo_since,
+		ECHO_LIFE,
+		waves.echo_half
+	)
 
 
 ## The loudest wave reached the target: a floor wave under it and notes thrown up.
