@@ -25,7 +25,7 @@ incomplete, stop and report the question.
 | `sim/` | The simulation: plain typed classes | Pure. No nodes, no engine clocks, no global random (checked) |
 | `game/` | Nodes, scenes, view and UI | Reads sim state and events; changes the sim only through commands |
 | `data/` | Content as `.tres` resources | Each content class has `validate() -> PackedStringArray` |
-| `assets/` | Sprites (`.px` sources and the sheets baked from them), the palette, audio | Follows `docs/style-bible.md`; the art lint checks it |
+| `assets/` | Sprites and fonts (`.px` Deepglow sources and the sheets baked from them), the Deepglow list, audio | Follows `docs/style-bible.md`; the art lint checks it |
 | `tests/unit/`, `tests/acceptance/` | GUT tests | Acceptance tests are named for a spec requirement |
 | `tools/` | `dev.py`, `art.py`, `sfx.py`, the Godot scripts they run, and their tests (`tools/tests/`; those that start Godot in `tools/tests/godot/`) | Standard library only |
 | `specs/` | One folder per spec, the template, the board | |
@@ -102,8 +102,9 @@ incomplete, stop and report the question.
   `UiButton` draws `lit` only with `toggle_mode` on, its default: a tab row that turns it off never shows
   its open tab.
 - **A colour on the UI layer is a `UiColours` name** (spec 177; `docs/style-bible.md`, "The UI in
-  Deepglow"), and so is a colour of the world's words and bits (spec 180). Nothing under `game/` asks
-  the master palette: the `harness` step fails on `Palette.` there. `UiText.label`,
+  Deepglow"), and so is a colour of the world's words and bits (spec 180). There is one list of
+  colours, `assets/style/deepglow.txt`, and every sheet names its colours from it (spec 187); nothing
+  under `game/` asks a `Palette`: the `harness` step fails on `Palette.` there. `UiText.label`,
   `WindowText.set_colour`, `UiBar` and `UiTheme.box` take a UI colour's name, a class's or an area's
   light; any other name is an error and shows magenta. A test of a colour compares with
   `UiColours.colour(name)`. A panel's stylebox

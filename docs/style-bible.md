@@ -66,7 +66,8 @@ name and every hex different; 89 lines). The game reads it through `Deepglow` (`
 `Deepglow.colour(name)`, a class's tone with `of_class(id)`, an area's light with `of_area(id)`, its cave
 colours with `ramp(id)` and its glows with `flora(id)`. The UI asks the same list through `UiColours`
 (`colour`, `of_class`, `of_area`). A colour in code is a name, never a hex literal, and no script under
-`game/` asks the master palette (the `harness` step checks).
+`game/` asks a `Palette` (the `harness` step checks). It is the one list of colours: the art tool reads
+no other.
 
 - **Shared:** `fill`, `mid`, `edge`, `bone`, `soft`, `faint`, `white`; `gold`, `gold_hot`, `gold_dim`
   (only on what is gained); `ember`, `ember_hot`, `ember_dim` (the campfire, burning).
@@ -80,7 +81,8 @@ tests check every class and area in `data/`).
 
 ### Deepglow sheets
 
-A sprite is a Deepglow sheet: a `.px` file whose header says `palette = deepglow`.
+Every sprite, font and icon is a Deepglow sheet: a `.px` file whose header says `palette = deepglow`. A
+source without that line fails, naming the file. **(lint)**
 
 - The header holds one `colour <symbol> = <name>` line for each symbol the grid uses. A symbol is one
   printable character other than `.` (transparent) and a space; a name is one from `deepglow.txt`. A
@@ -88,8 +90,8 @@ A sprite is a Deepglow sheet: a `.px` file whose header says `palette = deepglow
   the parse, naming the line. **(lint)**
 - Every line after the first `[part]` header that is not itself a part header is a row of the grid, so a row
   may begin with `#`, the mock-ups' symbol for the black fill. A `#` comment is allowed in the header.
-- No outline. Sizes: `hero` 32x32, `item` and `tile` 16x16; every other category, monsters and bosses
-  among them, any size up to 64x64. **(lint)**
+- No outline. Sizes: `hero` 32x32, `item` and `tile` 16x16; a `font` any size; every other category,
+  monsters and bosses among them, any size up to 64x64. **(lint)**
 - Every opaque pixel of its PNG is a colour of `deepglow.txt`. **(lint)** Every pixel is fully opaque or
   fully transparent. **(lint)**
 - Its baked `.json` has `"palette": "deepglow"`.
@@ -98,30 +100,6 @@ A sprite is a Deepglow sheet: a `.px` file whose header says `palette = deepglow
 The mock-ups draw with `#` for `fill`, `+` for `mid`, and per class `o` for its colour, `O` and `E` for its
 `_hot` and `m` for its `_dim`. Rows from a mock-up go in as they are, placed at their offset on the canvas.
 The worked example is in "Workflow".
-
-### The master palette
-
-The 32 colours of `assets/style/palette.txt` (ENDESGA 32) are `tools/art.py`'s, for the few sheets drawn
-in them. They are the one place in the game where art outside Deepglow remains:
-
-- the pictures of what you gain, `assets/sprites/ui/pictures_*.px` (each class's four abilities, the
-  upgrades, paragon, microskills and artifacts);
-- the icons: `hud_icons.px` (the skull of a fallen hero, the coin by the gold), `status_icons.px` (the
-  status marks) and `window_icons.px` (the button bar);
-- `fx/spark.px` (`white`, tinted in code) and `fx/mote.px` (the XP mote, drawn as baked, in `blue` and
-  `cyan`);
-- `tiles/ladder.px` (the ladders between a stage's floors) and `tiles/surface.px` (the sky and grass of the
-  un-zoned view);
-- the three fonts (`white` only, see "Text").
-
-A sheet with no `palette` line is in the master palette, and its lint is the master palette's:
-
-- Only the 32 colours, no tints, no blends; every pixel fully opaque or fully transparent. **(lint)**
-- Its category fixes its size and whether it is outlined (the table in "Workflow"). **(lint)** An outlined
-  sheet has a 1-pixel outline in `ink` (`181425`) inside the canvas: every opaque pixel that touches
-  transparency or the canvas edge (up, down, left or right) is `ink`. **(lint)**
-- A picture or icon has an `ink` edge round every shape and light from the top-left, so it reads on any
-  frame.
 
 ## Figures
 
@@ -621,13 +599,12 @@ the frames) and `spark` (`white`), all Deepglow sheets.
   (`AbilityEffects._ring`, `RING_LIFE`, `RING_EVERYONE`; `FxRing`). A push leaves dust at the feet of those it landed on while they slide, in one of
   the cave's lighter colours (`Deepglow.ramp`, its seventh) and `soft`. `Miss` (`soft`) and `Blocked`
   (`bone`) are words at 1x; a shield shows at most one `Blocked` a second, however many blows it takes.
-- **Status marks** (`assets/sprites/ui/status_icons.px`, master palette, one 7x7 part per status, named
-  as the status) sit in a row 2 px over the head: taunting (a `!`), marked (a target), mighty (a bright
-  sword), weakened (a broken one), hasted (an arrow up), slowed (an arrow down). The same marks are the hero
-  frame's icons.
+- **Status marks** (`assets/sprites/ui/status_icons.px`, one 7x7 part per status, named as the status, in
+  the colour its status has in the world or `bone`; see "Pictures and icons") sit in a row 2 px over the
+  head: taunting (a `!`), marked (a target), mighty (a sword), weakened (a broken one), hasted (an arrow
+  up), slowed (an arrow down). The same marks are the hero frame's icons.
 - **Stunned** is three stars circling the head, and the sprite stops moving. A star is drawn in code
-  (`StatusMarks.STAR_RUNS`), the shape of the `stunned` mark without its outline: `bone` with a `white`
-  centre.
+  (`StatusMarks.STAR_RUNS`), the shape of the `stunned` mark: `bone` with a `white` centre.
 - **Shielded** (spec 159, `StatusMarks` and `WardArc`) is a ward, not a box: the upper half of an
   ellipse, 1 px thick, as wide as the body plus 3 px a side, its top 3 px over the head and its two ends
   at the body's middle height; nothing below that. It is the wearer's own light, as `HitColours` keeps
@@ -1109,7 +1086,7 @@ short of is underlined with dashes; a rank is pips of light.
 ### Pictures and icons
 
 Every one of these sheets is a Deepglow sheet ("Deepglow sheets"): `palette = deepglow`, its colours
-named from `assets/style/deepglow.txt`, no `ink` and no outline. Spec 184's tests check what follows.
+named from `assets/style/deepglow.txt`, no outline. Spec 184's tests check what follows.
 
 - **A picture is a dark shape lit by one colour.** Its body is `fill` and `mid`; its light is one
   colour's steps (`_dim`, the colour, `_hot`), with `white` for one to three pixels of the hottest point.
@@ -1148,8 +1125,9 @@ named from `assets/style/deepglow.txt`, no `ink` and no outline. Spec 184's test
 
 Two fonts: the pixel font, for the world in its 640x360 pixels (names, numbers and titles that rise over
 the heroes and monsters, banners, a crossing's title), and the UI font (spec 058) for everything on the
-sharp UI layer: every panel, window and tooltip. Both are category `font` sheets in the master palette's
-`white` only, so text can be tinted to any colour; any other colour in a font sheet fails. **(lint)**
+sharp UI layer: every panel, window and tooltip. Both are category `font` Deepglow sheets in `white` only
+(`colour j = white`), so text can be tinted to any colour; any other colour in a font sheet fails.
+**(lint)**
 `python tools/dev.py shot --scene=res://game/ui/font_specimen.tscn --name=font` shows both side by side.
 
 ### The UI font
@@ -1225,20 +1203,17 @@ the docstring of `tools/sfx.py`: one or more `[part]`s, each a wave (`square`, `
 
 ### Categories
 
-The category in a sheet's header names what it is. In a master-palette sheet it also fixes the size and
-whether it is outlined **(lint)**; a Deepglow sheet has the sizes of "Deepglow sheets" and no outline.
+The category in a sheet's header names what it is, and fixes its size **(lint)**. No sheet is outlined.
 
-| Category | Master-palette size | Outlined (master palette) |
-|---|---|---|
-| `hero` | 32x32 | yes |
-| `monster_small` | 24x24 | yes |
-| `monster_large` | 32x32 | yes |
-| `boss` | 64x64 | yes |
-| `item` | 16x16 | yes |
-| `tile` | 16x16 | no |
-| `fx` | any, up to 64x64 | no |
-| `ui` | any, up to 64x64 | no |
-| `font` | any | no; `white` only |
+| Category | Size |
+|---|---|
+| `hero` | 32x32 |
+| `item` | 16x16 |
+| `tile` | 16x16 |
+| `monster_small`, `monster_large`, `boss` | any, up to 64x64 |
+| `fx` | any, up to 64x64 |
+| `ui` | any, up to 64x64 |
+| `font` | any; `white` only |
 
 ### The worked example
 
