@@ -108,7 +108,7 @@ test now lets a first fight pass before it counts.
    `specs/177-the-ui-theme-in-deepglow/mock/ui-mock.html`.
 3. **The last art into Deepglow.** Spec 185 (the ladder, the surface, the XP mote, the spark, a
    stun's stars, mending motes in the mender's colour, #185, landed). Spec 184 (every picture and
-   icon on the UI, in review). Then the master palette leaves `tools/art.py` and the fonts (not
+   icon on the UI, #186, landed). Then the master palette leaves `tools/art.py` and the fonts (not
    yet specified). Left by 185: the mended wanderer's sparkles are the Ranger's green whoever
    mends (`game/world/quest_story.gd`).
 4. **Small fight leftovers** that need Zak: impact particles and crit sparks; the Ranger's beast and
