@@ -158,6 +158,13 @@ var evidence: Dictionary[StringName, bool] = {}
 var elapsed: float = 0.0
 ## True once every moment has been shown.
 var done: bool = false
+## True to hide the caption and the labels under the statuses' fighters, so that a clip or a shot
+## of a moment shows only the game.
+var captions_hidden: bool = false:
+	set(value):
+		captions_hidden = value
+		if _caption != null:
+			(_caption.get_parent() as CanvasLayer).visible = not value
 
 var _moment_time: float = 0.0
 ## Seconds since the moment's evidence appeared, or -1 before it does.
@@ -187,6 +194,7 @@ func _ready() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "Caption"
 	layer.layer = 20
+	layer.visible = not captions_hidden
 	add_child(layer)
 	_caption = PixelText.label("", &"white")
 	_caption.add_theme_font_size_override(&"font_size", PixelText.SIZE * 2)
