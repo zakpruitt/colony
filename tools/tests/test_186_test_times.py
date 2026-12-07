@@ -12,10 +12,12 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import os
 import re
 import sys
 import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -82,7 +84,7 @@ class FakeGodot:
         return [s.removeprefix("res://") for s in listed[0].split(",")] if listed else []
 
 
-def run_tests(fake: FakeGodot, **options: object) -> dev.TestRun:
+def run_tests(fake: object, **options: object) -> dev.TestRun:
     with mock.patch.dict(os.environ, {dev.IMPORTED: "1"}), mock.patch.object(dev, "godot", fake):
         return dev.run_tests(**options)
 
@@ -239,6 +241,7 @@ class Jobs(unittest.TestCase):
             3,
             "no more than the free memory holds",
         )
+        self.assertEqual(dev.default_jobs(cores=16, free_bytes=6 * gb), 4, "1.5 GB a process")
         self.assertEqual(dev.default_jobs(cores=16, free_bytes=0), 1, "never none")
         self.assertEqual(dev.default_jobs(cores=16, free_bytes=None), 8, "memory unknown")
         self.assertGreaterEqual(dev.default_jobs(), 1, "this machine's own")
@@ -258,6 +261,88 @@ class Jobs(unittest.TestCase):
         for jobs in ("0", "-2", "x"):
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 dev.build_parser().parse_args(["test", f"--jobs={jobs}"])
+
+
+class Stopping(unittest.TestCase):
+    """A run that ends early leaves no process of its own running."""
+
+    SLEEPER = [sys.executable, "-c", "import time; time.sleep(120)"]
+
+    def sleepers(self, breaks: bool) -> tuple[list[float], object]:
+        """A stand-in for Godot whose every run sleeps two minutes, noting when each ended; with
+        [breaks], the one given the first part raises instead."""
+        ended: list[float] = []
+        first = dev.split_scripts(dev.test_scripts(), 3)[0]
+
+        def godot(args: list[str], timeout: int) -> tuple[int, str]:
+            if breaks and FakeGodot.scripts(args) == first:
+                raise dev.StepFailed("timed out after 1s")
+            try:
+                return dev.run_capped(self.SLEEPER, 300, 1024)
+            finally:
+                ended.append(time.monotonic())
+
+        return ended, godot
+
+    def test_r1_a_part_that_raises_stops_the_others(self) -> None:
+        ended, godot = self.sleepers(breaks=True)
+        started = time.monotonic()
+        with self.assertRaises(dev.StepFailed) as failed:
+            run_tests(godot, jobs=3)
+        self.assertLess(time.monotonic() - started, 60, "nobody waited for the sleepers")
+        self.assertEqual(len(ended), 2, "both other processes were stopped")
+        text = str(failed.exception)
+        self.assertIn("process 1/3", text)
+        self.assertIn("timed out after 1s", text)
+        self.assertIn("2 other processes were stopped", text)
+        self.assertFalse(dev.STOP_RUNS.is_set(), "and the next run is not stopped by this one")
+
+    def test_r1_an_interrupt_stops_every_process(self) -> None:
+        ended, godot = self.sleepers(breaks=False)
+        real_wait = dev.concurrent.futures.wait
+        calls: list[int] = []
+
+        def wait(futures: object, **options: object) -> object:
+            calls.append(1)
+            if len(calls) == 1:
+                time.sleep(1.0)  # the processes are running
+                raise KeyboardInterrupt
+            return real_wait(futures, **options)
+
+        started = time.monotonic()
+        with mock.patch.object(dev.concurrent.futures, "wait", wait):
+            with self.assertRaises(KeyboardInterrupt):
+                run_tests(godot, jobs=3)
+        self.assertLess(time.monotonic() - started, 60)
+        self.assertEqual(len(ended), 3, "all three were stopped before the run let go")
+        self.assertFalse(dev.STOP_RUNS.is_set())
+
+    def test_r1_a_command_is_stopped_when_its_runner_fails(self) -> None:
+        started: list[object] = []
+        real_popen = dev.subprocess.Popen
+
+        def popen(*args: object, **options: object) -> object:
+            started.append(real_popen(*args, **options))
+            return started[-1]
+
+        with (
+            mock.patch.object(dev.subprocess, "Popen", popen),
+            mock.patch.object(dev.time, "sleep", side_effect=KeyboardInterrupt),
+            self.assertRaises(KeyboardInterrupt),
+        ):
+            dev.run_capped(self.SLEEPER, 300, 1024)
+        self.assertIsNotNone(started[0].poll(), "the command is not left running")
+
+
+class TimesFile(unittest.TestCase):
+    def test_r4_the_times_name_every_script_outside_tools(self) -> None:
+        self.assertEqual(dev.TEST_TIMES, ROOT / "tests" / "test_times.json")
+        times = json.loads(dev.TEST_TIMES.read_text(encoding="utf-8"))
+        # A new script counts as USUAL_TEST_SECONDS until a `--times` run gives it its own.
+        self.assertGreaterEqual(len(times), 195, "the scripts measured, quick ones too")
+        self.assertEqual(sorted(set(times) - set(dev.test_scripts())), [], "no script that is gone")
+        self.assertTrue(all(seconds > 0 for seconds in times.values()))
+        self.assertFalse((TOOLS / "test_times.json").exists(), "tools/ is read for banned words")
 
 
 class NoTestLost(unittest.TestCase):

@@ -42,6 +42,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import tokenize
 from pathlib import Path
@@ -90,16 +91,23 @@ TEST_DIR = "tests"
 TEST_PREFIX = "test_"
 TEST_SUFFIX = ".gd"
 
-# How long each slow GUT script takes, in seconds, so the shards come out even.
-TEST_TIMES = Path(__file__).resolve().parent / "test_times.json"
+# How long each GUT script takes, in seconds, so the shards come out even. It names every test
+# script, so it lives under tests/, which no test of banned words reads (tools/ is read).
+TEST_TIMES = ROOT / TEST_DIR / "test_times.json"
 # What a script missing from TEST_TIMES is reckoned to take.
 USUAL_TEST_SECONDS = 4.0
 
 # The most Godot processes a test run starts unasked: a machine other lanes share has cores left.
 MAX_JOBS = 8
 # What one Godot running a part of the suite is reckoned to need, so a machine short of memory
-# starts few unasked. Eight of them hold about 6 GB between them by the end, the largest 1.6 GB.
-JOB_MEMORY_BYTES = 1024**3
+# (other lanes run their suites on it too) starts few unasked. Of eight, the largest reaches
+# 1.6 GB by its end.
+JOB_MEMORY_BYTES = 3 * 1024**3 // 2
+
+# Set to stop every command this process is running: each run_capped() sees it and stops its own.
+STOP_RUNS = threading.Event()
+# How a command stopped that way says so.
+STOPPED = "stopped with the run it was part of"
 # How many rows each table of `test --times` shows.
 TIMES_SHOWN = 30
 
@@ -249,15 +257,21 @@ def run_capped(
         )
         deadline = time.monotonic() + timeout
         problem = ""
-        while process.poll() is None:
-            time.sleep(0.2)
-            if os.fstat(sink.fileno()).st_size > max_bytes:
-                problem = f"stopped: more than {max_bytes // (1024 * 1024)} MB of output"
-            elif time.monotonic() > deadline:
-                problem = f"timed out after {timeout}s"
-            if problem:
+        try:
+            while process.poll() is None:
+                time.sleep(0.2)
+                if os.fstat(sink.fileno()).st_size > max_bytes:
+                    problem = f"stopped: more than {max_bytes // (1024 * 1024)} MB of output"
+                elif time.monotonic() > deadline:
+                    problem = f"timed out after {timeout}s"
+                elif STOP_RUNS.is_set():
+                    problem = STOPPED
+                if problem:
+                    break
+        finally:
+            # Also on Ctrl-C or any error here: the command is never left running.
+            if process.poll() is None:
                 stop_tree(process)
-                break
         size = os.fstat(sink.fileno()).st_size
         sink.seek(max(0, size - TAIL_BYTES) if problem else 0)
         output = sink.read().decode("utf-8", errors="replace").replace("\r\n", "\n")
@@ -1077,7 +1091,8 @@ def run_tests(
             args.append(f"-gselect={only}")
         if times:
             args.append(f"-gjunit_xml_file={(Path(folder) / f'{number}.xml').as_posix()}")
-        # The whole suite takes about 17 minutes in one CI job and has taken 25 on a busy machine.
+        # The longest a part can be is the whole suite in one Godot (--jobs=1): 15 to 18
+        # minutes on a quiet machine, and it has taken 30 beside another lane's.
         return godot(args, timeout=2700)
 
     ensure_imported()
@@ -1085,18 +1100,37 @@ def run_tests(
         started = time.monotonic()
         with concurrent.futures.ThreadPoolExecutor(max_workers=len(parts)) as pool:
             futures = [pool.submit(run_part, number, folder) for number in range(len(parts))]
+            try:
+                # A part whose tests fail returns; one that raises (a timeout, a flood of output,
+                # no Godot) ends the run, and so does Ctrl-C: the other Godots are stopped then,
+                # each by the handle of the run that started it.
+                first = concurrent.futures.FIRST_EXCEPTION
+                done, _running = concurrent.futures.wait(futures, return_when=first)
+                if any(future.exception() for future in done):
+                    STOP_RUNS.set()
+            except BaseException:
+                STOP_RUNS.set()
+                raise
+            finally:
+                concurrent.futures.wait(futures)
+                STOP_RUNS.clear()
         seconds = time.monotonic() - started
         rows: list[tuple[str, str, float]] = []
         for path in sorted(Path(folder).glob("*.xml")):
             rows += parse_times(path.read_text(encoding="utf-8"))
 
-    passed = 0
+    passed = stopped = 0
     failures: list[str] = []
     for name, future in zip(names, futures):
         try:
             passed += passing_tests(*future.result())
         except StepFailed as failure:
-            failures.append(f"{name}{failure}")
+            if str(failure).startswith(STOPPED):
+                stopped += 1
+            else:
+                failures.append(f"{name}{failure}")
+    if stopped:
+        failures.append(f"{stopped} other process{'es were' if stopped > 1 else ' was'} stopped")
     if failures:
         raise StepFailed("\n\n".join(failures))
     return TestRun(f"{passed} passing{which}", rows, seconds)
