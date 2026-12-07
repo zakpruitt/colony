@@ -149,7 +149,7 @@ from the fighter who put it there: its damage, its healing power, or the receive
   <tr><td><span class="spr" role="img" aria-label="Marked" title="Marked" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-210px 0;background-size:294px 21px"></span></td><td><strong>Marked</strong></td><td>Hurts</td><td>The damage it takes, from strikes, actions and statuses alike, is multiplied by the amount.</td><td>8: Guiding Star, Open Wounds, Opening, Scan Beam, Sentence ...</td></tr>
   <tr><td><span class="spr" role="img" aria-label="Nimble" title="Nimble" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-231px 0;background-size:294px 21px"></span></td><td><strong>Nimble</strong></td><td>Helps</td><td>The amount is the chance an ordinary strike at it misses.</td><td>1: Slip Away</td></tr>
   <tr><td><span class="spr" role="img" aria-label="Untouchable" title="Untouchable" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-252px 0;background-size:294px 21px"></span></td><td><strong>Untouchable</strong></td><td>Helps</td><td>Nothing an enemy does lands on it, and enemies aim at someone else while anyone else on its side stands.</td><td>1: Shadowstep</td></tr>
-  <tr><td><span class="spr" role="img" aria-label="Chilled" title="Chilled" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-273px 0;background-size:294px 21px"></span></td><td><strong>Chilled</strong></td><td>Hurts</td><td>Takes cold damage each second, through armor; kept apart from burning and bleeding so it can be shown in blue.</td><td>none today</td></tr>
+  <tr><td><span class="spr" role="img" aria-label="Chilled" title="Chilled" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-273px 0;background-size:294px 21px"></span></td><td><strong>Chilled</strong></td><td>Hurts</td><td>Takes cold damage each second, through armor; kept apart from burning and bleeding so it can be shown in the Mage's pale blue.</td><td>none today</td></tr>
 </table></div>
 <h2 id="look">What a fight looks like</h2>
 <figure class="shot"><a href="images/talents.png"><img src="images/talents.png" alt="A hero window on the Talents tab with four ability columns." width="1280" height="720" loading="lazy"></a><figcaption>Not a fight, but what a fight is built from: a Ranger's Talents tab with its four abilities and their augments (see Heroes).</figcaption></figure>
@@ -187,28 +187,23 @@ from the fighter who put it there: its damage, its healing power, or the receive
   <li><strong>Loot.</strong> A kill's gold coins leave its burst flashing in the area's hot light for their
   first tenth of a second, then spin gold; a cache's and a chest's are gold from the start. A dropped
   resource rises as its icon, drawn in the light of the area it comes from (glowcaps in Mossy Hollow's pale
-  green, clay in the Claypits' peach, old bones in Old Crypt's pale blue, embers glowing on a dark coal), so a
+  green, clay in the Claypits' peach, old bones in Old Crypt's pale lilac, embers glowing on a dark coal), so a
   price tells you where to go.</li>
   <li><strong>Whose colours.</strong> A hit's sparks and flash are the striker's: a hero's class colours
   (a crit's its hot colour and white), a monster's the light of the area. A heal sparkles in the healer's
   colour and white (the area's light for a heal with no hero behind it). A heavy blow's flash is the
-  hero's hot colour, and none shows at all for an ability its class draws itself. A monster on the new
-  dark sheets bursts in its own colours and the area's light, with a puff in the area's dim and a ring
-  of light opening to its width. A burning, bleeding or chilled figure on a dark sheet stays black: only
+  hero's hot colour, and none shows at all for an ability its class draws itself. A monster bursts in its own colours and the area's light, with a puff in the area's dim and a ring
+  of light opening to its width. A burning, bleeding or chilled figure stays black: only
   its bright pixels and its rim take the status's colour. The same goes for winding up an action and
   being hit: a hero winding up pulses in its class's hot colour and a monster in the area's, but only
   its bright pixels and rim; a struck figure's bright pixels flash white while its black turns only
-  dark grey for a moment, so whatever is drawn over it stays clear. A figure with no colour of its own
-  glows white and flashes solid white.</li>
+  dark grey for a moment, so whatever is drawn over it stays clear.</li>
   <li><strong>Effects that come later.</strong> An ability's effect can wait, land again and again, or lie
-  on the floor where its target stood (the Cleric's Consecrate). While it lies there a thin
-  mark glows on the room's floor, as wide as it reaches and cut at the walls, dim in the hero's class
-  colour (a monster's in the area's light), brightening each time it lands; each landing
-  shows a ring out to its reach, or a small flash on the one it was aimed at. At most 12 marks show at
-  once, and they go when the fight ends. Each class's own look will replace this plain one.</li>
-  <li><strong>Each class's own looks.</strong> Every class has a drawer of its own that will draw each of
+  on the floor where its target stood (the Cleric's Consecrate). Its class's drawer draws each landing as
+  part of the ability's own look (below), and whatever is still waiting goes when the fight ends.</li>
+  <li><strong>Each class's own looks.</strong> Every class has a drawer of its own that draws each of
   its abilities in the class's colour, glowing, in single pixels that never fade but blink out. The
-  Knight's Cinder Cleave is the first: a wide crescent cut from behind the Knight's head down to the floor
+  Knight's Cinder Cleave: a wide crescent cut from behind the Knight's head down to the floor
   ahead (wider with Wide Arc), white-hot at its leading edge and cooling through pale peach and orange to a dark ember brown over
   0.8 s as embers lift off it, about sixteen sparks from each monster it strikes, and a dim scorch on the
   floor for 3 s. Backswing and Third Cut each sweep a smaller crescent back the other way, and each burn
