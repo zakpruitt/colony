@@ -8,7 +8,7 @@
 </head>
 <body>
 <header class="site">
-  <a class="brand" href="index.html"><span class="spr" aria-hidden="true" style="width:32px;height:32px;background-image:url(sprites/ui/hud_icons.png);background-position:-0px 0;background-size:192px 32px"></span> Colony Wiki</a>
+  <a class="brand" href="index.html"><span class="spr" aria-hidden="true" style="width:32px;height:32px;background-image:url(sprites/ui/hud_icons.png);background-position:-32px 0;background-size:64px 32px"></span> Colony Wiki</a>
   <nav aria-label="Wiki pages"><ul>
     <li><a href="index.html">Start here</a></li>
     <li><a href="loop.html">The loop</a></li>
@@ -96,13 +96,13 @@
   <li><strong>Small fight leftovers.</strong> Impact particles and crit sparks; the Ranger's beast and the Rogue's body not being moved by abilities.</li>
   <li><strong>Clean-up and the docs.</strong> Spec 181 (dead code, one copy of each helper, landed) and spec 182 (the style bible and the wiki made true, landed). Spec 183 (every wiki picture retaken and 69 looping clips recorded from the game, landed).</li>
   <li><strong>Iterate on the UI with Zak.</strong> The first pass is on <code>dev</code>: 177 the colours, theme and shared pieces, 178 the frame of the screen, 179 the windows, 180 the world's words and the old palette out of the code.</li>
-  <li><strong>The art still in the old look:</strong> the camp's upgrade pictures, the button, status and window icons. The ladder, the surface, the experience mote, the spark, a stun's stars and mending motes (now the colour of whoever mends) were brought into Deepglow by spec 185.</li>
+  <li><strong>The art still in the old look:</strong> none. The pictures and the button, status and window icons were redrawn in Deepglow by spec 184. The ladder, the surface, the experience mote, the spark, a stun's stars and mending motes (now the colour of whoever mends) were brought into Deepglow by spec 185.</li>
   <li><strong>Zak playtests <code>dev</code>, then promotes it to <code>main</code>.</strong></li>
 </ol>
 <h2 id="decisions-the-lead-made-that-zak-has-not-confirmed">Decisions the lead made that Zak has not confirmed</h2>
 <p>Look for these when you play. Each can be changed with a small spec.</p>
 <ul>
-  <li><strong>The UI pass (177 to 179):</strong> a first pass for Zak to iterate on. Things to look at: the column of <code>!</code> ticks on the stage list at level 1; the price on a Buy button in one colour (gold when you can pay, grey when not) with a dashed line under what is short; a tooltip's kind on its own line under the name; the dim step of a blinking mark; the camp's upgrade pictures and the button icons, still the old art; two <code>LEVEL UP</code> texts overlapping when two heroes level together.</li>
+  <li><strong>The UI pass (177 to 179):</strong> a first pass for Zak to iterate on. Things to look at: the column of <code>!</code> ticks on the stage list at level 1; the price on a Buy button in one colour (gold when you can pay, grey when not) with a dashed line under what is short; a tooltip's kind on its own line under the name; the dim step of a blinking mark; the pictures and icons, redrawn in Deepglow by spec 184 (which read and which do not is in its pull request); two <code>LEVEL UP</code> texts overlapping when two heroes level together.</li>
   <li><strong>The world's words (180):</strong> a hit on a monster is white, a critical hit gold, a hit on a hero its class colour, a heal's <code>+N</code> pale white, <code>WIPED</code> pale white, gains and <code>GUARDIAN SLAIN</code> gold, a guardian's line its area's light, an ability's name its hero's class colour, a miss grey. A heal differs from a hit only by its plus; the Rogue's colour is red, so a hit on the Rogue still reads as red for harm; a bolt is its caster's colour, heal or not.</li>
   <li><strong>Abilities:</strong> 5 augments an ability, 23 nodes a class, full at 24. The beast, turret and drone are drawn, not fighters. Abilities do not move a hero's body (Sunburst does not lift the Cleric, Shadowstep does not move the Rogue, Eventide Rift does not squeeze its target).</li>
   <li><strong>Monsters:</strong> no gold or ember on any monster, guardians included; the Slime King's crown keeps its shape in the area's light. The deep horror's tentacles close in on an attack; the Deep Maw's jaw numbers differ from the notes. Every monster eases into a wind-up that interrupts its last attack. The clay hound never trots home in a long fight.</li>

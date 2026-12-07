@@ -1,78 +1,85 @@
-# Pictures (spec 063): one 16x16 part per thing a player can gain, named for its id;
-# here the bard's four abilities in its pinks: arcs of sound, three widening waves, a wavering
-# staff of notes, a row of bars. Built by a throwaway script from shapes, an ink edge added
-# round each so it reads in any frame. Placeholders.
+# Pictures: one 16x16 part per thing a player can gain, named for its id; here the bard's four
+# abilities. A dark shape lit in the bard's colour alone, light from the top-left, no outline:
+# two notes on one beam, a sound swelling in widening arcs, a tune that winds like a worm, a row
+# of bars.
 category = ui
 size = 16x16
+palette = deepglow
+colour # = fill
+colour + = mid
+colour m = bard_dim
+colour o = bard
+colour O = bard_hot
+colour W = white
 
 [ballad]
-...........pp...
-..........pssp..
-.........psssp..
-....p....ppsssp.
-...ptp..pttpssp.
-...pttp.ptttsssp
-...ptptpptttpssp
-...ptpp..pttpssp
-...ptp...ptjpsjp
-...ptp...pttpssp
-...ptp..ptttpssp
-..prtp..ptttsssp
-.ptrrp..pttpssp.
-..prp....ppsssp.
-...p.....psssp..
-..........pssp..
+................
+.....oOOOOOOOOm.
+.....oOOOOOOOOm.
+.....o#......o#.
+.....o#......o#.
+.....o#......o#.
+.....o#......o#.
+.....o#......o#.
+.....o#...oOOo#.
+..oOOo#..oO###m.
+.oO###m..o###+m.
+.o###+m..o##++m.
+.o##++m...mmmm..
+..mmmm..........
+................
+................
 
 [crescendo]
-........pttttp..
-.........ptttp..
-.......pp.ptttp.
-......pssp.pttp.
-......pssp.ptttp
-....pp.psspptttp
-pppprrppssp.pttp
-jjjprrppssp.pttp
-jjjprjppsjp.ptjp
-jjjprrppssp.pttp
-pppprrppssp.pttp
-....pp.psspptttp
-......pssp.ptttp
-......pssp.pttp.
-.......pp.ptttp.
-.........ptttp..
+................
+............oOo.
+........oo....Oo
+.....o...oo....o
+..o...o...oo...o
+.oOo..oo...o...o
+oO#Oo..o...oo..o
+oO##o..o....o..o
+o###m..o....o..o
+o##+m..o...om..m
+.mmm..om...m...m
+..m...m...mm...m
+.....m...mm....m
+........mm....mm
+............mmm.
+................
 
 [earworm]
 ................
-.....p..........
-....ptp.........
-....ptppp......p
-p...ptrrrp...ppr
-rppprtppprppprrp
-prrtjtpppprrtppp
-ppptttsssppptpps
-spppsspppspptssp
-psssppppppsstppp
-pppppprrrptjtppr
-rppprrppprptprrp
-prrrpp...prrrpp.
-.ppp......ppp...
+....oOOOOo......
+..oOo####oo.....
+.oO##mmmm##o....
+.o##m....m##o...
+oO#m..oOo.m#o...
+o##..oO#Wo.o#m..
+o#m..o###m.o#m..
+o#m...mmm.o##m..
+o##o.....o##m...
+.o##oooooo#m....
+.mo######mm...o.
+..mmmmmmm....oOo
+..............o.
 ................
 ................
 
 [bassline]
 ................
-.......pp.......
-......pjjp......
-......pttp...pp.
-......pttp..pjjp
-....pppttp..pttp
-...pjjpttppppttp
-...pttpttpjjpttp
-...pttpsspttpttp
-.pppttpsspttpssp
-pjjpsspsspttpssp
-pttpsspsspsspssp
-psspsspsspsspssp
-psspsspsspsspssp
-rrrrrrrrrrrrrrrr
-pppppppppppppppp
+.............oOm
+.............o#m
+.....oOm.....o#m
+.....o#m.....o#m
+.....o#m.....o#m
+.....o#m.oOm.o#m
+.....o#m.o#m.o#m
+.oOm.o#m.o#m.o#m
+.o#m.o#m.o#m.o#m
+.o#m.o#m.o#m.o#m
+.o#m.o#m.o#m.o#m
+.o#m.o#m.o#m.o#m
+.mmm.mmm.mmm.mmm
+oooooooooooooooo
+mmmmmmmmmmmmmmmm
