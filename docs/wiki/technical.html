@@ -130,6 +130,30 @@ else in the fifth.</p>
 stepped sim and <code>make_main()</code>, and the fixtures in <code>tests/support/</code> build the world, the
 HUD or the whole main scene. Since a headless Godot draws nothing, what a test cannot judge (does it
 <em>look</em> right?) is checked with <code>dev.py shot</code> screenshots, which a lane must look at.</p>
+<h2 id="media">Retaking the wiki's pictures and clips</h2>
+<p>Every picture and clip on these pages is recorded from the game by one script, so that when the game's
+look changes they can all be taken again:</p>
+<pre><code>python tools/wiki_media.py                 # all of them, one after another (ten to fifteen minutes)
+python tools/wiki_media.py --list          # the files it makes
+python tools/wiki_media.py --only=knight_skyfall
+python tools/wiki_media.py --only=images/fight.png</code></pre>
+<p>Each one is a row in that file: a name, what happens in it, how long it is and which part of the window
+it keeps. The script writes a small scene for the row under <code>.shots/wiki/</code>, which
+<code>tools/godot/wiki_scene.gd</code> directs (it stages the fight, the window or the moment in the real
+game, with the showcase's caption hidden), and records it with <code>python tools/dev.py clip</code>. That
+command runs a scene as <code>dev.py shot</code> does, but steps the game a fixed 1/30 s a frame, so a clip
+is the same on a slow machine, and hands the frames to <code>ffmpeg</code>, which must be on the PATH:
+it writes <code>.shots/&lt;name&gt;.mp4</code> (H.264, no sound, each pixel enlarged whole) and the first
+frame as <code>.shots/&lt;name&gt;.png</code>, the clip's poster. A picture is a clip of one frame. The
+script copies the results into <code>docs/wiki/clips/</code> and <code>docs/wiki/images/</code>, and fails
+on a clip over 400 KB.</p>
+<p>The classes, abilities, monsters and areas are read from <code>data/</code>, so a new one gets its clip
+by being added there. A staged fight's length and place in the window are a table in the script:
+<code>python tools/wiki_media.py --probe=&lt;name&gt;</code> plays that fight without a window and prints
+its row. Record on a quiet machine, and look at what was recorded before committing it. On the page a clip
+is a muted, looping <code>&lt;video&gt;</code> with its poster; <code>docs/wiki/wiki.js</code> plays it
+only while it is on screen, and for a reader who has asked for less motion nothing plays until they press
+play.</p>
 <h2 id="extend">How extendable it is</h2>
 <p>The short answer: <strong>content is cheap, rules are not.</strong> Most of what a player would call
 "more game" (monsters, abilities, upgrades, quests) is data, validated on every check, and appears in every
@@ -203,6 +227,7 @@ window by itself. New <em>kinds</em> of thing need code, and the code that holds
     <li>123 The Deepglow glow</li>
     <li>131 The rim light on a Deepglow hero</li>
     <li>177 The UI's theme in Deepglow</li>
+    <li>183 The wiki shows the game moving</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="gallery.html">&larr; Pictures</a><a href="roadmap.html">Roadmap &rarr;</a></nav>

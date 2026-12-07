@@ -13,6 +13,10 @@
                                          run the game in a window, save PNGs to .shots/:
                                          the whole window, 1280x720 (--ui-room=960x540:
                                          as a 1920x1080 window shows it)
+    python tools/dev.py clip [--name=N] [--scene=res://...] [--seconds=S] [--fps=F]
+                             [--start=S] [--crop=x,y,w,h] [--scale=N] [--ui-room=WxH]
+                                         record the game to .shots/N.mp4 and its first
+                                         frame to .shots/N.png (needs ffmpeg on PATH)
     python tools/dev.py sim --seed=N --minutes=M [--target-depth=D] [--stable-seconds=S]
                             [--buy-upgrades] [--timeline] [--spend-talents] [--winding]
                                          run the simulation headless, print a JSON summary
@@ -1110,6 +1114,138 @@ def command_shot(args: argparse.Namespace) -> int:
     return code
 
 
+# How hard a clip is squeezed (x264's constant rate factor: lower is sharper and bigger).
+CLIP_QUALITY = 26
+
+
+def clip_crop(text: str | None, window: tuple[int, int]) -> tuple[int, int, int, int]:
+    """The part of a `window` a clip keeps, as x, y, width, height: `text`, or all of it."""
+    if not text:
+        return (0, 0, window[0], window[1])
+    match = re.fullmatch(r"(\d+),(\d+),(\d+),(\d+)", text.strip())
+    if not match:
+        raise StepFailed(f"--crop wants x,y,w,h in the window's pixels, not {text!r}")
+    x, y, width, height = (int(part) for part in match.groups())
+    if width < 1 or height < 1 or x + width > window[0] or y + height > window[1]:
+        raise StepFailed(f"--crop={text} is not inside the {window[0]}x{window[1]} window")
+    return (x, y, width, height)
+
+
+def clip_frames(args: argparse.Namespace) -> int:
+    """How many frames a clip holds: its seconds at its frame rate, whatever the machine does."""
+    if args.fps < 1 or args.seconds <= 0 or args.start < 0 or args.scale < 1:
+        raise StepFailed("a clip wants --fps and --scale of 1 or more, --seconds above 0, --start 0 or more")
+    return round(args.seconds * args.fps)
+
+
+def clip_size(args: argparse.Namespace) -> tuple[int, int]:
+    """A clip's width and height in pixels. Both even: yuv420p halves them."""
+    crop = clip_crop(args.crop, shot_window(args.ui_room))
+    size = (crop[2] * args.scale, crop[3] * args.scale)
+    if size[0] % 2 or size[1] % 2:
+        raise StepFailed(f"a clip's sides must be even, and {size[0]}x{size[1]} is not")
+    return size
+
+
+def clip_command(args: argparse.Namespace, out: str) -> list[str]:
+    """The Godot command that saves a clip's frames as `out`_00001.png and on."""
+    window = shot_window(args.ui_room)
+    crop = clip_crop(args.crop, window)
+    command = [
+        godot_binary(),
+        "--path",
+        str(ROOT),
+        # One frame is one step of game time, however long the machine takes to draw it.
+        "--fixed-fps",
+        str(args.fps),
+        "--disable-vsync",
+        "-s",
+        "res://tools/godot/shot.gd",
+        "--",
+        f"--out={out}",
+        f"--seconds={args.seconds}",
+        f"--fps={args.fps}",
+        f"--start={args.start}",
+        f"--crop={crop[0]},{crop[1]},{crop[2]},{crop[3]}",
+        "--window-default",
+    ]
+    if args.scene:
+        command.append(f"--scene={args.scene}")
+    command.append(f"--window={window[0]}x{window[1]}")
+    return command
+
+
+def ffmpeg_binary() -> str:
+    found = shutil.which("ffmpeg")
+    if not found:
+        raise StepFailed("clip needs ffmpeg, and there is none on PATH: install it and try again")
+    return found
+
+
+def ffmpeg_commands(
+    args: argparse.Namespace, ffmpeg: str, frames: str, out: str
+) -> list[list[str]]:
+    """The two ffmpeg commands of a clip: `out`.mp4 from the frames `frames`_00001.png and on,
+    and `out`.png, the first of them. Both scaled a whole number of times, nearest neighbour."""
+    clip_size(args)
+    scaled = f"scale=iw*{args.scale}:ih*{args.scale}:flags=neighbor"
+    source = ["-framerate", str(args.fps), "-i", f"{frames}_%05d.png"]
+    start = [ffmpeg, "-y", "-hide_banner", "-loglevel", "error"]
+    video = [
+        *start,
+        *source,
+        "-vf",
+        scaled,
+        "-c:v",
+        "libx264",
+        "-pix_fmt",
+        "yuv420p",
+        "-crf",
+        str(CLIP_QUALITY),
+        "-preset",
+        "veryslow",
+        "-an",
+        "-movflags",
+        "+faststart",
+        f"{out}.mp4",
+    ]
+    poster = [*start, *source, "-vf", scaled, "-frames:v", "1", "-update", "1", f"{out}.png"]
+    return [video, poster]
+
+
+def command_clip(args: argparse.Namespace) -> int:
+    """Record the game in a real window, at a steady step of game time, as a short video."""
+    folder = ROOT / ".shots"
+    held = folder / f"{args.name}_frames"
+    try:
+        ffmpeg = ffmpeg_binary()
+        wanted = clip_frames(args)
+        clip_size(args)
+        folder.mkdir(exist_ok=True)
+        (folder / ".gdignore").touch()
+        shutil.rmtree(held, ignore_errors=True)
+        held.mkdir()
+        frames = (held / "f").as_posix()
+        played = args.start + args.seconds
+        code, output = run(clip_command(args, frames), timeout=int(played * 20) + 120)
+        saved = len(list(held.glob("f_*.png")))
+        if code != 0 or saved != wanted:
+            raise StepFailed(f"clip saved {saved} of {wanted} frames (exit {code})\n{tail(output)}")
+        out = (folder / args.name).as_posix()
+        for command in ffmpeg_commands(args, ffmpeg, frames, out):
+            code, output = run(command, timeout=300)
+            if code != 0:
+                raise StepFailed(f"ffmpeg failed (exit {code})\n{tail(output)}")
+    except StepFailed as failure:
+        print(failure)
+        return 1
+    finally:
+        shutil.rmtree(held, ignore_errors=True)
+    size = (folder / f"{args.name}.mp4").stat().st_size
+    print(f"[clip] saved {out}.mp4 ({wanted} frames, {size // 1024} KB) and {out}.png")
+    return 0
+
+
 def command_sim(args: argparse.Namespace) -> int:
     """Run the simulation headless for some game time and print its JSON summary."""
     options = [f"--seed={args.seed}", f"--minutes={args.minutes}"]
@@ -1183,6 +1319,21 @@ def build_parser() -> argparse.ArgumentParser:
         help="the UI layer's room: 1280x720 (a 1280x720 window) or 960x540 (1920x1080)",
     )
     shot.set_defaults(handler=command_shot)
+
+    clip = commands.add_parser("clip", help="record the game windowed as a short video")
+    clip.add_argument("--name", default="clip", help="file name without extension")
+    clip.add_argument("--scene", help="res:// scene to run instead of the main scene")
+    clip.add_argument("--seconds", type=float, default=4.0, help="the clip's length, in game time")
+    clip.add_argument("--fps", type=int, default=30, help="frames to a second of game time")
+    clip.add_argument("--start", type=float, default=0.0, help="game time played before it starts")
+    clip.add_argument("--crop", help="x,y,w,h: the part of the window to keep, in its pixels")
+    clip.add_argument("--scale", type=int, default=1, help="enlarge each pixel this many times")
+    clip.add_argument(
+        "--ui-room",
+        default="1280x720",
+        help="the UI layer's room: 1280x720 (a 1280x720 window) or 960x540 (1920x1080)",
+    )
+    clip.set_defaults(handler=command_clip)
 
     sim = commands.add_parser("sim", help="run the simulation headless and print a JSON summary")
     sim.add_argument("--seed", type=int, default=1, help="the simulation's seed")

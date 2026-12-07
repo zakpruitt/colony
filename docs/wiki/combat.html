@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Combat - Colony Wiki</title>
 <link rel="stylesheet" href="wiki.css">
+<script src="wiki.js" defer></script>
 </head>
 <body>
 <header class="site">
@@ -151,7 +152,11 @@ from the fighter who put it there: its damage, its healing power, or the receive
   <tr><td><span class="spr" role="img" aria-label="Untouchable" title="Untouchable" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-252px 0;background-size:294px 21px"></span></td><td><strong>Untouchable</strong></td><td>Helps</td><td>Nothing an enemy does lands on it, and enemies aim at someone else while anyone else on its side stands.</td><td>1: Shadowstep</td></tr>
   <tr><td><span class="spr" role="img" aria-label="Chilled" title="Chilled" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-273px 0;background-size:294px 21px"></span></td><td><strong>Chilled</strong></td><td>Hurts</td><td>Takes cold damage each second, through armor; kept apart from burning and bleeding so it can be shown in the Mage's pale blue.</td><td>none today</td></tr>
 </table></div>
+<figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/tinker_scan_beam.png" width="800" height="448" aria-label="The Tinker's Scan Beam marks a spider; the mark stays over it, then goes."><source src="clips/tinker_scan_beam.mp4" type="video/mp4"></video><figcaption>A status going on and wearing off: the Tinker's Scan Beam marks the spider, the red mark stands over it for its 5 seconds, and is gone when they are up.</figcaption></figure>
 <h2 id="look">What a fight looks like</h2>
+<figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/crit.png" width="640" height="360" aria-label="A party of four lands critical hits on spiders and a slime."><source src="clips/crit.mp4" type="video/mp4"></video><figcaption>Critical hits: the number is larger, gold, and ends in an exclamation mark.</figcaption></figure>
+<figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/guardian_arrival.png" width="1280" height="720" aria-label="The party walks in on the Slime King and its name is shown."><source src="clips/guardian_arrival.mp4" type="video/mp4"></video><figcaption>A guardian's arrival: the party walks into the Slime King's room, its name and <em>Guardian of Mossy Hollow 5</em> stand over the room, and its bar appears at the top.</figcaption></figure>
+<figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/guardian_death.png" width="1280" height="720" aria-label="The Slime King dies and the words Guardian slain cross the screen."><source src="clips/guardian_death.mp4" type="video/mp4"></video><figcaption>A guardian's death: the Slime King bursts, <em>GUARDIAN SLAIN</em> crosses the screen, and its gold spills across the floor.</figcaption></figure>
 <figure class="shot"><a href="images/talents.png"><img src="images/talents.png" alt="A hero window on the Talents tab with four ability columns." width="1280" height="720" loading="lazy"></a><figcaption>Not a fight, but what a fight is built from: a Ranger's Talents tab with its four abilities and their augments (see Heroes).</figcaption></figure>
 <p>What you see in a fight follows what the simulation decided, a moment later:</p>
 <ul>
@@ -371,7 +376,7 @@ from the fighter who put it there: its damage, its healing power, or the receive
   <li><strong>Sound.</strong> Each strike, crit, heal, death, level and ability kind has a short sound
   (<span class="tag placeholder">Placeholder sound</span>).</li>
 </ul>
-<figure class="shot"><a href="images/fight.png"><img src="images/fight.png" alt="A fight on Mossy Hollow 2." width="1280" height="720" loading="lazy"></a><figcaption>A fight on Mossy Hollow 2: <em>Fighting 3 monsters</em> on the place panel, the four in their line by role, the Mage's bolt in the air and a damage number rising over a monster. (From the showcase.)</figcaption></figure>
+<figure class="shot"><a href="images/fight.png"><img src="images/fight.png" alt="A fight on Mossy Hollow 2." width="1280" height="720" loading="lazy"></a><figcaption>A fight on Mossy Hollow 2: <em>Fighting 5 monsters</em> on the place panel, the four in their line by role, and damage numbers rising: white over the monsters, a hero's own colour over a hero.</figcaption></figure>
 
 <aside class="built-by"><h2 class="small" id="built-by">Built by these specs</h2>
   <p>Each landed on <code>dev</code> as one pull request; the spec says what was asked and its "As built" what was made. The board is <code>specs/README.md</code>.</p>

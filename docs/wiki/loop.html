@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The loop - Colony Wiki</title>
 <link rel="stylesheet" href="wiki.css">
+<script src="wiki.js" defer></script>
 </head>
 <body>
 <header class="site">
@@ -81,6 +82,7 @@ on stage 10 and every stage after. Its new monsters are rolled afresh.</p>
   <tr><th>Stage</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10+</th></tr>
   <tr><td>A cleared room refills after (s)</td><td>5</td><td>14</td><td>24</td><td>33</td><td>43</td><td>52</td><td>62</td><td>71</td><td>81</td><td>90</td></tr>
 </table></div>
+<figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/climb.png" width="1280" height="720" aria-label="The party walks to a doorway and comes out on the next stage."><source src="clips/climb.mp4" type="video/mp4"></video><figcaption>From one stage to the next: the party reaches the doorway on Mossy Hollow 2, the screen darkens over the stage's name, and it walks on into Mossy Hollow 3.</figcaption></figure>
 <h2 id="areas">Areas</h2>
 <p>The labyrinth is 4 areas. Inside an area the party moves through numbered stages, each one
 level harder than the last: a stage's level is the area's first level plus the stage minus one, so Mossy
@@ -147,7 +149,7 @@ grown by the stage's level: 1.12 to the fifth, about 1.76 times the health and d
 bar in the pale light of its area sits at the top centre; and when it dies the screen shakes hard, it bursts in three waves, at least 20
 coins pour out, <code>GUARDIAN SLAIN</code> shows in gold, a fanfare plays and a banner drops in with its
 picture. Under the <a href="#orders">Hold</a> order the party turns back at a living guardian's door.</p>
-<figure class="shot"><a href="images/guardian2.png"><img src="images/guardian2.png" alt="The party of four fighting the Slime King, with the boss bar at the top." width="1280" height="720" loading="lazy"></a><figcaption>The Slime King on Mossy Hollow 5 against a level-10 party: the boss bar at the top (4,390 / 4,500), the place panel saying <em>Fighting the Slime King</em>, and a goal comparing the party's level with the level the guardian is balanced for. (From the showcase.)</figcaption></figure>
+<figure class="shot"><a href="images/look_guardian.png"><img src="images/look_guardian.png" alt="The party of four facing the Slime King, with the boss bar at the top." width="1280" height="720" loading="lazy"></a><figcaption>The Slime King on Mossy Hollow 5 against a level-10 party: the boss bar at the top (4,500 / 4,500), the place panel saying <em>Fighting the Slime King</em>, and a goal comparing the party's level with the level the guardian is balanced for.</figcaption></figure>
 <h2 id="wipes">Wipes</h2>
 <p>A wipe costs time, never progress. When every hero is down, or a fight is still going after 90
 seconds, the party is beaten. Five seconds later it stands up at full health on the area's last safe
@@ -157,6 +159,7 @@ comes back for them. A note over <code>WIPED</code> says what beat the party and
 (<a href="index.html#windows">After a defeat</a>).</p>
 <p>A hero who falls in a fight the party wins lies where it fell until the fight is over, earns no XP for
 kills after it fell, and gets up at the camp that follows.</p>
+<figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/wipe.png" width="1280" height="720" aria-label="The party is beaten, lies where it fell, and stands up again."><source src="clips/wipe.mp4" type="video/mp4"></video><figcaption>A wipe and the revival: the last hero falls, <em>WIPED</em> is shown with what beat the party, and then the four stand up at full health.</figcaption></figure>
 <h2 id="rest">Resting at camp</h2>
 <p>After a won fight the party rests if any hero is down or below its pace's share of its own health:
 below 60% under the usual Steady pace (80% Cautious, 40% Bold). It makes camp where it stands: a fire is lit
@@ -168,6 +171,7 @@ tent comes down and the bedrolls roll up, in half a second. Every hero heals
 <strong>4% of its maximum health a second</strong> (Field Medicine raises it 10% a rank), and the party walks
 on once all are full. A hero who fell gets up at the camp once the rest has healed it a little, in a column of light and
 sparks of its own class colour and white. Resting is also when a <a href="heroes.html#roster">swap</a> of heroes is made.</p>
+<figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/rest.png" width="1280" height="720" aria-label="After a fight the party makes camp and sits round the fire."><source src="clips/rest.mp4" type="video/mp4"></video><figcaption>A rest: the fight ends, the fire, bedrolls and tent go up where the party stands, and the heroes sit and heal.</figcaption></figure>
 <h2 id="travel">Walking and travel</h2>
 <ul>
   <li><strong>Walking:</strong> the party walks 3 tiles a second and climbs ladders at 4 tiles a second;
@@ -270,7 +274,8 @@ foot, the flare of the runes, the snip's sparks and the puff of a done quest are
 the party is in; whatever pays (a chest's coins, a cache's sparks) is gold. The words that rise when it
 is done are gold for gold, a resource or a skill learned and pale bone for XP; a miss
 (<em>Needs Lockpicker</em>) is a quiet grey-blue and a sprung trap's <em>Sprung!</em> pale bone.</p>
-<figure class="shot"><a href="images/fight.png"><img src="images/fight.png" alt="A fight in Mossy Hollow: the four heroes in a line against three monsters." width="1280" height="720" loading="lazy"></a><figcaption>A fight on Mossy Hollow 2 with a level-14 party: the line Knight, Rogue, Mage, Cleric from the front, a bolt from the Mage's staff and a 23 over a monster. The Knight's 384 health is 150 + 13 x 18. (From the showcase's Mage moment.)</figcaption></figure>
+<figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/quest.png" width="1280" height="720" aria-label="The Rogue opens a chest while the others wait, and the party gathers again."><source src="clips/quest.mp4" type="video/mp4"></video><figcaption>A quest: the room holds a locked chest, the Rogue (the Lockpicker) works on it while the others wait, and <em>Chest opened</em> pays out.</figcaption></figure>
+<figure class="shot"><a href="images/fight.png"><img src="images/fight.png" alt="A fight in Mossy Hollow: the four heroes in a line against five monsters." width="1280" height="720" loading="lazy"></a><figcaption>A fight on Mossy Hollow 2 with a level-24 party: the line Knight, Rogue, Mage, Cleric from the front, and damage numbers over five monsters. The Knight's 564 health is 150 + 23 x 18.</figcaption></figure>
 <h2 id="orders">Party orders</h2>
 <p>Three standing orders the party follows by itself, set in the Orders window (<kbd>O</kbd>) and kept in
 the save:</p>
