@@ -62,6 +62,8 @@ const GOLD_THINGS: Array[String] = ["fat_purse"]
 const MOST_WHITE: int = 3
 ## The fewest pixels of its light's own colour a picture shows.
 const LEAST_LIT: int = 8
+## The fewest pixels of its light's own colour a status icon shows.
+const LEAST_STATUS_LIT: int = 3
 ## The statuses the world gives a colour; every other icon is bone.
 const STATUS_LIGHT: Dictionary[String, StringName] = {
 	"burning": &"ember",
@@ -199,6 +201,11 @@ func test_r4_icons() -> void:
 			assert_true(allowed.has(colour), "status %s: #%s is %s" % [part, colour, light])
 		assert_lte(
 			_pixels_of(counts, _glow_hex(&"white")), MOST_WHITE, "status %s: little white" % part
+		)
+		assert_gte(
+			_pixels_of(counts, _glow_hex(light)),
+			LEAST_STATUS_LIT,
+			"status %s: lit in %s itself, not only a step of it" % [part, light]
 		)
 		var shape: String = _drawn_mask(image)
 		var twin: String = shapes[shape] if shapes.has(shape) else ""
