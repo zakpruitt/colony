@@ -74,3 +74,20 @@ func test_r4_the_mended_wanderers_light_is_the_menders() -> void:
 	raise(made, QUEST_LEVEL)
 	assert_eq(sim.party.heroes_with_microskill(MENDER), [made] as Array[Hero], "only it mends")
 	_check_mending(sim, &"ranger", "a Ranger's mending")
+
+	# A wanderer told done by no hero the world knows: its light in bone and white.
+	sim = _party_short_of(WANDERER)
+	_show(sim, 1, true)
+	var index: int = Content.quest_ids().find(WANDERER)
+	_world.sim_event.emit(SimEvent.new(SimEvent.Kind.QUEST_DONE, sim.tick, -1, index))
+	var seen: Dictionary[String, bool] = {}
+	for node: Node2D in _world.fx.nodes(&"quest"):
+		var bit := node as FxParticle
+		if bit != null and MENDING_KINDS.has(bit.kind):
+			seen[bit.color.to_html(false)] = true
+	var bone: String = Deepglow.colour(&"bone").to_html(false)
+	var white: String = Deepglow.colour(&"white").to_html(false)
+	assert_true(seen.has(bone), "no mender known: the light in bone")
+	assert_true(seen.has(white), "and white")
+	for html: String in seen:
+		assert_true(html == bone or html == white, "%s: bone or white only" % html)

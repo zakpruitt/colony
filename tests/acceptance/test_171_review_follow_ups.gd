@@ -81,10 +81,10 @@ func test_r1_the_opener_stands_clear_of_the_gate() -> void:
 func test_r2_the_wanderers_sparkles_are_deepglow() -> void:
 	var sim: Simulation = _party_short_of(&"hurt_wanderer")
 	_show(sim, 1, true)
-	var ranger: DeepglowTone = Deepglow.of_class(&"ranger")
+	var cleric: DeepglowTone = Deepglow.of_class(&"cleric")
 	var allowed: Dictionary[String, String] = {
-		ranger.colour.to_html(false): "ranger",
-		ranger.hot.to_html(false): "ranger_hot",
+		cleric.colour.to_html(false): "cleric",
+		cleric.hot.to_html(false): "cleric_hot",
 		Deepglow.colour(&"white").to_html(false): "white",
 	}
 	var seen: Dictionary[int, Color] = {}
@@ -102,10 +102,10 @@ func test_r2_the_wanderers_sparkles_are_deepglow() -> void:
 	var names: Dictionary[String, bool] = {}
 	for id: int in seen:
 		var key: String = seen[id].to_html(false)
-		assert_true(allowed.has(key), "a sparkle in %s: the Ranger's or white" % key)
+		assert_true(allowed.has(key), "a sparkle in %s: the mender's (the Cleric's) or white" % key)
 		names[allowed.get(key, key)] = true
 	assert_true(names.has("white"), "white kept")
-	assert_true(names.has("ranger") or names.has("ranger_hot"), "the Ranger's green")
+	assert_true(names.has("cleric") or names.has("cleric_hot"), "the mender's, the Cleric's")
 
 
 # --- R3 ------------------------------------------------------------------------
