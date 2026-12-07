@@ -116,13 +116,13 @@ func test_r2_a_picture_is_a_dark_shape_lit_by_one_colour() -> void:
 					"%s: #%s is its body, white or a step of its light" % [what, colour]
 				)
 			assert_lte(
-				_pixels_of(counts, _glow_hex(&"white")),
+				_pixel_count_184(counts, _glow_hex(&"white")),
 				MOST_WHITE,
 				"%s: white only at the hottest point" % what
 			)
 			var lit: int = 0
 			for step: StringName in _light_steps(LIGHT[sheet_name]):
-				lit += _pixels_of(counts, _glow_hex(step))
+				lit += _pixel_count_184(counts, _glow_hex(step))
 			assert_gt(lit, 0, "%s: lit, so it reads on a panel of fill" % what)
 
 
@@ -135,12 +135,14 @@ func test_r3_whose_colour() -> void:
 			var image: Image = _sheet_part_image(sheet_name, part)
 			var counts: Dictionary[String, int] = _colour_counts(image)
 			assert_gte(
-				_pixels_of(counts, _glow_hex(light)), LEAST_LIT, "%s: lit in %s" % [what, light]
+				_pixel_count_184(counts, _glow_hex(light)),
+				LEAST_LIT,
+				"%s: lit in %s" % [what, light]
 			)
 			if light != &"gold":
 				var gold: int = 0
 				for step: StringName in _light_steps(&"gold"):
-					gold += _pixels_of(counts, _glow_hex(step))
+					gold += _pixel_count_184(counts, _glow_hex(step))
 				if GOLD_THINGS.has(part):
 					assert_gt(gold, 0, "%s: its coin is gold" % what)
 				else:
@@ -172,7 +174,9 @@ func test_r4_icons() -> void:
 				colour == bone or colour == soft, "window icon %s: bone and soft only" % part
 			)
 		assert_gt(
-			_pixels_of(counts, bone), _pixels_of(counts, soft), "window icon %s: mostly bone" % part
+			_pixel_count_184(counts, bone),
+			_pixel_count_184(counts, soft),
+			"window icon %s: mostly bone" % part
 		)
 	var skull: Dictionary[String, int] = _colour_counts(_sheet_part_image("hud_icons", "skull"))
 	for colour: String in skull:
@@ -180,15 +184,15 @@ func test_r4_icons() -> void:
 			colour == bone or colour == soft or colour == _glow_hex(&"fill"),
 			"the skull: bone on fill"
 		)
-	assert_gt(_pixels_of(skull, bone), 40, "the skull is bone")
-	assert_gt(_pixels_of(skull, _glow_hex(&"fill")), 0, "with sockets of fill")
+	assert_gt(_pixel_count_184(skull, bone), 40, "the skull is bone")
+	assert_gt(_pixel_count_184(skull, _glow_hex(&"fill")), 0, "with sockets of fill")
 	var coin: Dictionary[String, int] = _colour_counts(_sheet_part_image("hud_icons", "coin"))
 	var gold: Array[String] = []
 	for step: StringName in _light_steps(&"gold"):
 		gold.append(_glow_hex(step))
 	for colour: String in coin:
 		assert_true(gold.has(colour), "the coin: gold")
-	assert_gt(_pixels_of(coin, _glow_hex(&"gold")), 20, "the coin is gold")
+	assert_gt(_pixel_count_184(coin, _glow_hex(&"gold")), 20, "the coin is gold")
 	var shapes: Dictionary[String, String] = {}
 	for part: String in SHEETS["status_icons"]:
 		var image: Image = _sheet_part_image("status_icons", part)
@@ -200,10 +204,12 @@ func test_r4_icons() -> void:
 		for colour: String in counts:
 			assert_true(allowed.has(colour), "status %s: #%s is %s" % [part, colour, light])
 		assert_lte(
-			_pixels_of(counts, _glow_hex(&"white")), MOST_WHITE, "status %s: little white" % part
+			_pixel_count_184(counts, _glow_hex(&"white")),
+			MOST_WHITE,
+			"status %s: little white" % part
 		)
 		assert_gte(
-			_pixels_of(counts, _glow_hex(light)),
+			_pixel_count_184(counts, _glow_hex(light)),
 			LEAST_STATUS_LIT,
 			"status %s: lit in %s itself, not only a step of it" % [part, light]
 		)
@@ -240,11 +246,11 @@ func _colour_counts(image: Image) -> Dictionary[String, int]:
 			if pixel.a == 0.0:
 				continue
 			var key: String = pixel.to_html(false) if pixel.a == 1.0 else "half"
-			counts[key] = _pixels_of(counts, key) + 1
+			counts[key] = _pixel_count_184(counts, key) + 1
 	return counts
 
 
-func _pixels_of(counts: Dictionary[String, int], colour: String) -> int:
+func _pixel_count_184(counts: Dictionary[String, int], colour: String) -> int:
 	return counts[colour] if counts.has(colour) else 0
 
 
