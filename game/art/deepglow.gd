@@ -25,6 +25,12 @@ static func colour(colour_name: StringName) -> Color:
 	return _by_name[colour_name]
 
 
+## Whether the file names a colour [param colour_name].
+static func has_colour(colour_name: StringName) -> bool:
+	_load()
+	return _by_name.has(colour_name)
+
+
 ## The colour of the hero class [param class_id], with its hot and dim.
 static func of_class(class_id: StringName) -> DeepglowTone:
 	return _tone(String(class_id))

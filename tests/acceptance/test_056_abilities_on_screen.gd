@@ -36,7 +36,7 @@ func test_r1_an_ability_is_announced() -> void:
 		if text.follow_id == KNIGHT:
 			shown.append(text)
 	assert_eq(shown.size(), 1, "one name over the knight")
-	assert_eq(shown[0].color, Palette.color(&"red"), "in the knight's colour")
+	assert_eq(shown[0].color, UiColours.colour(&"knight"), "in the knight's colour")
 	assert_true(shown[0].outline, "outlined in ink, so it reads against the wall")
 	var body: Rect2 = SpriteBounds.body_rect(_world.character(KNIGHT))
 	assert_lt(shown[0].rect().end.y, body.position.y, "over its head")
@@ -59,7 +59,7 @@ func test_r1_an_ability_is_announced() -> void:
 	)
 	for text: FxText in _abilities().texts():
 		if text.follow_id == MAGE:
-			assert_eq(text.color, Palette.color(&"blue"), "in the mage's colour")
+			assert_eq(text.color, UiColours.colour(&"mage"), "in the mage's colour")
 	_tell([_event(SimEvent.Kind.ABILITY_USED, MAGE, monster, 0, &"wildfire")])
 	assert_eq(_abilities().names_over(MAGE).size(), 2, "a name again starts again, not a third")
 	for i: int in 5:
@@ -145,7 +145,7 @@ func test_r2_an_action_looks_different_from_a_strike() -> void:
 		if text.kind == &"heal":
 			heals.append(text)
 	assert_eq(heals.size(), 2, "a heal number on each hero healed")
-	assert_eq(heals[0].color, Palette.color(&"green"), "the heal effect")
+	assert_eq(heals[0].color, UiColours.colour(&"bone"), "the heal effect")
 
 	# A push: those pushed kick dust, as the events tell it (Frost Nova slows, then pushes, those
 	# round its target), before the fight is even looked at.
@@ -268,9 +268,9 @@ func test_r3_statuses_can_be_seen() -> void:
 	foe.max_health = 100000
 	foe.health = 100000
 	var colours: Dictionary[int, StringName] = {
-		AbilityEffect.Status.BURNING: &"orange",
-		AbilityEffect.Status.BLEEDING: &"red",
-		AbilityEffect.Status.CHILLED: &"cyan",
+		AbilityEffect.Status.BURNING: &"knight",
+		AbilityEffect.Status.BLEEDING: &"knight",
+		AbilityEffect.Status.CHILLED: &"knight",
 	}
 	var drawn_as: Dictionary[int, String] = {
 		AbilityEffect.Status.STUNNED: "star",
@@ -329,8 +329,8 @@ func test_r3_statuses_can_be_seen() -> void:
 			var numbers: Array[FxText] = _numbers()
 			assert_eq(
 				numbers[numbers.size() - 1].color,
-				Palette.color(colours[kind]),
-				"%s: its damage number in its colour" % label
+				UiColours.colour(colours[kind]),
+				"%s: its damage number in the colour of the knight who put it there" % label
 			)
 		_wait(0.1)
 		assert_has(_marks().shown(bearer.id), kind, "%s lasts" % label)

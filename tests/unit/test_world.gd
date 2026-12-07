@@ -74,10 +74,10 @@ func test_a_late_bolt_starts_part_way() -> void:
 	bolt.free()
 
 
-func test_heal_and_attack_bolts_differ() -> void:
+func test_heal_and_attack_bolts_are_alike() -> void:
 	var attack: Bolt = Bolt.launch(Vector2.ZERO, Vector2.ONE, 1.0, 0.0, false, 1)
 	var heal: Bolt = Bolt.launch(Vector2.ZERO, Vector2.ONE, 1.0, 0.0, true, 1)
-	assert_ne(attack.color, heal.color)
-	assert_eq(heal.color, Palette.color(&"green"))
+	assert_eq(attack.color, heal.color)
+	assert_eq(heal.color, UiColours.colour(&"bone"))
 	attack.free()
 	heal.free()

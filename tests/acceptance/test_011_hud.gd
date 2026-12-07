@@ -206,7 +206,7 @@ func test_r7_dev_clock_hidden_until_f3() -> void:
 	assert_gte(rect.position.y, SCREEN.y - BOTTOM_BAND, "bottom right")
 	assert_lte(rect.end.x, SCREEN.x)
 	assert_lte(rect.end.y, SCREEN.y)
-	assert_ne(clock.get_theme_color(&"font_color"), Palette.color(&"white"), "in a dim colour")
+	assert_ne(clock.get_theme_color(&"font_color"), UiColours.colour(&"white"), "in a dim colour")
 	press(KEY_F3)
 	assert_false(clock.is_visible_in_tree(), "F3 hides it again")
 

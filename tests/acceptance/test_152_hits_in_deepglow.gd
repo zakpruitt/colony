@@ -349,7 +349,7 @@ func test_r3_no_white_square_on_a_drawn_ability() -> void:
 
 func test_r4_a_heals_sparkles_are_the_healers() -> void:
 	var white: Color = Deepglow.colour(&"white")
-	var green: String = Palette.color(&"green").to_html(false)
+	var green: String = master_palette()[&"green"].to_html(false)
 	var cleric: Array[Color] = [Deepglow.of_class(&"cleric").colour, white]
 	var area: Array[Color] = [Deepglow.of_area(AREA).colour, white]
 	var rows: Array = [[CLERIC, cleric, "a Cleric's heal"], [-1, area, "a rest's heal"]]

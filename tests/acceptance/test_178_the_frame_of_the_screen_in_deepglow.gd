@@ -147,7 +147,7 @@ func test_r1_no_state_colours() -> void:
 		assert_false(texts[path].is_empty(), "%s is read" % path)
 	var old := RegEx.new()
 	var names: PackedStringArray = []
-	for old_name: StringName in UiColours.OLD:
+	for old_name: StringName in master_palette():
 		if not UiColours.NAMES.has(old_name):
 			names.append(String(old_name))
 	old.compile('&?"(%s)"' % "|".join(names))

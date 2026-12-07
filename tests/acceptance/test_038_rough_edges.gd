@@ -395,11 +395,12 @@ func _guardian_fight(depth: int, side: int) -> void:
 			var hero: Vector2 = _span(_drawn(_world.character(id)))
 			var gap: float = drawn.x - hero.y - 1.0 if side > 0 else hero.x - drawn.y - 1.0
 			closest[id] = minf(closest[id], gap)
-		# Each damage number on the guardian (the only monster: not red, a hero's) starts over it.
+		# Each damage number on the guardian (the only monster: white or gold, not a hero's
+		# colour) starts over it.
 		for text: FxText in _fx.texts():
 			if text.kind != &"damage" or numbers.has(text):
 				continue
-			if text.color == Palette.color(&"red"):
+			if not [UiColours.colour(&"white"), UiColours.colour(&"gold")].has(text.color):
 				continue
 			numbers[text] = true
 			# A number starts at one of its spots around the place over the target (spec 018).

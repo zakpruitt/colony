@@ -158,7 +158,7 @@ func test_r3_guardian_death() -> void:
 	assert_eq(shares, gold.amount, "their shares add up to the gold paid")
 	assert_eq(_words(&"slain"), ["GUARDIAN SLAIN"] as Array[String], "GUARDIAN SLAIN shows")
 	var slain: FxText = _texts(&"slain")[0]
-	assert_eq(slain.color, Palette.color(&"yellow"), "in gold")
+	assert_eq(slain.color, UiColours.colour(&"gold"), "in gold")
 	assert_almost_eq(slain.life, 2.5, 0.2, "for about 2.5 s")
 
 	# The burst, watched over the next second and a half.

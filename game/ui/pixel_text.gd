@@ -29,15 +29,15 @@ static func width(text: String) -> int:
 	return roundi(font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE).x)
 
 
-## A [Label] showing [param text] in the pixel font, tinted with the palette colour called
-## [param color_name], with a 1-pixel [code]ink[/code] shadow so it reads over any background.
-static func label(text: String, color_name: StringName = &"white") -> Label:
+## A [Label] showing [param text] in the pixel font, tinted with the UI colour called
+## [param color_name], with a 1-pixel [code]fill[/code] shadow so it reads over any background.
+static func label(text: String, color_name: StringName = UiColours.WHITE) -> Label:
 	var made := Label.new()
 	made.text = text
 	made.add_theme_font_override(&"font", font())
 	made.add_theme_font_size_override(&"font_size", SIZE)
 	WindowText.set_colour(made, color_name)
-	made.add_theme_color_override(&"font_shadow_color", Palette.color(&"ink"))
+	made.add_theme_color_override(&"font_shadow_color", UiColours.colour(UiColours.FILL))
 	made.add_theme_constant_override(&"shadow_offset_x", SHADOW_OFFSET)
 	made.add_theme_constant_override(&"shadow_offset_y", SHADOW_OFFSET)
 	return made

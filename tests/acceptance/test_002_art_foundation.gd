@@ -38,25 +38,6 @@ func test_r7_sheet_gives_parts_by_name() -> void:
 	assert_push_error("knight.png has no part 'tail'")
 
 
-func test_r8_palette_colours_by_name() -> void:
-	assert_eq(Palette.color(&"ink"), Color("#181425"))
-
-	var lines: PackedStringArray = []
-	for line: String in FileAccess.get_file_as_string(PALETTE_TXT).split("\n", false):
-		if not line.strip_edges().is_empty():
-			lines.append(line.strip_edges())
-	var colours: PackedColorArray = Palette.all()
-	assert_eq(colours.size(), 32)
-	assert_eq(lines.size(), 32)
-	for index: int in mini(colours.size(), lines.size()):
-		var fields: PackedStringArray = lines[index].split(" ")
-		assert_eq(colours[index], Color("#" + fields[1]), "colour %d" % index)
-		assert_eq(Palette.color(StringName(fields[2])), colours[index], fields[2])
-
-	assert_eq(Palette.color(&"no_such_colour"), Color.MAGENTA)
-	assert_push_error("no_such_colour")
-
-
 func test_r9_knight_is_baked_and_listed() -> void:
 	assert_true(FileAccess.file_exists(KNIGHT_JSON), "the knight's JSON is baked")
 	var texture: Texture2D = load(KNIGHT_PNG)

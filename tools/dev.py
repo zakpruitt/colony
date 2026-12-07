@@ -130,53 +130,9 @@ KEY_GUARD = "game/ui/key_book.gd"
 # The UI's code, where a label's colour goes through one setter, and the setter's own script.
 LABEL_CODE = ("game/hud/", "game/ui/", "game/effects/", "game/save/", "game/main.gd")
 LABEL_SETTER = "game/ui/windows/window_text.gd"
-# The UI's shared pieces: their colours are UiColours names, never the master palette's.
-UI_SHARED = (
-    "game/ui/ui_colours.gd",
-    "game/ui/ui_theme.gd",
-    "game/ui/ui_button.gd",
-    "game/ui/ui_bar.gd",
-    "game/ui/ui_badge.gd",
-    "game/ui/ui_tip.gd",
-    "game/ui/ui_window.gd",
-    "game/ui/ui_windows.gd",
-    "game/ui/ui_root.gd",
-    "game/ui/ui_text.gd",
-    "game/ui/windows/window_text.gd",
-    "game/ui/ui_button_bar.gd",
-)
-# The frame of the screen, held to the same: every script of its folder, and these.
-UI_FRAME_FOLDER = "game/ui/frame/"
-UI_FRAME = (
-    "game/hud/hud.gd",
-    "game/hud/hud_frame.gd",
-    "game/hud/goals.gd",
-    "game/hud/depth_ladder.gd",
-    "game/hud/stage_risk.gd",
-    "game/hud/place_text.gd",
-    "game/hud/area_news.gd",
-    "game/hud/defeat_note.gd",
-    "game/hud/monster_thumb.gd",
-    "game/hud/party_levels.gd",
-    "game/hud/status_icons.gd",
-    "game/hud/resource_icon.gd",
-    "game/ui/ui_moment.gd",
-    "game/ui/speech_bubble.gd",
-    "game/ui/speech_bubbles.gd",
-)
-# The windows and what they show, held to the same: every script of their folder, and these.
-UI_WINDOWS_FOLDER = "game/ui/windows/"
-UI_WINDOWS = (
-    "game/ui/ui_icon.gd",
-    "game/ui/font_specimen.gd",
-    "game/ui/picture_specimen.gd",
-    "game/hud/journal.gd",
-    "game/hud/tally.gd",
-    "game/hud/away_story.gd",
-    "game/hud/side_path_tally.gd",
-    "game/hud/side_path_words.gd",
-    "game/hud/cache_reader.gd",
-)
+# The game's code, where a colour is a UiColours or Deepglow name: nothing in it asks the
+# master palette, which only the art tool reads.
+NO_PALETTE_FOLDER = "game/"
 # The folders whose scripts are tests or their bases, and the class each one reaches.
 TEST_FOLDERS = ("tests/unit/", "tests/acceptance/")
 TEST_BASE_CLASS = "ColonyTest"
@@ -525,9 +481,8 @@ def rule_problems(root: Path = ROOT) -> list[str]:
     TEST_BASE_CLASS, itself or through its bases. Under DRAWERS_FOLDER only LANDING_BOOK
     declares one of LANDING_FUNCTIONS, and each of DRAWER_HELPERS is declared only in the script
     it names. Under MONSTER_SCRIPTS only MONSTER_BASE declares one of
-    MONSTER_HELPERS. No script of UI_SHARED, UI_FRAME or UI_WINDOWS, nor any under
-    UI_FRAME_FOLDER or UI_WINDOWS_FOLDER, asks the master palette (`Palette.`). Comments are
-    not read.
+    MONSTER_HELPERS. No script under NO_PALETTE_FOLDER asks the master palette (`Palette.`).
+    Comments are not read.
     """
     palette = re.compile(r"\bPalette\.")
     echo = re.compile(r"\.echo\b|\bis_echo\(")
@@ -555,19 +510,12 @@ def rule_problems(root: Path = ROOT) -> list[str]:
                         f"{script}:{number}: reads a key event's echo; ask"
                         " KeyBook.pressed(event, key) or KeyBook.fresh_key(event)"
                     )
-        framed = script in UI_FRAME or script.startswith(UI_FRAME_FOLDER)
-        windowed = script in UI_WINDOWS or script.startswith(UI_WINDOWS_FOLDER)
-        if script in UI_SHARED or framed or windowed:
-            where = "a window"
-            if script in UI_SHARED:
-                where = "a shared piece of the UI"
-            elif framed:
-                where = "the frame of the screen"
+        if script.startswith(NO_PALETTE_FOLDER):
             for number, line in enumerate(code, 1):
                 if palette.search(line):
                     problems.append(
-                        f"{script}:{number}: asks the master palette in {where};"
-                        " ask UiColours.colour(name) for one of the UI's colours"
+                        f"{script}:{number}: asks the master palette; ask UiColours.colour(name)"
+                        " for a UI colour, a class's or an area's light, or Deepglow"
                     )
         if script.startswith(LABEL_CODE) and script != LABEL_SETTER:
             joined = "\n".join(code)

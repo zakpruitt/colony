@@ -195,7 +195,7 @@ func test_r3_the_card() -> void:
 	)
 	assert_eq(tip.card_stand.text, "Needs a point", "how it stands")
 	assert_eq(
-		tip.card_stand.get_theme_color(&"font_color"), UiColours.colour(&"orange"), "its colour"
+		tip.card_stand.get_theme_color(&"font_color"), UiColours.colour(&"gold"), "its colour"
 	)
 	var order: Array[Label] = [tip.card_title, tip.card_kind, tip.card_body, tip.card_stand]
 	for i: int in range(1, order.size()):
@@ -595,7 +595,7 @@ func test_r10_fits_both_rooms() -> void:
 		card.kind = "Action, every 45 s"
 		card.body = longest_body
 		card.stand = "Needs 12 more clay, from The Claypits"
-		card.stand_colour = &"orange"
+		card.stand_colour = &"gold"
 		tip.attach_card(corner, func() -> UiTip.Card: return card)
 		tip.point_at(corner.get_global_rect().get_center())
 		tip.advance(UiTip.DELAY + 0.05)
@@ -689,7 +689,7 @@ func _card(id: StringName, stand: String) -> UiTip.Card:
 	card.kind = "Passive"
 	card.body = Content.ability(id).description
 	card.stand = stand
-	card.stand_colour = &"orange"
+	card.stand_colour = &"gold"
 	return card
 
 
@@ -739,7 +739,7 @@ func _assert_uncut(label: Label, holder: Control, what: String) -> void:
 
 func _on_palette(image: Image) -> bool:
 	var colours: Dictionary[Color, bool] = {}
-	for colour: Color in Palette.all():
+	for colour: Color in master_palette().values():
 		colours[colour] = true
 	for y: int in image.get_height():
 		for x: int in image.get_width():

@@ -2,7 +2,7 @@ class_name GateTip
 extends Node2D
 ## What a closed gate says under the mouse: its name, its description, and who in the party
 ## opens it or what would. Drawn in the world over the gate, like the name over a hero at
-## work, in a small dark box kept inside the screen.
+## work, in a small box as the UI's tip is, kept inside the screen.
 ##
 ## [SideProps] makes it and tells it which gate, if any, the mouse is on.
 
@@ -14,6 +14,11 @@ const GAP: float = 3.0
 ## Pixels from one line's baseline to the next.
 const LINE: int = PixelText.SIZE + 1
 ## What a closed gate adds while the party is ordered past every gate.
+## The colours of the box, its border, its words and the quieter line about who opens it.
+const INSIDE: StringName = UiColours.MID
+const BORDER: StringName = UiColours.EDGE
+const WORDS: StringName = UiColours.BONE
+const WHO: StringName = UiColours.SOFT
 const PRESSING_ON: String = "The party is pressing on"
 
 ## The gate's name, its description and the line about who opens it; "" while hidden.
@@ -153,14 +158,12 @@ static func _wrap(words: String) -> PackedStringArray:
 
 
 func _draw() -> void:
-	draw_rect(_box, Palette.color(&"ink"))
-	draw_rect(_box.grow(-1.0), Palette.color(&"night"))
+	draw_rect(_box, UiColours.colour(BORDER))
+	draw_rect(_box.grow(-1.0), UiColours.colour(INSIDE))
 	var font: Font = PixelText.font()
 	for i: int in _lines.size():
 		var at: Vector2 = _box.position + Vector2(PAD, PAD + i * LINE + PixelText.SIZE - 2)
-		var colour: StringName = &"yellow" if i == 0 else &"white"
-		if i >= _who_from:
-			colour = &"silver"
+		var colour: StringName = WHO if i >= _who_from else WORDS
 		draw_string(
 			font,
 			at,
@@ -168,5 +171,5 @@ func _draw() -> void:
 			HORIZONTAL_ALIGNMENT_LEFT,
 			-1,
 			PixelText.SIZE,
-			Palette.color(colour)
+			UiColours.colour(colour)
 		)

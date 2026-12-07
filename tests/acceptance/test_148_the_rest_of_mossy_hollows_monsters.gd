@@ -86,7 +86,8 @@ func test_r1_the_sheets_are_the_approved_ones() -> void:
 		assert_eq(ours, approved, "%s: the sheet is the approved one, byte for byte" % id)
 		var sheet: PixelSheet = PixelSheet.load_sheet("%s/%s.png" % [MONSTERS, id])
 		assert_eq(sheet.palette, PixelSheet.DEEPGLOW, "%s: baked in the Deepglow palette" % id)
-	var golds: Array[Color] = [Palette.color(&"amber"), Palette.color(&"yellow")]
+	var master: Dictionary[StringName, Color] = master_palette()
+	var golds: Array[Color] = [master[&"amber"], master[&"yellow"]]
 	var king: Image = _canvas(&"slime_king")
 	var gold: int = 0
 	var lit: int = 0

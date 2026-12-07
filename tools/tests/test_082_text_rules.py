@@ -80,7 +80,7 @@ COLOURS_WRAPPED = (
     "\n"
     "func _show(label: Label, down: bool) -> void:\n"
     "\tlabel.add_theme_color_override(\n"
-    '\t\t&"font_color", Palette.color(&"red") if down else Palette.color(&"silver")\n'
+    '\t\t&"font_color", UiColours.colour(&"soft") if down else UiColours.colour(&"bone")\n'
     "\t)\n"
 )
 ONLY_COMMENTS = (
@@ -91,7 +91,7 @@ ONLY_COMMENTS = (
     "\n"
     "\n"
     "func _ready() -> void:\n"
-    '\t# label.add_theme_color_override("font_color", Palette.color(&"silver"))\n'
+    '\t# label.add_theme_color_override("font_color", UiColours.colour(&"bone"))\n'
     "\t# if key.echo:\n"
     "\tshown += 1\n"
 )

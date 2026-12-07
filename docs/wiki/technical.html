@@ -118,7 +118,7 @@ else in the fifth.</p>
   <tr><th>Step</th><th>Checks</th></tr>
   <tr><td><code>format</code></td><td>gdformat and gdlint on every script (gdlint caps a class at 20 public methods and a file at 1,000 lines).</td></tr>
   <tr><td><code>boundary</code></td><td>That <code>sim/</code> uses no nodes, engine clocks or global random.</td></tr>
-  <tr><td><code>harness</code></td><td>Rules about source text: no history in comments, <code>.uid</code> files committed, keys read only through <code>KeyBook</code>, label colours through <code>WindowText</code>, the UI's shared pieces asking <code>UiColours</code> and never the master palette, tests that write files clean up, no helper copied into a third test, the tighter caps in <code>CAPS</code>, and Conventional Commits since <code>origin/dev</code>.</td></tr>
+  <tr><td><code>harness</code></td><td>Rules about source text: no history in comments, <code>.uid</code> files committed, keys read only through <code>KeyBook</code>, label colours through <code>WindowText</code>, nothing under <code>game/</code> asking the master palette (a colour there is a <code>UiColours</code> or Deepglow name), tests that write files clean up, no helper copied into a third test, the tighter caps in <code>CAPS</code>, and Conventional Commits since <code>origin/dev</code>.</td></tr>
   <tr><td><code>art</code></td><td>The art lint (each sheet's colour list, outlines, sizes), that every baked sheet is up to date, the sound lint, and the tool tests that do not start Godot.</td></tr>
   <tr><td><code>compile</code></td><td>That every script loads with no warnings.</td></tr>
   <tr><td><code>tools</code></td><td>The tool tests that start Godot.</td></tr>

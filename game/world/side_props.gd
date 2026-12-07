@@ -62,6 +62,9 @@ var _worded: Vector2i = NONE
 var _words_stale: bool = false
 ## The motes of the draughty gates, drawn over the props; their clock and the step last drawn.
 var _draught: Node2D
+## The area whose light the draughts are drawn in, and that light.
+var _draught_of: StringName = &"-"
+var _draught_tone: Color
 var _time: float = 0.0
 var _mote_step: int = -1
 
@@ -404,9 +407,18 @@ func _show(shown: Sprite2D, part: StringName) -> bool:
 	return true
 
 
+## The colour of a crack's draught: the light of the area the party is in.
+func _draught_light() -> Color:
+	var place: StringName = _simulation.expedition.place
+	if place != _draught_of:
+		_draught_of = place
+		_draught_tone = Deepglow.of_area(place).colour
+	return _draught_tone
+
+
 ## A few pale motes drifting out of each closed crack, toward the room it is in.
 func _draw_draught() -> void:
-	var pale: Color = Palette.color(&"sand")
+	var pale: Color = _draught_light()
 	for key: Vector2i in _gates:
 		if not has_draught(key.x, key.y):
 			continue

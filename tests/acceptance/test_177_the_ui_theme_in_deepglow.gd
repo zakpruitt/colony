@@ -89,46 +89,17 @@ func test_r1_the_uis_colours_are_one_list() -> void:
 
 func test_r2_old_names_resolve_in_one_place() -> void:
 	var old: Dictionary[StringName, bool] = {}
-	for raw: String in FileAccess.get_file_as_string(Palette.PATH).split("\n", false):
-		var fields: PackedStringArray = raw.strip_edges().split(" ", false)
-		if fields.size() == 3 and fields[2] != "magenta":
-			old[StringName(fields[2])] = true
+	for named: StringName in master_palette():
+		if named != &"magenta":
+			old[named] = true
 	assert_gt(old.size(), 25, "the old palette's names are read")
 	var scripts: Dictionary[String, String] = {}
 	scripts_in("res://game", scripts)
 	assert_gt(scripts.size(), 100, "the game's scripts are read")
 	var quoted: RegEx = RegEx.create_from_string('&"([a-z_]+)"')
-	var passed: Dictionary[StringName, String] = {}
-	for path: String in scripts:
-		for found: RegExMatch in quoted.search_all(scripts[path]):
-			var named: StringName = StringName(found.get_string(1))
-			if old.has(named):
-				passed[named] = path
-	assert_gt(passed.size(), 15, "old names are passed under game/")
-	for named: StringName in passed:
-		var what: String = "%s (in %s)" % [named, passed[named]]
-		assert_true(UiColours.OLD.has(named), "%s is in OLD" % what)
-		var meant: StringName = UiColours.OLD.get(named, &"")
-		assert_true(UiColours.NAMES.has(meant), "%s means a UI colour, not '%s'" % [what, meant])
-		assert_eq(_c(named), _c(meant), "%s resolves to it" % what)
-	# What the spec fixes.
-	var fixed: Dictionary[StringName, StringName] = {
-		&"silver": &"bone",
-		&"slate": &"faint",
-		&"steel": &"soft",
-		&"night": &"fill",
-		&"ink": &"fill",
-		&"dusk": &"mid",
-		&"yellow": &"gold",
-		&"sand": &"gold",
-		&"white": &"white",
-	}
-	for named: StringName in fixed:
-		var meant: StringName = UiColours.OLD.get(named, &"")
-		assert_eq(meant, fixed[named], "%s" % named)
-	for named: StringName in [&"green", &"red", &"orange", &"cyan"]:
-		var meant: StringName = UiColours.OLD.get(named, &"")
-		assert_true([&"bone", &"soft", &"gold"].has(meant), "%s: a state" % named)
+	# No old name resolves any more (spec 180): the table that held them is gone.
+	var colours: Script = UiColours
+	assert_false(colours.get_script_constant_map().has("OLD"), "UiColours.OLD is gone")
 	# No shared piece passes an old name, nor asks the old palette.
 	for path: String in SHARED:
 		assert_true(scripts.has(path), "%s is read" % path)

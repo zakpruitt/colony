@@ -283,9 +283,11 @@ func _hit(event: SimEvent) -> void:
 		away = signf(feet.x - attacker.position.x)
 	var crit: bool = event.flag
 	var on_monster: bool = event.target_id >= Expedition.FIRST_MONSTER_ID
-	var color_name: StringName = &"white" if on_monster else &"red"
+	var color_name: StringName = (
+		UiColours.WHITE if on_monster else hit_colours.name_of(event.target_id)
+	)
 	if crit:
-		color_name = &"amber"
+		color_name = UiColours.GOLD
 	color_name = ability_effects.number_color(event, color_name)  # a status's own
 	var words: String = str(event.amount) + ("!" if crit else "")
 	_number(event.target_id, words, color_name, CRIT_SCALE if crit else NUMBER_SCALE, &"damage")
@@ -323,7 +325,7 @@ func _healed(event: SimEvent) -> void:
 	var target: CharacterSprite = _world.character(event.target_id)
 	if target == null:
 		return
-	var color_name: StringName = ability_effects.number_color(event, &"green")
+	var color_name: StringName = ability_effects.number_color(event, UiColours.BONE)
 	_number(event.target_id, "+%d" % event.amount, color_name, NUMBER_SCALE, &"heal")
 	var height: float = _height(target)
 	var lift: float = SpriteBounds.hover(target)
@@ -394,7 +396,7 @@ func _burst(dying: CharacterSprite, body: HitColours.Body) -> void:
 	var puff: FxParticle = new_particle(&"puff")
 	if puff != null:
 		puff.shape = FxParticle.Shape.PUFF
-		puff.color = area.dim if area != null else hit_colours.silver
+		puff.color = area.dim if area != null else hit_colours.smoke
 		puff.size = PUFF_SIZE
 		puff.life = PUFF_LIFE
 		puff.velocity = Vector2(0, -12)
@@ -573,7 +575,7 @@ func _number(
 	)
 	var number: FxText = new_text(kind)
 	number.text = words
-	number.color = Palette.color(color_name)
+	number.color = UiColours.colour(color_name)
 	number.scale_factor = factor
 	# A crit is drawn over every other number.
 	number.z_index = 1 if factor > NUMBER_SCALE else 0
@@ -676,7 +678,7 @@ func _mote_target(hero_id: int) -> Vector2:
 
 
 func _mote_arrived(at: Vector2) -> void:
-	_flash(at, Palette.color(&"cyan"), 5)
+	_flash(at, UiColours.colour(UiColours.BONE), 5)
 
 
 ## Where coins fly to now, in world pixels.
@@ -689,7 +691,7 @@ func _chest(hero_id: int) -> Vector2:
 	return _world.feet_position(hero_id) + Vector2(0, -14)
 
 
-## The distinct opaque colours of a sheet, without [code]ink[/code] unless it has nothing else.
+## The distinct opaque colours of a sheet.
 static func sheet_colors(sheet: Texture2D) -> PackedColorArray:
 	var image: Image = sheet.get_image()
 	if image == null or image.is_empty():
@@ -699,24 +701,17 @@ static func sheet_colors(sheet: Texture2D) -> PackedColorArray:
 		return colors
 	if image.is_compressed():
 		image.decompress()
-	var ink: Color = Palette.color(&"ink")
 	var seen: Dictionary[String, bool] = {}
-	var inked: bool = false
 	for y: int in image.get_height():
 		for x: int in image.get_width():
 			var pixel: Color = image.get_pixel(x, y)
 			if pixel.a < 0.5:
 				continue
 			pixel.a = 1.0
-			if pixel.to_html(false) == ink.to_html(false):
-				inked = true
-				continue
 			var key: String = pixel.to_html(false)
 			if not seen.has(key):
 				seen[key] = true
 				colors.append(pixel)
-	if colors.is_empty() and inked:
-		colors.append(ink)
 	return colors
 
 
