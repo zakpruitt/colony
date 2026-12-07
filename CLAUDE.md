@@ -107,6 +107,9 @@ incomplete, stop and report the question.
   known half (`test_063`), or CI fails in a shard where an earlier test left it dim.
   A window content's `advance` runs every frame, open or not (`UiRoot`): one that rebuilds rows
   returns unless it is seen, and its test opens the window first.
+  A node that records what its `_draw` painted records nothing while hidden: a test shows it and
+  awaits two frames before reading. A `static var` comes before a script's instance variables
+  (gdlint's `class-definitions-order`).
 - **The game's window is `WindowSettings`' business** (spec 067): a played game opens maximized and
   remembers its window in `user://colony.window`; tests, `shot` and headless runs get none
   (`Main.window_settings` is null). To run the real game windowed without it, pass `-- --window-default`;
