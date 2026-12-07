@@ -105,7 +105,7 @@ test now lets a first fight pass before it counts.
    `specs/177-the-ui-theme-in-deepglow/mock/ui-mock.html`. Three specs: 177 the colours, theme and
    shared pieces (#178, landed); 178 the frame of the screen (#179, landed); 179 the windows (#180, landed). Until
    179 lands the tally's class bars are grey or gold: old colour names pass through a table.
-2. **Removal.** Spec 180 (in progress): the world's numbers, banners and quest callouts take Deepglow colours and the old palette leaves the game's code. The palette file stays for the pictures and icons still drawn in it; redrawing those is not yet specified.
+2. **Removal.** Spec 180 (#181, landed): the world's numbers, banners and quest callouts take Deepglow colours and the old palette leaves the game's code. The palette file stays for the pictures and icons still drawn in it; redrawing those is not yet specified.
 3. **Clean-up and the wiki**, as Zak asked for after the UI pass.
 4. **Small fight leftovers** that need Zak: impact particles and crit sparks; the Ranger's beast and
    the Rogue's body not being moved by abilities; a taller rubble (34x20 reads as a low heap); the
