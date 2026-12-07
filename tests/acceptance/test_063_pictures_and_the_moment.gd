@@ -33,7 +33,7 @@ func test_r1_its_own_picture() -> void:
 		var key: String = Marshalls.raw_to_base64(image.get_data())
 		assert_false(seen.has(key), "%s is not the same picture as %s" % [id, seen.get(key, &"")])
 		seen[key] = id
-		assert_true(_on_palette(image), "%s: in the master palette" % id)
+		assert_true(_on_palette(image), "%s: in the Deepglow colours" % id)
 		assert_gt(_opaque(image), 40, "%s: a picture, not a speck" % id)
 	# Abilities of one class can be told apart at a glance.
 	for class_id: StringName in Content.hero_class_ids():
@@ -734,8 +734,8 @@ func _assert_uncut(label: Label, holder: Control, what: String) -> void:
 
 func _on_palette(image: Image) -> bool:
 	var colours: Dictionary[Color, bool] = {}
-	for colour: Color in master_palette().values():
-		colours[colour] = true
+	for line: String in FileAccess.get_file_as_string(Deepglow.PATH).split("\n", false):
+		colours[Color.html(line.get_slice(" ", 0))] = true
 	for y: int in image.get_height():
 		for x: int in image.get_width():
 			var pixel: Color = image.get_pixel(x, y)

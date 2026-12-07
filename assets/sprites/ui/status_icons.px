@@ -1,144 +1,148 @@
-# Status marks (spec 056): one small mark per status, drawn over a fighter in the world and
-# three to a hero frame on the HUD. Each is a 7x7 shape with its own ink edge, bright on dark.
+# Status marks: one small mark per status, drawn over a fighter in the world and three to a
+# hero frame. Each is a 7x7 shape with no outline, in the colour its status has in the world
+# (burning ember, bleeding the rogue's, chilled the mage's) or in bone where the world gives it
+# none; the fourteen differ in shape, as several share a colour. Stunned is a star (three circle
+# the head), taunting a "!", shielded a shield, burning a flame, bleeding a drop, mending a
+# cross, hasted an arrow up, slowed an arrow down, mighty a sword, weakened a broken one, marked
+# a target, nimble the lines of a quick step, untouchable a ghost, chilled a snowflake.
 category = ui
 size = 7x7
+palette = deepglow
+colour o = bone
+colour m = soft
+colour W = white
+colour r = ember
+colour R = ember_hot
+colour d = ember_dim
+colour b = rogue
+colour B = rogue_hot
+colour c = rogue_dim
+colour i = mage
+colour I = mage_hot
+colour j = mage_dim
 
-# Stunned: a yellow star (three circle the head).
 [stunned]
-...p...
-..pbp..
-ppbbbpp
-pbbjbbp
-ppbbbpp
-.pbpbp.
-.pp.pp.
+...o...
+...o...
+ooooooo
+.ooWoo.
+..ooo..
+.oo.oo.
+.o...o.
 
-# Taunting: a red "!" over it.
 [taunting]
-..ppp..
-..p8p..
-..p8p..
-..p8p..
-..ppp..
-..p8p..
-..ppp..
+..ooo..
+..ooo..
+..ooo..
+..ooo..
+...m...
+..ooo..
+..ooo..
 
-# Shielded: a cyan shield (in the world, an outline round the fighter).
 [shielded]
-ppppppp
-pjiiiip
-piiiihp
-piiiihp
-.piihp.
-..php..
-...p...
+ooooooo
+ooooomm
+ooooomm
+ooooomm
+.ooomm.
+..omm..
+...m...
 
-# Burning: an orange flame.
 [burning]
-...p...
-..p9p..
-.p99p..
-.p9b9p.
-p9bbb9p
-p9bjb9p
-.ppppp.
+...r...
+..rr...
+..rRr..
+.rRRr.r
+rrRWRrr
+rrRRRrd
+.drrrd.
 
-# Bleeding: a red drop.
 [bleeding]
-...p...
-..p8p..
-.p8j8p.
-p8j888p
-p88887p
-.p877p.
-..ppp..
+...b...
+...b...
+..bbb..
+.bBbbb.
+bBbbbbc
+bbbbbcc
+.bbccc.
 
-# Mending: a green cross.
 [mending]
-..ppp..
-..pcp..
-pppcppp
-pcccccp
-pppcppp
-..pcp..
-..ppp..
+..ooo..
+..ooo..
+ooooooo
+oooWooo
+ooooomm
+..oom..
+..omm..
 
-# Hasted: a yellow arrow up.
 [hasted]
-...p...
-..pbp..
-.pbbbp.
-pbbbbbp
-ppbbbpp
-..pbp..
-..ppp..
+...o...
+..ooo..
+.ooooo.
+ooooooo
+..ooo..
+..ooo..
+..omm..
 
-# Slowed: an orchid arrow down.
 [slowed]
-..ppp..
-..psp..
-ppssspp
-psssssp
-.psssp.
-..psp..
-...p...
+..ooo..
+..ooo..
+..ooo..
+ooooooo
+.ooooo.
+..omm..
+...m...
 
-# Mighty: a bright sword, white blade and yellow guard.
 [mighty]
-...p...
-..pjp..
-..pjp..
-..pjp..
-ppbbbpp
-..pap..
-..ppp..
+...o...
+...o...
+...o...
+...o...
+.ooooo.
+...m...
+...m...
 
-# Weakened: a broken sword, dull steel.
 [weakened]
-..p....
-.plp...
-..p....
-..plp..
-ppmmmpp
-..pmp..
-..ppp..
+..o....
+...o...
+.......
+...o...
+.mmmmm.
+...m...
+...m...
 
-# Marked: a red target with a white heart.
 [marked]
-..ppp..
-.p888p.
-p8ppp8p
-p8pjp8p
-p8ppp8p
-.p888p.
-..ppp..
+.ooooo.
+oo...oo
+o..o..o
+o.oWo.o
+o..o..o
+oo...om
+.oooom.
 
-# Nimble: silver lines of a quick step.
 [nimble]
-ppppp..
-pkkkkp.
-ppppppp
-.pkkkkp
-ppppppp
-pkkkkp.
-ppppp..
+oooo...
+.......
+..ooooo
+.......
+oooo...
+.......
+..oooom
 
-# Untouchable: a pale ghost.
 [untouchable]
-..ppp..
-.pjjjp.
-pjpjpjp
-pjjjjjp
-pjjjjjp
-pjpjpjp
-pp.p.pp
+..ooo..
+.ooooo.
+o.o.ooo
+ooooooo
+ooooooo
+ooooomm
+o.o.o.m
 
-# Chilled: a cyan snowflake.
 [chilled]
-.p.p.p.
-pipipip
-.piiip.
-ppijipp
-.piiip.
-pipipip
-.p.p.p.
+i..i..i
+.i.i.i.
+..iIi..
+iiIWIii
+..iIi..
+.i.i.i.
+i..i..j
