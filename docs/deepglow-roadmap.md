@@ -100,13 +100,14 @@ test now lets a first fight pass before it counts.
 
 ## What is left, in order
 
-1. **The UI in Deepglow** (Zak, 2026-12-06: a first pass by the lead, to iterate on together). The
-   mock-up is the world sheet's "The screen" and "The pieces", copied to
-   `specs/177-the-ui-theme-in-deepglow/mock/ui-mock.html`. Three specs: 177 the colours, theme and
-   shared pieces (#178, landed); 178 the frame of the screen (#179, landed); 179 the windows (#180, landed). Until
-   179 lands the tally's class bars are grey or gold: old colour names pass through a table.
-2. **Removal.** Spec 180 (#181, landed): the world's numbers, banners and quest callouts take Deepglow colours and the old palette leaves the game's code. The palette file stays for the pictures and icons still drawn in it; redrawing those is not yet specified.
-3. **Clean-up and the wiki**, as Zak asked for after the UI pass.
+1. **Clean-up and the docs**, as Zak asked for after the UI pass: spec 181 (dead code, one copy of
+   each helper) and spec 182 (the style bible and the wiki made true), both in progress.
+2. **Iterate on the UI with Zak.** The first pass is on `dev`: 177 the colours, theme and shared
+   pieces (#178), 178 the frame of the screen (#179), 179 the windows (#180), 180 the world's words
+   and the old palette out of the code (#181). The mock-up is
+   `specs/177-the-ui-theme-in-deepglow/mock/ui-mock.html`.
+3. **The pictures and icons** (camp upgrades, resources, button icons) are still drawn in the
+   master palette, which stays in `assets/style/` for them. Redrawing them is not yet specified.
 4. **Small fight leftovers** that need Zak: impact particles and crit sparks; the Ranger's beast and
    the Rogue's body not being moved by abilities; a taller rubble (34x20 reads as a low heap); the
    stun's stars, still yellow with a dark outline.
@@ -116,6 +117,8 @@ test now lets a first fight pass before it counts.
 
 Look for these when you play. Each can be changed with a small spec.
 
+- **The UI pass (177 to 179):** a first pass for Zak to iterate on. Things to look at: the column of `!` ticks on the stage list at level 1; the price on a Buy button in one colour (gold when you can pay, grey when not) with a dashed line under what is short; a tooltip's kind on its own line under the name; the dim step of a blinking mark; the camp's upgrade pictures and the button icons, still the old art; two `LEVEL UP` texts overlapping when two heroes level together.
+- **The world's words (180):** a hit on a monster is white, a critical hit gold, a hit on a hero its class colour, a heal's `+N` pale white, `WIPED` pale white, gains and `GUARDIAN SLAIN` gold, a guardian's line its area's light, an ability's name its hero's class colour, a miss grey. A heal differs from a hit only by its plus; the Rogue's colour is red, so a hit on the Rogue still reads as red for harm; a bolt is its caster's colour, heal or not.
 - **Statuses (169):** burning `ember`, bleeding the Rogue's red, chilled the Mage's pale blue, mending
   the Ranger's green. The shield's dome now moves with its wearer.
 - **Quest props (164):** the wood tints are gone; the rune stone keeps a quest stone's 24x24 with four

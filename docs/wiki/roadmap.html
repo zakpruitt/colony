@@ -94,13 +94,16 @@
 <ol>
   <li><strong>The camp and loot.</strong> A rest shows the mock-up's tent and pennant; a kill pays out in the monster's own light; coins and resources fly to the purse.</li>
   <li><strong>Small fight leftovers.</strong> Impact particles and crit sparks; the Ranger's beast and the Rogue's body not being moved by abilities.</li>
-  <li><strong>The UI in Deepglow.</strong> A first pass, for Zak to iterate on, from the world sheet's mock-up of the screen and its pieces. Three specs: 177 the colours, theme and shared pieces (landed); 178 the frame of the screen (landed); 179 the windows (built).</li>
-  <li><strong>Removal.</strong> Spec 180 (landed): the world's numbers, banners and quest callouts take Deepglow colours and the old palette leaves the game's code. The palette file stays for the pictures and icons still drawn in it; redrawing those is not yet specified.</li>
+  <li><strong>Clean-up and the docs.</strong> Spec 181 (dead code, one copy of each helper) and spec 182 (the style bible and the wiki made true), both being built.</li>
+  <li><strong>Iterate on the UI with Zak.</strong> The first pass is on <code>dev</code>: 177 the colours, theme and shared pieces, 178 the frame of the screen, 179 the windows, 180 the world's words and the old palette out of the code.</li>
+  <li><strong>The pictures and icons</strong> (camp upgrades, resources, button icons) are still the old art. Redrawing them is not yet specified.</li>
   <li><strong>Zak playtests <code>dev</code>, then promotes it to <code>main</code>.</strong></li>
 </ol>
 <h2 id="decisions-the-lead-made-that-zak-has-not-confirmed">Decisions the lead made that Zak has not confirmed</h2>
 <p>Look for these when you play. Each can be changed with a small spec.</p>
 <ul>
+  <li><strong>The UI pass (177 to 179):</strong> a first pass for Zak to iterate on. Things to look at: the column of <code>!</code> ticks on the stage list at level 1; the price on a Buy button in one colour (gold when you can pay, grey when not) with a dashed line under what is short; a tooltip's kind on its own line under the name; the dim step of a blinking mark; the camp's upgrade pictures and the button icons, still the old art; two <code>LEVEL UP</code> texts overlapping when two heroes level together.</li>
+  <li><strong>The world's words (180):</strong> a hit on a monster is white, a critical hit gold, a hit on a hero its class colour, a heal's <code>+N</code> pale white, <code>WIPED</code> pale white, gains and <code>GUARDIAN SLAIN</code> gold, a guardian's line its area's light, an ability's name its hero's class colour, a miss grey. A heal differs from a hit only by its plus; the Rogue's colour is red, so a hit on the Rogue still reads as red for harm; a bolt is its caster's colour, heal or not.</li>
   <li><strong>Abilities:</strong> 5 augments an ability, 23 nodes a class, full at 24. The beast, turret and drone are drawn, not fighters. Abilities do not move a hero's body (Sunburst does not lift the Cleric, Shadowstep does not move the Rogue, Eventide Rift does not squeeze its target).</li>
   <li><strong>Monsters:</strong> no gold or ember on any monster, guardians included; the Slime King's crown keeps its shape in the area's light. The deep horror's tentacles close in on an attack; the Deep Maw's jaw numbers differ from the notes. Every monster eases into a wind-up that interrupts its last attack. The clay hound never trots home in a long fight.</li>
   <li><strong>Fights:</strong> death rings on monsters; no death pop; a faint hit flash on dark pixels (8%); wind-up glow in the class's or area's hot colour.</li>
