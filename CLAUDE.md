@@ -73,7 +73,9 @@ incomplete, stop and report the question.
   `.echo` read under `game/` outside `key_book.gd`), and a sentence that names a key asks
   `KeyBook.label(action)` for its letter.
 - **gdlint caps a class at 20 public methods (statics apart) and a file at 1000 lines.** `Expedition` and
-  `Hero` are at the method cap: a read-only helper goes in its own small class (as `ClimbProgress` does under
+  `Hero` are one under the method cap, and `Simulation`, `StageList`, `QuestProps`, `CharacterSprite`,
+  `HeroFrameView`, `ClassDrawer` and several class drawers are at or one under it (the `harness` step
+  lists what is near a cap): a read-only helper goes in its own small class (as `ClimbProgress` does under
   `sim/expedition/`). `expedition.gd` is held to 900 lines by the `harness` step: a spec that adds to it must
   first move a read-only part out of it. A private member that only the moved code still writes or reads
   (`_climb_from_y`, once `StageCrossing` set it) is "declared but never used in the class", a warning, so
