@@ -6,7 +6,7 @@ extends Node2D
 ## Only the levels near the focus exist as nodes (see [method set_focus]). Each built level is a
 ## Node2D holding four TileMapLayers, in world tile coordinates: Ground (earth or back wall),
 ## Edges (floor tops, ceilings, wall faces, and shade on the back wall), Corners (inner corners)
-## and Ladder. The art is in [LabyrinthTiles].
+## and Ladder (shown in the area's colours, by [AmbienceSwap]). The art is in [LabyrinthTiles].
 ##
 ## Zoned (as the game's world is), each stage is shown as its own place instead: only the
 ## focus stage is built, with earth all round it, no shafts and no ladders, and a doorway in the
@@ -286,6 +286,8 @@ func _build_level(depth: int) -> Node2D:
 	for layer_name: String in _LAYERS:
 		layers[layer_name] = _new_layer(layer_name)
 		level.add_child(layers[layer_name])
+	# The ladder's sheet is drawn in one area's names; the earth's is in its own.
+	layers["Ladder"].material = AmbienceSwap.material(AmbienceSwap.area_of(band_of(depth)))
 	add_child(level)
 
 	var top: int = (depth - 1) * _rows()

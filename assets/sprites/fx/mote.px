@@ -1,11 +1,15 @@
-# A mote of XP, flying from a fallen monster to a hero.
+# A mote of XP, flying from a fallen monster to a hero: bone, as experience is in the
+# frames, with a white core.
 category = fx
 size = 5x5
 pivot = 2,2
+palette = deepglow
+colour b = bone
+colour w = white
 
 [mote]
-..h..
-.hih.
-hijih
-.hih.
-..h..
+..b..
+.bwb.
+bwwwb
+.bwb.
+..b..
