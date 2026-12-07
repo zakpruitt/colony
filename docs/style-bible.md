@@ -417,7 +417,8 @@ category `tile` (16x16, not outlined). Each sheet holds many parts; the view pic
 - **The ladder** (`ladder.px`, a Deepglow sheet) stands in each shaft between a stage's floors and up to a
   side path. It is two tiles wide, as shafts are: `left` and `right`, with `top_left` and `top_right`
   standing on the floor above the shaft. It is dark and caught by the light on the top left: a rail
-  is `fill` then `mid` across and a rung `fill` over `mid`, with one pixel of `mossy_hollow_light_dim`
+  is `fill` then `mossy_hollow_2` across and a rung `fill` over `mossy_hollow_2` (a cave step, so the
+  shadow side takes the area's hue too; `mid` read navy on the Claypits' wall), with one pixel of `mossy_hollow_light_dim`
   along the left of each rail and the top of each rung, and one of `mossy_hollow_light` on a rail's top. It is drawn in Mossy Hollow's
   names and shown in each area's own: the view's Ladder layer wears `AmbienceSwap.material` of the
   stage's area, as the caves' things do.

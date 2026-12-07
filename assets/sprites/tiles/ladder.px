@@ -1,12 +1,12 @@
 # The shaft ladder, two tiles wide: a rail at each side, rungs across. top_ parts stand
-# on the floor above the shaft. Dark: fill with mid on the side away from the light, and one
+# on the floor above the shaft. Dark: fill with a dark cave step on the side away from the light, and one
 # pixel of the area's dim light along the left of each rail and the top of each rung. Drawn
 # in Mossy Hollow's names, shown in each area's own.
 category = tile
 size = 16x16
 palette = deepglow
 colour # = fill
-colour + = mid
+colour + = mossy_hollow_2
 colour o = mossy_hollow_light
 colour m = mossy_hollow_light_dim
 
