@@ -278,5 +278,7 @@ trees, which those classes cannot delete while they are borrowed.
 | 178 | [The frame of the screen in Deepglow](178-the-frame-of-the-screen-in-deepglow/spec.md) (hero frames in their class's colour, gold for gain, states said in words and blinking, not colour): landed ([#179](https://github.com/zakpruitt/colony/pull/179)) | 062, 063, 177 |
 | 179 | [The windows in Deepglow](179-the-windows-in-deepglow/spec.md) (talent nodes, tooltips, the camp, the map, the tally and the rest in the UI's colours): landed ([#180](https://github.com/zakpruitt/colony/pull/180)) | 059, 060, 061, 177 |
 | 180 | [The old palette leaves the game](180-the-old-palette-leaves-the-game/spec.md) (the world's numbers, banners and callouts in Deepglow colours; `Palette` and the old names deleted): landed ([#181](https://github.com/zakpruitt/colony/pull/181)) |
+| 181 | [Clean-up after the UI round](181-clean-up-after-the-ui-round/spec.md) (dead code, one copy of each helper; nothing the game does changes): in progress |
+| 182 | [The style bible and the wiki made true](182-the-style-bible-and-wiki-made-true/spec.md) (docs only: Deepglow first, dead rules deleted, the wiki's colours and numbers checked): in progress |
 | then | Each other class's four abilities in its drawer, a class a lane (one starter class at a time: they share `test_139`); what a hit leaves on its target; the beast, turret and drone: to write | 143 |
 | last | The old spell kinds, the three old class files and the plain later look go; help, wiki, showcase: to write | all eight |
