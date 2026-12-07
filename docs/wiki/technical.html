@@ -114,6 +114,11 @@ hit too, the lesson goes back into the harness as its own commit.</p>
 <p><code>python tools/dev.py check</code> runs everything CI runs, in steps, and ends with <code>check: PASS</code>
 or names the step that failed. CI runs it as five jobs side by side: the tests in four parts, everything
 else in the fifth.</p>
+<p>The tests are most of the wait, so they run as several Godot processes at once, each with its own share
+of the test scripts: one process for every two cores, no more than the free memory holds, eight at most
+(<code>python tools/dev.py test --jobs=N</code> to say how many; <code>--jobs=1</code> is one process, one
+script after another). <code>python tools/dev.py test --times</code> lists the slowest 30 scripts and tests
+after the run. Nearly all of the time is the game itself being played a frame at a time, not waiting.</p>
 <div class="table-wrap"><table>
   <tr><th>Step</th><th>Checks</th></tr>
   <tr><td><code>format</code></td><td>gdformat and gdlint on every script (gdlint caps a class at 20 public methods and a file at 1,000 lines).</td></tr>
@@ -202,7 +207,9 @@ window by itself. New <em>kinds</em> of thing need code, and the code that holds
   <li><strong>The late game is hot.</strong> A fight at depth sends dozens of events a frame; anything per
   event or per frame must avoid measuring text, searching the tree or reading pixels (<code>CLAUDE.md</code>,
   "Code that runs per event").</li>
-  <li><strong>The check is long:</strong> fifteen to twenty minutes on one machine, five in CI.</li>
+  <li><strong>The check is long:</strong> the tests alone are twenty to thirty minutes in one process, and
+  about three in the eight a twenty-core machine runs them in; one test (<code>test_175</code>'s drawers) is
+  over two minutes by itself, so no number of processes brings a run under that.</li>
 </ul>
 
 <aside class="built-by"><h2 class="small" id="built-by">Built by these specs</h2>

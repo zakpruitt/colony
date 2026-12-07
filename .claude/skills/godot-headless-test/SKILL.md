@@ -5,8 +5,9 @@ description: Write, fix or read Colony's GUT tests (tests/unit, tests/acceptance
 
 # Headless tests in Colony
 
-Tests are GUT 9 scripts: functions named `test_*`, in files named `test_*.gd` under `tests/`. The whole suite
-runs in one Godot boot.
+Tests are GUT 9 scripts: functions named `test_*`, in files named `test_*.gd` under `tests/`. The suite
+runs as several Godot processes at once, each with its own part of the scripts, so which scripts share a
+process (and its statics) depends on the machine: a test must pass whatever ran before it.
 
 ## Start from `ColonyTest`
 
@@ -70,17 +71,50 @@ A spec whose tests share more than that gets a base of its own, named `*_test_ba
 its tests need, and holds only that spec's own helpers.
 
 ```
-python tools/dev.py test                  # all tests
+python tools/dev.py test                  # all tests, split over several Godot processes at once
 python tools/dev.py test --only=test_003  # scripts whose name contains this
-python tools/dev.py test --shard=2/4      # the second of four parts, as one CI job runs it
+python tools/dev.py test --shard=2/4      # the second of four parts, in one process
+python tools/dev.py test --jobs=1         # all tests in one process, one script after another
+python tools/dev.py test --times          # then the slowest 30 scripts and tests, with seconds
 python tools/dev.py check --only=compile,tests
 ```
 
-`test` imports the project before it runs, so a new `class_name` is seen without `dev.py import`. CI runs
-the suite as four shards side by side (`--shard=I/4`), split by the script times in
-`tools/test_times.json`: if a shard's job is much slower than the others, measure the slow scripts and
-update that file. Tool tests (Python, `tools/tests/`) that start Godot go in `tools/tests/godot/`, which
-the `tools` step runs; the `art` step runs the rest and must start no Godot.
+`test` imports the project before it runs, so a new `class_name` is seen without `dev.py import`. It
+splits the scripts into parts of about the same time (by `tools/test_times.json`) and runs each part in
+a Godot of its own, all at once: `--jobs=N` says how many, and left out it is one for every two cores,
+no more than the free memory holds at a gigabyte each, eight at most. `check` runs its tests the same
+way. A failure is printed under its process (`[process 3/8 (alone: test --shard=3/8)]`), and that
+shard is the same scripts in the same order: run it to see the failure again. CI runs the suite as four
+shards side by side, each in two processes (`--shard=I/4 --jobs=2`). When a job or a part is much
+slower than the others, run `test --times` and write the scripts' seconds into `tools/test_times.json`
+(a script it does not list counts as 4 seconds). Tool tests (Python, `tools/tests/`) that start Godot
+go in `tools/tests/godot/`, which the `tools` step runs; the `art` step runs the rest and must start
+no Godot.
+
+## What makes a test slow
+
+Measured over the whole suite (spec 186; `test --times` measures it again). Under 2% of the time is
+waiting on a clock: the tests already step the thing they test. The time is work, and it is in three
+places.
+
+- **Frames played.** A frame of a whole `Main` played by hand (`MainFixture._frame`) is about 4.5 ms and
+  a frame of a `World` with a fight in it more than that, so frames are what a slow test is made of:
+  the slowest test in the suite plays 19,200 of them (over two minutes). Play the frames the requirement
+  needs: step the simulation alone to the moment (`step_until`, 15 ticks a millisecond), then build
+  the view and play only what is watched. Six frames a tick cost six times one: play them only when
+  the test is about what happens between ticks.
+- **Things built.** A `Main` is about 0.45 s to build (a second for the first in a process), a
+  `Simulation` 12 ms. A test that needs the sim alone builds no `Main`, one that needs a HUD takes
+  `HudFixture`, and a loop over classes or seeds builds its `Main` once outside the loop when the
+  cases cannot leak into each other.
+- **Long runs of the simulation.** Ten minutes of a fresh game are 0.4 s, and a late game several
+  times that. A test that plays to a milestone over many seeds pays for every seed: keep the seeds
+  the requirement names (`PATH_SEEDS`), not more.
+
+Do not wait on the wall clock (`create_timer`, `wait_seconds`): give the thing its seconds
+(`advance(delta)`, `UiBar.tick`). An awaited real frame costs 7 ms headless (a Godot that cannot draw
+sleeps 6.9 ms in each), so await the two frames a `_draw` needs, not a hundred. A test over 5 seconds
+should be able to say what its last second proves.
 
 ## A test must be able to fail
 

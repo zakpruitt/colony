@@ -54,6 +54,12 @@ incomplete, stop and report the question.
   every worktree on the machine), deleted with its backups in `after_each` and in `after_all` (a `Main` with a
   save store saves again when GUT frees it, which is after `after_each` has run). An override of either calls
   `super()`. The `harness` check step fails on a test that mentions `user://` with no `after_all` in its chain.
+- **The suite runs as several Godot processes at once** (`test --jobs=N`; left out, a number from the
+  machine), so which scripts share a process and its statics differs from machine to machine. A test passes
+  whatever ran before it: one that stands on a static sets it first (`UiBar`'s clock; `CharacterSprite._created`,
+  which gives each sprite its phase, so a sway measured to a pixel changes with how many sprites earlier
+  tests made). A slow test is frames played and things built, not waiting: `test --times` lists the
+  slowest, and the `godot-headless-test` skill says what to do instead.
 - **Commit the `.uid` file** Godot creates next to every new script (the `harness` step checks).
 - **Godot runs headless and through `tools/dev.py`**, which sets timeouts. Never kill Godot processes by name:
   other lanes are running their own.
@@ -180,7 +186,7 @@ incomplete, stop and report the question.
 |---|---|
 | Everything CI runs | `python tools/dev.py check` |
 | Some steps | `python tools/dev.py check --only=compile,tests` or `--skip=tests` (steps: `format`, `boundary`, `harness`, `art`, `compile`, `tools`, `tests`, `data`, `boot`) |
-| Tests only | `python tools/dev.py test [--only=<part of a script name>] [--shard=I/N]` |
+| Tests only | `python tools/dev.py test [--only=<part of a script name>] [--shard=I/N] [--jobs=N] [--times]` (`--jobs`: how many Godot processes share the scripts; left out, a number from the cores and free memory, as in `check`. `--times`: the slowest 30 scripts and tests after the run) |
 | Format in place | `python tools/dev.py format` |
 | Rebuild the import cache (new worktree, new asset, new `class_name`) | `python tools/dev.py import` |
 | Play | `godot --path .` |
