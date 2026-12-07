@@ -97,8 +97,8 @@ USUAL_TEST_SECONDS = 4.0
 
 # The most Godot processes a test run starts unasked: a machine other lanes share has cores left.
 MAX_JOBS = 8
-# What one Godot running a part of the suite is reckoned to need, so a run never starts more of
-# them unasked than the free memory holds.
+# What one Godot running a part of the suite is reckoned to need, so a machine short of memory
+# starts few unasked. Eight of them hold about 6 GB between them by the end, the largest 1.6 GB.
 JOB_MEMORY_BYTES = 1024**3
 # How many rows each table of `test --times` shows.
 TIMES_SHOWN = 30
@@ -1027,10 +1027,11 @@ def run_tests(
 ) -> TestRun:
     """Run the GUT tests and return what passed; raise StepFailed if anything did not.
 
-    A [shard] is one Godot on that part. Otherwise the scripts ([only]: those whose name holds
-    it) are split into [jobs] parts, default_jobs() if None, and each part is run by a Godot of
-    its own, all at the same time. Each Godot's output is kept apart and only a failing one's is
-    reported, under its number. One job with no [only] is one Godot on the whole suite, which
+    The scripts ([only]: those whose name holds it; [shard]: those of that part) are split into
+    [jobs] parts, and each part is run by a Godot of its own, all at the same time. [jobs] None
+    is default_jobs(), but one for a [shard]: a shard is run the same on every machine unless
+    told otherwise. Each Godot's output is kept apart and only a failing one's is reported, under
+    its number. One job with neither [only] nor [shard] is one Godot on the whole suite, which
     GUT finds from its config.
     """
     every = test_scripts()
@@ -1051,6 +1052,11 @@ def run_tests(
             return TestRun(summary, [], 0.0)
         which = f", shard {index}/{count}: {len(scripts)} script{'' if len(scripts) == 1 else 's'}"
         parts = [scripts]
+        split = min(jobs or 1, len(scripts))
+        if split > 1:
+            parts = list(split_scripts(scripts, split))
+            names = [f"[shard {index}/{count}, process {i}/{split}] " for i in range(1, split + 1)]
+            which += f", in {split} processes"
     else:
         count = min(jobs or default_jobs(), len(matching))
         if count > 1:
@@ -1484,7 +1490,7 @@ def build_parser() -> argparse.ArgumentParser:
         type=parse_jobs,
         metavar="N",
         help="split the scripts over N Godot processes at once (left out: a number from the"
-        " machine's cores and free memory; a --shard is always one)",
+        " machine's cores and free memory, and one for a --shard)",
     )
     test.add_argument(
         "--times",

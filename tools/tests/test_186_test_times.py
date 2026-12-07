@@ -208,11 +208,25 @@ class Jobs(unittest.TestCase):
         self.assertEqual(len(fake.calls), 1)
         self.assertFalse(any(arg.startswith("-gtest=") for arg in fake.calls[0]))
 
-    def test_r1_a_shard_is_one_godot_whatever_the_jobs(self) -> None:
+    def test_r1_a_shard_is_one_godot_unless_jobs_are_asked_for(self) -> None:
+        shard = dev.shard_scripts(dev.test_scripts(), 2, 4)
         fake = FakeGodot()
-        run_tests(fake, shard=(2, 4), jobs=6)
-        self.assertEqual(len(fake.calls), 1)
-        self.assertEqual(FakeGodot.scripts(fake.calls[0]), dev.shard_scripts(dev.test_scripts(), 2, 4))
+        with mock.patch.object(dev, "default_jobs", lambda: 5):
+            run_tests(fake, shard=(2, 4))
+        self.assertEqual(len(fake.calls), 1, "the machine's default is not a shard's")
+        self.assertEqual(FakeGodot.scripts(fake.calls[0]), shard)
+
+        fake = FakeGodot()
+        run = run_tests(fake, shard=(2, 4), jobs=2)
+        self.assertEqual(len(fake.calls), 2)
+        seen = [script for call in fake.calls for script in FakeGodot.scripts(call)]
+        self.assertEqual(sorted(seen), shard, "the shard's scripts, each once")
+        self.assertIn("shard 2/4", run.summary)
+        self.assertIn("2 processes", run.summary)
+
+        with self.assertRaises(dev.StepFailed) as failed:
+            run_tests(FakeGodot(failing=shard[0]), shard=(2, 4), jobs=2)
+        self.assertIn("shard 2/4, process", str(failed.exception))
 
     def test_r1_the_default_comes_from_cores_and_free_memory(self) -> None:
         gb = 1024**3

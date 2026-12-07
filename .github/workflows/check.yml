@@ -93,4 +93,5 @@ jobs:
       - name: Tests
         run: |
           export GODOT="$HOME/godot/Godot_v${GODOT_VERSION}_linux.x86_64"
-          python tools/dev.py test --shard=${{ matrix.shard }}/4
+          # Two Godot processes share the shard: a runner has four cores.
+          python tools/dev.py test --shard=${{ matrix.shard }}/4 --jobs=2
