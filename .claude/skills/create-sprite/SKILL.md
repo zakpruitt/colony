@@ -111,6 +111,9 @@ counted from the top-left of the part's canvas, starting at 0.
 
 ## 3. Look at it
 
+After a bake, run `python tools/dev.py import` before a `shot`: `shot` does not reimport a rebaked
+PNG and shows the sheet as it was.
+
 ```
 python tools/dev.py shot --scene=res://game/art/gallery.tscn --name=gallery
 ```
