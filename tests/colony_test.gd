@@ -564,6 +564,18 @@ static func to_blink_dim() -> void:
 	to_bar_step(FramePiece.DIM_FROM)
 
 
+## Calls [param make] as if no sprite had been made in this process yet, and returns what it
+## returns: a sprite made in it has the first sprite's phase and seed whatever ran before (a
+## [CharacterSprite] takes both from how many were made before it). The count then goes on from
+## where it was, past the [param made] sprites [param make] made that stay.
+static func as_first_sprite(make: Callable, made: int = 1) -> Variant:
+	var made_so_far: int = CharacterSprite._created
+	CharacterSprite._created = 0
+	var result: Variant = make.call()
+	CharacterSprite._created = made_so_far + made
+	return result
+
+
 ## A file of this process's own under user:// (every worktree on the machine shares user://),
 ## named for the test script and [param tag]. It is deleted, with its backup and temporary files,
 ## after each test and after the last one.

@@ -60,10 +60,8 @@ func _idle_hero(class_id: StringName) -> CharacterSprite:
 	add_child_autofree(holder)
 	# Made as the first sprite of the process, whatever ran before: its phase and its extras' seed
 	# are the same in every order the tests run in.
-	var made_so_far: int = CharacterSprite._created
-	CharacterSprite._created = 0
-	var sprite: CharacterSprite = CharacterSprite.for_hero(class_id)
-	CharacterSprite._created = made_so_far + 1
+	var make: Callable = func() -> CharacterSprite: return CharacterSprite.for_hero(class_id)
+	var sprite: CharacterSprite = as_first_sprite(make) as CharacterSprite
 	sprite.set_process(false)
 	holder.add_child(sprite)
 	sprite.position = SPOT
@@ -527,11 +525,10 @@ func test_r6_out_of_the_way() -> void:
 		var reach: float = on_dev[1]
 		var picture_sum: String = on_dev[2]
 		assert_eq(SpriteBounds.box_of(sprite), box, "%s: its box as on dev" % id)
-		var made_so_far: int = CharacterSprite._created
-		CharacterSprite._created = 0
 		SpriteBounds._reaches.erase(SpriteBounds._sheet_path(sprite))
-		assert_almost_eq(SpriteBounds.reach(sprite), reach, 0.001, "%s: its reach" % id)
-		CharacterSprite._created = made_so_far
+		var measure: Callable = func() -> float: return SpriteBounds.reach(sprite)
+		var reach_now: float = as_first_sprite(measure, 0)
+		assert_almost_eq(reach_now, reach, 0.001, "%s: its reach" % id)
 		var picture: PackedByteArray = HeroPortrait.of(id).get_image().get_data()
 		assert_eq(picture.hex_encode().md5_text(), picture_sum, "%s: its picture" % id)
 
