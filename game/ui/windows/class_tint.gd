@@ -2,8 +2,8 @@ class_name ClassTint
 extends RefCounted
 ## The colour a hero's things take in a window (docs/style-bible.md, "The UI in Deepglow"): its
 ## class's, by its name in [UiColours], so a label, a bar and a border all ask the one list. A
-## class is known by the class it is drawn as ([method HeroClassDef.look]); one with no figure
-## has no colour of its own and is [code]bone[/code].
+## class is known by the class it is drawn as ([method HeroClassDef.look]); one the Deepglow list
+## gives no colour of its own is [code]bone[/code].
 
 ## Each look asked for and the name of its colour: a window asks for every label it colours.
 static var _found: Dictionary[StringName, StringName] = {}
@@ -22,11 +22,11 @@ static func of_class(class_id: StringName) -> StringName:
 	return of_look(def.look()) if def != null else UiColours.BONE
 
 
-## The name of the colour of a hero drawn as [param look].
+## The name of the colour of a hero drawn as [param look]: the look's own when the Deepglow list
+## has a colour of that name, else [code]bone[/code]. Every hero's tint asks here.
 static func of_look(look: StringName) -> StringName:
 	if not _found.has(look):
-		var drawn: bool = ResourceLoader.exists("%s/%s.png" % [CharacterSprite.HEROES_DIR, look])
-		_found[look] = look if drawn else UiColours.BONE
+		_found[look] = look if Deepglow.has_colour(look) else UiColours.BONE
 	return _found[look]
 
 
