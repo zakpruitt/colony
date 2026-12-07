@@ -51,13 +51,6 @@ func effect_of(event: SimEvent) -> AbilityEffect:
 	return null
 
 
-## Whether [param effect] lands on its user's enemies (not on itself or its allies).
-static func on_foes(effect: AbilityEffect) -> bool:
-	if effect == null:
-		return false
-	return effect.lands != AbilityEffect.Lands.SELF and effect.lands != AbilityEffect.Lands.ALLIES
-
-
 func _node_id(ability_id: StringName, augment: AugmentDef) -> StringName:
 	if not _node_ids.has(augment):
 		_node_ids[augment] = AbilityTree.node_of(ability_id, augment.id)

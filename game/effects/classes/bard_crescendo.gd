@@ -198,14 +198,6 @@ func draw(act: ClassDrawer.Act) -> void:
 	floor_wave(waves.echo_x, act.age - waves.echo_since, ECHO_LIFE, waves.echo_half)
 
 
-## The radius a wave of [param waves] has reached at [param age], or -1 when it is not showing.
-static func wave_radius(waves: Waves, k: int, age: float) -> float:
-	var since: float = age - waves.starts[k]
-	if since < 0.0 or age >= waves.dues[k] + HOLD:
-		return -1.0
-	return minf(4.0 + waves.speeds[k] * since, absf(waves.aim.x - waves.from.x))
-
-
 ## The loudest wave reached the target: a floor wave under it and notes thrown up.
 func _burst(act: ClassDrawer.Act, waves: Waves, count: int) -> void:
 	var feet: Vector2 = Vector2(waves.aim.x, drawer.floor_row())

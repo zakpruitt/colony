@@ -257,13 +257,6 @@ func open_next() -> void:
 	open(_field[(index + 1) % _field.size()].hero_id)
 
 
-## Closes the front window, if it is a hero window.
-func close_front() -> void:
-	var shown: HeroWindow = top()
-	if shown != null:
-		shown.close()
-
-
 ## Closes every hero window.
 func close_all() -> void:
 	for shown: HeroWindow in _all:
