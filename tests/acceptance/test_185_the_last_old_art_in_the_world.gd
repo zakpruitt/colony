@@ -15,9 +15,10 @@ const SPARK: String = "res://assets/sprites/fx/spark"
 const TILE_SIZE: Vector2i = Vector2i(16, 16)
 ## R1: an area that is not the one the ladder is drawn in.
 const ELSEWHERE: StringName = &"claypits"
-## R6: the class that stands in for the Mage, and the ability a mend is put on with.
+## R6: the class that stands in for the Mage.
 const RANGER_CLASS: StringName = &"ranger"
-const MEND_ABILITY: StringName = &"shield_bash"
+## R5, R6: the ability a status is put on with; any one the game knows.
+const STATUS_ABILITY: StringName = &"shield_bash"
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -185,7 +186,7 @@ func test_r5_a_stuns_stars() -> void:
 	var foe: Combatant = battle.combatant(monster)
 	_marks().recording = true
 	var effect: AbilityEffect = _status(AbilityEffect.Status.STUNNED)
-	BattleStatuses.apply(battle, battle.combatant(KNIGHT), foe, effect, MEND_ABILITY)
+	BattleStatuses.apply(battle, battle.combatant(KNIGHT), foe, effect, STATUS_ABILITY)
 	_deliver(battle)
 	var painted: Dictionary[String, int] = await _marks_painted()
 	var stars: int = _marks().drawn(monster).count("star")
@@ -216,7 +217,7 @@ func test_r6_mending_motes() -> void:
 	for row: Array in [[CLERIC, &"cleric"], [ranger.id, RANGER_CLASS]]:
 		var mender: int = row[0]
 		var look: StringName = row[1]
-		BattleStatuses.apply(battle, battle.combatant(mender), bearer, effect, MEND_ABILITY)
+		BattleStatuses.apply(battle, battle.combatant(mender), bearer, effect, STATUS_ABILITY)
 		_deliver(battle)
 		var painted: Dictionary[String, int] = await _marks_painted()
 		assert_has(_marks().drawn(KNIGHT), "mote:mending", "%s: motes rise" % look)

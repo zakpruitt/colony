@@ -90,7 +90,7 @@ lands, what it does: damage, heal, push, revive, status), so most new abilities 
 <h3>Sprites as text</h3>
 <p>Every sprite is a <code>.px</code> text file, a grid of one-character symbols, that <code>tools/art.py</code>
 bakes into a PNG sheet and a <code>.json</code> beside it. A sheet draws from one of two colour lists: the
-32 colours of the master palette (<code>assets/style/palette.txt</code>: the pictures and icons on the UI, the ladder, the surface, two small effects and the fonts), or
+32 colours of the master palette (<code>assets/style/palette.txt</code>: the pictures and icons on the UI and the fonts), or
 the 89 of the Deepglow look (<code>assets/style/deepglow.txt</code>: the black fill, a colour for each class,
 the areas' tones, the UI's border and quiet text). A Deepglow sheet says <code>palette = deepglow</code> and names the colour of each symbol it
 uses, has no ink outline, and may be any size up to 64 by 64 unless it is a hero (32 by 32), an item or a tile
