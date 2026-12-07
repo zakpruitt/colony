@@ -126,16 +126,6 @@ func _lit_ahead_after_blow(id: StringName, facing: int, after: float) -> PackedF
 
 
 func test_r1_the_sheets_are_the_approved_ones() -> void:
-	var listed: Dictionary[String, bool] = {}
-	for raw: String in FileAccess.get_file_as_string(Deepglow.PATH).split("\n", false):
-		var fields: PackedStringArray = raw.strip_edges().split(" ", false)
-		if fields.size() == 2:
-			listed[Color.html(fields[0]).to_html(false)] = true
-	var master_only: Dictionary[String, bool] = {}
-	for colour: Color in master_palette().values():
-		if not listed.has(colour.to_html(false)):
-			master_only[colour.to_html(false)] = true
-	assert_gt(master_only.size(), 10, "the master palette holds colours the Deepglow list does not")
 	var light: DeepglowTone = Deepglow.of_area(AREA)
 	var own: Array[String] = [
 		Deepglow.colour(&"fill").to_html(false),
@@ -165,10 +155,10 @@ func test_r1_the_sheets_are_the_approved_ones() -> void:
 					if colour.a <= 0.0:
 						continue
 					seen += 1
-					old += 1 if master_only.has(colour.to_html(false)) else 0
+					old += 0 if DeepglowList.has(colour) else 1
 					foreign += 0 if own.has(colour.to_html(false)) else 1
 		assert_gt(seen, 50, "%s: a figure" % id)
-		assert_eq(old, 0, "%s: no pixel of the master palette the Deepglow list lacks" % id)
+		assert_eq(old, 0, "%s: every pixel is a Deepglow colour" % id)
 		assert_eq(foreign, 0, "%s: every light on it is the Old Crypt's" % id)
 
 

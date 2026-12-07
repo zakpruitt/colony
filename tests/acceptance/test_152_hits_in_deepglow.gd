@@ -349,7 +349,6 @@ func test_r3_no_white_square_on_a_drawn_ability() -> void:
 
 func test_r4_a_heals_sparkles_are_the_healers() -> void:
 	var white: Color = Deepglow.colour(&"white")
-	var green: String = master_palette()[&"green"].to_html(false)
 	var cleric: Array[Color] = [Deepglow.of_class(&"cleric").colour, white]
 	var area: Array[Color] = [Deepglow.of_area(AREA).colour, white]
 	var rows: Array = [[CLERIC, cleric, "a Cleric's heal"], [-1, area, "a rest's heal"]]
@@ -363,7 +362,7 @@ func test_r4_a_heals_sparkles_are_the_healers() -> void:
 		var kinds: Dictionary[String, bool] = {}
 		for sparkle: FxParticle in sparkles:
 			var html: String = sparkle.color.to_html(false)
-			assert_ne(html, green, "%s: no green" % label)
+			assert_true(DeepglowList.has(sparkle.color), "%s: a Deepglow colour" % label)
 			assert_true(allowed.has(html), "%s: %s is the healer's or white" % [label, html])
 			kinds[html] = true
 		assert_eq(kinds.size(), 2, "%s: its colour and white" % label)

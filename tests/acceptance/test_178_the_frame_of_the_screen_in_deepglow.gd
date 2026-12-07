@@ -127,12 +127,7 @@ func test_r1_no_state_colours() -> void:
 	for path: String in SCRIPTS:
 		texts[path] = FileAccess.get_file_as_string(path)
 		assert_false(texts[path].is_empty(), "%s is read" % path)
-	var old := RegEx.new()
-	var names: PackedStringArray = []
-	for old_name: StringName in master_palette():
-		if not UiColours.NAMES.has(old_name):
-			names.append(String(old_name))
-	old.compile('&?"(%s)"' % "|".join(names))
+	var passed: int = 0
 	for path: String in texts:
 		var number: int = 0
 		for line: String in texts[path].split("\n"):
@@ -141,9 +136,11 @@ func test_r1_no_state_colours() -> void:
 			if code.begins_with("#"):
 				continue
 			assert_false(code.contains("Palette"), "%s:%d names the old palette" % [path, number])
-			var found: RegExMatch = old.search(code)
-			var passed: String = found.get_string() if found != null else ""
-			assert_eq(passed, "", "%s:%d passes an old colour" % [path, number])
+			for named: String in DeepglowList.names_passed(code):
+				passed += 1
+				var where: String = "%s:%d" % [path, number]
+				assert_true(Deepglow.has_colour(StringName(named)), "%s passes %s" % [where, named])
+	assert_gt(passed, 0, "the frame passes names")
 	# Through a fight, a rest and a wipe, every colour shown is the UI's, a class's or an area's.
 	var main: Main = _main(ROOM_LARGE)
 	main.simulation.set_auto_push(false)

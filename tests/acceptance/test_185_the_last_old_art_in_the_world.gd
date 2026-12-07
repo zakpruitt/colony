@@ -1,8 +1,8 @@
 extends "res://tests/unit/abilities_on_screen_test_base.gd"
 ## Spec 185: the last old art in the world. The ladder, the surface, the XP mote and the spark are
 ## Deepglow sheets; a stun's stars are `bone` with a `white` centre; mending motes rise in the
-## colour of whoever put the mending on; and no sheet under assets/sprites/ outside ui/ is left
-## in the master palette.
+## colour of whoever put the mending on; and every sheet under assets/sprites/ outside ui/ is a
+## Deepglow sheet.
 ##
 ## R5 and R6 build a World with its CombatEffects (spec 056's rig) and read the pixels
 ## [StatusMarks] recorded painting: headless Godot draws nothing, but still calls _draw.

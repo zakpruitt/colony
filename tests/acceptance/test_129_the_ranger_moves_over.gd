@@ -689,7 +689,7 @@ func test_r6_four_pictures() -> void:
 		var key: String = Marshalls.raw_to_base64(image.get_data())
 		assert_false(mine.has(key), "%s is not %s" % [id, mine.get(key, &"")])
 		mine[key] = id
-		assert_true(t063._on_palette(image), "%s: in the master palette" % id)
+		assert_true(t063._on_palette(image), "%s: in the Deepglow colours" % id)
 		assert_gt(t063._opaque(image), 40, "%s: a picture, not a speck" % id)
 	t063.free()
 	for id: StringName in OLD_IDS:
