@@ -448,3 +448,14 @@ by value, not with `assert_eq` against ints.
   (`expedition._chambers[Vector2i(stage, room)].cleared_tick = sim.tick`), and one that wants it to refill
   sets that tick far back instead of waiting. A point "in an unseen place" within `Ambience.PARTY_RADIUS` of
   the party's light is not black: measure further off.
+
+## Small traps
+
+- GUT fails a test on a `push_error` it did not expect: a test that asks for something unknown on
+  purpose (an unknown colour) follows it with `assert_push_error("<part of the message>")`.
+- A helper's name can clash with a fixture's member (`_ui` on `HudFixture` is a parse error,
+  "Member is not a function") or be the third copy of one two tests already have (`_named`,
+  `_particles`), which `harness` fails: search `tests/` for the name first.
+- A throwaway shot script that calls a static function through an instance gives a plain grey
+  shot: `godot_console --headless --path . --check-only -s res://.shots/<script>.gd` prints the
+  error.

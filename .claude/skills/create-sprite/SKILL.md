@@ -136,7 +136,7 @@ right one is not. A small face shaded that way ends up mostly shadow; write its 
 ```gdscript
 var sheet: PixelSheet = PixelSheet.load_sheet("res://assets/sprites/heroes/knight.png")
 var head: AtlasTexture = sheet.part(&"head")   # the part's 32x32 region of the sheet
-var ink: Color = Palette.color(&"ink")
+var glow: Color = Deepglow.of_class(&"knight")   # a colour by name: Deepglow or UiColours
 var shoulder: Vector2i = sheet.part_pivot(&"arm")   # the declared pivot, or the sprite's pivot
 
 var hero: CharacterSprite = CharacterSprite.for_hero(&"knight")   # composed and animated in code
