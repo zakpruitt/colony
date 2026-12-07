@@ -545,6 +545,7 @@ Effects (spec 010, `game/effects/`) are drawn in code from Deepglow colours and 
   `WorldGlow`'s picture, blurred and added back at 0.9 and 1.0, so a large flat area of a colour comes out
   about three times as bright on screen. Judge brightness in a shot.
 - **Tinting.** `spark` is `white` so code can tint it any colour (white times a colour is that colour).
+  Coins and motes keep their own colours.
 - **Numbers.** Damage and heal numbers are the pixel font at 2x (crits at 3x), with a `fill` shadow one font
   pixel down and right: `white` on a monster, the hero's class colour on a hero, `gold` with `!` for a
   crit (on either), `bone` `+N` for a heal. The number of a burning, bleeding or chilled status is the
@@ -605,7 +606,11 @@ Effects (spec 010, `game/effects/`) are drawn in code from Deepglow colours and 
 - **Landings.** A heavy blow (an ability whose damage is at least 1.5x a strike's; a stun alone does not
   make it heavy) adds a 15 px flash in the striker's `_hot` and ten shards in its colours and `white` (an
   area's light for a monster) on top of the usual sparks; none for an ability a class's drawer draws,
-  whose look is the blow. A push leaves dust at the feet of those it landed on while they slide, in one of
+  whose look is the blow. Damage to many from an ability no class's drawer draws (a monster's) draws a
+  flat ring on the floor in the striker's colour (a monster's most vivid sheet colour), of squares (one every 4 px, a third as tall
+  as wide; 2 px for the first three fifths of its life, then 1 px), from the fighter, or the target for one that lands round it,
+  out to the ability's reach (4 tiles for one on every enemy) in 0.4 s, then blinks out
+  (`AbilityEffects._ring`, `RING_LIFE`, `RING_EVERYONE`; `FxRing`). A push leaves dust at the feet of those it landed on while they slide, in one of
   the cave's lighter colours (`Deepglow.ramp`, its seventh) and `soft`. `Miss` (`soft`) and `Blocked`
   (`bone`) are words at 1x; a shield shows at most one `Blocked` a second, however many blows it takes.
 - **Status marks** (`assets/sprites/ui/status_icons.px`, master palette, one 7x7 part per status, named
@@ -918,9 +923,12 @@ a lit thing is lit by its colour against `fill`.
   given (`bone` if none), a one-pixel `white` leading edge at the fill's end (none when empty or full) and
   a shimmer, slanted bands of white at 34% over the fill, 2 pixels wide every 16, sliding one spacing each
   1.6 s in 8 steps. The thin bar is the experience line: 3 pixels, `bone` on `mid`, nothing more. A bar
-  fills in whole pixels and has no darker bottom row.
+  fills in whole pixels and has no darker bottom row. It eases to a new value, never jumps: a hero's
+  bars (the frame, its window, the tally) over 0.3 s (`HeroFrameView.EASE_SECONDS`), the boss bar over
+  0.25 s (`BossBarView.EASE_SECONDS`).
 - **A tooltip** is a panel with `bone` text, its title bold `gold`; a card's kind is `soft`. Its text is
-  one or two plain sentences wrapped at 240 UI pixels, shown after the mouse rests 0.4 s (`UiTip`). **A
+  one or two plain sentences wrapped at 240 UI pixels, shown after the mouse rests 0.4 s (`UiTip`), above
+  its control (below it when there is no room above), inside the room and never over the control. **A
   card** is a tooltip with the picture at 2x (32x32) on the left, the title beside it and the stand in the
   caller's colour.
 - **A tab** at rest is `fill` with an `edge` border and `soft` text; under the mouse `mid` with `bone`
@@ -977,8 +985,9 @@ and dangerous are said by the words the frame shows, by `bone` against `soft` or
   detail `soft`, a price `gold`, and under it a 6-pixel place for its bar with its count to its right. A
   goal of reaching has a `gold` tube; one of learning (a level, a microskill) the thin `bone` line. A goal
   to act on has no bar but its price and a `gold` `>` that blinks. A row under the mouse is lit as a button
-  is. A goal met flashes a `gold` border on `mid`, then shows a `gold` tick and its sentence in `gold`
-  until it leaves.
+  is. A goal met flashes a `gold` border on `mid` for 0.5 s, then shows a `gold` tick and its sentence
+  in `gold` for 3 s before the next takes its place (`Goals.FLASH_SECONDS`, `CELEBRATE_SECONDS`). A goal
+  of reaching, clicked, flashes its stage's row on the stage list.
 - **The purse.** Gold is `gold`, `gold_hot` as a coin bumps it, beside the coin from `hud_icons.px`; a
   resource's count is `bone`, its icon carrying the colour, and `faint` while it shows none. The speed is
   `soft` (lit, as a button is, above 1x).
@@ -990,14 +999,24 @@ and dangerous are said by the words the frame shows, by `bone` against `soft` or
   `bone`, any other in `soft`, and a dangerous one has a 2x9 `bone` tick (`!`) before its number that
   blinks. A guardian's name is `soft`, `bone` on a dangerous stage, `faint` with a `soft` line through it
   once beaten (its skull `faint` too). Its hover line is the theme's tooltip box, left of the list.
+  It scrolls smoothly to a new stage, never a whole row in one frame. Scrolled away by the wheel, a
+  17x10 box with an arrow points toward the party, never over its diamond; a click on it, or 5 s
+  without the mouse over the list, brings the list back to the party (`StageList.RETURN_SECONDS`). A
+  clicked goal of reaching flashes its stage's row for 1 s, a `gold` outline with a dimmer one inside it
+  blinking every 0.25 s (`FLASH_SECONDS`, `BLINK_SECONDS`), scrolled onto the list first if it is off
+  it.
 - **The boss bar.** The guardian's name is `bone`; its bar is a tube in its area's light
   (`UiColours.of_area`), a hit flashes it `white`, and lost health drains behind the fill in the light's
   dim. Its number is outlined as a hero's is.
 - **The ticker** is one line on a small panel just above the hero frames, centred unless that would put
-  it under the button bar. It is `bone`, with the first hero class it names in that class's colour; it
-  steps down `bone`, `soft`, `faint` as it goes, and a click on it opens the journal.
+  it under the button bar. It is `bone`, with the first hero class it names in that class's colour;
+  after 4 s it steps down `bone`, `soft`, `faint`, 0.2 s a step, never by opacity, and goes
+  (`Journal.TICKER_SECONDS`, `FADE_STEP`). A click on it opens the journal.
 - **The defeat note** is a panel in the upper middle, `bone`, its first line bold, the reason under it
-  and up to three theme buttons; it lies over every window and nothing hides it.
+  and up to three theme buttons (`Holding` lit only while the order is Hold); it lies over every window
+  and nothing hides it. It stays while the heroes are down and 8 s after they stand, waiting while the
+  mouse is on it; then its text steps down `bone`, `soft`, `faint`, 0.2 s each, never by opacity, and it
+  goes (`DefeatNote.LINGER_SECONDS`, `FADE_COLOURS`, `FADE_STEP`).
 - **A milestone's banner** is a `fill` box with a `gold` border unrolling downward at the top middle, its
   picture at 3x in a `mid` box with an `edge` border, its headline bold `gold`, its line `bone`; 2.5 s, or
   until clicked. It is never wider than the room between the middle and the goals or the stage list; its
@@ -1058,7 +1077,9 @@ short of is underlined with dashes; a rank is pips of light.
   of the area the party is in carries the `gold` diamond before `Here`, which is `bone`; `On the way` is
   `soft`. An open area's level is `bone` and its stages `soft`; a closed one's level `soft` and its stages
   `faint`. A card is `fill` with an `edge` border, `mid` under the mouse, a `gold` border when chosen, no
-  border when closed. In the foot the stage is `bone` and its risk `soft` at any risk; a dangerous one has
+  border when closed. A card's monsters stand at rest, at 1x up to 32 pixels tall and at half size when
+  taller (a guardian), its guardian past a line with a `gold` tick once beaten; a closed area's are
+  darkened in colour, never faded (`MonsterThumb.DIM`). In the foot the stage is `bone` and its risk `soft` at any risk; a dangerous one has
   the stage list's 2x9 `bone` tick after the word, blinking.
 - **The tally.** A hero's name is its class's colour and its bar a tube of it; an ability's bar is a
   smaller tube of the same colour. Numbers are `bone`, shares and captions `soft`. The open line, and the
