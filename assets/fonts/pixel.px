@@ -4,6 +4,8 @@
 # in pixel.png.import (character_ranges), one entry per part, in this order.
 category = font
 size = 5x8
+palette = deepglow
+colour j = white
 
 [space]
 .....

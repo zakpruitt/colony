@@ -1,5 +1,5 @@
 """Acceptance test for spec 180 (the old palette leaves the game), R8: the `harness` step fails
-on any script under game/ that asks the master palette for a colour.
+on any script under game/ that asks a `Palette` class for a colour.
 
 The test builds a small git repository of made-up scripts in a temporary folder and runs the
 harness step's rules on it.
@@ -29,7 +29,7 @@ ASKS_THE_UI = (
     "func _draw() -> void:\n"
     '\tdraw_rect(Rect2(), UiColours.colour(&"gold"))  # not Palette.color\n'
 )
-# One that asks the master palette on lines 6 and 7; line 8 names another class.
+# One that asks Palette on lines 6 and 7; line 8 names another class.
 ASKS_THE_PALETTE = (
     "class_name Thing\n"
     "extends Node2D\n"
@@ -71,7 +71,7 @@ class NoPaletteRule(TempTree):
             self.assertEqual(len(problems), 2, problems)
             self.assertIn(f"{script}:6:", problems[0])
             self.assertIn(f"{script}:7:", problems[1])
-            self.assertIn("asks the master palette", problems[0])
+            self.assertIn("asks Palette", problems[0])
             self.assertIn("UiColours.colour", problems[0], "it says what to ask instead")
             self.write(script, ASKS_THE_UI)
 
@@ -81,7 +81,7 @@ class NoPaletteRule(TempTree):
         self.assertEqual(dev.NO_PALETTE_FOLDER, "game/")
 
     def test_the_game_passes(self) -> None:
-        problems = [p for p in dev.rule_problems() if "master palette" in p]
+        problems = [p for p in dev.rule_problems() if "asks Palette" in p]
         self.assertEqual(problems, [])
         self.assertFalse((dev.ROOT / "game/art/palette.gd").exists(), "the script is deleted")
-        self.assertTrue((dev.ROOT / "assets/style/palette.txt").is_file(), "the art's list stays")
+        self.assertFalse((dev.ROOT / "assets/style/palette.txt").exists(), "the list is gone too")

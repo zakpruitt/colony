@@ -20,7 +20,6 @@ import art  # noqa: E402
 ROOT = TOOLS.parent
 ASSETS = ROOT / "assets"
 HEROES = ASSETS / "sprites" / "heroes"
-PALETTE_PATH = ASSETS / "style" / "palette.txt"
 DEEPGLOW_PATH = ASSETS / "style" / "deepglow.txt"
 CLASSES = ["knight", "mage", "rogue", "cleric", "ranger", "bard", "tinker", "witch_doctor"]
 
@@ -45,7 +44,6 @@ class EyesTest(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         self.folder = Path(self._tmp.name)
-        self.palette = art.load_palette(PALETTE_PATH)
         self.deepglow = art.load_colour_list(DEEPGLOW_PATH)
 
     def tearDown(self) -> None:
@@ -54,7 +52,7 @@ class EyesTest(unittest.TestCase):
     def _baked(self, name: str, text: str) -> dict:
         source = self.folder / f"{name}.px"
         source.write_text(text, encoding="utf-8", newline="\n")
-        art.bake_file(source, self.palette, self.deepglow)
+        art.bake_file(source, self.deepglow)
         return json.loads(source.with_suffix(".json").read_text(encoding="utf-8"))
 
     def test_r1_eyes_are_baked(self) -> None:
@@ -78,23 +76,15 @@ class EyesTest(unittest.TestCase):
         none = self._baked("none", deepglow_text({"body": ["#oo#", "#..#", "####"]}))
         self.assertNotIn("eyes", none, "a Deepglow sheet with no eyes has no key")
 
-        plain = self.folder / "plain.px"
-        plain.write_text(
-            "category = fx\nsize = 4x3\n\n[body]\neeee\ne..e\neeee\n", encoding="utf-8", newline="\n"
-        )
-        art.bake_file(plain, self.palette)
-        described = json.loads(plain.with_suffix(".json").read_text(encoding="utf-8"))
-        self.assertNotIn("eyes", described, "in the master palette `e` is a colour, not an eye")
-
         with_eyes = []
         for class_id in CLASSES:
             source = HEROES / f"{class_id}.px"
             text = source.read_text(encoding="utf-8")
-            sprite = art.parse_px(text, self.palette, self.deepglow)
+            sprite = art.parse_px(text, self.deepglow)
             width, height, raw = art.decode_png(source.with_suffix(".png").read_bytes())
             self.assertEqual(
                 (width, height, art.normalised(raw)),
-                art.render(sprite, self.palette),
+                art.render(sprite),
                 f"{class_id}: the sheet is its .px as drawn, eyes in their colours",
             )
             baked = source.with_suffix(".json").read_text(encoding="utf-8")
