@@ -73,6 +73,9 @@ None added. `palette = deepglow` becomes required in a `.px` header.
 - `tools/art.py`, `tools/dev.py`, `tools/tests/`
 - `game/world/quest_story.gd`, and the file that tells it who mends; `game/hud/hud_frame.gd`
   (the comment)
+- `tests/acceptance/test_171_*` and `test_174_*`: the asserts that the wanderer's light is the
+  Ranger's become the mender's (the Cleric's in the default party), those asserts only
+- `game/art/pixel_sheet.gd` (the comment on `palette`)
 - `tests/colony_test.gd`, `tests/support/`, and any test that names the master palette, as R3
   says; `tests/acceptance/test_187_the_master_palette_leaves.gd` and its `.uid`
 - `docs/style-bible.md`, `docs/architecture.md`, `docs/standards.md`, `CLAUDE.md` (as R5 says),
