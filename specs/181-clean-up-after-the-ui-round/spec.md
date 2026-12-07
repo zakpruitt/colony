@@ -29,6 +29,11 @@ from one copy of each.
   same in two or more files (names and comments aside) moves to `DrawerMath`, `DrawerEffects` or
   `ClassDrawer`, whichever its kind fits, and the `DRAWER_HELPERS` rule in `tools/dev.py` names
   it so a copy fails `harness`. A helper that differs between drawers in what it computes stays.
+  The drawers' repeated public accessors (`world`, `rng`, `floor_row`, `middle_of` and the like)
+  and their repeated overrides (`setup`, `advance`, `_landed` and the like) stay: `ClassDrawer` is
+  at gdlint's cap of public methods and the overrides read each drawer's own typed looks. What
+  moves is `blinked` (to `DrawerMath`), `_run` (to `ClassDrawer`) and `floor_wave` (a static on
+  `DrawerEffects`).
 - **R5. Nothing the game does changes.** Every existing test passes unchanged, but for a test
   that called a deleted or moved helper. The fingerprints of spec 161's test do not move.
 - **R6. Docs.** `docs/standards.md` names the new shared helpers where it lists the others;
