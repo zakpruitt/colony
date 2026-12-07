@@ -161,8 +161,9 @@ incomplete, stop and report the question.
   `fight_over`; it never keeps landings, reach or shots due itself. The `harness` step fails a
   `_settle`, `_reach`, `_find_shots` or `_drop_landings` anywhere under that folder, a look's
   private helper too: name such a helper for what it measures.
-  Shared helpers live once: `DrawerEffects` (`last_landing`, `added_by`, `own_later`), `DrawerMath`
-  (`ease_out`, `play_out`), `ClassDrawer` (`_augment_of`, `_shapes`, `_let_go`); `harness` fails a copy.
+  Shared helpers live once: `DrawerEffects` (`last_landing`, `added_by`, `own_later`, `floor_wave`),
+  `DrawerMath` (`ease_out`, `play_out`, `blinked`), `ClassDrawer` (`_augment_of`, `_shapes`, `_let_go`,
+  `_run`); `harness` fails a copy.
 - **Old ids are banned words.** The moves-over tests (129, 136 to 139) fail on a removed ability's id in
   `sim/`, `game/`, `tools/` or `data/`, comments included (most as a whole word, such as `bomb`; 139 when
   quoted or joined by an underscore), and 140 fails on the path system's names. Run
