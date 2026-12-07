@@ -177,7 +177,7 @@ func _draw_claws(act: ClassDrawer.Act) -> void:
 	for i: int in claws.marks.size():
 		var mark: Vector4 = claws.marks[i]
 		var age: float = act.age - mark.w
-		if age >= CLAW_LIFE or (age > CLAW_LIFE - 0.08 and RangerDrawer.blinked(age)):
+		if age >= CLAW_LIFE or (age > CLAW_LIFE - 0.08 and DrawerMath.blinked(age)):
 			continue
 		var colour: Color = Color.WHITE if age < 0.07 else tone().hot
 		if age > 0.18:

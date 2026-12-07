@@ -153,7 +153,7 @@ func draw(act: ClassDrawer.Act) -> void:
 		&"arrows":
 			_draw_arrows(act)
 		&"last":
-			if act.age <= act.life - GOING or not RangerDrawer.blinked(act.age):
+			if act.age <= act.life - GOING or not DrawerMath.blinked(act.age):
 				_draw_arrow(act, act.at.x, act.age, 2, false)
 			if act.age >= FALL and act.age < FALL + RING_LIFE:
 				var reach: float = lerpf(2.0, RING_REACH, (act.age - FALL) / RING_LIFE)
@@ -213,7 +213,7 @@ func _draw_arrows(act: ClassDrawer.Act) -> void:
 		var since: float = act.age - rain.landed[i]
 		if not patch and since >= FALL + STUCK:
 			continue
-		if not patch and since > FALL + STUCK - GOING and RangerDrawer.blinked(since):
+		if not patch and since > FALL + STUCK - GOING and DrawerMath.blinked(since):
 			continue
 		_draw_arrow(act, rain.spots[i], since, 1, flaring)
 

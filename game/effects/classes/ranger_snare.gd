@@ -165,7 +165,7 @@ func draw(act: ClassDrawer.Act) -> void:
 			_draw_briars(act)
 		&"blossom":
 			var blooms: Blooms = drawer.shape_of(act) as Blooms
-			if blooms != null and (act.age < act.life * 0.8 or not RangerDrawer.blinked(act.age)):
+			if blooms != null and (act.age < act.life * 0.8 or not DrawerMath.blinked(act.age)):
 				for over: Vector2 in blooms.over:
 					_draw_blossom(act.age, over)
 

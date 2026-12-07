@@ -211,11 +211,11 @@ func _draw_cross(act: ClassDrawer.Act) -> void:
 	var cuts: Cuts = drawer.shape_of(act) as Cuts
 	if cuts == null:
 		return
-	if act.end_tick < 0 and act.life - act.age < GOING and RogueDrawer.blinked(act.age):
+	if act.end_tick < 0 and act.life - act.age < GOING and DrawerMath.blinked(act.age):
 		return
 	var held: float = act.age - cuts.crossed if cuts.crossed >= 0.0 else 0.0
 	var shown: bool = cuts.deep or held < CROSS_LIFE
-	if not cuts.deep and CROSS_LIFE - held < GOING and RogueDrawer.blinked(act.age):
+	if not cuts.deep and CROSS_LIFE - held < GOING and DrawerMath.blinked(act.age):
 		shown = false
 	var colour: Color = tone().hot
 	if held > CROSS_LIFE * COLOUR_SHARE:

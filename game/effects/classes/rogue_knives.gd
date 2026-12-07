@@ -188,7 +188,7 @@ func _draw_fan(act: ClassDrawer.Act) -> void:
 		if t < FLIGHT:
 			_draw_streak(knives.from[i], end, t / FLIGHT)
 		elif into >= 0 and t < FLIGHT + STUCK:
-			if t > FLIGHT + STUCK - GOING and RogueDrawer.blinked(t):
+			if t > FLIGHT + STUCK - GOING and DrawerMath.blinked(t):
 				continue
 			var away: float = signf(knives.from[i].x - end.x)
 			drawer.px(end, tone().hot)
@@ -214,7 +214,7 @@ func _draw_floor(act: ClassDrawer.Act) -> void:
 	var y: float = roundf(act.at.y) - 1.0
 	var flare: float = act.age - stuck.flared
 	var going: bool = act.end_tick < 0 and act.life - act.age < GOING
-	if going and RogueDrawer.blinked(act.age):
+	if going and DrawerMath.blinked(act.age):
 		return
 	var f: float = act.facing
 	for i: int in stuck.x.size():

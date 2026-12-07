@@ -92,12 +92,6 @@ func _burn_number(battle: Battle, source: Combatant, bearer: Combatant) -> FxTex
 	return number
 
 
-## Waits for the frame's draw, so a node's [code]_draw[/code] has recorded what it painted.
-func _after_a_draw() -> void:
-	await get_tree().process_frame
-	await get_tree().process_frame
-
-
 func _has_constant(script: Script, constant: String) -> bool:
 	return script.get_script_constant_map().has(constant)
 
@@ -230,7 +224,7 @@ func test_r4_quests() -> void:
 
 	# The working bar, as it is painted.
 	_world.quest_props._set_overlay(0.5, "A gate")
-	await _after_a_draw()
+	await _frames()
 	var painted: PackedColorArray = _world.quest_props.bar_drawn
 	assert_eq(painted.size(), 3, "the working bar is painted")
 	if painted.size() == 3:
@@ -307,7 +301,7 @@ func test_r6_the_rest() -> void:
 	tip._lines = PackedStringArray(["Rusted Gate", "It is shut.", "The Knight can open this"])
 	tip._who_from = 2
 	tip.place(Rect2(100, 100, 16, 16), Rect2(0, 0, 640, 360))
-	await _after_a_draw()
+	await _frames()
 	assert_eq(marker.arrow_drawn, _ui_colour(UiColours.GOLD), "the target marker is gold")
 	assert_eq(marker.outline_drawn, fill, "with a fill outline")
 	assert_eq(tip.inside_drawn, _ui_colour(UiColours.MID), "the gate's tip is mid inside")

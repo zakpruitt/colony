@@ -234,11 +234,6 @@ func leaf(at: Vector2, right: bool, colour: Color) -> void:
 	px(at + Vector2(1.0 if right else -1.0, -1.0), tone().dim)
 
 
-## True on the frames that a thing blinking out at [param age] is not drawn.
-static func blinked(age: float) -> bool:
-	return int(age * 16.0) % 2 == 1
-
-
 # --- Inside -------------------------------------------------------------------
 
 

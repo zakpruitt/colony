@@ -50,8 +50,7 @@ const FLASH_SHARE: float = 0.45
 const ICON_BOX: Rect2 = Rect2(5, 14, 20, 20)
 const ICON_SIZE: Vector2 = Vector2(16, 16)
 const HEALTH_BAR: Rect2 = Rect2(31, 18, 177, UiText.LINE_HEIGHT + 2)
-const XP_BAR: Rect2 = Rect2(31, 36, 177, 6)
-## The XP line, drawn in the lower rows of [constant XP_BAR].
+## The XP line, under the health bar.
 const XP_LINE: Rect2 = Rect2(31, 38, 177, UiBar.THIN_HEIGHT)
 ## Where the health number is drawn again in [code]fill[/code] under its label: a one-pixel
 ## outline, so it reads on a fill of any class's colour and on the bands sliding under it.
@@ -141,7 +140,7 @@ func _init(hero: Hero, hud: Hud) -> void:
 	_hero = hero
 	_hud = hud
 	_class_id = hero.def().look()
-	_tint = _tint_of(_class_id)
+	_tint = ClassTint.of_look(_class_id)
 	name = "Frame%d" % hero.id
 	size = SIZE
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -183,7 +182,7 @@ func show_hero(hero: Hero) -> void:
 	hero_id = hero.id
 	_hero = hero
 	_class_id = hero.def().look()
-	_tint = _tint_of(_class_id)
+	_tint = ClassTint.of_look(_class_id)
 	fighter = null
 	WindowText.set_text(name_label, hero.def().display_name)
 	_skills_seen = hero.microskills().size()
@@ -516,11 +515,3 @@ func _bar_fraction() -> float:
 
 static func _health_fraction(hero: Hero) -> float:
 	return clampf(float(hero.health) / float(maxi(hero.max_health(), 1)), 0.0, 1.0)
-
-
-## The UI colour a hero looking like [param look] has: only a class with a sheet has a colour
-## of its own in the Deepglow list.
-static func _tint_of(look: StringName) -> StringName:
-	if ResourceLoader.exists("%s/%s.png" % [CharacterSprite.HEROES_DIR, look]):
-		return look
-	return UiColours.BONE

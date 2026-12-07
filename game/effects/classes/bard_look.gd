@@ -5,7 +5,7 @@ extends RefCounted
 ## its shape does not change (kept with [method BardDrawer.keep]), keeps what its later landings
 ## start in that shape, and draws it with runs of pixels rather than a call a pixel. Shared by
 ## the looks: an arc of sound ([method arc]), a ring ([method ring]), a halo ([method halo]), a
-## wave along the floor ([method floor_wave]) and notes thrown from the drawer's pool.
+## wave along the floor ([method DrawerEffects.floor_wave]) and notes thrown from the drawer's pool.
 
 ## Ticks a look waiting on a landing is kept past the tick that landing is due on, so its last
 ## landing (heard after its tick ran) is drawn before the look ends.
@@ -158,10 +158,10 @@ func arc(
 			continue
 		var a: int = roundi(near)
 		var b: int = maxi(roundi(out), a)
-		_run(y, cx, a, b, facing, colour)
-		_run(y, cx, b, b, facing, hot)
+		_run_out(y, cx, a, b, facing, colour)
+		_run_out(y, cx, b, b, facing, hot)
 		if thick >= 3 and b - a >= 2:
-			_run(y, cx, a, a, facing, tone().dim)
+			_run_out(y, cx, a, a, facing, tone().dim)
 
 
 ## A ring about [param centre], [param radius] across and down, in [param colour], painted as
@@ -211,28 +211,9 @@ func halo(centre: Vector2, since: float) -> void:
 	ring(centre, Vector2(wide, maxf(roundf(wide * 0.5), 1.0)), colour, share >= 0.6)
 
 
-## A wave along the floor from [param x] out to [param half] pixels each way, [param since]
-## seconds into its [param life]: two short bands on the floor's top row running out to their
-## ends, shortening as they go, the class colour over their outer ends.
-func floor_wave(x: float, since: float, life: float, half: float) -> void:
-	if since < 0.0 or since >= life:
-		return
-	var share: float = since / life
-	var reach: int = roundi(half * DrawerMath.ease_out(share))
-	var band: int = maxi(roundi(half * 0.3 * (1.0 - share)), 1) + 1
-	var row: int = roundi(drawer.floor_row()) - 1
-	var mid: int = roundi(x)
-	var from: int = maxi(reach - band, 0)
-	var edge: int = mini(3, reach - from)
-	drawer.px_rect(Rect2i(mid + from, row, reach - from + 1, 1), tone().hot)
-	drawer.px_rect(Rect2i(mid - reach, row, reach - from + 1, 1), tone().hot)
-	drawer.px_rect(Rect2i(mid + reach - edge, row - 1, edge + 1, 1), tone().colour)
-	drawer.px_rect(Rect2i(mid - reach, row - 1, edge + 1, 1), tone().colour)
-
-
 ## One run of [param colour] on row [param y] from [param a] to [param b] pixels out from
 ## column [param x], the way [param facing] says.
-func _run(y: int, x: int, a: int, b: int, facing: float, colour: Color) -> void:
+func _run_out(y: int, x: int, a: int, b: int, facing: float, colour: Color) -> void:
 	var low: int = x + a if facing >= 0.0 else x - b
 	drawer.px_rect(Rect2i(low, y, b - a + 1, 1), colour)
 

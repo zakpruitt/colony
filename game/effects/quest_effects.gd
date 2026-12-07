@@ -4,7 +4,7 @@ extends Node
 ## words in the reward's colour, with its own payoff (coins out of an opened chest, a stone's runes
 ## flaring and sending a mote to each living hero, a snip where the wire was; a wanderer's is its
 ## heal light, [QuestStory]'s), dust at a stuck door's foot at each shove, a miss's muted "Needs
-## <microskill>" rising from the prop, a sprung trap's red "Sprung!" with a shake and every hero
+## <microskill>" rising from the prop, a sprung trap's bone "Sprung!" with a shake and every hero
 ## flashing, "Learned <microskill>" over a hero, and "QUEST!" popping over each hero who takes on
 ## a quest or opens a gate; and of side paths: "Needs a <microskill>"
 ## rising from a gate nobody can open, and a cache bursting into sparks as it opens. The coins and

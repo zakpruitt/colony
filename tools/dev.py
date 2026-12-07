@@ -149,6 +149,9 @@ DRAWER_HELPERS = {
     "own_later": DRAWERS_FOLDER + "drawer_effects.gd",
     "play_out": DRAWERS_FOLDER + "drawer_math.gd",
     "ease_out": DRAWERS_FOLDER + "drawer_math.gd",
+    "blinked": DRAWERS_FOLDER + "drawer_math.gd",
+    "floor_wave": DRAWERS_FOLDER + "drawer_effects.gd",
+    "_run": DRAWERS_FOLDER + "class_drawer.gd",
     "_let_go": DRAWERS_FOLDER + "class_drawer.gd",
     "_augment_of": DRAWERS_FOLDER + "class_drawer.gd",
 }

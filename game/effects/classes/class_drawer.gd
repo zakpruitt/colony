@@ -437,6 +437,23 @@ func _drop_spark(index: int) -> void:
 	_spark_floor.remove_at(index)
 
 
+## One run of a line: across (a row, [param lane] its y) or upright (a column), from
+## [param first] to [param last] along it.
+func _run(across: bool, lane: int, first: int, last: int, colour: Color) -> void:
+	var low: int = mini(first, last)
+	var long: int = absi(last - first) + 1
+	if across:
+		px_rect(Rect2i(low, lane, long, 1), colour)
+	else:
+		px_rect(Rect2i(lane, low, 1, long), colour)
+
+
+## The pixel row of the fight's floor under [param drawer], for a shared helper outside the
+## drawers.
+static func floor_of(drawer: ClassDrawer) -> float:
+	return drawer._floor()
+
+
 ## The pixel row of the fight's floor.
 func _floor() -> float:
 	return WorldPlaces.fight_line(_world.simulation.expedition)

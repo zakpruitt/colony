@@ -13,7 +13,7 @@ extends Node
 ##
 ## A click on a hero's frame opens or closes its window ([method toggle]); [kbd]Tab[/kbd] opens the
 ## next hero's window and brings it to the front ([method open_next]); [kbd]Shift+Tab[/kbd] closes
-## the front one ([method close_front]); Tab goes round the four going down only. Those keys,
+## the front one ([WindowKeys]); Tab goes round the four going down only. Those keys,
 ## and [kbd]Q[/kbd], [kbd]E[/kbd] and [kbd]1[/kbd] to [kbd]3[/kbd], act on a hero window only
 ## while it is the front window of all ([method top]); the [Hud] passes them on.
 ##
@@ -255,13 +255,6 @@ func open_next() -> void:
 	var shown: HeroWindow = front()
 	var index: int = _field.find(shown) if shown != null else -1
 	open(_field[(index + 1) % _field.size()].hero_id)
-
-
-## Closes the front window, if it is a hero window.
-func close_front() -> void:
-	var shown: HeroWindow = top()
-	if shown != null:
-		shown.close()
 
 
 ## Closes every hero window.

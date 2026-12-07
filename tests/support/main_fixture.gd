@@ -138,11 +138,6 @@ func _controls(node: Node, into: Array[Control]) -> void:
 		_controls(child, into)
 
 
-func _frames() -> void:
-	await get_tree().process_frame
-	await get_tree().process_frame
-
-
 ## Appends to [param into] every Label under [param node] that is on show.
 func _labels(node: Node, into: Array[Label]) -> void:
 	for child: Node in node.get_children():
