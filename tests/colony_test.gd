@@ -538,6 +538,32 @@ func make_main() -> Main:
 	return MAIN_SCENE.instantiate() as Main
 
 
+## Waits for the frame's draw, so a control's [code]_draw[/code] has recorded what it painted.
+func _frames() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+## Runs the bars' clock ([method UiBar.step], which every blink on screen keeps, and which earlier
+## tests leave anywhere) on to the start of [param step].
+static func to_bar_step(step: int) -> void:
+	for i: int in 400:
+		if UiBar.step() == step:
+			return
+		UiBar.tick(0.01)
+	push_error("the bars' clock never came to step %d" % step)
+
+
+## Brings the shared blink to the start of its whole half.
+static func to_blink_whole() -> void:
+	to_bar_step(0)
+
+
+## Brings the shared blink to the start of its dim half.
+static func to_blink_dim() -> void:
+	to_bar_step(FramePiece.DIM_FROM)
+
+
 ## A file of this process's own under user:// (every worktree on the machine shares user://),
 ## named for the test script and [param tag]. It is deleted, with its backup and temporary files,
 ## after each test and after the last one.

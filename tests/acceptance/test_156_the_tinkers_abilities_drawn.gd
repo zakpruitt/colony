@@ -101,7 +101,7 @@ func _just_before(tick: int) -> void:
 		_beat()
 
 
-func _frames(count: int) -> void:
+func _run_frames(count: int) -> void:
 	for i: int in count:
 		_beat()
 
@@ -266,7 +266,7 @@ func _killing(
 	target.health = 1
 	var start: Vector2 = from.call(_the(look))
 	var end: Vector2 = _td().middle_of(target.id)
-	_frames(2)
+	_run_frames(2)
 	assert_false(target.is_alive(), "%s: its landing %d kills" % [ability, k])
 	var drawn: Dictionary[Vector2i, Color] = await _recorded()
 	var found: int = 0
@@ -468,7 +468,7 @@ func test_r3_lobs_augments() -> void:
 	)
 	for k: int in wire.repeats:
 		_to(_due(used, wire, k) - 1)
-		_frames(3)
+		_run_frames(3)
 		var quiet: Dictionary[Vector2i, Color] = await _recorded()
 		assert_gt(_tally(quiet, floor_box), 4, "sparks stand on the floor before landing %d" % k)
 		_to(_due(used, wire, k))
@@ -491,7 +491,7 @@ func test_r4_sentry() -> void:
 	var toward: float = signf(_x(target) - _x(_tinker))
 	assert_eq(turret.spot.y, _tinker_floor() - 1.0, "the turret on the floor")
 	assert_between((turret.spot.x - _x(_tinker)) * toward, 4.0, 20.0, "just in front of the Tinker")
-	_frames(FRAMES_A_TICK * 5)
+	_run_frames(FRAMES_A_TICK * 5)
 	var standing: Dictionary[Vector2i, Color] = await _recorded()
 	var under := Rect2i(roundi(turret.spot.x) - 4, roundi(turret.spot.y) - 5, 9, 6)
 	assert_gt(_tally(standing, under, _teal().dim), 10, "a dark box on two feet")
@@ -512,11 +512,11 @@ func test_r4_sentry() -> void:
 		_beat()
 		assert_eq(turret.shots, k + 1, "shot %d" % k)
 		assert_gt(_td().sparks(), sparks, "a casing at shot %d" % k)
-		_frames(2)
+		_run_frames(2)
 		var streak: Dictionary[Vector2i, Color] = await _recorded()
 		assert_gt(_tally(streak, line, _teal().hot), 4, "a hot streak at shot %d" % k)
 		assert_true(_td().acts().has(turret_act), "the turret is there at shot %d" % k)
-	_frames(FRAMES_A_TICK)
+	_run_frames(FRAMES_A_TICK)
 	assert_false(_td().acts().has(turret_act), "gone once the last has been seen")
 	var muzzle: Callable = func(act: ClassDrawer.Act) -> Vector2:
 		return (_kept_of(act) as TinkerSentry.Turret).spot - Vector2(0, 4)
@@ -524,7 +524,7 @@ func test_r4_sentry() -> void:
 	used = _make_use(SENTRY)
 	assert_eq(_showing(&"turret").size(), 1, "a turret again")
 	_kill(used.target_id)
-	_frames(FRAMES_A_TICK * 2)
+	_run_frames(FRAMES_A_TICK * 2)
 	assert_eq(_showing(&"turret").size(), 0, "turret and brackets go with a target that dies")
 
 
@@ -569,7 +569,7 @@ func test_r5_sentrys_augments() -> void:
 		middle.x + away * 3.0, middle.x + away * 12.0, middle.y - 6, middle.y + 6
 	)
 	assert_gt(_tally(traced, past, Color.WHITE), 3, "Tracer: a longer white streak")
-	_frames(FRAMES_A_TICK * 2)
+	_run_frames(FRAMES_A_TICK * 2)
 	var lined: Dictionary[Vector2i, Color] = await _recorded()
 	var along: Rect2i = _between(turret.spot.x, middle.x, middle.y - 8, turret.spot.y, 4)
 	assert_gt(_tally(lined, along, _teal().dim), 6, "that leaves a line a moment")
@@ -611,7 +611,7 @@ func test_r6_scan_beam() -> void:
 	var filled: Array[int] = [_tally(shown, _bar(target), _teal().hot)]
 	var heavy: AbilityEffect = Content.ability(SCAN).effects[1]
 	while _sim.tick < _due(used, heavy) - 1:
-		_frames(FRAMES_A_TICK)
+		_run_frames(FRAMES_A_TICK)
 		var drawn: Dictionary[Vector2i, Color] = await _recorded()
 		filled.append(_tally(drawn, _bar(target), _teal().hot))
 		var x: int = roundi(_x(target))
@@ -727,7 +727,7 @@ func test_r8_arc_welder() -> void:
 	assert_almost_eq(arc.from.distance_to(torch), 0.0, NEAR, "from the Tinker's torch")
 	assert_almost_eq(arc.at.distance_to(_td().middle_of(target)), 0.0, 3.0, "to the target")
 	var one: Dictionary[Vector2i, Color] = await _recorded()
-	_frames(FRAMES_A_TICK)
+	_run_frames(FRAMES_A_TICK)
 	var two: Dictionary[Vector2i, Color] = await _recorded()
 	var between: Rect2i = _between(arc.from.x, arc.at.x, arc.from.y - 12, arc.at.y + 12, 3)
 	assert_gt(_tally(one, between), 10, "an arc between them")
@@ -738,7 +738,7 @@ func test_r8_arc_welder() -> void:
 	var ends := Vector2(arc.from.x, arc.at.x)
 	_world.character(target).position.x += 6.0
 	tinker.position.x -= 3.0
-	_frames(1)
+	_run_frames(1)
 	assert_almost_eq(arc.at.x - ends.y, 6.0, 1.5, "its end follows the target")
 	assert_almost_eq(arc.from.x - ends.x, -3.0, 1.5, "and the Tinker")
 	var streams: AbilityEffect = Content.ability(WELDER).effects[0]
@@ -756,14 +756,14 @@ func test_r8_arc_welder() -> void:
 	if burst != null:
 		assert_eq(burst.kind.count(TinkerBurst.Kind.OPENING), 1, "a square opens on the target")
 		assert_almost_eq(burst.at[0].x, _x(target), NEAR, "on it")
-	_frames(FRAMES_A_TICK * 2)
+	_run_frames(FRAMES_A_TICK * 2)
 	assert_false(_td().acts().has(arc), "the arc ends after its last landing")
 	var torch_at: Callable = func(act: ClassDrawer.Act) -> Vector2: return act.from
 	assert_gt(await _killing(WELDER, weld, 0, &"arc", torch_at), 6, "a killing weld, white")
 	used = _make_use(WELDER)
 	assert_eq(_showing(&"arc").size(), 1, "an arc again")
 	_kill(used.target_id)
-	_frames(2)
+	_run_frames(2)
 	assert_eq(_showing(&"arc").size(), 0, "gone when the target dies")
 
 
@@ -815,7 +815,7 @@ func test_r9_welders_augments() -> void:
 	var side := Vector2i(roundi(burst.at[at].x) + radius, roundi(burst.at[at].y))
 	var colour: Color = shown.get(side, Color())
 	assert_eq(colour, Color.WHITE, "white")
-	_frames(FRAMES_A_TICK)
+	_run_frames(FRAMES_A_TICK)
 	var gone: Dictionary[Vector2i, Color] = await _recorded()
 	assert_false(_sides_of(gone, burst.at[at], radius, 0), "gone in a tenth of a second")
 	_fight_with([&"slag", &"patch_up"])
@@ -937,7 +937,7 @@ func _ended_with_the_fight(every: Array[StringName]) -> void:
 			assert_eq(_showing(look).size(), 0, "%s ends with the fight" % look)
 		assert_true(_td().acts().has(lob), "a gadget in the air plays out")
 		assert_true(_td().acts().has(burst), "and a burst")
-		_frames(FRAMES_A_TICK * 3)
+		_run_frames(FRAMES_A_TICK * 3)
 		assert_false(_td().acts().has(lob), "and lands")
 
 

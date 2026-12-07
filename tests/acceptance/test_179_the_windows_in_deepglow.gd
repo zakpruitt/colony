@@ -37,15 +37,6 @@ func _ui(colour_name: StringName) -> Color:
 	return UiColours.colour(colour_name)
 
 
-## Runs the bars' clock on to the start of [param step].
-func _bars_at(step: int) -> void:
-	for i: int in 400:
-		if UiBar.step() == step:
-			return
-		UiBar.tick(0.01)
-	fail_test("the bars' clock never came to step %d" % step)
-
-
 func _content(main: Main, id: StringName) -> WindowContent:
 	return main.ui.windows.window(id).content
 
@@ -234,14 +225,14 @@ func test_r2_the_hero_window() -> void:
 	# The bars are drawn again as the tube's bands step, and not between steps.
 	await _frames()
 	await _frames()
-	_bars_at(0)
+	to_bar_step(0)
 	shown.advance(0.0)
 	await _frames()
 	var drawn: int = shown.body_draws
 	shown.advance(0.0)
 	await _frames()
 	assert_eq(shown.body_draws, drawn, "nothing changed: the bars are not drawn again")
-	_bars_at(1)
+	to_bar_step(1)
 	shown.advance(0.0)
 	await _frames()
 	assert_eq(shown.body_draws, drawn + 1, "the bands stepped: drawn once more")
@@ -249,17 +240,17 @@ func test_r2_the_hero_window() -> void:
 	hero.health = maxi(hero.max_health() / 10, 1)
 	shown.advance(5.0)
 	assert_true(shown.is_low(), "setup: low on health")
-	_bars_at(0)
+	to_blink_whole()
 	assert_eq(shown.health_colour(), _ui(tint), "low, the whole half of the blink")
-	_bars_at(2)
+	to_blink_dim()
 	assert_eq(shown.health_colour(), UiColours.over(tint, DIM, UiColours.MID), "the dim half")
 	# Down: the word blinks.
 	hero.health = 0
-	_bars_at(0)
+	to_blink_whole()
 	shown.advance(STEP)
 	assert_eq(shown.line(&"activity"), "Down", "setup: down")
 	assert_eq(shown.line_colour(&"activity"), _ui(&"bone"), "Down, whole")
-	_bars_at(2)
+	to_blink_dim()
 	shown.advance(STEP)
 	assert_eq(shown.line_colour(&"activity"), _ui(&"faint"), "Down, dim: it blinks")
 	hero.health = hero.max_health()
@@ -607,7 +598,7 @@ func test_r6_the_map() -> void:
 	assert_eq(map.tick_drawn.get_area(), 0.0, "a safe stage: no tick")
 	map.step_stage(4)
 	assert_eq(map.risk(MOSSY, map.stage_shown()), DepthLadder.Risk.DANGEROUS, "setup: dangerous")
-	_bars_at(0)
+	to_blink_whole()
 	_frame(main, 0)
 	await _frames()
 	assert_eq(_colour(map.stage_label), _ui(&"bone"), "dangerous: the stage is bone still")
@@ -616,7 +607,7 @@ func test_r6_the_map() -> void:
 	assert_gt(map.tick_drawn.get_area(), 0.0, "with the tick")
 	assert_gt(map.tick_drawn.position.x, map.risk_label.position.x, "after the word")
 	assert_eq(map.tick_colour, _ui(&"bone"), "bone in the whole half")
-	_bars_at(2)
+	to_blink_dim()
 	_frame(main, 0)
 	await _frames()
 	assert_eq(map.tick_colour, UiColours.over(UiColours.BONE, DIM), "dim in the other: it blinks")

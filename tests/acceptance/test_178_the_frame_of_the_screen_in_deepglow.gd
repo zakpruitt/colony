@@ -30,15 +30,6 @@ func _c(colour_name: StringName) -> Color:
 	return UiColours.colour(colour_name)
 
 
-## Runs the bars' clock on to the start of [param step].
-func _to_step(step: int) -> void:
-	for i: int in 400:
-		if UiBar.step() == step:
-			return
-		UiBar.tick(0.01)
-	fail_test("the bars' clock never came to step %d" % step)
-
-
 ## Counts the draws of [param control] from now on, in the one place of the array returned.
 func _hear(control: Control) -> Array[int]:
 	var count: Array[int] = [0]
@@ -56,15 +47,6 @@ func _shade(colours: Dictionary[StringName, Color], kind: StringName) -> Color:
 func _drawn_as(drawn: Dictionary[StringName, Array], kind: StringName) -> Array:
 	var found: Array = drawn.get(kind, [])
 	return found
-
-
-## The bright half of a blink, and the dim half.
-func _blink_whole() -> void:
-	_to_step(0)
-
-
-func _blink_dim() -> void:
-	_to_step(2)
 
 
 ## Every colour the frame may show: the UI's list, gold's hot and dim, each class's and each
@@ -237,11 +219,11 @@ func test_r2_a_heros_frame_is_its_classs() -> void:
 		hero.health = maxi(roundi(hero.max_health() * 0.2), 1)
 		frame.snap()
 		assert_true(frame.is_low(), "%s: 20%% is low" % class_id)
-		_blink_whole()
+		to_blink_whole()
 		frame.refresh(hero, 0.0)
 		assert_eq(frame.health_color(), own, "%s: low, the bright half" % class_id)
 		assert_eq(_colour(frame.level_label), _c(&"bone"), "%s: the level too" % class_id)
-		_blink_dim()
+		to_blink_dim()
 		frame.refresh(hero, 0.0)
 		assert_eq(
 			frame.health_color(), _c(&"mid").lerp(own, DIM), "%s: low, the dim half" % class_id
@@ -284,7 +266,7 @@ func _check_gold_level_and_draws(hero: Hero, holder: Control) -> void:
 	assert_true(frame.marker.visible, "a raised hero has points to spend")
 	assert_eq(_colour(frame.level_label), _c(&"gold"), "points to spend: the level is gold")
 	await _frames()
-	_to_step(4)
+	to_bar_step(4)
 	frame.refresh(hero, 0.0)
 	await _frames()
 	var before: int = frame.draws
@@ -292,25 +274,25 @@ func _check_gold_level_and_draws(hero: Hero, holder: Control) -> void:
 		frame.refresh(hero, STEP)
 	await _frames()
 	assert_eq(frame.draws, before, "a still frame is not drawn again within a step")
-	_to_step(5)
+	to_bar_step(5)
 	frame.refresh(hero, STEP)
 	await _frames()
 	assert_eq(frame.draws, before + 1, "the next step slides its bands: one draw")
 	frame.visible = false
 	await _frames()
 	var hidden: int = frame.draws
-	_to_step(6)
+	to_bar_step(6)
 	frame.refresh(hero, STEP)
 	await _frames()
 	assert_eq(frame.draws, hidden, "a hidden frame is not drawn on a step")
 	frame.visible = true
 	await _frames()
-	_to_step(7)
+	to_bar_step(7)
 	hero.health = 0
 	frame.snap()
 	await _frames()
 	var down: int = frame.draws
-	_to_step(0)
+	to_bar_step(0)
 	frame.refresh(hero, STEP)
 	await _frames()
 	assert_eq(frame.draws, down, "an empty bar has nothing to slide")
@@ -359,7 +341,7 @@ func test_r3_the_place_panel_and_countdown() -> void:
 	assert_eq(countdown.bar_colour(), _c(&"gold"), "its bar is a gold tube")
 	main.ui.set_process(false)
 	main.hud.set_process(false)
-	_to_step(4)
+	to_bar_step(4)
 	countdown.show_road("Stable in 1:00", "then stage 2", 0.4, PlacePanel.HEIGHT)
 	await _frames()
 	var slid: Array[int] = _hear(countdown.bar)
@@ -367,7 +349,7 @@ func test_r3_the_place_panel_and_countdown() -> void:
 		countdown.show_road("Stable in 1:00", "then stage 2", 0.4, PlacePanel.HEIGHT)
 	await _frames()
 	assert_eq(slid[0], 0, "a still countdown is not drawn again within a step")
-	_to_step(5)
+	to_bar_step(5)
 	countdown.show_road("Stable in 1:00", "then stage 2", 0.4, PlacePanel.HEIGHT)
 	await _frames()
 	assert_eq(slid[0], 1, "the next step slides its bands: one draw")
@@ -389,7 +371,7 @@ func test_r4_goals() -> void:
 	var view: GoalsView = main.hud.goals_view
 	assert_eq(_colour(view.title_label), _c(&"soft"), "the title")
 	assert_eq(_colour(view.hint_label), _c(&"faint"), "the key's hint")
-	_blink_whole()
+	to_blink_whole()
 	main.hud.advance(STEP)
 	await _frames()
 	var reach: GoalRow = view.rows[0]
@@ -400,7 +382,7 @@ func test_r4_goals() -> void:
 	assert_eq(_drawn_as(reach.drawn, &"bar"), [reach.bar_rect()], "as tall as its bar")
 	assert_eq(_colour(train.detail_label), _c(&"gold"), "a price you can pay")
 	assert_eq(_shade(train.drawn_colours, &"arrow"), _c(&"gold"), "the arrow of a goal to act on")
-	_blink_dim()
+	to_blink_dim()
 	main.hud.advance(STEP)
 	await _frames()
 	assert_eq(
@@ -417,7 +399,7 @@ func test_r4_goals() -> void:
 		main.simulation.step()
 		main.hud.advance(STEP)
 	assert_true(reach.slides(), "the goal of reaching has a tube that holds something")
-	_to_step(4)
+	to_bar_step(4)
 	view.advance(0.0)
 	await _frames()
 	var slid: Array[int] = _hear(reach)
@@ -425,7 +407,7 @@ func test_r4_goals() -> void:
 		view.advance(0.0)
 	await _frames()
 	assert_eq(slid[0], 0, "a still row is not drawn again within a step")
-	_to_step(5)
+	to_bar_step(5)
 	view.advance(0.0)
 	await _frames()
 	assert_eq(slid[0], 1, "the next step slides its bands: one draw")
@@ -497,7 +479,7 @@ func test_r6_the_stage_list() -> void:
 	main.simulation.set_target_depth(4)
 	_tick(main)
 	var list: StageList = hud.ladder
-	_blink_whole()
+	to_blink_whole()
 	hud.advance(STEP)
 	await _frames()
 	var caption: Label = list.find_child("Caption", true, false)
@@ -552,7 +534,7 @@ func test_r6_the_stage_list() -> void:
 		assert_lt(rect.end.x, digits + 0.5, "stage %d: the tick is before its number" % depth)
 		assert_gt(rect.end.x, digits - 6.0, "stage %d: and close to it" % depth)
 	assert_eq(ticked, dangerous, "a tick on each dangerous stage")
-	_blink_dim()
+	to_blink_dim()
 	hud.advance(STEP)
 	await _frames()
 	assert_eq(
@@ -590,7 +572,7 @@ func test_r7_the_boss_bar() -> void:
 	main.ui.set_process(false)
 	main.hud.set_process(false)
 	bar.catch_up()
-	_to_step(4)
+	to_bar_step(4)
 	bar.advance(0.0)
 	await _frames()
 	var before: int = bar.draws
@@ -598,7 +580,7 @@ func test_r7_the_boss_bar() -> void:
 		bar.advance(0.0)
 	await _frames()
 	assert_eq(bar.draws, before, "a still bar is not drawn again within a step")
-	_to_step(5)
+	to_bar_step(5)
 	bar.advance(0.0)
 	await _frames()
 	assert_eq(bar.draws, before + 1, "the next step: one draw")
