@@ -459,3 +459,7 @@ by value, not with `assert_eq` against ints.
 - A throwaway shot script that calls a static function through an instance gives a plain grey
   shot: `godot_console --headless --path . --check-only -s res://.shots/<script>.gd` prints the
   error.
+- `ColonyTest` is two under gdlint's cap of public methods: a new shared helper there is `static`
+  or private. A test that defines the same name with other parameters then fails to compile, so
+  search `tests/` for the name first. The blink clock's helpers are `to_blink_whole`,
+  `to_blink_dim` and `to_bar_step`; waiting for a draw is `_frames`.
