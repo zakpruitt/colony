@@ -41,7 +41,8 @@ the game itself, so what the wiki shows is what the game does.
   `levels.html`: a level gained and a talent taken in the hero window.
 - **R7. Clips are small and loop cleanly.** Each clip is 2 to 8 seconds, at most 400 KB, and the
   whole of `docs/wiki/` grows by at most 15 MB. A clip loops: it starts and ends at rest, or on
-  the same pose.
+  the same pose. A moment whose point is a change (a running fight, a climb to the next stage,
+  a rest after a fight, a window after an upgrade, a recruit or a talent) may end changed.
 - **R8. The page stays light and polite.** A clip is a `<video muted loop playsinline
   preload="none">` with its poster; one small script in `docs/wiki/` plays a clip only while it
   is on screen and pauses it when it leaves; with `prefers-reduced-motion` nothing plays by
