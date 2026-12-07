@@ -1108,22 +1108,36 @@ short of is underlined with dashes; a rank is pips of light.
 
 ### Pictures and icons
 
-These sheets are in the master palette ("Colours").
+Every one of these sheets is a Deepglow sheet ("Deepglow sheets"): `palette = deepglow`, its colours
+named from `assets/style/deepglow.txt`, no `ink` and no outline. Spec 184's tests check what follows.
 
+- **A picture is a dark shape lit by one colour.** Its body is `fill` and `mid`; its light is one
+  colour's steps (`_dim`, the colour, `_hot`), with `white` for one to three pixels of the hottest point.
+  The lit edge carries the shape, light from the top-left: the upper and left edges in the colour, the
+  lower and right in its `_dim`. A picture reads on a `fill` panel and on a `mid` one, so a shape of
+  `fill` is never left without its lit edge. A thing that is light itself (a sun, a beam, a flame) may
+  be mostly its colour's steps.
 - **Pictures** (spec 063) are 16x16 parts of `assets/sprites/ui/pictures_<group>.px` (category `ui`;
   groups `knight`, `rogue`, `mage`, `cleric`, `ranger`, `bard`, `tinker`, `witch_doctor`, `upgrades`,
   `paragon`, `skills`, `artifacts`, listed in `UiIcon.SHEETS`), one per thing a player can gain, named for
-  its id and found by it (`UiIcon.picture(id)`). Each shows what the thing is or does, with an `ink` edge
-  round every shape and light from the top-left; the abilities of one class differ in shape and colour so
-  none is mistaken for another at a glance. New content needs a part named for its id (spec 063's R1 test
-  fails without one). Placeholder art.
+  its id and found by it (`UiIcon.picture(id)`). Each shows what the thing is or does. New content needs
+  a part named for its id (spec 063's R1 test fails without one).
   `python tools/dev.py shot --scene=res://game/ui/picture_specimen.tscn --name=pictures` shows them all.
+- **Whose colour.** A class's ability pictures are lit in that class's colour and nothing else, so the
+  four of one class differ by shape alone and none is mistaken for another at 1x. Upgrades are lit in
+  `bone` (`soft` its dim step), with `gold` only on what is gold in the thing itself (the purse's coin).
+  Paragon and artifacts are lit in `gold`. Microskills (`pictures_skills`) are lit in `bone`.
 - **A class's picture** is cut from its hero sheet by `HeroPortrait.of` (the parts laid over one another,
   the square round the head, moved to keep every pixel of the class's colour), so a new class needs no
-  picture of its own. `assets/sprites/ui/hud_icons.px` (category `ui`) holds the `skull` for a fallen hero
-  and the `coin` by the gold; its four class portraits are not read.
+  picture of its own. `assets/sprites/ui/hud_icons.px` (category `ui`) holds the `skull` for a fallen hero,
+  `bone` shaded in `soft` with sockets of `fill`, and the `coin` by the gold, in `gold`'s steps.
 - **Window icons** (`assets/sprites/ui/window_icons.px`, 16x16) are the button bar's, one per window and
-  one for `Reset`.
+  one for `Reset`: each one flat shape in `bone` with `soft` shading at its lower right, no body and no
+  outline, so it reads on the button lit and unlit.
+- **Status icons** (`assets/sprites/ui/status_icons.px`, 7x7, one per status) are a shape in the colour
+  the status has in the world (`StatusMarks`: burning `ember`, bleeding `rogue`, chilled `mage`) or in
+  `bone` where the world gives it none (mending among them). The
+  fourteen differ in shape, as several share a colour.
 - **Resource icons** (spec 052) are 8x8 parts of `assets/sprites/ui/resource_icons.px`, a Deepglow sheet,
   one named for each resource's id, each in the light of the area it comes from (glowcaps Mossy Hollow's,
   clay the Claypits', old bones Old Crypt's), embers in `ember` on a dark coal, so a price tells you where to
