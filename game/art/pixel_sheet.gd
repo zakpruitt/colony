@@ -16,8 +16,8 @@ var size: Vector2i
 var pivot: Vector2i
 ## The parts, in the order they are drawn.
 var part_names: PackedStringArray
-## The list its colours come from: [constant DEEPGLOW] for a Deepglow sheet, "" for the master
-## palette's.
+## The list its colours come from, as its .json names it: [constant DEEPGLOW] for every baked
+## sheet, "" only for one whose .json names none.
 var palette: String = ""
 
 var _path: String

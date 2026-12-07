@@ -148,9 +148,9 @@ The picture is drawn in two layers, each in its own pixels.
   `soft`, `faint`, `gold` and `white`, a class's colour and an area's light, read from
   `assets/style/deepglow.txt` through `Deepglow`. The shared pieces (`UiTheme`, `UiButton`, `UiBar`,
   `UiBadge`, `UiTip`, `UiWindow`, `UiText`, `WindowText`) ask it and nothing else. The world's words and
-  bits (numbers, banners, callouts, bolts) ask it too, or `Deepglow`: nothing under `game/` reads the
-  master palette, which is the art tool's (the `harness` step fails on a script there that asks it), and a name
-  that is not in `assets/style/deepglow.txt` is an error and shows magenta. A panel's look is one
+  bits (numbers, banners, callouts, bolts) ask it too, or `Deepglow`: it is the one list of colours, the
+  art tool's too (every sheet names its colours from it), nothing under `game/` asks a `Palette` (the
+  `harness` step fails on a script there that does), and a name that is not in `assets/style/deepglow.txt` is an error and shows magenta. A panel's look is one
   stylebox, `UiTheme.PanelBox` (fill, border, two corner marks), shared by `UiTheme.WINDOW`, `FRAME` and
   `TIP`: it is not a `StyleBoxFlat`, so code that wants a panel's colours asks `UiColours`. The bars'
   shimmer has one clock, `UiBar.tick`, moved on by `UiRoot.advance`; a bar redraws on a step, not a frame.
@@ -1117,9 +1117,11 @@ catches up) plays each quest as a short story.
   stopped or replaced, with no vertical shift of its own (the feet stay on the floor line); each
   new cycle (`CharacterMoves.cycles`) is a stroke, and `QuestProps` emits `worked` for it. A worker
   still walking plays none. From three quarters of a wanderer's work each cleric at it prays once,
-  and the heal light (two columns, the wide one in the Ranger's colour and the narrow one in its
-  hot shade, with motes of the Ranger's colour rising in them, under the `quest` budget) stands on
-  the wanderer as the prayer's blow falls; heal sparkles rise over it while tended.
+  and the heal light (two columns, the wide one in the mender's class colour and the narrow one in
+  its hot shade, with motes of that colour rising in them, under the `quest` budget) stands on the
+  wanderer as the prayer's blow falls; heal sparkles in the same colours and white rise over it while
+  tended. The mender is the hero who works the quest; with none known, the light is `bone` and
+  `white`.
 - **Lines** are data: `QuestDef.lines`, each a `QuestLine` (beat, speaker, class or any, text of at
   most 48 characters), checked by `QuestDef.validate`. They are said through `World.say_for` at the
   beats: the wanderer's plea at `QUEST_STARTED` (and once on a `QUEST_MISSED` walked past), the

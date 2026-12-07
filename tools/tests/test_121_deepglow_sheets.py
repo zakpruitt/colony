@@ -20,7 +20,6 @@ import art  # noqa: E402
 
 ROOT = TOOLS.parent
 ASSETS = ROOT / "assets"
-PALETTE_PATH = ASSETS / "style" / "palette.txt"
 DEEPGLOW_PATH = ASSETS / "style" / "deepglow.txt"
 SPEC_LIST = ROOT / "specs" / "121-deepglow-sheets" / "deepglow.txt"
 
@@ -48,12 +47,6 @@ def deepglow_text(category: str, size: str, rows: list[str], colours: list[str] 
     return "\n".join(lines) + "\n"
 
 
-def plain_text(category: str, size: str, rows: list[str]) -> str:
-    """A master-palette sheet of one part, `body`."""
-    lines = [f"category = {category}", f"size = {size}", "", "[body]", *rows]
-    return "\n".join(lines) + "\n"
-
-
 def block(width: int, height: int, symbol: str = "#") -> list[str]:
     """A canvas filled with one symbol: no ink edge anywhere."""
     return [symbol * width for _ in range(height)]
@@ -75,7 +68,6 @@ class DeepglowTestCase(unittest.TestCase):
         self.list_path = self.root / "style" / "deepglow.txt"
         self.list_path.parent.mkdir()
         shutil.copyfile(SPEC_LIST, self.list_path)
-        self.palette = art.load_palette(PALETTE_PATH)
         self.deepglow = art.load_colour_list(self.list_path)
 
     def tearDown(self) -> None:
@@ -89,14 +81,14 @@ class DeepglowTestCase(unittest.TestCase):
 
     def baked(self, relative: str, text: str) -> Path:
         source = self.write(relative, text)
-        art.bake_file(source, self.palette, self.deepglow)
+        art.bake_file(source, self.deepglow)
         return source
 
     def lint(self) -> list[str]:
-        return art.lint(self.assets, PALETTE_PATH, self.list_path)
+        return art.lint(self.assets, self.list_path)
 
     def parse(self, text: str) -> art.Sprite:
-        return art.parse_px(text, self.palette, self.deepglow)
+        return art.parse_px(text, self.deepglow)
 
     def assert_fails_at_line(self, text: str, number: int, words: str) -> None:
         with self.assertRaises(art.ArtError) as raised:
@@ -112,18 +104,16 @@ class DeepglowTestCase(unittest.TestCase):
 
 class TestR1NothingChanges(unittest.TestCase):
     def test_r1_every_sheet_in_the_game_bakes_to_the_bytes_it_has(self) -> None:
-        palette = art.load_palette(PALETTE_PATH)
         sources = sorted(ASSETS.rglob("*.px"))
         self.assertTrue(sources, "the game has sheets")
         for source in sources:
-            sprite = art.parse_px(source.read_text(encoding="utf-8"), palette)
-            png = art.encode_png(*art.render(sprite, palette))
+            sprite = art.parse_px(source.read_text(encoding="utf-8"))
+            png = art.encode_png(*art.render(sprite))
             self.assertEqual(png, source.with_suffix(".png").read_bytes(), f"{source.name}: PNG bytes")
             described = source.with_suffix(".json").read_text(encoding="utf-8")
             self.assertEqual(art.describe(sprite), described, f"{source.name}: JSON")
-            glowing = art.is_deepglow(source.read_text(encoding="utf-8").splitlines())
-            self.assertEqual("palette" in json.loads(described), glowing, source.name)
-        self.assertEqual(art.lint(ASSETS, PALETTE_PATH), [], "the lint passes on the game's art")
+            self.assertEqual(json.loads(described)["palette"], "deepglow", source.name)
+        self.assertEqual(art.lint(ASSETS), [], "the lint passes on the game's art")
 
 
 class TestR2TheList(DeepglowTestCase):
@@ -204,15 +194,10 @@ class TestR4Rows(DeepglowTestCase):
         self.assertEqual(pixel(width, raw, 1, 1), KNIGHT)
         self.assertEqual(pixel(width, raw, 1, 3), CLEAR)
 
-        # Without `palette = deepglow` it reads as today: its `colour` lines are not header fields.
-        plain = text.replace("palette = deepglow\n", "")
-        self.assert_fails_at_line(plain, 4, "key = value")
-        # And with them gone too, the `#` rows are comments, so the grid is short.
-        for line in COLOURS:
-            plain = plain.replace(line + "\n", "")
+        # Without `palette = deepglow` it is no sheet at all.
         with self.assertRaises(art.ArtError) as raised:
-            self.parse(plain)
-        self.assertIn("grid is 4x1", str(raised.exception))
+            self.parse(text.replace("palette = deepglow\n", ""))
+        self.assertIn("palette = deepglow", str(raised.exception))
 
 
 class TestR5Lint(DeepglowTestCase):
@@ -226,14 +211,11 @@ class TestR5Lint(DeepglowTestCase):
         self.baked("wide.px", deepglow_text("hero", "33x32", block(33, 32)))
         self.baked("boss.px", deepglow_text("boss", "65x40", block(65, 40)))
         self.baked("tile.px", deepglow_text("tile", "16x15", block(16, 15)))
-        plain = plain_text("monster_large", "60x53", block(60, 53, "p"))
-        self.baked("plain.px", plain)
         problems = self.lint()
         self.assert_problem(problems, "wide.px", "size")
         self.assert_problem(problems, "boss.px", "size")
         self.assert_problem(problems, "tile.px", "size")
-        self.assert_problem(problems, "plain.px", "size")
-        self.assertEqual(len(problems), 4, problems)
+        self.assertEqual(len(problems), 3, problems)
 
 
 class TestR6Png(DeepglowTestCase):
@@ -246,15 +228,12 @@ class TestR6Png(DeepglowTestCase):
 
     def test_r6_a_png_is_checked_against_its_own_list(self) -> None:
         glow = self.baked("glow.px", deepglow_text("fx", "4x4", block(4, 4, "o")))
-        plain = self.baked("plain.px", plain_text("fx", "4x4", block(4, 4, "p")))
         self.assertEqual(self.lint(), [])
 
         self.changed(glow, (0xBE, 0x4A, 0x2F))
-        self.changed(plain, (0xFF, 0x7A, 0x2C))
         problems = self.lint()
         self.assert_problem(problems, "glow.png", "#be4a2f")
-        self.assert_problem(problems, "plain.png", "#ff7a2c")
-        self.assert_problem(problems, "plain.png", "not in the palette")
+        self.assert_problem(problems, "glow.png", "not in the deepglow list")
 
 
 class TestR7Json(DeepglowTestCase):
@@ -262,9 +241,6 @@ class TestR7Json(DeepglowTestCase):
         glow = self.baked("glow.px", deepglow_text("fx", "4x4", block(4, 4)))
         described = json.loads(glow.with_suffix(".json").read_text(encoding="utf-8"))
         self.assertEqual(described["palette"], "deepglow")
-        plain = self.baked("plain.px", plain_text("fx", "4x4", block(4, 4, "p")))
-        described = json.loads(plain.with_suffix(".json").read_text(encoding="utf-8"))
-        self.assertNotIn("palette", described)
 
 
 if __name__ == "__main__":

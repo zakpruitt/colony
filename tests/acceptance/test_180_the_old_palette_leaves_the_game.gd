@@ -336,7 +336,7 @@ func test_r6_the_rest() -> void:
 func test_r7_the_old_names_go() -> void:
 	assert_false(FileAccess.file_exists("%s/art/palette.gd" % GAME), "palette.gd is deleted")
 	assert_false(FileAccess.file_exists("%s/art/palette.gd.uid" % GAME), "and its uid")
-	assert_true(FileAccess.file_exists("res://assets/style/palette.txt"), "the art's list stays")
+	assert_false(FileAccess.file_exists("res://assets/style/palette.txt"), "the art's list is gone")
 	var named := RegEx.new()
 	named.compile("\\bPalette\\b")
 	var scripts: Dictionary[String, String] = {}
@@ -355,12 +355,9 @@ func test_r7_the_old_names_go() -> void:
 		assert_ne(UiColours.colour(colour_name), Deepglow.MISSING, "%s is a colour" % colour_name)
 	assert_ne(UiColours.colour(&"knight"), Deepglow.MISSING, "a class's is a colour")
 	assert_ne(UiColours.colour(&"claypits_light"), Deepglow.MISSING, "an area's light is one")
-	# Each old name is an error now (Deepglow says so), and shows as magenta.
-	for raw: String in FileAccess.get_file_as_string("res://assets/style/palette.txt").split("\n"):
-		var fields: PackedStringArray = raw.strip_edges().split(" ", false)
-		if fields.size() != 3 or UiColours.NAMES.has(StringName(fields[2])):
-			continue
-		assert_false(Deepglow.has_colour(StringName(fields[2])), "%s is no UI colour" % fields[2])
+	# Each UI name is a Deepglow colour; an old name is an error now, and shows as magenta.
+	for colour_name: StringName in UiColours.NAMES:
+		assert_true(Deepglow.has_colour(colour_name), "%s is a Deepglow colour" % colour_name)
 	assert_eq(UiColours.colour(&"silver"), Deepglow.MISSING, "an old name shows as magenta")
 	assert_push_error("no colour is named 'silver'")
 

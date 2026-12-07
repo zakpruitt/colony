@@ -443,4 +443,4 @@ func test_r7_no_master_palette_in_the_caves() -> void:
 	scripts_in("res://game/ambience", sources)
 	assert_gt(sources.size(), 10, "the ambience's scripts read")
 	for path: String in sources:
-		assert_eq(sources[path].find("Palette.color("), -1, "%s: no master palette" % path)
+		assert_eq(sources[path].find("Palette.color("), -1, "%s: asks no Palette" % path)

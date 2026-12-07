@@ -24,7 +24,7 @@ GLYPH_I = ["j....", ".....", "j....", "j....", "j....", ".....", ".....", ".....
 class TestFontCategory(ArtTestCase):
     def baked(self, relative: str, text: str) -> Path:
         source = self.write(relative, text)
-        art.bake_file(source, self.palette)
+        art.bake_file(source)
         return source
 
     def font(self, parts: list[tuple[str, list[str]]], size: str = "5x8") -> str:
@@ -52,8 +52,9 @@ class TestFontCategory(ArtTestCase):
         self.assertIn("0,2", problems[0])
 
     def test_r3_other_categories_are_unchanged(self) -> None:
-        self.assertEqual(art.CATEGORIES["font"], (None, False))
-        # ui still stops at 64x64 and still allows any palette colour.
+        self.assertIn("font", art.CATEGORIES)
+        self.assertNotIn("font", art.SIZES)
+        # ui still stops at 64x64 and still allows any colour of the list.
         self.baked("ui/big.px", px_text("ui", "65x8", [("x", [STEEL * 65] * 8)]))
         problems = self.lint()
         self.assertTrue(any("ui/big.px" in p and "over 64x64" in p for p in problems), problems)

@@ -88,10 +88,6 @@ static func _flame_top(moves: MonsterMoves, body: MonsterBody) -> float:
 
 
 func test_r1_the_sheets_are_the_approved_ones() -> void:
-	var master: Dictionary[StringName, Color] = master_palette()
-	var warm: Array[Color] = [
-		master[&"amber"], master[&"yellow"], master[&"orange"], master[&"copper"], master[&"brick"]
-	]
 	for id: StringName in FOUR:
 		var ours: PackedByteArray = FileAccess.get_file_as_bytes("%s/%s.px" % [MONSTERS, id])
 		var approved: PackedByteArray = FileAccess.get_file_as_bytes("%s/%s.px" % [SPEC_SHEETS, id])
@@ -99,18 +95,13 @@ func test_r1_the_sheets_are_the_approved_ones() -> void:
 		assert_eq(ours, approved, "%s: the sheet is the approved one, byte for byte" % id)
 		var sheet: PixelSheet = PixelSheet.load_sheet("%s/%s.png" % [MONSTERS, id])
 		assert_eq(sheet.palette, PixelSheet.DEEPGLOW, "%s: baked in the Deepglow palette" % id)
-		var gold: int = 0
+		var strays: int = 0
 		for part_name: String in sheet.part_names:
 			var atlas: AtlasTexture = sheet.part(StringName(part_name))
 			var image: Image = SpriteBounds.image_of(atlas.atlas).duplicate() as Image
 			image.convert(Image.FORMAT_RGBA8)
-			var region: Image = image.get_region(Rect2i(atlas.region))
-			for y: int in region.get_height():
-				for x: int in region.get_width():
-					var colour: Color = region.get_pixel(x, y)
-					for each: Color in warm:
-						gold += 1 if colour.a > 0.0 and colour.is_equal_approx(each) else 0
-		assert_eq(gold, 0, "%s: no pixel is a gold or ember of the master palette" % id)
+			strays += DeepglowList.strays(image.get_region(Rect2i(atlas.region)))
+		assert_eq(strays, 0, "%s: every pixel is a Deepglow colour" % id)
 	var colossus: String = FileAccess.get_file_as_string("%s/clay_colossus.px" % MONSTERS)
 	assert_string_contains(
 		colossus, "colour d = claypits_light_dim", "the kiln is the area's light"

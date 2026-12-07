@@ -251,7 +251,7 @@ func test_r6_the_wanderers_heal_light_is_deepglow() -> void:
 		return
 	_show(sim)
 	assert_true(_play_until(SimEvent.Kind.QUEST_STARTED, 60), "the party finds the wanderer")
-	var ranger: DeepglowTone = Deepglow.of_class(&"ranger")
+	var cleric: DeepglowTone = Deepglow.of_class(&"cleric")
 	var columns: Dictionary[Color, bool] = {}
 	var motes: Dictionary[Color, bool] = {}
 	var seen: Dictionary[FxParticle, bool] = {}
@@ -267,12 +267,12 @@ func test_r6_the_wanderers_heal_light_is_deepglow() -> void:
 				assert_eq(bit.height, 40, "a column 40 pixels high")
 				var wide: bool = bit.size == 9
 				assert_true(wide or bit.size == 3, "a column 9 or 3 pixels wide")
-				assert_eq(bit.color, ranger.colour if wide else ranger.hot, "its colour")
+				assert_eq(bit.color, cleric.colour if wide else cleric.hot, "the mender's colour")
 			else:
 				motes[bit.color] = true
 				assert_eq(bit.size, 1, "a mote of one pixel")
 				assert_lt(bit.velocity.y, 0.0, "rising")
-				assert_eq(bit.color, ranger.colour, "a mote in the Ranger's colour")
+				assert_eq(bit.color, cleric.colour, "a mote in the mender's, the Cleric's")
 		if sim.expedition.state != Expedition.State.WORKING and not seen.is_empty():
 			break
 	assert_eq(columns.size(), 2, "a wide and a narrow column")

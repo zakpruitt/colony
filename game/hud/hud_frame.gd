@@ -15,7 +15,7 @@ const BOTTOM_BAND: float = 40.0
 const FRAME_TOP: float = 1.0
 const FRAME_EDGE: float = 6.0
 const FRAME_GAP: float = 6.0
-## The sheet of HUD icons: a portrait per hero class, a skull and a coin.
+## The sheet of HUD icons: a skull and a coin.
 const ICONS_PATH: String = "res://assets/sprites/ui/hud_icons.png"
 ## The word for each expedition state. A state with no line of its own in
 ## [method Hud.status_text] shows its word.

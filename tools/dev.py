@@ -156,8 +156,8 @@ KEY_GUARD = "game/ui/key_book.gd"
 # The UI's code, where a label's colour goes through one setter, and the setter's own script.
 LABEL_CODE = ("game/hud/", "game/ui/", "game/effects/", "game/save/", "game/main.gd")
 LABEL_SETTER = "game/ui/windows/window_text.gd"
-# The game's code, where a colour is a UiColours or Deepglow name: nothing in it asks the
-# master palette, which only the art tool reads.
+# The game's code, where a colour is a UiColours or Deepglow name: nothing in it asks a
+# `Palette` class, which the game has not got.
 NO_PALETTE_FOLDER = "game/"
 # The folders whose scripts are tests or their bases, and the class each one reaches.
 TEST_FOLDERS = ("tests/unit/", "tests/acceptance/")
@@ -516,7 +516,7 @@ def rule_problems(root: Path = ROOT) -> list[str]:
     TEST_BASE_CLASS, itself or through its bases. Under DRAWERS_FOLDER only LANDING_BOOK
     declares one of LANDING_FUNCTIONS, and each of DRAWER_HELPERS is declared only in the script
     it names. Under MONSTER_SCRIPTS only MONSTER_BASE declares one of
-    MONSTER_HELPERS. No script under NO_PALETTE_FOLDER asks the master palette (`Palette.`).
+    MONSTER_HELPERS. No script under NO_PALETTE_FOLDER asks a `Palette.`.
     Comments are not read.
     """
     palette = re.compile(r"\bPalette\.")
@@ -549,8 +549,9 @@ def rule_problems(root: Path = ROOT) -> list[str]:
             for number, line in enumerate(code, 1):
                 if palette.search(line):
                     problems.append(
-                        f"{script}:{number}: asks the master palette; ask UiColours.colour(name)"
-                        " for a UI colour, a class's or an area's light, or Deepglow"
+                        f"{script}:{number}: asks Palette, which is no class; ask"
+                        " UiColours.colour(name) for a UI colour, a class's or an area's light,"
+                        " or Deepglow"
                     )
         if script.startswith(LABEL_CODE) and script != LABEL_SETTER:
             joined = "\n".join(code)

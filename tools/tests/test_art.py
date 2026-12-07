@@ -1,4 +1,4 @@
-"""Acceptance tests for spec 002 (art foundation): the palette, baking and the lint.
+"""Acceptance tests for spec 002 (art foundation): baking and the lint, on Deepglow sheets.
 
 Run: python -m unittest discover tools/tests   (the `art` check step runs it too)
 """
@@ -17,19 +17,13 @@ sys.path.insert(0, str(TOOLS))
 import art  # noqa: E402
 import dev  # noqa: E402
 
-PALETTE_PATH = TOOLS.parent / "assets" / "style" / "palette.txt"
-
-SPEC_HEX = (
-    "be4a2f d77643 ead4aa e4a672 b86f50 733e39 3e2731 a22633 e43b44 f77622 feae34 fee761 63c74d "
-    "3e8948 265c42 193c3e 124e89 0099db 2ce8f5 ffffff c0cbdc 8b9bb4 5a6988 3a4466 262b44 181425 "
-    "ff0044 68386c b55088 f6757a e8b796 c28569"
-).split()
-
-INK = "p"  # 181425, the outline colour
-STEEL = "l"  # 8b9bb4
-INK_RGBA = (0x18, 0x14, 0x25, 255)
-STEEL_RGBA = (0x8B, 0x9B, 0xB4, 255)
+INK = "p"  # 0b0a14, fill
+STEEL = "l"  # 8d96b8, soft
+INK_RGBA = (0x0B, 0x0A, 0x14, 255)
+STEEL_RGBA = (0x8D, 0x96, 0xB8, 255)
 CLEAR = (0, 0, 0, 0)
+# The colour lines every test sheet carries: its two symbols above, and white for a font.
+COLOUR_LINES = ["colour p = fill", "colour l = soft", "colour j = white"]
 
 
 def blank(size: int) -> list[str]:
@@ -50,9 +44,10 @@ def outlined_square(size: int, start: int, end: int) -> list[str]:
 
 
 def px_text(category: str, size: str, parts: list[tuple[str, list[str]]], pivot: str = "") -> str:
-    lines = ["# a test sprite", f"category = {category}", f"size = {size}"]
+    lines = ["# a test sprite", f"category = {category}", f"size = {size}", "palette = deepglow"]
     if pivot:
         lines.append(f"pivot = {pivot}")
+    lines += COLOUR_LINES
     for name, rows in parts:
         lines += ["", f"[{name}]", *rows]
     return "\n".join(lines) + "\n"
@@ -63,7 +58,6 @@ class ArtTestCase(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.assets = Path(self._tmp.name) / "assets"
         self.assets.mkdir()
-        self.palette = art.load_palette(PALETTE_PATH)
 
     def tearDown(self) -> None:
         self._tmp.cleanup()
@@ -75,7 +69,7 @@ class ArtTestCase(unittest.TestCase):
         return path
 
     def lint(self) -> list[str]:
-        return art.lint(self.assets, PALETTE_PATH)
+        return art.lint(self.assets)
 
     def write_png(self, relative: str, width: int, height: int, pixels: list[tuple]) -> Path:
         path = self.assets / relative
@@ -90,24 +84,6 @@ class ArtTestCase(unittest.TestCase):
         self.assertTrue(matching, f"no problem names {file_name} and says '{words}': {problems}")
 
 
-class TestPalette(unittest.TestCase):
-    def test_r1_palette_file_is_the_32_colours(self) -> None:
-        lines = [line for line in PALETTE_PATH.read_text(encoding="utf-8").splitlines() if line]
-        self.assertEqual(len(lines), 32)
-        fields = [line.split(" ") for line in lines]
-        self.assertTrue(all(len(f) == 3 for f in fields), "each line is `<symbol> <hex> <name>`")
-        symbols = [f[0] for f in fields]
-        hexes = [f[1] for f in fields]
-        names = [f[2] for f in fields]
-        self.assertEqual(symbols, list("0123456789abcdefghijklmnopqrstuv"))
-        self.assertEqual(hexes, SPEC_HEX)
-        self.assertEqual(len(set(names)), 32, "names are unique")
-        for name in names:
-            self.assertRegex(name, r"^[a-z][a-z0-9]*(_[a-z0-9]+)*$", "names are snake_case")
-        self.assertEqual(dict(zip(names, hexes))["ink"], "181425")
-        self.assertEqual(len(art.load_palette(PALETTE_PATH)), 32)
-
-
 class TestBake(ArtTestCase):
     def two_part_source(self) -> Path:
         first = outlined_square(16, 2, 13)
@@ -117,7 +93,7 @@ class TestBake(ArtTestCase):
 
     def test_r3_bake_writes_sheet_and_json(self) -> None:
         source = self.two_part_source()
-        art.bake_file(source, self.palette)
+        art.bake_file(source)
 
         width, height, raw = art.decode_png(source.with_suffix(".png").read_bytes())
         self.assertEqual((width, height), (32, 16))
@@ -138,28 +114,35 @@ class TestBake(ArtTestCase):
         described = json.loads(source.with_suffix(".json").read_text(encoding="utf-8"))
         self.assertEqual(
             described,
-            {"category": "item", "width": 16, "height": 16, "pivot": [8, 15], "parts": ["a", "b"]},
+            {
+                "category": "item",
+                "width": 16,
+                "height": 16,
+                "pivot": [8, 15],
+                "parts": ["a", "b"],
+                "palette": "deepglow",
+            },
         )
 
     def test_r3_bake_keeps_an_explicit_pivot(self) -> None:
         rows = outlined_square(16, 2, 13)
         source = self.write("one.px", px_text("item", "16x16", [("only", rows)], pivot="3,4"))
-        art.bake_file(source, self.palette)
+        art.bake_file(source)
         described = json.loads(source.with_suffix(".json").read_text(encoding="utf-8"))
         self.assertEqual(described["pivot"], [3, 4])
 
     def test_r3_bake_is_deterministic(self) -> None:
         source = self.two_part_source()
-        art.bake_file(source, self.palette)
+        art.bake_file(source)
         first = (source.with_suffix(".png").read_bytes(), source.with_suffix(".json").read_bytes())
-        art.bake_file(source, self.palette)
+        art.bake_file(source)
         second = (source.with_suffix(".png").read_bytes(), source.with_suffix(".json").read_bytes())
         self.assertEqual(first, second)
 
     def test_r3_bake_all_bakes_every_source(self) -> None:
         self.two_part_source()
         self.write("sprites/deep/other.px", px_text("tile", "16x16", [("t", [STEEL * 16] * 16)]))
-        baked = art.bake_all(self.assets, PALETTE_PATH)
+        baked = art.bake_all(self.assets)
         self.assertEqual(len(baked), 2)
         self.assertTrue((self.assets / "sprites" / "deep" / "other.png").exists())
 
@@ -167,7 +150,7 @@ class TestBake(ArtTestCase):
 class TestLint(ArtTestCase):
     def baked(self, relative: str, text: str) -> Path:
         source = self.write(relative, text)
-        art.bake_file(source, self.palette)
+        art.bake_file(source)
         return source
 
     def item(self, rows: list[str], name: str = "x") -> str:
@@ -186,7 +169,7 @@ class TestLint(ArtTestCase):
         pixels = [CLEAR] * 256
         pixels[0] = (1, 2, 3, 255)
         self.write_png("sprites/odd.png", 16, 16, pixels)
-        self.assert_one_problem_naming(self.lint(), "odd.png", "not in the palette")
+        self.assert_one_problem_naming(self.lint(), "odd.png", "not in the deepglow list")
 
     def test_r4_lint_rejects_half_transparent_pixel(self) -> None:
         self.baked("sprites/ghost.px", self.item(outlined_square(16, 0, 15)))
@@ -213,7 +196,7 @@ class TestLint(ArtTestCase):
         rows = outlined_square(16, 0, 15)
         rows[5] = rows[5][:5] + "z" + rows[5][6:]
         self.write("sprites/sym.px", self.item(rows))
-        self.assert_one_problem_naming(self.lint(), "sym.px", "unknown symbol")
+        self.assert_one_problem_naming(self.lint(), "sym.px", "no `colour` line")
 
     def test_r4_lint_rejects_ragged_rows(self) -> None:
         rows = outlined_square(16, 0, 15)
@@ -248,33 +231,15 @@ class TestLint(ArtTestCase):
         self.baked("fx/huge.px", px_text("fx", "65x8", [("x", ["." * 65] * 8)]))
         self.assert_one_problem_naming(self.lint(), "huge.px", "size")
 
-    def test_r4_lint_rejects_outline_gap(self) -> None:
-        rows = outlined_square(16, 2, 13)
-        rows[2] = rows[2][:6] + STEEL + rows[2][7:]  # a steel pixel on the top edge
-        self.baked("sprites/gap.px", self.item(rows))
-        problems = self.lint()
-        self.assert_one_problem_naming(problems, "gap.px", "outline")
-        self.assertTrue(any("6,2" in p for p in problems), f"names the pixel: {problems}")
-
-    def test_r4_lint_rejects_outline_gap_at_canvas_edge(self) -> None:
-        rows = outlined_square(16, 0, 15)
-        rows[15] = rows[15][:8] + STEEL + rows[15][9:]
-        self.baked("sprites/edge.px", self.item(rows))
-        self.assert_one_problem_naming(self.lint(), "edge.px", "outline")
-
     def test_r5_tile_needs_no_outline(self) -> None:
         self.baked("tiles/dirt.px", px_text("tile", "16x16", [("dirt", [STEEL * 16] * 16)]))
         self.assertEqual(self.lint(), [])
 
     def test_r5_category_sizes(self) -> None:
-        self.assertEqual(art.CATEGORIES["hero"], ((32, 32), True))
-        self.assertEqual(art.CATEGORIES["monster_small"], ((24, 24), True))
-        self.assertEqual(art.CATEGORIES["monster_large"], ((32, 32), True))
-        self.assertEqual(art.CATEGORIES["boss"], ((64, 64), True))
-        self.assertEqual(art.CATEGORIES["item"], ((16, 16), True))
-        self.assertEqual(art.CATEGORIES["tile"], ((16, 16), False))
-        self.assertEqual(art.CATEGORIES["fx"], (None, False))
-        self.assertEqual(art.CATEGORIES["ui"], (None, False))
+        self.assertEqual(art.SIZES, {"hero": (32, 32), "item": (16, 16), "tile": (16, 16)})
+        for category in ("monster_small", "monster_large", "boss", "fx", "ui", "font"):
+            self.assertIn(category, art.CATEGORIES)
+            self.assertNotIn(category, art.SIZES, f"{category} is free up to 64x64")
 
 
 class TestCheck(unittest.TestCase):

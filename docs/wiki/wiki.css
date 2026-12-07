@@ -1,5 +1,5 @@
-/* Colony's wiki: one stylesheet for every page. Colours come from the game's palette
-   (assets/style/palette.txt). Pages open straight from disk, so nothing here is fetched. */
+/* Colony's wiki: one stylesheet for every page, in colours of its own. Pages open straight from
+   disk, so nothing here is fetched. */
 
 :root {
   --bg: #f6f1e7;

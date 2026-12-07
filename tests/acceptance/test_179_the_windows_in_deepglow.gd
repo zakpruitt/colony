@@ -148,15 +148,11 @@ func test_r1_no_state_colours() -> void:
 	for path: String in SCRIPTS:
 		texts[path] = FileAccess.get_file_as_string(path)
 		assert_false(texts[path].is_empty(), "%s is read" % path)
-	var old := RegEx.new()
-	var names: PackedStringArray = []
-	for old_name: StringName in master_palette():
-		if not UiColours.NAMES.has(old_name):
-			names.append(String(old_name))
-	old.compile('&?"(%s)"' % "|".join(names))
+	var scanned: int = 0
 	var palette := RegEx.new()
 	palette.compile("\\bPalette\\b")
 	for path: String in texts:
+		scanned += 1
 		var number: int = 0
 		for line: String in texts[path].split("\n"):
 			number += 1
@@ -164,9 +160,10 @@ func test_r1_no_state_colours() -> void:
 			if code.begins_with("#"):
 				continue
 			var where: String = "%s:%d" % [path, number]
-			assert_null(palette.search(code), "%s asks the master palette" % where)
-			var found: RegExMatch = old.search(code)
-			assert_null(found, "%s passes an old colour name: %s" % [where, code])
+			assert_null(palette.search(code), "%s asks Palette" % where)
+			for named: String in DeepglowList.old_names_in(code):
+				fail_test("%s passes the old colour %s" % [where, named])
+	assert_gt(scanned, 0, "the windows' scripts are scanned")
 	var view: String = texts.get("res://game/ui/frame/hero_frame_view.gd", "")
 	assert_false(view.contains("GREEN_ABOVE") or view.contains("RED_BELOW"), "178's two go")
 	# Every window open in a fight: each colour on a label or drawn by a piece is the UI's.
@@ -710,7 +707,7 @@ func test_r7_the_other_windows() -> void:
 	for row: AwayStory.Row in AwayStory.rows(report, sim.party):
 		by_label[row.label] = row
 		for used: StringName in [row.colour, row.label_colour]:
-			if master_palette().has(used) and not UiColours.NAMES.has(used):
+			if not Deepglow.has_colour(used):
 				old_names.append(used)
 	assert_eq(old_names, [] as Array[StringName], "no old colour in the story")
 	assert_eq(by_label["Gold"].colour, &"gold", "gold gained")

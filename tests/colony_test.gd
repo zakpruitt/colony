@@ -520,18 +520,6 @@ func _through_json(data: Dictionary) -> Dictionary:
 # --- The game ------------------------------------------------------------------
 
 
-## The master palette the pictures and icons are drawn in, by name: the art tool's list
-## (assets/style/palette.txt, each line `<symbol> <hex> <name>`), which the game does not read.
-static func master_palette() -> Dictionary[StringName, Color]:
-	var found: Dictionary[StringName, Color] = {}
-	var text: String = FileAccess.get_file_as_string("res://assets/style/palette.txt")
-	for raw: String in text.split("\n", false):
-		var fields: PackedStringArray = raw.strip_edges().split(" ", false)
-		if fields.size() == 3:
-			found[StringName(fields[2])] = Color.html(fields[1])
-	return found
-
-
 ## The main scene, instantiated and not yet in the tree: no save store and no window settings
 ## (a Main outside a played game makes neither), no sound settings.
 func make_main() -> Main:

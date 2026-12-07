@@ -19,6 +19,13 @@ const MONSTERS_DIR: String = "res://assets/sprites/monsters"
 const DEMO: String = "res://game/entities/character_demo.tscn"
 const STEP: float = 1.0 / 60.0
 
+
+## Each sprite's phase comes from how many were made before it: start every test from the first.
+func before_each() -> void:
+	super()
+	CharacterSprite._created = 0
+
+
 # --- R1 ------------------------------------------------------------------------
 
 
@@ -116,8 +123,11 @@ func test_r3_each_new_monster_builds_and_animates() -> void:
 		character.play_idle()
 		_run(character, 1.0)
 		character.play_walk()
-		_run(character, 1.0)
-		var walked: bool = _pose(character, sheet) != rest
+		# Watched over the whole second: at some phases a walk passes through the rest pose.
+		var walked: bool = false
+		for _frame: int in roundi(1.0 / STEP):
+			character.advance(STEP)
+			walked = walked or _pose(character, sheet) != rest
 		character.play_idle()
 		_run(character, 0.5)
 		var moved_in_attack: bool = false

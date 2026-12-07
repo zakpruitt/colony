@@ -86,10 +86,7 @@ func test_r1_the_sheets_are_the_approved_ones() -> void:
 		assert_eq(ours, approved, "%s: the sheet is the approved one, byte for byte" % id)
 		var sheet: PixelSheet = PixelSheet.load_sheet("%s/%s.png" % [MONSTERS, id])
 		assert_eq(sheet.palette, PixelSheet.DEEPGLOW, "%s: baked in the Deepglow palette" % id)
-	var master: Dictionary[StringName, Color] = master_palette()
-	var golds: Array[Color] = [master[&"amber"], master[&"yellow"]]
 	var king: Image = _canvas(&"slime_king")
-	var gold: int = 0
 	var lit: int = 0
 	var light: DeepglowTone = Deepglow.of_area(AREA)
 	for y: int in king.get_height():
@@ -97,11 +94,9 @@ func test_r1_the_sheets_are_the_approved_ones() -> void:
 			var colour: Color = king.get_pixel(x, y)
 			if colour.a == 0.0:
 				continue
-			for each: Color in golds:
-				gold += 1 if colour.is_equal_approx(each) else 0
 			for each: Color in [light.colour, light.hot]:
 				lit += 1 if colour.is_equal_approx(each) else 0
-	assert_eq(gold, 0, "no pixel of the Slime King is a gold of the master palette")
+	assert_eq(DeepglowList.strays(king), 0, "every pixel of the Slime King is a Deepglow colour")
 	assert_gt(lit, 20, "its crown and coins are in the area's light")
 
 

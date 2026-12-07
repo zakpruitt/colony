@@ -16,11 +16,8 @@ sys.path.insert(0, str(TOOLS))
 
 import art  # noqa: E402
 
-PALETTE_PATH = TOOLS.parent / "assets" / "style" / "palette.txt"
-
-
 def square(size: int, start: int, end: int) -> list[str]:
-    """A steel square from start to end (inclusive) with an ink border."""
+    """A soft square from start to end (inclusive) with a fill border."""
     rows = []
     for y in range(size):
         row = ""
@@ -33,7 +30,8 @@ def square(size: int, start: int, end: int) -> list[str]:
 
 
 def source_text(arm_header: str) -> str:
-    lines = ["category = item", "size = 16x16", "", "[body]", *square(16, 2, 13), "", arm_header]
+    lines = ["category = item", "size = 16x16", "palette = deepglow", "colour p = fill"]
+    lines += ["colour l = soft", "", "[body]", *square(16, 2, 13), "", arm_header]
     lines += square(16, 5, 9)
     return "\n".join(lines) + "\n"
 
@@ -43,7 +41,6 @@ class TestPartPivots(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.assets = Path(self._tmp.name) / "assets"
         self.assets.mkdir()
-        self.palette = art.load_palette(PALETTE_PATH)
 
     def tearDown(self) -> None:
         self._tmp.cleanup()
@@ -51,7 +48,7 @@ class TestPartPivots(unittest.TestCase):
     def bake(self, name: str, text: str) -> Path:
         source = self.assets / f"{name}.px"
         source.write_text(text, encoding="utf-8")
-        art.bake_file(source, self.palette)
+        art.bake_file(source)
         return source
 
     def test_r2_part_pivots_bake_and_lint(self) -> None:
@@ -61,7 +58,7 @@ class TestPartPivots(unittest.TestCase):
         self.assertEqual(described["parts"], ["body", "arm"])
         self.assertEqual(described["part_pivots"], {"arm": [12, 14]})
         self.assertEqual(described["pivot"], [8, 15])
-        self.assertEqual(art.lint(self.assets, PALETTE_PATH), [], "a declared pivot is lint-clean")
+        self.assertEqual(art.lint(self.assets), [], "a declared pivot is lint-clean")
 
         # A file without part pivots bakes exactly as before: same PNG, no new JSON key.
         without = self.bake("without", source_text("[arm]"))
@@ -71,19 +68,26 @@ class TestPartPivots(unittest.TestCase):
         described = json.loads(without.with_suffix(".json").read_text(encoding="utf-8"))
         self.assertEqual(
             described,
-            {"category": "item", "width": 16, "height": 16, "pivot": [8, 15], "parts": ["body", "arm"]},
+            {
+                "category": "item",
+                "width": 16,
+                "height": 16,
+                "pivot": [8, 15],
+                "parts": ["body", "arm"],
+                "palette": "deepglow",
+            },
         )
 
         # A pivot outside the canvas is a lint failure naming the file and the part.
         outside = self.assets / "outside.px"
         outside.write_text(source_text("[arm] pivot=16,3"), encoding="utf-8")
-        problems = [p for p in art.lint(self.assets, PALETTE_PATH) if "outside.px" in p]
+        problems = [p for p in art.lint(self.assets) if "outside.px" in p]
         self.assertTrue(problems, "an out-of-canvas part pivot fails the lint")
         self.assertTrue(any("arm" in p and "outside" in p.lower() for p in problems), problems)
 
         # A malformed pivot is rejected too.
         with self.assertRaises(art.ArtError):
-            art.parse_px(source_text("[arm] pivot=twelve"), self.palette)
+            art.parse_px(source_text("[arm] pivot=twelve"))
 
 
 if __name__ == "__main__":

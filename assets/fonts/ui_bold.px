@@ -5,6 +5,8 @@
 # The bold: every stroke of ui.px doubled one pixel to the right.
 category = font
 size = 9x12
+palette = deepglow
+colour j = white
 
 [space]
 .........

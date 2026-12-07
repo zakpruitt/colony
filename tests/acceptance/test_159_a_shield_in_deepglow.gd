@@ -183,9 +183,6 @@ func test_r1_a_dome_not_a_box() -> void:
 
 func test_r2_in_its_own_light() -> void:
 	_set_monster_at(&"slime", SLIME, 5.0)
-	var forbidden: Dictionary[String, bool] = {}
-	for colour_name: StringName in [&"cyan", &"blue", &"navy"]:
-		forbidden[master_palette()[colour_name].to_html(false)] = true
 	var lights: Dictionary[int, Color] = {
 		KNIGHT: Deepglow.of_class(&"knight").colour,
 		MAGE: Deepglow.of_class(&"mage").colour,
@@ -210,9 +207,7 @@ func test_r2_in_its_own_light() -> void:
 				"the %s's arc holds only its light and the glint, not %s" % [names[id], key]
 			)
 	for at: Vector2i in _marks().recorded:
-		assert_false(
-			forbidden.has(_marks().recorded[at].to_html(false)), "no cyan, blue or navy at %s" % at
-		)
+		assert_true(DeepglowList.has(_marks().recorded[at]), "a Deepglow colour at %s" % at)
 
 
 # --- R3 ------------------------------------------------------------------------

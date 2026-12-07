@@ -88,31 +88,27 @@ func test_r1_the_uis_colours_are_one_list() -> void:
 
 
 func test_r2_old_names_resolve_in_one_place() -> void:
-	var old: Dictionary[StringName, bool] = {}
-	for named: StringName in master_palette():
-		if named != &"magenta":
-			old[named] = true
-	assert_gt(old.size(), 25, "the old palette's names are read")
 	var scripts: Dictionary[String, String] = {}
 	scripts_in("res://game", scripts)
 	assert_gt(scripts.size(), 100, "the game's scripts are read")
-	var quoted: RegEx = RegEx.create_from_string('&"([a-z_]+)"')
 	# No old name resolves any more (spec 180): the table that held them is gone.
 	var colours: Script = UiColours
 	assert_false(colours.get_script_constant_map().has("OLD"), "UiColours.OLD is gone")
-	# No shared piece passes an old name, nor asks the old palette.
+	# No shared piece quotes an old colour name on a code line, nor asks the old palette.
+	var scanned: int = 0
 	for path: String in SHARED:
 		assert_true(scripts.has(path), "%s is read" % path)
 		var text: String = scripts.get(path, "")
 		if path.ends_with("ui_colours.gd"):
 			text = text.substr(text.find("static var"))
-		for found: RegExMatch in quoted.search_all(text):
-			var named: StringName = StringName(found.get_string(1))
-			assert_false(
-				old.has(named) and not UiColours.NAMES.has(named),
-				"%s passes the old name '%s'" % [path, named]
-			)
+		scanned += 1 if not text.is_empty() else 0
+		for line: String in text.split("\n"):
+			if line.strip_edges().begins_with("#"):
+				continue
+			for named: String in DeepglowList.old_names_in(line, ["magenta"]):
+				fail_test("%s passes the old name '%s'" % [path, named])
 		assert_false(text.contains("Palette."), "%s asks the old palette" % path)
+	assert_gt(scanned, 0, "the shared pieces are read")
 
 
 # --- R3 ------------------------------------------------------------------------

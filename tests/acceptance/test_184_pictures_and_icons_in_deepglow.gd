@@ -70,7 +70,7 @@ const STATUS_LIGHT: Dictionary[String, StringName] = {
 	"bleeding": &"rogue",
 	"chilled": &"mage",
 }
-## The outline colour of the master palette, which no picture keeps.
+## The old outline colour, which no picture keeps.
 const INK: String = "181425"
 
 
