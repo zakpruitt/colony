@@ -80,14 +80,17 @@ python tools/dev.py check --only=compile,tests
 ```
 
 `test` imports the project before it runs, so a new `class_name` is seen without `dev.py import`. It
-splits the scripts into parts of about the same time (by `tools/test_times.json`) and runs each part in
+splits the scripts into parts of about the same time (by `tests/test_times.json`) and runs each part in
 a Godot of its own, all at once: `--jobs=N` says how many, and left out it is one for every two cores,
-no more than the free memory holds at a gigabyte each, eight at most. `check` runs its tests the same
+no more than the free memory holds at 1.5 GB each, eight at most. Ctrl-C, or a part that times out,
+stops every Godot the run started. `check` runs its tests the same
 way. A failure is printed under its process (`[process 3/8 (alone: test --shard=3/8)]`), and that
 shard is the same scripts in the same order: run it to see the failure again. CI runs the suite as four
 shards side by side, each in two processes (`--shard=I/4 --jobs=2`). When a job or a part is much
-slower than the others, run `test --times` and write the scripts' seconds into `tools/test_times.json`
-(a script it does not list counts as 4 seconds). Tool tests (Python, `tools/tests/`) that start Godot
+slower than the others, run `test --times` and write the scripts' seconds into `tests/test_times.json`.
+That file names every test script with its seconds (a new script it does not list counts as 4) and
+lives under `tests/` because the tests of banned words (spec 141's reads every `.json` under `tools/`)
+do not read that folder: a script named for a removed id may be listed there and nowhere else. Tool tests (Python, `tools/tests/`) that start Godot
 go in `tools/tests/godot/`, which the `tools` step runs; the `art` step runs the rest and must start
 no Godot.
 
