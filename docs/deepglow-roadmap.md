@@ -101,7 +101,7 @@ test now lets a first fight pass before it counts.
 ## What is left, in order
 
 1. **Clean-up and the docs**, as Zak asked for after the UI pass: spec 181 (dead code, one copy of
-   each helper) and spec 182 (the style bible and the wiki made true, #182, landed).
+   each helper, #183, landed) and spec 182 (the style bible and the wiki made true, #182, landed).
 2. **Iterate on the UI with Zak.** The first pass is on `dev`: 177 the colours, theme and shared
    pieces (#178), 178 the frame of the screen (#179), 179 the windows (#180), 180 the world's words
    and the old palette out of the code (#181). The mock-up is
