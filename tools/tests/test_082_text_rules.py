@@ -378,10 +378,11 @@ def gut_output(risky: bool, pending: bool) -> str:
 
 class TestsStep(unittest.TestCase):
     def step(self, output: str) -> str:
-        """The tests step's verdict on GUT's [output], Godot itself not started."""
+        """The tests step's verdict on GUT's [output] from one Godot, Godot itself not started."""
         with (
             mock.patch.object(dev, "godot", lambda args, timeout: (0, output)),
             mock.patch.object(dev, "ensure_imported", lambda: None),
+            mock.patch.object(dev, "default_jobs", lambda: 1),
         ):
             return dev.step_tests()
 
