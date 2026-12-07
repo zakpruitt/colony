@@ -101,13 +101,15 @@ test now lets a first fight pass before it counts.
 ## What is left, in order
 
 1. **Clean-up and the docs**, as Zak asked for after the UI pass: spec 181 (dead code, one copy of
-   each helper) and spec 182 (the style bible and the wiki made true), both in progress.
+   each helper) and spec 182 (the style bible and the wiki made true, #182, landed).
 2. **Iterate on the UI with Zak.** The first pass is on `dev`: 177 the colours, theme and shared
    pieces (#178), 178 the frame of the screen (#179), 179 the windows (#180), 180 the world's words
    and the old palette out of the code (#181). The mock-up is
    `specs/177-the-ui-theme-in-deepglow/mock/ui-mock.html`.
-3. **The pictures and icons** (camp upgrades, resources, button icons) are still drawn in the
-   master palette, which stays in `assets/style/` for them. Redrawing them is not yet specified.
+3. **The art still in the master palette**, which stays in `assets/style/` for it: the camp's
+   upgrade pictures, the button, status and window icons, the ladder, the surface, the XP mote
+   (blue and cyan) and the spark. Mending motes are always the Ranger's green, whoever mends.
+   Redrawing these is not yet specified.
 4. **Small fight leftovers** that need Zak: impact particles and crit sparks; the Ranger's beast and
    the Rogue's body not being moved by abilities; a taller rubble (34x20 reads as a low heap); the
    stun's stars, still yellow with a dark outline.
