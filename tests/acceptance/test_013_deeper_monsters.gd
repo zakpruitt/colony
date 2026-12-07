@@ -25,6 +25,7 @@ func before_each() -> void:
 	super()
 	CharacterSprite._created = 0
 
+
 # --- R1 ------------------------------------------------------------------------
 
 
