@@ -106,10 +106,11 @@ test now lets a first fight pass before it counts.
    pieces (#178), 178 the frame of the screen (#179), 179 the windows (#180), 180 the world's words
    and the old palette out of the code (#181). The mock-up is
    `specs/177-the-ui-theme-in-deepglow/mock/ui-mock.html`.
-3. **The art still in the master palette**, which stays in `assets/style/` for it: the camp's
-   upgrade pictures, the button, status and window icons, the ladder, the surface, the XP mote
-   (blue and cyan) and the spark. Mending motes are always the Ranger's green, whoever mends.
-   Redrawing these is not yet specified.
+3. **The last art into Deepglow.** Spec 185 (the ladder, the surface, the XP mote, the spark, a
+   stun's stars, mending motes in the mender's colour, #185, landed). Spec 184 (every picture and
+   icon on the UI, in review). Then the master palette leaves `tools/art.py` and the fonts (not
+   yet specified). Left by 185: the mended wanderer's sparkles are the Ranger's green whoever
+   mends (`game/world/quest_story.gd`).
 4. **Small fight leftovers** that need Zak: impact particles and crit sparks; the Ranger's beast and
    the Rogue's body not being moved by abilities; a taller rubble (34x20 reads as a low heap); the
    stun's stars, still yellow with a dark outline.
