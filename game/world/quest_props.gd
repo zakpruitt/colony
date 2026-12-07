@@ -97,6 +97,10 @@ const RUNES: Array[StringName] = [&"rune_1", &"rune_2", &"rune_3", &"rune_4"]
 ## A walking wanderer's two steps.
 const STEPS: Array[StringName] = [&"walk_0", &"walk_1"]
 
+## What the last draw of the working bar painted: its outline, its track and what is done
+## (the name over it too); empty with no bar. Tests read it.
+var bar_drawn: PackedColorArray = []
+
 ## The story of the quest being worked: its poses, its lines and its light.
 var story: QuestStory
 
@@ -731,23 +735,23 @@ func _set_overlay(fraction: float, words: String) -> void:
 
 
 func _draw_overlay() -> void:
+	bar_drawn.clear()
 	if _bar < 0.0:
 		return
 	var ink: Color = UiColours.colour(BAR_OUTLINE)
+	var gold: Color = UiColours.colour(BAR_COLOUR)
+	bar_drawn.append_array([ink, UiColours.colour(BAR_TRACK), gold])
 	var box := Rect2(_bar_at, BAR_SIZE)
 	_overlay.draw_rect(box, ink)
 	var inside: Rect2 = box.grow(-1.0)
-	_overlay.draw_rect(inside, UiColours.colour(BAR_TRACK))
+	_overlay.draw_rect(inside, bar_drawn[1])
 	var filled: float = roundf(inside.size.x * clampf(_bar, 0.0, 1.0))
 	if filled > 0.0:
-		_overlay.draw_rect(
-			Rect2(inside.position, Vector2(filled, inside.size.y)), UiColours.colour(BAR_COLOUR)
-		)
+		_overlay.draw_rect(Rect2(inside.position, Vector2(filled, inside.size.y)), gold)
 	if _name.is_empty():
 		return
 	var left := Vector2(_name_at.x - floorf(_name_width / 2.0), _name_at.y)
 	var shadow := Vector2(PixelText.SHADOW_OFFSET, PixelText.SHADOW_OFFSET)
-	var gold: Color = UiColours.colour(BAR_COLOUR)
 	for layer: int in 2:
 		var at: Vector2 = left + (shadow if layer == 0 else Vector2.ZERO)
 		var colour: Color = ink if layer == 0 else gold

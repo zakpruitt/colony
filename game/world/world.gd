@@ -133,8 +133,6 @@ var _gone_as: Dictionary[int, Combatant] = {}
 var _windups: Dictionary[int, Vector2i] = {}
 var _bolts: Array[Bolt] = []
 var _new_bolts: Array[Bolt] = []
-## Whose colour a bolt takes: its caster's class's, or the area's light.
-var _casters: HitColours
 var _built: Array[int] = []
 ## A change of the four going down was heard: hero sprites are looked over for one not going down.
 var _party_changed: bool = false
@@ -818,11 +816,13 @@ func _launch(event: SimEvent, age: float) -> void:
 		return
 	var aim := Vector2(0, -AIM_HEIGHT)
 	var bolt: Bolt = Bolt.launch(
-		source.position + aim, target.position + aim, flight, age, event.flag, event.target_id
+		source.position + aim,
+		target.position + aim,
+		flight,
+		age,
+		HitColours.thrown_by(simulation, event.source_id),
+		event.target_id
 	)
-	if _casters == null:
-		_casters = HitColours.new(simulation)
-	bolt.color = _casters.of(event.source_id).colour
 	effects_layer.add_child(bolt)
 	_bolts.append(bolt)
 	_new_bolts.append(bolt)

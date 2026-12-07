@@ -39,6 +39,10 @@ const SHAPE: Array[String] = [
 	"....O....",
 ]
 
+## What the last draw painted the arrow and its outline in. Tests read them.
+var arrow_drawn: Color
+var outline_drawn: Color
+
 var _pointing: int = 0
 var _heading: Vector2i = Vector2i.ZERO
 var _age: float = 0.0
@@ -114,6 +118,8 @@ func _draw() -> void:
 		return
 	var rows: int = SHAPE.size()
 	var width: int = SHAPE[0].length()
+	arrow_drawn = UiColours.colour(ARROW)
+	outline_drawn = UiColours.colour(OUTLINE)
 	for row: int in rows:
 		var line: String = SHAPE[row]
 		for column: int in width:
@@ -128,5 +134,4 @@ func _draw() -> void:
 				at = Vector2i(
 					row - rows / 2 if _heading.x > 0 else rows / 2 - 1 - row, column - width
 				)
-			var colour: Color = UiColours.colour(ARROW if cell == "F" else OUTLINE)
-			draw_rect(Rect2(at, Vector2i.ONE), colour)
+			draw_rect(Rect2(at, Vector2i.ONE), arrow_drawn if cell == "F" else outline_drawn)

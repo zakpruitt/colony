@@ -22,9 +22,9 @@ var elapsed: float = 0.0
 
 
 ## A bolt from [param start] to [param goal] taking [param seconds], already [param age] seconds
-## into its flight, in [code]bone[/code] until whoever launches it gives it its caster's colour.
+## into its flight, a streak of [param colour] (its caster's) with a white head.
 static func launch(
-	start: Vector2, goal: Vector2, seconds: float, age: float, _is_heal: bool, target: int
+	start: Vector2, goal: Vector2, seconds: float, age: float, colour: Color, target: int
 ) -> Bolt:
 	var bolt := Bolt.new()
 	bolt.from = start
@@ -32,7 +32,7 @@ static func launch(
 	bolt.duration = maxf(seconds, 0.001)
 	bolt.elapsed = clampf(age, 0.0, bolt.duration)
 	bolt.target_id = target
-	bolt.color = UiColours.colour(UiColours.BONE)
+	bolt.color = colour
 	bolt.head_color = UiColours.colour(UiColours.WHITE)
 	bolt.name = "Bolt"
 	bolt._place()

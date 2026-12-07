@@ -92,6 +92,12 @@ func _burn_number(battle: Battle, source: Combatant, bearer: Combatant) -> FxTex
 	return number
 
 
+## Waits for the frame's draw, so a node's [code]_draw[/code] has recorded what it painted.
+func _after_a_draw() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
 func _has_constant(script: Script, constant: String) -> bool:
 	return script.get_script_constant_map().has(constant)
 
@@ -222,9 +228,15 @@ func test_r4_quests() -> void:
 	assert_true(rewards.has(XP), "a quest pays in experience")
 	assert_gt(rewards.size(), 1, "and one in something else")
 
-	assert_eq(QuestProps.BAR_COLOUR, UiColours.GOLD, "the working bar is gold")
-	assert_eq(QuestProps.BAR_TRACK, UiColours.FILL, "on fill")
-	assert_eq(QuestProps.BAR_OUTLINE, UiColours.FILL, "with a fill outline")
+	# The working bar, as it is painted.
+	_world.quest_props._set_overlay(0.5, "A gate")
+	await _after_a_draw()
+	var painted: PackedColorArray = _world.quest_props.bar_drawn
+	assert_eq(painted.size(), 3, "the working bar is painted")
+	if painted.size() == 3:
+		assert_eq(painted[0], _ui_colour(UiColours.FILL), "with a fill outline")
+		assert_eq(painted[1], _ui_colour(UiColours.FILL), "on fill")
+		assert_eq(painted[2], gold, "and gold for what is done, and its name")
 
 
 # --- R5 ------------------------------------------------------------------------
@@ -287,13 +299,22 @@ func test_r6_the_rest() -> void:
 	assert_eq(label.get_theme_color(&"font_shadow_color"), fill, "PixelText's shadow is fill")
 	assert_eq(_colour(label), _ui_colour(UiColours.WHITE), "its words white unless told")
 
-	assert_eq(TargetMarker.ARROW, UiColours.GOLD, "the target marker is gold")
-	assert_eq(TargetMarker.OUTLINE, UiColours.FILL, "with a fill outline")
-
-	assert_eq(GateTip.INSIDE, UiColours.MID, "the gate's tip is mid inside")
-	assert_eq(GateTip.BORDER, UiColours.EDGE, "with an edge border")
-	assert_eq(GateTip.WORDS, UiColours.BONE, "bone words")
-	assert_eq(GateTip.WHO, UiColours.SOFT, "and soft ones")
+	# The target's arrow and the gate's tip, as they are painted.
+	var marker: TargetMarker = add_child_autofree(TargetMarker.new())
+	marker._heading = Vector2i.RIGHT
+	marker.visible = true
+	var tip: GateTip = add_child_autofree(GateTip.new())
+	tip._lines = PackedStringArray(["Rusted Gate", "It is shut.", "The Knight can open this"])
+	tip._who_from = 2
+	tip.place(Rect2(100, 100, 16, 16), Rect2(0, 0, 640, 360))
+	await _after_a_draw()
+	assert_eq(marker.arrow_drawn, _ui_colour(UiColours.GOLD), "the target marker is gold")
+	assert_eq(marker.outline_drawn, fill, "with a fill outline")
+	assert_eq(tip.inside_drawn, _ui_colour(UiColours.MID), "the gate's tip is mid inside")
+	assert_eq(tip.border_drawn, _ui_colour(UiColours.EDGE), "with an edge border")
+	var bone: Color = _ui_colour(UiColours.BONE)
+	var wanted := PackedColorArray([bone, bone, _ui_colour(UiColours.SOFT)])
+	assert_eq(tip.words_drawn, wanted, "bone words, and soft ones for who opens it")
 
 	var veil: CrossingVeil = autofree(CrossingVeil.new())
 	assert_eq(CrossingVeil.INK, UiColours.FILL, "the crossing's veil is fill")

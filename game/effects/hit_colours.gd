@@ -9,6 +9,9 @@ extends RefCounted
 ## Which of an area's eight cave colours its dust is.
 const EARTH_STEP: int = 6
 
+## Each area's light, kept for [method thrown_by].
+static var _lights: Dictionary[StringName, Color] = {}
+
 
 ## The colours one striker's effects take, kept together.
 class Kit:
@@ -85,6 +88,21 @@ func of(id: int) -> Kit:
 				_classes[look] = Kit.new(Deepglow.of_class(look), true)
 			return _classes[look]
 	return area()
+
+
+## The colour of what fighter [param id] of [param simulation] throws: a hero's class's, else
+## the light of the area the fight is in. It makes nothing once an area's light is kept.
+static func thrown_by(simulation: Simulation, id: int) -> Color:
+	var hero: Hero = null
+	if id >= 0 and id < Expedition.FIRST_MONSTER_ID:
+		hero = simulation.party.hero(id)
+	var def: HeroClassDef = hero.def() if hero != null else null
+	if def != null:
+		return UiColours.colour(def.look())
+	var place: StringName = simulation.expedition.place
+	if not _lights.has(place):
+		_lights[place] = Deepglow.of_area(place).colour
+	return _lights[place]
 
 
 ## The name of the colour of fighter [param id]: a hero's class's, else [code]white[/code].

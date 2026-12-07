@@ -127,7 +127,9 @@ func test_r2_effects_glow_and_text_tiles_and_old_sprites_do_not() -> void:
 	number.kind = &"damage"
 	number.text = "12"
 	assert_true(world.fx.add(number, &"combat"), "a damage number is made")
-	var bolt: Bolt = Bolt.launch(Vector2(100, 100), Vector2(200, 100), 0.5, 0.0, false, KNIGHT)
+	var bolt: Bolt = Bolt.launch(
+		Vector2(100, 100), Vector2(200, 100), 0.5, 0.0, Color.WHITE, KNIGHT
+	)
 	world.effects_layer.add_child(bolt)
 	assert_true(_in_glow(spark), "a spark glows")
 	assert_true(_in_glow(bolt), "a bolt glows")

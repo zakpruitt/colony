@@ -327,7 +327,7 @@ func test_r8_level_up() -> void:
 func test_r9_bolt_trail_and_flash() -> void:
 	var from := Vector2(100, 100)
 	var to := Vector2(200, 100)
-	var bolt: Bolt = Bolt.launch(from, to, 0.5, 0.0, false, _monster())
+	var bolt: Bolt = Bolt.launch(from, to, 0.5, 0.0, UiColours.colour(&"white"), _monster())
 	_world.effects_layer.add_child(bolt)
 	_fx.advance(FRAME)
 	bolt.advance(0.1)
