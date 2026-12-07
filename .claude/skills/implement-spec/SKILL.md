@@ -57,7 +57,7 @@ per-frame or per-tick path, or a loop that got slower, is a defect, not a matter
   fails. `git add` new files before you trust `harness`.
 - A log of the full check goes in your own worktree's `.shots/`, never a scratchpad or temporary folder:
   lanes running at once share those, and two have found another lane's run in "their" `check.log`. The
-  log stays empty until the check exits (about half an hour), so wait for the process, not the file.
+  log stays empty until the check exits (about five minutes), so wait for the process, not the file.
 - Run `python tools/dev.py check --only=format,boundary,harness,compile` often (under a minute) and
   `python tools/dev.py test --only=test_NNN` for your own tests. The whole suite runs as several
   Godot processes at once (about three minutes in eight on Zak's machine, and about 6 GB of memory between
