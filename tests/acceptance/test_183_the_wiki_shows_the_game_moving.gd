@@ -47,7 +47,9 @@ func test_r2_a_showcase_with_the_switch_on_shows_no_caption() -> void:
 	showcase.skip_to(MOMENT)
 	showcase.advance(STEP)
 	assert_eq(showcase.moment(), MOMENT, "the moment plays all the same")
-	assert_eq(_captions_seen(showcase), [] as Array[String], "nothing of the showcase's is on screen")
+	assert_eq(
+		_captions_seen(showcase), [] as Array[String], "nothing of the showcase's is on screen"
+	)
 
 
 func test_r2_the_switch_can_be_turned_while_it_plays() -> void:
@@ -74,5 +76,7 @@ func test_r2_the_labels_under_the_fighters_are_hidden_too() -> void:
 		if hidden:
 			assert_eq(_captions_seen(showcase), [] as Array[String], "no label under a fighter")
 		else:
-			assert_gt(_captions_seen(showcase).size(), 1, "the caption and a label under each fighter")
+			assert_gt(
+				_captions_seen(showcase).size(), 1, "the caption and a label under each fighter"
+			)
 		showcase.free()
