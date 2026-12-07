@@ -4,8 +4,8 @@ extends Node2D
 ## it ends. What is on whom comes from a [StatusBook] kept from the events in order, never
 ## from the live state ahead of them; nothing is drawn on a fighter that has fallen or gone.
 ##
-## - stunned: three stars circling the head, and the sprite held still
-##   ([member CharacterSprite.held]);
+## - stunned: three stars circling the head, bone with a white centre, and the sprite held
+##   still ([member CharacterSprite.held]);
 ## - taunting, marked, mighty, weakened, hasted, slowed: their marks in a row over the head (a
 ##   red "!", a target, a bright or a broken sword, an arrow up or down);
 ## - shielded: a thin dome over the body in the wearer's own light ([WardArc]), drawn where the
@@ -17,7 +17,7 @@ extends Node2D
 ## - burning, bleeding, chilled: the sprite washed ember, the Rogue's red or the Mage's pale
 ##   blue ([constant AbilityEffects.STATUS_COLORS], Deepglow names), with small motes of those
 ##   colours; a Deepglow figure's dark pixels keep their brightness under the wash;
-## - mending: motes in the Ranger's green rising;
+## - mending: motes rising in the light of whoever put it on (a hero's class's), with white;
 ## - nimble, untouchable: the sprite half faded.
 ##
 ## A child of the [World] just before [member World.effects_layer], at its height: over the
@@ -41,19 +41,30 @@ const ROW: Array[AbilityEffect.Status] = [
 ## How many stars circle a stunned head, and how many times a second they go round.
 const STARS: int = 3
 const STAR_TURNS: float = 0.8
+## A star's bone pixels as runs within its [constant MARK] box (x, y, width), and its centre.
+const STAR_RUNS: Array[Vector3i] = [
+	Vector3i(3, 1, 1),
+	Vector3i(2, 2, 3),
+	Vector3i(1, 3, 5),
+	Vector3i(2, 4, 3),
+	Vector3i(2, 5, 1),
+	Vector3i(4, 5, 1),
+]
+const STAR_CENTRE: Vector2 = Vector2(3, 3)
 ## How far a burning, bleeding or chilled sprite is washed toward its colour.
 const TINT_SHARE: float = 0.4
 ## The share of its opacity a nimble or untouchable sprite is drawn at.
 const FADE: float = 0.5
 ## Motes: how many each status shows, the seconds one takes to cross the body, and their colours
-## (Deepglow names, one a mote).
+## (Deepglow names, one a mote). Mending's are its source's light and white instead
+## ([method _mend_colours]).
 const MOTES: int = 3
 const MOTE_SECONDS: float = 0.9
 const MOTE_COLORS: Dictionary[int, Array] = {
 	AbilityEffect.Status.BURNING: [&"ember", &"ember_hot", &"white"],
 	AbilityEffect.Status.BLEEDING: [&"rogue", &"rogue_dim", &"rogue"],
 	AbilityEffect.Status.CHILLED: [&"mage", &"white", &"mage_hot"],
-	AbilityEffect.Status.MENDING: [&"ranger", &"white", &"ranger"],
+	AbilityEffect.Status.MENDING: [&"bone", &"white", &"bone"],
 }
 ## What the last draw notes of a ward, by [enum WardArc.Step].
 const WARD_WORDS: Array[String] = ["ward:whole", "ward:worn", "ward:thin"]
@@ -107,6 +118,11 @@ var _wards: Dictionary[int, Ward] = {}
 ## and in that tick, is the battle using it up ([method Battle.deal] records them so).
 var _last_heard: SimEvent
 var _white: Color = Deepglow.colour(&"white")
+var _bone: Color = Deepglow.colour(&"bone")
+## Who put the mending on each mending fighter drawn this frame, and each such source's motes'
+## colours, made once a fight.
+var _menders: Dictionary[int, int] = {}
+var _mends: Dictionary[int, PackedColorArray] = {}
 ## [constant MOTE_COLORS] and [constant AbilityEffects.STATUS_COLORS], looked up once.
 var _mote_colours: Dictionary[int, PackedColorArray] = _colours_of(MOTE_COLORS)
 var _washes: Dictionary[int, Color] = _wash_colours()
@@ -143,6 +159,7 @@ func advance(delta: float) -> void:
 		return
 	_time += delta
 	_shown.clear()
+	_menders.clear()
 	var looked: Dictionary[int, bool] = {}
 	for id: int in book.fighters():
 		var sprite: CharacterSprite = _world.character(id)
@@ -151,6 +168,8 @@ func advance(delta: float) -> void:
 		var kinds: Array[int] = []
 		for status: ShownStatus in book.statuses_of(id):
 			kinds.append(status.kind)
+			if status.kind == AbilityEffect.Status.MENDING:
+				_menders[id] = status.source_id
 		_shown[id] = kinds
 		_look(sprite, kinds)
 		looked[id] = true
@@ -317,6 +336,7 @@ static func _used_up(blow: SimEvent, ended: SimEvent) -> bool:
 
 func _forget() -> void:
 	_wards.clear()
+	_mends.clear()
 	_sprite_ids.clear()
 	_bodies.clear()
 
@@ -396,14 +416,19 @@ func _draw_stars(id: int, middle: float, body: Rect2) -> void:
 		var angle: float = TAU * (_time * STAR_TURNS + float(i) / STARS + id * 0.17)
 		var at := Vector2(middle + cos(angle) * across, y + sin(angle) * 2.0)
 		var half: float = floorf(MARK / 2.0)
-		if _draw_mark(AbilityEffect.Status.STUNNED, at - Vector2(half, half)):
-			_note(id, "star")
+		var corner: Vector2 = (at - Vector2(half, half)).round()
+		for run: Vector3i in STAR_RUNS:
+			_paint(Rect2(corner + Vector2(run.x, run.y), Vector2(run.z, 1)), _bone)
+		_paint(Rect2(corner + STAR_CENTRE, Vector2.ONE), _white)
+		_note(id, "star")
 
 
 ## Small motes of status [param kind] over [param body]: drips falling for bleeding, rising for
 ## the rest.
 func _draw_motes(id: int, kind: int, body: Rect2) -> void:
 	var colours: PackedColorArray = _mote_colours[kind]
+	if kind == AbilityEffect.Status.MENDING and _menders.has(id):
+		colours = _mend_colours(_menders[id])
 	var falling: bool = kind == AbilityEffect.Status.BLEEDING
 	for i: int in MOTES:
 		var start: float = float(i) / MOTES + id * 0.13 + kind * 0.29
@@ -414,6 +439,15 @@ func _draw_motes(id: int, kind: int, body: Rect2) -> void:
 		var at := Vector2(across, body.position.y + height).round()
 		var size: float = 2.0 if i == 0 else 1.0
 		_paint(Rect2(at, Vector2(size, size)), colours[i % colours.size()])
+
+
+## The colours of the mending fighter [param source] put on: its light ([HitColours]: a hero's
+## class's, else the area's), white, its light.
+func _mend_colours(source: int) -> PackedColorArray:
+	if not _mends.has(source):
+		var light: Color = hit_colours.of(source).colour
+		_mends[source] = PackedColorArray([light, _white, light])
+	return _mends[source]
 
 
 ## The Deepglow colours of [param names] (status to names), by status.

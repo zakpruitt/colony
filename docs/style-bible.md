@@ -414,11 +414,18 @@ category `tile` (16x16, not outlined). Each sheet holds many parts; the view pic
   `stone`, Ember Deep `deep`. Each stage after an area's first keeps 2% less of its light, never less than
   80% (`ZoneLook.STAGE_DIM`, `MOST_DIM`), so later stages read a little darker without becoming another
   place. The ways on and back are doorways.
-- **The ladder** (`ladder.px`, master palette) stands in each shaft between a stage's floors and up to a
+- **The ladder** (`ladder.px`, a Deepglow sheet) stands in each shaft between a stage's floors and up to a
   side path. It is two tiles wide, as shafts are: `left` and `right`, with `top_left` and `top_right`
-  standing on the floor above the shaft. Wood is `tan` with `clay` and `umber`.
-- **The surface** (`surface.px`, master palette) is drawn only in the un-zoned view: `sky` plain `blue`,
-  `ground` the grass line in `green`, `forest` and `pine` on the first row of earth.
+  standing on the floor above the shaft. It is dark and caught by the light on the top left: a rail
+  is `fill` then `mossy_hollow_2` across and a rung `fill` over `mossy_hollow_2` (a cave step, so the
+  shadow side takes the area's hue too; `mid` read navy on the Claypits' wall), with one pixel of `mossy_hollow_light_dim`
+  along the left of each rail and the top of each rung, and one of `mossy_hollow_light` on a rail's top. It is drawn in Mossy Hollow's
+  names and shown in each area's own: the view's Ladder layer wears `AmbienceSwap.material` of the
+  stage's area, as the caves' things do.
+- **The surface** (`surface.px`, a Deepglow sheet) is drawn only in the un-zoned view, which the game
+  itself never shows (the labyrinth demo does): `sky` plain `fill`, a night; `ground` the same sky over
+  tufts and a lit edge of `mossy_hollow_light_dim` (tips of `mossy_hollow_light`) on dark earth,
+  `mossy_hollow_2` then `mossy_hollow_1`.
 - **The doorway** (`props/doorway.px`, a Deepglow sheet, category `fx`, 32x44) is a rounded stone arch two
   tiles wide, standing on the floor: blocks of `mid` with `fill` joints, a wide `fill` opening so the party
   can vanish into it, and a threshold of `mid` along the floor. Only the stones' edges catch the light:
@@ -534,7 +541,8 @@ Underground is dark, and light comes from torches, the campfire, gold and glowin
 ## Effects
 
 Effects (spec 010, `game/effects/`) are drawn in code from Deepglow colours and three `fx` sprites under
-`assets/sprites/fx/`: `coin` (a Deepglow sheet in gold), `mote` and `spark` (master palette).
+`assets/sprites/fx/`: `coin` (in gold), `mote` (the XP mote: `bone` with a `white` core, as experience is the `bone` line in
+the frames) and `spark` (`white`), all Deepglow sheets.
 
 - **Squares, not circles.** A particle is a square of whole pixels (a puff or flash has its corners cut);
   nothing is smooth, blurred or anti-aliased. Positions are rounded to whole pixels every frame.
@@ -617,7 +625,9 @@ Effects (spec 010, `game/effects/`) are drawn in code from Deepglow colours and 
   as the status) sit in a row 2 px over the head: taunting (a `!`), marked (a target), mighty (a bright
   sword), weakened (a broken one), hasted (an arrow up), slowed (an arrow down). The same marks are the hero
   frame's icons.
-- **Stunned** is three star marks circling the head, and the sprite stops moving.
+- **Stunned** is three stars circling the head, and the sprite stops moving. A star is drawn in code
+  (`StatusMarks.STAR_RUNS`), the shape of the `stunned` mark without its outline: `bone` with a `white`
+  centre.
 - **Shielded** (spec 159, `StatusMarks` and `WardArc`) is a ward, not a box: the upper half of an
   ellipse, 1 px thick, as wide as the body plus 3 px a side, its top 3 px over the head and its two ends
   at the body's middle height; nothing below that. It is the wearer's own light, as `HitColours` keeps
@@ -632,8 +642,9 @@ Effects (spec 010, `game/effects/`) are drawn in code from Deepglow colours and 
   (`AbilityEffects.STATUS_COLORS`; only its lit pixels, brightest channel above 0.5; its `fill`, `mid`,
   `_dim` and rim take the colour's hue at their own brightness, so the figure stays dark), with three small
   motes of their colours (`StatusMarks.MOTE_COLORS`: bleeding drips down; the others rise); their damage
-  numbers are the class colour of the hero who put them there. **Mending** is motes rising in `ranger`,
-  `white` and `ranger`, with no wash.
+  numbers are the class colour of the hero who put them there. **Mending** is motes rising in the light of
+  whoever put it on (a hero's class colour, as `HitColours` keeps it; the area's light for anyone else),
+  `white` and that light again, with no wash.
 - **Nimble and untouchable** draw the sprite at half opacity (`StatusMarks.FADE`): the one exception to
   "never fade", since the spec names it ("the sprite half faded"). It is a state, not an effect ending, and
   it is whole again the frame the status ends.

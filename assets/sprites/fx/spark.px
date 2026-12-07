@@ -1,9 +1,11 @@
-# A spark of a hit. White, so the game tints it any palette colour.
+# A spark of a hit. White, so the game tints it any colour.
 category = fx
 size = 3x3
 pivot = 1,1
+palette = deepglow
+colour w = white
 
 [spark]
-.j.
-jjj
-.j.
+.w.
+www
+.w.
