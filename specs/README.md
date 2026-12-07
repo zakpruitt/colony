@@ -284,5 +284,6 @@ trees, which those classes cannot delete while they are borrowed.
 | 184 | [Pictures and icons in Deepglow](184-pictures-and-icons-in-deepglow/spec.md) (talent, upgrade, paragon, skill and artifact pictures, the button, status and hud icons, redrawn as dark shapes lit by one colour): landed ([#186](https://github.com/zakpruitt/colony/pull/186)) |
 | 185 | [The last old art in the world](185-the-last-old-art-in-the-world/spec.md) (the ladder, the surface, the XP mote, the spark, a stun's stars, mending motes): landed ([#185](https://github.com/zakpruitt/colony/pull/185)) |
 | 186 | [The tests run in half the time](186-the-tests-run-in-half-the-time/spec.md) (measure where the suite's 20 minutes go, then cut them at least in half without losing a test): in progress |
+| 187 | [The master palette leaves](187-the-master-palette-leaves/spec.md) (the fonts become Deepglow sheets, `palette.txt` and the old lint go, the mended wanderer's light is the mender's): in progress |
 | then | Each other class's four abilities in its drawer, a class a lane (one starter class at a time: they share `test_139`); what a hit leaves on its target; the beast, turret and drone: to write | 143 |
 | last | The old spell kinds, the three old class files and the plain later look go; help, wiki, showcase: to write | all eight |
