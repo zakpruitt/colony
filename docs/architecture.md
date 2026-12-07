@@ -149,7 +149,7 @@ The picture is drawn in two layers, each in its own pixels.
   `assets/style/deepglow.txt` through `Deepglow`. The shared pieces (`UiTheme`, `UiButton`, `UiBar`,
   `UiBadge`, `UiTip`, `UiWindow`, `UiText`, `WindowText`) ask it and nothing else. The world's words and
   bits (numbers, banners, callouts, bolts) ask it too, or `Deepglow`: nothing under `game/` reads the
-  master palette, which is the art tool's (the `harness` step fails on `Palette.` there), and a name
+  master palette, which is the art tool's (the `harness` step fails on a script there that asks it), and a name
   that is not in `assets/style/deepglow.txt` is an error and shows magenta. A panel's look is one
   stylebox, `UiTheme.PanelBox` (fill, border, two corner marks), shared by `UiTheme.WINDOW`, `FRAME` and
   `TIP`: it is not a `StyleBoxFlat`, so code that wants a panel's colours asks `UiColours`. The bars'
@@ -833,8 +833,8 @@ tests of the classes of four share `ColonyTest._damage_row`, `_status_row`, `_mo
 and `whirl_of_coals`; `rogue.tres` `crossed_fangs`, `fan_of_knives`, `shadowstep` and `red_thread`
 (the last two ids of the old Rogue kept for new abilities); `mage.tres` `star_lance`, `comet_fall`,
 `orbit_darts` and `eventide_rift`; `cleric.tres` `judgment`, `mend`, `consecrate` and `sunburst`. Their
-sixty old abilities and `data/talents/` are gone, so `data/abilities/` holds the 32 of the eight classes
-and no class has paths: `ColonyTest.path_class_ids()` is empty, and a new game's four each fight with
+abilities are the only ones in `data/abilities/`, which holds the 32 of the eight classes; no
+class has paths: `ColonyTest.path_class_ids()` is empty, and a new game's four each fight with
 their first ability from level 1. The Cleric is still the one `HEALER`: below 80% its swing heals and it
 holds back what is aimed at an enemy; Judgment, Consecrate and Sunburst measure their damage from its
 healing power (`damage_from_healing`). On screen each class's drawer draws its four (below).
