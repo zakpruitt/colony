@@ -64,7 +64,8 @@ what you chose.
 
 ## Interfaces
 
-- `UiColours.colour(name)` errors on a name that is not a UI colour, a class's or an area's light.
+- `UiColours.colour(name)` takes a UI colour or any name of the Deepglow list (a class's, an
+  area's light, their `_hot` and `_dim`, a cave's); a master palette name is an error.
 - `AbilityEffects.number_color` returns a colour name R2 allows.
 
 ## Acceptance
