@@ -84,20 +84,21 @@ func light_revival() -> void:
 		_revival_lights()
 
 
-## The revival effect at hero [param hero_id]'s feet: its column of light, a yellow outer one and
-## a white core, and green and white sparks rising from the floor and fading. The same for every
-## revival: one at the camp, a revive in a fight, and the party's after a wipe.
+## The revival effect at hero [param hero_id]'s feet: its column of light, an outer one in the
+## hero's class's colour and a white core, and sparks of both rising from the floor and fading.
+## The same for every revival: one at the camp, a revive in a fight, and the party's after a wipe.
 func revival_effect(hero_id: int) -> void:
 	if _world.character(hero_id) == null:
 		return
 	var feet: Vector2 = _world.feet_position(hero_id)  # on the floor, under a hero still lying
-	if not _light_column(feet, &"yellow", 16) or not _light_column(feet, &"white", 8):
+	var own: StringName = _fx.hit_colours.name_of(hero_id)
+	if not _light_column(feet, own, 16) or not _light_column(feet, UiColours.WHITE, 8):
 		return
 	for i: int in REVIVAL_SPARKS:
 		var spark: FxParticle = _fx.new_particle(&"revival_spark")
 		if spark == null:
 			return
-		spark.color = Palette.color(&"white" if i % 3 == 0 else &"green")
+		spark.color = UiColours.colour(UiColours.WHITE if i % 3 == 0 else own)
 		spark.texture = _spark_texture if i % 4 == 0 else null
 		spark.size = 1 + i % 2
 		spark.velocity = Vector2(_rng.randf_range(-6.0, 6.0), -_rng.randf_range(30.0, 60.0))
@@ -114,7 +115,7 @@ func _light_column(feet: Vector2, colour: StringName, width: int) -> bool:
 	if light == null:
 		return false
 	light.shape = FxParticle.Shape.COLUMN
-	light.color = Palette.color(colour)
+	light.color = UiColours.colour(colour)
 	light.size = width
 	light.height = LIGHT_HEIGHT
 	light.life = LIGHT_LIFE
@@ -149,7 +150,7 @@ func _on_sim_event(event: SimEvent) -> void:
 		SimEvent.Kind.PARTY_WIPED:
 			_resting = false
 			if recent:
-				_banner("WIPED", &"red", 3, Expedition.REVIVE_SECONDS, Vector2.ZERO)
+				_banner("WIPED", UiColours.BONE, 3, Expedition.REVIVE_SECONDS, Vector2.ZERO)
 		SimEvent.Kind.PARTY_REVIVED:
 			if recent:
 				_revival_due = true
@@ -161,7 +162,7 @@ func _on_sim_event(event: SimEvent) -> void:
 				var words: String = (
 					"%s STABLE" % PlaceText.here(_simulation, event.amount).to_upper()
 				)
-				_banner(words, &"yellow", 2, BANNER_LIFE_STABLE, Vector2(0, -STABLE_RAISE))
+				_banner(words, UiColours.GOLD, 2, BANNER_LIFE_STABLE, Vector2(0, -STABLE_RAISE))
 
 
 func _level_up(hero_id: int) -> void:
@@ -169,12 +170,14 @@ func _level_up(hero_id: int) -> void:
 	if hero == null:
 		return
 	var feet: Vector2 = hero.position
-	var colors: Array[StringName] = [&"yellow", &"amber", &"white", &"orange"]
+	var colors: Array[StringName] = [
+		UiColours.GOLD, UiColours.GOLD, UiColours.WHITE, UiColours.GOLD
+	]
 	for i: int in LEVEL_UP_PARTICLES:
 		var bit: FxParticle = _fx.new_particle(&"rise")
 		if bit == null:
 			break
-		bit.color = Palette.color(colors[i % colors.size()])
+		bit.color = UiColours.colour(colors[i % colors.size()])
 		bit.texture = _spark_texture if i % 4 == 0 else null
 		bit.size = 1 + i % 2
 		bit.velocity = Vector2(_rng.randf_range(-14.0, 14.0), _rng.randf_range(-75.0, -30.0))
@@ -185,7 +188,7 @@ func _level_up(hero_id: int) -> void:
 		)
 	var words: FxText = _fx.new_text(&"banner")
 	words.text = "LEVEL UP"
-	words.color = Palette.color(&"yellow")
+	words.color = UiColours.colour(UiColours.GOLD)
 	words.scale_factor = LEVEL_UP_SCALE
 	# Over every number, so a fight's numbers never hide it.
 	words.z_index = 2
@@ -202,7 +205,7 @@ func _banner(
 ) -> void:
 	var banner: FxText = _fx.new_text(&"banner")
 	banner.text = words
-	banner.color = Palette.color(color_name)
+	banner.color = UiColours.colour(color_name)
 	banner.scale_factor = factor
 	banner.life = life
 	banner.on_screen = true
@@ -215,11 +218,13 @@ func _banner(
 func _announce(guardian: Combatant) -> void:
 	var name: String = Content.monster(guardian.def_id).display_name.to_upper()
 	var depth: String = PlaceText.here(_simulation, _simulation.expedition.depth).to_upper()
-	_guardian_words(&"announce", name, &"white", ANNOUNCE_SCALE, ANNOUNCE_RAISE, ANNOUNCE_LIFE)
+	_guardian_words(
+		&"announce", name, UiColours.WHITE, ANNOUNCE_SCALE, ANNOUNCE_RAISE, ANNOUNCE_LIFE
+	)
 	_guardian_words(
 		&"announce",
 		"GUARDIAN OF %s" % depth,
-		&"red",
+		StringName("%s_light" % _simulation.expedition.place),
 		ANNOUNCE_LINE_SCALE,
 		ANNOUNCE_LINE_RAISE,
 		ANNOUNCE_LIFE
@@ -229,7 +234,9 @@ func _announce(guardian: Combatant) -> void:
 
 ## GUARDIAN SLAIN, in gold, above the middle of the screen.
 func _slain() -> void:
-	_guardian_words(&"slain", "GUARDIAN SLAIN", &"yellow", SLAIN_SCALE, SLAIN_RAISE, SLAIN_LIFE)
+	_guardian_words(
+		&"slain", "GUARDIAN SLAIN", UiColours.GOLD, SLAIN_SCALE, SLAIN_RAISE, SLAIN_LIFE
+	)
 
 
 ## Words of [param kind] for a guardian, [param raise] pixels above the middle of the screen for
@@ -239,7 +246,7 @@ func _guardian_words(
 ) -> void:
 	var shown: FxText = _fx.new_text(kind)
 	shown.text = words
-	shown.color = Palette.color(color_name)
+	shown.color = UiColours.colour(color_name)
 	shown.scale_factor = factor
 	shown.z_index = 3
 	shown.life = life
@@ -271,7 +278,7 @@ func _rest_z(delta: float) -> void:
 		_z_in[hero.id] = Z_EVERY
 		var z: FxText = _fx.new_text(&"z")
 		z.text = "z"
-		z.color = Palette.color(&"white")
+		z.color = UiColours.colour(UiColours.BONE)
 		z.scale_factor = 2
 		z.life = 1.3
 		z.velocity = Vector2(5, -16)

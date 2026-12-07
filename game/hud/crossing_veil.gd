@@ -6,9 +6,9 @@ extends Control
 ## synced; tests call [method refresh].
 
 ## The veil's colour, at full darkness.
-const INK: StringName = &"ink"
+const INK: StringName = UiColours.FILL
 ## The title's colour and how many times the font's size it is drawn.
-const TITLE_COLOUR: StringName = &"sand"
+const TITLE_COLOUR: StringName = UiColours.GOLD
 const TITLE_SCALE: int = 2
 ## How far above the middle of the screen the title sits, in pixels.
 const TITLE_RAISE: float = 12.0
@@ -65,6 +65,6 @@ func _darkness_now() -> float:
 
 
 func _draw() -> void:
-	var ink: Color = Palette.color(INK)
+	var ink: Color = UiColours.colour(INK)
 	ink.a = _darkness_now()
 	draw_rect(Rect2(Vector2.ZERO, size), ink)

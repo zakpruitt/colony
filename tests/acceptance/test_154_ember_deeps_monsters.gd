@@ -75,13 +75,14 @@ func _draws_in_its_light(id: StringName) -> void:
 
 
 func test_r1_the_sheets_are_the_approved_ones() -> void:
+	var master: Dictionary[StringName, Color] = master_palette()
 	var warm: Array[Color] = [
-		Palette.color(&"amber"),
-		Palette.color(&"yellow"),
-		Palette.color(&"orange"),
-		Palette.color(&"copper"),
-		Palette.color(&"brick"),
-		Palette.color(&"red"),
+		master[&"amber"],
+		master[&"yellow"],
+		master[&"orange"],
+		master[&"copper"],
+		master[&"brick"],
+		master[&"red"],
 	]
 	for id: StringName in FOUR:
 		var ours: PackedByteArray = FileAccess.get_file_as_bytes("%s/%s.px" % [MONSTERS, id])

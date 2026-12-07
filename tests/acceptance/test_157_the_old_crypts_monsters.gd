@@ -132,7 +132,7 @@ func test_r1_the_sheets_are_the_approved_ones() -> void:
 		if fields.size() == 2:
 			listed[Color.html(fields[0]).to_html(false)] = true
 	var master_only: Dictionary[String, bool] = {}
-	for colour: Color in Palette.all():
+	for colour: Color in master_palette().values():
 		if not listed.has(colour.to_html(false)):
 			master_only[colour.to_html(false)] = true
 	assert_gt(master_only.size(), 10, "the master palette holds colours the Deepglow list does not")

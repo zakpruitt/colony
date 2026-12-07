@@ -16,7 +16,7 @@ var _shown: PackedStringArray = []
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var background := ColorRect.new()
-	background.color = Palette.color(&"dusk")
+	background.color = UiColours.colour(UiColours.MID)
 	background.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
 
@@ -108,7 +108,7 @@ func _label(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.add_theme_font_size_override("font_size", FONT_SIZE)
-	label.add_theme_color_override("font_color", Palette.color(&"silver"))
+	label.add_theme_color_override("font_color", UiColours.colour(UiColours.BONE))
 	return label
 
 

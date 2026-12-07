@@ -147,10 +147,10 @@ The picture is drawn in two layers, each in its own pixels.
 - **The UI's colours** are one list, `UiColours` (`game/ui/ui_colours.gd`): `fill`, `mid`, `edge`, `bone`,
   `soft`, `faint`, `gold` and `white`, a class's colour and an area's light, read from
   `assets/style/deepglow.txt` through `Deepglow`. The shared pieces (`UiTheme`, `UiButton`, `UiBar`,
-  `UiBadge`, `UiTip`, `UiWindow`, `UiText`, `WindowText`) ask it and nothing else; the `harness` step fails
-  on `Palette.` in one. Code that passes a master palette name to `UiText.label`,
-  `WindowText.set_colour`, `UiBar` or `UiTheme.box` gets the UI colour `UiColours.OLD` gives that name,
-  until the frame of the screen and the windows are restyled and the table goes. A panel's look is one
+  `UiBadge`, `UiTip`, `UiWindow`, `UiText`, `WindowText`) ask it and nothing else. The world's words and
+  bits (numbers, banners, callouts, bolts) ask it too, or `Deepglow`: nothing under `game/` reads the
+  master palette, which is the art tool's (the `harness` step fails on `Palette.` there), and a name
+  that is not in `assets/style/deepglow.txt` is an error and shows magenta. A panel's look is one
   stylebox, `UiTheme.PanelBox` (fill, border, two corner marks), shared by `UiTheme.WINDOW`, `FRAME` and
   `TIP`: it is not a `StyleBoxFlat`, so code that wants a panel's colours asks `UiColours`. The bars'
   shimmer has one clock, `UiBar.tick`, moved on by `UiRoot.advance`; a bar redraws on a step, not a frame.
@@ -779,7 +779,7 @@ Spec 127 gives a hero its Talents tab, `HeroAbilitiesTab` (`HeroWindow.abilities
 keeps the question asked (`Ask.RESET` or `Ask.LEARN` with `asked_node`), words the points line from
 `TalentRules` alone (`points_text`, `last_paying_level`), and the tab connects the buttons.
 `HeroAbilitiesTab` lays four columns side by side, each an `AbilityNode` head (the ability's `UiIcon`
-picture, or a frame filled with the class's tally colour, `TallyWindow.CLASS_BARS`; its name; `Known`
+picture, or a frame filled with the class's colour (`ClassTint`); its name; `Known`
 or `Learn: 1 point`) and five `AbilityNode` rows, ordered so an augment that needs another stands
 directly under it one `INDENT` further right (`_ordered`), joined by a line the tab draws (`joins()`).
 The tab copies no rule of the tree: it asks `AbilityTree`'s read-only statics (`node_of`, `ability_of`,

@@ -13,7 +13,9 @@ The rules every sprite, tile, effect and UI element in Colony follows, so all of
   tints, no blends. **(lint)** A Deepglow sheet takes its colours from a second list instead (see
   "Deepglow sheets" below).
 - Every pixel is fully opaque or fully transparent. **(lint)**
-- In code, use colours by name: `Palette.color(&"ink")`, never a hex literal.
+- The game's code does not read this palette (spec 180): it is `tools/art.py`'s, for the pictures and
+  icons still drawn in it. A colour in code is a Deepglow or UI colour by name
+  (`UiColours.colour(&"gold")`, `Deepglow.of_class(id)`), never a hex literal.
 
 ## Categories
 
@@ -315,21 +317,30 @@ All world and old-HUD text is drawn in Colony's pixel font, `assets/fonts/pixel.
 
 ## Effects
 
-Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a few `fx` sprites under
+Effects (spec 010, `game/effects/`) are drawn in code from Deepglow colours and a few `fx` sprites under
 `assets/sprites/fx/` (`coin`, `mote`, `spark`).
 
 - **Squares, not circles.** A particle is a square of whole pixels (a puff or flash has its corners cut);
   nothing is smooth, blurred or anti-aliased. Positions are rounded to whole pixels every frame.
 - **Never fade.** An effect ends by shrinking, blinking or flying away, never by lowering its opacity.
   Two status looks (below) are the only exceptions, because the spec asks for them by name.
-- **Bright on dark.** Effects sit over dark ground (and will sit over darker ground once lighting lands), so
-  they use the bright end of the palette: `white`, `yellow`, `amber`, `orange`, `green`, `cyan`, `red`.
-- **Tinting.** `spark` is `white` so code can tint it any palette colour (white times a colour is that colour).
+- **One rule for a colour in the world's words and bits** (spec 180). A class's colour
+  (`Deepglow.of_class`, `UiColours.of_class`) is a thing of that hero; an area's light is a thing of its
+  cave, its monsters and its guardian; `gold` is something gained; `white` and `bone` are plain; `soft` is
+  a miss or nothing; `fill` is every outline and shadow. Nothing is red for harm, green for healing or
+  cyan for experience. No script under `game/` asks the master palette (the `harness` step checks).
+- **Tinting.** `spark` is `white` so code can tint it any colour (white times a colour is that colour).
   Coins and motes keep their own colours.
-- **Numbers.** Damage and heal numbers are the pixel font at 2x (crits at 3x), with an `ink` shadow one font
-  pixel down and right: `white` on monsters, `red` on heroes, `amber` with `!` for a crit, `green` `+N` for a
-  heal. Banners (`LEVEL UP`, `WIPED`, `DEPTH n STABLE`) use the same font, `yellow` or `red`.
-- **Monster bursts** take their colours from the monster's own sheet, without its `ink` outline.
+- **Numbers.** Damage and heal numbers are the pixel font at 2x (crits at 3x), with a `fill` shadow one font
+  pixel down and right: `white` on a monster, the hero's class colour on a hero, `gold` with `!` for a
+  crit (on either), `bone` `+N` for a heal. The number of a burning, bleeding or chilled status is the
+  class colour of the hero who put the status there, and as above when no hero did
+  (`AbilityEffects.number_color`).
+- **Banners** use the same font: `WIPED` is `bone`; `LEVEL UP`, the words of a stage made safe
+  (`MOSSY HOLLOW 3 STABLE`) and `GUARDIAN SLAIN` are `gold`. The bits that rise with a level are `gold`
+  and `white`. A revival's light is a column of the revived hero's class colour round a `white` core,
+  its sparks the same two; the sleeping `z` is `bone`. The landing flash of an XP mote is `bone`.
+- **Monster bursts** take their colours from the monster's own sheet.
 - **Whose colours** (spec 152, `HitColours`, each class's and area's kept once). A hit's sparks and its
   small flash are the striker's: a hero's class colour, `_hot` and `_dim` (`Deepglow.of_class`), a crit's
   `_hot` and `white`; a monster's the light of the area the fight is in, `<area>_light` and its `_hot`. A
@@ -337,11 +348,12 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
   no hero behind it. A monster on a Deepglow sheet bursts in its sheet's colours with every third piece in
   the area's light or `_hot`, a puff in the area's `_dim`, and a round ring of the area's light opening
   from its middle to its width in 0.25 s; a Deepglow guardian's three waves likewise, a ring a wave. A
-  monster on an old sheet bursts as before, its puff `silver`.
+  burst with no area's light puffs in `soft`.
 - **Guardians** (spec 024) are the loudest moments. Their announcement is the name at 4x in `white` with
-  `GUARDIAN OF DEPTH n` at 2x in `red` under it, in the upper middle of the screen. Their death is a hard
-  shake, a 0.2 s freeze, a burst in three waves of the guardian's own colours (each opening with a `white` or
-  `yellow` flash and a puff in its first colour, a Deepglow guardian's in the area's `_dim`), a fountain of coins and `GUARDIAN SLAIN` at 4x in `yellow`.
+  `GUARDIAN OF <place>` at 2x in the area's light under it, in the upper middle of the screen. Their death is a hard
+  shake, a 0.2 s freeze, a burst in three waves of the guardian's own colours (the first opening with a `white`
+  flash, the others with one in the area's light, and a puff in the area's `_dim`), a fountain of coins and
+  `GUARDIAN SLAIN` at 4x in `gold`.
   Only a guardian's death may go past the particle cap, and only by its own particles.
 - **The fallen** (spec 038) are their own sprite turned a quarter turn about the feet, head away from the
   way they faced, and lifted so the back rests on the floor: a quarter turn keeps every pixel whole, so no
@@ -349,20 +361,30 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
   they rise in 0.8 s under the revival light, where the camera has travelled (eased, 0.6 to 3 s) after
   a 1.5 s hold.
 - **Guardian fights** keep melee heroes at the guardian's opaque edge, 2 pixels off, never overlapping it.
+- **Quests' words** (spec 180). `QUEST!` over a worker is `gold`. The words of a quest done are `gold`
+  when it paid gold, a resource or something learned (`Learned Lockpicker`) and `bone` when it paid
+  experience; a miss (`Needs Lockpicker`) is `soft`; `Sprung!` is `bone`. The working bar over a quest is
+  `gold` on `fill` with a `fill` outline, the name over it `gold` with a `fill` shadow.
+- **Bolts.** A bolt is a streak of its caster's colour (a hero's class's, a monster's area's light) with a
+  `white` head, heal or not.
+- **The rest of the world's marks.** The target arrow is `gold` with a `fill` outline; the gate's tip is a
+  panel as the UI's tip is, `mid` inside an `edge` border, its words `bone` and the line about who opens
+  it `soft`; the crossing's veil is `fill` and its title `gold`; a closed crack's draught is the area's
+  light; a recruit arrives in a `soft` puff; the world's font (`PixelText`) has a `fill` shadow.
 
 ### Abilities and statuses (spec 056)
 
 - **Names.** An ability's name rises 8 px over 1.2 s above the fighter's head, in the pixel font at 1x,
-  outlined all round in `ink` (one font pixel) as well as its shadow so it reads against any wall, in the
-  fighter's colour (a hero's class bar colour, a monster's most vivid sheet
+  outlined all round in `fill` (one font pixel) as well as its shadow so it reads against any wall, in the
+  fighter's colour (a hero's class colour from Deepglow, a monster's most vivid sheet
   colour). At most two stack over one fighter, the newest nearest the head, 8 px apart. Names, words and damage
   numbers are kept inside the band between the HUD's top and bottom panels.
 - **Wind-up.** An action's wind-up lights the sprite, pulsing between a quarter and three-fifths at
   6 Hz, for exactly the wind-up's length. An ordinary strike's wind-up is never lit. A Deepglow hero
   glows in its class's `_hot`, a Deepglow monster in the `_hot` of the area's light, and only their
   lit pixels move toward it: `fill`, `mid`, `_dim` and the rim take its hue at their own brightness,
-  so the figure stays dark and its light and rim pulse. A sprite on an old sheet is lit `yellow`
-  all over.
+  so the figure stays dark and its light and rim pulse. A sprite with no colour of its own is lit
+  `white` all over.
 - **A hit's flash.** A struck sprite flashes for 0.08 s as it flinches. A Deepglow figure's lit
   pixels turn `white` and its dark ones (`fill`, `mid`, `_dim`, the rim) only 0.08 of the way
   there; the glow pass brightens that about threefold, so a black figure flashes dark grey with
@@ -373,8 +395,9 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
   and `white` (an area's light for a monster) on top of the usual sparks; none for an ability a class's
   drawer draws, whose look is the blow. Damage to many draws a flat ring of
   single-pixel squares (one every 4 px, a third as tall as wide) from the fighter or the target out to the
-  ability's reach in 0.4 s, then blinks out. A push leaves `tan` and `silver` dust at the feet of those it
-  landed on while they slide. `Miss` (`silver`) and `Blocked` (`cyan`) are words at 1x; a shield shows at
+  ability's reach in 0.4 s, then blinks out. A push leaves dust at the feet of those it
+  landed on while they slide, in one of the cave's lighter colours (`Deepglow.ramp`, its seventh) and
+  `soft`. `Miss` (`soft`) and `Blocked` (`bone`) are words at 1x; a shield shows at
   most one `Blocked` a second, however many blows it takes.
 - **Status marks** (`assets/sprites/ui/status_icons.px`, one 7x7 part per status, named as the status) sit
   in a row 2 px over the head: taunting (a red `!`), marked (a target), mighty (a bright sword), weakened
@@ -395,7 +418,8 @@ Effects (spec 010, `game/effects/`) are drawn in code from palette colours and a
 - **Burning, bleeding, chilled** wash the sprite 40% toward `orange`, `red` or `cyan` (on a Deepglow
   figure only its lit pixels, brightest channel above 0.5; its `fill`, `mid`, `_dim` and rim take the
   colour's hue at their own brightness, so the figure stays dark), with three small motes
-  of their colours (bleeding drips down; the others rise), and their damage numbers take the colour.
+  of their colours (bleeding drips down; the others rise); their damage numbers are the class colour of
+  the hero who put them there.
   **Mending** is green motes rising.
 - **Nimble and untouchable** draw the sprite at half opacity: the one exception to "never fade", since the
   spec names it ("the sprite half faded"). It is a state, not an effect ending, and it is whole again the
@@ -751,8 +775,8 @@ and holds something.
 its class's colour, asked by name through `ClassTint` (`game/ui/windows/class_tint.gd`; a class with no
 figure of its own is `bone`, its dim `soft`); `gold` is what you can take or afford; what you lack is dim,
 and a price you are short of is underlined with dashes; a rank is pips of light. No window's script names
-`Palette` or a master-palette colour (the `harness` step and spec 179's R1 test check), bar the pairs the
-world still reads from `TallyWindow.CLASS_BARS` for the ability names over a hero's head.
+`Palette` or a master-palette colour (the `harness` step, which holds all of `game/` to it, and spec 179's
+R1 test check).
 
 - **The hero window.** The title is the class in bold `gold`, as every window's. Under it the class's name
   is the class's colour and the portrait stands in a `mid` box with a border of the class's colour (`edge`
@@ -971,7 +995,7 @@ pieces above now, and they stay for their colours and marks.
 - **Frame markers** (spec 037) sit inside a hero frame's top-right corner, not above it (the ticker's strip
   stays clear); the level moves left of the marker.
 - **The target arrow** over the party is the one HUD-like mark in the world: a 9x10 arrow drawn in code,
-  `yellow` (the target's colour) with an `ink` outline, bobbing two pixels, above the effects' darkness.
+  `gold` (the target's colour) with a `fill` outline, bobbing two pixels, above the effects' darkness.
 - **Bars** have an `ink` border and fill from the left in whole pixels, with a darker bottom row: health is
   `green`/`forest` above half, `yellow`/`amber` down to a quarter, `red`/`crimson` below, on `dark_brown`;
   XP is `cyan`/`blue` on `ink`. Bars ease to a new value over about 0.3 s, never jump.

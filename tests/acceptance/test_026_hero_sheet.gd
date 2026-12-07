@@ -288,7 +288,7 @@ func test_r5_what_they_are_doing() -> void:
 	assert_eq(battle.combatant(cleric.id).target_id, knight.id, "the cleric aims at the knight")
 	assert_eq(_activity(cleric), "Healing Knight", "a healer healing an ally")
 	var sheet: HeroWindow = _windows().window_of(cleric.id)
-	assert_ne(sheet.line_colour(&"activity"), UiColours.colour(&"red"), "not in red")
+	assert_ne(sheet.line_colour(&"activity"), UiColours.colour(&"soft"), "not in red")
 
 	var rogue: Combatant = battle.combatant(_hero(1).id)
 	rogue.health = 0

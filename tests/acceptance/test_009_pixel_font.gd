@@ -37,7 +37,7 @@ func test_r1_every_character_has_a_glyph() -> void:
 		return
 	assert_true(font is FontFile, "the font is a FontFile")
 	var size: int = _native_size()
-	var white: Color = Palette.color(&"white")
+	var white: Color = UiColours.colour(&"white")
 	for index: int in CHARACTERS.length():
 		var character: String = CHARACTERS[index]
 		var code: int = character.unicode_at(0)
@@ -135,18 +135,18 @@ func test_r6_pixel_text_helpers() -> void:
 	assert_eq(PixelText.width("H"), 5)
 	assert_eq(PixelText.width("Hi"), 7)
 
-	var label: Label = PixelText.label("Gold 3,450", &"yellow")
+	var label: Label = PixelText.label("Gold 3,450", &"gold")
 	add_child_autofree(label)
 	assert_eq(label.text, "Gold 3,450")
 	assert_eq(label.get_theme_font(&"font"), PixelText.font())
-	assert_eq(label.get_theme_color(&"font_color"), UiColours.colour(&"yellow"), "tinted")
-	assert_eq(label.get_theme_color(&"font_shadow_color"), Palette.color(&"ink"), "ink shadow")
+	assert_eq(label.get_theme_color(&"font_color"), UiColours.colour(&"gold"), "tinted")
+	assert_eq(label.get_theme_color(&"font_shadow_color"), UiColours.colour(&"fill"), "fill shadow")
 	assert_eq(label.get_theme_constant(&"shadow_offset_x"), 1, "1-pixel shadow")
 	assert_eq(label.get_theme_constant(&"shadow_offset_y"), 1, "1-pixel shadow")
 
 	var plain: Label = PixelText.label("Lv 7")
 	add_child_autofree(plain)
-	assert_eq(plain.get_theme_color(&"font_color"), Palette.color(&"white"), "white by default")
+	assert_eq(plain.get_theme_color(&"font_color"), UiColours.colour(&"white"), "white by default")
 
 
 func test_r7_specimen_runs() -> void:

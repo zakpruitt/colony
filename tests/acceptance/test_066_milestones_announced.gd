@@ -264,7 +264,7 @@ func test_r3_a_level() -> void:
 	var lifts: Array[float] = []
 	while elapsed < 0.55:
 		assert_gt(frame.level_step, 0.0, "stepping at %.2f s" % elapsed)
-		assert_eq(_colour(frame.level_label), UiColours.colour(&"yellow"), "in yellow")
+		assert_eq(_colour(frame.level_label), UiColours.colour(&"gold"), "in gold")
 		var lift: float = rest.y - frame.level_label.position.y
 		assert_gt(lift, 0.0, "raised at %.2f s" % elapsed)
 		if lifts.is_empty() or lifts[-1] != lift:
@@ -350,7 +350,7 @@ func test_r5_a_new_safe_stage() -> void:
 	assert_eq(panel.safe_label.text, "Safe 2", "the panel says so")
 	assert_true(moment.is_bursting(panel.safe_label), "Safe N bursts")
 	assert_gt(panel.safe_step, 0.0, "and steps up")
-	assert_eq(_colour(panel.safe_label), UiColours.colour(&"yellow"), "in yellow")
+	assert_eq(_colour(panel.safe_label), UiColours.colour(&"gold"), "in gold")
 	assert_lt(panel.safe_label.position.y, rest.y, "raised")
 	assert_eq(panel.safe_label.position.x, rest.x, "in its place sideways")
 	var elapsed: float = 0.0

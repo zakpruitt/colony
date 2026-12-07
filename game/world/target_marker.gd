@@ -6,8 +6,8 @@ extends Node2D
 ## down only at a ladder inside the stage; it never points at a stage above or below. It hides in
 ## a fight, while the party is down, during a crossing, on a side path (which has no doorway to
 ## point at) and once the party is at its target stage.
-## Drawn in code, pixel by pixel, in [code]yellow[/code] (the HUD's colour for the target) with an
-## [code]ink[/code] outline.
+## Drawn in code, pixel by pixel, in [code]gold[/code] (the HUD's colour for the target) with a
+## [code]fill[/code] outline.
 ##
 ## The world places it over the party's heads each frame through [method follow]; it moves only
 ## there, so a test can step it exactly.
@@ -20,6 +20,9 @@ const BOB_PER_SECOND: float = 1.5
 ## How far along the course, in tiles, the arrow looks for the way the party travels next: at
 ## the head of a ladder it already points along the ladder.
 const AHEAD: float = 0.5
+## The colours of the arrow and of its outline.
+const ARROW: StringName = UiColours.GOLD
+const OUTLINE: StringName = UiColours.FILL
 ## The arrow, row by row: F fill, O outline, . nothing, with its tip at the bottom centre. It is
 ## drawn as it is pointing down, upside down pointing up, and turned on its side, each row a
 ## column, pointing right or, mirrored, left.
@@ -35,6 +38,10 @@ const SHAPE: Array[String] = [
 	"...OFO...",
 	"....O....",
 ]
+
+## What the last draw painted the arrow and its outline in. Tests read them.
+var arrow_drawn: Color
+var outline_drawn: Color
 
 var _pointing: int = 0
 var _heading: Vector2i = Vector2i.ZERO
@@ -111,6 +118,8 @@ func _draw() -> void:
 		return
 	var rows: int = SHAPE.size()
 	var width: int = SHAPE[0].length()
+	arrow_drawn = UiColours.colour(ARROW)
+	outline_drawn = UiColours.colour(OUTLINE)
 	for row: int in rows:
 		var line: String = SHAPE[row]
 		for column: int in width:
@@ -125,5 +134,4 @@ func _draw() -> void:
 				at = Vector2i(
 					row - rows / 2 if _heading.x > 0 else rows / 2 - 1 - row, column - width
 				)
-			var colour: Color = Palette.color(&"yellow" if cell == "F" else &"ink")
-			draw_rect(Rect2(at, Vector2i.ONE), colour)
+			draw_rect(Rect2(at, Vector2i.ONE), arrow_drawn if cell == "F" else outline_drawn)

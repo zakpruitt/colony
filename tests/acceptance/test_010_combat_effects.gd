@@ -78,7 +78,7 @@ func test_r1_damage_numbers() -> void:
 	assert_eq(numbers.size(), 1, "a hit shows one number")
 	var number: FxText = numbers[0]
 	assert_eq(number.text, "7", "the number is the amount")
-	assert_eq(number.color, Palette.color(&"white"), "a number on a monster is white")
+	assert_eq(number.color, UiColours.colour(&"white"), "a number on a monster is white")
 	assert_almost_eq(number.position.x, feet.x, 8.0, "it appears over the target")
 	assert_lt(number.position.y, feet.y - 8.0, "from the target's upper body")
 	var start_y: float = number.position.y
@@ -87,12 +87,12 @@ func test_r1_damage_numbers() -> void:
 
 	_emit(SimEvent.Kind.HIT, monster, KNIGHT, 3)
 	var on_hero: FxText = _texts(&"damage")[1]
-	assert_eq(on_hero.color, Palette.color(&"red"), "a number on a hero is red")
+	assert_eq(on_hero.color, UiColours.colour(&"knight"), "a number on a hero is its class's")
 
 	_emit(SimEvent.Kind.HIT, ROGUE, monster, 12, true)
 	var crit: FxText = _texts(&"damage")[2]
 	assert_eq(crit.text, "12!", "a crit has a !")
-	assert_eq(crit.color, Palette.color(&"amber"), "a crit is gold")
+	assert_eq(crit.color, UiColours.colour(&"gold"), "a crit is gold")
 	assert_gt(crit.scale_factor, number.scale_factor, "a crit is larger")
 	_advance(0.1)
 	assert_gt(crit.font_size(), number.font_size(), "and is drawn larger")
@@ -120,7 +120,7 @@ func test_r2_heal_numbers() -> void:
 	var numbers: Array[FxText] = _texts(&"heal")
 	assert_eq(numbers.size(), 1, "a heal shows a number")
 	assert_eq(numbers[0].text, "+9")
-	assert_eq(numbers[0].color, Palette.color(&"green"), "in green")
+	assert_eq(numbers[0].color, UiColours.colour(&"bone"), "in bone")
 	assert_almost_eq(numbers[0].position.x, feet.x, 8.0, "over the healed hero")
 	var sparkles: Array[FxParticle] = _particles(&"sparkle")
 	assert_gte(sparkles.size(), 3, "with a few sparkles")
@@ -164,7 +164,7 @@ func test_r3_hit_sparks() -> void:
 	assert_gte(crit_sparks.size(), 2 * CombatEffects.SPARKS_MAX, "whatever the hit threw")
 	var white: int = 0
 	for spark: FxParticle in crit_sparks:
-		if spark.color == Palette.color(&"white"):
+		if spark.color == UiColours.colour(&"white"):
 			white += 1
 	assert_gt(white, 0, "and brighter: white among them")
 
@@ -309,7 +309,7 @@ func test_r8_level_up() -> void:
 		assert_lt(bit.velocity.y, 0.0, "rising")
 	var gold: bool = false
 	for bit: FxParticle in bits:
-		gold = gold or bit.color == Palette.color(&"yellow") or bit.color == Palette.color(&"amber")
+		gold = gold or bit.color == UiColours.colour(&"gold")
 	assert_true(gold, "gold")
 	var words: FxText = null
 	for text: FxText in _fx.texts():
@@ -327,7 +327,7 @@ func test_r8_level_up() -> void:
 func test_r9_bolt_trail_and_flash() -> void:
 	var from := Vector2(100, 100)
 	var to := Vector2(200, 100)
-	var bolt: Bolt = Bolt.launch(from, to, 0.5, 0.0, false, _monster())
+	var bolt: Bolt = Bolt.launch(from, to, 0.5, 0.0, UiColours.colour(&"white"), _monster())
 	_world.effects_layer.add_child(bolt)
 	_fx.advance(FRAME)
 	bolt.advance(0.1)

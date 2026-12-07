@@ -129,8 +129,8 @@ func test_r1_quest_pops_over_every_worker() -> void:
 			return
 		assert_eq(text.text, QuestEffects.CALLOUT, "it reads QUEST!")
 		assert_eq(QuestEffects.CALLOUT, "QUEST!", "the word")
-		assert_eq(text.color, Palette.color(&"orange"), "in orange")
-		assert_eq(QuestEffects.CALLOUT_COLOUR, &"orange", "the colour")
+		assert_eq(text.color, UiColours.colour(&"gold"), "in gold")
+		assert_eq(QuestEffects.CALLOUT_COLOUR, &"gold", "the colour")
 		assert_eq(text.scale_factor, 2, "at twice the font's size")
 		assert_true(text.outline, "with the ink outline of an ability name")
 		var sprite: CharacterSprite = _world.character(id)
@@ -194,7 +194,7 @@ func test_r3_gates_too() -> void:
 	assert_not_null(text, "over the opener")
 	if text != null:
 		assert_eq(text.text, "QUEST!", "the same word")
-		assert_eq(text.color, Palette.color(&"orange"), "in the same colour")
+		assert_eq(text.color, UiColours.colour(&"gold"), "in the same colour")
 		assert_almost_eq(text.position.x, _world.character(ROGUE).position.x, 2.0, "over it")
 
 

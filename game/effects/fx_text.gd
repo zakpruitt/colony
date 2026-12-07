@@ -1,15 +1,18 @@
 class_name FxText
 extends FxNode
 ## A word or number of an effect in the pixel font, at a whole multiple of its size, with a
-## 1-pixel-per-multiple ink shadow. It pops one size larger (or by its scale) as it appears, moves
-## in an arc (or drifts), and blinks out at the end of its life: it never fades. Its position is
-## the centre of its baseline. An effect class makes it; the [FxPool] advances it.
+## 1-pixel-per-multiple [code]fill[/code] shadow. It pops one size larger (or by its scale) as
+## it appears, moves in an arc (or drifts), and blinks out at the end of its life: it never
+## fades. Its position is the centre of its baseline. An effect class makes it; the [FxPool]
+## advances it.
 
 ## Seconds a new text shows one size larger.
 const POP_TIME: float = 0.07
 ## The last seconds of its life it blinks, and how long each blink is.
 const BLINK_TIME: float = 0.2
 const BLINK_STEP: float = 0.05
+## The colour of its shadow and its outline.
+const SHADE: StringName = UiColours.FILL
 
 ## What it is: &"damage" and &"heal" are numbers; &"banner" and &"z" are words.
 var kind: StringName = &""
@@ -38,8 +41,8 @@ var follow_id: int = -1
 ## Kept in the middle of the screen, offset by [member screen_offset] (CombatEffects places it).
 var on_screen: bool = false
 var screen_offset: Vector2 = Vector2.ZERO
-## Drawn with an ink outline all round as well as its shadow (as ability names are), so it reads
-## over any wall.
+## Drawn with a [code]fill[/code] outline all round as well as its shadow (as ability names
+## are), so it reads over any wall.
 var outline: bool = false
 ## Its place in a stack of texts over one fighter, 0 lowest.
 var slot: int = 0
@@ -157,7 +160,7 @@ func _draw() -> void:
 	var factor: int = font_px / PixelText.SIZE
 	var left := Vector2(_box(font_px).position.x, 0)
 	var shadow := Vector2(factor, factor)
-	var ink: Color = Palette.color(&"ink")
+	var ink: Color = UiColours.colour(SHADE)
 	if outline:
 		for x: int in [-1, 0, 1]:
 			for y: int in [-1, 0, 1]:

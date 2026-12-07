@@ -755,7 +755,7 @@ func _show_widest(main: Main) -> void:
 		999,
 		true,
 		"Fighting the %s" % colossus,
-		&"red"
+		&"soft"
 	)
 	hud.countdown.show_road("Further in 12:00", "then stage 100", 0.5, PlacePanel.HEIGHT)
 	hud.boss_bar.name_label.text = colossus.to_upper()

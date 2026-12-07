@@ -19,9 +19,6 @@ const SCRIPTS: Array[String] = [
 const WINDOWS_FOLDER: String = "res://game/ui/windows"
 ## The one file of the folder that is the shared pieces' (spec 177).
 const SHARED: String = "window_text.gd"
-## The world reads each class's pair of master-palette colours from the tally's script
-## (game/effects/ability_effects.gd, outside this spec): those lines alone may name them.
-const WORLD_PAIRS: Array[String] = ["const CLASS_BARS", "const OTHER_BAR"]
 const WINDOW_IDS: Array[StringName] = [
 	ShopWindow.ID, AreaMapWindow.ID, TallyWindow.ID, UiRoot.JOURNAL, UiRoot.ORDERS, UiRoot.HELP
 ]
@@ -162,7 +159,7 @@ func test_r1_no_state_colours() -> void:
 		assert_false(texts[path].is_empty(), "%s is read" % path)
 	var old := RegEx.new()
 	var names: PackedStringArray = []
-	for old_name: StringName in UiColours.OLD:
+	for old_name: StringName in master_palette():
 		if not UiColours.NAMES.has(old_name):
 			names.append(String(old_name))
 	old.compile('&?"(%s)"' % "|".join(names))
@@ -170,7 +167,6 @@ func test_r1_no_state_colours() -> void:
 	palette.compile("\\bPalette\\b")
 	for path: String in texts:
 		var number: int = 0
-		var pairs: bool = false
 		for line: String in texts[path].split("\n"):
 			number += 1
 			var code: String = line.strip_edges()
@@ -178,13 +174,6 @@ func test_r1_no_state_colours() -> void:
 				continue
 			var where: String = "%s:%d" % [path, number]
 			assert_null(palette.search(code), "%s asks the master palette" % where)
-			# The world's pairs: from the constant's line to the end of its table.
-			if path.ends_with("tally_window.gd"):
-				for start: String in WORLD_PAIRS:
-					pairs = pairs or code.begins_with(start)
-				if pairs:
-					pairs = not (code == "}" or code.begins_with(WORLD_PAIRS[1]))
-					continue
 			var found: RegExMatch = old.search(code)
 			assert_null(found, "%s passes an old colour name: %s" % [where, code])
 	var view: String = texts.get("res://game/ui/frame/hero_frame_view.gd", "")
@@ -730,7 +719,7 @@ func test_r7_the_other_windows() -> void:
 	for row: AwayStory.Row in AwayStory.rows(report, sim.party):
 		by_label[row.label] = row
 		for used: StringName in [row.colour, row.label_colour]:
-			if UiColours.OLD.has(used) and not UiColours.NAMES.has(used):
+			if master_palette().has(used) and not UiColours.NAMES.has(used):
 				old_names.append(used)
 	assert_eq(old_names, [] as Array[StringName], "no old colour in the story")
 	assert_eq(by_label["Gold"].colour, &"gold", "gold gained")

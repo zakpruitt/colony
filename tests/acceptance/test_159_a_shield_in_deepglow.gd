@@ -185,7 +185,7 @@ func test_r2_in_its_own_light() -> void:
 	_set_monster_at(&"slime", SLIME, 5.0)
 	var forbidden: Dictionary[String, bool] = {}
 	for colour_name: StringName in [&"cyan", &"blue", &"navy"]:
-		forbidden[Palette.color(colour_name).to_html(false)] = true
+		forbidden[master_palette()[colour_name].to_html(false)] = true
 	var lights: Dictionary[int, Color] = {
 		KNIGHT: Deepglow.of_class(&"knight").colour,
 		MAGE: Deepglow.of_class(&"mage").colour,

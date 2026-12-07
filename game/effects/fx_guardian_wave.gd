@@ -11,7 +11,7 @@ var feet_y: float = 0.0
 var reach: Vector2 = Vector2.ONE
 var colors: PackedColorArray = []
 ## A Deepglow guardian's area: a share of its pieces in the area's light, its puff in the area's
-## dim and a ring of its light to [member width]; null for a guardian on an old sheet.
+## dim and a ring of its light to [member width]; null for a guardian that is not.
 var area: HitColours.Kit
 var width: float = 0.0
 
@@ -66,7 +66,9 @@ func burst(fx: CombatEffects, rng: RandomNumberGenerator, spark: Texture2D) -> v
 	var flash: FxParticle = fx.new_particle(&"flash", CombatEffects.GUARDIAN_ALLOWANCE)
 	if flash != null:
 		flash.shape = FxParticle.Shape.PUFF
-		flash.color = Palette.color(&"white" if index == 0 else &"yellow")
+		flash.color = UiColours.colour(UiColours.WHITE)
+		if index > 0:
+			flash.color = area.colour if area != null else UiColours.colour(UiColours.GOLD)
 		flash.size = flash_size
 		flash.life = 0.18
 		flash.start(from)

@@ -13,7 +13,7 @@ extends Node
 ##   [CombatEffects] already draws for every HEALED, and a revive stands the fallen hero up
 ##   ([method FallenParty.stand]), even one revived in the frame it fell.
 ## - The statuses are [StatusMarks], drawn from [member AbilityCredit.statuses]; a status's
-##   damage number takes its colour ([method number_color]).
+##   damage number takes the colour of the hero who put it there ([method number_color]).
 ## - A strike that misses shows [code]Miss[/code], damage a shield absorbs [code]Blocked[/code]
 ##   (once a second for one shield, however many blows it takes).
 ##
@@ -37,9 +37,9 @@ const MAX_NAMES: int = 2
 const BAND_MARGIN: float = 2.0
 
 # Wind-ups.
-## The glow's colour on an old sheet (a Deepglow figure glows in its own hot colour), its least
-## and most, and how many times a second it pulses.
-const GLOW_COLOR: StringName = &"yellow"
+## The glow's colour on a figure with no colour of its own (a Deepglow figure glows in its own
+## hot colour), its least and most, and how many times a second it pulses.
+const GLOW_COLOR: StringName = UiColours.WHITE
 const GLOW_LOW: float = 0.25
 const GLOW_HIGH: float = 0.6
 const GLOW_RATE: float = 6.0
@@ -69,12 +69,6 @@ const STATUS_COLORS: Dictionary[int, StringName] = {
 	AbilityEffect.Status.BLEEDING: &"rogue",
 	AbilityEffect.Status.CHILLED: &"mage_hot",
 }
-## The palette colour of a status's damage numbers: text keeps the master palette.
-const NUMBER_COLORS: Dictionary[int, StringName] = {
-	AbilityEffect.Status.BURNING: &"orange",
-	AbilityEffect.Status.BLEEDING: &"red",
-	AbilityEffect.Status.CHILLED: &"cyan",
-}
 
 ## What each blow and heal was, and the statuses on every fighter.
 var credit: AbilityCredit = AbilityCredit.new()
@@ -95,7 +89,7 @@ var _glow_time: float = 0.0
 ## Per fighter winding up: its glow's colour, fetched as the wind-up begins.
 var _glow_colours: Dictionary[int, Color] = {}
 ## [constant GLOW_COLOR], looked up once.
-var _old_glow: Color = Palette.color(GLOW_COLOR)
+var _old_glow: Color = UiColours.colour(GLOW_COLOR)
 ## Per fighter: the action named as its wind-up began, so its landing is not named again.
 var _announced: Dictionary[int, StringName] = {}
 ## Per pushed fighter: seconds of dust left.
@@ -165,11 +159,13 @@ func keep_drop_in_band(icon: FxResource) -> void:
 		icon.position += _band_shift(box)
 
 
-## The colour a damage or heal number of [param event] is drawn in: a status's own colour for
-## damage a burning, bleeding or chilled status did, [param fallback] otherwise.
+## The name of the colour a damage or heal number of [param event] is drawn in: for damage a
+## burning, bleeding or chilled status did, the class's of the hero who put the status there;
+## [param fallback] otherwise, and when no hero did.
 func number_color(event: SimEvent, fallback: StringName) -> StringName:
-	if event == _last_hit and NUMBER_COLORS.has(credit.status):
-		return NUMBER_COLORS[credit.status]
+	if event == _last_hit and STATUS_COLORS.has(credit.status):
+		var own: StringName = hit_colours.name_of(event.source_id)
+		return fallback if own == UiColours.WHITE else own
 	return fallback
 
 
@@ -414,7 +410,7 @@ func _miss(event: SimEvent) -> void:
 	word.name = "Word"
 	word.kind = &"miss"
 	word.text = "Blocked" if event.flag else "Miss"
-	word.color = Palette.color(&"cyan" if event.flag else &"silver")
+	word.color = UiColours.colour(UiColours.BONE if event.flag else UiColours.SOFT)
 	word.scale_factor = 1
 	word.life = MISS_LIFE
 	word.velocity = Vector2(_rng.randf_range(-10.0, 10.0), -MISS_LEAP)
@@ -531,28 +527,23 @@ func _place_name(text: FxText) -> bool:
 	return true
 
 
-## The name colour of fighter [param id]: a hero's class colour (its tally bar's), a monster's
-## most vivid sheet colour, or white.
+## The name colour of fighter [param id]: a hero's class's colour, a monster's most vivid
+## sheet colour, or white.
 func _fighter_color(id: int) -> Color:
 	if id < Expedition.FIRST_MONSTER_ID:
-		var hero: Hero = _simulation.party.hero(id)
-		if hero != null:
-			var colours: Array = TallyWindow.CLASS_BARS.get(hero.class_id, TallyWindow.OTHER_BAR)
-			var first: StringName = colours[0]
-			return Palette.color(first)
-		return Palette.color(&"white")
+		return UiColours.colour(hit_colours.name_of(id))
 	var sprite: CharacterSprite = _world.character(id)
-	return _vivid(sprite) if sprite != null else Palette.color(&"white")
+	return _vivid(sprite) if sprite != null else UiColours.colour(UiColours.WHITE)
 
 
 ## The most vivid colour of [param sprite]'s sheet, read once per sheet.
 func _vivid(sprite: CharacterSprite) -> Color:
 	var sheet: Texture2D = SpriteBounds.sheet_of(sprite)
 	if sheet == null:
-		return Palette.color(&"white")
+		return UiColours.colour(UiColours.WHITE)
 	var path: String = sheet.resource_path
 	if not _sheet_colors.has(path):
-		var best: Color = Palette.color(&"white")
+		var best: Color = UiColours.colour(UiColours.WHITE)
 		var best_score: float = -1.0
 		for colour: Color in CombatEffects.sheet_colors(sheet):
 			var score: float = colour.s * colour.v + 0.3 * colour.v
@@ -576,7 +567,7 @@ func _light(id: int) -> void:
 
 
 ## The colour fighter [param id], shown as [param sprite], glows in: a Deepglow hero's class's hot,
-## a Deepglow monster's area's hot ([HitColours] keeps both), anything else yellow.
+## a Deepglow monster's area's hot ([HitColours] keeps both), anything else white.
 func _glow_colour(id: int, sprite: CharacterSprite) -> Color:
 	return hit_colours.of(id).hot if sprite.is_deepglow() else _old_glow
 
@@ -616,7 +607,7 @@ func _advance_dust(delta: float) -> void:
 		if puff == null:
 			continue
 		puff.shape = FxParticle.Shape.PUFF
-		puff.color = Palette.color(&"tan" if _rng.randi_range(0, 1) == 0 else &"silver")
+		puff.color = hit_colours.earth() if _rng.randi_range(0, 1) == 0 else hit_colours.smoke
 		puff.size = _rng.randi_range(3, 5)
 		puff.life = _rng.randf_range(0.25, 0.4)
 		puff.velocity = Vector2(_rng.randf_range(-12.0, 12.0), _rng.randf_range(-14.0, -4.0))

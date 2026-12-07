@@ -66,7 +66,7 @@ func test_a_stall_removes_dead_monsters_without_animating() -> void:
 
 
 func test_a_late_bolt_starts_part_way() -> void:
-	var bolt: Bolt = Bolt.launch(Vector2.ZERO, Vector2(100, 0), 1.0, 0.25, false, 1)
+	var bolt: Bolt = Bolt.launch(Vector2.ZERO, Vector2(100, 0), 1.0, 0.25, Color.WHITE, 1)
 	assert_almost_eq(bolt.position.x, 25.0, 0.001, "a quarter of the way after a quarter")
 	assert_false(bolt.arrived())
 	assert_true(bolt.advance(0.75), "arrives at the flight time")
@@ -74,10 +74,9 @@ func test_a_late_bolt_starts_part_way() -> void:
 	bolt.free()
 
 
-func test_heal_and_attack_bolts_differ() -> void:
-	var attack: Bolt = Bolt.launch(Vector2.ZERO, Vector2.ONE, 1.0, 0.0, false, 1)
-	var heal: Bolt = Bolt.launch(Vector2.ZERO, Vector2.ONE, 1.0, 0.0, true, 1)
-	assert_ne(attack.color, heal.color)
-	assert_eq(heal.color, Palette.color(&"green"))
-	attack.free()
-	heal.free()
+func test_a_bolt_is_the_colour_it_is_given_with_a_white_head() -> void:
+	var gold: Color = UiColours.colour(&"gold")
+	var bolt: Bolt = Bolt.launch(Vector2.ZERO, Vector2.ONE, 1.0, 0.0, gold, 1)
+	assert_eq(bolt.color, gold)
+	assert_eq(bolt.head_color, UiColours.colour(&"white"))
+	bolt.free()

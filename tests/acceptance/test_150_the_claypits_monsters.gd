@@ -88,12 +88,9 @@ static func _flame_top(moves: MonsterMoves, body: MonsterBody) -> float:
 
 
 func test_r1_the_sheets_are_the_approved_ones() -> void:
+	var master: Dictionary[StringName, Color] = master_palette()
 	var warm: Array[Color] = [
-		Palette.color(&"amber"),
-		Palette.color(&"yellow"),
-		Palette.color(&"orange"),
-		Palette.color(&"copper"),
-		Palette.color(&"brick"),
+		master[&"amber"], master[&"yellow"], master[&"orange"], master[&"copper"], master[&"brick"]
 	]
 	for id: StringName in FOUR:
 		var ours: PackedByteArray = FileAccess.get_file_as_bytes("%s/%s.px" % [MONSTERS, id])

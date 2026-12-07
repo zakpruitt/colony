@@ -363,7 +363,7 @@ func test_r5_the_tree_readable_without_pointing() -> void:
 					assert_eq(row.state(), AbilityNode.State.CLOSED, "%s: not yet" % id)
 					assert_eq(
 						row.name_label.get_theme_color(&"font_color"),
-						UiColours.colour(&"steel"),
+						UiColours.colour(&"soft"),
 						"%s: not yet, and plain" % id
 					)
 			_click_frame(main, hero)

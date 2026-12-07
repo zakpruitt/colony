@@ -73,6 +73,10 @@ const ARRIVED: float = 2.0
 ## heads of the workers and of the tallest prop).
 const BAR_SIZE: Vector2 = Vector2(20, 4)
 const BAR_RAISE: float = 36.0
+## The bar's colours: what is done, what is left and its outline (the name's shadow too).
+const BAR_COLOUR: StringName = UiColours.GOLD
+const BAR_TRACK: StringName = UiColours.FILL
+const BAR_OUTLINE: StringName = UiColours.FILL
 ## Pixels between a gate's microskill's name (its baseline) and the bar under it.
 const NAME_GAP: float = 4.0
 ## Pixels between the top of a gate being worked and the bar over it.
@@ -92,6 +96,10 @@ const STEP_SECONDS: float = 0.15
 const RUNES: Array[StringName] = [&"rune_1", &"rune_2", &"rune_3", &"rune_4"]
 ## A walking wanderer's two steps.
 const STEPS: Array[StringName] = [&"walk_0", &"walk_1"]
+
+## What the last draw of the working bar painted: its outline, its track and what is done
+## (the name over it too); empty with no bar. Tests read it.
+var bar_drawn: PackedColorArray = []
 
 ## The story of the quest being worked: its poses, its lines and its light.
 var story: QuestStory
@@ -727,26 +735,26 @@ func _set_overlay(fraction: float, words: String) -> void:
 
 
 func _draw_overlay() -> void:
+	bar_drawn.clear()
 	if _bar < 0.0:
 		return
-	var ink: Color = Palette.color(&"ink")
+	var ink: Color = UiColours.colour(BAR_OUTLINE)
+	var gold: Color = UiColours.colour(BAR_COLOUR)
+	bar_drawn.append_array([ink, UiColours.colour(BAR_TRACK), gold])
 	var box := Rect2(_bar_at, BAR_SIZE)
 	_overlay.draw_rect(box, ink)
 	var inside: Rect2 = box.grow(-1.0)
-	_overlay.draw_rect(inside, Palette.color(&"dark_brown"))
+	_overlay.draw_rect(inside, bar_drawn[1])
 	var filled: float = roundf(inside.size.x * clampf(_bar, 0.0, 1.0))
 	if filled > 0.0:
-		_overlay.draw_rect(
-			Rect2(inside.position, Vector2(filled, inside.size.y)), Palette.color(&"amber")
-		)
+		_overlay.draw_rect(Rect2(inside.position, Vector2(filled, inside.size.y)), gold)
 	if _name.is_empty():
 		return
 	var left := Vector2(_name_at.x - floorf(_name_width / 2.0), _name_at.y)
 	var shadow := Vector2(PixelText.SHADOW_OFFSET, PixelText.SHADOW_OFFSET)
-	var amber: Color = Palette.color(&"amber")
 	for layer: int in 2:
 		var at: Vector2 = left + (shadow if layer == 0 else Vector2.ZERO)
-		var colour: Color = ink if layer == 0 else amber
+		var colour: Color = ink if layer == 0 else gold
 		_overlay.draw_string(
 			PixelText.font(), at, _name, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelText.SIZE, colour
 		)

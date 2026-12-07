@@ -13,11 +13,11 @@ const MAGE: int = 3
 const CLERIC: int = 4
 ## [quest, its prop's sheet, the words when done, the reward's colour].
 const QUESTS: Array = [
-	[&"locked_chest", "res://assets/sprites/props/chest.png", "Chest opened", &"yellow"],
-	[&"stuck_door", "res://assets/sprites/props/door.png", "Door forced", &"yellow"],
-	[&"hurt_wanderer", "res://assets/sprites/props/wanderer.png", "Wanderer mended", &"yellow"],
-	[&"rune_stone", "res://assets/sprites/props/stone.png", "Runes read", &"cyan"],
-	[&"tripwire", "res://assets/sprites/props/wire.png", "Trap disarmed", &"yellow"],
+	[&"locked_chest", "res://assets/sprites/props/chest.png", "Chest opened", &"gold"],
+	[&"stuck_door", "res://assets/sprites/props/door.png", "Door forced", &"gold"],
+	[&"hurt_wanderer", "res://assets/sprites/props/wanderer.png", "Wanderer mended", &"gold"],
+	[&"rune_stone", "res://assets/sprites/props/stone.png", "Runes read", &"bone"],
+	[&"tripwire", "res://assets/sprites/props/wire.png", "Trap disarmed", &"gold"],
 ]
 ## [class, microskill, level learned at, description], as the class data has them.
 const MICROSKILLS: Array = [
@@ -275,7 +275,7 @@ func test_r3_done_looks_like_a_win() -> void:
 		var label: FxText = _label(words)
 		assert_not_null(label, "%s: the label says %s" % [quest, words])
 		if label != null:
-			assert_eq(label.color, Palette.color(colour), "%s: in the reward's colour" % quest)
+			assert_eq(label.color, UiColours.colour(colour), "%s: in the reward's colour" % quest)
 			assert_lt(absf(label.position.x - at.x), 24.0, "%s: over the prop" % quest)
 		var bits: Array[FxParticle] = _bursts()
 		assert_gte(bits.size(), 6, "%s: the prop bursts" % quest)
@@ -311,7 +311,7 @@ func test_r4_a_miss_says_what_was_needed() -> void:
 	var label: FxText = _label("Needs Lockpicker")
 	assert_not_null(label, "the label names the microskill")
 	if label != null:
-		assert_eq(label.color, Palette.color(&"steel"), "in a muted colour")
+		assert_eq(label.color, UiColours.colour(&"soft"), "in a muted colour")
 		assert_lt(absf(label.position.x - prop.position.x), 24.0, "rising from the prop")
 		var y: float = label.position.y
 		for i: int in 5:
@@ -342,7 +342,7 @@ func test_r4_a_miss_says_what_was_needed() -> void:
 	var sprung: FxText = _label("Sprung!")
 	assert_not_null(sprung, "Sprung!")
 	if sprung != null:
-		assert_eq(sprung.color, Palette.color(&"red"), "in red")
+		assert_eq(sprung.color, UiColours.colour(&"bone"), "in bone")
 	assert_gt(_world.camera._shake, 0.0, "the camera shakes")
 	for hero: Hero in sim.party.heroes:
 		assert_eq(_flash(_world.character(hero.id)), 1.0, "hero %d flashes" % hero.id)
@@ -451,7 +451,7 @@ func test_r7_sheet_lists_microskills() -> void:
 		assert_not_null(row_label, "%s's row" % skill)
 		if row_label != null:
 			var grey: Color = row_label.get_theme_color(&"font_color")
-			assert_ne(grey, Palette.color(&"white"), "%s: grey while to come" % skill)
+			assert_ne(grey, UiColours.colour(&"white"), "%s: grey while to come" % skill)
 		_set_level(hero, level)
 		_hud.advance(0.0)
 		text = sheet.line(&"microskills")

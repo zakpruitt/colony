@@ -15,12 +15,12 @@ extends Node
 ## An event that may not animate ([method World.may_animate]) shows nothing.
 ##
 ## Every particle is in a Deepglow colour: the work's dust, flares, sparks and puffs in the light
-## of the area the party is in ([method _light]), whatever pays in gold. The words keep their
-## [Palette] colours, which say what happened.
+## of the area the party is in ([method _light]), whatever pays in gold. The words are
+## [code]gold[/code] for something gained, [code]bone[/code] or [code]soft[/code] otherwise.
 
 ## The word over a hero who takes on a quest or a gate, and its colour.
 const CALLOUT: String = "QUEST!"
-const CALLOUT_COLOUR: StringName = &"orange"
+const CALLOUT_COLOUR: StringName = UiColours.GOLD
 const CALLOUT_SCALE: int = 2
 ## Its pop: from [constant CALLOUT_FROM] of its size to [constant CALLOUT_PEAK] and back to its
 ## size, over [constant CALLOUT_RISE] and [constant CALLOUT_SETTLE] seconds. Then it holds for
@@ -89,12 +89,12 @@ const CHEST_HEIGHT: float = 14.0
 ## The camera's shake when a trap springs (a crit is 2.5, a hero's death 6).
 const SPRUNG_SHAKE: float = 5.0
 ## The words' colours: a miss's, a trap's, a lesson's; a done quest's by its reward.
-const MISS_COLOUR: StringName = &"steel"
-const SPRUNG_COLOUR: StringName = &"red"
-const LEARNED_COLOUR: StringName = &"yellow"
+const MISS_COLOUR: StringName = UiColours.SOFT
+const SPRUNG_COLOUR: StringName = UiColours.BONE
+const LEARNED_COLOUR: StringName = UiColours.GOLD
 const REWARD_COLOURS: Dictionary[QuestDef.Reward, StringName] = {
-	QuestDef.Reward.GOLD: &"yellow",
-	QuestDef.Reward.XP: &"cyan",
+	QuestDef.Reward.GOLD: UiColours.GOLD,
+	QuestDef.Reward.XP: UiColours.BONE,
 }
 
 var _world: World
@@ -156,7 +156,7 @@ func _done(quest: StringName, opener: int) -> void:
 		return
 	var at: Vector2 = _prop_spot()
 	var height: float = _prop_height(quest)
-	var colour: StringName = REWARD_COLOURS.get(def.reward, &"yellow")
+	var colour: StringName = REWARD_COLOURS.get(def.reward, UiColours.GOLD)
 	var words: String = QuestProps.DONE_WORDS.get(quest, def.display_name)
 	_words(words, colour, DONE_SCALE, DONE_LIFE, at + Vector2(0, -height - OVER_PROP))
 	_burst(quest, at, height)
@@ -321,7 +321,7 @@ func _call_out(hero_id: int) -> void:
 	text.name = "QuestCallout"
 	text.kind = &"callout"
 	text.text = CALLOUT
-	text.color = Palette.color(CALLOUT_COLOUR)
+	text.color = UiColours.colour(CALLOUT_COLOUR)
 	text.scale_factor = CALLOUT_SCALE
 	text.outline = true
 	text.pops = false
@@ -511,7 +511,7 @@ func _words(words: String, colour: StringName, factor: int, life: float, at: Vec
 	text.name = "QuestText"
 	text.kind = &"quest"
 	text.text = words
-	text.color = Palette.color(colour)
+	text.color = UiColours.colour(colour)
 	text.scale_factor = factor
 	text.z_index = 2
 	text.life = life

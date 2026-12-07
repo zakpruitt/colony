@@ -95,17 +95,17 @@ static func moves_cycle() -> float:
 
 func _ready() -> void:
 	var background := ColorRect.new()
-	background.color = Palette.color(&"dark_brown")
+	background.color = UiColours.colour(UiColours.FILL)
 	background.size = SCREEN
 	add_child(background)
 	for floor_y: float in [HERO_FLOOR] + MONSTER_FLOORS + [REAL_SIZE_FLOOR]:
 		var ground := ColorRect.new()
-		ground.color = Palette.color(&"umber")
+		ground.color = UiColours.colour(UiColours.EDGE)
 		ground.position = Vector2(0, floor_y)
 		ground.size = Vector2(SCREEN.x, 2 if floor_y == REAL_SIZE_FLOOR else 3)
 		add_child(ground)
 	_phase_label = _label("", Vector2(8, 6))
-	_phase_label.add_theme_color_override("font_color", Palette.color(&"amber"))
+	_phase_label.add_theme_color_override("font_color", UiColours.colour(UiColours.GOLD))
 	_stage = Node2D.new()
 	_stage.name = "Stage"
 	add_child(_stage)
@@ -120,7 +120,7 @@ func _ready() -> void:
 	_move_label = _label("", MOVER_SPOT + Vector2(-40, 5))
 	_move_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_move_label.size = Vector2(80, 10)
-	_move_label.add_theme_color_override("font_color", Palette.color(&"yellow"))
+	_move_label.add_theme_color_override("font_color", UiColours.colour(UiColours.GOLD))
 	_run_event(&"reappear")
 	_run_event(&"idle")
 
@@ -283,6 +283,6 @@ func _label(text: String, at: Vector2) -> Label:
 	label.text = text
 	label.position = at
 	label.add_theme_font_size_override("font_size", FONT_SIZE)
-	label.add_theme_color_override("font_color", Palette.color(&"silver"))
+	label.add_theme_color_override("font_color", UiColours.colour(UiColours.BONE))
 	add_child(label)
 	return label

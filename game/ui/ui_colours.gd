@@ -21,51 +21,16 @@ const GOLD: StringName = &"gold"
 const WHITE: StringName = &"white"
 ## Every name of the list.
 const NAMES: Array[StringName] = [FILL, MID, EDGE, BONE, SOFT, FAINT, GOLD, WHITE]
-## Old palette names callers outside the shared pieces still pass, and the UI colour each means.
-const OLD: Dictionary[StringName, StringName] = {
-	&"silver": BONE,
-	&"slate": FAINT,
-	&"steel": SOFT,
-	&"night": FILL,
-	&"ink": FILL,
-	&"dusk": MID,
-	&"yellow": GOLD,
-	&"sand": GOLD,
-	&"white": WHITE,
-	&"amber": GOLD,
-	&"orange": GOLD,
-	&"copper": GOLD,
-	&"green": BONE,
-	&"cyan": BONE,
-	&"peach": BONE,
-	&"red": SOFT,
-	&"crimson": SOFT,
-	&"brick": SOFT,
-	&"pink": SOFT,
-	&"orchid": SOFT,
-	&"plum": SOFT,
-	&"blue": SOFT,
-	&"navy": SOFT,
-	&"deep_teal": SOFT,
-	&"forest": SOFT,
-	&"pine": SOFT,
-	&"tan": SOFT,
-	&"tawny": SOFT,
-	&"clay": SOFT,
-	&"umber": SOFT,
-	&"dark_brown": SOFT,
-}
-
 ## Each name asked for and its colour: a label's colour is asked every frame it is set.
 static var _found: Dictionary[StringName, Color] = {}
 
 
-## One of the UI's colours, a class's or an area's light, by name; magenta for a name it lacks.
+## One of the UI's colours, a class's or an area's light, by name. Any other name is an error
+## that names it, and returns magenta.
 static func colour(colour_name: StringName) -> Color:
 	if _found.has(colour_name):
 		return _found[colour_name]
-	var listed: StringName = OLD.get(colour_name, colour_name)
-	var made: Color = Deepglow.colour(listed)
+	var made: Color = Deepglow.colour(colour_name)
 	if made != Deepglow.MISSING:
 		_found[colour_name] = made
 	return made

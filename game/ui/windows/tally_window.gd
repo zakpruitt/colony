@@ -37,21 +37,6 @@ const SPAN_TIPS: Array[String] = [
 	"Count only the last fight, or the one under way.",
 	"Count everything since the game was opened or loaded.",
 ]
-## The master palette's colour pair of each class. The tally draws none of them: its bars are
-## the classes' Deepglow colours ([ClassTint]). The world still names an ability over a hero's
-## head in the first of its pair ([code]game/effects/ability_effects.gd[/code]), and reads them
-## here.
-const CLASS_BARS: Dictionary[StringName, Array] = {
-	&"knight": [&"red", &"crimson"],
-	&"rogue": [&"orchid", &"plum"],
-	&"mage": [&"blue", &"navy"],
-	&"cleric": [&"amber", &"copper"],
-	&"ranger": [&"forest", &"pine"],
-	&"bard": [&"pink", &"plum"],
-	&"tinker": [&"orange", &"brick"],
-	&"witch_doctor": [&"tan", &"clay"],
-}
-const OTHER_BAR: Array[StringName] = [&"silver", &"steel"]
 ## The most ability lines an open hero shows; past it, the smallest are summed as "Others".
 const BY_ABILITY_LINES: int = 6
 ## What an open line shows on the Taken tab, which is not counted by ability.

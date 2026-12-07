@@ -185,9 +185,7 @@ func test_r2_what_you_get_as_numbers() -> void:
 			continue
 		assert_eq(card.arrow_label.text, ">", "%s: an arrow" % id)
 		assert_eq(card.next_label.text, _percent(def, rank + 1), "%s: the next rank's" % id)
-		assert_eq(
-			_colour(card.next_label), UiColours.colour(&"green"), "%s: the gain in green" % id
-		)
+		assert_eq(_colour(card.next_label), UiColours.colour(&"bone"), "%s: the gain in bone" % id)
 		var line: Array[Label] = [
 			card.gives_label, card.now_label, card.arrow_label, card.next_label
 		]

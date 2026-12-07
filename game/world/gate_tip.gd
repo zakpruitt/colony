@@ -2,7 +2,7 @@ class_name GateTip
 extends Node2D
 ## What a closed gate says under the mouse: its name, its description, and who in the party
 ## opens it or what would. Drawn in the world over the gate, like the name over a hero at
-## work, in a small dark box kept inside the screen.
+## work, in a small box as the UI's tip is, kept inside the screen.
 ##
 ## [SideProps] makes it and tells it which gate, if any, the mouse is on.
 
@@ -13,6 +13,11 @@ const PAD: int = 3
 const GAP: float = 3.0
 ## Pixels from one line's baseline to the next.
 const LINE: int = PixelText.SIZE + 1
+## The colours of the box, its border, its words and the quieter line about who opens it.
+const INSIDE: StringName = UiColours.MID
+const BORDER: StringName = UiColours.EDGE
+const WORDS: StringName = UiColours.BONE
+const WHO: StringName = UiColours.SOFT
 ## What a closed gate adds while the party is ordered past every gate.
 const PRESSING_ON: String = "The party is pressing on"
 
@@ -22,6 +27,11 @@ var body: String = ""
 var who: String = ""
 ## What the party's side path order adds while it keeps the party from the gate; else "".
 var order: String = ""
+
+## What the last draw painted: the border, the inside and each line's words. Tests read them.
+var border_drawn: Color
+var inside_drawn: Color
+var words_drawn: PackedColorArray = []
 
 ## The lines drawn (the title first), the first of them that says who opens it, and the box
 ## they are drawn in, in world pixels.
@@ -153,20 +163,14 @@ static func _wrap(words: String) -> PackedStringArray:
 
 
 func _draw() -> void:
-	draw_rect(_box, Palette.color(&"ink"))
-	draw_rect(_box.grow(-1.0), Palette.color(&"night"))
+	border_drawn = UiColours.colour(BORDER)
+	inside_drawn = UiColours.colour(INSIDE)
+	words_drawn.clear()
+	draw_rect(_box, border_drawn)
+	draw_rect(_box.grow(-1.0), inside_drawn)
 	var font: Font = PixelText.font()
 	for i: int in _lines.size():
 		var at: Vector2 = _box.position + Vector2(PAD, PAD + i * LINE + PixelText.SIZE - 2)
-		var colour: StringName = &"yellow" if i == 0 else &"white"
-		if i >= _who_from:
-			colour = &"silver"
-		draw_string(
-			font,
-			at,
-			_lines[i],
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			PixelText.SIZE,
-			Palette.color(colour)
-		)
+		var colour: Color = UiColours.colour(WHO if i >= _who_from else WORDS)
+		draw_string(font, at, _lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, PixelText.SIZE, colour)
+		words_drawn.append(colour)

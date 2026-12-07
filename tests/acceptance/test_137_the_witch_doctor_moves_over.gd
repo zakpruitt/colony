@@ -931,11 +931,10 @@ func test_recruiting_on_screen() -> void:
 	var shown: HeroWindow = _open(main, doctor, HeroWindow.Page.STATS)
 	assert_eq(shown.portrait.texture, HeroPortrait.of(&"witch_doctor"), "and in its window")
 	assert_eq(shown.title, "Witch Doctor", "its window's title")
-	# The tally: its bar tan over clay, its picture its own.
+	# The tally: its bar its class's colour, its picture its own.
 	var tally: TallyWindow = main.hud.tally
 	main.hud.advance(STEP)
-	var bar: Array = TallyWindow.CLASS_BARS.get(WITCH_DOCTOR, [])
-	assert_eq(bar, [&"tan", &"clay"], "its bar's colours")
+	assert_ne(UiColours.colour(WITCH_DOCTOR), Deepglow.MISSING, "its bar's colour")
 	var line: int = -1
 	var rows: Array[String] = tally.rows()
 	for i: int in tally.hero_lines.size():

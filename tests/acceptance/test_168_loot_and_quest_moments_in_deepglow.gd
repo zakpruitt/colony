@@ -90,7 +90,7 @@ func _note_particles(seen: Dictionary[int, Array]) -> void:
 ## The callouts showing now, checked for their colour.
 func _check_callouts() -> void:
 	for node: Node2D in _world.fx.nodes(QuestEffects.CALLOUT_BUDGET):
-		assert_eq((node as FxText).color, Palette.color(&"orange"), "QUEST! keeps its orange")
+		assert_eq((node as FxText).color, UiColours.colour(&"gold"), "QUEST! is gold")
 
 
 ## Plays [param quest] (in [param area], when one is given) from before its room to a second
@@ -216,12 +216,12 @@ func test_r3_quest_moments_in_deepglow() -> void:
 	for kind: StringName in QUEST_KINDS:
 		assert_true(kinds.has(kind), "%s seen" % kind)
 	assert_gt(sparks, 8, "the cache's sparks seen")
-	assert_eq(QuestEffects.CALLOUT_COLOUR, &"orange", "the callout keeps its colour")
-	assert_eq(QuestEffects.MISS_COLOUR, &"steel", "a miss's words keep theirs")
-	assert_eq(QuestEffects.SPRUNG_COLOUR, &"red", "a sprung trap's too")
-	assert_eq(QuestEffects.LEARNED_COLOUR, &"yellow", "and a lesson's")
-	assert_eq(QuestEffects.REWARD_COLOURS[QuestDef.Reward.GOLD], &"yellow", "gold's words")
-	assert_eq(QuestEffects.REWARD_COLOURS[QuestDef.Reward.XP], &"cyan", "XP's words")
+	assert_eq(QuestEffects.CALLOUT_COLOUR, &"gold", "the callout is gold")
+	assert_eq(QuestEffects.MISS_COLOUR, &"soft", "a miss's words are soft")
+	assert_eq(QuestEffects.SPRUNG_COLOUR, &"bone", "a sprung trap's bone")
+	assert_eq(QuestEffects.LEARNED_COLOUR, &"gold", "and a lesson's gold")
+	assert_eq(QuestEffects.REWARD_COLOURS[QuestDef.Reward.GOLD], &"gold", "gold's words")
+	assert_eq(QuestEffects.REWARD_COLOURS[QuestDef.Reward.XP], &"bone", "XP's words")
 	_check_another_area(deepglow)
 
 

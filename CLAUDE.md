@@ -94,11 +94,11 @@ incomplete, stop and report the question.
   `UiButton` draws `lit` only with `toggle_mode` on, its default: a tab row that turns it off never shows
   its open tab.
 - **A colour on the UI layer is a `UiColours` name** (spec 177; `docs/style-bible.md`, "The UI in
-  Deepglow"). The shared pieces (`UI_SHARED` in `tools/dev.py`) never ask `Palette`: the `harness` step
-  fails on it. A master palette name passed to `UiText.label`, `WindowText.set_colour`, `UiBar` or
-  `UiTheme.box` is shown as the UI colour `UiColours.OLD` gives it, so a test of a label's colour
-  compares with `UiColours.colour(name)`, never `Palette.color(name)`, and two palette names can be one
-  colour on screen (`yellow`, `amber` and `orange` are all `gold`). A panel's stylebox
+  Deepglow"), and so is a colour of the world's words and bits (spec 180). Nothing under `game/` asks
+  the master palette: the `harness` step fails on `Palette.` there. `UiText.label`,
+  `WindowText.set_colour`, `UiBar` and `UiTheme.box` take a UI colour's name, a class's or an area's
+  light; any other name is an error and shows magenta. A test of a colour compares with
+  `UiColours.colour(name)`. A panel's stylebox
   (`UiTheme.WINDOW`, `FRAME`, `TIP`) is a `UiTheme.PanelBox`, not a `StyleBoxFlat`: a cast to that is
   null. A bar drawn with `UiBar.draw_bar` shimmers only when its owner redraws: redraw on a change of
   `UiBar.step()`.

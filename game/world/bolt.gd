@@ -1,6 +1,6 @@
 class_name Bolt
 extends Node2D
-## A small shot or heal in flight, drawn as a short streak of one palette colour with a bright
+## A small shot or heal in flight, drawn as a short streak of one colour with a white
 ## head. It travels from where it was launched to its target over its flight time; the world
 ## keeps [member to] on the target as it moves, and frees the bolt once it has arrived.
 
@@ -22,9 +22,9 @@ var elapsed: float = 0.0
 
 
 ## A bolt from [param start] to [param goal] taking [param seconds], already [param age] seconds
-## into its flight. A heal is green; an attack is amber.
+## into its flight, a streak of [param colour] (its caster's) with a white head.
 static func launch(
-	start: Vector2, goal: Vector2, seconds: float, age: float, is_heal: bool, target: int
+	start: Vector2, goal: Vector2, seconds: float, age: float, colour: Color, target: int
 ) -> Bolt:
 	var bolt := Bolt.new()
 	bolt.from = start
@@ -32,8 +32,8 @@ static func launch(
 	bolt.duration = maxf(seconds, 0.001)
 	bolt.elapsed = clampf(age, 0.0, bolt.duration)
 	bolt.target_id = target
-	bolt.color = Palette.color(&"green" if is_heal else &"orange")
-	bolt.head_color = Palette.color(&"white" if is_heal else &"yellow")
+	bolt.color = colour
+	bolt.head_color = UiColours.colour(UiColours.WHITE)
 	bolt.name = "Bolt"
 	bolt._place()
 	return bolt

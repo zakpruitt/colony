@@ -19,7 +19,7 @@ const FADE_SECONDS: float = 0.4
 ## above the feet it starts (a hero's middle).
 const BUDGET: StringName = &"combat"
 const PUFF_KIND: StringName = &"roster_puff"
-const PUFF_COLOUR: StringName = &"silver"
+const PUFF_COLOUR: StringName = UiColours.SOFT
 const PUFF_SIZE: int = 10
 const PUFF_LIFE: float = CombatEffects.PUFF_LIFE
 const PUFF_LIFT: float = 10.0
@@ -151,7 +151,7 @@ func _puff(feet: Vector2) -> void:
 	puff.name = "Puff"
 	puff.kind = PUFF_KIND
 	puff.shape = FxParticle.Shape.PUFF
-	puff.color = Palette.color(PUFF_COLOUR)
+	puff.color = UiColours.colour(PUFF_COLOUR)
 	puff.size = PUFF_SIZE
 	puff.life = PUFF_LIFE
 	puff.velocity = Vector2(0, -12)

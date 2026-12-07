@@ -816,7 +816,12 @@ func _launch(event: SimEvent, age: float) -> void:
 		return
 	var aim := Vector2(0, -AIM_HEIGHT)
 	var bolt: Bolt = Bolt.launch(
-		source.position + aim, target.position + aim, flight, age, event.flag, event.target_id
+		source.position + aim,
+		target.position + aim,
+		flight,
+		age,
+		HitColours.thrown_by(simulation, event.source_id),
+		event.target_id
 	)
 	effects_layer.add_child(bolt)
 	_bolts.append(bolt)
