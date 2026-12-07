@@ -1,24 +1,64 @@
 class_name DeepglowList
 extends RefCounted
 ## The Deepglow list ([constant Deepglow.PATH]), every colour a sheet or the game draws in, for
-## tests that ask whether what they see or what a script passes is one of it.
+## tests that ask whether what they see is one of it; and the banned names of colours the game has
+## not got, for tests that read a script for one.
 
-## A call that takes a colour's name, and the arguments it is given.
-const CALLS: String = "\\b(colour|over|blinking|box|set_colour|label)\\(([^()]*)\\)"
+## The 32 colour names of the art's first list, which no script may pass. A fixed list of banned
+## words, not that list: the game and the art tool read no file of them, and a test reads only
+## this. `white` is also a Deepglow name, so it is never banned.
+const OLD_NAMES: Array[String] = [
+	"brick",
+	"copper",
+	"sand",
+	"tan",
+	"clay",
+	"umber",
+	"dark_brown",
+	"crimson",
+	"red",
+	"orange",
+	"amber",
+	"yellow",
+	"green",
+	"forest",
+	"pine",
+	"deep_teal",
+	"navy",
+	"blue",
+	"cyan",
+	"white",
+	"silver",
+	"steel",
+	"slate",
+	"dusk",
+	"night",
+	"ink",
+	"magenta",
+	"plum",
+	"orchid",
+	"pink",
+	"peach",
+	"tawny",
+]
 
 static var _colours: Dictionary[String, bool] = {}
-static var _calls: RegEx
-static var _literal: RegEx
+static var _old: RegEx
 
 
-## True when [param colour], made opaque, is a colour of the list.
-static func has(colour: Color) -> bool:
+## Every colour of the list, as HTML without alpha, each once.
+static func colours() -> Dictionary[String, bool]:
 	if _colours.is_empty():
 		for line: String in FileAccess.get_file_as_string(Deepglow.PATH).split("\n", false):
 			var fields: PackedStringArray = line.strip_edges().split(" ", false)
 			if fields.size() == 2:
 				_colours[Color.html(fields[0]).to_html(false)] = true
-	return _colours.has(Color(colour, 1.0).to_html(false))
+	return _colours
+
+
+## True when [param colour], made opaque, is a colour of the list.
+static func has(colour: Color) -> bool:
+	return colours().has(Color(colour, 1.0).to_html(false))
 
 
 ## How many opaque pixels of [param image] are no colour of the list.
@@ -31,19 +71,14 @@ static func strays(image: Image) -> int:
 	return count
 
 
-## The colour names [param code] passes as literals to the calls that take one:
-## [code]colour(&"x")[/code], [code]over[/code], [code]blinking[/code], [code]box[/code],
-## and the arguments of [code]set_colour[/code] and [code]label[/code] after the first (the label,
-## the text).
-static func names_passed(code: String) -> PackedStringArray:
-	if _calls == null:
-		_calls = RegEx.create_from_string(CALLS)
-		_literal = RegEx.create_from_string('&"([a-z0-9_]+)"')
+## The banned colour names [param code] quotes ([code]"name"[/code] or [code]&"name"[/code]), but
+## those that are Deepglow names too and those in [param allowed].
+static func old_names_in(code: String, allowed: Array[String] = []) -> PackedStringArray:
+	if _old == null:
+		_old = RegEx.create_from_string('&?"(%s)"' % "|".join(OLD_NAMES))
 	var found: PackedStringArray = []
-	for found_call: RegExMatch in _calls.search_all(code):
-		var args: String = found_call.get_string(2)
-		if found_call.get_string(1) in ["label", "set_colour"]:
-			args = args.substr(args.find(",") + 1) if args.contains(",") else ""
-		for named: RegExMatch in _literal.search_all(args):
-			found.append(named.get_string(1))
+	for quoted: RegExMatch in _old.search_all(code):
+		var named: String = quoted.get_string(1)
+		if not Deepglow.has_colour(StringName(named)) and not allowed.has(named):
+			found.append(named)
 	return found

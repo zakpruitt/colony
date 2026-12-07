@@ -1117,9 +1117,11 @@ catches up) plays each quest as a short story.
   stopped or replaced, with no vertical shift of its own (the feet stay on the floor line); each
   new cycle (`CharacterMoves.cycles`) is a stroke, and `QuestProps` emits `worked` for it. A worker
   still walking plays none. From three quarters of a wanderer's work each cleric at it prays once,
-  and the heal light (two columns, the wide one in the Ranger's colour and the narrow one in its
-  hot shade, with motes of the Ranger's colour rising in them, under the `quest` budget) stands on
-  the wanderer as the prayer's blow falls; heal sparkles rise over it while tended.
+  and the heal light (two columns, the wide one in the mender's class colour and the narrow one in
+  its hot shade, with motes of that colour rising in them, under the `quest` budget) stands on the
+  wanderer as the prayer's blow falls; heal sparkles in the same colours and white rise over it while
+  tended. The mender is the hero who works the quest; with none known, the light is `bone` and
+  `white`.
 - **Lines** are data: `QuestDef.lines`, each a `QuestLine` (beat, speaker, class or any, text of at
   most 48 characters), checked by `QuestDef.validate`. They are said through `World.say_for` at the
   beats: the wanderer's plea at `QUEST_STARTED` (and once on a `QUEST_MISSED` walked past), the

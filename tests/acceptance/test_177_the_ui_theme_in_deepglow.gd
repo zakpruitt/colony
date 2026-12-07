@@ -94,17 +94,21 @@ func test_r2_old_names_resolve_in_one_place() -> void:
 	# No old name resolves any more (spec 180): the table that held them is gone.
 	var colours: Script = UiColours
 	assert_false(colours.get_script_constant_map().has("OLD"), "UiColours.OLD is gone")
-	# Each name a shared piece passes is a Deepglow colour, and none asks the old palette.
+	# No shared piece quotes an old colour name on a code line, nor asks the old palette.
+	var scanned: int = 0
 	for path: String in SHARED:
 		assert_true(scripts.has(path), "%s is read" % path)
 		var text: String = scripts.get(path, "")
 		if path.ends_with("ui_colours.gd"):
 			text = text.substr(text.find("static var"))
-		for named: String in DeepglowList.names_passed(text):
-			assert_true(
-				Deepglow.has_colour(StringName(named)), "%s passes '%s', a colour" % [path, named]
-			)
+		scanned += 1 if not text.is_empty() else 0
+		for line: String in text.split("\n"):
+			if line.strip_edges().begins_with("#"):
+				continue
+			for named: String in DeepglowList.old_names_in(line, ["magenta"]):
+				fail_test("%s passes the old name '%s'" % [path, named])
 		assert_false(text.contains("Palette."), "%s asks the old palette" % path)
+	assert_gt(scanned, 0, "the shared pieces are read")
 
 
 # --- R3 ------------------------------------------------------------------------

@@ -40,7 +40,7 @@ const WATCH_AT: float = 0.5
 const THANKS_AFTER: float = 0.4
 ## The game speed from which only the plea, done and thanks are said.
 const QUIET_SPEED: int = 4
-## Mending's colours, as steps of [method _mending]: the mender's class colour, its hot, white.
+## Mending's colours, as steps of [member _mending]: the mender's class colour, its hot, white.
 const MENDING_COLOUR: int = 0
 const MENDING_HOT: int = 1
 const MENDING_WHITE: int = 2
@@ -68,8 +68,9 @@ var _subject: Callable
 ## The chamber whose quest the story tells (index -1 with none), the quest and its definition.
 var _key: Vector2i = Vector2i(0, -1)
 var _def: QuestDef
-## The hero who works the quest (the lead), or -1 while none is known.
-var _mender: int = -1
+## Mending's colours, by step, for the hero who works the quest (the lead): its class colour, its
+## hot and white; bone, white and white while none is known. Set by [method _mend_by].
+var _mending: Array[Color] = []
 ## What has been told: the lead's arrival, the work beats, the watch, the prayer, the light.
 var _arrived: bool = false
 var _work_told: int = 0
@@ -96,6 +97,7 @@ func setup(world: World, simulation: Simulation, props: QuestProps) -> void:
 	_props = props
 	_subject = _subject_point
 	_fx_rng.seed = 107
+	_mend_by(-1)
 	if not world.sim_event.is_connected(_on_sim_event):
 		world.sim_event.connect(_on_sim_event)
 
@@ -175,7 +177,7 @@ func _on_sim_event(event: SimEvent) -> void:
 	match event.kind:
 		SimEvent.Kind.QUEST_STARTED:
 			_begin(_props.party_chamber(), _quest(event.target_id))
-			_mender = event.source_id
+			_mend_by(event.source_id)
 			if _def != null and _def.id == QuestProps.WANDERER:
 				_say_for(event, _subject, &"plea", &"subject", &"")
 		SimEvent.Kind.QUEST_MISSED:
@@ -190,7 +192,7 @@ func _on_sim_event(event: SimEvent) -> void:
 func _begin(key: Vector2i, quest: StringName) -> void:
 	_key = key
 	_def = Content.quest(quest)
-	_mender = -1
+	_mend_by(-1)
 	_arrived = false
 	_work_told = 0
 	_watch_told = false
@@ -209,7 +211,7 @@ func _follow_work() -> void:
 	if key == _key and _def != null and _def.id == quest:
 		return
 	_begin(key, quest)
-	_mender = _simulation.expedition.worker_id()
+	_mend_by(_simulation.expedition.worker_id())
 	_pass_to(_simulation.expedition.work_progress())
 
 
@@ -279,7 +281,7 @@ func _done(event: SimEvent) -> void:
 	var quest: StringName = _quest(event.target_id)
 	if _def == null or _def.id != quest:
 		_begin(_props.party_chamber(), quest)
-	_mender = event.source_id
+	_mend_by(event.source_id)
 	_say_for(event, event.source_id, &"done", &"worker", _class_of(event.source_id))
 	if quest == QuestProps.WANDERER and _world.may_animate(event):
 		_thanks_in = THANKS_AFTER
@@ -291,7 +293,7 @@ func _light() -> void:
 	_lit = true
 	_light_in = -1.0
 	var feet: Vector2 = _props.spot(_key.x, _key.y)
-	var mending: Array[Color] = _mending()
+	var mending: Array[Color] = _mending
 	for column: Array in LIGHT_COLUMNS:
 		var light: FxParticle = _light_bit()
 		if light == null:
@@ -333,7 +335,7 @@ func _sparkle() -> void:
 	made.kind = &"heal_sparkle"
 	if not _world.fx.add(made, &"quest"):
 		return
-	made.color = _mending()[SPARKLE_COLOURS[_fx_rng.randi() % SPARKLE_COLOURS.size()]]
+	made.color = _mending[SPARKLE_COLOURS[_fx_rng.randi() % SPARKLE_COLOURS.size()]]
 	made.size = 1
 	made.velocity = Vector2(0, -_fx_rng.randf_range(10.0, 18.0))
 	made.life = _fx_rng.randf_range(0.6, 0.9)
@@ -345,15 +347,16 @@ func _sparkle() -> void:
 	made.start((feet + off).round())
 
 
-## Mending's colours, by step: the mender's class colour, its hot, and white; with no mender
-## known, bone, white and white.
-func _mending() -> Array[Color]:
+## Hero [param id] mends (-1: none known): works out [member _mending] once, for every sparkle and
+## light after.
+func _mend_by(id: int) -> void:
 	var white: Color = Deepglow.colour(&"white")
-	var hero: Hero = _simulation.party.hero(_mender) if _mender >= 0 else null
+	var hero: Hero = _simulation.party.hero(id) if id >= 0 else null
 	if hero == null:
-		return [Deepglow.colour(&"bone"), white, white]
+		_mending = [Deepglow.colour(&"bone"), white, white]
+		return
 	var tone: DeepglowTone = Deepglow.of_class(hero.class_id)
-	return [tone.colour, tone.hot, white]
+	_mending = [tone.colour, tone.hot, white]
 
 
 func _stop_poses() -> void:

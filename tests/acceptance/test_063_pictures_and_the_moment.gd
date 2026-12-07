@@ -733,15 +733,12 @@ func _assert_uncut(label: Label, holder: Control, what: String) -> void:
 
 
 func _on_palette(image: Image) -> bool:
-	var colours: Dictionary[Color, bool] = {}
-	for line: String in FileAccess.get_file_as_string(Deepglow.PATH).split("\n", false):
-		colours[Color.html(line.get_slice(" ", 0))] = true
 	for y: int in image.get_height():
 		for x: int in image.get_width():
 			var pixel: Color = image.get_pixel(x, y)
 			if pixel.a == 0.0:
 				continue
-			if pixel.a < 1.0 or not colours.has(Color(pixel, 1.0)):
+			if pixel.a < 1.0 or not DeepglowList.has(pixel):
 				return false
 	return true
 
