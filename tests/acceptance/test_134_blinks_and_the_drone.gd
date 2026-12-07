@@ -542,11 +542,10 @@ func test_r7_cheap_and_out_of_the_way() -> void:
 		var lift_before: float = before[3]
 		assert_eq(SpriteBounds.box_of(sprite), box, "%s: its box as on dev" % id)
 		# The reach is measured on a sprite of its own, at the phase of the sprites made so far.
-		var made_so_far: int = CharacterSprite._created
-		CharacterSprite._created = 0
 		SpriteBounds._reaches.erase(SpriteBounds._sheet_path(sprite))
-		assert_almost_eq(SpriteBounds.reach(sprite), reach, 0.001, "%s: its reach" % id)
-		CharacterSprite._created = made_so_far
+		var measure: Callable = func() -> float: return SpriteBounds.reach(sprite)
+		var reach_now: float = as_first_sprite(measure, 0)
+		assert_almost_eq(reach_now, reach, 0.001, "%s: its reach" % id)
 		var picture: PackedByteArray = HeroPortrait.of(id).get_image().get_data()
 		assert_eq(picture.hex_encode().md5_text(), picture_sum, "%s: its picture" % id)
 		sprite.play_move(&"heavy_swing", 0.5)

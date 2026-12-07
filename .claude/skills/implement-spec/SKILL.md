@@ -57,11 +57,12 @@ per-frame or per-tick path, or a loop that got slower, is a defect, not a matter
   fails. `git add` new files before you trust `harness`.
 - A log of the full check goes in your own worktree's `.shots/`, never a scratchpad or temporary folder:
   lanes running at once share those, and two have found another lane's run in "their" `check.log`. The
-  log stays empty until the check exits (about half an hour), so wait for the process, not the file.
+  log stays empty until the check exits (about five minutes), so wait for the process, not the file.
 - Run `python tools/dev.py check --only=format,boundary,harness,compile` often (under a minute) and
-  `python tools/dev.py test --only=test_NNN` for your own tests. The whole suite takes fifteen to twenty
-  minutes on one machine (CI runs it in four shards, about five minutes): run it when you change something
-  many tests stand on, not after every edit.
+  `python tools/dev.py test --only=test_NNN` for your own tests. The whole suite runs as several
+  Godot processes at once (about three minutes in eight on Zak's machine, and about 6 GB of memory between
+  them): run it when you change something many tests stand on, not after every edit, and not beside
+  another lane's screenshots.
 - `gdlint` allows 100 characters per line. A doc comment copied word for word from the spec's **Interfaces**
   can be longer; rewrap it (the signatures stay exact, the comment's line breaks do not matter).
 - Generating many files (abilities, trees) or editing with a Python script is fine, but on Windows Python

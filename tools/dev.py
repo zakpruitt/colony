@@ -4,8 +4,11 @@
     python tools/dev.py check            every step, in order
     python tools/dev.py check --only=tests,boot
     python tools/dev.py check --skip=tests     every step but these
-    python tools/dev.py test [--only=NAME] [--shard=I/N]
-                                         the GUT tests; --shard=I/N runs the I-th of N parts
+    python tools/dev.py test [--only=NAME] [--shard=I/N] [--jobs=N] [--times]
+                                         the GUT tests, split over several Godot processes
+                                         at once (--jobs=N; left out, a number from the
+                                         cores and the free memory); --shard=I/N runs the
+                                         I-th of N parts in one; --times lists the slowest
     python tools/dev.py format           rewrite scripts with gdformat
     python tools/dev.py import           rebuild Godot's import cache
     python tools/dev.py shot [--name=N] [--seconds=S] [--count=C] [--scene=res://...]
@@ -28,6 +31,9 @@ variable, else on PATH. Every Godot run has a timeout.
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
+import ctypes
+import dataclasses
 import io
 import json
 import os
@@ -36,6 +42,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import tokenize
 from pathlib import Path
@@ -84,10 +91,25 @@ TEST_DIR = "tests"
 TEST_PREFIX = "test_"
 TEST_SUFFIX = ".gd"
 
-# How long each slow GUT script takes, in seconds, so the shards come out even.
-TEST_TIMES = Path(__file__).resolve().parent / "test_times.json"
+# How long each GUT script takes, in seconds, so the shards come out even. It names every test
+# script, so it lives under tests/, which no test of banned words reads (tools/ is read).
+TEST_TIMES = ROOT / TEST_DIR / "test_times.json"
 # What a script missing from TEST_TIMES is reckoned to take.
 USUAL_TEST_SECONDS = 4.0
+
+# The most Godot processes a test run starts unasked: a machine other lanes share has cores left.
+MAX_JOBS = 8
+# What one Godot running a part of the suite is reckoned to need, so a machine short of memory
+# (other lanes run their suites on it too) starts few unasked. Of eight, the largest reaches
+# 1.6 GB by its end.
+JOB_MEMORY_BYTES = 3 * 1024**3 // 2
+
+# Set to stop every command this process is running: each run_capped() sees it and stops its own.
+STOP_RUNS = threading.Event()
+# How a command stopped that way says so.
+STOPPED = "stopped with the run it was part of"
+# How many rows each table of `test --times` shows.
+TIMES_SHOWN = 30
 
 # Comment text that names a spec or a requirement, or tells history.
 HISTORY = (
@@ -235,15 +257,21 @@ def run_capped(
         )
         deadline = time.monotonic() + timeout
         problem = ""
-        while process.poll() is None:
-            time.sleep(0.2)
-            if os.fstat(sink.fileno()).st_size > max_bytes:
-                problem = f"stopped: more than {max_bytes // (1024 * 1024)} MB of output"
-            elif time.monotonic() > deadline:
-                problem = f"timed out after {timeout}s"
-            if problem:
+        try:
+            while process.poll() is None:
+                time.sleep(0.2)
+                if os.fstat(sink.fileno()).st_size > max_bytes:
+                    problem = f"stopped: more than {max_bytes // (1024 * 1024)} MB of output"
+                elif time.monotonic() > deadline:
+                    problem = f"timed out after {timeout}s"
+                elif STOP_RUNS.is_set():
+                    problem = STOPPED
+                if problem:
+                    break
+        finally:
+            # Also on Ctrl-C or any error here: the command is never left running.
+            if process.poll() is None:
                 stop_tree(process)
-                break
         size = os.fstat(sink.fileno()).st_size
         sink.seek(max(0, size - TAIL_BYTES) if problem else 0)
         output = sink.read().decode("utf-8", errors="replace").replace("\r\n", "\n")
@@ -842,8 +870,8 @@ def parse_shard(text: str) -> tuple[int, int]:
     return int(match.group(1)), int(match.group(2))
 
 
-def shard_scripts(scripts: list[str], index: int, count: int) -> list[str]:
-    """The [index]-th of [count] parts of [scripts], the same whatever order they come in.
+def split_scripts(scripts: list[str], count: int) -> list[list[str]]:
+    """[scripts] in [count] parts of about the same time, the same whatever order they come in.
 
     The slowest go first, each to the part with the least time so far (the lower part on a tie),
     by the times in TEST_TIMES; a script it does not list counts as USUAL_TEST_SECONDS.
@@ -855,7 +883,57 @@ def shard_scripts(scripts: list[str], index: int, count: int) -> list[str]:
         lightest = loads.index(min(loads))
         parts[lightest].append(script)
         loads[lightest] += times.get(script, USUAL_TEST_SECONDS)
-    return sorted(parts[index - 1])
+    return [sorted(part) for part in parts]
+
+
+def shard_scripts(scripts: list[str], index: int, count: int) -> list[str]:
+    """The [index]-th of the [count] parts split_scripts makes of [scripts]."""
+    return split_scripts(scripts, count)[index - 1]
+
+
+def free_memory_bytes() -> int | None:
+    """The memory free for new processes, or None where this cannot tell."""
+    if os.name == "nt":
+
+        class MemoryStatus(ctypes.Structure):
+            _fields_ = [("length", ctypes.c_ulong), ("load", ctypes.c_ulong)] + [
+                (name, ctypes.c_ulonglong)
+                for name in ("total", "free", "page", "free_page", "virtual", "free_virtual", "x")
+            ]
+
+        status = MemoryStatus()
+        status.length = ctypes.sizeof(status)
+        if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+            return int(status.free)
+        return None
+    try:
+        text = Path("/proc/meminfo").read_text(encoding="utf-8")
+    except OSError:
+        return None
+    found = re.search(r"^MemAvailable:\s+(\d+) kB", text, re.MULTILINE)
+    return int(found.group(1)) * 1024 if found else None
+
+
+def default_jobs(cores: int | None = None, free_bytes: int | None = -1) -> int:
+    """How many Godot processes a test run starts when --jobs does not say: one for every two
+    cores (each Godot keeps threads of its own busy), no more than the free memory holds at
+    JOB_MEMORY_BYTES each, at most MAX_JOBS and at least one. [free_bytes] None is "unknown";
+    left out, both are this machine's."""
+    if cores is None:
+        cores = os.cpu_count() or 1
+    if free_bytes == -1:
+        free_bytes = free_memory_bytes()
+    jobs = min(MAX_JOBS, cores // 2)
+    if free_bytes is not None:
+        jobs = min(jobs, free_bytes // JOB_MEMORY_BYTES)
+    return max(1, jobs)
+
+
+def parse_jobs(text: str) -> int:
+    """`N` as a count of processes, refusing anything under 1."""
+    if not re.fullmatch(r"\d+", text.strip()) or int(text) < 1:
+        raise argparse.ArgumentTypeError(f"--jobs is a count of processes, 1 or more, not {text!r}")
+    return int(text)
 
 
 def unasserted_tests(output: str) -> list[str]:
@@ -885,30 +963,62 @@ def unasserted_tests(output: str) -> list[str]:
     return found
 
 
-def step_tests(only: str | None = None, shard: tuple[int, int] | None = None) -> str:
-    args = ["-s", "res://addons/gut/gut_cmdln.gd", "-gexit"]
-    which = ""
-    if shard:
-        index, count = shard
-        every = test_scripts()
-        scripts = shard_scripts(every, index, count)
-        if not scripts:
-            raise StepFailed(f"shard {index}/{count} holds no script: there are {len(every)}")
-        if only:
-            if not any(only in Path(script).name for script in every):
-                raise StepFailed(f"--only={only} matches no test script")
-            scripts = [script for script in scripts if only in Path(script).name]
-            if not scripts:
-                return f"no script in shard {index}/{count} matches {only!r}; other shards hold them"
-        which = f", shard {index}/{count}: {len(scripts)} script{'' if len(scripts) == 1 else 's'}"
-        # Without the config file, whose folder would add every script back.
-        listed = ",".join(f"res://{script}" for script in scripts)
-        args += ["-gconfig=", "-glog=1", f"-gtest={listed}"]
-    elif only:
-        args.append(f"-gselect={only}")
-    # The whole suite takes about 17 minutes in one CI job and has taken 25 on a busy machine.
-    ensure_imported()
-    code, output = godot(args, timeout=2700)
+def parse_times(junit: str) -> list[tuple[str, str, float]]:
+    """(script, test, seconds) for each test in the JUnit file GUT wrote, in its order.
+
+    Read by its tags, not as XML: a failure's text may hold anything, and sits in CDATA.
+    """
+    plain = re.sub(r"<!\[CDATA\[.*?\]\]>", "", junit, flags=re.DOTALL)
+    case = r'<testcase name="([^"]*)"[^>]*? classname="([^"]*)" time="([^"]*)" >'
+    return [(found[1], found[0], float(found[2])) for found in re.findall(case, plain)]
+
+
+def times_table(rows: list[tuple[str, str, float]], wall_seconds: float) -> str:
+    """The slowest TIMES_SHOWN scripts and tests of [rows] with their seconds, then the total.
+
+    A script's seconds are those of its tests (GUT times each test with its before_each and
+    after_each): loading it and its before_all are in the wall time only.
+    """
+    scripts: dict[str, float] = {}
+    for script, _test, seconds in rows:
+        scripts[script] = scripts.get(script, 0.0) + seconds
+    slowest_scripts = sorted(scripts.items(), key=lambda item: (-item[1], item[0]))
+    slowest_tests = sorted(rows, key=lambda row: (-row[2], row[0], row[1]))
+    lines = ["slowest test scripts (seconds in their tests)"]
+    lines += [f"{seconds:8.1f}  {script}" for script, seconds in slowest_scripts[:TIMES_SHOWN]]
+    lines.append("slowest tests")
+    lines += [f"{secs:8.1f}  {script}::{name}" for script, name, secs in slowest_tests[:TIMES_SHOWN]]
+    in_tests = sum(scripts.values())
+    lines.append(
+        f"total: {len(rows)} tests in {len(scripts)} scripts, {in_tests:.1f}s in tests,"
+        f" {wall_seconds:.1f}s wall"
+    )
+    return "\n".join(lines)
+
+
+def test_function_count(root: Path = ROOT) -> int:
+    """How many test functions the scripts under tests/ define, bases and fixtures included."""
+    return sum(
+        len(re.findall(r"^func test_\w+", path.read_text(encoding="utf-8"), re.MULTILINE))
+        for path in (root / TEST_DIR).rglob("*.gd")
+    )
+
+
+@dataclasses.dataclass
+class TestRun:
+    """A finished, passing run of the GUT tests."""
+
+    # What ran and how many passed, for the step's line.
+    summary: str
+    # (script, test, seconds) for each test, when the run was asked for times.
+    times: list[tuple[str, str, float]]
+    # Wall time of the Godot processes, from the first start to the last end.
+    seconds: float
+
+
+def passing_tests(code: int, output: str) -> int:
+    """How many tests one Godot's GUT [output] reports passing; raise StepFailed, with why and
+    the end of the output, unless every test passed and asserted something."""
     if code != 0 or error_lines(output, ("SCRIPT ERROR", "Parse Error")):
         raise StepFailed(f"tests failed (exit {code})\n{tail(output, 400)}")
     unasserted = unasserted_tests(output)
@@ -920,7 +1030,114 @@ def step_tests(only: str | None = None, shard: tuple[int, int] | None = None) ->
     passing = re.search(r"^\s*Passing(?: Tests)?\s+(\d+)", output, re.MULTILINE)
     if not passing or int(passing.group(1)) == 0:
         raise StepFailed(f"no passing tests were reported\n{output}")
-    return f"{passing.group(1)} passing{which}"
+    return int(passing.group(1))
+
+
+def run_tests(
+    only: str | None = None,
+    shard: tuple[int, int] | None = None,
+    jobs: int | None = None,
+    times: bool = False,
+) -> TestRun:
+    """Run the GUT tests and return what passed; raise StepFailed if anything did not.
+
+    The scripts ([only]: those whose name holds it; [shard]: those of that part) are split into
+    [jobs] parts, and each part is run by a Godot of its own, all at the same time. [jobs] None
+    is default_jobs(), but one for a [shard]: a shard is run the same on every machine unless
+    told otherwise. Each Godot's output is kept apart and only a failing one's is reported, under
+    its number. One job with neither [only] nor [shard] is one Godot on the whole suite, which
+    GUT finds from its config.
+    """
+    every = test_scripts()
+    if shard and not shard_scripts(every, *shard):
+        raise StepFailed(f"shard {shard[0]}/{shard[1]} holds no script: there are {len(every)}")
+    if only and not any(only in Path(script).name for script in every):
+        raise StepFailed(f"--only={only} matches no test script")
+    matching = [script for script in every if not only or only in Path(script).name]
+    # Each part's scripts (None: whatever GUT's config finds) and the name its failure goes by.
+    parts: list[list[str] | None] = [None]
+    names = [""]
+    which = ""
+    if shard:
+        index, count = shard
+        scripts = [script for script in shard_scripts(every, index, count) if script in matching]
+        if not scripts:
+            summary = f"no script in shard {index}/{count} matches {only!r}; other shards hold them"
+            return TestRun(summary, [], 0.0)
+        which = f", shard {index}/{count}: {len(scripts)} script{'' if len(scripts) == 1 else 's'}"
+        parts = [scripts]
+        split = min(jobs or 1, len(scripts))
+        if split > 1:
+            parts = list(split_scripts(scripts, split))
+            names = [f"[shard {index}/{count}, process {i}/{split}] " for i in range(1, split + 1)]
+            which += f", in {split} processes"
+    else:
+        count = min(jobs or default_jobs(), len(matching))
+        if count > 1:
+            parts = list(split_scripts(matching, count))
+            # With every script, a part is the shard of that number: say how to run it alone.
+            alone = "" if only else " (alone: `test --shard={0}/{1}`)"
+            names = [f"[process {i}/{count}{alone.format(i, count)}] " for i in range(1, count + 1)]
+            which = f", in {count} processes"
+
+    def run_part(number: int, folder: str) -> tuple[int, str]:
+        args = ["-s", "res://addons/gut/gut_cmdln.gd", "-gexit"]
+        part = parts[number]
+        if part is not None:
+            # Without the config file, whose folder would add every script back.
+            listed = ",".join(f"res://{script}" for script in part)
+            args += ["-gconfig=", "-glog=1", f"-gtest={listed}"]
+        elif only:
+            args.append(f"-gselect={only}")
+        if times:
+            args.append(f"-gjunit_xml_file={(Path(folder) / f'{number}.xml').as_posix()}")
+        # The longest a part can be is the whole suite in one Godot (--jobs=1): 15 to 18
+        # minutes on a quiet machine, and it has taken 30 beside another lane's.
+        return godot(args, timeout=2700)
+
+    ensure_imported()
+    with tempfile.TemporaryDirectory() as folder:
+        started = time.monotonic()
+        with concurrent.futures.ThreadPoolExecutor(max_workers=len(parts)) as pool:
+            futures = [pool.submit(run_part, number, folder) for number in range(len(parts))]
+            try:
+                # A part whose tests fail returns; one that raises (a timeout, a flood of output,
+                # no Godot) ends the run, and so does Ctrl-C: the other Godots are stopped then,
+                # each by the handle of the run that started it.
+                first = concurrent.futures.FIRST_EXCEPTION
+                done, _running = concurrent.futures.wait(futures, return_when=first)
+                if any(future.exception() for future in done):
+                    STOP_RUNS.set()
+            except BaseException:
+                STOP_RUNS.set()
+                raise
+            finally:
+                concurrent.futures.wait(futures)
+                STOP_RUNS.clear()
+        seconds = time.monotonic() - started
+        rows: list[tuple[str, str, float]] = []
+        for path in sorted(Path(folder).glob("*.xml")):
+            rows += parse_times(path.read_text(encoding="utf-8"))
+
+    passed = stopped = 0
+    failures: list[str] = []
+    for name, future in zip(names, futures):
+        try:
+            passed += passing_tests(*future.result())
+        except StepFailed as failure:
+            if str(failure).startswith(STOPPED):
+                stopped += 1
+            else:
+                failures.append(f"{name}{failure}")
+    if stopped:
+        failures.append(f"{stopped} other process{'es were' if stopped > 1 else ' was'} stopped")
+    if failures:
+        raise StepFailed("\n\n".join(failures))
+    return TestRun(f"{passed} passing{which}", rows, seconds)
+
+
+def step_tests(only: str | None = None, shard: tuple[int, int] | None = None) -> str:
+    return run_tests(only, shard).summary
 
 
 def unscripted_monsters(root: Path = ROOT) -> list[str]:
@@ -1023,7 +1240,10 @@ def command_check(args: argparse.Namespace) -> int:
 def command_test(args: argparse.Namespace) -> int:
     print(f"[tree] {tree_state()}")
     try:
-        print(f"[tests] ok ({step_tests(args.only, args.shard)})")
+        done = run_tests(args.only, args.shard, args.jobs, args.times)
+        if args.times:
+            print(times_table(done.times, done.seconds))
+        print(f"[tests] ok ({done.summary})")
     except StepFailed as failure:
         print(f"[tests] FAIL\n{failure}")
         return 1
@@ -1298,6 +1518,18 @@ def build_parser() -> argparse.ArgumentParser:
         type=parse_shard,
         metavar="I/N",
         help="run only the I-th of N parts of the test scripts (with --only: of those it names)",
+    )
+    test.add_argument(
+        "--jobs",
+        type=parse_jobs,
+        metavar="N",
+        help="split the scripts over N Godot processes at once (left out: a number from the"
+        " machine's cores and free memory, and one for a --shard)",
+    )
+    test.add_argument(
+        "--times",
+        action="store_true",
+        help="after the run, list the slowest 30 test scripts and tests with their seconds",
     )
     test.set_defaults(handler=command_test)
 

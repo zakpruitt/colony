@@ -132,7 +132,7 @@ class Workflow(unittest.TestCase):
     def test_r2_ci_runs_every_step(self) -> None:
         workflow = (ROOT / ".github" / "workflows" / "check.yml").read_text(encoding="utf-8")
         self.assertIn("python tools/dev.py check --skip=tests\n", workflow)
-        self.assertIn("python tools/dev.py test --shard=${{ matrix.shard }}/4\n", workflow)
+        self.assertIn("python tools/dev.py test --shard=${{ matrix.shard }}/4 --jobs=2\n", workflow)
         self.assertIn("shard: [1, 2, 3, 4]", workflow)
 
         ran: list[str] = []
