@@ -147,6 +147,9 @@ CAPS: tuple[tuple[str, str, int], ...] = (
     ("game/effects/combat_effects.gd", LINES, 750),
     ("game/dev/showcase.gd", LINES, 750),
     ("game/hud/hud.gd", PUBLIC_METHODS, 15),
+    ("sim/simulation.gd", PUBLIC_METHODS, 14),
+    ("sim/party/hero.gd", PUBLIC_METHODS, 14),
+    ("sim/combat/battle.gd", PUBLIC_METHODS, 14),
     ("game/effects/classes/class_drawer.gd", PUBLIC_METHODS, 17),
     ("game/effects/classes/*_drawer.gd", PUBLIC_METHODS, 12),
 )
