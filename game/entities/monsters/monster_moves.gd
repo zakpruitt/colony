@@ -14,6 +14,12 @@ extends RefCounted
 ## canvas in whole pixels, with [method dot] and [method line], from the feet in the sheet's
 ## pixels. Every colour it draws is one of its area's light ([member MonsterBody.light]), its cave
 ## colours ([method Deepglow.ramp]) or [code]fill[/code], opaque.
+##
+## What more than one monster draws or works out has its home here, for a script to call, not
+## copy: [method rect] (a row too), [method on_body], [method mock] (its clock stretched to its
+## blow), [method luck_of], [method strand_length], [method cot] and [method angle_span] (a swept
+## band). The pieces more than one draws are [MonsterPieces]' (a strand, a wave, smoke, a halo
+## on a [MonsterRing], a bead). One that differs is the script's own, named for what it does.
 
 enum Bit {
 	GOO,  ## Falls, sticks to the floor and cools.
@@ -62,6 +68,59 @@ static func seg(a: float, b: float, u: float) -> float:
 ## [method MonsterBody.at_pixel] gives for a part that never turns, with the transform taken once.
 static func on_body(form: Transform2D, pixel: Vector2, pivot: Vector2) -> Vector2:
 	return (form * (pixel + Vector2(0.5, 0.5) - pivot)).floor()
+
+
+## The mock-up's [code]u[/code] for the game's [param u], for a script whose [method lead] is
+## [param leads] and whose blow lands at [param lands] on the mock-up's clock: the wind-up from
+## [code]2.0 - leads[/code] to 2.0 stretched over the way to [param lands], what follows
+## [param lands] less 2.0 later.
+static func mock(u: float, leads: float, lands: float) -> float:
+	if u <= 0.0:
+		return u
+	if u >= 2.0:
+		return u + lands - 2.0
+	var start: float = 2.0 - leads
+	return start + (u - start) * (lands - start) / (2.0 - start)
+
+
+## A number from 0 to 1 that [param seed_at] always gives, and its neighbours do not.
+static func luck_of(seed_at: float) -> float:
+	return fposmod(sin(seed_at * 12.9898) * 43758.5453, 1.0)
+
+
+## How many pixels a strand of [param most] at most hangs, [param run] (0 to 1) of its way.
+static func strand_length(run: float, most: int) -> int:
+	return 1 + floori(run * most)
+
+
+## The cotangent of [param degrees]; 0 for none, where [method angle_span] never asks it.
+static func cot(degrees: float) -> float:
+	return 1.0 / tan(deg_to_rad(degrees)) if degrees != 0.0 else 0.0
+
+
+## The columns of row [param y] (from a middle) whose angle lies from [param low] to
+## [param high] degrees (0 forward, negative up), whose cotangents are [param low_cot] and
+## [param high_cot] (taken once a draw): along a row above the middle the angle rises with x,
+## below it falls. An open side is infinite; none is an empty span (x past y).
+static func angle_span(y: int, low: float, high: float, low_cot: float, high_cot: float) -> Vector2:
+	var span := Vector2(-INF, INF)
+	if y < 0:
+		if low >= 0.0:
+			return Vector2(INF, -INF)
+		span.x = y * low_cot
+		if high < 0.0:
+			span.y = y * high_cot
+	elif y > 0:
+		if high <= 0.0:
+			return Vector2(INF, -INF)
+		span.x = y * high_cot
+		if low > 0.0:
+			span.y = y * low_cot
+	elif low > 0.0 or high < 0.0:
+		return Vector2(INF, -INF)
+	else:
+		span.x = 0.0
+	return span
 
 
 ## How many pixels above its feet it floats.

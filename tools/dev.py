@@ -153,6 +153,7 @@ CAPS: tuple[tuple[str, str, int], ...] = (
     ("sim/combat/battle.gd", PUBLIC_METHODS, 17),
     ("game/effects/classes/class_drawer.gd", PUBLIC_METHODS, 17),
     ("game/effects/classes/*_drawer.gd", PUBLIC_METHODS, 12),
+    ("game/entities/monsters/monster_moves.gd", PUBLIC_METHODS, 15),
 )
 # What to do about a script over its cap, by what is counted.
 CAP_ADVICE = {
@@ -205,9 +206,27 @@ DRAWER_HELPERS = {
 # The helpers LANDING_BOOK answers under the same name, which the drawer's asks it.
 LANDING_BOOK_ANSWERS = ("reached_at",)
 # The one monster script that holds the helpers every monster's script shares, and the names a
-# script gave its own copy of one.
+# script gave its own copy of one, each with the home to call instead. A script whose helper
+# differs names it for what it does.
 MONSTER_BASE = MONSTER_SCRIPTS + "/monster_moves.gd"
-MONSTER_HELPERS = {"_rect": "rect", "_on_body": "on_body"}
+MONSTER_HELPERS = {
+    "_rect": "MonsterMoves.rect",
+    "_on_body": "MonsterMoves.on_body",
+    "_row": "MonsterMoves.rect",
+    "_mock": "MonsterMoves.mock",
+    "_luck": "MonsterMoves.luck_of",
+    "_length": "MonsterMoves.strand_length",
+    "_cot": "MonsterMoves.cot",
+    "_within": "MonsterMoves.angle_span",
+    "_draw_strand": "MonsterPieces.strand",
+    "_draw_wave": "MonsterPieces.wave (a slime's, column by column: MonsterPieces.ripple)",
+    "_draw_ripple": "MonsterPieces.ripple",
+    "_wave_runs": "MonsterPieces.wave",
+    "_draw_smoke": "MonsterPieces.smoke",
+    "_draw_halo": "MonsterPieces.halo",
+    "_draw_bead": "MonsterPieces.bead",
+    "_work_out_ring": "MonsterRing.new",
+}
 
 # Names the simulation may not use: they tie it to the scene tree, to real
 # time, or to the global random state, any of which breaks headless,
@@ -609,7 +628,8 @@ def rule_problems(root: Path = ROOT) -> list[str]:
                 if found:
                     problems.append(
                         f"{script}:{number}: declares {found.group(1)}, a copy of a shared"
-                        f" helper; call MonsterMoves.{MONSTER_HELPERS[found.group(1)]}"
+                        f" helper; call {MONSTER_HELPERS[found.group(1)]}, or name one that"
+                        " differs for what it does"
                     )
         if script.startswith(TEST_FOLDERS) and not reaches_test_base(script, texts, class_names):
             extends = [n for n, line in enumerate(code, 1) if line.startswith("extends")]

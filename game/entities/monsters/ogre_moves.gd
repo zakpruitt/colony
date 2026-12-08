@@ -10,6 +10,8 @@ extends MonsterMoves
 ## The blow on the mock-up's clock: its wind-up is stretched to land here, so the club is down
 ## and the ogre furthest forward as the game's blow lands.
 const LANDS: float = 2.08
+## How long before its blow its wind-up begins, on the mock-up's clock.
+const LEAD: float = 0.85
 ## The crystal on the staff, and the club's head the light streams to.
 const CRYSTAL: Vector2i = Vector2i(2, 10)
 const CLUB_END: Vector2i = Vector2i(47, 5)
@@ -80,7 +82,7 @@ func hop() -> float:
 
 
 func lead() -> float:
-	return 0.85
+	return LEAD
 
 
 func tail() -> float:
@@ -91,7 +93,7 @@ func pose(body: MonsterBody) -> void:
 	if _rng == null:
 		_rng = RandomNumberGenerator.new()
 		_rng.seed = hash(body.t)
-	var u: float = _mock(body.u)
+	var u: float = mock(body.u, LEAD, LANDS)
 	var t: float = body.t
 	_mock_u = u
 	_up = bump(u, 1.15, 1.85, 2.0)
@@ -114,7 +116,9 @@ func pose(body: MonsterBody) -> void:
 	_smear = seg(TRAIL_TIME.x, TRAIL_TIME.y, u) if trailing else -1.0
 	var run: float = fposmod(t * DROOL_RATE + DROOL_SEED, 1.0)
 	if run < _drool_was and _drools(u):
-		var end: Vector2 = body.at_pixel(&"head_l", DROOL) + Vector2(0.0, _length(_drool_was))
+		var end: Vector2 = (
+			body.at_pixel(&"head_l", DROOL) + Vector2(0.0, strand_length(_drool_was, DROOL_MOST))
+		)
 		body.shed(MonsterMoves.Bit.GOO, end, Vector2(0.0, 10.0), 1.6)
 	_drool_was = run
 
@@ -140,11 +144,20 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	if _smear >= 0.0:
 		_draw_trail(body, canvas)
 	if _drools(_mock_u):
-		_draw_drool(body, canvas)
+		MonsterPieces.strand(
+			self,
+			canvas,
+			body.at_pixel(&"head_l", DROOL),
+			body.t,
+			DROOL_RATE,
+			DROOL_SEED,
+			DROOL_MOST,
+			body.light
+		)
 	var crystal: Vector2 = body.at_pixel(&"arm_r", CRYSTAL)
 	_draw_crystal(body, canvas, crystal)
 	if _up < 0.2 and _down < 0.2:
-		_draw_bead(body, canvas)
+		_draw_pole_bead(body, canvas)
 	if _up > 0.1 and _down < 0.2:
 		var club: Vector2 = body.at_pixel(&"club", CLUB_END)
 		for i: int in STREAM:
@@ -163,7 +176,9 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 			dot(canvas, body.at_pixel(&"club", STUDS[i]), light.hot)
 	var age: float = body.struck
 	if age >= 0.0 and age < WAVE_LIFE:
-		_draw_wave(canvas, age / WAVE_LIFE, light)
+		MonsterPieces.wave(
+			self, canvas, age / WAVE_LIFE, _struck_from.x + WAVE_AHEAD, WAVE_REACH, light
+		)
 	if age >= 0.0 and age < FLASH_LIFE:
 		var radius: float = FLASH_RADIUS * (1.0 - age / FLASH_LIFE) + 0.5
 		_draw_disc(canvas, _struck_from + FLASH_AT, radius, light.hot, light.hot)
@@ -190,24 +205,13 @@ func _draw_disc(
 
 
 ## A bead of light running down the staff's pole, hot, with a pale pixel behind it.
-func _draw_bead(body: MonsterBody, canvas: CanvasItem) -> void:
+func _draw_pole_bead(body: MonsterBody, canvas: CanvasItem) -> void:
 	var count: int = POLE.y - POLE.x + 1
 	var run: float = fposmod(body.t * POLE_RATE + POLE_SEED, 1.0)
 	var at: int = mini(count - 1, floori(run * count))
 	for i: int in range(maxi(0, at - 1), at + 1):
 		var colour: Color = body.light.hot if i == at else body.light.colour
 		dot(canvas, body.at_pixel(&"arm_r", Vector2i(POLE_X, POLE.x + i)), colour)
-
-
-## The slack head's drool: it stretches, thins past seven tenths of its run, and lets go.
-func _draw_drool(body: MonsterBody, canvas: CanvasItem) -> void:
-	var run: float = fposmod(body.t * DROOL_RATE + DROOL_SEED, 1.0)
-	var length: int = _length(run)
-	var top: Vector2 = body.at_pixel(&"head_l", DROOL)
-	for j: int in length:
-		if run > 0.7 and j > 0 and j < length - 2 and j % 2 == 1:
-			continue
-		dot(canvas, top + Vector2(0.0, j), body.light.hot if j == length - 1 else body.light.colour)
 
 
 ## The club's trail: the band between its radii, from where the stroke has reached back to where
@@ -242,58 +246,14 @@ func _draw_trail(body: MonsterBody, canvas: CanvasItem) -> void:
 		var first: int = ceili(left - 0.0001)
 		var last: int = floori(right + 0.0001)
 		var hot: int = _band_hot[row]
-		_row(canvas, middle + Vector2(first, y), mini(last, hot - 1) - first + 1, body.light.colour)
+		rect(
+			canvas,
+			middle + Vector2(first, y),
+			Vector2(mini(last, hot - 1) - first + 1, 1.0),
+			body.light.colour
+		)
 		var from: int = maxi(first, hot)
-		_row(canvas, middle + Vector2(from, y), last - from + 1, body.light.hot)
-
-
-## A wave running both ways along the floor from where the club landed, [param share] of its run.
-func _draw_wave(canvas: CanvasItem, share: float, light: DeepglowTone) -> void:
-	var reach: float = WAVE_REACH * (1.0 - (1.0 - share) * (1.0 - share))
-	var inner: float = reach - 12.0 * (1.0 - share) - 2.0
-	var most: int = floori(reach)
-	var gap: int = floori(inner) + 1 if inner >= 0.0 else 0
-	var edge: int = floori(reach - 4.0) + 1 if reach >= 4.0 else 0
-	var from: float = _struck_from.x + WAVE_AHEAD
-	_wave_runs(canvas, from, gap, most, 0.0, light.hot)
-	_wave_runs(canvas, from, maxi(gap, edge), most, -1.0, light.colour)
-
-
-## The columns [param first] to [param last] pixels either side of [param middle] on row
-## [param y]: one run when they meet in the middle.
-func _wave_runs(
-	canvas: CanvasItem, middle: float, first: int, last: int, y: float, colour: Color
-) -> void:
-	if first > last:
-		return
-	if first == 0:
-		_row(canvas, Vector2(middle - last, y), last * 2 + 1, colour)
-		return
-	_row(canvas, Vector2(middle - last, y), last - first + 1, colour)
-	_row(canvas, Vector2(middle + first, y), last - first + 1, colour)
-
-
-## A row of [param wide] pixels from [param at] in [param colour], drawn as one.
-func _row(canvas: CanvasItem, at: Vector2, wide: int, colour: Color) -> void:
-	if wide <= 0:
-		return
-	if canvas != null:
-		canvas.draw_rect(Rect2(at.floor(), Vector2(wide, 1)), colour)
-	if recording:
-		for x: int in wide:
-			drawn.append(colour)
-			drawn_at.append(at.floor() + Vector2(x, 0.0))
-
-
-## The mock-up's [code]u[/code] for the game's [param u]: the wind-up from [code]2.0 - lead()[/code]
-## to 2.0 stretched over the way to [constant LANDS], what follows [constant LANDS] less 2.0 later.
-func _mock(u: float) -> float:
-	if u <= 0.0:
-		return u
-	if u >= 2.0:
-		return u + LANDS - 2.0
-	var start: float = 2.0 - lead()
-	return start + (u - start) * (LANDS - start) / (2.0 - start)
+		rect(canvas, middle + Vector2(from, y), Vector2(last - from + 1, 1.0), body.light.hot)
 
 
 ## The trail's band for [method _draw_trail]: the pixels between its radii and its angles, row by
@@ -325,7 +285,3 @@ static func _work_out_trail() -> void:
 ## True while the slack head drools: not from just before the stroke until it is nearly over.
 static func _drools(u: float) -> bool:
 	return bump(u, 1.9, 2.08, 2.8) < 0.2
-
-
-static func _length(run: float) -> int:
-	return 1 + floori(run * DROOL_MOST)

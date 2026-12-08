@@ -9,6 +9,8 @@ extends MonsterMoves
 ## The blow on the mock-up's clock: its wind-up is stretched to land here, so the slam is lowest
 ## and furthest forward as the game's blow lands.
 const LANDS: float = 2.05
+## How long before its blow its wind-up begins, on the mock-up's clock.
+const LEAD: float = 0.8
 ## The chest's disc: its middle in the sheet.
 const CHEST: Vector2i = Vector2i(18, 15)
 ## The chest's crack, top to bottom, the bead's runs a second and where in its run it starts.
@@ -55,7 +57,7 @@ var _glow: float = 0.0
 
 
 func lead() -> float:
-	return 0.8
+	return LEAD
 
 
 func tail() -> float:
@@ -66,7 +68,7 @@ func pose(body: MonsterBody) -> void:
 	if _rng == null:
 		_rng = RandomNumberGenerator.new()
 		_rng.seed = hash(body.t)
-	var u: float = _mock(body.u)
+	var u: float = mock(body.u, LEAD, LANDS)
 	var up: float = bump(u, 1.2, 1.85, 2.0)
 	var down: float = bump(u, 1.95, 2.05, 2.8)
 	var breath: float = sin(body.t * 1.6)
@@ -87,7 +89,9 @@ func pose(body: MonsterBody) -> void:
 		body.shed(MonsterMoves.Bit.SHARD, at.round(), Vector2.ZERO, 0.7)
 	var run: float = fposmod(body.t * STRAND_RATE + STRAND_SEED, 1.0)
 	if run < _strand_was:
-		var end: Vector2 = body.at_pixel(&"body", STRAND) + Vector2(0.0, _length(_strand_was))
+		var end: Vector2 = (
+			body.at_pixel(&"body", STRAND) + Vector2(0.0, strand_length(_strand_was, STRAND_MOST))
+		)
 		body.shed(MonsterMoves.Bit.GOO, end, Vector2(0.0, 10.0), 1.6)
 	_strand_was = run
 
@@ -117,70 +121,16 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	for i: int in range(maxi(0, at - 1), at + 1):
 		var colour: Color = light.hot if i == at else light.colour
 		dot(canvas, body.at_pixel(&"body", CRACK[i]), colour)
-	_draw_strand(body, canvas)
+	MonsterPieces.strand(
+		self,
+		canvas,
+		body.at_pixel(&"body", STRAND),
+		body.t,
+		STRAND_RATE,
+		STRAND_SEED,
+		STRAND_MOST,
+		body.light
+	)
 	var age: float = body.struck
 	if age >= 0.0 and age < WAVE_LIFE:
-		_draw_wave(canvas, age / WAVE_LIFE, light)
-
-
-## The strand between its legs: it stretches, thins past seven tenths of its run, and lets go.
-func _draw_strand(body: MonsterBody, canvas: CanvasItem) -> void:
-	var run: float = fposmod(body.t * STRAND_RATE + STRAND_SEED, 1.0)
-	var length: int = _length(run)
-	var top: Vector2 = body.at_pixel(&"body", STRAND)
-	for j: int in length:
-		if run > 0.7 and j > 0 and j < length - 2 and j % 2 == 1:
-			continue
-		dot(canvas, top + Vector2(0.0, j), body.light.hot if j == length - 1 else body.light.colour)
-
-
-## A wave running both ways along the floor from in front of it, [param share] of its run.
-func _draw_wave(canvas: CanvasItem, share: float, light: DeepglowTone) -> void:
-	var reach: float = WAVE_REACH * (1.0 - (1.0 - share) * (1.0 - share))
-	var inner: float = reach - 12.0 * (1.0 - share) - 2.0
-	var most: int = floori(reach)
-	var gap: int = floori(inner) + 1 if inner >= 0.0 else 0
-	var edge: int = floori(reach - 4.0) + 1 if reach >= 4.0 else 0
-	_wave_runs(canvas, _wave_x, gap, most, 0.0, light.hot)
-	_wave_runs(canvas, _wave_x, maxi(gap, edge), most, -1.0, light.colour)
-
-
-## The columns [param first] to [param last] pixels either side of [param middle] on row
-## [param y]: one run when they meet in the middle.
-func _wave_runs(
-	canvas: CanvasItem, middle: float, first: int, last: int, y: float, colour: Color
-) -> void:
-	if first > last:
-		return
-	if first == 0:
-		_row(canvas, Vector2(middle - last, y), last * 2 + 1, colour)
-		return
-	_row(canvas, Vector2(middle - last, y), last - first + 1, colour)
-	_row(canvas, Vector2(middle + first, y), last - first + 1, colour)
-
-
-## A row of [param wide] pixels from [param at] in [param colour], drawn as one.
-func _row(canvas: CanvasItem, at: Vector2, wide: int, colour: Color) -> void:
-	if wide <= 0:
-		return
-	if canvas != null:
-		canvas.draw_rect(Rect2(at.floor(), Vector2(wide, 1)), colour)
-	if recording:
-		for x: int in wide:
-			drawn.append(colour)
-			drawn_at.append(at.floor() + Vector2(x, 0.0))
-
-
-## The mock-up's [code]u[/code] for the game's [param u]: the wind-up from [code]2.0 - lead()[/code]
-## to 2.0 stretched over the way to [constant LANDS], what follows [constant LANDS] less 2.0 later.
-func _mock(u: float) -> float:
-	if u <= 0.0:
-		return u
-	if u >= 2.0:
-		return u + LANDS - 2.0
-	var start: float = 2.0 - lead()
-	return start + (u - start) * (LANDS - start) / (2.0 - start)
-
-
-static func _length(run: float) -> int:
-	return 1 + floori(run * STRAND_MOST)
+		MonsterPieces.wave(self, canvas, age / WAVE_LIFE, _wave_x, WAVE_REACH, light)

@@ -55,7 +55,9 @@ func pose(body: MonsterBody) -> void:
 	body.lean = -8.0 * windup + 22.0 * swoop
 	var strand: float = fposmod(body.t * STRAND_RATE + STRAND_SEED, 1.0)
 	if strand < _strand_was and not body.attacking:
-		var end: Vector2 = body.at_pixel(&"body", FANG) + Vector2(0.0, _length(_strand_was))
+		var end: Vector2 = (
+			body.at_pixel(&"body", FANG) + Vector2(0.0, strand_length(_strand_was, STRAND_MOST))
+		)
 		body.shed(MonsterMoves.Bit.GOO, end, Vector2(0.0, 10.0), 1.6)
 	_strand_was = strand
 
@@ -67,7 +69,16 @@ func landed(body: MonsterBody) -> void:
 func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	var light: DeepglowTone = body.light
 	if not body.attacking:
-		_draw_strand(body, canvas)
+		MonsterPieces.strand(
+			self,
+			canvas,
+			body.at_pixel(&"body", FANG),
+			body.t,
+			STRAND_RATE,
+			STRAND_SEED,
+			STRAND_MOST,
+			body.light
+		)
 	var age: float = body.struck
 	for i: int in ARC_SPEEDS.size():
 		var life: float = ARC_LIFE + i * ARC_LIFE_STEP
@@ -77,18 +88,6 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	if age >= 0.0 and age < STREAK_LIFE:
 		var colour: Color = light.hot if age < STREAK_LIFE * 0.4 else light.dim
 		line(canvas, _struck_from + STREAK_FROM, _struck_from + STREAK_TO, colour)
-
-
-## The strand from its fang: it stretches, thins past seven tenths of its run, and lets go.
-func _draw_strand(body: MonsterBody, canvas: CanvasItem) -> void:
-	var run: float = fposmod(body.t * STRAND_RATE + STRAND_SEED, 1.0)
-	var length: int = _length(run)
-	var top: Vector2 = body.at_pixel(&"body", FANG)
-	for j: int in length:
-		if run > 0.7 and j > 0 and j < length - 2 and j % 2 == 1:
-			continue
-		var colour: Color = body.light.hot if j == length - 1 else body.light.colour
-		dot(canvas, top + Vector2(0.0, j), colour)
 
 
 ## The lower half of a ring of [param radius] about [param middle], one pixel thick: a screech.
@@ -104,7 +103,3 @@ func _draw_arc(canvas: CanvasItem, middle: Vector2, radius: float, colour: Color
 				angle += 360.0
 			if angle >= 135.0 and angle <= 225.0:
 				dot(canvas, middle + Vector2(x, y), colour)
-
-
-static func _length(run: float) -> int:
-	return 1 + floori(run * STRAND_MOST)

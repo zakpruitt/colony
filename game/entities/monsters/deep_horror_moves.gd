@@ -51,15 +51,9 @@ const RAYS: int = 6
 const RAY_SPEED: float = 60.0
 const RAY_LIFE: float = 0.35
 
-## Every place a ring about its middle can hold, nearer distances first, with its distance and
-## whether it is lit once the ring is dashed; and the big eye's disc, its hot middle and its
-## pupil, each as rows (first column, row, width): worked out as the first horror is made.
-static var _ring_at: PackedVector2Array = []
-static var _ring_far: PackedFloat32Array = []
-static var _ring_dash: PackedByteArray = []
-## Where in those the places [code]k[/code] to [code]k + 1[/code] pixels out begin, by
-## [code]k[/code].
-static var _ring_starts: PackedInt32Array = []
+## Every place its halo's ring can hold; and the big eye's disc, its hot middle and its pupil,
+## each as rows (first column, row, width): worked out as the first horror is made.
+static var _ring: MonsterRing
 static var _eye_rows: PackedVector3Array = []
 static var _hot_rows: PackedVector3Array = []
 static var _pupil_rows: PackedVector3Array = []
@@ -80,8 +74,8 @@ var _open: float = 0.0
 
 
 func _init() -> void:
-	if _ring_at.is_empty():
-		_work_out_ring()
+	if _ring == null:
+		_ring = MonsterRing.new(HALO_RADII, DASHES)
 		_eye_rows = _disc(EYE_RADIUS)
 		_hot_rows = _disc(EYE_HOT_RADIUS)
 		_pupil_rows = _disc(PUPIL_RADIUS)
@@ -127,7 +121,7 @@ func pose(body: MonsterBody) -> void:
 		var end: Vector2 = body.at_pixel(&"body", MOUTH)
 		body.shed(
 			MonsterMoves.Bit.GOO,
-			end + Vector2(0.0, _length(_mouth_was, MOUTH_MOST)),
+			end + Vector2(0.0, strand_length(_mouth_was, MOUTH_MOST)),
 			Vector2(0.0, 10.0),
 			1.6
 		)
@@ -136,7 +130,7 @@ func pose(body: MonsterBody) -> void:
 		var run: float = fposmod(t * DRIP_RATES[i] + DRIP_SEEDS[i], 1.0)
 		if run < _drips_were[i]:
 			var end: Vector2 = body.at_pixel(DRIPS[i], DRIP_AT[i])
-			end.y += _length(_drips_were[i], DRIP_MOST)
+			end.y += strand_length(_drips_were[i], DRIP_MOST)
 			body.shed(MonsterMoves.Bit.GOO, end, Vector2(0.0, 10.0), 1.6)
 		_drips_were[i] = run
 
@@ -155,10 +149,11 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	for i: int in SMALL_EYES.size():
 		if _eye_open(i, t):
 			var at: Vector2 = on_body(form, Vector2(SMALL_EYES[i]), _pivot)
-			_row(canvas, at + Vector2(-1.0, 0.0), 1, light.colour)
-			_row(canvas, at, 1, light.hot)
+			rect(canvas, at + Vector2(-1.0, 0.0), Vector2.ONE, light.colour)
+			rect(canvas, at, Vector2.ONE, light.hot)
 	if _open < 0.4:
-		_draw_strand(
+		MonsterPieces.strand(
+			self,
 			canvas,
 			on_body(form, Vector2(MOUTH), _pivot),
 			t,
@@ -169,12 +164,14 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 		)
 	for i: int in DRIPS.size():
 		var tip: Vector2 = body.at_pixel(DRIPS[i], DRIP_AT[i])
-		_draw_strand(canvas, tip, t, DRIP_RATES[i], DRIP_SEEDS[i], DRIP_MOST, light)
+		MonsterPieces.strand(self, canvas, tip, t, DRIP_RATES[i], DRIP_SEEDS[i], DRIP_MOST, light)
 	var age: float = body.struck
 	if age >= 0.0 and age < RAY_LIFE:
 		_draw_rays(canvas, age, light)
 	if age >= 0.0 and age < HALO_LIFE:
-		_draw_halo(canvas, _struck_from + HALO_AT, age / HALO_LIFE, light.colour)
+		MonsterPieces.halo(
+			self, canvas, _ring, _struck_from + HALO_AT, age / HALO_LIFE, HALO_DASHED, light.colour
+		)
 
 
 ## How many of its small eyes are open in [param body] as last posed.
@@ -205,41 +202,13 @@ func _draw_eye(body: MonsterBody, canvas: CanvasItem, middle: Vector2) -> void:
 		_rows(canvas, middle, _hot_rows, light.hot)
 	var look: float = roundf(sin(body.t * 0.8) * 1.2)
 	_rows(canvas, middle + Vector2(1.0 - look, 0.0), _pupil_rows, _fill)
-	_row(canvas, middle + Vector2(2.0 - look, -1.0), 1, light.hot)
+	rect(canvas, middle + Vector2(2.0 - look, -1.0), Vector2.ONE, light.hot)
 
 
 ## [param rows] (first column, row, width) about [param middle] in [param colour].
 func _rows(canvas: CanvasItem, middle: Vector2, rows: PackedVector3Array, colour: Color) -> void:
 	for row: Vector3 in rows:
-		_row(canvas, middle + Vector2(row.x, row.y), int(row.z), colour)
-
-
-## A row of [param wide] pixels from [param at] in [param colour], drawn as one.
-func _row(canvas: CanvasItem, at: Vector2, wide: int, colour: Color) -> void:
-	if canvas != null:
-		canvas.draw_rect(Rect2(at.floor(), Vector2(wide, 1)), colour)
-	if recording:
-		for x: int in wide:
-			drawn.append(colour)
-			drawn_at.append(at.floor() + Vector2(x, 0.0))
-
-
-## A strand hanging from [param top]: it stretches, thins past seven tenths of its run, and lets go.
-func _draw_strand(
-	canvas: CanvasItem,
-	top: Vector2,
-	t: float,
-	rate: float,
-	start: float,
-	most: int,
-	light: DeepglowTone
-) -> void:
-	var run: float = fposmod(t * rate + start, 1.0)
-	var length: int = _length(run, most)
-	for j: int in length:
-		if run > 0.7 and j > 0 and j < length - 2 and j % 2 == 1:
-			continue
-		dot(canvas, top + Vector2(0.0, j), light.hot if j == length - 1 else light.colour)
+		rect(canvas, middle + Vector2(row.x, row.y), Vector2(row.z, 1.0), colour)
 
 
 ## The six rays [param age] seconds after the blow: each a streak running out from its start,
@@ -260,21 +229,6 @@ func _draw_rays(canvas: CanvasItem, age: float, light: DeepglowTone) -> void:
 		)
 
 
-## A one-pixel ring about [param middle] [param share] of its life, growing, dashed late on.
-func _draw_halo(canvas: CanvasItem, middle: Vector2, share: float, colour: Color) -> void:
-	var out: float = 1.0 - (1.0 - share) * (1.0 - share)
-	var radius: float = HALO_RADII.x + (HALO_RADII.y - HALO_RADII.x) * out
-	var dashed: bool = share >= HALO_DASHED
-	var last: int = _ring_starts.size() - 1
-	var first: int = _ring_starts[clampi(floori(radius - 1.0), 0, last)]
-	var end: int = _ring_starts[clampi(floori(radius) + 1, 0, last)]
-	for i: int in range(first, end):
-		if _ring_far[i] < radius - 1.0 or _ring_far[i] > radius:
-			continue
-		if not dashed or _ring_dash[i] == 1:
-			dot(canvas, middle.round() + _ring_at[i], colour)
-
-
 ## The rows (first column, row, width) of a disc of [param radius] about its middle.
 static func _disc(radius: float) -> PackedVector3Array:
 	var found: PackedVector3Array = []
@@ -289,40 +243,3 @@ static func _disc(radius: float) -> PackedVector3Array:
 		if first <= last:
 			found.append(Vector3(first, y, last - first + 1))
 	return found
-
-
-## The places of [method _draw_halo], for every radius it grows through, grouped by whole
-## distance: two passes over the square, counting each distance's places and then setting them.
-static func _work_out_ring() -> void:
-	var most: int = ceili(HALO_RADII.y) + 1
-	var counts: PackedInt32Array = []
-	counts.resize(most + 2)
-	counts.fill(0)
-	for y: int in range(-most, most + 1):
-		for x: int in range(-most, most + 1):
-			var far: float = Vector2(x, y).length()
-			if far <= HALO_RADII.y and far >= HALO_RADII.x - 1.0:
-				counts[floori(far) + 1] += 1
-	_ring_starts.resize(most + 2)
-	_ring_starts.fill(0)
-	for k: int in range(1, most + 2):
-		_ring_starts[k] = _ring_starts[k - 1] + counts[k]
-	var size: int = _ring_starts[most + 1]
-	_ring_at.resize(size)
-	_ring_far.resize(size)
-	_ring_dash.resize(size)
-	var next: PackedInt32Array = _ring_starts.duplicate()
-	for y: int in range(-most, most + 1):
-		for x: int in range(-most, most + 1):
-			var far: float = Vector2(x, y).length()
-			if far <= HALO_RADII.y and far >= HALO_RADII.x - 1.0:
-				var index: int = next[floori(far)]
-				next[floori(far)] += 1
-				_ring_at[index] = Vector2(x, y)
-				_ring_far[index] = far
-				var around: float = (rad_to_deg(atan2(x, -y)) + 180.0) / 360.0
-				_ring_dash[index] = 1 if floori(around * DASHES) % 2 == 1 else 0
-
-
-static func _length(run: float, most: int) -> int:
-	return 1 + floori(run * most)

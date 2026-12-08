@@ -151,6 +151,11 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
 - A change to the default game (tuning, timing) breaks every recorded hash at once, and they are in several
   files with different intervals (016 and 022 every 1500 ticks, 035 every 600, and others since). `grep -rn
   RECORDED_HASHES tests/` and re-run each test's own loop; a later merge can bring in a new one.
+- A hash recorded on Windows is checked on CI's Linux, and a float written finer than it needs rounds
+  differently there: spec 191's monster fingerprints wrote a clock summed from sixtieths of a second to a
+  thousandth (1.512 here, 1.513 on CI) and failed eight monsters on CI alone. Hash what the test is about
+  (poses to a hundredth, as `test_161` does; floored pixels), never a running clock; when CI fails a hash
+  that passes locally, print the hashed lines in a throwaway commit and compare them line by line.
 - A check of an ability's repeats (`ColonyTest._check_repeats`) only holds while each target outlives
   them, and a party holding every node kills fast. Make the monsters 1000 times tougher with 1 damage and
   let the battle's 90-second limit end the fight (it ends as a loss, every hero falls at once), rather

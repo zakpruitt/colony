@@ -10,6 +10,8 @@ extends MonsterMoves
 ## The blow on the mock-up's clock: its wind-up is stretched to land here, so the lunge is
 ## furthest as the game's blow lands.
 const LANDS: float = 2.06
+## How long before its blow its wind-up begins, on the mock-up's clock.
+const LEAD: float = 0.6
 ## The body pixel at the front top corner of its mouth, and the mouth's width.
 const MOUTH: Vector2 = Vector2(27.0, 13.0)
 const MOUTH_WIDE: int = 5
@@ -68,7 +70,7 @@ func _init() -> void:
 
 
 func lead() -> float:
-	return 0.6
+	return LEAD
 
 
 func tail() -> float:
@@ -79,7 +81,7 @@ func pose(body: MonsterBody) -> void:
 	if _rng == null:
 		_rng = RandomNumberGenerator.new()
 		_rng.seed = hash(body.t)
-	var u: float = _mock(body.u)
+	var u: float = mock(body.u, LEAD, LANDS)
 	var t: float = body.t
 	var crouch: float = bump(u, 1.4, 1.9, 2.0)
 	var lunge: float = bump(u, 1.95, 2.06, 2.6)
@@ -106,7 +108,8 @@ func pose(body: MonsterBody) -> void:
 		var run: float = fposmod(t * STRAND_RATE + STRAND_SEEDS[i], 1.0)
 		if run < _strands_were[i] and open > 0:
 			var end: Vector2 = (
-				_strand_top(form, open, i) + Vector2(0.0, _length(_strands_were[i], i))
+				_strand_top(form, open, i)
+				+ Vector2(0.0, strand_length(_strands_were[i], STRAND_MOST[i]))
 			)
 			body.shed(MonsterMoves.Bit.GOO, end, Vector2(0.0, 10.0), 1.5)
 		_strands_were[i] = run
@@ -137,7 +140,7 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 		rect(canvas, back + Vector2(1.0, 0.0), deep, light.hot)
 		for i: int in STRANDS.size():
 			var run: float = fposmod(body.t * STRAND_RATE + STRAND_SEEDS[i], 1.0)
-			var length: int = _length(run, i)
+			var length: int = strand_length(run, STRAND_MOST[i])
 			var top: Vector2 = _strand_top(form, open, i)
 			if length > 1:
 				rect(canvas, top, Vector2(1.0, length - 1), light.colour)
@@ -173,12 +176,12 @@ func _draw_trail(body: MonsterBody, canvas: CanvasItem, index: int) -> void:
 	var trails: float = lerpf(from, to, clampf(share * 1.3 - 0.3, 0.0, 1.0))
 	var low: float = minf(reached, trails)
 	var high: float = maxf(reached, trails)
-	var low_cot: float = _cot(low)
-	var high_cot: float = _cot(high)
+	var low_cot: float = cot(low)
+	var high_cot: float = cot(high)
 	var middle: Vector2 = (body.shift + TRAILS_AT[index]).round()
 	for row: int in range(_band_starts[index], _band_starts[index + 1]):
 		var y: int = _band_y[row]
-		var span: Vector2 = _within(y, low, high, low_cot, high_cot)
+		var span: Vector2 = angle_span(y, low, high, low_cot, high_cot)
 		var first: int = maxi(
 			_band_from[row], ceili(clampf(span.x, -BAND_REACH, BAND_REACH) - 0.0001)
 		)
@@ -199,46 +202,6 @@ func _draw_trail(body: MonsterBody, canvas: CanvasItem, index: int) -> void:
 func _strand_top(form: Transform2D, open: int, index: int) -> Vector2:
 	var corner: Vector2 = on_body(form, MOUTH, _pivot)
 	return corner + Vector2(-STRANDS[index], open + 2)
-
-
-## The mock-up's [code]u[/code] for the game's [param u]: the wind-up from [code]2.0 - lead()[/code]
-## to 2.0 stretched over the way to [constant LANDS], what follows [constant LANDS] less 2.0 later.
-func _mock(u: float) -> float:
-	if u <= 0.0:
-		return u
-	if u >= 2.0:
-		return u + LANDS - 2.0
-	var start: float = 2.0 - lead()
-	return start + (u - start) * (LANDS - start) / (2.0 - start)
-
-
-## The cotangent of [param degrees]; 0 for none, where [method _within] never asks it.
-static func _cot(degrees: float) -> float:
-	return 1.0 / tan(deg_to_rad(degrees)) if degrees != 0.0 else 0.0
-
-
-## The columns of row [param y] (from the trail's middle) whose angle lies from [param low] to
-## [param high] degrees, whose cotangents are [param low_cot] and [param high_cot] (taken once a
-## draw): along a row above the middle the angle rises with x, below it falls.
-static func _within(y: int, low: float, high: float, low_cot: float, high_cot: float) -> Vector2:
-	var span := Vector2(-INF, INF)
-	if y < 0:
-		if low >= 0.0:
-			return Vector2(INF, -INF)
-		span.x = y * low_cot
-		if high < 0.0:
-			span.y = y * high_cot
-	elif y > 0:
-		if high <= 0.0:
-			return Vector2(INF, -INF)
-		span.x = y * high_cot
-		if low > 0.0:
-			span.y = y * low_cot
-	elif low > 0.0 or high < 0.0:
-		return Vector2(INF, -INF)
-	else:
-		span.x = 0.0
-	return span
 
 
 ## The trails' bands for [method _draw_trail].
@@ -270,7 +233,3 @@ static func _work_out_trails() -> void:
 				_band_to.append(last)
 				_band_hot.append(mini(hot, last + 1))
 	_band_starts.append(_band_y.size())
-
-
-static func _length(run: float, index: int) -> int:
-	return 1 + floori(run * STRAND_MOST[index])

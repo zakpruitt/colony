@@ -10,6 +10,8 @@ extends MonsterMoves
 ## The blow on the mock-up's clock: its wind-up is stretched to land here, so the jaws are shut
 ## and it is furthest forward as the game's blow lands.
 const LANDS: float = 2.02
+## How long before its blow its wind-up begins, on the mock-up's clock.
+const LEAD: float = 0.8
 ## How far into the floor it stands, and how far it bobs about that.
 const SINK: float = 3.0
 const SINK_BOB: float = 1.5
@@ -91,7 +93,7 @@ func hop() -> float:
 
 
 func lead() -> float:
-	return 0.8
+	return LEAD
 
 
 func tail() -> float:
@@ -103,7 +105,7 @@ func pose(body: MonsterBody) -> void:
 	if _rng == null:
 		_rng = RandomNumberGenerator.new()
 		_rng.seed = hash(body.t)
-	var u: float = _mock(body.u)
+	var u: float = mock(body.u, LEAD, LANDS)
 	var t: float = body.t
 	_snap = bump(u, 1.92, 2.02, 2.4)
 	_wide = bump(u, 1.2, 1.85, 1.95)
@@ -125,13 +127,15 @@ func pose(body: MonsterBody) -> void:
 	var lure: float = fposmod(t * LURE_RATE + LURE_SEED, 1.0)
 	if lure < _lure_was:
 		var end: Vector2 = (
-			_tip.round() + Vector2(0.0, LURE_DRIP_BELOW + _length(_lure_was, LURE_MOST))
+			_tip.round() + Vector2(0.0, LURE_DRIP_BELOW + strand_length(_lure_was, LURE_MOST))
 		)
 		body.shed(MonsterMoves.Bit.GOO, end, Vector2(0.0, 10.0), 1.6)
 	_lure_was = lure
 	var lip: float = fposmod(t * LIP_RATE + LIP_SEED, 1.0)
 	if lip < _lip_was and _snap < 0.1:
-		var end: Vector2 = body.at_pixel(&"body", LIP) + Vector2(0.0, _length(_lip_was, LIP_MOST))
+		var end: Vector2 = (
+			body.at_pixel(&"body", LIP) + Vector2(0.0, strand_length(_lip_was, LIP_MOST))
+		)
 		body.shed(MonsterMoves.Bit.GOO, end, Vector2(0.0, 10.0), 1.6)
 	_lip_was = lip
 
@@ -153,15 +157,15 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	var t: float = body.t
 	_draw_lure(body, canvas)
 	var drip_top: Vector2 = _tip.round() + Vector2(0.0, LURE_DRIP_BELOW)
-	_draw_strand(canvas, drip_top, t, LURE_RATE, LURE_SEED, LURE_MOST, light)
+	MonsterPieces.strand(self, canvas, drip_top, t, LURE_RATE, LURE_SEED, LURE_MOST, light)
 	if _snap < 0.1:
 		if body.frame >= 1:
 			_draw_teeth_strands(body, canvas)
 		var lip: Vector2 = body.at_pixel(&"body", LIP)
-		_draw_strand(canvas, lip, t, LIP_RATE, LIP_SEED, LIP_MOST, light)
+		MonsterPieces.strand(self, canvas, lip, t, LIP_RATE, LIP_SEED, LIP_MOST, light)
 	var age: float = body.struck
 	if age >= 0.0 and age < WAVE_LIFE:
-		_draw_wave(canvas, age / WAVE_LIFE, light)
+		MonsterPieces.wave(self, canvas, age / WAVE_LIFE, _wave_x, WAVE_REACH, light)
 
 
 ## The lure: a black stalk arcing from its brow to the tip, and a hot disc under the tip whose rim
@@ -194,72 +198,6 @@ func _draw_teeth_strands(body: MonsterBody, canvas: CanvasItem) -> void:
 		dot(canvas, on_body(form, Vector2(column, bead), _pivot), body.light.colour)
 
 
-## A strand hanging from [param top]: it stretches, thins past seven tenths of its run, and lets go.
-func _draw_strand(
-	canvas: CanvasItem,
-	top: Vector2,
-	t: float,
-	rate: float,
-	start: float,
-	most: int,
-	light: DeepglowTone
-) -> void:
-	var run: float = fposmod(t * rate + start, 1.0)
-	var length: int = _length(run, most)
-	for j: int in length:
-		if run > 0.7 and j > 0 and j < length - 2 and j % 2 == 1:
-			continue
-		dot(canvas, top + Vector2(0.0, j), light.hot if j == length - 1 else light.colour)
-
-
-## A wave running both ways along the floor from ahead of it, [param share] of its run.
-func _draw_wave(canvas: CanvasItem, share: float, light: DeepglowTone) -> void:
-	var reach: float = WAVE_REACH * (1.0 - (1.0 - share) * (1.0 - share))
-	var inner: float = reach - 12.0 * (1.0 - share) - 2.0
-	var most: int = floori(reach)
-	var gap: int = floori(inner) + 1 if inner >= 0.0 else 0
-	var edge: int = floori(reach - 4.0) + 1 if reach >= 4.0 else 0
-	_wave_runs(canvas, _wave_x, gap, most, 0.0, light.hot)
-	_wave_runs(canvas, _wave_x, maxi(gap, edge), most, -1.0, light.colour)
-
-
-## The columns [param first] to [param last] pixels either side of [param middle] on row
-## [param y]: one run when they meet in the middle.
-func _wave_runs(
-	canvas: CanvasItem, middle: float, first: int, last: int, y: float, colour: Color
-) -> void:
-	if first > last:
-		return
-	if first == 0:
-		_row(canvas, Vector2(middle - last, y), last * 2 + 1, colour)
-		return
-	_row(canvas, Vector2(middle - last, y), last - first + 1, colour)
-	_row(canvas, Vector2(middle + first, y), last - first + 1, colour)
-
-
-## A row of [param wide] pixels from [param at] in [param colour], drawn as one.
-func _row(canvas: CanvasItem, at: Vector2, wide: int, colour: Color) -> void:
-	if wide <= 0:
-		return
-	if canvas != null:
-		canvas.draw_rect(Rect2(at.floor(), Vector2(wide, 1)), colour)
-	if recording:
-		for x: int in wide:
-			drawn.append(colour)
-			drawn_at.append(at.floor() + Vector2(x, 0.0))
-
-
-## The mock-up's [code]u[/code] for the game's [param u]: the wind-up from [code]2.0 - lead()[/code]
-## to 2.0 stretched over the way to [constant LANDS], what follows [constant LANDS] less 2.0 later.
-func _mock(u: float) -> float:
-	if u <= 0.0:
-		return u
-	if u >= 2.0:
-		return u + LANDS - 2.0
-	var start: float = 2.0 - lead()
-	return start + (u - start) * (LANDS - start) / (2.0 - start)
-
-
 ## The stalk's arc, the lure's disc and the strands' rows for [method draw].
 static func _work_out_shapes() -> void:
 	for i: int in STALK + 1:
@@ -275,7 +213,3 @@ static func _work_out_shapes() -> void:
 			var first: float = roundf(MOUTH_ROW - open + 4.0)
 			var last: float = roundf(MOUTH_ROW + open - 4.0)
 			_strand_rows.append(Vector2(first, last) if last - first >= 4.0 else Vector2(1, 0))
-
-
-static func _length(run: float, most: int) -> int:
-	return 1 + floori(run * most)
