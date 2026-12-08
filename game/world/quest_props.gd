@@ -7,14 +7,14 @@ extends Node2D
 ## as monsters are shown. While the party works a quest, each worker works at the prop in its
 ## quest's pose once it stands at its spot ([QuestStage], [QuestStory]; emitting
 ## [signal worked] once a cycle), its story is told ([member story]), and a small bar over the
-## prop fills with [method QuestWork.progress]; who works is told by the lead's first line,
-## not over the bar. A rune stone lights a rune for each quarter of the work.
+## prop ([member work]) fills with [method QuestWork.progress]; who works is told by the lead's
+## first line, not over the bar. A rune stone lights a rune for each quarter of the work.
 ##
 ## A done quest's prop shows its done part (an open chest, a lit stone) until its room holds
 ## something again or the world shows another stage; a mended wanderer stands, then walks off
 ## the way the party came and goes once out of its room. A done prop seen late is done at once,
-## and a late wanderer is gone at once. [method prop] and [method prop_count] are the props of
-## waiting quests only; a done one is read through [method part_of] and [method is_done].
+## and a late wanderer is gone at once. Each prop, waiting or done, answers for itself
+## ([method at], [QuestProp]); [method prop_count] counts the props of waiting quests only.
 ##
 ## A child of [World], which calls [method scan] whenever it looks for waiting monsters,
 ## [method goal_for] as it moves each hero, and [method animate] once a frame. Props are drawn
@@ -25,7 +25,7 @@ extends Node2D
 ## the party's light, or done, it has none.
 ##
 ## A side path's gate is opened by one worker: while the party opens one
-## ([method SideProps.worked_spot]) it stands beside the gate on the side the party came from,
+## ([member SideProps.worked]) it stands beside the gate on the side the party came from,
 ## clear of it ([constant GATE_CLEAR]), and swings at it on the slow repeat, and the bar and the
 ## microskill's name show between it and the gate. The other living heroes line up behind it in
 ## the party's order, WAIT_GAP apart and facing the gate, so nobody else stands on a gate being
@@ -97,9 +97,8 @@ const RUNES: Array[StringName] = [&"rune_1", &"rune_2", &"rune_3", &"rune_4"]
 ## A walking wanderer's two steps.
 const STEPS: Array[StringName] = [&"walk_0", &"walk_1"]
 
-## What the last draw of the working bar painted: its outline, its track and what is done
-## (the name over it too); empty with no bar. Tests read it.
-var bar_drawn: PackedColorArray = []
+## The work on show: the bar over it and a gate's microskill's name, made once.
+var work: QuestWorkBar
 
 ## The story of the quest being worked: its poses, its lines and its light.
 var story: QuestStory
@@ -107,13 +106,13 @@ var story: QuestStory
 var _world: World
 var _simulation: Simulation
 ## The props of waiting quests, and of done ones, by Vector2i(depth, chamber index).
-var _props: Dictionary[Vector2i, Shown] = {}
-var _done: Dictionary[Vector2i, Shown] = {}
+var _props: Dictionary[Vector2i, QuestProp] = {}
+var _done: Dictionary[Vector2i, QuestProp] = {}
 ## The sprites of [member _props], for the glints.
 var _waiting: Dictionary[Vector2i, Sprite2D] = {}
 ## Props a scan took away this frame: kept until [method animate] in case a QUEST_DONE heard in
 ## the same frame makes one done.
-var _dropped: Dictionary[Vector2i, Shown] = {}
+var _dropped: Dictionary[Vector2i, QuestProp] = {}
 ## Each chamber's prop's place, worked out once.
 var _spots: Dictionary[Vector2i, Vector2] = {}
 ## The gate last worked, as Vector2i(stage, side path) (index -1 for none), worked out once: the
@@ -132,36 +131,26 @@ var _waits_worked: int = 0
 var _opener_at: float = 0.0
 var _gate_y: float = 0.0
 var _waits_way: int = 1
-## The bar and the name, over the darkness.
-var _overlay: Node2D
 ## Seconds to the gate opener's next swing.
 var _swing_in: float = 0.0
 ## Seconds the quest being worked has been worked.
 var _work_clock: float = 0.0
-## The bar's fraction (-1 when none shows) and where it is, and a gate's microskill's name ("" with
-## none), where it is and how wide it is drawn.
-var _bar: float = -1.0
-var _bar_at: Vector2 = Vector2.ZERO
-var _name: String = ""
-var _name_at: Vector2 = Vector2.ZERO
-var _name_width: int = 0
 ## The glints of the props out of the party's light.
 var _glints: PropGlints
+## The one prop that answers for every place with none.
+var _empty: QuestProp
 
 
 ## Call once, before the first scan.
 func setup(world: World, simulation: Simulation) -> void:
 	_world = world
 	_simulation = simulation
-	_overlay = Node2D.new()
-	_overlay.name = "WorkOverlay"
-	_overlay.z_index = World.EFFECTS_Z
-	_overlay.z_as_relative = false
-	_overlay.draw.connect(_draw_overlay)
-	add_child(_overlay)
+	work = QuestWorkBar.new()
+	add_child(work)
 	_glints = PropGlints.new()
 	add_child(_glints)
 	_glints.setup(world)
+	_empty = QuestProp.new(world, _spots, _glints)
 	if not world.sim_event.is_connected(_on_sim_event):
 		world.sim_event.connect(_on_sim_event)
 	story = QuestStory.new()
@@ -170,91 +159,23 @@ func setup(world: World, simulation: Simulation) -> void:
 	story.setup(world, simulation, self)
 
 
-## The prop of the quest waiting in that chamber, or null.
-func prop(depth: int, chamber_index: int) -> Sprite2D:
-	var shown: Shown = _props.get(Vector2i(depth, chamber_index), null)
-	return shown.sprite if shown != null else null
+## The prop in that chamber, waiting or done: the record kept of it, or with none there the one
+## prop the props share for a place with none, made to answer for that place. Never null after
+## [method setup]; builds nothing.
+func at(depth: int, chamber_index: int) -> QuestProp:
+	var key := Vector2i(depth, chamber_index)
+	var shown: QuestProp = _props.get(key, null)
+	if shown == null:
+		shown = _done.get(key, null)
+	if shown == null:
+		_empty.key = key
+		shown = _empty
+	return shown
 
 
 ## How many props of waiting quests are shown.
 func prop_count() -> int:
 	return _props.size()
-
-
-## The part a chamber's prop shows now (&"locked", &"open", &"hurt", ...), or &"" with none.
-func part_of(depth: int, chamber_index: int) -> StringName:
-	var shown: Shown = _shown_at(Vector2i(depth, chamber_index))
-	return shown.part if shown != null else &""
-
-
-## True while that chamber shows a done prop; the wanderer while it walks off.
-func is_done(depth: int, chamber_index: int) -> bool:
-	return _done.has(Vector2i(depth, chamber_index))
-
-
-## How that chamber's prop looks ([QuestLooks]), or null with none.
-func looks_of(depth: int, chamber_index: int) -> QuestLooks:
-	var shown: Shown = _shown_at(Vector2i(depth, chamber_index))
-	return shown.looks if shown != null else null
-
-
-## The rune overlay lit over that chamber's stone (&"rune_1" to &"rune_4"), or &"" with none.
-func overlay_of(depth: int, chamber_index: int) -> StringName:
-	var shown: Shown = _shown_at(Vector2i(depth, chamber_index))
-	if shown == null or shown.runes == null or not shown.runes.visible:
-		return &""
-	return RUNES[shown.runes_lit - 1]
-
-
-## The sprites of the dressing round that chamber's prop.
-func dressing_of(depth: int, chamber_index: int) -> Array[Sprite2D]:
-	var found: Array[Sprite2D] = []
-	var shown: Shown = _shown_at(Vector2i(depth, chamber_index))
-	if shown != null and shown.dressing != null:
-		for child: Node in shown.dressing.get_children():
-			found.append(child as Sprite2D)
-	return found
-
-
-## The sparkle part glinting on that chamber's prop now ([code]&"small"[/code] or
-## [code]&"big"[/code]), or [code]&""[/code] when it has none: in the party's light, between two
-## pulses, or with no prop at all.
-func glint_part(depth: int, chamber_index: int) -> StringName:
-	return _glints.part(Vector2i(depth, chamber_index))
-
-
-## True when that chamber's prop is out of the party's light, so it carries a glint (which may be
-## between two pulses).
-func is_glinting(depth: int, chamber_index: int) -> bool:
-	return _glints.in_the_dark(prop(depth, chamber_index))
-
-
-## The bar's fraction while the party works (the work's progress), or -1 when no bar shows.
-func bar_fraction() -> float:
-	return _bar
-
-
-## The microskill's name over a gate being opened, or "" when none is: a quest's workers are
-## named by its story instead.
-func worker_label() -> String:
-	return _name
-
-
-## The top of that chamber's prop where it stands now (a done wanderer wherever it has walked),
-## in world pixels; [constant Vector2.INF] with none. The wanderer speaks from there.
-func head_of(depth: int, chamber_index: int) -> Vector2:
-	var shown: Shown = _shown_at(Vector2i(depth, chamber_index))
-	if shown == null or not is_instance_valid(shown.sprite):
-		return Vector2.INF
-	return shown.sprite.position - Vector2(0.0, shown.top)
-
-
-## Where a quest's prop stands in that chamber, in world pixels ([method spot_in]).
-func spot(depth: int, chamber_index: int) -> Vector2:
-	var key := Vector2i(depth, chamber_index)
-	if not _spots.has(key):
-		_spots[key] = spot_in(_world.labyrinth_view, depth, chamber_index)
-	return _spots[key]
 
 
 ## Where a quest's prop stands in chamber [param chamber_index] of stage [param depth] as
@@ -319,7 +240,7 @@ static func sheet_of(quest: StringName) -> PixelSheet:
 ## Takes every prop away when the party arrives in another area; [method scan] gives the new
 ## area's chambers theirs.
 func clear() -> void:
-	for table: Dictionary[Vector2i, Shown] in [_props, _done, _dropped]:
+	for table: Dictionary[Vector2i, QuestProp] in [_props, _done, _dropped]:
 		for key: Vector2i in table.keys():
 			_free(table[key])
 			_glints.forget(key)
@@ -347,7 +268,7 @@ func scan(built: Array[int]) -> void:
 			_done.erase(key)
 			_forget_if_gone(key)
 	for key: Vector2i in _props.keys():
-		if not wanted.has(key) or _props[key].sprite.name != String(wanted[key]):
+		if not wanted.has(key) or _props[key].figure.name != String(wanted[key]):
 			if _dropped.has(key):
 				_free(_dropped[key])
 			_dropped[key] = _props[key]
@@ -390,7 +311,7 @@ func _work_out_waits() -> bool:
 	_waits_worked += 1
 	_opener_at = _opener_x(gate.x)
 	_gate_y = gate.y
-	_waits_way = _world.side_props.worked_side()
+	_waits_way = _world.side_props.worked.side()
 	_waits.clear()
 	var rank: int = 0
 	for hero: Hero in _simulation.party.heroes:
@@ -415,14 +336,14 @@ func _opener_x(gate_x: float) -> float:
 		var path: SidePath = level.side_paths[run.side_path]
 		var room: int = level.course.chamber_at(path.at)
 		_gate_floor = floor_span(_world.labyrinth_view, run.depth, room)
-		var shown: Sprite2D = sides.gate(run.depth, run.side_path)
+		var shown: Sprite2D = sides.gate_at(run.depth, run.side_path).sprite
 		var sheet: PixelSheet = SideProps.sheet_of(path.gate, sides.sheets)
 		_gate_half = 0.0
 		if shown != null and shown.texture != null:
 			_gate_half = shown.texture.get_width() / 2.0
 		elif sheet != null:
 			_gate_half = sheet.size.x / 2.0
-	var x: float = gate_x - sides.worked_side() * (_gate_half + GATE_CLEAR)
+	var x: float = gate_x - sides.worked.side() * (_gate_half + GATE_CLEAR)
 	return clampf(x, _gate_floor.x, _gate_floor.y)
 
 
@@ -449,10 +370,10 @@ func _animate_work(delta: float) -> void:
 		return
 	_swing_in = 0.0
 	var key: Vector2i = party_chamber()
-	var working: Shown = _props.get(key, null) if _world.quest_stage.is_working() else null
+	var working: QuestProp = _props.get(key, null) if _world.quest_stage.is_working() else null
 	if working == null:
 		_work_clock = 0.0
-		_set_overlay(-1.0, "")
+		work.put(-1.0, "")
 		return
 	_work_clock += delta
 	var workers: Array[int] = _world.quest_stage.workers()
@@ -462,10 +383,10 @@ func _animate_work(delta: float) -> void:
 			worked.emit(workers[rank])
 	var progress: float = _simulation.expedition.work.progress()
 	_light_runes(working, progress)
-	var at: Vector2 = working.sprite.position
-	_bar_at = Vector2(at.x - floorf(BAR_SIZE.x / 2.0), at.y - BAR_RAISE)
-	_name_at = Vector2(at.x, _bar_at.y - NAME_GAP)
-	_set_overlay(progress, "")
+	var stands: Vector2 = working.figure.position
+	work.bar_at = Vector2(stands.x - floorf(BAR_SIZE.x / 2.0), stands.y - BAR_RAISE)
+	work.name_at = Vector2(stands.x, work.bar_at.y - NAME_GAP)
+	work.put(progress, "")
 
 
 ## The opener swings at the gate once beside it, and the bar and the name show between them.
@@ -475,7 +396,7 @@ func _open_gate(delta: float, gate: Vector2) -> void:
 	var opener: CharacterSprite = _world.character(opener_id) if opener_id >= 0 else null
 	if opener == null or opener.is_dead():
 		_swing_in = 0.0
-		_set_overlay(-1.0, "")
+		work.put(-1.0, "")
 		return
 	var place: Vector2 = goal_for(opener_id, opener.position)
 	if opener.position.distance_to(place) <= ARRIVED:
@@ -486,11 +407,12 @@ func _open_gate(delta: float, gate: Vector2) -> void:
 			var ranged: bool = hero != null and hero.def().attack_range > Battle.MELEE_REACH
 			opener.play_attack(SWING_WINDUP, ranged)
 			worked.emit(opener_id)
-	var raise: float = maxf(BAR_RAISE, _world.side_props.worked_height() + OVER_GATE)
+	var gate_work: GateWork = _world.side_props.worked
+	var raise: float = maxf(BAR_RAISE, gate_work.height() + OVER_GATE)
 	var middle: float = floorf((gate.x + place.x) / 2.0)
-	_bar_at = Vector2(middle - floorf(BAR_SIZE.x / 2.0), gate.y - raise)
-	_name_at = Vector2(middle, _bar_at.y - NAME_GAP)
-	_set_overlay(_simulation.expedition.work.progress(), _world.side_props.worked_name())
+	work.bar_at = Vector2(middle - floorf(BAR_SIZE.x / 2.0), gate.y - raise)
+	work.name_at = Vector2(middle, work.bar_at.y - NAME_GAP)
+	work.put(_simulation.expedition.work.progress(), gate_work.name())
 
 
 ## Turns each hero waiting behind the opener toward the gate once it stands at its place. Called
@@ -505,7 +427,7 @@ func _face_the_gate() -> void:
 
 
 ## A stone being read lights one more rune for each quarter of the work.
-func _light_runes(working: Shown, progress: float) -> void:
+func _light_runes(working: QuestProp, progress: float) -> void:
 	if working.runes == null:
 		return
 	var lit: int = mini(floori(progress * RUNES.size()), RUNES.size())
@@ -541,7 +463,7 @@ func _advance_done(delta: float) -> void:
 	var gone: Array[Vector2i] = []
 	var stage: int = _world.shown_stage()
 	for key: Vector2i in _done:
-		var shown: Shown = _done[key]
+		var shown: QuestProp = _done[key]
 		if key.x != stage:
 			gone.append(key)
 			continue
@@ -552,9 +474,9 @@ func _advance_done(delta: float) -> void:
 			continue
 		var walked: float = shown.since - STAND_SECONDS
 		_show_part(shown, STEPS[floori(walked / STEP_SECONDS) % STEPS.size()])
-		shown.sprite.flip_h = shown.way < 0
-		shown.sprite.position.x += shown.way * World.WALK_SPEED * delta * maxi(_world.speed, 1)
-		var x: float = shown.sprite.position.x
+		shown.figure.flip_h = shown.way < 0
+		shown.figure.position.x += shown.way * World.WALK_SPEED * delta * maxi(_world.speed, 1)
+		var x: float = shown.figure.position.x
 		if x < shown.room.x or x > shown.room.y:
 			gone.append(key)
 	for key: Vector2i in gone:
@@ -573,7 +495,7 @@ func _on_sim_event(event: SimEvent) -> void:
 	var key: Vector2i = _done_key(quest)
 	if key.y < 0:
 		return
-	var shown: Shown = _props.get(key, null)
+	var shown: QuestProp = _props.get(key, null)
 	if shown != null:
 		_props.erase(key)
 		_waiting.erase(key)
@@ -582,6 +504,7 @@ func _on_sim_event(event: SimEvent) -> void:
 		_dropped.erase(key)
 	if _done.has(key):
 		_free(_done[key])
+	shown.sprite = null
 	if shown.runes != null:
 		shown.runes.visible = false
 	_show_part(shown, QuestLooks.DONE[quest])
@@ -599,11 +522,11 @@ func _on_sim_event(event: SimEvent) -> void:
 ## been cleared; Vector2i(0, -1) with none.
 func _done_key(quest: StringName) -> Vector2i:
 	var here: Vector2i = party_chamber()
-	for table: Dictionary[Vector2i, Shown] in [_props, _dropped]:
+	for table: Dictionary[Vector2i, QuestProp] in [_props, _dropped]:
 		if table.has(here) and table[here].looks.quest == quest:
 			return here
 	var expedition: Expedition = _simulation.expedition
-	for table: Dictionary[Vector2i, Shown] in [_props, _dropped]:
+	for table: Dictionary[Vector2i, QuestProp] in [_props, _dropped]:
 		for key: Vector2i in table:
 			if (
 				table[key].looks.quest == quest
@@ -615,12 +538,7 @@ func _done_key(quest: StringName) -> Vector2i:
 
 ## Where the gate the party is working at stands, or [constant Vector2.INF] with none.
 func _gate_worked() -> Vector2:
-	return _world.side_props.worked_spot() if _world.side_props != null else Vector2.INF
-
-
-func _shown_at(key: Vector2i) -> Shown:
-	var shown: Shown = _props.get(key, null)
-	return shown if shown != null else _done.get(key, null)
+	return _world.side_props.worked.spot() if _world.side_props != null else Vector2.INF
 
 
 func _add(key: Vector2i, quest: StringName) -> void:
@@ -628,10 +546,11 @@ func _add(key: Vector2i, quest: StringName) -> void:
 	if sheet == null:
 		return
 	var view: LabyrinthView = _world.labyrinth_view
-	var at: Vector2 = spot(key.x, key.y)
-	var shown := Shown.new()
+	var shown := QuestProp.new(_world, _spots, _glints)
+	shown.key = key
+	var stands: Vector2 = shown.spot()
 	shown.looks = QuestLooks.choose(
-		view.area, key.x, key.y, quest, at, floor_span(view, key.x, key.y)
+		view.area, key.x, key.y, quest, stands, floor_span(view, key.x, key.y)
 	)
 	shown.room = floor_span(view, key.x, key.y)
 	var made := Sprite2D.new()
@@ -639,10 +558,11 @@ func _add(key: Vector2i, quest: StringName) -> void:
 	made.centered = false
 	# The pivot pixel (the bottom centre) sits just above the floor line, as a character's feet do.
 	made.offset = -Vector2(sheet.pivot) - Vector2(0, 1)
-	made.position = at
+	made.position = stands
 	made.flip_h = shown.looks.mirrored
 	made.material = shown.looks.material()
 	shown.sprite = made
+	shown.figure = made
 	shown.top = sheet.pivot.y + 1.0
 	var waiting: StringName = QuestLooks.WAITING.get(quest, &"")
 	_show_part(shown, waiting)
@@ -656,19 +576,19 @@ func _add(key: Vector2i, quest: StringName) -> void:
 		runes.visible = false
 		made.add_child(runes)
 		shown.runes = runes
-	shown.dressing = _dress(shown.looks, at)
-	add_child(shown.dressing)
+	shown.dressed = _dress(shown.looks, stands)
+	add_child(shown.dressed)
 	add_child(made)
 	_props[key] = shown
 	_waiting[key] = made
 	_glints.set_tone(key, shown.looks.glint_tone())
 
 
-## The pieces of dressing [param looks] lays round a prop standing at [param at].
-func _dress(looks: QuestLooks, at: Vector2) -> Node2D:
+## The pieces of dressing [param looks] lays round a prop standing at [param stands].
+func _dress(looks: QuestLooks, stands: Vector2) -> Node2D:
 	var holder := Node2D.new()
 	holder.name = "Dressing"
-	holder.position = at
+	holder.position = stands
 	var sheet: PixelSheet = PixelSheet.load_sheet(QuestLooks.DRESSING_SHEET)
 	if sheet == null:
 		return holder
@@ -685,12 +605,12 @@ func _dress(looks: QuestLooks, at: Vector2) -> Node2D:
 
 
 ## Shows [param state]'s part of the prop's look.
-func _show_part(shown: Shown, state: StringName) -> void:
+func _show_part(shown: QuestProp, state: StringName) -> void:
 	if shown.part == state:
 		return
 	shown.part = state
 	var sheet: PixelSheet = sheet_of(shown.looks.quest)
-	shown.sprite.texture = sheet.part(shown.looks.part_name(state))
+	shown.figure.texture = sheet.part(shown.looks.part_name(state))
 
 
 ## Lets the glints forget the tone of the prop under [param key] once no prop stands there.
@@ -699,11 +619,11 @@ func _forget_if_gone(key: Vector2i) -> void:
 		_glints.forget(key)
 
 
-func _free(shown: Shown) -> void:
-	if is_instance_valid(shown.dressing):
-		shown.dressing.free()
-	if is_instance_valid(shown.sprite):
-		shown.sprite.free()
+func _free(shown: QuestProp) -> void:
+	if is_instance_valid(shown.dressed):
+		shown.dressed.free()
+	if is_instance_valid(shown.figure):
+		shown.figure.free()
 
 
 ## The left and right walls of [param room]'s floor as drawn, in world columns: the run of open
@@ -723,63 +643,3 @@ static func _open_floor(view: LabyrinthView, depth: int, room: LabyrinthChamber)
 	while right < rect.end.x and shape.is_open(Vector2i(right, row)):
 		right += 1
 	return Vector2i(left, right)
-
-
-func _set_overlay(fraction: float, words: String) -> void:
-	if fraction < 0.0 and _bar < 0.0:
-		return
-	_bar = fraction
-	if fraction < 0.0:
-		words = ""
-	if words != _name:
-		_name = words
-		_name_width = PixelText.width(words)
-	_overlay.queue_redraw()
-
-
-func _draw_overlay() -> void:
-	bar_drawn.clear()
-	if _bar < 0.0:
-		return
-	var ink: Color = UiColours.colour(BAR_OUTLINE)
-	var gold: Color = UiColours.colour(BAR_COLOUR)
-	bar_drawn.append_array([ink, UiColours.colour(BAR_TRACK), gold])
-	var box := Rect2(_bar_at, BAR_SIZE)
-	_overlay.draw_rect(box, ink)
-	var inside: Rect2 = box.grow(-1.0)
-	_overlay.draw_rect(inside, bar_drawn[1])
-	var filled: float = roundf(inside.size.x * clampf(_bar, 0.0, 1.0))
-	if filled > 0.0:
-		_overlay.draw_rect(Rect2(inside.position, Vector2(filled, inside.size.y)), gold)
-	if _name.is_empty():
-		return
-	var left := Vector2(_name_at.x - floorf(_name_width / 2.0), _name_at.y)
-	var shadow := Vector2(PixelText.SHADOW_OFFSET, PixelText.SHADOW_OFFSET)
-	for layer: int in 2:
-		var at: Vector2 = left + (shadow if layer == 0 else Vector2.ZERO)
-		var colour: Color = ink if layer == 0 else gold
-		_overlay.draw_string(
-			PixelText.font(), at, _name, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelText.SIZE, colour
-		)
-
-
-## One prop on show, waiting or done.
-class Shown:
-	extends RefCounted
-	var sprite: Sprite2D
-	## The dressing round it, and the runes lit over a stone.
-	var dressing: Node2D
-	var runes: Sprite2D
-	var looks: QuestLooks
-	## The state it shows (&"locked", &"open", ...).
-	var part: StringName = &""
-	## For a mended wanderer: seconds since it was mended, and the way it walks off (0: it
-	## does not).
-	var since: float = 0.0
-	var way: int = 0
-	## The left and right walls of the room's open floor, in world pixels.
-	var room: Vector2 = Vector2.ZERO
-	## The runes lit over a stone (0 to 4).
-	var runes_lit: int = 0
-	## Pixels from its feet to the top of its sheet.
-	var top: float = 0.0

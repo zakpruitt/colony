@@ -70,7 +70,7 @@ func update() -> void:
 	_working = quest != &"" and key.y >= 0
 	if not _working:
 		return
-	_prop = _world.quest_props.spot(key.x, key.y)
+	_prop = _world.quest_props.at(key.x, key.y).spot()
 	_workers.assign(QuestWork.workers(run))
 	var back: int = -PartyPlaces.world_facing(run)
 	for i: int in _workers.size():

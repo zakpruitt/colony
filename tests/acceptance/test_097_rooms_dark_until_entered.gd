@@ -312,16 +312,16 @@ func test_r4_glints_and_gates_show_in_the_dark() -> void:
 	assert_eq(lit, [0] as Array[int], "only the party's room is lit")
 	assert_false(_ambience.rooms.is_lit(quest_room), "the quest's room is dark")
 	var quests: QuestProps = _world.quest_props
-	assert_not_null(quests.prop(STAGE, quest_room), "the quest's prop stands in the dark")
-	assert_true(quests.is_glinting(STAGE, quest_room), "and glints")
-	var seen: Dictionary[StringName, bool] = _glints_seen(quests.glint_part.bind(STAGE, quest_room))
+	assert_not_null(quests.at(STAGE, quest_room).sprite, "the quest's prop stands in the dark")
+	assert_true(quests.at(STAGE, quest_room).is_glinting(), "and glints")
+	var seen: Dictionary[StringName, bool] = _glints_seen(quests.at(STAGE, quest_room).glint_part)
 	assert_true(seen.has(&"small") and seen.has(&"big"), "its glint swells: %s" % [seen.keys()])
 	var side: SideProps = _world.side_props
 	assert_false(_ambience.rooms.is_lit(AmbienceRooms.CACHE), "the cache room is dark")
-	assert_true(side.is_glinting(STAGE, 0), "a full cache glints in the dark")
-	seen = _glints_seen(side.glint_part.bind(STAGE, 0))
+	assert_true(side.cache_at(STAGE, 0).is_glinting(), "a full cache glints in the dark")
+	seen = _glints_seen(side.cache_at(STAGE, 0).glint_part)
 	assert_true(seen.has(&"small") and seen.has(&"big"), "its glint swells: %s" % [seen.keys()])
-	var gate: Sprite2D = side.gate(STAGE, 0)
+	var gate: Sprite2D = side.gate_at(STAGE, 0).sprite
 	assert_not_null(gate, "the gate is drawn")
 	if gate != null:
 		assert_true(gate.visible and gate.modulate.a == 1.0, "and shown whole")

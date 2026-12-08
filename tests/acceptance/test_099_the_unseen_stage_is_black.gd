@@ -331,13 +331,13 @@ func test_r3_glints_show_and_nothing_else() -> void:
 		return
 	var quests: QuestProps = _world.quest_props
 	var side: SideProps = _world.side_props
-	var prop: Sprite2D = quests.prop(STAGE, quest_room)
+	var prop: Sprite2D = quests.at(STAGE, quest_room).sprite
 	assert_not_null(prop, "the quest's prop stands in its room")
-	assert_true(quests.is_glinting(STAGE, quest_room), "and glints")
-	var seen: Dictionary[StringName, bool] = _glints_seen(quests.glint_part.bind(STAGE, quest_room))
+	assert_true(quests.at(STAGE, quest_room).is_glinting(), "and glints")
+	var seen: Dictionary[StringName, bool] = _glints_seen(quests.at(STAGE, quest_room).glint_part)
 	assert_true(seen.has(&"small") and seen.has(&"big"), "its glint swells: %s" % [seen.keys()])
-	assert_true(side.is_glinting(STAGE, gated), "a full cache glints")
-	seen = _glints_seen(side.glint_part.bind(STAGE, gated))
+	assert_true(side.cache_at(STAGE, gated).is_glinting(), "a full cache glints")
+	seen = _glints_seen(side.cache_at(STAGE, gated).glint_part)
 	assert_true(seen.has(&"small") and seen.has(&"big"), "its glint swells: %s" % [seen.keys()])
 	for glints: Node in _world.find_children("Glints", "PropGlints", true, false):
 		var drawn: PropGlints = glints as PropGlints
@@ -345,9 +345,9 @@ func test_r3_glints_show_and_nothing_else() -> void:
 		assert_false(drawn.z_as_relative, "whatever it is a child of")
 	# Nothing else shows there.
 	assert_eq(_ambience.brightness_at(prop.position - Vector2(0, 6)), 0.0, "the prop is black")
-	var cache: Vector2 = side.cache_spot(STAGE, gated) - Vector2(0, 6)
+	var cache: Vector2 = side.cache_at(STAGE, gated).spot() - Vector2(0, 6)
 	assert_eq(_ambience.brightness_at(cache), 0.0, "the cache is black")
-	var gate: Sprite2D = side.gate(STAGE, gated)
+	var gate: Sprite2D = side.gate_at(STAGE, gated).sprite
 	assert_eq(SideProps.part_of(gate), &"closed", "the gate is closed")
 	var gate_at: Vector2 = SideProps._rect_of(gate).get_center()
 	assert_eq(_ambience.brightness_at(gate_at), 0.0, "a closed gate in an unseen place is black")
@@ -605,7 +605,7 @@ func test_r6_no_tip_for_an_unseen_gate() -> void:
 	_watch_rooms(_arrived(gated.x, STAGE, STAGE + 1))
 	var side: SideProps = _world.side_props
 	side.follows_mouse = false
-	var gate: Sprite2D = side.gate(STAGE, gated.y)
+	var gate: Sprite2D = side.gate_at(STAGE, gated.y).sprite
 	assert_eq(SideProps.part_of(gate), &"closed", "the gate is closed")
 	var at: Vector2 = SideProps._rect_of(gate).get_center()
 	assert_true(_ambience.hides(at), "the gate stands in the black")
@@ -623,7 +623,7 @@ func test_r6_no_tip_for_an_unseen_gate() -> void:
 	_watch_rooms(sim)
 	side = _world.side_props
 	side.follows_mouse = false
-	gate = side.gate(STAGE, gated.y)
+	gate = side.gate_at(STAGE, gated.y).sprite
 	assert_eq(SideProps.part_of(gate), &"closed", "the gate is closed")
 	assert_false(_ambience.hides(at), "the gate stands in a seen place")
 	side.point_at(at)

@@ -420,7 +420,7 @@ func test_r6_a_sealed_gate_is_quiet() -> void:
 
 		# The closed gate's tip still says what would open it.
 		var props: SideProps = _world.side_props
-		var gate: Sprite2D = props.gate(1, index)
+		var gate: Sprite2D = props.gate_at(1, index).sprite
 		var rect := Rect2(gate.position + gate.offset, gate.texture.get_size())
 		props.point_at(rect.get_center())
 		assert_true(props.tip.visible, "%s: the gate has its tip" % what)

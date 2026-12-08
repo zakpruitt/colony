@@ -139,7 +139,7 @@ func test_r1_the_prop_stands_on_the_far_side() -> void:
 	var sim: Simulation = _before(CHEST)
 	_show(sim)
 	_play_frame(false)
-	var prop: Sprite2D = _world.quest_props.prop(_at.x, _at.y)
+	var prop: Sprite2D = _world.quest_props.at(_at.x, _at.y).sprite
 	assert_not_null(prop, "the chest's prop")
 	if prop != null:
 		var spot: Vector2 = QuestProps.spot_in(_world.labyrinth_view, _at.x, _at.y)
@@ -175,7 +175,7 @@ func test_r2_every_worker_works_at_the_prop() -> void:
 	assert_true(_play_until(SimEvent.Kind.QUEST_STARTED, 60), "the clerics find the wanderer")
 	assert_eq(_world.quest_stage.workers(), [CLERIC, SECOND_CLERIC] as Array[int], "both work")
 	assert_true(_until_at_spots(), "both reach their spots")
-	var prop: float = _world.quest_props.spot(_at.x, _at.y).x
+	var prop: float = _world.quest_props.at(_at.x, _at.y).spot().x
 	var back: int = -PartyPlaces.world_facing(sim.expedition)
 	var lead: CharacterSprite = _world.character(CLERIC)
 	var second: CharacterSprite = _world.character(SECOND_CLERIC)
@@ -233,7 +233,7 @@ func test_r3_everyone_else_sits() -> void:
 	assert_true(_until_at_spots(), "at their spots")
 	for i: int in 30:
 		_play_frame()
-	var prop: float = _world.quest_props.spot(_at.x, _at.y).x
+	var prop: float = _world.quest_props.at(_at.x, _at.y).spot().x
 	for id: int in [KNIGHT, ROGUE]:
 		var sprite: CharacterSprite = _world.character(id)
 		assert_true(sprite.sitting, "hero %d sits" % id)
@@ -285,14 +285,14 @@ func test_r4_the_props_have_states() -> void:
 		if not _working():
 			break
 		var lit: int = floori(sim.expedition.work.progress() * 4.0)
-		var overlay: StringName = props.overlay_of(_at.x, _at.y)
+		var overlay: StringName = props.at(_at.x, _at.y).overlay()
 		assert_eq(overlay, &"" if lit == 0 else StringName("rune_%d" % lit), "runes at quarters")
-		assert_eq(props.part_of(_at.x, _at.y), &"dim", "the stone is dim under them")
+		assert_eq(props.at(_at.x, _at.y).part, &"dim", "the stone is dim under them")
 		seen[lit] = true
 	assert_eq(seen.keys(), [0, 1, 2, 3], "0 to 3 runes while read")
 	_play_frame(false)
-	assert_eq(props.part_of(_at.x, _at.y), &"lit", "then all of them: lit")
-	assert_eq(props.overlay_of(_at.x, _at.y), &"", "no overlay over the lit stone")
+	assert_eq(props.at(_at.x, _at.y).part, &"lit", "then all of them: lit")
+	assert_eq(props.at(_at.x, _at.y).overlay(), &"", "no overlay over the lit stone")
 
 
 # --- R5 ------------------------------------------------------------------------
@@ -304,18 +304,18 @@ func test_r5_a_done_prop_stays_and_the_wanderer_leaves() -> void:
 		return
 	_show(sim)
 	var props: QuestProps = _world.quest_props
-	assert_eq(props.part_of(_at.x, _at.y), &"locked", "locked while it waits")
+	assert_eq(props.at(_at.x, _at.y).part, &"locked", "locked while it waits")
 	assert_true(_play_until(SimEvent.Kind.QUEST_STARTED, 60), "the rogue picks the lock")
-	assert_eq(props.part_of(_at.x, _at.y), &"locked", "and while it is worked")
+	assert_eq(props.at(_at.x, _at.y).part, &"locked", "and while it is worked")
 	assert_true(_play_until(SimEvent.Kind.QUEST_DONE), "open")
 	_play_frame()
-	assert_eq(props.part_of(_at.x, _at.y), &"open", "the lid is up")
-	assert_true(props.is_done(_at.x, _at.y), "a done prop")
-	assert_null(props.prop(_at.x, _at.y), "no longer a waiting one")
+	assert_eq(props.at(_at.x, _at.y).part, &"open", "the lid is up")
+	assert_true(props.at(_at.x, _at.y).is_done(), "a done prop")
+	assert_null(props.at(_at.x, _at.y).sprite, "no longer a waiting one")
 	for i: int in 600:
 		_play_frame()
 	assert_eq(sim.expedition.depth, _at.x, "the party is on the same stage")
-	assert_eq(props.part_of(_at.x, _at.y), &"open", "still open 10 s later")
+	assert_eq(props.at(_at.x, _at.y).part, &"open", "still open 10 s later")
 	# Off to another stage: it goes.
 	var e: Expedition = sim.expedition
 	var next: int = _at.x + 1
@@ -325,8 +325,8 @@ func test_r5_a_done_prop_stays_and_the_wanderer_leaves() -> void:
 			break
 		_play_frame()
 	assert_eq(_world.shown_stage(), next, "the world shows the next stage")
-	assert_eq(props.part_of(_at.x, _at.y), &"", "the open chest is gone")
-	assert_false(props.is_done(_at.x, _at.y), "no longer done")
+	assert_eq(props.at(_at.x, _at.y).part, &"", "the open chest is gone")
+	assert_false(props.at(_at.x, _at.y).is_done(), "no longer done")
 
 	# The wanderer stands, then walks off the way the party came, and goes.
 	sim = _before(WANDERER, true)
@@ -336,9 +336,9 @@ func test_r5_a_done_prop_stays_and_the_wanderer_leaves() -> void:
 	var way: int = -PartyPlaces.world_facing(sim.expedition)
 	_play_frame()
 	var key := Vector2i(_at.x, _at.y)
-	assert_eq(props.part_of(key.x, key.y), &"stand", "it stands")
-	assert_true(props.is_done(key.x, key.y), "done while it is there")
-	var body: Sprite2D = props._done[key].sprite
+	assert_eq(props.at(key.x, key.y).part, &"stand", "it stands")
+	assert_true(props.at(key.x, key.y).is_done(), "done while it is there")
+	var body: Sprite2D = props._done[key].figure
 	var from: float = body.position.x
 	var parts: Dictionary[StringName, bool] = {}
 	for i: int in 30:
@@ -347,16 +347,16 @@ func test_r5_a_done_prop_stays_and_the_wanderer_leaves() -> void:
 	var room: LabyrinthChamber = sim.labyrinth.level(key.x).chambers[key.y]
 	var last: float = from
 	for i: int in 900:
-		if not props.is_done(key.x, key.y):
+		if not props.at(key.x, key.y).is_done():
 			break
-		parts[props.part_of(key.x, key.y)] = true
+		parts[props.at(key.x, key.y).part] = true
 		last = body.position.x
 		_play_frame()
-		if props.is_done(key.x, key.y):
+		if props.at(key.x, key.y).is_done():
 			assert_true((body.position.x - last) * way >= 0.0, "it walks one way only")
 	assert_true(parts.has(&"walk_0") and parts.has(&"walk_1"), "its steps: %s" % [parts.keys()])
 	assert_gt((last - from) * way, 0.0, "back the way the party came")
-	assert_false(props.is_done(key.x, key.y), "gone once out of its room")
+	assert_false(props.at(key.x, key.y).is_done(), "gone once out of its room")
 	var edge: float = (room.rect.position.x if way < 0 else room.rect.end.x) * TILE
 	assert_lt(absf(last - edge), 4.0, "at its room's edge")
 
@@ -379,11 +379,11 @@ func test_r6_late_events_snap() -> void:
 		_play_frame(false)
 		var props: QuestProps = _world.quest_props
 		if quest == CHEST:
-			assert_eq(props.part_of(_at.x, _at.y), &"open", "the chest is open at once")
-			assert_true(props.is_done(_at.x, _at.y), "and done")
+			assert_eq(props.at(_at.x, _at.y).part, &"open", "the chest is open at once")
+			assert_true(props.at(_at.x, _at.y).is_done(), "and done")
 		else:
-			assert_eq(props.part_of(_at.x, _at.y), &"", "no wanderer at all")
-			assert_false(props.is_done(_at.x, _at.y), "none walking off")
+			assert_eq(props.at(_at.x, _at.y).part, &"", "no wanderer at all")
+			assert_false(props.at(_at.x, _at.y).is_done(), "none walking off")
 			assert_eq(props.find_children(String(WANDERER), "Sprite2D", false, false).size(), 0)
 	# A wanderer already walking off when a catch-up comes is gone with it.
 	var again: Simulation = _before(WANDERER, true)
@@ -394,11 +394,11 @@ func test_r6_late_events_snap() -> void:
 	for i: int in 30:
 		_play_frame()
 	var shown: QuestProps = _world.quest_props
-	assert_true(shown.is_done(_at.x, _at.y), "(walking off)")
+	assert_true(shown.at(_at.x, _at.y).is_done(), "(walking off)")
 	for i: int in World.STALL_TICKS + 2:
 		again.step()
 	_play_frame(false)
-	assert_false(shown.is_done(_at.x, _at.y), "the walking wanderer is gone after a catch-up")
+	assert_false(shown.at(_at.x, _at.y).is_done(), "the walking wanderer is gone after a catch-up")
 
 
 # --- R7 ------------------------------------------------------------------------
@@ -414,12 +414,12 @@ func test_r7_the_bar_over_the_prop() -> void:
 		for i: int in 10:
 			_play_frame()
 		var props: QuestProps = _world.quest_props
-		var prop: Vector2 = props.spot(_at.x, _at.y)
-		var middle: float = props._bar_at.x + QuestProps.BAR_SIZE.x / 2.0
+		var prop: Vector2 = props.at(_at.x, _at.y).spot()
+		var middle: float = props.work.bar_at.x + QuestProps.BAR_SIZE.x / 2.0
 		assert_almost_eq(middle, prop.x, 1.0, "the bar's middle over the prop")
-		assert_eq(props._bar_at.y, prop.y - QuestProps.BAR_RAISE, "BAR_RAISE above the floor")
+		assert_eq(props.work.bar_at.y, prop.y - QuestProps.BAR_RAISE, "BAR_RAISE above the floor")
 		# Spec 107: the microskill's name moves into the story; the bar stays.
-		assert_eq(props.worker_label(), "", "no name over the bar")
+		assert_eq(props.work.worker_label(), "", "no name over the bar")
 
 
 # --- R8 ------------------------------------------------------------------------
@@ -508,11 +508,11 @@ func test_r9_each_room_looks_its_own() -> void:
 		_show(sim)
 		_play_frame(false)
 		var props: QuestProps = _world.quest_props
-		var looks: QuestLooks = props.looks_of(_at.x, _at.y)
+		var looks: QuestLooks = props.at(_at.x, _at.y).looks
 		var pieces: Array = []
-		for piece: Sprite2D in props.dressing_of(_at.x, _at.y):
+		for piece: Sprite2D in props.at(_at.x, _at.y).dressing():
 			pieces.append([piece.name, piece.global_position])
-		var prop: Sprite2D = props.prop(_at.x, _at.y)
+		var prop: Sprite2D = props.at(_at.x, _at.y).sprite
 		shown.append([looks.look, looks.mirrored, prop.flip_h, pieces])
 		assert_eq(pieces.size(), looks.dressing.size(), "each piece of dressing is shown")
 		assert_eq(prop.material, looks.material(), "in its area's light")

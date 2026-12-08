@@ -478,7 +478,7 @@ func _glint_parts(at: Vector2i, seconds: float) -> Dictionary[StringName, bool]:
 	var seen: Dictionary[StringName, bool] = {}
 	for i: int in roundi(seconds / FRAME):
 		_world.sync(FRAME)
-		seen[_world.quest_props.glint_part(at.x, at.y)] = true
+		seen[_world.quest_props.at(at.x, at.y).glint_part()] = true
 	return seen
 
 
@@ -487,14 +487,14 @@ func test_r4_side_quests_in_the_dark() -> void:
 	# (a level-1 rogue can be level 2, a Lockpicker, by the time it reaches a chest).
 	var at: Vector2i = _quest_far_away(1, &"rune_stone")
 	var props: QuestProps = _world.quest_props
-	var stone: Sprite2D = props.prop(at.x, at.y)
+	var stone: Sprite2D = props.at(at.x, at.y).sprite
 	assert_not_null(stone, "the rune stone's prop is shown")
 	assert_gt(
 		stone.position.distance_to(_world.ambience.party_light_position),
 		3.0 * Ambience.PARTY_RADIUS,
 		"far out of the party's light"
 	)
-	assert_true(props.is_glinting(at.x, at.y), "it glints in the dark")
+	assert_true(props.at(at.x, at.y).is_glinting(), "it glints in the dark")
 	var seen: Dictionary[StringName, bool] = _glint_parts(at, QuestProps.GLINT_PERIOD * 1.5)
 	assert_true(seen.has(&"small") and seen.has(&"big"), "the glint swells and shrinks")
 	assert_true(seen.has(&""), "and fades between pulses: it pulses")
@@ -513,25 +513,25 @@ func test_r4_side_quests_in_the_dark() -> void:
 		)
 		if near:
 			lit = true
-			assert_false(props.is_glinting(at.x, at.y), "in the party's light: no glint")
-			assert_eq(props.glint_part(at.x, at.y), &"", "none drawn")
+			assert_false(props.at(at.x, at.y).is_glinting(), "in the party's light: no glint")
+			assert_eq(props.at(at.x, at.y).glint_part(), &"", "none drawn")
 		missed = missed or _has(events, SimEvent.Kind.QUEST_MISSED)
-		if missed and lit and props.is_glinting(at.x, at.y):
+		if missed and lit and props.at(at.x, at.y).is_glinting():
 			break
 	assert_true(lit, "the party came into the stone's chamber")
 	assert_true(missed, "and passed the stone it could not read")
-	assert_eq(props.prop(at.x, at.y), stone, "the stone is still there")
-	assert_true(props.is_glinting(at.x, at.y), "out of the light again, it glints again")
+	assert_eq(props.at(at.x, at.y).sprite, stone, "the stone is still there")
+	assert_true(props.at(at.x, at.y).is_glinting(), "out of the light again, it glints again")
 
 
 func test_r4_a_done_quest_loses_its_glint() -> void:
 	var at: Vector2i = _quest_far_away(6, &"locked_chest")
 	var props: QuestProps = _world.quest_props
-	assert_true(props.is_glinting(at.x, at.y), "the chest glints from afar")
+	assert_true(props.at(at.x, at.y).is_glinting(), "the chest glints from afar")
 	assert_true(_play_until(SimEvent.Kind.QUEST_DONE), "the rogue opens it")
 	_play_frame()
-	assert_null(props.prop(at.x, at.y), "the chest is gone")
-	assert_false(props.is_glinting(at.x, at.y), "and its glint with it")
+	assert_null(props.at(at.x, at.y).sprite, "the chest is gone")
+	assert_false(props.at(at.x, at.y).is_glinting(), "and its glint with it")
 	var seen: Dictionary[StringName, bool] = _glint_parts(at, QuestProps.GLINT_PERIOD)
 	assert_eq(seen.keys(), [&""] as Array[StringName], "nothing glints there")
 

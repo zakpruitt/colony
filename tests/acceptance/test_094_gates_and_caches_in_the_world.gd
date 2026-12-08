@@ -120,7 +120,7 @@ func test_r1_each_gate_stands_closed_then_open() -> void:
 		for index: int in level.side_paths.size():
 			var path: SidePath = level.side_paths[index]
 			var what: String = "stage %d path %d (%s)" % [stage, index, path.gate]
-			var gate: Sprite2D = _world.side_props.gate(stage, index)
+			var gate: Sprite2D = _world.side_props.gate_at(stage, index).sprite
 			assert_not_null(gate, "%s: its gate is drawn" % what)
 			if gate == null:
 				continue
@@ -136,14 +136,18 @@ func test_r1_each_gate_stands_closed_then_open() -> void:
 		var path: SidePath = _before(found.x, found.y, found.z)
 		_watch_gates()
 		var props: SideProps = _world.side_props
-		var gate: Sprite2D = props.gate(found.y, found.z)
+		var gate: Sprite2D = props.gate_at(found.y, found.z).sprite
 		assert_true(_shows(gate, kind, &"closed"), "%s: closed while its cache is full" % kind)
-		assert_eq(props.has_draught(found.y, found.z), kind == &"hidden_crack", "%s: motes" % kind)
+		assert_eq(
+			props.gate_at(found.y, found.z).has_draught(),
+			kind == &"hidden_crack",
+			"%s: motes" % kind
+		)
 		assert_true(_play_until(SimEvent.Kind.GATE_STARTED, 300), "%s: the work starts" % kind)
 		assert_true(_shows(gate, kind, &"closed"), "%s: closed while it is worked" % kind)
 		assert_true(_play_until(SimEvent.Kind.GATE_OPENED, 300), "%s: it is opened" % kind)
 		assert_true(_shows(gate, kind, &"open"), "%s: the open part from GATE_OPENED" % kind)
-		assert_false(props.has_draught(found.y, found.z), "%s: no motes once open" % kind)
+		assert_false(props.gate_at(found.y, found.z).has_draught(), "%s: no motes once open" % kind)
 		assert_true(_play_until(SimEvent.Kind.CACHE_OPENED, 600), "%s: the cache opens" % kind)
 		for i: int in 2400:
 			_play_frame()
@@ -154,7 +158,7 @@ func test_r1_each_gate_stands_closed_then_open() -> void:
 		var run: Expedition = _sim.expedition
 		_unseen_until(func() -> bool: return SidePathRules.is_full(run, found.y, found.z), 7000)
 		_world.sync(STEP)
-		gate = props.gate(found.y, found.z)
+		gate = props.gate_at(found.y, found.z).sprite
 		assert_true(_shows(gate, kind, &"closed"), "%s: closed again after the refill" % kind)
 		assert_eq(gate.position, _feet_of(path.course.point_at(path.gate_at)), "%s: there" % kind)
 		_world.free()
@@ -171,16 +175,16 @@ func test_r1_a_gate_with_no_sheet_draws_nothing() -> void:
 	props.sheets = "res://assets/sprites/no_such_folder/"
 	props.clear()
 	props.scan([2] as Array[int])
-	var gate: Sprite2D = props.gate(2, found.y)
+	var gate: Sprite2D = props.gate_at(2, found.y).sprite
 	assert_not_null(gate, "the gate has its place")
 	assert_null(gate.texture, "and nothing drawn there")
-	assert_null(props.cache(2, found.y).texture, "nor for the cache")
+	assert_null(props.cache_at(2, found.y).sprite.texture, "nor for the cache")
 	props.point_at(gate.position + Vector2(0, -6))
 	assert_false(props.tip.visible, "nothing to rest the mouse on")
 	assert_true(_play_until(SimEvent.Kind.GATE_STARTED, 300), "the work starts")
 	for i: int in 30:
 		_play_frame()
-	assert_gt(_world.quest_props.bar_fraction(), 0.0, "under its bar")
+	assert_gt(_world.quest_props.work.bar_fraction(), 0.0, "under its bar")
 	assert_true(_play_until(SimEvent.Kind.GATE_OPENED, 300), "it is opened")
 	assert_true(_play_until(SimEvent.Kind.CACHE_OPENED, 600), "and the cache pays")
 	assert_gt(_fx.coins().size(), 0, "its coins fly")
@@ -228,7 +232,8 @@ func test_r2_the_opener_works_at_the_gate() -> void:
 			var side: float = signf(from - gate.x)
 			assert_ne(side, 0.0, "%s: the party came from one side" % what)
 			var clear: float = (
-				_world.side_props.gate(2, found.y).texture.get_width() / 2.0 + QuestProps.GATE_CLEAR
+				_world.side_props.gate_at(2, found.y).sprite.texture.get_width() / 2.0
+				+ QuestProps.GATE_CLEAR
 			)
 			assert_almost_eq(
 				worker.position.x,
@@ -239,14 +244,20 @@ func test_r2_the_opener_works_at_the_gate() -> void:
 			assert_almost_eq(worker.position.y, gate.y, 0.6, "%s: on the gate's floor" % what)
 			var props: QuestProps = _world.quest_props
 			assert_gt(run.work.progress(), 0.0, "%s: the work is under way" % what)
-			assert_eq(props.bar_fraction(), run.work.progress(), "%s: the bar is the work" % what)
-			var skill: MicroskillDef = Content.microskill(GATES[path.gate])
-			assert_eq(props.worker_label(), skill.display_name, "%s: the microskill's name" % what)
-			var shown: Sprite2D = _world.side_props.gate(2, found.y)
-			assert_lte(
-				props._bar_at.y, gate.y - shown.texture.get_height(), "%s: the bar over it" % what
+			assert_eq(
+				props.work.bar_fraction(), run.work.progress(), "%s: the bar is the work" % what
 			)
-			assert_lt(props._name_at.y, props._bar_at.y, "%s: the name over the bar" % what)
+			var skill: MicroskillDef = Content.microskill(GATES[path.gate])
+			assert_eq(
+				props.work.worker_label(), skill.display_name, "%s: the microskill's name" % what
+			)
+			var shown: Sprite2D = _world.side_props.gate_at(2, found.y).sprite
+			assert_lte(
+				props.work.bar_at.y,
+				gate.y - shown.texture.get_height(),
+				"%s: the bar over it" % what
+			)
+			assert_lt(props.work.name_at.y, props.work.bar_at.y, "%s: the name over the bar" % what)
 			# The slow repeat a quest uses: a swing every SWING_SECONDS.
 			var swings: Array[int] = []
 			props.worked.connect(func(id: int) -> void: swings.append(id))
@@ -255,8 +266,8 @@ func test_r2_the_opener_works_at_the_gate() -> void:
 			assert_eq(swings, [worker_id] as Array[int], "%s: one swing a repeat" % what)
 			assert_true(_play_until(SimEvent.Kind.GATE_OPENED, 300), "%s: it opens" % what)
 			_play_frame()
-			assert_eq(props.bar_fraction(), -1.0, "%s: the bar goes with the work" % what)
-			assert_eq(props.worker_label(), "", "%s: and the name" % what)
+			assert_eq(props.work.bar_fraction(), -1.0, "%s: the bar goes with the work" % what)
+			assert_eq(props.work.worker_label(), "", "%s: and the name" % what)
 			_world.free()
 			_fx.free()
 			_sound.free()
@@ -284,7 +295,7 @@ func _glints_seen(index: int, seconds: float) -> Dictionary[StringName, bool]:
 	var seen: Dictionary[StringName, bool] = {}
 	for i: int in roundi(seconds * 60.0):
 		_play_frame(false)
-		seen[_world.side_props.glint_part(2, index)] = true
+		seen[_world.side_props.cache_at(2, index).glint_part()] = true
 	return seen
 
 
@@ -295,11 +306,11 @@ func test_r3_a_cache_glints_until_it_is_opened() -> void:
 	var path: SidePath = _before(found.x, 2, found.y)
 	_watch_gates()
 	var props: SideProps = _world.side_props
-	var cache: Sprite2D = props.cache(2, found.y)
+	var cache: Sprite2D = props.cache_at(2, found.y).sprite
 	assert_not_null(cache, "the cache is drawn")
 	assert_eq(cache.position, _cache_feet(path), "at the middle of its room's floor")
 	assert_true(_shows(cache, &"cache", &"closed"), "full: the closed strongbox")
-	assert_true(props.is_glinting(2, found.y), "full and out of the light: it glints")
+	assert_true(props.cache_at(2, found.y).is_glinting(), "full and out of the light: it glints")
 	var seen: Dictionary[StringName, bool] = _glints_seen(found.y, QuestProps.GLINT_PERIOD * 1.5)
 	assert_true(seen.has(&"small") and seen.has(&"big"), "the glint a quest's prop has")
 	assert_true(seen.has(&""), "pulsing")
@@ -307,8 +318,8 @@ func test_r3_a_cache_glints_until_it_is_opened() -> void:
 	for i: int in roundi(QuestProps.GLINT_PERIOD * 60.0):
 		_world.ambience.party_light_position = cache.position + Vector2(30, -12)
 		props.animate(STEP)
-		assert_false(props.is_glinting(2, found.y), "in the light: no glint")
-		assert_eq(props.glint_part(2, found.y), &"", "none drawn")
+		assert_false(props.cache_at(2, found.y).is_glinting(), "in the light: no glint")
+		assert_eq(props.cache_at(2, found.y).glint_part(), &"", "none drawn")
 	assert_true(_play_until(SimEvent.Kind.CACHE_OPENED, 600), "the party opens it")
 	assert_true(_shows(cache, &"cache", &"open"), "opened: it stands open")
 	for i: int in 900:
@@ -322,20 +333,20 @@ func test_r3_a_cache_glints_until_it_is_opened() -> void:
 		Ambience.PARTY_RADIUS,
 		"the party has left it in the dark"
 	)
-	assert_false(props.is_glinting(2, found.y), "empty: no glint in the dark either")
+	assert_false(props.cache_at(2, found.y).is_glinting(), "empty: no glint in the dark either")
 	seen = _glints_seen(found.y, QuestProps.GLINT_PERIOD * 1.5)
 	assert_eq(seen.keys(), [&""] as Array, "none drawn while it is empty")
 	assert_true(_shows(cache, &"cache", &"open"), "still open")
 	var run: Expedition = _sim.expedition
 	_unseen_until(func() -> bool: return SidePathRules.is_full(run, 2, found.y), 7000)
 	_world.sync(STEP)
-	cache = props.cache(2, found.y)
+	cache = props.cache_at(2, found.y).sprite
 	assert_true(_shows(cache, &"cache", &"closed"), "refilled: closed again")
 	var dark: bool = (
 		cache.position.distance_to(_world.ambience.party_light_position)
 		> Ambience.PARTY_RADIUS + 24.0
 	)
-	assert_eq(props.is_glinting(2, found.y), dark, "and glinting again out of the light")
+	assert_eq(props.cache_at(2, found.y).is_glinting(), dark, "and glinting again out of the light")
 
 
 # --- R4 ------------------------------------------------------------------------
@@ -356,7 +367,9 @@ func test_r4_a_cache_bursts_and_pays_from_where_it_stands() -> void:
 		if opened:
 			break
 	assert_true(opened, "the cache opens")
-	assert_eq(_shows(_world.side_props.cache(2, found.y), &"cache", &"open"), true, "it opens")
+	assert_eq(
+		_shows(_world.side_props.cache_at(2, found.y).sprite, &"cache", &"open"), true, "it opens"
+	)
 	var sparks: Array[Node2D] = _world.fx.nodes(&"quest")
 	assert_gt(sparks.size(), 8, "a burst of sparks")
 	assert_lte(_world.fx.count(&"quest"), FxPool.QUEST, "under the quest budget")
@@ -403,7 +416,7 @@ func test_r5_a_sealed_gate_says_what_it_wants() -> void:
 		var path: SidePath = _before(found.x, found.y, found.z, 1, false)
 		_watch_gates()
 		var props: SideProps = _world.side_props
-		var gate: Sprite2D = props.gate(found.y, found.z)
+		var gate: Sprite2D = props.gate_at(found.y, found.z).sprite
 		var rect := Rect2(gate.position + gate.offset, gate.texture.get_size())
 		assert_true(_play_until(SimEvent.Kind.GATE_SEALED, 300), "%s: nobody can" % kind)
 		var lines: Array[FxText] = []
@@ -599,10 +612,10 @@ func test_r7_nothing_plays_for_old_events() -> void:
 	assert_true(_has(_events, SimEvent.Kind.CACHE_OPENED), "the world heard of the cache late")
 	_nothing_plays("after a stall")
 	var gate_id: StringName = _sim.labyrinth.level(2).side_paths[found.y].gate
-	assert_true(_shows(props.gate(2, found.y), gate_id, &"open"), "the gate open")
-	assert_true(_shows(props.cache(2, found.y), &"cache", &"open"), "the cache empty")
-	assert_false(props.is_glinting(2, found.y), "and dark")
-	assert_eq(_world.quest_props.bar_fraction(), -1.0, "no bar")
+	assert_true(_shows(props.gate_at(2, found.y).sprite, gate_id, &"open"), "the gate open")
+	assert_true(_shows(props.cache_at(2, found.y).sprite, &"cache", &"open"), "the cache empty")
+	assert_false(props.cache_at(2, found.y).is_glinting(), "and dark")
+	assert_eq(_world.quest_props.work.bar_fraction(), -1.0, "no bar")
 	_world.free()
 	_fx.free()
 	_sound.free()
@@ -620,7 +633,9 @@ func test_r7_nothing_plays_for_old_events() -> void:
 	assert_true(_has(_events, SimEvent.Kind.GATE_SEALED), "the world heard of the sealed gate late")
 	_nothing_plays("after a stall at a sealed gate")
 	props = _world.side_props
-	assert_true(_shows(props.gate(sealed.y, sealed.z), &"rune_seal", &"closed"), "still closed")
+	assert_true(
+		_shows(props.gate_at(sealed.y, sealed.z).sprite, &"rune_seal", &"closed"), "still closed"
+	)
 	_world.free()
 	_fx.free()
 	_sound.free()
@@ -634,8 +649,12 @@ func test_r7_nothing_plays_for_old_events() -> void:
 	props = _world.side_props
 	_play_frame(false)
 	_nothing_plays("after time away")
-	assert_true(_shows(props.gate(2, found.y), path.gate, &"open"), "the gate stands open")
-	assert_true(_shows(props.cache(2, found.y), &"cache", &"closed"), "its cache still full")
+	assert_true(
+		_shows(props.gate_at(2, found.y).sprite, path.gate, &"open"), "the gate stands open"
+	)
+	assert_true(
+		_shows(props.cache_at(2, found.y).sprite, &"cache", &"closed"), "its cache still full"
+	)
 
 	# Seen as it happens, then a few quiet seconds: nothing stays on the effects layer.
 	assert_true(_play_until(SimEvent.Kind.CACHE_OPENED, 600), "the cache opens")
@@ -650,18 +669,22 @@ func test_r7_nothing_plays_for_old_events() -> void:
 	Arrival.from_save(run, _sim.tick, 3, 3, 3, false)
 	for i: int in 3:
 		_play_frame()
-	assert_null(props.gate(2, found.y), "the stage left has no gate drawn")
-	assert_null(props.cache(2, found.y), "nor cache")
+	assert_null(props.gate_at(2, found.y).sprite, "the stage left has no gate drawn")
+	assert_null(props.cache_at(2, found.y).sprite, "nor cache")
 	var paths: Array[SidePath] = _sim.labyrinth.level(3).side_paths
 	for index: int in paths.size():
-		assert_true(_shows(props.gate(3, index), paths[index].gate, &"closed"), "the new stage's")
-		assert_true(_shows(props.cache(3, index), &"cache", &"closed"), "and its caches, full")
+		assert_true(
+			_shows(props.gate_at(3, index).sprite, paths[index].gate, &"closed"), "the new stage's"
+		)
+		assert_true(
+			_shows(props.cache_at(3, index).sprite, &"cache", &"closed"), "and its caches, full"
+		)
 	# Another area: the same.
 	props.clear()
-	assert_null(props.gate(3, 0), "cleared for another area")
+	assert_null(props.gate_at(3, 0).sprite, "cleared for another area")
 	_play_frame(false)
 	_world.sync(World.SCAN_SECONDS + STEP)
-	assert_not_null(props.gate(3, 0), "and rebuilt by the next scan")
+	assert_not_null(props.gate_at(3, 0).sprite, "and rebuilt by the next scan")
 
 
 ## True once [member _sim]'s party has walked past where side path [param at] (seed, stage,
@@ -705,5 +728,9 @@ func test_r7_a_stall_that_ends_on_another_stage() -> void:
 	var paths: Array[SidePath] = _sim.labyrinth.level(to).side_paths
 	_world.sync(World.SCAN_SECONDS + STEP)
 	for index: int in paths.size():
-		assert_true(_shows(props.gate(to, index), paths[index].gate, &"closed"), "its own gates")
-		assert_true(_shows(props.cache(to, index), &"cache", &"closed"), "and caches, full")
+		assert_true(
+			_shows(props.gate_at(to, index).sprite, paths[index].gate, &"closed"), "its own gates"
+		)
+		assert_true(
+			_shows(props.cache_at(to, index).sprite, &"cache", &"closed"), "and caches, full"
+		)

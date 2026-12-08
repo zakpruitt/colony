@@ -223,9 +223,9 @@ func test_r4_quests() -> void:
 	assert_gt(rewards.size(), 1, "and one in something else")
 
 	# The working bar, as it is painted.
-	_world.quest_props._set_overlay(0.5, "A gate")
+	_world.quest_props.work.put(0.5, "A gate")
 	await _frames()
-	var painted: PackedColorArray = _world.quest_props.bar_drawn
+	var painted: PackedColorArray = _world.quest_props.work.bar_drawn
 	assert_eq(painted.size(), 3, "the working bar is painted")
 	if painted.size() == 3:
 		assert_eq(painted[0], _ui_colour(UiColours.FILL), "with a fill outline")
