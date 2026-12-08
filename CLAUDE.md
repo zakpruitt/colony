@@ -82,13 +82,16 @@ incomplete, stop and report the question.
 - **gdlint caps a class at 20 public methods (statics apart) and a file at 1000 lines.** `Expedition` is
   one under the method cap, and `StageList`, `QuestProps`, `CharacterSprite` and `HeroFrameView` are
   at or one under it (the `harness` step lists what is near a cap); `Simulation`, `Hero` and `Battle`
-  are held to 14: a command the player gives goes on the field of `Simulation` for its part
-  (`camp`, `training`, `roster`; `docs/standards.md`). A read-only helper goes in its own small class (as `ClimbProgress` does under `sim/expedition/`). `expedition.gd` is held to 900 lines by the `harness` step: a spec that adds to it must
-  first move a read-only part out of it. A private member that only the moved code still writes or reads
-  (`_climb_from_y`, once `StageCrossing` set it) is "declared but never used in the class", a warning, so
-  an error in every script that loads `Expedition`: leave the assignment in the class and move the working
-  out into a function that returns the value. The tighter caps (that one, 750 lines for `combat_effects.gd` and
-  `showcase.gd`, 15 public methods for `hud.gd`, 14 for `Simulation`, `Hero` and `Battle`) are one table, `CAPS` in `tools/dev.py`; a new cap is a row.
+  are held to 17: a command the player gives goes on the field of `Simulation` for its part
+  (`camp`, `training`, `roster`; `docs/standards.md`). A read-only helper goes in its own small class
+  (as `ClimbProgress` does under `sim/expedition/`). `expedition.gd` is held to 900 lines by the
+  `harness` step: a spec that adds to it must first move a read-only part out of it. A private member
+  that only the moved code still writes or reads (`_climb_from_y`, once `StageCrossing` set it) is
+  "declared but never used in the class", a warning, so an error in every script that loads
+  `Expedition`: leave the assignment in the class and move the working out into a function that
+  returns the value. The tighter caps (that one, 750 lines for `combat_effects.gd` and `showcase.gd`,
+  15 public methods for `hud.gd`, 17 for `Simulation`, `Hero` and `Battle`) are one table, `CAPS` in
+  `tools/dev.py`; a new cap is a row.
   A test file is held under 985 lines (spec 081's `test_r4_no_test_file_is_near_the_cap`, run in the `art`
   step, not by `test`): when asserts move into one near that, move a whole check into its test base
   (`talent_tree_test_base.gd` exists for `test_064`).

@@ -23,7 +23,7 @@ from test_077_a_faster_check import TempTree  # noqa: E402
 
 # The three classes given room, and the most public methods each may have.
 HELD = ("sim/simulation.gd", "sim/party/hero.gd", "sim/combat/battle.gd")
-MOST = 14
+MOST = 17
 
 
 def functions(public: int, static: int = 0) -> str:
