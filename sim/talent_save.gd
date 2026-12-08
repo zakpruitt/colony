@@ -17,7 +17,7 @@ static func write(hero: Hero, saved: Dictionary) -> void:
 	var paragon: Dictionary = {}
 	for training_id: StringName in Content.training_ids():
 		var stat: TrainingDef.Stat = Content.training(training_id).stat
-		paragon[String(training_id)] = hero.paragon_rank(stat)
+		paragon[String(training_id)] = hero.paragon.rank(stat)
 	saved["talents"] = talents
 	saved["used"] = Array(hero.used.map(func(id: StringName) -> String: return String(id)))
 	saved["paragon"] = paragon
@@ -37,7 +37,7 @@ static func read(hero: Hero, saved: Dictionary) -> void:
 	var paragon: Dictionary = saved["paragon"]
 	for key: Variant in paragon:
 		var stat: TrainingDef.Stat = Content.training(StringName(key as String)).stat
-		hero.set_paragon_rank(stat, SaveChecks.whole(paragon[key]))
+		hero.paragon.set_rank(stat, SaveChecks.whole(paragon[key]))
 
 
 ## Adds a problem, naming the field after [param where], for each thing wrong with the talents

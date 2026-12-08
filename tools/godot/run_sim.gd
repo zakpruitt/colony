@@ -78,7 +78,7 @@ func _init() -> void:
 		if buying:
 			var cheapest: StringName = sim.upgrades.cheapest_affordable(sim.party)
 			if cheapest != &"":
-				sim.buy_upgrade(cheapest)
+				sim.camp.buy_upgrade(cheapest)
 		if spending:
 			TalentSpender.spend(sim)
 		sim.step()
@@ -196,7 +196,7 @@ func _init() -> void:
 func _areas(sim: Simulation) -> Dictionary:
 	var areas: Dictionary = {}
 	for id: StringName in Content.area_ids():
-		var kept: Vector2i = sim.area_progress(id)
+		var kept: Vector2i = sim.expedition.travel.progress_of(id)
 		areas[String(id)] = {"safe": kept.x, "furthest": kept.y}
 	return areas
 
@@ -205,7 +205,7 @@ func _areas(sim: Simulation) -> Dictionary:
 func _open_areas(sim: Simulation) -> Array[String]:
 	var open: Array[String] = []
 	for id: StringName in Content.area_ids():
-		if sim.is_area_open(id):
+		if sim.expedition.travel.is_open(id):
 			open.append(String(id))
 	return open
 

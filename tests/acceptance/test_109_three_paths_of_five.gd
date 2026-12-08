@@ -22,7 +22,7 @@ func _handed(hero: Hero) -> Array[StringName]:
 
 ## Asks [param sim] to take [param node] for [param hero] and steps once; returns the events.
 func _take(sim: Simulation, hero: Hero, node: StringName) -> Array[SimEvent]:
-	sim.take_talent(hero.id, node)
+	sim.training.take_talent(hero.id, node)
 	sim.step()
 	return sim.drain_events()
 
@@ -100,7 +100,7 @@ func test_r3_taking_a_node() -> void:
 		if node == &"cinder_cleave.backswing":
 			assert_false(knight.can_take(&"cinder_cleave.third_cut"), "Third Cut waits for it")
 		assert_true(knight.can_take(node), "%s is open" % node)
-		sim.take_talent(knight.id, node)  # asked twice in one step, taken once
+		sim.training.take_talent(knight.id, node)  # asked twice in one step, taken once
 		events = _take(sim, knight, node)
 		taken.append(node)
 		assert_eq(knight.talents(), taken, "taken in the order asked")
@@ -124,7 +124,7 @@ func test_r3_taking_a_node() -> void:
 			continue
 		raise(hero, 24)
 		for node: StringName in _shuffled_order(hero):
-			sim.take_talent(hero.id, node)
+			sim.training.take_talent(hero.id, node)
 			sim.step()
 		assert_eq(hero.talents().size(), 23, "%s holds 23" % hero.class_id)
 
@@ -271,15 +271,15 @@ func test_r5_fresh_start() -> void:
 		&"cinder_cleave.third_cut",
 	]
 	for node: StringName in nodes:
-		sim.take_talent(knight.id, node)
-	sim.spend_paragon(knight.id, TrainingDef.Stat.TOUGHNESS)
+		sim.training.take_talent(knight.id, node)
+	sim.training.spend_paragon(knight.id, TrainingDef.Stat.TOUGHNESS)
 	sim.step()
 	sim.drain_events()
 	assert_eq(knight.talents(), nodes, "seven nodes of three abilities")
-	assert_eq(Simulation.reset_price(knight), 2600, "100 gold a level")
+	assert_eq(Training.reset_price(knight), 2600, "100 gold a level")
 
 	sim.party.gold = 2599
-	sim.reset_talents(knight.id)
+	sim.training.reset_talents(knight.id)
 	sim.step()
 	assert_eq(knight.talents().size(), 7, "too poor")
 	assert_eq(sim.party.gold, 2599)
@@ -289,7 +289,7 @@ func test_r5_fresh_start() -> void:
 			break
 		sim.step()
 	assert_not_null(sim.expedition.battle, "a fight")
-	sim.reset_talents(knight.id)
+	sim.training.reset_talents(knight.id)
 	sim.step()
 	assert_eq(knight.talents().size(), 7, "not during a fight")
 	while sim.expedition.battle != null:
@@ -297,22 +297,22 @@ func test_r5_fresh_start() -> void:
 	sim.drain_events()
 
 	var gold: int = sim.party.gold
-	var price: int = Simulation.reset_price(knight)
-	sim.reset_talents(knight.id)
+	var price: int = Training.reset_price(knight)
+	sim.training.reset_talents(knight.id)
 	sim.step()
 	var said: Array[SimEvent] = _of_kind(sim.drain_events(), SimEvent.Kind.TALENTS_RESET)
 	assert_eq(sim.party.gold, gold - price, "the price is paid")
 	assert_eq(knight.talents(), [] as Array[StringName], "every node given back")
 	assert_eq(knight.talent_points(), 23, "as unspent points")
-	assert_eq(knight.paragon_rank(TrainingDef.Stat.TOUGHNESS), 1, "paragon untouched")
-	assert_eq(knight.paragon_points(), 1)
+	assert_eq(knight.paragon.rank(TrainingDef.Stat.TOUGHNESS), 1, "paragon untouched")
+	assert_eq(knight.paragon.points(), 1)
 	assert_eq(_handed(knight), [&"cinder_cleave"] as Array[StringName], "the first kept")
 	assert_eq(said.size(), 1, "an event")
 	if not said.is_empty():
 		assert_eq(said[0].amount, price)
 	# With no node taken: refused, and free.
 	gold = sim.party.gold
-	sim.reset_talents(knight.id)
+	sim.training.reset_talents(knight.id)
 	sim.step()
 	assert_eq(_of_kind(sim.drain_events(), SimEvent.Kind.TALENTS_RESET).size(), 0, "no node: no")
 	assert_eq(sim.party.gold, gold, "and no gold taken")
@@ -337,11 +337,11 @@ func test_r6_saves() -> void:
 		&"star_lance.piercing_light",
 	]
 	for node: StringName in order:
-		sim.take_talent(mage.id, node)
-	sim.take_talent(cleric.id, &"judgment.halo")
-	sim.spend_paragon(cleric.id, TrainingDef.Stat.QUICKNESS)
-	sim.spend_paragon(cleric.id, TrainingDef.Stat.QUICKNESS)
-	sim.spend_paragon(cleric.id, TrainingDef.Stat.POWER)
+		sim.training.take_talent(mage.id, node)
+	sim.training.take_talent(cleric.id, &"judgment.halo")
+	sim.training.spend_paragon(cleric.id, TrainingDef.Stat.QUICKNESS)
+	sim.training.spend_paragon(cleric.id, TrainingDef.Stat.QUICKNESS)
+	sim.training.spend_paragon(cleric.id, TrainingDef.Stat.POWER)
 	sim.step()
 	assert_eq(mage.talents(), order, "taken in that order")
 	var data: Dictionary = sim.to_save()
@@ -355,8 +355,8 @@ func test_r6_saves() -> void:
 		return
 	assert_eq(back.party.heroes[2].talents(), order, "the nodes, in the order taken")
 	assert_eq(back.party.heroes[3].talents(), [&"judgment.halo"] as Array[StringName])
-	assert_eq(back.party.heroes[3].paragon_rank(TrainingDef.Stat.QUICKNESS), 2)
-	assert_eq(back.party.heroes[3].paragon_rank(TrainingDef.Stat.POWER), 1)
+	assert_eq(back.party.heroes[3].paragon.rank(TrainingDef.Stat.QUICKNESS), 2)
+	assert_eq(back.party.heroes[3].paragon.rank(TrainingDef.Stat.POWER), 1)
 	var resaved: Array = back.to_save()["heroes"]
 	var first: Array = data["heroes"]
 	assert_eq(resaved, first, "the same again")

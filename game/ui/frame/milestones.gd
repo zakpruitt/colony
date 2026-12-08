@@ -63,7 +63,7 @@ func _on_sim_event(event: SimEvent) -> void:
 			var ids: Array[StringName] = Content.area_ids()
 			if event.amount >= 0 and event.amount < ids.size():
 				_area = ids[event.amount]
-				_safe = _simulation.area_progress(_area).x
+				_safe = _simulation.expedition.travel.progress_of(_area).x
 		SimEvent.Kind.GUARDIAN_SLAIN:
 			_on_slain(event)
 		SimEvent.Kind.AREA_OPENED:

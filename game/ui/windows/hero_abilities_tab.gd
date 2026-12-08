@@ -15,7 +15,7 @@ extends Control
 ## known from the start and is no node.
 ##
 ## A click on an open node while the hero has a point asks [code]Learn <name>?[/code] in the top
-## row, answered [code]Learn[/code] (sends [method Simulation.take_talent]) or [code]Not yet[/code];
+## row, answered [code]Learn[/code] (sends [method Training.take_talent]) or [code]Not yet[/code];
 ## a click on any other node asks nothing. Pointing at a node shows its card: its name, its
 ## description and how it stands, for a closed node what it needs. Every value is read from the
 ## simulation at a [method refresh] after anything it reads changed, so a still tab formats nothing.
@@ -168,10 +168,10 @@ func confirm() -> void:
 	match points.asked:
 		TalentPoints.Ask.LEARN:
 			if hero.can_take(points.asked_node):
-				_simulation.take_talent(hero.id, points.asked_node)
+				_simulation.training.take_talent(hero.id, points.asked_node)
 		TalentPoints.Ask.RESET:
 			if points.reset_still_stands(hero):
-				_simulation.reset_talents(hero.id)
+				_simulation.training.reset_talents(hero.id)
 	points.forget()
 	refresh(0.0)
 
@@ -255,9 +255,9 @@ func _hero_changed(hero: Hero) -> bool:
 	_read_from.see(hero.level)
 	_read_from.see(hero.talent_points())
 	_read_from.see(hero.talents_changed)
-	_read_from.see(hero.paragon_points())
+	_read_from.see(hero.paragon.points())
 	for cell: ParagonCell in paragon_cells:
-		_read_from.see(hero.paragon_rank(Content.training(cell.id).stat))
+		_read_from.see(hero.paragon.rank(Content.training(cell.id).stat))
 	_read_from.see(_simulation.party.gold)
 	_read_from.see(_simulation.expedition.battle != null)
 	_read_from.see(points.asked)

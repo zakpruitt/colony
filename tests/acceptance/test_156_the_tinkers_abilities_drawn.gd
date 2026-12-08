@@ -551,7 +551,7 @@ func test_r5_sentrys_augments() -> void:
 	for k: int in 2:
 		_to(_due(used, twin, k))
 		assert_gt(turret.twin_shot, -INF, "a second streak at its landing %d" % k)
-		var nearest: Combatant = _sim.expedition.battle.nearest_enemy(_fighter())
+		var nearest: Combatant = _sim.expedition.battle.aim.nearest_enemy(_fighter())
 		assert_eq(turret.twin_to, nearest.id, "to the fighter it struck")
 		var streaks: Dictionary[Vector2i, Color] = await _recorded()
 		var low := Rect2i(roundi(turret.spot.x) - 12, roundi(turret.spot.y) - 3, 24, 2)
@@ -783,7 +783,7 @@ func test_r9_welders_augments() -> void:
 		assert_gt(_td().sparks(), sparks + 3, "sparks at it")
 	_fight_with([&"long_arc", &"chain_arc"])
 	var battle: Battle = _sim.expedition.battle
-	var near: Combatant = battle.nearest_enemy(_fighter())
+	var near: Combatant = battle.aim.nearest_enemy(_fighter())
 	for monster: Combatant in battle.monsters:
 		monster.health = 900_000 if monster == near else 500_000
 	used = _make_use(WELDER)

@@ -72,9 +72,9 @@ func refresh() -> void:
 	_shown.see(hero.max_health())
 	_shown.see(_simulation.upgrades.multiplier(UpgradeDef.Stat.DAMAGE))
 	_shown.see(_simulation.upgrades.multiplier(UpgradeDef.Stat.HEALTH))
-	_shown.see(hero.paragon_rank(TrainingDef.Stat.POWER))
-	_shown.see(hero.paragon_rank(TrainingDef.Stat.TOUGHNESS))
-	_shown.see(hero.paragon_rank(TrainingDef.Stat.QUICKNESS))
+	_shown.see(hero.paragon.rank(TrainingDef.Stat.POWER))
+	_shown.see(hero.paragon.rank(TrainingDef.Stat.TOUGHNESS))
+	_shown.see(hero.paragon.rank(TrainingDef.Stat.QUICKNESS))
 	if not _shown.changed():
 		return
 	var def: HeroClassDef = hero.def()
@@ -86,7 +86,7 @@ func refresh() -> void:
 	_show(&"stat_health", UiFormat.group_thousands(hero.max_health()), tough)
 	_show(&"stat_damage", UiFormat.group_thousands(fighter.damage), power)
 	_show(&"stat_armor", str(fighter.armor), none)
-	var speed: float = hero.paragon_multiplier(TrainingDef.Stat.QUICKNESS)
+	var speed: float = hero.paragon.multiplier(TrainingDef.Stat.QUICKNESS)
 	_show(&"stat_attack_speed", "%.1f/s" % (speed / maxf(def.attack_interval, 0.01)), quick)
 	_show(&"stat_crit", "%d%%" % roundi(def.crit_chance * 100.0), none)
 	var reach: String = "Melee"
@@ -132,7 +132,7 @@ func _reasons(upgrade_stat: int, hero: Hero, paragon: TrainingDef.Stat) -> Array
 				found.append("+%d%% %s" % [roundi(rank * def.per_rank * 100.0), def.display_name])
 	for id: StringName in Content.training_ids():
 		var training: TrainingDef = Content.training(id)
-		var points: int = hero.paragon_rank(paragon)
+		var points: int = hero.paragon.rank(paragon)
 		if training != null and training.stat == paragon and points > 0:
 			var bonus: int = roundi(points * training.per_rank * 100.0)
 			found.append("+%d%% %s" % [bonus, training.display_name])

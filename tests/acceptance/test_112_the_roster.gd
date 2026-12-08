@@ -190,7 +190,7 @@ func test_r2_found_in_caches() -> void:
 ## is found, checking each cache it opens against its fork. Returns a line for the report.
 func _seeded_find(seed_value: int, class_id: StringName) -> String:
 	var sim: Simulation = winding_simulation(seed_value)
-	sim.set_auto_buy(true)
+	sim.camp.set_auto_buy(true)
 	var caches: int = 0
 	var expected: int = -1
 	for i: int in ticks_in(FIND_MINUTES * 60.0):
@@ -220,8 +220,8 @@ func _seeded_find(seed_value: int, class_id: StringName) -> String:
 func _check_nothing_to_find() -> void:
 	var plain: Simulation = winding_simulation(2)
 	var called: Simulation = winding_simulation(2)
-	plain.set_auto_buy(true)
-	called.set_auto_buy(true)
+	plain.camp.set_auto_buy(true)
+	called.camp.set_auto_buy(true)
 	var caches: int = 0
 	var differ: int = -1
 	for i: int in COMPARE_TICKS:
@@ -299,7 +299,7 @@ func test_r3_recruiting() -> void:
 	assert_eq(hero.level, 5, "at the lowest level going down")
 	assert_eq(hero.xp, Hero.xp_for_level(5), "with exactly that level's XP")
 	assert_eq(hero.talent_points(), AbilityTree.points_at(5), "every talent point")
-	assert_eq(hero.paragon_points(), AbilityTree.paragon_points_at(5), "every paragon point")
+	assert_eq(hero.paragon.points(), AbilityTree.paragon_points_at(5), "every paragon point")
 	assert_true(hero.talents().is_empty(), "no node taken")
 	assert_eq(hero.health, hero.max_health(), "full health")
 	assert_eq(hero.upgrades, sim.upgrades, "the camp's upgrades")
@@ -338,7 +338,7 @@ func test_r4_choosing_the_four() -> void:
 	var rogue: Hero = sim.party.hero(2)
 	raise(rogue, 32)
 	rogue.take_talent(&"fan_of_knives")
-	rogue.spend_paragon(TrainingDef.Stat.POWER)
+	rogue.paragon.spend(TrainingDef.Stat.POWER)
 	var kept: Array = [rogue.level, rogue.xp, rogue.talents()]
 	recruit.health = 1
 	assert_eq(sim.expedition.state, Expedition.State.TRAVELLING, "travelling")
@@ -360,7 +360,7 @@ func test_r4_choosing_the_four() -> void:
 	# It fought until the rest, so it may have earned more; it lost nothing.
 	assert_eq([rogue.level, rogue.talents()], [kept[0], kept[2]], "the rogue keeps its level")
 	assert_gte(rogue.xp, kept[1] as int, "its XP")
-	assert_eq(rogue.paragon_rank(TrainingDef.Stat.POWER), 1, "and its paragon")
+	assert_eq(rogue.paragon.rank(TrainingDef.Stat.POWER), 1, "and its paragon")
 	assert_true(sim.roster.waiting().is_empty(), "nothing waits")
 
 	# Two asked after the rest: the second, for the same bench hero, goes stale.
@@ -485,22 +485,22 @@ func test_r5_a_benched_hero() -> void:
 	raise(hero, 32)
 	var later: Array[StringName] = Content.hero_class(RECRUIT_CLASS).abilities
 	var node: StringName = later[1]
-	benched.take_talent(FIRST_RECRUIT, node)
-	benched.spend_paragon(FIRST_RECRUIT, TrainingDef.Stat.POWER)
+	benched.training.take_talent(FIRST_RECRUIT, node)
+	benched.training.spend_paragon(FIRST_RECRUIT, TrainingDef.Stat.POWER)
 	var taken: Array[SimEvent] = _step(benched)
 	assert_eq(_of_kind(taken, SimEvent.Kind.TALENT_TAKEN, FIRST_RECRUIT).size(), 1, "a node")
 	assert_eq(_of_kind(taken, SimEvent.Kind.PARAGON_SPENT, FIRST_RECRUIT).size(), 1, "paragon")
 	assert_eq(hero.talents(), [node] as Array[StringName], "the node taken")
-	assert_eq(hero.paragon_rank(TrainingDef.Stat.POWER), 1, "the point spent")
+	assert_eq(hero.paragon.rank(TrainingDef.Stat.POWER), 1, "the point spent")
 	# A node it cannot take yet is refused as it would be for a hero going down.
 	var shut: AugmentDef = Content.ability(later[2]).augments[0]
-	benched.take_talent(FIRST_RECRUIT, StringName("%s.%s" % [later[2], shut.id]))
+	benched.training.take_talent(FIRST_RECRUIT, StringName("%s.%s" % [later[2], shut.id]))
 	assert_eq(_of_kind(_step(benched), SimEvent.Kind.TALENT_TAKEN).size(), 0, "shut, refused")
 	var gold: int = benched.party.gold
-	benched.reset_talents(FIRST_RECRUIT)
+	benched.training.reset_talents(FIRST_RECRUIT)
 	var reset: Array[SimEvent] = _of_kind(_step(benched), SimEvent.Kind.TALENTS_RESET)
 	assert_eq(reset.size(), 1, "reset")
-	assert_eq(benched.party.gold, gold - Simulation.reset_price(hero), "for its price")
+	assert_eq(benched.party.gold, gold - Training.reset_price(hero), "for its price")
 	assert_true(hero.talents().is_empty(), "every node given back")
 
 

@@ -231,8 +231,8 @@ func test_r4_what_they_can_do() -> void:
 
 	_sim.party.gold = 100_000
 	for i: int in 3:
-		_sim.buy_upgrade(BLADES)
-		_sim.buy_upgrade(ARMOR)
+		_sim.camp.buy_upgrade(BLADES)
+		_sim.camp.buy_upgrade(ARMOR)
 	_sim.step()
 	assert_eq(_sim.upgrades.rank(BLADES), 3, "three ranks of sharp blades bought")
 	_hud.advance(0.016)
@@ -334,7 +334,7 @@ func test_r6_follows_the_simulation() -> void:
 	assert_eq(sheet.line(&"xp"), _expected_xp(hero))
 
 	_sim.party.gold = 100_000
-	_sim.buy_upgrade(BLADES)
+	_sim.camp.buy_upgrade(BLADES)
 	_sim.step()
 	_hud.advance(0.016)
 	assert_eq(

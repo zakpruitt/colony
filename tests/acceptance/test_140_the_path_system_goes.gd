@@ -104,7 +104,7 @@ func test_r3_a_save_is_version_13() -> void:
 	var grown: Hero = sim.party.heroes[0]
 	raise(grown, 12)
 	_spend_talents(grown)
-	assert_true(grown.spend_paragon(TrainingDef.Stat.POWER) or grown.paragon_points() == 0)
+	assert_true(grown.paragon.spend(TrainingDef.Stat.POWER) or grown.paragon.points() == 0)
 	var saved: Dictionary = _through_json(sim.to_save())
 	var version: float = saved["version"]
 	assert_eq(version, 13.0, "a new game's save is version 13")

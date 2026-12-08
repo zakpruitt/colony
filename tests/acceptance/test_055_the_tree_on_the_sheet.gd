@@ -429,7 +429,7 @@ func test_r10_true_in_a_crowded_frame() -> void:
 		_sim.step()
 		ticks += 1
 	assert_eq(knight.level, 4, "three levels in one award")
-	_sim.take_talent(knight.id, &"skyfall")
+	_sim.training.take_talent(knight.id, &"skyfall")
 	_sim.step()
 	_world.sync(STEP)
 	_hud.advance(STEP)

@@ -305,7 +305,8 @@ func test_r4_sent_elsewhere() -> void:
 		closed.step()
 		assert_ne(closed.expedition.state, Expedition.State.JOURNEYING, "never leaves")
 	assert_eq(closed.expedition.area, &"mossy_hollow", "a closed area is ignored")
-	assert_false(Simulation.new(3).is_area_open(&"claypits"), "the Claypits are closed at first")
+	var areas: AreaTravel = Simulation.new(3).expedition.travel
+	assert_false(areas.is_open(&"claypits"), "the Claypits are closed at first")
 
 	# While travelling: the party leaves on the next tick and spends 10 seconds on the way.
 	var sim := Simulation.new(3)
@@ -468,10 +469,10 @@ func test_r5_each_area_remembers() -> void:
 	e.last_stable_depth = 3
 	e.deepest_depth = 4
 	e.depth = 3
-	assert_eq(sim.area_progress(&"mossy_hollow"), Vector2i(3, 4), "Mossy Hollow's progress")
-	assert_eq(sim.area_progress(&"claypits"), Vector2i(1, 0), "never been to the Claypits")
+	assert_eq(e.travel.progress_of(&"mossy_hollow"), Vector2i(3, 4), "Mossy Hollow's progress")
+	assert_eq(e.travel.progress_of(&"claypits"), Vector2i(1, 0), "never been to the Claypits")
 	_send(sim, &"claypits", 1)
-	assert_eq(sim.area_progress(&"mossy_hollow"), Vector2i(3, 4), "kept while away")
+	assert_eq(e.travel.progress_of(&"mossy_hollow"), Vector2i(3, 4), "kept while away")
 	assert_eq(e.last_stable_depth, 1, "the Claypits start from their own stages")
 	e.last_stable_depth = 2
 	e.deepest_depth = 2
@@ -481,7 +482,7 @@ func test_r5_each_area_remembers() -> void:
 	assert_eq(e.last_stable_depth, 3, "its safe stage")
 	assert_eq(e.deepest_depth, 4, "its furthest stage")
 	assert_eq(e.target_depth, 9, "heading for the stage asked for")
-	assert_eq(sim.area_progress(&"claypits"), Vector2i(2, 2), "the Claypits' progress kept")
+	assert_eq(e.travel.progress_of(&"claypits"), Vector2i(2, 2), "the Claypits' progress kept")
 
 
 # --- R6 ------------------------------------------------------------------------
@@ -490,8 +491,8 @@ func test_r5_each_area_remembers() -> void:
 func test_r6_guardians_open_areas() -> void:
 	var sim := Simulation.new(2)
 	raise_party(sim, STRONG_LEVEL)
-	assert_false(sim.is_area_open(&"claypits"), "closed before")
-	assert_true(sim.is_area_open(&"mossy_hollow"), "the first area is open")
+	assert_false(sim.expedition.travel.is_open(&"claypits"), "closed before")
+	assert_true(sim.expedition.travel.is_open(&"mossy_hollow"), "the first area is open")
 	before_guardian(sim, 5)
 	var events: Array[SimEvent] = run_ticks(sim, 3000)
 	var slain: Array[SimEvent] = _kinds(events, SimEvent.Kind.GUARDIAN_SLAIN)
@@ -500,8 +501,8 @@ func test_r6_guardians_open_areas() -> void:
 	assert_eq(opened.size(), 1, "one event says an area opened")
 	if opened.size() == 1:
 		assert_eq(opened[0].amount, Content.area_ids().find(&"claypits"), "the Claypits")
-	assert_true(sim.is_area_open(&"claypits"), "open after")
-	assert_false(sim.is_area_open(&"old_crypt"), "the Old Crypt is still closed")
+	assert_true(sim.expedition.travel.is_open(&"claypits"), "open after")
+	assert_false(sim.expedition.travel.is_open(&"old_crypt"), "the Old Crypt is still closed")
 	# Beaten again (a new visit refills the chamber): no second event.
 	_send(sim, &"claypits", 1)
 	_send(sim, &"mossy_hollow", 5)
@@ -519,7 +520,7 @@ func test_r6_guardians_open_areas() -> void:
 		hero.health = 0
 	var lost: Array[SimEvent] = run_ticks(sim, 100)
 	assert_eq(_kinds(lost, SimEvent.Kind.PARTY_WIPED).size(), 1, "the party is wiped")
-	assert_true(sim.is_area_open(&"claypits"), "still open after a loss")
+	assert_true(sim.expedition.travel.is_open(&"claypits"), "still open after a loss")
 
 
 # --- R7 ------------------------------------------------------------------------
@@ -572,14 +573,15 @@ func test_r8_saves() -> void:
 	assert_eq(area_saved, "claypits", "the area the party is in")
 	var parsed: Dictionary = JSON.parse_string(JSON.stringify(data))
 	var back: Simulation = Simulation.from_save(parsed)
+	var areas: AreaTravel = back.expedition.travel if back != null else null
 	assert_not_null(back, "loads: %s" % Simulation.save_problems(data))
 	if back == null:
 		return
 	assert_eq(back.expedition.area, &"claypits", "in the Claypits")
-	assert_eq(back.area_progress(&"claypits"), Vector2i(2, 3), "the Claypits' stages")
-	assert_eq(back.area_progress(&"mossy_hollow"), Vector2i(4, 6), "Mossy Hollow's stages")
-	assert_true(back.is_area_open(&"claypits"), "the Claypits open")
-	assert_false(back.is_area_open(&"old_crypt"), "the Old Crypt closed")
+	assert_eq(areas.progress_of(&"claypits"), Vector2i(2, 3), "the Claypits' stages")
+	assert_eq(areas.progress_of(&"mossy_hollow"), Vector2i(4, 6), "Mossy Hollow's stages")
+	assert_true(areas.is_open(&"claypits"), "the Claypits open")
+	assert_false(areas.is_open(&"old_crypt"), "the Old Crypt closed")
 	assert_eq(back.expedition.depth, 2, "standing at the Claypits' safe stage")
 	assert_eq(back.labyrinth.level(1).chambers.size(), sim.labyrinth.level(1).chambers.size())
 	assert_eq(back.to_save(), data, "the same save again")
@@ -601,7 +603,8 @@ func test_r8_saves() -> void:
 		assert_eq(landed.expedition.place, &"claypits", "in the Claypits")
 		assert_eq(landed.expedition.depth, 1, "at its safe stage")
 		assert_eq(landed.expedition.target_depth, 2, "the target chosen on the way")
-		assert_eq(landed.area_progress(&"mossy_hollow").y, 1, "Mossy Hollow kept as it was")
+		areas = landed.expedition.travel
+		assert_eq(areas.progress_of(&"mossy_hollow").y, 1, "Mossy Hollow kept as it was")
 		assert_eq(landed.labyrinth, landed.expedition.travel.labyrinth(&"claypits"))
 
 	# Bad values, refused by name.

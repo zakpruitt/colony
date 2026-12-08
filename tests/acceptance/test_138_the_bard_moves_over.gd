@@ -776,8 +776,8 @@ func test_r7_the_words_say_nodes_not_paths() -> void:
 	assert_eq(goal, "Spend the Bard's talent points", "the goal")
 	said.append(goal)
 	# The journal's lines for a node taken: an ability, then an augment.
-	sim.take_talent(bard.id, &"earworm")
-	sim.take_talent(bard.id, &"earworm.catchy")
+	sim.training.take_talent(bard.id, &"earworm")
+	sim.training.take_talent(bard.id, &"earworm.catchy")
 	_frame(main)
 	main.hud.advance(STEP)
 	var journal: String = "\n".join(main.hud.journal.lines())

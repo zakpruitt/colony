@@ -299,7 +299,7 @@ func test_r4_upgrades_cost_resources() -> void:
 	var sim := Simulation.new(SEED)
 	sim.party.gold = 100_000
 	for i: int in 3:
-		sim.buy_upgrade(&"stout_armor")
+		sim.camp.buy_upgrade(&"stout_armor")
 		sim.step()
 	assert_eq(sim.upgrades.rank(&"stout_armor"), 3, "three ranks with gold alone")
 	var armor: UpgradeDef = Content.upgrade(&"stout_armor")
@@ -307,12 +307,12 @@ func test_r4_upgrades_cost_resources() -> void:
 	assert_eq(sim.party.gold, 100_000 - spent, "for exactly their gold")
 	# The fourth needs the clay too.
 	var gold_before: int = sim.party.gold
-	sim.buy_upgrade(&"stout_armor")
+	sim.camp.buy_upgrade(&"stout_armor")
 	sim.step()
 	assert_eq(sim.upgrades.rank(&"stout_armor"), 3, "no fourth rank without clay")
 	assert_eq(sim.party.gold, gold_before, "and no gold taken")
 	sim.party.set_resource(CLAY, armor.resource_base + 2)
-	sim.buy_upgrade(&"stout_armor")
+	sim.camp.buy_upgrade(&"stout_armor")
 	sim.step()
 	assert_eq(sim.upgrades.rank(&"stout_armor"), 4, "with the clay it is bought")
 	assert_eq(sim.party.gold, gold_before - armor.cost_at(3), "for its gold")
@@ -416,7 +416,7 @@ func test_r6_auto_buy_pays_both_prices() -> void:
 	for id: StringName in Content.upgrade_ids():
 		sim.upgrades.set_rank(id, 3)
 	sim.party.gold = 1_000_000
-	sim.set_auto_buy(true)
+	sim.camp.set_auto_buy(true)
 	for i: int in 100:
 		sim.step()
 	for id: StringName in Content.upgrade_ids():
@@ -455,7 +455,7 @@ func test_r6_auto_buy_pays_both_prices() -> void:
 	for id: StringName in Content.upgrade_ids():
 		if id != &"field_medicine":
 			poor.upgrades.set_rank(id, Content.upgrade(id).max_rank)
-	poor.set_auto_buy(true)
+	poor.camp.set_auto_buy(true)
 	for i: int in 30:
 		poor.step()
 	assert_eq(poor.upgrades.rank(&"field_medicine"), 3, "nor with the resource but not the gold")
@@ -614,9 +614,9 @@ func test_r8_told_like_gold() -> void:
 ## first again. A first gathered while the game was closed is in the away report.
 func test_r8_firsts_are_remembered() -> void:
 	var fresh := Simulation.new(SEED)
-	assert_false(fresh.has_gathered(GLOWCAPS), "a new game has gathered nothing")
+	assert_false(fresh.camp.has_gathered(GLOWCAPS), "a new game has gathered nothing")
 	fresh.upgrades.set_rank(&"field_medicine", 3)
-	assert_false(fresh.has_gathered(GLOWCAPS), "ranks of gold alone say nothing")
+	assert_false(fresh.camp.has_gathered(GLOWCAPS), "ranks of gold alone say nothing")
 	# Glowcaps gathered and spent down to none, then saved and loaded.
 	var spent := Simulation.new(SEED)
 	spent.upgrades.set_rank(&"field_medicine", 4)
@@ -626,8 +626,8 @@ func test_r8_firsts_are_remembered() -> void:
 	assert_not_null(_sim, "(it loads)")
 	if _sim == null:
 		return
-	assert_true(_sim.has_gathered(GLOWCAPS), "a rank that cost glowcaps: they were held")
-	assert_false(_sim.has_gathered(CLAY), "but not clay")
+	assert_true(_sim.camp.has_gathered(GLOWCAPS), "a rank that cost glowcaps: they were held")
+	assert_false(_sim.camp.has_gathered(CLAY), "but not clay")
 	set_party_level(_sim, STRONG_LEVEL)
 	_build_hud()
 	for i: int in 3000:

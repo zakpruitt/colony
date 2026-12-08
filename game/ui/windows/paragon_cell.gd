@@ -58,11 +58,11 @@ func _init(training_id: StringName, index: int) -> void:
 ## Brings the cell up to date with [param hero]: its rank, its total in words and its look.
 func show_hero(hero: Hero) -> void:
 	var def: TrainingDef = Content.training(id)
-	var rank: int = hero.paragon_rank(def.stat)
+	var rank: int = hero.paragon.rank(def.stat)
 	_rank = rank
 	medallion.tint = ClassTint.of(hero)
 	medallion.set_count(str(rank))
-	var can_spend: bool = hero.paragon_points() > 0
+	var can_spend: bool = hero.paragon.points() > 0
 	var look: UiIcon.State = UiIcon.State.OWNED if rank > 0 else UiIcon.State.LOCKED
 	medallion.show_state(UiIcon.State.READY if can_spend else look)
 	WindowText.set_text(total_label, total_text(def, rank))

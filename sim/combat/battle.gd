@@ -21,7 +21,6 @@ enum Via { STRIKE, ACTION, PASSIVE, STATUS }
 const MAX_TICKS: int = 3000
 const _PROJECTILE_SPEED: float = 12.0  # tiles per second
 const MELEE_REACH: float = 1.5  # strikes at or under this range land at once
-const _HEAL_THRESHOLD: float = 0.8
 ## A damage or heal roll is the base value times a number in this range.
 const _ROLL_MIN: float = 0.85
 const _ROLL_MAX: float = 1.15
@@ -34,6 +33,8 @@ var heroes: Array[Combatant]
 var monsters: Array[Combatant]
 ## The effects waiting to land again, in the order they were laid ([BattleEchoes]).
 var echoes: Array[BattleEchoes.Echo] = []
+## Whom each fighter aims at.
+var aim: BattleAim
 
 var _left: float
 var _right: float
@@ -62,6 +63,7 @@ func _init(
 ) -> void:
 	heroes = heroes_in.duplicate()
 	monsters = monsters_in.duplicate()
+	aim = BattleAim.new(heroes, monsters)
 	_left = minf(left, right)
 	_right = maxf(left, right)
 	_rng = rng
@@ -158,74 +160,6 @@ func roll_chance(probability: float) -> bool:
 	return _rng.chance(probability)
 
 
-## [param c]'s side, [param c] included: the heroes or the monsters. The battle's own list; read
-## it, never change it.
-func allies_of(c: Combatant) -> Array[Combatant]:
-	return heroes if c.team == Combatant.Team.HEROES else monsters
-
-
-## The side [param c] fights, as [method allies_of] gives it.
-func enemies_of(c: Combatant) -> Array[Combatant]:
-	return monsters if c.team == Combatant.Team.HEROES else heroes
-
-
-## True if nothing hostile [param source] does lands on [param target]: an enemy of it that is
-## untouchable.
-func untouchable(source: Combatant, target: Combatant) -> bool:
-	if target.statuses.is_empty() or source.team == target.team:
-		return false
-	return target.has_status(AbilityEffect.Status.UNTOUCHABLE)
-
-
-## The enemy [param c] strikes at: a taunting one it can reach, else the nearest it may aim at
-## (see [method best_enemy]); or null.
-func nearest_enemy(c: Combatant) -> Combatant:
-	var taunter: Combatant = _taunter(c)
-	if taunter != null:
-		return taunter
-	return best_enemy(c, AbilityDef.Aim.NEAREST_ENEMY)
-
-
-## The living enemy [param c] may aim at that is nearest, weakest (the lowest share of health) or
-## furthest, by [param aim], or null. It may aim at those that are not untouchable, or if every one
-## of them is, at all of them; on a tie, at the first in its side's order. One pass, keeping the
-## best of each kind, so the choice makes no list.
-func best_enemy(c: Combatant, aim: AbilityDef.Aim) -> Combatant:
-	var open: Combatant = null
-	var open_score: float = 0.0
-	var shut: Combatant = null
-	var shut_score: float = 0.0
-	for enemy: Combatant in enemies_of(c):
-		if not enemy.is_alive():
-			continue
-		# Larger is better, and only a strictly better one replaces the first found.
-		var score: float = absf(enemy.x - c.x)
-		if aim == AbilityDef.Aim.NEAREST_ENEMY:
-			score = -score
-		elif aim == AbilityDef.Aim.WEAKEST_ENEMY:
-			score = -enemy.health_fraction()
-		if untouchable(c, enemy):
-			if shut == null or score > shut_score:
-				shut = enemy
-				shut_score = score
-		elif open == null or score > open_score:
-			open = enemy
-			open_score = score
-	return open if open != null else shut
-
-
-## The ally a healer [param c] would heal now: the living one with the lowest share of health,
-## if it is below [constant _HEAL_THRESHOLD]; or null.
-func hurt_ally(c: Combatant) -> Combatant:
-	var hurt: Combatant = null
-	var lowest: float = _HEAL_THRESHOLD
-	for ally: Combatant in allies_of(c):
-		if ally.is_alive() and ally.health_fraction() < lowest:
-			hurt = ally
-			lowest = ally.health_fraction()
-	return hurt
-
-
 ## [param source] deals [param dealt] damage to [param target]: a shield absorbs what it can
 ## (a MISSED event, flagged), the rest is a HIT, and the passives it sets off answer.
 ## Returns the damage that got through. Nothing lands on the dead, or on the untouchable.
@@ -233,7 +167,7 @@ func hurt_ally(c: Combatant) -> Combatant:
 func deal(
 	source: Combatant, target: Combatant, dealt: int, crit: bool, via: Via, chain: int = 0
 ) -> int:
-	if not target.is_alive() or untouchable(source, target):
+	if not target.is_alive() or aim.untouchable(source, target):
 		return 0
 	var shield: CombatStatus = target.status(AbilityEffect.Status.SHIELDED)
 	if shield != null and roundi(shield.amount) > 0:
@@ -352,10 +286,10 @@ func _act(c: Combatant) -> void:
 
 	# Asked once a tick: a healer with an ally to heal uses no action aimed at an enemy, and
 	# strikes at that ally.
-	var hurt: Combatant = hurt_ally(c) if c.role == HeroClassDef.Role.HEALER else null
+	var hurt: Combatant = aim.hurt_ally(c) if c.role == HeroClassDef.Role.HEALER else null
 	if not c.abilities.is_empty() and _try_action(c, hurt != null):
 		return
-	var target: Combatant = hurt if hurt != null else nearest_enemy(c)
+	var target: Combatant = hurt if hurt != null else aim.nearest_enemy(c)
 	if target == null:
 		c.state = Combatant.State.IDLE
 		c.target_id = -1
@@ -418,29 +352,13 @@ func _use(c: Combatant, target: Combatant) -> void:
 	BattleAbilities.use(self, c, action, target)
 
 
-## The nearest living enemy with a taunt that [param c] can reach (as [method _strikes_from_here]
-## counts its reach), or null.
-func _taunter(c: Combatant) -> Combatant:
-	var found: Combatant = null
-	var best: float = INF
-	var reach: float = c.attack_range + MIN_SPACING * (allies_of(c).size() - 1) + EPSILON
-	for enemy: Combatant in enemies_of(c):
-		if not enemy.is_alive() or not enemy.has_status(AbilityEffect.Status.TAUNTING):
-			continue
-		var distance: float = absf(enemy.x - c.x)
-		if distance <= reach and distance < best:
-			found = enemy
-			best = distance
-	return found
-
-
 ## True if [param c], a melee fighter already in the fight and standing with room around it,
 ## can reach [param target] (within [param reach]) over the shoulders of its side: it strikes
 ## from where it stands rather than stepping into a gap, so standing room never costs it a blow.
 func _strikes_from_here(c: Combatant, target: Combatant, reach: float) -> bool:
 	if reach > MELEE_REACH or c.state == Combatant.State.MOVING or c.ready_tick == 0:
 		return false
-	var allies: Array[Combatant] = allies_of(c)
+	var allies: Array[Combatant] = aim.allies_of(c)
 	var spacing: float = _spacing(allies)
 	for ally: Combatant in allies:
 		var standing: bool = ally != c and ally.is_alive() and ally.state != Combatant.State.MOVING
@@ -475,7 +393,7 @@ func _take_place(c: Combatant, target: Combatant, reach: float) -> bool:
 ## a hero of a more forward role (then earlier in the party) attacking the same target. Sets
 ## [member _held_back]: true when standing allies alone kept [param c] short of [param goal].
 func _station(c: Combatant, goal: float, forward: float) -> float:
-	var allies: Array[Combatant] = allies_of(c)
+	var allies: Array[Combatant] = aim.allies_of(c)
 	var spacing: float = _spacing(allies)
 	var place: float = goal * forward
 	var bound_by_mover: bool = false
@@ -565,7 +483,7 @@ func _apply(source: Combatant, target: Combatant, is_heal: bool) -> void:
 		source.strikes += 1
 		# A strike that does not land (on the untouchable, or dodged) sets nothing off.
 		var dodge: CombatStatus = target.status(AbilityEffect.Status.NIMBLE)
-		if untouchable(source, target) or (dodge != null and _rng.chance(dodge.amount)):
+		if aim.untouchable(source, target) or (dodge != null and _rng.chance(dodge.amount)):
 			record(SimEvent.Kind.MISSED, source.id, target.id)
 			return
 	var roll: float = _ROLL_MIN + _rng.next_float() * (_ROLL_MAX - _ROLL_MIN)

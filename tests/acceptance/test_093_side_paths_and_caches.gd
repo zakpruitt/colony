@@ -927,7 +927,7 @@ func test_r9_exploring_opens_caches() -> void:
 			ticks += 1
 			var cheapest: StringName = sim.upgrades.cheapest_affordable(sim.party)
 			if cheapest != &"":
-				sim.buy_upgrade(cheapest)
+				sim.camp.buy_upgrade(cheapest)
 			TalentSpender.spend(sim)
 			var before: int = sim.party.gold
 			sim.step()

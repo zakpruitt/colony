@@ -164,7 +164,7 @@ func _hash_before_resources(sim: Simulation) -> int:
 	var parts: Array = [sim._seed, sim.tick, party_parts, run_parts]
 	if sim.upgrades.any():
 		parts.append(sim.upgrades.hash_parts())
-	if sim.auto_buy:
+	if sim.camp.auto_buy:
 		parts.append("auto_buy")
 	return hash(parts)
 

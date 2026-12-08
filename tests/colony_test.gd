@@ -332,7 +332,7 @@ func _play_and_count(
 	for i: int in ticks:
 		var cheapest: StringName = sim.upgrades.cheapest_affordable(sim.party)
 		if cheapest != &"":
-			sim.buy_upgrade(cheapest)
+			sim.camp.buy_upgrade(cheapest)
 		if path >= 0:
 			TalentSpender.spend(sim)
 		sim.step()

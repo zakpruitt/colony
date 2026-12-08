@@ -18,7 +18,7 @@ static func write(sim: Simulation, data: Dictionary) -> void:
 	data["resources"] = held
 	var beaten: Array = []
 	for id: StringName in Content.area_ids():
-		if sim.is_guardian_beaten(id):
+		if sim.expedition.travel.is_beaten(id):
 			beaten.append(String(id))
 	data["guardians_beaten"] = beaten
 

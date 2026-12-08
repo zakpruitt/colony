@@ -134,6 +134,6 @@ func _hero_parts(h: Hero) -> Array:
 	if h.has_grown():
 		var ranks: Array = []
 		for stat: int in TrainingDef.Stat.values():
-			ranks.append(h.paragon_rank(stat as TrainingDef.Stat))
+			ranks.append(h.paragon.rank(stat as TrainingDef.Stat))
 		hero_parts.append([h.talents(), ranks])
 	return hero_parts

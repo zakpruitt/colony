@@ -110,7 +110,7 @@ static func _centre(battle: Battle, echo: Echo, effect: AbilityEffect) -> float:
 		AbilityEffect.Lands.TARGET, AbilityEffect.Lands.AROUND_TARGET:
 			return echo.target.x
 		AbilityEffect.Lands.NEAREST_ENEMY:
-			var nearest: Combatant = battle.nearest_enemy(echo.user)
+			var nearest: Combatant = battle.aim.nearest_enemy(echo.user)
 			if nearest != null:
 				return nearest.x
 	return echo.user.x

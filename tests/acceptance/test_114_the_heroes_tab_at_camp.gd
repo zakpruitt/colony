@@ -158,7 +158,7 @@ func test_r1_two_tabs() -> void:
 	_frame(main)
 	_frame(main)
 	assert_eq(sim.upgrades.rank(first), 1, "1 buys nothing on the Heroes tab")
-	assert_false(sim.auto_buy, "B switches nothing there")
+	assert_false(sim.camp.auto_buy, "B switches nothing there")
 	_press(main, KEY_Q)
 	assert_eq(shop.page(), ShopWindow.Page.UPGRADES, "Q: back to Upgrades")
 	_press(main, KEY_Q)
@@ -167,7 +167,7 @@ func test_r1_two_tabs() -> void:
 	assert_eq(shop.page(), ShopWindow.Page.UPGRADES, "so does E")
 	_press(main, KEY_B)
 	_frame(main)
-	assert_true(sim.auto_buy, "B switches auto-buy on Upgrades")
+	assert_true(sim.camp.auto_buy, "B switches auto-buy on Upgrades")
 	_click(main, shop.tab_buttons[ShopWindow.Page.HEROES])
 	assert_eq(shop.page(), ShopWindow.Page.HEROES, "a click on the tab")
 	# The tab remembered.
@@ -185,7 +185,7 @@ func test_r1_two_tabs() -> void:
 	# The tag counts the upgrades it can pay for and the classes it can recruit.
 	_press(main, KEY_U)
 	assert_false(shop.is_open(), "closed for its tag")
-	sim.set_auto_buy(false)
+	sim.camp.set_auto_buy(false)
 	sim.party.gold = GOLD
 	sim.party.set_resource(GLOWCAPS, CAPS)
 	_frame(main)

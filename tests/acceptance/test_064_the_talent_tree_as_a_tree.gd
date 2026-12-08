@@ -111,7 +111,7 @@ func test_r8_taking_a_node_is_a_moment() -> void:
 	_clear_banners(main)
 	# A stale event, heard as the world catches up: the tab shows it, with no burst and no banner.
 	var bursts: int = moment.bursts_seen()
-	main.simulation.take_talent(knight.id, &"skyfall.crater")
+	main.simulation.training.take_talent(knight.id, &"skyfall.crater")
 	_frame(main, STALE_TICKS)
 	main.hud.advance(STEP)
 	assert_true(knight.talents().has(&"skyfall.crater"), "taken")
@@ -180,7 +180,7 @@ func test_r9_paragon() -> void:
 	await _into_view(main, shown, power)
 	_click(main, power.medallion)
 	_frame(main)
-	assert_eq(knight.paragon_rank(TrainingDef.Stat.POWER), 1, "a point in Power")
+	assert_eq(knight.paragon.rank(TrainingDef.Stat.POWER), 1, "a point in Power")
 	assert_eq(power.medallion.count_label.text, "1", "its count")
 	assert_eq(power.total_label.text, "+3% damage and healing", "its total")
 	assert_eq(power.text(), "Power 1 +3%", "its bonus so far")
@@ -190,7 +190,7 @@ func test_r9_paragon() -> void:
 	_press(main, KEY_2)
 	_frame(main)
 	var toughness: ParagonCell = points.paragon_cells[1]
-	assert_eq(knight.paragon_rank(TrainingDef.Stat.TOUGHNESS), 1, "key 2")
+	assert_eq(knight.paragon.rank(TrainingDef.Stat.TOUGHNESS), 1, "key 2")
 	assert_eq(toughness.medallion.count_label.text, "1", "its count")
 	assert_true(moment.is_bursting(toughness.medallion), "it bursts")
 	assert_eq(toughness.total_label.text, "+3% maximum health")
@@ -198,10 +198,10 @@ func test_r9_paragon() -> void:
 	_clear_banners(main)
 	set_level_keeping_health(knight, 60)
 	for i: int in 8:
-		main.simulation.spend_paragon(knight.id, TrainingDef.Stat.POWER)
+		main.simulation.training.spend_paragon(knight.id, TrainingDef.Stat.POWER)
 	_frame(main)
 	_clear_banners(main)
-	assert_eq(knight.paragon_rank(TrainingDef.Stat.POWER), 9, "nine")
+	assert_eq(knight.paragon.rank(TrainingDef.Stat.POWER), 9, "nine")
 	_click(main, power.medallion)
 	_frame(main)
 	assert_eq(power.medallion.count_label.text, "10", "ten")
@@ -214,14 +214,14 @@ func test_r9_paragon() -> void:
 	# A point spent long ago, or heard as the world catches up, flashes nothing.
 	main.hud.advance(ParagonCell.FLASH_SECONDS)
 	assert_eq(power.flash(), 0.0, "at rest")
-	main.simulation.spend_paragon(knight.id, TrainingDef.Stat.POWER)
+	main.simulation.training.spend_paragon(knight.id, TrainingDef.Stat.POWER)
 	_frame(main, STALE_TICKS)
 	assert_eq(power.flash(), 0.0, "no flash for a point spent long ago")
 	for i: int in STALE_TICKS:
 		main.simulation.step()
-	main.simulation.spend_paragon(knight.id, TrainingDef.Stat.POWER)
+	main.simulation.training.spend_paragon(knight.id, TrainingDef.Stat.POWER)
 	_frame(main, 1)
-	assert_eq(knight.paragon_rank(TrainingDef.Stat.POWER), 13, "both spent")
+	assert_eq(knight.paragon.rank(TrainingDef.Stat.POWER), 13, "both spent")
 	assert_eq(power.flash(), 0.0, "nor for one heard as the world catches up")
 
 
@@ -322,7 +322,7 @@ func test_r11_nothing_lost() -> void:
 	await _into_view(main, shown, points.paragon_cells[1])
 	_click(main, points.paragon_cells[1].medallion)
 	_frame(main)
-	assert_eq(knight.paragon_rank(TrainingDef.Stat.TOUGHNESS), 1, "spend_paragon")
+	assert_eq(knight.paragon.rank(TrainingDef.Stat.TOUGHNESS), 1, "spend_paragon")
 	main.hud.advance(STEP)
 	assert_eq(shown.talents_tag.count, HeroWindow.unspent(knight), "the tag still counts")
 	# A reset is never charged at a price the player did not read.
@@ -406,15 +406,15 @@ func test_r12_true_in_a_crowded_frame() -> void:
 	main.hud.advance(STEP)
 	assert_eq(main.hud.hero_windows.front(), first, "the knight's in front")
 	# Level-ups, a node taken and paragon spent, all in one frame of 300 ticks.
-	sim.take_talent(knight.id, &"skyfall.crater")
-	sim.spend_paragon(knight.id, TrainingDef.Stat.QUICKNESS)
+	sim.training.take_talent(knight.id, &"skyfall.crater")
+	sim.training.spend_paragon(knight.id, TrainingDef.Stat.QUICKNESS)
 	for i: int in 300:
 		sim.step()
 	main.world.sync(STEP)
 	main.hud.advance(STEP)
 	assert_gte(knight.level, PARAGON_LEVEL, "the knight levelled")
 	assert_gte(cleric.level, 4, "and the cleric")
-	assert_eq(knight.paragon_rank(TrainingDef.Stat.QUICKNESS), 1, "the point spent")
+	assert_eq(knight.paragon.rank(TrainingDef.Stat.QUICKNESS), 1, "the point spent")
 	var crater: AbilityNode = first.abilities.node(&"skyfall.crater")
 	assert_false(main.ui.moment.is_bursting(crater), "nothing playing for the past")
 	for pair: Array in [[first, knight], [second, cleric]]:
@@ -434,8 +434,8 @@ func test_r12_true_in_a_crowded_frame() -> void:
 		for cell: ParagonCell in tab.points.paragon_cells:
 			var stat: TrainingDef.Stat = Content.training(cell.id).stat
 			if cell.is_visible_in_tree():
-				assert_eq(cell.medallion.count_label.text, str(hero.paragon_rank(stat)), cell.id)
-		var waiting: int = hero.paragon_points()
+				assert_eq(cell.medallion.count_label.text, str(hero.paragon.rank(stat)), cell.id)
+		var waiting: int = hero.paragon.points()
 		if TalentRules.points_at(hero.def(), hero.level) >= AbilityTree.nodes(hero.def()).size():
 			assert_eq(
 				tab.points.paragon_label.text,

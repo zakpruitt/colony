@@ -318,7 +318,7 @@ func applicable() -> Array[Goal]:
 	var gold: int = _simulation.party.gold
 	var trainee: Hero = _trainee()
 	if trainee != null:
-		var points: int = trainee.paragon_points()
+		var points: int = trainee.paragon.points()
 		found.append(
 			Goal.new(
 				"train",
@@ -529,7 +529,7 @@ func _talent_goal() -> Goal:
 ## The first hero in formation with a paragon point to spend, or null.
 func _trainee() -> Hero:
 	for hero: Hero in _simulation.party.heroes:
-		if hero.paragon_points() > 0:
+		if hero.paragon.points() > 0:
 			return hero
 	return null
 
@@ -564,7 +564,7 @@ func _achieved(goal: Goal) -> bool:
 		Kind.GUARDIAN:
 			return goal.area == _simulation.expedition.place and _guardian_beaten(goal.target)
 		Kind.DEPTH:
-			return _simulation.area_progress(goal.area).y >= goal.target
+			return _simulation.expedition.travel.progress_of(goal.area).y >= goal.target
 		Kind.MICROSKILL:
 			var hero: Hero = _simulation.party.hero(goal.hero_id)
 			return hero != null and hero.level >= goal.target
@@ -592,7 +592,7 @@ func _read_from_changed() -> bool:
 		_read_from.see(hero.level)
 		_read_from.see(hero.xp)
 		_read_from.see(hero.talent_points())
-		_read_from.see(hero.paragon_points())
+		_read_from.see(hero.paragon.points())
 	for id: StringName in Content.resource_ids():
 		_read_from.see(_simulation.party.resource(id))
 	for id: StringName in Content.upgrade_ids():

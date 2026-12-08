@@ -146,7 +146,7 @@ func test_r2_sheet_is_right_at_once() -> void:
 func test_r3_chamber_needs_its_depth() -> void:
 	# In a running expedition every chamber record carries its own level's depth.
 	var sim := Simulation.new(SEED)
-	sim.set_auto_buy(true)
+	sim.camp.set_auto_buy(true)
 	for i: int in 20 * 60 * Simulation.TICKS_PER_SECOND:
 		sim.step()
 	var depths: Dictionary[int, bool] = {}

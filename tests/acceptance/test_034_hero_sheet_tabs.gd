@@ -32,7 +32,7 @@ func _give_paragon(hero: Hero, points: int) -> void:
 
 ## The paragon points [param hero] has in the stat of training [param id].
 func _rank(hero: Hero, id: StringName) -> int:
-	return hero.paragon_rank(Content.training(id).stat)
+	return hero.paragon.rank(Content.training(id).stat)
 
 
 func _hero(index: int) -> Hero:
@@ -326,7 +326,7 @@ func test_r7_number_keys() -> void:
 		_sim.step()
 		for id: StringName in Content.training_ids():
 			assert_eq(_rank(rogue, id), 0, "1 to 3 train nothing on %s" % _page_name(page))
-		assert_eq(rogue.paragon_points(), 5, "no point spent on %s" % _page_name(page))
+		assert_eq(rogue.paragon.points(), 5, "no point spent on %s" % _page_name(page))
 	sheet.open_page(HeroWindow.Page.TALENTS)
 	_hud.advance(0.016)
 	var ids: Array[StringName] = Content.training_ids()
@@ -347,8 +347,8 @@ func test_r9_out_of_the_way() -> void:
 	for i: int in _sim.party.heroes.size():
 		var hero: Hero = _sim.party.heroes[i]
 		hero.gain_xp(Hero.xp_for_level(99))
-		hero.set_paragon_rank(i % 3 as TrainingDef.Stat, 99)
-		hero.set_paragon_rank(TrainingDef.Stat.POWER, 1999 - i)
+		hero.paragon.set_rank(i % 3 as TrainingDef.Stat, 99)
+		hero.paragon.set_rank(TrainingDef.Stat.POWER, 1999 - i)
 	# Spec 060: the windows are on the UI layer, measured in its pixels; each opens alone at its
 	# own place (spec 060 R7 checks two side by side).
 	var top_band: float = _ui.world_to_ui(Vector2(0, HudFrame.TOP_BAND)).y

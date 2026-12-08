@@ -226,7 +226,7 @@ func test_r3_targets_are_chosen_as_before() -> void:
 					continue
 				asked += 1
 				var picks: Array[Combatant] = [
-					battle.nearest_enemy(c),
+					battle.aim.nearest_enemy(c),
 					BattleAbilities.aim(battle, c, weakest),
 					BattleAbilities.aim(battle, c, furthest),
 				]

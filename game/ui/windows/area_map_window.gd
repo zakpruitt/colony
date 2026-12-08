@@ -125,10 +125,10 @@ func advance(_delta: float) -> void:
 func choose(area_id: StringName) -> void:
 	if _simulation == null or Content.area(area_id) == null:
 		return
-	if not _simulation.is_area_open(area_id):
+	if not _simulation.expedition.travel.is_open(area_id):
 		return
 	_chosen = area_id
-	_stage = clampi(_simulation.area_progress(area_id).x, 1, stage_limit(area_id))
+	_stage = clampi(_simulation.expedition.travel.progress_of(area_id).x, 1, stage_limit(area_id))
 	advance(0.0)
 
 
@@ -152,7 +152,7 @@ func step_stage(by: int) -> void:
 
 ## The deepest stage that can be chosen in area [param area_id]: one past its furthest.
 func stage_limit(area_id: StringName) -> int:
-	return maxi(_simulation.area_progress(area_id).y + 1, 1)
+	return maxi(_simulation.expedition.travel.progress_of(area_id).y + 1, 1)
 
 
 ## Sends the party to the stage shown of the chosen area and closes the map. For the area the
@@ -160,7 +160,7 @@ func stage_limit(area_id: StringName) -> int:
 ## otherwise it asks for the journey, which on the way turns it. A dangerous choice that changes
 ## something writes the ladder's warning in the journal, once.
 func go() -> void:
-	if _simulation == null or _chosen == &"" or not _simulation.is_area_open(_chosen):
+	if _simulation == null or _chosen == &"" or not _simulation.expedition.travel.is_open(_chosen):
 		return
 	var e: Expedition = _simulation.expedition
 	# Warned once per change of where the party is going: not when it is
@@ -201,7 +201,7 @@ func go_text() -> String:
 ## within reach while the stage's level is at most the party's lowest level plus one, dangerous
 ## beyond.
 func risk(area_id: StringName, stage: int) -> DepthLadder.Risk:
-	var progress: Vector2i = _simulation.area_progress(area_id)
+	var progress: Vector2i = _simulation.expedition.travel.progress_of(area_id)
 	var def: AreaDef = Content.area(area_id)
 	var level: int = def.level_at(stage) if def != null else stage
 	var lowest: int = PartyLevels.lowest(_simulation.party)
@@ -325,7 +325,7 @@ func _show_row(shown: AreaMapRow) -> void:
 	if def == null:
 		return
 	var e: Expedition = _simulation.expedition
-	var is_open_now: bool = _simulation.is_area_open(id)
+	var is_open_now: bool = _simulation.expedition.travel.is_open(id)
 	var tag: String = ""
 	var tag_colour: StringName = UiColours.BONE
 	var journeying: bool = e.state == Expedition.State.JOURNEYING
@@ -338,7 +338,7 @@ func _show_row(shown: AreaMapRow) -> void:
 	elif not journeying and id == news.here:
 		tag = AreaMapRow.HERE
 	var level: String = "Stage 1 is level %d" % def.level_at(1)
-	var progress: Vector2i = _simulation.area_progress(id)
+	var progress: Vector2i = _simulation.expedition.travel.progress_of(id)
 	var stages: String = "Not visited yet"
 	if progress.y > 0:
 		stages = "Safe %d, furthest %d" % [progress.x, progress.y]

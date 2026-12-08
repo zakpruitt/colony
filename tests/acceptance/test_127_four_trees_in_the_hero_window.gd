@@ -86,7 +86,7 @@ func _raise_to(main: Main, level: int) -> void:
 
 ## Takes [param node] through the simulation's command, and plays a frame.
 func _take_node(main: Main, node: StringName) -> void:
-	main.simulation.take_talent(_four(main).id, node)
+	main.simulation.training.take_talent(_four(main).id, node)
 	_frame(main)
 
 
@@ -432,7 +432,7 @@ func test_r6_points_reset_and_paragon() -> void:
 	assert_eq(points.points_label.text, "Next point at level 4", "then the next")
 	assert_eq(shown.line(&"class"), "Test Four", "still no path name")
 	# The reset: its price on the button, asked, then paid.
-	var price: int = Simulation.reset_price(hero)
+	var price: int = Training.reset_price(hero)
 	main.simulation.party.gold = RICH
 	main.hud.advance(STEP)
 	assert_true(points.reset_button.text.ends_with(UiFormat.group_thousands(price)), "the price")
@@ -481,8 +481,8 @@ func test_r6_points_reset_and_paragon() -> void:
 	_frame(main)
 	main.hud.advance(STEP)
 	var stat: TrainingDef.Stat = Content.training(points.paragon_cells[0].id).stat
-	assert_eq(hero.paragon_rank(stat), 1, "the cell took the point")
-	assert_eq(hero.paragon_points(), 0, "none left")
+	assert_eq(hero.paragon.rank(stat), 1, "the cell took the point")
+	assert_eq(hero.paragon.points(), 0, "none left")
 	assert_eq(points.paragon_label.text, "0 paragon points", "counted down")
 
 

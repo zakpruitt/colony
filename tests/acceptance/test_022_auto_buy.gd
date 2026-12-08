@@ -48,16 +48,16 @@ func _cheapest(sim: Simulation) -> StringName:
 
 func test_r1_switch() -> void:
 	var sim := Simulation.new(SEED)
-	assert_false(sim.auto_buy, "off in a new game")
-	sim.set_auto_buy(true)
-	assert_false(sim.auto_buy, "not before the next step")
+	assert_false(sim.camp.auto_buy, "off in a new game")
+	sim.camp.set_auto_buy(true)
+	assert_false(sim.camp.auto_buy, "not before the next step")
 	sim.step()
-	assert_true(sim.auto_buy, "on after the step")
-	sim.set_auto_buy(false)
-	assert_true(sim.auto_buy, "still on until the next step")
+	assert_true(sim.camp.auto_buy, "on after the step")
+	sim.camp.set_auto_buy(false)
+	assert_true(sim.camp.auto_buy, "still on until the next step")
 	sim.step()
-	assert_false(sim.auto_buy, "off again after the step")
-	assert_eq(Simulation.AUTO_BUY_SECONDS, 1.0)
+	assert_false(sim.camp.auto_buy, "off again after the step")
+	assert_eq(Camp.AUTO_BUY_SECONDS, 1.0)
 	assert_push_error_count(0)
 
 
@@ -71,7 +71,7 @@ func test_r2_buys_the_cheapest() -> void:
 	assert_eq(_events_of(off_events, SimEvent.Kind.UPGRADE_BOUGHT).size(), 0, "nothing while off")
 	assert_false(sim.upgrades.any(), "no ranks while off")
 
-	sim.set_auto_buy(true)
+	sim.camp.set_auto_buy(true)
 	var bought_ticks: Array[int] = []
 	var ids: Array[StringName] = Content.upgrade_ids()
 	for i: int in 200:
@@ -108,7 +108,7 @@ func test_r2_buys_the_cheapest() -> void:
 		)
 
 	# Off again: nothing more.
-	sim.set_auto_buy(false)
+	sim.camp.set_auto_buy(false)
 	sim.party.gold = 1_000_000
 	sim.drain_events()
 	for i: int in 50:
@@ -120,7 +120,7 @@ func test_r2_buys_the_cheapest() -> void:
 	# Everything at the maximum: on, rich, and nothing to buy.
 	for id: StringName in ids:
 		sim.upgrades.set_rank(id, Content.upgrade(id).max_rank)
-	sim.set_auto_buy(true)
+	sim.camp.set_auto_buy(true)
 	sim.party.gold = 1_000_000_000
 	for i: int in 50:
 		sim.step()
@@ -135,7 +135,7 @@ func test_r2_buys_the_cheapest() -> void:
 
 func test_r3_works_while_away() -> void:
 	var sim := Simulation.new(SEED)
-	sim.set_auto_buy(true)
+	sim.camp.set_auto_buy(true)
 	for i: int in 600:
 		sim.step()
 	sim.drain_events()
@@ -146,7 +146,7 @@ func test_r3_works_while_away() -> void:
 
 	# The reference: the same save stepped an hour by hand, counting purchases.
 	var reference: Simulation = Simulation.from_save(saved)
-	assert_true(reference.auto_buy, "the save carries the switch")
+	assert_true(reference.camp.auto_buy, "the save carries the switch")
 	var purchases: int = 0
 	for i: int in HOUR_TICKS:
 		reference.step()
@@ -172,7 +172,7 @@ func test_r3_works_while_away() -> void:
 func test_r4_saved() -> void:
 	for enabled: bool in [true, false]:
 		var sim := Simulation.new(SEED)
-		sim.set_auto_buy(enabled)
+		sim.camp.set_auto_buy(enabled)
 		for i: int in 30:
 			sim.step()
 		var data: Dictionary = _through_json(sim.to_save())
@@ -182,7 +182,7 @@ func test_r4_saved() -> void:
 		var loaded: Simulation = Simulation.from_save(data)
 		assert_not_null(loaded, "loads: %s" % Simulation.save_problems(data))
 		if loaded != null:
-			assert_eq(loaded.auto_buy, enabled, "round trip of %s" % enabled)
+			assert_eq(loaded.camp.auto_buy, enabled, "round trip of %s" % enabled)
 
 	var current: Dictionary = _through_json(Simulation.new(SEED).to_save())
 	# A value that is not true or false is refused by name.
@@ -214,7 +214,7 @@ func test_r6_toggle_in_the_shop() -> void:
 	press(KEY_B)
 	await wait_physics_frames(2)
 	_frame(1, 0.016)
-	assert_false(_sim.auto_buy, "B with the shop closed does nothing")
+	assert_false(_sim.camp.auto_buy, "B with the shop closed does nothing")
 
 	_hud.shop.open()
 	assert_true(shop.is_open())
@@ -233,7 +233,7 @@ func test_r6_toggle_in_the_shop() -> void:
 	assert_false(toggle.lit)
 
 	# The display follows the simulation, not its own memory.
-	_sim.set_auto_buy(true)
+	_sim.camp.set_auto_buy(true)
 	_frame(1, 0.016)
 	assert_eq(toggle.text, "Auto-buy on", "follows the simulation")
 
@@ -253,7 +253,7 @@ func test_r7_auto_buys_are_visible() -> void:
 	_sim.party.gold = 500
 	_hud.advance(4.0)
 	assert_eq(_hud.shown_gold(), 500, "the count shows the gold")
-	_sim.set_auto_buy(true)
+	_sim.camp.set_auto_buy(true)
 	var flashed: int = -1
 	for i: int in 20:
 		_frame(1, 0.016)

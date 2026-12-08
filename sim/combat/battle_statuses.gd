@@ -24,7 +24,7 @@ static func apply(
 	effect: AbilityEffect,
 	ability_id: StringName
 ) -> void:
-	var shut_out: bool = not effect.is_helpful() and battle.untouchable(source, receiver)
+	var shut_out: bool = not effect.is_helpful() and battle.aim.untouchable(source, receiver)
 	if shut_out or not receiver.is_alive():
 		return
 	var amount: float = effect.amount

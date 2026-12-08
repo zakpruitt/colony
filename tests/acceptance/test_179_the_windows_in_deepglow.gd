@@ -344,7 +344,7 @@ func test_r3_talent_nodes() -> void:
 	assert_eq(last.picture.modulate, Color.WHITE, "and at full when not")
 	# A paragon cell has the same three looks: with no rank and no point, a closed node's.
 	assert_gt(tab.paragon_cells.size(), 0, "setup: paragon cells")
-	assert_eq(hero.paragon_points(), 0, "setup: no paragon point yet")
+	assert_eq(hero.paragon.points(), 0, "setup: no paragon point yet")
 	for cell: ParagonCell in tab.paragon_cells:
 		var medal: UiIcon = cell.medallion
 		cell.show_hero(hero)
@@ -360,7 +360,7 @@ func test_r3_talent_nodes() -> void:
 	# A point to spend: every cell blinks gold. One spent: that cell takes the class's colour.
 	raise(hero, TalentPoints.last_paying_level(hero.def()) + 1)
 	_frame(main, 2)
-	assert_gt(hero.paragon_points(), 0, "setup: a paragon point")
+	assert_gt(hero.paragon.points(), 0, "setup: a paragon point")
 	var spent: ParagonCell = tab.paragon_cells[0]
 	for cell: ParagonCell in tab.paragon_cells:
 		var first_edge: StringName = cell.medallion.frame_colour()
@@ -369,11 +369,11 @@ func test_r3_talent_nodes() -> void:
 	UiBar.tick(HALF_BLINK)
 	assert_ne(spent.medallion.frame_colour(), gold_edge, "and it blinks")
 	assert_true(spent.medallion.frame_colour() in [&"gold", &"gold_dim"], "in gold's dim")
-	while hero.paragon_points() > 0:
-		main.simulation.spend_paragon(hero.id, Content.training(spent.id).stat)
+	while hero.paragon.points() > 0:
+		main.simulation.training.spend_paragon(hero.id, Content.training(spent.id).stat)
 		_frame(main, 1)
 	_frame(main, 2)
-	assert_gt(hero.paragon_rank(Content.training(spent.id).stat), 0, "setup: a rank held")
+	assert_gt(hero.paragon.rank(Content.training(spent.id).stat), 0, "setup: a rank held")
 	assert_eq(spent.medallion.frame_colour(), tint, "held: the class's border")
 	assert_eq(spent.medallion.fill_colour(), UiColours.over(tint, TAKEN), "held: its fill")
 	assert_eq(spent.medallion.picture_rect.modulate, Color.WHITE, "held: its picture at full")

@@ -99,7 +99,7 @@ func place_paragon(y: float) -> void:
 ## Asks before a fresh start of [param hero], at its price now.
 func ask_reset(hero: Hero) -> void:
 	asked = Ask.RESET
-	asked_price = Simulation.reset_price(hero)
+	asked_price = Training.reset_price(hero)
 	asked_node = &""
 
 
@@ -123,14 +123,14 @@ func reset_reason(hero: Hero) -> String:
 		return "Nothing to reset"
 	if _simulation.expedition.battle != null:
 		return "In a fight"
-	if _simulation.party.gold < Simulation.reset_price(hero):
+	if _simulation.party.gold < Training.reset_price(hero):
 		return "Not enough gold"
 	return ""
 
 
 ## True when the reset asked about can still be had at the price the question named.
 func reset_still_stands(hero: Hero) -> bool:
-	return Simulation.reset_price(hero) == asked_price and reset_reason(hero).is_empty()
+	return Training.reset_price(hero) == asked_price and reset_reason(hero).is_empty()
 
 
 ## The top row's points line for [param hero], whose tree has [param all] nodes:
@@ -172,7 +172,7 @@ func show_top(hero: Hero, text: String, colour: StringName) -> void:
 		UiText.width(text, true) * POINTS_SCALE, UiText.LINE_HEIGHT * POINTS_SCALE
 	)
 	WindowText.set_colour(points_label, colour)
-	var price: String = "Reset %s" % UiFormat.group_thousands(Simulation.reset_price(hero))
+	var price: String = "Reset %s" % UiFormat.group_thousands(Training.reset_price(hero))
 	if reset_button.text != price:
 		reset_button.text = price
 		WindowText.fit_button(reset_button)
@@ -210,13 +210,13 @@ func show_paragon(hero: Hero, base: float) -> float:
 	var colour: StringName = UiColours.SOFT
 	var ranks: int = 0
 	for cell: ParagonCell in paragon_cells:
-		ranks += hero.paragon_rank(Content.training(cell.id).stat)
+		ranks += hero.paragon.rank(Content.training(cell.id).stat)
 	if earned_all:
-		var points: int = hero.paragon_points()
+		var points: int = hero.paragon.points()
 		text = "%d paragon point%s" % [points, "" if points == 1 else "s"]
 		colour = UiColours.GOLD if points > 0 else UiColours.SOFT
 	_show(paragon_label, text, colour)
-	var shown: bool = hero.paragon_points() > 0 or ranks > 0
+	var shown: bool = hero.paragon.points() > 0 or ranks > 0
 	paragon_label.visible = shown
 	var x: float = paragon_label.size.x + PARAGON_CELL_GAP * 2.0
 	for cell: ParagonCell in paragon_cells:
@@ -249,9 +249,9 @@ func spend_paragon(index: int) -> void:
 	if hero == null or index < 0 or index >= paragon_cells.size():
 		return
 	# A press reaching a cell while the tab is hidden does nothing.
-	if hero.paragon_points() <= 0 or not _host.is_visible_in_tree():
+	if hero.paragon.points() <= 0 or not _host.is_visible_in_tree():
 		return
-	_simulation.spend_paragon(hero.id, Content.training(paragon_cells[index].id).stat)
+	_simulation.training.spend_paragon(hero.id, Content.training(paragon_cells[index].id).stat)
 
 
 ## Starts the flash of the cell of stat position [param index] (a point just went in).
@@ -288,7 +288,7 @@ func _choose_tip() -> String:
 func _question(hero: Hero) -> String:
 	if asked == Ask.LEARN:
 		return "Learn %s?" % HeroAbilitiesTab.node_name(asked_node)
-	var gold: String = UiFormat.group_thousands(Simulation.reset_price(hero))
+	var gold: String = UiFormat.group_thousands(Training.reset_price(hero))
 	return "Reset the %s's tree for %s gold?" % [hero.def().display_name, gold]
 
 

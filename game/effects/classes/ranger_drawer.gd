@@ -82,7 +82,7 @@ func toward_foes(id: int) -> float:
 	var user: Combatant = battle.combatant(id) if battle != null else null
 	if user == null:
 		return 1.0
-	for foe: Combatant in battle.enemies_of(user):
+	for foe: Combatant in battle.aim.enemies_of(user):
 		if foe.is_alive() and foe.x != user.x:
 			return signf(foe.x - user.x)
 	return 1.0

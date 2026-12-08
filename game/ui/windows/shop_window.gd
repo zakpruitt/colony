@@ -9,8 +9,8 @@ extends WindowContent
 ## the running game, never pauses it, and opens on the tab it last showed.
 ##
 ## Every frame ([method advance], called by the HUD) it reads ranks, prices, gold and resources
-## from the simulation, so it cannot drift; a buy goes through [method Simulation.buy_upgrade] and
-## the switch through [method Simulation.set_auto_buy].
+## from the simulation, so it cannot drift; a buy goes through [method Camp.buy_upgrade] and
+## the switch through [method Camp.set_auto_buy].
 ##
 ## On [constant SimEvent.Kind.UPGRADE_BOUGHT] heard fresh (recent, and not while the
 ## world catches up) the card's new pip flashes, whoever bought it; a purchase the player asked for
@@ -182,7 +182,7 @@ func advance(delta: float) -> void:
 		else:
 			row.run_on(delta)
 	_forget_asks(_simulation.tick - ASK_TICKS)
-	if _asked_auto_buy >= 0 and (_asked_auto_buy == 1) == _simulation.auto_buy:
+	if _asked_auto_buy >= 0 and (_asked_auto_buy == 1) == _simulation.camp.auto_buy:
 		_asked_auto_buy = -1
 	var on: bool = auto_buy_on()
 	var text: String = "Auto-buy on" if on else "Auto-buy off"
@@ -199,7 +199,7 @@ func advance(delta: float) -> void:
 func auto_buy_on() -> bool:
 	if _asked_auto_buy >= 0:
 		return _asked_auto_buy == 1
-	return _simulation != null and _simulation.auto_buy
+	return _simulation != null and _simulation.camp.auto_buy
 
 
 ## Asks the simulation to switch auto-buy over, if the shop is open on its Upgrades tab;
@@ -209,7 +209,7 @@ func toggle_auto_buy() -> void:
 		return
 	var enabled: bool = not auto_buy_on()
 	_asked_auto_buy = 1 if enabled else 0
-	_simulation.set_auto_buy(enabled)
+	_simulation.camp.set_auto_buy(enabled)
 	advance(0.0)
 
 
@@ -232,7 +232,7 @@ func buy_row(index: int) -> void:
 	var row: ShopRow = rows[index]
 	row.refresh(_simulation.upgrades, _simulation.party, 0.0)
 	if row.affordable():
-		_simulation.buy_upgrade(row.id)
+		_simulation.camp.buy_upgrade(row.id)
 		_asked_ids.append(row.id)
 		_asked_ticks.append(_simulation.tick)
 
