@@ -287,3 +287,29 @@ trees, which those classes cannot delete while they are borrowed.
 | 187 | [The master palette leaves](187-the-master-palette-leaves/spec.md) (the fonts become Deepglow sheets, `palette.txt` and the old lint go, the mended wanderer's light is the mender's): landed ([#188](https://github.com/zakpruitt/colony/pull/188)) |
 | then | Each other class's four abilities in its drawer, a class a lane (one starter class at a time: they share `test_139`); what a hit leaves on its target; the beast, turret and drone: to write | 143 |
 | last | The old spell kinds, the three old class files and the plain later look go; help, wiki, showcase: to write | all eight |
+
+### Room to grow (2026-12-08 on)
+
+With the game wholly in Deepglow, Zak read the `harness` step's list of scripts near a cap (18 of
+them at 19 or 20 public methods, six files past 800 lines) as the code reaching the end of what
+can be added to it, and asked for it to be optimized and restructured: idiomatic, easy to extend,
+efficient and simple. The lead surveyed `dev` at `1e9ab75` (the caps, functions with the same body,
+and a minute of his level-60 save profiled frame by frame) and chose the work below. Every spec
+changes nothing the game does, keeps state hashes and saves as they are, is provisional, lands on
+`dev` only and waits for his playtest. One implementer runs at a time.
+
+What the survey found, largest first: the eight class drawers copy one another's plumbing and each
+has its own base for a look (188); `Simulation`, `Expedition`, `Hero` and `Battle` are full, so no
+command or question can be added to the simulation (189); eleven monster scripts copy their
+helpers (190); a still frame costs about 2.2 ms of script, most of it in `World.sync`, the `Hud`
+and the ribbons' and the ambience's drawing (191); and `World`, `CharacterSprite`, `Hud`,
+`StageList`, `QuestProps` and the tally's and hero's windows are at a cap with more than one job
+each (192 on).
+
+| Spec | Status | Depends on |
+|---|---|---|
+| 188 | [One look, and one drawer's worth of plumbing](188-one-look-one-drawer/spec.md) (one `AbilityLook` base for the 32 looks, the drawers' copied plumbing and helpers in one place, room under the caps): in progress | 143, 160, 175 |
+| 189 | Room in the simulation (`Simulation`, `Expedition`, `Hero` and `Battle` each well under the cap, by moving a whole job out of each): to write | 078 |
+| 190 | Monster scripts share what they copy: to write | 170 |
+| 191 | A still frame costs half as much (measured on a level-60 save, then cut): to write | 075, 080 |
+| 192 on | Room in the game's fullest scripts, one job a class: to write | 188, 191 |
