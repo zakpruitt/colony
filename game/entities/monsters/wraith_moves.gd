@@ -94,7 +94,9 @@ func pose(body: MonsterBody) -> void:
 	body.part(GLOW, 0.0, Vector2(glow, 0.0))
 	var leak: float = fposmod(t * LEAK_RATE + LEAK_SEED, 1.0)
 	if leak < _leak_was and glow < 0.5:
-		var end: Vector2 = lamp(body) + Vector2(0.0, LEAK_BELOW + _length(_leak_was))
+		var end: Vector2 = (
+			lamp(body) + Vector2(0.0, LEAK_BELOW + strand_length(_leak_was, LEAK_MOST))
+		)
 		body.shed(MonsterMoves.Bit.GOO, end, Vector2(0.0, 10.0), 1.6)
 	_leak_was = leak
 
@@ -113,7 +115,9 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	_draw_disc(canvas, at + Vector2(0.0, DISC_BELOW), DISC_RADIUS + glow, light.hot)
 	dot(canvas, at + Vector2(0.0, -1.0 - roundf(glow)), light.colour)
 	if glow < 0.5:
-		_draw_leak(canvas, at + Vector2(0.0, LEAK_BELOW), t, light)
+		draw_strand(
+			canvas, at + Vector2(0.0, LEAK_BELOW), t, LEAK_RATE, LEAK_SEED, LEAK_MOST, light
+		)
 	if glow > 0.4:
 		for eye: Vector2i in EYES:
 			dot(canvas, on_body(form, Vector2(eye), _pivot), light.hot)
@@ -121,12 +125,12 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 		var hangs: Vector2 = _tatter(form, t, i)
 		if hangs.is_finite():
 			dot(canvas, hangs, light.dim)
-	_draw_smoke(body, canvas)
+	draw_smoke(body, canvas, SMOKE_RATE, SMOKE_LIFE, SMOKE_SPREAD, -HOVER + SMOKE_HIGH)
 	var age: float = body.struck + _late
 	if age >= 0.0 and age < WISP_LIFE:
 		_draw_wisps(canvas, age, t, light)
 	if age >= 0.0 and age < HALO_LIFE:
-		_draw_halo(canvas, _struck_lamp, age / HALO_LIFE, light.colour)
+		_draw_lamp_halo(canvas, _struck_lamp, age / HALO_LIFE, light.colour)
 
 
 ## Where its lamp hangs as [param body] stands (its arm as posed, or as eased once the rig
@@ -186,38 +190,9 @@ func _draw_disc(canvas: CanvasItem, middle: Vector2, radius: float, colour: Colo
 		rect(canvas, middle.floor() + Vector2(-half, y), Vector2(half * 2 + 1, 1.0), colour)
 
 
-## The lamp's leak hanging from [param top]: it stretches, thins past seven tenths of its run,
-## and lets go.
-func _draw_leak(canvas: CanvasItem, top: Vector2, t: float, light: DeepglowTone) -> void:
-	var run: float = fposmod(t * LEAK_RATE + LEAK_SEED, 1.0)
-	var length: int = _length(run)
-	for j: int in length:
-		if run > 0.7 and j > 0 and j < length - 2 and j % 2 == 1:
-			continue
-		dot(canvas, top + Vector2(0.0, j), light.hot if j == length - 1 else light.colour)
-
-
-## Smoke falling from its hem, a wisp every quarter of a second, each dim for its life, drifting
-## back and wavering. Worked out from its clock alone, so it keeps no state.
-func _draw_smoke(body: MonsterBody, canvas: CanvasItem) -> void:
-	var slots: int = ceili(SMOKE_RATE * SMOKE_LIFE)
-	var every: float = slots / SMOKE_RATE
-	var feet: Vector2 = body.shift.round() + Vector2(0.0, -HOVER + SMOKE_HIGH)
-	for i: int in slots:
-		var cycle: float = body.t / every + float(i) / slots
-		var age: float = fposmod(cycle, 1.0) * every
-		if age >= SMOKE_LIFE:
-			continue
-		var luck: float = _luck(floorf(cycle) * 7.0 + i)
-		var fall: float = 6.0 + 5.0 * fposmod(luck * 7.0, 1.0)
-		var waver: float = sin(age * 3.0 + luck * TAU) * (1.0 + age * 2.0)
-		var from: Vector2 = feet + Vector2((luck - 0.5) * 2.0 * SMOKE_SPREAD, 0.0)
-		dot(canvas, (from + Vector2(-2.0 * age + waver, fall * age)).round(), body.light.dim)
-
-
 ## A one-pixel ring about [param middle] [param share] of its life, growing, dashed late on:
 ## whole, each row of it is one or two runs; dashed, its places are taken from the ring.
-func _draw_halo(canvas: CanvasItem, middle: Vector2, share: float, colour: Color) -> void:
+func _draw_lamp_halo(canvas: CanvasItem, middle: Vector2, share: float, colour: Color) -> void:
 	var out: float = 1.0 - (1.0 - share) * (1.0 - share)
 	var radius: float = HALO_RADII.x + (HALO_RADII.y - HALO_RADII.x) * out
 	var dashed: bool = share >= HALO_DASHED
@@ -286,12 +261,3 @@ static func _work_out_shapes() -> void:
 				_ring_far[index] = far
 				var around: float = (rad_to_deg(atan2(x, -y)) + 180.0) / 360.0
 				_ring_dash[index] = 1 if floori(around * DASHES) % 2 == 1 else 0
-
-
-## A number from 0 to 1 that [param seed_at] always gives, and its neighbours do not.
-static func _luck(seed_at: float) -> float:
-	return fposmod(sin(seed_at * 12.9898) * 43758.5453, 1.0)
-
-
-static func _length(run: float) -> int:
-	return 1 + floori(run * LEAK_MOST)

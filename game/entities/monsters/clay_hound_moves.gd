@@ -20,6 +20,8 @@ const LAND: float = 2.3
 const BACK: float = 2.55
 const HAPPY: float = 3.05
 const DONE: float = 3.7
+## How long before its blow its wind-up begins, on the mock-up's clock: from its bow.
+const LEAD: float = 2.0 - BOW
 ## How far it leaps forward and up, and how far it creeps back as it bows.
 const FORWARD: float = 17.0
 const UP: float = 9.0
@@ -56,7 +58,7 @@ var _panting: bool = false
 
 
 func lead() -> float:
-	return 2.0 - BOW
+	return LEAD
 
 
 func tail() -> float:
@@ -67,7 +69,7 @@ func pose(body: MonsterBody) -> void:
 	if _rng == null:
 		_rng = RandomNumberGenerator.new()
 		_rng.seed = hash(body.t)
-	var u: float = _mock(body.u)
+	var u: float = mock(body.u, LEAD, LANDS)
 	var t: float = body.t
 	var bowing: bool = u >= BOW and u < LEAP
 	var leaping: bool = u >= LEAP and u < LAND
@@ -111,7 +113,7 @@ func pose(body: MonsterBody) -> void:
 	_was = u
 	var run: float = fposmod(t * DROOL_RATE + DROOL_SEED, 1.0)
 	if run < _drool_was and _panting:
-		var end: Vector2 = mouth(body) + Vector2(0.0, 1.0 + _length(_drool_was))
+		var end: Vector2 = mouth(body) + Vector2(0.0, 1.0 + strand_length(_drool_was, DROOL_MOST))
 		body.shed(MonsterMoves.Bit.GOO, end, Vector2(0.0, 10.0), 1.5)
 	_drool_was = run
 
@@ -134,7 +136,7 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 				dot(canvas, at + BAR_FROM + Vector2(x, y), light.hot)
 	elif _panting:
 		var run: float = fposmod(body.t * DROOL_RATE + DROOL_SEED, 1.0)
-		var length: int = _length(run)
+		var length: int = strand_length(run, DROOL_MOST)
 		for j: int in length:
 			var colour: Color = light.hot if j == length - 1 else light.colour
 			dot(canvas, at + Vector2(0.0, 1.0 + j), colour)
@@ -157,18 +159,3 @@ func _dust(body: MonsterBody, at: Vector2, speed: float) -> void:
 		var from: Vector2 = at + Vector2(_rng.randf_range(-5.0, 5.0), -_rng.randf() * 6.0)
 		var velocity := Vector2(_rng.randf_range(-0.5, 0.5) * speed, -30.0 - _rng.randf() * 60.0)
 		body.shed(MonsterMoves.Bit.SHARD, from.round(), velocity, 0.5 + _rng.randf() * 0.4)
-
-
-## The mock-up's [code]u[/code] for the game's [param u]: the wind-up from [code]2.0 - lead()[/code]
-## to 2.0 stretched over the way to [constant LANDS], what follows [constant LANDS] less 2.0 later.
-func _mock(u: float) -> float:
-	if u <= 0.0:
-		return u
-	if u >= 2.0:
-		return u + LANDS - 2.0
-	var start: float = 2.0 - lead()
-	return start + (u - start) * (LANDS - start) / (2.0 - start)
-
-
-static func _length(run: float) -> int:
-	return 1 + floori(run * DROOL_MOST)

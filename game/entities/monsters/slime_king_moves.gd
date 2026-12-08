@@ -9,6 +9,8 @@ extends MonsterMoves
 ## Where the mock-up's clock lands the jump: its wind-up runs on to here and the rest comes this
 ## much later than the blow, so the King comes down as its blow lands.
 const LANDS: float = 2.15
+## How long before its blow its wind-up begins, on the mock-up's clock.
+const LEAD: float = 0.7
 ## How many goo the landing throws, from how wide; seconds a wave runs and how far either way.
 const SPLASH: int = 12
 const SPLASH_WIDE: float = 36.0
@@ -83,7 +85,7 @@ func hop() -> float:
 
 
 func lead() -> float:
-	return 0.7
+	return LEAD
 
 
 func tail() -> float:
@@ -94,7 +96,7 @@ func pose(body: MonsterBody) -> void:
 	if _rng == null:
 		_rng = RandomNumberGenerator.new()
 		_rng.seed = hash(body.t)
-	var u: float = _mock(body.u)
+	var u: float = mock(body.u, LEAD, LANDS)
 	var breath: float = sin(body.t * 3.4)
 	var crouch: float = bump(u, 1.3, 1.7, 1.8)
 	var jump: float = sin(PI * seg(1.7, LANDS, u))
@@ -136,44 +138,7 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 		var at: Vector2 = CORE + Vector2(-cos(angle), sin(angle)) * CORE_REACH
 		dot(canvas, body.at_pixel(&"body", Vector2i(at.round())), light.dim)
 	for i: int in BEADS.size():
-		_draw_bead(body, canvas, BEADS[i], BEAD_SEED[i])
+		draw_bead(body, canvas, SKIN, TOP_ROW, BEADS[i], BEAD_SEED[i])
 	var age: float = body.struck
 	if age >= 0.0 and age < WAVE_LIFE:
-		_draw_wave(canvas, age / WAVE_LIFE, light)
-
-
-## A bead of light running down one flank, hot, with a dim pixel behind it.
-func _draw_bead(body: MonsterBody, canvas: CanvasItem, bead: Vector4, start: float) -> void:
-	var first: int = int(bead.y) - TOP_ROW
-	var count: int = int(bead.z) - int(bead.y) + 1
-	var run: float = fposmod(body.t * bead.w + start, 1.0)
-	var at: int = first + mini(count - 1, floori(run * count))
-	for index: int in range(maxi(first, at - 1), at + 1):
-		var edge: Vector2i = SKIN[index]
-		var x: int = edge.x if bead.x < 0.0 else edge.y
-		var colour: Color = body.light.hot if index == at else body.light.dim
-		dot(canvas, body.at_pixel(&"body", Vector2i(x, TOP_ROW + index)), colour)
-
-
-## A wave running both ways along the floor from where it landed, [param share] of its run.
-func _draw_wave(canvas: CanvasItem, share: float, light: DeepglowTone) -> void:
-	var reach: float = WAVE_REACH * (1.0 - (1.0 - share) * (1.0 - share))
-	var inner: float = reach - 12.0 * (1.0 - share) - 2.0
-	for x: int in range(-floori(reach), floori(reach) + 1):
-		var off: float = absf(x)
-		if off <= inner:
-			continue
-		dot(canvas, Vector2(_wave_x + x, 0.0), light.hot)
-		if off > reach - 4.0:
-			dot(canvas, Vector2(_wave_x + x, -1.0), light.colour)
-
-
-## The mock-up's [code]u[/code] for the game's [param u]: the wind-up from [code]2.0 - lead()[/code]
-## to 2.0 stretched over the way to [constant LANDS], what follows [constant LANDS] less 2.0 later.
-func _mock(u: float) -> float:
-	if u <= 0.0:
-		return u
-	if u >= 2.0:
-		return u + LANDS - 2.0
-	var start: float = 2.0 - lead()
-	return start + (u - start) * (LANDS - start) / (2.0 - start)
+		draw_wave(canvas, age / WAVE_LIFE, _wave_x, WAVE_REACH, light)

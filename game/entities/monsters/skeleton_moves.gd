@@ -10,6 +10,8 @@ extends MonsterMoves
 ## The blow on the mock-up's clock: its wind-up is stretched to land here, so the blade is
 ## furthest down its cut and the skeleton furthest forward as the game's blow lands.
 const LANDS: float = 2.05
+## How long before its blow its wind-up begins, on the mock-up's clock.
+const LEAD: float = 0.7
 ## Its head chatters for the first part of every so many seconds of its idle: from, to and every.
 const CHATTER: Vector3 = Vector3(0.4, 1.0, 4.0)
 ## The runes' two drips: where each hangs from on the blade, its most pixels and its start; their
@@ -96,7 +98,7 @@ func _init() -> void:
 
 
 func lead() -> float:
-	return 0.7
+	return LEAD
 
 
 func tail() -> float:
@@ -107,7 +109,7 @@ func pose(body: MonsterBody) -> void:
 	if _rng == null:
 		_rng = RandomNumberGenerator.new()
 		_rng.seed = hash(body.t)
-	var u: float = _mock(body.u)
+	var u: float = mock(body.u, LEAD, LANDS)
 	var t: float = body.t
 	_up = bump(u, 1.3, 1.85, 1.97)
 	_down = bump(u, 1.95, 2.05, 2.7)
@@ -128,7 +130,7 @@ func pose(body: MonsterBody) -> void:
 		var run: float = fposmod(t * DRIP_RATE + DRIP_SEEDS[i], 1.0)
 		if run < _drips_were[i] and _at_rest():
 			var end: Vector2 = body.at_pixel(&"blade", DRIPS[i])
-			end.y += _length(_drips_were[i], DRIP_MOST[i])
+			end.y += strand_length(_drips_were[i], DRIP_MOST[i])
 			body.shed(MonsterMoves.Bit.GOO, end, Vector2(0.0, 10.0), 1.5)
 		_drips_were[i] = run
 
@@ -153,16 +155,16 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	if _at_rest():
 		for i: int in DRIPS.size():
 			var top: Vector2 = body.at_pixel(&"blade", DRIPS[i])
-			_draw_strand(
+			_draw_rune_drip(
 				canvas, top, fposmod(t * DRIP_RATE + DRIP_SEEDS[i], 1.0), DRIP_MOST[i], light
 			)
 		if fposmod(t * GLINT_RATE, GLINT_EVERY) < GLINT_FOR:
 			dot(canvas, body.at_pixel(&"blade", TIP), light.hot)
 	_draw_rag(body, canvas)
-	_draw_smoke(body, canvas)
+	_draw_eye_smoke(body, canvas)
 	var age: float = body.struck + _late
 	if age >= 0.0 and age < WAVE_LIFE:
-		_draw_wave(canvas, age / WAVE_LIFE, light)
+		draw_wave(canvas, age / WAVE_LIFE, _struck_from.x + WAVE_AHEAD, WAVE_REACH, light)
 	if age >= 0.0 and age < RAY_LIFE:
 		_draw_rays(canvas, age / RAY_LIFE, light)
 
@@ -188,7 +190,7 @@ func _draw_rag(body: MonsterBody, canvas: CanvasItem) -> void:
 
 ## Smoke rising off its eyes, a wisp every fifth of a second, each dim for its life, drifting
 ## back and wavering. Worked out from its clock alone, so it keeps no state.
-func _draw_smoke(body: MonsterBody, canvas: CanvasItem) -> void:
+func _draw_eye_smoke(body: MonsterBody, canvas: CanvasItem) -> void:
 	var slots: int = ceili(SMOKE_RATE * SMOKE_LIFE)
 	var every: float = slots / SMOKE_RATE
 	var eyes: float = body.shift.round().x
@@ -197,7 +199,7 @@ func _draw_smoke(body: MonsterBody, canvas: CanvasItem) -> void:
 		var age: float = fposmod(cycle, 1.0) * every
 		if age >= SMOKE_LIFE:
 			continue
-		var luck: float = _luck(floorf(cycle) * 7.0 + i)
+		var luck: float = luck_of(floorf(cycle) * 7.0 + i)
 		var from := Vector2(eyes + (SMOKE_EYES.x if luck < 0.5 else SMOKE_EYES.y), SMOKE_HIGH)
 		var rise: float = -9.0 - 5.0 * luck
 		var waver: float = sin(age * 3.0 + luck * TAU) * (1.0 + age * 2.0)
@@ -212,13 +214,13 @@ func _draw_trail(body: MonsterBody, canvas: CanvasItem) -> void:
 	var trails: float = lerpf(TRAIL_FROM, TRAIL_TO, clampf(_smear * 1.3 - 0.3, 0.0, 1.0))
 	var low: float = minf(reached, trails)
 	var high: float = maxf(reached, trails)
-	var low_cot: float = _cot(low)
-	var high_cot: float = _cot(high)
+	var low_cot: float = cot(low)
+	var high_cot: float = cot(high)
 	var middle: Vector2 = (body.shift + TRAIL_AT).round()
 	var light: DeepglowTone = body.light
 	for row: int in _band_y.size():
 		var y: int = _band_y[row]
-		var span: Vector2 = _within(y, low, high, low_cot, high_cot)
+		var span: Vector2 = angle_span(y, low, high, low_cot, high_cot)
 		var first: int = maxi(
 			_band_from[row], ceili(clampf(span.x, -BAND_REACH, BAND_REACH) - 0.0001)
 		)
@@ -234,40 +236,15 @@ func _draw_trail(body: MonsterBody, canvas: CanvasItem) -> void:
 		rect(canvas, middle + Vector2(from, y), Vector2(last - from + 1, 1.0), light.hot)
 
 
-## A strand of [param most] pixels at most hanging from [param top], [param run] of its way.
-func _draw_strand(
+## A rune's drip of [param most] pixels at most hanging from [param top], [param run] of its way:
+## a solid line, its last pixel hot.
+func _draw_rune_drip(
 	canvas: CanvasItem, top: Vector2, run: float, most: int, light: DeepglowTone
 ) -> void:
-	var length: int = _length(run, most)
+	var length: int = strand_length(run, most)
 	if length > 1:
 		rect(canvas, top, Vector2(1.0, length - 1), light.colour)
 	dot(canvas, top + Vector2(0.0, length - 1), light.hot)
-
-
-## The small wave running both ways along the floor ahead of it, [param share] of its run.
-func _draw_wave(canvas: CanvasItem, share: float, light: DeepglowTone) -> void:
-	var reach: float = WAVE_REACH * (1.0 - (1.0 - share) * (1.0 - share))
-	var inner: float = reach - 12.0 * (1.0 - share) - 2.0
-	var most: int = floori(reach)
-	var gap: int = floori(inner) + 1 if inner >= 0.0 else 0
-	var edge: int = floori(reach - 4.0) + 1 if reach >= 4.0 else 0
-	var middle: float = _struck_from.x + WAVE_AHEAD
-	_wave_runs(canvas, middle, gap, most, 0.0, light.hot)
-	_wave_runs(canvas, middle, maxi(gap, edge), most, -1.0, light.colour)
-
-
-## The columns [param first] to [param last] pixels either side of [param middle] on row
-## [param y]: one run when they meet in the middle.
-func _wave_runs(
-	canvas: CanvasItem, middle: float, first: int, last: int, y: float, colour: Color
-) -> void:
-	if first > last:
-		return
-	if first == 0:
-		rect(canvas, Vector2(middle - last, y), Vector2(last * 2 + 1, 1.0), colour)
-		return
-	rect(canvas, Vector2(middle - last, y), Vector2(last - first + 1, 1.0), colour)
-	rect(canvas, Vector2(middle + first, y), Vector2(last - first + 1, 1.0), colour)
 
 
 ## The five rays [param share] of their life: each a streak running out from ahead of its feet,
@@ -286,46 +263,6 @@ func _draw_rays(canvas: CanvasItem, share: float, light: DeepglowTone) -> void:
 ## True while it stands at rest, neither lifting nor cutting.
 func _at_rest() -> bool:
 	return _up < 0.05 and _down < 0.05
-
-
-## The mock-up's [code]u[/code] for the game's [param u]: the wind-up from [code]2.0 - lead()[/code]
-## to 2.0 stretched over the way to [constant LANDS], what follows [constant LANDS] less 2.0 later.
-func _mock(u: float) -> float:
-	if u <= 0.0:
-		return u
-	if u >= 2.0:
-		return u + LANDS - 2.0
-	var start: float = 2.0 - lead()
-	return start + (u - start) * (LANDS - start) / (2.0 - start)
-
-
-## The cotangent of [param degrees]; 0 for none, where [method _within] never asks it.
-static func _cot(degrees: float) -> float:
-	return 1.0 / tan(deg_to_rad(degrees)) if degrees != 0.0 else 0.0
-
-
-## The columns of row [param y] (from the trail's middle) whose angle lies from [param low] to
-## [param high] degrees, whose cotangents are [param low_cot] and [param high_cot] (taken once a
-## draw): along a row above the middle the angle rises with x, below it falls.
-static func _within(y: int, low: float, high: float, low_cot: float, high_cot: float) -> Vector2:
-	var span := Vector2(-INF, INF)
-	if y < 0:
-		if low >= 0.0:
-			return Vector2(INF, -INF)
-		span.x = y * low_cot
-		if high < 0.0:
-			span.y = y * high_cot
-	elif y > 0:
-		if high <= 0.0:
-			return Vector2(INF, -INF)
-		span.x = y * high_cot
-		if low > 0.0:
-			span.y = y * low_cot
-	elif low > 0.0 or high < 0.0:
-		return Vector2(INF, -INF)
-	else:
-		span.x = 0.0
-	return span
 
 
 ## The rays' ways and the trail's band.
@@ -354,12 +291,3 @@ static func _work_out_shapes() -> void:
 			_band_from.append(first)
 			_band_to.append(last)
 			_band_hot.append(mini(hot, last + 1))
-
-
-## A number from 0 to 1 that [param seed_at] always gives, and its neighbours do not.
-static func _luck(seed_at: float) -> float:
-	return fposmod(sin(seed_at * 12.9898) * 43758.5453, 1.0)
-
-
-static func _length(run: float, most: int) -> int:
-	return 1 + floori(run * most)

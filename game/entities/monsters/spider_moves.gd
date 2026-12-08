@@ -67,7 +67,9 @@ func pose(body: MonsterBody) -> void:
 	body.frame = 1 if tucked or sin(body.t * 2.2 + 1.0) > 0.93 else 0
 	var venom: float = fposmod(body.t * VENOM_RATE + VENOM_SEED, 1.0)
 	if venom < _venom_was and _hangs_venom(u):
-		var end: Vector2 = body.at_pixel(&"body", VENOM) + Vector2(0.0, _length(_venom_was))
+		var end: Vector2 = (
+			body.at_pixel(&"body", VENOM) + Vector2(0.0, strand_length(_venom_was, VENOM_MOST))
+		)
 		body.shed(MonsterMoves.Bit.GOO, end, Vector2(0.0, 10.0), 1.6)
 	_venom_was = venom
 
@@ -123,7 +125,7 @@ func _draw_thread(body: MonsterBody, canvas: CanvasItem) -> void:
 ## The venom from under its fangs: it stretches, thins past seven tenths of its run, and lets go.
 func _draw_venom(body: MonsterBody, canvas: CanvasItem) -> void:
 	var run: float = fposmod(body.t * VENOM_RATE + VENOM_SEED, 1.0)
-	var length: int = _length(run)
+	var length: int = strand_length(run, VENOM_MOST)
 	var top: Vector2 = body.at_pixel(&"body", VENOM)
 	for j: int in length:
 		if run > 0.7 and j > 0 and j < length - 2 and j % 2 == 1:
@@ -139,7 +141,3 @@ func _feet(body: MonsterBody) -> Vector2:
 
 static func _hangs_venom(u: float) -> bool:
 	return bump(u, 1.2, 2.0, 2.9) < 0.15
-
-
-static func _length(run: float) -> int:
-	return 1 + floori(run * VENOM_MOST)

@@ -10,6 +10,8 @@ extends MonsterMoves
 ## The blow on the mock-up's clock: its wind-up is stretched to land here, so the stomp is lowest
 ## as the game's blow lands.
 const LANDS: float = 2.05
+## How long before its blow its wind-up begins, on the mock-up's clock.
+const LEAD: float = 1.0
 ## The kiln: how many flames, the first one's foot (the rest step back from it), and how many
 ## times a second they are reshuffled.
 const FLAMES: int = 11
@@ -73,7 +75,7 @@ var _flare: float = 0.0
 
 
 func lead() -> float:
-	return 1.0
+	return LEAD
 
 
 func tail() -> float:
@@ -84,7 +86,7 @@ func pose(body: MonsterBody) -> void:
 	if _rng == null:
 		_rng = RandomNumberGenerator.new()
 		_rng.seed = hash(body.t)
-	var u: float = _mock(body.u)
+	var u: float = mock(body.u, LEAD, LANDS)
 	var up: float = bump(u, 1.0, 1.8, 1.95)
 	var down: float = bump(u, 1.92, 2.05, 2.9)
 	var raise: float = 150.0 * up - 14.0 * down
@@ -113,7 +115,9 @@ func pose(body: MonsterBody) -> void:
 		_beads_were[i] = run
 	var lip: float = fposmod(body.t * LIP_RATE + LIP_SEED, 1.0)
 	if lip < _lip_was:
-		var end: Vector2 = body.at_pixel(&"body", LIP) + Vector2(0.0, _length(_lip_was))
+		var end: Vector2 = (
+			body.at_pixel(&"body", LIP) + Vector2(0.0, strand_length(_lip_was, LIP_MOST))
+		)
 		body.shed(MonsterMoves.Bit.GOO, end, Vector2(0.0, 10.0), 1.6)
 	_lip_was = lip
 
@@ -149,10 +153,18 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	)
 	_block(canvas, eye, Vector2i(EYE_WIDE, 1), light.hot)
 	_draw_trickle(body, canvas, form)
-	_draw_lip(body, canvas, form)
+	draw_strand(
+		canvas,
+		on_body(form, Vector2(LIP), _pivot),
+		body.t,
+		LIP_RATE,
+		LIP_SEED,
+		LIP_MOST,
+		body.light
+	)
 	var age: float = body.struck
 	if age >= 0.0 and age < WAVE_LIFE:
-		_draw_wave(canvas, age / WAVE_LIFE, light)
+		draw_wave(canvas, age / WAVE_LIFE, _wave_x, WAVE_REACH, light)
 
 
 ## The kiln's flames, each standing on its foot: three wide below, one above, swaying at the top,
@@ -221,54 +233,6 @@ func _block(canvas: CanvasItem, at: Vector2, size: Vector2i, colour: Color) -> v
 				drawn_at.append(at.floor() + Vector2(x, y))
 
 
-## The strand from the kiln's other lip: it stretches, thins past seven tenths of its run, and
-## lets go.
-func _draw_lip(body: MonsterBody, canvas: CanvasItem, form: Transform2D) -> void:
-	var run: float = fposmod(body.t * LIP_RATE + LIP_SEED, 1.0)
-	var length: int = _length(run)
-	var top: Vector2 = on_body(form, Vector2(LIP), _pivot)
-	for j: int in length:
-		if run > 0.7 and j > 0 and j < length - 2 and j % 2 == 1:
-			continue
-		dot(canvas, top + Vector2(0.0, j), body.light.hot if j == length - 1 else body.light.colour)
-
-
-## A wave running both ways along the floor from its feet, [param share] of its run.
-func _draw_wave(canvas: CanvasItem, share: float, light: DeepglowTone) -> void:
-	var reach: float = WAVE_REACH * (1.0 - (1.0 - share) * (1.0 - share))
-	var inner: float = reach - 12.0 * (1.0 - share) - 2.0
-	var most: int = floori(reach)
-	var gap: int = floori(inner) + 1 if inner >= 0.0 else 0
-	var edge: int = floori(reach - 4.0) + 1 if reach >= 4.0 else 0
-	_wave_runs(canvas, _wave_x, gap, most, 0.0, light.hot)
-	_wave_runs(canvas, _wave_x, maxi(gap, edge), most, -1.0, light.colour)
-
-
-## The columns [param first] to [param last] pixels either side of [param middle] on row
-## [param y]: one run when they meet in the middle.
-func _wave_runs(
-	canvas: CanvasItem, middle: float, first: int, last: int, y: float, colour: Color
-) -> void:
-	if first > last:
-		return
-	if first == 0:
-		_block(canvas, Vector2(middle - last, y), Vector2i(last * 2 + 1, 1), colour)
-		return
-	_block(canvas, Vector2(middle - last, y), Vector2i(last - first + 1, 1), colour)
-	_block(canvas, Vector2(middle + first, y), Vector2i(last - first + 1, 1), colour)
-
-
-## The mock-up's [code]u[/code] for the game's [param u]: the wind-up from [code]2.0 - lead()[/code]
-## to 2.0 stretched over the way to [constant LANDS], what follows [constant LANDS] less 2.0 later.
-func _mock(u: float) -> float:
-	if u <= 0.0:
-		return u
-	if u >= 2.0:
-		return u + LANDS - 2.0
-	var start: float = 2.0 - lead()
-	return start + (u - start) * (LANDS - start) / (2.0 - start)
-
-
 ## The flames' heights for every reshuffle, from a fixed seed so every Colossus burns alike.
 static func _work_out_heights() -> void:
 	var rng := RandomNumberGenerator.new()
@@ -276,7 +240,3 @@ static func _work_out_heights() -> void:
 	_heights.resize(SHUFFLES * FLAMES)
 	for i: int in _heights.size():
 		_heights[i] = rng.randi_range(0, 3)
-
-
-static func _length(run: float) -> int:
-	return 1 + floori(run * LIP_MOST)

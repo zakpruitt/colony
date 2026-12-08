@@ -86,7 +86,9 @@ func pose(body: MonsterBody) -> void:
 		body.shed(MonsterMoves.Bit.MOTE, at, velocity, 0.5)
 	var run: float = fposmod(t * DROOL_RATE + DROOL_SEED, 1.0)
 	if run < _drool_was and _gather < 0.3:
-		var end: Vector2 = body.at_pixel(&"head", DROOL) + Vector2(0.0, _length(_drool_was))
+		var end: Vector2 = (
+			body.at_pixel(&"head", DROOL) + Vector2(0.0, strand_length(_drool_was, DROOL_MOST))
+		)
 		body.shed(MonsterMoves.Bit.GOO, end, Vector2(0.0, 10.0), 1.6)
 	_drool_was = run
 
@@ -128,7 +130,7 @@ func _draw_flame(
 		var sway: float = roundf(sin(t * 11.0 + seed_at + j * 0.6)) if j > tall * 0.5 else 0.0
 		var at: Vector2 = foot + Vector2(-sway, -j)
 		if j < tall * 0.45:
-			_row(canvas, at + Vector2(-1.0, 0.0), 3, colour)
+			rect(canvas, at + Vector2(-1.0, 0.0), Vector2(3.0, 1.0), colour)
 		else:
 			dot(canvas, at, colour)
 
@@ -162,23 +164,9 @@ func _draw_ball(canvas: CanvasItem, t: float, age: float, light: DeepglowTone) -
 ## The drool from its grin: it stretches, thins past seven tenths of its run, and lets go.
 func _draw_drool(body: MonsterBody, canvas: CanvasItem) -> void:
 	var run: float = fposmod(body.t * DROOL_RATE + DROOL_SEED, 1.0)
-	var length: int = _length(run)
+	var length: int = strand_length(run, DROOL_MOST)
 	var top: Vector2 = body.at_pixel(&"head", DROOL)
 	for j: int in length:
 		if run > 0.7 and j > 0 and j < length - 2 and j % 2 == 1:
 			continue
 		dot(canvas, top + Vector2(0.0, j), body.light.hot if j == length - 1 else body.light.colour)
-
-
-## A row of [param wide] pixels from [param at] in [param colour], drawn as one.
-func _row(canvas: CanvasItem, at: Vector2, wide: int, colour: Color) -> void:
-	if canvas != null:
-		canvas.draw_rect(Rect2(at.floor(), Vector2(wide, 1)), colour)
-	if recording:
-		for x: int in wide:
-			drawn.append(colour)
-			drawn_at.append(at.floor() + Vector2(x, 0.0))
-
-
-static func _length(run: float) -> int:
-	return 1 + floori(run * DROOL_MOST)

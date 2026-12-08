@@ -211,13 +211,15 @@ func pose(body: MonsterBody) -> void:
 	for i: int in 2:
 		var run: float = fposmod(t * DROOL_RATE + HAND_SEEDS[i], 1.0)
 		if run < _hands_were[i] and _drips(i):
-			var end: Vector2 = _hands[i] + Vector2(0.0, 4.0 + _length(_hands_were[i], HAND_MOST))
+			var end: Vector2 = (
+				_hands[i] + Vector2(0.0, 4.0 + strand_length(_hands_were[i], HAND_MOST))
+			)
 			body.shed(MonsterMoves.Bit.GOO, end, Vector2(0.0, 10.0), 1.5)
 		_hands_were[i] = run
 	var hem: float = fposmod(t * HEM_RATE, 1.0)
 	if hem < _hem_was:
 		var end: Vector2 = (
-			on_body(form, Vector2(HEM), _pivot) + Vector2(0.0, _length(_hem_was, HEM_MOST))
+			on_body(form, Vector2(HEM), _pivot) + Vector2(0.0, strand_length(_hem_was, HEM_MOST))
 		)
 		body.shed(MonsterMoves.Bit.GOO, end, Vector2(0.0, 10.0), 1.6)
 	_hem_was = hem
@@ -245,7 +247,7 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	for i: int in 2:
 		_draw_hand(canvas, i, t, light, to_sheet)
 	if _cast < 0.3:
-		_draw_strand(
+		_draw_drool(
 			canvas,
 			on_body(form, Vector2(MOUTH), _pivot),
 			t,
@@ -269,11 +271,11 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	if bead > 0:
 		dot(canvas, on_body(form, Vector2(SPINE_X, SPINE.x + bead - 1), _pivot), light.colour)
 	dot(canvas, on_body(form, Vector2(SPINE_X, SPINE.x + bead), _pivot), light.hot)
-	_draw_ooze(canvas, on_body(form, Vector2(HEM), _pivot), t, light)
-	_draw_smoke(body, canvas)
+	draw_strand(canvas, on_body(form, Vector2(HEM), _pivot), t, HEM_RATE, 0.0, HEM_MOST, light)
+	draw_smoke(body, canvas, SMOKE_RATE, SMOKE_LIFE, SMOKE_SPREAD, -HOVER + SMOKE_HIGH)
 	var age: float = body.struck + _late
 	if age >= 0.0 and age < WAVE_LIFE:
-		_draw_wave(canvas, age / WAVE_LIFE, light)
+		draw_wave(canvas, age / WAVE_LIFE, _struck_x + WAVE_AHEAD, WAVE_REACH, light)
 	if age >= 0.0 and age < spikes_last():
 		for i: int in SPIKES:
 			_draw_spike(canvas, i, spike_height(i, age), light)
@@ -412,7 +414,7 @@ func _draw_hand(
 		_put(canvas, orb, 1, light.hot, hidden, to_sheet)
 	if _drips(index):
 		var top: Vector2 = at + Vector2(0.0, 4.0)
-		_draw_strand(canvas, top, t, DROOL_RATE, HAND_SEEDS[index], HAND_MOST, light)
+		_draw_drool(canvas, top, t, DROOL_RATE, HAND_SEEDS[index], HAND_MOST, light)
 
 
 ## Resting hand [param index] (0 in front of the body) with its top left at [param corner]: three
@@ -472,9 +474,9 @@ func _draw_spike(canvas: CanvasItem, index: int, tall: int, light: DeepglowTone)
 		dot(canvas, Vector2(x, -tall - 1.0), light.colour)
 
 
-## A strand from [param top], [param most] pixels at most, its last hot: it stretches and lets
-## go over its run.
-func _draw_strand(
+## A drool from [param top], [param most] pixels at most, its last hot: it stretches and lets go
+## over its run, a solid line all the way (the hem's strand thins as it lets go).
+func _draw_drool(
 	canvas: CanvasItem,
 	top: Vector2,
 	t: float,
@@ -483,65 +485,10 @@ func _draw_strand(
 	most: int,
 	light: DeepglowTone
 ) -> void:
-	var length: int = _length(fposmod(t * rate + start, 1.0), most)
+	var length: int = strand_length(fposmod(t * rate + start, 1.0), most)
 	if length > 1:
 		rect(canvas, top, Vector2(1.0, length - 1), light.colour)
 	dot(canvas, top + Vector2(0.0, length - 1), light.hot)
-
-
-## The strand off its hem from [param top]: it stretches, thins past seven tenths of its run, and
-## lets go.
-func _draw_ooze(canvas: CanvasItem, top: Vector2, t: float, light: DeepglowTone) -> void:
-	var run: float = fposmod(t * HEM_RATE, 1.0)
-	var length: int = _length(run, HEM_MOST)
-	for j: int in length:
-		if run > 0.7 and j > 0 and j < length - 2 and j % 2 == 1:
-			continue
-		dot(canvas, top + Vector2(0.0, j), light.hot if j == length - 1 else light.colour)
-
-
-## Smoke falling from its hem, a wisp every quarter of a second, each dim for its life, drifting
-## back and wavering. Worked out from its clock alone, so it keeps no state.
-func _draw_smoke(body: MonsterBody, canvas: CanvasItem) -> void:
-	var slots: int = ceili(SMOKE_RATE * SMOKE_LIFE)
-	var every: float = slots / SMOKE_RATE
-	var feet: Vector2 = body.shift.round() + Vector2(0.0, -HOVER + SMOKE_HIGH)
-	for i: int in slots:
-		var cycle: float = body.t / every + float(i) / slots
-		var age: float = fposmod(cycle, 1.0) * every
-		if age >= SMOKE_LIFE:
-			continue
-		var luck: float = _luck(floorf(cycle) * 7.0 + i)
-		var fall: float = 6.0 + 5.0 * fposmod(luck * 7.0, 1.0)
-		var waver: float = sin(age * 3.0 + luck * TAU) * (1.0 + age * 2.0)
-		var from: Vector2 = feet + Vector2((luck - 0.5) * 2.0 * SMOKE_SPREAD, 0.0)
-		dot(canvas, (from + Vector2(-2.0 * age + waver, fall * age)).round(), body.light.dim)
-
-
-## The full wave running both ways along the floor ahead of it, [param share] of its run.
-func _draw_wave(canvas: CanvasItem, share: float, light: DeepglowTone) -> void:
-	var reach: float = WAVE_REACH * (1.0 - (1.0 - share) * (1.0 - share))
-	var inner: float = reach - 12.0 * (1.0 - share) - 2.0
-	var most: int = floori(reach)
-	var gap: int = floori(inner) + 1 if inner >= 0.0 else 0
-	var edge: int = floori(reach - 4.0) + 1 if reach >= 4.0 else 0
-	var middle: float = _struck_x + WAVE_AHEAD
-	_wave_runs(canvas, middle, gap, most, 0.0, light.hot)
-	_wave_runs(canvas, middle, maxi(gap, edge), most, -1.0, light.colour)
-
-
-## The columns [param first] to [param last] pixels either side of [param middle] on row
-## [param y]: one run when they meet in the middle.
-func _wave_runs(
-	canvas: CanvasItem, middle: float, first: int, last: int, y: float, colour: Color
-) -> void:
-	if first > last:
-		return
-	if first == 0:
-		rect(canvas, Vector2(middle - last, y), Vector2(last * 2 + 1, 1.0), colour)
-		return
-	rect(canvas, Vector2(middle - last, y), Vector2(last - first + 1, 1.0), colour)
-	rect(canvas, Vector2(middle + first, y), Vector2(last - first + 1, 1.0), colour)
 
 
 ## A hand's runs, palm down and then fingers up.
@@ -676,12 +623,3 @@ static func _work_out_body(sheet: PixelSheet) -> void:
 			_body_from.append(from)
 			_body_to.append(x - 1)
 	_body_starts.append(_body_from.size())
-
-
-## A number from 0 to 1 that [param seed_at] always gives, and its neighbours do not.
-static func _luck(seed_at: float) -> float:
-	return fposmod(sin(seed_at * 12.9898) * 43758.5453, 1.0)
-
-
-static func _length(run: float, most: int) -> int:
-	return 1 + floori(run * most)

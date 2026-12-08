@@ -25,6 +25,8 @@ const ARC_LIFE: float = 0.25
 ## The blow on the mock-up's clock: its wind-up is stretched to land here, so the stab is furthest
 ## as the game's blow lands.
 const LANDS: float = 2.04
+## How long before its blow its wind-up begins, on the mock-up's clock.
+const LEAD: float = 0.55
 
 ## The lower quarter of the pixels about a middle, out to the arc's widest, nearest first: their
 ## offsets and their distances, worked out once.
@@ -38,7 +40,7 @@ var _drip_was: float = 0.0
 
 
 func lead() -> float:
-	return 0.55
+	return LEAD
 
 
 func tail() -> float:
@@ -49,7 +51,7 @@ func pose(body: MonsterBody) -> void:
 	if _rng == null:
 		_rng = RandomNumberGenerator.new()
 		_rng.seed = hash(body.t)
-	var u: float = _mock(body.u)
+	var u: float = mock(body.u, LEAD, LANDS)
 	var windup: float = bump(u, 1.45, 1.9, 2.0)
 	var stab: float = bump(u, 1.95, 2.04, 2.5)
 	var bounce: float = absf(sin(body.t * 5.0))
@@ -67,7 +69,9 @@ func pose(body: MonsterBody) -> void:
 	body.squash = Vector2(1.0, 1.0 - 0.08 * windup)
 	var drip: float = fposmod(body.t * DRIP_RATE + DRIP_SEED, 1.0)
 	if drip < _drip_was and _drips(u):
-		var end: Vector2 = body.at_pixel(&"arm", BLADE_TIP) + Vector2(0.0, _length(_drip_was))
+		var end: Vector2 = (
+			body.at_pixel(&"arm", BLADE_TIP) + Vector2(0.0, strand_length(_drip_was, DRIP_MOST))
+		)
 		body.shed(MonsterMoves.Bit.GOO, end, Vector2(0.0, 10.0), 1.6)
 	_drip_was = drip
 
@@ -83,7 +87,7 @@ func landed(body: MonsterBody) -> void:
 
 func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	var light: DeepglowTone = body.light
-	if _drips(_mock(body.u)):
+	if _drips(mock(body.u, LEAD, LANDS)):
 		_draw_drip(body, canvas)
 	var age: float = body.struck
 	if age >= 0.0 and age < STREAK_LIFE:
@@ -105,7 +109,7 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 ## The drip from the blade's tip: it stretches, thins past seven tenths of its run, and lets go.
 func _draw_drip(body: MonsterBody, canvas: CanvasItem) -> void:
 	var run: float = fposmod(body.t * DRIP_RATE + DRIP_SEED, 1.0)
-	var length: int = _length(run)
+	var length: int = strand_length(run, DRIP_MOST)
 	var top: Vector2 = body.at_pixel(&"arm", BLADE_TIP)
 	for j: int in length:
 		if run > 0.7 and j > 0 and j < length - 2 and j % 2 == 1:
@@ -143,21 +147,6 @@ static func _work_out_arc() -> void:
 		_arc_far.append(place.z)
 
 
-## The game's clock [param u] on the mock-up's: from the wind-up's start to 2.0 stretched over the
-## way to [constant LANDS], what follows [constant LANDS] less 2.0 later.
-func _mock(u: float) -> float:
-	if u <= 0.0:
-		return u
-	if u >= 2.0:
-		return u + LANDS - 2.0
-	var start: float = 2.0 - lead()
-	return start + (u - start) * (LANDS - start) / (2.0 - start)
-
-
 ## True while the blade drips: not from the wind-up until the stab is nearly over.
 static func _drips(u: float) -> bool:
 	return bump(u, 1.45, 1.95, 2.5) < 0.15
-
-
-static func _length(run: float) -> int:
-	return 1 + floori(run * DRIP_MOST)
