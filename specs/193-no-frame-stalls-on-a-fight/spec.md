@@ -50,6 +50,21 @@ for the lane to find.
 - **R6. The rule is written down.** `CLAUDE.md`'s paragraph on hot code names what was found, as
   it names `FxText._box` and `SpriteBounds._posed_span` today.
 
+## Amended 2026-12-08, after R1's measurements
+
+R1 found the two causes the table names (a sheet's reach measured whole in a fight's first frame;
+a number's path worked out again for every spot it tries). R2's and R3's bounds as written also
+caught costs with other causes, which this spec does not take on:
+
+- R2 holds for the `events` step of `World.sync` at speed 1 (at most 4 ms) and for the step that
+  measures reaches ahead (at most 6 ms). `World.sync` as a whole over 6 ms while a stage is built
+  is spec 195's.
+- R3 holds at speed 1 (no listener over 3 ms for one event kind in a frame). A frame's whole
+  `script_ms` over 12 ms on a kill, where no part is large, and the listeners at speed 4, are
+  spec 194's.
+- R4 allows one difference: a sheet's reach is measured at the sway of the frame its sprite is
+  added in, so it may differ from today's by at most 2 pixels.
+
 ## Acceptance
 
 In `tests/acceptance/test_193_no_frame_stalls.gd`.

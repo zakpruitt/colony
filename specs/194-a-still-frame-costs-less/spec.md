@@ -60,6 +60,15 @@ and after on the same machine with no other lane running the suite.
   frames of a resting party at level 60, the draws of `AmbienceLevel` and the wordings of the
   stage list and the goals, and fails on more than one a second.
 
+- **R7. A kill's frame fits (added 2026-12-08, from spec 193's measurements).** With 193's two
+  stalls gone a kill's frame is still 13 to 18 ms of script at speed 1, with no part large:
+  `Hud.advance` 3 to 4.4 ms (the place panel laid out again 0.5 to 1.0, the goals 0.7 to 1.5),
+  `World.sync` 2 to 4, and 5 to 8 ms of draws and `_process` over a dozen scripts. After this
+  spec, in `perf --save=<the level-60 save> --seconds=120` at speed 1 no frame after the first 5
+  seconds that holds no stage change is over 12 ms of script, and at speed 4 no listener takes
+  over 4 ms for one event kind in a frame. Tables to compare are taken as two processes side by
+  side, not one after the other.
+
 ## Acceptance
 
 In `tests/acceptance/test_194_a_still_frame_costs_less.gd`.

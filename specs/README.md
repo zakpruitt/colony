@@ -315,4 +315,5 @@ each (194 on).
 | 192 | [The frame's cost, measured by one command](192-the-frames-cost-measured/spec.md) (`python tools/dev.py perf`: where a frame's script time goes, by part, step and event, and the slow frames; tools only): landed ([#189](https://github.com/zakpruitt/colony/pull/189)) | 075, 076, 080 |
 | 193 | [No frame stalls as a fight begins or a monster dies](193-no-frame-stalls-on-a-fight/spec.md) (frames of 17 to 38 ms of script on the level-60 save: find what they work out, and work it out once or ahead): in progress | 188, 192 |
 | 194 | [A still frame costs less](194-a-still-frame-costs-less/spec.md) (the stage list, the goals, the journal, a closed shop and the cave's decoration work only on a change; `script_ms` down 30%): provisional, starts when 193 lands | 192, 193 |
-| 195 on | Room in the game's fullest scripts, one job a class: to write | 188, 194 |
+| 195 | A stage is built ahead, not in one frame (`World.sync` is 50 to 102 ms as the stage changes at speed 4: `LabyrinthView._build_level` and its listeners 39 to 77 ms): to write | 193 |
+| 196 on | Room in the game's fullest scripts, one job a class: to write | 188, 194 |
