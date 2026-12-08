@@ -137,7 +137,10 @@ The picture is drawn in two layers, each in its own pixels.
   style bible's "Monsters in Deepglow"). `CharacterSprite.for_monster` refuses an id with no script, with
   an error naming it, and the `data` check step fails on a monster in `data/monsters/` without one
   (`dev.py`'s `unscripted_monsters`). The sprite makes a `MonsterLife` (named `Life`, its `monster`) that
-  keeps the script's clocks, asks it for a pose each frame and places the parts; from the rig a monster
+  keeps the script's clocks, asks it for a pose each frame and places the parts (a sprite is posed
+  only when its pose could be another: not while out of sight, where the pose is made as it shows
+  again, when only a monster's clocks run, nor held by a stun at rest with no hit or death
+  playing; `CharacterSprite.posed` counts); from the rig a monster
   takes the hit, the death, the stun, the facing, the looks (flash, tint, glow) and, on the floor, the
   step's hop. The rig has no body plans: whatever a monster's parts are called, its script moves them. The hop's height is the script's (`MonsterMoves.hop()`, 1.5 px by default), asked once as the sprite is made. The helpers scripts share are `MonsterMoves`' own: to draw, `dot`, `line`, `rect` and `on_body`; the clock `mock` (a script's `LEAD` and `LANDS` give it); the numbers `luck_of`, `strand_length`, `cot` and `angle_span`; and, in `MonsterPieces` (statics that take the script's moves and draw with its `dot` and `rect`, so tests read them as the script's own), the pieces `strand`, `wave` (the slimes' a column at a time, `ripple`), `smoke`, `halo` (its places a `MonsterRing`, worked out once a script) and `bead`. A script calls them and copies none: the `harness` step fails on a monster script that declares one of the names its copies had (`MONSTER_HELPERS` in `tools/dev.py`), and a helper that differs is the script's own, named for what it does (the skeleton's `_draw_eye_smoke`). A still picture of a monster (the area map's `MonsterThumb`, a milestone banner, the gallery's composed cells) is `MonsterPortrait`'s (`game/hud/monster_portrait.gd`): the sheet's parts as the script's `pose` leaves them at rest and the pieces its `draw` records, painted once into an image the sheet's size and kept; what falls outside the sheet's box is cut.
 - **The UI layer** (`UiRoot`, `game/ui/ui_root.gd`, canvas layer 20) is drawn in *UI pixels*: the largest
@@ -263,6 +266,15 @@ The picture is drawn in two layers, each in its own pixels.
   `WindowText.changes` (spec 075's test watches an idle screen with it). A closed shop, map, tally or
   hero window words nothing and is brought up to date as it opens; a hero window refreshes only the
   tab showing, and its Stats tab builds the hero's `Combatant` only when a stat's inputs change.
+  What a piece sees is what it shows, not the clock: `StageList` words its rows only when a value a
+  row is made of changes (`worded` counts; the diamond's bob redraws the marker layer alone),
+  `Goals` reads the simulation again on a change of what a goal is worded from, never on the tick
+  (a countdown's bar is moved in place and its row told by `Goals.progressed`), `Journal` says
+  `ticker_changed` only when the ticker's line or colour is another, and a closed `ShopWindow`
+  counts what the gold can buy only when the gold, the ranks or the roster change (`counted`).
+  A piece that lays itself out as a word changes asks `FrameInk.of(words, bold)` for a line's
+  width (`game/ui/frame/frame_ink.gd`): measured once and kept, as `UiText.width` is a call a
+  character; `PlacePanel` sizes its buttons only when a word on one changes.
   Spec 080 gives the frame's panels one base type, `FramePiece` (`game/ui/frame/frame_piece.gd`:
   `advance(delta)`, `catch_up()`, `add_tips(tips)`): `PlacePanel`, `Countdown`, `Purse`,
   `BossBarView`, `Ticker`, `GoalsView` and `StageList`, in `Hud.pieces`, added with `Hud.add_piece`
@@ -998,7 +1010,12 @@ earth above and below, and the ambience's open map, exposure map and buried deta
   whole, with no flare. A sync that catches up on a stall is quiet: what was lit stays lit, the room
   the party stands in now is lit whole with no flare, and the rooms it passed unseen stay dark. A lamp of an unlit room has
   `AmbienceProp.lit` false: `AmbienceLevel` draws a torch's `unlit` part and no flame, throws no
-  embers from it, and its light is not in `Ambience.lights()`. That list is one array, filled again
+  embers from it, and its light is not in `Ambience.lights()`. The level itself paints only what
+  stands still, the brackets and the props, and only when a torch is lit or put out
+  (`AmbienceLevel.relit`, which `Ambience` calls when `AmbienceRooms.changes` moves; `repaints`
+  counts); what moves has a child each (`Motes`, drawn in a frame a mote moved, came or went: the
+  dust is moved every other frame by both frames' time; `Glow` for the flames, drawn as a flame
+  steps a frame; `Sparks` for embers and glints), `AmbienceLevel.NODES` in all. That list is one array, filled again
   only when `AmbienceRooms.changes` moves, and it is what `AmbienceDarkness` is handed; a frame in
   which nothing catches or flares does nothing for any of this. An `Ambience` never told of a party
   (the demo, a view in a test) has every room lit. Glints are `PropGlints`' own and do not look at
