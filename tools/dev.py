@@ -1502,6 +1502,72 @@ def command_sim(args: argparse.Namespace) -> int:
     return 0
 
 
+# How long `perf` may run past its --seconds: Godot's start, the import check and the report.
+PERF_SPARE_SECONDS = 180
+
+
+def perf_command(args: argparse.Namespace) -> list[str]:
+    """The Godot command a perf run is: headless, through tools/godot/perf.gd."""
+    options = [
+        f"--seconds={args.seconds}",
+        f"--speed={args.speed}",
+        f"--slow={args.slow}",
+        f"--seed={args.seed}",
+        f"--level={args.level}",
+    ]
+    if args.save:
+        options.append(f"--save={Path(args.save).resolve().as_posix()}")
+    return [
+        godot_binary(),
+        "--headless",
+        "--path",
+        str(ROOT),
+        "-s",
+        "res://tools/godot/perf.gd",
+        "--",
+        *options,
+    ]
+
+
+def perf_table(summary: dict, top: int) -> str:
+    """The `top` largest parts of a perf summary, by their average a frame, as lines a person
+    reads: a heading, then one row a part."""
+    parts = sorted(summary["parts"].items(), key=lambda item: -item[1]["avg_ms"])[:top]
+    width = max([len("part"), *(len(name) for name, _ in parts)])
+    lines = [
+        f"{summary['frames']} frames, script {summary['script_ms']:.3f} ms a frame"
+        f" (worst {summary['worst_script_ms']:.2f} ms)",
+        f"{'part':<{width}}  {'avg ms':>8}  {'worst ms':>8}  {'calls':>6}",
+    ]
+    for name, row in parts:
+        calls = f"{row['calls']:.2f}" if "calls" in row else ""
+        lines.append(
+            f"{name:<{width}}  {row['avg_ms']:>8.3f}  {row['worst_ms']:>8.2f}  {calls:>6}"
+        )
+    return "\n".join(lines)
+
+
+def command_perf(args: argparse.Namespace) -> int:
+    """Play the main scene headless and print where each frame's script time went."""
+    try:
+        ensure_imported()
+        code, output = run(perf_command(args), timeout=int(args.seconds) + PERF_SPARE_SECONDS)
+        require_clean(code, output, "perf")
+    except StepFailed as failure:
+        print(failure)
+        return 1
+    lines = [line[len("[perf] ") :] for line in output.splitlines() if line.startswith("[perf] ")]
+    if code != 0 or not lines or lines[-1].startswith("FAIL"):
+        print(f"the run printed no measure (exit {code})\n{tail(output)}")
+        return 1
+    for line in lines:
+        if line.startswith("stale:"):
+            print(f"[perf] {line}", file=sys.stderr)
+    summary = json.loads(lines[-1])
+    print(perf_table(summary, args.top) if args.top else json.dumps(summary))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """The command line: a sub-command per thing dev.py does."""
     parser = argparse.ArgumentParser(description="Colony checks and dev commands.")
@@ -1598,6 +1664,24 @@ def build_parser() -> argparse.ArgumentParser:
         help="play on winding stages: three floors, ladders, a route that doubles back",
     )
     sim.set_defaults(handler=command_sim)
+
+    perf = commands.add_parser(
+        "perf", help="play the game headless and print where each frame's script time goes"
+    )
+    perf.add_argument("--save", help="a save file to start from (read, never written)")
+    perf.add_argument("--seed", type=int, default=7, help="a new game's seed (without --save)")
+    perf.add_argument(
+        "--level", type=int, default=60, help="a new game's party level, every node taken"
+    )
+    perf.add_argument("--seconds", type=float, default=60.0, help="real time to play")
+    perf.add_argument("--speed", type=int, choices=(1, 2, 4), default=1, help="the game's speed")
+    perf.add_argument(
+        "--slow", type=float, default=8.0, help="list frames whose script time is over this (ms)"
+    )
+    perf.add_argument(
+        "--top", type=int, metavar="N", help="print the N largest parts as a table, not JSON"
+    )
+    perf.set_defaults(handler=command_perf)
     return parser
 
 

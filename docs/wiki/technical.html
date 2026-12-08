@@ -42,7 +42,7 @@ and every warning is an error. It is split in two, and the split is the most imp
   <tr><td><code>data/</code></td><td>All content as <code>.tres</code> resources: 8 classes, 32 abilities (each with its five augments), 17 monsters, 4 areas, 4 resources, 5 upgrades, 3 paragon stats, 5 microskills, 5 quests, 4 gates.</td><td>183 files</td><td>Each kind has a <code>validate()</code>; the <code>data</code> step runs them all.</td></tr>
   <tr><td><code>assets/</code></td><td>Sprites (<code>.px</code> text sources and the PNG sheets baked from them), the two colour lists, sounds (<code>.sfx</code> recipes and the WAVs baked from them).</td><td></td><td>The style bible; the art and sound lints.</td></tr>
   <tr><td><code>tests/</code></td><td>GUT tests: <code>unit/</code> and <code>acceptance/</code>, one acceptance test per spec requirement.</td><td>154 test scripts, about 1,000 tests</td><td>Every test extends <code>ColonyTest</code>.</td></tr>
-  <tr><td><code>tools/</code></td><td><code>dev.py</code> (check, test, shot, sim, import), <code>art.py</code>, <code>sfx.py</code> and their tests.</td><td>27 scripts</td><td>Python standard library only.</td></tr>
+  <tr><td><code>tools/</code></td><td><code>dev.py</code> (check, test, shot, clip, sim, perf, import), <code>art.py</code>, <code>sfx.py</code> and their tests.</td><td>48 scripts</td><td>Python standard library only.</td></tr>
   <tr><td><code>specs/</code></td><td>One folder per spec, the template and the board.</td><td>118 specs</td><td></td></tr>
 </table></div>
 <h3>The simulation</h3>
@@ -135,6 +135,11 @@ after the run. Nearly all of the time is the game itself being played a frame at
 stepped sim and <code>make_main()</code>, and the fixtures in <code>tests/support/</code> build the world, the
 HUD or the whole main scene. Since a headless Godot draws nothing, what a test cannot judge (does it
 <em>look</em> right?) is checked with <code>dev.py shot</code> screenshots, which a lane must look at.</p>
+<p>What a frame costs is measured, not guessed: <code>python tools/dev.py perf</code> plays the game
+headless for a minute (from a new game whose party is level 60 with every node taken, or from a copy of a
+save with <code>--save=</code>, which it never writes) and prints where each frame's script time went: the
+world, the HUD, each listener of the game's events, each piece that draws itself, and every frame slower
+than 8 ms with what happened in it. <code>--top=20</code> prints the largest twenty as a table.</p>
 <h2 id="media">Retaking the wiki's pictures and clips</h2>
 <p>Every picture and clip on these pages is recorded from the game by one script, so that when the game's
 look changes they can all be taken again:</p>
