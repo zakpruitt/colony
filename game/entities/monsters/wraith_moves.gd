@@ -115,8 +115,8 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	_draw_disc(canvas, at + Vector2(0.0, DISC_BELOW), DISC_RADIUS + glow, light.hot)
 	dot(canvas, at + Vector2(0.0, -1.0 - roundf(glow)), light.colour)
 	if glow < 0.5:
-		draw_strand(
-			canvas, at + Vector2(0.0, LEAK_BELOW), t, LEAK_RATE, LEAK_SEED, LEAK_MOST, light
+		MonsterPieces.strand(
+			self, canvas, at + Vector2(0.0, LEAK_BELOW), t, LEAK_RATE, LEAK_SEED, LEAK_MOST, light
 		)
 	if glow > 0.4:
 		for eye: Vector2i in EYES:
@@ -125,7 +125,9 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 		var hangs: Vector2 = _tatter(form, t, i)
 		if hangs.is_finite():
 			dot(canvas, hangs, light.dim)
-	draw_smoke(body, canvas, SMOKE_RATE, SMOKE_LIFE, SMOKE_SPREAD, -HOVER + SMOKE_HIGH)
+	MonsterPieces.smoke(
+		self, body, canvas, SMOKE_RATE, SMOKE_LIFE, SMOKE_SPREAD, -HOVER + SMOKE_HIGH
+	)
 	var age: float = body.struck + _late
 	if age >= 0.0 and age < WISP_LIFE:
 		_draw_wisps(canvas, age, t, light)

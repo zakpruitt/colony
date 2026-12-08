@@ -152,7 +152,8 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 			rect(canvas, at + Vector2(-1.0, 0.0), Vector2.ONE, light.colour)
 			rect(canvas, at, Vector2.ONE, light.hot)
 	if _open < 0.4:
-		draw_strand(
+		MonsterPieces.strand(
+			self,
 			canvas,
 			on_body(form, Vector2(MOUTH), _pivot),
 			t,
@@ -163,12 +164,14 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 		)
 	for i: int in DRIPS.size():
 		var tip: Vector2 = body.at_pixel(DRIPS[i], DRIP_AT[i])
-		draw_strand(canvas, tip, t, DRIP_RATES[i], DRIP_SEEDS[i], DRIP_MOST, light)
+		MonsterPieces.strand(self, canvas, tip, t, DRIP_RATES[i], DRIP_SEEDS[i], DRIP_MOST, light)
 	var age: float = body.struck
 	if age >= 0.0 and age < RAY_LIFE:
 		_draw_rays(canvas, age, light)
 	if age >= 0.0 and age < HALO_LIFE:
-		draw_halo(canvas, _ring, _struck_from + HALO_AT, age / HALO_LIFE, HALO_DASHED, light.colour)
+		MonsterPieces.halo(
+			self, canvas, _ring, _struck_from + HALO_AT, age / HALO_LIFE, HALO_DASHED, light.colour
+		)
 
 
 ## How many of its small eyes are open in [param body] as last posed.

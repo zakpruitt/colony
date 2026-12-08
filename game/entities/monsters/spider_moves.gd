@@ -87,7 +87,16 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	var light: DeepglowTone = body.light
 	_draw_thread(body, canvas)
 	if _hangs_venom(body.u):
-		_draw_venom(body, canvas)
+		MonsterPieces.strand(
+			self,
+			canvas,
+			body.at_pixel(&"body", VENOM),
+			body.t,
+			VENOM_RATE,
+			VENOM_SEED,
+			VENOM_MOST,
+			body.light
+		)
 	if body.u >= 2.0 and body.u < BITE_UNTIL:
 		var fangs: Vector2 = body.at_pixel(&"body", VENOM)
 		for offset: Vector2i in BITE:
@@ -120,18 +129,6 @@ func _draw_thread(body: MonsterBody, canvas: CanvasItem) -> void:
 	var first: int = dark_until + posmod(ceiling + run - dark_until, BEAD_EVERY)
 	for y: int in range(first, back, BEAD_EVERY):
 		dot(canvas, Vector2(0.0, y), body.light.colour)
-
-
-## The venom from under its fangs: it stretches, thins past seven tenths of its run, and lets go.
-func _draw_venom(body: MonsterBody, canvas: CanvasItem) -> void:
-	var run: float = fposmod(body.t * VENOM_RATE + VENOM_SEED, 1.0)
-	var length: int = strand_length(run, VENOM_MOST)
-	var top: Vector2 = body.at_pixel(&"body", VENOM)
-	for j: int in length:
-		if run > 0.7 and j > 0 and j < length - 2 and j % 2 == 1:
-			continue
-		var colour: Color = body.light.hot if j == length - 1 else body.light.colour
-		dot(canvas, top + Vector2(0.0, j), colour)
 
 
 ## Its feet as it stands now, from where they rest on the floor.

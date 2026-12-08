@@ -153,7 +153,8 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	)
 	_block(canvas, eye, Vector2i(EYE_WIDE, 1), light.hot)
 	_draw_trickle(body, canvas, form)
-	draw_strand(
+	MonsterPieces.strand(
+		self,
 		canvas,
 		on_body(form, Vector2(LIP), _pivot),
 		body.t,
@@ -164,7 +165,7 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	)
 	var age: float = body.struck
 	if age >= 0.0 and age < WAVE_LIFE:
-		draw_wave(canvas, age / WAVE_LIFE, _wave_x, WAVE_REACH, light)
+		MonsterPieces.wave(self, canvas, age / WAVE_LIFE, _wave_x, WAVE_REACH, light)
 
 
 ## The kiln's flames, each standing on its foot: three wide below, one above, swaying at the top,

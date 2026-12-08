@@ -271,11 +271,15 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	if bead > 0:
 		dot(canvas, on_body(form, Vector2(SPINE_X, SPINE.x + bead - 1), _pivot), light.colour)
 	dot(canvas, on_body(form, Vector2(SPINE_X, SPINE.x + bead), _pivot), light.hot)
-	draw_strand(canvas, on_body(form, Vector2(HEM), _pivot), t, HEM_RATE, 0.0, HEM_MOST, light)
-	draw_smoke(body, canvas, SMOKE_RATE, SMOKE_LIFE, SMOKE_SPREAD, -HOVER + SMOKE_HIGH)
+	MonsterPieces.strand(
+		self, canvas, on_body(form, Vector2(HEM), _pivot), t, HEM_RATE, 0.0, HEM_MOST, light
+	)
+	MonsterPieces.smoke(
+		self, body, canvas, SMOKE_RATE, SMOKE_LIFE, SMOKE_SPREAD, -HOVER + SMOKE_HIGH
+	)
 	var age: float = body.struck + _late
 	if age >= 0.0 and age < WAVE_LIFE:
-		draw_wave(canvas, age / WAVE_LIFE, _struck_x + WAVE_AHEAD, WAVE_REACH, light)
+		MonsterPieces.wave(self, canvas, age / WAVE_LIFE, _struck_x + WAVE_AHEAD, WAVE_REACH, light)
 	if age >= 0.0 and age < spikes_last():
 		for i: int in SPIKES:
 			_draw_spike(canvas, i, spike_height(i, age), light)

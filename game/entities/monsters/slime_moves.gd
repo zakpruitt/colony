@@ -102,7 +102,7 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 			var row: int = floori(12.0 - rise * 7.0)
 			dot(canvas, body.at_pixel(&"body", Vector2i(BUBBLE_X[i], row)), light.dim)
 	for i: int in BEADS.size():
-		draw_bead(body, canvas, SKIN, TOP_ROW, BEADS[i], BEAD_SEED[i])
+		MonsterPieces.bead(self, body, canvas, SKIN, TOP_ROW, BEADS[i], BEAD_SEED[i])
 	var age: float = body.struck
 	if age >= 0.0 and age < WAVE_LIFE:
-		_draw_ripple(canvas, age / WAVE_LIFE, _wave_x, WAVE_REACH, light)
+		MonsterPieces.ripple(self, canvas, age / WAVE_LIFE, _wave_x, WAVE_REACH, light)

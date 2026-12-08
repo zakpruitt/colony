@@ -88,7 +88,16 @@ func landed(body: MonsterBody) -> void:
 func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	var light: DeepglowTone = body.light
 	if _drips(mock(body.u, LEAD, LANDS)):
-		_draw_drip(body, canvas)
+		MonsterPieces.strand(
+			self,
+			canvas,
+			body.at_pixel(&"arm", BLADE_TIP),
+			body.t,
+			DRIP_RATE,
+			DRIP_SEED,
+			DRIP_MOST,
+			body.light
+		)
 	var age: float = body.struck
 	if age >= 0.0 and age < STREAK_LIFE:
 		var colour: Color = light.hot if age < STREAK_LIFE * 0.4 else light.colour
@@ -104,18 +113,6 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	if age >= 0.0 and age < ARC_LIFE:
 		var middle: Vector2 = _struck_from + ARC_FROM + Vector2(ARC_SPEED * age, 0.0)
 		_draw_arc(canvas, middle.round(), 3.0 + age * 22.0, light.colour)
-
-
-## The drip from the blade's tip: it stretches, thins past seven tenths of its run, and lets go.
-func _draw_drip(body: MonsterBody, canvas: CanvasItem) -> void:
-	var run: float = fposmod(body.t * DRIP_RATE + DRIP_SEED, 1.0)
-	var length: int = strand_length(run, DRIP_MOST)
-	var top: Vector2 = body.at_pixel(&"arm", BLADE_TIP)
-	for j: int in length:
-		if run > 0.7 and j > 0 and j < length - 2 and j % 2 == 1:
-			continue
-		var colour: Color = body.light.hot if j == length - 1 else body.light.colour
-		dot(canvas, top + Vector2(0.0, j), colour)
 
 
 ## The lower quarter of a ring of [param radius] about [param middle], one pixel thick.

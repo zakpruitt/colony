@@ -121,7 +121,8 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	for i: int in range(maxi(0, at - 1), at + 1):
 		var colour: Color = light.hot if i == at else light.colour
 		dot(canvas, body.at_pixel(&"body", CRACK[i]), colour)
-	draw_strand(
+	MonsterPieces.strand(
+		self,
 		canvas,
 		body.at_pixel(&"body", STRAND),
 		body.t,
@@ -132,4 +133,4 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	)
 	var age: float = body.struck
 	if age >= 0.0 and age < WAVE_LIFE:
-		draw_wave(canvas, age / WAVE_LIFE, _wave_x, WAVE_REACH, light)
+		MonsterPieces.wave(self, canvas, age / WAVE_LIFE, _wave_x, WAVE_REACH, light)

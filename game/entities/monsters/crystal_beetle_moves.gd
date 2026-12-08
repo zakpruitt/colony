@@ -114,7 +114,9 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	if age >= 0.0 and age < RAY_LIFE:
 		_draw_rays(canvas, age, light)
 	if age >= 0.0 and age < HALO_LIFE:
-		draw_halo(canvas, _ring, _struck_from + HALO_AT, age / HALO_LIFE, HALO_DASHED, light.colour)
+		MonsterPieces.halo(
+			self, canvas, _ring, _struck_from + HALO_AT, age / HALO_LIFE, HALO_DASHED, light.colour
+		)
 
 
 ## Which way ray [param index] points, as the sheet faces.

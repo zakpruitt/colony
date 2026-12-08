@@ -144,7 +144,16 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	if _smear >= 0.0:
 		_draw_trail(body, canvas)
 	if _drools(_mock_u):
-		_draw_drool(body, canvas)
+		MonsterPieces.strand(
+			self,
+			canvas,
+			body.at_pixel(&"head_l", DROOL),
+			body.t,
+			DROOL_RATE,
+			DROOL_SEED,
+			DROOL_MOST,
+			body.light
+		)
 	var crystal: Vector2 = body.at_pixel(&"arm_r", CRYSTAL)
 	_draw_crystal(body, canvas, crystal)
 	if _up < 0.2 and _down < 0.2:
@@ -167,7 +176,9 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 			dot(canvas, body.at_pixel(&"club", STUDS[i]), light.hot)
 	var age: float = body.struck
 	if age >= 0.0 and age < WAVE_LIFE:
-		draw_wave(canvas, age / WAVE_LIFE, _struck_from.x + WAVE_AHEAD, WAVE_REACH, light)
+		MonsterPieces.wave(
+			self, canvas, age / WAVE_LIFE, _struck_from.x + WAVE_AHEAD, WAVE_REACH, light
+		)
 	if age >= 0.0 and age < FLASH_LIFE:
 		var radius: float = FLASH_RADIUS * (1.0 - age / FLASH_LIFE) + 0.5
 		_draw_disc(canvas, _struck_from + FLASH_AT, radius, light.hot, light.hot)
@@ -201,17 +212,6 @@ func _draw_pole_bead(body: MonsterBody, canvas: CanvasItem) -> void:
 	for i: int in range(maxi(0, at - 1), at + 1):
 		var colour: Color = body.light.hot if i == at else body.light.colour
 		dot(canvas, body.at_pixel(&"arm_r", Vector2i(POLE_X, POLE.x + i)), colour)
-
-
-## The slack head's drool: it stretches, thins past seven tenths of its run, and lets go.
-func _draw_drool(body: MonsterBody, canvas: CanvasItem) -> void:
-	var run: float = fposmod(body.t * DROOL_RATE + DROOL_SEED, 1.0)
-	var length: int = strand_length(run, DROOL_MOST)
-	var top: Vector2 = body.at_pixel(&"head_l", DROOL)
-	for j: int in length:
-		if run > 0.7 and j > 0 and j < length - 2 and j % 2 == 1:
-			continue
-		dot(canvas, top + Vector2(0.0, j), body.light.hot if j == length - 1 else body.light.colour)
 
 
 ## The club's trail: the band between its radii, from where the stroke has reached back to where

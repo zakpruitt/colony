@@ -104,7 +104,16 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	_draw_flame(canvas, foot, tall, body.t, FLAME_SEED, light)
 	_draw_flame(canvas, foot + Vector2(-1.0, 0.0), FLAME_SMALL, body.t, SMALL_SEED, light)
 	if _gather < 0.3:
-		_draw_drool(body, canvas)
+		MonsterPieces.strand(
+			self,
+			canvas,
+			body.at_pixel(&"head", DROOL),
+			body.t,
+			DROOL_RATE,
+			DROOL_SEED,
+			DROOL_MOST,
+			body.light
+		)
 	if _gather > 0.15:
 		var hand: Vector2 = body.at_pixel(&"body", HAND)
 		_draw_disc(canvas, hand, _gather * 2.6, _gather * 1.2, light)
@@ -159,14 +168,3 @@ func _draw_ball(canvas: CanvasItem, t: float, age: float, light: DeepglowTone) -
 			continue
 		var behind := Vector2(-i * 2.0, -i * 0.5 + sin(t * 20.0 + i) * 1.2)
 		dot(canvas, middle + behind, light.colour)
-
-
-## The drool from its grin: it stretches, thins past seven tenths of its run, and lets go.
-func _draw_drool(body: MonsterBody, canvas: CanvasItem) -> void:
-	var run: float = fposmod(body.t * DROOL_RATE + DROOL_SEED, 1.0)
-	var length: int = strand_length(run, DROOL_MOST)
-	var top: Vector2 = body.at_pixel(&"head", DROOL)
-	for j: int in length:
-		if run > 0.7 and j > 0 and j < length - 2 and j % 2 == 1:
-			continue
-		dot(canvas, top + Vector2(0.0, j), body.light.hot if j == length - 1 else body.light.colour)

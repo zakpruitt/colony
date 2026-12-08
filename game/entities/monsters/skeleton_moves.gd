@@ -164,7 +164,9 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	_draw_eye_smoke(body, canvas)
 	var age: float = body.struck + _late
 	if age >= 0.0 and age < WAVE_LIFE:
-		draw_wave(canvas, age / WAVE_LIFE, _struck_from.x + WAVE_AHEAD, WAVE_REACH, light)
+		MonsterPieces.wave(
+			self, canvas, age / WAVE_LIFE, _struck_from.x + WAVE_AHEAD, WAVE_REACH, light
+		)
 	if age >= 0.0 and age < RAY_LIFE:
 		_draw_rays(canvas, age / RAY_LIFE, light)
 

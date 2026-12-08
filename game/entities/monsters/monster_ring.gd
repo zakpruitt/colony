@@ -1,7 +1,7 @@
 class_name MonsterRing
 extends RefCounted
 ## Every place a one-pixel ring about a middle can hold as it grows from [member radii]'s first
-## radius to its last, for [method MonsterMoves.draw_halo]: worked out once, by a script's first
+## radius to its last, for [method MonsterPieces.halo]: worked out once, by a script's first
 ## monster, and kept in a static of that script.
 
 ## The ring's first and last radius.

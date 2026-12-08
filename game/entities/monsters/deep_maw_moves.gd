@@ -157,15 +157,15 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	var t: float = body.t
 	_draw_lure(body, canvas)
 	var drip_top: Vector2 = _tip.round() + Vector2(0.0, LURE_DRIP_BELOW)
-	draw_strand(canvas, drip_top, t, LURE_RATE, LURE_SEED, LURE_MOST, light)
+	MonsterPieces.strand(self, canvas, drip_top, t, LURE_RATE, LURE_SEED, LURE_MOST, light)
 	if _snap < 0.1:
 		if body.frame >= 1:
 			_draw_teeth_strands(body, canvas)
 		var lip: Vector2 = body.at_pixel(&"body", LIP)
-		draw_strand(canvas, lip, t, LIP_RATE, LIP_SEED, LIP_MOST, light)
+		MonsterPieces.strand(self, canvas, lip, t, LIP_RATE, LIP_SEED, LIP_MOST, light)
 	var age: float = body.struck
 	if age >= 0.0 and age < WAVE_LIFE:
-		draw_wave(canvas, age / WAVE_LIFE, _wave_x, WAVE_REACH, light)
+		MonsterPieces.wave(self, canvas, age / WAVE_LIFE, _wave_x, WAVE_REACH, light)
 
 
 ## The lure: a black stalk arcing from its brow to the tip, and a hot disc under the tip whose rim

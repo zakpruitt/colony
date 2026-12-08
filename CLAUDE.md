@@ -92,8 +92,9 @@ incomplete, stop and report the question.
   "declared but never used in the class", a warning, so an error in every script that loads
   `Expedition`: leave the assignment in the class and move the working out into a function that
   returns the value. The tighter caps (those, 750 lines for `combat_effects.gd` and `showcase.gd`,
-  15 public methods for `hud.gd`, 17 for `Simulation`, `Hero` and `Battle`) are one table, `CAPS` in
-  `tools/dev.py`; a new cap is a row.
+  15 public methods for `hud.gd` and for `MonsterMoves`, 17 for `Simulation`, `Hero` and `Battle`)
+  are one table, `CAPS` in `tools/dev.py`; a new cap is a row. A piece more than one monster's
+  script draws goes in `MonsterPieces`, as a static taking the moves, not on `MonsterMoves`.
   A test file is held under 985 lines (spec 081's `test_r4_no_test_file_is_near_the_cap`, run in the `art`
   step, not by `test`): when asserts move into one near that, move a whole check into its test base
   (`talent_tree_test_base.gd` exists for `test_064`).

@@ -69,7 +69,8 @@ func landed(body: MonsterBody) -> void:
 func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	var light: DeepglowTone = body.light
 	if not body.attacking:
-		draw_strand(
+		MonsterPieces.strand(
+			self,
 			canvas,
 			body.at_pixel(&"body", FANG),
 			body.t,
