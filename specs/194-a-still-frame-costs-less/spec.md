@@ -1,9 +1,9 @@
 # 194 — A still frame costs less
 
-- **Status:** in-progress (provisional)
+- **Status:** landed (provisional)
 - **Milestone:** M11
 - **Depends on:** 075, 080, 192, 193
-- **Pull request:** —
+- **Pull request:** [#195](https://github.com/zakpruitt/colony/pull/195)
 
 ## Intent
 

@@ -1,6 +1,6 @@
 # 195 — A stage is built ahead, not in one frame
 
-- **Status:** provisional
+- **Status:** in-progress (provisional)
 - **Milestone:** M11
 - **Depends on:** 192, 193
 - **Pull request:** —
