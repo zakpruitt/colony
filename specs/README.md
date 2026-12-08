@@ -310,7 +310,7 @@ each (194 on).
 |---|---|---|
 | 188 | [One look, and one drawer's worth of plumbing](188-one-look-one-drawer/spec.md) (one `AbilityLook` base for the 32 looks, the drawers' copied plumbing and helpers in one place, room under the caps): in progress | 143, 160, 175 |
 | 189 | [Room in the simulation: commands by their part, and one job a class](189-room-in-the-simulation/spec.md) (the camp's and training's commands as fields of `Simulation` like `Roster`, areas answer for themselves, `Paragon` and `BattleAim`; `Simulation`, `Hero` and `Battle` at 14 public methods or fewer): provisional, starts when 188 lands | 078, 112, 188 |
-| 190 | Room in `Expedition` (19 public methods, 882 of its 900 lines): to write | 189 |
+| 190 | [Room in `Expedition`: the chambers and the work are their own](190-room-in-expedition/spec.md) (`Expedition.chambers` and `Expedition.work`; the loop at 13 public methods and 750 lines or fewer): provisional, starts when 189 lands | 078, 104, 189 |
 | 191 | [Monster scripts share what they copy](191-monster-scripts-share-what-they-copy/spec.md) (`_mock` in eleven scripts and the smaller groups get one home each; about 212 copied lines): provisional, waits for a free lane | 170 |
 | 192 | [The frame's cost, measured by one command](192-the-frames-cost-measured/spec.md) (`python tools/dev.py perf`: where a frame's script time goes, by part, step and event, and the slow frames; tools only): in progress | 075, 076, 080 |
 | 193 | A still frame costs less (the cuts, named from 192's table): to write | 192 |
