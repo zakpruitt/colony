@@ -15,22 +15,26 @@ static func lit(
 ) -> void:
 	var critters: PixelSheet = PixelSheet.load_sheet(AmbienceLevel.DIR + "critters.png")
 	var step: int = floori(time * 8.0)
+	var dim: Color = tone.dim
+	var one: Vector2 = Vector2.ONE
 	for mote: AmbienceMote in motes:
-		var at: Vector2 = mote.position.round()
-		match mote.kind:
-			&"dust":
-				canvas.draw_rect(Rect2(at, Vector2.ONE), tone.dim)
-			&"drip":
-				var swell: bool = mote.age < AmbienceLevel.DRIP_SWELL * 0.5
-				canvas.draw_rect(Rect2(at, Vector2(1, 1 if swell else 2)), tone.colour)
-			&"splash":
-				canvas.draw_rect(Rect2(at, Vector2.ONE), tone.colour)
-			&"beetle":
-				var beetle: Texture2D = critters.part(&"beetle_%d" % (step % 2))
-				flipped(canvas, beetle, at + Vector2(-4, -7), mote.velocity.x < 0.0)
-			&"moth":
-				var moth: Texture2D = critters.part(&"moth_%d" % ((step + 1) % 2))
-				canvas.draw_texture(moth, at - Vector2(4, 4))
+		var kind: StringName = mote.kind
+		# Dust first: most motes are dust.
+		if kind == &"dust":
+			canvas.draw_rect(Rect2(mote.position.round(), one), dim)
+		elif kind == &"drip":
+			var swell: bool = mote.age < AmbienceLevel.DRIP_SWELL * 0.5
+			var drop := Vector2(1, 1 if swell else 2)
+			canvas.draw_rect(Rect2(mote.position.round(), drop), tone.colour)
+		elif kind == &"splash":
+			canvas.draw_rect(Rect2(mote.position.round(), one), tone.colour)
+		elif kind == &"beetle":
+			var beetle: Texture2D = critters.part(&"beetle_%d" % (step % 2))
+			var at: Vector2 = mote.position.round()
+			flipped(canvas, beetle, at + Vector2(-4, -7), mote.velocity.x < 0.0)
+		elif kind == &"moth":
+			var moth: Texture2D = critters.part(&"moth_%d" % ((step + 1) % 2))
+			canvas.draw_texture(moth, mote.position.round() - Vector2(4, 4))
 
 
 ## The motes that shine on their own, onto [param canvas]: a fire's embers, hot as they leave it.

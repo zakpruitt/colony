@@ -28,6 +28,10 @@ var swell: float = 1.0
 ## Seeds its flicker, so neighbouring torches do not flicker together.
 var seed_value: int
 
+## The step of its flicker and the swell its reach and strength were last worked out for.
+var _step: int = -1
+var _swell: float = -1.0
+
 
 func _init(
 	light_kind: StringName,
@@ -49,13 +53,18 @@ func _init(
 	seed_value = seed_from
 
 
-## Sets the flicker, and the flare, for [param time] seconds into the run.
+## Sets the flicker, and the flare, for [param time] seconds into the run: worked out again only
+## as the flicker steps or the flare moves.
 func advance(time: float) -> void:
+	var tick: int = floori(time * FLICKER_RATE) if flicker > 0.0 else 0
+	if tick == _step and swell == _swell:
+		return
+	_step = tick
+	_swell = swell
 	if flicker <= 0.0:
 		energy = base_energy * swell
 		radius = base_radius if swell == 1.0 else roundf(base_radius * swell)
 		return
-	var tick: int = floori(time * FLICKER_RATE)
 	var wobble: float = _noise(tick) * 0.6 + _noise(tick >> 2) * 0.4
 	energy = base_energy * swell * (1.0 + flicker * wobble)
 	radius = roundf(base_radius * swell * (1.0 + flicker * 0.5 * _noise(tick + 7919)))
