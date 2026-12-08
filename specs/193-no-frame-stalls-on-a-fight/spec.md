@@ -1,9 +1,9 @@
 # 193 — No frame stalls as a fight begins or a monster dies
 
-- **Status:** in-progress (provisional)
+- **Status:** landed (provisional)
 - **Milestone:** M11
 - **Depends on:** 188, 192
-- **Pull request:** —
+- **Pull request:** [#193](https://github.com/zakpruitt/colony/pull/193)
 
 ## Intent
 
