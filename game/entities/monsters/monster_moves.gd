@@ -18,9 +18,9 @@ extends RefCounted
 ## What more than one monster draws or works out has its home here, for a script to call, not
 ## copy: [method rect] (a row too), [method on_body], [method mock] (its clock stretched to its
 ## blow), [method luck_of], [method strand_length], [method cot] and [method angle_span] (a swept
-## band), [method draw_strand], [method draw_wave], [method draw_smoke], [method draw_halo] (on a
-## [MonsterRing]) and [method draw_bead]. One that differs is the script's own, named for what
-## it does.
+## band), [method draw_strand], [method draw_wave] (a slime's [method _draw_ripple]),
+## [method draw_smoke], [method draw_halo] (on a [MonsterRing]) and [method draw_bead]. One that
+## differs is the script's own, named for what it does.
 
 enum Bit {
 	GOO,  ## Falls, sticks to the floor and cools.
@@ -295,6 +295,23 @@ func draw_bead(
 		var x: int = edge.x if bead.x < 0.0 else edge.y
 		var colour: Color = body.light.hot if index == at else body.light.dim
 		dot(canvas, body.at_pixel(&"body", Vector2i(x, top_row + index)), colour)
+
+
+## The slimes' wave: the pixels of [method draw_wave], drawn a column at a time from the far
+## left, each column's hot pixel and then the one above it. For a script to call, kept out of
+## the public methods so [MonsterMoves] stays within its cap.
+func _draw_ripple(
+	canvas: CanvasItem, share: float, middle: float, reach: float, light: DeepglowTone
+) -> void:
+	var out: float = reach * (1.0 - (1.0 - share) * (1.0 - share))
+	var inner: float = out - 12.0 * (1.0 - share) - 2.0
+	for x: int in range(-floori(out), floori(out) + 1):
+		var off: float = absf(x)
+		if off <= inner:
+			continue
+		dot(canvas, Vector2(middle + x, 0.0), light.hot)
+		if off > out - 4.0:
+			dot(canvas, Vector2(middle + x, -1.0), light.colour)
 
 
 ## The columns [param first] to [param last] pixels either side of [param middle] on row

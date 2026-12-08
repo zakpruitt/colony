@@ -105,4 +105,4 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 		draw_bead(body, canvas, SKIN, TOP_ROW, BEADS[i], BEAD_SEED[i])
 	var age: float = body.struck
 	if age >= 0.0 and age < WAVE_LIFE:
-		draw_wave(canvas, age / WAVE_LIFE, _wave_x, WAVE_REACH, light)
+		_draw_ripple(canvas, age / WAVE_LIFE, _wave_x, WAVE_REACH, light)
