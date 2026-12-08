@@ -318,4 +318,5 @@ each (194 on).
 | 195 | [A stage is built ahead, not in one frame](195-a-stage-is-built-ahead/spec.md) (`World.sync` is 50 to 102 ms as the stage changes at speed 4; the build and its listeners are spread over the frames before it can be seen): provisional, starts when 191 lands | 192, 193 |
 | 196 | [Room in the props: a prop answers for itself](196-room-in-the-props/spec.md) (`QuestProps` 20 public methods and `SideProps` 19 to 13 each): in progress | 191 |
 | 197 | [Room in the two fullest windows](197-room-in-the-two-fullest-windows/spec.md) (the hero window and the Tally, 19 public methods each to 13; one `UiChoice` for pages, measures and spans): provisional, starts when 196 lands | 196 |
-| 198 on | Room in `World` (974 lines of 1000), `CharacterSprite`, `StageList` and `HeroFrameView` (20 public methods each), `Hud`: to write when 194 and 195 have landed in them | 194, 195 |
+| 198 | A kill's frame fits (8 frames in 120 s still over 12 ms of script at speed 1, worst 15.3: `combat_effects.gd` on `HIT`, `XP_GAINED` and `GOLD_GAINED`, and the sending of each event to every listener): to write | 194 |
+| 199 on | Room in `World` (974 lines of 1000), `CharacterSprite`, `StageList` and `HeroFrameView` (20 public methods each), `Hud`: to write when 194 and 195 have landed in them | 194, 195 |

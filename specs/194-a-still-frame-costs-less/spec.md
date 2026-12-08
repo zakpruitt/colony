@@ -69,6 +69,15 @@ and after on the same machine with no other lane running the suite.
   over 4 ms for one event kind in a frame. Tables to compare are taken as two processes side by
   side, not one after the other.
 
+## Amended 2026-12-08, after the lane's measurements
+
+- R4's bar is 28%. Nothing that moves is moved less often to reach it: the cave's dust is moved
+  every frame, as today (Out of scope: "no flicker, drift or count is reduced").
+- R7 is met in part and handed on: the frames over 12 ms that are left at speed 1 (20 to 8,
+  worst 15.3 ms) are kill and cast frames whose cost is in `game/effects/` (`combat_effects.gd`
+  on `HIT`, `XP_GAINED` and `GOLD_GAINED`, and the sending of each event to every listener),
+  outside this spec's Paths. They, and the `HIT` listener at speed 4, are spec 198's.
+
 ## Acceptance
 
 In `tests/acceptance/test_194_a_still_frame_costs_less.gd`.
