@@ -62,6 +62,19 @@ About 212 lines are second and later copies. No test names any of these on a mon
 
 The lane names the shared functions; each is documented as a contract.
 
+## Amended 2026-12-08, after the first review
+
+- The shared drawing helpers (`draw_strand`, `draw_wave`, `draw_smoke`, `draw_halo`, `draw_bead`
+  and the slimes' ripple) live in one small class of statics beside `MonsterMoves`, each taking
+  the moves it draws for, so that `MonsterMoves` ends with at least four public methods of room
+  under its row in `CAPS` and no script calls another's private function.
+- The table had two strands the wrong way round: bone_lord's is the solid line that differs,
+  cave_bat's and mud_golem's are the shared body. The code is right.
+- A function that is the shared strand line for line under another name (`_draw_drool` in
+  fire_imp and ogre, goblin's `_draw_drip`, spider's `_draw_venom`) calls the shared one too.
+- R1's fingerprint also holds where each live bit is (its floored position), recorded on the
+  unchanged scripts.
+
 ## Acceptance
 
 In `tests/acceptance/test_191_monster_scripts_share.gd` and `tools/tests/`.
