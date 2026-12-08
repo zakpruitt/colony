@@ -8,23 +8,23 @@ const FRAME: float = 1.0 / 60.0
 const SAMPLE_EVERY: int = 2
 ## Each monster's fingerprint (the hash of [method _sequence]'s lines), as on `dev`.
 const ON_DEV: Dictionary[StringName, int] = {
-	&"bone_lord": 4225522385,
-	&"cave_bat": 402224379,
-	&"clay_colossus": 2776849036,
-	&"clay_hound": 560724277,
-	&"crystal_beetle": 37316423,
-	&"deep_horror": 191513768,
-	&"deep_maw": 624550608,
-	&"fire_imp": 2611053525,
-	&"ghoul": 2473874951,
-	&"goblin": 904016843,
-	&"mud_golem": 2214013564,
-	&"ogre": 492993616,
-	&"skeleton": 1332215086,
-	&"slime": 3808325560,
-	&"slime_king": 2988769719,
-	&"spider": 3672638369,
-	&"wraith": 561836034,
+	&"bone_lord": 2555721112,
+	&"cave_bat": 2398338022,
+	&"clay_colossus": 3123480481,
+	&"clay_hound": 2006992307,
+	&"crystal_beetle": 2175559981,
+	&"deep_horror": 1759227694,
+	&"deep_maw": 566152713,
+	&"fire_imp": 3202115975,
+	&"ghoul": 704030867,
+	&"goblin": 344186749,
+	&"mud_golem": 2595523237,
+	&"ogre": 2821795383,
+	&"skeleton": 4162869511,
+	&"slime": 3959159304,
+	&"slime_king": 2487902201,
+	&"spider": 3303835844,
+	&"wraith": 3297274230,
 }
 
 
@@ -92,14 +92,13 @@ func _step_and_note(sprite: CharacterSprite, count: int, lines: PackedStringArra
 			lines.append(_picture_line(sprite))
 
 
-## The body's clocks, feet, lean, squash, frame and part turns and nudges, and every part's
+## The body's feet, lean, squash, frame and part turns and nudges, and every part's
 ## place, turn, offset, scale and whether it shows, to a hundredth.
 func _pose_line(sprite: CharacterSprite) -> String:
 	var body: MonsterBody = sprite.monster.body
-	var line: String = (
-		"%.3f %.3f %s %.2f %s f%d"
-		% [body.t, body.u, _v(body.shift), body.lean, _v(body.squash), body.frame]
-	)
+	# Not its clocks: a sum of sixtieths of a second written to a thousandth rounded one way on
+	# Windows and the other on CI's Linux.
+	var line: String = "%s %.2f %s f%d" % [_v(body.shift), body.lean, _v(body.squash), body.frame]
 	var keys: Array[String] = []
 	for key: StringName in body.turns:
 		keys.append(String(key))
