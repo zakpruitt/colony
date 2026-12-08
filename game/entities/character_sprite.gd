@@ -127,6 +127,8 @@ var moves: CharacterMoves = CharacterMoves.new()
 var hull_reads: int = 0
 ## How many times a status's or a wind-up's look was handed to its shaders.
 var looks_set: int = 0
+## How many times its parts were posed: a frame whose pose would be the last one's adds none.
+var posed: int = 0
 ## True to sit (eased in over SIT_TIME), false to stand (eased out). World sets it.
 var sitting: bool = false
 ## The area whose cave light the top of a hero's rim catches ([DeepglowRim]); empty for none. A
@@ -205,6 +207,9 @@ var _part_turn: Dictionary[StringName, float] = {}
 var _part_nudge: Dictionary[StringName, Vector2] = {}
 ## The shift the last pose gave the body, in the Mirror's pixels ([method rig_shift]).
 var _posed_shift: Vector2 = Vector2.ZERO
+## True while the parts are not posed for the clocks as they stand: never yet, or a pose skipped
+## out of sight.
+var _pose_due: bool = false
 
 
 ## A character showing every part of the sheet baked at [param sheet_path] (a res:// .png),
@@ -238,6 +243,12 @@ static func for_monster(monster_id: StringName) -> CharacterSprite:
 
 func _process(delta: float) -> void:
 	advance(delta)
+
+
+func _notification(what: int) -> void:
+	# Shown again with a pose left unmade: made now, whether or not a frame advances it.
+	if what == NOTIFICATION_VISIBILITY_CHANGED and _pose_due and visible and _rig != null:
+		_apply_pose()
 
 
 ## Stands still, breathing. Ends a walk; an attack or a hit in progress plays on.
@@ -424,10 +435,23 @@ func snap_sit() -> void:
 		_apply_pose()
 
 
-## Advances animation by this much time. Called from _process; tests call it directly.
+## Advances animation by this much time. Called from _process; tests call it directly. Its clocks
+## always move on; its parts are posed only when the pose could differ from the last one: not
+## while it is out of sight (it is posed as it is shown again), nor while it is [member held] at
+## rest with no hit or death playing.
 func advance(delta: float) -> void:
 	if _dead and _death_time < 0.0:
 		return
+	if monster != null and not visible and _at_rest():
+		# Out of sight and at rest only its clocks run: it is posed as it shows.
+		_time += delta
+		moves.advance(delta)
+		monster.advance(delta, false)
+		_pose_due = true
+		return
+	var still: bool = held and _hit_time < 0.0 and _death_time < 0.0
+	if monster != null:
+		still = still and _walk_weight == 0.0
 	if not held:
 		_advance_motion(delta)
 	elif monster != null:
@@ -445,9 +469,30 @@ func advance(delta: float) -> void:
 			visible = false
 			died.emit()
 			return
+	var asked: int = 0
 	if monster != null:
+		asked = monster.poses
 		monster.advance(delta, held or _dead)
-	_apply_pose()
+		still = still and monster.poses == asked
+	if not visible:
+		_pose_due = true
+	elif _pose_due or not still:
+		_apply_pose()
+
+
+## True while nothing but its breath moves it: not held, walking, sitting, attacking, hit or dying.
+func _at_rest() -> bool:
+	return (
+		not held
+		and not _walking
+		and not sitting
+		and _walk_weight == 0.0
+		and _sit == 0.0
+		and _attack_time < 0.0
+		and _cancel_time < 0.0
+		and _hit_time < 0.0
+		and _death_time < 0.0
+	)
 
 
 ## Breathing, walking and attacking move on by [param delta]; held still while stunned.
@@ -614,6 +659,8 @@ func _shine() -> void:
 
 
 func _apply_pose() -> void:
+	posed += 1
+	_pose_due = false
 	_rig_shift = Vector2.ZERO
 	_rig_turn = 0.0
 	_rig_scale = Vector2.ONE

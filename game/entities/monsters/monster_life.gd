@@ -211,6 +211,10 @@ func advance(delta: float, still: bool) -> void:
 	else:
 		_blink_clock += delta
 		bits.step(game)
+	if not still and not _stunned and _attack == Attack.NONE and not _sprite.visible:
+		# Out of sight with no attack on, only its clocks run: it is dressed and posed as it shows.
+		body.t += game
+		return
 	var shut: bool = fposmod(_blink_clock + _blink_start, BLINK_EVERY) >= BLINK_EVERY - BLINK
 	shut = shut and not _stalled
 	if shut != _shut:
