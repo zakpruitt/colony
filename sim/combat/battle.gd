@@ -29,6 +29,7 @@ const EPSILON: float = 0.0001
 const MIN_SPACING: float = 0.6  # tiles between two standing combatants of one side
 
 var tick: int = 0
+## The two sides. [member aim] holds these very lists, so they are never reassigned.
 var heroes: Array[Combatant]
 var monsters: Array[Combatant]
 ## The effects waiting to land again, in the order they were laid ([BattleEchoes]).

@@ -19,14 +19,16 @@ func _init(hero: Hero) -> void:
 	_def = hero.def()
 
 
-## The paragon points the hero has earned and not spent.
+## The paragon points the hero has earned and not spent; 0, with an error, once the hero is gone.
 func points() -> int:
+	var hero: Hero = _hero.get_ref()
+	if hero == null:
+		push_error("Paragon.points: its hero is gone")
+		return 0
 	var spent: int = 0
 	for stat: int in _ranks:
 		spent += _ranks[stat]
-	var hero: Hero = _hero.get_ref()
-	var level: int = hero.level if hero != null else 1
-	return maxi(TalentRules.paragon_at(_def, level) - spent, 0)
+	return maxi(TalentRules.paragon_at(_def, hero.level) - spent, 0)
 
 
 ## The points the hero has put into [param stat].
