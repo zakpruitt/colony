@@ -201,11 +201,6 @@ var _sparks: Array[AmbienceMote] = []
 var _motes_layer: Node2D
 var _sparks_layer: Node2D
 ## Whether the last frame left a mote on each of those layers: one more draw clears the last.
-## Seconds the dust has yet to drift, and whether this frame is one it moves in.
-var _dust_owed: float = 0.0
-var _dust_turn: bool = false
-## Whether a mote under the darkness moved, came or went this frame.
-var _motes_moved: bool = false
 var _motes_shown: bool = false
 var _sparks_shown: bool = false
 
@@ -320,7 +315,6 @@ func advance(delta: float) -> void:
 			flamed = true
 	for light: AmbienceLight in lights:
 		light.advance(_time)
-	_motes_moved = false
 	_move_motes(delta)
 	_spawn_embers(delta)
 	_spawn_drips(delta)
@@ -329,7 +323,7 @@ func advance(delta: float) -> void:
 	if flamed:
 		_glow.queue_redraw()
 	var drifting: bool = motes.size() > _sparks.size()
-	if (drifting and _motes_moved) or (_motes_shown and not drifting):
+	if drifting or _motes_shown:
 		_motes_shown = drifting
 		_motes_layer.queue_redraw()
 	var sparking: bool = not _sparks.is_empty()
@@ -590,8 +584,6 @@ func _add(mote: AmbienceMote) -> bool:
 	motes.append(mote)
 	if mote.kind == &"ember" or mote.kind == &"glint":
 		_sparks.append(mote)
-	else:
-		_motes_moved = true
 	return true
 
 
@@ -614,12 +606,6 @@ func _move_motes(delta: float) -> void:
 	var landed: Array[AmbienceMote] = []
 	var gone: Array[AmbienceMote] = []
 	_sparks.clear()
-	# Dust drifts a pixel in seconds: it is moved every other frame, by both frames' time.
-	_dust_owed += delta
-	_dust_turn = not _dust_turn
-	var drift: float = _dust_owed if _dust_turn else 0.0
-	if _dust_turn:
-		_dust_owed = 0.0
 	for mote: AmbienceMote in motes:
 		var kind: StringName = mote.kind
 		var fell: bool = false
@@ -627,13 +613,12 @@ func _move_motes(delta: float) -> void:
 		mote.age += delta
 		# Dust first: most motes are dust.
 		if kind == &"dust":
-			if drift > 0.0:
-				var at: Vector2 = mote.position + mote.velocity * drift
-				at.x += sin(mote.age * 1.7 + mote.phase) * 2.0 * drift
-				mote.position = at
-				var home: int = mote.source
-				if not _strays[home].has_point(at) or (_strays_open[home] == 0 and _in_earth(at)):
-					mote.age = mote.life
+			var at: Vector2 = mote.position + mote.velocity * delta
+			at.x += sin(mote.age * 1.7 + mote.phase) * 2.0 * delta
+			mote.position = at
+			var home: int = mote.source
+			if not _strays[home].has_point(at) or (_strays_open[home] == 0 and _in_earth(at)):
+				mote.age = mote.life
 		elif kind == &"ember":
 			spark = true
 			mote.velocity.x += sin(mote.age * 9.0 + mote.phase) * 30.0 * delta
@@ -669,9 +654,6 @@ func _move_motes(delta: float) -> void:
 			gone.append(mote)
 		elif spark:
 			_sparks.append(mote)
-		elif kind != &"dust":
-			_motes_moved = true
-	_motes_moved = _motes_moved or _dust_turn or not gone.is_empty()
 	for mote: AmbienceMote in gone:
 		motes.erase(mote)
 		if mote.kind == &"dust":

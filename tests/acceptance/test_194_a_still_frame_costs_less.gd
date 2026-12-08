@@ -210,6 +210,44 @@ func test_r2_the_level_is_painted_on_a_change() -> void:
 	assert_lte(_draws, lamps, "no more often")
 
 
+## Each mote of dust is moved every frame, to the pixel as the level moved it before the layers
+## were split: by its drift, then by its sway, both for that one frame's time.
+func test_r2_the_dust_drifts_every_frame() -> void:
+	_watch_rooms(_arrived(SEED, STAGE, STAGE + 1))
+	for i: int in 30:
+		_play_frame(false)
+	var level: AmbienceLevel = _ambience.level(_world.shown_stage())
+	assert_not_null(level, "the stage shown is decorated")
+	if level == null:
+		return
+	var compared: int = 0
+	var wrong: int = 0
+	var still: int = 0
+	for i: int in WATCHED_FRAMES:
+		var before: Dictionary[AmbienceMote, Vector2] = {}
+		var ages: Dictionary[AmbienceMote, float] = {}
+		for mote: AmbienceMote in level.motes:
+			if mote.kind == &"dust":
+				before[mote] = mote.position
+				ages[mote] = mote.age
+		level.advance(STEP)
+		for mote: AmbienceMote in level.motes:
+			if not before.has(mote):
+				continue
+			var age: float = ages[mote] + STEP
+			var due: Vector2 = before[mote]
+			due += mote.velocity * STEP
+			due.x += sin(age * 1.7 + mote.phase) * 2.0 * STEP
+			compared += 1
+			if mote.position != due or mote.position.round() != due.round():
+				wrong += 1
+			if mote.position == before[mote]:
+				still += 1
+	assert_gt(compared, WATCHED_FRAMES * 10, "the room's dust is followed frame by frame")
+	assert_eq(wrong, 0, "each mote is where its drift and sway of one frame put it")
+	assert_eq(still, 0, "and none is left unmoved for a frame")
+
+
 # --- R3 ------------------------------------------------------------------------
 
 

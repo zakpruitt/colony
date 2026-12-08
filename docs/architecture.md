@@ -1013,8 +1013,7 @@ earth above and below, and the ambience's open map, exposure map and buried deta
   embers from it, and its light is not in `Ambience.lights()`. The level itself paints only what
   stands still, the brackets and the props, and only when a torch is lit or put out
   (`AmbienceLevel.relit`, which `Ambience` calls when `AmbienceRooms.changes` moves; `repaints`
-  counts); what moves has a child each (`Motes`, drawn in a frame a mote moved, came or went: the
-  dust is moved every other frame by both frames' time; `Glow` for the flames, drawn as a flame
+  counts); what moves has a child each (`Motes`, drawn each frame while there are any; `Glow` for the flames, drawn as a flame
   steps a frame; `Sparks` for embers and glints), `AmbienceLevel.NODES` in all. That list is one array, filled again
   only when `AmbienceRooms.changes` moves, and it is what `AmbienceDarkness` is handed; a frame in
   which nothing catches or flares does nothing for any of this. An `Ambience` never told of a party
