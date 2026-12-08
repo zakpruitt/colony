@@ -107,9 +107,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 		cross.end_tick = maxi(cross.end_tick, event.tick + Combatant.seconds_to_ticks(bleed))
 
 
-func landed(
-	event: SimEvent, _effect: AbilityEffect, augment: StringName, _reached: int, _felled: bool
-) -> void:
+func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> void:
 	var cross: ClassDrawer.Act = drawer.find(&"cross", event.source_id)
 	var cuts: Cuts = drawer.shape_of(cross) as Cuts if cross != null else null
 	if cuts == null:

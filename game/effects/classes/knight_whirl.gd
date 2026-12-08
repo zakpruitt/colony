@@ -1,5 +1,5 @@
 class_name KnightWhirl
-extends RefCounted
+extends AbilityLook
 ## Whirl of Coals' look, drawn by the [KnightDrawer], which hands it Whirl of Coals' events, acts
 ## and the world's blows.
 ##
@@ -75,7 +75,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 		elif effect.does == AbilityEffect.Does.STATUS:
 			if effect.status == AbilityEffect.Status.MENDING:
 				_drawer.begin_coals(event, effect.seconds)
-		wide = wide or _drawer.augment_of(effect) == &"wave"
+		wide = wide or _drawer._augment_of(effect) == &"wave"
 	_wide[event.source_id] = wide
 	var ring: ClassDrawer.Act = _drawer.begin(
 		&"ring", event, last / float(Simulation.TICKS_PER_SECOND)
@@ -84,13 +84,23 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	ring.at = user.position
 
 
-## A later landing of Whirl of Coals that reached someone: [param effect] as it lands.
-func landed(event: SimEvent, effect: AbilityEffect) -> void:
-	if _is_spin(effect):
-		return
+## A later landing of Whirl of Coals that reached someone, [param effect] as it lands: what
+## the heavy blow throws, and sparks from each fighter its blows struck.
+func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void:
+	if not _is_spin(effect):
+		_land_heavy(event, effect, augment)
+	for i: int in _drawer.reached_count():
+		var told: SimEvent = _drawer.reached_event(i)
+		if told.kind == SimEvent.Kind.HIT:
+			hit(told, effect)
+
+
+## What a landing that is no spin throws: a wave along the floor, or Ring of Fire's burning
+## floor.
+func _land_heavy(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void:
 	var radius: float = maxf(event.radius, 0.5) * World.TILE
 	var look: StringName = &""
-	match _drawer.augment_of(effect):
+	match augment:
 		&"wave":
 			look = &"wave_tall"
 		&"last_ember":
@@ -102,7 +112,7 @@ func landed(event: SimEvent, effect: AbilityEffect) -> void:
 			burn.reach = radius
 			_shape_burn(burn)
 			return
-		&"":
+		&"", ID:
 			if effect.does == AbilityEffect.Does.DAMAGE and not _wide.get(event.source_id, false):
 				look = &"wave"
 	if look == &"":
@@ -114,14 +124,14 @@ func landed(event: SimEvent, effect: AbilityEffect) -> void:
 ## A blow ([param event], a HIT) of a landing of Whirl of Coals, [param effect]: sparks fly from
 ## whoever it struck, unless they already have this tick.
 func hit(event: SimEvent, effect: AbilityEffect) -> void:
-	var struck: CharacterSprite = _drawer._world.character(event.target_id)
-	if struck == null or not _drawer.first_burst(event):
+	var foe: CharacterSprite = _drawer._world.character(event.target_id)
+	if foe == null or not _drawer.first_burst(event):
 		return
 	var user: CharacterSprite = _drawer._world.character(event.source_id)
 	var away: float = 0.0
-	if user != null and user.position.x != struck.position.x:
-		away = signf(struck.position.x - user.position.x)
-	var impact: Vector2 = _drawer.impact_of(struck, event.target_id)
+	if user != null and user.position.x != foe.position.x:
+		away = signf(foe.position.x - user.position.x)
+	var impact: Vector2 = _drawer.impact_of(foe, event.target_id)
 	if _spark_colours.is_empty():
 		var tone: DeepglowTone = _drawer.tone()
 		_spark_colours.assign([Color.WHITE, tone.hot, tone.colour, tone.colour])
@@ -137,15 +147,10 @@ func hit(event: SimEvent, effect: AbilityEffect) -> void:
 		)
 
 
-## The sparks [param act] sheds as it ages by [param delta]; false if it is not Whirl of Coals'.
-func tick(act: ClassDrawer.Act, delta: float) -> bool:
-	match act.look:
-		&"ring":
-			pass
-		&"burn":
-			return true
-		_:
-			return false
+## The sparks the ring sheds as it ages by [param delta].
+func tick(act: ClassDrawer.Act, delta: float) -> void:
+	if act.look != &"ring":
+		return
 	var rng: RandomNumberGenerator = _drawer._rng
 	var count: int = floori(delta * RING_SPARKS + rng.randf())
 	var centre: Vector2 = _centre(act)
@@ -155,19 +160,14 @@ func tick(act: ClassDrawer.Act, delta: float) -> bool:
 		var velocity := Vector2(cos(angle) * 90.0, sin(angle) * 60.0 - 30.0)
 		var colour: Color = _drawer.tone().hot if rng.randf() < 0.3 else _drawer.tone().colour
 		_drawer.spark(at, velocity, colour, rng.randf_range(0.3, 0.8), 300.0, 0.45)
-	return true
 
 
-## Draws [param act]; false if it is not Whirl of Coals'.
-func draw(act: ClassDrawer.Act) -> bool:
+func draw(act: ClassDrawer.Act) -> void:
 	match act.look:
 		&"ring":
 			_draw_ring(act)
 		&"burn":
 			_draw_burn(act as KnightDrawer.Look)
-		_:
-			return false
-	return true
 
 
 ## True if [param effect] is one of the spins: blows that land again and again.

@@ -77,9 +77,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 		floor_act.end_tick = DrawerEffects.last_landing(patch, event.tick) + PAST_LAST
 
 
-func landed(
-	event: SimEvent, _effect: AbilityEffect, augment: StringName, _reached: int, _felled: bool
-) -> void:
+func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> void:
 	match augment:
 		&"more_knives":
 			var first: ClassDrawer.Act = drawer.find(&"fan", event.source_id)

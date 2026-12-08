@@ -143,9 +143,7 @@ func struck(event: SimEvent) -> void:
 
 
 ## Second Column: a thinner column where it landed.
-func landed(
-	event: SimEvent, _effect: AbilityEffect, augment: StringName, _first: int, _count: int
-) -> void:
+func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> void:
 	if augment != &"second_column":
 		return
 	var act: ClassDrawer.Act = drawer.begin(&"second", event, COLUMN_LIFE)

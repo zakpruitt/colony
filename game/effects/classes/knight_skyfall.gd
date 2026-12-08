@@ -1,5 +1,5 @@
 class_name KnightSkyfall
-extends RefCounted
+extends AbilityLook
 ## Skyfall's look, drawn by the [KnightDrawer], which hands it Skyfall's events and acts.
 ##
 ## Through the wind-up embers rise from the floor round the Knight. At the use, where it lands (at
@@ -94,36 +94,29 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 
 
 ## A later landing of Skyfall that reached someone: [param effect] as it lands.
-func landed(event: SimEvent, effect: AbilityEffect) -> void:
+func landed(event: SimEvent, effect: AbilityEffect, _augment: StringName) -> void:
 	if effect.lands != AbilityEffect.Lands.GROUND:
 		return
 	var columns: ClassDrawer.Act = _drawer.begin(&"columns", event, 0.0)
 	_stand_columns(columns, columns.at, maxf(event.radius, 0.5) * World.TILE)
 
 
-## The sparks [param act] sheds as it ages by [param delta]; false if it is not Skyfall's.
-func tick(act: ClassDrawer.Act, delta: float) -> bool:
-	match act.look:
-		&"landing", &"columns", &"crack":
-			return true
-		&"rise":
-			pass
-		_:
-			return false
+## The embers a wind-up sheds as it ages by [param delta].
+func tick(act: ClassDrawer.Act, delta: float) -> void:
+	if act.look != &"rise":
+		return
 	var rng: RandomNumberGenerator = _drawer._rng
 	if rng.randf() >= delta * WIND_EMBERS:
-		return true
+		return
 	var at := Vector2(
 		act.from.x + rng.randf_range(-WIND_SPREAD, WIND_SPREAD),
 		_drawer._floor() - 1.0 - rng.randf() * WIND_LOW
 	)
 	var rise := Vector2(0.0, -rng.randf_range(40.0, 90.0))
 	_drawer.spark(at, rise, _drawer._ember(), 0.4)
-	return true
 
 
-## Draws [param act]; false if it is not Skyfall's.
-func draw(act: ClassDrawer.Act) -> bool:
+func draw(act: ClassDrawer.Act) -> void:
 	match act.look:
 		&"landing":
 			var landing: KnightDrawer.Look = act as KnightDrawer.Look
@@ -137,11 +130,6 @@ func draw(act: ClassDrawer.Act) -> bool:
 			_draw_columns(act)
 		&"crack":
 			_draw_crack(act as KnightDrawer.Look)
-		&"rise":
-			pass
-		_:
-			return false
-	return true
 
 
 ## The game seconds column [param index] (0 the first) waits after the landing, and its height.

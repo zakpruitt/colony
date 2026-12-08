@@ -104,10 +104,8 @@ func laid(event: SimEvent) -> void:
 ## elsewhere), a flame over each fighter it struck within the strip's span (the Cleric's own
 ## shot may kill a fighter elsewhere in the tick); Pyre's stands its flames. The last lets the
 ## strip go after.
-func landed(
-	event: SimEvent, _effect: AbilityEffect, augment: StringName, first: int, count: int
-) -> void:
-	var act: ClassDrawer.Act = drawer.find(&"strip", event.source_id, -2, event.x * World.TILE)
+func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> void:
+	var act: ClassDrawer.Act = drawer.find_on(&"strip", event.source_id, -2, event.x * World.TILE)
 	var strip: Strip = drawer.shape_of(act) as Strip if act != null else null
 	if strip == null:
 		return
@@ -115,8 +113,8 @@ func landed(
 	strip.flares += 1
 	strip.struck_count = 0
 	var slack: float = World.TILE * 0.5
-	for i: int in count:
-		var x: float = drawer.reached_at(first + i).x
+	for i: int in drawer.reached_count():
+		var x: float = drawer.reached_at(i).x
 		var inside: bool = (
 			x >= act.at.x - strip.left - slack and x <= act.at.x + strip.right + slack
 		)

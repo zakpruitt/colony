@@ -92,9 +92,9 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	drawer.keep(act, bars)
 
 
-func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName, count: int) -> void:
+func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> void:
 	if augment == &"groove" or augment == &"feel_the_beat":
-		for i: int in count:
+		for i: int in drawer.reached_count():
 			note_over(drawer.reached(i), event.tick)
 		return
 	var act: ClassDrawer.Act = drawer.find(&"bars", event.source_id)

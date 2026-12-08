@@ -60,19 +60,18 @@ func used(event: SimEvent, _ability: AbilityDef) -> void:
 
 
 ## Second Ring: a third ring down over the ally it mended. Overflow: a ring down over each.
-func landed(
-	event: SimEvent, _effect: AbilityEffect, augment: StringName, first: int, count: int
-) -> void:
+func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> void:
 	match augment:
 		&"second_ring":
 			var act: ClassDrawer.Act = drawer.begin(&"second_pass", event, ClericLook.DOWN_LIFE)
-			act.target = drawer.reached(first)
+			act.target = drawer.reached(0)
 		&"overflow":
 			var rings: ClassDrawer.Act = drawer.begin(&"rings", event, ClericLook.DOWN_LIFE)
 			var allies := Allies.new()
+			var count: int = drawer.reached_count()
 			allies.ids.resize(count)
 			for i: int in count:
-				allies.ids[i] = drawer.reached(first + i)
+				allies.ids[i] = drawer.reached(i)
 			drawer.keep(rings, allies)
 
 
@@ -80,7 +79,7 @@ func landed(
 func status(event: SimEvent) -> void:
 	if event.status != AbilityEffect.Status.SHIELDED:
 		return
-	var old: ClassDrawer.Act = drawer.find(&"ward", event.source_id, event.target_id)
+	var old: ClassDrawer.Act = drawer.find_on(&"ward", event.source_id, event.target_id)
 	if old != null:
 		old.end_tick = -1
 		old.life = old.age
@@ -91,7 +90,7 @@ func status(event: SimEvent) -> void:
 func status_ended(event: SimEvent) -> void:
 	if event.status != AbilityEffect.Status.SHIELDED:
 		return
-	var ward: ClassDrawer.Act = drawer.find(&"ward", event.source_id, event.target_id)
+	var ward: ClassDrawer.Act = drawer.find_on(&"ward", event.source_id, event.target_id)
 	if ward != null and ward.end_tick >= 0:
 		ward.end_tick = -1
 		ward.life = ward.age

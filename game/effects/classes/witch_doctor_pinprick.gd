@@ -120,18 +120,18 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	drawer.keep(act, shape)
 
 
-func landed(event: SimEvent, effect: AbilityEffect, augment: StringName, count: int) -> void:
+func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void:
 	var act: ClassDrawer.Act = drawer.find(&"doll", event.source_id)
 	var shape: Doll = drawer.shape_of(act) as Doll if act != null else null
 	if shape == null:
 		return
 	if augment == &"shared_pain":
-		for i: int in count:
+		for i: int in drawer.reached_count():
 			if drawer.reached(i) != act.target:
 				_pin(act, shape, drawer.reached_at(i), FOURTH_ANGLE, true, false)
 		return
 	var on: Vector2 = Vector2.INF
-	for i: int in count:
+	for i: int in drawer.reached_count():
 		if drawer.reached(i) == act.target:
 			on = drawer.reached_at(i)
 	if on == Vector2.INF:

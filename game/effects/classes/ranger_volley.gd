@@ -90,7 +90,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	drawer.keep(arrows, rain)
 
 
-func landed(event: SimEvent, effect: AbilityEffect, augment: StringName, _reached: int) -> void:
+func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void:
 	if augment == &"last_arrow":
 		var last: ClassDrawer.Act = drawer.begin(&"last", event, FALL + STUCK)
 		last.from = last.at

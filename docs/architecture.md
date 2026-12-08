@@ -1281,14 +1281,28 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   guardians, updated from events, for the sounds and the combat effects alike.
 - An ordinary strike's draw back and step are stronger (`BODY_WINDUP_SHIFT`, `BODY_STRIKE_SHIFT`) and a
   ranged shot recoils; none of it changes a tick.
-- **Each class's abilities, drawn** (specs 143, 160). `ClassDrawers` (`game/effects/classes/`), made
-  by the `World` (`World.class_drawers`), holds one `ClassDrawer` a class and tells it of its abilities'
-  wind-ups, uses, later landings and credited blows; nothing else draws those abilities. A drawer takes
-  its later landings from its own `LandingBook` (`landing_book.gd`), made in its `setup`: it tells the
-  book every event from a `sim_event` connection made before `ClassDrawers` listens (`hear`), opens
-  each landing it is handed (`open`), and as the sync settles (`advance`) or the fight ends
-  (`fight_over`) the book calls back once for each landing that reached someone, the reach read
-  through `reached_count`, `reached_id` and `reached_at` (where each stood as told). The book tells the
+- **Each class's abilities, drawn** (specs 143, 160, 188). `ClassDrawers` (`game/effects/classes/`),
+  made by the `World` (`World.class_drawers`), holds one `ClassDrawer` a class and tells it of its
+  abilities' wind-ups, uses, later landings and credited blows; nothing else draws those abilities.
+  To draw a class's abilities, write a look for each ability, a class that extends `AbilityLook`
+  (`ability_look.gd`: the hooks `started`, `used`, `landed`, `struck`, `status`, `laid`,
+  `status_ended`, `tick`, `ending` and `draw`, each doing nothing until overridden), and add each to
+  the class's drawer in its `_init` (`add_look(id, look)`). The drawer is then that list, its class's
+  name (`class_id`) and what only that class draws; `ClassDrawer` does the rest: it keeps the looks
+  by ability id, answers `abilities()` from them, and hands every event, act and landing to its look
+  (an act carries its look, `Act.shown_by`). Under it are two layers a look also reaches through its
+  drawer: `DrawerCanvas` (`drawer_canvas.gd`: the pixels, the sparks, `world`, `rng`, `floor_row`,
+  `tone`) and `DrawerFighters` (`drawer_fighters.gd`: `height_of`, `middle_of`, `head_of`,
+  `standing`). A class that differs overrides one hook and calls `super` (the Cleric's and the
+  Mage's `_on_sim_event` also tell a look of a laying and a status's end; the Ranger tells `ending`
+  only to an act that waits on the fight) or sets a value in its `_init` (`_slack`, `_whole_side`
+  and `_book_asks_middles` for its book; `_keeps_bare` and `_keeps_fallen` for its measures).
+  `ClassDrawer` takes its later landings from a `LandingBook` (`landing_book.gd`), made in `setup`
+  for a drawer with a look: it tells the book every event from a `sim_event` connection made before
+  `ClassDrawers` listens (`hear`), opens each landing it is handed (`open`), and as the sync settles
+  (`advance`) or the fight ends (`fight_over`) the book calls back once for each landing that reached
+  someone and the drawer hands it to its look (`landed`), which asks the drawer whom it reached
+  (`reached_count`, `reached`, and `reached_at` for where each stood as told). The book tells the
   class's heroes' own shots (a bolt from its PROJECTILE_LAUNCHED, a blow from its wind-up) from a
   landing's reach, and leaves out fighters past a ground or area landing's radius and the drawer's
   slack. What differs by class (the slack, the landings that land on a whole side) is given to the
@@ -1298,8 +1312,10 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   let go as the act ends (`_shapes`, `_let_go`); `DrawerEffects` answers the tick of an effect's last
   landing (`last_landing`, the tick of its last `EFFECT_LANDED`) and finds the effect an augment adds
   (`added_by`) or the ability's own later one (`own_later`); `DrawerMath` holds the curves
-  (`ease_out`, `play_out`). The `harness` step fails a second declaration of one of these under the
-  folder (`DRAWER_HELPERS` in `tools/dev.py`).
+  (`ease_out`, `play_out`). The `harness` step fails a second declaration of one of these, or of a
+  name a look asks its drawer for (`find`, `keep`, `shape_of`, `height_of` and the rest), under the
+  folder (`DRAWER_HELPERS` in `tools/dev.py`), and holds `ClassDrawer` to 17 public methods and each
+  class's drawer to 12 (`CAPS`), so there is room to add to both.
 
 ## Conventions
 

@@ -118,7 +118,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 		drawer.keep(briar, _briars(briar))
 
 
-func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName, _reached: int) -> void:
+func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> void:
 	match augment:
 		ID, &"second_bloom":
 			var held: ClassDrawer.Act = drawer.find(&"vines", event.source_id)

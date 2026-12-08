@@ -110,14 +110,12 @@ func used(event: SimEvent, _ability: AbilityDef) -> void:
 
 ## Twin Lance and Third Star: a thinner beam from the orb as it is now to the one it reached, and
 ## a flash there.
-func landed(
-	event: SimEvent, _effect: AbilityEffect, augment: StringName, first: int, _count: int
-) -> void:
+func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> void:
 	if augment != &"twin_lance" and augment != &"third_star":
 		return
 	var act: ClassDrawer.Act = drawer.begin(&"bolt", event, BEAM_LIFE)
 	var user: CharacterSprite = drawer.world().character(event.source_id)
-	act.target = drawer.reached(first)
+	act.target = drawer.reached(0)
 	if user != null:
 		act.facing = signf(drawer.middle_of(act.target).x - user.position.x)
 		act.from = MageDrawer.orb(user.position, act.facing if act.facing != 0.0 else 1.0)

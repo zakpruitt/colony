@@ -112,14 +112,14 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	drawer.keep(act, waves)
 
 
-func landed(event: SimEvent, effect: AbilityEffect, augment: StringName, count: int) -> void:
+func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void:
 	if augment == &"standing_ovation":
-		for i: int in count:
+		for i: int in drawer.reached_count():
 			note_over(drawer.reached(i), event.tick)
 		return
 	var act: ClassDrawer.Act = drawer.find(&"waves", event.source_id)
 	if augment == &"resonance":
-		_resonate(act.target if act != null else -1, count)
+		_resonate(act.target if act != null else -1, drawer.reached_count())
 		return
 	var waves: Waves = drawer.shape_of(act) as Waves if act != null else null
 	if waves == null:
@@ -134,7 +134,7 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName, count: 
 				3 if augment == &"fortissimo" else Content.ability(ID).effects.find(effect)
 			)
 			if wave == waves.count - 1:
-				_burst(act, waves, count)
+				_burst(act, waves, drawer.reached_count())
 
 
 func tick(act: ClassDrawer.Act, _delta: float) -> void:

@@ -1,30 +1,30 @@
 class_name ClassDrawer
-extends Node2D
+extends DrawerFighters
 ## The looks of one class's abilities, drawn in whole world pixels in the class's three Deepglow
-## colours and white. A class's drawer says which abilities it draws ([method abilities]); for
-## those, and only those, [ClassDrawers] tells it of the wind-up beginning ([method _started]),
-## the use ([method _used]), each later landing with the effect that landed ([method _landed]) and
-## each blow or heal credited to the ability ([method _struck]). Nothing else draws those
-## abilities.
+## colours and white. A class's drawer names its class ([method class_id]) and adds a look for
+## each ability it draws ([method add_look], in its [code]_init[/code]); for those abilities, and
+## only those, [ClassDrawers] tells it of the wind-up beginning, the use, each later landing with
+## the effect that landed and each blow or heal credited to the ability, and it hands each to the
+## ability's [AbilityLook]. Nothing else draws those abilities.
 ##
 ## What it shows is made of acts and sparks. An act is one thing happening (a cut, a column, a
-## patch on the floor): it has a place, an age and a life, and the class draws it from its age
-## ([method _draw_act]) and may shed sparks from it as it ages ([method _tick]). A spark is a
-## single pixel that flies, falls and bounces on the fight's floor. Nothing is faded but by
-## going: a piece ends, blinks out or shrinks, never turns translucent. At most
-## [constant MOST_ACTS] acts and [constant MOST_SPARKS] sparks: one more ends the oldest. Acts
-## age and sparks fly at the game's speed ([member World.speed]).
+## patch on the floor): it has a place, an age and a life, and its look draws it from its age and
+## may shed sparks from it as it ages. At most [constant MOST_ACTS] acts: one more ends the
+## oldest. Acts age at the game's speed ([member World.speed]).
+##
+## A later landing is drawn only if it reached someone: a [LandingBook] keeps the landings heard
+## in a sync, whom each reached and the class's own shots due, and hands each to its look as the
+## sync settles ([method advance]) or the fight ends ([method fight_over]), whichever is first.
+## A class says in its [code]_init[/code] what its book is made with ([member _slack],
+## [member _whole_side], [member _book_asks_middles]). A fight's end ends what waits on it, and
+## each look says what of its own plays out ([method AbilityLook.ending]).
 ##
 ## A child of the [World] beside [member World.effects_layer], at its absolute z and on the glow's
 ## layer. The world advances it after each sync's events; with nothing live it does not redraw.
-## A class's look of a new ability is a function in its class's drawer.
+## A drawer with no look added keeps no book and hears no event: one that answers
+## [method abilities] itself takes what it is told in the hooks below.
 
 const MOST_ACTS: int = 24
-const MOST_SPARKS: int = 160
-## What a spark keeps of its speed across the floor as it bounces.
-const SPARK_GRIP: float = 0.7
-## A colour that [method px_crescent]'s colour callable returns to leave a pixel out.
-const NONE: Color = Color(0, 0, 0, 0)
 
 
 ## One thing a drawer shows happening.
@@ -33,6 +33,9 @@ class Act:
 	var ability_id: StringName = &""
 	## The drawer's own name for what this is.
 	var look: StringName = &""
+	## The look of its ability, which ticks and draws it; one that does nothing where the
+	## drawer has none for the ability.
+	var shown_by: AbilityLook
 	## Fighter ids; -1 for none.
 	var source: int = -1
 	var target: int = -1
@@ -52,104 +55,130 @@ class Act:
 	var salt: int = 0
 
 
-## How many times it has asked to be redrawn: a still drawer does not.
-var redraws: int = 0
-## With it on, each drawing notes every pixel it puts, by place ([member recorded]): for tests.
-var recording: bool = false
-var recorded: Dictionary[Vector2i, Color] = {}
-
-var _world: World
-var _tone: DeepglowTone
-var _rng := RandomNumberGenerator.new()
+## What the landing book is made with: the tiles a fighter reached by a ground or area landing
+## may stand past its reach, the landings that cannot miss by distance, and whether it asks the
+## drawer where a reached fighter's middle was as the landing was told.
+var _slack: float = LandingBook.ANYWHERE
+var _whole_side: Array[AbilityEffect.Lands] = []
+var _book_asks_middles: bool = false
+## Each ability's look, by its id, and the ids in the order they were added.
+var _looks: Dictionary[StringName, AbilityLook] = {}
+var _ids: Array[StringName] = []
+## The look of an act whose ability has none.
+var _no_look := AbilityLook.new()
+## The later landings heard and whom they reached; made as the drawer is set up.
+var _book: LandingBook
+## Hands a settled landing to its look, made once.
+var _draw_landing: Callable
 var _acts: Array[Act] = []
 ## The acts begun in each fighter's wind-up whose use has not come yet, by fighter id.
 var _winding: Dictionary[int, Array] = {}
 var _drawn: Dictionary[StringName, int] = {}
-## The sparks, in packed arrays made once: place, velocity, colour, age, life, gravity, what a
-## bounce keeps of the fall, and the floor's pixel row.
-var _spark_at := PackedVector2Array()
-var _spark_velocity := PackedVector2Array()
-var _spark_colour := PackedColorArray()
-var _spark_age := PackedFloat32Array()
-var _spark_life := PackedFloat32Array()
-var _spark_gravity := PackedFloat32Array()
-var _spark_bounce := PackedFloat32Array()
-var _spark_floor := PackedFloat32Array()
-## The pixels of each crescent shape drawn, by its measures, worked out once: offsets from the
-## centre, and each pixel's share along the sweep (x) and across the band (y).
-var _crescents: Dictionary[Vector4, Array] = {}
 ## The augment (or, for one of its own, the ability) of each of the class's abilities' effects,
 ## filled by [method _fill_later]: for the class's code, through [method _augment_of].
 var _later: Dictionary[AbilityEffect, StringName] = {}
-## What each act's look worked out once as it began, by act: the class's code keeps and reads
-## it, and [method _let_go] lets go of an ended act's.
+## What each act's look worked out once as it began, by act: [method keep] and
+## [method shape_of], and [method _let_go] lets go of an ended act's.
 var _shapes: Dictionary[Act, RefCounted] = {}
 ## The acts whose shapes are let go, gathered in a list kept for it.
 var _gone: Array[Act] = []
 
 
-## Call once: the drawer stands beside [param world]'s effects layer from then on.
-func setup(world: World) -> void:
-	_world = world
+## Call once: the drawer stands beside [param stage]'s effects layer from then on, and with a
+## look added hears its events (a connection made before [ClassDrawers] listens).
+func setup(stage: World) -> void:
+	_world = stage
 	name = "%sDrawer" % String(class_id()).to_pascal_case()
 	z_index = World.EFFECTS_Z
 	z_as_relative = false
 	visibility_layer |= WorldGlow.LAYER
 	_rng.seed = hash(class_id())
+	if _looks.is_empty():
+		return
+	_book = LandingBook.new(stage, class_id(), _slack, _whole_side)
+	if _book_asks_middles:
+		_book.middle_of = middle_of
+	_draw_landing = _hand_on
+	if not stage.sim_event.is_connected(_on_sim_event):
+		stage.sim_event.connect(_on_sim_event)
 
 
-# --- Overridden by each class -------------------------------------------------
-
-
-## The class whose abilities this draws.
-func class_id() -> StringName:
-	return &""
-
-
-## The abilities this draws.
+## The abilities this draws: those a look was added for, in that order.
 func abilities() -> Array[StringName]:
-	return []
+	return _ids.duplicate()
 
 
-## An ability's wind-up begins ([param ability] as its user holds it).
-func _started(_event: SimEvent, _ability: AbilityDef) -> void:
-	pass
+## Has [param look] draw [param ability_id] from now on. Call before [method setup].
+func add_look(ability_id: StringName, look: AbilityLook) -> void:
+	if not _looks.has(ability_id):
+		_ids.append(ability_id)
+	_looks[ability_id] = look
 
 
-## An ability is used ([param ability] as its user holds it).
-func _used(_event: SimEvent, _ability: AbilityDef) -> void:
-	pass
+# --- What ClassDrawers tells it, and each act's turn ------------------------------
+
+
+## An ability's wind-up begins ([param ability] as its user holds it): its look's, if its user
+## is shown.
+func _started(event: SimEvent, ability: AbilityDef) -> void:
+	if _world.character(event.source_id) == null:
+		return
+	_looks[event.ability_id].started(event, ability)
+
+
+## An ability is used ([param ability] as its user holds it): its look's, if its user is shown.
+func _used(event: SimEvent, ability: AbilityDef) -> void:
+	if _world.character(event.source_id) == null:
+		return
+	_looks[event.ability_id].used(event, ability)
 
 
 ## An effect that comes later has landed: [param effect] is the effect, an augment's counted as
-## [LaterLayout] counts them.
-func _landed(_event: SimEvent, _effect: AbilityEffect) -> void:
-	pass
+## [LaterLayout] counts them. The book keeps it until the sync is heard.
+func _landed(event: SimEvent, effect: AbilityEffect) -> void:
+	if _world.character(event.source_id) == null:
+		return
+	_book.open(event, effect)
 
 
 ## A blow or heal ([param event], a HIT or HEALED) was credited to [param ability_id].
-func _struck(_event: SimEvent, _ability_id: StringName) -> void:
-	pass
+func _struck(event: SimEvent, ability_id: StringName) -> void:
+	_looks[ability_id].struck(event)
 
 
 ## [param act] has aged by [param delta] game seconds: the sparks it sheds.
-func _tick(_act: Act, _delta: float) -> void:
-	pass
+func _tick(act: Act, delta: float) -> void:
+	act.shown_by.tick(act, delta)
 
 
 ## Draws [param act] as it is at its age, with the px functions.
-func _draw_act(_act: Act) -> void:
-	pass
+func _draw_act(act: Act) -> void:
+	act.shown_by.draw(act)
 
 
-# --- For the class's code -----------------------------------------------------
+## Tells each act's look that the fight is over.
+func _fight_ending() -> void:
+	for act: Act in _acts:
+		act.shown_by.ending(act)
 
 
-## The class's three Deepglow colours.
-func tone() -> DeepglowTone:
-	if _tone == null:
-		_tone = Deepglow.of_class(class_id())
-	return _tone
+## Tells the book every event; a status of an ability drawn here that began outside a landing
+## is its look's.
+func _on_sim_event(event: SimEvent) -> void:
+	_book.hear(event)
+	if event.kind != SimEvent.Kind.STATUS_BEGAN or _book.telling():
+		return
+	if _looks.has(event.ability_id) and _world.character(event.source_id) != null:
+		if _world.may_animate(event):
+			_looks[event.ability_id].status(event)
+
+
+## Hands a landing the book settled to its look.
+func _hand_on(landing: SimEvent, effect: AbilityEffect) -> void:
+	_looks[landing.ability_id].landed(landing, effect, _augment_of(effect))
+
+
+# --- For the looks ------------------------------------------------------------
 
 
 ## Begins an act named [param look] for [param event], lasting [param life] game seconds: from
@@ -159,6 +188,7 @@ func begin(look: StringName, event: SimEvent, life: float) -> Act:
 	var act := Act.new()
 	act.ability_id = event.ability_id
 	act.look = look
+	act.shown_by = _looks.get(event.ability_id, _no_look)
 	act.source = event.source_id
 	act.life = life
 	act.salt = _rng.randi()
@@ -185,6 +215,43 @@ func begin(look: StringName, event: SimEvent, life: float) -> Act:
 		_winding[act.source] = winding
 	_redraw()
 	return act
+
+
+## The newest act of [param look] begun by fighter [param source], or null.
+func find(look: StringName, source: int) -> Act:
+	var found: Act = null
+	for act: Act in _acts:
+		if act.look == look and act.source == source:
+			found = act
+	return found
+
+
+## Keeps [param shape] as what [param act]'s look worked out for it, until the act ends.
+func keep(act: Act, shape: RefCounted) -> void:
+	_shapes[act] = shape
+
+
+## What [param act]'s look worked out for it as it began, or null.
+func shape_of(act: Act) -> RefCounted:
+	return _shapes.get(act, null)
+
+
+## How many fighters the landing being handed to a look reached.
+func reached_count() -> int:
+	return _book.reached_count()
+
+
+## The id of the [param index]th fighter the landing being handed to a look reached, its first
+## first.
+func reached(index: int) -> int:
+	return _book.reached_id(index)
+
+
+## Where the [param index]th fighter the landing being handed to a look reached stood as the
+## landing was told: its feet, or with [param middle] where a blow strikes it (for a class whose
+## book asks middles).
+func reached_at(index: int, middle: bool = false) -> Vector2:
+	return _book.reached_at(index, middle)
 
 
 ## The id of the augment of one of the class's abilities that adds [param effect], the ability's
@@ -220,89 +287,6 @@ func _let_go() -> void:
 		_shapes.erase(act)
 
 
-## Sends a spark from [param at] at [param velocity] (pixels a second) in [param colour] for
-## [param life] game seconds, falling by [param gravity] (negative lifts it) and keeping
-## [param bounce] of its fall as it meets the fight's floor. One past [constant MOST_SPARKS] ends
-## the oldest.
-func spark(
-	at: Vector2,
-	velocity: Vector2,
-	colour: Color,
-	life: float,
-	gravity: float = 0.0,
-	bounce: float = 0.0
-) -> void:
-	if _spark_at.size() >= MOST_SPARKS:
-		_drop_spark(0)
-	_spark_at.append(at)
-	_spark_velocity.append(velocity)
-	_spark_colour.append(colour)
-	_spark_age.append(0.0)
-	_spark_life.append(life)
-	_spark_gravity.append(gravity)
-	_spark_bounce.append(bounce)
-	_spark_floor.append(_floor() - 1.0)
-	_redraw()
-
-
-## Puts one pixel of [param colour] at [param at], rounded to the whole pixel.
-func px(at: Vector2, colour: Color) -> void:
-	_put(roundi(at.x), roundi(at.y), colour)
-
-
-## Fills [param rect] with [param colour].
-func px_rect(rect: Rect2i, colour: Color) -> void:
-	if rect.size.x <= 0 or rect.size.y <= 0:
-		return
-	draw_rect(Rect2(rect), colour)
-	if recording:
-		for y: int in range(rect.position.y, rect.end.y):
-			for x: int in range(rect.position.x, rect.end.x):
-				recorded[Vector2i(x, y)] = colour
-
-
-## A line of whole pixels from [param from] to [param to].
-func px_line(from: Vector2, to: Vector2, colour: Color) -> void:
-	var steps: int = maxi(roundi(maxf(absf(to.x - from.x), absf(to.y - from.y))), 1)
-	for i: int in steps + 1:
-		px(from.lerp(to, float(i) / steps), colour)
-
-
-## A ring of whole pixels about [param centre], [param radius] across and down.
-func px_ring(centre: Vector2, radius: Vector2, colour: Color) -> void:
-	var count: int = ceili((radius.x + radius.y) * 4.0) + 4
-	for i: int in count:
-		var angle: float = TAU * i / count
-		px(centre + Vector2(cos(angle) * radius.x, sin(angle) * radius.y), colour)
-
-
-## A crescent about [param centre] between radii [param inner] and [param outer], swept from
-## [param from_degrees] to [param to_degrees] (0 straight up, growing clockwise; a sweep to a
-## smaller angle goes the other way round). [param colour] is called with each pixel's share
-## along the sweep (0 at its start, 1 at its end), its share across the band (0 inside, 1
-## outside) and its place, and returns its colour, or [constant NONE] to leave it out. The
-## shape's pixels are worked out once.
-func px_crescent(
-	centre: Vector2,
-	inner: float,
-	outer: float,
-	from_degrees: float,
-	to_degrees: float,
-	colour: Callable
-) -> void:
-	var shape: Array = _crescent(inner, outer, from_degrees, to_degrees)
-	var offsets: PackedVector2Array = shape[0]
-	var shares: PackedVector2Array = shape[1]
-	var x: int = roundi(centre.x)
-	var y: int = roundi(centre.y)
-	for i: int in offsets.size():
-		var share: Vector2 = shares[i]
-		var place := Vector2i(x + int(offsets[i].x), y + int(offsets[i].y))
-		var each: Color = colour.call(share.x, share.y, place)
-		if each.a > 0.0:
-			_put(place.x, place.y, each)
-
-
 # --- For tests and the world --------------------------------------------------
 
 
@@ -311,49 +295,53 @@ func acts() -> Array[Act]:
 	return _acts.duplicate()
 
 
-## How many sparks are flying.
-func sparks() -> int:
-	return _spark_at.size()
-
-
 ## How many acts have been begun for [param ability_id] since the drawer was made.
 func drawn(ability_id: StringName) -> int:
 	return _drawn.get(ability_id, 0)
 
 
-## Ages every act and moves every spark on by [param delta] real seconds at the game's speed;
-## with [param catching_up] (a stall) clears everything at once. The world calls it after each
-## sync's events.
+## Hands the looks the landings this sync heard that reached someone, then ages every act and
+## moves every spark on by [param delta] real seconds at the game's speed; with
+## [param catching_up] (a stall) clears everything at once. The world calls it after each sync's
+## events.
 func advance(delta: float, catching_up: bool) -> void:
+	if _book != null:
+		if catching_up:
+			_book.clear()
+		else:
+			_book.settle(_draw_landing)
 	if catching_up:
 		clear()
-		return
-	if _acts.is_empty() and _spark_at.is_empty():
-		return
-	var step: float = delta * maxi(_world.speed, 1)
-	var now: int = _world.simulation.tick
-	var kept: int = 0
-	for act: Act in _acts:
-		act.age += step
-		var over: bool = now >= act.end_tick if act.end_tick >= 0 else act.age >= act.life
-		if over:
-			continue
-		_tick(act, step)
-		_acts[kept] = act
-		kept += 1
-	_acts.resize(kept)
-	_fly_sparks(step)
-	_redraw()  # once more as the last goes, to clear
+	elif not (_acts.is_empty() and _spark_at.is_empty()):
+		var step: float = delta * maxi(_world.speed, 1)
+		var now: int = _world.simulation.tick
+		var kept: int = 0
+		for act: Act in _acts:
+			act.age += step
+			var over: bool = now >= act.end_tick if act.end_tick >= 0 else act.age >= act.life
+			if over:
+				continue
+			_tick(act, step)
+			_acts[kept] = act
+			kept += 1
+		_acts.resize(kept)
+		_fly_sparks(step)
+		_redraw()  # once more as the last goes, to clear
+	_let_go()
 
 
-## Ends every act and spark.
+## Ends every act and spark, and forgets the landings waiting and what was measured.
 func clear() -> void:
+	if _book != null:
+		_book.clear()
+		_book.fight_over()
 	_winding.clear()
-	if _acts.is_empty() and _spark_at.is_empty():
-		return
-	_acts.clear()
-	_fly_sparks(INF)  # every spark's life is over
-	_redraw()
+	if not (_acts.is_empty() and _spark_at.is_empty()):
+		_acts.clear()
+		_fly_sparks(INF)  # every spark's life is over
+		_redraw()
+	_shapes.clear()
+	_heights.clear()
 
 
 ## Fighter [param id] has died or been stunned: what it began in a wind-up whose use has not come
@@ -368,9 +356,15 @@ func lost(id: int) -> void:
 	_redraw()
 
 
-## The fight is over: what waited on it ends (an act begun in a wind-up, one that lasts as long as
-## a patch); a cut already begun and the sparks play out.
+## The fight is over. The landings heard before it are handed on (the one that ended the fight
+## among them) and each look is told; then what waited on the fight ends (an act begun in a
+## wind-up, one that lasts as long as a patch), while a cut already begun and the sparks play
+## out.
 func fight_over() -> void:
+	if _book != null:
+		_book.settle(_draw_landing)
+		_book.fight_over()
+	_fight_ending()
 	var ending: Array[Act] = []
 	for act: Act in _acts:
 		if act.end_tick >= 0:
@@ -379,11 +373,13 @@ func fight_over() -> void:
 		for act: Act in winding:
 			ending.append(act)
 	_winding.clear()
-	if ending.is_empty():
-		return
-	for act: Act in ending:
-		_acts.erase(act)
-	_redraw()
+	if not ending.is_empty():
+		for act: Act in ending:
+			_acts.erase(act)
+		_redraw()
+	_let_go()
+	if not _keeps_fallen:
+		_heights.clear()
 
 
 ## Fighter [param id] has used an ability: what it began in its wind-up is its use's now.
@@ -392,108 +388,6 @@ func used_by(id: int) -> void:
 
 
 # --- Inside -------------------------------------------------------------------
-
-
-func _fly_sparks(delta: float) -> void:
-	var kept: int = 0
-	for i: int in _spark_at.size():
-		var age: float = _spark_age[i] + delta
-		if age >= _spark_life[i]:
-			continue
-		var velocity: Vector2 = _spark_velocity[i]
-		velocity.y += _spark_gravity[i] * delta
-		var at: Vector2 = _spark_at[i] + velocity * delta
-		if at.y > _spark_floor[i] and velocity.y > 0.0:
-			at.y = _spark_floor[i]
-			velocity.y = -velocity.y * _spark_bounce[i]
-			velocity.x *= SPARK_GRIP
-		_spark_at[kept] = at
-		_spark_velocity[kept] = velocity
-		_spark_colour[kept] = _spark_colour[i]
-		_spark_age[kept] = age
-		_spark_life[kept] = _spark_life[i]
-		_spark_gravity[kept] = _spark_gravity[i]
-		_spark_bounce[kept] = _spark_bounce[i]
-		_spark_floor[kept] = _spark_floor[i]
-		kept += 1
-	_spark_at.resize(kept)
-	_spark_velocity.resize(kept)
-	_spark_colour.resize(kept)
-	_spark_age.resize(kept)
-	_spark_life.resize(kept)
-	_spark_gravity.resize(kept)
-	_spark_bounce.resize(kept)
-	_spark_floor.resize(kept)
-
-
-func _drop_spark(index: int) -> void:
-	_spark_at.remove_at(index)
-	_spark_velocity.remove_at(index)
-	_spark_colour.remove_at(index)
-	_spark_age.remove_at(index)
-	_spark_life.remove_at(index)
-	_spark_gravity.remove_at(index)
-	_spark_bounce.remove_at(index)
-	_spark_floor.remove_at(index)
-
-
-## One run of a line: across (a row, [param lane] its y) or upright (a column), from
-## [param first] to [param last] along it.
-func _run(across: bool, lane: int, first: int, last: int, colour: Color) -> void:
-	var low: int = mini(first, last)
-	var long: int = absi(last - first) + 1
-	if across:
-		px_rect(Rect2i(low, lane, long, 1), colour)
-	else:
-		px_rect(Rect2i(lane, low, 1, long), colour)
-
-
-## The pixel row of the fight's floor under [param drawer], for a shared helper outside the
-## drawers.
-static func floor_of(drawer: ClassDrawer) -> float:
-	return drawer._floor()
-
-
-## The pixel row of the fight's floor.
-func _floor() -> float:
-	return WorldPlaces.fight_line(_world.simulation.expedition)
-
-
-## The pixels of a crescent's shape, made the first time it is asked for.
-func _crescent(inner: float, outer: float, from_degrees: float, to_degrees: float) -> Array:
-	var key := Vector4(inner, outer, from_degrees, to_degrees)
-	if _crescents.has(key):
-		return _crescents[key]
-	var offsets := PackedVector2Array()
-	var shares := PackedVector2Array()
-	var span: float = absf(to_degrees - from_degrees)
-	var turn: float = signf(to_degrees - from_degrees)
-	var most: int = ceili(outer) + 1
-	for y: int in range(-most, most + 1):
-		for x: int in range(-most, most + 1):
-			var distance: float = sqrt(float(x * x + y * y))
-			if distance < inner or distance > outer or span <= 0.0:
-				continue
-			var angle: float = rad_to_deg(atan2(float(x), float(-y)))
-			var along: float = fposmod((angle - from_degrees) * turn, 360.0)
-			if along > span:
-				continue
-			offsets.append(Vector2(x, y))
-			shares.append(Vector2(along / span, (distance - inner) / maxf(outer - inner, 0.001)))
-	var shape: Array = [offsets, shares]
-	_crescents[key] = shape
-	return shape
-
-
-func _put(x: int, y: int, colour: Color) -> void:
-	draw_rect(Rect2(x, y, 1, 1), colour)
-	if recording:
-		recorded[Vector2i(x, y)] = colour
-
-
-func _redraw() -> void:
-	redraws += 1
-	queue_redraw()
 
 
 func _draw() -> void:

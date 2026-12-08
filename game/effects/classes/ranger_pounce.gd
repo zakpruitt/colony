@@ -76,7 +76,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	_claw(pounce, claws, event.target_id, 1.0)
 
 
-func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName, reached: int) -> void:
+func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> void:
 	match augment:
 		ID, &"third_claw":
 			var pounce: ClassDrawer.Act = drawer.find(&"pounce", event.source_id)
@@ -85,7 +85,7 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName, reache
 				_claw(pounce, claws, pounce.target, -1.0 if augment == ID else 1.0)
 				pounce.life = maxf(pounce.life, pounce.age + CLAW_LIFE)
 		&"second_beast":
-			_second(event, reached)
+			_second(event, drawer.reached(0))
 		&"howl":
 			_howl(event)
 

@@ -13,8 +13,6 @@ extends ClassDrawer
 ## fight's end ends what waits on it, but what is under way plays out (a column, a ring passing
 ## down, rays).
 
-## A fighter's height while it has no picture, as [method SpriteBounds.canvas_height] has it.
-const NO_PICTURE: float = 24.0
 ## Where the staff's foot stands from the Cleric's feet, toward its facing.
 const STAFF: float = 5.0
 ## Pixels a unit ring is worked out for, at most, round its edge.
@@ -22,129 +20,32 @@ const RING_POINTS: int = 96
 ## Tiles a ray or a column is followed through the room, at most.
 const MOST_TILES: int = 40
 
-## Each ability's look, by its id.
-var _looks: Dictionary[StringName, ClericLook] = {}
-## Each fighter's picture height, read once a fight.
-var _heights: Dictionary[int, float] = {}
-## The later landings heard and whom they reached; made as the drawer is set up.
-var _book: LandingBook
-## Hands a settled landing to its look, made once.
-var _draw_landing: Callable
 ## A unit circle's points, worked out once.
 var _unit := PackedVector2Array()
 
 
 func _init() -> void:
-	_looks[ClericJudgment.ID] = ClericJudgment.new(self)
-	_looks[ClericMend.ID] = ClericMend.new(self)
-	_looks[ClericConsecrate.ID] = ClericConsecrate.new(self)
-	_looks[ClericSunburst.ID] = ClericSunburst.new(self)
-	_draw_landing = _hand_on
+	_book_asks_middles = true
+	add_look(ClericJudgment.ID, ClericJudgment.new(self))
+	add_look(ClericMend.ID, ClericMend.new(self))
+	add_look(ClericConsecrate.ID, ClericConsecrate.new(self))
+	add_look(ClericSunburst.ID, ClericSunburst.new(self))
 	for i: int in RING_POINTS:
 		var angle: float = TAU * i / RING_POINTS
 		_unit.append(Vector2(cos(angle), sin(angle)))
-
-
-func setup(stage: World) -> void:
-	super(stage)
-	_book = LandingBook.new(stage, class_id(), LandingBook.ANYWHERE, [])
-	_book.middle_of = middle_of
-	if not stage.sim_event.is_connected(_on_sim_event):
-		stage.sim_event.connect(_on_sim_event)
 
 
 func class_id() -> StringName:
 	return &"cleric"
 
 
-func abilities() -> Array[StringName]:
-	return [ClericJudgment.ID, ClericMend.ID, ClericConsecrate.ID, ClericSunburst.ID]
-
-
-## Draws the landings this sync heard that reached someone, then ages everything.
-func advance(delta: float, catching_up: bool) -> void:
-	if _book != null:
-		if catching_up:
-			_book.clear()
-		else:
-			_book.settle(_draw_landing)
-	super(delta, catching_up)
-	_let_go()
-
-
-## Draws the landings heard before it (the one that ended the fight among them), lets what is
-## under way play out, and ends what waits on the fight.
-func fight_over() -> void:
-	if _book != null:
-		_book.settle(_draw_landing)
-		_book.fight_over()
-	for act: Act in _acts:
-		_looks[act.ability_id].ending(act)
-	super()
-	_let_go()
-	_heights.clear()
-
-
-func clear() -> void:
-	if _book != null:
-		_book.clear()
-		_book.fight_over()
-	super()
-	_shapes.clear()
-	_heights.clear()
-
-
-func _started(event: SimEvent, ability: AbilityDef) -> void:
-	if _world.character(event.source_id) == null:
-		return
-	_looks[event.ability_id].started(event, ability)
-
-
-func _used(event: SimEvent, ability: AbilityDef) -> void:
-	if _world.character(event.source_id) == null:
-		return
-	_looks[event.ability_id].used(event, ability)
-
-
-func _landed(event: SimEvent, effect: AbilityEffect) -> void:
-	if _world.character(event.source_id) == null:
-		return
-	_book.open(event, effect)
-
-
-func _struck(event: SimEvent, ability_id: StringName) -> void:
-	_looks[ability_id].struck(event)
-
-
-func _tick(act: Act, delta: float) -> void:
-	_looks[act.ability_id].tick(act, delta)
-
-
-func _draw_act(act: Act) -> void:
-	_looks[act.ability_id].draw(act)
-
-
 # --- For the looks ------------------------------------------------------------
 
 
-## The world the drawer stands in.
-func world() -> World:
-	return _world
-
-
-## The drawer's own randomness, for shapes worked out once.
-func rng() -> RandomNumberGenerator:
-	return _rng
-
-
-## The pixel row of the fight's floor.
-func floor_row() -> float:
-	return _floor()
-
-
-## The newest act of [param look] begun by fighter [param source] (on fighter [param target],
-## when one is given; standing nearest [param x], within a tile, when that is given), or null.
-func find(look: StringName, source: int, target: int = -2, x: float = NAN) -> Act:
+## The newest act of [param look] begun by fighter [param source] on fighter [param target] (any,
+## when below -1), the one standing nearest [param x], within a tile, when that is given; or
+## null.
+func find_on(look: StringName, source: int, target: int, x: float = NAN) -> Act:
 	var found: Act = null
 	var nearest: float = World.TILE
 	for act: Act in _acts:
@@ -156,68 +57,6 @@ func find(look: StringName, source: int, target: int = -2, x: float = NAN) -> Ac
 			nearest = absf(act.at.x - x)
 			found = act
 	return found
-
-
-## Keeps [param shape] as what [param act]'s look worked out for it, until the act ends.
-func keep(act: Act, shape: RefCounted) -> void:
-	_shapes[act] = shape
-
-
-## What [param act]'s look worked out for it as it began, or null.
-func shape_of(act: Act) -> RefCounted:
-	return _shapes.get(act, null)
-
-
-## The id of the [param index]th fighter the landing being handed in reached ([method
-## ClericLook.landed] gives where its fighters begin and how many there are).
-func reached(index: int) -> int:
-	return _book.reached_id(index)
-
-
-## Where the [param index]th fighter the landing being handed in reached stood as the landing
-## was told: its feet, or with [param middle] where a blow strikes it.
-func reached_at(index: int, middle: bool = false) -> Vector2:
-	return _book.reached_at(index, middle)
-
-
-## The height of fighter [param id]'s picture, read once a fight; 0 when it is not shown.
-func height_of(id: int) -> float:
-	if _heights.has(id):
-		return _heights[id]
-	var sprite: CharacterSprite = _world.character(id)
-	if sprite == null:
-		return 0.0
-	var height: float = NO_PICTURE
-	for part: Sprite2D in SpriteBounds.parts_of(sprite):
-		if part.texture != null:
-			height = float(part.texture.get_height())
-			break
-	_heights[id] = height
-	return height
-
-
-## Where a blow strikes fighter [param id]: its middle, over its feet, a floating monster's whole
-## hover higher; the floor at x 0 when it is not shown.
-func middle_of(id: int) -> Vector2:
-	var sprite: CharacterSprite = _world.character(id)
-	if sprite == null:
-		return Vector2(0.0, _floor())
-	var up: float = height_of(id) * CombatEffects.IMPACT_HEIGHT + SpriteBounds.hover(sprite)
-	return sprite.position - Vector2(0.0, roundf(up))
-
-
-## The top of fighter [param id]'s picture, over its feet; the floor at x 0 when it is not shown.
-func head_of(id: int) -> Vector2:
-	var sprite: CharacterSprite = _world.character(id)
-	if sprite == null:
-		return Vector2(0.0, _floor())
-	return sprite.position - Vector2(0.0, roundf(height_of(id) + SpriteBounds.hover(sprite)))
-
-
-## True if fighter [param id] is shown and standing.
-func standing(id: int) -> bool:
-	var sprite: CharacterSprite = _world.character(id)
-	return sprite != null and not sprite.is_dead()
 
 
 ## Where the planted staff's foot of a Cleric standing at [param feet], facing [param facing], is.
@@ -357,26 +196,14 @@ func ring(
 # --- Inside -------------------------------------------------------------------
 
 
-## Tells the book every event; a status of one of the four outside a landing, and its end, and
-## a laying, are their look's.
+## A laying of one of the four, and the end of a status of theirs, are their look's too.
 func _on_sim_event(event: SimEvent) -> void:
 	match event.kind:
 		SimEvent.Kind.EFFECT_LAID:
-			var by: ClericLook = _looks.get(event.ability_id)
+			var by: AbilityLook = _looks.get(event.ability_id)
 			if by != null and _world.character(event.source_id) != null:
 				by.laid(event)
 		SimEvent.Kind.STATUS_ENDED:
 			if _looks.has(event.ability_id):
 				_looks[event.ability_id].status_ended(event)
-	_book.hear(event)
-	if event.kind != SimEvent.Kind.STATUS_BEGAN or _book.telling():
-		return
-	if _looks.has(event.ability_id) and _world.character(event.source_id) != null:
-		if _world.may_animate(event):
-			_looks[event.ability_id].status(event)
-
-
-## Hands a landing the book settled to its look, with the fighters it reached.
-func _hand_on(landing: SimEvent, effect: AbilityEffect) -> void:
-	var look: ClericLook = _looks[landing.ability_id]
-	look.landed(landing, effect, _augment_of(effect), 0, _book.reached_count())
+	super(event)

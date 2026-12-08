@@ -34,6 +34,7 @@ import argparse
 import concurrent.futures
 import ctypes
 import dataclasses
+import fnmatch
 import io
 import json
 import os
@@ -137,6 +138,8 @@ MAX_PUBLIC_METHODS = 20
 PUBLIC_METHODS_WARNING = 1
 
 # Caps tighter than gdlint's, a row each: the script, what is counted in it, the most allowed.
+# A row whose script has a * holds every script of that pattern (as fnmatch reads it) that no
+# other row names itself.
 LINES = "lines"
 PUBLIC_METHODS = "public methods"
 CAPS: tuple[tuple[str, str, int], ...] = (
@@ -144,6 +147,8 @@ CAPS: tuple[tuple[str, str, int], ...] = (
     ("game/effects/combat_effects.gd", LINES, 750),
     ("game/dev/showcase.gd", LINES, 750),
     ("game/hud/hud.gd", PUBLIC_METHODS, 15),
+    ("game/effects/classes/class_drawer.gd", PUBLIC_METHODS, 17),
+    ("game/effects/classes/*_drawer.gd", PUBLIC_METHODS, 12),
 )
 # What to do about a script over its cap, by what is counted.
 CAP_ADVICE = {
@@ -177,10 +182,24 @@ DRAWER_HELPERS = {
     "ease_out": DRAWERS_FOLDER + "drawer_math.gd",
     "blinked": DRAWERS_FOLDER + "drawer_math.gd",
     "floor_wave": DRAWERS_FOLDER + "drawer_effects.gd",
-    "_run": DRAWERS_FOLDER + "class_drawer.gd",
+    "_run": DRAWERS_FOLDER + "drawer_canvas.gd",
     "_let_go": DRAWERS_FOLDER + "class_drawer.gd",
     "_augment_of": DRAWERS_FOLDER + "class_drawer.gd",
+    "world": DRAWERS_FOLDER + "drawer_canvas.gd",
+    "rng": DRAWERS_FOLDER + "drawer_canvas.gd",
+    "floor_row": DRAWERS_FOLDER + "drawer_canvas.gd",
+    "height_of": DRAWERS_FOLDER + "drawer_fighters.gd",
+    "middle_of": DRAWERS_FOLDER + "drawer_fighters.gd",
+    "head_of": DRAWERS_FOLDER + "drawer_fighters.gd",
+    "standing": DRAWERS_FOLDER + "drawer_fighters.gd",
+    "find": DRAWERS_FOLDER + "class_drawer.gd",
+    "keep": DRAWERS_FOLDER + "class_drawer.gd",
+    "shape_of": DRAWERS_FOLDER + "class_drawer.gd",
+    "reached": DRAWERS_FOLDER + "class_drawer.gd",
+    "reached_at": DRAWERS_FOLDER + "class_drawer.gd",
 }
+# The helpers LANDING_BOOK answers under the same name, which the drawer's asks it.
+LANDING_BOOK_ANSWERS = ("reached_at",)
 # The one monster script that holds the helpers every monster's script shares, and the names a
 # script gave its own copy of one.
 MONSTER_BASE = MONSTER_SCRIPTS + "/monster_moves.gd"
@@ -515,7 +534,7 @@ def rule_problems(root: Path = ROOT) -> list[str]:
     only LABEL_SETTER overrides a label's font colour. A script under TEST_FOLDERS extends
     TEST_BASE_CLASS, itself or through its bases. Under DRAWERS_FOLDER only LANDING_BOOK
     declares one of LANDING_FUNCTIONS, and each of DRAWER_HELPERS is declared only in the script
-    it names. Under MONSTER_SCRIPTS only MONSTER_BASE declares one of
+    it names (LANDING_BOOK_ANSWERS apart, in LANDING_BOOK). Under MONSTER_SCRIPTS only MONSTER_BASE declares one of
     MONSTER_HELPERS. No script under NO_PALETTE_FOLDER asks a `Palette.`.
     Comments are not read.
     """
@@ -572,6 +591,8 @@ def rule_problems(root: Path = ROOT) -> list[str]:
         if script.startswith(DRAWERS_FOLDER):
             for number, line in enumerate(code, 1):
                 found = drawer_helper.match(line)
+                if found and script == LANDING_BOOK and found.group(1) in LANDING_BOOK_ANSWERS:
+                    continue
                 if found and DRAWER_HELPERS[found.group(1)] != script:
                     home = DRAWER_HELPERS[found.group(1)]
                     problems.append(
@@ -603,16 +624,23 @@ def public_methods(text: str) -> int:
 def cap_problems(root: Path = ROOT) -> list[str]:
     """Each script of CAPS under [root] that is over its cap."""
     problems: list[str] = []
-    for script, counted, most in CAPS:
-        path = root / script
-        if not path.is_file():
-            continue
-        text = path.read_text(encoding="utf-8")
-        count = public_methods(text) if counted == PUBLIC_METHODS else len(text.splitlines())
-        if count > most:
-            problems.append(
-                f"{script}: {count} {counted}; it is held to {most}: {CAP_ADVICE[counted]}"
-            )
+    named = {script for script, _, _ in CAPS if "*" not in script}
+    for row, counted, most in CAPS:
+        scripts = [row]
+        if "*" in row:
+            folder, _, pattern = row.rpartition("/")
+            found = sorted(path.name for path in (root / folder).glob("*.gd"))
+            scripts = [f"{folder}/{name}" for name in fnmatch.filter(found, pattern)]
+        for script in scripts:
+            path = root / script
+            if not path.is_file() or (script in named and script != row):
+                continue
+            text = path.read_text(encoding="utf-8")
+            count = public_methods(text) if counted == PUBLIC_METHODS else len(text.splitlines())
+            if count > most:
+                problems.append(
+                    f"{script}: {count} {counted}; it is held to {most}: {CAP_ADVICE[counted]}"
+                )
     return problems
 
 

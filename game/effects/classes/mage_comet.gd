@@ -124,9 +124,7 @@ func laid(event: SimEvent) -> void:
 			return
 
 
-func landed(
-	event: SimEvent, effect: AbilityEffect, augment: StringName, _first: int, _count: int
-) -> void:
+func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void:
 	match augment:
 		ID, &"fourth_comet":
 			_comet_landed(event, augment == &"fourth_comet")

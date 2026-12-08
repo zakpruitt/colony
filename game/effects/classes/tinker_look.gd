@@ -1,5 +1,5 @@
 class_name TinkerLook
-extends RefCounted
+extends AbilityLook
 ## The look of one of the Tinker's abilities: what [TinkerDrawer] hands the ability's events and
 ## acts to. It begins a few acts a use through [member drawer], works out once as each begins
 ## whatever of its shape does not change (kept with [method TinkerDrawer.keep]), and draws them
@@ -32,34 +32,6 @@ var drawer: TinkerDrawer
 
 func _init(by: TinkerDrawer) -> void:
 	drawer = by
-
-
-## The ability's wind-up begins ([param ability] as its user holds it).
-func started(_event: SimEvent, _ability: AbilityDef) -> void:
-	pass
-
-
-## The ability is used ([param ability] as its user holds it).
-func used(_event: SimEvent, _ability: AbilityDef) -> void:
-	pass
-
-
-## One of its effects that come later has landed and reached someone, fighter [param reached]
-## first ([method TinkerDrawer.reached] has them all): [param augment] is the id of the augment
-## that adds [param effect], or the ability's own id for one of its own.
-func landed(_event: SimEvent, _effect: AbilityEffect, _augment: StringName, _reached: int) -> void:
-	pass
-
-
-## A status of the ability's ([param event], a STATUS_BEGAN from its user) began, outside a later
-## landing.
-func status(_event: SimEvent) -> void:
-	pass
-
-
-## [param act] has aged by [param delta] game seconds.
-func tick(_act: ClassDrawer.Act, _delta: float) -> void:
-	pass
 
 
 ## Draws [param act] as it is at its age.
@@ -124,7 +96,7 @@ func round_target(act: ClassDrawer.Act, event: SimEvent) -> Vector2:
 ## A square burst of [param event]'s user and ability at [param centre]: the burst act it is
 ## opening in (one begun for it, or one of theirs already showing).
 func burst_at(event: SimEvent, centre: Vector2) -> ClassDrawer.Act:
-	var act: ClassDrawer.Act = drawer.find(&"burst", event.source_id, event.ability_id)
+	var act: ClassDrawer.Act = drawer.find_of(&"burst", event.source_id, event.ability_id)
 	if act == null:
 		act = drawer.begin(&"burst", event, 0.0)
 		act.at = centre

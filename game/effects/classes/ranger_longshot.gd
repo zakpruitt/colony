@@ -122,7 +122,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 		drawer.keep(whirl, _whirl(whirl))
 
 
-func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName, _reached: int) -> void:
+func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> void:
 	match augment:
 		&"split_shaft":
 			_split(event)

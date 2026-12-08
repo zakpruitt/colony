@@ -1,5 +1,5 @@
 class_name KnightGuard
-extends RefCounted
+extends AbilityLook
 ## Ember Guard's look, drawn by the [KnightDrawer], which hands it Ember Guard's events and acts.
 ##
 ## At the use a curved wall of heat stands in front of the Knight: an arc [constant WALL_RADIUS]
@@ -76,13 +76,13 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	wall.reach = WALL_RADIUS
 	wall.at = _wall_place(user.position, facing, 1.0)
 	for effect: AbilityEffect in ability.effects:
-		var status: bool = effect.does == AbilityEffect.Does.STATUS
+		var is_status: bool = effect.does == AbilityEffect.Does.STATUS
 		if effect.does == AbilityEffect.Does.PUSH:
 			wall.sheet = maxf(effect.radius * World.TILE, WALL_RADIUS + SHEET_BAND)
-		elif status and effect.status == AbilityEffect.Status.MENDING:
+		elif is_status and effect.status == AbilityEffect.Status.MENDING:
 			_drawer.begin_coals(event, effect.seconds)
 		elif (
-			status
+			is_status
 			and effect.status == AbilityEffect.Status.SHIELDED
 			and effect.lands == AbilityEffect.Lands.ALLIES
 		):
@@ -113,21 +113,19 @@ func struck(event: SimEvent) -> void:
 		)
 
 
-## The embers [param act] sheds as it ages by [param delta]; false if it is not Ember Guard's.
-func tick(act: ClassDrawer.Act, delta: float) -> bool:
+## The embers a wall sheds as it ages by [param delta].
+func tick(act: ClassDrawer.Act, delta: float) -> void:
 	if act.look != &"wall":
-		return false
+		return
 	var wall: KnightDrawer.Look = act as KnightDrawer.Look
 	_shed(wall.at, WALL_RADIUS, wall.facing, delta)
 	for i: int in wall.allies.size():
 		_shed(wall.ally_at[i], WALL_RADIUS * SHARED_SIZE, wall.ally_facing[i], delta)
-	return true
 
 
-## Draws [param act]; false if it is not Ember Guard's.
-func draw(act: ClassDrawer.Act) -> bool:
+func draw(act: ClassDrawer.Act) -> void:
 	if act.look != &"wall":
-		return false
+		return
 	var wall: KnightDrawer.Look = act as KnightDrawer.Look
 	var since: float = wall.age - wall.flared if wall.flared >= 0.0 else INF
 	_draw_wall(wall.at, WALL_RADIUS, wall.facing, wall.age, since < FLARE_LIFE)
@@ -141,7 +139,6 @@ func draw(act: ClassDrawer.Act) -> bool:
 		_drawer.px_ring(face, Vector2(radius, radius), _drawer.tone().colour)
 	if wall.sheet > 0.0 and wall.age < SHEET_LIFE:
 		_draw_sheet(wall)
-	return true
 
 
 ## The newest wall of fighter [param id], or null.

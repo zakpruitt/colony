@@ -94,9 +94,9 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	drawer.keep(act, shape)
 
 
-func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName, count: int) -> void:
+func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> void:
 	if augment == &"skulls_favour":
-		for i: int in count:
+		for i: int in drawer.reached_count():
 			mote_over(drawer.reached(i), event.tick)
 		return
 	var act: ClassDrawer.Act = drawer.find(&"skull", event.source_id)
