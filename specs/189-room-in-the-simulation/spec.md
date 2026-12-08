@@ -1,6 +1,6 @@
 # 189 — Room in the simulation: commands by their part, and one job a class
 
-- **Status:** provisional
+- **Status:** in-progress (provisional)
 - **Milestone:** M11
 - **Depends on:** 078, 112, 188
 - **Pull request:** —

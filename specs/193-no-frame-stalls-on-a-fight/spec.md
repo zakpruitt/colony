@@ -1,6 +1,6 @@
 # 193 — No frame stalls as a fight begins or a monster dies
 
-- **Status:** provisional
+- **Status:** in-progress (provisional)
 - **Milestone:** M11
 - **Depends on:** 188, 192
 - **Pull request:** —

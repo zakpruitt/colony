@@ -1,9 +1,9 @@
 # 188 — One look, and one drawer's worth of plumbing
 
-- **Status:** in-progress (provisional)
+- **Status:** landed (provisional)
 - **Milestone:** M11
 - **Depends on:** 143, 160, 175
-- **Pull request:** —
+- **Pull request:** [#190](https://github.com/zakpruitt/colony/pull/190)
 
 ## Intent
 
