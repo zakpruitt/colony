@@ -15,6 +15,17 @@ seconds, the build and its listeners 39 to 77 ms of it, the monsters added as wa
 and the tile layer's first draw 4 to 8 ms more. It is the longest stall left in play. This spec
 spreads that work over the frames before the stage can be seen. Nothing the game shows changes.
 
+## How the game shows stages today
+
+The played world is zoned (`World` sets `LabyrinthView.zoned`): one stage is kept, the one the
+focus is on. As the party crosses, `set_focus` frees the stage it left and builds the one it
+entered in the same call, so there is no "near" stage to have ready: the stage is first needed
+in the frame it must be seen. Building ahead therefore means making the stage the party's course
+leads to (up or down: the simulation knows which crossing it walks toward, and a wipe or an
+order can turn it) before the crossing, hidden and answering no question, beside the one shown,
+and swapping it in at the crossing. A view that is not zoned (tests, the tools) builds stages
+within `BUILD_RADIUS` and is stepped the same way.
+
 ## Requirements
 
 - **R1. The cost is measured first.** The pull request says, for a stage change at speed 1 and at
@@ -27,6 +38,13 @@ spreads that work over the frames before the stage can be seen. Nothing the game
   `perf --save=<the level-60 save> --seconds=120` at speed 1 and at speed 4, after the first 5
   seconds, no frame's `World.sync` is over 8 ms and no frame's `script_ms` is over 16 ms because
   of a stage change (compared as two processes side by side).
+- **R2a. The stage ahead is hidden.** While a stage is made ahead in a zoned view, everything the
+  view answers (`zone_look`, `shapes`, `doorways`, `is_open`, `ceiling_over`, `visuals_at`,
+  `open_rects_near`, `built_depths`) and everything drawn is the shown stage's alone;
+  `level_built` is heard for the new stage, and `level_freed` for the one left, in the frame of
+  the swap, in today's order. The decoration made for it ahead is not drawn, lit or heard before
+  the swap. A stage made ahead that the party then does not go to (a wipe, a retreat, an order,
+  another area) is freed without either signal.
 - **R3. Never seen half-built.** A stage is whole before any tile of it can be on screen or be
   asked about: if the camera, a question (`shapes`, `doorways`, `is_open`, `ceiling_over`,
   `visuals_at`, `open_rects_near`) or `built_depths` reaches a stage that is part-built, the rest
@@ -50,6 +68,7 @@ In `tests/acceptance/test_195_a_stage_is_built_ahead.gd`.
 | Requirement | Test | What it shows |
 |---|---|---|
 | R2 | `test_r2_a_stage_is_built_over_several_frames` | With the focus moved toward the next stage, no one call of `set_focus` does more than the budget (a counter beside the work, as `SpriteBounds.measured` is), and `level_built` is heard once, when it is whole |
+| R2a | `test_r2a_the_stage_ahead_is_hidden` | Zoned, mid-build and built: every answer equals the shown stage's, no node of the stage ahead is visible, no signal was heard; after the crossing the signals come in today's order; after a wipe mid-build the stage ahead is gone and nothing was heard |
 | R3 | `test_r3_a_question_finishes_the_stage` | Each question asked of a part-built stage answers as a whole one does; a `show_labyrinth` and a far jump of the focus leave nothing part-built |
 | R4 | `test_r4_built_in_steps_is_built_whole` | For three seeds and two areas, flat and winding: every layer's used cells and their tiles, the doorways, the ladders and the decoration's nodes are equal to those of a stage built at once |
 | R5 | `test_r5_a_stage_left_is_not_kept_half_made` | The focus turned back mid-build: the stage is whole or gone, and `level_freed` pairs with `level_built` |
@@ -65,6 +84,8 @@ For the lead to look at: a walk across a stage change at speed 4, shot before an
 
 ## Paths
 
+- `sim/expedition/` for a read-only answer to "which stage does the party walk toward", if none
+  exists (no new state, no hash part; `Expedition` stays within its caps)
 - `game/world/labyrinth_view.gd` and a new script beside it for the stepped build (the view is
   at 465 lines; keep the build's working out of it), `game/world/world.gd`, `game/ambience/`
 - `tools/godot/perf_steps.gd`
