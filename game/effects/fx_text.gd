@@ -14,6 +14,10 @@ const BLINK_STEP: float = 0.05
 ## The colour of its shadow and its outline.
 const SHADE: StringName = UiColours.FILL
 
+## How many times a text's boxes ahead were worked out ([method rects_ahead]), ever: a test sees
+## them kept by this.
+static var paths_made: int = 0
+
 ## What it is: &"damage" and &"heal" are numbers; &"banner" and &"z" are words.
 var kind: StringName = &""
 var text: String = ""
@@ -54,6 +58,20 @@ var _exact: Vector2
 ## number asks for its box thousands of times.
 var _boxes: Dictionary[int, Rect2] = {}
 var _boxed_text: String = ""
+## [method rects_ahead] as last worked out, how many boxes were asked for, and what it was worked
+## out from: its age (not a number before the first), anchor, motion, life and words.
+var _ahead: Array[Rect2] = []
+var _ahead_asked: int = 0
+var _ahead_age: float = NAN
+var _ahead_exact: Vector2
+var _ahead_velocity: Vector2
+var _ahead_gravity: float = 0.0
+var _ahead_sway: float = 0.0
+var _ahead_sway_period: float = 0.0
+var _ahead_life: float = 0.0
+var _ahead_scale: int = 0
+var _ahead_pops: bool = false
+var _ahead_text: String = ""
 
 
 ## Places the text at [param at] before its first advance.
@@ -94,15 +112,74 @@ func font_size() -> int:
 ## worked out from its age (an arc from [member velocity] under [member gravity]), so where it will
 ## be is known when it appears: [CombatEffects] places numbers so their paths do not cross.
 func position_at(at_age: float) -> Vector2:
-	var moved: Vector2 = velocity * at_age + Vector2(0, 0.5 * gravity * at_age * at_age)
+	var moved: Vector2 = moved_at(at_age)
 	var swayed := Vector2(sin(at_age / sway_period * TAU) * sway if sway > 0.0 else 0.0, 0.0)
 	return (_exact + moved + swayed).round()
 
 
+## How far its arc has carried it from its anchor at [param at_age] seconds old, its sway apart:
+## with no sway, [method position_at] is its anchor and this, rounded.
+func moved_at(at_age: float) -> Vector2:
+	return velocity * at_age + Vector2(0, 0.5 * gravity * at_age * at_age)
+
+
 ## The box it covers at [param at_age] seconds old, glyphs and shadow, in its parent's pixels.
 func rect_at(at_age: float) -> Rect2:
-	var shape: Rect2 = _box(_size_at(at_age))
+	var shape: Rect2 = box_at(at_age)
 	return Rect2(shape.position + position_at(at_age), shape.size)
+
+
+## The box its words cover at [param at_age] seconds old, around the centre of its baseline:
+## [method rect_at] before it is put where the text is.
+func box_at(at_age: float) -> Rect2:
+	return _box(_size_at(at_age))
+
+
+## The boxes it will cover ([method rect_at]) at each of the first [param count] of
+## [param offsets] (seconds from now, ascending), or as many of them as come before the end of its
+## life. Kept until it moves on, is put elsewhere or is changed, so a second ask in a frame works
+## nothing out; the answer may be longer than asked for, and is not the caller's to change.
+## The kept answer is told from a new ask by [param count] alone, never by what [param offsets]
+## holds: every asker passes the one table of moments, which only grows at its end
+## ([NumberPlace]'s). An asker with moments of its own would be handed boxes at those.
+func rects_ahead(offsets: PackedFloat64Array, count: int) -> Array[Rect2]:
+	if _ahead_holds() and (_ahead_asked >= count or _ahead.size() < _ahead_asked):
+		return _ahead
+	_ahead = []
+	_ahead_asked = count
+	_ahead_age = age
+	_ahead_exact = _exact
+	_ahead_velocity = velocity
+	_ahead_gravity = gravity
+	_ahead_sway = sway
+	_ahead_sway_period = sway_period
+	_ahead_life = life
+	_ahead_scale = scale_factor
+	_ahead_pops = pops
+	_ahead_text = text
+	paths_made += 1
+	for index: int in count:
+		var at_age: float = age + offsets[index]
+		if at_age >= life:
+			break
+		_ahead.append(rect_at(at_age))
+	return _ahead
+
+
+## True while nothing [method rects_ahead] was worked out from has changed.
+func _ahead_holds() -> bool:
+	return (
+		_ahead_age == age
+		and _ahead_exact == _exact
+		and _ahead_velocity == velocity
+		and _ahead_gravity == gravity
+		and _ahead_sway == sway
+		and _ahead_sway_period == sway_period
+		and _ahead_life == life
+		and _ahead_scale == scale_factor
+		and _ahead_pops == pops
+		and _ahead_text == text
+	)
 
 
 ## The box it covers now, where it is drawn (its outline too).

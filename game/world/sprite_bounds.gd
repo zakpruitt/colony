@@ -8,13 +8,23 @@ extends RefCounted
 ## watched for: past its strike, its hold and its settling back.
 const REACH_WINDUP: float = 0.4
 const REACH_SECONDS: float = 1.5
+## The frames each attack is watched for at 60 a second, and the frames of a whole reach: an
+## attack of each kind standing, then of each kind walking.
+const REACH_FRAMES: int = int(REACH_SECONDS * 60.0)
+const REACH_STEPS: int = 4 * REACH_FRAMES
 
+## How many reaches have been measured, ever: a test sees one kept, or measured ahead, by this.
+static var measured: int = 0
 ## Per sheet path: the opaque box of every part at rest, relative to the sheet's pivot pixel.
 static var _bodies: Dictionary[String, Rect2i] = {}
 ## Per sheet path and region: the opaque box of that region, within it.
 static var _regions: Dictionary[String, Rect2i] = {}
 ## Per sheet path: how far its pixels reach from its feet through a fight's poses.
 static var _reaches: Dictionary[String, float] = {}
+## The reach being measured ahead of a fight, a few frames of its poses at a time.
+static var _under_way: ReachMeasure
+## The sheets measured whose copy is still to be counted as a sprite made ([method reach]).
+static var _uncounted: Dictionary[String, bool] = {}
 
 
 ## The body of [param sprite] in world pixels, standing at [param feet] (its position, by
@@ -39,24 +49,61 @@ static func half_width(sprite: CharacterSprite) -> float:
 ## How far [param sprite]'s pixels reach either side of its feet through a fight's poses:
 ## breathing, walking, a melee or a ranged attack (a lunge, a swing), a flinch. Its wider side
 ## either way, as [method half_width], so it does not change when it turns. Worked out once a sheet
-## by playing those poses on a copy of the character, then cached.
+## by playing those poses on a copy of the character, then cached. That is some 360 poses, more
+## than a frame has time for, so whoever knows a fight is coming has it measured first
+## ([method reach_due], [method measure_ahead]); asked for here unmeasured, it is measured whole.
 static func reach(sprite: CharacterSprite) -> float:
 	var path: String = _sheet_path(sprite)
 	if path.is_empty():
 		return 0.0
+	if not _reaches.has(path):
+		_measure(path, REACH_STEPS)
+	# The copy counts as a sprite made when its reach is first asked for, not when it was played:
+	# the sprites made after a fight begins keep their phases however early the measuring was.
+	if _uncounted.erase(path):
+		CharacterSprite._created += 1
+	return _reaches[path]
+
+
+## The sheet of [param sprite] if its reach is still to be measured, else "": what
+## [method measure_ahead] takes.
+static func reach_due(sprite: CharacterSprite) -> String:
+	var path: String = _sheet_path(sprite)
+	return "" if _reaches.has(path) else path
+
+
+## Measures the reaches of the sheets in [param due], in order, for at most [param steps] poses
+## in all, and takes each one finished out of [param due]: called every frame, it has them known
+## before a fight asks, at a cost a frame can bear.
+static func measure_ahead(due: Array[String], steps: int) -> void:
+	var left: int = steps
+	while left > 0 and not due.is_empty():
+		left -= _measure(due[0], left)
+		if _reaches.has(due[0]):
+			due.remove_at(0)
+
+
+## Frees the copy a reach half measured is played on; its sheet is measured from the start when
+## it is next asked for. For whoever called [method measure_ahead] and is going away.
+static func drop_unfinished() -> void:
+	_under_way = null
+
+
+## Plays up to [param steps] poses of the reach of the sheet at [param path], going on from where
+## the last call for it stopped, and keeps the reach once all are played. Returns the poses played
+## (at least 1, so a caller's budget always runs down).
+static func _measure(path: String, steps: int) -> int:
 	if _reaches.has(path):
-		return _reaches[path]
-	var posed: CharacterSprite = CharacterSprite.create(path)
-	var low: float = 0.0
-	var high: float = 0.0
-	if posed != null:
-		var span: Vector2 = _posed_span(posed)
-		low = span.x
-		high = span.y
-		posed.free()
-	var found: float = maxf(-low, high)
-	_reaches[path] = found
-	return found
+		return 1
+	if _under_way == null or _under_way.path != path:
+		_under_way = ReachMeasure.new(path)
+	var played: int = _under_way.play(steps)
+	if _under_way.done():
+		_reaches[path] = _under_way.reach()
+		_uncounted[path] = true
+		_under_way = null
+		measured += 1
+	return maxi(played, 1)
 
 
 ## The opaque pixels of [param texture] (a region of a baked sheet), within that region. An
@@ -168,30 +215,67 @@ static func _sheet_path(sprite: CharacterSprite) -> String:
 	return found.resource_path if found != null else ""
 
 
-## The leftmost and rightmost pixel edges (x, y) of [param posed]'s parts, facing right, from its
-## feet, through the poses of a fight, a frame at a time.
-static func _posed_span(posed: CharacterSprite) -> Vector2:
-	var span := Vector2(INF, -INF)
-	var frame: float = 1.0 / 60.0
-	# A character's parts and their textures are made once, with it: read them once, not each frame.
-	var parts: Array[Sprite2D] = []
-	var boxes: Array[Rect2i] = []
-	for part: Sprite2D in parts_of(posed):
-		var box: Rect2i = opaque(part.texture as AtlasTexture)
-		if box.size != Vector2i.ZERO:
-			parts.append(part)
-			boxes.append(box)
-	for walking: bool in [false, true]:
-		if walking:
-			posed.play_walk()
-		for ranged: bool in [false, true]:
-			posed.play_attack(REACH_WINDUP, ranged)
-			for i: int in roundi(REACH_SECONDS / frame):
-				if i == roundi(REACH_SECONDS / frame / 2.0):
-					posed.play_hit()
-				posed.advance(frame)
-				span = _widest(span, _drawn_span(posed, parts, boxes))
-	return span
+## One sheet's reach as it is measured: a copy of the character played through the poses of a
+## fight, a frame at a time, as many at a call as the caller has time for.
+class ReachMeasure:
+	extends RefCounted
+	## The sheet measured.
+	var path: String
+	var _posed: CharacterSprite
+	## The copy's parts that have pixels and the opaque box of each: a character's parts and their
+	## textures are made once, with it, so they are read once, not each frame.
+	var _parts: Array[Sprite2D] = []
+	var _boxes: Array[Rect2i] = []
+	## The leftmost and rightmost pixel edges (x, y) of the poses played so far.
+	var _span := Vector2(INF, -INF)
+	var _step: int = 0
+
+	func _init(sheet_path: String) -> void:
+		path = sheet_path
+		# The copy is never shown: it takes no place in the spread of the cycles of those that are.
+		var created: int = CharacterSprite._created
+		_posed = CharacterSprite.create(path)
+		CharacterSprite._created = created
+		if _posed == null:
+			_span = Vector2.ZERO
+			_step = SpriteBounds.REACH_STEPS
+			return
+		for part: Sprite2D in SpriteBounds.parts_of(_posed):
+			var box: Rect2i = SpriteBounds.opaque(part.texture as AtlasTexture)
+			if box.size != Vector2i.ZERO:
+				_parts.append(part)
+				_boxes.append(box)
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_PREDELETE and is_instance_valid(_posed):
+			_posed.free()
+
+	## True once every pose has been played.
+	func done() -> bool:
+		return _step >= SpriteBounds.REACH_STEPS
+
+	## How far the poses played reach either side of the feet; 0 for a sheet with no character.
+	func reach() -> float:
+		return maxf(-_span.x, _span.y)
+
+	## Plays the next [param steps] poses, or those left if fewer; returns how many it played.
+	func play(steps: int) -> int:
+		var frame: float = 1.0 / 60.0
+		var played: int = 0
+		while played < steps and _step < SpriteBounds.REACH_STEPS:
+			var at: int = _step % SpriteBounds.REACH_FRAMES
+			if at == 0:
+				var attack: int = _step / SpriteBounds.REACH_FRAMES
+				if attack == 2:
+					_posed.play_walk()
+				_posed.play_attack(SpriteBounds.REACH_WINDUP, attack % 2 == 1)
+			if at == SpriteBounds.REACH_FRAMES / 2:
+				_posed.play_hit()
+			_posed.advance(frame)
+			_span = SpriteBounds._widest(_span, SpriteBounds._drawn_span(_posed, _parts, _boxes))
+			_step += 1
+			played += 1
+		return played
 
 
 ## The leftmost and rightmost pixel edges (x, y) of [param posed]'s [param parts] as posed now,

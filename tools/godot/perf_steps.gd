@@ -18,7 +18,7 @@ const BODIES: Array[Dictionary] = [
 		"name": "World.sync",
 		"script": "res://game/world/world.gd",
 		"head": "func sync(delta: float) -> void:",
-		"md5": "c76708667c422dc5e7fe0d133d57fc65",
+		"md5": "1decd0d2d289fedaf82686444d04a1c5",
 	},
 	{
 		"name": "Hud.advance",
@@ -171,6 +171,8 @@ func world_sync(world: World, delta: float) -> void:
 	_lap(world_steps, "sprites")
 	world._remove_finished()
 	_lap(world_steps, "settle and remove")
+	SpriteBounds.measure_ahead(world._reach_due, World.REACH_STEPS)
+	_lap(world_steps, "reaches ahead")
 	world._fly_bolts(game_delta)
 	world._place_party_light()
 	_lap(world_steps, "bolts and light")
