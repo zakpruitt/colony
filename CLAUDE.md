@@ -173,6 +173,16 @@ incomplete, stop and report the question.
   and its bar holds something (`HeroFrameView`), and blink on the same clock
   (`FramePiece.blink_dim`). A test that an idle screen draws nothing (spec 075's R4) must then
   allow that piece one draw a step.
+  A still frame is most frames, so what runs in one is weighed first (spec 194): a view's
+  `ShownValues` sees what it shows, never `Simulation.tick` (at 10 ticks a second that is a
+  rewording every sixth frame); a node whose `_draw` paints still things beside moving ones is
+  redrawn whole for the moving ones, so give what moves a child of its own (`AmbienceLevel`'s
+  `Motes`, `Glow`, `Sparks`); `UiText.width` is a GDScript call a character, about 0.1 ms a line, so
+  a frame piece that lays out on a kill asks `FrameInk.of` (kept widths); and a sprite out of sight
+  is not posed (`CharacterSprite` poses it as it shows). To see which step fills a slow frame,
+  print from a scratch copy of `tools/godot/perf_steps.gd` at the end of a body, not inside
+  `_lap`: a print there is timed into the next step. `test_076`'s R3 lists the functions that may
+  ask `World.catching_up()`: a new function that asks fails it, so ask inside one listed.
   In a `_draw` that paints single pixels, the number of canvas commands is not the cost (a few
   thousand `draw_rect` calls are about 15 microseconds to the renderer); each GDScript call is, about
   200 ns a pixel and 1000 ns if a callable is asked for its colour (spec 149 measured it): cut calls
