@@ -1,6 +1,6 @@
 # 194 — A still frame costs less
 
-- **Status:** provisional
+- **Status:** in-progress (provisional)
 - **Milestone:** M11
 - **Depends on:** 075, 080, 192, 193
 - **Pull request:** —
