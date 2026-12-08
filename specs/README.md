@@ -300,16 +300,17 @@ changes nothing the game does, keeps state hashes and saves as they are, is prov
 
 What the survey found, largest first: the eight class drawers copy one another's plumbing and each
 has its own base for a look (188); `Simulation`, `Expedition`, `Hero` and `Battle` are full, so no
-command or question can be added to the simulation (189); eleven monster scripts copy their
-helpers (190); a still frame costs about 2.2 ms of script, most of it in `World.sync`, the `Hud`
-and the ribbons' and the ambience's drawing (191); and `World`, `CharacterSprite`, `Hud`,
+command or question can be added to the simulation (189, 190); eleven monster scripts copy their
+helpers (191); a still frame costs about 2.2 ms of script, most of it in `World.sync`, the `Hud`
+and the ribbons' and the ambience's drawing (192); and `World`, `CharacterSprite`, `Hud`,
 `StageList`, `QuestProps` and the tally's and hero's windows are at a cap with more than one job
-each (192 on).
+each (193 on).
 
 | Spec | Status | Depends on |
 |---|---|---|
 | 188 | [One look, and one drawer's worth of plumbing](188-one-look-one-drawer/spec.md) (one `AbilityLook` base for the 32 looks, the drawers' copied plumbing and helpers in one place, room under the caps): in progress | 143, 160, 175 |
-| 189 | Room in the simulation (`Simulation`, `Expedition`, `Hero` and `Battle` each well under the cap, by moving a whole job out of each): to write | 078 |
-| 190 | Monster scripts share what they copy: to write | 170 |
-| 191 | A still frame costs half as much (measured on a level-60 save, then cut): to write | 075, 080 |
-| 192 on | Room in the game's fullest scripts, one job a class: to write | 188, 191 |
+| 189 | [Room in the simulation: commands by their part, and one job a class](189-room-in-the-simulation/spec.md) (the camp's and training's commands as fields of `Simulation` like `Roster`, areas answer for themselves, `Paragon` and `BattleAim`; `Simulation`, `Hero` and `Battle` at 14 public methods or fewer): provisional, starts when 188 lands | 078, 112, 188 |
+| 190 | Room in `Expedition` (19 public methods, 882 of its 900 lines): to write | 189 |
+| 191 | Monster scripts share what they copy: to write | 170 |
+| 192 | A still frame costs half as much (measured on a level-60 save, then cut): to write | 075, 080 |
+| 193 on | Room in the game's fullest scripts, one job a class: to write | 188, 192 |
