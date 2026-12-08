@@ -1,6 +1,6 @@
 # 196 — Room in the props: a prop answers for itself
 
-- **Status:** provisional
+- **Status:** in-progress (provisional)
 - **Milestone:** M11
 - **Depends on:** 104, 107, 191
 - **Pull request:** —
