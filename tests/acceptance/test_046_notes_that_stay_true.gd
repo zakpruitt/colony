@@ -271,11 +271,11 @@ func test_r7_started_mid_fight() -> void:
 	var depth: int = _sim.expedition.depth
 	var tally: TallyWindow = _hud.tally
 	tally.open()
-	tally.set_span(Tally.Span.LAST_FIGHT)
-	tally.set_measure(Tally.Measure.DAMAGE)
+	tally.spans.choose(Tally.Span.LAST_FIGHT)
+	tally.measures.choose(Tally.Measure.DAMAGE)
 	_hud.advance(STEP)
-	assert_true(tally.rows()[0].begins_with("This fight: "), tally.rows()[0])
-	assert_true(tally.rows()[0].contains(", Mossy Hollow %d, " % depth), tally.rows()[0])
+	assert_true(tally.text.rows()[0].begins_with("This fight: "), tally.text.rows()[0])
+	assert_true(tally.text.rows()[0].contains(", Mossy Hollow %d, " % depth), tally.text.rows()[0])
 	assert_eq(tally.tally.fights(), 1, "the fight under way is counted")
 	# Blows struck from here are this fight's.
 	var hit: Callable = func() -> bool:
@@ -285,9 +285,9 @@ func test_r7_started_mid_fight() -> void:
 		return false
 	assert_true(_step_until(hit), "a hero strikes")
 	if _fighting():
-		assert_true(tally.rows()[0].begins_with("This fight: "), tally.rows()[0])
+		assert_true(tally.text.rows()[0].begins_with("This fight: "), tally.text.rows()[0])
 	else:
-		assert_true(tally.rows()[0].begins_with("Last fight: "), tally.rows()[0])
+		assert_true(tally.text.rows()[0].begins_with("Last fight: "), tally.text.rows()[0])
 	var sums: Dictionary[int, int] = {}
 	for event: SimEvent in _events:
 		if event.kind == SimEvent.Kind.ENCOUNTER_STARTED:
@@ -305,13 +305,13 @@ func test_r7_started_mid_fight() -> void:
 	for event: SimEvent in _events:
 		if event.kind == SimEvent.Kind.ENCOUNTER_STARTED:
 			started += 1
-	tally.set_span(Tally.Span.SESSION)
+	tally.spans.choose(Tally.Span.SESSION)
 	_hud.advance(STEP)
 	var fights: int = started + 1
 	var noun: String = "fight" if fights == 1 else "fights"
 	assert_true(
-		tally.rows()[0].begins_with("Session: %d %s" % [fights, noun]),
-		"the session counts it: %s" % tally.rows()[0]
+		tally.text.rows()[0].begins_with("Session: %d %s" % [fights, noun]),
+		"the session counts it: %s" % tally.text.rows()[0]
 	)
 
 

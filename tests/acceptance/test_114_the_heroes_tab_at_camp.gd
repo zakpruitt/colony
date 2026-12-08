@@ -177,9 +177,9 @@ func test_r1_two_tabs() -> void:
 	assert_eq(shop.page(), ShopWindow.Page.HEROES, "it opens on the tab it last showed")
 	# Q and E belong to the window in front.
 	_press(main, KEY_T)
-	var measure: Tally.Measure = main.hud.tally.measure()
+	var measure: Tally.Measure = main.hud.tally.measures.chosen() as Tally.Measure
 	_press(main, KEY_E)
-	assert_ne(main.hud.tally.measure(), measure, "the tally in front takes E")
+	assert_ne(main.hud.tally.measures.chosen(), measure, "the tally in front takes E")
 	assert_eq(shop.page(), ShopWindow.Page.HEROES, "not the Camp behind it")
 	_press(main, KEY_T)
 	# The tag counts the upgrades it can pay for and the classes it can recruit.

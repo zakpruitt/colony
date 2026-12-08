@@ -105,7 +105,7 @@ func _last_tick(kind: SimEvent.Kind) -> int:
 func _check_rows(sums: Dictionary[int, int], what: String) -> void:
 	var tally: TallyWindow = _hud.tally
 	var heroes: Array[Hero] = _sim.party.heroes
-	var rows: Array[String] = tally.rows()
+	var rows: Array[String] = tally.text.rows()
 	var largest: int = 0
 	var total: int = 0
 	for hero: Hero in heroes:
@@ -117,7 +117,9 @@ func _check_rows(sums: Dictionary[int, int], what: String) -> void:
 		var value: int = sums[hero.id]
 		var who: String = hero.def().display_name
 		assert_eq(
-			tally.tally.value(hero.id, tally.measure(), tally.span()), value, "%s: %s" % [what, who]
+			tally.tally.value(hero.id, tally.measures.chosen(), tally.spans.chosen()),
+			value,
+			"%s: %s" % [what, who]
 		)
 		var row: String = rows[i + 1]
 		var parts: PackedStringArray = row.split(" ")
@@ -160,7 +162,7 @@ func test_r1_tally_panel() -> void:
 	# The heroes in party order, with the portraits the frames show.
 	tally.open()
 	_hud.advance(STEP)
-	var rows: Array[String] = tally.rows()
+	var rows: Array[String] = tally.text.rows()
 	var heroes: Array[Hero] = _sim.party.heroes
 	assert_eq(rows.size(), heroes.size() + 1, "a fight line and a row per hero: %s" % [rows])
 	assert_eq(tally.portraits.size(), heroes.size(), "a portrait per hero")
@@ -197,22 +199,24 @@ func test_r2_three_measures() -> void:
 		)
 	assert_true(_run_until(primed), "two fights and some healing")
 	tally.open()
-	tally.set_span(SESSION)
+	tally.spans.choose(SESSION)
 	var names: Array[String] = ["Damage", "Healing", "Taken"]
 	for measure: Tally.Measure in [DAMAGE, HEALING, TAKEN]:
 		await _click(tally.tab_buttons[measure])
 		_hud.advance(STEP)
-		assert_eq(tally.measure(), measure, "the %s tab opens %s" % [names[measure], measure])
+		assert_eq(
+			tally.measures.chosen(), measure, "the %s tab opens %s" % [names[measure], measure]
+		)
 		for i: int in tally.tab_buttons.size():
 			assert_eq(tally.tab_buttons[i].lit, i == measure, "only the open tab is lit")
 		_check_rows(_sums(_events, measure), "%s, session" % names[measure])
 	# Q and E move between the tabs, wrapping.
-	tally.set_measure(DAMAGE)
+	tally.measures.choose(DAMAGE)
 	press(KEY_E)
-	assert_eq(tally.measure(), HEALING, "E: the next tab")
+	assert_eq(tally.measures.chosen(), HEALING, "E: the next tab")
 	press(KEY_Q)
 	press(KEY_Q)
-	assert_eq(tally.measure(), TAKEN, "Q: the previous tab, wrapping")
+	assert_eq(tally.measures.chosen(), TAKEN, "Q: the previous tab, wrapping")
 	assert_false(_hud.hero_windows.is_open(), "Q and E leave the hero windows alone")
 
 
@@ -244,10 +248,10 @@ func test_r3_two_spans() -> void:
 		return healed > 0 and taken > 0
 	assert_true(_run_until(two), "two fights, the last with healing")
 	tally.open()
-	tally.set_measure(DAMAGE)
-	tally.set_span(LAST)
+	tally.measures.choose(DAMAGE)
+	tally.spans.choose(LAST)
 	_hud.advance(STEP)
-	assert_eq(tally.span(), LAST)
+	assert_eq(tally.spans.chosen(), LAST)
 	_check_rows(_sums(_last_fight_events(), DAMAGE), "last fight")
 	var last: Dictionary[int, int] = _sums(_last_fight_events(), DAMAGE)
 	var session: Dictionary[int, int] = _sums(_events, DAMAGE)
@@ -257,10 +261,10 @@ func test_r3_two_spans() -> void:
 	assert_true(differs, "the last fight is not the session")
 	# Healing and Taken on the last fight too (spec 046 R10).
 	for measure: Tally.Measure in [HEALING, TAKEN]:
-		tally.set_measure(measure)
+		tally.measures.choose(measure)
 		_hud.advance(STEP)
 		_check_rows(_sums(_last_fight_events(), measure), "last fight, measure %d" % measure)
-	tally.set_measure(DAMAGE)
+	tally.measures.choose(DAMAGE)
 	_hud.advance(STEP)
 	# The fight's line: what was fought, where and for how long.
 	var fight: Dictionary = fights[-1]
@@ -275,7 +279,7 @@ func test_r3_two_spans() -> void:
 			/ Simulation.TICKS_PER_SECOND
 		)
 	)
-	var line: String = tally.rows()[0]
+	var line: String = tally.text.rows()[0]
 	assert_true(line.begins_with("Last fight: "), line)
 	assert_true(line.ends_with(", Mossy Hollow %d, %d s" % [fight["depth"], seconds]), line)
 	var kinds: Array[StringName] = fight["kinds"]
@@ -295,13 +299,15 @@ func test_r3_two_spans() -> void:
 	# Session: every fight together, and the line says so.
 	await _click(tally.span_buttons[SESSION])
 	_hud.advance(STEP)
-	assert_eq(tally.span(), SESSION, "the Session switch")
+	assert_eq(tally.spans.chosen(), SESSION, "the Session switch")
 	assert_true(tally.span_buttons[SESSION].lit and not tally.span_buttons[LAST].lit)
 	_check_rows(session, "session")
 	var fought: int = _count(SimEvent.Kind.ENCOUNTER_STARTED)
-	assert_true(tally.rows()[0].begins_with("Session: %d fights" % fought), tally.rows()[0])
+	assert_true(
+		tally.text.rows()[0].begins_with("Session: %d fights" % fought), tally.text.rows()[0]
+	)
 	await _click(tally.span_buttons[LAST])
-	assert_eq(tally.span(), LAST, "the Last fight switch")
+	assert_eq(tally.spans.chosen(), LAST, "the Last fight switch")
 
 	# A guardian: named, and the current fight while it lasts.
 	before_guardian(_sim, 5)
@@ -313,7 +319,7 @@ func test_r3_two_spans() -> void:
 	var now: int = roundi(
 		float(_sim.tick - _last_tick(SimEvent.Kind.ENCOUNTER_STARTED)) / Simulation.TICKS_PER_SECOND
 	)
-	assert_eq(tally.rows()[0], "This fight: the %s, Mossy Hollow 5, %d s" % [guardian, now])
+	assert_eq(tally.text.rows()[0], "This fight: the %s, Mossy Hollow 5, %d s" % [guardian, now])
 	_check_rows(_sums(_last_fight_events(), DAMAGE), "the fight under way")
 	assert_true(_run_until(func() -> bool: return not _fighting()), "the guardian fight ends")
 	var lasted: int = roundi(
@@ -327,7 +333,7 @@ func test_r3_two_spans() -> void:
 			/ Simulation.TICKS_PER_SECOND
 		)
 	)
-	assert_eq(tally.rows()[0], "Last fight: the %s, Mossy Hollow 5, %d s" % [guardian, lasted])
+	assert_eq(tally.text.rows()[0], "Last fight: the %s, Mossy Hollow 5, %d s" % [guardian, lasted])
 	_world.sim_event.disconnect(note)
 
 	# A lost fight: after the wipe and the revival it is still the last fight (spec 046 R10).
@@ -346,9 +352,9 @@ func test_r3_two_spans() -> void:
 	assert_true(_run_until(up), "wiped and revived")
 	assert_eq(_count(SimEvent.Kind.ENCOUNTER_STARTED), started + 1, "no fight since")
 	_hud.advance(STEP)
-	assert_true(tally.rows()[0].begins_with("Last fight: "), tally.rows()[0])
+	assert_true(tally.text.rows()[0].begins_with("Last fight: "), tally.text.rows()[0])
 	for measure: Tally.Measure in [DAMAGE, HEALING, TAKEN]:
-		tally.set_measure(measure)
+		tally.measures.choose(measure)
 		_hud.advance(STEP)
 		_check_rows(_sums(_last_fight_events(), measure), "the lost fight, measure %d" % measure)
 	var lost: Dictionary[int, int] = _sums(_last_fight_events(), DAMAGE)
@@ -365,9 +371,9 @@ func test_r4_side_quests_count() -> void:
 	if tally == null:
 		return
 	tally.open()
-	tally.set_span(SESSION)
+	tally.spans.choose(SESSION)
 	_hud.advance(STEP)
-	assert_eq(tally.rows().size(), _sim.party.heroes.size() + 1, "no quest lines before any")
+	assert_eq(tally.text.rows().size(), _sim.party.heroes.size() + 1, "no quest lines before any")
 	# A party that can do every quest walks the first depths until two are done.
 	raise_party(_sim, STRONG_LEVEL)
 	var two: Callable = func() -> bool: return _count(SimEvent.Kind.QUEST_DONE) >= 2
@@ -384,7 +390,7 @@ func test_r4_side_quests_count() -> void:
 		if count > 0:
 			var noun: String = "quest" if count == 1 else "quests"
 			wanted.append("%s: %d %s" % [hero.def().display_name, count, noun])
-	var rows: Array[String] = tally.rows()
+	var rows: Array[String] = tally.text.rows()
 	assert_eq(rows.slice(_sim.party.heroes.size() + 1), wanted, "a line per hero with any")
 	assert_lt(done.size(), _sim.party.heroes.size(), "some hero did none, and has no line")
 
@@ -398,20 +404,23 @@ func test_r5_updates_live() -> void:
 	if tally == null:
 		return
 	tally.open()
-	tally.set_measure(DAMAGE)
-	tally.set_span(LAST)
+	tally.measures.choose(DAMAGE)
+	tally.spans.choose(LAST)
 	for speed: int in [1, 4]:
 		_world.speed = speed
 		var started: int = _count(SimEvent.Kind.ENCOUNTER_STARTED)
 		var fight: Callable = func() -> bool:
 			return _fighting() and _count(SimEvent.Kind.ENCOUNTER_STARTED) > started
 		assert_true(_run_until(fight, speed), "a fight at %dx" % speed)
-		var before: Array[String] = tally.rows()
+		var before: Array[String] = tally.text.rows()
 		var bars: Array[float] = []
 		for hero: Hero in _sim.party.heroes:
 			bars.append(tally.bar_fraction(hero.id))
 		var moved: Callable = func() -> bool:
-			return tally.rows() != before and _sums(_last_fight_events(), DAMAGE).values().max() > 0
+			return (
+				tally.text.rows() != before
+				and _sums(_last_fight_events(), DAMAGE).values().max() > 0
+			)
 		assert_true(
 			_run_until(moved, speed, 600), "the rows change during the fight at %dx" % speed
 		)

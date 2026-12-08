@@ -239,9 +239,13 @@ func _check_entry(main: Main, label: String) -> void:
 				hud.hero_windows.close_all()
 			"Q E":
 				hud.hero_windows.open(sim.party.heroes[0].id)
-				var page: HeroWindow.Page = hud.hero_windows.front().page()
+				var page: HeroWindow.Page = (
+					hud.hero_windows.front().pages.chosen() as HeroWindow.Page
+				)
 				press(code)
-				assert_ne(hud.hero_windows.front().page(), page, "%s changes the front tab" % what)
+				assert_ne(
+					hud.hero_windows.front().pages.chosen(), page, "%s changes the front tab" % what
+				)
 				hud.hero_windows.close_all()
 			"Tab":
 				var front: HeroWindow = hud.hero_windows.front()

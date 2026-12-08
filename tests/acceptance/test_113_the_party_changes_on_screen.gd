@@ -111,7 +111,7 @@ func _check_frames(main: Main, what: String) -> void:
 ## The tally's hero rows' names, top first.
 static func _tally_names(main: Main) -> Array[String]:
 	var names: Array[String] = []
-	for row: String in main.hud.tally.rows().slice(1, 1 + main.hud.tally.hero_lines.size()):
+	for row: String in main.hud.tally.text.rows().slice(1, 1 + main.hud.tally.hero_lines.size()):
 		names.append(row.rsplit(" ", true, 2)[0])
 	return names
 
@@ -133,7 +133,7 @@ static func _written(journal: Journal, sentence: String) -> bool:
 
 ## The tally's row for [param hero]: "<class> <number> <share>%".
 static func _row_of(main: Main, hero: Hero) -> String:
-	for row: String in main.hud.tally.rows():
+	for row: String in main.hud.tally.text.rows():
 		if row.begins_with(hero.def().display_name + " "):
 			return row
 	return ""
@@ -249,8 +249,8 @@ func test_r3_the_windows_follow() -> void:
 	assert_eq(shown.window_id, HeroWindows.id_for(0), "the Knight's place's")
 	assert_true(shown.is_open(), "still open")
 	assert_eq(shown.position, at, "where it was")
-	assert_eq(shown.page(), HeroWindow.Page.TALENTS, "on its tab")
-	assert_string_contains(shown.line(&"class"), "Test Recruit")
+	assert_eq(shown.pages.chosen(), HeroWindow.Page.TALENTS, "on its tab")
+	assert_string_contains(shown.readout.line(&"class"), "Test Recruit")
 
 	# The benched Knight's window.
 	windows.open_hero(KNIGHT)
@@ -260,8 +260,8 @@ func test_r3_the_windows_follow() -> void:
 		return
 	assert_eq(bench.window_id, HeroWindows.BENCH_ID, "hero_bench")
 	assert_true(bench.is_open() and windows.top() == bench, "open in front")
-	assert_eq(bench.line(&"activity"), "At Camp", "At Camp")
-	assert_eq(bench.line(&"health"), "%d / %d" % [knight.max_health(), knight.max_health()])
+	assert_eq(bench.readout.line(&"activity"), "At Camp", "At Camp")
+	assert_eq(bench.readout.line(&"health"), "%d / %d" % [knight.max_health(), knight.max_health()])
 	assert_eq(main.ui.windows.window(HeroWindows.BENCH_ID), bench, "a window like any other")
 
 	# Tab goes round the four going down only.
@@ -305,7 +305,7 @@ func test_r3_the_windows_follow() -> void:
 	assert_false(bench.is_open(), "the bench window closes")
 	var place: HeroWindow = windows.window_of(KNIGHT)
 	assert_eq(place.window_id if place != null else &"", HeroWindows.id_for(0), "hero_0 again")
-	assert_string_contains(place.line(&"class") if place != null else "", "Knight")
+	assert_string_contains(place.readout.line(&"class") if place != null else "", "Knight")
 
 
 func test_r3_the_bench_window_is_remembered() -> void:
@@ -334,7 +334,7 @@ func test_r3_the_bench_window_is_remembered() -> void:
 	assert_eq(back.window_id, HeroWindows.BENCH_ID, "the bench window")
 	assert_true(back.is_open(), "open as it was")
 	assert_eq(back.position, was + Vector2(40, 30), "where it was left")
-	assert_eq(back.line(&"activity"), "At Camp", "a benched hero")
+	assert_eq(back.readout.line(&"activity"), "At Camp", "a benched hero")
 	again.save_store = null
 
 
@@ -378,19 +378,19 @@ func test_r4_the_tally_follows() -> void:
 	assert_eq(_tally_names(main), _names_of(sim.party.heroes), "the rows are the four")
 	assert_eq(tally.portraits[0].texture, HeroPortrait.of(&"knight"), "drawn as the Knight")
 	assert_eq(_row_of(main, recruit), "Test Recruit 0 0%", "the recruit starts the fight at 0")
-	tally.set_span(Tally.Span.SESSION)
+	tally.spans.choose(Tally.Span.SESSION)
 	main.hud.advance(STEP)
 	assert_eq(_row_of(main, knight), "", "the Knight has no row")
 
 	# Straight back at the same camp, with no fight begun between: the Knight starts the fight
 	# under way at 0, and its session's counts are kept.
-	tally.set_span(Tally.Span.LAST_FIGHT)
+	tally.spans.choose(Tally.Span.LAST_FIGHT)
 	assert_true(_swap(main, KNIGHT, RECRUIT), "swapped back")
 	main.hud.advance(STEP)
 	assert_eq(_tally_names(main), _names_of(sim.party.heroes), "the four again")
 	assert_eq(_row_of(main, knight), "Knight 0 0%", "back in the fight under way at 0")
 	assert_eq(counts.value(KNIGHT, Tally.Measure.DAMAGE, Tally.Span.LAST_FIGHT), 0, "cleared")
-	tally.set_span(Tally.Span.SESSION)
+	tally.spans.choose(Tally.Span.SESSION)
 	main.hud.advance(STEP)
 	assert_string_starts_with(_row_of(main, knight), "Knight 70 ")
 	assert_eq(counts.value(KNIGHT, Tally.Measure.DAMAGE, Tally.Span.SESSION), 70, "kept")
@@ -440,7 +440,7 @@ func test_r6_drawn_as_it_looks() -> void:
 	assert_eq(frame.name_label.text, "Test Recruit", "under its own name")
 	var shown: HeroWindow = _open(main, recruit, HeroWindow.Page.STATS)
 	assert_eq(shown.portrait.texture, HeroPortrait.of(&"knight"), "and in its window")
-	assert_string_starts_with(shown.line(&"class"), "Test Recruit")
+	assert_string_starts_with(shown.readout.line(&"class"), "Test Recruit")
 	assert_eq(shown.title, "Test Recruit", "its window's title")
 	assert_eq(main.hud.tally.portraits[0].texture, HeroPortrait.of(&"knight"), "and the tally")
 	assert_eq(_tally_names(main)[0], "Test Recruit", "under its name")
@@ -492,8 +492,10 @@ func test_r7_true_in_a_crowded_frame() -> void:
 		if shown == null:
 			continue
 		assert_true(shown.is_open(), "%s: open" % hero.class_id)
-		assert_eq(shown.line(&"level"), "Level %d" % hero.level, "%s: level" % hero.class_id)
-		assert_string_starts_with(shown.line(&"class"), hero.def().display_name)
+		assert_eq(
+			shown.readout.line(&"level"), "Level %d" % hero.level, "%s: level" % hero.class_id
+		)
+		assert_string_starts_with(shown.readout.line(&"class"), hero.def().display_name)
 	assert_eq(_tally_names(main), _names_of(sim.party.heroes), "the tally's rows")
 	assert_null(main.world.character(KNIGHT), "no sprite for the Knight")
 	assert_not_null(main.world.character(RECRUIT), "one for the recruit")

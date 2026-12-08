@@ -131,9 +131,9 @@ func test_r3_the_hud_is_handed_what_it_needs() -> void:
 		var front: HeroWindow = main.ui.windows.front() as HeroWindow
 		assert_not_null(front, "%s: Tab opens a hero window in front" % room)
 		_press(main, KEY_E)
-		assert_eq(front.page(), HeroWindow.Page.TALENTS, "%s: E is the next tab" % room)
+		assert_eq(front.pages.chosen(), HeroWindow.Page.TALENTS, "%s: E is the next tab" % room)
 		_press(main, KEY_Q)
-		assert_eq(front.page(), HeroWindow.Page.STATS, "%s: Q the one before" % room)
+		assert_eq(front.pages.chosen(), HeroWindow.Page.STATS, "%s: Q the one before" % room)
 		_press(main, KEY_TAB, true)
 		assert_false(front.is_open(), "%s: Shift+Tab closes it" % room)
 		main.free()
@@ -201,7 +201,7 @@ func test_r4_a_change_shows_on_the_next_frame() -> void:
 		_advance_ui(main)
 		var health: String = "%d / %d" % [hero.health, hero.max_health()]
 		assert_eq(frame.health_label.text, health, "%s: the frame's health" % what)
-		assert_eq(shown.line(&"health"), health, "%s: the window's health" % what)
+		assert_eq(shown.readout.line(&"health"), health, "%s: the window's health" % what)
 		# XP, and the goal it moves.
 		var skill: int = _goal_of(hud.goals, Goals.Kind.MICROSKILL)
 		assert_gte(skill, 0, "%s: a microskill goal shows" % what)
@@ -211,7 +211,9 @@ func test_r4_a_change_shows_on_the_next_frame() -> void:
 			each.xp += 5
 		_advance_ui(main)
 		var to_go: int = Hero.xp_for_level(2) - hero.xp
-		assert_eq(shown.line(&"xp"), "5 / 20 XP, %d to level 2" % to_go, "%s: the XP" % what)
+		assert_eq(
+			shown.readout.line(&"xp"), "5 / 20 XP, %d to level 2" % to_go, "%s: the XP" % what
+		)
 		assert_gt(frame.shown_xp(), xp_shown, "%s: the frame's XP bar moves" % what)
 		assert_ne(hud.goals_view.rows[skill].detail_label.text, detail, "%s: the goal" % what)
 		assert_eq(
@@ -223,9 +225,9 @@ func test_r4_a_change_shows_on_the_next_frame() -> void:
 		set_level_keeping_health(hero, 4)
 		_advance_ui(main)
 		assert_eq(frame.level_label.text, "Lv 4", "%s: the frame's level" % what)
-		assert_eq(shown.line(&"level"), "Level 4", "%s: the window's level" % what)
+		assert_eq(shown.readout.line(&"level"), "Level 4", "%s: the window's level" % what)
 		var damage: String = str(hero.combatant().damage)
-		assert_string_contains(shown.line(&"stat_damage"), damage, "%s: the damage" % what)
+		assert_string_contains(shown.readout.line(&"stat_damage"), damage, "%s: the damage" % what)
 		main.free()
 
 
@@ -277,18 +279,18 @@ func test_r5_a_closed_window_does_no_work() -> void:
 		var shown: HeroWindow = hud.hero_windows.window_of(hero.id)
 		var floor_xp: int = Hero.xp_for_level(hero.level)
 		assert_string_starts_with(
-			shown.line(&"xp"), "%d / " % (hero.xp - floor_xp), "%s: the window's XP" % what
+			shown.readout.line(&"xp"), "%d / " % (hero.xp - floor_xp), "%s: the window's XP" % what
 		)
 		# A hero window refreshes only the tab showing; another is right as it opens.
 		raise(hero, hero.level + 2)
 		_advance_ui(main)
 		# The label itself: line() reads a hidden tab as it would show.
 		var points: String = shown.points.points_label.text
-		shown.open_page(HeroWindow.Page.TALENTS)
+		shown.pages.choose(HeroWindow.Page.TALENTS)
 		assert_ne(shown.points.points_label.text, points, "%s: not refreshed while hidden" % what)
 		var left: int = hero.talent_points()
 		var said: String = "%d point%s to spend" % [left, "" if left == 1 else "s"]
-		assert_eq(shown.line(&"talent_points"), said, "%s: right as it shows" % what)
+		assert_eq(shown.readout.line(&"talent_points"), said, "%s: right as it shows" % what)
 		main.free()
 
 
@@ -404,7 +406,9 @@ func test_r7_every_colour_is_todays() -> void:
 		_assert_colour(hud.area_map.stage_label, &"bone", "%s: the map's stage" % what)
 		_assert_colour(hud.area_map.risk_label, &"soft", "%s: the map's risk" % what)
 		var stats: HeroWindow = hud.hero_windows.window_of(heroes[0].id)
-		assert_eq(stats.line_colour(&"activity"), UiColours.colour(&"bone"), "%s: walking" % what)
+		assert_eq(
+			stats.readout.line_colour(&"activity"), UiColours.colour(&"bone"), "%s: walking" % what
+		)
 		var talents: HeroWindow = hud.hero_windows.window_of(heroes[1].id)
 		_assert_colour(talents.points.points_label, &"soft", "%s: no points" % what)
 		var skills: HeroWindow = hud.hero_windows.window_of(heroes[2].id)
@@ -417,7 +421,7 @@ func test_r7_every_colour_is_todays() -> void:
 		_assert_colour(hud.frames[0].level_label, &"bone", "%s: down" % what)
 		_assert_colour(hud.frames[0].name_label, &"faint", "%s: a name, down" % what)
 		var down: Array[Color] = [UiColours.colour(&"bone"), UiColours.colour(&"faint")]
-		assert_true(stats.line_colour(&"activity") in down, "%s: down, blinking" % what)
+		assert_true(stats.readout.line_colour(&"activity") in down, "%s: down, blinking" % what)
 		_assert_colour(talents.points.points_label, &"gold", "%s: a point" % what)
 		_assert_colour(skills.skills.cards[0].name_label, &"bone", "%s: learned" % what)
 		main.free()

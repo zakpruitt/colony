@@ -245,9 +245,9 @@ func test_r2_the_tally_counts_side_paths() -> void:
 
 	# The window says it, for the session: the whole, then each area.
 	_hud.tally.open()
-	_hud.tally.set_span(Tally.Span.SESSION)
+	_hud.tally.spans.choose(Tally.Span.SESSION)
 	_hud.advance(STEP)
-	var rows: Array[String] = _hud.tally.rows()
+	var rows: Array[String] = _hud.tally.text.rows()
 	var want: Array[String] = [
 		"Side paths: 3 gates, 3 caches",
 		_sums(_paid(_events)),
@@ -256,12 +256,12 @@ func test_r2_the_tally_counts_side_paths() -> void:
 		"%s: 1 gate, 1 cache" % Content.area(areas[1]).display_name,
 		_sums(_paid(there)),
 	]
-	assert_eq(_hud.tally.side_path_rows(), want, "the side paths' lines")
+	assert_eq(_hud.tally.text.side_path_rows(), want, "the side paths' lines")
 	for line: String in want:
 		assert_has(rows, line, "the session's rows hold '%s'" % line)
-	_hud.tally.set_span(Tally.Span.LAST_FIGHT)
+	_hud.tally.spans.choose(Tally.Span.LAST_FIGHT)
 	_hud.advance(STEP)
-	assert_eq(_hud.tally.side_path_rows().size(), 0, "the last fight's rows have none of them")
+	assert_eq(_hud.tally.text.side_path_rows().size(), 0, "the last fight's rows have none of them")
 
 
 # --- R3 ------------------------------------------------------------------------

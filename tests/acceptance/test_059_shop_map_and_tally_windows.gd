@@ -208,7 +208,7 @@ func test_r4_the_tally_reads_at_a_glance() -> void:
 		assert_eq(tally.tab_buttons[measure].text, names[measure], "a tab for %s" % names[measure])
 		_click_on(main, tally.tab_buttons[measure])
 		main.hud.advance(STEP)
-		assert_eq(tally.measure(), measure, "a click opens the %s tab" % names[measure])
+		assert_eq(tally.measures.chosen(), measure, "a click opens the %s tab" % names[measure])
 		assert_true(tally.tab_buttons[measure].lit, "lit")
 	_click_on(main, tally.tab_buttons[Tally.Measure.DAMAGE])
 	assert_eq(tally.span_buttons[0].text, "Last fight")
@@ -216,7 +216,7 @@ func test_r4_the_tally_reads_at_a_glance() -> void:
 	_click_on(main, tally.span_buttons[Tally.Span.SESSION])
 	main.hud.advance(STEP)
 	await _frames()
-	assert_eq(tally.span(), Tally.Span.SESSION, "the switch chooses the span")
+	assert_eq(tally.spans.chosen(), Tally.Span.SESSION, "the switch chooses the span")
 	var right_edge: float = -1.0
 	for i: int in heroes.size():
 		var hero: Hero = heroes[i]
@@ -269,13 +269,15 @@ func test_r4_the_tally_reads_at_a_glance() -> void:
 	assert_eq(tally.ability_lines, kept, "a fight's new numbers keep the lines")
 	# Q and E change tab while the tally is in front, and only then.
 	press(KEY_E)
-	assert_eq(tally.measure(), Tally.Measure.HEALING, "E: the next tab")
+	assert_eq(tally.measures.chosen(), Tally.Measure.HEALING, "E: the next tab")
 	press(KEY_Q)
 	press(KEY_Q)
-	assert_eq(tally.measure(), Tally.Measure.TAKEN, "Q: the previous, wrapping")
+	assert_eq(tally.measures.chosen(), Tally.Measure.TAKEN, "Q: the previous, wrapping")
 	press(KEY_J)
 	press(KEY_E)
-	assert_eq(tally.measure(), Tally.Measure.TAKEN, "E does nothing with the journal in front")
+	assert_eq(
+		tally.measures.chosen(), Tally.Measure.TAKEN, "E does nothing with the journal in front"
+	)
 
 
 # --- R5 ------------------------------------------------------------------------
@@ -325,9 +327,9 @@ func test_r5_nothing_lost() -> void:
 		assert_eq(tally.tip.text_for(tally.tab_buttons[i]), TallyWindow.TAB_TIPS[i])
 	for i: int in tally.span_buttons.size():
 		assert_eq(tally.tip.text_for(tally.span_buttons[i]), TallyWindow.SPAN_TIPS[i])
-	assert_string_starts_with(tally.rows()[0], "No fight yet", "the fight's line")
+	assert_string_starts_with(tally.text.rows()[0], "No fight yet", "the fight's line")
 	# The hero frames still read their statuses from the tally's book.
-	assert_eq(tally.status_line(sim.party.heroes[0].id), "", "no status on a hero at rest")
+	assert_eq(tally.text.status_line(sim.party.heroes[0].id), "", "no status on a hero at rest")
 
 
 # --- R6 ------------------------------------------------------------------------
@@ -374,7 +376,7 @@ func _crowd_ready(main: Main) -> void:
 	for id: StringName in IDS:
 		main.ui.windows.open_window(id)
 	main.hud.area_map.choose(MOSSY)
-	main.hud.tally.set_span(Tally.Span.SESSION)
+	main.hud.tally.spans.choose(Tally.Span.SESSION)
 	main.hud.tally.open_hero(sim.party.heroes[0].id)
 	# Strong heroes, sent up and down the stages, so a frame of 300 ticks often holds a fight
 	# and then a move to another stage: the last fight is heard after the party has gone on.
@@ -420,18 +422,18 @@ func test_r7_true_in_a_crowded_frame() -> void:
 			assert_eq(_shown(crowded, id), _shown(steady, id), "batch %d: the %s" % [batch, id])
 		# The Last fight span too: its line (where the fight was, how long) and its numbers.
 		for main: Main in [crowded, steady]:
-			main.hud.tally.set_span(Tally.Span.LAST_FIGHT)
+			main.hud.tally.spans.choose(Tally.Span.LAST_FIGHT)
 		# A fight heard late names its monsters by count alone ("2 monsters"), as the old panel
 		# did: the line is compared from where it was on.
 		var last: Array[String] = _fight_from_place(_shown(crowded, &"tally"), fight_line)
 		var heard: Array[String] = _fight_from_place(_shown(steady, &"tally"), fight_line)
 		assert_eq(last, heard, "batch %d: the tally's last fight" % batch)
-		var found: RegExMatch = fight_line.search(crowded.hud.tally.rows()[0])
+		var found: RegExMatch = fight_line.search(crowded.hud.tally.text.rows()[0])
 		assert_not_null(found, "batch %d: the fight's line: %s" % [batch, last])
 		if found != null:
 			places[found.get_string("place")] = true
 		for main: Main in [crowded, steady]:
-			main.hud.tally.set_span(Tally.Span.SESSION)
+			main.hud.tally.spans.choose(Tally.Span.SESSION)
 	assert_gt(places.size(), 2, "setup: fights on several stages %s" % [places.keys()])
 	var sim: Simulation = crowded.simulation
 	assert_gt(_count(SimEvent.Kind.UPGRADE_BOUGHT), 0, "setup: auto-buy bought")
@@ -474,7 +476,7 @@ func _fill_longest(main: Main) -> void:
 				SimEvent.Kind.HIT, 0, hero.id, Expedition.FIRST_MONSTER_ID, 33_333_333
 			)
 			main.hud.tally.tally.observe(hit)
-	main.hud.tally.set_span(Tally.Span.SESSION)
+	main.hud.tally.spans.choose(Tally.Span.SESSION)
 	main.hud.tally.open_hero(sim.party.heroes[0].id)
 	main.hud.area_map.choose(&"ember_deep")
 	main.hud.area_map.step_stage(99)

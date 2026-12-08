@@ -936,7 +936,7 @@ func test_recruiting_on_screen() -> void:
 	main.hud.advance(STEP)
 	assert_ne(UiColours.colour(WITCH_DOCTOR), Deepglow.MISSING, "its bar's colour")
 	var line: int = -1
-	var rows: Array[String] = tally.rows()
+	var rows: Array[String] = tally.text.rows()
 	for i: int in tally.hero_lines.size():
 		if rows[1 + i].begins_with("Witch Doctor "):
 			line = i

@@ -363,7 +363,7 @@ func test_r8_the_game_points_at_it() -> void:
 		_click_and_show(_hud.goals_view.rows[row])
 		assert_true(_hud.hero_windows.is_open(knight.id), "the goal opens the knight's window")
 		assert_eq(_sheet().hero_id, knight.id, "in front")
-		assert_eq(_sheet().page(), HeroWindow.Page.TALENTS, "on its Talents tab")
+		assert_eq(_sheet().pages.chosen(), HeroWindow.Page.TALENTS, "on its Talents tab")
 	# An ability learned.
 	set_level_keeping_health(knight, 8)
 	knight.set_talents([] as Array[StringName])
@@ -391,7 +391,7 @@ func test_r8_the_game_points_at_it() -> void:
 	_hud.advance(STEP)
 	assert_true(_hud.hero_windows.is_open(), "it opens a hero window")
 	assert_eq(_sheet().hero_id, knight.id, "of a hero with a point")
-	assert_eq(_sheet().page(), HeroWindow.Page.TALENTS, "on its Talents tab")
+	assert_eq(_sheet().pages.chosen(), HeroWindow.Page.TALENTS, "on its Talents tab")
 	_sheet().close()
 	_hud.advance(STEP)
 	# At a guardian, with talent points, a paragon point and gold: four things would help, and the

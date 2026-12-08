@@ -130,7 +130,7 @@ func _open_panels() -> Array[String]:
 func _open_training(hero: Hero) -> void:
 	if not _hud.hero_windows.is_open(hero.id):
 		_hud.hero_windows.toggle(hero.id)
-	_hud.hero_windows.window_of(hero.id).open_page(HeroWindow.Page.TALENTS)
+	_hud.hero_windows.window_of(hero.id).pages.choose(HeroWindow.Page.TALENTS)
 
 
 ## Clicks goal line [param index] by [param how] ("press" or "mouse").
@@ -173,11 +173,13 @@ func test_r1_click_a_goal() -> void:
 		assert_eq(_open_panels(), ["shop"] as Array[String], "%s: the shop only" % how)
 		# Train a hero: the trainee's sheet, on the Talents tab.
 		_close_all()
-		sheet.window_of(trainee.id).open_page(HeroWindow.Page.STATS)
+		sheet.window_of(trainee.id).pages.choose(HeroWindow.Page.STATS)
 		_do(how, _line("Train a hero"))
 		assert_true(sheet.is_open(), "%s on Train a hero opens a hero window" % how)
 		assert_eq(sheet.front().hero_id, trainee.id, "%s: the first with a point's" % how)
-		assert_eq(sheet.front().page(), HeroWindow.Page.TALENTS, "%s: on the Talents tab" % how)
+		assert_eq(
+			sheet.front().pages.chosen(), HeroWindow.Page.TALENTS, "%s: on the Talents tab" % how
+		)
 
 	# A microskill: that hero's sheet, on the Skills tab.
 	_sim = Simulation.new(SEED)
@@ -190,10 +192,12 @@ func test_r1_click_a_goal() -> void:
 	assert_ne(skill, -1, "the microskill goal shows: %s" % [goals.lines()])
 	for how: String in ["press", "mouse"]:
 		_close_all()
-		sheet.window_of(learner.id).open_page(HeroWindow.Page.TALENTS)
+		sheet.window_of(learner.id).pages.choose(HeroWindow.Page.TALENTS)
 		_do(how, skill)
 		assert_eq(sheet.front().hero_id, learner.id, "%s on the microskill: its window" % how)
-		assert_eq(sheet.front().page(), HeroWindow.Page.SKILLS, "%s: on the Skills tab" % how)
+		assert_eq(
+			sheet.front().pages.chosen(), HeroWindow.Page.SKILLS, "%s: on the Skills tab" % how
+		)
 
 	# Beat the guardian: the orders panel.
 	_situation(2, 2, 2)
