@@ -9,17 +9,20 @@ extends Node2D
 ## [method advance] from a random stream seeded by the level. Each chamber is dressed on its own
 ## floor and ceiling, so the rooms of a winding stage are, floor by floor.
 ##
-## This node draws what is lit like the world (under the darkness, see [Ambience]); its child
-## Buried draws the things in the earth, behind it and only when the level is built, as they never
-## move; its child Glow draws what shines on its own (flames, embers, glints, glowing props) over
-## the darkness. A torch or a campfire that is not lit ([member AmbienceProp.lit], which
-## [AmbienceRooms] sets) is drawn cold: no flame, no embers. All three are shown in the band's
-## area's colours ([AmbienceSwap]).
+## This node draws what stands still and is lit like the world (under the darkness, see
+## [Ambience]): the torches' brackets and the props, painted again only when a torch is lit or put
+## out ([method relit]). What moves is drawn by a child of its own, so nothing still is painted
+## for it: Motes the dust, drips and critters, over the props; Glow, over the darkness, the flames
+## and the glowing props, drawn as a flame steps; Sparks, over that, the embers and glints. Its
+## child Buried draws the things in the earth, behind it and only when the level is built, as they
+## never move. A torch or a campfire that is not lit ([member AmbienceProp.lit], which
+## [AmbienceRooms] sets) is drawn cold: no flame, no embers. All are shown in the band's area's
+## colours ([AmbienceSwap]).
 
 const DIR: String = "res://assets/sprites/ambience/"
 const TILE: int = LabyrinthView.TILE
-## Nodes a level adds to the tree: itself, its Buried and its Glow.
-const NODES: int = 3
+## Nodes a level adds to the tree: itself, its Buried, its Motes, its Glow and its Sparks.
+const NODES: int = 5
 ## Glow is drawn over the darkness, which is drawn at [constant Ambience.DARKNESS_Z].
 const GLOW_Z: int = 101
 
@@ -82,7 +85,9 @@ const DUST_PER_TORCH: int = 4
 const DUST_RANGE: Vector2 = Vector2(46, 28)
 const DUST_SPEED: float = 3.0
 const DUST_LIFE: Vector2 = Vector2(3.0, 7.0)
-## Pixels a dust home keeps under a ceiling: more than a mote may stray from its home.
+## Pixels a dust mote may stray from its home before it goes, and those a home keeps under a
+## ceiling: more than that.
+const DUST_STRAY: float = 4.0
 const DUST_CLEAR: float = 5.0
 ## Seconds between embers from one torch, how long one lives and how fast it rises.
 const EMBER_EVERY: Vector2 = Vector2(0.8, 3.2)
@@ -135,6 +140,10 @@ var lights: Array[AmbienceLight] = []
 var exposure: Image
 ## How many times the buried things have been drawn (for tests).
 var buried_draws: int = 0
+## How many torches the level last painted with their lit bracket.
+var painted_lit: int = 0
+## How many times the level asked to be painted again: only when what it paints changed.
+var repaints: int = 0
 
 var _seed: int
 ## The band's open tiles, its first world row and how many rows it has.
@@ -179,6 +188,23 @@ var _gleam_timer: float
 ## Every torch and every prop, the route's and the cache rooms': what is lit, moved and drawn.
 var _all_torches: Array[AmbienceProp] = []
 var _all_props: Array[AmbienceProp] = []
+## Of those, the ones with a picture over the darkness, torches first, and the ones whose picture
+## steps through frames.
+var _glowing: Array[AmbienceProp] = []
+var _stepping: Array[AmbienceProp] = []
+## Whether each torch was lit when this node was last asked to paint.
+var _torch_lit: PackedByteArray = []
+## Per dust home, the rectangle a mote of it may be in, and 1 where that holds no earth: a mote
+## inside it is then in the open without asking.
+var _strays: Array[Rect2] = []
+var _strays_open: PackedByteArray = []
+## The motes drawn over the darkness (embers and glints), in [member motes]' order.
+var _sparks: Array[AmbienceMote] = []
+var _motes_layer: Node2D
+var _sparks_layer: Node2D
+## Whether the last frame left a mote on each of those layers: one more draw clears the last.
+var _motes_shown: bool = false
+var _sparks_shown: bool = false
 
 
 ## Places the decoration of [param level_depth] as the [param view] draws it.
@@ -225,6 +251,17 @@ func build(view: LabyrinthView, level_depth: int) -> void:
 	props = route_props
 	_all_torches = torches + cache_torches
 	_all_props = props + cache_props
+	for prop: AmbienceProp in _all_torches + _all_props:
+		if not prop.frames.is_empty():
+			_glowing.append(prop)
+		if prop.frames.size() > 1 and prop.frame_rate > 0.0:
+			_stepping.append(prop)
+	for torch: AmbienceProp in _all_torches:
+		_torch_lit.append(1 if torch.lit else 0)
+	for home: Rect2 in _rooms:
+		var stray: Rect2 = home.grow(DUST_STRAY)
+		_strays.append(stray)
+		_strays_open.append(1 if _all_open(stray) else 0)
 	_place_details()
 	for torch: AmbienceProp in _all_torches:
 		lights.append(torch.light)
@@ -246,24 +283,38 @@ func build(view: LabyrinthView, level_depth: int) -> void:
 	_buried.show_behind_parent = true
 	_buried.draw.connect(_draw_buried)
 	add_child(_buried)
+	_motes_layer = Node2D.new()
+	_motes_layer.name = "Motes"
+	_motes_layer.draw.connect(_draw_motes)
+	add_child(_motes_layer)
 	_glow = Node2D.new()
 	_glow.name = "Glow"
 	_glow.z_index = GLOW_Z
 	_glow.z_as_relative = false
 	_glow.draw.connect(_draw_glow)
 	add_child(_glow)
+	_sparks_layer = Node2D.new()
+	_sparks_layer.name = "Sparks"
+	_sparks_layer.z_index = GLOW_Z
+	_sparks_layer.z_as_relative = false
+	_sparks_layer.draw.connect(_draw_sparks)
+	add_child(_sparks_layer)
 	var swap: ShaderMaterial = AmbienceSwap.material(AmbienceSwap.area_of(_band))
-	for drawn: CanvasItem in [self, _buried, _glow]:
+	for drawn: CanvasItem in [self, _buried, _motes_layer, _glow, _sparks_layer]:
 		drawn.material = swap
 
 
-## Steps the flames, flicker and motion by [param delta] seconds.
+## Steps the flames, flicker and motion by [param delta] seconds, and has each layer that moved
+## drawn again: the flames when one on show steps a frame, the motes and the sparks while there
+## are any.
 func advance(delta: float) -> void:
 	_time += delta
-	for prop: AmbienceProp in _all_torches:
+	var flamed: bool = false
+	for prop: AmbienceProp in _stepping:
+		var frame: int = prop.frame
 		prop.advance(_time)
-	for prop: AmbienceProp in _all_props:
-		prop.advance(_time)
+		if prop.frame != frame and (prop.lit or not prop.flame):
+			flamed = true
 	for light: AmbienceLight in lights:
 		light.advance(_time)
 	_move_motes(delta)
@@ -271,8 +322,31 @@ func advance(delta: float) -> void:
 	_spawn_drips(delta)
 	_spawn_critters(delta)
 	_spawn_glints(delta)
-	queue_redraw()
+	if flamed:
+		_glow.queue_redraw()
+	var drifting: bool = motes.size() > _sparks.size()
+	if drifting or _motes_shown:
+		_motes_shown = drifting
+		_motes_layer.queue_redraw()
+	var sparking: bool = not _sparks.is_empty()
+	if sparking or _sparks_shown:
+		_sparks_shown = sparking
+		_sparks_layer.queue_redraw()
+
+
+## A lamp of the level was lit or put out ([member AmbienceProp.lit]): its flame comes or goes,
+## and this node is painted again if a torch now shows its other bracket.
+func relit() -> void:
 	_glow.queue_redraw()
+	var changed: bool = false
+	for i: int in _all_torches.size():
+		var lit: int = 1 if _all_torches[i].lit else 0
+		if lit != _torch_lit[i]:
+			_torch_lit[i] = lit
+			changed = true
+	if changed:
+		repaints += 1
+		queue_redraw()
 
 
 ## A seed for a level, from its layout: the same labyrinth seed and depth always give the same.
@@ -446,6 +520,20 @@ func _in_earth(at: Vector2) -> bool:
 	return _shapes != null and not _map.is_open(Vector2i((at / TILE).floor()))
 
 
+## True when no point of [param area] (world pixels) can be in the earth: every tile it touches
+## is open, or the rooms are not cut to shapes.
+func _all_open(area: Rect2) -> bool:
+	if _shapes == null:
+		return true
+	var from := Vector2i((area.position / TILE).floor())
+	var to := Vector2i((area.end / TILE).floor())
+	for y: int in range(from.y, to.y + 1):
+		for x: int in range(from.x, to.x + 1):
+			if not _map.is_open(Vector2i(x, y)):
+				return false
+	return true
+
+
 # --------------------------------------------------------------------- motion
 
 
@@ -496,6 +584,8 @@ func _add(mote: AmbienceMote) -> bool:
 	if motes.size() >= _mote_cap:
 		return false
 	motes.append(mote)
+	if mote.kind == &"ember" or mote.kind == &"glint":
+		_sparks.append(mote)
 	return true
 
 
@@ -517,44 +607,55 @@ func _new_dust(room: int) -> AmbienceMote:
 func _move_motes(delta: float) -> void:
 	var landed: Array[AmbienceMote] = []
 	var gone: Array[AmbienceMote] = []
+	_sparks.clear()
 	for mote: AmbienceMote in motes:
+		var kind: StringName = mote.kind
+		var fell: bool = false
+		var spark: bool = false
 		mote.age += delta
-		match mote.kind:
-			&"dust":
-				mote.position += mote.velocity * delta
-				mote.position.x += sin(mote.age * 1.7 + mote.phase) * 2.0 * delta
-				var strayed: bool = not _rooms[mote.source].grow(4).has_point(mote.position)
-				if strayed or _in_earth(mote.position):
-					mote.age = mote.life
-			&"ember":
-				mote.velocity.x += sin(mote.age * 9.0 + mote.phase) * 30.0 * delta
-				mote.position += mote.velocity * delta
-				if _in_earth(mote.position):
-					mote.age = mote.life
-			&"drip":
-				if mote.age > DRIP_SWELL:
-					mote.velocity.y += GRAVITY * delta
-					mote.position += mote.velocity * delta
-					if mote.position.y >= mote.origin.y - 1:
-						mote.position.y = mote.origin.y - 1
-						landed.append(mote)
-			&"splash":
+		# Dust first: most motes are dust.
+		if kind == &"dust":
+			var at: Vector2 = mote.position + mote.velocity * delta
+			at.x += sin(mote.age * 1.7 + mote.phase) * 2.0 * delta
+			mote.position = at
+			var home: int = mote.source
+			if not _strays[home].has_point(at) or (_strays_open[home] == 0 and _in_earth(at)):
+				mote.age = mote.life
+		elif kind == &"ember":
+			spark = true
+			mote.velocity.x += sin(mote.age * 9.0 + mote.phase) * 30.0 * delta
+			mote.position += mote.velocity * delta
+			if _in_earth(mote.position):
+				mote.age = mote.life
+		elif kind == &"glint":
+			spark = true
+		elif kind == &"drip":
+			if mote.age > DRIP_SWELL:
 				mote.velocity.y += GRAVITY * delta
 				mote.position += mote.velocity * delta
-				mote.position.y = minf(mote.position.y, mote.origin.y - 1)
-			&"beetle":
-				mote.position.x = move_toward(mote.position.x, mote.origin.x, BEETLE_SPEED * delta)
-				if is_equal_approx(mote.position.x, mote.origin.x):
-					mote.age = mote.life
-			&"moth":
-				var angle: float = mote.phase + mote.age * MOTH_SPEED
-				var wander: float = sin(mote.age * 1.3) * 2.0
-				mote.position = (
-					mote.origin
-					+ Vector2(cos(angle) * (MOTH_ORBIT.x + wander), sin(angle) * MOTH_ORBIT.y)
-				)
-		if mote.age >= mote.life or landed.has(mote):
+				if mote.position.y >= mote.origin.y - 1:
+					mote.position.y = mote.origin.y - 1
+					landed.append(mote)
+					fell = true
+		elif kind == &"splash":
+			mote.velocity.y += GRAVITY * delta
+			mote.position += mote.velocity * delta
+			mote.position.y = minf(mote.position.y, mote.origin.y - 1)
+		elif kind == &"beetle":
+			mote.position.x = move_toward(mote.position.x, mote.origin.x, BEETLE_SPEED * delta)
+			if is_equal_approx(mote.position.x, mote.origin.x):
+				mote.age = mote.life
+		elif kind == &"moth":
+			var angle: float = mote.phase + mote.age * MOTH_SPEED
+			var wander: float = sin(mote.age * 1.3) * 2.0
+			mote.position = (
+				mote.origin
+				+ Vector2(cos(angle) * (MOTH_ORBIT.x + wander), sin(angle) * MOTH_ORBIT.y)
+			)
+		if mote.age >= mote.life or fell:
 			gone.append(mote)
+		elif spark:
+			_sparks.append(mote)
 	for mote: AmbienceMote in gone:
 		motes.erase(mote)
 		if mote.kind == &"dust":
@@ -664,22 +765,28 @@ func _draw_buried() -> void:
 
 
 func _draw() -> void:
+	painted_lit = 0
 	for prop: AmbienceProp in _all_torches:
+		painted_lit += 1 if prop.lit else 0
 		_draw_prop(self, prop, prop.base())
 	for prop: AmbienceProp in _all_props:
 		if prop.texture != null:
 			_draw_prop(self, prop, prop.texture)
-	AmbienceMoteDraw.lit(self, motes, _time, _tone)
+
+
+func _draw_motes() -> void:
+	AmbienceMoteDraw.lit(_motes_layer, motes, _time, _tone)
 
 
 func _draw_glow() -> void:
-	for prop: AmbienceProp in _all_torches:
-		if prop.glowing() != null:
-			_draw_prop(_glow, prop, prop.glowing())
-	for prop: AmbienceProp in _all_props:
-		if prop.glowing() != null:
-			_draw_prop(_glow, prop, prop.glowing())
-	AmbienceMoteDraw.glow(_glow, motes)
+	for prop: AmbienceProp in _glowing:
+		var texture: Texture2D = prop.glowing()
+		if texture != null:
+			_draw_prop(_glow, prop, texture)
+
+
+func _draw_sparks() -> void:
+	AmbienceMoteDraw.glow(_sparks_layer, _sparks)
 
 
 static func _draw_prop(canvas: CanvasItem, prop: AmbienceProp, texture: Texture2D) -> void:

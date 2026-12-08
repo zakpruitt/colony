@@ -5,8 +5,8 @@ extends Node
 ## node only decides what the goals say; [GoalsView] draws them on the sharp layer, under the place
 ## panel.
 ##
-## At an [method advance] after anything they are read from changed (the simulation's tick, and
-## what a command or a test changes between ticks) it reads the simulation and lists the first
+## At an [method advance] after anything they are read from changed ([method _read_from_changed]:
+## never the simulation's tick alone) it reads the simulation and lists the first
 ## [constant MOST] goals that apply, in this order: beating the next guardian (when its depth is
 ## within [constant GUARDIAN_WITHIN] of the deepest depth and it has never been beaten), reaching
 ## the next depth, spending a hero's talent points, the microskill nearest to being learned (or,
@@ -30,6 +30,9 @@ extends Node
 signal goal_finished(sentence: String)
 ## The goals were read again: the view lays itself out.
 signal refreshed
+## The bar of the goal at [param index] moved on with no word of it changing: the view draws that
+## row again and lays nothing out.
+signal progressed(index: int)
 
 ## The kinds of goal, in the order the tracker prefers them, but a visit to a new area comes first
 ## and a talent point to spend comes after the depth.
@@ -87,6 +90,14 @@ var _on_screen: bool = true
 var _opens: Dictionary[StringName, String] = {}
 ## What the goals were last read from: they are read again only when one of these changes.
 var _read_from: ShownValues = ShownValues.new()
+## The cheapest upgrade's price at the last read, or 0: the gold is seen only as paying it or not.
+var _cheapest: int = 0
+## The seconds to the next push last asked for, and the tick they were asked on.
+var _push_left_kept: float = 0.0
+var _push_left_at: int = -1
+## The stage whose guardian's room decides whether it is beaten (x), and that room (y), at the
+## last read; x is 0 for none.
+var _guardian_room: Vector2i = Vector2i.ZERO
 
 
 func _init() -> void:
@@ -131,6 +142,7 @@ func advance(delta: float) -> void:
 	if _simulation == null:
 		return
 	if not _read_from_changed() and not _celebrating() and not _stale:
+		_follow_count()
 		return
 	var current: Array[Goal] = applicable()
 	var quiet: bool = _stale
@@ -316,6 +328,7 @@ func applicable() -> Array[Goal]:
 	if skill != null:
 		found.append(skill)
 	var gold: int = _simulation.party.gold
+	_watch_guardian()
 	var trainee: Hero = _trainee()
 	if trainee != null:
 		var points: int = trainee.paragon.points()
@@ -330,6 +343,7 @@ func applicable() -> Array[Goal]:
 			)
 		)
 	var upgrade: int = _cheapest_upgrade()
+	_cheapest = upgrade
 	if upgrade > 0 and gold >= upgrade:
 		found.append(
 			Goal.new(
@@ -426,10 +440,9 @@ func _depth_goal() -> Goal:
 		fraction = 1.0
 		detail_text = "on the way"
 		how = "The party is heading on to its target."
-	elif e.depth >= e.deepest_depth and e.auto_push and e.depth == e.target_depth:
+	elif _counting():
 		var left: float = e.seconds_to_push()
-		if e.stable_seconds > 0.0:
-			fraction = clampf(1.0 - left / e.stable_seconds, 0.0, 1.0)
+		fraction = _push_share(left, fraction)
 		detail_text = "in " + UiFormat.clock(left)
 		how = "Hold this stage until it is stable, and the party moves on by itself."
 	elif e.depth >= e.deepest_depth and not e.auto_push:
@@ -445,6 +458,56 @@ func _depth_goal() -> Goal:
 	goal.area = e.place
 	goal.done = "Goal: reached " + place
 	return goal
+
+
+## True while the goal of reaching the next stage counts down to auto-push's next push.
+func _counting() -> bool:
+	var e: Expedition = _simulation.expedition
+	return e.depth >= e.deepest_depth and e.auto_push and e.depth == e.target_depth
+
+
+## Seconds to the next push, asked of the simulation once a tick: the answer moves only with
+## the tick, and asking builds a list.
+func _push_left() -> float:
+	if _push_left_at != _simulation.tick:
+		_push_left_at = _simulation.tick
+		_push_left_kept = _simulation.expedition.seconds_to_push()
+	return _push_left_kept
+
+
+## How far the count to the next push has run with [param left] seconds of it to go, 0 to 1;
+## [param otherwise] when the simulation has no stable time.
+func _push_share(left: float, otherwise: float) -> float:
+	var whole: float = _simulation.expedition.stable_seconds
+	return clampf(1.0 - left / whole, 0.0, 1.0) if whole > 0.0 else otherwise
+
+
+## Moves the counting goal's bar on between two reads: its words change once a second, which is
+## read; its bar with every tick, which only this follows.
+func _follow_count() -> void:
+	if not _counting():
+		return
+	for i: int in _shown.size():
+		var goal: Goal = _shown[i]
+		if goal.kind != Kind.DEPTH or goal.celebrate > 0.0:
+			continue
+		var share: float = _push_share(_push_left(), goal.progress)
+		if share != goal.progress:
+			goal.progress = share
+			progressed.emit(i)
+		return
+
+
+## Notes the room whose guardian decides the guardian's goal: the one of the furthest stage
+## reached, when a guardian holds it.
+func _watch_guardian() -> void:
+	var e: Expedition = _simulation.expedition
+	_guardian_room = Vector2i.ZERO
+	if e.chambers.guardian_of(e.deepest_depth) == &"":
+		return
+	var room: int = ChamberRules.way_on_room(_simulation.labyrinth.level(e.deepest_depth).course)
+	if room >= 0:
+		_guardian_room = Vector2i(e.deepest_depth, room)
 
 
 ## The microskill nearest to being learned by any hero: the least XP still to earn, the first hero
@@ -573,13 +636,21 @@ func _achieved(goal: Goal) -> bool:
 	return false
 
 
-## True when anything the goals are read from has changed since they were last read.
+## True when anything the goals are read from has changed since they were last read: what the
+## simulation holds that a goal's words are made from, and what a command or a test changes
+## between ticks. The gold counts only as paying for the cheapest upgrade or not, the count to a
+## push by its whole seconds, and a guardian by whether it still stands in its room.
 func _read_from_changed() -> bool:
 	var e: Expedition = _simulation.expedition
+	var gold: int = _simulation.party.gold
 	_read_from.begin()
-	_read_from.see(_simulation.tick)
 	_read_from.see(_wanted)
-	_read_from.see(_simulation.party.gold)
+	_read_from.see(_cheapest > 0 and gold >= _cheapest)
+	_read_from.see(ceili(_push_left()) if _counting() else -1)
+	_read_from.see(e.is_holding())
+	_read_from.see(e.battle != null)
+	if _guardian_room.x > 0:
+		_read_from.see(e.chambers.is_populated(_guardian_room.x, _guardian_room.y))
 	_read_from.see(e.place)
 	_read_from.see(e.state)
 	_read_from.see(e.depth)
@@ -589,6 +660,7 @@ func _read_from_changed() -> bool:
 	_read_from.see(e.guardian_order)
 	_read_from.see(e.stable_seconds)
 	for hero: Hero in _simulation.party.heroes:
+		_read_from.see(hero.id)
 		_read_from.see(hero.level)
 		_read_from.see(hero.xp)
 		_read_from.see(hero.talent_points())

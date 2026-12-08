@@ -35,7 +35,7 @@ class Named:
 
 ## Emitted after a line is written.
 signal written
-## Emitted when the ticker's line or its colour may have changed: a line shown, or time passed.
+## Emitted when the ticker's line or its colour has changed: a line shown, or one fading.
 signal ticker_changed
 
 ## Lines kept, newest first.
@@ -79,6 +79,9 @@ var _named: Array[Named] = []
 ## The ticker's line, and seconds since it was written.
 var _ticker_line: String = ""
 var _ticker_age: float = INF
+## The line and colour the ticker was last told of.
+var _told_text: String = ""
+var _told_colour: StringName = &""
 ## What the journal knows of the party, kept in step with the events.
 var _depth: int = 1
 var _deepest: int = 1
@@ -119,7 +122,7 @@ func advance(delta: float) -> void:
 		return
 	_depth = _simulation.expedition.depth
 	_ticker_age += delta
-	ticker_changed.emit()
+	_tell_ticker()
 
 
 ## Every line kept, newest first, each the game time then the sentence: [code]12:04  Mage
@@ -186,7 +189,7 @@ func announce(sentence: String) -> void:
 	written.emit()
 	_ticker_line = sentence
 	_ticker_age = 0.0
-	ticker_changed.emit()
+	_tell_ticker()
 
 
 ## Game time as m:ss, or h:mm:ss from an hour on.
@@ -198,6 +201,17 @@ static func clock(tick: int) -> String:
 
 
 # --- Writing -------------------------------------------------------------------
+
+
+## Tells the ticker's listeners when its line or its colour is not what they were last told.
+func _tell_ticker() -> void:
+	var text: String = ticker_text()
+	var colour: StringName = ticker_colour()
+	if text == _told_text and colour == _told_colour:
+		return
+	_told_text = text
+	_told_colour = colour
+	ticker_changed.emit()
 
 
 func _on_sim_event(event: SimEvent) -> void:
@@ -247,7 +261,7 @@ func _note(sentence: String, tick: int, event: SimEvent, tone: StringName) -> vo
 	if _world == null or _world.may_animate(event):
 		_ticker_line = sentence
 		_ticker_age = 0.0
-		ticker_changed.emit()
+		_tell_ticker()
 	written.emit()
 
 

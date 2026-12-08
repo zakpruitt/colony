@@ -77,7 +77,7 @@ static func needed_width(goal: Goals.Goal) -> float:
 
 ## How wide [param words] ink in the UI font, in UI pixels.
 static func ink(words: String) -> float:
-	return maxf(UiText.width(words) - UiText.SPACING, 0.0)
+	return FrameInk.of(words)
 
 
 ## True for a goal the player can act on now: talent points, training (with paragon points) and

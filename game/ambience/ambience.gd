@@ -42,6 +42,10 @@ var _seen_at: int = -1
 ## The lit lights, listed again only when [member AmbienceRooms.changes] has moved on.
 var _lights: Array[AmbienceLight] = []
 var _lights_at: int = -1
+## [member AmbienceRooms.changes] when the levels were last told their lamps had changed.
+var _relit_at: int = -1
+## The view's built depths the levels were last matched with.
+var _matched: Array[int] = []
 ## The light of the party's camp fire, made at the first camp, and whether it burns now.
 var _camp_light: AmbienceLight
 var _camp_lit: bool = false
@@ -99,6 +103,10 @@ func advance(delta: float) -> void:
 	if _camp_lit:
 		_camp_light.advance(_time)
 	rooms.advance(delta)
+	if _relit_at != rooms.changes:
+		_relit_at = rooms.changes
+		for depth: int in _levels:
+			_levels[depth].relit()
 	seen.advance(delta)
 	if _seen_at != seen.changes:
 		_seen_at = seen.changes
@@ -306,6 +314,9 @@ func _rows() -> int:
 ## Catches up with the view if a level was built or freed while not listening.
 func _sync_levels() -> void:
 	var built: Array[int] = _view.built_depths()
+	if built == _matched and built.size() == _levels.size():
+		return
+	_matched = built
 	for depth: int in _levels.keys():
 		if not built.has(depth):
 			_on_level_freed(depth)

@@ -90,6 +90,9 @@ var drawn_colours: Dictionary[StringName, Color] = {}
 var hovered: int = 0
 ## What each stage is.
 var ladder: DepthLadder
+## How many times the rows were worded and placed: a frame where nothing they show changed adds
+## none.
+var worded: int = 0
 
 var _simulation: Simulation
 var _caption: Label
@@ -136,6 +139,14 @@ var _marker_shown: Array = []
 ## True while a dangerous stage is on show: its tick blinks, so the rows are drawn again as the
 ## blink turns.
 var _risky: bool = false
+## What the rows were last worded, placed and drawn from.
+var _rows_from: ShownValues = ShownValues.new()
+## The half of its bob the party's diamond was last drawn in.
+var _bob_up: bool = false
+## The guardians' stages among the rows on show, and the room each guardian holds: read again
+## when the rows or the area change, so a frame asks only whether each still stands there.
+var _guardians: Array[Vector2i] = []
+var _guardians_from: ShownValues = ShownValues.new()
 
 
 func _init() -> void:
@@ -250,7 +261,8 @@ func setup(simulation: Simulation, journal: Journal) -> void:
 
 
 ## Follows the simulation and moves the scroll and the diamond on by [param delta] seconds.
-## Called every frame by the HUD; tests call it.
+## Called every frame by the HUD; tests call it. The rows are worded, placed and drawn again only
+## in a frame where what they show changed ([method _rows_changed]).
 func advance(delta: float) -> void:
 	if _simulation == null:
 		return
@@ -258,12 +270,6 @@ func advance(delta: float) -> void:
 	if not visible:
 		hovered = 0
 	ladder.advance()
-	var e: Expedition = _simulation.expedition
-	# The heading names the area whose stages the rows are.
-	var heading: String = PlaceText.area_name(e.place)
-	if _caption.text != heading:
-		_caption.text = heading
-		_caption.reset_size()
 	_time = fmod(_time + delta, BOB_SECONDS)
 	_flash = maxf(_flash - delta, 0.0)
 	_rested += delta
@@ -287,9 +293,19 @@ func advance(delta: float) -> void:
 	# row under it now, on the frame the rows are drawn there.
 	if _has_pointer and visible:
 		hovered = _under(_pointer)
-	_place_labels()
-	_show_hint()
-	_redraw_changed()
+	if _rows_changed():
+		# The heading names the area whose stages the rows are.
+		var heading: String = PlaceText.area_name(_simulation.expedition.place)
+		if _caption.text != heading:
+			_caption.text = heading
+			_caption.reset_size()
+		_place_labels()
+		_show_hint()
+		_redraw_changed()
+	var bob_up: bool = _time < BOB_SECONDS / 2.0
+	if bob_up != _bob_up:
+		_bob_up = bob_up
+		_marker_layer.queue_redraw()
 
 
 ## True while the list is on screen.
@@ -369,7 +385,7 @@ func mark_rect(depth: int, mark: StringName) -> Rect2:
 ## Where the guardian's name on the row at [param depth] is drawn, in the list's coordinates.
 func _name_rect(depth: int) -> Rect2:
 	var row: float = floorf(rung_rect(depth).position.y)
-	var width: float = UiText.width(ladder.guardian_name(depth)) - UiText.SPACING
+	var width: float = FrameInk.of(ladder.guardian_name(depth))
 	return Rect2(NAME_X, row + _text_y(), width, UiText.LINE_HEIGHT)
 
 
@@ -463,6 +479,55 @@ func hint_text() -> String:
 
 
 # --- Reading -------------------------------------------------------------------
+
+
+## True when anything the rows, their numbers and names, the line beside them or the arrow are
+## made from has changed since they were last shown: where the party is and has been, the target,
+## the heroes' lowest level, each guardian on show, the scroll, the mouse's row, a flash and the
+## blink of a dangerous stage's tick.
+func _rows_changed() -> bool:
+	var e: Expedition = _simulation.expedition
+	var top: int = floori(_scroll)
+	_guardians_from.begin()
+	_guardians_from.see(top)
+	_guardians_from.see(e.place)
+	_guardians_from.see(_simulation.labyrinth)
+	if _guardians_from.changed():
+		_find_guardians(top)
+	_rows_from.begin()
+	_rows_from.see(visible)
+	_rows_from.see(_scroll)
+	_rows_from.see(_party_at)
+	_rows_from.see(e.place)
+	_rows_from.see(e.depth)
+	_rows_from.see(e.last_stable_depth)
+	_rows_from.see(e.deepest_depth)
+	_rows_from.see(ladder.shown_target())
+	_rows_from.see(PartyLevels.lowest(_simulation.party))
+	_rows_from.see(e.battle != null)
+	_rows_from.see(e.state)
+	for held: Vector2i in _guardians:
+		_rows_from.see(e.chambers.is_populated(held.x, held.y))
+	_rows_from.see(hovered)
+	_rows_from.see(hovered > 0 and _rested >= DELAY)
+	_rows_from.see(_following)
+	_rows_from.see(_view_top)
+	var blink: bool = fmod(FLASH_SECONDS - _flash, BLINK_SECONDS) < BLINK_SECONDS / 2.0
+	_rows_from.see(_flash_depth if is_flashing(_flash_depth) and blink else 0)
+	_rows_from.see(_risky and FramePiece.blink_dim())
+	return _rows_from.changed()
+
+
+## Notes each guardian's stage among the rows from [param top] down, with the room it holds.
+func _find_guardians(top: int) -> void:
+	_guardians.clear()
+	var e: Expedition = _simulation.expedition
+	for depth: int in range(maxi(top, 1), top + RUNGS + 1):
+		if e.chambers.guardian_of(depth) == &"":
+			continue
+		var room: int = ChamberRules.way_on_room(_simulation.labyrinth.level(depth).course)
+		if room >= 0:
+			_guardians.append(Vector2i(depth, room))
 
 
 ## The top row that keeps the party in view, as a whole stage.
@@ -576,6 +641,7 @@ func _show_hint() -> void:
 
 ## Each number's and guardian's name's text, colour and place, for the rows on show now.
 func _place_labels() -> void:
+	worded += 1
 	var top: int = floori(_scroll)
 	_risky = false
 	for i: int in _numbers.size():
@@ -590,7 +656,7 @@ func _place_labels() -> void:
 		_risky = _risky or dangerous
 		WindowText.set_colour(number, DepthLadder.RISK_COLOURS[looks])
 		var row: float = floorf(rung_rect(depth).position.y - RUNGS_TOP)
-		var ink: float = UiText.width(text, true) - UiText.SPACING
+		var ink: float = FrameInk.of(text, true)
 		number.position = Vector2(NUMBER_RIGHT - ink, row + _text_y())
 		# The row below the last is drawn only while it scrolls into view.
 		var on_show: bool = row < RUNGS * PITCH
@@ -626,7 +692,7 @@ func _redraw_changed() -> void:
 	if arrow != _arrow_shown:
 		_arrow_shown = arrow
 		_arrow_layer.queue_redraw()
-	var marker: Array = [_scroll, _party_at, _time < BOB_SECONDS / 2.0, rows]
+	var marker: Array = [_scroll, _party_at, rows]
 	if marker != _marker_shown:
 		_marker_shown = marker
 		_marker_layer.queue_redraw()

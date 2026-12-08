@@ -49,6 +49,8 @@ const FOOT_GAP: int = 6
 ## Ticks an ask of the player's is remembered once made if its purchase is never heard (a shop
 ## with no world hears nothing): far longer than any purchase stays recent.
 const ASK_TICKS: int = 100
+## Seconds the closed window's cards are still run on after one last flashed or stepped.
+const LIVELY_SECONDS: float = 0.5
 
 ## The tab buttons, in [enum Page] order; the open one is lit.
 var tab_buttons: Array[UiButton] = []
@@ -62,6 +64,9 @@ var auto_buy_button: UiButton
 var auto_buy_caption: Label
 ## The tooltips of the cards, given by [method add_tips]; null until then.
 var tip: UiTip
+## How many times the tag's count was worked out from the simulation: a frame where nothing it
+## counts changed adds none.
+var counted: int = 0
 ## Marks a purchase, a find, a recruit and a swap: the bursts and the banners. Given by [Main];
 ## null for none.
 var moment: UiMoment:
@@ -82,6 +87,11 @@ var _asked_ticks: Array[int] = []
 ## A switch asked for that the simulation has not applied yet (it applies on the next tick):
 ## 1 on, 0 off, -1 none.
 var _asked_auto_buy: int = -1
+## What the tag's count was last worked out from.
+var _counted_from: ShownValues = ShownValues.new()
+## Seconds a card may still be flashing or stepping while the window is closed: the cards are run
+## on only until then.
+var _lively: float = 0.0
 
 
 func _init() -> void:
@@ -174,14 +184,19 @@ func advance(delta: float) -> void:
 		return
 	var catching_up: bool = _world != null and _world.catching_up()
 	var open_now: bool = is_open()
-	for row: ShopRow in rows:
-		if catching_up:
-			row.stop()
-		if open_now:
-			row.refresh(_simulation.upgrades, _simulation.party, delta)
-		else:
-			row.run_on(delta)
-	_forget_asks(_simulation.tick - ASK_TICKS)
+	if open_now or catching_up or _lively > 0.0:
+		_lively = maxf(_lively - delta, 0.0)
+		for row: ShopRow in rows:
+			if catching_up:
+				row.stop()
+			if open_now:
+				row.refresh(_simulation.upgrades, _simulation.party, delta)
+			else:
+				row.run_on(delta)
+				if row.flash() > 0.0 or row.stepping():
+					_lively = maxf(_lively, LIVELY_SECONDS)
+	if not _asked_ticks.is_empty():
+		_forget_asks(_simulation.tick - ASK_TICKS)
 	if _asked_auto_buy >= 0 and (_asked_auto_buy == 1) == _simulation.camp.auto_buy:
 		_asked_auto_buy = -1
 	var on: bool = auto_buy_on()
@@ -191,7 +206,31 @@ func advance(delta: float) -> void:
 	auto_buy_button.lit = on
 	if open_now and _page == Page.HEROES:
 		heroes.refresh()
-	_show_badge(0 if open_now else affordable_count() + RosterTab.recruitable(_simulation))
+	if open_now:
+		# An empty look forgets what was counted, so the tag is counted anew as the window closes.
+		_counted_from.begin()
+		_counted_from.changed()
+		_show_badge(0)
+	elif _count_changed():
+		counted += 1
+		_show_badge(affordable_count() + RosterTab.recruitable(_simulation))
+
+
+## True when anything the closed window's tag counts has changed since it was last counted: the
+## gold, each resource, each upgrade's rank, who is in the colony and which classes wait.
+func _count_changed() -> bool:
+	var party: Party = _simulation.party
+	_counted_from.begin()
+	_counted_from.see(party.gold)
+	for id: StringName in Content.resource_ids():
+		_counted_from.see(party.resource(id))
+	for row: ShopRow in rows:
+		_counted_from.see(_simulation.upgrades.rank(row.id))
+	_counted_from.see(party.heroes.size())
+	_counted_from.see(party.bench.size())
+	for class_id: StringName in party.artifacts:
+		_counted_from.see(_simulation.roster.is_waiting(class_id))
+	return _counted_from.changed()
 
 
 ## True when the switch shows auto-buy as on: the switch asked for, until the simulation applies
@@ -339,6 +378,7 @@ func _on_sim_event(event: SimEvent) -> void:
 	if _world != null and not _world.may_animate(event):
 		return  # a stale purchase: the card simply shows the truth
 	row.start_flash(event.amount)
+	_lively = LIVELY_SECONDS
 	if players:
 		row.start_step(event.amount - 1)
 		if moment != null and row.icon.is_visible_in_tree():
