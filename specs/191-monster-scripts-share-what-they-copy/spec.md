@@ -1,9 +1,9 @@
 # 191 — Monster scripts share what they copy
 
-- **Status:** in-progress (provisional)
+- **Status:** landed (provisional)
 - **Milestone:** M11
 - **Depends on:** 170
-- **Pull request:** —
+- **Pull request:** [#194](https://github.com/zakpruitt/colony/pull/194)
 
 ## Intent
 
