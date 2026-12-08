@@ -95,7 +95,12 @@ func _process(_delta: float) -> bool:
 		)
 	report["party"] = party
 	print("[perf] " + JSON.stringify(report, "", false))
+	# Freed here, not left to the engine as it quits: torn down in its own order it now and
+	# then reports a resource still in use, which reads as a failed run.
+	_meter.free()
 	_meter = null
+	_main.free()
+	_main = null
 	quit(0)
 	return false
 
