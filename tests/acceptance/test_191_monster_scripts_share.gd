@@ -8,23 +8,23 @@ const FRAME: float = 1.0 / 60.0
 const SAMPLE_EVERY: int = 2
 ## Each monster's fingerprint (the hash of [method _sequence]'s lines), as on `dev`.
 const ON_DEV: Dictionary[StringName, int] = {
-	&"bone_lord": 2555721112,
-	&"cave_bat": 2398338022,
-	&"clay_colossus": 3123480481,
-	&"clay_hound": 2006992307,
-	&"crystal_beetle": 2175559981,
-	&"deep_horror": 1759227694,
-	&"deep_maw": 566152713,
-	&"fire_imp": 3202115975,
-	&"ghoul": 704030867,
-	&"goblin": 344186749,
-	&"mud_golem": 2595523237,
-	&"ogre": 2821795383,
-	&"skeleton": 4162869511,
-	&"slime": 3959159304,
-	&"slime_king": 2487902201,
-	&"spider": 3303835844,
-	&"wraith": 3297274230,
+	&"bone_lord": 2562245276,
+	&"cave_bat": 2287703434,
+	&"clay_colossus": 2051398945,
+	&"clay_hound": 3753868510,
+	&"crystal_beetle": 3938275921,
+	&"deep_horror": 2059005743,
+	&"deep_maw": 3287972216,
+	&"fire_imp": 3877826969,
+	&"ghoul": 1889476951,
+	&"goblin": 1758321850,
+	&"mud_golem": 1608367437,
+	&"ogre": 807023024,
+	&"skeleton": 3066332710,
+	&"slime": 4029791465,
+	&"slime_king": 3454861573,
+	&"spider": 3798835900,
+	&"wraith": 1344559764,
 }
 
 
@@ -93,7 +93,8 @@ func _step_and_note(sprite: CharacterSprite, count: int, lines: PackedStringArra
 
 
 ## The body's feet, lean, squash, frame and part turns and nudges, and every part's
-## place, turn, offset, scale and whether it shows, to a hundredth.
+## place, turn, offset, scale and whether it shows, to a hundredth; each live bit's kind and
+## floored place.
 func _pose_line(sprite: CharacterSprite) -> String:
 	var body: MonsterBody = sprite.monster.body
 	# Not its clocks: a sum of sixtieths of a second written to a thousandth rounded one way on
@@ -129,7 +130,11 @@ func _pose_line(sprite: CharacterSprite) -> String:
 				part.visible
 			]
 		)
-	line += " bits:%d" % sprite.monster.bits.count()
+	var bits: MonsterBits = sprite.monster.bits
+	line += " bits:%d" % bits.count()
+	for i: int in bits.count():
+		var at: Vector2 = bits.place(i).floor()
+		line += " %d@%d,%d" % [bits.kind(i), at.x, at.y]
 	return line
 
 
