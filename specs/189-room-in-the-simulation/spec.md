@@ -60,7 +60,9 @@ reach `drain_events` in that order.
   parts and saved fields are as they were. `Battle.aim` (a `BattleAim`, `sim/combat/battle_aim.gd`)
   answers the six questions under their own names; it builds no list and no object a call.
 - **R6. Room.** After the change `Simulation`, `Hero` and `Battle` each have at most 14 public
-  methods, held by rows in `CAPS`, and the `harness` step lists none of them as near a cap.
+  methods, and the `harness` step lists none of them as near a cap. Rows in `CAPS` hold each to
+  17 (amended 2026-12-08: a row at 14 would leave a class that has 14 no room, which is what the
+  spec is for).
   `simulation.gd` loses at least 150 lines.
 - **R7. No new cost a tick.** A step with nothing asked for allocates nothing it does not today
   (`Camp` and `Training` return a shared empty list as `Roster.apply` does), and a fight's tick
@@ -127,7 +129,7 @@ In `tests/acceptance/test_189_room_in_the_simulation.gd`.
 | R3 | `test_r3_training_applies_on_the_step` | A node, a paragon point and a fresh start asked of `training` apply on the next step in the order asked; a fresh start in a fight does nothing |
 | R4 | `test_r4_areas_answer_for_themselves` | A closed area, an open one never entered and one with progress; a guardian beaten and not |
 | R5 | `test_r5_paragon_and_aim` | A point spent raises the rank and the multiplier and lowers the points; with none to spend nothing changes. A taunting enemy in reach is aimed at; an untouchable one is passed over unless all are |
-| R6 | `tools/tests/` beside the caps' other tests | A made-up `Simulation` of 15 public methods fails the step |
+| R6 | `tools/tests/` beside the caps' other tests | A made-up `Simulation` of 18 public methods fails the step; one of 17 passes |
 | R7 | the timings in the pull request | |
 | R8 | read by the reviewer | |
 

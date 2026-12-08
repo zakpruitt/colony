@@ -47,8 +47,8 @@ to them. `monster_id` (static) and `VISIT_SPAN` stay where they are.
   and `progress()` as `working_quest`, `worker_id` and `work_progress` do today. Nothing outside
   it writes its members.
 - **R4. Room.** `Expedition` has at most 13 public methods and `expedition.gd` at most 750
-  lines: its rows in `CAPS` are lowered to those, and the `harness` step no longer lists it as
-  near a cap. Neither new class has more than 12 public methods.
+  lines, and the `harness` step no longer lists it as near a cap. Its rows in `CAPS` become 16
+  public methods and 800 lines: under what it could hold before, with room over what it holds. Neither new class has more than 12 public methods.
 - **R5. No new cost a tick.** A tick makes no call it does not today but the one hop to
   `chambers` or `work`, and allocates nothing more. Shown by the time of
   `python tools/dev.py sim --seed=7 --minutes=120 --winding --buy-upgrades --spend-talents`
