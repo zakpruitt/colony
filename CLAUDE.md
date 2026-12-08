@@ -156,9 +156,17 @@ incomplete, stop and report the question.
   alive, so a cost nobody sees in a fresh game stalls a level-250 party (a kill once froze for tens of
   milliseconds this way). Inside such a loop do not measure text (`Font.get_string_size`), search the
   tree (`find_children`), format a string key or read pixels (`Image.get_pixel`): work it out once and
-  keep it (`FxText._box`, `SpriteBounds._posed_span`), and lift whatever does not change out of the
+  keep it (`FxText._box`, `SpriteBounds`' reach of a sheet), and lift whatever does not change out of the
   loop (`NumberPlace.place` works out the paths of the numbers showing once, not once per spot it
-  tries). Call `queue_redraw` only while something drawn is changing (`UiMoment.advance`).
+  tries). Two stalls of a level-60 fight were found this way (spec 193). A sheet's reach is 360
+  poses played on a copy, 10 to 16 ms: asked for as a fight began, three sheets froze one frame for
+  40 ms. Work done once a sheet is done before the fight, a little a frame: `World` plays 30 poses a
+  `sync` from the frame a sprite is added (`SpriteBounds.measure_ahead`). Placing a number worked out
+  ~90 boxes of its path for each of up to 30 spots, 1 to 10 ms a number with others showing: a
+  path's shape does not depend on where it starts, so work the shape out once and slide it
+  (`NumberPlace`'s `Arc`), and keep what a thing showing will do next between askers
+  (`FxText.rects_ahead`). Call `queue_redraw` only while something drawn is changing
+  (`UiMoment.advance`).
   A piece that paints a tube itself (`UiBar.draw_bar` in its `_draw`) is not a `UiBar`, so nothing
   redraws it as the bands slide: have it see `UiBar.step()` in its `ShownValues` while it is seen
   and its bar holds something (`HeroFrameView`), and blink on the same clock
@@ -281,9 +289,10 @@ out, lists it under `"stale"` and names on stderr the copy to refresh and its ne
 lane that renames a private member of `World` or `Hud` the copy reads fixes the copy so `compile`
 passes (the file is always the lane's to touch); a `_draw` is an
 estimate (its item's `draw` signal to the next), and a node drawn in its notification (a `Label`)
-lands on the item drawn before it; `Performance.TIME_PROCESS` is not script time; the first use of
-each hero or monster sheet costs a few milliseconds once (`SpriteBounds.reach`), so do not mistake
-that slow frame for a frame-by-frame cost; and timings taken while another lane runs the suite are
+lands on the item drawn before it; `Performance.TIME_PROCESS` is not script time; each hero
+or monster sheet's reach is measured once, 30 poses a `sync` over the 12 frames after its first
+sprite is added (`SpriteBounds.measure_ahead`, the "reaches ahead" step), so do not mistake those
+frames for a frame-by-frame cost; and timings taken while another lane runs the suite are
 rough.
 
 ## Skills (`.claude/skills/`)

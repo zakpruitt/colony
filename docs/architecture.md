@@ -1276,12 +1276,18 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   brings its blow forward to that frame (`CharacterMoves.land`, by a tick at most:
   `brought_forward` says how far) so it falls on the simulation's tick, and
   stuns, deaths, the end of a fight, a wipe and a change of stage or area end moves at once. `room` keeps a
-  leap or dash in front of its target (the gap less both sprites' reach). A stall (`World.catching_up`)
+  leap or dash in front of its target (the gap less both sprites' reach). A sheet's reach is 360 poses
+  played on a copy (`SpriteBounds.ReachMeasure`), too long for the frame a fight begins in: the `World`
+  notes each new sprite's sheet and plays `World.REACH_STEPS` poses a `sync`
+  (`SpriteBounds.measure_ahead`), so the reach is known before a fight asks; one asked for sooner is
+  finished at once, to the same answer. A stall (`World.catching_up`)
   ends every move. An action heard only as it lands moves nothing, and a sprite held by a stun starts
   no move (it would play late).
 - **`CombatEffects`** (`game/effects/combat_effects.gd`) shows the blows: numbers, sparks, bursts,
   coins, motes, bolt trails, a guardian's burst. Where a number starts, so its path clears every
-  number showing, is `NumberPlace`'s; the beats of the loop (a level up, resting z's, the WIPED and
+  number showing, is `NumberPlace`'s (it works a path's boxes out once and slides them to each spot
+  it tries, and each number showing keeps the boxes it will pass through, `FxText.rects_ahead`, for
+  every number placed in the same frame); the beats of the loop (a level up, resting z's, the WIPED and
   stable banners, a revival's light, a guardian's coming and fall) are `LoopBeats`', which it makes
   and advances and which hears its own events.
 - **One pool, one gate, one guardian record** (spec 076). Every passing effect (texts, particles, coins,

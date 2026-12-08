@@ -64,6 +64,9 @@ const EFFECTS_Z: int = 110
 const DEEPGLOW_Z: int = 102
 ## How far above the feet the party's light sits, in pixels.
 const PARTY_LIGHT_HEIGHT: float = 14.0
+## The poses of [method SpriteBounds.reach] played each sync for the sheets not yet measured:
+## about a millisecond of them, so a sheet is known a fifth of a second after it is first seen.
+const REACH_STEPS: int = 30
 
 ## Set before entering the tree.
 var simulation: Simulation
@@ -158,6 +161,8 @@ var _shown: int = 0
 ## The ladders a hero may climb on the level shown, its side paths' among them; made once a level.
 var _ladders: Array[Rect2i] = []
 var _ladders_of: LabyrinthLevel
+## The sheets of the sprites made whose reach a fight will ask for, measured a little each sync.
+var _reach_due: Array[String] = []
 
 
 func _ready() -> void:
@@ -232,6 +237,10 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	sync(delta)
+
+
+func _exit_tree() -> void:
+	SpriteBounds.drop_unfinished()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -374,6 +383,7 @@ func sync(delta: float) -> void:
 				_sprites[id].advance(delta)
 	_show_heroes()
 	_remove_finished()
+	SpriteBounds.measure_ahead(_reach_due, REACH_STEPS)
 	_fly_bolts(game_delta)
 	_place_party_light()
 	var arrived: bool = _snap_heroes or (_snap_all and not _catching_up)
@@ -496,6 +506,9 @@ func _add_sprite(id: int, sprite: CharacterSprite, at: Vector2) -> void:
 	sprite.position = at
 	_sprites[id] = sprite
 	_goals[id] = at
+	var due: String = SpriteBounds.reach_due(sprite)
+	if not due.is_empty() and not _reach_due.has(due):
+		_reach_due.append(due)
 
 
 func _ensure_heroes() -> void:
