@@ -38,20 +38,20 @@ func test_unknown_hero_has_no_position() -> void:
 
 func test_out_of_range_chambers_are_never_populated() -> void:
 	var sim := Simulation.new(SEED)
-	assert_false(sim.expedition.is_populated(0, 1))
-	assert_false(sim.expedition.is_populated(1, -1))
-	assert_false(sim.expedition.is_populated(1, 99))
-	assert_eq(sim.expedition.monsters_in(1, 99).size(), 0)
+	assert_false(sim.expedition.chambers.is_populated(0, 1))
+	assert_false(sim.expedition.chambers.is_populated(1, -1))
+	assert_false(sim.expedition.chambers.is_populated(1, 99))
+	assert_eq(sim.expedition.chambers.monsters_in(1, 99).size(), 0)
 
 
 func test_asking_about_a_chamber_twice_gives_the_same_monsters() -> void:
 	var sim := Simulation.new(SEED)
 	var level: LabyrinthLevel = sim.labyrinth.level(2)
 	for room: LabyrinthChamber in level.chambers:
-		if not sim.expedition.is_populated(2, room.index):
+		if not sim.expedition.chambers.is_populated(2, room.index):
 			continue
-		var first: Array[Combatant] = sim.expedition.monsters_in(2, room.index)
-		var second: Array[Combatant] = sim.expedition.monsters_in(2, room.index)
+		var first: Array[Combatant] = sim.expedition.chambers.monsters_in(2, room.index)
+		var second: Array[Combatant] = sim.expedition.chambers.monsters_in(2, room.index)
 		assert_eq(first.size(), second.size())
 		for i: int in first.size():
 			assert_same(first[i], second[i])

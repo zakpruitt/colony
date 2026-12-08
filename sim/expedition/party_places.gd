@@ -93,7 +93,7 @@ static func walk_goal(run: Expedition, holding: bool) -> float:
 	else:
 		goal = line.start
 	var hold: bool = run.guardian_order == Expedition.GuardianOrder.HOLD
-	if hold and run._guardian_alive(run.depth):
+	if hold and run.chambers.guardian_alive(run.depth):
 		var guarded: Vector2 = line.stretch_of(ChamberRules.way_on_room(line))
 		goal = PartyOrders.short_of_stretch(guarded, run.x, goal)
 	return goal

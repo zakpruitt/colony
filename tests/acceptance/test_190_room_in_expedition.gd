@@ -96,9 +96,9 @@ func _thirty_minutes(watch: bool) -> Dictionary:
 func _read_around(sim: Simulation) -> void:
 	var e: Expedition = sim.expedition
 	for room: LabyrinthChamber in sim.labyrinth.level(e.depth).chambers:
-		e.is_populated(e.depth, room.index)
-		e.monsters_in(e.depth, room.index)
-		e.quest_in(e.depth, room.index)
+		e.chambers.is_populated(e.depth, room.index)
+		e.chambers.monsters_in(e.depth, room.index)
+		e.chambers.quest_in(e.depth, room.index)
 
 
 func test_r1_a_run_is_as_recorded() -> void:
@@ -121,3 +121,95 @@ func test_r1_watching_changes_nothing() -> void:
 	assert_eq(hashes, HASHES, "read every tick, the state hash every 600 ticks is the same")
 	assert_eq(told.size(), EVENT_COUNT, "as many events")
 	assert_eq("\n".join(told).md5_text(), EVENTS_MD5, "the same events in the same order")
+
+
+func test_r2_the_chambers_answer() -> void:
+	var sim: Simulation = winding_simulation(SEED)
+	sim.set_auto_push(false)
+	var e: Expedition = sim.expedition
+	var c: Chambers = e.chambers
+	var level: LabyrinthLevel = sim.labyrinth.level(1)
+	var before: int = sim.state_hash()
+	for spot: Vector2i in [Vector2i(0, 0), Vector2i(1, -1), Vector2i(1, level.chambers.size())]:
+		assert_false(c.is_populated(spot.x, spot.y), "%s is not on the map: nobody waits" % spot)
+		assert_eq(c.monsters_in(spot.x, spot.y).size(), 0, "%s: no monsters" % spot)
+		assert_eq(c.quest_in(spot.x, spot.y), &"", "%s: no quest" % spot)
+
+	var lair_stage: int = Expedition.GUARDIAN_EVERY
+	var guardian: StringName = c.guardian_of(lair_stage)
+	assert_eq(guardian, Content.area(e.area).guardian, "stage 5 is held by its area's guardian")
+	assert_eq(c.guardian_of(1), &"", "stage 1 by none")
+	var lair: int = ChamberRules.way_on_room(sim.labyrinth.level(lair_stage).course)
+	assert_true(c.is_populated(lair_stage, lair), "the guardian waits in the way on's room")
+	var guards: Array[Combatant] = c.monsters_in(lair_stage, lair)
+	assert_eq(guards.size(), 1, "alone")
+	assert_eq(guards[0].def_id if not guards.is_empty() else &"", guardian, "the guardian itself")
+
+	var waiting: int = -1
+	for room: LabyrinthChamber in level.chambers:
+		if waiting < 0 and c.is_populated(1, room.index):
+			waiting = room.index
+	assert_gt(waiting, -1, "a chamber of stage 1 has monsters waiting")
+	var monsters: Array[Combatant] = c.monsters_in(1, waiting)
+	assert_gt(monsters.size(), 0, "they are its monsters")
+	assert_eq(monsters[0].id, Expedition.monster_id(1, waiting, 0, 0), "of its first visit")
+	assert_same(c.monsters_in(1, waiting)[0], monsters[0], "rolled once: the same ones again")
+	assert_eq(c.quest_in(1, waiting), &"", "and no quest")
+
+	var quest: Vector2i = Vector2i(0, -1)
+	for stage: int in range(1, lair_stage):
+		for room: LabyrinthChamber in sim.labyrinth.level(stage).chambers:
+			if quest.y < 0 and c.quest_in(stage, room.index) != &"":
+				quest = Vector2i(stage, room.index)
+	assert_gt(quest.y, -1, "a chamber holds a quest")
+	assert_false(c.is_populated(quest.x, quest.y), "a chamber holding a quest holds no monsters")
+	assert_eq(c.monsters_in(quest.x, quest.y).size(), 0, "none to read")
+	assert_eq(sim.state_hash(), before, "reading the chambers changes nothing")
+
+	step_until(sim, func() -> bool: return e.battle != null, LIMIT_TICKS_5_MIN)
+	var fought: Vector2i = Vector2i(e.depth, e.chamber().index)
+	assert_false(c.is_populated(fought.x, fought.y), "nobody waits in a chamber being fought in")
+	assert_eq(c.monsters_in(fought.x, fought.y).size(), 0, "its monsters are the fight's")
+
+	step_until(sim, func() -> bool: return e.battle == null, LIMIT_TICKS_5_MIN)
+	var due: int = ChamberRules.refill_tick(e, fought.x, fought.y)
+	assert_gt(due, sim.tick, "the party won, and the chamber refills later")
+	step_until(sim, func() -> bool: return sim.tick >= due - 1, due)
+	assert_false(c.is_populated(fought.x, fought.y), "cleared: nobody waits until then")
+	assert_eq(c.quest_in(fought.x, fought.y), &"", "nor a quest")
+	sim.step()
+	var refilled: bool = c.is_populated(fought.x, fought.y)
+	assert_true(refilled or c.quest_in(fought.x, fought.y) != &"", "refilled on its tick")
+	if refilled:
+		var again: Array[Combatant] = c.monsters_in(fought.x, fought.y)
+		var second: int = Expedition.monster_id(fought.x, fought.y, 1, 0)
+		assert_eq(again[0].id if not again.is_empty() else -1, second, "its second visit's")
+
+
+func test_r3_the_work_answers() -> void:
+	var sim: Simulation = winding_simulation(SEED)
+	var e: Expedition = sim.expedition
+	var work: QuestWork = e.work
+	var started: Array[SimEvent] = []
+	var starts: Callable = func() -> bool:
+		started.append_array(_of_kind(sim.drain_events(), SimEvent.Kind.QUEST_STARTED))
+		if started.is_empty() and e.state == Expedition.State.TRAVELLING:
+			assert_eq([work.quest(), work.worker_id(), work.progress()], [&"", -1, 0.0])
+		return not started.is_empty()
+	assert_true(step_until(sim, starts, RUN_TICKS), "the party starts on a quest")
+	if started.is_empty():
+		return
+	var told: SimEvent = started[0]
+	assert_eq(work.quest(), Content.quest_ids()[told.target_id], "the quest it started")
+	assert_eq(work.worker_id(), told.source_id, "its lead worker")
+	assert_eq(work.progress(), 0.0, "none of it done")
+	var last: float = 0.0
+	while e.state == Expedition.State.WORKING:
+		assert_between(work.progress(), last, 1.0, "the share done only grows")
+		last = work.progress()
+		sim.step()
+	assert_almost_eq(last, 1.0 - 1.0 / told.amount, 0.0001, "up to its last tick")
+	assert_eq(_of_kind(sim.drain_events(), SimEvent.Kind.QUEST_DONE).size(), 1, "it is done")
+	assert_eq(work.quest(), &"", "after it, no quest")
+	assert_eq(work.worker_id(), -1, "no worker")
+	assert_eq(work.progress(), 0.0, "and no share")

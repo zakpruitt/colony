@@ -105,12 +105,13 @@ func test_r1_four_guardians_are_valid() -> void:
 	var seed_value: int = 1
 	while encounters < 300 and seed_value < 20:
 		var sim := Simulation.new(seed_value)
+		var c: Chambers = sim.expedition.chambers
 		for depth: int in range(1, 26):
 			var level: LabyrinthLevel = sim.labyrinth.level(depth)
 			for room: LabyrinthChamber in level.chambers:
 				if depth % 5 == 0 and room == level.shaft_chamber():
 					continue
-				var monsters: Array[Combatant] = sim.expedition.monsters_in(depth, room.index)
+				var monsters: Array[Combatant] = c.monsters_in(depth, room.index)
 				if monsters.is_empty():
 					continue
 				encounters += 1
@@ -133,19 +134,20 @@ func test_r2_guardian_holds_the_way_down() -> void:
 	for seed_value: int in SEEDS:
 		var sim := Simulation.new(seed_value)
 		var e: Expedition = sim.expedition
+		var c: Chambers = e.chambers
 		for depth: int in GUARDIAN_DEPTHS:
 			# Spec 049: every fifth stage of an area is held by that area's guardian.
 			var expected: StringName = Content.area(e.area).guardian
-			assert_eq(e.guardian_of(depth), expected, "depth %d's guardian" % depth)
+			assert_eq(c.guardian_of(depth), expected, "depth %d's guardian" % depth)
 			var shaft: LabyrinthChamber = sim.labyrinth.level(depth).shaft_chamber()
 			var where: String = "seed %d, depth %d" % [seed_value, depth]
-			assert_true(e.is_populated(depth, shaft.index), "shaft chamber held, " + where)
-			assert_eq(e.monsters_in(depth, shaft.index).size(), 1, "one monster, " + where)
-			assert_eq(_ids(e.monsters_in(depth, shaft.index)), [expected], "its guardian, " + where)
+			assert_true(c.is_populated(depth, shaft.index), "shaft chamber held, " + where)
+			assert_eq(c.monsters_in(depth, shaft.index).size(), 1, "one monster, " + where)
+			assert_eq(_ids(c.monsters_in(depth, shaft.index)), [expected], "its guardian, " + where)
 		for depth: int in [1, 4, 6, 9, 11]:
-			assert_eq(e.guardian_of(depth), &"", "no guardian at depth %d" % depth)
+			assert_eq(c.guardian_of(depth), &"", "no guardian at depth %d" % depth)
 		var plain: LabyrinthChamber = sim.labyrinth.level(6).shaft_chamber()
-		assert_false(e.is_populated(6, plain.index), "depth 6's shaft chamber stays empty")
+		assert_false(c.is_populated(6, plain.index), "depth 6's shaft chamber stays empty")
 
 	# The party at depth 5 with a deeper target fights the guardian before it can climb.
 	var walker := Simulation.new(SEEDS[0])
@@ -177,6 +179,7 @@ func test_r3_guardians_stay_beaten() -> void:
 	assert_eq(Expedition.GUARDIAN_RESPAWN_SECONDS, 1800.0)
 	var sim := Simulation.new(SEEDS[1])
 	var e: Expedition = sim.expedition
+	var c: Chambers = e.chambers
 	raise_party(sim, STRONG_LEVEL)
 	var shaft: LabyrinthChamber = before_guardian(sim, 5)
 	var events: Array[SimEvent] = _run_until_end(sim, ticks_in(120.0))
@@ -189,16 +192,16 @@ func test_r3_guardians_stay_beaten() -> void:
 		return
 	var cleared: int = sim.tick
 	var refill: int = cleared + ticks_in(Expedition.GUARDIAN_RESPAWN_SECONDS)
-	assert_false(e.is_populated(5, shaft.index), "empty once beaten")
+	assert_false(c.is_populated(5, shaft.index), "empty once beaten")
 	while sim.tick < refill - 1:
 		sim.step()
 		sim.drain_events()
-		if e.is_populated(5, shaft.index):
+		if c.is_populated(5, shaft.index):
 			fail_test("the guardian came back early, at tick %d" % sim.tick)
 			return
 	sim.step()
-	assert_true(e.is_populated(5, shaft.index), "back GUARDIAN_RESPAWN_SECONDS after the win")
-	assert_eq(_ids(e.monsters_in(5, shaft.index)), [&"slime_king"], "the guardian again")
+	assert_true(c.is_populated(5, shaft.index), "back GUARDIAN_RESPAWN_SECONDS after the win")
+	assert_eq(_ids(c.monsters_in(5, shaft.index)), [&"slime_king"], "the guardian again")
 
 
 # --- R4 ------------------------------------------------------------------------
@@ -286,7 +289,7 @@ func test_r6_the_loop_still_runs() -> void:
 					SimEvent.Kind.ENCOUNTER_STARTED:
 						var shaft: LabyrinthChamber = sim.labyrinth.level(e.depth).shaft_chamber()
 						guardian_battle = (
-							e.guardian_of(e.depth) != &"" and event.amount == shaft.index
+							e.chambers.guardian_of(e.depth) != &"" and event.amount == shaft.index
 						)
 						if guardian_battle and not stuck.is_empty() and fought_elsewhere:
 							stuck.clear()
@@ -400,8 +403,8 @@ func test_r8_guardian_stands_in_its_chamber() -> void:
 		var guardian: Combatant = null
 		if sim.expedition.battle != null:
 			guardian = sim.expedition.battle.monsters[0]
-		elif not sim.expedition.monsters_in(5, shaft.index).is_empty():
-			guardian = sim.expedition.monsters_in(5, shaft.index)[0]
+		elif not sim.expedition.chambers.monsters_in(5, shaft.index).is_empty():
+			guardian = sim.expedition.chambers.monsters_in(5, shaft.index)[0]
 		assert_not_null(guardian, "the guardian is there, seed %d" % seed_value)
 		if guardian == null:
 			continue

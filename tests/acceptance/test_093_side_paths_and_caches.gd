@@ -363,7 +363,7 @@ func test_r3_the_room_is_fought_for_before_its_side_path() -> void:
 			var path: SidePath = level.side_paths[index]
 			var room: int = _room_of(level, path)
 			var first: bool = level.course.chamber_at(path.at - 0.25) != room
-			if not first or not e.is_populated(1, room) or tried >= 3:
+			if not first or not e.chambers.is_populated(1, room) or tried >= 3:
 				continue
 			tried += 1
 			var what: String = "seed %d path %d" % [seed_value, index]
@@ -387,7 +387,7 @@ func test_r3_the_room_is_fought_for_before_its_side_path() -> void:
 					if event.kind in [SimEvent.Kind.GATE_STARTED, SimEvent.Kind.CACHE_OPENED]:
 						order.append(event.kind)
 					if event.kind == SimEvent.Kind.GATE_STARTED:
-						clear_at_gate = not e.is_populated(1, room)
+						clear_at_gate = not e.chambers.is_populated(1, room)
 				if order.has(SimEvent.Kind.CACHE_OPENED):
 					break
 			assert_eq(
@@ -433,8 +433,8 @@ func _one_trip(sim: Simulation, index: int, way: int, what: String) -> void:
 		_events_until(sim, func() -> bool: return e.state == Expedition.State.WORKING, 100)
 	)
 	assert_almost_eq(e.x, path.gate_at, 0.001, "%s: it stops at the gate" % what)
-	assert_eq(e.worker_id(), worker, "%s: the lowest hero with the skill works" % what)
-	assert_eq(e.working_quest(), &"", "%s: no quest is being worked" % what)
+	assert_eq(e.work.worker_id(), worker, "%s: the lowest hero with the skill works" % what)
+	assert_eq(e.work.quest(), &"", "%s: no quest is being worked" % what)
 	assert_null(e.chamber(), "%s: at the gate it is in no chamber" % what)
 	var started: Array[SimEvent] = _of_kind(events, SimEvent.Kind.GATE_STARTED)
 	var work_ticks: int = roundi(def.work_seconds * TICKS)
@@ -448,15 +448,15 @@ func _one_trip(sim: Simulation, index: int, way: int, what: String) -> void:
 	assert_eq(_of_kind(events, SimEvent.Kind.GATE_OPENED).size(), 0, "%s: not yet open" % what)
 
 	var worked: int = 0
-	var progress: float = e.work_progress()
+	var progress: float = e.work.progress()
 	events = []
 	while e.state == Expedition.State.WORKING and worked < 200:
 		sim.step()
 		events.append_array(sim.drain_events())
 		worked += 1
 		if e.state == Expedition.State.WORKING:
-			assert_gt(e.work_progress(), progress, "%s: the work goes on" % what)
-			progress = e.work_progress()
+			assert_gt(e.work.progress(), progress, "%s: the work goes on" % what)
+			progress = e.work.progress()
 			assert_almost_eq(e.x, path.gate_at, 0.001, "%s: it stands at the gate" % what)
 	assert_eq(worked, work_ticks, "%s: the work takes the gate's seconds" % what)
 	var opened: Array[SimEvent] = _of_kind(events, SimEvent.Kind.GATE_OPENED)
@@ -467,7 +467,7 @@ func _one_trip(sim: Simulation, index: int, way: int, what: String) -> void:
 			[worker, gate, index],
 			"%s: GATE_OPENED names the worker, the gate and the side path" % what
 		)
-	assert_eq(e.worker_id(), -1, "%s: nobody works any more" % what)
+	assert_eq(e.work.worker_id(), -1, "%s: nobody works any more" % what)
 
 	var paid_at: float = -1.0
 	var furthest: float = 0.0
@@ -830,19 +830,20 @@ func test_r8_a_side_path_is_quiet() -> void:
 	for seed_value: int in range(1, 21):
 		var each: Simulation = winding_simulation(seed_value)
 		var all: Expedition = each.expedition
+		var c: Chambers = all.chambers
 		for depth: int in range(1, 11):
 			var level: LabyrinthLevel = each.labyrinth.level(depth)
 			var where: String = "seed %d stage %d" % [seed_value, depth]
 			levels += 1
 			var rooms: int = level.chambers.size()
 			for index: int in [-1, rooms, rooms + 1, rooms + 2]:
-				if all.is_populated(depth, index) or not all.monsters_in(depth, index).is_empty():
+				if c.is_populated(depth, index) or not c.monsters_in(depth, index).is_empty():
 					_wrong.append("%s: monsters in chamber %d" % [where, index])
-				if all.quest_in(depth, index) != &"":
+				if c.quest_in(depth, index) != &"":
 					_wrong.append("%s: a quest in chamber %d" % [where, index])
 			for index: int in rooms:
 				var room: LabyrinthChamber = level.chambers[index]
-				for monster: Combatant in all.monsters_in(depth, index):
+				for monster: Combatant in c.monsters_in(depth, index):
 					var feet := Vector2i(floori(monster.x), room.floor_row())
 					if not room.rect.has_point(feet):
 						_wrong.append("%s: a monster at %s, out of room %d" % [where, feet, index])

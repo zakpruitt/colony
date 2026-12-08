@@ -17,7 +17,7 @@ extends Node
 ## colours) stands on the wanderer as the prayer's blow falls; small heal sparkles rise over it
 ## while it is tended.
 ##
-## The beats follow [method Expedition.work_progress], not the clock, so at any speed they come in
+## The beats follow [method QuestWork.progress], not the clock, so at any speed they come in
 ## order; at [constant QUIET_SPEED] or above only the plea, done and thanks are said. A line is
 ## picked at random among those that fit, a line for the speaker's class before one for anyone,
 ## by a [RandomNumberGenerator] seeded from the chamber and the tick: the same moment always says
@@ -168,9 +168,9 @@ func catch_up() -> void:
 	_thanks_in = -1.0
 	_light_in = -1.0
 	# The stage is brought up to date after this, so the simulation says whether a quest is worked.
-	if _simulation.expedition.working_quest() != &"":
+	if _simulation.expedition.work.quest() != &"":
 		_follow_work()
-		_pass_to(_simulation.expedition.work_progress())
+		_pass_to(_simulation.expedition.work.progress())
 
 
 func _on_sim_event(event: SimEvent) -> void:
@@ -207,12 +207,12 @@ func _begin(key: Vector2i, quest: StringName) -> void:
 ## story starts here, what the work is past untold.
 func _follow_work() -> void:
 	var key: Vector2i = _props.party_chamber()
-	var quest: StringName = _simulation.expedition.working_quest()
+	var quest: StringName = _simulation.expedition.work.quest()
 	if key == _key and _def != null and _def.id == quest:
 		return
 	_begin(key, quest)
-	_mend_by(_simulation.expedition.worker_id())
-	_pass_to(_simulation.expedition.work_progress())
+	_mend_by(_simulation.expedition.work.worker_id())
+	_pass_to(_simulation.expedition.work.progress())
 
 
 ## Marks every beat at or before [param progress] as told.
@@ -232,7 +232,7 @@ func _tell_work(delta: float) -> void:
 	if workers.is_empty():
 		return
 	var lead: int = workers[0]
-	var progress: float = _simulation.expedition.work_progress()
+	var progress: float = _simulation.expedition.work.progress()
 	var quiet: bool = _world.speed >= QUIET_SPEED
 	if not _arrived and _posing.has(lead):
 		_arrived = true

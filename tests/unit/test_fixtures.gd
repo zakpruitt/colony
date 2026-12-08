@@ -44,7 +44,7 @@ func test_the_ride_to_a_guardian_arrives() -> void:
 	assert_true(
 		step_until(_sim, func() -> bool: return e.battle != null, 200), "a fight starts at once"
 	)
-	assert_eq(e.battle.monsters[0].def_id, e.guardian_of(depth), "the guardian's fight")
+	assert_eq(e.battle.monsters[0].def_id, e.chambers.guardian_of(depth), "the guardian's fight")
 
 
 ## R2, R3: one frame steps the simulation a tick, the world syncs to it and hears its events, and

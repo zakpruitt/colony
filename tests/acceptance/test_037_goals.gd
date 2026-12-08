@@ -363,7 +363,7 @@ func test_r3_finished_goal() -> void:
 	before_guardian(_sim, 5, 0.0, true)
 	var shaft: LabyrinthChamber = _sim.labyrinth.level(5).shaft_chamber()
 	var slain: Callable = func() -> bool:
-		return e.battle == null and not e.is_populated(5, shaft.index)
+		return e.battle == null and not e.chambers.is_populated(5, shaft.index)
 	assert_true(_step_until(slain), "the guardian is slain")
 	assert_eq(goals.lines()[0], beat, "the finished goal stays a moment")
 	assert_true(goals.is_finished(0), "with its tick")

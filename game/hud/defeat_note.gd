@@ -9,7 +9,7 @@ extends Node
 ## arrive, which may be after the revival: they are the expedition's at the end of the last frame
 ## ([method advance]) moved on by each [code]DEPTH_CHANGED[/code] and
 ## [code]STABLE_DEPTH_REACHED[/code] since. A lost fight's
-## [code]ENCOUNTER_ENDED[/code] names the chamber, whose survivors ([method Expedition.monsters_in],
+## [code]ENCOUNTER_ENDED[/code] names the chamber, whose survivors ([method Chambers.monsters_in],
 ## a read that changes nothing, of the chamber's own record, which keeps them until the party wins
 ## there) are the monsters alive when the last hero fell; [code]PARTY_WIPED[/code] then works out
 ## the first line ([method wipe_line]; [method journal_line] is the journal's). Only a recent wipe
@@ -347,7 +347,7 @@ func _lost(chamber_index: int) -> void:
 	_lost_at = Vector2i(_depth_now, chamber_index)
 	_lost_names = []
 	_lost_guardian = &""
-	for monster: Combatant in _simulation.expedition.monsters_in(_lost_at.x, _lost_at.y):
+	for monster: Combatant in _simulation.expedition.chambers.monsters_in(_lost_at.x, _lost_at.y):
 		var def: MonsterDef = Content.monster(monster.def_id)
 		if def == null:
 			continue

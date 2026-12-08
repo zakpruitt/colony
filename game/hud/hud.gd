@@ -343,7 +343,9 @@ func status_text() -> String:
 			line = "Hunting on stage %d" % e.depth
 			if e.is_holding():
 				var held: int = e.depth if e.target_depth > e.depth else e.depth - 1
-				line = "Holding at the %s" % Content.monster(e.guardian_of(held)).display_name
+				line = (
+					"Holding at the %s" % Content.monster(e.chambers.guardian_of(held)).display_name
+				)
 			elif e.target_depth > e.depth:
 				line = "Heading on to stage %d" % e.target_depth
 			elif e.target_depth < e.depth:
@@ -360,7 +362,7 @@ func status_text() -> String:
 		Expedition.State.REVIVING:
 			line = "Chased home! Regrouping"
 		Expedition.State.WORKING:
-			var quest: QuestDef = Content.quest(e.working_quest())
+			var quest: QuestDef = Content.quest(e.work.quest())
 			if quest != null:
 				line = "Working: %s" % quest.display_name
 			elif e.side_path >= 0:

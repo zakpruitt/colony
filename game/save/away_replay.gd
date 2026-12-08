@@ -111,7 +111,9 @@ func _update_report() -> void:
 	for hero: Hero in simulation.party.heroes:
 		report.levels_gained[hero.id] = hero.level - _levels_before.get(hero.id, hero.level)
 	if _deepest_guardian_depth >= 0:
-		report.deepest_guardian = simulation.expedition.guardian_of(_deepest_guardian_depth)
+		report.deepest_guardian = simulation.expedition.chambers.guardian_of(
+			_deepest_guardian_depth
+		)
 	report.most_needed_microskill = _most_needed()
 	var gates: Array[StringName] = Content.gate_ids()
 	var sealed: int = _most_of(_sealed_by_gate)

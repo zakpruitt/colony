@@ -28,6 +28,7 @@ static func from_save(
 	run: Expedition, tick: int, stable: int, deepest: int, target: int, push: bool
 ) -> void:
 	run._tick = tick
+	run.chambers.tick = tick
 	run.last_stable_depth = stable
 	run.deepest_depth = maxi(deepest, stable)
 	run.auto_push = push

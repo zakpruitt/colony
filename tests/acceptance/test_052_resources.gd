@@ -81,7 +81,7 @@ func test_r2_the_party_gathers_it_by_fighting_there() -> void:
 	# guardian drops, most large monsters do and only some small ones.
 	var rolls := Simulation.new(SEED)
 	var by_size: Dictionary = {
-		MonsterDef.Size.BOSS: Content.monster(rolls.expedition.guardian_of(5)),
+		MonsterDef.Size.BOSS: Content.monster(rolls.expedition.chambers.guardian_of(5)),
 		MonsterDef.Size.LARGE: Content.monster(&"mud_golem"),
 		MonsterDef.Size.SMALL: Content.monster(&"slime"),
 	}

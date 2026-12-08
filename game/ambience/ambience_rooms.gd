@@ -285,7 +285,7 @@ func _await(run: Expedition, room: int) -> bool:
 		_awaits[room] = due
 		return false
 	questions += 1
-	return run.is_populated(_stage, room)
+	return run.chambers.is_populated(_stage, room)
 
 
 ## Adds to [param refilled] each awaited room whose tick has passed by [param tick] and that holds
@@ -296,7 +296,7 @@ func _due(run: Expedition, tick: int, refilled: Array[int]) -> void:
 		if room == _room or tick < _awaits[room]:
 			continue
 		questions += 1
-		if run.is_populated(_stage, room):
+		if run.chambers.is_populated(_stage, room):
 			refilled.append(room)
 			continue
 		_awaits.erase(room)

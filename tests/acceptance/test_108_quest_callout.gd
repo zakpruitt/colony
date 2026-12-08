@@ -37,7 +37,7 @@ func _party_at(quest: StringName, clerics: bool = false, level: int = LEVEL) -> 
 		var e: Expedition = sim.expedition
 		for depth: int in range(1, 4):
 			for room: LabyrinthChamber in sim.labyrinth.level(depth).chambers:
-				if e.quest_in(depth, room.index) != quest:
+				if e.chambers.quest_in(depth, room.index) != quest:
 					continue
 				sim.set_auto_push(false)
 				e.depth = depth

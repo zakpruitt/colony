@@ -37,7 +37,7 @@ func _party_before_wanderer(cleric_levels: Array[int]) -> Simulation:
 		var sim := Simulation.new(seed_value)
 		var e: Expedition = sim.expedition
 		for room: LabyrinthChamber in sim.labyrinth.level(1).chambers:
-			if e.quest_in(1, room.index) != QUEST:
+			if e.chambers.quest_in(1, room.index) != QUEST:
 				continue
 			sim.set_auto_push(false)
 			e.target_depth = 1
@@ -147,7 +147,7 @@ func test_r2_every_able_hero_works() -> void:
 	var events: Array[SimEvent] = sim.drain_events()
 	assert_eq(e.state, Expedition.State.WORKING, "the party stops to work")
 	assert_eq(QuestWork.workers(e), [4, 5] as Array[int], "both clerics work")
-	assert_eq(e.worker_id(), 4, "the lower id leads")
+	assert_eq(e.work.worker_id(), 4, "the lower id leads")
 	var gold_before: int = sim.party.gold
 	var ticks: Array[int] = [0]
 	events.append_array(_do_quest_from_working(sim, ticks))

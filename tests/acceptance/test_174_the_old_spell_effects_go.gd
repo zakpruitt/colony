@@ -167,7 +167,7 @@ func _before_a_wanderer() -> Simulation:
 		var e: Expedition = sim.expedition
 		for depth: int in range(1, 4):
 			for room: LabyrinthChamber in sim.labyrinth.level(depth).chambers:
-				if e.quest_in(depth, room.index) != WANDERER:
+				if e.chambers.quest_in(depth, room.index) != WANDERER:
 					continue
 				sim.set_auto_push(false)
 				e.depth = depth

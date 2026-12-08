@@ -158,7 +158,7 @@ func has_draught(stage: int, index: int) -> bool:
 ## none.
 func worked_spot() -> Vector2:
 	var run: Expedition = _simulation.expedition
-	if run.side_path < 0 or run.worker_id() < 0:
+	if run.side_path < 0 or run.work.worker_id() < 0:
 		return Vector2.INF
 	return gate_spot(run.depth, run.side_path)
 

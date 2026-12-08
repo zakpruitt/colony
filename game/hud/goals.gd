@@ -359,7 +359,7 @@ func _guardian_goal() -> Goal:
 	var depth: int = _next_guardian_depth()
 	if depth <= 0 or depth - e.deepest_depth > GUARDIAN_WITHIN:
 		return null
-	var def: MonsterDef = Content.monster(e.guardian_of(depth))
+	var def: MonsterDef = Content.monster(e.chambers.guardian_of(depth))
 	var who: String = def.display_name if def != null else "guardian"
 	var lowest: int = _lowest_level()
 	var wanted: int = guardian_level(e.level_at(depth))
@@ -389,7 +389,7 @@ func _next_guardian_depth() -> int:
 	for depth: int in range(
 		first, e.deepest_depth + GUARDIAN_WITHIN + 1, Expedition.GUARDIAN_EVERY
 	):
-		if e.guardian_of(depth) != &"" and not _guardian_beaten(depth):
+		if e.chambers.guardian_of(depth) != &"" and not _guardian_beaten(depth):
 			return depth
 	return 0
 
@@ -409,7 +409,7 @@ func _guardian_beaten(depth: int) -> bool:
 	var shaft: LabyrinthChamber = level.chambers[room]
 	if e.battle != null and e.depth == depth and e.chamber() == shaft:
 		return false
-	return not e.is_populated(depth, shaft.index)
+	return not e.chambers.is_populated(depth, shaft.index)
 
 
 ## Reaching the depth below the deepest yet. At the deepest depth its bar counts down to

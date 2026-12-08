@@ -213,7 +213,7 @@ func test_r2_the_opener_works_at_the_gate() -> void:
 			var run: Expedition = _sim.expedition
 			var main: StageCourse = _sim.labyrinth.level(2).course
 			assert_true(_play_until(SimEvent.Kind.GATE_STARTED, 300), "%s: work starts" % what)
-			var worker_id: int = run.worker_id()
+			var worker_id: int = run.work.worker_id()
 			assert_eq(worker_id, _lowest_with(_sim, GATES[path.gate]), "%s: the opener" % what)
 			for i: int in 45:
 				_play_frame()
@@ -238,8 +238,8 @@ func test_r2_the_opener_works_at_the_gate() -> void:
 			)
 			assert_almost_eq(worker.position.y, gate.y, 0.6, "%s: on the gate's floor" % what)
 			var props: QuestProps = _world.quest_props
-			assert_gt(run.work_progress(), 0.0, "%s: the work is under way" % what)
-			assert_eq(props.bar_fraction(), run.work_progress(), "%s: the bar is the work" % what)
+			assert_gt(run.work.progress(), 0.0, "%s: the work is under way" % what)
+			assert_eq(props.bar_fraction(), run.work.progress(), "%s: the bar is the work" % what)
 			var skill: MicroskillDef = Content.microskill(GATES[path.gate])
 			assert_eq(props.worker_label(), skill.display_name, "%s: the microskill's name" % what)
 			var shown: Sprite2D = _world.side_props.gate(2, found.y)

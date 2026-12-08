@@ -136,9 +136,8 @@ func test_r2_it_counts_the_rest() -> void:
 	assert_gt(guardians, 0, "the hour beats a guardian")
 	assert_gt(learned.size(), 0, "and teaches a microskill")
 	assert_eq(_report.guardians_slain, guardians, "guardians slain")
-	assert_eq(
-		_report.deepest_guardian, _stepped.expedition.guardian_of(deepest), "deepest guardian"
-	)
+	var c: Chambers = _stepped.expedition.chambers
+	assert_eq(_report.deepest_guardian, c.guardian_of(deepest), "deepest guardian")
 	assert_ne(_report.deepest_guardian, &"", "named")
 	assert_eq(_report.quests_done, _count(SimEvent.Kind.QUEST_DONE), "quests done")
 	assert_eq(_report.quests_missed, _count(SimEvent.Kind.QUEST_MISSED), "quests missed")

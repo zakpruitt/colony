@@ -68,7 +68,7 @@ func _way() -> int:
 func _waiting() -> Array[int]:
 	var found: Array[int] = []
 	for hero: Hero in _sim.party.heroes:
-		if hero.id != _sim.expedition.worker_id() and hero.is_alive():
+		if hero.id != _sim.expedition.work.worker_id() and hero.is_alive():
 			found.append(hero.id)
 	return found
 
@@ -120,7 +120,7 @@ func test_r1_nobody_stands_on_a_gate_being_worked() -> void:
 			_working_at(kind, walked)
 			var run: Expedition = _sim.expedition
 			var gate: Vector2 = _world.side_props.worked_spot()
-			var opener: CharacterSprite = _world.character(run.worker_id())
+			var opener: CharacterSprite = _world.character(run.work.worker_id())
 			var how: String = "%s walked %d" % [kind, walked]
 			assert_almost_eq(opener.position.x, _expected_x(kind, 0), NEAR, "%s: opener" % how)
 			var line: Array[int] = _waiting()
@@ -210,7 +210,7 @@ func test_r3_it_ends_with_the_work() -> void:
 	var run: Expedition = _sim.expedition
 	var level: LabyrinthLevel = _sim.labyrinth.level(run.depth)
 	var room: LabyrinthChamber = level.chambers[_room_of(level, _path)]
-	var fill: ChamberState = run._fill(run.depth, room.index)
+	var fill: ChamberState = run.chambers.fill(run.depth, room.index)
 	fill.monsters = [Combatant.from_monster(Content.monster(&"slime"), run.depth, 900)]
 	run._start_battle(room)
 	assert_eq(run.state, Expedition.State.FIGHTING, "a fight starts")

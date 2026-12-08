@@ -147,7 +147,7 @@ func test_r2_monsters_stand_on_their_rooms_floor() -> void:
 			var level: LabyrinthLevel = _sim.labyrinth.level(stage)
 			var populated: int = 0
 			for room: LabyrinthChamber in level.chambers:
-				for monster: Combatant in _sim.expedition.monsters_in(stage, room.index):
+				for monster: Combatant in _sim.expedition.chambers.monsters_in(stage, room.index):
 					var what: String = "seed %d stage %d room %d" % [seed_value, stage, room.index]
 					populated += 1
 					var sprite: CharacterSprite = _world.character(monster.id)
@@ -167,12 +167,11 @@ func test_r2_monsters_stand_on_their_rooms_floor() -> void:
 	# A fight in a room not on the first room's floor, lost, and the monsters walking back.
 	var sim: Simulation = winding_simulation(1)
 	var stage_1: LabyrinthLevel = sim.labyrinth.level(1)
+	var c: Chambers = sim.expedition.chambers
 	var lower: LabyrinthChamber = _room(
 		stage_1,
 		func(room: LabyrinthChamber) -> bool:
-			return (
-				room.floor_row() != stage_1.floor_y and sim.expedition.is_populated(1, room.index)
-			)
+			return room.floor_row() != stage_1.floor_y and c.is_populated(1, room.index)
 	)
 	assert_not_null(lower, "stage 1 has monsters off its first room's floor")
 	if lower == null:
@@ -206,7 +205,7 @@ func test_r2_monsters_stand_on_their_rooms_floor() -> void:
 	var back: int = 0
 	for i: int in 120:
 		var before: Dictionary[int, float] = {}
-		for monster: Combatant in sim.expedition.monsters_in(1, lower.index):
+		for monster: Combatant in c.monsters_in(1, lower.index):
 			if _world.character(monster.id) != null:
 				before[monster.id] = _world.character(monster.id).position.x
 		_play_frame()
@@ -340,7 +339,7 @@ func test_r4_the_worker_and_the_guardians_side_follow_the_world() -> void:
 		var room: LabyrinthChamber = _room(
 			level,
 			func(tried: LabyrinthChamber) -> bool:
-				var quest: StringName = sim.expedition.quest_in(1, tried.index)
+				var quest: StringName = sim.expedition.chambers.quest_in(1, tried.index)
 				return quest != &"" and _heading_in(level, tried) < 0
 		)
 		if room == null:
@@ -356,7 +355,7 @@ func test_r4_the_worker_and_the_guardians_side_follow_the_world() -> void:
 			_play_frame()
 			if e.state != Expedition.State.WORKING:
 				break
-			var worker: CharacterSprite = _world.character(e.worker_id())
+			var worker: CharacterSprite = _world.character(e.work.worker_id())
 			if absf(absf(worker.position.x - prop.x) - QuestProps.WORK_GAP) <= 0.5:
 				sides[signi(roundi(worker.position.x - prop.x))] = true
 		assert_true(sides.has(1), "seed %d: the worker stands right of the prop" % seed_value)
@@ -415,7 +414,7 @@ func test_r5_props_and_the_fallen_are_in_their_room() -> void:
 			func(tried: LabyrinthChamber) -> bool:
 				var before: Vector2 = line.point_at(line.stretch_of(tried.index).x - 4.0)
 				return (
-					sim.expedition.quest_in(3, tried.index) != &""
+					sim.expedition.chambers.quest_in(3, tried.index) != &""
 					and tried.floor_row() != level.floor_y
 					and before.y == tried.floor_row()
 				)
@@ -446,7 +445,7 @@ func test_r5_props_and_the_fallen_are_in_their_room() -> void:
 		assert_almost_eq(bar_middle, prop_x, 1.0, "%s: the bar over the prop" % what)
 
 		# Wiped there: every hero lies where the simulation says it fell, on that floor.
-		var worker: int = sim.expedition.worker_id()
+		var worker: int = sim.expedition.work.worker_id()
 		_wipe(sim)
 		assert_true(_play_until(SimEvent.Kind.PARTY_WIPED, 5), "%s: the party falls" % what)
 		var e: Expedition = sim.expedition
@@ -705,6 +704,7 @@ func test_r8_the_camera_follows_down_a_ladder() -> void:
 	var found: bool = false
 	for seed_value: int in range(1, SEEDS + 1):
 		var low_sim: Simulation = winding_simulation(seed_value)
+		var c: Chambers = low_sim.expedition.chambers
 		var stage_1: LabyrinthLevel = low_sim.labyrinth.level(1)
 		var lowest: int = stage_1.floor_y
 		var highest: int = stage_1.floor_y
@@ -716,9 +716,7 @@ func test_r8_the_camera_follows_down_a_ladder() -> void:
 		var room: LabyrinthChamber = _room(
 			stage_1,
 			func(tried: LabyrinthChamber) -> bool:
-				return (
-					tried.floor_row() == lowest and low_sim.expedition.is_populated(1, tried.index)
-				)
+				return tried.floor_row() == lowest and c.is_populated(1, tried.index)
 		)
 		if room == null:
 			continue

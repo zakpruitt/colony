@@ -240,7 +240,7 @@ func _fight(ids: Array[StringName], gap: float) -> Battle:
 	var foes: Array[Combatant] = []
 	for i: int in ids.size():
 		foes.append(Combatant.from_monster(Content.monster(ids[i]), level, FOE_ID + i))
-	var fill: ChamberState = run._chambers[run._battle_key]
+	var fill: ChamberState = run.chambers._records[run._battle_key]
 	fill.monsters.assign(foes)
 	var heroes: Array[Combatant] = []
 	for hero: Hero in sim.party.heroes:

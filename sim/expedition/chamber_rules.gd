@@ -51,7 +51,7 @@ static func visit_now(fill: ChamberState, tick: int) -> int:
 ## The tick the chamber at [param chamber_index] of [param level_depth] refills on, or -1 if it is
 ## not cleared (never entered, holding monsters, or with its quest waiting). Reads; changes nothing.
 static func refill_tick(run: Expedition, level_depth: int, chamber_index: int) -> int:
-	var fill: ChamberState = run._chambers.get(Vector2i(level_depth, chamber_index), null)
+	var fill: ChamberState = run.chambers._records.get(Vector2i(level_depth, chamber_index), null)
 	if fill == null or fill.cleared_tick < 0:
 		return -1
 	var due: int = fill.refill_tick()

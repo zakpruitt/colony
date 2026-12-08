@@ -23,7 +23,7 @@ func _approach_first_fight(sim: Simulation) -> void:
 	var e: Expedition = sim.expedition
 	sim.set_auto_push(false)
 	for room: LabyrinthChamber in sim.labyrinth.level(1).chambers:
-		if e.is_populated(1, room.index):
+		if e.chambers.is_populated(1, room.index):
 			e.x = room.rect.position.x - 0.1
 			e.facing = 1
 			return

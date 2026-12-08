@@ -385,17 +385,18 @@ func test_r5_arrival_is_the_entry_facing_the_exit() -> void:
 
 	var plain: Expedition = _bent(0).expedition
 	var ends: Expedition = _bent(1).expedition
+	var c: Chambers = plain.chambers
 	for stage: int in [1, 2, 3, 4, 6, 7]:
 		for room: int in 2:
-			var empty: bool = not ends.is_populated(stage, room)
-			empty = empty and ends.quest_in(stage, room) == &""
+			var empty: bool = not ends.chambers.is_populated(stage, room)
+			empty = empty and ends.chambers.quest_in(stage, room) == &""
 			assert_true(empty, "stage %d: the entry's and the exit's rooms are empty" % stage)
-		assert_false(plain.is_populated(stage, 0), "with both in the first room, it is empty")
-		assert_eq(plain.quest_in(stage, 0), &"", "of quests too")
-		var held: bool = plain.is_populated(stage, 1) or plain.quest_in(stage, 1) != &""
+		assert_false(c.is_populated(stage, 0), "with both in the first room, it is empty")
+		assert_eq(c.quest_in(stage, 0), &"", "of quests too")
+		var held: bool = c.is_populated(stage, 1) or c.quest_in(stage, 1) != &""
 		assert_true(held, "stage %d: the room that is neither holds something" % stage)
-	assert_true(ends.is_populated(GUARDIAN_STAGE, 1), "a guardian holds the exit's room")
-	assert_false(ends.is_populated(GUARDIAN_STAGE, 0), "and not the entry's")
+	assert_true(ends.chambers.is_populated(GUARDIAN_STAGE, 1), "a guardian holds the exit's room")
+	assert_false(ends.chambers.is_populated(GUARDIAN_STAGE, 0), "and not the entry's")
 
 
 ## R5: under Hold the party turns one tile of course short of the guardian's room, from
@@ -406,6 +407,7 @@ func test_r5_hold_turns_short_of_the_guardian_from_either_side() -> void:
 		var label: String = "the guardian in room %d: " % rooms.x
 		var sim: Simulation = _bent(rooms.x, rooms.y)
 		var e: Expedition = sim.expedition
+		var c: Chambers = e.chambers
 		var course: StageCourse = _course(sim)
 		var stretch: Vector2 = course.stretch_of(rooms.x)
 		var short: float = stretch.x - 1.0 if rooms.z > 0 else stretch.y + 1.0
@@ -424,4 +426,4 @@ func test_r5_hold_turns_short_of_the_guardian_from_either_side() -> void:
 		assert_almost_eq(turned_at, short, 0.001, label + "and turns there")
 		assert_true(e.is_holding(), label + "holding")
 		assert_eq(e.depth, GUARDIAN_STAGE, label + "on its stage")
-		assert_true(e.is_populated(GUARDIAN_STAGE, rooms.x), label + "the guardian still waits")
+		assert_true(c.is_populated(GUARDIAN_STAGE, rooms.x), label + "the guardian still waits")

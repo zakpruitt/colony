@@ -1,13 +1,13 @@
 class_name QuestProps
 extends Node2D
 ## The quests waiting in the labyrinth, and the work on one. Each chamber of a
-## built level that holds a quest ([method Expedition.quest_in]) shows its prop on the
+## built level that holds a quest ([method Chambers.quest_in]) shows its prop on the
 ## floor toward the far side of the room ([method spot_in]), in the look and facing that chamber
 ## gives it and in its area's light ([QuestLooks]), with its dressing lying round it, as far away
 ## as monsters are shown. While the party works a quest, each worker works at the prop in its
 ## quest's pose once it stands at its spot ([QuestStage], [QuestStory]; emitting
 ## [signal worked] once a cycle), its story is told ([member story]), and a small bar over the
-## prop fills with [method Expedition.work_progress]; who works is told by the lead's first line,
+## prop fills with [method QuestWork.progress]; who works is told by the lead's first line,
 ## not over the bar. A rune stone lights a rune for each quarter of the work.
 ##
 ## A done quest's prop shows its done part (an open chest, a lit stone) until its room holds
@@ -338,11 +338,11 @@ func scan(built: Array[int]) -> void:
 	for depth: int in built:
 		var level: LabyrinthLevel = _simulation.labyrinth.level(depth)
 		for chamber_index: int in level.chambers.size():
-			var quest: StringName = expedition.quest_in(depth, chamber_index)
+			var quest: StringName = expedition.chambers.quest_in(depth, chamber_index)
 			if quest != &"":
 				wanted[Vector2i(depth, chamber_index)] = quest
 	for key: Vector2i in _done.keys():
-		if wanted.has(key) or expedition.is_populated(key.x, key.y):
+		if wanted.has(key) or expedition.chambers.is_populated(key.x, key.y):
 			_free(_done[key])
 			_done.erase(key)
 			_forget_if_gone(key)
@@ -365,7 +365,7 @@ func scan(built: Array[int]) -> void:
 func goal_for(id: int, goal: Vector2) -> Vector2:
 	if not _work_out_waits():
 		return goal
-	if id == _simulation.expedition.worker_id():
+	if id == _simulation.expedition.work.worker_id():
 		return Vector2(_opener_at, _gate_y)
 	if _waits.has(id):
 		return Vector2(_waits[id], _gate_y)
@@ -394,7 +394,7 @@ func _work_out_waits() -> bool:
 	_waits.clear()
 	var rank: int = 0
 	for hero: Hero in _simulation.party.heroes:
-		if hero.id == run.worker_id() or not hero.is_alive():
+		if hero.id == run.work.worker_id() or not hero.is_alive():
 			continue
 		rank += 1
 		var x: float = _opener_at - _waits_way * WAIT_GAP * rank
@@ -460,7 +460,7 @@ func _animate_work(delta: float) -> void:
 	for rank: int in workers.size():
 		if story.pose(workers[rank], rank, _work_clock, move):
 			worked.emit(workers[rank])
-	var progress: float = _simulation.expedition.work_progress()
+	var progress: float = _simulation.expedition.work.progress()
 	_light_runes(working, progress)
 	var at: Vector2 = working.sprite.position
 	_bar_at = Vector2(at.x - floorf(BAR_SIZE.x / 2.0), at.y - BAR_RAISE)
@@ -471,7 +471,7 @@ func _animate_work(delta: float) -> void:
 ## The opener swings at the gate once beside it, and the bar and the name show between them.
 func _open_gate(delta: float, gate: Vector2) -> void:
 	_face_the_gate()
-	var opener_id: int = _simulation.expedition.worker_id()
+	var opener_id: int = _simulation.expedition.work.worker_id()
 	var opener: CharacterSprite = _world.character(opener_id) if opener_id >= 0 else null
 	if opener == null or opener.is_dead():
 		_swing_in = 0.0
@@ -490,7 +490,7 @@ func _open_gate(delta: float, gate: Vector2) -> void:
 	var middle: float = floorf((gate.x + place.x) / 2.0)
 	_bar_at = Vector2(middle - floorf(BAR_SIZE.x / 2.0), gate.y - raise)
 	_name_at = Vector2(middle, _bar_at.y - NAME_GAP)
-	_set_overlay(_simulation.expedition.work_progress(), _world.side_props.worked_name())
+	_set_overlay(_simulation.expedition.work.progress(), _world.side_props.worked_name())
 
 
 ## Turns each hero waiting behind the opener toward the gate once it stands at its place. Called
@@ -605,7 +605,10 @@ func _done_key(quest: StringName) -> Vector2i:
 	var expedition: Expedition = _simulation.expedition
 	for table: Dictionary[Vector2i, Shown] in [_props, _dropped]:
 		for key: Vector2i in table:
-			if table[key].looks.quest == quest and expedition.quest_in(key.x, key.y) == &"":
+			if (
+				table[key].looks.quest == quest
+				and expedition.chambers.quest_in(key.x, key.y) == &""
+			):
 				return key
 	return Vector2i(0, -1)
 

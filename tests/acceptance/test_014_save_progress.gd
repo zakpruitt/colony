@@ -224,6 +224,7 @@ func test_r2_progress_comes_back() -> void:
 	for hero: Hero in loaded.party.heroes:
 		assert_eq(hero.health, hero.max_health(), "hero %d alive and full" % hero.id)
 	var trip: Expedition = loaded.expedition
+	var c: Chambers = trip.chambers
 	var stable: int = played.expedition.last_stable_depth
 	assert_eq(trip.depth, stable, "at the last stable depth")
 	assert_eq(trip.state, Expedition.State.TRAVELLING)
@@ -242,8 +243,8 @@ func test_r2_progress_comes_back() -> void:
 	for room: LabyrinthChamber in level.chambers:
 		if room.index == landing.index or room.index == level.shaft_chamber().index:
 			continue
-		assert_true(trip.is_populated(stable, room.index), "chamber %d populated" % room.index)
-		var fresh: Array[Combatant] = trip.monsters_in(stable, room.index)
+		assert_true(c.is_populated(stable, room.index), "chamber %d populated" % room.index)
+		var fresh: Array[Combatant] = c.monsters_in(stable, room.index)
 		for monster: Combatant in fresh:
 			assert_eq(monster.health, monster.max_health)
 	# Depth 1 arrives in the START chamber.
