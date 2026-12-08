@@ -1599,11 +1599,27 @@ def perf_table(summary: dict, top: int) -> str:
     return "\n".join(lines)
 
 
+EXIT_LEAK = "resources still in use at exit"
+
+
+def without_exit_leak(output: str) -> tuple[str, list[str]]:
+    """A Godot run's output without the engine's count of resources it had not let go of as it
+    quit, and those lines. On Linux a perf run now and then ends with one, after the measure
+    is printed: it says nothing about a frame's cost, and the `boot` step holds the game itself
+    to a clean exit."""
+    lines = output.splitlines()
+    leaks = [line for line in lines if EXIT_LEAK in line]
+    return "\n".join(line for line in lines if EXIT_LEAK not in line), leaks
+
+
 def command_perf(args: argparse.Namespace) -> int:
     """Play the main scene headless and print where each frame's script time went."""
     try:
         ensure_imported()
         code, output = run(perf_command(args), timeout=int(args.seconds) + PERF_SPARE_SECONDS)
+        output, leaks = without_exit_leak(output)
+        for leak in leaks:
+            print(f"[perf] at exit: {leak.strip()}", file=sys.stderr)
         require_clean(code, output, "perf")
     except StepFailed as failure:
         print(failure)

@@ -59,6 +59,16 @@ class PerfTableTest(unittest.TestCase):
         self.assertEqual(averages, sorted(averages, reverse=True))
         self.assertIn("4.00", listed[1], "a draw gives its calls a frame")
 
+    def test_an_exit_leak_is_set_aside_and_every_other_error_kept(self) -> None:
+        said = (
+            "[perf] {}\nERROR: 1 resources still in use at exit (run with --verbose)."
+            "\nERROR: bad"
+        )
+        output, leaks = dev.without_exit_leak(said)
+        self.assertEqual(len(leaks), 1)
+        self.assertEqual(dev.error_lines(output), ["ERROR: bad"])
+        self.assertIn("[perf] {}", output)
+
     def test_r5_top_larger_than_the_parts_lists_them_all(self) -> None:
         self.assertEqual(len(rows(dev.perf_table(SUMMARY, 50))), len(SUMMARY["parts"]))
 
