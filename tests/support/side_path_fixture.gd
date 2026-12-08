@@ -99,7 +99,7 @@ func _stand_before(
 	var path: SidePath = level.side_paths[index]
 	var cleared := ChamberState.new(stage)
 	cleared.cleared_tick = sim.tick
-	e._chambers[Vector2i(stage, _room_of(level, path))] = cleared
+	e.chambers._records[Vector2i(stage, _room_of(level, path))] = cleared
 	var from: float = clampf(path.at - way * back, level.course.start, level.course.end)
 	if fresh:
 		e._place(from)
@@ -316,7 +316,7 @@ func _party_short_of(quest: StringName, area: StringName = &"") -> Simulation:
 				continue
 		for depth: int in range(1, 4):
 			for room: LabyrinthChamber in sim.labyrinth.level(depth).chambers:
-				if e.quest_in(depth, room.index) != quest:
+				if e.chambers.quest_in(depth, room.index) != quest:
 					continue
 				sim.set_auto_push(false)
 				e.depth = depth

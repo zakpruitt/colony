@@ -299,7 +299,7 @@ func test_r4_glints_and_gates_show_in_the_dark() -> void:
 		var sim: Simulation = _arrived(seed_value, STAGE, STAGE + 1)
 		var level: LabyrinthLevel = sim.labyrinth.level(STAGE)
 		for room: int in range(2, level.chambers.size()):
-			if sim.expedition.quest_in(STAGE, room) != &"" and quest_room < 0:
+			if sim.expedition.chambers.quest_in(STAGE, room) != &"" and quest_room < 0:
 				quest_room = room
 		if quest_room >= 0 and not level.side_paths.is_empty():
 			_watch_rooms(sim)
@@ -360,8 +360,9 @@ func test_r5_nothing_lights_for_the_past() -> void:
 	assert_gt(_sim.tick - before, stall, "a stall to the world")
 	# A lit room whose monsters came back in the stall is forgotten (spec 099): the second room
 	# is kept empty, so what stays lit is what was lit.
-	_sim.expedition._chambers[Vector2i(STAGE, 1)].cleared_tick = _sim.tick
-	assert_false(_sim.expedition.is_populated(STAGE, 1), "the second room has not refilled")
+	var c: Chambers = _sim.expedition.chambers
+	c._records[Vector2i(STAGE, 1)].cleared_tick = _sim.tick
+	assert_false(c.is_populated(STAGE, 1), "the second room has not refilled")
 	_world.sync(STEP)
 	assert_true(_world.catching_up(), "the world catches up")
 	_ambience.advance(STEP)

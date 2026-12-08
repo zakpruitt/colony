@@ -114,9 +114,9 @@ func _holds_guardian(e: Expedition) -> bool:
 func _dead(sim: Simulation) -> bool:
 	var e: Expedition = sim.expedition
 	for room: LabyrinthChamber in sim.labyrinth.level(e.depth).chambers:
-		if e.is_populated(e.depth, room.index):
+		if e.chambers.is_populated(e.depth, room.index):
 			return false
-		var quest: StringName = e.quest_in(e.depth, room.index)
+		var quest: StringName = e.chambers.quest_in(e.depth, room.index)
 		if quest != &"":
 			var def: QuestDef = Content.quest(quest)
 			if sim.party.hero_with_microskill(def.microskill) != null:

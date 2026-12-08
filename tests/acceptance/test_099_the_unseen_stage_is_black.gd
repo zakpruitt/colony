@@ -79,7 +79,7 @@ func _waiting_rooms() -> Dictionary[int, int]:
 	var rooms: Dictionary[int, int] = {}
 	var stage: int = _world.shown_stage()
 	for room: int in _shown_level().chambers.size():
-		for monster: Combatant in _sim.expedition.monsters_in(stage, room):
+		for monster: Combatant in _sim.expedition.chambers.monsters_in(stage, room):
 			rooms[monster.id] = room
 	return rooms
 
@@ -88,11 +88,11 @@ func _waiting_rooms() -> Dictionary[int, int]:
 ## holds monsters.
 func _refill(room: int) -> bool:
 	var e: Expedition = _sim.expedition
-	var fill: ChamberState = e._chambers.get(Vector2i(_world.shown_stage(), room), null)
+	var fill: ChamberState = e.chambers._records.get(Vector2i(_world.shown_stage(), room), null)
 	if fill == null or fill.cleared_tick < 0:
 		return false
 	fill.cleared_tick = _sim.tick - LIMIT_TICKS
-	return e.is_populated(_world.shown_stage(), room)
+	return e.chambers.is_populated(_world.shown_stage(), room)
 
 
 ## The eyes showing inside route room [param room], as monster ids.
@@ -214,7 +214,7 @@ func _room_opened_upward() -> void:
 	var tall: LabyrinthChamber = level.chambers[found.y]
 	var cleared := ChamberState.new(found.x)
 	cleared.cleared_tick = sim.tick
-	sim.expedition._chambers[Vector2i(found.x, found.y)] = cleared
+	sim.expedition.chambers._records[Vector2i(found.x, found.y)] = cleared
 	# The party stands at the end of the room furthest from that column.
 	var stretch: Vector2 = level.course.stretch_of(found.y)
 	var first: Vector2 = level.course.point_at(stretch.x)
@@ -318,7 +318,7 @@ func test_r3_glints_show_and_nothing_else() -> void:
 		quest_room = -1
 		gated = -1
 		for room: int in range(2, level.chambers.size()):
-			if sim.expedition.quest_in(STAGE, room) != &"" and quest_room < 0:
+			if sim.expedition.chambers.quest_in(STAGE, room) != &"" and quest_room < 0:
 				quest_room = room
 		for place: int in level.side_paths.size():
 			if _room_of(level, level.side_paths[place]) > 0:
@@ -462,9 +462,9 @@ func test_r5_a_refilled_room_goes_black() -> void:
 				assert_gt(_bright(behind), 0.0, "the room behind is seen until it refills")
 			_held_frame()
 			played += 1
-			if refilled < 0 and e.quest_in(STAGE, room - 1) != &"":
+			if refilled < 0 and e.chambers.quest_in(STAGE, room - 1) != &"":
 				break
-			if refilled < 0 and e.is_populated(STAGE, room - 1):
+			if refilled < 0 and e.chambers.is_populated(STAGE, room - 1):
 				refilled = played
 				back = room - 1
 			if refilled < 0:
@@ -664,8 +664,9 @@ func test_r7_nothing_fades_for_the_past() -> void:
 		_sim.step()
 	assert_eq(_party_room(), goal, "the party walked on unseen")
 	assert_gt(_sim.tick - before, World.STALL_TICKS * _world.speed, "a stall to the world")
+	var c: Chambers = _sim.expedition.chambers
 	_refill(behind)
-	assert_true(_sim.expedition.is_populated(STAGE, behind), "the room behind holds monsters")
+	assert_true(c.is_populated(STAGE, behind), "the room behind holds monsters")
 	_world.sync(STEP)
 	assert_true(_world.catching_up(), "the world catches up")
 	_ambience.advance(STEP)
@@ -682,7 +683,7 @@ func test_r7_nothing_fades_for_the_past() -> void:
 		if room == behind or room == goal:
 			continue
 		var what: String = "room %d" % room
-		var kept: bool = lit_before.has(room) and not _sim.expedition.is_populated(STAGE, room)
+		var kept: bool = lit_before.has(room) and not c.is_populated(STAGE, room)
 		assert_eq(rooms.is_lit(room), kept, "%s: lit only if it was, and has not refilled" % what)
 		assert_eq(_bright(level.chambers[room].rect) > 0.0, kept, "%s: seen only then" % what)
 	assert_true(rooms.is_lit(0), "the room the party arrived in is still lit")
@@ -740,7 +741,7 @@ func test_r8_an_idle_frame_does_nothing() -> void:
 	for seed_value: int in range(1, 60):
 		var sim: Simulation = _arrived(seed_value, STAGE, STAGE + 1)
 		for room: int in range(1, sim.labyrinth.level(STAGE).chambers.size() - 2):
-			var id: StringName = sim.expedition.quest_in(STAGE, room)
+			var id: StringName = sim.expedition.chambers.quest_in(STAGE, room)
 			if id != &"" and Content.quest(id).miss_damage <= 0.0 and quest.x < 0:
 				quest = Vector2i(seed_value, room)
 	assert_gt(quest.x, 0, "a stage with a quest that stays when nobody can do it")
@@ -751,7 +752,7 @@ func test_r8_an_idle_frame_does_nothing() -> void:
 	var e: Expedition = _sim.expedition
 	var rooms: AmbienceRooms = _ambience.rooms
 	assert_true(rooms.is_lit(quest.y), "the quest's room is lit")
-	assert_ne(e.quest_in(STAGE, quest.y), &"", "and its quest still waits")
+	assert_ne(e.chambers.quest_in(STAGE, quest.y), &"", "and its quest still waits")
 	var asked: int = rooms.questions
 	for i: int in 240:
 		_play_frame(false)
@@ -761,6 +762,6 @@ func test_r8_an_idle_frame_does_nothing() -> void:
 		_held_frame()
 	assert_eq(_world.shown_stage(), STAGE, "the party is still on the stage")
 	assert_true(rooms.is_lit(quest.y), "the quest's room is still lit")
-	assert_ne(e.quest_in(STAGE, quest.y), &"", "its quest still waiting")
+	assert_ne(e.chambers.quest_in(STAGE, quest.y), &"", "its quest still waiting")
 	var most: int = _shown_level().chambers.size() * 5
 	assert_lt(rooms.questions - asked, most, "a room is asked about only as it can have refilled")

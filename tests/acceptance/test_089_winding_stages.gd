@@ -543,9 +543,10 @@ func test_r6_a_crossing_takes_a_fixed_time_and_lands_at_a_door() -> void:
 	# Hold, set while the party is on its way back up to a living guardian, turns it.
 	var sim := Simulation.new(5, WINDING)
 	var e: Expedition = sim.expedition
+	var c: Chambers = e.chambers
 	var below: int = GUARDIAN_STAGE + 1
 	_before_the_door(sim, below, -1)
-	assert_ne(e.guardian_of(GUARDIAN_STAGE), &"", "stage %d has a guardian" % GUARDIAN_STAGE)
+	assert_ne(c.guardian_of(GUARDIAN_STAGE), &"", "stage %d has a guardian" % GUARDIAN_STAGE)
 	var climbing: Callable = func() -> bool: return e.state == Expedition.State.CLIMBING
 	step_until(sim, climbing, 20)
 	run_ticks(sim, 8)
@@ -570,7 +571,7 @@ func test_r6_a_crossing_takes_a_fixed_time_and_lands_at_a_door() -> void:
 	assert_eq(off, 0, "its heroes stood at one door or the other all the while")
 	assert_eq(_of_kind(events, SimEvent.Kind.ENCOUNTER_STARTED).size(), 0, "no fight")
 	assert_true(e.is_holding(), "and it is held from the guardian")
-	assert_eq(e.monsters_in(GUARDIAN_STAGE, above.chambers.size() - 1).size(), 1, "who still waits")
+	assert_eq(c.monsters_in(GUARDIAN_STAGE, above.chambers.size() - 1).size(), 1, "who still waits")
 
 
 ## R6: a wiped party comes back to the entry of its safe stage, facing its exit.
@@ -670,8 +671,8 @@ func _play(
 						if seen != route:
 							wrong.append("%s: stage %d was crossed by %s" % [where, was_on, seen])
 					seen = []
-					var waiting: Array[Combatant] = e.monsters_in(e.depth, last)
-					if e.guardian_of(e.depth) != &"" and not waiting.is_empty():
+					var waiting: Array[Combatant] = e.chambers.monsters_in(e.depth, last)
+					if e.chambers.guardian_of(e.depth) != &"" and not waiting.is_empty():
 						tally["guardians_waiting"] += int(_is_guardian(waiting[0]))
 				SimEvent.Kind.PARTY_WIPED:
 					tally["wipes"] += 1
@@ -685,7 +686,7 @@ func _play(
 					tally["fights"] += 1
 					if e.battle != null and _is_guardian(e.battle.monsters[0]):
 						tally["guardians_met"] += 1
-						if e.chamber().index != last or e.guardian_of(e.depth) == &"":
+						if e.chamber().index != last or e.chambers.guardian_of(e.depth) == &"":
 							wrong.append("%s: the guardian in room %d" % [where, e.chamber().index])
 				SimEvent.Kind.QUEST_STARTED:
 					tally["quests"] += 1

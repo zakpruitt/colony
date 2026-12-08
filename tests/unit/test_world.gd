@@ -53,7 +53,7 @@ func test_a_stall_removes_dead_monsters_without_animating() -> void:
 	var world: World = _world(sim)
 	var monster: Combatant = null
 	for chamber_index: int in sim.labyrinth.level(1).chambers.size():
-		for waiting: Combatant in sim.expedition.monsters_in(1, chamber_index):
+		for waiting: Combatant in sim.expedition.chambers.monsters_in(1, chamber_index):
 			monster = waiting
 	assert_not_null(world.character(monster.id))
 	var old: SimEvent = SimEvent.new(SimEvent.Kind.DIED, sim.tick, monster.id)

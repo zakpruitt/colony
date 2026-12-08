@@ -1,10 +1,30 @@
 class_name QuestWork
 extends RefCounted
-## The expedition's quests: meeting one, and the work on it while the party
-## stands WORKING. Kept apart from [Expedition] so its file stays under gdlint's 1000 lines.
+## The work an [Expedition]'s party stands WORKING at: meeting a quest and doing it, or opening a
+## side path's gate ([SidePathWalk] says when), and who works, since when and for how long. Only
+## this class writes what it keeps.
 
 ## Each worker past the first shortens a quest's work by this share of one worker's pace.
 const HELPER_SHARE: float = 0.35
+
+## The quest being done: its chamber as Vector2i(depth, index), its id, the lead worker's hero
+## id, every worker's (lead first), the tick the work began and how many ticks it takes. A gate
+## being opened has the last four and no quest.
+var _key: Vector2i = Vector2i(0, -1)
+var _quest: StringName = &""
+var _worker: int = -1
+var _workers: Array[int] = []
+var _start: int = 0
+var _ticks: int = 0
+## The expedition this is the work of, for [method quest], [method worker_id] and
+## [method progress], held weakly: it holds this, and a strong reference both ways would keep the
+## two alive for ever.
+var _run: WeakRef
+
+
+## The work of [param run], with nothing being worked on.
+func _init(run: Expedition) -> void:
+	_run = weakref(run)
 
 
 ## The ticks a quest takes with [param worker_count] workers (at least 1 each way).
@@ -18,27 +38,46 @@ static func work_ticks(def: QuestDef, worker_count: int) -> int:
 static func workers(run: Expedition) -> Array[int]:
 	if run.state != Expedition.State.WORKING:
 		return []
-	return run._workers.duplicate()
+	return run.work._workers.duplicate()
 
 
-## The party reaches [param quest] in [param room]: every living hero with its microskill starts on
-## it, the lowest id leading; with nobody able, the party walks past, and a hazard springs on it.
-static func meet(run: Expedition, room: LabyrinthChamber, quest: StringName) -> void:
-	var def: QuestDef = Content.quest(quest)
-	var quest_index: int = Content.quest_ids().find(quest)
-	var fill: ChamberState = run._record(run.depth, room.index)
+## While WORKING: the quest being done. Otherwise &"".
+func quest() -> StringName:
+	return _quest if _working() else &""
+
+
+## While WORKING: the lead worker's hero id. Otherwise -1.
+func worker_id() -> int:
+	return _worker if _working() else -1
+
+
+## While WORKING: how far the work has gone, from 0 to 1. Otherwise 0.0.
+func progress() -> float:
+	var run: Expedition = _run.get_ref()
+	if run == null or run.state != Expedition.State.WORKING or _ticks <= 0:
+		return 0.0
+	return clampf(float(run._tick - _start) / _ticks, 0.0, 1.0)
+
+
+## [param run]'s party reaches [param quest_id] in [param room]: every living hero with its
+## microskill starts on it, the lowest id leading; with nobody able, the party walks past, and a
+## hazard springs on it.
+func meet(run: Expedition, room: LabyrinthChamber, quest_id: StringName) -> void:
+	var def: QuestDef = Content.quest(quest_id)
+	var quest_index: int = Content.quest_ids().find(quest_id)
+	var fill: ChamberState = run.chambers.record(run.depth, room.index)
 	var able: Array[Hero] = run._party.heroes_with_microskill(def.microskill)
 	if not able.is_empty():
 		run.state = Expedition.State.WORKING
-		run._work_key = Vector2i(run.depth, room.index)
-		run._work_quest = quest
-		run._worker = able[0].id
-		run._workers = []
+		_key = Vector2i(run.depth, room.index)
+		_quest = quest_id
+		_worker = able[0].id
+		_workers = []
 		for hero: Hero in able:
-			run._workers.append(hero.id)
-		run._work_start = run._tick
-		run._work_ticks = work_ticks(def, able.size())
-		run._emit(SimEvent.Kind.QUEST_STARTED, run._worker, quest_index, run._work_ticks)
+			_workers.append(hero.id)
+		_start = run._tick
+		_ticks = work_ticks(def, able.size())
+		run._emit(SimEvent.Kind.QUEST_STARTED, _worker, quest_index, _ticks)
 		return
 	var skill_index: int = Content.microskill_ids().find(def.microskill)
 	if def.miss_damage > 0.0:
@@ -57,31 +96,69 @@ static func meet(run: Expedition, room: LabyrinthChamber, quest: StringName) -> 
 		run._emit(SimEvent.Kind.QUEST_MISSED, -1, quest_index, skill_index, false)
 
 
-## Waits out the work, then gives the reward, clears the chamber and travels on. On a side path
-## the work is its gate's ([method SidePathWalk.work]).
-static func work(run: Expedition) -> void:
-	if run._tick - run._work_start < run._work_ticks:
+## One tick of [param run]'s party WORKING: waits out the work, then gives the reward, clears the
+## chamber and travels on. On a side path the work is its gate's ([method SidePathWalk.work]).
+func step(run: Expedition) -> void:
+	if run._tick - _start < _ticks:
 		return
 	if run.side_path >= 0:
 		run._side.work(run)
 		return
-	var def: QuestDef = Content.quest(run._work_quest)
-	var quest_index: int = Content.quest_ids().find(run._work_quest)
-	var amount: int = def.reward_at(run.level_at(run._work_key.x))
-	run._emit(SimEvent.Kind.QUEST_DONE, run._worker, quest_index, amount)
+	var def: QuestDef = Content.quest(_quest)
+	var quest_index: int = Content.quest_ids().find(_quest)
+	var amount: int = def.reward_at(run.level_at(_key.x))
+	run._emit(SimEvent.Kind.QUEST_DONE, _worker, quest_index, amount)
 	if def.reward == QuestDef.Reward.XP:
 		for hero: Hero in run._party.heroes:
 			if hero.is_alive():
 				run._give_xp(hero, amount)
 	else:
 		run._party.gold += amount
-		run._emit(SimEvent.Kind.GOLD_GAINED, run._worker, -1, amount)
-	ResourceDrops.on_quest(run, run._worker, run._work_key.x)
-	var fill: ChamberState = run._chambers[run._work_key]
+		run._emit(SimEvent.Kind.GOLD_GAINED, _worker, -1, amount)
+	ResourceDrops.on_quest(run, _worker, _key.x)
+	var fill: ChamberState = run.chambers.record(_key.x, _key.y)
 	fill.cleared_tick = run._tick
 	fill.missed = false
-	run._work_key = Vector2i(0, -1)
-	run._work_quest = &""
-	run._worker = -1
-	run._workers = []
+	_key = Vector2i(0, -1)
+	_quest = &""
+	_worker = -1
+	_workers = []
 	run.state = Expedition.State.TRAVELLING
+
+
+## Hero [param hero_id] starts opening a gate on tick [param tick], alone, for [param ticks].
+func start_gate(hero_id: int, tick: int, ticks: int) -> void:
+	_worker = hero_id
+	_workers = [hero_id]
+	_start = tick
+	_ticks = ticks
+
+
+## Nobody works any more. Returns who led the work.
+func stop() -> int:
+	var lead: int = _worker
+	_worker = -1
+	_workers = []
+	return lead
+
+
+## Leaves at most [param ticks_left] ticks of the work still to do, by moving its start back.
+func hurry(ticks_left: int) -> void:
+	_start -= maxi(_ticks - ticks_left, 0)
+
+
+## The work as plain values, for the simulation's state hash.
+func hash_parts() -> Array:
+	return [_key, _quest, _worker, _start, _ticks]
+
+
+## Everyone working, as a part of the state hash; nothing while nobody works, so a run that never
+## works hashes as it would without them.
+func workers_part() -> Array:
+	return [["workers", _workers]] if not _workers.is_empty() else []
+
+
+## True while the expedition's party is WORKING.
+func _working() -> bool:
+	var run: Expedition = _run.get_ref()
+	return run != null and run.state == Expedition.State.WORKING

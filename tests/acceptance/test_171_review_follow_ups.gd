@@ -46,7 +46,7 @@ func test_r1_the_opener_stands_clear_of_the_gate() -> void:
 			_world.labyrinth_view, found.y, _room_of(level, path)
 		)
 		var place: float = clampf(gate.x + side * reach, span.x, span.y)
-		var opener: CharacterSprite = _world.character(run.worker_id())
+		var opener: CharacterSprite = _world.character(run.work.worker_id())
 		var what: String = "%s (%dpx wide)" % [kind, sheet.size.x]
 		assert_almost_eq(opener.position.x, place, 0.6, "%s: clear of the gate" % what)
 		assert_eq(signf(opener.position.x - gate.x), side, "%s: on the side it came from" % what)

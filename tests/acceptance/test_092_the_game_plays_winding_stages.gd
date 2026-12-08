@@ -335,7 +335,7 @@ func test_r4_the_showcase_cuts_by_the_course() -> void:
 		var before: bool = (
 			e.x < stretch.x and e.x >= stretch.x - ShowcaseMoments.QUEST_APPROACH - 1.0
 		)
-		if before and e.quest_in(e.depth, room.index) == quest:
+		if before and e.chambers.quest_in(e.depth, room.index) == quest:
 			meant = room
 	assert_not_null(meant, "the quest: a few tiles of course before a room that holds it")
 	if meant == null:
@@ -346,10 +346,10 @@ func test_r4_the_showcase_cuts_by_the_course() -> void:
 		"the quest: walking the way the course goes"
 	)
 	for i: int in 150:
-		if e.working_quest() != &"":
+		if e.work.quest() != &"":
 			break
 		showcase.advance(FRAME)
-	assert_eq(e.working_quest(), quest, "the quest: the party walks in and sets to it")
+	assert_eq(e.work.quest(), quest, "the quest: the party walks in and sets to it")
 	assert_eq(line.chamber_at(e.x), meant.index, "the quest: in the room meant")
 
 

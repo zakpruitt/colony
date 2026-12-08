@@ -102,7 +102,7 @@ func _room_key(run: Expedition, path: SidePath) -> Vector2i:
 ## True if the room [param path] leaves is the one the party last entered, with no monsters.
 func _room_ready(run: Expedition, path: SidePath) -> bool:
 	var key: Vector2i = _room_key(run, path)
-	return run._entered_key == key and not run.is_populated(key.x, key.y)
+	return run._entered_key == key and not run.chambers.is_populated(key.x, key.y)
 
 
 ## One tick with [param path] waiting for its room. Returns true if it took the tick: the room
@@ -140,10 +140,8 @@ func _turn_off(run: Expedition, index: int, hero: Hero) -> void:
 func work(run: Expedition) -> void:
 	var path: SidePath = run.labyrinth.level(run.depth).side_paths[run.side_path]
 	var gate: int = Content.gate_ids().find(path.gate)
-	run._emit(SimEvent.Kind.GATE_OPENED, run._worker, gate, run.side_path)
+	run._emit(SimEvent.Kind.GATE_OPENED, run.work.stop(), gate, run.side_path)
 	_gate_open = true
-	run._worker = -1
-	run._workers = []
 	run.state = Expedition.State.TRAVELLING
 
 
@@ -207,12 +205,10 @@ func _start_work(run: Expedition, path: SidePath) -> void:
 	var def: GateDef = Content.gate(path.gate)
 	_opener = hero.id
 	run.state = Expedition.State.WORKING
-	run._worker = hero.id
-	run._workers = [hero.id]
-	run._work_start = run._tick
-	run._work_ticks = Combatant.seconds_to_ticks(def.work_seconds)
+	var ticks: int = Combatant.seconds_to_ticks(def.work_seconds)
+	run.work.start_gate(hero.id, run._tick, ticks)
 	var gate: int = Content.gate_ids().find(path.gate)
-	run._emit(SimEvent.Kind.GATE_STARTED, hero.id, gate, run._work_ticks)
+	run._emit(SimEvent.Kind.GATE_STARTED, hero.id, gate, ticks)
 
 
 ## Opens the cache of the side path [param run]'s party is on: gold for the party, XP for every

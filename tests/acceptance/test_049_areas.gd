@@ -195,7 +195,7 @@ func test_r2_a_stage_is_a_depth() -> void:
 			)
 			var level_map: LabyrinthLevel = sim.labyrinth.level(stage)
 			for room: LabyrinthChamber in level_map.chambers:
-				var fill: ChamberState = e._record(stage, room.index)
+				var fill: ChamberState = e.chambers.record(stage, room.index)
 				if not fill.guardian:
 					assert_almost_eq(
 						DepthTiming.refill_seconds(fill),
@@ -203,7 +203,7 @@ func test_r2_a_stage_is_a_depth() -> void:
 						0.001,
 						"%s %d refills as depth %d did" % [area, stage, stage]
 					)
-				for monster: Combatant in e.monsters_in(stage, room.index):
+				for monster: Combatant in e.chambers.monsters_in(stage, room.index):
 					var monster_def: MonsterDef = Content.monster(monster.def_id)
 					var expected := Combatant.from_monster(monster_def, level, monster.id)
 					assert_eq(monster.max_health, expected.max_health, "%s health" % monster.def_id)
@@ -238,7 +238,7 @@ func _met_at(area: StringName, depth: int, seeds: int) -> Array[MonsterDef]:
 			for i: int in 120:
 				sim.step()
 		for room: LabyrinthChamber in lab.level(depth).chambers:
-			for m: Combatant in e.monsters_in(depth, room.index):
+			for m: Combatant in e.chambers.monsters_in(depth, room.index):
 				met.append(Content.monster(m.def_id))
 	return met
 
@@ -254,12 +254,12 @@ func test_r3_only_the_areas_monsters() -> void:
 			for stage: int in range(1, 13):
 				var guardian_here: bool = stage == 5 or stage == 10
 				assert_eq(
-					e.guardian_of(stage),
+					e.chambers.guardian_of(stage),
 					def.guardian if guardian_here else &"",
 					"%s %d's guardian, seed %d" % [area, stage, seed_value]
 				)
 				for room: LabyrinthChamber in sim.labyrinth.level(stage).chambers:
-					for monster: Combatant in e.monsters_in(stage, room.index):
+					for monster: Combatant in e.chambers.monsters_in(stage, room.index):
 						var where: String = "%s %d, seed %d" % [area, stage, seed_value]
 						if monster.def_id == def.guardian:
 							assert_true(guardian_here, "the guardian only at 5 and 10, " + where)
@@ -270,8 +270,8 @@ func test_r3_only_the_areas_monsters() -> void:
 							assert_lte(def.monster_stages[at], stage, "not before its stage")
 			var shaft5: LabyrinthChamber = sim.labyrinth.level(5).shaft_chamber()
 			var shaft10: LabyrinthChamber = sim.labyrinth.level(10).shaft_chamber()
-			var at5: Array[Combatant] = e.monsters_in(5, shaft5.index)
-			var at10: Array[Combatant] = e.monsters_in(10, shaft10.index)
+			var at5: Array[Combatant] = e.chambers.monsters_in(5, shaft5.index)
+			var at10: Array[Combatant] = e.chambers.monsters_in(10, shaft10.index)
 			assert_eq(at5.size(), 1, "the guardian alone at 5 in %s" % area)
 			assert_eq(at10.size(), 1, "the guardian alone at 10 in %s" % area)
 			if at5.size() == 1 and at10.size() == 1:
@@ -810,9 +810,9 @@ func test_r9_old_deaths_spare_new_monsters() -> void:
 	var shared: int = 0
 	for depth: int in world.labyrinth_view.built_depths():
 		for index: int in sim.labyrinth.level(depth).chambers.size():
-			if not sim.expedition.is_populated(depth, index):
+			if not sim.expedition.chambers.is_populated(depth, index):
 				continue
-			for monster: Combatant in sim.expedition.monsters_in(depth, index):
+			for monster: Combatant in sim.expedition.chambers.monsters_in(depth, index):
 				if fought.has(monster.id):
 					shared += 1
 				assert_not_null(world.character(monster.id), "%s drawn" % monster.def_id)
@@ -852,9 +852,9 @@ func test_r9_one_frame_holds_the_journey() -> void:
 	var waiting: int = 0
 	for depth: int in world.labyrinth_view.built_depths():
 		for index: int in sim.labyrinth.level(depth).chambers.size():
-			if not sim.expedition.is_populated(depth, index):
+			if not sim.expedition.chambers.is_populated(depth, index):
 				continue
-			for monster: Combatant in sim.expedition.monsters_in(depth, index):
+			for monster: Combatant in sim.expedition.chambers.monsters_in(depth, index):
 				waiting += 1
 				assert_not_null(world.character(monster.id), "%s drawn" % monster.def_id)
 	assert_gt(waiting, 0, "setup: monsters wait in the Claypits")
@@ -880,7 +880,7 @@ func test_r10_same_fights() -> void:
 		var sim := Simulation.new(seed_value)
 		for stage: int in range(1, 11):
 			for room: LabyrinthChamber in sim.labyrinth.level(stage).chambers:
-				for monster: Combatant in sim.expedition.monsters_in(stage, room.index):
+				for monster: Combatant in sim.expedition.chambers.monsters_in(stage, room.index):
 					var monster_def: MonsterDef = Content.monster(monster.def_id)
 					var old: Vector2i = _old_strength(
 						monster_def, OLD_MIN_DEPTH[monster.def_id], stage

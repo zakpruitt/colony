@@ -306,7 +306,7 @@ func test_r3_two_spans() -> void:
 	# A guardian: named, and the current fight while it lasts.
 	before_guardian(_sim, 5)
 	raise_party(_sim, STRONG_LEVEL)
-	var guardian: String = Content.monster(_sim.expedition.guardian_of(5)).display_name
+	var guardian: String = Content.monster(_sim.expedition.chambers.guardian_of(5)).display_name
 	var meeting: Callable = func() -> bool:
 		return _fighting() and _sim.tick - _last_tick(SimEvent.Kind.ENCOUNTER_STARTED) >= 15
 	assert_true(_run_until(meeting), "a guardian fight")

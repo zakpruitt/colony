@@ -45,7 +45,7 @@ func _party_before(quest: StringName) -> Simulation:
 		var e: Expedition = sim.expedition
 		for depth: int in range(1, 4):
 			for room: LabyrinthChamber in sim.labyrinth.level(depth).chambers:
-				if e.quest_in(depth, room.index) != quest:
+				if e.chambers.quest_in(depth, room.index) != quest:
 					continue
 				sim.set_auto_push(false)
 				e.depth = depth
@@ -161,7 +161,7 @@ func test_r1_each_job_has_its_pose() -> void:
 	var worked: Array[int] = []
 	_world.quest_props.worked.connect(func(id: int) -> void: worked.append(id))
 	assert_true(_play_until(SimEvent.Kind.QUEST_STARTED, 60), "the knight finds the door")
-	var lead: int = sim.expedition.worker_id()
+	var lead: int = sim.expedition.work.worker_id()
 	for i: int in 600:
 		if _at_spot(lead):
 			break
@@ -199,7 +199,7 @@ func test_r2_the_wanderer_is_healed() -> void:
 	var light_on_wanderer: bool = false
 	var sparkles: int = 0
 	while _is_working():
-		var progress: float = sim.expedition.work_progress()
+		var progress: float = sim.expedition.work.progress()
 		_play_frame()
 		var now: bool = cleric.moves.playing() == &"prayer"
 		if now and not praying:
@@ -472,7 +472,7 @@ func test_r7_late_events_stay_quiet() -> void:
 	assert_false(_is_working(), "the world has seen the party before the work")
 	while not _is_working():
 		sim.step()
-	while sim.expedition.work_progress() < 0.51:
+	while sim.expedition.work.progress() < 0.51:
 		sim.step()
 	_play_frame(false)
 	var def: QuestDef = Content.quest(WANDERER)
@@ -490,4 +490,4 @@ func test_r7_late_events_stay_quiet() -> void:
 	assert_eq(late, [] as Array[StringName], "no work or watch line told late")
 	assert_false(prayed, "no prayer")
 	assert_true(posed, "the cleric reached the wanderer and tended")
-	assert_lt(sim.expedition.work_progress(), 2.0 / 3.0, "still short of the next beat")
+	assert_lt(sim.expedition.work.progress(), 2.0 / 3.0, "still short of the next beat")

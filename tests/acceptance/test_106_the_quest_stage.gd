@@ -49,7 +49,7 @@ func _before(quest: StringName, clerics: bool = false) -> Simulation:
 		var e: Expedition = sim.expedition
 		for depth: int in range(1, 4):
 			for room: LabyrinthChamber in sim.labyrinth.level(depth).chambers:
-				if e.quest_in(depth, room.index) != quest:
+				if e.chambers.quest_in(depth, room.index) != quest:
 					continue
 				sim.set_auto_push(false)
 				e.depth = depth
@@ -212,7 +212,7 @@ func test_r2_every_worker_works_at_the_prop() -> void:
 	var opened: Dictionary[int, bool] = {}
 	_world.quest_props.worked.connect(func(id: int) -> void: opened[id] = true)
 	assert_true(_play_until(SimEvent.Kind.GATE_STARTED, 200), "the party opens a gate")
-	var opener: int = gated.expedition.worker_id()
+	var opener: int = gated.expedition.work.worker_id()
 	for i: int in 120:
 		_play_frame()
 		assert_false(_world.quest_stage.is_working(), "a gate is no quest")
@@ -284,7 +284,7 @@ func test_r4_the_props_have_states() -> void:
 		_play_frame()
 		if not _working():
 			break
-		var lit: int = floori(sim.expedition.work_progress() * 4.0)
+		var lit: int = floori(sim.expedition.work.progress() * 4.0)
 		var overlay: StringName = props.overlay_of(_at.x, _at.y)
 		assert_eq(overlay, &"" if lit == 0 else StringName("rune_%d" % lit), "runes at quarters")
 		assert_eq(props.part_of(_at.x, _at.y), &"dim", "the stone is dim under them")

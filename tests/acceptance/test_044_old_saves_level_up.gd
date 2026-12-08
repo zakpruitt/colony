@@ -150,8 +150,8 @@ func test_r3_chamber_needs_its_depth() -> void:
 	for i: int in 20 * 60 * Simulation.TICKS_PER_SECOND:
 		sim.step()
 	var depths: Dictionary[int, bool] = {}
-	for key: Vector2i in sim.expedition._chambers:
-		var record: ChamberState = sim.expedition._chambers[key]
+	for key: Vector2i in sim.expedition.chambers._records:
+		var record: ChamberState = sim.expedition.chambers._records[key]
 		assert_eq(record.depth, key.x, "chamber %s" % key)
 		depths[key.x] = true
 	assert_gt(depths.size(), 1, "chambers on more than one depth were made: %s" % [depths.keys()])
@@ -176,8 +176,8 @@ func _deep_game() -> Simulation:
 ## True when the chamber has something in it again: monsters or a quest.
 func _refilled(sim: Simulation, chamber_index: int) -> bool:
 	return (
-		sim.expedition.is_populated(DEEP, chamber_index)
-		or sim.expedition.quest_in(DEEP, chamber_index) != &""
+		sim.expedition.chambers.is_populated(DEEP, chamber_index)
+		or sim.expedition.chambers.quest_in(DEEP, chamber_index) != &""
 	)
 
 
@@ -196,7 +196,7 @@ func test_r4_deep_refill() -> void:
 		for event: SimEvent in sim.drain_events():
 			if event.kind != SimEvent.Kind.ENCOUNTER_ENDED or not event.flag:
 				continue
-			var won: ChamberState = sim.expedition._chambers[Vector2i(DEEP, event.amount)]
+			var won: ChamberState = sim.expedition.chambers._records[Vector2i(DEEP, event.amount)]
 			if not won.guardian:
 				chamber = event.amount
 				cleared_at = event.tick
@@ -204,7 +204,7 @@ func test_r4_deep_refill() -> void:
 	assert_gt(chamber, -1, "the party cleared a chamber at depth 10")
 	if chamber < 0:
 		return
-	var record: ChamberState = sim.expedition._chambers[Vector2i(DEEP, chamber)]
+	var record: ChamberState = sim.expedition.chambers._records[Vector2i(DEEP, chamber)]
 	assert_eq(record.depth, DEEP, "its record knows its depth")
 	assert_eq(record.cleared_tick, cleared_at, "and when it was cleared")
 

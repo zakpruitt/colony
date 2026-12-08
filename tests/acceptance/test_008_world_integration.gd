@@ -112,7 +112,7 @@ func _waiting_monster(sim: Simulation, world: World, skip: int = -1) -> Combatan
 	for depth: int in world.labyrinth_view.built_depths():
 		var level: LabyrinthLevel = sim.labyrinth.level(depth)
 		for chamber_index: int in level.chambers.size():
-			for monster: Combatant in sim.expedition.monsters_in(depth, chamber_index):
+			for monster: Combatant in sim.expedition.chambers.monsters_in(depth, chamber_index):
 				if monster.id != skip:
 					return monster
 	return null
@@ -346,9 +346,9 @@ func test_r4_waiting_monsters_are_shown() -> void:
 	for depth: int in built:
 		var level: LabyrinthLevel = sim.labyrinth.level(depth)
 		for chamber_index: int in level.chambers.size():
-			if not sim.expedition.is_populated(depth, chamber_index):
+			if not sim.expedition.chambers.is_populated(depth, chamber_index):
 				continue
-			for monster: Combatant in sim.expedition.monsters_in(depth, chamber_index):
+			for monster: Combatant in sim.expedition.chambers.monsters_in(depth, chamber_index):
 				var sprite: CharacterSprite = world.character(monster.id)
 				assert_not_null(sprite, "monster %d has a sprite" % monster.id)
 				if sprite == null:
@@ -367,12 +367,12 @@ func test_r4_waiting_monsters_are_shown() -> void:
 	var level_below: LabyrinthLevel = sim.labyrinth.level(unbuilt)
 	var hidden: int = 0
 	for chamber_index: int in level_below.chambers.size():
-		for monster: Combatant in sim.expedition.monsters_in(unbuilt, chamber_index):
+		for monster: Combatant in sim.expedition.chambers.monsters_in(unbuilt, chamber_index):
 			hidden += 1
 			assert_null(world.character(monster.id), "no sprite on an unbuilt level")
 	world.sync(FRAME)
 	for chamber_index: int in level_below.chambers.size():
-		for monster: Combatant in sim.expedition.monsters_in(unbuilt, chamber_index):
+		for monster: Combatant in sim.expedition.chambers.monsters_in(unbuilt, chamber_index):
 			assert_null(world.character(monster.id), "still none after a sync")
 	assert_gt(hidden, 0, "the unbuilt level has monsters to not show")
 
@@ -403,19 +403,19 @@ func test_r4_refilled_chamber_shows_its_monsters() -> void:
 		return
 	var depth: int = sim.expedition.depth
 	var chamber_index: int = won[0].amount
-	assert_false(sim.expedition.is_populated(depth, chamber_index), "empty once cleared")
+	assert_false(sim.expedition.chambers.is_populated(depth, chamber_index), "empty once cleared")
 
 	# Up to the refill one tick a frame (no stall), then less than a second of frames.
 	var limit: int = Combatant.seconds_to_ticks(Expedition.RESPAWN_SECONDS) + 10
 	for i: int in limit:
-		if sim.expedition.is_populated(depth, chamber_index):
+		if sim.expedition.chambers.is_populated(depth, chamber_index):
 			break
 		sim.step()
 		world.sync(0.1)
-	assert_true(sim.expedition.is_populated(depth, chamber_index), "the chamber refilled")
+	assert_true(sim.expedition.chambers.is_populated(depth, chamber_index), "the chamber refilled")
 	for i: int in 45:
 		world.sync(FRAME)
-	var refilled: Array[Combatant] = sim.expedition.monsters_in(depth, chamber_index)
+	var refilled: Array[Combatant] = sim.expedition.chambers.monsters_in(depth, chamber_index)
 	assert_gt(refilled.size(), 0)
 	for monster: Combatant in refilled:
 		assert_not_null(world.character(monster.id), "refilled monster %d is shown" % monster.id)

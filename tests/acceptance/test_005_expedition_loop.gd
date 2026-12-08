@@ -48,7 +48,8 @@ func _level(sim: Simulation, depth: int) -> LabyrinthLevel:
 func _always_empty(sim: Simulation, depth: int) -> Array[int]:
 	var level: LabyrinthLevel = _level(sim, depth)
 	var empty: Array[int] = []
-	empty.assign([] if sim.expedition.guardian_of(depth) != &"" else [level.shaft_chamber().index])
+	var c: Chambers = sim.expedition.chambers
+	empty.assign([] if c.guardian_of(depth) != &"" else [level.shaft_chamber().index])
 	for room: LabyrinthChamber in level.chambers:
 		if room.kind == LabyrinthChamber.Kind.START:
 			empty.append(room.index)
@@ -60,7 +61,7 @@ func _always_empty(sim: Simulation, depth: int) -> Array[int]:
 ## The first populated chamber of a level, or -1.
 func _populated(sim: Simulation, depth: int) -> int:
 	for room: LabyrinthChamber in _level(sim, depth).chambers:
-		if sim.expedition.is_populated(depth, room.index):
+		if sim.expedition.chambers.is_populated(depth, room.index):
 			return room.index
 	return -1
 
@@ -230,10 +231,10 @@ func test_r4_battle_starts_on_entering_a_populated_chamber() -> void:
 		for depth: int in range(1, 6):
 			for index: int in _always_empty(sim, depth):
 				assert_false(
-					sim.expedition.is_populated(depth, index),
+					sim.expedition.chambers.is_populated(depth, index),
 					"seed %d depth %d chamber %d is always empty" % [seed_value, depth, index]
 				)
-				assert_eq(sim.expedition.monsters_in(depth, index).size(), 0)
+				assert_eq(sim.expedition.chambers.monsters_in(depth, index).size(), 0)
 
 	for from_left: bool in [true, false]:
 		var sim := Simulation.new(SEED)
@@ -295,17 +296,19 @@ func test_r5_encounter_composition() -> void:
 	for seed_value: int in range(1, 61):
 		var sim := Simulation.new(seed_value)
 		var other := Simulation.new(seed_value)
+		var c: Chambers = sim.expedition.chambers
+		var theirs: Chambers = other.expedition.chambers
 		for depth: int in [6, 5, 4, 3, 2, 1]:
 			for index: int in range(_level(other, depth).chambers.size() - 1, -1, -1):
-				other.expedition.monsters_in(depth, index)
+				theirs.monsters_in(depth, index)
 		for depth: int in range(1, 7):
 			var level: LabyrinthLevel = _level(sim, depth)
 			var shaft: LabyrinthChamber = level.shaft_chamber()  # spec 020: a guardian's, or empty
 			for room: LabyrinthChamber in level.chambers:
-				if not sim.expedition.is_populated(depth, room.index) or room == shaft:
+				if not c.is_populated(depth, room.index) or room == shaft:
 					continue
 				var where: String = "seed %d depth %d chamber %d" % [seed_value, depth, room.index]
-				var monsters: Array[Combatant] = sim.expedition.monsters_in(depth, room.index)
+				var monsters: Array[Combatant] = c.monsters_in(depth, room.index)
 				var wanted: Vector2i = ranges[room.kind]
 				assert_between(monsters.size(), wanted.x, wanted.y, "count for the kind, " + where)
 				var width: float = room.rect.end.x - 1 - room.rect.position.x
@@ -318,7 +321,7 @@ func test_r5_encounter_composition() -> void:
 					assert_between(m.x, low - EPSILON, high + EPSILON, "middle half, " + where)
 					if depth == 5:
 						picks[m.def_id] = picks.get(m.def_id, 0) + 1
-				var again: Array[Combatant] = other.expedition.monsters_in(depth, room.index)
+				var again: Array[Combatant] = theirs.monsters_in(depth, room.index)
 				assert_eq(_def_ids(again), _def_ids(monsters), "same monsters, " + where)
 
 	# Stage 5's ordinary monsters, all of Mossy Hollow's: deeper ones are likelier.
@@ -337,7 +340,7 @@ func test_r5_encounter_composition() -> void:
 	# The waiting monsters are the combatants the battle uses.
 	var walker := Simulation.new(SEED)
 	var index: int = _populated(walker, 1)
-	var waiting: Array[Combatant] = walker.expedition.monsters_in(1, index)
+	var waiting: Array[Combatant] = walker.expedition.chambers.monsters_in(1, index)
 	assert_gt(waiting.size(), 0)
 	_approach(walker, 1, index)
 	walker.step()
@@ -431,7 +434,7 @@ func test_r7_kills_pay_xp_and_gold() -> void:
 			for room: LabyrinthChamber in _level(vault_sim, depth).chambers:
 				if vault_seen or room.kind != LabyrinthChamber.Kind.VAULT:
 					continue
-				if not vault_sim.expedition.is_populated(depth, room.index):
+				if not vault_sim.expedition.chambers.is_populated(depth, room.index):
 					continue
 				vault_seen = true
 				_approach(vault_sim, depth, room.index)
@@ -538,24 +541,25 @@ func test_r9_rest_heals_then_moves_on() -> void:
 func test_r10_cleared_chamber_refills() -> void:
 	var sim := Simulation.new(SEED)
 	var e: Expedition = sim.expedition
+	var c: Chambers = e.chambers
 	var index: int = _populated(sim, 1)
 	_approach(sim, 1, index)
 	e.target_depth = 2  # walk on and away after the fight
 	var events: Array[SimEvent] = _run_until(sim, SimEvent.Kind.ENCOUNTER_ENDED, 3000)
 	assert_true(_of_kind(events, SimEvent.Kind.ENCOUNTER_ENDED)[0].flag, "the heroes won")
 	var cleared: int = sim.tick
-	assert_false(e.is_populated(1, index), "empty once cleared")
-	assert_eq(e.monsters_in(1, index).size(), 0)
+	assert_false(c.is_populated(1, index), "empty once cleared")
+	assert_eq(c.monsters_in(1, index).size(), 0)
 	var refill: int = cleared + ticks_in(DepthTiming.respawn_seconds_at(1))
 	while sim.tick < refill - 1:
 		sim.step()
 		sim.drain_events()
-		if e.is_populated(1, index) or e.quest_in(1, index) != &"":
+		if c.is_populated(1, index) or c.quest_in(1, index) != &"":
 			fail_test("refilled early, at tick %d" % sim.tick)
 			return
 	sim.step()  # since spec 025 a plain chamber may refill with a quest instead of monsters
-	var quest: bool = e.quest_in(1, index) != &""
-	assert_true(quest or e.monsters_in(1, index).size() > 0, "refilled after its respawn time")
+	var quest: bool = c.quest_in(1, index) != &""
+	assert_true(quest or c.monsters_in(1, index).size() > 0, "refilled after its respawn time")
 
 
 # --- R11 -----------------------------------------------------------------------
@@ -611,7 +615,7 @@ func test_r11_wipe_falls_back_and_keeps_progress() -> void:
 		assert_eq([hero.level, hero.xp], kept, "levels and XP kept")
 		assert_gte(hero.xp, 40)
 
-	var waiting: Array[Combatant] = e.monsters_in(3, index)
+	var waiting: Array[Combatant] = e.chambers.monsters_in(3, index)
 	assert_eq(_ids(waiting), survivors, "the chamber keeps its survivors")
 	for m: Combatant in waiting:
 		assert_eq(m.health, m.max_health, "healed to full")

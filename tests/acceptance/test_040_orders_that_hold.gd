@@ -115,7 +115,7 @@ func _rests_after_fight(pace: Expedition.Pace, others: float, last: float) -> bo
 	var level: LabyrinthLevel = sim.labyrinth.level(1)
 	var room: LabyrinthChamber = null
 	for chamber: LabyrinthChamber in level.chambers:
-		if room == null and e.is_populated(1, chamber.index):
+		if room == null and e.chambers.is_populated(1, chamber.index):
 			room = chamber
 	assert_not_null(room, "a populated chamber on depth 1")
 	if room == null:

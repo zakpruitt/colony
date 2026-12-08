@@ -35,12 +35,12 @@ func _watch(sim: Simulation) -> void:
 	var e: Expedition = sim.expedition
 	for depth: int in _nearby(sim):
 		for index: int in sim.labyrinth.level(depth).chambers.size():
-			e.quest_in(depth, index)
-			if e.is_populated(depth, index):
-				e.monsters_in(depth, index)
-	e.working_quest()
-	e.worker_id()
-	e.work_progress()
+			e.chambers.quest_in(depth, index)
+			if e.chambers.is_populated(depth, index):
+				e.chambers.monsters_in(depth, index)
+	e.work.quest()
+	e.work.worker_id()
+	e.work.progress()
 
 
 ## Every read the expedition offers, many times over, in no particular order.
@@ -48,17 +48,17 @@ func _storm(sim: Simulation) -> void:
 	var e: Expedition = sim.expedition
 	for pass_number: int in 3:
 		for depth: int in range(e.depth + 3, -1, -1):
-			e.guardian_of(depth)
+			e.chambers.guardian_of(depth)
 			var count: int = sim.labyrinth.level(maxi(depth, 1)).chambers.size()
 			for index: int in range(-1, count + 1):
-				e.is_populated(depth, index)
-				e.quest_in(depth, index)
-				e.monsters_in(depth, index)
-				e.monsters_in(depth, index)
+				e.chambers.is_populated(depth, index)
+				e.chambers.quest_in(depth, index)
+				e.chambers.monsters_in(depth, index)
+				e.chambers.monsters_in(depth, index)
 		e.chamber()
-		e.working_quest()
-		e.worker_id()
-		e.work_progress()
+		e.work.quest()
+		e.work.worker_id()
+		e.work.progress()
 		for id: int in [1, 2, 3, 4, 999, Expedition.FIRST_MONSTER_ID]:
 			e.hero_position(id)
 		e.hash_parts()
@@ -134,7 +134,7 @@ func _ids_by_chamber(sim: Simulation, reverse: bool) -> Dictionary[String, Array
 			indices.reverse()
 		for index: int in indices:
 			var ids: Array = []
-			for monster: Combatant in sim.expedition.monsters_in(depth, index):
+			for monster: Combatant in sim.expedition.chambers.monsters_in(depth, index):
 				ids.append(monster.id)
 			if not ids.is_empty():
 				found["%d/%d" % [depth, index]] = ids
@@ -211,7 +211,7 @@ func _mismatches(sim: Simulation, world: World, scanned: bool) -> Array[String]:
 	var living: Dictionary[int, bool] = {}
 	for depth: int in world.labyrinth_view.built_depths():
 		for index: int in sim.labyrinth.level(depth).chambers.size():
-			for monster: Combatant in sim.expedition.monsters_in(depth, index):
+			for monster: Combatant in sim.expedition.chambers.monsters_in(depth, index):
 				living[monster.id] = true
 				var sprite: CharacterSprite = world.character(monster.id)
 				var standing: bool = sprite != null and sprite.visible and not sprite.is_dead()
@@ -281,7 +281,7 @@ func test_r5_world_follows_reused_ids() -> void:
 
 	# Make the chamber's next visit reuse the cleared visit's ids, if the scheme ever reuses ids
 	# (spec R5): the record is the expedition's own, reached here only to force the case.
-	var record: ChamberState = sim.expedition._chambers[cleared]
+	var record: ChamberState = sim.expedition.chambers._records[cleared]
 	record.visit += Expedition.VISIT_SPAN - 1
 
 	# Play on, the party staying on this depth, until the chamber has refilled and been fought again.
@@ -290,9 +290,9 @@ func test_r5_world_follows_reused_ids() -> void:
 	while frame < limit:
 		problems.append_array(_frame_mismatches(sim, world, frame))
 		frame += 1
-		if not refilled and sim.expedition.is_populated(cleared.x, cleared.y):
+		if not refilled and sim.expedition.chambers.is_populated(cleared.x, cleared.y):
 			var ids: Array[int] = []
-			for monster: Combatant in sim.expedition.monsters_in(cleared.x, cleared.y):
+			for monster: Combatant in sim.expedition.chambers.monsters_in(cleared.x, cleared.y):
 				ids.append(monster.id)
 			refilled = true
 			var shared: int = 0

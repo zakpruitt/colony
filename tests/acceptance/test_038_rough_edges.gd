@@ -454,7 +454,7 @@ func _quest_far_away(level: int, quest: StringName) -> Vector2i:
 		for depth: int in [2, 3]:
 			var rooms: Array[LabyrinthChamber] = sim.labyrinth.level(depth).chambers
 			for room: LabyrinthChamber in rooms:
-				if room.index < 2 or e.quest_in(depth, room.index) != quest:
+				if room.index < 2 or e.chambers.quest_in(depth, room.index) != quest:
 					continue
 				sim.set_auto_push(false)
 				e.depth = depth

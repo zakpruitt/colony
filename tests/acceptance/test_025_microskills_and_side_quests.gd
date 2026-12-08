@@ -49,7 +49,7 @@ func _before_quest(kind: StringName, min_depth: int = 1) -> Simulation:
 		var e: Expedition = sim.expedition
 		for depth: int in range(min_depth, min_depth + 3):
 			for room: LabyrinthChamber in sim.labyrinth.level(depth).chambers:
-				if e.quest_in(depth, room.index) != kind:
+				if e.chambers.quest_in(depth, room.index) != kind:
 					continue
 				sim.set_auto_push(false)
 				e.depth = depth
@@ -268,14 +268,15 @@ func test_r3_some_chambers_hold_side_quests() -> void:
 		seed_value += 1
 		var sim := Simulation.new(seed_value)
 		var e: Expedition = sim.expedition
+		var c: Chambers = e.chambers
 		for depth: int in range(1, 21):
 			var level: LabyrinthLevel = sim.labyrinth.level(depth)
 			var shaft: LabyrinthChamber = level.shaft_chamber()
 			for room: LabyrinthChamber in level.chambers:
-				var quest: StringName = e.quest_in(depth, room.index)
-				var populated: bool = e.is_populated(depth, room.index)
+				var quest: StringName = c.quest_in(depth, room.index)
+				var populated: bool = c.is_populated(depth, room.index)
 				var guardian: bool = (
-					e.guardian_of(depth) != &"" and shaft != null and shaft.index == room.index
+					c.guardian_of(depth) != &"" and shaft != null and shaft.index == room.index
 				)
 				if room.kind != LabyrinthChamber.Kind.PLAIN or guardian:
 					others += 1
@@ -319,6 +320,7 @@ func test_r4_the_party_does_it() -> void:
 	if sim == null:
 		return
 	var e: Expedition = sim.expedition
+	var c: Chambers = e.chambers
 	var at: Vector2i = _quest_at
 	var front := Hero.new(5, Content.hero_class(&"rogue"))
 	_set_level(front, 2)
@@ -329,35 +331,35 @@ func test_r4_the_party_does_it() -> void:
 	sim.step()
 	sim.drain_events()
 	assert_eq(e.state, Expedition.State.WORKING, "the party stops to work")
-	assert_eq(e.working_quest(), &"locked_chest")
-	assert_eq(e.worker_id(), 2, "the lowest hero id with the microskill leads")
-	assert_almost_eq(e.work_progress(), 0.0, 0.001)
+	assert_eq(e.work.quest(), &"locked_chest")
+	assert_eq(e.work.worker_id(), 2, "the lowest hero id with the microskill leads")
+	assert_almost_eq(e.work.progress(), 0.0, 0.001)
 	var x_working: float = e.x
 	var work_ticks: int = QuestWork.work_ticks(def, 2)  # both lockpickers work
 	for i: int in work_ticks / 2:
 		sim.step()
-	assert_almost_eq(e.work_progress(), float(work_ticks / 2) / work_ticks, 0.001, "half way")
+	assert_almost_eq(e.work.progress(), float(work_ticks / 2) / work_ticks, 0.001, "half way")
 	assert_eq(e.x, x_working, "the party stands still while it works")
 	var ticks: Array[int] = [0]
 	_work_out(sim, ticks)
 	assert_eq(ticks[0] + work_ticks / 2, work_ticks, "the work takes its ticks for two workers")
 	assert_eq(e.state, Expedition.State.TRAVELLING, "then the party travels on")
-	assert_eq(e.working_quest(), &"")
-	assert_eq(e.worker_id(), -1)
-	assert_eq(e.work_progress(), 0.0)
+	assert_eq(e.work.quest(), &"")
+	assert_eq(e.work.worker_id(), -1)
+	assert_eq(e.work.progress(), 0.0)
 	_assert_worth(sim.party.gold - gold_before, 3.0, _kill_value(at.x).x, "the chest's gold")
-	assert_eq(e.quest_in(at.x, at.y), &"", "done: the chamber is cleared")
-	assert_false(e.is_populated(at.x, at.y), "and holds no monsters")
+	assert_eq(c.quest_in(at.x, at.y), &"", "done: the chamber is cleared")
+	assert_false(c.is_populated(at.x, at.y), "and holds no monsters")
 
 	# Refilled after the usual respawn time, and not before. The expedition is stepped on its own
 	# so the party, still in the chamber, does not walk away first.
 	var done_tick: int = sim.tick
 	var respawn: int = ticks_in(DepthTiming.respawn_seconds_at(at.x))  # quicker near the surface
 	e.step(done_tick + respawn - 1)
-	assert_eq(e.quest_in(at.x, at.y), &"", "still empty just before the respawn time")
-	assert_false(e.is_populated(at.x, at.y))
+	assert_eq(c.quest_in(at.x, at.y), &"", "still empty just before the respawn time")
+	assert_false(c.is_populated(at.x, at.y))
 	e.step(done_tick + respawn)
-	var refilled: bool = e.quest_in(at.x, at.y) != &"" or e.is_populated(at.x, at.y)
+	var refilled: bool = c.quest_in(at.x, at.y) != &"" or c.is_populated(at.x, at.y)
 	assert_true(refilled, "refilled after the respawn time")
 
 
@@ -377,7 +379,7 @@ func test_r5_the_party_passes() -> void:
 	assert_ne(e.state, Expedition.State.WORKING, "nobody can: the party does not stop")
 	assert_gt(e.x, x_before, "it walks on")
 	assert_eq(_of_kind(events, SimEvent.Kind.QUEST_MISSED).size(), 1, "missed, once")
-	assert_eq(e.quest_in(at.x, at.y), &"locked_chest", "the chest stays where it is")
+	assert_eq(e.chambers.quest_in(at.x, at.y), &"locked_chest", "the chest stays where it is")
 
 	# Later passes in the same visit report nothing; once the rogue is level 2, the next does it.
 	var missed: int = 0
@@ -406,7 +408,7 @@ func test_r5_the_party_passes() -> void:
 	assert_eq(entries, 2, "passed again, then came back")
 	assert_eq(missed, 0, "missed once per visit, not on every pass")
 	assert_eq(started, 1, "done on a later pass once the rogue learned lockpicker")
-	assert_eq(e.worker_id(), 2)
+	assert_eq(e.work.worker_id(), 2)
 
 	# The tripwire springs, hurts every living hero and is cleared.
 	sim = _before_quest(&"tripwire")
@@ -434,8 +436,8 @@ func test_r5_the_party_passes() -> void:
 	assert_eq(rogue_now.health, health_before[2] - roundi(0.2 * rogue_now.max_health()))
 	assert_eq(sim.party.hero(3).health, 1, "never below 1")
 	assert_eq(sim.party.hero(4).health, 0, "the dead are not hurt")
-	assert_eq(e.quest_in(at.x, at.y), &"", "a sprung trap is cleared")
-	assert_false(e.is_populated(at.x, at.y))
+	assert_eq(e.chambers.quest_in(at.x, at.y), &"", "a sprung trap is cleared")
+	assert_false(e.chambers.is_populated(at.x, at.y))
 
 
 # --- R6 ------------------------------------------------------------------------

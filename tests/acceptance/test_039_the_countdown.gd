@@ -249,7 +249,7 @@ func test_r3_goal_agrees() -> void:
 	# Holding at a guardian: the guardian's goal, not the depth's.
 	_holding()
 	assert_true(e.is_holding(), "the party holds at the guardian")
-	var guardian: String = Content.monster(e.guardian_of(GUARDIAN_DEPTH)).display_name
+	var guardian: String = Content.monster(e.chambers.guardian_of(GUARDIAN_DEPTH)).display_name
 	assert_eq(goals.lines()[0], "Beat the %s" % guardian, "the guardian's goal")
 	assert_eq(_line("Reach Mossy Hollow %d" % (GUARDIAN_DEPTH + 1)), -1, "not the depth's")
 

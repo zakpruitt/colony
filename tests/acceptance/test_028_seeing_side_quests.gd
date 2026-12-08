@@ -44,7 +44,7 @@ func _before_quest(kind: StringName, level: int = 6, min_depth: int = 2) -> Simu
 		var e: Expedition = sim.expedition
 		for depth: int in range(min_depth, min_depth + 3):
 			for room: LabyrinthChamber in sim.labyrinth.level(depth).chambers:
-				if e.quest_in(depth, room.index) != kind:
+				if e.chambers.quest_in(depth, room.index) != kind:
 					continue
 				sim.set_auto_push(false)
 				e.depth = depth
@@ -182,7 +182,7 @@ func test_r1_props_wait_in_chambers() -> void:
 		var wanted: int = 0
 		for depth: int in _world.labyrinth_view.built_depths():
 			for chamber: LabyrinthChamber in sim.labyrinth.level(depth).chambers:
-				var holds: bool = sim.expedition.quest_in(depth, chamber.index) != &""
+				var holds: bool = sim.expedition.chambers.quest_in(depth, chamber.index) != &""
 				if holds:
 					wanted += 1
 				var shown: Sprite2D = props.prop(depth, chamber.index)
@@ -210,7 +210,7 @@ func test_r2_worker_steps_forward() -> void:
 	_set_level(sim.party.hero(KNIGHT), 1)
 	_show(sim)
 	assert_true(_until(_working, 30), "the party works the chest")
-	assert_eq(sim.expedition.worker_id(), ROGUE, "the rogue picks the lock")
+	assert_eq(sim.expedition.work.worker_id(), ROGUE, "the rogue picks the lock")
 	var props: QuestProps = _world.quest_props
 	var prop: Sprite2D = props.prop(_quest_at.x, _quest_at.y)
 	var strikes: Dictionary[int, int] = {}
@@ -235,7 +235,7 @@ func test_r2_worker_steps_forward() -> void:
 	assert_eq(props.worker_label(), "", "spec 107: no microskill's name over the work")
 	assert_eq(rogue.moves.playing(), &"kneel_work", "spec 107: the rogue kneels at the lock")
 	assert_false(rogue.is_attacking(), "and does not swing at it")
-	assert_almost_eq(props.bar_fraction(), sim.expedition.work_progress(), 0.001, "the bar")
+	assert_almost_eq(props.bar_fraction(), sim.expedition.work.progress(), 0.001, "the bar")
 	# Spec 106: the bar is over the prop's middle, no longer between the worker and the prop.
 	var bar_middle: float = props._bar_at.x + QuestProps.BAR_SIZE.x / 2.0
 	assert_almost_eq(bar_middle, prop.position.x, 1.0, "the bar over the prop")
@@ -243,7 +243,7 @@ func test_r2_worker_steps_forward() -> void:
 	for i: int in 10:
 		_frame(1, FRAME)
 	assert_gt(props.bar_fraction(), before, "the bar fills")
-	assert_almost_eq(props.bar_fraction(), sim.expedition.work_progress(), 0.001)
+	assert_almost_eq(props.bar_fraction(), sim.expedition.work.progress(), 0.001)
 	_until(_not_working)
 	assert_gte(strikes[ROGUE], 2, "the worker works again and again")
 	for hero: Hero in sim.party.heroes:
@@ -560,7 +560,7 @@ func test_r10_old_events_show_nothing() -> void:
 		var wanted: int = 0
 		for depth: int in _world.labyrinth_view.built_depths():
 			for chamber: LabyrinthChamber in sim.labyrinth.level(depth).chambers:
-				var holds: bool = sim.expedition.quest_in(depth, chamber.index) != &""
+				var holds: bool = sim.expedition.chambers.quest_in(depth, chamber.index) != &""
 				wanted += 1 if holds else 0
 				var shown: bool = props.prop(depth, chamber.index) != null
 				assert_eq(shown, holds, "%s: d%d c%d matches" % [quest, depth, chamber.index])

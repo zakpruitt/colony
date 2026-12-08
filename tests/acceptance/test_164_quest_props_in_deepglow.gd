@@ -136,7 +136,7 @@ func _quest_room(quest: StringName) -> Simulation:
 		var sim := Simulation.new(seed_value)
 		var e: Expedition = sim.expedition
 		for room: LabyrinthChamber in sim.labyrinth.level(2).chambers:
-			if e.quest_in(2, room.index) != quest:
+			if e.chambers.quest_in(2, room.index) != quest:
 				continue
 			sim.set_auto_push(false)
 			e.depth = 2

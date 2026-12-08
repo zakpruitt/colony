@@ -179,7 +179,7 @@ window by itself. New <em>kinds</em> of thing need code, and the code that holds
   <tr><td>An area</td><td>Middling</td><td>An area <code>.tres</code>, its monsters and guardian, a resource.</td><td>Its look: <code>ZoneLook</code> and <code>LabyrinthTiles.STRATA</code> hold four looks, and a fifth area wraps round to the first's. A new look is code and tiles.</td></tr>
   <tr><td>A class</td><td>Middling, and getting harder</td><td>A hero <code>.tres</code> listing its four abilities, 4 ability <code>.tres</code> with five augments each, a 4-picture sheet, rows in <code>UiIcon.SHEETS</code>, its colour with its hot and dim in <code>assets/style/deepglow.txt</code> (the tally's bar, its numbers and its abilities' names all take it), the showcase's class rows, and its tests.</td><td>It needs a Deepglow hero sheet of its own, or <code>looks_like</code> to borrow another class's. The picture specimen in the showcase is full: a ninth class needs another layout (spec 120's As built).</td></tr>
   <tr><td>A new kind of effect or trigger</td><td>Code</td><td><code>AbilityEffect</code> or <code>AbilityDef</code>, <code>BattleAbilities</code>, its view in <code>AbilityEffects</code>.</td><td><code>battle.gd</code> is at 19 of its 20 methods; the work goes in the stateless helpers beside it.</td></tr>
-  <tr><td>A new rule of the expedition</td><td>Hard</td><td><code>sim/expedition/</code>.</td><td><code>Expedition</code> is at 19 of 20 methods and 882 of its 900 lines: a spec that adds to it must first move a read-only part out.</td></tr>
+  <tr><td>A new rule of the expedition</td><td>Hard</td><td><code>sim/expedition/</code>.</td><td><code>Expedition</code> is the party's state machine, at 12 of its 16 methods and about 745 of its 800 lines; what the chambers hold is <code>Chambers</code> and the work in hand <code>QuestWork</code>, beside it.</td></tr>
 </table></div>
 <h3>What is good</h3>
 <ul>
@@ -195,16 +195,17 @@ window by itself. New <em>kinds</em> of thing need code, and the code that holds
   <li><strong>Method caps.</strong> gdlint allows 20 public methods a class. At 20 now:
   <code>stage_list.gd</code>, <code>quest_props.gd</code>, <code>character_sprite.gd</code>,
   <code>hero_frame_view.gd</code> and four class drawers (Mage, Cleric, Tinker, Bard). At 19:
-  <code>expedition.gd</code>, <code>tally_window.gd</code>,
+  <code>tally_window.gd</code>,
   <code>hero_window.gd</code>, <code>side_props.gd</code>, <code>class_drawer.gd</code> and the Ranger's and
   Witch Doctor's drawers. The fix each time is a small read-only class beside
   it (as <code>ClimbProgress</code> is for <code>Expedition</code>), which keeps classes small but spreads one
   idea over several files. <code>simulation.gd</code>, <code>hero.gd</code> and <code>battle.gd</code> were
   given room instead: the camp's and training's commands, a hero's paragon points and a fight's aim are
-  classes of their own, and the three are held to 17.</li>
-  <li><strong>Line caps.</strong> <code>expedition.gd</code> is 882 of 900 lines, <code>combat_effects.gd</code>
+  classes of their own, and the three are held to 17. So was <code>expedition.gd</code>: the chambers and the
+  work on a quest or gate are classes of their own, and it is held to 16.</li>
+  <li><strong>Line caps.</strong> <code>expedition.gd</code> is about 745 of 800 lines, <code>combat_effects.gd</code>
   736 of 750, <code>world.gd</code> 961 of gdlint's 1,000, <code>hud.gd</code> 851 lines (held to 15 public
-  methods). Test files are held under 985 lines; <code>test_137</code> is at 979, <code>test_005</code> and <code>test_147</code> 970,
+  methods). Test files are held under 985 lines; <code>test_137</code> is at 979, <code>test_005</code> 974, <code>test_147</code> 970,
   <code>test_158</code> 966.</li>
   <li><strong>The picture sheet is full.</strong> The showcase's specimen of every class's pictures had its
   gaps narrowed to fit the eighth class; a ninth needs a new layout.</li>

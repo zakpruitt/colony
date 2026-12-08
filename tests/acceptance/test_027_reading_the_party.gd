@@ -234,7 +234,7 @@ func test_r3_journal() -> void:
 	assert_eq(journal.lines().size(), 0, "nothing yet")
 	assert_eq(journal.ticker_text(), "", "nothing showing")
 	var upgrade: UpgradeDef = Content.upgrade(Content.upgrade_ids()[1])
-	var slain: MonsterDef = Content.monster(_sim.expedition.guardian_of(5))
+	var slain: MonsterDef = Content.monster(_sim.expedition.chambers.guardian_of(5))
 
 	_emit(SimEvent.Kind.DEPTH_CHANGED, -1, -1, 2)
 	assert_eq(

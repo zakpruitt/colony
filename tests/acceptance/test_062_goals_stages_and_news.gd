@@ -317,6 +317,7 @@ func test_r3_ticker() -> void:
 func test_r4_defeat_note_over_every_window() -> void:
 	for room: Vector2i in ROOMS:
 		var main: Main = _main(room)
+		var c: Chambers = main.simulation.expedition.chambers
 		var hud: Hud = main.hud
 		var what: String = "%s" % room
 		assert_true(_guardian_wipe(main), "%s: beaten by the guardian" % what)
@@ -326,9 +327,7 @@ func test_r4_defeat_note_over_every_window() -> void:
 		assert_true(note.is_shown(), "%s: the note shows" % what)
 		assert_true(main.ui.is_ancestor_of(panel), "%s: on the sharp layer" % what)
 		assert_true(panel.is_visible_in_tree(), "%s: drawn" % what)
-		var guardian: String = (
-			Content.monster(main.simulation.expedition.guardian_of(GUARDIAN_DEPTH)).display_name
-		)
+		var guardian: String = Content.monster(c.guardian_of(GUARDIAN_DEPTH)).display_name
 		var first: Label = panel.labels[0]
 		assert_string_contains(first.text, guardian, "%s: what beat the party" % what)
 		assert_string_contains(first.text, "Mossy Hollow %d" % GUARDIAN_DEPTH, "and where")
@@ -608,7 +607,7 @@ func test_r9_true_in_a_crowded_frame() -> void:
 	before_guardian(fresh.simulation, GUARDIAN_DEPTH)
 	fe.last_stable_depth = GUARDIAN_DEPTH - 1
 	assert_true(_fight(fresh), "a guardian fight")
-	var guardian: String = Content.monster(fe.guardian_of(GUARDIAN_DEPTH)).display_name
+	var guardian: String = Content.monster(fe.chambers.guardian_of(GUARDIAN_DEPTH)).display_name
 	for fighter: Combatant in fe.battle.heroes:
 		fighter.health = 0
 	var wiped: bool = false

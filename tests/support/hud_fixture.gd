@@ -183,7 +183,7 @@ func _frames_top(hud: Hud = null) -> float:
 
 ## The name of the guardian of [param depth], as the data has it.
 func _guardian_name(depth: int) -> String:
-	return Content.monster(_sim.expedition.guardian_of(depth)).display_name
+	return Content.monster(_sim.expedition.chambers.guardian_of(depth)).display_name
 
 
 ## Plays until the next fight starts, then loses it: the party is wiped. True once it is.

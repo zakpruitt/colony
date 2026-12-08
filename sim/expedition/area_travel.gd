@@ -233,7 +233,6 @@ func _enter(run: Expedition, id: StringName) -> void:
 	stages.erase(id)
 	run.last_stable_depth = maxi(kept.x, 1)
 	run.deepest_depth = maxi(kept.y, run.last_stable_depth)
-	run._chambers.clear()
-	run._rolled.clear()
+	run.chambers.enter(run._labyrinth, run._here)
 	run._fallen.clear()
 	run._side.forget(run)

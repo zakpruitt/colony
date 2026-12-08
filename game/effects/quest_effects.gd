@@ -171,7 +171,7 @@ func _done(quest: StringName, opener: int) -> void:
 
 ## A shove at a stuck door (a cycle of the worker's pose) puffs dust at the door's foot.
 func _on_worked(_hero_id: int) -> void:
-	if _simulation.expedition.working_quest() != &"stuck_door":
+	if _simulation.expedition.work.quest() != &"stuck_door":
 		return
 	var foot: Vector2 = _prop_spot()
 	var light: DeepglowTone = _light()

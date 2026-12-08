@@ -73,7 +73,7 @@ func marks(depth: int) -> Array[StringName]:
 		found.append(&"unreached")
 	if depth == shown_target():
 		found.append(&"target")
-	if e.guardian_of(depth) != &"":
+	if e.chambers.guardian_of(depth) != &"":
 		found.append(&"guardian")
 		if guardian_beaten(depth):
 			found.append(&"guardian_beaten")
@@ -82,7 +82,7 @@ func marks(depth: int) -> Array[StringName]:
 
 ## The name of the guardian of [param depth] ("Slime King"), or "" for a stage with none.
 func guardian_name(depth: int) -> String:
-	var id: StringName = _simulation.expedition.guardian_of(depth) if depth >= 1 else &""
+	var id: StringName = _simulation.expedition.chambers.guardian_of(depth) if depth >= 1 else &""
 	if id == &"":
 		return ""
 	var def: MonsterDef = Content.monster(id)
@@ -100,7 +100,7 @@ func guardian_beaten(depth: int) -> bool:
 	var shaft: LabyrinthChamber = level.chambers[room]
 	if e.battle != null and e.depth == depth and e.chamber() == shaft:
 		return false
-	return not e.is_populated(depth, shaft.index)
+	return not e.chambers.is_populated(depth, shaft.index)
 
 
 ## The line in words for the stage at [param depth]: [code]Mossy Hollow 7: visited[/code],

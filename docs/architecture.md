@@ -461,10 +461,14 @@ loads on either with the same progress.
   Hold the party's walking goal stops short of a living guardian's chamber (`PartyOrders.short_of`), it turns
   there and hunts on that level, and `Expedition.is_holding` says so. At their defaults the orders add nothing
   to the state hash. `EncounterRoll` holds the expedition's encounter roll, guardian lookup and fighters' hash
-  parts, kept apart so `expedition.gd` stays under gdlint's 1000 lines. Spec 078 holds that file to 900
-  lines: what a chamber holds on a visit (always empty, a guardian's, its quest and its monsters)
-  is `ChamberRules`, and where the heroes stand and the anchor walks is `PartyPlaces`, both read-only
-  under `sim/expedition/`. `PartyPlaces` asks the stage's course (below) for every place:
+  parts, kept apart so `expedition.gd` stays under gdlint's 1000 lines. Its rows in `CAPS` hold that
+  file to 800 lines and 16 public methods (specs 078 and 190): what a chamber holds on a visit (always
+  empty, a guardian's, its quest and its monsters) is `ChamberRules`, and where the heroes stand and
+  the anchor walks is `PartyPlaces`, both read-only under `sim/expedition/`. What is remembered of the
+  chambers, and every question about one (`is_populated`, `monsters_in`, `quest_in`, `guardian_of`,
+  `guardian_alive`), is `Expedition.chambers` (`Chambers`); the quest or gate being worked on, who
+  works and since when, is `Expedition.work` (`QuestWork`: `quest`, `worker_id`, `progress`, and
+  `QuestWork.workers(run)`), and only it writes what it keeps. `PartyPlaces` asks the stage's course (below) for every place:
   `PartyPlaces.anchor(run)` is the anchor's feet in world tiles, `world_facing(run)` the way the party
   faces in the world, `of` a hero's feet (in line behind the anchor along the course) and `walk_goal`
   the distance the anchor walks toward.
@@ -494,11 +498,15 @@ loads on either with the same progress.
   while a `CatchUpBar` (on the UI layer) shows. The driver, world, effects and HUD are made only when it ends (`caught_up`), so
   nothing from the time away is drawn, and an `AwayWindow` reports it (`AwayStory` words the rows). No save is written during a replay, so
   quitting part way loses nothing. Tests set `away_seconds_override`; a run with no `save_store` never replays.
-  Watching changes nothing (spec 023): the expedition's reads (`monsters_in`, `is_populated`,
-  `quest_in`, `working_quest`, `worker_id`, `work_progress`, `hero_position`, `chamber`,
-  `guardian_of`, `hash_parts`) never change the state hash, so a watched game and
-  the same game run headless stay hash-equal. A chamber's record is made only when the party fights there;
-  a read works out the visit the chamber is on and takes its monsters from a roll cache outside the hash.
+  Watching changes nothing (spec 023): the expedition's reads (`chambers.monsters_in`,
+  `chambers.is_populated`, `chambers.quest_in`, `chambers.guardian_of`, `work.quest`,
+  `work.worker_id`, `work.progress`, `hero_position`, `chamber`, `hash_parts`) never change the state
+  hash, so a watched game and the same game run headless stay hash-equal. A chamber's record
+  (`ChamberState`, kept by `Chambers`) is made only by stepping, when the party fights or meets a quest
+  there (`Chambers.record` and `fill`); a read works out the visit the chamber is on and takes its
+  monsters from a roll cache outside the hash. `Chambers` is handed what its answers depend on: the
+  area and its labyrinth (`enter`), the expedition's stream, and, set by `Expedition` as it steps, the
+  tick and the chamber being fought in.
   Monster ids come from where the monster waits (`Expedition.monster_id`: depth, chamber, visit and place in
   the encounter), not from the order anything was asked for.
 
@@ -610,7 +618,7 @@ level's list (else -1), `x` is a distance along the path's course and `PartyPlac
 course, so everything that places heroes goes on working. A party not moving along the course this
 tick reaches nothing; and the room a path leaves comes first: reached before that room is entered and
 clear of monsters, the path waits, and the party walks back to `at` once it is. It walks to `gate_at`, is WORKING for the
-gate's seconds (`GATE_STARTED`, then `GATE_OPENED`; `working_quest()` is empty), walks to the far wall,
+gate's seconds (`GATE_STARTED`, then `GATE_OPENED`; `work.quest()` is empty), walks to the far wall,
 opens the cache as its anchor steps onto the cache room's floor (`CACHE_OPENED`, then `GOLD_GAINED`,
 `XP_GAINED` for each living hero and `RESOURCE_GAINED`, then perhaps `ARTIFACT_FOUND`: "The roster",
 below), walks back and stands at `at` again facing
@@ -1009,7 +1017,7 @@ earth above and below, and the ambience's open map, exposure map and buried deta
   true where the world is drawn black. A room entered comes out over `SHOW_SECONDS`; a lit room
   the party is not in that holds monsters again is forgotten. `AmbienceRooms` never copies the
   refill rule: as the party leaves a room, and as a stall starts or ends, it asks
-  `ChamberRules.refill_tick` (read-only) and asks `Expedition.is_populated` only once that tick
+  `ChamberRules.refill_tick` (read-only) and asks `Expedition.chambers.is_populated` only once that tick
   has passed. A forgotten room's torches go out `GUTTER_GAP` apart and the black
   closes over it in `HIDE_SECONDS`; an arrival or a sync that catches up settles all of it at once.
   The map is one `ImageTexture`, remade only in a frame in which a place fades. What shows in the
@@ -1137,7 +1145,7 @@ catches up) plays each quest as a short story.
   most 48 characters), checked by `QuestDef.validate`. They are said through `World.say_for` at the
   beats: the wanderer's plea at `QUEST_STARTED` (and once on a `QUEST_MISSED` walked past), the
   lead's arrival line as it first reaches its spot, the workers' in turn at a third and two
-  thirds of `work_progress()`, one sitting hero's at a half, the lead's at `QUEST_DONE` and the
+  thirds of `work.progress()`, one sitting hero's at a half, the lead's at `QUEST_DONE` and the
   wanderer's thanks 0.4 s later. The beats driven by progress are said for a fresh `SimEvent`
   stamped with the current tick; at speed 4 or more only the plea, done and thanks are. A line
   for the speaker's class is chosen before one for anyone, at random by a `RandomNumberGenerator`
@@ -1171,7 +1179,7 @@ nothing about them is saved. A quest (`QuestDef`, `data/quests/`) is what a plai
 in place of monsters on a visit, with chance `ChamberRules.QUEST_SHARE`, rolled like the monsters from the
 seed, depth, chamber and visit only (`fork("sidequest/d/c/v")`). Reaching one, every living hero with its
 microskill (`Party.heroes_with_microskill`, ascending id) works on it while the expedition is `WORKING`.
-The lowest id is the lead: `Expedition.worker_id()`, the source of the quest's events and its gold, and the
+The lowest id is the lead: `Expedition.work.worker_id()`, the source of the quest's events and its gold, and the
 one the view moves until it shows the others. `QuestWork.workers(run)` reads them all, lead first (only the
 opener at a gate), and they are in the state hash. The work takes `QuestWork.work_ticks(def, n)`: one
 worker's `work_seconds`, divided by `1 + HELPER_SHARE * (n - 1)`; that function is the one place a later

@@ -124,7 +124,7 @@ func _any_names(problems: PackedStringArray, field: String) -> bool:
 
 func _populated(sim: Simulation, depth: int) -> int:
 	for room: LabyrinthChamber in sim.labyrinth.level(depth).chambers:
-		if sim.expedition.is_populated(depth, room.index):
+		if sim.expedition.chambers.is_populated(depth, room.index):
 			return room.index
 	return -1
 
@@ -617,7 +617,7 @@ func test_r8_status_and_journal() -> void:
 	_sim.set_guardian_order(HOLD)
 	_frame(1, 0.0)
 	before_guardian(_sim, GUARDIAN_DEPTH, 3.0)
-	var guardian: MonsterDef = Content.monster(_sim.expedition.guardian_of(GUARDIAN_DEPTH))
+	var guardian: MonsterDef = Content.monster(_sim.expedition.chambers.guardian_of(GUARDIAN_DEPTH))
 	var wanted: String = "Holding at the %s" % guardian.display_name
 	assert_eq(wanted, "Holding at the Slime King", "the first guardian")
 	_hud.advance(0.0)

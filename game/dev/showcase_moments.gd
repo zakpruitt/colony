@@ -279,7 +279,7 @@ func _begin_refill(_current: StringName) -> void:
 	_refill_room = 1
 	while (
 		_refill_room < sim.labyrinth.level(REFILL_STAGE).chambers.size() - 2
-		and not sim.expedition.is_populated(REFILL_STAGE, _refill_room)
+		and not sim.expedition.chambers.is_populated(REFILL_STAGE, _refill_room)
 	):
 		_refill_room += 1
 	_room_lit = false
@@ -539,7 +539,7 @@ func _watch_refill(event: SimEvent) -> void:
 func _hurry_work() -> void:
 	var run: Expedition = main.simulation.expedition
 	var left: int = Combatant.seconds_to_ticks(QUEST_WORK_LEFT)
-	run._work_start -= maxi(run._work_ticks - left, 0)
+	run.work.hurry(left)
 
 
 func _watch_quest_done(event: SimEvent) -> void:
@@ -778,7 +778,7 @@ func _cut_to_quest(quest: StringName) -> void:
 				var line: StageCourse = level.course
 				var by_ladder: bool = line.on_ladder(line.stretch_of(room.index).x - 1.0)
 				if (
-					sim.expedition.quest_in(depth, room.index) == quest
+					sim.expedition.chambers.quest_in(depth, room.index) == quest
 					and not (along_floor and by_ladder)
 				):
 					found = room
@@ -788,7 +788,7 @@ func _cut_to_quest(quest: StringName) -> void:
 			sim.set_auto_push(false)
 			_cut_to_depth(depth, depth)
 			settle_now()
-			if sim.expedition.quest_in(depth, found.index) != quest:
+			if sim.expedition.chambers.quest_in(depth, found.index) != quest:
 				continue
 			_stand_before(found.index, QUEST_APPROACH)
 			return
@@ -855,7 +855,7 @@ func _away_report() -> AwayReport:
 	report.kills = 1_342
 	report.wipes = 2
 	report.guardians_slain = 1
-	report.deepest_guardian = e.guardian_of(Expedition.GUARDIAN_EVERY)
+	report.deepest_guardian = e.chambers.guardian_of(Expedition.GUARDIAN_EVERY)
 	report.quests_done = 3
 	for hero: Hero in main.simulation.party.heroes:
 		report.levels_gained[hero.id] = 2

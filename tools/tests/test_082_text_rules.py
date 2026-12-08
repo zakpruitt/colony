@@ -203,7 +203,7 @@ class TextRules(TempTree):
 
 class Caps(TempTree):
     OVER = {
-        "sim/expedition/expedition.gd": lines(901),
+        "sim/expedition/expedition.gd": lines(801),
         "game/effects/combat_effects.gd": lines(751),
         "game/dev/showcase.gd": lines(751),
     }

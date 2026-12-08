@@ -403,7 +403,7 @@ func test_r8_the_game_points_at_it() -> void:
 	_sim.party.gold = RICH
 	before_guardian(_sim, GUARDIAN_DEPTH, 0.0, true, true)
 	assert_true(_step_until(fighting), "the guardian fight")
-	assert_ne(_sim.expedition.guardian_of(GUARDIAN_DEPTH), &"", "a guardian")
+	assert_ne(_sim.expedition.chambers.guardian_of(GUARDIAN_DEPTH), &"", "a guardian")
 	for fighter: Combatant in _sim.expedition.battle.heroes:
 		fighter.health = 0
 	assert_true(_step_until(down), "the party loses to the guardian")

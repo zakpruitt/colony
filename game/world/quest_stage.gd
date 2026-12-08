@@ -47,9 +47,9 @@ func setup(world: World, simulation: Simulation) -> void:
 ## Cheap when nothing has changed: it compares a few numbers and returns.
 func update() -> void:
 	var run: Expedition = _simulation.expedition
-	var quest: StringName = run.working_quest()
+	var quest: StringName = run.work.quest()
 	var key: Vector2i = _world.quest_props.party_chamber() if quest != &"" else Vector2i(0, -1)
-	var lead: int = run.worker_id() if quest != &"" else -1
+	var lead: int = run.work.worker_id() if quest != &"" else -1
 	var living: int = 0
 	var heroes: Array[Hero] = _simulation.party.heroes
 	for i: int in heroes.size():
