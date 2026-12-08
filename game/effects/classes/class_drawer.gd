@@ -397,3 +397,14 @@ func _draw() -> void:
 		_draw_act(act)
 	for i: int in _spark_at.size():
 		px(_spark_at[i], _spark_colour[i])
+
+
+## One run of a line: across (a row, [param lane] its y) or upright (a column), from
+## [param first] to [param last] along it.
+func _run(across: bool, lane: int, first: int, last: int, colour: Color) -> void:
+	var low: int = mini(first, last)
+	var long: int = absi(last - first) + 1
+	if across:
+		px_rect(Rect2i(low, lane, long, 1), colour)
+	else:
+		px_rect(Rect2i(lane, low, 1, long), colour)

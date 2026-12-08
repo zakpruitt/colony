@@ -182,7 +182,7 @@ DRAWER_HELPERS = {
     "ease_out": DRAWERS_FOLDER + "drawer_math.gd",
     "blinked": DRAWERS_FOLDER + "drawer_math.gd",
     "floor_wave": DRAWERS_FOLDER + "drawer_effects.gd",
-    "_run": DRAWERS_FOLDER + "drawer_canvas.gd",
+    "_run": DRAWERS_FOLDER + "class_drawer.gd",
     "_let_go": DRAWERS_FOLDER + "class_drawer.gd",
     "_augment_of": DRAWERS_FOLDER + "class_drawer.gd",
     "world": DRAWERS_FOLDER + "drawer_canvas.gd",

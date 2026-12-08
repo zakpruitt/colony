@@ -171,9 +171,9 @@ incomplete, stop and report the question.
   `_drop_landings` anywhere under that folder, a look's private helper too (name such a helper for
   what it measures). Shared helpers live once: `DrawerEffects` (`last_landing`, `added_by`,
   `own_later`, `floor_wave`), `DrawerMath` (`ease_out`, `play_out`, `blinked`), `DrawerCanvas`
-  (`world`, `rng`, `floor_row`, `_run`), `DrawerFighters` (`height_of`, `middle_of`, `head_of`,
+  (`world`, `rng`, `floor_row`), `DrawerFighters` (`height_of`, `middle_of`, `head_of`,
   `standing`), `ClassDrawer` (`find`, `keep`, `shape_of`, `reached`, `reached_at`, `_augment_of`,
-  `_shapes`, `_let_go`); `harness` fails a copy, a look's or a drawer's function of the same name
+  `_shapes`, `_let_go`, `_run`); `harness` fails a copy, a look's or a drawer's function of the same name
   too (the Cleric's wider search is `find_on`), and holds `ClassDrawer` to 17 public methods and a
   class's drawer to 12. A look's local named for a hook (`status`, `struck`) shadows it, which is
   an error: name it otherwise. A drawer a test puts in late (`ClassDrawers.put`) hears each event
