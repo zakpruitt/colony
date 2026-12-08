@@ -1,9 +1,9 @@
 # 196 — Room in the props: a prop answers for itself
 
-- **Status:** in-progress (provisional)
+- **Status:** landed (provisional)
 - **Milestone:** M11
 - **Depends on:** 104, 107, 191
-- **Pull request:** —
+- **Pull request:** [#196](https://github.com/zakpruitt/colony/pull/196)
 
 ## Intent
 

@@ -1,6 +1,6 @@
 # 197 — Room in the two fullest windows
 
-- **Status:** provisional
+- **Status:** in-progress (provisional)
 - **Milestone:** M11
 - **Depends on:** 062, 068, 196
 - **Pull request:** —
