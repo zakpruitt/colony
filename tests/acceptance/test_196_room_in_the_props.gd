@@ -17,6 +17,8 @@ const WAIT_TILES: float = 2.0
 ## Frames the gate's stretch may take, and frames played on once its cache has paid.
 const GATE_FRAMES: int = 3600
 const AFTER_PAID: int = 30
+## Every this many frames the engine draws, so what the bar and the draughts painted is noted.
+const DRAW_EVERY: int = 6
 
 ## What each frame's answers were, a line a question; and each moment seen.
 var _lines: PackedStringArray = []
@@ -35,8 +37,8 @@ func before_each() -> void:
 
 func test_r1_the_props_show_what_they_did() -> void:
 	for quest: StringName in QUESTS:
-		_watch_quest(quest)
-	_watch_gate()
+		await _watch_quest(quest)
+	await _watch_gate()
 	for quest: StringName in QUESTS:
 		for moment: String in ["waiting", "worked", "done"]:
 			assert_true(_seen.has("%s %s" % [moment, quest]), "%s %s seen" % [quest, moment])
@@ -122,7 +124,7 @@ func test_r2_a_quest_prop_answers() -> void:
 	assert_false(none.is_glinting(), "nothing glinting")
 	assert_eq(none.head(), Vector2.INF, "no top")
 	var spot: Vector2 = QuestProps.spot_in(_world.labyrinth_view, key.x, empty_rooms[0])
-	assert_eq(none.spot(), spot, "the spot the static works out")
+	assert_eq(none.spot(), spot, "the spot the static works out for the gate")
 
 
 # --- R3 ------------------------------------------------------------------------
@@ -220,15 +222,20 @@ func test_r4_a_side_prop_answers() -> void:
 	# A place with none: a stage well past those built.
 	var far: Vector2i = _far_side_path(locked.y)
 	var none: SideProp = sides.gate_at(far.x, far.y)
-	assert_same(sides.cache_at(far.x, far.y), none, "one shared prop for every place")
+	assert_same(sides.gate_at(far.x - 1, far.y), none, "one gate for every place with none")
+	var no_cache: SideProp = sides.cache_at(far.x, far.y)
+	assert_same(sides.cache_at(far.x - 1, far.y), no_cache, "and one cache")
+	assert_ne(no_cache, none, "a gate and a cache apart")
+	# The gate, held while the cache is asked, still answers as the gate.
 	none = sides.gate_at(far.x, far.y)
+	sides.cache_at(far.x, far.y)
 	assert_null(none.sprite, "no gate")
 	assert_false(none.is_inside_tree(), "nothing shown")
 	assert_false(none.is_open(), "a full cache's gate is shut")
 	assert_false(none.has_draught(), "no draught")
 	assert_false(none.is_glinting(), "no glint")
 	var spot: Vector2 = SideProps.gate_spot_in(_sim.labyrinth, far.x, far.y)
-	assert_eq(none.spot(), spot, "the spot the static works out")
+	assert_eq(none.spot(), spot, "the spot the static works out for the gate")
 	none = sides.cache_at(far.x, far.y)
 	assert_null(none.sprite, "no cache")
 	assert_eq(none.glint_part(), &"", "no glint")
@@ -265,6 +272,7 @@ func test_r6_asking_builds_nothing() -> void:
 		"gate_at": func() -> void: sides.gate_at(key.x, 0),
 		"cache_at": func() -> void: sides.cache_at(key.x, 0),
 		"gate_at, none": func() -> void: sides.gate_at(key.x, -5),
+		"cache_at, none": func() -> void: sides.cache_at(key.x, -5),
 	}
 	for what: String in asks:
 		var ask: Callable = asks[what]
@@ -289,6 +297,8 @@ func _watch_quest(quest: StringName) -> void:
 	var after: int = -1
 	for i: int in QUEST_FRAMES:
 		var events: Array[SimEvent] = _play_frame()
+		if i % DRAW_EVERY == 0:
+			await _frames()
 		_note_frame()
 		_note_quest_moments(quest, key)
 		if after < 0 and _has(events, SimEvent.Kind.QUEST_DONE):
@@ -353,6 +363,8 @@ func _watch_gate() -> void:
 		if i == 4:
 			sides.point_at(Vector2(-1000, -1000))
 		var events: Array[SimEvent] = _play_frame()
+		if i % DRAW_EVERY == 0:
+			await _frames()
 		_note_frame()
 		var open: bool = sides.gate_at(2, found.y).is_open()
 		if open and not was_open:
@@ -430,6 +442,7 @@ func _note_frame() -> void:
 			_note_side(sides, stage, index)
 	_note_sprites(quests)
 	_note_sprites(sides)
+	_lines.append("drawn %s motes %s" % [quests.work.bar_drawn, sides.motes_drawn])
 
 
 func _note_quest(quests: QuestProps, stage: int, chamber: int) -> void:

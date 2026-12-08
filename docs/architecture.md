@@ -656,7 +656,8 @@ What they show is read from the state on every scan, never kept from events: a c
 `gate_at` (a `GATE_OPENED` heard covers the tick it stands on it), so a stall or the time away leaves
 them true. Each gate and cache is a `SideProp` (`game/world/side_prop.gd`, the sprite itself) that
 answers for itself: `SideProps.gate_at(stage, index)` and `cache_at` hand it out (never null: a
-place with none answers one shared prop, out of the tree, its `sprite` null), and it answers
+place with none answers one of two props kept out of the tree, a gate and a cache, each the same
+object every time, its `sprite` null), and it answers
 `spot`, `is_open`, `glint_part`, `is_glinting` and `has_draught`. `QuestProps` works a gate as it
 works a prop (`SideProps.worked`, a `GateWork` made once: its `spot`, `side`, `height` and `name`;
 the worker beside it on the side the heroes behind it are, the bar, the name); `PropGlints` is the one glint both use, on a
@@ -1147,7 +1148,7 @@ middle of a floor under 6 tiles): `QuestProps.spot_in(view, depth, chamber)`, a 
   `dressing`, `glint_part`, `is_glinting`, `head`, `spot`). The shared one answers for the place
   last asked: hold it no longer than the question. The bar over the work is `QuestProps.work`
   (`QuestWorkBar`: `bar_fraction`, `worker_label`). `prop_count()` counts waiting props only.
-  `QuestProps` and `SideProps` are held to 17 public methods each (rows in `CAPS`; 9 each now)
+  `QuestProps` and `SideProps` are held to 17 public methods each (rows in `CAPS`)
   and `quest_props.gd` is under 700 lines: a new question about a prop goes on the prop. A done prop stays until its room holds something again or
   the world shows another stage; a mended wanderer stands `STAND_SECONDS`, walks back the way the
   party came at a hero's pace and goes once out of its room. A `QUEST_DONE` `may_animate` refuses,

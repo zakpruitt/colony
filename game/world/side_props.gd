@@ -40,24 +40,28 @@ var tip: GateTip
 var sheets: String = DIR
 ## Whether the tip follows the real mouse; a test turns it off and calls [method point_at].
 var follows_mouse: bool = true
+## Where the last draw of the draughts put each mote, in world pixels. Tests read it.
+var motes_drawn: PackedVector2Array = []
 ## The gate the party is working at ([GateWork]), made once.
 var worked: GateWork
-## The side path whose gate was heard to open on the trip the party is on: its gate stands open
-## ([method SideProp.is_open]).
-var passed: Vector2i = NONE
 
 var _world: World
 var _simulation: Simulation
 ## Each side path's gate and cache, by Vector2i(stage, place in the level's side paths).
 var _gates: Dictionary[Vector2i, SideProp] = {}
 var _caches: Dictionary[Vector2i, SideProp] = {}
-## The one prop that answers for every place with none, kept out of the tree.
-var _empty: SideProp
+## The two props, a gate and a cache, that answer for every place with none, kept out of the
+## tree and freed with the side props.
+var _empty_gate: SideProp
+var _empty_cache: SideProp
 ## The full caches: those that may glint.
 var _full: Dictionary[Vector2i, Sprite2D] = {}
 var _glints: PropGlints
 ## The colours of a full cache's glint: its gold.
 var _gold := DeepglowTone.new()
+## The side path whose gate was heard to open on the trip the party is on: its gate stands open
+## ([method SideProp.is_open]).
+var _passed: Vector2i = NONE
 ## The tick of the last cache heard to open, and where that cache stands.
 var _paid_tick: int = -1
 var _paid_at: Vector2 = Vector2.ZERO
@@ -92,7 +96,8 @@ func setup(world: World, simulation: Simulation) -> void:
 	tip = GateTip.new()
 	add_child(tip)
 	worked = GateWork.new(simulation, self)
-	_empty = SideProp.new(simulation, self, _glints, _full, false)
+	_empty_gate = SideProp.new(self, NONE, false, false)
+	_empty_cache = SideProp.new(self, NONE, true, false)
 	if not world.sim_event.is_connected(_on_sim_event):
 		world.sim_event.connect(_on_sim_event)
 
@@ -103,7 +108,8 @@ func setup(world: World, simulation: Simulation) -> void:
 func gate_at(stage: int, index: int) -> SideProp:
 	var shown: SideProp = _gates.get(Vector2i(stage, index), null)
 	if shown == null:
-		shown = _none_at(stage, index, false)
+		shown = _empty_gate
+		shown._key = Vector2i(stage, index)
 	return shown
 
 
@@ -111,7 +117,8 @@ func gate_at(stage: int, index: int) -> SideProp:
 func cache_at(stage: int, index: int) -> SideProp:
 	var shown: SideProp = _caches.get(Vector2i(stage, index), null)
 	if shown == null:
-		shown = _none_at(stage, index, true)
+		shown = _empty_cache
+		shown._key = Vector2i(stage, index)
 	return shown
 
 
@@ -192,7 +199,7 @@ func clear() -> void:
 	_gates.clear()
 	_caches.clear()
 	_full.clear()
-	passed = NONE
+	_passed = NONE
 	_hovered = NONE
 	tip.hide_tip()
 	_draught.queue_redraw()
@@ -202,7 +209,7 @@ func clear() -> void:
 ## stages no longer built, and shows each as the simulation has it now.
 func scan(built: Array[int]) -> void:
 	if _simulation.expedition.side_path < 0:
-		passed = NONE
+		_passed = NONE
 	_words_stale = true
 	for key: Vector2i in _gates.keys():
 		if not built.has(key.x):
@@ -276,17 +283,10 @@ func _show_tip() -> void:
 	tip.place(_rect_of(shown), screen)
 
 
-## The prop the side props share for a place with none, made to answer for side path
-## [param index] of [param stage], its cache if [param cache].
-func _none_at(stage: int, index: int, cache: bool) -> SideProp:
-	_empty.key = Vector2i(stage, index)
-	_empty.is_cache = cache
-	return _empty
-
-
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and _empty != null:
-		_empty.free()
+	if what == NOTIFICATION_PREDELETE and _empty_gate != null:
+		_empty_gate.free()
+		_empty_cache.free()
 
 
 ## The id of the sheet [param shown] was made from.
@@ -314,7 +314,7 @@ func _on_sim_event(event: SimEvent) -> void:
 				for shown: Vector2i in _gates:
 					_refresh(shown)
 			elif event.kind == SimEvent.Kind.GATE_OPENED:
-				passed = key
+				_passed = key
 				_refresh(key)
 			else:
 				_paid_tick = event.tick
@@ -339,9 +339,7 @@ func _refresh(key: Vector2i) -> void:
 ## The gate or, if [param cache], the cache of side path [param key], of the sheet [param id] and
 ## standing on its spot, no part shown yet.
 func _add(id: StringName, key: Vector2i, cache: bool) -> SideProp:
-	var made := SideProp.new(_simulation, self, _glints, _full, true)
-	made.key = key
-	made.is_cache = cache
+	var made := SideProp.new(self, key, cache, true)
 	made.set_meta(&"sheet", id)
 	made.centered = false
 	made.position = made.spot()
@@ -378,6 +376,7 @@ func _draught_light() -> Color:
 
 ## A few pale motes drifting out of each closed crack, toward the room it is in.
 func _draw_draught() -> void:
+	motes_drawn.clear()
 	var pale: Color = _draught_light()
 	for key: Vector2i in _gates:
 		var shown: SideProp = _gates[key]
@@ -393,4 +392,6 @@ func _draw_draught() -> void:
 				side * (2.0 + along * 14.0),
 				-height * (0.25 + 0.17 * i) - sin(along * TAU + i) * 2.0 - along * 4.0
 			)
-			_draught.draw_rect(Rect2((shown.position + at).round(), Vector2.ONE), pale)
+			var mote: Vector2 = (shown.position + at).round()
+			motes_drawn.append(mote)
+			_draught.draw_rect(Rect2(mote, Vector2.ONE), pale)

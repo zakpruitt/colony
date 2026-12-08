@@ -83,11 +83,13 @@ incomplete, stop and report the question.
   `CharacterSprite` and `HeroFrameView` are at or one under it (the `harness` step lists what is
   near a cap); `Simulation`, `Hero` and `Battle` are held to 17: a command the player gives goes on
   the field of `Simulation` for its part (`camp`, `training`, `roster`; `docs/standards.md`).
-  `QuestProps` and `SideProps` are held to 17 too (9 each): a question about one prop is a method on
+  `QuestProps` and `SideProps` are held to 17 too: a question about one prop is a method on
   the prop they hand out (`QuestProps.at` a `QuestProp`, `SideProps.gate_at` and `cache_at` a
   `SideProp`), and one about the work on show on `QuestProps.work` or `SideProps.worked`. A place
-  with no prop answers one shared empty prop, which answers for the place last asked: ask it at
-  once, never keep it. A read-only helper goes in its own small class (as `ClimbProgress` does under
+  with no prop answers a shared empty prop (one for quests; a gate and a cache for side paths),
+  which answers for the place last asked: ask it at once, never keep it. The two side ones are
+  nodes outside the tree, freed with `SideProps`, so a live `World` holds two orphan nodes that a
+  test counting orphans will see. A read-only helper goes in its own small class (as `ClimbProgress` does under
   `sim/expedition/`); a question about a chamber goes on `Expedition.chambers` (`Chambers`), and one
   about the work in hand (a quest or a gate) on `Expedition.work` (`QuestWork`). `expedition.gd` is
   held to 16 public methods and 800 lines by the `harness` step: a spec that would pass either must

@@ -5,8 +5,6 @@ extends RefCounted
 ## prop is answered by one prop the props share, which says so: no sprite, no part, not done,
 ## nothing glinting, and the spot [method QuestProps.spot_in] works out for its place.
 
-## Where it stands, as Vector2i(depth, chamber index).
-var key: Vector2i = Vector2i(0, -1)
 ## Its sprite while its quest waits; null once done, or with no prop.
 var sprite: Sprite2D
 ## Its sprite, waiting or done.
@@ -29,13 +27,20 @@ var runes_lit: int = 0
 ## Pixels from its feet to the top of its sheet.
 var top: float = 0.0
 
+## Where it stands, as Vector2i(depth, chamber index): set as it is made, and for the prop of a
+## place with none by [QuestProps] as it is asked.
+var _key: Vector2i = Vector2i(0, -1)
 var _world: World
-## The props' spots, by place, shared with [QuestProps], which empties it with the props.
+## The props' spots, by place, shared by reference with [QuestProps]: cleared with the props,
+## never reassigned.
 var _spots: Dictionary[Vector2i, Vector2]
 var _glints: PropGlints
 
 
-func _init(world: World, spots: Dictionary[Vector2i, Vector2], glints: PropGlints) -> void:
+func _init(
+	key: Vector2i, world: World, spots: Dictionary[Vector2i, Vector2], glints: PropGlints
+) -> void:
+	_key = key
 	_world = world
 	_spots = spots
 	_glints = glints
@@ -65,7 +70,7 @@ func dressing() -> Array[Sprite2D]:
 ## The sparkle part glinting on it now ([code]&"small"[/code] or [code]&"big"[/code]), or
 ## [code]&""[/code] when it has none: in the party's light, between two pulses, or with no prop.
 func glint_part() -> StringName:
-	return _glints.part(key)
+	return _glints.part(_key)
 
 
 ## True when it waits out of the party's light, so it carries a glint (which may be between two
@@ -85,6 +90,6 @@ func head() -> Vector2:
 ## Where a quest's prop stands in its chamber, in world pixels ([method QuestProps.spot_in]),
 ## worked out once.
 func spot() -> Vector2:
-	if not _spots.has(key):
-		_spots[key] = QuestProps.spot_in(_world.labyrinth_view, key.x, key.y)
-	return _spots[key]
+	if not _spots.has(_key):
+		_spots[_key] = QuestProps.spot_in(_world.labyrinth_view, _key.x, _key.y)
+	return _spots[_key]

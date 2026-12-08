@@ -113,7 +113,8 @@ var _waiting: Dictionary[Vector2i, Sprite2D] = {}
 ## Props a scan took away this frame: kept until [method animate] in case a QUEST_DONE heard in
 ## the same frame makes one done.
 var _dropped: Dictionary[Vector2i, QuestProp] = {}
-## Each chamber's prop's place, worked out once.
+## Each chamber's prop's place, worked out once; shared by reference with every [QuestProp]:
+## cleared, never reassigned.
 var _spots: Dictionary[Vector2i, Vector2] = {}
 ## The gate last worked, as Vector2i(stage, side path) (index -1 for none), worked out once: the
 ## open floor of the room its side path leaves, where its opener stands, and half its width.
@@ -150,7 +151,7 @@ func setup(world: World, simulation: Simulation) -> void:
 	_glints = PropGlints.new()
 	add_child(_glints)
 	_glints.setup(world)
-	_empty = QuestProp.new(world, _spots, _glints)
+	_empty = QuestProp.new(Vector2i(0, -1), world, _spots, _glints)
 	if not world.sim_event.is_connected(_on_sim_event):
 		world.sim_event.connect(_on_sim_event)
 	story = QuestStory.new()
@@ -168,7 +169,7 @@ func at(depth: int, chamber_index: int) -> QuestProp:
 	if shown == null:
 		shown = _done.get(key, null)
 	if shown == null:
-		_empty.key = key
+		_empty._key = key
 		shown = _empty
 	return shown
 
@@ -546,8 +547,7 @@ func _add(key: Vector2i, quest: StringName) -> void:
 	if sheet == null:
 		return
 	var view: LabyrinthView = _world.labyrinth_view
-	var shown := QuestProp.new(_world, _spots, _glints)
-	shown.key = key
+	var shown := QuestProp.new(key, _world, _spots, _glints)
 	var stands: Vector2 = shown.spot()
 	shown.looks = QuestLooks.choose(
 		view.area, key.x, key.y, quest, stands, floor_span(view, key.x, key.y)
