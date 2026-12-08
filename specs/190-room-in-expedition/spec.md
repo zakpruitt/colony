@@ -1,9 +1,9 @@
 # 190 — Room in `Expedition`: the chambers and the work are their own
 
-- **Status:** in-progress (provisional)
+- **Status:** landed (provisional)
 - **Milestone:** M11
 - **Depends on:** 078, 104, 189
-- **Pull request:** —
+- **Pull request:** [#192](https://github.com/zakpruitt/colony/pull/192)
 
 ## Intent
 

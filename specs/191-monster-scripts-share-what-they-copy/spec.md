@@ -1,6 +1,6 @@
 # 191 — Monster scripts share what they copy
 
-- **Status:** provisional
+- **Status:** in-progress (provisional)
 - **Milestone:** M11
 - **Depends on:** 170
 - **Pull request:** —
