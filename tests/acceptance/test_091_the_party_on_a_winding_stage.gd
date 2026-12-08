@@ -349,7 +349,7 @@ func test_r4_the_worker_and_the_guardians_side_follow_the_world() -> void:
 		_stand(sim, 1, _short_of(level, room), 2)
 		assert_true(_play_until(SimEvent.Kind.QUEST_STARTED, 30), "the party finds it")
 		var e: Expedition = sim.expedition
-		var prop: Vector2 = _world.quest_props.spot(1, room.index)
+		var prop: Vector2 = _world.quest_props.at(1, room.index).spot()
 		var sides: Dictionary[int, bool] = {}
 		for i: int in 600:
 			_play_frame()
@@ -428,20 +428,20 @@ func test_r5_props_and_the_fallen_are_in_their_room() -> void:
 		var line_y: float = _floor_line(room)
 		# Spec 106: the prop stands at its spot, toward the far side of its room.
 		var prop_x: float = QuestProps.spot_in(_world.labyrinth_view, 3, room.index).x
-		var prop: Sprite2D = _world.quest_props.prop(3, room.index)
+		var prop: Sprite2D = _world.quest_props.at(3, room.index).sprite
 		assert_not_null(prop, "%s: the quest's prop shows" % what)
 		if prop == null:
 			break
 		assert_eq(prop.position, Vector2(prop_x, line_y), "%s: on its room's floor" % what)
-		assert_eq(_world.quest_props.spot(3, room.index), prop.position, "%s: its spot" % what)
+		assert_eq(_world.quest_props.at(3, room.index).spot(), prop.position, "%s: its spot" % what)
 		assert_true(_play_until(SimEvent.Kind.QUEST_STARTED, 30), "%s: work starts" % what)
 		for i: int in 30:
 			_play_frame()
 		var props: QuestProps = _world.quest_props
-		assert_gt(props.bar_fraction(), 0.0, "%s: the bar shows" % what)
-		assert_eq(props.worker_label(), "", "%s: no microskill's name (spec 107)" % what)
-		assert_eq(props._bar_at.y, line_y - QuestProps.BAR_RAISE, "%s: over the prop" % what)
-		var bar_middle: float = props._bar_at.x + QuestProps.BAR_SIZE.x / 2.0
+		assert_gt(props.work.bar_fraction(), 0.0, "%s: the bar shows" % what)
+		assert_eq(props.work.worker_label(), "", "%s: no microskill's name (spec 107)" % what)
+		assert_eq(props.work.bar_at.y, line_y - QuestProps.BAR_RAISE, "%s: over the prop" % what)
+		var bar_middle: float = props.work.bar_at.x + QuestProps.BAR_SIZE.x / 2.0
 		assert_almost_eq(bar_middle, prop_x, 1.0, "%s: the bar over the prop" % what)
 
 		# Wiped there: every hero lies where the simulation says it fell, on that floor.

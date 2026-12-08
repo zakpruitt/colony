@@ -217,8 +217,8 @@ func test_r4_in_the_areas_light() -> void:
 	var at: Vector2i = _side_path_shown()
 	for area: StringName in Content.area_ids():
 		var props: SideProps = _side_props_in(area, at.x)
-		_check_light(props.gate(at.x, at.y), area, "a gate in %s" % area)
-		_check_light(props.cache(at.x, at.y), area, "a cache in %s" % area)
+		_check_light(props.gate_at(at.x, at.y).sprite, area, "a gate in %s" % area)
+		_check_light(props.cache_at(at.x, at.y).sprite, area, "a cache in %s" % area)
 		# The cache's glint takes its gold.
 		var glints: PropGlints = props.get_node("Glints") as PropGlints
 		assert_eq(

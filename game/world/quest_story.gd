@@ -292,7 +292,7 @@ func _done(event: SimEvent) -> void:
 func _light() -> void:
 	_lit = true
 	_light_in = -1.0
-	var feet: Vector2 = _props.spot(_key.x, _key.y)
+	var feet: Vector2 = _props.at(_key.x, _key.y).spot()
 	var mending: Array[Color] = _mending
 	for column: Array in LIGHT_COLUMNS:
 		var light: FxParticle = _light_bit()
@@ -339,7 +339,7 @@ func _sparkle() -> void:
 	made.size = 1
 	made.velocity = Vector2(0, -_fx_rng.randf_range(10.0, 18.0))
 	made.life = _fx_rng.randf_range(0.6, 0.9)
-	var feet: Vector2 = _props.spot(_key.x, _key.y)
+	var feet: Vector2 = _props.at(_key.x, _key.y).spot()
 	var off := Vector2(
 		_fx_rng.randf_range(-SPARKLE_RAISE.x, SPARKLE_RAISE.x),
 		-_fx_rng.randf_range(4.0, SPARKLE_RAISE.y)
@@ -429,4 +429,4 @@ func _quest(index: int) -> StringName:
 func _subject_point() -> Vector2:
 	if _key.y < 0:
 		return Vector2.INF
-	return _props.head_of(_key.x, _key.y)
+	return _props.at(_key.x, _key.y).head()

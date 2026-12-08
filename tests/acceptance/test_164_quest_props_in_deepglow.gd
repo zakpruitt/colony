@@ -295,12 +295,12 @@ func test_r4_in_the_areas_light() -> void:
 		_play_frame(false)
 		for area: StringName in Content.area_ids():
 			var props: QuestProps = _props_in(area)
-			var prop: Sprite2D = props.prop(_found_at.x, _found_at.y)
+			var prop: Sprite2D = props.at(_found_at.x, _found_at.y).sprite
 			var what: String = "%s in %s" % [quest, area]
 			assert_not_null(prop, "%s: shown" % what)
 			if prop == null:
 				continue
-			var pieces: Array[Sprite2D] = props.dressing_of(_found_at.x, _found_at.y)
+			var pieces: Array[Sprite2D] = props.at(_found_at.x, _found_at.y).dressing()
 			assert_gt(pieces.size(), 0, "%s: its dressing" % what)
 			if area == HOME:
 				assert_null(prop.material, "%s: no swap" % what)

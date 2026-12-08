@@ -14,7 +14,8 @@ extends Node2D
 ## party's light carries a glint in its gold ([PropGlints]); a closed hidden crack
 ## breathes a few motes; a closed gate under the mouse shows its [GateTip], unless it stands
 ## where the world is drawn black ([method Ambience.hides]).
-## [QuestProps] asks which gate is being worked ([method worked_spot]) to stand the worker by it.
+## A gate or a cache answers for itself ([method gate_at], [method cache_at], [SideProp]); the gate
+## being worked does too ([member worked]), which [QuestProps] asks to stand the worker by it.
 
 ## Where the sheets are, each named for its gate's id; and the cache's.
 const DIR: String = "res://assets/sprites/props/"
@@ -39,18 +40,27 @@ var tip: GateTip
 var sheets: String = DIR
 ## Whether the tip follows the real mouse; a test turns it off and calls [method point_at].
 var follows_mouse: bool = true
+## Where the last draw of the draughts put each mote, in world pixels. Tests read it.
+var motes_drawn: PackedVector2Array = []
+## The gate the party is working at ([GateWork]), made once.
+var worked: GateWork
 
 var _world: World
 var _simulation: Simulation
 ## Each side path's gate and cache, by Vector2i(stage, place in the level's side paths).
-var _gates: Dictionary[Vector2i, Sprite2D] = {}
-var _caches: Dictionary[Vector2i, Sprite2D] = {}
+var _gates: Dictionary[Vector2i, SideProp] = {}
+var _caches: Dictionary[Vector2i, SideProp] = {}
+## The two props, a gate and a cache, that answer for every place with none, kept out of the
+## tree and freed with the side props.
+var _empty_gate: SideProp
+var _empty_cache: SideProp
 ## The full caches: those that may glint.
 var _full: Dictionary[Vector2i, Sprite2D] = {}
 var _glints: PropGlints
 ## The colours of a full cache's glint: its gold.
 var _gold := DeepglowTone.new()
-## The side path whose gate was heard to open on the trip the party is on.
+## The side path whose gate was heard to open on the trip the party is on: its gate stands open
+## ([method SideProp.is_open]).
 var _passed: Vector2i = NONE
 ## The tick of the last cache heard to open, and where that cache stands.
 var _paid_tick: int = -1
@@ -85,18 +95,31 @@ func setup(world: World, simulation: Simulation) -> void:
 	_gold.dim = Deepglow.colour(&"gold_dim")
 	tip = GateTip.new()
 	add_child(tip)
+	worked = GateWork.new(simulation, self)
+	_empty_gate = SideProp.new(self, NONE, false, false)
+	_empty_cache = SideProp.new(self, NONE, true, false)
 	if not world.sim_event.is_connected(_on_sim_event):
 		world.sim_event.connect(_on_sim_event)
 
 
-## The gate of side path [param index] on [param stage], or null when that stage is not shown.
-func gate(stage: int, index: int) -> Sprite2D:
-	return _gates.get(Vector2i(stage, index), null)
+## The gate of side path [param index] on [param stage]: the one shown, or while that stage is
+## not shown the prop the side props share for a place with none, its [member SideProp.sprite]
+## null. Never null after [method setup]; builds nothing.
+func gate_at(stage: int, index: int) -> SideProp:
+	var shown: SideProp = _gates.get(Vector2i(stage, index), null)
+	if shown == null:
+		shown = _empty_gate
+		shown._key = Vector2i(stage, index)
+	return shown
 
 
-## The cache of side path [param index] on [param stage], or null.
-func cache(stage: int, index: int) -> Sprite2D:
-	return _caches.get(Vector2i(stage, index), null)
+## The cache of side path [param index] on [param stage], as [method gate_at] answers a gate.
+func cache_at(stage: int, index: int) -> SideProp:
+	var shown: SideProp = _caches.get(Vector2i(stage, index), null)
+	if shown == null:
+		shown = _empty_cache
+		shown._key = Vector2i(stage, index)
+	return shown
 
 
 ## The part [param shown] (a gate or a cache) shows: [constant CLOSED], [constant OPEN], or
@@ -108,81 +131,20 @@ static func part_of(shown: Sprite2D) -> StringName:
 	return part
 
 
-## Where the gate of side path [param index] on [param stage] stands, in world pixels: on the
-## floor of the room it leaves, at the head or foot of its ladder or the mouth of its tunnel.
-func gate_spot(stage: int, index: int) -> Vector2:
-	var path: SidePath = _simulation.labyrinth.level(stage).side_paths[index]
+## Where the gate of side path [param index] on [param stage] of [param labyrinth] stands, in
+## world pixels: on the floor of the room it leaves, at the head or foot of its ladder or the
+## mouth of its tunnel.
+static func gate_spot_in(labyrinth: Labyrinth, stage: int, index: int) -> Vector2:
+	var path: SidePath = labyrinth.level(stage).side_paths[index]
 	return WorldPlaces.feet(path.course.point_at(path.gate_at))
 
 
-## Where the cache of side path [param index] on [param stage] stands: the middle of its room's
-## floor.
-func cache_spot(stage: int, index: int) -> Vector2:
-	var room: LabyrinthChamber = _simulation.labyrinth.level(stage).side_paths[index].room
+## Where the cache of side path [param index] on [param stage] of [param labyrinth] stands: the
+## middle of its room's floor.
+static func cache_spot_in(labyrinth: Labyrinth, stage: int, index: int) -> Vector2:
+	var room: LabyrinthChamber = labyrinth.level(stage).side_paths[index].room
 	var middle: float = floorf((room.rect.position.x + room.rect.end.x) / 2.0)
 	return Vector2(middle * World.TILE, WorldPlaces.floor_line(room))
-
-
-## True if the gate of side path [param index] on [param stage] stands open: its cache is
-## empty, or the party is on that path and has opened it.
-func is_open(stage: int, index: int) -> bool:
-	var run: Expedition = _simulation.expedition
-	if not SidePathRules.is_full(run, stage, index):
-		return true
-	if run.depth != stage or run.side_path != index:
-		return false
-	var path: SidePath = _simulation.labyrinth.level(stage).side_paths[index]
-	return _passed == Vector2i(stage, index) or run.x > path.gate_at + PAST
-
-
-## The sparkle part glinting on that side path's cache now, or [code]&""[/code]
-## ([method PropGlints.part]).
-func glint_part(stage: int, index: int) -> StringName:
-	return _glints.part(Vector2i(stage, index))
-
-
-## True when that side path's cache is full and out of the party's light, so it carries a glint.
-func is_glinting(stage: int, index: int) -> bool:
-	var full: Sprite2D = _full.get(Vector2i(stage, index), null)
-	return _glints.in_the_dark(full)
-
-
-## True while the gate of side path [param index] on [param stage] breathes motes: a closed
-## [constant DRAUGHTY] one.
-func has_draught(stage: int, index: int) -> bool:
-	var shown: Sprite2D = gate(stage, index)
-	return shown != null and _sheet_id(shown) == DRAUGHTY and part_of(shown) == CLOSED
-
-
-## Where the gate the party is working at stands, or [constant Vector2.INF] while it works at
-## none.
-func worked_spot() -> Vector2:
-	var run: Expedition = _simulation.expedition
-	if run.side_path < 0 or run.work.worker_id() < 0:
-		return Vector2.INF
-	return gate_spot(run.depth, run.side_path)
-
-
-## The way from the worker to the gate it works at, 1 right or -1 left: it stands on the side
-## the party came from, where the heroes behind it still are.
-func worked_side() -> int:
-	var run: Expedition = _simulation.expedition
-	var heroes: Array[Hero] = _simulation.party.heroes
-	if run.side_path < 0 or heroes.is_empty():
-		return PartyPlaces.world_facing(run)
-	var path: SidePath = _simulation.labyrinth.level(run.depth).side_paths[run.side_path]
-	var gate_x: float = path.course.point_at(path.gate_at).x
-	var behind: float = run.hero_position(heroes[heroes.size() - 1].id).x
-	if is_equal_approx(behind, gate_x):
-		return PartyPlaces.world_facing(run)
-	return 1 if behind < gate_x else -1
-
-
-## How tall the gate the party is working at is, in pixels; 0 with none.
-func worked_height() -> float:
-	var run: Expedition = _simulation.expedition
-	var shown: Sprite2D = gate(run.depth, run.side_path)
-	return height_of(shown)
 
 
 ## How tall [param shown] is, in pixels; 0 for none, or for a gate with no sheet.
@@ -190,17 +152,6 @@ static func height_of(shown: Sprite2D) -> float:
 	if shown == null or shown.texture == null:
 		return 0.0
 	return float(shown.texture.get_height())
-
-
-## The name of the microskill that opens the gate the party is working at; "" with none.
-func worked_name() -> String:
-	var run: Expedition = _simulation.expedition
-	if run.side_path < 0:
-		return ""
-	var path: SidePath = _simulation.labyrinth.level(run.depth).side_paths[run.side_path]
-	var def: GateDef = Content.gate(path.gate)
-	var skill: MicroskillDef = Content.microskill(def.microskill) if def != null else null
-	return skill.display_name if skill != null else ""
 
 
 ## Where the gains of [param event] leave from when a cache paid them (they come on the tick it
@@ -273,8 +224,8 @@ func scan(built: Array[int]) -> void:
 		for index: int in paths.size():
 			var key := Vector2i(stage, index)
 			if not _gates.has(key):
-				_gates[key] = _add(paths[index].gate, gate_spot(stage, index))
-				_caches[key] = _add(CACHE, cache_spot(stage, index))
+				_gates[key] = _add(paths[index].gate, key, false)
+				_caches[key] = _add(CACHE, key, true)
 				_glints.set_tone(key, _gold)
 			_refresh(key)
 
@@ -332,6 +283,12 @@ func _show_tip() -> void:
 	tip.place(_rect_of(shown), screen)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _empty_gate != null:
+		_empty_gate.free()
+		_empty_cache.free()
+
+
 ## The id of the sheet [param shown] was made from.
 static func _sheet_id(shown: Sprite2D) -> StringName:
 	var id: StringName = shown.get_meta(&"sheet", &"")
@@ -361,7 +318,7 @@ func _on_sim_event(event: SimEvent) -> void:
 				_refresh(key)
 			else:
 				_paid_tick = event.tick
-				_paid_at = cache_spot(stage, event.amount)
+				_paid_at = cache_spot_in(_simulation.labyrinth, stage, event.amount)
 				_refresh(key)
 
 
@@ -370,7 +327,7 @@ func _refresh(key: Vector2i) -> void:
 	if not _gates.has(key):
 		return
 	var full: bool = SidePathRules.is_full(_simulation.expedition, key.x, key.y)
-	if _show(_gates[key], OPEN if is_open(key.x, key.y) else CLOSED):
+	if _show(_gates[key], OPEN if _gates[key].is_open() else CLOSED):
 		_draught.queue_redraw()
 	_show(_caches[key], CLOSED if full else OPEN)
 	if full:
@@ -379,12 +336,13 @@ func _refresh(key: Vector2i) -> void:
 		_full.erase(key)
 
 
-## A sprite of the sheet [param id] standing at [param feet], no part shown yet.
-func _add(id: StringName, feet: Vector2) -> Sprite2D:
-	var made := Sprite2D.new()
+## The gate or, if [param cache], the cache of side path [param key], of the sheet [param id] and
+## standing on its spot, no part shown yet.
+func _add(id: StringName, key: Vector2i, cache: bool) -> SideProp:
+	var made := SideProp.new(self, key, cache, true)
 	made.set_meta(&"sheet", id)
 	made.centered = false
-	made.position = feet
+	made.position = made.spot()
 	var view: LabyrinthView = _world.labyrinth_view
 	made.material = PropLight.material(view.area if view != null else &"")
 	add_child(made)
@@ -418,11 +376,12 @@ func _draught_light() -> Color:
 
 ## A few pale motes drifting out of each closed crack, toward the room it is in.
 func _draw_draught() -> void:
+	motes_drawn.clear()
 	var pale: Color = _draught_light()
 	for key: Vector2i in _gates:
-		if not has_draught(key.x, key.y):
+		var shown: SideProp = _gates[key]
+		if not shown.has_draught():
 			continue
-		var shown: Sprite2D = _gates[key]
 		var height: float = height_of(shown)
 		for i: int in MOTES:
 			var along: float = fposmod(_mote_step / (MOTE_STEPS * 2.5) + float(i) / MOTES, 1.0)
@@ -433,4 +392,6 @@ func _draw_draught() -> void:
 				side * (2.0 + along * 14.0),
 				-height * (0.25 + 0.17 * i) - sin(along * TAU + i) * 2.0 - along * 4.0
 			)
-			_draught.draw_rect(Rect2((shown.position + at).round(), Vector2.ONE), pale)
+			var mote: Vector2 = (shown.position + at).round()
+			motes_drawn.append(mote)
+			_draught.draw_rect(Rect2(mote, Vector2.ONE), pale)

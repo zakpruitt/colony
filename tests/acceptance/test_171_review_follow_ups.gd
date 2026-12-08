@@ -35,7 +35,7 @@ func test_r1_the_opener_stands_clear_of_the_gate() -> void:
 		var run: Expedition = _sim.expedition
 		assert_eq(run.state, Expedition.State.WORKING, "%s: still working" % kind)
 		var level: LabyrinthLevel = _sim.labyrinth.level(found.y)
-		var gate: Vector2 = _world.side_props.gate_spot(found.y, found.z)
+		var gate: Vector2 = _world.side_props.gate_at(found.y, found.z).spot()
 		var from: float = level.course.point_at(path.at - 2.0).x * TILE
 		if _is_tunnel(path):
 			from = path.course.point_at(0.0).x * TILE
@@ -68,7 +68,7 @@ func test_r1_the_opener_stands_clear_of_the_gate() -> void:
 	for i: int in SETTLE_FRAMES:
 		_play_frame()
 	var key: Vector2i = _world.quest_props.party_chamber()
-	var prop: Vector2 = _world.quest_props.spot(key.x, key.y)
+	var prop: Vector2 = _world.quest_props.at(key.x, key.y).spot()
 	var lead: CharacterSprite = _world.character(_world.quest_stage.workers()[0])
 	assert_almost_eq(
 		absf(lead.position.x - prop.x), QuestProps.WORK_GAP, 0.6, "a quest's lead: WORK_GAP"
@@ -138,24 +138,27 @@ func test_r3_glint_tones_do_not_pile_up() -> void:
 	for key: Vector2i in _tones_of(quests):
 		kept += 1
 		assert_ne(key.x, 1, "no tone kept for stage 1's quest props")
-		var stands: bool = quests.prop(key.x, key.y) != null or quests.is_done(key.x, key.y)
+		var prop: QuestProp = quests.at(key.x, key.y)
+		var stands: bool = prop.sprite != null or prop.is_done()
 		assert_true(stands, "a quest's tone is of a prop that stands: %s" % key)
 	for key: Vector2i in _tones_of(sides):
 		kept += 1
 		assert_ne(key.x, 1, "nor for stage 1's caches")
-		assert_not_null(sides.cache(key.x, key.y), "a cache's tone is of one that stands: %s" % key)
+		assert_not_null(
+			sides.cache_at(key.x, key.y).sprite, "a cache's tone is of one that stands: %s" % key
+		)
 	assert_gt(kept, 0, "stage 6's props keep theirs")
 	var quest_tones: Array[Vector2i] = _tones_of(quests)
 	var side_tones: Array[Vector2i] = _tones_of(sides)
 	var standing: int = 0
 	for stage: int in _world.labyrinth_view.built_depths():
 		for chamber: int in _sim.labyrinth.level(stage).chambers.size():
-			if quests.prop(stage, chamber) != null:
+			if quests.at(stage, chamber).sprite != null:
 				standing += 1
 				var key := Vector2i(stage, chamber)
 				assert_has(quest_tones, key, "a waiting quest prop keeps its tone: %s" % key)
 		for index: int in _sim.labyrinth.level(stage).side_paths.size():
-			if sides.cache(stage, index) != null:
+			if sides.cache_at(stage, index).sprite != null:
 				standing += 1
 				var key := Vector2i(stage, index)
 				assert_has(side_tones, key, "a cache that stands keeps its tone: %s" % key)

@@ -119,7 +119,7 @@ func _story_lines(speed: int) -> Array[Array]:
 			if text != "" and text != shown.get(key, ""):
 				said.append([key, text])
 			shown[key] = text
-		if done_for < 0 and _world.quest_props.is_done(_at.x, _at.y):
+		if done_for < 0 and _world.quest_props.at(_at.x, _at.y).is_done():
 			done_for = 0
 		if done_for >= 0:
 			done_for += 1
@@ -192,7 +192,7 @@ func test_r2_the_wanderer_is_healed() -> void:
 		return
 	_show_talking(sim)
 	assert_true(_play_until(SimEvent.Kind.QUEST_STARTED, 60), "the cleric finds the wanderer")
-	var spot: Vector2 = _world.quest_props.spot(_at.x, _at.y)
+	var spot: Vector2 = _world.quest_props.at(_at.x, _at.y).spot()
 	var cleric: CharacterSprite = _world.character(CLERIC)
 	var prayers: Array[float] = []
 	var praying: bool = false
@@ -258,7 +258,7 @@ func test_r3_each_job_ends_visibly() -> void:
 	_show(sim, 1, true)
 	assert_true(_play_until(SimEvent.Kind.QUEST_STARTED, 60), "the door")
 	var dust: Dictionary[Node2D, bool] = {}
-	var foot: Vector2 = _world.quest_props.spot(_at.x, _at.y)
+	var foot: Vector2 = _world.quest_props.at(_at.x, _at.y).spot()
 	for i: int in 180:
 		_play_frame()
 		for node: Node2D in _world.fx.nodes(&"quest"):
@@ -415,12 +415,12 @@ func test_r6_the_name_moves_into_the_story() -> void:
 	while _is_working() and arrived == "":
 		_play_frame()
 		if named == "":
-			named = props.worker_label()
+			named = props.work.worker_label()
 		var line: QuestLine = _line_of(def, _bubbles.line_of(CLERIC))
 		if line != null and line.beat == &"arrive":
 			arrived = line.text
 	assert_eq(named, "", "no microskill's name over the bar")
-	assert_gt(props.bar_fraction(), 0.0, "the bar stays")
+	assert_gt(props.work.bar_fraction(), 0.0, "the bar stays")
 	assert_ne(arrived, "", "the arrive line shows over the lead")
 	assert_true(_at_spot(CLERIC), "as the lead reaches its spot")
 

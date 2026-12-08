@@ -56,7 +56,7 @@ func _done_with_world() -> void:
 ## The way from the side the party came from to the gate: 1 right, -1 left. Back along the main
 ## course for a ladder's gate, the room's side of the tunnel for a tunnel's.
 func _way() -> int:
-	var gate: Vector2 = _world.side_props.worked_spot()
+	var gate: Vector2 = _world.side_props.worked.spot()
 	var level: LabyrinthLevel = _sim.labyrinth.level(_sim.expedition.depth)
 	var from: float = level.course.point_at(_path.at - _walked * 2.0).x * TILE
 	if _is_tunnel(_path):
@@ -76,7 +76,7 @@ func _waiting() -> Array[int]:
 ## Where the hero [param place] places behind the gate's middle stands (0 the opener), from
 ## [constant BEHIND], kept on the room's floor.
 func _expected_x(kind: StringName, place: int) -> float:
-	var gate: Vector2 = _world.side_props.worked_spot()
+	var gate: Vector2 = _world.side_props.worked.spot()
 	var x: float = gate.x - _way() * BEHIND[kind][place]
 	return clampf(x, _span.x, _span.y)
 
@@ -119,7 +119,7 @@ func test_r1_nobody_stands_on_a_gate_being_worked() -> void:
 		for walked: int in [1, -1]:
 			_working_at(kind, walked)
 			var run: Expedition = _sim.expedition
-			var gate: Vector2 = _world.side_props.worked_spot()
+			var gate: Vector2 = _world.side_props.worked.spot()
 			var opener: CharacterSprite = _world.character(run.work.worker_id())
 			var how: String = "%s walked %d" % [kind, walked]
 			assert_almost_eq(opener.position.x, _expected_x(kind, 0), NEAR, "%s: opener" % how)

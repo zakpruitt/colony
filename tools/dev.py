@@ -154,6 +154,8 @@ CAPS: tuple[tuple[str, str, int], ...] = (
     ("game/effects/classes/class_drawer.gd", PUBLIC_METHODS, 17),
     ("game/effects/classes/*_drawer.gd", PUBLIC_METHODS, 12),
     ("game/entities/monsters/monster_moves.gd", PUBLIC_METHODS, 15),
+    ("game/world/quest_props.gd", PUBLIC_METHODS, 17),
+    ("game/world/side_props.gd", PUBLIC_METHODS, 17),
 )
 # What to do about a script over its cap, by what is counted.
 CAP_ADVICE = {

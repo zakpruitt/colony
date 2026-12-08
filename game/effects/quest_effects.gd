@@ -353,8 +353,8 @@ func _sealed(gate_index: int, skill_index: int) -> void:
 	if index < 0 or words.is_empty():
 		return
 	var stage: int = _simulation.expedition.depth
-	var height: float = maxf(SideProps.height_of(props.gate(stage, index)), 16.0)
-	var at: Vector2 = props.gate_spot(stage, index) + Vector2(0, -height - OVER_PROP)
+	var height: float = maxf(SideProps.height_of(props.gate_at(stage, index).sprite), 16.0)
+	var at: Vector2 = props.gate_at(stage, index).spot() + Vector2(0, -height - OVER_PROP)
 	_words(words, MISS_COLOUR, MISS_SCALE, SEALED_LIFE, at)
 
 
@@ -362,7 +362,7 @@ func _sealed(gate_index: int, skill_index: int) -> void:
 func _cache_opened(index: int) -> void:
 	if _world.side_props == null:
 		return
-	var feet: Vector2 = _world.side_props.cache_spot(_simulation.expedition.depth, index)
+	var feet: Vector2 = _world.side_props.cache_at(_simulation.expedition.depth, index).spot()
 	var middle: Vector2 = feet + Vector2(0, -CACHE_RAISE)
 	for i: int in _rng.randi_range(CACHE_SPARKS_MIN, CACHE_SPARKS_MAX):
 		var spark: FxParticle = _particle(&"cache_spark")
@@ -546,7 +546,7 @@ func _prop_spot() -> Vector2:
 	var key: Vector2i = _world.quest_props.party_chamber()
 	if key.y < 0:
 		return _world.feet_position(_simulation.party.heroes[0].id)
-	return _world.quest_props.spot(key.x, key.y)
+	return _world.quest_props.at(key.x, key.y).spot()
 
 
 func _prop_height(quest: StringName) -> float:
