@@ -179,6 +179,8 @@ func test_r1_the_game_reads_them() -> void:
 
 
 func test_r2_a_hero_blinks() -> void:
+	# A blink's length to a frame stands on the Knight's phase, which the count of sprites gives.
+	CharacterSprite._created = 0
 	var knight: CharacterSprite = _lone(&"knight")
 	var head: Sprite2D = sprite_part(knight, &"head")
 	var open: Texture2D = head.texture
