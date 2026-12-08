@@ -1,6 +1,6 @@
 # 190 — Room in `Expedition`: the chambers and the work are their own
 
-- **Status:** provisional
+- **Status:** in-progress (provisional)
 - **Milestone:** M11
 - **Depends on:** 078, 104, 189
 - **Pull request:** —

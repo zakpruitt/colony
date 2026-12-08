@@ -1,9 +1,9 @@
 # 189 — Room in the simulation: commands by their part, and one job a class
 
-- **Status:** in-progress (provisional)
+- **Status:** landed (provisional)
 - **Milestone:** M11
 - **Depends on:** 078, 112, 188
-- **Pull request:** —
+- **Pull request:** [#191](https://github.com/zakpruitt/colony/pull/191)
 
 ## Intent
 
