@@ -1,0 +1,267 @@
+class_name PerfSteps
+extends RefCounted
+## The two largest parts of a frame, [method World.sync] and [method Hud.advance], played here
+## step by step with a clock around each step, for `python tools/dev.py perf`. The game has no
+## timer of its own, so these are copies of the two bodies, statement for statement, that call
+## the same members in the same order: the run plays the same frames it would have played.
+##
+## A copy is only true while the body it copies is unchanged. [method drifted] compares each
+## body's text (comments and blank lines left out) with the fingerprint kept here, and the run
+## refuses to measure when one has changed: copy the new body into the step function below and
+## set its fingerprint to the one the refusal prints.
+
+## The script and the first line of each copied body, and the MD5 of its text as [method body]
+## reads it.
+const BODIES: Array[Dictionary] = [
+	{
+		"name": "World.sync",
+		"script": "res://game/world/world.gd",
+		"head": "func sync(delta: float) -> void:",
+		"md5": "c76708667c422dc5e7fe0d133d57fc65",
+	},
+	{
+		"name": "Hud.advance",
+		"script": "res://game/hud/hud.gd",
+		"head": "func advance(delta: float) -> void:",
+		"md5": "808456ed09f26c5f44bdaed07865b788",
+	},
+]
+
+## Step name -> microseconds, for the frame being played.
+var world_steps: Dictionary[String, int] = {}
+var hud_steps: Dictionary[String, int] = {}
+## Microseconds the [signal World.sim_event] listeners have used so far, counted by the meter:
+## the events' step leaves them out, as they are parts of their own.
+var listener_usec: int = 0
+
+var _mark: int = 0
+
+
+## A line for each copied body whose text no longer matches its fingerprint, naming the
+## fingerprint it has now; empty when both copies are true.
+static func drifted() -> PackedStringArray:
+	var problems: PackedStringArray = []
+	for entry: Dictionary in BODIES:
+		var script_path: String = entry["script"]
+		var head: String = entry["head"]
+		var text: String = FileAccess.get_file_as_string(script_path)
+		var found: String = body(text, head).md5_text()
+		var kept: String = entry["md5"]
+		if found != kept:
+			problems.append(
+				(
+					"%s (%s) has changed: copy it again into PerfSteps and set its md5 to %s"
+					% [entry["name"], script_path, found]
+				)
+			)
+	return problems
+
+
+## The body of the function whose first line is [param head] in [param text]: each line
+## stripped, without comments, blank lines dropped, joined by newlines. Empty if not found.
+static func body(text: String, head: String) -> String:
+	var lines: PackedStringArray = text.split("\n")
+	var kept: PackedStringArray = []
+	var inside: bool = false
+	for raw: String in lines:
+		var line: String = raw.trim_suffix("\r")
+		if not inside:
+			inside = line == head
+			continue
+		if not line.is_empty() and not line.begins_with("\t") and not line.begins_with(" "):
+			break
+		var code: String = line.get_slice("#", 0).strip_edges()
+		if not code.is_empty():
+			kept.append(code)
+	return "\n".join(kept)
+
+
+## The file name of the game's script [param object] runs (the first under `res://game/` in its
+## script's chain), or its engine class when it has none.
+static func script_of(object: Object) -> String:
+	var script: Script = object.get_script() as Script
+	while script != null:
+		if script.resource_path.begins_with("res://game/"):
+			return script.resource_path.get_file()
+		script = script.get_base_script()
+	return object.get_class()
+
+
+## Plays [method World.sync] on [param world] for [param delta], timing each step.
+func world_sync(world: World, delta: float) -> void:
+	world_steps.clear()
+	_start()
+	if world.simulation == null or world.labyrinth_view == null:
+		return
+	var simulation: Simulation = world.simulation
+	var now: int = simulation.tick
+	world._catching_up = (
+		world._last_tick >= 0 and now - world._last_tick > World.STALL_TICKS * maxi(world.speed, 1)
+	)
+	world._snap_all = world._last_tick < 0 or world._catching_up
+	world._snap_heroes = false
+	world._snap_camera = false
+	world._last_tick = now
+	if world._snap_all:
+		world._fight_moves.stop_all(world)
+	if world._catching_up and world.bubbles != null:
+		world.bubbles.clear()
+
+	var arriving: bool = world.labyrinth_view.labyrinth != simulation.labyrinth
+	if not arriving:
+		world._catch_up_with_state(delta)
+	_lap(world_steps, "state")
+	var heard_before: int = listener_usec
+	for event: SimEvent in simulation.drain_events():
+		world.guardians.observe(event, simulation)
+		world._show(event, world.may_animate(event))
+		world.crossing.heard(event)
+		world.sim_event.emit(event)
+	_lap(world_steps, "events", listener_usec - heard_before)
+	if world.labyrinth_view.labyrinth != simulation.labyrinth:
+		world._change_area()
+	if arriving:
+		world._catch_up_with_state(delta)
+	var expedition: Expedition = simulation.expedition
+	if expedition.state == Expedition.State.REVIVING and not world.fallen_party.is_telling():
+		var left: float = float(expedition.revive_tick - now) / Simulation.TICKS_PER_SECOND
+		world.fallen_party.wiped(Expedition.REVIVE_SECONDS - left)
+	world.crossing.update(simulation)
+	if world._scan_due:
+		world._scan_waiting()
+	_lap(world_steps, "state")
+
+	world._settle_heroes()
+	world._remove_unwanted()
+	_lap(world_steps, "settle and remove")
+	world.class_drawers.advance(delta, world._catching_up)
+	_lap(world_steps, "class drawers")
+	world.camp.animate(delta)
+	if world._catching_up:
+		world.camp.catch_up()
+		world.quest_props.catch_up()
+		world.arrivals.catch_up()
+	world.quest_stage.update()
+	world.arrivals.advance(delta)
+	_lap(world_steps, "camp and quests")
+	var game_delta: float = delta * maxi(world.speed, 1)
+	world._follow(game_delta)
+	_lap(world_steps, "follow")
+	world._act()
+	_lap(world_steps, "act")
+	world.quest_props.animate(delta)
+	world.side_props.animate(delta)
+	_lap(world_steps, "camp and quests")
+	world._hide_unseen()
+	_lap(world_steps, "hide unseen")
+	if world._frozen > 0.0:
+		world._frozen -= delta
+		for id: int in world._sprites:
+			var sprite: CharacterSprite = world._sprites[id]
+			var playing: int = sprite.moves.names().size()
+			sprite.moves.advance(delta)
+			if sprite.moves.names().size() < playing:
+				sprite.advance(0.0)
+	else:
+		for id: int in world._sprites:
+			if not world.fallen_party.animate(id, world._sprites[id], delta):
+				world._sprites[id].advance(delta)
+	world._show_heroes()
+	_lap(world_steps, "sprites")
+	world._remove_finished()
+	_lap(world_steps, "settle and remove")
+	world._fly_bolts(game_delta)
+	world._place_party_light()
+	_lap(world_steps, "bolts and light")
+	var arrived: bool = world._snap_heroes or (world._snap_all and not world._catching_up)
+	world.ambience.follow_party(
+		simulation.expedition, world._shown, arrived, world._catching_up, now
+	)
+	_lap(world_steps, "ambience")
+	world.eyes.watch(world._waiting, delta)
+	world.target_marker.follow(simulation, world._party_feet(true), delta)
+	_lap(world_steps, "eyes and marker")
+	world._aim_camera(delta)
+	_lap(world_steps, "camera")
+	if world.bubbles != null:
+		world.bubbles.advance(delta)
+	_lap(world_steps, "bubbles")
+
+
+## Plays [method Hud.advance] on [param hud] for [param delta], timing each step; a frame piece
+## is a step of its own, named for its script.
+func hud_advance(hud: Hud, delta: float) -> void:
+	hud_steps.clear()
+	_start()
+	var simulation: Simulation = hud._simulation
+	if simulation == null:
+		return
+	var stalled: bool = (
+		hud._seen_tick >= 0 and simulation.tick - hud._seen_tick > hud._stall_ticks()
+	)
+	hud._seen_tick = simulation.tick
+	var reviving: bool = simulation.expedition.state == Expedition.State.REVIVING
+	var recovery: float = 0.0
+	if reviving:
+		var whole: float = Combatant.seconds_to_ticks(Expedition.REVIVE_SECONDS)
+		var left: float = simulation.expedition.revive_tick - simulation.tick
+		recovery = clampf(1.0 - left / maxf(whole, 1.0), 0.0, 1.0)
+	var battle: Battle = simulation.expedition.battle
+	var fighting: bool = simulation.expedition.state == Expedition.State.FIGHTING
+	for hero: Hero in simulation.party.heroes:
+		var frame: HeroFrameView = hud._frames_by_id.get(hero.id, null)
+		if frame != null:
+			frame.recovering = reviving
+			frame.recovery = recovery
+			frame.gold = simulation.party.gold
+			frame.fighter = battle.combatant(hero.id) if fighting and battle != null else null
+			frame.refresh(hero, delta)
+			if stalled:
+				frame.snap()
+	if stalled:
+		hud._gold_bump = 0.0
+		hud._depth_emphasis = 0.0
+		hud._depth = simulation.expedition.depth
+	_lap(hud_steps, "hero frames")
+	hud.journal.advance(delta)
+	_lap(hud_steps, "journal")
+	for piece: FramePiece in hud.pieces:
+		piece.advance(delta)
+		if stalled:
+			piece.catch_up()
+		_lap(hud_steps, "piece:" + script_of(piece))
+	hud._advance_gold(delta)
+	hud._advance_depth(delta)
+	_lap(hud_steps, "gold and depth")
+	hud._advance_shop(delta)
+	_lap(hud_steps, "shop")
+	if hud.hero_windows != null:
+		hud.hero_windows.advance(delta)
+	_lap(hud_steps, "hero windows")
+	hud.goals.advance(delta)
+	_lap(hud_steps, "goals")
+	hud.tally.advance(delta)
+	_lap(hud_steps, "tally")
+	hud.area_map.advance(delta)
+	hud._mark_area()
+	_lap(hud_steps, "area map")
+	if hud._frame_moved():
+		hud._lay_out_frame()
+	_lap(hud_steps, "layout")
+	hud.defeat_note.advance(delta)
+	_lap(hud_steps, "defeat note")
+	hud.frame_tip.advance(delta)
+	_lap(hud_steps, "tip")
+	hud.veil.refresh()
+	_lap(hud_steps, "veil")
+
+
+func _start() -> void:
+	_mark = Time.get_ticks_usec()
+
+
+## Adds the time since the last mark, less [param left_out], to [param step] of [param steps].
+func _lap(steps: Dictionary[String, int], step: String, left_out: int = 0) -> void:
+	var now: int = Time.get_ticks_usec()
+	steps[step] = steps.get(step, 0) + maxi(now - _mark - left_out, 0)
+	_mark = Time.get_ticks_usec()

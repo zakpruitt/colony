@@ -1,0 +1,104 @@
+extends SceneTree
+## Plays the main scene headless for some real time and prints where each frame's script time
+## went, as one JSON object on a line that starts with "[perf] " ([PerfMeter] measures it).
+##
+## Run: python tools/dev.py perf [--save=<file>] [--seed=7] [--level=60] [--seconds=60]
+##      [--speed=1] [--slow=8]
+## which passes the same options here. With --save the game starts from that file, read and never
+## written; without it, from a new winding game of --seed whose party is at --level with every
+## node taken. A refusal prints a line that starts with "[perf] FAIL" and exits 1.
+
+const MAIN_SCENE: String = "res://game/main.tscn"
+const PERF_MAIN: Script = preload("res://tools/godot/perf_main.gd")
+
+var _seconds: float = 60.0
+var _started: int = -1
+var _meter: PerfMeter
+var _main: Main
+var _from_save: bool = false
+
+
+func _initialize() -> void:
+	var options: Dictionary[String, String] = {}
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--") and arg.contains("="):
+			options[arg.get_slice("=", 0).trim_prefix("--")] = arg.get_slice("=", 1)
+	var drifted: PackedStringArray = PerfSteps.drifted()
+	if not drifted.is_empty():
+		_fail("\n[perf] FAIL ".join(drifted))
+		return
+	_seconds = _option(options, "seconds", "60").to_float()
+	var speed: int = _option(options, "speed", "1").to_int()
+	if not Main.SPEEDS.has(speed):
+		_fail("--speed is one of %s" % [Main.SPEEDS])
+		return
+	_from_save = options.has("save")
+	var start: Simulation = _start(options)
+	if start == null:
+		return
+	_main = (load(MAIN_SCENE) as PackedScene).instantiate() as Main
+	_main.set_script(PERF_MAIN)
+	_main.set(&"start", start)
+	_meter = PerfMeter.new()
+	_meter.slow_ms = _option(options, "slow", "8").to_float()
+	root.add_child(_meter)
+	root.add_child(_main)
+	_main.set_speed(speed)
+
+
+func _process(_delta: float) -> bool:
+	if _meter == null:
+		return false
+	if _started < 0:
+		_started = Time.get_ticks_msec()
+	if Time.get_ticks_msec() - _started < _seconds * 1000.0:
+		return false
+	var report: Dictionary = _meter.report()
+	report["seconds"] = _seconds
+	report["speed"] = _main.speed
+	report["fps_cap"] = PerfMeter.FPS
+	report["source"] = "save" if _from_save else "new game"
+	report["fps"] = snappedf(Engine.get_frames_per_second(), 0.1)
+	report["tick"] = _main.simulation.tick
+	print("[perf] " + JSON.stringify(report, "", false))
+	_meter = null
+	quit(0)
+	return false
+
+
+## The simulation the run plays: the save's, or a new game's with its party raised. Null, after
+## a refusal, when the save cannot be read.
+func _start(options: Dictionary[String, String]) -> Simulation:
+	if options.has("save"):
+		var text: String = FileAccess.get_file_as_string(options["save"])
+		var read: Variant = JSON.parse_string(text) if not text.is_empty() else null
+		var loaded: Simulation = null
+		if read is Dictionary:
+			var saved: Dictionary = read
+			loaded = Simulation.from_save(saved, Main.STAGE_SHAPE)
+		if loaded == null:
+			_fail("no game could be read from %s" % options["save"])
+		return loaded
+	var level: int = _option(options, "level", "60").to_int()
+	var seed_value: int = _option(options, "seed", "7").to_int()
+	var data: Dictionary = Simulation.new(seed_value, Main.STAGE_SHAPE).to_save()
+	for hero: Dictionary in data["heroes"]:
+		hero["level"] = level
+		hero["xp"] = Hero.xp_for_level(level)
+		var class_id: String = hero["class"]
+		var names: Array[String] = []
+		for node: StringName in AbilityTree.nodes(Content.hero_class(StringName(class_id))):
+			names.append(String(node))
+		hero["talents"] = names
+	# A save is read as JSON gives it back (every number a float).
+	var parsed: Dictionary = JSON.parse_string(JSON.stringify(data))
+	return Simulation.from_save(parsed, Main.STAGE_SHAPE)
+
+
+func _option(options: Dictionary[String, String], key: String, default: String) -> String:
+	return options[key] if options.has(key) else default
+
+
+func _fail(problem: String) -> void:
+	print("[perf] FAIL " + problem)
+	quit(1)

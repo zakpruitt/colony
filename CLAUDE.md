@@ -197,6 +197,7 @@ incomplete, stop and report the question.
 | Lint the sounds (missing, stale, over 1.2 s, peak above -3 dB) | `python tools/sfx.py lint` |
 | Look at every sprite (the gallery) | `python tools/dev.py shot --scene=res://game/art/gallery.tscn --name=gallery` |
 | Run the simulation headless, print a JSON summary | `python tools/dev.py sim --seed=N --minutes=M [--target-depth=D] [--stable-seconds=S] [--buy-upgrades] [--timeline] [--area=ID] [--spend-talents] [--winding]` (`--winding`: on winding stages, as the game plays them; without it, flat ones) |
+| Measure where a frame's script time goes (headless, JSON) | `python tools/dev.py perf [--save=<file>] [--seed=7] [--level=60] [--seconds=60] [--speed=1] [--slow=8] [--top=N]` (see "Measuring a stutter") |
 | Play every moment of the loop, labelled (rare ones too), and screenshot it | `python tools/dev.py shot --scene=res://game/dev/showcase.tscn --name=show --seconds=1 --count=135` |
 | Screenshot the running game (the whole window, 1280x720) | `python tools/dev.py shot [--name=<n>] [--seconds=2] [--count=1] [--scene=res://…] [--ui-room=960x540]` → `.shots/<n>.png` |
 | Record the running game as a short video (needs `ffmpeg` on `PATH`; frames at a steady step of game time) | `python tools/dev.py clip [--name=<n>] [--scene=res://…] [--seconds=4] [--fps=30] [--start=0] [--crop=x,y,w,h] [--scale=1] [--ui-room=960x540]` → `.shots/<n>.mp4` and its first frame, `.shots/<n>.png` |
@@ -249,20 +250,23 @@ the moment's label and compare the UI, not by file number or a pixel diff.
 
 ## Measuring a stutter
 
-Measure it, do not guess. A fresh game hides most costs: profile with a copy of Zak's save
-(`%APPDATA%/Godot/app_userdata/Colony/colony.save`, copied into `.shots/`, never the file itself).
-Write a throwaway `.shots/perf_main.gd` that `extends Main`, returns `Simulation.from_save(SaveStore.new(<the
-copy's absolute path>).read(), STAGE_SHAPE)` from `_load_or_new()`, and in its first `_process` turns off
-`driver`, `world` and `effects` processing and calls them itself with `Time.get_ticks_usec()` around each.
-To time each listener, disconnect every connection of `world.sim_event` and reconnect it wrapped in a lambda
-that times it. Print every frame over ~20 ms with the event kinds it heard. Give it a `.tscn` that instances
-`res://game/main.tscn` with that script, and run Godot directly so its prints show (`dev.py shot` hides
-them): `godot_console --path . -s res://tools/godot/shot.gd -- --out=<abs>/.shots/perf --seconds=60
---count=1 --window-default --scene=res://.shots/perf_main.tscn --window=1920x1080`. Traps: a window without
-focus drops to 10 fps (`SimDriver.BACKGROUND_MAX_FPS`), so set `Engine.max_fps = 0` every frame or every
-frame looks slow; `Performance.TIME_PROCESS` includes rendering, so it is not "script time"; the
-first use of each hero or monster sheet costs a few milliseconds once (`SpriteBounds.reach`), so do not
-mistake that for a frame-by-frame cost.
+Measure it, do not guess: `python tools/dev.py perf` plays the main scene headless at 60 fps for
+`--seconds` (60) at `--speed` (1, 2 or 4) and prints, as JSON, each part's average and worst
+milliseconds a frame (the driver, `World.sync` without its listeners, the effects, every other
+script's `_process`, each `sim_event` listener by event kind, each script's `_draw` with its calls a
+frame), the steps of `World.sync` and `Hud.advance`, and every frame over `--slow` (8 ms) with its
+three largest parts and the events heard in it. `--top=N` prints the N largest parts as a table.
+A fresh game hides most costs: without `--save` it plays a new game whose party is raised to
+`--level` (60) with every node taken; for a real one, pass `--save=` a copy of Zak's save
+(`%APPDATA%/Godot/app_userdata/Colony/colony.save`, copied into `.shots/`, never the file itself;
+the run reads it and writes nothing). Traps: the steps are timed from outside, by copies of the two
+bodies in `tools/godot/perf_steps.gd` (`PerfSteps`), and a change to `World.sync` or `Hud.advance`
+makes `perf` refuse, naming the fingerprint to set once the copy is made again; a `_draw` is an
+estimate (its item's `draw` signal to the next), and a node drawn in its notification (a `Label`)
+lands on the item drawn before it; `Performance.TIME_PROCESS` is not script time; the first use of
+each hero or monster sheet costs a few milliseconds once (`SpriteBounds.reach`), so do not mistake
+that slow frame for a frame-by-frame cost; and timings taken while another lane runs the suite are
+rough.
 
 ## Skills (`.claude/skills/`)
 
