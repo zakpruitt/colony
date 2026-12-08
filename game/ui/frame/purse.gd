@@ -202,7 +202,7 @@ func lay_out(height: float) -> float:
 	var row: int = 0
 	var run: float = 0.0
 	for entry: Array in entries:
-		var width: float = ICON.x + ICON_GAP + WindowText.ink(entry[1] as Label)
+		var width: float = ICON.x + ICON_GAP + FrameInk.of((entry[1] as Label).text, true)
 		if run > 0.0 and run + ENTRY_GAP + width > ROW_WIDTH:
 			row = 1
 			run = 0.0
@@ -228,7 +228,7 @@ func lay_out(height: float) -> float:
 		label.position = Vector2(
 			x + ICON.x + ICON_GAP, icon_y + floorf((ICON.y - UiText.LINE_HEIGHT) / 2.0) - lift
 		)
-		x = label.position.x + WindowText.ink(label)
+		x = label.position.x + FrameInk.of(label.text, true)
 		right = maxf(right, x)
 	size = Vector2(ceilf(right + PAD), height)
 	return size.x

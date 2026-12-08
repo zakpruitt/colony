@@ -50,6 +50,7 @@ func setup(goals: Goals) -> void:
 	for i: int in rows.size():
 		rows[i].pressed.connect(_on_pressed.bind(i))
 	goals.refreshed.connect(refresh)
+	goals.progressed.connect(_on_progressed)
 	refresh()
 
 
@@ -114,3 +115,8 @@ func add_tips(tips: UiTip) -> void:
 
 func _on_pressed(index: int) -> void:
 	_goals.press(index)
+
+
+## The bar of row [param index] moved on: drawn again, nothing laid out.
+func _on_progressed(index: int) -> void:
+	rows[index].queue_redraw()

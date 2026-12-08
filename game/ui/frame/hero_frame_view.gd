@@ -401,10 +401,11 @@ func _refresh_marker(hero: Hero, delta: float) -> void:
 		_learned_at = hero.level
 		_learned = hero.microskills().size()
 	var learned: int = _learned
-	var windows: HeroWindows = _hud.hero_windows if _hud != null else null
-	var shown: HeroWindow = windows.window_of(hero_id) if windows != null else null
-	if shown != null and shown.is_open() and shown.page() == HeroWindow.Page.SKILLS:
-		_skills_seen = learned
+	if learned != _skills_seen:
+		var windows: HeroWindows = _hud.hero_windows if _hud != null else null
+		var shown: HeroWindow = windows.window_of(hero_id) if windows != null else null
+		if shown != null and shown.is_open() and shown.page() == HeroWindow.Page.SKILLS:
+			_skills_seen = learned
 	marker.count = HeroWindow.unspent(hero) + maxi(learned - _skills_seen, 0)
 	marker.visible = marker.count > 0
 	if marker.visible:

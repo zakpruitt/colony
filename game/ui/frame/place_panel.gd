@@ -50,6 +50,8 @@ var safe_step: float = 0.0
 var _lift: float = 0.0
 ## What the panel was last shown: [method show_place] words and lays out only a change.
 var _shown: ShownValues = ShownValues.new()
+## The words on the buttons when they were last sized.
+var _fitted: ShownValues = ShownValues.new()
 
 
 func _init() -> void:
@@ -172,13 +174,20 @@ func add_tips(tips: UiTip) -> void:
 ## Lays the panel out from left to right and sizes it to fit.
 func lay_out() -> void:
 	var x: float = PAD
-	var widest: int = 0
-	for text: String in AUTO_TEXTS:
-		widest = maxi(widest, UiText.width(text, true) - UiText.SPACING)
-	auto_button.custom_minimum_size.x = widest + 2 * (UiTheme.BUTTON_PAD_X + 1)
-	for button: UiButton in [area_button, minus_button, plus_button, auto_button]:
-		button.reset_size()
-		button.size = button.get_combined_minimum_size()
+	# The buttons are sized again only when a word on one is another, or the theme first reaches
+	# them: the status under them changes with every kill.
+	_fitted.begin()
+	_fitted.see(area_button.text)
+	_fitted.see(auto_button.text)
+	_fitted.see(is_inside_tree())
+	if _fitted.changed():
+		var widest: float = 0.0
+		for text: String in AUTO_TEXTS:
+			widest = maxf(widest, FrameInk.of(text, true))
+		auto_button.custom_minimum_size.x = widest + 2 * (UiTheme.BUTTON_PAD_X + 1)
+		for button: UiButton in [area_button, minus_button, plus_button, auto_button]:
+			button.reset_size()
+			button.size = button.get_combined_minimum_size()
 	area_button.position = Vector2(x, BUTTON_Y)
 	if area_mark.visible:
 		area_mark.position = Vector2(
@@ -192,23 +201,23 @@ func lay_out() -> void:
 	stage_label.position = Vector2(
 		x, BUTTON_Y + floorf((UiTheme.BUTTON_HEIGHT - caps) / 2.0) - air - _lift
 	)
-	x += WindowText.ink(stage_label) * STAGE_SCALE + GAP * 2.0
+	x += FrameInk.of(stage_label.text, true) * STAGE_SCALE + GAP * 2.0
 	target_caption.position = Vector2(x, text_y)
-	x += WindowText.ink(target_caption) + GAP
+	x += FrameInk.of(target_caption.text) + GAP
 	minus_button.position = Vector2(x, BUTTON_Y)
 	x += minus_button.size.x + 4.0
 	target_label.position = Vector2(x, text_y)
-	x += WindowText.ink(target_label) + 4.0
+	x += FrameInk.of(target_label.text, true) + 4.0
 	plus_button.position = Vector2(x, BUTTON_Y)
 	x += plus_button.size.x + GAP
 	auto_button.position = Vector2(x, BUTTON_Y)
 	x += auto_button.size.x
 	status_label.position = Vector2(PAD + 2.0, LINE_Y)
 	# The safe stage at the right of the line under the buttons, clear of the status.
-	var status_end: float = status_label.position.x + WindowText.ink(status_label)
-	var safe_x: float = maxf(x - WindowText.ink(safe_label), status_end + GAP * 2.0)
+	var status_end: float = status_label.position.x + FrameInk.of(status_label.text)
+	var safe_x: float = maxf(x - FrameInk.of(safe_label.text), status_end + GAP * 2.0)
 	safe_label.position = Vector2(safe_x, LINE_Y - HeroFrameView.step_lift(safe_step))
-	x = maxf(x, safe_x + WindowText.ink(safe_label))
+	x = maxf(x, safe_x + FrameInk.of(safe_label.text))
 	size = Vector2(ceilf(x + PAD), HEIGHT)
 
 
