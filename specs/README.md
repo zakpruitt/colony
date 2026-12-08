@@ -313,5 +313,6 @@ each (194 on).
 | 190 | [Room in `Expedition`: the chambers and the work are their own](190-room-in-expedition/spec.md) (`Expedition.chambers` and `Expedition.work`; the loop at 13 public methods and 750 lines or fewer): provisional, starts when 189 lands | 078, 104, 189 |
 | 191 | [Monster scripts share what they copy](191-monster-scripts-share-what-they-copy/spec.md) (`_mock` in eleven scripts and the smaller groups get one home each; about 212 copied lines): provisional, waits for a free lane | 170 |
 | 192 | [The frame's cost, measured by one command](192-the-frames-cost-measured/spec.md) (`python tools/dev.py perf`: where a frame's script time goes, by part, step and event, and the slow frames; tools only): landed ([#189](https://github.com/zakpruitt/colony/pull/189)) | 075, 076, 080 |
-| 193 | A still frame costs less (the cuts, named from 192's table): to write | 192 |
-| 194 on | Room in the game's fullest scripts, one job a class: to write | 188, 193 |
+| 193 | [No frame stalls as a fight begins or a monster dies](193-no-frame-stalls-on-a-fight/spec.md) (frames of 17 to 38 ms of script on the level-60 save: find what they work out, and work it out once or ahead): provisional, starts when 188 lands | 188, 192 |
+| 194 | [A still frame costs less](194-a-still-frame-costs-less/spec.md) (the stage list, the goals, the journal, a closed shop and the cave's decoration work only on a change; `script_ms` down 30%): provisional, starts when 193 lands | 192, 193 |
+| 195 on | Room in the game's fullest scripts, one job a class: to write | 188, 194 |
