@@ -112,7 +112,7 @@ func _has_none(object: Object, names: Array[StringName]) -> bool:
 
 
 ## The kinds of [param events], in order.
-static func _kinds(events: Array[SimEvent]) -> Array[SimEvent.Kind]:
+static func _kinds_in_order(events: Array[SimEvent]) -> Array[SimEvent.Kind]:
 	var kinds: Array[SimEvent.Kind] = []
 	for event: SimEvent in events:
 		kinds.append(event.kind)
@@ -120,7 +120,7 @@ static func _kinds(events: Array[SimEvent]) -> Array[SimEvent.Kind]:
 
 
 ## Puts status [param kind] on [param c] for a long while.
-static func _put(c: Combatant, kind: AbilityEffect.Status) -> void:
+static func _lay_status(c: Combatant, kind: AbilityEffect.Status) -> void:
 	c.statuses[kind] = CombatStatus.new(kind, c.id, &"probe", 1.0, 0, 1000)
 
 
@@ -134,7 +134,7 @@ func test_r2_the_camp_buys() -> void:
 	sim.step()
 	var bought: Array[SimEvent] = sim.drain_events()
 	assert_eq(sim.upgrades.rank(first), 1, "bought on the next step")
-	assert_eq(_kinds(bought).count(SimEvent.Kind.UPGRADE_BOUGHT), 1, "and told")
+	assert_eq(_kinds_in_order(bought).count(SimEvent.Kind.UPGRADE_BOUGHT), 1, "and told")
 	assert_eq(sim.party.gold, 0, "for its price")
 	camp.buy_upgrade(first)
 	sim.step()
@@ -170,7 +170,7 @@ func test_r3_training_applies_on_the_step() -> void:
 	training.reset_talents(hero.id)
 	assert_eq(hero.talents().size(), 0, "nothing before the step")
 	sim.step()
-	var told: Array[SimEvent.Kind] = _kinds(sim.drain_events())
+	var told: Array[SimEvent.Kind] = _kinds_in_order(sim.drain_events())
 	var asked: Array[SimEvent.Kind] = [
 		SimEvent.Kind.TALENT_TAKEN, SimEvent.Kind.PARAGON_SPENT, SimEvent.Kind.TALENTS_RESET
 	]
@@ -185,7 +185,9 @@ func test_r3_training_applies_on_the_step() -> void:
 	assert_true(step_until(sim, func() -> bool: return sim.expedition.battle != null, 20_000))
 	training.reset_talents(hero.id)
 	sim.step()
-	assert_false(SimEvent.Kind.TALENTS_RESET in _kinds(sim.drain_events()), "not in a fight")
+	assert_false(
+		SimEvent.Kind.TALENTS_RESET in _kinds_in_order(sim.drain_events()), "not in a fight"
+	)
 	assert_eq(hero.talents(), [node] as Array[StringName], "the node kept")
 	var moved: Array[StringName] = [&"take_talent", &"spend_paragon", &"reset_talents"]
 	assert_true(_has_none(sim, moved), "Simulation no longer declares the training commands")
@@ -247,14 +249,14 @@ func test_r5_paragon_and_aim() -> void:
 	taunting.x = 1.5
 	assert_true(is_same(aim.allies_of(knight), battle.heroes), "the battle's own list")
 	assert_eq(aim.nearest_enemy(knight), near, "the nearest")
-	_put(taunting, AbilityEffect.Status.TAUNTING)
+	_lay_status(taunting, AbilityEffect.Status.TAUNTING)
 	assert_eq(aim.nearest_enemy(knight), taunting, "a taunting enemy in reach")
 	taunting.x = 6.0
 	assert_eq(aim.nearest_enemy(knight), near, "not one out of reach")
-	_put(near, AbilityEffect.Status.UNTOUCHABLE)
+	_lay_status(near, AbilityEffect.Status.UNTOUCHABLE)
 	assert_true(aim.untouchable(knight, near), "untouchable")
 	assert_eq(aim.best_enemy(knight, AbilityDef.Aim.NEAREST_ENEMY), taunting, "passed over")
-	_put(taunting, AbilityEffect.Status.UNTOUCHABLE)
+	_lay_status(taunting, AbilityEffect.Status.UNTOUCHABLE)
 	assert_eq(aim.best_enemy(knight, AbilityDef.Aim.NEAREST_ENEMY), near, "unless all are")
 	knight.health = 1
 	assert_eq(aim.hurt_ally(knight), knight, "a hurt ally")
