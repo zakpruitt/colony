@@ -92,6 +92,9 @@ var _opens: Dictionary[StringName, String] = {}
 var _read_from: ShownValues = ShownValues.new()
 ## The cheapest upgrade's price at the last read, or 0: the gold is seen only as paying it or not.
 var _cheapest: int = 0
+## The seconds to the next push last asked for, and the tick they were asked on.
+var _push_left_kept: float = 0.0
+var _push_left_at: int = -1
 ## The stage whose guardian's room decides whether it is beaten (x), and that room (y), at the
 ## last read; x is 0 for none.
 var _guardian_room: Vector2i = Vector2i.ZERO
@@ -463,6 +466,15 @@ func _counting() -> bool:
 	return e.depth >= e.deepest_depth and e.auto_push and e.depth == e.target_depth
 
 
+## Seconds to the next push, asked of the simulation once a tick: the answer moves only with
+## the tick, and asking builds a list.
+func _push_left() -> float:
+	if _push_left_at != _simulation.tick:
+		_push_left_at = _simulation.tick
+		_push_left_kept = _simulation.expedition.seconds_to_push()
+	return _push_left_kept
+
+
 ## How far the count to the next push has run with [param left] seconds of it to go, 0 to 1;
 ## [param otherwise] when the simulation has no stable time.
 func _push_share(left: float, otherwise: float) -> float:
@@ -479,7 +491,7 @@ func _follow_count() -> void:
 		var goal: Goal = _shown[i]
 		if goal.kind != Kind.DEPTH or goal.celebrate > 0.0:
 			continue
-		var share: float = _push_share(_simulation.expedition.seconds_to_push(), goal.progress)
+		var share: float = _push_share(_push_left(), goal.progress)
 		if share != goal.progress:
 			goal.progress = share
 			progressed.emit(i)
@@ -634,7 +646,7 @@ func _read_from_changed() -> bool:
 	_read_from.begin()
 	_read_from.see(_wanted)
 	_read_from.see(_cheapest > 0 and gold >= _cheapest)
-	_read_from.see(ceili(e.seconds_to_push()) if _counting() else -1)
+	_read_from.see(ceili(_push_left()) if _counting() else -1)
 	_read_from.see(e.is_holding())
 	_read_from.see(e.battle != null)
 	if _guardian_room.x > 0:
