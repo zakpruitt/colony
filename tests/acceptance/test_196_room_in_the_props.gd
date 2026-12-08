@@ -4,7 +4,7 @@ extends "res://tests/support/side_path_fixture.gd"
 ## the world shows changes.
 
 ## The fingerprint of [method test_r1_the_props_show_what_they_did]'s stretch, as on `dev`.
-const ON_DEV: int = 3608740177
+const ON_DEV: int = 1310270305
 ## The quests, each played from waiting to done.
 const QUESTS: Array[StringName] = [
 	&"locked_chest", &"stuck_door", &"hurt_wanderer", &"rune_stone", &"tripwire"
@@ -42,7 +42,10 @@ func test_r1_the_props_show_what_they_did() -> void:
 	for quest: StringName in QUESTS:
 		for moment: String in ["waiting", "worked", "done"]:
 			assert_true(_seen.has("%s %s" % [moment, quest]), "%s %s seen" % [quest, moment])
-	for moment: String in ["walking off", "gate worked", "gate opened", "cache opened", "pointed"]:
+	var others: Array[String] = [
+		"walking off", "gate worked", "gate opened", "cache opened", "pointed", "bar", "motes"
+	]
+	for moment: String in others:
 		assert_true(_seen.has(moment), "%s seen" % moment)
 	var found: int = "\n".join(_lines).hash()
 	assert_eq(found, ON_DEV, "the props show what they did on dev (%d lines)" % _lines.size())
@@ -343,18 +346,20 @@ func _note_quest_moments(quest: StringName, key: Vector2i) -> void:
 			_seen["walking off"] = true
 
 
-## The world over a winding party before a gate it can open: the mouse rests on the gate, then
-## the party opens it and its cache pays, each frame noted.
+## The world over a winding party before a hidden crack it can open, breathing motes: the mouse
+## rests on the gate, then the party opens it and its cache pays, each frame noted.
 func _watch_gate() -> void:
-	var found: Vector2i = _find(2, false)
-	_before_the_gate(found.x, 2, found.y)
-	_lines.append("gate at %s" % found)
+	var crack: Vector3i = _first_of_gate(SideProps.DRAUGHTY)
+	var stage: int = crack.y
+	var index: int = crack.z
+	_before_the_gate(crack.x, stage, index)
+	_lines.append("gate at %s" % crack)
 	var sides: SideProps = _world.side_props
 	var was_open: bool = true
 	var after: int = -1
 	for i: int in GATE_FRAMES:
 		if i == 2:
-			var gate: Sprite2D = sides.gate_at(2, found.y).sprite
+			var gate: Sprite2D = sides.gate_at(stage, index).sprite
 			if gate != null and gate.texture != null:
 				sides.point_at(
 					Rect2(gate.position + gate.offset, gate.texture.get_size()).get_center()
@@ -366,7 +371,7 @@ func _watch_gate() -> void:
 		if i % DRAW_EVERY == 0:
 			await _frames()
 		_note_frame()
-		var open: bool = sides.gate_at(2, found.y).is_open()
+		var open: bool = sides.gate_at(stage, index).is_open()
 		if open and not was_open:
 			_seen["gate opened"] = true
 		was_open = open
@@ -442,6 +447,10 @@ func _note_frame() -> void:
 			_note_side(sides, stage, index)
 	_note_sprites(quests)
 	_note_sprites(sides)
+	if not quests.work.bar_drawn.is_empty():
+		_seen["bar"] = true
+	if not sides.motes_drawn.is_empty():
+		_seen["motes"] = true
 	_lines.append("drawn %s motes %s" % [quests.work.bar_drawn, sides.motes_drawn])
 
 
