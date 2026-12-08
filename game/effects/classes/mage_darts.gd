@@ -89,9 +89,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	drawer.keep(act, orbit)
 
 
-func landed(
-	event: SimEvent, effect: AbilityEffect, augment: StringName, first: int, count: int
-) -> void:
+func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void:
 	match augment:
 		ID, &"seven_stars":
 			_peel(event)
@@ -100,14 +98,14 @@ func landed(
 			var orbit: Orbit = drawer.shape_of(act) as Orbit if act != null else null
 			if orbit == null:
 				return
-			for i: int in range(first, first + count):
+			for i: int in drawer.reached_count():
 				if drawer.reached(i) != act.target:
 					orbit.beside.append(drawer.reached(i))
 					orbit.beside_due.append(act.age + FLIGHT)
 		&"supernova":
 			var nova: ClassDrawer.Act = drawer.begin(&"nova", event, NOVA_LIFE)
 			var target: ClassDrawer.Act = drawer.find(&"orbit", event.source_id)
-			nova.target = target.target if target != null else drawer.reached(first)
+			nova.target = target.target if target != null else drawer.reached(0)
 			nova.at = drawer.middle_of(nova.target)
 			nova.reach = maxf(event.radius, effect.radius) * World.TILE
 

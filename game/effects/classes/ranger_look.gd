@@ -1,5 +1,5 @@
 class_name RangerLook
-extends RefCounted
+extends AbilityLook
 ## The look of one of the Ranger's abilities: what [RangerDrawer] hands the ability's events and
 ## acts to. It begins a few acts a use through [member drawer], works out once as each begins
 ## whatever of its shape does not change (kept with [method RangerDrawer.keep]), and draws them
@@ -14,44 +14,6 @@ var drawer: RangerDrawer
 
 func _init(by: RangerDrawer) -> void:
 	drawer = by
-
-
-## The ability's wind-up begins ([param ability] as its user holds it).
-func started(_event: SimEvent, _ability: AbilityDef) -> void:
-	pass
-
-
-## The ability is used ([param ability] as its user holds it).
-func used(_event: SimEvent, _ability: AbilityDef) -> void:
-	pass
-
-
-## One of its effects that come later has landed and reached someone, fighter [param reached]
-## first: [param augment] is the id of the augment that adds [param effect], or the ability's own
-## id for one of its own.
-func landed(_event: SimEvent, _effect: AbilityEffect, _augment: StringName, _reached: int) -> void:
-	pass
-
-
-## A blow or heal ([param event]) was credited to the ability.
-func struck(_event: SimEvent) -> void:
-	pass
-
-
-## [param act] has aged by [param delta] game seconds.
-func tick(_act: ClassDrawer.Act, _delta: float) -> void:
-	pass
-
-
-## The fight is over and [param act], which waits on it, is about to end: what of it is still
-## under way may be let play out (its end tick put back to -1).
-func ending(_act: ClassDrawer.Act) -> void:
-	pass
-
-
-## Draws [param act] as it is at its age.
-func draw(_act: ClassDrawer.Act) -> void:
-	pass
 
 
 ## The colours of the class.

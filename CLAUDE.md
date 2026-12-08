@@ -80,10 +80,9 @@ incomplete, stop and report the question.
   `.echo` read under `game/` outside `key_book.gd`), and a sentence that names a key asks
   `KeyBook.label(action)` for its letter.
 - **gdlint caps a class at 20 public methods (statics apart) and a file at 1000 lines.** `Expedition` and
-  `Hero` are one under the method cap, and `Simulation`, `StageList`, `QuestProps`, `CharacterSprite`,
-  `HeroFrameView`, `ClassDrawer` and several class drawers are at or one under it (the `harness` step
-  lists what is near a cap): a read-only helper goes in its own small class (as `ClimbProgress` does under
-  `sim/expedition/`). `expedition.gd` is held to 900 lines by the `harness` step: a spec that adds to it must
+  `Hero` are one under the method cap, and `Simulation`, `StageList`, `QuestProps`, `CharacterSprite`
+  and `HeroFrameView` are at or one under it (the `harness` step lists what is near a cap): a
+  read-only helper goes in its own small class (as `ClimbProgress` does under `sim/expedition/`). `expedition.gd` is held to 900 lines by the `harness` step: a spec that adds to it must
   first move a read-only part out of it. A private member that only the moved code still writes or reads
   (`_climb_from_y`, once `StageCrossing` set it) is "declared but never used in the class", a warning, so
   an error in every script that loads `Expedition`: leave the assignment in the class and move the working
@@ -163,15 +162,24 @@ incomplete, stop and report the question.
   thousand `draw_rect` calls are about 15 microseconds to the renderer); each GDScript call is, about
   200 ns a pixel and 1000 ns if a callable is asked for its colour (spec 149 measured it): cut calls
   a pixel and paint runs as rectangles before reaching for a mesh or a texture.
-- **A class drawer's later landings are its `LandingBook`'s** (`game/effects/classes/landing_book.gd`).
-  A drawer makes one in its `setup`, tells it every event from a `sim_event` connection made there
-  (before `ClassDrawers` listens), opens each landing in `_landed` and settles in `advance` and
-  `fight_over`; it never keeps landings, reach or shots due itself. The `harness` step fails a
-  `_settle`, `_reach`, `_find_shots` or `_drop_landings` anywhere under that folder, a look's
-  private helper too: name such a helper for what it measures.
-  Shared helpers live once: `DrawerEffects` (`last_landing`, `added_by`, `own_later`, `floor_wave`),
-  `DrawerMath` (`ease_out`, `play_out`, `blinked`), `ClassDrawer` (`_augment_of`, `_shapes`, `_let_go`,
-  `_run`); `harness` fails a copy.
+- **A class's abilities are drawn by a look each, added to its drawer** (`game/effects/classes/`,
+  spec 188). Write a look per ability extending `AbilityLook` (through the class's base, such as
+  `MageLook`, where it has one) and add each in the drawer's `_init` (`add_look(id, look)`).
+  `ClassDrawer` keeps the looks, the `LandingBook` and the handing of every event, act and landing
+  to its look; a class's drawer holds only what that class draws, the values its book and measures
+  are made with, and an override (calling `super`) where it differs. No drawer keeps landings,
+  reach or shots due itself: the `harness` step fails a `_settle`, `_reach`, `_find_shots` or
+  `_drop_landings` anywhere under that folder, a look's private helper too (name such a helper for
+  what it measures). Shared helpers live once: `DrawerEffects` (`last_landing`, `added_by`,
+  `own_later`, `floor_wave`), `DrawerMath` (`ease_out`, `play_out`, `blinked`), `DrawerCanvas`
+  (`world`, `rng`, `floor_row`), `DrawerFighters` (`height_of`, `middle_of`, `head_of`,
+  `standing`), `ClassDrawer` (`find`, `keep`, `shape_of`, `reached`, `reached_at`, `_augment_of`,
+  `_shapes`, `_let_go`, `_run`); `harness` fails a copy, a look's or a drawer's function of the same name
+  too (the Cleric's wider search is `find_on`), and holds `ClassDrawer` to 17 public methods and a
+  class's drawer to 12. A look's local named for a hook (`status`, `struck`) shadows it, which is
+  an error: name it otherwise. A drawer a test puts in late (`ClassDrawers.put`) hears each event
+  after `ClassDrawers` has handed it on, so its book opens no landing: the test makes
+  `ClassDrawers` listen again, last (`test_188`'s R3).
 - **Old ids are banned words.** The moves-over tests (129, 136 to 139) fail on a removed ability's id in
   `sim/`, `game/`, `tools/` or `data/`, comments included (most as a whole word, such as `bomb`; 139 when
   quoted or joined by an underscore), and 140 fails on the path system's names. Run

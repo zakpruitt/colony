@@ -14,8 +14,6 @@ extends ClassDrawer
 ## ends what waits on it, but what is under way plays out (a knife in the air, a stab, a thread
 ## whipping back).
 
-## A fighter's height while it has no picture yet, as [method SpriteBounds.canvas_height] has it.
-const NO_PICTURE: float = 24.0
 ## Where the hand is held, from the feet, toward the Rogue's facing.
 const HAND: Vector2 = Vector2(6, -14)
 ## A drop: its seconds (its fall and a moment lying on the floor), and its fall.
@@ -25,162 +23,32 @@ const DROP_GRAVITY: float = 360.0
 ## ran, and stands where it is now.
 const REACH_SLACK: float = 1.0
 
-## Each ability's look, by its id.
-var _looks: Dictionary[StringName, RogueLook] = {}
-## Each fighter's picture height, read once a fight.
-var _heights: Dictionary[int, float] = {}
-## The later landings heard and whom they reached; made as the drawer is set up.
-var _book: LandingBook
-## Hands a settled landing to its look, made once.
-var _draw_landing: Callable
-
 
 func _init() -> void:
-	_draw_landing = _hand_on
-	_looks[RogueFangs.ID] = RogueFangs.new(self)
-	_looks[RogueKnives.ID] = RogueKnives.new(self)
-	_looks[RogueStep.ID] = RogueStep.new(self)
-	_looks[RogueThread.ID] = RogueThread.new(self)
-
-
-func setup(stage: World) -> void:
-	super(stage)
-	_book = LandingBook.new(stage, class_id(), REACH_SLACK, [])
-	if not stage.sim_event.is_connected(_on_sim_event):
-		stage.sim_event.connect(_on_sim_event)
+	_slack = REACH_SLACK
+	_keeps_bare = false
+	add_look(RogueFangs.ID, RogueFangs.new(self))
+	add_look(RogueKnives.ID, RogueKnives.new(self))
+	add_look(RogueStep.ID, RogueStep.new(self))
+	add_look(RogueThread.ID, RogueThread.new(self))
 
 
 func class_id() -> StringName:
 	return &"rogue"
 
 
-func abilities() -> Array[StringName]:
-	return [RogueFangs.ID, RogueKnives.ID, RogueStep.ID, RogueThread.ID]
-
-
-## Draws the landings this sync heard that reached someone, then ages everything.
-func advance(delta: float, catching_up: bool) -> void:
-	if _book != null:
-		if catching_up:
-			_book.clear()
-		else:
-			_book.settle(_draw_landing)
-	super(delta, catching_up)
-	_let_go()
-
-
-## Draws the landings heard before it (the one that ended the fight among them), lets what is
-## under way play out, and ends what waits on the fight.
-func fight_over() -> void:
-	if _book != null:
-		_book.settle(_draw_landing)
-		_book.fight_over()
-	for act: Act in _acts:
-		_looks[act.ability_id].ending(act)
-	super()
-	_let_go()
-	_heights.clear()
-
-
-func clear() -> void:
-	if _book != null:
-		_book.clear()
-		_book.fight_over()
-	super()
-	_shapes.clear()
-	_heights.clear()
-
-
-func _used(event: SimEvent, ability: AbilityDef) -> void:
-	if _world.character(event.source_id) == null:
-		return
-	_looks[event.ability_id].used(event, ability)
-
-
-func _landed(event: SimEvent, effect: AbilityEffect) -> void:
-	if _world.character(event.source_id) == null:
-		return
-	_book.open(event, effect)
-
-
-func _struck(event: SimEvent, ability_id: StringName) -> void:
-	_looks[ability_id].struck(event)
-
-
-func _tick(act: Act, delta: float) -> void:
-	_looks[act.ability_id].tick(act, delta)
-
-
-func _draw_act(act: Act) -> void:
-	_looks[act.ability_id].draw(act)
+## No look of the Rogue's draws a wind-up.
+func _started(_event: SimEvent, _ability: AbilityDef) -> void:
+	pass
 
 
 # --- For the looks ------------------------------------------------------------
 
 
-## The world the drawer stands in.
-func world() -> World:
-	return _world
-
-
-## The drawer's own randomness, for shapes worked out once.
-func rng() -> RandomNumberGenerator:
-	return _rng
-
-
-## The pixel row of the fight's floor.
-func floor_row() -> float:
-	return _floor()
-
-
-## The newest act of [param look] begun by fighter [param source], or null.
-func find(look: StringName, source: int) -> Act:
-	var found: Act = null
-	for act: Act in _acts:
-		if act.look == look and act.source == source:
-			found = act
-	return found
-
-
-## Keeps [param shape] as what [param act]'s look worked out for it, until the act ends.
-func keep(act: Act, shape: RefCounted) -> void:
-	_shapes[act] = shape
-
-
-## What [param act]'s look worked out for it as it began, or null.
-func shape_of(act: Act) -> RefCounted:
-	return _shapes.get(act, null)
-
-
-## The height of fighter [param id]'s picture, read once a fight once it has one; 0 when it is
-## not shown.
-func height_of(id: int) -> float:
-	if _heights.has(id):
-		return _heights[id]
-	var sprite: CharacterSprite = _world.character(id)
-	if sprite == null:
-		return 0.0
-	for part: Sprite2D in SpriteBounds.parts_of(sprite):
-		if part.texture != null:
-			_heights[id] = float(part.texture.get_height())
-			return _heights[id]
-	return NO_PICTURE  # not kept: asked again once it has its picture
-
-
-## Where a blow strikes fighter [param id]: its middle, over its feet, a floating monster's whole
-## hover higher; the floor at x 0 when it is not shown.
-func middle_of(id: int) -> Vector2:
-	var sprite: CharacterSprite = _world.character(id)
-	if sprite == null:
-		return Vector2(0.0, _floor())
-	var up: float = height_of(id) * CombatEffects.IMPACT_HEIGHT + SpriteBounds.hover(sprite)
-	return sprite.position - Vector2(0.0, roundf(up))
-
-
-## True if fighter [param id] is shown and standing.
-func standing(id: int) -> bool:
-	var sprite: CharacterSprite = _world.character(id)
-	return sprite != null and not sprite.is_dead()
+## True if the landing being handed to a look tells of the [param index]th fighter it reached
+## dying.
+func reached_felled(index: int) -> bool:
+	return _book.reached_felled(index)
 
 
 ## The hand of a fighter standing at [param feet], facing [param facing].
@@ -215,22 +83,4 @@ func puff(at: Vector2, size: int, colour: Color) -> void:
 	px_rect(Rect2i(x - size, y - size + 1, 1, size * 2 - 1), colour)
 	px_rect(Rect2i(x + size, y - size + 1, 1, size * 2 - 1), colour)
 
-
 # --- Inside -------------------------------------------------------------------
-
-
-## Tells the book every event. A status of one of the four outside a landing is its look's.
-func _on_sim_event(event: SimEvent) -> void:
-	_book.hear(event)
-	if event.kind != SimEvent.Kind.STATUS_BEGAN or _book.telling():
-		return
-	if _looks.has(event.ability_id) and _world.character(event.source_id) != null:
-		if _world.may_animate(event):
-			_looks[event.ability_id].status(event)
-
-
-## Hands a landing the book settled to its look, with the first fighter it reached and whether
-## it was told dying.
-func _hand_on(landing: SimEvent, effect: AbilityEffect) -> void:
-	var look: RogueLook = _looks[landing.ability_id]
-	look.landed(landing, effect, _augment_of(effect), _book.reached_id(0), _book.reached_felled(0))

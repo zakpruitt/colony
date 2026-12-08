@@ -76,8 +76,8 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	drawer.keep(act, scan)
 
 
-func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName, _reached: int) -> void:
-	var scan_act: ClassDrawer.Act = drawer.find(&"scan", event.source_id, ID)
+func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> void:
+	var scan_act: ClassDrawer.Act = drawer.find_of(&"scan", event.source_id, ID)
 	match augment:
 		&"overload":
 			var centre: Vector2 = round_target(scan_act, event)
@@ -88,7 +88,7 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName, _reach
 			var readout := Readout.new()
 			var rng: RandomNumberGenerator = drawer.rng()
 			for i: int in drawer.reached_count():
-				var id: int = drawer.reached_id(i)
+				var id: int = drawer.reached(i)
 				if drawer.standing(id):
 					readout.over.append(id)
 					for k: int in READOUT_DIGITS:
@@ -117,7 +117,7 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName, _reach
 
 ## Wide Scan marked another fighter at the use: brackets round it too.
 func status(event: SimEvent) -> void:
-	var act: ClassDrawer.Act = drawer.find(&"scan", event.source_id, ID)
+	var act: ClassDrawer.Act = drawer.find_of(&"scan", event.source_id, ID)
 	var scan: Scan = drawer.shape_of(act) as Scan if act != null else null
 	if scan == null or event.target_id == act.target or scan.marked.has(event.target_id):
 		return

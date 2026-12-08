@@ -67,12 +67,12 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 
 
 ## A halo on the target at each landing that reached it.
-func landed(event: SimEvent, _effect: AbilityEffect, _augment: StringName, count: int) -> void:
+func landed(event: SimEvent, _effect: AbilityEffect, _augment: StringName) -> void:
 	var act: ClassDrawer.Act = drawer.find(&"song", event.source_id)
 	var song: Song = drawer.shape_of(act) as Song if act != null else null
 	if song == null:
 		return
-	for i: int in count:
+	for i: int in drawer.reached_count():
 		if drawer.reached(i) == act.target and song.halos < BardLook.MOST:
 			song.halo_at[song.halos] = drawer.reached_at(i, true)
 			song.halo_since[song.halos] = act.age

@@ -32,9 +32,9 @@ class VolleySpy:
 	extends RangerVolley
 	var told: Array[Vector2i] = []
 
-	func landed(event: SimEvent, effect: AbilityEffect, augment: StringName, reached: int) -> void:
-		told.append(Vector2i(event.tick, reached))
-		super(event, effect, augment, reached)
+	func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void:
+		told.append(Vector2i(event.tick, drawer.reached(0)))
+		super(event, effect, augment)
 
 
 ## A Rogue's Fan of Knives look that also notes each landing it is handed: (tick, reached).
@@ -42,11 +42,9 @@ class KnivesSpy:
 	extends RogueKnives
 	var told: Array[Vector2i] = []
 
-	func landed(
-		event: SimEvent, effect: AbilityEffect, augment: StringName, reached: int, felled: bool
-	) -> void:
-		told.append(Vector2i(event.tick, reached))
-		super(event, effect, augment, reached, felled)
+	func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void:
+		told.append(Vector2i(event.tick, drawer.reached(0)))
+		super(event, effect, augment)
 
 
 var _hero: int = -1

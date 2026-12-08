@@ -87,11 +87,11 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	drawer.keep(act, coil)
 
 
-func landed(event: SimEvent, effect: AbilityEffect, _augment: StringName, count: int) -> void:
+func landed(event: SimEvent, effect: AbilityEffect, _augment: StringName) -> void:
 	var act: ClassDrawer.Act = drawer.find(&"coil", event.source_id)
 	var coil: Coil = drawer.shape_of(act) as Coil if act != null else null
 	var draws: bool = effect.does == AbilityEffect.Does.DAMAGE
-	for i: int in count:
+	for i: int in drawer.reached_count():
 		var id: int = drawer.reached(i)
 		if id < Expedition.FIRST_MONSTER_ID:
 			mote_over(id, event.tick)

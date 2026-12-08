@@ -164,10 +164,10 @@ func status(event: SimEvent) -> void:
 		_mark(act, swarm, drawer.world().character(event.target_id).position)
 
 
-func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName, count: int) -> void:
+func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> void:
 	var act: ClassDrawer.Act = drawer.find(&"swarm", event.source_id)
 	var swarm: Swarm = drawer.shape_of(act) as Swarm if act != null else null
-	if swarm == null or count <= 0:
+	if swarm == null or drawer.reached_count() <= 0:
 		return
 	match augment:
 		&"lingering_hex":

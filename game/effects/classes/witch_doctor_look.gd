@@ -1,5 +1,5 @@
 class_name WitchDoctorLook
-extends RefCounted
+extends AbilityLook
 ## The look of one of the Witch Doctor's abilities: what [WitchDoctorDrawer] hands the ability's
 ## events and acts to. It begins one act a use through [member drawer], works out once as it
 ## begins whatever of its shape does not change (kept with [method WitchDoctorDrawer.keep]),
@@ -42,50 +42,6 @@ func _init(by: WitchDoctorDrawer) -> void:
 		var angle: float = TAU * i / RING_POINTS
 		_unit.append(Vector2(cos(angle), sin(angle)))
 	_moted.resize(MOST)
-
-
-## The ability's wind-up begins ([param ability] as its user holds it).
-func started(_event: SimEvent, _ability: AbilityDef) -> void:
-	pass
-
-
-## The ability is used ([param ability] as its user holds it).
-func used(_event: SimEvent, _ability: AbilityDef) -> void:
-	pass
-
-
-## One of its effects that come later has landed and reached [param count] fighters, their ids
-## [method WitchDoctorDrawer.reached] from 0 on: [param augment] is the id of the augment that
-## adds [param effect], or the ability's own id for one of its own.
-func landed(_event: SimEvent, _effect: AbilityEffect, _augment: StringName, _count: int) -> void:
-	pass
-
-
-## A blow or heal ([param event]) was credited to the ability.
-func struck(_event: SimEvent) -> void:
-	pass
-
-
-## A status of the ability's ([param event], a STATUS_BEGAN from its user) began, outside a later
-## landing.
-func status(_event: SimEvent) -> void:
-	pass
-
-
-## [param act] has aged by [param delta] game seconds.
-func tick(_act: ClassDrawer.Act, _delta: float) -> void:
-	pass
-
-
-## The fight is over. An act that waits on it is let end with it (its end tick set to 0 or above);
-## one under way is let play out (its end tick -1, its life to when it is done).
-func ending(_act: ClassDrawer.Act) -> void:
-	pass
-
-
-## Draws [param act] as it is at its age.
-func draw(_act: ClassDrawer.Act) -> void:
-	pass
 
 
 ## The colours of the class.

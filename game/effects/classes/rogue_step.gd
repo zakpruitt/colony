@@ -89,23 +89,22 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 		trail.end_tick = event.tick + Combatant.seconds_to_ticks(dodge.seconds)
 
 
-func landed(
-	event: SimEvent, effect: AbilityEffect, augment: StringName, reached: int, felled: bool
-) -> void:
+func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void:
 	match augment:
 		ID:
 			if effect.does == AbilityEffect.Does.DAMAGE:
-				_stab(event, reached)
+				_stab(event, drawer.reached(0))
 		&"cull":
-			var stab: ClassDrawer.Act = _stab(event, reached)
+			var stab: ClassDrawer.Act = _stab(event, drawer.reached(0))
 			var lines: Stab = drawer.shape_of(stab) as Stab if stab != null else null
 			if lines != null:
 				lines.culled = stab.age
-				lines.white = felled
+				lines.white = drawer.reached_felled(0)
 		&"twist_the_knife":
 			var stab: ClassDrawer.Act = drawer.find(&"stab", event.source_id)
-			if stab == null or stab.target != reached:
-				stab = _stab(event, reached)
+			var first: int = drawer.reached(0)
+			if stab == null or stab.target != first:
+				stab = _stab(event, first)
 			var lines: Stab = drawer.shape_of(stab) as Stab if stab != null else null
 			if lines != null:
 				lines.turned = stab.age

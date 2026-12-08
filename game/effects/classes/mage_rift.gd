@@ -127,9 +127,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	drawer.keep(act, rift)
 
 
-func landed(
-	event: SimEvent, _effect: AbilityEffect, augment: StringName, first: int, count: int
-) -> void:
+func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> void:
 	match augment:
 		ID, &"collapse":
 			_cross(event, augment == &"collapse")
@@ -145,7 +143,7 @@ func landed(
 		&"afterglow":
 			var glow_act: ClassDrawer.Act = drawer.begin(&"glow", event, GLOW_LIFE)
 			var glow := Glow.new()
-			for i: int in range(first, first + count):
+			for i: int in drawer.reached_count():
 				glow.allies.append(drawer.reached(i))
 			drawer.keep(glow_act, glow)
 

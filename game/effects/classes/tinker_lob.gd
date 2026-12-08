@@ -96,7 +96,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	var target: CharacterSprite = drawer.world().character(event.target_id)
 	if target == null:
 		return
-	var act: ClassDrawer.Act = drawer.find(&"lob", event.source_id, ID)
+	var act: ClassDrawer.Act = drawer.find_of(&"lob", event.source_id, ID)
 	var flights: Flights = drawer.shape_of(act) as Flights if act != null else null
 	if flights != null:
 		for i: int in flights.lands.size():
@@ -128,7 +128,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 		drawer.keep(floor_act, sparks)
 
 
-func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName, _reached: int) -> void:
+func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> void:
 	match augment:
 		&"cluster":
 			var reach: float = maxf(event.radius, NEAR_TILE) * World.TILE
@@ -146,7 +146,7 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName, _reach
 			drawer.shower(spot, POP_SPARKS, 0.0)
 			act.life = maxf(act.life, burst.ends())
 		&"second_lob":
-			var lob: ClassDrawer.Act = drawer.find(&"lob", event.source_id, ID)
+			var lob: ClassDrawer.Act = drawer.find_of(&"lob", event.source_id, ID)
 			var flights: Flights = drawer.shape_of(lob) as Flights if lob != null else null
 			if flights != null:
 				for i: int in flights.lands.size():
@@ -157,7 +157,7 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName, _reach
 			var half: float = maxf(event.radius, NEAR_TILE) * World.TILE
 			open_square(burst_at(event, centre), centre, half, BITS)
 		&"live_wire":
-			var act: ClassDrawer.Act = drawer.find(&"wire", event.source_id, ID)
+			var act: ClassDrawer.Act = drawer.find_of(&"wire", event.source_id, ID)
 			var sparks: Wire = drawer.shape_of(act) as Wire if act != null else null
 			if sparks != null:
 				sparks.flared = act.age
@@ -183,10 +183,12 @@ func ending(act: ClassDrawer.Act) -> void:
 	var flights: Flights = drawer.shape_of(act) as Flights
 	if act.look != &"lob" or flights == null:
 		super(act)
-		return
-	var landing: float = flights.in_air(act.age)
-	act.end_tick = -1
-	act.life = landing if landing > act.age else act.age
+	else:
+		var landing: float = flights.in_air(act.age)
+		act.end_tick = -1
+		act.life = landing if landing > act.age else act.age
+	if act.look == &"lob" and act.life > act.age:
+		drawer.used_by(act.source)  # a gadget in the air is no wind-up the fight's end takes
 
 
 func draw(act: ClassDrawer.Act) -> void:

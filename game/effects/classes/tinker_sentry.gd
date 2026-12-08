@@ -77,8 +77,8 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	drawer.keep(act, turret)
 
 
-func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName, reached: int) -> void:
-	var act: ClassDrawer.Act = drawer.find(&"turret", event.source_id, ID)
+func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> void:
+	var act: ClassDrawer.Act = drawer.find_of(&"turret", event.source_id, ID)
 	var turret: Turret = drawer.shape_of(act) as Turret if act != null else null
 	if augment == &"last_round":
 		var centre: Vector2 = round_target(act, event)
@@ -94,7 +94,7 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName, reache
 			_casing(act, turret)
 		&"twin_barrels":
 			turret.twin_shot = act.age
-			turret.twin_to = reached
+			turret.twin_to = drawer.reached(0)
 			turret.busy = maxf(turret.busy, act.age + STREAK)
 		&"tracer":
 			turret.traced = act.age

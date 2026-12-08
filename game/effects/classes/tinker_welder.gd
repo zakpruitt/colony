@@ -68,16 +68,16 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	drawer.keep(act, Held.new())
 
 
-func landed(event: SimEvent, effect: AbilityEffect, augment: StringName, reached: int) -> void:
+func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void:
 	if augment == &"patch_up":
 		var patch: ClassDrawer.Act = drawer.begin(&"patch", event, PATCH_LIFE)
 		var mended := Mended.new()
 		for i: int in drawer.reached_count():
-			var id: int = drawer.reached_id(i)
+			var id: int = drawer.reached(i)
 			if drawer.standing(id):
 				mended.over.append(id)
 		drawer.keep(patch, mended)
-	var act: ClassDrawer.Act = drawer.find(&"arc", event.source_id, ID)
+	var act: ClassDrawer.Act = drawer.find_of(&"arc", event.source_id, ID)
 	var arc: Held = drawer.shape_of(act) as Held if act != null else null
 	if arc == null:
 		return
@@ -95,7 +95,7 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName, reached
 			drawer.shower(act.at, SPARKS, -act.facing)
 		&"chain_arc":
 			arc.chained = act.age
-			arc.chain_to = reached
+			arc.chain_to = drawer.reached(0)
 			flare_for(act, arc, event, CHAIN)
 		&"flash":
 			var middle: Vector2 = drawer.middle_of(act.target)

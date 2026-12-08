@@ -90,17 +90,17 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	drawer.keep(act, staff)
 
 
-func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName, count: int) -> void:
+func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> void:
 	var act: ClassDrawer.Act = drawer.find(&"staff", event.source_id)
 	var staff: Staff = drawer.shape_of(act) as Staff if act != null else null
 	if staff == null:
 		return
 	if augment == &"singalong":
-		for i: int in count:
+		for i: int in drawer.reached_count():
 			_pop(drawer.reached_at(i))
 		return
 	var feet: Vector2 = Vector2.INF
-	for i: int in count:
+	for i: int in drawer.reached_count():
 		if drawer.reached(i) == act.target:
 			feet = drawer.reached_at(i)
 	if feet == Vector2.INF:

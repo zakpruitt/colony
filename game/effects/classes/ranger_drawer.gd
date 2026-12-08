@@ -27,128 +27,36 @@ const BURST_BOUNCE: float = 0.45
 ## ran, and stands where it is now.
 const REACH_SLACK: float = 1.0
 
-## Each ability's look, by its id.
-var _looks: Dictionary[StringName, RangerLook] = {}
-## Each fighter's picture height, read once a fight.
-var _heights: Dictionary[int, float] = {}
 ## The colours of a burst's sparks, made once.
 var _burst_colours: Array[Color] = []
-## The later landings heard and whom they reached; made as the drawer is set up.
-var _book: LandingBook
-## Hands a settled landing to its look, made once.
-var _draw_landing: Callable
 
 
 func _init() -> void:
-	_draw_landing = _hand_on
-	_looks[RangerLongshot.ID] = RangerLongshot.new(self)
-	_looks[RangerVolley.ID] = RangerVolley.new(self)
-	_looks[RangerPounce.ID] = RangerPounce.new(self)
-	_looks[RangerSnare.ID] = RangerSnare.new(self)
-
-
-func setup(stage: World) -> void:
-	super(stage)
-	_book = LandingBook.new(stage, class_id(), REACH_SLACK, [])
-	if not stage.sim_event.is_connected(_on_sim_event):
-		stage.sim_event.connect(_on_sim_event)
+	_slack = REACH_SLACK
+	_keeps_bare = false
+	add_look(RangerLongshot.ID, RangerLongshot.new(self))
+	add_look(RangerVolley.ID, RangerVolley.new(self))
+	add_look(RangerPounce.ID, RangerPounce.new(self))
+	add_look(RangerSnare.ID, RangerSnare.new(self))
 
 
 func class_id() -> StringName:
 	return &"ranger"
 
 
-func abilities() -> Array[StringName]:
-	return [RangerLongshot.ID, RangerVolley.ID, RangerPounce.ID, RangerSnare.ID]
-
-
-## Draws the landings this sync heard that reached someone, then ages everything.
-func advance(delta: float, catching_up: bool) -> void:
-	if _book != null:
-		if catching_up:
-			_book.clear()
-		else:
-			_book.settle(_draw_landing)
-	super(delta, catching_up)
-	_let_go()
-
-
-## Draws the landings heard before it (the one that ended the fight among them), lets what is
-## under way play out, and ends what waits on the fight.
-func fight_over() -> void:
-	if _book != null:
-		_book.settle(_draw_landing)
-		_book.fight_over()
-	for act: Act in _acts:
-		if act.end_tick >= 0:
-			_looks[act.ability_id].ending(act)
-	super()
-	_let_go()
-	_heights.clear()
-
-
-func clear() -> void:
-	if _book != null:
-		_book.clear()
-		_book.fight_over()
-	super()
-	_shapes.clear()
-	_heights.clear()
-
-
+## A wind-up is its look's whether or not its user is shown.
 func _started(event: SimEvent, ability: AbilityDef) -> void:
 	_looks[event.ability_id].started(event, ability)
 
 
-func _used(event: SimEvent, ability: AbilityDef) -> void:
-	if _world.character(event.source_id) == null:
-		return
-	_looks[event.ability_id].used(event, ability)
-
-
-func _landed(event: SimEvent, effect: AbilityEffect) -> void:
-	if _world.character(event.source_id) == null:
-		return
-	_book.open(event, effect)
-
-
-func _struck(event: SimEvent, ability_id: StringName) -> void:
-	_looks[ability_id].struck(event)
-
-
-func _tick(act: Act, delta: float) -> void:
-	_looks[act.ability_id].tick(act, delta)
-
-
-func _draw_act(act: Act) -> void:
-	_looks[act.ability_id].draw(act)
+## Only an act that waits on the fight is told of its end.
+func _fight_ending() -> void:
+	for act: Act in _acts:
+		if act.end_tick >= 0:
+			act.shown_by.ending(act)
 
 
 # --- For the looks ------------------------------------------------------------
-
-
-## The world the drawer stands in.
-func world() -> World:
-	return _world
-
-
-## The drawer's own randomness, for shapes worked out once.
-func rng() -> RandomNumberGenerator:
-	return _rng
-
-
-## The pixel row of the fight's floor.
-func floor_row() -> float:
-	return _floor()
-
-
-## The newest act of [param look] begun by fighter [param source], or null.
-func find(look: StringName, source: int) -> Act:
-	var found: Act = null
-	for act: Act in _acts:
-		if act.look == look and act.source == source:
-			found = act
-	return found
 
 
 ## Ends [param act] now.
@@ -156,41 +64,6 @@ func end(act: Act) -> void:
 	_acts.erase(act)
 	_shapes.erase(act)
 	_redraw()
-
-
-## Keeps [param shape] as what [param act]'s look worked out for it, until the act ends.
-func keep(act: Act, shape: RefCounted) -> void:
-	_shapes[act] = shape
-
-
-## What [param act]'s look worked out for it as it began, or null.
-func shape_of(act: Act) -> RefCounted:
-	return _shapes.get(act, null)
-
-
-## The height of fighter [param id]'s picture, read once a fight once it has one; 0 when it is
-## not shown.
-func height_of(id: int) -> float:
-	if _heights.has(id):
-		return _heights[id]
-	var sprite: CharacterSprite = _world.character(id)
-	if sprite == null:
-		return 0.0
-	for part: Sprite2D in SpriteBounds.parts_of(sprite):
-		if part.texture != null:
-			_heights[id] = float(part.texture.get_height())
-			return _heights[id]
-	return SpriteBounds.canvas_height(sprite)  # not kept: asked again once it has its picture
-
-
-## Where a blow strikes fighter [param id]: its middle, over its feet, a floating monster's whole
-## hover higher; the floor at x 0 when it is not shown.
-func middle_of(id: int) -> Vector2:
-	var sprite: CharacterSprite = _world.character(id)
-	if sprite == null:
-		return Vector2(0.0, _floor())
-	var up: float = height_of(id) * CombatEffects.IMPACT_HEIGHT + SpriteBounds.hover(sprite)
-	return sprite.position - Vector2(0.0, roundf(up))
 
 
 ## The bow of [param act]'s user, held toward its facing.
@@ -237,12 +110,6 @@ func leaf(at: Vector2, right: bool, colour: Color) -> void:
 # --- Inside -------------------------------------------------------------------
 
 
-## Tells the book every event.
+## Tells the book every event, and no look of a status.
 func _on_sim_event(event: SimEvent) -> void:
 	_book.hear(event)
-
-
-## Hands a landing the book settled to its look, with the first fighter it reached.
-func _hand_on(landing: SimEvent, effect: AbilityEffect) -> void:
-	var augment: StringName = _augment_of(effect)
-	_looks[landing.ability_id].landed(landing, effect, augment, _book.reached_id(0))

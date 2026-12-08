@@ -86,13 +86,11 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	thread_act.end_tick = event.tick + Combatant.seconds_to_ticks(thread.tear) + PAST_LAST
 
 
-func landed(
-	event: SimEvent, effect: AbilityEffect, augment: StringName, reached: int, _felled: bool
-) -> void:
+func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void:
 	if augment == &"longer_thread":
 		var bleed: ClassDrawer.Act = drawer.begin(&"bleed", event, INF)
-		bleed.target = reached
-		bleed.at = drawer.middle_of(reached)
+		bleed.target = drawer.reached(0)
+		bleed.at = drawer.middle_of(bleed.target)
 		bleed.end_tick = event.tick + Combatant.seconds_to_ticks(effect.seconds)
 		drawer.keep(bleed, Bleed.new())
 		return

@@ -114,9 +114,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 
 
 ## Each landing's tick throws the rays once; its enemies take sparks, its allies mended rings.
-func landed(
-	event: SimEvent, effect: AbilityEffect, augment: StringName, first: int, count: int
-) -> void:
+func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void:
 	var act: ClassDrawer.Act = drawer.find(&"sun", event.source_id)
 	var sun: Sun = drawer.shape_of(act) as Sun if act != null else null
 	if sun == null or sun.room.is_empty():
@@ -131,7 +129,7 @@ func landed(
 			act.end_tick = -1
 			act.life = act.age + maxf(RAY_LIFE, ClericLook.UP_LIFE)
 	var rng: RandomNumberGenerator = drawer.rng()
-	for i: int in range(first, first + count):
+	for i: int in drawer.reached_count():
 		if effect.does == AbilityEffect.Does.HEAL and sun.allies_count < ClericLook.MOST:
 			sun.allies[sun.allies_count] = drawer.reached(i)
 			sun.allies_since[sun.allies_count] = act.age
