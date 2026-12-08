@@ -80,10 +80,14 @@ incomplete, stop and report the question.
   `.echo` read under `game/` outside `key_book.gd`), and a sentence that names a key asks
   `KeyBook.label(action)` for its letter.
 - **gdlint caps a class at 20 public methods (statics apart) and a file at 1000 lines.** `StageList`,
-  `QuestProps`, `CharacterSprite` and `HeroFrameView` are at or one under it (the `harness` step
-  lists what is near a cap); `Simulation`, `Hero` and `Battle` are held to 17: a command the player
-  gives goes on the field of `Simulation` for its part (`camp`, `training`, `roster`;
-  `docs/standards.md`). A read-only helper goes in its own small class (as `ClimbProgress` does under
+  `CharacterSprite` and `HeroFrameView` are at or one under it (the `harness` step lists what is
+  near a cap); `Simulation`, `Hero` and `Battle` are held to 17: a command the player gives goes on
+  the field of `Simulation` for its part (`camp`, `training`, `roster`; `docs/standards.md`).
+  `QuestProps` and `SideProps` are held to 17 too (9 each): a question about one prop is a method on
+  the prop they hand out (`QuestProps.at` a `QuestProp`, `SideProps.gate_at` and `cache_at` a
+  `SideProp`), and one about the work on show on `QuestProps.work` or `SideProps.worked`. A place
+  with no prop answers one shared empty prop, which answers for the place last asked: ask it at
+  once, never keep it. A read-only helper goes in its own small class (as `ClimbProgress` does under
   `sim/expedition/`); a question about a chamber goes on `Expedition.chambers` (`Chambers`), and one
   about the work in hand (a quest or a gate) on `Expedition.work` (`QuestWork`). `expedition.gd` is
   held to 16 public methods and 800 lines by the `harness` step: a spec that would pass either must
@@ -92,7 +96,8 @@ incomplete, stop and report the question.
   "declared but never used in the class", a warning, so an error in every script that loads
   `Expedition`: leave the assignment in the class and move the working out into a function that
   returns the value. The tighter caps (those, 750 lines for `combat_effects.gd` and `showcase.gd`,
-  15 public methods for `hud.gd` and for `MonsterMoves`, 17 for `Simulation`, `Hero` and `Battle`)
+  15 public methods for `hud.gd` and for `MonsterMoves`, 17 for `Simulation`, `Hero`, `Battle`,
+  `QuestProps` and `SideProps`)
   are one table, `CAPS` in `tools/dev.py`; a new cap is a row. A piece more than one monster's
   script draws goes in `MonsterPieces`, as a static taking the moves, not on `MonsterMoves`.
   A test file is held under 985 lines (spec 081's `test_r4_no_test_file_is_near_the_cap`, run in the `art`

@@ -654,8 +654,12 @@ part: the gate at `course.point_at(gate_at)` and the strongbox at the middle of 
 What they show is read from the state on every scan, never kept from events: a cache is closed while
 `SidePathRules.is_full`, and a gate is open while its cache is empty or the party is on that path past
 `gate_at` (a `GATE_OPENED` heard covers the tick it stands on it), so a stall or the time away leaves
-them true. `QuestProps` works a gate as it works a prop (`SideProps.worked_spot`: the worker beside it
-on the side the heroes behind it are, the bar, the name); `PropGlints` is the one glint both use, on a
+them true. Each gate and cache is a `SideProp` (`game/world/side_prop.gd`, the sprite itself) that
+answers for itself: `SideProps.gate_at(stage, index)` and `cache_at` hand it out (never null: a
+place with none answers one shared prop, out of the tree, its `sprite` null), and it answers
+`spot`, `is_open`, `glint_part`, `is_glinting` and `has_draught`. `QuestProps` works a gate as it
+works a prop (`SideProps.worked`, a `GateWork` made once: its `spot`, `side`, `height` and `name`;
+the worker beside it on the side the heroes behind it are, the bar, the name); `PropGlints` is the one glint both use, on a
 quest's prop and on a full cache out of the light. The gains of the tick a cache opens leave from it
 (`SideProps.gains_from`, asked by `CombatEffects` and `ResourceEffects`); `QuestEffects` bursts its
 sparks under the quest budget and raises `Needs a <microskill>` from a sealed gate; `SoundPlayer` plays
@@ -1135,8 +1139,16 @@ middle of a floor under 6 tiles): `QuestProps.spot_in(view, depth, chamber)`, a 
   the microskill's name over its bar). A stone being read shows `rune_1` to `rune_4` over
   its `dim` part, one more each quarter of the work. On `QUEST_DONE` (heard on `World.sim_event`;
   a scan earlier in the same sync keeps what it takes away until `animate`) the prop takes its
-  done part and moves to its own table: `prop()` and `prop_count()` are waiting props only,
-  `part_of` and `is_done` read both. A done prop stays until its room holds something again or
+  done part and moves to its own table. Each prop is a `QuestProp` (`game/world/quest_prop.gd`,
+  the record `QuestProps` keeps of it) that answers for itself: `QuestProps.at(depth, chamber)`
+  hands it out, waiting or done, and never null (a place with none answers one shared prop, its
+  `sprite` null and its `spot` the static's), so a question about one prop is a method on
+  `QuestProp` (`sprite` is a waiting one's only; `part`, `is_done`, `looks`, `overlay`,
+  `dressing`, `glint_part`, `is_glinting`, `head`, `spot`). The shared one answers for the place
+  last asked: hold it no longer than the question. The bar over the work is `QuestProps.work`
+  (`QuestWorkBar`: `bar_fraction`, `worker_label`). `prop_count()` counts waiting props only.
+  `QuestProps` and `SideProps` are held to 17 public methods each (rows in `CAPS`; 9 each now)
+  and `quest_props.gd` is under 700 lines: a new question about a prop goes on the prop. A done prop stays until its room holds something again or
   the world shows another stage; a mended wanderer stands `STAND_SECONDS`, walks back the way the
   party came at a hero's pace and goes once out of its room. A `QUEST_DONE` `may_animate` refuses,
   or one heard while catching up, is done at once, and its wanderer gone. Nothing of it is saved.
@@ -1166,7 +1178,7 @@ catches up) plays each quest as a short story.
   stamped with the current tick; at speed 4 or more only the plea, done and thanks are. A line
   for the speaker's class is chosen before one for anyone, at random by a `RandomNumberGenerator`
   seeded from the chamber and the tick. The wanderer speaks through one kept `Callable`
-  (`QuestStory.subject()`, over `QuestProps.head_of`). Who works is told by the lead's first line:
+  (`QuestStory.subject()`, over `QuestProp.head`). Who works is told by the lead's first line:
   no name stands over a quest's bar.
 - **Payoffs** (`QuestEffects`, beside its words and burst): coins (`FxCoin`) out of an opened chest
   to its opener, a stone's runes flaring with an XP mote (`FxMote`) to each living hero, a snip
