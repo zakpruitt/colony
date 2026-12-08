@@ -476,7 +476,7 @@ func advance(delta: float) -> void:
 		still = still and monster.poses == asked
 	if not visible:
 		_pose_due = true
-	elif _pose_due or not still:
+	elif _pose_due or not still or posed == 0:
 		_apply_pose()
 
 
