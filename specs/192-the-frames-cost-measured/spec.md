@@ -1,9 +1,9 @@
 # 192 — The frame's cost, measured by one command
 
-- **Status:** in-progress (provisional)
+- **Status:** landed (provisional)
 - **Milestone:** M11
 - **Depends on:** 075, 076, 080
-- **Pull request:** —
+- **Pull request:** [#189](https://github.com/zakpruitt/colony/pull/189)
 
 ## Intent
 
