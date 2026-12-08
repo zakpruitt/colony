@@ -6,10 +6,17 @@ extends SceneTree
 ##      [--speed=1] [--slow=8]
 ## which passes the same options here. With --save the game starts from that file, read and never
 ## written; without it, from a new winding game of --seed whose party is at --level with every
-## node taken. A refusal prints a line that starts with "[perf] FAIL" and exits 1.
+## node that level pays for taken. A refusal prints a line that starts with "[perf] FAIL" and
+## exits 1.
+##
+## A copied body that has changed ([method PerfSteps.stale]) is timed as one whole, listed under
+## "stale", and named on stderr with its new fingerprint. The environment variable
+## COLONY_PERF_STALE (body names, comma-separated) makes a body stale whatever its text, so a
+## test can see that handled.
 
 const MAIN_SCENE: String = "res://game/main.tscn"
 const PERF_MAIN: Script = preload("res://tools/godot/perf_main.gd")
+const STALE_VARIABLE: String = "COLONY_PERF_STALE"
 
 var _seconds: float = 60.0
 var _started: int = -1
@@ -23,10 +30,20 @@ func _initialize() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--") and arg.contains("="):
 			options[arg.get_slice("=", 0).trim_prefix("--")] = arg.get_slice("=", 1)
-	var drifted: PackedStringArray = PerfSteps.drifted()
-	if not drifted.is_empty():
-		_fail("\n[perf] FAIL ".join(drifted))
-		return
+	var forced: PackedStringArray = []
+	if not OS.get_environment(STALE_VARIABLE).is_empty():
+		forced = OS.get_environment(STALE_VARIABLE).split(",")
+	var stale: Array[Dictionary] = PerfSteps.stale(forced)
+	for entry: Dictionary in stale:
+		printerr(
+			(
+				(
+					"[perf] stale: %s (%s) has changed and is timed whole; copy it again into"
+					+ " tools/godot/perf_steps.gd and set its md5 to %s"
+				)
+				% [entry["name"], entry["script"], entry["md5"]]
+			)
+		)
 	_seconds = _option(options, "seconds", "60").to_float()
 	var speed: int = _option(options, "speed", "1").to_int()
 	if not Main.SPEEDS.has(speed):
@@ -41,6 +58,9 @@ func _initialize() -> void:
 	_main.set(&"start", start)
 	_meter = PerfMeter.new()
 	_meter.slow_ms = _option(options, "slow", "8").to_float()
+	for entry: Dictionary in stale:
+		var body_name: String = entry["name"]
+		_meter.stale_bodies.append(body_name)
 	root.add_child(_meter)
 	root.add_child(_main)
 	_main.set_speed(speed)
@@ -60,6 +80,20 @@ func _process(_delta: float) -> bool:
 	report["source"] = "save" if _from_save else "new game"
 	report["fps"] = snappedf(Engine.get_frames_per_second(), 0.1)
 	report["tick"] = _main.simulation.tick
+	var party: Array[Dictionary] = []
+	for hero: Hero in _main.simulation.party.heroes:
+		(
+			party
+			. append(
+				{
+					"class": String(hero.class_id),
+					"level": hero.level,
+					"nodes": hero.talents().size(),
+					"unspent": hero.talent_points(),
+				}
+			)
+		)
+	report["party"] = party
 	print("[perf] " + JSON.stringify(report, "", false))
 	_meter = null
 	quit(0)
@@ -67,7 +101,7 @@ func _process(_delta: float) -> bool:
 
 
 ## The simulation the run plays: the save's, or a new game's with its party raised. Null, after
-## a refusal, when the save cannot be read.
+## a refusal, when the game cannot be made.
 func _start(options: Dictionary[String, String]) -> Simulation:
 	if options.has("save"):
 		var text: String = FileAccess.get_file_as_string(options["save"])
@@ -86,13 +120,25 @@ func _start(options: Dictionary[String, String]) -> Simulation:
 		hero["level"] = level
 		hero["xp"] = Hero.xp_for_level(level)
 		var class_id: String = hero["class"]
+		var class_def: HeroClassDef = Content.hero_class(StringName(class_id))
+		var taken: Array[StringName] = []
+		for point: int in AbilityTree.points_at(level):
+			var open: Array[StringName] = AbilityTree.open(class_def, taken)
+			if open.is_empty():
+				break
+			taken.append(open[0])
 		var names: Array[String] = []
-		for node: StringName in AbilityTree.nodes(Content.hero_class(StringName(class_id))):
+		for node: StringName in taken:
 			names.append(String(node))
 		hero["talents"] = names
 	# A save is read as JSON gives it back (every number a float).
 	var parsed: Dictionary = JSON.parse_string(JSON.stringify(data))
-	return Simulation.from_save(parsed, Main.STAGE_SHAPE)
+	var made: Simulation = Simulation.from_save(parsed, Main.STAGE_SHAPE)
+	if made == null:
+		_fail(
+			"no new game of level %d could be made: %s" % [level, Simulation.save_problems(parsed)]
+		)
+	return made
 
 
 func _option(options: Dictionary[String, String], key: String, default: String) -> String:

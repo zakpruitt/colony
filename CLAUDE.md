@@ -15,7 +15,8 @@ Colony is built spec-first (`specs/README.md` has the full process and the board
 - **A reviewer** compares the spec with the diff.
 
 If you were started with a spec path, you are an implementer: follow the `implement-spec` skill. Never edit a
-spec you are implementing, never touch files outside its **Paths** (the wiki's pages are always allowed), never merge. If the spec is wrong or
+spec you are implementing, never touch files outside its **Paths** (the wiki's pages are always allowed, and so is `tools/godot/perf_steps.gd` when a change to
+`World` or `Hud` breaks its copies), never merge. If the spec is wrong or
 incomplete, stop and report the question.
 
 ## Map
@@ -257,11 +258,14 @@ script's `_process`, each `sim_event` listener by event kind, each script's `_dr
 frame), the steps of `World.sync` and `Hud.advance`, and every frame over `--slow` (8 ms) with its
 three largest parts and the events heard in it. `--top=N` prints the N largest parts as a table.
 A fresh game hides most costs: without `--save` it plays a new game whose party is raised to
-`--level` (60) with every node taken; for a real one, pass `--save=` a copy of Zak's save
+`--level` (60) with every node that level pays for; for a real one, pass `--save=` a copy of Zak's save
 (`%APPDATA%/Godot/app_userdata/Colony/colony.save`, copied into `.shots/`, never the file itself;
 the run reads it and writes nothing). Traps: the steps are timed from outside, by copies of the two
-bodies in `tools/godot/perf_steps.gd` (`PerfSteps`), and a change to `World.sync` or `Hud.advance`
-makes `perf` refuse, naming the fingerprint to set once the copy is made again; a `_draw` is an
+bodies in `tools/godot/perf_steps.gd` (`PerfSteps`). A change to `World.sync` or `Hud.advance`
+fails nothing: `perf` times that body as one whole (the game's own function), leaves its steps
+out, lists it under `"stale"` and names on stderr the copy to refresh and its new fingerprint. A
+lane that renames a private member of `World` or `Hud` the copy reads fixes the copy so `compile`
+passes (the file is always the lane's to touch); a `_draw` is an
 estimate (its item's `draw` signal to the next), and a node drawn in its notification (a `Label`)
 lands on the item drawn before it; `Performance.TIME_PROCESS` is not script time; the first use of
 each hero or monster sheet costs a few milliseconds once (`SpriteBounds.reach`), so do not mistake

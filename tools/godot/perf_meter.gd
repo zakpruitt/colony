@@ -20,6 +20,13 @@ const MAX_SLOW: int = 50
 ## The frame rate the run is held to, as a played game's display holds it.
 const FPS: int = 60
 
+## The names of the two bodies played step by step.
+const WORLD_BODY: String = "World.sync"
+const HUD_BODY: String = "Hud.advance"
+
+## The names of the bodies whose copies are stale ([method PerfSteps.stale]): each is timed as
+## one whole and its steps are left out.
+var stale_bodies: PackedStringArray = []
 ## The steps of the two largest parts, played here.
 var steps: PerfSteps = PerfSteps.new()
 ## A frame whose script time is over this, in milliseconds, is listed.
@@ -32,6 +39,8 @@ var _hud: Hud
 ## The nodes whose `_process` this calls, in the order it calls them.
 var _managed: Array[Node] = []
 var _pending: Array[Node] = []
+## Nodes of the game's that turned their own processing off, called again once they turn it on.
+var _resting: Array[Node] = []
 var _order_due: bool = false
 ## The listeners as last wired between probes, and the label of each.
 var _wired: Array[Callable] = []
@@ -81,24 +90,49 @@ func _process(delta: float) -> void:
 	_adopt()
 	if _world != null:
 		_wire_listeners()
+	var resting: Array[Node] = []
 	for node: Node in _managed:
 		if not is_instance_valid(node) or not node.is_inside_tree():
 			continue
-		var started: int = Time.get_ticks_usec()
-		if node == _world:
-			var heard: int = steps.listener_usec
-			steps.world_sync(_world, delta)
-			var whole: int = Time.get_ticks_usec() - started
-			_add("World.sync", whole - (steps.listener_usec - heard))
-			_add_steps("World.sync", steps.world_steps)
-		elif node == _hud:
-			steps.hud_advance(_hud, delta)
-			_add("process:hud.gd", Time.get_ticks_usec() - started)
-			_add_steps("Hud.advance", steps.hud_steps)
-		else:
-			node.call(&"_process", delta)
-			_add(_process_label(node), Time.get_ticks_usec() - started)
+		# On while it runs, so a node that turns its own processing off is seen to.
+		node.set_process(true)
+		_play(node, delta)
+		if not node.is_processing():
+			resting.append(node)
+		node.set_process(false)
+	for node: Node in resting:
+		_managed.erase(node)
+		_resting.append(node)
 	_managed.assign(_managed.filter(func(node: Node) -> bool: return is_instance_valid(node)))
+
+
+## Calls [param node]'s `_process` for [param delta], timed as its part, the world's and the
+## HUD's step by step unless their copies are stale.
+func _play(node: Node, delta: float) -> void:
+	var started: int = Time.get_ticks_usec()
+	if node == _world:
+		var heard: int = steps.listener_usec
+		var whole_only: bool = stale_bodies.has(WORLD_BODY)
+		if whole_only:
+			_world.sync(delta)
+		else:
+			steps.world_sync(_world, delta)
+		var whole: int = Time.get_ticks_usec() - started
+		_add(WORLD_BODY, whole - (steps.listener_usec - heard))
+		if not whole_only:
+			_add_steps(WORLD_BODY, steps.world_steps)
+	elif node == _hud:
+		var whole_only: bool = stale_bodies.has(HUD_BODY)
+		if whole_only:
+			_hud.advance(delta)
+		else:
+			steps.hud_advance(_hud, delta)
+		_add("process:hud.gd", Time.get_ticks_usec() - started)
+		if not whole_only:
+			_add_steps(HUD_BODY, steps.hud_steps)
+	else:
+		node.call(&"_process", delta)
+		_add(_process_label(node), Time.get_ticks_usec() - started)
 
 
 ## The run so far as one dictionary, the parts and steps by average, largest first.
@@ -112,7 +146,10 @@ func report() -> Dictionary:
 		if _calls.has(part):
 			row["calls"] = snappedf(float(_calls[part]) / frames, 0.01)
 		parts[part] = row
-	var bodies: Dictionary = {"World.sync": {}, "Hud.advance": {}}
+	var bodies: Dictionary = {}
+	for body_name: String in [WORLD_BODY, HUD_BODY]:
+		if not stale_bodies.has(body_name):
+			bodies[body_name] = {}
 	for key: String in _sorted(_step_total):
 		var body: Dictionary = bodies[key.get_slice("|", 0)]
 		body[key.get_slice("|", 1)] = {
@@ -127,6 +164,7 @@ func report() -> Dictionary:
 		"worst_script_ms": _ms(_script_worst, 1),
 		"parts": parts,
 		"steps": bodies,
+		"stale": Array(stale_bodies),
 		"slow_ms": slow_ms,
 		"slow_count": _slow_count,
 		"slow": slow,
@@ -136,7 +174,7 @@ func report() -> Dictionary:
 func _on_node_added(node: Node) -> void:
 	var item: CanvasItem = node as CanvasItem
 	if item != null and not item.draw.is_connected(_on_drawn):
-		item.draw.connect(_on_drawn.bind(PerfSteps.script_of(item)))
+		item.draw.connect(_on_drawn.bind("draw:" + PerfSteps.script_of(item)))
 	_pending.append(node)
 
 
@@ -146,6 +184,12 @@ func _adopt() -> void:
 	for node: Node in _managed:
 		if is_instance_valid(node) and node.is_processing():
 			node.set_process(false)  # turned on again by the game: still called from here
+	for node: Node in _resting.duplicate():
+		if not is_instance_valid(node):
+			_resting.erase(node)
+		elif node.is_processing():  # turned on again by the game
+			_resting.erase(node)
+			_pending.append(node)
 	for node: Node in _pending:
 		if not is_instance_valid(node) or not node.is_inside_tree() or _managed.has(node):
 			continue
@@ -237,7 +281,7 @@ func _probe(event: SimEvent, index: int) -> void:
 
 func _on_drawn(label: String) -> void:
 	_close_draw()
-	_draw_label = "draw:" + label
+	_draw_label = label
 	_frame_draws[_draw_label] = _frame_draws.get(_draw_label, 0) + 1
 	_draw_at = Time.get_ticks_usec()
 

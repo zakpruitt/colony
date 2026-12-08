@@ -5,10 +5,11 @@ extends RefCounted
 ## timer of its own, so these are copies of the two bodies, statement for statement, that call
 ## the same members in the same order: the run plays the same frames it would have played.
 ##
-## A copy is only true while the body it copies is unchanged. [method drifted] compares each
-## body's text (comments and blank lines left out) with the fingerprint kept here, and the run
-## refuses to measure when one has changed: copy the new body into the step function below and
-## set its fingerprint to the one the refusal prints.
+## A copy is only true while the body it copies is unchanged. [method stale] compares each
+## body's text (comments and blank lines left out) with the fingerprint kept here. A body that
+## has changed is stale: the run times it as one whole, by calling the game's own function, and
+## leaves its steps out until its copy below is made again and its fingerprint set to the one
+## the run prints.
 
 ## The script and the first line of each copied body, and the MD5 of its text as [method body]
 ## reads it.
@@ -35,26 +36,25 @@ var hud_steps: Dictionary[String, int] = {}
 var listener_usec: int = 0
 
 var _mark: int = 0
+## Each frame piece's step name, made once.
+var _piece_labels: Dictionary[Object, String] = {}
 
 
-## A line for each copied body whose text no longer matches its fingerprint, naming the
-## fingerprint it has now; empty when both copies are true.
-static func drifted() -> PackedStringArray:
-	var problems: PackedStringArray = []
+## Each copied body whose text no longer matches its fingerprint, as "name", "script" and the
+## "md5" it has now. A body named in [param forced] counts as changed whatever its text, so a
+## test can see a stale body handled.
+static func stale(forced: PackedStringArray = []) -> Array[Dictionary]:
+	var found_stale: Array[Dictionary] = []
 	for entry: Dictionary in BODIES:
 		var script_path: String = entry["script"]
 		var head: String = entry["head"]
+		var body_name: String = entry["name"]
 		var text: String = FileAccess.get_file_as_string(script_path)
 		var found: String = body(text, head).md5_text()
 		var kept: String = entry["md5"]
-		if found != kept:
-			problems.append(
-				(
-					"%s (%s) has changed: copy it again into PerfSteps and set its md5 to %s"
-					% [entry["name"], script_path, found]
-				)
-			)
-	return problems
+		if found != kept or forced.has(body_name):
+			found_stale.append({"name": body_name, "script": script_path, "md5": found})
+	return found_stale
 
 
 ## The body of the function whose first line is [param head] in [param text]: each line
@@ -68,7 +68,8 @@ static func body(text: String, head: String) -> String:
 		if not inside:
 			inside = line == head
 			continue
-		if not line.is_empty() and not line.begins_with("\t") and not line.begins_with(" "):
+		var outside: bool = not line.begins_with("\t") and not line.begins_with(" ")
+		if not line.is_empty() and outside and not line.begins_with("#"):
 			break
 		var code: String = line.get_slice("#", 0).strip_edges()
 		if not code.is_empty():
@@ -192,6 +193,11 @@ func world_sync(world: World, delta: float) -> void:
 ## is a step of its own, named for its script.
 func hud_advance(hud: Hud, delta: float) -> void:
 	hud_steps.clear()
+	var piece_steps: Array[String] = []
+	for piece: FramePiece in hud.pieces:
+		if not _piece_labels.has(piece):
+			_piece_labels[piece] = "piece:" + script_of(piece)
+		piece_steps.append(_piece_labels[piece])
 	_start()
 	var simulation: Simulation = hud._simulation
 	if simulation == null:
@@ -225,11 +231,12 @@ func hud_advance(hud: Hud, delta: float) -> void:
 	_lap(hud_steps, "hero frames")
 	hud.journal.advance(delta)
 	_lap(hud_steps, "journal")
-	for piece: FramePiece in hud.pieces:
+	for index: int in hud.pieces.size():
+		var piece: FramePiece = hud.pieces[index]
 		piece.advance(delta)
 		if stalled:
 			piece.catch_up()
-		_lap(hud_steps, "piece:" + script_of(piece))
+		_lap(hud_steps, piece_steps[index])
 	hud._advance_gold(delta)
 	hud._advance_depth(delta)
 	_lap(hud_steps, "gold and depth")
@@ -264,4 +271,4 @@ func _start() -> void:
 func _lap(steps: Dictionary[String, int], step: String, left_out: int = 0) -> void:
 	var now: int = Time.get_ticks_usec()
 	steps[step] = steps.get(step, 0) + maxi(now - _mark - left_out, 0)
-	_mark = Time.get_ticks_usec()
+	_mark = now

@@ -1560,6 +1560,9 @@ def command_perf(args: argparse.Namespace) -> int:
     if code != 0 or not lines or lines[-1].startswith("FAIL"):
         print(f"the run printed no measure (exit {code})\n{tail(output)}")
         return 1
+    for line in lines:
+        if line.startswith("stale:"):
+            print(f"[perf] {line}", file=sys.stderr)
     summary = json.loads(lines[-1])
     print(perf_table(summary, args.top) if args.top else json.dumps(summary))
     return 0

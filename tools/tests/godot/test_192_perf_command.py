@@ -33,27 +33,37 @@ func _init() -> void:
 	print("[save] " + JSON.stringify(Simulation.new(3, Labyrinth.Shape.WINDING).to_save()))
 	quit(0)
 """
+# Makes the named copied bodies stale, whatever their text.
+STALE_VARIABLE = "COLONY_PERF_STALE"
 # The player's own files, which a run must leave alone.
 PLAYER_FILES = ("colony.save", "colony.settings", "colony.window")
 
 
-def perf(*options: str) -> dict:
-    """The JSON a perf run prints, after checking it ended well."""
+def perf(*options: str, stale: str = "") -> tuple[dict, str]:
+    """The JSON a perf run prints and what it said on stderr, after checking it ended well.
+    [stale] names bodies the run is to treat as changed."""
+    env = {**os.environ}
+    env.pop(STALE_VARIABLE, None)
+    if stale:
+        env[STALE_VARIABLE] = stale
     done = subprocess.run(
         [sys.executable, str(TOOLS / "dev.py"), "perf", *options],
         cwd=ROOT,
         stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
+        stderr=subprocess.PIPE,
         encoding="utf-8",
         errors="replace",
         timeout=600,
+        env=env,
     )
     if done.returncode != 0:
-        raise AssertionError(f"dev.py perf failed (exit {done.returncode})\n{done.stdout}")
+        raise AssertionError(
+            f"dev.py perf failed (exit {done.returncode})\n{done.stdout}\n{done.stderr}"
+        )
     lines = [line for line in done.stdout.splitlines() if line.strip()]
     if len(lines) != 1:
         raise AssertionError(f"expected one line of JSON, got:\n{done.stdout}")
-    return json.loads(lines[0])
+    return json.loads(lines[0]), done.stderr
 
 
 def user_folder() -> Path:
@@ -88,7 +98,7 @@ class PerfFromANewGame(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.player_before = player_files()
-        cls.summary = perf(f"--seconds={SECONDS}", "--slow=0")
+        cls.summary, _ = perf(f"--seconds={SECONDS}", "--slow=0")
 
     def test_r1_r2_one_command_prints_where_the_frame_goes(self) -> None:
         summary = self.summary
@@ -107,12 +117,20 @@ class PerfFromANewGame(unittest.TestCase):
             averages(parts), summary["script_ms"], delta=summary["script_ms"] * 0.01
         )
         self.assertEqual(summary["source"], "new game")
+        self.assertEqual(summary["speed"], 1)
+        self.assertEqual(summary["stale"], [])
+        for hero in summary["party"]:
+            self.assertEqual(hero["level"], 60, hero)
+            self.assertGreater(hero["nodes"], 9, hero)
+            self.assertEqual(hero["unspent"], 0, hero)
         self.assertEqual(player_files(), self.player_before, "the player's files are untouched")
 
     def test_r3_the_two_largest_are_broken_into_their_steps(self) -> None:
         parts = self.summary["parts"]
         steps = self.summary["steps"]
         for body, part in (("World.sync", "World.sync"), ("Hud.advance", "process:hud.gd")):
+            if body in self.summary["stale"]:
+                continue
             whole = parts[part]["avg_ms"]
             self.assertGreater(len(steps[body]), 5, body)
             self.assertAlmostEqual(averages(steps[body]), whole, delta=whole * 0.1, msg=body)
@@ -153,13 +171,32 @@ class PerfFromASave(unittest.TestCase):
             before = save.read_bytes()
             written = save.stat().st_mtime_ns
             player_before = player_files()
-            summary = perf(f"--save={save}", f"--seconds={SECONDS}")
+            summary, _ = perf(f"--save={save}", f"--seconds={SECONDS}")
             self.assertEqual(summary["source"], "save")
             self.assertGreater(summary["frames"], 30)
             self.assertEqual(save.read_bytes(), before)
             self.assertEqual(save.stat().st_mtime_ns, written)
             self.assertEqual(sorted(path.name for path in Path(folder).iterdir()), ["game.save"])
             self.assertEqual(player_files(), player_before, "the player's files are untouched")
+
+
+class PerfWithAStaleCopy(unittest.TestCase):
+    def test_r1_r3_a_stale_body_is_timed_whole_and_a_low_party_is_raised(self) -> None:
+        summary, said = perf(
+            f"--seconds={SECONDS}", "--level=10", "--speed=2", stale="World.sync"
+        )
+        self.assertEqual(summary["stale"], ["World.sync"])
+        self.assertIn("World.sync", summary["parts"], "the stale body is timed as a whole")
+        self.assertNotIn("World.sync", summary["steps"], "and its steps are left out")
+        self.assertIn("Hud.advance", summary["steps"])
+        self.assertIn("perf_steps.gd", said)
+        self.assertRegex(said, r"md5 to [0-9a-f]{32}")
+        self.assertEqual(summary["speed"], 2)
+        self.assertTrue(summary["party"])
+        for hero in summary["party"]:
+            self.assertEqual(hero["level"], 10, hero)
+            self.assertEqual(hero["nodes"], 9, "a level-10 hero has paid for nine nodes")
+            self.assertEqual(hero["unspent"], 0, hero)
 
 
 if __name__ == "__main__":
