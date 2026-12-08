@@ -143,7 +143,8 @@ PUBLIC_METHODS_WARNING = 1
 LINES = "lines"
 PUBLIC_METHODS = "public methods"
 CAPS: tuple[tuple[str, str, int], ...] = (
-    ("sim/expedition/expedition.gd", LINES, 900),
+    ("sim/expedition/expedition.gd", LINES, 800),
+    ("sim/expedition/expedition.gd", PUBLIC_METHODS, 16),
     ("game/effects/combat_effects.gd", LINES, 750),
     ("game/dev/showcase.gd", LINES, 750),
     ("game/hud/hud.gd", PUBLIC_METHODS, 15),
