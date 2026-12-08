@@ -26,6 +26,9 @@ var arrive_tick: int = 0
 var target_chosen: bool = false
 
 var _labyrinths: Dictionary[StringName, Labyrinth] = {}
+## The expedition these areas are of, for [method progress_of], held weakly: it holds this, and
+## a strong reference both ways would keep the two alive for ever.
+var _run: WeakRef
 
 
 ## The areas of a new game: those opened by no other are open, and [param first] is the first
@@ -89,6 +92,32 @@ func open_ids() -> Array[StringName]:
 		if open.has(id):
 			ids.append(id)
 	return ids
+
+
+## Has [method progress_of] answer for [param run], the expedition that holds these areas.
+func follow(run: Expedition) -> void:
+	_run = weakref(run)
+
+
+## True if the party may be sent to area [param area_id]: it is open from the start, or its
+## opener's guardian has been beaten.
+func is_open(area_id: StringName) -> bool:
+	return open.has(area_id)
+
+
+## The safe stage (x) and furthest stage (y) of area [param area_id]; Vector2i(1, 0) for an area
+## the party has never been in. [Simulation] has these areas [method follow] its expedition; for
+## one that does not, the area the party is in reads as never entered.
+func progress_of(area_id: StringName) -> Vector2i:
+	var run: Expedition = _run.get_ref() if _run != null else null
+	if run == null:
+		return stages.get(area_id, Vector2i(1, 0))
+	return progress(run, area_id)
+
+
+## True once area [param area_id]'s guardian has been beaten at least once; a save keeps it.
+func is_beaten(area_id: StringName) -> bool:
+	return guardians_beaten.has(area_id)
 
 
 ## The areas as plain values, for the expedition's state hash.

@@ -48,7 +48,7 @@ func test_r9_saves_carry_it() -> void:
 func test_r10_worth_the_trip() -> void:
 	for seed_value: int in [1, 2, 3]:
 		var sim := Simulation.new(seed_value)
-		sim.set_auto_buy(true)
+		sim.camp.set_auto_buy(true)
 		var held_back: bool = false
 		for i: int in roundi(MOSSY_MINUTES * 60.0 * Simulation.TICKS_PER_SECOND):
 			sim.step()
@@ -67,8 +67,9 @@ func test_r10_worth_the_trip() -> void:
 		var medicine: int = sim.upgrades.rank(&"field_medicine")
 		var march: int = sim.upgrades.rank(&"quick_march")
 		assert_gt(medicine + march, 6, "seed %d: glowcaps buy past rank 3" % seed_value)
-		assert_true(sim.is_area_open(CLAYPITS), "seed %d: the Claypits open" % seed_value)
-		if not sim.is_area_open(CLAYPITS):
+		var areas: AreaTravel = sim.expedition.travel
+		assert_true(areas.is_open(CLAYPITS), "seed %d: the Claypits open" % seed_value)
+		if not areas.is_open(CLAYPITS):
 			continue
 		sim.set_destination(CLAYPITS, 1)
 		var arrived: int = -1
@@ -95,7 +96,7 @@ func test_r11_still_deterministic() -> void:
 	var b := Simulation.new(5)
 	for sim: Simulation in [a, b]:
 		set_party_level(sim, STRONG_LEVEL)
-		sim.set_auto_buy(true)
+		sim.camp.set_auto_buy(true)
 	for i: int in 9000:
 		a.step()
 		b.step()
@@ -123,7 +124,7 @@ func test_r11_still_deterministic() -> void:
 			assert_eq(
 				_hash_before_resources(sim), before, "seed %d sample %d" % [seed_value, samples]
 			)
-			var includes: bool = sim.party.has_resources() or sim.is_guardian_beaten(MOSSY)
+			var includes: bool = sim.party.has_resources() or sim.expedition.travel.is_beaten(MOSSY)
 			assert_eq(sim.state_hash() != before, includes, "changed only with resources in it")
 			if includes:
 				changed += 1
@@ -141,7 +142,7 @@ func test_r12_beaten_guardians_are_remembered() -> void:
 	sim.expedition.stable_seconds = 2.0
 	sim.set_target_depth(5)
 	sim.set_auto_push(false)
-	assert_false(sim.is_guardian_beaten(MOSSY), "not beaten at the start")
+	assert_false(sim.expedition.travel.is_beaten(MOSSY), "not beaten at the start")
 	var slain: bool = false
 	for i: int in 30_000:
 		sim.step()
@@ -151,14 +152,14 @@ func test_r12_beaten_guardians_are_remembered() -> void:
 		if slain:
 			break
 	assert_true(slain, "(the Slime King falls)")
-	assert_true(sim.is_guardian_beaten(MOSSY), "beaten, and kept")
-	assert_false(sim.is_guardian_beaten(CLAYPITS), "only that one")
+	assert_true(sim.expedition.travel.is_beaten(MOSSY), "beaten, and kept")
+	assert_false(sim.expedition.travel.is_beaten(CLAYPITS), "only that one")
 	var saved: Dictionary = sim.to_save()
 	var beaten: Array = saved["guardians_beaten"]
 	assert_eq(beaten, ["mossy_hollow"], "the save holds it")
 	var through_json: Dictionary = JSON.parse_string(JSON.stringify(saved))
 	var loaded: Simulation = Simulation.from_save(through_json)
-	assert_true(loaded != null and loaded.is_guardian_beaten(MOSSY), "and a load keeps it")
+	assert_true(loaded != null and loaded.expedition.travel.is_beaten(MOSSY), "and a load keeps it")
 	# The last area's guardian, beaten, after a reload: the map reads the simulation.
 	var last: Dictionary = Simulation.new(SEED).to_save()
 	last["open_areas"] = ["mossy_hollow", "claypits", "old_crypt", "ember_deep"]

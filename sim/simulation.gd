@@ -11,14 +11,6 @@ const TICKS_PER_SECOND: int = 10
 const TICK_USEC: int = 1_000_000 / TICKS_PER_SECOND
 ## The format of [method to_save]. A save of any other version is refused.
 const SAVE_VERSION: int = 13
-## Auto-buy buys at most one upgrade per this many seconds of game time.
-const AUTO_BUY_SECONDS: float = 1.0
-## A fresh start costs this much gold per level of the hero.
-const _RESET_GOLD_PER_LEVEL: int = 100
-## The kinds of talent command waiting in [member _pending_talents].
-const _TAKE: int = 0
-const _PARAGON: int = 1
-const _RESET: int = 2
 
 ## Ticks stepped since the simulation was created. Read-only outside this class.
 var tick: int:
@@ -32,13 +24,6 @@ var tick: int:
 var labyrinth: Labyrinth:
 	get:
 		return expedition.labyrinth
-## True while the camp buys upgrades by itself. Read-only outside this class: call
-## [method set_auto_buy].
-var auto_buy: bool:
-	get:
-		return _auto_buy
-	set(_value):
-		push_error("Simulation.auto_buy is read-only; call set_auto_buy()")
 
 ## The heroes, going down and benched, and their gold.
 var party: Party
@@ -48,18 +33,14 @@ var expedition: Expedition
 var upgrades: Upgrades
 ## Recruiting heroes and choosing the four who go down.
 var roster: Roster
+## Buying upgrades, by hand or by itself.
+var camp: Camp
+## The heroes' talent nodes, paragon points and fresh starts.
+var training: Training
 
 var _seed: int
 var _tick: int = 0
 var _events: Array[SimEvent] = []
-## Upgrades asked for by [method buy_upgrade], bought in order on the next step.
-var _pending_buys: Array[StringName] = []
-## Talent commands asked for by [method take_talent], [method spend_paragon] and
-## [method reset_talents], each [kind, hero id, what], applied in order on the next step.
-var _pending_talents: Array[Array] = []
-var _auto_buy: bool = false
-## The switch asked for by [method set_auto_buy], applied on the next step: 1 on, 0 off, -1 none.
-var _pending_auto_buy: int = -1
 
 
 ## A new game from [param seed_value], every area's stages of [param shape].
@@ -70,18 +51,18 @@ func _init(seed_value: int, shape: Labyrinth.Shape = Labyrinth.Shape.FLAT) -> vo
 	var first := Labyrinth.new(seed_value, "", shape)
 	expedition = Expedition.new(first, party, SimRng.new(seed_value).fork("expedition"))
 	roster = Roster.new(party, expedition)
+	camp = Camp.new(party, expedition)
+	training = Training.new(party, expedition)
+	expedition.travel.follow(expedition)
 
 
 ## Advances the simulation by exactly one tick.
 func step() -> void:
 	_tick += 1
-	if _pending_auto_buy >= 0:
-		_auto_buy = _pending_auto_buy == 1
-		_pending_auto_buy = -1
-	_apply_buys()
-	_apply_talents()
+	_events.append_array(camp.apply(_tick))
+	_events.append_array(training.apply(_tick))
 	_events.append_array(roster.apply(_tick))
-	_apply_auto_buy()
+	_events.append_array(camp.buy_by_itself(_tick))
 	expedition.step(_tick)
 	_events.append_array(expedition.drain_events())
 
@@ -125,189 +106,6 @@ func set_destination(area_id: StringName, stage: int) -> void:
 	expedition.travel.ask(area_id, stage)
 
 
-## True if the party may be sent to area [param area_id]: it is open from the start, or its
-## opener's guardian has been beaten.
-func is_area_open(area_id: StringName) -> bool:
-	return expedition.travel.open.has(area_id)
-
-
-## The safe stage (x) and furthest stage (y) of area [param area_id]; Vector2i(1, 0) for an area
-## the party has never been in.
-func area_progress(area_id: StringName) -> Vector2i:
-	return expedition.travel.progress(expedition, area_id)
-
-
-## True once area [param area_id]'s guardian has been beaten at least once; a save keeps it.
-func is_guardian_beaten(area_id: StringName) -> bool:
-	return expedition.travel.guardians_beaten.has(area_id)
-
-
-## True once the party has held resource [param id] (the journal notes the first).
-## It needs no saved field: a resource is only ever spent on upgrade ranks, so the party has held it
-## when it holds some now or owns a rank of an upgrade that cost it.
-func has_gathered(id: StringName) -> bool:
-	if party.resource(id) > 0:
-		return true
-	for upgrade_id: StringName in Content.upgrade_ids():
-		var def: UpgradeDef = Content.upgrade(upgrade_id)
-		if def.resource == id and upgrades.rank(upgrade_id) > def.resource_from_rank:
-			return true
-	return false
-
-
-## Asks to buy the next rank of upgrade [param id] at the next step. It is bought
-## then if the id is known, the rank is below the maximum and the party has the
-## gold and the resource it costs; otherwise nothing happens.
-func buy_upgrade(id: StringName) -> void:
-	_pending_buys.append(id)
-
-
-## Asks hero [param hero_id] to spend a talent point on node [param ability_id] at the next step.
-## It is taken then if the hero has an unspent point and the node is open in its tree
-## ([method Hero.can_take]), with [constant SimEvent.Kind.TALENT_TAKEN]; the hero fights with it
-## from its next fight on. Otherwise nothing happens.
-func take_talent(hero_id: int, ability_id: StringName) -> void:
-	_pending_talents.append([_TAKE, hero_id, ability_id])
-
-
-## Asks hero [param hero_id] to put a paragon point into [param stat] at the next step.
-## It goes in then if the hero has an unspent one, with [constant SimEvent.Kind.PARAGON_SPENT]; a
-## hero in a fight fights on with the new numbers. Otherwise nothing happens.
-func spend_paragon(hero_id: int, stat: TrainingDef.Stat) -> void:
-	_pending_talents.append([_PARAGON, hero_id, stat])
-
-
-## Asks for a fresh start for hero [param hero_id] at the next step: for
-## [method reset_price] in gold, every node it took is given back as an unspent
-## talent point, with [constant SimEvent.Kind.TALENTS_RESET].
-## Paragon points stay. Nothing happens during a fight, without the gold, or with no node taken.
-func reset_talents(hero_id: int) -> void:
-	_pending_talents.append([_RESET, hero_id, 0])
-
-
-## The gold a fresh start for [param hero] costs.
-static func reset_price(hero: Hero) -> int:
-	return _RESET_GOLD_PER_LEVEL * hero.level
-
-
-## Turns auto-buy on or off, from the next step. While on, the camp buys the cheapest
-## upgrade it can pay both prices of (earlier in the shop on a tie) at most once every
-## [constant AUTO_BUY_SECONDS], exactly as [method buy_upgrade] would.
-func set_auto_buy(enabled: bool) -> void:
-	_pending_auto_buy = 1 if enabled else 0
-
-
-func _apply_buys() -> void:
-	var buys: Array[StringName] = _pending_buys
-	_pending_buys = []
-	for id: StringName in buys:
-		_buy(id)
-
-
-func _apply_talents() -> void:
-	var asked: Array[Array] = _pending_talents
-	_pending_talents = []
-	for entry: Array in asked:
-		var kind: int = entry[0]
-		var hero_id: int = entry[1]
-		var hero: Hero = party.hero(hero_id)
-		if hero == null:
-			continue
-		match kind:
-			_TAKE:
-				var ability_id: StringName = entry[2]
-				_take(hero, ability_id)
-			_PARAGON:
-				var stat: int = entry[2]
-				_paragon(hero, stat as TrainingDef.Stat)
-			_RESET:
-				_reset(hero)
-
-
-func _take(hero: Hero, ability_id: StringName) -> void:
-	if not hero.take_talent(ability_id):
-		return
-	var event := SimEvent.new(SimEvent.Kind.TALENT_TAKEN, _tick, hero.id, -1, hero.talent_points())
-	event.ability_id = ability_id
-	_events.append(event)
-
-
-## Puts a paragon point of [param hero] into [param stat]. A hero in a fight fights on with the
-## new numbers; more maximum health leaves the health it has as it is.
-func _paragon(hero: Hero, stat: TrainingDef.Stat) -> void:
-	if not hero.spend_paragon(stat):
-		return
-	var fight: Battle = expedition.battle
-	var fighter: Combatant = fight.combatant(hero.id) if fight != null else null
-	if fighter != null:
-		var grown: Combatant = hero.combatant()
-		fighter.max_health = grown.max_health
-		fighter.damage = grown.damage
-		fighter.heal_power = grown.heal_power
-		fighter.attack_interval_ticks = grown.attack_interval_ticks
-	var position: int = Content.training_ids().find(TalentRules.stat_def(stat).id)
-	var rank: int = hero.paragon_rank(stat)
-	_events.append(SimEvent.new(SimEvent.Kind.PARAGON_SPENT, _tick, hero.id, position, rank))
-
-
-func _reset(hero: Hero) -> void:
-	var price: int = reset_price(hero)
-	if expedition.battle != null or hero.talents().is_empty() or price > party.gold:
-		return
-	party.gold -= price
-	hero.reset_talents()
-	_events.append(SimEvent.new(SimEvent.Kind.TALENTS_RESET, _tick, hero.id, -1, price))
-
-
-## Auto-buy looks for a purchase on the ticks that start a whole [constant AUTO_BUY_SECONDS], so
-## there is never more than one in any such span, and nothing about it needs saving.
-func _apply_auto_buy() -> void:
-	if not _auto_buy:
-		return
-	var every: int = Combatant.seconds_to_ticks(AUTO_BUY_SECONDS)
-	if _tick % every != 0:
-		return
-	var id: StringName = upgrades.cheapest_affordable(party)
-	if id != &"":
-		_buy(id)
-
-
-## Buys the next rank of [param id] if it is known, below the maximum and affordable: takes
-## the gold and the resource, raises the rank and the heroes' health, and reports
-## [constant SimEvent.Kind.UPGRADE_BOUGHT].
-func _buy(id: StringName) -> void:
-	if not upgrades.can_pay(id, party):
-		return
-	party.gold -= upgrades.cost(id)
-	var resource_id: StringName = Content.upgrade(id).resource
-	party.set_resource(resource_id, party.resource(resource_id) - upgrades.resource_cost(id))
-	var before: Dictionary[int, int] = {}
-	for hero: Hero in party.heroes:
-		before[hero.id] = hero.max_health()
-	upgrades.set_rank(id, upgrades.rank(id) + 1)
-	_raise_health(before)
-	var position: int = Content.upgrade_ids().find(id)
-	var event := SimEvent.new(SimEvent.Kind.UPGRADE_BOUGHT, _tick, position, -1, upgrades.rank(id))
-	_events.append(event)
-
-
-## Heals every standing hero (and its fighter, mid-battle) by the maximum health
-## it gained since [param before], its maximum health by hero id.
-func _raise_health(before: Dictionary[int, int]) -> void:
-	for hero: Hero in party.heroes:
-		var gain: int = hero.max_health() - before[hero.id]
-		if gain == 0:
-			continue
-		if hero.is_alive():
-			hero.health += gain
-		var fight: Battle = expedition.battle
-		var fighter: Combatant = fight.combatant(hero.id) if fight != null else null
-		if fighter != null:
-			fighter.max_health += gain
-			if fighter.is_alive():
-				fighter.health += gain
-
-
 ## Every event since the last call, oldest first, each stamped with its tick.
 func drain_events() -> Array[SimEvent]:
 	var drained: Array[SimEvent] = _events
@@ -328,7 +126,7 @@ func state_hash() -> int:
 	if upgrades.any():
 		parts.append(upgrades.hash_parts())
 	# Only when on, to keep the hash of a run without auto-buy.
-	if _auto_buy:
+	if camp.auto_buy:
 		parts.append("auto_buy")
 	return hash(parts)
 
@@ -352,7 +150,7 @@ func to_save() -> Dictionary:
 		"target_depth": expedition.target_depth,
 		"auto_push": expedition.auto_push,
 		"upgrades": ranks,
-		"auto_buy": _auto_buy,
+		"auto_buy": camp.auto_buy,
 		"pace": PartyOrders.PACE_SAVED[expedition.pace],
 		"guardian_order": PartyOrders.GUARDIAN_SAVED[expedition.guardian_order],
 		"side_paths": PartyOrders.SIDE_PATHS_SAVED[expedition.side_paths],
@@ -389,7 +187,7 @@ static func from_save(
 	ResourceSave.read(sim, data)
 	Arrival.from_save(sim.expedition, sim._tick, stable, deepest, target, auto_push)
 	var auto_buy_on: bool = data["auto_buy"]
-	sim._auto_buy = auto_buy_on
+	sim.camp.restore(auto_buy_on)
 	var pace_text: String = data["pace"]
 	var order_text: String = data["guardian_order"]
 	sim.expedition.pace = PartyOrders.PACE_SAVED.find(pace_text) as Expedition.Pace

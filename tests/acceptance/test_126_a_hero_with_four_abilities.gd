@@ -121,21 +121,21 @@ func test_r3_a_point_buys_an_open_node() -> void:
 	var sim: Simulation = _four_game(3)
 	var hero: Hero = _four(sim)
 	assert_eq(hero.talent_points(), 2, "level 3: two points")
-	sim.take_talent(hero.id, _node(FIRST, &"b"))
+	sim.training.take_talent(hero.id, _node(FIRST, &"b"))
 	var events: Array[SimEvent] = _of_kind(run_ticks(sim, 1), SimEvent.Kind.TALENT_TAKEN)
 	assert_eq(events.size(), 0, "a closed node: no event")
 	assert_eq(hero.talents(), [] as Array[StringName], "and nothing taken")
-	sim.take_talent(hero.id, _node(FIRST, &"a"))
+	sim.training.take_talent(hero.id, _node(FIRST, &"a"))
 	events = _of_kind(run_ticks(sim, 1), SimEvent.Kind.TALENT_TAKEN)
 	assert_eq(events.size(), 1, "an open node is taken at the next step")
 	if events.size() == 1:
 		assert_eq(events[0].source_id, hero.id, "by the hero")
 		assert_eq(events[0].ability_id, _node(FIRST, &"a"), "naming the node")
 		assert_eq(events[0].amount, 1, "with the points left")
-	sim.take_talent(hero.id, THIRD)
+	sim.training.take_talent(hero.id, THIRD)
 	events = _of_kind(run_ticks(sim, 1), SimEvent.Kind.TALENT_TAKEN)
 	assert_eq(events.size(), 1, "the second point")
-	sim.take_talent(hero.id, _node(FIRST, &"b"))
+	sim.training.take_talent(hero.id, _node(FIRST, &"b"))
 	events = _of_kind(run_ticks(sim, 1), SimEvent.Kind.TALENT_TAKEN)
 	assert_eq(events.size(), 0, "an open node with no point left: no event")
 	assert_eq(hero.talents(), [_node(FIRST, &"a"), THIRD], "the two nodes, in order")
@@ -155,7 +155,7 @@ func test_r4_a_point_a_level_then_paragon() -> void:
 		for event: SimEvent in sim.expedition.drain_events():
 			if event.kind == SimEvent.Kind.TALENT_POINT_GAINED and event.source_id == hero.id:
 				levels.append(event.amount)
-		paragon[hero.level] = hero.paragon_points()
+		paragon[hero.level] = hero.paragon.points()
 	assert_eq(hero.level, 26, "levelled to 26")
 	var expected: Array[int] = []
 	expected.assign(range(2, 25))
@@ -165,8 +165,8 @@ func test_r4_a_point_a_level_then_paragon() -> void:
 	assert_eq(paragon[24], 0, "no paragon at 24")
 	assert_eq(paragon[25], 1, "the first at 25")
 	assert_eq(paragon[26], 2, "two at 26")
-	assert_true(hero.spend_paragon(TrainingDef.Stat.POWER), "one spent")
-	assert_eq(hero.paragon_points(), 1, "less those spent")
+	assert_true(hero.paragon.spend(TrainingDef.Stat.POWER), "one spent")
+	assert_eq(hero.paragon.points(), 1, "less those spent")
 
 
 # --- R5 ------------------------------------------------------------------------
@@ -182,9 +182,9 @@ func test_r6_a_reset_gives_every_node_back() -> void:
 	var nodes: Array[StringName] = [SECOND, _node(FIRST, &"a"), _node(SECOND, &"c")]
 	hero.set_talents(nodes)
 	assert_eq(hero.talent_points(), 1, "level 5: four points, three spent")
-	var price: int = Simulation.reset_price(hero)
+	var price: int = Training.reset_price(hero)
 	sim.party.gold = RICH
-	sim.reset_talents(hero.id)
+	sim.training.reset_talents(hero.id)
 	var events: Array[SimEvent] = _of_kind(run_ticks(sim, 1), SimEvent.Kind.TALENTS_RESET)
 	assert_eq(events.size(), 1, "reset")
 	assert_eq(sim.party.gold, RICH - price, "the gold is paid")
@@ -195,14 +195,14 @@ func test_r6_a_reset_gives_every_node_back() -> void:
 	# Without the gold.
 	hero.set_talents(nodes)
 	sim.party.gold = price - 1
-	sim.reset_talents(hero.id)
+	sim.training.reset_talents(hero.id)
 	assert_eq(_of_kind(run_ticks(sim, 1), SimEvent.Kind.TALENTS_RESET).size(), 0, "no gold")
 	assert_eq(hero.talents(), nodes, "the nodes stay")
 	# In a fight.
 	sim.party.gold = RICH
 	var fighting: Callable = func() -> bool: return sim.expedition.battle != null
 	assert_true(step_until(sim, fighting, LIMIT_TICKS_3_MIN), "a fight starts")
-	sim.reset_talents(hero.id)
+	sim.training.reset_talents(hero.id)
 	assert_eq(_of_kind(run_ticks(sim, 1), SimEvent.Kind.TALENTS_RESET).size(), 0, "in a fight")
 	assert_eq(hero.talents(), nodes, "the nodes stay")
 	assert_eq(sim.party.gold, RICH, "and the gold")
@@ -218,7 +218,7 @@ func test_r7_it_saves_and_loads_and_a_bad_save_is_refused() -> void:
 	for node: StringName in nodes:
 		assert_true(hero.take_talent(node), "%s taken" % node)
 	hero.used.assign([SECOND, FIRST] as Array[StringName])
-	assert_true(hero.spend_paragon(TrainingDef.Stat.POWER), "a paragon point spent")
+	assert_true(hero.paragon.spend(TrainingDef.Stat.POWER), "a paragon point spent")
 	var data: Dictionary = sim.to_save()
 	data["artifacts"] = [String(CLASS)]
 	var parsed: Dictionary = _through_json(data)
@@ -231,8 +231,8 @@ func test_r7_it_saves_and_loads_and_a_bad_save_is_refused() -> void:
 	assert_eq(back.class_id, CLASS, "the class")
 	assert_eq(back.talents(), nodes, "the nodes, in the order taken")
 	assert_eq(back.used, [SECOND, FIRST] as Array[StringName], "used")
-	assert_eq(back.paragon_rank(TrainingDef.Stat.POWER), 1, "the paragon point spent")
-	assert_eq(back.paragon_points(), hero.paragon_points(), "the paragon points left")
+	assert_eq(back.paragon.rank(TrainingDef.Stat.POWER), 1, "the paragon point spent")
+	assert_eq(back.paragon.points(), hero.paragon.points(), "the paragon points left")
 	assert_eq(_ids_of(back.combatant().abilities), [FIRST, SECOND], "it fights as it did")
 	# Bad saves: each names the hero's talents.
 	var where: String = "heroes[%d].talents" % PLACE

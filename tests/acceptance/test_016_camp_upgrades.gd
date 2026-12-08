@@ -94,7 +94,7 @@ func _hour(seed_value: int, buying: bool) -> Vector2i:
 		if buying:
 			var cheapest: StringName = sim.upgrades.cheapest_affordable(sim.party)
 			if cheapest != &"":
-				sim.buy_upgrade(cheapest)
+				sim.camp.buy_upgrade(cheapest)
 		sim.step()
 		wipes += _events_of(sim.drain_events(), SimEvent.Kind.PARTY_WIPED).size()
 	return Vector2i(sim.expedition.last_stable_depth, wipes)
@@ -160,7 +160,7 @@ func test_r3_buying_is_a_command() -> void:
 	var sim := Simulation.new(5)
 	var price: int = sim.upgrades.cost(&"stout_armor")
 	sim.party.gold = price + 7
-	sim.buy_upgrade(&"stout_armor")
+	sim.camp.buy_upgrade(&"stout_armor")
 	assert_eq(sim.upgrades.rank(&"stout_armor"), 0, "nothing until the next step")
 	assert_eq(sim.party.gold, price + 7)
 	sim.step()
@@ -174,15 +174,15 @@ func test_r3_buying_is_a_command() -> void:
 		assert_eq(bought[0].tick, sim.tick)
 
 	# Unaffordable, unknown and maxed do nothing.
-	sim.buy_upgrade(&"sharp_blades")
-	sim.buy_upgrade(&"no_such_upgrade")
+	sim.camp.buy_upgrade(&"sharp_blades")
+	sim.camp.buy_upgrade(&"no_such_upgrade")
 	sim.step()
 	assert_eq(sim.upgrades.rank(&"sharp_blades"), 0, "7 gold buys nothing")
 	assert_eq(sim.party.gold, 7, "no gold lost")
 	assert_true(_events_of(sim.drain_events(), SimEvent.Kind.UPGRADE_BOUGHT).is_empty())
 	sim.upgrades.set_rank(&"quick_march", 10)
 	sim.party.gold = 1_000_000
-	sim.buy_upgrade(&"quick_march")
+	sim.camp.buy_upgrade(&"quick_march")
 	sim.step()
 	assert_eq(sim.upgrades.rank(&"quick_march"), 10, "no rank past the maximum")
 	assert_eq(sim.party.gold, 1_000_000, "no gold lost at the maximum")
@@ -196,7 +196,7 @@ func test_r3_buying_is_a_command() -> void:
 	other.upgrades.set_rank(&"fat_purse", 0)
 	other.party.gold = first + second + 1
 	for i: int in 3:
-		other.buy_upgrade(&"fat_purse")
+		other.camp.buy_upgrade(&"fat_purse")
 	other.step()
 	assert_eq(other.upgrades.rank(&"fat_purse"), 2, "two bought")
 	assert_eq(other.party.gold, 1, "paid for two")
@@ -233,7 +233,7 @@ func test_r4_upgrades_change_the_game() -> void:
 	var before: Array[int] = []
 	for hero: Hero in buyer.party.heroes:
 		before.append(hero.max_health())
-	buyer.buy_upgrade(&"stout_armor")
+	buyer.camp.buy_upgrade(&"stout_armor")
 	buyer.step()
 	for i: int in buyer.party.heroes.size():
 		var hero: Hero = buyer.party.heroes[i]

@@ -175,9 +175,9 @@ func _all_still(main: Main) -> bool:
 func test_r1_a_guardian_beaten() -> void:
 	var main: Main = _start()
 	var moment: UiMoment = main.ui.moment
-	assert_false(main.simulation.is_area_open(&"claypits"), "the Claypits are closed")
+	assert_false(main.simulation.expedition.travel.is_open(&"claypits"), "the Claypits are closed")
 	assert_true(_slay_guardian(main), "the guardian is slain")
-	assert_true(main.simulation.is_area_open(&"claypits"), "which opens the Claypits")
+	assert_true(main.simulation.expedition.travel.is_open(&"claypits"), "which opens the Claypits")
 	_frame(main)
 	assert_eq(moment.shown_headline(), "Slime King is beaten", "a banner for the guardian")
 	assert_eq(moment.banner_line.text, "New area: The Claypits", "saying what that gave")

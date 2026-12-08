@@ -285,11 +285,11 @@ func test_r3_the_windows_follow() -> void:
 	_click(main, bench.points.choose_button)
 	_frame(main)
 	assert_eq(knight.talents(), [first] as Array[StringName], "a click and Learn take a node")
-	var points: int = knight.paragon_points()
+	var points: int = knight.paragon.points()
 	assert_gt(points, 0, "a paragon point to spend")
 	_press(main, KEY_1)
 	_frame(main)
-	assert_eq(knight.paragon_points(), points - 1, "a paragon key spends one")
+	assert_eq(knight.paragon.points(), points - 1, "a paragon key spends one")
 
 	# A hero going down opens its place's window.
 	var rogue: Hero = sim.party.heroes[1]

@@ -25,7 +25,7 @@ class Choice:
 ## [member Combatant.abilities]. None until [param c] has swung once since its last action. A
 ## healer with an ally to heal uses none aimed at an enemy: it heals first.
 static func ready_action(battle: Battle, c: Combatant) -> AbilityDef:
-	var heal_first: bool = c.role == HeroClassDef.Role.HEALER and battle.hurt_ally(c) != null
+	var heal_first: bool = c.role == HeroClassDef.Role.HEALER and battle.aim.hurt_ally(c) != null
 	var chosen: Choice = choose(battle, c, heal_first)
 	return chosen.action if chosen != null else null
 
@@ -77,10 +77,10 @@ static func aim(battle: Battle, c: Combatant, ability: AbilityDef) -> Combatant:
 		AbilityDef.Aim.SELF:
 			return c
 		AbilityDef.Aim.WEAKEST_ALLY:
-			return _weakest(battle.allies_of(c))
+			return _weakest(battle.aim.allies_of(c))
 		AbilityDef.Aim.WEAKEST_ENEMY, AbilityDef.Aim.FURTHEST_ENEMY:
-			return battle.best_enemy(c, ability.aim)
-	return battle.nearest_enemy(c)
+			return battle.aim.best_enemy(c, ability.aim)
+	return battle.aim.nearest_enemy(c)
 
 
 ## [param c] uses [param ability] on [param target]: an ABILITY_USED event (unless
@@ -183,7 +183,7 @@ static func after_damage(
 		fire(battle, target, AbilityDef.Trigger.FALLS_BELOW, target, before, chain)
 		return
 	fire(battle, source, AbilityDef.Trigger.KILLS, target, 0.0, chain)
-	for ally: Combatant in battle.allies_of(target):
+	for ally: Combatant in battle.aim.allies_of(target):
 		if ally != target:
 			fire(battle, ally, AbilityDef.Trigger.ALLY_DIES, target, 0.0, chain)
 
@@ -239,7 +239,7 @@ static func _condition_holds(
 	match ability.condition:
 		AbilityDef.Condition.ALLY_BELOW, AbilityDef.Condition.OTHER_ALLY_BELOW:
 			var others: bool = ability.condition == AbilityDef.Condition.OTHER_ALLY_BELOW
-			for ally: Combatant in battle.allies_of(c):
+			for ally: Combatant in battle.aim.allies_of(c):
 				if others and ally == c:
 					continue
 				if ally.is_alive() and ally.health_fraction() < ability.condition_share:
@@ -249,14 +249,14 @@ static func _condition_holds(
 			return c.health_fraction() < ability.condition_share
 		AbilityDef.Condition.ENEMIES_AT_LEAST:
 			var alive: int = 0
-			for enemy: Combatant in battle.enemies_of(c):
+			for enemy: Combatant in battle.aim.enemies_of(c):
 				if enemy.is_alive():
 					alive += 1
 			return alive >= ability.condition_count
 		AbilityDef.Condition.ENEMY_WITHIN:
-			for enemy: Combatant in battle.enemies_of(c):
+			for enemy: Combatant in battle.aim.enemies_of(c):
 				var near: bool = absf(enemy.x - c.x) <= ability.condition_tiles + Battle.EPSILON
-				if near and enemy.is_alive() and not battle.untouchable(c, enemy):
+				if near and enemy.is_alive() and not battle.aim.untouchable(c, enemy):
 					return true
 			return false
 		AbilityDef.Condition.TARGET_BELOW:
@@ -287,17 +287,17 @@ static func _receivers(
 		AbilityEffect.Lands.SELF:
 			pool = [c]
 		AbilityEffect.Lands.AROUND_TARGET:
-			pool = battle.allies_of(target)
+			pool = battle.aim.allies_of(target)
 			center = target.x
 		AbilityEffect.Lands.GROUND:
-			pool = battle.allies_of(target)
+			pool = battle.aim.allies_of(target)
 			center = place
 		AbilityEffect.Lands.ALLIES:
-			pool = battle.allies_of(c)
+			pool = battle.aim.allies_of(c)
 		AbilityEffect.Lands.ENEMIES:
-			pool = battle.enemies_of(c)
+			pool = battle.aim.enemies_of(c)
 		AbilityEffect.Lands.NEAREST_ENEMY:
-			var nearest: Combatant = battle.nearest_enemy(c)
+			var nearest: Combatant = battle.aim.nearest_enemy(c)
 			if nearest != null:
 				pool = [nearest]
 	var radius: float = effect.radius
@@ -315,7 +315,7 @@ static func _receivers(
 			continue
 		if not reviving and not receiver.is_alive():
 			continue
-		if hurts and battle.untouchable(c, receiver):
+		if hurts and battle.aim.untouchable(c, receiver):
 			continue
 		found.append(receiver)
 	return found

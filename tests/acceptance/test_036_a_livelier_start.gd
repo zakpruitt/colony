@@ -29,7 +29,7 @@ func before_all() -> void:
 ## requirements ask about, in game seconds where it is a time (absent when it did not happen).
 func _measure(seed_value: int, buying: bool, minutes: int) -> Dictionary:
 	var sim := Simulation.new(seed_value)
-	sim.set_auto_buy(buying)
+	sim.camp.set_auto_buy(buying)
 	var e: Expedition = sim.expedition
 	var found: Dictionary = {}
 	var battles_2: int = 0

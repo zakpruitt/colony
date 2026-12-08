@@ -41,7 +41,7 @@ func _lowest_level() -> int:
 ## The first hero in formation with a paragon point to spend (spec 051), or null.
 func _trainee() -> Hero:
 	for hero: Hero in _sim.party.heroes:
-		if hero.paragon_points() > 0:
+		if hero.paragon.points() > 0:
 			return hero
 	return null
 
@@ -238,7 +238,7 @@ func test_r3_offers_help() -> void:
 	assert_true(_until_standing(), "the heroes stand")
 
 	# Gold for an upgrade but no point to spend: Buy an upgrade alone (spec 046 R10).
-	trained.set_paragon_rank(TrainingDef.Stat.POWER, trained.paragon_points())
+	trained.paragon.set_rank(TrainingDef.Stat.POWER, trained.paragon.points())
 	var upgrade: int = 0
 	for id: StringName in Content.upgrade_ids():
 		var price: int = _sim.upgrades.cost(id)

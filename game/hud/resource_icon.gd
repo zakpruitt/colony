@@ -61,7 +61,7 @@ static func comes_from(id: StringName) -> String:
 ## none).
 static func how_opened(simulation: Simulation, area_id: StringName) -> String:
 	var def: AreaDef = Content.area(area_id)
-	if def == null or simulation == null or simulation.is_area_open(area_id):
+	if def == null or simulation == null or simulation.expedition.travel.is_open(area_id):
 		return ""
 	var opener: AreaDef = Content.area(def.opened_by)
 	var guardian: MonsterDef = Content.monster(opener.guardian) if opener != null else null

@@ -744,12 +744,12 @@ func test_r7_the_words_say_nodes_not_paths() -> void:
 	said.append(goal)
 	# The journal's lines for a node taken: an ability, then an augment, which bursts on its tab
 	# and drops a banner with its name and line; a Knight's node is told the same way.
-	sim.take_talent(ranger.id, &"pounce")
+	sim.training.take_talent(ranger.id, &"pounce")
 	_frame(main)
 	var tab: HeroWindow = _open(main, ranger, HeroWindow.Page.TALENTS)
 	main.hud.advance(STEP)
 	var bursts: int = main.ui.moment.bursts_seen()
-	sim.take_talent(ranger.id, &"pounce.rend")
+	sim.training.take_talent(ranger.id, &"pounce.rend")
 	_frame(main)
 	main.hud.advance(STEP)
 	assert_not_null(tab.abilities, "the Ranger's tab of four")
@@ -761,7 +761,7 @@ func test_r7_the_words_say_nodes_not_paths() -> void:
 	var knight: Hero = sim.party.heroes[0]
 	raise(knight, 2)
 	var first: AbilityDef = Content.ability(&"skyfall")
-	sim.take_talent(knight.id, first.id)
+	sim.training.take_talent(knight.id, first.id)
 	_frame(main)
 	var knight_line: String = HeroWindows.first_sentence(first.description)
 	var headline: String = "Knight learned %s" % first.display_name

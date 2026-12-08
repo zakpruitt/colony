@@ -438,7 +438,7 @@ func line_colour(key: StringName) -> Color:
 ## The talent and paragon points [param hero] has to spend (its frame's marker and its Talents
 ## tab's tag count them).
 static func unspent(hero: Hero) -> int:
-	return hero.talent_points() + hero.paragon_points()
+	return hero.talent_points() + hero.paragon.points()
 
 
 ## A distance in tiles as words: whole numbers without a decimal (7), others with one (6.5).

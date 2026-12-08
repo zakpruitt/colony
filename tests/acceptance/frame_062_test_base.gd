@@ -22,7 +22,7 @@ func _level(hero: Hero, level: int, keep_paragon: bool = false) -> void:
 	_spend_talents(hero)
 	var quickness: TrainingDef.Stat = TrainingDef.Stat.QUICKNESS
 	if not keep_paragon:
-		hero.set_paragon_rank(quickness, hero.paragon_rank(quickness) + hero.paragon_points())
+		hero.paragon.set_rank(quickness, hero.paragon.rank(quickness) + hero.paragon.points())
 	hero.health = hero.max_health()
 
 

@@ -28,4 +28,5 @@ func test_journey_on_its_own() -> void:
 func test_area_map_on_its_own() -> void:
 	var showcase: Showcase = _run_moment(&"area_map")
 	assert_true(showcase.evidence.has(&"area_map"), "the map opens")
-	assert_true(showcase.main.simulation.is_area_open(&"claypits"), "with the Claypits open")
+	var areas: AreaTravel = showcase.main.simulation.expedition.travel
+	assert_true(areas.is_open(&"claypits"), "with the Claypits open")

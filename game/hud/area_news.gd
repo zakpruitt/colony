@@ -34,9 +34,9 @@ func _init(simulation: Simulation, world: World = null) -> void:
 		return
 	here = simulation.expedition.place
 	for id: StringName in Content.area_ids():
-		if id == here or simulation.area_progress(id).y > 0:
+		if id == here or simulation.expedition.travel.progress_of(id).y > 0:
 			visited[id] = true
-		elif simulation.is_area_open(id):
+		elif simulation.expedition.travel.is_open(id):
 			to_visit.append(id)
 	unseen = to_visit.size()
 
@@ -63,7 +63,7 @@ func _on_sim_event(event: SimEvent) -> void:
 ## True once area [param id]'s guardian has been beaten: heard so, or the simulation (and so the
 ## save) keeps it beaten.
 func is_beaten(id: StringName) -> bool:
-	return beaten.has(id) or (_simulation != null and _simulation.is_guardian_beaten(id))
+	return beaten.has(id) or (_simulation != null and _simulation.expedition.travel.is_beaten(id))
 
 
 ## The map has been looked at: the mark goes.

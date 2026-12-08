@@ -81,7 +81,7 @@ func _gold_situation() -> void:
 ## The first hero in formation with a paragon point to spend (spec 051), or null.
 func _trainee() -> Hero:
 	for hero: Hero in _sim.party.heroes:
-		if hero.paragon_points() > 0:
+		if hero.paragon.points() > 0:
 			return hero
 	return null
 
@@ -153,8 +153,8 @@ func test_r1_click_a_goal() -> void:
 	_gold_situation()
 	for i: int in 2:
 		var spender: Hero = _sim.party.heroes[i]
-		for point: int in spender.paragon_points():
-			_sim.spend_paragon(spender.id, TrainingDef.Stat.POWER)
+		for point: int in spender.paragon.points():
+			_sim.training.spend_paragon(spender.id, TrainingDef.Stat.POWER)
 	_sim.step()
 	_hud.advance(STEP)
 	var trainee: Hero = _trainee()

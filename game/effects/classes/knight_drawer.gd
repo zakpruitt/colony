@@ -81,7 +81,7 @@ func toward_foes(id: int, otherwise: float) -> float:
 		return otherwise
 	var nearest: float = INF
 	var toward: float = otherwise
-	for foe: Combatant in battle.enemies_of(user):
+	for foe: Combatant in battle.aim.enemies_of(user):
 		var gap: float = foe.x - user.x
 		if foe.is_alive() and gap != 0.0 and absf(gap) < nearest:
 			nearest = absf(gap)

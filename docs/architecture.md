@@ -468,12 +468,22 @@ loads on either with the same progress.
   `PartyPlaces.anchor(run)` is the anchor's feet in world tiles, `world_facing(run)` the way the party
   faces in the world, `of` a hero's feet (in line behind the anchor along the course) and `walk_goal`
   the distance the anchor walks toward.
-- **Talents and paragon (spec 051).** See "Talents and paragon" below. `Simulation.take_talent`,
-  `spend_paragon` and `reset_talents` apply on the next step, like `buy_upgrade`. A hero with no node and no
-  paragon point spent adds nothing to the state hash.
-- **Auto-buy (spec 022).** `Simulation.set_auto_buy` applies on the next step. While on, the step buys the
-  cheapest affordable upgrade on each tick that starts a whole `AUTO_BUY_SECONDS`, through the same path as
-  `buy_upgrade`, so nothing about its timing needs saving. Off, it adds nothing to the state hash.
+- **Commands by their part (spec 189).** A command the player gives goes to the field of `Simulation`
+  for its part of the game, each with its own queue, applied in `Simulation.step` and returning its events
+  (a shared read-only empty list on a quiet step): `camp` (`Camp`, `sim/party/camp.gd`), `training`
+  (`Training`, `sim/party/training.gd`) and `roster` (below). The step applies, in order: the camp's
+  auto-buy switch and the upgrades asked for (`Camp.apply`), the training commands (`Training.apply`),
+  `roster.apply`, auto-buy's own purchase (`Camp.buy_by_itself`), then `expedition.step`. Only the orders
+  to the party (`set_target_depth`, `set_auto_push`, `set_pace`, `set_guardian_order`, `set_side_paths`,
+  `set_destination`) stay on `Simulation`. The areas answer for themselves
+  (`expedition.travel.is_open`, `progress_of`, `is_beaten`).
+- **Talents and paragon (spec 051).** See "Talents and paragon" below. `training.take_talent`,
+  `spend_paragon` and `reset_talents` apply on the next step, like `camp.buy_upgrade`; the queue holds
+  typed `Training.Asked` values. A hero with no node and no paragon point spent adds nothing to the state
+  hash.
+- **Auto-buy (spec 022).** `camp.set_auto_buy` applies on the next step. While on, the step buys the
+  cheapest affordable upgrade on each tick that starts a whole `Camp.AUTO_BUY_SECONDS`, through the same
+  path as `buy_upgrade`, so nothing about its timing needs saving. Off, it adds nothing to the state hash.
 - **Files belong to `game/`.** `SaveStore` (`game/save/save_store.gd`) is given its path (default
   `user://colony.save`). It writes JSON to `<path>.tmp` and renames it into place, keeping the previous save as
   `<path>.bak`; reading falls back to the backup, then to an empty dictionary, if a file is missing or damaged.
@@ -706,14 +716,15 @@ position in `Content.resource_ids()`, the amount). Each `UpgradeDef` names a res
 the buy, auto-buy, the shop and its marker share. With no resource held and no guardian beaten the state hash is
 what it was, so the recorded hashes changed only where they now include resources.
 `AreaTravel.guardians_beaten` keeps the areas whose guardian has been beaten at least once
-(`Simulation.is_guardian_beaten`); the area map reads it. On screen, the `Purse` (spec 061) shows
+(`AreaTravel.is_beaten`); the area map reads it. On screen, the `Purse` (spec 061) shows
 the counts and `ResourceEffects` (made by `CombatEffects`) sends a drop's icons rising from the monster to it.
 
 ## Talents and paragon
 
 Every class lists four abilities, and a hero learns things one way: its talent points buy the nodes of
 its class's `AbilityTree` (Abilities with augments, below). A `Hero` keeps the nodes it took, in order,
-and the paragon points it put into each `TrainingDef.Stat`; neither unspent count is stored:
+and, in `Hero.paragon` (a `Paragon`), the paragon points it put into each `TrainingDef.Stat`; neither
+unspent count is stored:
 `TalentRules.points_at` (`AbilityTree.points_at`: one a level after the first, until every node is paid
 for at level 24) and `TalentRules.paragon_at` (`AbilityTree.paragon_points_at`: one a level after that)
 less what was spent. `Hero.combatant()` hands the fighter its loadout. Of its ready actions with a
@@ -724,7 +735,7 @@ next swing is a plain strike (`Combatant.swung_since_action`). `Hero.combatant()
 damage and healing, maximum health and attack speed by `1 + points * TrainingDef.per_rank` (3%) of
 Power, Toughness and Quickness, after the camp upgrades. A node taken mid-fight waits for the next fight; a
 paragon point spent mid-fight changes the fighter at once, as spec 029's training did. A fresh start
-(`reset_talents`) costs `Simulation.reset_price(hero)`, a price per level times the hero's level, is
+(`reset_talents`) costs `Training.reset_price(hero)`, a price per level times the hero's level, is
 refused while `Expedition.battle` is set, and leaves paragon points alone. Events: `TALENT_POINT_GAINED`
 (from `Expedition._give_xp`, beside the `LEVEL_UP` that earned it), `TALENT_TAKEN` (with `ability_id`),
 `PARAGON_SPENT`, `TALENTS_RESET`. Auto-buy never spends a point. When the expedition's 90-second limit
@@ -761,8 +772,8 @@ for at level 24); `paragon_points_at(level)` one a level after that. `loadout(cl
 hero with those nodes fights with: the first ability and each taken one, in the class's order, each
 `augmented` by its taken augments.
 
-Spec 126 makes a hero live by them. `Hero` (at gdlint's cap) asks `AbilityTree` in `talents`,
-`talent_points`, `can_take`, `take_talent`, `set_talents`, `reset_talents`, `paragon_points` and
+Spec 126 makes a hero live by them. `Hero` asks `AbilityTree` in `talents`,
+`talent_points`, `can_take`, `take_talent`, `set_talents`, `reset_talents`, `paragon.points` and
 `combatant`: its nodes are `AbilityTree` nodes, a node may be taken with a point when `open` offers it,
 and it fights with the `loadout`, which the hero keeps and builds again only when `talents_changed`
 moves (an augmented ability is a new resource each time). `TalentRules.points_at`, `paragon_at` and
@@ -787,7 +798,7 @@ The tab copies no rule of the tree: it asks `AbilityTree`'s read-only statics (`
 for its line is broken once, as the node is built (`AbilityNode.broken`, inside a word if need be). An
 `AbilityNode` has four states (`TAKEN` with a tick, `OPEN` pulsing, `OPEN_NO_POINT` steady, `CLOSED`
 with a padlock), draws itself and emits `clicked`; a click on an open node with a point asks
-`Learn <name>?` in the top row, and `Learn` sends `Simulation.take_talent`. A node taken goes to
+`Learn <name>?` in the top row, and `Learn` sends `Training.take_talent`. A node taken goes to
 `HeroWindows._on_node_taken`: it bursts on that hero's tab when the tab is open, and a banner names it
 with the first sentence of its line, under its ability's picture (`Ranger learned Split Shaft` /
 `A second arrow follows the first.`). `HeroAbilitiesTab.title` is a hero's title on its window and its
@@ -869,7 +880,7 @@ names a hero by its class.
   (`Party.artifacts`, `ARTIFACT_FOUND`: source the opener, target the class's place). With no class left
   to find nothing is forked, so no roll, hash or baseline changes while the data has none.
 - **Commands.** `Simulation.roster` (`Roster`, `sim/party/roster.gd`), applied in `Simulation.step` after
-  the talent commands. `recruit(class_id)` pays the request on the next step for a class that waits at camp
+  the training commands. `recruit(class_id)` pays the request on the next step for a class that waits at camp
   (`is_waiting`: found, and none of it in the colony); the hero joins the bench at the level of the
   lowest going down with that level's XP, every point unspent (`HERO_RECRUITED`: source
   the new id, one more than the largest, target the class's place, amount the gold). `swap(bench_id,
@@ -1202,11 +1213,12 @@ or a passive; `Combatant.abilities` lists a fighter's: a hero's talents (spec 05
 - **Nothing lands on the dead** but a revive: the receivers of an effect are worked out once, and one
   that an earlier receiver's passive killed is passed over. An **untouchable** fighter takes nothing
   hostile from an enemy, and enemies aim at someone else while anyone else on its side stands
-  (`Battle.best_enemy`). `Battle.end()` ends every status with its event; the battle calls it as it ends,
+  (`BattleAim.best_enemy`). `Battle.end()` ends every status with its event; the battle calls it as it ends,
   and so does the expedition's time limit (spec 051).
 - **Nothing on the tick builds a list** (spec 078). `Battle.fighters()` is the one list of both
   sides, made as the battle is; the passives and statuses walk it. A target is chosen in one pass
-  (`Battle.nearest_enemy`, `best_enemy`: the first in its side's order on a tie), a healer's hurt
+  (`Battle.aim`, a `BattleAim`: `nearest_enemy`, `best_enemy`, the first in its side's order on a tie;
+  it holds the battle's two sides and builds nothing a call), a healer's hurt
   ally is asked for once a tick, and `BattleAbilities.ready_target` says whom one action would
   aim at. How deep passives are setting off passives travels with the call (`chain`, through
   `Battle.deal`, `BattleAbilities.fire` and `use`), so nothing holds it between calls.

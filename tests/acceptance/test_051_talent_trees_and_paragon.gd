@@ -34,7 +34,7 @@ func _ids(abilities: Array[AbilityDef]) -> Array[StringName]:
 
 ## Asks [param sim] to take [param node] for [param hero] and steps once; returns the events.
 func _take(sim: Simulation, hero: Hero, node: StringName) -> Array[SimEvent]:
-	sim.take_talent(hero.id, node)
+	sim.training.take_talent(hero.id, node)
 	sim.step()
 	return sim.drain_events()
 
@@ -121,7 +121,7 @@ func test_r5_abilities_take_effect() -> void:
 	if not fighting:
 		return
 	var battle: Battle = sim.expedition.battle
-	sim.take_talent(knight.id, &"skyfall")
+	sim.training.take_talent(knight.id, &"skyfall")
 	sim.step()
 	assert_eq(knight.talents(), [&"skyfall"] as Array[StringName], "taken mid-fight")
 	assert_eq(
@@ -156,22 +156,22 @@ func test_r6_paragon() -> void:
 	assert_eq(full, 24, "the last talent point at level 24")
 	for level: int in [1, 23, 24, 25, 26, 30, 60]:
 		raise(mage, level)
-		assert_eq(mage.paragon_points(), maxi(level - full, 0), "level %d" % level)
+		assert_eq(mage.paragon.points(), maxi(level - full, 0), "level %d" % level)
 	# The three stats, 3% a point, with no limit.
 	raise(cleric, full)
 	var base: Combatant = cleric.combatant()
-	sim.spend_paragon(cleric.id, TrainingDef.Stat.POWER)
+	sim.training.spend_paragon(cleric.id, TrainingDef.Stat.POWER)
 	sim.step()
-	assert_eq(cleric.paragon_rank(TrainingDef.Stat.POWER), 0, "no point, nothing spent")
+	assert_eq(cleric.paragon.rank(TrainingDef.Stat.POWER), 0, "no point, nothing spent")
 	raise(cleric, full + 33)
-	assert_eq(cleric.paragon_points(), 33)
+	assert_eq(cleric.paragon.points(), 33)
 	var ids: Array[StringName] = Content.training_ids()
 	var stats: Array[TrainingDef.Stat] = [
 		TrainingDef.Stat.POWER, TrainingDef.Stat.TOUGHNESS, TrainingDef.Stat.QUICKNESS
 	]
 	for stat: TrainingDef.Stat in stats:
 		for point: int in 11:
-			sim.spend_paragon(cleric.id, stat)
+			sim.training.spend_paragon(cleric.id, stat)
 		sim.step()
 		var events: Array[SimEvent] = _of_kind(sim.drain_events(), SimEvent.Kind.PARAGON_SPENT)
 		assert_eq(events.size(), 11, "an event a point")
@@ -179,20 +179,20 @@ func test_r6_paragon() -> void:
 			assert_eq(events[10].source_id, cleric.id)
 			assert_eq(events[10].amount, 11, "the points in the stat")
 			assert_eq(ids[events[10].target_id], TalentRules.stat_def(stat).id, "the stat")
-	assert_eq(cleric.paragon_points(), 0, "all spent")
-	sim.spend_paragon(cleric.id, TrainingDef.Stat.POWER)
+	assert_eq(cleric.paragon.points(), 0, "all spent")
+	sim.training.spend_paragon(cleric.id, TrainingDef.Stat.POWER)
 	sim.step()
-	assert_eq(cleric.paragon_rank(TrainingDef.Stat.POWER), 11, "none left, nothing more")
+	assert_eq(cleric.paragon.rank(TrainingDef.Stat.POWER), 11, "none left, nothing more")
 	var grown: Combatant = cleric.combatant()
 	var levelled: Combatant = Combatant.from_hero(cleric.def(), cleric.level, cleric.id)
 	for stat: TrainingDef.Stat in stats:
-		assert_almost_eq(cleric.paragon_multiplier(stat), 1.33, 0.0001, "11 points, +33%")
-	var bonus: float = cleric.paragon_multiplier(TrainingDef.Stat.POWER)
+		assert_almost_eq(cleric.paragon.multiplier(stat), 1.33, 0.0001, "11 points, +33%")
+	var bonus: float = cleric.paragon.multiplier(TrainingDef.Stat.POWER)
 	assert_eq(grown.damage, roundi(levelled.damage * bonus), "Power: +33% damage")
 	assert_eq(grown.heal_power, roundi(levelled.heal_power * bonus), "and healing")
-	bonus = cleric.paragon_multiplier(TrainingDef.Stat.TOUGHNESS)
+	bonus = cleric.paragon.multiplier(TrainingDef.Stat.TOUGHNESS)
 	assert_eq(grown.max_health, roundi(levelled.max_health * bonus), "Toughness: +33% health")
-	bonus = cleric.paragon_multiplier(TrainingDef.Stat.QUICKNESS)
+	bonus = cleric.paragon.multiplier(TrainingDef.Stat.QUICKNESS)
 	assert_eq(
 		grown.attack_interval_ticks,
 		Combatant.seconds_to_ticks(cleric.def().attack_interval / bonus),
@@ -221,10 +221,10 @@ func test_r6_paragon() -> void:
 	var damage: int = fighter.damage
 	var health: int = fighter.max_health
 	var interval: int = fighter.attack_interval_ticks
-	fresh.spend_paragon(knight.id, TrainingDef.Stat.POWER)
-	fresh.spend_paragon(knight.id, TrainingDef.Stat.TOUGHNESS)
+	fresh.training.spend_paragon(knight.id, TrainingDef.Stat.POWER)
+	fresh.training.spend_paragon(knight.id, TrainingDef.Stat.TOUGHNESS)
 	for point: int in 6:
-		fresh.spend_paragon(knight.id, TrainingDef.Stat.QUICKNESS)
+		fresh.training.spend_paragon(knight.id, TrainingDef.Stat.QUICKNESS)
 	fresh.step()
 	assert_eq(fresh.expedition.battle, battle, "the same fight")
 	assert_eq(fighter.damage, knight.combatant().damage, "Power: the fighter's damage now")
@@ -258,7 +258,7 @@ func test_r6_the_sheet_shows_the_points() -> void:
 	sheet.train_row(0)
 	sim.step()
 	hud.advance(0.1)
-	assert_eq(rogue.paragon_rank(TrainingDef.Stat.POWER), 1, "a point in Power")
+	assert_eq(rogue.paragon.rank(TrainingDef.Stat.POWER), 1, "a point in Power")
 	assert_eq(sheet.line(&"paragon_points"), "2 paragon points", "one fewer")
 	assert_eq(sheet.line(&"training_power"), "Power 1 +3%", "the points and the bonus")
 	sheet.train_row(0)
@@ -277,10 +277,10 @@ func test_r6_the_sheet_shows_the_points() -> void:
 	assert_ne(row.medallion.state(), UiIcon.State.READY, "the medallion is not ready with no point")
 	sheet.train_row(0)
 	sim.step()
-	assert_eq(rogue.paragon_rank(TrainingDef.Stat.POWER), 3, "and spends nothing")
+	assert_eq(rogue.paragon.rank(TrainingDef.Stat.POWER), 3, "and spends nothing")
 	# Taking a node shows at once (back to two taken, twenty-one to spend).
 	rogue.set_talents([&"fan_of_knives", &"shadowstep"] as Array[StringName])
-	sim.take_talent(rogue.id, &"fan_of_knives.more_knives")
+	sim.training.take_talent(rogue.id, &"fan_of_knives.more_knives")
 	sim.step()
 	hud.advance(0.1)
 	assert_eq(rogue.talents().size(), 3, "taken")
@@ -295,16 +295,16 @@ func test_r7_fresh_start() -> void:
 	var knight: Hero = sim.party.heroes[0]
 	raise(knight, 31)
 	for node: StringName in _full(&"skyfall"):
-		sim.take_talent(knight.id, node)
-	sim.spend_paragon(knight.id, TrainingDef.Stat.TOUGHNESS)
+		sim.training.take_talent(knight.id, node)
+	sim.training.spend_paragon(knight.id, TrainingDef.Stat.TOUGHNESS)
 	sim.step()
 	sim.drain_events()
 	assert_eq(knight.talents(), _full(&"skyfall"), "Skyfall and its five augments")
-	assert_eq(Simulation.reset_price(knight), 3100, "100 gold a level")
+	assert_eq(Training.reset_price(knight), 3100, "100 gold a level")
 
 	# Without the gold: nothing.
 	sim.party.gold = 3099
-	sim.reset_talents(knight.id)
+	sim.training.reset_talents(knight.id)
 	sim.step()
 	assert_eq(knight.talents().size(), 6, "too poor")
 	assert_eq(sim.party.gold, 3099)
@@ -316,7 +316,7 @@ func test_r7_fresh_start() -> void:
 			break
 		sim.step()
 	assert_not_null(sim.expedition.battle, "a fight")
-	sim.reset_talents(knight.id)
+	sim.training.reset_talents(knight.id)
 	sim.step()
 	assert_eq(knight.talents().size(), 6, "not during a fight")
 	while sim.expedition.battle != null:
@@ -325,16 +325,16 @@ func test_r7_fresh_start() -> void:
 
 	# Otherwise at once.
 	var gold: int = sim.party.gold
-	var price: int = Simulation.reset_price(knight)
-	sim.reset_talents(knight.id)
+	var price: int = Training.reset_price(knight)
+	sim.training.reset_talents(knight.id)
 	sim.step()
 	var said: Array[SimEvent] = _of_kind(sim.drain_events(), SimEvent.Kind.TALENTS_RESET)
 	assert_eq(sim.party.gold, gold - price, "the price is paid")
 	assert_eq(knight.talents(), [] as Array[StringName], "every node given back")
 	assert_eq(knight.talent_points(), 23, "as unspent points")
-	assert_eq(knight.paragon_rank(TrainingDef.Stat.TOUGHNESS), 1, "paragon points untouched")
+	assert_eq(knight.paragon.rank(TrainingDef.Stat.TOUGHNESS), 1, "paragon points untouched")
 	var earned: int = AbilityTree.paragon_points_at(knight.level)
-	assert_eq(knight.paragon_points(), earned - 1, "the one spent stays spent")
+	assert_eq(knight.paragon.points(), earned - 1, "the one spent stays spent")
 	assert_eq(said.size(), 1, "an event")
 	if not said.is_empty():
 		assert_eq(said[0].source_id, knight.id)
@@ -368,9 +368,9 @@ func test_r8_gold_training_is_gone() -> void:
 		var hero: Hero = loaded.party.heroes[i]
 		assert_eq(hero.talents(), [] as Array[StringName], "%s: no nodes" % hero.class_id)
 		assert_eq(hero.talent_points(), talent_points[i], "%s: points unspent" % hero.class_id)
-		assert_eq(hero.paragon_points(), paragon_points[i], "%s: paragon" % hero.class_id)
+		assert_eq(hero.paragon.points(), paragon_points[i], "%s: paragon" % hero.class_id)
 		for stat: int in TrainingDef.Stat.values():
-			assert_eq(hero.paragon_rank(stat as TrainingDef.Stat), 0, "no ranks")
+			assert_eq(hero.paragon.rank(stat as TrainingDef.Stat), 0, "no ranks")
 		var def: HeroClassDef = hero.def()
 		var health: int = def.max_health + def.health_per_level * (levels[i] - 1)
 		assert_eq(hero.max_health(), health, "%s: no training in its numbers" % hero.class_id)
@@ -388,11 +388,11 @@ func test_r9_saves() -> void:
 	raise(mage, 34)
 	raise(rogue, 6)
 	for node: StringName in _full(&"comet_fall"):
-		sim.take_talent(mage.id, node)
-	sim.take_talent(rogue.id, &"fan_of_knives")
-	sim.spend_paragon(mage.id, TrainingDef.Stat.QUICKNESS)
-	sim.spend_paragon(mage.id, TrainingDef.Stat.QUICKNESS)
-	sim.spend_paragon(mage.id, TrainingDef.Stat.POWER)
+		sim.training.take_talent(mage.id, node)
+	sim.training.take_talent(rogue.id, &"fan_of_knives")
+	sim.training.spend_paragon(mage.id, TrainingDef.Stat.QUICKNESS)
+	sim.training.spend_paragon(mage.id, TrainingDef.Stat.QUICKNESS)
+	sim.training.spend_paragon(mage.id, TrainingDef.Stat.POWER)
 	sim.step()
 	var data: Dictionary = sim.to_save()
 	var version: int = data["version"]
@@ -413,9 +413,9 @@ func test_r9_saves() -> void:
 	assert_eq(back.party.heroes[2].talents(), _full(&"comet_fall"), "the nodes, in order")
 	assert_eq(back.party.heroes[1].talents(), [&"fan_of_knives"] as Array[StringName])
 	assert_eq(back.party.heroes[1].talent_points(), 4, "unspent points from the level")
-	assert_eq(back.party.heroes[2].paragon_rank(TrainingDef.Stat.QUICKNESS), 2)
-	assert_eq(back.party.heroes[2].paragon_rank(TrainingDef.Stat.POWER), 1)
-	assert_eq(back.party.heroes[2].paragon_points(), 7, "ten earned, three spent")
+	assert_eq(back.party.heroes[2].paragon.rank(TrainingDef.Stat.QUICKNESS), 2)
+	assert_eq(back.party.heroes[2].paragon.rank(TrainingDef.Stat.POWER), 1)
+	assert_eq(back.party.heroes[2].paragon.points(), 7, "ten earned, three spent")
 	var again: Array = back.to_save()["heroes"]
 	var first: Array = data["heroes"]
 	assert_eq(again, first, "the same again")
@@ -463,7 +463,7 @@ func test_r9_saves() -> void:
 
 func test_r10_auto_buy() -> void:
 	var sim := Simulation.new(SEED)
-	sim.set_auto_buy(true)
+	sim.camp.set_auto_buy(true)
 	for hero: Hero in sim.party.heroes:
 		raise(hero, 33)
 	sim.party.gold = 1_000_000
@@ -482,7 +482,7 @@ func test_r10_auto_buy() -> void:
 		assert_eq(hero.talents(), [] as Array[StringName], "%s: no node" % hero.class_id)
 		assert_eq(hero.talent_points(), 23, "%s: unspent" % hero.class_id)
 		var paragon: int = hero.level - AbilityTree.last_paying_level()
-		assert_eq(hero.paragon_points(), paragon, "%s: paragon unspent" % hero.class_id)
+		assert_eq(hero.paragon.points(), paragon, "%s: paragon unspent" % hero.class_id)
 
 
 # --- R12 -----------------------------------------------------------------------

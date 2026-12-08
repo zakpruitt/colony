@@ -234,7 +234,7 @@ func test_r5_a_change_shows_on_the_next_frame() -> void:
 		assert_has(hud.goals.lines(), spend, "%s: a level: %s" % [what, _said(hud)])
 		# The point spent: its goal goes.
 		var first: StringName = hero.def().abilities[1]
-		sim.take_talent(hero.id, first)
+		sim.training.take_talent(hero.id, first)
 		sim.step()
 		hud.advance(STEP)
 		assert_does_not_have(hud.goals.lines(), spend, "%s: the point spent" % what)
@@ -365,7 +365,7 @@ func test_r6_an_open_talents_tab_is_still() -> void:
 			main.ui.advance(STEP)
 		assert_eq(tab.worded - worded, 0, "%s: an idle tab formats nothing" % what)
 		# A point spent.
-		sim.take_talent(hero.id, first)
+		sim.training.take_talent(hero.id, first)
 		sim.step()
 		hud.advance(STEP)
 		assert_eq(tab.worded - worded, 1, "%s: the spent point is worded once" % what)

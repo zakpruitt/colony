@@ -26,14 +26,12 @@ var used: Array[StringName] = []
 ## Counts every change to the nodes taken, so a view can tell its words are stale without copying
 ## [method talents] each frame.
 var talents_changed: int = 0
+## This hero's paragon points.
+var paragon: Paragon
 
 var _def: HeroClassDef
 ## The nodes this hero has taken, in the order taken.
 var _talents: Array[StringName] = []
-## The paragon points this hero has spent, by [enum TrainingDef.Stat]; stats with none left out.
-var _paragon: Dictionary[int, int] = {}
-## The factor of each stat in [member _paragon], worked out as its points change.
-var _paragon_factors: Dictionary[int, float] = {}
 ## What this hero fights with ([method AbilityTree.loadout]), worked out again only when
 ## [member talents_changed] moves past [member _loadout_at]: an augmented ability is a new resource
 ## each time it is built.
@@ -46,6 +44,7 @@ func _init(hero_id: int, class_def: HeroClassDef) -> void:
 	id = hero_id
 	_def = class_def
 	class_id = class_def.id
+	paragon = Paragon.new(self)
 	health = max_health()
 
 
@@ -58,7 +57,7 @@ func def() -> HeroClassDef:
 func max_health() -> int:
 	var base: int = _def.max_health + _def.health_per_level * (level - 1)
 	var bonus: float = (
-		_multiplier(UpgradeDef.Stat.HEALTH) * paragon_multiplier(TrainingDef.Stat.TOUGHNESS)
+		_multiplier(UpgradeDef.Stat.HEALTH) * paragon.multiplier(TrainingDef.Stat.TOUGHNESS)
 	)
 	return roundi(base * bonus)
 
@@ -107,13 +106,13 @@ func has_microskill(skill_id: StringName) -> bool:
 func combatant() -> Combatant:
 	var c: Combatant = Combatant.from_hero(_def, level, id)
 	var power: float = (
-		_multiplier(UpgradeDef.Stat.DAMAGE) * paragon_multiplier(TrainingDef.Stat.POWER)
+		_multiplier(UpgradeDef.Stat.DAMAGE) * paragon.multiplier(TrainingDef.Stat.POWER)
 	)
 	c.damage = roundi(c.damage * power)
 	c.heal_power = roundi(c.heal_power * power)
 	c.max_health = max_health()
 	c.health = clampi(health, 0, c.max_health)
-	var quickness: float = paragon_multiplier(TrainingDef.Stat.QUICKNESS)
+	var quickness: float = paragon.multiplier(TrainingDef.Stat.QUICKNESS)
 	if quickness != 1.0:
 		c.attack_interval_ticks = Combatant.seconds_to_ticks(_def.attack_interval / quickness)
 	c.abilities.append_array(_held_loadout())
@@ -121,7 +120,7 @@ func combatant() -> Combatant:
 	return c
 
 
-# --- Talents and paragon -------------------------------------------------------
+# --- Talents -------------------------------------------------------------------
 
 
 ## The nodes this hero has taken, in the order taken.
@@ -163,47 +162,9 @@ func reset_talents() -> void:
 	used.clear()
 
 
-## The paragon points this hero has earned and not spent.
-func paragon_points() -> int:
-	var spent: int = 0
-	for stat: int in _paragon:
-		spent += _paragon[stat]
-	return maxi(TalentRules.paragon_at(_def, level) - spent, 0)
-
-
-## The paragon points this hero has put into [param stat].
-func paragon_rank(stat: TrainingDef.Stat) -> int:
-	return _paragon.get(stat, 0)
-
-
-## Puts one unspent paragon point into [param stat]. Returns true if there was one.
-func spend_paragon(stat: TrainingDef.Stat) -> bool:
-	if paragon_points() <= 0 or TalentRules.stat_def(stat) == null:
-		return false
-	_paragon[stat] = paragon_rank(stat) + 1
-	_count_paragon(stat)
-	return true
-
-
-## Sets the points this hero has in [param stat] directly (loading a save, tests), with no
-## checks but that a rank below 1 is none.
-func set_paragon_rank(stat: TrainingDef.Stat, rank: int) -> void:
-	if rank <= 0:
-		_paragon.erase(stat)
-	else:
-		_paragon[stat] = rank
-	_count_paragon(stat)
-
-
-## The factor this hero's paragon points in [param stat] give: 1 plus each point's
-## [member TrainingDef.per_rank]; 1.0 with none.
-func paragon_multiplier(stat: TrainingDef.Stat) -> float:
-	return _paragon_factors.get(stat, 1.0)
-
-
 ## True when this hero has taken a node or spent a paragon point.
 func has_grown() -> bool:
-	return not _talents.is_empty() or not _paragon.is_empty()
+	return not _talents.is_empty() or not paragon.is_empty()
 
 
 ## True if this hero may have used action [param ability_id]: one of its nodes, or its class's
@@ -221,16 +182,6 @@ func _held_loadout() -> Array[AbilityDef]:
 		_loadout = AbilityTree.loadout(_def, _talents)
 		_loadout_at = talents_changed
 	return _loadout
-
-
-## Works out the factor of [param stat] from its points, after they change.
-func _count_paragon(stat: TrainingDef.Stat) -> void:
-	var rank: int = paragon_rank(stat)
-	var def_of_stat: TrainingDef = TalentRules.stat_def(stat)
-	if rank == 0 or def_of_stat == null:
-		_paragon_factors.erase(stat)
-	else:
-		_paragon_factors[stat] = 1.0 + rank * def_of_stat.per_rank
 
 
 func _multiplier(stat: UpgradeDef.Stat) -> float:

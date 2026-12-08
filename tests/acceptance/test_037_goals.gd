@@ -39,7 +39,7 @@ func _level(hero: Hero, level: int, keep_points: bool = false) -> void:
 	_spend_talents(hero)
 	if not keep_points:
 		var quickness: TrainingDef.Stat = TrainingDef.Stat.QUICKNESS
-		hero.set_paragon_rank(quickness, hero.paragon_rank(quickness) + hero.paragon_points())
+		hero.paragon.set_rank(quickness, hero.paragon.rank(quickness) + hero.paragon.points())
 	hero.health = hero.max_health()
 
 
@@ -415,7 +415,7 @@ func test_r4_frames_point_at_themselves() -> void:
 	_hud.advance(STEP)
 	assert_eq(frame.marker.visible, sheet.page_marked(HeroWindow.Page.TALENTS), "as the tab")
 	sheet.close()
-	hero.set_paragon_rank(TrainingDef.Stat.POWER, 1)
+	hero.paragon.set_rank(TrainingDef.Stat.POWER, 1)
 	_hud.advance(STEP)
 	assert_false(frame.marker.visible, "gone when the point is spent")
 

@@ -192,14 +192,16 @@ window by itself. New <em>kinds</em> of thing need code, and the code that holds
 </ul>
 <h3>Pressure points</h3>
 <ul>
-  <li><strong>Method caps.</strong> gdlint allows 20 public methods a class. At 20 now: <code>simulation.gd</code>,
+  <li><strong>Method caps.</strong> gdlint allows 20 public methods a class. At 20 now:
   <code>stage_list.gd</code>, <code>quest_props.gd</code>, <code>character_sprite.gd</code>,
   <code>hero_frame_view.gd</code> and four class drawers (Mage, Cleric, Tinker, Bard). At 19:
-  <code>battle.gd</code>, <code>expedition.gd</code>, <code>hero.gd</code>, <code>tally_window.gd</code>,
+  <code>expedition.gd</code>, <code>tally_window.gd</code>,
   <code>hero_window.gd</code>, <code>side_props.gd</code>, <code>class_drawer.gd</code> and the Ranger's and
   Witch Doctor's drawers. The fix each time is a small read-only class beside
   it (as <code>ClimbProgress</code> is for <code>Expedition</code>), which keeps classes small but spreads one
-  idea over several files.</li>
+  idea over several files. <code>simulation.gd</code>, <code>hero.gd</code> and <code>battle.gd</code> were
+  given room instead: the camp's and training's commands, a hero's paragon points and a fight's aim are
+  classes of their own, and the three are held to 17.</li>
   <li><strong>Line caps.</strong> <code>expedition.gd</code> is 882 of 900 lines, <code>combat_effects.gd</code>
   736 of 750, <code>world.gd</code> 961 of gdlint's 1,000, <code>hud.gd</code> 851 lines (held to 15 public
   methods). Test files are held under 985 lines; <code>test_137</code> is at 979, <code>test_005</code> and <code>test_147</code> 970,

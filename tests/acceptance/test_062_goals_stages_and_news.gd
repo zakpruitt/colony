@@ -61,7 +61,7 @@ func test_r1_goals() -> void:
 		_click(main, view.rows[1])
 		var trainee: int = -1
 		for hero: Hero in main.simulation.party.heroes:
-			if trainee < 0 and hero.paragon_points() > 0:
+			if trainee < 0 and hero.paragon.points() > 0:
 				trainee = hero.id
 		assert_true(hud.hero_windows.is_open(trainee), "%s: Train opens the hero's window" % what)
 		hud.hero_windows.close_all()

@@ -683,8 +683,8 @@ func test_r7_no_words_of_paths() -> void:
 		said.append(goal)
 		var second: StringName = FOURS[hero.class_id][1]
 		var augment: AugmentDef = Content.ability(second).augments[0]
-		sim.take_talent(hero.id, second)
-		sim.take_talent(hero.id, AbilityTree.node_of(second, augment.id))
+		sim.training.take_talent(hero.id, second)
+		sim.training.take_talent(hero.id, AbilityTree.node_of(second, augment.id))
 		_frame(main)
 		main.hud.advance(STEP)
 		var journal: String = "\n".join(main.hud.journal.lines())

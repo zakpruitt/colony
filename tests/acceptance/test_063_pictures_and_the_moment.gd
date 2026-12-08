@@ -385,7 +385,7 @@ func test_r6_only_for_what_just_happened() -> void:
 	main.sound.drain_started()
 	# A frame of 300 ticks holding ten gains: none of them just happened.
 	for i: int in 10:
-		sim.spend_paragon(hero.id, TrainingDef.Stat.POWER)
+		sim.training.spend_paragon(hero.id, TrainingDef.Stat.POWER)
 	for i: int in 300:
 		sim.step()
 	main.world.sync(STEP)
@@ -402,7 +402,7 @@ func test_r6_only_for_what_just_happened() -> void:
 	for i: int in 299:
 		sim.step()
 	for i: int in 3:
-		sim.spend_paragon(hero.id, TrainingDef.Stat.POWER)
+		sim.training.spend_paragon(hero.id, TrainingDef.Stat.POWER)
 	sim.step()
 	main.sound.drain_started()
 	main.world.sync(STEP)
@@ -417,7 +417,7 @@ func test_r6_only_for_what_just_happened() -> void:
 	main.world.sync(STEP)
 	gains[0] = 0
 	for i: int in 10:
-		sim.spend_paragon(hero.id, TrainingDef.Stat.POWER)
+		sim.training.spend_paragon(hero.id, TrainingDef.Stat.POWER)
 	sim.step()
 	main.world.sync(STEP)
 	assert_eq(gains[0], 10, "ten more real gains")
@@ -440,7 +440,7 @@ func test_r6_only_for_what_just_happened() -> void:
 	# Those waiting, and what is running, are dropped when a catch-up starts.
 	gains[0] = 0
 	for i: int in 3:
-		sim.spend_paragon(hero.id, TrainingDef.Stat.POWER)
+		sim.training.spend_paragon(hero.id, TrainingDef.Stat.POWER)
 	sim.step()
 	main.world.sync(STEP)
 	assert_eq(moment.waiting(), 3, "three wait")

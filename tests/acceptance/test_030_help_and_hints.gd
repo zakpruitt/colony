@@ -232,10 +232,10 @@ func _check_entry(main: Main, label: String) -> void:
 				var cells: Array[ParagonCell] = tab.paragon_cells
 				var training: StringName = cells[code - KEY_1].id
 				var stat: TrainingDef.Stat = Content.training(training).stat
-				var trained: int = hero.paragon_rank(stat)
+				var trained: int = hero.paragon.rank(stat)
 				press(code)
 				sim.step()
-				assert_gt(hero.paragon_rank(stat), trained, "%s trains %s" % [what, training])
+				assert_gt(hero.paragon.rank(stat), trained, "%s trains %s" % [what, training])
 				hud.hero_windows.close_all()
 			"Q E":
 				hud.hero_windows.open(sim.party.heroes[0].id)

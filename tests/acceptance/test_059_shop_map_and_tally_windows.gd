@@ -369,7 +369,7 @@ func test_r6_the_amber_tag_survives() -> void:
 func _crowd_ready(main: Main) -> void:
 	var sim: Simulation = main.simulation
 	sim.party.gold = 2000
-	sim.set_auto_buy(true)
+	sim.camp.set_auto_buy(true)
 	sim.expedition.travel.open[CLAYPITS] = true
 	for id: StringName in IDS:
 		main.ui.windows.open_window(id)
@@ -440,7 +440,7 @@ func test_r7_true_in_a_crowded_frame() -> void:
 		var rank: String = "%d / %d" % [sim.upgrades.rank(id), Content.upgrade(id).max_rank]
 		assert_has(shop, rank, "%s's rank as the simulation has it" % id)
 	var map: Array[String] = _shown(crowded, &"map")
-	var progress: Vector2i = sim.area_progress(MOSSY)
+	var progress: Vector2i = sim.expedition.travel.progress_of(MOSSY)
 	assert_has(map, "Safe %d, furthest %d" % [progress.x, progress.y], "the area's progress")
 	var tally: TallyWindow = crowded.hud.tally
 	for i: int in sim.party.heroes.size():

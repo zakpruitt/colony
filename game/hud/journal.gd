@@ -104,9 +104,9 @@ func setup(simulation: Simulation, world: World) -> void:
 	_deepest = simulation.expedition.deepest_depth
 	_area = simulation.expedition.place
 	for id: StringName in Content.area_ids():
-		_deepest_in[id] = simulation.area_progress(id).y
+		_deepest_in[id] = simulation.expedition.travel.progress_of(id).y
 	for id: StringName in Content.resource_ids():
-		if simulation.has_gathered(id):
+		if simulation.camp.has_gathered(id):
 			_gathered[id] = true
 	if world != null and not world.sim_event.is_connected(_on_sim_event):
 		world.sim_event.connect(_on_sim_event)

@@ -363,7 +363,7 @@ func test_r5_buying_is_a_moment() -> void:
 		_frame(main, 0)
 	# Auto-buy's purchase: the pip flashes, no burst, no stepping.
 	_only_left(main, BLADES)
-	sim.set_auto_buy(true)
+	sim.camp.set_auto_buy(true)
 	bursts = moment.bursts_seen()
 	assert_true(_until_bought(main), "auto-buy bought")
 	assert_eq(sim.upgrades.rank(BLADES), 5, "rank 5, by auto-buy")
@@ -373,7 +373,7 @@ func test_r5_buying_is_a_moment() -> void:
 	assert_false(moment.is_bursting(blades.icon))
 	assert_false(blades.stepping(), "the numbers just change")
 	assert_eq(blades.now_label.text, "+25%")
-	sim.set_auto_buy(false)
+	sim.camp.set_auto_buy(false)
 	for i: int in 60:
 		_frame(main, 0)
 	# A stale purchase: asked for, then heard only after a frame of 300 ticks.
@@ -431,8 +431,8 @@ func _moment_is_the_players(main: Main) -> void:
 	var armor: ShopRow = _row(main, ARMOR)
 	sim.upgrades.set_rank(ARMOR, 0)  # 30 gold, the cheapest: auto-buy's
 	sim.party.gold = 100_000
-	sim.set_auto_buy(true)
-	var every: int = roundi(Simulation.AUTO_BUY_SECONDS * Simulation.TICKS_PER_SECOND)
+	sim.camp.set_auto_buy(true)
+	var every: int = roundi(Camp.AUTO_BUY_SECONDS * Simulation.TICKS_PER_SECOND)
 	for each: bool in [true, false]:
 		_frame(main)
 		while (sim.tick + 1) % every != 0:  # the next tick is one auto-buy buys on
@@ -452,7 +452,7 @@ func _moment_is_the_players(main: Main) -> void:
 		assert_false(moment.is_bursting(armor.icon), "%s: auto-buy's armour does not" % what)
 		assert_gt(armor.flash(), 0.0, "%s: its pip flashes" % what)
 		sim.party.gold = 100_000
-	sim.set_auto_buy(false)
+	sim.camp.set_auto_buy(false)
 
 
 # --- R6 ------------------------------------------------------------------------
@@ -483,10 +483,10 @@ func test_r6_milestones() -> void:
 	# Auto-buy's tenth rank: a banner too.
 	sim.upgrades.set_rank(BLADES, 9)
 	_only_left(main, BLADES)
-	sim.set_auto_buy(true)
+	sim.camp.set_auto_buy(true)
 	assert_true(_until_bought(main), "auto-buy bought")
 	assert_eq(sim.upgrades.rank(BLADES), 10)
-	sim.set_auto_buy(false)
+	sim.camp.set_auto_buy(false)
 	moment.advance(0.0)
 	assert_eq(moment.shown_headline(), "Sharp Blades, rank 10", "whoever bought it")
 	assert_eq(moment.banner_line.text, "+50% damage and healing")
@@ -557,11 +557,11 @@ func test_r7_the_foot_and_the_keys() -> void:
 		assert_eq(sim.upgrades.rank(id), rank + 1, "%d buys %s" % [i + 1, id])
 	_click_on(main, shop.auto_buy_button)
 	_frame(main)
-	assert_true(sim.auto_buy, "a click turns auto-buy on")
+	assert_true(sim.camp.auto_buy, "a click turns auto-buy on")
 	assert_true(shop.auto_buy_button.lit, "lit")
 	press(KEY_B)
 	_frame(main)
-	assert_false(sim.auto_buy, "B turns it off")
+	assert_false(sim.camp.auto_buy, "B turns it off")
 	press(KEY_J)
 	assert_eq(main.ui.windows.front(), main.ui.windows.window(UiRoot.JOURNAL), "setup: behind")
 	var blades: int = sim.upgrades.rank(BLADES)
@@ -569,7 +569,7 @@ func test_r7_the_foot_and_the_keys() -> void:
 	press(KEY_B)
 	_frame(main)
 	assert_eq(sim.upgrades.rank(BLADES), blades, "1 buys nothing with the shop behind")
-	assert_false(sim.auto_buy, "nor does B switch")
+	assert_false(sim.camp.auto_buy, "nor does B switch")
 
 
 # --- R8 ------------------------------------------------------------------------
@@ -624,7 +624,7 @@ func test_r8_nothing_lost() -> void:
 		assert_eq(sim.party.resource(CLAY), clay - clay_price, "%s: and the clay" % how)
 	_click_on(main, shop.auto_buy_button)
 	_frame(main)
-	assert_true(sim.auto_buy, "set_auto_buy, by a click on the switch")
+	assert_true(sim.camp.auto_buy, "set_auto_buy, by a click on the switch")
 
 
 # --- R9 ------------------------------------------------------------------------
@@ -647,7 +647,7 @@ func test_r9_true_in_a_crowded_frame() -> void:
 	press(KEY_1)
 	press(KEY_2)
 	press(KEY_2)
-	sim.set_auto_buy(true)
+	sim.camp.set_auto_buy(true)
 	_frame(main, 300)
 	assert_gt(bought[0], 4, "setup: the player and auto-buy bought")
 	for id: StringName in Content.upgrade_ids():

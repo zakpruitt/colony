@@ -16,6 +16,6 @@ static func spend(sim: Simulation) -> void:
 			if open.is_empty():
 				break
 			taking.append(open[0])
-			sim.take_talent(hero.id, open[0])
-		for point: int in hero.paragon_points():
-			sim.spend_paragon(hero.id, TrainingDef.Stat.POWER)
+			sim.training.take_talent(hero.id, open[0])
+		for point: int in hero.paragon.points():
+			sim.training.spend_paragon(hero.id, TrainingDef.Stat.POWER)

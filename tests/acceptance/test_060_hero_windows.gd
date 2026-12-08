@@ -230,8 +230,8 @@ func test_r3_keys_reach_only_the_front_window() -> void:
 		assert_eq(windows.front(), expected, "a click makes the %s the front window" % front)
 		var blades: int = sim.party.upgrades.rank(&"sharp_blades")
 		var gold: int = sim.party.gold
-		var power: int = knight.paragon_rank(TrainingDef.Stat.POWER)
-		var auto: bool = sim.auto_buy
+		var power: int = knight.paragon.rank(TrainingDef.Stat.POWER)
+		var auto: bool = sim.camp.auto_buy
 		var measure: Tally.Measure = tally.measure()
 		var page: HeroWindow.Page = shown.page()
 		_press(main, KEY_1)
@@ -242,13 +242,13 @@ func test_r3_keys_reach_only_the_front_window() -> void:
 		assert_eq(sim.party.upgrades.rank(&"sharp_blades"), blades + bought, "1, %s: a buy" % why)
 		if bought == 0:
 			assert_eq(sim.party.gold, gold, "1, %s: no gold spent" % why)
-		var points: int = knight.paragon_rank(TrainingDef.Stat.POWER)
+		var points: int = knight.paragon.rank(TrainingDef.Stat.POWER)
 		assert_eq(points, power + trained, "1, %s: a paragon point" % why)
 		_press(main, KEY_B)
 		_frame(main)
-		assert_eq(sim.auto_buy, auto != (front == "shop"), "B, %s: auto-buy" % why)
-		if sim.auto_buy:
-			sim.set_auto_buy(false)
+		assert_eq(sim.camp.auto_buy, auto != (front == "shop"), "B, %s: auto-buy" % why)
+		if sim.camp.auto_buy:
+			sim.camp.set_auto_buy(false)
 			_frame(main)
 		_press(main, KEY_E)
 		var tally_tab: Tally.Measure = tally.measure()
@@ -297,9 +297,9 @@ func test_r4_stats_with_reasons() -> void:
 	sim.upgrades.set_rank(&"sharp_blades", 3)
 	sim.upgrades.set_rank(&"stout_armor", 2)
 	set_level_keeping_health(cleric, 33)
-	sim.spend_paragon(cleric.id, TrainingDef.Stat.POWER)
-	sim.spend_paragon(cleric.id, TrainingDef.Stat.POWER)
-	sim.spend_paragon(cleric.id, TrainingDef.Stat.QUICKNESS)
+	sim.training.spend_paragon(cleric.id, TrainingDef.Stat.POWER)
+	sim.training.spend_paragon(cleric.id, TrainingDef.Stat.POWER)
+	sim.training.spend_paragon(cleric.id, TrainingDef.Stat.QUICKNESS)
 	_frame(main)
 	var fighter: Combatant = cleric.combatant()
 	assert_eq(
@@ -382,12 +382,12 @@ func test_r5_keys_1_to_3_reach_only_the_front_window_on_talents() -> void:
 	assert_eq(main.ui.windows.front(), front, "the mage's in front, on Stats")
 	_press(main, KEY_3)
 	_frame(main)
-	assert_eq(knight.paragon_rank(TrainingDef.Stat.QUICKNESS), 0, "not the window behind")
-	assert_eq(mage.paragon_rank(TrainingDef.Stat.QUICKNESS), 0, "not on Stats")
+	assert_eq(knight.paragon.rank(TrainingDef.Stat.QUICKNESS), 0, "not the window behind")
+	assert_eq(mage.paragon.rank(TrainingDef.Stat.QUICKNESS), 0, "not on Stats")
 	_click(main, front.tab_buttons[HeroWindow.Page.TALENTS])
 	_press(main, KEY_3)
 	_frame(main)
-	assert_eq(mage.paragon_rank(TrainingDef.Stat.QUICKNESS), 1, "the front one, on Talents")
+	assert_eq(mage.paragon.rank(TrainingDef.Stat.QUICKNESS), 1, "the front one, on Talents")
 
 
 func test_r5_a_question_seen_without_scrolling() -> void:
@@ -578,7 +578,7 @@ func test_r9_true_in_a_crowded_frame() -> void:
 	cleric.xp = Hero.xp_for_level(3) - 1
 	set_level_keeping_health(knight, 2)
 	knight.xp = Hero.xp_for_level(4) - 1
-	sim.take_talent(knight.id, &"skyfall")
+	sim.training.take_talent(knight.id, &"skyfall")
 	for i: int in 300:
 		sim.step()
 	main.world.sync(STEP)
@@ -655,8 +655,8 @@ func test_r10_fits() -> void:
 				_click_frame(main, hero)
 		# The extreme values: twenty ranks of each upgrade asked for, every hero at level 99.
 		for i: int in 20:
-			main.simulation.buy_upgrade(&"sharp_blades")
-			main.simulation.buy_upgrade(&"stout_armor")
+			main.simulation.camp.buy_upgrade(&"sharp_blades")
+			main.simulation.camp.buy_upgrade(&"stout_armor")
 		_frame(main)
 		for hero: Hero in main.simulation.party.heroes:
 			set_level_keeping_health(hero, 99)

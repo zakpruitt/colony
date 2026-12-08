@@ -364,10 +364,10 @@ func test_r6_somewhere_new() -> void:
 	assert_false(_map().has_mark(), "no mark in a new game")
 	assert_eq(_hud.goals.lines().find("Visit The Claypits"), -1, "no goal yet")
 	for i: int in 3000:
-		if _sim.is_area_open(CLAYPITS):
+		if _sim.expedition.travel.is_open(CLAYPITS):
 			break
 		_frame(1, 0.1)
-	assert_true(_sim.is_area_open(CLAYPITS), "setup: the Slime King is beaten")
+	assert_true(_sim.expedition.travel.is_open(CLAYPITS), "setup: the Slime King is beaten")
 	_hud.advance(STEP)
 	assert_gte(_journal_at("The Claypits is open"), 0, "the journal says so")
 	assert_true(_map().has_mark(), "the map's button shows a mark")
@@ -424,10 +424,10 @@ func test_r6_opened_while_the_map_is_open() -> void:
 	_map().open()
 	_hud.advance(STEP)
 	for i: int in 3000:
-		if _sim.is_area_open(CLAYPITS):
+		if _sim.expedition.travel.is_open(CLAYPITS):
 			break
 		_frame(1, 0.1)
-	assert_true(_sim.is_area_open(CLAYPITS), "setup: opened with the map open")
+	assert_true(_sim.expedition.travel.is_open(CLAYPITS), "setup: opened with the map open")
 	assert_true(_map().is_open(), "setup: the map stayed open")
 	_map().close()
 	_hud.advance(STEP)
@@ -449,7 +449,7 @@ func test_r7_true_in_a_crowded_frame() -> void:
 	for i: int in 4000:
 		if _sim.expedition.place == CLAYPITS:
 			break
-		if not sent and _sim.is_area_open(CLAYPITS):
+		if not sent and _sim.expedition.travel.is_open(CLAYPITS):
 			_sim.set_destination(CLAYPITS, 1)
 			sent = true
 		_sim.step()
@@ -489,7 +489,7 @@ func test_r7_a_frame_that_ends_on_the_road() -> void:
 	for i: int in 4000:
 		if _sim.expedition.state == Expedition.State.JOURNEYING:
 			break
-		if _sim.is_area_open(CLAYPITS) and _sim.expedition.travel.pending_area == &"":
+		if _sim.expedition.travel.is_open(CLAYPITS) and _sim.expedition.travel.pending_area == &"":
 			_sim.set_destination(CLAYPITS, 1)
 		_sim.step()
 	assert_eq(_sim.expedition.state, Expedition.State.JOURNEYING, "setup: on the road")

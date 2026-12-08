@@ -42,7 +42,7 @@ func _init(sim: Simulation, seconds: float) -> void:
 		_levels_before[hero.id] = hero.level
 		report.levels_gained[hero.id] = 0
 	for id: StringName in Content.resource_ids():
-		if sim.has_gathered(id):
+		if sim.camp.has_gathered(id):
 			_gathered_before[id] = true
 	sim.drain_events()
 

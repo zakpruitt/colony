@@ -164,7 +164,7 @@ func _stand_shared(event: SimEvent, wall: KnightDrawer.Look) -> void:
 	var user: Combatant = battle.combatant(event.source_id) if battle != null else null
 	if user == null:
 		return
-	for ally: Combatant in battle.allies_of(user):
+	for ally: Combatant in battle.aim.allies_of(user):
 		var sprite: CharacterSprite = _drawer._world.character(ally.id)
 		if ally == user or not ally.is_alive() or sprite == null:
 			continue

@@ -191,7 +191,7 @@ func test_r5_a_multiplier_follows_a_new_rank() -> void:
 			# Asked before the purchase, so a kept value must follow the new rank.
 			for stat: int in stats:
 				sim.upgrades.multiplier(stat as UpgradeDef.Stat)
-			sim.buy_upgrade(id)
+			sim.camp.buy_upgrade(id)
 			sim.step()
 			for stat: int in stats:
 				var bonus: float = 0.0
@@ -209,15 +209,15 @@ func test_r5_a_multiplier_follows_a_new_rank() -> void:
 	raise_party(sim, 33)  # three paragon points, one a level after 30
 	var hero: Hero = sim.party.heroes[0]
 	for stat: TrainingDef.Stat in TrainingDef.Stat.values():
-		hero.paragon_multiplier(stat)
+		hero.paragon.multiplier(stat)
 		var before: float = hero.max_health()
-		sim.spend_paragon(hero.id, stat)
+		sim.training.spend_paragon(hero.id, stat)
 		sim.step()
 		var def_of_stat: TrainingDef = TalentRules.stat_def(stat)
-		var rank: int = hero.paragon_rank(stat)
+		var rank: int = hero.paragon.rank(stat)
 		assert_gt(rank, 0, "a point went into stat %d" % stat)
 		assert_eq(
-			hero.paragon_multiplier(stat),
+			hero.paragon.multiplier(stat),
 			1.0 + rank * def_of_stat.per_rank,
 			"stat %d after a paragon point" % stat
 		)
@@ -227,7 +227,7 @@ func test_r5_a_multiplier_follows_a_new_rank() -> void:
 	var loaded: Simulation = Simulation.from_save(sim.to_save())
 	var again: Hero = loaded.party.heroes[0]
 	for stat: TrainingDef.Stat in TrainingDef.Stat.values():
-		assert_eq(again.paragon_multiplier(stat), hero.paragon_multiplier(stat), "stat %d" % stat)
+		assert_eq(again.paragon.multiplier(stat), hero.paragon.multiplier(stat), "stat %d" % stat)
 	assert_eq(again.max_health(), hero.max_health(), "the loaded hero is as healthy")
 
 

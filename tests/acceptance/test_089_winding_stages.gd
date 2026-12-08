@@ -647,7 +647,7 @@ func _play(
 		var was_on: int = e.depth
 		var cheapest: StringName = sim.upgrades.cheapest_affordable(sim.party)
 		if cheapest != &"":
-			sim.buy_upgrade(cheapest)
+			sim.camp.buy_upgrade(cheapest)
 		TalentSpender.spend(sim)
 		var due: bool = tick >= WIPE_MINUTE * 60 * TICKS and not felled
 		if due and e.state == Expedition.State.TRAVELLING:

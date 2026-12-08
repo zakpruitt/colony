@@ -322,7 +322,7 @@ func _on_sim_event(event: SimEvent) -> void:
 			var ids: Array[StringName] = Content.area_ids()
 			if event.amount >= 0 and event.amount < ids.size():
 				_area_now = ids[event.amount]
-				_safe_now = _simulation.area_progress(_area_now).x
+				_safe_now = _simulation.expedition.travel.progress_of(_area_now).x
 		SimEvent.Kind.STABLE_DEPTH_REACHED:
 			_safe_now = event.amount
 		SimEvent.Kind.ENCOUNTER_STARTED:
@@ -444,7 +444,7 @@ func _tip(index: int) -> String:
 ## The id of the first hero in formation with a paragon point to spend, or -1.
 func _trainee_with_points() -> int:
 	for hero: Hero in _simulation.party.heroes:
-		if hero.paragon_points() > 0:
+		if hero.paragon.points() > 0:
 			return hero.id
 	return -1
 
