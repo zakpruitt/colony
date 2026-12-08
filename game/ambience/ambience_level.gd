@@ -140,6 +140,8 @@ var lights: Array[AmbienceLight] = []
 var exposure: Image
 ## How many times the buried things have been drawn (for tests).
 var buried_draws: int = 0
+## How many torches the level last painted with their lit bracket.
+var painted_lit: int = 0
 ## How many times the level asked to be painted again: only when what it paints changed.
 var repaints: int = 0
 
@@ -763,7 +765,9 @@ func _draw_buried() -> void:
 
 
 func _draw() -> void:
+	painted_lit = 0
 	for prop: AmbienceProp in _all_torches:
+		painted_lit += 1 if prop.lit else 0
 		_draw_prop(self, prop, prop.base())
 	for prop: AmbienceProp in _all_props:
 		if prop.texture != null:

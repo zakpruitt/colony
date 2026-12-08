@@ -165,6 +165,140 @@ func test_r1_a_loaded_game_shows_its_state() -> void:
 	assert_eq(_hud.place_panel.stage_label.text, str(DEEP), "the place panel has the stage")
 
 
+## The count to the next push: its bar moves with every tick and its row is drawn again in that
+## frame; its words are those a fresh reading would give, tick by tick.
+func test_r1_the_countdown_moves_with_each_tick() -> void:
+	var sim: Simulation = winding_simulation(SEED)
+	_watch_hud(sim)
+	var e: Expedition = sim.expedition
+	var reach: String = "Reach " + PlaceText.here(sim, e.deepest_depth + 1)
+	var row: int = _line(reach)
+	assert_gte(row, 0, "the way on is a goal")
+	if row < 0:
+		return
+	assert_string_starts_with(_hud.goals.detail(row), "in ", "counted down")
+	var moved: Array[int] = []
+	_hud.goals.progressed.connect(func(index: int) -> void: moved.append(index))
+	_hud.goals_view.rows[row].draw.connect(_on_drawn)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_draws = 0
+	var before: float = _hud.goals.progress(row)
+	sim.step()
+	_hud.advance(STEP)
+	assert_gt(_hud.goals.progress(row), before, "a tick moves the bar on")
+	assert_has(moved, row, "and its row is told in that frame")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_gt(_draws, 0, "and drawn again")
+	var worded: Array[String] = [_hud.goals.detail(row)]
+	for i: int in 25:
+		sim.step()
+		_hud.advance(STEP)
+		if not _counts_down(e):
+			break
+		var words: String = "in " + UiFormat.clock(e.seconds_to_push())
+		assert_eq(_hud.goals.detail(row), words, "tick %d: the words are the second's" % i)
+		assert_eq(_hud.goals_view.rows[row].detail_label.text, words, "on the row too")
+		if not worded.has(words):
+			worded.append(words)
+	assert_gt(worded.size(), 1, "the words changed as a whole second passed")
+
+
+## True while [param e]'s party stands on its furthest stage counting down to the next.
+func _counts_down(e: Expedition) -> bool:
+	return e.auto_push and e.depth == e.target_depth and e.depth >= e.deepest_depth
+
+
+## A save with gold for an upgrade: the closed shop's tag counts it on the first frame.
+func test_r1_a_loaded_shop_counts_its_gold() -> void:
+	var played: Simulation = winding_simulation(SEED)
+	played.party.gold = 1_000_000
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(played.to_save()))
+	var sim: Simulation = Simulation.from_save(saved, Labyrinth.Shape.WINDING)
+	assert_not_null(sim, "the game loads")
+	if sim == null:
+		return
+	_sim = sim
+	_build_hud()
+	_hud.advance(STEP)
+	var tag: UiBadge = _ui.bar.badges.get(ShopWindow.ID, null)
+	assert_not_null(tag, "the shop's button has a tag")
+	if tag == null:
+		return
+	assert_gt(_hud.shop.affordable_count(), 0, "the gold pays for an upgrade")
+	assert_eq(tag.count, _hud.shop.affordable_count(), "and the tag counts it on the first frame")
+	assert_true(tag.is_visible_in_tree(), "showing")
+
+
+## A line in the ticker fades: its colour steps in the frame its age passes each step.
+func test_r1_the_ticker_fades_in_its_frame() -> void:
+	_watch_hud(winding_simulation(SEED))
+	_hud.journal.announce("A line for the ticker")
+	_hud.advance(STEP)
+	var label: Label = _hud.ticker.label
+	assert_eq(label.get_theme_color(&"font_color"), UiColours.colour(UiColours.BONE), "fresh")
+	_hud.advance(Journal.TICKER_SECONDS - STEP * 2.0)
+	assert_eq(label.get_theme_color(&"font_color"), UiColours.colour(UiColours.BONE), "held")
+	_tickers = 0
+	_hud.advance(STEP * 2.0 + Journal.FADE_STEP)
+	assert_gt(_tickers, 0, "past its time, the ticker is told")
+	assert_eq(_hud.journal.ticker_colour(), Journal.FADE_COLOURS[1], "a step quieter")
+	assert_eq(
+		label.get_theme_color(&"font_color"),
+		UiColours.colour(Journal.FADE_COLOURS[1]),
+		"and shown so in that frame"
+	)
+	_hud.advance(Journal.FADE_STEP * Journal.FADE_COLOURS.size())
+	assert_eq(_hud.journal.ticker_text(), "", "then the line is over")
+	assert_false(_hud.ticker.visible, "and the ticker goes in that frame")
+
+
+## The frame's pieces lay themselves out from kept widths: a button's new word and a longer
+## count are still given their room.
+func test_r1_the_frame_lays_out_on_a_new_word() -> void:
+	var sim: Simulation = winding_simulation(SEED)
+	_watch_hud(sim)
+	var panel: PlacePanel = _hud.place_panel
+	var auto: UiButton = panel.auto_button
+	var area: UiButton = panel.area_button
+	assert_eq(auto.text, "Auto on", "auto-push starts on")
+	sim.set_auto_push(false)
+	sim.step()
+	_hud.advance(STEP)
+	assert_eq(auto.text, "Auto off", "the switch says so")
+	assert_eq(auto.size.x, auto.get_combined_minimum_size().x, "and is as wide as its word needs")
+	var width: float = area.size.x
+	var stage_x: float = panel.stage_label.position.x
+	panel.show_place(
+		"A Far Longer Name", 1, UiColours.BONE, 0.0, 1, 1, false, "Walking", UiColours.SOFT
+	)
+	assert_gt(area.size.x, width, "a longer area name widens its button")
+	assert_eq(area.size.x, area.get_combined_minimum_size().x, "to what the name needs")
+	assert_gt(panel.stage_label.position.x, stage_x, "and what follows it moves along")
+	assert_gte(panel.size.x, auto.position.x + auto.size.x, "inside the panel")
+	# A button grows by itself and never shrinks: a shorter name shows the panel fitted it.
+	var long: float = area.size.x
+	panel.show_place("Den", 1, UiColours.BONE, 0.0, 1, 1, false, "Walking", UiColours.SOFT)
+	assert_lt(area.size.x, long, "a shorter area name narrows its button")
+	assert_eq(area.size.x, area.get_combined_minimum_size().x, "to what the name needs")
+	assert_lt(panel.stage_label.position.x, stage_x + long - width, "and what follows moves back")
+	# The purse: a longer count of gold.
+	var purse: Purse = _hud.purse
+	sim.party.gold = 7
+	for i: int in 240:
+		_hud.advance(STEP)
+	var narrow: float = purse.size.x
+	assert_eq(purse.gold_label.text, "7", "seven coins")
+	sim.party.gold = 123_456
+	for i: int in 240:
+		_hud.advance(STEP)
+	assert_ne(purse.gold_label.text, "7", "many more")
+	var ink: float = WindowText.ink(purse.gold_label)
+	assert_gt(purse.size.x, narrow, "the purse widens with its count")
+	assert_gte(purse.size.x, purse.gold_label.position.x + ink, "to hold all of it")
+
+
 # --- R2 ------------------------------------------------------------------------
 
 
@@ -246,6 +380,74 @@ func test_r2_the_dust_drifts_every_frame() -> void:
 	assert_gt(compared, WATCHED_FRAMES * 10, "the room's dust is followed frame by frame")
 	assert_eq(wrong, 0, "each mote is where its drift and sway of one frame put it")
 	assert_eq(still, 0, "and none is left unmoved for a frame")
+
+
+## What moves on a level is drawn by its own layer when it moves: the motes each frame, the
+## flames as one steps a frame, the sparks while an ember lives.
+func test_r2_the_moving_layers_draw_as_they_move() -> void:
+	_watch_rooms(_arrived(SEED, STAGE, STAGE + 1))
+	for i: int in 30:
+		_play_frame(false)
+	var level: AmbienceLevel = _ambience.level(_world.shown_stage())
+	assert_not_null(level, "the stage shown is decorated")
+	if level == null:
+		return
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var drawn: Array[int] = [0, 0, 0]
+	var layers: Array[String] = ["Motes", "Glow", "Sparks"]
+	for i: int in layers.size():
+		(level.get_node(layers[i]) as Node2D).draw.connect(func() -> void: drawn[i] += 1)
+	var flames: Array[AmbienceProp] = []
+	for prop: AmbienceProp in level.torches + level.props:
+		if prop.lit and prop.frames.size() > 1 and prop.frame_rate > 0.0:
+			flames.append(prop)
+	assert_gt(flames.size(), 0, "a flame burns in the party's room")
+	var drifted: int = 0
+	var stepped: int = 0
+	var sparked: int = 0
+	var frames: int = WATCHED_FRAMES * 2
+	for i: int in frames:
+		var showing: Array[int] = []
+		for prop: AmbienceProp in flames:
+			showing.append(prop.frame)
+		_play_frame(false)
+		var dust: bool = false
+		var spark: bool = false
+		for mote: AmbienceMote in level.motes:
+			spark = spark or mote.kind == &"ember" or mote.kind == &"glint"
+			dust = dust or mote.kind == &"dust"
+		drifted += 1 if dust else 0
+		sparked += 1 if spark else 0
+		for at: int in flames.size():
+			if flames[at].frame != showing[at]:
+				stepped += 1
+				break
+		await get_tree().process_frame
+	assert_eq(drifted, frames, "dust drifts throughout")
+	assert_gte(drawn[0], frames - 1, "and its layer is drawn in every frame it moves")
+	assert_gt(stepped, 0, "a flame steps")
+	assert_lt(stepped, frames, "though not every frame")
+	assert_almost_eq(drawn[1], stepped, 1, "the flames are drawn as one steps, and only then")
+	assert_gt(sparked, 0, "an ember rises")
+	assert_almost_eq(drawn[2], sparked, 2, "the sparks are drawn while one lives")
+
+
+## A stage built with its rooms already lit shows its torches' lit brackets from the first paint.
+func test_r2_a_stage_built_lit_shows_its_brackets() -> void:
+	_watch_rooms(_arrived(SEED, STAGE, STAGE))
+	_play_frame(false)
+	var level: AmbienceLevel = _ambience.level(_world.shown_stage())
+	assert_not_null(level, "the stage shown is decorated")
+	if level == null:
+		return
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var lit: int = 0
+	for torch: AmbienceProp in level.torches + level.cache_torches:
+		lit += 1 if torch.lit else 0
+	assert_gt(lit, 0, "the room the party stands in is lit")
+	assert_eq(level.painted_lit, lit, "and every lit torch is painted with its lit bracket")
 
 
 # --- R3 ------------------------------------------------------------------------
