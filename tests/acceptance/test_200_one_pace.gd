@@ -1,5 +1,5 @@
 extends "res://tests/support/side_path_fixture.gd"
-## Acceptance tests for specs/200-one-pace/spec.md, one per requirement. R2's hour of frames is
+## Acceptance tests for specs/200-one-pace/spec.md, one per requirement (R5a too). R2's hour of frames is
 ## in tests/unit/test_sim_driver.gd, and the two rules about source text (no speed named under
 ## game/, the pace said once) are in tools/tests/test_200_one_pace.py.
 ##
@@ -338,6 +338,13 @@ func test_r5_a_countdown_is_real_seconds() -> void:
 	for i: int in 10 * TICKS_A_SECOND:
 		_frame(1)
 	assert_eq(_clock_seconds(note.text), shown - 10, "150 ticks on, ten seconds fewer")
+	# The goal of reaching the next stage counts the same seconds.
+	var counted: String = ""
+	for row: int in _hud.goals.count():
+		if _hud.goals.detail(row).begins_with("in "):
+			counted = _hud.goals.detail(row)
+	assert_ne(counted, "", "a goal counts down to the push")
+	assert_eq(_clock_seconds(counted), _clock_seconds(note.text), "in the countdown's seconds")
 
 	# A fight's clock: its ticks over 15, to the second.
 	var tally: TallyWindow = _hud.tally
@@ -379,6 +386,10 @@ func test_r5_a_countdown_is_real_seconds() -> void:
 	var stunned: AbilityEffect.Status = AbilityEffect.Status.STUNNED
 	var status := ShownStatus.new(stunned, 100, 100 + 3 * TICKS_A_SECOND)
 	assert_string_ends_with(StatusIcons.describe([status], 100), " 3 s", "a status: 45 ticks")
+	var journey: int = Combatant.seconds_to_ticks(AreaTravel.JOURNEY_SECONDS)
+	var said: int = AreaMapRow.journey_seconds()
+	assert_between(said * TICKS_A_SECOND - journey, 0, TICKS_A_SECOND - 1, "a journey's seconds")
+	assert_string_contains(AreaMapRow.ON_THE_WAY % said, "%d s" % said)
 	var knight: Hero = _sim.party.heroes[0]
 	var rate: float = (
 		knight.paragon.multiplier(TrainingDef.Stat.QUICKNESS) / knight.def().attack_interval
@@ -392,6 +403,111 @@ func test_r5_a_countdown_is_real_seconds() -> void:
 		0.06,
 		"attacks a real second"
 	)
+
+	# The developer clock: the ticks played over 15.
+	var main: Main = make_main()
+	add_child_autofree(main)
+	main.driver.set_process(false)
+	main.driver.advance(2_000_000)
+	assert_eq(main.simulation.tick, 2 * TICKS_A_SECOND, "(two seconds of ticks)")
+	var clock: Label = main.get_node("HUD/ClockLabel")
+	assert_string_ends_with(clock.text, "\n2.0 s", "the clock reads two real seconds")
+
+
+# --- R5a -----------------------------------------------------------------------
+
+
+func test_r5a_a_hitch_breaks_nothing() -> void:
+	var sim := Simulation.new(SEED)
+	var driver := SimDriver.new()
+	driver.simulation = sim
+	autofree(driver)
+	var world := World.new()
+	world.simulation = sim
+	add_child_autofree(world)
+	world.set_process(false)
+	var fx := CombatEffects.new()
+	add_child_autofree(fx)
+	fx.set_process(false)
+	fx.setup(world, sim)
+	var sound := SoundPlayer.new()
+	add_child_autofree(sound)
+	sound.set_process(false)
+	sound.setup(world, fx, sim, null)
+	var events: Array[SimEvent] = []
+	world.sim_event.connect(func(event: SimEvent) -> void: events.append(event))
+
+	var most_numbers: int = 0
+	var fights_ended: int = 0
+	var hits: int = 0
+	var old: int = 0
+	var worst_step: float = 0.0
+	var worst_lag: float = 0.0
+	var started_at: Dictionary[StringName, float] = {}
+	var now: float = 0.0
+	var too_soon: int = 0
+	var too_many: int = 0
+	var most_ticks: int = 0
+	# 60 fps frames, and every fourth frame a hitch of 0.2 s: three ticks at once at the pace.
+	for frame: int in 60 * 90:
+		if fights_ended >= 3:
+			break
+		var delta: float = 0.2 if frame % 4 == 3 else STEP
+		var before: Dictionary[int, Vector2] = {}
+		for hero: Hero in sim.party.heroes:
+			if world.character(hero.id) != null:
+				before[hero.id] = world.feet_position(hero.id)
+		events.clear()
+		most_ticks = maxi(most_ticks, driver.advance(roundi(delta * 1_000_000.0)))
+		world.sync(delta)
+		fx.advance(delta)
+		sound._process(delta)
+
+		for event: SimEvent in events:
+			if not world.is_recent(event):
+				old += 1
+			if event.kind == SimEvent.Kind.ENCOUNTER_ENDED:
+				fights_ended += 1
+			if event.kind == SimEvent.Kind.HIT:
+				hits += 1
+		# The most a sprite may move in a frame: a run for the game time that passed in it.
+		var bound: float = World.RUN_SPEED * GamePace.RATE * delta + 0.5
+		for id: int in before:
+			var step: float = before[id].distance_to(world.feet_position(id))
+			worst_step = maxf(worst_step, step / bound)
+		var leader: Hero = sim.party.heroes[0]
+		var tiles: Vector2 = sim.expedition.hero_position(leader.id)
+		var goal := Vector2(tiles.x * World.TILE, (tiles.y + 1.0) * World.TILE)
+		# Walking, the leader trails the party as in smooth frames; lining up for a fight is a run.
+		if leader.is_alive() and sim.expedition.state == Expedition.State.TRAVELLING:
+			worst_lag = maxf(worst_lag, goal.distance_to(world.feet_position(leader.id)))
+		most_numbers = maxi(most_numbers, fx.live_numbers())
+		assert_lte(fx.live_numbers(), CombatEffects.MAX_NUMBERS, "numbers under their cap")
+		assert_lte(
+			fx.live_particles(),
+			CombatEffects.MAX_PARTICLES + CombatEffects.GUARDIAN_ALLOWANCE,
+			"particles under their cap"
+		)
+		if sound.playing_count() > SoundPlayer.MAX_VOICES:
+			too_many += 1
+		for started: StringName in sound.drain_started():
+			if now - started_at.get(started, -INF) < SoundPlayer.REPEAT_SECONDS - 0.001:
+				too_soon += 1
+			started_at[started] = now
+		now += delta
+
+	assert_gte(most_ticks, 3, "a hitch brought three ticks or more in a frame")
+	assert_gte(fights_ended, 3, "three fights were fought through the hitches")
+	assert_gt(hits, 0, "with hits")
+	assert_gt(most_numbers, 0, "the effects showed numbers")
+	assert_gt(started_at.size(), 0, "and sounds played")
+	assert_eq(too_many, 0, "never more than the voice limit")
+	assert_eq(too_soon, 0, "never the same sound twice too soon")
+	assert_eq(old, 0, "no event of a frame is old merely because several ticks ran in it")
+	assert_lte(worst_step, 1.0, "no sprite moved further in a frame than a run allows")
+	# In smooth frames a walking sprite trails by about WALK_SPEED / FOLLOW_RATE (6 px).
+	var trail: float = World.WALK_SPEED / World.FOLLOW_RATE
+	assert_lt(worst_lag, 1.5 * trail, "walking, the leader trails the party as in a smooth frame")
 
 
 # --- R6 ------------------------------------------------------------------------

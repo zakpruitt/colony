@@ -326,8 +326,10 @@ func _guardian_fight(full: bool) -> void:
 			moving[id] = now
 	assert_gt(frames, 120, "%s: a fight of some length" % label)
 	assert_gt(blow_frames, 60, "%s: blows were struck" % label)
-	# At the pace more blows share a moment, and a number with nowhere clear to go is left out.
-	assert_gte(numbered, blow_frames * 0.75, "%s: their numbers show as they land" % label)
+	# A number lives 0.7 s of real time while blows come as often as the pace has them, so the
+	# place for one more often finds none of its spots clear and leaves it out (spec 018): the
+	# same numbers are asked for at any pace, and none meets the cap.
+	assert_gte(numbered, blow_frames * 0.85, "%s: their numbers show as they land" % label)
 
 	assert_eq(problems.slice(0, 20), [] as Array[String], "%s: no problems" % label)
 	problems.clear()

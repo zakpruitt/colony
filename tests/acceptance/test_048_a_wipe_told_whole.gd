@@ -181,7 +181,14 @@ func test_r1_starts_from_where_it_is() -> void:
 
 
 func test_r2_a_stall_keeps_the_camera() -> void:
-	# Two worlds of the same game: one plays every frame, the other stalls now and then.
+	for what: String in ["holding", "travelling", "arrived"]:
+		_stalled_while(what)
+
+
+## A wipe told to two worlds of the same game, one playing every frame and the other stalled once,
+## so that the stall ends while the camera is [param what]: still holding on the fallen, half way
+## through its travel, or arrived before the revival.
+func _stalled_while(what: String) -> void:
 	var steady := Simulation.new(SEED)
 	var steady_world: World = _make_world(steady)
 	steady.set_auto_push(false)
@@ -202,47 +209,57 @@ func test_r2_a_stall_keeps_the_camera() -> void:
 			_world.sync(FRAME)
 		frames += 1
 	var down_at: int = _sim.tick
-	# Game ticks since the wipe to stall at, and ticks the stall lasts; what the camera is doing.
-	var long: int = World.STALL_TICKS + 1
-	var stalls: Array[Vector2i] = [Vector2i(2, long), Vector2i(13, long), Vector2i(38, long)]
-	var doing: Array[String] = ["holding", "travelling", "arrived"]
-	for n: int in stalls.size():
-		var stall: Vector2i = stalls[n]
-		while _sim.tick - down_at < stall.x:
-			for sim: Simulation in [steady, _sim]:
-				sim.step()
-			for i: int in FRAMES_PER_TICK:
-				steady_world.sync(FRAME)
-				_world.sync(FRAME)
-		var ticks: int = stall.y
-		assert_gt(ticks, World.STALL_TICKS, "a stall long enough to snap the sprites")
-		for i: int in ticks:
-			steady.step()
-			for j: int in FRAMES_PER_TICK:
-				steady_world.sync(FRAME)
-			_sim.step()
-		_world.sync(ticks * FRAMES_PER_TICK * FRAME)
-		var what: String = doing[n]
-		var gap: float = _world.camera.position.distance_to(steady_world.camera.position)
-		assert_lt(gap, 2.0, "a stall while %s leaves the camera where the story has it" % what)
-		if what == "travelling":
-			assert_true(_world.camera.is_travelling(), "the camera travels on")
-		if what == "arrived":
-			var destination: Vector2 = _rest(_world.fallen_party.destination())
-			assert_lt(_world.camera.position.distance_to(destination), 1.0, "at the revival")
-		# The story's clock counted the stall: a few frames on, the two still agree.
-		for i: int in 2:
-			for sim: Simulation in [steady, _sim]:
-				sim.step()
-			for j: int in FRAMES_PER_TICK:
-				steady_world.sync(FRAME)
-				_world.sync(FRAME)
-		gap = _world.camera.position.distance_to(steady_world.camera.position)
-		assert_lt(gap, 2.0, "and its clock went on through the stall (%s)" % what)
-	assert_eq(_sim.expedition.state, Expedition.State.REVIVING, "all before the revival")
-	assert_gt(
-		_world.camera.position.distance_to(_on_the_fallen()), 100.0, "the camera left the fallen"
-	)
+	# The story in ticks of game time, and the tick since the wipe at which the stall begins.
+	var ticks: int = World.STALL_TICKS + 1
+	var hold: int = ticks_in(FallenParty.HOLD_SECONDS)
+	var travel: int = ticks_in(steady_world.fallen_party._length)
+	var revive: int = ticks_in(Expedition.REVIVE_SECONDS)
+	var begins: int = 0
+	match what:
+		"holding":
+			assert_lt(ticks, hold, "(the stall ends while the camera holds)")
+		"travelling":
+			begins = hold + (travel + 1) / 2 - ticks
+			assert_gte(begins, 0, "(the stall fits before the middle of the travel)")
+		"arrived":
+			begins = hold + travel + 1
+			assert_lt(begins + ticks + 2, revive, "(the stall ends before the revival)")
+	while _sim.tick - down_at < begins:
+		for sim: Simulation in [steady, _sim]:
+			sim.step()
+		for i: int in FRAMES_PER_TICK:
+			steady_world.sync(FRAME)
+			_world.sync(FRAME)
+	assert_gt(ticks, World.STALL_TICKS, "a stall long enough to snap the sprites")
+	for i: int in ticks:
+		steady.step()
+		for j: int in FRAMES_PER_TICK:
+			steady_world.sync(FRAME)
+		_sim.step()
+	_world.sync(ticks * FRAMES_PER_TICK * FRAME)
+	var gap: float = _world.camera.position.distance_to(steady_world.camera.position)
+	# A travel first seen on a snapped frame sets off from the hold's target, not from the few
+	# pixels short of it where the easing camera was: the two paths lie that far apart.
+	var near: float = 4.0 if what == "travelling" else 2.0
+	assert_lt(gap, near, "a stall while %s leaves the camera where the story has it" % what)
+	if what == "travelling":
+		assert_true(_world.camera.is_travelling(), "the camera travels on")
+	if what == "arrived":
+		var destination: Vector2 = _rest(_world.fallen_party.destination())
+		assert_lt(_world.camera.position.distance_to(destination), 1.0, "at the revival")
+	# The story's clock counted the stall: a few frames on, the two still agree.
+	for i: int in 2:
+		for sim: Simulation in [steady, _sim]:
+			sim.step()
+		for j: int in FRAMES_PER_TICK:
+			steady_world.sync(FRAME)
+			_world.sync(FRAME)
+	gap = _world.camera.position.distance_to(steady_world.camera.position)
+	assert_lt(gap, 2.0, "and its clock went on through the stall (%s)" % what)
+	assert_eq(_sim.expedition.state, Expedition.State.REVIVING, "%s: before the revival" % what)
+	if what != "holding":
+		var left: float = _world.camera.position.distance_to(_on_the_fallen())
+		assert_gt(left, 100.0, "%s: the camera left the fallen" % what)
 
 
 # --- R3 ------------------------------------------------------------------------

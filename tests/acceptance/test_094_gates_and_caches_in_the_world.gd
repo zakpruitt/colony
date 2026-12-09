@@ -264,7 +264,10 @@ func test_r2_the_opener_works_at_the_gate() -> void:
 			for i: int in roundi(QuestProps.SWING_SECONDS * 60.0) + 2:
 				_play_frame()
 			assert_eq(swings, [worker_id] as Array[int], "%s: one swing a repeat" % what)
-			assert_true(_play_until(SimEvent.Kind.GATE_OPENED, 300), "%s: it opens" % what)
+			# Heard since the work began, or still to come.
+			var opened: bool = _has(_events, SimEvent.Kind.GATE_OPENED)
+			opened = opened or _play_until(SimEvent.Kind.GATE_OPENED, 300)
+			assert_true(opened, "%s: it opens" % what)
 			_play_frame()
 			assert_eq(props.work.bar_fraction(), -1.0, "%s: the bar goes with the work" % what)
 			assert_eq(props.work.worker_label(), "", "%s: and the name" % what)

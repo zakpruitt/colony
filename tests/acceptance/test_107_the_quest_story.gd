@@ -106,18 +106,25 @@ func _story_lines() -> Array[Array]:
 	if sim == null:
 		return said
 	_show_talking(sim)
-	var shown: Dictionary[int, String] = {}
+	# The last line counted, by the order the bubbles give each line said: a speaker who says
+	# the same words again while they still show has said a line all the same.
+	var counted: int = 0
 	var done_for: int = -1
 	for i: int in 3000:
 		_play_frame()
 		var speakers: Dictionary[int, Variant] = {-1: _story().subject()}
 		for hero: Hero in sim.party.heroes:
 			speakers[hero.id] = hero.id
+		var fresh: Dictionary[int, Array] = {}
 		for key: int in speakers:
-			var text: String = _bubbles.line_of(speakers[key])
-			if text != "" and text != shown.get(key, ""):
-				said.append([key, text])
-			shown[key] = text
+			var bubble: SpeechBubble = _bubbles.bubble_of(speakers[key])
+			if bubble != null and bubble.order > counted:
+				fresh[bubble.order] = [key, bubble.text]
+		var orders: Array[int] = fresh.keys()
+		orders.sort()
+		for order: int in orders:
+			said.append(fresh[order])
+			counted = order
 		if done_for < 0 and _world.quest_props.at(_at.x, _at.y).is_done():
 			done_for = 0
 		if done_for >= 0:

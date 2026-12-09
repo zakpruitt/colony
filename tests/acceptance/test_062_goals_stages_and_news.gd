@@ -601,7 +601,7 @@ func test_r9_true_in_a_crowded_frame() -> void:
 	# A defeat heard late but still recent: the party is beaten by the guardian of stage 5 and has
 	# fallen back to stage 4 by the time the frame's events arrive. They are recent by spec 046 R5
 	# (stamped with the frame's tick, as a frame that has just stepped them has them: a real revival
-	# takes longer than 4x keeps a wipe recent), and the note tells of the lost fight from them.
+	# takes longer than the world keeps a wipe recent), and the note tells of the lost fight from them.
 	var fresh: Main = _main(ROOM_SMALL)
 	var fe: Expedition = fresh.simulation.expedition
 	before_guardian(fresh.simulation, GUARDIAN_DEPTH)
