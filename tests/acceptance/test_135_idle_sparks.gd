@@ -453,7 +453,6 @@ func test_r4_quiet_when_it_should_be() -> void:
 
 func test_r5_cheap() -> void:
 	var main: Main = _main()
-	main.world.speed = 4
 	var most: int = 0
 	var held: Dictionary[HeroSparks, Array] = {}
 	for sparks: HeroSparks in _world_sparks(main):

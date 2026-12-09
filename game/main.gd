@@ -12,8 +12,6 @@ extends Node
 ## Emitted when the replay of the time away has ended, before the world is made: the
 ## simulation is then exactly where the replay left it.
 signal caught_up(report: AwayReport)
-## Emitted when the game's speed changes, with the new speed.
-signal speed_changed(value: int)
 
 ## The seed of a new game.
 const SIMULATION_SEED: int = 1
@@ -21,7 +19,7 @@ const SIMULATION_SEED: int = 1
 const STAGE_SHAPE: Labyrinth.Shape = Labyrinth.Shape.WINDING
 ## Real seconds between automatic saves.
 const SAVE_SECONDS: float = 30.0
-## The most time away replayed on starting with a save (8 hours), in seconds.
+## The most real time away replayed on starting with a save (8 hours), in seconds.
 const MAX_AWAY_SECONDS: float = 8.0 * 3600.0
 ## Less time away than this (in seconds) is not replayed.
 const MIN_AWAY_SECONDS: float = 60.0
@@ -29,8 +27,6 @@ const MIN_AWAY_SECONDS: float = 60.0
 const SAVED_AT_KEY: String = "saved_at"
 ## Real time spent replaying per frame, at most, in microseconds.
 const SLICE_USEC: int = 10_000
-## The speeds the game runs at, as multiples of real time, in the order [kbd]F[/kbd] cycles them.
-const SPEEDS: Array[int] = [1, 2, 4]
 
 ## The simulation this scene runs.
 var simulation: Simulation
@@ -76,16 +72,7 @@ var settings: SoundSettings
 ## How the window opens and what F11 does. Null means the window is left alone: tests,
 ## screenshots and headless runs. Set it before the scene enters the tree to choose the file.
 var window_settings: WindowSettings
-## How many times real time the game runs: one of [constant SPEEDS]. A way of
-## watching, not a rule: never saved, 1 in every new session, and time away is counted at 1x.
-## Read-only outside the class: assigning it goes through [method set_speed].
-var speed: int:
-	get:
-		return _speed
-	set(value):
-		set_speed(value)
 
-var _speed: int = 1
 var _save_in: float = SAVE_SECONDS
 ## True when a saved game was loaded rather than a new one started.
 var _loaded_save: bool = false
@@ -122,13 +109,6 @@ func _process(delta: float) -> void:
 		save_now()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if not KeyBook.pressed(event, KEY_F):
-		return
-	cycle_speed()
-	get_viewport().set_input_as_handled()
-
-
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_EXIT_TREE:
 		save_now()
@@ -136,22 +116,6 @@ func _notification(what: int) -> void:
 		# The HUD's layer draws into the world's viewport, with the world. Set before either is in the
 		# tree: set later, freeing Main makes the engine undo a connection that is already gone.
 		($HUD as CanvasLayer).custom_viewport = $WorldView/WorldViewport
-
-
-## Runs the game at [param value] times real time; a value not in [constant SPEEDS] is ignored.
-## During a replay it applies once play starts: the replay itself is never faster.
-func set_speed(value: int) -> void:
-	if not SPEEDS.has(value) or value == _speed:
-		return
-	_speed = value
-	_apply_speed()
-	speed_changed.emit(_speed)
-
-
-## The next speed in [constant SPEEDS], after the last the first: what the button and
-## [kbd]F[/kbd] do.
-func cycle_speed() -> void:
-	set_speed(SPEEDS[(SPEEDS.find(_speed) + 1) % SPEEDS.size()])
 
 
 ## True while the replay is running.
@@ -170,7 +134,7 @@ func save_now() -> void:
 		save_store.write(data)
 
 
-## Seconds of time away for a save [param saved] read at [param now] (seconds since 1970): 0 if
+## Real seconds of time away for a save [param saved] read at [param now] (seconds since 1970): 0 if
 ## it has no stamp or the stamp is later than now, at most [constant MAX_AWAY_SECONDS].
 static func time_away(saved: Dictionary, now: float) -> float:
 	var stamp: Variant = saved.get(SAVED_AT_KEY)
@@ -208,10 +172,6 @@ func _start_play() -> void:
 	sound.settings = settings
 	add_child(sound)
 	sound.setup(world, effects, simulation, hud.goals)
-	hud.purse.speed_button.pressed.connect(cycle_speed)
-	speed_changed.connect(hud.purse.show_speed)
-	hud.purse.show_speed(_speed)
-	_apply_speed()
 	_show_clock()
 	_save_in = SAVE_SECONDS
 	ui.setup(simulation, hud, settings)
@@ -236,14 +196,6 @@ func _welcome() -> void:
 		return
 	ui.windows.open_window(UiRoot.HELP)
 	settings.set_help_seen(true)
-
-
-## Tells the driver and the world the speed, if play has started.
-func _apply_speed() -> void:
-	if driver != null:
-		driver.speed = _speed
-	if world != null:
-		world.speed = _speed
 
 
 ## Runs one slice of the replay; when it is done, shows the report and starts normal play.
@@ -297,4 +249,4 @@ func _on_ticked(_count: int) -> void:
 
 
 func _show_clock() -> void:
-	_clock_label.text = "Tick %d\n%.1f s" % [simulation.tick, simulation.seconds()]
+	_clock_label.text = ("Tick %d\n%.1f s" % [simulation.tick, GamePace.real(simulation.seconds())])

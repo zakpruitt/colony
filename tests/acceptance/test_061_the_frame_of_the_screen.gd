@@ -12,7 +12,6 @@ const OLD_TIPS: Dictionary[String, String] = {
 	"minus": "Set the target one stage back.",
 	"plus": "Set the target one stage further.",
 	"auto": "When on, the party goes a stage further each time it holds its target long enough.",
-	"speed": "How fast the game runs: click (or press F) for 1x, 2x or 4x.",
 	"gold": "Gold from fights, to spend in the Camp.",  # spec 068 R2: the shop is the Camp
 	"area": "The area the party is in: click (or press W) to open the Map.",
 }
@@ -114,7 +113,10 @@ func test_r2_the_countdown() -> void:
 		assert_lt(rect.position.x - place.end.x, 16.0, "%s: right beside it" % what)
 		assert_eq(rect.position.y, place.position.y, "%s: level with it" % what)
 		assert_string_starts_with(countdown.note_label.text, "Stable in ", "counting to stable")
-		assert_eq(countdown.note_label.text, "Stable in " + UiFormat.clock(e.seconds_to_stable()))
+		assert_eq(
+			countdown.note_label.text,
+			"Stable in " + UiFormat.clock(GamePace.real(e.seconds_to_stable()))
+		)
 		assert_true(countdown.bar.is_visible_in_tree(), "over its bar")
 		assert_almost_eq(countdown.progress(), hud.stable_progress(), 0.001, "filled as far")
 		var bar: Rect2 = countdown.bar.get_global_rect()
@@ -201,22 +203,6 @@ func test_r3_the_purse() -> void:
 		assert_gt(first.position.x, purse.gold_label.get_global_rect().position.x, "after the gold")
 		for label: Label in [purse.gold_label, purse.labels[ids[0]], purse.labels[ids[2]]]:
 			assert_eq(label.get_theme_font(&"font"), UiText.font(true), "in the UI font's digits")
-		# The game-speed button sits with it, lit above 1x.
-		var speed: UiButton = purse.speed_button
-		assert_true(
-			purse.get_global_rect().encloses(speed.get_global_rect()),
-			"%s: the speed button in the purse" % what
-		)
-		assert_eq(speed.text, "1x")
-		assert_false(speed.lit, "unlit at 1x")
-		_click(main, speed)
-		assert_eq(main.speed, 2, "a click speeds the game up")
-		assert_eq(speed.text, "2x")
-		assert_true(speed.lit, "lit above 1x")
-		_press(main, KEY_F)
-		_press(main, KEY_F)
-		assert_eq(main.speed, 1, "F cycles back")
-		assert_false(speed.lit)
 		assert_true(
 			purse.get_global_rect().end.x <= room.x, "%s: inside the room at the widest" % what
 		)
@@ -485,7 +471,6 @@ func test_r7_tooltips() -> void:
 			"minus": panel.minus_button,
 			"plus": panel.plus_button,
 			"auto": panel.auto_button,
-			"speed": purse.speed_button,
 			"gold": purse.gold_label,
 			"area": panel.area_button,
 		}
@@ -770,5 +755,5 @@ func _show_widest(main: Main) -> void:
 func test_r11_showcase_help_and_wiki() -> void:
 	var wiki: String = FileAccess.get_file_as_string(WIKI)
 	assert_string_contains(wiki, "frame of the screen", "the wiki tells of it")
-	for said: String in ["Stable in", "Safe", "Auto", "1x"]:
+	for said: String in ["Stable in", "Safe", "Auto"]:
 		assert_string_contains(wiki, said, "the wiki names %s" % said)

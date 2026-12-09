@@ -1,9 +1,10 @@
 extends SceneTree
-## Plays the main scene headless for some real time and prints where each frame's script time
-## went, as one JSON object on a line that starts with "[perf] " ([PerfMeter] measures it).
+## Plays the main scene headless for some real time, at the game's pace, and prints where each
+## frame's script time went, as one JSON object on a line that starts with "[perf] "
+## ([PerfMeter] measures it).
 ##
 ## Run: python tools/dev.py perf [--save=<file>] [--seed=7] [--level=60] [--seconds=60]
-##      [--speed=1] [--slow=8]
+##      [--slow=8]
 ## which passes the same options here. With --save the game starts from that file, read and never
 ## written; without it, from a new winding game of --seed whose party is at --level with every
 ## node that level pays for taken. A refusal prints a line that starts with "[perf] FAIL" and
@@ -45,10 +46,6 @@ func _initialize() -> void:
 			)
 		)
 	_seconds = _option(options, "seconds", "60").to_float()
-	var speed: int = _option(options, "speed", "1").to_int()
-	if not Main.SPEEDS.has(speed):
-		_fail("--speed is one of %s" % [Main.SPEEDS])
-		return
 	_from_save = options.has("save")
 	var start: Simulation = _start(options)
 	if start == null:
@@ -63,7 +60,6 @@ func _initialize() -> void:
 		_meter.stale_bodies.append(body_name)
 	root.add_child(_meter)
 	root.add_child(_main)
-	_main.set_speed(speed)
 
 
 func _process(_delta: float) -> bool:
@@ -75,7 +71,7 @@ func _process(_delta: float) -> bool:
 		return false
 	var report: Dictionary = _meter.report()
 	report["seconds"] = _seconds
-	report["speed"] = _main.speed
+	report["pace"] = GamePace.RATE
 	report["fps_cap"] = PerfMeter.FPS
 	report["source"] = "save" if _from_save else "new game"
 	report["fps"] = snappedf(Engine.get_frames_per_second(), 0.1)

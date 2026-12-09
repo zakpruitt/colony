@@ -192,8 +192,8 @@ incomplete, stop and report the question.
   (`FramePiece.blink_dim`). A test that an idle screen draws nothing (spec 075's R4) must then
   allow that piece one draw a step.
   A still frame is most frames, so what runs in one is weighed first (spec 194): a view's
-  `ShownValues` sees what it shows, never `Simulation.tick` (at 10 ticks a second that is a
-  rewording every sixth frame); a node whose `_draw` paints still things beside moving ones is
+  `ShownValues` sees what it shows, never `Simulation.tick` (at 15 ticks a second that is a
+  rewording every fourth frame); a node whose `_draw` paints still things beside moving ones is
   redrawn whole for the moving ones, so give what moves a child of its own (`AmbienceLevel`'s
   `Motes`, `Glow`, `Sparks`); `UiText.width` is a GDScript call a character, about 0.1 ms a line, so
   a frame piece that lays out on a kill asks `FrameInk.of` (kept widths); and a sprite out of sight
@@ -249,10 +249,10 @@ incomplete, stop and report the question.
 | Lint the sounds (missing, stale, over 1.2 s, peak above -3 dB) | `python tools/sfx.py lint` |
 | Look at every sprite (the gallery) | `python tools/dev.py shot --scene=res://game/art/gallery.tscn --name=gallery` |
 | Run the simulation headless, print a JSON summary | `python tools/dev.py sim --seed=N --minutes=M [--target-depth=D] [--stable-seconds=S] [--buy-upgrades] [--timeline] [--area=ID] [--spend-talents] [--winding]` (`--winding`: on winding stages, as the game plays them; without it, flat ones) |
-| Measure where a frame's script time goes (headless, JSON) | `python tools/dev.py perf [--save=<file>] [--seed=7] [--level=60] [--seconds=60] [--speed=1] [--slow=8] [--top=N]` (see "Measuring a stutter") |
+| Measure where a frame's script time goes (headless, JSON) | `python tools/dev.py perf [--save=<file>] [--seed=7] [--level=60] [--seconds=60] [--slow=8] [--top=N]` (see "Measuring a stutter") |
 | Play every moment of the loop, labelled (rare ones too), and screenshot it | `python tools/dev.py shot --scene=res://game/dev/showcase.tscn --name=show --seconds=1 --count=135` |
 | Screenshot the running game (the whole window, 1280x720) | `python tools/dev.py shot [--name=<n>] [--seconds=2] [--count=1] [--scene=res://…] [--ui-room=960x540]` → `.shots/<n>.png` |
-| Record the running game as a short video (needs `ffmpeg` on `PATH`; frames at a steady step of game time) | `python tools/dev.py clip [--name=<n>] [--scene=res://…] [--seconds=4] [--fps=30] [--start=0] [--crop=x,y,w,h] [--scale=1] [--ui-room=960x540]` → `.shots/<n>.mp4` and its first frame, `.shots/<n>.png` |
+| Record the running game as a short video (needs `ffmpeg` on `PATH`; each frame a steady `1/fps` of a second of play, which the driver steps at the game's pace) | `python tools/dev.py clip [--name=<n>] [--scene=res://…] [--seconds=4] [--fps=30] [--start=0] [--crop=x,y,w,h] [--scale=1] [--ui-room=960x540]` → `.shots/<n>.mp4` and its first frame, `.shots/<n>.png` |
 
 ## Looking at the game
 
@@ -303,7 +303,7 @@ the moment's label and compare the UI, not by file number or a pixel diff.
 ## Measuring a stutter
 
 Measure it, do not guess: `python tools/dev.py perf` plays the main scene headless at 60 fps for
-`--seconds` (60) at `--speed` (1, 2 or 4) and prints, as JSON, each part's average and worst
+`--seconds` (60) at the game's pace and prints, as JSON, each part's average and worst
 milliseconds a frame (the driver, `World.sync` without its listeners, the effects, every other
 script's `_process`, each `sim_event` listener by event kind, each script's `_draw` with its calls a
 frame), the steps of `World.sync` and `Hud.advance`, and every frame over `--slow` (8 ms) with its

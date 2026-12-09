@@ -37,6 +37,7 @@ func before_each() -> void:
 			_knight = hero.id
 	_build_world()
 	_frame_ticks = 0
+	_frame_seconds = GAME_STEP
 	_frame_parts = [_fx.advance]
 	_frame(0)
 	step_until(_sim, _fighting, FIGHT_LIMIT)

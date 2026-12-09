@@ -69,13 +69,11 @@ func _started_action(world: World, event: SimEvent, fresh: bool) -> void:
 	var sprite: CharacterSprite = world.character(event.source_id)
 	if ability == null or sprite == null or not fresh:
 		return
-	var speed: int = maxi(world.speed, 1)
-	var age: int = world.simulation.tick - event.tick
-	var lead: float = float(event.amount - age) / Simulation.TICKS_PER_SECOND / speed
+	var lead: float = GamePace.real_of_ticks(event.amount - (world.simulation.tick - event.tick))
 	if lead <= 0.0:
 		return  # its blow has fallen already: the move would be for an event past
 	var room: float = _room(sprite, world.character(event.target_id), ability)
-	sprite.play_move(ability.move, lead, room, speed)
+	sprite.play_move(ability.move, lead, room, GamePace.RATE)
 	_started[event.source_id] = ability.id
 	_aims[event.source_id] = event.target_id
 
@@ -119,15 +117,14 @@ func _cheer(world: World) -> void:
 		var sprite: CharacterSprite = world.character(hero.id)
 		if sprite == null or sprite.is_dead() or not sprite.visible or not hero.is_alive():
 			continue
-		var speed: float = maxf(world.speed, 1)
-		sprite.play_move(CharacterMoves.CHEER, (CHEER_FIRST + turn * CHEER_STAGGER) / speed)
+		sprite.play_move(CharacterMoves.CHEER, GamePace.real(CHEER_FIRST + turn * CHEER_STAGGER))
 		turn += 1
 
 
 func _play(world: World, id: int, move: StringName, lead: float) -> void:
 	var sprite: CharacterSprite = world.character(id)
 	if sprite != null and not sprite.is_dead() and not String(move).is_empty():
-		sprite.play_move(move, lead, 0.0, maxi(world.speed, 1))
+		sprite.play_move(move, lead, 0.0, GamePace.RATE)
 
 
 func _end(world: World, id: int) -> void:

@@ -197,7 +197,7 @@ func test_r1_the_countdown_moves_with_each_tick() -> void:
 		_hud.advance(STEP)
 		if not _counts_down(e):
 			break
-		var words: String = "in " + UiFormat.clock(e.seconds_to_push())
+		var words: String = "in " + UiFormat.clock(GamePace.real(e.seconds_to_push()))
 		assert_eq(_hud.goals.detail(row), words, "tick %d: the words are the second's" % i)
 		assert_eq(_hud.goals_view.rows[row].detail_label.text, words, "on the row too")
 		if not worded.has(words):

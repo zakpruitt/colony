@@ -68,7 +68,6 @@ const HELP_KEYS: Array[String] = [
 	"W  Open or close the Map",
 	"G  Show or hide the goals",
 	"Z  Zoom in or out",
-	"F  Game speed: 1x, 2x or 4x",
 	"M  Sound on or off",
 	"F11  Full screen on or off",
 	"F3  Show the clock (for testing)",
@@ -268,7 +267,6 @@ func test_r6_no_sentence_spells_a_key_itself() -> void:
 	# The words on screen are as they were, each sentence that asks KeyBook for a key in full.
 	var said: Dictionary[String, String] = {
 		HudFrame.area_tip(): "The area the party is in: click (or press W) to open the Map.",
-		HudFrame.speed_tip(): "How fast the game runs: click (or press F) for 1x, 2x or 4x.",
 		HudFrame.holding_tip():
 		"The Hold order keeps the party from the guardian: Orders (O) sends it in.",
 		HudFrame.holding_next(): "Orders (O) to go in",
@@ -280,10 +278,9 @@ func test_r6_no_sentence_spells_a_key_itself() -> void:
 		DefeatNote.holding_tip():
 		"The party stays away from guardians until Orders (O) sends it in.",
 	}
-	assert_eq(said.size(), 8, "eight different sentences")
+	assert_eq(said.size(), 7, "seven different sentences")
 	for text: String in said:
 		assert_eq(text, said[text], "the sentence on screen")
 	assert_eq(KeyBook.label(UiRoot.ORDERS), "O", "the orders' key")
 	assert_eq(KeyBook.label(ShopWindow.ID), "U", "the Camp's key")
 	assert_eq(KeyBook.label(AreaMapWindow.ID), "W", "the Map's key")
-	assert_eq(KeyBook.label(&"speed"), "F", "the speed's key")

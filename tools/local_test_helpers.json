@@ -42,14 +42,6 @@
       "tests/acceptance/test_059_shop_map_and_tally_windows.gd"
     ]
   },
-  "_describe": {
-    "reason": "three describers of different things: a level, an event as an array, an event as a string",
-    "scripts": [
-      "tests/acceptance/test_003_labyrinth_generation.gd",
-      "tests/acceptance/test_004_combat_core.gd",
-      "tests/acceptance/test_032_game_speed.gd"
-    ]
-  },
   "_emit": {
     "reason": "each sends the events its spec's tests need, with its own arguments and age",
     "scripts": [
@@ -120,14 +112,6 @@
       "tests/acceptance/test_005_expedition_loop.gd",
       "tests/acceptance/test_037_goals.gd",
       "tests/acceptance/test_042_goals_you_can_click.gd"
-    ]
-  },
-  "_main": {
-    "reason": "the main-scene fixture's laid-out Main, and two tests' own Main built on a save of their own",
-    "scripts": [
-      "tests/acceptance/test_019_away_progress.gd",
-      "tests/acceptance/test_032_game_speed.gd",
-      "tests/support/main_fixture.gd"
     ]
   },
   "_monster": {

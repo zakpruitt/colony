@@ -913,7 +913,7 @@ func _check_repeats(
 ## Plays hero [param hero_id]'s use of [param ability_id], as its fighter holds it in the fight
 ## going on, on that fight's first monster moved 10 tiles off, then each later landing of each of
 ## its effects at the time its data gives, each reaching that monster (or, for one that lands on
-## the hero's side, the hero), in frames of the world at its speed now; Mage [param mage_id]
+## the hero's side, the hero), in frames of the world at the game's pace; Mage [param mage_id]
 ## casts Big Juju halfway through, and a frame later its skull is checked to stand in the Witch
 ## Doctor's drawer. Returns the most sparks the hero's class drawer holds at once, the skull's too.
 func _most_of_a_laying(main: Main, hero_id: int, mage_id: int, ability_id: StringName) -> int:
@@ -941,7 +941,7 @@ func _most_of_a_laying(main: Main, hero_id: int, mage_id: int, ability_id: Strin
 		while played < landings[n].x - 0.0001:
 			main.world.sync(step)
 			main.effects.advance(step)
-			played += step * main.world.speed
+			played += step * GamePace.RATE
 			most = maxi(most, drawer.sparks())
 		var index: int = int(landings[n].y)
 		var landing: SimEvent = _effect_landed(sim, hero_id, ability_id, index, far)
@@ -959,9 +959,9 @@ func _most_of_a_laying(main: Main, hero_id: int, mage_id: int, ability_id: Strin
 			main.world.sim_event.emit(cast)
 			main.world.sync(step)
 			main.effects.advance(step)
-			played += step * main.world.speed
+			played += step * GamePace.RATE
 			var doctor: WitchDoctorDrawer = main.world.class_drawers.drawer(&"witch_doctor")
 			var skull: ClassDrawer.Act = doctor.find(&"skull", mage_id)
-			var what: String = "%s at %dx" % [ability_id, main.world.speed]
+			var what: String = String(ability_id)
 			assert_true(doctor.acts().has(skull), "%s: the Big Juju's skull stands" % what)
 	return most

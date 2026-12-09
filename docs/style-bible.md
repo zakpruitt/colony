@@ -253,11 +253,11 @@ so they play out where the blow was struck and are gone when their life is, as w
   the mock-up becomes the width less one, less that x.
 - **The clock.** `u` is the mock-up's: 2.0 as the blow lands; through the wind-up it runs from
   `2.0 - lead()` up to 2.0 over the monster's wind-up, however long that is; after the blow it runs on in
-  seconds at the game's speed until `tail()` has passed or the next wind-up begins; with no attack it is 0.
+  seconds of game time until `tail()` has passed or the next wind-up begins; with no attack it is 0.
   So a mock-up's `bump(u, a, b, c)` goes in as written (`MonsterMoves.bump`). Where a mock-up's blow lands
   at another moment (its slime comes down at 2.1), the script maps `u` onto it so it lands on the blow
-  (`SlimeMoves._mock`). `t` is the monster's own seconds at the game's speed, each monster starting at a
-  different point. `struck` is the seconds, at the game's speed, since its last blow landed (`INF` before
+  (`SlimeMoves._mock`). `t` is the monster's own seconds of game time, each monster starting at a
+  different point. `struck` is the seconds of game time since its last blow landed (`INF` before
   its first): 0 as `landed` is told, and counted on through a stun, which stops `t`. A mark a blow leaves is
   timed on `struck`, never on a record of `t` at the blow; idle and attack formulas keep `t` and `u`.
 - **Bits and pieces.** A bit is one pixel the script sheds (`shed`): goo that falls, sticks to the floor
@@ -655,7 +655,7 @@ the frames) and `spark` (`white`), all Deepglow sheets.
 - **Acts and sparks.** What a drawer shows is made of acts and sparks. An act is one thing happening (a
   cut, a column, a patch on the floor): it has a place, an age and a life, and the drawer draws it from its
   age alone, so it can be stepped exactly. A spark is a single pixel that flies, falls and bounces on the
-  fight's floor. Both run at the game's speed.
+  fight's floor. Both run in game time (`GamePace`).
 - **Caps.** At most 24 acts and 160 sparks a drawer (`ClassDrawer.MOST_ACTS`, `MOST_SPARKS`); one more ends
   the oldest. With nothing live a drawer does not redraw; it redraws once more to clear.
 - **A new ability's look** is a function in its class's drawer: add its id to `abilities()`, begin its acts
@@ -977,8 +977,7 @@ and dangerous are said by the words the frame shows, by `bone` against `soft` or
   in `gold` for 3 s before the next takes its place (`Goals.FLASH_SECONDS`, `CELEBRATE_SECONDS`). A goal
   of reaching, clicked, flashes its stage's row on the stage list.
 - **The purse.** Gold is `gold`, `gold_hot` as a coin bumps it, beside the coin from `hud_icons.px`; a
-  resource's count is `bone`, its icon carrying the colour, and `faint` while it shows none. The speed is
-  `soft` (lit, as a button is, above 1x).
+  resource's count is `bone`, its icon carrying the colour, and `faint` while it shows none.
 - **The stage list** stands at the right edge under the purse, 150 pixels wide: the area's name in bold
   `soft` over an `edge` line, then 12 rows of 24 pixels between two `faint` rails, each stage's number in
   bold and, beside a guardian's stage, a skull and the guardian's name. A held stage has a `bone` rung, 2

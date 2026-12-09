@@ -6,7 +6,7 @@ extends "res://tests/support/side_path_fixture.gd"
 ## A level at which every hero can do every quest and open every gate of its class.
 const ABLE: int = 12
 ## Frames played once a gate's work has started, for its opener to reach its place.
-const SETTLE_FRAMES: int = 90
+const SETTLE_FRAMES: int = 15 * FRAMES_PER_TICK
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -27,7 +27,7 @@ func test_r1_the_opener_stands_clear_of_the_gate() -> void:
 		_sim.set_auto_push(false)
 		set_party_level(_sim, ABLE)
 		var path: SidePath = _stand_before(_sim, found.y, found.z, 1)
-		_show(_sim, 1, true)
+		_show(_sim, true)
 		_world.side_props.follows_mouse = false
 		assert_true(_play_until(SimEvent.Kind.GATE_STARTED, 300), "%s: the work starts" % kind)
 		for i: int in SETTLE_FRAMES:
@@ -63,7 +63,7 @@ func test_r1_the_opener_stands_clear_of_the_gate() -> void:
 	assert_gt(unclamped.size(), 0, "a gate whose opener stands half its width and more from it")
 	# A quest's lead keeps WORK_GAP.
 	var sim: Simulation = _party_short_of(&"locked_chest")
-	_show(sim, 1, true)
+	_show(sim, true)
 	assert_true(_play_until(SimEvent.Kind.QUEST_STARTED, 300), "the chest is found")
 	for i: int in SETTLE_FRAMES:
 		_play_frame()
@@ -80,7 +80,7 @@ func test_r1_the_opener_stands_clear_of_the_gate() -> void:
 
 func test_r2_the_wanderers_sparkles_are_deepglow() -> void:
 	var sim: Simulation = _party_short_of(&"hurt_wanderer")
-	_show(sim, 1, true)
+	_show(sim, true)
 	var cleric: DeepglowTone = Deepglow.of_class(&"cleric")
 	var allowed: Dictionary[String, String] = {
 		cleric.colour.to_html(false): "cleric",

@@ -290,7 +290,7 @@ func test_r3_heroes_face_left_in_a_room_walked_leftward() -> void:
 	for hero: Hero in sim.party.heroes:
 		started[hero.id] = _world.character(hero.id).position.x
 		assert_eq(_faces(_world.character(hero.id)), -1, "a new sprite faces left")
-	for i: int in 60:
+	for i: int in 15 * FRAMES_PER_TICK:
 		_play_frame()
 		for hero: Hero in sim.party.heroes:
 			var sprite: CharacterSprite = _world.character(hero.id)
@@ -528,8 +528,9 @@ func _cross(what: String, from: Vector2, to: Vector2) -> bool:
 					_mark_wrong("%s: not by the leaving doorway %s" % [who, from])
 				if not is_equal_approx(shown, want):
 					_mark_wrong("%s: shown %.2f, not %.2f by its distance" % [who, shown, want])
-	assert_gt(dark_frames, 30, "%s: the screen was dark a while" % what)
-	assert_gt(out_frames, 30, "%s: and opened on the heroes" % what)
+	var a_while: int = 7 * FRAMES_PER_TICK
+	assert_gt(dark_frames, a_while, "%s: the screen was dark a while" % what)
+	assert_gt(out_frames, a_while, "%s: and opened on the heroes" % what)
 	return crossed
 
 

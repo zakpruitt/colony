@@ -14,7 +14,7 @@ const RECORDED: Dictionary[String, Dictionary] = {
 		"countdown": Rect2(311, 1, 141, 41),
 		"goals": Rect2(6, 48, 230, 84),
 		"place": Rect2(6, 1, 299, 41),
-		"purse": Rect2(881, 1, 73, 41),
+		"purse": Rect2(916, 1, 38, 41),
 		"stages": Rect2(804, 48, 150, 312),
 	},
 	"960x540 ticker":
@@ -22,7 +22,7 @@ const RECORDED: Dictionary[String, Dictionary] = {
 		"countdown": Rect2(311, 1, 141, 41),
 		"goals": Rect2(6, 48, 230, 84),
 		"place": Rect2(6, 1, 299, 41),
-		"purse": Rect2(881, 1, 73, 41),
+		"purse": Rect2(916, 1, 38, 41),
 		"stages": Rect2(804, 48, 150, 312),
 		"ticker": Rect2(425, 463, 110, 19),
 	},
@@ -30,7 +30,7 @@ const RECORDED: Dictionary[String, Dictionary] = {
 	{
 		"goals": Rect2(6, 48, 230, 84),
 		"place": Rect2(6, 1, 299, 41),
-		"purse": Rect2(881, 1, 73, 41),
+		"purse": Rect2(916, 1, 38, 41),
 		"stages": Rect2(804, 48, 150, 312),
 		"ticker": Rect2(425, 463, 110, 19),
 	},
@@ -42,7 +42,7 @@ const RECORDED: Dictionary[String, Dictionary] = {
 		"countdown": Rect2(312, 1, 97, 41),
 		"goals": Rect2(6, 48, 230, 115),
 		"place": Rect2(6, 1, 300, 41),
-		"purse": Rect2(881, 1, 73, 41),
+		"purse": Rect2(916, 1, 38, 41),
 		"stages": Rect2(804, 48, 150, 312),
 	},
 	"1280x720 rest":
@@ -50,7 +50,7 @@ const RECORDED: Dictionary[String, Dictionary] = {
 		"countdown": Rect2(311, 1, 141, 41),
 		"goals": Rect2(6, 48, 230, 84),
 		"place": Rect2(6, 1, 299, 41),
-		"purse": Rect2(1201, 1, 73, 41),
+		"purse": Rect2(1236, 1, 38, 41),
 		"stages": Rect2(1124, 48, 150, 312),
 	},
 	"1280x720 ticker":
@@ -58,7 +58,7 @@ const RECORDED: Dictionary[String, Dictionary] = {
 		"countdown": Rect2(311, 1, 141, 41),
 		"goals": Rect2(6, 48, 230, 84),
 		"place": Rect2(6, 1, 299, 41),
-		"purse": Rect2(1201, 1, 73, 41),
+		"purse": Rect2(1236, 1, 38, 41),
 		"stages": Rect2(1124, 48, 150, 312),
 		"ticker": Rect2(585, 643, 110, 19),
 	},
@@ -66,7 +66,7 @@ const RECORDED: Dictionary[String, Dictionary] = {
 	{
 		"goals": Rect2(6, 48, 230, 84),
 		"place": Rect2(6, 1, 299, 41),
-		"purse": Rect2(1201, 1, 73, 41),
+		"purse": Rect2(1236, 1, 38, 41),
 		"stages": Rect2(1124, 48, 150, 312),
 		"ticker": Rect2(585, 643, 110, 19),
 	},
@@ -78,7 +78,7 @@ const RECORDED: Dictionary[String, Dictionary] = {
 		"countdown": Rect2(312, 1, 97, 41),
 		"goals": Rect2(6, 48, 230, 115),
 		"place": Rect2(6, 1, 300, 41),
-		"purse": Rect2(1201, 1, 73, 41),
+		"purse": Rect2(1236, 1, 38, 41),
 		"stages": Rect2(1124, 48, 150, 312),
 	},
 }

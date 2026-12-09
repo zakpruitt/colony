@@ -80,9 +80,9 @@ func test_r2_an_action_looks_different_from_a_strike() -> void:
 	_tell([_event(SimEvent.Kind.ABILITY_STARTED, KNIGHT, monster, 4, &"shield_bash")])
 	assert_true(_abilities().is_glowing(KNIGHT), "the wind-up is marked")
 	assert_gt(knight.shown_glow(), 0.0, "the knight is lit")
-	_wait(0.2)
+	_wait_game(0.2)
 	assert_gt(knight.shown_glow(), 0.0, "for its length")
-	_wait(0.3)
+	_wait_game(0.3)
 	assert_eq(knight.shown_glow(), 0.0, "and no longer")
 	_tell([_event(SimEvent.Kind.ATTACK_STARTED, KNIGHT, monster, 4)])
 	assert_eq(knight.shown_glow(), 0.0, "an ordinary wind-up is not lit")
@@ -238,7 +238,7 @@ func test_r2_a_revive_in_a_real_fight() -> void:
 	var frames: int = 0
 	while _fighting() and frames < 60 * 300 and not seen:
 		var start: int = _heard.size()
-		_play_at_speed()
+		_play_at_pace()
 		frames += 1
 		for event: SimEvent in _heard.slice(start):
 			if event.kind == SimEvent.Kind.REVIVED:
@@ -466,7 +466,12 @@ func test_r5_the_frames_show_it() -> void:
 		"up to three small icons"
 	)
 	assert_true(frame.status_icons.is_visible_in_tree(), "shown on the frame")
-	var line: String = "Shielded 6 s, Mending 8 s, Hasted 12 s, Mighty 5 s. Click for details"
+	var left: Array[int] = []
+	for seconds: float in [6.0, 8.0, 12.0, 5.0]:
+		left.append(ceili(GamePace.real(seconds)))
+	var line: String = (
+		"Shielded %d s, Mending %d s, Hasted %d s, Mighty %d s. Click for details" % left
+	)
 	assert_eq(frame.tip(), line, "the tooltip names each with the seconds left")
 	mouse_move(UiFormat.on_screen(frame).get_center())
 	_hud.frame_tip.point_at(frame.get_global_rect().get_center())
@@ -755,7 +760,6 @@ func test_r7_marks_follow_the_events_not_the_fight() -> void:
 func test_r8_still_readable() -> void:
 	_build(Simulation.new(SEED), true)
 	_full_trees()
-	_world.speed = 4
 	# Monsters that last against every node of a full party (level 24).
 	assert_true(_find_fight(5, 4, false, TOUGHER * 12), "a fight of four heroes and five monsters")
 	assert_eq(_sim.expedition.battle.monsters.size(), 5, "five monsters")
@@ -803,7 +807,7 @@ func test_r8_still_readable() -> void:
 				unnamed.append("tick %d: %s over %d" % [_sim.tick, name_text, id])
 	assert_gt(frames, 60, "the fight was watched for a while")
 	assert_lte(longest * FRAME, MOMENT, "no name or number covers a health bar past a moment")
-	assert_gt(named, 10, "at 4x, abilities are named")
+	assert_gt(named, 10, "at the pace, abilities are named")
 	assert_eq(unnamed, [] as Array[String], "every one of them")
 
 
@@ -813,7 +817,6 @@ func test_r8_still_readable() -> void:
 ## crosses the screen to get there, as a coin does; only its rise and hang are measured.)
 func test_r8_kept_off_the_bars() -> void:
 	_build(Simulation.new(SEED), true)
-	_world.speed = 4
 	var monster: int = _monster()
 	var frame: HeroFrameView = _hud.frames[0]
 	var health := frame.get_global_transform() * HeroFrameView.HEALTH_BAR

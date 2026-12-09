@@ -46,7 +46,7 @@ func _fresh_world() -> void:
 	SpriteBounds.drop_unfinished()
 	var simulation := Simulation.new(SEED, Labyrinth.Shape.WINDING)
 	raise_party(simulation, LEVEL)
-	_show(simulation, 1, true)
+	_show(simulation, true)
 
 
 ## The sheets of the sprites the world shows whose reach is not yet measured.

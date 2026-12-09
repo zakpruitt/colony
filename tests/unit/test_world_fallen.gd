@@ -4,7 +4,7 @@ extends ColonyTest
 ## after a won fight, the heroes' spacing at a guardian, and the camera's travel.
 
 const FRAME: float = 1.0 / 60.0
-const FRAMES_PER_TICK: int = 6
+const FRAMES_PER_TICK: int = roundi(60.0 / GamePace.TICKS_A_SECOND)
 const TILE: float = 16.0
 const KNIGHT: int = 1
 
@@ -31,7 +31,7 @@ func test_a_far_revival_is_a_cut() -> void:
 	# Spec 054 R8: another stage, so the cut comes at the revival, 5 s after the wipe, under a dark
 	# screen (it waited until shortly before it in spec 048 R6).
 	var dark_at_cut: bool = true
-	for i: int in roundi(5.5 / FRAME):
+	for i: int in roundi(GamePace.real(5.5) / FRAME):
 		if i % FRAMES_PER_TICK == 0:
 			sim.step()
 		world.sync(FRAME)

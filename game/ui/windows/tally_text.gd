@@ -110,7 +110,7 @@ func fight_text() -> String:
 		return "No fight yet"
 	var ongoing: bool = _window._fight_end < 0
 	var end: int = simulation.tick if ongoing else _window._fight_end
-	var seconds: int = roundi(float(end - start) / Simulation.TICKS_PER_SECOND)
+	var seconds: int = roundi(GamePace.real_of_ticks(end - start))
 	var head: String = "This fight: " if ongoing else "Last fight: "
 	var tail: String = ", %s, %d s" % [_window._fight_place, seconds]
 	var room: float = 2 * TallyWindow.WIDTH - UiText.width(head + tail) - 40

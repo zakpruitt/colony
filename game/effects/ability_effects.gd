@@ -268,9 +268,8 @@ func _started(event: SimEvent, recent: bool) -> void:
 	var sprite: CharacterSprite = _world.character(event.source_id)
 	if ability == null or sprite == null:
 		return
-	var speed: int = maxi(_world.speed, 1)
-	var age: float = float(_simulation.tick - event.tick) / Simulation.TICKS_PER_SECOND
-	var left: float = maxf(float(event.amount) / Simulation.TICKS_PER_SECOND - age, 0.0) / speed
+	var age: int = _simulation.tick - event.tick
+	var left: float = GamePace.real_of_ticks(maxi(event.amount - age, 0))
 	_glows[event.source_id] = left
 	_aims[event.source_id] = event.target_id
 	_glow_colours[event.source_id] = _glow_colour(event.source_id, sprite)

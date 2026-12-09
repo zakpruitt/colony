@@ -47,7 +47,9 @@ and every warning is an error. It is split in two, and the split is the most imp
 </table></div>
 <h3>The simulation</h3>
 <p>The sim runs in fixed <strong>ticks</strong>, ten to a game second. Nothing in it reads a clock: the
-game hands it ticks to step. Nothing in it rolls a global die: all chance comes from a <code>SimRng</code>
+game hands it ticks to step, fifteen for each real second (the game's one pace, 1.5, is
+<code>GamePace.RATE</code>, and nothing else under <code>game/</code> holds it; what the player reads as a
+time goes through <code>GamePace</code> to real seconds). Nothing in it rolls a global die: all chance comes from a <code>SimRng</code>
 seeded from the game's seed and forked per purpose (loot, fights, the labyrinth), so the same seed and the
 same commands give the same game, tick for tick, which is what lets eight hours away be replayed in seconds,
 lets a test check a fight exactly, and lets <code>dev.py sim</code> measure balance without a window. A test

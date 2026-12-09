@@ -233,25 +233,26 @@ func test_r2_it_trails_and_lags() -> void:
 	_play_lone(twin, 1.0)
 	assert_ne(_cloth_of(other).links(), _cloth_of(twin).links(), "two of one class wave apart")
 
-	# A hero running at 4x on a slow frame is moved, not placed: its ribbon lags.
+	# A hero running on a slow frame is moved, not placed: its ribbon lags.
 	var main: Main = _main()
-	main.world.speed = 4
 	for i: int in 30:
 		_cloth_frame(main)
 	var runner: CharacterSprite = main.world.character(KNIGHT)
 	var ribbon: HeroCloth = _cloth_of(runner)
 	var anchor_was: Vector2 = ribbon.links()[0]
-	var stride: float = World.RUN_SPEED * 4.0 * 0.1
+	# A frame slow enough that a run covers more than the plain jump, whatever the pace.
+	var slow: float = (HeroCloth.JUMP + 6.0) / (World.RUN_SPEED * GamePace.RATE)
+	var stride: float = World.RUN_SPEED * GamePace.RATE * slow
 	assert_gt(stride, HeroCloth.JUMP, "(further than the plain jump)")
 	runner.position.x += stride * (runner.get_node("Mirror") as Node2D).scale.x
-	ribbon.step(0.1)
+	ribbon.step(slow)
 	var anchor_moved: float = ribbon.links()[0].distance_to(anchor_was)
 	assert_gt(anchor_moved, HeroCloth.JUMP, "(the anchor went that far)")
 	# Laid out anew, every link would be one length from the next; dragged, they stretch out.
 	var longest: float = 0.0
 	for index: int in range(1, ribbon.links().size()):
 		longest = maxf(longest, ribbon.links()[index].distance_to(ribbon.links()[index - 1]))
-	assert_gt(longest, 1.2 * length, "at 4x on a slow frame the ribbon still lags, stretched")
+	assert_gt(longest, 1.2 * length, "on a slow frame the ribbon still lags, stretched")
 
 
 # --- R3 ------------------------------------------------------------------------

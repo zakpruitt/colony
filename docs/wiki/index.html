@@ -120,7 +120,7 @@ size bigger than the screen is cut down to it. To run the real game windowed wit
 <h3>The first fifteen minutes</h3>
 <ol>
   <li><strong>Watch.</strong> The party walks, fights, rests by a little campfire and walks on. Once it
-  has held stage 1 for a minute it is <em>safe</em>, and Auto sends the party one stage further: it walks
+  has held stage 1 for 40 seconds it is <em>safe</em>, and Auto sends the party one stage further: it walks
   out through a doorway, the screen dims with the next stage's name, and it steps out somewhere new.</li>
   <li><strong>Spend the first talent point.</strong> Level 2 gives one; a goal says so. Click the goal,
   or the hero's frame, and open <strong>Talents</strong>. Point at any node to read it, click a glowing
@@ -195,7 +195,7 @@ bone and white for what is plain.</p>
   <tr><td>Top left</td><td>The place panel</td><td>The area's name (click it for the Map) beside the stage in big numbers; the target with <kbd>-</kbd> and <kbd>+</kbd>; the Auto switch; and under them a line for what the party is doing, with <em>Safe 3</em> at its right (the stage a wipe sends the party back to; it bursts with sparks and steps up in gold when a further stage becomes safe): <em>Heading on to stage 5</em>, <em>Hunting on stage 4</em>, <em>Fighting 3 monsters</em>, <em>Fighting the Slime King</em>, <em>Resting, 64% health</em>, <em>Working: Locked Chest</em>, <em>On the way to The Claypits 1</em>, <em>Holding at the Slime King</em>. The line is the same quiet colour whatever the party is doing: the words say it.</td></tr>
   <tr><td>Right of it</td><td>The countdown</td><td><em>Stable in 8:29</em> over a gold bar on a stage that is not yet safe; <em>Stable</em> once it is; <em>Further in 0:42</em> when Auto is about to move the party on, with what comes next (<em>then stage 3</em>); <em>staying on stage 3</em> with Auto off; <em>Holding</em> at a guardian the party is told to wait for.</td></tr>
   <tr><td>Under it</td><td>Goals (<kbd>G</kbd>)</td><td>Up to three things within reach, each a button with a bar (gold for a place to reach, a thin pale line for something a hero is learning) or a price in gold (and a small gold <code>&gt;</code>, which blinks, when it can be done now); click one to go where it is done.</td></tr>
-  <tr><td>Top right</td><td>The purse, with the speed</td><td>The speed button (<em>1x</em>, <em>2x</em>, <em>4x</em>; lit when faster than 1x, <kbd>F</kbd>), then the gold in gold with its coin, counting up as coins arrive, and an icon and a pale count for each resource held. From 10,000 the counts shorten (12.3k, 9.9M).</td></tr>
+  <tr><td>Top right</td><td>The purse</td><td>The gold in gold with its coin, counting up as coins arrive, and an icon and a pale count for each resource held. From 10,000 the counts shorten (12.3k, 9.9M).</td></tr>
   <tr><td>Bottom right, above the frames</td><td>The button bar</td><td>A button per window that says what it opens: its picture, its name and its key in a small key cap (<strong>Help</strong> <kbd>H</kbd>, <strong>Journal</strong> <kbd>J</kbd>, <strong>Orders</strong> <kbd>O</kbd>, <strong>Camp</strong> <kbd>U</kbd>, <strong>Map</strong> <kbd>W</kbd>, <strong>Tally</strong> <kbd>T</kbd>; a hero's window opens from its frame), lit while its window is open; rest the mouse on one for what its window is for. In the UI's smallest room (a 1920 by 1080 window) each button is its picture over its name, with its key in a smaller key cap at its top right corner, so every name fits in one row. The Camp button carries a gold tag, which blinks, counting the upgrades the party can pay for and the heroes it can recruit; the Map button a mark when a new area has opened, until the map is opened. The last button, <strong>Reset</strong>, puts every window back in its place.</td></tr>
   <tr><td>Right edge, under the purse</td><td>The stage list (<kbd>L</kbd>)</td><td>Twelve stages of this area, headed by the area's name, each guardian's name beside its stage; a gold diamond for the party, and a blinking <code>!</code> before the number of a stage that is dangerous for it.</td></tr>
   <tr><td>Bottom</td><td>Four hero frames</td><td>Portrait, class in bold, level, the health bar with its number on it (<em>34 / 40</em>), the thin XP line, up to three status icons, and a gold tag when the hero has points to spend or a new microskill. The frame is its class's colour: the name, the health bar and the portrait's border, at any health. No colour says a hero is in trouble: at a quarter of its health or less the bar and the level blink. The edge is the class's colour while the hero's window is open; the edge and the face flash white when the hero is hit; a fallen hero's frame goes grey with a skull and <em>Down</em>, or <em>Recovering</em> while the bar fills again. The level is gold while the hero has points to spend. When the hero gains a level the frame bursts with sparks and its level number steps up in gold; when that level brings a talent point the tag pulses three times. Click a frame to open the hero's window.</td></tr>
@@ -307,10 +307,12 @@ reason when there is one (<em>Heroes are level 6; it is balanced for about 9</em
 that would help: <em>Spend talent points</em>, a hero's paragon points, <em>Buy an upgrade</em> or <em>Hold
 here</em>. It stays until 8 seconds after the heroes stand up, drawn over every window.</p>
 
-<h3>Speed and zoom</h3>
-<p><strong>Speed</strong> (<kbd>F</kbd>): 1x, 2x or 4x, the same game only sooner; every session starts at 1x.
+<h3>Pace and zoom</h3>
+<p><strong>Pace</strong>: the game runs at one pace, with no speed to choose, the same open or closed
+(<a href="loop.html#away">how fast</a>). Every time the game shows (the countdown, a cooldown, the
+journal's clock) is in real seconds, as a watch would count them.
 <strong>Zoom</strong> (<kbd>Z</kbd>): the labyrinth at twice the size, centred on the party. If the game
-falls behind (a long freeze, 4x on a slow machine) the screen jumps to the true state instead of replaying
+falls behind (a long freeze) the screen jumps to the true state instead of replaying
 old animations.</p>
 <h2 id="keys">Keys</h2>
 <p>Every key the game answers to, in the order the Help window lists them. The game keeps them in one
@@ -336,7 +338,6 @@ table (<code>KeyBook.ROWS</code> in <code>game/ui/key_book.gd</code>, with each 
   <tr><td><kbd>W</kbd></td><td>Open or close the Map window, the area map (a click on the area's name does the same)</td></tr>
   <tr><td><kbd>G</kbd></td><td>Hide or show the goals</td></tr>
   <tr><td><kbd>Z</kbd></td><td>Zoom in to twice the size, or back out</td></tr>
-  <tr><td><kbd>F</kbd></td><td>Game speed: 1x, 2x, 4x, then back to 1x</td></tr>
   <tr><td><kbd>M</kbd></td><td>Sound on or off</td></tr>
   <tr><td><kbd>F11</kbd></td><td>Full screen on or off</td></tr>
   <tr><td><kbd>F3</kbd></td><td>Show or hide the developer clock</td></tr>
@@ -362,7 +363,7 @@ page are the game's real current sprites.</p>
   <ul class="specs">
     <li>019 Progress while you were away</li>
     <li>030 Help, tooltips and live health</li>
-    <li>032 Game speed</li>
+    <li>200 One pace</li>
     <li>037 Goals</li>
     <li>041 After a defeat</li>
     <li>045 The party tally</li>

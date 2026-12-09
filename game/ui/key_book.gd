@@ -30,7 +30,6 @@ const ROWS: Array[Array] = [
 	[&"map"],
 	[&"goals", "G", "Show or hide the goals", ""],
 	[&"zoom", "Z", "Zoom in or out", ""],
-	[&"speed", "F", "Game speed: 1x, 2x or 4x", ""],
 	[&"sound", "M", "Sound on or off", ""],
 	[&"full_screen", "F11", "Full screen on or off", ""],
 	[&"clock", "F3", "Show the clock (for testing)", ""],

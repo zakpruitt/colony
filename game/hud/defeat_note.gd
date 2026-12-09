@@ -4,7 +4,7 @@ extends Node
 ## what beat the party and where, the plainest true reason when there is one, and offers up to
 ## [constant MOST] things that would help, each a button one click away. It changes no rule.
 ##
-## It listens to [signal World.sim_event]. Many ticks can arrive in one frame (a stall, or 4x), so
+## It listens to [signal World.sim_event]. Many ticks can arrive in one frame (a stall), so
 ## the depth and the safe depth of a defeat are never read from the expedition when its events
 ## arrive, which may be after the revival: they are the expedition's at the end of the last frame
 ## ([method advance]) moved on by each [code]DEPTH_CHANGED[/code] and

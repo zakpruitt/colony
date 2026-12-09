@@ -331,7 +331,7 @@ func _show_row(shown: AreaMapRow) -> void:
 	var journeying: bool = e.state == Expedition.State.JOURNEYING
 	if journeying and id == e.area:
 		var left: int = ceili(
-			float(maxi(e.travel.arrive_tick - _simulation.tick, 0)) / Simulation.TICKS_PER_SECOND
+			GamePace.real_of_ticks(maxi(e.travel.arrive_tick - _simulation.tick, 0))
 		)
 		tag = AreaMapRow.ON_THE_WAY % left
 		tag_colour = UiColours.SOFT
@@ -457,4 +457,4 @@ func _go_tip() -> String:
 	var place: String = PlaceText.of(_chosen, _stage)
 	if _chosen == _simulation.expedition.area:
 		return "Set the party's target to %s." % place
-	return "Send the party to %s: %d seconds on the way." % [place, AreaTravel.JOURNEY_SECONDS]
+	return "Send the party to %s: %d seconds on the way." % [place, AreaMapRow.journey_seconds()]

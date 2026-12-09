@@ -240,7 +240,7 @@ func test_r3_ember_fire_and_sparks() -> void:
 	var frames: Array[Texture2D] = []
 	for frame: int in 4:
 		frames.append(sheet.part(StringName("flame_%d" % frame)))
-	_show(ColonyTest.winding_simulation(), 1, true)
+	_show(ColonyTest.winding_simulation(), true)
 	for f: int in 30:
 		_play_frame()
 	_begin_rest()

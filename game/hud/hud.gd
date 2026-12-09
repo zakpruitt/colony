@@ -54,8 +54,7 @@ var worded: int = 0
 var place_panel: PlacePanel
 ## The road to stable, beside the place panel.
 var countdown: Countdown
-## The gold, the resources and the game-speed button. Main connects the button's click and tells
-## the purse the speed ([method Purse.show_speed]).
+## The gold and the resources.
 var purse: Purse
 ## One frame per hero, in formation order, left to right.
 var frames: Array[HeroFrameView] = []
@@ -247,7 +246,7 @@ func setup(
 func advance(delta: float) -> void:
 	if _simulation == null:
 		return
-	var stalled: bool = _seen_tick >= 0 and _simulation.tick - _seen_tick > _stall_ticks()
+	var stalled: bool = _seen_tick >= 0 and _simulation.tick - _seen_tick > World.STALL_TICKS
 	_seen_tick = _simulation.tick
 	var reviving: bool = _simulation.expedition.state == Expedition.State.REVIVING
 	var recovery: float = 0.0
@@ -716,11 +715,6 @@ func _aim_effects() -> void:
 		_effects.frame_screen_targets[frame.hero_id] = UiFormat.on_screen(frame).get_center()
 
 
-## More ticks than this between two advances is a stall, as for the world.
-func _stall_ticks() -> int:
-	return World.STALL_TICKS * maxi(_world.speed if _world != null else 1, 1)
-
-
 ## The road to stable's two parts: the note ("Stable in m:ss" while this depth is
 ## not yet stable, "Further in m:ss" while auto-push counts down to the next, "Stable", or
 ## "Holding" at a guardian) and what happens next at the target ("then stage N", "staying on
@@ -736,9 +730,13 @@ func _stable_parts() -> PackedStringArray:
 	var at_target: bool = e.depth == e.target_depth
 	var next: String = "then stage %d" % (e.depth + 1) if at_target and e.auto_push else ""
 	if e.depth > e.last_stable_depth:
-		return PackedStringArray(["Stable in " + UiFormat.clock(e.seconds_to_stable()), next])
+		return PackedStringArray(
+			["Stable in " + UiFormat.clock(GamePace.real(e.seconds_to_stable())), next]
+		)
 	if _pushing():
-		return PackedStringArray(["Further in " + UiFormat.clock(e.seconds_to_push()), next])
+		return PackedStringArray(
+			["Further in " + UiFormat.clock(GamePace.real(e.seconds_to_push())), next]
+		)
 	if at_target and not e.auto_push:
 		next = "staying on stage %d" % e.depth
 	return PackedStringArray(["Stable", next])

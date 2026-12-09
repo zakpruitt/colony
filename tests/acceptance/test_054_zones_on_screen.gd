@@ -3,7 +3,7 @@ extends "res://tests/support/play_fixture.gd"
 ## test_018_seeing_the_loop.gd (test_r2_showcase_plays_every_moment), which plays every moment.
 ##
 ## As in spec 048's tests, a World plays frames by hand as the game would at 60 frames a second:
-## the simulation steps once every FRAMES_PER_TICK frames (times the game's speed), and the world
+## the simulation steps once every FRAMES_PER_TICK frames (the game's pace), and the world
 ## moves on by FRAME.
 
 const SEED: int = 1
@@ -180,44 +180,41 @@ func test_r1_out_through_a_doorway() -> void:
 
 
 func test_r2_a_short_crossing() -> void:
-	var climb_frames: Dictionary[int, int] = {}
-	for speed: int in [1, 4]:
-		var sim := Simulation.new(SEED)
-		_near_the_way_on(sim, 1)
-		_show(sim, speed)
-		var veil := CrossingVeil.new()
-		add_child_autofree(veil)
-		veil.setup(_world)
-		var titles: Dictionary[String, bool] = {}
-		var title_frames: int = 0
-		var darkest: float = 0.0
-		var climbing: int = 0
-		var ended: bool = false
-		for i: int in LIMIT_TICKS_5_MIN * FRAMES_PER_TICK:
-			var events: Array[SimEvent] = _play_frame()
-			veil.refresh()
-			var crossing: ZoneCrossing = _world.crossing
-			assert_eq(veil.darkness(), crossing.darkness(), "the veil is as dark as the crossing")
-			assert_eq(veil.title_label.text, crossing.title(), "and shows its title")
-			if _has(events, SimEvent.Kind.DEPTH_CHANGED):
-				assert_eq(crossing.darkness(), 0.0, "%dx: open when the stage has changed" % speed)
-				assert_eq(crossing.title(), "", "%dx: the title is gone with it" % speed)
-				ended = true
-				break
-			if sim.expedition.state == Expedition.State.CLIMBING:
-				climbing += 1
-				darkest = maxf(darkest, crossing.darkness())
-			else:
-				assert_eq(crossing.darkness(), 0.0, "%dx: no dimming before it leaves" % speed)
-			if crossing.title() != "":
-				titles[crossing.title()] = true
-				title_frames += 1
-		assert_true(ended, "%dx: the party changed stage" % speed)
-		assert_eq(darkest, 1.0, "%dx: the screen goes dark" % speed)
-		assert_eq(titles.keys(), ["Mossy Hollow 2"], "%dx: the title names the arrival" % speed)
-		assert_gte(title_frames, 20, "%dx: long enough to read" % speed)
-		climb_frames[speed] = climbing
-	assert_lt(climb_frames[4] * 3, climb_frames[1], "at 4x the crossing is shorter")
+	var sim := Simulation.new(SEED)
+	_near_the_way_on(sim, 1)
+	_show(sim)
+	var veil := CrossingVeil.new()
+	add_child_autofree(veil)
+	veil.setup(_world)
+	var titles: Dictionary[String, bool] = {}
+	var title_frames: int = 0
+	var darkest: float = 0.0
+	var climbing: int = 0
+	var ended: bool = false
+	for i: int in LIMIT_TICKS_5_MIN * FRAMES_PER_TICK:
+		var events: Array[SimEvent] = _play_frame()
+		veil.refresh()
+		var crossing: ZoneCrossing = _world.crossing
+		assert_eq(veil.darkness(), crossing.darkness(), "the veil is as dark as the crossing")
+		assert_eq(veil.title_label.text, crossing.title(), "and shows its title")
+		if _has(events, SimEvent.Kind.DEPTH_CHANGED):
+			assert_eq(crossing.darkness(), 0.0, "open when the stage has changed")
+			assert_eq(crossing.title(), "", "the title is gone with it")
+			ended = true
+			break
+		if sim.expedition.state == Expedition.State.CLIMBING:
+			climbing += 1
+			darkest = maxf(darkest, crossing.darkness())
+		else:
+			assert_eq(crossing.darkness(), 0.0, "no dimming before it leaves")
+		if crossing.title() != "":
+			titles[crossing.title()] = true
+			title_frames += 1
+	assert_true(ended, "the party changed stage")
+	assert_eq(darkest, 1.0, "the screen goes dark")
+	assert_eq(titles.keys(), ["Mossy Hollow 2"], "the title names the arrival")
+	assert_gte(title_frames, 20, "long enough to read")
+	assert_gt(climbing, 0, "the climb was seen")
 
 	# In the real game: the HUD has the veil, shown and dark over the whole screen in a crossing.
 	var main: Main = make_main()
@@ -678,17 +675,12 @@ func _play_frame_without_stepping() -> Array[SimEvent]:
 
 
 func test_r8_the_wipe_still_reads() -> void:
-	for speed: int in [1, 4]:
-		_wipe_reads(speed)
-
-
-## Plays a wipe on stage 2 reviving on stage 1 at [param speed], checking it reads as hold, dim,
-## title and open on the heroes standing up.
-func _wipe_reads(speed: int) -> void:
+	# A wipe on stage 2 reviving on stage 1 reads as hold, dim, title and open on the heroes
+	# standing up.
 	var sim := Simulation.new(SEED)
 	_stand_on(sim, 2)
 	sim.expedition.last_stable_depth = 1
-	_show(sim, speed)
+	_show(sim)
 	for i: int in 30:
 		_play_frame()
 	for hero: Hero in sim.party.heroes:
@@ -712,7 +704,7 @@ func _wipe_reads(speed: int) -> void:
 				fallen_at = camera
 			assert_lte(
 				camera.distance_to(fallen_at),
-				TILE * speed,
+				TILE * GamePace.RATE,
 				"the camera holds on the fallen until then"
 			)
 			if dark <= 0.0:

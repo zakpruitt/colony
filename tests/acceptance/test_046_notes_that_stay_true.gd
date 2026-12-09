@@ -4,7 +4,7 @@ extends "res://tests/support/hud_fixture.gd"
 ##
 ## Each test builds a World on a seeded simulation with the CombatEffects and the Hud on it, every
 ## _process turned off, and steps it by hand: a tick per frame, unless the test means to bring many
-## ticks in one frame (a stall, or 4x). As in spec 041's tests, a fight is lost by putting every
+## ticks in one frame (a stall). As in spec 041's tests, a fight is lost by putting every
 ## hero's fighter at 0 health once it starts.
 
 const SEED: int = 41
@@ -91,7 +91,7 @@ func test_r1_one_frame_defeat() -> void:
 	)
 	before_guardian(_sim, GUARDIAN_DEPTH, 0.0, true, true)
 	assert_true(_doom_next_fight(), "a guardian fight starts, and is lost")
-	# The defeat, the wipe and the revival stepped with no frame between, as a stall or 4x
+	# The defeat, the wipe and the revival stepped with no frame between, as a stall
 	# brings them: the HUD hears of all three after the party is back on its safe depth.
 	var wiped: bool = false
 	for i: int in LIMIT_TICKS_5_MIN:

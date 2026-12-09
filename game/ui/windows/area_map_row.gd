@@ -136,11 +136,16 @@ static func text_width() -> int:
 	return widest
 
 
+## The whole real seconds a journey between areas lasts.
+static func journey_seconds() -> int:
+	return ceili(GamePace.real(AreaTravel.JOURNEY_SECONDS))
+
+
 ## The card's inner width at least: room for the longest name with the longest tag, and the
 ## longest line saying how a closed area opens.
 static func line_width() -> int:
 	var widest: int = 0
-	var tag: int = UiText.width(ON_THE_WAY % AreaTravel.JOURNEY_SECONDS, true)
+	var tag: int = UiText.width(ON_THE_WAY % journey_seconds(), true)
 	for id: StringName in Content.area_ids():
 		var def: AreaDef = Content.area(id)
 		widest = maxi(widest, UiText.width(PlaceText.area_name(id), true) + 8 + tag)

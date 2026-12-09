@@ -3,7 +3,7 @@ extends "res://tests/support/play_fixture.gd"
 ## test_038_rough_edges.gd, test_r3_heroes_at_the_guardian).
 ##
 ## As in spec 038's tests, a World plays frames by hand as the game would at 60 frames a second:
-## the simulation steps once every FRAMES_PER_TICK frames (times the game's speed), and the world
+## the simulation steps once every FRAMES_PER_TICK frames (the game's pace), and the world
 ## moves on by FRAME. A stall is the simulation stepping several ticks before one long frame.
 
 const SEED: int = 1
@@ -23,10 +23,9 @@ func before_each() -> void:
 # --- Helpers -------------------------------------------------------------------
 
 
-func _make_world(simulation: Simulation, speed: int) -> World:
+func _make_world(simulation: Simulation) -> World:
 	var world := World.new()
 	world.simulation = simulation
-	world.speed = speed
 	add_child_autofree(world)
 	world.set_process(false)
 	return world
@@ -66,11 +65,11 @@ func _on_the_fallen() -> Vector2:
 ## 054 R8 tells a revival on another stage as a crossing instead (test_054's R8), so the camera's
 ## travel, which this spec is about, is told on one stage. (It was a wipe on depth 2 reviving on
 ## depth 1.) Played with no world when [param world] is false.
-func _away_on_stage_one(simulation: Simulation, world: bool, speed: int = 1) -> void:
+func _away_on_stage_one(simulation: Simulation, world: bool) -> void:
 	_sim = simulation
 	_sim.set_auto_push(false)
 	if world:
-		_show(simulation, speed)
+		_show(simulation)
 	var home: float = _sim.expedition.revival_place().x
 	for i: int in LIMIT_TICKS_5_MIN * FRAMES_PER_TICK:
 		if world:
@@ -182,9 +181,16 @@ func test_r1_starts_from_where_it_is() -> void:
 
 
 func test_r2_a_stall_keeps_the_camera() -> void:
-	# Two worlds of the same game: one plays every frame, the other stalls now and then.
+	for what: String in ["holding", "travelling", "arrived"]:
+		_stalled_while(what)
+
+
+## A wipe told to two worlds of the same game, one playing every frame and the other stalled once,
+## so that the stall ends while the camera is [param what]: still holding on the fallen, half way
+## through its travel, or arrived before the revival.
+func _stalled_while(what: String) -> void:
 	var steady := Simulation.new(SEED)
-	var steady_world: World = _make_world(steady, 1)
+	var steady_world: World = _make_world(steady)
 	steady.set_auto_push(false)
 	_away_on_stage_one(Simulation.new(SEED), true)
 	for i: int in _frames_played:
@@ -203,78 +209,88 @@ func test_r2_a_stall_keeps_the_camera() -> void:
 			_world.sync(FRAME)
 		frames += 1
 	var down_at: int = _sim.tick
-	# Game ticks since the wipe to stall at, and ticks the stall lasts; what the camera is doing.
-	var stalls: Array[Vector2i] = [Vector2i(3, 8), Vector2i(15, 7), Vector2i(38, 8)]
-	var doing: Array[String] = ["holding", "travelling", "arrived"]
-	for n: int in stalls.size():
-		var stall: Vector2i = stalls[n]
-		while _sim.tick - down_at < stall.x:
-			for sim: Simulation in [steady, _sim]:
-				sim.step()
-			for i: int in FRAMES_PER_TICK:
-				steady_world.sync(FRAME)
-				_world.sync(FRAME)
-		var ticks: int = stall.y
-		assert_gt(ticks, World.STALL_TICKS, "a stall long enough to snap the sprites")
-		for i: int in ticks:
-			steady.step()
-			for j: int in FRAMES_PER_TICK:
-				steady_world.sync(FRAME)
-			_sim.step()
-		_world.sync(ticks * FRAMES_PER_TICK * FRAME)
-		var what: String = doing[n]
-		var gap: float = _world.camera.position.distance_to(steady_world.camera.position)
-		assert_lt(gap, 2.0, "a stall while %s leaves the camera where the story has it" % what)
-		if what == "travelling":
-			assert_true(_world.camera.is_travelling(), "the camera travels on")
-		if what == "arrived":
-			var destination: Vector2 = _rest(_world.fallen_party.destination())
-			assert_lt(_world.camera.position.distance_to(destination), 1.0, "at the revival")
-		# The story's clock counted the stall: a few frames on, the two still agree.
-		for i: int in 2:
-			for sim: Simulation in [steady, _sim]:
-				sim.step()
-			for j: int in FRAMES_PER_TICK:
-				steady_world.sync(FRAME)
-				_world.sync(FRAME)
-		gap = _world.camera.position.distance_to(steady_world.camera.position)
-		assert_lt(gap, 2.0, "and its clock went on through the stall (%s)" % what)
-	assert_eq(_sim.expedition.state, Expedition.State.REVIVING, "all before the revival")
-	assert_gt(
-		_world.camera.position.distance_to(_on_the_fallen()), 100.0, "the camera left the fallen"
-	)
+	# The story in ticks of game time, and the tick since the wipe at which the stall begins.
+	var ticks: int = World.STALL_TICKS + 1
+	var hold: int = ticks_in(FallenParty.HOLD_SECONDS)
+	var travel: int = ticks_in(steady_world.fallen_party._length)
+	var revive: int = ticks_in(Expedition.REVIVE_SECONDS)
+	var begins: int = 0
+	match what:
+		"holding":
+			assert_lt(ticks, hold, "(the stall ends while the camera holds)")
+		"travelling":
+			begins = hold + (travel + 1) / 2 - ticks
+			assert_gte(begins, 0, "(the stall fits before the middle of the travel)")
+		"arrived":
+			begins = hold + travel + 1
+			assert_lt(begins + ticks + 2, revive, "(the stall ends before the revival)")
+	while _sim.tick - down_at < begins:
+		for sim: Simulation in [steady, _sim]:
+			sim.step()
+		for i: int in FRAMES_PER_TICK:
+			steady_world.sync(FRAME)
+			_world.sync(FRAME)
+	assert_gt(ticks, World.STALL_TICKS, "a stall long enough to snap the sprites")
+	for i: int in ticks:
+		steady.step()
+		for j: int in FRAMES_PER_TICK:
+			steady_world.sync(FRAME)
+		_sim.step()
+	_world.sync(ticks * FRAMES_PER_TICK * FRAME)
+	var gap: float = _world.camera.position.distance_to(steady_world.camera.position)
+	# A travel first seen on a snapped frame sets off from the hold's target, not from the few
+	# pixels short of it where the easing camera was: the two paths lie that far apart.
+	var near: float = 4.0 if what == "travelling" else 2.0
+	assert_lt(gap, near, "a stall while %s leaves the camera where the story has it" % what)
+	if what == "travelling":
+		assert_true(_world.camera.is_travelling(), "the camera travels on")
+	if what == "arrived":
+		var destination: Vector2 = _rest(_world.fallen_party.destination())
+		assert_lt(_world.camera.position.distance_to(destination), 1.0, "at the revival")
+	# The story's clock counted the stall: a few frames on, the two still agree.
+	for i: int in 2:
+		for sim: Simulation in [steady, _sim]:
+			sim.step()
+		for j: int in FRAMES_PER_TICK:
+			steady_world.sync(FRAME)
+			_world.sync(FRAME)
+	gap = _world.camera.position.distance_to(steady_world.camera.position)
+	assert_lt(gap, 2.0, "and its clock went on through the stall (%s)" % what)
+	assert_eq(_sim.expedition.state, Expedition.State.REVIVING, "%s: before the revival" % what)
+	if what != "holding":
+		var left: float = _world.camera.position.distance_to(_on_the_fallen())
+		assert_gt(left, 100.0, "%s: the camera left the fallen" % what)
 
 
 # --- R3 ------------------------------------------------------------------------
 
 
 func test_r3_camera_arrives_first() -> void:
-	for speed: int in [1, 2, 4]:
-		for late: bool in [false, true]:
-			var label: String = "%dx, %s" % [speed, "seen 2 s late" if late else "seen at once"]
-			_events = []
-			_frames_played = 0
-			_away_on_stage_one(Simulation.new(SEED), true, speed)
-			_wipe(_sim)
-			if late:
-				var ticks: int = _step_until_down(_sim)
-				for i: int in 2 * TICKS:
-					_sim.step()
-				_world.sync(float(ticks + 2 * TICKS) / TICKS / speed)
-			else:
-				assert_true(_play_until(SimEvent.Kind.PARTY_WIPED), label + ": wiped")
-			assert_true(_world.fallen_party.is_telling(), label + ": the wipe is told")
-			var destination: Vector2 = _rest(_world.fallen_party.destination())
-			var arrived: int = -1
-			var revived: int = -1
-			for i: int in LIMIT_TICKS_5_MIN * FRAMES_PER_TICK:
-				if _has(_play_frame(), SimEvent.Kind.PARTY_REVIVED):
-					revived = i
-					break
-				if arrived < 0 and _world.camera.position.distance_to(destination) <= 1.0:
-					arrived = i
-			assert_gt(revived, 0, label + ": revived")
-			assert_between(arrived, 0, revived - 1, label + ": the camera is there first")
+	for late: bool in [false, true]:
+		var label: String = "seen 2 s late" if late else "seen at once"
+		_events = []
+		_frames_played = 0
+		_away_on_stage_one(Simulation.new(SEED), true)
+		_wipe(_sim)
+		if late:
+			var ticks: int = _step_until_down(_sim)
+			for i: int in 2 * TICKS:
+				_sim.step()
+			_world.sync(GamePace.real_of_ticks(ticks + 2 * TICKS))
+		else:
+			assert_true(_play_until(SimEvent.Kind.PARTY_WIPED), label + ": wiped")
+		assert_true(_world.fallen_party.is_telling(), label + ": the wipe is told")
+		var destination: Vector2 = _rest(_world.fallen_party.destination())
+		var arrived: int = -1
+		var revived: int = -1
+		for i: int in LIMIT_TICKS_5_MIN * FRAMES_PER_TICK:
+			if _has(_play_frame(), SimEvent.Kind.PARTY_REVIVED):
+				revived = i
+				break
+			if arrived < 0 and _world.camera.position.distance_to(destination) <= 1.0:
+				arrived = i
+		assert_gt(revived, 0, label + ": revived")
+		assert_between(arrived, 0, revived - 1, label + ": the camera is there first")
 
 
 # --- R4 ------------------------------------------------------------------------
@@ -287,7 +303,7 @@ func test_r4_second_wipe_starts_clean() -> void:
 	_wipe(_sim)
 	assert_true(_play_until(SimEvent.Kind.PARTY_WIPED), "the party is wiped")
 	assert_true(_play_until(SimEvent.Kind.PARTY_REVIVED), "and revived")
-	for i: int in roundi(FallenParty.STAND_SECONDS / 2.0 / FRAME):
+	for i: int in roundi(GamePace.real(FallenParty.STAND_SECONDS / 2.0) / FRAME):
 		_play_frame()
 	var over: float = absf(_world.character(KNIGHT).rotation)
 	assert_true(_world.fallen_party.is_standing(KNIGHT), "the heroes are standing up")

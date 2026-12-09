@@ -17,7 +17,7 @@ extends Node
 ## A child of [World], which asks it each frame where a hero stands ([method goal_for]), lets it
 ## animate the heroes it holds ([method animate]), and lets it steer the camera
 ## ([method aims_camera]). The story's times are game time (real time times
-## [member World.speed]), so it keeps its shape at 2x and 4x, only sooner; a pose plays in real
+## [constant GamePace.RATE]), so it keeps its shape against the simulation; a pose plays in real
 ## time, as every pose does.
 ##
 ## Lying is the sprite itself turned a quarter turn about its feet, head away from the way it
@@ -298,9 +298,8 @@ func animate(id: int, sprite: CharacterSprite, delta: float) -> bool:
 func aims_camera(camera: WorldCamera, delta: float, snap: bool) -> bool:
 	if _wipe_age < 0.0:
 		return false
-	var speed: int = maxi(_world.speed, 1)
 	if _planned:  # a story heard this frame is already as old as it is
-		_wipe_age += delta * speed
+		_wipe_age += delta * GamePace.RATE
 	else:
 		_plan(camera)
 	var behind: float = float(_world.simulation.tick - _wipe_tick) / Simulation.TICKS_PER_SECOND
@@ -316,8 +315,11 @@ func aims_camera(camera: WorldCamera, delta: float, snap: bool) -> bool:
 	if not _cut and into < _length and not rising:
 		if not away and not snap:
 			_from = camera.position  # set off from where the hold has the camera
-		camera.travel(_destination, _length / speed, maxf(into / speed - delta, 0.0), _from)
-		camera._process(delta)
+		# A frame longer than the travel is old (a stall over its start) moves it only that far.
+		var gone: float = GamePace.real(into)
+		var step: float = minf(delta, gone)
+		camera.travel(_destination, GamePace.real(_length), gone - step, _from)
+		camera._process(step)
 	elif (_cut and not away) or snap:
 		camera.snap_to(_destination)
 	else:
@@ -351,7 +353,7 @@ func _plan(camera: WorldCamera) -> void:
 
 ## One frame of hero [param id] rising after the revival; true while it is still rising.
 func _rise(id: int, sprite: CharacterSprite, delta: float) -> bool:
-	_standing[id] += delta * maxi(_world.speed, 1)
+	_standing[id] += delta * GamePace.RATE
 	if _standing[id] >= STAND_SECONDS:
 		_standing.erase(id)
 		_stand_spots.erase(id)

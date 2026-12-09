@@ -12,7 +12,8 @@ extends RefCounted
 const FREE_STEPS: int = 2
 ## How long before the party leaves for a stage, in seconds of game time, that stage is begun.
 ## Its picture, decoration and dark's places take about 95 frames at level 60 (the sprites are
-## made beside them), which is 6.3 seconds of game time at four times speed: about twice that.
+## made beside them), which is 2.4 seconds of game time at the pace: five times that, since a
+## frame with events builds nothing.
 const AHEAD_SECONDS: float = 12.0
 ## Ticks between two askings of which stage to make: the answer moves in seconds.
 const ASK_TICKS: int = 5

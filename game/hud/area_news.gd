@@ -3,7 +3,7 @@ extends RefCounted
 ## What the area map and its goal know of the areas, kept in the order the events happened: the
 ## area the events are in, the guardians beaten, the areas visited, the open
 ## areas still to visit, and how many areas have opened since the map was last opened. A frame
-## that steps many ticks at once (4x, a hitch, a return from time away) hears its events one by
+## that steps many ticks at once (a hitch, a return from time away) hears its events one by
 ## one, so a guardian slain before a journey belongs to the area left, not the one reached.
 ##
 ## It starts from the simulation (a loaded game) and then changes only through the world's events.

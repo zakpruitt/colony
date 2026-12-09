@@ -27,10 +27,11 @@ var _sealed_by_gate: Dictionary[int, int] = {}
 var _gathered_before: Dictionary[StringName, bool] = {}
 
 
-## A replay of [param seconds] of game time on [param sim], from its current state.
+## A replay of [param seconds] of real time away on [param sim], from its current state: that
+## long at the pace, in ticks.
 func _init(sim: Simulation, seconds: float) -> void:
 	simulation = sim
-	total_ticks = roundi(seconds * Simulation.TICKS_PER_SECOND)
+	total_ticks = GamePace.ticks_in(seconds)
 	report = AwayReport.new()
 	report.seconds = seconds
 	report.depth_before = sim.expedition.depth

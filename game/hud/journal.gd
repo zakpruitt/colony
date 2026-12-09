@@ -192,9 +192,9 @@ func announce(sentence: String) -> void:
 	_tell_ticker()
 
 
-## Game time as m:ss, or h:mm:ss from an hour on.
+## The real time [param tick] ticks of play last, as m:ss, or h:mm:ss from an hour on.
 static func clock(tick: int) -> String:
-	var seconds: int = floori(float(tick) / Simulation.TICKS_PER_SECOND)
+	var seconds: int = floori(GamePace.real_of_ticks(tick))
 	if seconds >= 3600:
 		return "%d:%02d:%02d" % [seconds / 3600, (seconds / 60) % 60, seconds % 60]
 	return "%d:%02d" % [seconds / 60, seconds % 60]

@@ -13,7 +13,7 @@ const MENDING_KINDS: Array[StringName] = [&"heal_sparkle", &"light_column"]
 ## its mending's particles, each once, as HTML.
 func _mending_colours(sim: Simulation) -> Dictionary[String, bool]:
 	var seen: Dictionary[String, bool] = {}
-	_show(sim, 1, true)
+	_show(sim, true)
 	var done: int = -1
 	for i: int in LIMIT_TICKS_5_MIN * FRAMES_PER_TICK:
 		if _has(_play_frame(), SimEvent.Kind.QUEST_DONE) and done < 0:
@@ -77,7 +77,7 @@ func test_r4_the_mended_wanderers_light_is_the_menders() -> void:
 
 	# A wanderer told done by no hero the world knows: its light in bone and white.
 	sim = _party_short_of(WANDERER)
-	_show(sim, 1, true)
+	_show(sim, true)
 	var index: int = Content.quest_ids().find(WANDERER)
 	_world.sim_event.emit(SimEvent.new(SimEvent.Kind.QUEST_DONE, sim.tick, -1, index))
 	var seen: Dictionary[String, bool] = {}

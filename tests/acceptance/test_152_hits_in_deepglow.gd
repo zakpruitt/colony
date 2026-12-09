@@ -29,6 +29,8 @@ const BURN_SHARE: float = 0.4
 const DEV_PARTICLES: int = 1429
 ## R6: the frames of that fight, a tick each sixth.
 const FIGHT_FRAMES: int = 3600
+## Frames of game time to a tick: the fight is counted as it was recorded, a sixtieth of a second
+## of game time a frame, whatever the pace.
 const FRAMES_PER_TICK: int = 6
 
 
@@ -231,8 +233,8 @@ func _fight_particles() -> Vector2i:
 				deaths[0] += 1
 	)
 	for frame: int in FIGHT_FRAMES:
-		_frame(1 if frame % FRAMES_PER_TICK == 0 else 0, FRAME)
-		_fx.advance(FRAME)
+		_frame(1 if frame % FRAMES_PER_TICK == 0 else 0, GAME_STEP)
+		_fx.advance(GAME_STEP)
 		for budget: StringName in [&"combat", &"ability"]:
 			for node: Node2D in _world.fx.nodes(budget):
 				seen[node.get_instance_id()] = true

@@ -17,8 +17,8 @@ extends Node
 ## colours) stands on the wanderer as the prayer's blow falls; small heal sparkles rise over it
 ## while it is tended.
 ##
-## The beats follow [method QuestWork.progress], not the clock, so at any speed they come in
-## order; at [constant QUIET_SPEED] or above only the plea, done and thanks are said. A line is
+## The beats follow [method QuestWork.progress], not the clock, so they come in order however
+## the ticks fall. A line is
 ## picked at random among those that fit, a line for the speaker's class before one for anyone,
 ## by a [RandomNumberGenerator] seeded from the chamber and the tick: the same moment always says
 ## the same line, and the simulation's stream is never touched.
@@ -38,8 +38,6 @@ const WORK_AT: Array[float] = [1.0 / 3.0, 2.0 / 3.0]
 const WATCH_AT: float = 0.5
 ## Seconds between the lead's done line and the wanderer's thanks.
 const THANKS_AFTER: float = 0.4
-## The game speed from which only the plea, done and thanks are said.
-const QUIET_SPEED: int = 4
 ## Mending's colours, as steps of [member _mending]: the mender's class colour, its hot, white.
 const MENDING_COLOUR: int = 0
 const MENDING_HOT: int = 1
@@ -233,20 +231,18 @@ func _tell_work(delta: float) -> void:
 		return
 	var lead: int = workers[0]
 	var progress: float = _simulation.expedition.work.progress()
-	var quiet: bool = _world.speed >= QUIET_SPEED
 	if not _arrived and _posing.has(lead):
 		_arrived = true
-		if not quiet:
-			_say_for(_now(), lead, &"arrive", &"worker", _class_of(lead))
+		_say_for(_now(), lead, &"arrive", &"worker", _class_of(lead))
 	while _work_told < WORK_AT.size() and progress >= WORK_AT[_work_told]:
 		var speaker: int = workers[_work_told % workers.size()]
 		_work_told += 1
-		if _arrived and not quiet:
+		if _arrived:
 			_say_for(_now(), speaker, &"work", &"worker", _class_of(speaker))
 	if not _watch_told and progress >= WATCH_AT:
 		_watch_told = true
 		var watcher: int = _watcher()
-		if watcher >= 0 and _arrived and not quiet:
+		if watcher >= 0 and _arrived:
 			_say_for(_now(), watcher, &"watch", &"watcher", _class_of(watcher))
 	if _def.id == QuestProps.WANDERER:
 		_tend(workers, progress, delta)
@@ -264,16 +260,15 @@ func _tend(workers: Array[int], progress: float, delta: float) -> void:
 	if _prayed or progress < PRAY_FROM:
 		return
 	_prayed = true
-	var pace: float = maxf(_world.speed, 1)
 	for id: int in workers:
 		var hero: Hero = _simulation.party.hero(id)
 		var sprite: CharacterSprite = _world.character(id)
 		if hero == null or sprite == null or hero.class_id != CLERIC or not _posing.has(id):
 			continue
-		sprite.play_move(PRAYER, PRAYER_LEAD / pace, INF, pace)
+		sprite.play_move(PRAYER, GamePace.real(PRAYER_LEAD), INF, GamePace.RATE)
 		if not _lit:
 			_lit = true
-			_light_in = PRAYER_LEAD / pace
+			_light_in = GamePace.real(PRAYER_LEAD)
 
 
 ## The lead says it is done; the wanderer thanks it a moment later, and is lit if no prayer lit it.

@@ -2,8 +2,10 @@ extends "res://tests/support/hud_fixture.gd"
 ## Acceptance tests for specs/022-auto-buy/spec.md, one per requirement. Nothing here reads or
 ## writes a save file: saves are dictionaries passed through JSON in memory.
 
-const HOUR_TICKS: int = 36_000
 const SEED: int = 17
+
+## The ticks an hour away is replayed as.
+var _hour_ticks: int = GamePace.ticks_in(3600.0)
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -148,7 +150,7 @@ func test_r3_works_while_away() -> void:
 	var reference: Simulation = Simulation.from_save(saved)
 	assert_true(reference.camp.auto_buy, "the save carries the switch")
 	var purchases: int = 0
-	for i: int in HOUR_TICKS:
+	for i: int in _hour_ticks:
 		reference.step()
 		purchases += _events_of(reference.drain_events(), SimEvent.Kind.UPGRADE_BOUGHT).size()
 

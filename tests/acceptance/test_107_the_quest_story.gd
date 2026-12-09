@@ -60,9 +60,9 @@ func _party_before(quest: StringName) -> Simulation:
 	return null
 
 
-## The world over [param sim] at [param speed], with its effects and bubbles to speak in.
-func _show_talking(sim: Simulation, speed: int = 1) -> void:
-	_show(sim, speed, true)
+## The world over [param sim], with its effects and bubbles to speak in.
+func _show_talking(sim: Simulation) -> void:
+	_show(sim, true)
 	_bubbles = SpeechBubbles.new()
 	add_child_autofree(_bubbles)
 	_world.bubbles = _bubbles
@@ -98,27 +98,33 @@ static func _line_of(def: QuestDef, text: String) -> QuestLine:
 	return null
 
 
-## Plays a wanderer quest from before the room to a second after its thanks at [param speed],
-## and returns each new line said, in order, as [speaker, text]: the speaker a hero id, or -1
-## for the wanderer.
-func _story_lines(speed: int) -> Array[Array]:
+## Plays a wanderer quest from before the room to a second after its thanks, and returns each
+## new line said, in order, as [speaker, text]: the speaker a hero id, or -1 for the wanderer.
+func _story_lines() -> Array[Array]:
 	var said: Array[Array] = []
 	var sim: Simulation = _party_before(WANDERER)
 	if sim == null:
 		return said
-	_show_talking(sim, speed)
-	var shown: Dictionary[int, String] = {}
+	_show_talking(sim)
+	# The last line counted, by the order the bubbles give each line said: a speaker who says
+	# the same words again while they still show has said a line all the same.
+	var counted: int = 0
 	var done_for: int = -1
 	for i: int in 3000:
 		_play_frame()
 		var speakers: Dictionary[int, Variant] = {-1: _story().subject()}
 		for hero: Hero in sim.party.heroes:
 			speakers[hero.id] = hero.id
+		var fresh: Dictionary[int, Array] = {}
 		for key: int in speakers:
-			var text: String = _bubbles.line_of(speakers[key])
-			if text != "" and text != shown.get(key, ""):
-				said.append([key, text])
-			shown[key] = text
+			var bubble: SpeechBubble = _bubbles.bubble_of(speakers[key])
+			if bubble != null and bubble.order > counted:
+				fresh[bubble.order] = [key, bubble.text]
+		var orders: Array[int] = fresh.keys()
+		orders.sort()
+		for order: int in orders:
+			said.append(fresh[order])
+			counted = order
 		if done_for < 0 and _world.quest_props.at(_at.x, _at.y).is_done():
 			done_for = 0
 		if done_for >= 0:
@@ -255,7 +261,7 @@ func test_r3_each_job_ends_visibly() -> void:
 	var sim: Simulation = _party_before(DOOR)
 	if sim == null:
 		return
-	_show(sim, 1, true)
+	_show(sim, true)
 	assert_true(_play_until(SimEvent.Kind.QUEST_STARTED, 60), "the door")
 	var dust: Dictionary[Node2D, bool] = {}
 	var foot: Vector2 = _world.quest_props.at(_at.x, _at.y).spot()
@@ -270,7 +276,7 @@ func test_r3_each_job_ends_visibly() -> void:
 
 	# A DONE seen only after a stall adds nothing.
 	sim = _party_before(CHEST)
-	_show(sim, 1, true)
+	_show(sim, true)
 	assert_true(_play_until(SimEvent.Kind.QUEST_STARTED, 60), "the chest again")
 	while _is_working():
 		sim.step()
@@ -285,7 +291,7 @@ func _quest_done(quest: StringName) -> bool:
 	var sim: Simulation = _party_before(quest)
 	if sim == null:
 		return false
-	_show(sim, 1, true)
+	_show(sim, true)
 	return _play_until(SimEvent.Kind.QUEST_DONE)
 
 
@@ -368,7 +374,7 @@ func _reported(def: QuestDef, word: String, what: String) -> void:
 
 
 func test_r5_the_lines_come_at_the_beats() -> void:
-	var said: Array[Array] = _story_lines(1)
+	var said: Array[Array] = _story_lines()
 	var def: QuestDef = Content.quest(WANDERER)
 	var beats: Array[StringName] = []
 	for entry: Array in said:
@@ -390,13 +396,7 @@ func test_r5_the_lines_come_at_the_beats() -> void:
 			&"watcher":
 				assert_has([KNIGHT, ROGUE, MAGE], speaker, "a sitting hero says '%s'" % line.text)
 	assert_eq(beats, STORY, "the story in its order")
-	assert_eq(_story_lines(1), said, "the same moment says the same lines")
-
-	var fast: Array[StringName] = []
-	for entry: Array in _story_lines(4):
-		var text: String = entry[1]
-		fast.append(_beat_of(def, text))
-	assert_eq(fast, [&"plea", &"done", &"thanks"] as Array[StringName], "at speed 4")
+	assert_eq(_story_lines(), said, "the same moment says the same lines")
 
 
 # --- R6 ------------------------------------------------------------------------
@@ -479,7 +479,7 @@ func test_r7_late_events_stay_quiet() -> void:
 	var posed: bool = false
 	var late: Array[StringName] = []
 	var prayed: bool = false
-	for i: int in 90:
+	for i: int in 15 * FRAMES_PER_TICK:
 		_play_frame()
 		posed = posed or _world.character(CLERIC).moves.playing() == &"tend"
 		prayed = prayed or _world.character(CLERIC).moves.playing() == &"prayer"

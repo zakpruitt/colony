@@ -7,7 +7,7 @@ extends RefCounted
 ## The mock-up's clock: 2.0 as the blow lands, from [code]2.0 - lead()[/code] through the wind-up,
 ## on in the game's seconds after it until the tail has passed; 0 with no attack.
 var u: float = 0.0
-## The monster's own seconds at the game's speed, started at a point of its own.
+## The monster's own seconds at the game's pace, started at a point of its own.
 var t: float = 0.0
 ## Seconds since its last blow landed, in the game's seconds; INF before its first. Runs on
 ## through a stun.
