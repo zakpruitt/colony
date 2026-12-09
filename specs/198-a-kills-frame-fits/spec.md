@@ -2,7 +2,7 @@
 
 - **Status:** provisional
 - **Milestone:** M11
-- **Depends on:** 192, 193, 194, 195
+- **Depends on:** 192, 193, 194, 195, 200, 202
 - **Pull request:** —
 
 ## Intent
@@ -18,6 +18,9 @@ This spec finds where those frames spend their time and takes it out, without pu
 off to a later frame. Nothing the game shows changes.
 
 ## What was measured
+
+These tables are from before spec 200, at the old speeds 1 and 4; the pace is between them
+(15 ticks a second, where speed 1 was 10 and speed 4 was 40). R1 measures again at the pace.
 
 `python tools/dev.py perf --save=<the level-60 save> --seconds=120`, on `dev` after spec 194
 (tables in the lead's `.shots/194/`, `after_s1f.json` and `after_s4f.json`), frames after the
@@ -41,8 +44,7 @@ In each, the three largest parts are about half; the other half is spread over p
 
 ## Requirements
 
-- **R1. The cost is found first.** For the three frames of the table and the worst kill frame
-  at speed 4, the pull request accounts for at least 85% of the frame's script time by name
+- **R1. The cost is found first.** At the pace, for the five worst frames of a 120 s run, the pull request accounts for at least 85% of the frame's script time by name
   (each listener by kind with its count of calls, the cost of the calls that return at once,
   the steps of `World.sync` and `Hud.advance`, each `_draw` and `_process`), measured with a
   clock in a throwaway copy under `.shots/`, and says of each cost whether it is once an event,
@@ -62,13 +64,13 @@ In each, the three largest parts are about half; the other half is spread over p
   word that a frame starts today starts in the same frame, at the same place, with the same
   values; no budget is lowered. Every existing test passes unedited, save a line that connects
   to `sim_event` in a way R2 moves.
-- **R5. The frames fit.** In side-by-side pairs of `perf --save=<the level-60 save>
-  --seconds=120`, frames after the first 5 seconds that hold no stage change:
-  at speed 1 none is over 12 ms of script and no listener takes over 3 ms for one kind in a
-  frame; at speed 4 none is over 16 ms and no listener over 4 ms. `script_ms` is no higher at
-  either speed. If a bar cannot be met without breaking R4, the lane stops short of it and the
-  pull request says by how much and where the rest is, with R1's account of that frame after
-  the change.
+- **R5. The frames fit, at the one pace.** The game has one pace (spec 200), so there is one
+  bar. In side-by-side pairs of `perf --save=<the level-60 save> --seconds=120`, frames after
+  the first 5 seconds: none is over 12 ms of script, and no listener takes over 3 ms for one
+  kind in a frame. `script_ms` is no higher. The base is the table spec 200's pull request
+  gives at the pace; if a bar cannot be met without breaking R4, the lane stops short of it
+  and the pull request says by how much and where the rest is, with R1's account of that
+  frame after the change.
 - **R6. Written down.** `CLAUDE.md`'s paragraph on hot code and its paragraph on a view that
   reacts to events say how a listener connects and what was found; `docs/architecture.md` and
   `docs/standards.md` (a row "A view that hears events") follow.
@@ -98,8 +100,7 @@ after.
 
 ## Paths
 
-- `game/world/world.gd` (the connecting; it is at 974 lines of gdlint's 1000, so the home for it
-  is a small script beside `World` that `World` holds, not more lines in it)
+- `game/world/world.gd` (the connecting: a small script beside `World` that `World` holds)
 - every script under `game/` that connects to `sim_event`, for its connecting and for what R1
   finds in it; `game/effects/`, `game/hud/`, `game/ui/frame/`, `game/ui/windows/tally_window.gd`,
   `game/ui/windows/journal_window.gd`, `game/audio/`
