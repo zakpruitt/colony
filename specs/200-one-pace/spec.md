@@ -59,7 +59,14 @@ wall.
   seconds: 47 on screen is 47 seconds on a watch. One home turns game ticks and game seconds
   into what is shown (the lane places it with the pace), every such place uses it, and the
   pull request lists each place found. Data stays in game seconds; the wiki's numbers are
-  what the game shows.
+  what the game shows: an action's "every N s", the stable times, a journey's length and
+  any other time a player can also read in the game are in real seconds on the wiki; a rule
+  table of the simulation's own rates (damage a second, rest a second, tiles a second) may
+  stay in game seconds under a line that says so.
+- **R5a. A sudden hitch breaks nothing.** With several ticks arriving in one frame (a 0.2 s
+  hitch at the pace): no event counts as old for that alone, no sprite moves further in a
+  frame than a run allows, the leader trails as in a smooth frame, numbers and particles stay
+  under their caps and sounds under the voice limit (what spec 032's R4 proved at a speed).
 - **R6. Nothing else changes.** A simulation stepped the same number of ticks from the same
   seed gives the same hash as before: nothing under `sim/` changes but, if needed, a comment.
   The save's shape is unchanged and an old save loads.
@@ -106,7 +113,10 @@ at the pace beside one of `dev` at 1x.
 - `game/` and `tools/` wherever a speed is named or a time is shown; `tests/`; `docs/`,
   `CLAUDE.md`, `.claude/skills/`; the wiki's pages (clips are retaken with
   `python tools/wiki_media.py` if `ffmpeg` is there, and the pull request says if not)
-- nothing under `sim/` but a comment; nothing under `data/`
+- nothing under `sim/` but a comment; under `data/` only the words of a description that names a
+  length in seconds (`ballad.tres` "each second", `longshot.tres` "for a second",
+  `thornsnare.tres` "for five seconds"): each says what a player would time by a watch, or
+  names no number ("for a moment"), with no value changed
 
 ## Open questions
 
