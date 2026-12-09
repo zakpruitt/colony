@@ -981,6 +981,65 @@ heroes fade into the doorway as they reach it and stand at the far doorway when 
 is read from the state, a crowded frame at any speed shows the right stage. The HUD's `CrossingVeil`, drawn
 under the rest of the HUD, paints the dark and the title.
 
+## A stage's view is built ahead
+
+Spec 195. Building a stage at once took about 100 ms of one frame at level 60 (its tiles 30 to 35, its
+decoration 40 to 50, its monsters' sprites 6 to 12), so none of it is done in the frame the stage is
+shown. Four things are made a part a frame while the party is still on the stage before, each
+hidden until the swap:
+
+- **The picture.** A `StageBuild` (`game/world/stage_build.gd`) makes one stage's node in parts
+  (the level, its shapes, its open grid, the node, then a row of tiles at a time, the doorways, the
+  ladders); `work(budget)` does up to a budget of them (`LabyrinthView.BUILD_STEPS` a `set_focus`),
+  `finish()` the rest at once, to the same node, tile for tile. `World` tells the zoned view which
+  stage to make (`LabyrinthView.ahead`, from `StageCast.stage_wanted`, asked every 5 ticks: the stage of
+  `ClimbProgress.stage_ahead`, which is where the party climbs to, where it is being revived, or the
+  next toward its target, and none where it means to stay), and only once the party is within
+  `StageCast.AHEAD_SECONDS` (12 s of game time, by `ClimbProgress.seconds_to_leave`) of leaving for
+  it: the whole takes about 95 frames, 6.3 s of game time at speed 4, and a stage begun on arrival
+  was often made for a party that then fell, was sent elsewhere or was held. The node is
+  in the tree from the part that makes it, named `Ahead<stage>`, with `visibility_layer` 0: no
+  viewport draws it, but its tiles are laid out, which a node hidden by `visible` would do again,
+  all at once, in the frame it is shown (7 to 10 ms). A tile layer lays a whole block of 16 rows
+  out again in each frame one of its tiles is set, so the rows worked out are kept and set a block
+  at a time (`StageBuild.BLOCK`). A call of `set_focus` with nothing to build or free makes no
+  list. No answer of the view speaks of the stage ahead and no signal is
+  sent; `made_ahead()` says when it is whole. At the swap `set_focus` frees the stage left
+  (`level_freed`), shows the one made (`level_built`) and builds nothing; a stage asked for that
+  is not whole is finished at once, so nothing is ever seen half-built. One made and not gone to
+  (a wipe, a new target, another area) is dropped with neither signal. A stage's node that is left
+  is hidden and freed a layer a call, with no build work in a call that frees. Un-zoned (tests,
+  the flat world), neighbours within `BUILD_RADIUS` are made the same way and shown, with
+  `level_built`, when whole; any question about one (`shapes`, `doorways`, `is_open`, `ceiling_over`,
+  `visuals_at`, `open_rects_near`, `built_depths`) finishes it first.
+- **The decoration.** `Ambience` keeps one `AmbienceLevel` out of the tree for the stage the view
+  has made ahead and places a part of it each `advance` (`AmbienceLevel.begin`, `work`, `finish`:
+  eight rows of the lamplight map, the plan, a room's lamps and props, three tries of a room's
+  dressing through `AmbienceDresser.begin` and `carry_on`, a cache, the lists, the motion). Out of
+  the tree it is not drawn, lit or heard. On `level_built` for that stage the ambience finishes
+  and adopts it; for any other stage it builds one at once, as before. The same seed places the
+  same decoration either way.
+- **The dark's places.** `AmbienceSeen.survey_ahead` lists the next stage's rooms and ways a few a
+  frame (`Survey`), and `follow` takes that list when the stage is shown.
+- **The monsters.** `StageCast` (`game/world/stage_cast.gd`, held by `World`) makes one sprite a
+  `sync` for the monsters waiting on the stage ahead, kept in no tree, and `World` takes each by
+  its monster's id as it adds the monster; the sprites of the stage left come out of the tree at
+  the swap and are freed two a `sync`. A sprite's phase is its place in the count of sprites made,
+  so one made ahead is not counted (`CharacterSprite.for_monster_ahead`) until it is taken
+  (`count_in`, which gives it and its `MonsterLife` the phase of that moment): every monster sways
+  as one built at once does, and a sprite made and never taken moves no other's phase.
+
+A frame with events to show makes nothing ahead. `World.sync` drains the simulation's events before
+the state step and sets `LabyrinthView.resting` when there are any: the view then works on and
+frees no stage, `Ambience` places and lists nothing, and `StageCast.prepare` is not called. A
+fight's frames are the full ones, and the work waits for the quiet frames between them (at speed 4
+a stage is whole up to about 20 frames later for it).
+
+The parts are counted, not timed (`StageBuild.worked`, `AmbienceLevel.worked`), so a test can say
+how much a frame did. A climb at speed 4 lasts 60 frames and the swap comes at 30. A stage first
+wanted less than about 5 s of game time from the way on at speed 4 (a target pushed on while the
+party stands near it, a wipe) is not whole at the swap, and what is left is finished in that frame.
+
 ## A winding stage on screen
 
 Spec 090. The zoned view cuts a winding stage out whole. Everything that asked for

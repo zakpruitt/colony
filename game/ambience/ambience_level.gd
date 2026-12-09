@@ -19,6 +19,8 @@ extends Node2D
 ## [AmbienceRooms] sets) is drawn cold: no flame, no embers. All are shown in the band's area's
 ## colours ([AmbienceSwap]).
 
+enum Part { MAP, PLAN, ROOM, DRESS, CACHE, LISTS, MOTION }
+
 const DIR: String = "res://assets/sprites/ambience/"
 const TILE: int = LabyrinthView.TILE
 ## Nodes a level adds to the tree: itself, its Buried, its Motes, its Glow and its Sparks.
@@ -114,6 +116,13 @@ const MOTH_SPEED: float = 2.8
 const GLINT_EVERY: Vector2 = Vector2(0.6, 2.0)
 const GLEAM_EVERY: Vector2 = Vector2(0.3, 0.9)
 const GLINT_LIFE: float = 0.45
+## Rows of the open map's lamplight worked out in one part of a level being placed.
+const MAP_ROWS: int = 8
+## Tries at standing a decoration made in one part of a level being placed.
+const DRESS_TRIES: int = 3
+
+## Parts placed by every level through [method work], for tests.
+static var worked: int = 0
 
 ## The depth this level decorates.
 var depth: int
@@ -145,6 +154,8 @@ var painted_lit: int = 0
 ## How many times the level asked to be painted again: only when what it paints changed.
 var repaints: int = 0
 
+## What is still to place, between [method begin] and the last part; null once built.
+var _placing: Placing
 var _seed: int
 ## The band's open tiles, its first world row and how many rows it has.
 var _map: AmbienceOpenMap
@@ -207,48 +218,131 @@ var _motes_shown: bool = false
 var _sparks_shown: bool = false
 
 
-## Places the decoration of [param level_depth] as the [param view] draws it.
+## Places the decoration of [param level_depth] as the [param view] draws it, at once.
 func build(view: LabyrinthView, level_depth: int) -> void:
+	begin(view, level_depth)
+	finish()
+
+
+## Starts the decoration of [param level_depth] as the [param view] draws it: nothing is placed
+## until [method work] or [method finish]. Placed a part at a time, at once, or in any mix of the
+## two, it is the same decoration: the parts are done in one order, on one random stream.
+func begin(view: LabyrinthView, level_depth: int) -> void:
 	depth = level_depth
 	name = "Depth%d" % depth
-	var level: LabyrinthLevel = view.labyrinth.level(depth)
+	_placing = Placing.new()
+	_placing.view = view
+	_placing.level = view.labyrinth.level(depth)
+
+
+## True once every part is placed.
+func is_built() -> bool:
+	return _placing == null
+
+
+## Places up to [param parts] more parts; returns how many it placed.
+func work(parts: int) -> int:
+	var done: int = 0
+	while _placing != null and done < parts:
+		_place_next()
+		done += 1
+	worked += done
+	return done
+
+
+## Places everything not yet placed, at once.
+func finish() -> void:
+	while _placing != null:
+		_place_next()
+
+
+func _place_next() -> void:
+	var placing: Placing = _placing
+	var level: LabyrinthLevel = placing.level
+	match placing.part:
+		Part.MAP:
+			if _map == null:
+				_start(placing.view, level)
+			elif _map.work(MAP_ROWS):
+				placing.part = Part.PLAN
+		Part.PLAN:
+			placing.clearings = AmbienceClearings.new(placing.view, depth)
+			placing.dresser = AmbienceDresser.new(table)
+			placing.part = Part.ROOM
+		Part.ROOM:
+			if placing.room >= level.chambers.size():
+				placing.room = 0
+				placing.part = Part.CACHE
+			else:
+				_place_lamps(placing, level.chambers[placing.room])
+				placing.part = Part.DRESS
+		Part.DRESS:
+			var chamber: LabyrinthChamber = level.chambers[placing.room]
+			if placing.dresser.carry_on(DRESS_TRIES):
+				_place_drips(chamber)
+				_place_span(chamber)
+				placing.room += 1
+				placing.part = Part.ROOM
+		Part.CACHE:
+			if placing.room >= level.side_paths.size():
+				placing.part = Part.LISTS
+			else:
+				_place_cache(placing, placing.room)
+				placing.room += 1
+		Part.LISTS:
+			_list_placed()
+			_place_details()
+			placing.part = Part.MOTION
+		Part.MOTION:
+			_start_motion()
+			_add_layers()
+			_placing = null
+
+
+func _start(view: LabyrinthView, level: LabyrinthLevel) -> void:
 	_seed = level_seed(level)
 	_rng.seed = _seed
 	_band = view.band_of(depth)
 	_tone = Deepglow.of_area(AmbienceSwap.area_of(_band))
-	_map = AmbienceOpenMap.new(view, depth)
+	_map = AmbienceOpenMap.new(view, depth, false)
 	_shapes = view.shapes(depth)
 	exposure = _map.exposure
 	_top = _map.top()
 	_rows = _map.rows()
 	_mote_cap = MAX_MOTES * _rows / Labyrinth.LEVEL_HEIGHT
-	var clearings := AmbienceClearings.new(view, depth)
-	var dresser := AmbienceDresser.new(table)
-	for chamber: LabyrinthChamber in level.chambers:
-		_floor_px = (chamber.floor_row() + 1) * TILE
-		_shaft_columns = clearings.columns(chamber.index)
-		_incoming_columns = clearings.closed_columns(chamber.index)
-		var dressed: AmbienceRoom = _room(chamber, clearings.standing(chamber))
-		_place_torches(chamber)
-		AmbienceRoomProps.place(dressed)
-		dresser.dress(dressed, chamber.index * 101, false)
-		_place_drips(chamber)
-		_place_span(chamber)
+
+
+## The first half of a chamber: its room as its props see it, its torches and what its kind holds.
+func _place_lamps(placing: Placing, chamber: LabyrinthChamber) -> void:
+	var clearings: AmbienceClearings = placing.clearings
+	_floor_px = (chamber.floor_row() + 1) * TILE
+	_shaft_columns = clearings.columns(chamber.index)
+	_incoming_columns = clearings.closed_columns(chamber.index)
+	placing.dressed = _room(chamber, clearings.standing(chamber))
+	_place_torches(chamber)
+	AmbienceRoomProps.place(placing.dressed)
+	placing.dresser.begin(placing.dressed, chamber.index * 101, false)
+
+
+## A cache room: one torch, and a room's decoration, more sparsely, kept in the caches' lists.
+func _place_cache(placing: Placing, place: int) -> void:
+	var clearings: AmbienceClearings = placing.clearings
 	var route_torches: Array[AmbienceProp] = torches
 	var route_props: Array[AmbienceProp] = props
 	torches = cache_torches
 	props = cache_props
-	for place: int in level.side_paths.size():
-		# A cache room: one torch, and a room's decoration, more sparsely.
-		var room: LabyrinthChamber = level.side_paths[place].room
-		_floor_px = (room.floor_row() + 1) * TILE
-		_shaft_columns = clearings.cache_columns(place)
-		_incoming_columns = clearings.cache_closed_columns(place)
-		var dressed: AmbienceRoom = _room(room, clearings.cache_standing(place))
-		_place_torches(room, 1)
-		dresser.dress(dressed, (CACHE_SALT + place) * 101, true)
+	var room: LabyrinthChamber = placing.level.side_paths[place].room
+	_floor_px = (room.floor_row() + 1) * TILE
+	_shaft_columns = clearings.cache_columns(place)
+	_incoming_columns = clearings.cache_closed_columns(place)
+	var dressed: AmbienceRoom = _room(room, clearings.cache_standing(place))
+	_place_torches(room, 1)
+	placing.dresser.dress(dressed, (CACHE_SALT + place) * 101, true)
 	torches = route_torches
 	props = route_props
+
+
+func _list_placed() -> void:
 	_all_torches = torches + cache_torches
 	_all_props = props + cache_props
 	for prop: AmbienceProp in _all_torches + _all_props:
@@ -262,7 +356,9 @@ func build(view: LabyrinthView, level_depth: int) -> void:
 		var stray: Rect2 = home.grow(DUST_STRAY)
 		_strays.append(stray)
 		_strays_open.append(1 if _all_open(stray) else 0)
-	_place_details()
+
+
+func _start_motion() -> void:
 	for torch: AmbienceProp in _all_torches:
 		lights.append(torch.light)
 	for prop: AmbienceProp in _all_props:
@@ -278,6 +374,8 @@ func build(view: LabyrinthView, level_depth: int) -> void:
 	_glint_timer = _rng.randf_range(GLINT_EVERY.x, GLINT_EVERY.y)
 	_gleam_timer = _rng.randf_range(GLEAM_EVERY.x, GLEAM_EVERY.y)
 
+
+func _add_layers() -> void:
 	_buried = Node2D.new()
 	_buried.name = "Buried"
 	_buried.show_behind_parent = true
@@ -791,3 +889,17 @@ func _draw_sparks() -> void:
 
 static func _draw_prop(canvas: CanvasItem, prop: AmbienceProp, texture: Texture2D) -> void:
 	AmbienceMoteDraw.prop(canvas, prop, texture)
+
+
+## What a level being placed keeps between its parts.
+class Placing:
+	extends RefCounted
+	var view: LabyrinthView
+	var level: LabyrinthLevel
+	var clearings: AmbienceClearings
+	var dresser: AmbienceDresser
+	var part: Part = Part.MAP
+	## The chamber, then the cache room, the next part places.
+	var room: int = 0
+	## The chamber whose lamps are placed and whose decoration is not.
+	var dressed: AmbienceRoom

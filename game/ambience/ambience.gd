@@ -13,7 +13,9 @@ extends Node2D
 ## monsters dim with the world; flames and glints draw over the darkness, so they shine.
 ##
 ## Each level the view builds gets an [AmbienceLevel], placed only from the labyrinth and tile
-## positions, and freed with the level.
+## positions, and freed with the level. The stage the view has made ahead
+## ([method LabyrinthView.made_ahead]) gets its own a part each [method advance], kept out of the
+## tree, so it is not drawn, lit or moved, until the view shows that stage.
 
 ## Where the darkness is drawn: over everything at z 0, under each level's glow.
 const DARKNESS_Z: int = 100
@@ -27,6 +29,10 @@ const PARTY_ENERGY: float = 0.9
 ## seeds its flicker with this.
 const CAMP_EMBER: float = 0.3
 const CAMP_LIGHT_SEED: int = 7177
+## Parts of the decoration of the stage made ahead that one [method advance] places, and then
+## places of it that [member seen] lists.
+const AHEAD_PARTS: int = 1
+const AHEAD_PLACES: int = 3
 
 ## Where the party's light is, in world pixels. Whoever owns the party sets it every frame.
 var party_light_position: Vector2
@@ -56,6 +62,13 @@ var _time: float = 0.0
 
 var _view: LabyrinthView
 var _levels: Dictionary[int, AmbienceLevel] = {}
+## The decoration of the stage the view has made ahead, out of the tree, and the labyrinth and
+## area it is of; null while there is none.
+var _ahead: AmbienceLevel
+var _ahead_maze: Labyrinth
+var _ahead_area: StringName = &""
+## True once the decoration ahead is placed and its stage's places are listed.
+var _ahead_whole: bool = false
 var _darkness: AmbienceDarkness
 var _party_light: AmbienceLight
 ## The built levels' exposure maps in one texture for the darkness; remade when levels change.
@@ -69,6 +82,11 @@ var _zone: Vector2i = Vector2i(-2, 0)
 func _process(delta: float) -> void:
 	if _view != null:
 		advance(delta)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(_ahead):
+		_ahead.free()  # never in the tree, so freed by nothing else
 
 
 ## Call once, before the first advance. Ambience adds itself what it needs around the view.
@@ -93,6 +111,7 @@ func setup(view: LabyrinthView) -> void:
 ## tests call it.
 func advance(delta: float) -> void:
 	_sync_levels()
+	_place_ahead()
 	var look: ZoneLook = _view.zone_look()
 	var key: Vector2i = Vector2i(look.band, look.stage) if look != null else Vector2i(-1, 0)
 	if key != _zone:
@@ -197,6 +216,12 @@ func level(depth: int) -> AmbienceLevel:
 	return null
 
 
+## The stage whose decoration is placed, whole, ahead of the view showing it, or 0 while there
+## is none.
+func made_ahead() -> int:
+	return _ahead.depth if _ahead != null and _ahead_whole else 0
+
+
 ## Depths decorated now, ascending. For tests.
 func built_depths() -> Array[int]:
 	var depths: Array[int] = []
@@ -260,8 +285,13 @@ func brightness_at(world_pixels: Vector2) -> float:
 func _on_level_built(depth: int) -> void:
 	if _levels.has(depth):
 		return
-	var decoration := AmbienceLevel.new()
-	decoration.build(_view, depth)
+	var decoration: AmbienceLevel = _ahead
+	if _is_ahead(depth):
+		_ahead = null
+		decoration.finish()
+	else:
+		decoration = AmbienceLevel.new()
+		decoration.build(_view, depth)
 	add_child(decoration)
 	_levels[depth] = decoration
 	rooms.dress(decoration, _view.labyrinth.level(depth))
@@ -274,6 +304,41 @@ func _on_level_freed(depth: int) -> void:
 		_levels[depth].free()
 		_levels.erase(depth)
 		_exposure_stale = true
+
+
+## Places a part of the decoration of the stage the view has made ahead, and frees one placed
+## for a stage that is no longer the one ahead.
+func _place_ahead() -> void:
+	if _view.resting:
+		return
+	var depth: int = _view.made_ahead()
+	if _ahead != null and not _is_ahead(depth):
+		_ahead.free()
+		_ahead = null
+		seen.survey_ahead(null, null, 0)
+	if depth == 0 or (_ahead != null and _ahead_whole):
+		return
+	if _ahead == null:
+		_ahead = AmbienceLevel.new()
+		_ahead.begin(_view, depth)
+		_ahead_maze = _view.labyrinth
+		_ahead_area = _view.area
+		_ahead_whole = false
+	if not _ahead.is_built():
+		_ahead.work(AHEAD_PARTS)
+	elif _view.labyrinth.shape != Labyrinth.Shape.WINDING:
+		_ahead_whole = true  # nothing of a flat stage is black, so no place is listed
+	else:
+		var stage: LabyrinthLevel = _view.labyrinth.level(depth)
+		_ahead_whole = seen.survey_ahead(stage, _view.shapes(depth), AHEAD_PLACES)
+
+
+## True if the decoration placed ahead is of stage [param depth] of the labyrinth and area the
+## view shows now.
+func _is_ahead(depth: int) -> bool:
+	if _ahead == null or _ahead.depth != depth:
+		return false
+	return _ahead_maze == _view.labyrinth and _ahead_area == _view.area
 
 
 ## The share of lamplight that reaches a world pixel: its tile's, as the shaders read it.

@@ -88,7 +88,13 @@ incomplete, stop and report the question.
   with no prop answers a shared empty prop (one for quests; a gate and a cache for side paths),
   which answers for the place last asked: ask it at once, never keep it. The two side ones are
   nodes outside the tree, freed with `SideProps`, so a live `World` holds two orphan nodes that a
-  test counting orphans will see. `HeroWindow` and `TallyWindow` are held to 17 too: a window's
+  test counting orphans will see. A played `World` holds more, and their number changes from
+  frame to frame: while a stage is made ahead (spec 195) its decoration is one `AmbienceLevel`
+  outside the tree with its layers under it (`Ambience`), and its monsters' sprites, one more a
+  `sync`, are outside it too (`StageCast`); after a change of stage the sprites of the stage
+  left are outside it until freed, two a `sync`. All are freed with the `World` and the
+  `Ambience`, so count orphans after those are gone, or on a `World` whose party is going nowhere.
+  `HeroWindow` and `TallyWindow` are held to 17 too: a window's
   choice of tab, measure or span is a `UiChoice` (`HeroWindow.pages`, `TallyWindow.measures` and
   `spans`), and its words are a class it holds (`HeroWindow.readout`, a `HeroReadout`;
   `TallyWindow.text`, a `TallyText`), so a new line or colour goes there. `HeroFrameView` and `StageList` are held to 17 too: what a
@@ -315,8 +321,12 @@ estimate (its item's `draw` signal to the next), and a node drawn in its notific
 lands on the item drawn before it; `Performance.TIME_PROCESS` is not script time; each hero
 or monster sheet's reach is measured once, 30 poses a `sync` over the 12 frames after its first
 sprite is added (`SpriteBounds.measure_ahead`, the "reaches ahead" step), so do not mistake those
-frames for a frame-by-frame cost; and timings taken while another lane runs the suite are
-rough.
+frames for a frame-by-frame cost; a change of stage is not a slow frame (the stage ahead, its
+decoration and its monsters' sprites are made a part a frame before it: `docs/architecture.md`, "A
+stage's view is built ahead"), so one over 8 ms at a crossing is a fault to find, unless the
+party was sent there or fell seconds before; in situ a part costs about twice what a tight loop
+measures, so set a budget from a `perf` run; and timings taken while another lane runs the suite
+are rough.
 
 ## Skills (`.claude/skills/`)
 
