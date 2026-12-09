@@ -38,6 +38,8 @@ const WALK_FRAMES: int = 2000
 const INTO_FIGHT: int = 60
 ## The rooms [method TallyWindow.monsters_text] is asked to fit in.
 const MONSTER_ROOMS: Array[float] = [40.0, 120.0, 400.0]
+## UI pixels of tabs' content a hero window is cut to, so it scrolls.
+const SHORT_ROOM: float = 60.0
 ## How many times R3 asks each question.
 const ASKED: int = 1000
 
@@ -151,6 +153,37 @@ func test_r2_each_window_is_moved_by_its_choice() -> void:
 	tally.measures.next()
 	tally.measures.previous()
 	assert_eq(await _seen(main, tally_window), keyed, "previous shows what Q shows")
+
+
+## Choosing the tab a hero window is already on shows it again from its top, as a press on the
+## open tab always did: the window hears every choice ([signal UiChoice.picked]), not only a
+## change.
+func test_r2_the_open_tab_chosen_again_is_shown_from_its_top() -> void:
+	var main: Main = _quiet_main(ROOM_SMALL)
+	var hero: Hero = main.simulation.party.heroes[KEEN_PLACE]
+	raise(hero, KEEN_LEVEL)
+	main.hud.hero_windows.open_hero(hero.id)
+	var shown: HeroWindow = main.hud.hero_windows.window_of(hero.id)
+	shown.set_body_height(HeroWindow.PAGE_Y + SHORT_ROOM)
+	main.hud.advance(STEP)
+	await _frames()
+	var page: int = shown.pages.chosen()
+	assert_true(shown.scrolls(), "setup: the window is short enough to scroll")
+	await _scroll_down(shown)
+	_click(main, shown.tab_buttons[page])
+	assert_eq(shown.scroll.scroll_vertical, 0, "its open tab pressed again: at its top")
+	assert_eq(shown.pages.chosen(), page, "and still open")
+	await _scroll_down(shown)
+	main.hud.hero_windows.open(hero.id, page)
+	assert_eq(shown.scroll.scroll_vertical, 0, "opened on the tab it is on: at its top")
+	assert_eq(shown.pages.chosen(), page, "still on it")
+
+
+## Scrolls [param shown]'s tabs down as far as they go, and checks they moved.
+func _scroll_down(shown: HeroWindow) -> void:
+	shown.scroll.scroll_vertical = 10_000
+	await _frames()
+	assert_gt(shown.scroll.scroll_vertical, 0, "setup: scrolled down")
 
 
 # --- R3 ------------------------------------------------------------------------
