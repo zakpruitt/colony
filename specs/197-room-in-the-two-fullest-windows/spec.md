@@ -1,9 +1,9 @@
 # 197 — Room in the two fullest windows
 
-- **Status:** in-progress (provisional)
+- **Status:** landed (provisional)
 - **Milestone:** M11
 - **Depends on:** 062, 068, 196
-- **Pull request:** —
+- **Pull request:** [#197](https://github.com/zakpruitt/colony/pull/197)
 
 ## Intent
 
