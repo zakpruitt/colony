@@ -315,8 +315,12 @@ estimate (its item's `draw` signal to the next), and a node drawn in its notific
 lands on the item drawn before it; `Performance.TIME_PROCESS` is not script time; each hero
 or monster sheet's reach is measured once, 30 poses a `sync` over the 12 frames after its first
 sprite is added (`SpriteBounds.measure_ahead`, the "reaches ahead" step), so do not mistake those
-frames for a frame-by-frame cost; and timings taken while another lane runs the suite are
-rough.
+frames for a frame-by-frame cost; a change of stage is not a slow frame (the stage ahead, its
+decoration and its monsters' sprites are made a part a frame before it: `docs/architecture.md`, "A
+stage's view is built ahead"), so one over 8 ms at a crossing is a fault to find, unless the
+party was sent there or fell seconds before; in situ a part costs about twice what a tight loop
+measures, so set a budget from a `perf` run; and timings taken while another lane runs the suite
+are rough.
 
 ## Skills (`.claude/skills/`)
 
