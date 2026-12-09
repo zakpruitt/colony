@@ -55,9 +55,17 @@ within `BUILD_RADIUS` and is stepped the same way.
   seed. Every existing test passes unedited.
 - **R5. Nothing left behind.** A part-built stage the focus leaves is finished or freed, never
   kept half-made; `level_freed` is told only of a stage `level_built` was told of.
-- **R6. The average does not pay for it.** `script_ms` over the 120 s is no higher at either
-  speed (side-by-side pairs, three of each, in the pull request), and a new game's first frame is
-  no more than 50 ms slower.
+- **R6. The average does not pay for it.** `script_ms` over the 120 s is no more than 1% higher
+  at either speed (side-by-side pairs, three of each, in the pull request; a stage made ahead
+  inside a window that holds no change of stage is work the window before it did at once, so
+  "no higher" cannot be met at speed 1), and a new game's first frame is no more than 50 ms
+  slower. A frame with nothing to build allocates nothing for the building, and a stage is not
+  made ahead earlier than it need be to be whole at the crossing.
+- **R6a. A monster made ahead sways as it would have.** A sprite made before its stage is shown
+  takes its phase as the world takes it, from the count of sprites at that moment: after a
+  change of stage every monster's phase is what the unchanged code gives it, each its own.
+  `CharacterSprite` gains no public method for this (it is at gdlint's 20: a static or a
+  parameter), and nothing outside it writes its private count.
 - **R7. Written down.** `docs/architecture.md` says how a stage's view is built; `CLAUDE.md`'s
   "Measuring a stutter" drops the stage change from what a slow frame may be.
 
@@ -84,6 +92,8 @@ For the lead to look at: a walk across a stage change at speed 4, shot before an
 
 ## Paths
 
+- `game/entities/character_sprite.gd` and what it hands its phase to, for R6a only; a second new
+  script under `game/world/` for the sprites made ahead
 - `sim/expedition/` for a read-only answer to "which stage does the party walk toward", if none
   exists (no new state, no hash part; `Expedition` stays within its caps)
 - `game/world/labyrinth_view.gd` and a new script beside it for the stepped build (the view is
