@@ -89,7 +89,7 @@ func test_r1_frames_show_live_health() -> void:
 	assert_false(_hud.frames[1].shown.is_dimmed(), "the living are not dimmed")
 
 	# Outside a fight, the frame shows the hero's own health.
-	_sim.expedition.battle = null
+	end_fight(_sim)
 	_sim.expedition.state = Expedition.State.TRAVELLING
 	hero.health = roundi(hero.max_health() * 0.8)
 	_hud.advance(1.0)

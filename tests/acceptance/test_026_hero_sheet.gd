@@ -307,7 +307,7 @@ func test_r5_what_they_are_doing() -> void:
 	sheet = _windows().window_of(_hero(1).id)
 	assert_true(sheet.readout.line_colour(&"activity") in _down_colours(), "in bone, blinking")
 
-	_sim.expedition.battle = null
+	end_fight(_sim)
 	_sim.expedition.state = Expedition.State.RESTING
 	assert_eq(_activity(knight), "Resting")
 	_sim.expedition.state = Expedition.State.CLIMBING

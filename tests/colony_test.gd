@@ -633,6 +633,18 @@ static func run_ticks(sim: Simulation, ticks: int) -> Array[SimEvent]:
 	return events
 
 
+## Ends [param sim]'s fight in hand, if there is one, as a fight the heroes win ends: its statuses
+## end, the heroes keep the health they fought down to, the chamber is cleared, the end is told
+## with the next step's events, and the party travels on (resting first if its pace asks).
+static func end_fight(sim: Simulation) -> void:
+	var run: Expedition = sim.expedition
+	if run.battle == null:
+		return
+	run.battle.end()
+	run._take_battle_events(0)
+	run._end_battle(true)
+
+
 ## Sets [param hero] to [param level] by hand, its xp at that level's start and its health full.
 func _set_level(hero: Hero, level: int) -> void:
 	hero.level = level

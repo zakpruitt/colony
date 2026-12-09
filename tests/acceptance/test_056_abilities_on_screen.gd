@@ -262,7 +262,7 @@ func test_r3_statuses_can_be_seen() -> void:
 	var monster: int = _monster()
 	var battle: Battle = _battle(monster)
 	# The fight is not looked at: what shows is what the events tell.
-	_sim.expedition.battle = null
+	end_fight(_sim)
 	var knight: Combatant = battle.combatant(KNIGHT)
 	var foe: Combatant = battle.combatant(monster)
 	foe.max_health = 100000

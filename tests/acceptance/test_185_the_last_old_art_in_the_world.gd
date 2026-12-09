@@ -182,7 +182,7 @@ func test_r5_a_stuns_stars() -> void:
 	var monster: int = _monster()
 	assert_ne(monster, -1, "the world shows a monster")
 	var battle: Battle = _battle(monster)
-	_sim.expedition.battle = null
+	end_fight(_sim)
 	var foe: Combatant = battle.combatant(monster)
 	_marks().recording = true
 	var effect: AbilityEffect = _status(AbilityEffect.Status.STUNNED)
@@ -210,7 +210,7 @@ func test_r6_mending_motes() -> void:
 	var monster: int = _monster()
 	assert_ne(monster, -1, "the world shows a monster")
 	var battle: Battle = _battle(monster)
-	_sim.expedition.battle = null
+	end_fight(_sim)
 	var bearer: Combatant = battle.combatant(KNIGHT)
 	_marks().recording = true
 	var effect: AbilityEffect = _status(AbilityEffect.Status.MENDING)

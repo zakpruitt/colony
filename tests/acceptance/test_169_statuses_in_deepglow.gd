@@ -120,7 +120,7 @@ func test_r2_deepglow_status_colours() -> void:
 	var monster: int = _monster()
 	assert_ne(monster, -1, "the world shows a monster")
 	var battle: Battle = _battle(monster)
-	_sim.expedition.battle = null
+	end_fight(_sim)
 	var knight: Combatant = battle.combatant(KNIGHT)
 	var foe: Combatant = battle.combatant(monster)
 	foe.max_health = 100000
