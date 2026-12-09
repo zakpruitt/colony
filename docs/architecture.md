@@ -981,6 +981,50 @@ heroes fade into the doorway as they reach it and stand at the far doorway when 
 is read from the state, a crowded frame at any speed shows the right stage. The HUD's `CrossingVeil`, drawn
 under the rest of the HUD, paints the dark and the title.
 
+## A stage's view is built ahead
+
+Spec 195. Building a stage at once took about 100 ms of one frame at level 60 (its tiles 30 to 35, its
+decoration 40 to 50, its monsters' sprites 6 to 12), so none of it is done in the frame the stage is
+shown. Four things are made a part a frame while the party is still on the stage before, each
+hidden until the swap:
+
+- **The picture.** A `StageBuild` (`game/world/stage_build.gd`) makes one stage's node in parts
+  (the level, its shapes, its open grid, the node, then a row of tiles at a time, the doorways, the
+  ladders); `work(budget)` does up to a budget of them (`LabyrinthView.BUILD_STEPS` a `set_focus`),
+  `finish()` the rest at once, to the same node, tile for tile. `World` tells the zoned view which
+  stage to make (`LabyrinthView.ahead`, from `ClimbProgress.stage_ahead`: where the party climbs to,
+  where it would revive, the next toward its target, else where a wipe would send it). The node is
+  in the tree from its first row, named `Ahead<stage>`, with `visibility_layer` 0: no viewport
+  draws it, but its tiles are laid out, which a node hidden by `visible` would do again, all at
+  once, in the frame it is shown (7 to 10 ms). No answer of the view speaks of it and no signal is
+  sent; `made_ahead()` says when it is whole. At the swap `set_focus` frees the stage left
+  (`level_freed`), shows the one made (`level_built`) and builds nothing; a stage asked for that
+  is not whole is finished at once, so nothing is ever seen half-built. One made and not gone to
+  (a wipe, a new target, another area) is dropped with neither signal. A stage's node that is left
+  is hidden and freed a layer a call, with no build work in a call that frees. Un-zoned (tests,
+  the flat world), neighbours within `BUILD_RADIUS` are made the same way and shown, with
+  `level_built`, when whole; any question about one (`shapes`, `doorways`, `is_open`, `ceiling_over`,
+  `visuals_at`, `open_rects_near`, `built_depths`) finishes it first.
+- **The decoration.** `Ambience` keeps one `AmbienceLevel` out of the tree for the stage the view
+  has made ahead and places a part of it each `advance` (`AmbienceLevel.begin`, `work`, `finish`:
+  eight rows of the lamplight map, the plan, a room's lamps and props, six tries of a room's
+  dressing through `AmbienceDresser.begin` and `carry_on`, a cache, the lists, the motion). Out of
+  the tree it is not drawn, lit or heard. On `level_built` for that stage the ambience finishes
+  and adopts it; for any other stage it builds one at once, as before. The same seed places the
+  same decoration either way.
+- **The dark's places.** `AmbienceSeen.survey_ahead` lists the next stage's rooms and ways a few a
+  frame (`Survey`), and `follow` takes that list when the stage is shown.
+- **The monsters.** `StageCast` (`game/world/stage_cast.gd`, held by `World`) makes one sprite a
+  `sync` for the monsters waiting on the stage ahead, kept in no tree, and `World` takes each by
+  its monster's id as it adds the monster; the sprites of the stage left come out of the tree at
+  the swap and are freed two a `sync`.
+
+The parts are counted, not timed (`StageBuild.worked`, `AmbienceLevel.worked`), so a test can say
+how much a frame did. A climb at speed 4 lasts 60 frames and the swap comes at 30; the stage ahead
+is known long before (it is the next toward the target while the party fights), so it is whole
+before the party reaches the way on, except straight after a new target or a wipe, when what is
+left is finished in the swap frame.
+
 ## A winding stage on screen
 
 Spec 090. The zoned view cuts a winding stage out whole. Everything that asked for

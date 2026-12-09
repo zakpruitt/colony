@@ -163,6 +163,8 @@ var _ladders: Array[Rect2i] = []
 var _ladders_of: LabyrinthLevel
 ## The sheets of the sprites made whose reach a fight will ask for, measured a little each sync.
 var _reach_due: Array[String] = []
+## The sprites of the stage ahead's waiting monsters, and those of the stage left.
+var _cast := StageCast.new()
 
 
 func _ready() -> void:
@@ -241,6 +243,7 @@ func _process(delta: float) -> void:
 
 func _exit_tree() -> void:
 	SpriteBounds.drop_unfinished()
+	_cast.clear()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -405,6 +408,7 @@ func _catch_up_with_state(delta: float) -> void:
 		_shown = stage
 		camera.rows = WorldCamera.rows_of(simulation.labyrinth, stage)
 	var focus: Vector2 = fallen_party.focus(simulation.expedition.hero_position(_leader_id()))
+	labyrinth_view.ahead = ClimbProgress.stage_ahead(simulation.expedition)
 	labyrinth_view.set_focus(Vector2(focus.x, simulation.labyrinth.level(_shown).floor_y))
 	var built: Array[int] = labyrinth_view.built_depths()
 	if built != _built:
@@ -418,6 +422,9 @@ func _catch_up_with_state(delta: float) -> void:
 	_ensure_heroes()
 	if _scan_due or _snap_all or _scan_in <= 0.0:
 		_scan_waiting()
+	# After the scan, which takes the sprites made for the stage just shown.
+	var ahead: int = labyrinth_view.ahead if labyrinth_view.ahead != _shown else 0
+	_note_reach(_cast.prepare(simulation, ahead, labyrinth_view.area))
 	_ensure_fighters()
 
 
@@ -506,7 +513,12 @@ func _add_sprite(id: int, sprite: CharacterSprite, at: Vector2) -> void:
 	sprite.position = at
 	_sprites[id] = sprite
 	_goals[id] = at
-	var due: String = SpriteBounds.reach_due(sprite)
+	_note_reach(sprite)
+
+
+## Notes the sheet of [param sprite] (null: none) as one whose reach is to be measured ahead.
+func _note_reach(sprite: CharacterSprite) -> void:
+	var due: String = SpriteBounds.reach_due(sprite) if sprite != null else ""
 	if not due.is_empty() and not _reach_due.has(due):
 		_reach_due.append(due)
 
@@ -533,7 +545,9 @@ func _add_monster(monster: Combatant, floor_pixels: float) -> void:
 		_gone_as.erase(monster.id)
 	if _sprites.has(monster.id) or _gone.has(monster.id):
 		return
-	var sprite: CharacterSprite = CharacterSprite.for_monster(monster.def_id)
+	var sprite: CharacterSprite = _cast.take(monster)
+	if sprite == null:
+		sprite = CharacterSprite.for_monster(monster.def_id)
 	if sprite == null:
 		return
 	sprite.area = labyrinth_view.area
@@ -800,7 +814,9 @@ func _change_stage() -> void:
 	if bubbles != null:
 		bubbles.clear()
 	for id: int in _monsters.keys():
-		_remove(id)
+		var sprite: CharacterSprite = _forget(id)
+		_characters.remove_child(sprite)
+		_cast.leave(sprite)
 	_waiting.clear()
 	_scan_due = true
 	_snap_all = true

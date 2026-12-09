@@ -20,6 +20,9 @@ const SMALL_ROOM: int = 12
 const PITCH: Vector2i = Vector2i(3, 8)
 ## Pixels of a hanging thing sunk into the ragged ceiling.
 const HUNG: float = 2.0
+## The passes over a room's tries: what stands in a row, then the rest, then none left.
+const ROWED: int = 0
+const DRESSED: int = 2
 
 var _table: Array[Dictionary]
 ## Glowing decorations lit so far on the level.
@@ -32,6 +35,11 @@ var _kept: Array[Rect2] = []
 var _left: int = 0
 var _gathered: Dictionary[int, bool] = {}
 var _colonnaded: bool = false
+## Of the room being dressed: its salt, how many it is to hold, the pass and the try reached.
+var _salt: int = 0
+var _count: int = 0
+var _pass: int = DRESSED
+var _at: int = 0
 ## The Deepglow colour each decoration that glows will shine in, until it is in the room.
 var _tints: Dictionary[AmbienceProp, StringName] = {}
 
@@ -42,7 +50,19 @@ func _init(table: Array[Dictionary]) -> void:
 
 ## Dresses [param room], its rolls salted with [param salt]; more sparsely if [param sparse].
 func dress(room: AmbienceRoom, salt: int, sparse: bool) -> void:
+	begin(room, salt, sparse)
+	while not carry_on(TRIES):
+		pass
+
+
+## Starts dressing [param room] as [method dress] does: nothing stands until [method carry_on],
+## which stands the same things in the same places however the tries are shared out.
+func begin(room: AmbienceRoom, salt: int, sparse: bool) -> void:
 	_room = room
+	_salt = salt
+	_pass = DRESSED
+	_at = 0
+	_count = 0
 	_rows = AmbienceDecor.rows(_table, room.band)
 	if _rows.is_empty():
 		return
@@ -57,21 +77,35 @@ func dress(room: AmbienceRoom, salt: int, sparse: bool) -> void:
 	_tints.clear()
 	_colonnaded = false
 	var columns: int = room.chamber.rect.size.x
-	var count: int = AmbienceDecor.amount(_table, room.band, columns, sparse, room.roll(salt, 3))
-	_left = count
+	_count = AmbienceDecor.amount(_table, room.band, columns, sparse, room.roll(salt, 3))
+	_left = _count
+	_pass = ROWED
+
+
+## Makes up to [param tries] more tries at standing things in the room begun; true once it is
+## dressed.
+func carry_on(tries: int) -> bool:
+	var made: int = 0
 	# What stands in a row has the first choice of columns; then the rest.
-	for rowed: bool in [true, false]:
-		for i: int in count * TRIES:
-			if _left <= 0:
-				break
-			var row: Array = AmbienceDecor.pick(_rows, room.roll(salt, 100 + i))
-			if AmbienceDecor.more(row).has(AmbienceDecor.COLONNADE) == rowed:
-				_try(row, room.roll(salt, 300 + i), room.roll(salt, 500 + i))
-	if _left == count:
+	while _pass < DRESSED:
+		if _at >= _count * TRIES or _left <= 0:
+			_pass += 1
+			_at = 0
+			continue
+		if made >= tries:
+			return false
+		var row: Array = AmbienceDecor.pick(_rows, _room.roll(_salt, 100 + _at))
+		if AmbienceDecor.more(row).has(AmbienceDecor.COLONNADE) == (_pass == ROWED):
+			_try(row, _room.roll(_salt, 300 + _at), _room.roll(_salt, 500 + _at))
+			made += 1
+		_at += 1
+	if _count > 0 and _left == _count:
 		# A room where chance found no place still holds the first thing that fits anywhere.
 		for row: Array in _rows:
-			if _try(row, 0, room.roll(salt, 700)):
+			if _try(row, 0, _room.roll(_salt, 700)):
 				break
+	_count = 0
+	return true
 
 
 ## Stands one of [param row] (or its group, pair or colonnade) in the first column that takes

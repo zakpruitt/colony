@@ -12,6 +12,23 @@ static func stage_to(run: Expedition) -> int:
 	return run.depth + run._climb_direction
 
 
+## The stage [param run] is likeliest to stand on next, for a view that makes it ready: the one
+## it climbs to, the one it will be revived on, the next one toward its target, and, where it
+## means to stay, the one a wipe would send it to. Its own depth when that is where it stays; a
+## journey leads to another area, so its own depth then too.
+static func stage_ahead(run: Expedition) -> int:
+	match run.state:
+		Expedition.State.CLIMBING:
+			return stage_to(run)
+		Expedition.State.JOURNEYING:
+			return run.depth
+		Expedition.State.REVIVING:
+			return run.last_stable_depth
+	if run.depth != run.target_depth and not run.is_holding():
+		return run.depth + signi(run.target_depth - run.depth)
+	return run.last_stable_depth
+
+
 ## While [param run] is CLIMBING, how far it has come, from 0 to 1; otherwise 0.0.
 static func share(run: Expedition) -> float:
 	if run.state != Expedition.State.CLIMBING:

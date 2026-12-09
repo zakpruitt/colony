@@ -8,6 +8,10 @@ extends Node2D
 ## Edges (floor tops, ceilings, wall faces, and shade on the back wall), Corners (inner corners)
 ## and Ladder (shown in the area's colours, by [AmbienceSwap]). The art is in [LabyrinthTiles].
 ##
+## A level is made by a [StageBuild]. The one the focus is on is made at once; any other is made
+## a part each [method set_focus], on no visibility layer until it is whole, and is not built,
+## for any answer here or any listener, until it is shown.
+##
 ## Zoned (as the game's world is), each stage is shown as its own place instead: only the
 ## focus stage is built, with earth all round it, no shafts and no ladders, and a doorway in the
 ## far wall where each shaft left or arrived. Its earth is its area's look ([ZoneLook]).
@@ -19,7 +23,7 @@ extends Node2D
 ## rectangle are earth and some above it are open, and every answer here about a tile is about
 ## the tile as drawn.
 
-## Emitted after the level at [param depth] has been built, so others can decorate it.
+## Emitted after the level at [param depth] has been built and shown, so others can decorate it.
 signal level_built(depth: int)
 ## Emitted after the level at [param depth] has been freed.
 signal level_freed(depth: int)
@@ -35,9 +39,11 @@ const SKY_ROWS: int = 24
 ## Zoned: rows of earth drawn above and below the stage, enough to fill the screen round it.
 const SURROUND_ROWS: int = 8
 const DOORWAY: String = "res://assets/sprites/props/doorway.png"
+## The units of a [StageBuild]'s work one [method set_focus] does for the stages not yet shown:
+## about a millisecond, so a stage is whole a third of a second after it is first wanted.
+const BUILD_STEPS: int = StageBuild.WHOLE_CALL
 
 const _W: int = Labyrinth.LEVEL_WIDTH
-const _LAYERS: Array[String] = ["Ground", "Edges", "Corners", "Ladder"]
 
 ## Set before entering the tree.
 var labyrinth: Labyrinth
@@ -48,12 +54,22 @@ var area: StringName = &"":
 	set(value):
 		if value != area:
 			cuts += 1
+			_drop_making()  # made in the look of the area it was
 		area = value
+## Zoned: the stage to make ready beside the one shown, hidden, a part each [method set_focus]
+## (the one the party is heading for), or 0 for none. Not the stage the focus is on.
+var ahead: int = 0
 ## How many times the stages built or the way their rooms are cut have changed: an answer of
 ## [method ceiling_over] kept from before another count is stale.
 var cuts: int = 0
 
 var _levels: Dictionary[int, Node2D] = {}
+## The stages being made, or made and waiting hidden to be shown, by depth.
+var _making: Dictionary[int, StageBuild] = {}
+## True while a stage is being made: what its build asks here finishes no stage.
+var _busy: bool = false
+## The nodes of stages that have left the screen, not yet freed.
+var _leaving: Array[Node2D] = []
 var _surface: TileMapLayer
 ## Zoned and winding: the shapes of the stages asked about, by depth, and the area they were cut
 ## for.
@@ -67,22 +83,53 @@ func _ready() -> void:
 
 
 ## Tells the view where the action is, in world tiles; it builds and frees levels to suit. Zoned,
-## only the level the focus is on is kept.
+## only the level the focus is on is kept. The level the focus is on is whole when this returns;
+## the others wanted (those within [constant BUILD_RADIUS], or zoned the one [member ahead]) get
+## [constant BUILD_STEPS] of work between them, and one no longer wanted is freed unseen. A call
+## that frees part of a stage that has left does none of that work.
 func set_focus(world_tiles: Vector2) -> void:
 	var depth: int = maxi(1, floori(world_tiles.y / _rows()) + 1)
 	var keep: int = 0 if zoned else KEEP_RADIUS
-	var reach: int = 0 if zoned else BUILD_RADIUS
+	var budget: int = 0 if _free_some_left() else BUILD_STEPS
 	for built: int in _levels.keys():
 		if absi(built - depth) > keep:
-			_levels[built].free()
+			_leave(_levels[built])
 			_levels.erase(built)
 			cuts += 1
 			level_freed.emit(built)
-	for near: int in range(maxi(1, depth - reach), depth + reach + 1):
-		if not _levels.has(near):
-			_levels[near] = _build_level(near)
-			cuts += 1
-			level_built.emit(near)
+	if not _levels.has(depth):
+		_show(depth)
+	var wanted: Array[int] = []
+	if zoned:
+		if ahead >= 1 and ahead != depth:
+			wanted.append(ahead)
+	else:
+		for near: int in range(maxi(1, depth - BUILD_RADIUS), depth + BUILD_RADIUS + 1):
+			if not _levels.has(near):
+				wanted.append(near)
+	for making: int in _making.keys():
+		if not wanted.has(making):
+			_leave(_making[making].drop())
+			_making.erase(making)
+	_busy = true
+	for near: int in wanted:
+		if not _making.has(near):
+			_making[near] = StageBuild.new(self, near)
+		budget -= _making[near].work(budget)
+	_busy = false
+	if not zoned:
+		for near: int in wanted:
+			if _making[near].is_whole():
+				_show(near)
+
+
+## Zoned: the stage made ahead that is whole and waits, hidden, to be shown, or 0 while there is
+## none. Whoever decorates a stage can make its own part for this one ready, hidden too.
+func made_ahead() -> int:
+	for depth: int in _making:
+		if zoned and _making[depth].is_whole():
+			return depth
+	return 0
 
 
 ## Zoned: the look of the stage shown (the one built), or of stage 1 before any is. Null when not
@@ -107,6 +154,7 @@ func band_of(depth: int) -> int:
 ## The rooms of stage [param depth] as drawn, or null where rooms are drawn as their rectangles
 ## (a flat labyrinth, a view that is not zoned).
 func shapes(depth: int) -> StageShapes:
+	_whole_at(depth)
 	if not zoned or not _winding():
 		return null
 	if _shaped_for != area or _shapes.size() > KEEP_RADIUS * 2:
@@ -124,6 +172,7 @@ func shapes(depth: int) -> StageShapes:
 ## the room that point is in.
 func doorways(depth: int) -> Array[Rect2]:
 	var rects: Array[Rect2] = []
+	_whole_at(depth)
 	if not zoned:
 		return rects
 	var level: LabyrinthLevel = labyrinth.level(depth)
@@ -154,6 +203,7 @@ func doorways(depth: int) -> Array[Rect2]:
 ## [method RoomShape.bounds], which holds earth too: [method is_open] is the truth of a tile.
 func open_rects_near(depth: int) -> Array[Rect2i]:
 	var rects: Array[Rect2i] = []
+	_whole_at(depth)
 	var cut: StageShapes = shapes(depth)
 	if cut != null:
 		return cut.open_rects()
@@ -171,8 +221,9 @@ func open_rects_near(depth: int) -> Array[Rect2i]:
 
 
 ## Shows [param other] instead, when the party arrives in another area: every built level is
-## freed, and the next [method set_focus] builds the new labyrinth's.
+## freed, one being made too, and the next [method set_focus] builds the new labyrinth's.
 func show_labyrinth(other: Labyrinth) -> void:
+	_drop_making()
 	for built: int in _levels.keys():
 		_levels[built].free()
 		_levels.erase(built)
@@ -182,9 +233,13 @@ func show_labyrinth(other: Labyrinth) -> void:
 	cuts += 1
 
 
-## Depths currently built, ascending.
+## Depths currently built, ascending. Not zoned, a stage being made is made whole first; zoned,
+## the stage made ahead is not among them until it is shown.
 func built_depths() -> Array[int]:
 	var depths: Array[int] = []
+	if not zoned:
+		for making: int in _making.keys():
+			_show(making)
 	for depth: int in _levels:
 		depths.append(depth)
 	depths.sort()
@@ -196,6 +251,7 @@ func built_depths() -> Array[int]:
 ## top otherwise; -INF where no room of a built stage holds it.
 func ceiling_over(point: Vector2) -> float:
 	var tile := Vector2i((point / TILE).floor())
+	_whole_at(floori(float(tile.y) / _rows()) + 1)
 	for depth: int in _levels:
 		var level: LabyrinthLevel = labyrinth.level(depth)
 		if not level.band.has_point(tile):
@@ -219,6 +275,7 @@ func is_open(tile: Vector2i) -> bool:
 	if zoned and _winding():
 		return shapes(_stage_drawn_at(tile.y)).is_open(tile)
 	var depth: int = tile.y / _rows() + 1
+	_whole_at(depth)
 	var level: LabyrinthLevel = labyrinth.level(depth)
 	for rect: Rect2i in level.open_rects():
 		if rect.has_point(tile):
@@ -231,6 +288,7 @@ func is_open(tile: Vector2i) -> bool:
 func visuals_at(tile: Vector2i) -> PackedStringArray:
 	var layers: Array[TileMapLayer] = []
 	var depth: int = _stage_drawn_at(tile.y)
+	_whole_at(depth)
 	if tile.y < 0 and not _levels.has(depth):
 		if _surface != null:
 			layers.append(_surface)
@@ -279,117 +337,67 @@ func _stage_drawn_at(row: int) -> int:
 	return floori(float(row) / _rows()) + 1
 
 
-func _build_level(depth: int) -> Node2D:
-	var level := Node2D.new()
-	level.name = "Depth%d" % depth
-	var layers: Dictionary[String, TileMapLayer] = {}
-	for layer_name: String in _LAYERS:
-		layers[layer_name] = _new_layer(layer_name)
-		level.add_child(layers[layer_name])
-	# The ladder's sheet is drawn in one area's names; the earth's is in its own.
-	layers["Ladder"].material = AmbienceSwap.material(AmbienceSwap.area_of(band_of(depth)))
-	add_child(level)
-
-	var top: int = (depth - 1) * _rows()
-	var open: PackedByteArray = _open_grid(depth, top)
-	var sheet: StringName = LabyrinthTiles.STRATA[band_of(depth)]
-	var sheet_id: int = LabyrinthTiles.source(sheet)
-	if zoned:
-		_surround(layers["Ground"], sheet, top)
-	for y: int in range(top, top + _rows()):
-		for x: int in _W:
-			var tile := Vector2i(x, y)
-			var sides: int = _open_sides(open, top, x, y)
-			if _is_open_in(open, top, x, y):
-				layers["Ground"].set_cell(
-					tile, sheet_id, LabyrinthTiles.coords(sheet, LabyrinthTiles.back_part(tile))
-				)
-				# Shade falls from the ceiling and the walls; the floor casts none.
-				var shade: int = (LabyrinthTiles.N | LabyrinthTiles.E | LabyrinthTiles.W) & ~sides
-				if shade != 0:
-					layers["Edges"].set_cell(
-						tile, sheet_id, LabyrinthTiles.coords(sheet, "shade_%d" % shade)
-					)
-				continue
-			layers["Ground"].set_cell(
-				tile, sheet_id, LabyrinthTiles.coords(sheet, LabyrinthTiles.buried_part(tile))
-			)
-			if sides != 0:
-				layers["Edges"].set_cell(
-					tile,
-					sheet_id,
-					LabyrinthTiles.coords(sheet, LabyrinthTiles.edge_part(tile, sides))
-				)
-			var corners: int = _open_corners(open, top, x, y, sides)
-			if corners != 0:
-				layers["Corners"].set_cell(
-					tile, sheet_id, LabyrinthTiles.coords(sheet, "corner_%d" % corners)
-				)
-	if zoned:
-		_place_doorways(level, depth)
-		var ladders: Array[Rect2i] = labyrinth.level(depth).ladders
-		_place_ladders(layers["Ladder"], ladders, top, top + _rows())
-		var side_ladders: Array[Rect2i] = labyrinth.level(depth).side_ladders()
-		_place_ladders(layers["Ladder"], side_ladders, top, top + _rows())
-	else:
-		var shafts: Array[Rect2i] = [labyrinth.level(depth).shaft_down]
-		if depth > 1:
-			shafts.append(labyrinth.level(depth - 1).shaft_down)
-		_place_ladders(layers["Ladder"], shafts, top, top + _rows())
-	return level
+## Shows stage [param depth], whole: the one being made, the rest of it made at once, or a new
+## one made at once.
+func _show(depth: int) -> void:
+	var build: StageBuild = _making.get(depth, null)
+	if build == null:
+		build = StageBuild.new(self, depth)
+	_making.erase(depth)
+	var was_busy: bool = _busy
+	_busy = true
+	build.show()
+	_busy = was_busy
+	_levels[depth] = build.node
+	cuts += 1
+	level_built.emit(depth)
 
 
-## Zoned: earth in the rows above and below the stage, so it stands alone in solid ground.
-func _surround(layer: TileMapLayer, sheet: StringName, top: int) -> void:
-	var sheet_id: int = LabyrinthTiles.source(sheet)
-	var rows: Array[int] = []
-	rows.assign(range(top - SURROUND_ROWS, top))
-	rows.append_array(range(top + _rows(), top + _rows() + SURROUND_ROWS))
-	for y: int in rows:
-		for x: int in _W:
-			var tile := Vector2i(x, y)
-			layer.set_cell(
-				tile, sheet_id, LabyrinthTiles.coords(sheet, LabyrinthTiles.buried_part(tile))
-			)
+## Not zoned: a stage being made that is asked about is made whole and shown first, so no answer
+## is of half a stage. Zoned, the stage being made is hidden, and no answer is of it.
+func _whole_at(depth: int) -> void:
+	if not zoned and not _busy and _making.has(depth):
+		_show(depth)
 
 
-## Zoned: a doorway sprite at each of [method doorways], behind everything on the stage, in the
-## area's light.
-func _place_doorways(level: Node2D, depth: int) -> void:
-	var texture: AtlasTexture = PixelSheet.load_sheet(DOORWAY).part(&"doorway")
-	var rects: Array[Rect2] = doorways(depth)
-	for n: int in rects.size():
-		var rect: Rect2 = rects[n]
-		var door := Sprite2D.new()
-		door.name = "Doorway%d" % n  # each its own name: a second "Doorway" would be renamed
-		door.texture = texture
-		door.centered = false
-		door.position = rect.position
-		door.material = PropLight.material(area)
-		level.add_child(door)
+## Frees every stage being made, unseen and untold.
+func _drop_making() -> void:
+	for making: int in _making.keys():
+		_leave(_making[making].drop())
+	_making.clear()
 
 
-## A ladder down each of [param shafts] in the rows from [param top] to before [param end], and
-## its top piece standing on the floor it goes down from, the row above the shaft.
-func _place_ladders(layer: TileMapLayer, shafts: Array[Rect2i], top: int, end: int) -> void:
-	var ladder_id: int = LabyrinthTiles.source(LabyrinthTiles.LADDER)
-	for shaft: Rect2i in shafts:
-		for y: int in range(maxi(shaft.position.y - 1, top), mini(shaft.end.y, end)):
-			var prefix: String = "top_" if y < shaft.position.y else ""
-			for x: int in range(shaft.position.x, shaft.end.x):
-				var side: String = "left" if x == shaft.position.x else "right"
-				layer.set_cell(
-					Vector2i(x, y),
-					ladder_id,
-					LabyrinthTiles.coords(LabyrinthTiles.LADDER, prefix + side)
-				)
+## Takes [param node], a stage's, off the screen at once; it is freed over the next calls of
+## [method set_focus], a layer each, as freeing all its tiles in one frame is a frame's work.
+func _leave(node: Node2D) -> void:
+	if node != null:
+		node.visibility_layer = StageBuild.HIDDEN
+		node.name = "Left"
+		for child: Node in node.get_children():
+			if not child is TileMapLayer:
+				child.free()  # its doorways: a search of the view finds only the shown stage's
+		_leaving.append(node)
+
+
+## Frees one tile layer of a stage that has left, or the stage's node once it has none; false if
+## no stage is leaving.
+func _free_some_left() -> bool:
+	if _leaving.is_empty():
+		return false
+	for child: Node in _leaving[0].get_children():
+		if child is TileMapLayer:
+			child.free()
+			return true
+	_leaving[0].free()
+	_leaving.remove_at(0)
+	return true
 
 
 func _build_surface() -> void:
 	var surface := Node2D.new()
 	surface.name = "Surface"
 	add_child(surface)
-	_surface = _new_layer("Sky")
+	_surface = StageBuild.new_layer("Sky")
 	surface.add_child(_surface)
 	var surface_id: int = LabyrinthTiles.source(LabyrinthTiles.SURFACE)
 	var sky: Vector2i = LabyrinthTiles.coords(LabyrinthTiles.SURFACE, "sky")
@@ -397,69 +405,3 @@ func _build_surface() -> void:
 	for y: int in range(-SKY_ROWS, 0):
 		for x: int in _W:
 			_surface.set_cell(Vector2i(x, y), surface_id, ground if y == -1 else sky)
-
-
-func _new_layer(layer_name: String) -> TileMapLayer:
-	var layer := TileMapLayer.new()
-	layer.name = layer_name
-	layer.tile_set = LabyrinthTiles.tile_set()
-	layer.collision_enabled = false
-	layer.navigation_enabled = false
-	return layer
-
-
-## Which tiles are open in the band of [param depth], starting at row [param top], with a
-## one-tile border all round so neighbours can be read at the edges: 1 for open, 0 for earth.
-func _open_grid(depth: int, top: int) -> PackedByteArray:
-	var grid: PackedByteArray = []
-	grid.resize((_W + 2) * (_rows() + 2))
-	if zoned and _winding():
-		# The stage alone: its own rooms, tunnels and ladders, whatever its neighbours hold.
-		var cut: StageShapes = shapes(depth)
-		for y: int in range(top, top + _rows()):
-			for x: int in _W:
-				if cut.is_open(Vector2i(x, y)):
-					grid[(y - top + 1) * (_W + 2) + x + 1] = 1
-		return grid
-	for y: int in range(top - 1, top + _rows() + 1):
-		for x: int in range(-1, _W + 1):
-			if is_open(Vector2i(x, y)):
-				grid[(y - top + 1) * (_W + 2) + x + 1] = 1
-	return grid
-
-
-func _is_open_in(grid: PackedByteArray, top: int, x: int, y: int) -> bool:
-	return grid[(y - top + 1) * (_W + 2) + x + 1] == 1
-
-
-## The sides of a tile (N, E, S, W bits) whose neighbour is open.
-func _open_sides(grid: PackedByteArray, top: int, x: int, y: int) -> int:
-	var sides: int = 0
-	if _is_open_in(grid, top, x, y - 1):
-		sides |= LabyrinthTiles.N
-	if _is_open_in(grid, top, x + 1, y):
-		sides |= LabyrinthTiles.E
-	if _is_open_in(grid, top, x, y + 1):
-		sides |= LabyrinthTiles.S
-	if _is_open_in(grid, top, x - 1, y):
-		sides |= LabyrinthTiles.W
-	return sides
-
-
-## The diagonals of an earth tile that are open while both sides next to them are earth:
-## the inner corners where a floor meets a wall or a wall meets a ceiling.
-func _open_corners(grid: PackedByteArray, top: int, x: int, y: int, sides: int) -> int:
-	var corners: int = 0
-	var n: bool = sides & LabyrinthTiles.N != 0
-	var e: bool = sides & LabyrinthTiles.E != 0
-	var s: bool = sides & LabyrinthTiles.S != 0
-	var w: bool = sides & LabyrinthTiles.W != 0
-	if not n and not e and _is_open_in(grid, top, x + 1, y - 1):
-		corners |= LabyrinthTiles.NE
-	if not s and not e and _is_open_in(grid, top, x + 1, y + 1):
-		corners |= LabyrinthTiles.SE
-	if not s and not w and _is_open_in(grid, top, x - 1, y + 1):
-		corners |= LabyrinthTiles.SW
-	if not n and not w and _is_open_in(grid, top, x - 1, y - 1):
-		corners |= LabyrinthTiles.NW
-	return corners

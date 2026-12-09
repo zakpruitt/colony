@@ -11,13 +11,16 @@ var exposure: Image
 var _open: PackedByteArray = []
 var _top: int
 var _rows: int
+## Rows of [member exposure] worked out so far.
+var _lit_rows: int = 0
 
 
 ## Marks the open tiles of the band of [param depth] as [param view] draws them (chambers as
 ## they are cut, tunnels and shafts, including the shaft from the level above and those of the
 ## levels either side reaching in; a stage shown as its own place has no shafts, only the
-## ladders inside it), and from them how much light reaches each tile.
-func _init(view: LabyrinthView, depth: int) -> void:
+## ladders inside it), and from them how much light reaches each tile: at once, or with
+## [param at_once] false a few rows each [method work].
+func _init(view: LabyrinthView, depth: int, at_once: bool = true) -> void:
 	_rows = view.labyrinth.band_height()
 	_top = (depth - 1) * _rows
 	var width: int = Labyrinth.LEVEL_WIDTH + 2
@@ -31,16 +34,50 @@ func _init(view: LabyrinthView, depth: int) -> void:
 			for x: int in range(overlap.position.x, overlap.end.x):
 				if shapes == null or shapes.is_open(Vector2i(x, y)):
 					_open[(y - _top + 1) * width + x + 1] = 1
+	# Never open, whatever reaches there: the columns outside the band, and the sky.
+	for row: int in _rows + 2:
+		_open[row * width] = 0
+		_open[row * width + width - 1] = 0
+	if _top == 0:
+		for x: int in width:
+			_open[x] = 0
 	exposure = Image.create_empty(Labyrinth.LEVEL_WIDTH, _rows, false, Image.FORMAT_R8)
-	for y: int in _rows:
+	if at_once:
+		work(_rows)
+
+
+## Works out the lamplight of up to [param more] more rows; true once every row is done.
+func work(more: int) -> bool:
+	var last: int = mini(_lit_rows + more, _rows)
+	var width: int = Labyrinth.LEVEL_WIDTH + 2
+	var earth := Color(AmbienceMood.EARTH_EXPOSURE, 0.0, 0.0)
+	var edge := Color(AmbienceMood.EDGE_EXPOSURE, 0.0, 0.0)
+	var open := Color(1.0, 0.0, 0.0)
+	for y: int in range(_lit_rows, last):
+		# The tile's own place in the bordered map, and its eight neighbours' round it.
+		var at: int = (y + 1) * width + 1
 		for x: int in Labyrinth.LEVEL_WIDTH:
-			var tile := Vector2i(x, _top + y)
-			var value: float = AmbienceMood.EARTH_EXPOSURE
-			if is_open(tile):
-				value = 1.0
-			elif not is_buried(tile):
-				value = AmbienceMood.EDGE_EXPOSURE
-			exposure.set_pixel(x, y, Color(value, 0.0, 0.0))
+			var cell: int = at + x
+			if _open[cell] == 1:
+				exposure.set_pixel(x, y, open)
+			elif (
+				(
+					_open[cell - 1]
+					+ _open[cell + 1]
+					+ _open[cell - width]
+					+ _open[cell + width]
+					+ _open[cell - width - 1]
+					+ _open[cell - width + 1]
+					+ _open[cell + width - 1]
+					+ _open[cell + width + 1]
+				)
+				> 0
+			):
+				exposure.set_pixel(x, y, edge)
+			else:
+				exposure.set_pixel(x, y, earth)
+	_lit_rows = last
+	return _lit_rows >= _rows
 
 
 ## The band's first world row, and how many rows it has.

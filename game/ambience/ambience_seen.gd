@@ -36,6 +36,67 @@ class Place:
 	var goal: float = 0.0
 
 
+## The places of one level and the room of its map, listed a few at a time.
+class Survey:
+	extends RefCounted
+	var level: LabyrinthLevel
+	var origin: Vector2i
+	var size: Vector2i
+	var rooms: Array[Place] = []
+	var links: Array[Place] = []
+	## The rectangles still to make places of, the rooms' first, and the rooms that light each.
+	var _rects: Array[Rect2i] = []
+	var _lit_by: Array[PackedInt32Array] = []
+	var _room_count: int = 0
+	var _at: int = 0
+
+	func _init(of_level: LabyrinthLevel, shapes: StageShapes) -> void:
+		level = of_level
+		var cover: Rect2i = level.band.grow(AmbienceSeen.REACH + 1)
+		origin = cover.position
+		size = cover.size
+		var bounds: Dictionary[int, Rect2i] = {}
+		for room: LabyrinthChamber in level.chambers:
+			bounds[room.index] = AmbienceSeen._bounds(shapes, room)
+		for at: int in level.side_paths.size():
+			bounds[AmbienceRooms.CACHE + at] = AmbienceSeen._bounds(
+				shapes, level.side_paths[at].room
+			)
+		for room: int in bounds:
+			_rects.append(bounds[room])
+			_lit_by.append(PackedInt32Array([room]))
+		_room_count = _rects.size()
+		var ways: Array[Rect2i] = level.tunnels + level.ladders
+		for path: SidePath in level.side_paths:
+			ways.append(path.tunnel)
+			ways.append(path.ladder)
+		for way: Rect2i in ways:
+			if not way.has_area():
+				continue
+			var touched: PackedInt32Array = []
+			for room: int in bounds:
+				if way.grow(1).intersects(bounds[room]):
+					touched.append(room)
+			_rects.append(way)
+			_lit_by.append(touched)
+
+	## How many places are still to make.
+	func left() -> int:
+		return _rects.size() - _at
+
+	## Makes up to [param places] more places; true once every one is made.
+	func work(places: int) -> bool:
+		var last: int = mini(_at + places, _rects.size())
+		while _at < last:
+			var made: Place = AmbienceSeen._place(_rects[_at], _lit_by[_at], origin, size)
+			if _at < _room_count:
+				rooms.append(made)
+			else:
+				links.append(made)
+			_at += 1
+		return _at >= _rects.size()
+
+
 ## The map: a tile a pixel, red for how near that tile is to something seen. One object for
 ## good; its pixels change only while a place fades.
 var texture := ImageTexture.new()
@@ -53,6 +114,8 @@ var _bytes: PackedByteArray = []
 var _map: Image
 var _lit_at: int = -1
 var _fading: int = 0
+## The places of a level that may be followed next, listed before it is; null for none.
+var _ahead: Survey
 
 
 ## True while there is a stage whose unseen places are black.
@@ -87,6 +150,18 @@ func follow(
 		moved = _aim(place, rooms, fresh or at_once) or moved
 	if moved:
 		_compose()
+
+
+## Lists up to [param places] more places of [param level], a stage that may be followed next,
+## so that following it lists none; true once every one is listed. A null level forgets the
+## one listed. It changes nothing that is shown.
+func survey_ahead(level: LabyrinthLevel, shapes: StageShapes, places: int) -> bool:
+	if level == null:
+		_ahead = null
+		return true
+	if _ahead == null or _ahead.level != level:
+		_ahead = Survey.new(level, shapes)
+	return _ahead.work(places)
 
 
 ## Moves the fades on by [param delta] seconds. Nothing to do, and nothing done, while none runs.
@@ -151,39 +226,26 @@ func _fade(place: Place, delta: float) -> void:
 		_fading += 1
 
 
-## Lists the level's places and makes the map's room: the level's band and the earth round it
-## that can be seen, with a tile of black beyond.
+## Takes the level's places, listed ahead ([method survey_ahead]) or now, and makes the map's
+## room: the level's band and the earth round it that can be seen, with a tile of black beyond.
 func _survey(shapes: StageShapes) -> void:
-	_rooms.clear()
-	_links.clear()
+	_rooms = []
+	_links = []
 	_lit_at = -1
 	_fading = 0
 	changes += 1
 	if _level == null:
 		return
-	var cover: Rect2i = _level.band.grow(REACH + 1)
-	origin = cover.position
-	_size = cover.size
+	var survey: Survey = _ahead
+	if survey == null or survey.level != _level:
+		survey = Survey.new(_level, shapes)
+	_ahead = null
+	survey.work(survey.left())
+	origin = survey.origin
+	_size = survey.size
+	_rooms = survey.rooms
+	_links = survey.links
 	_bytes.resize(_size.x * _size.y)
-	var lit_by: Dictionary[int, Rect2i] = {}
-	for room: LabyrinthChamber in _level.chambers:
-		lit_by[room.index] = _bounds(shapes, room)
-	for at: int in _level.side_paths.size():
-		lit_by[AmbienceRooms.CACHE + at] = _bounds(shapes, _level.side_paths[at].room)
-	for room: int in lit_by:
-		_rooms.append(_place(lit_by[room], PackedInt32Array([room])))
-	var ways: Array[Rect2i] = _level.tunnels + _level.ladders
-	for path: SidePath in _level.side_paths:
-		ways.append(path.tunnel)
-		ways.append(path.ladder)
-	for way: Rect2i in ways:
-		if not way.has_area():
-			continue
-		var touched: PackedInt32Array = []
-		for room: int in lit_by:
-			if way.grow(1).intersects(lit_by[room]):
-				touched.append(room)
-		_links.append(_place(way, touched))
 	_bytes.fill(0)
 	_map = Image.create_from_data(_size.x, _size.y, false, Image.FORMAT_R8, _bytes)
 	texture.set_image(_map)
@@ -195,14 +257,15 @@ static func _bounds(shapes: StageShapes, room: LabyrinthChamber) -> Rect2i:
 	return shape.bounds() if shape != null else room.rect
 
 
-## The place of [param rect] (world tiles), seen while one of [param rooms] is lit.
-func _place(rect: Rect2i, rooms: PackedInt32Array) -> Place:
+## The place of [param rect] (world tiles), seen while one of [param rooms] is lit, on a map
+## whose first tile is [param first] and that is [param span] tiles.
+static func _place(rect: Rect2i, rooms: PackedInt32Array, first: Vector2i, span: Vector2i) -> Place:
 	var made := Place.new()
 	made.rooms = rooms
-	var reach: Rect2i = rect.grow(REACH).intersection(Rect2i(origin, _size))
+	var reach: Rect2i = rect.grow(REACH).intersection(Rect2i(first, span))
 	for y: int in range(reach.position.y, reach.end.y):
 		for x: int in range(reach.position.x, reach.end.x):
-			var cell: int = (y - origin.y) * _size.x + (x - origin.x)
+			var cell: int = (y - first.y) * span.x + (x - first.x)
 			var out := Vector2(
 				maxi(maxi(rect.position.x - x, x - rect.end.x + 1), 0),
 				maxi(maxi(rect.position.y - y, y - rect.end.y + 1), 0)
