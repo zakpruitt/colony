@@ -1,9 +1,9 @@
 # 200 — One pace
 
-- **Status:** approved (Zak, 2026-12-09: "remove the speed up feature … a default 1.5x just be the normal game speed")
+- **Status:** landed
 - **Milestone:** M11
 - **Depends on:** 032, 195
-- **Pull request:** —
+- **Pull request:** [#201](https://github.com/zakpruitt/colony/pull/201)
 
 ## Intent
 
