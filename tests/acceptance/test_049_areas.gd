@@ -195,7 +195,7 @@ func test_r2_a_stage_is_a_depth() -> void:
 			)
 			var level_map: LabyrinthLevel = sim.labyrinth.level(stage)
 			for room: LabyrinthChamber in level_map.chambers:
-				var fill: ChamberState = e.chambers.record(stage, room.index)
+				var fill: ChamberState = e.chambers.kept(stage, room.index)
 				if not fill.guardian:
 					assert_almost_eq(
 						DepthTiming.refill_seconds(fill),

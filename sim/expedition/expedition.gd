@@ -164,7 +164,7 @@ func _init(first_labyrinth: Labyrinth, party: Party, rng: SimRng) -> void:
 	_loot_rng = rng.fork("loot")
 	_here = Content.area(AreaTravel.first_area())
 	area = _here.id
-	_areas = AreaTravel.new(first_labyrinth)
+	_areas = AreaTravel.new(first_labyrinth, self)
 	chambers = Chambers.new(first_labyrinth, _here, rng)
 	work = QuestWork.new(self)
 	# By Arrival's rule, so revival and loading agree with it.
