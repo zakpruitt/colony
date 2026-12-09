@@ -1029,6 +1029,12 @@ hidden until the swap:
   (`count_in`, which gives it and its `MonsterLife` the phase of that moment): every monster sways
   as one built at once does, and a sprite made and never taken moves no other's phase.
 
+A frame with events to show makes nothing ahead. `World.sync` drains the simulation's events before
+the state step and sets `LabyrinthView.resting` when there are any: the view then works on and
+frees no stage, `Ambience` places and lists nothing, and `StageCast.prepare` is not called. A
+fight's frames are the full ones, and the work waits for the quiet frames between them (at speed 4
+a stage is whole up to about 20 frames later for it).
+
 The parts are counted, not timed (`StageBuild.worked`, `AmbienceLevel.worked`), so a test can say
 how much a frame did. A climb at speed 4 lasts 60 frames and the swap comes at 30. A stage first
 wanted less than about 5 s of game time from the way on at speed 4 (a target pushed on while the

@@ -48,6 +48,13 @@ func test_r2_a_stage_is_built_over_several_frames() -> void:
 	_note_signals(view)
 	view.ahead = 2
 	var here := Vector2(0.0, maze.level(1).floor_y)
+	view.resting = true
+	var rested: int = StageBuild.worked + AmbienceLevel.worked
+	for i: int in 10:
+		view.set_focus(here)
+		ambience.advance(0.0)
+	assert_eq(StageBuild.worked + AmbienceLevel.worked, rested, "a full frame makes nothing")
+	view.resting = false
 	calls = 0
 	while view.made_ahead() != 2 and calls < MANY:
 		var before: int = StageBuild.worked
@@ -83,13 +90,44 @@ func test_r2_the_game_has_the_next_stage_ready_at_the_crossing() -> void:
 	var taken: int = StageCast.taken
 	var most: int = 0
 	var frames: int = 0
+	var view: LabyrinthView = world.labyrinth_view
+	var run: Expedition = sim.expedition
+	# Frames in which the party was far from the way on, frames with events to show while the
+	# stage was being made, and quiet ones in which some of it was made.
+	var far: int = 0
+	var full: int = 0
+	var worked_in: int = 0
+	var heard: Array[int] = [0]
+	world.sim_event.connect(func(_event: SimEvent) -> void: heard[0] += 1)
 	while world.shown_stage() == 1 and frames < LIMIT_TICKS_5_MIN:
 		var before: int = StageBuild.worked
+		var placed: int = AmbienceLevel.worked
+		var sprites: int = world._cast._made.size()
+		var was_begun: bool = view.ahead == 2
+		heard[0] = 0
 		_frame(main, 1, STEP, [&"hud"])
 		world.ambience.advance(STEP)
+		var done: int = StageBuild.worked - before + AmbienceLevel.worked - placed
+		done += world._cast._made.size() - sprites
+		if view.ahead == 2 and not was_begun:
+			var left: float = ClimbProgress.seconds_to_leave(run)
+			assert_lte(left, StageCast.AHEAD_SECONDS, "begun only near leaving (%.1f s)" % left)
+		if view.ahead != 2:
+			assert_eq(done, 0, "nothing is made before the stage is begun")
+			if ClimbProgress.stage_ahead(run) == 2:
+				far += 1
+		elif heard[0] > 0:
+			full += 1
+			if done > 0:
+				fail_test("frame %d shows %d events and made %d ahead" % [frames, heard[0], done])
+		elif done > 0:
+			worked_in += 1
 		most = maxi(most, StageBuild.worked - before)
 		frames += 1
 	assert_eq(world.shown_stage(), 2, "the world shows the second stage")
+	assert_gt(far, 100, "it was on its way, far from the way on, for a long while (%d)" % far)
+	assert_gt(full, 5, "frames with events came while the stage was made (%d)" % full)
+	assert_gt(worked_in, 50, "and it was made in the quiet ones (%d)" % worked_in)
 	assert_eq(world.labyrinth_view.built_depths(), [2], "and it alone is built")
 	assert_eq(StageBuild.rushed, rushed, "none of its picture was made in the frame it was shown")
 	assert_lte(most, LabyrinthView.BUILD_STEPS, "it was made a budget a frame")
@@ -185,6 +223,8 @@ func test_r6a_monsters_made_ahead_keep_their_own_phases() -> void:
 			var life: MonsterLife = sprite.monster
 			var run_on: float = life.body.t - sprite._phase * MonsterLife.T_SPREAD
 			assert_between(run_on, 0.0, 0.1, "its script's clock starts from its phase too")
+			var blink: float = sprite._phase * MonsterLife.BLINK_EVERY
+			assert_eq(life._blink_start, blink, "and its blink")
 	assert_gt(phases.size(), 5, "the stage's monsters wait (%d)" % phases.size())
 	assert_eq(StageCast.taken - taken, phases.size(), "every one of them was made ahead")
 	# Built at once, each is made in the swap's frame, in the order it is added: the count then,
@@ -359,6 +399,28 @@ func test_r3_a_question_finishes_the_stage() -> void:
 		var expected: Array = _decoration_print(dressed_once.level(2))
 		var as_once: bool = finished == expected
 		assert_true(as_once, "%d parts: finished at the swap, as one placed at once" % parts)
+
+	# Zoned: the party arrives with the decoration whole and the dark's places part-listed.
+	var level: LabyrinthLevel = maze.level(2)
+	dressed_once.seen.follow(level, at_once.shapes(2), dressed_once.rooms, true)
+	var places: Array = _seen_print(dressed_once.seen)
+	assert_gt(places.size(), 8, "the stage has places to list")
+	for listed: int in [0, 1, 3]:
+		var part: LabyrinthView = zoned_view(maze, 1, AREAS[1])
+		var dressed: Ambience = _ambience(part)
+		part.ahead = 2
+		for i: int in MANY:
+			if dressed._ahead == null or not dressed._ahead.is_built():
+				part.set_focus(Vector2(0.0, maze.level(1).floor_y))
+				dressed.advance(0.0)
+		assert_true(dressed._ahead.is_built(), "the decoration ahead is whole")
+		for i: int in listed:
+			dressed.advance(0.0)
+		assert_eq(dressed.made_ahead(), 0, "%d frames: its places are part-listed" % listed)
+		part.set_focus(Vector2(0.0, level.floor_y))
+		dressed.seen.follow(level, part.shapes(2), dressed.rooms, true)
+		var same_places: bool = _seen_print(dressed.seen) == places
+		assert_true(same_places, "%d frames: listed whole at the swap, as at once" % listed)
 
 
 # --- R4 --------------------------------------------------------------------------
@@ -631,6 +693,15 @@ func _decoration_print(level: AmbienceLevel) -> Array:
 	made.append(level.exposure.get_data())
 	made.append([level._rng.state, level._ember_timers, level._drip_timers, level._spans])
 	made.append([level._critter_timer, level._glint_timer, level._gleam_timer, level._strays])
+	return made
+
+
+## The dark's places as [param seen] has them listed: the map's place and size, and each place's
+## rooms, tiles and nearness.
+func _seen_print(seen: AmbienceSeen) -> Array:
+	var made: Array = [seen.origin, seen._size, seen._rooms.size(), seen._links.size()]
+	for place: AmbienceSeen.Place in seen._rooms + seen._links:
+		made.append([place.rooms, place.inside, place.around, place.nearness])
 	return made
 
 

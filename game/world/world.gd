@@ -335,9 +335,11 @@ func sync(delta: float) -> void:
 	# the area it left first, and the world changes area when it reaches AREA_CHANGED (monster
 	# ids do not name the area, so a death from before must not touch the new area's monsters).
 	var arriving: bool = labyrinth_view.labyrinth != simulation.labyrinth
+	var events: Array[SimEvent] = simulation.drain_events()
+	labyrinth_view.resting = not events.is_empty()  # a frame with events to show makes nothing
 	if not arriving:
 		_catch_up_with_state(delta)
-	for event: SimEvent in simulation.drain_events():
+	for event: SimEvent in events:
 		guardians.observe(event, simulation)
 		_show(event, may_animate(event))
 		crossing.heard(event)
@@ -424,7 +426,8 @@ func _catch_up_with_state(delta: float) -> void:
 		_scan_waiting()
 	# After the scan, which takes the sprites made for the stage just shown.
 	var ahead: int = labyrinth_view.ahead if labyrinth_view.ahead != _shown else 0
-	_note_reach(_cast.prepare(simulation, ahead, labyrinth_view.area))
+	if not labyrinth_view.resting:
+		_note_reach(_cast.prepare(simulation, ahead, labyrinth_view.area))
 	_ensure_fighters()
 
 

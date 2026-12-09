@@ -59,6 +59,10 @@ var area: StringName = &"":
 ## Zoned: the stage to make ready beside the one shown, hidden, a part each [method set_focus]
 ## (the one the party is heading for), or 0 for none. Not the stage the focus is on.
 var ahead: int = 0
+## True in a frame that has enough to do (the world sets it where it has events to show): no
+## stage is worked on or freed in it, here or by whoever decorates the stage ahead. The stage
+## the focus is on is still made whole.
+var resting: bool = false
 ## How many times the stages built or the way their rooms are cut have changed: an answer of
 ## [method ceiling_over] kept from before another count is stale.
 var cuts: int = 0
@@ -92,7 +96,7 @@ func set_focus(world_tiles: Vector2) -> void:
 	if zoned and _making.is_empty() and _leaving.is_empty() and (ahead < 1 or ahead == depth):
 		if _levels.size() == 1 and _levels.has(depth):
 			return  # most frames: one stage, shown, and nothing to make or free
-	var budget: int = 0 if _free_some_left() else BUILD_STEPS
+	var budget: int = 0 if resting or _free_some_left() else BUILD_STEPS
 	_leave_far(depth, 0 if zoned else KEEP_RADIUS)
 	if not _levels.has(depth):
 		_show(depth)

@@ -309,6 +309,8 @@ func _on_level_freed(depth: int) -> void:
 ## Places a part of the decoration of the stage the view has made ahead, and frees one placed
 ## for a stage that is no longer the one ahead.
 func _place_ahead() -> void:
+	if _view.resting:
+		return
 	var depth: int = _view.made_ahead()
 	if _ahead != null and not _is_ahead(depth):
 		_ahead.free()

@@ -18,7 +18,7 @@ const BODIES: Array[Dictionary] = [
 		"name": "World.sync",
 		"script": "res://game/world/world.gd",
 		"head": "func sync(delta: float) -> void:",
-		"md5": "1decd0d2d289fedaf82686444d04a1c5",
+		"md5": "9148e991e38fe2642cd4c2a0dad2e65e",
 	},
 	{
 		"name": "Hud.advance",
@@ -109,11 +109,13 @@ func world_sync(world: World, delta: float) -> void:
 		world.bubbles.clear()
 
 	var arriving: bool = world.labyrinth_view.labyrinth != simulation.labyrinth
+	var events: Array[SimEvent] = simulation.drain_events()
+	world.labyrinth_view.resting = not events.is_empty()
 	if not arriving:
 		world._catch_up_with_state(delta)
 	_lap(world_steps, "state")
 	var heard_before: int = listener_usec
-	for event: SimEvent in simulation.drain_events():
+	for event: SimEvent in events:
 		world.guardians.observe(event, simulation)
 		world._show(event, world.may_animate(event))
 		world.crossing.heard(event)
