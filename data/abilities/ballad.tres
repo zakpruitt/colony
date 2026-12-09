@@ -54,7 +54,7 @@ amount = 0.2
 script = ExtResource("3")
 id = &"soothing_verse"
 display_name = "Soothing Verse"
-description = "The whole party mends a little each second."
+description = "The whole party mends a little at a time for a while."
 adds = Array[ExtResource("2")]([SubResource("effect_4")])
 
 [sub_resource type="Resource" id="effect_5"]

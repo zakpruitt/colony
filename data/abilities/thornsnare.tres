@@ -71,7 +71,7 @@ every = 1.0
 script = ExtResource("3")
 id = &"briar_patch"
 display_name = "Briar Patch"
-description = "A briar patch grows there and cuts for five seconds."
+description = "A briar patch grows there and cuts five times over about three seconds."
 needs = &"spreading_roots"
 adds = Array[ExtResource("2")]([SubResource("effect_5")])
 
