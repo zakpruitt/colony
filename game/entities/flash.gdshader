@@ -11,7 +11,7 @@
 //
 // The material is worked out per pixel from where the pixel is in the world, in whole world
 // pixels, and from the engine's TIME, so its pattern stays put as the hero walks through it, is
-// never mirrored, and moves at its own pace whatever the game's speed. Each material's patterns,
+// never mirrored, and moves in real time, not the game's. Each material's patterns,
 // speeds and tones are the constants under it; `tone` keeps a pixel's brightest channel as it
 // colours it, scaled by the target's own, so a dim pixel stays dim.
 shader_type canvas_item;

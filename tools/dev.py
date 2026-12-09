@@ -579,7 +579,7 @@ def rule_problems(root: Path = ROOT) -> list[str]:
     number beside a time or a tick, nor declares a pace of its own.
     Other comments are not read.
     """
-    speed = re.compile(r"(?i)\bworld\.speed\b|\bset_speed\b|\bcycle_speed\b")
+    speed = re.compile(r"(?i)(?<![a-z0-9])_?world\.speed\b|\bset_speed\b|\bcycle_speed\b")
     pace = pace_number(root)
     pace_meant = re.compile(
         r"(?<![\w.])%s(?![\w.]).*\b(delta|\w*tick\w*|\w*TICK\w*|\w*pace\w*|\w*PACE\w*)\b"
@@ -1495,7 +1495,7 @@ def clip_command(args: argparse.Namespace, out: str) -> list[str]:
         godot_binary(),
         "--path",
         str(ROOT),
-        # One frame is one step of game time, however long the machine takes to draw it.
+        # One frame is one step of the scene's clock, however long the machine takes to draw it.
         "--fixed-fps",
         str(args.fps),
         "--disable-vsync",
@@ -1554,7 +1554,7 @@ def ffmpeg_commands(
 
 
 def command_clip(args: argparse.Namespace) -> int:
-    """Record the game in a real window, at a steady step of game time, as a short video."""
+    """Record the game in a real window, a steady step of its clock a frame, as a short video."""
     folder = ROOT / ".shots"
     held = folder / f"{args.name}_frames"
     try:
@@ -1756,9 +1756,9 @@ def build_parser() -> argparse.ArgumentParser:
     clip = commands.add_parser("clip", help="record the game windowed as a short video")
     clip.add_argument("--name", default="clip", help="file name without extension")
     clip.add_argument("--scene", help="res:// scene to run instead of the main scene")
-    clip.add_argument("--seconds", type=float, default=4.0, help="the clip's length, in game time")
-    clip.add_argument("--fps", type=int, default=30, help="frames to a second of game time")
-    clip.add_argument("--start", type=float, default=0.0, help="game time played before it starts")
+    clip.add_argument("--seconds", type=float, default=4.0, help="the clip's length, in seconds as the game plays them")
+    clip.add_argument("--fps", type=int, default=30, help="frames to a second as the game plays it")
+    clip.add_argument("--start", type=float, default=0.0, help="seconds played before it starts")
     clip.add_argument("--crop", help="x,y,w,h: the part of the window to keep, in its pixels")
     clip.add_argument("--scale", type=int, default=1, help="enlarge each pixel this many times")
     clip.add_argument(

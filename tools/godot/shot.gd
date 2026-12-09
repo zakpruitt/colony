@@ -16,12 +16,13 @@ extends SceneTree
 ##   --window=<W>x<H>                         the window's size (1280x720 unless told)
 ##
 ## `python tools/dev.py clip` runs it too, for the frames of a video, and adds:
-##   --fps=<int>                              save every frame, this many to a second of game time
-##   --start=<float>                          seconds of game time to play before the first frame
+##   --fps=<int>                              save every frame, this many to a second of play
+##   --start=<float>                          seconds of play before the first frame
 ##   --crop=<x>,<y>,<w>,<h>                   the part of the window to save, in its pixels
 ## With --fps it saves --seconds of frames as <out>_00001.png and on, and --count is not read.
-## Godot is then run with --fixed-fps, so each frame is one step of game time however long it took
-## to draw. A [SimDriver] steps by the real clock, so each one found running in the scene is
+## Godot is then run with --fixed-fps, so each frame is one step of the scene's clock (a
+## [code]1 / fps[/code] of a second, which the driver turns into game time at the game's pace)
+## however long it took to draw. A [SimDriver] steps by the real clock, so each one found running in the scene is
 ## stopped and given a frame's time every frame instead.
 
 var _out: String = ""

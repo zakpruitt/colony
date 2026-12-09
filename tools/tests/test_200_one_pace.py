@@ -42,7 +42,7 @@ ASKS_THE_HOME = (
     "\tposition.y = sin(position.x * 2.5)\n"
     "\tworld.speedy = true\n"
 )
-# One that reads the world's speed on line 5 and sets the game's on lines 6 and 7.
+# One that reads the world's speed on lines 5, 8 and 9 and sets the game's on lines 6 and 7.
 NAMES_A_SPEED = (
     "extends Node2D\n"
     "\n"
@@ -51,6 +51,9 @@ NAMES_A_SPEED = (
     "\tposition.x += delta * maxi(world.speed, 1)\n"
     "\tmain.set_speed(2)\n"
     "\tmain.cycle_speed()  # as World.speed was\n"
+    "\tposition.y += delta * maxi(_world.speed, 1)\n"
+    "\tposition.y += delta * self._world.speed\n"
+    "\tposition.y += underworld.speed\n"
 )
 # One that works the pace out for itself on line 5, and one that keeps a pace of its own (line 3).
 HOLDS_THE_NUMBER = (
@@ -76,8 +79,8 @@ class NoSpeedRule(TempTree):
         for script in ("game/world/thing.gd", "game/main.gd", "game/effects/classes/a_look.gd"):
             self.write(script, NAMES_A_SPEED)
             problems = sorted(dev.rule_problems(self.root))
-            self.assertEqual(len(problems), 3, problems)
-            for number, problem in zip((5, 6, 7), problems):
+            self.assertEqual(len(problems), 5, problems)
+            for number, problem in zip((5, 6, 7, 8, 9), problems):
                 self.assertIn(f"{script}:{number}:", problem)
                 self.assertIn("speed", problem)
                 self.assertIn("GamePace", problem, "it says what to ask instead")

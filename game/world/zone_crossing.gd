@@ -5,7 +5,7 @@ extends Node
 ##
 ## A child of [World], which calls [method update] each frame after the events. Everything is
 ## worked out from the simulation's own clock, so a frame that steps many ticks shows the crossing
-## where the simulation has got to, and at 2x or 4x it is only sooner.
+## where the simulation has got to, at any pace.
 ##
 ## - A change of stage (CLIMBING) dims over the first [constant FADE_SHARE] of the climb, is dark
 ##   while the world changes stage (at [constant SWITCH_SHARE]) and opens over the last share, so
