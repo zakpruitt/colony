@@ -866,7 +866,7 @@ func test_r9_one_frame_holds_the_journey() -> void:
 	assert_true(found, "the journal names where it was: %s" % [lines])
 	hud.tally.open()
 	hud.advance(0.1)
-	var row: String = hud.tally.rows()[0] if not hud.tally.rows().is_empty() else ""
+	var row: String = hud.tally.text.rows()[0] if not hud.tally.text.rows().is_empty() else ""
 	assert_true(row.contains(", Mossy Hollow 5, "), "and the tally: " + row)
 
 

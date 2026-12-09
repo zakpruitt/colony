@@ -91,9 +91,9 @@ func test_r2_the_player_reads_quest() -> void:
 		_world.sim_event.emit(event)
 	var tally: TallyWindow = _hud.tally
 	tally.open()
-	tally.set_span(Tally.Span.SESSION)
+	tally.spans.choose(Tally.Span.SESSION)
 	_hud.advance(STEP)
-	var rows: Array[String] = tally.rows()
+	var rows: Array[String] = tally.text.rows()
 	assert_has(rows, "Rogue: 1 quest", "the tally's line")
 	shown.append_array(rows)
 	var journal: Array[String] = _hud.journal.lines()

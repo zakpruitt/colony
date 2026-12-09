@@ -232,7 +232,7 @@ func open(hero_id: int, page: int = -1) -> void:
 	if shown == null:
 		return
 	if page >= 0:
-		shown.open_page(page as HeroWindow.Page)
+		shown.pages.choose(page)
 	_ui.windows.open_window(shown.window_id)
 	shown.advance(0.0)
 	changed.emit()
@@ -400,7 +400,7 @@ func _on_microskill(event: SimEvent, moment: UiMoment) -> void:
 ## Hero [param hero_id]'s window when it is open on tab [param page], else null.
 func _showing(hero_id: int, page: HeroWindow.Page) -> HeroWindow:
 	var shown: HeroWindow = window_of(hero_id)
-	if shown == null or not shown.is_open() or shown.page() != page:
+	if shown == null or not shown.is_open() or shown.pages.chosen() != page:
 		return null
 	return shown
 

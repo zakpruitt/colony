@@ -128,9 +128,13 @@ func test_r2_who_they_are() -> void:
 		sheet = _open(hero.id)
 		_hud.advance(0.016)
 		var what: String = String(hero.class_id)
-		assert_eq(sheet.line(&"class"), hero.def().display_name, "%s: the class name" % what)
-		assert_eq(sheet.line(&"role"), ROLES[hero.class_id], "%s: the role in one word" % what)
-		assert_eq(sheet.line(&"level"), "Level %d" % hero.level, "%s: the level" % what)
+		assert_eq(
+			sheet.readout.line(&"class"), hero.def().display_name, "%s: the class name" % what
+		)
+		assert_eq(
+			sheet.readout.line(&"role"), ROLES[hero.class_id], "%s: the role in one word" % what
+		)
+		assert_eq(sheet.readout.line(&"level"), "Level %d" % hero.level, "%s: the level" % what)
 		assert_not_null(sheet.portrait, "%s: a portrait" % what)
 		if sheet.portrait != null:
 			assert_eq(
@@ -139,9 +143,9 @@ func test_r2_who_they_are() -> void:
 			var frame_icon: Vector2 = _hud.frames[i].icon.size
 			assert_eq(sheet.portrait.size, frame_icon * 2.0, "%s: twice the frame's size" % what)
 			assert_true(sheet.portrait.is_visible_in_tree(), "%s: shown" % what)
-	assert_eq(sheet.line(&"level"), "Level %d" % _hero(3).level)
+	assert_eq(sheet.readout.line(&"level"), "Level %d" % _hero(3).level)
 	sheet = _open(_hero(2).id)
-	assert_eq(sheet.line(&"level"), "Level 4", "the mage's levels show")
+	assert_eq(sheet.readout.line(&"level"), "Level 4", "the mage's levels show")
 
 
 # --- R3 ------------------------------------------------------------------------
@@ -164,7 +168,11 @@ func test_r3_where_they_stand() -> void:
 	var fighter: Combatant = _sim.expedition.battle.combatant(hero.id)
 	fighter.health = fighter.max_health - 17
 	_hud.advance(0.016)
-	assert_eq(sheet.line(&"health"), "%d / %d" % [fighter.health, fighter.max_health], "in a fight")
+	assert_eq(
+		sheet.readout.line(&"health"),
+		"%d / %d" % [fighter.health, fighter.max_health],
+		"in a fight"
+	)
 
 
 # --- R4 ------------------------------------------------------------------------
@@ -201,7 +209,7 @@ func _check_stats(sheet: HeroWindow, hero: Hero, when: String) -> void:
 	var expected: Dictionary[StringName, String] = _expected_stats(hero)
 	for key: StringName in STAT_KEYS:
 		var want: String = expected[key]
-		assert_eq(sheet.line(key), want, "%s %s: %s" % [hero.class_id, when, key])
+		assert_eq(sheet.readout.line(key), want, "%s %s: %s" % [hero.class_id, when, key])
 
 
 ## The colour the Stats tab draws [param key]'s bonus in (spec 060 R4: beside the stat).
@@ -218,16 +226,18 @@ func test_r4_what_they_can_do() -> void:
 		sheet = _open(hero.id)
 		_hud.advance(0.016)
 		_check_stats(sheet, hero, "before upgrades")
-		assert_false(sheet.line(&"stat_damage").contains("+"), "no bonus before any upgrade")
+		assert_false(
+			sheet.readout.line(&"stat_damage").contains("+"), "no bonus before any upgrade"
+		)
 	sheet = _open(_hero(0).id)
-	assert_eq(sheet.line(&"stat_range"), "Range Melee", "the knight fights in melee")
-	assert_eq(sheet.line(&"stat_healing"), "", "and does not heal")
+	assert_eq(sheet.readout.line(&"stat_range"), "Range Melee", "the knight fights in melee")
+	assert_eq(sheet.readout.line(&"stat_healing"), "", "and does not heal")
 	sheet = _open(_hero(2).id)
-	assert_eq(sheet.line(&"stat_range"), "Range 7 tiles", "the mage casts from 7 tiles")
-	assert_eq(sheet.line(&"stat_attack_speed"), "Attack speed 0.5/s", "every two seconds")
-	assert_eq(sheet.line(&"stat_crit"), "Crit chance 10%")
+	assert_eq(sheet.readout.line(&"stat_range"), "Range 7 tiles", "the mage casts from 7 tiles")
+	assert_eq(sheet.readout.line(&"stat_attack_speed"), "Attack speed 0.5/s", "every two seconds")
+	assert_eq(sheet.readout.line(&"stat_crit"), "Crit chance 10%")
 	sheet = _open(_hero(3).id)
-	assert_eq(sheet.line(&"stat_healing"), "Healing 22", "the cleric heals")
+	assert_eq(sheet.readout.line(&"stat_healing"), "Healing 22", "the cleric heals")
 
 	_sim.party.gold = 100_000
 	for i: int in 3:
@@ -240,13 +250,13 @@ func test_r4_what_they_can_do() -> void:
 		sheet = _open(hero.id)
 		_hud.advance(0.016)
 		_check_stats(sheet, hero, "after upgrades")
-		assert_string_contains(sheet.line(&"stat_damage"), "+15% ", "the damage bonus")
-		assert_string_contains(sheet.line(&"stat_health"), "+15% ", "the health bonus")
+		assert_string_contains(sheet.readout.line(&"stat_damage"), "+15% ", "the damage bonus")
+		assert_string_contains(sheet.readout.line(&"stat_health"), "+15% ", "the health bonus")
 		assert_eq(_bonus_colour(sheet, &"stat_damage"), UiColours.colour(&"gold"), "in gold")
 		assert_eq(_bonus_colour(sheet, &"stat_health"), UiColours.colour(&"gold"))
-		assert_false(sheet.line(&"stat_armor").contains("+"), "armor has no upgrade")
+		assert_false(sheet.readout.line(&"stat_armor").contains("+"), "armor has no upgrade")
 	sheet = _open(_hero(3).id)
-	assert_string_contains(sheet.line(&"stat_healing"), "+15% ", "healing gains the bonus")
+	assert_string_contains(sheet.readout.line(&"stat_healing"), "+15% ", "healing gains the bonus")
 	assert_eq(_bonus_colour(sheet, &"stat_healing"), UiColours.colour(&"gold"))
 
 
@@ -261,7 +271,7 @@ func _down_colours() -> Array[Color]:
 func _activity(hero: Hero) -> String:
 	var sheet: HeroWindow = _open(hero.id)
 	_hud.advance(0.016)
-	return sheet.line(&"activity")
+	return sheet.readout.line(&"activity")
 
 
 func test_r5_what_they_are_doing() -> void:
@@ -288,14 +298,14 @@ func test_r5_what_they_are_doing() -> void:
 	assert_eq(battle.combatant(cleric.id).target_id, knight.id, "the cleric aims at the knight")
 	assert_eq(_activity(cleric), "Healing Knight", "a healer healing an ally")
 	var sheet: HeroWindow = _windows().window_of(cleric.id)
-	assert_ne(sheet.line_colour(&"activity"), UiColours.colour(&"soft"), "not in red")
+	assert_ne(sheet.readout.line_colour(&"activity"), UiColours.colour(&"soft"), "not in red")
 
 	var rogue: Combatant = battle.combatant(_hero(1).id)
 	rogue.health = 0
 	rogue.state = Combatant.State.DEAD
 	assert_eq(_activity(_hero(1)), "Down", "a hero fallen in the fight is down")
 	sheet = _windows().window_of(_hero(1).id)
-	assert_true(sheet.line_colour(&"activity") in _down_colours(), "in bone, blinking")
+	assert_true(sheet.readout.line_colour(&"activity") in _down_colours(), "in bone, blinking")
 
 	_sim.expedition.battle = null
 	_sim.expedition.state = Expedition.State.RESTING
@@ -306,7 +316,7 @@ func test_r5_what_they_are_doing() -> void:
 	knight.health = 0
 	assert_eq(_activity(knight), "Down", "a dead hero is down")
 	sheet = _windows().window_of(knight.id)
-	assert_true(sheet.line_colour(&"activity") in _down_colours(), "in bone, blinking")
+	assert_true(sheet.readout.line_colour(&"activity") in _down_colours(), "in bone, blinking")
 	assert_eq(_activity(cleric), "Walking", "while the others walk")
 	_sim.expedition.state = Expedition.State.REVIVING
 	assert_eq(_activity(knight), "Recovering", "during a revival")
@@ -323,22 +333,22 @@ func test_r6_follows_the_simulation() -> void:
 	var hero: Hero = _hero(0)
 	var sheet: HeroWindow = _open(hero.id)
 	_hud.advance(0.016)
-	assert_eq(sheet.line(&"level"), "Level 1")
-	var damage: String = sheet.line(&"stat_damage")
+	assert_eq(sheet.readout.line(&"level"), "Level 1")
+	var damage: String = sheet.readout.line(&"stat_damage")
 	hero.gain_xp(Hero.xp_for_level(3))
 	_hud.advance(0.016)
-	assert_eq(sheet.line(&"level"), "Level 3", "a level up shows without reopening")
-	assert_eq(sheet.line(&"health"), "%d / %d" % [hero.health, hero.max_health()])
-	assert_eq(sheet.line(&"stat_health"), "Health %d" % hero.max_health())
-	assert_ne(sheet.line(&"stat_damage"), damage, "and the damage it brings")
-	assert_eq(sheet.line(&"xp"), _expected_xp(hero))
+	assert_eq(sheet.readout.line(&"level"), "Level 3", "a level up shows without reopening")
+	assert_eq(sheet.readout.line(&"health"), "%d / %d" % [hero.health, hero.max_health()])
+	assert_eq(sheet.readout.line(&"stat_health"), "Health %d" % hero.max_health())
+	assert_ne(sheet.readout.line(&"stat_damage"), damage, "and the damage it brings")
+	assert_eq(sheet.readout.line(&"xp"), _expected_xp(hero))
 
 	_sim.party.gold = 100_000
 	_sim.camp.buy_upgrade(BLADES)
 	_sim.step()
 	_hud.advance(0.016)
 	assert_eq(
-		sheet.line(&"stat_damage"),
+		sheet.readout.line(&"stat_damage"),
 		"Damage %d +5%% Sharp Blades" % hero.combatant().damage,
 		"an upgrade shows without reopening"
 	)
@@ -355,12 +365,14 @@ func test_r6_follows_the_simulation() -> void:
 	for saved: Hero in loaded.party.heroes:
 		loaded_sheet = _open(saved.id, loaded_hud)
 		loaded_hud.advance(0.016)
-		assert_eq(loaded_sheet.line(&"level"), "Level %d" % saved.level, "the saved level")
-		assert_eq(loaded_sheet.line(&"xp"), _expected_xp(saved), "the saved XP")
+		assert_eq(loaded_sheet.readout.line(&"level"), "Level %d" % saved.level, "the saved level")
+		assert_eq(loaded_sheet.readout.line(&"xp"), _expected_xp(saved), "the saved XP")
 	loaded_sheet = _open(loaded.party.heroes[0].id, loaded_hud)
-	assert_eq(loaded_sheet.line(&"level"), "Level %d" % hero.level, "the knight's levels kept")
 	assert_eq(
-		loaded_sheet.line(&"stat_damage"),
+		loaded_sheet.readout.line(&"level"), "Level %d" % hero.level, "the knight's levels kept"
+	)
+	assert_eq(
+		loaded_sheet.readout.line(&"stat_damage"),
 		"Damage %d +5%% Sharp Blades" % loaded.party.heroes[0].combatant().damage,
 		"and the upgrade"
 	)

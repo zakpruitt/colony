@@ -308,6 +308,18 @@ The picture is drawn in two layers, each in its own pixels.
   1280x720). `HeroWindows.setup` is handed the world and connects its own `_on_sim_event`, which turns a
   recent `TALENT_TAKEN`, `PARAGON_SPENT` or `MICROSKILL_LEARNED` into a burst and a banner through
   `UiMoment`.
+- **A window's choice and its words** (spec 197). The open tab of a hero window is a `UiChoice`
+  (`game/ui/ui_choice.gd`), `HeroWindow.pages`, and the Tally's measure and span are two,
+  `TallyWindow.measures` and `spans`: the tabs, the switch and the Q and E keys (`WindowKeys`) call
+  `choose`, `next` and `previous`, which wrap, and the window shows the choice when its `picked`
+  is heard (a second press of the open tab shows it again, at its top). What each window says is a
+  class it holds that reads the simulation and the window and builds no node: `HeroWindow.readout`
+  (`HeroReadout`: a line as shown, a bar's fraction, the header's colours, the health bar's and the
+  portrait box's, what the hero is doing in words) and `TallyWindow.text` (`TallyText`: the lines
+  shown, the side paths', the open hero's breakdown, a fighter's statuses, which the hero frames
+  show, the fight in words). The window lays out what they answer; what measures the layout
+  (`TallyWindow.bar_goal`, `bar_fraction` and `ability_name_width`) stays on it. Each window is held
+  to 17 public methods by the `harness` step (rows in `CAPS`).
 - **Pictures and the moment** (spec 063, `game/ui/`): every ability, upgrade, paragon stat and microskill
   has a 16x16 picture, a part named for its id in one of `assets/sprites/ui/pictures_<group>.png`;
   `UiIcon.picture(id)` finds it, and no rule or data field names it. `UiIcon` is the framed slot (owned,

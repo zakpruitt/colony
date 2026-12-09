@@ -129,14 +129,14 @@ func test_r2_sheet_is_right_at_once() -> void:
 	hud.advance(0.016)
 	var sheet: HeroWindow = hud.hero_windows.window_of(knight.id)
 	var expected: String = "%d / %d XP, %d to level 6" % [into, span, Hero.xp_for_level(6) - OLD_XP]
-	assert_eq(sheet.line(&"xp"), expected, "the window's XP line on the first frame")
-	assert_eq(sheet.line(&"level"), "Level 5", "and its level")
-	assert_almost_eq(sheet.bar_fraction(&"xp"), fraction, 0.001, "and its bar")
+	assert_eq(sheet.readout.line(&"xp"), expected, "the window's XP line on the first frame")
+	assert_eq(sheet.readout.line(&"level"), "Level 5", "and its level")
+	assert_almost_eq(sheet.readout.bar_fraction(&"xp"), fraction, 0.001, "and its bar")
 	assert_almost_eq(frame.shown_xp(), fraction, 0.001, "the frame's bar still")
 	for hero: Hero in sim.party.heroes:
 		hud.hero_windows.open(hero.id)
 		hud.advance(0.016)
-		var line: String = hud.hero_windows.window_of(hero.id).line(&"xp")
+		var line: String = hud.hero_windows.window_of(hero.id).readout.line(&"xp")
 		assert_false(line.contains("-"), "%s: no negative" % hero.class_id)
 
 

@@ -46,7 +46,7 @@ func _open(main: Main, hero: Hero, page: HeroWindow.Page) -> HeroWindow:
 	if not main.hud.hero_windows.is_open(hero.id):
 		_click_frame(main, hero)
 	var shown: HeroWindow = _window(main, hero)
-	if shown.page() != page:
+	if shown.pages.chosen() != page:
 		_click(main, shown.tab_buttons[page])
 	return shown
 

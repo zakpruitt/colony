@@ -204,7 +204,9 @@ func test_r3_offers_help() -> void:
 	_note().press(0)
 	assert_true(_hud.hero_windows.is_open(), "Train opens a hero window")
 	assert_eq(_hud.hero_windows.front().hero_id, trainee.id, "the hero with a point to spend")
-	assert_eq(_hud.hero_windows.front().page(), HeroWindow.Page.TALENTS, "on the Talents tab")
+	assert_eq(
+		_hud.hero_windows.front().pages.chosen(), HeroWindow.Page.TALENTS, "on the Talents tab"
+	)
 	_hud.hero_windows.close_all()
 	_hud.advance(STEP)
 

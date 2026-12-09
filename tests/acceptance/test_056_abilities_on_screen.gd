@@ -557,19 +557,19 @@ func test_r6_the_tally_knows_abilities() -> void:
 	_click_at(row)
 	_hud.advance(FRAME)
 	assert_eq(panel.opened_hero(), _sim.party.heroes[0].id, "a click opens the hero's line")
-	var shown: Array[String] = panel.breakdown()
+	var shown: Array[String] = panel.text.breakdown()
 	assert_eq(shown[0], "Damage by ability", "its damage")
 	var first: Hero = _sim.party.heroes[0]
 	var dealt: Dictionary[String, int] = tally.by_ability(
-		first.id, Tally.Measure.DAMAGE, panel.span()
+		first.id, Tally.Measure.DAMAGE, panel.spans.chosen()
 	)
 	var top: String = dealt.keys()[0]
 	assert_eq(shown[1], "%s %s" % [top, UiFormat.group_thousands(dealt[top])], "largest first")
-	panel.set_measure(Tally.Measure.HEALING)
-	assert_eq(panel.breakdown()[0], "Healing by ability", "and its healing, on that tab")
-	panel.set_measure(Tally.Measure.DAMAGE)
+	panel.measures.choose(Tally.Measure.HEALING)
+	assert_eq(panel.text.breakdown()[0], "Healing by ability", "and its healing, on that tab")
+	panel.measures.choose(Tally.Measure.DAMAGE)
 	var heroes_shown: int = 0
-	for line: String in panel.rows():
+	for line: String in panel.text.rows():
 		for hero: Hero in _sim.party.heroes:
 			if line.begins_with(hero.def().display_name + " "):
 				heroes_shown += 1
@@ -578,7 +578,7 @@ func test_r6_the_tally_knows_abilities() -> void:
 	_click_at(row)
 	_hud.advance(FRAME)
 	assert_eq(panel.opened_hero(), -1, "a second click closes it")
-	assert_eq(panel.breakdown(), [] as Array[String], "and the lines come back")
+	assert_eq(panel.text.breakdown(), [] as Array[String], "and the lines come back")
 
 
 # --- R7 ------------------------------------------------------------------------

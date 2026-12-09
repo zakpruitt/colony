@@ -48,15 +48,19 @@ func test_hero_window_eases_its_bars_but_not_its_numbers() -> void:
 	shown.visible = false
 	add_child_autofree(shown)
 	shown.open()
-	assert_eq(shown.bar_fraction(&"health"), 1.0, "opening shows the bar at once")
+	assert_eq(shown.readout.bar_fraction(&"health"), 1.0, "opening shows the bar at once")
 	hero.health = hero.max_health() / 2
 	shown.advance(0.05)
-	assert_eq(shown.line(&"health"), "%d / %d" % [hero.health, hero.max_health()], "numbers jump")
-	assert_gt(shown.bar_fraction(&"health"), 0.5, "the bar eases")
+	assert_eq(
+		shown.readout.line(&"health"), "%d / %d" % [hero.health, hero.max_health()], "numbers jump"
+	)
+	assert_gt(shown.readout.bar_fraction(&"health"), 0.5, "the bar eases")
 	shown.advance(HeroFrameView.EASE_SECONDS)
 	var half: float = float(hero.health) / hero.max_health()
-	assert_almost_eq(shown.bar_fraction(&"health"), half, 0.001, "and arrives")
+	assert_almost_eq(shown.readout.bar_fraction(&"health"), half, 0.001, "and arrives")
 	shown.close()
 	hero.health = hero.max_health()
 	shown.open()
-	assert_eq(shown.bar_fraction(&"health"), 1.0, "opening again snaps to the bar as it is now")
+	assert_eq(
+		shown.readout.bar_fraction(&"health"), 1.0, "opening again snaps to the bar as it is now"
+	)

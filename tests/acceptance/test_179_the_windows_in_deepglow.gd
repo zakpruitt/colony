@@ -103,8 +103,8 @@ func _window_colours(main: Main) -> Dictionary[String, Color]:
 	for hero: Hero in main.simulation.party.heroes:
 		var shown: HeroWindow = _window(main, hero)
 		holders.append(shown)
-		found["%s bar" % shown.name] = shown.health_colour()
-		found["%s portrait" % shown.name] = shown.portrait_edge()
+		found["%s bar" % shown.name] = shown.readout.health_colour()
+		found["%s portrait" % shown.name] = shown.readout.portrait_edge()
 		if shown.abilities == null:
 			continue
 		for head: AbilityNode in shown.abilities.heads():
@@ -205,8 +205,8 @@ func test_r2_the_hero_window() -> void:
 	var shown: HeroWindow = _on_page(main, hero, HeroWindow.Page.STATS)
 	shown.advance(5.0)
 	assert_eq(_colour(shown.class_label), _ui(tint), "the class's name in its colour")
-	assert_eq(shown.portrait_edge(), _ui(tint), "the portrait's border too")
-	assert_eq(shown.health_colour(), _ui(tint), "and the health bar")
+	assert_eq(shown.readout.portrait_edge(), _ui(tint), "the portrait's border too")
+	assert_eq(shown.readout.health_colour(), _ui(tint), "and the health bar")
 	await _frames()
 	assert_eq(shown.bars_drawn.size(), 2, "the body draws its two bars")
 	if shown.bars_drawn.size() == 2:
@@ -218,7 +218,7 @@ func test_r2_the_hero_window() -> void:
 		assert_eq(shown.bar_colours[1], _ui(&"bone"), "in bone")
 		assert_eq(thin.position.y, tube.position.y, "on the health bar's line")
 		assert_gt(thin.position.x, tube.end.x, "beside it")
-	assert_eq(shown.line_colour(&"activity"), _ui(&"bone"), "the state word is bone")
+	assert_eq(shown.readout.line_colour(&"activity"), _ui(&"bone"), "the state word is bone")
 	# The bars are drawn again as the tube's bands step, and not between steps.
 	await _frames()
 	await _frames()
@@ -236,20 +236,22 @@ func test_r2_the_hero_window() -> void:
 	# Low: the bar blinks, in the class's colour still.
 	hero.health = maxi(hero.max_health() / 10, 1)
 	shown.advance(5.0)
-	assert_true(shown.is_low(), "setup: low on health")
+	assert_true(shown.readout.is_low(), "setup: low on health")
 	to_blink_whole()
-	assert_eq(shown.health_colour(), _ui(tint), "low, the whole half of the blink")
+	assert_eq(shown.readout.health_colour(), _ui(tint), "low, the whole half of the blink")
 	to_blink_dim()
-	assert_eq(shown.health_colour(), UiColours.over(tint, DIM, UiColours.MID), "the dim half")
+	assert_eq(
+		shown.readout.health_colour(), UiColours.over(tint, DIM, UiColours.MID), "the dim half"
+	)
 	# Down: the word blinks.
 	hero.health = 0
 	to_blink_whole()
 	shown.advance(STEP)
-	assert_eq(shown.line(&"activity"), "Down", "setup: down")
-	assert_eq(shown.line_colour(&"activity"), _ui(&"bone"), "Down, whole")
+	assert_eq(shown.readout.line(&"activity"), "Down", "setup: down")
+	assert_eq(shown.readout.line_colour(&"activity"), _ui(&"bone"), "Down, whole")
 	to_blink_dim()
 	shown.advance(STEP)
-	assert_eq(shown.line_colour(&"activity"), _ui(&"faint"), "Down, dim: it blinks")
+	assert_eq(shown.readout.line_colour(&"activity"), _ui(&"faint"), "Down, dim: it blinks")
 	hero.health = hero.max_health()
 	# The stats tab.
 	for key: StringName in HeroStatsTab.KEYS:

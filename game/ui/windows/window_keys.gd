@@ -48,7 +48,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			if handled:
 				_shop.toggle_auto_buy()
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:
-			var training: bool = hero_top != null and hero_top.page() == HeroWindow.Page.TALENTS
+			var training: bool = (
+				hero_top != null and hero_top.pages.chosen() == HeroWindow.Page.TALENTS
+			)
 			if _in_front(top, _shop):
 				_shop.buy_row(key.keycode - KEY_1)
 			elif training and key.keycode <= KEY_3:
@@ -58,14 +60,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_Q, KEY_E:
 			if hero_top != null:
 				if key.keycode == KEY_Q:
-					hero_top.previous_page()
+					hero_top.pages.previous()
 				else:
-					hero_top.next_page()
+					hero_top.pages.next()
 			elif _in_front(top, _tally):
 				if key.keycode == KEY_Q:
-					_tally.previous_measure()
+					_tally.measures.previous()
 				else:
-					_tally.next_measure()
+					_tally.measures.next()
 			else:
 				handled = false
 		_:

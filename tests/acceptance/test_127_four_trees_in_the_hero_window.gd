@@ -420,7 +420,7 @@ func test_r6_points_reset_and_paragon() -> void:
 	var tab: HeroAbilitiesTab = shown.abilities
 	var points: TalentPoints = tab.points
 	var hero: Hero = _four(main)
-	assert_eq(shown.line(&"class"), "Test Four", "the title names the class alone")
+	assert_eq(shown.readout.line(&"class"), "Test Four", "the title names the class alone")
 	assert_eq(points.points_label.text, "2 points to spend", "level 3: two")
 	assert_eq(points.reset_reason_label.text, "Nothing to reset", "nothing to reset")
 	assert_true(points.reset_button.disabled, "the reset cannot be used")
@@ -430,7 +430,7 @@ func test_r6_points_reset_and_paragon() -> void:
 	_take_node(main, _node(FIRST, &"a"))
 	main.hud.advance(STEP)
 	assert_eq(points.points_label.text, "Next point at level 4", "then the next")
-	assert_eq(shown.line(&"class"), "Test Four", "still no path name")
+	assert_eq(shown.readout.line(&"class"), "Test Four", "still no path name")
 	# The reset: its price on the button, asked, then paid.
 	var price: int = Training.reset_price(hero)
 	main.simulation.party.gold = RICH

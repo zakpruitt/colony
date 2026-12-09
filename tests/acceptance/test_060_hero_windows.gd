@@ -86,35 +86,37 @@ func test_r2_the_header() -> void:
 	var icon: Texture2D = HeroPortrait.of(&"knight")
 	assert_eq(shown.portrait.texture, icon, "the class portrait")
 	assert_eq(shown.portrait.size, Vector2(icon.get_size()) * 2.0, "at twice the size")
-	assert_eq(shown.line(&"class"), "Knight", "the class")
+	assert_eq(shown.readout.line(&"class"), "Knight", "the class")
 	assert_eq(shown.class_label.get_theme_font(&"font"), UiText.font(true), "in bold")
 	set_level_keeping_health(knight, 10)
 	knight.set_talents(_walked(&"knight", 1, 1))
 	main.hud.advance(STEP)
-	assert_eq(shown.line(&"class"), "Knight", "the class alone, whatever it holds")
-	assert_eq(shown.line(&"role"), "Tank", "the role")
-	assert_eq(shown.line(&"level"), "Level 10", "the level")
-	var doing: String = shown.line(&"activity")
+	assert_eq(shown.readout.line(&"class"), "Knight", "the class alone, whatever it holds")
+	assert_eq(shown.readout.line(&"role"), "Tank", "the role")
+	assert_eq(shown.readout.line(&"level"), "Level 10", "the level")
+	var doing: String = shown.readout.line(&"activity")
 	assert_true(doing in ["Walking", "Resting", "Moving on"], "what it does now: %s" % doing)
 	knight.health = knight.max_health() / 2
 	main.hud.advance(STEP)
 	assert_eq(
-		shown.line(&"health"),
+		shown.readout.line(&"health"),
 		"%d / %d" % [knight.health, knight.max_health()],
 		"health with numbers"
 	)
 	main.hud.advance(1.0)
-	assert_almost_eq(shown.bar_fraction(&"health"), 0.5, 0.01, "and a bar")
+	assert_almost_eq(shown.readout.bar_fraction(&"health"), 0.5, 0.01, "and a bar")
 	var floor_xp: int = Hero.xp_for_level(10)
 	var next_xp: int = Hero.xp_for_level(11)
 	knight.xp = floor_xp + 30
 	main.hud.advance(1.0)
 	assert_eq(
-		shown.line(&"xp"),
+		shown.readout.line(&"xp"),
 		"%d / %d XP, %d to level 11" % [30, next_xp - floor_xp, next_xp - knight.xp],
 		"XP with numbers"
 	)
-	assert_almost_eq(shown.bar_fraction(&"xp"), 30.0 / (next_xp - floor_xp), 0.01, "and a bar")
+	assert_almost_eq(
+		shown.readout.bar_fraction(&"xp"), 30.0 / (next_xp - floor_xp), 0.01, "and a bar"
+	)
 	# The header shows on every tab.
 	for page: HeroWindow.Page in [HeroWindow.Page.TALENTS, HeroWindow.Page.SKILLS]:
 		_click(main, shown.tab_buttons[page])
@@ -172,21 +174,21 @@ func test_r3_tabs() -> void:
 	# Q and E change the front window's tab only, wrapping.
 	assert_eq(main.ui.windows.front(), second, "the mage's in front")
 	_press(main, KEY_E)
-	assert_eq(second.page(), HeroWindow.Page.TALENTS, "E: the next tab")
-	assert_eq(first.page(), HeroWindow.Page.TALENTS, "the other keeps its own")
+	assert_eq(second.pages.chosen(), HeroWindow.Page.TALENTS, "E: the next tab")
+	assert_eq(first.pages.chosen(), HeroWindow.Page.TALENTS, "the other keeps its own")
 	_press(main, KEY_E)
-	assert_eq(second.page(), HeroWindow.Page.SKILLS, "E again")
+	assert_eq(second.pages.chosen(), HeroWindow.Page.SKILLS, "E again")
 	assert_false(second.skills_tag.is_visible_in_tree(), "the Skills tab seen: no tag")
 	_press(main, KEY_E)
-	assert_eq(second.page(), HeroWindow.Page.STATS, "wrapping")
+	assert_eq(second.pages.chosen(), HeroWindow.Page.STATS, "wrapping")
 	_press(main, KEY_Q)
-	assert_eq(second.page(), HeroWindow.Page.SKILLS, "Q: the previous tab, wrapping")
-	assert_eq(first.page(), HeroWindow.Page.TALENTS, "the knight's still on Talents")
+	assert_eq(second.pages.chosen(), HeroWindow.Page.SKILLS, "Q: the previous tab, wrapping")
+	assert_eq(first.pages.chosen(), HeroWindow.Page.TALENTS, "the knight's still on Talents")
 	# Each window remembers its own tab, closed and opened again.
 	_click_frame(main, knight)
 	_click_frame(main, knight)
-	assert_eq(first.page(), HeroWindow.Page.TALENTS, "the knight's opens on Talents")
-	assert_eq(second.page(), HeroWindow.Page.SKILLS, "the mage's on Skills")
+	assert_eq(first.pages.chosen(), HeroWindow.Page.TALENTS, "the knight's opens on Talents")
+	assert_eq(second.pages.chosen(), HeroWindow.Page.SKILLS, "the mage's on Skills")
 	assert_true(first.abilities.is_visible_in_tree(), "showing it")
 	assert_false(first.stats.is_visible_in_tree(), "and only it")
 
@@ -232,8 +234,8 @@ func test_r3_keys_reach_only_the_front_window() -> void:
 		var gold: int = sim.party.gold
 		var power: int = knight.paragon.rank(TrainingDef.Stat.POWER)
 		var auto: bool = sim.camp.auto_buy
-		var measure: Tally.Measure = tally.measure()
-		var page: HeroWindow.Page = shown.page()
+		var measure: Tally.Measure = tally.measures.chosen() as Tally.Measure
+		var page: HeroWindow.Page = shown.pages.chosen() as HeroWindow.Page
 		_press(main, KEY_1)
 		_frame(main)  # a command lands on the next tick
 		var bought: int = 1 if front == "shop" else 0
@@ -251,13 +253,15 @@ func test_r3_keys_reach_only_the_front_window() -> void:
 			sim.camp.set_auto_buy(false)
 			_frame(main)
 		_press(main, KEY_E)
-		var tally_tab: Tally.Measure = tally.measure()
+		var tally_tab: Tally.Measure = tally.measures.chosen() as Tally.Measure
 		var moved: bool = front == "tally"
 		assert_eq(tally_tab != measure, moved, "E, %s: the tally's tab" % why)
-		assert_eq(shown.page() != page, front == "hero", "E, %s: the hero window's tab" % why)
+		assert_eq(
+			shown.pages.chosen() != page, front == "hero", "E, %s: the hero window's tab" % why
+		)
 		_press(main, KEY_Q)
-		assert_eq(tally.measure(), measure, "Q, %s: the tally's tab back" % why)
-		assert_eq(shown.page(), page, "Q, %s: the hero window's tab back" % why)
+		assert_eq(tally.measures.chosen(), measure, "Q, %s: the tally's tab back" % why)
+		assert_eq(shown.pages.chosen(), page, "Q, %s: the hero window's tab back" % why)
 		assert_true(tally.is_open() and shown.is_open() and shop.is_open(), "%s: all open" % why)
 
 	# Tab brings the next hero's window in front whatever is in front; Esc closes the front one.
@@ -293,7 +297,7 @@ func test_r4_stats_with_reasons() -> void:
 	var cleric: Hero = _hero(main, &"cleric")
 	var shown: HeroWindow = _open(main, cleric, HeroWindow.Page.STATS)
 	var plain: Combatant = cleric.combatant()
-	assert_eq(shown.line(&"stat_damage"), "Damage %d" % plain.damage, "no bonus: no reason")
+	assert_eq(shown.readout.line(&"stat_damage"), "Damage %d" % plain.damage, "no bonus: no reason")
 	sim.upgrades.set_rank(&"sharp_blades", 3)
 	sim.upgrades.set_rank(&"stout_armor", 2)
 	set_level_keeping_health(cleric, 33)
@@ -303,27 +307,29 @@ func test_r4_stats_with_reasons() -> void:
 	_frame(main)
 	var fighter: Combatant = cleric.combatant()
 	assert_eq(
-		shown.line(&"stat_damage"),
+		shown.readout.line(&"stat_damage"),
 		"Damage %d +15%% Sharp Blades, +6%% Power" % fighter.damage,
 		"what raises damage, in words"
 	)
 	assert_eq(
-		shown.line(&"stat_healing"),
+		shown.readout.line(&"stat_healing"),
 		"Healing %d +15%% Sharp Blades, +6%% Power" % fighter.heal_power,
 		"and healing"
 	)
 	assert_eq(
-		shown.line(&"stat_health"),
+		shown.readout.line(&"stat_health"),
 		"Health %d +10%% Stout Armor" % cleric.max_health(),
 		"health from the camp's armour"
 	)
 	var speed: float = 1.03 / cleric.def().attack_interval
 	assert_eq(
-		shown.line(&"stat_attack_speed"),
+		shown.readout.line(&"stat_attack_speed"),
 		"Attack speed %.1f/s +3%% Quickness" % speed,
 		"attack speed from Quickness"
 	)
-	assert_eq(shown.line(&"stat_armor"), "Armor %d" % fighter.armor, "armour: nothing raises it")
+	assert_eq(
+		shown.readout.line(&"stat_armor"), "Armor %d" % fighter.armor, "armour: nothing raises it"
+	)
 	for key: StringName in [&"stat_damage", &"stat_health", &"stat_attack_speed"]:
 		var reason: Label = shown.stats.reason_labels[key]
 		assert_eq(reason.get_theme_color(&"font_color"), UiColours.colour(&"gold"), "%s gold" % key)
@@ -547,7 +553,7 @@ func test_r7_compare() -> void:
 	front.scroll.scroll_vertical = 0
 	await _frames()
 	assert_true(view.encloses(_text_rect(deepest.name_label)), "and at its top, every node reads")
-	front.open_page(HeroWindow.Page.STATS)
+	front.pages.choose(HeroWindow.Page.STATS)
 	assert_eq(front.scroll.scroll_vertical, 0, "another tab starts at its top")
 
 
@@ -598,19 +604,22 @@ func test_r9_true_in_a_crowded_frame() -> void:
 		if points == 0:
 			said = shown.points.points_label.text  # the next point's level, checked below
 			assert_true(said.begins_with("Next point at level"), "%s: %s" % [named, said])
-		assert_eq(shown.line(&"talent_points"), said, "%s: the points" % named)
-		assert_eq(shown.line(&"level"), "Level %d" % hero.level, "%s: the level" % named)
+		assert_eq(shown.readout.line(&"talent_points"), said, "%s: the points" % named)
+		assert_eq(shown.readout.line(&"level"), "Level %d" % hero.level, "%s: the level" % named)
 		var fighter: Combatant = null
 		if sim.expedition.battle != null:
 			fighter = sim.expedition.battle.combatant(hero.id)
 		var health: int = fighter.health if fighter != null else hero.health
 		var most: int = fighter.max_health if fighter != null else hero.max_health()
-		assert_eq(shown.line(&"health"), "%d / %d" % [maxi(health, 0), most], "%s: health" % named)
+		assert_eq(
+			shown.readout.line(&"health"), "%d / %d" % [maxi(health, 0), most], "%s: health" % named
+		)
 		var damage: int = hero.combatant().damage
 		assert_true(
-			shown.line(&"stat_damage").begins_with("Damage %d" % damage), "%s: stats" % named
+			shown.readout.line(&"stat_damage").begins_with("Damage %d" % damage),
+			"%s: stats" % named
 		)
-		var doing: String = shown.line(&"activity")
+		var doing: String = shown.readout.line(&"activity")
 		if sim.expedition.state == Expedition.State.FIGHTING:
 			assert_true(
 				doing.begins_with("Fighting") or doing.begins_with("Healing") or doing == "Down",

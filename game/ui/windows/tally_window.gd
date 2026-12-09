@@ -7,7 +7,7 @@ extends WindowContent
 ## right-aligned in a column of equal-width digits and its share, over a bar in the hero's class
 ## colour scaled to the largest. Under them the session span lists the quests of each hero who
 ## has done any, then the side paths: the gates and caches opened and what the caches paid, for
-## the session and for each area ([method side_path_rows]).
+## the session and for each area ([method TallyText.side_path_rows]).
 ##
 ## Clicking a hero's line opens its abilities under it, indented, each with a thin
 ## bar: the open tab's measure by what dealt or gave it ("Whirlwind 412", "Strikes 950"), largest
@@ -18,7 +18,7 @@ extends WindowContent
 ## The counting is a [Tally] fed every event the world tells of, open or not, from the moment the
 ## HUD is made: after time away the HUD is made only once the replay is over, so the time
 ## away adds nothing. It changes nothing in the simulation. Its [StatusBook] also gives the hero
-## frames their statuses ([method status_line]).
+## frames their statuses ([method TallyText.status_line]).
 
 ## The window's id and title (its key is its entry's, in [WindowBook]).
 const ID: StringName = &"tally"
@@ -56,6 +56,11 @@ const KEYS_HINT: String = "Q E tabs"
 
 ## The tally's counting.
 var tally: Tally = Tally.new()
+## The measure shown, one of [enum Tally.Measure], and the span counted, one of [enum Tally.Span].
+var measures: UiChoice = UiChoice.new(_values_of(Tally.Measure.values()))
+var spans: UiChoice = UiChoice.new(_values_of(Tally.Span.values()))
+## The window's words.
+var text: TallyText
 ## The tab buttons, in [enum Tally.Measure] order; the open one is lit.
 var tab_buttons: Array[UiButton] = []
 ## The span switch's two buttons, in [enum Tally.Span] order; the chosen one is lit.
@@ -72,8 +77,6 @@ var ability_lines: Array[Control] = []
 var tip: UiTip
 
 var _simulation: Simulation
-var _measure: Tally.Measure = Tally.Measure.DAMAGE
-var _span: Tally.Span = Tally.Span.LAST_FIGHT
 ## The tick the HUD started counting at: the session's start.
 var _start_tick: int = 0
 ## What is known of the last fight: its start and end ticks (-1 for none, or while it lasts), its
@@ -111,6 +114,9 @@ func _init() -> void:
 	super()
 	name = "TallyWindow"
 	add_theme_constant_override(&"separation", 3)
+	text = TallyText.new(self)
+	measures.picked.connect(_on_chosen)
+	spans.picked.connect(_on_chosen)
 
 
 ## Call once, before the first advance. [param world] may be null (nothing is counted then).
@@ -154,35 +160,6 @@ func advance(delta: float) -> void:
 		bars[i].fraction = _eased[i].value
 
 
-## The lines showing, top first: the fight's line, a line per hero as "<class> <number>
-## <share>%" ("Knight 1,234 45%"), then the quest lines ("Rogue: 4 quests"), then
-## [method side_path_rows], then [method breakdown]. Empty while closed.
-func rows() -> Array[String]:
-	var lines: Array[String] = []
-	if not is_open():
-		return lines
-	lines.append(_fight_label.text)
-	for i: int in _names.size():
-		lines.append("%s %s %s" % [_names[i].text, value_labels[i].text, share_labels[i].text])
-	for label: Label in _quest_labels:
-		if label.visible:
-			lines.append(label.text)
-	lines.append_array(side_path_rows())
-	lines.append_array(breakdown())
-	return lines
-
-
-## The side paths' lines showing, top first: the session's gates and caches ("Side paths: 3
-## gates, 3 caches") and what the caches paid ("+360 gold, +27 clay, 120 XP"), then the same two
-## for each area that has any, under its name. Empty in the last fight's span, and while closed.
-func side_path_rows() -> Array[String]:
-	var lines: Array[String] = []
-	for label: Label in _side_labels:
-		if is_open() and label.visible:
-			lines.append(label.text)
-	return lines
-
-
 ## Opens the line of the hero with id [param hero_id], or closes it if it is open.
 func open_hero(hero_id: int) -> void:
 	_opened = -1 if _opened == hero_id else hero_id
@@ -193,65 +170,6 @@ func open_hero(hero_id: int) -> void:
 ## The hero whose line is open, or -1.
 func opened_hero() -> int:
 	return _opened
-
-
-## The open line as shown: the measure's name ("Damage"), then its lines ("Whirlwind 412"), or the
-## note on the Taken tab; empty while no line is open.
-func breakdown() -> Array[String]:
-	var lines: Array[String] = []
-	if _opened < 0 or not is_open():
-		return lines
-	lines.append(_caption.text)
-	if _note.visible:
-		lines.append(_note.text)
-	for line: Control in ability_lines:
-		var labels: Array[Node] = line.find_children("*", "Label", true, false)
-		lines.append("%s %s" % [(labels[0] as Label).text, (labels[1] as Label).text])
-	return lines
-
-
-## Every status on fighter [param id] with the whole seconds it has left: "Shielded 6 s, Hasted
-## 9 s"; empty for none.
-func status_line(id: int) -> String:
-	if _simulation == null:
-		return ""
-	return StatusIcons.describe(tally.credit.statuses.statuses_of(id), _simulation.tick)
-
-
-## The measure shown.
-func measure() -> Tally.Measure:
-	return _measure
-
-
-## Shows [param which]: its tab is lit and the bars ease to it.
-func set_measure(which: Tally.Measure) -> void:
-	_measure = which
-	_light()
-	if is_open():
-		_refresh()
-
-
-## Shows the next measure, wrapping from the last to the first.
-func next_measure() -> void:
-	set_measure(((_measure + 1) % TAB_NAMES.size()) as Tally.Measure)
-
-
-## Shows the previous measure, wrapping from the first to the last.
-func previous_measure() -> void:
-	set_measure(((_measure + TAB_NAMES.size() - 1) % TAB_NAMES.size()) as Tally.Measure)
-
-
-## The span shown.
-func span() -> Tally.Span:
-	return _span
-
-
-## Shows [param which]: its side of the switch is lit.
-func set_span(which: Tally.Span) -> void:
-	_span = which
-	_light()
-	if is_open():
-		_refresh()
 
 
 ## The fraction of its line the hero's bar is easing toward: its number over the largest number.
@@ -280,40 +198,16 @@ func ability_name_width() -> int:
 	return widest
 
 
-## What the fight was, for the line over the bars: "3 ogres", "2 goblins, 1 cave bat", "the Slime
-## King", or "5 monsters" when the kinds were not seen or would not fit in [param room] UI pixels.
-func monsters_text(room: float) -> String:
-	var counts: Dictionary[StringName, int] = {}
-	for kind: StringName in _fight_kinds:
-		var def: MonsterDef = Content.monster(kind)
-		if def != null and def.guardian:
-			return "the %s" % def.display_name
-		counts[kind] = counts.get(kind, 0) + 1
-	var total: int = _fight_kinds.size() if not _fight_kinds.is_empty() else _fight_monsters.size()
-	var fallback: String = "%d monster%s" % [total, "" if total == 1 else "s"]
-	if counts.is_empty():
-		return fallback
-	var kinds: Array[StringName] = []
-	kinds.assign(counts.keys())
-	# The most numerous first; a stable sort keeps the order they stood in on a tie.
-	var ordered: Array[StringName] = []
-	for most: int in range(_fight_kinds.size(), 0, -1):
-		for kind: StringName in kinds:
-			if counts[kind] == most:
-				ordered.append(kind)
-	var parts: PackedStringArray = []
-	for kind: StringName in ordered:
-		var count: int = counts[kind]
-		var named: String = Content.monster(kind).display_name.to_lower()
-		parts.append("%d %s%s" % [count, named, "s" if count > 1 else ""])
-	var text: String = ", ".join(parts)
-	return text if UiText.width(text) <= room else fallback
-
-
 ## An ability's bar [param height] UI pixels tall: a tube in the UI colour [param tint], its
 ## hero's class's.
 static func class_bar(tint: StringName, height: int) -> UiBar:
 	return UiBar.new(tint, &"", height)
+
+
+static func _values_of(values: Array) -> Array[int]:
+	var typed: Array[int] = []
+	typed.assign(values)
+	return typed
 
 
 func _shown() -> void:
@@ -394,15 +288,15 @@ func _build() -> void:
 	for i: int in TAB_NAMES.size():
 		var tab := UiButton.new(TAB_NAMES[i])
 		tab.name = "%sTab" % TAB_NAMES[i]
-		tab.pressed.connect(set_measure.bind(i as Tally.Measure))
+		tab.pressed.connect(measures.choose.bind(i))
 		tabs.add_child(tab)
 		tab_buttons.append(tab)
-	var spans: HBoxContainer = _button_row("Spans")
+	var switch: HBoxContainer = _button_row("Spans")
 	for i: int in SPAN_NAMES.size():
 		var button := UiButton.new(SPAN_NAMES[i])
 		button.name = "%sSpan" % SPAN_NAMES[i].replace(" ", "")
-		button.pressed.connect(set_span.bind(i as Tally.Span))
-		spans.add_child(button)
+		button.pressed.connect(spans.choose.bind(i))
+		switch.add_child(button)
 		span_buttons.append(button)
 	var keys: Label = UiText.label(KEYS_HINT, UiColours.FAINT)
 	keys.name = "KeysHint"
@@ -410,7 +304,7 @@ func _build() -> void:
 	keys.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	keys.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	keys.size_flags_vertical = Control.SIZE_FILL
-	spans.add_child(keys)
+	switch.add_child(keys)
 	_fight_label = UiText.label("", UiColours.BONE)
 	_fight_label.name = "Fight"
 	_fight_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -506,23 +400,23 @@ func _build_hero(hero: Hero) -> void:
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_theme_constant_override(&"separation", 1)
 	row.add_child(column)
-	var text := HBoxContainer.new()
-	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	text.add_theme_constant_override(&"separation", 6)
-	column.add_child(text)
+	var words := HBoxContainer.new()
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	words.add_theme_constant_override(&"separation", 6)
+	column.add_child(words)
 	var hero_name: Label = UiText.label(hero.def().display_name, ClassTint.of(hero), true)
 	hero_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.add_child(hero_name)
+	words.add_child(hero_name)
 	_names.append(hero_name)
 	var value: Label = UiText.label("0", UiColours.BONE)
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	value.custom_minimum_size.x = UiText.width(LONGEST_NUMBER)
-	text.add_child(value)
+	words.add_child(value)
 	value_labels.append(value)
 	var share: Label = UiText.label("0%", UiColours.SOFT)
 	share.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	share.custom_minimum_size.x = UiText.width("100%")
-	text.add_child(share)
+	words.add_child(share)
 	share_labels.append(share)
 	var bar := UiBar.new(ClassTint.of(hero), &"", BAR_HEIGHT)
 	column.add_child(bar)
@@ -566,21 +460,31 @@ func _ability_line(named: String, amount: int, fraction: float, tint: StringName
 # --- Showing -------------------------------------------------------------------
 
 
+## A measure or a span was chosen: its tab or its side of the switch is lit and the bars ease
+## to it.
+func _on_chosen() -> void:
+	_light()
+	if is_open():
+		_refresh()
+
+
 ## Lights the open tab and the chosen side of the switch.
 func _light() -> void:
 	for i: int in tab_buttons.size():
-		tab_buttons[i].lit = i == _measure
+		tab_buttons[i].lit = i == measures.chosen()
 	for i: int in span_buttons.size():
-		span_buttons[i].lit = i == _span
+		span_buttons[i].lit = i == spans.chosen()
 
 
 ## Brings every line and bar goal up to date with the tally.
 func _refresh() -> void:
 	var heroes: Array[Hero] = _simulation.party.heroes
+	var measure: Tally.Measure = measures.chosen() as Tally.Measure
+	var span: Tally.Span = spans.chosen() as Tally.Span
 	var amounts: Array[int] = []
 	var largest: int = 0
 	for hero: Hero in heroes:
-		var amount: int = tally.value(hero.id, _measure, _span)
+		var amount: int = tally.value(hero.id, measure, span)
 		amounts.append(amount)
 		largest = maxi(largest, amount)
 	var percents: Array[int] = Tally.percents(amounts)
@@ -589,12 +493,12 @@ func _refresh() -> void:
 		value_labels[i].text = UiFormat.group_thousands(amounts[i])
 		share_labels[i].text = "%d%%" % percents[i]
 		(hero_lines[i] as HeroLine).opened = heroes[i].id == _opened
-	_fight_label.text = _fight_text()
+	_fight_label.text = text.fight_text()
 	# The quests: the session's, a line for each hero who has done any.
 	var shown: int = 0
 	for hero: Hero in heroes:
 		var count: int = tally.quests(hero.id)
-		if count <= 0 or _span != Tally.Span.SESSION or shown >= _quest_labels.size():
+		if count <= 0 or span != Tally.Span.SESSION or shown >= _quest_labels.size():
 			continue
 		var noun: String = "quest" if count == 1 else "quests"
 		_quest_labels[shown].text = "%s: %d %s" % [hero.def().display_name, count, noun]
@@ -603,30 +507,14 @@ func _refresh() -> void:
 		_quest_labels[i].visible = i < shown
 	_side_from.begin()
 	_side_from.see(tally.side_paths.changes)
-	_side_from.see(_span)
+	_side_from.see(span)
 	if _side_from.changed():
-		var side: Array[String] = _side_path_lines()
+		var side: Array[String] = text.side_path_lines()
 		for i: int in _side_labels.size():
 			_side_labels[i].visible = i < side.size()
 			if i < side.size():
 				_side_labels[i].text = side[i]
 	_refresh_abilities()
-
-
-## The side paths' lines for the span shown: none in the last fight's, or with nothing counted.
-func _side_path_lines() -> Array[String]:
-	var lines: Array[String] = []
-	var counted: SidePathTally = tally.side_paths
-	if _span != Tally.Span.SESSION or counted.areas().is_empty():
-		return lines
-	var whole: Array[String] = counted.lines()
-	lines.append("Side paths: " + whole[0])
-	lines.append(whole[1])
-	for area: StringName in counted.areas():
-		var part: Array[String] = counted.lines(area)
-		lines.append("%s: %s" % [PlaceText.area_name(area), part[0]])
-		lines.append(part[1])
-	return lines
 
 
 ## Shows the open hero's abilities under its line for the open tab, or hides them.
@@ -645,14 +533,15 @@ func _refresh_abilities() -> void:
 		_note.reparent(box)
 	box.move_child(_caption, 0)
 	box.move_child(_note, 1)
-	_caption.text = "%s by ability" % TAB_NAMES[_measure]
-	_note.visible = _measure == Tally.Measure.TAKEN
+	var measure: Tally.Measure = measures.chosen() as Tally.Measure
+	_caption.text = "%s by ability" % TAB_NAMES[measure]
+	_note.visible = measure == Tally.Measure.TAKEN
 	_note.text = TAKEN_NOTE
 	var shown: Array[String] = []
 	var amounts: Dictionary[String, int] = {}
 	if not _note.visible:
-		amounts = tally.by_ability(_opened, _measure, _span)
-		shown = _ability_names(amounts)
+		amounts = tally.by_ability(_opened, measure, spans.chosen() as Tally.Span)
+		shown = TallyText.ability_names(amounts)
 	if shown.is_empty() and not _note.visible:
 		_note.text = "None yet"
 		_note.visible = true
@@ -675,22 +564,6 @@ func _refresh_abilities() -> void:
 		bar.fraction = float(amounts[shown[i]]) / largest if largest > 0 else 0.0
 
 
-## The lines of [param amounts] in order, largest first: the first [constant BY_ABILITY_LINES]
-## names, or one fewer and "Others" for the rest, whose amount is added to [param amounts].
-func _ability_names(amounts: Dictionary[String, int]) -> Array[String]:
-	var names: Array[String] = []
-	names.assign(amounts.keys())
-	if names.size() <= BY_ABILITY_LINES:
-		return names
-	var others: int = 0
-	for i: int in range(BY_ABILITY_LINES - 1, names.size()):
-		others += amounts[names[i]]
-	names.resize(BY_ABILITY_LINES - 1)
-	names.append("Others")
-	amounts["Others"] = others
-	return names
-
-
 ## Replaces the ability lines with [param count] new ones in [param box], with bars in the dim
 ## of the UI colour [param tint].
 func _make_ability_lines(box: VBoxContainer, count: int, tint: StringName) -> void:
@@ -702,23 +575,6 @@ func _make_ability_lines(box: VBoxContainer, count: int, tint: StringName) -> vo
 		var line: Control = _ability_line("", 0, 0.0, tint)
 		box.add_child(line)
 		ability_lines.append(line)
-
-
-## The line over the bars: which fight, or the session.
-func _fight_text() -> String:
-	if _span == Tally.Span.SESSION:
-		var fights: int = tally.fights()
-		var played: String = Journal.clock(_simulation.tick - _start_tick)
-		return "Session: %d fight%s in %s" % [fights, "" if fights == 1 else "s", played]
-	if _fight_start < 0:
-		return "No fight yet"
-	var ongoing: bool = _fight_end < 0
-	var end: int = _simulation.tick if ongoing else _fight_end
-	var seconds: int = roundi(float(end - _fight_start) / Simulation.TICKS_PER_SECOND)
-	var head: String = "This fight: " if ongoing else "Last fight: "
-	var tail: String = ", %s, %d s" % [_fight_place, seconds]
-	var room: float = 2 * WIDTH - UiText.width(head + tail) - 40
-	return head + monsters_text(room) + tail
 
 
 func _index(hero_id: int) -> int:

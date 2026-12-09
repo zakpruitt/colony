@@ -427,7 +427,7 @@ func test_r7_sheet_lists_microskills() -> void:
 	_show(sim)
 	# Spec 060: each hero's sheet is its own window; spec 034: the microskills are on Skills.
 	for hero: Hero in sim.party.heroes:
-		_hud.hero_windows.window_of(hero.id).open_page(HeroWindow.Page.SKILLS)
+		_hud.hero_windows.window_of(hero.id).pages.choose(HeroWindow.Page.SKILLS)
 	var sheet: HeroWindow
 	var ids: Dictionary[StringName, int] = {
 		&"knight": KNIGHT, &"rogue": ROGUE, &"mage": MAGE, &"cleric": CLERIC
@@ -441,7 +441,7 @@ func test_r7_sheet_lists_microskills() -> void:
 		_set_level(hero, level - 1)
 		sheet = _open(hero.id)
 		_hud.advance(0.0)
-		var text: String = sheet.line(&"microskills")
+		var text: String = sheet.readout.line(&"microskills")
 		var upcoming: String = "%s, level %d" % [skill, level]
 		assert_true(
 			text.split("\n").has(upcoming), "%s before: %s in %s" % [class_id, upcoming, text]
@@ -454,7 +454,7 @@ func test_r7_sheet_lists_microskills() -> void:
 			assert_ne(grey, UiColours.colour(&"white"), "%s: grey while to come" % skill)
 		_set_level(hero, level)
 		_hud.advance(0.0)
-		text = sheet.line(&"microskills")
+		text = sheet.readout.line(&"microskills")
 		var learned: String = "%s: %s" % [skill, description]
 		assert_true(text.split("\n").has(learned), "%s after: %s in %s" % [class_id, learned, text])
 		assert_false(text.contains(upcoming), "%s: no longer to come" % class_id)
@@ -467,7 +467,9 @@ func test_r7_sheet_lists_microskills() -> void:
 	sheet = _open(ROGUE)
 	_hud.advance(0.0)
 	assert_eq(
-		sheet.line(&"microskills"), "Lockpicker: Opens locks\nTrapspotter, level 6", "the rogue's"
+		sheet.readout.line(&"microskills"),
+		"Lockpicker: Opens locks\nTrapspotter, level 6",
+		"the rogue's"
 	)
 
 

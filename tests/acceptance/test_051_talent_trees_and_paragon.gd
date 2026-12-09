@@ -250,23 +250,25 @@ func test_r6_the_sheet_shows_the_points() -> void:
 	var sheet: HeroWindow = hud.hero_windows.window_of(rogue.id)
 	hud.advance(0.1)
 	# Spec 064 R7: the points read "to spend".
-	assert_eq(sheet.line(&"talent_points"), "21 points to spend", "level 27 earns 23, two spent")
-	assert_eq(sheet.line(&"paragon_points"), "3 paragon points", "and three paragon points")
-	assert_eq(sheet.line(&"training_power"), "Power 0 +0%", "nothing in Power yet")
+	assert_eq(
+		sheet.readout.line(&"talent_points"), "21 points to spend", "level 27 earns 23, two spent"
+	)
+	assert_eq(sheet.readout.line(&"paragon_points"), "3 paragon points", "and three paragon points")
+	assert_eq(sheet.readout.line(&"training_power"), "Power 0 +0%", "nothing in Power yet")
 	assert_true(sheet.page_marked(HeroWindow.Page.TALENTS), "the tab asks for a look")
 	# A row's button (or its key) spends a point there, and the lines follow.
 	sheet.train_row(0)
 	sim.step()
 	hud.advance(0.1)
 	assert_eq(rogue.paragon.rank(TrainingDef.Stat.POWER), 1, "a point in Power")
-	assert_eq(sheet.line(&"paragon_points"), "2 paragon points", "one fewer")
-	assert_eq(sheet.line(&"training_power"), "Power 1 +3%", "the points and the bonus")
+	assert_eq(sheet.readout.line(&"paragon_points"), "2 paragon points", "one fewer")
+	assert_eq(sheet.readout.line(&"training_power"), "Power 1 +3%", "the points and the bonus")
 	sheet.train_row(0)
 	sheet.train_row(0)
 	sim.step()
 	hud.advance(0.1)
-	assert_eq(sheet.line(&"paragon_points"), "0 paragon points", "all spent")
-	assert_eq(sheet.line(&"training_power"), "Power 3 +9%")
+	assert_eq(sheet.readout.line(&"paragon_points"), "0 paragon points", "all spent")
+	assert_eq(sheet.readout.line(&"training_power"), "Power 3 +9%")
 	# Spec 055: the tab's marker counts talent points too; with the tree full, nothing is left.
 	rogue.set_talents(AbilityTree.nodes(rogue.def()))
 	hud.advance(0.1)
@@ -284,7 +286,7 @@ func test_r6_the_sheet_shows_the_points() -> void:
 	sim.step()
 	hud.advance(0.1)
 	assert_eq(rogue.talents().size(), 3, "taken")
-	assert_eq(sheet.line(&"talent_points"), "20 points to spend", "one talent point fewer")
+	assert_eq(sheet.readout.line(&"talent_points"), "20 points to spend", "one talent point fewer")
 
 
 # --- R7 ------------------------------------------------------------------------

@@ -372,7 +372,7 @@ func test_r11_nothing_lost() -> void:
 		click(UiFormat.on_screen(main.hud.goals_view.rows[row]).get_center())
 		main.hud.advance(STEP)
 		assert_true(main.hud.hero_windows.is_open(knight.id), "the goal opens the window")
-		assert_eq(_window(main, knight).page(), HeroWindow.Page.TALENTS, "on Talents")
+		assert_eq(_window(main, knight).pages.chosen(), HeroWindow.Page.TALENTS, "on Talents")
 	# The defeat note's button opens a hero with points to spend on Talents, whatever tab it had.
 	_click(main, shown.tab_buttons[HeroWindow.Page.STATS])
 	main.hud.hero_windows.close_all()
@@ -381,7 +381,7 @@ func test_r11_nothing_lost() -> void:
 	assert_not_null(opened, "the note opens a hero window")
 	if opened != null:
 		assert_eq(opened.hero_id, knight.id, "the hero with points to spend")
-		assert_eq(opened.page(), HeroWindow.Page.TALENTS, "on Talents")
+		assert_eq(opened.pages.chosen(), HeroWindow.Page.TALENTS, "on Talents")
 
 
 # --- R12 -----------------------------------------------------------------------

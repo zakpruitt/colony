@@ -71,6 +71,10 @@ const DOWN_WORDS: String = "Down"
 
 ## The hero this window is for.
 var hero_id: int = -1
+## The open tab (or the one that will be open when the window next opens), one of [enum Page].
+var pages: UiChoice
+## The window's words and numbers, and their colours.
+var readout: HeroReadout
 ## The hero's class portrait, at twice its size; a skull while the hero is down.
 var portrait: TextureRect
 ## The class line, in bold.
@@ -101,7 +105,6 @@ var _tip: UiTip
 var _holder: Control
 var _body: Control
 var _pages: Array[Control] = []
-var _page: Page = Page.STATS
 var _icons: PixelSheet
 ## How many microskills the hero had when its Skills tab was last open (or the window was made).
 var _skills_seen: int = 0
@@ -137,6 +140,11 @@ func _init(simulation: Simulation, hero: Hero, place: int, tip: UiTip) -> void:
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	super(HeroWindows.id_for(place), hero.def().display_name, body)
 	on_bar = false
+	var tabs: Array[int] = []
+	tabs.assign(Page.values())
+	pages = UiChoice.new(tabs)
+	pages.picked.connect(_on_page_picked)
+	readout = HeroReadout.new(self)
 	_simulation = simulation
 	_tip = tip
 	_body = body
@@ -294,7 +302,7 @@ func advance(delta: float) -> void:
 	_blink(hero)
 	# The health bar's bands slide a step at a time, and only on a bar that is seen and filled.
 	var step: int = UiBar.step() if is_open() and not _down and _health.value > 0.0 else -1
-	var dim: bool = is_low() and FramePiece.blink_dim()
+	var dim: bool = readout.is_low() and FramePiece.blink_dim()
 	var still: bool = _health.value == _drawn_health and _xp.value == _drawn_xp
 	if not still or _down != _drawn_down or step != _drawn_step or dim != _drawn_dim:
 		_drawn_health = _health.value
@@ -303,25 +311,6 @@ func advance(delta: float) -> void:
 		_drawn_step = step
 		_drawn_dim = dim
 		_body.queue_redraw()
-
-
-## True while a living hero's health is at or under [constant HeroFrameView.LOW_AT]: its bar
-## blinks, as its frame's does.
-func is_low() -> bool:
-	return not _down and _health.value <= HeroFrameView.LOW_AT
-
-
-## The health bar's colour now: the class's at any health, dimmed in the dim half of a low
-## hero's blink.
-func health_colour() -> Color:
-	if is_low():
-		return FramePiece.blinking(_tint, UiColours.MID)
-	return UiColours.colour(_tint)
-
-
-## The border of the portrait's box: the class's colour, a panel's edge for a hero down.
-func portrait_edge() -> Color:
-	return UiColours.colour(UiColours.EDGE if _down else _tint)
 
 
 ## The colours that change with no word changing: the level in gold while the hero has a point
@@ -334,29 +323,13 @@ func _blink(hero: Hero) -> void:
 	WindowText.set_colour(doing, UiColours.FAINT if dim else UiColours.BONE)
 
 
-## The open tab (or the one that will be open when the window next opens).
-func page() -> Page:
-	return _page
-
-
-## Opens tab [param which]: its button is lit and only its content is shown.
-func open_page(which: Page) -> void:
-	_page = which
+## Shows the chosen tab: its button is lit and only its content is shown, at its top.
+func _on_page_picked() -> void:
 	_show_page()
 	_refresh_page(0.0)  # a hidden tab is not kept up to date: it is right the moment it shows
 	var hero: Hero = _hero()
 	if hero != null:
 		_refresh_tags(hero)
-
-
-## Opens the next tab, wrapping from the last to the first.
-func next_page() -> void:
-	open_page(((_page + 1) % TAB_NAMES.size()) as Page)
-
-
-## Opens the previous tab, wrapping from the first to the last.
-func previous_page() -> void:
-	open_page(((_page + TAB_NAMES.size() - 1) % TAB_NAMES.size()) as Page)
 
 
 ## True when tab [param which] carries its tag: Talents when the hero has a talent or paragon
@@ -374,65 +347,8 @@ func page_marked(which: Page) -> bool:
 ## is open on its Talents tab and the hero has a point; otherwise does nothing. The number keys
 ## call it on the front hero window.
 func train_row(index: int) -> void:
-	if is_open() and _page == Page.TALENTS:
+	if is_open() and pages.chosen() == Page.TALENTS:
 		points.spend_paragon(index)
-
-
-## The text of a line of the window, for tests, whichever tab is open: &"class", &"role",
-## &"level", &"health", &"xp", &"activity"; a stat's line (&"stat_damage" and the rest, see
-## [method HeroStatsTab.line]); the Talents tab's &"talent_points" and &"paragon_points", and a
-## paragon stat's &"training_power" ([code]Power 2 +6%[/code]); and &"microskills", the Skills
-## tab's lines, one per line.
-func line(key: StringName) -> String:
-	_bring_up(key)
-	var shown: Label = _line_label(key)
-	if shown != null:
-		return shown.text
-	if key == &"microskills":
-		return "\n".join(PackedStringArray(skills.lines()))
-	for cell: ParagonCell in points.paragon_cells:
-		if key == StringName("training_" + String(cell.id)):
-			return cell.text()
-	return stats.line(key) if HeroStatsTab.STAT_NAMES.has(key) else ""
-
-
-## Brings the tab that shows line [param key] up to date, open or not: a hidden tab is left alone
-## each frame, so it is read as it would show.
-func _bring_up(key: StringName) -> void:
-	if HeroStatsTab.STAT_NAMES.has(key):
-		stats.refresh()
-	elif key == &"microskills":
-		skills.refresh()
-	elif key in [&"talent_points", &"paragon_points"] or String(key).begins_with("training_"):
-		_refresh_talents(0.0)
-
-
-## The label that shows line [param key] whole, or null for a line made of several.
-func _line_label(key: StringName) -> Label:
-	match key:
-		&"class":
-			return class_label
-		&"talent_points":
-			return points.points_label
-		&"paragon_points":
-			return points.paragon_label
-	return _values.get(key, null)
-
-
-## The fraction a bar shows this frame: &"health" or &"xp".
-func bar_fraction(key: StringName) -> float:
-	match key:
-		&"health":
-			return _health.value
-		&"xp":
-			return _xp.value
-	return 0.0
-
-
-## The colour a header line is drawn in (&"activity", &"level" and so on).
-func line_colour(key: StringName) -> Color:
-	var value: Label = _values.get(key, null)
-	return value.get_theme_color(&"font_color") if value != null else Color.BLACK
 
 
 ## The talent and paragon points [param hero] has to spend (its frame's marker and its Talents
@@ -468,36 +384,6 @@ func _fighter(hero: Hero) -> Combatant:
 	if _is_benched(hero):
 		return null
 	return expedition.battle.combatant(hero.id)
-
-
-## What the hero is doing, in words.
-func _activity(fighter: Combatant) -> String:
-	var hero: Hero = _hero()
-	if hero != null and _is_benched(hero):
-		return BENCH_WORDS
-	var expedition: Expedition = _simulation.expedition
-	if expedition.state == Expedition.State.REVIVING:
-		return DOING_WORDS[Expedition.State.REVIVING]
-	if _down:
-		return DOWN_WORDS
-	if expedition.state == Expedition.State.FIGHTING:
-		return _fighting(fighter)
-	if DOING_WORDS.has(expedition.state):
-		return DOING_WORDS[expedition.state]
-	return HudFrame.STATE_WORDS.get(expedition.state, "")
-
-
-func _fighting(fighter: Combatant) -> String:
-	if fighter == null or fighter.target_id < 0:
-		return "Fighting"
-	var target: Combatant = _simulation.expedition.battle.combatant(fighter.target_id)
-	if target == null:
-		return "Fighting"
-	if target.team == Combatant.Team.HEROES:
-		var ally: Hero = _simulation.party.hero(target.id)
-		return "Healing %s" % ally.def().display_name if ally != null else "Healing"
-	var monster: MonsterDef = Content.monster(target.def_id)
-	return "Fighting %s" % monster.display_name if monster != null else "Fighting"
 
 
 # --- Building and laying out -----------------------------------------------------
@@ -537,7 +423,7 @@ func _build_tabs(tip: UiTip) -> void:
 	for i: int in TAB_NAMES.size():
 		var tab: UiButton = WindowText.button("%sTab" % TAB_NAMES[i], TAB_NAMES[i])
 		tab.position = Vector2(x, TABS_Y)
-		tab.pressed.connect(open_page.bind(i as Page))
+		tab.pressed.connect(pages.choose.bind(i))
 		_body.add_child(tab)
 		tab_buttons.append(tab)
 		x += tab.size.x + TAB_GAP
@@ -569,35 +455,22 @@ func _show_header(hero: Hero, fighter: Combatant, health: int, max_health: int) 
 	_set_line(&"role", role)
 	_set_line(&"level", "Level %d" % hero.level)
 	_set_line(&"health", "%d / %d" % [maxi(health, 0), max_health])
-	var floor_xp: int = Hero.xp_for_level(hero.level)
-	var next_xp: int = Hero.xp_for_level(hero.level + 1)
-	_set_line(
-		&"xp",
-		(
-			"%d / %d XP, %d to level %d"
-			% [hero.xp - floor_xp, next_xp - floor_xp, next_xp - hero.xp, hero.level + 1]
-		)
-	)
-	_set_line(&"activity", _activity(fighter))
+	_set_line(&"xp", HeroReadout.xp_words(hero))
+	_set_line(&"activity", readout.activity(fighter))
 	_lay_out_header()
 
 
 ## Brings the open tab up to date and runs its animations on by [param delta] seconds; the
 ## hidden two do nothing.
 func _refresh_page(delta: float) -> void:
-	match _page:
+	match pages.chosen():
 		Page.STATS:
 			stats.refresh()
 		Page.TALENTS:
-			_refresh_talents(delta)
+			abilities.refresh(delta)
 		Page.SKILLS:
 			skills.refresh()
 	_fit_holder()
-
-
-## Brings the Talents tab up to date and runs its animations on by [param delta] seconds.
-func _refresh_talents(delta: float) -> void:
-	abilities.refresh(delta)
 
 
 func _set_line(key: StringName, text: String) -> void:
@@ -624,9 +497,9 @@ func _lay_out_header() -> void:
 ## Shows only the open tab's content and lights its button.
 func _show_page() -> void:
 	for i: int in _pages.size():
-		_pages[i].visible = i == _page
+		_pages[i].visible = i == pages.chosen()
 	for i: int in tab_buttons.size():
-		tab_buttons[i].lit = i == _page
+		tab_buttons[i].lit = i == pages.chosen()
 	if scroll != null:
 		_lay_out_scroll()
 		scroll.scroll_vertical = 0
@@ -635,7 +508,7 @@ func _show_page() -> void:
 ## Puts what scrolls under the tab row, or under the Talents tab's top row on that tab, down to the
 ## content's bottom.
 func _lay_out_scroll() -> void:
-	var on_talents: bool = _page == Page.TALENTS
+	var on_talents: bool = pages.chosen() == Page.TALENTS
 	var above: float = TalentPoints.ROW_HEIGHT if on_talents else 0.0
 	points.top_row.visible = on_talents
 	abilities.position = Vector2(0, -TalentPoints.ROW_HEIGHT)  # its own top row is above
@@ -647,7 +520,8 @@ func _lay_out_scroll() -> void:
 
 ## Sizes the scrolled holder to the open tab, so the scroll bar reaches its end and no further.
 func _fit_holder() -> void:
-	var shown: Control = _pages[_page] if _page < _pages.size() else null
+	var page: int = pages.chosen()
+	var shown: Control = _pages[page] if page < _pages.size() else null
 	var tall: float = shown.size.y if shown != null else 0.0
 	if shown == abilities:
 		tall -= TalentPoints.ROW_HEIGHT
@@ -664,7 +538,7 @@ func _refresh_tags(hero: Hero) -> void:
 		_learned_at = hero.level
 		_learned = hero.microskills().size()
 	var learned: int = _learned
-	if _page == Page.SKILLS and is_open():
+	if pages.chosen() == Page.SKILLS and is_open():
 		_skills_seen = learned
 	talents_tag.show_count(HeroWindow.unspent(hero), tab_buttons[Page.TALENTS])
 	skills_tag.show_count(maxi(learned - _skills_seen, 0), tab_buttons[Page.SKILLS])
@@ -674,10 +548,10 @@ func _refresh_tags(hero: Hero) -> void:
 ## in the class's colour and the experience line under the XP numbers, level with the tube's top.
 func _draw_body() -> void:
 	body_draws += 1
-	_body.draw_rect(PORTRAIT_BOX, portrait_edge())
+	_body.draw_rect(PORTRAIT_BOX, readout.portrait_edge())
 	_body.draw_rect(PORTRAIT_BOX.grow(-1.0), UiColours.colour(UiColours.MID))
 	_body.draw_rect(Rect2(0, TAB_LINE_Y, WIDTH, 1), UiColours.colour(UiColours.EDGE))
-	var health: Color = health_colour()
+	var health: Color = readout.health_colour()
 	var filled: float = 0.0 if _down else _health.value
 	var tube := Rect2(TEXT_X, BARS_Y, _half() - GAP - TEXT_X, HEALTH_BAR_HEIGHT)
 	UiBar.draw_bar(_body, tube, filled, health, health, health)
