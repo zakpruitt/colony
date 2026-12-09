@@ -354,12 +354,12 @@ func test_r5_hero_frames() -> void:
 		# The flash when hit, the skull and Down, Recovering.
 		_emit(main, SimEvent.Kind.HIT, -1, first.id, 3)
 		hud.advance(STEP)
-		assert_gt(knight.flash(), 0.0, "a hit flashes the frame")
+		assert_gt(knight.shown.flash(), 0.0, "a hit flashes the frame")
 		hud.advance(0.5)
-		assert_eq(knight.flash(), 0.0, "for an instant")
+		assert_eq(knight.shown.flash(), 0.0, "for an instant")
 		first.health = 0
 		hud.advance(STEP)
-		assert_eq(knight.icon_part(), &"skull", "the skull")
+		assert_eq(knight.shown.icon_part(), &"skull", "the skull")
 		assert_eq(knight.icon.texture, hud.icon(&"skull"), "drawn as the skull")
 		assert_eq(knight.level_label.text, "Down")
 		sim.expedition.state = Expedition.State.REVIVING
@@ -368,7 +368,7 @@ func test_r5_hero_frames() -> void:
 		sim.expedition.state = Expedition.State.TRAVELLING
 		first.health = first.max_health()
 		hud.advance(STEP)
-		assert_eq(knight.icon_part(), first.class_id, "its portrait back")
+		assert_eq(knight.shown.icon_part(), first.class_id, "its portrait back")
 		# Blow by blow: in a fight the number follows each hit at once and the bar eases after it.
 		assert_true(_fight(main), "a fight")
 		var followed: int = 0
@@ -654,15 +654,15 @@ func test_r9_true_in_a_crowded_frame() -> void:
 			assert_eq(frame.level_label.text, "Lv %d" % hero.level, "%s: its level" % frame.name)
 			assert_eq(frame.health_label.text, "%d / %d" % [health, most], "its health")
 		assert_almost_eq(
-			frame.shown_health(),
+			frame.shown.shown_health(),
 			clampf(float(health) / most, 0.0, 1.0),
 			0.0001,
 			"%s: the bar at the end, not on its way" % frame.name
 		)
 		assert_almost_eq(
-			frame.shown_xp(), HeroFrameView.xp_progress(hero), 0.0001, "the XP bar too"
+			frame.shown.shown_xp(), HeroFrameView.xp_progress(hero), 0.0001, "the XP bar too"
 		)
-		assert_eq(frame.level_pulse(), 0.0, "no stale level pulse")
+		assert_eq(frame.shown.level_pulse(), 0.0, "no stale level pulse")
 		var statuses: Array[int] = []
 		for status: ShownStatus in tally.tally.credit.statuses.statuses_of(hero.id):
 			if statuses.size() < StatusIcons.MOST:
@@ -670,7 +670,7 @@ func test_r9_true_in_a_crowded_frame() -> void:
 		if alive:
 			assert_eq(frame.status_icons.kinds, statuses, "%s: its statuses" % frame.name)
 	for frame: HeroFrameView in hud.frames:
-		assert_eq(frame.flash(), 0.0, "%s: no stale flash" % frame.name)
+		assert_eq(frame.shown.flash(), 0.0, "%s: no stale flash" % frame.name)
 	assert_eq(hud.gold_bump(), 0.0, "no stale bump on the gold")
 	assert_eq(hud.depth_emphasis(), 0.0, "no stale emphasis on the stage")
 

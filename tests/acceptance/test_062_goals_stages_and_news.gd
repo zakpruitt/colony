@@ -139,7 +139,7 @@ func test_r2_stage_list() -> void:
 		if named == null:
 			main.free()
 			continue
-		var rung: Rect2 = list.get_global_transform() * list.rung_rect(GUARDIAN_DEPTH)
+		var rung: Rect2 = list.get_global_transform() * list.layout.rung_rect(GUARDIAN_DEPTH)
 		var name_y: float = named.get_global_rect().get_center().y
 		assert_between(name_y, rung.position.y, rung.end.y, "%s: on its stage's row" % what)
 		assert_true(list.get_global_rect().encloses(_ink(named)), "%s: the name not cut" % what)
@@ -198,13 +198,13 @@ func test_r2_stage_list() -> void:
 			mouse_button(middle, true, MOUSE_BUTTON_WHEEL_DOWN)
 			mouse_button(middle, false, MOUSE_BUTTON_WHEEL_DOWN)
 		hud.advance(STEP)
-		assert_false(list.is_following(), "%s: the wheel scrolls away" % what)
-		assert_eq(list.first_depth(), 4, "%s: three rows down" % what)
-		var arrow: Rect2 = list.arrow_rect()
+		assert_false(list.scroll.is_following(), "%s: the wheel scrolls away" % what)
+		assert_eq(list.scroll.first(), 4, "%s: three rows down" % what)
+		var arrow: Rect2 = list.layout.arrow_rect()
 		assert_true(arrow.has_area(), "%s: an arrow back" % what)
 		_click_ui(main.ui, on_screen.position + arrow.get_center())
 		hud.advance(STEP)
-		assert_true(list.is_following(), "%s: the arrow returns to the party" % what)
+		assert_true(list.scroll.is_following(), "%s: the arrow returns to the party" % what)
 		# A guardian beaten: its name struck through.
 		mouse_move(NOWHERE_WORLD)
 		assert_true(_guardian_fight(main), "%s: a guardian fight" % what)
@@ -220,7 +220,7 @@ func test_r2_stage_list() -> void:
 		assert_true(list.marks(GUARDIAN_DEPTH).has(&"guardian_beaten"), "%s: struck" % what)
 		await _frames()
 		var strikes: Array = list.drawn.get(&"strike", [])
-		var name_box: Rect2 = list.mark_rect(GUARDIAN_DEPTH, &"name")
+		var name_box: Rect2 = list.layout.mark_rect(GUARDIAN_DEPTH, &"name")
 		var struck: bool = false
 		for line: Rect2 in strikes:
 			struck = (
@@ -242,7 +242,7 @@ func test_r2_stage_list() -> void:
 
 ## Asserts [param list] drew a [param kind] on the row of [param depth] when last drawn.
 func _assert_drawn(list: StageList, kind: StringName, depth: int, what: String) -> void:
-	var row: Rect2 = list.rung_rect(depth)
+	var row: Rect2 = list.layout.rung_rect(depth)
 	var found: bool = false
 	for rect: Rect2 in list.drawn.get(kind, []):
 		found = found or row.encloses(rect)  # the arrow is noted a column at a time
@@ -251,7 +251,7 @@ func _assert_drawn(list: StageList, kind: StringName, depth: int, what: String) 
 
 ## The middle of the row of [param depth] on [param list], in UI pixels.
 func _row_at(list: StageList, depth: int) -> Vector2:
-	return list.get_global_rect().position + list.rung_rect(depth).get_center()
+	return list.get_global_rect().position + list.layout.rung_rect(depth).get_center()
 
 
 # --- R3 ------------------------------------------------------------------------
@@ -591,7 +591,7 @@ func test_r9_true_in_a_crowded_frame() -> void:
 	var list: StageList = hud.ladder
 	assert_true(list.marks(e.depth).has(&"party"), "the party's stage on the list")
 	assert_true(
-		e.depth >= list.first_depth() and e.depth < list.first_depth() + StageList.RUNGS,
+		e.depth >= list.scroll.first() and e.depth < list.scroll.first() + StageList.RUNGS,
 		"and on show"
 	)
 	assert_true(list.marks(e.last_stable_depth).has(&"safe"), "the safe stage")

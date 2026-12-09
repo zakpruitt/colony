@@ -47,21 +47,23 @@ func test_r1_frames_show_live_health() -> void:
 	if fighter == null:
 		return
 	_hud.advance(1.0)
-	var start: float = frame.shown_health()
+	var start: float = frame.shown.shown_health()
 	fighter.health = roundi(fighter.max_health * 0.4)
 	var live: float = float(fighter.health) / fighter.max_health
 	_hud.advance(0.05)
-	assert_lt(frame.shown_health(), start - 0.01, "the frame moves during the fight")
-	assert_gt(frame.shown_health(), live + 0.01, "easing, not jumping")
+	assert_lt(frame.shown.shown_health(), start - 0.01, "the frame moves during the fight")
+	assert_gt(frame.shown.shown_health(), live + 0.01, "easing, not jumping")
 	_hud.advance(0.5)
-	assert_almost_eq(frame.shown_health(), live, 0.001, "and arrives at the battle's health")
+	assert_almost_eq(frame.shown.shown_health(), live, 0.001, "and arrives at the battle's health")
 	assert_ne(hero.health, fighter.health, "which is not yet the hero's own")
 	var class_colour: Color = UiColours.of_class(hero.def().look()).colour
-	assert_eq(frame.health_color(), class_colour, "in the class's colour at the battle's health")
+	assert_eq(
+		frame.shown.health_color(), class_colour, "in the class's colour at the battle's health"
+	)
 
 	_world.sim_event.emit(SimEvent.new(SimEvent.Kind.HIT, _sim.tick, -1, hero.id, 5))
 	_hud.advance(0.016)
-	assert_gt(frame.flash(), 0.0, "a hit in the fight flashes the frame")
+	assert_gt(frame.shown.flash(), 0.0, "a hit in the fight flashes the frame")
 
 	# A real death in the fight: the knight is kept at 1 health until a blow kills it.
 	var died: Array[bool] = [false]
@@ -77,23 +79,23 @@ func test_r1_frames_show_live_health() -> void:
 		_world.sync(0.0)
 		if died[0]:
 			_hud.advance(0.016)
-			dimmed_at_death[0] = frame.is_dimmed()
+			dimmed_at_death[0] = frame.shown.is_dimmed()
 			break
 	_world.sim_event.disconnect(on_event)
 	assert_true(died[0], "the knight dies in the fight")
 	assert_true(dimmed_at_death[0], "its frame is dimmed at the death event")
 	assert_eq(_sim.expedition.state, Expedition.State.FIGHTING, "while the fight goes on")
 	assert_gt(hero.health, 0, "though the hero's own health is untouched until the fight ends")
-	assert_false(_hud.frames[1].is_dimmed(), "the living are not dimmed")
+	assert_false(_hud.frames[1].shown.is_dimmed(), "the living are not dimmed")
 
 	# Outside a fight, the frame shows the hero's own health.
 	_sim.expedition.battle = null
 	_sim.expedition.state = Expedition.State.TRAVELLING
 	hero.health = roundi(hero.max_health() * 0.8)
 	_hud.advance(1.0)
-	assert_false(frame.is_dimmed(), "alive again outside the fight")
+	assert_false(frame.shown.is_dimmed(), "alive again outside the fight")
 	var own: float = float(hero.health) / hero.max_health()
-	assert_almost_eq(frame.shown_health(), own, 0.001, "the hero's own health")
+	assert_almost_eq(frame.shown.shown_health(), own, 0.001, "the hero's own health")
 
 
 # --- R2 ------------------------------------------------------------------------

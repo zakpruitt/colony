@@ -38,6 +38,8 @@ const DEEP: int = 23
 const DEEPEST: int = 26
 const HELD: int = 21
 const FLASHED: int = 3
+## How many times R2 asks each question.
+const ASKED: int = 1000
 
 ## The lines noted on the walk under way, and the states it has reached.
 var _lines: PackedStringArray = []
@@ -90,6 +92,102 @@ func test_r1_the_stage_list_shows_what_it_did() -> void:
 		assert_eq(found, LIST_ON_DEV[room], "%s: as on dev (%d lines)" % [room, _lines.size()])
 		if found != LIST_ON_DEV[room]:
 			gut.p("Fingerprint now, %s: %d" % [room, found])
+
+
+# --- R2 ------------------------------------------------------------------------
+
+
+func test_r2_what_is_shown_builds_no_node() -> void:
+	_quiet_hud(Simulation.new(SEED), ROOMS[0])
+	_hud.frames[0].hit()
+	_hud.advance(STEP)
+	_ask_frames()
+	await _frames()
+	var nodes: int = roundi(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	var orphans: int = roundi(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	for i: int in ASKED:
+		_ask_frames()
+	await _frames()
+	assert_eq(roundi(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), nodes, "no node")
+	var left: int = roundi(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	assert_eq(left, orphans, "none left out of the tree")
+
+
+## Asks every question of what each hero frame shows once.
+func _ask_frames() -> void:
+	for frame: HeroFrameView in _hud.frames:
+		var shown: HeroFrameShown = frame.shown
+		shown.icon_part()
+		shown.shown_health()
+		shown.is_low()
+		shown.health_color()
+		shown.shown_xp()
+		shown.flash()
+		shown.is_dimmed()
+		shown.level_pulse()
+		shown.edge_colour()
+		shown.fill_colour()
+		shown.box_colour()
+		shown.box_colour(true)
+
+
+# --- R3 ------------------------------------------------------------------------
+
+
+func test_r3_the_scroll_steps_and_follows() -> void:
+	var sim := Simulation.new(SEED)
+	_quiet_hud(sim, ROOMS[0])
+	var list: StageList = _ladder()
+	var scroll: StageScroll = list.scroll
+	_settle()
+	assert_eq(scroll.first(), 1, "the party on stage 1: stage 1 at the top")
+	scroll.by(-1)
+	_settle()
+	assert_eq(scroll.first(), 1, "it does not scroll above stage 1")
+	_hunting_on(DEEP, HELD)
+	sim.expedition.deepest_depth = DEEPEST
+	_settle()
+	assert_true(scroll.is_following(), "setup: following")
+	assert_eq(scroll.first(), DEEP - StageList.ABOVE, "the party's row in view")
+	scroll.by(2)
+	_settle()
+	assert_false(scroll.is_following(), "scrolled by hand: no longer following")
+	assert_eq(scroll.first(), DEEP - StageList.ABOVE + 2, "two rows deeper")
+	assert_true(scroll.points_up(), "the party above the view: the arrow points up")
+	assert_true(list.layout.arrow_rect().has_area(), "and shows")
+	scroll.by(-6)
+	_settle()
+	assert_false(scroll.points_up(), "the party below the view: the arrow points down")
+	scroll.follow()
+	_settle()
+	assert_true(scroll.is_following(), "follow() follows again")
+	assert_eq(scroll.first(), DEEP - StageList.ABOVE, "the party's row in view again")
+	assert_false(list.layout.arrow_rect().has_area(), "no arrow while following")
+	var end: int = DEEPEST + StageList.BELOW_DEEPEST - StageList.RUNGS + 1
+	scroll.by(100)
+	_settle()
+	assert_eq(scroll.first(), end, "the list's end")
+	scroll.by(1)
+	_settle()
+	assert_eq(scroll.first(), end, "it does not scroll past its end")
+
+
+func test_r3_the_layout_finds_what_it_places() -> void:
+	var sim := Simulation.new(SEED)
+	_quiet_hud(sim, ROOMS[0])
+	var list: StageList = _ladder()
+	_hunting_on(DEEP, HELD)
+	sim.expedition.deepest_depth = DEEPEST
+	for scrolled: int in [0, 3, -9]:
+		list.scroll.by(scrolled)
+		_settle()
+		var first: int = list.scroll.first()
+		for depth: int in range(first, first + StageList.RUNGS):
+			var middle: Vector2 = list.layout.rung_rect(depth).get_center()
+			assert_eq(
+				list.layout.depth_at(middle), depth, "scrolled %d: row %d" % [scrolled, depth]
+			)
+		assert_eq(list.layout.depth_at(Vector2(-1.0, 40.0)), 0, "off the list: none")
 
 
 # --- The hero frames' walk -------------------------------------------------------
@@ -162,23 +260,23 @@ func _frame_line(frame: HeroFrameView) -> String:
 		"hero %d health %.2f low %s colour %s xp %.2f flash %.2f down %s pulse %.2f"
 		% [
 			frame.hero_id,
-			frame.shown_health(),
-			frame.is_low(),
-			frame.health_color().to_html(),
-			frame.shown_xp(),
-			frame.flash(),
-			frame.is_dimmed(),
-			frame.level_pulse(),
+			frame.shown.shown_health(),
+			frame.shown.is_low(),
+			frame.shown.health_color().to_html(),
+			frame.shown.shown_xp(),
+			frame.shown.flash(),
+			frame.shown.is_dimmed(),
+			frame.shown.level_pulse(),
 		]
 	)
 	var colours: String = (
 		"edge %s fill %s box %s border %s icon %s bar %.2f"
 		% [
-			frame.edge_colour().to_html(),
-			frame.fill_colour().to_html(),
-			frame.box_colour().to_html(),
-			frame.box_colour(true).to_html(),
-			frame.icon_part(),
+			frame.shown.edge_colour().to_html(),
+			frame.shown.fill_colour().to_html(),
+			frame.shown.box_colour().to_html(),
+			frame.shown.box_colour(true).to_html(),
+			frame.shown.icon_part(),
 			frame._bar_fraction(),
 		]
 	)
@@ -216,24 +314,26 @@ func _frame_line(frame: HeroFrameView) -> String:
 
 ## Notes which states [param frame] is seen in, with a plain check of what it shows in each.
 func _see_frame(frame: HeroFrameView, half: int) -> void:
-	if frame.flash() > 0.0 and not frame.is_dimmed():
+	if frame.shown.flash() > 0.0 and not frame.shown.is_dimmed():
 		_reached["hit"] = true
-		assert_eq(frame.edge_colour(), UiColours.colour(UiColours.WHITE), "a hit: a white edge")
-	if frame.is_low():
+		assert_eq(
+			frame.shown.edge_colour(), UiColours.colour(UiColours.WHITE), "a hit: a white edge"
+		)
+	if frame.shown.is_low():
 		_reached["low"] = true
-		var tint: StringName = ClassTint.of_look(frame.icon_part())
+		var tint: StringName = ClassTint.of_look(frame.shown.icon_part())
 		var dimmed: Color = UiColours.over(tint, FramePiece.DIM_SHARE, UiColours.MID)
 		var low: Color = dimmed if half == FramePiece.DIM_FROM else UiColours.colour(tint)
-		assert_eq(frame.health_color(), low, "low: the bar blinks dim in the dim half")
-	if frame.is_dimmed():
+		assert_eq(frame.shown.health_color(), low, "low: the bar blinks dim in the dim half")
+	if frame.shown.is_dimmed():
 		_reached["fallen"] = true
-		assert_eq(frame.icon_part(), &"skull", "fallen: a skull")
+		assert_eq(frame.shown.icon_part(), &"skull", "fallen: a skull")
 		if frame.level_label.text != "Recovering":
 			assert_eq(frame.level_label.text, "Down", "fallen: Down")
 		assert_eq(frame.health_label.text, "", "fallen: no number")
-	if frame.level_pulse() > 0.0:
+	if frame.shown.level_pulse() > 0.0:
 		_reached["levelling"] = true
-		assert_eq(frame.shown_xp() < 0.5, true, "levelling: the XP line starts again")
+		assert_eq(frame.shown.shown_xp() < 0.5, true, "levelling: the XP line starts again")
 	if frame.hero_id == RECRUIT:
 		_reached["benched"] = true
 		assert_eq(frame.name_label.text, "Test Recruit", "the recruit in the Knight's frame")
@@ -250,7 +350,7 @@ func _list_walk(room: Vector2i) -> void:
 	var list: StageList = _ladder()
 	_settle()
 	await _note_list("stage 1")
-	_reached["stage 1"] = list.first_depth() == 1 and list.marks(1).has(&"party")
+	_reached["stage 1"] = list.scroll.first() == 1 and list.marks(1).has(&"party")
 	_hunting_on(DEEP, HELD)
 	sim.expedition.deepest_depth = DEEPEST
 	sim.expedition.target_depth = DEEP + 2
@@ -259,7 +359,7 @@ func _list_walk(room: Vector2i) -> void:
 		await _note_list("going deep %d" % i)
 	_settle()
 	await _note_list("deep")
-	_reached["deep"] = list.first_depth() == DEEP - StageList.ABOVE
+	_reached["deep"] = list.scroll.first() == DEEP - StageList.ABOVE
 	list._notification(Control.NOTIFICATION_MOUSE_ENTER)
 	for notch: int in [1, 1, 1, -1]:
 		_notch(list, notch > 0, Vector2(StageList.WIDTH / 2.0, StageList.RUNGS_TOP + 5.0))
@@ -268,8 +368,8 @@ func _list_walk(room: Vector2i) -> void:
 			await _note_list("scrolled %d %d" % [notch, i])
 	_settle()
 	await _note_list("scrolled")
-	_reached["scrolled"] = not list.is_following() and list.arrow_rect().has_area()
-	assert_true(list.arrow_points_up(), "scrolled deeper: the arrow points up to the party")
+	_reached["scrolled"] = not list.scroll.is_following() and list.layout.arrow_rect().has_area()
+	assert_true(list.scroll.points_up(), "scrolled deeper: the arrow points up to the party")
 	for i: int in 20:
 		_notch(list, false, Vector2(StageList.WIDTH / 2.0, StageList.RUNGS_TOP + 5.0))
 	_settle()
@@ -278,36 +378,38 @@ func _list_walk(room: Vector2i) -> void:
 		_notch(list, true, Vector2(StageList.WIDTH / 2.0, StageList.RUNGS_TOP + 5.0))
 	_settle()
 	await _note_list("scrolled to the top")
-	_click_ladder(list.arrow_rect().get_center())
+	_click_ladder(list.layout.arrow_rect().get_center())
 	for i: int in 8:
 		_hud.advance(STEP)
 		await _note_list("following %d" % i)
 	_settle()
 	await _note_list("following again")
-	_reached["following again"] = list.is_following() and not list.arrow_rect().has_area()
+	_reached["following again"] = (
+		list.scroll.is_following() and not list.layout.arrow_rect().has_area()
+	)
 	list.flash(FLASHED)
 	for i: int in 20:
 		_hud.advance(STEP * 3.0)
 		await _note_list("flashing %d" % i)
 		if list.is_flashing(FLASHED):
 			_reached["flashing"] = true
-	list.follow()
+	list.scroll.follow()
 	_settle()
 	await _note_list("back")
-	var first: int = list.first_depth()
+	var first: int = list.scroll.first()
 	for depth: int in range(first, first + StageList.RUNGS):
-		if list.mark_rect(depth, &"name").has_area():
+		if list.layout.mark_rect(depth, &"name").has_area():
 			_reached["guardian"] = true
-		if list.mark_rect(depth, &"target").has_area():
+		if list.layout.mark_rect(depth, &"target").has_area():
 			_reached["target"] = true
-	var rung: Vector2 = list.rung_rect(DEEP + 1).get_center()
+	var rung: Vector2 = list.layout.rung_rect(DEEP + 1).get_center()
 	_move_pointer(list, rung)
 	for i: int in 50:
 		_hud.advance(STEP)
 		if i % 5 == 0:
 			await _note_list("on a rung %d" % i)
 	_reached["pointer on a rung"] = list.hint_text() == list.hover_text(DEEP + 1)
-	var mark: Vector2 = list.mark_rect(DEEP + 2, &"target").get_center()
+	var mark: Vector2 = list.layout.mark_rect(DEEP + 2, &"target").get_center()
 	_move_pointer(list, mark)
 	for i: int in 50:
 		_hud.advance(STEP)
@@ -327,7 +429,7 @@ func _note_list(moment: String) -> void:
 		_hud.advance(0.0)
 		await _frames()
 		_lines.append("%s %d %s" % [moment, half, _list_line(list)])
-		for depth: int in range(list.first_depth() - 1, list.first_depth() + StageList.RUNGS + 1):
+		for depth: int in range(list.scroll.first() - 1, list.scroll.first() + StageList.RUNGS + 1):
 			_lines.append(_rung_line(list, depth))
 		_lines.append(_drawn_line(list))
 		_note_labels(list, list)
@@ -341,10 +443,10 @@ func _list_line(list: StageList) -> String:
 		"shown %s first %d following %s up %s arrow %s target %d hovered %d hint '%s' %s %s"
 		% [
 			list.is_shown(),
-			list.first_depth(),
-			list.is_following(),
-			list.arrow_points_up(),
-			_rect_text(list.arrow_rect()),
+			list.scroll.first(),
+			list.scroll.is_following(),
+			list.scroll.points_up(),
+			_rect_text(list.layout.arrow_rect()),
 			list.shown_target(),
 			list.hovered,
 			list.hint_text(),
@@ -356,16 +458,16 @@ func _list_line(list: StageList) -> String:
 
 ## The list's answers about the row of [param depth].
 func _rung_line(list: StageList, depth: int) -> String:
-	var rect: Rect2 = list.rung_rect(depth)
+	var rect: Rect2 = list.layout.rung_rect(depth)
 	var marks: PackedStringArray = []
 	for mark: StringName in [&"target", &"party", &"diamond", &"name"]:
-		marks.append("%s %s" % [mark, _rect_text(list.mark_rect(depth, mark))])
+		marks.append("%s %s" % [mark, _rect_text(list.layout.mark_rect(depth, mark))])
 	return (
 		"  %d %s at %d risk %d marks %s flashing %s '%s' %s"
 		% [
 			depth,
 			_rect_text(rect),
-			list.depth_at(rect.get_center()),
+			list.layout.depth_at(rect.get_center()),
 			list.risk(depth),
 			list.marks(depth),
 			list.is_flashing(depth),

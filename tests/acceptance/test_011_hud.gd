@@ -40,29 +40,31 @@ func test_r1_party_frames() -> void:
 
 	var knight: Hero = _sim.party.hero(KNIGHT)
 	var frame: HeroFrameView = frames[0]
-	assert_almost_eq(frame.shown_health(), 1.0, 0.001, "full health")
+	assert_almost_eq(frame.shown.shown_health(), 1.0, 0.001, "full health")
 	var own: Color = UiColours.of_class(knight.def().look()).colour
-	assert_eq(frame.health_color(), own, "the class's colour at 100%")
+	assert_eq(frame.shown.health_color(), own, "the class's colour at 100%")
 
 	_set_health(knight, 0.4)
 	_hud.advance(0.05)
-	assert_lt(frame.shown_health(), 0.99, "the bar starts to empty at once")
-	assert_gt(frame.shown_health(), 0.45, "but eases rather than jumps")
+	assert_lt(frame.shown.shown_health(), 0.99, "the bar starts to empty at once")
+	assert_gt(frame.shown.shown_health(), 0.45, "but eases rather than jumps")
 	_hud.advance(0.1)
 	_hud.advance(0.2)
-	assert_almost_eq(frame.shown_health(), 0.4, 0.001, "and arrives within about 0.3 s")
-	assert_eq(frame.health_color(), own, "and at 40%")
+	assert_almost_eq(frame.shown.shown_health(), 0.4, 0.001, "and arrives within about 0.3 s")
+	assert_eq(frame.shown.health_color(), own, "and at 40%")
 
 	_set_health(knight, 0.1)
 	_hud.advance(0.4)
-	assert_almost_eq(frame.shown_health(), 0.1, 0.001, "10%")
-	assert_true(frame.is_low(), "low at 10%: the bar blinks in the class's colour")
+	assert_almost_eq(frame.shown.shown_health(), 0.1, 0.001, "10%")
+	assert_true(frame.shown.is_low(), "low at 10%: the bar blinks in the class's colour")
 
 	var mage: Hero = _sim.party.hero(MAGE)
 	mage.level = 3
 	mage.xp = Hero.xp_for_level(3) + (Hero.xp_for_level(4) - Hero.xp_for_level(3)) / 4
 	_hud.advance(0.5)
-	assert_almost_eq(frames[2].shown_xp(), 0.25, 0.01, "XP bar is the progress to the next level")
+	assert_almost_eq(
+		frames[2].shown.shown_xp(), 0.25, 0.01, "XP bar is the progress to the next level"
+	)
 	assert_string_contains(frames[2].level_label.text, "3", "level follows the hero")
 
 
@@ -77,23 +79,23 @@ func test_r2_frames_react() -> void:
 	var rogue_frame: HeroFrameView = frames[1]
 	_emit(SimEvent.Kind.HIT, KNIGHT, 5)
 	_hud.advance(0.016)
-	assert_eq(rogue_frame.flash(), 0.0, "the others do not")
+	assert_eq(rogue_frame.shown.flash(), 0.0, "the others do not")
 
 	var mage: Hero = _sim.party.hero(MAGE)
 	var mage_frame: HeroFrameView = frames[2]
 	mage.xp = Hero.xp_for_level(2) - 1
 	_hud.advance(1.0)
-	assert_gt(mage_frame.shown_xp(), 0.9, "nearly a level of XP")
-	assert_eq(mage_frame.level_pulse(), 0.0, "no pulse yet")
+	assert_gt(mage_frame.shown.shown_xp(), 0.9, "nearly a level of XP")
+	assert_eq(mage_frame.shown.level_pulse(), 0.0, "no pulse yet")
 	mage.gain_xp(1 + (Hero.xp_for_level(3) - Hero.xp_for_level(2)) / 2)
 	_emit(SimEvent.Kind.LEVEL_UP, MAGE, 2)
 	_hud.advance(0.016)
-	assert_gt(mage_frame.level_pulse(), 0.0, "the level number pulses")
-	assert_lt(mage_frame.shown_xp(), 0.2, "the XP bar restarts from empty")
+	assert_gt(mage_frame.shown.level_pulse(), 0.0, "the level number pulses")
+	assert_lt(mage_frame.shown.shown_xp(), 0.2, "the XP bar restarts from empty")
 	assert_string_contains(mage_frame.level_label.text, "2", "showing the new level")
 	_hud.advance(1.0)
-	assert_almost_eq(mage_frame.shown_xp(), 0.5, 0.02, "then fills to the new progress")
-	assert_eq(mage_frame.level_pulse(), 0.0, "and the pulse ends")
+	assert_almost_eq(mage_frame.shown.shown_xp(), 0.5, 0.02, "then fills to the new progress")
+	assert_eq(mage_frame.shown.level_pulse(), 0.0, "and the pulse ends")
 
 
 # --- R3 ------------------------------------------------------------------------
@@ -218,7 +220,7 @@ func test_r8_frames_are_drawn_on_a_dark_panel() -> void:
 	assert_eq(_hud.frames.size(), 4, "a frame per hero")
 	for frame: HeroFrameView in _hud.frames:
 		assert_eq(
-			frame.fill_colour(),
+			frame.shown.fill_colour(),
 			UiColours.colour(UiColours.FILL),
 			"the bars are drawn on their frame's dark panel"
 		)

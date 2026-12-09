@@ -85,8 +85,8 @@ func test_r1_opening_and_closing() -> void:
 	_click_view(first)
 	var plain: HeroFrameView = _hud.frames[2]
 	assert_ne(
-		first.edge_colour(),
-		plain.edge_colour(),
+		first.shown.edge_colour(),
+		plain.shown.edge_colour(),
 		"visibly: its edge differs from an unmarked frame's"
 	)
 	_click_view(first)

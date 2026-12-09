@@ -66,7 +66,7 @@ func test_r1_ladder_of_depths() -> void:
 	assert_eq(StageList.RUNGS, 12, "twelve rungs")
 	for depth: int in [1, 5, 13, 40]:
 		_situation(depth, 1, depth, depth)
-		var first: int = ladder.first_depth()
+		var first: int = ladder.scroll.first()
 		var what: String = "at depth %d (rungs %d to %d)" % [depth, first, first + 11]
 		assert_gte(first, 1, "%s: the top rung is a real depth" % what)
 		assert_between(depth, first, first + StageList.RUNGS - 1, "%s: the party is on one" % what)
@@ -75,10 +75,12 @@ func test_r1_ladder_of_depths() -> void:
 				ladder.marks(rung).is_empty(), "%s: rung %d shows something" % [what, rung]
 			)
 			if rung > first:
-				var above: Rect2 = ladder.rung_rect(rung - 1)
-				assert_lt(above.position.y, ladder.rung_rect(rung).position.y, "shallow at the top")
+				var above: Rect2 = ladder.layout.rung_rect(rung - 1)
+				assert_lt(
+					above.position.y, ladder.layout.rung_rect(rung).position.y, "shallow at the top"
+				)
 	_situation(1, 1, 1, 1)
-	assert_eq(ladder.first_depth(), 1, "a new game starts at the top")
+	assert_eq(ladder.scroll.first(), 1, "a new game starts at the top")
 
 	var rect: Rect2 = UiFormat.on_screen(ladder)
 	assert_true(ladder.is_shown(), "it is on screen")
@@ -88,22 +90,27 @@ func test_r1_ladder_of_depths() -> void:
 	assert_lte(rect.size.x, SCREEN.x / 6.0, "narrow %s" % rect)
 	assert_gte(rect.position.y, TOP_BAND, "below the top band %s" % rect)
 	assert_lte(rect.end.y, _frames_top(), "above the party frames %s" % rect)
-	for rung: int in range(ladder.first_depth(), ladder.first_depth() + StageList.RUNGS):
+	for rung: int in range(ladder.scroll.first(), ladder.scroll.first() + StageList.RUNGS):
 		var inside := Rect2(Vector2.ZERO, ladder.size)  # in the list's own pixels (spec 062)
-		assert_true(inside.encloses(ladder.rung_rect(rung)), "rung %d lies inside the panel" % rung)
+		assert_true(
+			inside.encloses(ladder.layout.rung_rect(rung)), "rung %d lies inside the panel" % rung
+		)
 
 	# Climbing a depth deeper scrolls the ladder a rung over a few frames, not in one jump.
 	_situation(12, 1, 12, 12)
 	for i: int in 120:
 		_hud.advance(STEP)
-	var before: float = ladder.rung_rect(13).position.y
+	var before: float = ladder.layout.rung_rect(13).position.y
 	_situation(13, 1, 13, 13)
-	var moved: float = before - ladder.rung_rect(13).position.y
+	var moved: float = before - ladder.layout.rung_rect(13).position.y
 	assert_lt(moved, StageList.PITCH, "the ladder does not jump a whole rung in one frame")
 	for i: int in 120:
 		_hud.advance(STEP)
 	assert_almost_eq(
-		before - ladder.rung_rect(13).position.y, StageList.PITCH, 0.5, "it settles a rung on"
+		before - ladder.layout.rung_rect(13).position.y,
+		StageList.PITCH,
+		0.5,
+		"it settles a rung on"
 	)
 
 
@@ -173,7 +180,7 @@ func test_r3_click_to_steer() -> void:
 
 	# A click on a rung, delivered through the GUI.
 	_hud.advance(STEP)
-	var row: Rect2 = ladder.rung_rect(2)
+	var row: Rect2 = ladder.layout.rung_rect(2)
 	_click_ladder(row.get_center())
 	_sim.step()
 	_hud.advance(STEP)
@@ -242,7 +249,7 @@ func test_r4_hover_says_it() -> void:
 	for i: int in 120:
 		_hud.advance(STEP)
 	assert_false(ladder.hint.visible, "no line before the mouse rests on a rung")
-	_hover_at(ladder.rung_rect(6).get_center())
+	_hover_at(ladder.layout.rung_rect(6).get_center())
 	_hud.advance(STEP)
 	assert_false(ladder.hint.visible, "not at once: the mouse must rest, as for a HUD tooltip")
 	_hud.advance(UiTip.DELAY)
@@ -251,7 +258,7 @@ func test_r4_hover_says_it() -> void:
 	# Spec 062: the list and its line are on the UI layer, compared in its pixels.
 	var hint: Rect2 = ladder.hint.get_global_rect()
 	var rect: Rect2 = ladder.get_global_rect()
-	var rung: Rect2 = ladder.get_global_transform() * ladder.rung_rect(6)
+	var rung: Rect2 = ladder.get_global_transform() * ladder.layout.rung_rect(6)
 	assert_lte(hint.end.x, rect.position.x, "beside the ladder, to its left")
 	assert_gte(hint.position.x, 0.0, "on screen")
 	assert_between(
@@ -274,7 +281,7 @@ func test_r5_it_can_be_hidden() -> void:
 	assert_false(ladder.is_shown(), "L hides it")
 	assert_false(ladder.is_visible_in_tree(), "it is not drawn")
 	ladder.click_depth(6)
-	_click_ladder(ladder.rung_rect(6).get_center())
+	_click_ladder(ladder.layout.rung_rect(6).get_center())
 	_sim.step()
 	_hud.advance(STEP)
 	assert_eq(_sim.expedition.target_depth, 3, "hidden, it takes no clicks")
@@ -377,4 +384,4 @@ func test_r7_follows_the_simulation() -> void:
 	assert_true(_has(10, &"target"), "the loaded target")
 	assert_eq(_state(11), &"visited", "the deepest depth, visited")
 	assert_eq(_state(12), &"unreached", "below it, not reached")
-	assert_between(9, ladder.first_depth(), ladder.first_depth() + StageList.RUNGS - 1)
+	assert_between(9, ladder.scroll.first(), ladder.scroll.first() + StageList.RUNGS - 1)

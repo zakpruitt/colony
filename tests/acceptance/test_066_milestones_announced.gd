@@ -518,7 +518,7 @@ func test_r7_nothing_lost() -> void:
 		assert_does_not_have(sounds, gain, "a level and a talent point: no %s" % gain)
 	assert_true(_fx_text(main, "LEVEL UP"), "the world's LEVEL UP over the hero")
 	assert_gt(main.effects.live_particles(), 8, "with its rising sparks")
-	assert_gt(frame.level_pulse(), 0.0, "the level's old pulse")
+	assert_gt(frame.shown.level_pulse(), 0.0, "the level's old pulse")
 	assert_true(_has_line(main, "Knight reached level 6"), "the journal's line for the level")
 	assert_true(_has_line(main, "The Knight has a talent point to spend"), "and for the point")
 	assert_has(ticker, "Knight reached level 6", "the ticker's line for the level")

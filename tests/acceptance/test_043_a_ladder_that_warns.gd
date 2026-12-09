@@ -68,7 +68,7 @@ func _ticked() -> Array[int]:
 	var found: Array[int] = []
 	var ticks: Array = ladder.drawn.get(&"tick", [])
 	for tick: Rect2 in ticks:
-		var depth: int = ladder.depth_at(tick.get_center())
+		var depth: int = ladder.layout.depth_at(tick.get_center())
 		if _number(depth) != null and not found.has(depth):
 			found.append(depth)
 	return found
@@ -103,7 +103,7 @@ func _mouse_leaves() -> void:
 
 ## True when the rung of [param depth] lies wholly inside the rungs on show.
 func _on_show(depth: int) -> bool:
-	var row: Rect2 = _ladder().rung_rect(depth)
+	var row: Rect2 = _ladder().layout.rung_rect(depth)
 	var top: float = StageList.RUNGS_TOP
 	var bottom: float = top + StageList.RUNGS * StageList.PITCH
 	return row.position.y >= top - 0.01 and row.end.y <= bottom + 0.01
@@ -111,7 +111,7 @@ func _on_show(depth: int) -> bool:
 
 ## The deepest rung wholly on show.
 func _last_on_show() -> int:
-	var depth: int = _ladder().first_depth()
+	var depth: int = _ladder().scroll.first()
 	while _on_show(depth + 1):
 		depth += 1
 	return depth
@@ -193,7 +193,7 @@ func test_r2_hover_says_it() -> void:
 
 	# Resting the mouse on each kind of rung shows that hint beside the ladder.
 	for depth: int in [1, 4, 6]:
-		_hover_at(ladder.rung_rect(depth).get_center())
+		_hover_at(ladder.layout.rung_rect(depth).get_center())
 		_hud.advance(UiTip.DELAY + STEP)
 		assert_true(ladder.hint.is_visible_in_tree(), "depth %d: a hint shows" % depth)
 		assert_eq(ladder.hint_text(), lines[depth], "depth %d: the hint as shown" % depth)
@@ -213,7 +213,7 @@ func test_r3_dangerous_click() -> void:
 	_levels(3)
 	_situation(2, 2, 2, 2)
 	var line: String = "Target set to Mossy Hollow 6: dangerous for level 3 heroes"
-	_click_ladder(ladder.rung_rect(6).get_center())
+	_click_ladder(ladder.layout.rung_rect(6).get_center())
 	_sim.step()
 	_hud.advance(STEP)
 	assert_eq(_sim.expedition.target_depth, 6, "a dangerous click still sets the target")
@@ -226,18 +226,18 @@ func test_r3_dangerous_click() -> void:
 
 	# Spec 047 R7: a second click on the same dangerous target writes nothing...
 	var lines_before: int = _hud.journal.lines().size()
-	_click_ladder(ladder.rung_rect(6).get_center())
+	_click_ladder(ladder.layout.rung_rect(6).get_center())
 	_sim.step()
 	_hud.advance(STEP)
 	assert_eq(_sim.expedition.target_depth, 6, "the second click keeps the target")
 	assert_eq(_hud.journal.lines().size(), lines_before, "the second click writes nothing")
 	assert_eq(_count(line), 1, "still once")
 	# ... and a change away and back writes it again.
-	_click_ladder(ladder.rung_rect(4).get_center())
+	_click_ladder(ladder.layout.rung_rect(4).get_center())
 	_sim.step()
 	_hud.advance(STEP)
 	assert_eq(_sim.expedition.target_depth, 4, "changed away")
-	_click_ladder(ladder.rung_rect(6).get_center())
+	_click_ladder(ladder.layout.rung_rect(6).get_center())
 	_sim.step()
 	_hud.advance(STEP)
 	assert_eq(_sim.expedition.target_depth, 6, "and back")
@@ -248,7 +248,7 @@ func test_r3_dangerous_click() -> void:
 	assert_eq(_hud.journal.ticker_text(), "", "the ticker has gone")
 	var written: int = _hud.journal.lines().size()
 	for depth: int in [1, 4]:
-		_click_ladder(ladder.rung_rect(depth).get_center())
+		_click_ladder(ladder.layout.rung_rect(depth).get_center())
 		_sim.step()
 		_hud.advance(STEP)
 		assert_eq(
@@ -264,31 +264,33 @@ func test_r3_dangerous_click() -> void:
 func test_r4_scrolls() -> void:
 	var ladder: StageList = _ladder()
 	_situation(3, 3, 20, 3)
-	var middle: Vector2 = ladder.rung_rect(5).get_center()
-	assert_true(ladder.is_following(), "it follows the party at first")
-	assert_eq(ladder.arrow_rect(), Rect2(), "no arrow while it follows")
-	var first: int = ladder.first_depth()
-	var before: float = ladder.rung_rect(10).position.y
+	var middle: Vector2 = ladder.layout.rung_rect(5).get_center()
+	assert_true(ladder.scroll.is_following(), "it follows the party at first")
+	assert_eq(ladder.layout.arrow_rect(), Rect2(), "no arrow while it follows")
+	var first: int = ladder.scroll.first()
+	var before: float = ladder.layout.rung_rect(10).position.y
 
 	# A notch down moves one rung, smoothly.
 	_wheel(true, middle)
 	_hud.advance(STEP)
-	assert_false(ladder.is_following(), "scrolled away")
-	assert_lt(before - ladder.rung_rect(10).position.y, StageList.PITCH, "not in one jump")
+	assert_false(ladder.scroll.is_following(), "scrolled away")
+	assert_lt(before - ladder.layout.rung_rect(10).position.y, StageList.PITCH, "not in one jump")
 	_settle()
-	assert_eq(ladder.first_depth(), first + 1, "one rung deeper")
-	assert_almost_eq(before - ladder.rung_rect(10).position.y, StageList.PITCH, 0.5, "a rung")
+	assert_eq(ladder.scroll.first(), first + 1, "one rung deeper")
+	assert_almost_eq(
+		before - ladder.layout.rung_rect(10).position.y, StageList.PITCH, 0.5, "a rung"
+	)
 	# A notch up comes back.
 	_wheel(false, middle)
 	_settle()
-	assert_eq(ladder.first_depth(), first, "one rung back")
+	assert_eq(ladder.scroll.first(), first, "one rung back")
 
 	# The limits: depth 1 at the top, 6 rungs below the deepest depth at the bottom.
-	ladder.scroll_by(-50)
+	ladder.scroll.by(-50)
 	_settle()
-	assert_eq(ladder.first_depth(), 1, "no higher than depth 1")
+	assert_eq(ladder.scroll.first(), 1, "no higher than depth 1")
 	assert_true(_on_show(1), "depth 1 on show")
-	ladder.scroll_by(500)
+	ladder.scroll.by(500)
 	_settle()
 	assert_eq(_last_on_show(), 26, "no deeper than 6 below the deepest, 20")
 	for i: int in 3:
@@ -298,30 +300,30 @@ func test_r4_scrolls() -> void:
 
 	# The arrow points up to the party, at the top edge; a click on it brings the ladder back.
 	assert_false(_on_show(3), "the party's rung is off the ladder")
-	var arrow: Rect2 = ladder.arrow_rect()
+	var arrow: Rect2 = ladder.layout.arrow_rect()
 	assert_true(arrow.has_area(), "an arrow shows")
 	var panel := Rect2(Vector2.ZERO, ladder.size)
 	assert_true(panel.encloses(arrow), "on the ladder")
 	assert_lte(arrow.size.x, 20.0, "small")  # spec 062: in UI pixels
 	assert_lte(arrow.size.y, 12.0, "small")
 	assert_lte(arrow.position.y, StageList.RUNGS_TOP + 2.0, "at the top edge, toward the party")
-	assert_true(ladder.arrow_points_up(), "pointing up")
+	assert_true(ladder.scroll.points_up(), "pointing up")
 	var hash_before: int = _sim.state_hash()
 	_click_ladder(arrow.get_center())
 	assert_eq(_sim.state_hash(), hash_before, "a click on the arrow sets no target")
 	assert_eq(_sim.expedition.target_depth, 3, "the target is unchanged")
-	assert_true(ladder.is_following(), "following again")
+	assert_true(ladder.scroll.is_following(), "following again")
 	_settle()
-	assert_eq(ladder.first_depth(), first, "back on the party")
+	assert_eq(ladder.scroll.first(), first, "back on the party")
 	assert_true(_on_show(3), "the party's rung on show")
-	assert_eq(ladder.arrow_rect(), Rect2(), "the arrow has gone")
+	assert_eq(ladder.layout.arrow_rect(), Rect2(), "the arrow has gone")
 
 	# The party below the view: the arrow at the bottom edge, pointing down.
 	_situation(18, 3, 20, 18)
-	ladder.scroll_by(-50)
+	ladder.scroll.by(-50)
 	_settle()
-	arrow = ladder.arrow_rect()
-	assert_false(ladder.arrow_points_up(), "pointing down")
+	arrow = ladder.layout.arrow_rect()
+	assert_false(ladder.scroll.points_up(), "pointing down")
 	assert_gte(
 		arrow.end.y,
 		StageList.RUNGS_TOP + StageList.RUNGS * StageList.PITCH - 2.0,
@@ -345,13 +347,13 @@ func test_r5_flash_is_seen() -> void:
 			assert_true(_on_show(20), "on show while it blinks (frame %d)" % i)
 	# A rung already on show: the ladder stays where it is, following the party.
 	_situation(3, 3, 30, 3)
-	ladder.scroll_by(-50)
+	ladder.scroll.by(-50)
 	_settle()
-	var first: int = ladder.first_depth()
+	var first: int = ladder.scroll.first()
 	ladder.flash(5)
 	assert_true(_on_show(5), "rung 5 on show")
-	assert_eq(ladder.first_depth(), first, "no scroll needed")
-	assert_true(ladder.is_following(), "still following")
+	assert_eq(ladder.scroll.first(), first, "no scroll needed")
+	assert_true(ladder.scroll.is_following(), "still following")
 
 	# Above the view.
 	_situation(25, 25, 30, 25)
@@ -378,11 +380,11 @@ func test_r6_nothing_else_changes() -> void:
 	var hash_before: int = _sim.state_hash()
 	var target: int = _sim.expedition.target_depth
 	for i: int in 4:
-		_wheel(true, ladder.rung_rect(5).get_center())
-		_hover_at(ladder.rung_rect(6 + i).get_center())
+		_wheel(true, ladder.layout.rung_rect(5).get_center())
+		_hover_at(ladder.layout.rung_rect(6 + i).get_center())
 		_hud.advance(UiTip.DELAY + STEP)
-	ladder.scroll_by(3)
-	ladder.scroll_by(-2)
+	ladder.scroll.by(3)
+	ladder.scroll.by(-2)
 	_settle()
 	_mouse_leaves()
 	_hud.advance(RETURN_SECONDS + 1.0)

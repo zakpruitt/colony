@@ -12,10 +12,11 @@ extends FramePiece
 ## and the guardian's name beside it, struck through while it is beaten). No colour says a
 ## state: the words of a row's line do. A click on a row asks for that
 ## target ([method click_depth]); resting the mouse on one shows a line in words beside the list
-## ([member hint]). The wheel scrolls it ([method scroll_by]); while scrolled away an arrow points
+## ([member hint]). The wheel scrolls it ([member scroll]); while scrolled away an arrow points
 ## toward the party, and a click on it, or [constant RETURN_SECONDS] without the mouse over the
-## list, brings it back to following the party. [kbd]L[/kbd] hides and shows it; windows are drawn
-## over it. A goal's click shows it and flashes a row ([method flash]).
+## list, brings it back to following the party; where each thing is drawn is [member layout]'s.
+## [kbd]L[/kbd] hides and shows it; windows are drawn over it. A goal's click shows it and
+## flashes a row ([method flash]).
 ## It moves only in [method advance], so a test can step it.
 
 ## A click asked for a new target (the HUD mirrors it on its own target number at once).
@@ -93,6 +94,9 @@ var ladder: DepthLadder
 ## How many times the rows were worded and placed: a frame where nothing they show changed adds
 ## none.
 var worded: int = 0
+## Where the list is scrolled, and where things are on it.
+var scroll: StageScroll
+var layout: StageLayout
 
 var _simulation: Simulation
 var _caption: Label
@@ -104,8 +108,6 @@ var _numbers: Array[Label] = []
 var _names: Array[Label] = []
 ## Whether the player wants the list (L); the shop can still hide it.
 var _wanted: bool = true
-## The top of the list as drawn: a stage, fractional while it scrolls.
-var _scroll: float = 1.0
 ## The party's stage, as the world shows it.
 var _party_at: float = 1.0
 var _time: float = 0.0
@@ -114,14 +116,8 @@ var _rested: float = 0.0
 ## The stage whose row flashes, and seconds of its flash left.
 var _flash_depth: int = 0
 var _flash: float = 0.0
-## True while the list keeps the party's row in view; false while scrolled away.
-var _following: bool = true
-## The top row while scrolled away.
-var _view_top: int = 1
-## True while the mouse is over the list, from its enter and exit notifications only, and seconds
-## since it last was.
+## True while the mouse is over the list, from its enter and exit notifications only.
 var _mouse_in: bool = false
-var _away: float = 0.0
 ## Where the last mouse event over the list put the mouse (the list's own coordinates), and
 ## whether it is still there: the row under it is read again whenever the rows move.
 var _pointer: Vector2 = Vector2.ZERO
@@ -151,6 +147,8 @@ var _guardians_from: ShownValues = ShownValues.new()
 
 func _init() -> void:
 	name = "StageList"
+	scroll = StageScroll.new(self)
+	layout = StageLayout.new(self, scroll)
 	theme_type_variation = UiTheme.FRAME
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -179,16 +177,16 @@ func _gui_input(event: InputEvent) -> void:
 	if button != null and button.pressed:
 		match button.button_index:
 			MOUSE_BUTTON_LEFT:
-				if arrow_rect().has_point(button.position):
-					follow()
+				if layout.arrow_rect().has_point(button.position):
+					scroll.follow()
 				else:
-					var depth: int = depth_at(button.position)
+					var depth: int = layout.depth_at(button.position)
 					if depth > 0:
 						click_depth(depth)
 			MOUSE_BUTTON_WHEEL_UP:
-				scroll_by(-1)
+				scroll.by(-1)
 			MOUSE_BUTTON_WHEEL_DOWN:
-				scroll_by(1)
+				scroll.by(1)
 			_:
 				return
 		accept_event()
@@ -200,7 +198,7 @@ func _gui_input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_MOUSE_ENTER:
 		_mouse_in = true
-		_away = 0.0
+		scroll.stay()
 	if what == NOTIFICATION_MOUSE_EXIT:
 		_mouse_in = false
 		_has_pointer = false
@@ -256,7 +254,7 @@ func setup(simulation: Simulation, journal: Journal) -> void:
 	add_child(_marker_layer)
 	_build_hint()
 	_party_at = _party_depth()
-	_scroll = _top_for(_party_at)
+	scroll.start()
 	advance(0.0)
 
 
@@ -274,21 +272,7 @@ func advance(delta: float) -> void:
 	_flash = maxf(_flash - delta, 0.0)
 	_rested += delta
 	_party_at = _party_depth()
-	if not _following and not _mouse_in:
-		_away += delta
-		if _away >= RETURN_SECONDS:
-			follow()
-	# A scrolled list stays where it was put, even when the party's own view comes to
-	# the same rows; only the arrow's click and the timer above bring it back.
-	if not _following:
-		_view_top = clampi(_view_top, 1, _max_top())
-	var goal: float = _top_for(_party_at) if _following else float(_view_top)
-	if absf(goal - _scroll) > RUNGS:
-		_scroll = goal
-	else:
-		_scroll = lerpf(_scroll, goal, 1.0 - exp(-SCROLL_RATE * delta))
-		if absf(goal - _scroll) < 0.01:
-			_scroll = goal
+	scroll.advance(delta, _mouse_in)
 	# The rows may have moved under a still mouse; the outline and the line go to the
 	# row under it now, on the frame the rows are drawn there.
 	if _has_pointer and visible:
@@ -313,16 +297,6 @@ func is_shown() -> bool:
 	return visible
 
 
-## The stage of the top row: the party's stage stays among the [constant RUNGS] below it. While
-## scrolled away, the top row the player scrolled to.
-func first_depth() -> int:
-	if _simulation == null:
-		return 1
-	if not _following:
-		return _view_top
-	return maxi(roundi(_party_depth()) - ABOVE, 1)  # the shown stage's
-
-
 ## How the stage at [param level_depth] looks for this party: see [method DepthLadder.risk].
 func risk(level_depth: int) -> DepthLadder.Risk:
 	return ladder.risk(level_depth) if ladder != null else DepthLadder.Risk.SAFE
@@ -343,84 +317,6 @@ func shown_target() -> int:
 	return ladder.shown_target()
 
 
-## Scrolls the list by [param rungs] (positive is deeper), from stage 1 at the top down to
-## [constant BELOW_DEEPEST] rows below the furthest stage ever reached, and stops it following the
-## party. While following, the first row is the next whole one from the list as drawn, so a notch
-## moves it at most one row even while the party is between stages. Scrolling back
-## onto exactly the party's own view follows it again.
-func scroll_by(rungs: int) -> void:
-	if _simulation == null or rungs == 0:
-		return
-	var from: int = _view_top
-	if _following:
-		from = floori(_scroll + 0.01) if rungs > 0 else ceili(_scroll - 0.01)
-	_view_top = clampi(from + rungs, 1, _max_top())
-	_following = absf(_view_top - _top_for(_party_at)) < 0.01
-	_away = 0.0
-	advance(0.0)
-
-
-## Where [param mark] is drawn on the row at [param depth] now, in the list's own coordinates, or
-## an empty rectangle when that row does not carry it: &"target" and &"party" are the frames round
-## its number ([constant MARK_BOXES]), &"diamond" the box the party's diamond is drawn in at either
-## height of its bob (on the party's row), &"name" the guardian's name.
-func mark_rect(depth: int, mark: StringName) -> Rect2:
-	if _simulation == null:
-		return Rect2()
-	var shown: Array[StringName] = marks(depth)
-	if mark == &"name":
-		return _name_rect(depth) if shown.has(&"guardian") else Rect2()
-	if not shown.has(&"party" if mark == &"diamond" else mark):
-		return Rect2()
-	if mark == &"diamond":
-		var at: Vector2 = _marker_at()
-		return Rect2(at.x - 6.0, RUNGS_TOP + at.y - 6.0, 13.0, 12.0)
-	if not MARK_BOXES.has(mark):
-		return Rect2()
-	var box: Rect2 = MARK_BOXES[mark]
-	var top: float = floorf(rung_rect(depth).position.y)
-	return Rect2(box.position + Vector2(0.0, top), box.size)
-
-
-## Where the guardian's name on the row at [param depth] is drawn, in the list's coordinates.
-func _name_rect(depth: int) -> Rect2:
-	var row: float = floorf(rung_rect(depth).position.y)
-	var width: float = FrameInk.of(ladder.guardian_name(depth))
-	return Rect2(NAME_X, row + _text_y(), width, UiText.LINE_HEIGHT)
-
-
-## True while the list keeps the party's row in view, false while scrolled away.
-func is_following() -> bool:
-	return _following
-
-
-## Brings the list back to following the party (the arrow's click).
-func follow() -> void:
-	_following = true
-	_away = 0.0
-
-
-## The arrow toward the party's row while scrolled away, in the list's own coordinates: at the
-## right of the caption's row when the party is above the rows, on the panel's bottom edge when
-## below, so it never covers the party's diamond in the top or bottom row. Empty
-## while following.
-func arrow_rect() -> Rect2:
-	if _following or _simulation == null:
-		return Rect2()
-	var x: float = floorf((RAIL_LEFT + RAIL_RIGHT + 1.0 - ARROW_SIZE.x) / 2.0)
-	var y: float = size.y - ARROW_SIZE.y
-	if arrow_points_up():
-		# In the caption's row, right of the area's name, clear of the rows and so of the diamond.
-		x = WIDTH - PADDING - ARROW_SIZE.x
-		y = floorf((CAPTION_HEIGHT - ARROW_SIZE.y) / 2.0)
-	return Rect2(Vector2(x, y), ARROW_SIZE)
-
-
-## True when the party's row is above the view, so the arrow points up.
-func arrow_points_up() -> bool:
-	return _follow_top() < _view_top
-
-
 ## What a click on the row at [param depth] does: asks for that target (see
 ## [method DepthLadder.ask]). Nothing while hidden or for a stage the simulation does not take.
 func click_depth(depth: int) -> void:
@@ -437,35 +333,13 @@ func flash(level_depth: int) -> void:
 	_wanted = true
 	_flash_depth = level_depth
 	_flash = FLASH_SECONDS
-	if _simulation != null and level_depth >= 1:
-		var goal: float = _top_for(_party_depth()) if _following else float(_view_top)
-		if not _within(level_depth, goal):
-			_view_top = clampi(level_depth - ABOVE, 1, maxi(_max_top(), level_depth - RUNGS + 1))
-			_following = false
-			_away = 0.0
-			goal = float(_view_top)
-		if not _within(level_depth, _scroll):
-			_scroll = goal
+	scroll.bring(level_depth)
 	advance(0.0)
 
 
 ## True while the row of [param level_depth] flashes.
 func is_flashing(level_depth: int) -> bool:
 	return _flash > 0.0 and level_depth == _flash_depth
-
-
-## The rectangle of the row at [param depth] as drawn now, in the list's own coordinates. It may
-## lie outside the panel for a stage not on show.
-func rung_rect(depth: int) -> Rect2:
-	return Rect2(0.0, RUNGS_TOP + (depth - _scroll) * PITCH, WIDTH, PITCH)
-
-
-## The stage of the row at [param at] (the list's own coordinates), or 0 for none.
-func depth_at(at: Vector2) -> int:
-	if at.x < 0.0 or at.x >= WIDTH or at.y < RUNGS_TOP or at.y >= RUNGS_TOP + RUNGS * PITCH:
-		return 0
-	var depth: int = floori(_scroll + (at.y - RUNGS_TOP) / PITCH)
-	return depth if depth >= 1 else 0
 
 
 ## The text of the line beside the list, as [method hover_text] gives it; "" when none shows.
@@ -487,7 +361,7 @@ func hint_text() -> String:
 ## blink of a dangerous stage's tick.
 func _rows_changed() -> bool:
 	var e: Expedition = _simulation.expedition
-	var top: int = floori(_scroll)
+	var top: int = floori(scroll.top)
 	_guardians_from.begin()
 	_guardians_from.see(top)
 	_guardians_from.see(e.place)
@@ -496,7 +370,7 @@ func _rows_changed() -> bool:
 		_find_guardians(top)
 	_rows_from.begin()
 	_rows_from.see(visible)
-	_rows_from.see(_scroll)
+	_rows_from.see(scroll.top)
 	_rows_from.see(_party_at)
 	_rows_from.see(e.place)
 	_rows_from.see(e.depth)
@@ -510,8 +384,7 @@ func _rows_changed() -> bool:
 		_rows_from.see(e.chambers.is_populated(held.x, held.y))
 	_rows_from.see(hovered)
 	_rows_from.see(hovered > 0 and _rested >= DELAY)
-	_rows_from.see(_following)
-	_rows_from.see(_view_top)
+	scroll.note(_rows_from)
 	var blink: bool = fmod(FLASH_SECONDS - _flash, BLINK_SECONDS) < BLINK_SECONDS / 2.0
 	_rows_from.see(_flash_depth if is_flashing(_flash_depth) and blink else 0)
 	_rows_from.see(_risky and FramePiece.blink_dim())
@@ -530,27 +403,6 @@ func _find_guardians(top: int) -> void:
 			_guardians.append(Vector2i(depth, room))
 
 
-## The top row that keeps the party in view, as a whole stage.
-func _follow_top() -> int:
-	return roundi(_top_for(_party_at))
-
-
-## The deepest top row the list scrolls to: its bottom row [constant BELOW_DEEPEST] below the
-## furthest stage ever reached, never above the party's own view or a flashing row.
-func _max_top() -> int:
-	var e: Expedition = _simulation.expedition
-	var deepest: int = maxi(e.deepest_depth, e.depth)
-	var most: int = maxi(deepest + BELOW_DEEPEST - RUNGS + 1, _follow_top())
-	if _flash > 0.0:
-		most = maxi(most, _flash_depth - RUNGS + 1)
-	return maxi(most, 1)
-
-
-## True when the row of [param depth] lies wholly on the list with [param top] at its top.
-func _within(depth: int, top: float) -> bool:
-	return depth >= top - 0.01 and depth + 1 <= top + RUNGS + 0.01
-
-
 ## The mouse at [param at] (the list's own coordinates): the row under it, none over the arrow. A
 ## move of the mouse restarts the line's rest; rows moving under a still mouse do not.
 func _hover(at: Vector2) -> void:
@@ -564,18 +416,13 @@ func _hover(at: Vector2) -> void:
 ## The row at [param at] (the list's own coordinates) as drawn now, or 0 over the arrow or off the
 ## rows.
 func _under(at: Vector2) -> int:
-	return 0 if arrow_rect().has_point(at) else depth_at(at)
+	return 0 if layout.arrow_rect().has_point(at) else layout.depth_at(at)
 
 
 ## The party's stage: the one the world shows, so the diamond moves a whole row when the
 ## stage changes in the dark of a crossing.
 func _party_depth() -> float:
 	return float(ZoneCrossing.stage_shown(_simulation))
-
-
-## The top of the list that keeps [param party_at] [constant ABOVE] rows down.
-func _top_for(party_at: float) -> float:
-	return maxf(party_at - ABOVE, 1.0)
 
 
 ## Where a line of text sits in a row, from the row's top.
@@ -632,7 +479,7 @@ func _show_hint() -> void:
 	var inner := Vector2(inner_width + 1.0, lines * UiText.LINE_HEIGHT + (lines - 1))
 	hint.reset_size()
 	hint.size = (inner + panel.get_minimum_size()).ceil()
-	var row: Rect2 = rung_rect(hovered)
+	var row: Rect2 = layout.rung_rect(hovered)
 	var y: float = clampf(
 		row.get_center().y - hint.size.y / 2.0, RUNGS_TOP, size.y - hint.size.y - PADDING
 	)
@@ -642,7 +489,7 @@ func _show_hint() -> void:
 ## Each number's and guardian's name's text, colour and place, for the rows on show now.
 func _place_labels() -> void:
 	worded += 1
-	var top: int = floori(_scroll)
+	var top: int = floori(scroll.top)
 	_risky = false
 	for i: int in _numbers.size():
 		var depth: int = top + i
@@ -655,7 +502,7 @@ func _place_labels() -> void:
 		var dangerous: bool = looks == DepthLadder.Risk.DANGEROUS
 		_risky = _risky or dangerous
 		WindowText.set_colour(number, DepthLadder.RISK_COLOURS[looks])
-		var row: float = floorf(rung_rect(depth).position.y - RUNGS_TOP)
+		var row: float = floorf(layout.rung_rect(depth).position.y - RUNGS_TOP)
 		var ink: float = FrameInk.of(text, true)
 		number.position = Vector2(NUMBER_RIGHT - ink, row + _text_y())
 		# The row below the last is drawn only while it scrolls into view.
@@ -677,22 +524,22 @@ func _place_labels() -> void:
 
 ## Redraws each layer whose picture has changed since it was last drawn.
 func _redraw_changed() -> void:
-	var top: int = floori(_scroll)
+	var top: int = floori(scroll.top)
 	var rows: Array = []
 	for depth: int in range(top, top + RUNGS + 1):
 		rows.append(marks(depth))
 		rows.append(ladder.guardian_name(depth))
 	var blink: bool = fmod(FLASH_SECONDS - _flash, BLINK_SECONDS) < BLINK_SECONDS / 2.0
 	var lit: int = _flash_depth if is_flashing(_flash_depth) and blink else 0
-	var rungs: Array = [_scroll, hovered, lit, rows, _risky and FramePiece.blink_dim()]
+	var rungs: Array = [scroll.top, hovered, lit, rows, _risky and FramePiece.blink_dim()]
 	if rungs != _rungs_shown:
 		_rungs_shown = rungs
 		_rungs.queue_redraw()
-	var arrow: Array = [arrow_rect(), arrow_points_up()]
+	var arrow: Array = [layout.arrow_rect(), scroll.points_up()]
 	if arrow != _arrow_shown:
 		_arrow_shown = arrow
 		_arrow_layer.queue_redraw()
-	var marker: Array = [_scroll, _party_at, rows]
+	var marker: Array = [scroll.top, _party_at, rows]
 	if marker != _marker_shown:
 		_marker_shown = marker
 		_marker_layer.queue_redraw()
@@ -708,15 +555,15 @@ func _draw_rungs() -> void:
 	var span: float = RUNGS * PITCH
 	canvas.draw_rect(Rect2(RAIL_LEFT, 0.0, 1.0, span), rail)
 	canvas.draw_rect(Rect2(RAIL_RIGHT, 0.0, 1.0, span), rail)
-	var top: int = floori(_scroll)
+	var top: int = floori(scroll.top)
 	for depth: int in range(top, top + RUNGS + 1):
-		var row: float = floorf(rung_rect(depth).position.y - RUNGS_TOP)
+		var row: float = floorf(layout.rung_rect(depth).position.y - RUNGS_TOP)
 		_draw_rung(canvas, depth, row)
 
 
 ## The arrow back to the party, over the rows and outside them.
 func _draw_arrow_layer() -> void:
-	var arrow: Rect2 = arrow_rect()
+	var arrow: Rect2 = layout.arrow_rect()
 	if arrow.has_area():
 		_draw_party_arrow(_arrow_layer, arrow)
 
@@ -725,11 +572,11 @@ func _draw_arrow_layer() -> void:
 ## the rows.
 func _draw_marker_layer() -> void:
 	drawn[&"strike"] = []
-	var top: int = floori(_scroll)
+	var top: int = floori(scroll.top)
 	for depth: int in range(top, top + RUNGS + 1):
 		var shown: Array[StringName] = marks(depth)
 		if shown.has(&"guardian_beaten"):
-			var name_box: Rect2 = mark_rect(depth, &"name")
+			var name_box: Rect2 = layout.mark_rect(depth, &"name")
 			var y: float = name_box.position.y - RUNGS_TOP + UiText.ASCENT - 4.0
 			var line := Rect2(name_box.position.x - 1.0, y, name_box.size.x + 2.0, 1.0)
 			_paint(_marker_layer, &"strike", line, UiColours.colour(UiColours.SOFT))
@@ -739,7 +586,7 @@ func _draw_marker_layer() -> void:
 
 ## The centre of the party's diamond before its bob, in the rows' coordinates.
 func _marker_at() -> Vector2:
-	var party_y: float = floorf((_party_at - _scroll) * PITCH + PITCH / 2.0)
+	var party_y: float = floorf((_party_at - scroll.top) * PITCH + PITCH / 2.0)
 	return Vector2(floorf((RAIL_LEFT + RAIL_RIGHT + 1.0) / 2.0), party_y)
 
 
@@ -748,7 +595,7 @@ func _marker_at() -> Vector2:
 func _draw_party_arrow(canvas: Control, box: Rect2) -> void:
 	canvas.draw_rect(box, UiColours.colour(UiColours.FILL))
 	_outline(canvas, box, UiColours.colour(UiColours.EDGE))
-	var up: bool = arrow_points_up()
+	var up: bool = scroll.points_up()
 	var middle: float = box.position.x + floorf(box.size.x / 2.0)
 	for row: int in 5:
 		var half: int = row if up else 4 - row
@@ -793,7 +640,7 @@ func _draw_rung(canvas: Control, depth: int, row: float) -> void:
 ## [param row]: bone, dim in the dim half of the frame's blink. Noted in [member drawn] as one
 ## box.
 func _draw_tick(canvas: Control, depth: int, row: float) -> void:
-	var index: int = depth - floori(_scroll)
+	var index: int = depth - floori(scroll.top)
 	if index < 0 or index >= _numbers.size():
 		return
 	var colour: Color = FramePiece.blinking(UiColours.BONE)
