@@ -48,6 +48,15 @@ A test that pins today's behaviour (the same texts, colours, problems, order) is
 X, nothing set on an idle frame) is seen to fail first, as above. In such a spec a new allocation on a
 per-frame or per-tick path, or a loop that got slower, is a defect, not a matter of taste.
 
+A pinning test that records a hash of a whole played stretch (a run's events, every control of a window,
+every pose of a sprite) is scaffolding. Commit it first, alone, so the reviewer can see it pass on the
+unchanged code and at the head, on your machine and on CI. Then, as the lane's last commit
+(`test(...): drop the refactor's recorded fingerprint`), take the recorded number out and keep the walk's
+plain asserts: the moments it must reach, the counts, the order, and a wording or colour for each state
+the walk is the only test of. A hash left in the suite fails on every later change to content, wording or
+art with nothing to read but a number, and the next lane records it again without looking. The pull
+request names the commit that holds the hash.
+
 ## 4. Build
 
 - Rules go in `sim/`, drawing and input in `game/`, content in `data/`. `docs/architecture.md` says why.
