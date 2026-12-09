@@ -34,9 +34,3 @@ static func a_second(a_game_second: float) -> float:
 ## The ticks [param real_seconds] of real time come to, to the nearest tick.
 static func ticks_in(real_seconds: float) -> int:
 	return roundi(real_seconds * TICKS_A_SECOND)
-
-
-## A window of [param ticks] ticks of real time at one game second a second, as wide in real
-## time at the pace: rounded up to a whole tick.
-static func window(ticks: int) -> int:
-	return ceili(ticks * RATE)

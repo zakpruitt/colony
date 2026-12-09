@@ -443,7 +443,7 @@ func _depth_goal() -> Goal:
 	elif _counting():
 		var left: float = e.seconds_to_push()
 		fraction = _push_share(left, fraction)
-		detail_text = "in " + UiFormat.clock(left)
+		detail_text = "in " + UiFormat.clock(GamePace.real(left))
 		how = "Hold this stage until it is stable, and the party moves on by itself."
 	elif e.depth >= e.deepest_depth and not e.auto_push:
 		fraction = 0.0
@@ -639,14 +639,14 @@ func _achieved(goal: Goal) -> bool:
 ## True when anything the goals are read from has changed since they were last read: what the
 ## simulation holds that a goal's words are made from, and what a command or a test changes
 ## between ticks. The gold counts only as paying for the cheapest upgrade or not, the count to a
-## push by its whole seconds, and a guardian by whether it still stands in its room.
+## push by its whole real seconds, and a guardian by whether it still stands in its room.
 func _read_from_changed() -> bool:
 	var e: Expedition = _simulation.expedition
 	var gold: int = _simulation.party.gold
 	_read_from.begin()
 	_read_from.see(_wanted)
 	_read_from.see(_cheapest > 0 and gold >= _cheapest)
-	_read_from.see(ceili(_push_left()) if _counting() else -1)
+	_read_from.see(ceili(GamePace.real(_push_left())) if _counting() else -1)
 	_read_from.see(e.is_holding())
 	_read_from.see(e.battle != null)
 	if _guardian_room.x > 0:

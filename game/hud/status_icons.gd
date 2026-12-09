@@ -34,12 +34,12 @@ func show_statuses(statuses: Array[ShownStatus]) -> void:
 	queue_redraw()
 
 
-## Every one of [param statuses] with the whole seconds it has left at simulation tick
+## Every one of [param statuses] with the whole real seconds it has left at simulation tick
 ## [param now]: "Shielded 6 s, Hasted 9 s"; empty for none.
 static func describe(statuses: Array[ShownStatus], now: int) -> String:
 	var parts: PackedStringArray = []
 	for status: ShownStatus in statuses:
-		var left: int = ceili(float(maxi(status.end_tick - now, 0)) / Simulation.TICKS_PER_SECOND)
+		var left: int = ceili(GamePace.real_of_ticks(maxi(status.end_tick - now, 0)))
 		parts.append("%s %d s" % [ShownStatus.status_name(status.kind), left])
 	return ", ".join(parts)
 

@@ -730,9 +730,13 @@ func _stable_parts() -> PackedStringArray:
 	var at_target: bool = e.depth == e.target_depth
 	var next: String = "then stage %d" % (e.depth + 1) if at_target and e.auto_push else ""
 	if e.depth > e.last_stable_depth:
-		return PackedStringArray(["Stable in " + UiFormat.clock(e.seconds_to_stable()), next])
+		return PackedStringArray(
+			["Stable in " + UiFormat.clock(GamePace.real(e.seconds_to_stable())), next]
+		)
 	if _pushing():
-		return PackedStringArray(["Further in " + UiFormat.clock(e.seconds_to_push()), next])
+		return PackedStringArray(
+			["Further in " + UiFormat.clock(GamePace.real(e.seconds_to_push())), next]
+		)
 	if at_target and not e.auto_push:
 		next = "staying on stage %d" % e.depth
 	return PackedStringArray(["Stable", next])

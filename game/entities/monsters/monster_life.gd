@@ -44,9 +44,9 @@ static var _homes: Dictionary[StringName, StringName] = {}
 var moves: MonsterMoves
 var body: MonsterBody
 var bits: MonsterBits = MonsterBits.new()
-## Seconds of its own time in a real second: the game's pace. A test of a script's shape sets
-## it.
-var pace: float = GamePace.RATE
+## Seconds of its own time in a real second while it stands in no [World]; in one it plays at
+## the game's pace.
+var pace: float = 1.0
 ## How many times its script was asked for a pose.
 var poses: int = 0
 
@@ -210,7 +210,8 @@ func set_area(area: StringName) -> void:
 ## it has eased there. Called by its sprite before it places the parts.
 func advance(delta: float, still: bool) -> void:
 	_stalled = _world != null and _world.catching_up()
-	var game: float = delta * pace
+	var rate: float = GamePace.RATE if _world != null else pace
+	var game: float = delta * rate
 	body.struck += game
 	if _stalled:
 		bits.clear()
@@ -244,7 +245,7 @@ func advance(delta: float, still: bool) -> void:
 		_since += delta
 		if _since >= _windup:
 			_attack = Attack.AFTER
-			_after = (_since - _windup) * pace
+			_after = (_since - _windup) * rate
 			_landing = true
 	elif _attack == Attack.AFTER:
 		_after += game

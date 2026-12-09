@@ -353,14 +353,14 @@ static func node_name(node_id: StringName) -> String:
 	return augment.display_name if augment != null else String(node_id)
 
 
-## Ability [param ability_id]'s kind in words: [code]Action, every 8 s[/code] or
-## [code]Passive[/code].
+## Ability [param ability_id]'s kind in words: [code]Action, every 8 s[/code] (its cooldown in
+## real seconds) or [code]Passive[/code].
 static func kind_text(ability_id: StringName) -> String:
 	var ability: AbilityDef = Content.ability(ability_id)
 	if ability == null:
 		return ""
 	if ability.is_action():
-		return "Action, every %s s" % HeroWindow.tiles(ability.cooldown)
+		return "Action, every %s s" % HeroWindow.tiles(GamePace.real(ability.cooldown))
 	return "Passive"
 
 

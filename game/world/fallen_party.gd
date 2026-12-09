@@ -315,10 +315,11 @@ func aims_camera(camera: WorldCamera, delta: float, snap: bool) -> bool:
 	if not _cut and into < _length and not rising:
 		if not away and not snap:
 			_from = camera.position  # set off from where the hold has the camera
-		camera.travel(
-			_destination, GamePace.real(_length), maxf(GamePace.real(into) - delta, 0.0), _from
-		)
-		camera._process(delta)
+		# A frame longer than the travel is old (a stall over its start) moves it only that far.
+		var gone: float = GamePace.real(into)
+		var step: float = minf(delta, gone)
+		camera.travel(_destination, GamePace.real(_length), gone - step, _from)
+		camera._process(step)
 	elif (_cut and not away) or snap:
 		camera.snap_to(_destination)
 	else:

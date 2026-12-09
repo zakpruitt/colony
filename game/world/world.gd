@@ -29,8 +29,9 @@ signal sim_event(event: SimEvent)
 const TILE: float = LabyrinthView.TILE
 ## How high above its feet a character is aimed at, in pixels: bolts fly at this height.
 const AIM_HEIGHT: float = 12.0
-## Events at most this many ticks old (a third of a second at the pace) start animations; older
-## events, seen after a stall, only bring the picture up to date.
+## Events at most this many ticks old (half a second at one game second a second, as long in real
+## time at the pace, rounded up) start animations; older events, seen after a stall, only bring
+## the picture up to date.
 const ANIMATE_TICKS: int = ceili(Simulation.TICKS_PER_SECOND / 2 * GamePace.RATE)
 ## More ticks than this between two syncs is a stall: every sprite jumps to its place.
 const STALL_TICKS: int = ANIMATE_TICKS

@@ -249,4 +249,4 @@ func _on_ticked(_count: int) -> void:
 
 
 func _show_clock() -> void:
-	_clock_label.text = "Tick %d\n%.1f s" % [simulation.tick, simulation.seconds()]
+	_clock_label.text = ("Tick %d\n%.1f s" % [simulation.tick, GamePace.real(simulation.seconds())])
