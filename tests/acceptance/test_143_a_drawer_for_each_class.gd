@@ -67,6 +67,7 @@ func before_each() -> void:
 			_knight = hero.id
 	_build_world()
 	_frame_ticks = 0
+	_frame_seconds = GAME_STEP
 	_frame_parts = [_fx.advance]
 	_frame(0)
 	step_until(_sim, _fighting, FIGHT_LIMIT)
@@ -306,8 +307,8 @@ func test_r4_caps_and_a_still_drawer() -> void:
 	assert_eq(drawer.redraws, redraws, "with none live it does not redraw")
 	drawer.begin(&"test", use, 0.15)
 	redraws = drawer.redraws
-	drawer.advance(0.1, false)
-	drawer.advance(0.1, false)
+	drawer.advance(GamePace.real(0.1), false)
+	drawer.advance(GamePace.real(0.1), false)
 	assert_eq(drawer.acts().size(), 0, "the act is over")
 	assert_eq(drawer.redraws, redraws + 2, "it redrew while it lived, and once more to clear")
 	drawer.advance(0.1, false)

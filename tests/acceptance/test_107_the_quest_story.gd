@@ -472,7 +472,7 @@ func test_r7_late_events_stay_quiet() -> void:
 	var posed: bool = false
 	var late: Array[StringName] = []
 	var prayed: bool = false
-	for i: int in 90:
+	for i: int in 15 * FRAMES_PER_TICK:
 		_play_frame()
 		posed = posed or _world.character(CLERIC).moves.playing() == &"tend"
 		prayed = prayed or _world.character(CLERIC).moves.playing() == &"prayer"

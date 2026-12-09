@@ -13,6 +13,9 @@ extends ColonyTest
 
 ## A frame at 60 frames a second.
 const STEP: float = 1.0 / 60.0
+## The real seconds in which a sixtieth of a second of game time passes: a frame for a test that
+## measures what plays in game time (an ability's drawing), whatever the game's pace.
+const GAME_STEP: float = STEP / GamePace.RATE
 ## Where [method _click_at] leaves the mouse unless a test says otherwise: clear of the HUD.
 const MOUSE_REST: Vector2 = Vector2(320, 200)
 ## The world's screen, which input and the HUD's places are in.

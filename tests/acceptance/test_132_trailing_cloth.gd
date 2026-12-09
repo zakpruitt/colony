@@ -240,10 +240,12 @@ func test_r2_it_trails_and_lags() -> void:
 	var runner: CharacterSprite = main.world.character(KNIGHT)
 	var ribbon: HeroCloth = _cloth_of(runner)
 	var anchor_was: Vector2 = ribbon.links()[0]
-	var stride: float = World.RUN_SPEED * GamePace.RATE * 0.1
+	# A frame slow enough that a run covers more than the plain jump, whatever the pace.
+	var slow: float = (HeroCloth.JUMP + 6.0) / (World.RUN_SPEED * GamePace.RATE)
+	var stride: float = World.RUN_SPEED * GamePace.RATE * slow
 	assert_gt(stride, HeroCloth.JUMP, "(further than the plain jump)")
 	runner.position.x += stride * (runner.get_node("Mirror") as Node2D).scale.x
-	ribbon.step(0.1)
+	ribbon.step(slow)
 	var anchor_moved: float = ribbon.links()[0].distance_to(anchor_was)
 	assert_gt(anchor_moved, HeroCloth.JUMP, "(the anchor went that far)")
 	# Laid out anew, every link would be one length from the next; dragged, they stretch out.

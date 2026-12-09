@@ -48,6 +48,7 @@ func _battle_with(augments: Array[StringName]) -> void:
 	hero.set_talents(nodes)
 	_build_world()
 	_frame_ticks = 0
+	_frame_seconds = GAME_STEP
 	_frame_parts = [_fx.advance]
 	_frame(0)
 	var five: Callable = func() -> bool:

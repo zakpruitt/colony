@@ -6,7 +6,7 @@ extends "res://tests/support/side_path_fixture.gd"
 ## A level at which every hero can open every gate of its class.
 const ABLE: int = 12
 ## Frames played once a gate's work has started, for the heroes to reach their places.
-const SETTLE_FRAMES: int = 90
+const SETTLE_FRAMES: int = 15 * FRAMES_PER_TICK
 ## Pixels a hero may stand off its place once it has arrived.
 const NEAR: float = 0.6
 ## Frames in a second.

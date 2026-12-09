@@ -70,7 +70,7 @@ const KEPT: Array[StringName] = [&"fan_of_knives", &"shadowstep"]
 const ALSO: Array[StringName] = [&"prayer", &"challenge", &"overload", &"plague"]
 ## The most lines a description takes on its card.
 const CARD_LINES: int = 2
-const FRAMES_PER_TICK: int = 6
+const FRAMES_PER_TICK: int = roundi(60.0 / GamePace.TICKS_A_SECOND)
 ## How many times its health each monster of R5's fight has, and the ticks each ability is
 ## watched for after it is made ready.
 const TOUGHER: int = 200

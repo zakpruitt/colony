@@ -63,7 +63,7 @@ const PICTURES: String = "res://assets/sprites/ui/pictures_bard.png"
 const MAGE_ID: int = 3
 const BARD_ID: int = 5
 const SETTLE_FRAMES: int = 40
-const FRAMES_PER_TICK: int = 6
+const FRAMES_PER_TICK: int = roundi(60.0 / GamePace.TICKS_A_SECOND)
 ## How many times its health each monster of R5's fight has, and the ticks each ability is
 ## watched for after it is made ready.
 const TOUGHER: int = 200
@@ -677,7 +677,7 @@ func test_r5_the_tune_keeps_to_its_share() -> void:
 	var elapsed: float = 0.0
 	for beat: int in tune_effect.repeats:
 		while elapsed < tune_effect.delay + beat * tune_effect.every - 0.001:
-			_frame(main, 0, 0.05)
+			_frame(main, 0, GamePace.real(0.05))
 			elapsed += 0.05
 			most = maxi(most, drawer.notes().count())
 		var had: int = drawer.notes().count()

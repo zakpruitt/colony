@@ -83,13 +83,17 @@ func test_r2_time_away_is_bounded() -> void:
 	assert_true(ten_minutes.is_catching_up(), "600 s is replayed")
 	await _wait_for_replay(ten_minutes)
 	assert_eq(ten_minutes.away_report.seconds, 600.0)
-	assert_eq(ten_minutes.simulation.tick, PLAYED_TICKS + 6000, "6,000 ticks replayed")
+	assert_eq(
+		ten_minutes.simulation.tick,
+		PLAYED_TICKS + GamePace.ticks_in(600.0),
+		"600 s of ticks replayed"
+	)
 	ten_minutes.free()
 
 	_write_save()
 	var days: Main = _main(100.0 * 3600.0)
 	assert_true(days.is_catching_up(), "a long absence is replayed")
-	assert_eq(days.replay.total_ticks, 8 * 3600 * Simulation.TICKS_PER_SECOND, "capped at 8 hours")
+	assert_eq(days.replay.total_ticks, GamePace.ticks_in(8 * 3600.0), "capped at 8 real hours")
 	assert_eq(days.replay.report.seconds, Main.MAX_AWAY_SECONDS, "the report says 8 hours")
 	days.free()
 
@@ -134,7 +138,8 @@ func test_r4_same_as_playing() -> void:
 	assert_not_null(replay, "the time away is replayed")
 	if replay == null:
 		return
-	assert_eq(replay.total_ticks, 9000, "900 s away are 9,000 ticks")
+	var away: int = GamePace.ticks_in(900.0)
+	assert_eq(replay.total_ticks, away, "900 s away at the pace")
 	# Taken when the replay ends, before the world is made: the world fills the chambers it
 	# looks at, which changes the hash whether or not there was a replay.
 	var ended: Array[int] = []
@@ -144,7 +149,7 @@ func test_r4_same_as_playing() -> void:
 			ended.append(main.simulation.state_hash())
 	)
 	await _wait_for_replay(main)
-	var reference: Simulation = _reference(saved, 9000)["sim"]
+	var reference: Simulation = _reference(saved, away)["sim"]
 	assert_eq(ended.size(), 2, "the replay ended once")
 	assert_eq(ended[0], reference.tick, "same ticks")
 	assert_eq(ended[1], reference.state_hash(), "same state")
@@ -156,7 +161,7 @@ func test_r5_report() -> void:
 	var main: Main = _main(1800.0)
 	assert_null(main.away_window, "no panel during the replay")
 	await _wait_for_replay(main)
-	var reference: Dictionary = _reference(saved, 18000)
+	var reference: Dictionary = _reference(saved, GamePace.ticks_in(1800.0))
 	var played: Simulation = reference["sim"]
 	var before: Simulation = Simulation.from_save(saved)
 	var report: AwayReport = main.away_report

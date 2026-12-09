@@ -65,7 +65,7 @@ const PICTURES: String = "res://assets/sprites/ui/pictures_tinker.png"
 const MAGE_ID: int = 3
 const TINKER_ID: int = 5
 const SETTLE_FRAMES: int = 40
-const FRAMES_PER_TICK: int = 6
+const FRAMES_PER_TICK: int = roundi(60.0 / GamePace.TICKS_A_SECOND)
 ## How many times its health each monster of R5's fight has, and the ticks each ability is
 ## watched for after it is made ready.
 const TOUGHER: int = 200

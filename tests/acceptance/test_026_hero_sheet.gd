@@ -191,7 +191,9 @@ func _expected_stats(hero: Hero) -> Dictionary[StringName, String]:
 	if power > 1.0:
 		stats[&"stat_damage"] += _bonus(power, BLADES)
 	stats[&"stat_armor"] = "Armor %d" % fighter.armor
-	stats[&"stat_attack_speed"] = "Attack speed %.1f/s" % (1.0 / def.attack_interval)
+	stats[&"stat_attack_speed"] = (
+		"Attack speed %.1f/s" % GamePace.a_second(1.0 / def.attack_interval)
+	)
 	stats[&"stat_crit"] = "Crit chance %d%%" % roundi(def.crit_chance * 100.0)
 	var reach: String = "Melee"
 	if def.attack_range > Battle.MELEE_REACH:
@@ -234,7 +236,8 @@ func test_r4_what_they_can_do() -> void:
 	assert_eq(sheet.readout.line(&"stat_healing"), "", "and does not heal")
 	sheet = _open(_hero(2).id)
 	assert_eq(sheet.readout.line(&"stat_range"), "Range 7 tiles", "the mage casts from 7 tiles")
-	assert_eq(sheet.readout.line(&"stat_attack_speed"), "Attack speed 0.5/s", "every two seconds")
+	var slow: String = "Attack speed %.1f/s" % GamePace.a_second(0.5)
+	assert_eq(sheet.readout.line(&"stat_attack_speed"), slow, "every two game seconds")
 	assert_eq(sheet.readout.line(&"stat_crit"), "Crit chance 10%")
 	sheet = _open(_hero(3).id)
 	assert_eq(sheet.readout.line(&"stat_healing"), "Healing 22", "the cleric heals")

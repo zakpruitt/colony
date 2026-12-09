@@ -175,11 +175,13 @@ func test_r2_road_to_stable() -> void:
 	var arrived: int = _sim.tick
 	_hud.advance(0.0)
 	assert_almost_eq(e.seconds_to_stable(), 30.0, 0.001, "the whole time is still to hold")
-	assert_eq(_hud.stable_text(), "Stable in 0:30", "counting from the arrival")
+	var whole: String = "Stable in " + UiFormat.clock(GamePace.real(30.0))
+	assert_eq(_hud.stable_text(), whole, "counting from the arrival, in real seconds")
 	assert_true(_hud.countdown.bar.visible, "with its bar")
 	_step_until(func() -> bool: return _sim.tick >= arrived + 15)
 	assert_almost_eq(e.seconds_to_stable(), 28.5, 0.001, "1.5 s later")
-	assert_eq(_hud.stable_text(), "Stable in 0:29", "the text counts down")
+	var less: String = "Stable in " + UiFormat.clock(GamePace.real(28.5))
+	assert_eq(_hud.stable_text(), less, "the text counts down")
 	assert_almost_eq(_hud.stable_progress(), 1.5 / 30.0, 0.001, "and the bar fills")
 
 	# Reading changes nothing.
@@ -230,6 +232,9 @@ func test_r3_journal() -> void:
 	for i: int in 125:
 		_sim.step()
 	_sim.drain_events()
+	# The journal's clock: the real time the ticks so far come to.
+	var said_at: String = Journal.clock(125)
+	var said_before: String = Journal.clock(125 - World.ANIMATE_TICKS - 1)
 	_hud.advance(0.0)
 	assert_eq(journal.lines().size(), 0, "nothing yet")
 	assert_eq(journal.ticker_text(), "", "nothing showing")
@@ -238,15 +243,19 @@ func test_r3_journal() -> void:
 
 	_emit(SimEvent.Kind.DEPTH_CHANGED, -1, -1, 2)
 	assert_eq(
-		journal.lines()[0], "0:12  Reached Mossy Hollow 2, the furthest yet", "a new deepest depth"
+		journal.lines()[0],
+		said_at + "  Reached Mossy Hollow 2, the furthest yet",
+		"a new deepest depth"
 	)
 	_emit(SimEvent.Kind.DEPTH_CHANGED, -1, -1, 1)
 	_emit(SimEvent.Kind.DEPTH_CHANGED, -1, -1, 2)
 	assert_eq(journal.lines().size(), 1, "only a new deepest depth is written")
 	_emit(SimEvent.Kind.STABLE_DEPTH_REACHED, -1, -1, 2)
-	assert_eq(journal.lines()[0], "0:12  Mossy Hollow 2 is now stable", "a depth becoming stable")
+	assert_eq(
+		journal.lines()[0], said_at + "  Mossy Hollow 2 is now stable", "a depth becoming stable"
+	)
 	_emit(SimEvent.Kind.LEVEL_UP, -1, MAGE, 4)
-	assert_eq(journal.lines()[0], "0:12  Mage reached level 4", "a level up")
+	assert_eq(journal.lines()[0], said_at + "  Mage reached level 4", "a level up")
 	_sim.expedition.depth = 7
 	_sim.expedition.last_stable_depth = 3
 	_hud.advance(0.0)
@@ -255,20 +264,22 @@ func test_r3_journal() -> void:
 	# then where the party falls back to.
 	assert_eq(
 		journal.lines()[0],
-		"0:12  Beaten on Mossy Hollow 7; falling back to Mossy Hollow 3",
+		said_at + "  Beaten on Mossy Hollow 7; falling back to Mossy Hollow 3",
 		"a wipe"
 	)
 	_sim.expedition.last_stable_depth = 7
 	_hud.advance(0.0)
 	_emit(SimEvent.Kind.PARTY_WIPED, -1, -1, 0)
 	assert_eq(
-		journal.lines()[0], "0:12  Beaten on Mossy Hollow 7; regrouping there", "on a stable depth"
+		journal.lines()[0],
+		said_at + "  Beaten on Mossy Hollow 7; regrouping there",
+		"on a stable depth"
 	)
 	_emit(SimEvent.Kind.GUARDIAN_SLAIN, 777, -1, 5)
-	var guardian_line: String = "0:12  Slew the %s on Mossy Hollow 5" % slain.display_name
+	var guardian_line: String = said_at + "  Slew the %s on Mossy Hollow 5" % slain.display_name
 	assert_eq(journal.lines()[0], guardian_line, "a guardian slain")
 	_emit(SimEvent.Kind.UPGRADE_BOUGHT, 1, -1, 2)
-	var bought: String = "0:12  Bought %s, rank 2" % upgrade.display_name
+	var bought: String = said_at + "  Bought %s, rank 2" % upgrade.display_name
 	assert_eq(journal.lines()[0], bought, "an upgrade bought")
 	_emit(SimEvent.Kind.HIT, 1, 100, 5)
 	_emit(SimEvent.Kind.GOLD_GAINED, 100, -1, 5)
@@ -285,7 +296,9 @@ func test_r3_journal() -> void:
 
 	# Old events go in the journal, not the ticker.
 	_emit(SimEvent.Kind.LEVEL_UP, -1, KNIGHT, 9, World.ANIMATE_TICKS + 1)
-	assert_eq(journal.lines()[0], "0:11  Knight reached level 9", "an old event is written")
+	assert_eq(
+		journal.lines()[0], said_before + "  Knight reached level 9", "an old event is written"
+	)
 	assert_eq(journal.ticker_text(), "", "but not shown")
 
 	# The journal keeps the last 50, newest at the top. (Spec 058 moved its panel to a window on
@@ -293,8 +306,8 @@ func test_r3_journal() -> void:
 	for level: int in range(10, 70):
 		_emit(SimEvent.Kind.LEVEL_UP, -1, KNIGHT, level)
 	assert_eq(journal.lines().size(), 50, "at most 50 lines are kept")
-	assert_eq(journal.lines()[0], "0:12  Knight reached level 69", "newest first")
-	assert_eq(journal.lines()[49], "0:12  Knight reached level 20", "the oldest kept")
+	assert_eq(journal.lines()[0], said_at + "  Knight reached level 69", "newest first")
+	assert_eq(journal.lines()[49], said_at + "  Knight reached level 20", "the oldest kept")
 	var view := JournalView.new()
 	add_child_autofree(view)
 	view.setup(journal)

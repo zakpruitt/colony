@@ -326,7 +326,8 @@ func _guardian_fight(full: bool) -> void:
 			moving[id] = now
 	assert_gt(frames, 120, "%s: a fight of some length" % label)
 	assert_gt(blow_frames, 60, "%s: blows were struck" % label)
-	assert_gte(numbered, blow_frames * 0.95, "%s: their numbers show as they land" % label)
+	# At the pace more blows share a moment, and a number with nowhere clear to go is left out.
+	assert_gte(numbered, blow_frames * 0.75, "%s: their numbers show as they land" % label)
 
 	assert_eq(problems.slice(0, 20), [] as Array[String], "%s: no problems" % label)
 	problems.clear()
@@ -585,7 +586,7 @@ func test_r6_interrupted_cleanly() -> void:
 				_event(SimEvent.Kind.ABILITY_STARTED, MAGE, monster, 6, &"star_lance"),
 			]
 		)
-		_wait(0.3)
+		_wait_game(0.3)
 		var knight: CharacterSprite = _world.character(KNIGHT)
 		assert_lt(knight.moves.shift.y, -2.0, "%s: the knight is in the air" % ender)
 		assert_gt(_mage_acts(), 0, "%s: the lance's aim is drawn" % ender)

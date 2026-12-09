@@ -232,7 +232,7 @@ func test_r3_time_away_is_played_winding() -> void:
 	assert_eq(replayed.labyrinth.shape, WINDING, "which is winding")
 	await wait_until(func() -> bool: return not main.is_catching_up(), 120.0, "the replay ends")
 	assert_eq(main.simulation, replayed, "the game goes on with it")
-	assert_eq(replayed.tick, 5000 + ticks_in(HOUR), "an hour of ticks later")
+	assert_eq(replayed.tick, 5000 + GamePace.ticks_in(HOUR), "an hour of ticks later")
 	var report: AwayReport = main.away_report
 	assert_not_null(report, "there is a report")
 	if report == null:
@@ -243,7 +243,7 @@ func test_r3_time_away_is_played_winding() -> void:
 	var reference: Simulation = Simulation.from_save(saved, WINDING)
 	var gold_before: int = reference.party.gold
 	var kills: int = 0
-	for i: int in ticks_in(HOUR):
+	for i: int in GamePace.ticks_in(HOUR):
 		reference.step()
 		for event: SimEvent in reference.drain_events():
 			if event.kind == SimEvent.Kind.DIED and event.source_id >= Expedition.FIRST_MONSTER_ID:

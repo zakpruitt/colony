@@ -203,7 +203,8 @@ func test_r2_a_stall_keeps_the_camera() -> void:
 		frames += 1
 	var down_at: int = _sim.tick
 	# Game ticks since the wipe to stall at, and ticks the stall lasts; what the camera is doing.
-	var stalls: Array[Vector2i] = [Vector2i(3, 8), Vector2i(15, 7), Vector2i(38, 8)]
+	var long: int = World.STALL_TICKS + 1
+	var stalls: Array[Vector2i] = [Vector2i(2, long), Vector2i(13, long), Vector2i(38, long)]
 	var doing: Array[String] = ["holding", "travelling", "arrived"]
 	for n: int in stalls.size():
 		var stall: Vector2i = stalls[n]
@@ -285,7 +286,7 @@ func test_r4_second_wipe_starts_clean() -> void:
 	_wipe(_sim)
 	assert_true(_play_until(SimEvent.Kind.PARTY_WIPED), "the party is wiped")
 	assert_true(_play_until(SimEvent.Kind.PARTY_REVIVED), "and revived")
-	for i: int in roundi(FallenParty.STAND_SECONDS / 2.0 / FRAME):
+	for i: int in roundi(GamePace.real(FallenParty.STAND_SECONDS / 2.0) / FRAME):
 		_play_frame()
 	var over: float = absf(_world.character(KNIGHT).rotation)
 	assert_true(_world.fallen_party.is_standing(KNIGHT), "the heroes are standing up")

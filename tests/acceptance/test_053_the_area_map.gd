@@ -331,14 +331,15 @@ func test_r5_on_the_way() -> void:
 	_map().open()
 	_hud.advance(STEP)
 	var left: float = float(_sim.expedition.travel.arrive_tick - _sim.tick)
-	var seconds: int = ceili(left / Simulation.TICKS_PER_SECOND)
-	assert_eq(seconds, 10, "setup: ten seconds to go")
-	assert_eq(_map().row(CLAYPITS).tag_label.text, "On the way, 10 s", "the destination")
+	assert_eq(ceili(left / Simulation.TICKS_PER_SECOND), 10, "setup: ten game seconds to go")
+	var whole: String = "On the way, %d s" % ceili(GamePace.real(10.0))
+	assert_eq(_map().row(CLAYPITS).tag_label.text, whole, "the destination, in real seconds")
 	assert_eq(_map().row(MOSSY).tag_label.text, "", "no Here while on the way")
 	for i: int in 31:
 		_sim.step()
 	_hud.advance(STEP)
-	assert_eq(_map().row(CLAYPITS).tag_label.text, "On the way, 7 s", "counting down")
+	var less: String = "On the way, %d s" % ceili(GamePace.real(6.9))
+	assert_eq(_map().row(CLAYPITS).tag_label.text, less, "counting down")
 
 	# A new choice during the journey redirects it.
 	_map().choose(CRYPT)
@@ -348,7 +349,7 @@ func test_r5_on_the_way() -> void:
 	_hud.advance(STEP)
 	assert_eq(_sim.expedition.area, CRYPT, "turned to the Old Crypt")
 	assert_eq(_sim.expedition.state, Expedition.State.JOURNEYING, "still on the way")
-	assert_eq(_map().row(CRYPT).tag_label.text, "On the way, 10 s", "the new destination")
+	assert_eq(_map().row(CRYPT).tag_label.text, whole, "the new destination")
 	assert_eq(_map().row(CLAYPITS).tag_label.text, "", "the old one is not marked")
 
 

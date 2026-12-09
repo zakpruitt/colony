@@ -80,9 +80,9 @@ func test_r2_an_action_looks_different_from_a_strike() -> void:
 	_tell([_event(SimEvent.Kind.ABILITY_STARTED, KNIGHT, monster, 4, &"shield_bash")])
 	assert_true(_abilities().is_glowing(KNIGHT), "the wind-up is marked")
 	assert_gt(knight.shown_glow(), 0.0, "the knight is lit")
-	_wait(0.2)
+	_wait_game(0.2)
 	assert_gt(knight.shown_glow(), 0.0, "for its length")
-	_wait(0.3)
+	_wait_game(0.3)
 	assert_eq(knight.shown_glow(), 0.0, "and no longer")
 	_tell([_event(SimEvent.Kind.ATTACK_STARTED, KNIGHT, monster, 4)])
 	assert_eq(knight.shown_glow(), 0.0, "an ordinary wind-up is not lit")
@@ -466,7 +466,12 @@ func test_r5_the_frames_show_it() -> void:
 		"up to three small icons"
 	)
 	assert_true(frame.status_icons.is_visible_in_tree(), "shown on the frame")
-	var line: String = "Shielded 6 s, Mending 8 s, Hasted 12 s, Mighty 5 s. Click for details"
+	var left: Array[int] = []
+	for seconds: float in [6.0, 8.0, 12.0, 5.0]:
+		left.append(ceili(GamePace.real(seconds)))
+	var line: String = (
+		"Shielded %d s, Mending %d s, Hasted %d s, Mighty %d s. Click for details" % left
+	)
 	assert_eq(frame.tip(), line, "the tooltip names each with the seconds left")
 	mouse_move(UiFormat.on_screen(frame).get_center())
 	_hud.frame_tip.point_at(frame.get_global_rect().get_center())

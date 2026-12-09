@@ -202,7 +202,9 @@ func test_r7_dev_clock_hidden_until_f3() -> void:
 	var tick: int = main.simulation.tick
 	assert_gt(tick, 0)
 	assert_string_contains(clock.text, str(tick), "the tick")
-	assert_string_contains(clock.text, "%.1f" % main.simulation.seconds(), "and seconds")
+	assert_string_contains(
+		clock.text, "%.1f" % GamePace.real(main.simulation.seconds()), "and real seconds"
+	)
 	var rect: Rect2 = clock.get_global_rect()
 	assert_gt(rect.position.x, SCREEN.x / 2.0, "bottom right")
 	assert_gte(rect.position.y, SCREEN.y - BOTTOM_BAND, "bottom right")

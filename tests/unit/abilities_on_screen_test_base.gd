@@ -169,6 +169,11 @@ func _event(
 	return event
 
 
+## Plays frames for [param seconds] of game time: the wait for something counted in ticks.
+func _wait_game(seconds: float) -> void:
+	_wait(GamePace.real(seconds))
+
+
 func _wait(seconds: float) -> void:
 	var left: float = seconds
 	while left > 0.0:

@@ -44,6 +44,7 @@ func _fight_with(augments: Array[StringName]) -> void:
 	_tinker = hero.id
 	_build_world()
 	_frame_ticks = 0
+	_frame_seconds = GAME_STEP
 	_frame_parts = [_fx.advance]
 	_frame(0)
 	var two: Callable = func() -> bool:

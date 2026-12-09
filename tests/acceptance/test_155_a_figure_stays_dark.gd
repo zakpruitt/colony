@@ -37,7 +37,7 @@ const FLASH_FRAMES: int = 5
 const DEV_LOOKS: int = 593
 ## R5: the frames of that fight, a tick each sixth.
 const FIGHT_FRAMES: int = 3600
-const FRAMES_PER_TICK: int = 6
+const FRAMES_PER_TICK: int = roundi(60.0 / GamePace.TICKS_A_SECOND)
 
 
 func before_each() -> void:

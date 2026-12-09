@@ -1,5 +1,7 @@
 extends ColonyTest
-## Acceptance tests for specs/001-sim-clock/spec.md, one per requirement.
+## Acceptance tests for specs/001-sim-clock/spec.md, one per requirement. The driver steps at the
+## game's pace: a length of real time is written here as the game time it comes to
+## ([method _real]).
 
 const SEED: int = 1234
 const MS: int = 1_000
@@ -24,12 +26,16 @@ func _driver_for(sim: Simulation) -> SimDriver:
 	return driver
 
 
+## The real microseconds in which [param game_usec] of game time pass.
+static func _real(game_usec: int) -> int:
+	return roundi(game_usec / GamePace.RATE)
+
+
 ## Calls advance with zero elapsed time until the backlog is worked off.
 ## Returns how many such frames it took.
 func _drain(driver: SimDriver) -> int:
 	var frames: int = 0
-	while driver.backlog_usec() >= Simulation.TICK_USEC:
-		driver.advance(0)
+	while driver.advance(0) > 0:
 		frames += 1
 		assert_lt(frames, 10_000, "backlog never drained")
 		if frames >= 10_000:
@@ -51,12 +57,12 @@ func test_r1_step_advances_one_tick() -> void:
 func test_r2_elapsed_time_becomes_ticks_with_remainder() -> void:
 	var sim := Simulation.new(SEED)
 	var driver := _driver_for(sim)
-	assert_eq(driver.advance(250 * MS), 2, "250 ms is two ticks")
+	assert_eq(driver.advance(_real(250 * MS)), 2, "250 ms of game time is two ticks")
 	assert_eq(sim.tick, 2)
-	assert_eq(driver.backlog_usec(), 50 * MS, "50 ms is kept")
-	assert_eq(driver.advance(50 * MS), 1, "the kept 50 ms plus 50 ms more is one tick")
+	assert_almost_eq(driver.backlog_usec(), _real(50 * MS), 1, "50 ms of it is kept")
+	assert_eq(driver.advance(_real(50 * MS)), 1, "the kept 50 ms plus 50 ms more is one tick")
 	assert_eq(sim.tick, 3)
-	assert_eq(driver.backlog_usec(), 0)
+	assert_almost_eq(driver.backlog_usec(), 0, 1)
 
 
 func test_r3_tick_count_ignores_frame_split() -> void:
@@ -99,9 +105,10 @@ func test_r3_tick_count_ignores_frame_split() -> void:
 
 	assert_eq(even_sent, total)
 	assert_eq(uneven_sent, total)
-	assert_eq(one_frame.tick, 100, "one 10 s frame")
-	assert_eq(even.tick, 100, "600 even frames")
-	assert_eq(uneven.tick, 100, "600 uneven frames (seed %d)" % SEED)
+	var ticks: int = GamePace.ticks_in(10.0)
+	assert_eq(one_frame.tick, ticks, "one 10 s frame")
+	assert_eq(even.tick, ticks, "600 even frames")
+	assert_eq(uneven.tick, ticks, "600 uneven frames (seed %d)" % SEED)
 	for driver: SimDriver in [one_driver, even_driver, uneven_driver]:
 		assert_eq(driver.backlog_usec(), 0, "no drift left over")
 	assert_eq(even.state_hash(), one_frame.state_hash())
@@ -111,13 +118,16 @@ func test_r3_tick_count_ignores_frame_split() -> void:
 func test_r4_stall_is_capped_per_frame_and_caught_up() -> void:
 	var sim := Simulation.new(SEED)
 	var driver := _driver_for(sim)
-	assert_eq(driver.advance(20 * SECOND), SimDriver.MAX_TICKS_PER_FRAME, "50 ticks at once")
-	assert_eq(sim.tick, 50)
-	assert_eq(driver.backlog_usec(), 15 * SECOND, "the rest is kept as backlog")
+	var most: int = SimDriver.MAX_TICKS_PER_FRAME
+	var stall: int = GamePace.ticks_in(20.0)
+	assert_eq(driver.advance(20 * SECOND), most, "50 ticks at once")
+	assert_eq(sim.tick, most)
+	var kept: int = 20 * SECOND - _real(most * Simulation.TICK_USEC)
+	assert_almost_eq(driver.backlog_usec(), kept, 1, "the rest is kept as backlog")
 	var frames: int = _drain(driver)
-	assert_eq(sim.tick, 200, "the whole stall is caught up")
-	assert_eq(frames, 3, "50 ticks per following frame")
-	assert_eq(driver.backlog_usec(), 0)
+	assert_eq(sim.tick, stall, "the whole stall is caught up")
+	assert_eq(frames, ceili(float(stall - most) / most), "50 ticks per following frame")
+	assert_almost_eq(driver.backlog_usec(), 0, 1)
 
 
 func test_r5_backlog_over_cap_is_dropped_and_reported() -> void:
@@ -129,7 +139,7 @@ func test_r5_backlog_over_cap_is_dropped_and_reported() -> void:
 	assert_signal_emit_count(driver, "time_dropped", 1)
 	assert_signal_emitted_with_parameters(driver, "time_dropped", [240 * SECOND])
 	_drain(driver)
-	assert_eq(sim.tick, 600, "the 60 s that were kept are stepped")
+	assert_eq(sim.tick, GamePace.ticks_in(60.0), "the 60 s that were kept are stepped")
 
 
 func test_r6_focus_loss_throttles_rendering_only() -> void:
@@ -146,5 +156,5 @@ func test_r6_focus_loss_throttles_rendering_only() -> void:
 	driver.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	assert_eq(Engine.max_fps, 144, "the earlier limit is restored")
 
-	assert_eq(focused_ticks, 10)
+	assert_eq(focused_ticks, GamePace.ticks_in(1.0))
 	assert_eq(background_ticks, focused_ticks, "the tick rate does not change")

@@ -278,10 +278,9 @@ func test_r6_no_sentence_spells_a_key_itself() -> void:
 		DefeatNote.holding_tip():
 		"The party stays away from guardians until Orders (O) sends it in.",
 	}
-	assert_eq(said.size(), 8, "eight different sentences")
+	assert_eq(said.size(), 7, "seven different sentences")
 	for text: String in said:
 		assert_eq(text, said[text], "the sentence on screen")
 	assert_eq(KeyBook.label(UiRoot.ORDERS), "O", "the orders' key")
 	assert_eq(KeyBook.label(ShopWindow.ID), "U", "the Camp's key")
 	assert_eq(KeyBook.label(AreaMapWindow.ID), "W", "the Map's key")
-	assert_eq(KeyBook.label(&"speed"), "F", "the speed's key")

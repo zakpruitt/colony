@@ -24,8 +24,7 @@ func _show(simulation: Simulation, with_effects: bool = false, hurried: bool = f
 	_sim = simulation
 	_world = World.new()
 	_world.simulation = simulation
-	_tick_frames = 1 if hurried else FRAMES_PER_TICK
-	_frame_seconds = STEP * (FRAMES_PER_TICK if hurried else 1)
+	_pace_frames(hurried)
 	add_child_autofree(_world)
 	_world.set_process(false)
 	_fx = null
@@ -40,6 +39,13 @@ func _show(simulation: Simulation, with_effects: bool = false, hurried: bool = f
 		_fx.setup(_world, simulation)
 		_frame_parts = [_fx.advance]
 	_hear_events()
+
+
+## From here on a frame is as long as a tick and each steps one ([param hurried]), or frames are
+## a sixtieth of a second and a tick comes every [constant FRAMES_PER_TICK].
+func _pace_frames(hurried: bool) -> void:
+	_tick_frames = 1 if hurried else FRAMES_PER_TICK
+	_frame_seconds = STEP * (FRAMES_PER_TICK if hurried else 1)
 
 
 ## One frame of play: every [member _tick_frames] frames the simulation steps (unless not

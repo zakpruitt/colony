@@ -457,7 +457,9 @@ func test_r5_a_refilled_room_goes_black() -> void:
 		assert_not_null(e.battle, "the party fights in room %d" % room)
 		var behind: Rect2i = level.chambers[room - 1].rect
 		torches = _torches_of(room - 1)
-		for wait: int in 900:
+		# Watched a sixtieth of a second a frame: what follows is timed in frames.
+		_pace_frames(false)
+		for wait: int in 3000:
 			if refilled < 0:
 				assert_gt(_bright(behind), 0.0, "the room behind is seen until it refills")
 			_held_frame()
@@ -480,6 +482,7 @@ func test_r5_a_refilled_room_goes_black() -> void:
 				break
 		if back >= 0:
 			break
+		_pace_frames(true)
 		_walk_until(func() -> bool: return e.battle == null, "the fight in it ends")
 	assert_gt(back, 0, "a room behind the party refills with monsters")
 	if back < 0:

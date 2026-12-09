@@ -59,7 +59,7 @@ func _build(seed_value: int) -> void:
 
 ## "m:ss" for [param seconds], rounded up, as the HUD writes a countdown.
 func _clock(seconds: float) -> String:
-	var whole: int = ceili(seconds)
+	var whole: int = ceili(GamePace.real(seconds))
 	return "%d:%02d" % [whole / 60, whole % 60]
 
 

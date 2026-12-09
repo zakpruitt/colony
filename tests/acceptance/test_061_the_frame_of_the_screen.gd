@@ -113,7 +113,10 @@ func test_r2_the_countdown() -> void:
 		assert_lt(rect.position.x - place.end.x, 16.0, "%s: right beside it" % what)
 		assert_eq(rect.position.y, place.position.y, "%s: level with it" % what)
 		assert_string_starts_with(countdown.note_label.text, "Stable in ", "counting to stable")
-		assert_eq(countdown.note_label.text, "Stable in " + UiFormat.clock(e.seconds_to_stable()))
+		assert_eq(
+			countdown.note_label.text,
+			"Stable in " + UiFormat.clock(GamePace.real(e.seconds_to_stable()))
+		)
 		assert_true(countdown.bar.is_visible_in_tree(), "over its bar")
 		assert_almost_eq(countdown.progress(), hud.stable_progress(), 0.001, "filled as far")
 		var bar: Rect2 = countdown.bar.get_global_rect()
@@ -752,5 +755,5 @@ func _show_widest(main: Main) -> void:
 func test_r11_showcase_help_and_wiki() -> void:
 	var wiki: String = FileAccess.get_file_as_string(WIKI)
 	assert_string_contains(wiki, "frame of the screen", "the wiki tells of it")
-	for said: String in ["Stable in", "Safe", "Auto", "1x"]:
+	for said: String in ["Stable in", "Safe", "Auto"]:
 		assert_string_contains(wiki, said, "the wiki names %s" % said)

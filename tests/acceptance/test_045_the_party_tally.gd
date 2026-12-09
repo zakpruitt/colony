@@ -269,14 +269,8 @@ func test_r3_two_spans() -> void:
 	# The fight's line: what was fought, where and for how long.
 	var fight: Dictionary = fights[-1]
 	var seconds: int = roundi(
-		(
-			float(
-				(
-					_last_tick(SimEvent.Kind.ENCOUNTER_ENDED)
-					- _last_tick(SimEvent.Kind.ENCOUNTER_STARTED)
-				)
-			)
-			/ Simulation.TICKS_PER_SECOND
+		GamePace.real_of_ticks(
+			_last_tick(SimEvent.Kind.ENCOUNTER_ENDED) - _last_tick(SimEvent.Kind.ENCOUNTER_STARTED)
 		)
 	)
 	var line: String = tally.text.rows()[0]
@@ -317,20 +311,14 @@ func test_r3_two_spans() -> void:
 		return _fighting() and _sim.tick - _last_tick(SimEvent.Kind.ENCOUNTER_STARTED) >= 15
 	assert_true(_run_until(meeting), "a guardian fight")
 	var now: int = roundi(
-		float(_sim.tick - _last_tick(SimEvent.Kind.ENCOUNTER_STARTED)) / Simulation.TICKS_PER_SECOND
+		GamePace.real_of_ticks(_sim.tick - _last_tick(SimEvent.Kind.ENCOUNTER_STARTED))
 	)
 	assert_eq(tally.text.rows()[0], "This fight: the %s, Mossy Hollow 5, %d s" % [guardian, now])
 	_check_rows(_sums(_last_fight_events(), DAMAGE), "the fight under way")
 	assert_true(_run_until(func() -> bool: return not _fighting()), "the guardian fight ends")
 	var lasted: int = roundi(
-		(
-			float(
-				(
-					_last_tick(SimEvent.Kind.ENCOUNTER_ENDED)
-					- _last_tick(SimEvent.Kind.ENCOUNTER_STARTED)
-				)
-			)
-			/ Simulation.TICKS_PER_SECOND
+		GamePace.real_of_ticks(
+			_last_tick(SimEvent.Kind.ENCOUNTER_ENDED) - _last_tick(SimEvent.Kind.ENCOUNTER_STARTED)
 		)
 	)
 	assert_eq(tally.text.rows()[0], "Last fight: the %s, Mossy Hollow 5, %d s" % [guardian, lasted])

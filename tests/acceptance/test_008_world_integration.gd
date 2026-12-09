@@ -8,7 +8,7 @@ extends ColonyTest
 
 const SEED: int = 1
 const FRAME: float = 1.0 / 60.0
-const FRAMES_PER_TICK: int = 6
+const FRAMES_PER_TICK: int = roundi(60.0 / GamePace.TICKS_A_SECOND)
 const TILE: float = 16.0
 const KNIGHT: int = 1
 const ROGUE: int = 2
@@ -434,7 +434,7 @@ func test_r5_strike_due_as_its_target_dies_is_cut_short() -> void:
 	knight.struck.connect(func() -> void: strikes[0] += 1)
 	sim.injected = [_event(SimEvent.Kind.ATTACK_STARTED, t, KNIGHT, target.id, 3)]
 	world.sync(0.0)
-	world.sync(0.25)
+	world.sync(GamePace.real(0.25))
 	assert_eq(strikes[0], 0, "still winding up")
 	# The target dies from another hand on the very tick the knight's strike was due.
 	sim.injected = [
@@ -477,10 +477,10 @@ func test_r5_events_drive_fight_animation() -> void:
 	]
 	world.sync(0.0)
 	assert_gte(knight._attack_time, 0.0, "the knight attacks")
-	assert_almost_eq(knight._windup, 0.7, 0.001, "with the event's wind-up")
+	assert_almost_eq(knight._windup, GamePace.real(0.7), 0.001, "with the event's wind-up")
 	assert_false(knight._ranged, "in melee")
 	assert_gte(mage._attack_time, 0.0, "the mage attacks")
-	assert_almost_eq(mage._windup, 0.9, 0.001, "with the event's wind-up")
+	assert_almost_eq(mage._windup, GamePace.real(0.9), 0.001, "with the event's wind-up")
 	assert_true(mage._ranged, "at range")
 
 	sim.injected = [_event(SimEvent.Kind.HIT, t, KNIGHT, first.id, 5)]
@@ -533,9 +533,9 @@ func test_r6_projectiles_fly_and_arrive() -> void:
 	var aim := Vector2(0, -World.AIM_HEIGHT)
 	var goal: Vector2 = world.feet_position(target.id) + aim
 	assert_almost_eq(bolt.position, world.feet_position(MAGE) + aim, Vector2.ONE, "from the mage")
-	world.sync(0.2)
+	world.sync(GamePace.real(0.2))
 	assert_gt(bolt.position.distance_to(goal), 4.0, "half way, it has not arrived")
-	world.sync(0.2)
+	world.sync(GamePace.real(0.2))
 	assert_almost_eq(bolt.position, goal, Vector2.ONE, "it reaches the target at the flight time")
 	var attack_color: Color = bolt.color
 	world.sync(FRAME)

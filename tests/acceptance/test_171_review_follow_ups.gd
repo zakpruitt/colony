@@ -6,7 +6,7 @@ extends "res://tests/support/side_path_fixture.gd"
 ## A level at which every hero can do every quest and open every gate of its class.
 const ABLE: int = 12
 ## Frames played once a gate's work has started, for its opener to reach its place.
-const SETTLE_FRAMES: int = 90
+const SETTLE_FRAMES: int = 15 * FRAMES_PER_TICK
 
 # --- Helpers -------------------------------------------------------------------
 

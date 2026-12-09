@@ -46,6 +46,7 @@ func _class_fight(class_id: StringName) -> void:
 	hero.set_talents(_every_node(class_id))
 	_build_world()
 	_frame_ticks = 0
+	_frame_seconds = GAME_STEP
 	_frame_parts = [_fx.advance]
 	_frame(0)
 	var five: Callable = func() -> bool:
