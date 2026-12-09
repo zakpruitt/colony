@@ -258,6 +258,20 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
   the world when it is more than `World.STALL_TICKS` ticks since the last sync (half a second of real
   time and a little more). Shorter, the frame does not snap and the test of "a stall keeps X" passes whatever the code does.
   Assert the stall's length in the test.
+- The game runs at one pace (`GamePace.RATE`, spec 200), so a test says which clock it means. A
+  frame of play is a sixtieth of a real second and a tick comes every `PlayFixture.FRAMES_PER_TICK`
+  frames (4); a count of frames that stands for game time is written in ticks (`15 * FRAMES_PER_TICK`),
+  never as a bare 90. A test of what plays in game time (an ability's drawing, a pinned fight) steps
+  `HudFixture.GAME_STEP` a frame, and one that waits out a wind-up given in ticks waits
+  `GamePace.real(seconds)` (`_wait_game` in the abilities' base). A time the game words is
+  expected through `GamePace` too (`UiFormat.clock(GamePace.real(left))`), not typed: only spec
+  200's tests and `test_game_pace` name the pace's value. A hurried `_show` (a tick a frame, each
+  frame four times as long) is too coarse to time anything by: call `_pace_frames(false)` before the
+  part that counts frames.
+- `dev.py test` and `check` print only the last 150 lines of a process that failed, so with
+  several failing scripts in one process the summaries of all but the last are cut off, and the
+  run looks nearly clean. Run the scripts by `--only=` one at a time, or see the whole of it from a
+  scratch script under `.shots/` that sets `dev.tail` to return its output and calls `dev.main()`.
 - A test that compares what the world draws with what placed it proves nothing (spec 048 R7). To measure where
   a character's pixels are as drawn, walk its `Sprite2D` parts and map each opaque pixel of the part's
   `AtlasTexture` region through `World.global_transform.affine_inverse() * part.global_transform`
