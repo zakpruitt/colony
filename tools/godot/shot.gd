@@ -22,8 +22,8 @@ extends SceneTree
 ## With --fps it saves --seconds of frames as <out>_00001.png and on, and --count is not read.
 ## Godot is then run with --fixed-fps, so each frame is one step of the scene's clock (a
 ## [code]1 / fps[/code] of a second, which the driver turns into game time at the game's pace)
-## however long it took to draw. A [SimDriver] steps by the real clock, so each one found running in the scene is
-## stopped and given a frame's time every frame instead.
+## however long it took to draw. A [SimDriver] steps by the real clock, so each one found running
+## in the scene is stopped and given a frame's time every frame instead.
 
 var _out: String = ""
 var _seconds: float = 2.0

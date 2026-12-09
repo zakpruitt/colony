@@ -820,9 +820,9 @@ func test_r9_old_deaths_spare_new_monsters() -> void:
 
 
 func test_r9_one_frame_holds_the_journey() -> void:
-	# The ticks of a fight, the journey and the arrival all stepped before one frame (as after a stall, or
-	# after time away): the new area's waiting monsters all have sprites, and the journal and the
-	# tally name where the fight was.
+	# The ticks of a fight, the journey and the arrival all stepped before one frame (as after a
+	# stall, or after time away): the new area's waiting monsters all have sprites, and the journal
+	# and the tally name where the fight was.
 	var sim := Simulation.new(SEEDS[0])
 	var view: Array[Node] = _view(sim)
 	var world: World = view[0]

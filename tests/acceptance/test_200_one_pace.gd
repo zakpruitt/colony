@@ -1,7 +1,7 @@
 extends "res://tests/support/side_path_fixture.gd"
-## Acceptance tests for specs/200-one-pace/spec.md, one per requirement (R5a too). R2's hour of frames is
-## in tests/unit/test_sim_driver.gd, and the two rules about source text (no speed named under
-## game/, the pace said once) are in tools/tests/test_200_one_pace.py.
+## Acceptance tests for specs/200-one-pace/spec.md, one per requirement (R5a too). R2's hour of
+## frames is in tests/unit/test_sim_driver.gd, and the two rules about source text (no speed named
+## under game/, the pace said once) are in tools/tests/test_200_one_pace.py.
 ##
 ## The tests that watch the world play it at 60 frames a second, a tick every FRAMES_PER_TICK
 ## frames: the game's pace. A number of ticks is written as real seconds times the pace's ticks
