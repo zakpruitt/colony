@@ -18,13 +18,13 @@ const BODIES: Array[Dictionary] = [
 		"name": "World.sync",
 		"script": "res://game/world/world.gd",
 		"head": "func sync(delta: float) -> void:",
-		"md5": "9148e991e38fe2642cd4c2a0dad2e65e",
+		"md5": "85575f0eb39667ec44d037e2d06c6aaf",
 	},
 	{
 		"name": "Hud.advance",
 		"script": "res://game/hud/hud.gd",
 		"head": "func advance(delta: float) -> void:",
-		"md5": "808456ed09f26c5f44bdaed07865b788",
+		"md5": "7fc772bf26f180bd281778d3b700d508",
 	},
 ]
 

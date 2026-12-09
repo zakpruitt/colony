@@ -175,6 +175,11 @@ LABEL_SETTER = "game/ui/windows/window_text.gd"
 # The game's code, where a colour is a UiColours or Deepglow name: nothing in it asks a
 # `Palette` class, which the game has not got.
 NO_PALETTE_FOLDER = "game/"
+# The game's one pace: the script that says how fast game time runs, and its constant. Nothing
+# else under game/ names a speed of the game, holds the pace's number where a time or a tick is
+# worked on, or declares a pace of its own.
+PACE_HOME = "game/game_pace.gd"
+PACE_CONSTANT = "RATE"
 # The folders whose scripts are tests or their bases, and the class each one reaches.
 TEST_FOLDERS = ("tests/unit/", "tests/acceptance/")
 TEST_BASE_CLASS = "ColonyTest"
@@ -569,9 +574,22 @@ def rule_problems(root: Path = ROOT) -> list[str]:
     declares one of LANDING_FUNCTIONS, and each of DRAWER_HELPERS is declared only in the script
     it names (LANDING_BOOK_ANSWERS apart, in LANDING_BOOK). Under MONSTER_SCRIPTS only MONSTER_BASE declares one of
     MONSTER_HELPERS. No script under NO_PALETTE_FOLDER asks a `Palette.`. No script under
-    FIGHT_ENDS_FOLDER sets a `.battle` to null: it calls FIGHT_ENDER.
-    Comments are not read.
+    FIGHT_ENDS_FOLDER sets a `.battle` to null: it calls FIGHT_ENDER. Under game/ no line
+    (its comment too) names a speed of the game, and outside PACE_HOME none holds the pace's
+    number beside a time or a tick, nor declares a pace of its own.
+    Other comments are not read.
     """
+    speed = re.compile(r"(?i)\bworld\.speed\b|\bset_speed\b|\bcycle_speed\b")
+    pace = pace_number(root)
+    pace_meant = re.compile(
+        r"(?<![\w.])%s(?![\w.]).*\b(delta|\w*tick\w*|\w*TICK\w*|\w*pace\w*|\w*PACE\w*)\b"
+        r"|\b(delta|\w*tick\w*|\w*TICK\w*|\w*pace\w*|\w*PACE\w*)\b.*(?<![\w.])%s(?![\w.])"
+        % (re.escape(pace), re.escape(pace))
+    )
+    own_pace = re.compile(
+        r"^\s*(?:static\s+)?(?:const|var)\s+(?i:game_pace|game_rate|game_speed)\b"
+        r"[^=]*=\s*[\d.]+\s*$"
+    )
     palette = re.compile(r"\bPalette\.")
     battle_dropped = re.compile(r"\.battle\s*=\s*null\b")
     echo = re.compile(r"\.echo\b|\bis_echo\(")
@@ -598,6 +616,25 @@ def rule_problems(root: Path = ROOT) -> list[str]:
                     problems.append(
                         f"{script}:{number}: reads a key event's echo; ask"
                         " KeyBook.pressed(event, key) or KeyBook.fresh_key(event)"
+                    )
+        if script.startswith("game/"):
+            for number, line in enumerate(text.splitlines(), 1):
+                if speed.search(line):
+                    problems.append(
+                        f"{script}:{number}: names a speed of the game, which has none; what"
+                        " follows the simulation asks GamePace"
+                    )
+        if script.startswith("game/") and script != PACE_HOME:
+            for number, line in enumerate(code, 1):
+                if pace and pace_meant.search(line):
+                    problems.append(
+                        f"{script}:{number}: holds the pace's number ({pace}) beside a time or"
+                        " a tick; ask GamePace, the one place that says it"
+                    )
+                elif own_pace.match(line):
+                    problems.append(
+                        f"{script}:{number}: declares a pace of its own; ask GamePace, the one"
+                        " place that says it"
                     )
         if script.startswith(NO_PALETTE_FOLDER):
             for number, line in enumerate(code, 1):
@@ -657,6 +694,17 @@ def rule_problems(root: Path = ROOT) -> list[str]:
                 f" extend it, a fixture under {TEST_FIXTURES}/ or a base built on one"
             )
     return problems
+
+
+def pace_number(root: Path = ROOT) -> str:
+    """The game's pace as PACE_HOME under [root] writes it, or "" where there is no such script."""
+    home = root / PACE_HOME
+    if not home.is_file():
+        return ""
+    found = re.search(
+        r"^const %s: float = ([\d.]+)$" % PACE_CONSTANT, home.read_text(encoding="utf-8"), re.MULTILINE
+    )
+    return found.group(1) if found else ""
 
 
 def public_methods(text: str) -> int:
