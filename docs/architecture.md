@@ -320,6 +320,17 @@ The picture is drawn in two layers, each in its own pixels.
   show, the fight in words). The window lays out what they answer; what measures the layout
   (`TallyWindow.bar_goal`, `bar_fraction` and `ability_name_width`) stays on it. Each window is held
   to 17 public methods by the `harness` step (rows in `CAPS`).
+- **What a frame piece shows, and where** (spec 199). What a hero's frame shows now is a class it
+  holds, `HeroFrameView.shown` (`HeroFrameShown`, `game/ui/frame/hero_frame_shown.gd`): its bars as
+  eased, whether its hero is low, hit, down or levelling, its icon and the colours its `_draw`
+  paints. The view owns what eases, flashes and pulses and moves it on in `refresh`; the class
+  reads it there, keeps no copy and builds no node, and the moments (`hit`, `level_up`,
+  `step_level`, `pulse_tag`) stay the view's. The stage list holds two: `StageList.scroll`
+  (`StageScroll`: the top row as drawn, eased in the list's `advance`, the top the player scrolled
+  to, following the party, the five seconds back to it, a flashed row brought on show) and
+  `StageList.layout` (`StageLayout`: a row's rectangle, a mark's, the arrow's and the row under a
+  point). The layout asks the scroll, never the other way. `HeroFrameView` and `StageList` are
+  each held to 17 public methods by the `harness` step (rows in `CAPS`).
 - **Pictures and the moment** (spec 063, `game/ui/`): every ability, upgrade, paragon stat and microskill
   has a 16x16 picture, a part named for its id in one of `assets/sprites/ui/pictures_<group>.png`;
   `UiIcon.picture(id)` finds it, and no rule or data field names it. `UiIcon` is the framed slot (owned,

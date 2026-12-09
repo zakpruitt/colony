@@ -109,6 +109,8 @@ var level_step: float = 0.0
 var tag_pulse: float = 0.0
 ## How many times the frame has been drawn. Tests read it.
 var draws: int = 0
+## What the frame shows now: its bars as eased, its states and the colours it paints.
+var shown: HeroFrameShown
 
 var _hud: Hud
 ## The hero, as last refreshed.
@@ -136,6 +138,7 @@ var _learned: int = 0
 
 ## A frame for [param hero], drawing its portraits from [param hud].
 func _init(hero: Hero, hud: Hud) -> void:
+	shown = HeroFrameShown.new(self)
 	hero_id = hero.id
 	_hero = hero
 	_hud = hud
@@ -227,7 +230,7 @@ func refresh(hero: Hero, delta: float) -> void:
 	_refresh_marker(hero, delta)
 	_refresh_statuses()
 	var dim: bool = FramePiece.blink_dim()
-	var low: bool = is_low()
+	var low: bool = shown.is_low()
 	var level_colour: StringName = UiColours.SOFT
 	if _pulse > 0.0 or level_step > 0.0 or HeroWindow.unspent(hero) > 0:
 		level_colour = UiColours.GOLD
@@ -346,54 +349,6 @@ static func step_lift(left: float) -> float:
 	return ceilf(clampf(left / STEP_SECONDS, 0.0, 1.0) * STEP_LIFT)
 
 
-## The part of the icon sheet shown: the hero's class, or [code]skull[/code] while dead.
-func icon_part() -> StringName:
-	return _icon_part
-
-
-## The health bar's fraction as drawn this frame.
-func shown_health() -> float:
-	return _health.value
-
-
-## True while a living hero's health is at or under [constant LOW_AT]: the bar and the level
-## blink.
-func is_low() -> bool:
-	return not _dead and _health.value <= LOW_AT
-
-
-## The health bar's colour now: the class's at any health, dimmed in the dim half of a low
-## hero's blink; [code]soft[/code] while the party recovers, [code]faint[/code] for a hero down.
-func health_color() -> Color:
-	if recovering:
-		return UiColours.colour(UiColours.SOFT)
-	if _dead:
-		return UiColours.colour(UiColours.FAINT)
-	if is_low():
-		return FramePiece.blinking(_tint, UiColours.MID)
-	return UiColours.colour(_tint)
-
-
-## The XP bar's fraction as drawn this frame.
-func shown_xp() -> float:
-	return _xp.value
-
-
-## Seconds of hit flash left; 0 when not flashing.
-func flash() -> float:
-	return _flash
-
-
-## True while the hero is dead.
-func is_dimmed() -> bool:
-	return _dead
-
-
-## Seconds of level pulse left; 0 when not pulsing.
-func level_pulse() -> float:
-	return _pulse
-
-
 ## Brings [member marker] up to date with [param hero] (marking the microskills its open Skills
 ## tab shows as seen, as the window does) and runs its pulse on by [param delta] seconds.
 func _refresh_marker(hero: Hero, delta: float) -> void:
@@ -403,8 +358,8 @@ func _refresh_marker(hero: Hero, delta: float) -> void:
 	var learned: int = _learned
 	if learned != _skills_seen:
 		var windows: HeroWindows = _hud.hero_windows if _hud != null else null
-		var shown: HeroWindow = windows.window_of(hero_id) if windows != null else null
-		if shown != null and shown.is_open() and shown.pages.chosen() == HeroWindow.Page.SKILLS:
+		var open: HeroWindow = windows.window_of(hero_id) if windows != null else null
+		if open != null and open.is_open() and open.pages.chosen() == HeroWindow.Page.SKILLS:
 			_skills_seen = learned
 	marker.count = HeroWindow.unspent(hero) + maxi(learned - _skills_seen, 0)
 	marker.visible = marker.count > 0
@@ -445,47 +400,18 @@ func _lay_out() -> void:
 	)
 
 
-## The colour of the frame's border now: white in a hit's flash, grey for a hero down, the
-## class's while the hero's window is open, else a panel's.
-func edge_colour() -> Color:
-	if _flash > 0.0:
-		return UiColours.colour(UiColours.WHITE)
-	if _dead:
-		return UiColours.colour(UiColours.FAINT)
-	if marked:
-		return UiColours.colour(_tint)
-	return UiColours.colour(UiColours.EDGE)
-
-
-## The frame's fill: a panel's, whatever happens to the hero.
-func fill_colour() -> Color:
-	return UiColours.colour(UiColours.FILL)
-
-
-## The fill of the portrait's box now (a hit flashes it white), or with [param border] its
-## border: the class's colour over a panel's border, plain for a hero down.
-func box_colour(border: bool = false) -> Color:
-	if border:
-		if _dead:
-			return UiColours.colour(UiColours.EDGE)
-		return UiColours.over(_tint, BOX_EDGE_SHARE, UiColours.EDGE)
-	if _flash > 0.0:
-		return UiColours.over(UiColours.WHITE, FLASH_SHARE, UiColours.MID)
-	return UiColours.colour(UiColours.MID)
-
-
 func _draw() -> void:
 	draws += 1
 	var rect := Rect2(Vector2.ZERO, size)
-	draw_rect(rect, edge_colour())
-	draw_rect(rect.grow(-1.0), fill_colour())
+	draw_rect(rect, shown.edge_colour())
+	draw_rect(rect.grow(-1.0), shown.fill_colour())
 	if _corners == null:
 		_corners = UiTheme.panel()
 	for index: int in UiTheme.PanelBox.MARKS:
 		draw_rect(_corners.mark(rect, index), _corners.lit if index < 2 else _corners.quiet)
-	draw_rect(ICON_BOX, box_colour(true))
-	draw_rect(ICON_BOX.grow(-1.0), box_colour())
-	var bar: Color = health_color()
+	draw_rect(ICON_BOX, shown.box_colour(true))
+	draw_rect(ICON_BOX.grow(-1.0), shown.box_colour())
+	var bar: Color = shown.health_color()
 	UiBar.draw_bar(self, HEALTH_BAR, _bar_fraction(), bar, bar, bar)
 	var line: Color = UiColours.colour(XP_COLOUR)
 	UiBar.draw_bar(self, XP_LINE, 0.0 if _dead else _xp.value, line, line, line)

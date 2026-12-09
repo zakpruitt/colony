@@ -124,7 +124,9 @@ func test_r2_sheet_is_right_at_once() -> void:
 	assert_not_null(frame, "the knight has a frame")
 	if frame == null:
 		return
-	assert_almost_eq(frame.shown_xp(), fraction, 0.001, "the frame's bar from the first frame")
+	assert_almost_eq(
+		frame.shown.shown_xp(), fraction, 0.001, "the frame's bar from the first frame"
+	)
 	hud.hero_windows.open(knight.id)
 	hud.advance(0.016)
 	var sheet: HeroWindow = hud.hero_windows.window_of(knight.id)
@@ -132,7 +134,7 @@ func test_r2_sheet_is_right_at_once() -> void:
 	assert_eq(sheet.readout.line(&"xp"), expected, "the window's XP line on the first frame")
 	assert_eq(sheet.readout.line(&"level"), "Level 5", "and its level")
 	assert_almost_eq(sheet.readout.bar_fraction(&"xp"), fraction, 0.001, "and its bar")
-	assert_almost_eq(frame.shown_xp(), fraction, 0.001, "the frame's bar still")
+	assert_almost_eq(frame.shown.shown_xp(), fraction, 0.001, "the frame's bar still")
 	for hero: Hero in sim.party.heroes:
 		hud.hero_windows.open(hero.id)
 		hud.advance(0.016)

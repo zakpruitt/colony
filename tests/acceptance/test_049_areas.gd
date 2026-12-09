@@ -688,18 +688,18 @@ func test_r9_screen_names_the_area() -> void:
 	# names the area: the arrow finds another place than over it.
 	var deepest_was: int = sim.expedition.deepest_depth
 	sim.expedition.deepest_depth = 20
-	hud.ladder.scroll_by(6)
+	hud.ladder.scroll.by(6)
 	for i: int in 60:
 		hud.advance(1.0 / 60.0)
-	assert_true(hud.ladder.arrow_points_up(), "setup: the arrow points up to the party")
+	assert_true(hud.ladder.scroll.points_up(), "setup: the arrow points up to the party")
 	var caption: Label = hud.ladder.get_node("Caption")
 	assert_true(caption.visible, "the heading shows")
 	assert_eq(caption.text, "The Claypits", "and names the area")
 	var heading := Rect2(caption.position, Vector2(PixelText.width(caption.text), 8))
-	var arrow: Rect2 = hud.ladder.arrow_rect()
+	var arrow: Rect2 = hud.ladder.layout.arrow_rect()
 	assert_false(arrow.intersects(heading), "the arrow %s clear of it %s" % [arrow, heading])
 	assert_true(Rect2(Vector2.ZERO, hud.ladder.size).encloses(arrow), "on the ladder")
-	hud.ladder.follow()
+	hud.ladder.scroll.follow()
 	sim.expedition.deepest_depth = deepest_was
 	assert_true(
 		"\n".join(hud.journal.lines()).contains("Arrived in The Claypits"),

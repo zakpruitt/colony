@@ -80,11 +80,11 @@ func _frame_colours(main: Main) -> Dictionary[String, Color]:
 		holders.append(piece)
 	for frame: HeroFrameView in hud.frames:
 		holders.append(frame)
-		found["%s edge" % frame.name] = frame.edge_colour()
-		found["%s fill" % frame.name] = frame.fill_colour()
-		found["%s bar" % frame.name] = frame.health_color()
-		found["%s box" % frame.name] = frame.box_colour()
-		found["%s box edge" % frame.name] = frame.box_colour(true)
+		found["%s edge" % frame.name] = frame.shown.edge_colour()
+		found["%s fill" % frame.name] = frame.shown.fill_colour()
+		found["%s bar" % frame.name] = frame.shown.health_color()
+		found["%s box" % frame.name] = frame.shown.box_colour()
+		found["%s box edge" % frame.name] = frame.shown.box_colour(true)
 		found["%s xp" % frame.name] = _c(HeroFrameView.XP_COLOUR)
 	holders.append(hud.defeat_note.panel)
 	for holder: Control in holders:
@@ -177,36 +177,38 @@ func test_r2_a_heros_frame_is_its_classs() -> void:
 		seen[own] = true
 		assert_eq(_colour(frame.name_label), own, "%s: the name is the class's" % class_id)
 		assert_eq(_font_of(frame.name_label), UiText.font(true), "%s: in bold" % class_id)
-		assert_eq(frame.health_color(), own, "%s: the bar at full health" % class_id)
+		assert_eq(frame.shown.health_color(), own, "%s: the bar at full health" % class_id)
 		hero.health = roundi(hero.max_health() * 0.4)
 		frame.snap()
-		assert_false(frame.is_low(), "%s: 40%% is not low" % class_id)
-		assert_eq(frame.health_color(), own, "%s: and at 40%%, still the class's" % class_id)
+		assert_false(frame.shown.is_low(), "%s: 40%% is not low" % class_id)
+		assert_eq(frame.shown.health_color(), own, "%s: and at 40%%, still the class's" % class_id)
 		assert_eq(
 			_c(HeroFrameView.XP_COLOUR), _c(&"bone"), "%s: experience is the bone line" % class_id
 		)
-		assert_eq(frame.box_colour(), _c(&"mid"), "%s: the portrait's box" % class_id)
+		assert_eq(frame.shown.box_colour(), _c(&"mid"), "%s: the portrait's box" % class_id)
 		assert_eq(
-			frame.box_colour(true),
+			frame.shown.box_colour(true),
 			_c(&"edge").lerp(own, 0.45),
 			"%s: its border, the class's at 45%% over edge" % class_id
 		)
-		assert_eq(frame.fill_colour(), _c(&"fill"), "%s: the frame's fill" % class_id)
-		assert_eq(frame.edge_colour(), _c(&"edge"), "%s: its border" % class_id)
+		assert_eq(frame.shown.fill_colour(), _c(&"fill"), "%s: the frame's fill" % class_id)
+		assert_eq(frame.shown.edge_colour(), _c(&"edge"), "%s: its border" % class_id)
 		assert_eq(_colour(frame.level_label), _c(&"soft"), "%s: the level" % class_id)
 		assert_eq(_colour(frame.health_label), _c(&"bone"), "%s: the number" % class_id)
 		assert_eq(_c(HeroFrameView.NUMBER_OUTLINE), _c(&"fill"), "%s: outlined in fill" % class_id)
 		# The chosen hero's frame.
 		frame.marked = true
 		frame.refresh(hero, 0.0)
-		assert_eq(frame.edge_colour(), own, "%s: chosen, the border is the class's" % class_id)
+		assert_eq(
+			frame.shown.edge_colour(), own, "%s: chosen, the border is the class's" % class_id
+		)
 		frame.marked = false
 		# A hit flashes the face white, not the frame red.
 		frame.hit()
 		frame.refresh(hero, 0.0)
-		assert_eq(frame.fill_colour(), _c(&"fill"), "%s: a hit leaves the fill" % class_id)
+		assert_eq(frame.shown.fill_colour(), _c(&"fill"), "%s: a hit leaves the fill" % class_id)
 		assert_eq(
-			frame.box_colour(),
+			frame.shown.box_colour(),
 			_c(&"mid").lerp(_c(&"white"), HeroFrameView.FLASH_SHARE),
 			"%s: and flashes the face white" % class_id
 		)
@@ -214,15 +216,17 @@ func test_r2_a_heros_frame_is_its_classs() -> void:
 		# Low: the bar and the level blink.
 		hero.health = maxi(roundi(hero.max_health() * 0.2), 1)
 		frame.snap()
-		assert_true(frame.is_low(), "%s: 20%% is low" % class_id)
+		assert_true(frame.shown.is_low(), "%s: 20%% is low" % class_id)
 		to_blink_whole()
 		frame.refresh(hero, 0.0)
-		assert_eq(frame.health_color(), own, "%s: low, the bright half" % class_id)
+		assert_eq(frame.shown.health_color(), own, "%s: low, the bright half" % class_id)
 		assert_eq(_colour(frame.level_label), _c(&"bone"), "%s: the level too" % class_id)
 		to_blink_dim()
 		frame.refresh(hero, 0.0)
 		assert_eq(
-			frame.health_color(), _c(&"mid").lerp(own, DIM), "%s: low, the dim half" % class_id
+			frame.shown.health_color(),
+			_c(&"mid").lerp(own, DIM),
+			"%s: low, the dim half" % class_id
 		)
 		assert_eq(_colour(frame.level_label), _c(&"faint"), "%s: the level dims" % class_id)
 		# Down, and recovering.
@@ -232,15 +236,15 @@ func test_r2_a_heros_frame_is_its_classs() -> void:
 		assert_eq(frame.level_label.text, "Down", "%s: down" % class_id)
 		assert_eq(_colour(frame.level_label), _c(&"bone"), "%s: Down in bone" % class_id)
 		assert_eq(_colour(frame.name_label), _c(&"faint"), "%s: the name grey" % class_id)
-		assert_eq(frame.edge_colour(), _c(&"faint"), "%s: the border grey" % class_id)
-		assert_eq(frame.health_color(), _c(&"faint"), "%s: the bar grey" % class_id)
-		assert_eq(frame.box_colour(true), _c(&"edge"), "%s: the box's border too" % class_id)
+		assert_eq(frame.shown.edge_colour(), _c(&"faint"), "%s: the border grey" % class_id)
+		assert_eq(frame.shown.health_color(), _c(&"faint"), "%s: the bar grey" % class_id)
+		assert_eq(frame.shown.box_colour(true), _c(&"edge"), "%s: the box's border too" % class_id)
 		frame.recovering = true
 		frame.recovery = 0.5
 		frame.refresh(hero, 0.0)
 		assert_eq(frame.level_label.text, "Recovering", "%s: recovering" % class_id)
 		assert_eq(_colour(frame.level_label), _c(&"bone"), "%s: Recovering in bone" % class_id)
-		assert_eq(frame.health_color(), _c(&"soft"), "%s: the bar fills in soft" % class_id)
+		assert_eq(frame.shown.health_color(), _c(&"soft"), "%s: the bar fills in soft" % class_id)
 		assert_eq(_colour(frame.name_label), _c(&"faint"), "%s: the name still grey" % class_id)
 		holder.remove_child(frame)
 		frame.free()
@@ -521,7 +525,7 @@ func test_r6_the_stage_list() -> void:
 	# One tick a dangerous row on show (the row scrolling in below the last has one too).
 	var ticked: int = 0
 	for rect: Rect2 in _drawn_as(list.drawn, &"tick"):
-		var depth: int = list.depth_at(rect.get_center())
+		var depth: int = list.layout.depth_at(rect.get_center())
 		if not numbers.has(depth):
 			continue
 		ticked += 1

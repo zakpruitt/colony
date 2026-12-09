@@ -206,7 +206,7 @@ func test_r4_a_change_shows_on_the_next_frame() -> void:
 		var skill: int = _goal_of(hud.goals, Goals.Kind.MICROSKILL)
 		assert_gte(skill, 0, "%s: a microskill goal shows" % what)
 		var detail: String = hud.goals_view.rows[skill].detail_label.text
-		var xp_shown: float = frame.shown_xp()
+		var xp_shown: float = frame.shown.shown_xp()
 		for each: Hero in sim.party.heroes:
 			each.xp += 5
 		_advance_ui(main)
@@ -214,7 +214,7 @@ func test_r4_a_change_shows_on_the_next_frame() -> void:
 		assert_eq(
 			shown.readout.line(&"xp"), "5 / 20 XP, %d to level 2" % to_go, "%s: the XP" % what
 		)
-		assert_gt(frame.shown_xp(), xp_shown, "%s: the frame's XP bar moves" % what)
+		assert_gt(frame.shown.shown_xp(), xp_shown, "%s: the frame's XP bar moves" % what)
 		assert_ne(hud.goals_view.rows[skill].detail_label.text, detail, "%s: the goal" % what)
 		assert_eq(
 			hud.goals_view.rows[skill].detail_label.text,

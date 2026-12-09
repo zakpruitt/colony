@@ -79,9 +79,8 @@ incomplete, stop and report the question.
   `KeyBook.pressed(event, key)` (or `fresh_key`), never `key.echo` itself (the `harness` step fails on a
   `.echo` read under `game/` outside `key_book.gd`), and a sentence that names a key asks
   `KeyBook.label(action)` for its letter.
-- **gdlint caps a class at 20 public methods (statics apart) and a file at 1000 lines.** `StageList`,
-  `CharacterSprite` and `HeroFrameView` are at or one under it (the `harness` step lists what is
-  near a cap); `Simulation`, `Hero` and `Battle` are held to 17: a command the player gives goes on
+- **gdlint caps a class at 20 public methods (statics apart) and a file at 1000 lines.**
+  `CharacterSprite` is at it (the `harness` step lists what is near a cap); `Simulation`, `Hero` and `Battle` are held to 17: a command the player gives goes on
   the field of `Simulation` for its part (`camp`, `training`, `roster`; `docs/standards.md`).
   `QuestProps` and `SideProps` are held to 17 too: a question about one prop is a method on
   the prop they hand out (`QuestProps.at` a `QuestProp`, `SideProps.gate_at` and `cache_at` a
@@ -92,7 +91,10 @@ incomplete, stop and report the question.
   test counting orphans will see. `HeroWindow` and `TallyWindow` are held to 17 too: a window's
   choice of tab, measure or span is a `UiChoice` (`HeroWindow.pages`, `TallyWindow.measures` and
   `spans`), and its words are a class it holds (`HeroWindow.readout`, a `HeroReadout`;
-  `TallyWindow.text`, a `TallyText`), so a new line or colour goes there. A read-only helper goes in its own small class (as `ClimbProgress` does under
+  `TallyWindow.text`, a `TallyText`), so a new line or colour goes there. `HeroFrameView` and `StageList` are held to 17 too: what a
+  hero's frame shows is `HeroFrameView.shown` (`HeroFrameShown`), and the stage list's scroll and
+  places are `StageList.scroll` (`StageScroll`) and `StageList.layout` (`StageLayout`, which asks
+  the scroll, never the other way). A read-only helper goes in its own small class (as `ClimbProgress` does under
   `sim/expedition/`); a question about a chamber goes on `Expedition.chambers` (`Chambers`), and one
   about the work in hand (a quest or a gate) on `Expedition.work` (`QuestWork`). `expedition.gd` is
   held to 16 public methods and 800 lines by the `harness` step: a spec that would pass either must
@@ -102,7 +104,7 @@ incomplete, stop and report the question.
   `Expedition`: leave the assignment in the class and move the working out into a function that
   returns the value. The tighter caps (those, 750 lines for `combat_effects.gd` and `showcase.gd`,
   15 public methods for `hud.gd` and for `MonsterMoves`, 17 for `Simulation`, `Hero`, `Battle`,
-  `QuestProps`, `SideProps`, `HeroWindow` and `TallyWindow`)
+  `QuestProps`, `SideProps`, `HeroWindow`, `TallyWindow`, `HeroFrameView` and `StageList`)
   are one table, `CAPS` in `tools/dev.py`; a new cap is a row. A piece more than one monster's
   script draws goes in `MonsterPieces`, as a static taking the moves, not on `MonsterMoves`.
   A test file is held under 985 lines (spec 081's `test_r4_no_test_file_is_near_the_cap`, run in the `art`

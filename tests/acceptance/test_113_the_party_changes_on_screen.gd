@@ -104,7 +104,7 @@ func _check_frames(main: Main, what: String) -> void:
 		assert_eq(frame.hero_id, hero.id, "%s: frame %d's hero" % [what, i])
 		assert_eq(frame.name_label.text, hero.def().display_name, "%s: frame %d" % [what, i])
 		assert_eq(frame.level_label.text, "Lv %d" % hero.level, "%s: frame %d level" % [what, i])
-		assert_eq(frame.icon_part(), hero.def().look(), "%s: frame %d picture" % [what, i])
+		assert_eq(frame.shown.icon_part(), hero.def().look(), "%s: frame %d picture" % [what, i])
 		assert_string_contains(frame.tip_title(), hero.def().display_name)
 
 

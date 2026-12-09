@@ -614,10 +614,10 @@ func test_r6_the_marker_and_the_ladder() -> void:
 		var events: Array[SimEvent] = _play_frame()
 		main.hud.advance(FRAME)
 		var shown: int = _world.shown_stage()
-		var diamond: Rect2 = ladder.mark_rect(_sim.expedition.depth, &"diamond")
+		var diamond: Rect2 = ladder.layout.mark_rect(_sim.expedition.depth, &"diamond")
 		if diamond.size == Vector2.ZERO:
-			diamond = ladder.mark_rect(shown, &"diamond")
-		var gap: float = diamond.get_center().y - ladder.rung_rect(shown).get_center().y
+			diamond = ladder.layout.mark_rect(shown, &"diamond")
+		var gap: float = diamond.get_center().y - ladder.layout.rung_rect(shown).get_center().y
 		if offset == INF:
 			offset = gap
 		if absf(gap - offset) > 1.5 and moved.size() < 3:
