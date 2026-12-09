@@ -156,6 +156,10 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
   thousandth (1.512 here, 1.513 on CI) and failed eight monsters on CI alone. Hash what the test is about
   (poses to a hundredth, as `test_161` does; floored pixels), never a running clock; when CI fails a hash
   that passes locally, print the hashed lines in a throwaway commit and compare them line by line.
+- A fingerprint that writes a dictionary's `StringName` keys sorts them by `String(a) < String(b)`:
+  `a < b` on two `StringName`s compares where the names are interned, so the order (and the hash) moves
+  with whichever tests ran first in the process. Spec 199's stage-list walk passed alone and failed among
+  the `test_1` scripts until it sorted by text.
 - A check of an ability's repeats (`ColonyTest._check_repeats`) only holds while each target outlives
   them, and a party holding every node kills fast. Make the monsters 1000 times tougher with 1 damage and
   let the battle's 90-second limit end the fight (it ends as a loss, every hero falls at once), rather
