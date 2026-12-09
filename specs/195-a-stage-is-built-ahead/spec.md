@@ -1,9 +1,9 @@
 # 195 — A stage is built ahead, not in one frame
 
-- **Status:** in-progress (provisional)
+- **Status:** landed (provisional)
 - **Milestone:** M11
 - **Depends on:** 192, 193
-- **Pull request:** —
+- **Pull request:** [#198](https://github.com/zakpruitt/colony/pull/198)
 
 ## Intent
 
