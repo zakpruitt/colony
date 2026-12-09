@@ -46,7 +46,7 @@ A test that builds more than the simulation extends a fixture instead, which bri
 | Fixture | Reach for it when the test | Gives |
 |---|---|---|
 | `HudFixture` | drives a World, its CombatEffects and the Hud (and the UI layer) without `Main` | `_build_hud(with_ui, layered)`, `_make_hud(sim, …)`, `_frame(ticks, delta)` over `_frame_parts`, `_step_until(done)`, `_click_at` / `_click`, `_hear_events()` into `_events` |
-| `PlayFixture` (a `HudFixture`) | plays frames as the game does, a tick every `FRAMES_PER_TICK` | `_show(sim, speed, with_effects)`, `_play_frame()`, `_play_until(kind)` |
+| `PlayFixture` (a `HudFixture`) | plays frames as the game does, a tick every `FRAMES_PER_TICK` | `_show(sim, with_effects, hurried)`, `_play_frame()`, `_play_until(kind)` |
 | `MainFixture` | needs the whole main scene in a UI room (`ROOM_SMALL`, `ROOM_LARGE`) | `_main(room)`, `_frame(main, ticks)` over `_frame_parts`, `_click(main, control)`, `_press`, `_drag` |
 
 Extend one by its path (`extends "res://tests/support/hud_fixture.gd"`): the `harness` step follows
@@ -255,8 +255,8 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
   `events = []` leaves the lambda filling the old array, and the test sees nothing happen. Empty it with
   `events.clear()`, or keep the list in a member variable.
 - A "stall" in a World test (the simulation stepped several ticks, then one long `sync`) is only a stall to
-  the world when it is more than `World.STALL_TICKS * speed` ticks since the last sync (half a second of game
-  time). Shorter, the frame does not snap and the test of "a stall keeps X" passes whatever the code does.
+  the world when it is more than `World.STALL_TICKS` ticks since the last sync (half a second of real
+  time and a little more). Shorter, the frame does not snap and the test of "a stall keeps X" passes whatever the code does.
   Assert the stall's length in the test.
 - A test that compares what the world draws with what placed it proves nothing (spec 048 R7). To measure where
   a character's pixels are as drawn, walk its `Sprite2D` parts and map each opaque pixel of the part's
@@ -343,8 +343,8 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
 (a `Main` with a save store saves again when GUT frees it, after `after_each`):
 
 ```gdscript
-var _path: String = save_path()  # in test_032_game_speed.gd: user://test_032_game_speed_<pid>.save
-var _b: String = save_path("b", "settings")  # user://test_032_game_speed_b_<pid>.settings
+var _path: String = save_path()  # in test_019_away_progress.gd: user://test_019_away_progress_<pid>.save
+var _b: String = save_path("b", "settings")  # user://test_019_away_progress_b_<pid>.settings
 ```
 
 A test names no `user://` path of its own: the `harness` step fails on a `user://` string literal in a

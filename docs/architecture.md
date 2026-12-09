@@ -83,15 +83,15 @@ The picture is drawn in two layers, each in its own pixels.
   `PROCESS_PRIORITY` (after the `World` has placed and posed the heroes), by the frame's time capped at
   `MAX_STEP`, into arrays made once; it is laid out straight on its first frame, after a jump (more
   than `JUMP` pixels and more than `JUMP_RUNS` times what `World.RUN_SPEED` covers in that frame at the
-  world's speed, so a 4x run on a slow frame still drags it) and while `World.catching_up()` (it finds its `World` as it enters the tree). It
+  game's pace, so a run on a slow frame still drags it) and while `World.catching_up()` (it finds its `World` as it enters the tree). It
   is no `Sprite2D`, so `SpriteBounds` and everything sized by it never see it; `HeroPortrait` cuts from
   the sheet. Tests move it with `step(delta)` and read `links()`, `pixels()` and `colour_at()`.
 - **Moving materials** (spec 133, `HeroMaterial`, `game/entities/hero_material.gd`; the formulas are the
   style bible's). The flash shader (`flash.gdshader`, every character's) works a class's material out per
   pixel before the tint, the glow and the flash: from the pixel's place in the world (`MODEL_MATRIX` in
   the vertex step, passed on and floored to whole world pixels, divided by `material_pixel`) and the
-  engine's `TIME`, so the pattern stays put as a hero walks, is never mirrored, does not follow the game's
-  speed and costs no script time. A `CharacterSprite` of a hero's Deepglow sheet sets its kind once as it is
+  engine's `TIME`, so the pattern stays put as a hero walks, is never mirrored, runs in real time and
+  costs no script time. A `CharacterSprite` of a hero's Deepglow sheet sets its kind once as it is
   made (`HeroMaterial.wear`); its ribbon draws with a copy of the figure's material that is lit from a
   lower brightness (`material_overlay`), and the sprite hands both the flash, tint and glow, the flash only
   when it changes. Every other sprite, and `HeroPortrait`, wears `NONE`. The glow picture draws the same
@@ -231,7 +231,7 @@ The picture is drawn in two layers, each in its own pixels.
   `KeyBook.label(action)` the letter a sentence writes ("Orders (O) sends it in"). To add a key, add a
   row and handle it where it acts, asking `KeyBook.pressed`.
 - **The frame of the screen** (spec 061, `game/ui/frame/`): `PlacePanel` and `Countdown` at the top left,
-  `Purse` (with the speed button) at the top right, `BossBarView` between them in a guardian fight, and a
+  `Purse` at the top right, `BossBarView` between them in a guardian fight, and a
   `HeroFrameView` per hero along the bottom. The `Hud` builds them under `Hud.screen_frame`, keeps making
   their texts (`status_text`, `_stable_parts`, `PlaceText`) and lays them out on a change; `UiRoot.setup`
   moves `screen_frame` onto the layer (`Hud.adopt_frame`, first child of `frame`, so windows draw over it)
@@ -251,7 +251,7 @@ The picture is drawn in two layers, each in its own pixels.
   piece stops a click on it, so none reaches the world under it. Effects aim at the pieces' places on the screen
   (`UiFormat.on_screen`, through the canvas layer's transform, never a camera's): coins at the purse's coin, resource
   icons at their counts, and XP motes at their hero's frame (`CombatEffects.frame_screen_targets`; with no
-  HUD, at the hero's chest as before). After a stall (`World.STALL_TICKS` at the game's speed) every
+  HUD, at the hero's chest as before). After a stall (more than `World.STALL_TICKS` ticks in a frame) every
   piece snaps to the simulation's state.
 - **A small HUD, and a screen that sits still** (spec 075). The `Hud` is the frame of the screen: it
   makes, lays out and advances its pieces and the shop, the map and the tally, and has at most 15
@@ -403,10 +403,32 @@ passed. That one design gives three things the game needs:
 - **Offline catch-up:** time missed while closed or asleep is more ticks to step (or to estimate, past a cap).
 - **Fast tests:** a test steps ten minutes of play in a loop, with no waiting.
 
-**Game speed (spec 032).** At 2x or 4x (`Main.set_speed`, never saved) the driver also steps `speed - 1` extra
-ticks per tick of real time, but only while the frame's `step_budget_usec` lasts; extra ticks that do not fit
-are dropped, never kept. The real-time ticks, backlog, catch-up and saving are exactly as at 1x. The world
-multiplies its recent and stall windows by the speed and eases sprites and bolts in game time.
+**One pace (spec 200).** The game has no speed to choose. `GamePace.RATE` (`game/game_pace.gd`) is the
+one number that says how fast game time runs: 1.5 seconds of game time in a second of real time, so 15 ticks
+a second and 54,000 an hour. Nothing else under `game/` holds that number or names a speed (the `harness`
+step checks both). Three things ask it:
+
+- **The driver.** `SimDriver.advance` adds the real time times the pace to the game time it owes (a float, so
+  no part of a microsecond is lost) and steps a tick for each `Simulation.TICK_USEC` of it, at most 50 a
+  frame. An hour of frames, even or uneven, is 54,000 ticks to the tick.
+- **Time away.** `AwayReplay` replays `GamePace.ticks_in(seconds)` ticks for the real seconds away (at most
+  8 hours of them, `Main.MAX_AWAY_SECONDS`): open or closed, an hour is the same 54,000 ticks. The report
+  says the real time.
+- **What plays along with the simulation.** `World.sync` moves sprites and bolts by `delta * GamePace.RATE`
+  (game time), and so do the class drawers' acts and sparks, a monster's own clocks, the wipe's story and
+  a wanderer's walk; a move's lead is the real time its ticks last (`GamePace.real_of_ticks`) and its
+  recovery is shortened by the pace. `World.ANIMATE_TICKS` and `STALL_TICKS` are half a game second of
+  ticks times the pace, rounded up (8). What does not follow the simulation (idle sway, cloth, sparks, the
+  UI's own motion) plays in real time.
+
+**A time on screen is by the wall clock.** The simulation and `data/` count game seconds; whatever words a
+time for the player turns it through `GamePace` first: `GamePace.real(game_seconds)`,
+`GamePace.real_of_ticks(ticks)` and, for a rate, `GamePace.a_second(a_game_second)`. So the countdown
+(`Hud._stable_parts`, the goal's "in m:ss"), `Journal.clock`, the Tally's fight length and session, a
+status's seconds left (`StatusIcons.describe`), a journey's (`AreaMapRow.journey_seconds`, the map's "On the
+way"), an action's "every N s" (`HeroAbilitiesTab.kind_text`), the strikes a second on the stats tab and the
+F3 clock all read as a watch would. A sentence written in `data/` (an augment's "for five seconds") is not
+turned: it is in game seconds, like the rules it tells of.
 
 ## Randomness
 
@@ -978,7 +1000,7 @@ in `sim/expedition/`, added by this spec because `Expedition` is at gdlint's pub
 journey's `arrive_tick` and the revival tick. The screen is dark from a quarter of the climb to three
 quarters, and the world switches to the next stage under it at half (`ZoneCrossing.stage_shown`); the
 heroes fade into the doorway as they reach it and stand at the far doorway when the screen opens. Because it
-is read from the state, a crowded frame at any speed shows the right stage. The HUD's `CrossingVeil`, drawn
+is read from the state, a frame that holds many ticks shows the right stage. The HUD's `CrossingVeil`, drawn
 under the rest of the HUD, paints the dark and the title.
 
 ## A stage's view is built ahead
@@ -996,7 +1018,8 @@ hidden until the swap:
   `ClimbProgress.stage_ahead`, which is where the party climbs to, where it is being revived, or the
   next toward its target, and none where it means to stay), and only once the party is within
   `StageCast.AHEAD_SECONDS` (12 s of game time, by `ClimbProgress.seconds_to_leave`) of leaving for
-  it: the whole takes about 95 frames, 6.3 s of game time at speed 4, and a stage begun on arrival
+  it: the whole takes 77 to 95 frames, at most 2.4 s of game time at the game's pace (a level-60
+  party's second stage was whole 77 frames after it was begun and 1,040 frames before the swap), and a stage begun on arrival
   was often made for a party that then fell, was sent elsewhere or was held. The node is
   in the tree from the part that makes it, named `Ahead<stage>`, with `visibility_layer` 0: no
   viewport draws it, but its tiles are laid out, which a node hidden by `visible` would do again,
@@ -1032,12 +1055,13 @@ hidden until the swap:
 A frame with events to show makes nothing ahead. `World.sync` drains the simulation's events before
 the state step and sets `LabyrinthView.resting` when there are any: the view then works on and
 frees no stage, `Ambience` places and lists nothing, and `StageCast.prepare` is not called. A
-fight's frames are the full ones, and the work waits for the quiet frames between them (at speed 4
-a stage is whole up to about 20 frames later for it).
+fight's frames are the full ones, and the work waits for the quiet frames between them (one frame
+in four carries a tick at the game's pace; with a tick in every frame a stage was whole 7 frames
+later for it).
 
 The parts are counted, not timed (`StageBuild.worked`, `AmbienceLevel.worked`), so a test can say
-how much a frame did. A climb at speed 4 lasts 60 frames and the swap comes at 30. A stage first
-wanted less than about 5 s of game time from the way on at speed 4 (a target pushed on while the
+how much a frame did. A climb lasts 160 frames at the game's pace and the swap comes at 80. A stage
+first wanted less than about 2.4 s of game time from the way on (a target pushed on while the
 party stands near it, a wipe) is not whole at the swap, and what is left is finished in that frame.
 
 ## A winding stage on screen
@@ -1258,7 +1282,7 @@ catches up) plays each quest as a short story.
   lead's arrival line as it first reaches its spot, the workers' in turn at a third and two
   thirds of `work.progress()`, one sitting hero's at a half, the lead's at `QUEST_DONE` and the
   wanderer's thanks 0.4 s later. The beats driven by progress are said for a fresh `SimEvent`
-  stamped with the current tick; at speed 4 or more only the plea, done and thanks are. A line
+  stamped with the current tick. A line
   for the speaker's class is chosen before one for anyone, at random by a `RandomNumberGenerator`
   seeded from the chamber and the tick. The wanderer speaks through one kept `Callable`
   (`QuestStory.subject()`, over `QuestProp.head`). Who works is told by the lead's first line:
@@ -1411,7 +1435,7 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   `FxCoin.target`, ...), and arrivals are its signals. Every view that starts a move, effect, sound or
   flash for an event asks `World.may_animate(event)` (recent, and the world not catching up); only code
   that clears what is running reads `World.catching_up()`. Catching up means a stall only: a sync
-  after more than `World.STALL_TICKS` ticks (times the speed) since the last. The world's first sync
+  after more than `World.STALL_TICKS` ticks since the last. The world's first sync
   and a move to another stage or area snap every sprite into place, but are not a catch-up, so what
   they bring (an arrival's goal, a level up) still shows. Every listener connects its own
   `_on_sim_event` in its own setup. `World.guardians` (`GuardianRecord`) knows which fighters are

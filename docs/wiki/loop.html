@@ -37,14 +37,15 @@
     <li><a href="#side-paths">Side paths, gates and caches</a></li>
     <li><a href="#quests">Quests</a></li>
     <li><a href="#orders">Party orders</a></li>
-    <li><a href="#away">Time away and game speed</a></li>
+    <li><a href="#away">Time away and the game's pace</a></li>
     <li><a href="#saving">Saving</a></li>
 </ol></nav>
 
 <h2 id="labyrinth">The labyrinth and its stages</h2>
 <p>The party goes round a loop that never ends: <strong>walk, fight, collect, rest, go on</strong>. It does
-all of it by itself, and you step in to steer. The whole of it is decided by the simulation, which runs ten
-ticks a second of game time whether or not anything is drawn.</p>
+all of it by itself, and you step in to steer. The whole of it is decided by the simulation, which runs in
+ticks, ten to a second of game time and fifteen to a real second (<a href="#away">the game's pace</a>),
+whether or not anything is drawn.</p>
 <ol>
   <li>The party walks through a stage of an area, room after room, and fights whatever waits there.</li>
   <li>Each kill gives every hero still standing XP and the party gold, and sometimes the area's resource.</li>
@@ -290,17 +291,21 @@ the save:</p>
   guardian). A party already on a side path finishes it first. Under Press on no gate is said to be
   sealed, and time away opens no caches.</li>
 </ul>
-<h2 id="away">Time away and game speed</h2>
+<h2 id="away">Time away and the game's pace</h2>
+<p>The game runs at one pace and has no speed to choose: a second and a half of game time passes in
+each real second, so 15 ticks a second and 54,000 an hour, on any machine. The rules count in game
+seconds (an attack every 2 s, a burn of 4 s; those are the numbers in this guide's tables of rules, and
+a game second is two thirds of a real one). Whatever the game itself shows as a time (the countdown, an
+ability's "every N s", a status's seconds left, a journey, the journal's clock, the Tally) is in real
+seconds.</p>
 <p>Each save remembers the real time it was written. When the game starts it works out how long it was
-closed, at most 8 hours (a minute or less counts as nothing), and plays that time through the same rules,
-as fast as it can, behind a <code>Catching up...</code> bar: eight hours take a few seconds. The party
+closed, at most 8 real hours (a minute or less counts as nothing), and plays that time through the same
+rules at the same pace (an hour away is the same 54,000 ticks as an hour open), as fast as it can, behind a <code>Catching up...</code> bar: eight hours take a few seconds. The party
 fights, levels, opens caches, works quests and wipes as it would have; with auto-buy on it buys upgrades.
 Then the "While you were away" report opens (<a href="index.html#windows">its rows</a>). Talents are never
 spent for you. Quitting during the catch-up loses nothing: no save is written until it ends.</p>
 <p>The game also keeps exact time while its window is minimized or behind others (it draws at most 10
-frames a second then, but the simulation does not slow down). At 2x or 4x speed the game steps two or four
-times as many ticks while the frame has time for them; extras that do not fit are dropped, never saved
-up. Time away and saving always count real time at 1x.</p>
+frames a second then, but the simulation does not slow down).</p>
 <h2 id="saving">Saving</h2>
 <p>The game saves by itself every 30 seconds and when it closes, to
 <code>%APPDATA%\Godot\app_userdata\Colony\colony.save</code>. The file is written whole or not at all

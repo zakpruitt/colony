@@ -73,4 +73,6 @@ Every hit should be felt. The rules for effects:
 The simulation (`sim/`) knows all of the above as numbers: levels as rectangles in tile coordinates, heroes
 and monsters as positions along a floor, fights as ticks. It reports what happened as events. The game
 (`game/`) draws the labyrinth from those rectangles, places sprites from those positions, and turns each
-event into animation and effects. See `docs/architecture.md`.
+event into animation and effects. It steps the simulation at one pace, a second and a half of game time
+in each real second, with no speed to choose, and words every time it shows in real seconds. See
+`docs/architecture.md`.

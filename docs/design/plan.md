@@ -52,6 +52,7 @@ Design pillars:
 ## Technical requirements (from day one)
 
 - **The simulation keeps running when the window is unfocused or minimised.** Use a fixed-step simulation tick that doesn't depend on rendering, and lower the rendering cost when the window is in the background.
+- **One pace.** The game has no speed to choose. It runs at one pace, a second and a half of game time in each real second, open or closed, and every time the player reads is by the wall clock.
 - **Offline catch-up**: if the machine sleeps or the game is closed, work out the time missed when it comes back and simulate or estimate the progress made.
 - Separate the simulation from the visuals so the game logic can run headless and be tested.
 - Save the game automatically and often. Saves must be safe against crashes.
