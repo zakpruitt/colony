@@ -89,38 +89,77 @@ func _ready() -> void:
 ## that frees part of a stage that has left does none of that work.
 func set_focus(world_tiles: Vector2) -> void:
 	var depth: int = maxi(1, floori(world_tiles.y / _rows()) + 1)
-	var keep: int = 0 if zoned else KEEP_RADIUS
 	var budget: int = 0 if _free_some_left() else BUILD_STEPS
+	_leave_far(depth, 0 if zoned else KEEP_RADIUS)
+	if not _levels.has(depth):
+		_show(depth)
+	if zoned:
+		_work_ahead(ahead if ahead != depth else 0, budget)
+	else:
+		_work_near(depth, budget)
+
+
+## Frees every built level further than [param keep] from [param depth]. A call with none to
+## free makes no list.
+func _leave_far(depth: int, keep: int) -> void:
+	var far: bool = false
+	for built: int in _levels:
+		far = far or absi(built - depth) > keep
+	if not far:
+		return
 	for built: int in _levels.keys():
 		if absi(built - depth) > keep:
 			_leave(_levels[built])
 			_levels.erase(built)
 			cuts += 1
 			level_freed.emit(built)
-	if not _levels.has(depth):
-		_show(depth)
-	var wanted: Array[int] = []
-	if zoned:
-		if ahead >= 1 and ahead != depth:
-			wanted.append(ahead)
-	else:
-		for near: int in range(maxi(1, depth - BUILD_RADIUS), depth + BUILD_RADIUS + 1):
-			if not _levels.has(near):
-				wanted.append(near)
-	for making: int in _making.keys():
-		if not wanted.has(making):
-			_leave(_making[making].drop())
-			_making.erase(making)
+
+
+## Zoned: gives [param budget] to the build of stage [param wanted] (0 or less: none), and drops
+## any other in the making.
+func _work_ahead(wanted: int, budget: int) -> void:
+	if _making.is_empty() and wanted < 1:
+		return
+	for making: int in _making:
+		if making != wanted:
+			_drop_making()
+			break
+	if wanted < 1:
+		return
+	if not _making.has(wanted):
+		_making[wanted] = StageBuild.new(self, wanted)
 	_busy = true
-	for near: int in wanted:
+	_making[wanted].work(budget)
+	_busy = false
+
+
+## Not zoned: shares [param budget] among the levels within [constant BUILD_RADIUS] of
+## [param depth] that are not built, shows each one whole, and drops any other in the making.
+func _work_near(depth: int, budget: int) -> void:
+	var first: int = maxi(1, depth - BUILD_RADIUS)
+	var last: int = depth + BUILD_RADIUS
+	for making: int in _making:
+		if making < first or making > last:
+			_drop_far(first, last)
+			break
+	_busy = true
+	for near: int in range(first, last + 1):
+		if _levels.has(near):
+			continue
 		if not _making.has(near):
 			_making[near] = StageBuild.new(self, near)
 		budget -= _making[near].work(budget)
 	_busy = false
-	if not zoned:
-		for near: int in wanted:
-			if _making[near].is_whole():
-				_show(near)
+	for near: int in range(first, last + 1):
+		if _making.has(near) and _making[near].is_whole():
+			_show(near)
+
+
+func _drop_far(first: int, last: int) -> void:
+	for making: int in _making.keys():
+		if making < first or making > last:
+			_leave(_making[making].drop())
+			_making.erase(making)
 
 
 ## Zoned: the stage made ahead that is whole and waits, hidden, to be shown, or 0 while there is

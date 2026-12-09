@@ -2,23 +2,26 @@ class_name StageBuild
 extends RefCounted
 ## One stage's picture for a [LabyrinthView], made a part at a time: the simulation's level, the
 ## shapes its rooms are cut to, the map of its open tiles, the node and its four layers, a row of
-## tiles at a time, the doorways and the ladders. [method work] does a budget of it and
-## [method finish] the rest; made either way, or in any mix of the two, the node is the same,
-## cell for cell.
+## tiles at a time, the ladders, each layer put under the node, and the doorways. [method work]
+## does a budget of it and [method finish] the rest; made either way, or in any mix of the two,
+## the node is the same, cell for cell.
 ##
-## The node is in the tree from its first part, so its layers lay their tiles out as they are
-## set, a few rows a frame, but on no visibility layer ([constant HIDDEN]): no viewport draws it.
-## A layer hidden by [code]visible[/code] would lay nothing out, and all of it in the frame it is
-## shown. [method show] puts it on the layer the world is drawn on.
+## The node is in the tree from the part that makes it, but on no visibility layer
+## ([constant HIDDEN]): no viewport draws it. A layer's tiles are set while it is in no tree,
+## where setting one is only a note of it: in the tree the engine lays a whole block of rows out
+## again in each frame one of them changes. Each layer then goes under the node in a part of its
+## own, and is laid out once, in that frame, unseen. A layer hidden by [code]visible[/code] would
+## lay nothing out until the frame it is shown. [method show] puts the node on the layer the
+## world is drawn on.
 
-enum Part { LEVEL, SHAPES, OPEN, NODE, SURROUND, TILES, DOORWAYS, LADDERS, DONE }
+enum Part { LEVEL, SHAPES, OPEN, NODE, SURROUND, TILES, LADDERS, ATTACH, DOORWAYS, DONE }
 
 ## The visibility layers of a stage not yet shown: none.
 const HIDDEN: int = 0
 const SHOWN: int = 1
-## What one part costs, in the units a budget is counted in: a row of tiles is 1, and the three
-## parts that cannot be cut (the level, its shapes, its open tiles) are a call's whole budget each
-## ([constant LabyrinthView.BUILD_STEPS]).
+## What one part costs, in the units a budget is counted in: a row of tiles is 1, and the parts
+## that cannot be cut (the level, its shapes, its open tiles, a layer going under the node) are
+## a call's whole budget each ([constant LabyrinthView.BUILD_STEPS]).
 const ROW: int = 1
 const WHOLE_CALL: int = 2
 
@@ -49,6 +52,8 @@ var _rows: int
 var _surround: Array[int] = []
 var _earth_laid: int = 0
 var _row: int
+## Layers under the node so far.
+var _attached: int = 0
 
 
 func _init(view: LabyrinthView, stage: int) -> void:
@@ -68,7 +73,7 @@ func is_whole() -> bool:
 func work(budget: int) -> int:
 	var done: int = 0
 	while _part != Part.DONE:
-		var cost: int = WHOLE_CALL if _part <= Part.OPEN else ROW
+		var cost: int = WHOLE_CALL if _part <= Part.OPEN or _part == Part.ATTACH else ROW
 		if done + cost > budget:
 			break
 		_make_next()
@@ -101,7 +106,22 @@ func drop() -> Node2D:
 	var made: Node2D = node
 	node = null
 	_part = Part.DONE
+	_free_loose(_layers)
 	return made
+
+
+func _notification(what: int) -> void:
+	# No method of its own can be called on an object as it is deleted: a static can.
+	if what == NOTIFICATION_PREDELETE:
+		_free_loose(_layers)
+
+
+## Frees the layers of [param layers] not yet under a node, which nothing else holds.
+static func _free_loose(layers: Dictionary[String, TileMapLayer]) -> void:
+	for layer_name: String in layers:
+		var layer: TileMapLayer = layers[layer_name]
+		if is_instance_valid(layer) and layer.get_parent() == null:
+			layer.free()
 
 
 ## A tile layer as every stage's are.
@@ -137,13 +157,18 @@ func _make_next() -> void:
 			_lay_row(_row)
 			_row += 1
 			if _row >= _top + _rows:
+				_part = Part.LADDERS
+		Part.LADDERS:
+			_place_all_ladders()
+			_part = Part.ATTACH
+		Part.ATTACH:
+			node.add_child(_layers[_LAYERS[_attached]])
+			_attached += 1
+			if _attached >= _LAYERS.size():
 				_part = Part.DOORWAYS
 		Part.DOORWAYS:
 			if _view.zoned:
 				_place_doorways()
-			_part = Part.LADDERS
-		Part.LADDERS:
-			_place_all_ladders()
 			_part = Part.DONE
 
 
@@ -153,7 +178,6 @@ func _make_node() -> void:
 	node.visibility_layer = HIDDEN
 	for layer_name: String in _LAYERS:
 		_layers[layer_name] = new_layer(layer_name)
-		node.add_child(_layers[layer_name])
 	# The ladder's sheet is drawn in one area's names; the earth's is in its own.
 	var band: int = _view.band_of(depth)
 	_layers["Ladder"].material = AmbienceSwap.material(AmbienceSwap.area_of(band))

@@ -10,6 +10,10 @@ extends RefCounted
 
 ## Sprites freed in one sync.
 const FREE_STEPS: int = 2
+## How long before the party leaves for a stage, in seconds of game time, that stage is begun:
+## the frames it takes to make (its picture about 40, its decoration about 60, the dark's places
+## about 10; the sprites are made beside them) at four times speed, and half as much again.
+const AHEAD_SECONDS: float = 12.0
 
 ## How many sprites were made ahead and taken, for tests.
 static var taken: int = 0
@@ -24,6 +28,18 @@ var _made: Dictionary[int, CharacterSprite] = {}
 var _made_of: Dictionary[int, StringName] = {}
 ## Sprites of a stage the world has left, out of the tree and not yet freed.
 var _leaving: Array[CharacterSprite] = []
+
+
+## The stage to make ready now for [param run], whose stage [param making] is being made (0:
+## none): the one it is likeliest to stand on next, once it is near enough to leaving for it; a
+## stage begun stays wanted while the party still means to go there. Its own depth, or 0, for
+## none: a stage begun long before would be made for a party that then falls, is sent elsewhere
+## or is held.
+static func stage_to_make(run: Expedition, making: int) -> int:
+	var next: int = ClimbProgress.stage_ahead(run)
+	if next == making or ClimbProgress.seconds_to_leave(run) <= AHEAD_SECONDS:
+		return next
+	return 0
 
 
 ## Does one sync's share: frees some sprites that have left, or else lists the monsters waiting
@@ -45,11 +61,7 @@ func prepare(simulation: Simulation, stage: int, area: StringName) -> CharacterS
 			left.free()
 	elif not listed and not _due.is_empty():
 		var monster: Combatant = _due.pop_back()
-		# A sprite's phase is its place in the count of sprites made: one made here and never
-		# taken must not move the phases of those made after it, so it is counted when taken.
-		var count: int = CharacterSprite._created
-		var sprite: CharacterSprite = CharacterSprite.for_monster(monster.def_id)
-		CharacterSprite._created = count
+		var sprite: CharacterSprite = CharacterSprite.for_monster_ahead(monster.def_id)
 		if sprite != null:
 			_made[monster.id] = sprite
 			_made_of[monster.id] = monster.def_id
@@ -67,7 +79,7 @@ func take(monster: Combatant) -> CharacterSprite:
 		sprite.free()  # the id was handed to another kind of monster
 		return null
 	taken += 1
-	CharacterSprite._created += 1
+	CharacterSprite.count_in(sprite)
 	return sprite
 
 

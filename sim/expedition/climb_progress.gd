@@ -29,6 +29,18 @@ static func stage_ahead(run: Expedition) -> int:
 	return run.depth
 
 
+## The least seconds of game time before [param run] starts for [method stage_ahead]: what is
+## left of its walk to the way there at its speed, with no fight or work on the way. 0.0 once it
+## climbs or is being revived, and INF where it is going to no other stage or is on a side path.
+static func seconds_to_leave(run: Expedition) -> float:
+	if run.state == Expedition.State.CLIMBING or run.state == Expedition.State.REVIVING:
+		return 0.0
+	if stage_ahead(run) == run.depth or run.side_path >= 0:
+		return INF  # on a side path its place is not one along the stage's course
+	var speed: float = Expedition.PARTY_SPEED * run._upgrade(UpgradeDef.Stat.TRAVEL_SPEED)
+	return absf(PartyPlaces.walk_goal(run, false) - run.x) / speed
+
+
 ## While [param run] is CLIMBING, how far it has come, from 0 to 1; otherwise 0.0.
 static func share(run: Expedition) -> float:
 	if run.state != Expedition.State.CLIMBING:

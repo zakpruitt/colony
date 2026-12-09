@@ -124,12 +124,18 @@ static func make(
 	life._hover = roundf(own.hover())
 	life._hangs = own is SpiderMoves
 	life.body = MonsterBody.new(life, sheet, life._hover)
-	life.body.t = phase * T_SPREAD
-	life._blink_start = phase * BLINK_EVERY
+	life.take_phase(phase)
 	life._fill = Deepglow.colour(&"fill")
 	life.visibility_layer |= WorldGlow.LAYER
 	life.set_area(&"")
 	return life
+
+
+## Starts its script's clock and its blink at [param phase] of a turn: for a life just made, or
+## one made before its sprite was counted and not yet moved on.
+func take_phase(phase: float) -> void:
+	body.t = phase * T_SPREAD
+	_blink_start = phase * BLINK_EVERY
 
 
 ## How many pixels its figure floats over its feet.

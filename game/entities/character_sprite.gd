@@ -241,6 +241,25 @@ static func for_monster(monster_id: StringName) -> CharacterSprite:
 	return create("%s/%s.png" % [MONSTERS_DIR, monster_id])
 
 
+## The monster [param monster_id] made before it is wanted: like [method for_monster], but not
+## counted among the sprites made, so those made after it have the phases they would have had.
+## [method count_in] counts it when it is put to use.
+static func for_monster_ahead(monster_id: StringName) -> CharacterSprite:
+	var count: int = _created
+	var made: CharacterSprite = for_monster(monster_id)
+	_created = count
+	return made
+
+
+## Counts [param made], a sprite of [method for_monster_ahead] not yet moved on, as made now: its
+## phase is the one a sprite made at this moment has.
+static func count_in(made: CharacterSprite) -> void:
+	made._phase = fposmod(_created * PHASE_SPREAD, 1.0)
+	_created += 1
+	if made.monster != null:
+		made.monster.take_phase(made._phase)
+
+
 func _process(delta: float) -> void:
 	advance(delta)
 

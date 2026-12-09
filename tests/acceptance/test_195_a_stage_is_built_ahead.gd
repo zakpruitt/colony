@@ -117,10 +117,87 @@ func test_r2_the_stage_ahead_is_where_the_party_is_going() -> void:
 	var hash_before: int = sim.state_hash()
 	ClimbProgress.stage_ahead(run)
 	assert_eq(sim.state_hash(), hash_before, "asking changes nothing")
-	_wipe(sim)
+	assert_eq(ClimbProgress.seconds_to_leave(run), 0.0, "climbing, it has left")
+	assert_eq(sim.state_hash(), hash_before, "nor does asking how long")
+	sim.set_target_depth(3)
+	var fallen: Callable = func() -> bool:
+		_wipe(sim)
+		return run.state == Expedition.State.REVIVING
+	assert_true(step_until(sim, fallen, LIMIT_TICKS_5_MIN), "the party falls")
+	assert_eq(ClimbProgress.stage_ahead(run), run.last_stable_depth, "fallen: where it revives")
+	assert_eq(ClimbProgress.seconds_to_leave(run), 0.0, "and it is on its way")
+
+
+func test_r6_a_stage_is_begun_only_near_the_way_on() -> void:
+	var sim: Simulation = winding_simulation(4)
+	sim.set_auto_push(false)
+	raise_party(sim, 40)
+	var run: Expedition = sim.expedition
+	assert_eq(ClimbProgress.seconds_to_leave(run), INF, "at its target it leaves for nowhere")
+	assert_eq(StageCast.stage_to_make(run, 0), 0, "so no stage is made")
+	sim.set_target_depth(2)
 	sim.step()
-	if run.state == Expedition.State.REVIVING:
-		assert_eq(ClimbProgress.stage_ahead(run), run.last_stable_depth, "fallen: where it revives")
+	var far: float = ClimbProgress.seconds_to_leave(run)
+	assert_gt(far, StageCast.AHEAD_SECONDS, "sent deeper from the start, the way on is far")
+	assert_eq(StageCast.stage_to_make(run, 0), 0, "far from the way on, nothing is begun")
+	assert_eq(StageCast.stage_to_make(run, 2), 2, "a stage begun stays wanted")
+	var near: Callable = func() -> bool:
+		return ClimbProgress.seconds_to_leave(run) <= StageCast.AHEAD_SECONDS
+	assert_true(step_until(sim, near, LIMIT_TICKS_5_MIN), "it nears the way on")
+	assert_eq(run.depth, 1, "still on the first stage")
+	assert_eq(StageCast.stage_to_make(run, 0), 2, "near it, the stage is begun")
+	var left: float = ClimbProgress.seconds_to_leave(run)
+	var tiles: float = absf(PartyPlaces.course(run).exit - run.x)
+	assert_almost_eq(left, tiles / Expedition.PARTY_SPEED, 0.01, "the walk left, at its speed")
+	sim.set_target_depth(1)
+	sim.step()
+	assert_eq(StageCast.stage_to_make(run, 2), 0, "sent elsewhere, it is wanted no more")
+
+	# An idle view makes nothing: no build begun, none worked on.
+	var view: LabyrinthView = zoned_view(winding_labyrinth(4), 1, AREAS[0])
+	var worked: int = StageBuild.worked
+	for i: int in 20:
+		view.set_focus(Vector2(0.0, view.labyrinth.level(1).floor_y))
+	assert_eq(StageBuild.worked, worked, "nothing ahead: nothing is worked on")
+	assert_eq(view.get_child_count(), 1, "and nothing but the stage shown is in the view")
+
+
+func test_r6a_monsters_made_ahead_keep_their_own_phases() -> void:
+	var main: Main = _main()
+	var sim: Simulation = main.simulation
+	raise_party(sim, 40)
+	sim.set_target_depth(2)
+	var world: World = main.world
+	var taken: int = StageCast.taken
+	var count: int = 0
+	var frames: int = 0
+	while world.shown_stage() == 1 and frames < LIMIT_TICKS_5_MIN:
+		count = CharacterSprite._created
+		_frame(main, 1, STEP, [&"hud"])
+		world.ambience.advance(STEP)
+		frames += 1
+	assert_eq(world.shown_stage(), 2, "the world shows the second stage")
+	var phases: PackedFloat32Array = []
+	for child: Node in world._characters.get_children():
+		var sprite: CharacterSprite = child as CharacterSprite
+		if sprite != null and sprite.monster != null:
+			phases.append(sprite._phase)
+			var life: MonsterLife = sprite.monster
+			var run_on: float = life.body.t - sprite._phase * MonsterLife.T_SPREAD
+			assert_between(run_on, 0.0, 0.1, "its script's clock starts from its phase too")
+	assert_gt(phases.size(), 5, "the stage's monsters wait (%d)" % phases.size())
+	assert_eq(StageCast.taken - taken, phases.size(), "every one of them was made ahead")
+	# Built at once, each is made in the swap's frame, in the order it is added: the count then,
+	# and one more for each.
+	var at_once: PackedFloat32Array = []
+	for i: int in phases.size():
+		at_once.append(fposmod((count + i) * CharacterSprite.PHASE_SPREAD, 1.0))
+	assert_eq(phases, at_once, "each has the phase it has when built at once")
+	assert_eq(CharacterSprite._created, count + phases.size(), "and is counted as it is taken")
+	var alike: Dictionary[float, bool] = {}
+	for phase: float in phases:
+		alike[snappedf(phase, 0.0001)] = true
+	assert_eq(alike.size(), phases.size(), "no two alike")
 
 
 # --- R2a -------------------------------------------------------------------------
@@ -261,6 +338,27 @@ func test_r3_a_question_finishes_the_stage() -> void:
 	assert_eq(_heard, ["freed 1", "built 2"], "arrived at: it is finished and shown")
 	var at_once: LabyrinthView = zoned_view(maze, 2, AREAS[1])
 	assert_eq(_stage_print(zoned, 2), _stage_print(at_once, 2), "whole, as one built at once")
+
+	# Zoned: the party arrives with the picture whole and the decoration part-placed.
+	var dressed_once: Ambience = _ambience(at_once)
+	for parts: int in [1, 9, 40]:
+		var part: LabyrinthView = zoned_view(maze, 1, AREAS[1])
+		var dressed: Ambience = _ambience(part)
+		part.ahead = 2
+		for i: int in MANY:
+			if part.made_ahead() != 2:
+				part.set_focus(Vector2(0.0, maze.level(1).floor_y))
+		assert_eq(part.made_ahead(), 2, "the picture ahead is whole")
+		var placed: int = AmbienceLevel.worked
+		for i: int in parts:
+			dressed.advance(0.0)
+		assert_eq(AmbienceLevel.worked - placed, parts, "%d parts of its decoration" % parts)
+		assert_eq(dressed.made_ahead(), 0, "%d parts: the decoration is part-placed" % parts)
+		part.set_focus(Vector2(0.0, maze.level(2).floor_y))
+		var finished: Array = _decoration_print(dressed.level(2))
+		var expected: Array = _decoration_print(dressed_once.level(2))
+		var as_once: bool = finished == expected
+		assert_true(as_once, "%d parts: finished at the swap, as one placed at once" % parts)
 
 
 # --- R4 --------------------------------------------------------------------------
