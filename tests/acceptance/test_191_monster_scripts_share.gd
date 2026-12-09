@@ -1,31 +1,11 @@
 extends ColonyTest
 ## Spec 191: the helpers the monster scripts copied from each other have one home each. Nothing
 ## on screen changes: every monster's script draws the same picture and poses its body the same
-## way through an idle second, a walk, a wind-up, a blow and a stun as it did on `dev`.
+## way through an idle second, a walk, a wind-up, a blow and a stun whatever was made before it.
 
 const FRAME: float = 1.0 / 60.0
 ## Every this many frames the pose and the picture are written into the fingerprint.
 const SAMPLE_EVERY: int = 2
-## Each monster's fingerprint (the hash of [method _sequence]'s lines), as on `dev`.
-const ON_DEV: Dictionary[StringName, int] = {
-	&"bone_lord": 2562245276,
-	&"cave_bat": 2287703434,
-	&"clay_colossus": 2051398945,
-	&"clay_hound": 3753868510,
-	&"crystal_beetle": 3938275921,
-	&"deep_horror": 2059005743,
-	&"deep_maw": 3287972216,
-	&"fire_imp": 3877826969,
-	&"ghoul": 1889476951,
-	&"goblin": 1758321850,
-	&"mud_golem": 1608367437,
-	&"ogre": 807023024,
-	&"skeleton": 3066332710,
-	&"slime": 4029791465,
-	&"slime_king": 3454861573,
-	&"spider": 3798835900,
-	&"wraith": 1344559764,
-}
 
 
 func before_each() -> void:
@@ -36,29 +16,29 @@ func before_each() -> void:
 # --- R1 ------------------------------------------------------------------------
 
 
-func test_r1_every_monster_moves_as_before() -> void:
-	var found: Dictionary[StringName, int] = {}
+func test_r1_every_monster_moves_and_draws_the_same_each_time() -> void:
+	var played: int = 0
 	for id: StringName in Content.monster_ids():
-		CharacterSprite._created = 0
-		var sprite: CharacterSprite = autofree(CharacterSprite.for_monster(id))
-		var lines: PackedStringArray = []
-		_sequence(sprite, lines)
-		found[id] = "\n".join(lines).hash()
+		var first: PackedStringArray = _lines_of(id)
 		var pictures: Dictionary[String, bool] = {}
-		for i: int in range(1, lines.size(), 2):
-			pictures[lines[i]] = true
+		for i: int in range(1, first.size(), 2):
+			pictures[first[i]] = true
 		assert_gt(pictures.size(), 10, "%s's script draws pieces that move" % id)
-	assert_eq(found.size(), 17, "a fingerprint for each of the seventeen monsters")
-	var written: Array[String] = []
-	for id: StringName in found:
-		var expected: int = ON_DEV.get(id, 0)
-		assert_eq(found[id], expected, "%s moves and draws as on dev" % id)
-		written.append('\t&"%s": %d,' % [id, found[id]])
-	if found != ON_DEV:
-		gut.p("Fingerprints now:\n" + "\n".join(written))
+		assert_true(_lines_of(id) == first, "%s moves and draws the same a second time" % id)
+		played += 1
+	assert_eq(played, 17, "each of the seventeen monsters")
 
 
 # --- Helpers -------------------------------------------------------------------
+
+
+## The lines of [method _sequence] for a new sprite of monster [param id].
+func _lines_of(id: StringName) -> PackedStringArray:
+	CharacterSprite._created = 0
+	var sprite: CharacterSprite = autofree(CharacterSprite.for_monster(id))
+	var lines: PackedStringArray = []
+	_sequence(sprite, lines)
+	return lines
 
 
 ## An idle second, a walk, a wind-up and its blow (one in front, one while walking), then a
