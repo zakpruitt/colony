@@ -1,9 +1,9 @@
 # 199 — Room in the frame
 
-- **Status:** provisional
+- **Status:** landed (provisional)
 - **Milestone:** M11
 - **Depends on:** 194, 197
-- **Pull request:** —
+- **Pull request:** [#199](https://github.com/zakpruitt/colony/pull/199)
 
 ## Intent
 
