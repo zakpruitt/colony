@@ -1,9 +1,9 @@
 # 201 — Loose ends of the room round
 
-- **Status:** provisional
+- **Status:** landed (provisional)
 - **Milestone:** M11
 - **Depends on:** 190, 199
-- **Pull request:** —
+- **Pull request:** [#200](https://github.com/zakpruitt/colony/pull/200)
 
 ## Intent
 
