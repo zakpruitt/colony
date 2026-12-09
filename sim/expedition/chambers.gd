@@ -5,7 +5,8 @@ extends RefCounted
 ##
 ## It keeps a record ([ChamberState]) of each chamber the party has fought in or met a quest in,
 ## and the monsters rolled ahead for a visit nobody has fought yet. Only stepping changes them,
-## through [method record] and [method fill]: reading a chamber never makes or touches a record.
+## through [method record] and [method fill]: reading a chamber ([method kept] too) never makes or
+## touches a record.
 ## It is handed what its answers depend on: the area and its labyrinth ([method enter]), the
 ## expedition's stream, and, as the expedition steps, [member tick] and [member fought].
 
@@ -113,8 +114,7 @@ func record(level_depth: int, chamber_index: int) -> ChamberState:
 	var key := Vector2i(level_depth, chamber_index)
 	var held: ChamberState = _records.get(key, null)
 	if held == null:
-		held = ChamberState.new(level_depth)  # refills by the stage number
-		held.guardian = ChamberRules.is_guardians(_labyrinth, _area, level_depth, chamber_index)
+		held = _new_record(level_depth, chamber_index)
 		_records[key] = held
 	if held.cleared_tick >= 0 and tick >= held.refill_tick():
 		held.visit += 1
@@ -122,6 +122,13 @@ func record(level_depth: int, chamber_index: int) -> ChamberState:
 		held.monsters = []
 		held.missed = false
 	return held
+
+
+## The chamber's record as it is kept, not moved on even if its time to refill has come; for a
+## chamber not remembered, a new record that nothing keeps. Asking makes and moves nothing.
+func kept(level_depth: int, chamber_index: int) -> ChamberState:
+	var held: ChamberState = _records.get(Vector2i(level_depth, chamber_index), null)
+	return held if held != null else _new_record(level_depth, chamber_index)
 
 
 ## The records as plain values, in the order of their keys, for the simulation's state hash.
@@ -135,6 +142,13 @@ func hash_parts() -> Array:
 		var monsters: Array = EncounterRoll.hash_parts(held.monsters)
 		parts.append([key, held.visit, held.cleared_tick, held.missed, monsters])
 	return parts
+
+
+## A record of that chamber holding its first monsters, kept nowhere.
+func _new_record(level_depth: int, chamber_index: int) -> ChamberState:
+	var made := ChamberState.new(level_depth)  # refills by the stage number
+	made.guardian = ChamberRules.is_guardians(_labyrinth, _area, level_depth, chamber_index)
+	return made
 
 
 ## True if that chamber is on the map of the area the party is in.

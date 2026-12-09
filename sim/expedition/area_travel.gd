@@ -31,9 +31,10 @@ var _labyrinths: Dictionary[StringName, Labyrinth] = {}
 var _run: WeakRef
 
 
-## The areas of a new game: those opened by no other are open, and [param first] is the first
-## area's labyrinth.
-func _init(first: Labyrinth) -> void:
+## The areas of a new game for [param run], the expedition that holds them: those opened by no
+## other are open, and [param first] is the first area's labyrinth.
+func _init(first: Labyrinth, run: Expedition) -> void:
+	_run = weakref(run)
 	for id: StringName in Content.area_ids():
 		if Content.area(id).opened_by == &"":
 			open[id] = true
@@ -94,11 +95,6 @@ func open_ids() -> Array[StringName]:
 	return ids
 
 
-## Has [method progress_of] answer for [param run], the expedition that holds these areas.
-func follow(run: Expedition) -> void:
-	_run = weakref(run)
-
-
 ## True if the party may be sent to area [param area_id]: it is open from the start, or its
 ## opener's guardian has been beaten.
 func is_open(area_id: StringName) -> bool:
@@ -106,10 +102,9 @@ func is_open(area_id: StringName) -> bool:
 
 
 ## The safe stage (x) and furthest stage (y) of area [param area_id]; Vector2i(1, 0) for an area
-## the party has never been in. [Simulation] has these areas [method follow] its expedition; for
-## one that does not, the area the party is in reads as never entered.
+## the party has never been in.
 func progress_of(area_id: StringName) -> Vector2i:
-	var run: Expedition = _run.get_ref() if _run != null else null
+	var run: Expedition = _run.get_ref()
 	if run == null:
 		return stages.get(area_id, Vector2i(1, 0))
 	return progress(run, area_id)

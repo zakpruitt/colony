@@ -49,7 +49,7 @@ func test_refill_tick_of_a_chamber_holding_monsters() -> void:
 	var e: Expedition = sim.expedition
 	for room: LabyrinthChamber in sim.labyrinth.level(1).chambers:
 		if e.chambers.is_populated(1, room.index):
-			var fill: ChamberState = e.chambers.record(1, room.index)
+			var fill: ChamberState = e.chambers.kept(1, room.index)
 			assert_eq(fill.cleared_tick, -1, "a record of monsters not yet beaten")
 			assert_eq(ChamberRules.refill_tick(e, 1, room.index), -1, "holding monsters: -1")
 			return

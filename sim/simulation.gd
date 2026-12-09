@@ -53,7 +53,6 @@ func _init(seed_value: int, shape: Labyrinth.Shape = Labyrinth.Shape.FLAT) -> vo
 	roster = Roster.new(party, expedition)
 	camp = Camp.new(party, expedition)
 	training = Training.new(party, expedition)
-	expedition.travel.follow(expedition)
 
 
 ## Advances the simulation by exactly one tick.
