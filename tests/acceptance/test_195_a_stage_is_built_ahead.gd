@@ -45,7 +45,7 @@ func test_r2_a_stage_is_built_over_several_frames() -> void:
 	var maze: Labyrinth = winding_labyrinth(2)
 	var view: LabyrinthView = zoned_view(maze, 1, AREAS[0])
 	var ambience: Ambience = _ambience(view)
-	_listen(view)
+	_note_signals(view)
 	view.ahead = 2
 	var here := Vector2(0.0, maze.level(1).floor_y)
 	calls = 0
@@ -130,7 +130,7 @@ func test_r2a_the_stage_ahead_is_hidden() -> void:
 	var maze: Labyrinth = winding_labyrinth(5)
 	var view: LabyrinthView = zoned_view(maze, 1, AREAS[0])
 	var ambience: Ambience = _ambience(view)
-	_listen(view)
+	_note_signals(view)
 	var here := Vector2(0.0, maze.level(1).floor_y)
 	var alone: Array = _answers(view, ambience)
 	var children: int = ambience.get_child_count()
@@ -252,7 +252,7 @@ func test_r3_a_question_finishes_the_stage() -> void:
 	_heard.clear()
 	var maze: Labyrinth = winding_labyrinth(7)
 	var zoned: LabyrinthView = zoned_view(maze, 1, AREAS[1])
-	_listen(zoned)
+	_note_signals(zoned)
 	zoned.ahead = 2
 	for i: int in 5:
 		zoned.set_focus(Vector2(0.0, maze.level(1).floor_y))
@@ -351,7 +351,7 @@ func test_r5_a_stage_left_is_not_kept_half_made() -> void:
 	var maze: Labyrinth = winding_labyrinth(9)
 	var zoned: LabyrinthView = zoned_view(maze, 1, AREAS[0])
 	var ambience: Ambience = _ambience(zoned)
-	_listen(zoned)
+	_note_signals(zoned)
 	var here := Vector2(0.0, maze.level(1).floor_y)
 	zoned.ahead = 2
 	for i: int in 8:
@@ -377,7 +377,7 @@ func test_r5_a_stage_left_is_not_kept_half_made() -> void:
 # --- Helpers ---------------------------------------------------------------------
 
 
-func _listen(view: LabyrinthView) -> void:
+func _note_signals(view: LabyrinthView) -> void:
 	view.level_built.connect(func(depth: int) -> void: _heard.append("built %d" % depth))
 	view.level_freed.connect(func(depth: int) -> void: _heard.append("freed %d" % depth))
 
@@ -388,7 +388,7 @@ func _plain_view(labyrinth: Labyrinth, heard: bool = true) -> LabyrinthView:
 	view.labyrinth = labyrinth
 	add_child_autofree(view)
 	if heard:
-		_listen(view)
+		_note_signals(view)
 	return view
 
 

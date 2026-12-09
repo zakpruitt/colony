@@ -119,7 +119,7 @@ const GLINT_LIFE: float = 0.45
 ## Rows of the open map's lamplight worked out in one part of a level being placed.
 const MAP_ROWS: int = 8
 ## Tries at standing a decoration made in one part of a level being placed.
-const DRESS_TRIES: int = 6
+const DRESS_TRIES: int = 3
 
 ## Parts placed by every level through [method work], for tests.
 static var worked: int = 0

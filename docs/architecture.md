@@ -1007,7 +1007,7 @@ hidden until the swap:
   `visuals_at`, `open_rects_near`, `built_depths`) finishes it first.
 - **The decoration.** `Ambience` keeps one `AmbienceLevel` out of the tree for the stage the view
   has made ahead and places a part of it each `advance` (`AmbienceLevel.begin`, `work`, `finish`:
-  eight rows of the lamplight map, the plan, a room's lamps and props, six tries of a room's
+  eight rows of the lamplight map, the plan, a room's lamps and props, three tries of a room's
   dressing through `AmbienceDresser.begin` and `carry_on`, a cache, the lists, the motion). Out of
   the tree it is not drawn, lit or heard. On `level_built` for that stage the ambience finishes
   and adopts it; for any other stage it builds one at once, as before. The same seed places the
