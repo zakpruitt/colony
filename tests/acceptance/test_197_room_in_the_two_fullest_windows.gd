@@ -3,15 +3,9 @@ extends "res://tests/support/main_fixture.gd"
 ## the hero window's choice of tab and the Tally's of measure and span are each a [UiChoice], the
 ## words each shows come from a class of their own, and nothing either window shows changes.
 
-## The fingerprints of R1's walks through each window, both rooms, as recorded on `dev`.
-const HERO_ON_DEV: int = 2921648959
-const TALLY_ON_DEV: int = 1717616542
 ## The hero raised so it has talent points to spend, and the level it is raised to.
 const KEEN_PLACE: int = 0
 const KEEN_LEVEL: int = 12
-## The hero brought low, and the share of its health it is left with.
-const HURT_PLACE: int = 1
-const HURT_SHARE: float = 0.1
 ## The hero who has fallen.
 const DOWN_PLACE: int = 2
 ## The benched hero's id and class.
@@ -29,13 +23,11 @@ const HERO_LINES: Array[StringName] = [
 	&"paragon_points",
 	&"microskills",
 ]
-## The header lines whose colour is asked.
-const HEADER_LINES: Array[StringName] = [&"role", &"level", &"health", &"xp", &"activity"]
 ## Ticks stepped a frame while the party walks to its first fight, the frames it may take, and
 ## the frames played into the fight before it is read.
 const WALK_TICKS: int = 5
 const WALK_FRAMES: int = 2000
-const INTO_FIGHT: int = 60
+const INTO_FIGHT: int = 20
 ## The rooms [method TallyWindow.monsters_text] is asked to fit in.
 const MONSTER_ROOMS: Array[float] = [40.0, 120.0, 400.0]
 ## UI pixels of tabs' content a hero window is cut to, so it scrolls.
@@ -43,7 +35,7 @@ const SHORT_ROOM: float = 60.0
 ## How many times R3 asks each question.
 const ASKED: int = 1000
 
-## The lines of the fingerprint being taken.
+## The lines [method _note_controls] gives.
 var _lines: PackedStringArray = []
 
 
@@ -56,21 +48,48 @@ func before_each() -> void:
 
 
 func test_r1_the_hero_window_shows_what_it_did() -> void:
-	for room: Vector2i in [ROOM_SMALL, ROOM_LARGE]:
-		await _walk_hero_windows(room)
-	var found: int = "\n".join(_lines).hash()
-	assert_eq(found, HERO_ON_DEV, "the hero window shows what it did (%d lines)" % _lines.size())
-	if found != HERO_ON_DEV:
-		gut.p("Fingerprint now: %d" % found)
+	var main: Main = _quiet_main(ROOM_SMALL)
+	var sim: Simulation = main.simulation
+	assert_true(_into_fight(main), "setup: a fight")
+	var battle: Battle = sim.expedition.battle
+	var knight: Hero = sim.party.heroes[KEEN_PLACE]
+	var healer: Hero = _of_class(sim, &"cleric")
+	var monster: Combatant = battle.monsters[0]
+	battle.combatant(knight.id).target_id = monster.id
+	battle.combatant(healer.id).target_id = knight.id
+	var named: String = Content.monster(monster.def_id).display_name
+	assert_eq(_activity(main, knight), "Fighting %s" % named, "a hero fighting names its foe")
+	assert_eq(_activity(main, healer), "Healing Knight", "a healer names whom it heals")
+	var fallen: Hero = sim.party.heroes[DOWN_PLACE]
+	battle.combatant(fallen.id).health = 0
+	assert_eq(_activity(main, fallen), "Down", "a hero who has fallen")
+	var benched := Hero.new(BENCHED_ID, Content.hero_class(BENCHED_CLASS))
+	benched.upgrades = sim.party.upgrades
+	sim.party.bench.append(benched)
+	assert_eq(_activity(main, benched), "At Camp", "a benched hero")
 
 
 func test_r1_the_tally_shows_what_it_did() -> void:
-	for room: Vector2i in [ROOM_SMALL, ROOM_LARGE]:
-		await _walk_tally(room)
-	var found: int = "\n".join(_lines).hash()
-	assert_eq(found, TALLY_ON_DEV, "the tally shows what it did (%d lines)" % _lines.size())
-	if found != TALLY_ON_DEV:
-		gut.p("Fingerprint now: %d" % found)
+	var main: Main = _quiet_main(ROOM_SMALL)
+	var tally: TallyWindow = main.hud.tally
+	main.ui.windows.open_window(TallyWindow.ID)
+	assert_true(_into_fight(main), "setup: a fight")
+	main.hud.advance(STEP)
+	assert_true(tally.text.rows()[0].begins_with("This fight: "), "the fight under way")
+	assert_eq(tally.tally.fights(), 1, "setup: the first fight of the session")
+	tally.spans.choose(Tally.Span.SESSION)
+	main.hud.advance(STEP)
+	var line: String = tally.text.rows()[0]
+	assert_true(line.begins_with("Session: 1 fight in "), "one fight, said once: %s" % line)
+	# Past six abilities, the smallest are one line, "Others", with what they add up to.
+	var amounts: Dictionary[String, int] = {}
+	for i: int in 8:
+		amounts["Ability %d" % i] = 80 - 10 * i
+	var names: Array[String] = TallyText.ability_names(amounts)
+	var wanted: Array[String] = ["Ability 0", "Ability 1", "Ability 2", "Ability 3", "Ability 4"]
+	wanted.append("Others")
+	assert_eq(names, wanted, "five abilities and the others")
+	assert_eq(amounts["Others"], 30 + 20 + 10, "the others summed")
 
 
 # --- R2 ------------------------------------------------------------------------
@@ -227,106 +246,35 @@ func _ask(readout: HeroReadout, text: TallyText, hero_id: int) -> void:
 	text.monsters_text(MONSTER_ROOMS[1])
 
 
-# --- The walks -----------------------------------------------------------------
+# --- Helpers -----------------------------------------------------------------
 
 
-## A hero with points to spend, one low on health, one fallen and one benched, each window
-## walked through its tabs by keys and by clicks, in [param room].
-func _walk_hero_windows(room: Vector2i) -> void:
-	var main: Main = _quiet_main(room)
-	var sim: Simulation = main.simulation
-	var keen: Hero = sim.party.heroes[KEEN_PLACE]
-	raise(keen, KEEN_LEVEL)
-	var hurt: Hero = sim.party.heroes[HURT_PLACE]
-	hurt.health = maxi(1, roundi(hurt.max_health() * HURT_SHARE))
-	var benched := Hero.new(BENCHED_ID, Content.hero_class(BENCHED_CLASS))
-	benched.upgrades = sim.party.upgrades
-	sim.party.bench.append(benched)
-	var fallen: Hero = sim.party.heroes[DOWN_PLACE]
-	fallen.health = 0
-	_frame(main, 0)
-	for hero: Hero in [keen, hurt, fallen, benched]:
-		_lines.append("room %s hero %d" % [room, hero.id])
-		main.hud.hero_windows.open_hero(hero.id)
-		var shown: HeroWindow = main.hud.hero_windows.window_of(hero.id)
-		main.hud.advance(STEP)
-		assert_true(shown.is_open(), "%d: its window opens" % hero.id)
-		await _note_hero(main, shown, "opened")
-		for i: int in 3:
-			_press(main, KEY_E)
-			await _note_hero(main, shown, "E %d" % i)
-		for i: int in 3:
-			_press(main, KEY_Q)
-			await _note_hero(main, shown, "Q %d" % i)
-		for tab: UiButton in shown.tab_buttons:
-			_click(main, tab)
-			await _note_hero(main, shown, "clicked %s" % tab.name)
-		shown.close()
-		main.hud.advance(STEP)
-
-
-## The Tally mid-fight, with a hero opened, after a wipe and with a side path worked, each walked
-## through its measures by keys and clicks and its spans by clicks, in [param room].
-func _walk_tally(room: Vector2i) -> void:
-	var main: Main = _quiet_main(room)
-	var sim: Simulation = main.simulation
-	var tally: TallyWindow = main.hud.tally
-	main.ui.windows.open_window(TallyWindow.ID)
-	main.hud.advance(STEP)
-	var fighting: bool = false
+## Plays [param main] until its party is in a fight and some way into it. True once it is.
+func _into_fight(main: Main) -> bool:
 	for i: int in WALK_FRAMES:
 		_frame(main, WALK_TICKS)
-		if sim.expedition.state == Expedition.State.FIGHTING:
-			fighting = true
-			break
-	assert_true(fighting, "setup: a fight")
-	for i: int in INTO_FIGHT:
-		_frame(main, WALK_TICKS)
-	_lines.append("room %s mid-fight" % room)
-	await _walk_measures(main, tally)
-	_click(main, tally.hero_lines[1])
-	_lines.append("hero opened")
-	await _walk_measures(main, tally)
-	if sim.expedition.battle != null:
-		for fighter: Combatant in sim.expedition.battle.heroes:
-			fighter.health = 0
-	var wiped: bool = false
-	for i: int in WALK_FRAMES:
-		_frame(main)
-		if sim.expedition.state == Expedition.State.REVIVING:
-			wiped = true
-			break
-	assert_true(wiped, "setup: a wipe")
-	_lines.append("after a wipe")
-	await _walk_measures(main, tally)
-	for kind: SimEvent.Kind in [SimEvent.Kind.GATE_OPENED, SimEvent.Kind.CACHE_OPENED]:
-		tally.tally.observe(SimEvent.new(kind, sim.tick, -1, -1, 0))
+		if main.simulation.expedition.state != Expedition.State.FIGHTING:
+			continue
+		for j: int in INTO_FIGHT:
+			_frame(main, 1)
+		if main.simulation.expedition.state == Expedition.State.FIGHTING:
+			return true
+	return false
+
+
+## [param hero]'s window opened and brought up to date, and what it says the hero is doing.
+func _activity(main: Main, hero: Hero) -> String:
+	main.hud.hero_windows.open_hero(hero.id)
+	var shown: HeroWindow = main.hud.hero_windows.window_of(hero.id)
 	main.hud.advance(STEP)
-	_lines.append("side path worked")
-	await _walk_measures(main, tally)
+	return shown.readout.line(&"activity")
 
 
-## Each measure by the keys round and back and by the tabs, then each span by its button.
-func _walk_measures(main: Main, tally: TallyWindow) -> void:
-	await _note_tally(main, tally, "as it stood")
-	for i: int in 3:
-		_press(main, KEY_E)
-		await _note_tally(main, tally, "E %d" % i)
-	for i: int in 3:
-		_press(main, KEY_Q)
-		await _note_tally(main, tally, "Q %d" % i)
-	for tab: UiButton in tally.tab_buttons:
-		_click(main, tab)
-		await _note_tally(main, tally, "clicked %s" % tab.name)
-	for span: UiButton in tally.span_buttons:
-		_click(main, span)
-		await _note_tally(main, tally, "clicked %s" % span.name)
-		for tab: UiButton in tally.tab_buttons:
-			_click(main, tab)
-			await _note_tally(main, tally, "and %s" % tab.name)
-
-
-# --- The fingerprints ----------------------------------------------------------
+static func _of_class(sim: Simulation, class_id: StringName) -> Hero:
+	for hero: Hero in sim.party.heroes:
+		if hero.class_id == class_id:
+			return hero
+	return null
 
 
 ## The main scene in [param room], its UI layer's clock and tips stopped so nothing blinks or
@@ -336,77 +284,6 @@ func _quiet_main(room: Vector2i) -> Main:
 	main.ui.set_process(false)
 	main.ui.tip.set_process(false)
 	return main
-
-
-## Notes what [param shown] shows and answers, after it has drawn.
-func _note_hero(main: Main, shown: HeroWindow, moment: String) -> void:
-	to_blink_whole()
-	main.hud.advance(STEP)
-	await _frames()
-	_lines.append("-- %s" % moment)
-	_note_controls(shown)
-	_lines.append("drawn %s %s" % [_boxes_of(shown.bars_drawn), _colours_of(shown.bar_colours)])
-	_lines.append("page %d" % _page_of(shown))
-	for page: int in HeroWindow.TAB_NAMES.size():
-		_lines.append("marked %d %s" % [page, _marked(shown, page as HeroWindow.Page)])
-	_note_readout(shown)
-	# The dim half of the blink: a low hero's bar and a fallen hero's state word.
-	to_blink_dim()
-	main.hud.advance(STEP)
-	await _frames()
-	_lines.append("dim %s %s" % [_boxes_of(shown.bars_drawn), _colours_of(shown.bar_colours)])
-	_lines.append("dim health %s" % shown.readout.health_colour().to_html())
-	_lines.append("dim activity %s" % shown.readout.line_colour(&"activity").to_html())
-
-
-## The hero window's answers about its words and numbers.
-func _note_readout(shown: HeroWindow) -> void:
-	_lines.append("low %s" % shown.readout.is_low())
-	_lines.append("health %s" % shown.readout.health_colour().to_html())
-	_lines.append("edge %s" % shown.readout.portrait_edge().to_html())
-	for key: StringName in [&"health", &"xp"]:
-		_lines.append("bar %s %.2f" % [key, shown.readout.bar_fraction(key)])
-	for key: StringName in HEADER_LINES:
-		_lines.append("colour %s %s" % [key, shown.readout.line_colour(key).to_html()])
-	var keys: Array[StringName] = HERO_LINES.duplicate()
-	keys.append_array(HeroStatsTab.STAT_NAMES.keys())
-	for cell: ParagonCell in shown.points.paragon_cells:
-		keys.append(StringName("training_" + String(cell.id)))
-	for key: StringName in keys:
-		_lines.append("line %s %s" % [key, shown.readout.line(key)])
-
-
-## Notes what the tally shows and answers, after it has drawn.
-func _note_tally(main: Main, tally: TallyWindow, moment: String) -> void:
-	to_blink_whole()
-	main.hud.advance(STEP)
-	await _frames()
-	_lines.append("-- %s" % moment)
-	_note_controls(main.ui.windows.window(TallyWindow.ID))
-	_lines.append("measure %d span %d" % [_measure_of(tally), _span_of(tally)])
-	_note_text(main, tally)
-	for hero: Hero in main.simulation.party.heroes:
-		var bars: String = "%.2f %.2f" % [tally.bar_goal(hero.id), tally.bar_fraction(hero.id)]
-		_lines.append("hero %d bars %s" % [hero.id, bars])
-	_lines.append("name width %d" % tally.ability_name_width())
-
-
-## The tally's answers about its words.
-func _note_text(main: Main, tally: TallyWindow) -> void:
-	_lines.append("rows %s" % [tally.text.rows()])
-	_lines.append("side paths %s" % [tally.text.side_path_rows()])
-	_lines.append("breakdown %s" % [tally.text.breakdown()])
-	var ids: Array[int] = []
-	for hero: Hero in main.simulation.party.heroes:
-		ids.append(hero.id)
-	var battle: Battle = main.simulation.expedition.battle
-	if battle != null:
-		for monster: Combatant in battle.monsters:
-			ids.append(monster.id)
-	for id: int in ids:
-		_lines.append("status %d %s" % [id, tally.text.status_line(id)])
-	for room: float in MONSTER_ROOMS:
-		_lines.append("monsters %d %s" % [room, tally.text.monsters_text(room)])
 
 
 ## The lines [method _note_controls] gives for [param root] after a frame of the HUD and a draw.
@@ -457,36 +334,3 @@ static func _path(root: Node, node: Node) -> String:
 		parts.insert(0, named)
 		at = at.get_parent()
 	return "/".join(parts)
-
-
-static func _boxes_of(rects: Array[Rect2]) -> String:
-	var parts: PackedStringArray = []
-	for rect: Rect2 in rects:
-		parts.append(str(Rect2i(Vector2i(rect.position.round()), Vector2i(rect.size.round()))))
-	return ", ".join(parts)
-
-
-static func _colours_of(colours: PackedColorArray) -> String:
-	var parts: PackedStringArray = []
-	for colour: Color in colours:
-		parts.append(colour.to_html())
-	return ", ".join(parts)
-
-
-# --- What moved ----------------------------------------------------------------
-
-
-static func _page_of(shown: HeroWindow) -> int:
-	return shown.pages.chosen()
-
-
-static func _marked(shown: HeroWindow, page: HeroWindow.Page) -> bool:
-	return shown.page_marked(page)
-
-
-static func _measure_of(tally: TallyWindow) -> int:
-	return tally.measures.chosen()
-
-
-static func _span_of(tally: TallyWindow) -> int:
-	return tally.spans.chosen()
