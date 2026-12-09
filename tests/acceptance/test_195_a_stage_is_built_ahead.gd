@@ -101,7 +101,7 @@ func test_r2_the_stage_ahead_is_where_the_party_is_going() -> void:
 	var sim: Simulation = winding_simulation(4)
 	raise_party(sim, 40)
 	var run: Expedition = sim.expedition
-	assert_eq(ClimbProgress.stage_ahead(run), 1, "at its target, nowhere but where a wipe sends it")
+	assert_eq(ClimbProgress.stage_ahead(run), 1, "at its target, nowhere else")
 	sim.set_target_depth(3)
 	sim.step()
 	assert_eq(ClimbProgress.stage_ahead(run), 2, "sent deeper, the next stage down")

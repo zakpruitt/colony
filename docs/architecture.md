@@ -993,7 +993,7 @@ hidden until the swap:
   ladders); `work(budget)` does up to a budget of them (`LabyrinthView.BUILD_STEPS` a `set_focus`),
   `finish()` the rest at once, to the same node, tile for tile. `World` tells the zoned view which
   stage to make (`LabyrinthView.ahead`, from `ClimbProgress.stage_ahead`: where the party climbs to,
-  where it would revive, the next toward its target, else where a wipe would send it). The node is
+  where it is being revived, or the next toward its target; none where it means to stay). The node is
   in the tree from its first row, named `Ahead<stage>`, with `visibility_layer` 0: no viewport
   draws it, but its tiles are laid out, which a node hidden by `visible` would do again, all at
   once, in the frame it is shown (7 to 10 ms). No answer of the view speaks of it and no signal is
