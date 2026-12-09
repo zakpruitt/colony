@@ -992,11 +992,18 @@ hidden until the swap:
   (the level, its shapes, its open grid, the node, then a row of tiles at a time, the doorways, the
   ladders); `work(budget)` does up to a budget of them (`LabyrinthView.BUILD_STEPS` a `set_focus`),
   `finish()` the rest at once, to the same node, tile for tile. `World` tells the zoned view which
-  stage to make (`LabyrinthView.ahead`, from `ClimbProgress.stage_ahead`: where the party climbs to,
-  where it is being revived, or the next toward its target; none where it means to stay). The node is
-  in the tree from its first row, named `Ahead<stage>`, with `visibility_layer` 0: no viewport
-  draws it, but its tiles are laid out, which a node hidden by `visible` would do again, all at
-  once, in the frame it is shown (7 to 10 ms). No answer of the view speaks of it and no signal is
+  stage to make (`LabyrinthView.ahead`, from `StageCast.stage_wanted`, asked every 5 ticks: the stage of
+  `ClimbProgress.stage_ahead`, which is where the party climbs to, where it is being revived, or the
+  next toward its target, and none where it means to stay), and only once the party is within
+  `StageCast.AHEAD_SECONDS` (12 s of game time, by `ClimbProgress.seconds_to_leave`) of leaving for
+  it: the whole takes about 95 frames, 6.3 s of game time at speed 4, and a stage begun on arrival
+  was often made for a party that then fell, was sent elsewhere or was held. The node is
+  in the tree from the part that makes it, named `Ahead<stage>`, with `visibility_layer` 0: no
+  viewport draws it, but its tiles are laid out, which a node hidden by `visible` would do again,
+  all at once, in the frame it is shown (7 to 10 ms). A tile layer lays a whole block of 16 rows
+  out again in each frame one of its tiles is set, so the rows worked out are kept and set a block
+  at a time (`StageBuild.BLOCK`). A call of `set_focus` with nothing to build or free makes no
+  list. No answer of the view speaks of the stage ahead and no signal is
   sent; `made_ahead()` says when it is whole. At the swap `set_focus` frees the stage left
   (`level_freed`), shows the one made (`level_built`) and builds nothing; a stage asked for that
   is not whole is finished at once, so nothing is ever seen half-built. One made and not gone to
@@ -1017,13 +1024,15 @@ hidden until the swap:
 - **The monsters.** `StageCast` (`game/world/stage_cast.gd`, held by `World`) makes one sprite a
   `sync` for the monsters waiting on the stage ahead, kept in no tree, and `World` takes each by
   its monster's id as it adds the monster; the sprites of the stage left come out of the tree at
-  the swap and are freed two a `sync`.
+  the swap and are freed two a `sync`. A sprite's phase is its place in the count of sprites made,
+  so one made ahead is not counted (`CharacterSprite.for_monster_ahead`) until it is taken
+  (`count_in`, which gives it and its `MonsterLife` the phase of that moment): every monster sways
+  as one built at once does, and a sprite made and never taken moves no other's phase.
 
 The parts are counted, not timed (`StageBuild.worked`, `AmbienceLevel.worked`), so a test can say
-how much a frame did. A climb at speed 4 lasts 60 frames and the swap comes at 30; the stage ahead
-is known long before (it is the next toward the target while the party fights), so it is whole
-before the party reaches the way on, except straight after a new target or a wipe, when what is
-left is finished in the swap frame.
+how much a frame did. A climb at speed 4 lasts 60 frames and the swap comes at 30. A stage first
+wanted less than about 5 s of game time from the way on at speed 4 (a target pushed on while the
+party stands near it, a wipe) is not whole at the swap, and what is left is finished in that frame.
 
 ## A winding stage on screen
 

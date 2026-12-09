@@ -10,10 +10,12 @@ extends RefCounted
 
 ## Sprites freed in one sync.
 const FREE_STEPS: int = 2
-## How long before the party leaves for a stage, in seconds of game time, that stage is begun:
-## the frames it takes to make (its picture about 40, its decoration about 60, the dark's places
-## about 10; the sprites are made beside them) at four times speed, and half as much again.
+## How long before the party leaves for a stage, in seconds of game time, that stage is begun.
+## Its picture, decoration and dark's places take about 95 frames at level 60 (the sprites are
+## made beside them), which is 6.3 seconds of game time at four times speed: about twice that.
 const AHEAD_SECONDS: float = 12.0
+## Ticks between two askings of which stage to make: the answer moves in seconds.
+const ASK_TICKS: int = 5
 
 ## How many sprites were made ahead and taken, for tests.
 static var taken: int = 0
@@ -28,6 +30,10 @@ var _made: Dictionary[int, CharacterSprite] = {}
 var _made_of: Dictionary[int, StringName] = {}
 ## Sprites of a stage the world has left, out of the tree and not yet freed.
 var _leaving: Array[CharacterSprite] = []
+## The stage last answered by [method stage_wanted], and the tick and the party's state then.
+var _wanted: int = 0
+var _asked_tick: int = -1
+var _asked_state: Expedition.State = Expedition.State.TRAVELLING
 
 
 ## The stage to make ready now for [param run], whose stage [param making] is being made (0:
@@ -42,10 +48,26 @@ static func stage_to_make(run: Expedition, making: int) -> int:
 	return 0
 
 
+## [method stage_to_make] for the party of [param simulation], asked again only every
+## [constant ASK_TICKS] ticks or when the party's state changes: it is asked every frame, and
+## working it out walks the party's orders and its course.
+func stage_wanted(simulation: Simulation, making: int) -> int:
+	var run: Expedition = simulation.expedition
+	var tick: int = simulation.tick
+	var due: bool = tick >= _asked_tick + ASK_TICKS or tick < _asked_tick
+	if due or run.state != _asked_state or making != _wanted:
+		_wanted = stage_to_make(run, making)
+		_asked_tick = tick
+		_asked_state = run.state
+	return _wanted
+
+
 ## Does one sync's share: frees some sprites that have left, or else lists the monsters waiting
 ## on [param stage] (the stage ahead, or 0 for none) or makes one's sprite, which it returns
 ## (null when it made none).
 func prepare(simulation: Simulation, stage: int, area: StringName) -> CharacterSprite:
+	if stage == 0 and _stage == 0 and _leaving.is_empty():
+		return null
 	var listed: bool = false
 	if stage != _stage or simulation.labyrinth != _maze or area != _area:
 		_forget()

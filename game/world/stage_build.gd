@@ -2,31 +2,36 @@ class_name StageBuild
 extends RefCounted
 ## One stage's picture for a [LabyrinthView], made a part at a time: the simulation's level, the
 ## shapes its rooms are cut to, the map of its open tiles, the node and its four layers, a row of
-## tiles at a time, the ladders, each layer put under the node, and the doorways. [method work]
-## does a budget of it and [method finish] the rest; made either way, or in any mix of the two,
-## the node is the same, cell for cell.
+## tiles at a time, the doorways and the ladders. [method work] does a budget of it and
+## [method finish] the rest; made either way, or in any mix of the two, the node is the same,
+## cell for cell.
 ##
 ## The node is in the tree from the part that makes it, but on no visibility layer
-## ([constant HIDDEN]): no viewport draws it. A layer's tiles are set while it is in no tree,
-## where setting one is only a note of it: in the tree the engine lays a whole block of rows out
-## again in each frame one of them changes. Each layer then goes under the node in a part of its
-## own, and is laid out once, in that frame, unseen. A layer hidden by [code]visible[/code] would
-## lay nothing out until the frame it is shown. [method show] puts the node on the layer the
-## world is drawn on.
+## ([constant HIDDEN]): no viewport draws it, yet its layers lay their tiles out, a block of rows
+## in a frame. A layer hidden by [code]visible[/code] would lay nothing out until the frame it is
+## shown, and then all of it. The engine lays a whole block of [constant BLOCK] rows out again
+## in each frame one of its tiles is set, so a row worked out is kept ([member _due]) and set
+## with the rest of its block, in the call that works out the block's last row. [method show]
+## puts the node on the layer the world is drawn on.
 
-enum Part { LEVEL, SHAPES, OPEN, NODE, SURROUND, TILES, LADDERS, ATTACH, DOORWAYS, DONE }
+enum Part { LEVEL, SHAPES, OPEN, NODE, SURROUND, TILES, DOORWAYS, LADDERS, DONE }
 
 ## The visibility layers of a stage not yet shown: none.
 const HIDDEN: int = 0
 const SHOWN: int = 1
-## What one part costs, in the units a budget is counted in: a row of tiles is 1, and the parts
-## that cannot be cut (the level, its shapes, its open tiles, a layer going under the node) are
-## a call's whole budget each ([constant LabyrinthView.BUILD_STEPS]).
+## What one part costs, in the units a budget is counted in: a row of tiles is 1, and the three
+## parts that cannot be cut (the level, its shapes, its open tiles) are a call's whole budget each
+## ([constant LabyrinthView.BUILD_STEPS]).
 const ROW: int = 1
 const WHOLE_CALL: int = 2
+## Rows of tiles a layer lays out as one: a tile layer's rendering quadrant.
+const BLOCK: int = 16
 
 const _W: int = Labyrinth.LEVEL_WIDTH
 const _LAYERS: Array[String] = ["Ground", "Edges", "Corners", "Ladder"]
+const _GROUND: int = 0
+const _EDGES: int = 1
+const _CORNERS: int = 2
 
 ## Units of work done by every build, for tests: a call of [method work] adds no more than its
 ## budget.
@@ -52,8 +57,10 @@ var _rows: int
 var _surround: Array[int] = []
 var _earth_laid: int = 0
 var _row: int
-## Layers under the node so far.
-var _attached: int = 0
+## Tiles worked out and not yet set, three numbers each: the layer's place in
+## [constant _LAYERS], the tile's column and row; and each one's place in the sheet.
+var _due: PackedInt32Array = []
+var _due_parts: Array[Vector2i] = []
 
 
 func _init(view: LabyrinthView, stage: int) -> void:
@@ -73,7 +80,7 @@ func is_whole() -> bool:
 func work(budget: int) -> int:
 	var done: int = 0
 	while _part != Part.DONE:
-		var cost: int = WHOLE_CALL if _part <= Part.OPEN or _part == Part.ATTACH else ROW
+		var cost: int = WHOLE_CALL if _part <= Part.OPEN else ROW
 		if done + cost > budget:
 			break
 		_make_next()
@@ -106,22 +113,7 @@ func drop() -> Node2D:
 	var made: Node2D = node
 	node = null
 	_part = Part.DONE
-	_free_loose(_layers)
 	return made
-
-
-func _notification(what: int) -> void:
-	# No method of its own can be called on an object as it is deleted: a static can.
-	if what == NOTIFICATION_PREDELETE:
-		_free_loose(_layers)
-
-
-## Frees the layers of [param layers] not yet under a node, which nothing else holds.
-static func _free_loose(layers: Dictionary[String, TileMapLayer]) -> void:
-	for layer_name: String in layers:
-		var layer: TileMapLayer = layers[layer_name]
-		if is_instance_valid(layer) and layer.get_parent() == null:
-			layer.free()
 
 
 ## A tile layer as every stage's are.
@@ -153,23 +145,43 @@ func _make_next() -> void:
 			_earth_laid += 1
 			if _earth_laid >= _surround.size():
 				_part = Part.TILES
+			_set_due(_surround[_earth_laid - 1], _part == Part.TILES)
 		Part.TILES:
 			_lay_row(_row)
 			_row += 1
 			if _row >= _top + _rows:
-				_part = Part.LADDERS
-		Part.LADDERS:
-			_place_all_ladders()
-			_part = Part.ATTACH
-		Part.ATTACH:
-			node.add_child(_layers[_LAYERS[_attached]])
-			_attached += 1
-			if _attached >= _LAYERS.size():
 				_part = Part.DOORWAYS
+			_set_due(_row - 1, _part == Part.DOORWAYS)
 		Part.DOORWAYS:
 			if _view.zoned:
 				_place_doorways()
+			_part = Part.LADDERS
+		Part.LADDERS:
+			_place_all_ladders()
 			_part = Part.DONE
+
+
+## Sets the tiles kept, if row [param y] ends a block of rows or is the [param last] of its
+## part.
+func _set_due(y: int, last: bool) -> void:
+	if not last and posmod(y, BLOCK) != BLOCK - 1:
+		return
+	var layers: Array[TileMapLayer] = []
+	for layer_name: String in _LAYERS:
+		layers.append(_layers[layer_name])
+	for at: int in _due_parts.size():
+		var tile := Vector2i(_due[at * 3 + 1], _due[at * 3 + 2])
+		layers[_due[at * 3]].set_cell(tile, _sheet_id, _due_parts[at])
+	_due.clear()
+	_due_parts.clear()
+
+
+## Keeps a tile of layer [param layer] (its place in [constant _LAYERS]) to set with its block.
+func _keep(layer: int, tile: Vector2i, part: Vector2i) -> void:
+	_due.append(layer)
+	_due.append(tile.x)
+	_due.append(tile.y)
+	_due_parts.append(part)
 
 
 func _make_node() -> void:
@@ -178,6 +190,7 @@ func _make_node() -> void:
 	node.visibility_layer = HIDDEN
 	for layer_name: String in _LAYERS:
 		_layers[layer_name] = new_layer(layer_name)
+		node.add_child(_layers[layer_name])
 	# The ladder's sheet is drawn in one area's names; the earth's is in its own.
 	var band: int = _view.band_of(depth)
 	_layers["Ladder"].material = AmbienceSwap.material(AmbienceSwap.area_of(band))
@@ -191,43 +204,30 @@ func _make_node() -> void:
 
 
 func _lay_earth(y: int) -> void:
-	var ground: TileMapLayer = _layers["Ground"]
 	for x: int in _W:
 		var tile := Vector2i(x, y)
-		ground.set_cell(
-			tile, _sheet_id, LabyrinthTiles.coords(_sheet, LabyrinthTiles.buried_part(tile))
-		)
+		_keep(_GROUND, tile, LabyrinthTiles.coords(_sheet, LabyrinthTiles.buried_part(tile)))
 
 
 func _lay_row(y: int) -> void:
-	var ground: TileMapLayer = _layers["Ground"]
-	var edges: TileMapLayer = _layers["Edges"]
 	for x: int in _W:
 		var tile := Vector2i(x, y)
 		var sides: int = _open_sides(x, y)
 		if _is_open(x, y):
-			ground.set_cell(
-				tile, _sheet_id, LabyrinthTiles.coords(_sheet, LabyrinthTiles.back_part(tile))
-			)
+			_keep(_GROUND, tile, LabyrinthTiles.coords(_sheet, LabyrinthTiles.back_part(tile)))
 			# Shade falls from the ceiling and the walls; the floor casts none.
 			var shade: int = (LabyrinthTiles.N | LabyrinthTiles.E | LabyrinthTiles.W) & ~sides
 			if shade != 0:
-				edges.set_cell(tile, _sheet_id, LabyrinthTiles.coords(_sheet, "shade_%d" % shade))
+				_keep(_EDGES, tile, LabyrinthTiles.coords(_sheet, "shade_%d" % shade))
 			continue
-		ground.set_cell(
-			tile, _sheet_id, LabyrinthTiles.coords(_sheet, LabyrinthTiles.buried_part(tile))
-		)
+		_keep(_GROUND, tile, LabyrinthTiles.coords(_sheet, LabyrinthTiles.buried_part(tile)))
 		if sides != 0:
-			edges.set_cell(
-				tile,
-				_sheet_id,
-				LabyrinthTiles.coords(_sheet, LabyrinthTiles.edge_part(tile, sides))
+			_keep(
+				_EDGES, tile, LabyrinthTiles.coords(_sheet, LabyrinthTiles.edge_part(tile, sides))
 			)
 		var corners: int = _open_corners(x, y, sides)
 		if corners != 0:
-			_layers["Corners"].set_cell(
-				tile, _sheet_id, LabyrinthTiles.coords(_sheet, "corner_%d" % corners)
-			)
+			_keep(_CORNERS, tile, LabyrinthTiles.coords(_sheet, "corner_%d" % corners))
 
 
 ## Zoned: a doorway sprite at each of the view's doorways, behind everything on the stage, in the

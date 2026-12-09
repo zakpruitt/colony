@@ -89,6 +89,9 @@ func _ready() -> void:
 ## that frees part of a stage that has left does none of that work.
 func set_focus(world_tiles: Vector2) -> void:
 	var depth: int = maxi(1, floori(world_tiles.y / _rows()) + 1)
+	if zoned and _making.is_empty() and _leaving.is_empty() and (ahead < 1 or ahead == depth):
+		if _levels.size() == 1 and _levels.has(depth):
+			return  # most frames: one stage, shown, and nothing to make or free
 	var budget: int = 0 if _free_some_left() else BUILD_STEPS
 	_leave_far(depth, 0 if zoned else KEEP_RADIUS)
 	if not _levels.has(depth):
