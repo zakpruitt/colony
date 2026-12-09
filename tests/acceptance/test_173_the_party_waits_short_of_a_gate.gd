@@ -38,7 +38,7 @@ func _working_at(kind: StringName, way: int = 1) -> void:
 	set_party_level(_sim, ABLE)
 	_walked = way
 	_path = _stand_before(_sim, found.y, found.z, way)
-	_show(_sim, 1, true)
+	_show(_sim, true)
 	_world.side_props.follows_mouse = false
 	assert_true(_play_until(SimEvent.Kind.GATE_STARTED, 300), "%s: the work starts" % kind)
 	for i: int in SETTLE_FRAMES:
@@ -93,7 +93,7 @@ func _positions() -> Dictionary[int, Vector2]:
 func _frame_without_jumps(what: String, stepping: bool = true) -> Array[SimEvent]:
 	var before: Dictionary[int, Vector2] = _positions()
 	var events: Array[SimEvent] = _play_frame(stepping)
-	var step: float = World.RUN_SPEED * _frame_seconds * maxi(_world.speed, 1) + World.SETTLE
+	var step: float = World.RUN_SPEED * _frame_seconds * GamePace.RATE + World.SETTLE
 	for id: int in before:
 		var moved: float = _world.character(id).position.distance_to(before[id])
 		if moved > step + 0.001:

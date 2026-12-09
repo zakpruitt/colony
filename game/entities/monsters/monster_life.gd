@@ -5,7 +5,7 @@ extends Node2D
 ## its bits and pieces are drawn on, in the picture of what glows, over the figure.
 ##
 ## It keeps the script's clocks: [member MonsterBody.u] on the mock-up's clock of the attack the
-## sprite plays, [member MonsterBody.t] its own seconds at the game's speed. Each frame the sprite
+## sprite plays, [member MonsterBody.t] its own seconds at the game's pace. Each frame the sprite
 ## advances it ([method advance]) and then has it place the rig and the parts ([method place]):
 ## the script's pose under the rig's hit, death and step hop. It shows the drawn frame the script
 ## asks for, each part rimmed in the light of the area it stands in for the figure of that frame,
@@ -44,8 +44,9 @@ static var _homes: Dictionary[StringName, StringName] = {}
 var moves: MonsterMoves
 var body: MonsterBody
 var bits: MonsterBits = MonsterBits.new()
-## The game's speed when it has no [World] to ask.
-var pace: float = 1.0
+## Seconds of its own time in a real second: the game's pace. A test of a script's shape sets
+## it.
+var pace: float = GamePace.RATE
 ## How many times its script was asked for a pose.
 var poses: int = 0
 
@@ -209,8 +210,7 @@ func set_area(area: StringName) -> void:
 ## it has eased there. Called by its sprite before it places the parts.
 func advance(delta: float, still: bool) -> void:
 	_stalled = _world != null and _world.catching_up()
-	var speed: float = float(maxi(_world.speed, 1)) if _world != null else pace
-	var game: float = delta * speed
+	var game: float = delta * pace
 	body.struck += game
 	if _stalled:
 		bits.clear()
@@ -244,7 +244,7 @@ func advance(delta: float, still: bool) -> void:
 		_since += delta
 		if _since >= _windup:
 			_attack = Attack.AFTER
-			_after = (_since - _windup) * speed
+			_after = (_since - _windup) * pace
 			_landing = true
 	elif _attack == Attack.AFTER:
 		_after += game

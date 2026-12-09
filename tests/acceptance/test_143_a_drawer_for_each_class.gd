@@ -375,20 +375,20 @@ func test_r5_nothing_for_stale_events_and_cleared_in_a_stall() -> void:
 # --- R6 ------------------------------------------------------------------------
 
 
-func test_r6_at_the_games_speed() -> void:
+func test_r6_at_the_games_pace() -> void:
 	var drawer: ClassDrawer = _drawer()
-	_world.speed = 3
+	var third: float = GamePace.real(0.3)
 	var act: ClassDrawer.Act = drawer.begin(
 		&"test", _knights(SimEvent.Kind.ABILITY_USED, CLEAVE), 0.9
 	)
 	drawer.spark(Vector2(100, 100), Vector2(10, 0), Color.WHITE, 0.9)
-	_world.sync(0.1)
-	_world.sync(0.1)
-	assert_true(drawer.acts().has(act), "after 0.2 s of real time it shows")
-	assert_almost_eq(act.age, 0.6, 0.001, "aged three times as fast")
+	_world.sync(third)
+	_world.sync(third)
+	assert_true(drawer.acts().has(act), "after 0.6 s of game time it shows")
+	assert_almost_eq(act.age, 0.6, 0.001, "aged in game time")
 	assert_eq(drawer.sparks(), 1, "the spark flies")
-	_world.sync(0.1)
-	assert_false(drawer.acts().has(act), "after 0.3 s of real time it is gone")
+	_world.sync(third + 0.001)
+	assert_false(drawer.acts().has(act), "after 0.9 s of game time it is gone")
 	assert_eq(drawer.sparks(), 0, "so is the spark")
 
 

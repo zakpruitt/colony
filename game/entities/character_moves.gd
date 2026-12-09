@@ -115,7 +115,7 @@ class Slot:
 
 
 ## Starts [param move] with its blow [param lead] seconds from now, going at most [param room]
-## pixels toward its target, its recovery shortened by a game speed of [param pace].
+## pixels toward its target, its recovery shortened by [param pace] game seconds a second.
 func play(move: StringName, lead: float, room: float, pace: float) -> void:
 	if LOOPS.has(move):
 		_main = Slot.new()

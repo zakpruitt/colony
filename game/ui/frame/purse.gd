@@ -1,8 +1,8 @@
 class_name Purse
 extends FramePiece
-## The purse at the top right, on the sharp layer: the game-speed button (lit above 1x), the gold
-## with its coin, then each resource the party holds with its icon and count, in
-## [method Content.resource_ids] order; one it has none of is not shown. Counts are
+## The purse at the top right, on the sharp layer: the gold with its coin, then each resource the
+## party holds with its icon and count, in [method Content.resource_ids] order; one it has none
+## of is not shown. Counts are
 ## in the font's equal-width digits, shortened from 10,000 ([method UiFormat.short_count]).
 ## Gold is gold; a resource's count is bone, its icon carrying the colour, and faint while it
 ## still shows none.
@@ -26,8 +26,6 @@ const ROW_WIDTH: float = 180.0
 ## The purse's own tooltip, under its title.
 const GOLD_TIP: String = "Gold from fights, to spend in the Camp."
 
-## The game's speed: "1x", "2x" or "4x", lit above 1x. [Main] connects its click.
-var speed_button: UiButton
 var coin_icon: TextureRect
 var gold_label: Label
 ## Each resource's icon and count, by id, whether shown or not.
@@ -49,10 +47,6 @@ func _init(coin: Texture2D = null) -> void:
 	name = "Purse"
 	theme_type_variation = UiTheme.FRAME
 	mouse_filter = Control.MOUSE_FILTER_STOP  # a click here goes no further (to the world)
-	speed_button = UiButton.new("1x")  # every speed is as wide: the digits are
-	speed_button.name = "SpeedButton"
-	WindowText.set_colour(speed_button, UiColours.SOFT)
-	add_child(speed_button)
 	coin_icon = _icon_rect("Coin", coin)
 	add_child(coin_icon)
 	gold_label = UiText.label("0", UiColours.GOLD, true)
@@ -121,13 +115,6 @@ func shown_ids() -> Array[StringName]:
 	return ids
 
 
-## Shows the game's speed, [param value], on the speed button: its label, lit above 1x. [Main]
-## calls it as the speed changes.
-func show_speed(value: int) -> void:
-	speed_button.text = "%dx" % value
-	speed_button.lit = value > 1
-
-
 ## Resource [param id]'s tooltip: [code]Clay: 3. Clay comes from the Claypits.[/code]
 func tip_text(id: StringName) -> String:
 	var held: int = _simulation.party.resource(id) if _simulation != null else 0
@@ -141,13 +128,12 @@ func tip_text(id: StringName) -> String:
 	)
 
 
-## Each resource's icon and count say how many and where it comes from, the speed button what it
-## does; the rest of the purse is the gold's.
+## Each resource's icon and count say how many and where it comes from; the rest of the purse is
+## the gold's.
 func add_tips(tips: UiTip) -> void:
 	for id: StringName in Content.resource_ids():
 		tips.attach(icons[id], tip_text.bind(id))
 		tips.attach(labels[id], tip_text.bind(id))
-	tips.attach(speed_button, HudFrame.speed_tip())
 	tips.attach(self, GOLD_TIP, "Gold")
 
 
@@ -159,7 +145,6 @@ func show_gold(text: String, colour: StringName, lift: float, height: float) -> 
 	_laid.see(colour)
 	_laid.see(lift)
 	_laid.see(height)
-	_laid.see(speed_button.text)
 	if _simulation != null:
 		for id: StringName in icons:
 			_laid.see(_simulation.party.resource(id))
@@ -176,13 +161,10 @@ func show_gold(text: String, colour: StringName, lift: float, height: float) -> 
 
 
 ## Lays the purse out from left to right at [param height] UI pixels tall, and returns its width:
-## the speed button, then the gold and each resource held, running onto a second row past
+## the gold and each resource held, running onto a second row past
 ## [constant ROW_WIDTH] so that a rich party's purse leaves room for the boss bar.
 func lay_out(height: float) -> float:
-	speed_button.reset_size()
-	speed_button.size = speed_button.get_combined_minimum_size()
-	speed_button.position = Vector2(PAD - 2.0, floorf((height - speed_button.size.y) / 2.0))
-	var start: float = speed_button.position.x + speed_button.size.x + ENTRY_GAP
+	var start: float = PAD
 	var entries: Array[Array] = [[coin_icon, gold_label]]
 	if _simulation != null:
 		for id: StringName in Content.resource_ids():

@@ -96,9 +96,7 @@ func world_sync(world: World, delta: float) -> void:
 		return
 	var simulation: Simulation = world.simulation
 	var now: int = simulation.tick
-	world._catching_up = (
-		world._last_tick >= 0 and now - world._last_tick > World.STALL_TICKS * maxi(world.speed, 1)
-	)
+	world._catching_up = (world._last_tick >= 0 and now - world._last_tick > World.STALL_TICKS)
 	world._snap_all = world._last_tick < 0 or world._catching_up
 	world._snap_heroes = false
 	world._snap_camera = false
@@ -147,7 +145,7 @@ func world_sync(world: World, delta: float) -> void:
 	world.quest_stage.update()
 	world.arrivals.advance(delta)
 	_lap(world_steps, "camp and quests")
-	var game_delta: float = delta * maxi(world.speed, 1)
+	var game_delta: float = delta * GamePace.RATE
 	world._follow(game_delta)
 	_lap(world_steps, "follow")
 	world._act()
@@ -206,9 +204,7 @@ func hud_advance(hud: Hud, delta: float) -> void:
 	var simulation: Simulation = hud._simulation
 	if simulation == null:
 		return
-	var stalled: bool = (
-		hud._seen_tick >= 0 and simulation.tick - hud._seen_tick > hud._stall_ticks()
-	)
+	var stalled: bool = hud._seen_tick >= 0 and simulation.tick - hud._seen_tick > World.STALL_TICKS
 	hud._seen_tick = simulation.tick
 	var reviving: bool = simulation.expedition.state == Expedition.State.REVIVING
 	var recovery: float = 0.0

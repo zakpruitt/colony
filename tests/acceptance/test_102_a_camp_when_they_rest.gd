@@ -443,7 +443,7 @@ func test_r6_seen_late_it_sits() -> void:
 
 
 func test_r7_one_revival_effect() -> void:
-	_show(ColonyTest.winding_simulation(), 1, true)
+	_show(ColonyTest.winding_simulation(), true)
 	assert_true(_win_with_one_fallen(), "a fight with a fallen hero")
 	var at_camp: Vector2i = Vector2i(-1, -1)
 	for i: int in roundi(8.0 / FRAME):

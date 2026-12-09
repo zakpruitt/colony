@@ -21,9 +21,10 @@ func _arrived(seed_value: int, stage: int, target: int) -> Simulation:
 	return sim
 
 
-## The world over [param sim] at [param speed], its ambience moved on with each frame played.
-func _watch_rooms(sim: Simulation, speed: int = 1) -> void:
-	_show(sim, speed)
+## The world over [param sim], its ambience moved on with each frame played; [param hurried],
+## in frames as long as a tick.
+func _watch_rooms(sim: Simulation, hurried: bool = false) -> void:
+	_show(sim, false, hurried)
 	_ambience = _world.ambience
 	_ambience.set_process(false)
 	_frame_parts.append(_ambience.advance)

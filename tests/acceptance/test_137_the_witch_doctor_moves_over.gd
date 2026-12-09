@@ -623,30 +623,27 @@ func test_r5_a_last_landing_still_draws() -> void:
 
 
 ## A whole laying of Pinprick with Needle Storm, and of Soul Siphon with every node, keeps under
-## a third of the drawer's sparks at 1x and at the game's highest speed, even on an enemy 10 tiles
+## a third of the drawer's sparks at the game's pace, even on an enemy 10 tiles
 ## off, and a Big Juju cast in the same second still draws.
 func test_r5_a_laying_keeps_to_its_share() -> void:
 	_frame_parts = [&"effects", &"hud"]
 	var third: int = ClassDrawer.MOST_SPARKS / 3
-	for speed: int in [1, Main.SPEEDS.max()]:
-		var main: Main = _doctor_main(_full_party(WITCH_DOCTOR, CLERIC_PLACE))
-		var sim: Simulation = main.simulation
-		var doctor_id: int = sim.party.heroes[CLERIC_PLACE].id
-		var mage_id: int = sim.party.heroes[MAGE_PLACE].id
-		var fighting: Callable = func() -> bool: return sim.expedition.battle != null
-		assert_true(step_until(sim, fighting, LIMIT_TICKS_5_MIN), "a fight")
-		if sim.expedition.battle == null:
-			return
-		_frame(main, 0)  # the fight is heard, in a catch-up
-		_frame(main, 0)  # and caught up, so what is told now is drawn
-		main.set_speed(speed)
-		assert_eq(main.world.speed, speed, "at %dx" % speed)
-		var most: int = _most_of_a_laying(main, doctor_id, mage_id, &"pinprick")
-		assert_gt(most, 0, "Pinprick's pins at %dx" % speed)
-		assert_lt(most, third, "Needle Storm keeps under a third at %dx" % speed)
-		most = _most_of_a_laying(main, doctor_id, mage_id, &"soul_siphon")
-		assert_gt(most, 0, "Soul Siphon's coil at %dx" % speed)
-		assert_lt(most, third, "the coil keeps under a third at %dx" % speed)
+	var main: Main = _doctor_main(_full_party(WITCH_DOCTOR, CLERIC_PLACE))
+	var sim: Simulation = main.simulation
+	var doctor_id: int = sim.party.heroes[CLERIC_PLACE].id
+	var mage_id: int = sim.party.heroes[MAGE_PLACE].id
+	var fighting: Callable = func() -> bool: return sim.expedition.battle != null
+	assert_true(step_until(sim, fighting, LIMIT_TICKS_5_MIN), "a fight")
+	if sim.expedition.battle == null:
+		return
+	_frame(main, 0)  # the fight is heard, in a catch-up
+	_frame(main, 0)  # and caught up, so what is told now is drawn
+	var most: int = _most_of_a_laying(main, doctor_id, mage_id, &"pinprick")
+	assert_gt(most, 0, "Pinprick's pins")
+	assert_lt(most, third, "Needle Storm keeps under a third")
+	most = _most_of_a_laying(main, doctor_id, mage_id, &"soul_siphon")
+	assert_gt(most, 0, "Soul Siphon's coil")
+	assert_lt(most, third, "the coil keeps under a third")
 
 
 ## A hero fallen in the fight shows no mending from Soul Siphon; a hero standing does.

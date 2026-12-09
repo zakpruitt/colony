@@ -61,7 +61,7 @@ func _clerics_meet_the_wanderer() -> bool:
 	var sim: Simulation = _party_at(WANDERER, true)
 	if sim == null:
 		return false
-	_show(sim, 1, true)
+	_show(sim, true)
 	return _play_until(SimEvent.Kind.QUEST_STARTED, 60)
 
 
@@ -97,7 +97,7 @@ func _emit_now(
 func _fresh_world(level: int = LEVEL) -> Simulation:
 	var sim := Simulation.new(7)
 	raise_party(sim, level)
-	_show(sim, 1, true)
+	_show(sim, true)
 	for i: int in 3:
 		_play_frame(false)
 	return sim
@@ -206,7 +206,7 @@ func test_r4_only_when_someone_can() -> void:
 	var sim: Simulation = _party_at(CHEST, false, 1)
 	if sim == null:
 		return
-	_show(sim, 1, true)
+	_show(sim, true)
 	assert_true(_play_until(SimEvent.Kind.QUEST_MISSED, 120), "the chest is walked past")
 	for i: int in 10:
 		_play_frame()
@@ -214,7 +214,7 @@ func test_r4_only_when_someone_can() -> void:
 
 	# A tripwire nobody spots springs.
 	sim = _party_at(WIRE, false, 1)
-	_show(sim, 1, true)
+	_show(sim, true)
 	assert_true(_play_until(SimEvent.Kind.QUEST_MISSED, 120), "the tripwire springs")
 	var sprung: bool = false
 	for event: SimEvent in _events:
@@ -243,7 +243,7 @@ func test_r5_stale_time_shows_nothing() -> void:
 	if sim == null:
 		return
 	sim.expedition.x -= 2.0  # far enough out that the world sees the party before it starts
-	_show(sim, 1, true)
+	_show(sim, true)
 	_play_frame()
 	assert_ne(sim.expedition.state, Expedition.State.WORKING, "seen before the start")
 	while sim.expedition.state != Expedition.State.WORKING:

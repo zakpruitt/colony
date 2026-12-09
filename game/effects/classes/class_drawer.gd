@@ -10,7 +10,7 @@ extends DrawerFighters
 ## What it shows is made of acts and sparks. An act is one thing happening (a cut, a column, a
 ## patch on the floor): it has a place, an age and a life, and its look draws it from its age and
 ## may shed sparks from it as it ages. At most [constant MOST_ACTS] acts: one more ends the
-## oldest. Acts age at the game's speed ([member World.speed]).
+## oldest. Acts age in game time ([constant GamePace.RATE]).
 ##
 ## A later landing is drawn only if it reached someone: a [LandingBook] keeps the landings heard
 ## in a sync, whom each reached and the class's own shots due, and hands each to its look as the
@@ -301,7 +301,7 @@ func drawn(ability_id: StringName) -> int:
 
 
 ## Hands the looks the landings this sync heard that reached someone, then ages every act and
-## moves every spark on by [param delta] real seconds at the game's speed; with
+## moves every spark on by [param delta] real seconds at the game's pace; with
 ## [param catching_up] (a stall) clears everything at once. The world calls it after each sync's
 ## events.
 func advance(delta: float, catching_up: bool) -> void:
@@ -313,7 +313,7 @@ func advance(delta: float, catching_up: bool) -> void:
 	if catching_up:
 		clear()
 	elif not (_acts.is_empty() and _spark_at.is_empty()):
-		var step: float = delta * maxi(_world.speed, 1)
+		var step: float = delta * GamePace.RATE
 		var now: int = _world.simulation.tick
 		var kept: int = 0
 		for act: Act in _acts:

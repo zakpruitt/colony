@@ -36,7 +36,7 @@ const ONE_ROW: Array[StringName] = [&"mage"]
 ## The longest frame the ribbon moves by, in seconds: a stall does not fling it.
 const MAX_STEP: float = 0.1
 ## A move in one frame further than this many pixels, and further than JUMP_RUNS times what the
-## world's fastest run ([constant World.RUN_SPEED]) covers in that frame at its speed, is a hero
+## world's fastest run ([constant World.RUN_SPEED]) covers in that frame at the pace, is a hero
 ## placed, not moved: the ribbon is laid out anew behind it.
 const JUMP: float = 16.0
 const JUMP_RUNS: float = 2.0
@@ -182,8 +182,7 @@ func step(delta: float) -> void:
 	var behind: float = 1.0 if _mirror.scale.x < 0.0 else -1.0
 	var drop: float = lerpf(DROP, _length, absf(sin(_sprite.rotation)))
 	var count: int = _links.size()
-	var speed: float = float(maxi(_world.speed, 1)) if _world != null else 1.0
-	var jump: float = maxf(JUMP, JUMP_RUNS * World.RUN_SPEED * speed * delta / zoom)
+	var jump: float = maxf(JUMP, JUMP_RUNS * World.RUN_SPEED * GamePace.RATE * delta / zoom)
 	var placed: bool = not _laid or anchor.distance_to(_links[0]) > jump
 	if placed or (_world != null and _world.catching_up()):
 		_laid = true

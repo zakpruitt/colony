@@ -72,7 +72,7 @@ func test_a_played_frame_moves_everything_once() -> void:
 	assert_eq(moved.size(), 1, "but moves them on")
 
 	_frame_ticks = 1
-	_show(_sim, 1, true)
+	_show(_sim, true)
 	assert_eq(_frame_parts, [_fx.advance] as Array[Callable], "the effects move on with play")
 	var played: int = 0
 	var told: Array[SimEvent] = []

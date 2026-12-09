@@ -54,8 +54,7 @@ var worded: int = 0
 var place_panel: PlacePanel
 ## The road to stable, beside the place panel.
 var countdown: Countdown
-## The gold, the resources and the game-speed button. Main connects the button's click and tells
-## the purse the speed ([method Purse.show_speed]).
+## The gold and the resources.
 var purse: Purse
 ## One frame per hero, in formation order, left to right.
 var frames: Array[HeroFrameView] = []
@@ -247,7 +246,7 @@ func setup(
 func advance(delta: float) -> void:
 	if _simulation == null:
 		return
-	var stalled: bool = _seen_tick >= 0 and _simulation.tick - _seen_tick > _stall_ticks()
+	var stalled: bool = _seen_tick >= 0 and _simulation.tick - _seen_tick > World.STALL_TICKS
 	_seen_tick = _simulation.tick
 	var reviving: bool = _simulation.expedition.state == Expedition.State.REVIVING
 	var recovery: float = 0.0
@@ -714,11 +713,6 @@ func _aim_effects() -> void:
 		_effects.resource_effects.targets[i] = UiFormat.on_screen(purse.icons[ids[i]]).get_center()
 	for frame: HeroFrameView in frames:
 		_effects.frame_screen_targets[frame.hero_id] = UiFormat.on_screen(frame).get_center()
-
-
-## More ticks than this between two advances is a stall, as for the world.
-func _stall_ticks() -> int:
-	return World.STALL_TICKS * maxi(_world.speed if _world != null else 1, 1)
 
 
 ## The road to stable's two parts: the note ("Stable in m:ss" while this depth is

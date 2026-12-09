@@ -223,7 +223,7 @@ func test_r2_a_room_lights_torch_by_torch() -> void:
 ## the stage shows only the party's room lit; the same after a revival, a journey and a load,
 ## with no flare.
 func test_r3_the_stage_is_remembered_until_left() -> void:
-	_watch_rooms(_arrived(SEED, STAGE, STAGE + 1), 4)
+	_watch_rooms(_arrived(SEED, STAGE, STAGE + 1), true)
 	var walked: Array[int] = [0, 1, 2]
 	var fights: Array[int] = [0]
 	var in_room_two := func() -> bool:
@@ -253,7 +253,7 @@ func test_r3_the_stage_is_remembered_until_left() -> void:
 	assert_eq(flared[0], 0, "no flare on arriving by a crossing")
 	# A revival on the stage the party fell on.
 	_world.free()
-	_watch_rooms(_arrived(SEED, STAGE, STAGE + 1), 4)
+	_watch_rooms(_arrived(SEED, STAGE, STAGE + 1), true)
 	var fighting := func() -> bool: return _sim.expedition.battle != null and _party_room() > 0
 	_walk_until(fighting, "the party walks into a fight")
 	assert_gt(_lit_rooms("before the wipe").size(), 1, "more rooms than one are lit")
@@ -346,10 +346,10 @@ func test_r4_glints_and_gates_show_in_the_dark() -> void:
 ## two and the one it stands in are lit, the two between are dark, and no flare is running; a
 ## stall that ends on another stage shows only the party's room.
 func test_r5_nothing_lights_for_the_past() -> void:
-	_watch_rooms(_arrived(SEED, STAGE, STAGE + 1), 4)
+	_watch_rooms(_arrived(SEED, STAGE, STAGE + 1), true)
 	_walk_until(_settled_in.bind(1), "the party walks into the second room")
 	assert_eq(_lit_rooms("before the stall"), [0, 1] as Array[int], "two rooms walked and lit")
-	var stall: int = World.STALL_TICKS * _world.speed
+	var stall: int = World.STALL_TICKS
 	var before: int = _sim.tick
 	for i: int in LIMIT_TICKS_10_MIN:
 		if _party_room() == 4:

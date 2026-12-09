@@ -306,11 +306,6 @@ func _check_entry(main: Main, label: String) -> void:
 				press(code)
 				assert_ne(main.sound.is_muted(), muted, "%s mutes or unmutes" % what)
 				press(code)
-			"F":
-				var speed: int = main.speed
-				press(code)
-				assert_ne(main.speed, speed, "%s changes the game speed" % what)
-				main.set_speed(speed)
 			"F11":
 				# Spec 067: a played game has window settings; here a file of this test's own, and
 				# no window to change.

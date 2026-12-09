@@ -41,7 +41,7 @@ func _before(
 ## The world, its effects, its ambience and a sound player over [member _sim], the gate tip not
 ## following the real mouse.
 func _watch_gates() -> void:
-	_show(_sim, 1, true)
+	_show(_sim, true)
 	_sound = SoundPlayer.new()
 	add_child_autofree(_sound)
 	_sound.set_process(false)

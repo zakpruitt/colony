@@ -447,7 +447,6 @@ func test_r5_the_purse() -> void:
 	var purse: Purse = hud.purse
 	hud.advance(STEP)
 	assert_eq(_colour(purse.gold_label), _c(&"gold"), "gold is gold")
-	assert_eq(purse.speed_button.get_theme_color(&"font_color"), _c(&"soft"), "the speed is soft")
 	var id: StringName = Content.resource_ids()[0]
 	main.simulation.party.set_resource(id, 7)
 	hud.advance(STEP)

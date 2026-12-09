@@ -12,7 +12,6 @@ const OLD_TIPS: Dictionary[String, String] = {
 	"minus": "Set the target one stage back.",
 	"plus": "Set the target one stage further.",
 	"auto": "When on, the party goes a stage further each time it holds its target long enough.",
-	"speed": "How fast the game runs: click (or press F) for 1x, 2x or 4x.",
 	"gold": "Gold from fights, to spend in the Camp.",  # spec 068 R2: the shop is the Camp
 	"area": "The area the party is in: click (or press W) to open the Map.",
 }
@@ -201,22 +200,6 @@ func test_r3_the_purse() -> void:
 		assert_gt(first.position.x, purse.gold_label.get_global_rect().position.x, "after the gold")
 		for label: Label in [purse.gold_label, purse.labels[ids[0]], purse.labels[ids[2]]]:
 			assert_eq(label.get_theme_font(&"font"), UiText.font(true), "in the UI font's digits")
-		# The game-speed button sits with it, lit above 1x.
-		var speed: UiButton = purse.speed_button
-		assert_true(
-			purse.get_global_rect().encloses(speed.get_global_rect()),
-			"%s: the speed button in the purse" % what
-		)
-		assert_eq(speed.text, "1x")
-		assert_false(speed.lit, "unlit at 1x")
-		_click(main, speed)
-		assert_eq(main.speed, 2, "a click speeds the game up")
-		assert_eq(speed.text, "2x")
-		assert_true(speed.lit, "lit above 1x")
-		_press(main, KEY_F)
-		_press(main, KEY_F)
-		assert_eq(main.speed, 1, "F cycles back")
-		assert_false(speed.lit)
 		assert_true(
 			purse.get_global_rect().end.x <= room.x, "%s: inside the room at the widest" % what
 		)
@@ -485,7 +468,6 @@ func test_r7_tooltips() -> void:
 			"minus": panel.minus_button,
 			"plus": panel.plus_button,
 			"auto": panel.auto_button,
-			"speed": purse.speed_button,
 			"gold": purse.gold_label,
 			"area": panel.area_button,
 		}

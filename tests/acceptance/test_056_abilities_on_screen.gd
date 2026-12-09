@@ -238,7 +238,7 @@ func test_r2_a_revive_in_a_real_fight() -> void:
 	var frames: int = 0
 	while _fighting() and frames < 60 * 300 and not seen:
 		var start: int = _heard.size()
-		_play_at_speed()
+		_play_at_pace()
 		frames += 1
 		for event: SimEvent in _heard.slice(start):
 			if event.kind == SimEvent.Kind.REVIVED:
@@ -755,7 +755,6 @@ func test_r7_marks_follow_the_events_not_the_fight() -> void:
 func test_r8_still_readable() -> void:
 	_build(Simulation.new(SEED), true)
 	_full_trees()
-	_world.speed = 4
 	# Monsters that last against every node of a full party (level 24).
 	assert_true(_find_fight(5, 4, false, TOUGHER * 12), "a fight of four heroes and five monsters")
 	assert_eq(_sim.expedition.battle.monsters.size(), 5, "five monsters")
@@ -803,7 +802,7 @@ func test_r8_still_readable() -> void:
 				unnamed.append("tick %d: %s over %d" % [_sim.tick, name_text, id])
 	assert_gt(frames, 60, "the fight was watched for a while")
 	assert_lte(longest * FRAME, MOMENT, "no name or number covers a health bar past a moment")
-	assert_gt(named, 10, "at 4x, abilities are named")
+	assert_gt(named, 10, "at the pace, abilities are named")
 	assert_eq(unnamed, [] as Array[String], "every one of them")
 
 
@@ -813,7 +812,6 @@ func test_r8_still_readable() -> void:
 ## crosses the screen to get there, as a coin does; only its rise and hang are measured.)
 func test_r8_kept_off_the_bars() -> void:
 	_build(Simulation.new(SEED), true)
-	_world.speed = 4
 	var monster: int = _monster()
 	var frame: HeroFrameView = _hud.frames[0]
 	var health := frame.get_global_transform() * HeroFrameView.HEALTH_BAR

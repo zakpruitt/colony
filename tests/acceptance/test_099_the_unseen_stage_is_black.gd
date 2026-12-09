@@ -436,7 +436,7 @@ func test_r4_a_room_is_shown_as_the_party_enters() -> void:
 ## flare; the party's own room refilling under it does not go black, and the monsters waiting
 ## in it, a seen place, have no eyes; a cache room stays seen.
 func test_r5_a_refilled_room_goes_black() -> void:
-	_watch_rooms(_arrived(SEED, STAGE, STAGE + 1), 4)
+	_watch_rooms(_arrived(SEED, STAGE, STAGE + 1), true)
 	var level: LabyrinthLevel = _shown_level()
 	var e: Expedition = _sim.expedition
 	var here: int = 0
@@ -539,7 +539,7 @@ func test_r5_a_refilled_room_goes_black() -> void:
 	sim.set_auto_push(false)
 	set_party_level(sim, 12)
 	var path: SidePath = _stand_before(sim, STAGE, found.y, 1)
-	_watch_rooms(sim, 4)
+	_watch_rooms(sim, true)
 	var cache: int = AmbienceRooms.CACHE + found.y
 	assert_eq(_bright(path.room.rect), 0.0, "a cache room not entered is black")
 	_walk_until(
@@ -569,10 +569,9 @@ func _torch_count(room: int) -> int:
 ## A frame in which the fight the party is in does not end: everyone whole before each tick, and
 ## each monster too tough to fall within one ([constant HELD_HEALTH]), however strong the party.
 func _held_frame() -> void:
-	if _frames_played % FRAMES_PER_TICK == 0:
-		for i: int in maxi(_world.speed, 1):
-			_hold_fight()
-			_sim.step()
+	if _frames_played % _tick_frames == 0:
+		_hold_fight()
+		_sim.step()
 	_play_frame(false)
 
 
@@ -638,7 +637,7 @@ func test_r6_no_tip_for_an_unseen_gate() -> void:
 ## the party's room and the rooms lit before are seen, the rooms passed are black, and nothing
 ## fades, flares or gutters.
 func test_r7_nothing_fades_for_the_past() -> void:
-	_watch_rooms(_arrived(SEED, STAGE, STAGE + 1), 4)
+	_watch_rooms(_arrived(SEED, STAGE, STAGE + 1), true)
 	var level: LabyrinthLevel = _shown_level()
 	var behind: int = -1
 	for room: int in range(1, level.chambers.size() - 3):
@@ -663,7 +662,7 @@ func test_r7_nothing_fades_for_the_past() -> void:
 		_hurry()
 		_sim.step()
 	assert_eq(_party_room(), goal, "the party walked on unseen")
-	assert_gt(_sim.tick - before, World.STALL_TICKS * _world.speed, "a stall to the world")
+	assert_gt(_sim.tick - before, World.STALL_TICKS, "a stall to the world")
 	var c: Chambers = _sim.expedition.chambers
 	_refill(behind)
 	assert_true(c.is_populated(STAGE, behind), "the room behind holds monsters")
@@ -747,7 +746,7 @@ func test_r8_an_idle_frame_does_nothing() -> void:
 	assert_gt(quest.x, 0, "a stage with a quest that stays when nobody can do it")
 	if quest.x < 0:
 		return
-	_watch_rooms(_arrived(quest.x, STAGE, STAGE + 1), 4)
+	_watch_rooms(_arrived(quest.x, STAGE, STAGE + 1), true)
 	_walk_until(_settled_in.bind(quest.y + 1), "the party walks past the quest's room")
 	var e: Expedition = _sim.expedition
 	var rooms: AmbienceRooms = _ambience.rooms

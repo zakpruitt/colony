@@ -476,7 +476,7 @@ func _advance_done(delta: float) -> void:
 		var walked: float = shown.since - STAND_SECONDS
 		_show_part(shown, STEPS[floori(walked / STEP_SECONDS) % STEPS.size()])
 		shown.figure.flip_h = shown.way < 0
-		shown.figure.position.x += shown.way * World.WALK_SPEED * delta * maxi(_world.speed, 1)
+		shown.figure.position.x += shown.way * World.WALK_SPEED * delta * GamePace.RATE
 		var x: float = shown.figure.position.x
 		if x < shown.room.x or x > shown.room.y:
 			gone.append(key)

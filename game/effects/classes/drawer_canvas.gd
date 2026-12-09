@@ -4,7 +4,7 @@ extends Node2D
 ## Deepglow colours and white, and sparks. A spark is a single pixel that flies, falls and
 ## bounces on the fight's floor. Nothing is faded but by going: a piece ends, blinks out or
 ## shrinks, never turns translucent. At most [constant MOST_SPARKS] sparks: one more ends the
-## oldest. Sparks fly at the game's speed ([member World.speed]).
+## oldest. Sparks fly in game time ([constant GamePace.RATE]).
 ##
 ## [DrawerFighters] adds the measures of the fighters shown, and [ClassDrawer] the acts, the
 ## looks and what they are told.

@@ -117,7 +117,8 @@ class PerfFromANewGame(unittest.TestCase):
             averages(parts), summary["script_ms"], delta=summary["script_ms"] * 0.01
         )
         self.assertEqual(summary["source"], "new game")
-        self.assertEqual(summary["speed"], 1)
+        self.assertGreater(summary["pace"], 0, "played at the game's pace")
+        self.assertNotIn("speed", summary)
         self.assertEqual(summary["stale"], [])
         for hero in summary["party"]:
             self.assertEqual(hero["level"], 60, hero)
@@ -183,7 +184,7 @@ class PerfFromASave(unittest.TestCase):
 class PerfWithAStaleCopy(unittest.TestCase):
     def test_r1_r3_a_stale_body_is_timed_whole_and_a_low_party_is_raised(self) -> None:
         summary, said = perf(
-            f"--seconds={SECONDS}", "--level=10", "--speed=2", stale="World.sync"
+            f"--seconds={SECONDS}", "--level=10", stale="World.sync"
         )
         self.assertEqual(summary["stale"], ["World.sync"])
         self.assertIn("World.sync", summary["parts"], "the stale body is timed as a whole")
@@ -191,7 +192,6 @@ class PerfWithAStaleCopy(unittest.TestCase):
         self.assertIn("Hud.advance", summary["steps"])
         self.assertIn("perf_steps.gd", said)
         self.assertRegex(said, r"md5 to [0-9a-f]{32}")
-        self.assertEqual(summary["speed"], 2)
         self.assertTrue(summary["party"])
         for hero in summary["party"]:
             self.assertEqual(hero["level"], 10, hero)

@@ -99,7 +99,7 @@ func _play_quest(quest: StringName, seen: Dictionary[int, Array], area: StringNa
 	var sim: Simulation = _party_short_of(quest, area)
 	if sim == null:
 		return false
-	_show(sim, 1, true)
+	_show(sim, true)
 	var done: bool = false
 	for i: int in LIMIT_TICKS_5_MIN * FRAMES_PER_TICK:
 		done = _has(_play_frame(), SimEvent.Kind.QUEST_DONE)
@@ -120,7 +120,7 @@ func _open_cache() -> bool:
 	_sim.set_auto_push(false)
 	set_party_level(_sim, ABLE)
 	_stand_before(_sim, 2, 0, 1)
-	_show(_sim, 1, true)
+	_show(_sim, true)
 	_world.side_props.follows_mouse = false
 	for i: int in 3000:
 		if _has(_play_frame(), SimEvent.Kind.CACHE_OPENED):
@@ -259,7 +259,7 @@ func _check_another_area(deepglow: Dictionary[String, String]) -> void:
 
 func test_r4_coins_leave_in_the_monsters_light() -> void:
 	var sim := Simulation.new(1)
-	_show(sim, 1, true)
+	_show(sim, true)
 	var paid: bool = false
 	for i: int in LIMIT_TICKS_5_MIN * FRAMES_PER_TICK:
 		for event: SimEvent in _play_frame():
@@ -291,7 +291,7 @@ func test_r4_coins_leave_in_the_monsters_light() -> void:
 	for coin: FxCoin in _fx.coins():
 		assert_false(coin.flashing(), "a cache's coin is gold from its first frame")
 	var chest: Simulation = _party_short_of(&"locked_chest")
-	_show(chest, 1, true)
+	_show(chest, true)
 	assert_true(_play_until(SimEvent.Kind.QUEST_DONE), "the chest opens")
 	var spilled: int = 0
 	for node: Node2D in _world.fx.nodes(&"quest") + _world.fx.nodes(&"coin"):

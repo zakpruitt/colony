@@ -37,7 +37,7 @@ func class_id() -> StringName:
 func advance(delta: float, catching_up: bool) -> void:
 	super(delta, catching_up)
 	if not catching_up and _notes.count() > 0:
-		_notes.advance(delta * maxi(_world.speed, 1))
+		_notes.advance(delta * GamePace.RATE)
 		_redraw()  # once more as the last goes, to clear
 
 

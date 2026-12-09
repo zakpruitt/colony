@@ -43,11 +43,6 @@ static func fit(room: Vector2i) -> float:
 	return minf(1.0, minf(float(room.x) / UiRoot.MIN_ROOM.x, float(room.y) / UiRoot.MIN_ROOM.y))
 
 
-## The speed button's tooltip.
-static func speed_tip() -> String:
-	return "How fast the game runs: click (or press %s) for 1x, 2x or 4x." % KeyBook.label(&"speed")
-
-
 ## The area's name's tooltip.
 static func area_tip() -> String:
 	return (

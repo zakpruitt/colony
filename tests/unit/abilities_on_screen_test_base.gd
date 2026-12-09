@@ -214,9 +214,9 @@ func _find_fight(monsters: int, ticks: int = 1, sync: bool = true, tougher: int 
 	return false
 
 
-## One real frame of play at the world's speed: the simulation steps as many ticks as it owes.
-func _play_at_speed() -> void:
-	_owed += FRAME * maxi(_world.speed, 1)
+## One real frame of play at the game's pace: the simulation steps as many ticks as it owes.
+func _play_at_pace() -> void:
+	_owed += FRAME * GamePace.RATE
 	while _owed >= 1.0 / TPS:
 		_owed -= 1.0 / TPS
 		_sim.step()

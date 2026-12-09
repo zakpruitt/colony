@@ -3,7 +3,7 @@ extends "res://tests/support/play_fixture.gd"
 ## test_038_rough_edges.gd, test_r3_heroes_at_the_guardian).
 ##
 ## As in spec 038's tests, a World plays frames by hand as the game would at 60 frames a second:
-## the simulation steps once every FRAMES_PER_TICK frames (times the game's speed), and the world
+## the simulation steps once every FRAMES_PER_TICK frames (the game's pace), and the world
 ## moves on by FRAME. A stall is the simulation stepping several ticks before one long frame.
 
 const SEED: int = 1
@@ -23,10 +23,9 @@ func before_each() -> void:
 # --- Helpers -------------------------------------------------------------------
 
 
-func _make_world(simulation: Simulation, speed: int) -> World:
+func _make_world(simulation: Simulation) -> World:
 	var world := World.new()
 	world.simulation = simulation
-	world.speed = speed
 	add_child_autofree(world)
 	world.set_process(false)
 	return world
@@ -66,11 +65,11 @@ func _on_the_fallen() -> Vector2:
 ## 054 R8 tells a revival on another stage as a crossing instead (test_054's R8), so the camera's
 ## travel, which this spec is about, is told on one stage. (It was a wipe on depth 2 reviving on
 ## depth 1.) Played with no world when [param world] is false.
-func _away_on_stage_one(simulation: Simulation, world: bool, speed: int = 1) -> void:
+func _away_on_stage_one(simulation: Simulation, world: bool) -> void:
 	_sim = simulation
 	_sim.set_auto_push(false)
 	if world:
-		_show(simulation, speed)
+		_show(simulation)
 	var home: float = _sim.expedition.revival_place().x
 	for i: int in LIMIT_TICKS_5_MIN * FRAMES_PER_TICK:
 		if world:
@@ -184,7 +183,7 @@ func test_r1_starts_from_where_it_is() -> void:
 func test_r2_a_stall_keeps_the_camera() -> void:
 	# Two worlds of the same game: one plays every frame, the other stalls now and then.
 	var steady := Simulation.new(SEED)
-	var steady_world: World = _make_world(steady, 1)
+	var steady_world: World = _make_world(steady)
 	steady.set_auto_push(false)
 	_away_on_stage_one(Simulation.new(SEED), true)
 	for i: int in _frames_played:
@@ -249,32 +248,31 @@ func test_r2_a_stall_keeps_the_camera() -> void:
 
 
 func test_r3_camera_arrives_first() -> void:
-	for speed: int in [1, 2, 4]:
-		for late: bool in [false, true]:
-			var label: String = "%dx, %s" % [speed, "seen 2 s late" if late else "seen at once"]
-			_events = []
-			_frames_played = 0
-			_away_on_stage_one(Simulation.new(SEED), true, speed)
-			_wipe(_sim)
-			if late:
-				var ticks: int = _step_until_down(_sim)
-				for i: int in 2 * TICKS:
-					_sim.step()
-				_world.sync(float(ticks + 2 * TICKS) / TICKS / speed)
-			else:
-				assert_true(_play_until(SimEvent.Kind.PARTY_WIPED), label + ": wiped")
-			assert_true(_world.fallen_party.is_telling(), label + ": the wipe is told")
-			var destination: Vector2 = _rest(_world.fallen_party.destination())
-			var arrived: int = -1
-			var revived: int = -1
-			for i: int in LIMIT_TICKS_5_MIN * FRAMES_PER_TICK:
-				if _has(_play_frame(), SimEvent.Kind.PARTY_REVIVED):
-					revived = i
-					break
-				if arrived < 0 and _world.camera.position.distance_to(destination) <= 1.0:
-					arrived = i
-			assert_gt(revived, 0, label + ": revived")
-			assert_between(arrived, 0, revived - 1, label + ": the camera is there first")
+	for late: bool in [false, true]:
+		var label: String = "seen 2 s late" if late else "seen at once"
+		_events = []
+		_frames_played = 0
+		_away_on_stage_one(Simulation.new(SEED), true)
+		_wipe(_sim)
+		if late:
+			var ticks: int = _step_until_down(_sim)
+			for i: int in 2 * TICKS:
+				_sim.step()
+			_world.sync(GamePace.real_of_ticks(ticks + 2 * TICKS))
+		else:
+			assert_true(_play_until(SimEvent.Kind.PARTY_WIPED), label + ": wiped")
+		assert_true(_world.fallen_party.is_telling(), label + ": the wipe is told")
+		var destination: Vector2 = _rest(_world.fallen_party.destination())
+		var arrived: int = -1
+		var revived: int = -1
+		for i: int in LIMIT_TICKS_5_MIN * FRAMES_PER_TICK:
+			if _has(_play_frame(), SimEvent.Kind.PARTY_REVIVED):
+				revived = i
+				break
+			if arrived < 0 and _world.camera.position.distance_to(destination) <= 1.0:
+				arrived = i
+		assert_gt(revived, 0, label + ": revived")
+		assert_between(arrived, 0, revived - 1, label + ": the camera is there first")
 
 
 # --- R4 ------------------------------------------------------------------------

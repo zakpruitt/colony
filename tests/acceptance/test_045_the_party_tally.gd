@@ -406,12 +406,11 @@ func test_r5_updates_live() -> void:
 	tally.open()
 	tally.measures.choose(DAMAGE)
 	tally.spans.choose(LAST)
-	for speed: int in [1, 4]:
-		_world.speed = speed
+	for ticks: int in [1, 4]:  # ticks in a frame
 		var started: int = _count(SimEvent.Kind.ENCOUNTER_STARTED)
 		var fight: Callable = func() -> bool:
 			return _fighting() and _count(SimEvent.Kind.ENCOUNTER_STARTED) > started
-		assert_true(_run_until(fight, speed), "a fight at %dx" % speed)
+		assert_true(_run_until(fight, ticks), "a fight, %d a frame" % ticks)
 		var before: Array[String] = tally.text.rows()
 		var bars: Array[float] = []
 		for hero: Hero in _sim.party.heroes:
@@ -422,19 +421,19 @@ func test_r5_updates_live() -> void:
 				and _sums(_last_fight_events(), DAMAGE).values().max() > 0
 			)
 		assert_true(
-			_run_until(moved, speed, 600), "the rows change during the fight at %dx" % speed
+			_run_until(moved, ticks, 600), "the rows change during the fight, %d a frame" % ticks
 		)
-		assert_true(_fighting(), "still fighting at %dx" % speed)
-		_check_rows(_sums(_last_fight_events(), DAMAGE), "during a fight at %dx" % speed)
+		assert_true(_fighting(), "still fighting, %d a frame" % ticks)
+		_check_rows(_sums(_last_fight_events(), DAMAGE), "during a fight, %d a frame" % ticks)
 		for i: int in 30:
-			_frame(speed)
+			_frame(ticks)
 			if not _fighting():
 				break
 		var changed: bool = false
 		for i: int in _sim.party.heroes.size():
 			changed = changed or tally.bar_fraction(_sim.party.heroes[i].id) != bars[i]
-		assert_true(changed, "the bars move at %dx" % speed)
-		assert_true(tally.is_open(), "still open at %dx" % speed)
+		assert_true(changed, "the bars move, %d a frame" % ticks)
+		assert_true(tally.is_open(), "still open, %d a frame" % ticks)
 
 
 func test_r5_nothing_from_time_away() -> void:

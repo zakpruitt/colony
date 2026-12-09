@@ -183,7 +183,7 @@ func _send(probe_name: String, tick: int, stall: bool = false) -> bool:
 	rest.call()
 	var before: int = shown.call()
 	if stall:
-		for i: int in World.STALL_TICKS * maxi(_main.world.speed, 1) + 2:
+		for i: int in World.STALL_TICKS + 2:
 			_main.simulation.step()
 	var monster: int = _monster()
 	assert_gt(monster, 0, "(a monster on screen)")
@@ -318,7 +318,7 @@ func test_r2_the_layer_empties_after_quiet() -> void:
 func test_r3_nothing_starts_for_an_old_event() -> void:
 	_start_fight()
 	for probe: String in _probes():
-		var old: int = _main.simulation.tick - World.ANIMATE_TICKS * maxi(_main.world.speed, 1) - 1
+		var old: int = _main.simulation.tick - World.ANIMATE_TICKS - 1
 		assert_false(_send(probe, old), "an old event starts nothing: %s" % probe)
 		assert_true(_send(probe, _main.simulation.tick), "a fresh one starts it: %s" % probe)
 

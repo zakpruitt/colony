@@ -1581,7 +1581,6 @@ def perf_command(args: argparse.Namespace) -> list[str]:
     """The Godot command a perf run is: headless, through tools/godot/perf.gd."""
     options = [
         f"--seconds={args.seconds}",
-        f"--speed={args.speed}",
         f"--slow={args.slow}",
         f"--seed={args.seed}",
         f"--level={args.level}",
@@ -1761,7 +1760,6 @@ def build_parser() -> argparse.ArgumentParser:
         "--level", type=int, default=60, help="a new game's party level, every node taken"
     )
     perf.add_argument("--seconds", type=float, default=60.0, help="real time to play")
-    perf.add_argument("--speed", type=int, choices=(1, 2, 4), default=1, help="the game's speed")
     perf.add_argument(
         "--slow", type=float, default=8.0, help="list frames whose script time is over this (ms)"
     )

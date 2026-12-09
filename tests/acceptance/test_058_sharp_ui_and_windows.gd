@@ -746,9 +746,7 @@ func test_r10_true_in_a_crowded_frame() -> void:
 	assert_eq(calm_view.shown_lines(), calm.hud.journal.lines(), "both")
 	crowded.free()
 
-	# A drag while the game runs at 4x drops no input.
-	calm.set_speed(4)
-	calm.driver.step_budget_usec = 50_000
+	# A drag while the game runs drops no input.
 	var journal: UiWindow = calm.ui.windows.window(UiRoot.JOURNAL)
 	calm.ui.windows.open_window(UiRoot.JOURNAL)
 	await _frames()
@@ -759,5 +757,5 @@ func test_r10_true_in_a_crowded_frame() -> void:
 		calm.hud.advance(0.016)
 	var tick: int = calm.simulation.tick
 	_drag(calm.ui, journal, Vector2(150, 90), 30, frame)
-	assert_gte(calm.simulation.tick, tick + 18, "the game ran at 4x meanwhile")
+	assert_gte(calm.simulation.tick, tick + GamePace.ticks_in(0.4), "the game ran meanwhile")
 	assert_eq(journal.position, start + Vector2(150, 90), "the drag ends where the mouse did")

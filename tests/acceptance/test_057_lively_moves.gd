@@ -199,7 +199,7 @@ func _guardian_fight(full: bool) -> void:
 	var label: String = "every node" if full else "%d nodes" % HALF_NODES
 	var frames: int = 0
 	while not _fighting() and frames < 60 * 120:
-		_play_at_speed()
+		_play_at_pace()
 		frames += 1
 	var guardian: Combatant = GuardianSpacing.fighting_guardian(_sim)
 	assert_not_null(guardian, "%s: the guardian's fight starts" % label)
@@ -230,7 +230,7 @@ func _guardian_fight(full: bool) -> void:
 	frames = 0
 	while _fighting() and frames < 60 * 90:
 		var start: int = _heard.size()
-		_play_at_speed()
+		_play_at_pace()
 		frames += 1
 		var hits: int = 0
 		for event: SimEvent in _heard.slice(start):
@@ -384,7 +384,7 @@ func _see_spell(ability_id: StringName, hero_id: int) -> void:
 	while landed < 0 and frames < 60 * 30:
 		_keep_going(battle, ability_id)
 		var start: int = _heard.size()
-		_play_at_speed()
+		_play_at_pace()
 		frames += 1
 		for event: SimEvent in _heard.slice(start):
 			if event.source_id != hero_id or event.ability_id != ability_id:
@@ -696,7 +696,7 @@ func test_r7_true_in_a_crowded_frame() -> void:
 	assert_gt(under_way, 0, "moves were played in the watched fight")
 	var whole: bool = false
 	for tries: int in 20:
-		_play_at_speed()
+		_play_at_pace()
 		var start: int = _heard.size()
 		for i: int in 300:
 			_sim.step()
@@ -718,8 +718,8 @@ func test_r7_true_in_a_crowded_frame() -> void:
 		assert_true(_move_at_rest(sprite), "%d at rest" % id)
 		assert_eq(sprite.position, _world._goals[id], "%d where the simulation has it" % id)
 
-	# At 4x a move is shortened to fit, and still shows.
-	_shortened_at_4x()
+	# A move is shortened to fit the pace, and still shows.
+	_shortened_by_the_pace()
 
 
 ## A stall that ends a tick or two after a hero's action began, a crit, a kill or a won fight
@@ -775,9 +775,8 @@ func _mage_acts() -> int:
 	return _world.class_drawers.drawer(&"mage").acts().size()
 
 
-func _shortened_at_4x() -> void:
+func _shortened_by_the_pace() -> void:
 	_build(Simulation.new(SEED))
-	_world.speed = 4
 	var monster: int = _monster()
 	_tell([_event(SimEvent.Kind.ABILITY_STARTED, KNIGHT, monster, 4, &"shield_bash")])
 	var knight: CharacterSprite = _world.character(KNIGHT)
@@ -791,8 +790,8 @@ func _shortened_at_4x() -> void:
 		if landed < 0 and knight.moves.impacts > 0:
 			landed = frames
 	assert_gte(rise, 8.0, "the leap still rises 8 pixels")
-	assert_almost_eq(landed * FRAME, 0.4 / 4.0, 2.0 * FRAME, "it lands a quarter as soon")
-	assert_lte(frames * FRAME, (0.4 + RECOVERY) / 4.0 + 2.0 * FRAME, "and is over as soon")
+	assert_almost_eq(landed * FRAME, GamePace.real(0.4), 2.0 * FRAME, "it lands as its blow does")
+	assert_lte(frames * FRAME, GamePace.real(0.4 + RECOVERY) + 2.0 * FRAME, "and is over as soon")
 
 
 # --- R8 ------------------------------------------------------------------------
@@ -801,7 +800,6 @@ func _shortened_at_4x() -> void:
 func test_r8_still_readable() -> void:
 	_build(Simulation.new(SEED), true)
 	_full_trees()
-	_world.speed = 4
 	# Monsters that last against every node of a full party (level 24).
 	assert_true(_find_fight(5, 4, false, TOUGHER * 12), "a fight of four heroes and five monsters")
 	assert_eq(_sim.expedition.battle.monsters.size(), 5, "five monsters")

@@ -391,7 +391,7 @@ func _before_the_gate(seed_value: int, stage: int, index: int) -> void:
 	_sim.set_auto_push(false)
 	set_party_level(_sim, QUEST_LEVEL)
 	_stand_before(_sim, stage, index, 1)
-	_show(_sim, 1, true)
+	_show(_sim, true)
 	_world.side_props.follows_mouse = false
 	_frame_parts.append(_world.ambience.advance)
 	_world.ambience.set_process(false)

@@ -29,9 +29,9 @@ signal sim_event(event: SimEvent)
 const TILE: float = LabyrinthView.TILE
 ## How high above its feet a character is aimed at, in pixels: bolts fly at this height.
 const AIM_HEIGHT: float = 12.0
-## Events at most this many ticks old (half a second) start animations; older events, seen after a
-## stall, only bring the picture up to date.
-const ANIMATE_TICKS: int = Simulation.TICKS_PER_SECOND / 2
+## Events at most this many ticks old (a third of a second at the pace) start animations; older
+## events, seen after a stall, only bring the picture up to date.
+const ANIMATE_TICKS: int = ceili(Simulation.TICKS_PER_SECOND / 2 * GamePace.RATE)
 ## More ticks than this between two syncs is a stall: every sprite jumps to its place.
 const STALL_TICKS: int = ANIMATE_TICKS
 ## The party's walking speed, in pixels per second.
@@ -70,10 +70,6 @@ const REACH_STEPS: int = 30
 
 ## Set before entering the tree.
 var simulation: Simulation
-## How many times real time the simulation runs, set by Main. Ticks come that many
-## times faster, so the windows above (in ticks) widen by it, and sprites and bolts move by that
-## many seconds of game time a second: the same game as at 1x, sooner.
-var speed: int = 1
 
 var labyrinth_view: LabyrinthView
 var camera: WorldCamera
@@ -280,7 +276,7 @@ func may_animate(event: SimEvent) -> bool:
 
 ## False for an event so old (after a stall) that it should start no animation or effect.
 func is_recent(event: SimEvent) -> bool:
-	return simulation != null and simulation.tick - event.tick <= ANIMATE_TICKS * maxi(speed, 1)
+	return simulation != null and simulation.tick - event.tick <= ANIMATE_TICKS
 
 
 ## True during a sync that catches up on a stall (many ticks in one frame; not the world's first
@@ -321,7 +317,7 @@ func sync(delta: float) -> void:
 	if simulation == null or labyrinth_view == null:
 		return
 	var now: int = simulation.tick
-	_catching_up = _last_tick >= 0 and now - _last_tick > STALL_TICKS * maxi(speed, 1)
+	_catching_up = _last_tick >= 0 and now - _last_tick > STALL_TICKS
 	_snap_all = _last_tick < 0 or _catching_up
 	_snap_heroes = false
 	_snap_camera = false
@@ -367,7 +363,7 @@ func sync(delta: float) -> void:
 		arrivals.catch_up()
 	quest_stage.update()  # before the heroes are given their places: the workers' are its
 	arrivals.advance(delta)  # a hero come in stands at its place before the others are moved
-	var game_delta: float = delta * maxi(speed, 1)
+	var game_delta: float = delta * GamePace.RATE
 	_follow(game_delta)
 	_act()
 	quest_props.animate(delta)
@@ -712,7 +708,7 @@ func _show(event: SimEvent, animate: bool) -> void:
 			if animate and attacker != null:
 				var windup: float = float(event.amount) / Simulation.TICKS_PER_SECOND
 				var reach: float = _ranges.get(event.source_id, 0.0)
-				var left: float = maxf(windup - age, 0.0) / maxi(speed, 1)  # in real seconds
+				var left: float = GamePace.real(maxf(windup - age, 0.0))
 				attacker.play_attack(left, reach > Battle.MELEE_REACH)
 		SimEvent.Kind.PROJECTILE_LAUNCHED:
 			_struck(event.source_id, event.tick)
