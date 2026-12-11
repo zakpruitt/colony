@@ -60,7 +60,7 @@ incomplete, stop and report the question.
   whatever ran before it: one that stands on a static sets it first (`UiBar`'s clock; `CharacterSprite._created`,
   which gives each sprite its phase, so a sway measured to a pixel changes with how many sprites earlier
   tests made; and `SpriteBounds`' reaches, as a reach first asked for counts as a sprite made, so
-  a test that hashes poses clears them and gives them back after, as `test_193` and `test_202` do). A slow test is frames played and things built, not waiting: `test --times` lists the
+  a test that hashes poses clears them and gives them back after, as `test_193` does). A slow test is frames played and things built, not waiting: `test --times` lists the
   slowest, and the `godot-headless-test` skill says what to do instead.
 - **Commit the `.uid` file** Godot creates next to every new script (the `harness` step checks).
 - **Godot runs headless and through `tools/dev.py`**, which sets timeouts. Never kill Godot processes by name:

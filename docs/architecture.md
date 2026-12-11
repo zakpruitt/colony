@@ -966,7 +966,9 @@ the order of the frame's work, and the jobs it orders are classes it holds.
 
 - **The cast** (`WorldCast`, `game/world/world_cast.gd`, `World.cast`) is who stands in the world:
   it is the `Characters` node, and every `CharacterSprite` under the world is one of its `sprites`
-  (by hero or monster id) and none other. It makes the heroes going down and the monsters waiting
+  (by hero or monster id), but a hero leaving the four: `remove_unwanted` forgets it and hands it
+  to `RosterArrivals.take_leaving`, and it stays under Characters while it fades out
+  (`FADE_SECONDS`), then is freed. It makes the heroes going down and the monsters waiting
   in a built level or fighting (`catch_up`, `scan`), hides those the black still covers
   (`hide_unseen`), downs and raises heroes as the simulation has them (`settle_heroes`), kills
   (`fell`) and takes away (`remove`, `remove_unwanted`, `remove_finished`, `leave` on a change of
