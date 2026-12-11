@@ -40,6 +40,8 @@ func launch(event: SimEvent, age: float) -> void:
 ## Moves every bolt on by [param delta] seconds toward where its target now is, and frees those
 ## that had arrived.
 func fly(delta: float) -> void:
+	if flying.is_empty():
+		return  # most frames: nothing in flight, and nothing to copy
 	for bolt: Bolt in flying.duplicate():
 		if bolt.arrived():
 			flying.erase(bolt)

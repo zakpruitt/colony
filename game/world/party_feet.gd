@@ -17,8 +17,9 @@ func middle(highest: bool = false) -> Vector2:
 	var high: float = -INF
 	var feet_y: float = 0.0
 	var top: float = INF
+	var sprites: Dictionary[int, CharacterSprite] = _world.cast.sprites
 	for hero: Hero in _world.simulation.party.heroes:
-		var sprite: CharacterSprite = _world.character(hero.id)
+		var sprite: CharacterSprite = sprites.get(hero.id, null)
 		if sprite == null or not sprite.visible:
 			continue
 		low = minf(low, sprite.position.x)
