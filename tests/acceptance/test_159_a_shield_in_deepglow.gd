@@ -81,7 +81,7 @@ func _set_monster_at(monster_id: StringName, id: int, tiles: float) -> Character
 	var def: MonsterDef = Content.monster(monster_id)
 	var fighter: Combatant = Combatant.from_monster(def, 1, id)
 	fighter.x = _sim.party.heroes[0].combatant().x + tiles
-	_world._add_monster(fighter, _world.feet_position(KNIGHT).y)
+	_world.cast._add_monster(fighter, _world.feet_position(KNIGHT).y)
 	return _world.character(id)
 
 

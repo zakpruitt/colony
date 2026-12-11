@@ -41,7 +41,7 @@ The picture is drawn in two layers, each in its own pixels.
   every canvas item above it are on that layer: `World`, its `Characters` and `World.effects_layer` are
   on layers 1 and 2; every child the effects layer gets is put on both except `FxText` (numbers,
   callouts and words keep sharp edges); a `CharacterSprite` of a Deepglow sheet
-  (`is_deepglow()`, the sheet's `.json` saying `"palette": "deepglow"`, `PixelSheet.palette`) puts
+  (`look.is_deepglow()`, the sheet's `.json` saying `"palette": "deepglow"`, `PixelSheet.palette`) puts
   itself and its parts on both and stands at the absolute z `World.DEEPGLOW_Z` (over the darkness and the
   lamps' glow, under the veil). Everything else stays on layer 1 alone: a new node in the world does not
   glow unless it is put on the layer. The veil blocks the glow of what it hides: it hangs under the
@@ -959,16 +959,57 @@ names a hero by its class.
   (`HERO_FIELDED`: source in, target out). Bad ids do nothing.
 - **Hash.** `Party.hash_parts` adds the bench and the artifacts only while either holds something.
 
+## The world's parts and a frame's order
+
+Spec 202. `World` (`game/world/world.gd`) is a frame's conductor: `sync` reads, top to bottom, as
+the order of the frame's work, and the jobs it orders are classes it holds.
+
+- **The cast** (`WorldCast`, `game/world/world_cast.gd`, `World.cast`) is who stands in the world:
+  it is the `Characters` node, and every `CharacterSprite` under the world is one of its `sprites`
+  (by hero or monster id), but a hero leaving the four: `remove_unwanted` forgets it and hands it
+  to `RosterArrivals.take_leaving`, and it stays under Characters while it fades out
+  (`FADE_SECONDS`), then is freed. It makes the heroes going down and the monsters waiting
+  in a built level or fighting (`catch_up`, `scan`), hides those the black still covers
+  (`hide_unseen`), downs and raises heroes as the simulation has them (`settle_heroes`), kills
+  (`fell`) and takes away (`remove`, `remove_unwanted`, `remove_finished`, `leave` on a change of
+  stage or area), and keeps each one's `goals`, `ranges`, and a monster's combatant and floor. It
+  holds `StageCast` as `ahead`, so the sprites made for the stage ahead and those of the stage
+  left are its own too. `World.character(id)` and `feet_position(id)` stay on `World` and ask it.
+  Taking one away emits `forgotten(id)`; the world drops that fighter's wind-up then.
+- **The bolts** (`Bolts`, `game/world/bolts.gd`, `World.bolts`): launched from `PROJECTILE_LAUNCHED`,
+  flown from `sync` after the sprites, freed as they arrive; `flying` lists them.
+- **Where the feet are** (`PartyFeet`, `World.party_feet`): a hero's place as the simulation has it
+  (at the doorway while the party changes stage), the doorway's, the middle of the heroes showing
+  and the leader's id.
+
+A frame, in `World.sync`'s order: the stall and snap flags; the events drained; the state caught
+up (the stage shown, the stage ahead, the built levels, `cast.catch_up`); each event shown and
+emitted; a change of area; the crossing; `cast.scan` when due; `cast.settle_heroes` and
+`remove_unwanted`; the class drawers; the camp, the quest's stage and the arrivals; `_follow` (every
+sprite's goal and place) and `_act` (walking, sitting, facing); the props; `cast.hide_unseen`; every
+sprite advanced (or held by a hit-stop); `cast.show_heroes` and `remove_finished`; the reaches
+measured ahead; `bolts.fly`; the party's light; the ambience; the eyes and the marker; the camera;
+the bubbles. `tools/godot/perf_steps.gd` holds a copy of this body, call for call.
+
+**A sprite's parts.** `CharacterSprite` plays poses. Its looks are `CharacterSprite.look`
+(`SpriteLook`): the status's wash and fade, a wind-up's glow, a hit's flash, the figure's material
+(and the ribbon's and the extras' copies), a Deepglow figure's place over the dark and a hero's rim.
+A look is handed to the shaders only on a change and only while the sprite shows; one given out of
+sight is kept and handed once as it shows (`show_due`, from the sprite's visibility notification).
+Its seat is `CharacterSprite.seat` (`SpriteSeat`): how far it sits (`shown`, `snap`) and how far the
+rig moved its body (`rig_shift`). A Deepglow sheet's hulls are `SheetHulls` (`CharacterSprite.hulls`):
+read once a sheet (`SheetHulls.of`), and for one sprite the floor under them (`tip_lift`).
+
 ## Views that follow the party
 
 Spec 113. Every view built for the four going down follows a change of them (`HERO_FIELDED`):
 none keeps a hero for good, each keeps a place in the line and shows whoever stands there now.
 
-- **The world.** A hero not going down has no sprite of `World`'s: `_remove_unwanted` takes it
+- **The world.** A hero not going down has no sprite of `World`'s: `World.cast.remove_unwanted` takes it
   away. `RosterArrivals` (`game/world/roster_arrivals.gd`, `World.arrivals`, hearing the events
   itself) is handed the sprite when the change may animate (`take_leaving`) and fades it out over
   `FADE_SECONDS` in a puff (`roster_puff`, in `World.fx`), then frees it; the hero come in stands at
-  its place at once (`advance`, before the world moves the heroes), fades in (`World._show_heroes`
+  its place at once (`advance`, before the world moves the heroes), fades in (`WorldCast.show_heroes`
   multiplies by `shown(id)`), puffs and says one of `LINES`. A change heard late or while catching up
   (`catch_up`) changes the sprites at once. `CampView` hands the leaver's place and facing by the fire
   to the hero come in. A hero's sheet, and its picture everywhere, is `HeroClassDef.look()`'s; its name
@@ -1044,8 +1085,8 @@ hidden until the swap:
   same decoration either way.
 - **The dark's places.** `AmbienceSeen.survey_ahead` lists the next stage's rooms and ways a few a
   frame (`Survey`), and `follow` takes that list when the stage is shown.
-- **The monsters.** `StageCast` (`game/world/stage_cast.gd`, held by `World`) makes one sprite a
-  `sync` for the monsters waiting on the stage ahead, kept in no tree, and `World` takes each by
+- **The monsters.** `StageCast` (`game/world/stage_cast.gd`, `World.cast.ahead`) makes one sprite a
+  `sync` for the monsters waiting on the stage ahead, kept in no tree, and the cast takes each by
   its monster's id as it adds the monster; the sprites of the stage left come out of the tree at
   the swap and are freed two a `sync`. A sprite's phase is its place in the count of sprites made,
   so one made ahead is not counted (`CharacterSprite.for_monster_ahead`) until it is taken
@@ -1206,15 +1247,15 @@ moved at most `CAMP_REACH` (12 px) and facing it; a hero off that floor stays pu
 (`goal_for`, chained by `World._follow` between `QuestStage.goal_for` and `FallenParty.goal_for`;
 `facing_of`, read by `World._act`). `World.camp.animate` runs in `sync` before the heroes are placed.
 A `REST_STARTED` that `may_animate` allows sets the camp up over `CAMP_SETUP`; a rest found any other
-way is whole at once, and `World._act` snaps a hero's sit (`CharacterSprite.snap_sit`) on a frame that
+way is whole at once, and `World._act` snaps a hero's sit (`CharacterSprite.seat.snap`) on a frame that
 snaps every sprite. Packing takes `CAMP_PACK`; the puffs are `&"combat"` particles in `World.fx`. While
 the fire burns `Ambience.set_camp_light` keeps one more light in `Ambience.lights()`.
 
-- **Sitting** is a layer of `CharacterSprite`'s pose (`sitting`, eased over `SIT_TIME`, `shown_sit()`):
+- **Sitting** is a layer of `CharacterSprite`'s pose (`sitting`, eased over `SIT_TIME`, `seat.shown()`):
   the rig shorter and lower about the feet, the head bowed, the weapon laid down behind. `World._act`
   sits a hero that stands at its camp place.
 - **The fallen of a won fight** lie on while the party rests (`FallenParty.animate` counts RESTING as
-  down). When the simulation has one alive again, `World._settle_heroes` calls
+  down). When the simulation has one alive again, `WorldCast.settle_heroes` calls
   `FallenParty.rise_at_camp`, the same rise as a revive in a fight, which emits `rose_at_camp`; seen late
   (`_snap_all`) it is let go upright at once (`FallenParty.let_go`).
 - **One revival effect**: `LoopBeats.revival_effect(hero_id)` (two columns of light and

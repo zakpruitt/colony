@@ -195,7 +195,7 @@ window by itself. New <em>kinds</em> of thing need code, and the code that holds
 <h3>Pressure points</h3>
 <ul>
   <li><strong>Method caps.</strong> gdlint allows 20 public methods a class. At 20 now:
-  <code>stage_list.gd</code>, <code>quest_props.gd</code>, <code>character_sprite.gd</code>,
+  <code>stage_list.gd</code>, <code>quest_props.gd</code>,
   <code>hero_frame_view.gd</code> and four class drawers (Mage, Cleric, Tinker, Bard). At 19:
   <code>tally_window.gd</code>,
   <code>hero_window.gd</code>, <code>side_props.gd</code>, <code>class_drawer.gd</code> and the Ranger's and
@@ -204,9 +204,13 @@ window by itself. New <em>kinds</em> of thing need code, and the code that holds
   idea over several files. <code>simulation.gd</code>, <code>hero.gd</code> and <code>battle.gd</code> were
   given room instead: the camp's and training's commands, a hero's paragon points and a fight's aim are
   classes of their own, and the three are held to 17. So was <code>expedition.gd</code>: the chambers and the
-  work on a quest or gate are classes of their own, and it is held to 16.</li>
+  work on a quest or gate are classes of their own, and it is held to 16. So were the world and a
+  character's sprite: who stands in the world (the cast), the bolts in flight, a sprite's colours and
+  how it sits are classes of their own, and <code>world.gd</code> and <code>character_sprite.gd</code> are
+  held to 17 public methods and 850 lines.</li>
   <li><strong>Line caps.</strong> <code>expedition.gd</code> is about 745 of 800 lines, <code>combat_effects.gd</code>
-  736 of 750, <code>world.gd</code> 961 of gdlint's 1,000, <code>hud.gd</code> 851 lines (held to 15 public
+  736 of 750, <code>world.gd</code> about 640 of 850, <code>character_sprite.gd</code> about 770 of 850,
+  <code>hud.gd</code> 851 lines (held to 15 public
   methods). Test files are held under 985 lines; <code>test_137</code> is at 979, <code>test_005</code> 974, <code>test_147</code> 970,
   <code>test_158</code> 966.</li>
   <li><strong>The picture sheet is full.</strong> The showcase's specimen of every class's pictures had its

@@ -337,7 +337,7 @@ func test_r4_every_move_on_every_class() -> void:
 		var lifted: float = 0.0
 		for i: int in 60:
 			monster.advance(FRAME)
-			lifted = maxf(lifted, monster._tip_lift())
+			lifted = maxf(lifted, _lift(monster))
 		assert_eq(lifted, 0.0, "%s leans about its pivot, unlifted" % id)
 
 	var main: Main = _main()
@@ -360,12 +360,12 @@ func test_r4_a_lift_costs_nothing_standing_still() -> void:
 	for id: StringName in _classes():
 		var sprite: CharacterSprite = _standing(id)
 		sprite.advance(FRAME)
-		sprite.hull_reads = 0
+		sprite.hulls.reads = 0
 		var worst: float = 0.0
 		for i: int in roundi(3.0 / FRAME):
 			sprite.advance(FRAME)
-			worst = maxf(worst, absf(sprite._tip_lift() - _full_lift(sprite, id)))
-		assert_eq(sprite.hull_reads, 0, "%s standing still turns no hulls" % id)
+			worst = maxf(worst, absf(_lift(sprite) - _full_lift(sprite, id)))
+		assert_eq(sprite.hulls.reads, 0, "%s standing still turns no hulls" % id)
 		var swung: float = 0.0
 		for state: StringName in [&"heavy_swing", &"walk"]:
 			if state == &"walk":
@@ -376,18 +376,25 @@ func test_r4_a_lift_costs_nothing_standing_still() -> void:
 				sprite.advance(FRAME)
 				var full: float = _full_lift(sprite, id)
 				swung = maxf(swung, full)
-				worst = maxf(worst, absf(sprite._tip_lift() - full))
+				worst = maxf(worst, absf(_lift(sprite) - full))
 			sprite.play_idle()
-		assert_gt(sprite.hull_reads, 0, "%s turns its hulls in a swing" % id)
+		assert_gt(sprite.hulls.reads, 0, "%s turns its hulls in a swing" % id)
 		assert_gt(swung, 0.0, "%s is lifted in a heavy swing" % id)
 		assert_almost_eq(worst, 0.0, 0.001, "%s: the shortcut lifts it as the whole hulls do" % id)
+
+
+## How far [param sprite]'s hulls lift it in the pose it was last given.
+static func _lift(sprite: CharacterSprite) -> float:
+	return sprite.hulls.tip_lift(
+		sprite._rig_turn, sprite._rig_scale, sprite._part_turn, sprite._part_nudge
+	)
 
 
 ## How far [param sprite]'s lowest pixel sinks below the floor (1 below its pivot) as it is posed
 ## now, turning every corner of every part's hull, none left out.
 static func _full_lift(sprite: CharacterSprite, class_id: StringName) -> float:
 	var path: String = "%s/%s.png" % [HEROES_DIR, class_id]
-	var hulls: Dictionary = CharacterSprite._hulls_of(_class_sheet(class_id), path)
+	var hulls: Dictionary = SheetHulls.of(_class_sheet(class_id), path)
 	var rig := Transform2D(sprite._rig_turn, sprite._rig_scale, 0.0, Vector2.ZERO)
 	var low: float = -INF
 	for key: StringName in hulls:
@@ -517,7 +524,7 @@ func test_r7_they_glow_flash_and_tint() -> void:
 	var main: Main = _main()
 	_frame(main)
 	var knight: CharacterSprite = main.world.character(KNIGHT)
-	assert_true(knight.is_deepglow(), "the knight is on a Deepglow sheet")
+	assert_true(knight.look.is_deepglow(), "the knight is on a Deepglow sheet")
 	assert_eq(knight.z_index, World.DEEPGLOW_Z, "over the darkness")
 	assert_false(knight.z_as_relative, "at that z whatever stands over it")
 	var drawn: Array[CanvasItem] = [knight]
@@ -547,7 +554,7 @@ func test_r7_they_glow_flash_and_tint() -> void:
 	burn.amount = 100
 	marks.book.observe(burn)
 	marks.advance(0.0)
-	assert_gt(knight.shown_tint(), 0.0, "burning washes it")
+	assert_gt(knight.look.shown_tint(), 0.0, "burning washes it")
 	var tinted: float = flash.get_shader_parameter("tint_share")
 	assert_gt(tinted, 0.0, "in the shader it draws with")
 	assert_push_error_count(0)

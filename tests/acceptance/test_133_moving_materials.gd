@@ -145,16 +145,16 @@ func test_r5_flash_tint_and_glow_still_work() -> void:
 	burn.amount = 100
 	marks.book.observe(burn)
 	marks.advance(0.0)
-	assert_gt(knight.shown_tint(), 0.0, "burning washes it")
+	assert_gt(knight.look.shown_tint(), 0.0, "burning washes it")
 	for shown: ShaderMaterial in [look, cloth]:
 		var tinted: float = shown.get_shader_parameter("tint_share")
 		assert_gt(tinted, 0.0, "in the shader it draws with")
 
-	knight.set_glow(Color.WHITE, 0.6)
+	knight.look.set_glow(Color.WHITE, 0.6)
 	for shown: ShaderMaterial in [look, cloth]:
 		var glowing: float = shown.get_shader_parameter("glow")
 		assert_eq(glowing, 0.6, "a wind-up lights it")
-	knight.set_glow(Color.WHITE, 0.0)
+	knight.look.set_glow(Color.WHITE, 0.0)
 
 	var drawn: Array[CanvasItem] = [knight]
 	for node: Node in knight.find_children("*", "Node2D", true, false):
@@ -177,7 +177,7 @@ func test_r6_others_have_none() -> void:
 		assert_not_null(sprite, "%s is made" % what)
 		if sprite != null:
 			assert_eq(HeroMaterial.worn(_look(sprite)), HeroMaterial.Kind.NONE, "%s: none" % what)
-	assert_true(others["the glow figure"].is_deepglow(), "the figure is a Deepglow sheet")
+	assert_true(others["the glow figure"].look.is_deepglow(), "the figure is a Deepglow sheet")
 	# A class's picture is a still image in a window: drawn with no shader, so no material.
 	var main: Main = _main()
 	_frame(main)
@@ -233,11 +233,11 @@ func test_r7_a_status_look_is_written_once() -> void:
 	burn.status = AbilityEffect.Status.BURNING
 	burn.amount = 100
 	marks.book.observe(burn)
-	var before: int = knight.looks_set
+	var before: int = knight.look.writes
 	for frame: int in 60:
 		marks.advance(STEP)
-	assert_gt(knight.shown_tint(), 0.0, "it burns")
-	assert_eq(knight.looks_set, before + 1, "its look is written once in sixty frames")
-	knight.set_glow(Color.WHITE, 0.0)
-	assert_eq(knight.looks_set, before + 1, "an unchanged glow writes nothing")
+	assert_gt(knight.look.shown_tint(), 0.0, "it burns")
+	assert_eq(knight.look.writes, before + 1, "its look is written once in sixty frames")
+	knight.look.set_glow(Color.WHITE, 0.0)
+	assert_eq(knight.look.writes, before + 1, "an unchanged glow writes nothing")
 	assert_push_error_count(0)

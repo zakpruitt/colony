@@ -53,7 +53,7 @@ func _put_monster(monster_id: StringName, id: int) -> CharacterSprite:
 	var def: MonsterDef = Content.monster(monster_id)
 	var fighter: Combatant = Combatant.from_monster(def, 1, id)
 	fighter.x = _sim.party.heroes[0].combatant().x + 3.0
-	_world._add_monster(fighter, _world.feet_position(KNIGHT).y)
+	_world.cast._add_monster(fighter, _world.feet_position(KNIGHT).y)
 	return _world.character(id)
 
 
@@ -176,8 +176,8 @@ func _check_shader() -> void:
 func test_r1_a_wind_up_glows_in_its_own_colour() -> void:
 	assert_eq(_sim.expedition.place, AREA, "the fight is in Mossy Hollow")
 	var slime: int = -1
-	for id: int in _world._monsters:
-		if _world._monsters[id].def_id == &"slime" and _world.character(id) != null:
+	for id: int in _world.cast.monsters:
+		if _world.cast.monsters[id].def_id == &"slime" and _world.character(id) != null:
 			slime = id
 	if slime == -1:
 		_put_monster(&"slime", PUT_ID + 2)
@@ -220,7 +220,7 @@ func test_r2_the_glow_keeps_a_figure_dark() -> void:
 	_check_shader()
 	var king: CharacterSprite = _put_monster(&"slime_king", PUT_ID)
 	var rows: Array = [[KNIGHT, true, "the Knight"], [PUT_ID, true, "the Slime King"]]
-	assert_true(king.is_deepglow(), "the sheets as expected")
+	assert_true(king.look.is_deepglow(), "the sheets as expected")
 	var fill: Color = Deepglow.colour(&"fill")
 	for row: Array in rows:
 		var id: int = row[0]
@@ -230,7 +230,7 @@ func test_r2_the_glow_keeps_a_figure_dark() -> void:
 		_wind_up(id)
 		var look: ShaderMaterial = _look(sprite)
 		var glow_colour: Color = look.get_shader_parameter("glow_color")
-		sprite.set_glow(glow_colour, GLOW_HIGH)
+		sprite.look.set_glow(glow_colour, GLOW_HIGH)
 		assert_eq(_flag(look, "keep_dark"), dark, "%s keeps dark" % label)
 		var fills: int = 0
 		var lit: int = 0
@@ -333,7 +333,7 @@ func test_r3_a_flash_keeps_a_figure_dark() -> void:
 
 func test_r4_ribbon_and_extras_follow() -> void:
 	var knight: CharacterSprite = _world.character(KNIGHT)
-	var cloth: ShaderMaterial = knight._cloth_look
+	var cloth: ShaderMaterial = knight.look.cloth
 	assert_not_null(cloth, "the Knight trails a ribbon")
 	var extras: Array[ShaderMaterial] = []
 	var drawn: PackedColorArray = [Deepglow.colour(&"fill"), Deepglow.colour(&"mid")]
@@ -349,7 +349,7 @@ func test_r4_ribbon_and_extras_follow() -> void:
 	_burn(KNIGHT)
 	_wind_up(KNIGHT)
 	var glow_colour: Color = _look(knight).get_shader_parameter("glow_color")
-	knight.set_glow(glow_colour, GLOW_HIGH)
+	knight.look.set_glow(glow_colour, GLOW_HIGH)
 	knight.play_hit()
 	var looks: Array[ShaderMaterial] = [_look(knight), cloth]
 	looks.append_array(extras)
@@ -382,11 +382,11 @@ func _fight_looks() -> int:
 		_frame(1 if frame % FRAMES_PER_TICK == 0 else 0, FRAME)
 		_fx.advance(FRAME)
 		var ids: Array[int] = [1, 2, 3, 4]
-		ids.append_array(_world._monsters.keys())
+		ids.append_array(_world.cast.monsters.keys())
 		for id: int in ids:
 			var sprite: CharacterSprite = _world.character(id)
 			if sprite != null:
-				seen[sprite.get_instance_id()] = sprite.looks_set
+				seen[sprite.get_instance_id()] = sprite.look.writes
 	var total: int = 0
 	for count: int in seen.values():
 		total += count

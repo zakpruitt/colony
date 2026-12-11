@@ -126,7 +126,7 @@ func test_r5_numbers_stay_readable() -> void:
 	fx.set_process(false)
 	fx.setup(world, sim)
 	var monsters: Array[int] = []
-	for id: int in world._monsters:
+	for id: int in world.cast.monsters:
 		if monsters.size() < 5:
 			monsters.append(id)
 	assert_eq(monsters.size(), 5, "five monsters to hit the hero")

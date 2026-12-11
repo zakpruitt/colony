@@ -91,14 +91,14 @@ func _put(monster_id: StringName, id: int) -> CharacterSprite:
 	var def: MonsterDef = Content.monster(monster_id)
 	var fighter: Combatant = Combatant.from_monster(def, 1, id)
 	fighter.x = _sim.party.heroes[0].combatant().x + 3.0
-	_world._add_monster(fighter, _world.feet_position(KNIGHT).y)
+	_world.cast._add_monster(fighter, _world.feet_position(KNIGHT).y)
 	return _world.character(id)
 
 
 ## A shown monster drawn from [param monster_id]'s sheet, or one put in the world.
 func _shown_monster(monster_id: StringName) -> int:
-	for id: int in _world._monsters:
-		if _world._monsters[id].def_id == monster_id and _world.character(id) != null:
+	for id: int in _world.cast.monsters:
+		if _world.cast.monsters[id].def_id == monster_id and _world.character(id) != null:
 			return id
 	_put(monster_id, PUT_ID + 50)
 	return PUT_ID + 50
@@ -247,10 +247,10 @@ func _fight_particles() -> Vector2i:
 func test_r1_a_status_keeps_a_figure_dark() -> void:
 	_check_shader()
 	var knight: CharacterSprite = _world.character(KNIGHT)
-	assert_true(knight.is_deepglow(), "the Knight is on a Deepglow sheet")
+	assert_true(knight.look.is_deepglow(), "the Knight is on a Deepglow sheet")
 	_check_burn(knight, _burning(KNIGHT), true, "the Knight")
 	var king: CharacterSprite = _put(&"slime_king", PUT_ID)
-	assert_true(king.is_deepglow(), "the Slime King is on a Deepglow sheet")
+	assert_true(king.look.is_deepglow(), "the Slime King is on a Deepglow sheet")
 	_check_burn(king, _burning(PUT_ID), true, "the Slime King")
 
 
@@ -378,7 +378,7 @@ func test_r5_a_burst_in_the_areas_colours() -> void:
 	var light: Dictionary[String, bool] = _html([area.colour, area.hot] as Array[Color])
 	var slime: int = _shown_monster(&"slime")
 	var sprite: CharacterSprite = _world.character(slime)
-	assert_true(sprite.is_deepglow(), "the slime is on a Deepglow sheet")
+	assert_true(sprite.look.is_deepglow(), "the slime is on a Deepglow sheet")
 	var sheet: Dictionary[String, bool] = _sheet_colours(sprite)
 	var feet: Vector2 = sprite.position
 	var width: float = SpriteBounds.half_width(sprite)
@@ -414,7 +414,7 @@ func test_r5_a_burst_in_the_areas_colours() -> void:
 
 	_step_effects(2.0)
 	var king: CharacterSprite = _put(&"slime_king", PUT_ID)
-	assert_true(king.is_deepglow(), "the Slime King is on a Deepglow sheet")
+	assert_true(king.look.is_deepglow(), "the Slime King is on a Deepglow sheet")
 	var king_sheet: Dictionary[String, bool] = _sheet_colours(king)
 	var king_middle: float = (
 		king.position.y - roundf(SpriteBounds.canvas_height(king) * 0.45 + SpriteBounds.hover(king))

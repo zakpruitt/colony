@@ -156,7 +156,7 @@ func _fighting() -> bool:
 
 ## The id of a monster the world shows, or -1.
 func _monster() -> int:
-	for id: int in _world._monsters:
+	for id: int in _world.cast.monsters:
 		if _world.character(id) != null:
 			return id
 	return -1

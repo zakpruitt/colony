@@ -66,7 +66,7 @@ func _rect_of(part: String) -> Rect2:
 ## Every hero's sprite has sat all the way down.
 func _all_sat() -> bool:
 	for hero: Hero in _sim.party.heroes:
-		if _world.character(hero.id).shown_sit() < 1.0:
+		if _world.character(hero.id).seat.shown() < 1.0:
 			return false
 	return true
 
@@ -236,7 +236,7 @@ func test_r2_a_bent_line_keeps_its_places() -> void:
 			assert_lt(
 				sprite.position.distance_to(placed), 1.0, "hero %d off the floor stays" % hero.id
 			)
-			assert_eq(sprite.shown_sit(), 0.0, "hero %d off the floor stands" % hero.id)
+			assert_eq(sprite.seat.shown(), 0.0, "hero %d off the floor stands" % hero.id)
 	assert_gt(off, 0, "(a hero off the camp's floor)")
 
 
@@ -247,12 +247,12 @@ func test_r3_they_sit() -> void:
 	_show(ColonyTest.winding_simulation())
 	_play(0.5)
 	for hero: Hero in _sim.party.heroes:
-		assert_eq(_world.character(hero.id).shown_sit(), 0.0, "hero %d stands" % hero.id)
+		assert_eq(_world.character(hero.id).seat.shown(), 0.0, "hero %d stands" % hero.id)
 	_begin_rest()
 	_play(1.0)
 	for hero: Hero in _sim.party.heroes:
 		var sprite: CharacterSprite = _world.character(hero.id)
-		assert_eq(sprite.shown_sit(), 1.0, "hero %d sits" % hero.id)
+		assert_eq(sprite.seat.shown(), 1.0, "hero %d sits" % hero.id)
 		var head: Node2D = sprite.get_node("Mirror/Rig/head")
 		assert_gte(
 			head.global_position.y - sprite.global_position.y,
@@ -263,16 +263,16 @@ func test_r3_they_sit() -> void:
 	_play(1.0)
 	for hero: Hero in _sim.party.heroes:
 		assert_eq(
-			_world.character(hero.id).shown_sit(), 0.0, "travelling: hero %d stands" % hero.id
+			_world.character(hero.id).seat.shown(), 0.0, "travelling: hero %d stands" % hero.id
 		)
 	assert_true(_play_until(SimEvent.Kind.ENCOUNTER_STARTED), "a fight")
 	_play(0.5)
 	for hero: Hero in _sim.party.heroes:
-		assert_eq(_world.character(hero.id).shown_sit(), 0.0, "fighting: hero %d stands" % hero.id)
+		assert_eq(_world.character(hero.id).seat.shown(), 0.0, "fighting: hero %d stands" % hero.id)
 	var easing: CharacterSprite = CharacterSprite.for_hero(&"knight")
 	easing.sitting = true
 	easing.advance(CharacterSprite.SIT_TIME / 2.0)
-	assert_between(easing.shown_sit(), 0.01, 0.99, "half way through, half sat")
+	assert_between(easing.seat.shown(), 0.01, 0.99, "half way through, half sat")
 	easing.free()
 
 
@@ -354,7 +354,7 @@ func test_r4_a_rest_found_after_time_away() -> void:
 	assert_eq(main.simulation.expedition.state, Expedition.State.RESTING, "the party rests")
 	assert_eq(main.world.camp.setup_share(), 1.0, "the camp is whole on the first frame")
 	for hero: Hero in main.simulation.party.heroes:
-		assert_eq(main.world.character(hero.id).shown_sit(), 1.0, "hero %d sits" % hero.id)
+		assert_eq(main.world.character(hero.id).seat.shown(), 1.0, "hero %d sits" % hero.id)
 
 
 # --- R5 ------------------------------------------------------------------------
@@ -419,7 +419,7 @@ func test_r6_fallen_rise_at_camp() -> void:
 	assert_true(rose, "and rose")
 	assert_eq(_sim.expedition.state, Expedition.State.RESTING, "the party still rests")
 	assert_false(_world.fallen_party.is_standing(FALLEN), "its rise is over")
-	assert_eq(_world.character(FALLEN).shown_sit(), 1.0, "and it sits at the camp")
+	assert_eq(_world.character(FALLEN).seat.shown(), 1.0, "and it sits at the camp")
 
 
 func test_r6_seen_late_it_sits() -> void:
@@ -431,7 +431,7 @@ func test_r6_seen_late_it_sits() -> void:
 	assert_false(sprite.is_dead(), "alive")
 	assert_eq(sprite.rotation, 0.0, "upright")
 	assert_false(_world.fallen_party.is_standing(FALLEN), "with no rise")
-	assert_eq(sprite.shown_sit(), 1.0, "sitting at once")
+	assert_eq(sprite.seat.shown(), 1.0, "sitting at once")
 	for i: int in 30:
 		_play_frame()
 		if _world.fallen_party.is_standing(FALLEN):

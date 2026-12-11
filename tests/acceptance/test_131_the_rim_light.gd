@@ -237,7 +237,7 @@ func test_r3_made_once_and_rides_the_part() -> void:
 	sprite.advance(0.01)
 	var flashed: float = flash.get_shader_parameter("flash")
 	assert_eq(flashed, 1.0, "a hit still flashes it white")
-	sprite.set_status_look(Color.RED, 0.5, 1.0)
+	sprite.look.set_status(Color.RED, 0.5, 1.0)
 	var tinted: float = flash.get_shader_parameter("tint_share")
 	assert_eq(tinted, 0.5, "and a status still tints it")
 	assert_same(sprite_part(knight, &"arm").texture, first[&"arm"], "in the game too")
@@ -347,5 +347,5 @@ func test_r6_others_get_none() -> void:
 				sheet.part(StringName(part_name)),
 				"%s %s: the sheet's own" % [paths[index], part_name]
 			)
-	assert_true(others[0].is_deepglow(), "the glow moment's figure is a Deepglow sheet")
+	assert_true(others[0].look.is_deepglow(), "the glow moment's figure is a Deepglow sheet")
 	assert_push_error_count(0)

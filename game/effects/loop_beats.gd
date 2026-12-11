@@ -284,7 +284,7 @@ func _rest_z(delta: float) -> void:
 		z.velocity = Vector2(5, -16)
 		z.sway = 2.0
 		z.sway_period = 0.9
-		var sat: float = sprite.shown_sit()
+		var sat: float = sprite.seat.shown()
 		var height: float = (
 			Z_HEIGHT * lerpf(1.0, CharacterSprite.SIT_HEIGHT, sat) - CharacterSprite.SIT_DROP * sat
 		)

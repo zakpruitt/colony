@@ -137,7 +137,7 @@ func _stand(id: int, sprite: CharacterSprite) -> void:
 	sprite.position = camp.goal_for(id, sprite.position)
 	if camp.sits(id):
 		sprite.sitting = true
-		sprite.snap_sit()
+		sprite.seat.snap()
 	if not _arriving.has(id):
 		return
 	_puff(sprite.position)

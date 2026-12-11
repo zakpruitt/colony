@@ -109,13 +109,8 @@ const SIT_WEAPON: float = -1.6
 ## How far apart in their cycles two characters created one after another start (a fraction of a
 ## cycle: the golden ratio spreads any number of them evenly).
 const PHASE_SPREAD: float = 0.618034
-## How far above the floor at rest, in pixels, a part that never turns on its own (a head, a hat)
-## may stand and still be brought below it by the body's lean: higher, it is never the lowest.
-const HULL_REACH: float = 12.0
 
 static var _created: int = 0
-## Per sheet path, per part: the corners of its opaque pixels' convex hull, in the part's canvas.
-static var _hulls: Dictionary[String, Dictionary] = {}
 
 ## True while the character is stunned: a hero stands still in the pose it had and a monster
 ## comes to rest ([MonsterLife]), though a hit or a death still plays.
@@ -123,10 +118,12 @@ var held: bool = false
 ## The moves it performs for its abilities, laid over every other layer of its pose.
 ## Read it to see what is playing; start and end moves with [method play_move].
 var moves: CharacterMoves = CharacterMoves.new()
-## How many poses had their hulls turned to find the lowest pixel; one standing still has none.
-var hull_reads: int = 0
-## How many times a status's or a wind-up's look was handed to its shaders.
-var looks_set: int = 0
+## Its colours over the pose: a status's wash, a wind-up's light, a hit's white.
+var look: SpriteLook = SpriteLook.new()
+## How far it sits, and how far its rig has moved its body.
+var seat: SpriteSeat = SpriteSeat.new()
+## The floor under a Deepglow figure, from its sheet's hulls.
+var hulls: SheetHulls = SheetHulls.new()
 ## How many times its parts were posed: a frame whose pose would be the last one's adds none.
 var posed: int = 0
 ## True to sit (eased in over SIT_TIME), false to stand (eased out). World sets it.
@@ -141,31 +138,17 @@ var area: StringName = &"":
 var monster: MonsterLife
 
 var _sheet: PixelSheet
-## The colour a hero's rim lifts its edges to; transparent for a sprite with no rim.
-var _rim: Color = Color.TRANSPARENT
 var _mirror: Node2D
 var _rig: Node2D
-var _flash: ShaderMaterial
-## The ribbon's copy of [member _flash], which lights its material from lower down; null for none.
-var _cloth_look: ShaderMaterial
 ## A hero's blinks, drone and lamp; null for any other sprite.
 var _life: HeroLife
 ## A hero's idle extras; null for any other sprite.
 var _sparks: HeroSparks
-## The flash last handed to the shaders.
-var _shown_flash: float = 0.0
 var _parts: Dictionary[StringName, Sprite2D] = {}
 var _rest_position: Dictionary[StringName, Vector2] = {}
 var _rest_offset: Dictionary[StringName, Vector2] = {}
 ## Where the weapon's pivot is relative to the arm's, so the weapon turns with the arm.
 var _weapon_from_arm: Vector2 = Vector2.ZERO
-## Per part that can be the lowest, the corners of its opaque pixels' hull: whichever goes lowest
-## in a pose is one of them.
-var _hull: Dictionary = {}
-## How far below the pivot the lowest pixel's bottom edge is at rest: the floor.
-var _rest_low: float = 0.0
-## Per part, how far its lowest pixel stands above the floor at rest.
-var _slack: Dictionary[StringName, float] = {}
 
 var _phase: float = 0.0
 ## How many pixels a monster on the floor rises on each step, as its script said when it was made.
@@ -189,15 +172,6 @@ var _hit_time: float = -1.0
 ## Seconds since play_death(), or -1 when not dying.
 var _death_time: float = -1.0
 var _dead: bool = false
-## The looks of the statuses it bears and of an action's wind-up (see
-## [method set_status_look] and [method set_glow]).
-var _tint_share: float = 0.0
-var _tint: Color = Color.WHITE
-var _fade: float = 1.0
-var _glow: float = 0.0
-var _glow_colour: Color = Color.WHITE
-## How far into the sitting pose it is, moving toward [member sitting] over SIT_TIME.
-var _sit: float = 0.0
 
 # The pose being built in _apply_pose: whole-body channels and per-part channels.
 var _rig_shift: Vector2
@@ -205,8 +179,6 @@ var _rig_turn: float
 var _rig_scale: Vector2
 var _part_turn: Dictionary[StringName, float] = {}
 var _part_nudge: Dictionary[StringName, Vector2] = {}
-## The shift the last pose gave the body, in the Mirror's pixels ([method rig_shift]).
-var _posed_shift: Vector2 = Vector2.ZERO
 ## True while the parts are not posed for the clocks as they stand: never yet, or a pose skipped
 ## out of sight.
 var _pose_due: bool = false
@@ -265,8 +237,11 @@ func _process(delta: float) -> void:
 
 
 func _notification(what: int) -> void:
+	if what != NOTIFICATION_VISIBILITY_CHANGED or not visible or _rig == null:
+		return
+	look.show_due()
 	# Shown again with a pose left unmade: made now, whether or not a frame advances it.
-	if what == NOTIFICATION_VISIBILITY_CHANGED and _pose_due and visible and _rig != null:
+	if _pose_due:
 		_apply_pose()
 
 
@@ -351,7 +326,7 @@ func play_death() -> void:
 		monster.cancel()
 	_walking = false
 	sitting = false
-	_sit = 0.0
+	seat.sit = 0.0
 	moves.stop()
 	_attack_time = -1.0
 	_cancel_time = -1.0
@@ -371,7 +346,7 @@ func revive() -> void:
 	_walk_weight = 0.0
 	_walk_time = 0.0
 	sitting = false
-	_sit = 0.0
+	seat.sit = 0.0
 	_attack_time = -1.0
 	_cancel_time = -1.0
 	_hit_time = -1.0
@@ -381,77 +356,19 @@ func revive() -> void:
 
 ## Faces right for 1 and left for -1, mirroring in place around the pivot.
 func set_facing(direction: int) -> void:
-	_facing = -1 if direction < 0 else 1
+	var facing: int = -1 if direction < 0 else 1
+	if facing == seat.facing and _mirror.scale.x == facing:
+		return  # asked every frame: most frames it already faces that way
+	_facing = facing
 	_mirror.scale = Vector2(_facing, 1)
 	# The pivot pixel covers x from 0 to 1; mirroring about x = 0.5 keeps it there.
 	_mirror.position = Vector2(0 if _facing > 0 else 1, 0)
+	seat.facing = _facing
 
 
 ## True from play_death() on, until revive().
 func is_dead() -> bool:
 	return _dead
-
-
-## True when its sheet is a Deepglow sheet: it is drawn over the darkness, and its colours glow.
-func is_deepglow() -> bool:
-	return _sheet != null and _sheet.palette == PixelSheet.DEEPGLOW
-
-
-## Washes the character toward [param tint] by [param share] (0 for none) and draws it
-## at [param fade] of its opacity (1 for whole), for the statuses it bears.
-## Its shaders are written only when the look changes.
-func set_status_look(tint: Color, share: float, fade: float) -> void:
-	if fade != _fade:
-		_fade = fade
-		_mirror.modulate.a = fade
-	if tint == _tint and share == _tint_share:
-		return
-	_tint = tint
-	_tint_share = share
-	_set_look(&"tint", tint)
-	_set_look(&"tint_share", share)
-	looks_set += 1
-
-
-## Lights the character toward [param color] by [param amount] (0 for none), while it
-## winds up an action. Its shaders are written only when the glow changes.
-func set_glow(color: Color, amount: float) -> void:
-	if color == _glow_colour and amount == _glow:
-		return
-	_glow = amount
-	_glow_colour = color
-	_set_look(&"glow_color", color)
-	_set_look(&"glow", amount)
-	looks_set += 1
-
-
-## How far the rig moves the body from the sprite's place this frame (lunge, knockback, hop,
-## sit), in the sprite's parent's whole pixels.
-func rig_shift() -> Vector2:
-	return Vector2(roundf(_posed_shift.x * _facing), roundf(_posed_shift.y)) * scale
-
-
-## How far the character is washed toward a status's colour, from 0 to 1.
-func shown_tint() -> float:
-	return _tint_share
-
-
-## How far it is lit by an action's wind-up, from 0 to 1.
-func shown_glow() -> float:
-	return _glow
-
-
-## How far into the sitting pose it is, 0 standing to 1 sat.
-func shown_sit() -> float:
-	return _sit
-
-
-## Puts the pose where [member sitting] says at once, with no easing: a picture caught up.
-func snap_sit() -> void:
-	var settled: float = 1.0 if sitting and not _dead else 0.0
-	if settled != _sit:
-		_sit = settled
-		_apply_pose()
 
 
 ## Advances animation by this much time. Called from _process; tests call it directly. Its clocks
@@ -506,7 +423,7 @@ func _at_rest() -> bool:
 		and not _walking
 		and not sitting
 		and _walk_weight == 0.0
-		and _sit == 0.0
+		and seat.sit == 0.0
 		and _attack_time < 0.0
 		and _cancel_time < 0.0
 		and _hit_time < 0.0
@@ -520,7 +437,8 @@ func _advance_motion(delta: float) -> void:
 	var target: float = 1.0 if _walking else 0.0
 	_walk_weight = move_toward(_walk_weight, target, delta / WALK_BLEND)
 	_walk_time = _walk_time + delta if _walk_weight > 0.0 else 0.0
-	_sit = move_toward(_sit, 1.0 if sitting and not _dead else 0.0, delta / SIT_TIME)
+	if sitting or seat.sit > 0.0:
+		seat.advance(delta)
 	if _attack_time >= 0.0:
 		_attack_time += delta
 		if not _released and _attack_time >= _windup:
@@ -545,16 +463,9 @@ func _build(sheet: PixelSheet, sheet_path: String) -> void:
 	add_child(_mirror)
 	_rig = Node2D.new()
 	_rig.name = "Rig"
-	_flash = ShaderMaterial.new()
-	_flash.shader = FLASH_SHADER
-	_flash.set_shader_parameter("flash", 0.0)
-	# The looks' starting values, which set_status_look and set_glow compare against.
-	_flash.set_shader_parameter("tint", _tint)
-	_flash.set_shader_parameter("tint_share", _tint_share)
-	_flash.set_shader_parameter("glow_color", _glow_colour)
-	_flash.set_shader_parameter("glow", _glow)
-	_flash.set_shader_parameter("keep_dark", is_deepglow())  # a status keeps it dark
-	_rig.material = _flash
+	look.setup(self, sheet, _mirror)
+	seat.setup(self, _apply_pose)
+	_rig.material = look.figure
 	_mirror.add_child(_rig)
 	for part_name: String in sheet.part_names:
 		var key: StringName = StringName(part_name)
@@ -573,17 +484,16 @@ func _build(sheet: PixelSheet, sheet_path: String) -> void:
 		_parts[key] = part
 	if _parts.has(&"arm") and _parts.has(&"weapon"):
 		_weapon_from_arm = Vector2(sheet.part_pivot(&"weapon") - sheet.part_pivot(&"arm"))
-	if is_deepglow():
-		_find_floor(_hulls_of(sheet, sheet_path))
 	set_facing(1)
-	if is_deepglow():
-		_shine()
+	if look.is_deepglow():
+		hulls.find_floor(_parts, SheetHulls.of(sheet, sheet_path))
+		look.shine(self, _rig, _parts)
 		if sheet_path.begins_with(HEROES_DIR + "/"):
 			var class_id: StringName = StringName(sheet_path.get_file().get_basename())
-			_rim = Deepglow.of_class(class_id).colour
+			look.rim = Deepglow.of_class(class_id).colour
 			_add_life(class_id)
-			_draw_rim()
-			HeroMaterial.wear(_flash, HeroMaterial.of(class_id))
+			look.draw_rim(_parts, area, _life)
+			HeroMaterial.wear(look.figure, HeroMaterial.of(class_id))
 			_add_sparks(class_id)
 			_add_cloth(class_id)
 	if sheet_path.begins_with(MONSTERS_DIR + "/"):
@@ -597,22 +507,10 @@ func _set_area(shown: StringName) -> void:
 	if shown == area:
 		return
 	area = shown
-	if _rim.a > 0.0:
-		_draw_rim()
+	if look.rim.a > 0.0:
+		look.draw_rim(_parts, area, _life)
 	if monster != null:
 		monster.set_area(shown)
-
-
-## Gives each part its texture rimmed in the class's colour and [member area]'s top light.
-func _draw_rim() -> void:
-	var top: Color = Color.BLACK
-	if not area.is_empty():
-		top = Deepglow.ramp(area)[DeepglowRim.CAVE_STEP]
-	var rimmed: Dictionary[StringName, Texture2D] = DeepglowRim.parts(_sheet, _rim, top)
-	for key: StringName in _parts:
-		_parts[key].texture = rimmed[key]
-	if _life != null:
-		_life.dress(rimmed)
 
 
 ## Gives a hero of class [param class_id] its life ([HeroLife]): its blinks, and a drone that
@@ -630,6 +528,7 @@ func _add_sparks(class_id: StringName) -> void:
 	if _sparks != null:
 		_sparks.visibility_layer |= WorldGlow.LAYER
 		add_child(_sparks)
+		look.sparks = _sparks
 
 
 ## Gives a hero of class [param class_id] the ribbon it trails, if its class has one: drawn behind
@@ -637,44 +536,14 @@ func _add_sparks(class_id: StringName) -> void:
 ## the picture of what glows, waving at this sprite's own phase.
 func _add_cloth(class_id: StringName) -> void:
 	var head: Sprite2D = _parts.get(&"head", null)
-	var look: ShaderMaterial = _flash.duplicate() as ShaderMaterial
-	HeroMaterial.wear(look, HeroMaterial.of(class_id), true)
-	var cloth: HeroCloth = HeroCloth.make(class_id, _sheet, _mirror, _rig, head, look, _phase)
+	var worn: ShaderMaterial = look.figure.duplicate() as ShaderMaterial
+	HeroMaterial.wear(worn, HeroMaterial.of(class_id), true)
+	var cloth: HeroCloth = HeroCloth.make(class_id, _sheet, _mirror, _rig, head, worn, _phase)
 	if cloth == null:
 		return
-	_cloth_look = look
+	look.cloth = worn
 	cloth.visibility_layer = visibility_layer
 	add_child(cloth)
-
-
-## Hands the shaders [param flash] (1 for solid white) when it is not what they have.
-func _show_flash(flash: float) -> void:
-	if flash != _shown_flash:
-		_shown_flash = flash
-		_set_look(&"flash", flash)
-
-
-## Sets [param parameter] of the figure's shader, and of its ribbon's and extras', to
-## [param value].
-func _set_look(parameter: StringName, value: Variant) -> void:
-	_flash.set_shader_parameter(parameter, value)
-	if _cloth_look != null:
-		_cloth_look.set_shader_parameter(parameter, value)
-	# A hit's white stays on the figure: a spark that has left it does not flash.
-	if _sparks != null and parameter != &"flash":
-		(_sparks.material as ShaderMaterial).set_shader_parameter(parameter, value)
-
-
-## A Deepglow character is drawn over the cave's darkness, which would dim its one bright colour,
-## and under the veil; it and every node down to its parts are in the picture of what glows.
-func _shine() -> void:
-	z_index = World.DEEPGLOW_Z
-	z_as_relative = false
-	var drawn: Array[CanvasItem] = [self, _mirror, _rig]
-	for part: Sprite2D in _parts.values():
-		drawn.append(part)
-	for item: CanvasItem in drawn:
-		item.visibility_layer |= WorldGlow.LAYER
 
 
 func _apply_pose() -> void:
@@ -711,8 +580,8 @@ func _apply_pose() -> void:
 	if _part_turn.has(&"weapon"):
 		_part_turn[&"weapon"] = clampf(_part_turn[&"weapon"], WEAPON_LIMITS.x, WEAPON_LIMITS.y)
 	# Sitting lays the weapon further down than a swing may reach, behind the hero on the floor.
-	if _sit > 0.0:
-		_pose_sit(smoothstep(0.0, 1.0, _sit))
+	if seat.sit > 0.0:
+		_pose_sit(smoothstep(0.0, 1.0, seat.sit))
 	if _hit_time >= 0.0:
 		_pose_hit(_hit_time)
 		if _hit_time < FLASH_TIME:
@@ -724,9 +593,9 @@ func _apply_pose() -> void:
 
 	_rig.rotation = _rig_turn
 	_rig.scale = _rig_scale
-	_show_flash(flash)
+	look.show_flash(flash)
 	if monster != null:
-		_posed_shift = _rig_shift
+		seat.posed = _rig_shift
 		monster.place(_rig_shift, _rig_turn, _rig_scale, _part_turn, _part_nudge)
 		return
 	for key: StringName in _parts:
@@ -743,97 +612,22 @@ func _apply_pose() -> void:
 		var blink: float = fposmod(_time + _phase * BLINK_EVERY, BLINK_EVERY)
 		_parts[&"eyes"].visible = blink >= BLINK_TIME
 	# A rise the pose already has (a hop) counts toward the lift; a drop (sitting) stays.
-	_rig_shift.y -= maxf(_tip_lift() + minf(_rig_shift.y, 0.0), 0.0)
+	var lift: float = hulls.tip_lift(_rig_turn, _rig_scale, _part_turn, _part_nudge)
+	_rig_shift.y -= maxf(lift + minf(_rig_shift.y, 0.0), 0.0)
 	_rig.position = _rig_shift
-	_posed_shift = _rig_shift
+	seat.posed = _rig_shift
 	if _life != null:
 		_life.pose(flash > 0.0, _dead, _rig.transform)
 	if _sparks != null:
 		_sparks.pose(flash > 0.0, _dead)
 
 
-## How far a Deepglow figure's lowest pixel would sink below the floor in this pose, turned and
-## stretched about the pivot (a foot it leans toward, a staff swung down): the body rises by it,
-## so it tips on its edge instead of through the floor. Every other sheet leans about its pivot.
-func _tip_lift() -> float:
-	if _slack.is_empty():
-		return 0.0
-	if _rig_turn == 0.0 and _rig_scale.y <= 1.0 and _part_turn.values().all(_is_zero):
-		# Nothing turns: a part sinks only by as far as it is nudged down past its slack.
-		var sink: float = 0.0
-		for key: StringName in _part_nudge:
-			if _slack.has(key):
-				sink = maxf(sink, _part_nudge[key].y - _slack[key])
-		return sink
-	hull_reads += 1
-	return maxf(_lowest(Transform2D(_rig_turn, _rig_scale, 0.0, Vector2.ZERO)) - _rest_low, 0.0)
-
-
-static func _is_zero(value: float) -> bool:
-	return value == 0.0
-
-
-## Reads the floor and each part's slack above it from [param hulls] at rest, and keeps the hulls
-## of the parts that can be the lowest: those that turn, and those near the floor.
-func _find_floor(hulls: Dictionary) -> void:
-	_hull = hulls
-	_rest_low = _lowest(Transform2D.IDENTITY)
-	var kept: Dictionary = {}
-	for key: StringName in hulls:
-		var part: Sprite2D = _parts[key]
-		var low: float = -INF
-		var corners: PackedVector2Array = hulls[key]
-		for corner: Vector2 in corners:
-			low = maxf(low, (part.transform * (part.offset + corner)).y)
-		_slack[key] = _rest_low - low
-		if key in [&"arm", &"weapon"] or _slack[key] <= HULL_REACH:
-			kept[key] = corners
-	_hull = kept
-
-
-## The lowest point of the parts as they are now posed, under [param rig] about the pivot.
-func _lowest(rig: Transform2D) -> float:
-	var low: float = -INF
-	for key: StringName in _hull:
-		var part: Sprite2D = _parts[key]
-		var drawn: Transform2D = rig * part.transform
-		var corners: PackedVector2Array = _hull[key]
-		for corner: Vector2 in corners:
-			low = maxf(low, (drawn * (part.offset + corner)).y)
-	return low
-
-
-## Per part of [param sheet], the corners of its opaque pixels' convex hull, in the part's canvas;
-## read once a sheet.
-static func _hulls_of(sheet: PixelSheet, sheet_path: String) -> Dictionary:
-	if _hulls.has(sheet_path):
-		return _hulls[sheet_path]
-	var found: Dictionary = {}
-	for part_name: String in sheet.part_names:
-		var part: AtlasTexture = sheet.part(StringName(part_name))
-		var image: Image = SpriteBounds.image_of(part.atlas)
-		if image == null:
-			continue
-		var region := Rect2i(part.region)
-		var points: Array[Vector2] = []
-		for y: int in region.size.y:
-			for x: int in region.size.x:
-				if image.get_pixel(region.position.x + x, region.position.y + y).a >= 0.5:
-					points.append_array(
-						[Vector2(x, y), Vector2(x + 1, y), Vector2(x, y + 1), Vector2(x + 1, y + 1)]
-					)
-		if not points.is_empty():
-			found[StringName(part_name)] = Geometry2D.convex_hull(PackedVector2Array(points))
-	_hulls[sheet_path] = found
-	return found
-
-
 func _reset_pose() -> void:
-	_posed_shift = Vector2.ZERO
+	seat.posed = Vector2.ZERO
 	_rig.position = Vector2.ZERO
 	_rig.rotation = 0.0
 	_rig.scale = Vector2.ONE
-	_show_flash(0.0)
+	look.show_flash(0.0)
 	for key: StringName in _parts:
 		_parts[key].offset = _rest_offset[key]
 		_parts[key].transform = Transform2D(0.0, _rest_position[key])

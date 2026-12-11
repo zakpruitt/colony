@@ -225,7 +225,7 @@ func _party_of(class_id: StringName, level: int) -> Hero:
 	var one: Array[Hero] = [made]
 	party.heroes.assign(one)
 	if main.world.character(made.id) != null:
-		main.world._remove(made.id)
+		main.world.cast.remove(made.id)
 	return made
 
 
@@ -527,7 +527,7 @@ func _at_rest() -> bool:
 			var sprite: CharacterSprite = world.character(fighter.id)
 			if sprite != null and not sprite.moves.names().is_empty():
 				return false
-	if world.fx.count() > 0 or not world._bolts.is_empty():
+	if world.fx.count() > 0 or not world.bolts.flying.is_empty():
 		return false
 	for drawer: ClassDrawer in world.class_drawers._list:
 		if not drawer.acts().is_empty() or drawer.sparks() > 0:

@@ -686,7 +686,7 @@ func test_r7_nothing_plays_for_old_events() -> void:
 	props.clear()
 	assert_null(props.gate_at(3, 0).sprite, "cleared for another area")
 	_play_frame(false)
-	_world.sync(World.SCAN_SECONDS + STEP)
+	_world.sync(WorldCast.SCAN_SECONDS + STEP)
 	assert_not_null(props.gate_at(3, 0).sprite, "and rebuilt by the next scan")
 
 
@@ -729,7 +729,7 @@ func test_r7_a_stall_that_ends_on_another_stage() -> void:
 	for gained: SimEvent in _of_kind(_events, SimEvent.Kind.GOLD_GAINED):
 		assert_eq(props.gains_from(gained), Vector2.INF, "its gains leave from no cache")
 	var paths: Array[SidePath] = _sim.labyrinth.level(to).side_paths
-	_world.sync(World.SCAN_SECONDS + STEP)
+	_world.sync(WorldCast.SCAN_SECONDS + STEP)
 	for index: int in paths.size():
 		assert_true(
 			_shows(props.gate_at(to, index).sprite, paths[index].gate, &"closed"), "its own gates"

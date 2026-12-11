@@ -57,8 +57,8 @@ func heard(world: World, event: SimEvent, fresh: bool) -> void:
 
 ## Ends every character's moves at once and forgets the fight.
 func stop_all(world: World) -> void:
-	for id: int in world._sprites:
-		world._sprites[id].play_move(&"", 0.0)
+	for id: int in world.cast.sprites:
+		world.cast.sprites[id].play_move(&"", 0.0)
 	_started.clear()
 	_aims.clear()
 	_striker.clear()

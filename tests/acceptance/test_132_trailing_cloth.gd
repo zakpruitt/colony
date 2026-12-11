@@ -105,10 +105,10 @@ func _camped() -> Main:
 	assert_eq(camp.simulation.expedition.state, Expedition.State.RESTING, "the party rests")
 	var knight: CharacterSprite = camp.world.character(KNIGHT)
 	for i: int in 300:
-		if knight.shown_sit() == 1.0:
+		if knight.seat.shown() == 1.0:
 			break
 		_cloth_frame(camp, 0)
-	assert_eq(knight.shown_sit(), 1.0, "the knight sits")
+	assert_eq(knight.seat.shown(), 1.0, "the knight sits")
 	return camp
 
 

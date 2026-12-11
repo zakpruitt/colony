@@ -237,7 +237,7 @@ func test_r3_everyone_else_sits() -> void:
 	for id: int in [KNIGHT, ROGUE]:
 		var sprite: CharacterSprite = _world.character(id)
 		assert_true(sprite.sitting, "hero %d sits" % id)
-		assert_eq(sprite.position, _world._goals[id], "hero %d stays where it stopped" % id)
+		assert_eq(sprite.position, _world.cast.goals[id], "hero %d stays where it stopped" % id)
 		assert_eq(_facing(id), 1 if prop >= sprite.position.x else -1, "and faces the prop")
 	for id: int in [CLERIC, SECOND_CLERIC]:
 		assert_false(_world.character(id).sitting, "cleric %d works on its feet" % id)

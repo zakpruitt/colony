@@ -170,7 +170,7 @@ func test_r1_the_world_follows_a_swap() -> void:
 	_run_for(main, RosterArrivals.FADE_SECONDS)
 	assert_eq(coming.modulate.a, 1.0, "faded in")
 	assert_false(is_instance_valid(leaving), "the Knight's sprite is gone")
-	assert_true(coming.sitting and coming.shown_sit() == 1.0, "the recruit sits by the fire")
+	assert_true(coming.sitting and coming.seat.shown() == 1.0, "the recruit sits by the fire")
 	assert_eq(_sprites_of(main, KNIGHT_SHEET), 1, "the recruit's alone: nothing left")
 
 	# A swap heard while catching up changes the sprites at once, with nothing else.

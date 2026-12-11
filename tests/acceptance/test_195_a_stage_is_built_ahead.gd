@@ -102,13 +102,13 @@ func test_r2_the_game_has_the_next_stage_ready_at_the_crossing() -> void:
 	while world.shown_stage() == 1 and frames < LIMIT_TICKS_5_MIN:
 		var before: int = StageBuild.worked
 		var placed: int = AmbienceLevel.worked
-		var sprites: int = world._cast._made.size()
+		var sprites: int = world.cast.ahead._made.size()
 		var was_begun: bool = view.ahead == 2
 		heard[0] = 0
 		_frame(main, 1, STEP, [&"hud"])
 		world.ambience.advance(STEP)
 		var done: int = StageBuild.worked - before + AmbienceLevel.worked - placed
-		done += world._cast._made.size() - sprites
+		done += world.cast.ahead._made.size() - sprites
 		if view.ahead == 2 and not was_begun:
 			var left: float = ClimbProgress.seconds_to_leave(run)
 			assert_lte(left, StageCast.AHEAD_SECONDS, "begun only near leaving (%.1f s)" % left)
@@ -216,7 +216,7 @@ func test_r6a_monsters_made_ahead_keep_their_own_phases() -> void:
 		frames += 1
 	assert_eq(world.shown_stage(), 2, "the world shows the second stage")
 	var phases: PackedFloat32Array = []
-	for child: Node in world._characters.get_children():
+	for child: Node in world.cast.get_children():
 		var sprite: CharacterSprite = child as CharacterSprite
 		if sprite != null and sprite.monster != null:
 			phases.append(sprite._phase)

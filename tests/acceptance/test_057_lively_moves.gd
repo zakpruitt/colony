@@ -315,7 +315,7 @@ func _guardian_fight(full: bool) -> void:
 				if not _move_at_rest(sprite):
 					problems.append("frame %d: hero %d not at rest" % [frames, id])
 				# Where the world puts it, easing after its place in the fight as ever.
-				var gap: float = sprite.position.distance_to(_world._goals[id])
+				var gap: float = sprite.position.distance_to(_world.cast.goals[id])
 				if gap > World.RUN_SPEED / World.FOLLOW_RATE + 1.0:
 					problems.append("frame %d: hero %d %.1f px from its place" % [frames, id, gap])
 				if guardian_sprite != null:
@@ -425,7 +425,7 @@ func test_r4_a_spell_shows_only_on_whom_it_reached() -> void:
 	_build(Simulation.new(SEED))
 	_at = 0
 	var monsters: Array[int] = []
-	for id: int in _world._monsters:
+	for id: int in _world.cast.monsters:
 		if _world.character(id) != null:
 			monsters.append(id)
 	assert_gte(monsters.size(), 2, "enemies to leave one out of")
@@ -618,7 +618,7 @@ func test_r6_interrupted_cleanly() -> void:
 			assert_false(sprite.moves.is_moving(), "%s: over" % ender)
 			# In its place: where the world has it, its body over that place and on the floor.
 			assert_almost_eq(
-				sprite.position.distance_to(_world._goals[id]), 0.0, 0.5, "%s: in place" % ender
+				sprite.position.distance_to(_world.cast.goals[id]), 0.0, 0.5, "%s: in place" % ender
 			)
 			if not sprite.is_dead():
 				assert_almost_eq(_rig(sprite).position.x, 0.0, 0.5, "%s: over it" % ender)
@@ -715,11 +715,11 @@ func test_r7_true_in_a_crowded_frame() -> void:
 		if whole:
 			break
 	assert_true(whole, "300 ticks held a whole fight with actions in it")
-	for id: int in _world._sprites:
+	for id: int in _world.cast.sprites:
 		var sprite: CharacterSprite = _world.character(id)
 		assert_false(sprite.moves.is_moving(), "%d starts no move" % id)
 		assert_true(_move_at_rest(sprite), "%d at rest" % id)
-		assert_eq(sprite.position, _world._goals[id], "%d where the simulation has it" % id)
+		assert_eq(sprite.position, _world.cast.goals[id], "%d where the simulation has it" % id)
 
 	# A move is shortened to fit the pace, and still shows.
 	_shortened_by_the_pace()
@@ -766,7 +766,7 @@ func test_r7_a_stall_starts_nothing_and_leaves_nothing() -> void:
 		var started: int = _world.class_drawers.drawer(&"mage").drawn(&"star_lance") - 1  # its first aim
 		assert_eq(started, 0, "%s: no spell starts for them" % label)
 		_fx.advance(FRAME)
-		for id: int in _world._sprites:
+		for id: int in _world.cast.sprites:
 			var sprite: CharacterSprite = _world.character(id)
 			assert_eq(sprite.moves.names(), [] as Array[StringName], "%s: %d still" % [label, id])
 			assert_true(_move_at_rest(sprite), "%s: %d at rest" % [label, id])

@@ -479,7 +479,7 @@ func _watch_camp_rise(event: SimEvent) -> void:
 	if world.fallen_party.is_standing(FALLS) and world.camp.setup_share() >= 1.0:
 		_rose = true
 	var sprite: CharacterSprite = world.character(FALLS)
-	_seen = _rose and sprite != null and sprite.shown_sit() >= 1.0
+	_seen = _rose and sprite != null and sprite.seat.shown() >= 1.0
 
 
 func _watch_climb(event: SimEvent) -> void:

@@ -114,7 +114,7 @@ func _battle(monster_id: int) -> Battle:
 	var heroes: Array[Combatant] = []
 	for hero: Hero in _sim.party.heroes:
 		heroes.append(hero.combatant())
-	var monster: Combatant = _world._monsters[monster_id]
+	var monster: Combatant = _world.cast.monsters[monster_id]
 	var x: float = monster.x
 	var battle := Battle.new(heroes, [monster], x - 8.0, x + 8.0, true, SimRng.new(SEED))
 	monster.x = x
@@ -254,7 +254,7 @@ func _bulwark_shield() -> AbilityEffect:
 
 ## The share of its tint [param sprite] is drawn with, and its opacity, as the screen has them.
 func _tint_of(sprite: CharacterSprite) -> float:
-	var material: ShaderMaterial = sprite._flash
+	var material: ShaderMaterial = sprite.look.figure
 	return material.get_shader_parameter("tint_share")
 
 

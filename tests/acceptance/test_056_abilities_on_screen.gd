@@ -79,13 +79,13 @@ func test_r2_an_action_looks_different_from_a_strike() -> void:
 	# The wind-up is lit for its length.
 	_tell([_event(SimEvent.Kind.ABILITY_STARTED, KNIGHT, monster, 4, &"shield_bash")])
 	assert_true(_abilities().is_glowing(KNIGHT), "the wind-up is marked")
-	assert_gt(knight.shown_glow(), 0.0, "the knight is lit")
+	assert_gt(knight.look.shown_glow(), 0.0, "the knight is lit")
 	_wait_game(0.2)
-	assert_gt(knight.shown_glow(), 0.0, "for its length")
+	assert_gt(knight.look.shown_glow(), 0.0, "for its length")
 	_wait_game(0.3)
-	assert_eq(knight.shown_glow(), 0.0, "and no longer")
+	assert_eq(knight.look.shown_glow(), 0.0, "and no longer")
 	_tell([_event(SimEvent.Kind.ATTACK_STARTED, KNIGHT, monster, 4)])
-	assert_eq(knight.shown_glow(), 0.0, "an ordinary wind-up is not lit")
+	assert_eq(knight.look.shown_glow(), 0.0, "an ordinary wind-up is not lit")
 
 	# A heavy blow throws a larger spark than a strike, even a crit.
 	_wait(1.0)
@@ -648,8 +648,8 @@ func test_r7_true_in_a_crowded_frame() -> void:
 		if sprite != null:
 			assert_false(sprite.held, "%d is not held" % id)
 			assert_eq(_opacity_of(sprite), 1.0, "%d is whole" % id)
-			assert_eq(sprite.shown_tint(), 0.0, "%d is untinted" % id)
-			assert_eq(sprite.shown_glow(), 0.0, "%d is not lit" % id)
+			assert_eq(sprite.look.shown_tint(), 0.0, "%d is untinted" % id)
+			assert_eq(sprite.look.shown_glow(), 0.0, "%d is not lit" % id)
 	for id: int in monsters:
 		assert_null(_world.character(id), "the monster %d has gone" % id)
 		assert_eq(_abilities().names_over(id), [] as Array[String], "no name over %d" % id)

@@ -440,7 +440,7 @@ func test_r11_it_blinks() -> void:
 ## A scripted monster waiting on the stage shown, shown or hidden as [param showing] says; null
 ## for none.
 func _scripted(showing: bool) -> CharacterSprite:
-	for id: int in _world._waiting:
+	for id: int in _world.cast.waiting:
 		var sprite: CharacterSprite = _world.character(id)
 		if sprite != null and sprite.monster != null and sprite.visible == showing:
 			return sprite
@@ -456,7 +456,7 @@ func test_r12_seen_it_glows_unseen_it_is_nothing() -> void:
 	if unseen == null:
 		return
 	var id: int = -1
-	for waiting: int in _world._waiting:
+	for waiting: int in _world.cast.waiting:
 		if _world.character(waiting) == unseen:
 			id = waiting
 	var asked: int = unseen.monster.poses

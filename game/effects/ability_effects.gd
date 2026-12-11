@@ -447,7 +447,7 @@ func _measures(id: int) -> Combatant:
 	var hero: Hero = _simulation.party.hero(id)
 	if hero != null:
 		return hero.combatant()
-	return _world._monsters.get(id, null)
+	return _world.cast.monsters.get(id, null)
 
 
 func _died(id: int) -> void:
@@ -562,13 +562,13 @@ func _light(id: int) -> void:
 		return
 	var wave: float = 0.5 + 0.5 * sin(_glow_time * TAU * GLOW_RATE)
 	var colour: Color = _glow_colours.get(id, _old_glow)
-	sprite.set_glow(colour, lerpf(GLOW_LOW, GLOW_HIGH, wave))
+	sprite.look.set_glow(colour, lerpf(GLOW_LOW, GLOW_HIGH, wave))
 
 
 ## The colour fighter [param id], shown as [param sprite], glows in: a Deepglow hero's class's hot,
 ## a Deepglow monster's area's hot ([HitColours] keeps both), anything else white.
 func _glow_colour(id: int, sprite: CharacterSprite) -> Color:
-	return hit_colours.of(id).hot if sprite.is_deepglow() else _old_glow
+	return hit_colours.of(id).hot if sprite.look.is_deepglow() else _old_glow
 
 
 func _advance_glows(delta: float) -> void:
@@ -590,7 +590,7 @@ func _stop_glow(id: int, cancel: bool) -> void:
 	_glow_colours.erase(id)
 	var sprite: CharacterSprite = _world.character(id)
 	if sprite != null:
-		sprite.set_glow(colour, 0.0)
+		sprite.look.set_glow(colour, 0.0)
 		if cancel:
 			sprite.cancel_attack()
 

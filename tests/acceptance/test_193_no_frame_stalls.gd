@@ -52,8 +52,8 @@ func _fresh_world() -> void:
 ## The sheets of the sprites the world shows whose reach is not yet measured.
 func _unmeasured() -> Array[String]:
 	var found: Array[String] = []
-	for id: int in _world._sprites:
-		var due: String = SpriteBounds.reach_due(_world._sprites[id])
+	for id: int in _world.cast.sprites:
+		var due: String = SpriteBounds.reach_due(_world.cast.sprites[id])
 		if not due.is_empty() and not found.has(due):
 			found.append(due)
 	return found
