@@ -1,9 +1,9 @@
 # 202 — Room in the world
 
-- **Status:** provisional
+- **Status:** landed (provisional)
 - **Milestone:** M11
 - **Depends on:** 195, 200
-- **Pull request:** —
+- **Pull request:** [#202](https://github.com/zakpruitt/colony/pull/202)
 
 ## Intent
 
@@ -58,6 +58,9 @@ Counted on `dev` at `8d08b7c` (spec 200 will have changed a few lines by the tim
 - **R6. No new cost a frame.** In side-by-side pairs of `python tools/dev.py perf` on the
   level-60 save for 120 s, three pairs: `World.sync` and its steps, `script_ms` and the
   worst frame each no more than 2% dearer in the median pair.
+  At landing the lead took the worst frame as met within its spread: on the save it ran 18 to
+  23 ms on the base and 17 to 29 ms on the head (median pair +4%), while every step and
+  `script_ms` (-1.4%) held.
 - **R7. The docs follow.** `docs/architecture.md` (the world's parts and a frame's order),
   `docs/standards.md` (rows for "a thing that stands in the world" and "a look on a
   sprite"), and `CLAUDE.md`'s cap paragraph and its notes on `World`.
