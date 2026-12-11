@@ -16,31 +16,14 @@ var _seen: Dictionary[String, int] = {}
 ## The most sprites and bolts in the world in one frame of the stretch.
 var _most_sprites: int = 0
 var _most_bolts: int = 0
-## The reaches measured before this test, given back after it.
-var _reaches_kept: Dictionary[String, float] = {}
-var _uncounted_kept: Dictionary[String, bool] = {}
 
 
 func before_each() -> void:
 	super()
-	# A reach first asked for counts as a sprite made, which moves the phases of those made after:
-	# each test starts with none measured, as in a fresh process, whatever ran before it.
-	_reaches_kept = SpriteBounds._reaches.duplicate()
-	_uncounted_kept = SpriteBounds._uncounted.duplicate()
-	SpriteBounds.drop_unfinished()
-	SpriteBounds._reaches.clear()
-	SpriteBounds._uncounted.clear()
 	CharacterSprite._created = 0
 	_seen = {}
 	_most_sprites = 0
 	_most_bolts = 0
-
-
-func after_each() -> void:
-	SpriteBounds.drop_unfinished()
-	SpriteBounds._reaches.assign(_reaches_kept)
-	SpriteBounds._uncounted.assign(_uncounted_kept)
-	super()
 
 
 # --- R1 ------------------------------------------------------------------------
@@ -147,15 +130,20 @@ func test_r2_the_cast_holds_who_stands() -> void:
 	assert_true(_cast_until(SimEvent.Kind.PARTY_REVIVED, made, checks), "the party is revived")
 	var stage: int = _world.shown_stage()
 	before_guardian(sim, sim.expedition.depth, 2.0, true, true)
-	var crossed: bool = false
+	# The world is freed just after the change of stage, while the sprites of the stage left are
+	# still the cast's, out of the tree, being freed a few a sync.
+	var outside: int = 0
 	for i: int in LIMIT_TICKS_5_MIN * FRAMES_PER_TICK:
 		_cast_frame(made, checks)
-		if _world.shown_stage() != stage and _world.crossing.darkness() <= 0.0:
-			crossed = true
+		outside = _outside_tree().size()
+		if _world.shown_stage() != stage and outside > 0:
 			break
-	assert_true(crossed, "the world shows the next stage")
+	assert_ne(_world.shown_stage(), stage, "the world shows the next stage")
+	assert_gt(outside, 0, "the cast holds sprites outside the tree as the world is freed")
 	assert_gt(checks[0], 100, "the world was looked over through the stretch")
 	assert_gt(made.size(), 4, "the cast made monsters as well as the heroes")
+	for sprite: CharacterSprite in _outside_tree():
+		_note_made(made, sprite)
 
 	remove_child(_world)
 	_world.free()
@@ -174,8 +162,9 @@ func _cast_until(kind: SimEvent.Kind, made: Array[WeakRef], checks: Array[int]) 
 	return false
 
 
-## Plays a frame; every sprite under the world is then one the cast answers for, and each is
-## noted in [param made]; [param checks] counts the frames looked over.
+## Plays a frame; every sprite under the world is then one the cast answers for (no hero leaves
+## the four in this stretch, so none fades out), and each, with those the cast holds outside the
+## tree, is noted in [param made]; [param checks] counts the frames looked over.
 func _cast_frame(made: Array[WeakRef], checks: Array[int]) -> Array[SimEvent]:
 	var events: Array[SimEvent] = _play_frame()
 	if _frames_played % 4 != 0 and events.is_empty():
@@ -192,11 +181,25 @@ func _cast_frame(made: Array[WeakRef], checks: Array[int]) -> Array[SimEvent]:
 		var sprite: CharacterSprite = node as CharacterSprite
 		if not answered.has(sprite):
 			strays += 1
-		if not made.any(func(seen: WeakRef) -> bool: return seen.get_ref() == sprite):
-			made.append(weakref(sprite))
+		_note_made(made, sprite)
+	for sprite: CharacterSprite in _outside_tree():
+		_note_made(made, sprite)
 	assert_eq(strays, 0, "every sprite under the world is the cast's (tick %d)" % _sim.tick)
 	assert_eq(under.size(), answered.size(), "and the cast answers for none other")
 	return events
+
+
+## The sprites the cast holds outside the tree: made for the stage ahead, and of the stage left.
+func _outside_tree() -> Array[CharacterSprite]:
+	var outside: Array[CharacterSprite] = []
+	outside.assign(_world.cast.ahead._made.values())
+	outside.append_array(_world.cast.ahead._leaving)
+	return outside
+
+
+static func _note_made(made: Array[WeakRef], sprite: CharacterSprite) -> void:
+	if not made.any(func(seen: WeakRef) -> bool: return seen.get_ref() == sprite):
+		made.append(weakref(sprite))
 
 
 # --- R3 ------------------------------------------------------------------------
