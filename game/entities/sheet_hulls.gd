@@ -81,7 +81,7 @@ func tip_lift(
 ) -> float:
 	if _slack.is_empty():
 		return 0.0
-	if rig_turn == 0.0 and rig_scale.y <= 1.0 and part_turn.values().all(_is_zero):
+	if rig_turn == 0.0 and rig_scale.y <= 1.0 and not _any_turned(part_turn):
 		# Nothing turns: a part sinks only by as far as it is nudged down past its slack.
 		var sink: float = 0.0
 		for key: StringName in part_nudge:
@@ -92,8 +92,13 @@ func tip_lift(
 	return maxf(_lowest(Transform2D(rig_turn, rig_scale, 0.0, Vector2.ZERO)) - _rest_low, 0.0)
 
 
-static func _is_zero(value: float) -> bool:
-	return value == 0.0
+## True when a part of [param part_turn] is turned; a loop, not a list of its values: it is asked
+## every pose of every hero.
+static func _any_turned(part_turn: Dictionary[StringName, float]) -> bool:
+	for key: StringName in part_turn:
+		if part_turn[key] != 0.0:
+			return true
+	return false
 
 
 ## The lowest point of the parts as they are now posed, under [param rig] about the pivot.
