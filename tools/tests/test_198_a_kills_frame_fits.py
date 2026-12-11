@@ -43,12 +43,14 @@ HEARS_ITS_KINDS = (
     "\n"
     "func setup(world: World) -> void:\n"
     "\tworld.listeners.hear(_on_sim_event, [SimEvent.Kind.HIT])  # not sim_event.connect(\n"
+    "\tworld.sim_event.emit(SimEvent.new())\n"
     "\n"
     "\n"
     "func _on_sim_event(_event: SimEvent) -> void:\n"
     "\tpass\n"
 )
-# One that connects to the signal itself, on line 6, and by its name on line 7.
+# One that connects to the signal itself, on line 6, by its name on line 7, through Signal() on
+# line 8, and through the signal held on line 9.
 CONNECTS_ITSELF = (
     "extends Node\n"
     "\n"
@@ -57,6 +59,9 @@ CONNECTS_ITSELF = (
     "\tif not world.sim_event.is_connected(_on_sim_event):\n"
     "\t\tworld.sim_event.connect(_on_sim_event)\n"
     '\tworld.connect(&"sim_event", _on_sim_event)\n'
+    '\tSignal(world, "sim_event").connect(_on_sim_event)\n'
+    "\tvar held: Signal = world.sim_event\n"
+    "\theld.connect(_on_sim_event)\n"
     "\n"
     "\n"
     "func _on_sim_event(_event: SimEvent) -> void:\n"
@@ -85,9 +90,9 @@ class ListenersRule(TempTree):
         for script in EVERYWHERE:
             self.write(script, CONNECTS_ITSELF)
             problems = sorted(dev.rule_problems(self.root))
-            self.assertEqual(len(problems), 2, problems)
-            self.assertIn(f"{script}:6:", problems[0])
-            self.assertIn(f"{script}:7:", problems[1])
+            self.assertEqual(len(problems), 4, problems)
+            for index, line in enumerate((6, 7, 8, 9)):
+                self.assertIn(f"{script}:{line}:", problems[index])
             self.assertIn("listeners.hear", problems[0], "it says what to do instead")
             with self.assertRaises(dev.StepFailed), contextlib.redirect_stdout(io.StringIO()):
                 dev.step_harness(self.root)

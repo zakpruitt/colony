@@ -56,6 +56,10 @@ const ORDER: PackedStringArray = [
 ## Each event told, in order, and the listeners each was heard by, by script and method.
 var _told: Array[SimEvent] = []
 var _heard_by: Dictionary[SimEvent, PackedStringArray] = {}
+## What [method _made_frame] last saw its frame start, and the sheets' reaches it starts from.
+var _made_print: PackedStringArray = []
+var _reaches_kept: Dictionary[String, float] = {}
+var _uncounted_kept: Dictionary[String, bool] = {}
 
 
 func before_each() -> void:
@@ -63,6 +67,16 @@ func before_each() -> void:
 	CharacterSprite._created = 0  # each sprite's phase, so what an effect starts from, is the same
 	_told.clear()
 	_heard_by.clear()
+	_reaches_kept.clear()
+	_uncounted_kept.clear()
+
+
+func after_each() -> void:
+	if not (_reaches_kept.is_empty() and _uncounted_kept.is_empty()):
+		SpriteBounds.drop_unfinished()
+		SpriteBounds._reaches.assign(_reaches_kept)
+		SpriteBounds._uncounted.assign(_uncounted_kept)
+	super()
 
 
 # --- Helpers -------------------------------------------------------------------
@@ -344,22 +358,59 @@ func test_r3_a_numbers_arc_is_worked_out_once_a_placing() -> void:
 
 
 func test_r4_a_kills_frame_starts_what_it_did() -> void:
-	var main: Main = _fighting_main(KILLED)
-	main.sound.drain_started()
-	main.simulation._events.append_array(_kill_events(main))
-	_frame(main, 0)
-	var lines: PackedStringArray = _fingerprint(main, main.sound.drain_started())
-	assert_false(lines.has("sounds []"), "the frame's sounds start:\n%s" % "\n".join(lines))
-	assert_eq(main.effects.live_numbers(), 4, "a number for each hit")
-	assert_eq(main.effects.motes().size(), 36, "three motes for each gain of experience")
-	assert_gt(main.effects.coins().size(), 3, "coins for each gain of gold")
+	var as_heard: Main = _made_frame(KILLED, _kill_events, false)
+	assert_eq(as_heard.effects.live_numbers(), 4, "a number for each hit")
+	assert_eq(as_heard.effects.motes().size(), 36, "three motes for each gain of experience")
+	assert_gt(as_heard.effects.coins().size(), 3, "coins for each gain of gold")
+	var heard: PackedStringArray = _made_print
+	_made_frame(KILLED, _kill_events, true)
+	assert_false(heard.has("sounds []"), "the frame's sounds start:\n%s" % "\n".join(heard))
+	_assert_same_lines(heard, _made_print)
 
 
 func test_r4_a_cast_landing_on_four_starts_what_it_did() -> void:
-	var main: Main = _fighting_main(REACHED)
+	var as_heard: Main = _made_frame(REACHED, _cast_events, false)
+	assert_eq(as_heard.effects.live_numbers(), REACHED, "a number for each hit")
+	var heard: PackedStringArray = _made_print
+	_made_frame(REACHED, _cast_events, true)
+	assert_false(heard.has("sounds []"), "the frame's sounds start:\n%s" % "\n".join(heard))
+	_assert_same_lines(heard, _made_print)
+
+
+## A game in a fight of [param monsters] told the events [param events_of] makes for it in one
+## frame, every listener hearing only its kinds or, with [param every_kind], every kind as each
+## did before listeners named theirs. What the frame started is left in [member _made_print].
+## The statics a frame's effects start from are set the same first.
+func _made_frame(monsters: int, events_of: Callable, every_kind: bool) -> Main:
+	if _reaches_kept.is_empty() and _uncounted_kept.is_empty():
+		_reaches_kept = SpriteBounds._reaches.duplicate()
+		_uncounted_kept = SpriteBounds._uncounted.duplicate()
+	SpriteBounds.drop_unfinished()
+	SpriteBounds._reaches.assign(_reaches_kept)
+	SpriteBounds._uncounted.assign(_uncounted_kept)
+	CharacterSprite._created = 0
+	UiBar._clock = 0.0
+	var main: Main = _fighting_main(monsters)
+	if every_kind:
+		var home: WorldListeners = main.world.listeners
+		var all: Array[Callable] = home.listeners()
+		for listener: Callable in all:
+			home.stop(listener)
+		for listener: Callable in all:
+			home.hear(listener)
 	main.sound.drain_started()
-	main.simulation._events.append_array(_cast_events(main))
+	var events: Array[SimEvent] = []
+	events.assign(events_of.call(main) as Array)
+	main.simulation._events.append_array(events)
 	_frame(main, 0)
-	var lines: PackedStringArray = _fingerprint(main, main.sound.drain_started())
-	assert_false(lines.has("sounds []"), "the frame's sounds start:\n%s" % "\n".join(lines))
-	assert_eq(main.effects.live_numbers(), REACHED, "a number for each hit")
+	_made_print = _fingerprint(main, main.sound.drain_started())
+	return main
+
+
+## Fails on the first line where [param got] differs from [param wanted], naming both.
+func _assert_same_lines(wanted: PackedStringArray, got: PackedStringArray) -> void:
+	for index: int in mini(wanted.size(), got.size()):
+		if wanted[index] != got[index]:
+			fail_test("line %d: '%s', told every kind '%s'" % [index, wanted[index], got[index]])
+			return
+	assert_eq(got.size(), wanted.size(), "as many things started: %s" % "\n".join(got))

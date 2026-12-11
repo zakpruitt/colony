@@ -2,8 +2,8 @@ class_name WorldListeners
 extends RefCounted
 ## Who hears each kind of the world's events ([signal World.sim_event]): every listener under
 ## `game/` connects here, saying the kinds it hears, and is called for those and no other. A
-## fight's busiest frame tells some thirty events, and most listeners care for a few kinds: a
-## call that returns at once, made for every listener and every event, was a millisecond of it.
+## fight's busiest frame tells some thirty events, and most listeners care for a few kinds, so a
+## listener is not called for an event only to return at once.
 ##
 ## The world connects [method tell] to its signal before anything else, so a listener here hears
 ## each event in the order it connected, as it would on the signal, and before anything that
@@ -49,8 +49,10 @@ func hears(listener: Callable) -> bool:
 	return _listeners.has(listener)
 
 
-## Every listener, in the order each hears an event.
+## Every listener, in the order each hears an event. A listener whose object has been freed is
+## dropped first.
 func listeners() -> Array[Callable]:
+	_drop_freed()
 	return _listeners.duplicate()
 
 
@@ -78,11 +80,14 @@ func tell(event: SimEvent) -> void:
 
 
 func _drop_freed() -> void:
+	var dropped: bool = false
 	for index: int in range(_listeners.size() - 1, -1, -1):
 		if not _listeners[index].is_valid():
 			_listeners.remove_at(index)
 			_kinds.remove_at(index)
-	_sort()
+			dropped = true
+	if dropped:
+		_sort()
 
 
 ## Makes the lists of who hears each kind again.

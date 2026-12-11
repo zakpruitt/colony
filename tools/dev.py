@@ -604,7 +604,11 @@ def rule_problems(root: Path = ROOT) -> list[str]:
     monster_helper = re.compile(r"^(?:static\s+)?func\s+(%s)\(" % "|".join(MONSTER_HELPERS))
     drawer_helper = re.compile(r"^(?:static\s+)?func\s+(%s)\(" % "|".join(DRAWER_HELPERS))
     font_colour = re.compile(r'add_theme_color_override\(\s*&?"font_color"')
-    hears_signal = re.compile(r'\bsim_event\.connect\(|\.connect\(\s*&?"sim_event"')
+    # The signal connected, named in a connect, made with Signal(), or held to connect later.
+    hears_signal = re.compile(
+        r'\bsim_event\.connect\(|\.connect\(\s*&?"sim_event"'
+        r'|\bSignal\([^)]*"sim_event"|=\s*[\w.]*\bsim_event\s*$'
+    )
     texts = {
         script: (root / script).read_text(encoding="utf-8")
         for script in tracked_files("*.gd", root)
