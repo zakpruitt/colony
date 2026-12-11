@@ -58,8 +58,10 @@ same <code>state_hash()</code>.</p>
 <h3>Events out, commands in</h3>
 <p>The sim tells the rest of the game what happened as a stream of <strong>events</strong>
 (<code>SimEvent</code>, 49 kinds: a hit, a death, a level, a gate opened, a hero fielded ...), drained once
-a frame. The <code>World</code> passes them to every listener (sprites, effects, numbers, sound, the
-journal, the tally), and each listener asks <code>World.may_animate(event)</code> before starting anything, so
+a frame. The <code>World</code> passes each one to the listeners that asked for its kind (sprites, effects,
+numbers, sound, the journal, the tally; each names the kinds it hears when it connects to
+<code>World.listeners</code>, so a kill's thirty events are not told to thirty listeners that ignore most
+of them), and each listener asks <code>World.may_animate(event)</code> before starting anything, so
 a stall or a fast-forward never leaves old animations playing. The game changes the sim only by
 <strong>commands</strong>, a short list of methods on <code>Simulation</code> (set the target, set Auto, set
 an order, travel, buy an upgrade, take a talent, spend paragon, reset, auto-buy) and on the roster (recruit,

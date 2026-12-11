@@ -175,8 +175,13 @@ incomplete, stop and report the question.
 - **A view that reacts to events starts nothing for a stale one.** Ask `World.may_animate(event)` (and
   nothing else) before starting a move, an effect, a sound or a flash, and clear what is running when
   `World.catching_up()`; otherwise a stall or a fast-forward leaves things playing for events long past
-  (specs 057, 076). A passing effect goes in `World.fx`, the one `FxPool`, under its budget; a listener
-  connects its own `_on_sim_event` to `World.sim_event` in its own setup.
+  (specs 057, 076). A passing effect goes in `World.fx`, the one `FxPool`, under its budget. A
+  listener connects its own `_on_sim_event` in its own setup to `World.listeners`, naming the kinds
+  it hears (`world.listeners.hear(_on_sim_event, [SimEvent.Kind.HIT, ...])`; none, every kind), and
+  is called for those and no other, in the order it connected (spec 198). One that keeps something
+  from every event (the event before, a tick's credit, a book's landings) hears every kind. The
+  `harness` step fails a `sim_event.connect` under `game/` outside `world.gd`; tests and tools may
+  still connect to `World.sim_event` and emit it, and its first listener tells `World.listeners`.
 - **Code that runs per event, per frame or per step of a path is hot, and the late game multiplies it.**
   A fight at depth sends dozens of events in a frame and keeps ~40 numbers and hundreds of particles
   alive, so a cost nobody sees in a fresh game stalls a level-250 party (a kill once froze for tens of
@@ -208,6 +213,14 @@ incomplete, stop and report the question.
   print from a scratch copy of `tools/godot/perf_steps.gd` at the end of a body, not inside
   `_lap`: a print there is timed into the next step. `test_076`'s R3 lists the functions that may
   ask `World.catching_up()`: a new function that asks fails it, so ask inside one listed.
+  A kill's frame (spec 198) is some thirty events and a hundred small things, none large: each of
+  thirty-two listeners was called for every event, most returning at once (a listener now names
+  its kinds, `World.listeners`); each number placed merged the box around every showing number's
+  path again and worked out its arc twice, asking its box at every moment (the box is kept with
+  the path, `FxText.bounds_ahead`; the other side is the arc turned about, `NumberPlace.Arc.turned`;
+  a step is tried with `FxText.position_from`, not by moving the number). What is left is mostly
+  nodes: a kill makes about 130 particles, coins and motes, some 5 to 20 microseconds each in play
+  (3 alone, the rest the glow's and `perf`'s own hooks on the tree).
   In a `_draw` that paints single pixels, the number of canvas commands is not the cost (a few
   thousand `draw_rect` calls are about 15 microseconds to the renderer); each GDScript call is, about
   200 ns a pixel and 1000 ns if a callable is asked for its colour (spec 149 measured it): cut calls
