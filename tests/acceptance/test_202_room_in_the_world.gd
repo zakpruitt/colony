@@ -27,15 +27,32 @@ var _seen: Dictionary[String, int] = {}
 ## The most sprites and bolts in the world in one frame of the stretch.
 var _most_sprites: int = 0
 var _most_bolts: int = 0
+## The reaches measured before this test, given back after it.
+var _reaches_kept: Dictionary[String, float] = {}
+var _uncounted_kept: Dictionary[String, bool] = {}
 
 
 func before_each() -> void:
 	super()
+	# A reach first asked for counts as a sprite made, which moves the phases of those made after:
+	# each test starts with none measured, as in a fresh process, whatever ran before it.
+	_reaches_kept = SpriteBounds._reaches.duplicate()
+	_uncounted_kept = SpriteBounds._uncounted.duplicate()
+	SpriteBounds.drop_unfinished()
+	SpriteBounds._reaches.clear()
+	SpriteBounds._uncounted.clear()
 	CharacterSprite._created = 0
 	_lines = []
 	_seen = {}
 	_most_sprites = 0
 	_most_bolts = 0
+
+
+func after_each() -> void:
+	SpriteBounds.drop_unfinished()
+	SpriteBounds._reaches.assign(_reaches_kept)
+	SpriteBounds._uncounted.assign(_uncounted_kept)
+	super()
 
 
 # --- R1 ------------------------------------------------------------------------
