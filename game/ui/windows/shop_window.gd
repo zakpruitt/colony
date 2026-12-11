@@ -152,7 +152,7 @@ func setup(simulation: Simulation, world: World) -> void:
 	auto_buy_caption.name = "AutoBuyCaption"
 	foot.add_child(auto_buy_caption)
 	if world != null:
-		world.sim_event.connect(_on_sim_event)
+		world.listeners.hear(_on_sim_event, [SimEvent.Kind.UPGRADE_BOUGHT])
 	_build_heroes(simulation, world)
 	for row: ShopRow in rows:
 		row.refresh(simulation.upgrades, simulation.party, 0.0)  # right before it is ever open

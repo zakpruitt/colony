@@ -111,8 +111,8 @@ func setup(simulation: Simulation, world: World) -> void:
 	for id: StringName in Content.resource_ids():
 		if simulation.camp.has_gathered(id):
 			_gathered[id] = true
-	if world != null and not world.sim_event.is_connected(_on_sim_event):
-		world.sim_event.connect(_on_sim_event)
+	if world != null:
+		world.listeners.hear(_on_sim_event)
 	advance(0.0)
 
 

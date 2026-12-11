@@ -96,8 +96,10 @@ func setup(world: World, simulation: Simulation, props: QuestProps) -> void:
 	_subject = _subject_point
 	_fx_rng.seed = 107
 	_mend_by(-1)
-	if not world.sim_event.is_connected(_on_sim_event):
-		world.sim_event.connect(_on_sim_event)
+	world.listeners.hear(
+		_on_sim_event,
+		[SimEvent.Kind.QUEST_STARTED, SimEvent.Kind.QUEST_MISSED, SimEvent.Kind.QUEST_DONE]
+	)
 
 
 ## The wanderer as a speaker of [method World.say]: the one Callable its lines are said by.

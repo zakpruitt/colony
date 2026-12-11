@@ -428,8 +428,9 @@ func test_r3_a_drawer_draws_what_it_was_given() -> void:
 	# A drawer's book hears each event before ClassDrawers hands the drawer its landing: one put
 	# in late listens after it, so ClassDrawers is made to listen again, last.
 	var telling: Callable = _world.class_drawers._on_sim_event
-	_world.sim_event.disconnect(telling)
-	_world.sim_event.connect(telling)
+	var kinds: Array[SimEvent.Kind] = _world.listeners.kinds_of(telling)
+	_world.listeners.stop(telling)
+	_world.listeners.hear(telling, kinds)
 	assert_eq(made.abilities(), [CLEAVE] as Array[StringName], "it draws what it was given")
 	assert_true(_world.class_drawers.takes(CLEAVE), "and takes it")
 	assert_false(_world.class_drawers.takes(&"skyfall"), "and nothing else of its class")

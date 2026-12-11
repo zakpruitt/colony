@@ -28,8 +28,11 @@ var _simulation: Simulation
 ## Starts from [param simulation] and hears [param world]'s events (none with null).
 func _init(simulation: Simulation, world: World = null) -> void:
 	_simulation = simulation
-	if world != null and not world.sim_event.is_connected(_on_sim_event):
-		world.sim_event.connect(_on_sim_event)
+	if world != null:
+		world.listeners.hear(
+			_on_sim_event,
+			[SimEvent.Kind.AREA_CHANGED, SimEvent.Kind.AREA_OPENED, SimEvent.Kind.GUARDIAN_SLAIN]
+		)
 	if simulation == null:
 		return
 	here = simulation.expedition.place

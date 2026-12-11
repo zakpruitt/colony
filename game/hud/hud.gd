@@ -236,7 +236,16 @@ func setup(
 	_shown_gold = simulation.party.gold
 	_depth = simulation.expedition.depth
 	if world != null:
-		world.sim_event.connect(_on_sim_event)
+		world.listeners.hear(
+			_on_sim_event,
+			[
+				SimEvent.Kind.HERO_FIELDED,
+				SimEvent.Kind.PARAGON_SPENT,
+				SimEvent.Kind.UPGRADE_BOUGHT,
+				SimEvent.Kind.HIT,
+				SimEvent.Kind.LEVEL_UP
+			]
+		)
 	if effects != null:
 		effects.coin_collected.connect(_on_coin_collected)
 	advance(0.0)

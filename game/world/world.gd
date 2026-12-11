@@ -23,7 +23,8 @@ extends Node2D
 ## to the stage it is going to while it is dark ([method ZoneCrossing.stage_shown]) and opens on
 ## the party stepping out of a doorway there. Nothing on screen moves up or down between stages.
 
-## Every simulation event, once, in order, in the frame it happened.
+## Every simulation event, once, in order, in the frame it happened. A listener under `game/`
+## connects to [member listeners], not here.
 signal sim_event(event: SimEvent)
 
 const TILE: float = LabyrinthView.TILE
@@ -67,6 +68,9 @@ const REACH_STEPS: int = 30
 
 ## Set before entering the tree.
 var simulation: Simulation
+## Who hears each kind of [signal sim_event]: every listener under `game/` connects here, saying
+## the kinds it hears ([method WorldListeners.hear]).
+var listeners: WorldListeners = WorldListeners.new()
 
 var labyrinth_view: LabyrinthView
 var camera: WorldCamera
@@ -141,6 +145,10 @@ var _ladders_of: LabyrinthLevel
 var _sprites: Dictionary[int, CharacterSprite]
 var _goals: Dictionary[int, Vector2]
 var _monsters: Dictionary[int, Combatant]
+
+
+func _init() -> void:
+	sim_event.connect(listeners.tell)  # first, so the listeners here hear before any other
 
 
 func _ready() -> void:

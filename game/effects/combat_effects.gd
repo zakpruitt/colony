@@ -153,8 +153,16 @@ func setup(world: World, simulation: Simulation) -> void:
 		add_child(ability_effects)
 	ability_effects.hit_colours = hit_colours
 	ability_effects.setup(world, simulation)  # it hears each event first: see _hit
-	if not _world.sim_event.is_connected(_on_sim_event):
-		_world.sim_event.connect(_on_sim_event)
+	_world.listeners.hear(
+		_on_sim_event,
+		[
+			SimEvent.Kind.HIT,
+			SimEvent.Kind.HEALED,
+			SimEvent.Kind.DIED,
+			SimEvent.Kind.XP_GAINED,
+			SimEvent.Kind.GOLD_GAINED
+		]
+	)
 	if _beats == null:
 		_beats = LoopBeats.new()
 	_beats.setup(self, world, simulation, _rng, _spark_texture)  # it hears each event next

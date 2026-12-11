@@ -91,8 +91,28 @@ func _init() -> void:
 func setup(world: World, effects: CombatEffects, simulation: Simulation, goals: Goals) -> void:
 	_world = world
 	_simulation = simulation
-	if not world.sim_event.is_connected(_on_sim_event):
-		world.sim_event.connect(_on_sim_event)
+	world.listeners.hear(
+		_on_sim_event,
+		[
+			SimEvent.Kind.HIT,
+			SimEvent.Kind.HEALED,
+			SimEvent.Kind.DIED,
+			SimEvent.Kind.GOLD_GAINED,
+			SimEvent.Kind.ENCOUNTER_STARTED,
+			SimEvent.Kind.GUARDIAN_SLAIN,
+			SimEvent.Kind.LEVEL_UP,
+			SimEvent.Kind.MICROSKILL_LEARNED,
+			SimEvent.Kind.QUEST_MISSED,
+			SimEvent.Kind.GATE_OPENED,
+			SimEvent.Kind.CACHE_OPENED,
+			SimEvent.Kind.PROJECTILE_LAUNCHED,
+			SimEvent.Kind.PARTY_WIPED,
+			SimEvent.Kind.PARTY_REVIVED,
+			SimEvent.Kind.STABLE_DEPTH_REACHED,
+			SimEvent.Kind.UPGRADE_BOUGHT,
+			SimEvent.Kind.PARAGON_SPENT
+		]
+	)
 	# Deferred, so an old gold gain's coin (which the effects pass on at once, before this hears
 	# of the gain itself) can be told apart from a coin that flew to the purse.
 	if not effects.coin_collected.is_connected(_on_coin_collected):

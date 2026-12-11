@@ -305,7 +305,8 @@ The picture is drawn in two layers, each in its own pixels.
   medallions) and `HeroSkillsTab`; they send the same commands the old sheet did. A node's picture is
   its ability's own (spec 063, below). The paragon medallions sit under the columns, past the first view
   (`HeroAbilitiesTab.base_height()` leaves them out, so two windows on Talents still sit side by side at
-  1280x720). `HeroWindows.setup` is handed the world and connects its own `_on_sim_event`, which turns a
+  1280x720). `HeroWindows.setup` is handed the world and connects its own `_on_sim_event` (to
+  `World.listeners`, for the kinds it hears), which turns a
   recent `TALENT_TAKEN`, `PARAGON_SPENT` or `MICROSKILL_LEARNED` into a burst and a banner through
   `UiMoment`.
 - **A window's choice and its words** (spec 197). The open tab of a hero window is a `UiChoice`
@@ -378,7 +379,7 @@ The picture is drawn in two layers, each in its own pixels.
   (`UiRoot.setup` hands it `hero_windows`, and `ShopWindow.moment` hands it the moment). The tag on
   the Camp button counts `affordable_count()` plus `RosterTab.recruitable()`.
 - **Milestones** (spec 066, `game/ui/frame/milestones.gd`): `Main` makes a `Milestones` node that hears
-  the world's `sim_event` and marks the run's biggest events through `UiMoment`: a guardian slain
+  every event of the world's (`World.listeners`) and marks the run's biggest events through `UiMoment`: a guardian slain
   gets a banner with the guardian's sprite (`Milestones.guardian_picture`, every part of its sheet
   drawn into one texture cut to what is drawn; `UiMoment.announce_picture` takes a `Texture2D` where
   `announce` takes a picture id, and shows it at a whole multiple of its size, `picture_size`, the
@@ -1285,7 +1286,7 @@ middle of a floor under 6 tiles): `QuestProps.spot_in(view, depth, chamber)`, a 
 - **Props** (`QuestProps`): each worker works at its spot in its quest's pose (spec 107, below),
   offset by `SWING_OFFSET` a rank; the bar stands over the prop (a gate's opener still swings, with
   the microskill's name over its bar). A stone being read shows `rune_1` to `rune_4` over
-  its `dim` part, one more each quarter of the work. On `QUEST_DONE` (heard on `World.sim_event`;
+  its `dim` part, one more each quarter of the work. On `QUEST_DONE` (heard through `World.listeners`;
   a scan earlier in the same sync keeps what it takes away until `animate`) the prop takes its
   done part and moves to its own table. Each prop is a `QuestProp` (`game/world/quest_prop.gd`,
   the record `QuestProps` keeps of it) that answers for itself: `QuestProps.at(depth, chamber)`
@@ -1479,7 +1480,14 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   after more than `World.STALL_TICKS` ticks since the last. The world's first sync
   and a move to another stage or area snap every sprite into place, but are not a catch-up, so what
   they bring (an arrival's goal, a level up) still shows. Every listener connects its own
-  `_on_sim_event` in its own setup. `World.guardians` (`GuardianRecord`) knows which fighters are
+  `_on_sim_event` in its own setup to `World.listeners` (`WorldListeners`), saying the kinds it
+  hears, and is called for those and no other, in the order it connected; the world connects
+  `WorldListeners.tell` to its own `sim_event` first, so an event a test emits on the signal still
+  reaches every listener, and whatever else connects to the signal (tests, tools) hears it after
+  them. A fight's busiest frame tells some thirty events to some thirty listeners: most hear a few
+  kinds, and those that keep something from every event (`AbilityEffects`' credit, each
+  `ClassDrawer`'s book, `StatusMarks`' event before, the journal, the tally, the milestones, the
+  goals) hear every kind (spec 198). `World.guardians` (`GuardianRecord`) knows which fighters are
   guardians, updated from events, for the sounds and the combat effects alike.
 - An ordinary strike's draw back and step are stronger (`BODY_WINDUP_SHIFT`, `BODY_STRIKE_SHIFT`) and a
   ranged shot recoils; none of it changes a tick.
@@ -1500,8 +1508,8 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   only to an act that waits on the fight) or sets a value in its `_init` (`_slack`, `_whole_side`
   and `_book_asks_middles` for its book; `_keeps_bare` and `_keeps_fallen` for its measures).
   `ClassDrawer` takes its later landings from a `LandingBook` (`landing_book.gd`), made in `setup`
-  for a drawer with a look: it tells the book every event from a `sim_event` connection made before
-  `ClassDrawers` listens (`hear`), opens each landing it is handed (`open`), and as the sync settles
+  for a drawer with a look: it tells the book every event from a `World.listeners` connection for
+  every kind, made before `ClassDrawers` listens (`hear`), opens each landing it is handed (`open`), and as the sync settles
   (`advance`) or the fight ends (`fight_over`) the book calls back once for each landing that reached
   someone and the drawer hands it to its look (`landed`), which asks the drawer whom it reached
   (`reached_count`, `reached`, and `reached_at` for where each stood as told). The book tells the

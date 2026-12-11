@@ -115,8 +115,7 @@ func setup(world: World, simulation: Simulation) -> void:
 		hit_colours = HitColours.new(simulation)
 	var sheet: PixelSheet = PixelSheet.load_sheet(CombatEffects.SPARK_SHEET)
 	_spark_texture = sheet.part(&"spark") if sheet != null else null
-	if not _world.sim_event.is_connected(_on_sim_event):
-		_world.sim_event.connect(_on_sim_event)
+	_world.listeners.hear(_on_sim_event)
 	if marks == null:
 		marks = StatusMarks.new()
 		marks.name = "StatusMarks"

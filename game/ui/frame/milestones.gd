@@ -46,8 +46,7 @@ func setup(simulation: Simulation, world: World, hud: Hud, moment: UiMoment) -> 
 	_moment = moment
 	_area = simulation.expedition.place
 	_safe = simulation.expedition.last_stable_depth
-	if not world.sim_event.is_connected(_on_sim_event):
-		world.sim_event.connect(_on_sim_event)
+	world.listeners.hear(_on_sim_event)
 
 
 ## Takes in one event, in the order the simulation reported it.

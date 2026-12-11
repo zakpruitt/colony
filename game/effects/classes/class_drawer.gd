@@ -99,8 +99,7 @@ func setup(stage: World) -> void:
 	if _book_asks_middles:
 		_book.middle_of = middle_of
 	_draw_landing = _hand_on
-	if not stage.sim_event.is_connected(_on_sim_event):
-		stage.sim_event.connect(_on_sim_event)
+	stage.listeners.hear(_on_sim_event)
 
 
 ## The abilities this draws: those a look was added for, in that order.

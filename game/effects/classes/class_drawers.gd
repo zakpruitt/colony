@@ -54,8 +54,23 @@ func setup(world: World) -> void:
 ## [param credit] (the [AbilityEffects]' [AbilityCredit]).
 func listen(credit: AbilityCredit) -> void:
 	_credit = credit
-	if not _world.sim_event.is_connected(_on_sim_event):
-		_world.sim_event.connect(_on_sim_event)
+	_world.listeners.hear(
+		_on_sim_event,
+		[
+			SimEvent.Kind.ABILITY_STARTED,
+			SimEvent.Kind.ABILITY_USED,
+			SimEvent.Kind.EFFECT_LANDED,
+			SimEvent.Kind.HIT,
+			SimEvent.Kind.HEALED,
+			SimEvent.Kind.DIED,
+			SimEvent.Kind.STATUS_BEGAN,
+			SimEvent.Kind.ENCOUNTER_STARTED,
+			SimEvent.Kind.ENCOUNTER_ENDED,
+			SimEvent.Kind.PARTY_WIPED,
+			SimEvent.Kind.AREA_CHANGED,
+			SimEvent.Kind.DEPTH_CHANGED
+		]
+	)
 
 
 ## The drawer of class [param class_id], or null.

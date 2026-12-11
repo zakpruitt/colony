@@ -96,7 +96,10 @@ func setup(simulation: Simulation, world: World, width: float) -> void:
 	hidden_line = WindowText.label("Hidden", "", UiColours.SOFT)
 	add_child(hidden_line)
 	if world != null:
-		world.sim_event.connect(_on_sim_event)
+		world.listeners.hear(
+			_on_sim_event,
+			[SimEvent.Kind.ARTIFACT_FOUND, SimEvent.Kind.HERO_RECRUITED, SimEvent.Kind.HERO_FIELDED]
+		)
 	_make_cards()
 
 

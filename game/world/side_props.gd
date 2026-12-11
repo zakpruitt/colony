@@ -98,8 +98,16 @@ func setup(world: World, simulation: Simulation) -> void:
 	worked = GateWork.new(simulation, self)
 	_empty_gate = SideProp.new(self, NONE, false, false)
 	_empty_cache = SideProp.new(self, NONE, true, false)
-	if not world.sim_event.is_connected(_on_sim_event):
-		world.sim_event.connect(_on_sim_event)
+	world.listeners.hear(
+		_on_sim_event,
+		[
+			SimEvent.Kind.LEVEL_UP,
+			SimEvent.Kind.MICROSKILL_LEARNED,
+			SimEvent.Kind.ORDER_CHANGED,
+			SimEvent.Kind.GATE_OPENED,
+			SimEvent.Kind.CACHE_OPENED
+		]
+	)
 
 
 ## The gate of side path [param index] on [param stage]: the one shown, or while that stage is

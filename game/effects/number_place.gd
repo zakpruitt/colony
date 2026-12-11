@@ -7,9 +7,10 @@ extends RefCounted
 ## A path is the number's box every [constant PATH_STEP] of its life, and a crowded fight tries
 ## thirty steps for each of several numbers in one frame, so nothing here is worked out a box at a
 ## time that can be had another way: how far the number's arc carries it is worked out once a
-## placing ([Arc]), a step's edges come from the arc's furthest points, a step is given up at the
-## first box that clashes, and the paths of the numbers showing are theirs to keep
-## ([method FxText.rects_ahead]).
+## placing ([Arc]; the other way it may drift is that arc turned about), a step's edges come from
+## the arc's furthest points, a step is tried without moving the number there, a step is given up
+## at the first box that clashes, and the paths of the numbers showing, and the box around each,
+## are theirs to keep ([method FxText.rects_ahead], [method FxText.bounds_ahead]).
 
 ## The steps tried, in order: each is STEP pixels across and RISE pixels up from the number's
 ## place over the target, and a number drifts the way its step leans.
@@ -54,8 +55,8 @@ const PATH_STEP: float = 1.0 / 60.0
 ## Pixels kept clear between a number and the edge of the screen (a crit's shake fits inside).
 const SCREEN_MARGIN: float = 4.0
 
-## How many arcs were worked out ([Arc]), ever: a test sees one a side a placing by this, however
-## many steps the placing tries.
+## How many arcs were worked out ([Arc]), ever: a test sees one a placing by this, however many
+## steps and sides the placing tries (the second side is the first turned about).
 static var arcs_made: int = 0
 ## The moments of a path, in seconds from its start: each PATH_STEP after the one before, added up
 ## as a clock would, as far as the longest life asked about. Made once.
@@ -101,23 +102,28 @@ static func place(
 		if length > 0:
 			paths.append(boxes)
 			lengths.append(length)
-			bounds.append(_bounds(boxes, length))
+			bounds.append(other.bounds_ahead(length))
 	var arcs: Dictionary[float, Arc] = {}
+	var anchor: Vector2 = base
 	for spot: Vector2i in SPOTS:
 		var side: float = signf(spot.x) if spot.x != 0 else lean
 		number.velocity = Vector2(drift * side, -leap)
 		if not arcs.has(side):
-			arcs[side] = Arc.new(number, offsets, count, kept)
+			arcs[side] = (
+				Arc.turned(arcs[-side])
+				if arcs.has(-side)
+				else Arc.new(number, offsets, count, kept)
+			)
 		var arc: Arc = arcs[side]
-		var anchor: Vector2 = base + Vector2(spot.x * STEP, -spot.y * RISE)
-		number.start(anchor)
+		anchor = base + Vector2(spot.x * STEP, -spot.y * RISE)
 		if keep_on_screen:
-			anchor = number.position + _shift_inside(arc, anchor, inside)
-			number.start(anchor)
+			anchor = number.position_from(anchor, number.age) + _shift_inside(arc, anchor, inside)
 		if not _clashes(arc, anchor, paths, lengths, bounds):
 			# Its anchor is its place from now on: where it is drawn, on whole pixels.
+			number.start(anchor)
 			number.start(number.position)
 			return true
+	number.start(anchor)  # where the last step tried left it, as a number placed nowhere is
 	return false
 
 
@@ -143,28 +149,86 @@ class Arc:
 	var kept_low: PackedVector2Array = []
 	var kept_high: PackedVector2Array = []
 
+	## The arc of [param other] drifting the other way: its moves turned about, its boxes the
+	## same. A drift's move across is its speed times the time, so the other way's is exactly
+	## that move negated.
+	static func turned(other: Arc) -> Arc:
+		var made := Arc.new(null, PackedFloat64Array(), other.count, 0)
+		made.ends = other.ends
+		made.boxes = other.boxes
+		made.areas = other.areas
+		made.moved = other.moved.duplicate()
+		for index: int in made.moved.size():
+			made.moved[index].x = -made.moved[index].x
+		made.path_low = _turned(other.path_high, other.path_low)
+		made.path_high = _turned(other.path_low, other.path_high)
+		made.kept_low = _turned(other.kept_high, other.kept_low)
+		made.kept_high = _turned(other.kept_low, other.kept_high)
+		return made
+
+	## The least (or the most) of moves turned about: the most (or the least) across of the
+	## moves, negated, [param down]'s own up and down.
+	static func _turned(across: PackedVector2Array, down: PackedVector2Array) -> PackedVector2Array:
+		var made: PackedVector2Array = []
+		for index: int in across.size():
+			made.append(Vector2(-across[index].x, down[index].y))
+		return made
+
 	func _init(number: FxText, offsets: PackedFloat64Array, in_path: int, kept: int) -> void:
 		count = in_path
+		if number == null:
+			return  # turned from another
 		NumberPlace.arcs_made += 1
+		# FxText.moved_at and box_at, worked out here as they are there: a box changes only with
+		# the font's size, so it is asked for only then.
+		var velocity: Vector2 = number.velocity
+		var gravity: float = number.gravity
+		var size: int = -1
+		var run: int = -1
+		var path_from := Vector2(INF, INF)
+		var path_to := Vector2(-INF, -INF)
+		var kept_from := Vector2(INF, INF)
+		var kept_to := Vector2(-INF, -INF)
 		for index: int in kept:
-			var by: Vector2 = number.moved_at(offsets[index])
-			var box: Rect2 = number.box_at(offsets[index])
-			if boxes.is_empty() or box != boxes[boxes.size() - 1]:
-				boxes.append(box)
-				areas.append(box.get_area())
-				ends.append(index)
-				path_low.append(Vector2(INF, INF))
-				path_high.append(Vector2(-INF, -INF))
-				kept_low.append(Vector2(INF, INF))
-				kept_high.append(Vector2(-INF, -INF))
-			var run: int = boxes.size() - 1
+			var at_age: float = offsets[index]
+			var by: Vector2 = velocity * at_age + Vector2(0, 0.5 * gravity * at_age * at_age)
+			var size_now: int = number.size_at(at_age)
+			if size_now != size:
+				size = size_now
+				var box: Rect2 = number.box_at(at_age)
+				if boxes.is_empty() or box != boxes[run]:
+					if run >= 0:
+						_close(run, path_from, path_to, kept_from, kept_to)
+					boxes.append(box)
+					areas.append(box.get_area())
+					ends.append(index)
+					path_low.append(Vector2.ZERO)
+					path_high.append(Vector2.ZERO)
+					kept_low.append(Vector2.ZERO)
+					kept_high.append(Vector2.ZERO)
+					run += 1
+					path_from = Vector2(INF, INF)
+					path_to = Vector2(-INF, -INF)
+					kept_from = Vector2(INF, INF)
+					kept_to = Vector2(-INF, -INF)
 			moved.append(by)
 			ends[run] = index + 1
-			kept_low[run] = kept_low[run].min(by)
-			kept_high[run] = kept_high[run].max(by)
+			kept_from = kept_from.min(by)
+			kept_to = kept_to.max(by)
 			if index < in_path:
-				path_low[run] = path_low[run].min(by)
-				path_high[run] = path_high[run].max(by)
+				path_from = path_from.min(by)
+				path_to = path_to.max(by)
+		if run >= 0:
+			_close(run, path_from, path_to, kept_from, kept_to)
+
+	## Keeps the least and the most of run [param run]'s moves.
+	func _close(
+		run: int, path_from: Vector2, path_to: Vector2, kept_from: Vector2, kept_to: Vector2
+	) -> void:
+		path_low[run] = path_from
+		path_high[run] = path_to
+		kept_low[run] = kept_from
+		kept_high[run] = kept_to
 
 
 ## True when the path of a number on [param arc] from [param anchor] crosses one of [param paths]
@@ -211,14 +275,6 @@ static func _moments(seconds: float) -> PackedFloat64Array:
 	while _offsets[_offsets.size() - 1] <= seconds:
 		_offsets.append(_offsets[_offsets.size() - 1] + PATH_STEP)
 	return _offsets
-
-
-## The smallest box holding the first [param length] of [param boxes] (not none).
-static func _bounds(boxes: Array[Rect2], length: int) -> Rect2:
-	var all: Rect2 = boxes[0]
-	for index: int in range(1, length):
-		all = all.merge(boxes[index])
-	return all
 
 
 ## The move that keeps every box on the path of a number on [param arc] from [param anchor]

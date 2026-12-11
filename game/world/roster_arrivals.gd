@@ -47,8 +47,7 @@ var _leaving: Dictionary[CharacterSprite, float] = {}
 ## Call once, before the world syncs: it hears [param world]'s events from then on.
 func setup(world: World) -> void:
 	_world = world
-	if not world.sim_event.is_connected(_on_sim_event):
-		world.sim_event.connect(_on_sim_event)
+	world.listeners.hear(_on_sim_event, [SimEvent.Kind.HERO_FIELDED])
 
 
 ## How much of hero [param id]'s opacity shows: below 1 while it fades in, else 1.
