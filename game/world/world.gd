@@ -136,6 +136,11 @@ var _shown: int = 0
 ## The ladders a hero may climb on the level shown, its side paths' among them; made once a level.
 var _ladders: Array[Rect2i] = []
 var _ladders_of: LabyrinthLevel
+## The cast's own sprites, goals and monsters by id (the same dictionaries, which it never
+## replaces), read many times a frame: held here so a frame's loops do not ask the cast for them.
+var _sprites: Dictionary[int, CharacterSprite]
+var _goals: Dictionary[int, Vector2]
+var _monsters: Dictionary[int, Combatant]
 
 
 func _ready() -> void:
@@ -172,6 +177,9 @@ func _ready() -> void:
 	cast.setup(self)
 	cast.forgotten.connect(func(id: int) -> void: _windups.erase(id))  # no wind-up of one gone
 	add_child(cast)
+	_sprites = cast.sprites
+	_goals = cast.goals
+	_monsters = cast.monsters
 	party_feet = PartyFeet.new(self)
 	effects_layer = Node2D.new()
 	effects_layer.name = "Effects"
@@ -235,7 +243,7 @@ func toggle_zoom() -> void:
 
 ## The sprite of a hero going down (ids below 100) or monster (ids from 100), or null.
 func character(id: int) -> CharacterSprite:
-	return cast.sprites.get(id, null)
+	return _sprites.get(id, null)
 
 
 ## Pixel position of that character's feet, or Vector2.ZERO if there is none. A hero lying on its
@@ -348,17 +356,17 @@ func sync(delta: float) -> void:
 	cast.hide_unseen()
 	if _frozen > 0.0:
 		_frozen -= delta
-		for id: int in cast.sprites:
+		for id: int in _sprites:
 			# A hit-stop holds the pose, not a move's blow; a move that ends in it lets go at once.
-			var sprite: CharacterSprite = cast.sprites[id]
+			var sprite: CharacterSprite = _sprites[id]
 			var playing: int = sprite.moves.names().size()
 			sprite.moves.advance(delta)
 			if sprite.moves.names().size() < playing:
 				sprite.advance(0.0)
 	else:
-		for id: int in cast.sprites:
-			if not fallen_party.animate(id, cast.sprites[id], delta):
-				cast.sprites[id].advance(delta)
+		for id: int in _sprites:
+			if not fallen_party.animate(id, _sprites[id], delta):
+				_sprites[id].advance(delta)
 	cast.show_heroes()
 	cast.remove_finished()
 	SpriteBounds.measure_ahead(cast.reach_due, REACH_STEPS)
@@ -490,7 +498,7 @@ func _change_area() -> void:
 	side_props.clear()
 	labyrinth_view.show_labyrinth(simulation.labyrinth)
 	labyrinth_view.area = simulation.expedition.place
-	for sprite: CharacterSprite in cast.sprites.values():
+	for sprite: CharacterSprite in _sprites.values():
 		sprite.area = labyrinth_view.area
 	_shown = 0  # the next catch-up shows the stage it arrived on
 	_snap_all = true
@@ -527,23 +535,22 @@ func _follow(delta: float) -> void:
 		_ladders_of = level
 		_ladders = level.ladders + level.side_ladders()
 	var ladders: Array[Rect2i] = _ladders
-	var goals: Dictionary[int, Vector2] = cast.goals
-	var monsters: Dictionary[int, Combatant] = cast.monsters
-	for id: int in cast.sprites:
+	var floors: Dictionary[int, float] = cast.floors
+	for id: int in _sprites:
 		var goal: Vector2
-		if monsters.has(id):
-			goal = Vector2(monsters[id].x * TILE, cast.floors[id])
+		if _monsters.has(id):
+			goal = Vector2(_monsters[id].x * TILE, floors[id])
 		else:
 			var working: Vector2 = quest_stage.goal_for(
 				id, quest_props.goal_for(id, party_feet.of_hero(id))
 			)
 			goal = fallen_party.goal_for(id, camp.goal_for(id, working))
-		goals[id] = goal
-	_spacing.space(self, goals)
-	for id: int in cast.sprites:
-		var goal: Vector2 = goals[id]
-		var sprite: CharacterSprite = cast.sprites[id]
-		if _snap_all or (_snap_heroes and not monsters.has(id)):
+		_goals[id] = goal
+	_spacing.space(self, _goals)
+	for id: int in _sprites:
+		var goal: Vector2 = _goals[id]
+		var sprite: CharacterSprite = _sprites[id]
+		if _snap_all or (_snap_heroes and not _monsters.has(id)):
 			sprite.position = goal
 		elif not ladders.is_empty() and _walks_the_stage(id):
 			sprite.position = LadderRoute.eased(ladders, sprite.position, goal, delta)
@@ -555,7 +562,7 @@ func _follow(delta: float) -> void:
 ## True for a hero on its feet: one that goes from floor to floor by the stage's ladders. A
 ## monster keeps to its room's floor, and a fallen or rising hero is lifted where it lies.
 func _walks_the_stage(id: int) -> bool:
-	var floored: bool = cast.monsters.has(id)
+	var floored: bool = _monsters.has(id)
 	return not (floored or fallen_party.is_lying(id) or fallen_party.is_standing(id))
 
 
@@ -571,11 +578,11 @@ func _act() -> void:
 	var ahead: int = PartyPlaces.world_facing(expedition)
 	var party_at: float = PartyPlaces.anchor(expedition).x * TILE
 	var camping: bool = expedition.state == Expedition.State.RESTING and camp.is_shown()
-	for id: int in cast.sprites:
-		var sprite: CharacterSprite = cast.sprites[id]
+	for id: int in _sprites:
+		var sprite: CharacterSprite = _sprites[id]
 		if sprite.is_dead():
 			continue
-		var gap: Vector2 = cast.goals[id] - sprite.position
+		var gap: Vector2 = _goals[id] - sprite.position
 		var moving: bool = gap.length() > MOVING_GAP
 		var facing: int = ahead
 		var walking: bool = moving
@@ -586,7 +593,7 @@ func _act() -> void:
 			facing = _toward(sprite, fighter.target_id, 0)
 			if facing == 0:
 				facing = ahead
-		elif cast.monsters.has(id):
+		elif _monsters.has(id):
 			# Waiting: facing the side the party is on.
 			facing = 1 if party_at >= sprite.position.x else -1
 		else:

@@ -18,7 +18,7 @@ const BODIES: Array[Dictionary] = [
 		"name": "World.sync",
 		"script": "res://game/world/world.gd",
 		"head": "func sync(delta: float) -> void:",
-		"md5": "d93dbdd003200867275dc3f3dcd66ce8",
+		"md5": "204b0a68fc2426239acbc1d6d9be8d67",
 	},
 	{
 		"name": "Hud.advance",
@@ -157,16 +157,16 @@ func world_sync(world: World, delta: float) -> void:
 	_lap(world_steps, "hide unseen")
 	if world._frozen > 0.0:
 		world._frozen -= delta
-		for id: int in world.cast.sprites:
-			var sprite: CharacterSprite = world.cast.sprites[id]
+		for id: int in world._sprites:
+			var sprite: CharacterSprite = world._sprites[id]
 			var playing: int = sprite.moves.names().size()
 			sprite.moves.advance(delta)
 			if sprite.moves.names().size() < playing:
 				sprite.advance(0.0)
 	else:
-		for id: int in world.cast.sprites:
-			if not world.fallen_party.animate(id, world.cast.sprites[id], delta):
-				world.cast.sprites[id].advance(delta)
+		for id: int in world._sprites:
+			if not world.fallen_party.animate(id, world._sprites[id], delta):
+				world._sprites[id].advance(delta)
 	world.cast.show_heroes()
 	_lap(world_steps, "sprites")
 	world.cast.remove_finished()
