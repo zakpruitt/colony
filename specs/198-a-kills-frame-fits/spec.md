@@ -1,6 +1,6 @@
 # 198 — A kill's frame fits
 
-- **Status:** provisional
+- **Status:** in progress (provisional)
 - **Milestone:** M11
 - **Depends on:** 192, 193, 194, 195, 200, 202
 - **Pull request:** —
@@ -19,8 +19,16 @@ off to a later frame. Nothing the game shows changes.
 
 ## What was measured
 
-These tables are from before spec 200, at the old speeds 1 and 4; the pace is between them
-(15 ticks a second, where speed 1 was 10 and speed 4 was 40). R1 measures again at the pace.
+At the pace, after spec 202 (`dev` at a8b0df7), six runs of `perf --save=<the level-60 save>
+--seconds=120` (the lead's scratch `perf202/`): `script_ms` 1.90 to 1.99. Of the frames over 12 ms,
+0 to 6 a run hold events (a kill or a cast landing), the worst 15 to 24 ms, its largest part
+`combat_effects.gd` on `HIT` (up to 9.9 ms in one frame); `XP_GAINED` reaches 2.3 ms. Another 2 to
+10 a run hold no event at all and their largest part is anything (`hero_sparks.gd`'s process, the
+ambience, a frame's draw, `World.sync` with no stage change): hiccups of the machine, the same on
+either build, and not this spec's.
+
+The tables below are from before spec 200, at the old speeds 1 and 4; the pace is between them
+(15 ticks a second, where speed 1 was 10 and speed 4 was 40).
 
 `python tools/dev.py perf --save=<the level-60 save> --seconds=120`, on `dev` after spec 194
 (tables in the lead's `.shots/194/`, `after_s1f.json` and `after_s4f.json`), frames after the
@@ -65,10 +73,10 @@ In each, the three largest parts are about half; the other half is spread over p
   values; no budget is lowered. Every existing test passes unedited, save a line that connects
   to `sim_event` in a way R2 moves.
 - **R5. The frames fit, at the one pace.** The game has one pace (spec 200), so there is one
-  bar. In side-by-side pairs of `perf --save=<the level-60 save> --seconds=120`, frames after
-  the first 5 seconds: none is over 12 ms of script, and no listener takes over 3 ms for one
-  kind in a frame. `script_ms` is no higher. The base is the table spec 200's pull request
-  gives at the pace; if a bar cannot be met without breaking R4, the lane stops short of it
+  bar. In three side-by-side pairs of `perf --save=<the level-60 save> --seconds=120`, frames
+  after the first 5 seconds that hold events: none is over 12 ms of script, and no listener
+  takes over 3 ms for one kind in a frame. `script_ms` is no higher. A frame that holds no event
+  is not counted (see "What was measured"). The base is the pull request's own runs of `dev`; if a bar cannot be met without breaking R4, the lane stops short of it
   and the pull request says by how much and where the rest is, with R1's account of that
   frame after the change.
 - **R6. Written down.** `CLAUDE.md`'s paragraph on hot code and its paragraph on a view that
