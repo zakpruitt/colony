@@ -356,7 +356,10 @@ func revive() -> void:
 
 ## Faces right for 1 and left for -1, mirroring in place around the pivot.
 func set_facing(direction: int) -> void:
-	_facing = -1 if direction < 0 else 1
+	var facing: int = -1 if direction < 0 else 1
+	if facing == seat.facing and _mirror.scale.x == facing:
+		return  # asked every frame: most frames it already faces that way
+	_facing = facing
 	_mirror.scale = Vector2(_facing, 1)
 	# The pivot pixel covers x from 0 to 1; mirroring about x = 0.5 keeps it there.
 	_mirror.position = Vector2(0 if _facing > 0 else 1, 0)
@@ -434,7 +437,8 @@ func _advance_motion(delta: float) -> void:
 	var target: float = 1.0 if _walking else 0.0
 	_walk_weight = move_toward(_walk_weight, target, delta / WALK_BLEND)
 	_walk_time = _walk_time + delta if _walk_weight > 0.0 else 0.0
-	seat.advance(delta)
+	if sitting or seat.sit > 0.0:
+		seat.advance(delta)
 	if _attack_time >= 0.0:
 		_attack_time += delta
 		if not _released and _attack_time >= _windup:
