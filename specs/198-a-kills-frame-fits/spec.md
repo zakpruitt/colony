@@ -1,9 +1,9 @@
 # 198 — A kill's frame fits
 
-- **Status:** in progress (provisional)
+- **Status:** landed (provisional); R5 not met, see the pull request
 - **Milestone:** M11
 - **Depends on:** 192, 193, 194, 195, 200, 202
-- **Pull request:** —
+- **Pull request:** [#203](https://github.com/zakpruitt/colony/pull/203)
 
 ## Intent
 
