@@ -17,7 +17,9 @@ var _sprite: CharacterSprite
 var _pose: Callable
 
 
-func _init(sprite: CharacterSprite, pose: Callable) -> void:
+## Seats [param sprite], whose poses [param pose] makes; before it, nothing is asked of the seat
+## but [member sit], [member posed] and [member facing].
+func setup(sprite: CharacterSprite, pose: Callable) -> void:
 	_sprite = sprite
 	_pose = pose
 

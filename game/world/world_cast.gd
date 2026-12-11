@@ -17,6 +17,8 @@ const SCAN_SECONDS: float = 0.25
 const UNSEEN_PROBE: Vector2 = Vector2(0, -4)
 
 ## Every sprite the world moves, by its hero's or monster's id. Read it; the cast changes it.
+## This, [member goals] and [member monsters] are never replaced, only changed: [World] keeps
+## them as its own for its loops.
 var sprites: Dictionary[int, CharacterSprite] = {}
 ## Where each sprite is heading this frame, in world pixels. The world sets each as it follows.
 var goals: Dictionary[int, Vector2] = {}

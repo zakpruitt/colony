@@ -120,8 +120,8 @@ var held: bool = false
 var moves: CharacterMoves = CharacterMoves.new()
 ## Its colours over the pose: a status's wash, a wind-up's light, a hit's white.
 var look: SpriteLook = SpriteLook.new()
-## How far it sits, and how far its rig has moved its body. Null until it is built.
-var seat: SpriteSeat
+## How far it sits, and how far its rig has moved its body.
+var seat: SpriteSeat = SpriteSeat.new()
 ## The floor under a Deepglow figure, from its sheet's hulls.
 var hulls: SheetHulls = SheetHulls.new()
 ## How many times its parts were posed: a frame whose pose would be the last one's adds none.
@@ -464,7 +464,7 @@ func _build(sheet: PixelSheet, sheet_path: String) -> void:
 	_rig = Node2D.new()
 	_rig.name = "Rig"
 	look.setup(self, sheet, _mirror)
-	seat = SpriteSeat.new(self, _apply_pose)
+	seat.setup(self, _apply_pose)
 	_rig.material = look.figure
 	_mirror.add_child(_rig)
 	for part_name: String in sheet.part_names:
