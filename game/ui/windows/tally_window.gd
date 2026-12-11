@@ -127,8 +127,8 @@ func setup(simulation: Simulation, world: World) -> void:
 	_depth = simulation.expedition.depth
 	tally.side_paths.area = _area
 	_build()
-	if world != null and not world.sim_event.is_connected(_on_sim_event):
-		world.sim_event.connect(_on_sim_event)
+	if world != null:
+		world.listeners.hear(_on_sim_event)
 		_join_fight()
 	advance(0.0)
 

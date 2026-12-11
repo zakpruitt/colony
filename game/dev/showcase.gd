@@ -189,7 +189,7 @@ func _ready() -> void:
 	main.driver.set_process(false)
 	main.world.set_process(false)
 	main.effects.set_process(false)
-	main.world.sim_event.connect(_on_sim_event)
+	main.world.listeners.hear(_on_sim_event)
 	_moments.main = main
 	var layer := CanvasLayer.new()
 	layer.name = "Caption"

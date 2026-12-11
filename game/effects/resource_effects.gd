@@ -45,8 +45,7 @@ func _init() -> void:
 func setup(world: World, to_world: Callable) -> void:
 	_world = world
 	_to_world = to_world
-	if not _world.sim_event.is_connected(_on_sim_event):
-		_world.sim_event.connect(_on_sim_event)
+	_world.listeners.hear(_on_sim_event, [SimEvent.Kind.DIED, SimEvent.Kind.RESOURCE_GAINED])
 
 
 ## Forgets where fighters fell before this frame. [CombatEffects] calls it each frame.

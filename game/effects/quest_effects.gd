@@ -113,8 +113,18 @@ func setup(world: World, simulation: Simulation) -> void:
 	_world = world
 	_simulation = simulation
 	_rng.seed = 28
-	if not _world.sim_event.is_connected(_on_sim_event):
-		_world.sim_event.connect(_on_sim_event)
+	_world.listeners.hear(
+		_on_sim_event,
+		[
+			SimEvent.Kind.QUEST_STARTED,
+			SimEvent.Kind.GATE_STARTED,
+			SimEvent.Kind.QUEST_DONE,
+			SimEvent.Kind.QUEST_MISSED,
+			SimEvent.Kind.MICROSKILL_LEARNED,
+			SimEvent.Kind.GATE_SEALED,
+			SimEvent.Kind.CACHE_OPENED
+		]
+	)
 	var props: QuestProps = _world.quest_props
 	if props != null and not props.worked.is_connected(_on_worked):
 		props.worked.connect(_on_worked)

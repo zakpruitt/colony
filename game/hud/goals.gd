@@ -130,8 +130,8 @@ func setup(
 	_shop = shop
 	_area_map = area_map
 	_ladder = ladder
-	if world != null and not world.sim_event.is_connected(_on_sim_event):
-		world.sim_event.connect(_on_sim_event)
+	if world != null:
+		world.listeners.hear(_on_sim_event)
 	advance(0.0)
 
 

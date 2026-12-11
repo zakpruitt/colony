@@ -150,8 +150,10 @@ func setup(world: World, simulation: Simulation) -> void:
 	_gold = Deepglow.colour(&"gold")
 	_gold_hot = Deepglow.colour(&"gold_hot")
 	_show_parts()
-	if not world.sim_event.is_connected(_on_sim_event):
-		world.sim_event.connect(_on_sim_event)
+	world.listeners.hear(
+		_on_sim_event,
+		[SimEvent.Kind.REST_STARTED, SimEvent.Kind.REST_ENDED, SimEvent.Kind.HERO_FIELDED]
+	)
 
 
 ## Where hero [param id] stands this frame: its camp place while the party rests, [param goal]

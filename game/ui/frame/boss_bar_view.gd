@@ -67,8 +67,8 @@ func _init() -> void:
 func setup(simulation: Simulation, world: World) -> void:
 	_simulation = simulation
 	_world = world
-	if world != null and not world.sim_event.is_connected(_on_sim_event):
-		world.sim_event.connect(_on_sim_event)
+	if world != null:
+		world.listeners.hear(_on_sim_event, [SimEvent.Kind.HIT])
 
 
 ## Follows the fight and moves the bar on by [param delta] seconds.

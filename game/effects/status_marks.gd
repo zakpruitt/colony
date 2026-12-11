@@ -140,8 +140,7 @@ func setup(world: World, statuses: StatusBook) -> void:
 	if hit_colours == null:
 		hit_colours = HitColours.new(world.simulation)
 	# After the book's own listener, so a blow it heard has already worn the shield.
-	if not _world.sim_event.is_connected(_on_sim_event):
-		_world.sim_event.connect(_on_sim_event)
+	_world.listeners.hear(_on_sim_event)
 
 
 ## The mark of status [param kind], from the sheet of status marks (the HUD uses it too).

@@ -144,8 +144,19 @@ func setup(
 		buttons[i].pressed.connect(press.bind(i))
 		if tip != null:
 			tip.attach(buttons[i], _tip.bind(i))
-	if world != null and not world.sim_event.is_connected(_on_sim_event):
-		world.sim_event.connect(_on_sim_event)
+	if world != null:
+		world.listeners.hear(
+			_on_sim_event,
+			[
+				SimEvent.Kind.DEPTH_CHANGED,
+				SimEvent.Kind.AREA_CHANGED,
+				SimEvent.Kind.STABLE_DEPTH_REACHED,
+				SimEvent.Kind.ENCOUNTER_STARTED,
+				SimEvent.Kind.ENCOUNTER_ENDED,
+				SimEvent.Kind.GUARDIAN_SLAIN,
+				SimEvent.Kind.PARTY_WIPED
+			]
+		)
 	advance(0.0)
 
 

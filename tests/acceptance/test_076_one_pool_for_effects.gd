@@ -356,8 +356,7 @@ func test_r3_listeners_ask_the_gate() -> void:
 func test_r4_handlers_have_one_name() -> void:
 	_start_main()
 	var hears: Array[String] = []
-	for connection: Dictionary in _main.world.sim_event.get_connections():
-		var handler: Callable = connection["callable"]
+	for handler: Callable in _main.world.listeners.listeners():
 		hears.append(handler.get_method())
 	assert_gt(hears.size(), 10, "the listeners hear the world's events: %s" % [hears])
 	for method: String in hears:

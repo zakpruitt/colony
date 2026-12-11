@@ -7,8 +7,9 @@ extends Node
 ## `_process` itself, first in the frame and in the order the engine would (by
 ## [member Node.process_priority], then tree order), with a clock around each call. The world's
 ## and the HUD's are played step by step ([PerfSteps]). Every listener of
-## [signal World.sim_event] is kept connected, in its order, with a probe between each two that
-## reads the clock. Each canvas item's [signal CanvasItem.draw] reads the clock too: a `_draw` is
+## Each listener of the world's events ([member World.listeners]) is kept in its place, for its
+## kinds, wrapped in a clock; a probe on [signal World.sim_event] counts the events. Each canvas
+## item's [signal CanvasItem.draw] reads the clock too: a `_draw` is
 ## the time from its item's signal to the next one, or to the end of the frame's redraws (a
 ## tween's step, which the engine runs after them), so it is an estimate, and an item drawn in
 ## its notification rather than its `_draw` (a [Label]) lands on the item drawn before it.
@@ -42,12 +43,14 @@ var _pending: Array[Node] = []
 ## Nodes of the game's that turned their own processing off, called again once they turn it on.
 var _resting: Array[Node] = []
 var _order_due: bool = false
-## The listeners as last wired between probes, and the label of each.
+## The game's listeners, in order, the clocked stand-in heard in the place of each, and each one's
+## part by event kind ("event:<script>.<method>:<kind>"), made as it is wired.
+var _originals: Array[Callable] = []
 var _wired: Array[Callable] = []
-var _listener_labels: PackedStringArray = []
+var _listener_labels: Array[PackedStringArray] = []
 var _kind_names: PackedStringArray = []
-var _probe_at: int = 0
-var _emit_started: int = 0
+## Each script's draw part, made once ("draw:<script>").
+var _draw_labels: Dictionary = {}
 var _draw_label: String = ""
 var _draw_at: int = 0
 ## The frame being played: part -> microseconds, draw part -> calls, event kind -> count.
@@ -174,8 +177,20 @@ func report() -> Dictionary:
 func _on_node_added(node: Node) -> void:
 	var item: CanvasItem = node as CanvasItem
 	if item != null and not item.draw.is_connected(_on_drawn):
-		item.draw.connect(_on_drawn.bind("draw:" + PerfSteps.script_of(item)))
+		item.draw.connect(_on_drawn.bind(_draw_label_of(item)))
 	_pending.append(node)
+
+
+## The draw part of [param item], worked out once a script: what a node costs as it is added is
+## the game's, not the meter's.
+func _draw_label_of(item: CanvasItem) -> String:
+	var key: Variant = item.get_script()
+	if key == null:
+		key = item.get_class()
+	if not _draw_labels.has(key):
+		_draw_labels[key] = "draw:" + PerfSteps.script_of(item)
+	var label: String = _draw_labels[key]
+	return label
 
 
 ## Takes over each new node of the game's that processes, and remembers the three the frame's
@@ -230,53 +245,58 @@ func _process_label(node: Node) -> String:
 	return "process:" + PerfSteps.script_of(node)
 
 
-## Puts a probe before the first listener of the world's events and after each one, keeping
-## their order; done again whenever the listeners change.
+## Puts each listener of the world's events in a clock, keeping its place and its kinds; done
+## again whenever the listeners change. A probe on the signal counts the events.
 func _wire_listeners() -> void:
-	var signal_of: Signal = _world.sim_event
-	var connections: Array[Dictionary] = []
-	connections.assign(signal_of.get_connections())
-	var listeners: Array[Callable] = []
-	var flags: Array[int] = []
-	for connection: Dictionary in connections:
-		var callable: Callable = connection["callable"]
-		if callable.get_object() != self:
-			listeners.append(callable)
-			flags.append(connection["flags"])
-	if listeners == _wired and connections.size() == listeners.size() * 2 + 1:
+	var told: Signal = _world.sim_event
+	if not told.is_connected(_on_event_told):
+		told.connect(_on_event_told)
+	var home: WorldListeners = _world.listeners
+	var now: Array[Callable] = home.listeners()
+	if now == _wired:
 		return
-	for connection: Dictionary in connections:
-		var wired: Callable = connection["callable"]
-		signal_of.disconnect(wired)
-	_wired = listeners
+	var originals: Array[Callable] = []
+	var kinds: Array[Array] = []
+	for listener: Callable in now:
+		var index: int = _wired.find(listener)
+		originals.append(_originals[index] if index >= 0 else listener)
+		kinds.append(home.kinds_of(listener))
+	for listener: Callable in now:
+		home.stop(listener)
+	_originals = originals
+	_wired.clear()
 	_listener_labels.clear()
-	signal_of.connect(_probe_at_index(0))
-	for index: int in listeners.size():
-		var callable: Callable = listeners[index]
-		signal_of.connect(callable, flags[index])
-		signal_of.connect(_probe_at_index(index + 1))
-		_listener_labels.append(
-			"%s.%s" % [PerfSteps.script_of(callable.get_object()), callable.get_method()]
+	for index: int in originals.size():
+		var original: Callable = originals[index]
+		var name_of: String = (
+			"%s.%s" % [PerfSteps.script_of(original.get_object()), original.get_method()]
 		)
+		var labels: PackedStringArray = []
+		for kind: String in _kind_names:
+			labels.append("event:%s:%s" % [name_of, kind])
+		_listener_labels.append(labels)
+		var clocked: Callable = _clocked(original, index)
+		_wired.append(clocked)
+		var heard: Array[SimEvent.Kind] = []
+		heard.assign(kinds[index])
+		home.hear(clocked, heard)
 
 
-## A probe of its own for place [param index]: bound callables of one method count as one
-## connection, so each is a lambda.
-func _probe_at_index(index: int) -> Callable:
-	return func(event: SimEvent) -> void: _probe(event, index)
+## [param listener], timed as its part for each event it hears.
+func _clocked(listener: Callable, index: int) -> Callable:
+	return func(event: SimEvent) -> void:
+		if not listener.is_valid():
+			return  # its object was freed: the game would have dropped it
+		var started: int = Time.get_ticks_usec()
+		listener.call(event)
+		var used: int = Time.get_ticks_usec() - started
+		_add(_listener_labels[index][event.kind], used)
+		steps.listener_usec += used
 
 
-func _probe(event: SimEvent, index: int) -> void:
-	var now: int = Time.get_ticks_usec()
+func _on_event_told(event: SimEvent) -> void:
 	var kind: String = _kind_names[event.kind]
-	if index == 0:
-		_emit_started = now
-		_frame_events[kind] = _frame_events.get(kind, 0) + 1
-	else:
-		_add("event:%s:%s" % [_listener_labels[index - 1], kind], now - _probe_at)
-		if index == _listener_labels.size():
-			steps.listener_usec += now - _emit_started
-	_probe_at = Time.get_ticks_usec()
+	_frame_events[kind] = _frame_events.get(kind, 0) + 1
 
 
 func _on_drawn(label: String) -> void:

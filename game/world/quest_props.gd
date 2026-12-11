@@ -152,8 +152,7 @@ func setup(world: World, simulation: Simulation) -> void:
 	add_child(_glints)
 	_glints.setup(world)
 	_empty = QuestProp.new(Vector2i(0, -1), world, _spots, _glints)
-	if not world.sim_event.is_connected(_on_sim_event):
-		world.sim_event.connect(_on_sim_event)
+	world.listeners.hear(_on_sim_event, [SimEvent.Kind.QUEST_DONE])
 	story = QuestStory.new()
 	story.name = "QuestStory"
 	add_child(story)

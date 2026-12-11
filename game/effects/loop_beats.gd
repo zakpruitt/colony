@@ -70,8 +70,20 @@ func setup(
 	_simulation = simulation
 	_rng = rng
 	_spark_texture = spark_texture
-	if not world.sim_event.is_connected(_on_sim_event):
-		world.sim_event.connect(_on_sim_event)
+	world.listeners.hear(
+		_on_sim_event,
+		[
+			SimEvent.Kind.LEVEL_UP,
+			SimEvent.Kind.REST_STARTED,
+			SimEvent.Kind.REST_ENDED,
+			SimEvent.Kind.ENCOUNTER_STARTED,
+			SimEvent.Kind.GUARDIAN_SLAIN,
+			SimEvent.Kind.PARTY_WIPED,
+			SimEvent.Kind.PARTY_REVIVED,
+			SimEvent.Kind.REVIVED,
+			SimEvent.Kind.STABLE_DEPTH_REACHED
+		]
+	)
 	if not world.fallen_party.rose_at_camp.is_connected(revival_effect):
 		world.fallen_party.rose_at_camp.connect(revival_effect)
 

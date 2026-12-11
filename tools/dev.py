@@ -183,6 +183,9 @@ NO_PALETTE_FOLDER = "game/"
 # else under game/ names a speed of the game, holds the pace's number where a time or a tick is
 # worked on, or declares a pace of its own.
 PACE_HOME = "game/game_pace.gd"
+# The one script under game/ that connects to the world's events signal: every listener under
+# game/ connects to World.listeners, saying the kinds it hears, and is called for no other.
+LISTENER_HOME = "game/world/world.gd"
 PACE_CONSTANT = "RATE"
 # The folders whose scripts are tests or their bases, and the class each one reaches.
 TEST_FOLDERS = ("tests/unit/", "tests/acceptance/")
@@ -569,7 +572,7 @@ def reaches_test_base(script: str, texts: dict[str, str], class_names: dict[str,
 
 
 def rule_problems(root: Path = ROOT) -> list[str]:
-    """Eight rules about what a script's text may say, on the scripts git tracks under [root];
+    """Nine rules about what a script's text may say, on the scripts git tracks under [root];
     each problem names its file and line, and what to do instead.
 
     Under game/ only KEY_GUARD reads a key event's echo (`.echo` or `is_echo(`). In LABEL_CODE
@@ -580,8 +583,8 @@ def rule_problems(root: Path = ROOT) -> list[str]:
     MONSTER_HELPERS. No script under NO_PALETTE_FOLDER asks a `Palette.`. No script under
     FIGHT_ENDS_FOLDER sets a `.battle` to null: it calls FIGHT_ENDER. Under game/ no line
     (its comment too) names a speed of the game, and outside PACE_HOME none holds the pace's
-    number beside a time or a tick, nor declares a pace of its own.
-    Other comments are not read.
+    number beside a time or a tick, nor declares a pace of its own. Under game/ only LISTENER_HOME
+    connects to `sim_event`. Other comments are not read.
     """
     speed = re.compile(r"(?i)(?<![a-z0-9])_?world\.speed\b|\bset_speed\b|\bcycle_speed\b")
     pace = pace_number(root)
@@ -601,6 +604,7 @@ def rule_problems(root: Path = ROOT) -> list[str]:
     monster_helper = re.compile(r"^(?:static\s+)?func\s+(%s)\(" % "|".join(MONSTER_HELPERS))
     drawer_helper = re.compile(r"^(?:static\s+)?func\s+(%s)\(" % "|".join(DRAWER_HELPERS))
     font_colour = re.compile(r'add_theme_color_override\(\s*&?"font_color"')
+    hears_signal = re.compile(r'\bsim_event\.connect\(|\.connect\(\s*&?"sim_event"')
     texts = {
         script: (root / script).read_text(encoding="utf-8")
         for script in tracked_files("*.gd", root)
@@ -620,6 +624,13 @@ def rule_problems(root: Path = ROOT) -> list[str]:
                     problems.append(
                         f"{script}:{number}: reads a key event's echo; ask"
                         " KeyBook.pressed(event, key) or KeyBook.fresh_key(event)"
+                    )
+        if script.startswith("game/") and script != LISTENER_HOME:
+            for number, line in enumerate(code, 1):
+                if hears_signal.search(line):
+                    problems.append(
+                        f"{script}:{number}: connects to the world's sim_event itself; call"
+                        " world.listeners.hear(listener, kinds), naming the kinds it hears"
                     )
         if script.startswith("game/"):
             for number, line in enumerate(text.splitlines(), 1):

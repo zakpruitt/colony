@@ -77,8 +77,16 @@ func setup(simulation: Simulation, ui: UiRoot, tip: UiTip, world: World = null) 
 	_simulation = simulation
 	_ui = ui
 	_tip = tip
-	if world != null and not world.sim_event.is_connected(_on_sim_event):
-		world.sim_event.connect(_on_sim_event)
+	if world != null:
+		world.listeners.hear(
+			_on_sim_event,
+			[
+				SimEvent.Kind.HERO_FIELDED,
+				SimEvent.Kind.TALENT_TAKEN,
+				SimEvent.Kind.PARAGON_SPENT,
+				SimEvent.Kind.MICROSKILL_LEARNED
+			]
+		)
 	var heroes: Array[Hero] = simulation.party.heroes
 	for i: int in heroes.size():
 		var made := HeroWindow.new(simulation, heroes[i], i, tip)

@@ -31,7 +31,7 @@ const BODIES: Array[Dictionary] = [
 ## Step name -> microseconds, for the frame being played.
 var world_steps: Dictionary[String, int] = {}
 var hud_steps: Dictionary[String, int] = {}
-## Microseconds the [signal World.sim_event] listeners have used so far, counted by the meter:
+## Microseconds the listeners of the world's events have used so far, counted by the meter:
 ## the events' step leaves them out, as they are parts of their own.
 var listener_usec: int = 0
 
