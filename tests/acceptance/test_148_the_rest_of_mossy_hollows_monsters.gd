@@ -220,7 +220,7 @@ func test_r4_the_thread_ends_at_the_ceiling() -> void:
 	if chamber == null:
 		return
 	var spider: CharacterSprite = CharacterSprite.for_monster(&"spider")
-	_world._characters.add_child(spider)
+	_world.cast.add_child(spider)
 	spider.position = Vector2(found.x * TILE + 8.0, WorldPlaces.floor_line(chamber))
 	spider.advance(FRAME)
 	var body: MonsterBody = spider.monster.body
@@ -398,7 +398,7 @@ func test_r7_as_every_scripted_monster() -> void:
 	var hero: Vector2 = _world.character(_sim.party.heroes[0].id).position
 	for id: StringName in THREE:
 		var sprite: CharacterSprite = CharacterSprite.for_monster(id)
-		_world._characters.add_child(sprite)
+		_world.cast.add_child(sprite)
 		sprite.position = hero
 		sprite.advance(FRAME)
 		var material: ShaderMaterial = rig_of(sprite).material as ShaderMaterial
@@ -447,7 +447,7 @@ func test_r7_as_every_scripted_monster() -> void:
 	# from being drawn or shed while it topples. Headless Godot still draws, so a frame shows it.
 	for id: StringName in SCRIPTED:
 		var sprite: CharacterSprite = CharacterSprite.for_monster(id)
-		_world._characters.add_child(sprite)
+		_world.cast.add_child(sprite)
 		sprite.position = hero
 		var moves: MonsterMoves = sprite.monster.moves
 		moves.recording = true

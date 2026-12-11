@@ -39,7 +39,7 @@ func _put_monster(monster_id: StringName, id: int) -> CharacterSprite:
 	var def: MonsterDef = Content.monster(monster_id)
 	var fighter: Combatant = Combatant.from_monster(def, 1, id)
 	fighter.x = _sim.party.heroes[0].combatant().x + 4.0
-	_world._add_monster(fighter, _world.feet_position(KNIGHT).y)
+	_world.cast._add_monster(fighter, _world.feet_position(KNIGHT).y)
 	return _world.character(id)
 
 
@@ -148,7 +148,7 @@ func test_r2_deepglow_status_colours() -> void:
 		var first_name: StringName = MOTES[kind][0]
 		var first: String = Deepglow.colour(first_name).to_html(false)
 		assert_true(painted.has(first), "%s: its first colour among them" % label)
-		var look: ShaderMaterial = sprite._flash
+		var look: ShaderMaterial = sprite.look.figure
 		if WASHES.has(kind):
 			var tint: Color = look.get_shader_parameter("tint")
 			var wash: Color = Deepglow.colour(WASHES[kind])
@@ -174,7 +174,7 @@ func _burning(id: int) -> ShaderMaterial:
 	burn.status = AbilityEffect.Status.BURNING
 	_world.sim_event.emit(burn)
 	_fx.advance(FRAME)
-	return _world.character(id)._flash
+	return _world.character(id).look.figure
 
 
 func test_r3_a_dark_figure_stays_dark() -> void:
@@ -185,7 +185,7 @@ func test_r3_a_dark_figure_stays_dark() -> void:
 		var id: int = row[0]
 		var label: String = row[1]
 		var sprite: CharacterSprite = _world.character(id)
-		assert_true(sprite.is_deepglow(), "%s is on a Deepglow sheet" % label)
+		assert_true(sprite.look.is_deepglow(), "%s is on a Deepglow sheet" % label)
 		var look: ShaderMaterial = _burning(id)
 		var keeps: bool = look.get_shader_parameter("keep_dark") == true
 		assert_true(keeps, "%s keeps dark" % label)
@@ -235,7 +235,7 @@ func test_r4_the_dome_follows_its_wearer() -> void:
 	advance_for(knight, 1.0)
 	await _let_draw()
 	# Standing: the dome where dev draws it, 3 left of and over the body's corner.
-	assert_eq(knight.rig_shift(), Vector2.ZERO, "standing, the rig does not move the body")
+	assert_eq(knight.seat.rig_shift(), Vector2.ZERO, "standing, the rig does not move the body")
 	var body: Rect2 = SpriteBounds.body_rect(knight)
 	var corner := Vector2i(body.position.round()) - Vector2i(WardArc.SIDE, WardArc.OVER)
 	var wanted: Array[Vector2i] = []
@@ -250,38 +250,38 @@ func test_r4_the_dome_follows_its_wearer() -> void:
 	knight.play_attack(0.0, false)
 	knight.advance(LUNGED)
 	await _check_moved(knight, standing, "lunging")
-	assert_gt(knight.rig_shift().x, 0.0, "lunging: it lunges forward")
+	assert_gt(knight.seat.rig_shift().x, 0.0, "lunging: it lunges forward")
 	advance_for(knight, 1.0)
 	knight.play_hit()
 	knight.advance(KNOCKED)
 	await _check_moved(knight, standing, "knocked back")
-	assert_lt(knight.rig_shift().x, 0.0, "knocked back: it is pushed back")
+	assert_lt(knight.seat.rig_shift().x, 0.0, "knocked back: it is pushed back")
 	advance_for(knight, 1.0)
 	await _let_draw()
-	assert_eq(knight.rig_shift(), Vector2.ZERO, "still again")
+	assert_eq(knight.seat.rig_shift(), Vector2.ZERO, "still again")
 	assert_eq(_painted(), standing, "still again: back where it was")
 	# Facing left, a lunge goes left and a knockback right, and the dome goes with them.
 	knight.set_facing(-1)
 	advance_for(knight, 1.0)
 	await _let_draw()
-	assert_eq(knight.rig_shift(), Vector2.ZERO, "facing left, still")
+	assert_eq(knight.seat.rig_shift(), Vector2.ZERO, "facing left, still")
 	var left_standing: Array[Vector2i] = _painted()
 	assert_gt(left_standing.size(), 0, "facing left: the dome is drawn")
 	knight.play_attack(0.0, false)
 	knight.advance(LUNGED)
 	await _check_moved(knight, left_standing, "facing left, lunging")
-	assert_lt(knight.rig_shift().x, 0.0, "facing left, lunging: it lunges left")
+	assert_lt(knight.seat.rig_shift().x, 0.0, "facing left, lunging: it lunges left")
 	advance_for(knight, 1.0)
 	knight.play_hit()
 	knight.advance(KNOCKED)
 	await _check_moved(knight, left_standing, "facing left, knocked back")
-	assert_gt(knight.rig_shift().x, 0.0, "facing left, knocked back: pushed right")
+	assert_gt(knight.seat.rig_shift().x, 0.0, "facing left, knocked back: pushed right")
 
 
 ## Checks the dome is drawn as [param standing] moved by [param sprite]'s rig shift.
 func _check_moved(sprite: CharacterSprite, standing: Array[Vector2i], label: String) -> void:
 	await _let_draw()
-	var shift: Vector2 = sprite.rig_shift()
+	var shift: Vector2 = sprite.seat.rig_shift()
 	assert_ne(shift, Vector2.ZERO, "%s: the rig moves the body" % label)
 	assert_eq(shift, shift.round(), "%s: by whole pixels" % label)
 	var moved: Array[Vector2i] = []

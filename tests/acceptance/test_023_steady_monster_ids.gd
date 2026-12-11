@@ -245,7 +245,7 @@ func _frame_mismatches(sim: Simulation, world: World, frame: int) -> Array[Strin
 	if frame % FRAMES_PER_TICK == 0:
 		sim.step()
 	world.sync(FRAME)
-	var scanned: bool = is_equal_approx(world._scan_in, World.SCAN_SECONDS)
+	var scanned: bool = is_equal_approx(world.cast._scan_in, WorldCast.SCAN_SECONDS)
 	return _mismatches(sim, world, scanned)
 
 

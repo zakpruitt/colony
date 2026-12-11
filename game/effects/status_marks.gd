@@ -9,7 +9,7 @@ extends Node2D
 ## - taunting, marked, mighty, weakened, hasted, slowed: their marks in a row over the head (a
 ##   red "!", a target, a bright or a broken sword, an arrow up or down);
 ## - shielded: a thin dome over the body in the wearer's own light ([WardArc]), drawn where the
-##   rig draws the body ([method CharacterSprite.rig_shift]: it lunges, is knocked back and hops
+##   rig draws the body ([method SpriteSeat.rig_shift]: it lunges, is knocked back and hops
 ##   with its wearer), whole with a
 ##   glint running along it, then dashed, then dotted as the shield is used, by what the
 ##   flagged MISSED events say it absorbed; a shield used up breaks into motes, one that times out
@@ -176,7 +176,7 @@ func advance(delta: float) -> void:
 	for id: int in _looked:
 		var sprite: CharacterSprite = _world.character(id)
 		if not looked.has(id) and sprite != null:
-			sprite.set_status_look(Color.WHITE, 0.0, 1.0)
+			sprite.look.set_status(Color.WHITE, 0.0, 1.0)
 			sprite.held = false
 	_looked = looked
 	queue_redraw()
@@ -226,7 +226,7 @@ func _look(sprite: CharacterSprite, kinds: Array[int]) -> void:
 	var faded: bool = (
 		AbilityEffect.Status.NIMBLE in kinds or AbilityEffect.Status.UNTOUCHABLE in kinds
 	)
-	sprite.set_status_look(tint, share, FADE if faded else 1.0)
+	sprite.look.set_status(tint, share, FADE if faded else 1.0)
 	sprite.held = AbilityEffect.Status.STUNNED in kinds
 
 
@@ -241,7 +241,7 @@ func _draw() -> void:
 		var kinds: Array = _shown[id]
 		var body: Rect2 = _body_of(id, sprite)
 		if AbilityEffect.Status.SHIELDED in kinds:
-			_draw_ward(id, body, sprite.rig_shift())
+			_draw_ward(id, body, sprite.seat.rig_shift())
 		for kind: int in MOTE_COLORS:
 			if kind in kinds:
 				_draw_motes(id, kind, body)

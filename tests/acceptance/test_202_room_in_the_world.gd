@@ -150,6 +150,158 @@ func test_r1_the_world_shows_what_it_did() -> void:
 		gut.p("Fingerprints now:\n" + "\n".join(written))
 
 
+# --- R2 ------------------------------------------------------------------------
+
+
+func test_r2_the_cast_holds_who_stands() -> void:
+	var sim: Simulation = _full_party()
+	sim.set_auto_push(false)
+	for field: String in ["depth", "last_stable_depth", "deepest_depth", "target_depth"]:
+		sim.expedition.set(field, DEEP)
+	_show(sim, true)
+	var made: Array[WeakRef] = []
+	var checks: Array[int] = [0]
+
+	assert_true(_cast_until(SimEvent.Kind.ENCOUNTER_ENDED, made, checks), "a fight is won")
+	assert_gt(_times("monsters"), 0, "monsters stood in the world as it was fought")
+	_wipe(sim)
+	assert_true(_cast_until(SimEvent.Kind.PARTY_REVIVED, made, checks), "the party is revived")
+	var stage: int = _world.shown_stage()
+	before_guardian(sim, sim.expedition.depth, 2.0, true, true)
+	var crossed: bool = false
+	for i: int in LIMIT_TICKS_5_MIN * FRAMES_PER_TICK:
+		_cast_frame(made, checks)
+		if _world.shown_stage() != stage and _world.crossing.darkness() <= 0.0:
+			crossed = true
+			break
+	assert_true(crossed, "the world shows the next stage")
+	assert_gt(checks[0], 100, "the world was looked over through the stretch")
+	assert_gt(made.size(), 4, "the cast made monsters as well as the heroes")
+
+	remove_child(_world)
+	_world.free()
+	var left: int = 0
+	for sprite: WeakRef in made:
+		if sprite.get_ref() != null:
+			left += 1
+	assert_eq(left, 0, "no sprite the cast made is left when the world is freed")
+
+
+## Plays frames, looking over the cast in each, until an event of [param kind] is told.
+func _cast_until(kind: SimEvent.Kind, made: Array[WeakRef], checks: Array[int]) -> bool:
+	for i: int in LIMIT_TICKS_5_MIN * FRAMES_PER_TICK:
+		if _has(_cast_frame(made, checks), kind):
+			return true
+	return false
+
+
+## Plays a frame; every sprite under the world is then one the cast answers for, and each is
+## noted in [param made]; [param checks] counts the frames looked over.
+func _cast_frame(made: Array[WeakRef], checks: Array[int]) -> Array[SimEvent]:
+	var events: Array[SimEvent] = _play_frame()
+	if _frames_played % 4 != 0 and events.is_empty():
+		return events
+	checks[0] += 1
+	var answered: Dictionary[CharacterSprite, bool] = {}
+	for id: int in _world.cast.sprites:
+		answered[_world.cast.sprites[id]] = true
+		if id >= Expedition.FIRST_MONSTER_ID:
+			_see("monsters")
+	var under: Array[Node] = _world.find_children("*", "CharacterSprite", true, false)
+	var strays: int = 0
+	for node: Node in under:
+		var sprite: CharacterSprite = node as CharacterSprite
+		if not answered.has(sprite):
+			strays += 1
+		if not made.any(func(seen: WeakRef) -> bool: return seen.get_ref() == sprite):
+			made.append(weakref(sprite))
+	assert_eq(strays, 0, "every sprite under the world is the cast's (tick %d)" % _sim.tick)
+	assert_eq(under.size(), answered.size(), "and the cast answers for none other")
+	return events
+
+
+# --- R3 ------------------------------------------------------------------------
+
+
+func test_r3_a_bolt_flies_and_lands() -> void:
+	var sim: Simulation = _full_party()
+	sim.set_auto_push(false)
+	for field: String in ["depth", "last_stable_depth", "deepest_depth", "target_depth"]:
+		sim.expedition.set(field, DEEP)
+	_show(sim)
+	var bolt: Bolt = null
+	var shooter: int = -1
+	var target: int = -1
+	var lands: int = -1
+	for i: int in LIMIT_TICKS_5_MIN * FRAMES_PER_TICK:
+		for event: SimEvent in _play_frame():
+			var ranged: bool = _world.cast.ranges.get(event.source_id, 0.0) > Battle.MELEE_REACH
+			if event.kind == SimEvent.Kind.PROJECTILE_LAUNCHED and ranged and bolt == null:
+				shooter = event.source_id
+				target = event.target_id
+				lands = event.tick + event.amount
+				bolt = _world.bolts.flying.back()
+		if bolt != null:
+			break
+	assert_not_null(bolt, "a ranged hero shot")
+	var aim := Vector2(0, -World.AIM_HEIGHT)
+	var from: Vector2 = _world.character(shooter).position + aim
+	assert_almost_eq(bolt.from, from, Vector2.ONE, "it leaves its shooter, as it stood")
+	assert_eq(bolt.target_id, target, "at its target")
+	assert_true(bolt.get_parent() == _world.effects_layer, "on the effects layer")
+	var arrived_tick: int = -1
+	var hit_tick: int = -1
+	for i: int in 10 * Simulation.TICKS_PER_SECOND * FRAMES_PER_TICK:
+		for event: SimEvent in _play_frame():
+			if event.kind == SimEvent.Kind.HIT and event.source_id == shooter and hit_tick < 0:
+				hit_tick = event.tick
+		if arrived_tick < 0 and is_instance_valid(bolt) and bolt.arrived():
+			arrived_tick = _sim.tick
+			assert_eq(bolt.position, bolt.to, "it is at its target as it arrives")
+		if hit_tick >= 0 and not is_instance_valid(bolt):
+			break
+	assert_eq(hit_tick, lands, "its hit is told on the tick it was due")
+	assert_eq(arrived_tick, lands, "the bolt arrives on the tick of the hit")
+	assert_false(is_instance_valid(bolt), "and is gone after")
+	assert_eq(_world.bolts.flying.size(), _world.effects_layer.get_child_count(), "none astray")
+
+
+# --- R4 ------------------------------------------------------------------------
+
+
+func test_r4_a_look_is_worked_out_once() -> void:
+	var sprite: CharacterSprite = CharacterSprite.for_hero(&"knight")
+	add_child_autofree(sprite)
+	sprite.set_process(false)
+	var burn := Color(1.0, 0.4, 0.1)
+	sprite.look.set_status(burn, 0.5, 1.0)
+	sprite.look.set_glow(Color.WHITE, 0.1)
+	var before: int = sprite.look.writes
+	for i: int in 30:
+		# As a frame gives them: the statuses' look again, and a wind-up's that pulses.
+		sprite.look.set_status(burn, 0.5, 1.0)
+		sprite.look.set_glow(Color.WHITE, 0.2 + 0.01 * i)
+		sprite.advance(STEP)
+	assert_eq(sprite.look.writes - before, 30, "once a frame with a status and a glow both on")
+
+	sprite.visible = false
+	before = sprite.look.writes
+	var posed: int = sprite.posed
+	for i: int in 30:
+		sprite.look.set_status(burn, 0.5 if i < 15 else 0.0, 1.0)
+		sprite.look.set_glow(Color.WHITE, 0.5 + 0.01 * i)
+		sprite.advance(STEP)
+	assert_eq(sprite.look.writes, before, "none for a sprite out of sight")
+	assert_eq(sprite.posed, posed, "nor is it posed")
+	sprite.visible = true
+	assert_eq(sprite.look.writes, before + 1, "the look kept is handed once as it shows")
+	var figure: ShaderMaterial = sprite.look.figure
+	var glow: float = figure.get_shader_parameter("glow")
+	assert_almost_eq(glow, 0.79, 0.0001, "its last glow")
+	var tint: float = figure.get_shader_parameter("tint_share")
+	assert_eq(tint, 0.0, "and its last tint")
+
+
 # --- Helpers -------------------------------------------------------------------
 
 
@@ -218,9 +370,9 @@ func _moment_hash() -> int:
 ## the rig's shift, turn and scale, the facing, and each part's place, turn, offset and whether
 ## it shows, to a hundredth; a monster's drawn frame too.
 func _sprite_line(id: int, sprite: CharacterSprite) -> String:
-	var tint: float = sprite.shown_tint()
-	var glow: float = sprite.shown_glow()
-	var sit: float = sprite.shown_sit()
+	var tint: float = sprite.look.shown_tint()
+	var glow: float = sprite.look.shown_glow()
+	var sit: float = sprite.seat.shown()
 	if tint > 0.0:
 		_see("tinted")
 	if glow > 0.0:
@@ -264,9 +416,9 @@ static func _spot(value: Vector2) -> String:
 
 ## Every sprite the world moves, by id.
 func _sprites() -> Dictionary[int, CharacterSprite]:
-	return _world._sprites
+	return _world.cast.sprites
 
 
 ## The bolts in flight.
 func _flying() -> Array[Bolt]:
-	return _world._bolts
+	return _world.bolts.flying

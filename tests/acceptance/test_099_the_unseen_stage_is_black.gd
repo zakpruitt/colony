@@ -295,7 +295,7 @@ func test_r2_waiting_monsters_show_eyes() -> void:
 	_play_frame(false)
 	var entered: Rect2i = _shown_level().chambers[1].rect
 	assert_gt(eyes.count(), 0, "eyes still show further on")
-	for id: int in _world._waiting:
+	for id: int in _world.cast.waiting:
 		if eyes.part(id) == &"":
 			continue
 		var at: Vector2 = eyes.place(id)
@@ -517,7 +517,7 @@ func test_r5_a_refilled_room_goes_black() -> void:
 		if rooms[id] != here:
 			continue
 		under += 1
-		assert_true(_world._waiting.has(id), "monster %d waits in the party's room" % id)
+		assert_true(_world.cast.waiting.has(id), "monster %d waits in the party's room" % id)
 		assert_not_null(_world.character(id), "monster %d stands there" % id)
 		assert_eq(_world.eyes.part(id), &"", "monster %d, in a seen place, has no eyes" % id)
 	assert_gt(under, 0, "monsters wait in the party's room")

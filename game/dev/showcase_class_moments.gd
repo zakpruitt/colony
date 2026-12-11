@@ -125,7 +125,7 @@ static func _place_of(heroes: Array[Hero], id: int) -> int:
 ## that class's tabs.
 static func _redraw(main: Main, id: int) -> void:
 	if main.world.character(id) != null:
-		main.world._remove(id)
+		main.world.cast.remove(id)
 	var shown: HeroWindow = main.hud.hero_windows.window_of(id)
 	var hero: Hero = main.simulation.party.hero(id)
 	if shown != null and hero != null:

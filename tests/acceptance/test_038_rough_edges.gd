@@ -402,7 +402,7 @@ func _guardian_fight(depth: int, side: int) -> void:
 			if x < body.position.x - reach or x > body.end.x + reach:
 				off_body.append("a number starts at x %.0f, off %s" % [x, body])
 		# The guardian, which every effect on it is placed by, stays where the simulation has it.
-		if absf(_world._goals[guardian.id].x - guardian.x * TILE) > 0.01:
+		if absf(_world.cast.goals[guardian.id].x - guardian.x * TILE) > 0.01:
 			off_body.append("the guardian is not drawn where the simulation has it")
 	var at: String = " (depth %d)" % depth
 	assert_eq(problems.size(), 0, "no hero's pixels on the guardian's" + at)
@@ -429,7 +429,7 @@ func test_r3_ordinary_fights_are_unchanged() -> void:
 		if _has(events, SimEvent.Kind.ENCOUNTER_ENDED):
 			break
 		for id: int in HERO_IDS:
-			if _world._goals[id] != _feet(id):
+			if _world.cast.goals[id] != _feet(id):
 				moved.append("hero %d's place is not the simulation's" % id)
 	assert_eq(moved, [] as Array[String], "each hero is drawn where the simulation has it")
 

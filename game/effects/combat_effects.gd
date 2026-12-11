@@ -356,7 +356,7 @@ func _died(event: SimEvent, recent: bool) -> void:
 	_fallen_at = dying.position
 	if not recent:
 		return
-	var fighter: Combatant = _world._monsters.get(event.source_id, null)
+	var fighter: Combatant = _world.cast.monsters.get(event.source_id, null)
 	var body: HitColours.Body = hit_colours.body(fighter.def_id if fighter != null else &"", dying)
 	if is_guardian(event.source_id):
 		_guardian_death(dying, body)
@@ -371,7 +371,7 @@ func _burst(dying: CharacterSprite, body: HitColours.Body) -> void:
 	if colors.is_empty():
 		colors = PackedColorArray([hit_colours.blank])
 	# A Deepglow monster bursts in the area's light too, and a ring of it opens from its middle.
-	var area: HitColours.Kit = hit_colours.area() if dying.is_deepglow() else null
+	var area: HitColours.Kit = hit_colours.area() if dying.look.is_deepglow() else null
 	if area != null:
 		open_ring(middle, area.colour, body.half_width)
 	var count: int = _rng.randi_range(14, 18)
@@ -490,7 +490,7 @@ func _guardian_death(dying: CharacterSprite, body: HitColours.Body) -> void:
 	var colors: PackedColorArray = body.weighted
 	if colors.is_empty():
 		colors = PackedColorArray([hit_colours.blank])
-	var area: HitColours.Kit = hit_colours.area() if dying.is_deepglow() else null
+	var area: HitColours.Kit = hit_colours.area() if dying.look.is_deepglow() else null
 	for i: int in GUARDIAN_WAVE_TIMES.size():
 		var wave := FxGuardianWave.new()
 		wave.due = GUARDIAN_WAVE_TIMES[i]

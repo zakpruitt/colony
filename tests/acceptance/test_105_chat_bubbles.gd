@@ -124,7 +124,7 @@ func test_r2_it_follows_its_speaker() -> void:
 		assert_lt(absf(bubble.tip().x - speaker_x), NEAR, "while the tail still points at it")
 		bubbles.clear()
 
-	main.world._remove(KNIGHT)
+	main.world.cast.remove(KNIGHT)
 	_frame(main, 0)
 	assert_eq(bubbles.line_of(KNIGHT), "", "a speaker that is gone takes its bubble with it")
 	assert_eq(bubbles.shown_count(), 0, "none is left")

@@ -204,7 +204,7 @@ func test_r1_each_class_has_its_extras() -> void:
 	assert_null(_sparks_of(slime), "a monster has none")
 	var figure: CharacterSprite = CharacterSprite.create(FIGURE)
 	add_child_autofree(figure)
-	assert_true(figure.is_deepglow(), "(the glow figure is Deepglow)")
+	assert_true(figure.look.is_deepglow(), "(the glow figure is Deepglow)")
 	assert_null(_sparks_of(figure), "nor has the glow figure")
 	assert_push_error_count(0)
 
@@ -344,8 +344,8 @@ func test_r3_colours_layer_and_floor() -> void:
 	var burning: CharacterSprite = _idle_hero(&"knight")
 	var lit: HeroSparks = _sparks_of(burning)
 	var look: ShaderMaterial = lit.material as ShaderMaterial
-	burning.set_status_look(Color.ORANGE_RED, 0.4, 0.5)
-	burning.set_glow(Color.YELLOW, 0.3)
+	burning.look.set_status(Color.ORANGE_RED, 0.4, 0.5)
+	burning.look.set_glow(Color.YELLOW, 0.3)
 	for i: int in 30:
 		_idle_frame(burning)
 	var tint: Color = look.get_shader_parameter("tint")
@@ -360,7 +360,7 @@ func test_r3_colours_layer_and_floor() -> void:
 	var flash: Variant = look.get_shader_parameter("flash")
 	var flashed: bool = flash is float and (flash as float) > 0.0
 	assert_false(flashed, "a hit's white stays on the figure")
-	burning.set_status_look(Color.WHITE, 0.0, 1.0)
+	burning.look.set_status(Color.WHITE, 0.0, 1.0)
 	_idle_frame(burning)
 	assert_almost_eq(lit.modulate.a, 1.0, 0.0001, "whole again with the figure")
 

@@ -128,12 +128,12 @@ func world_sync(world: World, delta: float) -> void:
 		var left: float = float(expedition.revive_tick - now) / Simulation.TICKS_PER_SECOND
 		world.fallen_party.wiped(Expedition.REVIVE_SECONDS - left)
 	world.crossing.update(simulation)
-	if world._scan_due:
-		world._scan_waiting()
+	if world.cast.scan_due:
+		world.cast.scan()
 	_lap(world_steps, "state")
 
-	world._settle_heroes()
-	world._remove_unwanted()
+	world.cast.settle_heroes(world._snap_all)
+	world.cast.remove_unwanted()
 	_lap(world_steps, "settle and remove")
 	world.class_drawers.advance(delta, world._catching_up)
 	_lap(world_steps, "class drawers")
@@ -153,27 +153,27 @@ func world_sync(world: World, delta: float) -> void:
 	world.quest_props.animate(delta)
 	world.side_props.animate(delta)
 	_lap(world_steps, "camp and quests")
-	world._hide_unseen()
+	world.cast.hide_unseen()
 	_lap(world_steps, "hide unseen")
 	if world._frozen > 0.0:
 		world._frozen -= delta
-		for id: int in world._sprites:
-			var sprite: CharacterSprite = world._sprites[id]
+		for id: int in world.cast.sprites:
+			var sprite: CharacterSprite = world.cast.sprites[id]
 			var playing: int = sprite.moves.names().size()
 			sprite.moves.advance(delta)
 			if sprite.moves.names().size() < playing:
 				sprite.advance(0.0)
 	else:
-		for id: int in world._sprites:
-			if not world.fallen_party.animate(id, world._sprites[id], delta):
-				world._sprites[id].advance(delta)
-	world._show_heroes()
+		for id: int in world.cast.sprites:
+			if not world.fallen_party.animate(id, world.cast.sprites[id], delta):
+				world.cast.sprites[id].advance(delta)
+	world.cast.show_heroes()
 	_lap(world_steps, "sprites")
-	world._remove_finished()
+	world.cast.remove_finished()
 	_lap(world_steps, "settle and remove")
-	SpriteBounds.measure_ahead(world._reach_due, World.REACH_STEPS)
+	SpriteBounds.measure_ahead(world.cast.reach_due, World.REACH_STEPS)
 	_lap(world_steps, "reaches ahead")
-	world._fly_bolts(game_delta)
+	world.bolts.fly(game_delta)
 	world._place_party_light()
 	_lap(world_steps, "bolts and light")
 	var arrived: bool = world._snap_heroes or (world._snap_all and not world._catching_up)
@@ -181,8 +181,8 @@ func world_sync(world: World, delta: float) -> void:
 		simulation.expedition, world._shown, arrived, world._catching_up, now
 	)
 	_lap(world_steps, "ambience")
-	world.eyes.watch(world._waiting, delta)
-	world.target_marker.follow(simulation, world._party_feet(true), delta)
+	world.eyes.watch(world.cast.waiting, delta)
+	world.target_marker.follow(simulation, world.party_feet.middle(true), delta)
 	_lap(world_steps, "eyes and marker")
 	world._aim_camera(delta)
 	_lap(world_steps, "camera")

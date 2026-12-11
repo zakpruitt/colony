@@ -276,7 +276,9 @@ func test_r5_abilities() -> void:
 		_at += 1
 		_say(SimEvent.Kind.PROJECTILE_LAUNCHED, row[0] as int, row[1] as int, 5, row[2] as bool)
 		var bolt: Bolt = (
-			_world._bolts[_world._bolts.size() - 1] if _world._bolts.size() > 0 else null
+			_world.bolts.flying[_world.bolts.flying.size() - 1]
+			if _world.bolts.flying.size() > 0
+			else null
 		)
 		assert_not_null(bolt, "%s flies" % row[4])
 		if bolt != null:

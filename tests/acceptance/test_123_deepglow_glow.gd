@@ -158,7 +158,7 @@ func test_r2_effects_glow_and_text_tiles_and_old_sprites_do_not() -> void:
 		assert_eq(drawn_by_world, 0, "which the world's viewport does not draw: no veil twice")
 
 	var figure: CharacterSprite = _figure(world)
-	assert_true(figure.is_deepglow(), "the made-up figure's sheet is a Deepglow sheet")
+	assert_true(figure.look.is_deepglow(), "the made-up figure's sheet is a Deepglow sheet")
 	var parts: Array[Node] = figure.find_children("*", "Sprite2D", true, false)
 	assert_eq(parts.size(), 4, "it has the knight's four parts")
 	for part: Node in parts:

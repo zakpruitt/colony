@@ -141,7 +141,7 @@ func test_r1_nine_sheets_exist_with_parts() -> void:
 		for part_name: String in sheet.part_names:
 			var part: Sprite2D = _part(character, part_name)
 			assert_not_null(part, "%s shows its %s" % [id, part_name])
-			if part != null and character.is_deepglow():
+			if part != null and character.look.is_deepglow():
 				# A Deepglow hero draws its part rimmed (spec 131): the same region of its sheet.
 				var own: AtlasTexture = sheet.part(StringName(part_name))
 				var drawn: AtlasTexture = part.texture as AtlasTexture

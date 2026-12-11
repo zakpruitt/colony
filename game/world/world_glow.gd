@@ -5,7 +5,7 @@ extends Node
 ## [method emission_viewport] draws the world's own canvas a second time, through the same camera,
 ## but culls it to [constant LAYER]: it holds only what is on that layer, every effect on
 ## [member World.effects_layer] but its text ([FxText]), and every Deepglow character
-## ([method CharacterSprite.is_deepglow]). A canvas item is drawn there only when it and every
+## ([method SpriteLook.is_deepglow]). A canvas item is drawn there only when it and every
 ## canvas item above it are on the layer, so the [World], its Characters and its effects layer
 ## are on both layers, and what must not glow stays on layer 1 alone.
 ##

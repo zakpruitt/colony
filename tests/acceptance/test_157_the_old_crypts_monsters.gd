@@ -584,7 +584,7 @@ func test_r7_as_every_scripted_monster() -> void:
 	var hero: Vector2 = _world.character(_sim.party.heroes[0].id).position
 	for id: StringName in FOUR:
 		var sprite: CharacterSprite = CharacterSprite.for_monster(id)
-		_world._characters.add_child(sprite)
+		_world.cast.add_child(sprite)
 		sprite.position = hero
 		sprite.advance(FRAME)
 		var material: ShaderMaterial = rig_of(sprite).material as ShaderMaterial
@@ -636,7 +636,7 @@ func test_r7_as_every_scripted_monster() -> void:
 		sprite.queue_free()
 	for id: StringName in FOUR:
 		var sprite: CharacterSprite = CharacterSprite.for_monster(id)
-		_world._characters.add_child(sprite)
+		_world.cast.add_child(sprite)
 		sprite.position = hero
 		var moves: MonsterMoves = sprite.monster.moves
 		moves.recording = true

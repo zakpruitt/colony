@@ -391,7 +391,7 @@ func test_r4_the_drone_hovers_alone() -> void:
 	_live_frame(tinker)
 	var flashed: float = look.get_shader_parameter("flash")
 	assert_eq(flashed, 1.0, "so it flashes white with a hit")
-	tinker.set_status_look(Color.RED, 0.5, 1.0)
+	tinker.look.set_status(Color.RED, 0.5, 1.0)
 	var tinted: float = look.get_shader_parameter("tint_share")
 	assert_eq(tinted, 0.5, "and takes a status's tint")
 	tinker.visible = false

@@ -1,0 +1,48 @@
+class_name SpriteSeat
+extends RefCounted
+## How far a [CharacterSprite] sits, and how far its rig has moved its body from where it
+## stands. The sprite moves both on as it advances and poses; everything else reads them here.
+
+## How far into the sitting pose it is, 0 standing to 1 sat, moving toward
+## [member CharacterSprite.sitting] over SIT_TIME. The sprite reads it as it poses.
+var sit: float = 0.0
+## The shift the last pose gave the body, in the Mirror's pixels. The sprite writes it.
+var posed: Vector2 = Vector2.ZERO
+
+## 1 facing right, -1 left. The sprite writes it.
+var facing: int = 1
+
+var _sprite: CharacterSprite
+## Poses the sprite for its clocks as they stand.
+var _pose: Callable
+
+
+func _init(sprite: CharacterSprite, pose: Callable) -> void:
+	_sprite = sprite
+	_pose = pose
+
+
+## How far into the sitting pose it is, 0 standing to 1 sat.
+func shown() -> float:
+	return sit
+
+
+## Puts the pose where [member CharacterSprite.sitting] says at once, with no easing: a picture
+## caught up.
+func snap() -> void:
+	var settled: float = 1.0 if _sprite.sitting and not _sprite.is_dead() else 0.0
+	if settled != sit:
+		sit = settled
+		_pose.call()
+
+
+## Eases toward where [member CharacterSprite.sitting] says by [param delta] seconds.
+func advance(delta: float) -> void:
+	var settled: float = 1.0 if _sprite.sitting and not _sprite.is_dead() else 0.0
+	sit = move_toward(sit, settled, delta / CharacterSprite.SIT_TIME)
+
+
+## How far the rig moves the body from the sprite's place this frame (lunge, knockback, hop,
+## sit), in the sprite's parent's whole pixels.
+func rig_shift() -> Vector2:
+	return Vector2(roundf(posed.x * facing), roundf(posed.y)) * _sprite.scale

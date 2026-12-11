@@ -51,7 +51,7 @@ func _step_frame() -> void:
 
 ## The id of a monster the world shows.
 func _monster() -> int:
-	for id: int in _main.world._monsters:
+	for id: int in _main.world.cast.monsters:
 		if _main.world.character(id) != null:
 			return id
 	return -1
@@ -116,7 +116,7 @@ func _probes() -> Dictionary[String, Array]:
 			func() -> void: pass
 		],
 		"world bolts":
-		[_bolt, func() -> int: return _main.world._bolts.size(), func() -> void: pass],
+		[_bolt, func() -> int: return _main.world.bolts.flying.size(), func() -> void: pass],
 		"sounds":
 		[
 			_hit.bind(KNIGHT, false),
