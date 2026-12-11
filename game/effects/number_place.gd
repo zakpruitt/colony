@@ -179,25 +179,56 @@ class Arc:
 		if number == null:
 			return  # turned from another
 		NumberPlace.arcs_made += 1
+		# FxText.moved_at and box_at, worked out here as they are there: a box changes only with
+		# the font's size, so it is asked for only then.
+		var velocity: Vector2 = number.velocity
+		var gravity: float = number.gravity
+		var size: int = -1
+		var run: int = -1
+		var path_from := Vector2(INF, INF)
+		var path_to := Vector2(-INF, -INF)
+		var kept_from := Vector2(INF, INF)
+		var kept_to := Vector2(-INF, -INF)
 		for index: int in kept:
-			var by: Vector2 = number.moved_at(offsets[index])
-			var box: Rect2 = number.box_at(offsets[index])
-			if boxes.is_empty() or box != boxes[boxes.size() - 1]:
-				boxes.append(box)
-				areas.append(box.get_area())
-				ends.append(index)
-				path_low.append(Vector2(INF, INF))
-				path_high.append(Vector2(-INF, -INF))
-				kept_low.append(Vector2(INF, INF))
-				kept_high.append(Vector2(-INF, -INF))
-			var run: int = boxes.size() - 1
+			var at_age: float = offsets[index]
+			var by: Vector2 = velocity * at_age + Vector2(0, 0.5 * gravity * at_age * at_age)
+			var size_now: int = number.size_at(at_age)
+			if size_now != size:
+				size = size_now
+				var box: Rect2 = number.box_at(at_age)
+				if boxes.is_empty() or box != boxes[run]:
+					if run >= 0:
+						_close(run, path_from, path_to, kept_from, kept_to)
+					boxes.append(box)
+					areas.append(box.get_area())
+					ends.append(index)
+					path_low.append(Vector2.ZERO)
+					path_high.append(Vector2.ZERO)
+					kept_low.append(Vector2.ZERO)
+					kept_high.append(Vector2.ZERO)
+					run += 1
+					path_from = Vector2(INF, INF)
+					path_to = Vector2(-INF, -INF)
+					kept_from = Vector2(INF, INF)
+					kept_to = Vector2(-INF, -INF)
 			moved.append(by)
 			ends[run] = index + 1
-			kept_low[run] = kept_low[run].min(by)
-			kept_high[run] = kept_high[run].max(by)
+			kept_from = kept_from.min(by)
+			kept_to = kept_to.max(by)
 			if index < in_path:
-				path_low[run] = path_low[run].min(by)
-				path_high[run] = path_high[run].max(by)
+				path_from = path_from.min(by)
+				path_to = path_to.max(by)
+		if run >= 0:
+			_close(run, path_from, path_to, kept_from, kept_to)
+
+	## Keeps the least and the most of run [param run]'s moves.
+	func _close(
+		run: int, path_from: Vector2, path_to: Vector2, kept_from: Vector2, kept_to: Vector2
+	) -> void:
+		path_low[run] = path_from
+		path_high[run] = path_to
+		kept_low[run] = kept_from
+		kept_high[run] = kept_to
 
 
 ## True when the path of a number on [param arc] from [param anchor] crosses one of [param paths]

@@ -145,7 +145,7 @@ func rect_at(at_age: float) -> Rect2:
 ## The box its words cover at [param at_age] seconds old, around the centre of its baseline:
 ## [method rect_at] before it is put where the text is.
 func box_at(at_age: float) -> Rect2:
-	return _box(_size_at(at_age))
+	return _box(size_at(at_age))
 
 
 ## The boxes it will cover ([method rect_at]) at each of the first [param count] of
@@ -238,7 +238,8 @@ func _box(font_px: int) -> Rect2:
 	return _boxes[font_px]
 
 
-func _size_at(at_age: float) -> int:
+## The font size it is drawn at [param at_age] seconds old: its box changes only with this.
+func size_at(at_age: float) -> int:
 	return PixelText.SIZE * (scale_factor + (1 if pops and at_age < POP_TIME else 0))
 
 
