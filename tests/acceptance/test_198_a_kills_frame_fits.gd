@@ -10,7 +10,11 @@ const LEVEL: int = 20
 ## The monsters a made kill's frame needs, and the targets a found cast reaches.
 const KILLED: int = 3
 const REACHED: int = 4
+const KNIGHT: int = 1
 const MAGE: int = 3
+## The numbers over a monster as a kill comes, and the blows of the kill.
+const SHOWING: int = 6
+const BLOWS: int = 4
 const COMET: StringName = &"comet_fall"
 ## The listeners of the world's events, by script and method, in the order they hear one, as the
 ## game had them before each said what it hears.
@@ -198,23 +202,26 @@ static func _words_under(node: Node, lines: PackedStringArray) -> void:
 		_words_under(child, lines)
 
 
-## Puts a spy before every listener of [param main]'s world events, keeping their order: each
-## call is written into [member _heard_by]. Returns the listeners' names, in order.
+## Puts a spy before every listener of [param main]'s world events, keeping their order and
+## kinds: each call is written into [member _heard_by]. Returns the listeners' names, in order.
 func _spy_on_listeners(main: Main) -> PackedStringArray:
 	var names: PackedStringArray = []
-	var told: Signal = main.world.sim_event
-	var listeners: Array[Callable] = []
-	for connection: Dictionary in told.get_connections():
-		listeners.append(connection["callable"])
+	var home: WorldListeners = main.world.listeners
+	var listeners: Array[Callable] = home.listeners()
+	var kinds: Array[Array] = []
 	for listener: Callable in listeners:
-		told.disconnect(listener)
-	for listener: Callable in listeners:
+		kinds.append(home.kinds_of(listener))
+		home.stop(listener)
+	for index: int in listeners.size():
+		var listener: Callable = listeners[index]
 		var label: String = (
 			"%s.%s" % [PerfSteps.script_of(listener.get_object()), listener.get_method()]
 		)
 		names.append(label)
-		told.connect(_spied(listener, label))
-	told.connect(_noted)
+		var heard: Array[SimEvent.Kind] = []
+		heard.assign(kinds[index])
+		home.hear(_spied(listener, label), heard)
+	main.world.sim_event.connect(_noted)
 	return names
 
 
@@ -232,6 +239,35 @@ func _noted(event: SimEvent) -> void:
 
 
 # --- R2 ------------------------------------------------------------------------
+
+
+func test_r2_a_listener_hears_only_its_kinds() -> void:
+	var main: Main = _main(ROOM_SMALL)
+	raise_party(main.simulation, LEVEL)
+	_frame(main, 0)
+	var two: Array[SimEvent.Kind] = [SimEvent.Kind.HIT, SimEvent.Kind.DIED]
+	var heard_two: Array[SimEvent] = []
+	var heard_all: Array[SimEvent] = []
+	main.world.listeners.hear(func(event: SimEvent) -> void: heard_two.append(event), two)
+	main.world.listeners.hear(func(event: SimEvent) -> void: heard_all.append(event))
+	main.world.sim_event.connect(_noted)
+	var died: bool = false
+	for i: int in LIMIT_TICKS_5_MIN / 4:
+		_frame(main, 4)
+		died = _told.any(func(event: SimEvent) -> bool: return event.kind == SimEvent.Kind.DIED)
+		if died:
+			break
+	assert_true(died, "a fight was played to a kill")
+	var kinds: Dictionary[SimEvent.Kind, bool] = {}
+	var of_two: Array[SimEvent] = []
+	for event: SimEvent in _told:
+		kinds[event.kind] = true
+		if two.has(event.kind):
+			of_two.append(event)
+	assert_gt(kinds.size(), 6, "the fight told many kinds")
+	assert_eq(heard_all, _told, "one listening for every kind hears every event, in order")
+	assert_gt(of_two.size(), 1, "hits and a death were told")
+	assert_eq(heard_two, of_two, "one listening for two kinds hears those, and no other")
 
 
 func test_r2_listeners_hear_in_the_order_they_did() -> void:
@@ -252,16 +288,59 @@ func test_r2_listeners_hear_in_the_order_they_did() -> void:
 	for kind: SimEvent.Kind in wanted:
 		assert_true(seen.has(kind), "a %s was heard" % SimEvent.Kind.keys()[kind])
 	assert_eq(order, ORDER, "the listeners, in their order")
-	var every: Dictionary[String, bool] = {}
 	for event: SimEvent in _told:
 		var heard: PackedStringArray = _heard_by.get(event, PackedStringArray())
 		var last: int = -1
 		for label: String in heard:
-			every[label] = true
 			var place: int = order.find(label)
 			assert_gt(place, last, "%s heard %s in its place" % [label, event.kind])
 			last = place
-	assert_eq(every.size(), order.size(), "every listener heard something")
+	assert_gt(_heard_by.size(), 100, "the listeners heard the fight")
+
+
+# --- R3 ------------------------------------------------------------------------
+
+
+## [param main]'s fight with [constant SHOWING] numbers over one monster, each a frame older than
+## the next; that monster's id.
+func _numbers_showing(main: Main) -> int:
+	var target: int = _alive(main)[0]
+	for i: int in SHOWING:
+		main.world.sim_event.emit(_blow(main, target, 100 + i))
+		_frame(main, 0, STEP, [&"effects"])
+	assert_eq(main.effects.live_numbers(), SHOWING, "numbers are showing")
+	return target
+
+
+## A blow of [param amount] by the Knight on [param target_id], told this tick.
+static func _blow(main: Main, target_id: int, amount: int) -> SimEvent:
+	return SimEvent.new(SimEvent.Kind.HIT, main.simulation.tick, KNIGHT, target_id, amount)
+
+
+func test_r3_the_box_around_a_showing_numbers_path_is_worked_out_once_a_frame() -> void:
+	var main: Main = _fighting_main(1)
+	var target: int = _numbers_showing(main)
+	var made: int = FxText.bounds_made
+	for i: int in BLOWS:
+		main.world.sim_event.emit(_blow(main, target, 2000 + i))
+	# Each placing tried looks at every path showing: four of them, once each, before.
+	# Each blow's number but the last is one more showing for the blows after it.
+	assert_gt(FxText.bounds_made, made, "the boxes around the paths showing were worked out")
+	assert_lte(
+		FxText.bounds_made - made,
+		SHOWING + BLOWS - 1,
+		"each showing number's once, however many numbers the frame places"
+	)
+
+
+func test_r3_a_numbers_arc_is_worked_out_once_a_placing() -> void:
+	var main: Main = _fighting_main(1)
+	var target: int = _numbers_showing(main)
+	var arcs: int = NumberPlace.arcs_made
+	for i: int in BLOWS:
+		main.world.sim_event.emit(_blow(main, target, 2000 + i))
+	assert_gt(NumberPlace.arcs_made, arcs, "the new numbers' arcs were worked out")
+	assert_lte(NumberPlace.arcs_made - arcs, BLOWS, "once a number, its other side turned about")
 
 
 # --- R4 ------------------------------------------------------------------------

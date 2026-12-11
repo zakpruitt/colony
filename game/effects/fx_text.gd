@@ -17,6 +17,9 @@ const SHADE: StringName = UiColours.FILL
 ## How many times a text's boxes ahead were worked out ([method rects_ahead]), ever: a test sees
 ## them kept by this.
 static var paths_made: int = 0
+## How many times the box around a text's boxes ahead was worked out ([method bounds_ahead]),
+## ever: a test sees it kept by this.
+static var bounds_made: int = 0
 
 ## What it is: &"damage" and &"heal" are numbers; &"banner" and &"z" are words.
 var kind: StringName = &""
@@ -72,6 +75,10 @@ var _ahead_life: float = 0.0
 var _ahead_scale: int = 0
 var _ahead_pops: bool = false
 var _ahead_text: String = ""
+## [method bounds_ahead] as last worked out from [member _ahead], and of how many of its boxes:
+## -1 when the boxes have changed since.
+var _ahead_bounds: Rect2
+var _ahead_bounds_length: int = -1
 
 
 ## Places the text at [param at] before its first advance.
@@ -112,9 +119,15 @@ func font_size() -> int:
 ## worked out from its age (an arc from [member velocity] under [member gravity]), so where it will
 ## be is known when it appears: [CombatEffects] places numbers so their paths do not cross.
 func position_at(at_age: float) -> Vector2:
+	return position_from(_exact, at_age)
+
+
+## Where it would be drawn at [param at_age] seconds old from the anchor [param anchor]: where
+## [method start] there would put it, without putting it there.
+func position_from(anchor: Vector2, at_age: float) -> Vector2:
 	var moved: Vector2 = moved_at(at_age)
 	var swayed := Vector2(sin(at_age / sway_period * TAU) * sway if sway > 0.0 else 0.0, 0.0)
-	return (_exact + moved + swayed).round()
+	return (anchor + moved + swayed).round()
 
 
 ## How far its arc has carried it from its anchor at [param at_age] seconds old, its sway apart:
@@ -157,6 +170,7 @@ func rects_ahead(offsets: PackedFloat64Array, count: int) -> Array[Rect2]:
 	_ahead_scale = scale_factor
 	_ahead_pops = pops
 	_ahead_text = text
+	_ahead_bounds_length = -1
 	paths_made += 1
 	for index: int in count:
 		var at_age: float = age + offsets[index]
@@ -164,6 +178,19 @@ func rects_ahead(offsets: PackedFloat64Array, count: int) -> Array[Rect2]:
 			break
 		_ahead.append(rect_at(at_age))
 	return _ahead
+
+
+## The smallest box holding the first [param length] (at least one) of the boxes
+## [method rects_ahead] last answered, kept with them: every number a frame places looks at the
+## paths of those showing, which stay the same until they move on.
+func bounds_ahead(length: int) -> Rect2:
+	if _ahead_bounds_length != length:
+		_ahead_bounds_length = length
+		_ahead_bounds = _ahead[0]
+		for index: int in range(1, length):
+			_ahead_bounds = _ahead_bounds.merge(_ahead[index])
+		bounds_made += 1
+	return _ahead_bounds
 
 
 ## True while nothing [method rects_ahead] was worked out from has changed.
