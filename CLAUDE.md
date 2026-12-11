@@ -59,7 +59,8 @@ incomplete, stop and report the question.
   machine), so which scripts share a process and its statics differs from machine to machine. A test passes
   whatever ran before it: one that stands on a static sets it first (`UiBar`'s clock; `CharacterSprite._created`,
   which gives each sprite its phase, so a sway measured to a pixel changes with how many sprites earlier
-  tests made). A slow test is frames played and things built, not waiting: `test --times` lists the
+  tests made; and `SpriteBounds`' reaches, as a reach first asked for counts as a sprite made, so
+  a test that hashes poses clears them and gives them back after, as `test_193` and `test_202` do). A slow test is frames played and things built, not waiting: `test --times` lists the
   slowest, and the `godot-headless-test` skill says what to do instead.
 - **Commit the `.uid` file** Godot creates next to every new script (the `harness` step checks).
 - **Godot runs headless and through `tools/dev.py`**, which sets timeouts. Never kill Godot processes by name:
@@ -80,7 +81,12 @@ incomplete, stop and report the question.
   `.echo` read under `game/` outside `key_book.gd`), and a sentence that names a key asks
   `KeyBook.label(action)` for its letter.
 - **gdlint caps a class at 20 public methods (statics apart) and a file at 1000 lines.**
-  `CharacterSprite` is at it (the `harness` step lists what is near a cap); `Simulation`, `Hero` and `Battle` are held to 17: a command the player gives goes on
+  `World` and `CharacterSprite` are held to 850 lines and 17 public methods (spec 202): who stands
+  in the world is `World.cast` (`WorldCast`, the Characters node; it holds `StageCast` as `ahead`), the
+  bolts `World.bolts`, where the feet are `World.party_feet`; a sprite's looks are
+  `CharacterSprite.look` (`SpriteLook`), its sitting and rig shift `CharacterSprite.seat`
+  (`SpriteSeat`), its sheet's hulls `SheetHulls`. A new job of the world's or a sprite's goes in
+  such a class, not on the script. `Simulation`, `Hero` and `Battle` are held to 17: a command the player gives goes on
   the field of `Simulation` for its part (`camp`, `training`, `roster`; `docs/standards.md`).
   `QuestProps` and `SideProps` are held to 17 too: a question about one prop is a method on
   the prop they hand out (`QuestProps.at` a `QuestProp`, `SideProps.gate_at` and `cache_at` a
@@ -91,7 +97,7 @@ incomplete, stop and report the question.
   test counting orphans will see. A played `World` holds more, and their number changes from
   frame to frame: while a stage is made ahead (spec 195) its decoration is one `AmbienceLevel`
   outside the tree with its layers under it (`Ambience`), and its monsters' sprites, one more a
-  `sync`, are outside it too (`StageCast`); after a change of stage the sprites of the stage
+  `sync`, are outside it too (`World.cast.ahead`, a `StageCast`); after a change of stage the sprites of the stage
   left are outside it until freed, two a `sync`. All are freed with the `World` and the
   `Ambience`, so count orphans after those are gone, or on a `World` whose party is going nowhere.
   `HeroWindow` and `TallyWindow` are held to 17 too: a window's
@@ -109,7 +115,8 @@ incomplete, stop and report the question.
   "declared but never used in the class", a warning, so an error in every script that loads
   `Expedition`: leave the assignment in the class and move the working out into a function that
   returns the value. The tighter caps (those, 750 lines for `combat_effects.gd` and `showcase.gd`,
-  15 public methods for `hud.gd` and for `MonsterMoves`, 17 for `Simulation`, `Hero`, `Battle`,
+  850 lines for `world.gd` and `character_sprite.gd`, 15 public methods for `hud.gd` and for
+  `MonsterMoves`, 17 for `Simulation`, `Hero`, `Battle`, `World`, `CharacterSprite`,
   `QuestProps`, `SideProps`, `HeroWindow`, `TallyWindow`, `HeroFrameView` and `StageList`)
   are one table, `CAPS` in `tools/dev.py`; a new cap is a row. A piece more than one monster's
   script draws goes in `MonsterPieces`, as a static taking the moves, not on `MonsterMoves`.
