@@ -42,6 +42,18 @@ their assertions.
 
 Add unit tests under `tests/unit/` for logic the acceptance tests only reach indirectly.
 
+The order is the point, and reviewers ask for it: a test written after its code has never been seen to
+fail, and several such tests turned out to prove nothing (the UI pass, specs 203 to 211). Say in your
+report that each test failed on its asserts before its code. Three shapes of hollow test to avoid:
+
+- It reads a helper nothing paints with (a `row_colour()` the label never takes). Read what is drawn: the
+  label's colour, or the strokes recorded while `UiBar.recording` is on.
+- It asserts something is absent from a recording that would never have held it (a mark drawn by a plain
+  `draw_rect`, a `draw_string`). First show the recording is complete: assert the strokes that must be
+  there, or their exact number.
+- It passes because an older test was loosened to make room (an `advance` added before an assert on a
+  crowded frame). Change an older assert only where it pins the look the spec replaces, and say which.
+
 A spec that changes nothing the game does (a refactor) has two kinds of test, and each has its own order.
 A test that pins today's behaviour (the same texts, colours, problems, order) is written first and seen to
 **pass on the unchanged code**; then you refactor under it. A test of the new shape (one table, no call to

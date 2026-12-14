@@ -40,7 +40,7 @@ Measures are UI pixels; colours are `UiColours` names.
 - **R5. The defeat note is plain and its buttons quiet until pointed at.** `DefeatNoteView` is a
   plain plate; its headline bold `bone`, its reason plain `soft`; its buttons ordinary
   `UiButton`s at rest, the first (the one the game suggests) `offers`. It fades in over 0.12 s
-  and out as now; a click on it still dismisses it.
+  and out as now; a click on it still stops at it, as now.
 - **R6. Nothing drawn while nothing changes.** With a guardian at full health and nothing
   moving, the boss bar draws no more than once in 60 frames; the catch-up plate and the defeat
   note draw nothing while hidden. `perf --save=.shots/zak13.save --seconds=60`: the average
