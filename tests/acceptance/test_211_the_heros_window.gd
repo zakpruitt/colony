@@ -31,22 +31,6 @@ func _label_saying(root: Node, text: String) -> Label:
 	return null
 
 
-## What [param item] paints when it is next drawn, each stroke as [rect, colour].
-func _painted(item: CanvasItem) -> Array[Array]:
-	UiBar.painted.clear()
-	UiBar.painted_colours.clear()
-	UiBar.recording = true
-	item.queue_redraw()
-	await _frames()
-	UiBar.recording = false
-	var strokes: Array[Array] = []
-	for i: int in UiBar.painted.size():
-		strokes.append([UiBar.painted[i], UiBar.painted_colours[i]])
-	UiBar.painted.clear()
-	UiBar.painted_colours.clear()
-	return strokes
-
-
 ## What [param page] (a Talents or Skills tab) painted itself when next drawn, each stroke as
 ## [rect, colour].
 func _page_strokes(page: Control) -> Array[Array]:
@@ -154,7 +138,7 @@ func test_r2_health_and_experience_match_the_frame() -> void:
 	var half: float = (HeroWindow.TEXT_X + HeroWindow.WIDTH) / 2.0
 	assert_lte(health.end.x, half, "no further than half the row")
 	assert_eq(xp.end.x, HeroWindow.WIDTH, "experience to the right edge")
-	var strokes: Array[Array] = await _painted(shown.content)
+	var strokes: Array[Array] = await PaintedStrokes.of(shown.content)
 	assert_true([health, UiColours.colour(&"mid")] in strokes, "the health line on mid")
 	assert_true([xp, UiColours.colour(&"mid")] in strokes, "the experience line on mid")
 	# The numbers over the lines: health's now bone, the rest faint; experience soft.
@@ -187,7 +171,7 @@ func test_r2_health_and_experience_match_the_frame() -> void:
 		shown.advance(STEP)
 	assert_almost_eq(shown.readout.bar_fraction(&"health"), 0.5, 0.02, "the line eased down")
 	assert_gt(shown.readout.trail(), 0.9, "the health lost trails behind it")
-	strokes = await _painted(shown.content)
+	strokes = await PaintedStrokes.of(shown.content)
 	var trailed: bool = false
 	for stroke: Array in strokes:
 		var rect: Rect2 = stroke[0]

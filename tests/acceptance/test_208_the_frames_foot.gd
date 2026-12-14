@@ -24,22 +24,6 @@ func _holder() -> Control:
 	return holder
 
 
-## What [param frame] paints when it is next drawn, each stroke as [rect, colour].
-func _painted(frame: HeroFrameView) -> Array[Array]:
-	UiBar.painted.clear()
-	UiBar.painted_colours.clear()
-	UiBar.recording = true
-	frame.queue_redraw()
-	await _frames()
-	UiBar.recording = false
-	var strokes: Array[Array] = []
-	for i: int in UiBar.painted.size():
-		strokes.append([UiBar.painted[i], UiBar.painted_colours[i]])
-	UiBar.painted.clear()
-	UiBar.painted_colours.clear()
-	return strokes
-
-
 ## The strokes of [param strokes] painted inside [param area].
 func _inside(strokes: Array[Array], area: Rect2) -> Array[Array]:
 	var found: Array[Array] = []
@@ -131,7 +115,7 @@ func test_r1_a_heros_frame_laid_out_anew() -> void:
 			_colour(frame.most_label), UiColours.colour(&"faint"), "%s: the rest in faint" % what
 		)
 		# What is painted: the plate, the box, the line and the experience line; no marks.
-		var strokes: Array[Array] = await _painted(frame)
+		var strokes: Array[Array] = await PaintedStrokes.of(frame)
 		var plate := Rect2(Vector2.ZERO, HeroFrameView.SIZE)
 		assert_eq(
 			_stroke(strokes, 0), [plate, UiColours.colour(&"edge")], "%s: the plate's edge" % what
@@ -226,7 +210,7 @@ func test_r2_health_is_a_thin_line_that_trails() -> void:
 		var trail: float = look[2]
 		assert_almost_eq(frame.shown.shown_health(), fill, 0.01, "at %.2f s: the fill" % when)
 		assert_almost_eq(frame.shown.trail(), trail, 0.01, "at %.2f s: the trail" % when)
-		var strokes: Array[Array] = await _painted(frame)
+		var strokes: Array[Array] = await PaintedStrokes.of(frame)
 		var line: Rect2 = HeroFrameView.HEALTH_BAR
 		var filled: float = roundf(line.size.x * fill)
 		var lost_px: float = roundf(line.size.x * trail) - filled
@@ -258,11 +242,11 @@ func test_r2_health_is_a_thin_line_that_trails() -> void:
 	var band_colour: Color = own.lerp(UiColours.colour(&"white"), UiBar.GLINT_SHARE)
 	var band: Rect2 = rects[colours.find(band_colour)]
 	assert_eq(band.size.x, UiBar.GLINT_WIDE, "setup: a band 3 wide")
-	var glinting: Array[Array] = await _painted(frame)
+	var glinting: Array[Array] = await PaintedStrokes.of(frame)
 	assert_has(glinting, [band, band_colour], "the glint's band painted on the line")
 	_follow_for(frame, hero, 0.25)
 	assert_lt(frame.glint_place(), 0.0, "and it is gone after 0.4 s")
-	var after: Array[Array] = await _painted(frame)
+	var after: Array[Array] = await PaintedStrokes.of(frame)
 	for stroke: Array in after:
 		var painted_colour: Color = stroke[1]
 		assert_ne(painted_colour, band_colour, "no band painted once it has crossed")
@@ -271,7 +255,7 @@ func test_r2_health_is_a_thin_line_that_trails() -> void:
 	frame.refresh(hero, 0.0)
 	assert_lt(frame.glint_place(), 0.0, "a smaller heal does not")
 	# The number has no outline: nothing is painted in fill but the plate.
-	var drawn: Array[Array] = await _painted(frame)
+	var drawn: Array[Array] = await PaintedStrokes.of(frame)
 	var fills: int = 0
 	for stroke: Array in drawn:
 		if stroke[1] == UiColours.colour(&"fill"):
@@ -335,7 +319,7 @@ func test_r3_states_by_brightness_and_words() -> void:
 	assert_eq(frame.health_label.text, "Recovering", "recovering")
 	assert_eq(_colour(frame.health_label), UiColours.colour(&"bone"), "in bone")
 	assert_eq(frame.shown.health_color(), UiColours.colour(&"soft"), "the line fills in soft")
-	var strokes: Array[Array] = await _painted(frame)
+	var strokes: Array[Array] = await PaintedStrokes.of(frame)
 	var line: Rect2 = HeroFrameView.HEALTH_BAR
 	assert_has(
 		strokes, [Rect2(line.position, Vector2(84, 6)), UiColours.colour(&"soft")], "half filled"
