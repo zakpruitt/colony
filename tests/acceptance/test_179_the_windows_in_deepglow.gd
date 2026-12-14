@@ -121,8 +121,9 @@ func _window_colours(main: Main) -> Dictionary[String, Color]:
 			found["%s/%s/%s" % [holder.name, label.get_parent().name, label.name]] = _colour(label)
 	var shop: ShopWindow = _content(main, ShopWindow.ID) as ShopWindow
 	for row: ShopRow in shop.rows:
-		found["%s icon edge" % row.id] = _ui(row.icon.frame_colour())
-		found["%s icon fill" % row.id] = row.icon.fill_colour()
+		for i: int in row.drawn_colours.size():
+			found["%s box %d" % [row.id, i]] = row.drawn_colours[i]
+		found["%s rank" % row.id] = row.rank_colour
 		for i: int in row.pips.drawn_colours.size():
 			found["%s pip %d" % [row.id, i]] = row.pips.drawn_colours[i]
 	var map: AreaMapWindow = _content(main, AreaMapWindow.ID) as AreaMapWindow
@@ -449,39 +450,40 @@ func test_r5_the_camp_and_its_roster() -> void:
 	var shop: ShopWindow = _shop(main)
 	await _frames()
 	var row: ShopRow = shop.rows[0]
-	# The row under the mouse.
-	assert_null(_box(row), "at rest: no box")
+	# The row under the mouse: mid across the whole row, with no border; at rest nothing.
+	var whole := Rect2(Vector2.ZERO, row.size)
+	assert_false(row.drawn_rects.has(whole), "at rest: no box")
+	var inside: Rect2 = row.name_label.get_global_rect()
 	row.mouse_entered.emit()
 	assert_true(row.is_under_mouse(), "the mouse is on it")
-	assert_eq(_box(row).bg_color, _ui(&"mid"), "under the mouse: mid")
-	assert_eq(_box(row).border_color, _ui(&"edge"), "with an edge border")
-	var inside: Rect2 = row.name_label.get_global_rect()
 	await _frames()
+	assert_eq(row.drawn_rects[0], whole, "under the mouse: the whole row")
+	assert_eq(row.drawn_colours[0], _ui(&"mid"), "in mid")
+	assert_eq(row.drawn_rects.count(whole), 1, "with no border round it")
 	assert_eq(row.name_label.get_global_rect(), inside, "and nothing on it moves")
-	row.show_under_mouse(false)
-	assert_null(_box(row), "it rests again")
+	row.mouse_exited.emit()
+	assert_false(row.is_under_mouse(), "the mouse leaves")
+	await _frames()
+	assert_false(row.drawn_rects.has(whole), "it rests again at once")
 	# Its words.
 	assert_eq(_colour(row.name_label), _ui(&"bone"), "the name")
-	assert_eq(_colour(row.gives_label), _ui(&"soft"), "what it raises")
-	assert_eq(_colour(row.now_label), _ui(&"soft"), "what it gives now")
-	assert_eq(_colour(row.next_label), _ui(&"bone"), "what the next rank gives")
-	# Short of gold: off and dashed, a dashed line under the price, a picture's frame quiet.
+	assert_eq(_colour(row.gives_label), _ui(&"bone"), "what it raises")
+	assert_eq(_colour(row.now_label), _ui(&"bone"), "what it gives now")
+	assert_eq(_colour(row.next_label), _ui(&"soft"), "what the next rank gives, out of reach")
+	# Short of gold: off and dashed, the second line says so, the picture's box quiet.
 	assert_true(row.buy_button.disabled, "no gold: Buy is off")
 	assert_false(row.buy_button.offers, "and not offering")
 	assert_gt(row.buy_button.dashes_drawn, 0, "its border dashed")
-	assert_eq(row.short_marks.size(), 1, "one part of the price is short: the gold")
-	assert_true(
-		Rect2(Vector2.ZERO, row.buy_button.size).encloses(row.short_marks[0]),
-		"the dashes are on the button"
-	)
+	assert_true(row.needs_label.is_visible_in_tree(), "the gold short is said in words")
+	assert_false(row.now_label.is_visible_in_tree(), "in the second line's place")
 	assert_eq(_colour(row.needs_label), _ui(&"soft"), "a need is soft")
-	assert_eq(row.icon.frame_colour(), &"edge", "a picture's frame: an edge border")
-	assert_eq(row.icon.fill_colour(), _ui(&"mid"), "on mid")
-	for i: int in row.pips.drawn_colours.size():
-		assert_eq(row.pips.drawn_colours[i], _ui(&"fill"), "no rank held: every pip fill")
-		assert_eq(row.pips.drawn_borders[i], _ui(&"edge"), "in an edge border")
+	assert_eq(row.drawn_colours[0], _ui(&"edge"), "a picture's box: an edge border")
+	assert_eq(row.drawn_colours[1], _ui(&"mid"), "on mid")
+	assert_eq(row.pips.drawn_colours[0], _ui(&"mid"), "no rank held: the line mid")
+	for i: int in range(1, row.pips.drawn_colours.size()):
+		assert_eq(row.pips.drawn_colours[i], _ui(&"fill"), "and its notches fill")
 	assert_gt(row.pips.drawn_colours.size(), 0, "the pips are drawn")
-	assert_ne(_ui(&"edge"), _ui(&"mid"), "so an empty pip shows on a card under the mouse")
+	assert_ne(_ui(&"fill"), _ui(&"mid"), "so a notch shows on the line")
 	# Short of gold and clay: a line under each. Rich, short of clay alone: under the clay.
 	sim.upgrades.set_rank(ARMOR, 3)
 	sim.expedition.travel.open[CLAYPITS] = true
@@ -490,22 +492,19 @@ func test_r5_the_camp_and_its_roster() -> void:
 	await _frames()
 	var armor: ShopRow = _upgrade_row(shop, ARMOR)
 	assert_gt(sim.upgrades.resource_cost(ARMOR), 0, "setup: armor asks for clay")
-	assert_eq(armor.short_marks.size(), 2, "short of both: two lines")
-	var both: Array[Rect2] = armor.short_marks.duplicate()
-	assert_gt(both[1].position.x, both[0].end.x, "the clay's right of the gold's")
-	assert_true(Rect2(Vector2.ZERO, armor.buy_button.size).encloses(both[1]), "on the button")
+	assert_string_contains(armor.needs_label.text, "more clay", "short of both: the clay said")
 	sim.party.gold = RICH
 	_frame(main, 0)
 	await _frames()
 	assert_true(armor.buy_button.disabled, "short of clay: off")
-	assert_eq(armor.short_marks, [both[1]] as Array[Rect2], "one part short: the clay alone")
-	# Affordable: offering in gold (spec 203), nothing underlined, the frame gold.
+	assert_string_contains(armor.needs_label.text, "more clay", "one part short: the clay alone")
+	# Affordable: offering in gold (spec 203), nothing missing, the box still quiet.
 	assert_false(row.buy_button.disabled, "rich: Buy is on")
 	assert_true(row.buy_button.offers, "and offering")
 	assert_true(row.buy_button.toggle_mode, "a button draws lit only so")
-	assert_eq(row.short_marks.size(), 0, "nothing short")
-	row.icon.advance(0.0)
-	assert_true(row.icon.frame_colour() in [&"gold", &"gold_dim"], "to act on: gold")
+	assert_false(row.needs_label.is_visible_in_tree(), "nothing short")
+	assert_eq(_colour(row.next_label), _ui(&"gold"), "the next rank, to take: gold")
+	assert_eq(row.drawn_colours[0], _ui(&"edge"), "the picture's box stays edge")
 	# A rank bought: its pip is bone, a filled rectangle.
 	shop.buy_row(0)
 	_frame(main, 2)
@@ -513,11 +512,10 @@ func test_r5_the_camp_and_its_roster() -> void:
 		_frame(main, 0, 0.5)
 	await _frames()
 	assert_eq(sim.upgrades.rank(row.id), 1, "setup: a rank held")
-	assert_eq(row.pips.drawn_colours[0], _ui(&"bone"), "a rank held: bone")
-	assert_eq(row.pips.drawn_borders[0], _ui(&"bone"), "whole, with no border")
-	assert_eq(row.pips.drawn_colours[1], _ui(&"fill"), "the next: fill")
-	assert_eq(row.pips.drawn_borders[1], _ui(&"edge"), "in an edge border")
-	assert_gt(row.pips.drawn_boxes[0].get_area(), 0.0, "a filled rectangle")
+	assert_eq(row.pips.drawn_colours[0], _ui(&"mid"), "the line: mid")
+	assert_eq(row.pips.drawn_colours[1], _ui(&"soft"), "a rank held: soft over it")
+	assert_eq(row.pips.drawn_boxes[1].position.x, 0.0, "from the line's start")
+	assert_gt(row.pips.drawn_boxes[1].get_area(), 0.0, "a filled rectangle")
 	# The roster.
 	shop.set_page(ShopWindow.Page.HEROES)
 	_frame(main, 0)
@@ -527,16 +525,21 @@ func test_r5_the_camp_and_its_roster() -> void:
 		var hero: Hero = sim.party.hero(card.hero_id)
 		var tint: StringName = ClassTint.of(hero)
 		assert_eq(_colour(card.title_label), _ui(tint), "%s: its name in its colour" % tint)
-		assert_eq(card.edge_colour(), tint, "%s: in the party, its border too" % tint)
-		assert_eq(_box(card).border_color, _ui(tint), "%s: as drawn" % tint)
+		assert_eq(
+			_box(card).border_color, _ui(&"edge"), "%s: its border edge, not its colour" % tint
+		)
 		assert_eq(_box(card).bg_color, _ui(&"fill"), "%s: on fill" % tint)
-		assert_eq(_colour(card.level_label), _ui(&"bone"), "%s: its level" % tint)
+		assert_eq(_colour(card.level_label), _ui(&"soft"), "%s: its level" % tint)
 	var one: RosterCard = shop.heroes.field_cards[0]
 	one.lit = true
-	assert_eq(_box(one).border_color, _ui(&"gold"), "the choice a swap starts from: gold")
+	await _frames()
+	assert_eq(_box(one).border_color, _ui(&"edge"), "the choice a swap starts from: still edge")
+	assert_eq(one.band_colour, _ui(&"bone"), "a bone line under it")
 	one.lit = false
 	for card: RosterCard in shop.heroes.recruit_cards:
-		assert_eq(card.edge_colour(), &"edge", "%s waits: a panel's border" % card.class_id)
+		assert_eq(
+			_box(card).border_color, _ui(&"edge"), "%s waits: a panel's border" % card.class_id
+		)
 		assert_eq(
 			_colour(card.title_label),
 			_ui(ClassTint.of_class(card.class_id)),
