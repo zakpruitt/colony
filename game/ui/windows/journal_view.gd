@@ -15,9 +15,11 @@ extends WindowContent
 ## The marker's column, the marker in it at the left; the marker's size.
 const MARK_WIDTH: int = 8
 const MARK_SIZE: Vector2 = Vector2(3, 3)
-## The width of the time's column, its time at the right, which leaves a gap after the sentence;
-## and of the sentence's.
+## The least width of the time's column, its time at the right, which leaves a gap after the
+## sentence; wider, for a time past a hundred hours, by the widest time showing and
+## [constant TIME_GAP]. The width of the sentence's column.
 const TIME_WIDTH: int = 44
+const TIME_GAP: int = 6
 const TEXT_WIDTH: int = 310
 ## UI pixels the scroll bar takes beside the rows when it shows.
 const SCROLL_ROOM: int = 12
@@ -92,6 +94,7 @@ func refresh() -> void:
 		_rules[i].visible = has and i > 0
 		if has:
 			_show_entry(i)
+	_widen_times(kept)
 
 
 ## Every entry listed, top to bottom, as the journal writes them ("12:04  Mage reached level 4").
@@ -145,6 +148,18 @@ func _show_entry(index: int) -> void:
 		_sentences[index], UiColours.SOFT if tone == UiColours.SOFT else UiColours.BONE
 	)
 	WindowText.set_text(_times[index], _journal.time_of(index))
+
+
+## Makes the time's column as wide as the newest time needs, the widest of [param kept]: a
+## digit's advance is one, and a later time is never shorter.
+func _widen_times(kept: int) -> void:
+	var widest: float = TIME_WIDTH
+	if kept > 0:
+		widest = maxf(widest, WindowText.ink(_times[0]) + TIME_GAP)
+	if _times[0].custom_minimum_size.x == widest:
+		return
+	for time: Label in _times:
+		time.custom_minimum_size.x = widest
 
 
 ## As tall as the rows, up to the room above the button bar.

@@ -447,6 +447,92 @@ func test_r5_sized_to_what_they_hold() -> void:
 		main.free()
 
 
+func test_r5_help_whole_at_the_smaller_room() -> void:
+	var main: Main = _main(ROOM_SMALL)
+	var window: UiWindow = await _open_alone(main, UiRoot.HELP)
+	var help: HelpPanel = window.content as HelpPanel
+	assert_false(_scrolls(window), "help whole, no scroll bar")
+	var foot: Rect2 = help.footer_label.get_global_rect()
+	assert_true(window.get_global_rect().encloses(foot), "its closing line whole")
+	assert_lte(window.get_global_rect().end.y, _floor(main) + 0.5, "above the bar")
+	main.free()
+
+
+func test_r5_a_window_dragged_low_keeps_its_rows() -> void:
+	var main: Main = _main(ROOM_LARGE)
+	for i: int in 20:
+		main.hud.journal.write("The party did thing %d" % i)
+	for id: StringName in [UiRoot.JOURNAL, UiRoot.HELP]:
+		var window: UiWindow = await _open_alone(main, id)
+		var scroll: ScrollContainer = _scroll_of(window)
+		var at_home: float = scroll.size.y
+		assert_gt(at_home, 3.0 * UiText.LINE_HEIGHT, "%s: setup: taller than three lines" % id)
+		# Dragged to the middle: it refits to the room left above the bar as the drag ends.
+		var middle: float = _floor(main) - window.size.y / 2.0 - window.position.y
+		_drag(main.ui, window, Vector2(0.0, middle))
+		await _lay_out(main)
+		assert_lte(
+			window.get_global_rect().end.y, _floor(main) + 0.5, "%s: refits above the bar" % id
+		)
+		assert_true(_scrolls(window), "%s: and scrolls" % id)
+		# Dragged lower than three lines above the bar: as tall as at its default place.
+		var low: float = _floor(main) - 20.0 - window.position.y
+		_drag(main.ui, window, Vector2(0.0, low))
+		await _lay_out(main)
+		window.close()
+		await _lay_out(main)
+		if id == UiRoot.JOURNAL:
+			main.hud.journal.write("The party did one thing more")
+		main.ui.windows.open_window(id)
+		await _lay_out(main)
+		assert_gt(window.position.y, _floor(main) - 3.0 * UiText.LINE_HEIGHT, "%s: setup: low" % id)
+		var near_home: float = at_home + (16.0 if id == UiRoot.JOURNAL else 0.0)
+		assert_almost_eq(scroll.size.y, near_home, 0.5, "%s: low, as tall as at home" % id)
+	main.free()
+
+
+func test_r5_a_smaller_room_refits_them() -> void:
+	var main: Main = _main(ROOM_LARGE)
+	for i: int in Journal.CAPACITY:
+		main.hud.journal.write("The party did thing %d" % i)
+	main.ui.windows.open_window(UiRoot.JOURNAL)
+	main.ui.windows.open_window(UiRoot.HELP)
+	await _lay_out(main)
+	main.ui.set_room_for_test(ROOM_SMALL)
+	await _lay_out(main)
+	for id: StringName in [UiRoot.JOURNAL, UiRoot.HELP]:
+		var window: UiWindow = _held(main, id)
+		assert_true(window.is_open(), "%s: setup: open" % id)
+		assert_lte(window.get_global_rect().end.y, _floor(main) + 0.5, "%s: above the bar" % id)
+		_check_fit(main, window, _last_row(window), ROOM_SMALL, "%s after the room shrank" % id)
+	main.free()
+
+
+func test_r5_a_long_time_fits_its_column() -> void:
+	var main: Main = _main(ROOM_LARGE)
+	var knight: Hero = main.simulation.party.heroes[0]
+	var long_ago: int = GamePace.ticks_in(123.0 * 3600.0 + 4.0 * 60.0 + 5.0)
+	main.world.sim_event.emit(SimEvent.new(SimEvent.Kind.LEVEL_UP, long_ago, -1, knight.id, 9))
+	var window: UiWindow = await _open_alone(main, UiRoot.JOURNAL)
+	var view: JournalView = window.content as JournalView
+	var time: Label = view.time_label(0)
+	assert_eq(time.text, "123:04:05", "setup: past a hundred hours")
+	var when: Rect2 = _ink_rect(time)
+	var sentence: Rect2 = view.sentence_label(0).get_global_rect()
+	assert_gte(when.position.x - sentence.end.x, 4.0, "a gap before the time")
+	assert_lte(when.end.x, view.row(0).get_global_rect().end.x + 0.5, "the time inside its row")
+	assert_true(window.get_global_rect().encloses(when), "and on the window")
+	main.free()
+
+
+## The scroll a fitted window's rows are in.
+func _scroll_of(window: UiWindow) -> ScrollContainer:
+	var journal: JournalView = window.content as JournalView
+	if journal != null:
+		return journal.scroll
+	return (window.content as HelpPanel).scroll
+
+
 ## The last row of the window: the journal's oldest entry, the orders' last line, help's closing
 ## line.
 func _last_row(window: UiWindow) -> Control:

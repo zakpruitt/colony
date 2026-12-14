@@ -714,29 +714,15 @@ func test_r7_the_other_windows() -> void:
 	report.quests_done = 4
 	report.quests_missed = 2
 	report.levels_gained[knight.id] = 2
-	var by_label: Dictionary[String, AwayStory.Row] = {}
-	var old_names: Array[StringName] = []
-	for row: AwayStory.Row in AwayStory.rows(report, sim.party):
-		by_label[row.label] = row
-		for used: StringName in [row.colour, row.label_colour]:
-			if not Deepglow.has_colour(used):
-				old_names.append(used)
-	assert_eq(old_names, [] as Array[StringName], "no old colour in the story")
 	var gold: AwayStory.Gain = AwayStory.gains(report)[0]
 	assert_eq([gold.id, gold.count], [AwayStory.GOLD, 1234], "gold gained, among the gains")
-	assert_eq(by_label["Quests done"].colour, &"gold", "quests done: a gain")
-	assert_eq(by_label["Quests missed"].colour, &"soft", "quests missed: soft, its word says so")
-	assert_eq(by_label["Wipes"].colour, &"soft", "wipes: soft")
-	var levels: AwayStory.Row = by_label[knight.def().display_name]
-	assert_eq(levels.colour, &"gold", "levels gained")
-	assert_eq(levels.label_colour, ClassTint.of(knight), "the hero's name its class's")
 	var away := AwayWindow.new(report, sim.party)
 	add_child_autofree(away)
+	assert_gt(away.labels.size(), 4, "the story's rows are shown")
 	for i: int in away.labels.size():
-		if away.labels[i].text == knight.def().display_name:
-			# Spec 214: a row's label soft, its value bone.
-			assert_eq(_colour(away.labels[i]), _ui(&"soft"), "on the window, soft")
-			assert_eq(_colour(away.values[i]), _ui(&"bone"), "its levels bone")
+		# Spec 214: a row's label soft, its value bone, whatever the row tells.
+		assert_eq(_colour(away.labels[i]), _ui(&"soft"), "%s: soft" % away.labels[i].text)
+		assert_eq(_colour(away.values[i]), _ui(&"bone"), "%s: its value bone" % away.labels[i].text)
 	# Orders: the chosen option is a lit button.
 	main.ui.windows.open_window(UiRoot.ORDERS)
 	var orders: OrdersPanel = _content(main, UiRoot.ORDERS) as OrdersPanel
@@ -763,6 +749,13 @@ func test_r7_the_other_windows() -> void:
 		var cap: Rect2 = help.cap_rect(index)
 		assert_eq(help.caps_drawn[index], cap, "%s: drawn where it stands" % key)
 		assert_eq(help.key_colours[index], _ui(&"soft"), "%s: a cap's letters are soft" % key)
+		var face: Rect2 = help.faces_drawn[index]
+		assert_true(cap.encloses(face), "%s: its face inside its cap" % key)
+		var ink: Rect2 = help.letters_drawn[index]
+		assert_eq(
+			ink.size.x, maxf(UiText.width(key) - UiText.SPACING, 0.0), "%s: its letters' ink" % key
+		)
+		assert_true(face.encloses(ink), "%s: its letters inside its cap's face" % key)
 		var on_window: Rect2 = cap
 		on_window.position += list.get_global_rect().position
 		assert_true(window.encloses(on_window), "%s: the cap is on the window" % key)

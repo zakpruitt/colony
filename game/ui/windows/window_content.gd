@@ -14,6 +14,9 @@ extends VBoxContainer
 ## tag.
 signal badge_changed(text: String)
 
+## The fewest lines a fitted scroll shows where it holds more ([method _fit_scroll]).
+const FIT_LINES: int = 3
+
 ## True when its opening closes the away report: the shop, the map and the tally do; help, the
 ## journal and the orders open beside it.
 var closes_away: bool = true
@@ -21,6 +24,8 @@ var closes_away: bool = true
 var _was_open: bool = false
 ## The count on the window's tag, as last told: 0 for none.
 var _badge: int = 0
+## True once a fitted scroll follows its window's moves and the room ([method _follow_room]).
+var _following: bool = false
 
 
 func _init() -> void:
@@ -122,24 +127,61 @@ func _hidden() -> void:
 
 ## Makes [param scroll] as tall as [param tall], what it holds, as far as the room above the
 ## button bar lets its window grow ([constant HudFrame.FRAME_GAP] short of the bar's top); past
-## that it scrolls. Sizes are known only once the window is themed, in the tree: a content calls it
-## as it opens and as what it holds changes.
+## that it scrolls. Never under [constant FIT_LINES] lines where it holds more: a window too low
+## for that is as tall as at its default place, and may hang past the bar as any dragged window
+## may. Sizes are known only once the window is themed, in the tree: a content calls it as it
+## opens and as what it holds changes, and [method _fit] is called again when its window is
+## moved or the room changes.
 func _fit_scroll(scroll: ScrollContainer, tall: float) -> void:
+	_follow_room()
 	var fitted := Vector2(scroll.custom_minimum_size.x, minf(tall, _room_for(scroll)))
 	if scroll.custom_minimum_size != fitted:
 		scroll.custom_minimum_size = fitted
 
 
+## Fits a scroll to what it holds as [method _fit_scroll] does; a content that has one says how.
+func _fit() -> void:
+	pass
+
+
 ## UI pixels [param scroll] may take before its window comes within [constant HudFrame.FRAME_GAP]
-## of the button bar's top; no end while the window is not on a layer with a bar.
+## of the button bar's top, at its place or, where that leaves under [constant FIT_LINES] lines,
+## at its default place; no end while the window is not on a layer with a bar.
 func _room_for(scroll: ScrollContainer) -> float:
 	var holder: UiWindow = window()
-	var node: Node = holder
-	while node != null and not node is UiRoot:
-		node = node.get_parent()
-	var ui: UiRoot = node as UiRoot
+	var ui: UiRoot = _layer()
 	if ui == null or ui.bar == null:
 		return INF
 	var around: float = holder.get_combined_minimum_size().y - scroll.custom_minimum_size.y
-	var bottom: float = ui.bar.rect_in(ui.room()).position.y - HudFrame.FRAME_GAP
-	return floorf(bottom - holder.position.y - around)
+	var bottom: float = ui.bar.rect_in(ui.room()).position.y - HudFrame.FRAME_GAP - around
+	var least: float = FIT_LINES * UiText.LINE_HEIGHT
+	var room: float = floorf(bottom - holder.position.y)
+	if room < least:
+		room = floorf(bottom - holder.default_place.y)
+	return maxf(room, least)
+
+
+## The UI layer its window is on, or null.
+func _layer() -> UiRoot:
+	var node: Node = window()
+	while node != null and not node is UiRoot:
+		node = node.get_parent()
+	return node as UiRoot
+
+
+## Fits again, once this frame's moves are made, when its window is dragged or the windows' room
+## changes. Connected once, the first time a scroll is fitted on a window among the others.
+func _follow_room() -> void:
+	if _following:
+		return
+	var holder: UiWindow = window()
+	var windows: UiWindows = holder.get_parent() as UiWindows if holder != null else null
+	if windows == null:
+		return
+	_following = true
+	holder.moved.connect(_on_moved, CONNECT_DEFERRED)
+	windows.resized.connect(_fit, CONNECT_DEFERRED)
+
+
+func _on_moved(_holder: UiWindow) -> void:
+	_fit()
