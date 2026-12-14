@@ -109,6 +109,8 @@ open together, before and after; and a `clip` of a window opening and closing if
 - `tests/acceptance/test_204_windows_that_stand_off_the_world.gd`, `tests/colony_test.gd` (the
   switch), and the tests named under Acceptance, only the asserts named
 - `docs/style-bible.md`, `docs/architecture.md` (the windows' paragraph)
+- `tests/acceptance/test_076_one_pool_for_effects.gd` (only one new row in `CLEARING`, for the
+  one function that asks `World.catching_up()` to skip a window's ease)
 
 ## Open questions
 
