@@ -218,6 +218,9 @@ func test_r2_a_button_has_five_looks() -> void:
 	assert_eq(going.text_drawn, _named_colour(&"faint"), "a fading note's button: its fade")
 	assert_eq(going.plate_drawn.a, 1.0, "painted over the engine's own text")
 	assert_false(going.has_theme_color_override(&"font_color"), "no override for the engine")
+	note.show_note(lines, texts, [false] as Array[bool], &"", 400.0, 100.0)
+	await _frames()
+	assert_eq(going.text_drawn, _named_colour(&"bone"), "the fade over: its own colour")
 	var main_area: Main = _main(ROOM_LARGE)
 	await _frames()
 	var area: UiButton = main_area.hud.place_panel.area_button
