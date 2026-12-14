@@ -366,6 +366,9 @@ func test_r5_windows() -> void:
 	var journal: UiWindow = windows.window(UiRoot.JOURNAL)
 	var orders: UiWindow = windows.window(UiRoot.ORDERS)
 	var help: UiWindow = windows.window(UiRoot.HELP)
+	# Spec 214: an empty journal is one line tall; with lines it has a body to drag and to cover.
+	for i: int in 20:
+		main.hud.journal.write("Line number %d" % i)
 	# Spec 059: this spec's three windows; the shop, map and tally (spec 059) open over them.
 	for id: StringName in OWN_WINDOWS:
 		windows.open_window(id)
@@ -564,8 +567,8 @@ func test_r8_three_panels_become_windows() -> void:
 	var help: HelpPanel = windows.window(UiRoot.HELP).content as HelpPanel
 	for entry: Array in KeyBook.entries():
 		assert_has(help.lines(), "%s  %s" % [entry[0], entry[1]], "help lists %s" % entry[0])
+	# Spec 214: each key is painted in its cap on the list, what it does a label beside it.
 	var columns: Dictionary[float, bool] = {}
-	var keys_shown: Array[String] = []
 	var help_rect: Rect2 = windows.window(UiRoot.HELP).get_global_rect()
 	var controls: Array[Control] = []
 	_controls(help, controls)
@@ -576,31 +579,26 @@ func test_r8_three_panels_become_windows() -> void:
 		assert_true(
 			help_rect.encloses(label.get_global_rect()), "%s inside the window" % label.text
 		)
-		for entry: Array in KeyBook.entries():
-			if label.text == str(entry[0]):
-				columns[label.get_global_rect().position.x] = true
-				keys_shown.append(label.text)
-	assert_eq(keys_shown.size(), KeyBook.entries().size(), "every key shown")
+	for row: Control in help.key_rows:
+		columns[row.get_global_rect().position.x] = true
+	assert_eq(help.key_rows.size(), KeyBook.entries().size(), "every key shown")
 	assert_eq(columns.size(), 2, "in two columns")
 	# Each key's row on one line, at both rooms: what it does fits beside it without wrapping.
 	for room: Vector2i in [ROOM_LARGE, ROOM_SMALL]:
 		ui.set_room_for_test(room)
 		await _frames()
-		var grid: GridContainer = help.get_node(^"Keys") as GridContainer
+		assert_eq(help.keys_drawn.size(), KeyBook.entries().size(), "%s: every key's cap" % room)
 		var rows: int = 0
-		for cell: Node in grid.get_children():
-			var key_label: Label = cell as Label
-			if key_label == null or key_label.get_index() + 1 >= grid.get_child_count():
-				continue
-			var does: Label = grid.get_child(key_label.get_index() + 1) as Label
-			if does == null or not KeyBook.keycodes(key_label.text).size() > 0:
-				continue
+		for i: int in help.does_labels.size():
+			var does: Label = help.does_labels[i]
 			rows += 1
 			assert_eq(does.get_line_count(), 1, "%s: '%s' on one line" % [room, does.text])
 			assert_lte(
 				float(UiText.width(does.text)), does.size.x, "%s: '%s' not cut" % [room, does.text]
 			)
-			assert_lte(does.size.y, key_label.size.y, "%s: '%s' one row tall" % [room, does.text])
+			assert_lte(
+				does.size.y, help.key_rows[i].size.y, "%s: '%s' one row tall" % [room, does.text]
+			)
 		assert_eq(rows, KeyBook.entries().size(), "%s: every key's row" % room)
 
 	# Orders: a full sentence for each choice, and both orders' commands sent by real clicks.

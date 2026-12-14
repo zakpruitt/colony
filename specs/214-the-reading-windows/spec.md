@@ -1,9 +1,9 @@
 # 214 — The reading windows: journal, orders, help and the away report
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** UI pass
 - **Depends on:** 204
-- **Pull request:** —
+- **Pull request:** [#214](https://github.com/zakpruitt/colony/pull/214)
 
 ## Intent
 

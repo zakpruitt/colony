@@ -436,7 +436,8 @@ func test_r5_away_report_window() -> void:
 			if value.text.is_empty():
 				continue
 			assert_eq(value.horizontal_alignment, HORIZONTAL_ALIGNMENT_RIGHT, "right-aligned")
-			assert_eq(_font_of(value), UiText.font(true), "%s: in the new font" % what)
+			# Spec 214: a value plain bone, its label soft.
+			assert_eq(_font_of(value), UiText.font(), "%s: in the new font" % what)
 			var label_end: float = value.get_global_rect().end.x
 			assert_gte(
 				value.size.x, value.get_minimum_size().x, "%s: '%s' whole" % [what, value.text]

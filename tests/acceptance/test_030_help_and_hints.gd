@@ -418,12 +418,14 @@ func test_r6_it_fits() -> void:
 	assert_gte(rect.position.x, 0.0, "on screen %s" % rect)
 	assert_lte(rect.end.x, 960.0, "on screen %s" % rect)
 	var labels: Array[Label] = []
-	_collect_labels(help, labels)
+	_collect_labels(window, labels)  # spec 214: the title is the window's; a key is in its cap
 	var shown: Array[Label] = []
 	for label: Label in labels:
 		if label.is_visible_in_tree() and not label.text.is_empty():
 			shown.append(label)
-	assert_gte(shown.size(), help.lines().size(), "every line is a label")
+	assert_gte(
+		shown.size() + help.key_count(), help.lines().size(), "every line is a label or a cap"
+	)
 	var texts: Array[String] = []
 	for label: Label in shown:
 		texts.append(label.text)
