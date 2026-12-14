@@ -136,7 +136,7 @@ func test_r4_depth_readout() -> void:
 		_hud.place_panel.target_label.get_theme_font_size(&"font_size"),
 		"current is the biggest"
 	)
-	assert_ne(_hud.place_panel.target_caption.text.strip_edges(), "", "each is labelled")
+	assert_string_contains(PlacePanel.MINUS_TIP, "target", "each is labelled, in its tooltip")
 	_sim.expedition.depth = 4
 	_sim.expedition.last_stable_depth = 3
 	_sim.expedition.target_depth = 6

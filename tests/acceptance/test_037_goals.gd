@@ -470,7 +470,8 @@ func test_r5_explains_itself() -> void:
 			var text: String = tooltip.shown_text()
 			var how: String = goals.hint(i)
 			# Spec 042 R3: the tooltip is the hint, then what a click does.
-			assert_eq(text, how + " " + goals.action(i), "%s: its tooltip" % line)
+			var key: String = GoalsView.TIP % KeyBook.label(&"goals")
+			assert_eq(text, how + " " + goals.action(i) + " " + key, "%s: its tooltip" % line)
 			assert_true(how.ends_with("."), "%s: one sentence: %s" % [line, how])
 			assert_false(how.trim_suffix(".").contains(". "), "%s: only one: %s" % [line, how])
 			assert_false(

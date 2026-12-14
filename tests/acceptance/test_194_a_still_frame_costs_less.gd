@@ -269,20 +269,20 @@ func test_r1_the_frame_lays_out_on_a_new_word() -> void:
 	assert_eq(auto.text, "Auto off", "the switch says so")
 	assert_eq(auto.size.x, auto.get_combined_minimum_size().x, "and is as wide as its word needs")
 	var width: float = area.size.x
-	var stage_x: float = panel.stage_label.position.x
+	var stage_x: float = panel.safe_label.position.x
 	panel.show_place(
 		"A Far Longer Name", 1, UiColours.BONE, 0.0, 1, 1, false, "Walking", UiColours.SOFT
 	)
 	assert_gt(area.size.x, width, "a longer area name widens its button")
 	assert_eq(area.size.x, area.get_combined_minimum_size().x, "to what the name needs")
-	assert_gt(panel.stage_label.position.x, stage_x, "and what follows it moves along")
+	assert_gt(panel.safe_label.position.x, stage_x, "and what follows it moves along")
 	assert_gte(panel.size.x, auto.position.x + auto.size.x, "inside the panel")
 	# A button grows by itself and never shrinks: a shorter name shows the panel fitted it.
 	var long: float = area.size.x
 	panel.show_place("Den", 1, UiColours.BONE, 0.0, 1, 1, false, "Walking", UiColours.SOFT)
 	assert_lt(area.size.x, long, "a shorter area name narrows its button")
 	assert_eq(area.size.x, area.get_combined_minimum_size().x, "to what the name needs")
-	assert_lt(panel.stage_label.position.x, stage_x + long - width, "and what follows moves back")
+	assert_lt(panel.safe_label.position.x, stage_x + long - width, "and what follows moves back")
 	# The purse: a longer count of gold.
 	var purse: Purse = _hud.purse
 	sim.party.gold = 7

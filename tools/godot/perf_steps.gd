@@ -24,7 +24,7 @@ const BODIES: Array[Dictionary] = [
 		"name": "Hud.advance",
 		"script": "res://game/hud/hud.gd",
 		"head": "func advance(delta: float) -> void:",
-		"md5": "7fc772bf26f180bd281778d3b700d508",
+		"md5": "e940c6f87322c366bca6ffd12289ef12",
 	},
 ]
 
@@ -231,6 +231,8 @@ func hud_advance(hud: Hud, delta: float) -> void:
 	_lap(hud_steps, "hero frames")
 	hud.journal.advance(delta)
 	_lap(hud_steps, "journal")
+	hud.goals.advance(delta)
+	_lap(hud_steps, "goals")
 	for index: int in hud.pieces.size():
 		var piece: FramePiece = hud.pieces[index]
 		piece.advance(delta)
@@ -245,8 +247,6 @@ func hud_advance(hud: Hud, delta: float) -> void:
 	if hud.hero_windows != null:
 		hud.hero_windows.advance(delta)
 	_lap(hud_steps, "hero windows")
-	hud.goals.advance(delta)
-	_lap(hud_steps, "goals")
 	hud.tally.advance(delta)
 	_lap(hud_steps, "tally")
 	hud.area_map.advance(delta)
