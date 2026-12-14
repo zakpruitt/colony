@@ -27,8 +27,10 @@ const CAP_GAP: int = 5
 const CORNER_PAD: int = 1
 const CORNER_HEIGHT: int = UiText.CAP_HEIGHT + 2 * CORNER_PAD + 3
 const CORNER_GAP: int = 1
-## How far a bare letter at the corner stands in from the button's top and right edges.
+## How far a bare letter at the corner stands in from the button's top and right edges, and the
+## least gap between it and the icon beside it.
 const CORNER_INSET: int = 2
+const BARE_GAP: int = 3
 ## The line under a chosen button, in UI pixels tall: along its bottom inside the border, or,
 ## on a quiet button, under its text this far above its bottom.
 const LIT_BAND: float = 2.0
@@ -482,9 +484,9 @@ func hinted_width() -> int:
 	var inner: int = int(_text_width())
 	if _cornered():
 		var cap: int = UiText.width(key_hint) - UiText.SPACING
-		cap += 2 * (CORNER_PAD + 1) if key_cap else CORNER_INSET
+		cap += 2 * (CORNER_PAD + 1) + CORNER_GAP if key_cap else CORNER_INSET + BARE_GAP
 		var pictured: int = icon.get_width() if icon != null else 0
-		return maxi(inner + sides, pictured + 2 * (cap + CORNER_GAP))
+		return maxi(inner + sides, pictured + 2 * cap)
 	if icon != null:
 		inner += (
 			icon.get_width() + (get_theme_constant(&"h_separation") if not text.is_empty() else 0)
