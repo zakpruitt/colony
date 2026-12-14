@@ -88,6 +88,7 @@ func _raise_to(main: Main, level: int) -> void:
 func _take_node(main: Main, node: StringName) -> void:
 	main.simulation.training.take_talent(_four(main).id, node)
 	_frame(main)
+	main.hud.advance(AbilityNode.BOUGHT_SECONDS)  # the points line rolls to its new number
 
 
 ## Every event the world reports while [param play] runs.
@@ -268,11 +269,14 @@ func test_r3_each_node_shows_its_state() -> void:
 		if opened.has(id):
 			assert_eq(shown.state(), AbilityNode.State.OPEN, "level 2: %s open" % id)
 			assert_true(shown.is_pulsing(), "level 2: %s pulses" % id)
-			var first: StringName = shown.frame_colour()
-			# Half a blink of the bars' clock, which every blink on screen keeps.
-			UiBar.tick(UiBar.SHIMMER_SECONDS / 4.0)
-			shown.advance(0.0)
-			assert_ne(shown.frame_colour(), first, "%s: its frame steps" % id)
+			assert_eq(shown.frame_colour(), UiColours.GOLD, "%s: a steady gold frame" % id)
+			if shown.has_caret():
+				shown.advance(0.0)
+				var first: bool = shown.caret_shown()
+				# Half a blink of the bars' clock, which every blink on screen keeps.
+				UiBar.tick(UiBar.SHIMMER_SECONDS / 4.0)
+				shown.advance(0.0)
+				assert_ne(shown.caret_shown(), first, "%s: its mark blinks" % id)
 		else:
 			assert_eq(shown.state(), AbilityNode.State.CLOSED, "level 2: %s closed" % id)
 			assert_false(shown.is_pulsing(), "%s does not pulse" % id)
@@ -457,7 +461,7 @@ func test_r6_points_reset_and_paragon() -> void:
 	assert_false(points.paragon_label.is_visible_in_tree(), "no paragon yet")
 	_raise_to(main, 25)
 	hero.set_talents(_all_nodes(main))
-	main.hud.advance(STEP)
+	main.hud.advance(AbilityNode.BOUGHT_SECONDS)  # the points line rolls to its new number
 	assert_eq(points.points_label.text, "All 23 learned", "all learned")
 	assert_true(points.paragon_label.is_visible_in_tree(), "the paragon line shows")
 	assert_eq(points.paragon_label.text, "1 paragon point", "one paragon point")

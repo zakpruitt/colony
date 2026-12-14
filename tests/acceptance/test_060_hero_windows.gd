@@ -85,7 +85,7 @@ func test_r2_the_header() -> void:
 	await _frames()
 	var icon: Texture2D = HeroPortrait.of(&"knight")
 	assert_eq(shown.portrait.texture, icon, "the class portrait")
-	assert_eq(shown.portrait.size, Vector2(icon.get_size()) * 2.0, "at twice the size")
+	assert_eq(shown.portrait.size, Vector2(icon.get_size()), "at its own size, as on the frame")
 	assert_eq(shown.readout.line(&"class"), "Knight", "the class")
 	assert_eq(shown.class_label.get_theme_font(&"font"), UiText.font(true), "in bold")
 	set_level_keeping_health(knight, 10)
@@ -111,7 +111,7 @@ func test_r2_the_header() -> void:
 	main.hud.advance(1.0)
 	assert_eq(
 		shown.readout.line(&"xp"),
-		"%d / %d XP, %d to level 11" % [30, next_xp - floor_xp, next_xp - knight.xp],
+		"%d / %d, %d to level 11" % [30, next_xp - floor_xp, next_xp - knight.xp],
 		"XP with numbers"
 	)
 	assert_almost_eq(
@@ -141,12 +141,12 @@ func test_r3_tabs() -> void:
 		HeroWindow.TAB_NAMES, ["Stats", "Talents", "Skills"] as Array[String], "Training is Talents"
 	)
 	assert_eq(first.tab_buttons[HeroWindow.Page.TALENTS].text, "Talents", "the tab's name")
-	# An ability's picture is its 16x16 at twice its size, at the head of each class's columns.
+	# An ability's picture is its 16x16 at its own size, at the head of each class's columns.
 	for hero: Hero in main.simulation.party.heroes:
 		var heads: Array[AbilityNode] = _window(main, hero).abilities.heads()
 		assert_eq(heads.size(), 4, "%s: four heads" % hero.class_id)
 		for node: AbilityNode in heads:
-			assert_eq(node.picture.size, Vector2(32, 32), "%s: 16x16 at twice its size" % node.name)
+			assert_eq(node.picture.size, Vector2(16, 16), "%s: 16x16 at its own size" % node.name)
 	# The window keeps one size on every tab: it does not grow for the tree.
 	var tall: Vector2 = first.size
 	_click(main, first.tab_buttons[HeroWindow.Page.STATS])
@@ -155,13 +155,13 @@ func test_r3_tabs() -> void:
 	_click(main, first.tab_buttons[HeroWindow.Page.TALENTS])
 	# The tags count what waits on each tab.
 	assert_true(first.talents_tag.is_visible_in_tree(), "a tag on Talents")
-	assert_eq(first.talents_tag.text, "2", "two talent points")
+	assert_eq(first.talents_tag.text(), "2", "two talent points")
 	var tab: Rect2 = first.tab_buttons[HeroWindow.Page.TALENTS].get_global_rect()
 	assert_true(first.talents_tag.get_global_rect().intersects(tab), "on the tab")
 	_click(main, first.abilities.node(&"skyfall"))
 	_click(main, first.points.choose_button)
 	_frame(main)
-	assert_eq(first.talents_tag.text, "1", "one left")
+	assert_eq(first.talents_tag.text(), "1", "one left")
 	set_level_keeping_health(mage, 3)
 	var second: HeroWindow = _open(main, mage, HeroWindow.Page.STATS)
 	var learned: int = mage.microskills().size()
@@ -170,7 +170,7 @@ func test_r3_tabs() -> void:
 	var new_skills: int = mage.microskills().size() - learned
 	assert_gt(new_skills, 0, "the mage learns a microskill between levels 3 and 6")
 	assert_true(second.skills_tag.is_visible_in_tree(), "a tag on Skills: a new microskill")
-	assert_eq(second.skills_tag.text, str(new_skills), "counting it")
+	assert_eq(second.skills_tag.text(), str(new_skills), "counting it")
 	# Q and E change the front window's tab only, wrapping.
 	assert_eq(main.ui.windows.front(), second, "the mage's in front")
 	_press(main, KEY_E)
@@ -369,7 +369,7 @@ func test_r5_the_tree_readable_without_pointing() -> void:
 					assert_eq(row.state(), AbilityNode.State.CLOSED, "%s: not yet" % id)
 					assert_eq(
 						row.name_label.get_theme_color(&"font_color"),
-						UiColours.colour(&"soft"),
+						UiColours.colour(&"faint"),
 						"%s: not yet, and plain" % id
 					)
 			_click_frame(main, hero)

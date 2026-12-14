@@ -284,7 +284,7 @@ func test_r6_the_sheet_shows_the_points() -> void:
 	rogue.set_talents([&"fan_of_knives", &"shadowstep"] as Array[StringName])
 	sim.training.take_talent(rogue.id, &"fan_of_knives.more_knives")
 	sim.step()
-	hud.advance(0.1)
+	hud.advance(AbilityNode.BOUGHT_SECONDS)  # the points line rolls to its new number
 	assert_eq(rogue.talents().size(), 3, "taken")
 	assert_eq(sheet.readout.line(&"talent_points"), "20 points to spend", "one talent point fewer")
 

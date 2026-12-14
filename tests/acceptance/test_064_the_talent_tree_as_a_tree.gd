@@ -52,10 +52,10 @@ func test_r7_points() -> void:
 		return
 	var points: TalentPoints = tab.points
 	assert_eq(points.points_label.text, "2 points to spend", "how many wait")
-	assert_gte(
+	assert_eq(
 		points.points_label.get_theme_font_size(&"font_size"),
-		UiText.SIZE * 2,
-		"large enough to notice"
+		UiText.SIZE,
+		"at the font's one size, in bold gold"
 	)
 	assert_true(points.points_label.is_visible_in_tree(), "at the top")
 	var columns: Rect2 = tab.columns()[0]
@@ -238,7 +238,7 @@ func test_r10_skills() -> void:
 	main.hud.advance(STEP)
 	for card: HeroSkillsTab.Card in shown.skills.cards:
 		var slot: UiIcon = card.slot
-		assert_eq(slot.size, Vector2(36, 36), "%s: a large slot" % card.skill.id)
+		assert_eq(slot.size, Vector2(28, 28), "%s: a slot as a head's" % card.skill.id)
 		assert_eq(slot.picture_rect.texture, UiIcon.picture(card.skill.id), "its picture")
 		var owned: bool = rogue.level >= card.level
 		var state: UiIcon.State = UiIcon.State.OWNED if owned else UiIcon.State.LOCKED
@@ -430,6 +430,7 @@ func test_r12_true_in_a_crowded_frame() -> void:
 		var points: int = hero.talent_points()
 		var said: String = "%d point%s to spend" % [points, "" if points == 1 else "s"]
 		if points > 0:
+			main.hud.advance(AbilityNode.BOUGHT_SECONDS)  # the line rolls to the point spent
 			assert_eq(tab.points.points_label.text, said, "%s: the points" % named)
 		for cell: ParagonCell in tab.points.paragon_cells:
 			var stat: TrainingDef.Stat = Content.training(cell.id).stat

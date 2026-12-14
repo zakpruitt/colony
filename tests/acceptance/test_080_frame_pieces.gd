@@ -371,6 +371,7 @@ func test_r6_an_open_talents_tab_is_still() -> void:
 		assert_eq(tab.worded - worded, 1, "%s: the spent point is worded once" % what)
 		state = tab.node(first).state()
 		assert_eq(state, AbilityNode.State.TAKEN, "%s: the tab shows it" % what)
+		hud.advance(AbilityNode.BOUGHT_SECONDS)  # the points line rolls to its new number
 		assert_eq(tab.points_label.text, "Next point at level 3", "%s: the top line" % what)
 		# A point gained.
 		set_level_keeping_health(hero, 3)

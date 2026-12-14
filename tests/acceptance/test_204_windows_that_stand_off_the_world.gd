@@ -106,6 +106,11 @@ func _check_title_bar(ui: UiRoot, window: UiWindow, what: String) -> void:
 	assert_eq(bar.size.y, tall, "%s: the bar is as tall as before" % what)
 	var keyed: bool = not window.key_hint.is_empty()
 	var tip: String = "Close (%s or Esc)" % window.key_hint if keyed else "Close (Esc)"
+	if window is HeroWindow:  # a hero window's close button tells its keys and the next hero's
+		tip = (
+			"Close (%s or Esc)\n%s next hero"
+			% [KeyBook.label(&"close_hero"), KeyBook.label(&"next_hero")]
+		)
 	assert_eq(ui.tip.text_for(close), tip, "%s: the close button's tooltip" % what)
 	if not keyed:
 		assert_null(window.key_cap, "%s: no key, no cap" % what)
