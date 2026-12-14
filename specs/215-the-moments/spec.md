@@ -1,9 +1,9 @@
 # 215 — The moments: a gain marked, a banner, a coin landing
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** UI pass
 - **Depends on:** 203, 207, 208
-- **Pull request:** —
+- **Pull request:** [#216](https://github.com/zakpruitt/colony/pull/216)
 
 ## Intent
 

@@ -105,7 +105,7 @@ func test_r3_gold_follows_the_coins() -> void:
 	_sim.party.gold = 100
 	_hud.advance(0.1)
 	_effects.coin_collected.emit(10)
-	assert_gt(_hud.gold_bump(), 0.0, "and bumps the count")
+	assert_true(_hud.purse.is_landing(&""), "and lands at the purse")
 	_hud.advance(1.0)
 	_effects.coin_collected.emit(30)
 	_effects.coin_collected.emit(500)

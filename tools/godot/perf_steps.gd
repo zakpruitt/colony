@@ -24,7 +24,7 @@ const BODIES: Array[Dictionary] = [
 		"name": "Hud.advance",
 		"script": "res://game/hud/hud.gd",
 		"head": "func advance(delta: float) -> void:",
-		"md5": "5e2a49fa2dd8267b72883f8764b60bb1",
+		"md5": "369209e1b4611d59a3bbefef40c85c66",
 	},
 ]
 
@@ -225,7 +225,6 @@ func hud_advance(hud: Hud, delta: float) -> void:
 			if stalled:
 				frame.snap()
 	if stalled:
-		hud._gold_bump = 0.0
 		hud._gold.set_at(simulation.party.gold)
 		hud._depth_emphasis = 0.0
 		hud._depth = simulation.expedition.depth

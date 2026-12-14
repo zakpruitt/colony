@@ -4,7 +4,7 @@ extends Node
 ## upgrades, the paragon stats and the microskills. Each
 ## picture shows large in its owned state with its ready, locked and closed states small beside it,
 ## and its name under it. Under the groups, one slot bursts every
-## [constant BURST_EVERY] seconds and a banner drops in again whenever the last has gone.
+## [constant BURST_EVERY] seconds and a banner arrives again whenever the last has gone.
 ##
 ## [code]python tools/dev.py shot --scene=res://game/ui/picture_specimen.tscn --name=pictures[/code]
 ## shows it whole at 1280x720.
@@ -94,7 +94,7 @@ func lay_out() -> void:
 	_sheet.add_child(caption)
 	moment = UiMoment.new()
 	_sheet.add_child(moment)
-	# The moment's own room is that corner: its banner drops in at the corner's top.
+	# The moment's own room is that corner: its banner arrives at the corner's top.
 	moment.position = Vector2(left + _sample.size.x + 40.0, top - UiMoment.BANNER_TOP)
 	moment.size = Vector2(room.x - moment.position.x, room.y - moment.position.y)
 	_since_burst = BURST_EVERY
