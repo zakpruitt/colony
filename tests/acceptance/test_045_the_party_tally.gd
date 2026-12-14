@@ -201,6 +201,10 @@ func test_r2_three_measures() -> void:
 		)
 	assert_true(_run_until(primed), "two fights and some healing")
 	tally.open()
+	# At the room's left, where a banner in the top's middle (the moment's) leaves its tabs.
+	tally.window().place_at(
+		Vector2(UiRoot.PLACE_GAP, tally.window().position.y), Vector2(_ui.room())
+	)
 	tally.spans.choose(SESSION)
 	var names: Array[String] = ["Damage", "Healing", "Taken"]
 	for measure: Tally.Measure in [DAMAGE, HEALING, TAKEN]:

@@ -253,6 +253,7 @@ func test_r2_the_four_and_the_bench() -> void:
 	# A click on a picture opens that hero's window.
 	_click(main, knight_card.picture)
 	assert_true(main.hud.hero_windows.is_open(KNIGHT), "the Knight's window opens")
+	main.hud.hero_windows.close_all()  # it opens over the Camp's cards
 	_click(main, tab.bench_cards[0].picture)
 	var bench: UiWindow = main.ui.windows.window(HeroWindows.BENCH_ID)
 	assert_true(bench != null and bench.is_open(), "the bench window opens")
