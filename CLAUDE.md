@@ -151,6 +151,13 @@ incomplete, stop and report the question.
   the `draw` signal, so what a caller paints from that signal (`ShopRow`'s lines under a price)
   stays over it. It is sized by its theme font (bold, as the layouts were measured) and draws its
   text plain inside that room: a line placed under its text measures the plain weight.
+  A quiet `UiButton` is sized bold and draws plain like any other: where its text's place matters
+  (a `-` beside a number), give it `UiText.font()` so its size is its ink's. `UiTip.point_at`
+  answers the first attached control that holds the point: attach a plate's rows before the plate.
+  An ease, flash or roll is for something fresh (a buy the window itself asked for, an event
+  `World.may_animate` allows): whatever changed while a piece was hidden, or in a catch-up, shows
+  at once, and a piece hidden mid-ease snaps to rest. A colour's name built with a format string
+  (`"%s_dim" % tint`) in a `_draw` is a string a frame: keep the name where the tint is set.
   A window content's `advance` runs every frame, open or not (`UiRoot`): one that rebuilds rows
   returns unless it is seen, and its test opens the window first.
   A node that records what its `_draw` painted records nothing while hidden: a test shows it and
