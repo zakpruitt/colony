@@ -129,8 +129,8 @@ func _window_colours(main: Main) -> Dictionary[String, Color]:
 			found["%s pip %d" % [row.id, i]] = row.pips.drawn_colours[i]
 	var map: AreaMapWindow = _content(main, AreaMapWindow.ID) as AreaMapWindow
 	for row: AreaMapRow in map.rows:
-		found["%s fill" % row.area_id] = _box(row).bg_color
-		found["%s edge" % row.area_id] = _box(row).border_color
+		for i: int in row.drawn_colours.size():
+			found["%s drawn %d" % [row.area_id, i]] = row.drawn_colours[i]
 	var tally: TallyWindow = _content(main, TallyWindow.ID) as TallyWindow
 	for bar: UiBar in tally.bars:
 		found["tally %s" % bar.get_path()] = _ui(bar.fill)
@@ -572,33 +572,36 @@ func test_r6_the_map() -> void:
 	assert_eq(here.light(), &"mossy_hollow_light")
 	assert_eq(_colour(here.name_label), UiColours.of_area(MOSSY).colour, "its light's colour")
 	assert_eq(here.tag_label.text, AreaMapRow.HERE, "setup: the party is here")
-	assert_eq(_colour(here.tag_label), _ui(&"bone"), "Here is bone")
+	assert_eq(_colour(here.tag_label), _ui(&"soft"), "Here is soft")
 	assert_eq(_colour(here.level_label), _ui(&"bone"), "an open area's level")
 	assert_eq(_colour(here.stages_label), _ui(&"soft"), "and its stages")
-	# The party's diamond: gold, just left of the tag, on the card.
-	assert_gt(here.diamond_drawn.get_area(), 0.0, "the diamond is drawn")
-	var tag_at: Rect2 = here.tag_label.get_global_rect()
-	var diamond: Rect2 = here.diamond_drawn
-	diamond.position += here.get_global_rect().position
-	assert_lt(diamond.end.x, tag_at.position.x, "left of the tag")
-	assert_gt(diamond.end.x, tag_at.position.x - 12.0, "and beside it")
-	assert_true(tag_at.grow(2.0).intersects(diamond.grow_individual(0, 0, 12, 0)), "on its line")
-	assert_true(here.get_global_rect().encloses(diamond), "on the card")
+	# The party's area: a line in its light down its left, on the row.
+	assert_gt(here.line_drawn.get_area(), 0.0, "the line is drawn")
+	assert_eq(here.line_colour, UiColours.of_area(MOSSY).colour, "in its light")
 	assert_true(here.name_label.get_global_rect().end.x >= 0.0)
-	# A closed area: its name soft, no diamond, sunk into the window.
+	# A closed area: its name faint, no line, nothing painted.
 	var closed: AreaMapRow = map.row(CLAYPITS)
 	assert_false(closed.is_open, "setup: the Claypits are closed")
-	assert_eq(_colour(closed.name_label), _ui(&"soft"), "a closed name is soft")
+	assert_eq(_colour(closed.name_label), _ui(&"faint"), "a closed name is faint")
 	assert_eq(_colour(closed.level_label), _ui(&"soft"), "what opens it is soft")
 	assert_eq(_colour(closed.stages_label), _ui(&"faint"), "its level faint")
-	assert_eq(closed.diamond_drawn.get_area(), 0.0, "no diamond where the party is not")
-	assert_eq(closed.box_colours(), [&"fill", &"fill"] as Array[StringName], "no border")
-	# The card's box.
-	here.chosen = false
-	assert_eq(here.box_colours(), [&"fill", &"edge"] as Array[StringName], "at rest")
+	assert_eq(closed.line_drawn.get_area(), 0.0, "no line where the party is not")
+	assert_eq(closed.drawn_rects.size(), 0, "no plate")
+	# The chosen row: a bone line, no gold.
 	here.chosen = true
-	assert_eq(here.box_colours()[1], &"gold", "chosen: a gold border")
-	assert_eq(_box(here).border_color, _ui(&"gold"), "as drawn")
+	await _frames()
+	assert_eq(here.line_colour, _ui(&"bone"), "chosen: a bone line")
+	assert_false(_ui(&"gold") in here.drawn_colours, "no gold")
+	# At rest (spec 213): the party's row paints only its line, and an open row neither the
+	# party's, under the mouse nor chosen paints nothing.
+	here.chosen = false
+	sim.expedition.travel.open[CLAYPITS] = true
+	_frame(main, 0)
+	await _frames()
+	assert_true(closed.is_open, "setup: the Claypits open")
+	assert_false(closed.is_highlighted() or closed.chosen, "setup: not lit, not chosen")
+	assert_eq(here.drawn_rects, [here.line_drawn] as Array[Rect2], "at rest: the line, no plate")
+	assert_eq(closed.drawn_rects.size(), 0, "an open row at rest: no plate and no line")
 	# The foot.
 	map.choose(MOSSY)
 	_frame(main, 0)
@@ -641,7 +644,7 @@ func test_r7_the_other_windows() -> void:
 	for i: int in heroes.size():
 		var tint: StringName = ClassTint.of(heroes[i])
 		assert_eq(tally.bars[i].fill, tint, "%s: its bar in its colour" % tint)
-		assert_false(tally.bars[i].thin, "%s: a tube" % tint)
+		assert_true(tally.bars[i].thin, "%s: a line" % tint)
 	assert_gt(tally.ability_lines.size(), 0, "setup: the first hero's abilities")
 	var own: StringName = ClassTint.of(heroes[0])
 	for line: Control in tally.ability_lines:

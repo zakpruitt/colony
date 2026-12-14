@@ -324,7 +324,9 @@ func test_r5_nothing_lost() -> void:
 	# The tally: its tabs and switch keep their tooltips; it sends nothing.
 	var tally: TallyWindow = hud.tally
 	for i: int in tally.tab_buttons.size():
-		assert_eq(tally.tip.text_for(tally.tab_buttons[i]), TallyWindow.TAB_TIPS[i])
+		assert_string_starts_with(
+			tally.tip.text_for(tally.tab_buttons[i]), TallyWindow.TAB_TIPS[i].trim_suffix(".")
+		)
 	for i: int in tally.span_buttons.size():
 		assert_eq(tally.tip.text_for(tally.span_buttons[i]), TallyWindow.SPAN_TIPS[i])
 	assert_string_starts_with(tally.text.rows()[0], "No fight yet", "the fight's line")
@@ -418,6 +420,10 @@ func test_r7_true_in_a_crowded_frame() -> void:
 		for i: int in 300:
 			_frame(steady)
 		assert_eq(crowded.simulation.tick, steady.simulation.tick, "setup: the same ticks")
+		# Spec 213: a number rolls to its new value over 0.4 s; both are let come to rest.
+		for main: Main in [crowded, steady]:
+			for i: int in 30:
+				_frame(main, 0)
 		for id: StringName in IDS:
 			assert_eq(_shown(crowded, id), _shown(steady, id), "batch %d: the %s" % [batch, id])
 		# The Last fight span too: its line (where the fight was, how long) and its numbers.
