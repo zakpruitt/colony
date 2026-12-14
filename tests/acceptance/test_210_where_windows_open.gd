@@ -421,3 +421,19 @@ func test_r7_a_banner_takes_no_click() -> void:
 			assert_eq(tally.tab_buttons[chosen], target, "%s: the tab chosen" % what)
 		assert_eq(moment.shown_headline(), "Sharp Blades, rank 5", "%s: the banner stays" % what)
 		main.free()
+
+
+## A click through a banner onto nothing of the layer leaves the keys to the game: Tab, pressed
+## after it, opens a hero's window.
+func test_r7_a_click_through_a_banner_leaves_the_keys() -> void:
+	var main: Main = _started(ROOM_LARGE)
+	var moment: UiMoment = main.ui.moment
+	moment.announce(&"power", "Sharp Blades, rank 5", "+6% damage and healing")
+	moment.advance(0.0)
+	moment.advance(0.5)
+	await _frames()
+	_click_ui(main.ui, moment.banner.get_global_rect().get_center())
+	await _frames()
+	_press(main, KEY_TAB)
+	assert_not_null(main.hud.hero_windows.top(), "Tab opens a hero's window")
+	main.free()

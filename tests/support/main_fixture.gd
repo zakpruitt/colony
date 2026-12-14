@@ -93,9 +93,15 @@ static func frame_calls(main: Main, parts: Array[StringName]) -> Array[Callable]
 	return calls
 
 
-## A left click at [param at], a point in UI pixels on [param ui].
+## A left click at [param at], a point in UI pixels on [param ui]. A click that nothing of the
+## layer stops (through the banner, onto the world) reaches GUT's own output panel under the game,
+## which takes the keyboard focus and so eats Tab in every later test of the process: that focus
+## is let go.
 func _click_ui(ui: UiRoot, at: Vector2) -> void:
 	click(ui.ui_to_world(at))
+	var held: Control = ui.get_viewport().gui_get_focus_owner()
+	if held != null and not ui.is_ancestor_of(held):
+		held.release_focus()
 
 
 ## A real click in the middle of [param control], a control on [param main]'s UI layer.
