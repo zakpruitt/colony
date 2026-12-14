@@ -103,7 +103,10 @@ incomplete, stop and report the question.
   `HeroWindow` and `TallyWindow` are held to 17 too: a window's
   choice of tab, measure or span is a `UiChoice` (`HeroWindow.pages`, `TallyWindow.measures` and
   `spans`), and its words are a class it holds (`HeroWindow.readout`, a `HeroReadout`;
-  `TallyWindow.text`, a `TallyText`), so a new line or colour goes there. `HeroFrameView` and `StageList` are held to 17 too: what a
+  `TallyWindow.text`, a `TallyText`), so a new line or colour goes there. Both files are also held
+  to 650 lines and 13 public methods by `tools/tests/test_197_…py`, which only the `art` step of a
+  full `check` runs (`--only=compile,harness` passes without it): what a window says and when it
+  rewords (a caption, a rolling number) goes in its words class, which may hold 12. `HeroFrameView` and `StageList` are held to 17 too: what a
   hero's frame shows is `HeroFrameView.shown` (`HeroFrameShown`), and the stage list's scroll and
   places are `StageList.scroll` (`StageScroll`) and `StageList.layout` (`StageLayout`, which asks
   the scroll, never the other way). A read-only helper goes in its own small class (as `ClimbProgress` does under
