@@ -136,7 +136,7 @@ func test_r2_holding_is_true() -> void:
 	_frame()
 	assert_eq(_sim.expedition.guardian_order, Expedition.GuardianOrder.HOLD, "the order is Hold")
 	assert_eq(_note().suggestions(), ["Holding"] as Array[String], "and it reads Holding")
-	assert_true(hold.lit, "lit while holding")
+	assert_true(hold.offers and not hold.lit, "the first suggestion, never lit: the words say it")
 	assert_eq(_tip_of(hold), DefeatNote.holding_tip(), "the Holding tooltip")
 
 	# The order goes back to Challenge through the orders panel while the note shows. (Spec 058

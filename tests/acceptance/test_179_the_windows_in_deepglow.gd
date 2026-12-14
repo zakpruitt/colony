@@ -88,6 +88,7 @@ func _window_tones() -> Array[Color]:
 		colours.append_array([tone.colour, tone.hot, tone.dim])
 		colours.append(UiColours.over(tint, TAKEN))
 		colours.append(UiColours.over(tint, DIM, UiColours.MID))
+		colours.append(UiColours.over(tint, HeroFrameView.BOX_EDGE_SHARE, UiColours.EDGE))
 	for area_id: StringName in Content.area_ids():
 		var light: DeepglowTone = UiColours.of_area(area_id)
 		colours.append_array([light.colour, light.hot, light.dim])
@@ -206,7 +207,11 @@ func test_r2_the_hero_window() -> void:
 	var shown: HeroWindow = _on_page(main, hero, HeroWindow.Page.STATS)
 	shown.advance(5.0)
 	assert_eq(_colour(shown.class_label), _ui(tint), "the class's name in its colour")
-	assert_eq(shown.readout.portrait_edge(), _ui(tint), "the portrait's border too")
+	assert_eq(
+		shown.readout.portrait_edge(),
+		UiColours.over(tint, HeroFrameView.BOX_EDGE_SHARE, UiColours.EDGE),
+		"the portrait's border too, as on the frame"
+	)
 	assert_eq(shown.readout.health_colour(), _ui(tint), "and the health bar")
 	await _frames()
 	assert_eq(shown.bars_drawn.size(), 2, "the body draws its two bars")
@@ -215,12 +220,12 @@ func test_r2_the_hero_window() -> void:
 		var thin: Rect2 = shown.bars_drawn[1]
 		assert_gt(tube.size.y, float(UiBar.THIN_HEIGHT), "health is drawn as a tube")
 		assert_eq(shown.bar_colours[0], _ui(tint), "in the class's colour")
-		assert_eq(thin.size.y, float(UiBar.THIN_HEIGHT), "experience is drawn as the thin line")
-		assert_eq(shown.bar_colours[1], _ui(&"bone"), "in bone")
+		assert_eq(thin.size.y, HeroWindow.XP_BAR_HEIGHT, "experience is drawn as the thin line")
+		assert_eq(shown.bar_colours[1], _ui(&"soft"), "in soft")
 		assert_eq(thin.position.y, tube.position.y, "on the health bar's line")
 		assert_gt(thin.position.x, tube.end.x, "beside it")
 	assert_eq(shown.readout.line_colour(&"activity"), _ui(&"bone"), "the state word is bone")
-	# The bars are drawn again as the tube's bands step, and not between steps.
+	# The bars are not drawn again as the bars' clock steps: a resting window draws nothing.
 	await _frames()
 	await _frames()
 	to_bar_step(0)
@@ -233,7 +238,7 @@ func test_r2_the_hero_window() -> void:
 	to_bar_step(1)
 	shown.advance(0.0)
 	await _frames()
-	assert_eq(shown.body_draws, drawn + 1, "the bands stepped: drawn once more")
+	assert_eq(shown.body_draws, drawn, "the clock stepped: not drawn again")
 	# Low: the bar blinks, in the class's colour still.
 	hero.health = maxi(hero.max_health() / 10, 1)
 	shown.advance(5.0)
@@ -295,7 +300,7 @@ func test_r3_talent_nodes() -> void:
 	var head: AbilityNode = heads[0]
 	assert_eq(head.state(), AbilityNode.State.TAKEN, "the first ability is known")
 	assert_eq(head.frame_colour(), tint, "a taken node: the class's border")
-	assert_eq(head.inside_colour(), UiColours.over(tint, TAKEN), "the class at 16% over fill")
+	assert_eq(head.inside_colour(), _ui(&"mid"), "a head's box is mid, as the frame's")
 	assert_eq(head.picture.modulate, Color.WHITE, "its picture at full")
 	assert_eq(_colour(head.name_label), _ui(tint), "a head's name is the class's colour")
 	assert_eq(head.status_label.text, "Known")
@@ -316,16 +321,17 @@ func test_r3_talent_nodes() -> void:
 		return
 	open.advance(0.0)
 	assert_true(open.is_pulsing(), "one to take blinks")
-	var first: StringName = open.frame_colour()
-	assert_true(first in [&"gold", &"gold_dim"], "in gold")
+	assert_eq(open.frame_colour(), &"gold", "in gold")
+	assert_true(open.has_caret(), "with a mark after its name")
+	var first: bool = open.caret_shown()
 	UiBar.tick(HALF_BLINK)
-	var second: StringName = open.frame_colour()
-	assert_true(second in [&"gold", &"gold_dim"], "and gold's dim")
-	assert_ne(first, second, "it blinks")
+	open.advance(0.0)
+	assert_eq(open.frame_colour(), &"gold", "steady")
+	assert_ne(open.caret_shown(), first, "its mark blinks")
 	assert_eq(open.inside_colour(), _ui(&"fill"), "on fill")
 	assert_eq(closed.frame_colour(), &"edge", "a closed node: an edge border")
 	assert_eq(closed.inside_colour(), _ui(&"fill"), "on fill")
-	assert_eq(_colour(closed.name_label), _ui(&"soft"), "its name soft")
+	assert_eq(_colour(closed.name_label), _ui(&"faint"), "its name faint")
 	assert_true(closed.has_lock(), "and a lock")
 	# Taking it: the node takes the class's colour.
 	var taking: StringName = open.node_id

@@ -109,6 +109,7 @@ func _learn(node_id: StringName) -> void:
 	_click_node(node_id)
 	_click_and_show(_points().choose_button)
 	_frame()
+	_hud.advance(AbilityNode.BOUGHT_SECONDS)  # the points line rolls to its new number
 
 
 func _state(node_id: StringName) -> AbilityNode.State:

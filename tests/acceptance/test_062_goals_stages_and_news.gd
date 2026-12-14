@@ -491,7 +491,7 @@ func test_r6_catching_up_bar() -> void:
 	assert_eq(labels.size(), 1, "its text")
 	if labels.size() == 1:
 		assert_eq(labels[0].text, "Catching up...")
-		assert_eq(_font_of(labels[0]), UiText.font(true), "in the new font")
+		assert_eq(_font_of(labels[0]), UiText.font(), "in the new font, plain")
 	for child: Node in main.hud_layer.get_children():
 		var item: CanvasItem = child as CanvasItem
 		assert_true(item == null or not item.visible, "nothing on the old layer: %s" % child.name)

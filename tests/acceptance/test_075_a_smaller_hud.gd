@@ -210,9 +210,7 @@ func test_r4_a_change_shows_on_the_next_frame() -> void:
 			each.xp += 5
 		_advance_ui(main)
 		var to_go: int = Hero.xp_for_level(2) - hero.xp
-		assert_eq(
-			shown.readout.line(&"xp"), "5 / 20 XP, %d to level 2" % to_go, "%s: the XP" % what
-		)
+		assert_eq(shown.readout.line(&"xp"), "5 / 20, %d to level 2" % to_go, "%s: the XP" % what)
 		assert_gt(frame.shown.shown_xp(), xp_shown, "%s: the frame's XP bar moves" % what)
 		assert_ne(hud.goals_view.rows[skill].detail_label.text, detail, "%s: the goal" % what)
 		assert_eq(

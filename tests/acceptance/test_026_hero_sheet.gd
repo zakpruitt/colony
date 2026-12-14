@@ -141,7 +141,7 @@ func test_r2_who_they_are() -> void:
 				sheet.portrait.texture, HeroPortrait.of(hero.class_id), "%s: its class's" % what
 			)
 			var frame_icon: Vector2 = _hud.frames[i].icon.size
-			assert_eq(sheet.portrait.size, frame_icon * 2.0, "%s: twice the frame's size" % what)
+			assert_eq(sheet.portrait.size, frame_icon, "%s: the frame's size" % what)
 			assert_true(sheet.portrait.is_visible_in_tree(), "%s: shown" % what)
 	assert_eq(sheet.readout.line(&"level"), "Level %d" % _hero(3).level)
 	sheet = _open(_hero(2).id)
@@ -155,7 +155,7 @@ func _expected_xp(hero: Hero) -> String:
 	var floor_xp: int = Hero.xp_for_level(hero.level)
 	var next_xp: int = Hero.xp_for_level(hero.level + 1)
 	return (
-		"%d / %d XP, %d to level %d"
+		"%d / %d, %d to level %d"
 		% [hero.xp - floor_xp, next_xp - floor_xp, next_xp - hero.xp, hero.level + 1]
 	)
 
