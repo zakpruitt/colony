@@ -92,7 +92,8 @@ only in those asserts; none is deleted.
 ## Paths
 
 - `game/ui/ui_moment.gd`, `game/ui/frame/milestones.gd`, `game/ui/frame/purse.gd`,
-  `game/hud/hud.gd` (the call where a coin lands, nothing else), `game/effects/resource_effects.gd`
+  `game/hud/hud.gd` (the call where a coin lands, and the count's own bump and its colour going,
+  which the purse's landing replaces; nothing else), `game/effects/resource_effects.gd`
   only if a landing's call must move, `game/ui/picture_specimen.gd`
 - `tests/acceptance/test_215_the_moments.gd`, and the asserts named under Acceptance
 - `docs/style-bible.md` ("The UI in Deepglow"), `docs/wiki/`
