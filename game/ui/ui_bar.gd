@@ -26,6 +26,11 @@ static var _clock: float = 0.0
 ## Given to [method _tube] when it paints on a canvas: never written, so never grown.
 static var _no_rects: Array[Rect2] = []
 static var _no_colours: PackedColorArray = []
+## While true, every stroke painted on a canvas is also appended to [member painted] and
+## [member painted_colours], so a test can read what [method draw_bar] drew. Off in play.
+static var recording: bool = false
+static var painted: Array[Rect2] = []
+static var painted_colours: PackedColorArray = []
 
 ## How much of the bar is filled, from 0 to 1.
 var fraction: float = 0.0:
@@ -169,6 +174,9 @@ static func _put(
 ) -> void:
 	if canvas != null:
 		canvas.draw_rect(rect, colour)
+		if recording:
+			painted.append(rect)
+			painted_colours.append(colour)
 		return
 	rects.append(rect)
 	colours.append(colour)

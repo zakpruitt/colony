@@ -318,11 +318,14 @@ func test_r4_a_theme() -> void:
 	# Measured: tall enough to hit, wide enough for the text, the key hint shown after it.
 	for made: UiButton in [button, plain]:
 		assert_gte(made.size.y, 20.0, "%s: a hit area at least 20 tall" % made.text)
-		assert_gte(made.size.x, UiText.width(made.text) + 8.0, "%s: padded" % made.text)
+		assert_gte(made.size.x, UiText.width(made.text, true) + 8.0, "%s: padded" % made.text)
 	assert_eq(button.key_hint, "U", "the key hint")
 	assert_eq(button.alignment, HORIZONTAL_ALIGNMENT_LEFT, "the text first")
 	var hinted: float = (
-		UiText.width("Shop") + UiButton.HINT_GAP + UiText.width("U") + 2.0 * UiTheme.BUTTON_PAD_X
+		UiText.width("Shop", true)
+		+ UiButton.HINT_GAP
+		+ UiText.width("U")
+		+ 2.0 * UiTheme.BUTTON_PAD_X
 	)
 	assert_gte(button.size.x, hinted, "room for the text, the gap and the key")
 	assert_gt(button.size.x, plain.size.x, "wider than without the key")

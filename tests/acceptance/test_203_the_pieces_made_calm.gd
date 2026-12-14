@@ -185,6 +185,35 @@ func test_r2_a_button_has_five_looks() -> void:
 		rest.name_rect().size.x, UiText.width("Rest") - UiText.SPACING, "a button's text is plain"
 	)
 	assert_false(UiButton.new().has_method(&"band_colour"), "the gold band is gone")
+	# A caller's text colour (the area's name, soft) is the colour drawn.
+	var tinted := UiButton.new("Area")
+	await _buttons([tinted] as Array[UiButton])
+	WindowText.set_colour(tinted, UiColours.SOFT)
+	await _frames()
+	assert_eq(tinted.text_drawn, _named_colour(&"soft"), "a caller's colour is drawn")
+	assert_eq(tinted.plate_drawn.a, 1.0, "painted over the engine's own text")
+	tinted.remove_theme_color_override(&"font_color")
+	await _frames()
+	assert_eq(tinted.text_drawn, _named_colour(&"bone"), "taken away: the look's colour")
+	var note := DefeatNoteView.new()
+	_themed(note)
+	var texts: Array[String] = ["Go"]
+	var lines: Array[String] = ["A line"]
+	note.show_note(lines, texts, [false] as Array[bool], &"faint", 400.0, 100.0)
+	note.visible = true
+	await _frames()
+	var going: UiButton = note.buttons[0]
+	assert_eq(going.text_drawn, _named_colour(&"faint"), "a fading note's button: its fade")
+	assert_eq(going.plate_drawn.a, 1.0, "painted over the engine's own text")
+	note.show_note(lines, texts, [false] as Array[bool], &"", 400.0, 100.0)
+	await _frames()
+	assert_eq(going.text_drawn, _named_colour(&"bone"), "the fade over: its own colour")
+	var main_area: Main = _main(ROOM_LARGE)
+	await _frames()
+	var area: UiButton = main_area.hud.place_panel.area_button
+	assert_eq(area.text_drawn, _named_colour(&"soft"), "the place's area name: soft, as drawn")
+	assert_eq(area.plate_drawn.a, 1.0, "painted over the engine's own text")
+	main_area.free()
 	# The shop's buy and the roster's recruit offer while the party can pay.
 	var main: Main = _main(ROOM_LARGE)
 	main.simulation.party.gold = 0
@@ -313,6 +342,19 @@ func test_r4_a_button_answers_the_mouse() -> void:
 	await _frames()
 	assert_eq(button.sunk_drawn, 0, "released: back")
 	assert_eq(button.key_rect(), key_at, "nothing laid out moves")
+	# A draw measures no text: the widths are kept until the text changes.
+	var measured: int = UiButton.measures
+	for i: int in 4:
+		_hover(button, i % 2 == 0)
+		button.advance(UiButton.EASE_SECONDS / 2.0)
+		await _frames()
+	assert_eq(UiButton.measures, measured, "redrawn as it eases: nothing measured")
+	button.text = "Eased"
+	await _frames()
+	assert_eq(UiButton.measures, measured + 1, "a new text: measured once")
+	_hover(button, false)
+	button.advance(UiButton.EASE_SECONDS)
+	await _frames()
 	# Quiet frames draw nothing.
 	var drawn: Array[int] = [0]
 	button.draw.connect(func() -> void: drawn[0] += 1)
@@ -416,19 +458,23 @@ func test_r6_a_bar_is_still_until_it_glints() -> void:
 	assert_eq(_glints(_strokes(rect, 0.5, light, 0.5), light), [Rect2(24, 0, 3, 6)], "half way")
 	assert_eq(_glints(_strokes(rect, 0.5, light, 1.0), light), [Rect2(47, 0, 3, 6)], "at the end")
 	assert_eq(_strokes(rect, 0.5, light, 1.0)[-1], [Rect2(49, 0, 1, 6), white], "edge on top")
-	# draw_bar takes where a glint is last, and paints the same tube (the strokes above).
+	# draw_bar takes where a glint is last, and paints the strokes above, the band among them.
 	var canvas := Control.new()
 	_themed(canvas)
-	var painted: Array[int] = [0]
-	canvas.draw.connect(
-		func() -> void:
-			UiBar.draw_bar(canvas, rect, 0.5, light, light, light, 0.5)
-			UiBar.draw_bar(canvas, rect, 0.5, light, light, light)
-			painted[0] += 1
-	)
+	canvas.draw.connect(func() -> void: UiBar.draw_bar(canvas, rect, 0.5, light, light, light, 0.5))
+	UiBar.painted.clear()
+	UiBar.painted_colours.clear()
+	UiBar.recording = true
 	canvas.queue_redraw()
 	await _frames()
-	assert_eq(painted[0], 1, "draw_bar paints with a glint and without")
+	UiBar.recording = false
+	var painted: Array[Array] = []
+	for i: int in UiBar.painted.size():
+		painted.append([UiBar.painted[i], UiBar.painted_colours[i]])
+	assert_eq(painted, _strokes(rect, 0.5, light, 0.5), "draw_bar paints the strokes, glint too")
+	assert_eq(_glints(painted, light), [Rect2(24, 0, 3, 6)] as Array[Rect2], "the band painted")
+	UiBar.painted.clear()
+	UiBar.painted_colours.clear()
 	# Still: 2 s of the clock draws a filled bar no more than once.
 	var holder := VBoxContainer.new()
 	holder.size = Vector2(120, 40)

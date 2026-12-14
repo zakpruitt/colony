@@ -39,15 +39,24 @@ const SINK: int = 1
 const ICON_OFF: Color = Color(1, 1, 1, 0.4)
 ## Each look's plate, border and text, by name, at rest and under the mouse; &"" for a part
 ## not drawn. A quiet button has no box: its plate shows only under the mouse.
-const LOOKS: Dictionary[StringName, Array] = {
-	&"rest": [[&"fill", &"edge", &"bone"], [&"mid", &"soft", &"bone"]],
-	&"chosen": [[&"mid", &"edge", &"bone"], [&"mid", &"soft", &"bone"]],
-	&"offers": [[&"fill", &"gold", &"gold"], [&"mid", &"gold_hot", &"gold_hot"]],
-	&"off": [[&"fill", &"edge", &"faint"], [&"fill", &"edge", &"faint"]],
-	&"quiet_rest": [[&"", &"", &"soft"], [&"mid", &"", &"bone"]],
-	&"quiet_chosen": [[&"", &"", &"bone"], [&"mid", &"", &"bone"]],
-	&"quiet_off": [[&"", &"", &"faint"], [&"", &"", &"faint"]],
-}
+## Indexed as [constant LOOK_NAMES], so a draw reads it without building anything.
+const LOOKS: Array[Array] = [
+	[[&"fill", &"edge", &"bone"], [&"mid", &"soft", &"bone"]],
+	[[&"mid", &"edge", &"bone"], [&"mid", &"soft", &"bone"]],
+	[[&"fill", &"gold", &"gold"], [&"mid", &"gold_hot", &"gold_hot"]],
+	[[&"fill", &"edge", &"faint"], [&"fill", &"edge", &"faint"]],
+	[[&"", &"", &"soft"], [&"mid", &"", &"bone"]],
+	[[&"", &"", &"bone"], [&"mid", &"", &"bone"]],
+	[[&"", &"", &"faint"], [&"", &"", &"faint"]],
+]
+## Each look's name, in the order of [constant LOOKS].
+const LOOK_NAMES: Array[StringName] = [
+	&"rest", &"chosen", &"offers", &"off", &"quiet_rest", &"quiet_chosen", &"quiet_off"
+]
+
+## How many times a button has measured its text or key, every button together. A draw measures
+## nothing: the widths are kept until the text or the key changes. Tests read it.
+static var measures: int = 0
 
 ## The key that does what the button does, shown after its text; "" for none.
 var key_hint: String = "":
@@ -114,6 +123,13 @@ var _hovering: bool = false
 var _held: bool = false
 ## True from the mouse's arrival or leaving until the look has eased to match.
 var _easing: bool = false
+## The text's colour a caller gave with a [code]font_color[/code] override, clear for none.
+var _ink: Color = Color(0, 0, 0, 0)
+## The text and key last measured, and their widths ([method _plain_width], [method _key_width]).
+var _measured_text: String = ""
+var _measured_width: float = 0.0
+var _measured_key: String = ""
+var _measured_key_width: float = 0.0
 
 
 func _init(label_text: String = "", key: String = "") -> void:
@@ -141,6 +157,8 @@ func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_DRAW:
 			_paint_box()
+		NOTIFICATION_THEME_CHANGED:
+			_take_ink()
 		NOTIFICATION_MOUSE_ENTER:
 			_hovering = true
 			_ease()
@@ -166,6 +184,17 @@ func _gui_input(event: InputEvent) -> void:
 		queue_redraw()
 
 
+## Takes a [code]font_color[/code] override a caller set ([method WindowText.set_colour]) as the
+## text's colour; removed, the look's colour comes back.
+func _take_ink() -> void:
+	var given: Color = Color(0, 0, 0, 0)
+	if has_theme_color_override(&"font_color"):
+		given = get_theme_color(&"font_color")
+	if given != _ink:
+		_ink = given
+		queue_redraw()
+
+
 ## Moves the ease on by [param delta] seconds toward the look the mouse asks for, redrawing as it
 ## goes; when it arrives the button stops working in a frame. Called every frame while easing;
 ## tests call it.
@@ -188,24 +217,36 @@ func is_held() -> bool:
 ## The names of the look's plate, border and text colours, at rest or [param under] the mouse;
 ## [code]&""[/code] for a plate or border not drawn.
 func look_names(under: bool) -> Array[StringName]:
-	var pair: Array = LOOKS[look()]
 	var made: Array[StringName] = []
-	var names: Array = pair[1 if under and not disabled else 0]
-	made.assign(names)
+	for part: int in 3:
+		made.append(_part(_look_index(), under, part))
 	return made
 
 
-## Which of [constant LOOKS] the button wears: off, offering (over chosen), chosen or at rest,
-## each quiet or not.
+## Which of [constant LOOKS] the button wears, by name: off, offering (over chosen), chosen or at
+## rest, each quiet or not.
 func look() -> StringName:
-	var named: StringName = &"rest"
+	return LOOK_NAMES[_look_index()]
+
+
+## Where the button's look is in [constant LOOKS]: off, offering (over chosen), chosen or at
+## rest; a quiet button's three after the four ordinary ones, with no offering.
+func _look_index() -> int:
 	if disabled:
-		named = &"off"
-	elif offers and not quiet:
-		named = &"offers"
-	elif lit:
-		named = &"chosen"
-	return StringName("quiet_" + named) if quiet else named
+		return 6 if quiet else 3
+	if quiet:
+		return 5 if lit else 4
+	if offers:
+		return 2
+	return 1 if lit else 0
+
+
+## The name of [param part] (0 plate, 1 border, 2 text) of the look at [param index], at rest or
+## [param under] the mouse.
+func _part(index: int, under: bool, part: int) -> StringName:
+	var pair: Array = LOOKS[index]
+	var names: Array = pair[1 if under and not disabled else 0]
+	return names[part]
 
 
 ## The look the mouse asks for: 1 under it, else 0; 0 for a button that is off.
@@ -252,11 +293,12 @@ func _paint_box() -> void:
 	elif not _easing:
 		# Turned on under the mouse: it takes the look at once.
 		_under = _goal()
-	var rest: Array[StringName] = look_names(false)
-	var over: Array[StringName] = look_names(true)
-	var plate: Color = _between(rest[0], over[0], _under)
-	var border: Color = _between(rest[1], over[1], _under)
-	text_drawn = _between(rest[2], over[2], _under)
+	var index: int = _look_index()
+	var plate: Color = _between(_part(index, false, 0), _part(index, true, 0), _under)
+	var border: Color = _between(_part(index, false, 1), _part(index, true, 1), _under)
+	text_drawn = _between(_part(index, false, 2), _part(index, true, 2), _under)
+	if _ink.a > 0.0 and not disabled:
+		text_drawn = _ink
 	var whole := Rect2(Vector2.ZERO, size)
 	border_drawn = border if border.a > 0.0 else Color(0, 0, 0, 0)
 	plate_drawn = plate if plate.a > 0.0 else Color(0, 0, 0, 0)
@@ -357,7 +399,7 @@ static func gaps(button_size: Vector2) -> Array[Rect2]:
 func key_rect() -> Rect2:
 	if key_hint.is_empty():
 		return Rect2()
-	var letter: float = UiText.width(key_hint) - UiText.SPACING
+	var letter: float = _key_width()
 	var top: float = floorf((size.y - UiText.LINE_HEIGHT) / 2.0)
 	var right: float = size.x - get_theme_stylebox(&"normal").get_margin(SIDE_RIGHT)
 	if not key_cap:
@@ -392,7 +434,7 @@ func name_rect() -> Rect2:
 	if text.is_empty():
 		return Rect2()
 	var box: StyleBox = get_theme_stylebox(&"normal")
-	var wide: float = UiText.width(text) - UiText.SPACING
+	var wide: float = _plain_width()
 	var left: float = box.get_margin(SIDE_LEFT)
 	var top: float = box.get_margin(SIDE_TOP)
 	var room := Vector2(size.x - box.get_margin(SIDE_RIGHT), size.y - box.get_margin(SIDE_BOTTOM))
@@ -437,6 +479,25 @@ func hinted_width() -> int:
 ## True when the key is shown in a cap at the corner.
 func _cornered() -> bool:
 	return key_cap and key_corner and not key_hint.is_empty()
+
+
+## The text's width in the plain weight it is drawn in, without the space after its last
+## letter, measured once for each text.
+func _plain_width() -> float:
+	if text != _measured_text:
+		_measured_text = text
+		_measured_width = UiText.width(text) - UiText.SPACING
+		measures += 1
+	return _measured_width
+
+
+## The key's width, without the space after its letter, measured once for each key.
+func _key_width() -> float:
+	if key_hint != _measured_key:
+		_measured_key = key_hint
+		_measured_key_width = UiText.width(key_hint) - UiText.SPACING
+		measures += 1
+	return _measured_key_width
 
 
 ## The room the text takes, in the button's theme font (bold for an ordinary button, which keeps

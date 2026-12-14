@@ -348,8 +348,19 @@ func test_r6_a_bar_is_light_in_a_tube() -> void:
 	_themed(holder)
 	var shown := UiBar.new(&"knight")
 	shown.fraction = 0.5
-	holder.add_child(shown)
+	var empty := UiBar.new(&"knight")
+	var hidden := UiBar.new(&"knight")
+	hidden.fraction = 0.5
+	hidden.visible = false
+	var slim := UiBar.new()
+	slim.thin = true
+	slim.fraction = 0.5
+	for bar: UiBar in [shown, empty, hidden, slim]:
+		holder.add_child(bar)
 	await _frames()
+	var drawn: Dictionary[UiBar, int] = {}
+	for bar: UiBar in [shown, empty, hidden, slim]:
+		drawn[bar] = bar.draws
 	assert_gt(shown.draws, 0, "a bar is drawn")
 	var settled: int = shown.draws
 	for frame: int in 120:
@@ -357,6 +368,9 @@ func test_r6_a_bar_is_light_in_a_tube() -> void:
 		await get_tree().process_frame
 	await _frames()
 	assert_eq(shown.draws, settled, "2 seconds of the clock: no redraw")
+	assert_eq(empty.draws - drawn[empty], 0, "none when empty")
+	assert_eq(hidden.draws - drawn[hidden], 0, "none when hidden")
+	assert_eq(slim.draws - drawn[slim], 0, "none for the thin bar")
 	shown.fraction = 0.5
 	shown.fill = &"knight"
 	await _frames()
