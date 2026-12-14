@@ -121,7 +121,7 @@ func _placed(
 
 
 ## [param number] takes [param amount] if, grown, its path stays clear of the other numbers in
-## [param showing] ([method NumberPlace.clashes]); false, and it is as it was, otherwise.
+## [param showing] ([method NumberPlace.clashes]); false, its amount and words untouched, otherwise.
 func _joined_clear(number: FxText, amount: int, showing: Array[FxText]) -> bool:
 	var text: String = number.text
 	var grown_at: float = number.grown_at
