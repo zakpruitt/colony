@@ -13,17 +13,19 @@ func _init(window: TallyWindow) -> void:
 	_window = window
 
 
-## The lines showing, top first: the fight's line, a line per hero as "<class> <number>
+## The lines showing, top first: the fight's line (whole, as [method fight_text] says it, though
+## the caption may show it cut), a line per hero as "<class> <number>
 ## <share>%" ("Knight 1,234 45%"), then the quest lines ("Rogue: 4 quests"), then
 ## [method side_path_rows], then [method breakdown]. Empty while closed.
 func rows() -> Array[String]:
 	var lines: Array[String] = []
 	if not _window.is_open():
 		return lines
-	lines.append(_window._fight_label.text)
-	for i: int in _window._names.size():
+	lines.append(_window.caption_whole)
+	for i: int in _window.name_labels.size():
 		var shown: String = _window.value_labels[i].text
-		lines.append("%s %s %s" % [_window._names[i].text, shown, _window.share_labels[i].text])
+		var named: String = _window.name_labels[i].text
+		lines.append("%s %s %s" % [named, shown, _window.share_labels[i].text])
 	for label: Label in _window._quest_labels:
 		if label.visible:
 			lines.append(label.text)
@@ -96,6 +98,22 @@ func monsters_text(room: float) -> String:
 		parts.append("%d %s%s" % [count, named, "s" if count > 1 else ""])
 	var text: String = ", ".join(parts)
 	return text if UiText.width(text) <= room else fallback
+
+
+## [param words] cut to fit [param room] UI pixels: whole if they fit, else as many characters as
+## fit before [code]...[/code]. Measured in one pass, a character at a time.
+static func cut(words: String, room: float) -> String:
+	var dots: int = UiText.width("...")
+	var used: int = 0
+	var fits: int = -1
+	for i: int in words.length():
+		var wide: int = UiText.advance(words[i])
+		if fits < 0 and used + wide + dots - UiText.SPACING > room:
+			fits = i
+		used += wide
+		if used - UiText.SPACING > room:
+			return words.left(fits).strip_edges() + "..."
+	return words
 
 
 ## The line over the bars for the span chosen: which fight, or the session.

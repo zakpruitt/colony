@@ -1,31 +1,33 @@
 class_name AreaMapRow
 extends PanelContainer
-## One area's card on the Area map window: its name in bold with [code]Here[/code] or [code]On the
-## way, 7 s[/code] at the right, the level of its first stage, then the party's safe and furthest
-## stage there and its resource with the count held, beside its monsters and, past a line, its
-## guardian, as sprites (ticked once beaten). A closed area's card is dimmed and says which guardian
-## opens it and what it gives.
+## One area's row on the Area map window, with no box round it (the window puts an
+## [code]edge[/code] hairline between rows). At its left the area's name bold in its light with
+## [code]Here[/code] or [code]On the way, 7 s[/code] in [code]soft[/code] at the right of its line,
+## the level of its first stage in plain [code]bone[/code], the party's safe and furthest stage
+## there in [code]soft[/code], and under them its resource with its icon and the count held in
+## plain [code]bone[/code]; at its right its monsters' thumbs in a line and, past a 1-pixel
+## [code]edge[/code] tick, its guardian (ticked once beaten). A shut area's row is
+## [code]faint[/code], its thumbs dimmed, and says in [code]soft[/code] which guardian opens it.
 ##
-## The card is a button: an open area's card lights under the mouse and a left click emits
-## [signal clicked]; a closed area's card takes the click and does nothing. The chosen card has a
-## gold border. An open area's name is the colour of its light, and the card of the area the
-## party is in carries a gold diamond before its tag, as the stage list marks the party's stage.
+## The row is a button: an open area's row is [code]mid[/code] under the mouse, its content sinks
+## a pixel while the left button is held on it, and a press emits [signal clicked]; a shut area's
+## row takes the click and does nothing. The chosen row stays [code]mid[/code] with a 2-pixel
+## [code]bone[/code] line down its left; the row of the area the party is in carries that line in
+## the area's light instead (being here is not a gain, so no gold). It is drawn again only when
+## one of those changes.
 
-## A left click on an open area's card.
+## A left click on an open area's row.
 signal clicked
 
-## UI pixels: the space inside the card's edge, between the text and the sprites, and between two
-## sprites.
+## UI pixels: the space inside the row's edge, between the text and the sprites, and between two
+## sprites; the width of the line down its left, inside the space.
 const PAD: int = 4
+const LINE: int = 2
 const GAP: int = 10
 const THUMB_GAP: int = 2
 ## The tags after an area's name.
 const HERE: String = "Here"
 const ON_THE_WAY: String = "On the way, %d s"
-## The party's diamond: its rows' half widths from its top to its bottom, and the pixels
-## between it and the tag after it.
-const DIAMOND: Array[int] = [0, 1, 2, 3, 2, 1, 0]
-const DIAMOND_GAP: float = 5.0
 
 ## The area shown.
 var area_id: StringName
@@ -46,17 +48,25 @@ var chosen: bool = false:
 	set(value):
 		if chosen != value:
 			chosen = value
-			_restyle()
-## The box the party's diamond was last drawn in, in the card's pixels; no area while the party
-## is elsewhere.
-var diamond_drawn: Rect2 = Rect2()
+			queue_redraw()
+## What the last draw painted, in the row's pixels: the line down its left (no area for none) and
+## its colour, and every rectangle with its colour; and how many times it has been drawn. Tests
+## read them.
+var line_drawn: Rect2 = Rect2()
+var line_colour: Color = Color.TRANSPARENT
+var drawn_rects: Array[Rect2] = []
+var drawn_colours: PackedColorArray = []
+var draws: int = 0
 
 var _hovered: bool = false
-## True while the party is in this area: the card carries the diamond.
+var _held: bool = false
+## True while the party is in this area: the row carries the line in its light.
 var _here: bool = false
-## The name of the area's light among the UI's colours, made once: it is asked every frame.
+## The name of the area's light among the UI's colours, made once.
 var _light: StringName
-var _head: HBoxContainer
+## The row's two paddings, at rest and sunk, made once.
+var _rest: StyleBoxEmpty = _padding(0)
+var _sunk: StyleBoxEmpty = _padding(1)
 
 
 func _init(id: StringName) -> void:
@@ -72,11 +82,9 @@ func _init(id: StringName) -> void:
 	var head := HBoxContainer.new()
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	whole.add_child(head)
-	_head = head
-	head.sort_children.connect(queue_redraw)
 	name_label = _add(head, "Name", PlaceText.area_name(id), UiColours.BONE, true)
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tag_label = _add(head, "Tag", "", UiColours.BONE, true)
+	tag_label = _add(head, "Tag", "", UiColours.SOFT)
 	level_label = _add(whole, "Level", "", UiColours.BONE)
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -119,11 +127,11 @@ func _init(id: StringName) -> void:
 	_hold(guardian_thumb)
 	sprites.add_child(guardian_thumb)
 	whole.custom_minimum_size.x = line_width()
-	_restyle()
+	add_theme_stylebox_override(&"panel", _rest)
 
 
-## The text column's width: room for the stages and the resource lines any area's card can show.
-## The name with its tag and the level line run across the whole card, which the sprites make
+## The text column's width: room for the stages and the resource lines any area's row can show.
+## The name with its tag and the level line run across the whole row, which the sprites make
 ## wider than any of them.
 static func text_width() -> int:
 	var widest: int = UiText.width("Safe 999, furthest 999")
@@ -141,11 +149,11 @@ static func journey_seconds() -> int:
 	return ceili(GamePace.real(AreaTravel.JOURNEY_SECONDS))
 
 
-## The card's inner width at least: room for the longest name with the longest tag, and the
+## The row's inner width at least: room for the longest name with the longest tag, and the
 ## longest line saying how a closed area opens.
 static func line_width() -> int:
 	var widest: int = 0
-	var tag: int = UiText.width(ON_THE_WAY % journey_seconds(), true)
+	var tag: int = UiText.width(ON_THE_WAY % journey_seconds())
 	for id: StringName in Content.area_ids():
 		var def: AreaDef = Content.area(id)
 		widest = maxi(widest, UiText.width(PlaceText.area_name(id), true) + 8 + tag)
@@ -184,8 +192,8 @@ func show_area(
 	if is_open != open:
 		is_open = open
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if open else Control.CURSOR_ARROW
-		_restyle()
-	_show_text(name_label, name_label.text, light() if open else UiColours.SOFT)
+		queue_redraw()
+	_show_text(name_label, name_label.text, light() if open else UiColours.FAINT)
 	_show_text(tag_label, tag, tag_colour)
 	_show_text(level_label, level, UiColours.BONE if open else UiColours.SOFT)
 	_show_text(stages_label, stages, UiColours.SOFT if open else UiColours.FAINT)
@@ -215,26 +223,42 @@ func light() -> StringName:
 	return _light
 
 
-## The party's diamond, in gold, before the tag of the card of the area it is in.
+## The row's plate while it is lit or chosen, and the line down its left: [code]bone[/code]
+## while chosen, else the area's light while the party is here.
 func _draw() -> void:
-	diamond_drawn = Rect2()
-	if not _here or _head == null:
-		return
-	var tall: int = DIAMOND.size()
-	var at: Vector2 = _head.get_parent_control().position + _head.position + tag_label.position
-	at.x -= DIAMOND_GAP + tall
-	at.y += floorf((tag_label.size.y - tall) / 2.0)
-	var gold: Color = UiColours.colour(UiColours.GOLD)
-	var middle: float = floorf(tall / 2.0)
-	for y: int in tall:
-		var half: float = DIAMOND[y]
-		draw_rect(Rect2(at.x + middle - half, at.y + y, half * 2.0 + 1.0, 1.0), gold)
-	diamond_drawn = Rect2(at, Vector2(tall, tall))
+	draws += 1
+	drawn_rects.clear()
+	drawn_colours.clear()
+	line_drawn = Rect2()
+	line_colour = Color.TRANSPARENT
+	if is_highlighted() or (chosen and is_open):
+		_paint(Rect2(Vector2.ZERO, size), UiColours.colour(UiColours.MID))
+	var line: StringName = &""
+	if chosen and is_open:
+		line = UiColours.BONE
+	elif _here:
+		line = _light
+	if line != &"":
+		line_drawn = Rect2(0, 0, LINE, size.y)
+		line_colour = UiColours.colour(line)
+		_paint(line_drawn, line_colour)
 
 
-## True while the card is lit under the mouse: an open area's, shown.
+func _paint(rect: Rect2, colour: Color) -> void:
+	draw_rect(rect, colour)
+	drawn_rects.append(rect)
+	drawn_colours.append(colour)
+
+
+## True while the row is lit under the mouse: an open area's, shown.
 func is_highlighted() -> bool:
 	return _hovered and is_open and is_visible_in_tree()
+
+
+## The monsters' ids shown, in order, then the guardian's.
+## True while the left button is held on an open area's row: its content is sunk a pixel.
+func is_held() -> bool:
+	return _held
 
 
 ## The monsters' ids shown, in order, then the guardian's.
@@ -249,44 +273,39 @@ func monster_ids() -> Array[StringName]:
 
 func _gui_input(event: InputEvent) -> void:
 	var button: InputEventMouseButton = event as InputEventMouseButton
-	if button == null or button.button_index != MOUSE_BUTTON_LEFT or not button.pressed:
+	if button == null or button.button_index != MOUSE_BUTTON_LEFT:
 		return
 	accept_event()
-	if is_open:
+	_sink(button.pressed and is_open)
+	if button.pressed and is_open:
 		clicked.emit()
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_MOUSE_ENTER or what == NOTIFICATION_MOUSE_EXIT:
 		_hovered = what == NOTIFICATION_MOUSE_ENTER
-		_restyle()
+		queue_redraw()
 	elif what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
 		_hovered = false
+		_sink(false)
 
 
-## The names of the card's fill and its border: a panel's at rest, [code]mid[/code] under the
-## mouse, a gold border when chosen, and no border (sunk into the window) when closed.
-func box_colours() -> Array[StringName]:
-	var fill: StringName = UiColours.FILL
-	var edge: StringName = UiColours.EDGE
-	if not is_open:
-		edge = UiColours.FILL
-	elif is_highlighted():
-		fill = UiColours.MID
-	if chosen:
-		edge = UiColours.GOLD
-	return [fill, edge]
+## Sinks the row's content a pixel while [param on], as a held button's.
+func _sink(on: bool) -> void:
+	if _held == on:
+		return
+	_held = on
+	add_theme_stylebox_override(&"panel", _sunk if on else _rest)
 
 
-## The card's box. The padding is the same in every state.
-func _restyle() -> void:
-	var colours: Array[StringName] = box_colours()
-	var box: StyleBoxFlat = UiTheme.box(colours[0], colours[1], PAD, PAD)
-	if colours[0] == colours[1]:
-		box.set_border_width_all(1)
-		box.border_color = UiColours.colour(colours[1])
-		box.set_content_margin_all(PAD + 1)
-	add_theme_stylebox_override(&"panel", box)
+## The row's padding, its content [param by] pixels lower: room for the line at its left.
+static func _padding(by: int) -> StyleBoxEmpty:
+	var box := StyleBoxEmpty.new()
+	box.content_margin_left = PAD + LINE + 2
+	box.content_margin_right = PAD
+	box.content_margin_top = PAD + by
+	box.content_margin_bottom = PAD - by
+	return box
 
 
 ## A thumb keeps its own size inside the row, standing on the bottom.

@@ -1,19 +1,26 @@
 class_name TallyWindow
 extends WindowContent
 ## The party tally as a window on the UI layer, in the manner of a damage
-## meter: tabs for Damage, Healing and Taken, the Last fight / Session switch, a line saying which
-## fight, then one line per hero going down, in formation order (they follow a change of the four;
-## a portrait is the class the hero looks like): its portrait, its name in bold, its number
-## right-aligned in a column of equal-width digits and its share, over a bar in the hero's class
-## colour scaled to the largest. Under them the session span lists the quests of each hero who
-## has done any, then the side paths: the gates and caches opened and what the caches paid, for
-## the session and for each area ([method TallyText.side_path_rows]).
+## meter: the tabs for Damage, Healing and Taken; under them the Last fight / Session switch as
+## two quiet buttons with the span's caption in [code]soft[/code] at the right of their row (which
+## fight, or the session; cut with [code]...[/code] where it would pass the window, whole in its
+## tooltip); then one row per hero going down, in formation
+## order (they follow a change of the four; a portrait is the class the hero looks like): its
+## 16x16 portrait, its name bold in its class's colour, its number in plain [code]bone[/code]
+## right-aligned in a column and its share in [code]soft[/code], over a 2-pixel line in the
+## class's colour on [code]mid[/code] as long as the hero's share of the largest. When a number
+## changes the line eases over [constant HeroFrameView.EASE_SECONDS] and the number rolls over
+## [constant ROLL_SECONDS]; a number of 0 is [code]faint[/code], with no line. Under them the
+## session span lists the quests of each hero who has done any, then the side paths: the gates
+## and caches opened and what the caches paid, for the session and for each area
+## ([method TallyText.side_path_rows]). In a frame where nothing it shows changes it words
+## nothing, and a row is drawn again only when what it shows changes.
 ##
 ## Clicking a hero's line opens its abilities under it, indented, each with a thin
 ## bar: the open tab's measure by what dealt or gave it ("Whirlwind 412", "Strikes 950"), largest
 ## first. A second click closes it.
 ## [kbd]Q[/kbd] and [kbd]E[/kbd] change tab while the tally is the front window ([WindowKeys]
-## hears them).
+## hears them); the tabs' tooltips say so.
 ##
 ## The counting is a [Tally] fed every event the world tells of, open or not, from the moment the
 ## HUD is made: after time away the HUD is made only once the replay is over, so the time
@@ -42,17 +49,17 @@ const BY_ABILITY_LINES: int = 6
 ## What an open line shows on the Taken tab, which is not counted by ability.
 const TAKEN_NOTE: String = "Not counted by ability."
 const ROW_TIP: String = "Click to see this hero's numbers by ability."
-## UI pixels: the portrait's box, the heroes' bars' height, the abilities' bars' height, how far
+## UI pixels: the portrait's box, the heroes' lines' height, the abilities' bars' height, how far
 ## the abilities are indented, and the widest number the tally shows.
-const PORTRAIT: Vector2 = Vector2(18, 18)
-const BAR_HEIGHT: int = 6
+const PORTRAIT: Vector2 = Vector2(16, 16)
+const BAR_HEIGHT: int = 2
 const ABILITY_BAR_HEIGHT: int = 3
 const INDENT: int = 12
 const LONGEST_NUMBER: String = "99,999,999"
 ## UI pixels: the width of the fight's line, which wraps.
 const WIDTH: int = 200
-## The dim note of the keys, beside the switch.
-const KEYS_HINT: String = "Q E tabs"
+## Seconds a hero's number takes to roll to a new value.
+const ROLL_SECONDS: float = 0.4
 
 ## The tally's counting.
 var tally: Tally = Tally.new()
@@ -63,14 +70,18 @@ var spans: UiChoice = UiChoice.new(_values_of(Tally.Span.values()))
 var text: TallyText
 ## The tab buttons, in [enum Tally.Measure] order; the open one is lit.
 var tab_buttons: Array[UiButton] = []
-## The span switch's two buttons, in [enum Tally.Span] order; the chosen one is lit.
+## The span switch's two quiet buttons, in [enum Tally.Span] order; the chosen one is lit.
 var span_buttons: Array[UiButton] = []
-## Each row's portrait, line, bar, number and share, in formation order.
+## Each row's portrait, line, bar, number, share and name, in formation order; the span's caption
+## beside the switch, and the whole of what it says ([method TallyText.fight_text]).
 var portraits: Array[TextureRect] = []
 var hero_lines: Array[Control] = []
 var bars: Array[UiBar] = []
 var value_labels: Array[Label] = []
 var share_labels: Array[Label] = []
+var name_labels: Array[Label] = []
+var caption_label: Label
+var caption_whole: String = ""
 ## The open hero's ability lines as shown, top first; each holds its name, its number and a bar.
 var ability_lines: Array[Control] = []
 ## The tooltips, given by [method add_tips]; null until then.
@@ -89,12 +100,20 @@ var _area: StringName = &""
 var _depth: int = 1
 var _fight_kinds: Array[StringName] = []
 var _fight_monsters: Dictionary[int, bool] = {}
-var _fight_label: Label
-var _names: Array[Label] = []
 ## The hero each row shows, by id.
 var _row_ids: Array[int] = []
 var _eased: Array[EasedValue] = []
 var _goals: Array[float] = []
+## Each row's number as it rolls, the number it rolls to, and the whole number it shows.
+var _rolls: Array[EasedValue] = []
+var _amounts: Array[int] = []
+var _numbers: Array[int] = []
+## The measure and span the numbers were last counted in: a change of either shows the new
+## numbers at once, where a number that grows rolls.
+var _counted: Vector2i = Vector2i(-1, -1)
+## What the rows and lines were last made from, and what the caption was.
+var _seen: ShownValues = ShownValues.new()
+var _caption_from: ShownValues = ShownValues.new()
 var _quest_labels: Array[Label] = []
 ## The side paths' lines: two for the session, then two for each area.
 var _side_labels: Array[Label] = []
@@ -137,15 +156,17 @@ func setup(simulation: Simulation, world: World) -> void:
 ## its window.
 func add_tips(tips: UiTip) -> void:
 	tip = tips
+	var keys: String = "%s change tab." % KeyBook.label(&"tabs")
 	for i: int in tab_buttons.size():
-		tip.attach(tab_buttons[i], TAB_TIPS[i])
+		tip.attach(tab_buttons[i], "%s; %s" % [TAB_TIPS[i].trim_suffix("."), keys])
 	for i: int in span_buttons.size():
 		tip.attach(span_buttons[i], SPAN_TIPS[i])
 	for line: Control in hero_lines:
 		tip.attach(line, ROW_TIP)
 
 
-## Brings its lines up to date and eases the bars. Called every frame by the HUD; tests call it.
+## Brings its lines up to date, eases the lines and rolls the numbers. Called every frame by the
+## HUD; tests call it. The lines are worded only when something they show has changed.
 func advance(delta: float) -> void:
 	if _simulation == null:
 		return
@@ -154,10 +175,15 @@ func advance(delta: float) -> void:
 	_depth = _simulation.expedition.depth
 	if not is_open():
 		return
-	_refresh()
+	if _changed():
+		_refresh()
+	if _caption_changed():
+		_show_caption()
 	for i: int in _eased.size():
 		_eased[i].advance(_goals[i], delta)
 		bars[i].fraction = _eased[i].value
+		_rolls[i].advance(float(_amounts[i]), delta)
+		_show_number(i, roundi(_rolls[i].value))
 
 
 ## Opens the line of the hero with id [param hero_id], or closes it if it is open.
@@ -213,10 +239,79 @@ static func _values_of(values: Array) -> Array[int]:
 func _shown() -> void:
 	if _simulation == null:
 		return
+	_changed()
 	_refresh()
+	_caption_changed()
+	_show_caption()
 	for i: int in _eased.size():
 		_eased[i].snap(_goals[i])
 		bars[i].fraction = _goals[i]
+		_snap_number(i)
+
+
+## True when anything the lines show differs from the last look: the choices, the open hero, the
+## heroes and their numbers, their quests and the side paths.
+func _changed() -> bool:
+	var measure: Tally.Measure = measures.chosen() as Tally.Measure
+	var span: Tally.Span = spans.chosen() as Tally.Span
+	_seen.begin()
+	_seen.see(measures.chosen())
+	_seen.see(spans.chosen())
+	_seen.see(_opened)
+	for hero: Hero in _simulation.party.heroes:
+		_seen.see(hero.id)
+		_seen.see(tally.value(hero.id, measure, span))
+		_seen.see(tally.quests(hero.id))
+	_seen.see(tally.side_paths.changes)
+	return _seen.changed()
+
+
+## True when anything the caption says differs from the last look: the span, the fight, its
+## monsters and its whole seconds, or the session's.
+func _caption_changed() -> bool:
+	var span: int = spans.chosen()
+	_caption_from.begin()
+	_caption_from.see(span)
+	_caption_from.see(_fight_start)
+	_caption_from.see(_fight_end)
+	_caption_from.see(_fight_monsters.size())
+	var lasts: int = 0
+	if _fight_start >= 0 and _fight_end < 0:
+		lasts = roundi(GamePace.real_of_ticks(_simulation.tick - _fight_start))
+	_caption_from.see(lasts)
+	if span == Tally.Span.SESSION:
+		_caption_from.see(tally.fights())
+		_caption_from.see(floori(GamePace.real_of_ticks(_simulation.tick - _start_tick)))
+	return _caption_from.changed()
+
+
+## Words the span's caption.
+func _show_caption() -> void:
+	caption_whole = text.fight_text()
+	_fit_caption()
+
+
+## Shows the caption cut to the room its row leaves it, with the whole of it in its tooltip.
+func _fit_caption() -> void:
+	WindowText.set_text(caption_label, TallyText.cut(caption_whole, caption_label.size.x))
+	if tip != null:
+		tip.attach(caption_label, caption_whole)
+
+
+## Shows row [param row]'s number as [param shown]: [code]faint[/code] while the hero has none.
+func _show_number(row: int, shown: int) -> void:
+	if _numbers[row] == shown:
+		return
+	_numbers[row] = shown
+	value_labels[row].text = UiFormat.group_thousands(shown)
+	var none: bool = shown == 0 and _amounts[row] == 0
+	WindowText.set_colour(value_labels[row], UiColours.FAINT if none else UiColours.BONE)
+
+
+## Shows row [param row]'s number at once, as counted.
+func _snap_number(row: int) -> void:
+	_rolls[row].snap(float(_amounts[row]))
+	_show_number(row, _amounts[row])
 
 
 # --- Counting ------------------------------------------------------------------
@@ -292,24 +387,24 @@ func _build() -> void:
 		tabs.add_child(tab)
 		tab_buttons.append(tab)
 	var switch: HBoxContainer = _button_row("Spans")
+	switch.custom_minimum_size.x = WIDTH
 	for i: int in SPAN_NAMES.size():
 		var button := UiButton.new(SPAN_NAMES[i])
 		button.name = "%sSpan" % SPAN_NAMES[i].replace(" ", "")
+		button.quiet = true
 		button.pressed.connect(spans.choose.bind(i))
 		switch.add_child(button)
 		span_buttons.append(button)
-	var keys: Label = UiText.label(KEYS_HINT, UiColours.FAINT)
-	keys.name = "KeysHint"
-	keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	keys.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	keys.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	keys.size_flags_vertical = Control.SIZE_FILL
-	switch.add_child(keys)
-	_fight_label = UiText.label("", UiColours.BONE)
-	_fight_label.name = "Fight"
-	_fight_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_fight_label.custom_minimum_size = Vector2(WIDTH, 2 * UiText.LINE_HEIGHT)
-	add_child(_fight_label)
+	# The caption takes what the switch leaves of the row and never widens the window.
+	caption_label = UiText.label("", UiColours.SOFT)
+	caption_label.name = "Fight"
+	caption_label.clip_text = true
+	caption_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	caption_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	caption_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	caption_label.size_flags_vertical = Control.SIZE_FILL
+	caption_label.resized.connect(_fit_caption)
+	switch.add_child(caption_label)
 	for hero: Hero in _simulation.party.heroes:
 		_build_hero(hero)
 	for hero: Hero in _simulation.party.heroes:
@@ -356,10 +451,12 @@ func _follow_party() -> void:
 		_row_ids[i] = hero.id
 		hero_lines[i].name = "Hero%d" % hero.id
 		portraits[i].texture = _portrait(hero)
-		_names[i].text = hero.def().display_name
-		WindowText.set_colour(_names[i], ClassTint.of(hero))
+		name_labels[i].text = hero.def().display_name
+		WindowText.set_colour(name_labels[i], ClassTint.of(hero))
 		bars[i].fill = ClassTint.of(hero)
 		_eased[i].snap(0.0)
+		_amounts[i] = tally.value(hero.id, measures.chosen() as Tally.Measure, spans.chosen())
+		_snap_number(i)
 	if is_open():
 		_refresh()
 
@@ -407,8 +504,8 @@ func _build_hero(hero: Hero) -> void:
 	var hero_name: Label = UiText.label(hero.def().display_name, ClassTint.of(hero), true)
 	hero_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.add_child(hero_name)
-	_names.append(hero_name)
-	var value: Label = UiText.label("0", UiColours.BONE)
+	name_labels.append(hero_name)
+	var value: Label = UiText.label("0", UiColours.FAINT)
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	value.custom_minimum_size.x = UiText.width(LONGEST_NUMBER)
 	words.add_child(value)
@@ -418,11 +515,23 @@ func _build_hero(hero: Hero) -> void:
 	share.custom_minimum_size.x = UiText.width("100%")
 	words.add_child(share)
 	share_labels.append(share)
+	# The line stands in a holder of its height, so a row with no line keeps its height.
+	var holder := Control.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.custom_minimum_size.y = BAR_HEIGHT
+	column.add_child(holder)
 	var bar := UiBar.new(ClassTint.of(hero), &"", BAR_HEIGHT)
-	column.add_child(bar)
+	bar.thin = true
+	bar.custom_minimum_size.y = BAR_HEIGHT
+	bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bar.visible = false
+	holder.add_child(bar)
 	bars.append(bar)
 	_eased.append(EasedValue.new(HeroFrameView.EASE_SECONDS))
 	_goals.append(0.0)
+	_rolls.append(EasedValue.new(ROLL_SECONDS))
+	_amounts.append(0)
+	_numbers.append(0)
 	var indent := MarginContainer.new()
 	indent.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	indent.add_theme_constant_override(&"margin_left", INDENT)
@@ -466,6 +575,7 @@ func _on_chosen() -> void:
 	_light()
 	if is_open():
 		_refresh()
+		_show_caption()
 
 
 ## Lights the open tab and the chosen side of the switch.
@@ -476,11 +586,13 @@ func _light() -> void:
 		span_buttons[i].lit = i == spans.chosen()
 
 
-## Brings every line and bar goal up to date with the tally.
+## Brings every line and line goal up to date with the tally. A change of measure or span shows
+## the new numbers at once; a number that changes otherwise rolls to its new value.
 func _refresh() -> void:
 	var heroes: Array[Hero] = _simulation.party.heroes
 	var measure: Tally.Measure = measures.chosen() as Tally.Measure
 	var span: Tally.Span = spans.chosen() as Tally.Span
+	var counted := Vector2i(measure, span)
 	var amounts: Array[int] = []
 	var largest: int = 0
 	for hero: Hero in heroes:
@@ -488,12 +600,15 @@ func _refresh() -> void:
 		amounts.append(amount)
 		largest = maxi(largest, amount)
 	var percents: Array[int] = Tally.percents(amounts)
-	for i: int in mini(heroes.size(), _names.size()):
+	for i: int in mini(heroes.size(), name_labels.size()):
 		_goals[i] = float(amounts[i]) / largest if largest > 0 else 0.0
-		value_labels[i].text = UiFormat.group_thousands(amounts[i])
-		share_labels[i].text = "%d%%" % percents[i]
+		_amounts[i] = amounts[i]
+		if counted != _counted:
+			_snap_number(i)
+		WindowText.set_text(share_labels[i], "%d%%" % percents[i])
+		bars[i].visible = amounts[i] > 0
 		(hero_lines[i] as HeroLine).opened = heroes[i].id == _opened
-	_fight_label.text = text.fight_text()
+	_counted = counted
 	# The quests: the session's, a line for each hero who has done any.
 	var shown: int = 0
 	for hero: Hero in heroes:

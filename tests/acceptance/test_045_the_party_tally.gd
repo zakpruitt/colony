@@ -105,6 +105,8 @@ func _last_tick(kind: SimEvent.Kind) -> int:
 func _check_rows(sums: Dictionary[int, int], what: String) -> void:
 	var tally: TallyWindow = _hud.tally
 	var heroes: Array[Hero] = _sim.party.heroes
+	# Spec 213: a number rolls to its value over 0.4 s; it is read once it has come to rest.
+	tally.advance(TallyWindow.ROLL_SECONDS)
 	var rows: Array[String] = tally.text.rows()
 	var largest: int = 0
 	var total: int = 0

@@ -1,16 +1,17 @@
 class_name AreaMapWindow
 extends WindowContent
 ## The area map as a window on the UI layer: where the party can go. One
-## [AreaMapRow] card per area in order: its name, its monsters and guardian as sprites (named on
-## hover, the guardian ticked once beaten), the level of its first stage, the party's safe and
-## furthest stage there, its resource with the count held, and [code]Here[/code] or [code]On the
-## way, 7 s[/code]. A closed area's card is dimmed and says which guardian opens it and what it
-## gives.
+## [AreaMapRow] per area in order, an [code]edge[/code] hairline between two: its name, its
+## monsters and guardian as sprites (named on hover, the guardian ticked once beaten), the level
+## of its first stage, the party's safe and furthest stage there, its resource with the count
+## held, and [code]Here[/code] or [code]On the way, 7 s[/code]. A shut area's row is faint and
+## says which guardian opens it and what it gives.
 ##
-## Choosing an open card ([method choose], or a click on it) shows the stage chooser under the
-## cards: the stage, starting at that area's safe stage, between [code]-[/code] and [code]+[/code]
-## (1 to one past its furthest), coloured by the ladder's rule judged by that area's
-## levels with that word beside it, and a [code]Go[/code] button whose text says what it will do
+## Choosing an open row ([method choose], or a click on it) shows the stage chooser at the foot,
+## after a hairline: the stage, starting at that area's safe stage, between quiet [code]-[/code]
+## and [code]+[/code] (1 to one past its furthest), judged by the ladder's rule by that area's
+## levels with that word beside it, and a [code]Go[/code] button that offers, whose text says
+## what it will do
 ## ([code]Travel to The Claypits 3[/code], [code]Set target: stage 4[/code]). Go ([method go]) asks
 ## for the journey ([method Simulation.set_destination]) or, for the area the party is in, sets the
 ## target as the ladder does; a dangerous Go writes the ladder's warning in the journal; then the
@@ -20,7 +21,8 @@ extends WindowContent
 ## PlacePanel.area_button], which the [Hud] connects) opens and closes it. When an area opens, the
 ## bar's Map button carries a mark until the map has been opened, and the goals tracker shows a
 ## goal to visit it ([member news]). Everything that depends on the order of events is kept by
-## [AreaNews]. It moves only in [method advance], so a test can step it.
+## [AreaNews]. It moves only in [method advance], so a test can step it, and words and draws
+## nothing in a frame where nothing it shows has changed.
 
 ## Go set the target of the area the party is in to [param stage], as a click on the stage list
 ## does: the [Hud] shows it at once.
@@ -33,11 +35,11 @@ const TITLE: String = "Area map"
 const STAGE_TIP: String = "The stage to go to: - and + change it, up to one past the furthest."
 ## What the foot says while no area is chosen.
 const CHOOSE_HINT: String = "Click an open area to choose where the party goes."
-## UI pixels between cards, and between the cards and the foot.
-const CARD_GAP: int = 3
+## UI pixels between the rows and the foot's hairline, and between the foot's lines.
 const FOOT_GAP: int = 6
+const LINE_GAP: int = 3
 
-## One card per area, in area order.
+## One row per area, in area order.
 var rows: Array[AreaMapRow] = []
 ## The foot: the chosen area's name, the stage between - and +, how the stage looks, and Go.
 var place_label: Label
@@ -47,9 +49,11 @@ var plus_button: UiButton
 var risk_label: Label
 var go_button: UiButton
 var choose_label: Label
+## The hairline between the rows and the foot.
+var foot_rule: ColorRect
 ## What the map and its goal know, in the order of the events.
 var news: AreaNews
-## The tooltips of the cards and the foot, given by [method add_tips]; null until then.
+## The tooltips of the rows and the foot, given by [method add_tips]; null until then.
 var tip: UiTip
 ## The box a dangerous stage's tick was last drawn in after the risk's word, in the chooser's
 ## pixels (no area while the stage is not dangerous), and the colour it was drawn in.
@@ -70,12 +74,14 @@ var _stage: int = 0
 ## The last Go, as "area/stage", and the simulation's tick then.
 var _asked: String = ""
 var _asked_tick: int = -1
+## What the rows, the foot and the tooltips were last made from.
+var _seen: ShownValues = ShownValues.new()
 
 
 func _init() -> void:
 	super()
 	name = "AreaMapWindow"
-	add_theme_constant_override(&"separation", CARD_GAP)
+	add_theme_constant_override(&"separation", 0)
 
 
 ## Call once, before the first advance. [param world] may be null; [param ladder] and
@@ -90,6 +96,8 @@ func setup(
 	for id: StringName in Content.area_ids():
 		var made := AreaMapRow.new(id)
 		made.clicked.connect(choose.bind(id))
+		if not rows.is_empty():
+			add_child(_rule())
 		add_child(made)
 		rows.append(made)
 		_show_row(made)
@@ -97,7 +105,7 @@ func setup(
 	advance(0.0)
 
 
-## Gives every control its tooltip: the cards, the sprites and the foot (the area's
+## Gives every control its tooltip: the rows, the sprites and the foot (the area's
 ## name has its own, on the frame of the screen). Call once, after the map is in its window.
 func add_tips(tips: UiTip) -> void:
 	tip = tips
@@ -106,18 +114,44 @@ func add_tips(tips: UiTip) -> void:
 	_tip_now()
 
 
-## Brings the cards, the foot and the bar's mark up to date. Called every frame by the HUD;
-## tests call it.
+## Brings the rows, the foot and the bar's mark up to date. Called every frame by the HUD;
+## tests call it. The rows, the foot and the tooltips are worded only when something they show
+## has changed.
 func advance(_delta: float) -> void:
 	if _simulation == null:
 		return
 	_show_badge(news.unseen if has_mark() else 0)
 	if not is_open():
 		return
+	if _changed():
+		for each_row: AreaMapRow in rows:
+			_show_row(each_row)
+		_show_foot()
+		_tip_now()
+	_show_tick()
+
+
+## True when anything the rows, the foot or the tooltips show differs from the last look.
+func _changed() -> bool:
+	var e: Expedition = _simulation.expedition
+	var journeying: bool = e.state == Expedition.State.JOURNEYING
+	_seen.begin()
+	_seen.see(journeying)
+	_seen.see(e.area)
+	_seen.see(news.here)
+	_seen.see(_chosen)
+	_seen.see(_stage)
+	_seen.see(PartyLevels.lowest(_simulation.party))
+	var left: int = maxi(e.travel.arrive_tick - _simulation.tick, 0) if journeying else 0
+	_seen.see(ceili(GamePace.real_of_ticks(left)))
 	for each_row: AreaMapRow in rows:
-		_show_row(each_row)
-	_show_foot()
-	_tip_now()
+		var id: StringName = each_row.area_id
+		_seen.see(e.travel.is_open(id))
+		_seen.see(e.travel.progress_of(id))
+		_seen.see(news.is_beaten(id))
+		_seen.see(_simulation.party.resource(Content.area(id).resource))
+	_seen.see(tip != null)
+	return _seen.changed()
 
 
 ## Chooses area [param area_id]: its stage shows, starting at its safe stage. A closed or unknown
@@ -208,7 +242,7 @@ func risk(area_id: StringName, stage: int) -> DepthLadder.Risk:
 	return StageRisk.judge(stage, progress.x, level, lowest, progress.y)
 
 
-## The card of area [param area_id], or null.
+## The row of area [param area_id], or null.
 func row(area_id: StringName) -> AreaMapRow:
 	for each: AreaMapRow in rows:
 		if each.area_id == area_id:
@@ -248,18 +282,15 @@ func _heading() -> String:
 # --- Building ------------------------------------------------------------------
 
 
-## The foot under the cards: the hint while none is chosen, else the stage chooser over Go. Both
-## lines always keep their height, so choosing never moves the window's edge.
+## The foot under the rows, after a hairline: the hint while none is chosen, else the stage
+## chooser over Go. Both lines always keep their height, so choosing never moves the window's
+## edge.
 func _build_foot() -> void:
-	var spacer := Control.new()
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	spacer.custom_minimum_size.y = FOOT_GAP - CARD_GAP
-	add_child(spacer)
-	var line := ColorRect.new()
-	line.color = UiColours.colour(UiColours.MID)
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	line.custom_minimum_size.y = 1
-	add_child(line)
+	add_child(_gap(FOOT_GAP))
+	foot_rule = _rule()
+	foot_rule.name = "FootRule"
+	add_child(foot_rule)
+	add_child(_gap(FOOT_GAP))
 	var first := HBoxContainer.new()
 	first.name = "Chooser"
 	first.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -284,6 +315,7 @@ func _build_foot() -> void:
 	plus_button = _foot_button("Plus", "+")
 	plus_button.pressed.connect(step_stage.bind(1))
 	risk_label = _foot_label("Risk", UiColours.SOFT)
+	add_child(_gap(LINE_GAP))
 	var second := HBoxContainer.new()
 	second.name = "GoLine"
 	second.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -293,8 +325,26 @@ func _build_foot() -> void:
 	go_button = UiButton.new("Go")
 	go_button.name = "Go"
 	go_button.toggle_mode = false
+	go_button.offers = true
 	go_button.pressed.connect(go)
 	second.add_child(go_button)
+
+
+## A one-pixel [code]edge[/code] hairline across the window.
+static func _rule() -> ColorRect:
+	var line := ColorRect.new()
+	line.color = UiColours.colour(UiColours.EDGE)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.custom_minimum_size.y = 1
+	return line
+
+
+## [param tall] UI pixels of empty space.
+static func _gap(tall: int) -> Control:
+	var made := Control.new()
+	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	made.custom_minimum_size.y = tall
+	return made
 
 
 func _foot_label(label_name: String, colour: StringName, bold: bool = false) -> Label:
@@ -310,6 +360,7 @@ func _foot_button(button_name: String, text: String) -> UiButton:
 	var made := UiButton.new(text)
 	made.name = button_name
 	made.toggle_mode = false
+	made.quiet = true
 	made.custom_minimum_size.x = UiTheme.BUTTON_HEIGHT
 	_chooser.add_child(made)
 	return made
@@ -327,14 +378,12 @@ func _show_row(shown: AreaMapRow) -> void:
 	var e: Expedition = _simulation.expedition
 	var is_open_now: bool = _simulation.expedition.travel.is_open(id)
 	var tag: String = ""
-	var tag_colour: StringName = UiColours.BONE
 	var journeying: bool = e.state == Expedition.State.JOURNEYING
 	if journeying and id == e.area:
 		var left: int = ceili(
 			GamePace.real_of_ticks(maxi(e.travel.arrive_tick - _simulation.tick, 0))
 		)
 		tag = AreaMapRow.ON_THE_WAY % left
-		tag_colour = UiColours.SOFT
 	elif not journeying and id == news.here:
 		tag = AreaMapRow.HERE
 	var level: String = "Stage 1 is level %d" % def.level_at(1)
@@ -348,7 +397,7 @@ func _show_row(shown: AreaMapRow) -> void:
 		if guardian != null:
 			stages = level
 			level = AreaMapRow.opens_by(guardian, opener)
-	shown.show_area(is_open_now, tag, tag_colour, level, stages, news.is_beaten(id))
+	shown.show_area(is_open_now, tag, UiColours.SOFT, level, stages, news.is_beaten(id))
 	shown.show_resource(_simulation.party.resource(def.resource))
 	shown.chosen = id == _chosen
 
@@ -367,7 +416,12 @@ func _show_foot() -> void:
 	risk_label.text = _risk_text(_chosen, _stage)
 	if go_button.text != go_text():
 		go_button.text = go_text()
-	# A dangerous stage's tick blinks: the foot is drawn again only as its look changes.
+
+
+## A dangerous stage's tick blinks: the foot is drawn again only as its look changes.
+func _show_tick() -> void:
+	if _chosen == &"":
+		return
 	var look: int = 0
 	if risk(_chosen, _stage) == DepthLadder.Risk.DANGEROUS:
 		look = 2 if FramePiece.blink_dim() else 1
@@ -409,7 +463,7 @@ func _risk_text(area_id: StringName, stage: int) -> String:
 # --- Tooltips ------------------------------------------------------------------
 
 
-## Gives the cards, the sprites, the stage and Go the tooltips their state calls for now.
+## Gives the rows, the sprites, the stage and Go the tooltips their state calls for now.
 func _tip_now() -> void:
 	if tip == null:
 		return
