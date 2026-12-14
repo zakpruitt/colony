@@ -347,4 +347,5 @@ playtest. Shots of every screen before the pass are in `.shots/before/` on the l
 | 212 | [The Camp](212-the-camp/spec.md) (an upgrade one calm row whose price is gold only when it can be paid; hero cards plain plates; a buy that glints): landed ([#209](https://github.com/zakpruitt/colony/pull/209)), provisional | 204 |
 | 213 | [The map and the tally](213-the-map-and-the-tally/spec.md) (areas as rows, here marked without gold; the tally one row of choices over lines that move): provisional | 204 |
 | 214 | [The reading windows](214-the-reading-windows/spec.md) (journal, orders, help and the away report in three voices, sized to what they hold; the report counts its gains up): provisional | 204 |
-| last | The moments (banners, bubbles, a level, a purchase, gold arriving); wiki media, style bible, roadmap, summary: to write | all |
+| 215 | [The moments](215-the-moments/spec.md) (a gain marked by light and a few sparks, a banner as a plate that arrives as a window does, gold felt at the purse): provisional | 203, 207, 208 |
+| last | Wiki media, style bible, roadmap, summary: to write | all |
