@@ -4,19 +4,20 @@ extends Control
 ## HeroClassDef.abilities], [AbilityTree]): four columns side by side in the class's order, one an
 ## ability, and around them what every Talents tab has ([TalentPoints]): the points and the reset at
 ## the top, the paragon medallions under the columns once the hero has paragon points or ranks. No
-## plate stands round a column: an [code]edge[/code] hairline parts two.
+## plate stands round a column: each is a quarter of the tab's width, and an [code]edge[/code]
+## hairline stands at each quarter between two.
 ##
 ## Each column is a cluster ([AbilityNode]s): the ability's icon, large, centred at the top, its
-## name centred under it, and under that its augments as small icons, those that need nothing in a
-## row [constant APART] pixels apart about the column's middle in the ability's order, and each that
+## name centred under it, and under that its augments as smaller icons, those that need nothing in a
+## row [member apart] pixels apart about the column's middle in the ability's order, and each that
 ## needs another straight under it, a row ([constant RANK_GAP]) lower. No augment's name is written
 ## on the page: it is on the node's card. One-pixel lines join the ability's name down to a bar and
 ## down to each first augment ([method joins]), and each augment to what needs it. A line is the
 ## class's colour where both of its ends are the hero's (the ability known, the augment taken),
 ## [code]edge[/code] otherwise; the stem from the ability shared by its augments' lines is the
 ## class's colour once the ability is known. Every node shows how it stands (taken, open and
-## blinking while the hero has a point, open with none, closed); the first ability is known from
-## the start and is no node of [AbilityTree].
+## blinking while the hero has a point, open with none, closed); the first ability is known from the
+## start and is no node of [AbilityTree].
 ##
 ## A click on an open node while the hero has a point asks [code]Learn <name>?[/code] in the top
 ## row, answered [code]Learn[/code] (sends [method Training.take_talent]) or [code]Not yet[/code],
@@ -25,18 +26,17 @@ extends Control
 ## stands, for a closed node what it needs. Every value is read from the simulation at a [method
 ## refresh] after anything it reads changed, so a still tab formats nothing.
 
-## UI pixels between two columns (the hairline in their middle) and between the top row and the
-## heads.
-const COLUMN_GAP: float = 8.0
-const TOP_GAP: float = 6.0
+## UI pixels clear between the top row and the heads.
+const TOP_GAP: float = 12.0
 ## UI pixels from the foot of an ability's name to the stem's top, and to the bar it meets; from
-## the bar to the first augments; between a row of augments and the row under it; and between the
-## middles of two augments side by side.
+## the bar to the first augments; and between a row of augments and the row under it.
 const STEM_GAP: float = 1.0
 const STEM_FOOT: float = 5.0
 const DROP: float = 6.0
-const RANK_GAP: float = 10.0
-const APART: float = 40.0
+const RANK_GAP: float = 16.0
+## The least and the most UI pixels between the middles of two first augments side by side.
+const APART_LEAST: float = 44.0
+const APART_MOST: float = 64.0
 ## The points line's tooltip.
 const POINTS_TIP: String = "A talent point comes with every level until the tree is earned."
 
@@ -49,6 +49,10 @@ var paragon_label: Label
 var paragon_cells: Array[ParagonCell] = []
 ## How many times the tab has worded what it shows from the hero, ever.
 var worded: int = 0
+## UI pixels between the middles of two first augments side by side, for the columns' width:
+## (a column's width - a head's) / 2, held between [constant APART_LEAST] and
+## [constant APART_MOST].
+var apart: float = APART_MOST
 ## What the last draw painted, each stroke as [code][rect, colour][/code]. Tests read it.
 var painted: Array[Array] = []
 
@@ -125,7 +129,9 @@ func _draw() -> void:
 		var rect: Rect2 = stroke[0]
 		var colour: StringName = stroke[1]
 		_paint(rect, UiColours.colour(colour))
-	points.draw_rule()
+	var rule: Rect2 = points.rule()
+	if rule.has_area():
+		_paint(rule, edge)
 
 
 func _paint(rect: Rect2, colour: Color) -> void:
@@ -451,12 +457,14 @@ func _build_columns(hero: Hero) -> void:
 	var count: int = _abilities.size()
 	if count == 0:
 		return
-	var wide: float = floorf((_width - COLUMN_GAP * (count - 1)) / count)
+	var wide: float = floorf(_width / count)
+	var head: float = UiIcon.PICTURE_SIZE.x * AbilityNode.HEAD_TIMES + UiIcon.LARGE_FRAME * 2.0
+	apart = clampf(floorf((wide - head) / 2.0), APART_LEAST, APART_MOST)
 	_tint = ClassTint.of(hero)
 	var top: float = TalentPoints.ROW_HEIGHT + TOP_GAP
 	var foot: float = top
 	for i: int in count:
-		var x: float = i * (wide + COLUMN_GAP)
+		var x: float = i * wide
 		var column: Array[AbilityNode] = []
 		foot = maxf(foot, _build_cluster(_abilities[i], x + floorf(wide / 2.0), top, column))
 		_rows.append(column)
@@ -466,8 +474,7 @@ func _build_columns(hero: Hero) -> void:
 		room.size.y = foot - top
 		_columns[i] = room
 		if i > 0:
-			var between: float = room.position.x - ceilf(COLUMN_GAP / 2.0)
-			_hairlines.append(Rect2(between, top, 1, foot - top))
+			_hairlines.append(Rect2(room.position.x, top, 1, foot - top))
 
 
 ## Ability [param ability_id]'s cluster about the column's middle [param middle], from
@@ -502,7 +509,7 @@ func _build_cluster(
 		var picture: StringName = AugmentPicture.of(augment)
 		var augment_node := AbilityNode.new(id, picture, augment.display_name, false, _tint)
 		var needed: AbilityNode = null
-		var centre: float = middle + (nth - (firsts - 1) / 2.0) * APART
+		var centre: float = middle + (nth - (firsts - 1) / 2.0) * apart
 		var rank: int = 0
 		if each[1] > 0:
 			needed = _by_id.get(AbilityTree.node_of(ability_id, augment.needs), null)

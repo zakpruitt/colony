@@ -318,25 +318,29 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
 - **Hero windows** (spec 060, `game/ui/windows/`): `HeroWindows`, made by `UiRoot.setup` and handed to the
   `Hud`, owns one `HeroWindow` per place in the line, registered as `hero_0` to `hero_3`, and one
   for the bench (spec 113, "Views that follow the party"). Every hero window, the bench's too, is
-  as tall as the tallest needs, so lines line up across them. Places go by what is open: an
-  undragged place window takes, as it opens, the first free one of `HeroWindows._places`, worked
-  out then from `UiRoot.window_area()`: a cascade from beside the goals, each set `CASCADE.y` down
-  so every title shows and right as far as the room holds, in both rooms, the bench's window the
-  cascade's next. They are as tall as the tallest tab, or short enough that the cascade of the
-  windows open (two at least) clears the foot, worked out only as one opens or closes and as the
-  room changes, never per frame: a third or fourth open shortens every one, and as the count falls
-  to two they grow back and those never dragged take the first places again. The cascade's x step
-  is measured for a window whose tab scrolls (`HeroWindow.SCROLL_ROOM` wider), so a shortened one
-  stays in the room. A shortened window's content scrolls in
-  `HeroWindow.scroll`, the Talents tab's `top_row` standing above it.
+  as tall as the tallest needs, so lines line up across them, and three quarters of the room
+  wide (spec 218, `HeroWindow.width_in`): `HeroWindows.place_defaults` hands each window the
+  room's width as the room changes (`HeroWindow.set_width`, which builds its pages again once;
+  `HeroWindow.layouts` counts), the Talents tab's columns a quarter each, the Stats and Skills
+  pages `HeroWindow.READ_WIDTH` at the left. Places go by what is open: an undragged place window
+  takes, as it opens, the first free one of `HeroWindows._places`, worked out then from
+  `UiRoot.window_area()` and the room: the first centred in the room's width with its top at the
+  area's top (over the goals and the stage list), each after it `CASCADE.y` down and `CASCADE.x`
+  right so every title shows, the group moved left as far as the last of those open needs to end
+  in the room, the bench's window the cascade's next; as one opens or closes the undragged open
+  ones move with the group. One open alone is as tall as its tallest tab, up to the whole area;
+  with more open all are short enough that their cascade clears the foot, worked out only as one
+  opens or closes and as the room changes, never per frame: a second, third or fourth open
+  shortens every one, and as the count falls they grow back and those never dragged take the
+  first places again. A shortened window's content scrolls in `HeroWindow.scroll` (and the window
+  is `HeroWindow.SCROLL_ROOM` wider), the Talents tab's `top_row` standing above it.
   A window lays itself out by hand in 13-pixel lines (`WindowText`),
   sorts its chrome at once (`settle`), refreshes only while open (`advance`, called every frame) and snaps
   its bars as it opens. The tabs are `HeroStatsTab`, `HeroAbilitiesTab` (the class's four abilities
   and their augments, "Abilities with augments" below, with `TalentPoints` and the `ParagonCell`
   medallions) and `HeroSkillsTab`; they send the same commands the old sheet did. A node's picture is
-  its ability's own (spec 063, below). The paragon medallions sit under the columns, past the first view
-  (`HeroAbilitiesTab.base_height()` leaves them out, so two windows on Talents still sit side by side at
-  1280x720). `HeroWindows.setup` is handed the world and connects its own `_on_sim_event` (to
+  its ability's own (spec 063, below). The paragon medallions sit under the columns
+  (`HeroAbilitiesTab.base_height()` leaves them out). `HeroWindows.setup` is handed the world and connects its own `_on_sim_event` (to
   `World.listeners`, for the kinds it hears), which turns a
   recent `TALENT_TAKEN`, `PARAGON_SPENT` or `MICROSKILL_LEARNED` into a burst and a banner through
   `UiMoment`.

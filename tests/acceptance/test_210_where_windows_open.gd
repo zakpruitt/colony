@@ -91,14 +91,15 @@ func test_r1_a_first_place_is_clear_of_the_frame() -> void:
 			# The x a window clear of the goals would need, and the most the room holds.
 			var beside: float = goals.end.x + HudFrame.FRAME_GAP
 			var most: float = room.x - UiRoot.PLACE_GAP - rect.size.x
+			var hero: bool = shown is HeroWindow  # a hero window may cover the goals (spec 218)
 			for piece: String in frame:
-				if piece == "goals plate" and beside > most:
+				if piece == "goals plate" and (beside > most or hero):
 					continue
 				assert_false(
 					rect.intersects(frame[piece]),
 					"%s: %s at %s clear of the %s at %s" % [room, id, rect, piece, frame[piece]]
 				)
-			if beside > most:  # it covers no more of the goals than the room forces
+			if beside > most and not hero:  # it covers no more of the goals than the room forces
 				assert_eq(rect.position.x, most, "%s: %s as far right as it goes" % [room, id])
 		main.free()
 
@@ -118,6 +119,8 @@ func test_r2_left_windows_start_beside_the_goals() -> void:
 				goals.end.x + HudFrame.FRAME_GAP, room.x - UiRoot.PLACE_GAP - shown.size.x
 			)
 			var y: float = _band_foot(main) + HudFrame.FRAME_GAP
+			if shown is HeroWindow:  # centred in the room (spec 218)
+				x = floorf((room.x - shown.size.x) / 2.0)
 			assert_eq(shown.position, Vector2(x, y), "%s: %s beside the goals" % [room, id])
 		var band: float = _band_foot(main)
 		assert_gte(
@@ -172,9 +175,9 @@ func test_r3_hero_windows_each_show_a_title() -> void:
 		main.free()
 
 
-## Hero windows are one size, as tall as the open cascade lets them be: with one or two open a
-## knight's tree and medallions show whole; a third and a fourth shorten every one so all four
-## clear the foot, and closing two brings the whole tab back. In 1280x720 four are not shortened.
+## Hero windows are one size, as tall as the open cascade lets them be: with one open a knight's
+## tree and medallions show whole; more shorten every one so all four clear the foot, and closing
+## back to one brings the whole tab back. In 1280x720 four are not shortened.
 func test_r3_hero_windows_shorten_only_for_a_long_cascade() -> void:
 	for room: Vector2i in ROOMS:
 		var main: Main = _started(room)
@@ -202,6 +205,8 @@ func test_r3_hero_windows_shorten_only_for_a_long_cascade() -> void:
 			var named: String = "%s, four open: %s" % [what, other.window_id]
 			assert_eq(other.size.y, shown.size.y, "%s as tall as the knight's" % named)
 			for piece: String in frame:
+				if piece == "goals plate":
+					continue  # a hero window may cover the goals (spec 218)
 				assert_false(
 					other.get_global_rect().intersects(frame[piece]),
 					"%s, four open: %s clear of the %s" % [what, other.window_id, piece]
@@ -211,11 +216,11 @@ func test_r3_hero_windows_shorten_only_for_a_long_cascade() -> void:
 			_assert_whole(shown, "%s, four open" % what)
 		else:
 			assert_lt(shown.size.y, alone.y, "%s, four open: shortened" % what)
-		for i: int in range(2, heroes.size()):
+		for i: int in range(1, heroes.size()):
 			windows.window_of(heroes[i].id).close()
 		await _frames()
-		assert_eq(shown.size, alone, "%s, two open again: the size of one alone" % what)
-		_assert_whole(shown, "%s, two open again" % what)
+		assert_eq(shown.size, alone, "%s, one open again: the size of one alone" % what)
+		_assert_whole(shown, "%s, one open again" % what)
 		main.free()
 
 

@@ -1135,11 +1135,14 @@ short of is said in words beside it.
   a line and four pixels apart with no box. A skill is a row, its picture in a 28x28 box, with an `edge`
   hairline between two rows: one the hero has is named in bold `bone`, what it does plain `bone`, what it
   answers `soft`; one to come is `faint`, name, level and answers.
-- **Talent nodes.** No plate stands round a column: an `edge` hairline parts two. Each column is a
-  cluster: the ability's picture in a large square `UiIcon` (36x36) centred at the top, its name bold on
-  one line centred under it (the class's colour once known, `soft` before), and its augments in roomy
-  cut-cornered `UiIcon`s (24x24), the three that need nothing in a row 40 apart about the column's middle
-  and each other straight under the one it needs. No augment's name is written on the page. One-pixel
+- **Talent nodes.** A hero window is three quarters of the room wide and each column a quarter of
+  it. No plate stands round a column: an `edge` hairline at each quarter parts two. Each column is a
+  cluster, 12 pixels under the top row: the ability's picture at 3x in a square `UiIcon` (52x52)
+  centred at the top, its name bold on one line centred 4 pixels under it (the class's colour once
+  known, `soft` before), and its augments at 2x in cut-cornered `UiIcon`s (36x36), the three that
+  need nothing in a row about the column's middle, their middles (the column's width - 52) / 2 apart
+  held between 44 and 64 (64 in both rooms the game has), and each other straight under the one it
+  needs, 16 pixels lower; 8 pixels stay under the lowest thing on the page. No augment's name is written on the page. One-pixel
   lines run from under the ability's name to a bar and down to each first augment, and from an augment
   down to what needs it: the class's colour where both ends are the hero's (the stem under a known
   ability is), `edge` otherwise. A node's state is its frame's: taken, the tint's border and wash; to
@@ -1156,11 +1159,13 @@ short of is said in words beside it.
   and timing are `soft` on the line under it; its text is `soft`; what you can do (`Click to learn`) is
   `gold`, what is done (`Known`, `Learned`) `soft`, what stops you (`Needs Fireball`) `faint`. An upgrade's
   card is named in `bone`.
-- **A picture's frame** (`UiIcon`): large, the picture at 2x in a 2-pixel frame (36x36); small, at 1x in a
-  1-pixel frame (18x18), or roomy, at 1x in a 24x24 frame (a talent tree's augment); square or with its corners cut. It is `mid` with an `edge` border; `gold`,
+- **A picture's frame** (`UiIcon`): large, the picture at 2x in a 2-pixel frame (36x36), or at 3x
+  in the same (52x52, a talent tree's ability); small, at 1x in a 1-pixel frame (18x18); square or
+  with its corners cut. It is `mid` with an `edge` border; `gold`,
   blinking to `gold_dim` on the one blink's clock, when it is something to act on (`gold_hot` under the
   mouse); owned, a `soft` border, or with a tint the tint's colour over a fill of it at 16%; closed, `fill`
-  with the picture near black. A padlock is `faint`. A count sits at the bottom right in bold.
+  with the picture near black. A padlock is `faint`, its cells a pixel for every 18 of the frame's
+  width (1 small, 2 at 2x, 3 at 3x). A count sits at the bottom right in bold.
 - **The camp** (spec 212). An upgrade is one row 44 pixels tall with no box round it, an `edge`
   hairline between rows. Its picture stands in a 28x28 `mid` box with an `edge` border, the rank a
   small `soft` number at the box's lower right. The number key is `faint`, the name bold `bone`,

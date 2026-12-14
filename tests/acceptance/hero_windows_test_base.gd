@@ -10,6 +10,27 @@ const WIKI: String = "res://docs/wiki/heroes.html"
 # --- Helpers -------------------------------------------------------------------
 
 
+## A party of the classes [param ids] (up to four), played in a main laid out for [param room].
+func _party_of(ids: Array[StringName], room: Vector2i) -> Main:
+	var simulation := Simulation.new(1)
+	for i: int in mini(ids.size(), 4):
+		stand_in(simulation.party, ids[i], i)
+	return _main_of(simulation, room)
+
+
+## Every canvas item on [param node]'s branch, itself included.
+func _items(node: Node, into: Array[CanvasItem]) -> void:
+	if node is CanvasItem:
+		into.append(node as CanvasItem)
+	for child: Node in node.get_children():
+		_items(child, into)
+
+
+## [param rect], a rectangle in [param control]'s own pixels, on the UI layer.
+static func _on_layer(control: Control, rect: Rect2) -> Rect2:
+	return Rect2(control.get_global_transform() * rect.position, rect.size)
+
+
 func _hero(main: Main, class_id: StringName) -> Hero:
 	for hero: Hero in main.simulation.party.heroes:
 		if hero.class_id == class_id:

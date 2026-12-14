@@ -136,7 +136,8 @@ func test_r1_four_columns_with_their_heads() -> void:
 				head.get_global_rect().position.x, before.end.x, "%d: right of %d" % [i, i - 1]
 			)
 			assert_eq(head.get_global_rect().position.y, before.position.y, "%d: side by side" % i)
-			assert_gt(columns[i].position.x, columns[i - 1].end.x, "column %d beside" % i)
+			# Quarters of the width that meet at a hairline (spec 218).
+			assert_gte(columns[i].position.x, columns[i - 1].end.x, "column %d beside" % i)
 		assert_eq(head.name_label.text, ability.display_name, "its name")
 		# No picture for a made-up ability: a plain frame with the class's colour.
 		var picture: Texture2D = head.icon.picture_rect.texture
