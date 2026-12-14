@@ -1464,11 +1464,12 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   coins, motes, bolt trails, a guardian's burst. Its numbers are `FightNumbers`'
   (`CombatEffects.numbers`, spec 205): a blow or heal on a target that already has a number of its
   kind, colour and size under 0.15 s old adds its amount to that one, which pops a font multiple
-  larger for 0.08 s about its middle; otherwise a new number starts where its path clears every
+  larger for 0.08 s about its middle, unless the grown number's path would then clash with another
+  number's (`NumberPlace.clashes`); otherwise a new number starts where its path clears every
   number showing, which is `NumberPlace`'s (it works a path's boxes out once and slides them to each
   spot it tries, and each number showing keeps the boxes it will pass through, `FxText.rects_ahead`,
   for every number placed in the same frame). A blow with no clear step (or at the cap of 40) joins
-  the newest number of its kind and colour over its target; only one whose target has none is shown
+  the newest number of its kind and colour over its target, clash or not (`FxText.crowded`); only one whose target has none is shown
   in no number, and `FightNumbers` counts those (`lost`) against every blow and heal it was asked to
   number (`asked`), which `perf` reports as `"numbers"`. The beats of the loop (a level up, resting
   z's, the WIPED and stable banners, a revival's light, a guardian's coming and fall) are
