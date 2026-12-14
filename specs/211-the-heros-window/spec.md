@@ -32,7 +32,7 @@ Measures are UI pixels; colours are `UiColours` names. `HeroWindow.WIDTH` stays 
   is a `UiBadge` in gold as now.
 - **R4. Points to spend at the normal size.** The Talents page's first row reads
   `N point(s) to spend` in bold `gold` at the font's one size (`TalentPoints.POINTS_SCALE` is
-  gone), or `All points spent` in `soft`; `Reset <price>` at the right is an ordinary button
+  gone), or the words it shows today with nothing to spend, in `soft`; `Reset <price>` at the right is an ordinary button
   (`offers` never: a reset is not a gain). The row is `UiTheme.BUTTON_HEIGHT` tall.
 - **R5. Trees without boxes.** The four abilities stand in four columns with no plate around
   each: a 1-pixel `edge` hairline between columns, the column's head (icon in a 28x28 box, the
@@ -41,8 +41,9 @@ Measures are UI pixels; colours are `UiColours` names. `HeroWindow.WIDTH` stays 
   `gold` with a blinking `>` after it, a known one `bone` with its box ticked in the class's
   colour, a locked one `faint`. The elbows joining a second-rank augment to its first are
   `edge`. Under the last row of the tallest column there are 8 pixels before the window's edge,
-  and the window is as tall as that needs in both rooms (no scroll bar at 1280x720 for any
-  class's tree; at 960x540 a scroll bar only if the room cannot hold it).
+  and the window is as tall as that needs in both rooms, a hero's paragon medallions under the
+  tree counted in with the same 8 pixels under them (no scroll bar at 1280x720 for any class's
+  tree, with medallions or without; at 960x540 a scroll bar only if the room cannot hold it).
 - **R6. Buying is felt.** A node bought flashes its row `gold_hot` to its resting colour over
   `AbilityNode.BOUGHT_SECONDS` 0.4, and the points line rolls to its new number. Nothing else
   moves.
