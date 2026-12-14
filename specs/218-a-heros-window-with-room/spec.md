@@ -35,11 +35,15 @@ Measures are UI pixels; colours are `UiColours` names. "The room" is `UiRoot`'s.
   under it with 4 pixels between; each augment's picture at twice its size in a 36x36 frame
   with cut corners; first augments' centres `apart` from each other, where `apart` is
   (the column's width - 52) / 2 rounded down, held between 44 and 64; 16 pixels between the
-  ranks; 12 clear pixels above the heads and 12 under the lowest node. The padlock, the tint's
+  ranks; 12 clear pixels above the heads, and under the lowest thing on the page (the lowest
+  node, or the medallions) the 8 pixels there are today. The padlock, the tint's
   wash, the ring and the blink scale with their frame so each reads as it does today. The
   lines, their colours, the states, the card, the ask and the flash are spec 216's, unchanged.
-- **R4. It fits both rooms.** At 960x540 and 1280x720, for every class, with paragon
-  medallions and without: the Talents page shows whole with no scroll bar, no node, name or
+- **R4. It fits both rooms.** A hero window open alone may be as tall as the whole window
+  area: no height is kept back for a second one. With two or more open, all are shortened
+  together as three and four are today, and may scroll. At 960x540 and 1280x720, for every
+  class, with paragon medallions and without, a hero window open alone shows the Talents page
+  whole with no scroll bar, no node, name or
   medallion overlaps another or crosses a hairline, and the window ends above the button bar
   and the hero frames. If the small room cannot hold the page at R3's measures with
   medallions, the gaps between ranks and above the heads shrink together, to no less than 8,
@@ -73,7 +77,7 @@ drawn, in both rooms.
 | R1 | `test_r1_three_quarters_of_the_room` | the content is 720 and 960 wide; after the room changes from one to the other, with the window open and with it closed, the header's right edge, the tabs' line, `Reset` and the fourth column end at the new width |
 | R2 | `test_r2_where_it_stands` | one window is centred with its top at the area's top; with four open every title bar shows and the last ends inside the room; none meets the place plate, purse, bar, ticker or hero frames; a moved window stays; the Camp opened after a hero window does not cover it where `first_place` finds room |
 | R3 | `test_r3_the_trees_breathe` | frame sizes 52 and 36, the pictures' drawn scales 3 and 2, `apart` 64 at 1280x720 and the value R3 gives at 960x540, the gaps named |
-| R4 | `test_r4_it_fits_both_rooms` | for all eight classes with and without medallions: no scroll bar, no overlap, nothing across a hairline, the window above the bar and frames |
+| R4 | `test_r4_it_fits_both_rooms` | for all eight classes with and without medallions, one window open: no scroll bar, no overlap, nothing across a hairline, the window above the bar and frames; a second window opened shortens both to one height |
 | R5 | `test_r5_the_other_pieces_follow` | the health and experience lines share the new width, `Reset` ends at the content's right edge, the hairlines stand at the quarters |
 | R6 | `test_r6_one_layout_for_a_change_of_room` | 60 quiet frames add no draw; a change of room lays out once |
 
@@ -101,7 +105,8 @@ list ends here; its rules for every other window hold.
 - `tests/acceptance/test_218_a_heros_window_with_room.gd`; the tests named under Acceptance,
   only the asserts that pin the old size or place
 - `game/dev/showcase*.gd`, `tools/godot/wiki_scene.gd` where they place a hero window;
-  `docs/style-bible.md`, `docs/wiki/heroes.html`
+  `docs/style-bible.md`, `docs/architecture.md` (the hero windows' height rule),
+  `docs/wiki/heroes.html`
 
 ## Open questions
 
