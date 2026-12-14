@@ -190,7 +190,8 @@ func test_r6_follows_the_simulation() -> void:
 	assert_true(blades.affordable(), "and the gold set directly")
 	_sim.upgrades.set_rank(BLADES, 20)
 	_hud.advance(0.016)
-	assert_eq(blades.buy_button.text, "Max", "maxed directly")
+	assert_eq(blades.mastered_label.text, "Mastered", "maxed directly")
+	assert_true(blades.mastered_label.visible and not blades.buy_button.visible, "no button")
 	assert_eq(blades.flash(), 0.0, "no flash without a purchase event")
 
 	var loaded: Simulation = Simulation.from_save(_sim.to_save())

@@ -83,6 +83,15 @@ func _until_bought(main: Main, limit: int = 40) -> bool:
 	return bought[0]
 
 
+## Where [param pips] painted its notches, along it.
+func _notches(pips: ShopPips) -> Array[float]:
+	var made: Array[float] = []
+	for i: int in pips.drawn_boxes.size():
+		if pips.drawn_colours[i] == UiColours.colour(&"fill"):
+			made.append(pips.drawn_boxes[i].position.x)
+	return made
+
+
 # --- R1 ------------------------------------------------------------------------
 
 
@@ -104,28 +113,28 @@ func test_r1_a_card_per_upgrade() -> void:
 		if card.icon == null:
 			continue
 		assert_true(card.icon.is_visible_in_tree(), "%s: it shows" % ids[i])
-		assert_eq(card.icon.size, Vector2(36, 36), "%s: large" % ids[i])
-		assert_eq(card.icon.picture_rect.texture, UiIcon.picture(ids[i]), "its picture")
-		assert_true(card.icon.count_label.visible, "%s: a count" % ids[i])
-		assert_eq(card.icon.count_label.text, str(rank), "%s: the rank as its count" % ids[i])
+		assert_eq(card.icon.size, Vector2(28, 28), "%s: a 28x28 box" % ids[i])
+		assert_eq(card.picture, UiIcon.picture(ids[i]), "its picture")
+		assert_eq(card.rank_drawn, str(rank), "%s: the rank on its box" % ids[i])
 		assert_eq(card.name_label.text, def.display_name, "its name")
 		assert_true(_bold(card.name_label), "in bold")
 		var tip: UiTip.Card = main.hud.shop.tip.card_for(card)
 		var sentence: String = tip.stand if tip != null else ""
 		assert_eq(sentence, "Each rank gives %s." % def.description, "a sentence")
 		assert_eq(card.key_label.text, str(i + 1), "with its number key")
-		assert_true(card.buy_button.is_visible_in_tree(), "one buy button")
+		var top: bool = rank >= def.max_rank
+		assert_eq(card.buy_button.is_visible_in_tree(), not top, "one buy button below the top")
 		var icon_rect: Rect2 = card.icon.get_global_rect()
 		assert_lt(icon_rect.end.x, card.name_label.get_global_rect().position.x, "picture first")
 	var blades: ShopRow = _row(main, BLADES)
 	var armor: ShopRow = _row(main, ARMOR)
 	var medicine: ShopRow = _row(main, MEDICINE)
-	assert_eq(blades.icon.state(), UiIcon.State.READY, "ready when the party can pay")
+	assert_true(blades.buy_button.offers, "offering when the party can pay")
 	assert_eq(
 		blades.buy_button.text, "%s gold" % UiFormat.group_thousands(sim.upgrades.cost(BLADES))
 	)
 	assert_null(blades.buy_button.icon, "gold alone before rank 4")
-	assert_eq(armor.icon.state(), UiIcon.State.LOCKED, "locked when it cannot")
+	assert_eq(armor.buy_button.look(), &"off", "off when it cannot")
 	var clay: int = sim.upgrades.resource_cost(ARMOR)
 	assert_eq(
 		armor.buy_button.text,
@@ -134,9 +143,9 @@ func test_r1_a_card_per_upgrade() -> void:
 	)
 	assert_eq(armor.buy_button.icon, ResourceIcon.texture(CLAY), "the resource with its icon")
 	assert_true(armor.buy_button.disabled, "and it cannot be pressed")
-	assert_eq(medicine.icon.state(), UiIcon.State.OWNED, "owned, in gold, at the top rank")
-	assert_eq(medicine.buy_button.text, "Max", "where the button reads Max")
-	assert_true(medicine.buy_button.disabled)
+	assert_true(medicine.mastered_label.is_visible_in_tree(), "Mastered at the top rank")
+	assert_eq(medicine.mastered_label.text, "Mastered", "where the button stood")
+	assert_false(medicine.buy_button.is_visible_in_tree())
 	# A real click on the button buys, and the card follows.
 	var gold: int = sim.party.gold
 	var price: int = sim.upgrades.cost(BLADES)
@@ -144,17 +153,17 @@ func test_r1_a_card_per_upgrade() -> void:
 	_frame(main)
 	assert_eq(sim.upgrades.rank(BLADES), 1, "the button bought a rank")
 	assert_eq(sim.party.gold, gold - price, "for its price")
-	assert_eq(blades.icon.count_label.text, "1", "the count follows")
+	assert_eq(blades.rank_label.text, "1 / 20", "the rank follows")
 	# Clay arriving makes the armour ready; spending the gold locks both.
 	sim.party.set_resource(CLAY, clay)
 	_frame(main, 0)
-	assert_eq(armor.icon.state(), UiIcon.State.READY, "ready once the clay is there")
+	assert_true(armor.buy_button.offers, "offering once the clay is there")
 	assert_false(armor.buy_button.disabled, "enabled without reopening")
 	sim.party.gold = 0
 	_frame(main, 0)
-	assert_eq(armor.icon.state(), UiIcon.State.LOCKED, "locked without the gold")
-	assert_eq(blades.icon.state(), UiIcon.State.LOCKED)
-	assert_eq(medicine.icon.state(), UiIcon.State.OWNED, "owned for good")
+	assert_eq(armor.buy_button.look(), &"off", "off without the gold")
+	assert_eq(blades.buy_button.look(), &"off")
+	assert_true(medicine.mastered_label.is_visible_in_tree(), "mastered for good")
 
 
 # --- R2 ------------------------------------------------------------------------
@@ -185,11 +194,12 @@ func test_r2_what_you_get_as_numbers() -> void:
 			continue
 		assert_eq(card.arrow_label.text, ">", "%s: an arrow" % id)
 		assert_eq(card.next_label.text, _percent(def, rank + 1), "%s: the next rank's" % id)
-		assert_eq(_colour(card.next_label), UiColours.colour(&"bone"), "%s: the gain in bone" % id)
+		var gain: StringName = &"gold" if card.affordable() else &"soft"
+		assert_eq(_colour(card.next_label), UiColours.colour(gain), "%s: the gain's colour" % id)
 		var line: Array[Label] = [
 			card.gives_label, card.now_label, card.arrow_label, card.next_label
 		]
-		for i: int in range(1, line.size()):
+		for i: int in range(1, line.size() if card.now_label.is_visible_in_tree() else 1):
 			var before: Rect2 = line[i - 1].get_global_rect()
 			var after: Rect2 = line[i].get_global_rect()
 			assert_lt(before.end.x, after.position.x, "%s: side by side, %d" % [id, i])
@@ -204,7 +214,7 @@ func test_r2_what_you_get_as_numbers() -> void:
 	var medicine: ShopRow = _row(main, MEDICINE)
 	assert_eq(medicine.now_label.text, "+100%", "the top rank: the total")
 	assert_false(medicine.arrow_label.is_visible_in_tree(), "no arrow")
-	assert_eq(medicine.next_label.text, "Mastered", "with Mastered")
+	assert_eq(medicine.mastered_label.text, "Mastered", "with Mastered")
 	# A rank bought with its key moves the numbers on.
 	press(KEY_1)
 	_frame(main)
@@ -243,9 +253,10 @@ func test_r3_ranks_as_pips() -> void:
 		for i: int in pips.count():
 			var pip: Rect2 = pips.pip_rect(i)
 			var large: bool = (i + 1) % 5 == 0
-			assert_eq(pips.is_large(i), large, "%s: pip %d large every fifth" % [id, i + 1])
-			if large:
-				assert_gt(pip.size.x, first.size.x, "%s: pip %d is larger" % [id, i + 1])
+			assert_eq(pips.is_large(i), large, "%s: pip %d marked every fifth" % [id, i + 1])
+			if large and i < pips.count() - 1:
+				var notch: float = pip.end.x - pips.get_global_rect().position.x
+				assert_has(_notches(pips), notch, "%s: a notch after pip %d" % [id, i + 1])
 			assert_almost_eq(
 				pip.get_center().y, first.get_center().y, 0.5, "%s: one line, no wrap" % id
 			)
@@ -284,8 +295,10 @@ func test_r4_what_is_missing() -> void:
 	assert_eq(_row(main, BLADES).needs_label.text, "", "nothing missing where it can pay")
 	sim.party.gold = 0
 	_frame(main, 0)
-	assert_string_starts_with(
-		armor.needs_label.text, "Needs %s more gold and" % UiFormat.group_thousands(91), "both"
+	assert_eq(
+		armor.needs_label.text,
+		"Needs %d more clay, from The Claypits" % (clay - 1),
+		"short of both: the resource, and where it comes from"
 	)
 	# Pointing at the card shows a card tooltip.
 	var tip: UiTip = main.ui.tip
@@ -340,14 +353,15 @@ func test_r5_buying_is_a_moment() -> void:
 	assert_eq(blades.pips.flashing(), 2, "the third pip")
 	assert_eq(armor.flash(), 0.0, "only that card's")
 	assert_true(blades.stepping(), "the numbers step")
-	var seen: Array[String] = [blades.now_label.text]
+	var seen: Array[float] = [blades.rank_shown()]
 	for i: int in 60:
 		_frame(main, 0)
-		if seen[-1] != blades.now_label.text:
-			seen.append(blades.now_label.text)
-	assert_eq(seen[-1], "+15%", "to the new total")
+		if seen[-1] != blades.rank_shown():
+			seen.append(blades.rank_shown())
+	assert_eq(seen[-1], 3.0, "the rank rolls to the new rank")
+	assert_eq(blades.now_label.text, "+15%", "the new total")
 	assert_eq(blades.next_label.text, "+20%", "and the next rank's")
-	assert_gt(seen.size(), 1, "through more than one value: %s" % [seen])
+	assert_gt(seen.size(), 2, "through more than one value: %s" % [seen])
 	assert_false(blades.stepping(), "then rest")
 	assert_eq(blades.flash(), 0.0, "the flash is brief")
 	assert_false(moment.is_bursting(blades.icon), "and the burst")
@@ -414,8 +428,8 @@ func test_r5_buying_is_a_moment() -> void:
 	press(KEY_1)
 	_frame(main)
 	assert_eq(sim.upgrades.rank(BLADES), 10, "two ranks, 9 and 10, in one tick")
-	var first: int = blades.now_label.text.trim_prefix("+").trim_suffix("%").to_int()
-	assert_lt(first, 45, "stepping from rank 8, not rank 9: +%d%%" % first)
+	var first: float = blades.rank_shown()
+	assert_lt(first, 9.0, "rolling from rank 8, not rank 9: %s" % first)
 	for i: int in 60:
 		_frame(main, 0)
 	assert_eq(blades.now_label.text, "+50%", "to +50%")
@@ -656,7 +670,7 @@ func test_r9_true_in_a_crowded_frame() -> void:
 		var rank: int = sim.upgrades.rank(id)
 		var price: int = sim.upgrades.cost(id)
 		var needed: int = sim.upgrades.resource_cost(id)
-		assert_eq(card.icon.count_label.text, str(rank), "%s: the rank" % id)
+		assert_eq(card.rank_shown(), float(rank), "%s: the rank" % id)
 		assert_eq(card.rank_label.text, "%d / %d" % [rank, def.max_rank], "%s: rank" % id)
 		assert_eq(card.pips.filled(), rank, "%s: the pips" % id)
 		assert_eq(card.now_label.text, _percent(def, rank), "%s: the numbers" % id)
@@ -669,10 +683,8 @@ func test_r9_true_in_a_crowded_frame() -> void:
 			ShopRow.needs_for(def, short_gold, short_res),
 			"%s: what is missing" % id
 		)
-		var state: UiIcon.State = (
-			UiIcon.State.READY if sim.upgrades.can_pay(id, sim.party) else UiIcon.State.LOCKED
-		)
-		assert_eq(card.icon.state(), state, "%s: the slot's state" % id)
+		var can_pay: bool = sim.upgrades.can_pay(id, sim.party)
+		assert_eq(card.buy_button.offers, can_pay, "%s: the button's state" % id)
 		assert_false(card.stepping(), "%s: nothing stepping" % id)
 		assert_eq(card.flash(), 0.0, "%s: nothing flashing" % id)
 
@@ -726,6 +738,9 @@ func test_r10_fits_both_rooms() -> void:
 					assert_true(box.encloses(card.pips.pip_rect(i)), "%s: pips fit" % what)
 				var labels: Array[Label] = []
 				_labels(card, labels)
+				labels = labels.filter(
+					func(label: Label) -> bool: return label.is_visible_in_tree()
+				)
 				for label: Label in labels:
 					var at: Rect2 = label.get_global_rect()
 					var where: String = "%s: %s '%s' %s" % [what, card.id, label.text, at]
@@ -735,7 +750,9 @@ func test_r10_fits_both_rooms() -> void:
 						float(UiText.width(label.text, _bold(label)) - UiText.SPACING),
 						"%s not cut" % where
 					)
-				var parts: Array[Control] = [card.icon, card.buy_button, card.pips]
+				var parts: Array[Control] = [card.icon, card.pips]
+				if card.buy_button.is_visible_in_tree():
+					parts.append(card.buy_button)
 				for label: Label in labels:
 					if not label.text.is_empty() and not card.icon.is_ancestor_of(label):
 						parts.append(label)

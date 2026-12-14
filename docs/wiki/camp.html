@@ -207,26 +207,31 @@ a new game and kept in the save.</p>
 <p>The Camp window (<kbd>U</kbd>, or the Camp button) has two tabs, <em>Upgrades</em> and <em>Heroes</em>
 (<kbd>Q</kbd> <kbd>E</kbd>, or a click); it opens on the tab it last showed. The Heroes tab is on
 <a href="heroes.html#roster">Heroes</a>.</p>
-<p>The Upgrades tab has one card per camp upgrade. A card shows the upgrade's picture in a framed slot with
-its rank in the corner: the frame is gold and blinks when the party can pay for the next rank, is plain
-and dimmed when it cannot, and stays plain and bright at the top rank. The card under the mouse lights a
-little. Beside the picture are the number key and name in
-bold with the rank (<code>3 / 20</code>), then the ranks as pips of light, one per rank, bright for each
-bought and a dark box with a thin edge for the rest, every fifth larger. Under those, what the upgrade gives now and, brighter,
-what the next rank will give (<code>Damage and healing  +15%  &gt;  +20%</code>); at the top rank only the total shows, with
-<em>Mastered</em>. One buy button carries the whole price: the gold, and from the fourth rank the resource
-with its icon (<code>91 gold + 4</code>). It is lit gold and can be pressed when the party can pay both; when it cannot, it
-is dim with a dashed edge, a dashed line runs under each part of the price the party is short of, and a
-quiet line says what is missing (<em>Needs 12 more clay, from The Claypits</em>). At
-the top rank it reads <code>Max</code>. Rest the mouse on a card for both prices of the next rank, where
-the resource comes from and, if that area is closed, how to open it. The Auto-buy switch (<kbd>B</kbd>)
-stands at the right of the tab row. Keys <kbd>1</kbd> to <kbd>5</kbd> buy, while the window is in front.</p>
-<p><strong>Buying.</strong> When you buy a rank the picture bursts with sparks, the new pip fills with a
-flash and the numbers count up to their new values. A rank auto-buy bought just flashes its pip. Every
+<p>The Upgrades tab has one calm row per camp upgrade, a thin line between rows and no box round any of
+them. At the left the upgrade's picture sits in a small dark box with its rank as a small number in its
+lower right corner. Beside it the number key (dim), the name in bold and, at the right of the line, the
+rank (<code>3 / 20</code>). Under the name the ranks are one thin line: lit for the ranks held, dark for
+the rest, with a small notch after every fifth rank. Under that, what the upgrade gives now, then
+<code>&gt;</code> and what the next rank will give (<code>Damage and healing +15%  &gt;  +20%</code>); the
+next rank's number is gold only when the party can buy it now. At the right one button carries the
+price: the gold, and from the fourth rank the resource with its icon (<code>91 gold + 4</code>; a dear
+price drops the word <em>gold</em>, <code>2,591 + 113</code>, and the dearest shorten their thousands,
+<code>34.9k + 1.5k</code>). It is gold and can be pressed when the party can pay both. When it cannot,
+the button is dim with a dashed edge and the row's second line says what is missing instead, the
+resource and where it comes from first (<em>Needs 12 more clay, from The Claypits</em>), else the gold
+(<em>Needs 40 more gold</em>). At the top rank the button gives way to a quiet <em>Mastered</em>. Rest the
+mouse on a row for both prices of the next rank, where the resource comes from and, if that area is
+closed, how to open it. The Auto-buy switch (<kbd>B</kbd>) is a quiet button at the right of the tab
+row, <em>Auto-buy on</em> with a line under it or <em>Auto-buy off</em>. Keys <kbd>1</kbd> to
+<kbd>5</kbd> buy, while the window is in front.</p>
+<p><strong>Buying.</strong> When you buy a rank the picture bursts with sparks, a glint runs once along
+the row's rank line and the rank on the picture's box rolls up to its new value; no other row moves. A
+rank auto-buy bought just glints. Every
 fifth rank, whoever bought it, drops a banner at the top with the picture (<em>Sharp Blades, rank 5</em>
 over <em>+25% damage and healing</em>), and the top rank one of its own (<em>Sharp Blades mastered</em>).
 So a banner comes at every fifth rank and at the top. Nothing plays for purchases made while the
-game caught up. While the Camp window is closed, the Camp button
+game caught up. While the window stands open and nothing changes it draws nothing; gold arriving
+redraws only a row whose price it brings in reach. While the Camp window is closed, the Camp button
 carries a gold tag, which blinks, counting the upgrades the party can pay for and the heroes it can recruit.</p>
 
 <aside class="built-by"><h2 class="small" id="built-by">Built by these specs</h2>
@@ -241,6 +246,7 @@ carries a gold tag, which blinks, counting the upgrades the party can pay for an
     <li>065 Camp upgrades you can see</li>
     <li>085 The Camp window, the map, the tally and the bar, tested once</li>
     <li>114 The Heroes tab at camp</li>
+    <li>212 The Camp: upgrades as a list, heroes as quiet cards</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="levels.html">&larr; Levels and skills</a><a href="monsters.html">Monsters &rarr;</a></nav>

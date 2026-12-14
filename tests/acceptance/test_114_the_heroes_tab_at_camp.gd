@@ -374,19 +374,24 @@ func test_r4_recruiting() -> void:
 	assert_eq(card.class_id, RECRUIT_CLASS, "its class")
 	assert_eq(card.title_label.text, "Test Recruit", "its name")
 	assert_eq(card.picture.texture_normal, RosterCard.portrait(def), "its picture")
-	assert_eq(card.artifact_label.text, "Test Whistle", "the artifact found")
-	assert_eq(card.artifact_picture.texture, UiIcon.picture(&"artifact"), "the shared picture")
+	var level: int = sim.roster.recruit_level()
 	assert_eq(
-		card.arrives_label.text, "Arrives at level %d" % sim.roster.recruit_level(), "its level"
+		_tip_on(main, card),
+		"Test Whistle found: the Test Recruit arrives at level %d." % level,
+		"the artifact found and its level"
 	)
-	assert_eq(card.request_label.text, "Bring 300 gold and 40 Glowcaps", "its request")
+	assert_eq(
+		"%s %s" % [card.request_label.text, card.request_more.text],
+		"Bring 300 gold and 40 Glowcaps",
+		"its request"
+	)
 	assert_eq(card.request_icon.texture, ResourceIcon.texture(GLOWCAPS), "with the icon")
 	assert_true(card.request_icon.is_visible_in_tree(), "showing")
 	sim.party.heroes[0].level = 9
 	for hero: Hero in sim.party.heroes.slice(1):
 		hero.level = 12
 	_frame(main)
-	assert_eq(card.arrives_label.text, "Arrives at level 9", "the lowest going down")
+	assert_string_ends_with(_tip_on(main, card), "arrives at level 9.", "the lowest going down")
 	# Short of it.
 	sim.party.gold = 180
 	sim.party.set_resource(GLOWCAPS, 25)

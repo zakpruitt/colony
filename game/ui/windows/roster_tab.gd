@@ -4,8 +4,11 @@ extends VBoxContainer
 ##
 ## Two groups of hero cards ([RosterCard]), [code]Going down[/code] (the four, in formation
 ## order) and [code]At Camp[/code] (the bench, by id), two cards to a row; under them the line a
-## choice of swap shows, then [code]Waiting at Camp[/code]: a card per class whose artifact was
+## choice of swap shows, then [code]Waiting at Camp[/code]: a row per class whose artifact was
 ## found, and a line telling how many heroes are still out there (or that every class has joined).
+## Each heading is bold [code]soft[/code] with an [code]edge[/code] hairline after it to the
+## tab's right ([method rule_after]). A waiting class's tooltip names the artifact found and the
+## level the hero would arrive at.
 ##
 ## A swap is two clicks: a card's [code]Swap[/code] lights it ([method chosen]), and a
 ## [code]Swap[/code] in the other group asks the simulation for the swap
@@ -28,6 +31,8 @@ const ALL_JOINED: String = "Every class has joined the colony."
 ## UI pixels: the gap between cards, and above each heading.
 const CARD_GAP: int = 4
 const SECTION_GAP: int = 6
+## UI pixels between a heading's words and its hairline.
+const HEADING_GAP: int = 6
 ## Hero cards to a row.
 const COLUMNS: int = 2
 
@@ -121,6 +126,14 @@ func refresh() -> void:
 ## The hero id of the lit card, or -1.
 func chosen() -> int:
 	return _chosen
+
+
+## The hairline after heading [param label], or null for a label that is no heading.
+func rule_after(label: Label) -> ColorRect:
+	var line: HBoxContainer = label.get_parent() as HBoxContainer
+	if line == null or line.get_parent() != self or line.get_child_count() < 2:
+		return null
+	return line.get_child(1) as ColorRect
 
 
 ## Unlights the lit card, asking for nothing.
@@ -228,6 +241,7 @@ func _tip_cards() -> void:
 	for card: RosterCard in recruit_cards:
 		var class_id: StringName = card.class_id
 		_tip.attach(card.recruit_button, func() -> String: return _recruit_tip(class_id))
+		_tip.attach(card, func() -> String: return _waiting_tip(class_id))
 
 
 func _hero_tip(hero_id: int) -> String:
@@ -245,6 +259,18 @@ func _recruit_tip(class_id: StringName) -> String:
 	return "%s: the %s joins the colony at Camp." % [RosterCard.request_text(def), def.display_name]
 
 
+## A waiting class's card's tooltip: the artifact found and the level the hero would arrive at,
+## [code]Tinker's Wrench found: the Tinker arrives at level 59.[/code]
+func _waiting_tip(class_id: StringName) -> String:
+	var def: HeroClassDef = Content.hero_class(class_id)
+	if def == null:
+		return ""
+	return (
+		"%s found: the %s arrives at level %d."
+		% [def.artifact_name, def.display_name, _simulation.roster.recruit_level()]
+	)
+
+
 ## Words every card and the choosing line, when what they are made from changed.
 func _word() -> void:
 	var party: Party = _simulation.party
@@ -256,17 +282,18 @@ func _word() -> void:
 		_see_hero(party.hero(card.hero_id))
 	_worded_from.see(_chosen)
 	for card: RosterCard in recruit_cards:
+		var lacking: Vector2i = roster.lacks(card.class_id)
 		_worded_from.see(roster.can_recruit(card.class_id))
-	_worded_from.see(roster.recruit_level())
+		_worded_from.see(lacking.x > 0)
+		_worded_from.see(lacking.y > 0)
 	if not _worded_from.changed():
 		return
 	for card: RosterCard in field_cards:
 		_show_hero(card)
 	for card: RosterCard in bench_cards:
 		_show_hero(card)
-	var level: int = roster.recruit_level()
 	for card: RosterCard in recruit_cards:
-		card.show_recruit(level, roster.can_recruit(card.class_id))
+		card.show_recruit(roster.lacks(card.class_id), roster.can_recruit(card.class_id))
 	WindowText.set_text(choosing_line, _choosing_text())
 
 
@@ -395,14 +422,29 @@ func _burst(card: RosterCard, event: SimEvent) -> void:
 # --- Building ------------------------------------------------------------------
 
 
+## A heading, bold [code]soft[/code], and the [code]edge[/code] hairline after it to the tab's
+## right, [param gap] pixels under what is above.
 func _heading(heading_name: String, text: String, gap: int) -> Label:
 	if gap > 0:
 		var space := Control.new()
 		space.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		space.custom_minimum_size.y = gap
 		add_child(space)
+	var line := HBoxContainer.new()
+	line.name = "%sLine" % heading_name
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.add_theme_constant_override(&"separation", HEADING_GAP)
+	add_child(line)
 	var made: Label = WindowText.label(heading_name, text, UiColours.SOFT, true)
-	add_child(made)
+	line.add_child(made)
+	var rule := ColorRect.new()
+	rule.name = "Rule"
+	rule.color = UiColours.colour(UiColours.EDGE)
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rule.custom_minimum_size.y = 1
+	rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(rule)
 	return made
 
 

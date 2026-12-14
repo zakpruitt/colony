@@ -1055,7 +1055,7 @@ and dangerous are said by the words the frame shows, by `bone` against `soft` or
 Spec 179. A window's content gives a colour the same four meanings. A hero's things are its class's colour,
 asked by name through `ClassTint` (`game/ui/windows/class_tint.gd`; a class with no figure of its own is
 `bone`, its dim `soft`); `gold` is what you can take or afford; what you lack is dim, and a price you are
-short of is underlined with dashes; a rank is pips of light.
+short of is said in words beside it.
 
 - **The hero window.** The title is the class in bold `gold`, as every window's. Under it the class's name
   is the class's colour and the portrait stands in a `mid` box with a border of the class's colour (`edge`
@@ -1085,18 +1085,27 @@ short of is underlined with dashes; a rank is pips of light.
   blinking to `gold_dim` on the one blink's clock, when it is something to act on (`gold_hot` under the
   mouse); owned, a `soft` border, or with a tint the tint's colour over a fill of it at 16%; closed, `fill`
   with the picture near black. A padlock is `faint`. A count sits at the bottom right in bold.
-- **The camp.** The card under the mouse is `mid` with an `edge` border, and nothing on it moves. A name is
-  `bone`, its key `faint`, rank and numbers `soft`, what the next rank gives `bone` (`Mastered` in `gold`);
-  a number counting up after a buy is `gold`. A rank is a row of pips, every fifth larger (7 and 9 pixels,
-  `ShopPips`): a whole `bone` rectangle for a rank held, `fill` inside an `edge` border for one not, so it
-  shows on the card under the mouse too; a pip just bought flashes `white` then `gold` in a `gold` ring.
-  The buy button carries the price: lit `gold` while the party can pay, off and dashed while it cannot,
-  with a dashed `faint` line (2 pixels on, 2 off, 2 under the baseline) under each part of the price the
-  party is short of, the gold or the resource with its icon. `Needs ...` is `soft`.
-- **The roster.** A card's title is the class's colour. A hero in the party has a border of its colour; one
-  at camp, or one waiting to be recruited, an `edge` border; the choice a swap starts from a `gold` one.
-  Level is `bone`, `At Camp` and a mark `soft`, an artifact's name `gold`, a request `bone`; `Recruit` is
-  lit while the party can pay and off while it cannot. The line that says what to choose is `gold`.
+- **The camp** (spec 212). An upgrade is one row 44 pixels tall with no box round it, an `edge`
+  hairline between rows. Its picture stands in a 28x28 `mid` box with an `edge` border, the rank a
+  small `soft` number at the box's lower right. The number key is `faint`, the name bold `bone`,
+  `rank / most` `soft` at the right of the text column. Under the first line the ranks are a 2-pixel
+  line across the column (`ShopPips`): `soft` for the ranks held on `mid` for the rest, with a
+  1-pixel `fill` notch after every fifth rank. The second line is what it gives now in plain
+  `bone`, `>` in `faint` and what the next rank gives, `gold` when it can be bought now and `soft`
+  otherwise. The price is a button 96 wide at the right: it offers while the party can pay and is
+  off (dashed `edge`, `faint`) while it cannot, and then the second line gives way to `Needs N more
+  <thing>` in `soft`, the resource and where it comes from first. A mastered upgrade shows
+  `Mastered` in `soft` and no button. A buy glints the pips line once (a bar's glint) and rolls the
+  rank on the box; no other row moves, and a row is drawn again only when what it shows changes.
+  The Auto-buy switch is a quiet button, lit while on.
+- **The roster** (spec 212). A card is a plain plate, `fill` with an `edge` border, whatever the
+  class: the class's colour is on its name alone, bold. The portrait stands in a 28x28 `mid` box
+  whose border is the class's colour at 45% over `edge`. `Level N`, `At Camp` and a waiting swap's
+  mark are `soft`; `Swap` is a quiet button at the card's right. The choice a swap starts from is
+  lit: a 2-pixel `bone` line along its bottom. The headings are bold `soft` with an `edge` hairline
+  after them. A waiting class's row shows its trade in `soft` and its request in `bone`, the part
+  the party is short of in `soft`; `Recruit` offers while the party can pay and is off while it
+  cannot. The line that says what to choose is `gold`.
 - **The map.** An open area's name is its light's colour (`<area>_light`), a closed one's `soft`. The card
   of the area the party is in carries the `gold` diamond before `Here`, which is `bone`; `On the way` is
   `soft`. An open area's level is `bone` and its stages `soft`; a closed one's level `soft` and its stages

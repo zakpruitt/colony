@@ -401,8 +401,9 @@ func test_r7_every_colour_is_todays() -> void:
 			_assert_colour(row.detail_label, price, "%s: goal %d's count" % [what, i])
 		var card: ShopRow = hud.shop.rows[0]
 		_assert_colour(card.rank_label, &"soft", "%s: a card's rank" % what)
-		_assert_colour(card.now_label, &"soft", "%s: what it gives" % what)
-		_assert_colour(card.next_label, &"bone", "%s: what it will" % what)
+		_assert_colour(card.now_label, &"bone", "%s: what it gives" % what)
+		var gain: StringName = &"gold" if card.affordable() else &"soft"
+		_assert_colour(card.next_label, gain, "%s: what it will" % what)
 		_assert_colour(hud.area_map.stage_label, &"bone", "%s: the map's stage" % what)
 		_assert_colour(hud.area_map.risk_label, &"soft", "%s: the map's risk" % what)
 		var stats: HeroWindow = hud.hero_windows.window_of(heroes[0].id)

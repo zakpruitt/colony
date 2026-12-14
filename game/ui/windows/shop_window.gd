@@ -1,28 +1,29 @@
 class_name ShopWindow
 extends WindowContent
 ## The Camp window on the UI layer, in two tabs under a row of tab buttons, as the tally has its
-## row. The Upgrades tab is the upgrade shop: one card ([ShopRow]) per camp upgrade in shop order,
-## then at its foot a sentence saying what Auto-buy does; the Auto-buy switch stands at the right
-## of the tab row while this tab shows. The Heroes tab ([RosterTab], in [member heroes_scroll], as
-## tall as the Upgrades tab and scrolling inside it when it must) is where heroes are recruited
-## and the four going down are chosen. It opens over
-## the running game, never pauses it, and opens on the tab it last showed.
+## row. The Upgrades tab is the upgrade shop: one row ([ShopRow]) per camp upgrade in shop order,
+## an [code]edge[/code] hairline between rows, then at its foot a sentence in [code]soft[/code]
+## saying what Auto-buy does; the Auto-buy switch, a quiet button lit while it is on, stands at
+## the right of the tab row while this tab shows. The Heroes tab ([RosterTab], in
+## [member heroes_scroll], as tall as the Upgrades tab and scrolling inside it when it must) is
+## where heroes are recruited and the four going down are chosen. It opens over the running
+## game, never pauses it, and opens on the tab it last showed.
 ##
 ## Every frame ([method advance], called by the HUD) it reads ranks, prices, gold and resources
 ## from the simulation, so it cannot drift; a buy goes through [method Camp.buy_upgrade] and
 ## the switch through [method Camp.set_auto_buy].
 ##
-## On [constant SimEvent.Kind.UPGRADE_BOUGHT] heard fresh (recent, and not while the
-## world catches up) the card's new pip flashes, whoever bought it; a purchase the player asked for
-## (the shop remembers each ask and its tick, and the simulation applies it on the next) also
-## bursts the card's icon through [member moment] and steps its numbers. Every fifth rank and the
-## top one get a banner with the upgrade's picture. A stale purchase starts none of it. [kbd]1[/kbd]
-## to [kbd]5[/kbd] buy and [kbd]B[/kbd] switches auto-buy while the Camp is the front window on
-## its Upgrades tab (the window keys hear them); [kbd]Q[/kbd] and [kbd]E[/kbd] change tab, and
+## On [constant SimEvent.Kind.UPGRADE_BOUGHT] heard fresh (recent, and not while the world catches
+## up) the row's pips glint, whoever bought it; a purchase the player asked for (the shop remembers
+## each ask and its tick, and the simulation applies it on the next) also rolls the rank on the
+## row's box and bursts its icon through [member moment]. Every fifth rank and the top one get a
+## banner with the upgrade's picture. A stale purchase starts none of it. [kbd]1[/kbd] to
+## [kbd]5[/kbd] buy and [kbd]B[/kbd] switches auto-buy while the Camp is the front window on its
+## Upgrades tab (the window keys hear them); [kbd]Q[/kbd] and [kbd]E[/kbd] change tab, and
 ## [kbd]Esc[/kbd] drops a choice of swap on the Heroes tab (else it closes the window), while the
-## Camp is in front. While it is closed, it words nothing: its cards only run their flashes on,
-## and are brought up to date as it opens; its tag on the bar's Camp button counts the upgrades
-## the party can pay for and the classes it can recruit ([method WindowContent._show_badge]).
+## Camp is in front. While it is closed, it words nothing: its rows only run their glints on, and
+## are brought up to date as it opens; its tag on the bar's Camp button counts the upgrades the
+## party can pay for and the classes it can recruit ([method WindowContent._show_badge]).
 
 ## Its two tabs, in the order of their buttons.
 enum Page { UPGRADES, HEROES }
@@ -42,14 +43,14 @@ const TABS_GAP: int = 4
 const SCROLL_ROOM: float = 12.0
 ## The Auto-buy switch's sentence.
 const AUTO_BUY_LINE: String = "Auto-buy: the cheapest upgrade the party can pay for, one at a time."
-## UI pixels between rows (their own padding is the space; a rule divides them), and between the
-## rows and the foot.
+## UI pixels between rows (their own height is the space; a hairline divides them), and between
+## the rows and the foot.
 const ROW_GAP: int = 0
 const FOOT_GAP: int = 6
 ## Ticks an ask of the player's is remembered once made if its purchase is never heard (a shop
 ## with no world hears nothing): far longer than any purchase stays recent.
 const ASK_TICKS: int = 100
-## Seconds the closed window's cards are still run on after one last flashed or stepped.
+## Seconds the closed window's rows are still run on after one last glinted or rolled.
 const LIVELY_SECONDS: float = 0.5
 
 ## The tab buttons, in [enum Page] order; the open one is lit.
@@ -57,12 +58,12 @@ var tab_buttons: Array[UiButton] = []
 ## The Heroes tab, and what it scrolls in.
 var heroes: RosterTab
 var heroes_scroll: ScrollContainer
-## One card per upgrade, in [method Content.upgrade_ids] order.
+## One row per upgrade, in [method Content.upgrade_ids] order.
 var rows: Array[ShopRow] = []
 ## The Auto-buy switch (in the tab row), lit while auto-buy is on, and the sentence at the foot.
 var auto_buy_button: UiButton
 var auto_buy_caption: Label
-## The tooltips of the cards, given by [method add_tips]; null until then.
+## The tooltips of the rows, given by [method add_tips]; null until then.
 var tip: UiTip
 ## How many times the tag's count was worked out from the simulation: a frame where nothing it
 ## counts changed adds none.
@@ -89,7 +90,7 @@ var _asked_ticks: Array[int] = []
 var _asked_auto_buy: int = -1
 ## What the tag's count was last worked out from.
 var _counted_from: ShownValues = ShownValues.new()
-## Seconds a card may still be flashing or stepping while the window is closed: the cards are run
+## Seconds a row may still be glinting or rolling while the window is closed: the rows are run
 ## on only until then.
 var _lively: float = 0.0
 
@@ -119,10 +120,11 @@ func setup(simulation: Simulation, world: World) -> void:
 	between.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	between.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tabs.add_child(between)
-	# The switch stands at the tab row's right, shown with the Upgrades tab: under the cards it
+	# The switch stands at the tab row's right, shown with the Upgrades tab: under the rows it
 	# would push the window down over the button bar in the smallest room.
 	auto_buy_button = UiButton.new("Auto-buy off", "B")
 	auto_buy_button.name = "AutoBuy"
+	auto_buy_button.quiet = true
 	auto_buy_button.pressed.connect(toggle_auto_buy)
 	tabs.add_child(auto_buy_button)
 	_upgrades = VBoxContainer.new()
@@ -159,7 +161,7 @@ func setup(simulation: Simulation, world: World) -> void:
 	advance(0.0)
 
 
-## Gives each card its tooltip, a card itself: the picture, both prices of the next rank and where
+## Gives each row its tooltip, a card: the picture, both prices of the next rank and where
 ## the resource comes from. Call once, after the shop is in its
 ## window.
 func add_tips(tips: UiTip) -> void:
@@ -359,10 +361,10 @@ func _show_page() -> void:
 		tab_buttons[i].lit = i == _page
 
 
-## A one-pixel line across the window, as quiet as a bar's track.
+## A one-pixel [code]edge[/code] hairline across the window.
 func _rule() -> ColorRect:
 	var line := ColorRect.new()
-	line.color = UiColours.colour(UiColours.MID)
+	line.color = UiColours.colour(UiColours.EDGE)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.custom_minimum_size.y = 1
 	return line
@@ -376,7 +378,7 @@ func _on_sim_event(event: SimEvent) -> void:
 	var row: ShopRow = rows[event.source_id]
 	var players: bool = _take_ask(row.id, event.tick)
 	if _world != null and not _world.may_animate(event):
-		return  # a stale purchase: the card simply shows the truth
+		return  # a stale purchase: the row simply shows the truth
 	row.start_flash(event.amount)
 	_lively = LIVELY_SECONDS
 	if players:
