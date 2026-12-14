@@ -125,6 +125,30 @@ func test_r1_blows_that_land_together_join() -> void:
 	var heals: Array[FxText] = _numbers(&"heal")
 	assert_eq(heals.size(), 1, "two heals join")
 	assert_eq(heals[0].text if not heals.is_empty() else "", "+13", "with their +")
+	_play_still(1.0)
+
+	# A join whose grown number would clash with a neighbour: the blow gets its own number.
+	_tell_now(SimEvent.Kind.HIT, KNIGHT, monster, 7)
+	var lone: FxText = _numbers(&"damage")[0]
+	var away: float = signf(lone.velocity.x) if lone.velocity.x != 0.0 else 1.0
+	var neighbour := FxText.new()
+	neighbour.kind = &"damage"
+	neighbour.text = "I"
+	neighbour.scale_factor = 12
+	neighbour.pops = false
+	neighbour.life = 5.0
+	var box: Rect2 = lone.rect()
+	var edge: float = box.position.x - 1.0 if away > 0.0 else box.end.x + 1.0
+	neighbour.start(Vector2(edge, box.end.y + 40.0))
+	var side: Rect2 = neighbour.rect()
+	neighbour.start(
+		neighbour.position + Vector2(edge - (side.end.x if away > 0.0 else side.position.x), 0)
+	)
+	_world.fx.add(neighbour, &"combat_text")
+	assert_false(NumberPlace.clashes(lone, _fx.texts()), "(the number is clear of it as it is)")
+	_tell_now(SimEvent.Kind.HIT, ROGUE, monster, 77777770)
+	assert_eq(lone.text, "7", "the number that would clash keeps its amount")
+	assert_eq(_numbers(&"damage").size(), 3, "the blow has a number of its own")
 
 
 # --- R2 ------------------------------------------------------------------------
@@ -143,6 +167,8 @@ func test_r2_a_number_with_no_room_joins() -> void:
 	assert_eq(_numbers(&"damage").size(), 4, "no new number: the two and the blankets")
 	assert_eq(over[0].text, "7", "the older keeps its amount")
 	assert_eq(over[1].text, "11", "the newest over the target takes the blow")
+	assert_true(over[1].crowded, "marked as grown for want of room")
+	assert_false(over[0].crowded)
 	assert_eq(_fx.numbers.lost, 0, "no blow went unshown")
 	assert_eq(_fx.numbers.asked, 3, "three blows asked for")
 

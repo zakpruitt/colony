@@ -208,6 +208,10 @@ func _burst_starts() -> Array[Vector2]:
 			var amount: int = rng.randi_range(1, 999)
 			var hit := SimEvent.new(SimEvent.Kind.HIT, _sim.tick, KNIGHT, monster, amount, crit)
 			_world.sim_event.emit(hit)
+			# Each number tinted a shade off its colour, so no later blow joins it (spec 205):
+			# where numbers start is what this pins, one a blow.
+			for shown: FxText in _fx.texts():
+				shown.color.a = 0.99
 		for text: FxText in _fx.texts():
 			if text.kind == &"damage" and not seen.has(text):
 				seen[text] = true

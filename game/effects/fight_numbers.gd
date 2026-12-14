@@ -3,8 +3,9 @@ extends RefCounted
 ## The damage and heal numbers of a fight. A blow or a heal is shown in a new number over its
 ## target, started where its whole path is clear of the numbers showing ([NumberPlace]), or in a
 ## number already showing there: one of its kind, colour and size not yet
-## [constant JOIN_SECONDS] old takes its amount, and when no step is clear (or at
-## [constant CombatEffects.MAX_NUMBERS]) the newest of its kind and colour over that target does.
+## [constant JOIN_SECONDS] old takes its amount unless, grown, its path would clash with another
+## number's; and when no step is clear (or at [constant CombatEffects.MAX_NUMBERS]) the newest of
+## its kind and colour over that target does, clash or not ([member FxText.crowded]).
 ## A number that takes an amount pops ([member FxText.grown_at]). Only a blow whose target has no
 ## such number and no room is shown in none: it is counted in [member lost].
 ##
@@ -60,8 +61,7 @@ func show_number(
 		newest = text
 		if text.scale_factor == factor and text.age < JOIN_SECONDS:
 			fresh = text
-	if fresh != null:
-		_join(fresh, amount)
+	if fresh != null and _joined_clear(fresh, amount, showing):
 		return
 	var target: CharacterSprite = _world.character(target_id) if _world != null else null
 	if target != null and count < CombatEffects.MAX_NUMBERS:
@@ -69,6 +69,7 @@ func show_number(
 			return
 	if newest != null:
 		_join(newest, amount)
+		newest.crowded = true
 		return
 	lost += 1
 
@@ -116,6 +117,20 @@ func _placed(
 		_fx.show_text(number)
 		return true
 	number.free()
+	return false
+
+
+## [param number] takes [param amount] if, grown, its path stays clear of the other numbers in
+## [param showing] ([method NumberPlace.clashes]); false, and it is as it was, otherwise.
+func _joined_clear(number: FxText, amount: int, showing: Array[FxText]) -> bool:
+	var text: String = number.text
+	var grown_at: float = number.grown_at
+	_join(number, amount)
+	if not NumberPlace.clashes(number, showing):
+		return true
+	number.amount -= amount
+	number.text = text
+	number.grown_at = grown_at
 	return false
 
 

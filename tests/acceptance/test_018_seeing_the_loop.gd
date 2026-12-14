@@ -164,6 +164,8 @@ func test_r5_numbers_stay_readable() -> void:
 			if not view.encloses(box):
 				outside += 1
 			for b: int in range(a + 1, numbers.size()):
+				if numbers[a].crowded or numbers[b].crowded:
+					continue  # grown for want of room, it may overlap (spec 205)
 				var other: Rect2 = numbers[b].rect()
 				var smaller: float = minf(box.get_area(), other.get_area())
 				worst = maxf(worst, box.intersection(other).get_area() / smaller)

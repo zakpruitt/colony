@@ -59,6 +59,8 @@ var amount: int = 0
 ## The age at which it last took an amount ([FightNumbers]), or -1: for
 ## [constant FightNumbers.POP_SECONDS] from then it is drawn a multiple larger, about its middle.
 var grown_at: float = -1.0
+## True once it took an amount for want of room: it may then overlap a neighbour.
+var crowded: bool = false
 ## A word over a hero that starts clear of every other such word showing
 ## ([method LoopBeats.clear_of_words]).
 var stacks: bool = false
