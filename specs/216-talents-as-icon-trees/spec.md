@@ -1,9 +1,9 @@
 # 216 — The talents as icon trees
 
-- **Status:** provisional (2026-12-14)
+- **Status:** landed
 - **Milestone:** UI pass
 - **Depends on:** 211
-- **Pull request:**
+- **Pull request:** [#217](https://github.com/zakpruitt/colony/pull/217)
 
 ## Intent
 
