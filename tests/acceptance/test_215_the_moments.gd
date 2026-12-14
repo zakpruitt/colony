@@ -197,6 +197,7 @@ func test_r2_a_level_is_the_frames_own() -> void:
 	var main: Main = _quiet_main()
 	var moment: UiMoment = main.ui.moment
 	var frames: Array[HeroFrameView] = [main.hud.frames[0], main.hud.frames[2]]
+	var handed: int = moment.swells_set
 	for frame: HeroFrameView in frames:
 		_emit(main, SimEvent.Kind.LEVEL_UP, frame.hero_id, frame.hero_id, 5)
 	_frame(main, 0)
@@ -210,6 +211,7 @@ func test_r2_a_level_is_the_frames_own() -> void:
 		for frame: HeroFrameView in frames:
 			assert_eq(moment.swell(frame), 1.0, "%s: no swell" % frame.name)
 			assert_eq(frame.scale, Vector2.ONE, "%s: nor a scale" % frame.name)
+	assert_eq(moment.swells_set, handed, "no transform set on a frame")
 	var strokes: Array[Array] = await _painted_by(moment)
 	assert_eq(strokes.size(), 2 * UiMoment.SPARKS, "six sparks each and nothing else")
 	assert_eq(_sparks(strokes).size(), strokes.size(), "every stroke a spark")
@@ -318,6 +320,25 @@ func test_r4_a_banner_arrives_and_leaves() -> void:
 	assert_eq(moment.banner_raised_by, 0.0, "in its place")
 	moment.advance(UiMoment.BANNER_SECONDS)
 	assert_false(banner.visible, "and gone at once")
+	# A catch-up drops a banner mid-arrival, its transform put back: the next is at its place.
+	UiWindow.eases = true
+	moment.announce(&"power", "Dropped", "a line")
+	moment.advance(0.0)
+	moment.advance(UiWindow.OPEN_SECONDS / 3.0)
+	assert_gt(moment.banner_raised_by, 0.0, "arriving, above its place")
+	for i: int in World.STALL_TICKS + 2:
+		main.simulation.step()
+	main.world.sync(STEP)
+	assert_true(main.world.catching_up(), "a catch-up")
+	moment.advance(STEP)
+	assert_false(banner.visible, "the banner dropped")
+	assert_eq(moment.banner_raised_by, 0.0, "its transform put back at its place")
+	_frame(main, 0)
+	UiWindow.eases = false
+	moment.announce(&"power", "Next", "a line")
+	moment.advance(0.0)
+	assert_eq(moment.shown_headline(), "Next", "the next shows")
+	assert_eq(moment.banner_raised_by, 0.0, "drawn at its place")
 
 
 # --- R5 ------------------------------------------------------------------------
@@ -373,6 +394,23 @@ func test_r5_gold_is_felt_at_the_purse() -> void:
 	assert_false(purse.is_landing(&""), "the gold's apart")
 	hud.advance(Purse.LAND_SECONDS + 0.01)
 	assert_eq(purse.icons[clay].position.y, icon_rest, "back")
+	# A count that shows none yet, faint, lands in bone and goes back to faint.
+	var other: StringName = &""
+	for id: StringName in Content.resource_ids():
+		if id != clay and main.simulation.party.resource(id) == 0:
+			other = id
+			break
+	assert_ne(other, &"", "a resource the party has none of")
+	main.simulation.party.set_resource(other, 2)
+	hud.advance(STEP)
+	assert_true(purse.labels[other].visible, "its count shows")
+	assert_eq(purse.shown(other), 0, "showing none yet")
+	assert_eq(_colour(purse.labels[other]), UiColours.colour(UiColours.FAINT), "faint")
+	purse.landed(other)
+	assert_eq(_colour(purse.labels[other]), UiColours.colour(UiColours.BONE), "lands in bone")
+	hud.advance(Purse.LAND_SECONDS + 0.01)
+	assert_eq(purse.shown(other), 0, "still showing none")
+	assert_eq(_colour(purse.labels[other]), UiColours.colour(UiColours.FAINT), "faint again")
 	# Nothing for a stale coin: a stall's frame, in the game's order. The world catches up and
 	# counts in the coins of what happened meanwhile; then the HUD sees the stall.
 	purse.landed()
@@ -409,6 +447,8 @@ func test_r6_nothing_drawn_after() -> void:
 		await get_tree().process_frame
 	assert_eq(draws[0], 0, "no burst: not drawn in 60 frames")
 	moment.burst(target)
+	await get_tree().process_frame
+	assert_eq(draws[0], 1, "a burst shows as it starts, before the moment moves on")
 	UiBar.painted.clear()
 	UiBar.painted_colours.clear()
 	UiBar.recording = true

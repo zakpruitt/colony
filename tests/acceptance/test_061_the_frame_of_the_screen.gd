@@ -657,7 +657,7 @@ func test_r9_true_in_a_crowded_frame() -> void:
 			assert_eq(frame.status_icons.kinds, statuses, "%s: its statuses" % frame.name)
 	for frame: HeroFrameView in hud.frames:
 		assert_eq(frame.shown.flash(), 0.0, "%s: no stale flash" % frame.name)
-	assert_eq(hud.gold_bump(), 0.0, "no stale bump on the gold")
+	assert_false(hud.purse.is_landing(&""), "no stale landing at the purse")
 	assert_eq(hud.depth_emphasis(), 0.0, "no stale emphasis on the stage")
 
 

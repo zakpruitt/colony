@@ -187,9 +187,9 @@ func add_tips(tips: UiTip) -> void:
 
 
 ## Shows the gold as [param text] and returns the purse's width. Lays it out again only when
-## something it is laid out from changed. The gold's colour and the coin's place are the purse's
-## own ([method landed]): [param _colour] and [param _lift], the HUD's bump, are not shown.
-func show_gold(text: String, _colour: StringName, _lift: float) -> float:
+## something it is laid out from changed. Its colour and the coin's place are the landing's
+## ([method landed]).
+func show_gold(text: String) -> float:
 	if gold_label.text != text:
 		gold_label.text = text
 		_gold_ink = FrameInk.of(text, true)

@@ -79,7 +79,7 @@ func _rich(main: Main, count: int) -> void:
 		sim.party.set_resource(id, count)
 	main.effects.coin_collected.emit(count)
 	main.hud.purse.catch_up()
-	main.hud.advance(Hud.GOLD_BUMP_SECONDS + STEP)
+	main.hud.advance(Purse.LAND_SECONDS + STEP)
 
 
 ## The gaps between the purse's entries: from each count's ink to the next icon.
@@ -141,7 +141,7 @@ func test_r1_the_purse_is_one_line() -> void:
 		hud.advance(0.0)
 		assert_eq(_colour(purse.gold_label), UiColours.colour(&"gold_hot"), "%s: hot" % what)
 		assert_eq(purse.coin_icon.position.y, rest_y - 1.0, "%s: lifted a pixel" % what)
-		hud.advance(Hud.GOLD_BUMP_SECONDS + STEP)
+		hud.advance(Purse.LAND_SECONDS + STEP)
 		assert_eq(purse.coin_icon.position.y, rest_y, "%s: and down again" % what)
 		# A resource the purse shows none of yet is faint.
 		var first: StringName = Content.resource_ids()[0]
@@ -252,7 +252,7 @@ func test_r2_a_count_rolls() -> void:
 	# A change of width lays the purse out again, once.
 	sim.party.gold = 12_000
 	main.effects.coin_collected.emit(11_000)
-	hud.advance(Hud.GOLD_BUMP_SECONDS + STEP)
+	hud.advance(Purse.LAND_SECONDS + STEP)
 	laid = purse.layouts
 	sim.party.gold = 9_000
 	for i: int in 30:

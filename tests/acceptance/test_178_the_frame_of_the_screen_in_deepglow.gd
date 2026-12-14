@@ -472,7 +472,7 @@ func test_r5_the_purse() -> void:
 	main.simulation.party.gold = 50
 	hud._on_coin_collected(5)
 	assert_eq(_colour(purse.gold_label), _c(&"gold_hot"), "a bump is gold's hot")
-	hud.advance(Hud.GOLD_BUMP_SECONDS + 0.1)
+	hud.advance(Purse.LAND_SECONDS + 0.1)
 	assert_eq(_colour(purse.gold_label), _c(&"gold"), "then gold again")
 
 

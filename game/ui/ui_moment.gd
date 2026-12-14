@@ -93,6 +93,8 @@ var banner_headline: Label
 var banner_line: Label
 ## How many pixels above its place the transform last set draws the banner. Tests read it.
 var banner_raised_by: float = 0.0
+## How many times a swell has been handed to a control's canvas item. Tests read it.
+var swells_set: int = 0
 
 var _bursts: Array[Burst] = []
 var _waiting: Array[Banner] = []
@@ -168,7 +170,8 @@ func burst(
 	running.time = 0.0
 	running.sparks_only = sparks_only
 	_see(running)
-	_draw_swollen(running)
+	if running.swell != running.drawn or not sparks_only:
+		_draw_swollen(running)
 	_bursts_seen += 1
 	if sound != null and not quiet:
 		sound.play(SMALL_SOUND)
@@ -236,9 +239,8 @@ func advance(delta: float) -> void:
 			_end(running)
 			changed = true
 			continue
-		var swelling: bool = running.swell != 1.0
 		changed = _see(running) or changed
-		if swelling or running.swell != 1.0:
+		if running.swell != running.drawn or running.swell != 1.0:
 			_draw_swollen(running)
 	if changed:
 		queue_redraw()
@@ -269,11 +271,11 @@ func is_flashing(control: Control) -> bool:
 	return running != null and not running.sparks_only and running.time < FLASH_SECONDS
 
 
-## How large [param control] is drawn now, as a multiple of its size (the transform last set on
-## it): 1 with no burst swelling it.
+## How large [param control] is drawn now, as a multiple of its size: the scale last handed to
+## its canvas item, 1 with no burst swelling it.
 func swell(control: Control) -> float:
 	var running: Burst = _burst_of(control)
-	return running.swell if running != null else 1.0
+	return running.drawn if running != null else 1.0
 
 
 ## How many sparks are in the air now.
@@ -414,7 +416,8 @@ func _burst_of(control: Control) -> Burst:
 ## Ends [param running]: its control drawn at its own size.
 func _end(running: Burst) -> void:
 	running.swell = 1.0
-	_draw_swollen(running)
+	if running.drawn != 1.0:
+		_draw_swollen(running)
 	if is_instance_valid(running.container):
 		running.container.sort_children.disconnect(_on_sorted.bind(running))
 	_bursts.erase(running)
@@ -430,6 +433,8 @@ func _draw_swollen(running: Burst) -> void:
 	var about: Transform2D = Transform2D(0.0, Vector2.ONE * running.swell, 0.0, middle)
 	var drawn: Transform2D = control.get_transform() * about.translated_local(-middle)
 	RenderingServer.canvas_item_set_transform(control.get_canvas_item(), drawn)
+	running.drawn = running.swell
+	swells_set += 1
 
 
 ## Sets [param running]'s swell again after its container sorted its children, which puts the
@@ -540,7 +545,7 @@ func _hide_banner() -> void:
 	_leaving = -1.0
 	banner.visible = false
 	banner.modulate.a = 1.0
-	banner_raised_by = 0.0
+	_draw_raised(0.0)
 
 
 ## Starts the banner shown fading, taking no more clicks; with [member UiWindow.eases] off it goes
@@ -583,16 +588,17 @@ func _show_ease() -> void:
 		banner.modulate.a = alpha
 	var raised: float = roundf(above)
 	if raised != banner_raised_by or raised > 0.0:
-		banner_raised_by = raised
-		_draw_raised()
+		_draw_raised(raised)
 
 
-## Draws the banner [member banner_raised_by] pixels over its place, its place unmoved (the engine
-## puts the transform back whenever the banner moves; the ease sets it again).
-func _draw_raised() -> void:
+## Draws the banner [param raised] pixels over its place, its place unmoved (the engine puts the
+## transform back whenever the banner moves; the ease sets it again), and notes it in
+## [member banner_raised_by].
+func _draw_raised(raised: float) -> void:
 	if banner.is_inside_tree():
-		var drawn: Transform2D = banner.get_transform().translated(Vector2(0.0, -banner_raised_by))
+		var drawn: Transform2D = banner.get_transform().translated(Vector2(0.0, -raised))
 		RenderingServer.canvas_item_set_transform(banner.get_canvas_item(), drawn)
+		banner_raised_by = raised
 
 
 ## The gold line down the banner's left edge, inside its border.
@@ -618,6 +624,8 @@ class Burst:
 	var colour: StringName = &""
 	var rise: float = -1.0
 	var swell: float = 1.0
+	## The swell last handed to the control's canvas item.
+	var drawn: float = 1.0
 	## The container the control is in, whose sorting puts the swell back; null for none.
 	var container: Container
 

@@ -268,10 +268,13 @@ func test_r4_the_burst() -> void:
 		moment.advance(0.02)
 		elapsed += 0.02
 		var popped: float = moment.swell(icon)
+		var handed: int = moment.swells_set
 		# A container sorts when anything in it changes, and sorting puts back its children's
 		# transforms.
 		row.queue_sort()
 		await get_tree().process_frame
+		if popped != 1.0:
+			assert_gt(moment.swells_set, handed, "the pop set again as the row sorts")
 		assert_eq(moment.swell(icon), popped, "the pop survives the row sorting")
 		assert_eq(icon.scale, Vector2.ONE, "drawn larger, its scale unchanged")
 		peak = maxf(peak, moment.swell(icon))
