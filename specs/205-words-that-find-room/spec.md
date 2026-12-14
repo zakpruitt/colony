@@ -1,9 +1,9 @@
 # 205 — Words that find room
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** UI pass
 - **Depends on:** 010, 193, 198, 200
-- **Pull request:** —
+- **Pull request:** [#204](https://github.com/zakpruitt/colony/pull/204)
 
 ## Intent
 
