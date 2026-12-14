@@ -88,6 +88,8 @@ var caret_label: Label
 ## A head's picture, in its box (null for a row).
 var picture: TextureRect
 
+## The share of [code]gold_hot[/code] the row was last drawn washed in: 0 with no flash.
+var wash_painted: float = 0.0
 var _state: State = State.CLOSED
 ## The name of the hero's class's colour: a taken node's border, tick and wash, and a head's name.
 var _tint: StringName = UiColours.BONE
@@ -192,6 +194,13 @@ func bought() -> void:
 	_apply()
 
 
+## Ends a flash at once: the row at its resting colour, as when the tab hides mid-flash.
+func settle() -> void:
+	if _bought > 0.0:
+		_bought = 0.0
+		_apply()
+
+
 ## Runs the flash of a node bought on by [param delta] seconds, and blinks an open row's
 ## [constant CARET] on the frame's clock ([method FramePiece.blink_dim]), with everything else
 ## on screen that blinks.
@@ -266,15 +275,6 @@ func tick_colour() -> Color:
 	return UiColours.colour(_tint)
 
 
-## The colour of the row now: its name's at rest, from [code]gold_hot[/code] towards it while a
-## node just bought flashes.
-func row_colour() -> Color:
-	var rest: Color = UiColours.colour(_name_colour())
-	if _bought <= 0.0:
-		return rest
-	return rest.lerp(UiColours.colour(&"gold_hot"), _bought / BOUGHT_SECONDS)
-
-
 func _gui_input(event: InputEvent) -> void:
 	var button: InputEventMouseButton = event as InputEventMouseButton
 	if button != null and button.pressed and button.button_index == MOUSE_BUTTON_LEFT:
@@ -283,9 +283,9 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
-	if _bought > 0.0:
-		var wash: float = BOUGHT_WASH * _bought / BOUGHT_SECONDS
-		draw_rect(Rect2(Vector2.ZERO, size), UiColours.over(&"gold_hot", wash))
+	wash_painted = BOUGHT_WASH * _bought / BOUGHT_SECONDS
+	if wash_painted > 0.0:
+		draw_rect(Rect2(Vector2.ZERO, size), UiColours.over(&"gold_hot", wash_painted))
 	var box: Rect2 = mark_rect()
 	var edge: Color = UiColours.colour(frame_colour())
 	if head and _state == State.TAKEN:
@@ -327,13 +327,19 @@ func _name_colour() -> StringName:
 	return _tint if head else NAME_COLOURS[_state]
 
 
-## Shows the state: the name's colour (stepping from [code]gold_hot[/code] in the first half of
-## a flash), a head's picture dimmed when closed, the caret, and the marks.
+## Shows the state: the name's colour (passing from [code]gold_hot[/code] to its resting colour
+## over a flash: the text is [code]white[/code] and tinted the mix while it flashes), a head's
+## picture dimmed when closed, the caret, and the marks.
 func _apply() -> void:
-	var named: StringName = _name_colour()
-	if _bought > BOUGHT_SECONDS / 2.0:
-		named = &"gold_hot"
-	WindowText.set_colour(name_label, named)
+	var rest: StringName = _name_colour()
+	if _bought > 0.0:
+		WindowText.set_colour(name_label, UiColours.WHITE)
+		var hot: Color = UiColours.colour(&"gold_hot")
+		name_label.self_modulate = UiColours.colour(rest).lerp(hot, _bought / BOUGHT_SECONDS)
+	else:
+		WindowText.set_colour(name_label, rest)
+		if name_label.self_modulate != Color.WHITE:
+			name_label.self_modulate = Color.WHITE
 	if picture != null:
 		picture.modulate = CLOSED_TINT if _state == State.CLOSED else Color.WHITE
 	if caret_label != null and _state != State.OPEN and caret_label.visible:

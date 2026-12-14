@@ -185,8 +185,8 @@ func test_r2_health_is_a_thin_line_that_trails() -> void:
 	holder.add_child(frame)
 	frame.snap()
 	var dim: Color = UiColours.colour(&"knight_dim")
-	assert_eq(HeroFrameView._dim_of(&"knight"), &"knight_dim", "a class trails in its dim")
-	assert_eq(HeroFrameView._dim_of(UiColours.BONE), UiColours.SOFT, "one with no colour in soft")
+	assert_eq(HeroReadout.dim_of(&"knight"), &"knight_dim", "a class trails in its dim")
+	assert_eq(HeroReadout.dim_of(UiColours.BONE), UiColours.SOFT, "one with no colour in soft")
 	assert_eq(frame.shown.trail(), frame.shown.shown_health(), "nothing trails at full health")
 	# A hit takes half: the fill eases down, the length lost stays, then follows.
 	hero.health = hero.max_health() / 2

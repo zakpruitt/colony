@@ -88,7 +88,6 @@ func _raise_to(main: Main, level: int) -> void:
 func _take_node(main: Main, node: StringName) -> void:
 	main.simulation.training.take_talent(_four(main).id, node)
 	_frame(main)
-	main.hud.advance(AbilityNode.BOUGHT_SECONDS)  # the points line rolls to its new number
 
 
 ## Every event the world reports while [param play] runs.
@@ -461,7 +460,7 @@ func test_r6_points_reset_and_paragon() -> void:
 	assert_false(points.paragon_label.is_visible_in_tree(), "no paragon yet")
 	_raise_to(main, 25)
 	hero.set_talents(_all_nodes(main))
-	main.hud.advance(AbilityNode.BOUGHT_SECONDS)  # the points line rolls to its new number
+	main.hud.advance(STEP)
 	assert_eq(points.points_label.text, "All 23 learned", "all learned")
 	assert_true(points.paragon_label.is_visible_in_tree(), "the paragon line shows")
 	assert_eq(points.paragon_label.text, "1 paragon point", "one paragon point")

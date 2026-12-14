@@ -191,6 +191,13 @@ func test_r2_health_and_experience_match_the_frame() -> void:
 	for i: int in 30:
 		shown.advance(STEP)
 	assert_lt(shown.readout.glint_place(), 0.0, "once")
+	# The numbers grouped by thousands, as the frame's are.
+	raise(knight, 60)
+	knight.health = knight.max_health()
+	shown.advance(STEP)
+	var grouped: String = UiFormat.group_thousands(knight.max_health())
+	assert_true(grouped.contains(","), "setup: a health of thousands")
+	assert_eq(shown.readout.line(&"health"), "%s / %s" % [grouped, grouped], "grouped")
 
 
 # --- R3 ------------------------------------------------------------------------
@@ -293,6 +300,36 @@ func test_r5_trees_have_room() -> void:
 			main.hud.hero_windows.window_of(hero.id).close()
 		assert_eq(least, FOOT, "%s: the tallest tree ends 8 pixels from the edge" % [group])
 	_check_row_colours()
+	for room: Vector2i in [ROOM_LARGE, ROOM_SMALL]:
+		await _check_medallions(room)
+
+
+## A knight with paragon medallions under its tree, in [param room]: they are counted in the
+## window's height, 8 pixels under them; in 1280x720 nothing scrolls, and where the tab must
+## scroll, scrolled to its foot the 8 pixels are there.
+func _check_medallions(room: Vector2i) -> void:
+	var main: Main = _main(room)
+	var knight: Hero = main.simulation.party.heroes[0]
+	raise(knight, TalentPoints.last_paying_level(knight.def()) + 3)
+	knight.set_talents(AbilityTree.nodes(knight.def()))
+	var shown: HeroWindow = _knight_window(main, HeroWindow.Page.TALENTS)
+	for i: int in 3:
+		main.hud.advance(STEP)
+	await _frames()
+	var what: String = "%dx%d" % [room.x, room.y]
+	var cells: Array[ParagonCell] = shown.abilities.paragon_cells
+	assert_true(cells[0].is_visible_in_tree(), "%s: setup: the medallions show" % what)
+	if room == ROOM_LARGE:
+		assert_false(shown.scrolls(), "%s: the tree and its medallions whole" % what)
+		assert_false(shown.scroll.get_v_scroll_bar().visible, "%s: no scroll bar" % what)
+	elif shown.scrolls():
+		shown.scroll.scroll_vertical = int(shown.scroll.get_v_scroll_bar().max_value)
+		await _frames()
+	var lowest: float = 0.0
+	for cell: ParagonCell in cells:
+		lowest = maxf(lowest, cell.get_global_rect().end.y)
+	var under: float = shown.get_global_rect().end.y - lowest
+	assert_eq(under, FOOT, "%s: 8 pixels under the medallions" % what)
 
 
 ## [param shown]'s tree for [param hero]: no plate round a column, an edge hairline between two,
@@ -378,26 +415,72 @@ func test_r6_buying_is_felt() -> void:
 	var tab: HeroAbilitiesTab = shown.abilities
 	assert_eq(knight.talent_points(), 3, "setup: three points")
 	var row: AbilityNode = tab.rows(knight.def().abilities[0])[0]
-	tab.press_node(row.node_id)
-	tab.confirm()
-	main.simulation.step()  # a talent is taken at the next step
+	var other: AbilityNode = tab.rows(knight.def().abilities[0])[1]
+	_buy(main, tab, row.node_id)
 	shown.advance(0.0)
 	assert_eq(row.state(), AbilityNode.State.TAKEN, "bought")
 	var hot: Color = UiColours.colour(&"gold_hot")
 	var rest: Color = UiColours.colour(&"bone")
-	assert_eq(row.row_colour(), hot, "its row flashes gold_hot")
+	await _frames()
+	assert_eq(_text_colour(row.name_label), hot, "its name flashes gold_hot")
+	assert_almost_eq(row.wash_painted, AbilityNode.BOUGHT_WASH, 0.001, "its row washed in it")
 	assert_eq(shown.points.shown_points(), 3.0, "the points line starts from three")
-	shown.advance(0.2)
-	assert_ne(row.row_colour(), hot, "half way: no longer gold_hot")
-	assert_ne(row.row_colour(), rest, "nor at rest")
+	var worded: int = shown.points.points_worded
+	for i: int in 10:
+		shown.advance(0.02)
+	await _frames()
+	var half: Color = rest.lerp(hot, 0.5)
+	var name_now: Color = _text_colour(row.name_label)
+	var apart: float = Vector3(name_now.r, name_now.g, name_now.b).distance_to(
+		Vector3(half.r, half.g, half.b)
+	)
+	assert_lt(apart, 0.02, "half way: half gold_hot, half its rest (%s)" % name_now)
+	var wash: float = AbilityNode.BOUGHT_WASH / 2.0
+	assert_almost_eq(row.wash_painted, wash, 0.001, "the wash half gone")
 	var middle: float = shown.points.shown_points()
 	assert_true(middle > 2.0 and middle < 3.0, "the points roll through %s" % middle)
 	shown.advance(0.2)
-	assert_eq(row.row_colour(), rest, "after 0.4 s at its resting colour")
+	await _frames()
+	assert_eq(_text_colour(row.name_label), rest, "after 0.4 s at its resting colour")
+	assert_eq(row.wash_painted, 0.0, "no wash")
 	assert_eq(shown.points.shown_points(), 2.0, "the points at their new number")
 	assert_eq(shown.points.points_label.text, "2 points to spend", "and said")
-	var other: AbilityNode = tab.rows(knight.def().abilities[0])[1]
-	assert_ne(other.row_colour(), hot, "no other row flashes")
+	assert_eq(shown.points.points_worded - worded, 1, "worded once, as the whole number changed")
+	assert_eq(other.wash_painted, 0.0, "no other row flashes")
+	# A node taken by no click of the tab (auto-buy, a catch-up): shown at once.
+	main.simulation.training.take_talent(knight.id, other.node_id)
+	main.simulation.step()
+	shown.advance(0.0)
+	await _frames()
+	assert_eq(other.state(), AbilityNode.State.TAKEN, "setup: taken by a command")
+	assert_eq(_text_colour(other.name_label), rest, "no flash for a buy the tab did not ask")
+	assert_eq(other.wash_painted, 0.0, "nor a wash")
+	assert_eq(shown.points.shown_points(), 1.0, "the points at once")
+	# A buy the tab asked, and the tab hidden mid-flash: both at rest when it shows again.
+	var third: AbilityNode = tab.rows(knight.def().abilities[0])[2]
+	_buy(main, tab, third.node_id)
+	shown.advance(0.1)
+	assert_eq(third.state(), AbilityNode.State.TAKEN, "setup: bought")
+	shown.pages.choose(HeroWindow.Page.STATS)
+	shown.advance(0.0)
+	shown.pages.choose(HeroWindow.Page.TALENTS)
+	shown.advance(0.0)
+	await _frames()
+	assert_eq(_text_colour(third.name_label), rest, "hidden mid-flash: at rest")
+	assert_eq(third.wash_painted, 0.0, "the wash gone")
+	assert_eq(shown.points.shown_points(), 0.0, "the points at their number")
+
+
+## The colour [param label]'s text is drawn in: its font's, tinted by its own modulation.
+func _text_colour(label: Label) -> Color:
+	return _colour(label) * label.self_modulate
+
+
+## Buys node [param id] through the tab's own question, and steps the simulation that takes it.
+func _buy(main: Main, tab: HeroAbilitiesTab, id: StringName) -> void:
+	tab.press_node(id)
+	tab.confirm()
+	main.simulation.step()  # a talent is taken at the next step
 
 
 # --- R7 ------------------------------------------------------------------------

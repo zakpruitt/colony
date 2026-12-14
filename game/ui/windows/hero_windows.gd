@@ -187,9 +187,14 @@ func _set_heights(height: float) -> void:
 
 ## Brings every open window up to date with the simulation. The HUD calls it every frame.
 func advance(delta: float) -> void:
+	var taller: float = _tallest
 	for shown: HeroWindow in _all:
 		if shown.is_open():
 			shown.advance(delta)
+			taller = maxf(taller, shown.body_height())
+	if taller > _tallest + 0.5:  # a hero's paragon medallions came: every window grows to them
+		_tallest = taller
+		place_defaults()
 
 
 ## The window showing hero [param hero_id], or null.

@@ -6,6 +6,9 @@ extends "res://tests/acceptance/hero_windows_test_base.gd"
 ## in hero_windows_test_base.gd and MainFixture); the simulation is stepped after each
 ## command and checked.
 
+## UI pixels a window is made shorter than its tallest tab, to see the tab scroll.
+const SHORT_BY: float = 60.0
+
 # --- R1 ------------------------------------------------------------------------
 
 
@@ -400,12 +403,15 @@ func test_r5_a_question_seen_without_scrolling() -> void:
 	var main: Main = _main(ROOM_SMALL)
 	var mage: Hero = _hero(main, &"mage")
 	main.simulation.party.gold = RICH
-	# Paragon points: their medallions under the columns make the tab too tall for the room.
+	# Paragon points: their medallions under the columns. The window is as tall as they need
+	# where the room holds it (spec 211), so a window shorter than that is made here to scroll.
 	set_level_keeping_health(mage, AbilityTree.last_paying_level() + 3)
 	mage.set_talents(_walked(&"mage", 0, 3))
 	var shown: HeroWindow = _open(main, mage, HeroWindow.Page.TALENTS)
+	main.hud.advance(STEP)
+	shown.set_body_height(shown.body_height() - SHORT_BY)
 	await _frames()
-	assert_true(shown.scrolls(), "the tab scrolls at 960x540")
+	assert_true(shown.scrolls(), "the tab scrolls in a window too short for it")
 	var bar: VScrollBar = shown.scroll.get_v_scroll_bar()
 	shown.scroll.scroll_vertical = int(bar.max_value)
 	await _frames()
@@ -528,11 +534,13 @@ func test_r7_compare() -> void:
 					_check_clear(main, shown, named)
 				main.hud.hero_windows.close_all()
 		main.free()
-	# Too short at 960x540 for the whole tab with its paragon medallions: it scrolls inside the
-	# window.
+	# A window too short for the whole tab with its paragon medallions (the room holds it whole
+	# at 960x540 since spec 211, so one is made shorter here): it scrolls inside the window.
 	var small: Main = _main(ROOM_SMALL)
 	set_level_keeping_health(small.simulation.party.heroes[3], AbilityTree.last_paying_level() + 3)
 	var front: HeroWindow = _open(small, small.simulation.party.heroes[3], HeroWindow.Page.TALENTS)
+	small.hud.advance(STEP)
+	front.set_body_height(front.body_height() - SHORT_BY)
 	await _frames()
 	assert_true(front.scrolls(), "960x540: the Talents tab scrolls")
 	var view: Rect2 = front.scroll.get_global_rect()
@@ -643,7 +651,7 @@ func test_r10_fits() -> void:
 				set_level_keeping_health(hero, 33)
 				hero.set_talents(_walked(class_id, path, path + 1).slice(path))
 				var shown: HeroWindow = null
-				var one_size: Vector2 = _window(main, hero).size
+				var one_size := Vector2.ZERO
 				for page: HeroWindow.Page in [
 					HeroWindow.Page.STATS, HeroWindow.Page.TALENTS, HeroWindow.Page.SKILLS
 				]:
@@ -651,6 +659,8 @@ func test_r10_fits() -> void:
 					shown.place_at(shown.default_place, Vector2(room))
 					await _frames()
 					_check_fits(main, shown, "%s %s path %d tab %d" % [room, class_id, path, page])
+					if page == HeroWindow.Page.STATS:  # grown to the hero's medallions, if new
+						one_size = shown.size
 					assert_eq(
 						shown.size, one_size, "%s %s: tab %d the same size" % [room, class_id, page]
 					)

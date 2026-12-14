@@ -417,6 +417,11 @@ func test_r12_true_in_a_crowded_frame() -> void:
 	assert_eq(knight.paragon.rank(TrainingDef.Stat.QUICKNESS), 1, "the point spent")
 	var crater: AbilityNode = first.abilities.node(&"skyfall.crater")
 	assert_false(main.ui.moment.is_bursting(crater), "nothing playing for the past")
+	await _frames()
+	assert_eq(crater.wash_painted, 0.0, "no flash for a node taken in the past")
+	assert_eq(_colour(crater.name_label), UiColours.colour(&"bone"), "its name at rest")
+	assert_eq(crater.name_label.self_modulate, Color.WHITE, "untinted: at rest at once")
+	assert_eq(first.points.shown_points(), float(knight.talent_points()), "no roll of the points")
 	for pair: Array in [[first, knight], [second, cleric]]:
 		var shown: HeroWindow = pair[0]
 		var hero: Hero = pair[1]
@@ -430,7 +435,6 @@ func test_r12_true_in_a_crowded_frame() -> void:
 		var points: int = hero.talent_points()
 		var said: String = "%d point%s to spend" % [points, "" if points == 1 else "s"]
 		if points > 0:
-			main.hud.advance(AbilityNode.BOUGHT_SECONDS)  # the line rolls to the point spent
 			assert_eq(tab.points.points_label.text, said, "%s: the points" % named)
 		for cell: ParagonCell in tab.points.paragon_cells:
 			var stat: TrainingDef.Stat = Content.training(cell.id).stat

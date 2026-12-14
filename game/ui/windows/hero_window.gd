@@ -149,6 +149,8 @@ var _drawn_dim: bool = false
 var _front: bool = false
 ## The name of the hero's colour: its class's.
 var _tint: StringName = UiColours.BONE
+## The name of the colour health lost trails in: the class's dim ([method HeroReadout.dim_of]).
+var _trail_tint: StringName = UiColours.SOFT
 ## The hero's level when its microskills were last counted, and the count.
 var _learned_at: int = -1
 var _learned: int = 0
@@ -177,6 +179,7 @@ func _init(simulation: Simulation, hero: Hero, place: int, tip: UiTip) -> void:
 	_body = body
 	hero_id = hero.id
 	_tint = ClassTint.of(hero)
+	_trail_tint = HeroReadout.dim_of(_tint)
 	_icons = PixelSheet.load_sheet(HudFrame.ICONS_PATH)
 	_skills_seen = hero.microskills().size()
 	_build_header()
@@ -206,6 +209,7 @@ func _init(simulation: Simulation, hero: Hero, place: int, tip: UiTip) -> void:
 func show_hero(hero: Hero) -> void:
 	hero_id = hero.id
 	_tint = ClassTint.of(hero)
+	_trail_tint = HeroReadout.dim_of(_tint)
 	title = hero.def().display_name
 	show_front(_front)
 	_skills_seen = hero.microskills().size()
@@ -251,15 +255,18 @@ func _build_pages(hero: Hero) -> void:
 	_body.add_child(row)
 
 
-## The height the content needs on its tallest tab (the Talents tab without its paragon
-## medallions, which scroll in when the room is short of them, and with room under its tree for
-## [constant FOOT]).
+## The height the content needs on its tallest tab: the Talents tab down to the foot of its tree,
+## or of the hero's paragon medallions while they show, with [constant FOOT] pixels under it.
 func body_height() -> float:
 	var tallest: float = 0.0
 	for page_box: Control in _pages:
 		var tall: float = page_box.size.y
 		if page_box == abilities:
-			tall = abilities.base_height() + FOOT - FRAME_FOOT
+			var hero: Hero = _hero()
+			tall = abilities.base_height()
+			if hero != null:
+				tall = points.height_for(hero, tall)
+			tall += FOOT - FRAME_FOOT
 		tallest = maxf(tallest, tall)
 	return PAGE_Y + tallest
 
@@ -488,8 +495,8 @@ func _show_header(hero: Hero, fighter: Combatant, health: int, max_health: int) 
 	var role: String = ROLE_WORDS.get(hero.def().role, "")
 	_set_line(&"role", role)
 	_set_line(&"level", "Level %d" % hero.level)
-	_set_line(&"health", str(maxi(health, 0)))
-	_set_line(&"most", " / %d" % max_health)
+	_set_line(&"health", UiFormat.group_thousands(maxi(health, 0)))
+	_set_line(&"most", " / %s" % UiFormat.group_thousands(max_health))
 	_set_line(&"xp", HeroReadout.xp_words(hero))
 	_set_line(&"activity", readout.activity(fighter))
 	_lay_out_header()
@@ -561,7 +568,7 @@ func _fit_holder() -> void:
 	var shown: Control = _pages[page] if page < _pages.size() else null
 	var tall: float = shown.size.y if shown != null else 0.0
 	if shown == abilities:
-		tall -= TalentPoints.ROW_HEIGHT
+		tall += FOOT - FRAME_FOOT - TalentPoints.ROW_HEIGHT
 	if _holder.custom_minimum_size != Vector2(WIDTH, tall):
 		_holder.custom_minimum_size = Vector2(WIDTH, tall)
 	if _holder.size != _holder.custom_minimum_size:
@@ -614,7 +621,7 @@ func _draw_body() -> void:
 	if lost > kept:
 		_paint(
 			Rect2(tube.position.x + kept, BARS_Y, lost - kept, tube.size.y),
-			HeroReadout.trail_colour(_tint)
+			UiColours.colour(_trail_tint)
 		)
 	var soft: Color = UiColours.colour(UiColours.SOFT)
 	var thin := Rect2(_half(), BARS_Y, WIDTH - _half(), XP_BAR_HEIGHT)

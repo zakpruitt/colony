@@ -54,6 +54,8 @@ var asked: Ask = Ask.NOTHING
 var asked_price: int = 0
 var asked_node: StringName = &""
 
+## How many times the points line was worded: once a change of the number it shows.
+var points_worded: int = 0
 var _simulation: Simulation
 var _hero_id: int = -1
 var _host: Control
@@ -224,15 +226,12 @@ func show_paragon(hero: Hero, base: float) -> float:
 	var earned_all: bool = TalentRules.points_at(hero.def(), hero.level) >= most_points(hero.def())
 	var text: String = "Paragon points come after level %d" % last_paying_level(hero.def())
 	var colour: StringName = UiColours.SOFT
-	var ranks: int = 0
-	for cell: ParagonCell in paragon_cells:
-		ranks += hero.paragon.rank(Content.training(cell.id).stat)
 	if earned_all:
 		var points: int = hero.paragon.points()
 		text = "%d paragon point%s" % [points, "" if points == 1 else "s"]
 		colour = UiColours.GOLD if points > 0 else UiColours.SOFT
 	_show(paragon_label, text, colour)
-	var shown: bool = hero.paragon.points() > 0 or ranks > 0
+	var shown: bool = _paragon_shown(hero)
 	paragon_label.visible = shown
 	var x: float = paragon_label.size.x + PARAGON_CELL_GAP * 2.0
 	for cell: ParagonCell in paragon_cells:
@@ -240,9 +239,25 @@ func show_paragon(hero: Hero, base: float) -> float:
 		cell.show_hero(hero)
 		cell.position.x = x
 		x += cell.size.x + PARAGON_CELL_GAP
-	if not shown:
+	return height_for(hero, base)
+
+
+## The tab's height for [param hero], whatever it shows now: [param base] without the
+## medallions, down to their foot once the hero has paragon points or ranks.
+func height_for(hero: Hero, base: float) -> float:
+	if not _paragon_shown(hero):
 		return base
 	return _paragon_y + paragon_cells[0].size.y if not paragon_cells.is_empty() else _paragon_y
+
+
+## True once [param hero] has paragon points or ranks: its medallions show.
+func _paragon_shown(hero: Hero) -> bool:
+	if hero.paragon.points() > 0:
+		return true
+	for cell: ParagonCell in paragon_cells:
+		if hero.paragon.rank(Content.training(cell.id).stat) > 0:
+			return true
+	return false
 
 
 ## Draws the line between the tree and the medallions on the tab, while they show.
@@ -262,7 +277,18 @@ func advance(delta: float) -> void:
 	if _roll_left <= 0.0001:
 		_roll_left = 0.0
 	var gone: float = 1.0 - _roll_left / AbilityNode.BOUGHT_SECONDS
+	var was: int = roundi(_shown)
 	_shown = lerpf(_roll_from, _roll_to, gone)
+	if roundi(_shown) != was:
+		_word_points()
+
+
+## Ends a roll under way at once: the line at the hero's number.
+func settle() -> void:
+	if _roll_left <= 0.0:
+		return
+	_roll_left = 0.0
+	_shown = _roll_to
 	_word_points()
 
 
@@ -277,6 +303,7 @@ func _word_points() -> void:
 	if _hero == null:
 		return
 	var whole: int = roundi(_shown)
+	points_worded += 1
 	WindowText.set_text(points_label, points_text(_hero, _all, whole))
 	WindowText.set_colour(points_label, UiColours.GOLD if whole > 0 else UiColours.SOFT)
 

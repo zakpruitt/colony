@@ -1124,9 +1124,11 @@ short of is said in words beside it.
   now is `gold` (its name and its mark's border) with a `>` after it that blinks on the one blink's clock;
   a known one is `bone`, its mark bordered and ticked in the class's colour over a wash of it at 16% over
   `fill`; one open with no point to spend has a steady `bone` border and a `bone` name; a locked one is
-  `faint` with an `edge` border and a `faint` padlock, a head's picture at 25%. A node bought flashes its
-  row from `gold_hot` to its resting colour over 0.4 s. Points to spend are bold `gold` at the font's one
-  size in a row a button tall, `soft` with none, and roll to a new number over the same 0.4 s; `Reset` is
+  `faint` with an `edge` border and a `faint` padlock, a head's picture at 25%. A node bought from the tab
+  flashes: its name passes from `gold_hot` to its resting colour and a `gold_hot` wash on its row fades,
+  over 0.4 s; a node taken any other way (auto-buy, a catch-up) shows at once, and a tab hidden
+  mid-flash comes back at rest. Points to spend are bold `gold` at the font's one size in a row a button
+  tall, `soft` with none, and roll down to a new number over the same 0.4 s on that buy alone; `Reset` is
   an ordinary button. A paragon cell's medallion has the same three looks: held, to take, and with no
   rank and no point a closed node's (`fill`, an `edge` border, its picture at 25%, no padlock).
 - **A hero's tooltip** (an ability, an augment, a node) names it in bold in the class's colour; its kind

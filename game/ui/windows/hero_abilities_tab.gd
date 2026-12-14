@@ -60,8 +60,11 @@ var _joins: Array[Array] = []
 var _columns: Array[Rect2] = []
 var _hairlines: Array[Rect2] = []
 var _read_from: ShownValues = ShownValues.new()
-## Whether the tab showed when it last worded itself: only a change seen as it happens is felt.
-var _worded_shown: bool = false
+## The node the tab's own question sent to be learned, until it is shown taken: only that buy
+## is felt (its row flashes and the points roll); a node taken any other way shows at once.
+var _sent: StringName = &""
+## True while a flash or a roll plays, so a tab hidden mid-way settles them.
+var _moving: bool = false
 ## The tooltip that shows the nodes' cards (null for none), and the name of the hero's colour.
 var _tip: UiTip
 var _tint: StringName = UiColours.BONE
@@ -117,9 +120,15 @@ func _paint(rect: Rect2, colour: Color) -> void:
 
 
 func _notification(what: int) -> void:
-	# The tab or its window was hidden: a question asked on it is forgotten, never answered later.
+	# The tab or its window was hidden: a question asked on it is forgotten, never answered later,
+	# and a flash or roll under way ends at once. Taken out of the tree, it ends them too.
 	if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
 		points.forget()
+		_sent = &""
+		if _moving:
+			_settle()
+	elif what == NOTIFICATION_EXIT_TREE and _moving:
+		_settle()
 
 
 ## The tab's height without the paragon medallions: the top row and the columns.
@@ -141,10 +150,13 @@ func refresh(delta: float) -> void:
 			points.forget()  # taken, shut again by a reset, or no point left
 		if not is_visible_in_tree():
 			points.forget()
-		var felt: bool = _worded_shown and is_visible_in_tree()
-		_worded_shown = is_visible_in_tree()
-		_show_nodes(hero, felt)
+			_sent = &""
+		var felt: bool = _sent != &"" and is_visible_in_tree() and hero.talents().has(_sent)
+		_show_nodes(hero, _sent if felt else &"")
 		points.show_top(hero, AbilityTree.nodes(hero.def()).size(), felt)
+		if felt:
+			_sent = &""
+			_moving = true
 		var tall: float = points.show_paragon(hero, _base_height)
 		if size.y != tall:
 			size = Vector2(_width, tall)
@@ -178,6 +190,7 @@ func confirm() -> void:
 		TalentPoints.Ask.LEARN:
 			if hero.can_take(points.asked_node):
 				_simulation.training.take_talent(hero.id, points.asked_node)
+				_sent = points.asked_node
 		TalentPoints.Ask.RESET:
 			if points.reset_still_stands(hero):
 				_simulation.training.reset_talents(hero.id)
@@ -282,8 +295,8 @@ func _hero_changed(hero: Hero) -> bool:
 	return _read_from.changed()
 
 
-## Every node's state, and each head's line; with [param felt], a node newly taken flashes.
-func _show_nodes(hero: Hero, felt: bool) -> void:
+## Every node's state, and each head's line; node [param felt], newly taken, flashes.
+func _show_nodes(hero: Hero, felt: StringName) -> void:
 	var taken: Array[StringName] = hero.talents()
 	var open: Array[StringName] = AbilityTree.open(hero.def(), taken)
 	var spare: bool = hero.talent_points() > 0
@@ -293,7 +306,7 @@ func _show_nodes(hero: Hero, felt: bool) -> void:
 	for shown: AbilityNode in _nodes:
 		var id: StringName = shown.node_id
 		if shown == _heads[0] or taken.has(id):
-			if felt and shown.state() != AbilityNode.State.TAKEN:
+			if id == felt and shown.state() != AbilityNode.State.TAKEN:
 				shown.bought()
 			shown.show_state(AbilityNode.State.TAKEN)
 		elif open.has(id):
@@ -503,3 +516,12 @@ func _add_tips(tip: UiTip) -> void:
 	for id: StringName in _by_id:
 		tip.attach_card(_by_id[id], _card.bind(id))
 	points.add_tips(tip, POINTS_TIP)
+
+
+## Ends a flash and a roll under way at once: the tab hid before they were over.
+func _settle() -> void:
+	_moving = false
+	_sent = &""
+	for each: AbilityNode in _nodes:
+		each.settle()
+	points.settle()

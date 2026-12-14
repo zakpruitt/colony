@@ -88,26 +88,43 @@ func portrait_edge() -> Color:
 ## [param delta] seconds: a fall leaves the length lost behind it, a rise of a tenth or more
 ## sends a glint along it. A [param was] below 0 is a line not yet shown: it starts nothing.
 func follow_health(was: float, now: float, delta: float) -> void:
-	var health: EasedValue = _window._health
+	var timers := Vector2(_trail_wait, _glint_age)
+	timers = follow(_window._health, _trail, timers, was, now, delta)
+	_trail_wait = timers.x
+	_glint_age = timers.y
+
+
+## A health line's step, the window's and the frame's alike: [param health] eases from
+## [param was] toward [param now] by [param delta] seconds; on a fall [param lost] holds the
+## length lost for [constant HeroFrameView.TRAIL_SECONDS] and then eases down, and a rise of
+## [constant HeroFrameView.GLINT_RISE] or more starts a glint. [param timers] holds the trail's
+## wait and the glint's age (below 0 for none); the step returns them moved on. A [param was]
+## below 0 is a line not yet shown: it starts nothing.
+static func follow(
+	health: EasedValue, lost: EasedValue, timers: Vector2, was: float, now: float, delta: float
+) -> Vector2:
+	var wait: float = timers.x
+	var age: float = timers.y
 	if was >= 0.0 and now < was:
-		_trail.snap(maxf(_trail.value, health.value))
-		_trail_wait = HeroFrameView.TRAIL_SECONDS
+		lost.snap(maxf(lost.value, health.value))
+		wait = HeroFrameView.TRAIL_SECONDS
 	elif was >= 0.0 and now - was >= HeroFrameView.GLINT_RISE - 0.0001:
-		_glint_age = 0.0
+		age = 0.0
 	health.advance(now, delta)
 	var left: float = delta
-	if _trail_wait > 0.0:
-		_trail_wait -= left
-		left = maxf(-_trail_wait, 0.0)
-		_trail_wait = maxf(_trail_wait, 0.0)
-	if _trail_wait <= 0.0:
-		_trail.advance(now, left)
-	if _trail.value < health.value:
-		_trail.snap(health.value)
-	if _glint_age >= 0.0:
-		_glint_age += delta
-		if _glint_age > UiBar.GLINT_SECONDS + 0.0001:
-			_glint_age = -1.0
+	if wait > 0.0:
+		wait -= left
+		left = maxf(-wait, 0.0)
+		wait = maxf(wait, 0.0)
+	if wait <= 0.0:
+		lost.advance(now, left)
+	if lost.value < health.value:
+		lost.snap(health.value)
+	if age >= 0.0:
+		age += delta
+		if age > UiBar.GLINT_SECONDS + 0.0001:
+			age = -1.0
+	return Vector2(wait, age)
 
 
 ## The health line at [param share] at once, nothing trailing or glinting.
@@ -132,11 +149,12 @@ func glint_place() -> float:
 	return minf(_glint_age / UiBar.GLINT_SECONDS, 1.0)
 
 
-## The colour health lost trails in for the colour [param tint]: the class's dim,
-## [code]soft[/code] for a class with none.
-static func trail_colour(tint: StringName) -> Color:
-	var dim: StringName = UiColours.SOFT if tint == UiColours.BONE else StringName("%s_dim" % tint)
-	return UiColours.colour(dim)
+## The name of the colour health lost trails in for the colour [param tint]: the class's dim,
+## [code]soft[/code] for a class with none. Asked once as the tint is set, not as it is drawn.
+static func dim_of(tint: StringName) -> StringName:
+	if tint == UiColours.BONE:
+		return UiColours.SOFT
+	return StringName("%s_dim" % tint)
 
 
 ## What the hero is doing, in words; [param fighter] is its fighter in the battle under way, or
