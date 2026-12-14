@@ -134,6 +134,8 @@ var _hero: Hero
 var _class_id: StringName
 ## The name of the frame's colour: its class's, or bone for a class with no figure and so none.
 var _tint: StringName = UiColours.BONE
+## The name of the colour health lost trails in: the class's dim ([method _dim_of]).
+var _trail_tint: StringName = UiColours.SOFT
 var _icon_part: StringName = &""
 var _dead: bool = false
 var _flash: float = 0.0
@@ -169,6 +171,7 @@ func _init(hero: Hero, hud: Hud) -> void:
 	_hud = hud
 	_class_id = hero.def().look()
 	_tint = ClassTint.of_look(_class_id)
+	_trail_tint = _dim_of(_tint)
 	name = "Frame%d" % hero.id
 	size = SIZE
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -217,6 +220,7 @@ func show_hero(hero: Hero) -> void:
 	_hero = hero
 	_class_id = hero.def().look()
 	_tint = ClassTint.of_look(_class_id)
+	_trail_tint = _dim_of(_tint)
 	fighter = null
 	WindowText.set_text(name_label, hero.def().display_name)
 	_skills_seen = hero.microskills().size()
@@ -482,7 +486,7 @@ func _draw() -> void:
 	UiBar.draw_bar(self, HEALTH_BAR, filled, bar, bar, bar, glint_place())
 	var behind: Rect2 = _trail_rect()
 	if behind.has_area():
-		_paint(behind, _trail_colour())
+		_paint(behind, UiColours.colour(_trail_tint))
 	var line: Color = UiColours.colour(XP_LINE_COLOUR)
 	UiBar.draw_bar(self, XP_LINE, 0.0 if _dead else _xp.value, line, line, line)
 
@@ -510,12 +514,12 @@ func _trail_rect() -> Rect2:
 	return Rect2(at, Vector2(behind - filled, HEALTH_BAR.size.y))
 
 
-## The colour of the health lost: the class's dim, or [code]faint[/code] for a class with no
-## colour of its own.
-func _trail_colour() -> Color:
-	if _tint == UiColours.BONE:
-		return UiColours.colour(UiColours.FAINT)
-	return UiColours.colour(StringName("%s_dim" % _tint))
+## The name of the dim of the frame colour called [param tint]: the class's own, or
+## [code]soft[/code] for a class with no colour of its own (its tint is [code]bone[/code]).
+static func _dim_of(tint: StringName) -> StringName:
+	if tint == UiColours.BONE:
+		return UiColours.SOFT
+	return StringName("%s_dim" % tint)
 
 
 ## How much of the health line is filled: the hero's health, the revival's progress while the
