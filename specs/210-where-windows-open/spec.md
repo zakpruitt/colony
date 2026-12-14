@@ -1,9 +1,9 @@
 # 210 — Where windows open: clear of the frame
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** UI pass
 - **Depends on:** 204, 206
-- **Pull request:** —
+- **Pull request:** [#215](https://github.com/zakpruitt/colony/pull/215)
 
 ## Intent
 
