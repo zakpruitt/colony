@@ -4,15 +4,28 @@ extends Control
 ## under the note after a defeat and the tooltips ([member UiRoot.moment], made by
 ## [method UiRoot.setup]). Which gains are marked is the callers' to decide.
 ##
-## [method burst] marks a gain on a control: for [constant BURST_SECONDS] its frame flashes white,
-## a ring of sparks spreads from it and the control pops to [constant POP] times its size about its
-## middle and settles, all drawn here in code and moving nothing in the layout (only the control's
-## [member Control.scale] changes, and comes back; a container that sorts its children resets
-## their scale, so the pop is put back each time the control's container sorts).
+## [method burst] marks a gain on a control with light: for [constant BURST_SECONDS] a 1-pixel
+## outline on its rectangle, [code]gold_hot[/code], then [code]gold[/code], then
+## [code]gold_dim[/code] ([method spark_colour]), and [constant SPARKS] sparks that leave its top
+## edge and rise [constant SPARK_RISE], easing out, in the outline's colour. The control swells to
+## [constant POP] at [constant POP_PEAK_SECONDS] and is back at its size by
+## [constant POP_SETTLED_SECONDS]. The swell is drawn by the control's canvas transform
+## ([method swell]): its [member Control.scale] and its place in the layout never change, so
+## nothing is laid out or drawn again but this moment (the engine puts the transform back when the
+## control moves, as a container sorting does, so it is set again then). The moment is drawn only
+## on a frame where the outline's colour, a spark's whole-pixel place or the swell changes. A
+## [code]sparks_only[/code] burst (a level on a hero's frame, which flashes its own border) has
+## the sparks alone: no outline and no swell.
 ##
-## [method announce] queues a banner that unrolls at the top middle of the room, under the boss
-## bar's place: the picture at three times its size, a headline in bold and a line under it. It
-## stays [constant BANNER_SECONDS], or until clicked. It is never wider than the room between the
+## [method announce] queues a banner at the top middle of the room, under the boss bar's place: a
+## plate of the frame ([constant UiTheme.FRAME]) with a [code]gold[/code] line down its left edge,
+## the picture at three times its size in a box, a headline in bold and a line under it. It arrives
+## as a window opens ([UiWindow]): drawn [constant UiWindow.RISE] above its place and clear, it
+## comes down to its place whole over [constant UiWindow.OPEN_SECONDS]; it stays
+## [constant BANNER_SECONDS], or until clicked, and fades over [constant UiWindow.CLOSE_SECONDS]
+## before the next arrives. It moves by its canvas transform alone ([member banner_raised_by]), so
+## its layout never changes; with [member UiWindow.eases] off it shows and goes at once. It is
+## never wider than the room between the
 ## middle and the nearest of [member keep_clear] (the goals and the stage list in a game): its line
 ## wraps to at most two lines, the last shortened with "..." when it would run longer, and nothing
 ## is cut.
@@ -21,7 +34,8 @@ extends Control
 ## when it is larger (a guardian's sprite), and the banner grows to hold it.
 ## Banners wait their turn, at most [constant MAX_WAITING]; a newer one replaces the oldest
 ## waiting. One announced shows from the next [method advance], so of many announced at once only
-## the newest that can wait are ever shown.
+## the newest that can wait are ever shown. A banner fading is no longer the one shown
+## ([method shown_headline] is empty).
 ##
 ## Only for what just happened: with [member world] set, neither starts while the world is
 ## catching up, nor for an [param event] that is not recent ([method World.is_recent]); and when a
@@ -29,19 +43,22 @@ extends Control
 ## sound and the banner the grand one, through [member sound]; a [code]quiet[/code] one plays
 ## none (for an event that has a sound of its own).
 
-## How long a burst lasts, how long its frame flashes, and when the pop is at its biggest.
-const BURST_SECONDS: float = 0.6
-const FLASH_SECONDS: float = 0.24
-const POP_PEAK_SECONDS: float = 0.15
-## How big the control pops, as a multiple of its size.
-const POP: float = 1.3
-## The sparks in a burst's ring, how far past the control's edge they spread, and their size.
-const SPARKS: int = 12
-const SPARK_SPREAD: float = 20.0
-const SPARK_SIZE: float = 3.0
-## Seconds a banner stays, and how long it takes to unroll.
+## How long a burst lasts, and its outline with it; when the swell is at its biggest, and when it
+## is over.
+const BURST_SECONDS: float = 0.4
+const FLASH_SECONDS: float = BURST_SECONDS
+const POP_PEAK_SECONDS: float = 0.08
+const POP_SETTLED_SECONDS: float = 0.2
+## How big the control swells, as a multiple of its size.
+const POP: float = 1.08
+## The sparks of a burst, how far they rise in UI pixels, and their size.
+const SPARKS: int = 6
+const SPARK_RISE: float = 10.0
+const SPARK_SIZE: float = 2.0
+## Seconds a banner stays, from the start of its arrival.
 const BANNER_SECONDS: float = 2.5
-const UNROLL_SECONDS: float = 0.18
+## The width of the gold line down a banner's left edge, inside its border.
+const BANNER_MARK: float = 2.0
 ## The most banners waiting their turn.
 const MAX_WAITING: int = 3
 ## A banner's picture: the 16x16 picture at three times its size.
@@ -74,13 +91,17 @@ var banner_picture: TextureRect
 var banner_picture_frame: Panel
 var banner_headline: Label
 var banner_line: Label
+## How many pixels above its place the transform last set draws the banner. Tests read it.
+var banner_raised_by: float = 0.0
 
 var _bursts: Array[Burst] = []
 var _waiting: Array[Banner] = []
 var _shown: Banner
 var _shown_time: float = 0.0
+## Seconds the banner shown has been fading; below 0 while it is not.
+var _leaving: float = -1.0
 var _bursts_seen: int = 0
-## The banner's whole size, once unrolled, and the widest it was let be when laid out.
+## The banner's whole size, and the widest it was let be when laid out.
 var _banner_full: Vector2 = Vector2.ZERO
 var _banner_room: float = -1.0
 
@@ -91,10 +112,10 @@ func _init() -> void:
 	banner = Panel.new()
 	banner.name = "Banner"
 	banner.mouse_filter = Control.MOUSE_FILTER_STOP
-	banner.clip_contents = true
 	banner.visible = false
-	banner.add_theme_stylebox_override(&"panel", UiTheme.box(UiColours.FILL, UiColours.GOLD))
+	banner.theme_type_variation = UiTheme.FRAME
 	banner.gui_input.connect(_on_banner_input)
+	banner.draw.connect(_draw_banner_mark)
 	add_child(banner)
 	banner_picture_frame = Panel.new()  # the picture's own box
 	banner_picture_frame.name = "PictureFrame"
@@ -114,9 +135,9 @@ func _init() -> void:
 	banner_picture.position = Vector2.ONE * BANNER_PAD
 	banner_picture.size = BANNER_PICTURE
 	banner.add_child(banner_picture)
-	banner_headline = WindowText.label("Headline", "", UiColours.GOLD, true)
+	banner_headline = WindowText.label("Headline", "", UiColours.BONE, true)
 	banner.add_child(banner_headline)
-	banner_line = WindowText.label("Line", "", UiColours.BONE)
+	banner_line = WindowText.label("Line", "", UiColours.SOFT)
 	banner.add_child(banner_line)
 
 
@@ -127,25 +148,27 @@ func fit_room(room: Vector2i) -> void:
 	_place_banner()
 
 
-## Marks a gain on [param control]: a flash, a ring of sparks and a pop (see the class
-## description). Nothing starts for an [param event] that is not recent, or while the world is
-## catching up. A second burst on a control that is bursting starts it again. A [param quiet]
-## burst plays no sound.
-func burst(control: Control, event: SimEvent = null, quiet: bool = false) -> void:
+## Marks a gain on [param control]: an outline, sparks and a swell (see the class description);
+## [param sparks_only], the sparks alone. Nothing starts for an [param event] that is not recent,
+## or while the world is catching up. A second burst on a control that is bursting starts it
+## again. A [param quiet] burst plays no sound.
+func burst(
+	control: Control, event: SimEvent = null, quiet: bool = false, sparks_only: bool = false
+) -> void:
 	if control == null or not _may_start(event):
 		return
 	var running: Burst = _burst_of(control)
 	if running == null:
 		running = Burst.new()
 		running.control = control
-		running.scale = control.scale
-		running.pivot = control.pivot_offset
 		running.container = control.get_parent() as Container
 		if running.container != null:
 			running.container.sort_children.connect(_on_sorted.bind(running))
 		_bursts.append(running)
 	running.time = 0.0
-	control.pivot_offset = control.size / 2.0
+	running.sparks_only = sparks_only
+	_see(running)
+	_draw_swollen(running)
 	_bursts_seen += 1
 	if sound != null and not quiet:
 		sound.play(SMALL_SOUND)
@@ -184,12 +207,12 @@ func waiting() -> int:
 	return _waiting.size()
 
 
-## The headline of the banner showing, or "" when none is.
+## The headline of the banner showing, or "" when none is or it is fading.
 func shown_headline() -> String:
-	return _shown.headline if _shown != null else ""
+	return _shown.headline if _shown != null and _leaving < 0.0 else ""
 
 
-## True when a banner headed [param headline] is showing or waits its turn.
+## True when a banner headed [param headline] is showing (not fading) or waits its turn.
 func holds(headline: String) -> bool:
 	if shown_headline() == headline:
 		return true
@@ -205,24 +228,34 @@ func advance(delta: float) -> void:
 	if world != null and world.catching_up():
 		_drop_all()
 		return
-	var drawn: bool = not _bursts.is_empty()  # only bursts are drawn: redrawn while they run
-	for running: Burst in _bursts.duplicate():
+	var changed: bool = false
+	for i: int in range(_bursts.size() - 1, -1, -1):
+		var running: Burst = _bursts[i]
 		running.time += delta
 		if not is_instance_valid(running.control) or running.time >= BURST_SECONDS:
 			_end(running)
+			changed = true
 			continue
-		running.control.scale = running.scale * _pop(running.time)
+		var swelling: bool = running.swell != 1.0
+		changed = _see(running) or changed
+		if swelling or running.swell != 1.0:
+			_draw_swollen(running)
+	if changed:
+		queue_redraw()
 	if _shown != null:
 		_shown_time += delta
-		if _shown_time >= BANNER_SECONDS:
-			_hide_banner()
+		if _leaving >= 0.0:
+			_leaving += delta
+			if _leaving >= UiWindow.CLOSE_SECONDS:
+				_hide_banner()
+		elif _shown_time >= BANNER_SECONDS:
+			_leave()
 	if _shown == null and not _waiting.is_empty():
 		var next: Banner = _waiting.pop_front()
 		_show_banner(next)
 	if _shown != null:
 		_place_banner()
-	if drawn:
-		queue_redraw()
+		_show_ease()
 
 
 ## True while [param control] is bursting.
@@ -230,10 +263,17 @@ func is_bursting(control: Control) -> bool:
 	return _burst_of(control) != null
 
 
-## True while [param control]'s frame flashes white.
+## True while [param control]'s outline shows: a burst running on it that is not sparks only.
 func is_flashing(control: Control) -> bool:
 	var running: Burst = _burst_of(control)
-	return running != null and running.time < FLASH_SECONDS
+	return running != null and not running.sparks_only and running.time < FLASH_SECONDS
+
+
+## How large [param control] is drawn now, as a multiple of its size (the transform last set on
+## it): 1 with no burst swelling it.
+func swell(control: Control) -> float:
+	var running: Burst = _burst_of(control)
+	return running.swell if running != null else 1.0
 
 
 ## How many sparks are in the air now.
@@ -241,18 +281,19 @@ func spark_count() -> int:
 	return _bursts.size() * SPARKS
 
 
-## How far from its control's middle the furthest spark is now, in UI pixels; 0 with none.
+## How far the highest spark has risen from its control's top edge now, in UI pixels; 0 with none.
 func spark_reach() -> float:
 	var reach: float = 0.0
 	for running: Burst in _bursts:
-		reach = maxf(reach, _reach(running))
+		reach = maxf(reach, _rise(running.time))
 	return reach
 
 
-## Sends the banner showing away, as a click on it does.
+## Sends the banner showing away, as a click on it does: it fades, or goes at once with
+## [member UiWindow.eases] off.
 func banner_clicked() -> void:
-	if _shown != null:
-		_hide_banner()
+	if _shown != null and _leaving < 0.0:
+		_leave()
 
 
 ## How many bursts have started since the moment was made.
@@ -261,34 +302,47 @@ func bursts_seen() -> int:
 
 
 func _draw() -> void:
+	var room: Vector2 = size - Vector2.ONE * SPARK_SIZE
 	for running: Burst in _bursts:
 		if not is_instance_valid(running.control):
 			continue
+		var colour: Color = UiColours.colour(running.colour)
 		var middle: Vector2 = _middle(running.control)
-		var half: Vector2 = _half(running.control) * _pop(running.time)
-		if running.time < FLASH_SECONDS:
-			var early: bool = running.time < FLASH_SECONDS / 2.0
-			var box := Rect2(middle - half, half * 2.0).grow(1.0)
-			var flash: Color = UiColours.colour(UiColours.WHITE if early else UiColours.BONE)
-			draw_rect(box, flash, false, 2.0)
-		var spark: Color = UiColours.colour(spark_colour(running.time))
-		var around: Color = UiColours.colour(UiColours.FILL)
-		var reach: float = _reach(running)
+		var half: Vector2 = _half(running.control)
+		if not running.sparks_only:
+			var swollen: Vector2 = half * running.swell
+			var from: Vector2 = (middle - swollen).round()
+			var to: Vector2 = (middle + swollen).round()
+			var wide: Vector2 = to - from
+			_paint(self, Rect2(from.x, from.y, wide.x, 1.0), colour)
+			_paint(self, Rect2(from.x, to.y - 1.0, wide.x, 1.0), colour)
+			_paint(self, Rect2(from.x, from.y + 1.0, 1.0, wide.y - 2.0), colour)
+			_paint(self, Rect2(to.x - 1.0, from.y + 1.0, 1.0, wide.y - 2.0), colour)
+		var left: float = middle.x - half.x
+		var y: float = roundf(middle.y - half.y) - running.rise - SPARK_SIZE / 2.0
 		for i: int in SPARKS:
-			var turn: float = TAU * float(i) / SPARKS
-			var at: Vector2 = (middle + Vector2.from_angle(turn) * reach).round()
-			var square := Rect2(at - Vector2.ONE * SPARK_SIZE / 2.0, Vector2.ONE * SPARK_SIZE)
-			draw_rect(square.grow(1.0), around)
-			draw_rect(square, spark)
+			var x: float = roundf(left + half.x * 2.0 * (i + 0.5) / SPARKS) - SPARK_SIZE / 2.0
+			var at: Vector2 = Vector2(x, y).clamp(Vector2.ZERO, room)
+			_paint(self, Rect2(at, Vector2.ONE * SPARK_SIZE), colour)
 
 
-## The colour of a burst's sparks [param time] seconds in: gold's hot, then gold, then its dim.
+## The colour of a burst's outline and sparks [param time] seconds in: [code]gold_hot[/code] for
+## its first third, [code]gold[/code] for its second, [code]gold_dim[/code] for its last.
 static func spark_colour(time: float) -> StringName:
-	if time > BURST_SECONDS * 0.66:
+	if time >= BURST_SECONDS * 2.0 / 3.0:
 		return &"gold_dim"
-	if time > BURST_SECONDS * 0.33:
+	if time >= BURST_SECONDS / 3.0:
 		return UiColours.GOLD
 	return &"gold_hot"
+
+
+## Paints [param rect] in [param colour] on [param canvas], noted with the bars' strokes while
+## [UiBar] records.
+static func _paint(canvas: CanvasItem, rect: Rect2, colour: Color) -> void:
+	canvas.draw_rect(rect, colour)
+	if UiBar.recording:
+		UiBar.painted.append(rect)
+		UiBar.painted_colours.append(colour)
 
 
 ## True when a moment may start for [param event] now: it is recent and the world is not catching
@@ -302,22 +356,36 @@ func _may_start(event: SimEvent) -> bool:
 	return world == null or event == null or world.may_animate(event)
 
 
-## The pop's size at [param time] into a burst: up to [constant POP] at
-## [constant POP_PEAK_SECONDS], then easing back to 1 by [constant BURST_SECONDS].
-func _pop(time: float) -> float:
+## The swell at [param time] into a burst: up to [constant POP] at [constant POP_PEAK_SECONDS],
+## then easing back to 1 by [constant POP_SETTLED_SECONDS].
+static func _pop(time: float) -> float:
 	if time <= POP_PEAK_SECONDS:
 		return 1.0 + (POP - 1.0) * sin(time / POP_PEAK_SECONDS * PI / 2.0)
-	var settle: float = clampf((time - POP_PEAK_SECONDS) / (BURST_SECONDS - POP_PEAK_SECONDS), 0, 1)
-	return 1.0 + (POP - 1.0) * pow(1.0 - settle, 2.0)
+	if time >= POP_SETTLED_SECONDS:
+		return 1.0
+	var settle: float = (time - POP_PEAK_SECONDS) / (POP_SETTLED_SECONDS - POP_PEAK_SECONDS)
+	return 1.0 + (POP - 1.0) * (1.0 - settle) * (1.0 - settle)
 
 
-func _reach(running: Burst) -> float:
-	if not is_instance_valid(running.control):
-		return 0.0
-	var half: Vector2 = _half(running.control)
-	var from: float = maxf(half.x, half.y)
-	var spread: float = 1.0 - pow(1.0 - clampf(running.time / BURST_SECONDS, 0.0, 1.0), 2.0)
-	return from + 4.0 + SPARK_SPREAD * spread
+## How far the sparks have risen [param time] into a burst: to [constant SPARK_RISE], easing out.
+static func _rise(time: float) -> float:
+	var share: float = clampf(time / BURST_SECONDS, 0.0, 1.0)
+	return SPARK_RISE * (1.0 - (1.0 - share) * (1.0 - share))
+
+
+## Notes what [param running] shows now: its colour, its sparks' whole-pixel rise and its swell.
+## True when any of them changed, so the moment is drawn again.
+func _see(running: Burst) -> bool:
+	var colour: StringName = spark_colour(running.time)
+	var rise: float = roundf(_rise(running.time))
+	var swelling: float = 1.0 if running.sparks_only else _pop(running.time)
+	var changed: bool = (
+		colour != running.colour or rise != running.rise or swelling != running.swell
+	)
+	running.colour = colour
+	running.rise = rise
+	running.swell = swelling
+	return changed
 
 
 ## [param control]'s middle, in this moment's pixels (the pop turns about it, so it never moves).
@@ -343,21 +411,32 @@ func _burst_of(control: Control) -> Burst:
 	return null
 
 
-## Ends [param running]: its control back at its own size.
+## Ends [param running]: its control drawn at its own size.
 func _end(running: Burst) -> void:
-	if is_instance_valid(running.control):
-		running.control.scale = running.scale
-		running.control.pivot_offset = running.pivot
+	running.swell = 1.0
+	_draw_swollen(running)
 	if is_instance_valid(running.container):
 		running.container.sort_children.disconnect(_on_sorted.bind(running))
 	_bursts.erase(running)
 
 
-## Puts [param running]'s pop back after its container sorted its children, which resets scale.
+## Draws [param running]'s control at its swell about its middle, by its canvas transform alone
+## (its scale, place and size in the layout unchanged).
+func _draw_swollen(running: Burst) -> void:
+	var control: Control = running.control
+	if not is_instance_valid(control) or not control.is_inside_tree():
+		return
+	var middle: Vector2 = control.size / 2.0
+	var about: Transform2D = Transform2D(0.0, Vector2.ONE * running.swell, 0.0, middle)
+	var drawn: Transform2D = control.get_transform() * about.translated_local(-middle)
+	RenderingServer.canvas_item_set_transform(control.get_canvas_item(), drawn)
+
+
+## Sets [param running]'s swell again after its container sorted its children, which puts the
+## control's transform back.
 func _on_sorted(running: Burst) -> void:
-	if is_instance_valid(running.control):
-		running.control.pivot_offset = running.control.size / 2.0
-		running.control.scale = running.scale * _pop(running.time)
+	if running.swell != 1.0:
+		_draw_swollen(running)
 
 
 ## Drops every banner waiting and showing and ends every burst: the world is catching up.
@@ -373,10 +452,13 @@ func _drop_all() -> void:
 func _show_banner(shown: Banner) -> void:
 	_shown = shown
 	_shown_time = 0.0
+	_leaving = -1.0
 	banner_picture.texture = shown.picture
 	_lay_out_banner()
+	banner.mouse_filter = Control.MOUSE_FILTER_STOP
 	banner.visible = true
 	_place_banner()
+	_show_ease()
 	if sound != null and not shown.quiet:
 		sound.play(GRAND_SOUND)
 
@@ -455,19 +537,68 @@ func _shortened(text: String, width: float, bold: bool, always_marked: bool = fa
 
 func _hide_banner() -> void:
 	_shown = null
+	_leaving = -1.0
 	banner.visible = false
+	banner.modulate.a = 1.0
+	banner_raised_by = 0.0
 
 
-## Puts the banner at the top middle, unrolled as far as it has got.
+## Starts the banner shown fading, taking no more clicks; with [member UiWindow.eases] off it goes
+## at once.
+func _leave() -> void:
+	if not UiWindow.eases:
+		_hide_banner()
+		return
+	_leaving = 0.0
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+## Puts the banner at the top middle, at its whole size.
 func _place_banner() -> void:
 	if _shown == null:
 		return
 	if room_for_banner() != _banner_room:
 		_lay_out_banner()
-	var full: Vector2 = _banner_full
-	var unrolled: float = clampf(_shown_time / UNROLL_SECONDS, 0.0, 1.0)
-	banner.position = Vector2(floorf((size.x - full.x) / 2.0), BANNER_TOP)
-	banner.size = Vector2(full.x, maxf(roundf(full.y * unrolled), 2.0))
+	var place: Vector2 = Vector2(floorf((size.x - _banner_full.x) / 2.0), BANNER_TOP)
+	if banner.position != place:
+		banner.position = place
+	if banner.size != _banner_full:
+		banner.size = _banner_full
+
+
+## Shows the banner as far into its arrival, or its fading, as it is: how clear it is and how far
+## above its place, eased out as a window opens and closes ([UiWindow]).
+func _show_ease() -> void:
+	var alpha: float = 1.0
+	var above: float = 0.0
+	if UiWindow.eases:
+		var share: float = clampf(_shown_time / UiWindow.OPEN_SECONDS, 0.0, 1.0)
+		var eased: float = 1.0 - (1.0 - share) * (1.0 - share)
+		alpha = eased
+		above = UiWindow.RISE * (1.0 - eased)
+		if _leaving >= 0.0:
+			var gone: float = clampf(_leaving / UiWindow.CLOSE_SECONDS, 0.0, 1.0)
+			alpha = minf(alpha, (1.0 - gone) * (1.0 - gone))
+	if banner.modulate.a != alpha:
+		banner.modulate.a = alpha
+	var raised: float = roundf(above)
+	if raised != banner_raised_by or raised > 0.0:
+		banner_raised_by = raised
+		_draw_raised()
+
+
+## Draws the banner [member banner_raised_by] pixels over its place, its place unmoved (the engine
+## puts the transform back whenever the banner moves; the ease sets it again).
+func _draw_raised() -> void:
+	if banner.is_inside_tree():
+		var drawn: Transform2D = banner.get_transform().translated(Vector2(0.0, -banner_raised_by))
+		RenderingServer.canvas_item_set_transform(banner.get_canvas_item(), drawn)
+
+
+## The gold line down the banner's left edge, inside its border.
+func _draw_banner_mark() -> void:
+	var line := Rect2(1.0, 1.0, BANNER_MARK, banner.size.y - 2.0)
+	_paint(banner, line, UiColours.colour(UiColours.GOLD))
 
 
 func _on_banner_input(event: InputEvent) -> void:
@@ -477,14 +608,17 @@ func _on_banner_input(event: InputEvent) -> void:
 		banner_clicked()
 
 
-## A burst running on a control: its own scale and pivot to come back to.
+## A burst running on a control, and what it last showed: its colour, its sparks' rise in whole
+## pixels and the control's swell.
 class Burst:
 	extends RefCounted
 	var control: Control
 	var time: float = 0.0
-	var scale: Vector2 = Vector2.ONE
-	var pivot: Vector2 = Vector2.ZERO
-	## The container the control is in, whose sorting puts the pop back; null for none.
+	var sparks_only: bool = false
+	var colour: StringName = &""
+	var rise: float = -1.0
+	var swell: float = 1.0
+	## The container the control is in, whose sorting puts the swell back; null for none.
 	var container: Container
 
 

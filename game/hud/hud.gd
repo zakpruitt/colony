@@ -886,6 +886,7 @@ func _on_coin_collected(amount: int) -> void:
 	_since_coin = 0.0
 	_gold_bump = GOLD_BUMP_SECONDS
 	_show_gold()
+	purse.landed()  # a stale coin comes in a catch-up, whose stall ends it this frame
 
 
 func _step_target(by: int) -> void:

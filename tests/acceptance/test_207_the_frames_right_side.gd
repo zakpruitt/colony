@@ -134,15 +134,15 @@ func test_r1_the_purse_is_one_line() -> void:
 			assert_eq(count.text, "12.3k", "%s: %s shortened" % [what, id])
 			assert_eq(_colour(count), UiColours.colour(&"bone"), "%s: %s bone" % [what, id])
 			assert_eq(_font_of(count), UiText.font(), "%s: %s plain" % [what, id])
-		# A coin landing: gold_hot, lifted a pixel.
-		var rest_y: float = purse.gold_label.position.y
+		# A coin landing: gold_hot, the coin lifted a pixel.
+		var rest_y: float = purse.coin_icon.position.y
 		main.simulation.party.gold += 1
 		main.effects.coin_collected.emit(1)
 		hud.advance(0.0)
 		assert_eq(_colour(purse.gold_label), UiColours.colour(&"gold_hot"), "%s: hot" % what)
-		assert_eq(purse.gold_label.position.y, rest_y - 1.0, "%s: lifted a pixel" % what)
+		assert_eq(purse.coin_icon.position.y, rest_y - 1.0, "%s: lifted a pixel" % what)
 		hud.advance(Hud.GOLD_BUMP_SECONDS + STEP)
-		assert_eq(purse.gold_label.position.y, rest_y, "%s: and down again" % what)
+		assert_eq(purse.coin_icon.position.y, rest_y, "%s: and down again" % what)
 		# A resource the purse shows none of yet is faint.
 		var first: StringName = Content.resource_ids()[0]
 		main.simulation.party.set_resource(first, 0)

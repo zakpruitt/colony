@@ -267,12 +267,14 @@ func test_r4_the_burst() -> void:
 	while elapsed < 0.6:
 		moment.advance(0.02)
 		elapsed += 0.02
-		var popped: Vector2 = icon.scale
-		# A container sorts when anything in it changes, and sorting resets its children's scale.
+		var popped: float = moment.swell(icon)
+		# A container sorts when anything in it changes, and sorting puts back its children's
+		# transforms.
 		row.queue_sort()
 		await get_tree().process_frame
-		assert_eq(icon.scale, popped, "the pop survives the row sorting")
-		peak = maxf(peak, icon.scale.x)
+		assert_eq(moment.swell(icon), popped, "the pop survives the row sorting")
+		assert_eq(icon.scale, Vector2.ONE, "drawn larger, its scale unchanged")
+		peak = maxf(peak, moment.swell(icon))
 		flashed = flashed or moment.is_flashing(icon)
 		sparks = maxi(sparks, moment.spark_count())
 		reach = maxf(reach, moment.spark_reach())
@@ -280,13 +282,12 @@ func test_r4_the_burst() -> void:
 			[before.position, icon.position, after.position], places, "nothing moves in the layout"
 		)
 		assert_eq(icon.size, size, "nor changes size")
-		assert_eq(icon.pivot_offset, size / 2.0, "it pops about its middle")
-	assert_almost_eq(peak, 1.3, 0.02, "it pops to 1.3 times its size")
-	assert_true(flashed, "its frame flashes white")
-	assert_gte(sparks, 8, "a ring of sparks")
-	assert_gt(reach, size.x / 2.0 + 6.0, "spreading out from it")
+	assert_almost_eq(peak, UiMoment.POP, 0.02, "it swells to 1.08 times its size")
+	assert_true(flashed, "its outline lights")
+	assert_eq(sparks, UiMoment.SPARKS, "six sparks")
+	assert_gt(reach, UiMoment.SPARK_RISE - 1.0, "rising from it")
 	moment.advance(0.02)
-	assert_eq(icon.scale, Vector2.ONE, "settled within 0.6 s")
+	assert_eq(moment.swell(icon), 1.0, "settled within 0.6 s")
 	assert_false(moment.is_bursting(icon), "over")
 	assert_eq(moment.spark_count(), 0, "no sparks left")
 	main.ui.windows.open_window(ShopWindow.ID)

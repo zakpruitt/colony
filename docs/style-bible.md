@@ -1048,8 +1048,11 @@ and dangerous are said by the words the frame shows, by `bone` against `soft` or
 - **The purse** (spec 207) is one line on a plate 24 pixels tall (`Purse.HEIGHT`) at the top right:
   the gold beside the coin from `hud_icons.px`, then every resource the party holds beside its icon,
   however many, the 16-pixel icons 4 pixels from the plate's top and foot and `Purse.PAD` from its
-  ends. The gold's count is bold `gold`, `gold_hot` and lifted a pixel as a coin bumps it; a
-  resource's count is plain `bone`, its icon carrying the colour, and `faint` while it shows none.
+  ends. The gold's count is bold `gold`; a resource's count is plain `bone`, its icon carrying the
+  colour, and `faint` while it shows none. As a coin lands (spec 215) the coin is drawn a pixel up and
+  the gold's count is `gold_hot` for 0.12 s (`Purse.LAND_SECONDS`); a resource's icon landing lifts that
+  icon a pixel and shows its count `bone`. A landing while one runs starts it again; nothing lands for
+  a stale coin or in a catch-up.
   Counts are shortened from 10,000 (`12.3k`). Entries stand 8 pixels apart; short of room beside the
   place plate and the boss bar, the gaps close to no less than 4 before the boss bar narrows. A count
   that falls (a purchase) or catches up after 3 s behind runs to its new value over 0.4 s, easing out,
@@ -1093,12 +1096,20 @@ and dangerous are said by the words the frame shows, by `bone` against `soft` or
   lies over every window and nothing hides it. It stays while the heroes are down and 8 s after they stand, waiting while the
   mouse is on it; then its text steps down `bone`, `soft`, `faint`, 0.2 s each, never by opacity, and it
   goes (`DefeatNote.LINGER_SECONDS`, `FADE_COLOURS`, `FADE_STEP`).
-- **A milestone's banner** is a `fill` box with a `gold` border unrolling downward at the top middle, its
-  picture at 3x in a `mid` box with an `edge` border, its headline bold `gold`, its line `bone`; 2.5 s, or
-  until clicked. It is never wider than the room between the middle and the goals or the stage list; its
-  line wraps to two lines at most, the second ending `...` when cut short. **A burst** flashes the
-  control's frame `white` then `bone`, throws twelve 3x3 sparks in a ring stepping `gold_hot`, `gold`,
-  `gold_dim`, and pops the control to 1.3 times and settles, 0.6 s in all (`UiMoment`). **A beaten
+- **A milestone's banner** (spec 215) is a plate of the frame (`UiTheme.FRAME`) at the top middle with a
+  2-pixel `gold` line down its left edge inside the border, its picture at 3x in a 1-pixel `edge` box on
+  `mid` 2 pixels larger each way, its headline bold `bone`, its line plain `soft`. It arrives as a window
+  opens: drawn 6 pixels above its place and clear, it comes down whole over 0.12 s, easing out; it stays
+  2.5 s, or until clicked, and fades over 0.08 s before the next arrives (`UiWindow.RISE`,
+  `OPEN_SECONDS`, `CLOSE_SECONDS`). It moves by its canvas transform, so its layout never changes. It is
+  never wider than the room between the middle and the goals or the stage list; its line wraps to two
+  lines at most, the second ending `...` when cut short. **A burst** (`UiMoment`) is light on the piece
+  and six sparks, 0.4 s in all: a 1-pixel outline on the control's rectangle in `gold_hot`, `gold`,
+  `gold_dim`, a third each, and six 2x2 sparks with no dark round them that leave its top edge evenly
+  spaced and rise 10 pixels, easing out, in the outline's colour. The control swells to 1.08 times at
+  0.08 s and is back by 0.2 s, drawn larger by its canvas transform while its layout stays. A level on a
+  hero's frame has the sparks alone: the frame flashes its own border. The moment is drawn only when its
+  colour, a spark's whole-pixel place or the swell changes, and never once the burst ends. **A beaten
   guardian's tick** on the map is `gold`; **a speech bubble** is its own `fill` box with an `edge` border
   and `bone` text.
 
