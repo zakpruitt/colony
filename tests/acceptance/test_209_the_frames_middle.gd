@@ -65,6 +65,17 @@ func _bar_for(bar: BossBarView, seconds: float) -> void:
 		bar.advance(LOOK_STEP)
 
 
+## Puts [param main]'s party, strong, before the guardian of stage [param depth] and steps the
+## simulation until its fight begins, the bar not moved on: true once it has.
+func _next_guardian(main: Main, depth: int) -> bool:
+	var sim: Simulation = main.simulation
+	before_guardian(sim, depth)
+	raise_party(sim, STRONG_LEVEL)
+	return step_until(
+		sim, func() -> bool: return CombatEffects.battle_guardian(sim) != null, LIMIT_TICKS
+	)
+
+
 # --- R1 ------------------------------------------------------------------------
 
 
@@ -107,9 +118,17 @@ func test_r1_a_guardians_bar_is_thin() -> void:
 	assert_eq(_colour(bar.most_label), UiColours.colour(UiColours.FAINT), "the rest in faint")
 	var right: float = bar.most_label.position.x + FrameInk.of(bar.most_label.text)
 	assert_eq(right, bar.size.x - BossBarView.PAD, "the number ends at the right")
+	var now_end: float = bar.health_label.position.x + FrameInk.of(now) + UiText.SPACING
+	assert_eq(now_end, bar.most_label.position.x, "now just before the rest")
 	assert_eq(bar.health_label.position.y, bar.name_label.position.y, "on the name's row")
-	# What is painted is the bar alone: the light on mid, no outline strokes round a number.
+	# What is painted is the bar alone: the light on mid, no outline strokes round a number. Each
+	# draw makes one drawing call, the bar's tube (nothing trails at full health).
+	await _frames()
+	var draws_before: int = bar.draws
+	var calls_before: int = bar.draw_calls
 	var strokes: Array[Array] = await _strokes_of(bar)
+	assert_gt(bar.draws, draws_before, "(it was drawn)")
+	assert_eq(bar.draw_calls - calls_before, bar.draws - draws_before, "one call a draw: the bar")
 	assert_gt(strokes.size(), 0, "the bar is painted")
 	for stroke: Array in strokes:
 		var rect: Rect2 = stroke[0]
@@ -165,6 +184,12 @@ func test_r2_the_bar_trails_and_glints() -> void:
 	bar.advance(STEP)
 	strokes = await _strokes_of(bar)
 	assert_eq(_in_colour(strokes, band).size(), 0, "a smaller heal does not")
+	# A long fight's numbers are not each kept as a new width to measure.
+	var kept: int = FrameInk._plain.size()
+	for i: int in 40:
+		guardian.health = guardian.max_health - 7 * (i + 1)
+		bar.advance(STEP)
+	assert_eq(FrameInk._plain.size(), kept, "no width kept for each new number")
 
 
 # --- R3 ------------------------------------------------------------------------
@@ -228,6 +253,50 @@ func test_r3_the_bar_arrives_and_leaves() -> void:
 	assert_eq(caught.drawn_above(), 0.0, "at its place")
 
 
+func test_r3_the_plate_never_stays_raised() -> void:
+	# A fight that ends mid-arrival: the plate fades out and is drawn at its place again.
+	var main: Main = _main(ROOM_SMALL)
+	var bar: BossBarView = main.hud.boss_bar
+	assert_true(_guardian_fight(main), "a guardian's fight begins")
+	bar.advance(0.03)
+	assert_gt(bar.raised_by, 0.0, "(drawn above its place mid-arrival)")
+	end_fight(main.simulation)
+	bar.advance(STEP)
+	bar.advance(BossBarView.HIDE_SECONDS + 0.01)
+	assert_false(bar.visible, "(gone)")
+	assert_eq(bar.raised_by, 0.0, "a fight ended mid-arrival leaves it drawn at its place")
+	# A new guardian while the last plate still fades: it comes in from the alpha showing.
+	assert_true(_next_guardian(main, Expedition.GUARDIAN_EVERY * 2), "a second fight begins")
+	bar.advance(0.0)
+	bar.advance(BossBarView.SHOW_SECONDS)
+	end_fight(main.simulation)
+	bar.advance(STEP)
+	bar.advance(BossBarView.HIDE_SECONDS / 2.0)
+	var fading: float = bar.shown_alpha()
+	assert_between(fading, 0.01, 0.99, "(fading out)")
+	assert_true(_next_guardian(main, Expedition.GUARDIAN_EVERY * 3), "a third fight begins")
+	bar.advance(0.0)
+	assert_true(bar.is_showing(), "(the third shows)")
+	assert_almost_eq(bar.shown_alpha(), fading, 0.001, "from the alpha showing, not from 0")
+
+	# A stall ends a fight mid-drop, then a fight begins in a stall.
+	var other: Main = _main(ROOM_SMALL)
+	var caught: BossBarView = other.hud.boss_bar
+	assert_true(_guardian_fight(other), "a guardian's fight begins")
+	caught.advance(0.03)
+	assert_gt(caught.raised_by, 0.0, "(drawn above its place mid-drop)")
+	end_fight(other.simulation)
+	caught.advance(STEP)
+	caught.catch_up()
+	assert_false(caught.visible, "(gone at once in the stall)")
+	assert_eq(caught.raised_by, 0.0, "a stall leaves it drawn at its place")
+	assert_true(_next_guardian(other, Expedition.GUARDIAN_EVERY * 2), "a fight begins in a stall")
+	caught.advance(STEP)
+	caught.catch_up()
+	assert_eq(caught.shown_alpha(), 1.0, "(whole at once)")
+	assert_eq(caught.raised_by, 0.0, "drawn at its place")
+
+
 # --- R4 ------------------------------------------------------------------------
 
 
@@ -247,7 +316,23 @@ func test_r4_the_catch_up_plate_is_plain() -> void:
 	var caption: Label = plate.get_node("Caption") as Label
 	assert_false(_is_bold(caption), "the caption is plain")
 	assert_eq(_colour(caption), UiColours.colour(UiColours.BONE), "in bone")
+	await _frames()
+	var calls: int = plate.draw_calls
 	var strokes: Array[Array] = await _strokes_of(plate)
+	var room_fill: Color = UiColours.colour(UiColours.FILL)
+	var white: Color = UiColours.colour(UiColours.WHITE)
+	var half := Rect2(bar.position, Vector2(bar.size.x / 2.0, 6.0))
+	var lead := Rect2(half.end.x - 1.0, bar.position.y, 1.0, 6.0)
+	var expected: Array[Array] = [
+		[Rect2(Vector2.ZERO, plate.size), room_fill],
+		[panel, UiColours.colour(UiColours.EDGE)],
+		[panel.grow(-1.0), room_fill],
+		[bar, UiColours.colour(UiColours.MID)],
+		[half, UiColours.colour(UiColours.GOLD)],
+		[lead, white],
+	]
+	assert_eq(strokes, expected, "the room, the plate's edge and fill, the bar: nothing else")
+	assert_eq(plate.draw_calls - calls, 4, "four drawing calls: three rects and the bar's tube")
 	var box: UiTheme.PanelBox = UiTheme.panel()
 	for index: int in UiTheme.PanelBox.MARKS:
 		var mark: Rect2 = box.mark(panel, index)
@@ -293,6 +378,11 @@ func test_r5_the_defeat_note_is_plain() -> void:
 	note.advance(0.06)
 	assert_eq(note.shown_alpha(), 1.0, "whole at 0.12 s")
 	assert_eq(note.modulate.a, 1.0, "drawn whole")
+	# Its holder hidden and shown again: the note did not show anew, so it does not fade in.
+	var holder: Control = note.get_parent() as Control
+	holder.visible = false
+	holder.visible = true
+	assert_eq(note.shown_alpha(), 1.0, "an ancestor shown again: still whole")
 	# Out as before: its text steps down, the plate whole.
 	note.show_note(lines, texts, lit, UiColours.FAINT, ROOM.x, 200.0)
 	assert_eq(_colour(note.labels[0]), UiColours.colour(UiColours.FAINT), "the text fades")

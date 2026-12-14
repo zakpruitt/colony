@@ -20,6 +20,10 @@ var fraction: float = 0.0:
 			fraction = clamped
 			queue_redraw()
 
+## How many drawing calls its draws have made, a bar's tube as one. Tests read it beside the
+## strokes [UiBar] records: nothing else is painted.
+var draw_calls: int = 0
+
 var _label: Label
 
 
@@ -73,12 +77,14 @@ func _draw() -> void:
 	_paint(panel.grow(-1.0), UiColours.colour(UiColours.FILL))
 	var fill: Color = bar_colour()
 	UiBar.draw_bar(self, bar_rect(), fraction, fill, fill, fill)
+	draw_calls += 1
 
 
 ## Paints [param rect] in [param colour], noted with the bar's strokes while [UiBar] records, so
 ## a test reads every stroke of the plate.
 func _paint(rect: Rect2, colour: Color) -> void:
 	draw_rect(rect, colour)
+	draw_calls += 1
 	if UiBar.recording:
 		UiBar.painted.append(rect)
 		UiBar.painted_colours.append(colour)

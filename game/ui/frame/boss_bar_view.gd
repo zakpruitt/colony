@@ -40,12 +40,20 @@ const DROP: float = 4.0
 ## Its tooltip, under the guardian's name.
 const TIP: String = "A guardian holds the way on: beat it to go further."
 
+## How far the pen moves after a comma in the plain weight, read once; below 0 until then.
+static var _comma_advance: int = -1
+
 var name_label: Label
 ## The guardian's health now, in bone, and the rest of the number after it, in faint.
 var health_label: Label
 var most_label: Label
 ## How many times the bar has been drawn. Tests read it.
 var draws: int = 0
+## How many drawing calls its draws have made, a bar's tube as one. Tests read it beside the
+## strokes [UiBar] records: nothing else is painted.
+var draw_calls: int = 0
+## How many pixels above its place the transform last set draws the plate. Tests read it.
+var raised_by: float = 0.0
 
 var _simulation: Simulation
 var _world: World
@@ -228,8 +236,11 @@ func _arrive(guardian: Combatant) -> void:
 	_trail.snap(_goal)
 	_flash = 0.0
 	_glint_age = -1.0
-	_leaving = -1.0
 	_arrival = 0.0
+	if _leaving >= 0.0:
+		# Still fading out: it comes in again from the alpha showing.
+		_arrival = (1.0 - sqrt(1.0 - clampf(modulate.a, 0.0, 1.0))) * SHOW_SECONDS
+	_leaving = -1.0
 	var def: MonsterDef = Content.monster(guardian.def_id)
 	WindowText.set_text(name_label, def.display_name.to_upper() if def != null else "")
 	_area_light()
@@ -269,6 +280,7 @@ func _gone() -> void:
 	_last = null
 	_leaving = -1.0
 	_above = 0.0
+	_draw_raised()
 	modulate.a = 1.0
 	visible = false
 
@@ -293,7 +305,8 @@ func _show_ease() -> void:
 ## (the engine puts the transform back whenever the plate moves; the ease sets it again).
 func _draw_raised() -> void:
 	if is_inside_tree():
-		var drawn: Transform2D = get_transform().translated(Vector2(0.0, -roundf(_above)))
+		raised_by = roundf(_above)
+		var drawn: Transform2D = get_transform().translated(Vector2(0.0, -raised_by))
 		RenderingServer.canvas_item_set_transform(get_canvas_item(), drawn)
 
 
@@ -314,8 +327,22 @@ func _show_words() -> void:
 func _lay_out() -> void:
 	var right: float = size.x - PAD - FrameInk.of(most_label.text)
 	most_label.position = Vector2(right, ROW_Y)
-	var now: float = FrameInk.of(health_label.text) + UiText.SPACING
-	health_label.position = Vector2(right - now, ROW_Y)
+	var now: float = _number_ink(maxi(_last.health, 0) if _last != null else 0)
+	health_label.position = Vector2(right - now - UiText.SPACING, ROW_Y)
+
+
+## How wide [param value] inks as [method UiFormat.group_thousands] words it, in the plain
+## weight: from the font's one width a digit and a comma's, never by measuring the new number.
+static func _number_ink(value: int) -> float:
+	if _comma_advance < 0:
+		_comma_advance = UiText.advance(",")
+	var digits: int = 1
+	var rest: int = value
+	while rest >= 10:
+		digits += 1
+		rest = floori(rest / 10.0)
+	var commas: int = floori((digits - 1) / 3.0)
+	return float(digits * UiText.DIGIT_ADVANCE + commas * _comma_advance - UiText.SPACING)
 
 
 ## The guardian in the fight, or null when there is no guardian fight.
@@ -353,12 +380,14 @@ func _draw() -> void:
 	var bar: Rect2 = bar_rect()
 	var fill: Color = bar_colour()
 	UiBar.draw_bar(self, bar, _shown.value, fill, fill, fill, glint_place())
+	draw_calls += 1
 	# Lost health, closing after the fill: the light's dim, from the fill's end to the trail's.
 	var from: int = _pixels(_shown.value, bar.size.x)
 	var to: int = _pixels(_trail.value, bar.size.x)
 	if to > from:
 		var lost := Rect2(bar.position.x + from, bar.position.y, to - from, bar.size.y)
 		draw_rect(lost, _area_light().dim)
+		draw_calls += 1
 		if UiBar.recording:
 			UiBar.painted.append(lost)
 			UiBar.painted_colours.append(_area_light().dim)

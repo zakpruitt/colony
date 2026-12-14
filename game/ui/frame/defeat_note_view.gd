@@ -22,6 +22,9 @@ var buttons: Array[UiButton] = []
 
 ## Seconds since the note showed, up to [constant SHOW_SECONDS].
 var _shown_for: float = SHOW_SECONDS
+## True while the note itself is shown, whatever its ancestors do: only its own showing fades
+## it in.
+var _was_shown: bool = false
 
 
 func _init() -> void:
@@ -44,10 +47,21 @@ func _init() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_VISIBILITY_CHANGED and visible:
-		_shown_for = 0.0
-		modulate.a = 0.0
-		set_process(true)
+	if what == NOTIFICATION_VISIBILITY_CHANGED:
+		_follow_shown()
+
+
+## Starts the fade in when the note itself goes from hidden to shown; an ancestor hidden and
+## shown again starts nothing.
+func _follow_shown() -> void:
+	if visible == _was_shown:
+		return
+	_was_shown = visible
+	if not visible:
+		return
+	_shown_for = 0.0
+	modulate.a = 0.0
+	set_process(true)
 
 
 func _process(delta: float) -> void:
@@ -86,6 +100,7 @@ func show_note(
 	room_width: float,
 	bottom: float
 ) -> void:
+	_follow_shown()
 	var width: float = 0.0
 	var y: float = PAD.y - 1.0
 	for i: int in labels.size():

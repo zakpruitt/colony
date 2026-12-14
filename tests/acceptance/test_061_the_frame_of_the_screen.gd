@@ -748,8 +748,10 @@ func _show_widest(main: Main) -> void:
 	hud.countdown.show_road("Further in 12:00", "then stage 100", 0.5, plate)
 	hud.boss_bar.name_label.text = colossus.to_upper()
 	hud.boss_bar.name_label.reset_size()
-	hud.boss_bar.health_label.text = "888,888 / 888,888"
-	hud.boss_bar.health_label.reset_size()
+	var guardian: Combatant = CombatEffects.battle_guardian(main.simulation)
+	guardian.max_health = 888_888
+	guardian.health = 888_888
+	hud.boss_bar.advance(0.0)
 
 
 # --- R11 -----------------------------------------------------------------------
