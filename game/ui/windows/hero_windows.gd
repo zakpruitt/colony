@@ -127,19 +127,34 @@ func _make_bench(hero: Hero) -> void:
 func place_defaults() -> void:
 	if _ui == null or _all.is_empty():
 		return
-	var area: Rect2 = _ui.window_area()
-	var steps: int = maxi(_field.size() - 1, 0)
-	# Short enough that the whole cascade stays above the foot; the tabs' content scrolls.
-	var room_for: float = area.size.y - CASCADE.y * steps - _all[0].chrome_height()
-	_set_heights(clampf(room_for, 0.0, _tallest))
+	_fit_heights()
 	_lay_places()
+
+
+## Makes every hero window as tall as its tallest tab, or short enough that the cascade of the
+## windows open (two at least) stays above the foot; their tabs' content then scrolls. True
+## when that made them taller.
+func _fit_heights() -> bool:
+	var showing: int = 0
+	for shown: HeroWindow in _all:
+		if shown.is_open():
+			showing += 1
+	var steps: int = maxi(showing, 2) - 1
+	var room_for: float = _ui.window_area().size.y - CASCADE.y * steps - _all[0].chrome_height()
+	var height: float = clampf(room_for, 0.0, _tallest)
+	var was: float = _all[0].size.y - _all[0].chrome_height()
+	_set_heights(height)
+	return height > was + 0.5
 
 
 ## Works out the places of [member _places] from the frame as it stands now: a cascade from
 ## beside the goals, each set down from the one before and right as far as the room holds.
 func _lay_places() -> void:
 	var area: Rect2 = _ui.window_area()
+	# As wide as a window whose tab scrolls, so one shortened later stays in the room.
 	var window_size: Vector2 = _all[0].size
+	var body_wide: float = _all[0].scroll.custom_minimum_size.x
+	window_size.x += HeroWindow.WIDTH + HeroWindow.SCROLL_ROOM - body_wide
 	var steps: int = maxi(_field.size() - 1, 0)
 	var first := Vector2(
 		maxf(minf(area.position.x, area.end.x - window_size.x), GAP), area.position.y
@@ -417,13 +432,37 @@ static func _sentence(text: String) -> String:
 ## A hero window opened or closed: one never dragged takes the first free place as it opens.
 func _on_open_changed(_window: UiWindow, shown: HeroWindow) -> void:
 	if shown.is_open():
+		_fit_heights()
 		if not shown.placed:
 			_lay_places()  # from the frame as it stands as the window opens
 			_take_place(shown)
 		opened.emit(shown.hero_id)
-	elif not shown.is_closing():  # one closing keeps its place until it is gone
-		_place_of.erase(shown)
+	else:
+		if not shown.is_closing():  # one closing keeps its place until it is gone
+			_place_of.erase(shown)
+		if _fit_heights():
+			_close_up()
 	changed.emit()
+
+
+## The open hero windows never dragged, grown taller, take the first places again in the order
+## they held them, so the shorter cascade they make stays above the foot.
+func _close_up() -> void:
+	_lay_places()
+	var holding: Array[HeroWindow] = []
+	for shown: HeroWindow in _field:
+		if shown.is_open() and not shown.placed and _place_of.has(shown):
+			holding.append(shown)
+	holding.sort_custom(
+		func(a: HeroWindow, b: HeroWindow) -> bool: return _place_of[a] < _place_of[b]
+	)
+	for index: int in holding.size():
+		var shown: HeroWindow = holding[index]
+		_place_of[shown] = index
+		shown.default_place = _places[index].round()
+		shown.place_at(shown.default_place, Vector2(_ui.room()))
+	if _bench != null and _bench.is_open() and not _bench.placed:
+		_bench.place_at(_bench.default_place, Vector2(_ui.room()))
 
 
 ## A hero window was dragged: it holds no place of the list any more.

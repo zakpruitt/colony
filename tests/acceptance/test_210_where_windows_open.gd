@@ -172,6 +172,66 @@ func test_r3_hero_windows_each_show_a_title() -> void:
 		main.free()
 
 
+## Hero windows are one size, as tall as the open cascade lets them be: with one or two open a
+## knight's tree and medallions show whole; a third and a fourth shorten every one so all four
+## clear the foot, and closing two brings the whole tab back. In 1280x720 four are not shortened.
+func test_r3_hero_windows_shorten_only_for_a_long_cascade() -> void:
+	for room: Vector2i in ROOMS:
+		var main: Main = _started(room)
+		var what: String = "%dx%d" % [room.x, room.y]
+		var windows: HeroWindows = main.hud.hero_windows
+		var heroes: Array[Hero] = main.simulation.party.heroes
+		var knight: Hero = heroes[0]
+		raise(knight, TalentPoints.last_paying_level(knight.def()) + 3)
+		knight.set_talents(AbilityTree.nodes(knight.def()))
+		windows.open(knight.id, HeroWindow.Page.TALENTS)
+		for i: int in 3:
+			main.hud.advance(STEP)
+		await _frames()
+		var shown: HeroWindow = windows.window_of(knight.id)
+		var alone: Vector2 = shown.size
+		_assert_whole(shown, "%s, one open" % what)
+		var opened: Array[UiWindow] = [shown]
+		for i: int in range(1, heroes.size()):
+			windows.open(heroes[i].id)
+			opened.append(windows.window_of(heroes[i].id))
+		await _frames()
+		_assert_titles_shown(main.ui, opened, "%s, four open" % what, TITLE_SHOWN)
+		var frame: Dictionary[String, Rect2] = _frame_rects(main)
+		for other: UiWindow in opened:
+			var named: String = "%s, four open: %s" % [what, other.window_id]
+			assert_eq(other.size.y, shown.size.y, "%s as tall as the knight's" % named)
+			for piece: String in frame:
+				assert_false(
+					other.get_global_rect().intersects(frame[piece]),
+					"%s, four open: %s clear of the %s" % [what, other.window_id, piece]
+				)
+		if room == ROOM_LARGE:
+			assert_eq(shown.size, alone, "%s, four open: not shortened" % what)
+			_assert_whole(shown, "%s, four open" % what)
+		else:
+			assert_lt(shown.size.y, alone.y, "%s, four open: shortened" % what)
+		for i: int in range(2, heroes.size()):
+			windows.window_of(heroes[i].id).close()
+		await _frames()
+		assert_eq(shown.size, alone, "%s, two open again: the size of one alone" % what)
+		_assert_whole(shown, "%s, two open again" % what)
+		main.free()
+
+
+## [param shown]'s talents tab shows whole: no scroll bar, 8 pixels under the medallions.
+func _assert_whole(shown: HeroWindow, what: String) -> void:
+	var cells: Array[ParagonCell] = shown.abilities.paragon_cells
+	assert_true(cells[0].is_visible_in_tree(), "%s: setup: the medallions show" % what)
+	assert_false(shown.scrolls(), "%s: the tree and its medallions whole" % what)
+	assert_false(shown.scroll.get_v_scroll_bar().visible, "%s: no scroll bar" % what)
+	var lowest: float = 0.0
+	for cell: ParagonCell in cells:
+		lowest = maxf(lowest, cell.get_global_rect().end.y)
+	var under: float = shown.get_global_rect().end.y - lowest
+	assert_eq(under, HeroWindow.FOOT, "%s: 8 pixels under the medallions" % what)
+
+
 ## A new game laid out for [param room] with a hero recruited onto the bench, every window
 ## closed.
 func _with_bench(room: Vector2i) -> Main:

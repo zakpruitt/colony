@@ -8,6 +8,11 @@ extends RefCounted
 ## and the tally are the [Hud]'s, made as it is set up so they hear the simulation from the start;
 ## their entries hand the HUD's over, and the HUD advances them.
 
+## UI pixels a window on the right stands above the top of the area a first place keeps to: half
+## [constant UiRoot.PLACE_GAP] under the top band, where the left ones stand
+## [constant HudFrame.FRAME_GAP] under it.
+const RIGHT_RISE: float = HudFrame.FRAME_GAP - UiRoot.PLACE_GAP / 2.0
+
 ## Entries added beside the bar's own while the game runs ([method add]), after them in order.
 static var _added: Array[WindowEntry] = []
 ## The bar's own entries made once without contents, for reading names and keys
@@ -128,8 +133,11 @@ static func top_left(window: UiWindow, area: Rect2, _windows: UiWindows) -> Vect
 
 
 ## A place at the top right of [param area], clear of the purse; it may cover the stage list.
+## It stands [constant RIGHT_RISE] above the area's top: the purse ends inside the top band, and
+## the help is whole in 960x540 only with those pixels.
 static func top_right(window: UiWindow, area: Rect2, _windows: UiWindows) -> Vector2:
-	return Vector2(maxf(area.end.x - window.size.x, UiRoot.PLACE_GAP), area.position.y)
+	var x: float = maxf(area.end.x - window.size.x, UiRoot.PLACE_GAP)
+	return Vector2(x, area.position.y - RIGHT_RISE)
 
 
 static func _journal_view(hud: Hud) -> WindowContent:

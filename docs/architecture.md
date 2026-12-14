@@ -199,7 +199,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   (the place plate and the goals plate as they stand then) and under the top band, each by
   `HudFrame.FRAME_GAP`, and as far above the foot (the ticker's line, the button bar, the hero
   frames); its `WindowEntry`'s place in it, `WindowBook.top_left` (beside the goals, moved left only
-  as far as the room needs) or `top_right`, is its default, and `UiRoot.first_place` stands it under
+  as far as the room needs) or `top_right` (`WindowBook.RIGHT_RISE` higher, clear of the purse,
+  so the help is whole at 960x540), is its default, and `UiRoot.first_place` stands it under
   or beside an open window it would meet, inside the area or failing that anywhere under the top
   band, or failing that leaving their title bars showing. It is worked out the first time a window
   opens in a room (`UiWindows._opened`); opened again, it is where it was. A change of room and
@@ -321,8 +322,12 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   undragged place window takes, as it opens, the first free one of `HeroWindows._places`, worked
   out then from `UiRoot.window_area()`: a cascade from beside the goals, each set `CASCADE.y` down
   so every title shows and right as far as the room holds, in both rooms, the bench's window the
-  cascade's next; the windows are made short
-  enough that the whole cascade clears the foot, and the tabs' content scrolls in
+  cascade's next. They are as tall as the tallest tab, or short enough that the cascade of the
+  windows open (two at least) clears the foot, worked out only as one opens or closes and as the
+  room changes, never per frame: a third or fourth open shortens every one, and as the count falls
+  to two they grow back and those never dragged take the first places again. The cascade's x step
+  is measured for a window whose tab scrolls (`HeroWindow.SCROLL_ROOM` wider), so a shortened one
+  stays in the room. A shortened window's content scrolls in
   `HeroWindow.scroll`, the Talents tab's `top_row` standing above it.
   A window lays itself out by hand in 13-pixel lines (`WindowText`),
   sorts its chrome at once (`settle`), refreshes only while open (`advance`, called every frame) and snaps

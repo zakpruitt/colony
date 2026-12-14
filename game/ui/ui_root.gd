@@ -269,6 +269,7 @@ func first_place(window: UiWindow, others: Array[UiWindow]) -> Vector2:
 		if entry.id == window.window_id:
 			alone = entry.place.call(window, area, windows)
 			break
+	area = area.expand(alone)  # a window on the right stands a little higher
 	var rects: Array[Rect2] = []
 	for other: UiWindow in others:
 		if other != window:
