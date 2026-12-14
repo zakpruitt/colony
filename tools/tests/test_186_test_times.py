@@ -331,6 +331,11 @@ class Stopping(unittest.TestCase):
             self.assertRaises(KeyboardInterrupt),
         ):
             dev.run_capped(self.SLEEPER, 300, 1024)
+        # A killed process is gone only once it is reaped: poll() at once can still say None.
+        try:
+            started[0].wait(timeout=10)
+        except dev.subprocess.TimeoutExpired:
+            pass
         self.assertIsNotNone(started[0].poll(), "the command is not left running")
 
 
