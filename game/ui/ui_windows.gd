@@ -36,6 +36,9 @@ var _restoring: bool = false
 var _waiting: Array[StringName] = []
 ## True while [method open_waiting] opens them.
 var _opening_waiting: bool = false
+## The bar's windows opened since the room or the places last changed: one never moved opens
+## again where it was.
+var _opened: Dictionary[StringName, bool] = {}
 
 
 func _init() -> void:
@@ -106,13 +109,21 @@ func is_open(id: StringName) -> bool:
 	return found != null and found.is_open()
 
 
-## Opens the window called [param id] and brings it to the front.
+## Opens the window called [param id] and brings it to the front. One of the bar's never moved
+## takes, the first time it opens in a room, the place [method UiRoot.first_place] works out
+## then, as the frame and the other open windows stand; it stays there while open.
 func open_window(id: StringName) -> void:
 	var found: UiWindow = window(id)
 	if found == null:
 		return
 	raise(found)
+	var first: bool = not found.is_open() and not found.placed and not _opened.has(id)
 	found.open()
+	if first and found.on_bar and _ui != null:
+		_opened[id] = true
+		found.fit_size()  # opened, its content may ask another size
+		found.default_place = _ui.first_place(found)
+		found.place_at(found.default_place, _room)
 
 
 ## Closes the window called [param id].
@@ -171,8 +182,11 @@ func raise(window_to_raise: UiWindow) -> void:
 		_show_front()
 
 
-## Puts every window back at its default place, and saves.
+## Puts every window back at its default place, worked out again, and saves.
 func reset_places() -> void:
+	_opened.clear()
+	if _ui != null:
+		_ui.place_defaults()  # from the frame as it stands now
 	for id: StringName in _ids:
 		_windows[id].place_at(_windows[id].default_place, _room)
 		_windows[id].placed = false
@@ -184,6 +198,7 @@ func reset_places() -> void:
 func fit_room(room: Vector2i) -> void:
 	_room = Vector2(room)
 	size = _room
+	_opened.clear()
 	for id: StringName in _ids:
 		var shown: UiWindow = _windows[id]
 		if shown.placed:

@@ -150,12 +150,10 @@ func setup(simulation: Simulation, hud: Hud, settings: SoundSettings) -> void:
 	moment = UiMoment.new()  # over the windows, under the tips and the defeat note
 	frame.add_child(moment)
 	moment.fit_room(_room)
-	place_defaults()
+	bar.setup(self, windows)
+	place_defaults()  # once the bar has its size: the windows keep clear of it
 	for made: UiWindow in made_here:
 		made.place_at(made.default_place, Vector2(_room))
-	bar.setup(self, windows)
-	if hero_windows != null:
-		hero_windows.place_defaults()  # again, now the bar has its size: they keep clear of it
 	frame.add_child(tip)
 	if hud != null:
 		hud.lift_tip(self)  # over the bar, the windows and their own tip
@@ -219,18 +217,86 @@ func _make_windows(simulation: Simulation, hud: Hud) -> Array[UiWindow]:
 	return made
 
 
-## Works out each window's default place for the room it has now, as its [WindowEntry] says,
-## in the list's order; then the hero windows'.
+## Works out each window's default place for the room and the frame it has now, as its
+## [WindowEntry] says, in the list's order; then the hero windows'.
 func place_defaults() -> void:
 	if windows == null:
 		return
-	var top: float = ceilf(world_to_ui(Vector2(0, HudFrame.TOP_BAND)).y) + PLACE_GAP / 2.0
+	var area: Rect2 = window_area()
 	for entry: WindowEntry in entries:
 		var shown: UiWindow = windows.window(entry.id)
 		if shown != null:
-			shown.default_place = entry.place.call(shown, Vector2(_room), top, windows)
+			shown.default_place = entry.place.call(shown, area, windows)
 	if hero_windows != null:
 		hero_windows.place_defaults()
+
+
+## The part of the room a window's first place keeps to, in UI pixels, as the frame stands now:
+## right of the left column (the place plate and the goals plate) and under the top band
+## ([constant HudFrame.TOP_BAND], which the place plate, the purse and the boss bar keep inside),
+## each by [constant HudFrame.FRAME_GAP], and as far above the foot (the ticker's line, the
+## button bar, the hero frames); [constant PLACE_GAP] in from the room's right edge. With no HUD,
+## from the room's left.
+func window_area() -> Rect2:
+	var top: float = ceilf(world_to_ui(Vector2(0, HudFrame.TOP_BAND)).y) + HudFrame.FRAME_GAP
+	var left: float = PLACE_GAP
+	if _hud != null:
+		left = _hud.place_panel.get_global_rect().end.x
+		if _hud.goals_view.is_visible_in_tree():
+			left = maxf(left, _hud.goals_view.get_global_rect().end.x)
+		left += HudFrame.FRAME_GAP
+	var fit: float = HudFrame.fit(_room)
+	var foot: float = HudFrame.frames_line(_room) - (Ticker.GAP + Ticker.HEIGHT) * fit
+	var bar_rect: Rect2 = bar.rect_in(_room) if bar != null else Rect2()
+	if bar_rect.has_area():
+		foot = minf(foot, bar_rect.position.y)
+	var right: float = _room.x - PLACE_GAP
+	return Rect2(left, top, right - left, foot - HudFrame.FRAME_GAP - top)
+
+
+## Where [param window], one of the bar's, stands as it opens never moved: its [WindowEntry]'s
+## place in [method window_area]. Where that meets another open window it stands under one (in
+## line with its own place or with that window) or beside it (right of it for a window on the
+## left, left of it for one on the right): the first such place clear of every open window
+## inside the area, or failing that anywhere under the top band and above the foot, from the
+## room's left edge (the goals covered). Its place alone when none is clear.
+func first_place(window: UiWindow) -> Vector2:
+	var area: Rect2 = window_area()
+	var alone: Vector2 = window.default_place
+	for entry: WindowEntry in entries:
+		if entry.id == window.window_id:
+			alone = entry.place.call(window, area, windows)
+			break
+	var others: Array[Rect2] = []
+	for shown: UiWindow in windows.order():
+		if shown != window and shown.is_open():
+			others.append(shown.get_rect())
+	var on_left: bool = alone.x <= area.position.x
+	var spots: Array[Vector2] = [alone]
+	for other: Rect2 in others:
+		spots.append(Vector2(alone.x, other.end.y + PLACE_GAP))
+		spots.append(Vector2(other.position.x, other.end.y + PLACE_GAP))
+		var x: float = (
+			other.end.x + PLACE_GAP if on_left else other.position.x - PLACE_GAP - window.size.x
+		)
+		spots.append(Vector2(x, other.position.y))
+	spots.append(Vector2(PLACE_GAP, area.position.y))
+	var wide := Rect2(PLACE_GAP, area.position.y, area.end.x - PLACE_GAP, area.size.y)
+	for within: Rect2 in [area, wide]:
+		for spot: Vector2 in spots:
+			if _clear(Rect2(spot, window.size), within, others):
+				return spot
+	return alone
+
+
+## True when [param rect] lies inside [param within] and meets none of [param others].
+static func _clear(rect: Rect2, within: Rect2, others: Array[Rect2]) -> bool:
+	if not within.encloses(rect):
+		return false
+	for other: Rect2 in others:
+		if rect.intersects(other):
+			return false
+	return true
 
 
 ## The top of the hero frames' line in this layer's room, in the world's 640x360 screen pixels.
@@ -339,17 +405,17 @@ func _apply() -> void:
 	frame.size = Vector2(_room)
 	var held: UiWindow = _held()
 	var held_at: Vector2 = held.position if held != null else Vector2.ZERO
-	if windows != null:
-		place_defaults()
-		windows.fit_room(_room)
 	if bar != null:
 		bar.fit_room(_room)
+	if _hud != null:
+		_hud.fit_frame(_room)
+	if windows != null:  # after the frame and the bar, which their places keep clear of
+		place_defaults()
+		windows.fit_room(_room)
 	if moment != null:
 		moment.fit_room(_room)
 	if bubbles != null:
 		bubbles.fit_room(_room)
-	if _hud != null:
-		_hud.fit_frame(_room)
 	if is_instance_valid(_away) and not _away.is_queued_for_deletion():
 		# Centred until the player drags it; then kept where it was, moved back on screen if need be.
 		if _away.placed:

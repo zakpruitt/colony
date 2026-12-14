@@ -474,14 +474,14 @@ func test_r13_fits_and_still_compares() -> void:
 				_check_fits(main, shown, what)
 				_click_frame(main, hero)
 		if room == ROOM_LARGE:
-			# With two hero windows on Talents side by side, each shows all four columns.
+			# With two hero windows on Talents cascaded (spec 210), each shows all four columns.
 			var heroes: Array[Hero] = main.simulation.party.heroes
 			var back: HeroWindow = _open(main, heroes[0], HeroWindow.Page.TALENTS)
 			var over: HeroWindow = _open(main, heroes[1], HeroWindow.Page.TALENTS)
 			await _frames()
 			var a: Rect2 = back.get_global_rect()
 			var b: Rect2 = over.get_global_rect()
-			assert_false(a.intersects(b), "side by side at 1280x720: %s and %s" % [a, b])
+			assert_ne(a.position, b.position, "cascaded at 1280x720: %s and %s" % [a, b])
 			for shown: HeroWindow in [back, over]:
 				var seen: Rect2 = shown.scroll.get_global_rect()
 				var tab: HeroAbilitiesTab = shown.abilities

@@ -512,7 +512,7 @@ func test_r7_compare() -> void:
 		for hero: Hero in heroes:
 			_check_clear(main, _window(main, hero), "%s %s of four" % [named_room, hero.class_id])
 		main.hud.hero_windows.close_all()
-		# Any two heroes compare: side by side at 1280x720, cascaded with both titles at 960x540.
+		# Any two heroes compare: cascaded with both titles (spec 210), the whole tree at 1280x720.
 		for i: int in heroes.size():
 			for j: int in range(i + 1, heroes.size()):
 				var back: HeroWindow = _open(main, heroes[i], HeroWindow.Page.TALENTS)
@@ -522,14 +522,11 @@ func test_r7_compare() -> void:
 				var first: Rect2 = back.get_global_rect()
 				var second: Rect2 = over.get_global_rect()
 				if room == ROOM_LARGE:
-					assert_false(first.intersects(second), "%s: side by side" % named)
-					assert_eq(first.position.y, second.position.y, "%s: level" % named)
 					assert_false(back.scrolls(), "%s: the whole tree shows" % named)
-				else:
-					assert_ne(first.position, second.position, "%s: offset" % named)
-					var title: Rect2 = back.title_label.get_global_rect()
-					title.size.x = UiText.width(back.title, true)
-					assert_false(second.intersects(title), "%s: the back title shows" % named)
+				assert_ne(first.position, second.position, "%s: offset" % named)
+				var title: Rect2 = back.title_label.get_global_rect()
+				title.size.x = UiText.width(back.title, true)
+				assert_false(second.intersects(title), "%s: the back title shows" % named)
 				for shown: HeroWindow in [back, over]:
 					_check_clear(main, shown, named)
 				main.hud.hero_windows.close_all()

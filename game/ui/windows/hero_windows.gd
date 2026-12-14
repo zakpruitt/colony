@@ -19,12 +19,11 @@ extends Node
 ##
 ## Places go by what is open, not by which hero: a window never dragged takes, as it opens, the
 ## first free place of a short list ([member _places]), free meaning no other undragged open hero
-## window holds it. When the room is wide enough for two windows side by side (1280x720), the list
-## is the left column, the right column, then a cascade from the left; so any two heroes compare
-## side by side. In a narrower room (960x540) it is a cascade from the top left, each set right of
-## the one before and every other one down, so every title shows; there the windows are made short
-## enough that two of them stay clear of the frames' line, their tabs' content scrolls, and the
-## cascade keeps clear of the button bar.
+## window holds it. The list is worked out as a window opens, from the frame as it stands
+## ([method UiRoot.window_area]): a cascade from beside the goals, each window set down from the
+## one before by [constant CASCADE] so every title shows, and right as far as the room holds. The
+## windows are made short enough that the whole cascade stays clear of the foot (the ticker's
+## line, the button bar and the frames); their tabs' content scrolls.
 
 ## Emitted when a hero window opens or closes, or another comes to the front.
 signal changed
@@ -37,8 +36,8 @@ const PREFIX: String = "hero_"
 const BENCH_ID: StringName = &"hero_bench"
 ## UI pixels between windows, and between them and the room's edges.
 const GAP: float = 8.0
-## How far each window of a cascade is set from the one before (less sideways when the room is
-## too narrow for that and the button bar).
+## How far each window of a cascade is set from the one before: down by more than a title bar's
+## height, so each title shows whole; less sideways when the room is too narrow for that.
 const CASCADE: Vector2 = Vector2(64, 28)
 ## Every this many ranks of a paragon stat gets a banner.
 const PARAGON_BANNER_EVERY: int = 10
@@ -122,61 +121,48 @@ func _make_bench(hero: Hero) -> void:
 	_register(_bench)
 
 
-## Works out the places hero windows take for the room the layer has now, and each window's
-## height (see the class description); an open window keeps the place it holds.
+## Works out each hero window's height for the room the layer has now and the places they take
+## (see the class description); an open window keeps the place it holds.
 func place_defaults() -> void:
 	if _ui == null or _all.is_empty():
 		return
-	var room := Vector2(_ui.room())
-	var band: float = ceilf(_ui.world_to_ui(Vector2(0, HudFrame.TOP_BAND)).y) + GAP / 2.0
-	var frames: float = floorf(_ui.world_to_ui(Vector2(0, _ui.frames_top())).y) - GAP / 2.0
-	var bar: Rect2 = _ui.bar.rect_in(_ui.room()).grow(GAP / 2.0) if _ui.bar != null else Rect2()
-	_set_heights(_tallest)
+	var area: Rect2 = _ui.window_area()
+	var steps: int = maxi(_field.size() - 1, 0)
+	# Short enough that the whole cascade stays above the foot; the tabs' content scrolls.
+	var room_for: float = area.size.y - CASCADE.y * steps - _all[0].chrome_height()
+	_set_heights(clampf(room_for, 0.0, _tallest))
+	_lay_places()
+
+
+## Works out the places of [member _places] from the frame as it stands now: a cascade from
+## beside the goals, each set down from the one before and right as far as the room holds.
+func _lay_places() -> void:
+	var area: Rect2 = _ui.window_area()
 	var window_size: Vector2 = _all[0].size
-	var left := Rect2(Vector2(GAP, band), window_size)
-	var right := Rect2(Vector2(room.x - GAP - window_size.x, band), window_size)
-	var side_by_side: bool = (
-		room.x >= 2.0 * window_size.x + 3.0 * GAP
-		and _clear(left, frames, bar)
-		and _clear(right, frames, bar)
+	var steps: int = maxi(_field.size() - 1, 0)
+	var first := Vector2(
+		maxf(minf(area.position.x, area.end.x - window_size.x), GAP), area.position.y
 	)
+	var sideways: float = (area.end.x - window_size.x - first.x) / maxf(steps, 1)
+	var step := Vector2(floorf(clampf(sideways, 0.0, CASCADE.x)), CASCADE.y)
 	_places.clear()
-	if side_by_side:
-		_places.append(left.position)
-		_places.append(right.position)
-		for k: int in range(1, _field.size() - 1):
-			# Set right and down from the left one, but never so far down it meets the frames.
-			var place: Vector2 = left.position + CASCADE * k
-			place.y = maxf(minf(place.y, frames - window_size.y), band)
-			_places.append(place)
-	else:
-		# Two cascaded windows, one set down from the other, clear of the frames' line.
-		var chrome: float = _all[0].chrome_height()
-		_set_heights(minf(_tallest, frames - band - CASCADE.y - chrome))
-		window_size = _all[0].size
-		# The last of the cascade ends left of the button bar.
-		var limit: float = (bar.position.x if bar.has_area() else room.x - GAP) - window_size.x
-		var step: float = minf(CASCADE.x, floorf((limit - GAP) / maxf(_field.size() - 1, 1)))
-		for k: int in _field.size():
-			_places.append(Vector2(GAP + maxf(step, 0.0) * k, band + CASCADE.y * (k % 2)))
+	for k: int in _field.size():
+		var place: Vector2 = first + step * k
+		place.y = maxf(minf(place.y, area.end.y - window_size.y), area.position.y)
+		_places.append(place)
 	for made: HeroWindow in _field:
 		made.default_place = _places[_place_of.get(made, 0)].round()
-	_place_bench(frames)
+	_place_bench(area.end.y)
 
 
 ## The bench window's own place, which no place window counts or takes: set right and down from
-## the first place, kept above the frames' line at [param frames].
-func _place_bench(frames: float) -> void:
+## the first place, kept above the foot at [param foot].
+func _place_bench(foot: float) -> void:
 	if _bench == null or _places.is_empty():
 		return
 	var place: Vector2 = _places[0] + CASCADE
-	place.y = maxf(minf(place.y, frames - _bench.size.y), _places[0].y)
+	place.y = maxf(minf(place.y, foot - _bench.size.y), _places[0].y)
 	_bench.default_place = place.round()
-
-
-## True when [param rect] is clear of the frames' line at [param frames] and of [param bar].
-static func _clear(rect: Rect2, frames: float, bar: Rect2) -> bool:
-	return rect.end.y <= frames and not (bar.has_area() and rect.intersects(bar))
 
 
 ## Makes every hero window's content [param height] UI pixels tall.
@@ -436,6 +422,7 @@ static func _sentence(text: String) -> String:
 func _on_open_changed(_window: UiWindow, shown: HeroWindow) -> void:
 	if shown.is_open():
 		if not shown.placed:
+			_lay_places()  # from the frame as it stands as the window opens
 			_take_place(shown)
 		opened.emit(shown.hero_id)
 	elif not shown.is_closing():  # one closing keeps its place until it is gone

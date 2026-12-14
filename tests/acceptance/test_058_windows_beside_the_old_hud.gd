@@ -58,6 +58,7 @@ func test_r5_the_mouse_on_a_window_is_not_on_the_hud() -> void:
 	var journal: UiWindow = ui.windows.window(UiRoot.JOURNAL)
 	press(KEY_J)
 	await _frames()
+	journal.place_at(ui.world_to_ui(on_goal) - Vector2(20, 20), Vector2(ui.room()))
 	assert_true(journal.get_rect().has_point(ui.world_to_ui(on_goal)), "the journal over the goals")
 	mouse_move(on_goal)
 	hud.frame_tip.advance(UiTip.DELAY + 0.1)
