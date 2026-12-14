@@ -1156,17 +1156,26 @@ short of is said in words beside it.
   cannot. The line that says what to choose is `gold`, shown only while a swap is chosen; the
   groups follow each other with one gap. The window grows to hold the cards down to
   `HudFrame.FRAME_GAP` above the button bar, and scrolls only past that.
-- **The map.** An open area's name is its light's colour (`<area>_light`), a closed one's `soft`. The card
-  of the area the party is in carries the `gold` diamond before `Here`, which is `bone`; `On the way` is
-  `soft`. An open area's level is `bone` and its stages `soft`; a closed one's level `soft` and its stages
-  `faint`. A card is `fill` with an `edge` border, `mid` under the mouse, a `gold` border when chosen, no
-  border when closed. A card's monsters stand at rest, at 1x up to 32 pixels tall and at half size when
-  taller (a guardian), its guardian past a line with a `gold` tick once beaten; a closed area's are
-  darkened in colour, never faded (`MonsterThumb.DIM`). In the foot the stage is `bone` and its risk `soft` at any risk; a dangerous one has
-  the stage list's 2x9 `bone` tick after the word, blinking.
-- **The tally.** A hero's name is its class's colour and its bar a tube of it; an ability's bar is a
-  smaller tube of the same colour. Numbers are `bone`, shares and captions `soft`. The open line, and the
-  one under the mouse, is `mid` with an `edge` border. The open measure and span are lit buttons.
+- **The map** (spec 213). An area is a row with no box, an `edge` hairline between two. At its left the
+  name bold in its light (`<area>_light`), the first stage's level in plain `bone`, `Safe N, furthest M`
+  in `soft` and under them the resource's icon and count in plain `bone`; at its right the monsters at
+  rest in a line with no box, at 1x up to 32 pixels tall and at half size when taller (a guardian), the
+  guardian last past a 1-pixel `edge` tick, with a `gold` tick once beaten. The area the party is in has
+  a 2-pixel line in its light down its left and `Here` in plain `soft` at the right of its name's line
+  (no gold: being here is not a gain); `On the way` is `soft`. An open row is `mid` under the mouse,
+  sinks a pixel while held, and while chosen stays `mid` with a 2-pixel `bone` line down its left. A shut
+  area's row is `faint`, what opens it `soft`, its monsters darkened, never faded (`MonsterThumb.DIM`).
+  The chooser stands at the foot after an `edge` hairline: `-` and `+` quiet buttons, the stage `bone`
+  and its risk `soft` at any risk (a dangerous one with the stage list's 2x9 `bone` tick after the word,
+  blinking), and `Go` at the right, offering.
+- **The tally** (spec 213). Two short rows of choices: the measures as tabs; under them the spans as
+  two quiet buttons, the chosen one lit, with the span's caption in `soft` at the right of that row
+  (cut with `...` where it would pass the window, whole in its tooltip); the keys are in the tabs'
+  tooltips, and the window is no wider than the rows need. A hero's row: a 16x16 portrait, the name bold in its class's colour, the number
+  plain `bone` right-aligned in a column and the share `soft` in the next, over a 2-pixel line in the
+  class's colour on `mid` (no lead) as long as its share of the largest; the line eases over 0.3 s and
+  the number rolls over 0.4 s; a 0 is `faint`, with no line. An ability's bar is a smaller tube of the
+  class's colour. The open line, and the one under the mouse, is `mid` with an `edge` border.
 - **The journal and the away report.** A line that tells a gain (a stage reached, a level, a quest done, a
   guardian slain, something found) is `gold`; a loss or a miss (a wipe, a quest missed, a gate left
   sealed) is `soft`, and its words say which; any other is `bone`. The first hero class a line names is
