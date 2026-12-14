@@ -1044,22 +1044,36 @@ and dangerous are said by the words the frame shows, by `bone` against `soft` or
   and the plate's height with them (`GoalsView.MOVE_SECONDS`); a new row is at its place at once, and so
   is every row after a stall. A goal of reaching, clicked, flashes its stage's
   row on the stage list.
-- **The purse.** Gold is `gold`, `gold_hot` as a coin bumps it, beside the coin from `hud_icons.px`; a
-  resource's count is `bone`, its icon carrying the colour, and `faint` while it shows none.
-- **The stage list** stands at the right edge under the purse, 150 pixels wide: the area's name in bold
-  `soft` over an `edge` line, then 12 rows of 24 pixels between two `faint` rails, each stage's number in
-  bold and, beside a guardian's stage, a skull and the guardian's name. A held stage has a `bone` rung, 2
-  pixels; any other a `faint` one, 1 pixel. The party is a `gold` diamond with its number framed in `bone`;
-  the target's number is framed in `gold`, with a `gold` arrow. A stage within reach has its number in
-  `bone`, any other in `soft`, and a dangerous one has a 2x9 `bone` tick (`!`) before its number that
-  blinks. A guardian's name is `soft`, `bone` on a dangerous stage, `faint` with a `soft` line through it
-  once beaten (its skull `faint` too). Its hover line is the theme's tooltip box, left of the list.
-  It scrolls smoothly to a new stage, never a whole row in one frame. Scrolled away by the wheel, a
-  17x10 box with an arrow points toward the party, never over its diamond; a click on it, or 5 s
-  without the mouse over the list, brings the list back to the party (`StageList.RETURN_SECONDS`). A
-  clicked goal of reaching flashes its stage's row for 1 s, a `gold` outline with a dimmer one inside it
-  blinking every 0.25 s (`FLASH_SECONDS`, `BLINK_SECONDS`), scrolled onto the list first if it is off
-  it.
+- **The purse** (spec 207) is one line on a plate 24 pixels tall (`Purse.HEIGHT`) at the top right:
+  the gold beside the coin from `hud_icons.px`, then every resource the party holds beside its icon,
+  however many, the 16-pixel icons 4 pixels from the plate's top and foot and `Purse.PAD` from its
+  ends. The gold's count is bold `gold`, `gold_hot` and lifted a pixel as a coin bumps it; a
+  resource's count is plain `bone`, its icon carrying the colour, and `faint` while it shows none.
+  Counts are shortened from 10,000 (`12.3k`). Entries stand 8 pixels apart; short of room beside the
+  place plate and the boss bar, the gaps close to no less than 4 before the boss bar narrows. A count
+  that falls (a purchase) or catches up after 3 s behind runs to its new value over 0.4 s, easing out,
+  in whole numbers (`Purse.ROLL_SECONDS`); a coin or an icon landing adds at once, and after a stall
+  the count is its new value at once. The plate is laid out again only when a count's words change
+  width, and is never drawn while still.
+- **The stage list** (spec 207) stands under the purse, 6 pixels below it, its right edge on the
+  purse's: no heading (the place plate names the area), 12 rows of 20 pixels with 4 of padding above
+  and below (248 tall), as wide as the longest of every area's guardian's name needs beside its stage,
+  never wider than 150 (`StageList.MAX_WIDTH`); a longer name ends in `...`. The rows hang on one
+  `edge` line, the spine, and each row has a tick across it: a held stage's `bone`, 8 wide and 1 tall;
+  any other's `faint`, 4 wide. Each stage's number is plain: `bone` for a stage within reach, `soft`
+  for any other. The party's stage has the `gold` diamond on the spine (bobbing) and its number in bold
+  `bone`; the target's number is bold `bone` with a `gold` arrow left of it. No number has a frame
+  round it. A dangerous stage has a 2x9 `bone` tick (`!`) before its number that blinks. Right of the
+  spine, a guardian's stage has a skull and the guardian's name, `soft`, `bone` on a dangerous stage,
+  `faint` with a `soft` line through it once beaten (its skull `faint` too). Its hover line is the
+  theme's tooltip box, left of the list. It scrolls smoothly to a new stage, never a whole row in one
+  frame. Scrolled away by the wheel, a quiet `soft` arrow with no border, in a 17x10 box at the right
+  end of the list's top or bottom edge, points toward the party, never over its diamond; a click on it,
+  or 5 s without the mouse over the list, brings the list back to the party
+  (`StageList.RETURN_SECONDS`). A clicked goal of reaching flashes its stage's row for 1 s, a `gold`
+  outline with a dimmer one inside it blinking every 0.25 s (`FLASH_SECONDS`, `BLINK_SECONDS`),
+  scrolled onto the list first if it is off it. Still, it is drawn again only as its diamond bobs and a
+  dangerous tick blinks.
 - **The boss bar.** The guardian's name is `bone`; its bar is a tube in its area's light
   (`UiColours.of_area`), a hit flashes it `white`, and lost health drains behind the fill in the light's
   dim. Its number is `bone` with a one-pixel `fill` outline, so it reads on the light.
