@@ -182,7 +182,7 @@ the edges. The world is drawn at 640 by 360 pixels and scaled up by a whole numb
 <p><strong>Two layers.</strong> Over the world sits a sharper <em>UI layer</em>, drawn in finer pixels (at
 least 960 by 540 of them, up to about 1280 by 720), with its own readable font: taller letters, real
 descenders, digits all one width, and <em>1 l I</em>, <em>0 O</em>, <em>5 S</em> drawn apart. The
-<em>frame of the screen</em> is on it: the place panel, the countdown, the purse, the boss bar and the hero
+<em>frame of the screen</em> is on it: the place panel with the countdown along its foot, the purse, the boss bar and the hero
 frames, with their tooltips (a bold title, then a sentence or two, after the mouse rests 0.4 s). Every
 window is on it too, and so are the goals, the stage list, the ticker, the note after a defeat and the
 <code>Catching up...</code> bar. The world's own coarse font is kept for what belongs to the world: names
@@ -192,9 +192,9 @@ bone and white for what is plain.</p>
 <h3>Around the edges</h3>
 <div class="table-wrap"><table>
   <tr><th>Where</th><th>What</th><th>Says</th></tr>
-  <tr><td>Top left</td><td>The place panel</td><td>The area's name (click it for the Map) beside the stage in big numbers; the target with <kbd>-</kbd> and <kbd>+</kbd>; the Auto switch; and under them a line for what the party is doing, with <em>Safe 3</em> at its right (the stage a wipe sends the party back to; it bursts with sparks and steps up in gold when a further stage becomes safe): <em>Heading on to stage 5</em>, <em>Hunting on stage 4</em>, <em>Fighting 3 monsters</em>, <em>Fighting the Slime King</em>, <em>Resting, 64% health</em>, <em>Working: Locked Chest</em>, <em>On the way to The Claypits 1</em>, <em>Holding at the Slime King</em>. The line is the same quiet colour whatever the party is doing: the words say it.</td></tr>
-  <tr><td>Right of it</td><td>The countdown</td><td><em>Stable in 8:29</em> over a gold bar on a stage that is not yet safe; <em>Stable</em> once it is; <em>Further in 0:42</em> when Auto is about to move the party on, with what comes next (<em>then stage 3</em>); <em>staying on stage 3</em> with Auto off; <em>Holding</em> at a guardian the party is told to wait for.</td></tr>
-  <tr><td>Under it</td><td>Goals (<kbd>G</kbd>)</td><td>Up to three things within reach, each a button with a bar (gold for a place to reach, a thin pale line for something a hero is learning) or a price in gold (and a small gold <code>&gt;</code>, which blinks, when it can be done now); click one to go where it is done.</td></tr>
+  <tr><td>Top left</td><td>The place panel</td><td>One plate of two rows, 6 pixels from the corner as every piece of the frame is from the edge. At its left the stage in big numbers, across both rows. On the first row the area's name (click it for the Map) and <em>Safe 3</em> (the stage a wipe sends the party back to; it bursts with sparks and steps up in gold when a further stage becomes safe); at the row's right end the target between <kbd>-</kbd> and <kbd>+</kbd>, and the Auto switch (<em>Auto on</em> or <em>Auto off</em>). The second row says what the party is doing: <em>Heading on to stage 5</em>, <em>Hunting on stage 4</em>, <em>Fighting 3 monsters</em>, <em>Fighting the Slime King</em>, <em>Resting, 64% health</em>, <em>Working: Locked Chest</em>, <em>On the way to The Claypits 1</em>, <em>Holding at the Slime King</em>, in one plain colour whatever the party is doing: the words say it. A line too long for the plate ends in <em>...</em>.</td></tr>
+  <tr><td>Along its foot</td><td>The countdown</td><td>At the right of the place panel's second row: <em>Stable in 8:29</em> on a stage that is not yet safe, with a thin gold line along the panel's bottom edge filling toward it; <em>Stable</em> once it is; <em>Further in 0:42</em> when Auto is about to move the party on; <em>Holding</em> at a guardian the party is told to wait for. What comes next (<em>then stage 3</em>, <em>staying on stage 3</em> with Auto off, <em>Orders (O) to go in</em>) is in its tooltip.</td></tr>
+  <tr><td>Under it</td><td>Goals (<kbd>G</kbd>)</td><td>Up to three things within reach, as rows on one plate parted by thin lines, with no title (rest the mouse between them for the key that hides them). Each row is a small square, the goal, its count at the right and, for a place to reach or something a hero is learning, a thin pale line filling under it; one that can be done now has its price in gold and a small gold <code>&gt;</code>, which blinks. The row under the mouse lights; click one to go where it is done. When a goal goes, the rows under it slide up into place.</td></tr>
   <tr><td>Top right</td><td>The purse</td><td>The gold in gold with its coin, counting up as coins arrive, and an icon and a pale count for each resource held. From 10,000 the counts shorten (12.3k, 9.9M).</td></tr>
   <tr><td>Bottom right, above the frames</td><td>The button bar</td><td>One plain plate with a button per window in it, side by side, each saying what it opens: its picture, its name and its key as a small grey letter after the name (<strong>Help</strong> <kbd>H</kbd>, <strong>Journal</strong> <kbd>J</kbd>, <strong>Orders</strong> <kbd>O</kbd>, <strong>Camp</strong> <kbd>U</kbd>, <strong>Map</strong> <kbd>W</kbd>, <strong>Tally</strong> <kbd>T</kbd>; a hero's window opens from its frame), quiet grey at rest, brighter on a dark plate under the mouse, and bright with a line under it while its window is open; rest the mouse on one for what its window is for. In the UI's smallest room (a 1920 by 1080 window) each button is its picture over its name, with its key as a small grey letter at its top right corner, so every name fits in one row. The Camp button carries a gold tag, which blinks, counting the upgrades the party can pay for and the heroes it can recruit; the Map button a mark when a new area has opened, until the map is opened. The last button, <strong>Reset</strong>, set apart by a thin line, puts every window back in its place.</td></tr>
   <tr><td>Right edge, under the purse</td><td>The stage list (<kbd>L</kbd>)</td><td>Twelve stages of this area, headed by the area's name, each guardian's name beside its stage; a gold diamond for the party, and a blinking <code>!</code> before the number of a stage that is dangerous for it.</td></tr>
@@ -291,8 +291,8 @@ while the mouse is on it.</p>
 party's lowest level against the level it is balanced for), <em>Reach Mossy Hollow 6</em>, <em>Visit The
 Claypits</em> (a newly opened area), <em>Spend the Knight's talent points</em>, <em>Rogue learns
 Trapspotter at level 6</em> (or the skill that opens a gate the party just passed), a hero's paragon points,
-and <em>Buy an upgrade</em>. Each is a button that opens where it is done. A goal done flashes and turns gold with a
-tick and the journal gets a line. Goals give no reward: they are a signpost.</p>
+and <em>Buy an upgrade</em>. Each is a row that opens where it is done. A goal done flashes and turns gold with a
+tick and the journal gets a line; when it goes, the rows under it slide up. Goals give no reward: they are a signpost.</p>
 
 <h3>The stage list (<kbd>L</kbd>)</h3>
 <p>Twelve stages of the area down the right edge. A gold diamond marks the party's stage; a stage the
@@ -384,6 +384,7 @@ page are the game's real current sprites.</p>
     <li>180 The old palette leaves the game</li>
     <li>185 The last old art in the world</li>
     <li>187 The master palette leaves</li>
+    <li>206 The frame's left side</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><span></span><a href="loop.html">The loop &rarr;</a></nav>

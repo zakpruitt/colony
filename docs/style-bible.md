@@ -1007,21 +1007,38 @@ and dangerous are said by the words the frame shows, by `bone` against `soft` or
   the skull for a portrait, the word `Down` in `bone` where the number was; `Recovering` likewise while
   the line fills in `soft` as the revival comes. Status icons keep their pictures. The frame is drawn
   only when what it shows changes: never while still, once a turn of a blink.
-- **The place panel.** The area's name, `Target`, the line of what the party is doing (whatever it is)
-  and `Safe N` are `soft`; the stage number, large, and the target are `bone`; a stage just reached is
-  `gold` for a moment and `Safe N` steps up in `gold`. `Auto on` is a lit button. The area's name is the
-  map's button.
-- **The countdown and the catching-up bar** are `gold` tubes; the countdown's note (`Stable` too) is
-  `bone` and what comes next `soft`. The catching-up bar is a panel in the middle of a `fill` room:
-  `Catching up...` in bold `bone` over the tube.
-- **The goals** sit under the place panel at the left: `Goals` in bold `soft` and `G hide` in `faint`
-  over up to three rows. A row is a small `soft` square (a tick once done), the sentence in `bone`, its
-  detail `soft`, a price `gold`, and under it a 6-pixel place for its bar with its count to its right. A
-  goal of reaching has a `gold` tube; one of learning (a level, a microskill) the thin `bone` line. A goal
-  to act on has no bar but its price and a `gold` `>` that blinks. A row under the mouse is lit as a button
-  is. A goal met flashes a `gold` border on `mid` for 0.5 s, then shows a `gold` tick and its sentence
-  in `gold` for 3 s before the next takes its place (`Goals.FLASH_SECONDS`, `CELEBRATE_SECONDS`). A goal
-  of reaching, clicked, flashes its stage's row on the stage list.
+- **The place plate** (spec 206) stands 6 pixels from the room's top and left, as every piece of the
+  frame stands 6 pixels from the room's edge and from its neighbour (`HudFrame.FRAME_TOP`,
+  `FRAME_EDGE`, `FRAME_GAP`). It is one plate, 36 pixels tall (`PlacePanel.HEIGHT`), of two rows. At
+  its left the stage number, bold `bone` at twice the font's size, stands across both rows (`gold` and
+  lifted a pixel for a moment when a stage is reached). Right of it, the first row: the area's name, a
+  quiet button (`soft`; chosen, with its line, while the map is open; a click opens the map), then
+  `Safe N` in `faint`, stepping up in `gold` for a new safe stage. At the first row's right end: the
+  target as `-`, the number in bold `bone`, `+` (two quiet buttons; the word Target is in their
+  tooltips), a one-pixel `edge` line 14 tall, and the Auto switch, a quiet button reading `Auto on`
+  (chosen) or `Auto off`. The second row says what the party is doing in plain `bone` from the left,
+  with the countdown's note at its right. No button on the plate has a border at rest. The plate is as
+  wide as its two rows need and never wider than 330 (`PlacePanel.MAX_WIDTH`); a status that would run
+  under the note ends in `...`.
+- **The countdown is the place plate's foot**, with no plate of its own. Its note (`Further in 0:34`,
+  `Stable in 8:29`, `Stable`, `Holding`) stands right-aligned on the plate's second row, `soft` with the
+  time in `bone`. While the note counts, a line 2 pixels tall runs along the inside of the plate's bottom
+  edge, the plate's inner width: `mid` with a `gold` fill, drawn again only when its fill moves a whole
+  pixel. What comes next (`then stage 4`, `staying on stage 3`, `Orders (O) to go in`) is the second
+  sentence of its tooltip. On the way to another area the note and the line are gone.
+- **The catching-up bar** is a `gold` tube on a panel in the middle of a `fill` room: `Catching up...` in
+  bold `bone` over it.
+- **The goals** are one plate under the place plate, its left edge on the same line, with no title (`G`
+  hides them; the key is in the plate's tooltip and the help). A row has no border: a 3x3 `soft` square
+  (a tick once met), the sentence in plain `bone`, the detail right-aligned in `soft`, and for a goal with
+  progress a line 2 pixels tall under the sentence, `bone` on `mid`, the sentence's column wide. Rows are
+  parted by a one-pixel `edge` line across the plate. A goal to act on has no line but its price in `gold`
+  and a `gold` `>` that blinks. The row under the mouse is `mid`. A goal met flashes a `gold` border on
+  `mid` for 0.5 s, then shows a `gold` tick and its sentence in `gold` for 3 s before the next takes its
+  place (`Goals.FLASH_SECONDS`, `CELEBRATE_SECONDS`). When the goals change, each row that stays eases to
+  its new place over 0.15 s and the plate's height with them (`GoalsView.MOVE_SECONDS`); a new row is at
+  its place at once, and so is every row after a stall. A goal of reaching, clicked, flashes its stage's
+  row on the stage list.
 - **The purse.** Gold is `gold`, `gold_hot` as a coin bumps it, beside the coin from `hud_icons.px`; a
   resource's count is `bone`, its icon carrying the colour, and `faint` while it shows none.
 - **The stage list** stands at the right edge under the purse, 150 pixels wide: the area's name in bold
