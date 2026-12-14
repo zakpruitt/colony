@@ -2,31 +2,41 @@ class_name HeroAbilitiesTab
 extends Control
 ## A hero window's Talents tab for a hero whose class lists four abilities ([member
 ## HeroClassDef.abilities], [AbilityTree]): four columns side by side in the class's order, one an
-## ability, each with its five augments under it, and around them what every Talents tab has
-## ([TalentPoints]): the points and the reset at the top, the paragon medallions under the columns
-## once the hero has paragon points or ranks. No plate stands round a column: an [code]edge[/code]
-## hairline parts two, and the elbows joining a row to the row it needs are [code]edge[/code] too.
+## ability, and around them what every Talents tab has ([TalentPoints]): the points and the reset at
+## the top, the paragon medallions under the columns once the hero has paragon points or ranks. No
+## plate stands round a column: an [code]edge[/code] hairline parts two.
 ##
-## A column's head ([AbilityNode]) is the ability's picture, its name and one line under the name in
-## [code]soft[/code]: [code]Known[/code] for the first ability and any taken, [code]Learn: 1
-## point[/code] for one not yet. Under it each augment is a row; one that needs another stands
-## directly under it, a step further right, joined to it by a line ([method joins]), so a column
-## reads as a tree from the top down; the rows keep the ability's order otherwise. Every node shows
-## how it stands (taken, open and pulsing while the hero has a point, open with none, closed); the
-## first ability is known from the start and is no node.
+## Each column is a cluster ([AbilityNode]s): the ability's icon, large, centred at the top, its
+## name centred under it, and under that its augments as small icons, those that need nothing in a
+## row [constant APART] pixels apart about the column's middle in the ability's order, and each that
+## needs another straight under it, a row ([constant RANK_GAP]) lower. No augment's name is written
+## on the page: it is on the node's card. One-pixel lines join the ability's name down to a bar and
+## down to each first augment ([method joins]), and each augment to what needs it. A line is the
+## class's colour where both of its ends are the hero's (the ability known, the augment taken),
+## [code]edge[/code] otherwise; the stem from the ability shared by its augments' lines is the
+## class's colour once the ability is known. Every node shows how it stands (taken, open and
+## blinking while the hero has a point, open with none, closed); the first ability is known from
+## the start and is no node of [AbilityTree].
 ##
 ## A click on an open node while the hero has a point asks [code]Learn <name>?[/code] in the top
-## row, answered [code]Learn[/code] (sends [method Training.take_talent]) or [code]Not yet[/code]; a
-## click on any other node asks nothing. Pointing at a node shows its card: its name, its
-## description and how it stands, for a closed node what it needs. Every value is read from the
-## simulation at a [method refresh] after anything it reads changed, so a still tab formats nothing.
+## row, answered [code]Learn[/code] (sends [method Training.take_talent]) or [code]Not yet[/code],
+## and rings that node's frame in [code]gold_hot[/code] until answered; a click on any other node
+## asks nothing. Pointing at a node shows its card: its picture, name, kind, description and how it
+## stands, for a closed node what it needs. Every value is read from the simulation at a [method
+## refresh] after anything it reads changed, so a still tab formats nothing.
 
-## UI pixels between two columns (the hairline in their middle), between the top row and the
-## heads, under a column's head, and the step a row needing another stands to the right of it.
+## UI pixels between two columns (the hairline in their middle) and between the top row and the
+## heads.
 const COLUMN_GAP: float = 8.0
 const TOP_GAP: float = 6.0
-const HEAD_GAP: float = 4.0
-const INDENT: float = 10.0
+## UI pixels from the foot of an ability's name to the stem's top, and to the bar it meets; from
+## the bar to the first augments; between a row of augments and the row under it; and between the
+## middles of two augments side by side.
+const STEM_GAP: float = 1.0
+const STEM_FOOT: float = 5.0
+const DROP: float = 6.0
+const RANK_GAP: float = 10.0
+const APART: float = 40.0
 ## The points line's tooltip.
 const POINTS_TIP: String = "A talent point comes with every level until the tree is earned."
 
@@ -54,8 +64,13 @@ var _rows: Array[Array] = []
 ## Every node by id (the first ability's head too), and every node in the order built.
 var _by_id: Dictionary[StringName, AbilityNode] = {}
 var _nodes: Array[AbilityNode] = []
-## Each join: the row needed and the row needing it.
+## Each join: the node needed (an ability's head, or an augment), the node needing it and the
+## line's parts as rectangles in the tab's pixels (an ability's stem first); and each join's
+## colour names, a part each, as the hero stands.
 var _joins: Array[Array] = []
+var _join_colours: Array[Array] = []
+## The strokes of the lines, each [code][rect, colour name][/code], the lit over the unlit.
+var _strokes: Array[Array] = []
 ## Each column's room, in the tab's pixels, and the hairlines between them.
 var _columns: Array[Rect2] = []
 var _hairlines: Array[Rect2] = []
@@ -106,11 +121,10 @@ func _draw() -> void:
 	var edge: Color = UiColours.colour(UiColours.EDGE)
 	for line: Rect2 in _hairlines:
 		_paint(line, edge)
-	for join: Array in _joins:
-		var needed: AbilityNode = join[0]
-		var dependant: AbilityNode = join[1]
-		for part: Rect2 in _join_rects(needed, dependant):
-			_paint(part, edge)
+	for stroke: Array in _strokes:
+		var rect: Rect2 = stroke[0]
+		var colour: StringName = stroke[1]
+		_paint(rect, UiColours.colour(colour))
 	points.draw_rule()
 
 
@@ -153,6 +167,7 @@ func refresh(delta: float) -> void:
 			_sent = &""
 		var felt: bool = _sent != &"" and is_visible_in_tree() and hero.talents().has(_sent)
 		_show_nodes(hero, _sent if felt else &"")
+		_show_lines()
 		points.show_top(hero, AbilityTree.nodes(hero.def()).size(), felt)
 		if felt:
 			_sent = &""
@@ -237,15 +252,17 @@ func rows(ability_id: StringName) -> Array[AbilityNode]:
 	return found
 
 
-## Each join drawn: [code][needed, dependant, parts][/code], the two rows and the lines between
-## them as rectangles in the tab's pixels, down from under the needed row's mark and across into
-## the dependant's.
+## Each join drawn: [code][needed, dependant, parts, colours][/code], the two nodes, the line
+## between them as rectangles in the tab's pixels and the name of the colour of each. An ability's
+## join to a first augment runs down from under the ability's name (the stem, its first part, which
+## every such join of the ability shares), across the bar and down into the augment's frame; an
+## augment's join to its dependant runs straight down from one frame into the other.
 func joins() -> Array[Array]:
 	var made: Array[Array] = []
-	for join: Array in _joins:
-		var needed: AbilityNode = join[0]
-		var dependant: AbilityNode = join[1]
-		made.append([needed, dependant, _join_rects(needed, dependant)])
+	for i: int in _joins.size():
+		var join: Array = _joins[i]
+		var parts: Array = join[2]
+		made.append([join[0], join[1], parts.duplicate(), _join_colours[i].duplicate()])
 	return made
 
 
@@ -295,16 +312,15 @@ func _hero_changed(hero: Hero) -> bool:
 	return _read_from.changed()
 
 
-## Every node's state, and each head's line; node [param felt], newly taken, flashes.
+## Every node's state, and which is asked about; node [param felt], newly taken, flashes.
 func _show_nodes(hero: Hero, felt: StringName) -> void:
 	var taken: Array[StringName] = hero.talents()
 	var open: Array[StringName] = AbilityTree.open(hero.def(), taken)
 	var spare: bool = hero.talent_points() > 0
-	for i: int in _heads.size():
-		var known: bool = AbilityTree.is_known(hero.def(), taken, _heads[i].node_id)
-		_heads[i].set_status("Known" if known else "Learn: 1 point", UiColours.SOFT)
+	var asked: StringName = points.asked_node if points.asked == TalentPoints.Ask.LEARN else &""
 	for shown: AbilityNode in _nodes:
 		var id: StringName = shown.node_id
+		shown.set_asked(id == asked)
 		if shown == _heads[0] or taken.has(id):
 			if id == felt and shown.state() != AbilityNode.State.TAKEN:
 				shown.bought()
@@ -313,6 +329,35 @@ func _show_nodes(hero: Hero, felt: StringName) -> void:
 			shown.show_state(AbilityNode.State.OPEN if spare else AbilityNode.State.OPEN_NO_POINT)
 		else:
 			shown.show_state(AbilityNode.State.CLOSED)
+
+
+## Each line's colour from the nodes at its ends, and the strokes the tab paints: the class's
+## colour where both ends are taken (an ability's stem once the ability is), else edge.
+func _show_lines() -> void:
+	_strokes.clear()
+	var lit: Array[Array] = []
+	var stems: Dictionary[AbilityNode, bool] = {}
+	for i: int in _joins.size():
+		var needed: AbilityNode = _joins[i][0]
+		var dependant: AbilityNode = _joins[i][1]
+		var parts: Array = _joins[i][2]
+		var both: bool = _is_taken(needed) and _is_taken(dependant)
+		var colours: Array[StringName] = []
+		for at: int in parts.size():
+			var stem: bool = needed.head and at == 0
+			var on: bool = _is_taken(needed) if stem else both
+			colours.append(_tint if on else UiColours.EDGE)
+			if stem:
+				if stems.has(needed):
+					continue
+				stems[needed] = true
+			(lit if on else _strokes).append([parts[at], colours[at]])
+		_join_colours[i] = colours
+	_strokes.append_array(lit)
+
+
+static func _is_taken(shown: AbilityNode) -> bool:
+	return shown.state() == AbilityNode.State.TAKEN
 
 
 ## Node [param node_id]'s card: its picture (an ability's), name, kind, description and how it
@@ -333,6 +378,7 @@ func _card(node_id: StringName) -> UiTip.Card:
 		var augment: AugmentDef = AbilityTree.augment_of(node_id)
 		if augment == null:
 			return null
+		made.picture_id = AugmentPicture.of(augment)
 		made.title = augment.display_name
 		made.kind = "Augment of %s" % node_name(AbilityTree.ability_of(node_id))
 		made.body = augment.description
@@ -400,7 +446,7 @@ static func title(hero: Hero) -> String:
 
 
 ## The four columns, side by side under the top row, each as wide as the others, a hairline
-## between each two.
+## between each two, and in each its cluster.
 func _build_columns(hero: Hero) -> void:
 	var count: int = _abilities.size()
 	if count == 0:
@@ -408,52 +454,112 @@ func _build_columns(hero: Hero) -> void:
 	var wide: float = floorf((_width - COLUMN_GAP * (count - 1)) / count)
 	_tint = ClassTint.of(hero)
 	var top: float = TalentPoints.ROW_HEIGHT + TOP_GAP
+	var foot: float = top
 	for i: int in count:
-		var ability_id: StringName = _abilities[i]
-		var ability: AbilityDef = Content.ability(ability_id)
 		var x: float = i * (wide + COLUMN_GAP)
-		var inner: float = wide
-		var named: String = ability.display_name if ability != null else String(ability_id)
-		var made := AbilityNode.new(ability_id, named, true, inner, _tint)
-		made.position = Vector2(x, top)
-		made.clicked.connect(press_node)
-		add_child(made)
-		_heads.append(made)
-		_by_id[ability_id] = made
-		_nodes.append(made)
-		var y: float = made.position.y + made.size.y + HEAD_GAP
 		var column: Array[AbilityNode] = []
-		if ability != null:
-			for placed: Array in _ordered(ability):
-				var augment: AugmentDef = placed[0]
-				var depth: int = placed[1]
-				var id: StringName = AbilityTree.node_of(ability_id, augment.id)
-				var step: float = INDENT * depth
-				var row := AbilityNode.new(id, augment.display_name, false, inner - step, _tint)
-				row.position = Vector2(x + step, y)
-				row.clicked.connect(press_node)
-				add_child(row)
-				column.append(row)
-				_by_id[id] = row
-				_nodes.append(row)
-				y += row.size.y
+		foot = maxf(foot, _build_cluster(_abilities[i], x + floorf(wide / 2.0), top, column))
 		_rows.append(column)
-		_join_column(ability_id, column)
-		_columns.append(Rect2(x, top, wide, y - top))
-	var tallest: float = 0.0
-	for room: Rect2 in _columns:
-		tallest = maxf(tallest, room.size.y)
+		_columns.append(Rect2(x, top, wide, 0.0))
 	for i: int in _columns.size():
 		var room: Rect2 = _columns[i]
-		room.size.y = tallest
+		room.size.y = foot - top
 		_columns[i] = room
 		if i > 0:
 			var between: float = room.position.x - ceilf(COLUMN_GAP / 2.0)
-			_hairlines.append(Rect2(between, top, 1, tallest))
+			_hairlines.append(Rect2(between, top, 1, foot - top))
 
 
-## [param ability]'s augments as rows: each with how deep it stands, an augment that needs another
-## directly under it (and under what else stands under it), the rest in the ability's order.
+## Ability [param ability_id]'s cluster about the column's middle [param middle], from
+## [param top] down: its head, then its augments into [param column] in the order of [method
+## _ordered], each joined to what it hangs from. Returns the foot of its lowest node.
+func _build_cluster(
+	ability_id: StringName, middle: float, top: float, column: Array[AbilityNode]
+) -> float:
+	var ability: AbilityDef = Content.ability(ability_id)
+	var named: String = ability.display_name if ability != null else String(ability_id)
+	var made := AbilityNode.new(ability_id, ability_id, named, true, _tint)
+	made.position = Vector2(middle - floorf(made.size.x / 2.0), top)
+	_add_node(made)
+	_heads.append(made)
+	var foot: float = made.position.y + made.size.y
+	if ability == null:
+		return foot
+	var name_foot: float = foot + AbilityNode.NAME_GAP + made.name_label.size.y
+	var bar: float = name_foot + STEM_FOOT
+	var first_top: float = bar + 1.0 + DROP
+	var stem := Rect2(middle, name_foot + STEM_GAP, 1, bar - name_foot - STEM_GAP + 1.0)
+	var placed: Array[Array] = _ordered(ability)
+	var firsts: int = 0
+	for each: Array in placed:
+		if each[1] == 0:
+			firsts += 1
+	var spots: Dictionary[Vector2i, bool] = {}
+	var nth: int = 0
+	for each: Array in placed:
+		var augment: AugmentDef = each[0]
+		var id: StringName = AbilityTree.node_of(ability_id, augment.id)
+		var picture: StringName = AugmentPicture.of(augment)
+		var augment_node := AbilityNode.new(id, picture, augment.display_name, false, _tint)
+		var needed: AbilityNode = null
+		var centre: float = middle + (nth - (firsts - 1) / 2.0) * APART
+		var rank: int = 0
+		if each[1] > 0:
+			needed = _by_id.get(AbilityTree.node_of(ability_id, augment.needs), null)
+		if needed == null:
+			nth += 1
+		else:
+			centre = needed.position.x + floorf(needed.size.x / 2.0)
+			rank = roundi((needed.position.y - first_top) / (needed.size.y + RANK_GAP)) + 1
+		while spots.has(Vector2i(roundi(centre), rank)):
+			rank += 1
+		spots[Vector2i(roundi(centre), rank)] = true
+		augment_node.position = Vector2(
+			centre - floorf(augment_node.size.x / 2.0),
+			first_top + rank * (augment_node.size.y + RANK_GAP)
+		)
+		_add_node(augment_node)
+		column.append(augment_node)
+		foot = maxf(foot, augment_node.position.y + augment_node.size.y)
+		if needed == null:
+			_join(made, augment_node, _drop_rects(stem, bar, centre, augment_node.position.y))
+		else:
+			var from: float = needed.position.y + needed.size.y
+			_join(needed, augment_node, [Rect2(centre, from, 1, augment_node.position.y - from)])
+	return foot
+
+
+## The line from an ability's [param stem] along the [param bar] to [param centre] and down to
+## the top of a first augment's frame at [param to].
+static func _drop_rects(stem: Rect2, bar: float, centre: float, to: float) -> Array[Rect2]:
+	var made: Array[Rect2] = [stem]
+	var middle: float = stem.position.x
+	if centre < middle:
+		made.append(Rect2(centre, bar, middle - centre, 1))
+	elif centre > middle:
+		made.append(Rect2(middle + 1.0, bar, centre - middle, 1))
+	made.append(Rect2(centre, bar + 1.0, 1, to - bar - 1.0))
+	return made
+
+
+func _add_node(made: AbilityNode) -> void:
+	made.clicked.connect(press_node)
+	add_child(made)
+	_by_id[made.node_id] = made
+	_nodes.append(made)
+
+
+func _join(needed: AbilityNode, dependant: AbilityNode, parts: Array[Rect2]) -> void:
+	_joins.append([needed, dependant, parts])
+	var colours: Array[StringName] = []
+	for part: Rect2 in parts:
+		colours.append(UiColours.EDGE)
+	_join_colours.append(colours)
+
+
+## [param ability]'s augments in the order the tab keeps them: each with how deep it stands, an
+## augment that needs another directly after it (and after what else hangs under it), the rest in
+## the ability's order.
 static func _ordered(ability: AbilityDef) -> Array[Array]:
 	var ids: Array[StringName] = []
 	for each: AugmentDef in ability.augments:
@@ -463,7 +569,7 @@ static func _ordered(ability: AbilityDef) -> Array[Array]:
 	for each: AugmentDef in ability.augments:
 		if each.needs == &"" or not ids.has(each.needs):
 			_place(ability, each, 0, placed, seen)
-	for each: AugmentDef in ability.augments:  # a need that loops: shown anyway, at the end
+	for each: AugmentDef in ability.augments:  # a need that loops: shown anyway, as a first
 		if not seen.has(each.id):
 			_place(ability, each, 0, placed, seen)
 	return placed
@@ -485,34 +591,11 @@ static func _place(
 			_place(ability, each, depth + 1, placed, seen)
 
 
-## Joins each row of [param column] that needs another to the row it needs.
-func _join_column(ability_id: StringName, column: Array[AbilityNode]) -> void:
-	for row: AbilityNode in column:
-		var augment: AugmentDef = AbilityTree.augment_of(row.node_id)
-		if augment == null or augment.needs == &"":
-			continue
-		var needed: AbilityNode = _by_id.get(AbilityTree.node_of(ability_id, augment.needs))
-		if needed != null:
-			_joins.append([needed, row])
-
-
-## The line from [param needed]'s mark down and across into [param dependant]'s, as rectangles in
-## the tab's pixels: down from the middle of the mark's foot to the level of the dependant's mark,
-## then right to it.
-static func _join_rects(needed: AbilityNode, dependant: AbilityNode) -> Array[Rect2]:
-	var from: Rect2 = needed.mark_rect()
-	from.position += needed.position
-	var to: Rect2 = dependant.mark_rect()
-	to.position += dependant.position
-	var x: float = from.position.x + floorf(from.size.x / 2.0)
-	var mid: float = to.position.y + floorf(to.size.y / 2.0)
-	return [
-		Rect2(x, from.end.y, 1, mid - from.end.y + 1),
-		Rect2(x + 1, mid, to.position.x - x - 1, 1),
-	]
-
-
 func _add_tips(tip: UiTip) -> void:
+	# A head's name stands outside its node, so it shows the same card; it overlaps no node, but it
+	# goes first all the same, as UiTip answers the first control attached that holds the point.
+	for head: AbilityNode in _heads:
+		tip.attach_card(head.name_label, _card.bind(head.node_id))
 	for id: StringName in _by_id:
 		tip.attach_card(_by_id[id], _card.bind(id))
 	points.add_tips(tip, POINTS_TIP)

@@ -181,7 +181,7 @@ func test_r2_a_node_shows_its_state() -> void:
 			var on: String = "%s with %s" % [class_id, ability_id]
 			var taken: AbilityNode = _tab().node(ability_id)
 			assert_eq(taken.state(), AbilityNode.State.TAKEN, "%s: taken" % on)
-			assert_true(taken.has_tick(), "%s: shown with its tick" % on)
+			assert_eq(taken.frame_colour(), taken.fill_colour(), "%s: framed in its colour" % on)
 			for other: StringName in later:
 				if other != ability_id:
 					var open: AbilityNode = _tab().node(other)

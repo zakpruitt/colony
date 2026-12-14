@@ -3,7 +3,8 @@ extends Control
 ## A framed slot showing one picture of a thing a player can gain: an ability, a
 ## camp upgrade, a paragon stat or a microskill, found by the thing's own id
 ## ([method picture]). Large, the 16x16 picture is drawn at twice its size (32 UI pixels) in a
-## bevelled frame; small, at its own size in a thin one.
+## bevelled frame; small, at its own size in a thin one, or roomy, in a 24x24 frame (a talent
+## tree's augment).
 ##
 ## The frame is [code]mid[/code] with a border, and no colour of it says a state but gold,
 ## for something to act on (docs/style-bible.md, "The UI in Deepglow"). Four states, told
@@ -43,6 +44,7 @@ const SHEETS: Array[String] = [
 	"res://assets/sprites/ui/pictures_paragon.png",
 	"res://assets/sprites/ui/pictures_skills.png",
 	"res://assets/sprites/ui/pictures_artifacts.png",
+	"res://assets/sprites/ui/pictures_augments.png",
 ]
 ## A picture's own size, in pixels.
 const PICTURE_SIZE: Vector2 = Vector2(16, 16)
@@ -50,9 +52,12 @@ const PICTURE_SIZE: Vector2 = Vector2(16, 16)
 ## the edge alone.
 const LARGE_FRAME: float = 2.0
 const SMALL_FRAME: float = 1.0
+## The width round the picture of a roomy frame, 24x24: its edge and three pixels of the fill.
+const ROOMY_FRAME: float = 4.0
 ## Pixels cut from each corner of a [constant Shape.CUT] frame, large and small.
 const LARGE_CUT: float = 4.0
 const SMALL_CUT: float = 2.0
+const ROOMY_CUT: float = 3.0
 ## How much of a [member tint] washes the inside of an owned slot, over [code]fill[/code].
 const TINT_SHARE: float = 0.16
 ## The border's colour ready: whole, in the dim half of its blink, and under the mouse.
@@ -90,6 +95,7 @@ var closed_look: bool = false
 
 var _id: StringName
 var _large: bool = true
+var _roomy: bool = false
 var _shape: Shape = Shape.SQUARE
 var _state: State = State.OWNED
 ## Whether the last draw was in the blink's dim half.
@@ -99,10 +105,14 @@ var _over: Control
 
 
 ## A slot for [param picture_id]'s picture: [param large] at twice its size in a bevelled frame,
-## or at its own size in a small one, with a square or cut-cornered frame ([param shape]).
-func _init(picture_id: StringName, large: bool = true, shape: Shape = Shape.SQUARE) -> void:
+## or at its own size in a small one ([param roomy]: in a 24x24 one), with a square or
+## cut-cornered frame ([param shape]).
+func _init(
+	picture_id: StringName, large: bool = true, shape: Shape = Shape.SQUARE, roomy: bool = false
+) -> void:
 	_id = picture_id
 	_large = large
+	_roomy = roomy and not large
 	_shape = shape
 	name = "Icon_%s" % picture_id
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -188,7 +198,7 @@ func outline() -> PackedVector2Array:
 	var h: float = size.y
 	if _shape == Shape.SQUARE:
 		return PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, h), Vector2(0, h)])
-	var c: float = LARGE_CUT if _large else SMALL_CUT
+	var c: float = _cut()
 	return PackedVector2Array(
 		[
 			Vector2(c, 0),
@@ -274,7 +284,7 @@ func _draw_over() -> void:
 
 ## The frame's outline moved [param by] pixels in.
 func _inset(by: float) -> PackedVector2Array:
-	var cut: float = (LARGE_CUT if _large else SMALL_CUT) if _shape == Shape.CUT else 0.0
+	var cut: float = _cut() if _shape == Shape.CUT else 0.0
 	var c: float = maxf(cut - by * 0.4, 0.0) if cut > 0.0 else 0.0
 	var lo: float = by
 	var hi_x: float = size.x - by
@@ -303,7 +313,16 @@ func _fill(points: PackedVector2Array, colour: Color) -> void:
 
 ## The frame's width round the picture.
 func _border() -> float:
+	if _roomy:
+		return ROOMY_FRAME
 	return LARGE_FRAME if _large else SMALL_FRAME
+
+
+## The pixels cut from each corner of a [constant Shape.CUT] frame.
+func _cut() -> float:
+	if _roomy:
+		return ROOMY_CUT
+	return LARGE_CUT if _large else SMALL_CUT
 
 
 func _set_lit(lit: bool) -> void:

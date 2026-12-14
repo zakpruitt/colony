@@ -1135,26 +1135,29 @@ short of is said in words beside it.
   a line and four pixels apart with no box. A skill is a row, its picture in a 28x28 box, with an `edge`
   hairline between two rows: one the hero has is named in bold `bone`, what it does plain `bone`, what it
   answers `soft`; one to come is `faint`, name, level and answers.
-- **Talent nodes.** No plate stands round a column: an `edge` hairline parts two, and the elbows joining a
-  row to the row it needs are `edge`. A head is the ability's picture at its own size in a 28x28 `mid` box
-  (a known ability's border the class's colour at 45% over `edge`), its name bold in the class's colour and
-  `Known` or `Learn: 1 point` under it in `soft`. A row is a button's height less two. One the hero can buy
-  now is `gold` (its name and its mark's border) with a `>` after it that blinks on the one blink's clock;
-  a known one is `bone`, its mark bordered and ticked in the class's colour over a wash of it at 16% over
-  `fill`; one open with no point to spend has a steady `bone` border and a `bone` name; a locked one is
-  `faint` with an `edge` border and a `faint` padlock, a head's picture at 25%. A node bought from the tab
-  flashes: its name passes from `gold_hot` to its resting colour and a `gold_hot` wash on its row fades,
-  over 0.4 s; a node taken any other way (auto-buy, a catch-up) shows at once, and a tab hidden
-  mid-flash comes back at rest. Points to spend are bold `gold` at the font's one size in a row a button
-  tall, `soft` with none, and roll down to a new number over the same 0.4 s on that buy alone; `Reset` is
-  an ordinary button. A paragon cell's medallion has the same three looks: held, to take, and with no
-  rank and no point a closed node's (`fill`, an `edge` border, its picture at 25%, no padlock).
+- **Talent nodes.** No plate stands round a column: an `edge` hairline parts two. Each column is a
+  cluster: the ability's picture in a large square `UiIcon` (36x36) centred at the top, its name bold on
+  one line centred under it (the class's colour once known, `soft` before), and its augments in roomy
+  cut-cornered `UiIcon`s (24x24), the three that need nothing in a row 40 apart about the column's middle
+  and each other straight under the one it needs. No augment's name is written on the page. One-pixel
+  lines run from under the ability's name to a bar and down to each first augment, and from an augment
+  down to what needs it: the class's colour where both ends are the hero's (the stem under a known
+  ability is), `edge` otherwise. A node's state is its frame's: taken, the tint's border and wash; to
+  take now, `gold` blinking to `gold_dim`; open with no point to spend, `soft`; closed, the picture near
+  black with a padlock. Nothing else on the page is `gold` or moves. The node asked about wears a
+  `gold_hot` ring until answered; a node bought from the tab rings `gold_hot` passing to its resting
+  colour over 0.4 s, and its lines light at once; a node taken any other way (auto-buy, a catch-up)
+  shows at once, and a tab hidden mid-flash comes back at rest. Points to spend are bold `gold` at the
+  font's one size in a row a button tall, `soft` with none, and roll down to a new number over the same
+  0.4 s on that buy alone; `Reset` is an ordinary button. A paragon cell's medallion has the same three
+  looks: held, to take, and with no rank and no point a closed node's (`fill`, an `edge` border, its
+  picture at 25%, no padlock).
 - **A hero's tooltip** (an ability, an augment, a node) names it in bold in the class's colour; its kind
   and timing are `soft` on the line under it; its text is `soft`; what you can do (`Click to learn`) is
   `gold`, what is done (`Known`, `Learned`) `soft`, what stops you (`Needs Fireball`) `faint`. An upgrade's
   card is named in `bone`.
 - **A picture's frame** (`UiIcon`): large, the picture at 2x in a 2-pixel frame (36x36); small, at 1x in a
-  1-pixel frame (18x18); square or with its corners cut. It is `mid` with an `edge` border; `gold`,
+  1-pixel frame (18x18), or roomy, at 1x in a 24x24 frame (a talent tree's augment); square or with its corners cut. It is `mid` with an `edge` border; `gold`,
   blinking to `gold_dim` on the one blink's clock, when it is something to act on (`gold_hot` under the
   mouse); owned, a `soft` border, or with a tint the tint's colour over a fill of it at 16%; closed, `fill`
   with the picture near black. A padlock is `faint`. A count sits at the bottom right in bold.
@@ -1250,6 +1253,12 @@ named from `assets/style/deepglow.txt`, no outline. Spec 184's tests check what 
   the square round the head, moved to keep every pixel of the class's colour), so a new class needs no
   picture of its own. `assets/sprites/ui/hud_icons.px` (category `ui`) holds the `skull` for a fallen hero,
   `bone` shaded in `soft` with sockets of `fill`, and the `coin` by the gold, in `gold`'s steps.
+- **Augment pictures** (`assets/sprites/ui/pictures_augments.px`, 16x16, last in `UiIcon.SHEETS`) stand
+  for an augment with no picture of its own id (`AugmentPicture.of`), by what its first added effect
+  does: `augment_strike`, `augment_strikes`, `augment_burst`, `augment_bursts`, `augment_heal`,
+  `augment_push`, `augment_revive`, one `augment_<status>` for each status and `augment_wider` for one
+  that adds nothing. They are lit in `bone` (`soft` its dim step) like the microskills, so a tint washes
+  them; the damage and heal ones stand on one dark seal, the mark on it saying which.
 - **Window icons** (`assets/sprites/ui/window_icons.px`, 16x16) are the button bar's, one per window and
   one for `Reset`: each one flat shape in `bone` with `soft` shading at its lower right, no body and no
   outline, so it reads on the button lit and unlit.

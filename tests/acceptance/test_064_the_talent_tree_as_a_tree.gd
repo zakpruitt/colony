@@ -418,9 +418,8 @@ func test_r12_true_in_a_crowded_frame() -> void:
 	var crater: AbilityNode = first.abilities.node(&"skyfall.crater")
 	assert_false(main.ui.moment.is_bursting(crater), "nothing playing for the past")
 	await _frames()
-	assert_eq(crater.wash_painted, 0.0, "no flash for a node taken in the past")
-	assert_eq(_colour(crater.name_label), UiColours.colour(&"bone"), "its name at rest")
-	assert_eq(crater.name_label.self_modulate, Color.WHITE, "untinted: at rest at once")
+	assert_eq(crater.ring_painted.a, 0.0, "no flash for a node taken in the past")
+	assert_eq(crater.frame_colour(), crater.fill_colour(), "its frame at rest at once")
 	assert_eq(first.points.shown_points(), float(knight.talent_points()), "no roll of the points")
 	for pair: Array in [[first, knight], [second, cleric]]:
 		var shown: HeroWindow = pair[0]

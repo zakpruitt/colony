@@ -390,7 +390,7 @@ talent point, one a level from 2 to 24, learns one of the other three abilities 
 ability is known, and two of each five wait for another augment of the same ability: 23 points learn it
 all, and paragon points come one a level after 24. Its window&rsquo;s Talents
 tab shows the four side by side, each ability&rsquo;s picture at the head of its column and its augments
-under it. Many of its effects come later or land on the floor: a patch where they will fall glows in the
+as small pictures branching under it. Many of its effects come later or land on the floor: a patch where they will fall glows in the
 Ranger&rsquo;s colour until they have.</p>
 <div class="table-wrap"><table class="abilities">
   <tr><th></th><th>Ability</th><th>What it does</th><th>When</th></tr>
@@ -648,7 +648,7 @@ banner (<em>Knight: Power 10, +30% damage and healing</em>).</p>
 1.5 x 1.3 = 1.95 times its damage. Quickness shortens the time between strikes: 10 points make it 1 / 1.3 of
 what it was.</p>
 <h2 id="window">The hero window</h2>
-<figure class="shot"><a href="images/talents.png"><img src="images/talents.png" alt="A Ranger's hero window on its Talents tab: four columns, one an ability, each with its augments under it." width="1280" height="720" loading="lazy"></a><figcaption>A Ranger's hero window on the Talents tab: its four abilities side by side, each at the head of its column with its five augments under it. Split Shaft was just learned: its box is ticked and the banner says <em>Ranger learned Split Shaft</em>. Every class's tab looks the same.</figcaption></figure>
+<figure class="shot"><a href="images/talents.png"><img src="images/talents.png" alt="A Ranger's hero window on its Talents tab: four columns, one an ability, each with its augments under it." width="1280" height="720" loading="lazy"></a><figcaption>A Ranger's hero window on the Talents tab: its four abilities side by side, each at the head of its column with its five augments branching under it as small pictures. Split Shaft was just learned: its frame takes the Ranger's colour and the banner says <em>Ranger learned Split Shaft</em>. Every class's tab looks the same.</figcaption></figure>
 <p>Each hero has a hero window of its own. Click a hero's frame to open its window and again to close it;
 <kbd>Tab</kbd> opens the next hero's window and brings it to the front, leaving the others open, and
 <kbd>Shift</kbd>+<kbd>Tab</kbd> closes the front one. Up to four can be open at once, and the frame of
@@ -689,22 +689,32 @@ the ordinary size (<code>2 points to spend</code>), or quietly the level that br
 button with its price. The window is as tall as the tallest tree needs, with the paragon medallions under it once a hero has
 them, so with 1280 by 720 of room no tab scrolls.</p>
 <ul>
-  <li>Each column's head is the ability: its picture in a small box, its name in bold in the class's
-  colour and a quiet line under it, <code>Known</code> for the first and any learned, <code>Learn: 1
-  point</code> for one not yet.</li>
-  <li>Under it the ability's five augments, one a row. An augment that needs another stands under it, a
-  step to the right, joined to it by a thin line, so a column reads as a small tree from the top down.
-  Each shows how it stands: learned (its name bright, its box ticked in the class's colour), one you can
-  buy now (its name gold with a blinking <code>&gt;</code> after it), open with no point to spend (a
-  plain bright box), or still shut (its name dim, with a padlock; a head's picture dimmed).</li>
-  <li>Learning a node here flashes its row bright gold for a moment as it settles, and the points line
+  <li>Each column is a small tree of pictures. At its top the ability's picture, large, with its name
+  centred under it in bold: in the class's colour once the hero knows it, quiet before.</li>
+  <li>Under the name the ability's five augments as small pictures in frames with cut corners: the
+  three that need nothing in a row, 40 pixels apart, and each of the other two straight under the one
+  it needs. No augment's name is written on the page; point at it to read it. An augment with no picture
+  of its own shows what it does: a blade for a hit on one, three slashes for repeated hits, a burst for
+  a hit round a place, a burst and its ring for that repeated, a cross for a heal, an arrow for a push,
+  an ankh for a revive, one picture for each status, and four arrows out for an augment that makes its
+  ability reach wider.</li>
+  <li>Thin lines join the ability's name down to each of its first three augments and each of those to
+  the one under it. A line lights in the class's colour where both its ends are the hero's (the
+  ability known, the augment learned) and stays quiet otherwise; the stem under a known ability is lit
+  already.</li>
+  <li>Each picture's frame shows how it stands: learned (a border of the class's colour, washed with it
+  inside), one you can learn now (a gold border that blinks), open with no point to spend (a plain soft
+  border), or still shut (the picture dark, with a padlock). Nothing else on the page is gold or
+  moves.</li>
+  <li>Learning a node here flashes its frame bright gold for a moment as it settles, the lines to it
+  light at once, and the points line
   counts down to its new number. A node learned any other way (auto-buy, or while the game caught up)
   simply shows learned.</li>
-  <li>Point at any node for its card: its name in the class's colour, the whole description and how it
+  <li>Point at any node for its card: its picture, its name in the class's colour, the whole description and how it
   stands, in gold when you can learn it now and dim when something stops you; a shut augment says what
   it needs.</li>
   <li>Click an open node while the hero has a point and the top row asks <code>Learn Skyfall?</code>,
-  answered <code>Learn</code> or <code>Not yet</code>. Learning drops a banner (<em>Knight learned
+  answered <code>Learn</code> or <code>Not yet</code>, and its frame stays bright gold until you answer. Learning drops a banner (<em>Knight learned
   Skyfall</em>) with the first sentence of what it does. A reset asks at its price.</li>
   <li>Once the hero has paragon points, three <strong>medallions</strong> sit under the columns, one per
   stat, with its rank on it and its total under it (<code>+6% damage and healing</code>); a click spends a
