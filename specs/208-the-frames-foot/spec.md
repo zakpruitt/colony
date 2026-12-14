@@ -1,9 +1,9 @@
 # 208 — The frame's foot: thin health, one bar of buttons, a plain ticker
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** UI pass
 - **Depends on:** 203
-- **Pull request:** —
+- **Pull request:** [#207](https://github.com/zakpruitt/colony/pull/207)
 
 ## Intent
 
