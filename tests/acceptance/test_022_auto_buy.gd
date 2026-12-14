@@ -254,6 +254,7 @@ func test_r7_auto_buys_are_visible() -> void:
 	var shop: ShopWindow = _hud.shop
 	_sim.party.gold = 500
 	_hud.advance(4.0)
+	_hud.advance(Purse.ROLL_SECONDS)  # caught up, rolling (spec 207)
 	assert_eq(_hud.shown_gold(), 500, "the count shows the gold")
 	_sim.camp.set_auto_buy(true)
 	var flashed: int = -1
@@ -266,6 +267,7 @@ func test_r7_auto_buys_are_visible() -> void:
 			break
 	assert_gte(flashed, 0, "a row flashed")
 	assert_lt(_sim.party.gold, 500, "gold was spent")
-	assert_eq(_hud.shown_gold(), _sim.party.gold, "the count dropped at once")
+	_hud.advance(Purse.ROLL_SECONDS)
+	assert_eq(_hud.shown_gold(), _sim.party.gold, "the count rolled down (spec 207)")
 	if flashed >= 0:
 		assert_eq(_sim.upgrades.rank(shop.rows[flashed].id), 1, "the flashing row was bought")

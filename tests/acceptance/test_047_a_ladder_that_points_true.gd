@@ -312,9 +312,12 @@ func test_r4_a_notch_is_a_rung() -> void:
 func test_r5_target_is_easy_to_find() -> void:
 	var ladder: StageList = _ladder()
 	_situation(7, 3, 9, 10)
-	var colours: Dictionary[StringName, StringName] = StageList.MARK_COLOURS
-	assert_eq(colours[&"target"], &"gold", "the target's mark is gold")
-	assert_eq(colours[&"party"], &"bone", "the party's mark is bone")
+	await _frames()
+	var colours: Dictionary[StringName, StringName] = {&"target": &"gold", &"party": &"gold"}
+	var arrow_colour: Color = ladder.drawn_colours.get(&"arrow", Color.MAGENTA)
+	var diamond_colour: Color = ladder.drawn_colours.get(&"diamond", Color.MAGENTA)
+	assert_eq(arrow_colour, UiColours.colour(&"gold"), "the target's mark is gold")
+	assert_eq(diamond_colour, UiColours.colour(&"gold"), "the party's mark is gold")
 	for risk: DepthLadder.Risk in DepthLadder.RISK_COLOURS:
 		var risk_colour: StringName = DepthLadder.RISK_COLOURS[risk]
 		assert_ne(colours[&"target"], risk_colour, "the target's mark is not a number's colour")
@@ -326,13 +329,16 @@ func test_r5_target_is_easy_to_find() -> void:
 		var row: Rect2 = ladder.layout.rung_rect(depth)
 		assert_true(frame.has_area(), "the %s's rung has its mark" % mark)
 		assert_true(row.encloses(frame), "inside its row: %s in %s" % [frame, row])
-		# Round the number: from left of its widest (three digits) to right of its last column.
-		assert_lte(frame.position.x, StageList.NUMBER_RIGHT - PixelText.width("999") - 1.0)
-		assert_gte(frame.end.x, StageList.NUMBER_RIGHT + 1.0, "right of the number")
-		assert_lte(frame.end.x, StageList.RAIL_LEFT, "clear of the rails")
-		assert_gte(frame.size.y, 10.0, "tall enough to frame the number")
-		assert_lte(frame.position.y, row.position.y + 5.0, "above the number")
-		assert_gte(frame.end.y, row.position.y + 15.0, "below it")
+		# The target's arrow before the number, the party's number itself: nothing round it.
+		var number: float = StageList.NUMBER_RIGHT - FrameInk.of(str(depth), true)
+		if mark == &"target":
+			assert_lte(frame.end.x, number, "the arrow left of the number")
+		else:
+			assert_eq(frame.position.x, number, "the party's number")
+		assert_lte(frame.end.x, StageList.NUMBER_RIGHT, "clear of the spine")
+		assert_gte(frame.size.y, 9.0, "as tall as a digit")
+		assert_lte(frame.position.y, row.position.y + 6.0, "within the row's top")
+		assert_gte(frame.end.y, row.position.y + 13.0, "and its foot")
 		for other: int in [3, 8, 9]:
 			assert_false(
 				ladder.layout.mark_rect(other, mark).has_area(), "no %s mark on %d" % [mark, other]
@@ -343,7 +349,7 @@ func test_r5_target_is_easy_to_find() -> void:
 	var outer: Rect2 = ladder.layout.mark_rect(9, &"target")
 	var inner: Rect2 = ladder.layout.mark_rect(9, &"party")
 	assert_true(outer.has_area() and inner.has_area(), "both marks on one rung")
-	assert_true(outer.encloses(inner) and outer != inner, "the party's inside the target's")
+	assert_lte(outer.end.x, inner.position.x, "the target's arrow before the party's number")
 
 	# The arrow back to the party never covers its diamond: the party in the top row...
 	ladder.scroll.follow()

@@ -7,31 +7,31 @@ const WATCHED_FRAMES: int = 120
 ## Where each panel of the frame stood before the frame's pieces had a base type, by room and
 ## moment: at rest, with a line in the ticker, on a journey (the countdown hidden) and in a
 ## guardian fight (the boss bar up, with its name and health inside it). Recorded from the code as
-## it was.
+## it was, the purse and the stage list as spec 207 has them.
 const RECORDED: Dictionary[String, Dictionary] = {
 	"960x540 rest":
 	{
 		"countdown": Rect2(195, 26, 78, 13),
 		"goals": Rect2(6, 48, 273, 41),
 		"place": Rect2(6, 6, 273, 36),
-		"purse": Rect2(916, 6, 38, 36),
-		"stages": Rect2(804, 48, 150, 312),
+		"purse": Rect2(916, 6, 38, 24),
+		"stages": Rect2(817, 36, 137, 248),
 	},
 	"960x540 ticker":
 	{
 		"countdown": Rect2(195, 26, 78, 13),
 		"goals": Rect2(6, 48, 273, 41),
 		"place": Rect2(6, 6, 273, 36),
-		"purse": Rect2(916, 6, 38, 36),
-		"stages": Rect2(804, 48, 150, 312),
+		"purse": Rect2(916, 6, 38, 24),
+		"stages": Rect2(817, 36, 137, 248),
 		"ticker": Rect2(425, 463, 110, 19),
 	},
 	"960x540 journey":
 	{
 		"goals": Rect2(6, 48, 277, 41),
 		"place": Rect2(6, 6, 277, 36),
-		"purse": Rect2(916, 6, 38, 36),
-		"stages": Rect2(804, 48, 150, 312),
+		"purse": Rect2(916, 6, 38, 24),
+		"stages": Rect2(817, 36, 137, 248),
 		"ticker": Rect2(425, 463, 110, 19),
 	},
 	"960x540 guardian":
@@ -42,32 +42,32 @@ const RECORDED: Dictionary[String, Dictionary] = {
 		"countdown": Rect2(172, 26, 72, 13),
 		"goals": Rect2(6, 48, 244, 45),
 		"place": Rect2(6, 6, 244, 36),
-		"purse": Rect2(916, 6, 38, 36),
-		"stages": Rect2(804, 48, 150, 312),
+		"purse": Rect2(916, 6, 38, 24),
+		"stages": Rect2(817, 36, 137, 248),
 	},
 	"1280x720 rest":
 	{
 		"countdown": Rect2(195, 26, 78, 13),
 		"goals": Rect2(6, 48, 273, 41),
 		"place": Rect2(6, 6, 273, 36),
-		"purse": Rect2(1236, 6, 38, 36),
-		"stages": Rect2(1124, 48, 150, 312),
+		"purse": Rect2(1236, 6, 38, 24),
+		"stages": Rect2(1137, 36, 137, 248),
 	},
 	"1280x720 ticker":
 	{
 		"countdown": Rect2(195, 26, 78, 13),
 		"goals": Rect2(6, 48, 273, 41),
 		"place": Rect2(6, 6, 273, 36),
-		"purse": Rect2(1236, 6, 38, 36),
-		"stages": Rect2(1124, 48, 150, 312),
+		"purse": Rect2(1236, 6, 38, 24),
+		"stages": Rect2(1137, 36, 137, 248),
 		"ticker": Rect2(585, 643, 110, 19),
 	},
 	"1280x720 journey":
 	{
 		"goals": Rect2(6, 48, 277, 41),
 		"place": Rect2(6, 6, 277, 36),
-		"purse": Rect2(1236, 6, 38, 36),
-		"stages": Rect2(1124, 48, 150, 312),
+		"purse": Rect2(1236, 6, 38, 24),
+		"stages": Rect2(1137, 36, 137, 248),
 		"ticker": Rect2(585, 643, 110, 19),
 	},
 	"1280x720 guardian":
@@ -78,8 +78,8 @@ const RECORDED: Dictionary[String, Dictionary] = {
 		"countdown": Rect2(172, 26, 72, 13),
 		"goals": Rect2(6, 48, 244, 45),
 		"place": Rect2(6, 6, 244, 36),
-		"purse": Rect2(1236, 6, 38, 36),
-		"stages": Rect2(1124, 48, 150, 312),
+		"purse": Rect2(1236, 6, 38, 24),
+		"stages": Rect2(1137, 36, 137, 248),
 	},
 }
 ## Where the first hero frame stood in each room; the others follow every FRAME_STEP pixels.

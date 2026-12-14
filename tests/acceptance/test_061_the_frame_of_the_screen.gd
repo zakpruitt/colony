@@ -196,13 +196,15 @@ func test_r3_the_purse() -> void:
 		assert_eq(purse.labels[ids[0]].text, "123k", "shortened")
 		assert_eq(purse.labels[ids[2]].text, "15", "counting up as the icons land")
 		hud.advance(Purse.CATCH_UP_SECONDS + 0.1)
+		hud.advance(Purse.ROLL_SECONDS)  # rolling up (spec 207)
 		assert_eq(purse.labels[ids[2]].text, "40", "then catching up")
 		var first: Rect2 = purse.icons[ids[0]].get_global_rect()
 		var second: Rect2 = purse.icons[ids[2]].get_global_rect()
 		assert_gt(second.position.x, first.position.x, "in order")
 		assert_gt(first.position.x, purse.gold_label.get_global_rect().position.x, "after the gold")
 		for label: Label in [purse.gold_label, purse.labels[ids[0]], purse.labels[ids[2]]]:
-			assert_eq(label.get_theme_font(&"font"), UiText.font(true), "in the UI font's digits")
+			var bold: bool = label == purse.gold_label  # the gold bold, a resource plain (spec 207)
+			assert_eq(label.get_theme_font(&"font"), UiText.font(bold), "in the UI font's digits")
 		assert_true(
 			purse.get_global_rect().end.x <= room.x, "%s: inside the room at the widest" % what
 		)

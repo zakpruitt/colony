@@ -684,18 +684,18 @@ func test_r9_screen_names_the_area() -> void:
 	assert_eq(world.labyrinth_view.labyrinth, sim.labyrinth, "the world redrew the Claypits")
 	assert_eq(hud.place_panel.area_button.text, "The Claypits")
 	assert_eq(hud.ladder.hover_text(1).get_slice("\n", 0).get_slice(":", 0), "The Claypits 1")
-	# Scrolled away from the party, the ladder's arrow points back up to it, and the heading still
-	# names the area: the arrow finds another place than over it.
+	# Scrolled away from the party, the ladder's arrow points back up to it, and the place plate
+	# still names the area: the arrow finds a place clear of the top row's number.
 	var deepest_was: int = sim.expedition.deepest_depth
 	sim.expedition.deepest_depth = 20
 	hud.ladder.scroll.by(6)
 	for i: int in 60:
 		hud.advance(1.0 / 60.0)
 	assert_true(hud.ladder.scroll.points_up(), "setup: the arrow points up to the party")
-	var caption: Label = hud.ladder.get_node("Caption")
-	assert_true(caption.visible, "the heading shows")
-	assert_eq(caption.text, "The Claypits", "and names the area")
-	var heading := Rect2(caption.position, Vector2(PixelText.width(caption.text), 8))
+	assert_null(hud.ladder.find_child("Caption", true, false), "no heading on the list")
+	assert_eq(hud.place_panel.area_button.text, "The Claypits", "the place plate names the area")
+	var top_row: Label = hud.ladder.get_node("Rungs/Number0")
+	var heading := Rect2(top_row.position + Vector2(0, StageList.RUNGS_TOP), top_row.size)
 	var arrow: Rect2 = hud.ladder.layout.arrow_rect()
 	assert_false(arrow.intersects(heading), "the arrow %s clear of it %s" % [arrow, heading])
 	assert_true(Rect2(Vector2.ZERO, hud.ladder.size).encloses(arrow), "on the ladder")

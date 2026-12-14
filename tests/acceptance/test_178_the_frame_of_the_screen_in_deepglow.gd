@@ -464,6 +464,7 @@ func test_r5_the_purse() -> void:
 	assert_eq(purse.labels[id].text, "0", "none counted in yet")
 	assert_eq(_colour(purse.labels[id]), _c(&"faint"), "a count of none is faint")
 	hud.advance(Purse.CATCH_UP_SECONDS + 0.1)
+	hud.advance(Purse.ROLL_SECONDS)
 	hud.advance(STEP)
 	assert_eq(purse.labels[id].text, "7", "the count catches up")
 	assert_eq(_colour(purse.labels[id]), _c(&"bone"), "a resource held is bone")
@@ -491,22 +492,21 @@ func test_r6_the_stage_list() -> void:
 	to_blink_whole()
 	hud.advance(STEP)
 	await _frames()
-	var caption: Label = list.find_child("Caption", true, false)
-	assert_eq(_colour(caption), _c(&"soft"), "the area's name")
-	# Rungs: held in bone, 2 pixels; the others faint, 1 pixel.
+	assert_null(list.find_child("Caption", true, false), "no area's name: the place plate has it")
+	# Ticks across the spine: held in bone, 8 pixels; the others faint, 4 pixels.
 	var held: Array = _drawn_as(list.drawn, &"held")
 	var others: Array = _drawn_as(list.drawn, &"rung")
 	assert_eq(held.size(), 2, "stages 1 and 2 are held")
 	assert_gt(others.size(), 5, "the rest are not")
 	for rect: Rect2 in held:
-		assert_eq(rect.size.y, 2.0, "a held rung is 2 pixels")
+		assert_eq(rect.size, Vector2(8, 1), "a held tick is 8 pixels")
 	for rect: Rect2 in others:
-		assert_eq(rect.size.y, 1.0, "another is 1 pixel")
+		assert_eq(rect.size, Vector2(4, 1), "another is 4 pixels")
 	assert_eq(_shade(list.drawn_colours, &"held"), _c(&"bone"), "a held rung is bone")
 	assert_eq(_shade(list.drawn_colours, &"rung"), _c(&"faint"), "another is faint")
 	assert_eq(_shade(list.drawn_colours, &"diamond"), _c(&"gold"), "the party is a gold diamond")
-	assert_eq(_shade(list.drawn_colours, &"target_frame"), _c(&"gold"), "the target a gold outline")
-	assert_eq(_drawn_as(list.drawn, &"target_frame").size(), 1, "one target")
+	assert_eq(_shade(list.drawn_colours, &"arrow"), _c(&"gold"), "the target a gold arrow")
+	assert_eq(_drawn_as(list.drawn, &"arrow").size(), 5, "one target: its arrow's 5 columns")
 	# Numbers and names by reach; a dangerous stage's tick.
 	var dangerous: int = 0
 	var reachable: int = 0
@@ -517,6 +517,8 @@ func test_r6_the_stage_list() -> void:
 		numbers[depth] = number
 		var risk: DepthLadder.Risk = list.risk(depth)
 		var wanted: StringName = &"bone" if risk == DepthLadder.Risk.REACHABLE else &"soft"
+		if depth == 3 or depth == 4:
+			wanted = &"bone"  # the party's and the target's, bold
 		assert_eq(_colour(number), _c(wanted), "stage %d's number" % depth)
 		if risk == DepthLadder.Risk.DANGEROUS:
 			dangerous += 1

@@ -180,7 +180,7 @@ func test_r3_the_party_keeps_a_count() -> void:
 	_sim.party.set_resource(GLOWCAPS, 12)
 	_sim.party.set_resource(CLAY, 3)
 	_hud.advance(Purse.CATCH_UP_SECONDS + 0.1)
-	_hud.advance(0.0)
+	_hud.advance(Purse.ROLL_SECONDS)  # the count rolls up (spec 207)
 	assert_eq(purse.shown_ids(), [GLOWCAPS, CLAY] as Array[StringName], "the two held, in order")
 	assert_eq(purse.labels[GLOWCAPS].text, "12", "the glowcaps' count")
 	assert_eq(purse.labels[CLAY].text, "3", "the clay's count")
@@ -225,6 +225,7 @@ func test_r3_the_party_keeps_a_count() -> void:
 	for i: int in 400:
 		_frame(1, STEP)
 	_hud.advance(Purse.CATCH_UP_SECONDS + 0.1)
+	_hud.advance(Purse.ROLL_SECONDS)  # the count rolls up (spec 207)
 	assert_gt(_sim.party.resource(GLOWCAPS), 0, "(glowcaps held)")
 	assert_eq(_hud.purse.shown(GLOWCAPS), _sim.party.resource(GLOWCAPS), "one a frame")
 	# Many ticks to a frame: the count is right at once.

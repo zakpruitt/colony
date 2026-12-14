@@ -130,7 +130,7 @@ func test_r1_one_margin() -> void:
 		var goals: Rect2 = hud.goals_view.get_global_rect()
 		assert_eq(goals.position, Vector2(6, 6 + 36 + 6), "%s: the goals under the place" % what)
 		var ladder: Rect2 = hud.ladder.get_global_rect()
-		assert_eq(ladder.position.y, 48.0, "%s: the stage list under the purse" % what)
+		assert_eq(ladder.position.y, 36.0, "%s: the stage list under the purse" % what)
 		assert_eq(ladder.end.x, room.x - 6.0, "%s: the stage list from the right" % what)
 		for frame: HeroFrameView in hud.frames:
 			var at: Rect2 = frame.get_global_rect()

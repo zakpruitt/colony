@@ -151,10 +151,12 @@ func test_r5_buying() -> void:
 	blades.buy_button.pressed.emit()
 	assert_eq(_sim.upgrades.rank(BLADES), 0, "the command waits for the step")
 	_step()
-	assert_eq(_hud.shown_gold(), _sim.party.gold, "the HUD shows the real gold at once")
+	_hud.advance(Purse.ROLL_SECONDS)
+	assert_eq(_hud.shown_gold(), _sim.party.gold, "the HUD rolls to the real gold (spec 207)")
 
 	press(KEY_2)
 	_step()
+	_hud.advance(Purse.ROLL_SECONDS)
 	assert_eq(_hud.shown_gold(), _sim.party.gold)
 
 	_sim.party.gold = 0

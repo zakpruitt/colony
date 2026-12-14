@@ -119,7 +119,8 @@ var _effects: CombatEffects
 var _ui: UiRoot
 var _icons: PixelSheet
 var _frames_by_id: Dictionary[int, HeroFrameView] = {}
-var _shown_gold: int = 0
+## The gold count on show: it rolls to a new value where it would jump ([Purse.Roll]).
+var _gold: Purse.Roll = Purse.Roll.new()
 var _since_coin: float = 0.0
 var _gold_bump: float = 0.0
 var _depth: int = 0
@@ -233,7 +234,7 @@ func setup(
 	screen_frame.add_child(defeat_note.panel)
 	screen_frame.move_child(frame_tip, -1)  # the tooltips over everything else
 	_tip_frame()
-	_shown_gold = simulation.party.gold
+	_gold.set_at(simulation.party.gold)
 	_depth = simulation.expedition.depth
 	if world != null:
 		world.listeners.hear(
@@ -277,6 +278,7 @@ func advance(delta: float) -> void:
 				frame.snap()
 	if stalled:
 		_gold_bump = 0.0
+		_gold.set_at(_simulation.party.gold)
 		_depth_emphasis = 0.0
 		_depth = _simulation.expedition.depth
 	# The journal before the stage list, which writes to it; the goals before their view, so a
@@ -401,9 +403,9 @@ func stable_progress() -> float:
 	return clampf(1.0 - left / e.stable_seconds, 0.0, 1.0)
 
 
-## The gold count currently displayed.
+## The gold count currently displayed: rolling while it runs to a new value.
 func shown_gold() -> int:
-	return _shown_gold
+	return _gold.shown
 
 
 ## The texture of one part of the HUD icon sheet ([code]skull[/code] or [code]coin[/code]); a
@@ -573,16 +575,21 @@ func _adopt_clock(clock: Label) -> void:
 # --- Updating ------------------------------------------------------------------
 
 
+## Gold spent rolls the count down at once; gold still behind rolls it up
+## [constant GOLD_CATCH_UP_SECONDS] after the last coin.
 func _advance_gold(delta: float) -> void:
 	var gold: int = _simulation.party.gold
 	_gold_bump = maxf(_gold_bump - delta, 0.0)
-	if _shown_gold > gold:
-		_shown_gold = gold
-	if _shown_gold < gold:
+	_gold.advance(delta)
+	if _gold.goal() > gold:
+		_gold.roll_to(gold)
+		_since_coin = 0.0
+	elif _gold.goal() < gold:
 		_since_coin += delta
 		if _since_coin >= GOLD_CATCH_UP_SECONDS:
-			_shown_gold = gold
-	if _shown_gold >= gold:
+			_gold.roll_to(gold)
+			_since_coin = 0.0
+	else:
 		_since_coin = 0.0
 	_show_gold()
 
@@ -590,10 +597,10 @@ func _advance_gold(delta: float) -> void:
 func _show_gold() -> void:
 	var lift: float = 1.0 if _gold_bump > GOLD_BUMP_SECONDS / 2.0 else 0.0
 	var colour: StringName = GOLD_HOT if _gold_bump > 0.0 else UiColours.GOLD
-	if _gold_text.is_empty() or _shown_gold != _gold_text_of:
-		_gold_text_of = _shown_gold
-		_gold_text = UiFormat.short_count(_shown_gold)  # short, so the resources fit beside it
-	purse.show_gold(_gold_text, colour, lift, PlacePanel.HEIGHT)
+	if _gold_text.is_empty() or _gold.shown != _gold_text_of:
+		_gold_text_of = _gold.shown
+		_gold_text = UiFormat.short_count(_gold.shown)  # short, so the resources fit beside it
+	purse.show_gold(_gold_text, colour, lift)
 
 
 func _advance_depth(delta: float) -> void:
@@ -696,6 +703,12 @@ func _lay_out_frame() -> void:
 	layouts += 1
 	var room: Vector2 = _frame_room
 	place_panel.position = _place_at()
+	# The purse closes its gaps before it pushes the boss bar narrower than it would be.
+	var boss_wants: float = floorf(minf(BossBarView.MAX_WIDTH, room.x * BossBarView.ROOM_SHARE))
+	var place_end: float = place_panel.position.x + place_panel.size.x
+	purse.fit_within(
+		room.x - HudFrame.FRAME_EDGE - place_end - HudFrame.FRAME_GAP * 2.0 - boss_wants
+	)
 	purse.position = Vector2(room.x - HudFrame.FRAME_EDGE - purse.size.x, HudFrame.FRAME_TOP)
 	var row: float = (
 		frames.size() * HeroFrameView.SIZE.x + maxi(frames.size() - 1, 0) * HudFrame.FRAME_GAP
@@ -711,11 +724,12 @@ func _lay_out_frame() -> void:
 	var width_bar: float = floorf(minf(widest, right - left))
 	var bar_x: float = clampf(floorf((room.x - width_bar) / 2.0), left, right - width_bar)
 	boss_bar.place(Vector2(bar_x, HudFrame.FRAME_TOP), width_bar, PlacePanel.HEIGHT)
-	# The goals under the place panel, the stage list at the right edge under the purse, and the
-	# ticker just above the hero frames.
+	# The goals under the place panel, the stage list under the purse with its right edge on the
+	# purse's, and the ticker just above the hero frames.
 	var under: float = HudFrame.FRAME_TOP + PlacePanel.HEIGHT + HudFrame.FRAME_GAP
 	goals_view.position = Vector2(HudFrame.FRAME_EDGE, under)
-	ladder.position = Vector2(room.x - HudFrame.FRAME_EDGE - StageList.WIDTH, under)
+	var under_purse: float = HudFrame.FRAME_TOP + Purse.HEIGHT + HudFrame.FRAME_GAP
+	ladder.position = Vector2(room.x - HudFrame.FRAME_EDGE - ladder.size.x, under_purse)
 	_show_ticker()
 	_aim_effects()
 	_frame_moved()  # what it was laid out from, so the next frame lays it out only on a change
@@ -833,8 +847,8 @@ func _on_sim_event(event: SimEvent) -> void:
 	if event.kind == SimEvent.Kind.PARAGON_SPENT and hero_windows != null and _fresh(event):
 		hero_windows.flash_paragon(event.source_id, event.target_id)
 	if event.kind == SimEvent.Kind.UPGRADE_BOUGHT:
-		# The purchase spent gold: the count drops to the real gold at once.
-		_shown_gold = _simulation.party.gold
+		# The purchase spent gold: the count rolls down to the real gold.
+		_gold.roll_to(_simulation.party.gold)
 		_since_coin = 0.0
 		_show_gold()
 		return
@@ -868,7 +882,7 @@ func _fresh(event: SimEvent) -> bool:
 
 
 func _on_coin_collected(amount: int) -> void:
-	_shown_gold = mini(_shown_gold + maxi(amount, 0), _simulation.party.gold)
+	_gold.set_at(mini(_gold.shown + maxi(amount, 0), _simulation.party.gold))
 	_since_coin = 0.0
 	_gold_bump = GOLD_BUMP_SECONDS
 	_show_gold()
