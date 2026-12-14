@@ -23,14 +23,11 @@ extends Node
 ## The node draws nothing. It moves only in [method advance], so a test can step it exactly.
 
 
-## A hero's class named in a line: the word, the UI colour it shows in and how far along the
-## sentence it starts, in UI pixels. Worked out as the line is written, so showing it measures
-## nothing.
+## A hero's class named in a line: the word and the UI colour it shows in.
 class Named:
 	extends RefCounted
 	var word: String
 	var tint: StringName
-	var x: float
 
 
 ## Emitted after a line is written.
@@ -243,11 +240,9 @@ func _name_in(sentence: String) -> Named:
 	var found: Array = ClassTint.named_in(sentence)
 	if found.is_empty():
 		return null
-	var at: int = found[0]
 	var named_here := Named.new()
 	named_here.word = found[1]
 	named_here.tint = found[2]
-	named_here.x = UiText.width(sentence.left(at))
 	return named_here
 
 
