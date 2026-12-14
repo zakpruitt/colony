@@ -53,6 +53,15 @@ var screen_offset: Vector2 = Vector2.ZERO
 var outline: bool = false
 ## Its place in a stack of texts over one fighter, 0 lowest.
 var slot: int = 0
+## A number's: the fighter it is over (it does not follow it), and the amount it shows.
+var over_id: int = -1
+var amount: int = 0
+## The age at which it last took an amount ([FightNumbers]), or -1: for
+## [constant FightNumbers.POP_SECONDS] from then it is drawn a multiple larger, about its middle.
+var grown_at: float = -1.0
+## A word over a hero that starts clear of every other such word showing
+## ([method LoopBeats.clear_of_words]).
+var stacks: bool = false
 ## Called with the text after each advance, to put it where it belongs now; false ends it.
 var follow: Callable
 
@@ -75,6 +84,7 @@ var _ahead_life: float = 0.0
 var _ahead_scale: int = 0
 var _ahead_pops: bool = false
 var _ahead_text: String = ""
+var _ahead_grown: float = -1.0
 ## [method bounds_ahead] as last worked out from [member _ahead], and of how many of its boxes:
 ## -1 when the boxes have changed since.
 var _ahead_bounds: Rect2
@@ -109,10 +119,7 @@ func advance(delta: float) -> bool:
 
 ## The font size it is drawn at now.
 func font_size() -> int:
-	var factor: int = scale_factor
-	if pops and age < POP_TIME:
-		factor += 1
-	return PixelText.SIZE * factor
+	return size_at(age)
 
 
 ## Where it is drawn at [param at_age] seconds old, if its anchor stays where it is. Its motion is
@@ -145,7 +152,11 @@ func rect_at(at_age: float) -> Rect2:
 ## The box its words cover at [param at_age] seconds old, around the centre of its baseline:
 ## [method rect_at] before it is put where the text is.
 func box_at(at_age: float) -> Rect2:
-	return _box(size_at(at_age))
+	var shape: Rect2 = _box(size_at(at_age))
+	if _grown(at_age):
+		var settled: Rect2 = _box(PixelText.SIZE * scale_factor)
+		shape.position += (settled.get_center() - shape.get_center()).round()
+	return shape
 
 
 ## The boxes it will cover ([method rect_at]) at each of the first [param count] of
@@ -170,6 +181,7 @@ func rects_ahead(offsets: PackedFloat64Array, count: int) -> Array[Rect2]:
 	_ahead_scale = scale_factor
 	_ahead_pops = pops
 	_ahead_text = text
+	_ahead_grown = grown_at
 	_ahead_bounds_length = -1
 	paths_made += 1
 	for index: int in count:
@@ -206,12 +218,13 @@ func _ahead_holds() -> bool:
 		and _ahead_scale == scale_factor
 		and _ahead_pops == pops
 		and _ahead_text == text
+		and _ahead_grown == grown_at
 	)
 
 
 ## The box it covers now, where it is drawn (its outline too).
 func rect() -> Rect2:
-	var shape: Rect2 = _box(font_size())
+	var shape: Rect2 = box_at(age)
 	if outline:
 		var factor: float = float(font_size()) / PixelText.SIZE
 		shape = shape.grow(factor)
@@ -240,7 +253,13 @@ func _box(font_px: int) -> Rect2:
 
 ## The font size it is drawn at [param at_age] seconds old: its box changes only with this.
 func size_at(at_age: float) -> int:
-	return PixelText.SIZE * (scale_factor + (1 if pops and at_age < POP_TIME else 0))
+	var popped: bool = (pops and at_age < POP_TIME) or _grown(at_age)
+	return PixelText.SIZE * (scale_factor + (1 if popped else 0))
+
+
+## True while it pops at [param at_age] seconds old for an amount it took.
+func _grown(at_age: float) -> bool:
+	return grown_at >= 0.0 and at_age >= grown_at and at_age < grown_at + FightNumbers.POP_SECONDS
 
 
 ## Its scale at [param at_age] seconds old: 1 once its pop by scale is over.
@@ -263,7 +282,8 @@ func _draw() -> void:
 	var font: Font = PixelText.font()
 	var font_px: int = font_size()
 	var factor: int = font_px / PixelText.SIZE
-	var left := Vector2(_box(font_px).position.x, 0)
+	var shape: Rect2 = box_at(age)
+	var left := Vector2(shape.position.x, shape.position.y - _box(font_px).position.y)
 	var shadow := Vector2(factor, factor)
 	var ink: Color = UiColours.colour(SHADE)
 	if outline:

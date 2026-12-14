@@ -166,7 +166,10 @@ from the fighter who put it there: its damage, its healing power, or the receive
   <li><strong>Numbers.</strong> Damage rises from the one hit: white on a monster, the hero's own class colour on
   a hero, larger and gold with a <code>!</code> for a crit, and for damage over time the class colour of
   the hero who set it; healing rises in pale bone as <code>+12</code>. A miss is a quiet grey-blue
-  <code>Miss</code>, a blow a shield took a pale <code>Blocked</code>. Numbers are placed so they do not cover each other.</li>
+  <code>Miss</code>, a blow a shield took a pale <code>Blocked</code>. Numbers are placed so they do not cover each other.
+  Blows that land on one target within 0.15 seconds of each other (of the same colour, and crit with crit) show as one
+  number that adds them up, and pops a size larger for a moment each time it grows; a blow that finds no room for a
+  number of its own is added to the newest number over its target the same way, so every blow's damage is on screen.</li>
   <li><strong>Names.</strong> An action's name rises over the hero who used it, in that hero's class colour.
   A bolt in flight is its caster's colour with a white head, heal or not.</li>
   <li><strong>Marks.</strong> Pale bone stars circle a stunned monster's head; up to three status icons show on a

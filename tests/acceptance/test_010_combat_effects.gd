@@ -100,9 +100,9 @@ func test_r1_damage_numbers() -> void:
 	_advance(0.8)
 	assert_eq(_fx.live_numbers(), 0, "every number is gone within 0.8 seconds")
 
-	# Two hits in quick succession on one target.
+	# Two hits in quick succession on one target, too far apart to join (spec 205).
 	_emit(SimEvent.Kind.HIT, KNIGHT, monster, 4)
-	_advance(0.05)
+	_advance(FightNumbers.JOIN_SECONDS + 0.05)
 	_emit(SimEvent.Kind.HIT, KNIGHT, monster, 5)
 	var pair: Array[FxText] = _texts(&"damage")
 	assert_eq(pair.size(), 2)

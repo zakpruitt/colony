@@ -2,7 +2,7 @@ class_name CombatEffects
 extends Node2D
 ## Turns simulation events into impact: damage and heal numbers, hit sparks, a shake and
 ## a hit-stop on a crit, monsters bursting, coins bouncing out and flying to the purse, XP motes,
-## bolt trails and a guardian's burst. Where a number starts is [NumberPlace]'s; the beats of the
+## bolt trails and a guardian's burst. The numbers are [FightNumbers]'; the beats of the
 ## loop (a level up, rest, a wipe, a revival, a stable stage, a guardian's coming and its fall)
 ## are [LoopBeats]'.
 ##
@@ -16,7 +16,7 @@ extends Node2D
 signal coin_collected(amount: int)
 
 # Caps.
-## The most numbers on screen at once; further numbers are not shown.
+## The most numbers on screen at once; a further blow joins a number showing ([FightNumbers]).
 const MAX_NUMBERS: int = 40
 ## The most particles at once; further particles are not made.
 const MAX_PARTICLES: int = FxPool.COMBAT
@@ -78,9 +78,6 @@ const COINS_MAX: int = 12
 const XP_PER_MOTE: int = 10
 const MOTES_MAX: int = 3
 
-## How far above a hero's feet LEVEL UP sits ([LoopBeats]).
-const LEVEL_UP_RAISE: float = LoopBeats.LEVEL_UP_RAISE
-
 # Bolts.
 ## A trail square is dropped every this many pixels of a bolt's flight.
 const TRAIL_STEP: float = 2.0
@@ -112,6 +109,8 @@ var quest_effects: QuestEffects
 var ability_effects: AbilityEffects
 ## Resource drops rising and flying to the purse, advanced with these.
 var resource_effects: ResourceEffects
+## The damage and heal numbers: made, joined and counted there.
+var numbers := FightNumbers.new()
 ## Whose colours each hit, heal and burst takes.
 var hit_colours: HitColours
 
@@ -145,6 +144,7 @@ func setup(world: World, simulation: Simulation) -> void:
 	_simulation = simulation
 	_rng.seed = 10
 	hit_colours = HitColours.new(simulation)
+	numbers.setup(self, world, _rng, _view_rect)
 	var sheet: PixelSheet = PixelSheet.load_sheet(SPARK_SHEET)
 	_spark_texture = sheet.part(&"spark") if sheet != null else null
 	if ability_effects == null:
@@ -195,11 +195,7 @@ func advance(delta: float) -> void:
 
 ## How many numbers are on screen.
 func live_numbers() -> int:
-	var count: int = 0
-	for text: FxText in texts():
-		if text.kind == &"damage" or text.kind == &"heal":
-			count += 1
-	return count
+	return numbers.live()
 
 
 ## How many particles exist.
@@ -281,14 +277,6 @@ func _on_sim_event(event: SimEvent) -> void:
 
 
 func _hit(event: SimEvent) -> void:
-	var target: CharacterSprite = _world.character(event.target_id)
-	if target == null:
-		return
-	var feet: Vector2 = target.position
-	var away: float = 1.0
-	var attacker: CharacterSprite = _world.character(event.source_id)
-	if attacker != null and not is_equal_approx(attacker.position.x, feet.x):
-		away = signf(feet.x - attacker.position.x)
 	var crit: bool = event.flag
 	var on_monster: bool = event.target_id >= Expedition.FIRST_MONSTER_ID
 	var color_name: StringName = (
@@ -297,8 +285,15 @@ func _hit(event: SimEvent) -> void:
 	if crit:
 		color_name = UiColours.GOLD
 	color_name = ability_effects.number_color(event, color_name)  # a status's own
-	var words: String = str(event.amount) + ("!" if crit else "")
-	_number(event.target_id, words, color_name, CRIT_SCALE if crit else NUMBER_SCALE, &"damage")
+	numbers.show_number(event.target_id, event.amount, &"damage", color_name, crit)
+	var target: CharacterSprite = _world.character(event.target_id)
+	if target == null:
+		return
+	var feet: Vector2 = target.position
+	var away: float = 1.0
+	var attacker: CharacterSprite = _world.character(event.source_id)
+	if attacker != null and not is_equal_approx(attacker.position.x, feet.x):
+		away = signf(feet.x - attacker.position.x)
 	var impact: Vector2 = (
 		feet + Vector2(-away * 3.0, -roundf(SpriteBounds.height_on(target, IMPACT_HEIGHT)))
 	)
@@ -330,12 +325,12 @@ func _hit(event: SimEvent) -> void:
 
 
 func _healed(event: SimEvent) -> void:
+	var color_name: StringName = ability_effects.number_color(event, UiColours.BONE)
+	numbers.show_number(event.target_id, event.amount, &"heal", color_name, false)
 	var target: CharacterSprite = _world.character(event.target_id)
 	if target == null:
 		return
-	var color_name: StringName = ability_effects.number_color(event, UiColours.BONE)
-	_number(event.target_id, "+%d" % event.amount, color_name, NUMBER_SCALE, &"heal")
-	var height: float = _height(target)
+	var height: float = SpriteBounds.canvas_height(target)
 	var lift: float = SpriteBounds.hover(target)
 	var sparkles: PackedColorArray = hit_colours.of(event.source_id).sparkles
 	for i: int in 6:
@@ -570,36 +565,6 @@ func _follow_bolts() -> void:
 # --- Making effects ------------------------------------------------------------
 
 
-## A number over [param target_id], placed so its whole path stays clear of the numbers already
-## showing and on screen, or nothing at the cap.
-func _number(
-	target_id: int, words: String, color_name: StringName, factor: int, kind: StringName
-) -> void:
-	if live_numbers() >= MAX_NUMBERS:
-		return
-	var target: CharacterSprite = _world.character(target_id)
-	var base: Vector2 = (
-		target.position + Vector2(0, -roundf(SpriteBounds.height_on(target, NUMBER_HEIGHT)))
-	)
-	var number: FxText = new_text(kind)
-	number.text = words
-	number.color = UiColours.colour(color_name)
-	number.scale_factor = factor
-	# A crit is drawn over every other number.
-	number.z_index = 1 if factor > NUMBER_SCALE else 0
-	number.life = CRIT_LIFE if factor > NUMBER_SCALE else NUMBER_LIFE
-	number.gravity = NUMBER_GRAVITY
-	var drift: float = _rng.randf_range(0.4, 1.0) * NUMBER_DRIFT
-	var lean: float = -1.0 if _rng.randi_range(0, 1) == 0 else 1.0
-	var showing: Array[FxText] = texts()
-	if NumberPlace.place(
-		number, base, NUMBER_LEAP, drift, lean, target.position, _view_rect(), showing
-	):
-		show_text(number)
-	else:
-		number.free()  # nowhere is clear: like a number past the cap, it is not shown
-
-
 ## A new text of [param kind], not yet shown: [method show_text] puts it on the layer once it is
 ## placed.
 func new_text(kind: StringName) -> FxText:
@@ -670,19 +635,14 @@ func screen_middle(offset: Vector2) -> Vector2:
 	return _screen_to_world(_view_size() * 0.5 + offset)
 
 
-## The canvas height of a character's sprite, in pixels.
-func _height(sprite: CharacterSprite) -> float:
-	return SpriteBounds.canvas_height(sprite)
-
-
 ## Where hero [param hero_id]'s XP motes fly to: its frame on the screen when the HUD has said where
-## that is, else its chest; not finite once the hero has no sprite.
+## that is, else a point on its chest; not finite once the hero has no sprite.
 func _mote_target(hero_id: int) -> Vector2:
 	if _world.character(hero_id) == null:
 		return Vector2.INF
 	if frame_screen_targets.has(hero_id):
 		return _screen_to_world(frame_screen_targets[hero_id])
-	return _chest(hero_id)
+	return _world.feet_position(hero_id) + Vector2(0, -14)
 
 
 func _mote_arrived(at: Vector2) -> void:
@@ -692,11 +652,6 @@ func _mote_arrived(at: Vector2) -> void:
 ## Where coins fly to now, in world pixels.
 func _purse() -> Vector2:
 	return _screen_to_world(gold_screen_target)
-
-
-## A point on a hero's chest, where motes fly to.
-func _chest(hero_id: int) -> Vector2:
-	return _world.feet_position(hero_id) + Vector2(0, -14)
 
 
 ## The distinct opaque colours of a sheet.
