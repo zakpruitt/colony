@@ -111,6 +111,8 @@ open together, before and after; and a `clip` of a window opening and closing if
 - `docs/style-bible.md`, `docs/architecture.md` (the windows' paragraph)
 - `tests/acceptance/test_076_one_pool_for_effects.gd` (only one new row in `CLEARING`, for the
   one function that asks `World.catching_up()` to skip a window's ease)
+- `game/ui/windows/away_window.gd` also where it frees itself on closing: it frees itself once its
+  close ease is over, so the away report eases closed as any window does
 
 ## Open questions
 
