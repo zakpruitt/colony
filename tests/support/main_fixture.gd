@@ -93,9 +93,15 @@ static func frame_calls(main: Main, parts: Array[StringName]) -> Array[Callable]
 	return calls
 
 
-## A left click at [param at], a point in UI pixels on [param ui].
+## A left click at [param at], a point in UI pixels on [param ui]. A click that nothing of the
+## layer stops (through the banner, onto the world) reaches GUT's own output panel under the game,
+## which takes the keyboard focus and so eats Tab in every later test of the process: that focus
+## is let go.
 func _click_ui(ui: UiRoot, at: Vector2) -> void:
 	click(ui.ui_to_world(at))
+	var held: Control = ui.get_viewport().gui_get_focus_owner()
+	if held != null and not ui.is_ancestor_of(held):
+		held.release_focus()
 
 
 ## A real click in the middle of [param control], a control on [param main]'s UI layer.
@@ -144,3 +150,30 @@ func _labels(node: Node, into: Array[Label]) -> void:
 		if child is Label and (child as Label).is_visible_in_tree():
 			into.append(child as Label)
 		_labels(child, into)
+
+
+## Asserts that each of [param shown] (open windows on [param ui]'s layer) has at least
+## [param clear] pixels of its title bar's height not under a window in front of it.
+func _assert_titles_shown(
+	ui: UiRoot, shown: Array[UiWindow], what: String, clear: float = 20.0
+) -> void:
+	var order: Array[UiWindow] = ui.windows.order()
+	for back: UiWindow in shown:
+		var title: Rect2 = back.title_bar.get_global_rect()
+		assert_true(
+			Rect2(Vector2.ZERO, Vector2(ui.room())).encloses(title),
+			"%s: %s's title in the room" % [what, back.window_id]
+		)
+		for front: UiWindow in shown:
+			if order.find(front) <= order.find(back):
+				continue  # not in front of it
+			var under: Rect2 = title.intersection(front.get_rect())
+			var left: float = title.size.y - (under.size.y if under.has_area() else 0.0)
+			assert_gte(
+				left,
+				clear,
+				(
+					"%s: %s's title %s under %s at %s"
+					% [what, back.window_id, title, front.window_id, front.get_rect()]
+				)
+			)

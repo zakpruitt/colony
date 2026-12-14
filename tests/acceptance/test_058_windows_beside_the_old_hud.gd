@@ -18,7 +18,7 @@ func test_r6_an_unmoved_window_takes_each_rooms_default() -> void:
 	await _frames()
 	# Somewhere every room keeps, the headless window's own 640x360 too (the windows are put back
 	# before the test sets the room).
-	_drag(first.ui, first.ui.windows.window(UiRoot.ORDERS), Vector2(40, -300))
+	_drag(first.ui, first.ui.windows.window(UiRoot.ORDERS), Vector2(-40, -300))
 	var orders_at: Vector2 = first.ui.windows.window(UiRoot.ORDERS).position
 	first.free()
 
@@ -58,6 +58,7 @@ func test_r5_the_mouse_on_a_window_is_not_on_the_hud() -> void:
 	var journal: UiWindow = ui.windows.window(UiRoot.JOURNAL)
 	press(KEY_J)
 	await _frames()
+	journal.place_at(ui.world_to_ui(on_goal) - Vector2(20, 20), Vector2(ui.room()))
 	assert_true(journal.get_rect().has_point(ui.world_to_ui(on_goal)), "the journal over the goals")
 	mouse_move(on_goal)
 	hud.frame_tip.advance(UiTip.DELAY + 0.1)
@@ -84,7 +85,11 @@ func test_r6_default_places_clear_the_goals() -> void:
 		assert_gt(goals.size.y, 0.0, "%s: the goals show" % room)
 		var orders: Rect2 = _default_rect(ui.windows.window(UiRoot.ORDERS))
 		var help: Rect2 = _default_rect(ui.windows.window(UiRoot.HELP))
-		assert_false(orders.intersects(goals), "%s: orders clear the goals" % room)
+		var most: float = room.x - UiRoot.PLACE_GAP - orders.size.x
+		if goals.end.x + HudFrame.FRAME_GAP <= most:
+			assert_false(orders.intersects(goals), "%s: orders clear the goals" % room)
+		else:  # wider than the room beside the goals holds: over them only as far as it must
+			assert_eq(orders.position.x, most, "%s: orders as far right as they go" % room)
 		assert_false(help.intersects(goals), "%s: help clears the goals" % room)
 		main.free()
 

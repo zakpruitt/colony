@@ -19,10 +19,11 @@ var about: String
 var make_content: Callable
 ## Its part of the window icons' sheet ([constant UiRoot.ICONS_PATH]); its id unless given.
 var icon_part: StringName
-## Where a new game puts it, worked out for the room:
-## [code](window: UiWindow, room: Vector2, top: float, windows: UiWindows) -> Vector2[/code], where
-## [code]top[/code] is the first line under the HUD's top band. [method WindowBook.top_left] and
-## its neighbours are the usual ones.
+## Where it opens alone, never moved, worked out as it opens:
+## [code](window: UiWindow, area: Rect2, windows: UiWindows) -> Vector2[/code], where
+## [code]area[/code] is the part of the room a first place keeps to
+## ([method UiRoot.window_area]). [method WindowBook.top_left] and [method WindowBook.top_right]
+## are the two sides.
 var place: Callable
 ## The help's line for its key; "Open or close the <short name>" unless given.
 var help_line: String = ""

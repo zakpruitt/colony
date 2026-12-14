@@ -1100,7 +1100,7 @@ and dangerous are said by the words the frame shows, by `bone` against `soft` or
   2-pixel `gold` line down its left edge inside the border, its picture at 3x in a 1-pixel `edge` box on
   `mid` 2 pixels larger each way, its headline bold `bone`, its line plain `soft`. It arrives as a window
   opens: drawn 6 pixels above its place and clear, it comes down whole over 0.12 s, easing out; it stays
-  2.5 s, or until clicked, and fades over 0.08 s before the next arrives (`UiWindow.RISE`,
+  2.5 s, taking no click (a click lands on what is under it), and fades over 0.08 s before the next arrives (`UiWindow.RISE`,
   `OPEN_SECONDS`, `CLOSE_SECONDS`). It moves by its canvas transform, so its layout never changes. It is
   never wider than the room between the middle and the goals or the stage list; its line wraps to two
   lines at most, the second ending `...` when cut short. **A burst** (`UiMoment`) is light on the piece

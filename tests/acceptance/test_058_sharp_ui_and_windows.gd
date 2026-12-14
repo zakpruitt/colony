@@ -472,7 +472,7 @@ func test_r6_remembered() -> void:
 	windows.open_window(UiRoot.ORDERS)
 	# Somewhere the headless window's own small room keeps too: the room is set after the windows
 	# are put back.
-	_drag(first.ui, windows.window(UiRoot.ORDERS), Vector2(200, -200))
+	_drag(first.ui, windows.window(UiRoot.ORDERS), Vector2(-200, 100))
 	var orders_at: Vector2 = windows.window(UiRoot.ORDERS).position
 	first.free()
 
@@ -499,22 +499,42 @@ func test_r6_remembered() -> void:
 		)
 	second.free()
 
-	# A new game's default places do not overlap at 960x540, nor the button bar.
-	var fresh: Main = _main(ROOM_SMALL)
-	var rects: Dictionary[StringName, Rect2] = {}
-	# Spec 059: this spec's three windows; spec 059 R8 checks its own three do not overlap.
-	for id: StringName in OWN_WINDOWS:
-		var made: UiWindow = fresh.ui.windows.window(id)
-		assert_eq(made.position, made.default_place, "%s at its default place" % id)
-		rects[id] = made.get_global_rect()
-		var room := Rect2(Vector2.ZERO, Vector2(ROOM_SMALL))
-		assert_true(room.encloses(rects[id]), "%s inside the room %s" % [id, rects[id]])
-		var bar: Rect2 = fresh.ui.bar.get_global_rect()
-		assert_false(rects[id].intersects(bar), "%s clear of the button bar" % id)
-	for a: StringName in rects:
-		for b: StringName in rects:
-			if a < b:
-				assert_false(rects[a].intersects(rects[b]), "%s and %s do not overlap" % [a, b])
+	# A new game's windows opened together (spec 210): at 1280x720 none overlaps another; at
+	# 960x540, which cannot hold all three apart, the journal and help are apart and every title
+	# bar shows at least 20 pixels. None meets the button bar.
+	for room_size: Vector2i in [ROOM_LARGE, ROOM_SMALL]:
+		var fresh: Main = _main(room_size)
+		var rects: Dictionary[StringName, Rect2] = {}
+		var opened: Array[UiWindow] = []
+		for id: StringName in OWN_WINDOWS:
+			fresh.ui.windows.close_window(id)
+		for id: StringName in OWN_WINDOWS:
+			fresh.ui.windows.open_window(id)
+			opened.append(fresh.ui.windows.window(id))
+		# Spec 059: this spec's three windows; spec 059 R8 checks its own three do not overlap.
+		for id: StringName in OWN_WINDOWS:
+			var made: UiWindow = fresh.ui.windows.window(id)
+			var what: String = "%s, %s" % [room_size, id]
+			assert_eq(made.position, made.default_place, "%s at its default place" % what)
+			rects[id] = made.get_global_rect()
+			var room := Rect2(Vector2.ZERO, Vector2(room_size))
+			assert_true(room.encloses(rects[id]), "%s inside the room %s" % [what, rects[id]])
+			var bar: Rect2 = fresh.ui.bar.get_global_rect()
+			assert_false(rects[id].intersects(bar), "%s clear of the button bar" % what)
+		if room_size == ROOM_LARGE:
+			for a: StringName in rects:
+				for b: StringName in rects:
+					if a < b:
+						assert_false(
+							rects[a].intersects(rects[b]), "%s and %s do not overlap" % [a, b]
+						)
+		else:
+			assert_false(
+				rects[UiRoot.JOURNAL].intersects(rects[UiRoot.HELP]),
+				"%s: the journal and help do not overlap" % room_size
+			)
+			_assert_titles_shown(fresh.ui, opened, "%s" % room_size)
+		fresh.free()
 
 
 # --- R8 ------------------------------------------------------------------------

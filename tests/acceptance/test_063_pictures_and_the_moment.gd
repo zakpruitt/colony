@@ -342,12 +342,13 @@ func test_r5_the_banner() -> void:
 		assert_eq(moment.shown_headline(), "Sharp Blades, rank 5", "%s: still at 2.4 s" % what)
 		moment.advance(0.15)
 		assert_eq(moment.shown_headline(), "", "%s: gone after 2.5 s" % what)
-		# Or until clicked.
+		# A click on it is not its: it stays its time.
 		moment.announce(&"fat_purse", "Fat Purse, rank 1", "+5% gold from kills")
 		moment.advance(0.3)
 		_click_ui(main.ui, moment.banner.get_global_rect().get_center())
 		moment.advance(0.0)
-		assert_eq(moment.shown_headline(), "", "%s: a click sends it away" % what)
+		assert_eq(moment.shown_headline(), "Fat Purse, rank 1", "%s: a click leaves it" % what)
+		moment.advance(UiMoment.BANNER_SECONDS)
 		# They wait their turn: at most three, a newer one replacing the oldest waiting.
 		for i: int in 5:
 			moment.announce(&"power", "Gain %d" % (i + 1), "a line")

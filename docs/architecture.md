@@ -193,8 +193,19 @@ The picture is drawn in two layers, each in its own pixels.
 it is hidden, at the end of its close ease; a hero window closing keeps its place in `HeroWindows`'
 list until then, so one opened meanwhile stands elsewhere. Every key cap is painted by
 `UiButton.paint_cap` (a button's, and a window's `UiWindow.KeyCap`). Which are open, and the places of those the player dragged (`placed`), live in the settings
-  file under `windows`, beside the sound setting, never in the save; an undragged window takes its default
-  place for the current room, and a dragged one is moved wholly back in when the room shrinks. Windows
+  file under `windows`, beside the sound setting, never in the save; a dragged one is moved wholly
+  back in when the room shrinks. An undragged window's place is worked out as it opens, never while
+  it is open (spec 210): `UiRoot.window_area()` is the part of the room right of the left column
+  (the place plate and the goals plate as they stand then) and under the top band, each by
+  `HudFrame.FRAME_GAP`, and as far above the foot (the ticker's line, the button bar, the hero
+  frames); its `WindowEntry`'s place in it, `WindowBook.top_left` (beside the goals, moved left only
+  as far as the room needs) or `top_right` (`WindowBook.RIGHT_RISE` higher, clear of the purse,
+  so the help is whole at 960x540), is its default, and `UiRoot.first_place` stands it under
+  or beside an open window it would meet, inside the area or failing that anywhere under the top
+  band, or failing that leaving their title bars showing. It is worked out the first time a window
+  opens in a room (`UiWindows._opened`); opened again, it is where it was. A change of room and
+  `reset_places` work every unmoved open window's place out again, back to front, each clear of
+  those before it (`UiWindows._place_unmoved`); the closed ones take theirs as they next open. Windows
   saved open open as the game starts, under the away report if there is one (`UiWindows.open_waiting`). `UiButtonBar` holds a button
   per window, each with a `UiBadge` showing the window's `UiWindow.badge` count (the shop's affordable
   upgrades, the map's newly opened areas); a window with `on_bar` false (a hero window) has no button.
@@ -234,7 +245,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
 - **One list of windows, one table of keys** (spec 074). `WindowBook.entries()`
   (`game/ui/windows/window_book.gd`) lists the bar's windows in order, a `WindowEntry` each: its id,
   title, short name, key, the sentence its tooltip ends with, its icon part, its default place (a
-  `place` callable: `WindowBook.top_left`, `top_right`, `under`, `between`) and `make_content`.
+  `place` callable: `WindowBook.top_left` or `top_right`) and `make_content`.
   `UiRoot` makes the windows from it (`UiRoot.entries`), the bar takes each button's name, key and
   tooltip from it, and `KeyBook` each window's help line. To add a window, add an entry there and a
   part to `window_icons.px`; nothing else changes (a test adds one with `WindowBook.add`). `KeyBook`
@@ -308,10 +319,16 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `Hud`, owns one `HeroWindow` per place in the line, registered as `hero_0` to `hero_3`, and one
   for the bench (spec 113, "Views that follow the party"). Every hero window, the bench's too, is
   as tall as the tallest needs, so lines line up across them. Places go by what is open: an
-  undragged place window takes, as it opens, the first free one of `HeroWindows._places` (left
-  column, right column, then a cascade at 1280x720; a cascade at 960x540, where the windows are made
-  short enough that two clear the frames' line, the cascade clears the bar (`UiButtonBar.rect_in`) and
-  the tabs' content scrolls in `HeroWindow.scroll`, the Talents tab's `top_row` standing above it).
+  undragged place window takes, as it opens, the first free one of `HeroWindows._places`, worked
+  out then from `UiRoot.window_area()`: a cascade from beside the goals, each set `CASCADE.y` down
+  so every title shows and right as far as the room holds, in both rooms, the bench's window the
+  cascade's next. They are as tall as the tallest tab, or short enough that the cascade of the
+  windows open (two at least) clears the foot, worked out only as one opens or closes and as the
+  room changes, never per frame: a third or fourth open shortens every one, and as the count falls
+  to two they grow back and those never dragged take the first places again. The cascade's x step
+  is measured for a window whose tab scrolls (`HeroWindow.SCROLL_ROOM` wider), so a shortened one
+  stays in the room. A shortened window's content scrolls in
+  `HeroWindow.scroll`, the Talents tab's `top_row` standing above it.
   A window lays itself out by hand in 13-pixel lines (`WindowText`),
   sorts its chrome at once (`settle`), refreshes only while open (`advance`, called every frame) and snaps
   its bars as it opens. The tabs are `HeroStatsTab`, `HeroAbilitiesTab` (the class's four abilities

@@ -207,8 +207,8 @@ bone and white for what is plain.</p>
 A burst is light on the piece itself for 0.4 seconds: a thin gold outline that cools from hot gold to
 dim, six small sparks rising off its top edge, and the piece swelling a little for a moment. A banner
 is a dark plate with a gold line down its left side that comes in at the top as a window opens (it
-drops a few pixels into place as it clears in), stays 2.5 seconds with a fanfare and fades out (click a
-banner to send it away); the next one waits until it has gone:</p>
+drops a few pixels into place as it clears in), stays 2.5 seconds with a fanfare and fades out (a click on a
+banner goes through it to whatever is under it); the next one waits until it has gone:</p>
 <ul>
   <li><strong>A guardian beaten</strong> drops a banner with its own sprite: <em>Slime King is beaten</em>,
   over <em>New area: The Claypits</em> the first time, or <em>Mossy Hollow 10 is behind you</em> for a later one.</li>
@@ -230,8 +230,13 @@ running behind them; a click on a window never reaches the world under it. <kbd>
 front window, and a window's own keys work only while it is the front window. The game remembers which
 windows are open and where each one you dragged is, in <code>colony.settings</code> (not in the save);
 windows left open open again as the game starts, and <strong>Reset</strong> on the button bar puts them all
-back where a new game has them. The Tally stands at the top left, the Camp at the top right and the Map
-between them, so the three can be open together.</p>
+back where a new game has them. A window you never dragged takes its place as it opens, clear of the
+place panel, the goals and everything along the bottom (the hero frames, the button bar and the line
+of news over them): the Journal, the Orders, the Tally and a hero's window just right of the goals, under
+the top bar; Help, the Camp and the Map at the top right, where they may cover the stage list. A window
+opened while another stands where it would go opens under that one, or beside it, so with 1280 by 720
+of room the Journal and the Tally, or the Camp and the Map, open together without covering each other.
+A window opened again comes back where it was, and an open window never moves when the goals change.</p>
 
 <h3>Help (<kbd>H</kbd>)</h3>
 <p>The idea of the game in a few short lines (one of them: <em>Every hero has four abilities; points learn them, then each one's five augments.</em>) and every key in a key cap with what it does beside it, in two columns, built from the same key table

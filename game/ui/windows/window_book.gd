@@ -8,6 +8,11 @@ extends RefCounted
 ## and the tally are the [Hud]'s, made as it is set up so they hear the simulation from the start;
 ## their entries hand the HUD's over, and the HUD advances them.
 
+## UI pixels a window on the right stands above the top of the area a first place keeps to: half
+## [constant UiRoot.PLACE_GAP] under the top band, where the left ones stand
+## [constant HudFrame.FRAME_GAP] under it.
+const RIGHT_RISE: float = HudFrame.FRAME_GAP - UiRoot.PLACE_GAP / 2.0
+
 ## Entries added beside the bar's own while the game runs ([method add]), after them in order.
 static var _added: Array[WindowEntry] = []
 ## The bar's own entries made once without contents, for reading names and keys
@@ -73,8 +78,7 @@ static func _own(simulation: Simulation, hud: Hud, tips: UiTip) -> Array[WindowE
 		"Orders",
 		KEY_O,
 		"how careful the party is, and whether it fights guardians.",
-		func() -> WindowContent: return _orders_panel(simulation, tips),
-		WindowBook.under_both.bind(UiRoot.JOURNAL, UiRoot.HELP)
+		func() -> WindowContent: return _orders_panel(simulation, tips)
 	)
 	var shop := WindowEntry.new(
 		ShopWindow.ID,
@@ -92,7 +96,7 @@ static func _own(simulation: Simulation, hud: Hud, tips: UiTip) -> Array[WindowE
 		KEY_W,
 		"the areas the party can go to, and what each holds.",
 		func() -> WindowContent: return _handed(hud.area_map if hud != null else null, tips),
-		WindowBook.between.bind(TallyWindow.ID, ShopWindow.ID)
+		WindowBook.top_right
 	)
 	var tally := WindowEntry.new(
 		TallyWindow.ID,
@@ -121,68 +125,19 @@ static func remove(id: StringName) -> void:
 			_added.remove_at(i)
 
 
-## A place at the room's top left, under the HUD's top band.
-static func top_left(_window: UiWindow, _room: Vector2, top: float, _windows: UiWindows) -> Vector2:
-	return Vector2(UiRoot.PLACE_GAP, top)
+## A place at the top left of [param area] (the part of the room a first place keeps to,
+## [method UiRoot.window_area]): beside the goals, moved left only as far as the room needs.
+static func top_left(window: UiWindow, area: Rect2, _windows: UiWindows) -> Vector2:
+	var x: float = minf(area.position.x, area.end.x - window.size.x)
+	return Vector2(maxf(x, UiRoot.PLACE_GAP), area.position.y)
 
 
-## A place at the room's top right, under the HUD's top band.
-static func top_right(window: UiWindow, room: Vector2, top: float, _windows: UiWindows) -> Vector2:
-	return Vector2(room.x - UiRoot.PLACE_GAP - window.size.x, top)
-
-
-## A place at the left under the window [param above] (at the top left), or where
-## [param window] already is without it.
-static func under(
-	window: UiWindow, _room: Vector2, top: float, windows: UiWindows, above: StringName
-) -> Vector2:
-	var over: UiWindow = windows.window(above)
-	if over == null:
-		return window.default_place
-	return Vector2(UiRoot.PLACE_GAP, top + over.size.y + UiRoot.PLACE_GAP)
-
-
-## A place at the left under the window [param above], as [method under] gives it, and lower
-## where the default place of the window [param beside] reaches over [param window]'s columns:
-## then right under that one too, with no gap, for the little room there is above the hero
-## frames. Where [param window] already is without both.
-static func under_both(
-	window: UiWindow,
-	_room: Vector2,
-	top: float,
-	windows: UiWindows,
-	above: StringName,
-	beside: StringName
-) -> Vector2:
-	var over: UiWindow = windows.window(above)
-	var other: UiWindow = windows.window(beside)
-	if over == null or other == null:
-		return window.default_place
-	var y: float = top + over.size.y + UiRoot.PLACE_GAP
-	if other.default_place.x < UiRoot.PLACE_GAP + window.size.x:
-		y = maxf(y, other.default_place.y + other.size.y)
-	return Vector2(UiRoot.PLACE_GAP, y)
-
-
-## A place in the middle of the room's top, between the window [param left] (at the top left)
-## and [param right] (at the top right), so all three open at once with none over another; where
-## [param window] already is without both.
-static func between(
-	window: UiWindow,
-	room: Vector2,
-	top: float,
-	windows: UiWindows,
-	left: StringName,
-	right: StringName
-) -> Vector2:
-	var on_left: UiWindow = windows.window(left)
-	var on_right: UiWindow = windows.window(right)
-	if on_left == null or on_right == null:
-		return window.default_place
-	var from: float = UiRoot.PLACE_GAP + on_left.size.x + UiRoot.PLACE_GAP
-	var to: float = room.x - UiRoot.PLACE_GAP - on_right.size.x - UiRoot.PLACE_GAP
-	var middle: float = floorf((room.x - window.size.x) / 2.0)
-	return Vector2(clampf(middle, from, maxf(to - window.size.x, from)), top)
+## A place at the top right of [param area], clear of the purse; it may cover the stage list.
+## It stands [constant RIGHT_RISE] above the area's top: the purse ends inside the top band, and
+## the help is whole in 960x540 only with those pixels.
+static func top_right(window: UiWindow, area: Rect2, _windows: UiWindows) -> Vector2:
+	var x: float = maxf(area.end.x - window.size.x, UiRoot.PLACE_GAP)
+	return Vector2(x, area.position.y - RIGHT_RISE)
 
 
 static func _journal_view(hud: Hud) -> WindowContent:

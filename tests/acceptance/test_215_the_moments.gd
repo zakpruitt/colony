@@ -308,8 +308,11 @@ func test_r4_a_banner_arrives_and_leaves() -> void:
 	assert_eq(moment.shown_headline(), "Fat Purse, rank 1", "then the next arrives")
 	assert_eq(moment.banner_raised_by, UiWindow.RISE, "from above")
 	moment.advance(0.5)
-	moment.banner_clicked()
-	assert_true(banner.visible, "a click fades it too")
+	_click_ui(main.ui, banner.get_global_rect().get_center())
+	moment.advance(0.0)
+	assert_eq(moment.shown_headline(), "Fat Purse, rank 1", "a click leaves it be")
+	moment.advance(UiMoment.BANNER_SECONDS)
+	assert_true(banner.visible, "its time over, it fades")
 	moment.advance(UiWindow.CLOSE_SECONDS + 0.001)
 	assert_false(banner.visible, "gone")
 	# With eases off it shows and goes at once.

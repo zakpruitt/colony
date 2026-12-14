@@ -36,6 +36,9 @@ var _restoring: bool = false
 var _waiting: Array[StringName] = []
 ## True while [method open_waiting] opens them.
 var _opening_waiting: bool = false
+## The bar's windows opened since the room or the places last changed: one never moved opens
+## again where it was.
+var _opened: Dictionary[StringName, bool] = {}
 
 
 func _init() -> void:
@@ -106,13 +109,25 @@ func is_open(id: StringName) -> bool:
 	return found != null and found.is_open()
 
 
-## Opens the window called [param id] and brings it to the front.
+## Opens the window called [param id] and brings it to the front. One of the bar's never moved
+## takes, the first time it opens in a room, the place [method UiRoot.first_place] works out
+## then, as the frame and the other open windows stand; it stays there while open.
 func open_window(id: StringName) -> void:
 	var found: UiWindow = window(id)
 	if found == null:
 		return
 	raise(found)
+	var first: bool = not found.is_open() and not found.placed and not _opened.has(id)
 	found.open()
+	if first and found.on_bar and _ui != null:
+		_opened[id] = true
+		found.fit_size()  # opened, its content may ask another size
+		var others: Array[UiWindow] = []
+		for each: UiWindow in order():
+			if each.is_open():
+				others.append(each)
+		found.default_place = _ui.first_place(found, others)
+		found.place_at(found.default_place, _room)
 
 
 ## Closes the window called [param id].
@@ -171,11 +186,14 @@ func raise(window_to_raise: UiWindow) -> void:
 		_show_front()
 
 
-## Puts every window back at its default place, and saves.
+## Puts every window back at its default place, worked out again (the open ones apart, as
+## [method _place_unmoved] has them), and saves.
 func reset_places() -> void:
+	if _ui != null:
+		_ui.place_defaults()  # from the frame as it stands now
 	for id: StringName in _ids:
-		_windows[id].place_at(_windows[id].default_place, _room)
 		_windows[id].placed = false
+	_place_unmoved()
 	_save()
 	changed.emit()
 
@@ -185,11 +203,34 @@ func fit_room(room: Vector2i) -> void:
 	_room = Vector2(room)
 	size = _room
 	for id: StringName in _ids:
-		var shown: UiWindow = _windows[id]
-		if shown.placed:
-			shown.fit_in(_room)
-		else:
+		if _windows[id].placed:
+			_windows[id].fit_in(_room)
+	_place_unmoved()
+
+
+## Puts every window the player never moved at its default place, but for the bar's open ones:
+## those, from the back to the front, take [method UiRoot.first_place] again, clear of the windows
+## placed before them, so open windows never land on one spot. Each closed one is worked out
+## afresh as it next opens.
+func _place_unmoved() -> void:
+	_opened.clear()
+	var settled: Array[UiWindow] = []
+	var waiting: Array[UiWindow] = []
+	for shown: UiWindow in order():
+		if not _windows.has(shown.window_id):
+			continue
+		if not shown.placed and shown.on_bar and shown.is_open() and _ui != null:
+			waiting.append(shown)
+			continue
+		if not shown.placed:
 			shown.place_at(shown.default_place, _room)
+		if shown.is_open():
+			settled.append(shown)
+	for shown: UiWindow in waiting:
+		_opened[shown.window_id] = true
+		shown.default_place = _ui.first_place(shown, settled)
+		shown.place_at(shown.default_place, _room)
+		settled.append(shown)
 
 
 ## Puts back each window's place, as the settings file has it, and notes which were open:
