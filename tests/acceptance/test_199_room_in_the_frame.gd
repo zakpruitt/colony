@@ -266,7 +266,9 @@ func _frame_line(frame: HeroFrameView) -> String:
 		]
 	)
 	var words: PackedStringArray = []
-	for label: Label in [frame.name_label, frame.level_label, frame.health_label]:
+	var labels: Array[Label] = [frame.name_label, frame.level_label, frame.health_label]
+	labels.append(frame.most_label)
+	for label: Label in labels:
 		words.append(
 			(
 				"'%s' %s %s %s"
@@ -313,9 +315,9 @@ func _see_frame(frame: HeroFrameView, half: int) -> void:
 	if frame.shown.is_dimmed():
 		_reached["fallen"] = true
 		assert_eq(frame.shown.icon_part(), &"skull", "fallen: a skull")
-		if frame.level_label.text != "Recovering":
-			assert_eq(frame.level_label.text, "Down", "fallen: Down")
-		assert_eq(frame.health_label.text, "", "fallen: no number")
+		if frame.health_label.text != "Recovering":
+			assert_eq(frame.health_label.text, "Down", "fallen: Down where the number was")
+		assert_eq(frame.most_label.text, "", "fallen: no number")
 	if frame.shown.level_pulse() > 0.0:
 		_reached["levelling"] = true
 		assert_eq(frame.shown.shown_xp() < 0.5, true, "levelling: the XP line starts again")

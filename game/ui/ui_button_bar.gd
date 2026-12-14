@@ -1,48 +1,60 @@
 class_name UiButtonBar
-extends HBoxContainer
+extends PanelContainer
 ## The row of window buttons, at the bottom right of the UI layer just
-## above the line of the hero frames: one button per window on the layer, in the order the windows
-## were made. Each says what it opens: its window's icon, the window's short name
-## ([member UiWindow.short_name]) and its key in a small key cap. A click opens or closes the
-## window; a button
-## is lit while its window is open; resting on one gives the window's title, its key and what it
-## is for in one sentence ([code]Journal (J): what has happened to the party, newest first.[/code]),
-## all from the window's [WindowEntry].
-## The last button, [member reset_button], puts every window back in its default place.
+## above the line of the hero frames: one plate ([constant UiTheme.FRAME]) with one button per
+## window on the layer in it, in the order the windows were made, side by side with no gap. Each
+## says what it opens: its window's icon, the window's short name
+## ([member UiWindow.short_name]) and its key, a bare [code]faint[/code] letter. The buttons are
+## quiet ([member UiButton.quiet]): no box of their own, [code]soft[/code] at rest, a
+## [code]mid[/code] plate under the mouse. A click opens or closes the window; a button is chosen
+## while its window is open (bone, with its line under it); resting on one gives the window's
+## title, its key and what it is for in one sentence
+## ([code]Journal (J): what has happened to the party, newest first.[/code]), all from the
+## window's [WindowEntry].
+## The last button, [member reset_button], puts every window back in its default place; a
+## one-pixel [code]edge[/code] line, [constant PARTING_HEIGHT] tall, parts it from the others.
 ##
 ## The row has two forms ([method fit_room]). With room for it, each button is its
 ## icon, its name and its key side by side, [constant ROW_HEIGHT] tall. Where that would reach
 ## into the [constant LEFT_ROOM] the bar leaves at its left (960x540), each button is its icon
-## over its name, [constant NARROW_HEIGHT] tall, with its key in a smaller cap at its top right
-## corner ([member UiButton.key_corner]), so every name stays whole in one row. Only in a room
+## over its name, [constant NARROW_HEIGHT] tall, with its key at its top right corner
+## ([member UiButton.key_corner]), so every name stays whole in one row. Only in a room
 ## where that too would reach into what the bar must leave ([constant NARROW_LEFT_ROOM]) are the
 ## keys dropped from the buttons ([member shows_keys] is false; the tooltips still name them).
-## The buttons are [constant UiTheme.BAR_BUTTON]s, padded a little less than other buttons.
+## The buttons are [constant UiTheme.BAR_BUTTON]s, padded a little less than other buttons, and
+## less again above and below ([constant ROW_PAD_Y], [constant NARROW_PAD_Y]), so that side by
+## side the plate is 28 tall.
 ##
-## A window's gold marker stands on the top left corner of its button's icon, no more than
-## [constant TAG_OUTSIDE] outside the button, so a window beside the bar never cuts it, and clear
-## of the name and the key.
+## A window's gold marker stands on the top left corner of its button's icon, inside its button
+## at the sides (so clear of the next button's key) and over the plate's top edge, no more than
+## [constant TAG_OUTSIDE] outside the plate; clear of the name and the key.
 
 ## UI pixels between the bar and the room's right edge, and above the hero frames' line.
 const MARGIN: float = 8.0
 const ABOVE_FRAMES: float = 4.0
+## UI pixels between the plate's border and the buttons in it.
+const PAD: int = 2
+## The pixels a button keeps above and below what it shows, side by side and stacked.
+const ROW_PAD_Y: int = 3
+const NARROW_PAD_Y: int = 1
 ## A button's height, around its 16x16 icon, when the icon, the name and the key stand side by
-## side.
-const ROW_HEIGHT: float = 28.0
-## A button's height in the narrower form: its icon over a line of text and the padding, with a
-## pixel more so the name stands clear of the icon (a button lays the line out two pixels under
-## the icon at this height, touching it at any less).
-const NARROW_HEIGHT: float = 16.0 + 1.0 + UiText.LINE_HEIGHT + 2.0 * (UiTheme.BAR_PAD_Y + 1)
+## side: with the plate round it, the bar is 28 tall.
+const ROW_HEIGHT: float = 16.0 + 2.0 * ROW_PAD_Y
+## A button's height in the narrower form: its icon over a line of text, a pixel between them so
+## the name stands clear of the icon, and the padding.
+const NARROW_HEIGHT: float = 16.0 + 1.0 + UiText.LINE_HEIGHT + 2.0 * NARROW_PAD_Y
 ## UI pixels between two buttons.
-const GAP: int = 2
+const GAP: int = 0
+## The line before the reset button: its height in UI pixels.
+const PARTING_HEIGHT: float = 14.0
 ## UI pixels the bar leaves free at its left with its buttons side by side: what the fourth hero
 ## window, cascaded from the left, needs beside it at 1280x720.
 const LEFT_ROOM: float = 754.0
 ## UI pixels the bar leaves free at its left in its narrower form: what a hero window's default
 ## place and the ticker's longest line need at 960x540, which leaves the bar 317.
 const NARROW_LEFT_ROOM: float = 635.0
-## How far a tag lies over its button's icon, from the icon's top left corner, and
-## the most it reaches outside the button (no more than [constant GAP], so never onto the next).
+## How far a tag lies over its button's icon, from the icon's top left corner, and the most it
+## reaches above the plate.
 const TAG_ON_ICON: float = 6.0
 const TAG_OUTSIDE: float = 2.0
 ## The reset button's word and tooltip.
@@ -66,6 +78,10 @@ var reset_button: UiButton
 ## The tooltip the buttons share.
 var tip: UiTip
 
+## The row the buttons stand in, inside the plate, and the line before the reset button.
+var row: HBoxContainer
+var parting: ColorRect
+
 var _ui: UiRoot
 ## The room the bar was last laid out for.
 var _fitted: Vector2i = Vector2i.ZERO
@@ -75,7 +91,20 @@ var _windows: UiWindows
 func _init() -> void:
 	name = "ButtonBar"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_theme_constant_override(&"separation", GAP)
+	theme_type_variation = UiTheme.FRAME
+	add_theme_stylebox_override(&"panel", UiTheme.panel(PAD, PAD))
+	row = HBoxContainer.new()
+	row.name = "Row"
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override(&"separation", GAP)
+	add_child(row)
+	parting = ColorRect.new()
+	parting.name = "Parting"
+	parting.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parting.color = UiColours.colour(UiColours.EDGE)
+	parting.custom_minimum_size = Vector2(1, PARTING_HEIGHT)
+	parting.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(parting)
 
 
 ## Runs the pulse of each tag shown on by [param delta] seconds. Called every frame by [UiRoot];
@@ -104,8 +133,9 @@ func setup(ui: UiRoot, windows: UiWindows) -> void:
 	reset_button.name = "Reset"
 	reset_button.icon = _icon(&"reset")
 	reset_button.theme_type_variation = UiTheme.BAR_BUTTON
+	reset_button.quiet = true
 	reset_button.pressed.connect(windows.reset_places)
-	add_child(reset_button)
+	row.add_child(reset_button)
 	tip.attach(reset_button, RESET_TIP)
 	rebuild()
 
@@ -122,10 +152,10 @@ func rebuild() -> void:
 		button.name = "Button_%s" % id
 		button.icon = shown.icon
 		button.theme_type_variation = UiTheme.BAR_BUTTON
-		button.key_cap = true
+		button.quiet = true
 		button.pressed.connect(_windows.toggle.bind(id))
-		add_child(button)
-		move_child(button, reset_button.get_index())
+		row.add_child(button)
+		row.move_child(button, parting.get_index())
 		buttons[id] = button
 		tip.attach(button, entry.tip())
 		button.item_rect_changed.connect(refresh)
@@ -150,7 +180,8 @@ func refresh() -> void:
 			continue
 		tag.count = _windows.window(id).badge
 		tag.visible = tag.count > 0
-		tag.position = position + buttons[id].position + tag_place(buttons[id], tag.size)
+		var at: Vector2 = position + row.position + buttons[id].position
+		tag.position = at + tag_place(buttons[id], tag.size)
 
 
 ## A window's content said its tag changed: [UiWindow] has taken the count in already.
@@ -159,11 +190,13 @@ func _on_badge_changed() -> void:
 
 
 ## Where a tag of [param tag_size] stands on [param button], in the button's own pixels: over the
-## top left corner of its icon by [constant TAG_ON_ICON], and no more than [constant TAG_OUTSIDE]
-## outside the button.
+## top left corner of its icon by [constant TAG_ON_ICON], within the button at the sides, and
+## raised as far as the plate's top edge and [constant TAG_OUTSIDE] above it, so it covers as
+## little of the icon as it can.
 static func tag_place(button: UiButton, tag_size: Vector2) -> Vector2:
-	var corner: Vector2 = button.icon_rect().position + Vector2(TAG_ON_ICON, TAG_ON_ICON)
-	return (corner - tag_size).max(Vector2(-TAG_OUTSIDE, -TAG_OUTSIDE))
+	var corner: Vector2 = button.icon_rect().position + Vector2(TAG_ON_ICON, 0.0)
+	var above: float = PAD + 1.0 + TAG_OUTSIDE
+	return Vector2(maxf(corner.x - tag_size.x, 0.0), -above)
 
 
 ## Puts the bar at the bottom right of a room of [param room] UI pixels, above the frames' line,
@@ -202,9 +235,10 @@ func rect_in(room: Vector2i) -> Rect2:
 func _shape(over: bool, keys: bool) -> void:
 	stacked = over
 	shows_keys = keys
-	var row: Array[UiButton] = [reset_button]
-	row.append_array(buttons.values())
-	for button: UiButton in row:
+	var every: Array[UiButton] = [reset_button]
+	every.append_array(buttons.values())
+	var room: StyleBoxEmpty = _room(NARROW_PAD_Y if over else ROW_PAD_Y)
+	for button: UiButton in every:
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER if over else HORIZONTAL_ALIGNMENT_LEFT
 		button.vertical_icon_alignment = (
 			VERTICAL_ALIGNMENT_TOP if over else VERTICAL_ALIGNMENT_CENTER
@@ -214,9 +248,21 @@ func _shape(over: bool, keys: bool) -> void:
 		# height given here.
 		button.expand_icon = over
 		button.custom_minimum_size.y = NARROW_HEIGHT if over else ROW_HEIGHT
+		for look: StringName in [&"normal", &"hover", &"pressed", &"disabled", &"hover_pressed"]:
+			button.add_theme_stylebox_override(look, room)
 	for id: StringName in buttons:
 		buttons[id].key_corner = over
 		buttons[id].key_hint = _windows.window(id).key_hint if keys else ""
+
+
+## A button's padding in the bar: the theme's at the sides, [param pad_y] above and below.
+static func _room(pad_y: int) -> StyleBoxEmpty:
+	var made := StyleBoxEmpty.new()
+	made.content_margin_left = UiTheme.BAR_PAD_X + 1
+	made.content_margin_right = UiTheme.BAR_PAD_X + 1
+	made.content_margin_top = pad_y
+	made.content_margin_bottom = pad_y
+	return made
 
 
 func _icon(part: StringName) -> Texture2D:

@@ -6,6 +6,9 @@ extends MainFixture
 ## A moment of an ease checked against its end, in seconds.
 const NEAR: float = 0.001
 
+## A button whose key is in a cap, to compare a window's cap with.
+var _capped: UiButton
+
 
 ## The main scene at 1280x720 with every bar window laid out once (opened and closed in one frame),
 ## keeping its windows' places in this test's settings file.
@@ -51,6 +54,15 @@ func _ink(label: Label) -> Color:
 
 ## [param window]'s key cap drawn as [param like] draws its own (a button with a cap, as the
 ## bar's are): the same colours, the face inside an edge with two pixels of it below.
+## A button with its key in a cap, drawn: the bar's buttons show a bare letter (spec 208), so a
+## window's cap is compared with a capped button of its own.
+func _capped_button(ui: UiRoot) -> void:
+	_capped = UiButton.new("Camp", "U")
+	_capped.key_cap = true
+	ui.frame.add_child(_capped)
+	await _frames()
+
+
 func _check_cap(cap: UiWindow.KeyCap, like: UiButton, what: String) -> void:
 	assert_eq(cap.cap_drawn, Rect2(Vector2.ZERO, cap.size), "%s: the cap drawn whole" % what)
 	assert_eq(cap.cap_drawn.size.y, UiText.LINE_HEIGHT + 2.0, "%s: as tall as a button's" % what)
@@ -103,7 +115,7 @@ func _check_title_bar(ui: UiRoot, window: UiWindow, what: String) -> void:
 	if cap == null:
 		return
 	assert_eq(cap.letter, window.key_hint, "%s: the cap's letter" % what)
-	_check_cap(cap, ui.bar.buttons.get(window.window_id, null) as UiButton, what)
+	_check_cap(cap, _capped, what)
 	var ink_end: float = title.get_global_rect().position.x + WindowText.ink(title)
 	assert_eq(cap.get_global_rect().position.x, ink_end + 6.0, "%s: 6 after the title" % what)
 	var bar_rect: Rect2 = bar.get_global_rect()
@@ -116,6 +128,7 @@ func _check_title_bar(ui: UiRoot, window: UiWindow, what: String) -> void:
 func test_r1_the_title_bar_is_a_name_a_key_and_a_close() -> void:
 	var main: Main = await _laid_main()
 	var ui: UiRoot = main.ui
+	await _capped_button(ui)
 	var windows: UiWindows = ui.windows
 	for entry: WindowEntry in ui.entries:
 		var shown: UiWindow = windows.window(entry.id)

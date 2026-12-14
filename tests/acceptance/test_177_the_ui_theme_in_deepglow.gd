@@ -28,10 +28,10 @@ const SHARED: Array[String] = [
 	"res://game/ui/windows/window_text.gd",
 	"res://game/ui/ui_button_bar.gd",
 ]
-## The button bar's size in each room, as it was before the theme changed.
+## The button bar's size in each room: one plate of quiet buttons (spec 208).
 const BAR_SIZES: Dictionary[Vector2i, Vector2] = {
-	Vector2i(960, 540): Vector2(297, 38),
-	Vector2i(1280, 720): Vector2(513, 28),
+	Vector2i(960, 540): Vector2(292, 38),
+	Vector2i(1280, 720): Vector2(490, 28),
 }
 
 

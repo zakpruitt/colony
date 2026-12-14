@@ -314,14 +314,16 @@ func test_r5_hero_frames() -> void:
 			assert_eq(frame.name_label.get_theme_font(&"font"), UiText.font(true), "in bold")
 			assert_eq(frame.level_label.text, "Lv %d" % hero.level, "the level")
 			assert_eq(
-				frame.health_label.text,
+				frame.health_text(),
 				"%d / %d" % [hero.health, hero.max_health()],
-				"the health as a number on its bar"
+				"the health as a number under its line"
 			)
 			var bar := Rect2(
 				rect.position + HeroFrameView.HEALTH_BAR.position, HeroFrameView.HEALTH_BAR.size
 			)
-			assert_true(bar.encloses(_ink(frame.health_label)), "%s: the number on the bar" % what)
+			assert_gte(
+				_ink(frame.health_label).position.y, bar.end.y, "%s: the number under it" % what
+			)
 		var knight: HeroFrameView = hud.frames[0]
 		var first: Hero = sim.party.heroes[0]
 		# The tag for points to spend.
@@ -347,10 +349,10 @@ func test_r5_hero_frames() -> void:
 		hud.advance(STEP)
 		assert_eq(knight.shown.icon_part(), &"skull", "the skull")
 		assert_eq(knight.icon.texture, hud.icon(&"skull"), "drawn as the skull")
-		assert_eq(knight.level_label.text, "Down")
+		assert_eq(knight.health_text(), "Down", "Down where the number was")
 		sim.expedition.state = Expedition.State.REVIVING
 		hud.advance(STEP)
-		assert_eq(knight.level_label.text, "Recovering")
+		assert_eq(knight.health_text(), "Recovering", "Recovering there")
 		sim.expedition.state = Expedition.State.TRAVELLING
 		first.health = first.max_health()
 		hud.advance(STEP)
@@ -372,7 +374,7 @@ func test_r5_hero_frames() -> void:
 					continue
 				var number: String = "%d / %d" % [maxi(fighter.health, 0), fighter.max_health]
 				if fighter.is_alive():
-					assert_eq(frame.health_label.text, number, "the number is the blow's")
+					assert_eq(frame.health_text(), number, "the number is the blow's")
 					followed += 1
 		assert_gt(followed, 50, "a fight was followed")
 		main.free()
@@ -637,7 +639,7 @@ func test_r9_true_in_a_crowded_frame() -> void:
 		var alive: bool = fighter.is_alive() if fighter != null else hero.is_alive()
 		if alive:
 			assert_eq(frame.level_label.text, "Lv %d" % hero.level, "%s: its level" % frame.name)
-			assert_eq(frame.health_label.text, "%d / %d" % [health, most], "its health")
+			assert_eq(frame.health_text(), "%d / %d" % [health, most], "its health")
 		assert_almost_eq(
 			frame.shown.shown_health(),
 			clampf(float(health) / most, 0.0, 1.0),

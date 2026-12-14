@@ -968,16 +968,19 @@ Windows, the frame of the screen and the button bar are drawn on the sharp layer
 UI pixels, themed in one place (`UiTheme`, `game/ui/ui_theme.gd`). Nothing on it is see-through but a
 window or a tooltip while it fades in or out.
 
-- **The button bar** sits at the bottom right just above the hero frames: a button per window, 28 tall,
-  with a 16x16 icon (`assets/sprites/ui/window_icons.px`), the window's one-word name in the plain weight
-  and its key in a key cap, then `Reset`, which puts the windows back (spec 068). A bar button has less
-  padding than other buttons, 4 pixels at the sides and 3 above and below, and 2 between buttons, so the
-  row fits. Where the row is short of room (960x540) each button is its icon over its name, 38 tall, with
-  the key in a smaller cap (one pixel of `fill` round the letter) on the button's top right corner, over
-  its edge. A bar button's tooltip is `<title> (<key>): <what the window is for>.` A button's marker is on
-  the top left corner of the button's icon, reaching no more than 2 pixels outside the button (so never
-  onto the next button, nor under a window standing beside the bar) and never on its name or key, on the
-  bar's own layer: over the bar, under every window (spec 062).
+- **The button bar** sits at the bottom right just above the hero frames: one plate (`fill`, an `edge`
+  border, no marks) with 2 pixels of padding inside its border, 28 tall, and in it a button per window
+  side by side with no gap, then `Reset`, which puts the windows back (spec 068), parted from the others
+  by a one-pixel `edge` line 14 tall (spec 208). Each button is quiet: no box of its own, its 16x16 icon
+  (`assets/sprites/ui/window_icons.px`) and the window's one-word name in the plain weight, `soft` at
+  rest, `bone` on a `mid` plate under the mouse, `bone` with the 2-pixel line under it while its window
+  is open. Its key follows the name as a bare `faint` letter. A bar button keeps 4 pixels at the sides
+  and 3 above and below. Where the row is short of room (960x540) each button is its icon over its name,
+  38 tall with the plate, with the key a bare `faint` letter at the button's top right corner, 2 pixels
+  in from the top and the right. A bar button's tooltip is
+  `<title> (<key>): <what the window is for>.` A button's marker is on the top left corner of the
+  button's icon, inside its button at the sides (so clear of the next button's key) and raised over the
+  plate's top edge, no more than 2 pixels above it, never on its name or key, on the bar's own layer: over the bar, under every window (spec 062).
 - Numbers in a column are right-aligned; the UI font's digits are all one width, so they line up.
 
 ### The frame of the screen
@@ -987,17 +990,23 @@ colour is that hero's; an area's light is that area's guardian's; `gold` is a ga
 `bone`, `soft` and `faint` are louder and quieter. Fighting, resting, down, recovering, safe, within reach
 and dangerous are said by the words the frame shows, by `bone` against `soft` or `faint`, and by blinking.
 
-- **A hero's frame** is its class's: the name in bold in the class's colour, the health bar a tube of the
-  class's colour at any health, the portrait in a `mid` box whose border is the class's colour at 45% over
-  `edge`, the two corner marks of a panel. The level is `soft`; `gold` for a level just gained or points
-  to spend. The experience bar is the thin `bone` line. The health number is `bone` with a one-pixel
-  `fill` outline, so it reads on any class's colour and on the bands sliding under it. At a quarter of its
-  health or less the bar and the level blink (the level between `bone` and `faint`). A hit flashes the
-  border `white` and the portrait's box white at 45% over `mid` for 0.12 s; the fill never changes. The
-  chosen hero's frame (its window open) has a border of the class's colour. A hero down is grey: name,
-  border and bar `faint`, the skull for a portrait, the word `Down` in `bone`; `Recovering` likewise while
-  the bar fills in `soft` as the revival comes. Status icons keep their pictures. A marker sits inside the
-  frame's top-right corner; the level moves left of it.
+- **A hero's frame** (214x48, spec 208) is a plain plate, `fill` with an `edge` border and no marks, and
+  its class's: the portrait in a 28x28 `mid` box at the top left whose border is the class's colour at
+  45% over `edge`; right of it the name in bold in the class's colour with the status icons after it, and
+  at the right the level as `Lv N`, plain `soft` (`gold` for a level just gained or a point to spend),
+  the marker right of it; under that the health, a line 6 tall of the class's colour at any health; under
+  the line its number, plain, `34 / 40`, the first number `bone` and the rest `faint`, with no outline.
+  The experience line is one `soft` pixel on `mid` along the inside of the plate's bottom edge. Health
+  lost stays behind the fill in the class's dim (`<class>_dim`) for 0.35 s, then eases down to it over
+  0.3 s; a rise of a tenth of the most or more in one step (a heal, a revival) sends one glint along the
+  line. At a quarter of its health or less the line and the number blink, whole and 35%. A hit flashes
+  the border `white` and the portrait's box white at 45% over `mid` for 0.12 s; the fill never changes. A
+  level gained flashes the border `gold_hot`, `gold`, `gold_dim` over 0.6 s, steps the level up in
+  `gold`, glints the line and starts the experience line again from empty. The chosen hero's frame (its
+  window open) has a border of the class's colour. A hero down is grey: name, border and line `faint`,
+  the skull for a portrait, the word `Down` in `bone` where the number was; `Recovering` likewise while
+  the line fills in `soft` as the revival comes. Status icons keep their pictures. The frame is drawn
+  only when what it shows changes: never while still, once a turn of a blink.
 - **The place panel.** The area's name, `Target`, the line of what the party is doing (whatever it is)
   and `Safe N` are `soft`; the stage number, large, and the target are `bone`; a stage just reached is
   `gold` for a moment and `Safe N` steps up in `gold`. `Auto on` is a lit button. The area's name is the
@@ -1031,9 +1040,9 @@ and dangerous are said by the words the frame shows, by `bone` against `soft` or
   it.
 - **The boss bar.** The guardian's name is `bone`; its bar is a tube in its area's light
   (`UiColours.of_area`), a hit flashes it `white`, and lost health drains behind the fill in the light's
-  dim. Its number is outlined as a hero's is.
-- **The ticker** is one line on a small panel just above the hero frames, centred unless that would put
-  it under the button bar. It is `bone`, with the first hero class it names in that class's colour;
+  dim. Its number is `bone` with a one-pixel `fill` outline, so it reads on the light.
+- **The ticker** is one line on a small plain plate (`fill`, an `edge` border, no marks) just above the
+  hero frames, centred unless that would put it under the button bar. It is `bone`, with the first hero class it names in that class's colour;
   after 4 s it steps down `bone`, `soft`, `faint`, 0.2 s a step, never by opacity, and goes
   (`Journal.TICKER_SECONDS`, `FADE_STEP`). A click on it opens the journal.
 - **The defeat note** is a panel in the upper middle, `bone`, its first line bold, the reason under it

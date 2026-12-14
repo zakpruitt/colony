@@ -1,17 +1,24 @@
 class_name HeroFrameView
 extends Control
-## One hero's frame along the bottom of the screen, on the sharp layer: the class portrait, the
-## class in bold, the level, the health bar with its number on it ([code]34 / 40[/code]), the XP
-## line toward the next level, up to three status marks and the tag counting what the hero has for
-## the player to do. The frame is its class's: the name, the health bar and the portrait's border
-## are the class's colour whatever the hero's health, and no colour says a state. Low health
-## blinks the bar and the level; a hit flashes the border and the face white; a dead hero's
-## frame is grey with a skull for a portrait and [code]Down[/code] for a level,
-## [code]Recovering[/code] during a revival while the bar fills again; a level-up pulses the
-## level and restarts the XP line. Its border is the class's colour while the hero's window is
+## One hero's frame along the bottom of the screen, on the sharp layer, a plain plate: the class
+## portrait in its box, the class in bold, up to three status marks, the level ([code]Lv 12[/code])
+## and the tag counting what the hero has for the player to do; under them the health as a thin
+## line of the class's colour with its number under it ([code]34 / 40[/code], the first number
+## bone, the rest faint), and the experience line along the plate's bottom edge. The frame is its
+## class's: the name, the line and the portrait's border are the class's colour whatever the
+## hero's health, and no colour says a state. Health lost lingers behind the line in the class's
+## dim colour ([constant TRAIL_SECONDS]) before it eases away; a rise of a tenth or more glints
+## once along the line. Low health blinks the line and the number; a hit flashes the border and
+## the face white; a dead hero's frame is grey with a skull for a portrait and [code]Down[/code]
+## where the number was, [code]Recovering[/code] during a revival while the line fills again. A
+## level gained flashes the border gold ([constant LEVEL_FLASH_SECONDS]), glints the line and
+## restarts the experience line. Its border is the class's colour while the hero's window is
 ## open, and a click opens or closes that window. A level steps the level number up in gold
 ## ([method step_level]) and a talent point gained pulses the tag three times
 ## ([method pulse_tag]); [Milestones] starts both.
+##
+## The frame is drawn again only when what it paints changes: a still one never, a blinking one
+## as its blink turns, an easing, trailing or glinting one every frame of that.
 ##
 ## The tag counts the hero's unspent talent and paragon points and the microskills learned since
 ## the hero's Skills tab was last open, as the hero window's tab tags do.
@@ -26,10 +33,16 @@ signal clicked(hero_id: int)
 const SIZE: Vector2 = Vector2(214, 48)
 ## Seconds a bar takes to ease to a new value.
 const EASE_SECONDS: float = 0.3
+## Seconds health lost stays behind the line before it eases down to the fill.
+const TRAIL_SECONDS: float = 0.35
 ## Seconds a hit flashes the frame.
 const FLASH_SECONDS: float = 0.12
-## Seconds the level number pulses after a level-up.
-const PULSE_SECONDS: float = 0.8
+## Seconds a level gained flashes the border, in three steps: [code]gold_hot[/code],
+## [code]gold[/code], [code]gold_dim[/code].
+const LEVEL_FLASH_SECONDS: float = 0.6
+const LEVEL_FLASH_COLOURS: Array[StringName] = [&"gold_hot", &"gold", &"gold_dim"]
+## The least rise of health in one step, as a share of the most, that glints the line.
+const GLINT_RISE: float = 0.1
 ## Seconds a level's number stays stepped up, and the pixels it starts raised by (it
 ## comes down a pixel at a time).
 const STEP_SECONDS: float = 0.6
@@ -39,21 +52,22 @@ const STEP_LIFT: int = 3
 const TAG_PULSES: int = 3
 const TAG_PULSE_SECONDS: float = 0.3
 const TAG_POP: float = 1.4
-## At or under this share of its health a living hero is low: the bar and the level blink.
+## At or under this share of its health a living hero is low: the line and the number blink.
 const LOW_AT: float = 0.25
 ## How much of the portrait's border is the class's colour, over [code]edge[/code].
 const BOX_EDGE_SHARE: float = 0.45
 ## How much of the portrait's box is white in a hit's flash, over [code]mid[/code].
 const FLASH_SHARE: float = 0.45
 ## The portrait's box, the portrait in it (its 16x16 art at its own size, so that the hero
-## window's portrait is twice the frame's), and the bars.
-const ICON_BOX: Rect2 = Rect2(5, 14, 20, 20)
+## window's portrait is twice the frame's), and the health line, from the box's right to six
+## pixels short of the plate's right edge.
+const ICON_BOX: Rect2 = Rect2(6, 6, 28, 28)
 const ICON_SIZE: Vector2 = Vector2(16, 16)
-const HEALTH_BAR: Rect2 = Rect2(31, 18, 177, UiText.LINE_HEIGHT + 2)
-## The XP line, under the health bar.
-const XP_LINE: Rect2 = Rect2(31, 38, 177, UiBar.THIN_HEIGHT)
-## Where the health number is drawn again in [code]fill[/code] under its label: a one-pixel
-## outline, so it reads on a fill of any class's colour and on the bands sliding under it.
+const HEALTH_BAR: Rect2 = Rect2(40, 20, 168, 6)
+## The experience line, one pixel along the inside of the plate's bottom edge.
+const XP_LINE: Rect2 = Rect2(1, 46, 212, 1)
+## The offsets of a one-pixel outline round a number drawn on a filled bar (the boss bar's); a
+## hero's number stands under its line and has none.
 const AROUND: Array[Vector2] = [
 	Vector2(-1, -1),
 	Vector2(0, -1),
@@ -64,8 +78,10 @@ const AROUND: Array[Vector2] = [
 	Vector2(0, 1),
 	Vector2(1, 1),
 ]
-## The top of the name's row, and the pixels between the tag and the level left of it.
-const TEXT_Y: float = 3.0
+## The top of the name's row and of the number's under the line, and the pixels between the tag
+## and the level left of it.
+const TEXT_Y: float = 5.0
+const NUMBER_Y: float = 27.0
 const MARKER_GAP: float = 3.0
 ## The status marks' scale: their pixel art drawn at a whole multiple.
 const MARK_SCALE: float = 2.0
@@ -73,21 +89,21 @@ const MARK_SCALE: float = 2.0
 const CLICK_TIP: String = "Click for details"
 ## No statuses, shown while no fighter bears one.
 const NO_STATUSES: Array[ShownStatus] = []
-## The XP line's colour, and the colour the health number is outlined in.
+## The experience line's colour on the frame, the bone of the hero window's experience bar, and
+## the colour a number on a filled bar is outlined in ([constant AROUND]).
+const XP_LINE_COLOUR: StringName = UiColours.SOFT
 const XP_COLOUR: StringName = UiColours.BONE
 const NUMBER_OUTLINE: StringName = UiColours.FILL
-## The level's colour on the bright beats of a level-up's pulse.
-const GOLD_HOT: StringName = &"gold_hot"
-
-## The corner marks every panel of the frame carries.
-static var _corners: UiTheme.PanelBox
 
 var hero_id: int
 var icon: TextureRect
 var name_label: Label
 var level_label: Label
-## The hero's health as a number, on the health bar.
+## The hero's health now as a number, under the line at its left, in bone; [code]Down[/code] or
+## [code]Recovering[/code] in its place for a hero down.
 var health_label: Label
+## The rest of the number after it, [code] / 40[/code], in faint.
+var most_label: Label
 ## True while the party is being revived after a wipe: set by the HUD before [method refresh].
 var recovering: bool = false
 ## How far the revival has come, from 0 to 1: set by the HUD before [method refresh]. The bar
@@ -118,11 +134,22 @@ var _hero: Hero
 var _class_id: StringName
 ## The name of the frame's colour: its class's, or bone for a class with no figure and so none.
 var _tint: StringName = UiColours.BONE
+## The name of the colour health lost trails in: the class's dim ([method _dim_of]).
+var _trail_tint: StringName = UiColours.SOFT
 var _icon_part: StringName = &""
 var _dead: bool = false
 var _flash: float = 0.0
-var _pulse: float = 0.0
+## Seconds left of a level's flash of the border.
+var _level_flash: float = 0.0
 var _health: EasedValue = EasedValue.new(EASE_SECONDS)
+## The health the line heads for, as last refreshed: a fall from it starts the trail, a rise of
+## [constant GLINT_RISE] a glint.
+var _health_goal: float = 0.0
+## The end of health lost: held for [member _trail_wait] seconds, then eased down to the fill.
+var _trail: EasedValue = EasedValue.new(EASE_SECONDS)
+var _trail_wait: float = 0.0
+## Seconds since a glint began along the line; below 0 while none crosses.
+var _glint_age: float = -1.0
 var _xp: EasedValue = EasedValue.new(EASE_SECONDS)
 ## How many microskills the hero had when their Skills page was last open (or when the frame was
 ## made), as the hero window counts them.
@@ -144,6 +171,7 @@ func _init(hero: Hero, hud: Hud) -> void:
 	_hud = hud
 	_class_id = hero.def().look()
 	_tint = ClassTint.of_look(_class_id)
+	_trail_tint = _dim_of(_tint)
 	name = "Frame%d" % hero.id
 	size = SIZE
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -161,12 +189,16 @@ func _init(hero: Hero, hud: Hud) -> void:
 	name_label.name = "Name"
 	name_label.position = Vector2(HEALTH_BAR.position.x, TEXT_Y)
 	add_child(name_label)
-	level_label = UiText.label("", UiColours.SOFT, true)
+	level_label = UiText.label("", UiColours.SOFT)
 	level_label.name = "Level"
 	add_child(level_label)
-	health_label = UiText.label("", UiColours.BONE, true)
+	health_label = UiText.label("", UiColours.BONE)
 	health_label.name = "Health"
+	health_label.position = Vector2(HEALTH_BAR.position.x, NUMBER_Y)
 	add_child(health_label)
+	most_label = UiText.label("", UiColours.FAINT)
+	most_label.name = "Most"
+	add_child(most_label)
 	status_icons = StatusIcons.new()
 	status_icons.scale = Vector2.ONE * MARK_SCALE
 	add_child(status_icons)
@@ -174,7 +206,9 @@ func _init(hero: Hero, hud: Hud) -> void:
 	marker.name = "Marker"
 	add_child(marker)
 	_skills_seen = hero.microskills().size()
-	_health.snap(_health_fraction(hero))
+	_health_goal = _health_fraction(hero)
+	_health.snap(_health_goal)
+	_trail.snap(_health_goal)
 	_xp.snap(xp_progress(hero))
 	refresh(hero, 0.0)
 
@@ -186,6 +220,7 @@ func show_hero(hero: Hero) -> void:
 	_hero = hero
 	_class_id = hero.def().look()
 	_tint = ClassTint.of_look(_class_id)
+	_trail_tint = _dim_of(_tint)
 	fighter = null
 	WindowText.set_text(name_label, hero.def().display_name)
 	_skills_seen = hero.microskills().size()
@@ -208,7 +243,7 @@ static func xp_progress(hero: Hero) -> float:
 func refresh(hero: Hero, delta: float) -> void:
 	_hero = hero
 	_flash = maxf(_flash - delta, 0.0)
-	_pulse = maxf(_pulse - delta, 0.0)
+	_level_flash = maxf(_level_flash - delta, 0.0)
 	level_step = maxf(level_step - delta, 0.0)
 	tag_pulse = maxf(tag_pulse - delta, 0.0)
 	var health: float = _health_fraction(hero)
@@ -218,7 +253,7 @@ func refresh(hero: Hero, delta: float) -> void:
 		health = clampf(float(fighter.health) / float(maxi(fighter.max_health, 1)), 0.0, 1.0)
 		points = Vector2i(fighter.health, fighter.max_health)
 		_dead = not fighter.is_alive()
-	_health.advance(health, delta)
+	_follow_health(health, delta)
 	_xp.advance(xp_progress(hero), delta)
 	var part: StringName = &"skull" if _dead else _class_id
 	if part != _icon_part:
@@ -232,14 +267,8 @@ func refresh(hero: Hero, delta: float) -> void:
 	var dim: bool = FramePiece.blink_dim()
 	var low: bool = shown.is_low()
 	var level_colour: StringName = UiColours.SOFT
-	if _pulse > 0.0 or level_step > 0.0 or HeroWindow.unspent(hero) > 0:
+	if level_step > 0.0 or HeroWindow.unspent(hero) > 0:
 		level_colour = UiColours.GOLD
-	if _pulse > 0.0 and level_step <= 0.0 and int(_pulse / 0.1) % 2 == 0:
-		level_colour = GOLD_HOT
-	if low:
-		level_colour = UiColours.FAINT if dim else UiColours.BONE
-	if recovering or _dead:
-		level_colour = UiColours.BONE
 	_worded.begin()
 	_worded.see(hero.level)
 	_worded.see(recovering)
@@ -247,57 +276,89 @@ func refresh(hero: Hero, delta: float) -> void:
 	_worded.see(points)
 	_worded.see(marker.visible)
 	_worded.see(marker.size.x)
-	_worded.see(maxf(1.0 if _pulse > 0.0 else 0.0, step_lift(level_step)))
+	_worded.see(step_lift(level_step))
 	_worded.see(status_icons.kinds.size())
 	if _worded.changed():
 		_show_words(hero, points)
 	# A colour is set only when it changes, and lays nothing out: a blink costs no words.
 	WindowText.set_colour(level_label, level_colour)
 	WindowText.set_colour(name_label, UiColours.FAINT if _dead else _tint)
+	var shade: float = FramePiece.DIM_SHARE if low and dim else 1.0
+	if health_label.self_modulate.a != shade:
+		health_label.self_modulate.a = shade
+		most_label.self_modulate.a = shade
 	_drawn.begin()
+	_drawn.see(shown.edge_colour())
 	_drawn.see(_flash > 0.0)
-	_drawn.see(marked)
 	_drawn.see(_dead)
-	_drawn.see(_health.value)
 	_drawn.see(_xp.value)
-	_drawn.see(points)
 	_drawn.see(recovering)
 	_drawn.see(_bar_fraction())
+	_drawn.see(shown.trail())
+	_drawn.see(glint_place())
 	_drawn.see(low and dim)
-	# The bands slide a step at a time, and only on a bar that is seen and holds something.
-	_drawn.see(UiBar.step() if _bar_fraction() > 0.0 and is_visible_in_tree() else -1)
 	if _drawn.changed():
 		queue_redraw()
 
 
+## Moves the line toward [param health] by [param delta] seconds: a fall leaves the length lost
+## behind it for [constant TRAIL_SECONDS] and then eases it down; a rise of
+## [constant GLINT_RISE] or more sends a glint along it.
+func _follow_health(health: float, delta: float) -> void:
+	if health < _health_goal:
+		_trail.snap(maxf(_trail.value, _health.value))
+		_trail_wait = TRAIL_SECONDS
+	elif health - _health_goal >= GLINT_RISE - 0.0001:
+		_glint_age = 0.0
+	_health_goal = health
+	_health.advance(health, delta)
+	var left: float = delta
+	if _trail_wait > 0.0:
+		_trail_wait -= left
+		left = maxf(-_trail_wait, 0.0)
+		_trail_wait = maxf(_trail_wait, 0.0)
+	if _trail_wait <= 0.0:
+		_trail.advance(health, left)
+	if _trail.value < _health.value:
+		_trail.snap(_health.value)
+	if _glint_age >= 0.0:
+		_glint_age += delta
+		if _glint_age > UiBar.GLINT_SECONDS + 0.0001:
+			_glint_age = -1.0
+
+
 ## Words the level and the health, and lays them out.
 func _show_words(hero: Hero, points: Vector2i) -> void:
-	# Where the level was, "Down" for a fallen hero, "Recovering" during a revival.
-	var level_text: String = "Lv %d" % hero.level
+	WindowText.set_text(level_label, "Lv %d" % hero.level)
+	# Where the number was, "Down" for a fallen hero, "Recovering" during a revival.
+	var now: String = UiFormat.group_thousands(maxi(points.x, 0))
+	var most: String = " / %s" % UiFormat.group_thousands(maxi(points.y, 1))
 	if recovering:
-		level_text = "Recovering"
+		now = "Recovering"
+		most = ""
 	elif _dead:
-		level_text = "Down"
-	WindowText.set_text(level_label, level_text)
-	var number: String = (
-		"%s / %s"
-		% [UiFormat.group_thousands(maxi(points.x, 0)), UiFormat.group_thousands(maxi(points.y, 1))]
-	)
-	WindowText.set_text(health_label, "" if _dead else number)
+		now = "Down"
+		most = ""
+	WindowText.set_text(health_label, now)
+	WindowText.set_text(most_label, most)
 	_lay_out()
 
 
-## The bars show the hero's health and XP at once, and a flash or pulse ends: after a stall, when
-## what happened is long over.
+## The line shows the hero's health and experience at once, and a flash, trail or glint ends:
+## after a stall, when what happened is long over.
 func snap() -> void:
 	_flash = 0.0
-	_pulse = 0.0
+	_level_flash = 0.0
 	level_step = 0.0
 	tag_pulse = 0.0
+	_glint_age = -1.0
+	_trail_wait = 0.0
 	var health: float = _health_fraction(_hero)
 	if fighter != null:
 		health = clampf(float(fighter.health) / float(maxi(fighter.max_health, 1)), 0.0, 1.0)
+	_health_goal = health
 	_health.snap(health)
+	_trail.snap(health)
 	_xp.snap(xp_progress(_hero))
 	refresh(_hero, 0.0)
 
@@ -317,6 +378,19 @@ func tip() -> String:
 	return HeroWindows.frame_tip(_hero, line)
 
 
+## Where a glint is along the health line's fill, from 0 to 1; below 0 while none crosses.
+func glint_place() -> float:
+	if _glint_age < 0.0:
+		return -1.0
+	return minf(_glint_age / UiBar.GLINT_SECONDS, 1.0)
+
+
+## The health as the frame words it, both parts: [code]34 / 40[/code], or [code]Down[/code] or
+## [code]Recovering[/code] for a hero down.
+func health_text() -> String:
+	return health_label.text + most_label.text
+
+
 ## The frame's tooltip title: the hero's class and level.
 func tip_title() -> String:
 	return "%s, level %d" % [_hero.def().display_name, _hero.level]
@@ -327,9 +401,11 @@ func hit() -> void:
 	_flash = FLASH_SECONDS
 
 
-## The hero levelled up: pulse the level number and restart the XP bar from empty.
+## The hero levelled up: the border flashes gold, a glint crosses the line and the experience
+## line starts again from empty.
 func level_up() -> void:
-	_pulse = PULSE_SECONDS
+	_level_flash = LEVEL_FLASH_SECONDS
+	_glint_age = 0.0
 	_xp.snap(0.0)
 
 
@@ -384,55 +460,69 @@ func _refresh_statuses() -> void:
 
 
 ## The name and its status marks at the left of the top row, the tag at its right and the level
-## left of the tag; the number in the middle of the health bar.
+## left of the tag; the number under the line at its left, the rest of it after.
 func _lay_out() -> void:
 	var right: float = HEALTH_BAR.end.x
 	if marker.visible:
 		marker.position = Vector2(right - marker.size.x, TEXT_Y - 1.0)
 		right = marker.position.x - MARKER_GAP
-	var lift: float = maxf(1.0 if _pulse > 0.0 else 0.0, step_lift(level_step))
-	level_label.position = Vector2(right - WindowText.ink(level_label), TEXT_Y - lift)
-	var marks_x: float = name_label.position.x + WindowText.ink(name_label) + 4.0
+	var lift: float = step_lift(level_step)
+	level_label.position = Vector2(right - FrameInk.of(level_label.text), TEXT_Y - lift)
+	var marks_x: float = name_label.position.x + FrameInk.of(name_label.text, true) + 4.0
 	status_icons.position = Vector2(marks_x, TEXT_Y + 2.0)
-	health_label.position = Vector2(
-		floorf(HEALTH_BAR.get_center().x - WindowText.ink(health_label) / 2.0),
-		HEALTH_BAR.position.y + 1.0
-	)
+	var after: float = FrameInk.of(health_label.text) + UiText.SPACING
+	most_label.position = Vector2(health_label.position.x + after, NUMBER_Y)
 
 
 func _draw() -> void:
 	draws += 1
 	var rect := Rect2(Vector2.ZERO, size)
-	draw_rect(rect, shown.edge_colour())
-	draw_rect(rect.grow(-1.0), shown.fill_colour())
-	if _corners == null:
-		_corners = UiTheme.panel()
-	for index: int in UiTheme.PanelBox.MARKS:
-		draw_rect(_corners.mark(rect, index), _corners.lit if index < 2 else _corners.quiet)
-	draw_rect(ICON_BOX, shown.box_colour(true))
-	draw_rect(ICON_BOX.grow(-1.0), shown.box_colour())
+	_paint(rect, shown.edge_colour())
+	_paint(rect.grow(-1.0), shown.fill_colour())
+	_paint(ICON_BOX, shown.box_colour(true))
+	_paint(ICON_BOX.grow(-1.0), shown.box_colour())
 	var bar: Color = shown.health_color()
-	UiBar.draw_bar(self, HEALTH_BAR, _bar_fraction(), bar, bar, bar)
-	var line: Color = UiColours.colour(XP_COLOUR)
+	var filled: float = _bar_fraction()
+	UiBar.draw_bar(self, HEALTH_BAR, filled, bar, bar, bar, glint_place())
+	var behind: Rect2 = _trail_rect()
+	if behind.has_area():
+		_paint(behind, UiColours.colour(_trail_tint))
+	var line: Color = UiColours.colour(XP_LINE_COLOUR)
 	UiBar.draw_bar(self, XP_LINE, 0.0 if _dead else _xp.value, line, line, line)
-	if health_label.text.is_empty():
-		return
-	var font: Font = UiText.font(true)
-	var at: Vector2 = health_label.position + Vector2(0.0, UiText.ASCENT)
-	var outline: Color = UiColours.colour(NUMBER_OUTLINE)
-	for offset: Vector2 in AROUND:
-		draw_string(
-			font,
-			at + offset,
-			health_label.text,
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			UiText.SIZE,
-			outline
-		)
 
 
-## How much of the health bar is filled: the hero's health, the revival's progress while the
+## Paints [param rect] in [param colour], noted with the line's strokes while [UiBar] records,
+## so a test reads every stroke of the frame.
+func _paint(rect: Rect2, colour: Color) -> void:
+	draw_rect(rect, colour)
+	if UiBar.recording:
+		UiBar.painted.append(rect)
+		UiBar.painted_colours.append(colour)
+
+
+## The health lost as painted behind the fill: from the fill's end to the trail's
+## ([method HeroFrameShown.trail]), whole pixels as the line's own; no area when nothing trails.
+func _trail_rect() -> Rect2:
+	var fill: float = _bar_fraction()
+	var filled: float = roundf(HEALTH_BAR.size.x * fill)
+	if fill > 0.0:
+		filled = maxf(filled, 1.0)
+	var behind: float = roundf(HEALTH_BAR.size.x * shown.trail())
+	if behind <= filled:
+		return Rect2()
+	var at := Vector2(HEALTH_BAR.position.x + filled, HEALTH_BAR.position.y)
+	return Rect2(at, Vector2(behind - filled, HEALTH_BAR.size.y))
+
+
+## The name of the dim of the frame colour called [param tint]: the class's own, or
+## [code]soft[/code] for a class with no colour of its own (its tint is [code]bone[/code]).
+static func _dim_of(tint: StringName) -> StringName:
+	if tint == UiColours.BONE:
+		return UiColours.SOFT
+	return StringName("%s_dim" % tint)
+
+
+## How much of the health line is filled: the hero's health, the revival's progress while the
 ## party recovers, nothing for a hero down.
 func _bar_fraction() -> float:
 	if recovering:

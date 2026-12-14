@@ -477,7 +477,7 @@ func test_r6_pictures_come_from_the_hero_sheet() -> void:
 	assert_eq(HeroPortrait._hold(-8, 3, 10), -3, "and to hold its end")
 	assert_eq(HeroPortrait._hold(0, 3, 10), 0, "left where it holds the span")
 
-	assert_eq(HeroFrameView.ICON_BOX, Rect2(5, 14, 20, 20), "the frame's box as it was")
+	assert_eq(HeroFrameView.ICON_BOX, Rect2(6, 6, 28, 28), "the frame's box (spec 208)")
 	assert_eq(HeroFrameView.ICON_SIZE, Vector2(16, 16), "its picture's size as it was")
 	assert_eq(HeroWindow.PORTRAIT_BOX, Rect2(0, 0, 36, 36), "the hero window's box as it was")
 	assert_eq(RosterCard.PICTURE, Vector2(32, 32), "the roster card's as it was")

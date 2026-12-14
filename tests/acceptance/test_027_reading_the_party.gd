@@ -328,7 +328,7 @@ func test_r4_frames_show_who_is_down() -> void:
 	knight.health = 0
 	_hud.advance(0.016)
 	assert_true(frames[0].shown.is_dimmed(), "a dead hero's frame is dimmed")
-	assert_eq(frames[0].level_label.text, "Down", "and reads Down where the level was")
+	assert_eq(frames[0].health_text(), "Down", "and reads Down where the number was")
 	for i: int in range(1, 4):
 		assert_eq(frames[i].level_label.text, "Lv 5", "the living show their level")
 		assert_false(frames[i].shown.is_dimmed())
@@ -337,7 +337,7 @@ func test_r4_frames_show_who_is_down() -> void:
 		hero.health = 0
 	assert_true(_step_until(_in_state(Expedition.State.REVIVING), 5), "a wipe")
 	for frame: HeroFrameView in frames:
-		assert_eq(frame.level_label.text, "Recovering", "all four recover")
+		assert_eq(frame.health_text(), "Recovering", "all four recover")
 		assert_true(frame.shown.is_dimmed())
 	assert_true(_step_until(_in_state(Expedition.State.TRAVELLING), 100), "the revival")
 	for frame: HeroFrameView in frames:
