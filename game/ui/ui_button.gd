@@ -1,12 +1,17 @@
 class_name UiButton
 extends Button
-## A button on the UI layer, drawn by the theme ([UiTheme]): bold text, four looks
-## told apart, never smaller than [constant UiTheme.BUTTON_HEIGHT] UI pixels tall. Over the
-## theme's box a lit button has a gold band along its bottom and one that is off a dashed
-## border. A button that has a key shows it after its text in a quieter colour
-## ([code]Shop  U[/code]), or set apart in a small key cap when [member key_cap] is set (as the
-## button bar's are), which [member key_corner] makes smaller and puts at the button's top right
-## corner; [member lit] shows a toggle that is on, drawn as pressed.
+## A button on the UI layer, never smaller than [constant UiTheme.BUTTON_HEIGHT] UI pixels tall,
+## that draws itself: its plate, its border, its icon, its text in the plain weight and its key,
+## in five looks ([method look_names]): at rest, under the mouse, chosen ([member lit], a toggle
+## that is on: a [code]bone[/code] line along its bottom), offering ([member offers], something
+## to take: gold) and off (a dashed border, [code]faint[/code] text). A [member quiet] button
+## shares a plate with its neighbours and draws no box of its own. From at rest to under the
+## mouse and back the colours ease over [constant EASE_SECONDS]; while the left button is held on
+## it its content sinks a pixel. Only an easing button does work in a frame.
+##
+## A button that has a key shows it after its text in [code]faint[/code] ([code]Shop  U[/code]),
+## or set apart in a small key cap when [member key_cap] is set (as the button bar's are), which
+## [member key_corner] makes smaller and puts at the button's top right corner.
 
 ## The gap between the text and the key hint, in UI pixels.
 const HINT_GAP: int = 8
@@ -20,12 +25,29 @@ const CAP_GAP: int = 5
 const CORNER_PAD: int = 1
 const CORNER_HEIGHT: int = UiText.CAP_HEIGHT + 2 * CORNER_PAD + 3
 const CORNER_GAP: int = 1
-## The band along a lit button's bottom, inside its border: its height in UI pixels, and how
-## much of it is gold.
+## The line under a chosen button, in UI pixels tall: along its bottom inside the border, or,
+## on a quiet button, under its text this far above its bottom.
 const LIT_BAND: float = 2.0
-const LIT_SHARE: float = 0.3
+const QUIET_LIFT: float = 2.0
 ## How long each dash of an off button's border is, and each gap between two.
 const DASH: float = 2.0
+## Seconds a button takes to ease from at rest to under the mouse, and back.
+const EASE_SECONDS: float = 0.08
+## How far a held button's content sinks, in UI pixels.
+const SINK: int = 1
+## An icon's tint on a button that is off.
+const ICON_OFF: Color = Color(1, 1, 1, 0.4)
+## Each look's plate, border and text, by name, at rest and under the mouse; &"" for a part
+## not drawn. A quiet button has no box: its plate shows only under the mouse.
+const LOOKS: Dictionary[StringName, Array] = {
+	&"rest": [[&"fill", &"edge", &"bone"], [&"mid", &"soft", &"bone"]],
+	&"chosen": [[&"mid", &"edge", &"bone"], [&"mid", &"soft", &"bone"]],
+	&"offers": [[&"fill", &"gold", &"gold"], [&"mid", &"gold_hot", &"gold_hot"]],
+	&"off": [[&"fill", &"edge", &"faint"], [&"fill", &"edge", &"faint"]],
+	&"quiet_rest": [[&"", &"", &"soft"], [&"mid", &"", &"bone"]],
+	&"quiet_chosen": [[&"", &"", &"bone"], [&"mid", &"", &"bone"]],
+	&"quiet_off": [[&"", &"", &"faint"], [&"", &"", &"faint"]],
+}
 
 ## The key that does what the button does, shown after its text; "" for none.
 var key_hint: String = "":
@@ -54,20 +76,49 @@ var cap_edge: Color
 var cap_fill: Color
 var key_drawn: String = ""
 var key_colour: Color
-## What the last draw put on the button for its state: a lit one's band (no area unless lit),
-## and how many gaps were painted over the border of one that is off.
+## What the last draw painted, for tests: the plate's and the border's colours (clear when not
+## drawn), the text's colour, how far the content was sunk (0 or 1), a chosen button's line (no
+## area unless chosen) and how many gaps were painted over the border of one that is off.
+var plate_drawn: Color
+var border_drawn: Color
+var text_drawn: Color
+var sunk_drawn: int = 0
 var band_drawn: Rect2 = Rect2()
 var dashes_drawn: int = 0
-## True for a toggle that is on: it is drawn lit (pressed) until switched off.
+## True for a toggle that is on: it is drawn chosen until switched off.
 var lit: bool = false:
 	set(value):
 		if lit != value:
 			lit = value
 			set_pressed_no_signal(value)
+			queue_redraw()
+## True for a button that gives the player something when pressed (buy, recruit, learn): drawn
+## in gold, over [member lit].
+var offers: bool = false:
+	set(value):
+		if offers != value:
+			offers = value
+			queue_redraw()
+## True for a button that shares a plate with its neighbours (a tab, a button of the bar): no
+## plate or border of its own.
+var quiet: bool = false:
+	set(value):
+		if quiet != value:
+			quiet = value
+			queue_redraw()
+
+## How far the look has eased from at rest (0) to under the mouse (1).
+var _under: float = 0.0
+## True while the mouse is over the button, and while the left button is held on it.
+var _hovering: bool = false
+var _held: bool = false
+## True from the mouse's arrival or leaving until the look has eased to match.
+var _easing: bool = false
 
 
 func _init(label_text: String = "", key: String = "") -> void:
 	text = label_text
+	theme_type_variation = UiTheme.UI_BUTTON
 	# A toggle, so a lit button can be drawn pressed; a click never changes that by itself.
 	toggle_mode = true
 	focus_mode = Control.FOCUS_NONE
@@ -78,7 +129,114 @@ func _init(label_text: String = "", key: String = "") -> void:
 
 func _ready() -> void:
 	toggled.connect(func(_on: bool) -> void: set_pressed_no_signal(lit))
+	set_process(false)
 	_fit()
+
+
+func _process(delta: float) -> void:
+	advance(delta)
+
+
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_MOUSE_ENTER:
+			_hovering = true
+			_ease()
+		NOTIFICATION_MOUSE_EXIT:
+			_hovering = false
+			_ease()
+		NOTIFICATION_VISIBILITY_CHANGED:
+			if not is_visible_in_tree():
+				_hovering = false
+				_held = false
+				_under = 0.0
+				_easing = false
+				set_process(false)
+
+
+func _gui_input(event: InputEvent) -> void:
+	var press: InputEventMouseButton = event as InputEventMouseButton
+	if press == null or press.button_index != MOUSE_BUTTON_LEFT:
+		return
+	var held: bool = press.pressed and not disabled
+	if held != _held:
+		_held = held
+		queue_redraw()
+
+
+## Moves the ease on by [param delta] seconds toward the look the mouse asks for, redrawing as it
+## goes; when it arrives the button stops working in a frame. Called every frame while easing;
+## tests call it.
+func advance(delta: float) -> void:
+	var goal: float = _goal()
+	var step: float = delta / EASE_SECONDS
+	_under = minf(_under + step, goal) if goal > _under else maxf(_under - step, goal)
+	queue_redraw()
+	if is_equal_approx(_under, goal):
+		_under = goal
+		_easing = false
+		set_process(false)
+
+
+## True while the left mouse button is held on the button (its content is drawn sunk).
+func is_held() -> bool:
+	return _held and not disabled
+
+
+## The names of the look's plate, border and text colours, at rest or [param under] the mouse;
+## [code]&""[/code] for a plate or border not drawn.
+func look_names(under: bool) -> Array[StringName]:
+	var pair: Array = LOOKS[look()]
+	var made: Array[StringName] = []
+	var names: Array = pair[1 if under and not disabled else 0]
+	made.assign(names)
+	return made
+
+
+## Which of [constant LOOKS] the button wears: off, offering (over chosen), chosen or at rest,
+## each quiet or not.
+func look() -> StringName:
+	var named: StringName = &"rest"
+	if disabled:
+		named = &"off"
+	elif offers and not quiet:
+		named = &"offers"
+	elif lit:
+		named = &"chosen"
+	return StringName("quiet_" + named) if quiet else named
+
+
+## The look the mouse asks for: 1 under it, else 0; 0 for a button that is off.
+func _goal() -> float:
+	return 1.0 if _hovering and not disabled else 0.0
+
+
+## Starts easing toward the look the mouse asks for, or, for a button that is off, takes it at
+## once.
+func _ease() -> void:
+	if disabled:
+		_under = 0.0
+		queue_redraw()
+		return
+	if not is_equal_approx(_under, _goal()):
+		_easing = true
+		set_process(true)
+
+
+## The colour of one part between at rest ([param from]) and under the mouse ([param to]) at
+## [param share]: a part not drawn at one end is the other's colour, clear.
+static func _between(from: StringName, to: StringName, share: float) -> Color:
+	if from.is_empty() and to.is_empty():
+		return Color(0, 0, 0, 0)
+	var start: Color = (
+		Color(UiColours.colour(to), 0.0) if from.is_empty() else UiColours.colour(from)
+	)
+	var end: Color = Color(UiColours.colour(from), 0.0) if to.is_empty() else UiColours.colour(to)
+	if share <= 0.0:
+		return start
+	if share >= 1.0:
+		return end
+	return start.lerp(end, share)
 
 
 func _draw() -> void:
@@ -87,40 +245,92 @@ func _draw() -> void:
 	key_drawn = ""
 	band_drawn = Rect2()
 	dashes_drawn = 0
-	var mode: DrawMode = get_draw_mode()
-	if mode == DRAW_PRESSED or mode == DRAW_HOVER_PRESSED:
-		band_drawn = Rect2(1.0, size.y - 1.0 - LIT_BAND, size.x - 2.0, LIT_BAND)
-		draw_rect(band_drawn, band_colour())
-	elif mode == DRAW_DISABLED:
-		var gap: Color = UiColours.colour(UiColours.FILL)
+	if disabled:
+		_under = 0.0
+		_held = false
+	elif not _easing:
+		# Turned on under the mouse: it takes the look at once.
+		_under = _goal()
+	var rest: Array[StringName] = look_names(false)
+	var over: Array[StringName] = look_names(true)
+	var plate: Color = _between(rest[0], over[0], _under)
+	var border: Color = _between(rest[1], over[1], _under)
+	text_drawn = _between(rest[2], over[2], _under)
+	var whole := Rect2(Vector2.ZERO, size)
+	border_drawn = border if border.a > 0.0 else Color(0, 0, 0, 0)
+	plate_drawn = plate if plate.a > 0.0 else Color(0, 0, 0, 0)
+	if border.a > 0.0:
+		draw_rect(whole, border)
+		if plate.a > 0.0:
+			draw_rect(whole.grow(-1.0), plate)
+	elif plate.a > 0.0:
+		draw_rect(whole, plate)
+	if disabled and not quiet:
 		for dash: Rect2 in gaps(size):
-			draw_rect(dash, gap)
+			draw_rect(dash, plate)
 			dashes_drawn += 1
+	if lit and not disabled and (quiet or not offers):
+		band_drawn = _band()
+		draw_rect(band_drawn, UiColours.colour(UiColours.BONE))
+	sunk_drawn = SINK if is_held() else 0
+	var sunk := Vector2(0, sunk_drawn)
+	if icon != null:
+		var pictured: Rect2 = icon_rect()
+		pictured.position += sunk
+		draw_texture_rect(icon, pictured, false, ICON_OFF if disabled else Color.WHITE)
+	if not text.is_empty():
+		var line: Rect2 = name_rect()
+		var baseline := Vector2(line.position.x, line.position.y + UiText.ASCENT) + sunk
+		draw_string(
+			get_theme_font(&"font"),
+			baseline,
+			text,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			UiText.SIZE,
+			text_drawn
+		)
+	_draw_key(sunk)
+
+
+## The line under a chosen button: along its bottom inside the border, or on a quiet one under
+## its text (and its icon beside the text).
+func _band() -> Rect2:
+	if not quiet:
+		return Rect2(1.0, size.y - 1.0 - LIT_BAND, size.x - 2.0, LIT_BAND)
+	var under: Rect2 = name_rect()
+	var pictured: Rect2 = icon_rect()
+	if pictured.has_area() and vertical_icon_alignment != VERTICAL_ALIGNMENT_TOP:
+		under = pictured if not under.has_area() else under.merge(pictured)
+	elif not under.has_area():
+		under = pictured
+	return Rect2(under.position.x, size.y - QUIET_LIFT - LIT_BAND, under.size.x, LIT_BAND)
+
+
+func _draw_key(sunk: Vector2) -> void:
 	if key_hint.is_empty():
 		return
-	key_colour = UiColours.colour(UiColours.FAINT if mode == DRAW_DISABLED else UiColours.SOFT)
 	var at: Rect2 = key_rect()
 	var letter := Vector2(at.position.x, at.position.y + UiText.ASCENT)
+	key_colour = UiColours.colour(UiColours.FAINT)
 	if key_cap:
 		# The cap: an edge all round, two pixels of it below, as a key stands off its board.
+		key_colour = UiColours.colour(UiColours.FAINT if disabled else UiColours.SOFT)
 		var pad: int = CORNER_PAD if key_corner else CAP_PAD
 		cap_edge = UiColours.colour(UiColours.EDGE)
 		cap_fill = UiColours.colour(UiColours.FILL)
+		at.position += sunk
 		cap_face = Rect2(at.position + Vector2.ONE, at.size - Vector2(2, 3))
 		draw_rect(at, cap_edge)
 		draw_rect(cap_face, cap_fill)
 		cap_drawn = at
 		letter = at.position + Vector2(pad + 1, at.size.y - 3)
+	else:
+		letter += sunk
 	draw_string(
 		UiText.font(), letter, key_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.SIZE, key_colour
 	)
 	key_drawn = key_hint
-
-
-## The band along a lit button's bottom: [code]gold[/code] at [constant LIT_SHARE] over
-## [code]fill[/code].
-static func band_colour() -> Color:
-	return UiColours.over(UiColours.GOLD, LIT_SHARE)
 
 
 ## The gaps painted over the border of a button of [param button_size] that is off, so it reads
@@ -157,8 +367,8 @@ func key_rect() -> Rect2:
 	return Rect2(right - wide, top - 2.0, wide, UiText.LINE_HEIGHT + 2.0)
 
 
-## Where the icon is drawn, in the button's own pixels: at the left or in the middle, at the top
-## or half way down, as its alignments say; no area with no icon.
+## Where the icon is drawn, in the button's own pixels: at the left, in the middle or at the
+## right, at the top or half way down, as its alignments say; no area with no icon.
 func icon_rect() -> Rect2:
 	if icon == null:
 		return Rect2()
@@ -167,13 +377,15 @@ func icon_rect() -> Rect2:
 	var at := Vector2(box.get_margin(SIDE_LEFT), box.get_margin(SIDE_TOP))
 	if icon_alignment == HORIZONTAL_ALIGNMENT_CENTER:
 		at.x = floorf((size.x - drawn.x) / 2.0)
+	elif icon_alignment == HORIZONTAL_ALIGNMENT_RIGHT:
+		at.x = size.x - box.get_margin(SIDE_RIGHT) - drawn.x
 	if vertical_icon_alignment == VERTICAL_ALIGNMENT_CENTER:
 		at.y = floorf((size.y - drawn.y) / 2.0)
 	return Rect2(at, drawn)
 
 
 ## Where the text's line is drawn, in the button's own pixels: under an icon at the top, else
-## beside the icon; no area with no text.
+## beside the icon (centred in what the icon leaves when the text is); no area with no text.
 func name_rect() -> Rect2:
 	if text.is_empty():
 		return Rect2()
@@ -187,6 +399,8 @@ func name_rect() -> Rect2:
 		top = pictured.end.y + get_theme_constant(&"h_separation")
 	elif pictured.has_area() and icon_alignment == HORIZONTAL_ALIGNMENT_LEFT:
 		left = pictured.end.x + get_theme_constant(&"h_separation")
+	elif pictured.has_area() and icon_alignment == HORIZONTAL_ALIGNMENT_RIGHT:
+		room.x = pictured.position.x - get_theme_constant(&"h_separation")
 	var at := Vector2(left, top + floorf((room.y - top - UiText.LINE_HEIGHT) / 2.0))
 	if alignment == HORIZONTAL_ALIGNMENT_CENTER:
 		at.x = left + floorf((room.x - left - wide) / 2.0)

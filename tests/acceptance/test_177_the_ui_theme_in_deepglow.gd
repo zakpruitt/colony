@@ -130,23 +130,14 @@ func test_r3_a_panel_is_dark_with_a_lit_corner() -> void:
 			continue
 		assert_eq(box.fill, _c(&"fill"), "%s: fill" % what)
 		assert_eq(box.edge, _c(&"edge"), "%s: a border" % what)
-		assert_true(box.marked, "%s: its corners are marked" % what)
+		# Spec 203: only a window is marked, at its top left alone.
+		assert_eq(box.marked, what == "window", "%s: marked only on a window" % what)
 		assert_eq(box.lit, _c(&"bone"), "%s: the top left mark" % what)
-		assert_eq(box.quiet, _c(&"faint"), "%s: the bottom right mark" % what)
 		var marks: Array[Rect2] = box.marks(Rect2(10, 20, 100, 50))
-		assert_eq(
-			marks,
-			(
-				[
-					Rect2(10, 20, 4, 1),
-					Rect2(10, 20, 1, 4),
-					Rect2(106, 69, 4, 1),
-					Rect2(109, 66, 1, 4),
-				]
-				as Array[Rect2]
-			),
-			"%s: 4 pixels along each side, over the border" % what
-		)
+		var expected: Array[Rect2] = []
+		if what == "window":
+			expected = [Rect2(10, 20, 4, 1), Rect2(10, 20, 1, 4)]
+		assert_eq(marks, expected, "%s: 4 pixels along each side, over the border" % what)
 	# One box for each look, shared: not a copy a panel.
 	var theme: Theme = UiTheme.theme()
 	assert_same(window.get_theme_stylebox(&"panel"), theme.get_stylebox(&"panel", UiTheme.WINDOW))
@@ -158,19 +149,19 @@ func test_r3_a_panel_is_dark_with_a_lit_corner() -> void:
 	# The edge is one pixel: the content starts one pixel in.
 	assert_eq(window.get_theme_stylebox(&"panel").get_margin(SIDE_LEFT), 1.0, "a one-pixel border")
 	assert_eq(window.get_theme_stylebox(&"panel").get_margin(SIDE_BOTTOM), 1.0)
-	assert_eq(tip.get_theme_stylebox(&"panel").get_margin(SIDE_LEFT), 6.0, "the tooltip's padding")
-	assert_eq(tip.get_theme_stylebox(&"panel").get_margin(SIDE_TOP), 4.0)
+	assert_eq(tip.get_theme_stylebox(&"panel").get_margin(SIDE_LEFT), 9.0, "the tooltip's padding")
+	assert_eq(tip.get_theme_stylebox(&"panel").get_margin(SIDE_TOP), 6.0)
 	# The title bar and the title.
 	var bar: StyleBoxFlat = window.title_bar.get_theme_stylebox(&"panel") as StyleBoxFlat
 	assert_not_null(bar, "the title bar's box")
-	assert_eq(bar.bg_color, _c(&"mid"), "the title bar is mid")
+	assert_eq(bar.bg_color, _c(&"fill"), "the title bar is fill")
 	assert_eq(bar.border_color, _c(&"edge"), "with an edge line")
 	assert_eq(
 		[bar.border_width_bottom, bar.border_width_top, bar.border_width_left],
 		[1, 0, 0],
 		"under it only"
 	)
-	assert_eq(_colour(window.title_label), _c(&"gold"), "the title in gold")
+	assert_eq(_colour(window.title_label), _c(&"bone"), "the title in bone")
 	assert_eq(window.title_label.get_theme_font(&"font"), UiText.font(true), "bold")
 	# R8: a tooltip's words are bone.
 	assert_eq(_colour(tip.label), _c(&"bone"), "a tooltip's text")
@@ -181,15 +172,16 @@ func test_r3_a_panel_is_dark_with_a_lit_corner() -> void:
 
 func test_r4_a_button_has_four_looks() -> void:
 	var theme: Theme = UiTheme.theme()
-	# state, fill, border, the text's theme colour and its name
+	# state, fill, border, the text's theme colour and its name: a plain Button's (spec 203; a
+	# UiButton draws its own looks, test_203)
 	var looks: Array[Array] = [
 		[&"normal", &"fill", &"edge", &"font_color", &"bone"],
-		[&"hover", &"mid", &"bone", &"font_hover_color", &"bone"],
-		[&"pressed", &"fill", &"gold", &"font_pressed_color", &"gold"],
-		[&"hover_pressed", &"fill", &"gold", &"font_hover_pressed_color", &"gold_hot"],
+		[&"hover", &"mid", &"soft", &"font_hover_color", &"bone"],
+		[&"pressed", &"mid", &"edge", &"font_pressed_color", &"bone"],
+		[&"hover_pressed", &"mid", &"soft", &"font_hover_pressed_color", &"bone"],
 		[&"disabled", &"fill", &"edge", &"font_disabled_color", &"faint"],
 	]
-	for type: StringName in [&"Button", UiTheme.BAR_BUTTON]:
+	for type: StringName in [&"Button"]:
 		for look: Array in looks:
 			var state: StringName = look[0]
 			var fill: StringName = look[1]
@@ -202,7 +194,7 @@ func test_r4_a_button_has_four_looks() -> void:
 			assert_eq(box.border_color, _c(border), "%s: border" % what)
 			assert_eq(box.border_width_top, 1, "%s: one pixel" % what)
 			assert_eq(theme.get_color(text_item, &"Button"), _c(text), "%s: text" % what)
-	# The lit band and the dashed border are drawn on the button.
+	# The chosen line and the dashed border are drawn on the button.
 	var holder := VBoxContainer.new()
 	_themed(holder)
 	var rest := UiButton.new("Rest")
@@ -220,7 +212,6 @@ func test_r4_a_button_has_four_looks() -> void:
 		Rect2(1, lit.size.y - 3, lit.size.x - 2, 2),
 		"lit: a 2-pixel band along the bottom, inside the border"
 	)
-	assert_eq(UiButton.band_colour(), _c(&"fill").lerp(_c(&"gold"), 0.3), "gold at 30% over fill")
 	assert_eq(lit.dashes_drawn, 0, "lit: a whole border")
 	assert_false(off.band_drawn.has_area(), "off: no band")
 	var gaps: Array[Rect2] = UiButton.gaps(off.size)
@@ -294,82 +285,36 @@ func test_r5_a_key_cap_and_a_marker() -> void:
 # --- R6 ------------------------------------------------------------------------
 
 
-## What a bar of [param rect] paints at [param fraction] and [param step]: each rectangle and
-## its colour, in order.
-func _strokes(
-	rect: Rect2, fraction: float, colour: Color, step: int, thin: bool = false
-) -> Array[Array]:
+## What a bar of [param rect] paints at [param fraction]: each rectangle and its colour, in order.
+func _strokes(rect: Rect2, fraction: float, colour: Color, thin: bool = false) -> Array[Array]:
 	var rects: Array[Rect2] = []
 	var colours: PackedColorArray = []
-	UiBar.strokes(rect, fraction, colour, step, thin, rects, colours)
+	UiBar.strokes(rect, fraction, colour, -1.0, thin, rects, colours)
 	var made: Array[Array] = []
 	for i: int in rects.size():
 		made.append([rects[i], colours[i]])
 	return made
 
 
-func _bands(strokes: Array[Array], band: Color) -> Array[Rect2]:
-	var made: Array[Rect2] = []
-	for stroke: Array in strokes:
-		var colour: Color = stroke[1]
-		var rect: Rect2 = stroke[0]
-		if colour == band:
-			made.append(rect)
-	return made
-
-
-## Where the whole bands among [param bands] start on the row [param y], left to right.
-func _band_starts(bands: Array[Rect2], y: float) -> Array[float]:
-	var made: Array[float] = []
-	for piece: Rect2 in bands:
-		if piece.position.y == y and piece.size.x == 2.0:
-			made.append(piece.position.x)
-	made.sort()
-	return made
-
-
 func test_r6_a_bar_is_light_in_a_tube() -> void:
+	# Spec 203: a mid track with no border, the fill, a white leading edge; no shimmer.
 	var rect := Rect2(0, 0, 102, 8)
-	var inner: Rect2 = rect.grow(-1.0)
 	var light: Color = _c(&"knight")
-	var band: Color = light.lerp(_c(&"white"), 0.34)
-	var half: Array[Array] = _strokes(rect, 0.5, light, 0)
-	assert_eq(half[0], [rect, _c(&"edge")], "an edge border")
-	assert_eq(half[1], [inner, _c(&"mid")], "a mid track")
-	assert_eq(half[2], [Rect2(1, 1, 50, 6), light], "the fill in its colour")
-	assert_eq(half[-1], [Rect2(50, 1, 1, 6), _c(&"white")], "a white leading edge at its end")
-	# The shimmer: slanted bands 2 wide every 16, inside the fill.
-	var bands: Array[Rect2] = _bands(half, band)
-	assert_gt(bands.size(), 6, "bands of white at 34% over the fill")
-	var fill_rect := Rect2(1, 1, 50, 6)
-	var rows: Dictionary[float, bool] = {}
-	for piece: Rect2 in bands:
-		assert_true(fill_rect.encloses(piece), "a band %s stays in the fill" % piece)
-		assert_eq(piece.size.y, 1.0, "a row at a time")
-		assert_lte(piece.size.x, 2.0, "2 wide")
-		rows[piece.position.y] = true
-	assert_eq(rows.size(), 6, "on every row of the fill")
-	var bottom: Array[float] = _band_starts(bands, 6.0)
-	var above: Array[float] = _band_starts(bands, 5.0)
-	assert_eq(bottom[2] - bottom[1], 16.0, "every 16")
-	assert_eq(above[1] - bottom[1], 1.0, "slanted: a pixel over, a row up")
-	# A step slides them 2 pixels; 8 steps bring them round.
-	var next: Array[Rect2] = _bands(_strokes(rect, 0.5, light, 1), band)
-	assert_true(_band_starts(next, 6.0).has(bottom[1] + 2.0), "a step slides a band 2 pixels")
-	assert_eq(_strokes(rect, 0.5, light, 8), half, "8 steps are one spacing")
-	assert_ne(_strokes(rect, 0.5, light, 4), half)
-	# No leading edge at 0 or when full; nothing but the tube at 0.
-	assert_eq(_strokes(rect, 0.0, light, 0), [[rect, _c(&"edge")], [inner, _c(&"mid")]], "at 0")
-	var full: Array[Array] = _strokes(rect, 1.0, light, 0)
-	assert_eq(full[2], [inner, light] as Array, "full")
-	assert_eq(_bands(full, _c(&"white")), [] as Array[Rect2], "full: no leading edge")
-	assert_gt(_bands(full, band).size(), 6, "full: it shimmers")
+	var half: Array[Array] = _strokes(rect, 0.5, light)
+	assert_eq(
+		half,
+		[[rect, _c(&"mid")], [Rect2(0, 0, 51, 8), light], [Rect2(50, 0, 1, 8), _c(&"white")]],
+		"a mid track, the fill in its colour, a white leading edge at its end"
+	)
+	# No leading edge at 0 or when full; nothing but the track at 0.
+	assert_eq(_strokes(rect, 0.0, light), [[rect, _c(&"mid")]], "at 0")
+	assert_eq(_strokes(rect, 1.0, light), [[rect, _c(&"mid")], [rect, light]], "full")
 	# The thin bar: the experience line.
 	var line := Rect2(0, 0, 100, 3)
 	assert_eq(
-		_strokes(line, 0.25, _c(&"bone"), 3, true),
+		_strokes(line, 0.25, _c(&"bone"), true),
 		[[line, _c(&"mid")], [Rect2(0, 0, 25, 3), _c(&"bone")]],
-		"thin: bone on mid, no border, no edge, no shimmer"
+		"thin: bone on mid, no border, no edge"
 	)
 	var thin := UiBar.new()
 	thin.thin = true
@@ -379,7 +324,7 @@ func test_r6_a_bar_is_light_in_a_tube() -> void:
 	assert_eq(thin.custom_minimum_size.y, 6.0, "no longer thin: the height it was made with")
 	thin.thin = true
 	assert_eq(thin.fill, &"bone", "a bar given no colour is bone")
-	# The clock: a step each 0.2 s, and a bar redraws only on a step, its fraction or its colour.
+	# The clock everything that blinks shares: a step each 0.2 s.
 	var before: int = UiBar.step()
 	for i: int in 400:
 		if UiBar.step() != before:
@@ -395,42 +340,23 @@ func test_r6_a_bar_is_light_in_a_tube() -> void:
 	UiBar.tick(0.05)
 	before = UiBar.step()
 	main.ui.advance(0.2)
-	assert_eq(UiBar.step(), (before + 1) % 8, "UiRoot.advance moves the shimmer on")
+	assert_eq(UiBar.step(), (before + 1) % 8, "UiRoot.advance moves the clock on")
 	main.free()
+	# A bar redraws only on its fraction or its colour, never on the clock.
 	var holder := VBoxContainer.new()
 	holder.size = Vector2(120, 80)
 	_themed(holder)
 	var shown := UiBar.new(&"knight")
 	shown.fraction = 0.5
-	var empty := UiBar.new(&"knight")
-	var hidden := UiBar.new(&"knight")
-	hidden.fraction = 0.5
-	hidden.visible = false
-	var slim := UiBar.new()
-	slim.thin = true
-	slim.fraction = 0.5
-	for bar: UiBar in [shown, empty, hidden, slim]:
-		holder.add_child(bar)
+	holder.add_child(shown)
 	await _frames()
-	var drawn: Dictionary[UiBar, int] = {}
-	for bar: UiBar in [shown, empty, hidden, slim]:
-		drawn[bar] = bar.draws
 	assert_gt(shown.draws, 0, "a bar is drawn")
-	var steps: int = 0
-	var last: int = UiBar.step()
+	var settled: int = shown.draws
 	for frame: int in 120:
 		UiBar.tick(1.0 / 60.0)
-		if UiBar.step() != last:
-			last = UiBar.step()
-			steps += 1
 		await get_tree().process_frame
 	await _frames()
-	assert_between(steps, 9, 10, "2 seconds are 10 steps")
-	assert_eq(shown.draws - drawn[shown], steps, "5 redraws a second")
-	assert_eq(empty.draws - drawn[empty], 0, "none when empty")
-	assert_eq(hidden.draws - drawn[hidden], 0, "none when hidden")
-	assert_eq(slim.draws - drawn[slim], 0, "none for the thin bar")
-	var settled: int = shown.draws
+	assert_eq(shown.draws, settled, "2 seconds of the clock: no redraw")
 	shown.fraction = 0.5
 	shown.fill = &"knight"
 	await _frames()
@@ -449,34 +375,39 @@ func test_r6_a_bar_is_light_in_a_tube() -> void:
 func test_r7_tips_tabs_and_scroll_bars() -> void:
 	var theme: Theme = UiTheme.theme()
 	assert_eq(theme.get_color(&"font_color", &"TooltipLabel"), _c(&"bone"), "a tooltip's text")
+	# Spec 203: a tab is a quiet button, with no box; the open one bone over a bone line.
 	for type: StringName in [&"TabBar", &"TabContainer"]:
-		var rest: StyleBoxFlat = _flat(type, &"tab_unselected")
-		assert_eq(
-			[rest.bg_color, rest.border_color], [_c(&"fill"), _c(&"edge")], "%s at rest" % type
-		)
+		var rest: UiTheme.LineBox = theme.get_stylebox(&"tab_unselected", type) as UiTheme.LineBox
+		var over: UiTheme.LineBox = theme.get_stylebox(&"tab_hovered", type) as UiTheme.LineBox
+		var open: UiTheme.LineBox = theme.get_stylebox(&"tab_selected", type) as UiTheme.LineBox
+		assert_not_null(rest, "%s at rest" % type)
+		assert_not_null(over, "%s under the mouse" % type)
+		assert_not_null(open, "%s: the open tab's box" % type)
+		if rest == null or over == null or open == null:
+			continue
+		assert_eq(rest.plate.a, 0.0, "%s at rest: no plate" % type)
 		assert_eq(
 			theme.get_color(&"font_unselected_color", type), _c(&"soft"), "%s: soft text" % type
 		)
-		var over: StyleBoxFlat = _flat(type, &"tab_hovered")
-		assert_eq(over.bg_color, _c(&"mid"), "%s under the mouse" % type)
+		assert_eq(over.plate, _c(&"mid"), "%s under the mouse" % type)
 		assert_eq(theme.get_color(&"font_hovered_color", type), _c(&"bone"), "%s: bone text" % type)
-		var open: UiTheme.PanelBox = theme.get_stylebox(&"tab_selected", type) as UiTheme.PanelBox
-		assert_not_null(open, "%s: the open tab's box" % type)
-		if open != null:
-			assert_eq(open.fill, _c(&"fill"), "%s: the open one is fill" % type)
-			assert_eq(open.top, _c(&"gold"), "%s: a gold line along its top" % type)
-			assert_false(open.marked, "%s: no corner marks" % type)
-			assert_eq(
-				open.get_margin(SIDE_LEFT),
-				rest.get_margin(SIDE_LEFT),
-				"%s: padded as the others" % type
-			)
-			assert_eq(open.get_margin(SIDE_TOP), rest.get_margin(SIDE_TOP))
+		assert_eq(open.line, _c(&"bone"), "%s: a bone line under the open one" % type)
 		assert_eq(
-			theme.get_color(&"font_selected_color", type), _c(&"gold"), "%s: gold text" % type
+			open.get_margin(SIDE_LEFT),
+			rest.get_margin(SIDE_LEFT),
+			"%s: padded as the others" % type
+		)
+		assert_eq(open.get_margin(SIDE_TOP), rest.get_margin(SIDE_TOP))
+		assert_eq(
+			theme.get_color(&"font_selected_color", type), _c(&"bone"), "%s: bone text" % type
 		)
 		assert_eq(theme.get_color(&"font_disabled_color", type), _c(&"faint"), "%s: off" % type)
 	assert_eq(_flat(&"VScrollBar", &"scroll").bg_color, _c(&"fill"), "a scroll bar's track")
-	assert_eq(_flat(&"VScrollBar", &"grabber").bg_color, _c(&"faint"), "its grabber")
-	assert_eq(_flat(&"VScrollBar", &"grabber_highlight").bg_color, _c(&"soft"), "under the mouse")
-	assert_eq(_flat(&"VScrollBar", &"grabber_pressed").bg_color, _c(&"bone"), "held")
+	var grabbers: Dictionary[StringName, StringName] = {
+		&"grabber": &"edge", &"grabber_highlight": &"faint", &"grabber_pressed": &"soft"
+	}
+	for item: StringName in grabbers:
+		var grab: UiTheme.StripBox = theme.get_stylebox(item, &"VScrollBar") as UiTheme.StripBox
+		assert_not_null(grab, "its %s" % item)
+		if grab != null:
+			assert_eq(grab.colour, _c(grabbers[item]), "its %s" % item)

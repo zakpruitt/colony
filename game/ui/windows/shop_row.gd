@@ -258,7 +258,7 @@ func refresh(upgrades: Upgrades, party: Party, delta: float) -> void:
 		buy_button.text = text
 	buy_button.icon = ResourceIcon.texture(def.resource) if not maxed and needed > 0 else null
 	buy_button.disabled = maxed or not _affordable
-	buy_button.lit = _affordable and not maxed
+	buy_button.offers = _affordable and not maxed
 	_short_gold = maxi(price - party.gold, 0) if not maxed else 0
 	_short_resource = maxi(needed - party.resource(def.resource), 0) if not maxed else 0
 	needs_label.text = needs_for(def, _short_gold, _short_resource)

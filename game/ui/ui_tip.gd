@@ -10,7 +10,8 @@ extends PanelContainer
 ## [member follows_mouse] (as on the frame of the screen, whose labels take no mouse), by
 ## finding which of its controls is under each move of the mouse, as [method point_at] does for
 ## tests. [member covered] says where the mouse is on something in front (a window), which is
-## nowhere for a tip that follows the mouse.
+## nowhere for a tip that follows the mouse. A tip fades in over [constant FADE_SECONDS] as it
+## shows, and hides at once.
 ##
 ## A control may be given a card instead ([method attach_card]): the picture of what it
 ## stands for, a bold title, a grey line saying what kind of thing it is, the body wrapped to
@@ -29,6 +30,8 @@ const CARD_WIDTH: float = 240.0
 const CARD_GAP: float = 6.0
 ## A card's picture: the 16x16 picture at twice its size.
 const CARD_PICTURE: Vector2 = Vector2(32, 32)
+## Seconds a tip takes to fade in once it shows.
+const FADE_SECONDS: float = 0.08
 
 ## The sentences, and the bold title over them (hidden when there is none).
 var label: Label
@@ -61,6 +64,8 @@ var _cards: Dictionary[Control, Callable] = {}
 var _card_box: Control
 ## What the card showing was made from, to tell when it changes.
 var _card_key: String = ""
+## Seconds since the tip showing began to fade in.
+var _shown_for: float = 0.0
 
 
 func _init() -> void:
@@ -72,7 +77,7 @@ func _init() -> void:
 	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_box.add_theme_constant_override(&"separation", 1)
 	add_child(_box)
-	title_label = UiText.label("", UiColours.GOLD, true)
+	title_label = UiText.label("", UiColours.BONE, true)
 	title_label.name = "Title"
 	title_label.visible = false
 	_box.add_child(title_label)
@@ -198,8 +203,16 @@ func advance(delta: float) -> void:
 		visible = false
 		return
 	_rested += delta
-	if _rested >= DELAY:
-		_show()
+	if _rested < DELAY:
+		return
+	var was_shown: bool = visible
+	_show()
+	if not visible:
+		return
+	_shown_for = _shown_for + delta if was_shown else 0.0
+	var faded: float = minf(_shown_for / FADE_SECONDS, 1.0)
+	if modulate.a != faded:
+		modulate.a = faded
 
 
 ## Drops every control freed since it was given a tip, so none is kept for good.

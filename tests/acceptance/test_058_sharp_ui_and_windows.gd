@@ -293,46 +293,41 @@ func test_r4_a_theme() -> void:
 	for padded: UiButton in [button, close]:
 		for state: Array in states:
 			var padded_state: StringName = state[0]
-			var box: StyleBoxFlat = padded.get_theme_stylebox(padded_state) as StyleBoxFlat
+			# A UiButton draws its own look (spec 203); its box keeps the padding: at least 4 UI
+			# pixels inside the one-pixel edge, round the text.
+			var box: StyleBox = padded.get_theme_stylebox(padded_state)
 			var what: String = "%s %s" % [padded.text, padded_state]
-			assert_not_null(box, "%s: a flat box" % what)
+			assert_not_null(box, "%s: a box" % what)
 			if box == null:
 				continue
-			# At least 4 UI pixels of padding inside the edge, round the text.
-			assert_gte(box.content_margin_left - box.border_width_left, 4.0, "%s: left" % what)
-			assert_gte(box.content_margin_right - box.border_width_right, 4.0, "%s: right" % what)
-			assert_gte(box.content_margin_top - box.border_width_top, 4.0, "%s: top" % what)
-			assert_gte(
-				box.content_margin_bottom - box.border_width_bottom, 4.0, "%s: bottom" % what
-			)
-	for state: Array in states:
-		var state_name: StringName = state[0]
-		var colour_name: StringName = state[1]
-		var box: StyleBoxFlat = button.get_theme_stylebox(state_name) as StyleBoxFlat
-		assert_not_null(box, "%s: a flat box" % state[0])
-		if box == null:
-			continue
-		var text: Color = button.get_theme_color(colour_name)
-		looks["%s %s %s" % [box.bg_color, box.border_color, text]] = true
-		for colour: Color in [box.bg_color, box.border_color, text]:
-			assert_true(palette.has(colour), "%s: %s is a palette colour" % [state[0], colour])
-		assert_false(box.anti_aliasing, "%s: hard edges" % state[0])
+			for side: Side in [SIDE_LEFT, SIDE_RIGHT, SIDE_TOP, SIDE_BOTTOM]:
+				assert_gte(box.get_margin(side) - 1.0, 4.0, "%s: side %d" % [what, side])
+	# The states, each drawn its own way: at rest, under the mouse, chosen, off.
+	var drawn: Array[Array] = [button.look_names(false), button.look_names(true)]
+	button.lit = true
+	drawn.append(button.look_names(false))
+	button.lit = false
+	button.disabled = true
+	drawn.append(button.look_names(false))
+	button.disabled = false
+	for look: Array in drawn:
+		looks[str(look)] = true
+		for named: StringName in look:
+			assert_true(palette.has(UiColours.colour(named)), "%s is a palette colour" % named)
 	assert_eq(looks.size(), 4, "four states drawn apart")
 	# Measured: tall enough to hit, wide enough for the text, the key hint shown after it.
 	for made: UiButton in [button, plain]:
 		assert_gte(made.size.y, 20.0, "%s: a hit area at least 20 tall" % made.text)
-		assert_gte(made.size.x, UiText.width(made.text, true) + 8.0, "%s: padded" % made.text)
+		assert_gte(made.size.x, UiText.width(made.text) + 8.0, "%s: padded" % made.text)
 	assert_eq(button.key_hint, "U", "the key hint")
 	assert_eq(button.alignment, HORIZONTAL_ALIGNMENT_LEFT, "the text first")
 	var hinted: float = (
-		UiText.width("Shop", true)
-		+ UiButton.HINT_GAP
-		+ UiText.width("U")
-		+ 2.0 * UiTheme.BUTTON_PAD_X
+		UiText.width("Shop") + UiButton.HINT_GAP + UiText.width("U") + 2.0 * UiTheme.BUTTON_PAD_X
 	)
 	assert_gte(button.size.x, hinted, "room for the text, the gap and the key")
 	assert_gt(button.size.x, plain.size.x, "wider than without the key")
-	# The window's look: a dark panel, a one-pixel light edge, a slightly lighter title bar.
+	# The window's look: a dark panel, a one-pixel light edge, a title bar of the panel's fill
+	# over an edge line (spec 203).
 	main.ui.windows.open_window(UiRoot.ORDERS)
 	await _frames()
 	var window: UiWindow = main.ui.windows.window(UiRoot.ORDERS)
@@ -341,8 +336,8 @@ func test_r4_a_theme() -> void:
 	assert_eq(panel.get_margin(SIDE_TOP), 1.0, "a one-pixel edge")
 	assert_gt(panel.edge.get_luminance(), panel.fill.get_luminance() + 0.1, "a light edge")
 	assert_lt(panel.fill.get_luminance(), 0.2, "on a dark panel")
-	assert_gt(bar.bg_color.get_luminance(), panel.fill.get_luminance(), "a lighter title bar")
-	assert_lt(bar.bg_color.get_luminance() - panel.fill.get_luminance(), 0.1, "slightly")
+	assert_eq(bar.bg_color, panel.fill, "a title bar of the panel's fill")
+	assert_eq(bar.border_color, panel.edge, "an edge line under it")
 	for colour: Color in [panel.fill, panel.edge, bar.bg_color]:
 		assert_true(palette.has(colour), "%s is a palette colour" % colour)
 	assert_gte(window.close_button.size.y, 20.0, "the close button can be hit")
@@ -352,7 +347,9 @@ func test_r4_a_theme() -> void:
 		assert_eq(control.theme, null, "%s takes it from the layer" % control.name)
 	var tip: UiTheme.PanelBox = main.ui.bar.tip.get_theme_stylebox(&"panel") as UiTheme.PanelBox
 	assert_true(palette.has(tip.fill), "the tooltip is themed too")
-	var scroll: StyleBoxFlat = window.get_theme_stylebox(&"grabber", &"VScrollBar") as StyleBoxFlat
+	var scroll: UiTheme.StripBox = (
+		window.get_theme_stylebox(&"grabber", &"VScrollBar") as UiTheme.StripBox
+	)
 	assert_not_null(scroll, "and the scroll bars")
 
 
