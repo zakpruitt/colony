@@ -7,7 +7,7 @@ const CLEAR: Color = Color(0, 0, 0, 0)
 const RICH: int = 10_000_000
 
 
-func _c(colour_name: StringName) -> Color:
+func _named_colour(colour_name: StringName) -> Color:
 	return UiColours.colour(colour_name)
 
 
@@ -58,7 +58,11 @@ func test_r1_a_plate_is_plain_and_a_window_lifted() -> void:
 		assert_not_null(plate, "%s: a panel box" % type)
 		if plate == null:
 			continue
-		assert_eq([plate.fill, plate.edge], [_c(&"fill"), _c(&"edge")], "%s: fill, edge" % type)
+		assert_eq(
+			[plate.fill, plate.edge],
+			[_named_colour(&"fill"), _named_colour(&"edge")],
+			"%s: fill, edge" % type
+		)
 		assert_eq(plate.marks(rect), [] as Array[Rect2], "%s: no corner marks" % type)
 		assert_eq(plate.shadow_rect(rect), Rect2(), "%s: no shadow" % type)
 	assert_eq(theme.get_stylebox(&"panel", UiTheme.FRAME).get_margin(SIDE_LEFT), 1.0, "one pixel")
@@ -78,13 +82,17 @@ func test_r1_a_plate_is_plain_and_a_window_lifted() -> void:
 	assert_not_null(back, "a window not in front has its own look")
 	for box: UiTheme.PanelBox in [front, back]:
 		var what: String = "front" if box == front else "back"
-		assert_eq([box.fill, box.edge], [_c(&"fill"), _c(&"edge")], "%s: fill, edge" % what)
+		assert_eq(
+			[box.fill, box.edge],
+			[_named_colour(&"fill"), _named_colour(&"edge")],
+			"%s: fill, edge" % what
+		)
 		assert_eq(box.outline, Color.BLACK, "%s: a black line" % what)
 		assert_eq(box.outline_rect(rect), Rect2(9, 19, 102, 52), "%s: all round" % what)
 		assert_eq(box.shadow, Color(0, 0, 0, 0.45), "%s: a shadow, black at 45%%" % what)
 		assert_eq(box.shadow_rect(rect), Rect2(10, 71, 100, 3), "%s: under the line" % what)
 		assert_eq(box.get_margin(SIDE_TOP), 1.0, "%s: nothing moves inside" % what)
-	assert_eq(front.lit, _c(&"bone"), "the mark is bone")
+	assert_eq(front.lit, _named_colour(&"bone"), "the mark is bone")
 	assert_eq(
 		front.marks(rect),
 		[Rect2(10, 20, 4, 1), Rect2(10, 20, 1, 4)] as Array[Rect2],
@@ -96,14 +104,14 @@ func test_r1_a_plate_is_plain_and_a_window_lifted() -> void:
 	_themed(window)
 	assert_same(window.get_theme_stylebox(&"panel"), front, "a window wears the front look")
 	var bar: StyleBoxFlat = window.title_bar.get_theme_stylebox(&"panel") as StyleBoxFlat
-	assert_eq(bar.bg_color, _c(&"fill"), "the title bar is fill")
-	assert_eq(bar.border_color, _c(&"edge"), "with an edge line")
+	assert_eq(bar.bg_color, _named_colour(&"fill"), "the title bar is fill")
+	assert_eq(bar.border_color, _named_colour(&"edge"), "with an edge line")
 	assert_eq(
 		[bar.border_width_bottom, bar.border_width_top, bar.border_width_left],
 		[1, 0, 0],
 		"under it"
 	)
-	assert_eq(_colour(window.title_label), _c(&"bone"), "the title is bone")
+	assert_eq(_colour(window.title_label), _named_colour(&"bone"), "the title is bone")
 	assert_eq(window.title_label.get_theme_font(&"font"), UiText.font(true), "and bold")
 
 
@@ -129,16 +137,38 @@ func test_r2_a_button_has_five_looks() -> void:
 	_hover(offering, true)
 	offering.advance(UiButton.EASE_SECONDS)
 	await _frames()
-	_assert_look(rest, [_c(&"fill"), _c(&"edge"), _c(&"bone")], "at rest")
-	_assert_look(under, [_c(&"mid"), _c(&"soft"), _c(&"bone")], "under the mouse")
-	_assert_look(chosen, [_c(&"mid"), _c(&"edge"), _c(&"bone")], "chosen")
-	_assert_look(both, [_c(&"fill"), _c(&"gold"), _c(&"gold")], "chosen and offering: offering")
-	_assert_look(off, [_c(&"fill"), _c(&"edge"), _c(&"faint")], "off")
-	_assert_look(offering, [_c(&"mid"), _c(&"gold_hot"), _c(&"gold_hot")], "offering, under")
+	_assert_look(
+		rest, [_named_colour(&"fill"), _named_colour(&"edge"), _named_colour(&"bone")], "at rest"
+	)
+	_assert_look(
+		under,
+		[_named_colour(&"mid"), _named_colour(&"soft"), _named_colour(&"bone")],
+		"under the mouse"
+	)
+	_assert_look(
+		chosen, [_named_colour(&"mid"), _named_colour(&"edge"), _named_colour(&"bone")], "chosen"
+	)
+	_assert_look(
+		both,
+		[_named_colour(&"fill"), _named_colour(&"gold"), _named_colour(&"gold")],
+		"chosen and offering: offering"
+	)
+	_assert_look(
+		off, [_named_colour(&"fill"), _named_colour(&"edge"), _named_colour(&"faint")], "off"
+	)
+	_assert_look(
+		offering,
+		[_named_colour(&"mid"), _named_colour(&"gold_hot"), _named_colour(&"gold_hot")],
+		"offering, under"
+	)
 	_hover(offering, false)
 	offering.advance(UiButton.EASE_SECONDS)
 	await _frames()
-	_assert_look(offering, [_c(&"fill"), _c(&"gold"), _c(&"gold")], "offering")
+	_assert_look(
+		offering,
+		[_named_colour(&"fill"), _named_colour(&"gold"), _named_colour(&"gold")],
+		"offering"
+	)
 	# The chosen line: 2 bone pixels along the bottom, inside the border.
 	assert_eq(
 		chosen.band_drawn, Rect2(1, chosen.size.y - 3, chosen.size.x - 2, 2), "chosen: the line"
@@ -169,7 +199,7 @@ func test_r2_a_button_has_five_looks() -> void:
 	assert_false(row.buy_button.disabled, "setup: rich")
 	assert_true(row.buy_button.offers, "rich: Buy offers")
 	assert_false(row.buy_button.lit, "and is not chosen")
-	assert_eq(row.buy_button.border_drawn, _c(&"gold"), "drawn gold")
+	assert_eq(row.buy_button.border_drawn, _named_colour(&"gold"), "drawn gold")
 	var card: RosterCard = RosterCard.for_recruit(&"bard", 300.0)
 	_themed(card)
 	card.show_recruit(5, false)
@@ -202,10 +232,10 @@ func test_r3_a_quiet_button_has_no_box() -> void:
 	_hover(under, true)
 	under.advance(UiButton.EASE_SECONDS)
 	await _frames()
-	_assert_look(rest, [CLEAR, CLEAR, _c(&"soft")], "at rest")
-	_assert_look(under, [_c(&"mid"), CLEAR, _c(&"bone")], "under the mouse")
-	_assert_look(chosen, [CLEAR, CLEAR, _c(&"bone")], "chosen")
-	_assert_look(off, [CLEAR, CLEAR, _c(&"faint")], "off")
+	_assert_look(rest, [CLEAR, CLEAR, _named_colour(&"soft")], "at rest")
+	_assert_look(under, [_named_colour(&"mid"), CLEAR, _named_colour(&"bone")], "under the mouse")
+	_assert_look(chosen, [CLEAR, CLEAR, _named_colour(&"bone")], "chosen")
+	_assert_look(off, [CLEAR, CLEAR, _named_colour(&"faint")], "off")
 	assert_eq(off.dashes_drawn, 0, "off: no dashes")
 	var text: Rect2 = chosen.name_rect()
 	assert_eq(
@@ -237,8 +267,10 @@ func test_r4_a_button_answers_the_mouse() -> void:
 	var off := UiButton.new("Off")
 	off.disabled = true
 	await _buttons([button, off] as Array[UiButton])
-	var rest: Array[Color] = [_c(&"fill"), _c(&"edge"), _c(&"bone")]
-	var over: Array[Color] = [_c(&"mid"), _c(&"soft"), _c(&"bone")]
+	var rest: Array[Color] = [
+		_named_colour(&"fill"), _named_colour(&"edge"), _named_colour(&"bone")
+	]
+	var over: Array[Color] = [_named_colour(&"mid"), _named_colour(&"soft"), _named_colour(&"bone")]
 	var half: Array[Color] = []
 	for i: int in 3:
 		half.append(rest[i].lerp(over[i], 0.5))
@@ -290,7 +322,11 @@ func test_r4_a_button_answers_the_mouse() -> void:
 	assert_false(off.is_processing(), "off: no ease")
 	_left(off, true)
 	await _frames()
-	_assert_look(off, [_c(&"fill"), _c(&"edge"), _c(&"faint")], "off, under the mouse")
+	_assert_look(
+		off,
+		[_named_colour(&"fill"), _named_colour(&"edge"), _named_colour(&"faint")],
+		"off, under the mouse"
+	)
 	assert_eq(off.sunk_drawn, 0, "off: not sunk")
 	_left(off, false)
 
@@ -304,10 +340,14 @@ func test_r5_a_bare_key_is_faint() -> void:
 	capped.key_cap = true
 	await _buttons([bare, capped] as Array[UiButton])
 	assert_eq(bare.key_drawn, "U", "setup: the key is drawn")
-	assert_eq(bare.key_colour, _c(&"faint"), "without a cap: faint")
+	assert_eq(bare.key_colour, _named_colour(&"faint"), "without a cap: faint")
 	assert_false(bare.cap_drawn.has_area(), "and no cap")
-	assert_eq(capped.key_colour, _c(&"soft"), "in a cap: soft, as it was")
-	assert_eq([capped.cap_edge, capped.cap_fill], [_c(&"edge"), _c(&"fill")], "on fill, edged")
+	assert_eq(capped.key_colour, _named_colour(&"soft"), "in a cap: soft, as it was")
+	assert_eq(
+		[capped.cap_edge, capped.cap_fill],
+		[_named_colour(&"edge"), _named_colour(&"fill")],
+		"on fill, edged"
+	)
 	assert_eq(capped.cap_drawn.end.y - capped.cap_face.end.y, 2.0, "two pixels of it below")
 
 
@@ -332,16 +372,16 @@ func _glints(strokes: Array[Array], light: Color) -> Array[Rect2]:
 	for stroke: Array in strokes:
 		var colour: Color = stroke[1]
 		var rect: Rect2 = stroke[0]
-		if colour == light.lerp(_c(&"white"), 0.6):
+		if colour == light.lerp(_named_colour(&"white"), 0.6):
 			made.append(rect)
 	return made
 
 
 func test_r6_a_bar_is_still_until_it_glints() -> void:
 	var rect := Rect2(0, 0, 100, 6)
-	var light: Color = _c(&"knight")
-	var mid: Color = _c(&"mid")
-	var white: Color = _c(&"white")
+	var light: Color = _named_colour(&"knight")
+	var mid: Color = _named_colour(&"mid")
+	var white: Color = _named_colour(&"white")
 	assert_eq(
 		_strokes(rect, 0.5, light),
 		[[rect, mid], [Rect2(0, 0, 50, 6), light], [Rect2(49, 0, 1, 6), white]],
@@ -361,8 +401,8 @@ func test_r6_a_bar_is_still_until_it_glints() -> void:
 	)
 	var line := Rect2(0, 0, 100, 3)
 	assert_eq(
-		_strokes(line, 0.25, _c(&"bone"), 0.5),
-		[[line, mid], [Rect2(0, 0, 25, 3), _c(&"bone")]],
+		_strokes(line, 0.25, _named_colour(&"bone"), 0.5),
+		[[line, mid], [Rect2(0, 0, 25, 3), _named_colour(&"bone")]],
 		"the thin bar as it was: no edge, no glint"
 	)
 	var script_constants: Dictionary = (UiBar as Script).get_script_constant_map()
@@ -458,9 +498,9 @@ func test_r7_a_tooltip_fades_in() -> void:
 	tip.advance(UiTip.FADE_SECONDS / 2.0)
 	assert_eq(tip.modulate.a, 1.0, "0.08 s: whole")
 	assert_eq(tip.shown_title(), "A title", "setup: titled")
-	assert_eq(_colour(tip.title_label), _c(&"bone"), "a title with no colour is bone")
+	assert_eq(_colour(tip.title_label), _named_colour(&"bone"), "a title with no colour is bone")
 	assert_eq(tip.title_label.get_theme_font(&"font"), UiText.font(true), "bold")
-	assert_eq(_colour(tip.card_kind), _c(&"soft"), "a card's kind stays soft")
+	assert_eq(_colour(tip.card_kind), _named_colour(&"soft"), "a card's kind stays soft")
 	tip.point_at(UiTip.NOWHERE)
 	assert_false(tip.visible, "hidden at once")
 	tip.point_at(spot.get_global_rect().get_center())
@@ -485,8 +525,14 @@ func test_r8_tabs_and_scroll_bars_match() -> void:
 			continue
 		assert_eq([rest.plate, rest.line], [CLEAR, CLEAR], "%s at rest: no box" % type)
 		assert_eq([off.plate, off.line], [CLEAR, CLEAR], "%s off: no box" % type)
-		assert_eq([over.plate, over.line], [_c(&"mid"), CLEAR], "%s under the mouse: mid" % type)
-		assert_eq([open.plate, open.line], [CLEAR, _c(&"bone")], "%s open: a bone line" % type)
+		assert_eq(
+			[over.plate, over.line],
+			[_named_colour(&"mid"), CLEAR],
+			"%s under the mouse: mid" % type
+		)
+		assert_eq(
+			[open.plate, open.line], [CLEAR, _named_colour(&"bone")], "%s open: a bone line" % type
+		)
 		var inset: float = open.get_margin(SIDE_LEFT)
 		assert_eq(
 			open.line_rect(rect),
@@ -494,10 +540,20 @@ func test_r8_tabs_and_scroll_bars_match() -> void:
 			"%s: 2 pixels under the text, 2 above the bottom" % type
 		)
 		assert_eq(open.get_margin(SIDE_LEFT), rest.get_margin(SIDE_LEFT), "padded alike")
-		assert_eq(theme.get_color(&"font_selected_color", type), _c(&"bone"), "%s: open" % type)
-		assert_eq(theme.get_color(&"font_unselected_color", type), _c(&"soft"), "%s: rest" % type)
-		assert_eq(theme.get_color(&"font_hovered_color", type), _c(&"bone"), "%s: under" % type)
-		assert_eq(theme.get_color(&"font_disabled_color", type), _c(&"faint"), "%s: off" % type)
+		assert_eq(
+			theme.get_color(&"font_selected_color", type), _named_colour(&"bone"), "%s: open" % type
+		)
+		assert_eq(
+			theme.get_color(&"font_unselected_color", type),
+			_named_colour(&"soft"),
+			"%s: rest" % type
+		)
+		assert_eq(
+			theme.get_color(&"font_hovered_color", type), _named_colour(&"bone"), "%s: under" % type
+		)
+		assert_eq(
+			theme.get_color(&"font_disabled_color", type), _named_colour(&"faint"), "%s: off" % type
+		)
 		assert_eq(theme.get_font(&"font", type), UiText.font(), "%s: plain weight" % type)
 	var grabbers: Dictionary[StringName, StringName] = {
 		&"grabber": &"edge", &"grabber_highlight": &"faint", &"grabber_pressed": &"soft"
@@ -507,5 +563,5 @@ func test_r8_tabs_and_scroll_bars_match() -> void:
 		assert_not_null(grab, "%s: a strip" % item)
 		if grab == null:
 			continue
-		assert_eq(grab.colour, _c(grabbers[item]), "%s: %s" % [item, grabbers[item]])
+		assert_eq(grab.colour, _named_colour(grabbers[item]), "%s: %s" % [item, grabbers[item]])
 		assert_eq(grab.strip(Rect2(0, 10, 6, 40)).size, Vector2(3, 40), "%s: 3 wide" % item)

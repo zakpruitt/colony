@@ -139,6 +139,8 @@ func _process(delta: float) -> void:
 
 func _notification(what: int) -> void:
 	match what:
+		NOTIFICATION_DRAW:
+			_paint_box()
 		NOTIFICATION_MOUSE_ENTER:
 			_hovering = true
 			_ease()
@@ -239,11 +241,10 @@ static func _between(from: StringName, to: StringName, share: float) -> Color:
 	return start.lerp(end, share)
 
 
-func _draw() -> void:
-	cap_drawn = Rect2()
-	cap_face = Rect2()
-	key_drawn = ""
-	band_drawn = Rect2()
+## Paints the plate and the border (dashed when off). Called as the draw begins, before the
+## [signal CanvasItem.draw] signal, so what a caller paints on the button from that signal (the
+## shop's lines under a price) stays over the plate; [method _draw] then paints the rest.
+func _paint_box() -> void:
 	dashes_drawn = 0
 	if disabled:
 		_under = 0.0
@@ -269,6 +270,13 @@ func _draw() -> void:
 		for dash: Rect2 in gaps(size):
 			draw_rect(dash, plate)
 			dashes_drawn += 1
+
+
+func _draw() -> void:
+	cap_drawn = Rect2()
+	cap_face = Rect2()
+	key_drawn = ""
+	band_drawn = Rect2()
 	if lit and not disabled and (quiet or not offers):
 		band_drawn = _band()
 		draw_rect(band_drawn, UiColours.colour(UiColours.BONE))
@@ -402,6 +410,10 @@ func name_rect() -> Rect2:
 	elif pictured.has_area() and icon_alignment == HORIZONTAL_ALIGNMENT_RIGHT:
 		room.x = pictured.position.x - get_theme_constant(&"h_separation")
 	var at := Vector2(left, top + floorf((room.y - top - UiText.LINE_HEIGHT) / 2.0))
+	if pictured.has_area() and vertical_icon_alignment == VERTICAL_ALIGNMENT_TOP:
+		# Under an icon at the top the line starts a pixel under the icon, near where the
+		# engine laid it.
+		at.y = pictured.end.y + 1.0
 	if alignment == HORIZONTAL_ALIGNMENT_CENTER:
 		at.x = left + floorf((room.x - left - wide) / 2.0)
 	return Rect2(at, Vector2(wide, UiText.LINE_HEIGHT))

@@ -293,7 +293,7 @@ func _price_left() -> float:
 	var room: float = buy_button.size.x - box.get_margin(SIDE_LEFT) - box.get_margin(SIDE_RIGHT)
 	if buy_button.icon != null:
 		room -= buy_button.icon.get_width() + buy_button.get_theme_constant(&"h_separation")
-	var wide: float = UiText.width(buy_button.text, true) - UiText.SPACING
+	var wide: float = UiText.width(buy_button.text) - UiText.SPACING
 	return box.get_margin(SIDE_LEFT) + maxf(floorf((room - wide) / 2.0), 0.0)
 
 
@@ -310,10 +310,10 @@ func _draw_shortfall() -> void:
 	var y: float = floorf((buy_button.size.y - UiText.LINE_HEIGHT) / 2.0) + UiText.ASCENT
 	y += SHORT_DROP
 	if _short_gold > 0:
-		_dashes(left, left + UiText.width(gold_text, true) - UiText.SPACING, y)
+		_dashes(left, left + UiText.width(gold_text) - UiText.SPACING, y)
 	if _short_resource > 0 and plus >= 0:
-		var from: float = left + UiText.width(text.left(plus + 3), true)
-		var to: float = left + UiText.width(text, true) - UiText.SPACING
+		var from: float = left + UiText.width(text.left(plus + 3))
+		var to: float = left + UiText.width(text) - UiText.SPACING
 		if buy_button.icon != null:
 			to += buy_button.get_theme_constant(&"h_separation") + buy_button.icon.get_width()
 		_dashes(from, to, y)
