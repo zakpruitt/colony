@@ -31,7 +31,7 @@ happens with another.
   `augment_bursts` (the same, repeating), `augment_heal`, `augment_push`, `augment_revive`,
   one for each `AbilityEffect.Status` (`augment_stunned`, `augment_taunting`, … fourteen), and
   `augment_wider` for an augment that adds no effect. Twenty-two pictures; any two are told
-  apart at their own size, and the eight `DAMAGE` and `HEAL` ones read as kin of each other.
+  apart at their own size, and the five `DAMAGE` and `HEAL` ones read as kin of each other.
   Which picture is one static function of the augment, in `game/`, so a picture of an
   augment's own drawn later needs no code.
 - **R2. Four clusters.** The four abilities stand in four columns with a 1-pixel `edge`
@@ -46,8 +46,8 @@ happens with another.
 - **R3. Lines that light.** 1-pixel lines join the ability's icon to each first augment (down
   from the icon's middle, across, down to each) and each first augment to its second. A line
   is the class's colour where what is at both of its ends is the hero's (the ability known,
-  the augment taken), and `edge` otherwise; the shared stretch from the ability's icon is the
-  class's colour as soon as one first augment is taken.
+  the augment taken), and `edge` otherwise; the shared stretch from the ability is the class's
+  colour as soon as the ability is known.
 - **R4. A node's state is its frame,** by more than colour, as `UiIcon` shows states today:
   taken, the picture whole, the border the class's colour and a wash of it inside; can be
   taken now, the picture whole and a `gold` border that blinks; open but no point to spend,
@@ -56,7 +56,8 @@ happens with another.
   the nodes that can be taken now is gold or moves on a resting page.
 - **R5. Pointing and clicking are as now.** A node under the pointer brightens and shows the
   card it shows today (name in the class's colour, `Augment of <ability>` or the ability's
-  kind, description, how it stands), now with the node's picture for an augment too. A click
+  kind, description, how it stands), now with the node's picture for an augment too; an ability's
+  name under its icon shows the ability's card as the icon does. A click
   on a node that can be taken asks `Learn <name>?` in the top row with the same two answers,
   and the node asked about keeps a `gold_hot` border until answered. Any other click asks
   nothing.
@@ -106,7 +107,9 @@ Existing asserts that pin the old rows (`test_127` R1, R2, R5 and R7; `test_211`
 `talent_tree_test_base.gd`; the moves-over tests 129 and 136 to 139, `test_179`, `test_210`
 and `test_hud_talents.gd` where they read a row's place, text or tick) are changed to the new
 look, each only where it pins it; none is deleted and no requirement of another spec about
-what can be taken, the ask or the reset is loosened.
+what can be taken, the ask or the reset is loosened. Spec 060's R5 (the tree readable without
+pointing) holds from here on for the abilities' names and every node's state, not for an
+augment's name, which is on its card.
 
 ## Out of scope
 
