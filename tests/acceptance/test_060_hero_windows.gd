@@ -144,12 +144,13 @@ func test_r3_tabs() -> void:
 		HeroWindow.TAB_NAMES, ["Stats", "Talents", "Skills"] as Array[String], "Training is Talents"
 	)
 	assert_eq(first.tab_buttons[HeroWindow.Page.TALENTS].text, "Talents", "the tab's name")
-	# An ability's picture is its 16x16 at its own size, at the head of each class's columns.
+	# An ability's picture is its 16x16 at twice its size, at the head of each class's columns.
 	for hero: Hero in main.simulation.party.heroes:
 		var heads: Array[AbilityNode] = _window(main, hero).abilities.heads()
 		assert_eq(heads.size(), 4, "%s: four heads" % hero.class_id)
 		for node: AbilityNode in heads:
-			assert_eq(node.picture.size, Vector2(16, 16), "%s: 16x16 at its own size" % node.name)
+			var drawn: Vector2 = node.icon.picture_rect.size
+			assert_eq(drawn, Vector2(32, 32), "%s: 16x16 at twice its size" % node.name)
 	# The window keeps one size on every tab: it does not grow for the tree.
 	var tall: Vector2 = first.size
 	_click(main, first.tab_buttons[HeroWindow.Page.STATS])
@@ -362,19 +363,15 @@ func test_r5_the_tree_readable_without_pointing() -> void:
 			var opened: HeroWindow = _open(main, hero, HeroWindow.Page.TALENTS)
 			main.hud.advance(STEP)
 			var tab: HeroAbilitiesTab = opened.abilities
-			# The augments of an ability not held: not yet, yet named in plain words.
+			# The augments of an ability not held: not yet, yet shown with their padlocks.
 			for other: StringName in later:
 				if other == held:
 					continue
 				for row: AbilityNode in tab.rows(other):
 					var id: StringName = row.node_id
-					assert_true(row.name_label.is_visible_in_tree(), "%s: still readable" % id)
+					assert_true(row.is_visible_in_tree(), "%s: still shown" % id)
 					assert_eq(row.state(), AbilityNode.State.CLOSED, "%s: not yet" % id)
-					assert_eq(
-						row.name_label.get_theme_color(&"font_color"),
-						UiColours.colour(&"faint"),
-						"%s: not yet, and plain" % id
-					)
+					assert_true(row.has_lock(), "%s: not yet, and plain" % id)
 			_click_frame(main, hero)
 
 
@@ -557,7 +554,7 @@ func test_r7_compare() -> void:
 	var deepest: AbilityNode = _lowest_node(front.abilities)
 	front.scroll.scroll_vertical = 0
 	await _frames()
-	assert_true(view.encloses(_text_rect(deepest.name_label)), "and at its top, every node reads")
+	assert_true(view.encloses(deepest.get_global_rect()), "and at its top, every node reads")
 	front.pages.choose(HeroWindow.Page.STATS)
 	assert_eq(front.scroll.scroll_vertical, 0, "another tab starts at its top")
 

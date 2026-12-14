@@ -137,25 +137,27 @@ func test_r1_four_columns_with_their_heads() -> void:
 			)
 			assert_eq(head.get_global_rect().position.y, before.position.y, "%d: side by side" % i)
 			assert_gt(columns[i].position.x, columns[i - 1].end.x, "column %d beside" % i)
-		assert_eq(head.name_label.text.replace("\n", " "), ability.display_name, "its name")
+		assert_eq(head.name_label.text, ability.display_name, "its name")
 		# No picture for a made-up ability: a plain frame with the class's colour.
-		assert_eq(head.picture.texture, UiIcon.picture(FOUR[i]), "%d: UiIcon's picture" % i)
-		assert_null(head.picture.texture, "%d: the made-up ability has none" % i)
+		var picture: Texture2D = head.icon.picture_rect.texture
+		assert_eq(picture, UiIcon.picture(FOUR[i]), "%d: UiIcon's picture" % i)
+		assert_null(picture, "%d: the made-up ability has none" % i)
 		assert_eq(head.fill_colour(), colour, "%d: the frame holds the class's colour" % i)
-		var line: String = "Known" if i == 0 else "Learn: 1 point"
-		assert_eq(head.status_label.text, line, "%d: '%s'" % [i, line])
+		var named: StringName = colour if i == 0 else UiColours.SOFT
+		assert_eq(_colour(head.name_label), UiColours.colour(named), "%d: known or not" % i)
 		assert_gt(
-			head.status_label.get_global_rect().position.y,
 			head.name_label.get_global_rect().position.y,
-			"%d: the line under the name" % i
+			head.get_global_rect().end.y - 0.5,
+			"%d: the name under the icon" % i
 		)
 	# A taken ability is known.
 	_raise_to(main, 2)
 	_take_node(main, THIRD)
 	main.hud.advance(STEP)
 	assert_eq(_four(main).talents(), [THIRD] as Array[StringName], "the third ability taken")
-	assert_eq(tab.node(THIRD).status_label.text, "Known", "taken: Known")
-	assert_eq(tab.node(SECOND).status_label.text, "Learn: 1 point", "the second still to learn")
+	var known: Color = UiColours.colour(colour)
+	assert_eq(_colour(tab.node(THIRD).name_label), known, "taken: known")
+	assert_ne(_colour(tab.node(SECOND).name_label), known, "the second still to learn")
 
 
 # --- R2 ------------------------------------------------------------------------
@@ -182,58 +184,48 @@ func test_r2_augments_stand_under_what_they_need() -> void:
 		for row: AbilityNode in rows:
 			ids.append(row.node_id)
 			assert_false(row.head, "%s: a row" % row.node_id)
-			assert_eq(
-				row.name_label.text.replace("\n", " "),
-				String(row.node_id).get_slice(".", 1).capitalize(),
-				"%s: its name" % row.node_id
-			)
+			assert_null(row.name_label, "%s: its name on its card alone" % row.node_id)
 		var wanted: Array[StringName] = []
 		for augment_id: StringName in expected:
 			wanted.append(_node(ability_id, augment_id))
 		assert_eq(ids, wanted, "%s: each dependant under what it needs, else in order" % ability_id)
 		var head: Rect2 = tab.node(ability_id).get_global_rect()
 		assert_gt(rows[0].get_global_rect().position.y, head.end.y - 0.5, "under the head")
-		for i: int in range(1, rows.size()):
-			var above: Rect2 = rows[i - 1].get_global_rect()
-			assert_gte(rows[i].get_global_rect().position.y, above.end.y, "top to bottom")
 		for dependant_id: StringName in FourAbilityClass.NEEDS:
 			var needed: AbilityNode = tab.node(
 				_node(ability_id, FourAbilityClass.NEEDS[dependant_id])
 			)
 			var dependant: AbilityNode = tab.node(_node(ability_id, dependant_id))
 			var named: String = "%s>%s" % [needed.node_id, dependant.node_id]
-			assert_eq(rows.find(dependant), rows.find(needed) + 1, "%s: directly under" % named)
+			assert_eq(rows.find(dependant), rows.find(needed) + 1, "%s: directly after" % named)
 			var from: Rect2 = needed.get_global_rect()
 			var to: Rect2 = dependant.get_global_rect()
-			assert_gt(to.position.x, from.position.x, "%s: further right" % named)
+			assert_eq(to.get_center().x, from.get_center().x, "%s: straight under" % named)
+			assert_gt(to.position.y, from.end.y, "%s: lower" % named)
 			assert_true(joined.has(named), "%s: joined" % named)
 			if not joined.has(named):
 				continue
-			# The line runs from under the needed row's mark into the dependant's mark.
+			# The line runs straight down from the needed frame's foot into the dependant's.
 			var parts: Array = joined[named][2]
-			var first: Rect2 = parts[0]
-			var last: Rect2 = parts[parts.size() - 1]
-			var down: Rect2 = _global(tab, first)
-			var across: Rect2 = _global(tab, last)
+			assert_eq(parts.size(), 1, "%s: one line" % named)
+			var line: Rect2 = parts[0]
+			var down: Rect2 = _global(tab, line)
 			var from_mark: Rect2 = _global(needed, needed.mark_rect())
 			var to_mark: Rect2 = _global(dependant, dependant.mark_rect())
-			assert_eq(down.position.y, from_mark.end.y, "%s: from the needed mark's foot" % named)
+			assert_eq(down.position.y, from_mark.end.y, "%s: from the needed frame's foot" % named)
 			assert_true(
 				down.position.x >= from_mark.position.x and down.position.x < from_mark.end.x,
-				"%s: under the needed mark" % named
+				"%s: under the needed frame" % named
 			)
-			assert_eq(across.end.x, to_mark.position.x, "%s: into the dependant's mark" % named)
-			assert_true(
-				across.position.y >= to_mark.position.y and across.position.y < to_mark.end.y,
-				"%s: at the dependant mark's height" % named
-			)
-		# The roots stand at the column's edge, one step left of what needs them.
+			assert_eq(down.end.y, to_mark.position.y, "%s: into the dependant's frame" % named)
+		# The roots stand side by side, a row.
 		assert_eq(
-			tab.node(_node(ability_id, &"a")).get_global_rect().position.x,
-			tab.node(_node(ability_id, &"c")).get_global_rect().position.x,
-			"%s: a and c at the same step" % ability_id
+			tab.node(_node(ability_id, &"a")).get_global_rect().position.y,
+			tab.node(_node(ability_id, &"c")).get_global_rect().position.y,
+			"%s: a and c in a row" % ability_id
 		)
-	assert_eq(tab.joins().size(), 3 * FOUR.size(), "three joins a column, no more")
+	# Three joins a column between augments, and two from each head to its roots.
+	assert_eq(tab.joins().size(), 5 * FOUR.size(), "five joins a column, no more")
 
 
 # --- R3 ------------------------------------------------------------------------
@@ -255,8 +247,8 @@ func test_r3_each_node_shows_its_state() -> void:
 		assert_false(shown.is_pulsing(), "level 1: %s does not pulse" % id)
 		if opened.has(id):
 			assert_eq(shown.state(), AbilityNode.State.OPEN_NO_POINT, "%s: open, no point" % id)
-			assert_eq(shown.frame_colour(), &"bone", "%s: a bright frame, still" % id)
-			assert_false(shown.has_lock() or shown.has_tick(), "%s: no tick, no lock" % id)
+			assert_eq(shown.frame_colour(), UiColours.SOFT, "%s: a soft frame, still" % id)
+			assert_false(shown.has_lock(), "%s: no lock" % id)
 		else:
 			assert_eq(shown.state(), AbilityNode.State.CLOSED, "%s: closed" % id)
 			assert_true(shown.has_lock(), "%s: a lock" % id)
@@ -268,14 +260,13 @@ func test_r3_each_node_shows_its_state() -> void:
 		if opened.has(id):
 			assert_eq(shown.state(), AbilityNode.State.OPEN, "level 2: %s open" % id)
 			assert_true(shown.is_pulsing(), "level 2: %s pulses" % id)
-			assert_eq(shown.frame_colour(), UiColours.GOLD, "%s: a steady gold frame" % id)
-			if shown.has_caret():
-				shown.advance(0.0)
-				var first: bool = shown.caret_shown()
-				# Half a blink of the bars' clock, which every blink on screen keeps.
-				UiBar.tick(UiBar.SHIMMER_SECONDS / 4.0)
-				shown.advance(0.0)
-				assert_ne(shown.caret_shown(), first, "%s: its mark blinks" % id)
+			to_blink_whole()
+			shown.advance(0.0)
+			assert_eq(shown.frame_colour(), UiColours.GOLD, "%s: a gold frame" % id)
+			# Half a blink of the bars' clock, which every blink on screen keeps.
+			UiBar.tick(UiBar.SHIMMER_SECONDS / 4.0)
+			shown.advance(0.0)
+			assert_eq(shown.frame_colour(), UiIcon.READY_DIM, "%s: that blinks" % id)
 		else:
 			assert_eq(shown.state(), AbilityNode.State.CLOSED, "level 2: %s closed" % id)
 			assert_false(shown.is_pulsing(), "%s does not pulse" % id)
@@ -294,7 +285,7 @@ func test_r3_each_node_shows_its_state() -> void:
 	main.hud.advance(STEP)
 	var taken: AbilityNode = tab.node(_node(FIRST, &"a"))
 	assert_eq(taken.state(), AbilityNode.State.TAKEN, "taken")
-	assert_true(taken.has_tick(), "with a tick")
+	assert_eq(taken.frame_colour(), taken.fill_colour(), "framed in the class's colour")
 	assert_false(taken.is_pulsing(), "not pulsing")
 	var dependant: AbilityNode = tab.node(_node(FIRST, &"b"))
 	assert_eq(dependant.state(), AbilityNode.State.OPEN_NO_POINT, "its dependant open, no point")
@@ -528,16 +519,15 @@ func _check_names_fit(main: Main, what: String, one_word: bool) -> void:
 		for each: AbilityNode in placed:
 			var named: String = HeroAbilitiesTab.node_name(each.node_id)
 			assert_eq(named.length(), 16, "%s: '%s' of 16 characters" % [what, named])
-			var shown_text: String = each.name_label.text.replace("\n", "").replace(" ", "")
-			assert_eq(shown_text, named.replace(" ", ""), "%s: '%s' whole" % [what, named])
 			var room: Rect2 = each.get_global_rect()
-			for label: Label in [each.name_label, each.status_label]:
-				if label == null:
-					continue
-				var inked: Rect2 = _text_rect(label)
-				var says: String = "%s: '%s'" % [what, label.text.replace("\n", " / ")]
-				assert_lte(inked.end.x, room.end.x, "%s within its node" % says)
+			if each.head:
+				assert_eq(each.name_label.text, named, "%s: '%s' whole" % [what, named])
+				var inked: Rect2 = _text_rect(each.name_label)
+				var says: String = "%s: '%s'" % [what, each.name_label.text]
+				assert_gte(inked.position.y, room.end.y, "%s under its icon" % says)
 				assert_true(column.encloses(inked), "%s in its column" % says)
+			else:
+				assert_null(each.name_label, "%s: '%s' on its card alone" % [what, named])
 			assert_true(column.encloses(room), "%s: %s in its column" % [what, each.node_id])
 		for a: int in placed.size():
 			for b: int in range(a + 1, placed.size()):
@@ -546,16 +536,15 @@ func _check_names_fit(main: Main, what: String, one_word: bool) -> void:
 					"%s: %s clear of %s" % [what, placed[a].node_id, placed[b].node_id]
 				)
 	if one_word:
-		# The words of 16 letters are at a head and at the deepest row, each broken to fit.
+		# The words of 16 letters are at a head, whole on one line, and at the deepest augment.
 		var head: AbilityNode = tab.node(FIRST)
 		var deepest: AbilityNode = tab.node(_node(FIRST, &"e"))
 		assert_false(HeroAbilitiesTab.node_name(FIRST).contains(" "), "a head's name: one word")
 		assert_false(HeroAbilitiesTab.node_name(deepest.node_id).contains(" "), "and the deepest")
 		assert_gt(
-			deepest.get_global_rect().position.x,
-			tab.node(_node(FIRST, &"d")).get_global_rect().position.x,
+			deepest.get_global_rect().position.y,
+			tab.node(_node(FIRST, &"d")).get_global_rect().end.y,
 			"e stands deepest"
 		)
-		assert_gt(head.name_label.text.count("\n"), 0, "%s: the head's word broken" % what)
-		assert_gt(deepest.name_label.text.count("\n"), 0, "%s: the deepest word broken" % what)
+		assert_eq(head.name_label.text.count("\n"), 0, "%s: the head's word whole" % what)
 	_check_fits(main, shown, what)

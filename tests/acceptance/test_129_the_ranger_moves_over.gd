@@ -706,8 +706,8 @@ func test_r6_four_pictures() -> void:
 	assert_eq(heads.size(), 4, "four heads")
 	for i: int in heads.size():
 		assert_eq(heads[i].node_id, FOUR[i], "head %d" % i)
-		assert_not_null(heads[i].picture.texture, "%s shows a picture" % FOUR[i])
-		assert_eq(heads[i].picture.texture, UiIcon.picture(FOUR[i]), "its own")
+		assert_not_null(heads[i].icon.picture_rect.texture, "%s shows a picture" % FOUR[i])
+		assert_eq(heads[i].icon.picture_rect.texture, UiIcon.picture(FOUR[i]), "its own")
 	# The picture sheet shows the Ranger's group after the four, wholly on the sheet.
 	var scene: PackedScene = load("res://game/ui/picture_specimen.tscn")
 	var specimen: PictureSpecimen = scene.instantiate()

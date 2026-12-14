@@ -113,7 +113,7 @@ func _window_colours(main: Main) -> Dictionary[String, Color]:
 			nodes.append_array(shown.abilities.rows(head.node_id))
 			for node: AbilityNode in nodes:
 				found["%s edge" % node.node_id] = _ui(node.frame_colour())
-				found["%s inside" % node.node_id] = node.inside_colour()
+				found["%s inside" % node.node_id] = node.icon.fill_colour()
 		for cell: ParagonCell in shown.abilities.paragon_cells:
 			found["%s %s edge" % [shown.name, cell.id]] = _ui(cell.medallion.frame_colour())
 			found["%s %s fill" % [shown.name, cell.id]] = cell.medallion.fill_colour()
@@ -300,11 +300,10 @@ func test_r3_talent_nodes() -> void:
 	var head: AbilityNode = heads[0]
 	assert_eq(head.state(), AbilityNode.State.TAKEN, "the first ability is known")
 	assert_eq(head.frame_colour(), tint, "a taken node: the class's border")
-	assert_eq(head.inside_colour(), _ui(&"mid"), "a head's box is mid, as the frame's")
-	assert_eq(head.picture.modulate, Color.WHITE, "its picture at full")
+	assert_eq(head.icon.fill_colour(), UiColours.over(tint, TAKEN), "a known head is washed in it")
+	assert_eq(head.icon.picture_rect.modulate, Color.WHITE, "its picture at full")
 	assert_eq(_colour(head.name_label), _ui(tint), "a head's name is the class's colour")
-	assert_eq(head.status_label.text, "Known")
-	assert_eq(_colour(head.status_label), _ui(&"soft"), "Known is soft")
+	assert_false(head.has_lock(), "known: no lock")
 	var open: AbilityNode = null
 	var closed: AbilityNode = null
 	for each: AbilityNode in heads:
@@ -319,19 +318,17 @@ func test_r3_talent_nodes() -> void:
 	assert_not_null(closed, "setup: a closed node")
 	if open == null or closed == null:
 		return
+	to_blink_whole()
 	open.advance(0.0)
 	assert_true(open.is_pulsing(), "one to take blinks")
 	assert_eq(open.frame_colour(), &"gold", "in gold")
-	assert_true(open.has_caret(), "with a mark after its name")
-	var first: bool = open.caret_shown()
 	UiBar.tick(HALF_BLINK)
 	open.advance(0.0)
-	assert_eq(open.frame_colour(), &"gold", "steady")
-	assert_ne(open.caret_shown(), first, "its mark blinks")
-	assert_eq(open.inside_colour(), _ui(&"fill"), "on fill")
+	assert_eq(open.frame_colour(), UiIcon.READY_DIM, "its border blinks")
+	assert_eq(open.icon.fill_colour(), _ui(&"mid"), "on mid")
 	assert_eq(closed.frame_colour(), &"edge", "a closed node: an edge border")
-	assert_eq(closed.inside_colour(), _ui(&"fill"), "on fill")
-	assert_eq(_colour(closed.name_label), _ui(&"faint"), "its name faint")
+	assert_eq(closed.icon.fill_colour(), _ui(&"fill"), "on fill")
+	assert_eq(closed.icon.picture_rect.modulate, UiIcon.CLOSED_TINT, "its picture dark")
 	assert_true(closed.has_lock(), "and a lock")
 	# Taking it: the node takes the class's colour.
 	var taking: StringName = open.node_id
@@ -342,15 +339,15 @@ func test_r3_talent_nodes() -> void:
 	var taken: AbilityNode = tab.node(taking)
 	assert_eq(taken.state(), AbilityNode.State.TAKEN, "it shows taken")
 	assert_eq(taken.frame_colour(), tint, "in the class's border")
-	assert_eq(taken.inside_colour(), UiColours.over(tint, TAKEN), "and its fill")
-	# A head closed: its picture at 25%.
+	assert_eq(taken.icon.fill_colour(), UiColours.over(tint, TAKEN), "and its fill")
+	# A head closed: its picture dark.
 	var last: AbilityNode = heads[heads.size() - 1]
 	var was: AbilityNode.State = last.state()
 	last.show_state(AbilityNode.State.CLOSED)
-	assert_eq(last.picture.modulate, Color(0.25, 0.25, 0.25), "a closed picture at 25%")
+	assert_eq(last.icon.picture_rect.modulate, UiIcon.CLOSED_TINT, "a closed picture dark")
 	assert_eq(last.frame_colour(), &"edge", "in an edge border")
 	last.show_state(was)
-	assert_eq(last.picture.modulate, Color.WHITE, "and at full when not")
+	assert_eq(last.icon.picture_rect.modulate, Color.WHITE, "and at full when not")
 	# A paragon cell has the same three looks: with no rank and no point, a closed node's.
 	assert_gt(tab.paragon_cells.size(), 0, "setup: paragon cells")
 	assert_eq(hero.paragon.points(), 0, "setup: no paragon point yet")

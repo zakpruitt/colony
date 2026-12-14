@@ -186,10 +186,14 @@ func _check_names_whole(main: Main, hero: Hero, room: Vector2i) -> void:
 		for each: AbilityNode in placed:
 			var named: String = HeroAbilitiesTab.node_name(each.node_id)
 			var says: String = "%s: '%s'" % [room, named]
-			var shown_text: String = each.name_label.text.replace("\n", "").replace(" ", "")
-			assert_eq(shown_text, named.replace(" ", ""), "%s whole" % says)
+			assert_true(
+				column.encloses(each.get_global_rect()), "%s: its node in its column" % says
+			)
+			if not each.head:
+				assert_null(each.name_label, "%s: named on its card alone" % says)
+				continue
+			assert_eq(each.name_label.text, named, "%s whole on one line" % says)
 			var inked: Rect2 = _text_rect(each.name_label)
-			assert_lte(inked.end.x, each.get_global_rect().end.x, "%s within its node" % says)
 			assert_true(column.encloses(inked), "%s in its column" % says)
 		for a: int in placed.size():
 			for b: int in range(a + 1, placed.size()):
@@ -657,7 +661,9 @@ func test_r6_sixteen_pictures() -> void:
 		assert_eq(heads.size(), 4, "four heads")
 		for i: int in heads.size():
 			assert_eq(heads[i].node_id, four[i] as StringName, "head %d" % i)
-			assert_eq(heads[i].picture.texture, UiIcon.picture(four[i]), "%s's own" % four[i])
+			assert_eq(
+				heads[i].icon.picture_rect.texture, UiIcon.picture(four[i]), "%s's own" % four[i]
+			)
 		shown.close()
 
 

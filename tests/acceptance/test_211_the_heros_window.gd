@@ -344,19 +344,20 @@ func _check_tree(shown: HeroWindow, hero: Hero, what: String) -> void:
 			rect.size.x == 1.0 or rect.size.y == 1.0, "%s: only hairlines: %s" % [what, rect]
 		)
 		var colour: Color = stroke[1]
-		assert_eq(colour, UiColours.colour(&"edge"), "%s: in edge" % what)
+		var lit: Color = UiColours.colour(ClassTint.of(hero))
+		assert_true(colour in [UiColours.colour(&"edge"), lit], "%s: in edge or lit" % what)
 		if rect.size.x == 1.0 and rect.size.y > 100.0:
 			hairlines += 1
 	assert_eq(hairlines, 3, "%s: a hairline between each two columns" % what)
 	assert_eq(tab.hairlines().size(), 3, "%s: three hairlines told" % what)
 	var tint: StringName = ClassTint.of(hero)
 	for head: AbilityNode in tab.heads():
-		assert_eq(head.mark_rect().size, Vector2(28, 28), "%s: the icon in a 28x28 box" % what)
+		assert_eq(head.mark_rect().size, Vector2(36, 36), "%s: the icon in a 36x36 frame" % what)
 		assert_eq(head.name_label.get_theme_font(&"font"), UiText.font(true), "%s: bold" % what)
-		assert_eq(_colour(head.name_label), UiColours.colour(tint), "%s: its colour" % what)
-		assert_eq(_colour(head.status_label), UiColours.colour(&"soft"), "%s: soft" % what)
+		var named: StringName = tint if head == tab.heads()[0] else &"soft"
+		assert_eq(_colour(head.name_label), UiColours.colour(named), "%s: its colour" % what)
 		for row: AbilityNode in tab.rows(head.node_id):
-			assert_eq(row.size.y, UiTheme.BUTTON_HEIGHT - 2.0, "%s: a row's height" % what)
+			assert_eq(row.size.y, 24.0, "%s: a node's height" % what)
 
 
 ## A buyable, a known and a locked row of a knight's tree, in their colours.
@@ -382,22 +383,18 @@ func _check_row_colours() -> void:
 	if buyable == null:
 		return
 	var tint: StringName = ClassTint.of(knight)
-	assert_eq(_colour(buyable.name_label), UiColours.colour(&"gold"), "a buyable row in gold")
-	assert_true(buyable.has_caret(), "with a > after it")
 	to_blink_whole()
 	shown.advance(STEP)
-	var whole: bool = buyable.caret_shown()
+	assert_eq(buyable.frame_colour(), UiColours.GOLD, "a buyable node framed in gold")
 	to_blink_dim()
 	shown.advance(STEP)
-	assert_ne(buyable.caret_shown(), whole, "that blinks")
-	assert_eq(taken.state(), AbilityNode.State.TAKEN, "setup: a known row")
-	assert_eq(_colour(taken.name_label), UiColours.colour(&"bone"), "a known row in bone")
-	assert_true(taken.has_tick(), "its box ticked")
-	assert_eq(taken.tick_colour(), UiColours.colour(tint), "in the class's colour")
-	assert_false(taken.has_caret(), "no >")
-	assert_eq(locked.state(), AbilityNode.State.CLOSED, "setup: a locked row")
-	assert_eq(_colour(locked.name_label), UiColours.colour(&"faint"), "a locked row faint")
-	assert_false(locked.has_caret(), "no >")
+	assert_eq(buyable.frame_colour(), UiIcon.READY_DIM, "that blinks")
+	assert_eq(taken.state(), AbilityNode.State.TAKEN, "setup: a known node")
+	assert_eq(taken.frame_colour(), tint, "a known node framed in the class's colour")
+	assert_false(taken.has_lock(), "no lock")
+	assert_eq(locked.state(), AbilityNode.State.CLOSED, "setup: a locked node")
+	assert_true(locked.has_lock(), "a locked node padlocked")
+	assert_ne(locked.frame_colour(), UiColours.GOLD, "not gold")
 	for join: Array in tab.joins():
 		for part: Rect2 in join[2]:
 			assert_true(part.size.x == 1.0 or part.size.y == 1.0, "an elbow a hairline")
@@ -420,41 +417,38 @@ func test_r6_buying_is_felt() -> void:
 	shown.advance(0.0)
 	assert_eq(row.state(), AbilityNode.State.TAKEN, "bought")
 	var hot: Color = UiColours.colour(&"gold_hot")
-	var rest: Color = UiColours.colour(&"bone")
+	var rest: Color = UiColours.colour(ClassTint.of(knight))
 	await _frames()
-	assert_eq(_text_colour(row.name_label), hot, "its name flashes gold_hot")
-	assert_almost_eq(row.wash_painted, AbilityNode.BOUGHT_WASH, 0.001, "its row washed in it")
+	assert_eq(row.ring_painted, hot, "its frame flashes gold_hot")
 	assert_eq(shown.points.shown_points(), 3.0, "the points line starts from three")
 	var worded: int = shown.points.points_worded
 	for i: int in 10:
 		shown.advance(0.02)
 	await _frames()
 	var half: Color = rest.lerp(hot, 0.5)
-	var name_now: Color = _text_colour(row.name_label)
+	var name_now: Color = row.ring_painted
 	var apart: float = Vector3(name_now.r, name_now.g, name_now.b).distance_to(
 		Vector3(half.r, half.g, half.b)
 	)
 	assert_lt(apart, 0.02, "half way: half gold_hot, half its rest (%s)" % name_now)
-	var wash: float = AbilityNode.BOUGHT_WASH / 2.0
-	assert_almost_eq(row.wash_painted, wash, 0.001, "the wash half gone")
 	var middle: float = shown.points.shown_points()
 	assert_true(middle > 2.0 and middle < 3.0, "the points roll through %s" % middle)
 	shown.advance(0.2)
 	await _frames()
-	assert_eq(_text_colour(row.name_label), rest, "after 0.4 s at its resting colour")
-	assert_eq(row.wash_painted, 0.0, "no wash")
+	assert_eq(row.ring_painted.a, 0.0, "after 0.4 s no flash")
+	assert_eq(UiColours.colour(row.frame_colour()), rest, "at its resting colour")
 	assert_eq(shown.points.shown_points(), 2.0, "the points at their new number")
 	assert_eq(shown.points.points_label.text, "2 points to spend", "and said")
 	assert_eq(shown.points.points_worded - worded, 1, "worded once, as the whole number changed")
-	assert_eq(other.wash_painted, 0.0, "no other row flashes")
+	assert_eq(other.ring_painted.a, 0.0, "no other node flashes")
 	# A node taken by no click of the tab (auto-buy, a catch-up): shown at once.
 	main.simulation.training.take_talent(knight.id, other.node_id)
 	main.simulation.step()
 	shown.advance(0.0)
 	await _frames()
 	assert_eq(other.state(), AbilityNode.State.TAKEN, "setup: taken by a command")
-	assert_eq(_text_colour(other.name_label), rest, "no flash for a buy the tab did not ask")
-	assert_eq(other.wash_painted, 0.0, "nor a wash")
+	assert_eq(other.ring_painted.a, 0.0, "no flash for a buy the tab did not ask")
+	assert_eq(UiColours.colour(other.frame_colour()), rest, "at rest at once")
 	assert_eq(shown.points.shown_points(), 1.0, "the points at once")
 	# A buy the tab asked, and the tab hidden mid-flash: both at rest when it shows again.
 	var third: AbilityNode = tab.rows(knight.def().abilities[0])[2]
@@ -466,14 +460,9 @@ func test_r6_buying_is_felt() -> void:
 	shown.pages.choose(HeroWindow.Page.TALENTS)
 	shown.advance(0.0)
 	await _frames()
-	assert_eq(_text_colour(third.name_label), rest, "hidden mid-flash: at rest")
-	assert_eq(third.wash_painted, 0.0, "the wash gone")
+	assert_eq(third.ring_painted.a, 0.0, "hidden mid-flash: at rest")
+	assert_eq(UiColours.colour(third.frame_colour()), rest, "its resting colour")
 	assert_eq(shown.points.shown_points(), 0.0, "the points at their number")
-
-
-## The colour [param label]'s text is drawn in: its font's, tinted by its own modulation.
-func _text_colour(label: Label) -> Color:
-	return _colour(label) * label.self_modulate
 
 
 ## Buys node [param id] through the tab's own question, and steps the simulation that takes it.
