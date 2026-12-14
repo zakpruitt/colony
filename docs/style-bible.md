@@ -979,8 +979,8 @@ window or a tooltip while it fades in or out.
   38 tall with the plate, with the key a bare `faint` letter at the button's top right corner, 2 pixels
   in from the top and the right. A bar button's tooltip is
   `<title> (<key>): <what the window is for>.` A button's marker is on the top left corner of the
-  button's icon, reaching no more than 2 pixels outside the button (so never off the plate) and never on
-  its name or key, on the bar's own layer: over the bar, under every window (spec 062).
+  button's icon, inside its button at the sides (so clear of the next button's key) and raised over the
+  plate's top edge, no more than 2 pixels above it, never on its name or key, on the bar's own layer: over the bar, under every window (spec 062).
 - Numbers in a column are right-aligned; the UI font's digits are all one width, so they line up.
 
 ### The frame of the screen
@@ -1040,7 +1040,7 @@ and dangerous are said by the words the frame shows, by `bone` against `soft` or
   it.
 - **The boss bar.** The guardian's name is `bone`; its bar is a tube in its area's light
   (`UiColours.of_area`), a hit flashes it `white`, and lost health drains behind the fill in the light's
-  dim. Its number is outlined as a hero's is.
+  dim. Its number is `bone` with a one-pixel `fill` outline, so it reads on the light.
 - **The ticker** is one line on a small plain plate (`fill`, an `edge` border, no marks) just above the
   hero frames, centred unless that would put it under the button bar. It is `bone`, with the first hero class it names in that class's colour;
   after 4 s it steps down `bone`, `soft`, `faint`, 0.2 s a step, never by opacity, and goes

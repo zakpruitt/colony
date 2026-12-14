@@ -25,9 +25,9 @@ extends PanelContainer
 ## less again above and below ([constant ROW_PAD_Y], [constant NARROW_PAD_Y]), so that side by
 ## side the plate is 28 tall.
 ##
-## A window's gold marker stands on the top left corner of its button's icon, no more than
-## [constant TAG_OUTSIDE] outside the button, so it stays within the plate's border, and clear
-## of the name and the key.
+## A window's gold marker stands on the top left corner of its button's icon, inside its button
+## at the sides (so clear of the next button's key) and over the plate's top edge, no more than
+## [constant TAG_OUTSIDE] outside the plate; clear of the name and the key.
 
 ## UI pixels between the bar and the room's right edge, and above the hero frames' line.
 const MARGIN: float = 8.0
@@ -53,8 +53,8 @@ const LEFT_ROOM: float = 754.0
 ## UI pixels the bar leaves free at its left in its narrower form: what a hero window's default
 ## place and the ticker's longest line need at 960x540, which leaves the bar 317.
 const NARROW_LEFT_ROOM: float = 635.0
-## How far a tag lies over its button's icon, from the icon's top left corner, and
-## the most it reaches outside the button (no more than [constant PAD], so never off the plate).
+## How far a tag lies over its button's icon, from the icon's top left corner, and the most it
+## reaches above the plate.
 const TAG_ON_ICON: float = 6.0
 const TAG_OUTSIDE: float = 2.0
 ## The reset button's word and tooltip.
@@ -190,11 +190,13 @@ func _on_badge_changed() -> void:
 
 
 ## Where a tag of [param tag_size] stands on [param button], in the button's own pixels: over the
-## top left corner of its icon by [constant TAG_ON_ICON], and no more than [constant TAG_OUTSIDE]
-## outside the button.
+## top left corner of its icon by [constant TAG_ON_ICON], within the button at the sides, and
+## raised as far as the plate's top edge and [constant TAG_OUTSIDE] above it, so it covers as
+## little of the icon as it can.
 static func tag_place(button: UiButton, tag_size: Vector2) -> Vector2:
-	var corner: Vector2 = button.icon_rect().position + Vector2(TAG_ON_ICON, TAG_ON_ICON)
-	return (corner - tag_size).max(Vector2(-TAG_OUTSIDE, -TAG_OUTSIDE))
+	var corner: Vector2 = button.icon_rect().position + Vector2(TAG_ON_ICON, 0.0)
+	var above: float = PAD + 1.0 + TAG_OUTSIDE
+	return Vector2(maxf(corner.x - tag_size.x, 0.0), -above)
 
 
 ## Puts the bar at the bottom right of a room of [param room] UI pixels, above the frames' line,
