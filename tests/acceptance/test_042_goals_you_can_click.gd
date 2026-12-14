@@ -335,7 +335,10 @@ func test_r3_tooltip_says_so() -> void:
 			assert_true(action.ends_with("."), "%s: a sentence" % line)
 			assert_false(action.trim_suffix(".").contains(". "), "%s: one short one" % line)
 			assert_lt(action.length(), 40, "%s: short: %s" % [line, action])
-			assert_eq(text, goals_now.hint(i) + " " + action, "%s: the hint, then the click" % line)
+			var key: String = GoalsView.TIP % KeyBook.label(&"goals")
+			assert_eq(
+				text, goals_now.hint(i) + " " + action + " " + key, "%s: hint, click, key" % line
+			)
 			assert_true(
 				Rect2(Vector2.ZERO, HudFrame.SCREEN).encloses(UiFormat.on_screen(tip)),
 				"%s: the tooltip fits on the screen" % line
@@ -373,7 +376,8 @@ func test_r3_tooltip_says_so() -> void:
 	assert_eq(goals.action(done), "", "no click sentence")
 	tooltip.point_at(_hud.goals_view.rows[done].get_global_rect().get_center())
 	_hud.advance(UiTip.DELAY + 0.01)
-	assert_eq(tooltip.shown_text(), goals.hint(done), "its tooltip is the hint alone")
+	var hides: String = GoalsView.TIP % KeyBook.label(&"goals")
+	assert_eq(tooltip.shown_text(), goals.hint(done) + " " + hides, "the hint, then the key")
 	tooltip.point_at(UiTip.NOWHERE)
 
 

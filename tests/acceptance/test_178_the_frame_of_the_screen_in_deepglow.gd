@@ -388,7 +388,7 @@ func test_r4_goals() -> void:
 	var train: GoalRow = view.rows[1]
 	assert_eq(_colour(reach.sentence_label), _c(&"bone"), "a goal's sentence")
 	assert_eq(_colour(reach.detail_label), _c(&"soft"), "its detail")
-	assert_eq(_shade(reach.drawn_colours, &"bar"), _c(&"bone"), "a goal of reaching: a bone line")
+	assert_eq(_shade(reach.drawn_colours, &"bar"), _c(&"soft"), "a goal of reaching: a soft line")
 	assert_eq(_drawn_as(reach.drawn, &"bar"), [reach.bar_rect()], "as tall as its bar")
 	assert_eq(_colour(train.detail_label), _c(&"gold"), "a price you can pay")
 	assert_eq(_shade(train.drawn_colours, &"arrow"), _c(&"gold"), "the arrow of a goal to act on")
@@ -421,7 +421,7 @@ func test_r4_goals() -> void:
 	view.advance(0.0)
 	await _frames()
 	assert_eq(slid[0], 0, "nor as the clock steps: the line is still")
-	# A goal of learning, on a row of its own: the thin bone line.
+	# A goal of learning, on a row of its own: the thin soft line.
 	var holder := Control.new()
 	holder.theme = UiTheme.theme()
 	add_child_autofree(holder)
@@ -432,12 +432,12 @@ func test_r4_goals() -> void:
 	)
 	row.show_goal(learn, 240.0)
 	await _frames()
-	assert_eq(_shade(row.drawn_colours, &"bar"), _c(&"bone"), "a goal of learning: the bone line")
+	assert_eq(_shade(row.drawn_colours, &"bar"), _c(&"soft"), "a goal of learning: the soft line")
 	var line: Array = _drawn_as(row.drawn, &"bar")
 	assert_eq(line.size(), 1, "one bar")
 	if line.size() == 1:
 		var drawn: Rect2 = line[0]
-		assert_eq(drawn.size.y, GoalRow.BAR_HEIGHT, "two pixels tall")
+		assert_eq(drawn.size.y, GoalRow.BAR_HEIGHT, "a pixel tall")
 		assert_true(row.bar_rect().encloses(drawn), "inside the bar's place")
 	# A goal met: its tick and its sentence in gold.
 	learn.celebrate = 1.0
