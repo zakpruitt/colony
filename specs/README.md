@@ -344,7 +344,7 @@ playtest. Shots of every screen before the pass are in `.shots/before/` on the l
 | 209 | [The frame's middle](209-the-frames-middle/spec.md) (a guardian's bar thin with its number beside it, arriving and leaving with a short ease; the catch-up plate and the defeat note plain): provisional | 203, 206 |
 | 210 | [Where windows open](210-where-windows-open/spec.md) (a first place clear of the place plate, the goals and the foot; hero windows opened together each show a title; a chosen place kept): provisional | 204, 206 |
 | 211 | [The hero's window](211-the-heros-window/spec.md) (one header, no hint line, points to spend at the normal size, trees without boxes and with room, a buy that is felt): provisional | 204, 208 |
-| 212 | [The Camp](212-the-camp/spec.md) (an upgrade one calm row whose price is gold only when it can be paid; hero cards plain plates; a buy that glints): provisional | 204 |
+| 212 | [The Camp](212-the-camp/spec.md) (an upgrade one calm row whose price is gold only when it can be paid; hero cards plain plates; a buy that glints): landed ([#209](https://github.com/zakpruitt/colony/pull/209)), provisional | 204 |
 | 213 | [The map and the tally](213-the-map-and-the-tally/spec.md) (areas as rows, here marked without gold; the tally one row of choices over lines that move): provisional | 204 |
 | 214 | [The reading windows](214-the-reading-windows/spec.md) (journal, orders, help and the away report in three voices, sized to what they hold; the report counts its gains up): provisional | 204 |
 | last | The moments (banners, bubbles, a level, a purchase, gold arriving); wiki media, style bible, roadmap, summary: to write | all |

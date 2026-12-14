@@ -1,9 +1,9 @@
 # 212 — The Camp: upgrades as a list, heroes as quiet cards
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** UI pass
 - **Depends on:** 204
-- **Pull request:** —
+- **Pull request:** [#209](https://github.com/zakpruitt/colony/pull/209)
 
 ## Intent
 
