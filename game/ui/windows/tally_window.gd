@@ -114,6 +114,8 @@ var _counted: Vector2i = Vector2i(-1, -1)
 ## What the rows and lines were last made from, and what the caption was.
 var _seen: ShownValues = ShownValues.new()
 var _caption_from: ShownValues = ShownValues.new()
+## The caption's padding: its line as far down its row as the switch's words are on theirs.
+var _caption_box: StyleBoxEmpty = StyleBoxEmpty.new()
 var _quest_labels: Array[Label] = []
 ## The side paths' lines: two for the session, then two for each area.
 var _side_labels: Array[Label] = []
@@ -291,8 +293,12 @@ func _show_caption() -> void:
 	_fit_caption()
 
 
-## Shows the caption cut to the room its row leaves it, with the whole of it in its tooltip.
+## Shows the caption cut to the room its row leaves it, on the switch's line of words, with the
+## whole of it in its tooltip.
 func _fit_caption() -> void:
+	var top: float = span_buttons[0].name_rect().position.y
+	if _caption_box.content_margin_top != top:
+		_caption_box.content_margin_top = top
 	WindowText.set_text(caption_label, TallyText.cut(caption_whole, caption_label.size.x))
 	if tip != null:
 		tip.attach(caption_label, caption_whole)
@@ -400,7 +406,8 @@ func _build() -> void:
 	caption_label.name = "Fight"
 	caption_label.clip_text = true
 	caption_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	caption_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	caption_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	caption_label.add_theme_stylebox_override(&"normal", _caption_box)
 	caption_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	caption_label.size_flags_vertical = Control.SIZE_FILL
 	caption_label.resized.connect(_fit_caption)

@@ -327,6 +327,14 @@ func test_r4_choices_without_the_hint() -> void:
 	var at: Rect2 = caption.get_global_rect()
 	assert_eq(caption.get_parent(), tally.span_buttons[0].get_parent(), "on the switch's row")
 	assert_gt(at.position.x, tally.span_buttons[1].get_global_rect().end.x - 0.5, "at its right")
+	var words_top: float = (
+		tally.span_buttons[0].get_global_rect().position.y
+		+ tally.span_buttons[0].name_rect().position.y
+	)
+	var caption_top: float = (
+		at.position.y + caption.get_theme_stylebox(&"normal").get_margin(SIDE_TOP)
+	)
+	assert_eq(caption_top, words_top, "on the switch's line of words")
 	assert_almost_eq(at.end.x, tally.get_global_rect().end.x, 0.5, "to the window's edge")
 	assert_true(tally.caption_whole.begins_with("Session"), "the span's caption")
 	var shown: String = caption.text
