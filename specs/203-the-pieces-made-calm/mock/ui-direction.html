@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Colony UI pass direction</title>
+<meta name="claude:search" content="A design critique and direction for the interface of Colony, a 2D pixel-art idle RPG. It shows screenshots of the current interface, lists what makes it read as a first pass, and presents a mock-up of a calmer frame of the screen and windows with the motion planned for them. Dark page in the game's own colours with a pixel display face.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&family=VT323&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* layout: one reading column, 68ch; shots and the mock-up break out to 1280px */
+  --fill:#0b0a14; --mid:#1a1a2e; --edge:#2f3354; --faint:#535a7c; --soft:#8d96b8; --bone:#e6efff; --gold:#ffc94a;
+  --page:#07060d; --display:"Pixelify Sans","Courier New",monospace; --body:"IBM Plex Sans",system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--page);color:var(--bone);font-family:var(--body);font-size:16px;line-height:1.55}
+main{max-width:1312px;margin:0 auto;padding:40px 16px 96px}
+.col{max-width:68ch}
+h1{font-family:var(--display);font-weight:600;font-size:40px;line-height:1.1;margin:0 0 12px;text-wrap:balance}
+h2{font-family:var(--display);font-weight:600;font-size:26px;margin:64px 0 8px;color:var(--bone);text-wrap:balance}
+h3{font-family:var(--display);font-weight:600;font-size:18px;margin:28px 0 6px;color:var(--gold)}
+p{margin:0 0 14px;color:#c9d2ea}
+.lede{font-size:18px;color:var(--bone)}
+small,.note{color:var(--soft);font-size:14px}
+ol,ul{padding-left:22px;color:#c9d2ea;margin:0 0 14px}
+li{margin:0 0 8px}
+li b,p b{color:var(--bone);font-weight:600}
+figure{margin:20px 0 8px}
+figure img{display:block;max-width:100%;height:auto;border:1px solid var(--edge);image-rendering:pixelated}
+figcaption{color:var(--soft);font-size:14px;margin-top:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--edge);vertical-align:top}
+th{color:var(--soft);font-weight:500}
+td:last-child,th:last-child{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--bone)}
+.wide{overflow-x:auto}
+.tag{font-family:var(--display);color:var(--gold);font-size:14px;letter-spacing:.04em}
+
+/* ---------- the mock-up: 1280x720 UI pixels, scaled to the column ---------- */
+.fit{width:100%;overflow:hidden;border:1px solid var(--edge)}
+.stage{position:relative;width:1280px;height:720px;transform-origin:0 0;background:#000 url(world.png) 0 0/1280px 720px no-repeat;font-family:"VT323",var(--display);font-size:16px;line-height:14px;color:var(--bone);image-rendering:pixelated}
+.stage *{position:absolute;white-space:nowrap}
+.pl{background:var(--fill);border:1px solid var(--edge)}            /* a plate */
+.sh{box-shadow:0 0 0 1px #000,0 4px 0 0 rgba(0,0,0,.45)}             /* a window's lift */
+.b{font-weight:600}.so{color:var(--soft)}.fa{color:var(--faint)}.go{color:var(--gold)}
+.hair{height:1px;background:var(--edge)}
+.bar{background:var(--mid)}.bar i{left:0;top:0;bottom:0}
+.kc{border:1px solid var(--edge);border-bottom-width:2px;color:var(--soft);padding:0 3px;height:15px;line-height:12px;font-size:11px}
+
+.pieces *{position:absolute;white-space:nowrap}
+@media (prefers-reduced-motion:no-preference){
+  .pulse{animation:pulse 1.6s steps(2,end) infinite}
+  @keyframes pulse{50%{opacity:.4}}
+}
+</style>
+</head>
+<body>
+<main>
+<div class="col">
+  <p class="tag">COLONY · UI PASS · 14 DECEMBER 2026</p>
+  <h1>The interface, made calm</h1>
+  <p class="lede">The world on dev looks finished and the interface still looks like its first pass. This page says why, shows where it is going, and lists the calls I am making so you can overrule any of them. I am building while you read.</p>
+</div>
+
+<h2>What it looks like now</h2>
+<figure><img src="before_frame_720.png" alt="The main screen on dev at 1280 by 720, level 60 save"><figcaption>dev today, your level-60 save, 1280x720. The 960x540 room and every window are at the foot of the page.</figcaption></figure>
+<div class="col">
+<h3>Why it reads as a debug overlay</h3>
+<ol>
+  <li><b>Everything has the same box.</b> Panels, buttons, goal rows, key caps, the level tag and the stage rows all wear the same one-pixel border, often one inside another. With 30 or so outlined rectangles on screen nothing is in front of anything.</li>
+  <li><b>Everything has the same voice.</b> One size, mostly bold. A title, a number that matters and a caption differ only by colour.</li>
+  <li><b>Gold has stopped meaning anything.</b> It is the window's title, the open tab, a button that is on, a price, a goal's count, a level, a marker and the party's diamond. When ten things are gold, the one you can act on is lost.</li>
+  <li><b>The loudest thing is the least urgent.</b> Four health bars, each a saturated slab with stripes sliding across it for ever, sit under a cave that is trying to be dark.</li>
+  <li><b>The edges do not line up.</b> The place panel, the countdown beside it (mostly empty), the purse that wraps to a second line, a stage list that is a tall empty table, a ticker and a button bar floating on their own: six pieces with six widths and no shared lines.</li>
+  <li><b>Windows are flat and sudden.</b> They are the same panel as the frame, so over a lit room they merge with it; they appear and vanish in one frame; they open on top of the goals or the stage list; and every title bar spends its width on "U or Esc to close".</li>
+  <li><b>Nothing answers the mouse.</b> A button changes colour in one frame. Nothing eases, nothing presses, nothing counts up.</li>
+</ol>
+</div>
+
+<h2>Where it is going</h2>
+<div class="col">
+<p>Dark plates, thin lines and very little light, as now, with three changes of habit: <b>fewer boxes</b>, <b>one meaning for gold</b>, and <b>things that move a little</b>.</p>
+</div>
+<div class="fit" id="fit"><div class="stage" id="stage">
+
+  <!-- place, with the countdown as its bottom line -->
+  <div class="pl" style="left:8px;top:8px;width:268px;height:50px"></div>
+  <div class="so" style="left:18px;top:14px">The Old Crypt</div>
+  <div class="fa" style="left:226px;top:14px">Safe 1</div>
+  <div class="b" style="left:17px;top:29px;font-size:26px;line-height:24px">1</div>
+  <div style="left:38px;top:33px">Working: Stuck Door</div>
+  <div class="so" style="left:284px;top:14px"></div>
+  <div class="bar" style="left:9px;top:55px;width:266px;height:2px"><i style="width:176px;background:var(--gold)"></i></div>
+  <!-- target and auto, a quiet strip beside it -->
+  <div class="pl" style="left:282px;top:8px;width:150px;height:24px"></div>
+  <div class="so" style="left:291px;top:13px">Target</div>
+  <div class="fa" style="left:338px;top:13px">-</div><div class="b" style="left:350px;top:13px">2</div><div class="fa" style="left:363px;top:13px">+</div>
+  <div class="hair" style="left:380px;top:13px;width:1px;height:14px"></div>
+  <div class="b" style="left:390px;top:13px">Auto</div>
+  <div style="left:390px;top:28px;width:30px;height:2px;background:var(--bone)"></div>
+  <div class="so" style="left:284px;top:39px">further in <span style="position:static;color:var(--bone)">0:34</span></div>
+
+  <!-- goals: one plate, rows parted by hairlines -->
+  <div class="pl" style="left:8px;top:66px;width:268px;height:86px"></div>
+  <div style="left:18px;top:73px">Reach The Old Crypt 2</div><div class="so" style="left:206px;top:73px">on the way</div>
+  <div class="bar" style="left:18px;top:90px;width:248px;height:2px"><i style="width:205px;background:var(--bone)"></i></div>
+  <div class="hair" style="left:9px;top:98px;width:266px"></div>
+  <div style="left:18px;top:104px">Spend the Knight's talent point</div><div class="go b" style="left:232px;top:104px">1 pt &gt;</div>
+  <div class="hair" style="left:9px;top:124px;width:266px"></div>
+  <div style="left:18px;top:131px">Train a hero</div><div class="go b" style="left:224px;top:131px">35 pt &gt;</div>
+
+  <!-- purse: one line -->
+  <div class="pl" style="right:8px;top:8px;width:236px;height:24px"></div>
+  <div style="right:186px;top:13px"><span style="position:static;color:var(--gold)">●</span> <span class="b go" style="position:static">44.8k</span></div>
+  <div style="right:122px;top:13px"><span style="position:static;color:#e2ffa8">♣</span> 11.9k</div>
+  <div style="right:78px;top:13px"><span style="position:static;color:#ffd2a6">◆</span> 34</div>
+  <div style="right:18px;top:13px"><span style="position:static;color:#cfd4ff">╱</span> 19</div>
+
+  <!-- stage rail -->
+  <div class="pl" style="right:8px;top:40px;width:124px;height:262px"></div>
+  <div style="right:101px;top:48px;width:1px;height:246px;background:var(--edge)"></div>
+  <script>
+  (function(){var s=document.currentScript.parentNode,h='';for(var i=1;i<=12;i++){var y=50+(i-1)*20.4;
+    var here=i==1,tgt=i==2,g=(i==5||i==10);
+    h+='<div class="'+(here?'b':(tgt?'b':'so'))+'" style="right:108px;top:'+y+'px;width:16px;text-align:right">'+i+'</div>';
+    h+='<div style="right:'+(here||tgt?92:96)+'px;top:'+(y+7)+'px;width:'+(here||tgt?10:6)+'px;height:1px;background:'+(here?'var(--bone)':'var(--edge)')+'"></div>';
+    if(here)h+='<div class="go" style="right:80px;top:'+y+'px">◆</div>';
+    if(tgt)h+='<div class="go" style="right:80px;top:'+y+'px;font-size:11px">◁</div>';
+    if(g)h+='<div class="so" style="right:16px;top:'+y+'px;font-size:12px">☠ Bone Lord</div>';}
+    var d=document.createElement('div');d.innerHTML=h;while(d.firstChild)s.appendChild(d.firstChild);})();
+  </script>
+
+  <!-- a window: Camp -->
+  <div class="pl sh" style="left:470px;top:96px;width:400px;height:306px"></div>
+  <div style="left:470px;top:96px;width:4px;height:1px;background:var(--bone)"></div><div style="left:470px;top:96px;width:1px;height:4px;background:var(--bone)"></div>
+  <div class="b" style="left:482px;top:105px;font-size:15px">Camp</div>
+  <div class="kc" style="left:526px;top:105px">U</div>
+  <div class="so" style="left:851px;top:104px">x</div>
+  <div class="b" style="left:482px;top:132px">Upgrades</div><div style="left:482px;top:149px;width:58px;height:2px;background:var(--bone)"></div>
+  <div class="so" style="left:556px;top:132px">Heroes</div>
+  <div class="so" style="left:760px;top:132px">Auto-buy off</div><div class="kc" style="left:840px;top:131px">B</div>
+  <div class="hair" style="left:471px;top:151px;width:398px"></div>
+  <script>
+  (function(){var s=document.currentScript.parentNode,h='',rows=[
+   ['Sharp Blades','Damage and healing','+25%','+30%',5,20,'192 ● + 8 ╱',1],
+   ['Stout Armor','Maximum health','+60%','+65%',12,20,'2,591 ● + 113 ◆',0],
+   ['Field Medicine','Healing while resting','+100%','',10,10,'Mastered',2],
+   ['Quick March','Travel speed','+40%','',10,10,'Mastered',2],
+   ['Fat Purse','Gold from kills','+15%','+20%',3,20,'110 ● + 4 ✦',0]];
+   rows.forEach(function(r,i){var y=160+i*46;
+    h+='<div style="left:482px;top:'+y+'px;width:30px;height:30px;background:var(--mid)"></div>';
+    h+='<div class="so" style="left:490px;top:'+(y+8)+'px">'+'⚔⛨✚➤●'[i]+'</div>';
+    h+='<div class="b" style="left:522px;top:'+(y-1)+'px">'+r[0]+'</div><div class="fa" style="left:'+(522+r[0].length*7.4+10)+'px;top:'+(y-1)+'px">'+(i+1)+'</div>';
+    h+='<div class="so" style="left:522px;top:'+(y+15)+'px">'+r[1]+' <span style="position:static;color:var(--bone)">'+r[2]+'</span>'+(r[3]?' <span style="position:static" class="fa">&gt;</span> <span style="position:static;color:var(--bone)">'+r[3]+'</span>':'')+'</div>';
+    for(var p=0;p<r[5];p++){h+='<div style="left:'+(522+p*6)+'px;top:'+(y+33)+'px;width:4px;height:3px;background:'+(p<r[4]?'var(--bone)':'var(--edge)')+'"></div>';}
+    if(r[7]==1){h+='<div class="b go" style="left:748px;top:'+(y+2)+'px;width:110px;height:24px;border:1px solid var(--gold);text-align:center;line-height:21px">'+r[6]+'</div>';}
+    else if(r[7]==0){h+='<div class="fa" style="left:748px;top:'+(y+2)+'px;width:110px;height:24px;text-align:center;line-height:21px;border:1px dashed var(--edge)">'+r[6]+'</div>';}
+    else{h+='<div class="so" style="left:748px;top:'+(y+2)+'px;width:110px;height:24px;text-align:center;line-height:21px">'+r[6]+'</div>';}
+    if(i<4)h+='<div class="hair" style="left:482px;top:'+(y+40)+'px;width:376px"></div>';});
+    var d=document.createElement('div');d.innerHTML=h;while(d.firstChild)s.appendChild(d.firstChild);})();
+  </script>
+
+  <!-- ticker -->
+  <div style="left:420px;top:634px;padding:3px 8px;background:var(--fill);color:var(--bone)">The <span style="position:static;color:#ff7a2c">Knight</span> forces a stuck door.</div>
+
+  <!-- button bar: one plate -->
+  <div class="pl" style="right:8px;top:628px;width:424px;height:26px"></div>
+  <script>
+  (function(){var s=document.currentScript.parentNode,h='',x=858,n=[['Help','H'],['Journal','J'],['Orders','O'],['Camp','U'],['Map','W'],['Tally','T'],['Reset','']];
+   n.forEach(function(b,i){var w=b[0].length*7.3+(b[1]?30:16);var open=b[0]=='Camp';
+    h+='<div class="'+(open?'b':'so')+'" style="left:'+(x+8)+'px;top:634px">'+b[0]+' <span style="position:static;font-weight:400" class="fa">'+b[1]+'</span></div>';
+    if(open)h+='<div style="left:'+(x+8)+'px;top:651px;width:'+(w-16)+'px;height:2px;background:var(--bone)"></div>';
+    x+=w;});
+   var d=document.createElement('div');d.innerHTML=h;while(d.firstChild)s.appendChild(d.firstChild);})();
+  </script>
+  <div class="b pulse" style="left:1052px;top:622px;background:var(--gold);color:var(--fill);padding:0 3px;font-size:11px;line-height:12px">1</div>
+
+  <!-- hero frames -->
+  <script>
+  (function(){var s=document.currentScript.parentNode,h='',he=[['Knight','#ff7a2c','59','1,910',1,.42],['Rogue','#e3183c','60','851',1,.12],['Mage','#4aa8ff','60','412',.64,.2],['Cleric','#ffe08a','60','1,056',1,.2]];
+   he.forEach(function(r,i){var x=204+i*220;
+    h+='<div class="pl" style="left:'+x+'px;top:662px;width:212px;height:50px"></div>';
+    h+='<div style="left:'+(x+7)+'px;top:669px;width:34px;height:34px;background:var(--mid)"></div><div style="left:'+(x+16)+'px;top:676px;width:16px;height:20px;background:#000;border-left:2px solid '+r[1]+';border-top:2px solid '+r[1]+'"></div>';
+    h+='<div class="b" style="left:'+(x+50)+'px;top:668px;color:'+r[1]+'">'+r[0]+'</div>';
+    h+='<div class="so" style="left:'+(x+166)+'px;top:668px;width:36px;text-align:right">'+r[2]+'</div>';
+    if(i==0)h+='<div class="b pulse" style="left:'+(x+146)+'px;top:669px;background:var(--gold);color:var(--fill);padding:0 3px;font-size:11px;line-height:12px">36</div>';
+    h+='<div class="bar" style="left:'+(x+50)+'px;top:686px;width:152px;height:6px"><i style="width:'+(152*r[4])+'px;background:'+r[1]+'"></i></div>';
+    h+='<div class="so" style="left:'+(x+50)+'px;top:694px;font-size:12px">'+r[3]+'</div>';
+    h+='<div class="bar" style="left:'+(x+1)+'px;top:710px;width:210px;height:1px"><i style="width:'+(210*r[5])+'px;background:var(--soft)"></i></div>';});
+   var d=document.createElement('div');d.innerHTML=h;while(d.firstChild)s.appendChild(d.firstChild);})();
+  </script>
+</div></div>
+<p class="note">A mock-up in page markup over a real shot of the cave with the interface off. The letters stand in for the game's own pixel font and the icons for its sprites; sizes and places are the plan, to the pixel where it matters.</p>
+
+<div class="col">
+<h3>The rules behind it</h3>
+<ul>
+  <li><b>A box is for a thing you can take hold of.</b> A plate has one border. What is inside it is parted by space or a hairline, never by another box. Buttons in a row share their plate; only the one thing to press (Buy, Recruit, Learn) keeps a border of its own.</li>
+  <li><b>Gold means "yours to take" and nothing else.</b> A gain that just arrived, a thing you can afford, a point to spend. What is merely chosen (the open tab, Auto on, the order in force, the front window) is bone-white with a line under it. Titles are bone.</li>
+  <li><b>Three voices.</b> Bold bone for a name or a number that matters, plain bone for what you read, soft for captions. Bold becomes rare.</li>
+  <li><b>Bars are thin and still.</b> A hero's health is a 6-pixel line of its class's colour with its number under it. It moves when the value moves and glints once on a heal or a level; the endless sliding stripes go. Experience is a hairline along the frame's foot.</li>
+  <li><b>The frame lines up.</b> One 8-pixel margin all round. The countdown becomes the gold line along the place plate's foot. The purse is one line. The stage list loses its heading and a third of its width. The button bar is one plate.</li>
+  <li><b>Windows stand off the world.</b> A black outline and a hard shadow under them, a lit corner on the one in front, a bolder title with the key in a cap beside it. They open in the clear space between the goals and the stage list.</li>
+  <li><b>The world stays in charge.</b> Nothing on the interface glows, and at rest nothing on it moves except a marker that wants a click.</li>
+</ul>
+
+<h3>What moves, and for how long</h3>
+</div>
+<div class="wide col"><table>
+<tr><th>Thing</th><th>What it does</th><th>Time</th></tr>
+<tr><td>A button under the mouse</td><td>Its plate and text ease to the lit look, and back</td><td>0.08 s</td></tr>
+<tr><td>A button pressed</td><td>Sinks one pixel while held</td><td>at once</td></tr>
+<tr><td>A window opening</td><td>Rises 6 pixels into place as it fades in</td><td>0.12 s</td></tr>
+<tr><td>A window closing</td><td>Sinks 4 pixels and fades</td><td>0.08 s</td></tr>
+<tr><td>A tab changing</td><td>The underline slides to the new tab</td><td>0.10 s</td></tr>
+<tr><td>A tooltip</td><td>Fades in after the rest it has now</td><td>0.08 s</td></tr>
+<tr><td>Gold and resources</td><td>The number counts up to its new value; the icon lifts a pixel</td><td>0.4 s</td></tr>
+<tr><td>A bar</td><td>Eases to its value (as now); lost health lingers a moment behind it</td><td>0.3 s</td></tr>
+<tr><td>A level gained</td><td>The frame's edge flashes, one glint crosses the bar, the level steps up</td><td>0.6 s</td></tr>
+<tr><td>A node, a rank or a recruit bought</td><td>The burst there is now, on the calmer pieces</td><td>0.6 s</td></tr>
+<tr><td>A goal met</td><td>Its row flashes, ticks, and the next slides up into its place</td><td>0.5 s</td></tr>
+</table></div>
+<div class="col">
+<p class="note">Play never waits on any of these, a key pressed twice still lands twice, and an idle screen still draws nothing: each runs only while its value is changing. I measure every spec that touches a frame with <code>dev.py perf</code> on the copy of your save.</p>
+
+<h3>The two rough spots in the world's words</h3>
+<ul>
+  <li><b>LEVEL UP over LEVEL UP.</b> Heroes who level in the same moment each get their own height, so the words stack like a short list and never share a place.</li>
+  <li><b>Numbers with no room.</b> At the one pace 13% of blows find no free spot. Blows on one target that land within a moment of each other will join into one number that grows, and a number that still finds no room waits a beat for one. I will give the measured share before and after.</li>
+</ul>
+
+<h2>Calls I am making</h2>
+<p>Each of these undoes something the first pass (specs 177 to 179) set down. Say the word on any and it is a small spec to turn back.</p>
+<ol>
+  <li>Gold is for what you can take or have just gained. A thing that is on or open is bone with an underline, where it was a gold box.</li>
+  <li>Window titles are bone, not gold; "U or Esc to close" leaves the title bar (the key stays, in a cap; Esc is in the help).</li>
+  <li>The bars' sliding stripes go. A bar glints once when it gains.</li>
+  <li>Hero frames show health as a thin line with the number under it, where the number sat on a thick bar.</li>
+  <li>The countdown stops being a panel and becomes the place plate's bottom line and a short caption.</li>
+  <li>The stage list has no heading (the place plate names the area) and is about 124 wide, where it was 150.</li>
+  <li>Windows and tooltips may fade as they open and close. Nothing else is ever see-through.</li>
+  <li>The corner marks stay on windows only; frame plates are plain.</li>
+  <li>Goal rows, tabs and bar buttons lose their own borders.</li>
+  <li>Windows get new default places clear of the frame's pieces. Places you have already chosen are kept.</li>
+</ol>
+
+<h2>Order of work</h2>
+<ol>
+  <li>The shared pieces: plates, buttons, tabs, key caps, markers, bars, tooltips.</li>
+  <li>Motion and window dressing: the eases above, the window's lift, title bar and default places.</li>
+  <li>The world's words: LEVEL UP and the numbers (runs beside the first two).</li>
+  <li>The frame's left side: place, countdown, goals.</li>
+  <li>The frame's right side and foot: purse, stage list, hero frames, button bar, ticker.</li>
+  <li>The middle: boss bar, banners, the defeat note, catching up, speech bubbles.</li>
+  <li>The windows, a few at a time: hero and talents; camp; map and tally; journal, orders, help and the away report.</li>
+  <li>The moments: a level, a purchase, gold arriving. Then the wiki's pictures, the style bible, and a summary with before and after of every screen.</li>
+</ol>
+<p>Every spec is provisional and lands on dev only.</p>
+</div>
+
+<h2>Every screen today</h2>
+<div class="grid">
+  <figure><img src="before_frame_540.png" alt="Main screen in the 960 by 540 room"><figcaption>The frame in the smallest room (a 1920x1080 window)</figcaption></figure>
+  <figure><img src="before_shop_720.png" alt="Camp window"><figcaption>Camp</figcaption></figure>
+  <figure><img src="before_hero_0_0_720.png" alt="Hero window, Stats tab"><figcaption>Hero, Stats</figcaption></figure>
+  <figure><img src="before_hero_0_1_540.png" alt="Hero window, Talents tab, small room"><figcaption>Hero, Talents, smallest room</figcaption></figure>
+  <figure><img src="before_map_720.png" alt="Area map window"><figcaption>Map</figcaption></figure>
+  <figure><img src="before_tally_720.png" alt="Tally window"><figcaption>Tally (it opens over the goals)</figcaption></figure>
+  <figure><img src="before_help_720.png" alt="Help window"><figcaption>Help (it opens over the stage list)</figcaption></figure>
+  <figure><img src="before_orders_540.png" alt="Orders window, small room"><figcaption>Orders, smallest room</figcaption></figure>
+  <figure><img src="before_journal_720.png" alt="Journal window"><figcaption>Journal</figcaption></figure>
+</div>
+</main>
+<script>
+(function(){var f=document.getElementById('fit'),s=document.getElementById('stage');
+function fit(){var k=f.clientWidth/1280;s.style.transform='scale('+k+')';f.style.height=(720*k)+'px';}
+fit();window.addEventListener('resize',fit);})();
+</script>
+</body>
+</html>

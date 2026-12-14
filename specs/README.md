@@ -323,3 +323,21 @@ each (194 on).
 | 200 | [One pace](200-one-pace/spec.md) (no speed button: the game runs at one pace, 1.5 times the old 1x, open or closed, and every time shown is by the wall clock): landed ([#201](https://github.com/zakpruitt/colony/pull/201); 54,000 ticks an hour to the tick; on the level-60 save 1.80 ms of script a frame, no frame over 12 ms in 120 s. Left for later: at the pace 13% of blows find no room for their number, and four heroes levelling together write LEVEL UP over each other, as on dev before) | 032, 195 |
 | 201 | [Loose ends of the room round](201-loose-ends-of-the-room-round/spec.md) (tests end a fight one way, a read of a chamber is a read, an expedition follows its own areas, the stage list's five unheld answers held): landed ([#200](https://github.com/zakpruitt/colony/pull/200); a 20-minute run equal to dev's on three seeds) | 190, 199 |
 | 202 | [Room in the world](202-room-in-the-world/spec.md) (`world.gd` 993 lines of 1000 to 800, `character_sprite.gd` 977 lines and 20 public methods to 780 and 14: the cast, the bolts, a sprite's looks and seat as classes of their own): landed ([#202](https://github.com/zakpruitt/colony/pull/202); world.gd 646 lines and 12 public methods, character_sprite.gd 771 and 12; on the level-60 save script a frame -1.4%, no step over 2% dearer, the worst frame within its 18 to 29 ms spread between runs of either build) | 195, 200 |
+
+### The UI pass (2026-12-14 on)
+
+Zak played `dev`, found the world finished and the UI a first pass, and asked for the whole
+interface to be made sleeker: calm, readable, part of Deepglow, lively without slowing play. The
+lead's critique, direction and mock-up are in `203-the-pieces-made-calm/` (`direction.md`,
+`mock/ui-direction.html`). The shared pieces and motion come first, then the frame of the screen,
+then the windows a few at a time. Every spec is provisional, lands on `dev` only and waits for his
+playtest. Shots of every screen before the pass are in `.shots/before/` on the lead's machine.
+
+| Spec | Status | Depends on |
+|---|---|---|
+| 203 | [The UI's pieces, made calm](203-the-pieces-made-calm/spec.md) (a plain plate and a lifted window; a button's five looks, gold only for what it offers; quiet buttons; hover ease and press; still bars that glint; a tooltip that fades in): in-progress | 177, 178, 179 |
+| 204 | Windows that stand off the world and ease open (the title bar, the front window's mark, open and close, default places clear of the frame): to write | 203 |
+| 205 | [Words that find room](205-words-that-find-room/spec.md) (blows that land together join into one number, a number with no room joins instead of vanishing, `LEVEL UP` lines stack): in-progress | 010, 193, 198, 200 |
+| then | The frame: the left side (place, countdown, goals); the right side and foot (purse, stage list, hero frames, button bar, ticker); the middle (boss bar, banners, defeat note, catching up, bubbles): to write | 203 |
+| then | The windows: hero and talents; camp; map and tally; journal, orders, help and the away report: to write | 203, 204 |
+| last | The moments (a level, a purchase, gold arriving); wiki media, style bible, roadmap, summary: to write | all |
