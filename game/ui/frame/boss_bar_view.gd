@@ -1,51 +1,76 @@
 class_name BossBarView
 extends FramePiece
-## The guardian's health for the whole of a guardian fight, on the sharp
-## layer at the top centre: its name in bold capitals over a wide bar with its health as a number
-## on it ([code]1,234 / 2,000[/code]).
+## The guardian's health for the whole of a guardian fight, on the sharp layer at the top centre,
+## a plain plate: the guardian's name in bold in its area's light at the left of the top row, its
+## health as a number at the right ([code]1,234[/code] in bone, [code] / 2,000[/code] in faint),
+## and under the row a thin bar of the light on [code]mid[/code].
 ##
 ## It reads the fight from [member Expedition.battle]: it shows while the battle has a guardian
-## in it and hides as soon as there is none (won, wiped, or anything else). The bar is a tube in
-## the light of the guardian's area; it eases toward the guardian's health, a trail of lost
-## health drains after it in the light's dim, and it flashes white for a moment on each recent
-## hit. It moves only in [method advance], so a test can step it exactly, and is drawn again only
-## when what it shows changes or its bands slide; the [Hud] places it, and it centres its own
-## texts as they change.
+## in it and stops showing as soon as there is none (won, wiped, or anything else). The bar eases
+## toward the guardian's health ([constant EASE_SECONDS]); the health lost stays behind it in the
+## light's dim and closes over [constant TRAIL_SECONDS]; a recent hit flashes it white, and a heal
+## of [constant HeroFrameView.GLINT_RISE] or more glints once along it, as a hero's line does.
+## The plate fades in as the fight begins, dropping [constant DROP] pixels to its place, and fades
+## out as it ends, once the bar has come to the guardian's last health (empty, on a kill); the
+## drop is drawn, never in [member Control.position]. After a stall it shows the present at once.
+## It moves only in [method advance], so a test can step it exactly, and is drawn again only when
+## a pixel of what it paints changes; the [Hud] places it.
 
 ## The widest the panel grows, in UI pixels, and as a share of the room's width (so that, beside
 ## the place panel and the countdown, it can still sit near the centre at 960x540).
 const MAX_WIDTH: float = 360.0
 const ROOM_SHARE: float = 0.28
-## UI pixels inside the panel's edge; the name's top; the bar's top and height (a line of text
-## and its edge).
+## The plate's height, whatever the [Hud] asks; the space inside its edge; the top of the row of
+## words; the bar's height and top.
+const HEIGHT: float = 30.0
 const PAD: float = 6.0
-const NAME_Y: float = 3.0
-const BAR_Y: float = 18.0
-const BAR_HEIGHT: float = UiText.LINE_HEIGHT + 4.0
-## Seconds the bar takes to ease to a new health, and the trail of lost health behind it.
-const EASE_SECONDS: float = 0.25
-const TRAIL_SECONDS: float = 0.7
+const ROW_Y: float = 3.0
+const BAR_HEIGHT: float = 6.0
+const BAR_Y: float = HEIGHT - PAD - BAR_HEIGHT
+## Seconds the bar takes to ease to a new health, and the health lost behind it to close.
+const EASE_SECONDS: float = 0.3
+const TRAIL_SECONDS: float = 0.35
 ## Seconds the bar flashes white after a hit.
 const FLASH_SECONDS: float = 0.08
+## Seconds the plate takes to fade in as a fight begins, and out as it ends; the pixels above its
+## place it is drawn at as it begins to fade in.
+const SHOW_SECONDS: float = 0.12
+const HIDE_SECONDS: float = 0.2
+const DROP: float = 4.0
 ## Its tooltip, under the guardian's name.
 const TIP: String = "A guardian holds the way on: beat it to go further."
 
 var name_label: Label
-## The guardian's health as a number, on the bar.
+## The guardian's health now, in bone, and the rest of the number after it, in faint.
 var health_label: Label
+var most_label: Label
 ## How many times the bar has been drawn. Tests read it.
 var draws: int = 0
 
 var _simulation: Simulation
 var _world: World
+## The guardian in the fight shown, or -1 from the fight's end.
 var _guardian_id: int = -1
+## The guardian last shown, null once the plate has gone: its health is read as the bar comes to
+## rest after the fight.
+var _last: Combatant
 var _shown := EasedValue.new(EASE_SECONDS)
 var _trail := EasedValue.new(TRAIL_SECONDS)
+## The health the bar heads for, as last read: a rise of a tenth from it glints.
+var _goal: float = 0.0
 var _flash: float = 0.0
-## The light of the area the guardian holds, and that area.
+## Seconds since a glint began along the bar; below 0 while none crosses.
+var _glint_age: float = -1.0
+## Seconds into the plate's arrival, and into its leaving (below 0 until it leaves).
+var _arrival: float = SHOW_SECONDS
+var _leaving: float = -1.0
+var _above: float = 0.0
+## The light of the area the guardian holds, that area and the light's name.
 var _light: DeepglowTone
 var _light_of: StringName = &""
-## What the bar was last drawn from.
+var _light_name: StringName = UiColours.BONE
+## What the words were last set from, and the pixels the bar was last drawn from.
+var _worded: ShownValues = ShownValues.new()
 var _drawn: ShownValues = ShownValues.new()
 
 
@@ -54,13 +79,17 @@ func _init() -> void:
 	theme_type_variation = UiTheme.FRAME
 	mouse_filter = Control.MOUSE_FILTER_STOP  # a click here goes no further (to the world)
 	visible = false
-	size = Vector2(MAX_WIDTH, 40)
+	size = Vector2(MAX_WIDTH, HEIGHT)
 	name_label = UiText.label("", UiColours.BONE, true)
 	name_label.name = "Name"
+	name_label.position = Vector2(PAD, ROW_Y)
 	add_child(name_label)
-	health_label = UiText.label("", UiColours.BONE, true)
+	health_label = UiText.label("", UiColours.BONE)
 	health_label.name = "Health"
 	add_child(health_label)
+	most_label = UiText.label("", UiColours.FAINT)
+	most_label.name = "Most"
+	add_child(most_label)
 
 
 ## Call once, before the first advance.
@@ -71,69 +100,63 @@ func setup(simulation: Simulation, world: World) -> void:
 		world.listeners.hear(_on_sim_event, [SimEvent.Kind.HIT])
 
 
-## Follows the fight and moves the bar on by [param delta] seconds.
+## Follows the fight and moves the bar and the plate's coming and going on by [param delta]
+## seconds.
 func advance(delta: float) -> void:
-	var guardian: Combatant = _guardian()
-	if guardian == null:
+	var guardian: Combatant = _fighting()
+	if guardian != null and guardian.id != _guardian_id:
+		_arrive(guardian)
+	elif _guardian_id >= 0 and guardian == null:
 		_guardian_id = -1
-		visible = false
+	elif _guardian_id >= 0:
+		_arrival = minf(_arrival + delta, SHOW_SECONDS)
+	if _last == null:
 		return
-	var fraction: float = clampf(float(guardian.health) / maxf(guardian.max_health, 1.0), 0.0, 1.0)
-	if guardian.id != _guardian_id:
-		_guardian_id = guardian.id
-		_shown.snap(fraction)
-		_trail.snap(fraction)
-		_flash = 0.0
-		var def: MonsterDef = Content.monster(guardian.def_id)
-		name_label.text = def.display_name.to_upper() if def != null else ""
-		name_label.reset_size()
-		_centre_texts()
-	_shown.advance(fraction, delta)
-	_trail.advance(fraction, delta)
+	_follow(_fraction(_last), delta)
 	_flash = maxf(_flash - delta, 0.0)
-	var number: String = (
-		"%s / %s"
-		% [
-			UiFormat.group_thousands(maxi(guardian.health, 0)),
-			UiFormat.group_thousands(guardian.max_health)
-		]
-	)
-	if health_label.text != number:
-		health_label.text = number
-		health_label.reset_size()
-		_centre_texts()
-	visible = true
+	_show_words()
+	if _guardian_id < 0:
+		_leave_by(delta)
+		if _last == null:
+			return
+	_show_ease()
+	var inner: float = bar_rect().size.x
 	_drawn.begin()
-	_drawn.see(_shown.value)
-	_drawn.see(_trail.value)
+	_drawn.see(_pixels(_shown.value, inner))
+	_drawn.see(_pixels(_trail.value, inner))
 	_drawn.see(_flash > 0.0)
-	_drawn.see(number)
+	_drawn.see(roundi(glint_place() * inner) if _glint_age >= 0.0 else -1)
 	_drawn.see(size)
-	_drawn.see(_simulation.expedition.place)
-	# The bands slide a step at a time, and only on a bar that is seen and holds something.
-	_drawn.see(UiBar.step() if _shown.value > 0.0 and is_visible_in_tree() else -1)
+	_drawn.see(_light_name)
 	if _drawn.changed():
 		queue_redraw()
 
 
-## The bar and its trail show the guardian's health at once, and a flash ends (after a stall).
+## The bar and its trail show the guardian's health at once, a flash or glint ends and the plate
+## is at its place, or gone if its fight is over (after a stall).
 func catch_up() -> void:
-	var guardian: Combatant = _guardian()
-	if guardian == null:
+	if _last == null:
 		return
-	var fraction: float = clampf(float(guardian.health) / maxf(guardian.max_health, 1.0), 0.0, 1.0)
-	_shown.snap(fraction)
-	_trail.snap(fraction)
+	if _guardian_id < 0:
+		_gone()
+		return
+	_goal = _fraction(_last)
+	_shown.snap(_goal)
+	_trail.snap(_goal)
 	_flash = 0.0
+	_glint_age = -1.0
+	_arrival = SHOW_SECONDS
+	_show_ease()
 	queue_redraw()
 
 
-## Puts the panel at [param at], [param width] wide and [param height] tall, its name and number
-## centred.
-func place(at: Vector2, width: float, height: float) -> void:
+## Puts the panel at [param at], [param width] wide and [constant HEIGHT] tall (the
+## [param _height] asked for is the place plate's, which the bar stands beside).
+func place(at: Vector2, width: float, _height: float) -> void:
 	position = at
-	size = Vector2(width, height)
-	_centre_texts()
+	size = Vector2(width, HEIGHT)
+	_lay_out()
+	_draw_raised()
 
 
 ## The bar's tooltip, under the guardian's name.
@@ -141,7 +164,7 @@ func add_tips(tips: UiTip) -> void:
 	tips.attach(self, TIP, shown_name)
 
 
-## Where the bar is drawn, in the panel.
+## Where the bar is drawn, in the panel: the plate's inner width, under the row of words.
 func bar_rect() -> Rect2:
 	return Rect2(PAD, BAR_Y, size.x - PAD * 2.0, BAR_HEIGHT)
 
@@ -158,9 +181,9 @@ func bar_colour() -> Color:
 	return _area_light().colour
 
 
-## True while the bar is on screen.
+## True from a guardian fight's first tick until its end, whatever the plate's ease is doing.
 func is_showing() -> bool:
-	return visible
+	return _guardian_id >= 0
 
 
 ## The eased health fraction on screen, 0 to 1.
@@ -178,26 +201,150 @@ func is_flashing() -> bool:
 	return _flash > 0.0
 
 
-## Centres the name across the panel and the number on the bar.
-func _centre_texts() -> void:
-	name_label.position = Vector2(floorf((size.x - WindowText.ink(name_label)) / 2.0), NAME_Y)
-	var bar: Rect2 = bar_rect()
-	health_label.position = Vector2(
-		floorf(bar.get_center().x - WindowText.ink(health_label) / 2.0), bar.position.y + 2.0
-	)
+## Where a glint is along the bar's fill, from 0 to 1; below 0 while none crosses.
+func glint_place() -> float:
+	if _glint_age < 0.0:
+		return -1.0
+	return minf(_glint_age / UiBar.GLINT_SECONDS, 1.0)
+
+
+## How far above its place the plate is drawn now, in UI pixels: 0 at rest.
+func drawn_above() -> float:
+	return _above
+
+
+## How much of the plate shows: 0 hidden, 1 at rest.
+func shown_alpha() -> float:
+	return modulate.a if visible else 0.0
+
+
+## A new guardian's fight: the bar full of its health at once, its name, and the plate starting
+## to come in unless the world is catching up.
+func _arrive(guardian: Combatant) -> void:
+	_guardian_id = guardian.id
+	_last = guardian
+	_goal = _fraction(guardian)
+	_shown.snap(_goal)
+	_trail.snap(_goal)
+	_flash = 0.0
+	_glint_age = -1.0
+	_leaving = -1.0
+	_arrival = 0.0
+	var def: MonsterDef = Content.monster(guardian.def_id)
+	WindowText.set_text(name_label, def.display_name.to_upper() if def != null else "")
+	_area_light()
+	visible = true
+
+
+## Moves the bar toward [param fraction] by [param delta] seconds: the trail closes after it on a
+## fall, a rise of [constant HeroFrameView.GLINT_RISE] or more starts a glint.
+func _follow(fraction: float, delta: float) -> void:
+	if fraction - _goal >= HeroFrameView.GLINT_RISE - 0.0001:
+		_glint_age = 0.0
+	elif _glint_age >= 0.0:
+		_glint_age += delta
+		if _glint_age > UiBar.GLINT_SECONDS + 0.0001:
+			_glint_age = -1.0
+	_goal = fraction
+	_shown.advance(fraction, delta)
+	_trail.advance(fraction, delta)
+	if _trail.value < _shown.value:
+		_trail.snap(_shown.value)
+
+
+## Once the bar has come to the guardian's last health, fades the plate out over
+## [constant HIDE_SECONDS], then hides it.
+func _leave_by(delta: float) -> void:
+	if _leaving < 0.0:
+		if is_equal_approx(_shown.value, _goal):
+			_leaving = 0.0
+		return
+	_leaving += delta
+	if _leaving >= HIDE_SECONDS:
+		_gone()
+
+
+## The plate hidden, its fight over.
+func _gone() -> void:
+	_last = null
+	_leaving = -1.0
+	_above = 0.0
+	modulate.a = 1.0
+	visible = false
+
+
+## Shows the plate as far into its arrival, or its leaving, as it is: how clear it is and how far
+## above its place.
+func _show_ease() -> void:
+	var share: float = _arrival / SHOW_SECONDS
+	var eased: float = 1.0 - (1.0 - share) * (1.0 - share)
+	var alpha: float = eased
+	if _leaving >= 0.0:
+		alpha = minf(alpha, 1.0 - _leaving / HIDE_SECONDS)
+	var above: float = DROP * (1.0 - eased)
+	if modulate.a != alpha:
+		modulate.a = alpha
+	if above != _above or above > 0.0:
+		_above = above
+		_draw_raised()
+
+
+## Draws the plate [member _above] pixels over its place, in whole UI pixels, its place unmoved
+## (the engine puts the transform back whenever the plate moves; the ease sets it again).
+func _draw_raised() -> void:
+	if is_inside_tree():
+		var drawn: Transform2D = get_transform().translated(Vector2(0.0, -roundf(_above)))
+		RenderingServer.canvas_item_set_transform(get_canvas_item(), drawn)
+
+
+## Words the guardian's health when it changes, and lays the row out.
+func _show_words() -> void:
+	_worded.begin()
+	_worded.see(_last.health)
+	_worded.see(_last.max_health)
+	_worded.see(size.x)
+	if not _worded.changed():
+		return
+	health_label.text = UiFormat.group_thousands(maxi(_last.health, 0))
+	most_label.text = " / %s" % UiFormat.group_thousands(_last.max_health)
+	_lay_out()
+
+
+## The name at the left of the row and the number at its right, ending at the inner edge.
+func _lay_out() -> void:
+	var right: float = size.x - PAD - FrameInk.of(most_label.text)
+	most_label.position = Vector2(right, ROW_Y)
+	var now: float = FrameInk.of(health_label.text) + UiText.SPACING
+	health_label.position = Vector2(right - now, ROW_Y)
 
 
 ## The guardian in the fight, or null when there is no guardian fight.
-func _guardian() -> Combatant:
+func _fighting() -> Combatant:
 	return CombatEffects.battle_guardian(_simulation)
 
 
-## The light of the area the party is in, read again only when the area changes.
+## [param guardian]'s health as a share of its most, 0 to 1.
+static func _fraction(guardian: Combatant) -> float:
+	return clampf(float(guardian.health) / maxf(guardian.max_health, 1.0), 0.0, 1.0)
+
+
+## How many whole pixels of a bar [param inner] wide [param fraction] fills, as the bar paints it.
+static func _pixels(fraction: float, inner: float) -> int:
+	var filled: float = roundf(inner * clampf(fraction, 0.0, 1.0))
+	if fraction > 0.0:
+		filled = maxf(filled, 1.0)
+	return int(filled)
+
+
+## The light of the area the party is in, read again only when the area changes; the name takes
+## its colour.
 func _area_light() -> DeepglowTone:
 	var here: StringName = _simulation.expedition.place if _simulation != null else &""
 	if _light == null or here != _light_of:
 		_light_of = here
 		_light = UiColours.of_area(here)
+		_light_name = StringName("%s_light" % here) if here != &"" else UiColours.BONE
+		WindowText.set_colour(name_label, _light_name)
 	return _light
 
 
@@ -205,31 +352,16 @@ func _draw() -> void:
 	draws += 1
 	var bar: Rect2 = bar_rect()
 	var fill: Color = bar_colour()
-	UiBar.draw_bar(self, bar, _shown.value, fill, fill, fill)
-	# Lost health, draining after the bar: the light's dim, from the fill's end to the trail's.
-	var inner: Rect2 = bar.grow(-1.0)
-	var from: float = roundf(inner.size.x * clampf(_shown.value, 0.0, 1.0))
-	if _shown.value > 0.0:
-		from = maxf(from, 1.0)
-	var to: float = roundf(inner.size.x * clampf(_trail.value, 0.0, 1.0))
+	UiBar.draw_bar(self, bar, _shown.value, fill, fill, fill, glint_place())
+	# Lost health, closing after the fill: the light's dim, from the fill's end to the trail's.
+	var from: int = _pixels(_shown.value, bar.size.x)
+	var to: int = _pixels(_trail.value, bar.size.x)
 	if to > from:
-		var lost := Rect2(inner.position.x + from, inner.position.y, to - from, inner.size.y)
+		var lost := Rect2(bar.position.x + from, bar.position.y, to - from, bar.size.y)
 		draw_rect(lost, _area_light().dim)
-	if health_label.text.is_empty():
-		return
-	var font: Font = UiText.font(true)
-	var at: Vector2 = health_label.position + Vector2(0.0, UiText.ASCENT)
-	var outline: Color = UiColours.colour(HeroFrameView.NUMBER_OUTLINE)
-	for offset: Vector2 in HeroFrameView.AROUND:
-		draw_string(
-			font,
-			at + offset,
-			health_label.text,
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			UiText.SIZE,
-			outline
-		)
+		if UiBar.recording:
+			UiBar.painted.append(lost)
+			UiBar.painted_colours.append(_area_light().dim)
 
 
 func _on_sim_event(event: SimEvent) -> void:

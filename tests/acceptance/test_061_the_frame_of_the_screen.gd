@@ -423,7 +423,7 @@ func test_r6_the_boss_bar() -> void:
 		assert_eq(bar.name_label.text, Content.monster(guardian.def_id).display_name.to_upper())
 		assert_eq(bar.name_label.get_theme_font(&"font"), UiText.font(true), "in bold")
 		assert_eq(
-			bar.health_label.text,
+			bar.health_label.text + bar.most_label.text,
 			(
 				"%s / %s"
 				% [
@@ -433,12 +433,9 @@ func test_r6_the_boss_bar() -> void:
 			),
 			"its health as a number"
 		)
-		assert_true(rect.encloses(_ink(bar.health_label)), "%s: inside the bar" % what)
-		assert_lt(
-			bar.name_label.get_global_rect().position.y,
-			bar.health_label.get_global_rect().position.y,
-			"the name over the bar"
-		)
+		assert_true(rect.encloses(_ink(bar.most_label)), "%s: inside the plate" % what)
+		var bar_top: float = bar.get_global_rect().position.y + bar.bar_rect().position.y
+		assert_lt(bar.name_label.get_global_rect().position.y, bar_top, "the name over the bar")
 		# Draining smoothly, flashing on a hit.
 		var before: float = bar.shown_fraction()
 		guardian.health = guardian.max_health / 2

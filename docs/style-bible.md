@@ -945,7 +945,7 @@ fades in as it shows; nothing else is see-through.
   edge in 0.4 s and is gone; `UiBar.draw_bar` takes where one is, so a piece that paints its own tube
   can show one. The thin bar is the experience line: 3 pixels, `bone` on `mid`, nothing more. A bar
   eases to a new value, never jumps: a hero's bars (the frame, its window, the tally) over 0.3 s
-  (`HeroFrameView.EASE_SECONDS`), the boss bar over 0.25 s (`BossBarView.EASE_SECONDS`).
+  (`HeroFrameView.EASE_SECONDS`) and the boss bar (`BossBarView.EASE_SECONDS`).
 - **A tooltip** is a plate with the window's black line outside its border and no shadow, 8 by 5 UI
   pixels of room inside (`UiTheme.TIP_PAD`), `bone` text and its title bold `bone`; a card's kind is
   `soft`. Its text is one or two plain sentences wrapped at 240 UI pixels, shown after the mouse rests
@@ -1028,8 +1028,9 @@ and dangerous are said by the words the frame shows, by `bone` against `soft` or
   edge, the plate's inner width: `mid` with a `gold` fill, drawn again only when its fill moves a whole
   pixel. What comes next (`then stage 4`, `staying on stage 3`, `Orders (O) to go in`) is the second
   sentence of its tooltip. On the way to another area the note and the line are gone, and the plate keeps their room.
-- **The catching-up bar** is a `gold` tube on a panel in the middle of a `fill` room: `Catching up...` in
-  bold `bone` over it.
+- **The catching-up bar** is a plain plate, 220x40 with no marks, in the middle of a `fill` room:
+  `Catching up...` in plain `bone`, and under it a bar 6 pixels tall, `gold` on `mid`, the plate's inner
+  width.
 - **The goals** are one plate under the place plate, its left edge on the same line and as wide as it
   (both take the wider of the two, so the left column has one edge), with no title (`G` hides them; the
   key ends every row's tooltip, and is in the help). A row has no border: a 3x3 `soft` square (a tick
@@ -1074,16 +1075,22 @@ and dangerous are said by the words the frame shows, by `bone` against `soft` or
   outline with a dimmer one inside it blinking every 0.25 s (`FLASH_SECONDS`, `BLINK_SECONDS`),
   scrolled onto the list first if it is off it. Still, it is drawn again only as its diamond bobs and a
   dangerous tick blinks.
-- **The boss bar.** The guardian's name is `bone`; its bar is a tube in its area's light
-  (`UiColours.of_area`), a hit flashes it `white`, and lost health drains behind the fill in the light's
-  dim. Its number is `bone` with a one-pixel `fill` outline, so it reads on the light.
+- **The boss bar** is a plain plate 30 pixels tall (`BossBarView.HEIGHT`): the guardian's name bold in
+  its area's light (`UiColours.of_area`) at the left of the top row, its health at the right, plain,
+  `1,234` in `bone` and ` / 2,000` in `faint`, no outline; under the row a bar 6 pixels tall, the plate's
+  inner width, the light on `mid`. It behaves as a hero's line: lost health stays behind the fill in the
+  light's dim and closes over 0.35 s (`TRAIL_SECONDS`), a hit flashes it `white` for 0.08 s, and a heal of
+  a tenth or more glints once. As a guardian's fight begins the plate fades in over 0.12 s while
+  dropping 4 pixels to its place; as it ends (once the bar has emptied, on a kill) it fades out over
+  0.2 s; while the world catches up it is simply there or gone. A still bar is not drawn again.
 - **The ticker** is one line on a small plain plate (`fill`, an `edge` border, no marks) just above the
   hero frames, centred unless that would put it under the button bar. It is `bone`, with the first hero class it names in that class's colour;
   after 4 s it steps down `bone`, `soft`, `faint`, 0.2 s a step, never by opacity, and goes
   (`Journal.TICKER_SECONDS`, `FADE_STEP`). A click on it opens the journal.
-- **The defeat note** is a panel in the upper middle, `bone`, its first line bold, the reason under it
-  and up to three theme buttons (`Holding` lit only while the order is Hold); it lies over every window
-  and nothing hides it. It stays while the heroes are down and 8 s after they stand, waiting while the
+- **The defeat note** is a plain plate in the upper middle: its headline bold `bone`, the reason under it
+  plain `soft`, and up to three ordinary buttons at rest, the first (the one the game suggests) offering
+  in `gold`; none is drawn lit. It fades in over 0.12 s as it shows (`DefeatNoteView.SHOW_SECONDS`); it
+  lies over every window and nothing hides it. It stays while the heroes are down and 8 s after they stand, waiting while the
   mouse is on it; then its text steps down `bone`, `soft`, `faint`, 0.2 s each, never by opacity, and it
   goes (`DefeatNote.LINGER_SECONDS`, `FADE_COLOURS`, `FADE_STEP`).
 - **A milestone's banner** is a `fill` box with a `gold` border unrolling downward at the top middle, its
