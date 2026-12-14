@@ -336,13 +336,11 @@ func test_r4_choices_without_the_hint() -> void:
 	)
 	assert_eq(caption_top, words_top, "on the switch's line of words")
 	assert_almost_eq(at.end.x, tally.get_global_rect().end.x, 0.5, "to the window's edge")
-	assert_true(tally.caption_whole.begins_with("Session"), "the span's caption")
+	assert_true(tally.text.caption.begins_with("Session"), "the span's caption")
 	var shown: String = caption.text
-	assert_true(
-		shown == tally.caption_whole or shown.ends_with("..."), "whole or cut: '%s'" % shown
-	)
+	assert_true(shown == tally.text.caption or shown.ends_with("..."), "whole or cut: '%s'" % shown)
 	assert_lte(float(UiText.width(shown) - UiText.SPACING), at.size.x, "within its room")
-	assert_eq(tally.tip.text_for(caption), tally.caption_whole, "whole in its tooltip")
+	assert_eq(tally.tip.text_for(caption), tally.text.caption, "whole in its tooltip")
 	assert_eq(TallyText.cut("Session", 1000.0), "Session", "whole when it fits")
 	var cut: String = TallyText.cut("Last fight: 2 ghouls, The Old Crypt 1, 2 s", 60.0)
 	assert_string_ends_with(cut, "...", "cut with ...")
