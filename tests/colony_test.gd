@@ -70,7 +70,20 @@ var _recruit_added: bool = false
 var _hidden_classes: Dictionary[StringName, HeroClassDef] = {}
 
 
+func _ready() -> void:
+	super()
+	# Also as each test starts, after its script's before_each: many override it without super().
+	if gut != null and not gut.start_test.is_connected(_still_windows):
+		gut.start_test.connect(_still_windows)
+
+
+## Windows open and close in one frame in tests; a test of their ease turns it on.
+func before_each() -> void:
+	UiWindow.eases = false
+
+
 func after_each() -> void:
+	UiWindow.eases = true
 	_delete_saved_files()
 	_remove_recruit_class()
 	_restore_hidden_classes()
@@ -82,6 +95,10 @@ func after_all() -> void:
 	_delete_saved_files()
 	_remove_recruit_class()
 	_restore_hidden_classes()
+
+
+func _still_windows(_test_name: String) -> void:
+	UiWindow.eases = false
 
 
 # --- Input ---------------------------------------------------------------------

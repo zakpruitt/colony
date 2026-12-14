@@ -11,12 +11,18 @@ extends Control
 ## in the save, and put back when the windows are next made; those that were open open once the
 ## away report has gone ([method open_waiting]). [method reset_places] puts every window back where
 ## a new game has it.
+##
+## The open window in front wears the front look and every other the look behind
+## ([method UiWindow.show_front]), set again whenever a window opens, closes or is raised.
 
 ## Emitted when a window opens, closes or is moved, after it is saved.
 signal changed
 
 ## The key the windows' places live under in the settings file.
 const SETTINGS_KEY: String = "windows"
+
+## The world whose catching up opens and closes windows at once, with no ease; null for none.
+var world: World
 
 var _ui: UiRoot
 var _settings: SoundSettings
@@ -35,6 +41,7 @@ var _opening_waiting: bool = false
 func _init() -> void:
 	name = "Windows"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	child_entered_tree.connect(_on_child_entered)
 
 
 func _input(event: InputEvent) -> void:
@@ -146,7 +153,7 @@ func order() -> Array[UiWindow]:
 func window_at(at: Vector2) -> UiWindow:
 	for index: int in range(get_child_count() - 1, -1, -1):
 		var child: UiWindow = get_child(index) as UiWindow
-		if child == null or not child.is_visible_in_tree():
+		if child == null or not child.is_open() or not child.is_visible_in_tree():
 			continue
 		var local: Vector2 = child.get_global_transform_with_canvas().affine_inverse() * at
 		if Rect2(Vector2.ZERO, child.size).has_point(local):
@@ -156,8 +163,12 @@ func window_at(at: Vector2) -> UiWindow:
 
 ## Brings [param window] in front of every other window.
 func raise(window_to_raise: UiWindow) -> void:
-	if window_to_raise.get_parent() == self:
+	if (
+		window_to_raise.get_parent() == self
+		and window_to_raise.get_index() != get_child_count() - 1
+	):
 		move_child(window_to_raise, -1)
+		_show_front()
 
 
 ## Puts every window back at its default place, and saves.
@@ -267,3 +278,29 @@ func _read() -> Dictionary:
 func _on_window_changed(_window: UiWindow) -> void:
 	_save()
 	changed.emit()
+
+
+## Gives each window the front look or the look behind, as the order and what is open now say.
+func _show_front() -> void:
+	var top: UiWindow = front()
+	for child: Node in get_children():
+		var each: UiWindow = child as UiWindow
+		if each != null:
+			each.show_front(each == top)
+
+
+## A window added (registered or not, as the away report is): its look follows the order, and its
+## close button tells the keys that close it.
+func _on_child_entered(child: Node) -> void:
+	var added: UiWindow = child as UiWindow
+	if added == null:
+		return
+	if not added.open_changed.is_connected(_on_open_changed):
+		added.open_changed.connect(_on_open_changed)
+	if _ui != null and _ui.tip != null:
+		_ui.tip.attach(added.close_button, added.close_tip)
+	_show_front()
+
+
+func _on_open_changed(_window: UiWindow) -> void:
+	_show_front()

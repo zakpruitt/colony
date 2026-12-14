@@ -352,26 +352,38 @@ func _draw_key(sunk: Vector2) -> void:
 	if key_hint.is_empty():
 		return
 	var at: Rect2 = key_rect()
-	var letter := Vector2(at.position.x, at.position.y + UiText.ASCENT)
-	key_colour = UiColours.colour(UiColours.FAINT)
+	key_drawn = key_hint
 	if key_cap:
-		# The cap: an edge all round, two pixels of it below, as a key stands off its board.
 		key_colour = UiColours.colour(UiColours.FAINT if disabled else UiColours.SOFT)
-		var pad: int = CORNER_PAD if key_corner else CAP_PAD
 		cap_edge = UiColours.colour(UiColours.EDGE)
 		cap_fill = UiColours.colour(UiColours.FILL)
 		at.position += sunk
-		cap_face = Rect2(at.position + Vector2.ONE, at.size - Vector2(2, 3))
-		draw_rect(at, cap_edge)
-		draw_rect(cap_face, cap_fill)
+		var pad: int = CORNER_PAD if key_corner else CAP_PAD
+		cap_face = paint_cap(self, at, pad, key_hint, [cap_edge, cap_fill, key_colour])
 		cap_drawn = at
-		letter = at.position + Vector2(pad + 1, at.size.y - 3)
-	else:
-		letter += sunk
+		return
+	key_colour = UiColours.colour(UiColours.FAINT)
+	var letter := Vector2(at.position.x, at.position.y + UiText.ASCENT) + sunk
 	draw_string(
 		UiText.font(), letter, key_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.SIZE, key_colour
 	)
-	key_drawn = key_hint
+
+
+## Paints [param key] in a key cap filling [param at] on [param on], [param pad] pixels either
+## side of its letter, in [param colours] (its edge, its face, its letter): the edge all round, two
+## pixels of it below, as a key stands off its board. Returns the face. Every key cap on the UI
+## layer is painted here (a button's, a window's beside its title).
+static func paint_cap(
+	on: CanvasItem, at: Rect2, pad: int, key: String, colours: PackedColorArray
+) -> Rect2:
+	var face := Rect2(at.position + Vector2.ONE, at.size - Vector2(2, 3))
+	on.draw_rect(at, colours[0])
+	on.draw_rect(face, colours[1])
+	var letter: Vector2 = at.position + Vector2(pad + 1, at.size.y - 3)
+	on.draw_string(
+		UiText.font(), letter, key, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.SIZE, colours[2]
+	)
+	return face
 
 
 ## The gaps painted over the border of a button of [param button_size] that is off, so it reads

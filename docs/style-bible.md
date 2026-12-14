@@ -901,8 +901,17 @@ fades in as it shows; nothing else is see-through.
 - **A window** is a plate marked and lifted (`UiTheme.WINDOW`): a `bone` mark over its border at the top
   left corner (4 pixels along each side), a one-pixel black line outside its border all round and, under
   that, a hard shadow 3 pixels tall, the window's width, black at 45%. A window that is not in front
-  (`UiTheme.WINDOW_BACK`) is the same without the mark. A window's title bar is `fill` with an `edge`
-  line under it, its name in bold `bone`, `<key> or Esc to close` in `faint`, and an `x` button.
+  (`UiTheme.WINDOW_BACK`) is the same without the mark, its title `soft`: the open window in front of
+  the others (`UiWindows.front()`) wears the mark and a `bone` title, and the looks change as a window is
+  raised, opened or closed, never in a frame where the order stands. A window's title bar is `fill` with an
+  `edge` line under it: its name in bold, then its key in a key cap 6 pixels after the name (none for a
+  window with no key), then at the right a quiet `x` button whose tooltip is `Close (<key> or Esc)`
+  (`Close (Esc)` with no key). A window opened eases in over 0.12 s (`UiWindow.OPEN_SECONDS`), rising
+  from 6 pixels below its place as it fades in from clear; one closed sinks 4 pixels as it fades out over
+  0.08 s (`CLOSE_SECONDS`), then hides. It is open or closed at once (it takes clicks, keys and the front
+  from the first frame, or none); only the drawing moves, and its place is never lowered. Opened again
+  while closing, it eases back from the look it has. The windows put back as play starts, and any opened
+  or closed while the world catches up, open and close in one frame; a resting window does no work.
 - **A button** (`UiButton`) draws itself, its text in the plain weight, in five looks:
 
   | Look | Plate | Border | Text | More |
@@ -956,7 +965,8 @@ fades in as it shows; nothing else is see-through.
 ### The UI layer
 
 Windows, the frame of the screen and the button bar are drawn on the sharp layer (spec 058, `UiRoot`) in
-UI pixels, themed in one place (`UiTheme`, `game/ui/ui_theme.gd`).
+UI pixels, themed in one place (`UiTheme`, `game/ui/ui_theme.gd`). Nothing on it is see-through but a
+window or a tooltip while it fades in or out.
 
 - **The button bar** sits at the bottom right just above the hero frames: a button per window, 28 tall,
   with a 16x16 icon (`assets/sprites/ui/window_icons.px`), the window's one-word name in the plain weight

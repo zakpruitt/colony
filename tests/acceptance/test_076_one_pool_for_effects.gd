@@ -20,6 +20,7 @@ const CLEARING: Array[String] = [
 	"game/ui/frame/milestones.gd:_on_sim_event",
 	"game/ui/frame/milestones.gd:advance",
 	"game/ui/ui_moment.gd:advance",
+	"game/ui/ui_window.gd:_eases_now",
 	"game/ui/windows/shop_window.gd:advance",
 	"game/world/camp_view.gd:_spark",
 ]

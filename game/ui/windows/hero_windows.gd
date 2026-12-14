@@ -433,7 +433,7 @@ func _on_open_changed(_window: UiWindow, shown: HeroWindow) -> void:
 		if not shown.placed:
 			_take_place(shown)
 		opened.emit(shown.hero_id)
-	else:
+	elif not shown.is_closing():  # one closing keeps its place until it is gone
 		_place_of.erase(shown)
 	changed.emit()
 
@@ -461,7 +461,7 @@ func _take_place(shown: HeroWindow) -> void:
 		return
 	var held: Array[int] = []
 	for other: HeroWindow in _place_of:
-		if other != shown and other.is_open():
+		if other != shown and (other.is_open() or other.is_closing()):
 			held.append(_place_of[other])
 	var index: int = 0
 	while held.has(index) and index < _places.size() - 1:

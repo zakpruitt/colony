@@ -59,6 +59,7 @@ func _init(report: AwayReport, party: Party) -> void:
 	on_bar = false
 	close_button_bottom.pressed.connect(close)
 	open_changed.connect(_on_open_changed)
+	visibility_changed.connect(_on_visibility_changed)
 
 
 func _process(delta: float) -> void:
@@ -134,9 +135,14 @@ static func close_in(windows: UiWindows) -> void:
 			(child as AwayWindow).close()
 
 
-## Once closed, the report is gone for good.
+## Once closed, the report counts down no more; it is gone for good once hidden, at the end of its
+## close ease.
 func _on_open_changed(_window: UiWindow) -> void:
-	if not is_open() and not is_queued_for_deletion():
+	if not is_open():
 		set_process(false)
 		set_process_input(false)
+
+
+func _on_visibility_changed() -> void:
+	if not visible and not is_queued_for_deletion():
 		queue_free()
