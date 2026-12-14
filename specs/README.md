@@ -341,6 +341,6 @@ playtest. Shots of every screen before the pass are in `.shots/before/` on the l
 | 206 | [The frame's left side](206-the-frames-left-side/spec.md) (one 6-pixel margin; the place plate in two rows with the countdown as its foot; goals as rows parted by hairlines, which move instead of jumping): provisional, waits for 203 | 203 |
 | 207 | [The frame's right side](207-the-frames-right-side/spec.md) (the purse on one line with counts that roll; the stage list a spine with ticks, no heading, rows of 20, as wide as its names): provisional, waits for 206 | 203, 206 |
 | 208 | [The frame's foot](208-the-frames-foot/spec.md) (a hero's health a thin line that trails with the number under it, a level shown on its frame, frames drawn only on a change; the button bar one plate of quiet buttons; a plain ticker): provisional, waits for 203 | 203 |
-| then | The frame's middle (boss bar, banners, defeat note, catching up, bubbles): to write | 203 |
+| 209 | [The frame's middle](209-the-frames-middle/spec.md) (a guardian's bar thin with its number beside it, arriving and leaving with a short ease; the catch-up plate and the defeat note plain): provisional, waits for 203 and 206 | 203, 206 |
 | then | The windows: hero and talents; camp; map and tally; journal, orders, help and the away report: to write | 203, 204 |
-| last | The moments (a level, a purchase, gold arriving); wiki media, style bible, roadmap, summary: to write | all |
+| last | The moments (banners, bubbles, a level, a purchase, gold arriving); wiki media, style bible, roadmap, summary: to write | all |
