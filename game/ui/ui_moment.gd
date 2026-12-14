@@ -22,7 +22,7 @@ extends Control
 ## the picture at three times its size in a box, a headline in bold and a line under it. It arrives
 ## as a window opens ([UiWindow]): drawn [constant UiWindow.RISE] above its place and clear, it
 ## comes down to its place whole over [constant UiWindow.OPEN_SECONDS]; it stays
-## [constant BANNER_SECONDS], or until clicked, and fades over [constant UiWindow.CLOSE_SECONDS]
+## [constant BANNER_SECONDS] and fades over [constant UiWindow.CLOSE_SECONDS]
 ## before the next arrives. It moves by its canvas transform alone ([member banner_raised_by]), so
 ## its layout never changes; with [member UiWindow.eases] off it shows and goes at once. It is
 ## never wider than the room between the
@@ -113,10 +113,9 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	banner = Panel.new()
 	banner.name = "Banner"
-	banner.mouse_filter = Control.MOUSE_FILTER_STOP
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE  # a click lands on what is under it
 	banner.visible = false
 	banner.theme_type_variation = UiTheme.FRAME
-	banner.gui_input.connect(_on_banner_input)
 	banner.draw.connect(_draw_banner_mark)
 	add_child(banner)
 	banner_picture_frame = Panel.new()  # the picture's own box
@@ -291,8 +290,9 @@ func spark_reach() -> float:
 	return reach
 
 
-## Sends the banner showing away, as a click on it does: it fades, or goes at once with
-## [member UiWindow.eases] off.
+## Sends the banner showing away before its time: it fades, or goes at once with
+## [member UiWindow.eases] off. Nothing the player does calls it (a banner takes no click and
+## leaves on its time); a caller that has to move on to the next does.
 func banner_clicked() -> void:
 	if _shown != null and _leaving < 0.0:
 		_leave()
@@ -460,7 +460,6 @@ func _show_banner(shown: Banner) -> void:
 	_leaving = -1.0
 	banner_picture.texture = shown.picture
 	_lay_out_banner()
-	banner.mouse_filter = Control.MOUSE_FILTER_STOP
 	banner.visible = true
 	_place_banner()
 	_show_ease()
@@ -548,14 +547,12 @@ func _hide_banner() -> void:
 	_draw_raised(0.0)
 
 
-## Starts the banner shown fading, taking no more clicks; with [member UiWindow.eases] off it goes
-## at once.
+## Starts the banner shown fading; with [member UiWindow.eases] off it goes at once.
 func _leave() -> void:
 	if not UiWindow.eases:
 		_hide_banner()
 		return
 	_leaving = 0.0
-	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 ## Puts the banner at the top middle, at its whole size.
@@ -605,13 +602,6 @@ func _draw_raised(raised: float) -> void:
 func _draw_banner_mark() -> void:
 	var line := Rect2(1.0, 1.0, BANNER_MARK, banner.size.y - 2.0)
 	_paint(banner, line, UiColours.colour(UiColours.GOLD))
-
-
-func _on_banner_input(event: InputEvent) -> void:
-	var button: InputEventMouseButton = event as InputEventMouseButton
-	if button != null and button.pressed and button.button_index == MOUSE_BUTTON_LEFT:
-		banner.accept_event()
-		banner_clicked()
 
 
 ## A burst running on a control, and what it last showed: its colour, its sparks' rise in whole

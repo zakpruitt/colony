@@ -382,3 +382,42 @@ func test_r6_an_open_window_stays() -> void:
 	assert_eq(journal.position, journal_at, "the journal stays where it opened")
 	assert_eq(hero.position, hero_at, "the hero's window stays where it opened")
 	main.free()
+
+
+# --- R7 ------------------------------------------------------------------------
+
+
+## A banner showing over the tally at its first place: a click where it covers one of the
+## tally's switches (its Session switch, or where the banner stands above that, a measure's tab)
+## lands on the tally, and the banner stays until its time is up.
+func test_r7_a_banner_takes_no_click() -> void:
+	for room: Vector2i in ROOMS:
+		var main: Main = _started(room)
+		var what: String = "%dx%d" % [room.x, room.y]
+		var tally: TallyWindow = main.hud.tally
+		await _open_alone(main, &"tally")
+		tally.spans.choose(Tally.Span.LAST_FIGHT)
+		tally.measures.choose(Tally.Measure.DAMAGE)
+		var moment: UiMoment = main.ui.moment
+		var line: String = "+6% damage and healing for every point, on every hero going down"
+		moment.announce(&"power", "Sharp Blades, rank 5", line)
+		moment.advance(0.0)
+		moment.advance(0.5)
+		await _frames()
+		var banner: Rect2 = moment.banner.get_global_rect()
+		var switch: Control = tally.span_buttons[Tally.Span.SESSION]
+		var target: Control = switch
+		for measure: Tally.Measure in [Tally.Measure.TAKEN, Tally.Measure.HEALING]:
+			if not banner.intersects(target.get_global_rect()):
+				target = tally.tab_buttons[measure]
+		var under: Rect2 = banner.intersection(target.get_global_rect())
+		assert_true(under.has_area(), "%s: setup: the banner over a switch" % what)
+		_click_ui(main.ui, under.get_center())
+		await _frames()
+		if target == switch:
+			assert_eq(tally.spans.chosen(), Tally.Span.SESSION, "%s: Session chosen" % what)
+		else:
+			var chosen: int = tally.measures.chosen()
+			assert_eq(tally.tab_buttons[chosen], target, "%s: the tab chosen" % what)
+		assert_eq(moment.shown_headline(), "Sharp Blades, rank 5", "%s: the banner stays" % what)
+		main.free()
