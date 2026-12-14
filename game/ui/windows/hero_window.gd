@@ -348,9 +348,8 @@ func advance(delta: float) -> void:
 	var still: bool = _health.value == _drawn_health and _xp.value == _drawn_xp
 	var trail: float = readout.trail()
 	var glint: float = readout.glint_place()
-	if not still or _down != _drawn_down or dim != _drawn_dim:
-		_redraw_body(dim, trail, glint)
-	elif trail != _drawn_trail or glint != _drawn_glint:
+	var lit: bool = trail != _drawn_trail or glint != _drawn_glint
+	if not still or lit or _down != _drawn_down or dim != _drawn_dim:
 		_redraw_body(dim, trail, glint)
 
 
