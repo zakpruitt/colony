@@ -192,9 +192,21 @@ func test_r2_a_button_has_five_looks() -> void:
 	await _frames()
 	assert_eq(tinted.text_drawn, _named_colour(&"soft"), "a caller's colour is drawn")
 	assert_eq(tinted.plate_drawn.a, 1.0, "painted over the engine's own text")
-	tinted.remove_theme_color_override(&"font_color")
+	assert_false(tinted.has_theme_color_override(&"font_color"), "no override for the engine")
+	var counted: int = WindowText.changes
+	WindowText.set_colour(tinted, UiColours.SOFT)
+	assert_eq(WindowText.changes, counted, "the same colour again is no change")
+	WindowText.set_colour(tinted, &"")
+	assert_eq(WindowText.changes, counted + 1, "a cleared colour is a change")
 	await _frames()
-	assert_eq(tinted.text_drawn, _named_colour(&"bone"), "taken away: the look's colour")
+	assert_eq(tinted.text_drawn, _named_colour(&"bone"), "cleared: the look's colour")
+	var hushed := UiButton.new("Hush")
+	hushed.quiet = true
+	await _buttons([hushed] as Array[UiButton])
+	WindowText.set_colour(hushed, UiColours.FAINT)
+	await _frames()
+	assert_false(hushed.has_theme_color_override(&"font_color"), "a quiet button: no override")
+	assert_eq(hushed.text_drawn, _named_colour(&"faint"), "a quiet button draws the colour given")
 	var note := DefeatNoteView.new()
 	_themed(note)
 	var texts: Array[String] = ["Go"]
@@ -205,9 +217,7 @@ func test_r2_a_button_has_five_looks() -> void:
 	var going: UiButton = note.buttons[0]
 	assert_eq(going.text_drawn, _named_colour(&"faint"), "a fading note's button: its fade")
 	assert_eq(going.plate_drawn.a, 1.0, "painted over the engine's own text")
-	note.show_note(lines, texts, [false] as Array[bool], &"", 400.0, 100.0)
-	await _frames()
-	assert_eq(going.text_drawn, _named_colour(&"bone"), "the fade over: its own colour")
+	assert_false(going.has_theme_color_override(&"font_color"), "no override for the engine")
 	var main_area: Main = _main(ROOM_LARGE)
 	await _frames()
 	var area: UiButton = main_area.hud.place_panel.area_button

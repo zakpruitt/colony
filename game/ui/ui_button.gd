@@ -123,8 +123,8 @@ var _hovering: bool = false
 var _held: bool = false
 ## True from the mouse's arrival or leaving until the look has eased to match.
 var _easing: bool = false
-## The text's colour a caller gave with a [code]font_color[/code] override, clear for none.
-var _ink: Color = Color(0, 0, 0, 0)
+## The UI colour a caller named for the text ([method set_text_colour]), empty for the look's.
+var _ink: StringName = &""
 ## The text and key last measured, and their widths ([method _plain_width], [method _key_width]).
 var _measured_text: String = ""
 var _measured_width: float = 0.0
@@ -157,8 +157,6 @@ func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_DRAW:
 			_paint_box()
-		NOTIFICATION_THEME_CHANGED:
-			_take_ink()
 		NOTIFICATION_MOUSE_ENTER:
 			_hovering = true
 			_ease()
@@ -184,15 +182,14 @@ func _gui_input(event: InputEvent) -> void:
 		queue_redraw()
 
 
-## Takes a [code]font_color[/code] override a caller set ([method WindowText.set_colour]) as the
-## text's colour; removed, the look's colour comes back.
-func _take_ink() -> void:
-	var given: Color = Color(0, 0, 0, 0)
-	if has_theme_color_override(&"font_color"):
-		given = get_theme_color(&"font_color")
-	if given != _ink:
-		_ink = given
-		queue_redraw()
+## Draws the text in the UI colour [param colour] while the button is on; an empty name gives the
+## text back to the look. Returns whether the name changed. [method WindowText.set_colour] calls it.
+func set_text_colour(colour: StringName) -> bool:
+	if colour == _ink:
+		return false
+	_ink = colour
+	queue_redraw()
+	return true
 
 
 ## Moves the ease on by [param delta] seconds toward the look the mouse asks for, redrawing as it
@@ -297,8 +294,8 @@ func _paint_box() -> void:
 	var plate: Color = _between(_part(index, false, 0), _part(index, true, 0), _under)
 	var border: Color = _between(_part(index, false, 1), _part(index, true, 1), _under)
 	text_drawn = _between(_part(index, false, 2), _part(index, true, 2), _under)
-	if _ink.a > 0.0 and not disabled:
-		text_drawn = _ink
+	if _ink != &"" and not disabled:
+		text_drawn = UiColours.colour(_ink)
 	var whole := Rect2(Vector2.ZERO, size)
 	border_drawn = border if border.a > 0.0 else Color(0, 0, 0, 0)
 	plate_drawn = plate if plate.a > 0.0 else Color(0, 0, 0, 0)

@@ -43,8 +43,13 @@ static func set_text(shown: Label, text: String) -> void:
 
 
 ## Draws [param of]'s text in the UI colour [param colour] ([method UiColours.colour]), unless
-## it already is.
+## it already is. A [UiButton] draws its own text: it is handed the name, and an empty name gives
+## its text back to its look.
 static func set_colour(of: Control, colour: StringName) -> void:
+	if of is UiButton:
+		if (of as UiButton).set_text_colour(colour):
+			changes += 1
+		return
 	var wanted: Color = UiColours.colour(colour)
 	if of.has_theme_color_override(&"font_color") and of.get_theme_color(&"font_color") == wanted:
 		return

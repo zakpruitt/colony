@@ -307,8 +307,9 @@ func test_r3_the_place_panel_and_countdown() -> void:
 	var panel: PlacePanel = hud.place_panel
 	main.simulation.set_auto_push(true)
 	_tick(main)
+	await _frames()
 	assert_eq(_colour(panel.target_caption), _c(&"soft"), "the word Target")
-	assert_eq(panel.area_button.get_theme_color(&"font_color"), _c(&"soft"), "the area's name")
+	assert_eq(panel.area_button.text_drawn, _c(&"soft"), "the area's name")
 	assert_eq(_colour(panel.stage_label), _c(&"bone"), "the stage number")
 	assert_eq(_colour(panel.target_label), _c(&"bone"), "the target")
 	assert_true(panel.auto_button.lit, "Auto on is a lit button")
