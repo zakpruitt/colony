@@ -13,7 +13,8 @@ The art round is finished: the whole game is in Deepglow (one list of colours,
 `assets/style/deepglow.txt`), every class fights with four abilities and their augment trees, and
 the old systems and art are deleted. A clean-up round followed (specs 188 to 203): the code's
 crowded classes were split so each has room, the frames of a fight and of a change of stage were
-measured and made cheaper, and the speed button gave way to one pace. Nothing is being built. What
+measured and made cheaper, and the speed button gave way to one pace. A UI pass followed on 2026-12-14 (specs 203 to
+215): every piece of the frame and every window redrawn calm and thin. Nothing is being built. What
 is left needs Zak: play `dev`, judge the decisions below, then promote it to `main`.
 
 ## Done
@@ -110,19 +111,42 @@ test now lets a first fight pass before it counts.
   93 to 103 ms to 5 to 9 ms), and an event reaches only the views that hear its kind. On the
   level-60 save the game's script is about 1.9 ms of a frame's 16.7.
 
+### 14. The UI pass (specs 203 to 215, 2026-12-14)
+Zak's brief: the world looks finished and the UI looked like a first pass. The direction is
+`specs/203-the-pieces-made-calm/direction.md`: fewer boxes, gold only for what is yours to take
+or was just gained, three voices of text (bold bone, plain bone, soft), thin still bars that
+glint, and short motion that never slows play.
+- The pieces (203): a button draws itself in five looks, bars are still and glint on a gain, a
+  tooltip fades in.
+- Windows (204, 210): lifted off the world with a short open and close; a first place is worked
+  out as a window opens, clear of the frame and of open windows, hero windows cascading with
+  every title showing.
+- Words in the world (205): numbers that would overlap join, so blows that find no room fell
+  from 12% to under 3%; `LEVEL UP` texts stand apart.
+- The frame (206 to 209): a two-row place plate, goals as rows on a hairline, a one-line purse
+  whose counts roll, the stage list on one spine, the button bar as one plate, hero frames with
+  a thin health line, a thin boss bar with its number beside it.
+- The windows (211 to 214): the hero's window with one header and trees without boxes; the Camp,
+  the map and the tally as rows parted by hairlines; the journal, orders, help and away report
+  in three voices, sized to what they hold.
+- The moments (215): a gain is a thin gold outline and six rising sparks, a banner a plate that
+  arrives as a window does, a coin landing felt at the purse.
+- Cost: pieces that reworded or redrew every frame (the boss bar's number, the map's and tally's
+  rows, a bursting control) now do so on a change; `perf` pairs on the level-60 save were level
+  with `dev` or under for each spec that touched a frame's path.
+
 ## What is left, in order
 
 1. **Zak plays `dev`.** Nothing since 2026-12-02 has been played by him. Look for the decisions
    below as you go; each is a small spec to change.
-2. **Iterate on the UI with Zak.** The first pass (177 to 180) is the lead's; the mock-up is
-   `specs/177-the-ui-theme-in-deepglow/mock/ui-mock.html`.
+2. **Iterate on the UI with Zak.** The pass of 2026-12-14 (203 to 215) is the lead's; its
+   calls are listed under the decisions below.
 3. **Small fight leftovers** that need Zak's eye: impact particles and crit sparks; abilities that
    do not move a body (the Ranger's beast, the Rogue's Shadowstep, Sunburst's lift); a taller rubble
    (34x20 reads as a low heap); the soft spots below.
 4. **Feel left from the clean base:** a kill's frame still passes 12 ms a few times in two minutes
    on the level-60 save (mostly the ~130 particles, coins and motes a kill makes, so changing it
-   changes what is seen); at the one pace 13% of blows find no room for their number; heroes
-   levelling together write `LEVEL UP` over each other.
+   changes what is seen); both of the words' faults (numbers with no room, `LEVEL UP` overlapping) went in spec 205.
 5. **Zak promotes `dev` to `main`.**
 
 ## Decisions the lead made that Zak has not confirmed
@@ -189,6 +213,19 @@ Look for these when you play. Each can be changed with a small spec.
 - **Caves:** the back wall is lighter than the rock.
 - **Costs near their limits:** a room of eight Old Crypt monsters (+0.3 ms at the 99th percentile
   against a 0.35 limit); four Clerics casting constantly (0.72 ms of drawing against 1 ms).
+
+- **The UI pass (203 to 215):** the lead made every call. To judge in play: gold kept for what
+  can be taken or was just gained (a chosen tab is bone with a line, not gold); the goals with no
+  heading and a hairline of progress; the stage list with no heading and no boxes; the purse on
+  one line; the boss bar's number beside its name; the hero's window with no hint line (the keys
+  are in tooltips); hero windows shortened together when three or more are open at 960x540;
+  windows opening beside the goals; the banner no longer sent away by a click (it leaves after
+  2.5 s and clicks pass through it); the burst as an outline and six sparks; the journal's rows
+  as one sentence with a marker; the tally's caption cut to what its buttons do not say.
+- **Left over from the UI pass:** a hero window whose tab scrolls is 12 pixels wider than one
+  that does not; the hero window's XP numbers have no thousands marks; a scrolling journal can
+  show part of a row at its foot; `UiMoment.banner_clicked` is now only a test's helper and wants
+  a new name.
 
 ## Soft spots seen in shots
 
