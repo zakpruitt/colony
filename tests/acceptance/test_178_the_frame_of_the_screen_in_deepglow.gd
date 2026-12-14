@@ -195,7 +195,7 @@ func test_r2_a_heros_frame_is_its_classs() -> void:
 		assert_eq(frame.shown.edge_colour(), _c(&"edge"), "%s: its border" % class_id)
 		assert_eq(_colour(frame.level_label), _c(&"soft"), "%s: the level" % class_id)
 		assert_eq(_colour(frame.health_label), _c(&"bone"), "%s: the number" % class_id)
-		assert_eq(_c(HeroFrameView.NUMBER_OUTLINE), _c(&"fill"), "%s: outlined in fill" % class_id)
+		assert_eq(_colour(frame.most_label), _c(&"faint"), "%s: its rest faint" % class_id)
 		# The chosen hero's frame.
 		frame.marked = true
 		frame.refresh(hero, 0.0)
@@ -213,14 +213,14 @@ func test_r2_a_heros_frame_is_its_classs() -> void:
 			"%s: and flashes the face white" % class_id
 		)
 		frame.snap()
-		# Low: the bar and the level blink.
+		# Low: the line and the number blink.
 		hero.health = maxi(roundi(hero.max_health() * 0.2), 1)
 		frame.snap()
 		assert_true(frame.shown.is_low(), "%s: 20%% is low" % class_id)
 		to_blink_whole()
 		frame.refresh(hero, 0.0)
 		assert_eq(frame.shown.health_color(), own, "%s: low, the bright half" % class_id)
-		assert_eq(_colour(frame.level_label), _c(&"bone"), "%s: the level too" % class_id)
+		assert_eq(frame.health_label.self_modulate.a, 1.0, "%s: the number too" % class_id)
 		to_blink_dim()
 		frame.refresh(hero, 0.0)
 		assert_eq(
@@ -228,13 +228,15 @@ func test_r2_a_heros_frame_is_its_classs() -> void:
 			_c(&"mid").lerp(own, DIM),
 			"%s: low, the dim half" % class_id
 		)
-		assert_eq(_colour(frame.level_label), _c(&"faint"), "%s: the level dims" % class_id)
+		assert_almost_eq(
+			frame.health_label.self_modulate.a, DIM, 0.001, "%s: the number dims" % class_id
+		)
 		# Down, and recovering.
 		hero.health = 0
 		frame.marked = true
 		frame.snap()
-		assert_eq(frame.level_label.text, "Down", "%s: down" % class_id)
-		assert_eq(_colour(frame.level_label), _c(&"bone"), "%s: Down in bone" % class_id)
+		assert_eq(frame.health_label.text, "Down", "%s: down" % class_id)
+		assert_eq(_colour(frame.health_label), _c(&"bone"), "%s: Down in bone" % class_id)
 		assert_eq(_colour(frame.name_label), _c(&"faint"), "%s: the name grey" % class_id)
 		assert_eq(frame.shown.edge_colour(), _c(&"faint"), "%s: the border grey" % class_id)
 		assert_eq(frame.shown.health_color(), _c(&"faint"), "%s: the bar grey" % class_id)
@@ -242,8 +244,8 @@ func test_r2_a_heros_frame_is_its_classs() -> void:
 		frame.recovering = true
 		frame.recovery = 0.5
 		frame.refresh(hero, 0.0)
-		assert_eq(frame.level_label.text, "Recovering", "%s: recovering" % class_id)
-		assert_eq(_colour(frame.level_label), _c(&"bone"), "%s: Recovering in bone" % class_id)
+		assert_eq(frame.health_label.text, "Recovering", "%s: recovering" % class_id)
+		assert_eq(_colour(frame.health_label), _c(&"bone"), "%s: Recovering in bone" % class_id)
 		assert_eq(frame.shown.health_color(), _c(&"soft"), "%s: the bar fills in soft" % class_id)
 		assert_eq(_colour(frame.name_label), _c(&"faint"), "%s: the name still grey" % class_id)
 		holder.remove_child(frame)
@@ -252,7 +254,7 @@ func test_r2_a_heros_frame_is_its_classs() -> void:
 	await _check_gold_level_and_draws(simulation.party.heroes[1], holder)
 
 
-## A level gained and points to spend are gold; a frame redraws only as a step changes.
+## A level gained and points to spend are gold; a still frame is not drawn again (spec 208).
 func _check_gold_level_and_draws(hero: Hero, holder: Control) -> void:
 	var frame := HeroFrameView.new(hero, null)
 	holder.add_child(frame)
@@ -277,7 +279,7 @@ func _check_gold_level_and_draws(hero: Hero, holder: Control) -> void:
 	to_bar_step(5)
 	frame.refresh(hero, STEP)
 	await _frames()
-	assert_eq(frame.draws, before + 1, "the next step slides its bands: one draw")
+	assert_eq(frame.draws, before, "nor on the next step: the line is still")
 	frame.visible = false
 	await _frames()
 	var hidden: int = frame.draws

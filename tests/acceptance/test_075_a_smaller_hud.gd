@@ -159,12 +159,11 @@ func test_r4_an_idle_screen_sets_nothing() -> void:
 				step = UiBar.step()
 				steps += 1
 		assert_eq(WindowText.changes - changes, 0, "%s: no text or colour set" % room)
-		# A hero's frame draws its health bar again as the bar's bands slide a step (spec 178),
-		# and at no other time; nothing else is drawn at all.
+		# A still hero's frame is not drawn at all (spec 208), nor is anything else.
 		for frame: HeroFrameView in main.hud.frames:
 			var path: String = str(frame.get_path())
 			var drawn: int = _draws.get(path, 0)
-			assert_lte(drawn, steps, "%s: a frame draws once a step" % room)
+			assert_eq(drawn, 0, "%s: a still frame is not drawn" % room)
 			_draws.erase(path)
 		# So does an open hero window's body, for its health bar (spec 179).
 		for hero: Hero in main.simulation.party.heroes:
@@ -200,7 +199,7 @@ func test_r4_a_change_shows_on_the_next_frame() -> void:
 		hero.health = hero.max_health() - 7
 		_advance_ui(main)
 		var health: String = "%d / %d" % [hero.health, hero.max_health()]
-		assert_eq(frame.health_label.text, health, "%s: the frame's health" % what)
+		assert_eq(frame.health_text(), health, "%s: the frame's health" % what)
 		assert_eq(shown.readout.line(&"health"), health, "%s: the window's health" % what)
 		# XP, and the goal it moves.
 		var skill: int = _goal_of(hud.goals, Goals.Kind.MICROSKILL)
@@ -418,7 +417,7 @@ func test_r7_every_colour_is_todays() -> void:
 		raise(heroes[1], 2)
 		raise(heroes[2], skills.skills.cards[0].level)
 		_advance_ui(main)
-		_assert_colour(hud.frames[0].level_label, &"bone", "%s: down" % what)
+		_assert_colour(hud.frames[0].health_label, &"bone", "%s: Down" % what)
 		_assert_colour(hud.frames[0].name_label, &"faint", "%s: a name, down" % what)
 		var down: Array[Color] = [UiColours.colour(&"bone"), UiColours.colour(&"faint")]
 		assert_true(stats.readout.line_colour(&"activity") in down, "%s: down, blinking" % what)

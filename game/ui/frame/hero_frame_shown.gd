@@ -1,9 +1,9 @@
 class_name HeroFrameShown
 extends RefCounted
-## What a [HeroFrameView] shows now: its bars as eased, whether its hero is low, hit, down or
-## levelling, and the colours its draw paints in. The view owns what eases, flashes and pulses
-## and moves it on in [method HeroFrameView.refresh]; this reads it there, keeps no copy of it
-## and builds no node.
+## What a [HeroFrameView] shows now: its lines as eased, the health lost trailing behind, a
+## glint, whether its hero is low, hit, down or levelling, and the colours its draw paints in.
+## The view owns what eases, trails, flashes and glints and moves it on in
+## [method HeroFrameView.refresh]; this reads it there, keeps no copy of it and builds no node.
 
 var _view: HeroFrameView
 
@@ -18,18 +18,54 @@ func icon_part() -> StringName:
 	return _view._icon_part
 
 
-## The health bar's fraction as drawn this frame.
+## The health line's fraction as drawn this frame.
 func shown_health() -> float:
 	return _view._health.value
 
 
-## True while a living hero's health is at or under [constant HeroFrameView.LOW_AT]: the bar
-## and the level blink.
+## Where the health lost ends along the line, from 0 to 1: at the fill when nothing trails.
+func trail() -> float:
+	if _view._dead or _view.recovering:
+		return _view._bar_fraction()
+	return maxf(_view._trail.value, _view._health.value)
+
+
+## The health lost as painted behind the fill, in the frame's pixels: from the fill's end to the
+## trail's, whole pixels as the line's own; no area when nothing trails.
+func trail_rect() -> Rect2:
+	var line: Rect2 = HeroFrameView.HEALTH_BAR
+	var fill: float = _view._bar_fraction()
+	var filled: float = roundf(line.size.x * fill)
+	if fill > 0.0:
+		filled = maxf(filled, 1.0)
+	var behind: float = roundf(line.size.x * trail())
+	if behind <= filled:
+		return Rect2()
+	return Rect2(line.position.x + filled, line.position.y, behind - filled, line.size.y)
+
+
+## The colour of the health lost: the class's dim, or [code]faint[/code] for a class with no
+## colour of its own.
+func trail_colour() -> Color:
+	if _view._tint == UiColours.BONE:
+		return UiColours.colour(UiColours.FAINT)
+	return UiColours.colour(StringName("%s_dim" % _view._tint))
+
+
+## Where a glint is along the line's fill, from 0 to 1; below 0 while none crosses.
+func glint() -> float:
+	if _view._glint_age < 0.0:
+		return -1.0
+	return minf(_view._glint_age / UiBar.GLINT_SECONDS, 1.0)
+
+
+## True while a living hero's health is at or under [constant HeroFrameView.LOW_AT]: the line
+## and the number blink.
 func is_low() -> bool:
 	return not _view._dead and _view._health.value <= HeroFrameView.LOW_AT
 
 
-## The health bar's colour now: the class's at any health, dimmed in the dim half of a low
+## The health line's colour now: the class's at any health, dimmed in the dim half of a low
 ## hero's blink; [code]soft[/code] while the party recovers, [code]faint[/code] for a hero down.
 func health_color() -> Color:
 	if _view.recovering:
@@ -41,7 +77,7 @@ func health_color() -> Color:
 	return UiColours.colour(_view._tint)
 
 
-## The XP bar's fraction as drawn this frame.
+## The experience line's fraction as drawn this frame.
 func shown_xp() -> float:
 	return _view._xp.value
 
@@ -56,16 +92,29 @@ func is_dimmed() -> bool:
 	return _view._dead
 
 
-## Seconds of level pulse left; 0 when not pulsing.
+## Seconds left of a level's flash of the border; 0 when not flashing.
 func level_pulse() -> float:
-	return _view._pulse
+	return _view._level_flash
 
 
-## The colour of the frame's border now: white in a hit's flash, grey for a hero down, the
-## class's while the hero's window is open, else a panel's.
+## Which third of a level's flash the border is in, 0 to 2 (one of
+## [constant HeroFrameView.LEVEL_FLASH_COLOURS]); -1 when not flashing.
+func level_flash_step() -> int:
+	if _view._level_flash <= 0.0:
+		return -1
+	var gone: float = HeroFrameView.LEVEL_FLASH_SECONDS - _view._level_flash
+	var third: float = HeroFrameView.LEVEL_FLASH_SECONDS / 3.0
+	return clampi(int(gone / third), 0, 2)
+
+
+## The colour of the frame's border now: white in a hit's flash, gold stepping down in a level's,
+## grey for a hero down, the class's while the hero's window is open, else a panel's.
 func edge_colour() -> Color:
 	if _view._flash > 0.0:
 		return UiColours.colour(UiColours.WHITE)
+	var level: int = level_flash_step()
+	if level >= 0:
+		return UiColours.colour(HeroFrameView.LEVEL_FLASH_COLOURS[level])
 	if _view._dead:
 		return UiColours.colour(UiColours.FAINT)
 	if _view.marked:

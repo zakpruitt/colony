@@ -10,8 +10,10 @@ extends Button
 ## it its content sinks a pixel. Only an easing button does work in a frame.
 ##
 ## A button that has a key shows it after its text in [code]faint[/code] ([code]Shop  U[/code]),
-## or set apart in a small key cap when [member key_cap] is set (as the button bar's are), which
-## [member key_corner] makes smaller and puts at the button's top right corner.
+## or set apart in a small key cap when [member key_cap] is set, which [member key_corner] makes
+## smaller and puts at the button's top right corner. [member key_corner] without a cap puts the
+## bare letter there, [constant CORNER_INSET] pixels in from the top and the right (as the button
+## bar's stacked buttons show theirs).
 
 ## The gap between the text and the key hint, in UI pixels.
 const HINT_GAP: int = 8
@@ -25,6 +27,8 @@ const CAP_GAP: int = 5
 const CORNER_PAD: int = 1
 const CORNER_HEIGHT: int = UiText.CAP_HEIGHT + 2 * CORNER_PAD + 3
 const CORNER_GAP: int = 1
+## How far a bare letter at the corner stands in from the button's top and right edges.
+const CORNER_INSET: int = 2
 ## The line under a chosen button, in UI pixels tall: along its bottom inside the border, or,
 ## on a quiet button, under its text this far above its bottom.
 const LIT_BAND: float = 2.0
@@ -69,9 +73,9 @@ var key_cap: bool = false:
 	set(value):
 		key_cap = value
 		_fit()
-## True to make the key cap small and put it at the button's top right corner, over
-## the button's own edge, for a button that is its icon over its name: the button is made wide
-## enough that the icon in its middle stays clear of the cap.
+## True to put the key at the button's top right corner, for a button that is its icon over its
+## name: a small cap over the button's own edge with [member key_cap], else the bare letter. The
+## button is made wide enough that the icon in its middle stays clear of it.
 var key_corner: bool = false:
 	set(value):
 		key_corner = value
@@ -404,13 +408,18 @@ static func gaps(button_size: Vector2) -> Array[Rect2]:
 
 
 ## Where the key is drawn, in the button's own pixels: its cap when [member key_cap] is set (at
-## the top right corner when [member key_corner] is), else the letter's line; no area with no key.
+## the top right corner when [member key_corner] is), else the letter's line: at the corner, its
+## capital [constant CORNER_INSET] pixels in from the top and the right. No area with no key.
 func key_rect() -> Rect2:
 	if key_hint.is_empty():
 		return Rect2()
 	var letter: float = _key_width()
 	var top: float = floorf((size.y - UiText.LINE_HEIGHT) / 2.0)
 	var right: float = size.x - get_theme_stylebox(&"normal").get_margin(SIDE_RIGHT)
+	if not key_cap and key_corner:
+		var inset: float = CORNER_INSET
+		var over_capital: float = UiText.ASCENT - UiText.CAP_HEIGHT
+		return Rect2(size.x - inset - letter, inset - over_capital, letter, UiText.LINE_HEIGHT)
 	if not key_cap:
 		return Rect2(right - letter, top, letter, UiText.LINE_HEIGHT)
 	if key_corner:
@@ -465,14 +474,15 @@ func name_rect() -> Rect2:
 
 
 ## The icon's, the text's and the hint's widths plus the padding: the least width that shows all.
-## With the cap at the corner ([member key_corner]) the icon stands over the text, so it is the
-## wider of the text and the icon with a cap's width clear at both its sides.
+## With the key at the corner ([member key_corner]) the icon stands over the text, so it is the
+## wider of the text and the icon with the key's width clear at both its sides.
 func hinted_width() -> int:
 	var box: StyleBox = get_theme_stylebox(&"normal")
 	var sides: int = int(box.get_margin(SIDE_LEFT) + box.get_margin(SIDE_RIGHT))
 	var inner: int = int(_text_width())
 	if _cornered():
-		var cap: int = UiText.width(key_hint) - UiText.SPACING + 2 * (CORNER_PAD + 1)
+		var cap: int = UiText.width(key_hint) - UiText.SPACING
+		cap += 2 * (CORNER_PAD + 1) if key_cap else CORNER_INSET
 		var pictured: int = icon.get_width() if icon != null else 0
 		return maxi(inner + sides, pictured + 2 * (cap + CORNER_GAP))
 	if icon != null:
@@ -485,9 +495,9 @@ func hinted_width() -> int:
 	return inner + sides
 
 
-## True when the key is shown in a cap at the corner.
+## True when the key is shown at the corner, in a cap or bare.
 func _cornered() -> bool:
-	return key_cap and key_corner and not key_hint.is_empty()
+	return key_corner and not key_hint.is_empty()
 
 
 ## The text's width in the plain weight it is drawn in, without the space after its last

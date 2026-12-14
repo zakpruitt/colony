@@ -143,19 +143,15 @@ func test_r1_a_name_on_every_button() -> void:
 			var window: UiWindow = main.ui.windows.window(id)
 			assert_not_null(button.icon, "%s: its icon" % named)
 			assert_eq(button.icon.get_size(), Vector2(16, 16), "%s: 16x16" % named)
-			assert_true(button.key_cap, "%s: in a key cap" % named)
+			# The key is a bare letter, no cap (spec 208).
+			assert_false(button.key_cap, "%s: a bare key" % named)
 			var cap: Rect2 = button.key_rect()
 			var letter: float = UiText.width(window.key_hint) - UiText.SPACING
 			var face := Rect2(Vector2.ZERO, button.size)
-			# Icon over name, the cap is smaller and stands on the button's corner (R4).
-			var air: float = 2.0 if bar.stacked else 3.0
-			assert_gte(
-				cap.size.x, letter + 2.0 * air, "%s: the cap has an edge round the letter" % named
-			)
-			assert_gte(cap.size.y, UiText.CAP_HEIGHT + 4.0, "%s: above and below it too" % named)
+			assert_eq(cap.size.x, letter, "%s: the letter's width" % named)
 			assert_true(
-				face.grow(0.0 if bar.stacked else -1.0).encloses(cap),
-				"%s: the cap inside the button: %s in %s" % [named, cap, button.size]
+				face.grow(-1.0).encloses(cap),
+				"%s: the key inside the button: %s in %s" % [named, cap, button.size]
 			)
 			var said: Rect2 = button.name_rect()
 			assert_true(said.has_area(), "%s: its name has a place" % named)
@@ -163,9 +159,8 @@ func test_r1_a_name_on_every_button() -> void:
 			assert_false(cap.intersects(button.icon_rect()), "%s: and of the icon" % named)
 			if not bar.stacked:
 				assert_gte(cap.position.x, said.end.x + 4.0, "%s: set apart from the name" % named)
-			# Drawn: the cap's box and the letter in it, at the last draw.
-			assert_true(button.cap_drawn.has_area(), "%s: the cap is drawn" % named)
-			assert_eq(button.cap_drawn, cap, "%s: where the key is" % named)
+			# Drawn: the letter and no cap, at the last draw.
+			assert_false(button.cap_drawn.has_area(), "%s: no cap is drawn" % named)
 			assert_eq(button.key_drawn, window.key_hint, "%s: with its letter" % named)
 		var reset: UiButton = bar.reset_button
 		assert_not_null(reset.icon, "%s: the reset button keeps its icon" % what)
@@ -275,10 +270,10 @@ func test_r3_reads_lit_tagged_and_disabled() -> void:
 			assert_true(window.is_open(), "%s: the click opens it" % named)
 			assert_true(button.lit, "%s: lit while open" % named)
 			assert_true(button.button_pressed, "%s: drawn lit" % named)
-			# Chosen is told apart by its plate and a bone line, not its name's colour (spec 203).
-			assert_eq(button.look(), &"chosen", "%s: drawn chosen" % named)
+			# Chosen is told apart by bone and a line under it: a quiet button (spec 208).
+			assert_eq(button.look(), &"quiet_chosen", "%s: drawn chosen" % named)
 			var lit: Array[StringName] = button.look_names(false)
-			assert_ne(lit[0], rest[0], "%s: a lit button's plate is another colour" % named)
+			assert_ne(lit[2], rest[2], "%s: a lit button's name is brighter" % named)
 			assert_eq(button.text, NAMES[id], "%s: still named while lit" % named)
 			window.close()
 			bar.refresh()
@@ -303,7 +298,9 @@ func test_r3_reads_lit_tagged_and_disabled() -> void:
 		help.disabled = true
 		var off: Array[StringName] = help.look_names(false)
 		assert_eq(help.text, "Help", "%s: a disabled button keeps its name" % room)
-		assert_ne(UiColours.colour(off[2]), UiColours.colour(off[0]), "%s: readable" % room)
+		# A quiet button has no plate of its own: it is read on the bar's (spec 208).
+		var under: StringName = off[0] if off[0] != &"" else UiColours.FILL
+		assert_ne(UiColours.colour(off[2]), UiColours.colour(under), "%s: readable" % room)
 		help.disabled = false
 		var on: Array[StringName] = help.look_names(false)
 		help.disabled = true
@@ -358,12 +355,18 @@ func _check_tags(main: Main, what: String) -> void:
 					tagged.intersects(shown.get_global_rect()),
 					"%s whole beside %s: %s" % [named, shown.name, tagged]
 				)
+			# The buttons share one plate with no gap (spec 208): a tag may reach into its
+			# neighbour's padding, never onto what it shows.
+			assert_true(
+				bar.get_global_rect().grow(TAG_OUTSIDE).encloses(tagged), "%s on the plate" % named
+			)
 			for other: UiButton in _row(bar):
 				if other != button:
-					assert_false(
-						tagged.intersects(other.get_global_rect()),
-						"%s not on the %s button" % [named, other.text]
-					)
+					for part: Rect2 in [other.icon_rect(), other.name_rect(), other.key_rect()]:
+						assert_false(
+							tagged.intersects(_on_layer(other, part)),
+							"%s not on what the %s button shows" % [named, other.text]
+						)
 	for id: StringName in NAMES:
 		ui.windows.window(id).badge = 0
 	bar.refresh()
@@ -432,9 +435,9 @@ func test_r4_fits_both_rooms() -> void:
 			assert_false(icon.intersects(said), "%s: the icon clear of the name" % named)
 			if bar.stacked:
 				assert_gte(said.position.y, icon.end.y + 1.0, "%s: the icon over the name" % named)
-				assert_eq(cap.end.x, button.size.x, "%s: the cap at the right corner" % named)
-				assert_eq(cap.position.y, 0.0, "%s: at the top" % named)
-				assert_lt(cap.size.y, icon.size.y, "%s: a small cap" % named)
+				assert_eq(cap.end.x, button.size.x - 2.0, "%s: the key at the right corner" % named)
+				assert_eq(cap.position.y, 2.0, "%s: at the top" % named)
+				assert_false(cap.intersects(icon), "%s: clear of the icon" % named)
 			else:
 				assert_gte(said.position.x, icon.end.x, "%s: the name after the icon" % named)
 				assert_gte(cap.position.x, said.end.x, "%s: the key after the name" % named)
@@ -454,7 +457,9 @@ func test_r4_fits_both_rooms() -> void:
 	var tight: UiButtonBar = squeezed.ui.bar
 	var with_keys: float = tight.size.x
 	assert_true(tight.shows_keys and not tight.stacked, "side by side at 1280x720")
-	tight.fit_room(Vector2i(1100, 620))
+	# A room a pixel short of the row side by side (the bars' widths move with their look).
+	var short: int = int(with_keys + UiButtonBar.MARGIN + UiButtonBar.LEFT_ROOM) - 1
+	tight.fit_room(Vector2i(short, 620))
 	await _frames()
 	assert_true(tight.stacked, "a narrower room puts each icon over its name")
 	assert_true(tight.shows_keys, "and keeps the keys")
@@ -462,7 +467,8 @@ func test_r4_fits_both_rooms() -> void:
 	_check_one_row(tight, "narrower")
 	var cornered: float = tight.size.x
 	# Only where even that has no room do the keys go, and every name stays whole.
-	tight.fit_room(Vector2i(930, 524))
+	short = int(cornered + UiButtonBar.MARGIN + UiButtonBar.NARROW_LEFT_ROOM) - 1
+	tight.fit_room(Vector2i(short, 524))
 	await _frames()
 	assert_true(tight.stacked, "narrower still: each icon still over its name")
 	assert_false(tight.shows_keys, "narrower still: the keys are dropped")
@@ -543,7 +549,7 @@ func test_r6_help_and_wiki() -> void:
 		if line.contains("<td>The button bar</td>"):
 			row = line
 	assert_ne(row, "", "the wiki's table of the screen has the button bar")
-	for word: String in ["Help", "Journal", "Orders", "Camp", "Map", "Tally", "Reset", "key cap"]:
+	for word: String in ["Help", "Journal", "Orders", "Camp", "Map", "Tally", "Reset", "letter"]:
 		assert_true(row.contains(word), "the wiki's button bar says: %s" % word)
 	assert_true(row.contains("top right corner"), "and where the key is in the smallest room")
 	assert_false(wiki.contains("The Shop button"), "the wiki no longer calls it the Shop button")
