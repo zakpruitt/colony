@@ -204,8 +204,8 @@ incomplete, stop and report the question.
   (`FxText.rects_ahead`). Call `queue_redraw` only while something drawn is changing
   (`UiMoment.advance`).
   A piece that paints a tube itself (`UiBar.draw_bar` in its `_draw`) is not a `UiBar`: it keeps
-  its own glint and whatever trails, has its `ShownValues` see them (`HeroFrameShown.glint`,
-  `trail`), and blinks on the shared clock by seeing `FramePiece.blink_dim()` only while something
+  its own glint and whatever trails, has its `ShownValues` see them (`HeroFrameView.glint_place`,
+  `HeroFrameShown.trail`), and blinks on the shared clock by seeing `FramePiece.blink_dim()` only while something
   on it blinks, never `UiBar.step()` itself: a still hero frame is drawn 0 times (spec 208). Such
   a piece records what it paints while `UiBar.recording` is on (`HeroFrameView._paint`), so a test
   reads every stroke of it.

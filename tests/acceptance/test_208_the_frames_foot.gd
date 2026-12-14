@@ -189,7 +189,7 @@ func test_r2_health_is_a_thin_line_that_trails() -> void:
 	holder.add_child(frame)
 	frame.snap()
 	var dim: Color = UiColours.colour(&"knight_dim")
-	assert_eq(frame.shown.trail_rect(), Rect2(), "nothing trails at full health")
+	assert_eq(frame.shown.trail(), frame.shown.shown_health(), "nothing trails at full health")
 	# A hit takes half: the fill eases down, the length lost stays, then follows.
 	hero.health = hero.max_health() / 2
 	var half: float = float(hero.health) / float(hero.max_health())
@@ -212,28 +212,33 @@ func test_r2_health_is_a_thin_line_that_trails() -> void:
 		var trail: float = look[2]
 		assert_almost_eq(frame.shown.shown_health(), fill, 0.01, "at %.2f s: the fill" % when)
 		assert_almost_eq(frame.shown.trail(), trail, 0.01, "at %.2f s: the trail" % when)
-		var behind: Rect2 = frame.shown.trail_rect()
+		var strokes: Array[Array] = await _painted(frame)
+		var line: Rect2 = HeroFrameView.HEALTH_BAR
+		var filled: float = roundf(line.size.x * fill)
+		var lost_px: float = roundf(line.size.x * trail) - filled
+		var behind := Rect2(line.position.x + filled, line.position.y, lost_px, line.size.y)
+		var dims: Array[Array] = []
+		for stroke: Array in strokes:
+			if stroke[1] == dim:
+				dims.append(stroke)
 		if trail - fill > 0.01:
-			var line: Rect2 = HeroFrameView.HEALTH_BAR
-			assert_almost_eq(behind.end.x, line.position.x + line.size.x * trail, 1.0, "its end")
-			var strokes: Array[Array] = await _painted(frame)
-			assert_has(strokes, [behind, dim], "at %.2f s: painted in knight_dim" % when)
+			assert_eq(dims, [[behind, dim]], "at %.2f s: the lost length in knight_dim" % when)
 		else:
-			assert_eq(behind, Rect2(), "at %.2f s: no trail left" % when)
+			assert_eq(dims, [] as Array[Array], "at %.2f s: no trail left" % when)
 	# A heal of a tenth glints once along the line; a smaller one does not.
 	frame.snap()
-	assert_lt(frame.shown.glint(), 0.0, "no glint at rest")
+	assert_lt(frame.glint_place(), 0.0, "no glint at rest")
 	hero.health = hero.health + ceili(hero.max_health() * 0.1)
 	frame.refresh(hero, 0.0)
-	assert_gte(frame.shown.glint(), 0.0, "a heal of a tenth glints")
+	assert_gte(frame.glint_place(), 0.0, "a heal of a tenth glints")
 	_follow_for(frame, hero, 0.2)
-	assert_almost_eq(frame.shown.glint(), 0.5, 0.01, "half way across in 0.2 s")
+	assert_almost_eq(frame.glint_place(), 0.5, 0.01, "half way across in 0.2 s")
 	_follow_for(frame, hero, 0.25)
-	assert_lt(frame.shown.glint(), 0.0, "and it is gone after 0.4 s")
+	assert_lt(frame.glint_place(), 0.0, "and it is gone after 0.4 s")
 	frame.snap()
 	hero.health = hero.health + floori(hero.max_health() * 0.05)
 	frame.refresh(hero, 0.0)
-	assert_lt(frame.shown.glint(), 0.0, "a smaller heal does not")
+	assert_lt(frame.glint_place(), 0.0, "a smaller heal does not")
 	# The number has no outline: nothing is painted in fill but the plate.
 	var drawn: Array[Array] = await _painted(frame)
 	var fills: int = 0
@@ -343,14 +348,14 @@ func test_r4_a_level_shows_on_the_frame() -> void:
 	assert_eq(_colour(frame.level_label), UiColours.colour(&"gold"), "in gold")
 	assert_eq(frame.level_label.text, "Lv %d" % (lv + 1), "to the new level")
 	assert_lt(frame.shown.shown_xp(), 0.1, "the experience line from empty")
-	assert_gte(frame.shown.glint(), 0.0, "a glint crosses the line")
+	assert_gte(frame.glint_place(), 0.0, "a glint crosses the line")
 	_frame(main, 0, 0.2)
 	assert_eq(frame.shown.edge_colour(), UiColours.colour(&"gold"), "then gold")
 	_frame(main, 0, 0.2)
 	assert_eq(frame.shown.edge_colour(), UiColours.colour(&"gold_dim"), "then gold_dim")
 	_frame(main, 0, 0.2)
 	assert_eq(frame.shown.edge_colour(), UiColours.colour(&"edge"), "then the plate's border")
-	assert_lt(frame.shown.glint(), 0.0, "the glint gone")
+	assert_lt(frame.glint_place(), 0.0, "the glint gone")
 	# A stale level shows nothing.
 	_frame(main, World.ANIMATE_TICKS + 2)
 	_frame(main, 1, 1.0)
@@ -362,7 +367,7 @@ func test_r4_a_level_shows_on_the_frame() -> void:
 	assert_eq(frame.shown.level_pulse(), 0.0, "a stale level: no flash")
 	assert_eq(frame.shown.edge_colour(), UiColours.colour(&"edge"), "the border as it was")
 	assert_eq(frame.level_step, 0.0, "no step")
-	assert_lt(frame.shown.glint(), 0.0, "no glint")
+	assert_lt(frame.glint_place(), 0.0, "no glint")
 
 
 # --- R5 ------------------------------------------------------------------------

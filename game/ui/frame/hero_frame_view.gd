@@ -284,15 +284,14 @@ func refresh(hero: Hero, delta: float) -> void:
 		health_label.self_modulate.a = shade
 		most_label.self_modulate.a = shade
 	_drawn.begin()
+	_drawn.see(shown.edge_colour())
 	_drawn.see(_flash > 0.0)
-	_drawn.see(shown.level_flash_step())
-	_drawn.see(marked)
 	_drawn.see(_dead)
 	_drawn.see(_xp.value)
 	_drawn.see(recovering)
 	_drawn.see(_bar_fraction())
 	_drawn.see(shown.trail())
-	_drawn.see(shown.glint())
+	_drawn.see(glint_place())
 	_drawn.see(low and dim)
 	if _drawn.changed():
 		queue_redraw()
@@ -373,6 +372,13 @@ func tip() -> String:
 	var tally: TallyWindow = _hud.tally if _hud != null else null
 	var line: String = tally.text.status_line(hero_id) if tally != null and not _dead else ""
 	return HeroWindows.frame_tip(_hero, line)
+
+
+## Where a glint is along the health line's fill, from 0 to 1; below 0 while none crosses.
+func glint_place() -> float:
+	if _glint_age < 0.0:
+		return -1.0
+	return minf(_glint_age / UiBar.GLINT_SECONDS, 1.0)
 
 
 ## The health as the frame words it, both parts: [code]34 / 40[/code], or [code]Down[/code] or
@@ -473,10 +479,10 @@ func _draw() -> void:
 	_paint(ICON_BOX.grow(-1.0), shown.box_colour())
 	var bar: Color = shown.health_color()
 	var filled: float = _bar_fraction()
-	UiBar.draw_bar(self, HEALTH_BAR, filled, bar, bar, bar, shown.glint())
-	var behind: Rect2 = shown.trail_rect()
+	UiBar.draw_bar(self, HEALTH_BAR, filled, bar, bar, bar, glint_place())
+	var behind: Rect2 = _trail_rect()
 	if behind.has_area():
-		_paint(behind, shown.trail_colour())
+		_paint(behind, _trail_colour())
 	var line: Color = UiColours.colour(XP_LINE_COLOUR)
 	UiBar.draw_bar(self, XP_LINE, 0.0 if _dead else _xp.value, line, line, line)
 
@@ -488,6 +494,28 @@ func _paint(rect: Rect2, colour: Color) -> void:
 	if UiBar.recording:
 		UiBar.painted.append(rect)
 		UiBar.painted_colours.append(colour)
+
+
+## The health lost as painted behind the fill: from the fill's end to the trail's
+## ([method HeroFrameShown.trail]), whole pixels as the line's own; no area when nothing trails.
+func _trail_rect() -> Rect2:
+	var fill: float = _bar_fraction()
+	var filled: float = roundf(HEALTH_BAR.size.x * fill)
+	if fill > 0.0:
+		filled = maxf(filled, 1.0)
+	var behind: float = roundf(HEALTH_BAR.size.x * shown.trail())
+	if behind <= filled:
+		return Rect2()
+	var at := Vector2(HEALTH_BAR.position.x + filled, HEALTH_BAR.position.y)
+	return Rect2(at, Vector2(behind - filled, HEALTH_BAR.size.y))
+
+
+## The colour of the health lost: the class's dim, or [code]faint[/code] for a class with no
+## colour of its own.
+func _trail_colour() -> Color:
+	if _tint == UiColours.BONE:
+		return UiColours.colour(UiColours.FAINT)
+	return UiColours.colour(StringName("%s_dim" % _tint))
 
 
 ## How much of the health line is filled: the hero's health, the revival's progress while the
