@@ -181,7 +181,9 @@ func test_r2_a_button_has_five_looks() -> void:
 	for button: UiButton in [rest, under, chosen, offering, both]:
 		assert_eq(button.dashes_drawn, 0, "%s: a whole border" % button.text)
 	# The plain weight, and no lit gold left in the theme.
-	assert_eq(rest.get_theme_font(&"font"), UiText.font(), "a button's text is plain")
+	assert_eq(
+		rest.name_rect().size.x, UiText.width("Rest") - UiText.SPACING, "a button's text is plain"
+	)
 	assert_false(UiButton.new().has_method(&"band_colour"), "the gold band is gone")
 	# The shop's buy and the roster's recruit offer while the party can pay.
 	var main: Main = _main(ROOM_LARGE)

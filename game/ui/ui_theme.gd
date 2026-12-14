@@ -141,7 +141,9 @@ static func _make() -> Theme:
 
 
 static func _buttons(made: Theme) -> void:
-	made.set_font(&"font", &"Button", UiText.font())
+	# The engine sizes a button by this font: the bold weight gives the room the layouts are
+	# measured for, and a [UiButton] draws its text in the plain weight inside it.
+	made.set_font(&"font", &"Button", UiText.font(true))
 	made.set_font_size(&"font_size", &"Button", UiText.SIZE)
 	made.set_stylebox(&"focus", &"Button", StyleBoxEmpty.new())
 	made.set_color(&"font_focus_color", &"Button", UiColours.colour(UiColours.BONE))
@@ -162,6 +164,7 @@ static func _buttons(made: Theme) -> void:
 		made.set_color(item, UI_BUTTON, Color(0, 0, 0, 0))
 	made.set_constant(&"h_separation", BAR_BUTTON, BAR_ICON_GAP)
 	made.set_constant(&"icon_max_width", BAR_BUTTON, 16)
+	made.set_font(&"font", BAR_BUTTON, UiText.font())
 
 
 ## An empty box that keeps a button's padding and the pixel its border takes.

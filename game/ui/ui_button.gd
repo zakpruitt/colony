@@ -290,13 +290,7 @@ func _draw() -> void:
 		var line: Rect2 = name_rect()
 		var baseline := Vector2(line.position.x, line.position.y + UiText.ASCENT) + sunk
 		draw_string(
-			get_theme_font(&"font"),
-			baseline,
-			text,
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			UiText.SIZE,
-			text_drawn
+			UiText.font(), baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.SIZE, text_drawn
 		)
 	_draw_key(sunk)
 
@@ -398,7 +392,7 @@ func name_rect() -> Rect2:
 	if text.is_empty():
 		return Rect2()
 	var box: StyleBox = get_theme_stylebox(&"normal")
-	var wide: float = _text_width()
+	var wide: float = UiText.width(text) - UiText.SPACING
 	var left: float = box.get_margin(SIDE_LEFT)
 	var top: float = box.get_margin(SIDE_TOP)
 	var room := Vector2(size.x - box.get_margin(SIDE_RIGHT), size.y - box.get_margin(SIDE_BOTTOM))
@@ -445,7 +439,9 @@ func _cornered() -> bool:
 	return key_cap and key_corner and not key_hint.is_empty()
 
 
-## The text's width in the button's font, without the space after its last letter.
+## The room the text takes, in the button's theme font (bold for an ordinary button, which keeps
+## buttons in the layout they are measured for), without the space after its last letter; the text
+## is drawn plain in it.
 func _text_width() -> float:
 	if text.is_empty():
 		return 0.0
