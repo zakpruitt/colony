@@ -203,11 +203,12 @@ incomplete, stop and report the question.
   (`NumberPlace`'s `Arc`), and keep what a thing showing will do next between askers
   (`FxText.rects_ahead`). Call `queue_redraw` only while something drawn is changing
   (`UiMoment.advance`).
-  A piece that paints a tube itself (`UiBar.draw_bar` in its `_draw`) is not a `UiBar`, so nothing
-  redraws it as the bands slide: have it see `UiBar.step()` in its `ShownValues` while it is seen
-  and its bar holds something (`HeroFrameView`), and blink on the same clock
-  (`FramePiece.blink_dim`). A test that an idle screen draws nothing (spec 075's R4) must then
-  allow that piece one draw a step.
+  A piece that paints a tube itself (`UiBar.draw_bar` in its `_draw`) is not a `UiBar`: it keeps
+  its own glint and whatever trails, has its `ShownValues` see them (`HeroFrameShown.glint`,
+  `trail`), and blinks on the shared clock by seeing `FramePiece.blink_dim()` only while something
+  on it blinks, never `UiBar.step()` itself: a still hero frame is drawn 0 times (spec 208). Such
+  a piece records what it paints while `UiBar.recording` is on (`HeroFrameView._paint`), so a test
+  reads every stroke of it.
   A still frame is most frames, so what runs in one is weighed first (spec 194): a view's
   `ShownValues` sees what it shows, never `Simulation.tick` (at 15 ticks a second that is a
   rewording every fourth frame); a node whose `_draw` paints still things beside moving ones is
