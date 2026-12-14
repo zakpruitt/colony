@@ -1,9 +1,9 @@
 # 203 — The UI's pieces, made calm
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** UI pass
 - **Depends on:** 177, 178, 179
-- **Pull request:** —
+- **Pull request:** [#205](https://github.com/zakpruitt/colony/pull/205)
 
 ## Intent
 
