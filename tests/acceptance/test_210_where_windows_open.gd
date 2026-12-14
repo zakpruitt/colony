@@ -147,42 +147,46 @@ func test_r3_hero_windows_each_show_a_title() -> void:
 		var heroes: Array[Hero] = main.simulation.party.heroes
 		for count: int in range(2, heroes.size() + 1):
 			_close_every_window(main)
-			var opened: Array[HeroWindow] = []
+			var opened: Array[UiWindow] = []
 			for i: int in count:
 				main.hud.hero_windows.open(heroes[i].id)
 				opened.append(main.hud.hero_windows.window_of(heroes[i].id))
 			await _frames()
-			var order: Array[UiWindow] = main.ui.windows.order()
-			for shown: HeroWindow in opened:
-				assert_true(
-					shown.is_open(), "%s, %d open: %s open" % [room, count, shown.window_id]
-				)
-				var title: Rect2 = shown.title_bar.get_global_rect()
-				assert_true(
-					Rect2(Vector2.ZERO, Vector2(room)).encloses(title),
-					"%s, %d open: %s's title in the room" % [room, count, shown.window_id]
-				)
-				for other: HeroWindow in opened:
-					if order.find(other) <= order.find(shown):
-						continue  # not in front of it
-					var under: Rect2 = title.intersection(other.get_rect())
-					var clear: float = title.size.y - (under.size.y if under.has_area() else 0.0)
-					assert_gte(
-						clear,
-						TITLE_SHOWN,
-						(
-							"%s, %d open: %s's title %s under %s at %s"
-							% [
-								room,
-								count,
-								shown.window_id,
-								title,
-								other.window_id,
-								other.get_rect()
-							]
-						)
-					)
+			for shown: UiWindow in opened:
+				assert_true(shown.is_open(), "%s, %d open: %s" % [room, count, shown.window_id])
+			_assert_titles_shown(main.ui, opened, "%s, %d open" % [room, count], TITLE_SHOWN)
 		main.free()
+	# A benched hero's window, opened with the four, shows its title and leaves theirs.
+	for room: Vector2i in ROOMS:
+		var main: Main = await _with_bench(room)
+		var opened: Array[UiWindow] = []
+		for hero: Hero in main.simulation.party.heroes:
+			main.hud.hero_windows.open(hero.id)
+			opened.append(main.hud.hero_windows.window_of(hero.id))
+		var benched: Hero = main.simulation.party.bench[0]
+		main.hud.hero_windows.open_hero(benched.id)
+		opened.append(main.hud.hero_windows.window_of(benched.id))
+		await _frames()
+		assert_eq(opened[-1].window_id, HeroWindows.BENCH_ID, "%s: the bench's window" % room)
+		_assert_titles_shown(main.ui, opened, "%s, four and the bench" % room, TITLE_SHOWN)
+		main.free()
+
+
+## A new game laid out for [param room] with a hero recruited onto the bench, every window
+## closed.
+func _with_bench(room: Vector2i) -> Main:
+	var class_id: StringName = add_recruit_class()
+	var main: Main = _started(room)
+	var sim: Simulation = main.simulation
+	sim.party.set_resource(&"glowcaps", 50)
+	ArtifactFinds._find(sim.expedition, class_id, sim.party.heroes[0].id)
+	_frame(main)
+	sim.roster.recruit(class_id)
+	_frame(main)
+	await _frames()
+	assert_eq(sim.party.bench.size(), 1, "%s: a hero on the bench" % room)
+	_close_every_window(main)
+	return main
 
 
 # --- R4 ------------------------------------------------------------------------
@@ -208,6 +212,48 @@ func test_r4_two_on_a_side_stand_apart() -> void:
 		for piece: String in frame:
 			assert_false(second.intersects(frame[piece]), "%s clear of the %s" % [pair[1], piece])
 	main.free()
+
+
+## The windows [param first] and [param second] on [param main]'s layer, both open, do not meet.
+func _assert_apart(main: Main, first: StringName, second: StringName, what: String) -> void:
+	var one: UiWindow = main.ui.windows.window(first)
+	var two: UiWindow = main.ui.windows.window(second)
+	assert_true(one.is_open() and two.is_open(), "%s: both open" % what)
+	assert_false(
+		one.get_rect().intersects(two.get_rect()),
+		"%s: %s at %s, %s at %s" % [what, first, one.get_rect(), second, two.get_rect()]
+	)
+
+
+func test_r4_apart_after_a_reset_and_a_change_of_room() -> void:
+	var main: Main = _started(ROOM_LARGE)
+	for pair: Array[StringName] in [
+		[ShopWindow.ID, AreaMapWindow.ID] as Array[StringName],
+		[UiRoot.JOURNAL, &"tally"] as Array[StringName],
+	]:
+		_close_every_window(main)
+		main.ui.windows.open_window(pair[0])
+		main.ui.windows.open_window(pair[1])
+		await _frames()
+		main.ui.windows.reset_places()
+		await _frames()
+		_assert_apart(main, pair[0], pair[1], "after Reset")
+		for room: Vector2i in [ROOM_SMALL, ROOM_LARGE]:
+			main.ui.set_room_for_test(room)
+			await _frames()
+			_assert_apart(main, pair[0], pair[1], "in %s" % room)
+	main.free()
+
+
+func test_r4_two_saved_open_stand_apart() -> void:
+	var first: Main = _started(ROOM_LARGE, SoundSettings.new(_settings_path))
+	first.ui.windows.open_window(UiRoot.JOURNAL)
+	first.ui.windows.open_window(&"tally")
+	await _frames()
+	first.free()
+	var again: Main = _main(ROOM_LARGE, SoundSettings.new(_settings_path))
+	await _frames()
+	_assert_apart(again, UiRoot.JOURNAL, &"tally", "opened as the game starts")
 
 
 # --- R5 ------------------------------------------------------------------------
@@ -262,13 +308,17 @@ func test_r6_an_open_window_stays() -> void:
 	var journal_at: Vector2 = journal.position
 	var hero_at: Vector2 = hero.position
 	var before: Array[String] = hud.goals.lines()
-	var e: Expedition = main.simulation.expedition
-	e.deepest_depth += 1  # the goal of reaching the next stage is done
+	# The heroes at level 5: a goal is done and a wider one comes, so the goals plate widens.
+	for each: Hero in main.simulation.party.heroes:
+		raise(each, 5)
 	for i: int in 240:
 		hud.advance(STEP)
+		main.ui.advance(STEP)
 	hud.goals_view.catch_up()
 	await _frames()
 	assert_ne(hud.goals.lines(), before, "the goals moved on: %s" % [hud.goals.lines()])
+	var wider: Rect2 = hud.goals_view.get_global_rect()
+	assert_gt(wider.end.x, goals.end.x, "the goals plate is wider: %s, was %s" % [wider, goals])
 	assert_eq(journal.position, journal_at, "the journal stays where it opened")
 	assert_eq(hero.position, hero_at, "the hero's window stays where it opened")
 	main.free()

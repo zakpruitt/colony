@@ -254,26 +254,28 @@ func window_area() -> Rect2:
 	return Rect2(left, top, right - left, foot - HudFrame.FRAME_GAP - top)
 
 
-## Where [param window], one of the bar's, stands as it opens never moved: its [WindowEntry]'s
-## place in [method window_area]. Where that meets another open window it stands under one (in
-## line with its own place or with that window) or beside it (right of it for a window on the
-## left, left of it for one on the right): the first such place clear of every open window
-## inside the area, or failing that anywhere under the top band and above the foot, from the
-## room's left edge (the goals covered). Its place alone when none is clear.
-func first_place(window: UiWindow) -> Vector2:
+## Where [param window], one of the bar's, stands as it opens never moved, clear of the windows
+## [param others] where it can: its [WindowEntry]'s place in [method window_area]. Where that
+## meets one of them it stands under one (in line with its own place or with that window) or
+## beside it (right of it for a window on the left, left of it for one on the right): the first
+## such place clear of them all inside the area, or failing that anywhere under the top band and
+## above the foot, from the room's left edge (the goals covered). Where none is clear, the first
+## place that leaves every one of their title bars showing, a title bar's height under one; its
+## place alone when none does.
+func first_place(window: UiWindow, others: Array[UiWindow]) -> Vector2:
 	var area: Rect2 = window_area()
 	var alone: Vector2 = window.default_place
 	for entry: WindowEntry in entries:
 		if entry.id == window.window_id:
 			alone = entry.place.call(window, area, windows)
 			break
-	var others: Array[Rect2] = []
-	for shown: UiWindow in windows.order():
-		if shown != window and shown.is_open():
-			others.append(shown.get_rect())
+	var rects: Array[Rect2] = []
+	for other: UiWindow in others:
+		if other != window:
+			rects.append(other.get_rect())
 	var on_left: bool = alone.x <= area.position.x
 	var spots: Array[Vector2] = [alone]
-	for other: Rect2 in others:
+	for other: Rect2 in rects:
 		spots.append(Vector2(alone.x, other.end.y + PLACE_GAP))
 		spots.append(Vector2(other.position.x, other.end.y + PLACE_GAP))
 		var x: float = (
@@ -284,8 +286,20 @@ func first_place(window: UiWindow) -> Vector2:
 	var wide := Rect2(PLACE_GAP, area.position.y, area.end.x - PLACE_GAP, area.size.y)
 	for within: Rect2 in [area, wide]:
 		for spot: Vector2 in spots:
-			if _clear(Rect2(spot, window.size), within, others):
+			if _clear(Rect2(spot, window.size), within, rects):
 				return spot
+	# Over the others, but under their title bars.
+	var title: float = (
+		window.title_bar.get_global_rect().end.y - window.get_global_rect().position.y
+	)
+	title = maxf(title, HeroWindows.CASCADE.y - 3.0)
+	var titles: Array[Rect2] = []
+	for other: Rect2 in rects:
+		titles.append(Rect2(other.position, Vector2(other.size.x, title)))
+		spots.append(Vector2(alone.x, other.position.y + title + 3.0))
+	for spot: Vector2 in spots:
+		if _clear(Rect2(spot, window.size), wide, titles):
+			return spot
 	return alone
 
 

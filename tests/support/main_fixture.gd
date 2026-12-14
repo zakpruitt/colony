@@ -144,3 +144,30 @@ func _labels(node: Node, into: Array[Label]) -> void:
 		if child is Label and (child as Label).is_visible_in_tree():
 			into.append(child as Label)
 		_labels(child, into)
+
+
+## Asserts that each of [param shown] (open windows on [param ui]'s layer) has at least
+## [param clear] pixels of its title bar's height not under a window in front of it.
+func _assert_titles_shown(
+	ui: UiRoot, shown: Array[UiWindow], what: String, clear: float = 20.0
+) -> void:
+	var order: Array[UiWindow] = ui.windows.order()
+	for back: UiWindow in shown:
+		var title: Rect2 = back.title_bar.get_global_rect()
+		assert_true(
+			Rect2(Vector2.ZERO, Vector2(ui.room())).encloses(title),
+			"%s: %s's title in the room" % [what, back.window_id]
+		)
+		for front: UiWindow in shown:
+			if order.find(front) <= order.find(back):
+				continue  # not in front of it
+			var under: Rect2 = title.intersection(front.get_rect())
+			var left: float = title.size.y - (under.size.y if under.has_area() else 0.0)
+			assert_gte(
+				left,
+				clear,
+				(
+					"%s: %s's title %s under %s at %s"
+					% [what, back.window_id, title, front.window_id, front.get_rect()]
+				)
+			)

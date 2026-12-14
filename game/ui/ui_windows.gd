@@ -122,7 +122,11 @@ func open_window(id: StringName) -> void:
 	if first and found.on_bar and _ui != null:
 		_opened[id] = true
 		found.fit_size()  # opened, its content may ask another size
-		found.default_place = _ui.first_place(found)
+		var others: Array[UiWindow] = []
+		for each: UiWindow in order():
+			if each.is_open():
+				others.append(each)
+		found.default_place = _ui.first_place(found, others)
 		found.place_at(found.default_place, _room)
 
 
@@ -182,14 +186,14 @@ func raise(window_to_raise: UiWindow) -> void:
 		_show_front()
 
 
-## Puts every window back at its default place, worked out again, and saves.
+## Puts every window back at its default place, worked out again (the open ones apart, as
+## [method _place_unmoved] has them), and saves.
 func reset_places() -> void:
-	_opened.clear()
 	if _ui != null:
 		_ui.place_defaults()  # from the frame as it stands now
 	for id: StringName in _ids:
-		_windows[id].place_at(_windows[id].default_place, _room)
 		_windows[id].placed = false
+	_place_unmoved()
 	_save()
 	changed.emit()
 
@@ -198,13 +202,35 @@ func reset_places() -> void:
 func fit_room(room: Vector2i) -> void:
 	_room = Vector2(room)
 	size = _room
-	_opened.clear()
 	for id: StringName in _ids:
-		var shown: UiWindow = _windows[id]
-		if shown.placed:
-			shown.fit_in(_room)
-		else:
+		if _windows[id].placed:
+			_windows[id].fit_in(_room)
+	_place_unmoved()
+
+
+## Puts every window the player never moved at its default place, but for the bar's open ones:
+## those, from the back to the front, take [method UiRoot.first_place] again, clear of the windows
+## placed before them, so open windows never land on one spot. Each closed one is worked out
+## afresh as it next opens.
+func _place_unmoved() -> void:
+	_opened.clear()
+	var settled: Array[UiWindow] = []
+	var waiting: Array[UiWindow] = []
+	for shown: UiWindow in order():
+		if not _windows.has(shown.window_id):
+			continue
+		if not shown.placed and shown.on_bar and shown.is_open() and _ui != null:
+			waiting.append(shown)
+			continue
+		if not shown.placed:
 			shown.place_at(shown.default_place, _room)
+		if shown.is_open():
+			settled.append(shown)
+	for shown: UiWindow in waiting:
+		_opened[shown.window_id] = true
+		shown.default_place = _ui.first_place(shown, settled)
+		shown.place_at(shown.default_place, _room)
+		settled.append(shown)
 
 
 ## Puts back each window's place, as the settings file has it, and notes which were open:

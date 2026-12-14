@@ -201,8 +201,10 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   frames); its `WindowEntry`'s place in it, `WindowBook.top_left` (beside the goals, moved left only
   as far as the room needs) or `top_right`, is its default, and `UiRoot.first_place` stands it under
   or beside an open window it would meet, inside the area or failing that anywhere under the top
-  band. It is worked out the first time a window opens in a room (`UiWindows._opened`, cleared by a
-  change of room and by `reset_places`); opened again, it is where it was. Windows
+  band, or failing that leaving their title bars showing. It is worked out the first time a window
+  opens in a room (`UiWindows._opened`); opened again, it is where it was. A change of room and
+  `reset_places` work every unmoved open window's place out again, back to front, each clear of
+  those before it (`UiWindows._place_unmoved`); the closed ones take theirs as they next open. Windows
   saved open open as the game starts, under the away report if there is one (`UiWindows.open_waiting`). `UiButtonBar` holds a button
   per window, each with a `UiBadge` showing the window's `UiWindow.badge` count (the shop's affordable
   upgrades, the map's newly opened areas); a window with `on_bar` false (a hero window) has no button.
@@ -318,7 +320,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   as tall as the tallest needs, so lines line up across them. Places go by what is open: an
   undragged place window takes, as it opens, the first free one of `HeroWindows._places`, worked
   out then from `UiRoot.window_area()`: a cascade from beside the goals, each set `CASCADE.y` down
-  so every title shows and right as far as the room holds, in both rooms; the windows are made short
+  so every title shows and right as far as the room holds, in both rooms, the bench's window the
+  cascade's next; the windows are made short
   enough that the whole cascade clears the foot, and the tabs' content scrolls in
   `HeroWindow.scroll`, the Talents tab's `top_row` standing above it.
   A window lays itself out by hand in 13-pixel lines (`WindowText`),

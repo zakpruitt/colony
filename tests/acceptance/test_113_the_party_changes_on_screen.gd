@@ -355,7 +355,9 @@ func test_r3_the_bench_window_moves_no_place_window() -> void:
 			var place: UiWindow = main.ui.windows.window(HeroWindows.id_for(i))
 			assert_eq(place.default_place, defaults[i], "%s: hero_%d's default" % [room, i])
 		var bench: HeroWindow = windows.window_of(RECRUIT)
-		assert_eq(bench.position, (first.default_place + HeroWindows.CASCADE).round(), "cascaded")
+		# The cascade's next after the last place's (spec 210).
+		assert_eq(bench.position, bench.default_place, "%s: the bench at its place" % room)
+		assert_gt(bench.position.y, defaults[3].y, "%s: cascaded after the last" % room)
 		main.free()
 
 

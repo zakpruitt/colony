@@ -9,7 +9,8 @@ extends Node
 ## A benched hero has one window, [constant BENCH_ID], a hero window in every way, which shows the
 ## benched hero asked for last ([method open_hero]); it is made the first time one is asked for
 ## (or as the game starts, when the bench has heroes), and closes when its hero goes down. It
-## neither counts toward nor takes the places below: it has its own, cascaded on the first.
+## neither counts toward nor takes the places below: it has its own, the cascade's next after
+## the last place window's.
 ##
 ## A click on a hero's frame opens or closes its window ([method toggle]); [kbd]Tab[/kbd] opens the
 ## next hero's window and brings it to the front ([method open_next]); [kbd]Shift+Tab[/kbd] closes
@@ -152,17 +153,12 @@ func _lay_places() -> void:
 		_places.append(place)
 	for made: HeroWindow in _field:
 		made.default_place = _places[_place_of.get(made, 0)].round()
-	_place_bench(area.end.y)
-
-
-## The bench window's own place, which no place window counts or takes: set right and down from
-## the first place, kept above the foot at [param foot].
-func _place_bench(foot: float) -> void:
-	if _bench == null or _places.is_empty():
-		return
-	var place: Vector2 = _places[0] + CASCADE
-	place.y = maxf(minf(place.y, foot - _bench.size.y), _places[0].y)
-	_bench.default_place = place.round()
+	if _bench != null:
+		# Its own place, which no place window counts or takes: the cascade's next.
+		var place: Vector2 = first + step * _field.size()
+		place.x = maxf(minf(place.x, area.end.x - window_size.x), GAP)
+		place.y = maxf(minf(place.y, area.end.y - window_size.y), area.position.y)
+		_bench.default_place = place.round()
 
 
 ## Makes every hero window's content [param height] UI pixels tall.
