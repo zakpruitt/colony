@@ -467,7 +467,7 @@ func test_r5_the_camp_and_its_roster() -> void:
 	assert_eq(_colour(row.next_label), _ui(&"bone"), "what the next rank gives")
 	# Short of gold: off and dashed, a dashed line under the price, a picture's frame quiet.
 	assert_true(row.buy_button.disabled, "no gold: Buy is off")
-	assert_false(row.buy_button.lit, "and not lit")
+	assert_false(row.buy_button.offers, "and not offering")
 	assert_gt(row.buy_button.dashes_drawn, 0, "its border dashed")
 	assert_eq(row.short_marks.size(), 1, "one part of the price is short: the gold")
 	assert_true(
@@ -499,9 +499,9 @@ func test_r5_the_camp_and_its_roster() -> void:
 	await _frames()
 	assert_true(armor.buy_button.disabled, "short of clay: off")
 	assert_eq(armor.short_marks, [both[1]] as Array[Rect2], "one part short: the clay alone")
-	# Affordable: lit gold, nothing underlined, the frame gold.
+	# Affordable: offering in gold (spec 203), nothing underlined, the frame gold.
 	assert_false(row.buy_button.disabled, "rich: Buy is on")
-	assert_true(row.buy_button.lit, "and lit")
+	assert_true(row.buy_button.offers, "and offering")
 	assert_true(row.buy_button.toggle_mode, "a button draws lit only so")
 	assert_eq(row.short_marks.size(), 0, "nothing short")
 	row.icon.advance(0.0)
@@ -542,7 +542,9 @@ func test_r5_the_camp_and_its_roster() -> void:
 			_ui(ClassTint.of_class(card.class_id)),
 			"%s: its class's colour" % card.class_id
 		)
-		assert_eq(card.recruit_button.lit, not card.recruit_button.disabled, "lit when payable")
+		assert_eq(
+			card.recruit_button.offers, not card.recruit_button.disabled, "offering when payable"
+		)
 
 
 # --- R6 ------------------------------------------------------------------------

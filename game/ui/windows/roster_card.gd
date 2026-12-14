@@ -180,7 +180,7 @@ func show_hero(hero: Hero, waiting: bool) -> void:
 func show_recruit(level: int, can_pay: bool) -> void:
 	WindowText.set_text(arrives_label, "Arrives at level %d" % level)
 	recruit_button.disabled = not can_pay
-	recruit_button.lit = can_pay
+	recruit_button.offers = can_pay
 
 
 func _gui_input(event: InputEvent) -> void:

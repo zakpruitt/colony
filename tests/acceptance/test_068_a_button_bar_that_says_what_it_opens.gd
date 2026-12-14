@@ -268,20 +268,17 @@ func test_r3_reads_lit_tagged_and_disabled() -> void:
 			var window: UiWindow = ui.windows.window(id)
 			var named: String = "%s: %s" % [room, id]
 			var at: Rect2 = button.get_global_rect()
-			var rest: StyleBoxFlat = button.get_theme_stylebox(&"normal") as StyleBoxFlat
+			var rest: Array[StringName] = button.look_names(false)
 			# Lit while its window is open, by a real click, and still named.
 			_click_ui(ui, at.get_center())
 			bar.refresh()
 			assert_true(window.is_open(), "%s: the click opens it" % named)
 			assert_true(button.lit, "%s: lit while open" % named)
 			assert_true(button.button_pressed, "%s: drawn lit" % named)
-			var lit: StyleBoxFlat = button.get_theme_stylebox(&"pressed") as StyleBoxFlat
-			assert_ne(
-				button.get_theme_color(&"font_pressed_color"),
-				button.get_theme_color(&"font_color"),
-				"%s: a lit button's name is another colour" % named
-			)
-			assert_ne(lit.border_color, rest.border_color, "%s: and its edge" % named)
+			# Chosen is told apart by its plate and a bone line, not its name's colour (spec 203).
+			assert_eq(button.look(), &"chosen", "%s: drawn chosen" % named)
+			var lit: Array[StringName] = button.look_names(false)
+			assert_ne(lit[0], rest[0], "%s: a lit button's plate is another colour" % named)
 			assert_eq(button.text, NAMES[id], "%s: still named while lit" % named)
 			window.close()
 			bar.refresh()
@@ -304,14 +301,13 @@ func test_r3_reads_lit_tagged_and_disabled() -> void:
 		assert_eq(bar.tip.shown_text(), bar.tip.text_for(help), "%s: the tooltip shows" % room)
 		# Disabled: the name stays, in a colour that shows on the sunken face.
 		help.disabled = true
-		var off: StyleBoxFlat = help.get_theme_stylebox(&"disabled") as StyleBoxFlat
+		var off: Array[StringName] = help.look_names(false)
 		assert_eq(help.text, "Help", "%s: a disabled button keeps its name" % room)
-		assert_ne(help.get_theme_color(&"font_disabled_color"), off.bg_color, "%s: readable" % room)
-		assert_ne(
-			help.get_theme_color(&"font_disabled_color"),
-			help.get_theme_color(&"font_color"),
-			"%s: and told apart" % room
-		)
+		assert_ne(UiColours.colour(off[2]), UiColours.colour(off[0]), "%s: readable" % room)
+		help.disabled = false
+		var on: Array[StringName] = help.look_names(false)
+		help.disabled = true
+		assert_ne(off[2], on[2], "%s: and told apart" % room)
 		mouse_move(Vector2(-10, -10))
 		main.free()
 

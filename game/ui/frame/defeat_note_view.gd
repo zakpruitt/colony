@@ -74,10 +74,7 @@ func show_note(
 		if button.text != texts[i]:
 			button.text = texts[i]
 		button.lit = lit[i]
-		if fade == &"" and button.has_theme_color_override(&"font_color"):
-			button.remove_theme_color_override(&"font_color")
-		elif fade != &"":
-			WindowText.set_colour(button, fade)
+		WindowText.set_colour(button, fade)
 		button.reset_size()
 		button.size = button.get_combined_minimum_size()
 		row += button.size.x + (BUTTON_GAP if row > 0.0 else 0.0)

@@ -146,6 +146,11 @@ incomplete, stop and report the question.
   That clock is static and shared by every test in a process, and whatever blinks reads it
   (`FramePiece.blink_dim`): a test that reads a blinking thing's colour first ticks `UiBar` to a
   known half (`test_063`), or CI fails in a shard where an earlier test left it dim.
+  A `UiButton` draws its own plate, border, icon and text (spec 203; the theme's `UiButton`
+  variation draws nothing): its plate is painted in `_notification(NOTIFICATION_DRAW)`, before
+  the `draw` signal, so what a caller paints from that signal (`ShopRow`'s lines under a price)
+  stays over it. It is sized by its theme font (bold, as the layouts were measured) and draws its
+  text plain inside that room: a line placed under its text measures the plain weight.
   A window content's `advance` runs every frame, open or not (`UiRoot`): one that rebuilds rows
   returns unless it is seen, and its test opens the window first.
   A node that records what its `_draw` painted records nothing while hidden: a test shows it and
