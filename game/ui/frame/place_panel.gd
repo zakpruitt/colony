@@ -203,7 +203,7 @@ func lay_out() -> void:
 	if _fitted.changed():
 		var widest: float = 0.0
 		for text: String in AUTO_TEXTS:
-			widest = maxf(widest, FrameInk.of(text, true))
+			widest = maxf(widest, FrameInk.of(text))
 		auto_button.custom_minimum_size.x = widest + 2 * BUTTON_X
 		for button: UiButton in [area_button, minus_button, plus_button, auto_button]:
 			button.reset_size()
@@ -219,11 +219,11 @@ func lay_out() -> void:
 	var column: float = PAD + FrameInk.of(stage_label.text, true) * STAGE_SCALE + STAGE_GAP
 	# The first row from the left: the area's name (its words on the column) and Safe N.
 	area_button.position = Vector2(column - BUTTON_X, ROW_Y)
-	if area_mark.visible:
-		area_mark.position = Vector2(
-			area_button.position.x + area_button.size.x - area_mark.size.x + 2.0, ROW_Y - 1.0
-		)
 	var safe_x: float = area_button.position.x + area_button.size.x - BUTTON_X + GAP
+	if area_mark.visible:
+		# After the name, at the row's top, with Safe N moved along to clear it.
+		area_mark.position = Vector2(safe_x - GAP + 1.0, ROW_Y)
+		safe_x += area_mark.size.x + 1.0
 	var left_end: float = safe_x + FrameInk.of(safe_label.text)
 	# The first row's right end, measured from the minus button to the Auto switch's edge.
 	var target_ink: float = FrameInk.of(target_label.text, true)
@@ -296,6 +296,8 @@ func _row_button(text: String, called: String, room: StyleBox) -> UiButton:
 	for state: Array in UiTheme.BUTTON_BOXES:
 		made.add_theme_stylebox_override(state[0] as StringName, room)
 	made.custom_minimum_size.y = ROW_HEIGHT
+	# Sized by the plain weight it is drawn in, so its words stand where it is put.
+	made.add_theme_font_override(&"font", UiText.font())
 	add_child(made)
 	return made
 

@@ -11,17 +11,17 @@ const WATCHED_FRAMES: int = 120
 const RECORDED: Dictionary[String, Dictionary] = {
 	"960x540 rest":
 	{
-		"countdown": Rect2(185, 26, 78, 13),
+		"countdown": Rect2(165, 26, 78, 13),
 		"goals": Rect2(6, 48, 273, 47),
-		"place": Rect2(6, 6, 263, 36),
+		"place": Rect2(6, 6, 243, 36),
 		"purse": Rect2(916, 6, 38, 36),
 		"stages": Rect2(804, 48, 150, 312),
 	},
 	"960x540 ticker":
 	{
-		"countdown": Rect2(185, 26, 78, 13),
+		"countdown": Rect2(165, 26, 78, 13),
 		"goals": Rect2(6, 48, 273, 47),
-		"place": Rect2(6, 6, 263, 36),
+		"place": Rect2(6, 6, 243, 36),
 		"purse": Rect2(916, 6, 38, 36),
 		"stages": Rect2(804, 48, 150, 312),
 		"ticker": Rect2(425, 463, 110, 19),
@@ -29,7 +29,7 @@ const RECORDED: Dictionary[String, Dictionary] = {
 	"960x540 journey":
 	{
 		"goals": Rect2(6, 48, 273, 47),
-		"place": Rect2(6, 6, 263, 36),
+		"place": Rect2(6, 6, 243, 36),
 		"purse": Rect2(916, 6, 38, 36),
 		"stages": Rect2(804, 48, 150, 312),
 		"ticker": Rect2(425, 463, 110, 19),
@@ -39,25 +39,25 @@ const RECORDED: Dictionary[String, Dictionary] = {
 		"boss": Rect2(346, 6, 268, 36),
 		"boss name": Rect2(100, 3, 69, 13),
 		"boss health": Rect2(91, 20, 87, 13),
-		"countdown": Rect2(192, 26, 72, 13),
+		"countdown": Rect2(172, 26, 72, 13),
 		"goals": Rect2(6, 48, 230, 52),
-		"place": Rect2(6, 6, 264, 36),
+		"place": Rect2(6, 6, 244, 36),
 		"purse": Rect2(916, 6, 38, 36),
 		"stages": Rect2(804, 48, 150, 312),
 	},
 	"1280x720 rest":
 	{
-		"countdown": Rect2(185, 26, 78, 13),
+		"countdown": Rect2(165, 26, 78, 13),
 		"goals": Rect2(6, 48, 273, 47),
-		"place": Rect2(6, 6, 263, 36),
+		"place": Rect2(6, 6, 243, 36),
 		"purse": Rect2(1236, 6, 38, 36),
 		"stages": Rect2(1124, 48, 150, 312),
 	},
 	"1280x720 ticker":
 	{
-		"countdown": Rect2(185, 26, 78, 13),
+		"countdown": Rect2(165, 26, 78, 13),
 		"goals": Rect2(6, 48, 273, 47),
-		"place": Rect2(6, 6, 263, 36),
+		"place": Rect2(6, 6, 243, 36),
 		"purse": Rect2(1236, 6, 38, 36),
 		"stages": Rect2(1124, 48, 150, 312),
 		"ticker": Rect2(585, 643, 110, 19),
@@ -65,7 +65,7 @@ const RECORDED: Dictionary[String, Dictionary] = {
 	"1280x720 journey":
 	{
 		"goals": Rect2(6, 48, 273, 47),
-		"place": Rect2(6, 6, 263, 36),
+		"place": Rect2(6, 6, 243, 36),
 		"purse": Rect2(1236, 6, 38, 36),
 		"stages": Rect2(1124, 48, 150, 312),
 		"ticker": Rect2(585, 643, 110, 19),
@@ -75,9 +75,9 @@ const RECORDED: Dictionary[String, Dictionary] = {
 		"boss": Rect2(461, 6, 358, 36),
 		"boss name": Rect2(145, 3, 69, 13),
 		"boss health": Rect2(136, 20, 87, 13),
-		"countdown": Rect2(192, 26, 72, 13),
+		"countdown": Rect2(172, 26, 72, 13),
 		"goals": Rect2(6, 48, 230, 52),
-		"place": Rect2(6, 6, 264, 36),
+		"place": Rect2(6, 6, 244, 36),
 		"purse": Rect2(1236, 6, 38, 36),
 		"stages": Rect2(1124, 48, 150, 312),
 	},
