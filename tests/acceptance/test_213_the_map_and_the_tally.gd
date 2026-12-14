@@ -20,10 +20,6 @@ const LINE_WIDE: float = 2.0
 # --- Helpers -------------------------------------------------------------------
 
 
-func _is_bold(label: Label) -> bool:
-	return label.get_theme_font(&"font") == UiText.font(true)
-
-
 func _ui_colour(colour_name: StringName) -> Color:
 	return UiColours.colour(colour_name)
 
@@ -160,15 +156,15 @@ func test_r1_an_area_is_a_row() -> void:
 	# The colours named, in an open area.
 	var clay: AreaMapRow = map.row(CLAYPITS)
 	assert_eq(_colour(clay.name_label), UiColours.of_area(CLAYPITS).colour, "the name its light")
-	assert_true(_is_bold(clay.name_label), "the name bold")
+	assert_eq(clay.name_label.get_theme_font(&"font"), UiText.font(true), "the name bold")
 	assert_eq(clay.level_label.text, "Stage 1 is level 6", "its first stage's level")
 	assert_eq(_colour(clay.level_label), _ui_colour(&"bone"), "the level plain bone")
-	assert_false(_is_bold(clay.level_label), "plain")
+	assert_ne(clay.level_label.get_theme_font(&"font"), UiText.font(true), "plain")
 	assert_eq(clay.stages_label.text, "Safe 7, furthest 9", "safe and furthest")
 	assert_eq(_colour(clay.stages_label), _ui_colour(&"soft"), "in soft")
 	assert_eq(clay.resource_label.text, "12,345 clay", "its resource and count")
 	assert_eq(_colour(clay.resource_label), _ui_colour(&"bone"), "in plain bone")
-	assert_false(_is_bold(clay.resource_label), "plain")
+	assert_ne(clay.resource_label.get_theme_font(&"font"), UiText.font(true), "plain")
 	assert_true(clay.resource_icon.is_visible_in_tree(), "with its icon")
 	assert_true(clay.guardian_thumb.beaten, "a beaten guardian ticked")
 	assert_false(map.row(EMBER).guardian_thumb.beaten, "one not beaten is not")
@@ -189,7 +185,7 @@ func test_r2_here_open_and_shut() -> void:
 	assert_eq(here.line_drawn, Rect2(0, 0, LINE_WIDE, here.size.y), "a line down its left")
 	assert_eq(here.line_colour, light, "in the area's light")
 	assert_eq(_colour(here.tag_label), _ui_colour(&"soft"), "Here in soft")
-	assert_false(_is_bold(here.tag_label), "plain")
+	assert_ne(here.tag_label.get_theme_font(&"font"), UiText.font(true), "plain")
 	var tag: Rect2 = here.tag_label.get_global_rect()
 	var name_at: Rect2 = here.name_label.get_global_rect()
 	assert_almost_eq(tag.position.y, name_at.position.y, 0.5, "on its name's line")
@@ -407,9 +403,13 @@ func test_r5_a_heros_row() -> void:
 		var tint: StringName = ClassTint.of(heroes[i])
 		assert_eq(tally.portraits[i].size, Vector2(16, 16), "%s: a 16x16 portrait" % what)
 		var hero_name: Label = tally.name_labels[i]
-		assert_true(_is_bold(hero_name), "%s: its name bold" % what)
+		assert_eq(hero_name.get_theme_font(&"font"), UiText.font(true), "%s: its name bold" % what)
 		assert_eq(_colour(hero_name), UiColours.colour(tint), "%s: in its class's colour" % what)
-		assert_false(_is_bold(tally.value_labels[i]), "%s: the number plain" % what)
+		assert_ne(
+			tally.value_labels[i].get_theme_font(&"font"),
+			UiText.font(true),
+			"%s: the number plain" % what
+		)
 		assert_eq(tally.value_labels[i].horizontal_alignment, HORIZONTAL_ALIGNMENT_RIGHT)
 		assert_eq(_colour(tally.share_labels[i]), _ui_colour(&"soft"), "%s: the share soft" % what)
 		assert_gt(
