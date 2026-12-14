@@ -39,6 +39,10 @@ when the window opens; "the foot" is the hero frames, the button bar and the tic
   changed by this spec.
 - **R6. The goals moving does not move an open window.** Places are worked out as a window
   opens, never while it is open.
+- **R7. A banner takes no click from a window.** The moment's banner shows over the top of a
+  window at its first place; it ignores the mouse, so a click on it lands on what is under it
+  (a window's title, a tally's switch, the world). It leaves when its time is up and no sooner.
+
 
 ## Interfaces
 
@@ -71,6 +75,9 @@ places, each only where it pins one. After the change run `test --only=test_06` 
 - `game/ui/windows/hero_windows.gd`, `game/ui/windows/window_book.gd`,
   `game/ui/windows/window_entry.gd`, `game/ui/ui_windows.gd`, `game/ui/ui_root.gd`
 - `game/hud/hud_frame.gd` (only a function answering rects to keep clear of)
+- `game/ui/ui_moment.gd` (the banner ignores the mouse; a click no longer sends it away), with
+  the asserts on that click in `test_063`, `test_066` and `test_215`, and the sentence in
+  `docs/style-bible.md` and the wiki
 - `tests/acceptance/test_210_where_windows_open.gd`; other tests only where an assert pins an
   old default place, and only that assert
 - `docs/architecture.md` (windows paragraph)
