@@ -7,7 +7,7 @@ const WATCHED_FRAMES: int = 120
 ## Where each panel of the frame stood before the frame's pieces had a base type, by room and
 ## moment: at rest, with a line in the ticker, on a journey (the countdown hidden) and in a
 ## guardian fight (the boss bar up, with its name and health inside it). Recorded from the code as
-## it was, the purse and the stage list as spec 207 has them.
+## it was, the purse and the stage list as spec 207 has them, the boss bar as spec 209 has it.
 const RECORDED: Dictionary[String, Dictionary] = {
 	"960x540 rest":
 	{
@@ -36,9 +36,9 @@ const RECORDED: Dictionary[String, Dictionary] = {
 	},
 	"960x540 guardian":
 	{
-		"boss": Rect2(346, 6, 268, 36),
-		"boss name": Rect2(100, 3, 69, 13),
-		"boss health": Rect2(91, 20, 87, 13),
+		"boss": Rect2(346, 6, 268, 30),
+		"boss name": Rect2(6, 3, 69, 13),
+		"boss health": Rect2(187, 3, 31, 13),
 		"countdown": Rect2(172, 26, 72, 13),
 		"goals": Rect2(6, 48, 244, 45),
 		"place": Rect2(6, 6, 244, 36),
@@ -72,9 +72,9 @@ const RECORDED: Dictionary[String, Dictionary] = {
 	},
 	"1280x720 guardian":
 	{
-		"boss": Rect2(461, 6, 358, 36),
-		"boss name": Rect2(145, 3, 69, 13),
-		"boss health": Rect2(136, 20, 87, 13),
+		"boss": Rect2(461, 6, 358, 30),
+		"boss name": Rect2(6, 3, 69, 13),
+		"boss health": Rect2(277, 3, 31, 13),
 		"countdown": Rect2(172, 26, 72, 13),
 		"goals": Rect2(6, 48, 244, 45),
 		"place": Rect2(6, 6, 244, 36),

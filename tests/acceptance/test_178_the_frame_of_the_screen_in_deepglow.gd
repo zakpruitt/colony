@@ -562,7 +562,7 @@ func test_r7_the_boss_bar() -> void:
 	assert_true(_guardian_fight(main), "a guardian fight")
 	var bar: BossBarView = main.hud.boss_bar
 	var here: StringName = main.simulation.expedition.place
-	assert_eq(_colour(bar.name_label), _c(&"bone"), "the guardian's name")
+	assert_eq(_colour(bar.name_label), UiColours.of_area(here).colour, "the guardian's name")
 	assert_eq(_colour(bar.health_label), _c(&"bone"), "its number")
 	bar.catch_up()
 	assert_eq(bar.bar_colour(), UiColours.of_area(here).colour, "its bar is its area's light")
@@ -578,8 +578,8 @@ func test_r7_the_boss_bar() -> void:
 	assert_eq(bar.bar_colour(), _c(&"white"), "white")
 	bar.advance(BossBarView.FLASH_SECONDS + 0.01)
 	assert_eq(bar.bar_colour(), UiColours.of_area(here).colour, "then its light again")
-	# Drawn again only as its bands slide. The test moves the bars' clock itself: the layer's
-	# own frames would step it under a slow run.
+	# A still bar is not drawn again as the bars' clock steps. The test moves the clock itself:
+	# the layer's own frames would step it under a slow run.
 	main.ui.set_process(false)
 	main.hud.set_process(false)
 	bar.catch_up()
@@ -594,7 +594,7 @@ func test_r7_the_boss_bar() -> void:
 	to_bar_step(5)
 	bar.advance(0.0)
 	await _frames()
-	assert_eq(bar.draws, before + 1, "the next step: one draw")
+	assert_eq(bar.draws, before, "nor at the next step")
 
 
 # --- R8 ------------------------------------------------------------------------
