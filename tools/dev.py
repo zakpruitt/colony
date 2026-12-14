@@ -145,7 +145,7 @@ PUBLIC_METHODS = "public methods"
 CAPS: tuple[tuple[str, str, int], ...] = (
     ("sim/expedition/expedition.gd", LINES, 800),
     ("sim/expedition/expedition.gd", PUBLIC_METHODS, 16),
-    ("game/effects/combat_effects.gd", LINES, 750),
+    ("game/effects/combat_effects.gd", LINES, 700),
     ("game/dev/showcase.gd", LINES, 750),
     ("game/hud/hud.gd", PUBLIC_METHODS, 15),
     ("sim/simulation.gd", PUBLIC_METHODS, 17),
@@ -1668,12 +1668,13 @@ def perf_command(args: argparse.Namespace) -> list[str]:
 
 def perf_table(summary: dict, top: int) -> str:
     """The `top` largest parts of a perf summary, by their average a frame, as lines a person
-    reads: a heading, then one row a part."""
+    reads: a heading (with the blows and heals numbered and those shown in no number, when the
+    run counted them), then one row a part."""
     parts = sorted(summary["parts"].items(), key=lambda item: -item[1]["avg_ms"])[:top]
     width = max([len("part"), *(len(name) for name, _ in parts)])
     lines = [
         f"{summary['frames']} frames, script {summary['script_ms']:.3f} ms a frame"
-        f" (worst {summary['worst_script_ms']:.2f} ms)",
+        f" (worst {summary['worst_script_ms']:.2f} ms){numbers_line(summary)}",
         f"{'part':<{width}}  {'avg ms':>8}  {'worst ms':>8}  {'calls':>6}",
     ]
     for name, row in parts:
@@ -1682,6 +1683,17 @@ def perf_table(summary: dict, top: int) -> str:
             f"{name:<{width}}  {row['avg_ms']:>8.3f}  {row['worst_ms']:>8.2f}  {calls:>6}"
         )
     return "\n".join(lines)
+
+
+def numbers_line(summary: dict) -> str:
+    """The end of a perf table's heading that says how many blows and heals the run asked to be
+    numbered and the share of them shown in no number, or nothing when the run did not count."""
+    numbers = summary.get("numbers")
+    if not numbers:
+        return ""
+    asked, lost = numbers["asked"], numbers["lost"]
+    share = 100.0 * lost / asked if asked else 0.0
+    return f", numbers {asked} asked, {lost} lost ({share:.1f}%)"
 
 
 EXIT_LEAK = "resources still in use at exit"

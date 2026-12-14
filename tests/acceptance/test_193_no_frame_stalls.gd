@@ -18,6 +18,21 @@ const SHOWING: int = 6
 ## Scenes of numbers placed one after another, and the most numbers in one.
 const SCENES: int = 60
 const CROWD: int = 14
+## A colour for each number a test of the numbers' cost shows over one monster: blows of one
+## colour told together join (spec 205), and these must each be a number of its own.
+const HUES: Array[StringName] = [
+	&"white",
+	&"gold",
+	&"bone",
+	&"soft",
+	&"faint",
+	&"knight",
+	&"mage",
+	&"rogue",
+	&"cleric",
+	&"knight_hot",
+	&"mage_hot"
+]
 
 ## The reaches measured, and those still to be counted, as the test found them.
 var _reaches_kept: Dictionary[String, float] = {}
@@ -75,9 +90,10 @@ func _play_out_fight() -> int:
 	return aimed
 
 
-## A hit of [param amount] by the Knight on [param target_id], told this tick.
-func _blow_on(target_id: int, amount: int) -> SimEvent:
-	return SimEvent.new(SimEvent.Kind.HIT, _sim.tick, KNIGHT, target_id, amount)
+## A number of [param amount] over [param target_id] in the [param index]th of [constant HUES],
+## as a blow's.
+func _number_on(target_id: int, amount: int, index: int) -> void:
+	_fx.numbers.show_number(target_id, amount, &"damage", HUES[index], false)
 
 
 ## A living monster of the fight under way that the world shows, or -1.
@@ -293,7 +309,7 @@ func test_r3_a_kill_builds_nothing_it_can_keep() -> void:
 	assert_gt(target, 0, "a monster is fought")
 	# Numbers showing, each a few frames old.
 	for i: int in SHOWING:
-		_world.sim_event.emit(_blow_on(target, 100 + i))
+		_number_on(target, 100 + i, i)
 		_play_frame(false)
 	var showing: int = _fx.live_numbers()
 	assert_gte(showing, SHOWING, "numbers are showing")
@@ -302,7 +318,7 @@ func test_r3_a_kill_builds_nothing_it_can_keep() -> void:
 	var made: int = FxText.paths_made
 	var arcs: int = NumberPlace.arcs_made
 	for i: int in BLOWS:
-		_world.sim_event.emit(_blow_on(target, 2000 + i))
+		_number_on(target, 2000 + i, SHOWING + i)
 	# A number's own path is worked out once for each way it may drift, then slid to each step.
 	assert_gt(NumberPlace.arcs_made, arcs, "the new numbers' paths were worked out")
 	assert_lte(
@@ -320,7 +336,7 @@ func test_r3_a_kill_builds_nothing_it_can_keep() -> void:
 
 	# The same frame's next number works out only the path of the one placed before it.
 	made = FxText.paths_made
-	_world.sim_event.emit(_blow_on(target, 3000))
+	_number_on(target, 3000, SHOWING + BLOWS)
 	assert_lte(FxText.paths_made - made, 1, "a number more builds none of them again")
 
 	# A frame on, the numbers have moved: their paths are worked out from where they are.

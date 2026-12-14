@@ -64,7 +64,7 @@ const RISE: float = 14.0
 ## Pixels between the top of a prop and the baseline of its words.
 const OVER_PROP: float = 6.0
 ## How far above a hero's feet "Learned ..." sits: over LEVEL UP, which comes with it.
-const LEARNED_RAISE: float = CombatEffects.LEVEL_UP_RAISE + 16.0
+const LEARNED_RAISE: float = LoopBeats.LEVEL_UP_RAISE + 16.0
 ## The burst of a done quest's prop.
 const BURST_MIN: int = 12
 const BURST_MAX: int = 16
@@ -312,6 +312,7 @@ func _learned(hero_id: int, skill_index: int) -> void:
 	text.screen_offset = Vector2(0, -LEARNED_RAISE)
 	text.follow = _keep_over_hero
 	text.start(_world.feet_position(hero_id) + text.screen_offset)
+	LoopBeats.clear_of_words(text, _world)
 	# Over every "QUEST!", not only its hero's: a neighbour's may be stacked where it would start.
 	if _world.fx.count(CALLOUT_BUDGET) > 0:
 		_stack(text, _world.fx.nodes(CALLOUT_BUDGET))
