@@ -338,6 +338,7 @@ playtest. Shots of every screen before the pass are in `.shots/before/` on the l
 | 203 | [The UI's pieces, made calm](203-the-pieces-made-calm/spec.md) (a plain plate and a lifted window; a button's five looks, gold only for what it offers; quiet buttons; hover ease and press; still bars that glint; a tooltip that fades in): in-progress | 177, 178, 179 |
 | 204 | [Windows that stand off the world and ease open](204-windows-that-stand-off-the-world/spec.md) (the title bar a name, a key and a close; the front window told apart; open in 0.12 s and close in 0.08 s): provisional, waits for 203 | 203 |
 | 205 | [Words that find room](205-words-that-find-room/spec.md) (blows that land together join into one number, a number with no room joins instead of vanishing, `LEVEL UP` lines stack): in-progress | 010, 193, 198, 200 |
-| then | The frame: the left side (place, countdown, goals); the right side and foot (purse, stage list, hero frames, button bar, ticker); the middle (boss bar, banners, defeat note, catching up, bubbles): to write | 203 |
+| 206 | [The frame's left side](206-the-frames-left-side/spec.md) (one 6-pixel margin; the place plate in two rows with the countdown as its foot; goals as rows parted by hairlines, which move instead of jumping): provisional, waits for 203 | 203 |
+| then | The frame: the right side and foot (purse, stage list, hero frames, button bar, ticker); the middle (boss bar, banners, defeat note, catching up, bubbles): to write | 203 |
 | then | The windows: hero and talents; camp; map and tally; journal, orders, help and the away report: to write | 203, 204 |
 | last | The moments (a level, a purchase, gold arriving); wiki media, style bible, roadmap, summary: to write | all |
