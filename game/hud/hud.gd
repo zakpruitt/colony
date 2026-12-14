@@ -148,8 +148,6 @@ var _area_text: String = ""
 var _status: String = ""
 var _road: PackedStringArray = PackedStringArray(["", ""])
 var _road_filled: float = 0.0
-## The room the road's note takes on the place plate, in UI pixels.
-var _note_ink: float = 0.0
 
 
 func _ready() -> void:
@@ -450,6 +448,7 @@ func _build_screen_frame() -> void:
 	place_panel.minus_button.pressed.connect(_step_target.bind(-1))
 	place_panel.plus_button.pressed.connect(_step_target.bind(1))
 	place_panel.auto_button.pressed.connect(_toggle_auto)
+	place_panel.widened.connect(_on_place_widened)
 	countdown = Countdown.new()
 	add_piece(countdown)
 	boss_bar = BossBarView.new()
@@ -615,7 +614,6 @@ func _advance_depth(delta: float) -> void:
 		_status = status_text()
 		_road = _stable_parts()
 		_road_filled = stable_progress()
-		_note_ink = Countdown.ink(_road[0])
 	place_panel.show_place(
 		_area_text,
 		_depth,
@@ -626,9 +624,32 @@ func _advance_depth(delta: float) -> void:
 		_auto_on,
 		_status,
 		UiColours.BONE,
-		_note_ink
+		Countdown.room()
 	)
-	countdown.show_road(_road[0], _road[1], _road_filled, Rect2(_place_at(), place_panel.size))
+	_show_road()
+	_match_column()
+
+
+## The road to stable on the place plate's foot, where the plate stands now.
+func _show_road() -> void:
+	if countdown != null:
+		countdown.show_road(_road[0], _road[1], _road_filled, Rect2(_place_at(), place_panel.size))
+
+
+## The place plate and the goals' plate under it are as wide as the wider of the two.
+func _match_column() -> void:
+	if goals_view == null:
+		return
+	var width: float = maxf(place_panel.needed_width(), goals_view.needed_width())
+	place_panel.match_width(width)
+	goals_view.match_width(width)
+
+
+## The place plate changed width (a new word, the area's mark, Safe N's step): what stands on it
+## and under it follows in the same frame.
+func _on_place_widened() -> void:
+	_show_road()
+	_match_column()
 
 
 ## True when anything the status line and the road to stable are made from has changed since they

@@ -191,6 +191,7 @@ func test_r2_the_place_plate_has_two_rows() -> void:
 			x = rect.position.x
 		var rule: Rect2 = panel.rule_drawn
 		assert_eq(rule.size, Vector2(1, 14), "%s: a one-pixel line 14 tall" % what)
+		assert_eq(panel.rule_colour, UiColours.colour(&"edge"), "%s: in edge" % what)
 		var plus: Rect2 = panel.plus_button.get_rect()
 		var auto: Rect2 = panel.auto_button.get_rect()
 		assert_gt(rule.position.x, plus.end.x - 1.0, "%s: the line after +" % what)
@@ -245,6 +246,34 @@ func test_r2_the_place_plate_has_two_rows() -> void:
 		)
 		assert_eq(panel.status_label.get_theme_font(&"font"), UiText.font(), "%s: plain" % what)
 		assert_eq(panel.status_label.text, hud.status_text(), "%s: whole when it fits" % what)
+		# A new area: the mark after the area's name, Safe N moved along past it. A long safe stage
+		# makes the first row the wider, so the mark widens the plate.
+		main.simulation.expedition.last_stable_depth = 1_000_000_000
+		hud.advance(STEP)
+		var safe_was: float = panel.safe_label.position.x
+		var width_was: float = panel.size.x
+		hud.area_map.news.unseen = 1
+		hud.area_map.close()
+		hud.advance(STEP)
+		assert_gt(panel.size.x, width_was, "%s: the mark widens the plate" % what)
+		assert_true(panel.area_mark.visible, "%s: a new area is marked" % what)
+		var name_end: float = (
+			panel.area_button.position.x + PlacePanel.BUTTON_X + FrameInk.of(panel.area_button.text)
+		)
+		var mark: Rect2 = panel.area_mark.get_rect()
+		assert_gte(mark.position.x, name_end, "%s: the mark after the name" % what)
+		assert_true(_on_first_row(panel.area_mark.get_global_rect(), top), "%s: on its row" % what)
+		assert_gt(panel.safe_label.position.x, safe_was, "%s: Safe N moved along" % what)
+		assert_gte(panel.safe_label.position.x, mark.end.x, "%s: past the mark" % what)
+		# The note and its line follow the plate's new edge in the same frame.
+		var plate: Rect2 = panel.get_global_rect()
+		var road: Rect2 = hud.countdown.get_global_rect()
+		assert_almost_eq(road.end.x, plate.end.x - PlacePanel.PAD, 0.01, "%s: the note" % what)
+		var line: Rect2 = hud.countdown.bar.get_global_rect()
+		if hud.countdown.bar.visible:
+			assert_eq(line.end.x, plate.end.x - 1.0, "%s: the line to the plate's edge" % what)
+		hud.area_map.news.unseen = 0
+		hud.advance(STEP)
 		assert_lt(panel.size.x, PlacePanel.MAX_WIDTH, "%s: as wide as it needs" % what)
 		# A status too long: the plate stops at its cap and the status ends in "...".
 		var note: String = "Further in 12:00"
@@ -341,11 +370,32 @@ func test_r3_the_countdown_is_the_plates_foot() -> void:
 		countdown.show_road("Stable in 1:00", "then stage 2", 0.5 + 2.0 / inner, plate)
 		await _frames()
 		assert_eq(heard[0], 1, "%s: a pixel more draws once" % what)
-		# Nothing to say: no note, no line, the plate as it was.
-		countdown.show_road("", "", 0.0, plate)
+		# A second passes at the same fill: the words change, the line is not drawn.
+		countdown.show_road("Stable in 0:59", "then stage 2", 0.5 + 2.0 / inner, plate)
+		await _frames()
+		assert_eq(heard[0], 1, "%s: a new second at the same fill draws no line" % what)
+		main.free()
+		# On a journey: no note, no line, and the plate keeps the note's room.
+		main = _main(room)
+		hud = main.hud
+		countdown = hud.countdown
+		hud.advance(STEP)
+		var sim: Simulation = main.simulation
+		sim.expedition.travel.open[&"claypits"] = true
+		sim.set_destination(&"claypits", 1)
+		_tick(main)
+		_tick(main)
+		assert_true(sim.expedition.state == Expedition.State.JOURNEYING, "%s: a journey" % what)
 		assert_false(countdown.visible, "%s: no note while journeying" % what)
 		assert_true(hud.place_panel.visible, "%s: the plate stays" % what)
-		assert_eq(_plate(hud), plate, "%s: unchanged" % what)
+		var panel: PlacePanel = hud.place_panel
+		var status_end: float = panel.status_label.position.x + FrameInk.of(panel.status_label.text)
+		assert_gte(
+			panel.size.x - PlacePanel.PAD - PlacePanel.GAP - Countdown.room(),
+			status_end,
+			"%s: the note's room kept" % what
+		)
+		assert_gte(Countdown.room(), Countdown.ink("Further in 99:59"), "%s: the widest" % what)
 		main.free()
 
 
@@ -365,6 +415,7 @@ func test_r4_the_goals_are_rows_on_one_plate() -> void:
 		assert_eq(view.theme_type_variation, UiTheme.FRAME, "%s: one frame plate" % what)
 		var place: Rect2 = hud.place_panel.get_global_rect()
 		assert_eq(view.get_global_rect().position.x, place.position.x, "%s: lined up" % what)
+		assert_eq(view.size.x, place.size.x, "%s: as wide as the place plate" % what)
 		for label: Label in _shown_labels(view):
 			assert_true(view.rows.has(label.get_parent()), "%s: no title: %s" % [what, label.text])
 		var reach: GoalRow = view.rows[0]
@@ -394,14 +445,31 @@ func test_r4_the_goals_are_rows_on_one_plate() -> void:
 			var detail: Rect2 = row.detail_label.get_rect()
 			var ink: float = FrameInk.of(row.detail_label.text)
 			assert_almost_eq(detail.position.x + ink, right, 0.01, "%s: detail right" % said)
-		# A goal with progress: the line under the sentence, bone on mid.
+		# Every row's foot is a hairline in edge, the row's whole width: its track.
+		for row: GoalRow in shown:
+			var said: String = "%s: %s" % [what, row.sentence_label.text]
+			var track: Rect2 = row.track_rect()
+			assert_eq(_drawn_as(row.drawn, &"track"), [track], "%s: its track drawn" % said)
+			assert_eq(track, Rect2(0, row.size.y - 1.0, row.size.x, 1.0), "%s: its foot" % said)
+			assert_eq(
+				_shade(row.drawn_colours, &"track"), UiColours.colour(&"edge"), "%s: edge" % said
+			)
+			var sentence_end: float = row.sentence_label.position.y + UiText.LINE_HEIGHT
+			assert_gte(track.position.y, sentence_end, "%s: under the sentence" % said)
+		var last: GoalRow = shown[shown.size() - 1]
+		assert_eq(
+			last.position.y + last.size.y + 1.0,
+			view.size.y - GoalsView.PAD,
+			"%s: the last track a pixel above the plate's border" % what
+		)
+		# A goal with progress fills its track in soft, 1 pixel tall, from the row's left.
 		var line: Rect2 = reach.bar_rect()
-		assert_eq(line.size.y, 2.0, "%s: a line 2 pixels tall" % what)
-		assert_eq(line.position.x, GoalRow.TEXT_X, "%s: from the sentence" % what)
-		assert_eq(line.end.x, reach.size.x - GoalRow.PAD, "%s: its column wide" % what)
-		var sentence_end: float = reach.sentence_label.position.y + UiText.LINE_HEIGHT
-		assert_gte(line.position.y, sentence_end, "%s: under the sentence" % what)
-		assert_eq(_shade(reach.drawn_colours, &"bar"), UiColours.colour(&"bone"), "%s: bone" % what)
+		assert_eq(line, reach.track_rect(), "%s: the line is the track" % what)
+		assert_eq(line.size.y, 1.0, "%s: 1 pixel tall" % what)
+		assert_eq(_shade(reach.drawn_colours, &"bar"), UiColours.colour(&"soft"), "%s: soft" % what)
+		var filled: Rect2 = reach.fill_rect()
+		var pixels: int = GoalRow.filled_of(hud.goals.goal_at(0), line.size.x)
+		assert_eq(filled, Rect2(0, line.position.y, pixels, 1), "%s: its share filled" % what)
 		assert_eq(
 			_colour(reach.detail_label), UiColours.colour(&"soft"), "%s: its detail soft" % what
 		)
@@ -412,12 +480,15 @@ func test_r4_the_goals_are_rows_on_one_plate() -> void:
 			_shade(train.drawn_colours, &"arrow"), UiColours.colour(&"gold"), "%s: a gold >" % what
 		)
 		assert_true(train.blinks(), "%s: which blinks" % what)
-		# The hairlines between rows.
-		assert_eq(view.rules_drawn.size(), shown.size() - 1, "%s: a line between rows" % what)
-		for i: int in view.rules_drawn.size():
-			var rule: Rect2 = view.rules_drawn[i]
-			assert_eq(rule.size, Vector2(view.size.x - 2.0, 1.0), "%s: across the plate" % what)
-			assert_eq(rule.position.y, shown[i + 1].position.y - 1.0, "%s: between" % what)
+		# Rows stand one under the other, each track parting it from the next.
+		for i: int in range(1, shown.size()):
+			var above: GoalRow = shown[i - 1]
+			assert_eq(shown[i].position.y, above.position.y + above.size.y, "%s: next" % what)
+		# Each row's tooltip ends with the key that hides the goals; the plate has none of its own.
+		var key: String = GoalsView.TIP % KeyBook.label(&"goals")
+		for i: int in shown.size():
+			assert_string_ends_with(view.tip(i), " " + key, "%s: row %d's tip" % [what, i])
+		assert_eq(hud.frame_tip.text_for(view), "", "%s: no tip behind the rows" % what)
 		# The row under the mouse is mid.
 		mouse_move(main.ui.ui_to_world(train.get_global_rect().get_center()))
 		await _frames()
@@ -449,6 +520,42 @@ func test_r4_the_goals_are_rows_on_one_plate() -> void:
 		assert_eq(
 			_colour(reach.sentence_label), UiColours.colour(&"gold"), "%s: its sentence gold" % what
 		)
+		main.free()
+		# Refreshes with nothing moved draw nothing; a line is drawn again on a whole pixel.
+		main = _main(room)
+		hud = main.hud
+		view = hud.goals_view
+		to_blink_whole()
+		hud.advance(STEP)
+		view.catch_up()
+		view.advance(0.0)
+		await _frames()
+		var heard: Dictionary[String, Array] = {"plate": _draws_of(view)}
+		for row: GoalRow in view.rows:
+			heard[String(row.name)] = _draws_of(row)
+		var first: Array[int] = _draws_of(view.rows[0])
+		for i: int in 5:
+			hud.goals.refreshed.emit()
+		await _frames()
+		for named: String in heard:
+			var count: int = heard[named][0]
+			assert_eq(count, 0, "%s: %s not drawn on a refresh" % [what, named])
+		var counting: Goals.Goal = hud.goals.goal_at(0)
+		assert_eq(counting.kind, Goals.Kind.DEPTH, "%s: the depth goal first" % what)
+		var width: float = view.rows[0].track_rect().size.x
+		counting.progress = 0.5
+		hud.goals.progressed.emit(0)
+		await _frames()
+		first[0] = 0
+		var at: int = GoalRow.filled_of(counting, width)
+		counting.progress = (at + 0.2) / width
+		hud.goals.progressed.emit(0)
+		await _frames()
+		assert_eq(first[0], 0, "%s: less than a pixel draws nothing" % what)
+		counting.progress = (at + 2.0) / width
+		hud.goals.progressed.emit(0)
+		await _frames()
+		assert_eq(first[0], 1, "%s: a pixel more draws once" % what)
 		main.free()
 
 
@@ -496,7 +603,7 @@ func test_r5_rows_move() -> void:
 		for i: int in hud.goals.count():
 			var row: GoalRow = view.rows[i]
 			assert_eq(row.position.y, y, "%s: row %d at its place after 0.15 s" % [what, i])
-			y += row.size.y + 1.0
+			y += row.size.y
 		for i: int in moving:
 			var to: float = view.rows[i].position.y
 			if from[i] == to:
@@ -522,8 +629,8 @@ func test_r5_rows_move() -> void:
 		for i: int in hud.goals.count():
 			var row: GoalRow = view.rows[i]
 			assert_eq(row.position.y, y, "%s: row %d at once after a stall" % [what, i])
-			y += row.size.y + 1.0
-		assert_eq(view.size.y, y - 1.0 + GoalsView.PAD, "%s: the plate too" % what)
+			y += row.size.y
+		assert_eq(view.size.y, y + GoalsView.FOOT + GoalsView.PAD, "%s: the plate too" % what)
 		assert_ne(stood, {}, "%s: rows stood before" % what)
 		main.free()
 

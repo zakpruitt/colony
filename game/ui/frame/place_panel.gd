@@ -9,7 +9,12 @@ extends FramePiece
 ## the left, and leaves room at its right for the [Countdown]'s note, which the countdown draws
 ## over the plate. The texts are the HUD's; this only draws them, and the HUD connects the
 ## buttons. A new safe stage steps [code]Safe N[/code] up in gold ([method step_safe], run on by
-## [method run_step]; [Milestones] calls both).
+## [method run_step]; [Milestones] calls both). It is as wide as the goals' plate under it when
+## that is wider ([method match_width]), and says when its width changes ([signal widened]), so
+## what stands on it moves in the same frame.
+
+## The plate's width changed: the countdown on its foot, and the goals under it, follow.
+signal widened
 
 ## The plate's height, and the most it is ever wide.
 const HEIGHT: float = 36.0
@@ -62,8 +67,10 @@ var auto_button: UiButton
 var status_label: Label
 ## Seconds left of the safe stage's step up; 0 when still.
 var safe_step: float = 0.0
-## Where the last draw put the hairline before the Auto switch, in the plate's pixels (for tests).
+## Where the last draw put the hairline before the Auto switch, in the plate's pixels, and in
+## what colour (for tests).
 var rule_drawn: Rect2 = Rect2()
+var rule_colour: Color = Color()
 
 var _lift: float = 0.0
 ## The room the countdown's note takes at the second row's right, in UI pixels; 0 for none.
@@ -71,6 +78,9 @@ var _note: float = 0.0
 ## The whole status line, as handed in; the label may show it cut short.
 var _status: String = ""
 var _rule: Rect2 = Rect2()
+## The width the plate's words need, and the width the column asks of it (the wider is shown).
+var _needed: float = 0.0
+var _column: float = 0.0
 ## What the panel was last shown: [method show_place] words and lays out only a change.
 var _shown: ShownValues = ShownValues.new()
 ## The words on the buttons when they were last sized.
@@ -178,6 +188,20 @@ func stop_step() -> void:
 		_show_step()
 
 
+## The width the plate's two rows need, at most [constant MAX_WIDTH], in UI pixels.
+func needed_width() -> float:
+	return _needed
+
+
+## The plate is at least [param width] wide (never more than [constant MAX_WIDTH]), so the left
+## column has one edge; laid out again only on a change.
+func match_width(width: float) -> void:
+	if width == _column:
+		return
+	_column = width
+	lay_out()
+
+
 ## The area's name tells the area and what a click does; each other control says what it is.
 func add_tips(tips: UiTip) -> void:
 	tips.attach(area_button, HudFrame.area_tip(), area_button.get_text)
@@ -240,7 +264,8 @@ func lay_out() -> void:
 	var second: float = column + status_ink + PAD
 	if _note > 0.0:
 		second += GAP + _note
-	var width: float = minf(ceilf(maxf(first, second)), MAX_WIDTH)
+	_needed = minf(ceilf(maxf(first, second)), MAX_WIDTH)
+	var width: float = minf(maxf(_needed, _column), MAX_WIDTH)
 	# The right end, from the plate's right.
 	var x: float = width - PAD + BUTTON_X - auto_button.size.x
 	auto_button.position = Vector2(x, ROW_Y)
@@ -263,6 +288,7 @@ func lay_out() -> void:
 	status_label.position = Vector2(column, LINE_Y)
 	if size != Vector2(width, HEIGHT):
 		size = Vector2(width, HEIGHT)
+		widened.emit()
 
 
 ## [param words] as they fit in [param room] UI pixels: whole, or cut short and ended in
@@ -284,7 +310,8 @@ static func cut_to(words: String, room: float) -> String:
 
 func _draw() -> void:
 	rule_drawn = _rule
-	draw_rect(_rule, UiColours.colour(UiColours.EDGE))
+	rule_colour = UiColours.colour(UiColours.EDGE)
+	draw_rect(_rule, rule_colour)
 
 
 ## A quiet button of the first row called [param called], reading [param text], as tall as the

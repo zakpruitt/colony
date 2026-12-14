@@ -7,11 +7,17 @@ extends FramePiece
 ## plate's bottom edge fills toward it in gold. What comes next ([code]then stage 4[/code],
 ## [code]staying on stage 3[/code], [code]Orders (O) to go in[/code]) is the tooltip's second
 ## sentence. The texts are the HUD's ([method Hud.stable_text]); this only draws them. Hidden while
-## there is nothing to say (on the way to another area). The line is drawn again only when its
-## filled length changes by a whole pixel.
+## there is nothing to say (on the way to another area), when the place plate keeps the note's
+## room all the same ([method room]), so it does not change width. The line is drawn again only
+## when its filled length changes by a whole pixel, or its size or showing changes.
 
 ## The line's height, in UI pixels.
 const LINE: float = 2.0
+## Every note's words; a counting one is followed by a time, [code]m:ss[/code].
+const NOTES: Array[String] = ["Stable in ", "Further in ", "Stable", "Holding"]
+
+## The widest note's room, worked out once; below 0 until then.
+static var _room: float = -1.0
 
 ## The whole note; while it counts, only its words (before the time) are drawn here.
 var note_label: Label
@@ -28,6 +34,8 @@ var _note: String = ""
 var _plate: Rect2 = Rect2()
 ## The line's filled pixels as last drawn.
 var _filled: int = -1
+## The line's size and showing as last drawn: only a change of either draws it whole again.
+var _line: Rect2 = Rect2()
 
 
 func _init() -> void:
@@ -50,6 +58,22 @@ func _init() -> void:
 ## The room [param note] takes at the right of the place plate's second row, in UI pixels.
 static func ink(note: String) -> float:
 	return FrameInk.of(note)
+
+
+## The room the widest note takes, in UI pixels: a counting note with the widest digits in its
+## time, up to [code]99:99[/code]. The place plate keeps it whatever the note.
+static func room() -> float:
+	if _room >= 0.0:
+		return _room
+	var digit: String = "0"
+	for i: int in 10:
+		if FrameInk.of(str(i)) > FrameInk.of(digit):
+			digit = str(i)
+	var time: String = digit + digit + ":" + digit + digit
+	for note: String in NOTES:
+		var counting: bool = note.ends_with(" ")
+		_room = maxf(_room, ink(note + time if counting else note))
+	return _room
 
 
 ## Shows [param note] at the right of the second row of [param plate] (the place plate, in the
@@ -83,7 +107,10 @@ func show_road(note: String, next: String, filled: float, plate: Rect2) -> void:
 	bar.visible = counting
 	bar.position = Vector2(plate.position.x + 1.0, plate.end.y - 1.0 - LINE) - position
 	bar.size = Vector2(maxf(plate.size.x - 2.0, 0.0), LINE)
-	_filled = -1
+	var line := Rect2(Vector2.ZERO if bar.visible else -Vector2.ONE, bar.size)
+	if line != _line:
+		_line = line
+		_filled = -1
 	_fill()
 
 

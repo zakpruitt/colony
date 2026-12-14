@@ -2,22 +2,22 @@ class_name GoalRow
 extends Button
 ## One goal on the sharp layer, a row of the goals' plate with no border of its own: a small
 ## [code]soft[/code] square (a tick once achieved), the goal's sentence, the detail at the row's
-## right in [code]soft[/code] and, for a goal with progress, a line under the sentence,
-## [code]bone[/code] on [code]mid[/code], as wide as the sentence's column. A goal the player can
-## act on now has no line: its detail is a price in gold, and a small gold [code]>[/code] at the
-## row's right edge blinks. The row under the mouse is [code]mid[/code]. A left click emits
-## [signal Button.pressed]; a finished goal is disabled, so it is neither lit nor clicked, and it
-## flashes then shows its tick and its sentence in gold.
+## right in [code]soft[/code], and along the row's foot a hairline in [code]edge[/code], its
+## track: a goal with progress fills it in [code]soft[/code] from the left, the row's whole width
+## being the whole way. A goal the player can act on now has no fill: its detail is a price in
+## gold, and a small gold [code]>[/code] at the row's right edge blinks. The row under the mouse
+## is [code]mid[/code]. A left click emits [signal Button.pressed]; a finished goal is disabled,
+## so it is neither lit nor clicked, and it flashes then shows its tick and its sentence in gold.
+## The row is drawn again only when what it shows changes, its fill by a whole pixel.
 
-## A line of text's height, the line's height, and where the sentence's line and the progress
-## line stand in the row, in UI pixels.
+## A line of text's height, the track's height, and where the sentence's line and the track
+## stand in the row, in UI pixels.
 const LINE: float = UiText.LINE_HEIGHT
-const BAR_HEIGHT: float = 2.0
+const BAR_HEIGHT: float = 1.0
 const TEXT_Y: float = 3.0
-const BAR_Y: float = TEXT_Y + LINE + 1.0
-## A row's height without a line and with one.
-const HEIGHT: float = TEXT_Y + LINE + 2.0
-const BAR_ROW_HEIGHT: float = BAR_Y + BAR_HEIGHT + 3.0
+const BAR_Y: float = TEXT_Y + LINE + 2.0
+## A row's height, its track included.
+const HEIGHT: float = BAR_Y + BAR_HEIGHT
 ## Where the sentence starts, the space inside the row's right side, and the gap between the
 ## sentence and the detail.
 const TEXT_X: float = 14.0
@@ -50,6 +50,9 @@ var detail_label: Label
 
 var _goal: Goals.Goal
 var _bar: Rect2 = Rect2()
+var _track: Rect2 = Rect2()
+## The track's filled pixels as last shown; 0 for a goal with no progress.
+var _filled: int = 0
 var _arrow: Rect2 = Rect2()
 ## What the row was last shown from: [method show_goal] words, lays out and draws only a change.
 var _shown: ShownValues = ShownValues.new()
@@ -95,11 +98,12 @@ static func is_gold(goal: Goals.Goal) -> bool:
 func show_goal(goal: Goals.Goal, width: float) -> void:
 	_goal = goal
 	var finished: bool = goal.celebrate > 0.0
+	_filled = filled_of(goal, width)
 	_shown.begin()
 	_shown.see(goal.kind)
 	_shown.see(goal.sentence)
 	_shown.see(goal.detail)
-	_shown.see(goal.progress)
+	_shown.see(_filled)
 	_shown.see(finished)
 	_shown.see(goal.flash > 0.0)
 	_shown.see(goal.flash > Goals.FLASH_SECONDS / 2.0)
@@ -121,14 +125,30 @@ func show_goal(goal: Goals.Goal, width: float) -> void:
 		_arrow = Rect2(right - 4.0, TEXT_Y + 1.0, 4.0, 7.0)
 		right = width - ARROW_ROOM
 	detail_label.position = Vector2(right - ink(goal.detail), TEXT_Y)
-	_bar = Rect2()
-	var height: float = HEIGHT
-	if goal.progress >= 0.0 and not price:
-		_bar = Rect2(TEXT_X, BAR_Y, maxf(width - PAD - TEXT_X, 0.0), BAR_HEIGHT)
-		height = BAR_ROW_HEIGHT
-	custom_minimum_size = Vector2(width, height)
+	_track = Rect2(0.0, BAR_Y, width, BAR_HEIGHT)
+	_bar = _track if goal.progress >= 0.0 and not price else Rect2()
+	custom_minimum_size = Vector2(width, HEIGHT)
 	size = custom_minimum_size
 	queue_redraw()
+
+
+## The goal's progress moved on: drawn again only when its fill is another whole pixel.
+func progress_moved() -> void:
+	if _goal == null:
+		return
+	var filled: int = filled_of(_goal, _track.size.x)
+	if filled != _filled:
+		_filled = filled
+		queue_redraw()
+
+
+## How many whole pixels of a track [param width] wide [param goal]'s progress fills; 0 for a
+## goal with none, or one to act on.
+static func filled_of(goal: Goals.Goal, width: float) -> int:
+	if goal.progress < 0.0 or is_gold(goal):
+		return 0
+	var filled: int = int(roundf(width * clampf(goal.progress, 0.0, 1.0)))
+	return maxi(filled, 1) if goal.progress > 0.0 else filled
 
 
 ## True while the row is lit under the mouse: shown, not finished.
@@ -141,9 +161,20 @@ func arrow_rect() -> Rect2:
 	return _arrow
 
 
-## The goal's line, in the row's own pixels; empty for a goal with none.
+## The goal's line, the whole track it may fill, in the row's own pixels; empty for a goal with
+## no progress and for one to act on.
 func bar_rect() -> Rect2:
 	return _bar
+
+
+## The hairline along the row's foot, in the row's own pixels: every row has one.
+func track_rect() -> Rect2:
+	return _track
+
+
+## The line's filled part, in the row's own pixels; empty for a goal with no progress.
+func fill_rect() -> Rect2:
+	return Rect2(_track.position, Vector2(_filled, _track.size.y))
 
 
 ## True while the row's [code]>[/code] blinks: a goal to act on, not yet met.
@@ -156,7 +187,7 @@ func _draw() -> void:
 	drawn_colours.clear()
 	if _goal == null:
 		return
-	var whole := Rect2(Vector2.ZERO, size)
+	var whole := Rect2(0.0, 0.0, size.x, BAR_Y)
 	if _goal.flash > 0.0:
 		var bright: bool = _goal.flash > Goals.FLASH_SECONDS / 2.0
 		var border: Color = UiColours.colour(UiColours.GOLD if bright else UiColours.FAINT)
@@ -176,12 +207,18 @@ func _draw() -> void:
 		draw_rect(SQUARE, UiColours.colour(UiColours.SOFT))
 		drawn[&"square"] = [SQUARE]
 		drawn_colours[&"square"] = UiColours.colour(UiColours.SOFT)
+	var edge: Color = UiColours.colour(UiColours.EDGE)
+	draw_rect(_track, edge)
+	drawn[&"track"] = [_track]
+	drawn_colours[&"track"] = edge
 	if not _bar.has_area():
 		return
-	var colour: Color = UiColours.colour(UiColours.BONE)
-	UiBar.draw_bar(self, _bar, _goal.progress, colour, colour, colour)
+	var fill: Color = UiColours.colour(UiColours.SOFT)
 	drawn[&"bar"] = [_bar]
-	drawn_colours[&"bar"] = colour
+	drawn_colours[&"bar"] = fill
+	if _filled > 0:
+		draw_rect(fill_rect(), fill)
+		drawn[&"fill"] = [fill_rect()]
 
 
 ## Draws [param pixels] ([code]#[/code] in [param colour]) at [param at], with a shadow in the
