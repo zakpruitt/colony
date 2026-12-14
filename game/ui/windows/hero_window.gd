@@ -498,7 +498,7 @@ func _show_header(hero: Hero, fighter: Combatant, health: int, max_health: int) 
 	_set_line(&"most", " / %s" % UiFormat.group_thousands(max_health))
 	_set_line(&"xp", HeroReadout.xp_words(hero))
 	_set_line(&"activity", readout.activity(fighter))
-	_lay_out_header()
+	HeroReadout.lay_out_header(_values, WIDTH)
 
 
 ## Brings the open tab up to date and runs its animations on by [param delta] seconds; the
@@ -520,21 +520,7 @@ func _set_line(key: StringName, text: String) -> void:
 
 ## Where the XP half of the numbers line starts.
 func _half() -> float:
-	return floorf(TEXT_X + (WIDTH - TEXT_X) / 2.0 + GAP / 2.0)
-
-
-## Right-aligns the level and each number, and puts what the hero does after its role.
-func _lay_out_header() -> void:
-	var level: Label = _values[&"level"]
-	level.position.x = WIDTH - level.size.x
-	var role: Label = _values[&"role"]
-	_values[&"activity"].position.x = TEXT_X + role.size.x + (GAP if role.size.x > 0 else 0.0)
-	var most: Label = _values[&"most"]
-	most.position.x = _half() - GAP - most.size.x
-	var health: Label = _values[&"health"]
-	health.position.x = most.position.x - health.size.x
-	var xp: Label = _values[&"xp"]
-	xp.position.x = WIDTH - xp.size.x
+	return HeroReadout.xp_x(WIDTH)
 
 
 ## Shows only the open tab's content and lights its button.
@@ -584,22 +570,8 @@ func _refresh_tags(hero: Hero, delta: float = 0.0) -> void:
 	var learned: int = _learned
 	if pages.chosen() == Page.SKILLS and is_open():
 		_skills_seen = learned
-	_pin(talents_tag, HeroWindow.unspent(hero), tab_buttons[Page.TALENTS], delta)
-	_pin(skills_tag, maxi(learned - _skills_seen, 0), tab_buttons[Page.SKILLS], delta)
-
-
-## Shows [param count] on [param tag] while above 0, on the top right corner of [param tab], its
-## pulse run on by [param delta] seconds.
-static func _pin(tag: UiBadge, count: int, tab: UiButton, delta: float) -> void:
-	tag.count = count
-	var shown: bool = count > 0
-	if tag.visible != shown:
-		tag.visible = shown
-	var at: Vector2 = Vector2(tab.position.x + tab.size.x - 6.0, tab.position.y - 6.0)
-	if tag.position != at:
-		tag.position = at
-	if shown:
-		tag.advance(delta)
+	HeroReadout.pin(talents_tag, HeroWindow.unspent(hero), tab_buttons[Page.TALENTS], delta)
+	HeroReadout.pin(skills_tag, maxi(learned - _skills_seen, 0), tab_buttons[Page.SKILLS], delta)
 
 
 ## The portrait's box as on the hero's frame, the line under the tabs, the health line in the

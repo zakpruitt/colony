@@ -5,7 +5,8 @@ extends RefCounted
 ## is doing in words. It keeps the health line's trail and glint as [HeroFrameView] does: health
 ## lost lingers behind the line for [constant HeroFrameView.TRAIL_SECONDS] before it eases away,
 ## and a rise of [constant HeroFrameView.GLINT_RISE] or more glints once along it. It reads the
-## simulation and its window, which lays out what it answers, and builds no node.
+## simulation and its window and builds no node; it places the header's words and the tabs'
+## badges ([method lay_out_header], [method pin]).
 
 var _window: HeroWindow
 ## The end of the health lost: held for [member _trail_wait] seconds, then eased down to the line.
@@ -184,6 +185,43 @@ static func xp_words(hero: Hero) -> String:
 		"%d / %d, %d to level %d"
 		% [hero.xp - floor_xp, next_xp - floor_xp, next_xp - hero.xp, hero.level + 1]
 	)
+
+
+## Where the XP half of the header's numbers line starts in a window [param width] wide.
+static func xp_x(width: float) -> float:
+	return floorf(HeroWindow.TEXT_X + (width - HeroWindow.TEXT_X) / 2.0 + HeroWindow.GAP / 2.0)
+
+
+## Lays the header's lines [param values] out in a window [param width] wide: the level and each
+## number right-aligned, what the hero does after its role.
+static func lay_out_header(values: Dictionary[StringName, Label], width: float) -> void:
+	var gap: float = HeroWindow.GAP
+	var level: Label = values[&"level"]
+	level.position.x = width - level.size.x
+	var role: Label = values[&"role"]
+	values[&"activity"].position.x = (
+		HeroWindow.TEXT_X + role.size.x + (gap if role.size.x > 0 else 0.0)
+	)
+	var most: Label = values[&"most"]
+	most.position.x = xp_x(width) - gap - most.size.x
+	var health: Label = values[&"health"]
+	health.position.x = most.position.x - health.size.x
+	var xp: Label = values[&"xp"]
+	xp.position.x = width - xp.size.x
+
+
+## Shows [param count] on [param tag] while above 0, on the top right corner of [param tab], its
+## pulse run on by [param delta] seconds.
+static func pin(tag: UiBadge, count: int, tab: UiButton, delta: float) -> void:
+	tag.count = count
+	var shown: bool = count > 0
+	if tag.visible != shown:
+		tag.visible = shown
+	var at: Vector2 = Vector2(tab.position.x + tab.size.x - 6.0, tab.position.y - 6.0)
+	if tag.position != at:
+		tag.position = at
+	if shown:
+		tag.advance(delta)
 
 
 func _fighting(fighter: Combatant) -> String:
