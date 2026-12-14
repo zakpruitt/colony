@@ -183,7 +183,7 @@ the edges. The world is drawn at 640 by 360 pixels and scaled up by a whole numb
 least 960 by 540 of them, up to about 1280 by 720), with its own readable font: taller letters, real
 descenders, digits all one width, and <em>1 l I</em>, <em>0 O</em>, <em>5 S</em> drawn apart. The
 <em>frame of the screen</em> is on it: the place panel with the countdown along its foot, the purse, the boss bar and the hero
-frames, with their tooltips (a bold title, then a sentence or two, after the mouse rests 0.4 s). Every
+frames, with their tooltips (a bold title, then a sentence or two, after the mouse rests 0.12 s, and at once while moving from one to the next). Every
 window is on it too, and so are the goals, the stage list, the ticker, the note after a defeat and the
 <code>Catching up...</code> bar. The world's own coarse font is kept for what belongs to the world: names
 and numbers over the fighters, banners like <code>WIPED</code>, and the titles of a crossing, all in the
@@ -377,7 +377,7 @@ table (<code>KeyBook.ROWS</code> in <code>game/ui/key_book.gd</code>, with each 
 </table></div>
 <p>With the mouse: click a hero frame for its window, the area's name for the Map, a goal for where it is
 done, a stage on the stage list to make it the target, the ticker for the journal, and anything with a
-picture for its card. Rest the mouse on any part of the screen for 0.4 seconds and a small box explains it.</p>
+picture for its card. Rest the mouse on any part of the screen for a moment (0.12 seconds) and a small box explains it; move on to the next thing while it shows, or within half a second, and its box comes at once.</p>
 <h2 id="now">Where things stand</h2>
 <p>Everything on these pages works today on the <code>dev</code> branch unless it is marked
 <span class="tag planned">Planned</span>. <code>main</code> moves only when Zak has played a build of <code>dev</code> and promotes it. Work happens spec by spec (see <a href="technical.html#process">How
