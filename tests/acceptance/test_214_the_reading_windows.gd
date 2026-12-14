@@ -49,7 +49,7 @@ func _lay_out(main: Main) -> void:
 
 
 ## [param count] frames of [param main] in which nothing happens, each drawn.
-func _quiet_frames(main: Main, count: int) -> void:
+func _idle_frames(main: Main, count: int) -> void:
 	for i: int in count:
 		_frame(main, 0)
 		await get_tree().process_frame
@@ -488,20 +488,20 @@ func test_r6_still_windows_draw_nothing() -> void:
 		main.hud.journal.write("The party did thing %d" % i)
 	for id: StringName in [UiRoot.JOURNAL, UiRoot.ORDERS, UiRoot.HELP]:
 		var window: UiWindow = await _open_alone(main, id)
-		await _quiet_frames(main, 5)
+		await _idle_frames(main, 5)
 		var drawn: Array[int] = [0]
 		var counted: int = _count_draws(window, drawn)
-		await _quiet_frames(main, 60)
+		await _idle_frames(main, 60)
 		assert_gt(counted, 5, "%s: setup: its pieces counted" % id)
 		assert_eq(drawn[0], 0, "%s: 60 quiet frames draw nothing" % id)
 	for other: StringName in main.ui.windows.ids():
 		main.ui.windows.close_window(other)
 	var away: AwayWindow = main.ui.show_away(_report(main.simulation.party), main.simulation.party)
 	await _lay_out(main)
-	await _quiet_frames(main, 5)
+	await _idle_frames(main, 5)
 	var away_drawn: Array[int] = [0]
 	_count_draws(away, away_drawn)
-	await _quiet_frames(main, 60)
+	await _idle_frames(main, 60)
 	assert_true(away.is_open(), "setup: the report still up")
 	assert_eq(away_drawn[0], 0, "the away report: 60 quiet frames draw nothing")
 
