@@ -157,7 +157,8 @@ func test_r1_four_columns_with_their_heads() -> void:
 	assert_eq(_four(main).talents(), [THIRD] as Array[StringName], "the third ability taken")
 	var known: Color = UiColours.colour(colour)
 	assert_eq(_colour(tab.node(THIRD).name_label), known, "taken: known")
-	assert_ne(_colour(tab.node(SECOND).name_label), known, "the second still to learn")
+	var soft: Color = UiColours.colour(UiColours.SOFT)
+	assert_eq(_colour(tab.node(SECOND).name_label), soft, "the second still to learn: soft")
 
 
 # --- R2 ------------------------------------------------------------------------

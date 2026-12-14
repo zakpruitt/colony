@@ -242,8 +242,17 @@ func test_r1_every_augment_has_a_picture() -> void:
 		assert_false(seen.has(key), "%s is not %s" % [kind, seen.get(key, &"")])
 		seen[key] = kind
 	# An augment with a picture of its own id shows that one.
-	var own: AugmentDef = _made(&"fat_purse", _effect(AbilityEffect.Does.DAMAGE))
-	assert_eq(AugmentPicture.of(own), &"fat_purse", "its own picture first")
+	# An augment with a picture of its own id, in the augments' sheet or a class's, shows that one.
+	var own: AugmentDef = _made(&"skyfall", _effect(AbilityEffect.Does.DAMAGE))
+	assert_eq(AugmentPicture.of(own), &"skyfall", "its own picture first")
+	var kind: AugmentDef = _made(&"augment_heal", _effect(AbilityEffect.Does.DAMAGE))
+	assert_eq(AugmentPicture.of(kind), &"augment_heal", "one in the augments' sheet too")
+	# A picture of the same id in any other sheet (an upgrade, a microskill, an artifact) is a
+	# stranger's: the augment keeps its kind's.
+	for stranger: StringName in [&"fat_purse", &"lockpicker", &"rangers_whistle", &"power"]:
+		assert_true(UiIcon.has_picture(stranger), "setup: %s has a picture" % stranger)
+		var named: AugmentDef = _made(stranger, _effect(AbilityEffect.Does.DAMAGE))
+		assert_eq(AugmentPicture.of(named), &"augment_strike", "%s: not a stranger's" % stranger)
 
 
 # --- R2 ------------------------------------------------------------------------
@@ -513,6 +522,20 @@ func test_r5_pointing_and_clicking() -> void:
 	assert_eq(tip.card_kind.text, "Augment of %s" % ability.display_name, "its kind")
 	assert_eq(tip.card_body.text.replace("\n", " "), augment.description, "its description")
 	assert_eq(tip.card_stand.text, "Click to learn", "how it stands")
+	# An ability's name under its icon shows the ability's card, as the icon does.
+	var next: AbilityNode = tab.node(knight.def().abilities[1])
+	var named: Rect2 = next.name_label.get_global_rect()
+	assert_false(named.intersects(next.get_global_rect()), "setup: the name outside the icon")
+	mouse_move(main.ui.ui_to_world(named.get_center()))
+	tip.advance(UiTip.DELAY + 0.1)
+	assert_true(tip.card_shown(), "the name's card shows")
+	var ability_card: String = Content.ability(next.node_id).display_name
+	assert_eq(tip.card_title.text, ability_card, "the ability's card")
+	assert_eq(tip.card_picture.texture, UiIcon.picture(next.node_id), "with its picture")
+	assert_eq(tip.card_kind.text, HeroAbilitiesTab.kind_text(next.node_id), "and its kind")
+	mouse_move(main.ui.ui_to_world(next.get_global_rect().get_center()))
+	tip.advance(UiTip.DELAY + 0.1)
+	assert_eq(tip.card_title.text, ability_card, "the same card as the icon's")
 	# A click on a closed node or a taken one asks nothing.
 	_click(main, _augment_node(tab, ability.id, _seconds(ability)[0]))
 	assert_eq(tab.asking(), TalentPoints.Ask.NOTHING, "closed: nothing asked")
@@ -548,7 +571,7 @@ func test_r6_buying_is_felt_on_the_node() -> void:
 	assert_eq(AbilityNode.BOUGHT_SECONDS, 0.4, "a buy is felt over 0.4 s")
 	var main: Main = _main(ROOM_LARGE)
 	var knight: Hero = main.simulation.party.heroes[0]
-	raise(knight, 3)
+	raise(knight, 5)
 	var shown: HeroWindow = _knight_talents(main)
 	var tab: HeroAbilitiesTab = shown.abilities
 	var tint: StringName = ClassTint.of(knight)
@@ -594,6 +617,27 @@ func test_r6_buying_is_felt_on_the_node() -> void:
 	await _frames()
 	assert_eq(other.state(), AbilityNode.State.TAKEN, "setup: taken while hidden")
 	assert_eq(other.ring_painted.a, 0.0, "no flash")
+	# Asked and answered on the page, hidden before the take lands: no flash when it shows again.
+	var third: AbilityNode = _augment_node(tab, ability.id, firsts[2])
+	tab.press_node(third.node_id)
+	tab.confirm()
+	shown.pages.choose(HeroWindow.Page.STATS)
+	shown.advance(0.0)
+	main.simulation.step()  # the take lands while the page is hidden
+	shown.advance(0.0)
+	shown.pages.choose(HeroWindow.Page.TALENTS)
+	shown.advance(0.0)
+	await _frames()
+	assert_eq(third.state(), AbilityNode.State.TAKEN, "setup: bought, landed while hidden")
+	assert_eq(third.ring_painted.a, 0.0, "no flash for a take landed while hidden")
+	# Taken by a command while the page shows: at once, no flash.
+	var next: AbilityNode = tab.node(knight.def().abilities[1])
+	main.simulation.training.take_talent(knight.id, next.node_id)
+	main.simulation.step()
+	shown.advance(0.0)
+	await _frames()
+	assert_eq(next.state(), AbilityNode.State.TAKEN, "setup: taken by a command")
+	assert_eq(next.ring_painted.a, 0.0, "no flash for a take the page did not ask")
 
 
 # --- R7 ------------------------------------------------------------------------
