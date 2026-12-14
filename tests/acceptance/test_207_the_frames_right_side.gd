@@ -174,7 +174,10 @@ func test_r1_the_purse_is_one_line() -> void:
 		assert_lte(purse.size.x, wide - 6.0, "%s: fits the room it is given" % what)
 		for gap: float in _gaps(purse):
 			assert_between(gap, 4.0, Purse.ENTRY_GAP - 1.0, "%s: a narrower gap" % what)
+		var laid: int = purse.layouts
 		purse.fit_within(wide - 100.0)
+		hud._show_gold()
+		assert_eq(purse.layouts - laid, 1, "%s: a new room laid out once" % what)
 		for gap: float in _gaps(purse):
 			assert_eq(gap, 4.0, "%s: never below 4" % what)
 		main.free()
@@ -216,6 +219,30 @@ func test_r2_a_count_rolls() -> void:
 	sim.party.gold = 4_100
 	main.effects.coin_collected.emit(100)
 	assert_eq(hud.shown_gold(), 4_100, "a coin at once")
+	# A coin landing mid-roll moves the roll with it, which still ends on the party's gold.
+	sim.party.gold = 3_000
+	hud.advance(0.0)
+	hud.advance(Purse.ROLL_SECONDS)
+	assert_eq(hud.shown_gold(), 3_000, "setup: rolled down to 3,000")
+	sim.party.gold = 4_000
+	for i: int in 3:
+		hud.advance(1.0)
+	hud.advance(0.2)
+	assert_between(hud.shown_gold(), 3_001, 3_999, "setup: a roll under way")
+	main.effects.coin_collected.emit(10)
+	hud.advance(0.2)
+	assert_eq(hud.shown_gold(), 4_000, "a coin mid-roll: at 0.4 s the party's gold")
+	# On a roll down, too: nothing jumps down as it lands, and the roll ends on the gold.
+	sim.party.gold = 2_000
+	hud.advance(0.0)
+	hud.advance(0.2)
+	var falling: int = hud.shown_gold()
+	assert_between(falling, 2_001, 3_999, "setup: a roll down under way")
+	sim.party.gold = 2_010
+	main.effects.coin_collected.emit(10)
+	assert_gte(hud.shown_gold(), falling, "a coin on a roll down: nothing jumps down")
+	hud.advance(0.2)
+	assert_eq(hud.shown_gold(), 2_010, "a coin on a roll down: at 0.4 s the party's gold")
 	# After a stall, at once.
 	sim.party.gold = 1_000
 	hud.advance(STEP)
@@ -248,8 +275,9 @@ func test_r2_a_count_rolls() -> void:
 	assert_eq(purse.shown(id), 300, "at the catch-up, still the old count")
 	hud.advance(0.2)
 	assert_between(purse.shown(id), 501, 699, "rolling up")
+	main.effects.resource_effects.resource_collected.emit(0, 10)
 	hud.advance(0.2)
-	assert_eq(purse.shown(id), 700, "caught up")
+	assert_eq(purse.shown(id), 700, "caught up, an icon landing mid-roll or not")
 	sim.party.set_resource(id, 750)
 	main.effects.resource_effects.resource_collected.emit(0, 50)
 	assert_eq(purse.shown(id), 750, "an icon at once")
@@ -500,6 +528,42 @@ func test_r6_what_it_did_it_does() -> void:
 		await _frames()
 		assert_eq(_on_row(list, &"flash", 2).size(), 0, "%s: then not: it blinks" % what)
 		main.free()
+
+
+func test_r6_a_click_on_a_name_under_the_arrow_targets_its_row() -> void:
+	var king: MonsterDef = Content.monster(&"slime_king")
+	var was: String = king.display_name
+	king.display_name = LONG_NAME
+	for up: bool in [true, false]:
+		var main: Main = _main(ROOMS[0])
+		var hud: Hud = main.hud
+		var list: StageList = hud.ladder
+		var way: String = "up" if up else "down"
+		_situation(main, 1 if up else 40, 40, 1)
+		# The guardian's row first when the party is above it, last when below.
+		var guardian: int = 0
+		for depth: int in range(2, 40):
+			if not list.ladder.guardian_name(depth).is_empty():
+				guardian = depth
+				if up:
+					break
+		var top: int = guardian if up else guardian - StageList.RUNGS + 1
+		list.scroll.by(top - list.scroll.first())
+		hud.advance(1.0)
+		assert_eq(list.scroll.first(), top, "%s: setup, the guardian's row at the edge" % way)
+		assert_eq(list.scroll.points_up(), up, "%s: setup, the arrow points %s" % [way, way])
+		var both: Rect2 = list.layout.arrow_rect().intersection(
+			list.layout.mark_rect(guardian, &"name")
+		)
+		assert_true(both.has_area(), "%s: setup, the arrow's box over the name" % way)
+		_click_ui(main.ui, list.get_global_rect().position + both.get_center())
+		hud.advance(STEP)
+		main.simulation.step()
+		assert_eq(
+			main.simulation.expedition.target_depth, guardian, "%s: the name's row targeted" % way
+		)
+		main.free()
+	king.display_name = was
 
 
 # --- R7 ------------------------------------------------------------------------

@@ -882,7 +882,7 @@ func _fresh(event: SimEvent) -> bool:
 
 
 func _on_coin_collected(amount: int) -> void:
-	_gold.set_at(mini(_gold.shown + maxi(amount, 0), _simulation.party.gold))
+	_gold.add(maxi(amount, 0), _simulation.party.gold)
 	_since_coin = 0.0
 	_gold_bump = GOLD_BUMP_SECONDS
 	_show_gold()

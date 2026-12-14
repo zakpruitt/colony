@@ -8,10 +8,11 @@ extends FramePiece
 ##
 ## The gold count is the HUD's ([method Hud.shown_gold]), which counts each coin in as it lands. The
 ## resource counts tick up the same way: a drop's icons ([ResourceEffects]) count in at once as
-## they arrive. A count still behind [constant CATCH_UP_SECONDS] after the last arrival, or above
-## the party's (an upgrade paid for), rolls to it over [constant ROLL_SECONDS] ([Roll]). It moves
-## only in [method advance], so a test can step it, and is laid out again only when an entry
-## comes or goes, a count's text changes width or its room changes.
+## they arrive, or move a roll under way with them ([method Roll.add]). A count still behind
+## [constant CATCH_UP_SECONDS] after the last arrival, or above the party's (an upgrade paid for),
+## rolls to it over [constant ROLL_SECONDS] ([Roll]). It moves only in [method advance], so a test
+## can step it, and is laid out again only when an entry comes or goes, a count's text changes
+## width or its room changes.
 
 ## Seconds after the last icon before a count that is still behind catches up.
 const CATCH_UP_SECONDS: float = 3.0
@@ -175,13 +176,7 @@ func show_gold(text: String, colour: StringName, lift: float) -> float:
 		_gold_colour = colour
 		WindowText.set_colour(gold_label, colour)
 	_word_counts()
-	_laid.begin()
-	_laid.see(_gold_ink)
-	_laid.see(_room)
-	for id: StringName in Content.resource_ids():
-		_laid.see(_inks[id])
-	if _laid.changed():
-		lay_out()
+	_lay_out_on_change()
 	if lift != _lift:
 		_lift = lift
 		coin_icon.position.y = ICON_Y - lift
@@ -197,6 +192,18 @@ func fit_within(room: float) -> void:
 		return
 	_room = room
 	if _simulation != null:
+		_lay_out_on_change()
+
+
+## Lays the purse out again when the gold's width, the room or a count's width changed since
+## it was last laid out here.
+func _lay_out_on_change() -> void:
+	_laid.begin()
+	_laid.see(_gold_ink)
+	_laid.see(_room)
+	for id: StringName in Content.resource_ids():
+		_laid.see(_inks[id])
+	if _laid.changed():
 		lay_out()
 
 
@@ -262,7 +269,7 @@ func _on_collected(index: int, amount: int) -> void:
 	if index < 0 or index >= ids.size() or _simulation == null:
 		return
 	var id: StringName = ids[index]
-	_rolls[id].set_at(mini(shown(id) + maxi(amount, 0), _simulation.party.resource(id)))
+	_rolls[id].add(maxi(amount, 0), _simulation.party.resource(id))
 	_since_icon = 0.0
 
 
@@ -302,6 +309,18 @@ class Roll:
 		_from = shown
 		_to = value
 		_left = ROLL_SECONDS
+
+	## Adds [param amount] that has just landed, the count at most [param most]: at once when
+	## still, and to where a roll starts, stands and ends while rolling, which goes on. A roll
+	## down (gold spent) stands above [param most] until it ends, so only its end is held to it
+	## and nothing jumps down.
+	func add(amount: int, most: int) -> void:
+		if _left <= 0.0:
+			set_at(mini(shown + amount, most))
+			return
+		_from = mini(_from + amount, maxi(most, _from))
+		shown = mini(shown + amount, maxi(most, shown))
+		_to = mini(_to + amount, most)
 
 	## Where the count is going: the number on show once it has stopped.
 	func goal() -> int:

@@ -62,8 +62,9 @@ func mark_rect(depth: int, mark: StringName) -> Rect2:
 
 
 ## The arrow toward the party's row while scrolled away, at the list's right end: on its top edge
-## when the party is above the rows, on its bottom edge when below, in the padding and clear of
-## the diamond, the numbers and the names of the rows beside it. Empty while following.
+## when the party is above the rows, on its bottom edge when below, clear of the diamond and the
+## numbers. A long guardian's name on the row beside it may run under its box: [method on_arrow]
+## gives such a point to the name. Empty while following.
 func arrow_rect() -> Rect2:
 	if _scroll.is_following() or _list._simulation == null:
 		return Rect2()
@@ -73,9 +74,18 @@ func arrow_rect() -> Rect2:
 	return Rect2(Vector2(x, y), size)
 
 
+## True when [param at] is on the arrow back to the party: in its box and not on the guardian's
+## name of the row under it, which a point on both belongs to.
+func on_arrow(at: Vector2) -> bool:
+	if not arrow_rect().has_point(at):
+		return false
+	var depth: int = depth_at(at)
+	return depth == 0 or not mark_rect(depth, &"name").has_point(at)
+
+
 ## Where the guardian's name on the row at [param depth] is drawn, as far as its words (cut short
 ## when long) ink.
 func _name_rect(depth: int) -> Rect2:
 	var row: float = floorf(rung_rect(depth).position.y)
-	var width: float = FrameInk.of(_list._cut(_list.ladder.guardian_name(depth)))
+	var width: float = FrameInk.of(_list._shown_name(depth))
 	return Rect2(StageList.NAME_X, row + _list._text_y(), width, UiText.LINE_HEIGHT)

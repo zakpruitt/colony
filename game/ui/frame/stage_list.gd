@@ -171,7 +171,7 @@ func _gui_input(event: InputEvent) -> void:
 	if button != null and button.pressed:
 		match button.button_index:
 			MOUSE_BUTTON_LEFT:
-				if layout.arrow_rect().has_point(button.position):
+				if layout.on_arrow(button.position):
 					scroll.follow()
 				else:
 					var depth: int = layout.depth_at(button.position)
@@ -411,10 +411,10 @@ func _hover(at: Vector2) -> void:
 	_show_hint()
 
 
-## The row at [param at] (the list's own coordinates) as drawn now, or 0 over the arrow or off the
+## The row at [param at] (the list's own coordinates) as drawn now, or 0 on the arrow or off the
 ## rows.
 func _under(at: Vector2) -> int:
-	return 0 if layout.arrow_rect().has_point(at) else layout.depth_at(at)
+	return 0 if layout.on_arrow(at) else layout.depth_at(at)
 
 
 ## The party's stage: the one the world shows, so the diamond moves a whole row when the
@@ -730,6 +730,16 @@ func _widest() -> float:
 		if guardian != null:
 			longest = maxf(longest, FrameInk.of(guardian.display_name))
 	return minf(NAME_X + longest + NAME_PAD, MAX_WIDTH)
+
+
+## The guardian's name on the row at [param depth] as shown: its label's text, already cut, while
+## the row is on show and labelled; cut here otherwise.
+func _shown_name(depth: int) -> String:
+	var named: String = ladder.guardian_name(depth)
+	var i: int = depth - floori(scroll.top)
+	if i >= 0 and i < _names.size() and _whole_names[i] == named:
+		return _names[i].text
+	return _cut(named)
 
 
 ## [param named] as it fits between the skull and the list's right padding: whole, or cut short
