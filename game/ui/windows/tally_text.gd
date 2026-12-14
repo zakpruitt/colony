@@ -10,6 +10,8 @@ extends RefCounted
 ## padding, which stands its line as far down its row as the switch's words are on theirs.
 var caption: String = ""
 var caption_box: StyleBoxEmpty = StyleBoxEmpty.new()
+## How many times it has worded the caption or a hero's number: a still window words nothing.
+var worded: int = 0
 
 var _window: TallyWindow
 ## Each row's number as it rolls, the number it rolls to, and the whole number it shows.
@@ -19,6 +21,9 @@ var _numbers: Array[int] = []
 ## What the rows were last made from, and what the caption was.
 var _rows_from: ShownValues = ShownValues.new()
 var _caption_from: ShownValues = ShownValues.new()
+## How many blows and heals the open hero has been credited with: one of nothing (a heal at full
+## health) adds a line to its abilities though no number moves.
+var _credited: int = 0
 
 
 ## The words of [param window].
@@ -114,7 +119,8 @@ func monsters_text(room: float) -> String:
 
 
 ## [param words] cut to fit [param room] UI pixels: whole if they fit, else as many characters as
-## fit before [code]...[/code]. Measured in one pass, a character at a time.
+## fit before [code]...[/code], or nothing if those would not hold the first word. Measured in one
+## pass, a character at a time.
 static func cut(words: String, room: float) -> String:
 	var dots: int = UiText.width("...")
 	var used: int = 0
@@ -125,7 +131,10 @@ static func cut(words: String, room: float) -> String:
 			fits = i
 		used += wide
 		if used - UiText.SPACING > room:
-			return words.left(fits).strip_edges() + "..."
+			var first: int = words.find(" ")
+			if fits < (first if first >= 0 else words.length()):
+				return ""
+			return words.left(fits).strip_edges().trim_suffix(",") + "..."
 	return words
 
 
@@ -196,21 +205,34 @@ func changed() -> bool:
 		_rows_from.see(_window.tally.value(hero.id, measure, span))
 		_rows_from.see(_window.tally.quests(hero.id))
 	_rows_from.see(_window.tally.side_paths.changes)
+	_rows_from.see(_credited)
 	return _rows_from.changed()
 
 
+## Counts [param event] in the window's [Tally], and notes a blow or heal by the open hero.
+func observe(event: SimEvent) -> void:
+	_window.tally.observe(event)
+	var credited: bool = event.kind == SimEvent.Kind.HIT or event.kind == SimEvent.Kind.HEALED
+	if credited and event.source_id == _window.opened_hero() and event.source_id >= 0:
+		_credited += 1
+
+
 ## Words the span's caption when what it says has changed (the span, the fight, its monsters and
-## its whole seconds, or the session's), or when [param again]: cut to the room its row leaves it
-## ([method cut]), on the switch's line of words, and whole in its tooltip.
+## its whole seconds, or the session's), or when [param again]: what follows the span's name, which
+## the lit button beside it says, cut to the room its row leaves it ([method cut]), on the
+## switch's line of words; the whole line in its tooltip.
 func show_caption(again: bool) -> void:
 	if not _caption_changed() and not again:
 		return
+	worded += 1
 	caption = fight_text()
 	var label: Label = _window.caption_label
 	var top: float = _window.span_buttons[0].name_rect().position.y
 	if caption_box.content_margin_top != top:
 		caption_box.content_margin_top = top
-	WindowText.set_text(label, cut(caption, label.size.x))
+	var named: int = caption.find(": ")
+	var after: String = caption.substr(named + 2) if named >= 0 else caption
+	WindowText.set_text(label, cut(after, label.size.x))
 	if _window.tip != null:
 		_window.tip.attach(label, caption)
 
@@ -222,6 +244,7 @@ func count_row(row: int, amount: int, at_once: bool) -> void:
 		_rolls.append(EasedValue.new(TallyWindow.ROLL_SECONDS))
 		_amounts.append(0)
 		_numbers.append(0)
+	worded += 1
 	_amounts[row] = amount
 	if at_once:
 		_rolls[row].snap(float(amount))

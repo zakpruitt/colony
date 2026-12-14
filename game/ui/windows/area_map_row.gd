@@ -255,7 +255,6 @@ func is_highlighted() -> bool:
 	return _hovered and is_open and is_visible_in_tree()
 
 
-## The monsters' ids shown, in order, then the guardian's.
 ## True while the left button is held on an open area's row: its content is sunk a pixel.
 func is_held() -> bool:
 	return _held

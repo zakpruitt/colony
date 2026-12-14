@@ -59,6 +59,8 @@ var tip: UiTip
 ## pixels (no area while the stage is not dangerous), and the colour it was drawn in.
 var tick_drawn: Rect2 = Rect2()
 var tick_colour: Color = Color.TRANSPARENT
+## How many times it has worded its rows, its foot and its tooltips: a still map words nothing.
+var worded: int = 0
 
 var _simulation: Simulation
 ## What the foot's tick last looked like (none, lit, dim) and the risk's words it stood after.
@@ -124,6 +126,7 @@ func advance(_delta: float) -> void:
 	if not is_open():
 		return
 	if _changed():
+		worded += 1
 		for each_row: AreaMapRow in rows:
 			_show_row(each_row)
 		_show_foot()

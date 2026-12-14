@@ -336,15 +336,45 @@ func test_r4_choices_without_the_hint() -> void:
 	)
 	assert_eq(caption_top, words_top, "on the switch's line of words")
 	assert_almost_eq(at.end.x, tally.get_global_rect().end.x, 0.5, "to the window's edge")
-	assert_true(tally.text.caption.begins_with("Session"), "the span's caption")
-	var shown: String = caption.text
-	assert_true(shown == tally.text.caption or shown.ends_with("..."), "whole or cut: '%s'" % shown)
-	assert_lte(float(UiText.width(shown) - UiText.SPACING), at.size.x, "within its room")
+	assert_true(tally.text.caption.begins_with("Session"), "the span's whole line")
+	var session: String = tally.text.caption.trim_prefix("Session: ")
+	assert_false(caption.text.contains("Session"), "the span's name is not repeated")
+	assert_true(session.begins_with(caption.text.trim_suffix("...")), "what follows it")
 	assert_eq(tally.tip.text_for(caption), tally.text.caption, "whole in its tooltip")
+	# On a last fight, at the window's width: what the lit button does not say, cut after that.
+	tally.spans.choose(Tally.Span.LAST_FIGHT)
+	var world: World = main.world
+	world.sim_event.emit(SimEvent.new(SimEvent.Kind.ENCOUNTER_STARTED, 0, -1, -1, 0))
+	world.sim_event.emit(
+		SimEvent.new(
+			SimEvent.Kind.HIT, 0, main.simulation.party.heroes[0].id, Expedition.FIRST_MONSTER_ID, 9
+		)
+	)
+	world.sim_event.emit(SimEvent.new(SimEvent.Kind.ENCOUNTER_ENDED, 30, -1, -1, 0))
+	main.hud.advance(STEP)
+	await _frames()
+	var whole: String = tally.text.caption
+	var after: String = whole.trim_prefix("Last fight: ")
+	var shown: String = caption.text
+	assert_true(whole.begins_with("Last fight: "), "setup: a last fight: '%s'" % whole)
+	assert_false(shown.contains("fight"), "the span's name is not repeated: '%s'" % shown)
+	assert_ne(shown, "", "something of the fight shows")
+	assert_true(
+		shown == after or after.begins_with(shown.trim_suffix("...")),
+		"the fight's words, whole or cut: '%s' of '%s'" % [shown, after]
+	)
+	assert_lte(float(UiText.width(shown) - UiText.SPACING), caption.size.x, "within its room")
+	assert_eq(tally.tip.text_for(caption), whole, "the whole line in its tooltip")
+	assert_eq(tally.text.rows()[0], whole, "and in the rows")
 	assert_eq(TallyText.cut("Session", 1000.0), "Session", "whole when it fits")
-	var cut: String = TallyText.cut("Last fight: 2 ghouls, The Old Crypt 1, 2 s", 60.0)
+	var cut: String = TallyText.cut("2 ghouls, Old Crypt 1, 2 s", 60.0)
 	assert_string_ends_with(cut, "...", "cut with ...")
 	assert_lte(float(UiText.width(cut) - UiText.SPACING), 60.0, "within the room")
+	assert_eq(TallyText.cut("Mossy Hollow 4", 20.0), "", "nothing when the first word will not fit")
+	var at_comma: String = TallyText.cut(
+		"2 ghouls, Old Crypt 1, 2 s", float(UiText.width("2 ghouls,..."))
+	)
+	assert_eq(at_comma, "2 ghouls...", "no comma before the dots")
 	# The hint is in no label, and lives in the tabs' tooltips.
 	var labels: Array[Label] = []
 	_collect_labels(tally, labels)
@@ -419,6 +449,19 @@ func test_r5_a_heros_row() -> void:
 	assert_lt(numbers[17], 800, "the number still rolls at 0.3 s")
 	assert_eq(numbers[-1], 800, "and arrives by 0.5 s")
 	assert_eq(tally.value_labels[1].text, "800", "800 shown")
+	# A new fight: the number rolls down to 0 and the line eases out, shown until it is empty.
+	var started := SimEvent.new(SimEvent.Kind.ENCOUNTER_STARTED, 0, -1, -1, 0)
+	tally.tally.observe(started)
+	tally.advance(STEP)
+	await _frames()
+	assert_gt(tally.bar_fraction(heroes[1].id), 0.0, "setup: the line eases down")
+	assert_true(tally.bars[1].is_visible_in_tree(), "the line stays while it eases out")
+	for frame: int in 30:
+		tally.advance(STEP)
+	await _frames()
+	assert_eq(tally.bar_fraction(heroes[1].id), 0.0, "setup: the line is empty")
+	assert_false(tally.bars[1].is_visible_in_tree(), "then it is gone")
+	assert_eq(tally.value_labels[1].text, "0", "the number at 0")
 
 
 # --- R6 ------------------------------------------------------------------------
@@ -487,8 +530,13 @@ func test_r7_still_windows_draw_nothing() -> void:
 	var counts: Dictionary[String, int] = {}
 	_count_draws(main.ui.windows.window(AreaMapWindow.ID), counts)
 	_count_draws(main.ui.windows.window(TallyWindow.ID), counts)
+	var changes: int = WindowText.changes
+	var worded := Vector2i(map.worded, tally.text.worded)
 	await _quiet_frames(main, 60)
 	assert_eq(_drawn_keys(counts), [] as Array[String], "60 quiet frames draw nothing")
+	assert_eq(WindowText.changes, changes, "60 quiet frames change no label")
+	assert_eq(map.worded, worded.x, "60 quiet frames: the map words nothing")
+	assert_eq(tally.text.worded, worded.y, "60 quiet frames: the tally words nothing")
 	# A number changes: only the rows it changes draw; a hero whose row stays 0 draws nothing.
 	_deal(tally, heroes[1].id, 100)
 	await _quiet_frames(main, 40)
@@ -502,3 +550,14 @@ func test_r7_still_windows_draw_nothing() -> void:
 			)
 	for key: String in drawn:
 		assert_false(key.contains("AreaMap"), "the map draws nothing: %s" % key)
+	# What changes is still worded: a heal of nothing adds its line to an open hero's abilities,
+	# though no hero's number moves.
+	tally.measures.choose(Tally.Measure.HEALING)
+	tally.open_hero(heroes[0].id)
+	await _quiet_frames(main, 2)
+	var before: Array[String] = tally.text.breakdown()
+	var nothing := SimEvent.new(SimEvent.Kind.HEALED, 0, heroes[0].id, heroes[1].id, 0)
+	main.world.sim_event.emit(nothing)
+	await _quiet_frames(main, 2)
+	var after: Array[String] = tally.text.breakdown()
+	assert_ne(after, before, "a heal of 0 is shown: %s" % [after])

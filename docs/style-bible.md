@@ -1169,8 +1169,9 @@ short of is said in words beside it.
   and its risk `soft` at any risk (a dangerous one with the stage list's 2x9 `bone` tick after the word,
   blinking), and `Go` at the right, offering.
 - **The tally** (spec 213). Two short rows of choices: the measures as tabs; under them the spans as
-  two quiet buttons, the chosen one lit, with the span's caption in `soft` at the right of that row
-  (cut with `...` where it would pass the window, whole in its tooltip); the keys are in the tabs'
+  two quiet buttons, the chosen one lit, with the span's caption in `soft` at the right of that row:
+  what follows the span's name, never the name the lit button says again (cut with `...` where it
+  would pass the window, nothing if its first word will not fit, the whole line in its tooltip); the keys are in the tabs'
   tooltips, and the window is no wider than the rows need. A hero's row: a 16x16 portrait, the name bold in its class's colour, the number
   plain `bone` right-aligned in a column and the share `soft` in the next, over a 2-pixel line in the
   class's colour on `mid` (no lead) as long as its share of the largest; the line eases over 0.3 s and

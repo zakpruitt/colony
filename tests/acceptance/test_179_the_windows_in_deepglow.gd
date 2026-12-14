@@ -586,6 +586,16 @@ func test_r6_the_map() -> void:
 	await _frames()
 	assert_eq(here.line_colour, _ui(&"bone"), "chosen: a bone line")
 	assert_false(_ui(&"gold") in here.drawn_colours, "no gold")
+	# At rest (spec 213): the party's row paints only its line, and an open row neither the
+	# party's, under the mouse nor chosen paints nothing.
+	here.chosen = false
+	sim.expedition.travel.open[CLAYPITS] = true
+	_frame(main, 0)
+	await _frames()
+	assert_true(closed.is_open, "setup: the Claypits open")
+	assert_false(closed.is_highlighted() or closed.chosen, "setup: not lit, not chosen")
+	assert_eq(here.drawn_rects, [here.line_drawn] as Array[Rect2], "at rest: the line, no plate")
+	assert_eq(closed.drawn_rects.size(), 0, "an open row at rest: no plate and no line")
 	# The foot.
 	map.choose(MOSSY)
 	_frame(main, 0)

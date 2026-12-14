@@ -164,6 +164,7 @@ func advance(delta: float) -> void:
 	for i: int in _eased.size():
 		_eased[i].advance(_goals[i], delta)
 		bars[i].fraction = _eased[i].value
+		bars[i].visible = _eased[i].value > 0.0
 	text.roll(delta)
 
 
@@ -217,14 +218,14 @@ func _shown() -> void:
 	text.show_caption(true)
 	for i: int in _eased.size():
 		_eased[i].snap(_goals[i])
-		bars[i].fraction = _goals[i]
+	advance(0.0)
 
 
 # --- Counting ------------------------------------------------------------------
 
 
 func _on_sim_event(event: SimEvent) -> void:
-	tally.observe(event)
+	text.observe(event)
 	match event.kind:
 		SimEvent.Kind.DEPTH_CHANGED, SimEvent.Kind.PARTY_REVIVED:
 			_depth = event.amount
@@ -506,7 +507,6 @@ func _refresh() -> void:
 		_goals[i] = float(amounts[i]) / largest if largest > 0 else 0.0
 		text.count_row(i, amounts[i], counted != _counted)
 		WindowText.set_text(share_labels[i], "%d%%" % percents[i])
-		bars[i].visible = amounts[i] > 0
 		(hero_lines[i] as HeroLine).opened = heroes[i].id == _opened
 	_counted = counted
 	# The quests: the session's, a line for each hero who has done any.
