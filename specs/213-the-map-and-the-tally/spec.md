@@ -26,8 +26,11 @@ Measures are UI pixels; colours are `UiColours` names.
   diamond is gone: being here is not a gain). An open area's row lights on hover as a button
   does (`mid`) and is clicked whole. A shut area's row is `faint` throughout, its thumbs dimmed
   as now, with what opens it in `soft`.
-- **R3. Choosing is felt.** A click on an open area presses the row (the 1-pixel sink) and the
-  window closes with its ease; the place plate's area name is what changes. Nothing flashes.
+- **R3. Choosing is felt.** A click on an open area chooses it as now (the row sinks a pixel as a
+  button does, and stays `mid` with a 2-pixel `bone` line down its left while chosen) and the
+  chooser shows at the window's foot after a hairline: the stage with `-` and `+` as quiet
+  buttons, the risk word in its colour as now, and `Go` at the right, which `offers`. `Go` sends
+  the party and the window closes with its ease. What the chooser does and says is unchanged.
 - **R4. The tally is one row of choices.** One line: the measure (`Damage`, `Healing`, `Taken`)
   as tabs at the left and the span (`Last fight`, `Session`) as two quiet buttons at the right,
   the chosen one `lit`; the hint `Q E tabs` is gone and lives in the tabs' tooltips. Under it
@@ -48,7 +51,7 @@ Measures are UI pixels; colours are `UiColours` names.
 |---|---|---|
 | R1 | `test_213_the_map_and_the_tally.gd::test_r1_an_area_is_a_row` | no box drawn round an area or its thumbs; hairlines between; the colours named |
 | R2 | `…::test_r2_here_open_and_shut` | the party's area draws the 2-pixel line in its light and `Here` in `soft`, no gold; a shut area's labels are `faint` |
-| R3 | `…::test_r3_choosing_is_felt` | a click on an open row sends the party there and the window is closing |
+| R3 | `…::test_r3_choosing_is_felt` | a clicked open row is chosen and drawn `mid` with its line; the chooser's `-` and `+` are quiet and `Go` `offers`; `Go` sends the party and the window is closing |
 | R4 | `…::test_r4_one_row_of_choices` | measure tabs and span buttons share one line; no label holds the hint |
 | R5 | `…::test_r5_a_heros_row` | line 2 tall in the class's colour; after a fight the line and number pass middle values; before any, `faint` zeros |
 | R6 | `…::test_r6_both_rooms` | no scroll bar at 1280x720 for either |
