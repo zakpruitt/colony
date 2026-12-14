@@ -1,9 +1,9 @@
 # 207 — The frame's right side: a one-line purse and a quieter stage list
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** UI pass
 - **Depends on:** 203, 206
-- **Pull request:** —
+- **Pull request:** [#210](https://github.com/zakpruitt/colony/pull/210)
 
 ## Intent
 
