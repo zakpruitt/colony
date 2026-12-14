@@ -652,18 +652,22 @@ what it was.</p>
 <p>Each hero has a hero window of its own. Click a hero's frame to open its window and again to close it;
 <kbd>Tab</kbd> opens the next hero's window and brings it to the front, leaving the others open, and
 <kbd>Shift</kbd>+<kbd>Tab</kbd> closes the front one. Up to four can be open at once, and the frame of
-every hero whose window is open has an edge in its class's colour. A hero window and the Camp window can be open side by
-side. A window belongs to a place in the line: when another hero goes down there it shows that hero, where
+every hero whose window is open has an edge in its class's colour. The Camp opened while a hero window is open stands clear of
+it where the room has space, else lower, leaving its title showing. A window belongs to a place in the line: when another hero goes down there it shows that hero, where
 it was and on the tab it had. A benched hero has one window of its own, which shows the benched hero asked
 for last, says <em>At Camp</em> and closes when that hero goes down; <kbd>Tab</kbd> never opens it.</p>
-<p><strong>Comparing.</strong> A hero window you never dragged takes its place as it opens, by what is
-already open. The first stands just right of the goals, under the top bar; each one after is set 28
-pixels lower than the one before, and to the right as far as the room allows (64 pixels with 1280 by 720
-of UI room, less with 960 by 540, a 1920x1080 window), so every title shows. With one or two open, each is as tall as its tallest tab
-needs, the whole tree and the paragon medallions under it showing; open a third or a fourth with 960
-by 540 of room and all of them get shorter, so the whole cascade stays clear of the hero frames and
-the button bar, and their tabs scroll with the mouse wheel. Close back to two and they grow again. Every hero window
-is the same size, so the same line sits at the same height in each.</p>
+<p><strong>Size and place.</strong> A hero window is three quarters of the screen's width: 960 UI
+pixels of content with 1280 by 720 of UI room, 720 with 960 by 540 (a 1920x1080 window), and it
+lays itself out again when the room changes. A window you never dragged takes its place as it opens,
+by what is already open. The first stands centred, its top just under the top bar, over the goals and
+the stage list but never over the place plate, the purse, the button bar, the ticker or the hero
+frames; each one after is set 28 pixels lower and 64 to the right, the whole group moving left as far
+as the last needs to stay on screen, so every title shows. Open alone, a window is as tall as its
+tallest tab needs, the whole tree and the paragon medallions under it showing, in both rooms; open a
+second (with 960 by 540 of room) or more and all of them get shorter together, so the whole cascade
+stays clear of the hero frames and the button bar, and their tabs scroll with the mouse wheel. Close
+back to one and it grows again. Every hero window is the same size, so the same line sits at the same
+height in each.</p>
 <p>The window's title bar carries the class's name (<code>Knight</code>) in bold, in the class's colour
 while the window is in front and quieter behind; the name is written nowhere else. The top of the window
 is always there and reads like the hero's frame: the portrait in a small box edged in the class's colour;
@@ -682,18 +686,19 @@ hero). A gold tag on the Talents tab counts the points to spend.</p>
 each on its own line with no box round it, the name quiet and the number plain and bright, with what
 raises it beside it in gold (<code>Damage 14   +15% Sharp Blades, +6% Power</code>).</p>
 <h3>Talents</h3>
-<p>The hero's four abilities as four columns side by side, in its class's order, with no box round a
-column: a thin line parts two. At the top, a row as tall as a button: the unspent points in bold gold at
+<p>The hero's four abilities as four columns side by side, in its class's order, each a quarter of
+the window's width, with no box round a column: a thin line parts two. At the top, a row as tall as a button: the unspent points in bold gold at
 the ordinary size (<code>2 points to spend</code>), or quietly the level that brings the next
 (<code>Next point at level 6</code>) or <code>All 23 learned</code>, and a plain <code>Reset</code>
-button with its price. The window is as tall as the tallest tree needs, with the paragon medallions under it once a hero has
-them, so with 1280 by 720 of room no tab scrolls.</p>
+button with its price at the right edge. The window is as tall as the tallest tree needs, with the
+paragon medallions under it once a hero has them, so a window open alone never scrolls.</p>
 <ul>
-  <li>Each column is a small tree of pictures. At its top the ability's picture, large, with its name
-  centred under it in bold: in the class's colour once the hero knows it, quiet before.</li>
-  <li>Under the name the ability's five augments as small pictures in frames with cut corners: the
-  three that need nothing in a row, 40 pixels apart, and each of the other two straight under the one
-  it needs. No augment's name is written on the page; point at it to read it. An augment with no picture
+  <li>Each column is a small tree of pictures, 12 pixels under the top row. At its top the ability's
+  picture at three times its size in a 52-pixel frame, with its name centred 4 pixels under it in
+  bold: in the class's colour once the hero knows it, quiet before.</li>
+  <li>Under the name the ability's five augments, each picture at twice its size in a 36-pixel frame
+  with cut corners: the three that need nothing in a row, their middles 64 pixels apart, and each of
+  the other two straight under the one it needs, 16 pixels lower. No augment's name is written on the page; point at it to read it. An augment with no picture
   of its own shows what it does: a blade for a hit on one, three slashes for repeated hits, a burst for
   a hit round a place, a burst and its ring for that repeated, a cross for a heal, an arrow for a push,
   an ankh for a revive, one picture for each status, and four arrows out for an augment that makes its
