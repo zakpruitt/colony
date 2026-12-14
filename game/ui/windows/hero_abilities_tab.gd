@@ -1,31 +1,31 @@
 class_name HeroAbilitiesTab
 extends Control
-## A hero window's Talents tab for a hero whose class lists four abilities
-## ([member HeroClassDef.abilities], [AbilityTree]): four columns side by side in the class's
-## order, one an ability, each with its five augments under it, and around them what every
-## Talents tab has ([TalentPoints]): the points and the reset at the top, the paragon medallions
-## under the columns once the hero has paragon points or ranks.
+## A hero window's Talents tab for a hero whose class lists four abilities ([member
+## HeroClassDef.abilities], [AbilityTree]): four columns side by side in the class's order, one an
+## ability, each with its five augments under it, and around them what every Talents tab has
+## ([TalentPoints]): the points and the reset at the top, the paragon medallions under the columns
+## once the hero has paragon points or ranks. No plate stands round a column: an [code]edge[/code]
+## hairline parts two, and the elbows joining a row to the row it needs are [code]edge[/code] too.
 ##
-## A column's head ([AbilityNode]) is the ability's picture, its name and one line under the name:
-## [code]Known[/code] for the first ability and any taken, [code]Learn: 1 point[/code] for one not
-## yet. Under it each augment is a row; one that needs another stands directly under it, a step
-## further right, joined to it by a line ([method joins]), so a column reads as a tree from the
-## top down; the rows keep the ability's order otherwise. Every node shows how it stands (taken,
-## open and pulsing while the hero has a point, open with none, closed); the first ability is
-## known from the start and is no node.
+## A column's head ([AbilityNode]) is the ability's picture, its name and one line under the name in
+## [code]soft[/code]: [code]Known[/code] for the first ability and any taken, [code]Learn: 1
+## point[/code] for one not yet. Under it each augment is a row; one that needs another stands
+## directly under it, a step further right, joined to it by a line ([method joins]), so a column
+## reads as a tree from the top down; the rows keep the ability's order otherwise. Every node shows
+## how it stands (taken, open and pulsing while the hero has a point, open with none, closed); the
+## first ability is known from the start and is no node.
 ##
 ## A click on an open node while the hero has a point asks [code]Learn <name>?[/code] in the top
-## row, answered [code]Learn[/code] (sends [method Training.take_talent]) or [code]Not yet[/code];
-## a click on any other node asks nothing. Pointing at a node shows its card: its name, its
+## row, answered [code]Learn[/code] (sends [method Training.take_talent]) or [code]Not yet[/code]; a
+## click on any other node asks nothing. Pointing at a node shows its card: its name, its
 ## description and how it stands, for a closed node what it needs. Every value is read from the
 ## simulation at a [method refresh] after anything it reads changed, so a still tab formats nothing.
 
-## UI pixels between two columns, inside a column's frame, under a column's head, between two rows,
-## and the step a row needing another stands to the right of it.
+## UI pixels between two columns (the hairline in their middle), between the top row and the
+## heads, under a column's head, and the step a row needing another stands to the right of it.
 const COLUMN_GAP: float = 8.0
-const PAD: float = 4.0
-const HEAD_GAP: float = 8.0
-const ROW_GAP: float = 3.0
+const TOP_GAP: float = 6.0
+const HEAD_GAP: float = 4.0
 const INDENT: float = 10.0
 ## The points line's tooltip.
 const POINTS_TIP: String = "A talent point comes with every level until the tree is earned."
@@ -39,6 +39,8 @@ var paragon_label: Label
 var paragon_cells: Array[ParagonCell] = []
 ## How many times the tab has worded what it shows from the hero, ever.
 var worded: int = 0
+## What the last draw painted, each stroke as [code][rect, colour][/code]. Tests read it.
+var painted: Array[Array] = []
 
 var _simulation: Simulation
 var _hero_id: int = -1
@@ -54,9 +56,12 @@ var _by_id: Dictionary[StringName, AbilityNode] = {}
 var _nodes: Array[AbilityNode] = []
 ## Each join: the row needed and the row needing it.
 var _joins: Array[Array] = []
-## Each column's frame, in the tab's pixels.
+## Each column's room, in the tab's pixels, and the hairlines between them.
 var _columns: Array[Rect2] = []
+var _hairlines: Array[Rect2] = []
 var _read_from: ShownValues = ShownValues.new()
+## Whether the tab showed when it last worded itself: only a change seen as it happens is felt.
+var _worded_shown: bool = false
 ## The tooltip that shows the nodes' cards (null for none), and the name of the hero's colour.
 var _tip: UiTip
 var _tint: StringName = UiColours.BONE
@@ -94,17 +99,21 @@ func _init(simulation: Simulation, hero_id: int, width: float, tip: UiTip) -> vo
 
 
 func _draw() -> void:
-	var frame: Color = UiColours.colour(UiColours.EDGE)
-	for column: Rect2 in _columns:
-		draw_rect(column, frame, false, 1.0)
+	painted.clear()
+	var edge: Color = UiColours.colour(UiColours.EDGE)
+	for line: Rect2 in _hairlines:
+		_paint(line, edge)
 	for join: Array in _joins:
 		var needed: AbilityNode = join[0]
 		var dependant: AbilityNode = join[1]
-		var lit: bool = needed.state() == AbilityNode.State.TAKEN
-		var colour: Color = UiColours.colour(_tint if lit else UiColours.FAINT)
 		for part: Rect2 in _join_rects(needed, dependant):
-			draw_rect(part, colour)
+			_paint(part, edge)
 	points.draw_rule()
+
+
+func _paint(rect: Rect2, colour: Color) -> void:
+	draw_rect(rect, colour)
+	painted.append([rect, colour])
 
 
 func _notification(what: int) -> void:
@@ -132,10 +141,10 @@ func refresh(delta: float) -> void:
 			points.forget()  # taken, shut again by a reset, or no point left
 		if not is_visible_in_tree():
 			points.forget()
-		_show_nodes(hero)
-		var text: String = TalentPoints.points_text(hero, AbilityTree.nodes(hero.def()).size())
-		var spare: bool = hero.talent_points() > 0
-		points.show_top(hero, text, UiColours.GOLD if spare else UiColours.SOFT)
+		var felt: bool = _worded_shown and is_visible_in_tree()
+		_worded_shown = is_visible_in_tree()
+		_show_nodes(hero, felt)
+		points.show_top(hero, AbilityTree.nodes(hero.def()).size(), felt)
 		var tall: float = points.show_paragon(hero, _base_height)
 		if size.y != tall:
 			size = Vector2(_width, tall)
@@ -227,9 +236,15 @@ func joins() -> Array[Array]:
 	return made
 
 
-## Each column's frame, in the tab's pixels, in the class's order.
+## Each column's room, in the tab's pixels, in the class's order: from its head's top to the
+## foot of the tallest column.
 func columns() -> Array[Rect2]:
 	return _columns.duplicate()
+
+
+## The hairlines between the columns, in the tab's pixels.
+func hairlines() -> Array[Rect2]:
+	return _hairlines.duplicate()
 
 
 ## Puts one of the hero's paragon points into the stat of cell [param index] (0-based).
@@ -267,20 +282,19 @@ func _hero_changed(hero: Hero) -> bool:
 	return _read_from.changed()
 
 
-## Every node's state, and each head's line.
-func _show_nodes(hero: Hero) -> void:
+## Every node's state, and each head's line; with [param felt], a node newly taken flashes.
+func _show_nodes(hero: Hero, felt: bool) -> void:
 	var taken: Array[StringName] = hero.talents()
 	var open: Array[StringName] = AbilityTree.open(hero.def(), taken)
 	var spare: bool = hero.talent_points() > 0
 	for i: int in _heads.size():
-		if AbilityTree.is_known(hero.def(), taken, _heads[i].node_id):
-			_heads[i].set_status("Known", UiColours.SOFT)
-		else:
-			var learn: StringName = UiColours.GOLD if spare else UiColours.FAINT
-			_heads[i].set_status("Learn: 1 point", learn)
+		var known: bool = AbilityTree.is_known(hero.def(), taken, _heads[i].node_id)
+		_heads[i].set_status("Known" if known else "Learn: 1 point", UiColours.SOFT)
 	for shown: AbilityNode in _nodes:
 		var id: StringName = shown.node_id
 		if shown == _heads[0] or taken.has(id):
+			if felt and shown.state() != AbilityNode.State.TAKEN:
+				shown.bought()
 			shown.show_state(AbilityNode.State.TAKEN)
 		elif open.has(id):
 			shown.show_state(AbilityNode.State.OPEN if spare else AbilityNode.State.OPEN_NO_POINT)
@@ -372,22 +386,23 @@ static func title(hero: Hero) -> String:
 # --- Building ------------------------------------------------------------------
 
 
-## The four columns, side by side under the top row, each as wide as the others.
+## The four columns, side by side under the top row, each as wide as the others, a hairline
+## between each two.
 func _build_columns(hero: Hero) -> void:
 	var count: int = _abilities.size()
 	if count == 0:
 		return
 	var wide: float = floorf((_width - COLUMN_GAP * (count - 1)) / count)
 	_tint = ClassTint.of(hero)
-	var top: float = TalentPoints.ROW_HEIGHT
+	var top: float = TalentPoints.ROW_HEIGHT + TOP_GAP
 	for i: int in count:
 		var ability_id: StringName = _abilities[i]
 		var ability: AbilityDef = Content.ability(ability_id)
 		var x: float = i * (wide + COLUMN_GAP)
-		var inner: float = wide - PAD * 2.0
+		var inner: float = wide
 		var named: String = ability.display_name if ability != null else String(ability_id)
 		var made := AbilityNode.new(ability_id, named, true, inner, _tint)
-		made.position = Vector2(x + PAD, top + PAD)
+		made.position = Vector2(x, top)
 		made.clicked.connect(press_node)
 		add_child(made)
 		_heads.append(made)
@@ -402,23 +417,26 @@ func _build_columns(hero: Hero) -> void:
 				var id: StringName = AbilityTree.node_of(ability_id, augment.id)
 				var step: float = INDENT * depth
 				var row := AbilityNode.new(id, augment.display_name, false, inner - step, _tint)
-				row.position = Vector2(x + PAD + step, y)
+				row.position = Vector2(x + step, y)
 				row.clicked.connect(press_node)
 				add_child(row)
 				column.append(row)
 				_by_id[id] = row
 				_nodes.append(row)
-				y += row.size.y + ROW_GAP
+				y += row.size.y
 		_rows.append(column)
 		_join_column(ability_id, column)
-		_columns.append(Rect2(x, top, wide, y - ROW_GAP + PAD - top))
+		_columns.append(Rect2(x, top, wide, y - top))
 	var tallest: float = 0.0
-	for frame: Rect2 in _columns:
-		tallest = maxf(tallest, frame.size.y)
+	for room: Rect2 in _columns:
+		tallest = maxf(tallest, room.size.y)
 	for i: int in _columns.size():
-		var frame: Rect2 = _columns[i]
-		frame.size.y = tallest
-		_columns[i] = frame
+		var room: Rect2 = _columns[i]
+		room.size.y = tallest
+		_columns[i] = room
+		if i > 0:
+			var between: float = room.position.x - ceilf(COLUMN_GAP / 2.0)
+			_hairlines.append(Rect2(between, top, 1, tallest))
 
 
 ## [param ability]'s augments as rows: each with how deep it stands, an augment that needs another

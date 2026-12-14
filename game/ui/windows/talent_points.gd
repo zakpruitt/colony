@@ -3,24 +3,24 @@ extends RefCounted
 ## What a hero window's Talents tab ([HeroAbilitiesTab]) has besides its four columns: the top row
 ## and the paragon medallions under the columns, and the question the top row asks.
 ##
-## The top row holds the unspent talent points in large letters ([code]2 points to spend[/code]),
-## or the level that brings the next ([code]Next point at level 6[/code]), with the
-## [code]Reset[/code] button at the right (its price on it, and why it cannot be used beside it
-## when it cannot). While a question is asked ([enum Ask]) it takes the place of the points and the
-## button, with its two answers: [code]Reset the Knight's tree for 120 gold?[/code] answered
-## [code]Reset[/code] or [code]Not yet[/code], [code]Learn Fireball?[/code] answered
-## [code]Learn[/code] or [code]Not yet[/code]. The tab that owns it connects the buttons, says
-## when to ask and when to forget, and calls [method show_top] and [method show_paragon] when what
-## they read has changed. Its controls are children of the tab ([member top_row] until a hero
-## window moves it above what scrolls).
+## The top row, a button tall, holds the unspent talent points in bold [code]gold[/code] at the
+## font's one size ([code]2 points to spend[/code]), or in [code]soft[/code] with none the level
+## that brings the next ([code]Next point at level 6[/code]), with an ordinary [code]Reset[/code]
+## button at the right (its price on it, and why it cannot be used beside it when it cannot). When
+## a point is spent while the row shows, the number rolls down to its new value over [constant
+## AbilityNode.BOUGHT_SECONDS] ([method shown_points]). While a question is asked ([enum Ask]) it
+## takes the place of the points and the button, with its two answers: [code]Reset the Knight's tree
+## for 120 gold?[/code] answered [code]Reset[/code] or [code]Not yet[/code], [code]Learn
+## Fireball?[/code] answered [code]Learn[/code] or [code]Not yet[/code]. The tab that owns it
+## connects the buttons, says when to ask and when to forget, and calls [method show_top] and
+## [method show_paragon] when what they read has changed. Its controls are children of the tab
+## ([member top_row] until a hero window moves it above what scrolls).
 
 ## What the top row is asking, if anything: a reset, or to learn a node ([member asked_node]).
 enum Ask { NOTHING, RESET, LEARN }
 
-## The top row's height: the points in letters twice the UI font's size.
-const TOP_HEIGHT: float = UiText.LINE_HEIGHT * 2.0
-## The points' letters, as a multiple of the UI font's size.
-const POINTS_SCALE: int = 2
+## The top row's height: a button's.
+const TOP_HEIGHT: float = UiTheme.BUTTON_HEIGHT
 ## How far down the tree starts: the top row.
 const ROW_HEIGHT: float = TOP_HEIGHT
 ## UI pixels between the tree's foot and the paragon medallions.
@@ -60,6 +60,15 @@ var _host: Control
 var _width: float = 0.0
 var _middle: float = 0.0
 var _paragon_y: float = 0.0
+## The points the line shows, and the roll to a new number: where it started, where it goes and
+## the seconds of it left.
+var _shown: float = -1.0
+var _roll_from: float = 0.0
+var _roll_to: float = 0.0
+var _roll_left: float = 0.0
+## What the line words besides the number: the hero, and how many nodes its tree has.
+var _hero: Hero
+var _all: int = 0
 
 
 ## The parts of hero [param hero_id]'s tab [param host], [param width] UI pixels wide: the top row
@@ -91,7 +100,8 @@ func build_paragon(y: float) -> void:
 ## Puts the medallions' band at [param y] on the tab: the paragon points' line beside them.
 func place_paragon(y: float) -> void:
 	_paragon_y = y
-	paragon_label.position = Vector2(0, y + floorf((AbilityNode.SLOT.y - UiText.LINE_HEIGHT) / 2.0))
+	var tall: float = paragon_cells[0].medallion.size.y if not paragon_cells.is_empty() else 0.0
+	paragon_label.position = Vector2(0, y + floorf((tall - UiText.LINE_HEIGHT) / 2.0))
 	for cell: ParagonCell in paragon_cells:
 		cell.position = Vector2(cell.position.x, y)
 
@@ -133,11 +143,10 @@ func reset_still_stands(hero: Hero) -> bool:
 	return Training.reset_price(hero) == asked_price and reset_reason(hero).is_empty()
 
 
-## The top row's points line for [param hero], whose tree has [param all] nodes:
-## [code]2 points to spend[/code], or with none [code]All 23 learned[/code],
-## [code]No points left[/code] or [code]Next point at level 6[/code].
-static func points_text(hero: Hero, all: int) -> String:
-	var points: int = hero.talent_points()
+## The top row's points line for [param hero], whose tree has [param all] nodes, showing
+## [param points] to spend: [code]2 points to spend[/code], or with none
+## [code]All 23 learned[/code], [code]No points left[/code] or [code]Next point at level 6[/code].
+static func points_text(hero: Hero, all: int, points: int) -> String:
 	if points > 0:
 		return "%d point%s to spend" % [points, "" if points == 1 else "s"]
 	if hero.talents().size() >= all:
@@ -163,15 +172,22 @@ static func next_paying_level(hero: Hero) -> int:
 	return AbilityTree.next_paying_level(hero.level)
 
 
-## The top row for [param hero]: the points line ([param text], the UI colour
-## [param colour]) and the reset, or the question asked and its answers.
-func show_top(hero: Hero, text: String, colour: StringName) -> void:
-	if points_label.text != text:
-		points_label.text = text
-	points_label.size = Vector2(
-		UiText.width(text, true) * POINTS_SCALE, UiText.LINE_HEIGHT * POINTS_SCALE
-	)
-	WindowText.set_colour(points_label, colour)
+## The top row for [param hero], whose tree has [param all] nodes: the points line and the
+## reset, or the question asked and its answers. With [param felt] a point spent rolls the
+## number down to its new value; points gained, or any change unfelt, show at once.
+func show_top(hero: Hero, all: int, felt: bool) -> void:
+	_hero = hero
+	_all = all
+	var points: float = float(hero.talent_points())
+	var heading: float = _roll_to if _roll_left > 0.0 else _shown
+	if not felt or _shown < 0.0 or points > heading:
+		_shown = points
+		_roll_left = 0.0
+	elif points < heading:
+		_roll_from = _shown
+		_roll_to = points
+		_roll_left = AbilityNode.BOUGHT_SECONDS
+	_word_points()
 	var price: String = "Reset %s" % UiFormat.group_thousands(Training.reset_price(hero))
 	if reset_button.text != price:
 		reset_button.text = price
@@ -236,10 +252,33 @@ func draw_rule() -> void:
 		_host.draw_rect(Rect2(0, line_y, _width, 1), UiColours.colour(UiColours.EDGE))
 
 
-## Runs the medallions' pulses and flashes on by [param delta] seconds.
+## Runs the medallions' pulses and flashes, and the points' roll, on by [param delta] seconds.
 func advance(delta: float) -> void:
 	for cell: ParagonCell in paragon_cells:
 		cell.advance(delta)
+	if _roll_left <= 0.0:
+		return
+	_roll_left -= delta
+	if _roll_left <= 0.0001:
+		_roll_left = 0.0
+	var gone: float = 1.0 - _roll_left / AbilityNode.BOUGHT_SECONDS
+	_shown = lerpf(_roll_from, _roll_to, gone)
+	_word_points()
+
+
+## The points the line shows now: the hero's, or while it rolls, between the number it had and
+## its new one.
+func shown_points() -> float:
+	return _shown
+
+
+## Words the points line from the number shown: bold gold with a point, soft without.
+func _word_points() -> void:
+	if _hero == null:
+		return
+	var whole: int = roundi(_shown)
+	WindowText.set_text(points_label, points_text(_hero, _all, whole))
+	WindowText.set_colour(points_label, UiColours.GOLD if whole > 0 else UiColours.SOFT)
 
 
 ## Puts one of the hero's paragon points into the stat of cell [param index] (0-based), if it has
@@ -299,7 +338,7 @@ func _build_top_row() -> void:
 	top_row.size = Vector2(_width, TOP_HEIGHT)
 	_host.add_child(top_row)
 	points_label = WindowText.label("Points", "", UiColours.GOLD, true)
-	points_label.add_theme_font_size_override(&"font_size", UiText.SIZE * POINTS_SCALE)
+	points_label.position = Vector2(0, LINE_Y)
 	points_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	top_row.add_child(points_label)
 	reset_button = WindowText.button("Reset", "Reset")

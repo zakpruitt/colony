@@ -1,11 +1,18 @@
 class_name HeroReadout
 extends RefCounted
 ## What a [HeroWindow] says and the colours it says it in: its lines as shown, its bars'
-## fractions, the colours of its header, its health bar and its portrait's box, and what the hero
-## is doing in words. It reads the simulation and its window, which lays out what it answers,
-## and builds no node.
+## fractions, the colours of its header, its health line and its portrait's box, and what the hero
+## is doing in words. It keeps the health line's trail and glint as [HeroFrameView] does: health
+## lost lingers behind the line for [constant HeroFrameView.TRAIL_SECONDS] before it eases away,
+## and a rise of [constant HeroFrameView.GLINT_RISE] or more glints once along it. It reads the
+## simulation and its window, which lays out what it answers, and builds no node.
 
 var _window: HeroWindow
+## The end of the health lost: held for [member _trail_wait] seconds, then eased down to the line.
+var _trail: EasedValue = EasedValue.new(HeroFrameView.EASE_SECONDS)
+var _trail_wait: float = 0.0
+## Seconds since a glint began along the health line; below 0 while none crosses.
+var _glint_age: float = -1.0
 
 
 ## The readout of [param window].
@@ -13,13 +20,15 @@ func _init(window: HeroWindow) -> void:
 	_window = window
 
 
-## The text of a line of the window, for tests, whichever tab is open: &"class", &"role",
-## &"level", &"health", &"xp", &"activity"; a stat's line (&"stat_damage" and the rest, see
+## The text of a line of the window, for tests, whichever tab is open: &"class", &"role", &"level",
+## &"health" (both its parts), &"xp", &"activity"; a stat's line (&"stat_damage" and the rest, see
 ## [method HeroStatsTab.line]); the Talents tab's &"talent_points" and &"paragon_points", and a
-## paragon stat's &"training_power" ([code]Power 2 +6%[/code]); and &"microskills", the Skills
-## tab's lines, one per line.
+## paragon stat's &"training_power" ([code]Power 2 +6%[/code]); and &"microskills", the Skills tab's
+## lines, one per line.
 func line(key: StringName) -> String:
 	_bring_up(key)
+	if key == &"health":
+		return _window._values[&"health"].text + _window._values[&"most"].text
 	var shown: Label = _line_label(key)
 	if shown != null:
 		return shown.text
@@ -39,6 +48,12 @@ func bar_fraction(key: StringName) -> float:
 		&"xp":
 			return _window._xp.value
 	return 0.0
+
+
+## The label that shows header line [param key] (&"role", &"activity", &"level", &"health" for
+## its number now, &"most" for the rest of it, &"xp"), or null.
+func label(key: StringName) -> Label:
+	return _window._values.get(key, null)
 
 
 ## The colour a header line is drawn in (&"activity", &"level" and so on).
@@ -61,9 +76,67 @@ func health_colour() -> Color:
 	return UiColours.colour(_window._tint)
 
 
-## The border of the portrait's box: the class's colour, a panel's edge for a hero down.
+## The border of the portrait's box: the class's colour over a panel's edge, as on the hero's
+## frame; the edge alone for a hero down.
 func portrait_edge() -> Color:
-	return UiColours.colour(UiColours.EDGE if _window._down else _window._tint)
+	if _window._down:
+		return UiColours.colour(UiColours.EDGE)
+	return UiColours.over(_window._tint, HeroFrameView.BOX_EDGE_SHARE, UiColours.EDGE)
+
+
+## Moves the health line from [param was] toward [param now] (shares of the most) by
+## [param delta] seconds: a fall leaves the length lost behind it, a rise of a tenth or more
+## sends a glint along it. A [param was] below 0 is a line not yet shown: it starts nothing.
+func follow_health(was: float, now: float, delta: float) -> void:
+	var health: EasedValue = _window._health
+	if was >= 0.0 and now < was:
+		_trail.snap(maxf(_trail.value, health.value))
+		_trail_wait = HeroFrameView.TRAIL_SECONDS
+	elif was >= 0.0 and now - was >= HeroFrameView.GLINT_RISE - 0.0001:
+		_glint_age = 0.0
+	health.advance(now, delta)
+	var left: float = delta
+	if _trail_wait > 0.0:
+		_trail_wait -= left
+		left = maxf(-_trail_wait, 0.0)
+		_trail_wait = maxf(_trail_wait, 0.0)
+	if _trail_wait <= 0.0:
+		_trail.advance(now, left)
+	if _trail.value < health.value:
+		_trail.snap(health.value)
+	if _glint_age >= 0.0:
+		_glint_age += delta
+		if _glint_age > UiBar.GLINT_SECONDS + 0.0001:
+			_glint_age = -1.0
+
+
+## The health line at [param share] at once, nothing trailing or glinting.
+func snap_health(share: float) -> void:
+	_window._health.snap(share)
+	_trail.snap(share)
+	_trail_wait = 0.0
+	_glint_age = -1.0
+
+
+## Where the health lost ends along the line, from 0 to 1: at the line when nothing trails.
+func trail() -> float:
+	if _window._down:
+		return 0.0
+	return maxf(_trail.value, _window._health.value)
+
+
+## Where a glint is along the health line's fill, from 0 to 1; below 0 while none crosses.
+func glint_place() -> float:
+	if _glint_age < 0.0:
+		return -1.0
+	return minf(_glint_age / UiBar.GLINT_SECONDS, 1.0)
+
+
+## The colour health lost trails in for the colour [param tint]: the class's dim,
+## [code]soft[/code] for a class with none.
+static func trail_colour(tint: StringName) -> Color:
+	var dim: StringName = UiColours.SOFT if tint == UiColours.BONE else StringName("%s_dim" % tint)
+	return UiColours.colour(dim)
 
 
 ## What the hero is doing, in words; [param fighter] is its fighter in the battle under way, or
@@ -84,12 +157,13 @@ func activity(fighter: Combatant) -> String:
 	return HudFrame.STATE_WORDS.get(expedition.state, "")
 
 
-## The hero's experience in words: "120 / 570 XP, 450 to level 13".
+## The hero's experience in words, after its [code]XP[/code] caption: "120 / 570, 450 to level
+## 13".
 static func xp_words(hero: Hero) -> String:
 	var floor_xp: int = Hero.xp_for_level(hero.level)
 	var next_xp: int = Hero.xp_for_level(hero.level + 1)
 	return (
-		"%d / %d XP, %d to level %d"
+		"%d / %d, %d to level %d"
 		% [hero.xp - floor_xp, next_xp - floor_xp, next_xp - hero.xp, hero.level + 1]
 	)
 
