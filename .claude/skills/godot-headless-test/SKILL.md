@@ -511,6 +511,14 @@ by value, not with `assert_eq` against ints.
 
 ## Small traps
 
+- GUT's own window (its `TestOutput` panel) lies under the game in the same viewport. A real click
+  that nothing of the game stops (on the world, or through the moment's banner, which takes no
+  click) lands on it, and the panel keeps the keyboard focus. Every later test in that process
+  then loses Tab to focus moving (`test_113`'s "Tab never opens the bench", seen only in one CI
+  shard). `MainFixture._click_ui` lets go of a focus taken outside the UI layer. A test that clicks
+  through by `ColonyTest.click` does the same: `get_viewport().gui_get_focus_owner()`, then
+  `release_focus()`.
+
 - GUT fails a test on a `push_error` it did not expect: a test that asks for something unknown on
   purpose (an unknown colour) follows it with `assert_push_error("<part of the message>")`.
 - A helper's name can clash with a fixture's member (`_ui` on `HudFixture` is a parse error,
