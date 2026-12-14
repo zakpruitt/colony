@@ -890,8 +890,8 @@ through `UiColours`; a shared piece of the UI holds no colour of its own. A clas
 and no green for good. **Gold is what you can take or have just gained** (a thing you can afford, a
 point to spend, a gain that just arrived); **what is chosen or on is `bone` with a line under it**; a
 thing that is off is faint and dashed, a thing that wants attention blinks, and what a hero is doing is a
-word. Nothing on the UI layer glows or blurs: a lit thing is lit by its colour against `fill`. Windows
-and tooltips may fade as they open; nothing else is see-through.
+word. Nothing on the UI layer glows or blurs: a lit thing is lit by its colour against `fill`. A tooltip
+fades in as it shows; nothing else is see-through.
 
 ### The pieces
 

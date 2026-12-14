@@ -154,9 +154,11 @@ The picture is drawn in two layers, each in its own pixels.
   bits (numbers, banners, callouts, bolts) ask it too, or `Deepglow`: it is the one list of colours, the
   art tool's too (every sheet names its colours from it), nothing under `game/` asks a `Palette` (the
   `harness` step fails on a script there that does), and a name that is not in `assets/style/deepglow.txt` is an error and shows magenta. A panel's look is one
-  stylebox, `UiTheme.PanelBox` (fill, border, two corner marks), shared by `UiTheme.WINDOW`, `FRAME` and
-  `TIP`: it is not a `StyleBoxFlat`, so code that wants a panel's colours asks `UiColours`. The bars'
-  shimmer has one clock, `UiBar.tick`, moved on by `UiRoot.advance`; a bar redraws on a step, not a frame.
+  stylebox, `UiTheme.PanelBox` (fill, border; a window's top left mark, black outline and shadow), shared
+  by `UiTheme.WINDOW`, `WINDOW_BACK`, `FRAME` and `TIP`: it is not a `StyleBoxFlat`, so code that wants a
+  panel's colours asks `UiColours`. Everything that blinks shares one clock, `UiBar.tick`, moved on by
+  `UiRoot.advance`; a bar itself is still, redrawn only when its value or colour changes or while a
+  glint (`UiBar.glint()`) crosses it.
 - **Coordinates.** While a `UiRoot` is in the tree the window is in `CONTENT_SCALE_MODE_CANVAS_ITEMS` with
   a content size of 640x360: the root viewport still *thinks* in world pixels, so every input event and
   the world keep their 640x360 coordinates (tests push mouse events there), while drawing is at
