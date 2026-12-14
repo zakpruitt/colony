@@ -1,22 +1,22 @@
 class_name StageList
 extends FramePiece
 ## The stage list on the sharp layer: the stages of this area as a column of [constant RUNGS] rows
-## at the right edge, headed by the area's name, shallow at the top, with the party's stage always
-## among them. What each stage is comes from [DepthLadder]; this draws it and hears the mouse.
+## at the right edge, under the purse, shallow at the top, with the party's stage always among
+## them. What each stage is comes from [DepthLadder]; this draws it and hears the mouse.
 ##
-## A row shows its number, loud for a stage the party can reach or a dangerous one and quiet for
-## a safe one ([method risk]), and, drawn in code, what it is: the party's stage (a gold diamond
-## that bobs, its number framed in bone), a held stage (a bone rung, 2 pixels) or one not held
-## (a faint rung, 1 pixel), the target (its number framed in gold, with a gold arrow), a
-## dangerous stage (a bone tick before its number, which blinks) and a guardian's stage (a skull
-## and the guardian's name beside it, struck through while it is beaten). No colour says a
-## state: the words of a row's line do. A click on a row asks for that
-## target ([method click_depth]); resting the mouse on one shows a line in words beside the list
-## ([member hint]). The wheel scrolls it ([member scroll]); while scrolled away an arrow points
-## toward the party, and a click on it, or [constant RETURN_SECONDS] without the mouse over the
-## list, brings it back to following the party; where each thing is drawn is [member layout]'s.
-## [kbd]L[/kbd] hides and shows it; windows are drawn over it. A goal's click shows it and
-## flashes a row ([method flash]).
+## The rows hang on one spine, a vertical edge line, and each row has a tick across it: a held
+## stage's long and bone, any other's short and faint. A row shows its number, plain bone for a
+## stage within reach and soft for any other ([method risk]), and bold bone on the party's
+## stage (a gold diamond on the spine that bobs) and the target's (a gold arrow before the
+## number). A dangerous stage has a bone tick before its number, which blinks; a guardian's stage
+## a skull and the guardian's name right of the spine, struck through while it is beaten. No
+## number has a frame round it, and no colour says a state: the words of a row's line do. A click
+## on a row asks for that target ([method click_depth]); resting the mouse on one shows a line in
+## words beside the list ([member hint]). The wheel scrolls it ([member scroll]); while scrolled
+## away a quiet arrow points toward the party, and a click on it, or [constant RETURN_SECONDS]
+## without the mouse over the list, brings it back to following the party; where each thing is
+## drawn is [member layout]'s. [kbd]L[/kbd] hides and shows it; windows are drawn over it. A
+## goal's click shows it and flashes a row ([method flash]).
 ## It moves only in [method advance], so a test can step it.
 
 ## A click asked for a new target (the HUD mirrors it on its own target number at once).
@@ -25,13 +25,14 @@ signal target_asked(depth: int)
 ## Rows on show at a time.
 const RUNGS: int = 12
 ## UI pixels from one row to the next.
-const PITCH: float = 24.0
-## The panel's width: room for the longest guardian's name beside its stage.
-const WIDTH: float = 150.0
-## The caption's row at the top of the panel, and where the rows start below it.
-const CAPTION_HEIGHT: float = 18.0
-const RUNGS_TOP: float = 20.0
+const PITCH: float = 20.0
+## The widest the list grows for its guardians' names ([method width]).
+const MAX_WIDTH: float = 150.0
+## The padding above and below the rows, where the rows start, and the padding right of the
+## longest name.
 const PADDING: float = 4.0
+const RUNGS_TOP: float = PADDING
+const NAME_PAD: float = 6.0
 ## Rows shown above the party's: the rest are below, where it is heading.
 const ABOVE: int = 4
 ## How fast the list scrolls to a new stage: the share of the way left covered per second, as a
@@ -39,17 +40,19 @@ const ABOVE: int = 4
 const SCROLL_RATE: float = 8.0
 ## Seconds of one bob of the party's diamond (half up, half down).
 const BOB_SECONDS: float = 0.8
-## Columns inside a row, in UI pixels from the row's left edge: the target's arrow, the right edge
-## of the number, the rails either side of the row's bar, the skull and the guardian's name.
-const ARROW_X: float = 5.0
-const NUMBER_RIGHT: float = 38.0
-const RAIL_LEFT: float = 44.0
-const RAIL_RIGHT: float = 58.0
-const SKULL_X: float = 62.0
-const NAME_X: float = 70.0
-## The height of a held stage's rung, and of any other's.
-const HELD_HEIGHT: float = 2.0
-const RUNG_HEIGHT: float = 1.0
+## Columns inside a row, in UI pixels from the row's left edge: the right edge of the number, the
+## spine, the skull and the guardian's name.
+const NUMBER_RIGHT: float = 36.0
+const SPINE_X: float = 44.0
+const SKULL_X: float = 52.0
+const NAME_X: float = 60.0
+## The tick across the spine of a held stage's row, and of any other's.
+const HELD_TICK: Vector2 = Vector2(8, 1)
+const RUNG_TICK: Vector2 = Vector2(4, 1)
+## Columns between the target's arrow and what follows it (the number, or its dangerous tick).
+const ARROW_GAP: float = 2.0
+## How a guardian's name too long for the list ends.
+const CUT: String = "..."
 ## A dangerous stage's tick in 2x9 pixels, as tall as a digit: [code]#[/code] is bone. It stands
 ## [constant TICK_GAP] pixels before the number.
 const TICK: Array[String] = ["##", "##", "##", "##", "##", "##", "..", "##", "##"]
@@ -63,21 +66,8 @@ const SKULL: Array[String] = [".###.", "#####", "#.#.#", "#####", ".#.#."]
 const BELOW_DEEPEST: int = 6
 ## Seconds without the mouse over the list before a scrolled list follows the party again.
 const RETURN_SECONDS: float = 5.0
-## The arrow toward the party while scrolled away: its box's size, centred on the rails.
+## The arrow toward the party while scrolled away: the size of the box it is drawn in and clicked.
 const ARROW_SIZE: Vector2 = Vector2(17, 10)
-## The frame round the number of the target's row (gold: where the party is sent) and of the
-## party's.
-const MARK_COLOURS: Dictionary[StringName, StringName] = {
-	&"target": UiColours.GOLD,
-	&"party": UiColours.BONE,
-}
-## Each frame's box inside its row (x from the row's left, y from its top): the target's round the
-## number column, its left edge where the target's arrow points, and the party's one pixel inside
-## it, so a party on its target shows both.
-const MARK_BOXES: Dictionary[StringName, Rect2] = {
-	&"target": Rect2(12, 2, 30, 20),
-	&"party": Rect2(13, 3, 28, 18),
-}
 ## Seconds the mouse rests on a row before its line shows, as for every tooltip.
 const DELAY: float = UiTip.DELAY
 
@@ -99,13 +89,17 @@ var scroll: StageScroll
 var layout: StageLayout
 
 var _simulation: Simulation
-var _caption: Label
+## The list's width: worked out once, as it is set up ([method width]).
+var _width: float = MAX_WIDTH
 var _hint_text: Label
 var _hint_risk: Label
 ## The drawn rows, clipped to the panel so a part row shows while scrolling.
 var _rungs: Control
 var _numbers: Array[Label] = []
 var _names: Array[Label] = []
+## Each guardian label's whole name (its text may be cut), and whether each number is bold.
+var _whole_names: Array[String] = []
+var _bold: Array[bool] = []
 ## Whether the player wants the list (L); the shop can still hide it.
 var _wanted: bool = true
 ## The party's stage, as the world shows it.
@@ -152,7 +146,7 @@ func _init() -> void:
 	theme_type_variation = UiTheme.FRAME
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	size = Vector2(WIDTH, RUNGS_TOP + RUNGS * PITCH + PADDING)
+	size = Vector2(MAX_WIDTH, RUNGS_TOP + RUNGS * PITCH + PADDING)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -177,7 +171,7 @@ func _gui_input(event: InputEvent) -> void:
 	if button != null and button.pressed:
 		match button.button_index:
 			MOUSE_BUTTON_LEFT:
-				if layout.arrow_rect().has_point(button.position):
+				if layout.on_arrow(button.position):
 					scroll.follow()
 				else:
 					var depth: int = layout.depth_at(button.position)
@@ -207,9 +201,12 @@ func _notification(what: int) -> void:
 			_show_hint()
 
 
+## The spine, under the rows' ticks: it never changes, so the list itself is drawn once.
 func _draw() -> void:
-	var line := Rect2(PADDING, CAPTION_HEIGHT, WIDTH - PADDING * 2.0, 1.0)
-	draw_rect(line, UiColours.colour(UiColours.EDGE))
+	var spine := Rect2(SPINE_X, RUNGS_TOP, 1.0, RUNGS * PITCH)
+	draw_rect(spine, UiColours.colour(UiColours.EDGE))
+	drawn[&"spine"] = [spine]
+	drawn_colours[&"spine"] = UiColours.colour(UiColours.EDGE)
 
 
 ## Call once, before the first advance: the list shows [param simulation]'s stages; [param journal]
@@ -217,27 +214,27 @@ func _draw() -> void:
 func setup(simulation: Simulation, journal: Journal) -> void:
 	_simulation = simulation
 	ladder = DepthLadder.new(simulation, journal)
-	_caption = UiText.label(PlaceText.area_name(simulation.expedition.place), UiColours.SOFT, true)
-	_caption.name = "Caption"
-	_caption.position = Vector2(PADDING + 2.0, 3.0)
-	add_child(_caption)
+	_width = _widest()
+	size.x = _width
 	_rungs = Control.new()
 	_rungs.name = "Rungs"
 	_rungs.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rungs.clip_contents = true
 	_rungs.position = Vector2(0.0, RUNGS_TOP)
-	_rungs.size = Vector2(WIDTH, RUNGS * PITCH)
+	_rungs.size = Vector2(_width, RUNGS * PITCH)
 	_rungs.draw.connect(_draw_rungs)
 	add_child(_rungs)
 	for i: int in RUNGS + 1:
-		var number: Label = UiText.label("", UiColours.SOFT, true)
+		var number: Label = UiText.label("", UiColours.SOFT)
 		number.name = "Number%d" % i
 		_rungs.add_child(number)
 		_numbers.append(number)
+		_bold.append(false)
 		var guardian: Label = UiText.label("", UiColours.SOFT)
 		guardian.name = "Guardian%d" % i
 		_rungs.add_child(guardian)
 		_names.append(guardian)
+		_whole_names.append("")
 	_arrow_layer = Control.new()
 	_arrow_layer.name = "ArrowLayer"
 	_arrow_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -278,11 +275,6 @@ func advance(delta: float) -> void:
 	if _has_pointer and visible:
 		hovered = _under(_pointer)
 	if _rows_changed():
-		# The heading names the area whose stages the rows are.
-		var heading: String = PlaceText.area_name(_simulation.expedition.place)
-		if _caption.text != heading:
-			_caption.text = heading
-			_caption.reset_size()
 		_place_labels()
 		_show_hint()
 		_redraw_changed()
@@ -290,6 +282,12 @@ func advance(delta: float) -> void:
 	if bob_up != _bob_up:
 		_bob_up = bob_up
 		_marker_layer.queue_redraw()
+
+
+## The list's width: room for the longest name among every area's guardian beside its stage, at
+## most [constant MAX_WIDTH]. Worked out once, as the list is set up.
+func width() -> float:
+	return _width
 
 
 ## True while the list is on screen.
@@ -413,10 +411,10 @@ func _hover(at: Vector2) -> void:
 	_show_hint()
 
 
-## The row at [param at] (the list's own coordinates) as drawn now, or 0 over the arrow or off the
+## The row at [param at] (the list's own coordinates) as drawn now, or 0 on the arrow or off the
 ## rows.
 func _under(at: Vector2) -> int:
-	return 0 if layout.arrow_rect().has_point(at) else layout.depth_at(at)
+	return 0 if layout.on_arrow(at) else layout.depth_at(at)
 
 
 ## The party's stage: the one the world shows, so the diamond moves a whole row when the
@@ -490,6 +488,7 @@ func _show_hint() -> void:
 func _place_labels() -> void:
 	worded += 1
 	var top: int = floori(scroll.top)
+	var e: Expedition = _simulation.expedition
 	_risky = false
 	for i: int in _numbers.size():
 		var depth: int = top + i
@@ -501,9 +500,15 @@ func _place_labels() -> void:
 		var looks: DepthLadder.Risk = risk(depth)
 		var dangerous: bool = looks == DepthLadder.Risk.DANGEROUS
 		_risky = _risky or dangerous
-		WindowText.set_colour(number, DepthLadder.RISK_COLOURS[looks])
+		# The party's stage and the target's are bold bone; any other plain, by its risk.
+		var bold: bool = depth == e.depth or depth == ladder.shown_target()
+		if bold != _bold[i]:
+			_bold[i] = bold
+			number.add_theme_font_override(&"font", UiText.font(bold))
+			number.reset_size()
+		WindowText.set_colour(number, UiColours.BONE if bold else DepthLadder.RISK_COLOURS[looks])
 		var row: float = floorf(layout.rung_rect(depth).position.y - RUNGS_TOP)
-		var ink: float = FrameInk.of(text, true)
+		var ink: float = FrameInk.of(text, bold)
 		number.position = Vector2(NUMBER_RIGHT - ink, row + _text_y())
 		# The row below the last is drawn only while it scrolls into view.
 		var on_show: bool = row < RUNGS * PITCH
@@ -511,8 +516,9 @@ func _place_labels() -> void:
 		var guardian: Label = _names[i]
 		var named: String = ladder.guardian_name(depth)
 		guardian.visible = on_show and not named.is_empty()
-		if guardian.text != named:
-			guardian.text = named
+		if _whole_names[i] != named:
+			_whole_names[i] = named
+			guardian.text = _cut(named)
 			guardian.reset_size()
 		# A guardian's name is quiet, loud on a dangerous stage, and faint once it is beaten.
 		var name_colour: StringName = UiColours.BONE if dangerous else UiColours.SOFT
@@ -545,16 +551,12 @@ func _redraw_changed() -> void:
 		_marker_layer.queue_redraw()
 
 
-## Draws the rails and every row on show; the arrow, the strikes and the diamond are on layers
+## Draws every row on show over the spine; the arrow, the strikes and the diamond are on layers
 ## over it.
 func _draw_rungs() -> void:
 	var canvas: Control = _rungs
-	for kind: StringName in [&"arrow", &"target_frame", &"party_frame", &"held", &"rung", &"tick"]:
+	for kind: StringName in [&"arrow", &"held", &"rung", &"tick", &"skull", &"hover", &"flash"]:
 		drawn[kind] = []
-	var rail: Color = UiColours.colour(UiColours.FAINT)
-	var span: float = RUNGS * PITCH
-	canvas.draw_rect(Rect2(RAIL_LEFT, 0.0, 1.0, span), rail)
-	canvas.draw_rect(Rect2(RAIL_RIGHT, 0.0, 1.0, span), rail)
 	var top: int = floori(scroll.top)
 	for depth: int in range(top, top + RUNGS + 1):
 		var row: float = floorf(layout.rung_rect(depth).position.y - RUNGS_TOP)
@@ -563,6 +565,7 @@ func _draw_rungs() -> void:
 
 ## The arrow back to the party, over the rows and outside them.
 func _draw_arrow_layer() -> void:
+	drawn[&"return"] = []
 	var arrow: Rect2 = layout.arrow_rect()
 	if arrow.has_area():
 		_draw_party_arrow(_arrow_layer, arrow)
@@ -584,56 +587,58 @@ func _draw_marker_layer() -> void:
 	_draw_marker(_marker_layer, _marker_at() - Vector2(0.0, bob))
 
 
-## The centre of the party's diamond before its bob, in the rows' coordinates.
+## The centre of the party's diamond before its bob, in the rows' coordinates: on the spine.
 func _marker_at() -> Vector2:
 	var party_y: float = floorf((_party_at - scroll.top) * PITCH + PITCH / 2.0)
-	return Vector2(floorf((RAIL_LEFT + RAIL_RIGHT + 1.0) / 2.0), party_y)
+	return Vector2(SPINE_X, party_y)
 
 
-## The arrow toward the party while scrolled away: a bone triangle on a panel's box, pointing
-## up or down.
+## The arrow toward the party while scrolled away: a quiet soft triangle pointing up or down, in
+## the middle of its box, with no border and no plate.
 func _draw_party_arrow(canvas: Control, box: Rect2) -> void:
-	canvas.draw_rect(box, UiColours.colour(UiColours.FILL))
-	_outline(canvas, box, UiColours.colour(UiColours.EDGE))
 	var up: bool = scroll.points_up()
 	var middle: float = box.position.x + floorf(box.size.x / 2.0)
 	for row: int in 5:
 		var half: int = row if up else 4 - row
-		canvas.draw_rect(
-			Rect2(middle - half, box.position.y + 2.0 + row, half * 2.0 + 1.0, 1.0),
-			UiColours.colour(UiColours.BONE)
-		)
+		var line := Rect2(middle - half, box.position.y + 2.0 + row, half * 2.0 + 1.0, 1.0)
+		_paint(canvas, &"return", line, UiColours.colour(UiColours.SOFT))
 
 
 func _draw_rung(canvas: Control, depth: int, row: float) -> void:
 	var shown: Array[StringName] = marks(depth)
 	var middle: float = row + floorf(PITCH / 2.0)
 	if depth == hovered:
-		var under := Rect2(1.0, row + 1.0, WIDTH - 2.0, PITCH - 2.0)
-		_outline(canvas, under, UiColours.colour(UiColours.SOFT))
+		var under := Rect2(1.0, row + 1.0, _width - 2.0, PITCH - 2.0)
+		_outline(canvas, under, UiColours.colour(UiColours.SOFT), &"hover")
 	if is_flashing(depth) and fmod(FLASH_SECONDS - _flash, BLINK_SECONDS) < BLINK_SECONDS / 2.0:
-		var lit := Rect2(1.0, row + 1.0, WIDTH - 2.0, PITCH - 2.0)
-		_outline(canvas, lit, UiColours.colour(UiColours.GOLD))
+		var lit := Rect2(1.0, row + 1.0, _width - 2.0, PITCH - 2.0)
+		_outline(canvas, lit, UiColours.colour(UiColours.GOLD), &"flash")
 		_outline(canvas, lit.grow(-1.0), UiColours.over(UiColours.GOLD, FramePiece.DIM_SHARE))
-	# Frames round the target's and the party's numbers (drawn under the numbers).
-	for mark: StringName in MARK_BOXES:
-		if shown.has(mark):
-			var box := Rect2(MARK_BOXES[mark].position + Vector2(0.0, row), MARK_BOXES[mark].size)
-			var frame: Color = UiColours.colour(MARK_COLOURS[mark])
-			_outline(canvas, box, frame, StringName("%s_frame" % mark))
-	var across: float = RAIL_RIGHT - RAIL_LEFT + 1.0
-	if shown.has(&"held"):
-		var held := Rect2(RAIL_LEFT, middle - 1.0, across, HELD_HEIGHT)
-		_paint(canvas, &"held", held, UiColours.colour(UiColours.BONE))
-	else:
-		var rung := Rect2(RAIL_LEFT, middle, across, RUNG_HEIGHT)
-		_paint(canvas, &"rung", rung, UiColours.colour(UiColours.FAINT))
-	if risk(depth) == DepthLadder.Risk.DANGEROUS:
+	# The tick across the spine.
+	var held: bool = shown.has(&"held")
+	var tick: Vector2 = HELD_TICK if held else RUNG_TICK
+	var across := Rect2(Vector2(SPINE_X - tick.x / 2.0, middle), tick)
+	var colour: StringName = UiColours.BONE if held else UiColours.FAINT
+	_paint(canvas, &"held" if held else &"rung", across, UiColours.colour(colour))
+	var dangerous: bool = risk(depth) == DepthLadder.Risk.DANGEROUS
+	if dangerous:
 		_draw_tick(canvas, depth, row)
 	if shown.has(&"guardian"):
 		_draw_skull(canvas, Vector2(SKULL_X, middle - 3.0), shown.has(&"guardian_beaten"))
 	if shown.has(&"target"):
-		_draw_arrow(canvas, Vector2(ARROW_X, middle))
+		_draw_arrow(canvas, Vector2(_arrow_x(depth, dangerous), middle))
+
+
+## Where the target's arrow on the row of [param depth] starts: left of its number, and of the
+## number's tick when it is [param dangerous].
+func _arrow_x(depth: int, dangerous: bool) -> float:
+	var index: int = depth - floori(scroll.top)
+	if index < 0 or index >= _numbers.size():
+		return 0.0
+	var before: float = _numbers[index].position.x - ARROW_GAP
+	if dangerous:
+		before -= TICK[0].length() + TICK_GAP
+	return before - 5.0
 
 
 ## A dangerous stage's tick before the number of the row at [param depth], whose top is
@@ -666,7 +671,7 @@ func _outline(canvas: Control, rect: Rect2, colour: Color, kind: StringName = &"
 
 
 ## The party's diamond: gold with an edge in the panel's fill and a glint of gold's hot,
-## centred on [param at].
+## centred on [param at] (a column of the spine).
 func _draw_marker(canvas: Control, at: Vector2) -> void:
 	var around: Color = UiColours.colour(UiColours.FILL)
 	var gold: Color = UiColours.colour(UiColours.GOLD)
@@ -710,7 +715,40 @@ func _record(canvas: Control, kind: StringName, rect: Rect2) -> void:
 ## A guardian's skull at [param at] (its top-left), dim when beaten.
 func _draw_skull(canvas: Control, at: Vector2, beaten: bool) -> void:
 	var bone: Color = UiColours.colour(UiColours.FAINT if beaten else UiColours.BONE)
+	_record(canvas, &"skull", Rect2(at, Vector2(SKULL[0].length(), SKULL.size())))
 	for y: int in SKULL.size():
 		for x: int in SKULL[y].length():
 			if SKULL[y][x] == "#":
 				canvas.draw_rect(Rect2(at.x + x, at.y + y, 1.0, 1.0), bone)
+
+
+## The width every area's guardian's name needs beside its stage, at most [constant MAX_WIDTH].
+func _widest() -> float:
+	var longest: float = 0.0
+	for id: StringName in Content.area_ids():
+		var guardian: MonsterDef = Content.monster(Content.area(id).guardian)
+		if guardian != null:
+			longest = maxf(longest, FrameInk.of(guardian.display_name))
+	return minf(NAME_X + longest + NAME_PAD, MAX_WIDTH)
+
+
+## The guardian's name on the row at [param depth] as shown: its label's text, already cut, while
+## the row is on show and labelled; cut here otherwise.
+func _shown_name(depth: int) -> String:
+	var named: String = ladder.guardian_name(depth)
+	var i: int = depth - floori(scroll.top)
+	if i >= 0 and i < _names.size() and _whole_names[i] == named:
+		return _names[i].text
+	return _cut(named)
+
+
+## [param named] as it fits between the skull and the list's right padding: whole, or cut short
+## and ended with [constant CUT]. Worked out only as a row's guardian changes.
+func _cut(named: String) -> String:
+	var room: float = _width - NAME_PAD - NAME_X
+	if FrameInk.of(named) <= room:
+		return named
+	var kept: String = named
+	while not kept.is_empty() and UiText.width(kept.strip_edges() + CUT) - UiText.SPACING > room:
+		kept = kept.left(-1)
+	return kept.strip_edges() + CUT

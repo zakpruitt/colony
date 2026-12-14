@@ -156,7 +156,9 @@ func test_r1_rungs_show_risk() -> void:
 			var risk: DepthLadder.Risk = expected[depth]
 			var what: String = "level %d, safe %d, depth %d" % [lowest, safe, depth]
 			assert_eq(ladder.risk(depth), risk, "%s: %s" % [what, DepthLadder.Risk.keys()[risk]])
-			assert_eq(_number_colour(depth), _risk_colour(risk), "%s: its number's colour" % what)
+			# The party's and the target's numbers are bold bone, whatever the risk (spec 207).
+			var colour: Color = _risk_colour(risk) if depth != safe else UiColours.colour(&"bone")
+			assert_eq(_number_colour(depth), colour, "%s: its number's colour" % what)
 		# Danger is told by the tick: on each dangerous stage on show, and on no other.
 		var ticked: Array[int] = await _ticked()
 		for depth: int in expected:
@@ -166,11 +168,11 @@ func test_r1_rungs_show_risk() -> void:
 		for depth: int in ticked:
 			assert_eq(ladder.risk(depth), far, "stage %d has a tick: it is dangerous" % depth)
 
-	# The party's own rung and the target's are coloured by risk too.
+	# The party's own rung and the target's are bold bone, their risk told by the tick (spec 207).
 	_levels(1)
 	_situation(4, 2, 4, 6)
-	assert_eq(_number_colour(4), _risk_colour(DepthLadder.Risk.DANGEROUS), "the party's rung")
-	assert_eq(_number_colour(6), _risk_colour(DepthLadder.Risk.DANGEROUS), "the target's rung")
+	assert_eq(_number_colour(4), UiColours.colour(&"bone"), "the party's rung")
+	assert_eq(_number_colour(6), UiColours.colour(&"bone"), "the target's rung")
 	assert_eq(_number_colour(2), _risk_colour(DepthLadder.Risk.SAFE), "the safe rung")
 
 
@@ -374,9 +376,10 @@ func test_r6_nothing_else_changes() -> void:
 	# Spec 062: on the sharp layer, at the frame's right edge under the purse, in UI pixels.
 	var rect: Rect2 = ladder.get_rect()
 	var room := Vector2(UiRoot.MIN_ROOM)  # a HUD alone lays its frame out at the least room
-	var top: float = HudFrame.FRAME_TOP + PlacePanel.HEIGHT + HudFrame.FRAME_GAP
-	assert_eq(rect.size, Vector2(150, 312), "the list's size: 12 rows of 24 under its heading")
-	assert_eq(rect.position, Vector2(room.x - HudFrame.FRAME_EDGE - StageList.WIDTH, top), "place")
+	var top: float = HudFrame.FRAME_TOP + Purse.HEIGHT + HudFrame.FRAME_GAP
+	assert_eq(rect.size, Vector2(ladder.width(), 248), "the list's size: 12 rows of 20, no heading")
+	var left: float = room.x - HudFrame.FRAME_EDGE - ladder.width()
+	assert_eq(rect.position, Vector2(left, top), "place")
 	var hash_before: int = _sim.state_hash()
 	var target: int = _sim.expedition.target_depth
 	for i: int in 4:

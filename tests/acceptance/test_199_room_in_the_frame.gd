@@ -349,7 +349,7 @@ func _list_walk(room: Vector2i) -> void:
 	_reached["deep"] = list.scroll.first() == DEEP - StageList.ABOVE
 	list._notification(Control.NOTIFICATION_MOUSE_ENTER)
 	for notch: int in [1, 1, 1, -1]:
-		_notch(list, notch > 0, Vector2(StageList.WIDTH / 2.0, StageList.RUNGS_TOP + 5.0))
+		_notch(list, notch > 0, Vector2(list.width() / 2.0, StageList.RUNGS_TOP + 5.0))
 		for i: int in 6:
 			_hud.advance(STEP)
 			await _note_list("scrolled %d %d" % [notch, i])
@@ -358,11 +358,11 @@ func _list_walk(room: Vector2i) -> void:
 	_reached["scrolled"] = not list.scroll.is_following() and list.layout.arrow_rect().has_area()
 	assert_true(list.scroll.points_up(), "scrolled deeper: the arrow points up to the party")
 	for i: int in 20:
-		_notch(list, false, Vector2(StageList.WIDTH / 2.0, StageList.RUNGS_TOP + 5.0))
+		_notch(list, false, Vector2(list.width() / 2.0, StageList.RUNGS_TOP + 5.0))
 	_settle()
 	await _note_list("scrolled to the end")
 	for i: int in 40:
-		_notch(list, true, Vector2(StageList.WIDTH / 2.0, StageList.RUNGS_TOP + 5.0))
+		_notch(list, true, Vector2(list.width() / 2.0, StageList.RUNGS_TOP + 5.0))
 	_settle()
 	await _note_list("scrolled to the top")
 	_click_ladder(list.layout.arrow_rect().get_center())

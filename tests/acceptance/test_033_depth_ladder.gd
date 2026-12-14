@@ -7,7 +7,6 @@ extends "res://tests/support/hud_fixture.gd"
 
 const SEED: int = 1
 const STRONG_LEVEL: int = 40
-const TOP_BAND: float = 28.0
 const CLICK_HINT: String = "Click to send the party here"
 const STATES: Array[StringName] = [&"held", &"visited", &"unreached"]
 
@@ -88,7 +87,8 @@ func test_r1_ladder_of_depths() -> void:
 	assert_gte(rect.end.x, SCREEN.x - Hud.MARGIN - 2.0, "against the right edge %s" % rect)
 	# Spec 062: 150 UI pixels, a sixth of the screen at most.
 	assert_lte(rect.size.x, SCREEN.x / 6.0, "narrow %s" % rect)
-	assert_gte(rect.position.y, TOP_BAND, "below the top band %s" % rect)
+	var purse: Rect2 = UiFormat.on_screen(_hud.purse)
+	assert_gte(rect.position.y, purse.end.y, "below the purse (spec 207) %s" % rect)
 	assert_lte(rect.end.y, _frames_top(), "above the party frames %s" % rect)
 	for rung: int in range(ladder.scroll.first(), ladder.scroll.first() + StageList.RUNGS):
 		var inside := Rect2(Vector2.ZERO, ladder.size)  # in the list's own pixels (spec 062)
@@ -301,7 +301,7 @@ func test_r6_stays_out_of_the_way() -> void:
 	_sim.party.gold = 9_876_543
 	_situation(120, 119, 120, 123)
 	var rect: Rect2 = UiFormat.on_screen(ladder)
-	assert_gte(rect.position.y, TOP_BAND, "below the top band")
+	assert_gte(rect.position.y, UiFormat.on_screen(_hud.purse).end.y, "below the purse")
 	for control: Control in [_hud.place_panel, _hud.purse]:
 		assert_false(rect.intersects(control.get_global_rect()), "clear of %s" % control.name)
 	for frame: HeroFrameView in _hud.frames:

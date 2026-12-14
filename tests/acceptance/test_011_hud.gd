@@ -115,14 +115,16 @@ func test_r3_gold_follows_the_coins() -> void:
 	_hud.advance(2.9)
 	assert_eq(_hud.shown_gold(), 100, "behind until 3 s after the last coin")
 	_hud.advance(0.2)
-	assert_eq(_hud.shown_gold(), 1_234_567, "then catches up at once")
+	_hud.advance(Purse.ROLL_SECONDS)
+	assert_eq(_hud.shown_gold(), 1_234_567, "then catches up, rolling (spec 207)")
 	# Spec 052: from 10,000 the top bar shortens the count so the resources fit beside it; below
 	# that it keeps its thousands separators.
 	assert_eq(_hud.purse.gold_label.text, "1.2M", "shortened")
 
 	_sim.party.gold = 50
 	_hud.advance(0.016)
-	assert_eq(_hud.shown_gold(), 50, "never shows more than the party has")
+	_hud.advance(Purse.ROLL_SECONDS)
+	assert_eq(_hud.shown_gold(), 50, "rolls down to what the party has (spec 207)")
 	assert_eq(_hud.purse.gold_label.text, "50")
 
 

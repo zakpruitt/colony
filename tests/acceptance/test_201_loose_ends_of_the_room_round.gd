@@ -109,17 +109,14 @@ func test_r3_a_run_is_what_it_was() -> void:
 # --- R4 ------------------------------------------------------------------------
 
 
-func test_r4_the_up_arrow_sits_in_the_caption() -> void:
+func test_r4_the_up_arrow_sits_on_the_top_edge() -> void:
 	var list: StageList = _deep_list()
 	list.scroll.by(2)
 	_settle()
 	assert_true(list.scroll.points_up(), "setup: the party above the view")
 	var size: Vector2 = StageList.ARROW_SIZE
-	var at := Vector2(
-		StageList.WIDTH - StageList.PADDING - size.x,
-		floorf((StageList.CAPTION_HEIGHT - size.y) / 2.0)
-	)
-	assert_eq(list.layout.arrow_rect(), Rect2(at, size), "right of the caption, in its row")
+	var at := Vector2(list.width() - StageList.PADDING - size.x, 0.0)
+	assert_eq(list.layout.arrow_rect(), Rect2(at, size), "at the right, on the panel's top edge")
 
 
 func test_r4_the_down_arrow_sits_on_the_bottom_edge() -> void:
@@ -128,11 +125,8 @@ func test_r4_the_down_arrow_sits_on_the_bottom_edge() -> void:
 	_settle()
 	assert_false(list.scroll.points_up(), "setup: the party below the view")
 	var size: Vector2 = StageList.ARROW_SIZE
-	var at := Vector2(
-		floorf((StageList.RAIL_LEFT + StageList.RAIL_RIGHT + 1.0 - size.x) / 2.0),
-		list.size.y - size.y
-	)
-	assert_eq(list.layout.arrow_rect(), Rect2(at, size), "under the rail, on the panel's edge")
+	var at := Vector2(list.width() - StageList.PADDING - size.x, list.size.y - size.y)
+	assert_eq(list.layout.arrow_rect(), Rect2(at, size), "at the right, on the panel's edge")
 
 
 func test_r4_the_partys_row_on_top_points_up() -> void:
@@ -165,9 +159,9 @@ func test_r4_the_diamond_sits_in_its_rung() -> void:
 	var list: StageList = _deep_list()
 	var rung: Rect2 = list.layout.rung_rect(DEEP)
 	var diamond: Rect2 = list.layout.mark_rect(DEEP, &"diamond")
-	var middle: float = floorf((StageList.RAIL_LEFT + StageList.RAIL_RIGHT + 1.0) / 2.0)
+	var middle: float = StageList.SPINE_X
 	var box := Rect2(middle - 6.0, rung.position.y + StageList.PITCH / 2.0 - 6.0, 13.0, 12.0)
-	assert_eq(diamond, box, "on the rail, in the middle of the party's row")
+	assert_eq(diamond, box, "on the spine, in the middle of the party's row")
 	assert_true(rung.encloses(diamond), "within the row")
 	assert_false(list.layout.mark_rect(DEEP + 1, &"diamond").has_area(), "not on another row")
 

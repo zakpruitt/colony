@@ -120,8 +120,8 @@ func test_r2_stage_list() -> void:
 		_situation(main, 1, 12, 1)  # been deep, so the list scrolls (spec 047)
 		var list: StageList = hud.ladder
 		await _frames()
-		_assert_drawn(list, &"party_frame", 1, "%s: the party's frame" % what)
-		_assert_drawn(list, &"target_frame", 1, "%s: the target's frame" % what)
+		_assert_drawn(list, &"held", 1, "%s: the party's row ticked as held" % what)
+		_assert_mark(list, &"diamond", 1, "%s: the party's diamond" % what)
 		_assert_drawn(list, &"arrow", 1, "%s: the target's arrow" % what)
 		assert_true(main.ui.is_ancestor_of(list), "%s: the list is on the sharp layer" % what)
 		assert_true(list.is_visible_in_tree(), "%s: and shown" % what)
@@ -129,9 +129,10 @@ func test_r2_stage_list() -> void:
 		assert_almost_eq(
 			rect.end.x, room.x - HudFrame.FRAME_EDGE, 1.0, "%s: at the right edge" % what
 		)
-		var caption: Label = list.find_child("Caption", true, false)
-		assert_eq(caption.text, PlaceText.area_name(e.place), "%s: headed by the area" % what)
-		assert_eq(_font_of(caption), UiText.font(true), "%s: in the new font" % what)
+		assert_null(list.find_child("Caption", true, false), "%s: no heading" % what)
+		var area_button: UiButton = hud.place_panel.area_button
+		assert_eq(area_button.text, PlaceText.area_name(e.place), "%s: the plate names it" % what)
+		assert_eq(_font_of(list.find_child("Number2", true, false) as Label), UiText.font(), what)
 		# The guardian's name beside its stage, struck through once beaten.
 		var guardian: String = list.ladder.guardian_name(GUARDIAN_DEPTH)
 		var named: Label = _guardian_label(list, guardian)
@@ -150,6 +151,8 @@ func test_r2_stage_list() -> void:
 			var number: Label = list.find_child("Number%d" % i, true, false)
 			var depth: int = int(number.text)
 			var colour: StringName = DepthLadder.RISK_COLOURS[list.risk(depth)]
+			if list.marks(depth).has(&"party") or list.marks(depth).has(&"target"):
+				colour = &"bone"  # the party's and the target's, bold
 			assert_eq(
 				number.get_theme_color(&"font_color"),
 				UiColours.colour(colour),
@@ -188,9 +191,9 @@ func test_r2_stage_list() -> void:
 		assert_true(list.marks(3).has(&"target"), "%s: shown as the target" % what)
 		hud.advance(STEP)
 		await _frames()
-		_assert_drawn(list, &"target_frame", 3, "%s: the target's frame moves" % what)
+		_assert_mark(list, &"target", 3, "%s: the target's mark moves" % what)
 		_assert_drawn(list, &"arrow", 3, "%s: and its arrow" % what)
-		_assert_drawn(list, &"party_frame", 1, "%s: the party's stays" % what)
+		_assert_mark(list, &"diamond", 1, "%s: the party's stays" % what)
 		# The wheel scrolls; the arrow returns to the party.
 		var middle: Vector2 = main.ui.ui_to_world(_row_at(list, 4))
 		mouse_move(middle)
@@ -247,6 +250,13 @@ func _assert_drawn(list: StageList, kind: StringName, depth: int, what: String) 
 	for rect: Rect2 in list.drawn.get(kind, []):
 		found = found or row.encloses(rect)  # the arrow is noted a column at a time
 	assert_true(found, "%s: %s on row %s: %s" % [what, kind, row, list.drawn.get(kind, [])])
+
+
+## Asserts [param list] has a [param kind] mark on the row of [param depth].
+func _assert_mark(list: StageList, kind: StringName, depth: int, what: String) -> void:
+	var mark: Rect2 = list.layout.mark_rect(depth, kind)
+	assert_true(mark.has_area(), "%s: %s on row %d" % [what, kind, depth])
+	assert_true(list.layout.rung_rect(depth).encloses(mark), "%s: within it" % what)
 
 
 ## The middle of the row of [param depth] on [param list], in UI pixels.
@@ -693,7 +703,7 @@ func test_r10_fits_both_rooms() -> void:
 			var named: String = Content.monster(Content.area(id).guardian).display_name
 			assert_lte(
 				StageList.NAME_X + GoalRow.ink(named),
-				StageList.WIDTH - StageList.PADDING,
+				hud.ladder.width() - StageList.NAME_PAD,
 				"%s: '%s' fits beside its stage" % [what, named]
 			)
 		# Windows are drawn over the goals and the list, as over the world.
