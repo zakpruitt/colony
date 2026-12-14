@@ -8,7 +8,8 @@ extends Node
 ## areas reported opened on its tick, and is queued on the next [method advance];
 ## [br]- an area opened with no guardian's banner to carry it gets its own, with its resource's
 ## icon: [code]New area: Ember Deep[/code] over [code]It gives embers[/code];
-## [br]- a level bursts the hero's frame and steps its level number up
+## [br]- a level sends a burst's sparks up from the hero's frame (sparks only: the frame flashes
+## its own border, [method HeroFrameView.level_up]) and steps its level number up
 ## ([method HeroFrameView.step_level]); no banner;
 ## [br]- a talent point gained pulses that frame's tag ([method HeroFrameView.pulse_tag]);
 ## [br]- a new safe stage bursts the place panel's [code]Safe N[/code] and steps it up
@@ -70,7 +71,7 @@ func _on_sim_event(event: SimEvent) -> void:
 		SimEvent.Kind.LEVEL_UP:
 			var frame: HeroFrameView = _frame_of(event.target_id)
 			if frame != null and _moment.may_start(event):
-				_moment.burst(frame, event, true)
+				_moment.burst(frame, event, true, true)
 				frame.step_level()
 		SimEvent.Kind.TALENT_POINT_GAINED:
 			var frame: HeroFrameView = _frame_of(event.source_id)

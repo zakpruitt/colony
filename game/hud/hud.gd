@@ -35,12 +35,8 @@ extends Control
 const MARGIN: float = 4.0
 ## Seconds after the last coin before a shown gold count that is still behind catches up.
 const GOLD_CATCH_UP_SECONDS: float = 3.0
-## Seconds the gold count bumps on each coin.
-const GOLD_BUMP_SECONDS: float = 0.15
 ## Seconds the depth number is emphasised after a change of depth.
 const DEPTH_EMPHASIS_SECONDS: float = 0.6
-## The gold count's colour while a coin bumps it.
-const GOLD_HOT: StringName = &"gold_hot"
 
 ## The frame of the screen: the room-sized control its pieces hang from.
 var screen_frame: Control
@@ -122,7 +118,6 @@ var _frames_by_id: Dictionary[int, HeroFrameView] = {}
 ## The gold count on show: it rolls to a new value where it would jump ([Purse.Roll]).
 var _gold: Purse.Roll = Purse.Roll.new()
 var _since_coin: float = 0.0
-var _gold_bump: float = 0.0
 var _depth: int = 0
 var _depth_emphasis: float = 0.0
 ## A target asked for that the simulation has not applied yet (it applies on the next tick), or 0.
@@ -277,7 +272,6 @@ func advance(delta: float) -> void:
 			if stalled:
 				frame.snap()
 	if stalled:
-		_gold_bump = 0.0
 		_gold.set_at(_simulation.party.gold)
 		_depth_emphasis = 0.0
 		_depth = _simulation.expedition.depth
@@ -419,11 +413,6 @@ func icon(part: StringName) -> Texture2D:
 ## True when the HUD shows auto-push as on.
 func auto_on() -> bool:
 	return _auto_on
-
-
-## Seconds of the gold count's bump left; 0 when still.
-func gold_bump() -> float:
-	return _gold_bump
 
 
 ## Seconds of the depth number's emphasis left; 0 when still.
@@ -579,7 +568,6 @@ func _adopt_clock(clock: Label) -> void:
 ## [constant GOLD_CATCH_UP_SECONDS] after the last coin.
 func _advance_gold(delta: float) -> void:
 	var gold: int = _simulation.party.gold
-	_gold_bump = maxf(_gold_bump - delta, 0.0)
 	_gold.advance(delta)
 	if _gold.goal() > gold:
 		_gold.roll_to(gold)
@@ -595,12 +583,10 @@ func _advance_gold(delta: float) -> void:
 
 
 func _show_gold() -> void:
-	var lift: float = 1.0 if _gold_bump > GOLD_BUMP_SECONDS / 2.0 else 0.0
-	var colour: StringName = GOLD_HOT if _gold_bump > 0.0 else UiColours.GOLD
 	if _gold_text.is_empty() or _gold.shown != _gold_text_of:
 		_gold_text_of = _gold.shown
 		_gold_text = UiFormat.short_count(_gold.shown)  # short, so the resources fit beside it
-	purse.show_gold(_gold_text, colour, lift)
+	purse.show_gold(_gold_text)
 
 
 func _advance_depth(delta: float) -> void:
@@ -884,8 +870,8 @@ func _fresh(event: SimEvent) -> bool:
 func _on_coin_collected(amount: int) -> void:
 	_gold.add(maxi(amount, 0), _simulation.party.gold)
 	_since_coin = 0.0
-	_gold_bump = GOLD_BUMP_SECONDS
 	_show_gold()
+	purse.landed()  # a stale coin comes in a catch-up, whose stall ends it this frame
 
 
 func _step_target(by: int) -> void:

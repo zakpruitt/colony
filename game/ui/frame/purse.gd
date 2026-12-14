@@ -6,6 +6,11 @@ extends FramePiece
 ## 10,000 ([method UiFormat.short_count]). The gold is bold gold; a resource's count is plain
 ## bone, its icon carrying the colour, and faint while it still shows none.
 ##
+## Gold arriving is felt here ([method landed]): as a coin lands the coin is drawn a pixel up and
+## the gold count in [code]gold_hot[/code] for [constant LAND_SECONDS], then both are back; a
+## resource's icon landing does the same for it, its count in bone. A landing while one runs
+## starts it again. It moves a control and sets a colour as it starts and ends, nothing between.
+##
 ## The gold count is the HUD's ([method Hud.shown_gold]), which counts each coin in as it lands. The
 ## resource counts tick up the same way: a drop's icons ([ResourceEffects]) count in at once as
 ## they arrive, or move a roll under way with them ([method Roll.add]). A count still behind
@@ -31,6 +36,10 @@ const ICON: Vector2 = Vector2(16, 16)
 ## The icons' top, and the counts' top, at rest.
 const ICON_Y: float = 4.0
 const COUNT_Y: float = ICON_Y + 1.0
+## Seconds the coin, or a resource's icon, shows that something landed.
+const LAND_SECONDS: float = 0.12
+## The gold count's colour while a coin lands.
+const GOLD_HOT: StringName = &"gold_hot"
 ## The purse's own tooltip, under its title.
 const GOLD_TIP: String = "Gold from fights, to spend in the Camp."
 
@@ -46,8 +55,8 @@ var _simulation: Simulation
 var _effects: ResourceEffects
 var _rolls: Dictionary[StringName, Roll] = {}
 var _since_icon: float = 0.0
-var _lift: float = 0.0
-var _gold_colour: StringName = &""
+## Seconds left of each landing, by resource id; the gold's under the empty id.
+var _landing: Dictionary[StringName, float] = {}
 ## How wide the gold's words ink, measured as they change.
 var _gold_ink: float = 0.0
 ## The count each resource's label was worded for, and how wide its words ink (-1 while hidden).
@@ -70,6 +79,7 @@ func _init(coin: Texture2D = null) -> void:
 	gold_label.name = "Gold"
 	_gold_ink = FrameInk.of(gold_label.text, true)
 	add_child(gold_label)
+	_landing[&""] = 0.0
 	for id: StringName in Content.resource_ids():
 		var icon: TextureRect = _icon_rect("Icon_%s" % id, ResourceIcon.texture(id))
 		add_child(icon)
@@ -79,6 +89,7 @@ func _init(coin: Texture2D = null) -> void:
 		add_child(label)
 		labels[id] = label
 		_rolls[id] = Roll.new()
+		_landing[id] = 0.0
 		_worded[id] = -1
 		_inks[id] = -1.0
 
@@ -91,6 +102,7 @@ func setup(simulation: Simulation, effects: ResourceEffects) -> void:
 		_rolls[id].set_at(simulation.party.resource(id))
 	if effects != null and not effects.resource_collected.is_connected(_on_collected):
 		effects.resource_collected.connect(_on_collected)
+		effects.resource_landed.connect(_on_landed)
 	advance(0.0)
 
 
@@ -98,6 +110,11 @@ func setup(simulation: Simulation, effects: ResourceEffects) -> void:
 ## behind rolls up once no icon has come for [constant CATCH_UP_SECONDS]. Called every frame by
 ## the HUD; tests call it.
 func advance(delta: float) -> void:
+	for id: StringName in _landing:
+		if _landing[id] > 0.0:
+			_landing[id] = maxf(_landing[id] - delta, 0.0)
+			if _landing[id] <= 0.0:
+				_show_landing(id)
 	if _simulation == null:
 		return
 	var behind: bool = false
@@ -120,8 +137,12 @@ func advance(delta: float) -> void:
 		_rolls[id].roll_to(maxi(_rolls[id].goal(), _simulation.party.resource(id)))
 
 
-## Every resource count shows the party's at once (after a stall).
+## Every resource count shows the party's at once (after a stall), and no landing runs.
 func catch_up() -> void:
+	for id: StringName in _landing:
+		if _landing[id] > 0.0:
+			_landing[id] = 0.0
+			_show_landing(id)
 	if _simulation == null:
 		return
 	for id: StringName in Content.resource_ids():
@@ -165,23 +186,32 @@ func add_tips(tips: UiTip) -> void:
 	tips.attach(self, GOLD_TIP, "Gold")
 
 
-## Shows the gold as [param text] in [param colour], lifted [param lift] UI pixels (its bump),
-## and returns the purse's width. Lays it out again only when something it is laid out from
-## changed; the lift moves the gold alone.
-func show_gold(text: String, colour: StringName, lift: float) -> float:
+## Shows the gold as [param text] and returns the purse's width. Lays it out again only when
+## something it is laid out from changed. Its colour and the coin's place are the landing's
+## ([method landed]).
+func show_gold(text: String) -> float:
 	if gold_label.text != text:
 		gold_label.text = text
 		_gold_ink = FrameInk.of(text, true)
-	if colour != _gold_colour:
-		_gold_colour = colour
-		WindowText.set_colour(gold_label, colour)
 	_word_counts()
 	_lay_out_on_change()
-	if lift != _lift:
-		_lift = lift
-		coin_icon.position.y = ICON_Y - lift
-		gold_label.position.y = COUNT_Y - lift
 	return size.x
+
+
+## Something landed at the purse: a coin ([param id] empty) or an icon of resource [param id].
+## Its icon is drawn a pixel up and its count lit for [constant LAND_SECONDS], from now.
+func landed(id: StringName = &"") -> void:
+	if not _landing.has(id):
+		return
+	var running: bool = _landing[id] > 0.0
+	_landing[id] = LAND_SECONDS
+	if not running:
+		_show_landing(id)
+
+
+## True while a landing of [param id] (empty: the gold) shows.
+func is_landing(id: StringName) -> bool:
+	return _landing.has(id) and _landing[id] > 0.0
 
 
 ## The purse may be at most [param room] UI pixels wide: the gaps between its entries close from
@@ -224,15 +254,15 @@ func lay_out() -> float:
 	if entries > 1:
 		var spare: float = floorf((_room - PAD * 2.0 - inks) / (entries - 1))
 		gap = clampf(spare, LEAST_GAP, ENTRY_GAP)
-	coin_icon.position = Vector2(PAD, ICON_Y - _lift)
-	gold_label.position = Vector2(PAD + ICON.x + ICON_GAP, COUNT_Y - _lift)
+	coin_icon.position = Vector2(PAD, ICON_Y - _up(&""))
+	gold_label.position = Vector2(PAD + ICON.x + ICON_GAP, COUNT_Y)
 	gold_label.reset_size()
 	var x: float = gold_label.position.x + _gold_ink
 	for id: StringName in Content.resource_ids():
 		if _inks[id] < 0.0:
 			continue
 		x += gap
-		icons[id].position = Vector2(x, ICON_Y)
+		icons[id].position = Vector2(x, ICON_Y - _up(id))
 		labels[id].position = Vector2(x + ICON.x + ICON_GAP, COUNT_Y)
 		labels[id].reset_size()
 		x = labels[id].position.x + _inks[id]
@@ -256,12 +286,40 @@ func _word_counts() -> void:
 			_worded[id] = count
 			label.text = UiFormat.short_count(count)
 			_inks[id] = FrameInk.of(label.text)
-			WindowText.set_colour(label, UiColours.FAINT if count <= 0 else UiColours.BONE)
+			_colour_count(id)
+
+
+## Shows whether [param id] (empty: the gold) is landing: its icon a pixel up or at rest, its
+## count lit or at rest.
+func _show_landing(id: StringName) -> void:
+	if id.is_empty():
+		coin_icon.position.y = ICON_Y - _up(id)
+		WindowText.set_colour(gold_label, GOLD_HOT if is_landing(id) else UiColours.GOLD)
+		return
+	icons[id].position.y = ICON_Y - _up(id)
+	_colour_count(id)
+
+
+## How far up [param id]'s icon is drawn now: a pixel while it lands.
+func _up(id: StringName) -> float:
+	return 1.0 if is_landing(id) else 0.0
+
+
+## Resource [param id]'s count in bone, or faint while it shows none and nothing lands.
+func _colour_count(id: StringName) -> void:
+	var faint: bool = shown(id) <= 0 and not is_landing(id)
+	WindowText.set_colour(labels[id], UiColours.FAINT if faint else UiColours.BONE)
 
 
 ## The middle of resource [param id]'s icon, in this purse's canvas: where its drops fly to.
 func target(id: StringName) -> Vector2:
 	return icons[id].get_global_rect().get_center()
+
+
+func _on_landed(index: int) -> void:
+	var ids: Array[StringName] = Content.resource_ids()
+	if index >= 0 and index < ids.size():
+		landed(ids[index])
 
 
 func _on_collected(index: int, amount: int) -> void:

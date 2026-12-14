@@ -11,8 +11,12 @@ extends Node
 ## [FxPool], which moves them.
 
 ## One icon has reached its place: [param index] is the resource's position in
-## [method Content.resource_ids], [param amount] the icon's share.
+## [method Content.resource_ids], [param amount] the icon's share. A drop too old to animate is
+## told here too, with no icon.
 signal resource_collected(index: int, amount: int)
+## An icon of the resource at [param index] has flown to its place and landed, after its
+## [signal resource_collected]; never for a drop counted in at once.
+signal resource_landed(index: int)
 
 ## A drop of this many or more shows this many icons; fewer, one icon each.
 const ICONS_MAX: int = 5
@@ -93,8 +97,13 @@ func _on_sim_event(event: SimEvent) -> void:
 		icon.start(feet + Vector2(across, -START_RAISE).round())
 		icon.target = _target.bind(icon.index)
 		icon.follow = keep
-		icon.arrived.connect(resource_collected.emit)
+		icon.arrived.connect(_on_icon_arrived)
 		_world.fx.add(icon, &"resource")
+
+
+func _on_icon_arrived(index: int, amount: int) -> void:
+	resource_collected.emit(index, amount)
+	resource_landed.emit(index)
 
 
 ## Where the icons of the resource at [param index] fly to now, in world pixels.

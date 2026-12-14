@@ -472,7 +472,7 @@ func test_r5_the_purse() -> void:
 	main.simulation.party.gold = 50
 	hud._on_coin_collected(5)
 	assert_eq(_colour(purse.gold_label), _c(&"gold_hot"), "a bump is gold's hot")
-	hud.advance(Hud.GOLD_BUMP_SECONDS + 0.1)
+	hud.advance(Purse.LAND_SECONDS + 0.1)
 	assert_eq(_colour(purse.gold_label), _c(&"gold"), "then gold again")
 
 
@@ -635,11 +635,11 @@ func test_r8_the_rest_of_the_frame() -> void:
 	assert_eq(DefeatNote.FADE_COLOURS, [&"bone", &"soft", &"faint"] as Array[StringName])
 	# A milestone's banner and burst.
 	var moment: UiMoment = main.ui.moment
-	assert_eq(_colour(moment.banner_headline), _c(&"gold"), "a banner's headline is gold")
-	assert_eq(_colour(moment.banner_line), _c(&"bone"), "its line")
-	var box: StyleBoxFlat = moment.banner.get_theme_stylebox(&"panel") as StyleBoxFlat
-	assert_eq(box.bg_color, _c(&"fill"), "the banner's fill")
-	assert_eq(box.border_color, _c(&"gold"), "its border: a gain")
+	assert_eq(_colour(moment.banner_headline), _c(&"bone"), "a banner's headline is bone")
+	assert_eq(_colour(moment.banner_line), _c(&"soft"), "its line")
+	var box: UiTheme.PanelBox = moment.banner.get_theme_stylebox(&"panel") as UiTheme.PanelBox
+	assert_eq(box.fill, _c(&"fill"), "the banner's fill")
+	assert_eq(box.edge, _c(&"edge"), "its border: a plate's")
 	var picture: StyleBoxFlat = moment.banner_picture_frame.get_theme_stylebox(&"panel")
 	assert_eq(picture.border_color, _c(&"edge"), "the picture's frame")
 	assert_eq(UiMoment.spark_colour(0.0), &"gold_hot", "a burst's sparks start hot")
