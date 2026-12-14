@@ -146,9 +146,9 @@ func _shown_labels(node: Node) -> Array[Label]:
 func _rest_on(main: Main, control: Control) -> String:
 	var tip: UiTip = main.hud.frame_tip
 	mouse_move(Vector2(-50, -50))
-	main.hud.advance(STEP)
+	main.hud.advance(UiTip.WARM_SECONDS + STEP)  # cold again: the tip before is no longer warm
 	mouse_move(main.ui.ui_to_world(control.get_global_rect().get_center()))
-	main.hud.advance(0.2)
-	assert_eq(tip.shown_text(), "", "%s: nothing before 0.4 s" % control.name)
+	main.hud.advance(UiTip.DELAY / 2.0)
+	assert_eq(tip.shown_text(), "", "%s: nothing before its rest" % control.name)
 	main.hud.advance(0.25)
 	return tip.shown_text()

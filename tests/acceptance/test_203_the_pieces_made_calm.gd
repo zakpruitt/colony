@@ -566,7 +566,7 @@ func test_r7_a_tooltip_fades_in() -> void:
 	assert_false(tip.visible, "hidden at once")
 	tip.point_at(spot.get_global_rect().get_center())
 	tip.advance(UiTip.DELAY)
-	assert_eq(tip.modulate.a, 0.0, "shown again: it fades in again")
+	assert_eq(tip.modulate.a, 1.0, "shown again at once: whole (spec 217 R2)")
 
 
 # --- R8 ------------------------------------------------------------------------
