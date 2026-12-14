@@ -124,6 +124,8 @@ static func _restore_mode() -> void:
 func setup(simulation: Simulation, hud: Hud, settings: SoundSettings) -> void:
 	windows = UiWindows.new()
 	windows.setup(self, settings)
+	if hud != null:  # a window opened or closed as the world catches up does not ease
+		windows.world = hud.world_view()
 	if hud != null:  # the frame of the screen, under everything else on the layer
 		_hud = hud
 		hud.adopt_frame(self)

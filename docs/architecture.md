@@ -178,9 +178,18 @@ The picture is drawn in two layers, each in its own pixels.
   `WindowSettings.window` set is a real window read or changed, so a test names a file of its own and
   leaves `window` null. `UiRoot` refits on every change of the window's size, and a window held by the
   mouse stays in the hand through it (`UiRoot._held`).
-- **Windows** (`UiWindow`, `UiWindows`): a title bar to drag by and a close button, any number open, a
-  click raises one, `Esc` closes the front one, the title bar never leaves
-  the room. Which are open, and the places of those the player dragged (`placed`), live in the settings
+- **Windows** (`UiWindow`, `UiWindows`): a title bar to drag by (the name, the key in a
+  `UiWindow.KeyCap`, a quiet close button whose tooltip `UiWindows` gives from the layer's `UiTip`), any
+  number open, a click raises one, `Esc` closes the front one, the title bar never leaves
+  the room. `UiWindows` gives the front window the front look and the rest the look behind
+  (`UiWindow.show_front`) when a window opens, closes or is raised (spec 204). A window opens and closes at
+  once (`is_open()`, the front, clicks, keys, the bar and the settings file change in that frame) and
+  then eases: its own internal process, on only while easing, fades `modulate.a` and draws it lowered by
+  setting its canvas item's transform (`drawn_below()`), so `position`, `window_at` and what is saved
+  never hold the rise; a closing window (`is_closing()`) takes no mouse (`mouse_behavior_recursive`) and
+  hides when the ease ends. It does not ease while `UiWindow.eases` is off (`ColonyTest` turns it off for
+  every test), for the windows `open_waiting` puts back, or while `UiWindows.world` catches up
+  (`UiWindow._eases_now`). The away report frees itself as it closes, so it closes in one frame. Which are open, and the places of those the player dragged (`placed`), live in the settings
   file under `windows`, beside the sound setting, never in the save; an undragged window takes its default
   place for the current room, and a dragged one is moved wholly back in when the room shrinks. Windows
   saved open open as the game starts, under the away report if there is one (`UiWindows.open_waiting`). `UiButtonBar` holds a button
