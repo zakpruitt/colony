@@ -165,6 +165,9 @@ whose `_load_or_new()` reads `.shots/zak13.save`, a copy of Zak's save in the ma
 - `game/ui/ui_theme.gd`, `game/ui/ui_button.gd`, `game/ui/ui_bar.gd`, `game/ui/ui_tip.gd`
 - `game/ui/windows/shop_row.gd`, `game/ui/windows/roster_card.gd` (only `lit` to `offers` on the
   buy and recruit buttons)
+- `game/ui/windows/window_text.gd` (only `set_colour`: given a `UiButton` it hands the colour's name to
+  the button, `UiButton.set_text_colour(name)`, and adds no override, so the engine never draws a
+  button's text; any assert that read a button's `font_color` reads `UiButton.text_drawn` instead)
 - `tests/acceptance/test_203_the_pieces_made_calm.gd`
 - `tests/acceptance/test_177_the_ui_theme_in_deepglow.gd`, and the asserts named under Acceptance
   in `test_058_sharp_ui_and_windows.gd`, `test_068_…`, `test_074_…`, `test_075_…`, `test_178_…`,
