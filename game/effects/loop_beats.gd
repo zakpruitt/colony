@@ -14,6 +14,10 @@ const LEVEL_UP_PARTICLES: int = 22
 ## numbers that leap from the hero's chest.
 const LEVEL_UP_SCALE: int = 2
 const LEVEL_UP_RAISE: float = 44.0
+## The pool's budgets of the words over heroes that stack ([method clear_of_words]): LEVEL UP's
+## and a lesson's, and the pixels kept clear between two of them.
+const STACKED_BUDGETS: Array[StringName] = [&"combat_text", &"quest_text"]
+const STACK_GAP: float = 2.0
 ## Seconds between a resting hero's z's.
 const Z_EVERY: float = 1.1
 const BANNER_LIFE_STABLE: float = 2.0
@@ -209,7 +213,50 @@ func _level_up(hero_id: int) -> void:
 	words.follow_id = hero_id
 	words.screen_offset = Vector2(0, -LEVEL_UP_RAISE)
 	words.start(feet + words.screen_offset)
+	clear_of_words(words, _world)
 	_fx.show_text(words)
+
+
+## Raises [param words], over its hero and not yet shown, clear of every word over a hero showing
+## that stacks ([member FxText.stacks]) and of each of [param also] (FxTexts it keeps clear of
+## without their stacking), and makes it one: while its box would share a pixel with any of
+## theirs, it starts [constant STACK_GAP] pixels above the highest of those it touches, and keeps
+## that height over its hero. Each box is taken with the way the two words close on one
+## another as they rise at their own speeds, so they stay apart while both show.
+static func clear_of_words(words: FxText, world: World, also: Array[Node2D] = []) -> void:
+	words.stacks = true
+	var others: Array[FxText] = []
+	for node: Node2D in also:
+		var kept := node as FxText
+		if kept != null and kept != words:
+			others.append(kept)
+	for budget: StringName in STACKED_BUDGETS:
+		for node: Node2D in world.fx.nodes(budget):
+			var text := node as FxText
+			if text != null and text != words and text.stacks:
+				others.append(text)
+	for _pass: int in others.size():
+		var mine: Rect2 = words.rect()
+		var top: float = INF
+		for other: FxText in others:
+			var theirs: Rect2 = _reach(other, words)
+			if theirs.intersects(mine):
+				top = minf(top, theirs.position.y)
+		if top == INF:
+			return
+		words.screen_offset.y += top - STACK_GAP - mine.end.y
+		words.set_anchor(world.feet_position(words.follow_id) + words.screen_offset)
+
+
+## The box of [param other] now, stretched by as far as it will come towards [param words], up
+## or down, while both show.
+static func _reach(other: FxText, words: FxText) -> Rect2:
+	var both: float = maxf(minf(other.life - other.age, words.life - words.age), 0.0)
+	var closing: float = (words.velocity.y - other.velocity.y) * both
+	var shape: Rect2 = other.rect()
+	if closing > 0.0:
+		return shape.grow_individual(0.0, ceilf(closing), 0.0, 0.0)
+	return shape.grow_individual(0.0, 0.0, 0.0, ceilf(-closing))
 
 
 func _banner(

@@ -1,7 +1,8 @@
 extends SceneTree
 ## Plays the main scene headless for some real time, at the game's pace, and prints where each
 ## frame's script time went, as one JSON object on a line that starts with "[perf] "
-## ([PerfMeter] measures it).
+## ([PerfMeter] measures it), with the blows and heals its effects were asked to number and those
+## shown in no number ("numbers": [member FightNumbers.asked], [member FightNumbers.lost]).
 ##
 ## Run: python tools/dev.py perf [--save=<file>] [--seed=7] [--level=60] [--seconds=60]
 ##      [--slow=8]
@@ -76,6 +77,8 @@ func _process(_delta: float) -> bool:
 	report["source"] = "save" if _from_save else "new game"
 	report["fps"] = snappedf(Engine.get_frames_per_second(), 0.1)
 	report["tick"] = _main.simulation.tick
+	var numbers: FightNumbers = _main.effects.numbers
+	report["numbers"] = {"asked": numbers.asked, "lost": numbers.lost}
 	var party: Array[Dictionary] = []
 	for hero: Hero in _main.simulation.party.heroes:
 		(

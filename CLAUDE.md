@@ -114,7 +114,7 @@ incomplete, stop and report the question.
   that only the moved code still writes or reads (`_climb_from_y`, once `StageCrossing` set it) is
   "declared but never used in the class", a warning, so an error in every script that loads
   `Expedition`: leave the assignment in the class and move the working out into a function that
-  returns the value. The tighter caps (those, 750 lines for `combat_effects.gd` and `showcase.gd`,
+  returns the value. The tighter caps (those, 700 lines for `combat_effects.gd`, 750 for `showcase.gd`,
   850 lines for `world.gd` and `character_sprite.gd`, 15 public methods for `hud.gd` and for
   `MonsterMoves`, 17 for `Simulation`, `Hero`, `Battle`, `World`, `CharacterSprite`,
   `QuestProps`, `SideProps`, `HeroWindow`, `TallyWindow`, `HeroFrameView` and `StageList`)

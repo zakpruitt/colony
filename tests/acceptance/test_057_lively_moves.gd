@@ -256,10 +256,11 @@ func _guardian_fight(full: bool) -> void:
 								)
 							)
 		# A blow's number shows in the frame its tick is heard (one frame old then), never later.
-		# (Spec 018 leaves out a number with nowhere clear to go: a few blows show none.)
+		# A blow that joins a number showing (spec 205) is numbered by the one that took its amount.
 		var fresh: int = 0
 		for text: FxText in _fx.texts():
-			if text.kind == &"damage" and text.age <= FRAME * 1.01:
+			var grew: bool = text.grown_at >= 0.0 and text.age - text.grown_at <= FRAME * 1.01
+			if text.kind == &"damage" and (text.age <= FRAME * 1.01 or grew):
 				fresh += 1
 		if fresh > 0 and hits == 0:
 			problems.append("frame %d: a number with no blow heard" % frames)
@@ -327,8 +328,8 @@ func _guardian_fight(full: bool) -> void:
 	assert_gt(frames, 120, "%s: a fight of some length" % label)
 	assert_gt(blow_frames, 60, "%s: blows were struck" % label)
 	# A number lives 0.7 s of real time while blows come as often as the pace has them, so the
-	# place for one more often finds none of its spots clear and leaves it out (spec 018): the
-	# same numbers are asked for at any pace, and none meets the cap.
+	# place for one more often finds none of its spots clear and the blow joins a number showing
+	# (spec 205): the same numbers are asked for at any pace, and none meets the cap.
 	assert_gte(numbered, blow_frames * 0.85, "%s: their numbers show as they land" % label)
 
 	assert_eq(problems.slice(0, 20), [] as Array[String], "%s: no problems" % label)

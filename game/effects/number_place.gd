@@ -270,6 +270,36 @@ static func _clashes(
 	return false
 
 
+## True when the path [param number] has left, were it to show [param words] from now and pop
+## for them ([method FxText.rects_grown]), shares more than OVERLAP of the smaller box with the
+## path of another number in [param showing] at some moment: a join is tried so, measuring no
+## words and changing nothing the number keeps. The others' paths are the ones they keep, asked
+## for as far as a placing of a number of this one's life asks.
+static func clashes(number: FxText, words: String, showing: Array[FxText]) -> bool:
+	var offsets: PackedFloat64Array = _moments(number.life)
+	var count: int = 0
+	while offsets[count] < number.life:
+		count += 1
+	var mine: Array[Rect2] = number.rects_grown(words, offsets, count)
+	if mine.is_empty():
+		return false
+	var around: Rect2 = mine[0]
+	for box: Rect2 in mine:
+		around = around.merge(box)
+	for other: FxText in showing:
+		if other == number or (other.kind != &"damage" and other.kind != &"heal"):
+			continue
+		var theirs: Array[Rect2] = other.rects_ahead(offsets, count)
+		var shared: int = mini(mine.size(), theirs.size())
+		if shared == 0 or not around.intersects(other.bounds_ahead(mini(theirs.size(), count))):
+			continue
+		for i: int in shared:
+			var smaller: float = minf(mine[i].get_area(), theirs[i].get_area())
+			if smaller > 0.0 and mine[i].intersection(theirs[i]).get_area() / smaller > OVERLAP:
+				return true
+	return false
+
+
 ## The moments of a path that lasts [param seconds], and one past its end.
 static func _moments(seconds: float) -> PackedFloat64Array:
 	while _offsets[_offsets.size() - 1] <= seconds:

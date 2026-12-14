@@ -1,0 +1,151 @@
+class_name FightNumbers
+extends RefCounted
+## The damage and heal numbers of a fight. A blow or a heal is shown in a new number over its
+## target, started where its whole path is clear of the numbers showing ([NumberPlace]), or in a
+## number already showing there: one of its kind, colour and size not yet
+## [constant JOIN_SECONDS] old takes its amount unless, grown, its path would clash with another
+## number's; and when no step is clear (or at [constant CombatEffects.MAX_NUMBERS]) the newest of
+## its kind and colour over that target does, clash or not ([member FxText.crowded]).
+## A number that takes an amount pops ([member FxText.grown_at]). Only a blow whose target has no
+## such number and no room is shown in none: it is counted in [member lost].
+##
+## [CombatEffects] holds it ([member CombatEffects.numbers]) and asks it for each blow's and
+## heal's number. Joining looks only at the numbers in the pool, which it reads once a blow, and
+## measures no words: a grown number's box comes from its characters' widths.
+
+## A blow joins a number of its kind, colour and size over its target younger than this.
+const JOIN_SECONDS: float = 0.15
+## Seconds a number that took an amount is drawn a font multiple larger.
+const POP_SECONDS: float = 0.08
+
+## Blows and heals it was asked to number over a target the world shows: one on a target with no
+## sprite is numbered nowhere and counted in neither.
+var asked: int = 0
+## Of those, the ones shown in no number.
+var lost: int = 0
+
+var _fx: CombatEffects
+var _world: World
+## Shared with the combat effects, so what they throw goes on as one sequence.
+var _rng: RandomNumberGenerator
+## The part of the world on screen now.
+var _view: Callable
+
+
+## Call once, before the first number: numbers are made through [param fx] on [param world],
+## drifting by [param rng], and kept inside what [param view] answers while their target is.
+func setup(fx: CombatEffects, world: World, rng: RandomNumberGenerator, view: Callable) -> void:
+	_fx = fx
+	_world = world
+	_rng = rng
+	_view = view
+
+
+## Shows [param amount] of [param kind] ([code]&"damage"[/code] or [code]&"heal"[/code]) over
+## [param target_id] in [param color_name], a crit's number if [param crit]: in a new number, or
+## added to one showing over that target.
+func show_number(
+	target_id: int, amount: int, kind: StringName, color_name: StringName, crit: bool
+) -> void:
+	var target: CharacterSprite = _world.character(target_id) if _world != null else null
+	if target == null:
+		return
+	asked += 1
+	var color: Color = UiColours.colour(color_name)
+	var factor: int = CombatEffects.CRIT_SCALE if crit else CombatEffects.NUMBER_SCALE
+	var showing: Array[FxText] = _fx.texts()
+	var count: int = 0
+	var fresh: Array[FxText] = []
+	var newest: FxText = null
+	for text: FxText in showing:
+		if text.kind != &"damage" and text.kind != &"heal":
+			continue
+		count += 1
+		if text.over_id != target_id or text.kind != kind or text.color != color:
+			continue
+		newest = text
+		if text.scale_factor == factor and text.age < JOIN_SECONDS:
+			fresh.append(text)
+	# The newest first; trying one measures no words ([method FxText.rects_grown]).
+	for index: int in range(fresh.size() - 1, -1, -1):
+		if _joined_clear(fresh[index], amount, showing):
+			return
+	if count < CombatEffects.MAX_NUMBERS:
+		if _placed(target_id, target, amount, kind, color, factor, showing):
+			return
+	if newest != null:
+		_join(newest, amount)
+		newest.crowded = true
+		return
+	lost += 1
+
+
+## How many numbers are showing.
+func live() -> int:
+	if _fx == null:
+		return 0
+	var count: int = 0
+	for text: FxText in _fx.texts():
+		if text.kind == &"damage" or text.kind == &"heal":
+			count += 1
+	return count
+
+
+## A new number over [param target], placed so its whole path stays clear of [param showing]
+## and on screen, and shown: false, and nothing shown, when no step is clear.
+func _placed(
+	target_id: int,
+	target: CharacterSprite,
+	amount: int,
+	kind: StringName,
+	color: Color,
+	factor: int,
+	showing: Array[FxText]
+) -> bool:
+	var height: float = SpriteBounds.height_on(target, CombatEffects.NUMBER_HEIGHT)
+	var base: Vector2 = target.position + Vector2(0, -roundf(height))
+	var number: FxText = _fx.new_text(kind)
+	number.over_id = target_id
+	number.scale_factor = factor
+	number.amount = amount
+	number.text = _words(number, amount)
+	number.color = color
+	# A crit is drawn over every other number.
+	var crit: bool = factor > CombatEffects.NUMBER_SCALE
+	number.z_index = 1 if crit else 0
+	number.life = CombatEffects.CRIT_LIFE if crit else CombatEffects.NUMBER_LIFE
+	number.gravity = CombatEffects.NUMBER_GRAVITY
+	var drift: float = _rng.randf_range(0.4, 1.0) * CombatEffects.NUMBER_DRIFT
+	var lean: float = -1.0 if _rng.randi_range(0, 1) == 0 else 1.0
+	var view: Rect2 = _view.call()
+	var leap: float = CombatEffects.NUMBER_LEAP
+	if NumberPlace.place(number, base, leap, drift, lean, target.position, view, showing):
+		_fx.show_text(number)
+		return true
+	number.free()
+	return false
+
+
+## [param number] takes [param amount] if, grown, its path stays clear of the other numbers in
+## [param showing] ([method NumberPlace.clashes]); false, its amount and words untouched, otherwise.
+## The number is not changed to find out, so nothing it keeps is worked out again for a join
+## that does not happen.
+func _joined_clear(number: FxText, amount: int, showing: Array[FxText]) -> bool:
+	if NumberPlace.clashes(number, _words(number, number.amount + amount), showing):
+		return false
+	_join(number, amount)
+	return true
+
+
+## [param number] takes [param amount] where it is, with the life it has left, and pops.
+func _join(number: FxText, amount: int) -> void:
+	number.amount += amount
+	number.text = _words(number, number.amount)
+	number.grown_at = number.age
+
+
+## What [param number] shows for [param amount]: a heal's with a +, a crit's with a !.
+static func _words(number: FxText, amount: int) -> String:
+	if number.kind == &"heal":
+		return "+%d" % amount
+	return str(amount) + ("!" if number.scale_factor > CombatEffects.NUMBER_SCALE else "")

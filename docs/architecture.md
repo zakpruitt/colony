@@ -1461,12 +1461,21 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   ends every move. An action heard only as it lands moves nothing, and a sprite held by a stun starts
   no move (it would play late).
 - **`CombatEffects`** (`game/effects/combat_effects.gd`) shows the blows: numbers, sparks, bursts,
-  coins, motes, bolt trails, a guardian's burst. Where a number starts, so its path clears every
-  number showing, is `NumberPlace`'s (it works a path's boxes out once and slides them to each spot
-  it tries, and each number showing keeps the boxes it will pass through, `FxText.rects_ahead`, for
-  every number placed in the same frame); the beats of the loop (a level up, resting z's, the WIPED and
-  stable banners, a revival's light, a guardian's coming and fall) are `LoopBeats`', which it makes
-  and advances and which hears its own events.
+  coins, motes, bolt trails, a guardian's burst. Its numbers are `FightNumbers`'
+  (`CombatEffects.numbers`, spec 205): a blow or heal on a target that already has a number of its
+  kind, colour and size under 0.15 s old adds its amount to that one, which pops a font multiple
+  larger for 0.08 s about its middle, unless the grown number's path would then clash with another
+  number's (`NumberPlace.clashes`); otherwise a new number starts where its path clears every
+  number showing, which is `NumberPlace`'s (it works a path's boxes out once and slides them to each
+  spot it tries, and each number showing keeps the boxes it will pass through, `FxText.rects_ahead`,
+  for every number placed in the same frame). A blow with no clear step (or at the cap of 40) joins
+  the newest number of its kind and colour over its target, clash or not (`FxText.crowded`); only one whose target has none is shown
+  in no number, and `FightNumbers` counts those (`lost`) against every blow and heal it was asked to
+  number (`asked`), which `perf` reports as `"numbers"`. The beats of the loop (a level up, resting
+  z's, the WIPED and stable banners, a revival's light, a guardian's coming and fall) are
+  `LoopBeats`', which it makes and advances and which hears its own events. `LEVEL UP` and a
+  hero's `Learned ...` stack (`LoopBeats.clear_of_words`): each starts 2 pixels above the highest
+  such word it would touch, allowing for the two rising at their own speeds.
 - **One pool, one gate, one guardian record** (spec 076). Every passing effect (texts, particles, coins,
   motes, rings, resource icons) is added to the `World`'s `FxPool` (`World.fx`, `game/effects/fx_pool.gd`)
   under a budget name; the pool parents it to `World.effects_layer`, advances it each frame (every

@@ -63,7 +63,10 @@ request names the commit that holds the hash.
 - Type everything. A warning is a compile error here.
 - The `harness` step reads only files git tracks (`tracked_files`): a new test or script that is not yet
   added passes it unseen (a third copy of a helper, a missing `.uid`), and the full check after you commit
-  fails. `git add` new files before you trust `harness`.
+  fails. `git add` new files before you trust `harness`. Stage them by name, not with
+  `git add -A`: `python tools/dev.py import` writes `.import` files beside any picture it finds,
+  another spec's mock-ups under `specs/` too, and `-A` sweeps them into your commit (spec 205's
+  lane did; a folder that holds pictures Godot should not read gets a `.gdignore`).
 - A log of the full check goes in your own worktree's `.shots/`, never a scratchpad or temporary folder:
   lanes running at once share those, and two have found another lane's run in "their" `check.log`. The
   log stays empty until the check exits (about five minutes), so wait for the process, not the file.
