@@ -11,74 +11,74 @@ const WATCHED_FRAMES: int = 120
 const RECORDED: Dictionary[String, Dictionary] = {
 	"960x540 rest":
 	{
-		"countdown": Rect2(311, 1, 141, 41),
-		"goals": Rect2(6, 48, 230, 84),
-		"place": Rect2(6, 1, 299, 41),
-		"purse": Rect2(916, 1, 38, 41),
+		"countdown": Rect2(185, 26, 78, 13),
+		"goals": Rect2(6, 48, 273, 47),
+		"place": Rect2(6, 6, 263, 36),
+		"purse": Rect2(916, 6, 38, 36),
 		"stages": Rect2(804, 48, 150, 312),
 	},
 	"960x540 ticker":
 	{
-		"countdown": Rect2(311, 1, 141, 41),
-		"goals": Rect2(6, 48, 230, 84),
-		"place": Rect2(6, 1, 299, 41),
-		"purse": Rect2(916, 1, 38, 41),
+		"countdown": Rect2(185, 26, 78, 13),
+		"goals": Rect2(6, 48, 273, 47),
+		"place": Rect2(6, 6, 263, 36),
+		"purse": Rect2(916, 6, 38, 36),
 		"stages": Rect2(804, 48, 150, 312),
 		"ticker": Rect2(425, 463, 110, 19),
 	},
 	"960x540 journey":
 	{
-		"goals": Rect2(6, 48, 230, 84),
-		"place": Rect2(6, 1, 299, 41),
-		"purse": Rect2(916, 1, 38, 41),
+		"goals": Rect2(6, 48, 273, 47),
+		"place": Rect2(6, 6, 263, 36),
+		"purse": Rect2(916, 6, 38, 36),
 		"stages": Rect2(804, 48, 150, 312),
 		"ticker": Rect2(425, 463, 110, 19),
 	},
 	"960x540 guardian":
 	{
-		"boss": Rect2(415, 1, 268, 41),
+		"boss": Rect2(346, 6, 268, 36),
 		"boss name": Rect2(100, 3, 69, 13),
 		"boss health": Rect2(91, 20, 87, 13),
-		"countdown": Rect2(312, 1, 97, 41),
-		"goals": Rect2(6, 48, 230, 115),
-		"place": Rect2(6, 1, 300, 41),
-		"purse": Rect2(916, 1, 38, 41),
+		"countdown": Rect2(192, 26, 72, 13),
+		"goals": Rect2(6, 48, 230, 52),
+		"place": Rect2(6, 6, 264, 36),
+		"purse": Rect2(916, 6, 38, 36),
 		"stages": Rect2(804, 48, 150, 312),
 	},
 	"1280x720 rest":
 	{
-		"countdown": Rect2(311, 1, 141, 41),
-		"goals": Rect2(6, 48, 230, 84),
-		"place": Rect2(6, 1, 299, 41),
-		"purse": Rect2(1236, 1, 38, 41),
+		"countdown": Rect2(185, 26, 78, 13),
+		"goals": Rect2(6, 48, 273, 47),
+		"place": Rect2(6, 6, 263, 36),
+		"purse": Rect2(1236, 6, 38, 36),
 		"stages": Rect2(1124, 48, 150, 312),
 	},
 	"1280x720 ticker":
 	{
-		"countdown": Rect2(311, 1, 141, 41),
-		"goals": Rect2(6, 48, 230, 84),
-		"place": Rect2(6, 1, 299, 41),
-		"purse": Rect2(1236, 1, 38, 41),
+		"countdown": Rect2(185, 26, 78, 13),
+		"goals": Rect2(6, 48, 273, 47),
+		"place": Rect2(6, 6, 263, 36),
+		"purse": Rect2(1236, 6, 38, 36),
 		"stages": Rect2(1124, 48, 150, 312),
 		"ticker": Rect2(585, 643, 110, 19),
 	},
 	"1280x720 journey":
 	{
-		"goals": Rect2(6, 48, 230, 84),
-		"place": Rect2(6, 1, 299, 41),
-		"purse": Rect2(1236, 1, 38, 41),
+		"goals": Rect2(6, 48, 273, 47),
+		"place": Rect2(6, 6, 263, 36),
+		"purse": Rect2(1236, 6, 38, 36),
 		"stages": Rect2(1124, 48, 150, 312),
 		"ticker": Rect2(585, 643, 110, 19),
 	},
 	"1280x720 guardian":
 	{
-		"boss": Rect2(461, 1, 358, 41),
+		"boss": Rect2(461, 6, 358, 36),
 		"boss name": Rect2(145, 3, 69, 13),
 		"boss health": Rect2(136, 20, 87, 13),
-		"countdown": Rect2(312, 1, 97, 41),
-		"goals": Rect2(6, 48, 230, 115),
-		"place": Rect2(6, 1, 300, 41),
-		"purse": Rect2(1236, 1, 38, 41),
+		"countdown": Rect2(192, 26, 72, 13),
+		"goals": Rect2(6, 48, 230, 52),
+		"place": Rect2(6, 6, 264, 36),
+		"purse": Rect2(1236, 6, 38, 36),
 		"stages": Rect2(1124, 48, 150, 312),
 	},
 }
@@ -162,7 +162,7 @@ func _said(hud: Hud) -> String:
 		% [
 			hud.place_panel.status_label.text,
 			hud.countdown.note_label.text,
-			hud.countdown.next_label.text,
+			hud.countdown.next_text,
 			hud.goals.lines(),
 		]
 	)
@@ -217,11 +217,11 @@ func test_r5_a_change_shows_on_the_next_frame() -> void:
 		# Auto off, then on: the road to stable and the depth goal follow.
 		sim.set_auto_push(false)
 		hud.advance(STEP)
-		assert_eq(hud.countdown.next_label.text, "staying on stage 1", "%s: auto off" % what)
+		assert_eq(hud.countdown.next_text, "staying on stage 1", "%s: auto off" % what)
 		assert_eq(hud.goals.detail(0), "Auto is off", "%s: the goal says so" % what)
 		sim.set_auto_push(true)
 		hud.advance(STEP)
-		assert_eq(hud.countdown.next_label.text, "then stage 2", "%s: auto on" % what)
+		assert_eq(hud.countdown.next_text, "then stage 2", "%s: auto on" % what)
 		assert_string_starts_with(hud.goals.detail(0), "in ", "%s: the goal counts" % what)
 		# Gold: an upgrade within reach.
 		sim.party.gold = 100_000

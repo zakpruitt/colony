@@ -43,6 +43,11 @@ func _shade(colours: Dictionary[StringName, Color], kind: StringName) -> Color:
 	return found
 
 
+## True when [param row] shows a line.
+func _filled(row: GoalRow) -> bool:
+	return row.visible and row.bar_rect().has_area()
+
+
 ## The rectangles [param drawn] holds for [param kind].
 func _drawn_as(drawn: Dictionary[StringName, Array], kind: StringName) -> Array:
 	var found: Array = drawn.get(kind, [])
@@ -310,54 +315,56 @@ func test_r3_the_place_panel_and_countdown() -> void:
 	main.simulation.set_auto_push(true)
 	_tick(main)
 	await _frames()
-	assert_eq(_colour(panel.target_caption), _c(&"soft"), "the word Target")
+	assert_string_contains(PlacePanel.PLUS_TIP, "target", "the word Target, in a tooltip")
 	assert_eq(panel.area_button.text_drawn, _c(&"soft"), "the area's name")
 	assert_eq(_colour(panel.stage_label), _c(&"bone"), "the stage number")
 	assert_eq(_colour(panel.target_label), _c(&"bone"), "the target")
 	assert_true(panel.auto_button.lit, "Auto on is a lit button")
-	assert_eq(_colour(panel.safe_label), _c(&"soft"), "Safe N")
+	assert_eq(_colour(panel.safe_label), _c(&"faint"), "Safe N")
 	# Walking, fighting and resting: one colour, the words say which.
 	var said: Dictionary[String, bool] = {}
-	assert_eq(_colour(panel.status_label), _c(&"soft"), "walking")
+	assert_eq(_colour(panel.status_label), _c(&"bone"), "walking")
 	said[panel.status_label.text] = true
 	assert_true(_fight(main), "a fight starts")
 	for fighter: Combatant in main.simulation.expedition.battle.heroes:
 		fighter.health = maxi(fighter.max_health / 5, 1)
 	_tick(main)
-	assert_eq(_colour(panel.status_label), _c(&"soft"), "fighting")
+	assert_eq(_colour(panel.status_label), _c(&"bone"), "fighting")
 	said[panel.status_label.text] = true
 	assert_true(_in_state(main, Expedition.State.RESTING), "the hurt party rests")
 	_tick(main)
-	assert_eq(_colour(panel.status_label), _c(&"soft"), "resting")
+	assert_eq(_colour(panel.status_label), _c(&"bone"), "resting")
 	said[panel.status_label.text] = true
 	assert_eq(said.size(), 3, "three states, three lines: %s" % [said.keys()])
 	# Safe N steps up in gold.
 	panel.step_safe()
 	assert_eq(_colour(panel.safe_label), _c(&"gold"), "a new safe stage steps in gold")
 	panel.run_step(HeroFrameView.STEP_SECONDS + 0.1)
-	assert_eq(_colour(panel.safe_label), _c(&"soft"), "then soft again")
-	# The countdown: its words, its gold tube, redrawn as the bands slide.
+	assert_eq(_colour(panel.safe_label), _c(&"faint"), "then faint again")
+	# The countdown: its words, its gold line, not redrawn as the clock steps.
 	var countdown: Countdown = hud.countdown
-	countdown.show_road("Stable in 1:00", "then stage 2", 0.4, PlacePanel.HEIGHT)
-	assert_eq(_colour(countdown.note_label), _c(&"bone"), "the countdown's note")
-	assert_eq(_colour(countdown.next_label), _c(&"soft"), "what comes next")
-	assert_eq(countdown.bar_colour(), _c(&"gold"), "its bar is a gold tube")
+	var plate := Rect2(panel.position, panel.size)
+	countdown.show_road("Stable in 1:00", "then stage 2", 0.4, plate)
+	assert_eq(_colour(countdown.note_label), _c(&"soft"), "the countdown's note")
+	assert_eq(_colour(countdown.time_label), _c(&"bone"), "its time")
+	assert_eq(countdown.next_text, "then stage 2", "what comes next")
+	assert_eq(countdown.bar_colour(), _c(&"gold"), "its line is gold")
 	main.ui.set_process(false)
 	main.hud.set_process(false)
 	to_bar_step(4)
-	countdown.show_road("Stable in 1:00", "then stage 2", 0.4, PlacePanel.HEIGHT)
+	countdown.show_road("Stable in 1:00", "then stage 2", 0.4, plate)
 	await _frames()
 	var slid: Array[int] = _hear(countdown.bar)
 	for i: int in 6:
-		countdown.show_road("Stable in 1:00", "then stage 2", 0.4, PlacePanel.HEIGHT)
+		countdown.show_road("Stable in 1:00", "then stage 2", 0.4, plate)
 	await _frames()
 	assert_eq(slid[0], 0, "a still countdown is not drawn again within a step")
 	to_bar_step(5)
-	countdown.show_road("Stable in 1:00", "then stage 2", 0.4, PlacePanel.HEIGHT)
+	countdown.show_road("Stable in 1:00", "then stage 2", 0.4, plate)
 	await _frames()
-	assert_eq(slid[0], 1, "the next step slides its bands: one draw")
-	countdown.show_road("Stable", "staying on stage 1", 1.0, PlacePanel.HEIGHT)
-	assert_eq(_colour(countdown.note_label), _c(&"bone"), "Stable is bone")
+	assert_eq(slid[0], 0, "nor as the clock steps: the line is still")
+	countdown.show_road("Stable", "staying on stage 1", 1.0, plate)
+	assert_eq(_colour(countdown.note_label), _c(&"soft"), "Stable is soft")
 	var catch_up := CatchUpBar.new()
 	add_child_autofree(catch_up)
 	assert_eq(catch_up.bar_colour(), _c(&"gold"), "the catch-up bar is a gold tube")
@@ -372,8 +379,8 @@ func test_r4_goals() -> void:
 	var main: Main = _main(ROOM_LARGE)
 	_gold_situation(main)
 	var view: GoalsView = main.hud.goals_view
-	assert_eq(_colour(view.title_label), _c(&"soft"), "the title")
-	assert_eq(_colour(view.hint_label), _c(&"faint"), "the key's hint")
+	assert_null(view.get_node_or_null(^"Title"), "no title")
+	assert_null(view.get_node_or_null(^"Hint"), "nor the key's hint")
 	to_blink_whole()
 	main.hud.advance(STEP)
 	await _frames()
@@ -381,7 +388,7 @@ func test_r4_goals() -> void:
 	var train: GoalRow = view.rows[1]
 	assert_eq(_colour(reach.sentence_label), _c(&"bone"), "a goal's sentence")
 	assert_eq(_colour(reach.detail_label), _c(&"soft"), "its detail")
-	assert_eq(_shade(reach.drawn_colours, &"bar"), _c(&"gold"), "a goal of reaching: a gold tube")
+	assert_eq(_shade(reach.drawn_colours, &"bar"), _c(&"bone"), "a goal of reaching: a bone line")
 	assert_eq(_drawn_as(reach.drawn, &"bar"), [reach.bar_rect()], "as tall as its bar")
 	assert_eq(_colour(train.detail_label), _c(&"gold"), "a price you can pay")
 	assert_eq(_shade(train.drawn_colours, &"arrow"), _c(&"gold"), "the arrow of a goal to act on")
@@ -397,11 +404,11 @@ func test_r4_goals() -> void:
 	main.ui.set_process(false)
 	main.hud.set_process(false)
 	for i: int in 200:
-		if reach.slides():
+		if _filled(reach):
 			break
 		main.simulation.step()
 		main.hud.advance(STEP)
-	assert_true(reach.slides(), "the goal of reaching has a tube that holds something")
+	assert_true(_filled(reach), "the goal of reaching has a line that holds something")
 	to_bar_step(4)
 	view.advance(0.0)
 	await _frames()
@@ -413,7 +420,7 @@ func test_r4_goals() -> void:
 	to_bar_step(5)
 	view.advance(0.0)
 	await _frames()
-	assert_eq(slid[0], 1, "the next step slides its bands: one draw")
+	assert_eq(slid[0], 0, "nor as the clock steps: the line is still")
 	# A goal of learning, on a row of its own: the thin bone line.
 	var holder := Control.new()
 	holder.theme = UiTheme.theme()
@@ -423,19 +430,19 @@ func test_r4_goals() -> void:
 	var learn := Goals.Goal.new(
 		"learn", Goals.Kind.MICROSKILL, "Rogue learns Lockpicker at level 14", 0.6, "12 / 14", ""
 	)
-	row.show_goal(learn, 240.0, 0.0)
+	row.show_goal(learn, 240.0)
 	await _frames()
 	assert_eq(_shade(row.drawn_colours, &"bar"), _c(&"bone"), "a goal of learning: the bone line")
 	var line: Array = _drawn_as(row.drawn, &"bar")
 	assert_eq(line.size(), 1, "one bar")
 	if line.size() == 1:
 		var drawn: Rect2 = line[0]
-		assert_eq(drawn.size.y, UiBar.THIN_HEIGHT, "three pixels tall")
+		assert_eq(drawn.size.y, GoalRow.BAR_HEIGHT, "two pixels tall")
 		assert_true(row.bar_rect().encloses(drawn), "inside the bar's place")
 	# A goal met: its tick and its sentence in gold.
 	learn.celebrate = 1.0
 	learn.flash = 0.0
-	row.show_goal(learn, 240.0, 0.0)
+	row.show_goal(learn, 240.0)
 	await _frames()
 	assert_eq(_colour(row.sentence_label), _c(&"gold"), "a goal met: the sentence is gold")
 	assert_eq(_shade(row.drawn_colours, &"tick"), _c(&"gold"), "and its tick")

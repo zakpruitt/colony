@@ -388,9 +388,10 @@ func test_r7_every_colour_is_todays() -> void:
 			var own: StringName = sim.party.hero(frame.hero_id).def().look()
 			_assert_colour(frame.name_label, own, "%s: a name" % what)
 		_assert_colour(hud.place_panel.stage_label, &"bone", "%s: the stage" % what)
-		_assert_colour(hud.place_panel.status_label, &"soft", "%s: the status" % what)
-		_assert_colour(hud.place_panel.safe_label, &"soft", "%s: the safe stage" % what)
-		_assert_colour(hud.countdown.note_label, &"bone", "%s: the countdown" % what)
+		_assert_colour(hud.place_panel.status_label, &"bone", "%s: the status" % what)
+		_assert_colour(hud.place_panel.safe_label, &"faint", "%s: the safe stage" % what)
+		_assert_colour(hud.countdown.note_label, &"soft", "%s: the countdown" % what)
+		_assert_colour(hud.countdown.time_label, &"bone", "%s: its time" % what)
 		_assert_colour(hud.purse.gold_label, &"gold", "%s: the gold" % what)
 		_assert_colour(hud.ticker.label, &"bone", "%s: the ticker" % what)
 		for i: int in hud.goals.count():

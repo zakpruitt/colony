@@ -52,7 +52,7 @@ var layouts: int = 0
 var worded: int = 0
 ## Where the party is: the area, the stage, the safe stage, the target, Auto and the status line.
 var place_panel: PlacePanel
-## The road to stable, beside the place panel.
+## The road to stable, along the place plate's foot.
 var countdown: Countdown
 ## The gold and the resources.
 var purse: Purse
@@ -148,6 +148,8 @@ var _area_text: String = ""
 var _status: String = ""
 var _road: PackedStringArray = PackedStringArray(["", ""])
 var _road_filled: float = 0.0
+## The room the road's note takes on the place plate, in UI pixels.
+var _note_ink: float = 0.0
 
 
 func _ready() -> void:
@@ -279,9 +281,11 @@ func advance(delta: float) -> void:
 		_gold_bump = 0.0
 		_depth_emphasis = 0.0
 		_depth = _simulation.expedition.depth
-	# The journal before the stage list, which writes to it; the purse before the gold and the
-	# resources are shown from its counts.
+	# The journal before the stage list, which writes to it; the goals before their view, so a
+	# row moves on in the frame its goals change; the purse before the gold and the resources
+	# are shown from its counts.
 	journal.advance(delta)
+	goals.advance(delta)
 	for piece: FramePiece in pieces:
 		piece.advance(delta)
 		if stalled:
@@ -291,7 +295,6 @@ func advance(delta: float) -> void:
 	_advance_shop(delta)
 	if hero_windows != null:
 		hero_windows.advance(delta)
-	goals.advance(delta)
 	tally.advance(delta)
 	area_map.advance(delta)
 	_mark_area()
@@ -612,6 +615,7 @@ func _advance_depth(delta: float) -> void:
 		_status = status_text()
 		_road = _stable_parts()
 		_road_filled = stable_progress()
+		_note_ink = Countdown.ink(_road[0])
 	place_panel.show_place(
 		_area_text,
 		_depth,
@@ -621,9 +625,10 @@ func _advance_depth(delta: float) -> void:
 		target,
 		_auto_on,
 		_status,
-		UiColours.SOFT
+		UiColours.BONE,
+		_note_ink
 	)
-	countdown.show_road(_road[0], _road[1], _road_filled, PlacePanel.HEIGHT)
+	countdown.show_road(_road[0], _road[1], _road_filled, Rect2(_place_at(), place_panel.size))
 
 
 ## True when anything the status line and the road to stable are made from has changed since they
@@ -662,17 +667,14 @@ func _mark_area() -> void:
 	place_panel.area_button.lit = area_map.is_open()
 
 
-## Lays the frame of the screen out in its room: the place panel and the countdown at
+## Lays the frame of the screen out in its room: the place plate (the countdown its foot) at
 ## the top left, the purse at the top right, the boss bar centred between them, and the hero frames
 ## in a row along the bottom. Everything stays in the two bands; the effects are told where the
 ## counters and frames are. A new piece is placed here.
 func _lay_out_frame() -> void:
 	layouts += 1
 	var room: Vector2 = _frame_room
-	place_panel.position = Vector2(HudFrame.FRAME_EDGE, HudFrame.FRAME_TOP)
-	countdown.position = Vector2(
-		place_panel.position.x + place_panel.size.x + HudFrame.FRAME_GAP, HudFrame.FRAME_TOP
-	)
+	place_panel.position = _place_at()
 	purse.position = Vector2(room.x - HudFrame.FRAME_EDGE - purse.size.x, HudFrame.FRAME_TOP)
 	var row: float = (
 		frames.size() * HeroFrameView.SIZE.x + maxi(frames.size() - 1, 0) * HudFrame.FRAME_GAP
@@ -681,10 +683,8 @@ func _lay_out_frame() -> void:
 	for frame: HeroFrameView in frames:
 		frame.position = Vector2(x, room.y - HudFrame.FRAME_EDGE - HeroFrameView.SIZE.y)
 		x += HeroFrameView.SIZE.x + HudFrame.FRAME_GAP
-	# The boss bar: centred on the room when it can be, between the countdown and the purse.
+	# The boss bar: centred on the room when it can be, between the place plate and the purse.
 	var left: float = place_panel.position.x + place_panel.size.x + HudFrame.FRAME_GAP
-	if countdown.visible:
-		left = countdown.position.x + countdown.size.x + HudFrame.FRAME_GAP
 	var right: float = purse.position.x - HudFrame.FRAME_GAP
 	var widest: float = minf(BossBarView.MAX_WIDTH, room.x * BossBarView.ROOM_SHARE)
 	var width_bar: float = floorf(minf(widest, right - left))
@@ -698,6 +698,11 @@ func _lay_out_frame() -> void:
 	_show_ticker()
 	_aim_effects()
 	_frame_moved()  # what it was laid out from, so the next frame lays it out only on a change
+
+
+## Where the place plate stands: the frame's top left corner, the countdown along its foot.
+func _place_at() -> Vector2:
+	return Vector2(HudFrame.FRAME_EDGE, HudFrame.FRAME_TOP)
 
 
 ## True when a piece's size or visibility, or the coin in the purse, has moved since the frame was

@@ -186,7 +186,7 @@ func test_r2_stable_note() -> void:
 	assert_gt(e.seconds_to_push(), 0.0, "and the push still to come")
 	var deeper: String = "Further in %s" % _clock(e.seconds_to_push())
 	assert_eq(_hud.countdown.note_label.text, deeper, "the note counts to the push")
-	assert_eq(_hud.countdown.next_label.text, "then stage 2", "and says what comes")
+	assert_eq(_hud.countdown.next_text, "then stage 2", "and says what comes")
 	assert_eq(_hud.stable_text(), deeper + ", then stage 2", "the whole note")
 	assert_true(_hud.countdown.bar.visible, "with its bar")
 	assert_almost_eq(

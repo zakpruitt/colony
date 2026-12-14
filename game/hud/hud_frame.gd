@@ -12,7 +12,7 @@ const TOP_BAND: float = 28.0
 const BOTTOM_BAND: float = 40.0
 ## The frame of the screen, in UI pixels: its top, the space from the room's sides and bottom,
 ## and between two pieces.
-const FRAME_TOP: float = 1.0
+const FRAME_TOP: float = 6.0
 const FRAME_EDGE: float = 6.0
 const FRAME_GAP: float = 6.0
 ## The sheet of HUD icons: a skull and a coin.

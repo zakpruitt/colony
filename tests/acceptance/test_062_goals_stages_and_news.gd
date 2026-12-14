@@ -74,7 +74,7 @@ func test_r1_goals() -> void:
 		# A click on the goals goes no further.
 		var heard: Array[Vector2] = []
 		_probe(main, heard)
-		_click_ui(main.ui, view.title_label.get_global_rect().get_center())
+		_click_ui(main.ui, rect.position + Vector2(rect.size.x / 2.0, 0.5))
 		_click_ui(main.ui, rect.end - Vector2(2, 2))
 		assert_eq(heard, [] as Array[Vector2], "%s: a click on the goals goes no further" % what)
 		# G hides and shows them.

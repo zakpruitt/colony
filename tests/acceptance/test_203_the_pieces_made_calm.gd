@@ -225,7 +225,7 @@ func test_r2_a_button_has_five_looks() -> void:
 	await _frames()
 	var area: UiButton = main_area.hud.place_panel.area_button
 	assert_eq(area.text_drawn, _named_colour(&"soft"), "the place's area name: soft, as drawn")
-	assert_eq(area.plate_drawn.a, 1.0, "painted over the engine's own text")
+	assert_eq(area.plate_drawn.a, 0.0, "a quiet button on the place plate: no plate at rest")
 	main_area.free()
 	# The shop's buy and the roster's recruit offer while the party can pay.
 	var main: Main = _main(ROOM_LARGE)

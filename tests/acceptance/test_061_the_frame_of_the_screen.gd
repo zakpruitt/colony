@@ -109,9 +109,9 @@ func test_r2_the_countdown() -> void:
 		hud.advance(STEP)
 		var place: Rect2 = hud.place_panel.get_global_rect()
 		var rect: Rect2 = countdown.get_global_rect()
-		assert_gte(rect.position.x, place.end.x, "%s: beside the place panel" % what)
-		assert_lt(rect.position.x - place.end.x, 16.0, "%s: right beside it" % what)
-		assert_eq(rect.position.y, place.position.y, "%s: level with it" % what)
+		assert_true(place.encloses(rect), "%s: on the place plate" % what)
+		assert_almost_eq(rect.end.x, place.end.x - PlacePanel.PAD, 0.01, "%s: at its right" % what)
+		assert_eq(rect.position.y, place.position.y + PlacePanel.LINE_Y, "%s: its foot" % what)
 		assert_string_starts_with(countdown.note_label.text, "Stable in ", "counting to stable")
 		assert_eq(
 			countdown.note_label.text,
@@ -125,17 +125,17 @@ func test_r2_the_countdown() -> void:
 		e.last_stable_depth = 2
 		hud.advance(STEP)
 		assert_eq(countdown.note_label.text, "Stable")
-		assert_eq(countdown.next_label.text, "staying on stage 2")
+		assert_eq(countdown.next_text, "staying on stage 2")
 		assert_false(countdown.bar.is_visible_in_tree(), "no bar")
 		# Further in, with what comes next.
 		main.simulation.set_auto_push(true)
 		main.simulation.step()
 		hud.advance(STEP)
 		assert_string_starts_with(countdown.note_label.text, "Further in ", "counting to a push")
-		assert_eq(countdown.next_label.text, "then stage 3", "what comes next")
+		assert_eq(countdown.next_text, "then stage 3", "what comes next")
 		assert_true(countdown.bar.is_visible_in_tree(), "with its bar")
 		assert_eq(
-			"%s, %s" % [countdown.note_label.text, countdown.next_label.text],
+			"%s, %s" % [countdown.note_label.text, countdown.next_text],
 			hud.stable_text(),
 			"exactly the HUD's road to stable"
 		)
@@ -146,7 +146,7 @@ func test_r2_the_countdown() -> void:
 		hud.advance(STEP)
 		if e.is_holding():
 			assert_eq(countdown.note_label.text, "Holding")
-			assert_eq(countdown.next_label.text, "Orders (O) to go in")
+			assert_eq(countdown.next_text, "Orders (O) to go in")
 		else:
 			fail_test("the party should hold at the guardian")
 		main.free()
@@ -616,8 +616,8 @@ func test_r9_true_in_a_crowded_frame() -> void:
 	assert_eq(panel.target_label.text, str(e.target_depth), "the target")
 	assert_eq(panel.status_label.text, hud.status_text(), "the status line")
 	var road: String = hud.countdown.note_label.text
-	if not hud.countdown.next_label.text.is_empty():
-		road += ", " + hud.countdown.next_label.text
+	if not hud.countdown.next_text.is_empty():
+		road += ", " + hud.countdown.next_text
 	assert_eq(road, hud.stable_text(), "the countdown")
 	var flying: int = 0
 	for coin: FxCoin in main.effects.coins():
@@ -742,9 +742,11 @@ func _show_widest(main: Main) -> void:
 		999,
 		true,
 		"Fighting the %s" % colossus,
-		&"soft"
+		&"soft",
+		Countdown.ink("Further in 12:00")
 	)
-	hud.countdown.show_road("Further in 12:00", "then stage 100", 0.5, PlacePanel.HEIGHT)
+	var plate := Rect2(hud.place_panel.position, hud.place_panel.size)
+	hud.countdown.show_road("Further in 12:00", "then stage 100", 0.5, plate)
 	hud.boss_bar.name_label.text = colossus.to_upper()
 	hud.boss_bar.name_label.reset_size()
 	hud.boss_bar.health_label.text = "888,888 / 888,888"

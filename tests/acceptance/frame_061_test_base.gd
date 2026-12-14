@@ -49,7 +49,6 @@ func _pieces(main: Main) -> Dictionary[String, Control]:
 	var hud: Hud = main.hud
 	var pieces: Dictionary[String, Control] = {
 		"place panel": hud.place_panel,
-		"countdown": hud.countdown,
 		"purse": hud.purse,
 	}
 	if hud.boss_bar.visible:
