@@ -2,10 +2,28 @@ class_name TallyText
 extends RefCounted
 ## What a [TallyWindow] says: the line over the bars, the fight's monsters in words, the side
 ## paths' lines, the open hero's abilities named and ordered, the statuses on a fighter, and the
-## lines it shows, read back. It reads the simulation, the window's counting and its choice of
-## measure and span; the window lays out what it answers, and it builds no node.
+## lines it shows, read back; and it words the window's caption and numbers, each only when what
+## it says changes. It reads the simulation, the window's counting and its choice of measure and
+## span; the window lays out what it answers, and it builds no node.
+
+## The whole of the caption's line, as [method fight_text] last said it; and the caption's
+## padding, which stands its line as far down its row as the switch's words are on theirs.
+var caption: String = ""
+var caption_box: StyleBoxEmpty = StyleBoxEmpty.new()
+## How many times it has worded the caption or a hero's number: a still window words nothing.
+var worded: int = 0
 
 var _window: TallyWindow
+## Each row's number as it rolls, the number it rolls to, and the whole number it shows.
+var _rolls: Array[EasedValue] = []
+var _amounts: Array[int] = []
+var _numbers: Array[int] = []
+## What the rows were last made from, and what the caption was.
+var _rows_from: ShownValues = ShownValues.new()
+var _caption_from: ShownValues = ShownValues.new()
+## How many blows and heals the open hero has been credited with: one of nothing (a heal at full
+## health) adds a line to its abilities though no number moves.
+var _credited: int = 0
 
 
 ## The words of [param window].
@@ -13,17 +31,19 @@ func _init(window: TallyWindow) -> void:
 	_window = window
 
 
-## The lines showing, top first: the fight's line, a line per hero as "<class> <number>
+## The lines showing, top first: the fight's line (whole, as [method fight_text] says it, though
+## the caption may show it cut), a line per hero as "<class> <number>
 ## <share>%" ("Knight 1,234 45%"), then the quest lines ("Rogue: 4 quests"), then
 ## [method side_path_rows], then [method breakdown]. Empty while closed.
 func rows() -> Array[String]:
 	var lines: Array[String] = []
 	if not _window.is_open():
 		return lines
-	lines.append(_window._fight_label.text)
-	for i: int in _window._names.size():
+	lines.append(caption)
+	for i: int in _window.name_labels.size():
 		var shown: String = _window.value_labels[i].text
-		lines.append("%s %s %s" % [_window._names[i].text, shown, _window.share_labels[i].text])
+		var named: String = _window.name_labels[i].text
+		lines.append("%s %s %s" % [named, shown, _window.share_labels[i].text])
 	for label: Label in _window._quest_labels:
 		if label.visible:
 			lines.append(label.text)
@@ -98,6 +118,26 @@ func monsters_text(room: float) -> String:
 	return text if UiText.width(text) <= room else fallback
 
 
+## [param words] cut to fit [param room] UI pixels: whole if they fit, else as many characters as
+## fit before [code]...[/code], or nothing if those would not hold the first word. Measured in one
+## pass, a character at a time.
+static func cut(words: String, room: float) -> String:
+	var dots: int = UiText.width("...")
+	var used: int = 0
+	var fits: int = -1
+	for i: int in words.length():
+		var wide: int = UiText.advance(words[i])
+		if fits < 0 and used + wide + dots - UiText.SPACING > room:
+			fits = i
+		used += wide
+		if used - UiText.SPACING > room:
+			var first: int = words.find(" ")
+			if fits < (first if first >= 0 else words.length()):
+				return ""
+			return words.left(fits).strip_edges().trim_suffix(",") + "..."
+	return words
+
+
 ## The line over the bars for the span chosen: which fight, or the session.
 func fight_text() -> String:
 	var simulation: Simulation = _window._simulation
@@ -149,3 +189,114 @@ static func ability_names(amounts: Dictionary[String, int]) -> Array[String]:
 	names.append("Others")
 	amounts["Others"] = others
 	return names
+
+
+## True when anything the rows show differs from the last look: the choices, the open hero, the
+## heroes and their numbers, their quests and the side paths.
+func changed() -> bool:
+	var measure: Tally.Measure = _window.measures.chosen() as Tally.Measure
+	var span: Tally.Span = _window.spans.chosen() as Tally.Span
+	_rows_from.begin()
+	_rows_from.see(measure)
+	_rows_from.see(span)
+	_rows_from.see(_window.opened_hero())
+	for hero: Hero in _window._simulation.party.heroes:
+		_rows_from.see(hero.id)
+		_rows_from.see(_window.tally.value(hero.id, measure, span))
+		_rows_from.see(_window.tally.quests(hero.id))
+	_rows_from.see(_window.tally.side_paths.changes)
+	_rows_from.see(_credited)
+	return _rows_from.changed()
+
+
+## Counts [param event] in the window's [Tally], and notes a blow or heal by the open hero.
+func observe(event: SimEvent) -> void:
+	_window.tally.observe(event)
+	var credited: bool = event.kind == SimEvent.Kind.HIT or event.kind == SimEvent.Kind.HEALED
+	if credited and event.source_id == _window.opened_hero() and event.source_id >= 0:
+		_credited += 1
+
+
+## Words the span's caption when what it says has changed (the span, the fight, its monsters and
+## its whole seconds, or the session's), or when [param again]: what follows the span's name, which
+## the lit button beside it says, cut to the room its row leaves it ([method cut]), on the
+## switch's line of words; the whole line in its tooltip.
+func show_caption(again: bool) -> void:
+	if not _caption_changed() and not again:
+		return
+	worded += 1
+	caption = fight_text()
+	var label: Label = _window.caption_label
+	var top: float = _window.span_buttons[0].name_rect().position.y
+	if caption_box.content_margin_top != top:
+		caption_box.content_margin_top = top
+	var named: int = caption.find(": ")
+	var after: String = caption.substr(named + 2) if named >= 0 else caption
+	WindowText.set_text(label, cut(after, label.size.x))
+	if _window.tip != null:
+		_window.tip.attach(label, caption)
+
+
+## Counts [param amount] for row [param row]: shown at once when [param at_once] (a new measure,
+## span or hero), else rolled to over [constant TallyWindow.ROLL_SECONDS] by [method roll].
+func count_row(row: int, amount: int, at_once: bool) -> void:
+	while _rolls.size() <= row:
+		_rolls.append(EasedValue.new(TallyWindow.ROLL_SECONDS))
+		_amounts.append(0)
+		_numbers.append(0)
+	worded += 1
+	_amounts[row] = amount
+	if at_once:
+		_rolls[row].snap(float(amount))
+		_show_number(row, amount)
+
+
+## Rolls each row's number [param delta] seconds on toward its count; a label is worded only
+## when its whole number changes.
+func roll(delta: float) -> void:
+	for i: int in _rolls.size():
+		_rolls[i].advance(float(_amounts[i]), delta)
+		_show_number(i, roundi(_rolls[i].value))
+
+
+## The width of the abilities' name column: the longest ability name in the data, or
+## the longest of the other names a line can have, whichever is wider.
+static func ability_name_width() -> int:
+	var widest: int = UiText.width("Others")
+	for id: StringName in Content.ability_ids():
+		var ability: AbilityDef = Content.ability(id)
+		widest = maxi(widest, UiText.width(ability.display_name))
+	for named: String in [AbilityCredit.STRIKES, AbilityCredit.HEALS]:
+		widest = maxi(widest, UiText.width(named))
+	for kind: int in AbilityEffect.Status.size():
+		widest = maxi(widest, UiText.width(ShownStatus.status_name(kind)))
+	return widest
+
+
+func _caption_changed() -> bool:
+	var simulation: Simulation = _window._simulation
+	var span: int = _window.spans.chosen()
+	_caption_from.begin()
+	_caption_from.see(span)
+	_caption_from.see(_window._fight_start)
+	_caption_from.see(_window._fight_end)
+	_caption_from.see(_window._fight_monsters.size())
+	var lasts: int = 0
+	if _window._fight_start >= 0 and _window._fight_end < 0:
+		lasts = roundi(GamePace.real_of_ticks(simulation.tick - _window._fight_start))
+	_caption_from.see(lasts)
+	if span == Tally.Span.SESSION:
+		_caption_from.see(_window.tally.fights())
+		_caption_from.see(floori(GamePace.real_of_ticks(simulation.tick - _window._start_tick)))
+	return _caption_from.changed()
+
+
+## Shows row [param row]'s number as [param shown]: [code]faint[/code] while the hero has none.
+func _show_number(row: int, shown: int) -> void:
+	if _numbers[row] == shown or row >= _window.value_labels.size():
+		return
+	_numbers[row] = shown
+	var label: Label = _window.value_labels[row]
+	label.text = UiFormat.group_thousands(shown)
+	var none: bool = shown == 0 and _amounts[row] == 0
+	WindowText.set_colour(label, UiColours.FAINT if none else UiColours.BONE)

@@ -253,23 +253,36 @@ buys camp upgrades (<kbd>1</kbd> to <kbd>5</kbd>, auto-buy with <kbd>B</kbd>): s
 camp, swaps them, and recruits the heroes waiting there: see <a href="heroes.html#roster">Heroes</a>.</p>
 
 <h3>The Area map window (<kbd>W</kbd>)</h3>
-<figure class="shot"><a href="images/map.png"><img src="images/map.png" alt="The Area map window: a card for each of the four areas, two of them closed." width="1280" height="720" loading="lazy"></a><figcaption>The Area map window with the Claypits picked: Mossy Hollow marked <em>Here</em>, the Claypits open and not visited yet, the Old Crypt and Ember Deep dimmed with the guardian that opens each, and the button <em>Travel to The Claypits 1</em>.</figcaption></figure>
-<p>A card for every area: its name in the colour of its light, the level of its first stage, how far the party has got (<em>Safe 3,
-furthest 5</em>), its resource with how many the party holds, and its monsters as small sprites (point at
-one for its name) with its guardian last, ticked in gold once beaten. The area the party is in says
-<em>Here</em> beside a gold diamond, as the stage list marks the party; on the road the destination says <em>On the way, 7 s</em>. A closed area is dimmed and says
-which guardian opens it (<em>Beat the Clay Colossus in The Claypits</em>) and what it gives. Click an open
-card to choose it: under the cards a stage shows between <kbd>-</kbd> and <kbd>+</kbd>, from 1 to one past
-the furthest, with the word beside it (<em>Safe</em>, <em>Within reach</em>,
-<em>Dangerous</em>, which has a blinking mark after it). The Go button says what it will do: <em>Travel to The Claypits 3</em>, or for the area
-the party is in <em>Set target: stage 4</em>. A click on the area's name at the top left opens the map too.</p>
+<figure class="shot"><a href="images/map.png"><img src="images/map.png" alt="The Area map window: a row for each of the four areas, two of them closed." width="1280" height="720" loading="lazy"></a><figcaption>The Area map window with the Claypits picked: Mossy Hollow marked <em>Here</em>, the Claypits open and not visited yet, the Old Crypt and Ember Deep dimmed with the guardian that opens each, and the button <em>Travel to The Claypits 1</em>.</figcaption></figure>
+<p>A row for every area, with a thin line between two and no box round any: at its left the area's name
+in the colour of its light, the level of its first stage, how far the party has got (<em>Safe 3,
+furthest 5</em>) and under them its resource with how many the party holds; at its right its monsters as
+small sprites in a line (point at one for its name) with its guardian last, past a thin tick, ticked in
+gold once beaten. The area the party is in has a line in its light down its left side and says
+<em>Here</em> in grey at the right of its name; on the road the destination says <em>On the way, 7 s</em>.
+A closed area is all in a dim grey, its monsters darkened, and says which guardian opens it (<em>Beat the
+Clay Colossus in The Claypits</em>) and what it gives. An open area's row lights under the mouse; click
+anywhere on it to choose it (it sinks a pixel as a button does, and stays lit with a pale line down its
+left): at the foot, after a thin line, a stage shows between <kbd>-</kbd> and <kbd>+</kbd>, from 1 to one
+past the furthest, with the word beside it (<em>Safe</em>, <em>Within reach</em>, <em>Dangerous</em>,
+which has a blinking mark after it). The gold Go button says what it will do: <em>Travel to The Claypits
+3</em>, or for the area the party is in <em>Set target: stage 4</em>; it sends the party and the map
+closes. A click on the area's name at the top left opens the map too. While nothing changes the map draws
+nothing.</p>
 
 <h3>The Party tally window (<kbd>T</kbd>)</h3>
-<p>A damage meter. Three tabs show each hero's damage dealt, healing done (only health actually restored)
-or damage taken; a switch picks <em>Last fight</em> or <em>Session</em>, and a line says which fight
-(<em>Last fight: 3 goblins, Mossy Hollow 4, 12 s</em>). Each hero has a line with its portrait, name,
-number and share, the name in its class's colour over a bar of it; an ability's bar is a smaller one of the
-same colour. Click a hero's line to open its numbers by ability
+<p>A damage meter. Three tabs show each hero's damage dealt, healing done (only health actually
+restored) or damage taken (<kbd>Q</kbd> and <kbd>E</kbd> change tab, as the tabs' tooltips say). Under
+them two quiet buttons pick <em>Last fight</em> or <em>Session</em>, and at the right of that row a grey
+caption says what the lit button does not: for the last fight its monsters, place and length
+(<em>3 goblins, Mossy Hollow 4, 12 s</em>), for the session how many fights in how long. It ends in
+<em>...</em> where it is too long for the window, and shows nothing if not even its first word fits:
+rest the mouse on it for the whole line (<em>Last fight: 3 goblins, Mossy Hollow 4, 12 s</em>). Each hero has a row: its
+portrait, its name in bold in its class's colour, its number and, in grey, its share; under them a thin
+line in the class's colour, as long as the hero's share of the largest. When a number changes the line
+eases to its new length over 0.3 s and the number counts up over 0.4 s; a hero with nothing yet shows a
+dim <em>0</em> and no line. An ability's bar is a smaller one of the same colour. Click a hero's row to
+open its numbers by ability
 (<em>Skyfall 412</em>, <em>Strikes 950</em>, <em>Bleeding 88</em>). The
 Session view also counts gates and caches opened, and what the caches paid, by area. It counts only what
 happens while you watch, is never saved, and changes nothing.</p>
