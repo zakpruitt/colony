@@ -6,20 +6,28 @@ extends UiWindow
 ## in the line from 0, or [constant HeroWindows.BENCH_ID]. [method show_hero] makes it another
 ## hero's, keeping its place on the screen and its tab.
 ##
-## A header always shows: the class portrait at twice its size, the class in bold, the level, the
-## role, what the hero is doing now ([code]At camp[/code] for a benched hero, whose health shows
-## full), and health and XP as bars with their numbers. The portrait is the class the hero looks
-## like ([method HeroClassDef.look]). Under it a row of tabs, each opening one [enum Page]: Stats
-## ([HeroStatsTab]), Talents ([HeroAbilitiesTab]) and Skills ([HeroSkillsTab]). A tag on the
-## Talents tab counts the hero's unspent talent and paragon points, and one on the Skills tab the
-## microskills it learned since its Skills tab was last open. Each window keeps its own tab.
+## The title bar carries the class's name in bold, in the class's colour while the window is in
+## front and [code]soft[/code] behind; the name is written nowhere else. Under it a header always
+## shows, as the hero's frame does: the class portrait at its own size in a 28x28 box; right of
+## it the role in [code]soft[/code] and what the hero is doing now in [code]bone[/code]
+## ([code]At Camp[/code] for a benched hero, whose health shows full), and [code]Level N[/code]
+## at the right in plain [code]bone[/code]; under them health and experience share a row, each a
+## caption and its numbers over a line: health a 6-pixel line of the class's colour that trails
+## and glints ([HeroReadout]), experience a 2-pixel [code]soft[/code] one. The portrait is the
+## class the hero looks like ([method HeroClassDef.look]). Under the header the one row of tabs,
+## each opening one [enum Page]: Stats ([HeroStatsTab]), Talents ([HeroAbilitiesTab]) and Skills
+## ([HeroSkillsTab]); their keys are told in the tabs' and the close button's tooltips. A gold
+## [UiBadge] on the Talents tab counts the hero's unspent talent and paragon points, and one on
+## the Skills tab the microskills it learned since its Skills tab was last open. Each window
+## keeps its own tab.
 ##
 ## Every value is read from the simulation at each [method advance], so nothing goes stale across
 ## a level up, a command or a crowded frame. It is laid out by hand ([WindowText]), the same size
 ## on every tab and for every hero, so windows line up when compared. In a room too short for its
 ## tallest tab (960x540), [HeroWindows] makes it shorter and the tabs' content scrolls inside it
 ## ([member scroll]); the Talents tab's top row (its points, the reset, its question and answers)
-## stands above what scrolls, so it always shows.
+## stands above what scrolls, so it always shows. The window is as tall as its tallest tab needs,
+## with [constant FOOT] pixels under the last row of the tallest column of the tree.
 
 ## The window's tabs, in order.
 enum Page { STATS, TALENTS, SKILLS }
@@ -28,28 +36,38 @@ enum Page { STATS, TALENTS, SKILLS }
 const TAB_NAMES: Array[String] = ["Stats", "Talents", "Skills"]
 ## The width of the window's content, in UI pixels: two windows fit side by side in 1280 of room.
 const WIDTH: float = 600.0
-## The portrait's box, and the left edge of the header's words beside it.
-const PORTRAIT_BOX: Rect2 = Rect2(0, 0, 36, 36)
-const TEXT_X: float = 46.0
-## The header's lines: the class and level, the role and what it does, the health and XP numbers,
-## and their bars under them.
-const ROLE_Y: float = 13.0
-const NUMBERS_Y: float = 27.0
-const BARS_Y: float = 41.0
+## The portrait's box, as on the hero's frame, the portrait's own size, and the left edge of the
+## header's words beside it.
+const PORTRAIT_BOX: Rect2 = Rect2(0, 0, 28, 28)
+const PORTRAIT_SIZE: Vector2 = Vector2(16, 16)
+const TEXT_X: float = 36.0
+## The header's lines: the role, what it does and the level; the health and XP numbers; and their
+## lines under them.
+const ROLE_Y: float = 0.0
+const NUMBERS_Y: float = 14.0
+const BARS_Y: float = 28.0
 const HEALTH_BAR_HEIGHT: float = 6.0
-const XP_BAR_HEIGHT: float = UiBar.THIN_HEIGHT
+const XP_BAR_HEIGHT: float = 2.0
 ## UI pixels between two things on a line, and between the health half and the XP half.
 const GAP: float = 12.0
-## The row of tabs, the space between tabs (room for a tag on a tab's corner), the line under the
-## row, and the top of a tab's content.
-const TABS_Y: float = 53.0
+## The row of tabs, the space between tabs (room for a badge on a tab's corner), the line under
+## the row, and the top of a tab's content.
+const TABS_Y: float = 42.0
 const TAB_GAP: float = 16.0
 const TAB_LINE_Y: float = TABS_Y + UiTheme.BUTTON_HEIGHT + 3.0
 const PAGE_Y: float = TAB_LINE_Y + 6.0
 ## The room a scroll bar takes at the right of the tabs' content, when it scrolls.
 const SCROLL_ROOM: float = 12.0
-## The dim line of keys at the right of the tab row.
-const KEYS_HINT: String = "Q E tabs   Tab next hero   Shift+Tab close"
+## UI pixels from the last row of the tree's tallest column to the window's edge, and the part of
+## them the window's own margin and border give.
+const FOOT: float = 8.0
+const FRAME_FOOT: float = UiTheme.WINDOW_PAD + 1.0
+## What each tab's tooltip says it holds; its keys follow.
+const TAB_TIPS: Array[String] = [
+	"What the hero can do, and what raises it.",
+	"The hero's talent tree and paragon points.",
+	"The small skills that open quests.",
+]
 ## The role of each class, in one word.
 const ROLE_WORDS: Dictionary[HeroClassDef.Role, String] = {
 	HeroClassDef.Role.TANK: "Tank",
@@ -75,15 +93,15 @@ var hero_id: int = -1
 var pages: UiChoice
 ## The window's words and numbers, and their colours.
 var readout: HeroReadout
-## The hero's class portrait, at twice its size; a skull while the hero is down.
+## The hero's class portrait, at its own size; a skull while the hero is down.
 var portrait: TextureRect
-## The class line, in bold.
+## The class's name: the title bar's.
 var class_label: Label
 ## The tab buttons, in [enum Page] order; the open tab's is lit.
 var tab_buttons: Array[UiButton] = []
-## The tags on the Talents and Skills tabs.
-var talents_tag: Tag
-var skills_tag: Tag
+## The badges on the Talents and Skills tabs.
+var talents_tag: UiBadge
+var skills_tag: UiBadge
 ## The three tabs' contents.
 var stats: HeroStatsTab
 ## The Talents tab, and [member points], its top row and paragon medallions.
@@ -112,7 +130,8 @@ var _values: Dictionary[StringName, Label] = {}
 var _health: EasedValue = EasedValue.new(HeroFrameView.EASE_SECONDS)
 var _xp: EasedValue = EasedValue.new(HeroFrameView.EASE_SECONDS)
 var _down: bool = false
-var _health_goal: float = 0.0
+## The share of its health the line heads for, as last read; below 0 before the first read.
+var _health_goal: float = -1.0
 var _xp_goal: float = 0.0
 ## The part of the class's icon sheet the portrait shows.
 var _portrait_part: StringName = &""
@@ -121,12 +140,17 @@ var _shown: ShownValues = ShownValues.new()
 var _drawn_health: float = -1.0
 var _drawn_xp: float = -1.0
 var _drawn_down: bool = false
-## The step of the bars' clock the header was last drawn at (-1 while its bar holds nothing),
-## and whether that was the dim half of a low hero's blink.
-var _drawn_step: int = -1
+## The trail and the glint the header was last drawn with, and whether that was the dim half of a
+## low hero's blink.
+var _drawn_trail: float = -1.0
+var _drawn_glint: float = -1.0
 var _drawn_dim: bool = false
+## True while the window is the front one.
+var _front: bool = false
 ## The name of the hero's colour: its class's.
 var _tint: StringName = UiColours.BONE
+## The name of the colour health lost trails in: the class's dim ([method HeroReadout.dim_of]).
+var _trail_tint: StringName = UiColours.SOFT
 ## The hero's level when its microskills were last counted, and the count.
 var _learned_at: int = -1
 var _learned: int = 0
@@ -140,6 +164,11 @@ func _init(simulation: Simulation, hero: Hero, place: int, tip: UiTip) -> void:
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	super(HeroWindows.id_for(place), hero.def().display_name, body)
 	on_bar = false
+	class_label = title_label
+	close_tip = (
+		"Close (%s or %s)\n%s next hero"
+		% [KeyBook.label(&"close_hero"), KeyBook.label(&"close"), KeyBook.label(&"next_hero")]
+	)
 	var tabs: Array[int] = []
 	tabs.assign(Page.values())
 	pages = UiChoice.new(tabs)
@@ -150,6 +179,7 @@ func _init(simulation: Simulation, hero: Hero, place: int, tip: UiTip) -> void:
 	_body = body
 	hero_id = hero.id
 	_tint = ClassTint.of(hero)
+	_trail_tint = HeroReadout.dim_of(_tint)
 	_icons = PixelSheet.load_sheet(HudFrame.ICONS_PATH)
 	_skills_seen = hero.microskills().size()
 	_build_header()
@@ -179,8 +209,9 @@ func _init(simulation: Simulation, hero: Hero, place: int, tip: UiTip) -> void:
 func show_hero(hero: Hero) -> void:
 	hero_id = hero.id
 	_tint = ClassTint.of(hero)
-	WindowText.set_colour(class_label, _tint)
+	_trail_tint = HeroReadout.dim_of(_tint)
 	title = hero.def().display_name
+	show_front(_front)
 	_skills_seen = hero.microskills().size()
 	_learned_at = -1
 	_portrait_part = &""
@@ -195,9 +226,17 @@ func show_hero(hero: Hero) -> void:
 	set_body_height(_body.size.y)
 	_show_page()
 	advance(0.0)
-	_health.snap(_health_goal)
+	readout.snap_health(_health_goal)
 	_xp.snap(_xp_goal)
 	_body.queue_redraw()
+
+
+## Shows the window in front or behind, as every window does, and its title in the class's colour
+## in front, [code]soft[/code] behind.
+func show_front(in_front: bool) -> void:
+	super(in_front)
+	_front = in_front
+	WindowText.set_colour(title_label, _tint if in_front else UiColours.SOFT)
 
 
 ## The three tabs of [param hero], under the tab row; the Talents tab's top row stands above what
@@ -216,14 +255,18 @@ func _build_pages(hero: Hero) -> void:
 	_body.add_child(row)
 
 
-## The height the content needs on its tallest tab (the Talents tab without its paragon
-## medallions, which scroll in when the room is short of them).
+## The height the content needs on its tallest tab: the Talents tab down to the foot of its tree,
+## or of the hero's paragon medallions while they show, with [constant FOOT] pixels under it.
 func body_height() -> float:
 	var tallest: float = 0.0
 	for page_box: Control in _pages:
 		var tall: float = page_box.size.y
 		if page_box == abilities:
+			var hero: Hero = _hero()
 			tall = abilities.base_height()
+			if hero != null:
+				tall = points.height_for(hero, tall)
+			tall += FOOT - FRAME_FOOT
 		tallest = maxf(tallest, tall)
 	return PAGE_Y + tallest
 
@@ -277,9 +320,10 @@ func advance(delta: float) -> void:
 	if benched:
 		health = max_health
 	_down = health <= 0 or (fighter != null and not fighter.is_alive())
+	var was: float = _health_goal
 	_health_goal = clampf(float(health) / float(maxi(max_health, 1)), 0.0, 1.0)
 	_xp_goal = HeroFrameView.xp_progress(hero)
-	_health.advance(_health_goal, delta)
+	readout.follow_health(was, _health_goal, delta)
 	_xp.advance(_xp_goal, delta)
 	_shown.begin()
 	_shown.see(hero.level)
@@ -294,30 +338,34 @@ func advance(delta: float) -> void:
 	if _shown.changed():
 		_show_header(hero, fighter, health, max_health)
 	_refresh_page(delta)
-	_refresh_tags(hero)
+	_refresh_tags(hero, delta)
 	var part: StringName = &"skull" if _down else hero.def().look()
 	if part != _portrait_part:
 		_portrait_part = part
 		portrait.texture = _icons.part(part) if _down else HeroPortrait.of(part)
-	_blink(hero)
-	# The health bar's bands slide a step at a time, and only on a bar that is seen and filled.
-	var step: int = UiBar.step() if is_open() and not _down and _health.value > 0.0 else -1
+	_blink()
 	var dim: bool = readout.is_low() and FramePiece.blink_dim()
 	var still: bool = _health.value == _drawn_health and _xp.value == _drawn_xp
-	if not still or _down != _drawn_down or step != _drawn_step or dim != _drawn_dim:
-		_drawn_health = _health.value
-		_drawn_xp = _xp.value
-		_drawn_down = _down
-		_drawn_step = step
-		_drawn_dim = dim
-		_body.queue_redraw()
+	var trail: float = readout.trail()
+	var glint: float = readout.glint_place()
+	var lit: bool = trail != _drawn_trail or glint != _drawn_glint
+	if not still or lit or _down != _drawn_down or dim != _drawn_dim:
+		_redraw_body(dim, trail, glint)
 
 
-## The colours that change with no word changing: the level in gold while the hero has a point
-## to spend, and the state word of a hero down blinking.
-func _blink(hero: Hero) -> void:
-	var waiting: bool = HeroWindow.unspent(hero) > 0
-	WindowText.set_colour(_values[&"level"], UiColours.GOLD if waiting else UiColours.SOFT)
+## Draws the header again, noting what it is drawn from.
+func _redraw_body(dim: bool, trail: float, glint: float) -> void:
+	_drawn_health = _health.value
+	_drawn_xp = _xp.value
+	_drawn_down = _down
+	_drawn_dim = dim
+	_drawn_trail = trail
+	_drawn_glint = glint
+	_body.queue_redraw()
+
+
+## The colour that changes with no word changing: the state word of a hero down blinking.
+func _blink() -> void:
 	var doing: Label = _values[&"activity"]
 	var dim: bool = doing.text == DOWN_WORDS and FramePiece.blink_dim()
 	WindowText.set_colour(doing, UiColours.FAINT if dim else UiColours.BONE)
@@ -396,15 +444,10 @@ func _build_header() -> void:
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_SCALE
 	portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var picture: Texture2D = HeroPortrait.of(_hero().def().look())
-	var shown: Vector2 = Vector2(picture.get_size()) * 2.0 if picture != null else Vector2(32, 32)
-	portrait.size = shown
-	portrait.position = (PORTRAIT_BOX.size - shown) / 2.0
+	portrait.size = PORTRAIT_SIZE
+	portrait.position = PORTRAIT_BOX.position + ((PORTRAIT_BOX.size - PORTRAIT_SIZE) / 2.0).floor()
 	_body.add_child(portrait)
-	class_label = WindowText.label("Class", "", _tint, true)
-	class_label.position = Vector2(TEXT_X, 0)
-	_body.add_child(class_label)
-	_add_line(&"level", UiColours.SOFT, Vector2(0, 0))
+	_add_line(&"level", UiColours.BONE, Vector2(0, ROLE_Y))
 	_add_line(&"role", UiColours.SOFT, Vector2(TEXT_X, ROLE_Y))
 	_add_line(&"activity", UiColours.BONE, Vector2(0, ROLE_Y))
 	var health_caption: Label = WindowText.label("HealthCaption", "Health", UiColours.SOFT)
@@ -414,10 +457,12 @@ func _build_header() -> void:
 	xp_caption.position = Vector2(_half(), NUMBERS_Y)
 	_body.add_child(xp_caption)
 	_add_line(&"health", UiColours.BONE, Vector2(0, NUMBERS_Y))
+	_add_line(&"most", UiColours.FAINT, Vector2(0, NUMBERS_Y))
 	_add_line(&"xp", UiColours.SOFT, Vector2(0, NUMBERS_Y))
 
 
-## The tab row: a button per tab, the two tags pinned to their tabs' corners, and the keys hint.
+## The tab row: a button per tab, each telling its keys in its tooltip, and the two badges pinned
+## to their tabs' corners.
 func _build_tabs(tip: UiTip) -> void:
 	var x: float = 0.0
 	for i: int in TAB_NAMES.size():
@@ -427,18 +472,14 @@ func _build_tabs(tip: UiTip) -> void:
 		_body.add_child(tab)
 		tab_buttons.append(tab)
 		x += tab.size.x + TAB_GAP
-	var hint: Label = WindowText.label("KeysHint", KEYS_HINT, UiColours.FAINT)
-	var middle: float = floorf((UiTheme.BUTTON_HEIGHT - UiText.LINE_HEIGHT) / 2.0)
-	hint.position = Vector2(WIDTH - hint.size.x, TABS_Y + middle)
-	_body.add_child(hint)
-	talents_tag = Tag.new("TalentsTag")
-	skills_tag = Tag.new("SkillsTag")
-	for tag: Tag in [talents_tag, skills_tag]:
+		if tip != null:
+			tip.attach(tab, "%s\n%s change tab" % [TAB_TIPS[i], KeyBook.label(&"tabs")])
+	talents_tag = UiBadge.new()
+	talents_tag.name = "TalentsTag"
+	skills_tag = UiBadge.new()
+	skills_tag.name = "SkillsTag"
+	for tag: UiBadge in [talents_tag, skills_tag]:
 		_body.add_child(tag)
-	if tip != null:
-		tip.attach(tab_buttons[Page.STATS], "What the hero can do, and what raises it.")
-		tip.attach(tab_buttons[Page.TALENTS], "The hero's talent tree and paragon points.")
-		tip.attach(tab_buttons[Page.SKILLS], "The small skills that open quests.")
 
 
 func _add_line(key: StringName, colour: StringName, at: Vector2) -> void:
@@ -448,13 +489,13 @@ func _add_line(key: StringName, colour: StringName, at: Vector2) -> void:
 	_values[key] = made
 
 
-## Words the header: the class, the role, the level, the numbers and what the hero does.
+## Words the header: the role, the level, the numbers and what the hero does.
 func _show_header(hero: Hero, fighter: Combatant, health: int, max_health: int) -> void:
-	WindowText.set_text(class_label, HeroAbilitiesTab.title(hero))
 	var role: String = ROLE_WORDS.get(hero.def().role, "")
 	_set_line(&"role", role)
 	_set_line(&"level", "Level %d" % hero.level)
-	_set_line(&"health", "%d / %d" % [maxi(health, 0), max_health])
+	_set_line(&"health", UiFormat.group_thousands(maxi(health, 0)))
+	_set_line(&"most", " / %s" % UiFormat.group_thousands(max_health))
 	_set_line(&"xp", HeroReadout.xp_words(hero))
 	_set_line(&"activity", readout.activity(fighter))
 	_lay_out_header()
@@ -488,8 +529,10 @@ func _lay_out_header() -> void:
 	level.position.x = WIDTH - level.size.x
 	var role: Label = _values[&"role"]
 	_values[&"activity"].position.x = TEXT_X + role.size.x + (GAP if role.size.x > 0 else 0.0)
+	var most: Label = _values[&"most"]
+	most.position.x = _half() - GAP - most.size.x
 	var health: Label = _values[&"health"]
-	health.position.x = _half() - GAP - health.size.x
+	health.position.x = most.position.x - health.size.x
 	var xp: Label = _values[&"xp"]
 	xp.position.x = WIDTH - xp.size.x
 
@@ -524,42 +567,75 @@ func _fit_holder() -> void:
 	var shown: Control = _pages[page] if page < _pages.size() else null
 	var tall: float = shown.size.y if shown != null else 0.0
 	if shown == abilities:
-		tall -= TalentPoints.ROW_HEIGHT
+		tall += FOOT - FRAME_FOOT - TalentPoints.ROW_HEIGHT
 	if _holder.custom_minimum_size != Vector2(WIDTH, tall):
 		_holder.custom_minimum_size = Vector2(WIDTH, tall)
 	if _holder.size != _holder.custom_minimum_size:
 		_holder.size = _holder.custom_minimum_size
 
 
-## Brings the two tags up to date with [param hero] (counting what the open Skills tab shows as
-## seen) and pins each to its tab's top right corner.
-func _refresh_tags(hero: Hero) -> void:
+## Brings the two badges up to date with [param hero] (counting what the open Skills tab shows as
+## seen), pins each to its tab's top right corner and runs a shown one's pulse on by
+## [param delta] seconds.
+func _refresh_tags(hero: Hero, delta: float = 0.0) -> void:
 	if hero.level != _learned_at:  # the microskills change only with the level
 		_learned_at = hero.level
 		_learned = hero.microskills().size()
 	var learned: int = _learned
 	if pages.chosen() == Page.SKILLS and is_open():
 		_skills_seen = learned
-	talents_tag.show_count(HeroWindow.unspent(hero), tab_buttons[Page.TALENTS])
-	skills_tag.show_count(maxi(learned - _skills_seen, 0), tab_buttons[Page.SKILLS])
+	_pin(talents_tag, HeroWindow.unspent(hero), tab_buttons[Page.TALENTS], delta)
+	_pin(skills_tag, maxi(learned - _skills_seen, 0), tab_buttons[Page.SKILLS], delta)
 
 
-## The portrait's box in the class's colour, the line under the tabs, the health bar as a tube
-## in the class's colour and the experience line under the XP numbers, level with the tube's top.
+## Shows [param count] on [param tag] while above 0, on the top right corner of [param tab], its
+## pulse run on by [param delta] seconds.
+static func _pin(tag: UiBadge, count: int, tab: UiButton, delta: float) -> void:
+	tag.count = count
+	var shown: bool = count > 0
+	if tag.visible != shown:
+		tag.visible = shown
+	var at: Vector2 = Vector2(tab.position.x + tab.size.x - 6.0, tab.position.y - 6.0)
+	if tag.position != at:
+		tag.position = at
+	if shown:
+		tag.advance(delta)
+
+
+## The portrait's box as on the hero's frame, the line under the tabs, the health line in the
+## class's colour with the health lost trailing behind it, and the experience line beside it.
 func _draw_body() -> void:
 	body_draws += 1
-	_body.draw_rect(PORTRAIT_BOX, readout.portrait_edge())
-	_body.draw_rect(PORTRAIT_BOX.grow(-1.0), UiColours.colour(UiColours.MID))
-	_body.draw_rect(Rect2(0, TAB_LINE_Y, WIDTH, 1), UiColours.colour(UiColours.EDGE))
+	_paint(PORTRAIT_BOX, readout.portrait_edge())
+	_paint(PORTRAIT_BOX.grow(-1.0), UiColours.colour(UiColours.MID))
+	_paint(Rect2(0, TAB_LINE_Y, WIDTH, 1), UiColours.colour(UiColours.EDGE))
 	var health: Color = readout.health_colour()
 	var filled: float = 0.0 if _down else _health.value
 	var tube := Rect2(TEXT_X, BARS_Y, _half() - GAP - TEXT_X, HEALTH_BAR_HEIGHT)
-	UiBar.draw_bar(_body, tube, filled, health, health, health)
-	var bone: Color = UiColours.colour(HeroFrameView.XP_COLOUR)
+	UiBar.draw_bar(_body, tube, filled, health, health, health, readout.glint_place())
+	var lost: float = roundf(tube.size.x * readout.trail())
+	var kept: float = roundf(tube.size.x * filled)
+	if filled > 0.0:
+		kept = maxf(kept, 1.0)
+	if lost > kept:
+		_paint(
+			Rect2(tube.position.x + kept, BARS_Y, lost - kept, tube.size.y),
+			UiColours.colour(_trail_tint)
+		)
+	var soft: Color = UiColours.colour(UiColours.SOFT)
 	var thin := Rect2(_half(), BARS_Y, WIDTH - _half(), XP_BAR_HEIGHT)
-	UiBar.draw_bar(_body, thin, _xp.value, bone, bone, bone)
+	UiBar.draw_bar(_body, thin, _xp.value, soft, soft, soft)
 	bars_drawn.assign([tube, thin])
-	bar_colours = PackedColorArray([health, bone])
+	bar_colours = PackedColorArray([health, soft])
+
+
+## Paints [param rect] in [param colour] on the header, noted while [UiBar] records, so a test
+## reads every stroke of it.
+func _paint(rect: Rect2, colour: Color) -> void:
+	_body.draw_rect(rect, colour)
+	if UiBar.recording:
+		UiBar.painted.append(rect)
+		UiBar.painted_colours.append(colour)
 
 
 ## A window just opened: laid out at once, every line read now and the bars at their values,
@@ -569,39 +645,6 @@ func _on_open_changed(_window: UiWindow) -> void:
 		return
 	settle()
 	advance(0.0)
-	_health.snap(_health_goal)
+	readout.snap_health(_health_goal)
 	_xp.snap(_xp_goal)
 	_body.queue_redraw()
-
-
-## A small count on the corner of a tab: what waits there.
-class Tag:
-	extends Label
-
-	## The number shown; the tag shows only while it is above 0.
-	var count: int = 0
-
-	func _init(tag_name: String) -> void:
-		name = tag_name
-		visible = false
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_theme_font_override(&"font", UiText.font(true))
-		add_theme_font_size_override(&"font_size", UiText.SIZE)
-		WindowText.set_colour(self, UiColours.FILL)
-		add_theme_constant_override(&"line_spacing", 0)
-		# A gold tag with no border: the padding keeps the pixel a border took.
-		var box: StyleBoxFlat = UiTheme.box(UiColours.GOLD, UiColours.GOLD, 3, 1)
-		add_theme_stylebox_override(&"normal", box)
-
-	## Shows [param shown] while above 0, on the top right corner of [param tab].
-	func show_count(shown: int, tab: UiButton) -> void:
-		var at: Vector2 = Vector2(tab.position.x + tab.size.x - 6.0, tab.position.y - 6.0)
-		if shown == count and visible == (shown > 0) and position == at:
-			return
-		count = shown
-		visible = shown > 0
-		var text_now: String = str(shown)
-		if text != text_now:
-			text = text_now
-		size = Vector2(UiText.width(text_now, true) - UiText.SPACING + 6, UiText.LINE_HEIGHT + 2)
-		position = at

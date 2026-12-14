@@ -1109,25 +1109,35 @@ asked by name through `ClassTint` (`game/ui/windows/class_tint.gd`; a class with
 `bone`, its dim `soft`); `gold` is what you can take or afford; what you lack is dim, and a price you are
 short of is said in words beside it.
 
-- **The hero window.** The title is the class in bold `gold`, as every window's. Under it the class's name
-  is the class's colour and the portrait stands in a `mid` box with a border of the class's colour (`edge`
-  for a hero down). Role and captions are `soft`, the health number `bone`, the level `soft` and `gold`
-  while the hero has a point to spend. The health bar is a tube of the class's colour, drawn again only as
-  its bands step, and blinks between whole and 35% over `mid` at a quarter of its health or less;
-  experience is the thin `bone` line. The state word (`Fighting`, `Resting`, `Down`) is `bone`, and `Down`
-  blinks between `bone` and `faint`. A tab's tag is a marker: `fill` on `gold`.
-- **Stats and skills.** A stat's name is `soft`, its number `bone`, what raises it `gold`. A skill the hero
-  has is `bone` with what it answers in `soft`; one to come is `faint`, name, level and answers.
-- **Talent nodes.** A taken node has a border of the class's colour and a fill of the class's colour at
-  16% over `fill`, its tick in the class's colour, its picture at full; a head's name is then the class's
-  colour, an augment's `bone`. One that can be taken now has a `gold` border that blinks to `gold_dim`, on
-  the one blink's clock, and a `gold` name. One that is open with no point to spend has a steady `bone`
-  border and a `bone` name. A closed one is `fill` with an `edge` border, a `faint` padlock, a `soft` name
-  and its picture at 25%. `Known` and such lines are `soft`; `Learn: 1 point` is `gold` with a point to
-  spend and `faint` with none. Points to spend are `gold`, in big letters; with none the line is `soft`. A
-  join is the class's colour once the node it needs is taken, `faint` before. A paragon cell's medallion
-  has the same three looks: held, to take, and with no rank and no point a closed node's (`fill`, an
-  `edge` border, its picture at 25%, no padlock).
+- **The hero window** (spec 211). The title bar carries the class's name in bold, the class's colour in
+  front and `soft` behind; the name is not written again. Under it one header block, as the hero's frame:
+  the portrait at its own size in a 28x28 `mid` box with a border of the class's colour at 45% over `edge`
+  (`edge` for a hero down); right of it the role `soft` and what the hero does `bone` on one line, and
+  `Level N` at the right in plain `bone`, never `gold`. Health and experience share the next row: health's
+  `Health` caption `soft`, its number now `bone` and ` / most` `faint`, over a 6-pixel line of the class's
+  colour on `mid` that trails in the class's dim and glints on a rise of a tenth, and blinks between whole
+  and 35% over `mid` at a quarter or less; experience `XP` and its words `soft` over a 2-pixel `soft` line.
+  The state word (`Fighting`, `Resting`, `Down`) is `bone`, and `Down` blinks between `bone` and `faint`.
+  The tabs are the only row under the header; their keys live in their tooltips. The Talents tab's count
+  is a `UiBadge`: `fill` on `gold`. At rest the window draws nothing.
+- **Stats and skills.** A stat's name is `soft`, its number plain `bone`, what raises it `gold`, the rows
+  a line and four pixels apart with no box. A skill is a row, its picture in a 28x28 box, with an `edge`
+  hairline between two rows: one the hero has is named in bold `bone`, what it does plain `bone`, what it
+  answers `soft`; one to come is `faint`, name, level and answers.
+- **Talent nodes.** No plate stands round a column: an `edge` hairline parts two, and the elbows joining a
+  row to the row it needs are `edge`. A head is the ability's picture at its own size in a 28x28 `mid` box
+  (a known ability's border the class's colour at 45% over `edge`), its name bold in the class's colour and
+  `Known` or `Learn: 1 point` under it in `soft`. A row is a button's height less two. One the hero can buy
+  now is `gold` (its name and its mark's border) with a `>` after it that blinks on the one blink's clock;
+  a known one is `bone`, its mark bordered and ticked in the class's colour over a wash of it at 16% over
+  `fill`; one open with no point to spend has a steady `bone` border and a `bone` name; a locked one is
+  `faint` with an `edge` border and a `faint` padlock, a head's picture at 25%. A node bought from the tab
+  flashes: its name passes from `gold_hot` to its resting colour and a `gold_hot` wash on its row fades,
+  over 0.4 s; a node taken any other way (auto-buy, a catch-up) shows at once, and a tab hidden
+  mid-flash comes back at rest. Points to spend are bold `gold` at the font's one size in a row a button
+  tall, `soft` with none, and roll down to a new number over the same 0.4 s on that buy alone; `Reset` is
+  an ordinary button. A paragon cell's medallion has the same three looks: held, to take, and with no
+  rank and no point a closed node's (`fill`, an `edge` border, its picture at 25%, no padlock).
 - **A hero's tooltip** (an ability, an augment, a node) names it in bold in the class's colour; its kind
   and timing are `soft` on the line under it; its text is `soft`; what you can do (`Click to learn`) is
   `gold`, what is done (`Known`, `Learned`) `soft`, what stops you (`Needs Fireball`) `faint`. An upgrade's
@@ -1163,17 +1173,27 @@ short of is said in words beside it.
   cannot. The line that says what to choose is `gold`, shown only while a swap is chosen; the
   groups follow each other with one gap. The window grows to hold the cards down to
   `HudFrame.FRAME_GAP` above the button bar, and scrolls only past that.
-- **The map.** An open area's name is its light's colour (`<area>_light`), a closed one's `soft`. The card
-  of the area the party is in carries the `gold` diamond before `Here`, which is `bone`; `On the way` is
-  `soft`. An open area's level is `bone` and its stages `soft`; a closed one's level `soft` and its stages
-  `faint`. A card is `fill` with an `edge` border, `mid` under the mouse, a `gold` border when chosen, no
-  border when closed. A card's monsters stand at rest, at 1x up to 32 pixels tall and at half size when
-  taller (a guardian), its guardian past a line with a `gold` tick once beaten; a closed area's are
-  darkened in colour, never faded (`MonsterThumb.DIM`). In the foot the stage is `bone` and its risk `soft` at any risk; a dangerous one has
-  the stage list's 2x9 `bone` tick after the word, blinking.
-- **The tally.** A hero's name is its class's colour and its bar a tube of it; an ability's bar is a
-  smaller tube of the same colour. Numbers are `bone`, shares and captions `soft`. The open line, and the
-  one under the mouse, is `mid` with an `edge` border. The open measure and span are lit buttons.
+- **The map** (spec 213). An area is a row with no box, an `edge` hairline between two. At its left the
+  name bold in its light (`<area>_light`), the first stage's level in plain `bone`, `Safe N, furthest M`
+  in `soft` and under them the resource's icon and count in plain `bone`; at its right the monsters at
+  rest in a line with no box, at 1x up to 32 pixels tall and at half size when taller (a guardian), the
+  guardian last past a 1-pixel `edge` tick, with a `gold` tick once beaten. The area the party is in has
+  a 2-pixel line in its light down its left and `Here` in plain `soft` at the right of its name's line
+  (no gold: being here is not a gain); `On the way` is `soft`. An open row is `mid` under the mouse,
+  sinks a pixel while held, and while chosen stays `mid` with a 2-pixel `bone` line down its left. A shut
+  area's row is `faint`, what opens it `soft`, its monsters darkened, never faded (`MonsterThumb.DIM`).
+  The chooser stands at the foot after an `edge` hairline: `-` and `+` quiet buttons, the stage `bone`
+  and its risk `soft` at any risk (a dangerous one with the stage list's 2x9 `bone` tick after the word,
+  blinking), and `Go` at the right, offering.
+- **The tally** (spec 213). Two short rows of choices: the measures as tabs; under them the spans as
+  two quiet buttons, the chosen one lit, with the span's caption in `soft` at the right of that row:
+  what follows the span's name, never the name the lit button says again (cut with `...` where it
+  would pass the window, nothing if its first word will not fit, the whole line in its tooltip); the keys are in the tabs'
+  tooltips, and the window is no wider than the rows need. A hero's row: a 16x16 portrait, the name bold in its class's colour, the number
+  plain `bone` right-aligned in a column and the share `soft` in the next, over a 2-pixel line in the
+  class's colour on `mid` (no lead) as long as its share of the largest; the line eases over 0.3 s and
+  the number rolls over 0.4 s; a 0 is `faint`, with no line. An ability's bar is a smaller tube of the
+  class's colour. The open line, and the one under the mouse, is `mid` with an `edge` border.
 - **The journal.** An entry is a row of one sentence: a 3x3 marker at its left in the colour of the
   class it names, else of its tone (`gold` for a gain: a stage reached, a level, a quest done, a guardian
   slain, something found; `soft` for a loss or a miss: a wipe, a quest missed, a gate left sealed;

@@ -109,7 +109,9 @@ func test_r2_header_never_changes() -> void:
 		var on: String = "on %s" % _page_name(page)
 		for key: StringName in HEADER_KEYS:
 			assert_eq(sheet.readout.line(key), before[key], "%s unchanged %s" % [key, on])
-			assert_true(_text_shown(sheet, before[key]), "%s shown %s" % [key, on])
+			# The health's number now and the rest of it are two labels.
+			var said: String = before[key] if key != &"health" else sheet.readout.label(key).text
+			assert_true(_text_shown(sheet, said), "%s shown %s" % [key, on])
 		assert_true(_text_shown(sheet, "Health"), "the Health caption %s" % on)
 		assert_true(_text_shown(sheet, "XP"), "the XP caption %s" % on)
 		assert_almost_eq(sheet.readout.bar_fraction(&"health"), health, 0.001, "health bar %s" % on)
@@ -383,10 +385,10 @@ func test_r9_out_of_the_way() -> void:
 					assert_gte(box.position.y, rect.position.y, "%s inside the window" % where)
 					continue
 				assert_true(rect.encloses(box), "%s inside the window" % where)
-				if control is HeroWindow.Tag:
+				if control is UiBadge:
 					continue
 				for other: Control in shown:
-					if other == control or other is HeroWindow.Tag:
+					if other == control or other is UiBadge:
 						continue
 					if other.get_global_rect().intersects(box):
 						fail_test("%s overlaps %s" % [where, _name(other)])

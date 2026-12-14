@@ -134,7 +134,7 @@ var _hero: Hero
 var _class_id: StringName
 ## The name of the frame's colour: its class's, or bone for a class with no figure and so none.
 var _tint: StringName = UiColours.BONE
-## The name of the colour health lost trails in: the class's dim ([method _dim_of]).
+## The name of the colour health lost trails in: the class's dim ([method HeroReadout.dim_of]).
 var _trail_tint: StringName = UiColours.SOFT
 var _icon_part: StringName = &""
 var _dead: bool = false
@@ -171,7 +171,7 @@ func _init(hero: Hero, hud: Hud) -> void:
 	_hud = hud
 	_class_id = hero.def().look()
 	_tint = ClassTint.of_look(_class_id)
-	_trail_tint = _dim_of(_tint)
+	_trail_tint = HeroReadout.dim_of(_tint)
 	name = "Frame%d" % hero.id
 	size = SIZE
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -220,7 +220,7 @@ func show_hero(hero: Hero) -> void:
 	_hero = hero
 	_class_id = hero.def().look()
 	_tint = ClassTint.of_look(_class_id)
-	_trail_tint = _dim_of(_tint)
+	_trail_tint = HeroReadout.dim_of(_tint)
 	fighter = null
 	WindowText.set_text(name_label, hero.def().display_name)
 	_skills_seen = hero.microskills().size()
@@ -305,26 +305,11 @@ func refresh(hero: Hero, delta: float) -> void:
 ## behind it for [constant TRAIL_SECONDS] and then eases it down; a rise of
 ## [constant GLINT_RISE] or more sends a glint along it.
 func _follow_health(health: float, delta: float) -> void:
-	if health < _health_goal:
-		_trail.snap(maxf(_trail.value, _health.value))
-		_trail_wait = TRAIL_SECONDS
-	elif health - _health_goal >= GLINT_RISE - 0.0001:
-		_glint_age = 0.0
+	var timers := Vector2(_trail_wait, _glint_age)
+	timers = HeroReadout.follow(_health, _trail, timers, _health_goal, health, delta)
+	_trail_wait = timers.x
+	_glint_age = timers.y
 	_health_goal = health
-	_health.advance(health, delta)
-	var left: float = delta
-	if _trail_wait > 0.0:
-		_trail_wait -= left
-		left = maxf(-_trail_wait, 0.0)
-		_trail_wait = maxf(_trail_wait, 0.0)
-	if _trail_wait <= 0.0:
-		_trail.advance(health, left)
-	if _trail.value < _health.value:
-		_trail.snap(_health.value)
-	if _glint_age >= 0.0:
-		_glint_age += delta
-		if _glint_age > UiBar.GLINT_SECONDS + 0.0001:
-			_glint_age = -1.0
 
 
 ## Words the level and the health, and lays them out.
@@ -512,14 +497,6 @@ func _trail_rect() -> Rect2:
 		return Rect2()
 	var at := Vector2(HEALTH_BAR.position.x + filled, HEALTH_BAR.position.y)
 	return Rect2(at, Vector2(behind - filled, HEALTH_BAR.size.y))
-
-
-## The name of the dim of the frame colour called [param tint]: the class's own, or
-## [code]soft[/code] for a class with no colour of its own (its tint is [code]bone[/code]).
-static func _dim_of(tint: StringName) -> StringName:
-	if tint == UiColours.BONE:
-		return UiColours.SOFT
-	return StringName("%s_dim" % tint)
 
 
 ## How much of the health line is filled: the hero's health, the revival's progress while the
