@@ -1,9 +1,9 @@
 # 204 — Windows that stand off the world and ease open
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** UI pass
 - **Depends on:** 203
-- **Pull request:** —
+- **Pull request:** [#206](https://github.com/zakpruitt/colony/pull/206)
 
 ## Intent
 
