@@ -67,6 +67,7 @@ func _learn(main: Main, tab: HeroAbilitiesTab, id: StringName) -> void:
 	_click(main, tab.node(id))
 	_click(main, tab.points.choose_button)
 	_frame(main)
+	main.hud.advance(AbilityNode.BOUGHT_SECONDS)  # the points line rolls to its new number
 
 
 ## Checks the paragon medallions of [param tab] with three points waiting and none spent: each

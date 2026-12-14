@@ -1,22 +1,30 @@
 class_name HeroSkillsTab
 extends Control
 ## A hero window's Skills tab: a [HeroSkillsTab.Card] per microskill the hero's class learns, in the
-## class's order. A learned one shows its picture owned, its name and what it does in
-## [code]bone[/code] and which quests it answers in [code]soft[/code]; one still to come is
-## [code]faint[/code], its picture locked with its level under it.
-## Read from the simulation at each [method refresh].
+## class's order, a row each with an [code]edge[/code] hairline between two. A learned one shows
+## its picture owned in a 28x28 box, its name in bold and what it does in plain [code]bone[/code]
+## and which quests it answers in [code]soft[/code]; one still to come is [code]faint[/code], its
+## picture locked with its level under it. Read from the simulation at each [method refresh].
 
-## UI pixels between two cards, and between a card's picture and its words.
-const CARD_GAP: float = 10.0
-const PICTURE_GAP: float = 6.0
+## UI pixels between two cards (the hairline in their middle), and between a card's picture and
+## its words.
+const CARD_GAP: float = 13.0
+const PICTURE_GAP: float = 8.0
+## The box a card's picture stands in, the picture at its own size in its middle.
+const SLOT: Vector2 = Vector2(28, 28)
 ## The colour of a skill the hero lacks: readable, but plainly not in play.
 const DIM: StringName = UiColours.FAINT
 
 ## The cards, in the class's order.
 var cards: Array[Card] = []
+## What the last draw painted, each stroke as [code][rect, colour][/code]. Tests read it.
+var painted: Array[Array] = []
 
 var _simulation: Simulation
 var _hero_id: int = -1
+var _width: float = 0.0
+## The hairlines between the cards, as last laid out.
+var _rules: Array[Rect2] = []
 
 
 ## The tab of hero [param hero_id], [param width] UI pixels wide.
@@ -25,6 +33,7 @@ func _init(simulation: Simulation, hero_id: int, width: float) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_simulation = simulation
 	_hero_id = hero_id
+	_width = width
 	var hero: Hero = simulation.party.hero(hero_id)
 	var def: HeroClassDef = hero.def() if hero != null else null
 	var y: float = 0.0
@@ -49,10 +58,33 @@ func refresh() -> void:
 	if hero == null:
 		return
 	var y: float = 0.0
-	for card: Card in cards:
+	var moved: bool = false
+	for i: int in cards.size():
+		var card: Card = cards[i]
 		card.show_learned(hero.level >= card.level)
-		card.position.y = y  # a card to come is a line taller, for its level under the picture
+		if card.position.y != y:  # a card to come is a line taller, for its level under it
+			card.position.y = y
+			moved = true
 		y += card.size.y + CARD_GAP
+	if moved or _rules.size() != maxi(cards.size() - 1, 0):
+		_rules.clear()
+		for i: int in range(1, cards.size()):
+			var between: float = cards[i].position.y - ceilf(CARD_GAP / 2.0)
+			_rules.append(Rect2(0, between, _width, 1))
+		queue_redraw()
+
+
+## The hairlines between the cards, in the tab's pixels.
+func rules() -> Array[Rect2]:
+	return _rules.duplicate()
+
+
+func _draw() -> void:
+	painted.clear()
+	var edge: Color = UiColours.colour(UiColours.EDGE)
+	for rule: Rect2 in _rules:
+		draw_rect(rule, edge)
+		painted.append([rule, edge])
 
 
 ## The cards' lines, one per card: [code]Lockpicker: Opens locks[/code] for one learned,
@@ -68,9 +100,9 @@ func lines() -> Array[String]:
 	return made
 
 
-## One microskill's card: its picture in a large [UiIcon], owned when the hero has it and locked,
-## its level under it ([code]Level 8[/code]), when not; beside it its name, what it does (or the
-## level it comes at), and the quests it answers, the words wrapped to the card's width.
+## One microskill's card: its picture in a [UiIcon] the size of [constant SLOT], owned when the
+## hero has it and locked, its level under it ([code]Level 8[/code]), when not; beside it its
+## name, what it does (or the level it comes at), and the quests it answers, wrapped to its width.
 class Card:
 	extends Control
 
@@ -97,9 +129,13 @@ class Card:
 		level = at_level
 		name = "Card_%s" % shown.id
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		slot = UiIcon.new(shown.id, true, UiIcon.Shape.CUT)
+		slot = UiIcon.new(shown.id, false)
 		slot.name = "Slot"
 		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot.size = SLOT
+		slot.custom_minimum_size = SLOT
+		slot.pivot_offset = SLOT / 2.0
+		slot.picture_rect.position = ((SLOT - UiIcon.PICTURE_SIZE) / 2.0).floor()
 		add_child(slot)
 		picture = slot.picture_rect
 		level_label = WindowText.label("Level", "Level %d" % at_level, DIM)

@@ -660,31 +660,45 @@ for last, says <em>At Camp</em> and closes when that hero goes down; <kbd>Tab</k
 already open. With 1280 by 720 of UI room the first goes in the left column under the top bar and the next
 in the right column, side by side; a third or fourth cascades from the left. With 960 by 540 (a 1920x1080
 window) they cascade from the top left, each set to the right of the one before so every title shows;
-there a window is too short for a whole tree, so its tabs scroll with the mouse wheel. Every hero window
+there a window too short for a whole tree (and the paragon medallions under it, once a hero has them)
+scrolls its tabs with the mouse wheel. Every hero window
 is the same size, so the same line sits at the same height in each.</p>
-<p>The top of a hero window is always there: the portrait at twice its size in a box edged in the
-class's colour, the class in bold in that colour (<code>Knight</code>), level (gold while there is a point
-to spend), role, what the hero is doing (<code>Fighting Goblin</code>, <code>Healing Knight</code>,
-<code>Resting</code>, <code>Down</code>, which blinks), and health and XP with their numbers: health a
-bar of the class's colour that blinks at a quarter or less, XP a thin pale line. No colour in a window
-says a state: a class's colour is that hero's, gold is what you gain or can act on, and the rest is said
-in words, in brighter or dimmer text and by blinking. Under it are three tabs; <kbd>Q</kbd> and <kbd>E</kbd> change the front window's tab.</p>
+<p>The window's title bar carries the class's name (<code>Knight</code>) in bold, in the class's colour
+while the window is in front and quieter behind; the name is written nowhere else. The top of the window
+is always there and reads like the hero's frame: the portrait in a small box edged in the class's colour;
+beside it the role and what the hero is doing (<code>Fighting Goblin</code>, <code>Healing Knight</code>,
+<code>Resting</code>, <code>Down</code>, which blinks), and <code>Level 12</code> at the right, never gold.
+Under them health and XP share a row: health its number (<code>34 / 40</code>) over a thin line of the
+class's colour, where health lost lingers a moment before it eases away, a rise of a tenth glints once
+along it, and the line blinks at a quarter or less; XP its numbers (<code>120 / 570, 450 to level
+13</code>) over a thinner pale line. No colour in a window says a state: a class's colour is that hero's,
+gold is what you gain or can act on, and the rest is said in words, in brighter or dimmer text and by
+blinking. Under it is the one row of three tabs, nothing else; <kbd>Q</kbd> and <kbd>E</kbd> change the
+front window's tab (each tab's tooltip says so, and the close button's says <kbd>Tab</kbd> opens the next
+hero). A gold tag on the Talents tab counts the points to spend.</p>
 <h3>Stats</h3>
 <p>Health, Damage, Armor, Attack speed, Crit chance, Range and, for a hero with healing power, Healing,
-each on its own line, the name quiet and the number bright, with what raises it beside it in gold (<code>Damage 14   +15% Sharp Blades, +6% Power</code>).</p>
+each on its own line with no box round it, the name quiet and the number plain and bright, with what
+raises it beside it in gold (<code>Damage 14   +15% Sharp Blades, +6% Power</code>).</p>
 <h3>Talents</h3>
-<p>The hero's four abilities as four columns side by side, in its class's order. At the top, the unspent
-points in big letters (<code>2 points to spend</code>), the level that brings the next (<code>Next point
-at level 6</code>) or <code>All 23 learned</code>, and <code>Reset</code> with its price.</p>
+<p>The hero's four abilities as four columns side by side, in its class's order, with no box round a
+column: a thin line parts two. At the top, a row as tall as a button: the unspent points in bold gold at
+the ordinary size (<code>2 points to spend</code>), or quietly the level that brings the next
+(<code>Next point at level 6</code>) or <code>All 23 learned</code>, and a plain <code>Reset</code>
+button with its price. The window is as tall as the tallest tree needs, with the paragon medallions under it once a hero has
+them, so with 1280 by 720 of room no tab scrolls.</p>
 <ul>
-  <li>Each column's head is the ability: its picture, its name and a line under it, <code>Known</code> for
-  the first and any learned, <code>Learn: 1 point</code> for one not yet.</li>
+  <li>Each column's head is the ability: its picture in a small box, its name in bold in the class's
+  colour and a quiet line under it, <code>Known</code> for the first and any learned, <code>Learn: 1
+  point</code> for one not yet.</li>
   <li>Under it the ability's five augments, one a row. An augment that needs another stands under it, a
-  step to the right, joined to it by a line, so a column reads as a small tree from the top down. Each
-  shows how it stands: learned (edged and tinted in the class's colour, ticked), open (a gold edge that
-  blinks while the hero has a point, a plain bright one with none), or still shut (dark, with a padlock,
-  a head's picture dimmed).</li>
-  <li>The points to spend are gold; a learned ability's name is its class's colour.</li>
+  step to the right, joined to it by a thin line, so a column reads as a small tree from the top down.
+  Each shows how it stands: learned (its name bright, its box ticked in the class's colour), one you can
+  buy now (its name gold with a blinking <code>&gt;</code> after it), open with no point to spend (a
+  plain bright box), or still shut (its name dim, with a padlock; a head's picture dimmed).</li>
+  <li>Learning a node here flashes its row bright gold for a moment as it settles, and the points line
+  counts down to its new number. A node learned any other way (auto-buy, or while the game caught up)
+  simply shows learned.</li>
   <li>Point at any node for its card: its name in the class's colour, the whole description and how it
   stands, in gold when you can learn it now and dim when something stops you; a shut augment says what
   it needs.</li>
@@ -694,11 +708,13 @@ at level 6</code>) or <code>All 23 learned</code>, and <code>Reset</code> with i
   <li>Once the hero has paragon points, three <strong>medallions</strong> sit under the columns, one per
   stat, with its rank on it and its total under it (<code>+6% damage and healing</code>); a click spends a
   point. A medallion blinks gold while there is a point to spend, takes the class's colour once
-  its stat has a rank, and is dark with its picture dimmed with neither. Scroll down to reach them.</li>
+  its stat has a rank, and is dark with its picture dimmed with neither. With 960 by 540 of room, scroll down to reach
+  them.</li>
 </ul>
 <h3>Skills</h3>
-<p>The class's microskills as cards: learned ones bright, with what they do and, quieter, the quests and
-gates they answer; the ones to come dimmed, locked with their level under them (<code>Level 6</code>). Learning one
+<p>The class's microskills, one a row with a thin line between two, each with its picture in a small
+box: learned ones bright, the name in bold, with what they do and, quieter, the quests and gates they
+answer; the ones to come dimmed, locked with their level under them (<code>Level 6</code>). Learning one
 gets a banner. See <a href="levels.html#skills">Levels and skills</a>.</p>
 <p>A small tag on a tab, and on the hero's frame, counts what is waiting there.</p>
 <h2 id="roster">The colony and recruiting</h2>

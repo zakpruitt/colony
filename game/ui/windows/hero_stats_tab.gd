@@ -1,10 +1,10 @@
 class_name HeroStatsTab
 extends Control
-## A hero window's Stats tab: each stat on a line of its own, its name, its value,
-## and beside it in gold what raises it and by how much, in words
-## ([code]Damage 14   +15% Sharp Blades, +6% Power[/code]): each camp upgrade that raises it, by
-## its name, and the paragon stat that does. Every value is read from the simulation at each
-## [method refresh].
+## A hero window's Stats tab: each stat on a line of its own, its name in [code]soft[/code], its
+## value in plain [code]bone[/code], and beside it in gold what raises it and by how much, in
+## words ([code]Damage 14   +15% Sharp Blades, +6% Power[/code]): each camp upgrade that raises
+## it, by its name, and the paragon stat that does. Every value is read from the simulation at
+## each [method refresh].
 
 ## The stats, top to bottom.
 const KEYS: Array[StringName] = [
@@ -25,10 +25,11 @@ const STAT_NAMES: Dictionary[StringName, String] = {
 	&"stat_crit": "Crit chance",
 	&"stat_range": "Range",
 }
-## Where each column starts, and a line's height, in UI pixels.
+## Where each column starts, and a line's height, in UI pixels: no box round a stat, its lines
+## kept apart by four pixels of space.
 const VALUE_X: float = 104.0
 const REASON_X: float = 196.0
-const ROW: float = 19.0
+const ROW: float = UiText.LINE_HEIGHT + 4.0
 
 ## Each stat's name, value and reasons, by key.
 var name_labels: Dictionary[StringName, Label] = {}
