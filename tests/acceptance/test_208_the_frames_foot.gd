@@ -170,6 +170,18 @@ func test_r1_a_heros_frame_laid_out_anew() -> void:
 		for stroke: Array in strokes:
 			var rect: Rect2 = stroke[0]
 			assert_false(rect.size in [Vector2(4, 1), Vector2(1, 4)], "%s: no corner mark" % what)
+		# With a point to spend, the marker at the right and the level just left of it.
+		raise(hero, 6)
+		hero.health = hero.max_health()
+		frame.snap()
+		assert_true(frame.marker.visible, "%s: setup: a marker" % what)
+		var marker: Rect2 = Rect2(frame.marker.position, frame.marker.size)
+		assert_eq(marker.end.x, 208.0, "%s: the marker 6 short of the right edge" % what)
+		var level_right: float = frame.level_label.position.x + FrameInk.of(frame.level_label.text)
+		assert_eq(
+			level_right, marker.position.x - HeroFrameView.MARKER_GAP, "%s: level left of it" % what
+		)
+		assert_eq(_colour(frame.level_label), UiColours.colour(&"gold"), "%s: gold" % what)
 		holder.remove_child(frame)
 		frame.free()
 
@@ -189,6 +201,8 @@ func test_r2_health_is_a_thin_line_that_trails() -> void:
 	holder.add_child(frame)
 	frame.snap()
 	var dim: Color = UiColours.colour(&"knight_dim")
+	assert_eq(HeroFrameView._dim_of(&"knight"), &"knight_dim", "a class trails in its dim")
+	assert_eq(HeroFrameView._dim_of(UiColours.BONE), UiColours.SOFT, "one with no colour in soft")
 	assert_eq(frame.shown.trail(), frame.shown.shown_health(), "nothing trails at full health")
 	# A hit takes half: the fill eases down, the length lost stays, then follows.
 	hero.health = hero.max_health() / 2
@@ -233,8 +247,25 @@ func test_r2_health_is_a_thin_line_that_trails() -> void:
 	assert_gte(frame.glint_place(), 0.0, "a heal of a tenth glints")
 	_follow_for(frame, hero, 0.2)
 	assert_almost_eq(frame.glint_place(), 0.5, 0.01, "half way across in 0.2 s")
+	# The band is painted on the line where UiBar's tube puts it.
+	var own: Color = UiColours.colour(&"knight")
+	var rects: Array[Rect2] = []
+	var colours: PackedColorArray = []
+	var fill_now: float = frame.shown.shown_health()
+	UiBar.strokes(
+		HeroFrameView.HEALTH_BAR, fill_now, own, frame.glint_place(), false, rects, colours
+	)
+	var band_colour: Color = own.lerp(UiColours.colour(&"white"), UiBar.GLINT_SHARE)
+	var band: Rect2 = rects[colours.find(band_colour)]
+	assert_eq(band.size.x, UiBar.GLINT_WIDE, "setup: a band 3 wide")
+	var glinting: Array[Array] = await _painted(frame)
+	assert_has(glinting, [band, band_colour], "the glint's band painted on the line")
 	_follow_for(frame, hero, 0.25)
 	assert_lt(frame.glint_place(), 0.0, "and it is gone after 0.4 s")
+	var after: Array[Array] = await _painted(frame)
+	for stroke: Array in after:
+		var painted_colour: Color = stroke[1]
+		assert_ne(painted_colour, band_colour, "no band painted once it has crossed")
 	frame.snap()
 	hero.health = hero.health + floori(hero.max_health() * 0.05)
 	frame.refresh(hero, 0.0)
@@ -481,8 +512,13 @@ func test_r6_the_button_bar_is_one_plate() -> void:
 			assert_true(shop.key_corner, "%s: at the corner" % what)
 			assert_eq(
 				shop.key_rect(),
-				Rect2(shop.size.x - 2.0 - letter, 2.0, letter, UiText.CAP_HEIGHT),
-				"%s: 2 in from the top and the right" % what
+				Rect2(
+					shop.size.x - 2.0 - letter,
+					2.0 - (UiText.ASCENT - UiText.CAP_HEIGHT),
+					letter,
+					UiText.LINE_HEIGHT
+				),
+				"%s: its capital 2 in from the top and the right" % what
 			)
 			assert_false(
 				shop.key_rect().intersects(shop.icon_rect()), "%s: clear of the icon" % what

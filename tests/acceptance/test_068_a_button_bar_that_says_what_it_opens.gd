@@ -149,6 +149,7 @@ func test_r1_a_name_on_every_button() -> void:
 			var letter: float = UiText.width(window.key_hint) - UiText.SPACING
 			var face := Rect2(Vector2.ZERO, button.size)
 			assert_eq(cap.size.x, letter, "%s: the letter's width" % named)
+			assert_eq(cap.size.y, float(UiText.LINE_HEIGHT), "%s: a line of text tall" % named)
 			assert_true(
 				face.grow(-1.0).encloses(cap),
 				"%s: the key inside the button: %s in %s" % [named, cap, button.size]
@@ -161,6 +162,7 @@ func test_r1_a_name_on_every_button() -> void:
 				assert_gte(cap.position.x, said.end.x + 4.0, "%s: set apart from the name" % named)
 			# Drawn: the letter and no cap, at the last draw.
 			assert_false(button.cap_drawn.has_area(), "%s: no cap is drawn" % named)
+			assert_false(button.cap_face.has_area(), "%s: nor a cap's face" % named)
 			assert_eq(button.key_drawn, window.key_hint, "%s: with its letter" % named)
 		var reset: UiButton = bar.reset_button
 		assert_not_null(reset.icon, "%s: the reset button keeps its icon" % what)
@@ -335,9 +337,15 @@ func _check_tags(main: Main, what: String) -> void:
 			var tagged: Rect2 = tag.get_global_rect()
 			assert_true(tag.is_visible_in_tree(), "%s shows" % named)
 			assert_true(tagged.has_area(), "%s has a size" % named)
+			# Within its button at the sides, over the plate's top edge at most 2 above it
+			# (spec 208): clear of the next button's key.
 			assert_true(
-				at.grow(TAG_OUTSIDE).encloses(tagged),
-				"%s reaches no more than 2 outside its button: %s on %s" % [named, tagged, at]
+				tagged.position.x >= at.position.x and tagged.end.x <= at.end.x,
+				"%s within its button at the sides: %s on %s" % [named, tagged, at]
+			)
+			assert_true(
+				bar.get_global_rect().grow(TAG_OUTSIDE).encloses(tagged),
+				"%s reaches no more than 2 outside the plate: %s" % [named, tagged]
 			)
 			assert_true(
 				tagged.has_point(_on_layer(button, button.icon_rect()).position),
@@ -436,7 +444,8 @@ func test_r4_fits_both_rooms() -> void:
 			if bar.stacked:
 				assert_gte(said.position.y, icon.end.y + 1.0, "%s: the icon over the name" % named)
 				assert_eq(cap.end.x, button.size.x - 2.0, "%s: the key at the right corner" % named)
-				assert_eq(cap.position.y, 2.0, "%s: at the top" % named)
+				var capital_top: float = cap.position.y + UiText.ASCENT - UiText.CAP_HEIGHT
+				assert_eq(capital_top, 2.0, "%s: its capital 2 in from the top" % named)
 				assert_false(cap.intersects(icon), "%s: clear of the icon" % named)
 			else:
 				assert_gte(said.position.x, icon.end.x, "%s: the name after the icon" % named)
