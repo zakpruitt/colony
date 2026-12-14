@@ -139,22 +139,28 @@ func test_r2_warm_no_rest() -> void:
 		_tip.advance(UiTip.DELAY)
 		assert_true(_tip.visible, "%s: after its rest" % named)
 		_tip.advance(UiTip.FADE_SECONDS)
-		# A click on the tip's control leaves it cold.
+		# A click on the tip's control, or a notch of the wheel, changes nothing: still warm.
 		var on_second: Vector2 = _second.get_global_rect().get_center()
 		mouse_button(on_second, true)
 		mouse_button(on_second, false)
 		_onto(way, _first)
 		_tip.advance(FRAME)
-		assert_false(_tip.visible, "%s: after a click: it rests again" % named)
-		_tip.advance(UiTip.DELAY)
-		assert_eq(_tip.shown_text(), "First.", "%s: after a click: after its rest" % named)
-		_tip.advance(UiTip.FADE_SECONDS)
-		# The first's window closes under the pointer.
-		_window.visible = false
-		if way == Way.WINDOW:
-			_onto(way, null)  # the GUI tells a control hidden under the mouse that it left
+		assert_eq(_tip.shown_text(), "First.", "%s: after a click: at once" % named)
+		assert_eq(_tip.modulate.a, 1.0, "%s: after a click: whole" % named)
+		_tip.advance(UiTip.DELAY + UiTip.FADE_SECONDS)  # shown whichever way it came
+		var on_first: Vector2 = _first.get_global_rect().get_center()
+		mouse_button(on_first, true, MOUSE_BUTTON_WHEEL_DOWN)
+		mouse_button(on_first, false, MOUSE_BUTTON_WHEEL_DOWN)
+		_onto(way, _second)
 		_tip.advance(FRAME)
-		assert_false(_tip.visible, "%s: its window closed: hidden" % named)
+		assert_eq(_tip.shown_text(), "Second.", "%s: after a wheel notch: at once" % named)
+		assert_eq(_tip.modulate.a, 1.0, "%s: after a wheel notch: whole" % named)
+		_onto(way, _first)
+		_tip.advance(FRAME)
+		assert_eq(_tip.shown_text(), "First.", "%s: setup: the first shows, warm" % named)
+		# The first's window closes under the pointer, and the pointer moves on before a frame
+		# passes (the GUI tells a window's tip first that the hidden control was left).
+		_window.visible = false
 		_onto(way, _second)
 		_tip.advance(FRAME)
 		assert_false(_tip.visible, "%s: after its window closed: it rests again" % named)

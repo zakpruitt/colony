@@ -952,8 +952,8 @@ fades in as it shows; nothing else is see-through.
   0.12 s (`UiTip.DELAY`), fading in over 0.05 s (`UiTip.FADE_SECONDS`) and hidden at once, above its
   control (below it when there is no room above), inside the room and never over the control. While a
   tip shows, and for 0.5 s after it hides (`UiTip.WARM_SECONDS`), the next control's tip shows on the
-  next frame, whole, with no rest and no fade; a click, or a window closing under the mouse, leaves
-  the next one to rest. **A card** is a
+  next frame, whole, with no rest and no fade, a click or a turn of the wheel between them or not;
+  a control that goes away under the mouse (its window closed) leaves the next one to rest. **A card** is a
   tooltip with the picture at 2x (32x32) on the left, the title beside it and the stand in the caller's
   colour.
 - **A tab** is a quiet button: no box; at rest `soft` text, under the mouse `bone` on `mid`, the open

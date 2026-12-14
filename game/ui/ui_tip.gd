@@ -15,8 +15,9 @@ extends PanelContainer
 ##
 ## A tip is warm while one shows and for [constant WARM_SECONDS] after the mouse leaves it: the
 ## next control's tip then shows on the next frame, whole, so a reader moving from control to
-## control waits only once. A click, or a control hidden under the mouse (its window closed),
-## leaves it cold.
+## control waits only once. A click or the wheel changes nothing; a control that goes away under
+## the mouse (its window closed, it was hidden or freed) leaves nothing warm. Each tip is warm for
+## itself.
 ##
 ## A control may be given a card instead ([method attach_card]): the picture of what it
 ## stands for, a bold title, a grey line saying what kind of thing it is, the body wrapped to
@@ -75,8 +76,6 @@ var _card_key: String = ""
 var _shown_for: float = 0.0
 ## Seconds left in which a tip shows at once; none while a tip shows (it is warm while it shows).
 var _warm_left: float = 0.0
-## True from a click until the pointer leaves the control it landed on: the tip there is not warm.
-var _clicked: bool = false
 ## True while the tip waiting is to show at once, whole.
 var _warm_entry: bool = false
 
@@ -107,11 +106,6 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	var button: InputEventMouseButton = event as InputEventMouseButton
-	if button != null and button.pressed:
-		_clicked = true
-		_warm_left = 0.0
-		return
 	var motion: InputEventMouseMotion = event as InputEventMouseMotion
 	if motion == null or not follows_mouse:
 		return
@@ -219,8 +213,6 @@ func advance(delta: float) -> void:
 	if _warm_left > 0.0:
 		_warm_left = maxf(_warm_left - delta, 0.0)
 	if _hovered == null or not is_instance_valid(_hovered) or not _hovered.is_visible_in_tree():
-		if _hovered != null:
-			_warm_left = 0.0  # gone or hidden under the mouse: its window closed
 		_hovered = null
 		visible = false
 		return
@@ -348,12 +340,11 @@ func _on_exited(control: Control) -> void:
 		visible = false
 
 
-## The mouse leaves the control hovered: a tip showing there leaves the tip warm, unless a click
-## landed on it or the control is gone from sight.
+## The mouse leaves the control hovered: a tip showing there leaves the tip warm, unless the
+## control is gone from sight under it.
 func _leave() -> void:
-	if visible and not _clicked and is_instance_valid(_hovered) and _hovered.is_visible_in_tree():
+	if visible and is_instance_valid(_hovered) and _hovered.is_visible_in_tree():
 		_warm_left = WARM_SECONDS
-	_clicked = false
 
 
 static func _read(source: Variant) -> String:
