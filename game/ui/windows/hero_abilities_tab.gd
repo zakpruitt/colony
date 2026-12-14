@@ -592,6 +592,10 @@ static func _place(
 
 
 func _add_tips(tip: UiTip) -> void:
+	# A head's name stands outside its node, so it shows the same card; it overlaps no node, but it
+	# goes first all the same, as UiTip answers the first control attached that holds the point.
+	for head: AbilityNode in _heads:
+		tip.attach_card(head.name_label, _card.bind(head.node_id))
 	for id: StringName in _by_id:
 		tip.attach_card(_by_id[id], _card.bind(id))
 	points.add_tips(tip, POINTS_TIP)

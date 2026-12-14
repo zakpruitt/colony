@@ -1,12 +1,17 @@
 class_name AugmentPicture
 extends RefCounted
 ## Which picture stands for an augment on a talent tree ([HeroAbilitiesTab]) and its card: a
-## picture of the augment's own id in [UiIcon]'s sheets when one is drawn, else the picture of what
-## its first added effect does (assets/sprites/ui/pictures_augments.px): damage to one, the same
-## repeating, damage landing round a place or a side, the same repeating, a heal, a push, a revive,
-## each status, and one for an augment that adds no effect (it widens its ability).
+## picture of the augment's own id when one is drawn in the augments' sheet or a class's sheet
+## (never one of an upgrade, a microskill, a paragon stat or an artifact that shares its id),
+## else the picture of what its first added effect does (assets/sprites/ui/pictures_augments.px):
+## damage to one, the same repeating, damage landing round a place or a side, the same repeating,
+## a heal, a push, a revive, each status, and one for an augment that adds no effect (it widens
+## its ability).
 
 ## The pictures of the kinds that are not a status.
+## The sheet of the kinds' pictures, and the name a class's own sheet has.
+const SHEET: String = "res://assets/sprites/ui/pictures_augments.png"
+const CLASS_SHEET: String = "res://assets/sprites/ui/pictures_%s.png"
 const STRIKE: StringName = &"augment_strike"
 const STRIKES: StringName = &"augment_strikes"
 const BURST: StringName = &"augment_burst"
@@ -40,12 +45,16 @@ const STATUSES: Dictionary[AbilityEffect.Status, StringName] = {
 	AbilityEffect.Status.CHILLED: &"augment_chilled",
 }
 
+## The ids of the pictures an augment may take for its own, read once.
+static var _own: Dictionary[StringName, bool] = {}
+static var _read: bool = false
+
 
 ## The id of the picture that stands for [param augment]: its own, or its kind's.
 static func of(augment: AugmentDef) -> StringName:
 	if augment == null:
 		return WIDER
-	if UiIcon.has_picture(augment.id):
+	if _owned().has(augment.id):
 		return augment.id
 	if augment.adds.is_empty() or augment.adds[0] == null:
 		return WIDER
@@ -63,3 +72,22 @@ static func of(augment: AugmentDef) -> StringName:
 		AbilityEffect.Does.REVIVE:
 			return REVIVE
 	return STATUSES.get(first.status, WIDER)
+
+
+## The ids of the pictures drawn in the augments' sheet and in each class's sheet.
+static func _owned() -> Dictionary[StringName, bool]:
+	if _read:
+		return _own
+	_read = true
+	var paths: Array[String] = [SHEET]
+	for class_id: StringName in Content.hero_class_ids():
+		paths.append(CLASS_SHEET % class_id)
+	for path: String in paths:
+		if not UiIcon.SHEETS.has(path):
+			continue
+		var sheet: PixelSheet = PixelSheet.load_sheet(path)
+		if sheet == null:
+			continue
+		for part: String in sheet.part_names:
+			_own[StringName(part)] = true
+	return _own

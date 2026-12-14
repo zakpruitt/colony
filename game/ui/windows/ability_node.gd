@@ -80,6 +80,7 @@ func _init(
 	add_child(_ring)
 	if head:
 		name_label = WindowText.label("Name", title, UiColours.SOFT, true)
+		name_label.mouse_filter = Control.MOUSE_FILTER_PASS  # its card shows under the pointer
 		var ink: float = UiText.width(title, true) - UiText.SPACING
 		name_label.position = Vector2(floorf((size.x - ink) / 2.0), size.y + NAME_GAP)
 		add_child(name_label)
