@@ -10,14 +10,16 @@ extends RefCounted
 ## such number and no room is shown in none: it is counted in [member lost].
 ##
 ## [CombatEffects] holds it ([member CombatEffects.numbers]) and asks it for each blow's and
-## heal's number. Joining looks only at the numbers in the pool, which it reads once a blow.
+## heal's number. Joining looks only at the numbers in the pool, which it reads once a blow, and
+## measures no words: a grown number's box comes from its characters' widths.
 
 ## A blow joins a number of its kind, colour and size over its target younger than this.
 const JOIN_SECONDS: float = 0.15
 ## Seconds a number that took an amount is drawn a font multiple larger.
 const POP_SECONDS: float = 0.08
 
-## Blows and heals it was asked to number.
+## Blows and heals it was asked to number over a target the world shows: one on a target with no
+## sprite is numbered nowhere and counted in neither.
 var asked: int = 0
 ## Of those, the ones shown in no number.
 var lost: int = 0
@@ -45,12 +47,15 @@ func setup(fx: CombatEffects, world: World, rng: RandomNumberGenerator, view: Ca
 func show_number(
 	target_id: int, amount: int, kind: StringName, color_name: StringName, crit: bool
 ) -> void:
+	var target: CharacterSprite = _world.character(target_id) if _world != null else null
+	if target == null:
+		return
 	asked += 1
 	var color: Color = UiColours.colour(color_name)
 	var factor: int = CombatEffects.CRIT_SCALE if crit else CombatEffects.NUMBER_SCALE
 	var showing: Array[FxText] = _fx.texts()
 	var count: int = 0
-	var fresh: FxText = null
+	var fresh: Array[FxText] = []
 	var newest: FxText = null
 	for text: FxText in showing:
 		if text.kind != &"damage" and text.kind != &"heal":
@@ -60,11 +65,12 @@ func show_number(
 			continue
 		newest = text
 		if text.scale_factor == factor and text.age < JOIN_SECONDS:
-			fresh = text
-	if fresh != null and _joined_clear(fresh, amount, showing):
-		return
-	var target: CharacterSprite = _world.character(target_id) if _world != null else null
-	if target != null and count < CombatEffects.MAX_NUMBERS:
+			fresh.append(text)
+	# The newest first; trying one measures no words ([method FxText.rects_grown]).
+	for index: int in range(fresh.size() - 1, -1, -1):
+		if _joined_clear(fresh[index], amount, showing):
+			return
+	if count < CombatEffects.MAX_NUMBERS:
 		if _placed(target_id, target, amount, kind, color, factor, showing):
 			return
 	if newest != null:
@@ -100,9 +106,9 @@ func _placed(
 	var base: Vector2 = target.position + Vector2(0, -roundf(height))
 	var number: FxText = _fx.new_text(kind)
 	number.over_id = target_id
-	number.amount = amount
 	number.scale_factor = factor
-	number.text = _words(number)
+	number.amount = amount
+	number.text = _words(number, amount)
 	number.color = color
 	# A crit is drawn over every other number.
 	var crit: bool = factor > CombatEffects.NUMBER_SCALE
@@ -122,27 +128,24 @@ func _placed(
 
 ## [param number] takes [param amount] if, grown, its path stays clear of the other numbers in
 ## [param showing] ([method NumberPlace.clashes]); false, its amount and words untouched, otherwise.
+## The number is not changed to find out, so nothing it keeps is worked out again for a join
+## that does not happen.
 func _joined_clear(number: FxText, amount: int, showing: Array[FxText]) -> bool:
-	var text: String = number.text
-	var grown_at: float = number.grown_at
+	if NumberPlace.clashes(number, _words(number, number.amount + amount), showing):
+		return false
 	_join(number, amount)
-	if not NumberPlace.clashes(number, showing):
-		return true
-	number.amount -= amount
-	number.text = text
-	number.grown_at = grown_at
-	return false
+	return true
 
 
 ## [param number] takes [param amount] where it is, with the life it has left, and pops.
 func _join(number: FxText, amount: int) -> void:
 	number.amount += amount
-	number.text = _words(number)
+	number.text = _words(number, number.amount)
 	number.grown_at = number.age
 
 
-## What [param number] shows: its amount, a heal's with a +, a crit's with a !.
-static func _words(number: FxText) -> String:
+## What [param number] shows for [param amount]: a heal's with a +, a crit's with a !.
+static func _words(number: FxText, amount: int) -> String:
 	if number.kind == &"heal":
-		return "+%d" % number.amount
-	return str(number.amount) + ("!" if number.scale_factor > CombatEffects.NUMBER_SCALE else "")
+		return "+%d" % amount
+	return str(amount) + ("!" if number.scale_factor > CombatEffects.NUMBER_SCALE else "")

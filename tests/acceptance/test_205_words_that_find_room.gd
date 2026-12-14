@@ -145,8 +145,13 @@ func test_r1_blows_that_land_together_join() -> void:
 		neighbour.position + Vector2(edge - (side.end.x if away > 0.0 else side.position.x), 0)
 	)
 	_world.fx.add(neighbour, &"combat_text")
-	assert_false(NumberPlace.clashes(lone, _fx.texts()), "(the number is clear of it as it is)")
+	assert_false(NumberPlace.clashes(lone, lone.text, _fx.texts()), "(clear of it as it is)")
+	var measured: int = FxText.texts_measured
+	var paths: int = FxText.paths_made
 	_tell_now(SimEvent.Kind.HIT, ROGUE, monster, 77777770)
+	# The new number's words, at its size and its first pop; nothing for the join tried.
+	assert_lte(FxText.texts_measured - measured, 2, "a join that does not happen measures nothing")
+	assert_lte(FxText.paths_made - paths, 2, "and works out no path but those the placing needs")
 	assert_eq(lone.text, "7", "the number that would clash keeps its amount")
 	assert_eq(_numbers(&"damage").size(), 3, "the blow has a number of its own")
 
@@ -175,6 +180,9 @@ func test_r2_a_number_with_no_room_joins() -> void:
 	_tell_now(SimEvent.Kind.HIT, monster, KNIGHT, 4)
 	assert_eq(_fx.numbers.lost, 1, "a target with no number and no room: the blow is lost")
 	assert_eq(_fx.numbers.asked, 4)
+	_tell_now(SimEvent.Kind.HIT, KNIGHT, 99999, 4)
+	assert_eq(_fx.numbers.asked, 4, "a blow on a target the world does not show is not counted")
+	assert_eq(_fx.numbers.lost, 1, "nor lost")
 
 
 # --- R3 ------------------------------------------------------------------------
@@ -188,8 +196,11 @@ func test_r3_a_number_that_grew_pops() -> void:
 	var size: int = CombatEffects.NUMBER_SCALE
 	assert_eq(number.font_size(), PixelText.SIZE * size, "settled after its first pop")
 	var settled: Rect2 = number.box_at(number.age + 0.5)
+	var offsets: PackedFloat64Array = [0.0, NumberPlace.PATH_STEP]
+	var foreseen: Array[Rect2] = number.rects_grown("15", offsets, 2)
 	_tell_now(SimEvent.Kind.HIT, ROGUE, monster, 8)
 	assert_eq(number.text, "15")
+	assert_eq(number.rects_ahead(offsets, 2), foreseen, "the path a join was tried on is its own")
 	assert_eq(number.font_size(), PixelText.SIZE * (size + 1), "a join pops it a multiple larger")
 	var popped: Rect2 = number.box_at(number.age)
 	assert_almost_eq(
@@ -201,7 +212,6 @@ func test_r3_a_number_that_grew_pops() -> void:
 	assert_gt(number.box_at(number.age + 0.5).size.x, settled.size.x, "the longer text's box")
 
 	# Its kept path is the new box's.
-	var offsets: PackedFloat64Array = [0.0, NumberPlace.PATH_STEP]
 	number.rects_ahead(offsets, 2)
 	assert_eq(number.bounds_ahead(1), number.rect_at(number.age), "the path holds the new box")
 	assert_eq(number.bounds_ahead(1).size, popped.size, "popped, and of the longer text")
@@ -220,10 +230,11 @@ func test_r4_blows_are_counted() -> void:
 	var told: int = 0
 	for i: int in LIMIT_TICKS_5_MIN * FRAMES_PER_TICK:
 		for event: SimEvent in _play_frame():
-			if (
+			var numbered: bool = (
 				event.kind == SimEvent.Kind.HIT
 				or (event.kind == SimEvent.Kind.HEALED and event.amount >= 1)
-			):
+			)
+			if numbered and _world.character(event.target_id) != null:
 				told += 1
 		if told >= 200:
 			break
@@ -280,3 +291,26 @@ func test_r5_words_over_heroes_stack() -> void:
 		frames += 1
 	assert_eq(crossed, "", "lessons and lines apart, frame %d" % frames)
 	assert_gt(frames, 60, "for the lines' life")
+	_play_still(2.5)
+
+	# A lesson that a "QUEST!" under it pushes up into a neighbour's LEVEL UP: clear of both.
+	_tell_now(SimEvent.Kind.GATE_STARTED, ROGUE, 0, 0)
+	var callouts: Array[Node2D] = _world.fx.nodes(&"quest_callout")
+	assert_eq(callouts.size(), 1, "a QUEST! over the rogue")
+	var quest: FxText = callouts[0]
+	_tell_now(SimEvent.Kind.LEVEL_UP, -1, KNIGHT, 7)
+	var line: FxText = _level_ups()[0]
+	# Where the lesson would start alone: the QUEST! over its lowest rows, the line just above it.
+	var probe := FxText.new()
+	probe.text = "Learned %s" % Content.microskill(Content.microskill_ids()[2]).display_name
+	probe.scale_factor = QuestEffects.LEARNED_SCALE
+	probe.start(_world.feet_position(ROGUE) - Vector2(0, QuestEffects.LEARNED_RAISE))
+	var start: Rect2 = probe.rect()
+	probe.free()
+	quest.screen_offset.y += start.end.y - 3.0 - quest.rect().position.y
+	quest.set_anchor(_world.feet_position(ROGUE) + quest.screen_offset)
+	line.screen_offset.y += start.position.y - 1.0 - line.rect().end.y
+	line.set_anchor(_world.feet_position(KNIGHT) + line.screen_offset)
+	_tell_now(SimEvent.Kind.MICROSKILL_LEARNED, ROGUE, 2, 7)
+	var lesson: FxText = _lessons()[0]
+	assert_eq(_overlap([quest, line, lesson] as Array[FxText]), "", "the lesson clear of both")

@@ -312,10 +312,13 @@ func _learned(hero_id: int, skill_index: int) -> void:
 	text.screen_offset = Vector2(0, -LEARNED_RAISE)
 	text.follow = _keep_over_hero
 	text.start(_world.feet_position(hero_id) + text.screen_offset)
-	LoopBeats.clear_of_words(text, _world)
 	# Over every "QUEST!", not only its hero's: a neighbour's may be stacked where it would start.
+	# Then clear of those and of every word that stacks at once, so neither move undoes the other.
+	var callouts: Array[Node2D] = []
 	if _world.fx.count(CALLOUT_BUDGET) > 0:
-		_stack(text, _world.fx.nodes(CALLOUT_BUDGET))
+		callouts = _world.fx.nodes(CALLOUT_BUDGET)
+		_stack(text, callouts)
+	LoopBeats.clear_of_words(text, _world, callouts)
 
 
 ## "QUEST!" pops over hero [param hero_id], who takes something on; one already there starts

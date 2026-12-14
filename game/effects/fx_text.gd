@@ -20,6 +20,12 @@ static var paths_made: int = 0
 ## How many times the box around a text's boxes ahead was worked out ([method bounds_ahead]),
 ## ever: a test sees it kept by this.
 static var bounds_made: int = 0
+## How many times words were measured in the font ([method box], or a character's width), ever: a
+## test sees a join that does not happen measure nothing by this.
+static var texts_measured: int = 0
+## The width of each character in the font at its native size, by character code, measured once:
+## a number's words are as wide as their characters added up (the font has no kerning).
+static var _widths: Dictionary[int, float] = {}
 
 ## What it is: &"damage" and &"heal" are numbers; &"banner" and &"z" are words.
 var kind: StringName = &""
@@ -207,6 +213,52 @@ func bounds_ahead(length: int) -> Rect2:
 	return _ahead_bounds
 
 
+## The boxes it would cover at each of the first [param count] of [param offsets] (as
+## [method rects_ahead]) if it showed [param words] from now and popped for them, as a number that
+## takes an amount does. Its words' boxes come from their characters' widths ([method width_of]),
+## so no words are measured, and nothing it keeps changes: a join is tried on this.
+func rects_grown(words: String, offsets: PackedFloat64Array, count: int) -> Array[Rect2]:
+	var settled: Rect2 = _box_of(words, scale_factor)
+	var popped: Rect2 = _box_of(words, scale_factor + 1)
+	var grown: Rect2 = popped
+	grown.position += (settled.get_center() - popped.get_center()).round()
+	var found: Array[Rect2] = []
+	for index: int in count:
+		var at_age: float = age + offsets[index]
+		if at_age >= life:
+			break
+		var shape: Rect2 = settled
+		if offsets[index] < FightNumbers.POP_SECONDS:
+			shape = grown
+		elif pops and at_age < POP_TIME:
+			shape = popped
+		found.append(Rect2(shape.position + position_at(at_age), shape.size))
+	return found
+
+
+## How wide [param words] are at font size [param font_px], from the widths of their characters.
+static func width_of(words: String, font_px: int) -> float:
+	var native: float = 0.0
+	for index: int in words.length():
+		var code: int = words.unicode_at(index)
+		if not _widths.has(code):
+			_widths[code] = PixelText.font().get_char_size(code, PixelText.SIZE).x
+			texts_measured += 1
+		native += _widths[code]
+	return native * font_px / PixelText.SIZE
+
+
+## [method box] of [param words] at [param factor] times the font's size, from the widths of their
+## characters.
+static func _box_of(words: String, factor: int) -> Rect2:
+	var font: Font = PixelText.font()
+	var font_px: int = PixelText.SIZE * factor
+	var width: float = width_of(words, font_px)
+	var top: float = font.get_ascent(font_px)
+	var bottom: float = font.get_descent(font_px)
+	return Rect2(-floori(width / 2.0), -top, width + factor, top + bottom + factor)
+
+
 ## True while nothing [method rects_ahead] was worked out from has changed.
 func _ahead_holds() -> bool:
 	return (
@@ -235,6 +287,7 @@ func rect() -> Rect2:
 
 ## The box [param words] cover at font size [param font_px], around the centre of its baseline.
 static func box(words: String, font_px: int) -> Rect2:
+	texts_measured += 1
 	var font: Font = PixelText.font()
 	var factor: int = font_px / PixelText.SIZE
 	var width: float = font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px).x

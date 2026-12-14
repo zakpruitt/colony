@@ -218,13 +218,18 @@ func _level_up(hero_id: int) -> void:
 
 
 ## Raises [param words], over its hero and not yet shown, clear of every word over a hero showing
-## that stacks ([member FxText.stacks]), and makes it one: while its box would share a pixel with
-## any of theirs, it starts [constant STACK_GAP] pixels above the highest of those it touches,
-## and keeps that height over its hero. Each box is taken with the way the two words close on one
+## that stacks ([member FxText.stacks]) and of each of [param also] (FxTexts it keeps clear of
+## without their stacking), and makes it one: while its box would share a pixel with any of
+## theirs, it starts [constant STACK_GAP] pixels above the highest of those it touches, and keeps
+## that height over its hero. Each box is taken with the way the two words close on one
 ## another as they rise at their own speeds, so they stay apart while both show.
-static func clear_of_words(words: FxText, world: World) -> void:
+static func clear_of_words(words: FxText, world: World, also: Array[Node2D] = []) -> void:
 	words.stacks = true
 	var others: Array[FxText] = []
+	for node: Node2D in also:
+		var kept := node as FxText
+		if kept != null and kept != words:
+			others.append(kept)
 	for budget: StringName in STACKED_BUDGETS:
 		for node: Node2D in world.fx.nodes(budget):
 			var text := node as FxText
