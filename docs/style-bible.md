@@ -880,51 +880,78 @@ the frames) and `spark` (`white`), all Deepglow sheets.
 
 ## The UI in Deepglow
 
-The UI is in the world's look (spec 177): dark panels with a lit corner, bone-white text, gold for what
-matters. Its colours are the eight of "The look", read from `assets/style/deepglow.txt` through
-`UiColours`; a shared piece of the UI holds no colour of its own. A class's colour (`knight`, `knight_hot`,
-`knight_dim`) and an area's light are asked by name from the same place (`UiColours.colour`, `of_class`,
-`of_area`). An unknown name is magenta.
+The UI is in the world's look (spec 177) and calm (spec 203): dark plates, bone-white text, and gold only
+for what you can take. Its colours are the eight of "The look", read from `assets/style/deepglow.txt`
+through `UiColours`; a shared piece of the UI holds no colour of its own. A class's colour (`knight`,
+`knight_hot`, `knight_dim`) and an area's light are asked by name from the same place (`UiColours.colour`,
+`of_class`, `of_area`). An unknown name is magenta.
 
 **The UI says a state in words, brightness and blinking, never in a colour.** There is no red for danger
-and no green for good: a thing that is on is lit gold, a thing that is off is faint and dashed, a thing
-that wants attention blinks, and what a hero is doing is a word. Nothing on the UI layer glows or blurs:
-a lit thing is lit by its colour against `fill`.
+and no green for good. **Gold is what you can take or have just gained** (a thing you can afford, a
+point to spend, a gain that just arrived); **what is chosen or on is `bone` with a line under it**; a
+thing that is off is faint and dashed, a thing that wants attention blinks, and what a hero is doing is a
+word. Nothing on the UI layer glows or blurs: a lit thing is lit by its colour against `fill`. Windows
+and tooltips may fade as they open; nothing else is see-through.
 
 ### The pieces
 
-- **A panel** (a window, a piece of the frame of the screen, a tooltip) is `fill` with a one-pixel `edge`
-  border, a `bone` mark over the border at its top left corner (4 pixels along each side) and a `faint`
-  one at its bottom right. It is one stylebox, `UiTheme.PanelBox`, behind `UiTheme.WINDOW`, `FRAME` and
-  `TIP`. A window's title bar is `mid` with an `edge` line under it, its name in bold `gold`,
-  `<key> or Esc to close` in `faint`, and an `x` button.
-- **A button** has four looks: at rest `fill` with an `edge` border and `bone` text; under the mouse `mid`
-  with a `bone` border; lit (a toggle that is on, or pressed) a `gold` border, `gold` text and a 2-pixel
-  band along its bottom, inside the border, of gold at 30% over `fill` (`gold_hot` text when also under
-  the mouse); off, `faint` text and a dashed `edge` border, 2 pixels on and 2 off. At least 4 UI pixels of
-  padding round the text and 20 or more tall; a key hint (`Camp  U`) in `soft` after the text.
+- **A plate** (a piece of the frame of the screen, a tooltip) is `fill` with a one-pixel `edge` border and
+  nothing more: no corner marks. It is one stylebox, `UiTheme.PanelBox`, behind `UiTheme.FRAME` and
+  `TIP`.
+- **A window** is a plate marked and lifted (`UiTheme.WINDOW`): a `bone` mark over its border at the top
+  left corner (4 pixels along each side), a one-pixel black line outside its border all round and, under
+  that, a hard shadow 3 pixels tall, the window's width, black at 45%. A window that is not in front
+  (`UiTheme.WINDOW_BACK`) is the same without the mark. A window's title bar is `fill` with an `edge`
+  line under it, its name in bold `bone`, `<key> or Esc to close` in `faint`, and an `x` button.
+- **A button** (`UiButton`) draws itself, its text in the plain weight, in five looks:
+
+  | Look | Plate | Border | Text | More |
+  |---|---|---|---|---|
+  | at rest | `fill` | `edge` | `bone` | |
+  | under the mouse | `mid` | `soft` | `bone` | |
+  | chosen (`lit`) | `mid` | `edge` | `bone` | a 2-pixel `bone` line along its bottom, inside the border |
+  | offering (`offers`) | `fill` | `gold` | `gold` | under the mouse: `mid`, `gold_hot` border and text |
+  | off (disabled) | `fill` | `edge`, dashed 2 on 2 off | `faint` | |
+
+  A button that offers gives the player something when pressed (Buy in the shop, Recruit on the roster,
+  while the party can pay); one both chosen and offering looks offering. From at rest to under the mouse
+  and back its plate, border and text ease over 0.08 s (`UiButton.EASE_SECONDS`); while the left button
+  is held on it, its text, icon and key sink one pixel. A button that is not easing does no work in a
+  frame and is drawn again only when its look changes; one that is off neither eases nor sinks. At least
+  4 UI pixels of padding round the text and 20 or more tall; a key hint (`Camp  U`) in `faint` after the
+  text.
+- **A quiet button** (`UiButton.quiet`, for a button that shares a plate with its neighbours: a tab, a
+  button of the bar) has no box: at rest `soft` text alone; under the mouse a `mid` plate and `bone` text;
+  chosen, `bone` text over a 2-pixel `bone` line as wide as the text (and its icon beside it), 2 pixels
+  above the button's bottom; off, `faint` text and no dashes. It is padded and sized as any button.
 - **A key cap** is `soft` text on `fill` with an `edge` border, two pixels of it below (`faint` text on a
   button that is off).
 - **A marker** (`UiBadge`) is a bold `fill` number on a `gold` tag that pulses between full and 35% in two
   steps, lifting a pixel on the beat.
-- **A bar** (`UiBar`) is light in a tube: a `mid` track with an `edge` border, the fill in the colour it is
-  given (`bone` if none), a one-pixel `white` leading edge at the fill's end (none when empty or full) and
-  a shimmer, slanted bands of white at 34% over the fill, 2 pixels wide every 16, sliding one spacing each
-  1.6 s in 8 steps. The thin bar is the experience line: 3 pixels, `bone` on `mid`, nothing more. A bar
-  fills in whole pixels and has no darker bottom row. It eases to a new value, never jumps: a hero's
-  bars (the frame, its window, the tally) over 0.3 s (`HeroFrameView.EASE_SECONDS`), the boss bar over
-  0.25 s (`BossBarView.EASE_SECONDS`).
-- **A tooltip** is a panel with `bone` text, its title bold `gold`; a card's kind is `soft`. Its text is
-  one or two plain sentences wrapped at 240 UI pixels, shown after the mouse rests 0.4 s (`UiTip`), above
-  its control (below it when there is no room above), inside the room and never over the control. **A
-  card** is a tooltip with the picture at 2x (32x32) on the left, the title beside it and the stand in the
-  caller's colour.
-- **A tab** at rest is `fill` with an `edge` border and `soft` text; under the mouse `mid` with `bone`
-  text; the open one `fill` with a `gold` line along its top and `gold` text; off, `faint`.
-- **A scroll bar** is a `fill` track with a `faint` grabber, `soft` under the mouse, `bone` held.
+- **A bar** (`UiBar`) is thin light on a track, and still: a `mid` track with no border, the fill in the
+  colour it is given (`bone` if none) from the left in whole pixels (at least one for any fraction above
+  0) and a one-pixel `white` leading edge at the fill's end (none when empty or full). Nothing slides on
+  it: it is drawn again only when its value or colour changes. A glint (`UiBar.glint()`) is one band, 3
+  pixels wide, of white at 60% over the fill, that crosses the fill from its left end to its leading
+  edge in 0.4 s and is gone; `UiBar.draw_bar` takes where one is, so a piece that paints its own tube
+  can show one. The thin bar is the experience line: 3 pixels, `bone` on `mid`, nothing more. A bar
+  eases to a new value, never jumps: a hero's bars (the frame, its window, the tally) over 0.3 s
+  (`HeroFrameView.EASE_SECONDS`), the boss bar over 0.25 s (`BossBarView.EASE_SECONDS`).
+- **A tooltip** is a plate with the window's black line outside its border and no shadow, 8 by 5 UI
+  pixels of room inside (`UiTheme.TIP_PAD`), `bone` text and its title bold `bone`; a card's kind is
+  `soft`. Its text is one or two plain sentences wrapped at 240 UI pixels, shown after the mouse rests
+  0.4 s (`UiTip`), fading in over 0.08 s (`UiTip.FADE_SECONDS`) and hidden at once, above its control
+  (below it when there is no room above), inside the room and never over the control. **A card** is a
+  tooltip with the picture at 2x (32x32) on the left, the title beside it and the stand in the caller's
+  colour.
+- **A tab** is a quiet button: no box; at rest `soft` text, under the mouse `bone` on `mid`, the open
+  one `bone` text over a 2-pixel `bone` line, off `faint`; the plain weight.
+- **A scroll bar** is a `fill` track with a grabber 3 pixels wide: `edge`, `faint` under the mouse,
+  `soft` held.
 - **A blink** is two steps, whole and 35% (as the marker pulses), 0.4 s each, on the bars' clock
-  (`FramePiece.blink_dim`), so everything that blinks blinks together. A piece that draws a bar draws it
-  again only as the shimmer steps, and only while it is seen and holds something.
+  (`UiBar.step()`, `FramePiece.blink_dim`), so everything that blinks blinks together. A bar does not
+  follow the clock; a piece of the frame that paints its own tube still draws it again as the clock
+  steps, while it is seen and holds something.
 
 ### The UI layer
 
