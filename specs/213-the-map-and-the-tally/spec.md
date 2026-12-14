@@ -1,9 +1,9 @@
 # 213 — The map and the tally: rows, not boxes
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** UI pass
 - **Depends on:** 204
-- **Pull request:** —
+- **Pull request:** [#213](https://github.com/zakpruitt/colony/pull/213)
 
 ## Intent
 
