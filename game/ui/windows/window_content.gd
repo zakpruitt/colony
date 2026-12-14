@@ -118,3 +118,28 @@ func _shown() -> void:
 ## Called as the window closes.
 func _hidden() -> void:
 	pass
+
+
+## Makes [param scroll] as tall as [param tall], what it holds, as far as the room above the
+## button bar lets its window grow ([constant HudFrame.FRAME_GAP] short of the bar's top); past
+## that it scrolls. Sizes are known only once the window is themed, in the tree: a content calls it
+## as it opens and as what it holds changes.
+func _fit_scroll(scroll: ScrollContainer, tall: float) -> void:
+	var fitted := Vector2(scroll.custom_minimum_size.x, minf(tall, _room_for(scroll)))
+	if scroll.custom_minimum_size != fitted:
+		scroll.custom_minimum_size = fitted
+
+
+## UI pixels [param scroll] may take before its window comes within [constant HudFrame.FRAME_GAP]
+## of the button bar's top; no end while the window is not on a layer with a bar.
+func _room_for(scroll: ScrollContainer) -> float:
+	var holder: UiWindow = window()
+	var node: Node = holder
+	while node != null and not node is UiRoot:
+		node = node.get_parent()
+	var ui: UiRoot = node as UiRoot
+	if ui == null or ui.bar == null:
+		return INF
+	var around: float = holder.get_combined_minimum_size().y - scroll.custom_minimum_size.y
+	var bottom: float = ui.bar.rect_in(ui.room()).position.y - HudFrame.FRAME_GAP
+	return floorf(bottom - holder.position.y - around)

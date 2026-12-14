@@ -1,10 +1,11 @@
 class_name OrdersPanel
 extends WindowContent
-## The party's orders: one row per order, its name and a button per choice with the current one
-## lit, and the current choice explained in a full sentence beside them: the window has no
-## room for a line under each row above the hero frames. It is the content of the
-## Orders window ([kbd]O[/kbd], its button on the button bar, or a click on a held guardian's
-## goal); it never pauses the game.
+## The party's orders: one row per order, its name bold in a column, a button per choice with the
+## one in force lit, and what that choice means in a full sentence after them, in
+## [code]soft[/code]; with the mouse on a choice the sentence is that choice's, and back as the
+## mouse leaves. A hairline parts two rows. Every choice's button is as wide as the widest, so a
+## change lights a button and moves nothing. It is the content of the Orders window ([kbd]O[/kbd],
+## its button on the button bar, or a click on a held guardian's goal); it never pauses the game.
 ##
 ## It reads the orders from the simulation each time it is advanced, so a loaded save shows the
 ## saved orders; a click sends [method Simulation.set_pace],
@@ -58,8 +59,10 @@ const TITLE: String = "Party orders"
 ## The width of an order's name column, and of the line explaining its choice, in UI pixels.
 const NAME_WIDTH: int = 72
 const LINE_WIDTH: int = 360
-## The pixels between a row's name, its choices and its line, and between two rows.
+## The pixels between a row's name, its choices and its line; between two choices; above and
+## below each hairline.
 const COLUMN_GAP: int = 8
+const CHOICE_GAP: int = 4
 const ROW_GAP: int = 3
 
 ## A button per choice, by order then value, as [enum Expedition.Pace],
@@ -69,6 +72,8 @@ var choice_buttons: Array[Array] = []
 ## choice.
 var name_labels: Array[Label] = []
 var line_labels: Array[Label] = []
+## The hairline between each two rows.
+var rules: Array[ColorRect] = []
 
 var _simulation: Simulation
 ## A choice asked for that the simulation has not applied yet (it applies on its next step), by
@@ -77,6 +82,8 @@ var _asked: Array[int] = [-1, -1, -1]
 ## The simulation's tick when the last choice was asked for: once it has stepped past it, the
 ## simulation's own values are shown, whatever they are.
 var _asked_tick: int = 0
+## The choice the mouse is on, by order; -1 when none.
+var _pointed: Array[int] = [-1, -1, -1]
 
 
 func _init() -> void:
@@ -88,38 +95,48 @@ func _init() -> void:
 ## (may be null).
 func setup(simulation: Simulation, tips: UiTip) -> void:
 	_simulation = simulation
-	var rows := GridContainer.new()
-	rows.columns = 3
-	rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rows.add_theme_constant_override(&"h_separation", COLUMN_GAP)
-	rows.add_theme_constant_override(&"v_separation", ROW_GAP)
-	add_child(rows)
+	add_theme_constant_override(&"separation", ROW_GAP)
+	var choice_wide: int = _choice_width()
+	var most: int = 0
+	for names: Array in CHOICE_NAMES:
+		most = maxi(most, names.size())
 	for order: int in ORDER_NAMES.size():
-		var title: Label = UiText.label(ORDER_NAMES[order], UiColours.SOFT, true)
+		if order > 0:
+			rules.append(_rule())
+		var line_row := HBoxContainer.new()
+		line_row.name = "Row%d" % order
+		line_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line_row.add_theme_constant_override(&"separation", COLUMN_GAP)
+		add_child(line_row)
+		var title: Label = UiText.label(ORDER_NAMES[order], UiColours.BONE, true)
 		title.custom_minimum_size.x = NAME_WIDTH
 		title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		rows.add_child(title)
+		line_row.add_child(title)
 		name_labels.append(title)
 		var choices := HBoxContainer.new()
 		choices.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		choices.add_theme_constant_override(&"separation", 4)
-		rows.add_child(choices)
+		choices.add_theme_constant_override(&"separation", CHOICE_GAP)
+		choices.custom_minimum_size.x = most * choice_wide + (most - 1) * CHOICE_GAP
+		line_row.add_child(choices)
 		var names: Array[String] = []
 		names.assign(CHOICE_NAMES[order])
 		var buttons: Array[UiButton] = []
 		for value: int in names.size():
 			var button := UiButton.new(names[value])
 			button.name = names[value]
+			button.custom_minimum_size.x = choice_wide
 			button.pressed.connect(choose.bind(order, value))
+			button.mouse_entered.connect(_point.bind(order, value))
+			button.mouse_exited.connect(_point.bind(order, -1))
 			choices.add_child(button)
 			buttons.append(button)
 			if tips != null:
 				tips.attach(button, OrdersPanel.tip(order, value))
 		choice_buttons.append(buttons)
-		var explained: Label = UiText.label("", UiColours.BONE)
+		var explained: Label = UiText.label("", UiColours.SOFT)
 		explained.custom_minimum_size.x = LINE_WIDTH
 		explained.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		rows.add_child(explained)
+		line_row.add_child(explained)
 		line_labels.append(explained)
 	advance(0.0)
 
@@ -137,6 +154,8 @@ func advance(_delta: float) -> void:
 		for value: int in buttons.size():
 			(buttons[value] as UiButton).lit = value == shown
 		var text: String = line(order)
+		if _pointed[order] >= 0:
+			text = LINES[order][_pointed[order]]
 		if line_labels[order].text != text:
 			line_labels[order].text = text
 
@@ -177,6 +196,38 @@ func choose(order: int, value: int) -> void:
 static func tip(order: int, value: int) -> String:
 	var text: String = TIPS[order][value]
 	return text
+
+
+func _hidden() -> void:
+	_pointed = [-1, -1, -1]
+	advance(0.0)
+
+
+## The mouse is on choice [param value] of [param order], or off its choices for -1: the line
+## says what that choice means, or what the one in force does.
+func _point(order: int, value: int) -> void:
+	_pointed[order] = value
+	advance(0.0)
+
+
+## The width of every choice's button: the widest choice's words in the button's font, with its
+## padding.
+static func _choice_width() -> int:
+	var widest: int = 0
+	for names: Array in CHOICE_NAMES:
+		for choice: String in names:
+			widest = maxi(widest, UiText.width(choice, true) - UiText.SPACING)
+	return widest + 2 * (UiTheme.BUTTON_PAD_X + 1)
+
+
+## A one-pixel [code]edge[/code] hairline across the rows.
+func _rule() -> ColorRect:
+	var made := ColorRect.new()
+	made.color = UiColours.colour(UiColours.EDGE)
+	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	made.custom_minimum_size.y = 1
+	add_child(made)
+	return made
 
 
 ## The simulation's own value of [param order].

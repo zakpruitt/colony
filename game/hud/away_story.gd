@@ -1,15 +1,18 @@
 class_name AwayStory
 extends RefCounted
 ## What the report after time away says: how long the party was away and what changed, as rows
-## of a short list, each a label and a value (a number, where there is one). A row is shown only
-## when there is something to say. [AwayWindow] draws it, the values right-aligned. A row's
-## colour says no state: gold for what was gained, [code]soft[/code] for a loss or a miss, whose
-## words say so, a hero's name in its class's colour.
+## of a short list, each a label and a value (a number, where there is one), the first how long;
+## and what was gained, the gold and each resource gathered, as numbers ([method gains]), which
+## are not among the rows. A row is shown only when there is something to say. [AwayWindow] draws
+## it. A row's colour says no state: gold for what was gained, [code]soft[/code] for a loss or a
+## miss, whose words say so, a hero's name in its class's colour.
 
 ## The report's title.
 const TITLE: String = "While you were away"
 ## Microskills learned get a row each up to this many, then one "and N more".
 const MAX_LEARNED_LINES: int = 4
+## The id of the gold among [method gains].
+const GOLD: StringName = &"gold"
 
 
 ## One row of the story: its label, its value ("" for none) and its colour.
@@ -33,6 +36,29 @@ class Row:
 	## The row as one line of text: the label, then the value.
 	func text() -> String:
 		return label if value.is_empty() else "%s %s" % [label, value]
+
+
+## One thing gained: gold ([constant GOLD]) or a resource's id, and how much.
+class Gain:
+	extends RefCounted
+
+	var id: StringName
+	var count: int
+
+	func _init(id_in: StringName, count_in: int) -> void:
+		id = id_in
+		count = count_in
+
+
+## What [param report] says was gained, in the purse's order: the gold, then each resource
+## gathered (none of a resource that was not).
+static func gains(report: AwayReport) -> Array[Gain]:
+	var made: Array[Gain] = [Gain.new(GOLD, report.gold_gained)]
+	for id: StringName in Content.resource_ids():
+		var gained: int = report.resources_gained.get(id, 0)
+		if gained > 0:
+			made.append(Gain.new(id, gained))
+	return made
 
 
 ## Where the party was and is: "Mossy Hollow 3", "Mossy Hollow 3 to 5", or "Mossy
@@ -60,8 +86,7 @@ static func rows(report: AwayReport, party: Party) -> Array[Row]:
 	var gold: StringName = UiColours.GOLD
 	var bone: StringName = UiColours.BONE
 	made.append(Row.new("Away", duration(report.seconds), bone))
-	made.append(Row.new("Gold", "+" + UiFormat.group_thousands(report.gold_gained), gold))
-	_resource_rows(report, made)
+	_first_rows(report, made)
 	made.append(Row.new(where(report), "", bone))
 	made.append(Row.new("Slain", UiFormat.group_thousands(report.kills), bone))
 	made.append(Row.new("Wipes", str(report.wipes), UiColours.SOFT))
@@ -107,16 +132,8 @@ static func _quest_rows(report: AwayReport, made: Array[Row]) -> void:
 		made.append(Row.new(SidePathWords.passed(gate, report.gates_sealed), "", soft))
 
 
-## The resources gathered, on one row: "Gathered 12 glowcaps, 3 clay"; none when nothing was
-## gathered. Then the firsts the journal did not see.
-static func _resource_rows(report: AwayReport, made: Array[Row]) -> void:
-	var parts: PackedStringArray = []
-	for id: StringName in Content.resource_ids():
-		var gained: int = report.resources_gained.get(id, 0)
-		if gained > 0:
-			parts.append("%s %s" % [UiFormat.group_thousands(gained), ResourceIcon.plural(id)])
-	if not parts.is_empty():
-		made.append(Row.new("Gathered", ", ".join(parts), UiColours.GOLD))
+## A row for each resource gathered for the first time, which the journal did not see.
+static func _first_rows(report: AwayReport, made: Array[Row]) -> void:
 	for id: StringName in report.resources_first:
 		var from: String = PlaceText.area_name(Content.area_of_resource(id))
 		var first: String = "First %s, from %s" % [ResourceIcon.plural(id), from]

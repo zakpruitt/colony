@@ -580,10 +580,11 @@ func test_r8_told_like_gold() -> void:
 	assert_eq(counted, gathered, "all counted")
 	var panel := AwayWindow.new(replay.report, away.party)
 	add_child_autofree(panel)
-	assert_string_contains(panel.text(), "Gathered %d glowcaps" % gathered, "and listed")
+	# Spec 214: a gain on the line of gains, its icon and count.
+	assert_string_contains(panel.text(), "Glowcaps +%d" % gathered, "and listed")
 	var quiet := AwayWindow.new(AwayReport.new(), away.party)
 	add_child_autofree(quiet)
-	assert_false(quiet.text().contains("Gathered"), "no line when nothing was gathered")
+	assert_false(quiet.text().contains("Glowcaps"), "none when nothing was gathered")
 	# The tally of a fight is unchanged by drops.
 	var with_drops := Tally.new()
 	var without := Tally.new()

@@ -1,9 +1,12 @@
 class_name HelpPanel
 extends WindowContent
 ## Help: what the game is about in a few lines, and every key it answers to, with what each
-## does, in two columns, each key in a key cap as a button's is. It is the content of the
-## Help window ([kbd]H[/kbd], its button on the button bar); it never pauses the game
-## and can be open beside any other window.
+## does. "The idea" and "Keys" are headings in bold [code]soft[/code] with a hairline after; the
+## idea's lines are plain [code]bone[/code]; each key stands in a key cap as a button's does
+## ([method UiButton.paint_cap]) with what it does after it in plain [code]bone[/code], two
+## columns of rows a button's height less two; the closing line is [code]soft[/code]. It is the
+## content of the Help window ([kbd]H[/kbd], its button on the button bar); it never pauses the
+## game and can be open beside any other window. Past the room above the button bar it scrolls.
 ##
 ## The keys list is built from [KeyBook], the one table of keys, so it can be checked against
 ## what the input code handles.
@@ -20,61 +23,74 @@ const IDEA: Array[String] = [
 ]
 const TITLE: String = "Help"
 const FOOTER: String = "Click a hero for details. Point at anything for a hint."
-## The width of a key's column and of what it does, in UI pixels; the gap between the two halves.
+## The least width of a key's column (wider to hold the widest cap and a gap after it) and the
+## width of what it does, in UI pixels; the gap between the two halves.
 ## Every text in [method KeyBook.entries] fits [constant DOES_WIDTH] on one line (a test checks it).
 const SHORTCUT_WIDTH: int = 50
 const DOES_WIDTH: int = 196
 const HALVES_GAP: int = 16
-## A key's cap round its letters: the space inside its edge either side of them, and how far
-## the cap reaches above the line and its height (an edge all round, two pixels of it below,
-## which the letters stand on, so a pixel shows between one line's cap and the next's).
-const CAP_PAD: int = 2
-const CAP_RISE: int = 1
-const CAP_HEIGHT: int = UiText.CAP_HEIGHT + 4
+## A key row's height.
+const ROW_HEIGHT: int = UiTheme.BUTTON_HEIGHT - 2
+## A key's cap round its letters: its height, the edge two pixels thick below.
+const CAP_HEIGHT: int = UiText.LINE_HEIGHT + 2
+## UI pixels between parts.
+const PART_GAP: int = 6
+
+## The panel's one child, which scrolls past the room above the button bar.
+var scroll: ScrollContainer
+## What the last draw painted: each key's cap in the key list's pixels, its key, and its letter's
+## colour, in the list's order. Tests read them.
+var caps_drawn: Array[Rect2] = []
+var keys_drawn: Array[String] = []
+var key_colours: Array[Color] = []
+## Each key's row and what it does; the idea's lines; the closing line.
+var key_rows: Array[Control] = []
+var does_labels: Array[Label] = []
+var idea_labels: Array[Label] = []
+var footer_label: Label
 
 ## Every line shown, top to bottom, as [method lines] gives them.
 var _lines: Array[String] = []
-## Each key's label, and the grid they stand in, which draws their caps under them.
-var _keys: Array[Label] = []
+var _body: VBoxContainer
+## The key list, which draws every cap; each key's cap cell, its key and how wide it inks.
 var _grid: GridContainer
+var _cells: Array[Control] = []
+var _keys: Array[String] = []
+var _inks: Array[float] = []
+var _headings: Array[Label] = []
+var _rules: Array[ColorRect] = []
 
 
 func _init() -> void:
 	name = "HelpPanel"
 	closes_away = false
-	add_theme_constant_override(&"separation", 2)
+	add_theme_constant_override(&"separation", 0)
+	scroll = ScrollContainer.new()
+	scroll.name = "Scroll"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	add_child(scroll)
+	_body = VBoxContainer.new()
+	_body.name = "Body"
+	_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_body.add_theme_constant_override(&"separation", 2)
+	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_body)
 	_lines.append(TITLE)
 	_heading("The idea")
 	for line: String in IDEA:
-		add_child(UiText.label(line, UiColours.BONE))
+		var said: Label = UiText.label(line, UiColours.BONE)
+		_body.add_child(said)
+		idea_labels.append(said)
 		_lines.append(line)
 	_gap()
 	_heading("Keys")
-	var grid := GridContainer.new()
-	grid.name = "Keys"
-	grid.columns = 5
-	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	grid.add_theme_constant_override(&"h_separation", 4)
-	grid.add_theme_constant_override(&"v_separation", 1)
-	grid.draw.connect(_draw_caps)
-	_grid = grid
-	add_child(grid)
-	var keys: Array[Array] = KeyBook.entries()
-	var half: int = ceili(keys.size() / 2.0)
-	for row: int in half:
-		_key_cells(grid, keys[row])
-		var gap := Control.new()
-		gap.custom_minimum_size.x = HALVES_GAP
-		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		grid.add_child(gap)
-		if row + half < keys.size():
-			_key_cells(grid, keys[row + half])
-	for entry: Array in keys:
-		_lines.append("%s  %s" % [entry[0], entry[1]])
+	_build_keys()
 	_gap()
-	var footer: Label = UiText.label(FOOTER, UiColours.SOFT)
-	add_child(footer)
+	footer_label = UiText.label(FOOTER, UiColours.SOFT)
+	_body.add_child(footer_label)
 	_lines.append(FOOTER)
+	_body.minimum_size_changed.connect(_fit, CONNECT_DEFERRED)
 
 
 ## Every line the panel shows, top to bottom: the title, "The idea" and its lines, "Keys" and one
@@ -83,12 +99,13 @@ func lines() -> Array[String]:
 	return _lines.duplicate()
 
 
-## The cap of key [param index] in the list's order, in the grid's pixels: round its letters,
-## an edge all round.
+## The cap of key [param index] in the list's order, in the key list's pixels.
 func cap_rect(index: int) -> Rect2:
-	var key: Label = _keys[index]
-	var at: Vector2 = key.position + Vector2(-CAP_PAD - 1.0, -CAP_RISE)
-	return Rect2(at, Vector2(WindowText.ink(key) + 2.0 * (CAP_PAD + 1.0), CAP_HEIGHT))
+	var cell: Control = _cells[index]
+	var at: Vector2 = cell.get_parent_control().position + cell.position
+	var top: float = floorf((ROW_HEIGHT - CAP_HEIGHT) / 2.0)
+	var wide: float = _inks[index] + 2.0 * (UiButton.CAP_PAD + 1)
+	return Rect2(at + Vector2(0.0, top), Vector2(wide, CAP_HEIGHT))
 
 
 ## How many keys the panel lists.
@@ -96,42 +113,121 @@ func key_count() -> int:
 	return _keys.size()
 
 
-## The label of key [param index] in the list's order.
-func key_label(index: int) -> Label:
-	return _keys[index]
+## The heading reading [param text], or null.
+func heading(text: String) -> Label:
+	for made: Label in _headings:
+		if made.text == text:
+			return made
+	return null
 
 
-## Draws every key's cap on the grid, under the keys: [code]fill[/code] in an
-## [code]edge[/code] border two pixels thick below.
+## The hairline after heading [param label], or null.
+func rule_after(label: Label) -> ColorRect:
+	var at: int = _headings.find(label)
+	return _rules[at] if at >= 0 else null
+
+
+func _shown() -> void:
+	_fit()
+
+
+## As tall as what it says, up to the room above the button bar.
+func _fit() -> void:
+	_fit_scroll(scroll, _body.get_combined_minimum_size().y)
+
+
+## Paints every key's cap on the key list: [code]fill[/code] in an [code]edge[/code] border two
+## pixels thick below, the key in [code]soft[/code]; and records them.
 func _draw_caps() -> void:
-	var edge: Color = UiColours.colour(UiColours.EDGE)
-	var face: Color = UiColours.colour(UiColours.FILL)
+	caps_drawn.clear()
+	keys_drawn.clear()
+	key_colours.clear()
+	var letter: Color = UiColours.colour(UiColours.SOFT)
+	var colours := PackedColorArray(
+		[UiColours.colour(UiColours.EDGE), UiColours.colour(UiColours.FILL), letter]
+	)
 	for index: int in _keys.size():
 		var cap: Rect2 = cap_rect(index)
-		_grid.draw_rect(cap, edge)
-		_grid.draw_rect(Rect2(cap.position + Vector2.ONE, cap.size - Vector2(2, 3)), face)
+		UiButton.paint_cap(_grid, cap, UiButton.CAP_PAD, _keys[index], colours)
+		caps_drawn.append(cap)
+		keys_drawn.append(_keys[index])
+		key_colours.append(letter)
+
+
+## The key list: two columns of rows, the first half of [method KeyBook.entries] down the left.
+func _build_keys() -> void:
+	_grid = GridContainer.new()
+	_grid.name = "Keys"
+	_grid.columns = 3
+	_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_grid.add_theme_constant_override(&"h_separation", 0)
+	_grid.add_theme_constant_override(&"v_separation", 0)
+	_grid.draw.connect(_draw_caps)
+	_grid.sort_children.connect(_grid.queue_redraw)
+	_body.add_child(_grid)
+	var keys: Array[Array] = KeyBook.entries()
+	for entry: Array in keys:
+		_keys.append(str(entry[0]))
+		_inks.append(maxf(UiText.width(str(entry[0])) - UiText.SPACING, 0.0))
+		_lines.append("%s  %s" % [entry[0], entry[1]])
+	var cap_column: float = SHORTCUT_WIDTH
+	for ink: float in _inks:
+		cap_column = maxf(cap_column, ink + 2.0 * (UiButton.CAP_PAD + 1) + UiButton.CAP_GAP)
+	var half: int = ceili(keys.size() / 2.0)
+	var rows: Array[Control] = []
+	rows.resize(keys.size())
+	for row: int in half:
+		rows[row] = _key_row(keys[row])
+		_grid.add_child(rows[row])
+		var gap := Control.new()
+		gap.custom_minimum_size.x = HALVES_GAP
+		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_grid.add_child(gap)
+		if row + half < keys.size():
+			rows[row + half] = _key_row(keys[row + half])
+			_grid.add_child(rows[row + half])
+	# The rows, cells and words in the list's order, whatever order the grid holds them in.
+	for row: Control in rows:
+		key_rows.append(row)
+		_cells.append(row.get_child(0) as Control)
+		does_labels.append(row.get_child(1) as Label)
+		(row.get_child(0) as Control).custom_minimum_size.x = cap_column
 
 
 func _heading(text: String) -> void:
 	var made: Label = UiText.label(text, UiColours.SOFT, true)
-	add_child(made)
+	_body.add_child(made)
+	_headings.append(made)
 	_lines.append(text)
+	var rule := ColorRect.new()
+	rule.color = UiColours.colour(UiColours.EDGE)
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rule.custom_minimum_size.y = 1
+	_body.add_child(rule)
+	_rules.append(rule)
 
 
 func _gap() -> void:
 	var gap := Control.new()
-	gap.custom_minimum_size.y = 4
+	gap.custom_minimum_size.y = PART_GAP
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(gap)
+	_body.add_child(gap)
 
 
-func _key_cells(grid: GridContainer, entry: Array) -> void:
-	var key: Label = UiText.label(str(entry[0]), UiColours.SOFT, true)
-	key.custom_minimum_size.x = SHORTCUT_WIDTH
-	key.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	grid.add_child(key)
-	_keys.append(key)
+## A row of the key list: a cell its cap is painted in, then what the key does.
+func _key_row(entry: Array) -> Control:
+	var made := HBoxContainer.new()
+	made.name = "Key_%s" % str(entry[0])
+	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	made.add_theme_constant_override(&"separation", 0)
+	made.custom_minimum_size.y = ROW_HEIGHT
+	var cell := Control.new()
+	cell.name = "Cap"
+	cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cell.custom_minimum_size = Vector2(SHORTCUT_WIDTH, ROW_HEIGHT)
+	made.add_child(cell)
 	var does: Label = UiText.label(str(entry[1]), UiColours.BONE)
-	does.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	does.custom_minimum_size.x = DOES_WIDTH
-	grid.add_child(does)
+	does.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	made.add_child(does)
+	return made

@@ -46,7 +46,6 @@ func _old_text(report: AwayReport, party: Party) -> String:
 	var rows: PackedStringArray = [
 		"While you were away",
 		"Away %s" % AwayStory.duration(report.seconds),
-		"Gold +%s" % UiFormat.group_thousands(report.gold_gained),
 		"Mossy Hollow %d to %d" % [report.depth_before, report.depth_after],
 		# Spec 062 R5: a short list, a row each.
 		"Slain %s" % UiFormat.group_thousands(report.kills),
@@ -54,6 +53,8 @@ func _old_text(report: AwayReport, party: Party) -> String:
 	]
 	for hero: Hero in party.heroes:
 		rows.append("%s +2 levels" % hero.def().display_name)
+	# Spec 214: the gold is a gain, on the line of gains over the button.
+	rows.append("Gold +%s" % UiFormat.group_thousands(report.gold_gained))
 	rows.append(AwayWindow.CLOSE_TEXT)  # spec 062 R5: its button closes it
 	return "\n".join(rows)
 
@@ -230,7 +231,8 @@ func test_r5_it_still_fits() -> void:
 	var rows: int = panel.text().split("\n").size()
 	assert_gte(rows, 16, "every line is showing")
 	var labels: Array[Label] = panel.labels
-	assert_eq(labels.size() + 2, rows, "a row per line, under the title and over the button")
+	# Spec 214: under the title the headline, and over the button the line of gains.
+	assert_eq(labels.size() + 4, rows, "a row per line, under the headline and over the gains")
 	var body := Rect2(Vector2.ZERO, panel.size)
 	for i: int in labels.size():
 		var label: Label = labels[i]

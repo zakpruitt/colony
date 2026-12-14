@@ -1174,16 +1174,25 @@ short of is said in words beside it.
 - **The tally.** A hero's name is its class's colour and its bar a tube of it; an ability's bar is a
   smaller tube of the same colour. Numbers are `bone`, shares and captions `soft`. The open line, and the
   one under the mouse, is `mid` with an `edge` border. The open measure and span are lit buttons.
-- **The journal and the away report.** A line that tells a gain (a stage reached, a level, a quest done, a
-  guardian slain, something found) is `gold`; a loss or a miss (a wipe, a quest missed, a gate left
-  sealed) is `soft`, and its words say which; any other is `bone`. The first hero class a line names is
-  in that class's colour. Times are `soft`. The away report is a window in the middle of the room: a
-  two-column list, each row's label and value in the row's colour (a hero's name in its class's colour and
-  its levels in `gold`, `soft` for none), the values bold and right-aligned, and a `Back to the game`
-  button.
-- **Orders and help.** The chosen option of an order is a lit button; an order's name is `soft` and what it
-  means `bone`. Each key in the help is in a key cap: `soft` bold letters on `fill` in an `edge` border, two
-  pixels of it below.
+- **The journal.** An entry is a row of one sentence: a 3x3 marker at its left in the colour of the
+  class it names, else of its tone (`gold` for a gain: a stage reached, a level, a quest done, a guardian
+  slain, something found; `soft` for a loss or a miss: a wipe, a quest missed, a gate left sealed;
+  `bone` for any other); the sentence plain `bone`, or `soft` when that is its tone (a gain's `gold` is on
+  the marker only); when it happened in `faint` at the right. An `edge` hairline parts two entries. With
+  no entries the window is one `soft` line tall; it grows with its entries to the room above the button
+  bar, then scrolls.
+- **The away report.** A window in the middle of the room: its headline (how long away) bold `bone`;
+  what happened as a two-column list, each label `soft` and its value plain `bone`, right-aligned; the
+  gold and each resource gathered as one line of an icon (16x16) and a `gold` count, counting up from
+  zero over 0.6 s as it opens (at once when windows do not ease); its `Back to the game` button offers.
+- **Orders and help.** An order is a row: its name bold `bone` in a column, its choices as buttons all
+  as wide as the widest (the one in force lit), and what it means in `soft` after them; with the mouse on
+  a choice that line is the choice's, and back as the mouse leaves. An `edge` hairline parts two rows.
+  Help's headings (`The idea`, `Keys`) are bold `soft` with an `edge` hairline after; the idea's lines
+  plain `bone`; each key is a key cap as a button's (`UiButton.paint_cap`: `soft` letters on `fill` in an
+  `edge` border, two pixels of it below) followed by what it does in plain `bone`, in two columns of rows
+  a button's height less two; the closing line `soft`. A window past the room above the button bar
+  scrolls.
 
 ### Pictures and icons
 
