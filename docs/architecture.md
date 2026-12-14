@@ -189,7 +189,10 @@ The picture is drawn in two layers, each in its own pixels.
   never hold the rise; a closing window (`is_closing()`) takes no mouse (`mouse_behavior_recursive`) and
   hides when the ease ends. It does not ease while `UiWindow.eases` is off (`ColonyTest` turns it off for
   every test), for the windows `open_waiting` puts back, or while `UiWindows.world` catches up
-  (`UiWindow._eases_now`). The away report frees itself as it closes, so it closes in one frame. Which are open, and the places of those the player dragged (`placed`), live in the settings
+  (`UiWindow._eases_now`). The rise is drawn in whole UI pixels. The away report frees itself once
+it is hidden, at the end of its close ease; a hero window closing keeps its place in `HeroWindows`'
+list until then, so one opened meanwhile stands elsewhere. Every key cap is painted by
+`UiButton.paint_cap` (a button's, and a window's `UiWindow.KeyCap`). Which are open, and the places of those the player dragged (`placed`), live in the settings
   file under `windows`, beside the sound setting, never in the save; an undragged window takes its default
   place for the current room, and a dragged one is moved wholly back in when the room shrinks. Windows
   saved open open as the game starts, under the away report if there is one (`UiWindows.open_waiting`). `UiButtonBar` holds a button

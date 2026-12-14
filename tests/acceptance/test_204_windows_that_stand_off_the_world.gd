@@ -49,6 +49,25 @@ func _ink(label: Label) -> Color:
 	return label.get_theme_color(&"font_color")
 
 
+## [param window]'s key cap drawn as [param like] draws its own (a button with a cap, as the
+## bar's are): the same colours, the face inside an edge with two pixels of it below.
+func _check_cap(cap: UiWindow.KeyCap, like: UiButton, what: String) -> void:
+	assert_eq(cap.cap_drawn, Rect2(Vector2.ZERO, cap.size), "%s: the cap drawn whole" % what)
+	assert_eq(cap.cap_drawn.size.y, UiText.LINE_HEIGHT + 2.0, "%s: as tall as a button's" % what)
+	assert_eq(
+		cap.cap_face, Rect2(Vector2.ONE, cap.size - Vector2(2, 3)), "%s: its face, 2 below" % what
+	)
+	assert_eq(cap.cap_edge, UiColours.colour(UiColours.EDGE), "%s: an edge border" % what)
+	assert_eq(cap.cap_fill, UiColours.colour(UiColours.FILL), "%s: a fill face" % what)
+	assert_eq(cap.key_colour, UiColours.colour(UiColours.SOFT), "%s: a soft letter" % what)
+	if like == null:
+		return
+	assert_eq(cap.cap_edge, like.cap_edge, "%s: the edge a button's cap has" % what)
+	assert_eq(cap.cap_fill, like.cap_fill, "%s: the face a button's cap has" % what)
+	assert_eq(cap.key_colour, like.key_colour, "%s: the letter a button's cap has" % what)
+	assert_eq(cap.cap_face.size.y, like.cap_face.size.y, "%s: as a button's face" % what)
+
+
 func _check_title_bar(ui: UiRoot, window: UiWindow, what: String) -> void:
 	var bar: Control = window.title_bar
 	var title: Label = window.title_label
@@ -84,6 +103,7 @@ func _check_title_bar(ui: UiRoot, window: UiWindow, what: String) -> void:
 	if cap == null:
 		return
 	assert_eq(cap.letter, window.key_hint, "%s: the cap's letter" % what)
+	_check_cap(cap, ui.bar.buttons.get(window.window_id, null) as UiButton, what)
 	var ink_end: float = title.get_global_rect().position.x + WindowText.ink(title)
 	assert_eq(cap.get_global_rect().position.x, ink_end + 6.0, "%s: 6 after the title" % what)
 	var bar_rect: Rect2 = bar.get_global_rect()
@@ -192,8 +212,8 @@ func test_r3_a_window_eases_open() -> void:
 
 	journal.ease_by(0.06)
 	var half: float = journal.drawn_below()
-	assert_between(half, 0.0, UiWindow.RISE / 2.0, "at 0.06 s more than half way up (eased out)")
-	assert_between(journal.modulate.a, 0.5, 1.0, "and more than half seen")
+	assert_almost_eq(half, 1.5, 0.01, "at 0.06 s three quarters of the way up (eased out)")
+	assert_almost_eq(journal.modulate.a, 0.75, 0.01, "and three quarters seen")
 	assert_eq(journal.position, place, "its place unmoved")
 	assert_eq(windows.window_at(_body_point(ui, journal)), journal, "the mouse finds it there")
 	journal.ease_by(0.06)
@@ -231,9 +251,6 @@ func test_r4_a_window_eases_closed() -> void:
 	assert_true(journal.visible, "still drawn")
 	assert_almost_eq(journal.drawn_below(), 0.0, NEAR, "from its place")
 	assert_almost_eq(journal.modulate.a, 1.0, NEAR, "wholly seen")
-	_click_ui(ui, journal.close_button.get_global_rect().get_center())
-	assert_false(journal.is_open(), "a click on it does nothing")
-	assert_true(journal.is_closing(), "(still closing)")
 	press(KEY_ESCAPE)
 	assert_false(help.is_open(), "Esc closes the next window, not the one closing")
 
@@ -273,6 +290,11 @@ func test_r4_a_window_eases_closed() -> void:
 	journal.close()
 	assert_false(journal.is_dragging(), "a closing window is let go")
 	mouse_button(ui.ui_to_world(grip), false)
+	journal.ease_by(UiWindow.CLOSE_SECONDS)
+
+	await _check_no_click_while_closing(main)
+	_check_away_eases_closed(main)
+	await _check_hero_keeps_place_while_closing(main)
 
 
 func _check_at_once(window: UiWindow, what: String) -> void:
@@ -360,3 +382,62 @@ func test_r6_a_resting_window_costs_nothing() -> void:
 		await get_tree().process_frame
 	assert_false(journal.is_processing_internal(), "closed: no ease")
 	assert_eq(draws[0], 0, "closed: not drawn over 30 quiet frames")
+
+
+## A click on a control in a closing window's body reaches nothing: the Camp's Heroes tab, which
+## a click on the open window presses.
+func _check_no_click_while_closing(main: Main) -> void:
+	var windows: UiWindows = main.ui.windows
+	var camp: UiWindow = windows.window(ShopWindow.ID)
+	var tab: UiButton = main.hud.shop.tab_buttons[1]
+	var presses: Array[int] = [0]
+	tab.pressed.connect(func() -> void: presses[0] += 1)
+	UiWindow.eases = false
+	windows.open_window(ShopWindow.ID)
+	await _frames()
+	UiWindow.eases = true
+	_click_ui(main.ui, tab.get_global_rect().get_center())
+	assert_eq(presses[0], 1, "(a click on the open Camp's tab presses it)")
+	main.hud.shop.set_page(ShopWindow.Page.UPGRADES)
+	press(camp.keycode)
+	assert_true(camp.is_closing(), "(the Camp closing)")
+	_click_ui(main.ui, tab.get_global_rect().get_center())
+	assert_eq(presses[0], 1, "a click on a closing window's tab presses nothing")
+	assert_false(camp.is_open(), "nor opens it again")
+	camp.ease_by(UiWindow.CLOSE_SECONDS)
+
+
+## The away report eases closed as any window does, then is freed; with no ease it is freed at once.
+func _check_away_eases_closed(main: Main) -> void:
+	var away: AwayWindow = main.ui.show_away(AwayReport.new(), main.simulation.party)
+	away.ease_by(UiWindow.OPEN_SECONDS)
+	away.close_button_bottom.pressed.emit()
+	assert_false(away.is_open(), "the away report is not open at once")
+	assert_true(away.is_closing(), "it eases closed")
+	assert_false(away.is_queued_for_deletion(), "and is not gone yet")
+	away.ease_by(UiWindow.CLOSE_SECONDS)
+	assert_false(away.visible, "hidden after the ease")
+	assert_true(away.is_queued_for_deletion(), "then gone")
+	UiWindow.eases = false
+	var plain: AwayWindow = main.ui.show_away(AwayReport.new(), main.simulation.party)
+	plain.close_button_bottom.pressed.emit()
+	assert_true(plain.is_queued_for_deletion(), "with no ease, gone at once")
+	UiWindow.eases = true
+
+
+## A hero window opened while another closes does not take the closing one's place.
+func _check_hero_keeps_place_while_closing(main: Main) -> void:
+	var heroes: HeroWindows = main.ui.hero_windows
+	var first: Hero = main.simulation.party.heroes[0]
+	var second: Hero = main.simulation.party.heroes[1]
+	heroes.open(first.id)
+	heroes.window_of(first.id).ease_by(UiWindow.OPEN_SECONDS)
+	await _frames()
+	var closing: HeroWindow = heroes.window_of(first.id)
+	closing.close()
+	assert_true(closing.is_closing(), "(the first hero's window closing)")
+	heroes.open(second.id)
+	var opened: HeroWindow = heroes.window_of(second.id)
+	assert_ne(opened.position, closing.position, "the second does not stand on the closing one")
+	closing.ease_by(UiWindow.CLOSE_SECONDS)
+	opened.ease_by(UiWindow.OPEN_SECONDS)

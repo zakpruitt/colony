@@ -287,11 +287,12 @@ func _rest() -> void:
 		_draw_lowered()
 
 
-## Draws the window [member _below] pixels under its place, its controls' places unmoved (the
+## Draws the window [member _below] pixels under its place, rounded to whole UI pixels so its
+## text does not shimmer, its controls' places unmoved (the
 ## engine puts the transform back whenever the window moves; the ease sets it again each frame).
 func _draw_lowered() -> void:
 	if is_inside_tree():
-		var drawn: Transform2D = get_transform().translated(Vector2(0.0, _below))
+		var drawn: Transform2D = get_transform().translated(Vector2(0.0, roundf(_below)))
 		RenderingServer.canvas_item_set_transform(get_canvas_item(), drawn)
 
 
@@ -395,13 +396,20 @@ func _on_title_input(event: InputEvent) -> void:
 		title_bar.accept_event()
 
 
-## A key in a cap beside a window's title, as [UiButton] draws one: [code]soft[/code] on
-## [code]fill[/code] in an [code]edge[/code] border, two pixels of it below.
+## A key in a cap beside a window's title, painted as a [UiButton]'s ([method UiButton.paint_cap]):
+## [code]soft[/code] on [code]fill[/code] in an [code]edge[/code] border, two pixels of it below.
 class KeyCap:
 	extends Control
 
 	## The key's letter.
 	var letter: String
+	## What the last draw painted, for tests, as a [UiButton] records its own: the cap's box and
+	## its face inside the edge, in the cap's own pixels, and the edge's, face's and letter's colours.
+	var cap_drawn: Rect2 = Rect2()
+	var cap_face: Rect2 = Rect2()
+	var cap_edge: Color
+	var cap_fill: Color
+	var key_colour: Color
 
 	func _init(key: String) -> void:
 		letter = key
@@ -411,8 +419,9 @@ class KeyCap:
 		size = Vector2(wide, UiText.LINE_HEIGHT + 2.0)
 
 	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), UiColours.colour(UiColours.EDGE))
-		draw_rect(Rect2(Vector2.ONE, size - Vector2(2, 3)), UiColours.colour(UiColours.FILL))
-		var at := Vector2(UiButton.CAP_PAD + 1, size.y - 3.0)
-		var ink: Color = UiColours.colour(UiColours.SOFT)
-		draw_string(UiText.font(), at, letter, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.SIZE, ink)
+		cap_drawn = Rect2(Vector2.ZERO, size)
+		cap_edge = UiColours.colour(UiColours.EDGE)
+		cap_fill = UiColours.colour(UiColours.FILL)
+		key_colour = UiColours.colour(UiColours.SOFT)
+		var colours := PackedColorArray([cap_edge, cap_fill, key_colour])
+		cap_face = UiButton.paint_cap(self, cap_drawn, UiButton.CAP_PAD, letter, colours)
