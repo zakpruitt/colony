@@ -1,9 +1,9 @@
 # 209 — The frame's middle: a guardian's thin bar, the catch-up plate, the defeat note
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** UI pass
 - **Depends on:** 203, 206
-- **Pull request:** —
+- **Pull request:** [#212](https://github.com/zakpruitt/colony/pull/212)
 
 ## Intent
 
