@@ -16,11 +16,14 @@ extends Control
 ## [code]soft[/code].
 ##
 ## [method refresh] reads everything from the simulation every frame the Camp is open, and words
-## and draws the row only when what it shows has changed: gold arriving touches only a row whose
-## shortfall or "can pay" it changes. A purchase heard fresh glints the pips ([method start_flash]);
-## the player's own also rolls the rank on the box to its new value ([method start_step]). No
-## other row moves.
-## Pointing at the row shows a card tooltip ([method card]).
+## the row only when what it shows has changed; it draws itself again only when its rank, the
+## mouse over it or a roll changes what its box shows. Gold arriving rewords a Needs line and
+## changes a button's look, never the row's own drawing. A purchase heard fresh glints the pips
+## ([method start_flash]); the player's own also rolls the rank on the box to its new value
+## ([method start_step]). No other row moves.
+## Under the mouse the whole row is [code]mid[/code], with no border, so the row a number key
+## buys answers the mouse too; it rests the moment the mouse leaves. Pointing at the row shows a
+## card tooltip ([method card]).
 
 ## The row's size and its parts' places, in UI pixels: the picture's box, the gap either side of
 ## the text column, the buy button's width, the tops of the two lines and of the pips.
@@ -40,8 +43,14 @@ const ROLL: float = 6.0
 ## to the picture's, so the rank covers as little of the picture as it can.
 const RANK_INSET: int = 2
 const PICTURE_INSET: int = 4
-## The words in the button's place at the top rank.
+## The words in the button's place at the top rank, and where a Needs line names the place its
+## resource comes from (dropped first when the line will not fit), and what ends a cut line.
 const MASTERED: String = "Mastered"
+const PLACE_PART: String = ", from "
+const CUT: String = "..."
+
+## The width of each rank's number as written on a box, kept: a roll writes two a frame.
+static var _rank_wide: Dictionary[int, float] = {}
 
 ## The upgrade this row shows.
 var id: StringName
@@ -79,6 +88,7 @@ var draws: int = 0
 
 var _affordable: bool = false
 var _rank: int = 0
+var _under_mouse: bool = false
 ## The rank the box rolls from, and the seconds of the roll left.
 var _step_from: int = 0
 var _step: float = 0.0
@@ -92,6 +102,8 @@ func _init(upgrade_id: StringName, index: int) -> void:
 	name = "Row%d" % (index + 1)
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	custom_minimum_size = Vector2(WIDTH, HEIGHT)
+	mouse_entered.connect(show_under_mouse.bind(true))
+	mouse_exited.connect(show_under_mouse.bind(false))
 	var def: UpgradeDef = Content.upgrade(upgrade_id)
 	picture = UiIcon.picture(upgrade_id)
 	icon = Control.new()
@@ -221,6 +233,33 @@ static func needs_for(def: UpgradeDef, gold: int, resource: int) -> String:
 	return ""
 
 
+## [param text] cut to fit [param room] UI pixels: whole if it fits, else without the place its
+## resource comes from, else cut short with [constant CUT].
+static func fit_needs(text: String, room: float) -> String:
+	if UiText.width(text) <= room:
+		return text
+	var place: int = text.find(PLACE_PART)
+	var kept: String = text.left(place) if place >= 0 else text
+	if UiText.width(kept) <= room:
+		return kept
+	while not kept.is_empty() and UiText.width(kept.strip_edges() + CUT) > room:
+		kept = kept.left(-1)
+	return kept.strip_edges() + CUT
+
+
+## Shows the row as under the mouse ([param on]) or at rest; drawn again only on a change.
+func show_under_mouse(on: bool) -> void:
+	if _under_mouse == on:
+		return
+	_under_mouse = on
+	queue_redraw()
+
+
+## True while the row shows as under the mouse.
+func is_under_mouse() -> bool:
+	return _under_mouse
+
+
 ## Brings the row up to date with [param upgrades] and what [param party] holds, and runs its
 ## glint and its rolling rank on by [param delta] seconds ([method run_on]).
 func refresh(upgrades: Upgrades, party: Party, delta: float) -> void:
@@ -244,7 +283,9 @@ func refresh(upgrades: Upgrades, party: Party, delta: float) -> void:
 	_shown.see(short_resource)
 	if not _shown.changed():
 		return
-	_rank = rank
+	if _rank != rank:
+		_rank = rank
+		queue_redraw()
 	pips.show_ranks(rank, def.max_rank)
 	WindowText.set_text(rank_label, "%d / %d" % [rank, def.max_rank])
 	_show_numbers(def, rank)
@@ -257,12 +298,11 @@ func refresh(upgrades: Upgrades, party: Party, delta: float) -> void:
 		buy_button.icon = ResourceIcon.texture(def.resource) if needed > 0 else null
 	buy_button.disabled = maxed or not _affordable
 	buy_button.offers = _affordable and not maxed
-	var needs: String = needs_for(def, short_gold, short_resource)
+	var needs: String = fit_needs(needs_for(def, short_gold, short_resource), text_column().size.x)
 	if needs_label.text != needs:
 		needs_label.text = needs
 	needs_label.visible = not needs.is_empty()
 	(now_label.get_parent() as Control).visible = needs.is_empty()
-	queue_redraw()
 
 
 ## Runs the row's glint and its rolling rank on by [param delta] seconds, without wording
@@ -385,6 +425,8 @@ func _draw() -> void:
 	draws += 1
 	drawn_rects.clear()
 	drawn_colours.clear()
+	if _under_mouse:
+		_paint(Rect2(Vector2.ZERO, size), UiColours.colour(UiColours.MID))
 	var box: Rect2 = box_rect()
 	_paint(box, UiColours.colour(UiColours.EDGE))
 	_paint(box.grow(-1.0), UiColours.colour(UiColours.MID))
@@ -395,27 +437,30 @@ func _draw() -> void:
 	var low: int = floori(shown)
 	var share: float = shown - low
 	rank_drawn = str(roundi(shown))
-	rank_at = _rank_place(str(low), 0.0)
+	rank_at = _rank_place(low, 0.0)
 	if share <= 0.0:
-		_rank_text(str(low), 0.0, 1.0)
+		_rank_text(low, 0.0, 1.0)
 		return
-	_rank_text(str(low), -share * ROLL, 1.0 - share)
-	_rank_text(str(low + 1), (1.0 - share) * ROLL, share)
+	_rank_text(low, -share * ROLL, 1.0 - share)
+	_rank_text(low + 1, (1.0 - share) * ROLL, share)
 
 
-## Where [param text] starts on the box at its rest, raised by [param lift] pixels (a roll moves
-## it): its baseline [constant RANK_INSET] above the box's bottom, its ink as far from its right.
-func _rank_place(text: String, lift: float) -> Vector2:
+## Where rank [param rank]'s number starts on the box at its rest, raised by [param lift] pixels
+## (a roll moves it): its baseline [constant RANK_INSET] above the box's bottom, its ink as far
+## from its right. Each number's width is measured once and kept.
+func _rank_place(rank: int, lift: float) -> Vector2:
 	var box: Rect2 = box_rect()
-	var wide: float = UiText.width(text) - UiText.SPACING
-	var x: float = box.end.x - RANK_INSET - wide
+	if not _rank_wide.has(rank):
+		_rank_wide[rank] = UiText.width(str(rank)) - UiText.SPACING
+	var x: float = box.end.x - RANK_INSET - _rank_wide[rank]
 	return Vector2(x, box.end.y - RANK_INSET - UiText.DESCENT + 1.0 + lift)
 
 
-## Writes the rank [param text] on the box, moved down [param drop] pixels, at [param alpha], on
-## a one-pixel [code]fill[/code] shadow so it reads over the picture.
-func _rank_text(text: String, drop: float, alpha: float) -> void:
-	var at: Vector2 = _rank_place(text, drop)
+## Writes rank [param rank] on the box, moved down [param drop] pixels, at [param alpha], on a
+## one-pixel [code]fill[/code] shadow so it reads over the picture.
+func _rank_text(rank: int, drop: float, alpha: float) -> void:
+	var text: String = str(rank)
+	var at: Vector2 = _rank_place(rank, drop)
 	var font: FontFile = UiText.font()
 	var shadow: Color = UiColours.colour(UiColours.FILL)
 	shadow.a = alpha

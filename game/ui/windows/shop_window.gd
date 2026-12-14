@@ -5,7 +5,7 @@ extends WindowContent
 ## an [code]edge[/code] hairline between rows, then at its foot a sentence in [code]soft[/code]
 ## saying what Auto-buy does; the Auto-buy switch, a quiet button lit while it is on, stands at
 ## the right of the tab row while this tab shows. The Heroes tab ([RosterTab], in
-## [member heroes_scroll], as tall as the Upgrades tab and scrolling inside it when it must) is
+## [member heroes_scroll], as tall as its cards up to the room the window has, scrolling past it) is
 ## where heroes are recruited and the four going down are chosen. It opens over the running
 ## game, never pauses it, and opens on the tab it last showed.
 ##
@@ -289,6 +289,7 @@ func set_page(which: Page) -> void:
 	_page = which
 	heroes.drop_choice()
 	_show_page()
+	_fit_heroes()
 	if is_open():
 		advance(0.0)
 
@@ -300,6 +301,8 @@ func _shown() -> void:
 
 func _hidden() -> void:
 	heroes.drop_choice()
+	for row: ShopRow in rows:
+		row.show_under_mouse(false)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -340,17 +343,43 @@ func _build_heroes(simulation: Simulation, world: World) -> void:
 	heroes.moment = moment
 	heroes_scroll.add_child(heroes)
 	heroes.setup(simulation, world, _upgrades.get_combined_minimum_size().x - SCROLL_ROOM)
+	heroes.minimum_size_changed.connect(_fit_heroes, CONNECT_DEFERRED)
 	_fit_heroes()
 	_show_page()
 
 
-## The Heroes tab takes the Upgrades tab's room, so the window keeps its size on either. Its
-## room is known only once the window is themed, in the tree: it is worked out again as it opens.
+## The Heroes tab is as wide as the Upgrades tab and as tall as its cards (never shorter than
+## the Upgrades tab), up to the room the window has: down to [constant HudFrame.FRAME_GAP] above
+## the button bar. Past that it scrolls. Its sizes are known only once the window is themed, in
+## the tree: they are worked out again as it opens, as the tab changes and as the cards change.
 func _fit_heroes() -> void:
-	var room: Vector2 = _upgrades.get_combined_minimum_size()
+	var upgrades: Vector2 = _upgrades.get_combined_minimum_size()
+	heroes.fit_width(upgrades.x - SCROLL_ROOM)
+	var tall: float = maxf(heroes.get_combined_minimum_size().y, upgrades.y)
+	var room := Vector2(upgrades.x, minf(tall, _room_below()))
 	if heroes_scroll.custom_minimum_size != room:
 		heroes_scroll.custom_minimum_size = room
-	heroes.fit_width(room.x - SCROLL_ROOM)
+
+
+## UI pixels the tab under the tab row may take before the window comes within
+## [constant HudFrame.FRAME_GAP] of the button bar's top; no end while the window is not on a
+## layer with a bar.
+func _room_below() -> float:
+	var holder: UiWindow = window()
+	var node: Node = holder
+	while node != null and not node is UiRoot:
+		node = node.get_parent()
+	var ui: UiRoot = node as UiRoot
+	if ui == null or ui.bar == null:
+		return INF
+	var page_tall: float = (
+		_upgrades.get_combined_minimum_size().y
+		if _upgrades.visible
+		else heroes_scroll.custom_minimum_size.y
+	)
+	var around: float = holder.get_combined_minimum_size().y - page_tall
+	var bottom: float = ui.bar.rect_in(ui.room()).position.y - HudFrame.FRAME_GAP
+	return floorf(bottom - holder.position.y - around)
 
 
 func _show_page() -> void:

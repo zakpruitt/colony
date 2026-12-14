@@ -1096,7 +1096,10 @@ short of is said in words beside it.
   off (dashed `edge`, `faint`) while it cannot, and then the second line gives way to `Needs N more
   <thing>` in `soft`, the resource and where it comes from first. A mastered upgrade shows
   `Mastered` in `soft` and no button. A buy glints the pips line once (a bar's glint) and rolls the
-  rank on the box; no other row moves, and a row is drawn again only when what it shows changes.
+  rank on the box; no other row moves. A row is drawn again only when its rank, the mouse over it
+  or a roll changes its box: gold arriving rewords a Needs line or changes a button's look, never
+  the row. Under the mouse the whole row is `mid`, with no border. A Needs line too long for the
+  column drops the place, then ends in `...`.
   The Auto-buy switch is a quiet button, lit while on.
 - **The roster** (spec 212). A card is a plain plate, `fill` with an `edge` border, whatever the
   class: the class's colour is on its name alone, bold. The portrait stands in a 28x28 `mid` box
@@ -1105,7 +1108,9 @@ short of is said in words beside it.
   lit: a 2-pixel `bone` line along its bottom. The headings are bold `soft` with an `edge` hairline
   after them. A waiting class's row shows its trade in `soft` and its request in `bone`, the part
   the party is short of in `soft`; `Recruit` offers while the party can pay and is off while it
-  cannot. The line that says what to choose is `gold`.
+  cannot. The line that says what to choose is `gold`, shown only while a swap is chosen; the
+  groups follow each other with one gap. The window grows to hold the cards down to
+  `HudFrame.FRAME_GAP` above the button bar, and scrolls only past that.
 - **The map.** An open area's name is its light's colour (`<area>_light`), a closed one's `soft`. The card
   of the area the party is in carries the `gold` diamond before `Here`, which is `bone`; `On the way` is
   `soft`. An open area's level is `bone` and its stages `soft`; a closed one's level `soft` and its stages

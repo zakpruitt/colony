@@ -450,15 +450,21 @@ func test_r5_the_camp_and_its_roster() -> void:
 	var shop: ShopWindow = _shop(main)
 	await _frames()
 	var row: ShopRow = shop.rows[0]
-	# The row under the mouse: no box at rest or under it.
-	assert_false(row.has_theme_stylebox_override(&"panel"), "at rest: no box")
-	row.mouse_entered.emit()
-	await _frames()
-	for drawn: Rect2 in row.drawn_rects:
-		assert_lt(drawn.size.x, row.size.x - 1.0, "under the mouse: still none round it")
+	# The row under the mouse: mid across the whole row, with no border; at rest nothing.
+	var whole := Rect2(Vector2.ZERO, row.size)
+	assert_false(row.drawn_rects.has(whole), "at rest: no box")
 	var inside: Rect2 = row.name_label.get_global_rect()
+	row.mouse_entered.emit()
+	assert_true(row.is_under_mouse(), "the mouse is on it")
 	await _frames()
+	assert_eq(row.drawn_rects[0], whole, "under the mouse: the whole row")
+	assert_eq(row.drawn_colours[0], _ui(&"mid"), "in mid")
+	assert_eq(row.drawn_rects.count(whole), 1, "with no border round it")
 	assert_eq(row.name_label.get_global_rect(), inside, "and nothing on it moves")
+	row.mouse_exited.emit()
+	assert_false(row.is_under_mouse(), "the mouse leaves")
+	await _frames()
+	assert_false(row.drawn_rects.has(whole), "it rests again at once")
 	# Its words.
 	assert_eq(_colour(row.name_label), _ui(&"bone"), "the name")
 	assert_eq(_colour(row.gives_label), _ui(&"bone"), "what it raises")

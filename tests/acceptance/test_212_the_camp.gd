@@ -12,9 +12,10 @@ const MEDICINE: StringName = &"field_medicine"
 const MARCH: StringName = &"quick_march"
 const PURSE: StringName = &"fat_purse"
 const RICH: int = 10_000_000
-## The classes found on the late save, two recruited and one waiting.
+## The classes found on the late save, two recruited and two waiting.
 const RECRUITED: Array[StringName] = [&"ranger", &"bard"]
 const WAITING: StringName = &"tinker"
+const WAITING_TOO: StringName = &"witch_doctor"
 const LATE_LEVEL: int = 60
 
 # --- Helpers -------------------------------------------------------------------
@@ -42,10 +43,11 @@ func _open_camp(room: Vector2i, page: ShopWindow.Page = ShopWindow.Page.UPGRADES
 
 
 ## A late party, as on Zak's save: the four at [constant LATE_LEVEL], the Ranger and the Bard
-## recruited and at camp, the Tinker's artifact found and its request not paid: seven heroes.
-func _seven(main: Main) -> void:
+## recruited and at camp, the Tinker's and the Witch Doctor's artifacts found and their requests
+## not paid: eight heroes.
+func _eight(main: Main) -> void:
 	var sim: Simulation = main.simulation
-	for class_id: StringName in RECRUITED + [WAITING]:
+	for class_id: StringName in RECRUITED + [WAITING, WAITING_TOO]:
 		sim.party.artifacts.append(class_id)
 	for class_id: StringName in RECRUITED:
 		var def: HeroClassDef = Content.hero_class(class_id)
@@ -63,7 +65,7 @@ func _seven(main: Main) -> void:
 	sim.upgrades.set_rank(MARCH, 10)
 	sim.upgrades.set_rank(PURSE, 3)
 	assert_eq(sim.party.heroes.size() + sim.party.bench.size(), 6, "setup: six in the colony")
-	assert_eq(sim.roster.waiting_at_camp(), [WAITING] as Array[StringName], "setup: one waits")
+	assert_eq(sim.roster.waiting_at_camp().size(), 2, "setup: two wait")
 
 
 ## Every rank of [param id]'s next price paid for: the gold and its resource, [param more] over.
@@ -147,6 +149,20 @@ func test_r1_an_upgrades_row() -> void:
 		assert_eq(row.pips.size, Vector2(column.size.x, 2), "%s: the pips a 2-pixel line" % what)
 		assert_eq(row.pips.position.x, column.position.x, "%s: across the column" % what)
 		assert_gt(row.pips.position.y, row.name_label.position.y, "%s: under the first line" % what)
+	# An edge hairline between each two rows, as wide as the rows.
+	var rows: Array[ShopRow] = shop.rows
+	for i: int in range(1, rows.size()):
+		var between: Node = rows[i].get_parent().get_child(rows[i].get_index() - 1)
+		var rule: ColorRect = between as ColorRect
+		assert_not_null(rule, "a hairline before %s" % rows[i].id)
+		if rule == null:
+			continue
+		var at: Rect2 = rule.get_global_rect()
+		assert_eq(rule.color, UiColours.colour(&"edge"), "%s: the hairline edge" % rows[i].id)
+		assert_eq(at.size.y, 1.0, "%s: a pixel tall" % rows[i].id)
+		assert_gte(at.size.x, rows[i].size.x, "%s: across the row" % rows[i].id)
+		assert_gte(at.position.y, rows[i - 1].get_global_rect().end.y, "under the row above")
+		assert_lte(at.end.y, rows[i].get_global_rect().position.y, "over the row below")
 	# The second line of one that can be bought: what it gives now bone, > faint, the next gold.
 	assert_true(blades.now_label.is_visible_in_tree(), "the buyable row's numbers show")
 	assert_eq(_colour(blades.gives_label), UiColours.colour(&"bone"), "what it gives bone")
@@ -447,7 +463,7 @@ func test_r6_a_recruit_offers_when_paid_for() -> void:
 func test_r7_nothing_is_cut() -> void:
 	for room: Vector2i in [ROOM_LARGE, ROOM_SMALL]:
 		var main: Main = _main(room)
-		_seven(main)
+		_eight(main)
 		main.ui.windows.open_window(ShopWindow.ID)
 		var shop: ShopWindow = main.hud.shop
 		var window: UiWindow = main.ui.windows.window(ShopWindow.ID)
@@ -471,7 +487,7 @@ func test_r7_nothing_is_cut() -> void:
 			var seen: Rect2 = scroll.get_global_rect()
 			var tab: RosterTab = shop.heroes
 			var cards: Array[RosterCard] = tab.field_cards + tab.bench_cards + tab.recruit_cards
-			assert_eq(cards.size(), 7, "%s: seven heroes" % what)
+			assert_eq(cards.size(), 8, "%s: eight heroes" % what)
 			var cut: bool = false
 			for card: RosterCard in cards:
 				cut = cut or not _inside(card.get_global_rect(), seen)
@@ -482,8 +498,83 @@ func test_r7_nothing_is_cut() -> void:
 					)
 			assert_true(not cut or bar_shows, "%s: every card whole, or a scroll bar" % what)
 			if room == ROOM_LARGE:
-				var passes: bool = tab.get_combined_minimum_size().y > seen.size.y
-				assert_eq(bar_shows, passes, "%s: scrolls only when the cards pass it" % what)
+				assert_false(bar_shows, "%s: room enough, no scroll bar" % what)
+				assert_false(cut, "%s: every card whole" % what)
+			# The sections follow each other with one gap.
+			var going_gap: float = (
+				tab.bench_heading.get_global_rect().position.y
+				- tab.field_cards[-1].get_global_rect().end.y
+			)
+			var bench_gap: float = (
+				tab.waiting_heading.get_global_rect().position.y
+				- tab.bench_cards[-1].get_global_rect().end.y
+			)
+			assert_eq(bench_gap, going_gap, "%s: no blank band before Waiting at Camp" % what)
+		# The window grows down to the bar's gap, never past it, on either tab.
+		var bar_top: float = main.ui.bar.rect_in(main.ui.room()).position.y
+		for page: ShopWindow.Page in [ShopWindow.Page.UPGRADES, ShopWindow.Page.HEROES]:
+			shop.set_page(page)
+			_frame(main, 0)
+			await _frames()
+			await _frames()
+			var what: String = "%s, %s" % [room, ShopWindow.TAB_NAMES[page]]
+			assert_lte(
+				window.get_global_rect().end.y,
+				bar_top - HudFrame.FRAME_GAP + 0.5,
+				"%s: the window ends above the bar" % what
+			)
+			if room == ROOM_LARGE:
+				assert_false(
+					shop.heroes_scroll.get_v_scroll_bar().visible, "%s: no scroll bar" % what
+				)
+		# A swap chosen adds a line: the window grows to hold it rather than scroll.
+		var tall: float = window.size.y
+		shop.heroes.bench_cards[0].swap_button.pressed.emit()
+		_frame(main, 0)
+		await _frames()
+		await _frames()
+		assert_true(shop.heroes.choosing_line.is_visible_in_tree(), "%s: setup: choosing" % room)
+		assert_gt(window.size.y, tall, "%s: the window grows" % room)
+		assert_false(
+			shop.heroes_scroll.get_v_scroll_bar().visible, "%s: and does not scroll" % room
+		)
+		assert_lte(
+			window.get_global_rect().end.y,
+			bar_top - HudFrame.FRAME_GAP + 0.5,
+			"%s: still above the bar" % room
+		)
+
+
+func test_r7_the_needs_line_stays_in_its_column() -> void:
+	var main: Main = _main(ROOM_SMALL)
+	var sim: Simulation = main.simulation
+	var def: UpgradeDef = Content.upgrade(BLADES)
+	sim.upgrades.set_rank(BLADES, def.max_rank - 1)
+	sim.party.gold = RICH
+	sim.party.set_resource(def.resource, 0)
+	main.ui.windows.open_window(ShopWindow.ID)
+	_frame(main, 0)
+	await _frames()
+	var row: ShopRow = _row_for(main.hud.shop, BLADES)
+	var short: int = sim.upgrades.resource_cost(BLADES)
+	assert_gt(short, 0, "setup: short of old bones")
+	var said: String = "Needs %s more old bones" % UiFormat.group_thousands(short)
+	assert_string_starts_with(row.needs_label.text, said, "the count and the thing kept")
+	var column: Rect2 = ShopRow.text_column()
+	assert_lte(
+		float(UiText.width(row.needs_label.text) - UiText.SPACING),
+		column.size.x,
+		"'%s' within the column" % row.needs_label.text
+	)
+	assert_lte(row.needs_label.size.x, column.size.x, "the label no wider than the column")
+	# Cut at a width that will not hold it: the place goes first, then the words end in "...".
+	assert_eq(
+		ShopRow.fit_needs(said + ", from The Old Crypt", 1000.0), said + ", from The Old Crypt"
+	)
+	assert_eq(ShopRow.fit_needs(said + ", from The Old Crypt", UiText.width(said) + 2.0), said)
+	var cut: String = ShopRow.fit_needs(said + ", from The Old Crypt", 60.0)
+	assert_string_ends_with(cut, "...", "cut with ... when even that will not fit")
+	assert_lte(float(UiText.width(cut) - UiText.SPACING), 60.0, "within the width")
 
 
 func _check_row_text(row: ShopRow, what: String) -> void:
@@ -536,8 +627,8 @@ func test_r8_a_still_camp_draws_nothing() -> void:
 	sim.party.set_resource(&"embers", 0)
 	var armor_price: int = sim.upgrades.cost(ARMOR)
 	var blades_price: int = sim.upgrades.cost(BLADES)
-	assert_gt(armor_price, blades_price, "setup: the armor dearer")
-	sim.party.gold = armor_price - 1
+	assert_gt(armor_price, blades_price + 2, "setup: the armor dearer")
+	sim.party.gold = armor_price - 2
 	main.ui.windows.open_window(ShopWindow.ID)
 	_frame(main, 0)
 	await _frames()
@@ -549,13 +640,17 @@ func test_r8_a_still_camp_draws_nothing() -> void:
 	var before: Array[int] = _draws(shop)
 	await _quiet_frames(main, 60)
 	assert_eq(_draws(shop), before, "60 quiet frames draw nothing")
-	# Gold arrives and the armor can be paid for: that row alone is drawn again.
+	# A gold short of the armor's price: its Needs line rewords, and no row is drawn.
+	sim.party.gold += 1
+	await _quiet_frames(main, 3)
+	assert_false(armor.affordable(), "the armor still cannot be paid for")
+	assert_eq(armor.needs_label.text, "Needs 1 more gold", "its line rewords")
+	assert_eq(_draws(shop), before, "a gold that leaves the armor short draws no row")
+	# Gold enough: the armor's button offers, and still no row is drawn.
+	var look: StringName = armor.buy_button.look()
 	sim.party.gold += 1
 	await _quiet_frames(main, 3)
 	assert_true(armor.affordable(), "the armor can be paid for now")
-	var after: Array[int] = _draws(shop)
-	for i: int in shop.rows.size():
-		if shop.rows[i] == armor:
-			assert_gt(after[i], before[i], "the row that flipped is drawn")
-		else:
-			assert_eq(after[i], before[i], "%s is not" % shop.rows[i].id)
+	assert_ne(armor.buy_button.look(), look, "its button's look changes")
+	assert_eq(armor.buy_button.look(), &"offers", "to offering")
+	assert_eq(_draws(shop), before, "a gold that flips a row draws no row")

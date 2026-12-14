@@ -90,7 +90,7 @@ func setup(simulation: Simulation, world: World, width: float) -> void:
 	empty_line = WindowText.label("Empty", EMPTY_WORDS, UiColours.SOFT)
 	add_child(empty_line)
 	choosing_line = WindowText.label("Choosing", "", UiColours.GOLD)
-	choosing_line.custom_minimum_size.y = UiText.LINE_HEIGHT  # kept, so the tab never jumps
+	choosing_line.visible = false
 	add_child(choosing_line)
 	waiting_heading = _heading("Waiting", WAITING_WORDS, SECTION_GAP)
 	_waiting = VBoxContainer.new()
@@ -295,6 +295,7 @@ func _word() -> void:
 	for card: RosterCard in recruit_cards:
 		card.show_recruit(roster.lacks(card.class_id), roster.can_recruit(card.class_id))
 	WindowText.set_text(choosing_line, _choosing_text())
+	choosing_line.visible = not choosing_line.text.is_empty()
 
 
 func _see_hero(hero: Hero) -> void:
