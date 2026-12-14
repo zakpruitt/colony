@@ -28,7 +28,7 @@
 <nav class="contents" aria-label="On this page"><p>On this page</p><ol>
     <li><a href="#where-we-are-in-one-paragraph">Where we are in one paragraph</a></li>
     <li><a href="#done">Done</a></li>
-    <li><a href="#in-flight-when-work-paused">In flight when work paused</a></li>
+    <li><a href="#paused">The clean base</a></li>
     <li><a href="#what-is-left-in-order">What is left, in order</a></li>
     <li><a href="#decisions-the-lead-made-that-zak-has-not-confirmed">Decisions the lead made that Zak has not confirmed</a></li>
     <li><a href="#soft-spots-seen-in-shots">Soft spots seen in shots</a></li>
@@ -36,7 +36,7 @@
 </ol></nav>
 <p>Everything below is on <code>dev</code> as provisional specs. Nothing of this round is on <code>main</code>: Zak has not playtested it. The board with every spec and pull request is <code>specs/README.md</code>.</p>
 <h2 id="where-we-are-in-one-paragraph">Where we are in one paragraph</h2>
-<p>The two big systems are done: every class fights with four abilities and their augment trees, and the old path, rank and summon systems are deleted. Everything in the world is Deepglow: all eight heroes, all seventeen monsters, the caves, the props, the camp, loot, and every class's abilities, drawn by a drawer of its own; the old effect code is deleted. What is left is the UI over it (panels, the frame of the screen, the windows), which is being built from the world sheet's mock-up, and then deleting the old palette.</p>
+<p>The art round is finished: the whole game is in Deepglow, every class fights with four abilities and their augment trees, and the old systems and art are deleted. A clean-up round followed (specs 188 to 203) that gave the code room to grow, made frames cheaper and replaced the speed button with one pace. Nothing is being built. What is left needs Zak: play <code>dev</code>, judge the decisions below, then promote it to <code>main</code>.</p>
 <h2 id="done">Done</h2>
 <h3>1. The foundation (specs 121 to 123)</h3>
 <ul>
@@ -88,16 +88,20 @@
   <li>The coin is gold and each resource icon is in the light of the area it comes from. A kill's coins flash in the area's light, then are gold; a quest's dust, flares and sparks take the light of the area the party is in.</li>
   <li>A mended wanderer's heal sparkles and light are in the colour of the hero who mends it, and white (spec 187). The XP motes beside loot are bone with a white core (spec 185).</li>
 </ul>
-<h2 id="paused">In progress</h2>
-<p>The run paused on 2026-12-06 and resumed the same day. Landed since: 170 (monster scripts own their walk; the area map's thumbs, the banners and the gallery show what a script draws, so the Bone Lord has its hands and the wraith its lamp). 171 (follow-ups from the reviews: a gate's opener stands clear of it). 172 (a stunned monster eases to its rest pose, where it froze in mid-air). 173 (the party lines up behind the opener of a gate). 174 (the old spell effects are deleted) and 175 (the class drawers share their helpers), 176 (a blow's marks play out through a stun). Nothing is being built.</p>
+<h2 id="paused">The clean base</h2>
+<p>After the art round came a clean-up round, specs 188 to 203 (2026-12-06 to 12-11). Nothing is being built now.</p>
+<ul>
+  <li><strong>One pace.</strong> No speed button: the game runs at 1.5 times the old normal speed, open or closed, and up to 8 hours are played when you come back. Every time shown is in real seconds.</li>
+  <li><strong>Room to grow.</strong> Every part of the code that had hit the checker's limit (20 public methods or 1000 lines) was split into small parts with one job each, and tighter limits keep them there.</li>
+  <li><strong>Smoother frames.</strong> No stall as a fight begins; a stage is built ahead, so a crossing went from about 100 ms to under 10; on the level-60 save the game's own code takes about 1.9 ms of a frame's 16.7.</li>
+</ul>
 <h2 id="what-is-left-in-order">What is left, in order</h2>
 <ol>
-  <li><strong>The camp and loot.</strong> A rest shows the mock-up's tent and pennant; a kill pays out in the monster's own light; coins and resources fly to the purse.</li>
-  <li><strong>Small fight leftovers.</strong> Impact particles and crit sparks; the Ranger's beast and the Rogue's body not being moved by abilities.</li>
-  <li><strong>Clean-up and the docs.</strong> Spec 181 (dead code, one copy of each helper, landed) and spec 182 (the style bible and the wiki made true, landed). Spec 183 (every wiki picture retaken and 69 looping clips recorded from the game, landed).</li>
-  <li><strong>Iterate on the UI with Zak.</strong> The first pass is on <code>dev</code>: 177 the colours, theme and shared pieces, 178 the frame of the screen, 179 the windows, 180 the world's words and the old palette out of the code.</li>
-  <li><strong>The art still in the old look:</strong> none. The pictures and the button, status and window icons were redrawn in Deepglow by spec 184. The ladder, the surface, the experience mote, the spark, a stun's stars and mending motes (now the colour of whoever mends) were brought into Deepglow by spec 185.</li>
-  <li><strong>Zak playtests <code>dev</code>, then promotes it to <code>main</code>.</strong></li>
+  <li><strong>Zak plays <code>dev</code>.</strong> Nothing since 2 December has been played. Look for the decisions below as you go; each is a small spec to change.</li>
+  <li><strong>Iterate on the UI with Zak.</strong> The first pass (177 to 180) is the lead's, from the mock-up in <code>specs/177-the-ui-theme-in-deepglow/mock/ui-mock.html</code>.</li>
+  <li><strong>Small fight leftovers.</strong> Impact particles and crit sparks; abilities that do not move a body (the Ranger's beast, Shadowstep, Sunburst); a taller rubble; the soft spots below.</li>
+  <li><strong>Feel left from the clean base.</strong> A kill's frame still passes 12 ms a few times in two minutes at level 60 (mostly the particles, coins and motes a kill makes); 13% of blows find no room for their number; heroes levelling together write LEVEL UP over each other.</li>
+  <li><strong>Zak promotes <code>dev</code> to <code>main</code>.</strong></li>
 </ol>
 <h2 id="decisions-the-lead-made-that-zak-has-not-confirmed">Decisions the lead made that Zak has not confirmed</h2>
 <p>Look for these when you play. Each can be changed with a small spec.</p>
@@ -120,13 +124,11 @@
 </ul>
 <h2 id="housekeeping">Housekeeping</h2>
 <ul>
-  <li>Merged lane branches are still on GitHub: the lead is not permitted to delete remote branches.</li>
-  <li>Leftover worktree folders under <code>.claude/worktrees/</code> that are not the lead's: <code>agent-ab3f5770475a29b83</code> (empty, busy), <code>agent-a878b8825a7d62fde</code>, <code>agent-af0bfb0a98e343779</code>, <code>flip-probe</code>.</li>
-  <li>Harness changes made by lanes this round, for Zak to read: <code>CLAUDE.md</code> (the cost of drawing single pixels, banned old ids, the glow pass brightening about threefold) and the <code>godot-headless-test</code> and <code>write-spec</code> skills (several traps from the lanes).</li>
-  <li>Shots of each spec's result are kept under <code>.shots/&lt;spec number&gt;/</code> on this machine.</li>
+  <li>Clean as of 14 December: only <code>dev</code> and <code>main</code>, no worktrees, no open pull requests. <code>.shots/</code> keeps only the art sources, the glow lab and the copies of Zak's save used to measure frames.</li>
+  <li>Harness changes made by lanes, for Zak to read: <code>CLAUDE.md</code> and the skills under <code>.claude/skills/</code>.</li>
 </ul>
 <nav class="pager" aria-label="Next and previous page"><a href="technical.html">&larr; Technical</a><span></span></nav>
-<footer>This page is <code>docs/wiki/roadmap.html</code>, part of Colony's wiki, written from <code>docs/deepglow-roadmap.md</code> on 2 December 2026. The board with every spec is <code>specs/README.md</code>.</footer>
+<footer>This page is <code>docs/wiki/roadmap.html</code>, part of Colony's wiki, written from <code>docs/deepglow-roadmap.md</code> on 2 December 2026, brought up to date on 14 December. The board with every spec is <code>specs/README.md</code>.</footer>
 </main>
 </body>
 </html>

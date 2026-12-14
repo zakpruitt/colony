@@ -1,6 +1,6 @@
 # The Deepglow round: where it stands
 
-Written 2026-12-02, when work paused. The goal Zak set: the whole game in the Deepglow art style
+Written 2026-12-02, when work paused; brought up to date 2026-12-14. The goal Zak set: the whole game in the Deepglow art style
 (black figures, one colour a class, very dark caves lit in each area's colour, bright thin effects),
 with the new ability system: four abilities a class, a tree of five augments under each.
 
@@ -9,12 +9,12 @@ playtested it. The board with every spec and pull request is `specs/README.md`.
 
 ## Where we are in one paragraph
 
-The two big systems are done: every class fights with four abilities and their augment trees, and the
-old path, rank and summon systems are deleted. Everything in the world is Deepglow: all eight heroes,
-all seventeen monsters, the caves, the props, the camp, loot, and every class's abilities, drawn by a
-drawer of its own; the old effect code is deleted. What is left is the UI over it (panels, the frame of
-the screen, the windows), which is being built from the world sheet's mock-up, and then deleting the old
-palette.
+The art round is finished: the whole game is in Deepglow (one list of colours,
+`assets/style/deepglow.txt`), every class fights with four abilities and their augment trees, and
+the old systems and art are deleted. A clean-up round followed (specs 188 to 203): the code's
+crowded classes were split so each has room, the frames of a fight and of a change of stage were
+measured and made cheaper, and the speed button gave way to one pace. Nothing is being built. What
+is left needs Zak: play `dev`, judge the decisions below, then promote it to `main`.
 
 ## Done
 
@@ -98,24 +98,32 @@ test now lets a first fight pass before it counts.
 - The effects that drew abilities before the class drawers are deleted.
 - The helpers the eight drawers copied from each other have one home each.
 
+### 13. The clean base (specs 188 to 203, 2026-12-06 to 12-11)
+- One pace (200): no speed button. The game runs at 1.5 times the old normal speed, open or closed,
+  and up to 8 hours are played on return; every time shown is in real seconds.
+- Room to grow (188 to 191, 196, 197, 199, 201, 202): every class that had reached the code
+  checker's cap of 20 public methods or 1000 lines was split into small classes with one job each
+  (the simulation's commands, the expedition, the props, the hero, tally and frame windows, the
+  stage list, the world and a character's sprite); tighter caps in `tools/dev.py` keep them there.
+- Frames (192 to 195, 198): `python tools/dev.py perf` measures where a frame goes. The stalls as
+  a fight begins are gone, a still frame costs less, a stage is built ahead (a crossing went from
+  93 to 103 ms to 5 to 9 ms), and an event reaches only the views that hear its kind. On the
+  level-60 save the game's script is about 1.9 ms of a frame's 16.7.
+
 ## What is left, in order
 
-1. **Clean-up and the docs**, as Zak asked for after the UI pass: spec 181 (dead code, one copy of
-   each helper, #183, landed) and spec 182 (the style bible and the wiki made true, #182, landed). Spec 183 (every wiki picture retaken, 69 clips recorded from the game, `python tools/wiki_media.py` to retake them, #184, landed).
-2. **Iterate on the UI with Zak.** The first pass is on `dev`: 177 the colours, theme and shared
-   pieces (#178), 178 the frame of the screen (#179), 179 the windows (#180), 180 the world's words
-   and the old palette out of the code (#181). The mock-up is
+1. **Zak plays `dev`.** Nothing since 2026-12-02 has been played by him. Look for the decisions
+   below as you go; each is a small spec to change.
+2. **Iterate on the UI with Zak.** The first pass (177 to 180) is the lead's; the mock-up is
    `specs/177-the-ui-theme-in-deepglow/mock/ui-mock.html`.
-3. **The last art into Deepglow.** Spec 185 (the ladder, the surface, the XP mote, the spark, a
-   stun's stars, mending motes in the mender's colour, #185, landed). Spec 184 (every picture and
-   icon on the UI, #186, landed). Spec 187 (the fonts become Deepglow sheets, `palette.txt` and the old lint
-   go, the mended wanderer's light is the mender's, #188, landed). **The game is wholly in
-   Deepglow:** one list of colours, `assets/style/deepglow.txt`.
-   Also landed: spec 186 (the tests run in several processes, about three minutes, #187).
-4. **Small fight leftovers** that need Zak: impact particles and crit sparks; the Ranger's beast and
-   the Rogue's body not being moved by abilities; a taller rubble (34x20 reads as a low heap); the
-   stun's stars, still yellow with a dark outline.
-5. **Zak playtests `dev`, then promotes it to `main`.**
+3. **Small fight leftovers** that need Zak's eye: impact particles and crit sparks; abilities that
+   do not move a body (the Ranger's beast, the Rogue's Shadowstep, Sunburst's lift); a taller rubble
+   (34x20 reads as a low heap); the soft spots below.
+4. **Feel left from the clean base:** a kill's frame still passes 12 ms a few times in two minutes
+   on the level-60 save (mostly the ~130 particles, coins and motes a kill makes, so changing it
+   changes what is seen); at the one pace 13% of blows find no room for their number; heroes
+   levelling together write `LEVEL UP` over each other.
+5. **Zak promotes `dev` to `main`.**
 
 ## Decisions the lead made that Zak has not confirmed
 
@@ -191,11 +199,8 @@ Look for these when you play. Each can be changed with a small spec.
 
 ## Housekeeping
 
-- Merged lane branches are still on GitHub: the lead is not permitted to delete remote branches.
-- Leftover worktree folders under `.claude/worktrees/` that are not the lead's:
-  `agent-ab3f5770475a29b83` (empty, busy), `agent-a878b8825a7d62fde`, `agent-af0bfb0a98e343779`,
-  `flip-probe`.
-- Harness changes made by lanes this round, for Zak to read: `CLAUDE.md` (the cost of drawing
-  single pixels, banned old ids, the glow pass brightening about threefold) and the
-  `godot-headless-test` and `write-spec` skills (several traps from the lanes).
-- Shots of each spec's result are kept under `.shots/<spec number>/` on this machine.
+- Clean as of 2026-12-14: only `dev` and `main` on GitHub and locally, no worktrees, no open pull
+  requests. `.shots/` keeps only the art sources (`art_poc/`), the glow lab (`glow/`) and the copies
+  of Zak's save used by `perf`; old spec shots were deleted.
+- Harness changes made by lanes, for Zak to read: `CLAUDE.md` (caps and where a new job goes, how a
+  listener hears events, what a frame costs) and the skills under `.claude/skills/`.
