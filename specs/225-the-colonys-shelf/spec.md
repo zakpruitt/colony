@@ -32,8 +32,8 @@ price curve, the swap, auto-buy, the save), so the next ones (the bench at work,
 
   | id | name | raises | a rank | ranks | gold: base, growth | each resource: base, growth | opened by |
   |---|---|---|---|---|---|---|---|
-  | `war_banner` | War Banner | `DAMAGE` (damage and healing) | 0.02 | 50 | 4,000, 1.158 | 2, 1.1 | `mossy_hollow` |
-  | `bulwark` | Bulwark | `HEALTH` | 0.02 | 50 | 4,000, 1.158 | 2, 1.1 | `claypits` |
+  | `colony_banner` | War Banner | `DAMAGE` (damage and healing) | 0.02 | 50 | 4,000, 1.158 | 2, 1.1 | `mossy_hollow` |
+  | `colony_rampart` | Rampart | `HEALTH` | 0.02 | 50 | 4,000, 1.158 | 2, 1.1 | `claypits` |
   | `trade_post` | Trade Post | `SWAP` | 1 | 2 | 60,000, 10 | 20, 5 | `claypits` |
   | `deep_lore` | Deep Lore | `XP` | 0.04 | 25 | 10,000, 1.278 | 3, 1.15 | `old_crypt` |
 
@@ -104,6 +104,9 @@ one paid by a swap.
 - `sim/defs/upgrade_def.gd`, `sim/party/upgrades.gd`, `sim/party/camp.gd`, `sim/party/party.gd`,
   `sim/expedition/expedition.gd`, `sim/expedition/area_travel.gd`, `sim/expedition/quest_work.gd`,
   `sim/expedition/side_path_walk.gd`, `sim/simulation.gd`, `sim/area_save.gd`
+- `tests/acceptance/test_233_hats.gd` (its R4 stands on a reach nobody measured before it: it
+  clears the reaches first and gives them back, as `test_193` does), `game/ui/key_book.gd` (the
+  number keys' words now that they work on two tabs)
 - `data/upgrades/`, `assets/sprites/ui/` (four upgrade pictures, placeholders in the others'
   manner; the `create-sprite` skill) and where the Camp's pictures are named
 - `game/ui/windows/shop_window.gd`, `shop_row.gd`, `shop_pips.gd`, `game/hud/goals.gd`,
