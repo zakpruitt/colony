@@ -1,9 +1,9 @@
 # 232 — A Looks page: try it on, buy it, wear it
 
-- **Status:** in-progress
+- **Status:** landed
 - **Milestone:** Economy pass (cosmetics)
 - **Depends on:** 230, 231, 219, 220
-- **Pull request:** —
+- **Pull request:** [#227](https://github.com/zakpruitt/colony/pull/227)
 
 ## Intent
 
