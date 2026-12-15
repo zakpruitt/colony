@@ -509,3 +509,150 @@ upgrade_maxed sharp_blades 8.80
 upgrade_maxed stout_armor 9.38
 upgrade_maxed fat_purse 10.18
 ```
+
+## After spec 224: guardians that hold the way
+
+Spec 224 makes the four guardians walls (the Slime King 21,000 health and 50 damage, the Clay Colossus
+95,000 and 200, the Bone Lord 190,000 and 120, the Deep Maw 480,000 and 260) and makes a beaten party
+wary: it keeps from the guardian that beat it until the lowest of the four gains a level or ten game
+minutes pass. Measured on 2026-12-15 with the command above (1,800 game minutes) for seeds 1, 2 and 3;
+spec 223's numbers beside each. The first measure met every window of the spec, so no guardian's health
+was moved from its number.
+
+| Milestone | Target | Seed 1 (223) | Seed 2 (223) | Seed 3 (223) | Average | Spec 224's window |
+|---|---|---|---|---|---|---|
+| The Claypits open | 0.33 h | 0.30 h (0.10) | 0.34 h (0.11) | 0.30 h (0.11) | 0.31 h | 0.25 to 0.45 h |
+| The Old Crypt open | 2 h | 1.94 h (0.23) | 1.74 h (0.24) | 1.68 h (0.22) | 1.79 h | 1.5 to 2.6 h |
+| Ember Deep open | 6 h | 5.67 h (0.35) | 4.27 h (0.36) | 4.70 h (0.35) | 4.88 h | 4.5 to 7.5 h |
+| The Deep Maw beaten | 15 h | 13.57 h (0.47) | 14.45 h (0.49) | 13.30 h (0.46) | 13.77 h | 11 to 19 h |
+| The talent tree full | 3 h | 1.92 h (0.74) | 1.72 h (0.81) | 1.65 h (0.79) | 1.76 h | |
+| Lowest of the four at level 50 | | 12.20 h (6.49) | 13.24 h (6.95) | 11.85 h (6.71) | 12.43 h | |
+| Field Medicine maxed | | 1.21 h (1.48) | 1.09 h (1.46) | 1.03 h (1.57) | | |
+| Quick March maxed | | 1.36 h (1.55) | 1.21 h (1.54) | 1.14 h (1.64) | | |
+| Sharp Blades maxed | | 19.49 h (8.94) | never in 20 h (9.36) | 19.93 h (8.80) | | |
+| Stout Armor maxed | | never in 20 h (9.65) | never in 20 h (10.00) | never in 20 h (9.38) | | |
+| Fat Purse maxed | | never in 20 h (10.54) | never in 20 h (10.87) | never in 20 h (10.18) | | |
+| The Camp's upgrades maxed | 40 h | never in 20 h (10.54) | never in 20 h (10.87) | never in 20 h (10.18) | | |
+
+What they say:
+
+- **Each guardian is a wall the party comes back to.** The Slime King falls near 20 minutes, the Clay
+  Colossus near 1.8 hours, the Bone Lord near 5 and the Deep Maw near 14: every window of the spec is
+  met on the average, and every seed's own time falls inside it but Ember Deep's on seed 2 (4.27 h;
+  the average is 4.88).
+- **Wariness keeps the wipes down.** The most wipes in a row of 180 game minutes (two real hours) is
+  21, and none of three real hours reaches 40 (the lead's trial without wariness had 85 to 105). A
+  beaten party farms the stage below the guardian for ten minutes or a level and tries again; the
+  rows show it sitting on stage 5 of the Old Crypt and of Ember Deep for hours, levelling.
+- **Everything else slows with the areas.** Gold an hour stays near 40,000 to 90,000 in the first
+  four hours (a stage-5 party in the Old Crypt) where spec 223 had 190,000 to 400,000 deep in Ember
+  Deep, so the long upgrades are no longer maxed in 20 hours and level 50 comes near 12.4 hours
+  instead of 6.7. Spec 225's Colony upgrades will move these again; 229 fits them.
+
+### Seed 1
+
+```
+real h        area        stage  levels    gold  gold/h    xp/h  wipes
+  2.00   old_crypt   3 (safe 2)   24-24    4509   38905   48963     19
+  4.00   old_crypt   5 (safe 5)   30-30    4578   56858   65646     18
+  6.00  ember_deep   5 (safe 5)   34-34    9908   86765   91202     15
+  8.00  ember_deep   5 (safe 5)   41-41   58997  225781  216903     18
+ 10.00  ember_deep   5 (safe 5)   45-45  136913  239314  219790     16
+ 12.00  ember_deep   5 (safe 5)   49-49    2302  257090  236686     16
+ 14.00  ember_deep  10 (safe 9)   52-52   97649  257393  226278     15
+ 16.00  ember_deep   9 (safe 9)   54-54   65271  269168  213841     15
+ 18.00  ember_deep  10 (safe 9)   57-57  343416  284617  225128     14
+ 20.00  ember_deep  10 (safe 9)   59-59  141611  295173  230067     15
+
+area_opened mossy_hollow 0.00
+area_opened claypits 0.30
+area_opened old_crypt 1.94
+area_opened ember_deep 5.67
+camp_maxed never
+guardian_beaten mossy_hollow 0.30
+guardian_beaten claypits 1.94
+guardian_beaten old_crypt 5.67
+guardian_beaten ember_deep 13.57
+level 10 0.28
+level 24 1.92
+level 50 12.20
+level 100 never
+tree_full 1.92
+upgrade_maxed field_medicine 1.21
+upgrade_maxed quick_march 1.36
+upgrade_maxed sharp_blades 19.49
+upgrade_maxed fat_purse never
+upgrade_maxed stout_armor never
+```
+
+### Seed 2
+
+```
+real h        area        stage  levels    gold  gold/h    xp/h  wipes
+  2.00   old_crypt   5 (safe 5)   25-25    5949   47527   60473     18
+  4.00   old_crypt   5 (safe 5)   32-32    5836   84083  100291     18
+  6.00  ember_deep   5 (safe 5)   38-38   42790  163460  155755     16
+  8.00  ember_deep   5 (safe 5)   42-42    2210  176345  161354     16
+ 10.00  ember_deep   5 (safe 5)   45-45    5943  183295  163929     17
+ 12.00  ember_deep   5 (safe 5)   48-48   70442  183344  157449     16
+ 14.00  ember_deep   5 (safe 5)   50-50   40647  190692  163918     16
+ 16.00  ember_deep   9 (safe 9)   52-52  244549  206811  166910     13
+ 18.00  ember_deep   9 (safe 9)   54-54   93248  209707  166306     15
+ 20.00  ember_deep  10 (safe 9)   56-56  216943  207392  161087     14
+
+area_opened mossy_hollow 0.00
+area_opened claypits 0.34
+area_opened old_crypt 1.74
+area_opened ember_deep 4.27
+camp_maxed never
+guardian_beaten mossy_hollow 0.34
+guardian_beaten claypits 1.74
+guardian_beaten old_crypt 4.27
+guardian_beaten ember_deep 14.45
+level 10 0.32
+level 24 1.72
+level 50 13.24
+level 100 never
+tree_full 1.72
+upgrade_maxed field_medicine 1.09
+upgrade_maxed quick_march 1.21
+upgrade_maxed fat_purse never
+upgrade_maxed sharp_blades never
+upgrade_maxed stout_armor never
+```
+
+### Seed 3
+
+```
+real h        area        stage  levels    gold  gold/h    xp/h  wipes
+  2.00   old_crypt   5 (safe 5)   25-25     212   49926   60959     21
+  4.00   old_crypt   5 (safe 5)   31-31   10918   70137   83385     18
+  6.00  ember_deep   5 (safe 5)   37-37   32749  141733  151569     16
+  8.00  ember_deep   5 (safe 5)   43-43   79507  195981  203205     18
+ 10.00  ember_deep   5 (safe 5)   47-47   16174  202047  203740     16
+ 12.00  ember_deep   5 (safe 5)   50-50  144328  215171  213732     16
+ 14.00  ember_deep  10 (safe 9)   52-52    2547  239558  211836     14
+ 16.00  ember_deep   9 (safe 9)   55-55  284389  280734  211497     16
+ 18.00  ember_deep   9 (safe 9)   57-57  245722  271756  203484     15
+ 20.00  ember_deep   9 (safe 9)   58-58   18429  282429  207941     15
+
+area_opened mossy_hollow 0.00
+area_opened claypits 0.30
+area_opened old_crypt 1.68
+area_opened ember_deep 4.70
+camp_maxed never
+guardian_beaten mossy_hollow 0.30
+guardian_beaten claypits 1.68
+guardian_beaten old_crypt 4.70
+guardian_beaten ember_deep 13.30
+level 10 0.28
+level 24 1.65
+level 50 11.85
+level 100 never
+tree_full 1.65
+upgrade_maxed field_medicine 1.03
+upgrade_maxed quick_march 1.14
+upgrade_maxed sharp_blades 19.93
+upgrade_maxed fat_purse never
+upgrade_maxed stout_armor never
+```

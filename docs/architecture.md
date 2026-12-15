@@ -614,7 +614,16 @@ loads on either with the same progress.
   pace picks the share of health below which a hero makes the party rest (`PartyOrders.rest_below`); under
   Hold the party's walking goal stops short of a living guardian's chamber (`PartyOrders.short_of`), it turns
   there and hunts on that level, and `Expedition.is_holding` says so. At their defaults the orders add nothing
-  to the state hash. `EncounterRoll` holds the expedition's encounter roll, guardian lookup and fighters' hash
+  to the state hash.
+- **Wariness (spec 224).** A party that loses a fight holding a guardian is wary of that guardian
+  (`Expedition.wariness`, a `GuardianWariness` in `sim/expedition/guardian_wariness.gd`): its
+  `keeps_from(run, stage)` is what Hold asks too (`is_holding`, `PartyPlaces.walk_goal` and the turn
+  back on a climb), true under Hold or while wary of that stage's guardian, and the guardian alive.
+  `check`, each step after the commands, ends it on a level of the lowest of the four, after
+  `Expedition.WARY_SECONDS`, in another area or with the guardian dead; `PendingOrders.apply` ends it on
+  any guardian order. `WARY_BEGAN` and `WARY_ENDED` carry the guardian's stage. It is not saved, and it is
+  a part of the state hash only while it holds, so a run that is never beaten hashes as before. The goal
+  for that guardian (`Goals._guardian_goal`) says why and the time left by the wall clock. `EncounterRoll` holds the expedition's encounter roll, guardian lookup and fighters' hash
   parts, kept apart so `expedition.gd` stays under gdlint's 1000 lines. Its rows in `CAPS` hold that
   file to 800 lines and 16 public methods (specs 078 and 190): what a chamber holds on a visit (always
   empty, a guardian's, its quest and its monsters) is `ChamberRules`, and where the heroes stand and
