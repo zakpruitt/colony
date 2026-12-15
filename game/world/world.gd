@@ -159,8 +159,9 @@ func _ready() -> void:
 	process_priority = 1
 	if looks == null:
 		looks = HeroLooks.new(simulation.wardrobe)
-	# First, so whatever else hears these events this frame finds the hero dressed.
-	listeners.hear(looks.hear, [SimEvent.Kind.COSMETIC_WORN, SimEvent.Kind.COSMETIC_TAKEN_OFF])
+	# Not one of the view's listeners: the looks are the world's state, not a view of an event,
+	# and they return at once on any other kind.
+	sim_event.connect(looks.hear)
 	labyrinth_view = LabyrinthView.new()
 	labyrinth_view.name = "LabyrinthView"
 	labyrinth_view.labyrinth = simulation.labyrinth
