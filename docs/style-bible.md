@@ -212,7 +212,7 @@ glance, and bright enough (brightest channel near 255) that its `_dim` still sho
 `HeroHat` (`game/entities/hero_hat.gd`, spec 233). A hat changes a hero's outline, the stronger mark
 in Deepglow. It is a sheet of its own, `assets/sprites/cosmetics/hats/<id>.px` (category `hat`), one
 part at most 16x12, its pivot the middle of its base (the default: `width / 2`, the last row), drawn
-in `fill`, `mid` and the stand-in tone `hat`, `hat_hot` and `hat_dim` **(lint)**. Draw it as a figure
+in black (`fill`) and the stand-in tone `hat`, `hat_hot` and `hat_dim` **(lint)**. Draw it as a figure
 is drawn: a black silhouette whose lit lines (a band, a brim's edge, a crown's points, a cap's spots)
 are the stand-in's colour and hot; the wearer's colour, hot and dim replace those three byte for byte,
 its colourway's if it wears one. Keep the lit lines where the shape turns, so the hat still reads on
@@ -224,8 +224,11 @@ head as it is drawn (a helm's crown, a hood's top, the tip of a mage's hat), so 
 figure and not in the air. The hat is a node under the head part: it turns, bobs, sways, falls and
 rises with the head, mirrors with the figure, takes its flash, tint and glow, and is rimmed as the
 figure is (its edges lifted to the wearer's colour, its top to the cave's light). A class's picture
-is cut to hold six rows over the crown wherever the head leaves room under them, the same cut with
-a hat or without, so a hat of up to seven rows shows whole in the frames, windows and tally.
+in a hat (in the frames, windows, tally and Camp cards) is cut to hold the hat's top row and the
+head down to two rows under its eyes, a tall head losing its chin; where both cannot fit, the eyes
+win and the hat's top is cut. A class in no hat keeps its own cut, pixel for pixel. A crown high on
+a tall head leaves the picture little of a hat: the Mage's and the Cleric's (their eyes twelve rows
+under their crowns) show a hat's lowest two rows, the Witch Doctor's five.
 
 ## Monsters in Deepglow
 
@@ -1433,7 +1436,7 @@ The category in a sheet's header names what it is, and fixes its size **(lint)**
 | `fx` | any, up to 64x64 |
 | `ui` | any, up to 64x64 |
 | `font` | any; `white` only |
-| `hat` | any, up to 16x12; `fill`, `mid` and the `hat` tone only; pivot the middle of its base |
+| `hat` | any, up to 16x12; `fill` and the `hat` tone only; pivot the middle of its base |
 
 ### The worked example
 

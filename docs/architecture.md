@@ -172,9 +172,11 @@ The picture is drawn in two layers, each in its own pixels.
   part's nudge moves its picture, not its node): a position, nothing else, a frame.
   `SpriteBounds.box_of` merges the hat's box at rest (`HeroHat.box`), so whatever stands over a
   head stands over the hat, and a reach is kept by sheet and hat (`SpriteBounds.HAT_MARK` in its
-  key): a hat put on notes its reach to be measured ahead. `HeroPortrait.worn_by` names the
-  colourway and the hat (`HeroPortrait.HAT_MARK` between them), and the portrait lays the hat on its
-  crown before it cuts, from a figure with `HeroPortrait.ROOM` rows over its canvas.
+  key, `HeroHat.reach_key`, made as the hat goes on): a hat put on notes its reach to be measured
+  ahead. `HeroPortrait.worn_by` names the colourway and the hat (`HeroPortrait.HAT_MARK` between
+  them), and every portrait (frame, window, tally, Camp card) asks it; the portrait lays the hat on
+  its crown, from a figure with `HeroPortrait.ROOM` rows over its canvas, and cuts to hold the hat's
+  top and the eyes. A hero in no hat is cut as it was.
 - **Monsters** are a sheet and a script. A new one is a `MonsterDef` under `data/monsters/`, a Deepglow
   sheet at `assets/sprites/monsters/<id>.px` (baked) and `game/entities/monsters/<id>_moves.gd`, a class
   extending `MonsterMoves` that poses a `MonsterBody` from its clocks and draws what is not a part (the
