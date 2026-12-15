@@ -11,6 +11,8 @@ const _XP_STEP: int = 25
 ## XP taken off each level step: the first levels come quickly, and the late ones cost nearly
 ## the full step.
 const _XP_DISCOUNT: int = 30
+## The last level a hero reaches.
+const LEVEL_CAP: int = 100
 
 var id: int
 var class_id: StringName
@@ -70,6 +72,11 @@ func is_alive() -> bool:
 ## Total XP needed to be this level: (level - 1) * (_XP_STEP * level - _XP_DISCOUNT).
 static func xp_for_level(level_number: int) -> int:
 	return (level_number - 1) * (_XP_STEP * level_number - _XP_DISCOUNT)
+
+
+## True once this hero is at [constant LEVEL_CAP].
+func at_cap() -> bool:
+	return false
 
 
 ## Adds XP and takes every level it pays for, healing by the health each level
