@@ -204,7 +204,7 @@ func _init(simulation: Simulation, hero: Hero, place: int, tip: UiTip, wide: flo
 	scroll.add_child(_holder)
 	_build_pages(hero)
 	set_body_height(body_height())
-	body.draw.connect(_draw_body)
+	body.draw.connect(HeroReadout.paint_header.bind(self))
 	open_changed.connect(_on_open_changed)
 	_show_page()
 	advance(0.0)
@@ -598,43 +598,6 @@ func _refresh_tags(hero: Hero, delta: float = 0.0) -> void:
 		_skills_seen = learned
 	HeroReadout.pin(talents_tag, HeroWindow.unspent(hero), tab_buttons[Page.TALENTS], delta)
 	HeroReadout.pin(skills_tag, maxi(learned - _skills_seen, 0), tab_buttons[Page.SKILLS], delta)
-
-
-## The portrait's box as on the hero's frame, the line under the tabs, the health line in the
-## class's colour with the health lost trailing behind it, and the experience line beside it.
-func _draw_body() -> void:
-	body_draws += 1
-	_paint(PORTRAIT_BOX, readout.portrait_edge())
-	_paint(PORTRAIT_BOX.grow(-1.0), UiColours.colour(UiColours.MID))
-	_paint(Rect2(0, TAB_LINE_Y, content_width, 1), UiColours.colour(UiColours.EDGE))
-	var health: Color = readout.health_colour()
-	var filled: float = 0.0 if _down else _health.value
-	var half: float = HeroReadout.xp_x(content_width)
-	var tube := Rect2(TEXT_X, BARS_Y, half - GAP - TEXT_X, HEALTH_BAR_HEIGHT)
-	UiBar.draw_bar(_body, tube, filled, health, health, health, readout.glint_place())
-	var lost: float = roundf(tube.size.x * readout.trail())
-	var kept: float = roundf(tube.size.x * filled)
-	if filled > 0.0:
-		kept = maxf(kept, 1.0)
-	if lost > kept:
-		_paint(
-			Rect2(tube.position.x + kept, BARS_Y, lost - kept, tube.size.y),
-			UiColours.colour(_trail_tint)
-		)
-	var soft: Color = UiColours.colour(UiColours.SOFT)
-	var thin := Rect2(half, BARS_Y, content_width - half, XP_BAR_HEIGHT)
-	UiBar.draw_bar(_body, thin, _xp.value, soft, soft, soft)
-	bars_drawn.assign([tube, thin])
-	bar_colours = PackedColorArray([health, soft])
-
-
-## Paints [param rect] in [param colour] on the header, noted while [UiBar] records, so a test
-## reads every stroke of it.
-func _paint(rect: Rect2, colour: Color) -> void:
-	_body.draw_rect(rect, colour)
-	if UiBar.recording:
-		UiBar.painted.append(rect)
-		UiBar.painted_colours.append(colour)
 
 
 ## A window just opened: laid out at once, every line read now and the bars at their values,
