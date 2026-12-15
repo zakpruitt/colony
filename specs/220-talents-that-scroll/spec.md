@@ -102,6 +102,8 @@ reason alone) are changed to this spec's, each only where it pins it; none is de
   `paragon_cell.gd`, `hero_window.gd`, `hero_windows.gd`, `window_keys.gd`
 - `game/ui/ui_icon.gd` (a double click, the Shift a click came with), `game/ui/key_book.gd`
   (the paragon row's words)
+- `game/ui/ui_tip.gd` (a soft last line: `UiTip.Card.note` under a card's stand line, and an
+  optional soft note for a plain tip; nothing else of a tip changes)
 - `sim/party/training.gd`, `sim/party/paragon.gd`
 - `tests/acceptance/test_220_talents_that_scroll.gd`, a unit test under `tests/unit/`, and the
   tests named under Acceptance, only the asserts that pin what ends here
