@@ -100,7 +100,8 @@ the Colony tab with seven rows at both rooms and the Heroes tab with a risen ben
 - `data/upgrades/`, `assets/sprites/ui/` (three pictures) and where the upgrade pictures are named
 - `game/main.gd`, `game/save/away_replay.gd`, `game/hud/away_report.gd` and whatever words the
   time away, `game/hud/journal.gd`, `game/ui/windows/shop_window.gd`, `shop_row.gd`,
-  `roster_tab.gd`, `roster_card.gd`
+  `roster_tab.gd`, `roster_card.gd`, `window_keys.gd` and `game/ui/key_book.gd` (the number keys reach
+  every row of a tab: 6 and 7 too)
 - `tools/dev.py`, `tools/godot/run_sim.gd`, `tools/godot/sim_series.gd`, `tools/tests/`
 - `tests/acceptance/test_226_the_bench_at_work.gd`, `tests/support/`, and existing tests that list
   every upgrade, the Colony's rows, a save's keys (`test_014`, `test_093`,
