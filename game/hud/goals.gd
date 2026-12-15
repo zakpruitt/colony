@@ -361,7 +361,7 @@ func applicable() -> Array[Goal]:
 ## The level a guardian at level [param depth] is balanced for (a stage's level, see
 ## [method Expedition.level_at]): see [constant GUARDIAN_LEVEL_OVER_DEPTH].
 static func guardian_level(depth: int) -> int:
-	return depth + GUARDIAN_LEVEL_OVER_DEPTH
+	return mini(depth + GUARDIAN_LEVEL_OVER_DEPTH, Hero.LEVEL_CAP)
 
 
 # --- Reading the simulation ------------------------------------------------------
@@ -526,7 +526,7 @@ func _microskill_goal() -> Goal:
 		for i: int in mini(def.microskills.size(), def.microskill_levels.size()):
 			var level: int = def.microskill_levels[i]
 			var skill: MicroskillDef = Content.microskill(def.microskills[i])
-			if level <= hero.level or skill == null:
+			if level <= hero.level or level > Hero.LEVEL_CAP or skill == null:
 				continue
 			var left: int = Hero.xp_for_level(level) - hero.xp
 			var wanted: bool = _opens.has(skill.id)

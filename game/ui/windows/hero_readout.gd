@@ -8,6 +8,9 @@ extends RefCounted
 ## simulation and its window and builds no node; it places the header's words and the tabs'
 ## badges ([method lay_out_header], [method pin]).
 
+## Where a hero at the cap has its XP numbers, in its window and its frame's tooltip.
+const LAST_LEVEL_WORDS: String = "Level %d, the last" % Hero.LEVEL_CAP
+
 var _window: HeroWindow
 ## The end of the health lost: held for [member _trail_wait] seconds, then eased down to the line.
 var _trail: EasedValue = EasedValue.new(HeroFrameView.EASE_SECONDS)
@@ -177,8 +180,10 @@ func activity(fighter: Combatant) -> String:
 
 
 ## The hero's experience in words, after its [code]XP[/code] caption: "120 / 570, 450 to level
-## 13".
+## 13"; at the cap, [constant LAST_LEVEL_WORDS].
 static func xp_words(hero: Hero) -> String:
+	if hero.at_cap():
+		return LAST_LEVEL_WORDS
 	var floor_xp: int = Hero.xp_for_level(hero.level)
 	var next_xp: int = Hero.xp_for_level(hero.level + 1)
 	return (
