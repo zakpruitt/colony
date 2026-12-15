@@ -92,9 +92,9 @@ frames. The lint's new rules are tried in `tools/tests/`.
 - `sim/defs/cosmetic_def.gd`, `sim/content.gd` (validation), `sim/party/wardrobe.gd` only if a
   slot's rule is missing, `data/cosmetics/`
 - `game/entities/sprite_look.gd` and a new class beside it, `game/entities/character_sprite.gd`,
-  `game/art/hero_looks.gd`, `game/art/hero_portrait.gd`, `game/art/sprite_bounds.gd`,
+  `game/art/hero_looks.gd`, `game/ui/hero_portrait.gd`, `game/world/sprite_bounds.gd`,
   `game/world/world_cast.gd`, `game/art/gallery.gd`
-- `game/ui/windows/hero_looks_page.gd`, `hero_looks_words.gd`
+- `game/ui/windows/hero_looks_page.gd`, `hero_looks_words.gd`, `roster_card.gd` (its portrait asks `HeroPortrait.worn_by`)
 - `game/dev/showcase.gd`, `game/dev/showcase_moments.gd` (at 976 lines of 1000: a new moment's
   code goes in a class of its own), `tools/godot/wiki_scene.gd`
 - `tests/acceptance/test_233_hats.gd`, `tests/support/`, and existing tests that pin a hero
