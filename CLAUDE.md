@@ -272,7 +272,9 @@ incomplete, stop and report the question.
 - **Old ids are banned words.** The moves-over tests (129, 136 to 139) fail on a removed ability's id in
   `sim/`, `game/`, `tools/` or `data/`, comments included (most as a whole word, such as `bomb`; 139 when
   quoted or joined by an underscore), and 140 fails on the path system's names. Run
-  `test --only=test_129`, `test_13` and `test_140` after naming new things.
+  `test --only=test_129`, `test_13` and `test_140` after naming new things. A plain new id can be one of
+  them (the Colony's first upgrades were to be `war_banner` and `bulwark`, both in test_139's `OLD_IDS`):
+  a spec greps its new ids against `OLD_IDS` in those tests before it is approved.
 - **A window's word in a plain string is checked.** Spec 068's R2 test reads every `"..."` under `game/`
   and fails on a window's name spelled otherwise, a path too (`"res://…/camp.png"` reads as "camp", not
   "Camp"). A path or id is a name: write it as a `StringName` (`&"res://…/camp.png"`), which it skips.
