@@ -125,10 +125,15 @@ class TestR2TheList(DeepglowTestCase):
         lines = DEEPGLOW_PATH.read_text(encoding="utf-8").splitlines()
         self.assertEqual(len(spec.splitlines()), 86)
         # Spec 177 adds the UI's three: a border, quieter text and the quietest.
-        self.assertEqual(lines[86:], ["2f3354 edge", "8d96b8 soft", "535a7c faint"])
+        self.assertEqual(lines[86:89], ["2f3354 edge", "8d96b8 soft", "535a7c faint"])
+        # Spec 231: the cosmetics' lines follow, each a cosmetic's colour, its _hot or its _dim.
+        cosmetics = {path.stem for path in (ROOT / "data" / "cosmetics").glob("*.tres")}
+        for line in lines[89:]:
+            name = line.split(" ", 1)[1].removesuffix("_hot").removesuffix("_dim")
+            self.assertIn(name, cosmetics, f"after the UI's three, only cosmetics: {line}")
         colours = art.load_colour_list(DEEPGLOW_PATH)
-        self.assertEqual(len(colours), 89, "every name different")
-        self.assertEqual(len(set(colours.values())), 89, "every hex different")
+        self.assertEqual(len(colours), len(lines), "every name different")
+        self.assertEqual(len(set(colours.values())), len(lines), "every hex different")
         self.assertEqual(colours["fill"], (0x0B, 0x0A, 0x14))
         self.assertEqual(colours["knight"], (0xFF, 0x7A, 0x2C))
 

@@ -84,15 +84,3 @@ static func turn_of(class_id: StringName, colourway: StringName) -> float:
 	if colourway.is_empty():
 		return 0.0
 	return fposmod(tone_for(class_id, colourway).colour.h - class_tone(class_id).colour.h, 1.0)
-
-
-## The looks the [Main] above [param node] made, or null when there is none (a window built on
-## its own in a test): for a piece whose maker is handed no looks to pass on.
-static func above(node: Node) -> HeroLooks:
-	var at: Node = node.get_parent() if node != null else null
-	while at != null:
-		var main: Main = at as Main
-		if main != null:
-			return main.looks
-		at = at.get_parent()
-	return null

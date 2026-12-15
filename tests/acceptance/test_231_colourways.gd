@@ -301,6 +301,21 @@ func test_r4_what_the_hero_does_wears_it() -> void:
 		assert_eq(on_hero.color, worn.colour, "a blow's number on the hero is its colourway's")
 	var mage: Hero = _hero_in_class(main, &"mage")
 	assert_eq(effects.hit_colours.of(mage.id).colour, Deepglow.colour(&"mage"), "the mage's own")
+	var bolts: Bolts = main.world.bolts
+	var before: int = bolts.flying.size()
+	for shooter: Hero in [knight, mage]:
+		bolts.launch(
+			SimEvent.new(
+				SimEvent.Kind.PROJECTILE_LAUNCHED, main.simulation.tick, shooter.id, knight.id, 15
+			),
+			0.0
+		)
+	assert_eq(bolts.flying.size(), before + 2, "two ordinary bolts in flight")
+	if bolts.flying.size() == before + 2:
+		var knights: Color = bolts.flying[before].color
+		assert_eq(knights, worn.colour, "the knight's ordinary bolt is its colourway's")
+		var mages: Color = bolts.flying[before + 1].color
+		assert_eq(mages, Deepglow.colour(&"mage"), "the mage's is its class's")
 	assert_eq(
 		effects.ability_effects.hit_colours.name_of(knight.id), VERDIGRIS, "a callout and a glow"
 	)
@@ -327,8 +342,10 @@ func test_r5_its_pictures_wear_it() -> void:
 		var shown: Dictionary[String, bool] = _image_colours(picture.texture)
 		assert_true(shown.has(worn.colour.to_html(false)), "%s wears it" % picture.name)
 		assert_false(shown.has(own.colour.to_html(false)), "%s: no class colour" % picture.name)
-	var card := RosterCard.for_hero(knight, false, 200.0)
-	main.hud.shop.add_child(card)
+	var card: RosterCard = null
+	for made: RosterCard in main.hud.shop.heroes.field_cards:
+		card = made if made.hero_id == knight.id else card
+	assert_not_null(card, "the Camp's Heroes tab has the knight's card")
 	assert_true(
 		_image_colours(card.picture.texture_normal).has(worn.colour.to_html(false)),
 		"the camp's card"

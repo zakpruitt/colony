@@ -93,14 +93,18 @@ func of(id: int) -> Kit:
 	return area()
 
 
-## The colour of what fighter [param id] of [param simulation] throws: a hero's class's, else
-## the light of the area the fight is in. It makes nothing once an area's light is kept.
-static func thrown_by(simulation: Simulation, id: int) -> Color:
+## The colour of what fighter [param id] of [param simulation] throws: a hero's colourway's, as
+## [param worn_by] says it wears, or its class's, else the light of the area the fight is in. It
+## makes nothing once an area's light is kept.
+static func thrown_by(simulation: Simulation, id: int, worn_by: HeroLooks = null) -> Color:
 	var hero: Hero = null
 	if id >= 0 and id < Expedition.FIRST_MONSTER_ID:
 		hero = simulation.party.hero(id)
 	var def: HeroClassDef = hero.def() if hero != null else null
 	if def != null:
+		var worn: StringName = worn_by.colourway_of(hero.class_id) if worn_by != null else &""
+		if not worn.is_empty():
+			return HeroLooks.tone_for(def.look(), worn).colour
 		return UiColours.colour(def.look())
 	var place: StringName = simulation.expedition.place
 	if not _lights.has(place):

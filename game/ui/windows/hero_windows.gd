@@ -50,6 +50,8 @@ const STAT_KINDS: Array[SimEvent.Kind] = [SimEvent.Kind.LEVEL_UP, SimEvent.Kind.
 var _ui: UiRoot
 var _simulation: Simulation
 var _tip: UiTip
+## What each hero wears, handed to every window made.
+var _looks: HeroLooks
 ## The window of each place in the line, in order.
 var _field: Array[HeroWindow] = []
 ## The bench's window, or null until a benched hero's is first asked for.
@@ -81,6 +83,7 @@ func setup(simulation: Simulation, ui: UiRoot, tip: UiTip, world: World = null) 
 	_simulation = simulation
 	_ui = ui
 	_tip = tip
+	_looks = world.looks if world != null else null
 	if world != null:
 		(
 			world
@@ -100,6 +103,7 @@ func setup(simulation: Simulation, ui: UiRoot, tip: UiTip, world: World = null) 
 	var heroes: Array[Hero] = simulation.party.heroes
 	for i: int in heroes.size():
 		var made := HeroWindow.new(simulation, heroes[i], i, tip, _width())
+		made.looks = _looks
 		_field.append(made)
 		_all.append(made)
 		_tallest = maxf(_tallest, made.body_height())
@@ -125,6 +129,7 @@ func _register(made: HeroWindow) -> void:
 ## Makes the bench's window, showing [param hero].
 func _make_bench(hero: Hero) -> void:
 	_bench = HeroWindow.new(_simulation, hero, -1, _tip, _width())
+	_bench.looks = _looks
 	_all.append(_bench)
 	if _bench.body_height() > _tallest:
 		_tallest = _bench.body_height()

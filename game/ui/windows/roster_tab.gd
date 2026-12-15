@@ -225,6 +225,7 @@ func _make_cards() -> void:
 
 func _hero_card(hero: Hero, at_camp: bool, width: float, group: Control) -> RosterCard:
 	var card: RosterCard = RosterCard.for_hero(hero, at_camp, width)
+	card.looks = _world.looks if _world != null else null
 	card.swap_button.pressed.connect(_on_swap.bind(card))
 	card.picture.pressed.connect(_open_window.bind(hero.id))
 	card.pressed.connect(_on_card_pressed.bind(card))

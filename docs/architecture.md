@@ -147,9 +147,10 @@ The picture is drawn in two layers, each in its own pixels.
   class's hue to the colourway's), which the shader undoes before working the material out and does
   again after, so a pixel the material leaves is as drawn. No node is made or freed. The drawers ask
   `DrawerCanvas.tone()` and the numbers `HitColours`, which key their kits by the colourway; a picture
-  asks `HeroPortrait.of(look, looks)`, kept per class and colourway, and a window or card that holds
-  one follows `changed` (`HeroPortrait.follow` for a row of them) or finds the looks by walking up to
-  `Main` (`HeroLooks.above`).
+  asks `HeroPortrait.of(look, looks)`, kept per class and colourway. Whoever makes a window or card
+  hands it the looks (`HeroWindows` each `HeroWindow`, `RosterTab` each hero's `RosterCard`), and
+  one that holds a picture follows `changed` (`HeroPortrait.follow` for a row of them); nothing walks
+  up the tree for them. A hero's ordinary bolt asks `HitColours.thrown_by` with the looks.
 - **Monsters** are a sheet and a script. A new one is a `MonsterDef` under `data/monsters/`, a Deepglow
   sheet at `assets/sprites/monsters/<id>.px` (baked) and `game/entities/monsters/<id>_moves.gd`, a class
   extending `MonsterMoves` that poses a `MonsterBody` from its clocks and draws what is not a part (the

@@ -67,6 +67,10 @@ var recruit_button: UiButton
 ## Tests read them.
 var band_drawn: Rect2 = Rect2()
 var band_colour: Color
+## What each hero wears, handed on by its maker before the card enters the tree: a hero's picture
+## is drawn in its colourway, and again as that changes. Null: the class's own colours, as a
+## recruit's card always is.
+var looks: HeroLooks
 ## True while the card is the choice a swap starts from: drawn with a line along its bottom.
 var lit: bool = false:
 	set(value):
@@ -76,9 +80,6 @@ var lit: bool = false:
 
 ## The name of the class's colour: the name's, and part of the portrait box's border.
 var _tint: StringName = UiColours.BONE
-## What each hero wears, [Main]'s, found as a hero's card enters the tree: its picture is drawn in
-## its colourway, and again as that changes. Null on a recruit's card, or with no [Main].
-var _looks: HeroLooks
 
 
 func _init() -> void:
@@ -264,23 +265,22 @@ func _start(def: HeroClassDef) -> HBoxContainer:
 
 
 func _enter_tree() -> void:
-	if hero_id < 0:
+	if hero_id < 0 or looks == null:
 		return
-	_looks = HeroLooks.above(self)
-	if _looks != null:
-		_looks.changed.connect(_on_looks_changed)
+	if not looks.changed.is_connected(_on_looks_changed):
+		looks.changed.connect(_on_looks_changed)
 		_on_looks_changed(class_id)
 
 
 func _exit_tree() -> void:
-	if _looks != null and _looks.changed.is_connected(_on_looks_changed):
-		_looks.changed.disconnect(_on_looks_changed)
+	if looks != null and looks.changed.is_connected(_on_looks_changed):
+		looks.changed.disconnect(_on_looks_changed)
 
 
 ## Draws the picture again in what the hero's class [param changed] wears now.
 func _on_looks_changed(changed: StringName) -> void:
 	if changed == class_id:
-		picture.texture_normal = HeroPortrait.of(Content.hero_class(class_id).look(), _looks)
+		picture.texture_normal = HeroPortrait.of(Content.hero_class(class_id).look(), looks)
 
 
 ## The column the card's words go in, taking the room its row leaves.
