@@ -236,9 +236,8 @@ func test_r5_decisions_come_early() -> void:
 func test_r6_first_guardian() -> void:
 	var keys: Array[String] = ["guardian_met", "losses_before_win", "guardian_beaten"]
 	var text: String = _report(_plain, keys) + "\nauto-buy:\n" + _report(_bought, keys)
-	# Spec 222's XP curve makes the first levels cheaper, so the party meets the Slime King higher
-	# and beats it at the first try on every seed: losing first is no longer asked (spec 223
-	# reworks the guardians).
+	# The first levels are cheap enough that the party meets the Slime King strong enough to
+	# beat it at the first try on every seed: being lost to first is not asked here.
 	var beaten_in_hour: int = 0
 	for seed_value: int in SEEDS:
 		var plain: Dictionary = _plain[seed_value]

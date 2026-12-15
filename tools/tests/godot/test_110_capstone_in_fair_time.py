@@ -1,7 +1,8 @@
 """Acceptance tests for spec 110, R7 and R10, as spec 139 has them: the headless run's spending
 fills each hero's whole tree in a fair stretch of play, never sooner than 25 minutes and within
-270 game minutes (three real hours, spec 222's curve); at 25 and at 50 minutes each hero has reached no lower a level than the measured
-baseline below; it never leaves a point waiting while a node is open, and names when.
+270 game minutes (three real hours, spec 222's curve); at 25 and at 50 minutes each hero has
+reached no lower a level than the measured baseline below; it never leaves a point waiting
+while a node is open, and names when.
 
 Run: python -m unittest discover tools/tests/godot   (the `tools` check step runs it too)
 Needs Godot, found the way tools/dev.py finds it.
