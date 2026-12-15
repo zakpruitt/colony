@@ -320,12 +320,11 @@ func bought(event: SimEvent, moment: UiMoment) -> void:
 
 
 func _notification(what: int) -> void:
-	if what != NOTIFICATION_VISIBILITY_CHANGED and what != NOTIFICATION_ENTER_TREE:
+	if what != NOTIFICATION_VISIBILITY_CHANGED:
 		return
 	var seen: bool = is_visible_in_tree()
-	var at_work: ProcessMode = Node.PROCESS_MODE_INHERIT if seen else Node.PROCESS_MODE_DISABLED
 	if figure != null:
-		figure.process_mode = at_work
+		figure.process_mode = Node.PROCESS_MODE_INHERIT if seen else Node.PROCESS_MODE_DISABLED
 	if not seen:
 		disarm()
 		try_on(&"")

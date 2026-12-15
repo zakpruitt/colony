@@ -472,7 +472,9 @@ func test_r6_pictures_come_from_the_hero_sheet() -> void:
 		var card: RosterCard = RosterCard.for_hero(Hero.new(90, Content.hero_class(id)), true, 200)
 		add_child_autofree(card)
 		assert_same(card.picture.texture_normal, picture, "%s: the roster card shows it" % id)
-		assert_same(TallyWindow._portrait(Hero.new(91, Content.hero_class(id))), picture, "tally")
+		var tallied: TextureRect = autofree(TextureRect.new())
+		HeroPortrait.dress(tallied, Hero.new(91, Content.hero_class(id)), null)
+		assert_same(tallied.texture, picture, "the tally's portrait, dressed as it dresses them")
 
 	# A head whose colours span more than the square is centred on them across that side.
 	assert_eq(HeroPortrait._hold(0, 3, 20), 5, "a span of 20 from 3: centred")
