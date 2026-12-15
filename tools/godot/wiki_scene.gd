@@ -56,7 +56,8 @@ const CLICK: float = 0.8
 const LEARN: float = 1.8
 
 ## What plays. A fight of one hero: &"strike" (the hero of class [member subject] strikes twice),
-## &"ability" (it uses [member detail]), &"monster" (the monster [member subject] walks up to a
+## &"effect" (it strikes twice wearing the effect [member detail]), &"ability" (it uses
+## [member detail]), &"monster" (the monster [member subject] walks up to a
 ## Knight and lands a blow; a guardian is met in its own chamber). The party of four: &"fight",
 ## &"crit", &"level_up", &"rest", &"wipe", &"guardian_arrival", &"guardian_death", &"climb",
 ## &"quest". A window: &"upgrade", &"recruit", &"talent", &"map", &"looks" (a Knight's Looks page,
@@ -151,7 +152,7 @@ func _stop() -> void:
 func _stage() -> void:
 	_leave_the_moments()
 	match kind:
-		&"strike", &"ability":
+		&"strike", &"ability", &"effect":
 			_stage_hero()
 			_play(SETTLE_SECONDS)
 		&"monster":
@@ -283,7 +284,12 @@ func _stage_hero() -> void:
 	var battle: Battle = _fight(TARGETS, minf(hero.def().attack_range, FAR))
 	var fighter: Combatant = battle.heroes[0]
 	_actor = fighter.id
-	if kind == &"strike":
+	if kind == &"effect":
+		var sim: Simulation = main.simulation
+		sim.party.gold += 0 if sim.wardrobe.owns(detail) else Content.cosmetic(detail).price
+		sim.wardrobe.buy(detail)
+		sim.wardrobe.wear(subject, detail)
+	if kind in [&"strike", &"effect"]:
 		fighter.abilities = []
 		return
 	var ability: AbilityDef = Content.ability(detail)
@@ -518,7 +524,7 @@ func _direct() -> void:
 			fighter.attack_range = _reach
 	elif _let_go and not _acted:
 		match kind:
-			&"strike":
+			&"strike", &"effect":
 				_acted = _begun >= BLOWS
 			&"monster":
 				_acted = _begun >= 1
