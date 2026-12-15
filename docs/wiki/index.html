@@ -171,11 +171,18 @@ sets time limits; the check needs Godot 4.7.2 and Python on the PATH, and <code>
   <tr><td><code>--winding</code></td><td>Plays the winding stages the game plays (three floors, ladders, side paths); without it, the old single-floor stages</td></tr>
   <tr><td><code>--buy-upgrades</code></td><td>Buys the cheapest upgrade the party can pay for, whenever it can</td></tr>
   <tr><td><code>--spend-talents</code></td><td>Spends talent points and paragon points as they come</td></tr>
-  <tr><td><code>--area=claypits</code></td><td>Starts in that area, opening it for the run (the run never travels by itself)</td></tr>
+  <tr><td><code>--area=claypits</code></td><td>Starts in that area, opening it for the run (without <code>--travel</code> the run never travels by itself)</td></tr>
+  <tr><td><code>--travel</code></td><td>Sends the party to each area's first stage as the area opens, as a player following the game would</td></tr>
+  <tr><td><code>--series=180</code></td><td>Adds a row every 180 game minutes: real hours, area and stage, levels, gold held and gained, gold and XP an hour, upgrades, resources, wipes and fights won</td></tr>
+  <tr><td><code>--table</code></td><td>With <code>--series</code>, prints the rows as a table and the milestones one a line, instead of the JSON</td></tr>
   <tr><td><code>--target-depth=3</code></td><td>Sets that target stage at the start</td></tr>
   <tr><td><code>--stable-seconds=120</code></td><td>Makes every stage safe after that long</td></tr>
   <tr><td><code>--timeline</code></td><td>Adds when each first happened: level 2, level 5, stage 2, stage 5, the first upgrade, the first guardian met and beaten</td></tr>
 </table></div>
+<p>Every summary also holds the <em>milestones</em>, each the real hours at which it first held:
+each area opened and its guardian beaten, the talent trees full, levels 10, 24, 50 and 100, each
+upgrade and the whole camp maxed. Real hours are the game's one pace, so 90 game minutes are one
+hour. The economy's targets and today's numbers are in <code>docs/balance.md</code>.</p>
 <h2 id="screen">The screen</h2>
 <p>The labyrinth is seen from the side, like an ant farm, with the party in the middle and the controls at
 the edges. The world is drawn at 640 by 360 pixels and scaled up by a whole number with hard edges.</p>

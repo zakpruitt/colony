@@ -144,6 +144,13 @@ headless for a minute (from a new game whose party is level 60 with every node t
 save with <code>--save=</code>, which it never writes) and prints where each frame's script time went: the
 world, the HUD, each listener of the game's events, each piece that draws itself, and every frame slower
 than 8 ms with what happened in it. <code>--top=20</code> prints the largest twenty as a table.</p>
+<p>The economy is measured the same way: <code>python tools/dev.py sim --seed=1 --minutes=1800
+--buy-upgrades --spend-talents --winding --travel --series=180 --table</code> plays thirty game hours
+without a window. <code>--travel</code> sends the party to each area as it opens, <code>--series=180</code>
+adds a row every 180 game minutes (where the party is, its levels, gold held, gold and XP an hour, wipes),
+and <code>--table</code> prints those rows and the milestones (each area opened and its guardian beaten,
+the trees full, levels 10 to 100, the upgrades maxed) as text, in real hours at the game's one pace.
+The targets and today's numbers are in <code>docs/balance.md</code>.</p>
 <h2 id="media">Retaking the wiki's pictures and clips</h2>
 <p>Every picture and clip on these pages is recorded from the game by one script, so that when the game's
 look changes they can all be taken again:</p>
@@ -252,6 +259,7 @@ window by itself. New <em>kinds</em> of thing need code, and the code that holds
     <li>177 The UI's theme in Deepglow</li>
     <li>183 The wiki shows the game moving</li>
     <li>186 The tests run in half the time</li>
+    <li>221 The economy, measured by one command</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="gallery.html">&larr; Pictures</a><a href="roadmap.html">Roadmap &rarr;</a></nav>

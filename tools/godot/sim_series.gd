@@ -1,0 +1,212 @@
+class_name SimSeries
+extends RefCounted
+## What `python tools/dev.py sim` measures along a run, without changing it: the milestones
+## every summary holds, each the real hours (through [GamePace]) at which it first held, and with
+## --series a row of numbers every so many game minutes.
+##
+## Feed it every event the run drains, after each step ([method hear]). It only reads the
+## simulation.
+
+## The levels the "level" milestone lists: when the lowest of the heroes going down reached each.
+const LEVELS: Array[int] = [10, 24, 50, 100]
+## Every milestone, by its key in the summary, with the kinds of event after which it may first
+## hold. Each is answered by the function of its name with a "_" before it, which returns true
+## when it holds, or a dictionary of its parts (by id or level) to whether each holds.
+const MILESTONES: Dictionary[String, Array] = {
+	"area_opened": [SimEvent.Kind.AREA_OPENED],
+	"guardian_beaten": [SimEvent.Kind.GUARDIAN_SLAIN],
+	"tree_full": [SimEvent.Kind.TALENT_TAKEN],
+	"level": [SimEvent.Kind.LEVEL_UP],
+	"camp_maxed": [SimEvent.Kind.UPGRADE_BOUGHT],
+	"upgrade_maxed": [SimEvent.Kind.UPGRADE_BOUGHT],
+}
+
+## One dictionary for each whole span of the run, oldest first; empty without a span.
+var rows: Array[Dictionary] = []
+
+var _sim: Simulation
+## Ticks between rows; 0 for none.
+var _span_ticks: int = 0
+## Each milestone's real hours, or null; a dictionary of those for one with parts.
+var _milestones: Dictionary = {}
+## The milestones that may first hold after each kind of event, by kind.
+var _heard: Dictionary[int, Array] = {}
+var _gold_gained: int = 0
+var _span_gold: int = 0
+var _span_xp: int = 0
+var _span_wipes: int = 0
+var _span_won: int = 0
+
+
+## Measures [param sim], with a row every [param span_minutes] game minutes (none for 0).
+func _init(sim: Simulation, span_minutes: float) -> void:
+	_sim = sim
+	if span_minutes > 0.0:
+		_span_ticks = maxi(roundi(span_minutes * 60.0 * Simulation.TICKS_PER_SECOND), 1)
+	for key: String in MILESTONES:
+		var holds: Variant = _holds(key)
+		if holds is Dictionary:
+			var parts: Dictionary = {}
+			for part: String in holds:
+				parts[part] = null
+			_milestones[key] = parts
+		else:
+			_milestones[key] = null
+		for kind: int in MILESTONES[key]:
+			if not _heard.has(kind):
+				_heard[kind] = []
+			_heard[kind].append(key)
+		_note(key)
+
+
+## Takes in [param events], the ones drained after the step just taken, and adds a row when a
+## span ends on it.
+func hear(events: Array[SimEvent]) -> void:
+	for event: SimEvent in events:
+		match event.kind:
+			SimEvent.Kind.GOLD_GAINED:
+				_gold_gained += event.amount
+				_span_gold += event.amount
+			SimEvent.Kind.XP_GAINED:
+				_span_xp += event.amount
+			SimEvent.Kind.PARTY_WIPED:
+				_span_wipes += 1
+			SimEvent.Kind.ENCOUNTER_ENDED:
+				if event.flag:
+					_span_won += 1
+		if _heard.has(event.kind):
+			for key: String in _heard[event.kind]:
+				_note(key)
+	if _span_ticks > 0 and _sim.tick % _span_ticks == 0:
+		rows.append(_row())
+
+
+## Each milestone's real hours to two decimals, or null where it never held.
+func milestones() -> Dictionary:
+	return _milestones.duplicate(true)
+
+
+## Each upgrade's rank, by id.
+static func upgrade_ranks(sim: Simulation) -> Dictionary:
+	var ranks: Dictionary = {}
+	for id: StringName in Content.upgrade_ids():
+		ranks[String(id)] = sim.upgrades.rank(id)
+	return ranks
+
+
+## How many of each resource the party holds, by id.
+static func resource_counts(sim: Simulation) -> Dictionary:
+	var counts: Dictionary = {}
+	for id: StringName in Content.resource_ids():
+		counts[String(id)] = sim.party.resource(id)
+	return counts
+
+
+## The real hours the run has lasted.
+func _hours() -> float:
+	return GamePace.real(_sim.seconds()) / 3600.0
+
+
+## The row for the span that ends now, starting the next.
+func _row() -> Dictionary:
+	var span_hours: float = GamePace.real_of_ticks(_span_ticks) / 3600.0
+	var lowest: int = _sim.party.heroes[0].level
+	var highest: int = lowest
+	for hero: Hero in _sim.party.heroes:
+		lowest = mini(lowest, hero.level)
+		highest = maxi(highest, hero.level)
+	var row: Dictionary = {
+		"game_minutes": _sim.seconds() / 60.0,
+		"real_hours": _hours(),
+		"area": String(_sim.expedition.place),
+		"stage": _sim.expedition.depth,
+		"safe": _sim.expedition.last_stable_depth,
+		"level_lowest": lowest,
+		"level_highest": highest,
+		"gold": _sim.party.gold,
+		"gold_gained": _gold_gained,
+		"gold_an_hour": roundi(_span_gold / span_hours),
+		"xp_an_hour": roundi(_span_xp / float(_sim.party.heroes.size()) / span_hours),
+		"upgrades": upgrade_ranks(_sim),
+		"resources": resource_counts(_sim),
+		"wipes": _span_wipes,
+		"fights_won": _span_won,
+	}
+	_span_gold = 0
+	_span_xp = 0
+	_span_wipes = 0
+	_span_won = 0
+	return row
+
+
+## Records the hour now for milestone [param key], or each of its parts, that holds for the
+## first time.
+func _note(key: String) -> void:
+	var holds: Variant = _holds(key)
+	var hours: float = roundf(_hours() * 100.0) / 100.0
+	if holds is Dictionary:
+		var parts: Dictionary = _milestones[key]
+		var now: Dictionary = holds
+		for part: String in now:
+			if parts[part] == null and now[part]:
+				parts[part] = hours
+	elif holds and _milestones[key] == null:
+		_milestones[key] = hours
+
+
+## Whether milestone [param key] holds now: a bool, or a dictionary of its parts.
+func _holds(key: String) -> Variant:
+	return call("_" + key)
+
+
+## Each area, by id, to whether it is open.
+func _area_opened() -> Dictionary:
+	var parts: Dictionary = {}
+	for id: StringName in Content.area_ids():
+		parts[String(id)] = _sim.expedition.travel.is_open(id)
+	return parts
+
+
+## Each area, by id, to whether its guardian has been beaten.
+func _guardian_beaten() -> Dictionary:
+	var parts: Dictionary = {}
+	for id: StringName in Content.area_ids():
+		parts[String(id)] = _sim.expedition.travel.is_beaten(id)
+	return parts
+
+
+## True when each hero going down holds every node of its class's tree.
+func _tree_full() -> bool:
+	for hero: Hero in _sim.party.heroes:
+		var taken: Array[StringName] = hero.talents()
+		for node: StringName in AbilityTree.nodes(hero.def()):
+			if not taken.has(node):
+				return false
+	return true
+
+
+## Each of [constant LEVELS], as text, to whether the lowest hero going down has reached it.
+func _level() -> Dictionary:
+	var lowest: int = _sim.party.heroes[0].level
+	for hero: Hero in _sim.party.heroes:
+		lowest = mini(lowest, hero.level)
+	var parts: Dictionary = {}
+	for level: int in LEVELS:
+		parts[str(level)] = lowest >= level
+	return parts
+
+
+## True when every upgrade is at its highest rank.
+func _camp_maxed() -> bool:
+	for id: StringName in Content.upgrade_ids():
+		if _sim.upgrades.rank(id) < Content.upgrade(id).max_rank:
+			return false
+	return true
+
+
+## Each upgrade, by id, to whether it is at its highest rank.
+func _upgrade_maxed() -> Dictionary:
+	var parts: Dictionary = {}
+	for id: StringName in Content.upgrade_ids():
+		parts[String(id)] = _sim.upgrades.rank(id) >= Content.upgrade(id).max_rank
+	return parts
