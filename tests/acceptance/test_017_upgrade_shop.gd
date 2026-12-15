@@ -181,16 +181,16 @@ func test_r6_follows_the_simulation() -> void:
 	assert_not_null(blades)
 	if blades == null:
 		return
-	assert_eq(blades.rank_label.text, "0 / 20")
+	assert_eq(blades.rank_label.text, "0 / 30")
 	_sim.upgrades.set_rank(BLADES, 7)
 	_sim.party.gold = 5000
 	_sim.party.set_resource(&"old_bones", 1000)  # spec 052: rank 8 costs old bones too
 	_hud.advance(0.016)
-	assert_eq(blades.rank_label.text, "7 / 20", "a rank set directly shows at once")
+	assert_eq(blades.rank_label.text, "7 / 30", "a rank set directly shows at once")
 	assert_eq(blades.now_label.text, "+35%")  # spec 065: the line of numbers
 	assert_string_contains(blades.buy_button.text, str(_price(BLADES)), "with its price")
 	assert_true(blades.affordable(), "and the gold set directly")
-	_sim.upgrades.set_rank(BLADES, 20)
+	_sim.upgrades.set_rank(BLADES, 30)
 	_hud.advance(0.016)
 	assert_eq(blades.mastered_label.text, "Mastered", "maxed directly")
 	assert_true(blades.mastered_label.visible and not blades.buy_button.visible, "no button")
@@ -202,7 +202,7 @@ func test_r6_follows_the_simulation() -> void:
 	hud.set_process(false)
 	hud.setup(loaded, null, null)
 	hud.advance(0.016)
-	assert_eq(hud.shop.rows[0].rank_label.text, "20 / 20", "a loaded save shows")
+	assert_eq(hud.shop.rows[0].rank_label.text, "30 / 30", "a loaded save shows")
 
 
 # --- R7 ------------------------------------------------------------------------
