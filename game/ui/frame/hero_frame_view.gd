@@ -21,7 +21,7 @@ extends Control
 ## as its blink turns, an easing, trailing or glinting one every frame of that.
 ##
 ## The tag counts the hero's unspent talent and paragon points and the microskills learned since
-## the hero's Skills tab was last open, as the hero window's tab tags do.
+## the hero's Hero tab was last open, as the hero window's tab tags do.
 ##
 ## A frame is a place in the line: when another hero goes down there, [method show_hero] makes it
 ## that hero's at once. Its portrait is the class the hero looks like ([method HeroClassDef.look]).
@@ -151,7 +151,7 @@ var _trail_wait: float = 0.0
 ## Seconds since a glint began along the line; below 0 while none crosses.
 var _glint_age: float = -1.0
 var _xp: EasedValue = EasedValue.new(EASE_SECONDS)
-## How many microskills the hero had when their Skills page was last open (or when the frame was
+## How many microskills the hero had when their Hero page was last open (or when the frame was
 ## made), as the hero window counts them.
 var _skills_seen: int = 0
 ## What the words were last set from, what the frame was last drawn from, and the tag's pop.
@@ -410,7 +410,7 @@ static func step_lift(left: float) -> float:
 	return ceilf(clampf(left / STEP_SECONDS, 0.0, 1.0) * STEP_LIFT)
 
 
-## Brings [member marker] up to date with [param hero] (marking the microskills its open Skills
+## Brings [member marker] up to date with [param hero] (marking the microskills its open Hero
 ## tab shows as seen, as the window does) and runs its pulse on by [param delta] seconds.
 func _refresh_marker(hero: Hero, delta: float) -> void:
 	if hero.level != _learned_at:  # the microskills change only with the level
@@ -420,7 +420,7 @@ func _refresh_marker(hero: Hero, delta: float) -> void:
 	if learned != _skills_seen:
 		var windows: HeroWindows = _hud.hero_windows if _hud != null else null
 		var open: HeroWindow = windows.window_of(hero_id) if windows != null else null
-		if open != null and open.is_open() and open.pages.chosen() == HeroWindow.Page.SKILLS:
+		if open != null and open.is_open() and open.pages.chosen() == HeroWindow.Page.HERO:
 			_skills_seen = learned
 	marker.count = HeroWindow.unspent(hero) + maxi(learned - _skills_seen, 0)
 	marker.visible = marker.count > 0

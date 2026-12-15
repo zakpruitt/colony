@@ -24,7 +24,7 @@ func _init(window: HeroWindow) -> void:
 ## The text of a line of the window, for tests, whichever tab is open: &"class", &"role", &"level",
 ## &"health" (both its parts), &"xp", &"activity"; a stat's line (&"stat_damage" and the rest, see
 ## [method HeroStatsTab.line]); the Talents tab's &"talent_points" and &"paragon_points", and a
-## paragon stat's &"training_power" ([code]Power 2 +6%[/code]); and &"microskills", the Skills tab's
+## paragon stat's &"training_power" ([code]Power 2 +6%[/code]); and &"microskills", the Hero tab's
 ## lines, one per line.
 func line(key: StringName) -> String:
 	_bring_up(key)
@@ -261,3 +261,47 @@ func _line_label(key: StringName) -> Label:
 		&"paragon_points":
 			return _window.points.paragon_label
 	return _window._values.get(key, null)
+
+
+## Paints [param window]'s header: the portrait's box as on the hero's frame, the line under the
+## tabs, the health line in the class's colour with the health lost trailing behind it, and the
+## experience line beside it. The window's body draws it.
+static func paint_header(window: HeroWindow) -> void:
+	window.body_draws += 1
+	var readout: HeroReadout = window.readout
+	var width: float = window.content_width
+	_paint(window, HeroWindow.PORTRAIT_BOX, readout.portrait_edge())
+	_paint(window, HeroWindow.PORTRAIT_BOX.grow(-1.0), UiColours.colour(UiColours.MID))
+	_paint(window, Rect2(0, HeroWindow.TAB_LINE_Y, width, 1), UiColours.colour(UiColours.EDGE))
+	var health: Color = readout.health_colour()
+	var filled: float = 0.0 if window._down else window._health.value
+	var half: float = xp_x(width)
+	var top: float = HeroWindow.BARS_Y
+	var tube := Rect2(
+		HeroWindow.TEXT_X,
+		top,
+		half - HeroWindow.GAP - HeroWindow.TEXT_X,
+		HeroWindow.HEALTH_BAR_HEIGHT
+	)
+	UiBar.draw_bar(window._body, tube, filled, health, health, health, readout.glint_place())
+	var lost: float = roundf(tube.size.x * readout.trail())
+	var kept: float = roundf(tube.size.x * filled)
+	if filled > 0.0:
+		kept = maxf(kept, 1.0)
+	if lost > kept:
+		var behind := Rect2(tube.position.x + kept, top, lost - kept, tube.size.y)
+		_paint(window, behind, UiColours.colour(window._trail_tint))
+	var soft: Color = UiColours.colour(UiColours.SOFT)
+	var thin := Rect2(half, top, width - half, HeroWindow.XP_BAR_HEIGHT)
+	UiBar.draw_bar(window._body, thin, window._xp.value, soft, soft, soft)
+	window.bars_drawn.assign([tube, thin])
+	window.bar_colours = PackedColorArray([health, soft])
+
+
+## Paints [param rect] in [param colour] on [param window]'s header, noted while [UiBar] records,
+## so a test reads every stroke of it.
+static func _paint(window: HeroWindow, rect: Rect2, colour: Color) -> void:
+	window._body.draw_rect(rect, colour)
+	if UiBar.recording:
+		UiBar.painted.append(rect)
+		UiBar.painted_colours.append(colour)

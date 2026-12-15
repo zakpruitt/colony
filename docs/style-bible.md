@@ -1134,10 +1134,15 @@ short of is said in words beside it.
   The state word (`Fighting`, `Resting`, `Down`) is `bone`, and `Down` blinks between `bone` and `faint`.
   The tabs are the only row under the header; their keys live in their tooltips. The Talents tab's count
   is a `UiBadge`: `fill` on `gold`. At rest the window draws nothing.
-- **Stats and skills.** A stat's name is `soft`, its number plain `bone`, what raises it `gold`, the rows
-  a line and four pixels apart with no box. A skill is a row, its picture in a 28x28 box, with an `edge`
-  hairline between two rows: one the hero has is named in bold `bone`, what it does plain `bone`, what it
-  answers `soft`; one to come is `faint`, name, level and answers.
+- **The Hero page** (spec 219): two tabs, Hero and Talents. Hero is two columns with a 1-pixel `edge`
+  hairline between them at two fifths of the width, each column 12 pixels clear of it, each under a plain
+  `soft` heading (`Stats`, `Skills`) with 6 pixels under it. A stat's name is `soft`, its number plain
+  `bone`, what raises it `gold` beside it, or under the number, wrapped to the column, when it will not
+  fit; the rows a line and four pixels apart with no box. A skill is a row, its picture in a 28x28 box,
+  with an `edge` hairline between two rows: one the hero has is named in bold `bone`, what it does plain
+  `bone`, what it answers `soft`; one to come is `faint`, name, level and answers. A skill learned and a
+  stat's number changed while the page shows flash `gold_hot`, then `gold`, back to `bone` over 0.4 s;
+  what changed while it was hidden shows at rest. The badge counting new skills is on the Hero tab.
 - **Talent nodes.** A hero window is three quarters of the room wide and each column a quarter of
   it. No plate stands round a column: an `edge` hairline at each quarter parts two. Each column is a
   cluster, 12 pixels under the top row: the ability's picture at 3x in a square `UiIcon` (52x52)

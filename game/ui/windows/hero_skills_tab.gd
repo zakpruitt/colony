@@ -1,10 +1,11 @@
 class_name HeroSkillsTab
 extends Control
-## A hero window's Skills tab: a [HeroSkillsTab.Card] per microskill the hero's class learns, in the
-## class's order, a row each with an [code]edge[/code] hairline between two. A learned one shows
-## its picture owned in a 28x28 box, its name in bold and what it does in plain [code]bone[/code]
-## and which quests it answers in [code]soft[/code]; one still to come is [code]faint[/code], its
-## picture locked with its level under it. Read from the simulation at each [method refresh].
+## The Hero page's right column ([HeroPage]): a [HeroSkillsTab.Card] per microskill the hero's
+## class learns, in the class's order, a row each with an [code]edge[/code] hairline between two.
+## A learned one shows its picture owned in a 28x28 box, its name in bold and what it does in
+## plain [code]bone[/code] and which quests it answers in [code]soft[/code]; one still to come is
+## [code]faint[/code], its picture locked with its level under it. Read from the simulation at
+## each [method refresh].
 
 ## UI pixels between two cards (the hairline in their middle), and between a card's picture and
 ## its words.
@@ -27,9 +28,9 @@ var _width: float = 0.0
 var _rules: Array[Rect2] = []
 
 
-## The tab of hero [param hero_id], [param width] UI pixels wide.
+## The column of hero [param hero_id], [param width] UI pixels wide.
 func _init(simulation: Simulation, hero_id: int, width: float) -> void:
-	name = "SkillsPage"
+	name = "Skills"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_simulation = simulation
 	_hero_id = hero_id
@@ -66,6 +67,10 @@ func refresh() -> void:
 			card.position.y = y
 			moved = true
 		y += card.size.y + CARD_GAP
+	var tall: float = maxf(y - CARD_GAP, 0.0)
+	if size.y != tall:
+		size = Vector2(_width, tall)
+		custom_minimum_size = size
 	if moved or _rules.size() != maxi(cards.size() - 1, 0):
 		_rules.clear()
 		for i: int in range(1, cards.size()):
@@ -74,7 +79,7 @@ func refresh() -> void:
 		queue_redraw()
 
 
-## The hairlines between the cards, in the tab's pixels.
+## The hairlines between the cards, in the column's pixels.
 func rules() -> Array[Rect2]:
 	return _rules.duplicate()
 

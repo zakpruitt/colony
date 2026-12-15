@@ -220,7 +220,7 @@ func test_r4_taking_a_node() -> void:
 	assert_eq(knight.talents(), taken, "not reachable: nothing")
 	# While the page is hidden its handlers do nothing, whatever reaches them.
 	_sim.party.gold = RICH
-	_click_and_show(_sheet().tab_buttons[HeroWindow.Page.STATS])
+	_click_and_show(_sheet().tab_buttons[HeroWindow.Page.HERO])
 	_tab().press_node(&"skyfall")
 	_tab().press_reset()
 	_tab().confirm()
@@ -298,7 +298,7 @@ func test_r6_a_fresh_start() -> void:
 	_hud.advance(STEP)
 	_click_and_show(reset)
 	assert_eq(_tab().asking(), TalentPoints.Ask.RESET, "asked again")
-	_click_and_show(_sheet().tab_buttons[HeroWindow.Page.STATS])
+	_click_and_show(_sheet().tab_buttons[HeroWindow.Page.HERO])
 	assert_eq(_tab().asking(), TalentPoints.Ask.NOTHING, "another tab: the question goes")
 	_click_and_show(_sheet().tab_buttons[HeroWindow.Page.TALENTS])
 	assert_eq(_tab().asking(), TalentPoints.Ask.NOTHING, "and does not come back")

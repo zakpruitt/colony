@@ -51,11 +51,11 @@ down at a time. Camp upgrades lift all of them at once; talents make one hero di
   <tr><td><a href="#witch_doctor">Witch Doctor</a></td><td>Caster</td><td>60 (+9)</td><td>5 (+1)</td><td>16</td><td>1</td><td>1.2 s</td><td>6</td><td>5%</td><td>2%</td></tr>
 </table></div>
 <p class="small-print">Health and damage are at level 1; the number in brackets is what each level adds.
-A hero's real numbers are these times its camp upgrades and paragon points; the hero window's Stats tab
+A hero's real numbers are these times its camp upgrades and paragon points; the hero window's Hero tab
 shows them with what raised each.</p>
 <p class="small-print">Times in this page's tables are the rules' own: game seconds, each two thirds of
 a real one (<a href="loop.html#away">the game's pace</a>). The one exception is an ability's
-<em>every N s</em> under <em>When</em>, which is in real seconds, as the hero window says it; the Stats
+<em>every N s</em> under <em>When</em>, which is in real seconds, as the hero window says it; the Hero
 tab's strikes are a real second's too.</p>
 
 <h3>The rules of a tree</h3>
@@ -678,13 +678,25 @@ class's colour, where health lost lingers a moment before it eases away, a rise 
 along it, and the line blinks at a quarter or less; XP its numbers (<code>120 / 570, 450 to level
 13</code>) over a thinner pale line. No colour in a window says a state: a class's colour is that hero's,
 gold is what you gain or can act on, and the rest is said in words, in brighter or dimmer text and by
-blinking. Under it is the one row of three tabs, nothing else; <kbd>Q</kbd> and <kbd>E</kbd> change the
-front window's tab (each tab's tooltip says so, and the close button's says <kbd>Tab</kbd> opens the next
-hero). A gold tag on the Talents tab counts the points to spend.</p>
-<h3>Stats</h3>
-<p>Health, Damage, Armor, Attack speed, Crit chance, Range and, for a hero with healing power, Healing,
-each on its own line with no box round it, the name quiet and the number plain and bright, with what
-raises it beside it in gold (<code>Damage 14   +15% Sharp Blades, +6% Power</code>).</p>
+blinking. Under it is the one row of two tabs, Hero and Talents, nothing else; <kbd>Q</kbd> and
+<kbd>E</kbd> change the front window's tab (each tab's tooltip says so, and the close button's says
+<kbd>Tab</kbd> opens the next hero). A gold tag on the Talents tab counts the points to spend, and one on
+the Hero tab the skills learned since the Hero tab was last open.</p>
+<h3>Hero</h3>
+<p>Two columns under quiet headings, <em>Stats</em> on the left two fifths of the window and
+<em>Skills</em> on the right, with a thin line between them.</p>
+<p><strong>Stats.</strong> Health, Damage, Armor, Attack speed, Crit chance, Range and, for a hero with
+healing power, Healing, each on its own line with no box round it, the name quiet and the number plain
+and bright, with what raises it beside it in gold (<code>Damage 14   +15% Sharp Blades, +6% Power</code>);
+when that is too long for the column it goes under the number instead, wrapped, and the lines below move
+down.</p>
+<p><strong>Skills.</strong> The class's microskills, one a row with a thin line between two, each with its
+picture in a small box: learned ones bright, the name in bold, with what they do and, quieter, the quests
+and gates they answer; the ones to come dimmed, locked with their level under them (<code>Level 6</code>).
+Learning one gets a banner. See <a href="levels.html#skills">Levels and skills</a>.</p>
+<p>What changes while the page is open is said: a skill learned flashes its name bright gold, and a number a
+level or an upgrade changes flashes the same, each settling back in under half a second.
+What changed while the page was hidden simply shows.</p>
 <h3>Talents</h3>
 <p>The hero's four abilities as four columns side by side, in its class's order, each a quarter of
 the window's width, with no box round a column: a thin line parts two. At the top, a row as tall as a button: the unspent points in bold gold at
@@ -727,11 +739,6 @@ paragon medallions under it once a hero has them, so a window open alone never s
   its stat has a rank, and is dark with its picture dimmed with neither. With 960 by 540 of room, scroll down to reach
   them.</li>
 </ul>
-<h3>Skills</h3>
-<p>The class's microskills, one a row with a thin line between two, each with its picture in a small
-box: learned ones bright, the name in bold, with what they do and, quieter, the quests and gates they
-answer; the ones to come dimmed, locked with their level under them (<code>Level 6</code>). Learning one
-gets a banner. See <a href="levels.html#skills">Levels and skills</a>.</p>
 <p>A small tag on a tab, and on the hero's frame, counts what is waiting there.</p>
 <h2 id="roster">The colony and recruiting</h2>
 <p>The colony can hold more heroes than the four who go down: one hero of each class, eight in all.</p>
@@ -823,6 +830,7 @@ beyond these eight.</p></div>
     <li>139 The starters move over</li>
     <li>140 The path system goes</li>
     <li>212 The Camp: upgrades as a list, heroes as quiet cards</li>
+    <li>219 One page for the hero</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="combat.html">&larr; Combat</a><a href="levels.html">Levels and skills &rarr;</a></nav>

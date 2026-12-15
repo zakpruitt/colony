@@ -586,7 +586,7 @@ func test_r6_buying_is_felt_on_the_node() -> void:
 		await _frames_drawn(bought), [tint] as Array[StringName], "at rest: the class's colour"
 	)
 	# Taken while the page was hidden: shown at once, no flash.
-	shown.pages.choose(HeroWindow.Page.STATS)
+	shown.pages.choose(HeroWindow.Page.HERO)
 	shown.advance(0.0)
 	main.simulation.training.take_talent(knight.id, other.node_id)
 	main.simulation.step()
@@ -600,7 +600,7 @@ func test_r6_buying_is_felt_on_the_node() -> void:
 	var third: AbilityNode = _augment_node(tab, ability.id, firsts[2])
 	tab.press_node(third.node_id)
 	tab.confirm()
-	shown.pages.choose(HeroWindow.Page.STATS)
+	shown.pages.choose(HeroWindow.Page.HERO)
 	shown.advance(0.0)
 	main.simulation.step()  # the take lands while the page is hidden
 	shown.advance(0.0)

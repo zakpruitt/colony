@@ -255,7 +255,7 @@ func flash(index: int) -> float:
 ## What clicking the line at [param index] does: an upgrade opens the shop, training
 ## opens the sheet of the first hero with paragon points to spend on its Talents tab, a talent
 ## point opens its hero's sheet on the Talents tab, a
-## microskill opens its hero's sheet on the Skills tab, a guardian opens the orders, and a depth
+## microskill opens its hero's sheet on the Hero tab, a guardian opens the orders, and a depth
 ## shows the depth ladder (closing the shop, which hides it) with that depth's rung flashing. Each
 ## panel opens as its own button opens it. A finished goal, or no goal, does nothing.
 func press(index: int) -> void:
@@ -271,7 +271,7 @@ func press(index: int) -> void:
 			if trainee != null:
 				_open_sheet(trainee.id, HeroWindow.Page.TALENTS)
 		Kind.MICROSKILL:
-			_open_sheet(goal.hero_id, HeroWindow.Page.SKILLS)
+			_open_sheet(goal.hero_id, HeroWindow.Page.HERO)
 		Kind.TALENT:
 			_open_sheet(goal.hero_id, HeroWindow.Page.TALENTS)
 		Kind.GUARDIAN:

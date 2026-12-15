@@ -175,9 +175,7 @@ func test_r1_no_state_colours() -> void:
 	assert_not_null(_fight(main), "setup: a fight")
 	for id: StringName in WINDOW_IDS:
 		main.ui.windows.open_window(id)
-	var pages: Array[HeroWindow.Page] = [
-		HeroWindow.Page.STATS, HeroWindow.Page.TALENTS, HeroWindow.Page.SKILLS
-	]
+	var pages: Array[HeroWindow.Page] = [HeroWindow.Page.HERO, HeroWindow.Page.TALENTS]
 	var heroes: Array[Hero] = main.simulation.party.heroes
 	for i: int in heroes.size():
 		_on_page(main, heroes[i], pages[i % pages.size()])
@@ -204,7 +202,7 @@ func test_r2_the_hero_window() -> void:
 	var tint: StringName = ClassTint.of(hero)
 	assert_eq(tint, &"knight", "a knight's things are the knight's colour")
 	assert_eq(_ui(tint), UiColours.of_class(&"knight").colour, "the class's, from the list")
-	var shown: HeroWindow = _on_page(main, hero, HeroWindow.Page.STATS)
+	var shown: HeroWindow = _on_page(main, hero, HeroWindow.Page.HERO)
 	shown.advance(5.0)
 	assert_eq(_colour(shown.class_label), _ui(tint), "the class's name in its colour")
 	assert_eq(
@@ -266,9 +264,9 @@ func test_r2_the_hero_window() -> void:
 		assert_eq(_colour(shown.stats.reason_labels[key]), _ui(&"gold"), "%s: its reason" % key)
 	# The skills tab.
 	var cards: Array[HeroSkillsTab.Card] = []
-	cards.append_array(_on_page(main, hero, HeroWindow.Page.SKILLS).skills.cards)
+	cards.append_array(_on_page(main, hero, HeroWindow.Page.HERO).skills.cards)
 	var fresh: Hero = _hero(main, &"rogue")
-	cards.append_array(_on_page(main, fresh, HeroWindow.Page.SKILLS).skills.cards)
+	cards.append_array(_on_page(main, fresh, HeroWindow.Page.HERO).skills.cards)
 	var has: int = 0
 	var lacks: int = 0
 	for card: HeroSkillsTab.Card in cards:

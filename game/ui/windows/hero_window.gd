@@ -15,26 +15,23 @@ extends UiWindow
 ## caption and its numbers over a line: health a 6-pixel line of the class's colour that trails
 ## and glints ([HeroReadout]), experience a 2-pixel [code]soft[/code] one. The portrait is the
 ## class the hero looks like ([method HeroClassDef.look]). Under the header the one row of tabs,
-## each opening one [enum Page]: Stats ([HeroStatsTab]), Talents ([HeroAbilitiesTab]) and Skills
-## ([HeroSkillsTab]); their keys are told in the tabs' and the close button's tooltips. A gold
-## [UiBadge] on the Talents tab counts the hero's unspent talent and paragon points, and one on
-## the Skills tab the microskills it learned since its Skills tab was last open. Each window
-## keeps its own tab.
+## each opening one [enum Page]: Hero ([HeroPage]: the stats and the microskills side by side)
+## and Talents ([HeroAbilitiesTab]); their keys are told in the tabs' and the close button's
+## tooltips. A gold [UiBadge] on the Talents tab counts the hero's unspent talent and paragon
+## points, and one on the Hero tab the microskills it learned since its Hero tab was last open.
+## Each window keeps its own tab.
 ##
 ## Every value is read from the simulation at each [method advance]. It is laid out by hand
 ## ([WindowText]), one size on every tab and for every hero: three quarters of the room wide
-## ([method width_in], [method set_width]), the Stats and Skills pages [constant READ_WIDTH] at
-## its left; as tall as its tallest tab, [constant FOOT] under its lowest row, or shorter when
-## [HeroWindows] cascades several, its tabs then scrolling ([member scroll]) under the Talents
-## tab's top row, which always shows.
+## ([method width_in], [method set_width]), the Hero page as wide; as tall as its tallest tab,
+## [constant FOOT] under its lowest row, or shorter when [HeroWindows] cascades several, its tabs
+## then scrolling ([member scroll]) under the Talents tab's top row, which always shows.
 
 ## The window's tabs, in order.
-enum Page { STATS, TALENTS, SKILLS }
+enum Page { HERO, TALENTS }
 
 ## The tab names, in [enum Page] order.
-const TAB_NAMES: Array[String] = ["Stats", "Talents", "Skills"]
-## The width of the Stats and Skills pages, at the content's left, in UI pixels.
-const READ_WIDTH: float = 600.0
+const TAB_NAMES: Array[String] = ["Hero", "Talents"]
 ## The share of the room's width a hero window's content takes.
 const ROOM_SHARE: float = 0.75
 ## The portrait's box, as on the hero's frame, the portrait's own size, and the left edge of the
@@ -65,9 +62,8 @@ const FOOT: float = 8.0
 const FRAME_FOOT: float = UiTheme.WINDOW_PAD + 1.0
 ## What each tab's tooltip says it holds; its keys follow.
 const TAB_TIPS: Array[String] = [
-	"What the hero can do, and what raises it.",
+	"What the hero can do, what raises it, and the small skills that open quests.",
 	"The hero's talent tree and paragon points.",
-	"The small skills that open quests.",
 ]
 ## The role of each class, in one word.
 const ROLE_WORDS: Dictionary[HeroClassDef.Role, String] = {
@@ -104,15 +100,16 @@ var portrait: TextureRect
 var class_label: Label
 ## The tab buttons, in [enum Page] order; the open tab's is lit.
 var tab_buttons: Array[UiButton] = []
-## The badges on the Talents and Skills tabs.
+## The badges on the Talents and Hero tabs.
 var talents_tag: UiBadge
 var skills_tag: UiBadge
-## The three tabs' contents.
+## The tabs' contents: the Hero page and its two columns.
+var hero_page: HeroPage
 var stats: HeroStatsTab
+var skills: HeroSkillsTab
 ## The Talents tab, and [member points], its top row and paragon medallions.
 var abilities: HeroAbilitiesTab
 var points: TalentPoints
-var skills: HeroSkillsTab
 ## How many times the header's portrait box and bars have been drawn. Tests read it.
 var body_draws: int = 0
 ## What the last draw of the body gave [UiBar] to paint: the health bar's box then the
@@ -129,7 +126,7 @@ var _holder: Control
 var _body: Control
 var _pages: Array[Control] = []
 var _icons: PixelSheet
-## How many microskills the hero had when its Skills tab was last open (or the window was made).
+## How many microskills the hero had when its Hero tab was last open (or the window was made).
 var _skills_seen: int = 0
 var _values: Dictionary[StringName, Label] = {}
 var _health: EasedValue = EasedValue.new(HeroFrameView.EASE_SECONDS)
@@ -204,7 +201,7 @@ func _init(simulation: Simulation, hero: Hero, place: int, tip: UiTip, wide: flo
 	scroll.add_child(_holder)
 	_build_pages(hero)
 	set_body_height(body_height())
-	body.draw.connect(_draw_body)
+	body.draw.connect(HeroReadout.paint_header.bind(self))
 	open_changed.connect(_on_open_changed)
 	_show_page()
 	advance(0.0)
@@ -266,14 +263,15 @@ func show_front(in_front: bool) -> void:
 	WindowText.set_colour(title_label, _tint if in_front else UiColours.SOFT)
 
 
-## The three tabs of [param hero], under the tab row; the Talents tab's top row stands above what
+## The two tabs of [param hero], under the tab row; the Talents tab's top row stands above what
 ## scrolls, so a question always shows.
 func _build_pages(hero: Hero) -> void:
-	stats = HeroStatsTab.new(_simulation, hero.id, READ_WIDTH)
+	hero_page = HeroPage.new(_simulation, hero.id, content_width)
+	stats = hero_page.stats
+	skills = hero_page.skills
 	abilities = HeroAbilitiesTab.new(_simulation, hero.id, content_width, _tip)
 	points = abilities.points
-	skills = HeroSkillsTab.new(_simulation, hero.id, READ_WIDTH)
-	for page_box: Control in [stats, abilities, skills]:
+	for page_box: Control in [hero_page, abilities]:
 		_holder.add_child(page_box)
 		_pages.append(page_box)
 	var row: Control = points.top_row
@@ -408,12 +406,12 @@ func _on_page_picked() -> void:
 
 
 ## True when tab [param which] carries its tag: Talents when the hero has a talent or paragon
-## point to spend, Skills when it learned a microskill since its Skills tab was last open.
+## point to spend, Hero when it learned a microskill since its Hero tab was last open.
 func page_marked(which: Page) -> bool:
 	match which:
 		Page.TALENTS:
 			return talents_tag.count > 0
-		Page.SKILLS:
+		Page.HERO:
 			return skills_tag.count > 0
 	return false
 
@@ -534,15 +532,13 @@ func _show_header(hero: Hero, fighter: Combatant, health: int, max_health: int) 
 
 
 ## Brings the open tab up to date and runs its animations on by [param delta] seconds; the
-## hidden two do nothing.
+## hidden one does nothing.
 func _refresh_page(delta: float) -> void:
 	match pages.chosen():
-		Page.STATS:
-			stats.refresh()
+		Page.HERO:
+			hero_page.refresh(delta)
 		Page.TALENTS:
 			abilities.refresh(delta)
-		Page.SKILLS:
-			skills.refresh()
 	_fit_holder()
 
 
@@ -587,54 +583,17 @@ func _fit_holder() -> void:
 		_holder.size = _holder.custom_minimum_size
 
 
-## Brings the two badges up to date with [param hero] (what the open Skills tab shows counts as
+## Brings the two badges up to date with [param hero] (what the open Hero tab shows counts as
 ## seen), pins each to its tab's corner and runs a shown one's pulse on by [param delta] seconds.
 func _refresh_tags(hero: Hero, delta: float = 0.0) -> void:
 	if hero.level != _learned_at:  # the microskills change only with the level
 		_learned_at = hero.level
 		_learned = hero.microskills().size()
 	var learned: int = _learned
-	if pages.chosen() == Page.SKILLS and is_open():
+	if pages.chosen() == Page.HERO and is_open():
 		_skills_seen = learned
 	HeroReadout.pin(talents_tag, HeroWindow.unspent(hero), tab_buttons[Page.TALENTS], delta)
-	HeroReadout.pin(skills_tag, maxi(learned - _skills_seen, 0), tab_buttons[Page.SKILLS], delta)
-
-
-## The portrait's box as on the hero's frame, the line under the tabs, the health line in the
-## class's colour with the health lost trailing behind it, and the experience line beside it.
-func _draw_body() -> void:
-	body_draws += 1
-	_paint(PORTRAIT_BOX, readout.portrait_edge())
-	_paint(PORTRAIT_BOX.grow(-1.0), UiColours.colour(UiColours.MID))
-	_paint(Rect2(0, TAB_LINE_Y, content_width, 1), UiColours.colour(UiColours.EDGE))
-	var health: Color = readout.health_colour()
-	var filled: float = 0.0 if _down else _health.value
-	var half: float = HeroReadout.xp_x(content_width)
-	var tube := Rect2(TEXT_X, BARS_Y, half - GAP - TEXT_X, HEALTH_BAR_HEIGHT)
-	UiBar.draw_bar(_body, tube, filled, health, health, health, readout.glint_place())
-	var lost: float = roundf(tube.size.x * readout.trail())
-	var kept: float = roundf(tube.size.x * filled)
-	if filled > 0.0:
-		kept = maxf(kept, 1.0)
-	if lost > kept:
-		_paint(
-			Rect2(tube.position.x + kept, BARS_Y, lost - kept, tube.size.y),
-			UiColours.colour(_trail_tint)
-		)
-	var soft: Color = UiColours.colour(UiColours.SOFT)
-	var thin := Rect2(half, BARS_Y, content_width - half, XP_BAR_HEIGHT)
-	UiBar.draw_bar(_body, thin, _xp.value, soft, soft, soft)
-	bars_drawn.assign([tube, thin])
-	bar_colours = PackedColorArray([health, soft])
-
-
-## Paints [param rect] in [param colour] on the header, noted while [UiBar] records, so a test
-## reads every stroke of it.
-func _paint(rect: Rect2, colour: Color) -> void:
-	_body.draw_rect(rect, colour)
-	if UiBar.recording:
-		UiBar.painted.append(rect)
-		UiBar.painted_colours.append(colour)
+	HeroReadout.pin(skills_tag, maxi(learned - _skills_seen, 0), tab_buttons[Page.HERO], delta)
 
 
 ## A window just opened: laid out at once, every line read now and the bars at their values,

@@ -397,9 +397,9 @@ func test_r4_frames_point_at_themselves() -> void:
 	_level(hero, AbilityTree.last_paying_level() + 1, true)
 	# The microskills learned on the way are seen first, so the marker is the point alone.
 	var sheet: HeroWindow = windows.window_of(hero.id)
-	windows.open(hero.id, HeroWindow.Page.SKILLS)
+	windows.open(hero.id, HeroWindow.Page.HERO)
 	_hud.advance(STEP)
-	sheet.pages.choose(HeroWindow.Page.STATS)
+	sheet.pages.choose(HeroWindow.Page.TALENTS)
 	sheet.close()
 	_hud.advance(STEP)
 	assert_true(frame.marker.is_visible_in_tree(), "a paragon point to spend")
@@ -419,7 +419,7 @@ func test_r4_frames_point_at_themselves() -> void:
 	_hud.advance(STEP)
 	assert_false(frame.marker.visible, "gone when the point is spent")
 
-	# A newly learned microskill: marked until the hero's Skills page has been open.
+	# A newly learned microskill: marked until the hero's Hero page has been open.
 	var learner: Array = _learner()
 	hero = learner[0]
 	frame = _hero_frame(hero)
@@ -428,13 +428,13 @@ func test_r4_frames_point_at_themselves() -> void:
 	_hud.advance(STEP)
 	assert_true(frame.marker.visible, "a new microskill")
 	sheet = windows.window_of(hero.id)
-	windows.open(hero.id, HeroWindow.Page.STATS)
+	windows.open(hero.id, HeroWindow.Page.TALENTS)
 	_hud.advance(STEP)
-	assert_true(sheet.page_marked(HeroWindow.Page.SKILLS), "the Skills tab is marked")
-	assert_true(frame.marker.visible, "the frame too, until the Skills page is seen")
-	sheet.pages.choose(HeroWindow.Page.SKILLS)
+	assert_true(sheet.page_marked(HeroWindow.Page.HERO), "the Hero tab is marked")
+	assert_true(frame.marker.visible, "the frame too, until the Hero page is seen")
+	sheet.pages.choose(HeroWindow.Page.HERO)
 	_hud.advance(STEP)
-	assert_false(sheet.page_marked(HeroWindow.Page.SKILLS), "seen on the window")
+	assert_false(sheet.page_marked(HeroWindow.Page.HERO), "seen on the window")
 	assert_false(frame.marker.visible, "and so cleared on the frame")
 	sheet.close()
 	_hud.advance(STEP)

@@ -60,13 +60,13 @@ func test_r2_the_player_reads_quest() -> void:
 	var shown: Array[String] = []
 	shown.append_array(HelpPanel.IDEA)
 	assert_true("\n".join(HelpPanel.IDEA).contains("unlock quests"), "the help's line")
-	# The hero window's Skills tab tip.
+	# The hero window's Hero tab tip.
 	_ui.hero_windows.toggle(ROGUE_ID)
 	var sheet: HeroWindow = _ui.hero_windows.front()
 	assert_not_null(sheet, "a hero window is open")
 	if sheet != null:
-		var tip: String = _ui.tip.text_for(sheet.tab_buttons[HeroWindow.Page.SKILLS])
-		assert_ne(tip, "", "the Skills tab has a tip")
+		var tip: String = _ui.tip.text_for(sheet.tab_buttons[HeroWindow.Page.HERO])
+		assert_ne(tip, "", "the Hero tab has a tip")
 		shown.append(tip)
 	# The away story.
 	var report := AwayReport.new()

@@ -1,0 +1,152 @@
+class_name HeroPage
+extends Control
+## A hero window's Hero page: what the hero can do and the small skills it has, side by side.
+## Two columns under a heading each in plain [code]soft[/code] ([code]Stats[/code],
+## [code]Skills[/code]), [constant HEADING_GAP] pixels over what they head: the left two fifths of
+## the width hold the stats ([HeroStatsTab]), the right three fifths the skill cards
+## ([HeroSkillsTab]), with a one-pixel [code]edge[/code] hairline between, from the page's top to
+## its foot. Each column keeps [constant GAP] pixels clear of the hairline.
+##
+## What changes while the page shows is said: a skill learned flashes its card's name, a stat's
+## value that a level or an upgrade changed flashes its value, each
+## [code]gold_hot[/code] then [code]gold[/code], back to [code]bone[/code] after
+## [constant FLASH_SECONDS]. [HeroWindows] starts them for the events that may animate; whatever
+## changed while the page was hidden shows at rest, and a page hidden mid-flash comes back at rest.
+
+## The share of the width left of the hairline.
+const LEFT_SHARE: float = 0.4
+## UI pixels between a column and the hairline, and under a heading.
+const GAP: float = 12.0
+const HEADING_GAP: float = 6.0
+## Where the columns start under their headings.
+const COLUMNS_Y: float = UiText.LINE_HEIGHT + HEADING_GAP
+## Seconds a change flashes, and the colours it steps through, each for an equal share of them.
+const FLASH_SECONDS: float = 0.4
+const FLASH_COLOURS: Array[StringName] = [&"gold_hot", &"gold"]
+
+## The two columns: the stats left, the skills right.
+var stats: HeroStatsTab
+var skills: HeroSkillsTab
+## The columns' headings.
+var stats_heading: Label
+var skills_heading: Label
+## What the last draw painted, each stroke as [code][rect, colour][/code]. Tests read it.
+var painted: Array[Array] = []
+
+## The hairline between the columns, as last laid out.
+var _rule: Rect2 = Rect2()
+## Seconds left of each label's flash, and the colour it rests at.
+var _flashes: Dictionary[Label, float] = {}
+var _rests: Dictionary[Label, StringName] = {}
+## The flashes that ended this frame, kept between frames so a frame builds no array.
+var _ended: Array[Label] = []
+
+
+## The Hero page of hero [param hero_id], [param width] UI pixels wide.
+func _init(simulation: Simulation, hero_id: int, width: float) -> void:
+	name = "HeroPage"
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var split: float = floorf(width * LEFT_SHARE)
+	var right: float = split + 1.0 + GAP
+	stats = HeroStatsTab.new(simulation, hero_id, split - GAP)
+	stats.position = Vector2(0, COLUMNS_Y)
+	add_child(stats)
+	skills = HeroSkillsTab.new(simulation, hero_id, width - right)
+	skills.position = Vector2(right, COLUMNS_Y)
+	add_child(skills)
+	stats_heading = WindowText.label("StatsHeading", "Stats", UiColours.SOFT)
+	add_child(stats_heading)
+	skills_heading = WindowText.label("SkillsHeading", "Skills", UiColours.SOFT)
+	skills_heading.position = Vector2(right, 0)
+	add_child(skills_heading)
+	_rule = Rect2(split, 0, 1, 0)
+	size = Vector2(width, COLUMNS_Y)
+	_fit()
+
+
+## Brings both columns up to date with the hero and runs the flashes on by [param delta] seconds.
+## The window calls it on every advance while the page is open.
+func refresh(delta: float) -> void:
+	stats.refresh()
+	skills.refresh()
+	_fit()
+	if not _flashes.is_empty():
+		_run_flashes(delta)
+
+
+## The hairline between the columns, in the page's pixels.
+func rule() -> Rect2:
+	return _rule
+
+
+## Brings the stats up to date and flashes each value that changed: a level or an upgrade just
+## came, and may be shown as it comes.
+func flash_stats() -> void:
+	stats.refresh()
+	for key: StringName in stats.changed:
+		_flash(stats.value_labels[key], UiColours.BONE)
+	_fit()
+
+
+## Flashes the name of the card of [param skill], just learned.
+func flash_skill(skill: MicroskillDef) -> void:
+	skills.refresh()
+	for card: HeroSkillsTab.Card in skills.cards:
+		if card.skill == skill and card.learned:
+			_flash(card.name_label, UiColours.BONE)
+	_fit()
+
+
+## Ends every flash at once, each label at its resting colour.
+func settle() -> void:
+	for label: Label in _flashes:
+		WindowText.set_colour(label, _rests[label])
+	_flashes.clear()
+	_rests.clear()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
+		settle()
+
+
+func _draw() -> void:
+	painted.clear()
+	var edge: Color = UiColours.colour(UiColours.EDGE)
+	draw_rect(_rule, edge)
+	painted.append([_rule, edge])
+
+
+func _flash(label: Label, rest: StringName) -> void:
+	_flashes[label] = FLASH_SECONDS
+	_rests[label] = rest
+	WindowText.set_colour(label, FLASH_COLOURS[0])
+
+
+func _run_flashes(delta: float) -> void:
+	for label: Label in _flashes:
+		var left: float = _flashes[label] - delta
+		_flashes[label] = left
+		if left <= 0.0001:
+			WindowText.set_colour(label, _rests[label])
+			_ended.append(label)
+			continue
+		var step: int = mini(
+			floori((1.0 - left / FLASH_SECONDS) * FLASH_COLOURS.size()), FLASH_COLOURS.size() - 1
+		)
+		WindowText.set_colour(label, FLASH_COLOURS[step])
+	for label: Label in _ended:  # erased after the loop, which may not change what it walks
+		_flashes.erase(label)
+		_rests.erase(label)
+	_ended.clear()
+
+
+## Sizes the page to its taller column and runs the hairline down it, redrawing only on a change.
+func _fit() -> void:
+	var tall: float = COLUMNS_Y + maxf(stats.size.y, skills.size.y)
+	if tall == size.y and _rule.size.y == tall:
+		return
+	size = Vector2(size.x, tall)
+	custom_minimum_size = size
+	_rule.size.y = tall
+	queue_redraw()
