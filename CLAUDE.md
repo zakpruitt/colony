@@ -196,7 +196,10 @@ incomplete, stop and report the question.
   is called for those and no other, in the order it connected (spec 198). One that keeps something
   from every event (the event before, a tick's credit, a book's landings) hears every kind. The
   `harness` step fails a `sim_event.connect` under `game/` outside `world.gd`; tests and tools may
-  still connect to `World.sim_event` and emit it, and its first listener tells `World.listeners`.
+  still connect to `World.sim_event` and emit it, and its first listener tells `World.listeners`. A new
+  listener there is seen by two tests outside most specs' paths: `test_198`'s R2 pins every
+  listener's name in order (`ORDER`) and `test_076`'s R4 wants each named `_on_sim_event` (or
+  `hear`, the looks'): a spec that adds one names both in its paths.
 - **Code that runs per event, per frame or per step of a path is hot, and the late game multiplies it.**
   A fight at depth sends dozens of events in a frame and keeps ~40 numbers and hundreds of particles
   alive, so a cost nobody sees in a fresh game stalls a level-250 party (a kill once froze for tens of
