@@ -1,9 +1,9 @@
 # 224 — Guardians that hold the way
 
-- **Status:** in-progress
+- **Status:** landed
 - **Milestone:** Economy pass
 - **Depends on:** 221, 222, 223
-- **Pull request:** —
+- **Pull request:** [#228](https://github.com/zakpruitt/colony/pull/228)
 
 ## Intent
 

@@ -1,6 +1,6 @@
 # 225 — The Colony's shelf: upgrades above the Camp's
 
-- **Status:** provisional
+- **Status:** in-progress
 - **Milestone:** Economy pass
 - **Depends on:** 221, 222, 223, 224
 - **Pull request:** —
@@ -59,8 +59,8 @@ price curve, the swap, auto-buy, the save), so the next ones (the bench at work,
   beside 224's, with what moved: when each area opens, `camp_maxed`, level 50, and the ranks of
   the four at 15, 30 and 45 hours. No window is asked of it here (229 fits the whole); the lane
   reports plainly if a guardian's wall of 224 falls outside its window by more than a quarter.
-  A tool test holds the shape: seed 1, 600 game minutes, War Banner is above rank 5 and Deep
-  Lore is not yet open or below rank 10.
+  A tool test holds the shape: seed 1, 600 game minutes (the Old Crypt opens near 160 and
+  Ember Deep near 500), War Banner is above rank 5 and Deep Lore is below rank 15.
 - **R8. The wiki is true.** The Camp's page gains the Colony's shelf with its numbers.
 
 ## Interfaces
