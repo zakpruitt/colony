@@ -8,7 +8,7 @@ extends Control
 ## its foot. Each column keeps [constant GAP] pixels clear of the hairline.
 ##
 ## What changes while the page shows is said: a skill learned flashes its card's name, a stat's
-## value that a level, an upgrade or a paragon point changed flashes its value, each
+## value that a level or an upgrade changed flashes its value, each
 ## [code]gold_hot[/code] then [code]gold[/code], back to [code]bone[/code] after
 ## [constant FLASH_SECONDS]. [HeroWindows] starts them for the events that may animate; whatever
 ## changed while the page was hidden shows at rest, and a page hidden mid-flash comes back at rest.
@@ -38,6 +38,8 @@ var _rule: Rect2 = Rect2()
 ## Seconds left of each label's flash, and the colour it rests at.
 var _flashes: Dictionary[Label, float] = {}
 var _rests: Dictionary[Label, StringName] = {}
+## The flashes that ended this frame, kept between frames so a frame builds no array.
+var _ended: Array[Label] = []
 
 
 ## The Hero page of hero [param hero_id], [param width] UI pixels wide.
@@ -77,8 +79,8 @@ func rule() -> Rect2:
 	return _rule
 
 
-## Brings the stats up to date and flashes each value that changed: a level, an upgrade or a
-## paragon point just came, and may be shown as it comes.
+## Brings the stats up to date and flashes each value that changed: a level or an upgrade just
+## came, and may be shown as it comes.
 func flash_stats() -> void:
 	stats.refresh()
 	for key: StringName in stats.changed:
@@ -122,18 +124,21 @@ func _flash(label: Label, rest: StringName) -> void:
 
 
 func _run_flashes(delta: float) -> void:
-	for label: Label in _flashes.keys():
+	for label: Label in _flashes:
 		var left: float = _flashes[label] - delta
+		_flashes[label] = left
 		if left <= 0.0001:
 			WindowText.set_colour(label, _rests[label])
-			_flashes.erase(label)
-			_rests.erase(label)
+			_ended.append(label)
 			continue
-		_flashes[label] = left
 		var step: int = mini(
 			floori((1.0 - left / FLASH_SECONDS) * FLASH_COLOURS.size()), FLASH_COLOURS.size() - 1
 		)
 		WindowText.set_colour(label, FLASH_COLOURS[step])
+	for label: Label in _ended:  # erased after the loop, which may not change what it walks
+		_flashes.erase(label)
+		_rests.erase(label)
+	_ended.clear()
 
 
 ## Sizes the page to its taller column and runs the hairline down it, redrawing only on a change.

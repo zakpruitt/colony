@@ -189,6 +189,7 @@ func _check_columns(main: Main, shown: HeroWindow, edge: Color, what: String) ->
 	var stats: HeroStatsTab = page.stats
 	var y: float = -1.0
 	var under: int = 0
+	var bottom: float = -1.0  # the foot of the row above, its reason's lines included
 	for key: StringName in HeroStatsTab.KEYS:
 		if not stats.name_labels[key].visible:
 			continue
@@ -200,6 +201,12 @@ func _check_columns(main: Main, shown: HeroWindow, edge: Color, what: String) ->
 		if y >= 0.0:
 			assert_gte(named.position.y - y, UiText.LINE_HEIGHT + 4.0, "%s: rows apart" % what)
 		y = named.position.y
+		if bottom >= 0.0:
+			assert_gte(y, bottom, "%s: %s clear of the row above and its reason" % [what, key])
+		bottom = y + UiText.LINE_HEIGHT
+		if not stats.reason_labels[key].text.is_empty():
+			var above: Label = stats.reason_labels[key]
+			bottom = maxf(bottom, above.position.y + above.size.y)
 		for label: Label in [named, stats.value_labels[key], stats.reason_labels[key]]:
 			if label.text.is_empty():
 				continue
@@ -322,6 +329,31 @@ func test_r4_what_just_changed() -> void:
 	shown.close()
 	main.hud.advance(STEP)
 	assert_true(_is(value, &"bone"), "closed mid-flash: at rest")
+	await _upgrade_flashes(main)
+
+
+## An upgrade bought: every window open on Hero flashes the value it changed; one on Talents not.
+func _upgrade_flashes(main: Main) -> void:
+	var heroes: Array[Hero] = main.simulation.party.heroes
+	var on_hero: Array[HeroWindow] = []
+	for i: int in 2:
+		on_hero.append(await _shown_on(main, heroes[i], HeroWindow.Page.HERO))
+	var talents: HeroWindow = await _shown_on(main, heroes[2], HeroWindow.Page.TALENTS)
+	var before: String = talents.stats.value_labels[&"stat_damage"].text
+	var index: int = Content.upgrade_ids().find(&"sharp_blades")
+	main.simulation.upgrades.set_rank(&"sharp_blades", 5)
+	var event := SimEvent.new(SimEvent.Kind.UPGRADE_BOUGHT, main.simulation.tick, index, -1, 5)
+	main.world.sim_event.emit(event)
+	main.hud.advance(STEP)
+	for each: HeroWindow in on_hero:
+		var damage: Label = each.stats.value_labels[&"stat_damage"]
+		assert_true(_is(damage, &"gold_hot"), "%s: an upgrade flashes damage" % each.window_id)
+		assert_true(_is(each.stats.value_labels[&"stat_crit"], &"bone"), "and not crit")
+	talents.pages.choose(HeroWindow.Page.HERO)
+	main.hud.advance(STEP)
+	var hidden: Label = talents.stats.value_labels[&"stat_damage"]
+	assert_ne(hidden.text, before, "setup: the window on Talents changed too")
+	assert_true(_is(hidden, &"bone"), "the window on Talents: no flash")
 
 
 # --- R5 ------------------------------------------------------------------------

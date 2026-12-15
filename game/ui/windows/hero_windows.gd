@@ -43,11 +43,9 @@ const BENCH_ID: StringName = &"hero_bench"
 const CASCADE: Vector2 = Vector2(64, 28)
 ## Every this many ranks of a paragon stat gets a banner.
 const PARAGON_BANNER_EVERY: int = 10
-## The events that change a hero's stats: a level, a paragon point (the hero's own), an upgrade
-## (every hero's).
-const STAT_KINDS: Array[SimEvent.Kind] = [
-	SimEvent.Kind.LEVEL_UP, SimEvent.Kind.PARAGON_SPENT, SimEvent.Kind.UPGRADE_BOUGHT
-]
+## The events that change a hero's stats while its Hero tab shows: a level (the hero's own), an
+## upgrade (every hero's). A paragon point is spent on the Talents tab, so never seen from Hero.
+const STAT_KINDS: Array[SimEvent.Kind] = [SimEvent.Kind.LEVEL_UP, SimEvent.Kind.UPGRADE_BOUGHT]
 
 var _ui: UiRoot
 var _simulation: Simulation
@@ -348,8 +346,8 @@ func open_ids() -> Array[int]:
 ## Marks a gain the world just reported, through the layer's [UiMoment]: a node taken bursts on
 ## its open tab and a banner names it ([method _on_node_taken]); a paragon point spent bursts
 ## its medallion, with a banner every tenth rank; a microskill learned gets a banner, and a burst
-## and a flash of its name on its card while the hero's window is open on Hero; a level, a paragon
-## point or an upgrade flashes the stat values it changed on an open Hero tab. Nothing starts for
+## and a flash of its name on its card while the hero's window is open on Hero; a level or an
+## upgrade flashes the stat values it changed on an open Hero tab. Nothing starts for
 ## an event that may not animate: the windows show the end state all the same.
 func _on_sim_event(event: SimEvent) -> void:
 	if event.kind == SimEvent.Kind.HERO_FIELDED:
@@ -451,7 +449,7 @@ func _on_microskill(event: SimEvent, moment: UiMoment) -> void:
 
 
 ## Flashes the stat values [param event] changed on each hero window open on its Hero tab: the
-## hero's own for a level or a paragon point, every hero's for an upgrade.
+## hero's own for a level, every hero's for an upgrade.
 func _flash_stats(event: SimEvent) -> void:
 	for shown: HeroWindow in _all:
 		var everyone: bool = event.kind == SimEvent.Kind.UPGRADE_BOUGHT
