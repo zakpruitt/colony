@@ -230,6 +230,23 @@ win and the hat's top is cut. A class in no hat keeps its own cut, pixel for pix
 a tall head leaves the picture little of a hat: the Mage's and the Cleric's (their eyes twelve rows
 under their crowns) show a hat's lowest two rows, the Witch Doctor's five.
 
+### Effects
+
+`HeroEffects` (`game/entities/hero_effects.gd`, spec 234). An effect changes how a hero's colour
+behaves, not which colour it is: it works on the colours the hero would wear (its colourway's or
+its class's), over the moving material and under a status's tint, on the figure, its hat, eyes,
+drone, ribbon and idle extras, and on its pictures. It **may** turn hue (Prism: every pixel brighter
+than the figure's black, 0.2, through the whole wheel once in 8 seconds, saturation and brightness
+kept, heroes a quarter turn apart by place), push saturation and brightness (Neon: lit lines toward
+full saturation, x1.25, its dark coloured pixels, the rim and the `_dim`, x1.8, so its glow reaches
+wider), and dim the whole figure briefly (Neon's flicker: steady, then two or three dips to 0.45 a
+4-second cycle, 0.4 s apart and 0.1 s long). It **may not** touch `fill` or `mid` (a black figure
+stays black), turn a grey or a bone eye a colour (Neon pushes saturation only from 0.1 up), go fully
+dark, flash the figure more than three times a second, change a pixel's alpha or the figure's
+outline, or reach what the hero throws: its numbers, bolts, abilities and words keep its steady
+colour. It is done in the shader from `TIME`; a new effect is a row in `HeroEffects.KINDS`, a
+branch in `effected`, and its numbers in both places.
+
 ## Monsters in Deepglow
 
 | Monster | Area (its light) | Sheet size | Parts |

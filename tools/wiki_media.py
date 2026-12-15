@@ -100,6 +100,8 @@ TIMES: dict[str, tuple[float, int, int]] = {
     "witch_doctor_pinprick": (3.0, 652, 528),
     "witch_doctor_soul_siphon": (3.0, 652, 528),
     "witch_doctor_big_juju": (3.0, 652, 528),
+    "effect_prism": (8.0, 697, 528),
+    "effect_neon": (8.0, 652, 528),
     "monster_slime": (3.5, 688, 456),
     "monster_cave_bat": (2.5, 688, 456),
     "monster_spider": (3.0, 624, 456),
@@ -223,6 +225,8 @@ def media() -> list[Media]:
     for hero, abilities in hero_classes().items():
         found.append(fight(f"{hero}_strike", "strike", hero))
         found.extend(fight(f"{hero}_{ability}", "ability", hero, ability) for ability in abilities)
+    found.append(fight("effect_prism", "effect", "knight", "prism"))
+    found.append(fight("effect_neon", "effect", "mage", "neon"))
     for monsters in areas().values():
         found.extend(fight(f"monster_{monster}", "monster", monster) for monster in monsters)
     return [*found, *moments()]

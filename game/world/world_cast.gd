@@ -141,6 +141,10 @@ func remove_unwanted() -> void:
 	if not party_changed:
 		return
 	party_changed = false
+	var heroes: Array[Hero] = _world.simulation.party.heroes
+	for hero: Hero in heroes:
+		if sprites.has(hero.id):
+			sprites[hero.id].look.beat = HeroEffects.beat_of(heroes.find(hero))
 	for id: int in sprites.keys():
 		if monsters.has(id) or _goes_down(id):
 			continue
@@ -227,15 +231,18 @@ func leave(for_good: bool) -> void:
 		_built = []
 
 
-## Dresses every hero of class [param class_id] showing in the colourway and the hat it wears
-## now; a hat changes how far the figure reaches, which is measured ahead again.
+## Dresses every hero of class [param class_id] showing in the colourway, the hat and the effect
+## it wears now; a hat changes how far the figure reaches, which is measured ahead again.
 func _dress(class_id: StringName) -> void:
 	var worn: StringName = _world.looks.colourway_of(class_id)
 	var hat: StringName = _world.looks.hat_of(class_id)
-	for hero: Hero in _world.simulation.party.heroes:
+	var heroes: Array[Hero] = _world.simulation.party.heroes
+	for hero: Hero in heroes:
 		var sprite: CharacterSprite = sprites.get(hero.id, null)
 		if hero.class_id == class_id and sprite != null:
 			sprite.look.colourway = worn
+			sprite.look.beat = HeroEffects.beat_of(heroes.find(hero))
+			sprite.look.effect = _world.looks.effect_of(class_id)
 			if sprite.look.hat != hat:
 				sprite.look.hat = hat
 				_note_reach(sprite)
@@ -270,6 +277,8 @@ func _ensure_heroes() -> void:
 		# Dressed first, so the rim with the area's light is made once, in the colourway.
 		sprite.look.colourway = _world.looks.colourway_of(hero.class_id)
 		sprite.look.hat = _world.looks.hat_of(hero.class_id)
+		sprite.look.beat = HeroEffects.beat_of(_world.simulation.party.heroes.find(hero))
+		sprite.look.effect = _world.looks.effect_of(hero.class_id)
 		sprite.area = _world.labyrinth_view.area
 		ranges[hero.id] = hero.def().attack_range
 		_add_sprite(hero.id, sprite, _world.party_feet.of_hero(hero.id))

@@ -57,11 +57,18 @@ func middle_of(id: int) -> Vector2:
 
 
 ## The top of fighter [param id]'s picture, over its feet; the floor at x 0 when it is not shown.
+## A hero in a hat that rises over its canvas: the hat's top, as the top of
+## [method SpriteBounds.body_rect] (the box of the hat's pixels at rest is kept on the sprite,
+## so nothing is searched for it).
 func head_of(id: int) -> Vector2:
 	var sprite: CharacterSprite = _world.character(id)
 	if sprite == null:
 		return Vector2(0.0, _floor())
-	return sprite.position - Vector2(0.0, roundf(height_of(id) + SpriteBounds.hover(sprite)))
+	var top: float = sprite.position.y - roundf(height_of(id) + SpriteBounds.hover(sprite))
+	var hat: Rect2i = sprite.look.crowned.box
+	if hat.size != Vector2i.ZERO:
+		top = minf(top, roundf(SpriteBounds.top_of(sprite, hat, sprite.position.y)))
+	return Vector2(sprite.position.x, top)
 
 
 ## True if fighter [param id] is shown and standing.

@@ -3,7 +3,7 @@ extends Control
 ## Shows every baked sheet under assets/sprites/ so a person can judge the art: each part at 4x,
 ## the parts composed at 4x and at 1x, on a mid-dark background, with the sheet's name. A hat is
 ## shown besides on every class's figure, on its crown in the class's colours, at
-## [constant WORN_ZOOM].
+## [constant WORN_ZOOM]; and every hero's figure in each effect ([HeroEffects]), at work.
 ## Run: python tools/dev.py shot --scene=res://game/art/gallery.tscn --name=gallery
 
 const SPRITES_DIR: String = "res://assets/sprites"
@@ -74,6 +74,12 @@ func _sheet_row(png_path: String, sheet: PixelSheet) -> Control:
 	else:
 		cells.add_child(_cell(_picture(sheet, all_parts, ZOOM), "composed"))
 		cells.add_child(_cell(_picture(sheet, all_parts, 1), "1x"))
+	if png_path.get_base_dir() == CharacterSprite.HEROES_DIR:
+		for effect: StringName in HeroEffects.KINDS:
+			var worn: Control = _picture(sheet, all_parts, ZOOM)
+			for layer: Node in worn.get_children():
+				(layer as CanvasItem).material = HeroEffects.for_picture(HeroEffects.of(effect))
+			cells.add_child(_cell(worn, "in %s" % Content.cosmetic(effect).display_name))
 	if png_path.get_base_dir() == CosmeticDef.HATS_DIR:
 		var hat: StringName = StringName(png_path.get_file().get_basename())
 		for class_id: StringName in Content.hero_class_ids():

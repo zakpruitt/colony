@@ -200,8 +200,8 @@ func test_r3_the_cosmetics_that_fit() -> void:
 	for row: HeroLooksPage.Row in page.rows:
 		ids.append(row.id)
 	assert_eq(ids, _fitting(KNIGHT), "the knight's cosmetics, in content order")
-	# Spec 233 lists the four hats after them.
-	assert_eq(ids.size(), 6, "setup: two colourways and four hats for a knight")
+	# Spec 233 lists the four hats after them, and spec 234 the two effects after those.
+	assert_eq(ids.size(), 8, "setup: two colourways, four hats and two effects for a knight")
 	for id: StringName in Content.cosmetic_ids():
 		if not Content.cosmetic(id).fits(KNIGHT):
 			assert_false(id in ids, "%s does not fit: left out" % id)
@@ -209,7 +209,7 @@ func test_r3_the_cosmetics_that_fit() -> void:
 	for heading: Label in page.headings:
 		if heading.is_visible_in_tree():
 			headings.append(heading.text)
-	assert_eq(headings, ["Colourways", "Hats"] as Array[String], "no other kind has any")
+	assert_eq(headings, ["Colourways", "Hats", "Effects"] as Array[String], "no other kind has any")
 	var first: HeroLooksPage.Row = page.rows[0]
 	var price: int = Content.cosmetic(first.id).price
 	assert_gt(first.get_global_rect().position.y, page.headings[0].get_global_rect().position.y)
