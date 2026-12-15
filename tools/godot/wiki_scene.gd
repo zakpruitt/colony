@@ -59,7 +59,8 @@ const LEARN: float = 1.8
 ## &"ability" (it uses [member detail]), &"monster" (the monster [member subject] walks up to a
 ## Knight and lands a blow; a guardian is met in its own chamber). The party of four: &"fight",
 ## &"crit", &"level_up", &"rest", &"wipe", &"guardian_arrival", &"guardian_death", &"climb",
-## &"quest". A window: &"upgrade", &"recruit", &"talent", &"map". The game as a new one plays,
+## &"quest". A window: &"upgrade", &"recruit", &"talent", &"map", &"looks" (a Knight's Looks page,
+## a colourway tried on and a buy of it armed). The game as a new one plays,
 ## [member detail] seconds in: &"play".
 @export var kind: StringName = &""
 @export var subject: StringName = &""
@@ -184,6 +185,11 @@ func _stage() -> void:
 		&"map":
 			_moments.begin(&"area_map", &"area_map")
 			_play(1.0)
+		&"looks":
+			_moments.begin(&"looks", &"looks")
+			_play(1.0)
+			_at(CLICK, _try_on_look)
+			_at(LEARN, _arm_look)
 		&"play":
 			_play(String(detail).to_float())
 	_staged = true
@@ -457,6 +463,14 @@ func _click_node() -> void:
 
 func _learn_node() -> void:
 	_talents_tab().confirm()
+
+
+func _try_on_look() -> void:
+	_moments.looks_page().try_on(ShowcaseMoments.LOOKS_COLOURWAY)
+
+
+func _arm_look() -> void:
+	_moments.looks_page().press(ShowcaseMoments.LOOKS_COLOURWAY)
 
 
 # --- Directing -----------------------------------------------------------------

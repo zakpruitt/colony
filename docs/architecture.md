@@ -376,6 +376,30 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `World.listeners`, for the kinds it hears), which turns a
   recent `TALENT_TAKEN`, `PARAGON_SPENT` or `MICROSKILL_LEARNED` into a burst and a banner through
   `UiMoment`.
+- **The Looks page** (spec 232, `HeroLooksPage`, `game/ui/windows/hero_looks_page.gd`; its words
+  `HeroLooksWords`, which builds no node). A hero window's third tab, `HeroWindow.looks_page`.
+  Its figure (`HeroLooksPage.figure`) is a `CharacterSprite` the page owns, made the first time
+  the page shows, at three UI pixels to a sheet pixel (`HeroLooksPage.SCALE`) with `HeroMaterial.scale_to` (and its extras'
+  material by hand, as the cast demo does), dressed through `SpriteLook.colourway`; `World.cast`
+  never knows it. A Deepglow figure stands at an absolute z over the world's darkness and its
+  ribbon one under: on the page both are put back to the window's own drawing order (z 0,
+  relative) and the ribbon made the figure's first child, so it still trails behind and a window
+  in front covers them. Its processing is off while the page is not visible in the tree
+  (`process_mode`), so a hidden page or a closed window costs nothing. What the class wears is
+  `HeroLooks.colourway_of` (the window hands the page its looks); a row pointed at
+  (`HeroLooksPage.try_on`) dresses the figure alone. A row is the page's inner class
+  (`HeroLooksPage.Row`), and a click on it is `press(id)`: `Wardrobe.wear` or `take_off` for one
+  owned; for one the wardrobe can sell (`Wardrobe.can_buy`; `short_by` says what a poor row
+  lacks, and the buy itself asks the same), the first click arms it and a second within
+  `ARM_SECONDS` asks `buy` then `wear`, applied in one step. The time running out, any other click
+  (the page's `_input`, on only while a row is armed or saying what is missing), the page hiding
+  and the window closing (`HeroWindow._on_open_changed`) disarm it. `HeroWindows` hears
+  `COSMETIC_BOUGHT` and hands it to every page; only the page that asked, on the tick before,
+  bursts its row through `UiMoment`. Until the step that applies a buy, its row stays as asked
+  and a click on it does nothing (`_buying`). The page words its rows only when a `ShownValues`
+  changes (`worded`): the armed row, the worn id of each kind and, a row, one value (owned, or
+  whether the gold holds the price the row keeps from its making), the hero asked for once. The
+  window calls its `refresh` only while it is open on Looks (`refreshed`).
 - **A window's choice and its words** (spec 197). The open tab of a hero window is a `UiChoice`
   (`game/ui/ui_choice.gd`), `HeroWindow.pages`, and the Tally's measure and span are two,
   `TallyWindow.measures` and `spans`: the tabs, the switch and the Q and E keys (`WindowKeys`) call

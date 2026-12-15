@@ -139,8 +139,8 @@ func test_r3_tabs() -> void:
 	var names: Array[String] = []
 	for button: UiButton in first.tab_buttons:
 		names.append(button.text)
-	assert_eq(names, ["Hero", "Talents"] as Array[String], "two tabs")
-	assert_eq(HeroWindow.TAB_NAMES, ["Hero", "Talents"] as Array[String], "Training is Talents")
+	assert_eq(names, ["Hero", "Talents", "Looks"] as Array[String], "three tabs")
+	assert_eq(HeroWindow.TAB_NAMES, names, "Training is Talents")
 	assert_eq(first.tab_buttons[HeroWindow.Page.TALENTS].text, "Talents", "the tab's name")
 	# An ability's picture is its 16x16 at three times its size, at the head of each class's
 	# columns (spec 218).
@@ -177,8 +177,10 @@ func test_r3_tabs() -> void:
 	# Q and E change the front window's tab only, wrapping.
 	assert_eq(main.ui.windows.front(), second, "the mage's in front")
 	_press(main, KEY_E)
-	assert_eq(second.pages.chosen(), HeroWindow.Page.HERO, "E: the next tab, wrapping")
+	assert_eq(second.pages.chosen(), HeroWindow.Page.LOOKS, "E: the next tab")
 	assert_eq(first.pages.chosen(), HeroWindow.Page.TALENTS, "the other keeps its own")
+	_press(main, KEY_E)
+	assert_eq(second.pages.chosen(), HeroWindow.Page.HERO, "E again: wrapping")
 	assert_false(second.skills_tag.is_visible_in_tree(), "the Hero tab seen: no tag")
 	_press(main, KEY_E)
 	assert_eq(second.pages.chosen(), HeroWindow.Page.TALENTS, "E again")

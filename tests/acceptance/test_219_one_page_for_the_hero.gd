@@ -79,8 +79,9 @@ func _card_of(shown: HeroWindow, skill: StringName) -> HeroSkillsTab.Card:
 
 
 func test_r1_two_tabs() -> void:
-	assert_eq(HeroWindow.Page.keys(), ["HERO", "TALENTS"], "two pages, Hero first")
-	assert_eq(HeroWindow.TAB_NAMES, ["Hero", "Talents"] as Array[String], "named Hero and Talents")
+	# Spec 232 adds Looks after them.
+	assert_eq(HeroWindow.Page.keys().slice(0, 2), ["HERO", "TALENTS"], "Hero first, then Talents")
+	assert_eq(HeroWindow.TAB_NAMES.slice(0, 2), ["Hero", "Talents"] as Array[String], "named so")
 	var main: Main = _main(ROOM_LARGE)
 	var knight: Hero = _hero(main, &"knight")
 	_click_frame(main, knight)
@@ -88,15 +89,17 @@ func test_r1_two_tabs() -> void:
 	var names: Array[String] = []
 	for button: UiButton in shown.tab_buttons:
 		names.append(button.text)
-	assert_eq(names, ["Hero", "Talents"] as Array[String], "two tab buttons, Hero then Talents")
+	assert_eq(names, HeroWindow.TAB_NAMES, "a tab button each, Hero then Talents")
 	assert_eq(shown.pages.chosen(), HeroWindow.Page.HERO, "a hero's frame opens Hero")
 	assert_true(shown.hero_page != null and shown.hero_page.is_visible_in_tree(), "showing it")
 	_press(main, KEY_E)
 	assert_eq(shown.pages.chosen(), HeroWindow.Page.TALENTS, "E: Talents")
 	_press(main, KEY_E)
-	assert_eq(shown.pages.chosen(), HeroWindow.Page.HERO, "E again: back to Hero")
+	_press(main, KEY_E)
+	assert_eq(shown.pages.chosen(), HeroWindow.Page.HERO, "E past Looks: back to Hero")
 	_press(main, KEY_Q)
-	assert_eq(shown.pages.chosen(), HeroWindow.Page.TALENTS, "Q: Talents")
+	_press(main, KEY_Q)
+	assert_eq(shown.pages.chosen(), HeroWindow.Page.TALENTS, "Q past Looks: Talents")
 	_press(main, KEY_Q)
 	assert_eq(shown.pages.chosen(), HeroWindow.Page.HERO, "Q again: Hero")
 	var tip: String = main.ui.tip.text_for(shown.tab_buttons[HeroWindow.Page.HERO])

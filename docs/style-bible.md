@@ -1150,7 +1150,7 @@ short of is said in words beside it.
   The state word (`Fighting`, `Resting`, `Down`) is `bone`, and `Down` blinks between `bone` and `faint`.
   The tabs are the only row under the header; their keys live in their tooltips. The Talents tab's count
   is a `UiBadge`: `fill` on `gold`. At rest the window draws nothing.
-- **The Hero page** (spec 219): two tabs, Hero and Talents. Hero is two columns with a 1-pixel `edge`
+- **The Hero page** (spec 219): the first of three tabs, Hero, Talents and Looks. Hero is two columns with a 1-pixel `edge`
   hairline between them at two fifths of the width, each column 12 pixels clear of it, each under a plain
   `soft` heading (`Stats`, `Skills`) with 6 pixels under it. A stat's name is `soft`, its number plain
   `bone`, what raises it `gold` beside it, or under the number, wrapped to the column, when it will not
@@ -1159,6 +1159,18 @@ short of is said in words beside it.
   `bone`, what it answers `soft`; one to come is `faint`, name, level and answers. A skill learned and a
   stat's number changed while the page shows flash `gold_hot`, then `gold`, back to `bone` over 0.4 s;
   what changed while it was hidden shows at rest. The badge counting new skills is on the Hero tab.
+- **The Looks page** (spec 232): the third tab. The hero's figure as it stands in the world (its
+  ribbon, extras and material), at three UI pixels to a sheet pixel, facing right and breathing,
+  in the middle of the left two fifths with an `edge` hairline after them, as on the Hero page; under it,
+  while a row is pointed at, `Trying on: <name>` in plain `soft`, and nothing at rest. At the
+  right, for each kind that has any, a plain `soft` heading (`Colourways`), then a row 22 pixels
+  tall for each cosmetic that fits the class, with no box, an `edge` hairline between two and the
+  row `mid` under the mouse: its swatch (a colourway's colour, hot and dim as three 8x8 squares 2
+  apart), its name bold `bone` 8 pixels after, and its state at the right: the price `gold` when
+  the party can pay it and `faint` when not, `Owned` in `soft`, `Worn` in `bone` over a 2-pixel
+  `bone` line as wide as the word. A first click on a row the party can pay for reads
+  `Buy for 300,000?` in `gold` for 3 seconds; one it cannot pay for reads `Needs 120,000 more
+  gold` in `soft` as long. A buy from the page bursts its row as any gain does.
 - **Talent nodes.** A hero window is three quarters of the room wide and each column a quarter of
   it. No plate stands round a column: an `edge` hairline at each quarter parts two. Each column is a
   cluster, 16 pixels under the top row: the ability's picture at 3x in a square `UiIcon` (52x52)

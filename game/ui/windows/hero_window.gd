@@ -15,8 +15,9 @@ extends UiWindow
 ## caption and its numbers over a line: health a 6-pixel line of the class's colour that trails
 ## and glints ([HeroReadout]), experience a 2-pixel [code]soft[/code] one. The portrait is the
 ## class the hero looks like ([method HeroClassDef.look]). Under the header the one row of tabs,
-## each opening one [enum Page]: Hero ([HeroPage]: the stats and the microskills side by side)
-## and Talents ([HeroAbilitiesTab]); their keys are told in the tabs' and the close button's
+## each opening one [enum Page]: Hero ([HeroPage]: the stats and the microskills side by side),
+## Talents ([HeroAbilitiesTab]) and Looks ([HeroLooksPage]: the hero large, and the cosmetics
+## that fit it); their keys are told in the tabs' and the close button's
 ## tooltips. A gold [UiBadge] on the Talents tab counts the hero's unspent talent and paragon
 ## points, and one on the Hero tab the microskills it learned since its Hero tab was last open.
 ## Each window keeps its own tab.
@@ -28,10 +29,10 @@ extends UiWindow
 ## then scrolling ([member scroll]) under the Talents tab's top row, which always shows.
 
 ## The window's tabs, in order.
-enum Page { HERO, TALENTS }
+enum Page { HERO, TALENTS, LOOKS }
 
 ## The tab names, in [enum Page] order.
-const TAB_NAMES: Array[String] = ["Hero", "Talents"]
+const TAB_NAMES: Array[String] = ["Hero", "Talents", "Looks"]
 ## The share of the room's width a hero window's content takes.
 const ROOM_SHARE: float = 0.75
 ## The portrait's box, as on the hero's frame, the portrait's own size, and the left edge of the
@@ -64,6 +65,7 @@ const FRAME_FOOT: float = UiTheme.WINDOW_PAD + 1.0
 const TAB_TIPS: Array[String] = [
 	"What the hero can do, what raises it, and the small skills that open quests.",
 	"The hero's talent tree and paragon points.",
+	"How the hero looks: try on, buy and wear what fits it.",
 ]
 ## The role of each class, in one word.
 const ROLE_WORDS: Dictionary[HeroClassDef.Role, String] = {
@@ -99,6 +101,8 @@ var readout: HeroReadout
 var looks: HeroLooks:
 	set(value):
 		looks = value
+		if looks_page != null:
+			looks_page.looks = value
 		if looks != null:
 			looks.changed.connect(_on_looks_changed)
 ## The hero's class portrait, at its own size; a skull while the hero is down.
@@ -117,6 +121,8 @@ var skills: HeroSkillsTab
 ## The Talents tab, and [member points], its top row and paragon medallions.
 var abilities: HeroAbilitiesTab
 var points: TalentPoints
+## The Looks page.
+var looks_page: HeroLooksPage
 ## How many times the header's portrait box and bars have been drawn. Tests read it.
 var body_draws: int = 0
 ## What the last draw of the body gave [UiBar] to paint: the health bar's box then the
@@ -270,7 +276,7 @@ func show_front(in_front: bool) -> void:
 	WindowText.set_colour(title_label, _tint if in_front else UiColours.SOFT)
 
 
-## The two tabs of [param hero], under the tab row; the Talents tab's top row stands above what
+## The three tabs of [param hero], under the tab row; the Talents tab's top row stands above what
 ## scrolls, so a question always shows.
 func _build_pages(hero: Hero) -> void:
 	hero_page = HeroPage.new(_simulation, hero.id, content_width)
@@ -278,7 +284,9 @@ func _build_pages(hero: Hero) -> void:
 	skills = hero_page.skills
 	abilities = HeroAbilitiesTab.new(_simulation, hero.id, content_width, _tip)
 	points = abilities.points
-	for page_box: Control in [hero_page, abilities]:
+	looks_page = HeroLooksPage.new(_simulation, hero.id, content_width, _tip)
+	looks_page.looks = looks
+	for page_box: Control in [hero_page, abilities, looks_page]:
 		_holder.add_child(page_box)
 		_pages.append(page_box)
 	var row: Control = points.top_row
@@ -541,13 +549,15 @@ func _show_header(hero: Hero, fighter: Combatant, health: int, max_health: int) 
 
 
 ## Brings the open tab up to date and runs its animations on by [param delta] seconds; the
-## hidden one does nothing.
+## hidden ones do nothing.
 func _refresh_page(delta: float) -> void:
 	match pages.chosen():
 		Page.HERO:
 			hero_page.refresh(delta)
 		Page.TALENTS:
 			abilities.refresh(delta)
+		Page.LOOKS:
+			looks_page.refresh(delta)
 	_fit_holder()
 
 
@@ -609,6 +619,7 @@ func _refresh_tags(hero: Hero, delta: float = 0.0) -> void:
 ## not easing from where they were when it closed.
 func _on_open_changed(_window: UiWindow) -> void:
 	if not is_open():
+		looks_page.disarm()  # a buy waits for no window
 		return
 	settle()
 	advance(0.0)
