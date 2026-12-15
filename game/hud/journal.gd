@@ -10,7 +10,7 @@ extends Node
 ## the microskill it needed), a gate opened or passed for want of its microskill and what a
 ## cache paid ([SidePathWords]), a class's artifact found, a hero recruited and a hero gone down
 ## in another's place, an order changed, a talent point gained, a node taken, and the first of
-## each resource gathered. The
+## each resource gathered, and each upgrade a guardian slain opens, once. The
 ## newest line shows in the ticker just above the party frames
 ## for [constant TICKER_SECONDS], then fades through quieter colours and goes; events too old to
 ## animate ([method World.is_recent]) are written but not shown there. The list of lines is on
@@ -90,6 +90,8 @@ var _area: StringName = &""
 var _deepest_in: Dictionary[StringName, int] = {}
 ## Resources the party has held, as heard: the first of each is written.
 var _gathered: Dictionary[StringName, bool] = {}
+## The upgrades open as the journal began or told of since, by id: each is told of once.
+var _told_open: Dictionary[StringName, bool] = {}
 ## What each opened cache paid, read from the gains that follow it.
 var _caches: CacheReader = CacheReader.new()
 
@@ -110,6 +112,9 @@ func setup(simulation: Simulation, world: World) -> void:
 	for id: StringName in Content.resource_ids():
 		if simulation.camp.has_gathered(id):
 			_gathered[id] = true
+	for id: StringName in Content.upgrade_ids():
+		if simulation.upgrades.is_open(id):
+			_told_open[id] = true
 	if world != null:
 		world.listeners.hear(_on_sim_event)
 	advance(0.0)
@@ -223,6 +228,19 @@ func _on_sim_event(event: SimEvent) -> void:
 	_note(_sentence(event), event.tick, event, tone)
 	if pay != null and not late:
 		_note(SidePathWords.cache(pay), pay.tick, event, UiColours.GOLD)
+	if event.kind == SimEvent.Kind.GUARDIAN_SLAIN:
+		_tell_opened(event)
+
+
+## Writes a line for each upgrade that waited for the guardian of the area the events are in
+## and is open now, unless told before, in its own words ([member UpgradeDef.opened_line]).
+func _tell_opened(event: SimEvent) -> void:
+	for id: StringName in Content.upgrade_ids():
+		var def: UpgradeDef = Content.upgrade(id)
+		if _told_open.has(id) or def.opened_by != _area or not _simulation.upgrades.is_open(id):
+			continue
+		_told_open[id] = true
+		_note(def.opened_line, event.tick, event, UiColours.GOLD)
 
 
 ## Keeps [param sentence] as the newest line, of [param tick], in the UI colour [param tone].

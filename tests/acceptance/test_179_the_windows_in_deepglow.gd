@@ -121,7 +121,7 @@ func _window_colours(main: Main) -> Dictionary[String, Color]:
 		for label: Label in _shown_labels(holder):
 			found["%s/%s/%s" % [holder.name, label.get_parent().name, label.name]] = _colour(label)
 	var shop: ShopWindow = _content(main, ShopWindow.ID) as ShopWindow
-	for row: ShopRow in shop.rows:
+	for row: ShopRow in Shelves.camp_rows(shop):
 		for i: int in row.drawn_colours.size():
 			found["%s box %d" % [row.id, i]] = row.drawn_colours[i]
 		found["%s rank" % row.id] = row.rank_colour

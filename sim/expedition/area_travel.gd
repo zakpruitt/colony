@@ -35,6 +35,7 @@ var _run: WeakRef
 ## other are open, and [param first] is the first area's labyrinth.
 func _init(first: Labyrinth, run: Expedition) -> void:
 	_run = weakref(run)
+	run._party.upgrades.see_beaten(guardians_beaten)
 	for id: StringName in Content.area_ids():
 		if Content.area(id).opened_by == &"":
 			open[id] = true

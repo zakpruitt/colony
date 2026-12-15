@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="UpgradeDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/upgrade_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"trade_post"
+display_name = "Trade Post"
+description = "one fewer resource paid in each swap"
+order = 8
+stat = 6
+per_rank = 1.0
+base_cost = 60000
+cost_growth = 10.0
+max_rank = 2
+resource = &""
+resource_from_rank = 0
+resource_base = 20
+resource_growth = 5.0
+gives = "Swaps"
+shelf = 1
+opened_by = &"claypits"
+opened_line = "The colony can open a Trade Post"
+every_resource = true

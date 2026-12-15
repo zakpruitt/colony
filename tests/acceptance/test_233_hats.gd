@@ -35,6 +35,24 @@ const FOUR: Dictionary[StringName, StringName] = {
 	&"cleric": &"mushroom_cap",
 }
 
+## The reaches measured, and those still to be counted, as the test found them.
+var _reaches_kept: Dictionary[String, float] = {}
+var _uncounted_kept: Dictionary[String, bool] = {}
+
+
+func before_each() -> void:
+	super()
+	_reaches_kept = SpriteBounds._reaches.duplicate()
+	_uncounted_kept = SpriteBounds._uncounted.duplicate()
+
+
+func after_each() -> void:
+	SpriteBounds.drop_unfinished()
+	SpriteBounds._reaches.assign(_reaches_kept)
+	SpriteBounds._uncounted.assign(_uncounted_kept)
+	super()
+
+
 # --- Helpers -------------------------------------------------------------------
 
 
@@ -324,6 +342,10 @@ func test_r3_four_hats() -> void:
 
 
 func test_r4_worn_on_the_head() -> void:
+	# The hat's reach is asked for below as not yet measured: whatever ran before in this process
+	# may have measured it, so the reaches are cleared ([method after_each] gives them back).
+	SpriteBounds._reaches.clear()
+	SpriteBounds.drop_unfinished()
 	var main: Main = _main()
 	_frame(main)
 	var knight: Hero = _hero(main, KNIGHT)

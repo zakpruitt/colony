@@ -135,7 +135,8 @@ func test_r1_two_tabs() -> void:
 	var names: Array[String] = []
 	for tab: UiButton in shop.tab_buttons:
 		names.append(tab.text)
-	assert_eq(names, ["Upgrades", "Heroes"] as Array[String], "two tabs, the tally's way")
+	var tabs: Array[String] = ["Upgrades", "Colony", "Heroes"]
+	assert_eq(names, tabs, "three tabs, the tally's way")
 	_press(main, KEY_U)
 	await _frames()
 	assert_true(shop.is_open(), "U opens the Camp")
@@ -149,7 +150,9 @@ func test_r1_two_tabs() -> void:
 	_frame(main)
 	assert_eq(sim.upgrades.rank(first), 1, "1 buys on the Upgrades tab")
 	_press(main, KEY_E)
-	assert_eq(shop.page(), ShopWindow.Page.HEROES, "E: the Heroes tab")
+	assert_eq(shop.page(), ShopWindow.Page.COLONY, "E: the Colony tab")
+	_press(main, KEY_E)
+	assert_eq(shop.page(), ShopWindow.Page.HEROES, "E again: the Heroes tab")
 	assert_true(shop.heroes.is_visible_in_tree(), "the heroes show")
 	assert_false(shop.rows[0].is_visible_in_tree(), "the cards do not")
 	_check_lit(shop, "on Heroes")
@@ -159,6 +162,8 @@ func test_r1_two_tabs() -> void:
 	_frame(main)
 	assert_eq(sim.upgrades.rank(first), 1, "1 buys nothing on the Heroes tab")
 	assert_false(sim.camp.auto_buy, "B switches nothing there")
+	_press(main, KEY_Q)
+	assert_eq(shop.page(), ShopWindow.Page.COLONY, "Q: back to Colony")
 	_press(main, KEY_Q)
 	assert_eq(shop.page(), ShopWindow.Page.UPGRADES, "Q: back to Upgrades")
 	_press(main, KEY_Q)
@@ -613,8 +618,8 @@ func test_r7_keys_help_wiki_showcase() -> void:
 	var keys: Dictionary[String, String] = {}
 	for entry: Array in KeyBook.entries():
 		keys[str(entry[0])] = str(entry[1])
-	assert_eq(str(keys.get("B", "")), "Upgrades tab: auto-buy on or off", "B")
-	assert_eq(str(keys.get("1-5", "")), "Upgrades tab: buy that upgrade", "1-5")
+	assert_eq(str(keys.get("B", "")), "Upgrade tabs: auto-buy on or off", "B")
+	assert_eq(str(keys.get("1-5", "")), "Upgrade tabs: buy that upgrade", "1-5")
 	assert_eq(str(keys.get("Q E", "")), "Hero window, Tally or Camp: change tab", "Q E")
 	var help: String = " ".join(PackedStringArray(HelpPanel.IDEA))
 	assert_string_contains(help, "Heroes tab", "help: where heroes are recruited")

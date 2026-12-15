@@ -596,12 +596,12 @@ func _reward(dead: Combatant) -> void:
 				_emit(SimEvent.Kind.AREA_OPENED, -1, -1, Content.area_ids().find(opened))
 
 
-## Gives [param hero] [param amount] XP, reporting it, each level it pays for and each
-## microskill a level brings; a hero at [constant Hero.LEVEL_CAP] is given and told nothing.
-## Returns how many levels were gained.
-func _give_xp(hero: Hero, amount: int) -> int:
+## Gives [param hero] [param base] XP (a kill's, quest's or cache's) times the XP upgrades, rounded,
+## telling of it, its levels and their microskills; nothing at the cap. Returns the levels gained.
+func _give_xp(hero: Hero, base: int) -> int:
 	if hero.at_cap():
 		return 0
+	var amount: int = _party.upgrades.xp_of(base)
 	_emit(SimEvent.Kind.XP_GAINED, -1, hero.id, amount)
 	var before: int = hero.level
 	var gained: int = hero.gain_xp(amount)

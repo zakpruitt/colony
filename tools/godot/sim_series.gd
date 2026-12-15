@@ -18,6 +18,7 @@ const MILESTONES: Dictionary[String, Array] = {
 	"tree_full": [SimEvent.Kind.TALENT_TAKEN],
 	"level": [SimEvent.Kind.LEVEL_UP],
 	"camp_maxed": [SimEvent.Kind.UPGRADE_BOUGHT],
+	"colony_maxed": [SimEvent.Kind.UPGRADE_BOUGHT],
 	"upgrade_maxed": [SimEvent.Kind.UPGRADE_BOUGHT],
 }
 
@@ -196,10 +197,20 @@ func _level() -> Dictionary:
 	return parts
 
 
-## True when every upgrade is at its highest rank.
+## True when every upgrade of the Camp's shelf is at its highest rank.
 func _camp_maxed() -> bool:
+	return _shelf_maxed(UpgradeDef.Shelf.CAMP)
+
+
+## True when every upgrade of the Colony's shelf is at its highest rank.
+func _colony_maxed() -> bool:
+	return _shelf_maxed(UpgradeDef.Shelf.COLONY)
+
+
+func _shelf_maxed(shelf: UpgradeDef.Shelf) -> bool:
 	for id: StringName in Content.upgrade_ids():
-		if _sim.upgrades.rank(id) < Content.upgrade(id).max_rank:
+		var def: UpgradeDef = Content.upgrade(id)
+		if def.shelf == shelf and _sim.upgrades.rank(id) < def.max_rank:
 			return false
 	return true
 

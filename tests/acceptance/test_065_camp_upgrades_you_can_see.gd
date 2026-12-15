@@ -63,7 +63,7 @@ func _headlines(main: Main, seconds: float = 12.0) -> Array[String]:
 
 ## Sets every upgrade but [param keep] to its top rank, so auto-buy can only buy [param keep].
 func _only_left(main: Main, keep: StringName) -> void:
-	for id: StringName in Content.upgrade_ids():
+	for id: StringName in Shelves.camp_ids():
 		if id != keep:
 			main.simulation.upgrades.set_rank(id, Content.upgrade(id).max_rank)
 
@@ -103,8 +103,8 @@ func test_r1_a_card_per_upgrade() -> void:
 	sim.upgrades.set_rank(MEDICINE, Content.upgrade(MEDICINE).max_rank)
 	_open_shop(main)
 	await _frames()
-	var ids: Array[StringName] = Content.upgrade_ids()
-	assert_eq(main.hud.shop.rows.size(), ids.size(), "a card per upgrade")
+	var ids: Array[StringName] = Shelves.camp_ids()
+	assert_eq(main.hud.shop.rows.size(), Content.upgrade_ids().size(), "a card per upgrade")
 	for i: int in mini(ids.size(), main.hud.shop.rows.size()):
 		var card: ShopRow = main.hud.shop.rows[i]
 		var def: UpgradeDef = Content.upgrade(ids[i])
@@ -170,7 +170,7 @@ func test_r1_a_card_per_upgrade() -> void:
 
 
 func test_r2_what_you_get_as_numbers() -> void:
-	for id: StringName in Content.upgrade_ids():
+	for id: StringName in Shelves.camp_ids():
 		var hint: String = Content.upgrade(id).gives
 		assert_false(hint.is_empty(), "%s names its stat" % id)
 		assert_lt(UiText.width(hint), 130, "%s: a short name" % id)
@@ -184,7 +184,7 @@ func test_r2_what_you_get_as_numbers() -> void:
 	sim.upgrades.set_rank(MEDICINE, Content.upgrade(MEDICINE).max_rank)
 	_open_shop(main)
 	await _frames()
-	for id: StringName in Content.upgrade_ids():
+	for id: StringName in Shelves.camp_ids():
 		var def: UpgradeDef = Content.upgrade(id)
 		var card: ShopRow = _row(main, id)
 		var rank: int = sim.upgrades.rank(id)
@@ -237,7 +237,7 @@ func test_r3_ranks_as_pips() -> void:
 	sim.party.set_resource(BONES, 1000)
 	_open_shop(main)
 	await _frames()
-	for id: StringName in Content.upgrade_ids():
+	for id: StringName in Shelves.camp_ids():
 		var def: UpgradeDef = Content.upgrade(id)
 		var card: ShopRow = _row(main, id)
 		var pips: ShopPips = card.pips
@@ -564,7 +564,7 @@ func test_r7_the_foot_and_the_keys() -> void:
 	assert_eq(sim.upgrades.rank(MEDICINE), 1, "3 buys while the shop is in front")
 	sim.party.gold = 10_000
 	for i: int in 5:
-		var id: StringName = Content.upgrade_ids()[i]
+		var id: StringName = Shelves.camp_ids()[i]
 		var rank: int = sim.upgrades.rank(id)
 		press((KEY_1 + i) as Key)
 		_frame(main)
@@ -601,8 +601,8 @@ func test_r8_nothing_lost() -> void:
 	await _frames()
 	# Every fact a row showed: its key, name, rank, what one rank gives, the bonus now, the whole
 	# price with the resource's icon, what is missing, and its tooltip.
-	for i: int in Content.upgrade_ids().size():
-		var id: StringName = Content.upgrade_ids()[i]
+	for i: int in Shelves.camp_ids().size():
+		var id: StringName = Shelves.camp_ids()[i]
 		var def: UpgradeDef = Content.upgrade(id)
 		var card: ShopRow = shop.rows[i]
 		var rank: int = sim.upgrades.rank(id)
@@ -664,7 +664,7 @@ func test_r9_true_in_a_crowded_frame() -> void:
 	sim.camp.set_auto_buy(true)
 	_frame(main, 300)
 	assert_gt(bought[0], 4, "setup: the player and auto-buy bought")
-	for id: StringName in Content.upgrade_ids():
+	for id: StringName in Shelves.camp_ids():
 		var def: UpgradeDef = Content.upgrade(id)
 		var card: ShopRow = _row(main, id)
 		var rank: int = sim.upgrades.rank(id)
@@ -695,7 +695,7 @@ func test_r9_true_in_a_crowded_frame() -> void:
 ## Each upgrade at [param rank_of]'s rank, no gold and no resource: the longest needs and prices.
 func _fill(main: Main, mastered: bool) -> void:
 	var sim: Simulation = main.simulation
-	for id: StringName in Content.upgrade_ids():
+	for id: StringName in Shelves.camp_ids():
 		var top: int = Content.upgrade(id).max_rank
 		sim.upgrades.set_rank(id, top if mastered and id != BLADES else top - 1)
 	sim.party.gold = 0
@@ -776,8 +776,8 @@ func test_r11_help_wiki_and_showcase() -> void:
 		keys[str(entry[0])] = str(entry[1])
 	# Spec 068 R2: the help calls the shop what its button does, the Camp.
 	assert_string_contains(str(keys.get("U", "")), "Camp", "U opens the shop")
-	assert_string_contains(str(keys.get("1-5", "")), "Upgrades tab", "1-5 buy in it")
-	assert_string_contains(str(keys.get("B", "")), "Upgrades tab", "B switches auto-buy")
+	assert_string_contains(str(keys.get("1-5", "")), "Upgrade tabs", "1-5 buy in it")
+	assert_string_contains(str(keys.get("B", "")), "Upgrade tabs", "B switches auto-buy")
 	var help: String = "\n".join(PackedStringArray(HelpPanel.IDEA))
 	assert_string_contains(help, "fifth rank", "help tells of the milestones")
 	var wiki: String = FileAccess.get_file_as_string(WIKI)

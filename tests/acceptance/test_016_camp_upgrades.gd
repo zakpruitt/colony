@@ -106,8 +106,8 @@ func _hour(seed_value: int, buying: bool) -> Vector2i:
 
 
 func test_r1_five_upgrades_are_valid() -> void:
-	var ids: Array[StringName] = Content.upgrade_ids()
-	assert_eq(ids.size(), UPGRADES.size(), "five upgrades: %s" % [ids])
+	var ids: Array[StringName] = Shelves.camp_ids()
+	assert_eq(ids.size(), UPGRADES.size(), "five Camp upgrades: %s" % [ids])
 	var last_order: int = -1000000
 	for i: int in UPGRADES.size():
 		var row: Array = UPGRADES[i]

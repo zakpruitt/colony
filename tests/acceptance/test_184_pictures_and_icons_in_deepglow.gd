@@ -13,7 +13,17 @@ const SHEETS: Dictionary[String, Array] = {
 	"pictures_tinker": ["gadget_lob", "sentry", "scan_beam", "arc_welder"],
 	"pictures_witch_doctor": ["hex_swarm", "pinprick", "soul_siphon", "big_juju"],
 	"pictures_upgrades":
-	["fat_purse", "field_medicine", "quick_march", "sharp_blades", "stout_armor"],
+	[
+		"fat_purse",
+		"field_medicine",
+		"quick_march",
+		"sharp_blades",
+		"stout_armor",
+		"colony_banner",
+		"colony_rampart",
+		"trade_post",
+		"deep_lore",
+	],
 	"pictures_paragon": ["power", "toughness", "quickness"],
 	"pictures_skills": ["lockpicker", "mender", "runereader", "strongarm", "trapspotter"],
 	"pictures_artifacts":

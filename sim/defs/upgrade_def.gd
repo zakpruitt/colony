@@ -1,11 +1,15 @@
 class_name UpgradeDef
 extends ContentDef
-## A party-wide camp upgrade bought with gold, rank by rank. Each rank adds
-## [member per_rank] to one stat's multiplier; the next rank costs
+## A party-wide upgrade bought with gold, rank by rank, on the Camp's shelf or the Colony's. Each
+## rank adds [member per_rank] to one stat's multiplier; the next rank costs
 ## [code]base_cost * cost_growth ^ rank[/code]. One .tres file per upgrade under
 ## res://data/upgrades.
 
-enum Stat { DAMAGE, HEALTH, REST_HEALING, TRAVEL_SPEED, GOLD }
+## What an upgrade raises. [code]XP[/code] multiplies every XP a hero is given; [code]SWAP[/code]
+## takes [member per_rank] a rank off [constant Upgrades.SWAP_RATE] ([method Upgrades.swap_rate]).
+enum Stat { DAMAGE, HEALTH, REST_HEALING, TRAVEL_SPEED, GOLD, XP, SWAP }
+## Which shelf of the Camp window lists it.
+enum Shelf { CAMP, COLONY }
 
 @export var id: StringName
 @export var display_name: String
@@ -16,7 +20,8 @@ enum Stat { DAMAGE, HEALTH, REST_HEALING, TRAVEL_SPEED, GOLD }
 @export var base_cost: int
 @export var cost_growth: float
 @export var max_rank: int
-## The resource the later ranks also cost, a [ResourceDef] id.
+## The resource the later ranks also cost, a [ResourceDef] id; empty when
+## [member every_resource] is on.
 @export var resource: StringName
 ## The first rank (counting from 0) that also costs the resource: the ranks before it cost gold
 ## alone.
@@ -30,6 +35,16 @@ enum Stat { DAMAGE, HEALTH, REST_HEALING, TRAVEL_SPEED, GOLD }
 ## What the upgrade raises, in a few words for the shop's line of numbers:
 ## "Damage and healing". A view hint: no rule reads it.
 @export var gives: String
+@export var shelf: Shelf = Shelf.CAMP
+## The area whose guardian, once beaten, opens the upgrade to be bought; empty, open from the
+## start.
+@export var opened_by: StringName
+## The journal's line as the upgrade opens ("Deep Lore can be studied"); needed with
+## [member opened_by].
+@export var opened_line: String = ""
+## True when a rank's resource price ([method resource_cost_at]) is that many of each resource
+## there is, [member resource] empty.
+@export var every_resource: bool = false
 
 
 ## The price of rank [param rank] + 1, or -1 when [param rank] is the maximum or beyond.
@@ -71,8 +86,14 @@ func validate() -> PackedStringArray:
 		problems.append("cost_growth %s is not above 1" % cost_growth)
 	if max_rank < 1:
 		problems.append("max_rank %d is below 1" % max_rank)
-	if Content.resource_def(resource) == null:
+	if every_resource and resource != &"":
+		problems.append("every_resource with resource '%s' named" % resource)
+	elif not every_resource and Content.resource_def(resource) == null:
 		problems.append("resource: unknown resource '%s'" % resource)
+	if opened_by != &"" and Content.area(opened_by) == null:
+		problems.append("opened_by: unknown area '%s'" % opened_by)
+	if opened_by != &"" and opened_line.is_empty():
+		problems.append("opened_by '%s' with no opened_line" % opened_by)
 	if resource_from_rank < 0:
 		problems.append("resource_from_rank %d is below 0" % resource_from_rank)
 	if resource_base < 1:

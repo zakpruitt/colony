@@ -25,7 +25,8 @@ python tools/dev.py sim --seed=1 --minutes=1800 --buy-upgrades --spend-talents -
 - Every summary, with or without these options, holds `milestones`: the real hours at which each
   first held, or null (`never` in the table). They are each area opened and its guardian beaten,
   every talent tree of the four going down full, the lowest of the four at levels 10, 24, 50 and
-  100, and each upgrade and then every upgrade at its highest rank. The list is one table,
+  100, each upgrade at its highest rank, and then every one of the Camp's (`camp_maxed`) and of
+  the Colony's (`colony_maxed`). The list is one table,
   `MILESTONES` in `tools/godot/sim_series.gd`; a spec that adds a milestone adds a row there.
 
 What the run does **not** play: it never goes back to an area it left (for that area's resources),
@@ -662,4 +663,193 @@ upgrade_maxed quick_march 1.14
 upgrade_maxed sharp_blades 19.93
 upgrade_maxed fat_purse never
 upgrade_maxed stout_armor never
+```
+
+## After spec 225: the Colony's shelf
+
+Spec 225 adds four Colony upgrades above the Camp's five, each opened by a guardian and priced in
+gold and some of every resource: War Banner (damage and healing, 50 ranks, opened by the Slime King),
+Rampart (health, 50 ranks, the Clay Colossus), Trade Post (the swap 3 then 2 for 1, 2 ranks, the Clay
+Colossus) and Deep Lore (every XP, 25 ranks, the Bone Lord). Auto-buy and `--buy-upgrades` buy the
+cheapest rank of either shelf. Measured on 2026-12-15 for seeds 1, 2 and 3 with
+
+```
+python tools/dev.py sim --seed=1 --minutes=4050 --buy-upgrades --spend-talents --winding --travel --series=270
+```
+
+(45 hours, a row every three; the tables below are `sim_table` of the JSON, as `--table` prints it).
+Spec 224's numbers beside each.
+
+| Milestone | Target | Seed 1 (224) | Seed 2 (224) | Seed 3 (224) | Average | Spec 224's window |
+|---|---|---|---|---|---|---|
+| The Claypits open | 0.33 h | 0.30 h (0.30) | 0.34 h (0.34) | 0.30 h (0.30) | 0.31 h | 0.25 to 0.45 h |
+| The Old Crypt open | 2 h | 1.94 h (1.94) | 1.74 h (1.74) | 1.68 h (1.68) | 1.79 h | 1.5 to 2.6 h |
+| Ember Deep open | 6 h | 5.63 h (5.67) | 3.73 h (4.27) | 4.57 h (4.70) | 4.64 h | 4.5 to 7.5 h |
+| The Deep Maw beaten | 15 h | 11.33 h (13.57) | 11.41 h (14.45) | 10.60 h (13.30) | 11.11 h | 11 to 19 h |
+| The talent tree full | 3 h | 1.92 h (1.92) | 1.71 h (1.72) | 1.65 h (1.65) | 1.76 h |  |
+| Lowest of the four at level 50 |  | 11.04 h (12.20) | 11.39 h (13.24) | 10.57 h (11.85) | 11.00 h |  |
+| The Camp's upgrades maxed | 40 h | never in 45 h | never in 45 h | never in 45 h |  |  |
+| The Colony's upgrades maxed |  | never in 45 h | never in 45 h | never in 45 h |  |  |
+
+The Colony's ranks, War Banner / Rampart / Trade Post / Deep Lore, with Sharp Blades' beside them:
+
+| Hour | Seed 1 | Seed 2 | Seed 3 |
+|---|---|---|---|
+| 15 h | 22 / 22 / 1 / 9 (Sharp Blades 25) | 21 / 21 / 1 / 9 (Sharp Blades 25) | 22 / 22 / 1 / 9 (Sharp Blades 25) |
+| 30 h | 28 / 28 / 1 / 14 (Sharp Blades 28) | 27 / 27 / 1 / 13 (Sharp Blades 28) | 28 / 28 / 1 / 14 (Sharp Blades 28) |
+| 45 h | 32 / 32 / 1 / 16 (Sharp Blades 29) | 32 / 32 / 1 / 16 (Sharp Blades 29) | 32 / 32 / 1 / 16 (Sharp Blades 29) |
+
+What they say:
+
+- **The Colony's shelf is a long goal.** War Banner and Rampart are bought side by side, near rank
+  22 at 15 hours, 28 at 30 and 32 at 45, of 50; Deep Lore reaches 9, 14 and 16 of 25. Nothing of the
+  Colony is maxed in 45 hours, nor is the Camp (Sharp Blades stands at 29 of 30 at 45 hours): spec
+  224's "never in 20 h" is now "never in 45 h". 229 fits the whole.
+- **Trade Post stops at rank 1.** Its second rank (600,000 gold and 100 of each) is never the
+  cheapest rank going, so auto-buy never reaches it in 45 hours; a player buying by hand would.
+- **The early hours are as they were.** Every milestone before the Old Crypt opens is 224's to the
+  hundredth: the Colony costs 4,000 gold a rank at least, more than the party holds before then.
+- **Later, the party is stronger sooner.** Ember Deep opens a little sooner (4.64 hours on average,
+  4.88 before), the Deep Maw falls near 11.1 hours where it fell near 13.8, and level 50 comes near
+  11.0 hours instead of 12.4. Every guardian's average stays inside 224's window, but two seeds'
+  own times fall outside one: Ember Deep on seed 2 at 3.73 hours, 0.77 hours under the window's 4.5
+  (its width is 3 hours, so a little more than a quarter of it), and the Deep Maw on seed 3 at 10.60
+  hours, 0.40 under 11 (within a quarter of its 8). 229 fits the guardians to the whole.
+
+### Seed 1
+
+```
+real h        area         stage  levels    gold  gold/h    xp/h  wipes
+  3.00   old_crypt    5 (safe 5)   27-27    3444   43848   54691     28
+  6.00  ember_deep    5 (safe 5)   34-34   13225   74931   86168     25
+  9.00  ember_deep    5 (safe 5)   45-45   14322  217780  261652     26
+ 12.00  ember_deep   10 (safe 9)   51-51    3740  238090  295449     23
+ 15.00  ember_deep    9 (safe 9)   56-56   71656  253596  299401     23
+ 18.00  ember_deep   10 (safe 9)   60-60   33897  270054  323262     22
+ 21.00  ember_deep    9 (safe 9)   64-64   22615  273576  331345     23
+ 24.00  ember_deep  14 (safe 14)   67-67   47026  283788  319268     16
+ 27.00  ember_deep  15 (safe 14)   69-69   66698  276800  312455     20
+ 30.00  ember_deep  14 (safe 14)   71-71  233337  276406  312155     20
+ 33.00  ember_deep  15 (safe 14)   73-73   18218  277473  322178     20
+ 36.00  ember_deep  15 (safe 14)   75-75  277547  277334  319214     20
+ 39.00  ember_deep  15 (safe 14)   77-77  210449  286705  328150     20
+ 42.00  ember_deep  15 (safe 14)   79-79  365659  286293  331682     20
+ 45.00  ember_deep  15 (safe 14)   81-81   72985  289761  336843     20
+
+area_opened mossy_hollow 0.00
+area_opened claypits 0.30
+area_opened old_crypt 1.94
+area_opened ember_deep 5.63
+camp_maxed never
+colony_maxed never
+guardian_beaten mossy_hollow 0.30
+guardian_beaten claypits 1.94
+guardian_beaten old_crypt 5.63
+guardian_beaten ember_deep 11.33
+level 10 0.28
+level 24 1.92
+level 50 11.04
+level 100 never
+tree_full 1.92
+upgrade_maxed field_medicine 1.21
+upgrade_maxed quick_march 1.37
+upgrade_maxed colony_rampart never
+upgrade_maxed deep_lore never
+upgrade_maxed fat_purse never
+upgrade_maxed sharp_blades never
+upgrade_maxed stout_armor never
+upgrade_maxed trade_post never
+upgrade_maxed colony_banner never
+```
+
+### Seed 2
+
+```
+real h        area         stage  levels    gold  gold/h    xp/h  wipes
+  3.00   old_crypt    5 (safe 5)   29-29    3049   57752   73554     27
+  6.00  ember_deep    5 (safe 5)   39-39   15662  140626  160880     25
+  9.00  ember_deep    5 (safe 5)   46-46   29328  170693  200592     25
+ 12.00  ember_deep    9 (safe 9)   50-50   44717  177590  213280     21
+ 15.00  ember_deep    9 (safe 9)   54-54   38254  186251  218789     22
+ 18.00  ember_deep   10 (safe 9)   57-57   74602  193859  225979     22
+ 21.00  ember_deep    9 (safe 9)   60-60    4400  200621  238208     23
+ 24.00  ember_deep    9 (safe 9)   63-63   32684  197474  236372     22
+ 27.00  ember_deep  14 (safe 14)   66-66  145000  303009  352584     17
+ 30.00  ember_deep  14 (safe 14)   69-69  129268  325444  373119     20
+ 33.00  ember_deep  14 (safe 14)   72-72    3408  341015  399830     20
+ 36.00  ember_deep  14 (safe 14)   75-75  170334  336573  389975     20
+ 39.00  ember_deep  14 (safe 14)   77-77  323663  348519  400915     20
+ 42.00  ember_deep  14 (safe 14)   79-79  319552  341877  410631     20
+ 45.00  ember_deep  14 (safe 14)   81-81  204084  348830  414635     20
+
+area_opened mossy_hollow 0.00
+area_opened claypits 0.34
+area_opened old_crypt 1.74
+area_opened ember_deep 3.73
+camp_maxed never
+colony_maxed never
+guardian_beaten mossy_hollow 0.34
+guardian_beaten claypits 1.74
+guardian_beaten old_crypt 3.73
+guardian_beaten ember_deep 11.41
+level 10 0.32
+level 24 1.71
+level 50 11.39
+level 100 never
+tree_full 1.71
+upgrade_maxed field_medicine 1.09
+upgrade_maxed quick_march 1.21
+upgrade_maxed colony_rampart never
+upgrade_maxed deep_lore never
+upgrade_maxed fat_purse never
+upgrade_maxed sharp_blades never
+upgrade_maxed stout_armor never
+upgrade_maxed trade_post never
+upgrade_maxed colony_banner never
+```
+
+### Seed 3
+
+```
+real h        area         stage  levels    gold  gold/h    xp/h  wipes
+  3.00   old_crypt    5 (safe 5)   29-29    5365   55309   68550     30
+  6.00  ember_deep    5 (safe 5)   38-38    1454  115785  144044     26
+  9.00  ember_deep    5 (safe 5)   46-46   31860  184881  246954     24
+ 12.00  ember_deep    9 (safe 9)   52-52   13662  221982  269278     22
+ 15.00  ember_deep   10 (safe 9)   56-56   79602  252937  280839     22
+ 18.00  ember_deep    9 (safe 9)   60-60    7598  258639  290065     23
+ 21.00  ember_deep   10 (safe 9)   63-63  106810  260042  299758     22
+ 24.00  ember_deep  14 (safe 14)   66-66  164637  284846  320590     17
+ 27.00  ember_deep  14 (safe 14)   69-69   36749  288059  326350     20
+ 30.00  ember_deep  14 (safe 14)   71-71  235684  287171  319419     20
+ 33.00  ember_deep  14 (safe 14)   73-73   55005  288953  333514     20
+ 36.00  ember_deep  14 (safe 14)   75-75   63762  290840  325718     20
+ 39.00  ember_deep  15 (safe 14)   77-77  294195  288852  332507     19
+ 42.00  ember_deep  15 (safe 14)   79-79   79561  288876  333226     20
+ 45.00  ember_deep  15 (safe 14)   81-81  193359  299387  346487     20
+
+area_opened mossy_hollow 0.00
+area_opened claypits 0.30
+area_opened old_crypt 1.68
+area_opened ember_deep 4.57
+camp_maxed never
+colony_maxed never
+guardian_beaten mossy_hollow 0.30
+guardian_beaten claypits 1.68
+guardian_beaten old_crypt 4.57
+guardian_beaten ember_deep 10.60
+level 10 0.28
+level 24 1.65
+level 50 10.57
+level 100 never
+tree_full 1.65
+upgrade_maxed field_medicine 1.03
+upgrade_maxed quick_march 1.14
+upgrade_maxed colony_rampart never
+upgrade_maxed deep_lore never
+upgrade_maxed fat_purse never
+upgrade_maxed sharp_blades never
+upgrade_maxed stout_armor never
+upgrade_maxed trade_post never
+upgrade_maxed colony_banner never
 ```

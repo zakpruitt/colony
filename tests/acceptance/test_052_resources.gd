@@ -416,13 +416,13 @@ func test_r5_nothing_offers_an_upgrade_the_party_cannot_pay() -> void:
 
 func test_r6_auto_buy_pays_both_prices() -> void:
 	var sim := Simulation.new(SEED)
-	for id: StringName in Content.upgrade_ids():
+	for id: StringName in Shelves.camp_ids():
 		sim.upgrades.set_rank(id, 3)
 	sim.party.gold = 1_000_000
 	sim.camp.set_auto_buy(true)
 	for i: int in 100:
 		sim.step()
-	for id: StringName in Content.upgrade_ids():
+	for id: StringName in Shelves.camp_ids():
 		assert_eq(sim.upgrades.rank(id), 3, "%s not bought without its resource" % id)
 	assert_eq(sim.upgrades.cheapest_affordable(sim.party), &"", "nothing can be paid in full")
 	sim.party.set_resource(GLOWCAPS, 5)

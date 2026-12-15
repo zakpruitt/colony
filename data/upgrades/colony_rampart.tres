@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="UpgradeDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/upgrade_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"colony_rampart"
+display_name = "Rampart"
+description = "+2% health"
+order = 7
+stat = 1
+per_rank = 0.02
+base_cost = 4000
+cost_growth = 1.158
+max_rank = 50
+resource = &""
+resource_from_rank = 0
+resource_base = 2
+resource_growth = 1.1
+gives = "Health"
+shelf = 1
+opened_by = &"claypits"
+opened_line = "The colony can build a Rampart"
+every_resource = true

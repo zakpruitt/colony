@@ -1,10 +1,12 @@
 class_name ShopWindow
 extends WindowContent
-## The Camp window on the UI layer, in two tabs under a row of tab buttons, as the tally has its
-## row. The Upgrades tab is the upgrade shop: one row ([ShopRow]) per camp upgrade in shop order,
-## an [code]edge[/code] hairline between rows, then at its foot a sentence in [code]soft[/code]
-## saying what Auto-buy does; the Auto-buy switch, a quiet button lit while it is on, stands at
-## the right of the tab row while this tab shows. The Heroes tab ([RosterTab], in
+## The Camp window on the UI layer, in three tabs under a row of tab buttons, as the tally has its
+## row. The Upgrades tab is the upgrade shop: one row ([ShopRow]) per upgrade of the Camp's shelf
+## in shop order, an [code]edge[/code] hairline between rows, then at its foot a sentence in
+## [code]soft[/code] saying what Auto-buy does; the Auto-buy switch, a quiet button lit while it
+## is on, stands at the right of the tab row while either shelf shows. The Colony tab lists the
+## Colony's shelf the same way, each row's number key its place on that shelf, as tall as the
+## Upgrades tab, with its own sentence at the foot. The Heroes tab ([RosterTab], in
 ## [member heroes_scroll], as tall as its cards up to the room the window has, scrolling past it) is
 ## where heroes are recruited and the four going down are chosen. It opens over the running
 ## game, never pauses it, and opens on the tab it last showed.
@@ -19,22 +21,24 @@ extends WindowContent
 ## row's box and bursts its icon through [member moment]. Every fifth rank and the top one get a
 ## banner with the upgrade's picture. A stale purchase starts none of it. [kbd]1[/kbd] to
 ## [kbd]5[/kbd] buy and [kbd]B[/kbd] switches auto-buy while the Camp is the front window on its
-## Upgrades tab (the window keys hear them); [kbd]Q[/kbd] and [kbd]E[/kbd] change tab, and
+## Upgrades or Colony tab (the window keys hear them); [kbd]Q[/kbd] and [kbd]E[/kbd] change tab, and
 ## [kbd]Esc[/kbd] drops a choice of swap on the Heroes tab (else it closes the window), while the
 ## Camp is in front. While it is closed, it words nothing: its rows only run their glints on, and
 ## are brought up to date as it opens; its tag on the bar's Camp button counts the upgrades the
-## party can pay for and the classes it can recruit ([method WindowContent._show_badge]).
+## party can pay for, on either shelf, and the classes it can recruit
+## ([method WindowContent._show_badge]).
 
-## Its two tabs, in the order of their buttons.
-enum Page { UPGRADES, HEROES }
+## Its three tabs, in the order of their buttons.
+enum Page { UPGRADES, COLONY, HEROES }
 
 ## The window's id and title (its key is its entry's, in [WindowBook]).
 const ID: StringName = &"shop"
 const TITLE: String = "Camp"
 ## The tab buttons' words and tooltips, in [enum Page] order.
-const TAB_NAMES: Array[String] = ["Upgrades", "Heroes"]
+const TAB_NAMES: Array[String] = ["Upgrades", "Colony", "Heroes"]
 const TAB_TIPS: Array[String] = [
 	"Spend gold on upgrades for the whole party.",
+	"Spend gold and every resource on the colony's upgrades, opened as guardians fall.",
 	"Recruit heroes, and choose the four who go down.",
 ]
 ## UI pixels between the tab row and the tab under it, and the room a scroll bar takes at the
@@ -43,6 +47,8 @@ const TABS_GAP: int = 4
 const SCROLL_ROOM: float = 12.0
 ## The Auto-buy switch's sentence.
 const AUTO_BUY_LINE: String = "Auto-buy: the cheapest upgrade the party can pay for, one at a time."
+## The Colony tab's sentence at its foot.
+const COLONY_LINE: String = "Each opens when a guardian falls, and costs some of every resource."
 ## UI pixels between rows (their own height is the space; a hairline divides them), and between
 ## the rows and the foot.
 const ROW_GAP: int = 0
@@ -58,7 +64,8 @@ var tab_buttons: Array[UiButton] = []
 ## The Heroes tab, and what it scrolls in.
 var heroes: RosterTab
 var heroes_scroll: ScrollContainer
-## One row per upgrade, in [method Content.upgrade_ids] order.
+## One row per upgrade, in [method Content.upgrade_ids] order: the Camp's shelf, then the
+## Colony's.
 var rows: Array[ShopRow] = []
 ## The Auto-buy switch (in the tab row), lit while auto-buy is on, and the sentence at the foot.
 var auto_buy_button: UiButton
@@ -79,8 +86,11 @@ var moment: UiMoment:
 var _simulation: Simulation
 var _world: World
 var _page: Page = Page.UPGRADES
-## The Upgrades tab.
+## The Upgrades tab and the Colony tab.
 var _upgrades: VBoxContainer
+var _colony: VBoxContainer
+## Each shelf's rows, in shop order: what the number keys buy on its tab.
+var _shelves: Dictionary[Page, Array] = {Page.UPGRADES: [], Page.COLONY: []}
 ## The purchases the player asked for that have not been heard yet: each upgrade, and the tick it
 ## was asked on.
 var _asked_ids: Array[StringName] = []
@@ -127,38 +137,58 @@ func setup(simulation: Simulation, world: World) -> void:
 	auto_buy_button.quiet = true
 	auto_buy_button.pressed.connect(toggle_auto_buy)
 	tabs.add_child(auto_buy_button)
-	_upgrades = VBoxContainer.new()
-	_upgrades.name = "Upgrades"
-	_upgrades.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_upgrades.add_theme_constant_override(&"separation", ROW_GAP)
-	add_child(_upgrades)
-	var ids: Array[StringName] = Content.upgrade_ids()
-	for i: int in ids.size():
-		if i > 0:
-			_upgrades.add_child(_rule())
-		var row := ShopRow.new(ids[i], i)
-		row.buy_button.pressed.connect(buy_row.bind(i))
-		_upgrades.add_child(row)
+	_upgrades = _shelf("Upgrades")
+	_colony = _shelf("Colony")
+	for id: StringName in Content.upgrade_ids():
+		var tab: Page = Page.UPGRADES
+		if Content.upgrade(id).shelf == UpgradeDef.Shelf.COLONY:
+			tab = Page.COLONY
+		var shelf: Array = _shelves[tab]
+		var holder: VBoxContainer = _colony if tab == Page.COLONY else _upgrades
+		if not shelf.is_empty():
+			holder.add_child(_rule())
+		var row := ShopRow.new(id, shelf.size())
+		row.buy_button.pressed.connect(_buy_on.bind(tab, shelf.size()))
+		holder.add_child(row)
+		shelf.append(row)
 		rows.append(row)
-	var spacer := Control.new()
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	spacer.custom_minimum_size.y = FOOT_GAP - ROW_GAP
-	_upgrades.add_child(spacer)
-	_upgrades.add_child(_rule())
-	var foot := VBoxContainer.new()
-	foot.name = "Foot"
-	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	foot.add_theme_constant_override(&"separation", 2)
-	_upgrades.add_child(foot)
-	auto_buy_caption = UiText.label(AUTO_BUY_LINE, UiColours.SOFT)
+	auto_buy_caption = _foot(_upgrades, AUTO_BUY_LINE)
 	auto_buy_caption.name = "AutoBuyCaption"
-	foot.add_child(auto_buy_caption)
+	_foot(_colony, COLONY_LINE).name = "ColonyCaption"
 	if world != null:
 		world.listeners.hear(_on_sim_event, [SimEvent.Kind.UPGRADE_BOUGHT])
 	_build_heroes(simulation, world)
 	for row: ShopRow in rows:
 		row.refresh(simulation.upgrades, simulation.party, 0.0)  # right before it is ever open
 	advance(0.0)
+
+
+## A shelf's tab, its rows added by [method setup].
+func _shelf(page_name: String) -> VBoxContainer:
+	var made := VBoxContainer.new()
+	made.name = page_name
+	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	made.add_theme_constant_override(&"separation", ROW_GAP)
+	add_child(made)
+	return made
+
+
+## Ends [param shelf] with a gap, a hairline and [param line] in [code]soft[/code] under them;
+## returns the line's label.
+func _foot(shelf: VBoxContainer, line: String) -> Label:
+	var spacer := Control.new()
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	spacer.custom_minimum_size.y = FOOT_GAP - ROW_GAP
+	shelf.add_child(spacer)
+	shelf.add_child(_rule())
+	var foot := VBoxContainer.new()
+	foot.name = "Foot"
+	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	foot.add_theme_constant_override(&"separation", 2)
+	shelf.add_child(foot)
+	var caption: Label = UiText.label(line, UiColours.SOFT)
+	foot.add_child(caption)
+	return caption
 
 
 ## Gives each row its tooltip, a card: the picture, both prices of the next rank and where
@@ -228,6 +258,7 @@ func _count_changed() -> bool:
 		_counted_from.see(party.resource(id))
 	for row: ShopRow in rows:
 		_counted_from.see(_simulation.upgrades.rank(row.id))
+		_counted_from.see(_simulation.upgrades.is_open(row.id))
 	_counted_from.see(party.heroes.size())
 	_counted_from.see(party.bench.size())
 	for class_id: StringName in party.artifacts:
@@ -243,10 +274,10 @@ func auto_buy_on() -> bool:
 	return _simulation != null and _simulation.camp.auto_buy
 
 
-## Asks the simulation to switch auto-buy over, if the shop is open on its Upgrades tab;
-## otherwise does nothing.
+## Asks the simulation to switch auto-buy over, if the shop is open on a shelf's tab; otherwise
+## does nothing.
 func toggle_auto_buy() -> void:
-	if not is_open() or _simulation == null or _page != Page.UPGRADES:
+	if not is_open() or _simulation == null or _page == Page.HEROES:
 		return
 	var enabled: bool = not auto_buy_on()
 	_asked_auto_buy = 1 if enabled else 0
@@ -254,7 +285,7 @@ func toggle_auto_buy() -> void:
 	advance(0.0)
 
 
-## How many upgrades the party can pay both prices of the next rank of.
+## How many upgrades, of either shelf, the party can pay both prices of the next rank of.
 func affordable_count() -> int:
 	if _simulation == null:
 		return 0
@@ -265,12 +296,21 @@ func affordable_count() -> int:
 	return count
 
 
-## Asks the simulation to buy the next rank of row [param index] (0-based), if the shop is open
-## on its Upgrades tab and the party can pay for it; otherwise does nothing.
+## Asks the simulation to buy the next rank of row [param index] (0-based) of the shelf showing,
+## if the shop is open on a shelf's tab and the party can pay for it; otherwise does nothing.
 func buy_row(index: int) -> void:
-	if not is_open() or index < 0 or index >= rows.size() or _page != Page.UPGRADES:
+	_buy_on(_page, index)
+
+
+## Buys row [param index] of the shelf on tab [param on], as [method buy_row] does, only while
+## that tab shows.
+func _buy_on(on: Page, index: int) -> void:
+	if not is_open() or _page != on or not _shelves.has(on):
 		return
-	var row: ShopRow = rows[index]
+	var shelf: Array = _shelves[on]
+	if index < 0 or index >= shelf.size():
+		return
+	var row: ShopRow = shelf[index]
 	row.refresh(_simulation.upgrades, _simulation.party, 0.0)
 	if row.affordable():
 		_simulation.camp.buy_upgrade(row.id)
@@ -354,6 +394,8 @@ func _build_heroes(simulation: Simulation, world: World) -> void:
 ## the tree: they are worked out again as it opens, as the tab changes and as the cards change.
 func _fit_heroes() -> void:
 	var upgrades: Vector2 = _upgrades.get_combined_minimum_size()
+	if _colony.custom_minimum_size.y != upgrades.y:
+		_colony.custom_minimum_size.y = upgrades.y
 	heroes.fit_width(upgrades.x - SCROLL_ROOM)
 	var tall: float = maxf(heroes.get_combined_minimum_size().y, upgrades.y)
 	var room := Vector2(upgrades.x, minf(tall, _room_below()))
@@ -374,7 +416,7 @@ func _room_below() -> float:
 		return INF
 	var page_tall: float = (
 		_upgrades.get_combined_minimum_size().y
-		if _upgrades.visible
+		if _page != Page.HEROES
 		else heroes_scroll.custom_minimum_size.y
 	)
 	var around: float = holder.get_combined_minimum_size().y - page_tall
@@ -384,7 +426,8 @@ func _room_below() -> float:
 
 func _show_page() -> void:
 	_upgrades.visible = _page == Page.UPGRADES
-	auto_buy_button.visible = _page == Page.UPGRADES
+	_colony.visible = _page == Page.COLONY
+	auto_buy_button.visible = _page != Page.HEROES
 	heroes_scroll.visible = _page == Page.HEROES
 	for i: int in tab_buttons.size():
 		tab_buttons[i].lit = i == _page

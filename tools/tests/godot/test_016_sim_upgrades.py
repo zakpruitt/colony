@@ -10,7 +10,17 @@ import unittest
 
 from test_sim_command import run_sim
 
-UPGRADE_IDS = ["sharp_blades", "stout_armor", "field_medicine", "quick_march", "fat_purse"]
+UPGRADE_IDS = [
+    "sharp_blades",
+    "stout_armor",
+    "field_medicine",
+    "quick_march",
+    "fat_purse",
+    "colony_banner",
+    "colony_rampart",
+    "trade_post",
+    "deep_lore",
+]
 
 
 class SimUpgradesTest(unittest.TestCase):

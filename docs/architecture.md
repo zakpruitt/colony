@@ -499,8 +499,10 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   player's (it bursts through `Main`'s `ShopWindow.moment`), any other auto-buy's. Only a fresh purchase
   flashes, bursts or announces; every fifth rank and the top one get a banner. `UiTip.card_for` reads
   the card a control was given.
-- **The Camp window's tabs** (spec 114): `ShopWindow` is a row of tab buttons over two pages,
-  `Upgrades` (the cards and the foot, in `_upgrades`) and `Heroes` (a `RosterTab` in
+- **The Camp window's tabs** (spec 114; the Colony tab, spec 225): `ShopWindow` is a row of tab
+  buttons over three pages, `Upgrades` (the cards and the foot, in `_upgrades`), `Colony` (the
+  Colony's shelf the same way, in `_colony`, as tall as `_upgrades`; `buy_row` and the number keys
+  buy the shelf showing) and `Heroes` (a `RosterTab` in
   `heroes_scroll`, given the Upgrades page's size so the window keeps one size on either and the
   tab scrolls inside it), and opens on the page it last showed. `RosterTab` hears the world's
   events itself and makes its `RosterCard`s again the moment the colony changes (`ARTIFACT_FOUND`,
@@ -969,7 +971,23 @@ them (`ResourceSave`); a save without it was made before swaps and answers by th
 now, or an upgrade naming it bought past `resource_from_rank`). With no resource held and no guardian beaten the state hash is
 what it was, so the recorded hashes changed only where they now include resources.
 `AreaTravel.guardians_beaten` keeps the areas whose guardian has been beaten at least once
-(`AreaTravel.is_beaten`); the area map reads it. On screen, the `Purse` (spec 061) shows
+(`AreaTravel.is_beaten`); the area map reads it.
+
+**The Colony's shelf** (spec 225). An `UpgradeDef` stands on a shelf (`shelf`, `CAMP` by default or
+`COLONY`), may wait for an area's guardian (`opened_by`) and may be priced in every resource
+(`every_resource`: each rank costs `resource_cost_at(rank)` of each resource, `resource` empty).
+`Upgrades` is not given the expedition: `AreaTravel`, as it is made, hands it its
+`guardians_beaten` (`Upgrades.see_beaten`), and `Upgrades.is_open` reads that, so a guardian
+beaten or a save loaded opens what it opens at once with nothing to save. A closed upgrade is not
+`can_pay` nor `has_resource_for`, so the buy, auto-buy, the shop, its tag, the goals and the defeat
+note all pass it by. One priced in every resource is covered when what the others can spare (all
+but each one's own price and its last one) pays `Upgrades.swap_rate()` for each one short all told;
+`payment` takes the most spare first. `swap_rate()` is `SWAP_RATE` less the ranks of upgrades
+raising `SWAP` (Trade Post), never below 2. Every XP a hero is given goes through
+`Expedition._give_xp`, which multiplies it by the `XP` stat (Deep Lore). The state hash lists the
+Colony's ranks after the Camp's only once one is bought. The Camp window's Colony tab lists the
+shelf (`ShopWindow.Page.COLONY`); the journal tells of an upgrade opened once, on the guardian
+slain that opened it. On screen, the `Purse` (spec 061) shows
 the counts and `ResourceEffects` (made by `CombatEffects`) sends a drop's icons rising from the monster to it.
 
 ## Talents and paragon
