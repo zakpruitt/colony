@@ -859,8 +859,12 @@ held but whose resource is short is still paid (spec 223): each one missing cost
 order on a tie), never a resource's last one. `can_pay` (and `has_resource_for`, which ignores the
 gold) sums what the others can spare without building anything, as it is asked every tick;
 `Upgrades.payment` names what a buy takes, resource id to count, and is asked only by the buy and
-by a Camp row whose words change (`Short 7 old bones: pays 28 embers`). Because a swap never takes
-a last one, `Camp.has_gathered` still needs no saved field. With no resource held and no guardian beaten the state hash is
+by a Camp row whose words change (`Short 7 old bones: pays 28 embers`). A rank paid wholly by a
+swap would make a rank count lie about which resources were found, so the camp keeps them: at the
+start of each step (`Camp.apply`, before any command can spend) it notes every resource held, and
+`Camp.has_gathered` answers from that and what is held now. The save's optional `gathered` lists
+them (`ResourceSave`); a save without it was made before swaps and answers by the older rule (held
+now, or an upgrade naming it bought past `resource_from_rank`). With no resource held and no guardian beaten the state hash is
 what it was, so the recorded hashes changed only where they now include resources.
 `AreaTravel.guardians_beaten` keeps the areas whose guardian has been beaten at least once
 (`AreaTravel.is_beaten`); the area map reads it. On screen, the `Purse` (spec 061) shows
