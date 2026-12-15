@@ -79,7 +79,9 @@ incomplete, stop and report the question.
   name a constant `KEY_…`), and presses each listed key to see it do something. Input code asks
   `KeyBook.pressed(event, key)` (or `fresh_key`), never `key.echo` itself (the `harness` step fails on a
   `.echo` read under `game/` outside `key_book.gd`), and a sentence that names a key asks
-  `KeyBook.label(action)` for its letter.
+  `KeyBook.label(action)` for its letter. The help's width follows its longest row: a longer phrase in
+  `KeyBook.ROWS` widens it until it meets the journal at 960x540 and `test_058` fails, so run that
+  after rewording a row.
 - **gdlint caps a class at 20 public methods (statics apart) and a file at 1000 lines.**
   `World` and `CharacterSprite` are held to 850 lines and 17 public methods (spec 202): who stands
   in the world is `World.cast` (`WorldCast`, the Characters node; it holds `StageCast` as `ahead`), the
