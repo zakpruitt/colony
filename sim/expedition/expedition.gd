@@ -549,7 +549,7 @@ func _overwhelm() -> void:
 
 ## Passes the battle's events on, stamped with this tick, and answers each death in its place
 ## among them: a hero's clears its bit of [param standing] (see [method _fight]), a monster's
-## rewards the heroes still standing. Returns what is left standing.
+## rewards the heroes. Returns what is left standing.
 func _take_battle_events(standing: int) -> int:
 	for event: SimEvent in battle.drain_events():
 		event.tick = _tick
@@ -560,28 +560,29 @@ func _take_battle_events(standing: int) -> int:
 		if dead.team == Combatant.Team.HEROES:
 			standing &= ~(1 << _rank_of(dead.id))
 		else:
-			_reward(dead, standing)
+			_reward(dead)
 	return standing
 
 
-## XP for every hero standing (by its bit of [param standing]) when [param dead] fell, and gold
-## for the party.
-func _reward(dead: Combatant, standing: int) -> void:
+## XP for every hero going down, standing or fallen, and gold for the party, both grown by the
+## level [param dead] was killed at ([KillReward]).
+func _reward(dead: Combatant) -> void:
 	var def: MonsterDef = Content.monster(dead.def_id)
-	for i: int in _party.heroes.size():
-		if (standing & (1 << i)) == 0:
+	var xp: int = KillReward.xp(def, dead.level)
+	for hero: Hero in _party.heroes:
+		if _give_xp(hero, xp) == 0:
 			continue
-		var hero: Hero = _party.heroes[i]
-		if _give_xp(hero, def.xp) == 0:
-			continue
-		# The hero fights on with its new numbers, healed by the health it gained.
+		# The hero fights on with its new numbers, healed by the health it gained; a fallen one
+		# stays down until it is revived.
 		var fighter: Combatant = battle.combatant(hero.id)
 		var grown: Combatant = hero.combatant()
-		fighter.health += grown.max_health - fighter.max_health
+		if fighter.is_alive():
+			fighter.health += grown.max_health - fighter.max_health
 		fighter.max_health = grown.max_health
 		fighter.damage = grown.damage
 		fighter.level = hero.level
-	var gold: int = _loot_rng.next_int(def.gold_min, def.gold_max)
+	var rolled: int = _loot_rng.next_int(def.gold_min, def.gold_max)
+	var gold: int = KillReward.gold(rolled, def, dead.level)
 	if _labyrinth.level(_battle_key.x).chambers[_battle_key.y].kind == LabyrinthChamber.Kind.VAULT:
 		gold *= _VAULT_GOLD_FACTOR
 	gold = roundi(gold * _upgrade(UpgradeDef.Stat.GOLD))
@@ -597,8 +598,11 @@ func _reward(dead: Combatant, standing: int) -> void:
 
 
 ## Gives [param hero] [param amount] XP, reporting it, each level it pays for and each
-## microskill a level brings. Returns how many levels were gained.
+## microskill a level brings; a hero at [constant Hero.LEVEL_CAP] is given and told nothing.
+## Returns how many levels were gained.
 func _give_xp(hero: Hero, amount: int) -> int:
+	if hero.at_cap():
+		return 0
 	_emit(SimEvent.Kind.XP_GAINED, -1, hero.id, amount)
 	var before: int = hero.level
 	var gained: int = hero.gain_xp(amount)

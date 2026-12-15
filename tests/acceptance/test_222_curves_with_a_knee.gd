@@ -55,9 +55,7 @@ func test_r1_a_kill_pays_by_level() -> void:
 	assert_between(at_base.y, 3, 8, "and its gold")
 	var later: Vector2i = _kill(&"goblin", goblin.base_level + 10)
 	assert_eq(later.x, roundi(14 * pow(1.06, 10)), "ten levels on, its XP has grown")
-	assert_between(
-		later.y, roundi(3 * pow(1.08, 10)), roundi(8 * pow(1.08, 10)), "and its gold"
-	)
+	assert_between(later.y, roundi(3 * pow(1.08, 10)), roundi(8 * pow(1.08, 10)), "and its gold")
 	assert_gt(later.y, 8, "more than a goblin at its base level can pay")
 	var king: MonsterDef = Content.monster(&"slime_king")
 	var guardian: Vector2i = _kill(&"slime_king", king.base_level + 10)
@@ -185,14 +183,12 @@ func test_r5_the_fallen_learn() -> void:
 	for i: int in ticks_in(60.0):
 		sim.step()
 		sim.drain_events()
-		if sim.expedition.battle == null:
-			break
 		if levelled_at < 0 and fallen.level == 2:
 			levelled_at = sim.tick
-		assert_eq(fighter.health, 0, "the fallen one stays down in the fight")
-		if fighter.health != 0:
+		if fighter.health != 0 or sim.expedition.battle == null:
 			break
 	assert_null(sim.expedition.battle, "the fight ended")
+	assert_eq(fighter.health, 0, "the fallen one stayed down in the fight")
 	assert_gt(levelled_at, -1, "the fallen one levelled in the fight")
 	for hero: Hero in sim.party.heroes:
 		assert_eq(hero.xp, fallen.xp, "%s holds the same XP as the fallen" % hero.class_id)

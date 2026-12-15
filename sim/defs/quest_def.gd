@@ -55,7 +55,8 @@ func reward_at(level_depth: int) -> int:
 
 ## What one kill at [param level_depth] is worth on average, as Vector2(gold, XP): each monster
 ## (not a guardian) whose [member MonsterDef.base_level] is at most that depth, weighted by that
-## level. It reads every monster, not an area's, so a reward depends on the depth alone.
+## level, its gold and XP grown to that level as a kill's are ([KillReward]). It reads every
+## monster, not an area's, so a reward depends on the depth alone.
 static func kill_value(level_depth: int) -> Vector2:
 	var gold: float = 0.0
 	var xp: float = 0.0
@@ -64,8 +65,10 @@ static func kill_value(level_depth: int) -> Vector2:
 		var def: MonsterDef = Content.monster(monster_id)
 		if def.guardian or def.base_level > level_depth:
 			continue
-		gold += def.base_level * (def.gold_min + def.gold_max) / 2.0
-		xp += def.base_level * def.xp
+		var gold_growth: float = KillReward.growth(KillReward.GOLD_GROWTH, def, level_depth)
+		var xp_growth: float = KillReward.growth(KillReward.XP_GROWTH, def, level_depth)
+		gold += def.base_level * (def.gold_min + def.gold_max) / 2.0 * gold_growth
+		xp += def.base_level * def.xp * xp_growth
 		weight += def.base_level
 	if weight == 0:
 		return Vector2.ZERO

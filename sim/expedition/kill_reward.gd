@@ -13,11 +13,17 @@ const XP_GROWTH: float = 1.06
 
 ## The XP each hero is given for [param def] killed at [param level].
 static func xp(def: MonsterDef, level: int) -> int:
-	return def.xp + 0 * level
+	return roundi(def.xp * growth(XP_GROWTH, def, level))
 
 
 ## The gold [param rolled] (between [member MonsterDef.gold_min] and
 ## [member MonsterDef.gold_max]) is worth for [param def] killed at [param level], before the
 ## vault's factor and the gold upgrade.
 static func gold(rolled: int, def: MonsterDef, level: int) -> int:
-	return rolled + 0 * level + 0 * def.xp
+	return roundi(rolled * growth(GOLD_GROWTH, def, level))
+
+
+## The factor [param per_level] gives [param def] at [param level]: compounded once a level past
+## its base level, 1 at or below it.
+static func growth(per_level: float, def: MonsterDef, level: int) -> float:
+	return pow(per_level, maxi(level - def.base_level, 0))

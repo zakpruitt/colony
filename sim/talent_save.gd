@@ -24,7 +24,8 @@ static func write(hero: Hero, saved: Dictionary) -> void:
 
 
 ## Gives [param hero] the talents and paragon points of its saved dictionary [param saved],
-## which [method check] has passed.
+## which [method check] has passed; paragon points that number more than [param hero]'s level
+## earns are all left unspent.
 static func read(hero: Hero, saved: Dictionary) -> void:
 	var taken: Array[StringName] = []
 	for node: Variant in saved["talents"] as Array:
@@ -35,6 +36,12 @@ static func read(hero: Hero, saved: Dictionary) -> void:
 		order.append(StringName(id as String))
 	hero.used.assign(order)
 	var paragon: Dictionary = saved["paragon"]
+	var spent: int = 0
+	for key: Variant in paragon:
+		spent += SaveChecks.whole(paragon[key])
+	# Spent at a level past the cap, more than the cap earns: every point is given back unspent.
+	if spent > TalentRules.paragon_at(hero.def(), hero.level):
+		return
 	for key: Variant in paragon:
 		var stat: TrainingDef.Stat = Content.training(StringName(key as String)).stat
 		hero.paragon.set_rank(stat, SaveChecks.whole(paragon[key]))
