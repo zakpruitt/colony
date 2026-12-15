@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ## Run: godot --headless --path . -s res://tools/godot/run_sim.gd -- --seed=1 --minutes=10
 ##      [--target-depth=3] [--stable-seconds=120] [--buy-upgrades=true] [--timeline=true]
-##      [--area=claypits] [--spend-talents=true] [--winding=true]
+##      [--area=claypits] [--spend-talents=true] [--winding=true] [--travel=true] [--series=E]
 ## or, more simply: python tools/dev.py sim --seed=1 --minutes=10
 ##
 ## With --buy-upgrades the run buys the cheapest upgrade it can afford whenever it can.
@@ -24,6 +24,10 @@ extends SceneTree
 ## The summary names the resources the party holds at the end ("resources").
 ## With --winding the simulation's stages are winding ones ([constant Labyrinth.Shape.WINDING]);
 ## the summary also counts the caches the party opened on their side paths ("caches_opened").
+## With --travel the party is sent to an area's stage 1 each time that area opens.
+## Every summary holds "milestones", the real hours each first held ([SimSeries]), and
+## "state_hash", the simulation's at the end; with --series=E it also holds "series", a row
+## every E game minutes.
 ## The summary is printed on one line that starts with "[sim] ".
 
 ## The firsts --timeline reports, in order.
@@ -60,6 +64,13 @@ func _init() -> void:
 		sim.set_destination(area, maxi(_option(options, "target-depth", "1").to_int(), 1))
 	var buying: bool = options.has("buy-upgrades")
 	var spending: bool = options.has("spend-talents")
+	var travelling: bool = options.has("travel")
+	var span: float = _option(options, "series", "0").to_float()
+	if options.has("series") and span <= 0.0:
+		push_error("run_sim: --series must be above 0 game minutes")
+		quit(1)
+		return
+	var series := SimSeries.new(sim, span)
 	var king_won: Variant = null
 	var wipes_before_king: int = 0
 	var firsts: Dictionary[String, float] = {}
@@ -85,8 +96,13 @@ func _init() -> void:
 		var now: float = sim.seconds()
 		if sim.upgrades.cheapest_affordable(sim.party) != &"":
 			_first(firsts, "upgrade_affordable", now)
-		for event: SimEvent in sim.drain_events():
+		var events: Array[SimEvent] = sim.drain_events()
+		series.hear(events)
+		for event: SimEvent in events:
 			match event.kind:
+				SimEvent.Kind.AREA_OPENED:
+					if travelling:
+						sim.set_destination(Content.area_ids()[event.amount], 1)
 				SimEvent.Kind.ENCOUNTER_STARTED:
 					guardian_fight = _holds_guardian(sim.expedition)
 					if guardian_fight:
@@ -148,12 +164,6 @@ func _init() -> void:
 	kill_ids.sort()
 	for id: String in kill_ids:
 		sorted_kills[id] = kills[id]
-	var upgrades: Dictionary = {}
-	for id: StringName in Content.upgrade_ids():
-		upgrades[String(id)] = sim.upgrades.rank(id)
-	var resources: Dictionary = {}
-	for id: StringName in Content.resource_ids():
-		resources[String(id)] = sim.party.resource(id)
 	var summary: Dictionary = {
 		"seed": seed_value,
 		"minutes": minutes,
@@ -167,8 +177,8 @@ func _init() -> void:
 		"gold": sim.party.gold,
 		"heroes": heroes,
 		"kills": sorted_kills,
-		"upgrades": upgrades,
-		"resources": resources,
+		"upgrades": SimSeries.upgrade_ranks(sim),
+		"resources": SimSeries.resource_counts(sim),
 		# The area the party stands in and its stage; on its way elsewhere, the area it left.
 		"area": String(sim.expedition.place),
 		"stage": sim.expedition.depth,
@@ -176,7 +186,11 @@ func _init() -> void:
 		"open_areas": _open_areas(sim),
 		"slime_king_won": king_won,
 		"wipes_before_slime_king": wipes_before_king,
+		"milestones": series.milestones(),
+		"state_hash": sim.state_hash(),
 	}
+	if options.has("series"):
+		summary["series"] = series.rows
 	if options.has("winding"):
 		summary["caches_opened"] = caches
 	var travel: AreaTravel = sim.expedition.travel

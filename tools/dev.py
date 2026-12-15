@@ -22,7 +22,9 @@
                                          frame to .shots/N.png (needs ffmpeg on PATH)
     python tools/dev.py sim --seed=N --minutes=M [--target-depth=D] [--stable-seconds=S]
                             [--buy-upgrades] [--timeline] [--spend-talents] [--winding]
+                            [--travel] [--series=E] [--table]
                                          run the simulation headless, print a JSON summary
+                                         (--table: its rows every E minutes as text)
 
 Standard library only. Godot is found through the GODOT environment
 variable, else on PATH. Every Godot run has a timeout.
@@ -1622,6 +1624,16 @@ def command_sim(args: argparse.Namespace) -> int:
         options.append("--spend-talents=true")
     if args.winding:
         options.append("--winding=true")
+    if args.travel:
+        options.append("--travel=true")
+    if args.series is not None:
+        if args.series <= 0:
+            print(f"--series must be above 0 game minutes, not {args.series:g}")
+            return 1
+        options.append(f"--series={args.series:g}")
+    if args.table and args.series is None:
+        print("--table prints the rows of --series: give --series=E too")
+        return 1
     try:
         # The script needs every class_name registered; a fresh checkout has no cache yet.
         ensure_imported()
@@ -1636,8 +1648,52 @@ def command_sim(args: argparse.Namespace) -> int:
     if not summaries:
         print(f"the run printed no summary\n{tail(output)}")
         return 1
+    if args.table:
+        print(sim_table(json.loads(summaries[-1][len("[sim] ") :])))
+        return 0
     print(summaries[-1][len("[sim] ") :])
     return 0
+
+
+# The columns of `sim --table`: a header and how each row's cell is written.
+SIM_TABLE_COLUMNS: list[tuple[str, Callable[[dict], str]]] = [
+    ("real h", lambda row: f"{row['real_hours']:.2f}"),
+    ("area", lambda row: row["area"]),
+    ("stage", lambda row: f"{row['stage']} (safe {row['safe']})"),
+    ("levels", lambda row: f"{row['level_lowest']}-{row['level_highest']}"),
+    ("gold", lambda row: str(row["gold"])),
+    ("gold/h", lambda row: str(row["gold_an_hour"])),
+    ("xp/h", lambda row: str(row["xp_an_hour"])),
+    ("wipes", lambda row: str(row["wipes"])),
+]
+
+
+def sim_table(summary: dict) -> str:
+    """A run's rows as an aligned table under a header, then its milestones one a line."""
+    cells = [[name for name, _ in SIM_TABLE_COLUMNS]]
+    cells += [[cell(row) for _, cell in SIM_TABLE_COLUMNS] for row in summary["series"]]
+    widths = [max(len(line[i]) for line in cells) for i in range(len(SIM_TABLE_COLUMNS))]
+    lines = ["  ".join(text.rjust(width) for text, width in zip(line, widths)) for line in cells]
+    lines.append("")
+    for name, value in summary["milestones"].items():
+        if isinstance(value, dict):
+            # The parts in the order they first held, those that never did last.
+            for key, hours in sorted(value.items(), key=sim_milestone_order):
+                lines.append(f"{name} {key} {sim_hours(hours)}")
+        else:
+            lines.append(f"{name} {sim_hours(value)}")
+    return "\n".join(lines)
+
+
+def sim_milestone_order(part: tuple[str, float | None]) -> tuple:
+    """Where a milestone's part goes in the table: by its hours, then a level by its number."""
+    key, hours = part
+    return (hours is None, hours or 0.0, int(key) if key.isdigit() else 0, key)
+
+
+def sim_hours(hours: float | None) -> str:
+    """A milestone's real hours as the table writes them: two decimals, or "never"."""
+    return "never" if hours is None else f"{hours:.2f}"
 
 
 # How long `perf` may run past its --seconds: Godot's start, the import check and the report.
@@ -1827,6 +1883,22 @@ def build_parser() -> argparse.ArgumentParser:
         "--winding",
         action="store_true",
         help="play on winding stages: three floors, ladders, a route that doubles back",
+    )
+    sim.add_argument(
+        "--travel",
+        action="store_true",
+        help="send the party to each area's stage 1 as the area opens",
+    )
+    sim.add_argument(
+        "--series",
+        type=float,
+        metavar="E",
+        help="add a row of numbers every E game minutes (\"series\")",
+    )
+    sim.add_argument(
+        "--table",
+        action="store_true",
+        help="print the --series rows and the milestones as text instead of the JSON",
     )
     sim.set_defaults(handler=command_sim)
 
