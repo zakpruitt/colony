@@ -354,3 +354,18 @@ playtest. Shots of every screen before the pass are in `.shots/before/` on the l
 | 218 | [A hero's window with room](218-a-heros-window-with-room/spec.md) (three quarters of the room wide, centred; larger icons and wider clusters on the Talents page): landed ([#219](https://github.com/zakpruitt/colony/pull/219)), provisional | 216 |
 | 219 | [One page for the hero](219-one-page-for-the-hero/spec.md) (two tabs, Hero and Talents; stats and skills side by side on Hero): landed ([#220](https://github.com/zakpruitt/colony/pull/220)), provisional | 218 |
 | 220 | [Talents that scroll](220-talents-that-scroll/spec.md) (more room between ranks, the page scrolls; paragon centred at the foot; Shift puts in ten; a double click learns): landed ([#221](https://github.com/zakpruitt/colony/pull/221)), provisional | 219 |
+
+### The economy pass (2026-12-15 on)
+
+Zak asked for a progression and economy pass (every curve quick at first and slow to finish,
+upgrades above the heroes, a long but reachable end) and then cosmetics as the endgame's sink. The
+lead's audit (headless runs of 60 real hours on three seeds) found all four areas open in 33
+minutes, rewards that never grow with the stage, levels without end and millions of gold with
+nothing to buy; Zak approved the plan on 2026-12-15: about 300 hours to max everything, a level cap
+of 100, gold the only currency for cosmetics, old saves kept loading. The targets and each spec's
+measured numbers are in `docs/balance.md` (from 221 on). Every spec is provisional, lands on `dev`
+only and waits for his playtest. One lane that changes `sim/` runs at a time.
+
+| Spec | Status | Depends on |
+|---|---|---|
+| 221 | [The economy, measured by one command](221-the-economy-measured/spec.md) (`sim --travel --series`: a party that follows the areas, a row every so often, each milestone in real hours; tools only): in-progress | 036, 049, 140, 200 |
