@@ -235,14 +235,12 @@ static func _sheet_path(sprite: CharacterSprite) -> String:
 	return found.resource_path if found != null else ""
 
 
-## What a reach is kept by: [param sprite]'s sheet's path, and the hat it wears after a
-## [constant HAT_MARK]; "" when it has no sheet.
+## What a reach is kept by: [param sprite]'s sheet's path, with the hat it wears after a
+## [constant HAT_MARK] ([member HeroHat.reach_key], made as the hat goes on); "" when it has no
+## sheet.
 static func _reach_key(sprite: CharacterSprite) -> String:
-	var path: String = _sheet_path(sprite)
-	var hat: StringName = sprite.look.crowned.id if sprite.look.crowned.node != null else &""
-	if path.is_empty() or hat.is_empty():
-		return path
-	return path + HAT_MARK + hat
+	var hatted: String = sprite.look.crowned.reach_key
+	return hatted if not hatted.is_empty() else _sheet_path(sprite)
 
 
 ## One sheet's reach as it is measured: a copy of the character played through the poses of a

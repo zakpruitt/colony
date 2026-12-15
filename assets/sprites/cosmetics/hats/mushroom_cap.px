@@ -4,7 +4,6 @@ category = hat
 size = 12x6
 palette = deepglow
 colour # = fill
-colour + = mid
 colour o = hat
 colour O = hat_hot
 colour d = hat_dim

@@ -131,14 +131,9 @@ static func _figure(sheet: PixelSheet, class_id: StringName) -> Image:
 	var rimmed: Dictionary[StringName, Texture2D] = DeepglowRim.parts(sheet, edge, Color.BLACK)
 	var first: AtlasTexture = rimmed[StringName(sheet.part_names[0])] as AtlasTexture
 	var source: Image = _image(first.atlas)
-	# Spec 233: a picture may be cut from the room over the canvas a hat rises into.
-	var room: int = HeroPortrait.ROOM
-	var figure: Image = Image.create_empty(
-		sheet.size.x, sheet.size.y + room, false, Image.FORMAT_RGBA8
-	)
+	var figure: Image = Image.create_empty(sheet.size.x, sheet.size.y, false, Image.FORMAT_RGBA8)
 	for part: String in sheet.part_names:
-		var region := Rect2i(sheet.part(StringName(part)).region)
-		figure.blend_rect(source, region, Vector2i(0, room))
+		figure.blend_rect(source, Rect2i(sheet.part(StringName(part)).region), Vector2i.ZERO)
 	return figure
 
 
@@ -472,7 +467,6 @@ func test_r6_pictures_come_from_the_hero_sheet() -> void:
 		assert_ne(lit.size, Vector2i.ZERO, "%s's head has its colours" % id)
 		var cut: Vector2i = _cut_from(_figure(sheet, id), _image(picture))
 		assert_ne(cut, -Vector2i.ONE, "%s: the picture is cut from the figure at rest" % id)
-		cut.y -= HeroPortrait.ROOM
 		var window := Rect2i(cut, Vector2i(16, 16))
 		assert_true(window.encloses(lit), "%s: it holds the head's coloured pixels" % id)
 		var card: RosterCard = RosterCard.for_hero(Hero.new(90, Content.hero_class(id)), true, 200)

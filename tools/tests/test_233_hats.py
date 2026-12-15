@@ -173,6 +173,10 @@ class TestR2AHatIsASheet(HatsTestCase):
                               "colour d = hat_dim"]),
         )
         self.baked(f"{folder}/item.px", hat_text(category="fx"))
+        self.baked(
+            f"{folder}/shaded.px",
+            hat_text(["#+#", "ooo"], colours=["colour # = fill", "colour + = mid", "colour o = hat"]),
+        )
         problems = self.lint()
         self.assertFalse([p for p in problems if "good" in p], f"a sound hat passes: {problems}")
         self.assert_problem(problems, "wide.px", "over 16x12")
@@ -182,6 +186,7 @@ class TestR2AHatIsASheet(HatsTestCase):
         self.assert_problem(problems, "raised.px", "not the middle of its base")
         self.assert_problem(problems, "knightly.px", "drawn in knight")
         self.assert_problem(problems, "item.px", "every sheet there is a `hat`")
+        self.assert_problem(problems, "shaded.px", "drawn in mid")
 
 
 if __name__ == "__main__":

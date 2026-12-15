@@ -20,6 +20,14 @@ const HAT_MOST: Vector2i = Vector2i(16, 12)
 ## The brightest channel, as a byte, at or under which a pixel is dark: not lit.
 const DARK_BYTE: int = 127
 ## The four of a new game, and a hat for each.
+## The rows over a sheet's canvas a test's figure is drawn with: more than a hat may rise.
+const OVER: int = 16
+## The spec 130 tests, whose search for where a picture was cut from a figure this one shares.
+const DEEPGLOW_130: GDScript = preload(
+	"res://tests/acceptance/test_130_the_eight_heroes_in_deepglow.gd"
+)
+## The spec 134 tests, whose pictures' MD5s are the ones every class had before hats.
+const BLINKS_134: GDScript = preload("res://tests/acceptance/test_134_blinks_and_the_drone.gd")
 const FOUR: Dictionary[StringName, StringName] = {
 	&"knight": &"wide_brim",
 	&"mage": &"crown",
@@ -96,6 +104,115 @@ static func _crown_and_hat(sprite: CharacterSprite) -> Array[Vector2]:
 	var crown_at: Vector2 = to_parent * (head.offset + crown)
 	var hat_at: Vector2 = to_parent * hat.transform * (hat.offset + Vector2(hat_sheet.pivot))
 	return [crown_at, hat_at]
+
+
+## The hat of the four with the most rows of pixels.
+static func _tallest_hat() -> StringName:
+	var tallest: StringName = &""
+	var rows: int = 0
+	for hat: StringName in HeroHat.ids():
+		var sheet: PixelSheet = HeroHat.sheet_of(hat)
+		var opaque: Rect2i = SpriteBounds.opaque(sheet.part(StringName(sheet.part_names[0])))
+		if opaque.size.y > rows:
+			rows = opaque.size.y
+			tallest = hat
+	return tallest
+
+
+## The lowest row of [param sheet]'s eyes on its head part: those its .json lists, or, with none
+## listed (the Tinker's goggles), the lowest row of the head's pixels in its class's colours.
+static func _eye_rows(sheet: PixelSheet) -> Vector2i:
+	var eyes: Array[Vector2i] = sheet.eyes(HeroHat.HEAD)
+	var high: int = -1
+	var low: int = 99
+	for eye: Vector2i in eyes:
+		high = maxi(high, eye.y)
+		low = mini(low, eye.y)
+	if high >= 0:
+		return Vector2i(low, high)
+	var image: Image = _readable(sheet.part(HeroHat.HEAD))
+	var dark: Array[String] = []
+	for colour_name: StringName in HeroPortrait.DARK_COLOURS:
+		dark.append(Deepglow.colour(colour_name).to_html(false))
+	for y: int in image.get_height():
+		for x: int in image.get_width():
+			var pixel: Color = image.get_pixel(x, y)
+			if pixel.a > 0.5 and not pixel.to_html(false) in dark:
+				high = maxi(high, y)
+				low = mini(low, y)
+	return Vector2i(low, high)
+
+
+## The columns of [param sheet]'s listed eyes on its head part; the head's opaque columns with
+## none listed.
+static func _eye_columns(sheet: PixelSheet) -> Vector2i:
+	var eyes: Array[Vector2i] = sheet.eyes(HeroHat.HEAD)
+	if eyes.is_empty():
+		var opaque: Rect2i = SpriteBounds.opaque(sheet.part(HeroHat.HEAD))
+		return Vector2i(opaque.get_center().x, opaque.get_center().x)
+	var span := Vector2i(99, -1)
+	for eye: Vector2i in eyes:
+		span = Vector2i(mini(span.x, eye.x), maxi(span.y, eye.x))
+	return span
+
+
+## Class [param class_id]'s figure at rest in its own colours with its edge rim, [constant OVER]
+## rows down a canvas that tall over the sheet's, and hat [param hat] (&"" for none) on its crown.
+static func _figure_in_hat(class_id: StringName, hat: StringName) -> Image:
+	var sheet: PixelSheet = PixelSheet.load_sheet(_hero_sheet(class_id))
+	var tone: DeepglowTone = HeroLooks.class_tone(class_id)
+	var rimmed: Dictionary[StringName, Texture2D] = DeepglowRim.parts(
+		sheet, tone.colour, Color.BLACK
+	)
+	var source: Image = _readable((rimmed[StringName(sheet.part_names[0])] as AtlasTexture).atlas)
+	var figure: Image = Image.create_empty(
+		sheet.size.x, sheet.size.y + OVER, false, Image.FORMAT_RGBA8
+	)
+	for part: String in sheet.part_names:
+		var region := Rect2i(sheet.part(StringName(part)).region)
+		figure.blend_rect(source, region, Vector2i(0, OVER))
+	if hat.is_empty():
+		return figure
+	var hat_sheet: PixelSheet = HeroHat.sheet_of(hat)
+	var drawn: Texture2D = HeroHat.picture(hat, tone, tone.colour, Color.BLACK)
+	var image: Image = _readable(drawn)
+	var crown: Vector2i = HeroHat.crown_of(_hero_sheet(class_id))
+	figure.blend_rect(
+		image, Rect2i(Vector2i.ZERO, image.get_size()), crown - hat_sheet.pivot + Vector2i(0, OVER)
+	)
+	return figure
+
+
+## Asserts class [param class_id]'s picture in hat [param hat] is its figure in the hat, cut to
+## hold the hat's top row and the head down to two rows under its eyes, the eyes winning.
+func _assert_cut_holds(class_id: StringName, hat: StringName) -> void:
+	var sheet: PixelSheet = PixelSheet.load_sheet(_hero_sheet(class_id))
+	var picture: Texture2D = HeroPortrait.of(class_id, StringName(HeroPortrait.HAT_MARK + hat))
+	assert_not_null(picture, "%s: a picture in the hat" % class_id)
+	if picture == null:
+		return
+	var figure: Image = _figure_in_hat(class_id, hat)
+	var at: Vector2i = DEEPGLOW_130.call(&"_cut_from", figure, _readable(picture))
+	assert_ne(at, -Vector2i.ONE, "%s: cut from its figure in the hat" % class_id)
+	if at == -Vector2i.ONE:
+		return
+	var cut := Rect2i(at - Vector2i(0, OVER), Vector2i(HeroPortrait.SIZE, HeroPortrait.SIZE))
+	var hat_sheet: PixelSheet = HeroHat.sheet_of(hat)
+	var hat_box: Rect2i = SpriteBounds.opaque(hat_sheet.part(StringName(hat_sheet.part_names[0])))
+	var crown: Vector2i = HeroHat.crown_of(_hero_sheet(class_id))
+	var hat_top: int = crown.y - hat_sheet.pivot.y + hat_box.position.y
+	var eyes: Vector2i = _eye_rows(sheet)
+	var lowest: int = eyes.y + 2
+	var columns: Vector2i = _eye_columns(sheet)
+	assert_true(
+		cut.position.x <= columns.x and columns.y < cut.end.x, "%s: the eyes' columns" % class_id
+	)
+	assert_true(cut.position.y <= eyes.x, "%s: the eyes' top row in it" % class_id)
+	if lowest - hat_top < HeroPortrait.SIZE:
+		assert_true(cut.position.y <= hat_top, "%s: the hat's top row in it %s" % [class_id, cut])
+		assert_true(lowest < cut.end.y, "%s: two rows under the eyes in it %s" % [class_id, cut])
+	else:
+		assert_eq(cut.end.y - 1, lowest, "%s: too tall for both, the eyes win" % class_id)
 
 
 # --- R1 ------------------------------------------------------------------------
@@ -273,6 +390,12 @@ func test_r4_worn_on_the_head() -> void:
 	var reach_key: String = SpriteBounds.reach_due(sprite)
 	assert_true(reach_key.contains(String(WIDE_BRIM)), "its reach is kept with the hat")
 	assert_gt(SpriteBounds.reach(sprite), 0.0, "and measured")
+	var measure := SpriteBounds.ReachMeasure.new(reach_key)
+	var measured_hat: Sprite2D = measure._posed.look.crowned.node
+	assert_not_null(measured_hat, "the copy measured wears the hat")
+	assert_true(measure._parts.has(measured_hat), "and its hat's pixels are measured")
+	var bare_measure := SpriteBounds.ReachMeasure.new(SpriteBounds._sheet_path(sprite))
+	assert_null(bare_measure._posed.look.crowned.node, "a bare sheet's copy wears none")
 
 	# In a colourway: the hat is dyed with the figure.
 	MainFixture.wear_colourway(main.simulation, KNIGHT, VERDIGRIS)
@@ -404,29 +527,34 @@ func test_r6_everywhere_the_figure_is() -> void:
 	assert_same(frame.icon.texture, hatted, "the frame's picture wears the hat")
 	assert_same(shown.portrait.texture, hatted, "the window's")
 	assert_same(main.hud.tally.portraits[row].texture, hatted, "the tally's")
-	var with_hat: Image = _readable(hatted)
-	var without: Image = _readable(bare)
-	assert_eq(with_hat.get_size(), without.get_size(), "the same size")
-	var changed_rows: Array[int] = []
-	for y: int in with_hat.get_height():
-		for x: int in with_hat.get_width():
-			if with_hat.get_pixel(x, y) != without.get_pixel(x, y) and not y in changed_rows:
-				changed_rows.append(y)
-	assert_false(changed_rows.is_empty(), "the hat shows in the picture")
-	var lowest: int = changed_rows.max()
-	assert_lt(lowest, with_hat.get_height() - 6, "the face cut the same, with or without")
-	var crown: Vector2i = HeroHat.crown_of(_hero_sheet(KNIGHT))
-	var hat_rows: int = HeroHat.sheet_of(LITTLE_CROWN).size.y
-	assert_eq(
-		changed_rows.size(), hat_rows, "the cut holds every row of the hat: %s" % [changed_rows]
-	)
-	assert_gt(crown.y, -1, "setup: the knight's crown")
+	var card: RosterCard = null
+	for made: RosterCard in main.hud.shop.heroes.field_cards:
+		card = made if made.hero_id == knight.id else card
+	assert_not_null(card, "the Camp's card for the knight")
+	if card != null:
+		assert_same(card.picture.texture_normal, hatted, "the Camp card's")
+
+	# Every class in the tallest hat holds the hat's top row and its eyes, the eyes winning; a
+	# class in none is cut as it was before hats.
+	var tallest: StringName = _tallest_hat()
+	assert_eq(tallest, &"horned_helm", "setup: the tallest hat")
+	var before: Dictionary = BLINKS_134.BEFORE
+	for class_id: StringName in Content.hero_class_ids():
+		_assert_cut_holds(class_id, tallest)
+		var bare_sum: String = (
+			HeroPortrait.of(class_id).get_image().get_data().hex_encode().md5_text()
+		)
+		var old: Array = before[class_id]
+		var old_sum: String = old[2]
+		assert_eq(bare_sum, old_sum, "%s: with no hat, its picture as before hats" % class_id)
 	MainFixture.wear_colourway(main.simulation, KNIGHT, LITTLE_CROWN, false)
 	_frame(main)
 	shown.advance(0.0)
 	main.hud.advance(STEP)
 	assert_same(frame.icon.texture, bare, "taken off: the bare picture")
 	assert_same(shown.portrait.texture, bare, "in the window too")
+	if card != null:
+		assert_same(card.picture.texture_normal, bare, "and on the Camp card")
 
 
 # --- R7 ------------------------------------------------------------------------
@@ -504,11 +632,13 @@ func test_r8_still_costs_nothing() -> void:
 	await get_tree().process_frame
 	var set_before: int = HeroMaterial.parameters_set
 	var made_before: int = SpriteLook.dyed_made + DeepglowRim.made + HeroLife.made
+	var dressed_before: int = HeroHat.dressed
 	for i: int in 60:
 		_frame(main, 0)
 		await get_tree().process_frame
 	assert_eq(HeroMaterial.parameters_set, set_before, "no shader parameter set on a still frame")
 	assert_eq(SpriteLook.dyed_made + DeepglowRim.made + HeroLife.made, made_before, "no image")
+	assert_eq(HeroHat.dressed, dressed_before, "no hat dressed or its picture asked for")
 	for class_id: StringName in FOUR:
 		var sprite: CharacterSprite = main.world.character(_hero(main, class_id).id)
 		assert_eq(sprite.look.hat, FOUR[class_id], "%s wears it" % class_id)

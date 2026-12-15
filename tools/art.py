@@ -57,7 +57,7 @@ CROWN_PART = "head"
 # under this folder of assets/sprites/, and every sheet there is a hat.
 HAT_CATEGORY = "hat"
 HAT_MOST = (16, 12)
-HAT_COLOURS = ("fill", "mid", "hat", "hat_hot", "hat_dim")
+HAT_COLOURS = ("fill", "hat", "hat_hot", "hat_dim")
 HATS_FOLDER = ("cosmetics", "hats")
 
 REQUIRED_FIELDS = ("category", "size")

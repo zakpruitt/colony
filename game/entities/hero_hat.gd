@@ -18,6 +18,9 @@ const HEAD: StringName = &"head"
 ## _hot and _dim): the wearer's colours replace it.
 const STAND_IN: StringName = &"hat"
 
+## How many times a hat has been dressed or its picture asked for, in this process: a still
+## frame does neither, and a test sees it by this.
+static var dressed: int = 0
 ## Per hero sheet's path: its crown, read once from its .json.
 static var _crowns: Dictionary[String, Vector2i] = {}
 
@@ -28,6 +31,9 @@ var node: Sprite2D
 ## The box of the hat's opaque pixels at rest, in pixels from its figure's sheet pivot (as
 ## [method SpriteBounds.box_of] measures a figure); empty while none is worn.
 var box: Rect2i = Rect2i()
+## What the reach of a figure in this hat is kept by ([method SpriteBounds.reach]): its sheet's
+## path and the hat's id, made as the hat goes on; "" while none is worn.
+var reach_key: String = ""
 
 var _head: Sprite2D
 ## Where the hat's pivot stands in the head part's own pixels at rest, and the head's last nudge.
@@ -68,6 +74,7 @@ func put_on(head: Sprite2D, sheet: PixelSheet, hat_id: StringName) -> void:
 	node.position = _at + _nudge
 	var opaque: Rect2i = SpriteBounds.opaque(hat.part(StringName(hat.part_names[0])))
 	box = Rect2i(opaque.position - hat.pivot + _crown, opaque.size)
+	reach_key = path + SpriteBounds.HAT_MARK + hat_id
 
 
 ## Gives the hat worn its picture: its sheet in [param tone] for the stand-in's colours, its edges
@@ -75,6 +82,7 @@ func put_on(head: Sprite2D, sheet: PixelSheet, hat_id: StringName) -> void:
 func dress(tone: DeepglowTone, rim: Color, top: Color) -> void:
 	if node == null:
 		return
+	dressed += 1
 	node.texture = picture(id, tone, rim, top)
 
 
@@ -90,6 +98,7 @@ func follow(nudge: Vector2) -> void:
 
 func _take_off() -> void:
 	box = Rect2i()
+	reach_key = ""
 	if node == null:
 		return
 	node.get_parent().remove_child(node)
@@ -120,6 +129,7 @@ static func sheet_of(hat_id: StringName) -> PixelSheet:
 ## its sheet dyed ([method SpriteLook.dyed]) and rimmed ([DeepglowRim]), each kept once made.
 ## Null when it is no hat.
 static func picture(hat_id: StringName, tone: DeepglowTone, rim: Color, top: Color) -> Texture2D:
+	dressed += 1
 	var hat: PixelSheet = sheet_of(hat_id)
 	if hat == null:
 		return null
