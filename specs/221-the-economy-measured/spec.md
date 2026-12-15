@@ -18,7 +18,8 @@ docs only); every later spec of the pass reports its balance with it.
 
 - **R1. Nothing changes without the new options.** A `sim` run given neither `--travel` nor
   `--series` prints the summary it prints today, key for key and value for value, except two new
-  keys, `milestones` (R4) and `state_hash` (`Simulation.state_hash()` at the end of the run). The tool tests that read a summary pass unedited.
+  keys, `milestones` (R4) and `state_hash` (`Simulation.state_hash()` at the end of the run). The tool tests that read a summary pass unedited, but
+  `test_140_sim_summary.py`, whose `SUMMARY_KEYS` lists the summary's keys and gains the two.
 - **R2. `--travel`: the party follows the game.** With it, each time an area opens
   (`SimEvent.Kind.AREA_OPENED`) the run sends the party to that area's stage 1
   (`Simulation.set_destination`). Nothing else differs: it buys and spends only as
@@ -92,6 +93,7 @@ R7 is read by the reviewer.
 - `tools/dev.py`
 - `tools/godot/run_sim.gd`, `tools/godot/sim_series.gd`
 - `tools/tests/godot/test_221_sim_series.py`
+- `tools/tests/godot/test_140_sim_summary.py` (`SUMMARY_KEYS` only)
 - `docs/balance.md`
 - `CLAUDE.md` (the command table's `sim` row)
 - `docs/wiki/` (the technical page's commands)
