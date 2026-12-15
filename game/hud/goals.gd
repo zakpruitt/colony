@@ -605,7 +605,7 @@ func _open_sheet(hero_id: int, page: HeroWindow.Page) -> void:
 
 
 ## The cheapest price of any camp upgrade's next rank, or 0 if none can be bought. One whose
-## resource the party lacks cannot.
+## resource the party lacks and cannot cover with a swap cannot.
 func _cheapest_upgrade() -> int:
 	var cheapest: int = 0
 	for id: StringName in Content.upgrade_ids():

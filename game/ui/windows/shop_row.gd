@@ -70,7 +70,8 @@ var now_label: Label
 var arrow_label: Label
 var next_label: Label
 ## What is missing while the party cannot pay, in the second line's place: "Needs 12 more clay,
-## from The Claypits"; "" else.
+## from The Claypits"; what a swap pays while one covers the resource: "Short 7 old bones: pays 28
+## embers"; "" else.
 var needs_label: Label
 ## Buys the next rank: its text is the price, its icon the resource's from the rank that costs it.
 var buy_button: UiButton
@@ -233,6 +234,22 @@ static func needs_for(def: UpgradeDef, gold: int, resource: int) -> String:
 	return ""
 
 
+## What a rank of [param def] short [param short] of its resource takes in its place, in words,
+## from [param paid] ([method Upgrades.payment]): "Short 7 old bones: pays 28 embers", "Short 7
+## old bones: pays 20 embers and 8 clay".
+static func swap_for(def: UpgradeDef, short: int, paid: Dictionary[StringName, int]) -> String:
+	var parts: PackedStringArray = []
+	for taken: StringName in paid:
+		if taken != def.resource:
+			var count: String = UiFormat.group_thousands(paid[taken])
+			parts.append("%s %s" % [count, ResourceIcon.plural(taken)])
+	var pays: String = parts[parts.size() - 1] if not parts.is_empty() else ""
+	if parts.size() > 1:
+		pays = "%s and %s" % [", ".join(parts.slice(0, parts.size() - 1)), pays]
+	var named: String = ResourceIcon.plural(def.resource)
+	return "Short %s %s: pays %s" % [UiFormat.group_thousands(short), named, pays]
+
+
 ## [param text] cut to fit [param room] UI pixels: whole if it fits, else without the place its
 ## resource comes from, else cut short with [constant CUT].
 static func fit_needs(text: String, room: float) -> String:
@@ -281,6 +298,10 @@ func refresh(upgrades: Upgrades, party: Party, delta: float) -> void:
 	# nothing on a row that waits for its resource.
 	_shown.see(short_gold if short_resource == 0 else 0)
 	_shown.see(short_resource)
+	# A swap's words are made from every resource held, so each is seen while one pays.
+	var swapping: bool = _affordable and short_resource > 0
+	for other: StringName in Content.resource_ids():
+		_shown.see(party.resource(other) if swapping else 0)
 	if not _shown.changed():
 		return
 	if _rank != rank:
@@ -298,7 +319,10 @@ func refresh(upgrades: Upgrades, party: Party, delta: float) -> void:
 		buy_button.icon = ResourceIcon.texture(def.resource) if needed > 0 else null
 	buy_button.disabled = maxed or not _affordable
 	buy_button.offers = _affordable and not maxed
-	var needs: String = fit_needs(needs_for(def, short_gold, short_resource), text_column().size.x)
+	var said: String = needs_for(def, short_gold, short_resource)
+	if swapping:
+		said = swap_for(def, short_resource, upgrades.payment(id, party))
+	var needs: String = fit_needs(said, text_column().size.x)
 	if needs_label.text != needs:
 		needs_label.text = needs
 	needs_label.visible = not needs.is_empty()

@@ -34,7 +34,7 @@ func _init(party: Party, expedition: Expedition) -> void:
 
 ## Asks to buy the next rank of upgrade [param id] at the next step. It is bought
 ## then if the id is known, the rank is below the maximum and the party has the
-## gold and the resource it costs; otherwise nothing happens.
+## gold and the resource it costs, or a swap that covers it; otherwise nothing happens.
 func buy_upgrade(id: StringName) -> void:
 	_pending_buys.append(id)
 
@@ -47,8 +47,9 @@ func set_auto_buy(enabled: bool) -> void:
 
 
 ## True once the party has held resource [param id] (the journal notes the first).
-## It needs no saved field: a resource is only ever spent on upgrade ranks, so the party has held it
-## when it holds some now or owns a rank of an upgrade that cost it.
+## It needs no saved field: a resource is only ever spent on upgrade ranks, and a swap never takes
+## its last one, so the party has held it when it holds some now or owns a rank of an upgrade that
+## cost it.
 func has_gathered(id: StringName) -> bool:
 	if _party.resource(id) > 0:
 		return true
@@ -99,15 +100,16 @@ func buy_by_itself(tick: int) -> Array[SimEvent]:
 
 
 ## Buys the next rank of [param id] if it is known, below the maximum and affordable: takes
-## the gold and the resource, raises the rank and the heroes' health, and reports
-## [constant SimEvent.Kind.UPGRADE_BOUGHT].
+## the gold and the resources [method Upgrades.payment] names, raises the rank and the heroes'
+## health, and reports [constant SimEvent.Kind.UPGRADE_BOUGHT].
 func _buy(id: StringName, tick: int, events: Array[SimEvent]) -> void:
 	var upgrades: Upgrades = _party.upgrades
 	if not upgrades.can_pay(id, _party):
 		return
+	var paid: Dictionary[StringName, int] = upgrades.payment(id, _party)
 	_party.gold -= upgrades.cost(id)
-	var resource_id: StringName = Content.upgrade(id).resource
-	_party.set_resource(resource_id, _party.resource(resource_id) - upgrades.resource_cost(id))
+	for resource_id: StringName in paid:
+		_party.set_resource(resource_id, _party.resource(resource_id) - paid[resource_id])
 	var before: Dictionary[int, int] = {}
 	for hero: Hero in _party.heroes:
 		before[hero.id] = hero.max_health()

@@ -4,6 +4,9 @@ extends RefCounted
 ## multipliers they give. Ranks of one upgrade add up: rank r gives
 ## [code]1 + r * per_rank[/code].
 
+## How many of another resource pay for each one of a rank's resource the party is short of.
+const SWAP_RATE: int = 4
+
 var _ranks: Dictionary[StringName, int] = {}
 ## Each stat's multiplier, by [enum UpgradeDef.Stat], kept from its first request until a rank
 ## changes.
@@ -32,10 +35,11 @@ func resource_cost(id: StringName) -> int:
 	return def.resource_cost_at(rank(id))
 
 
-## True when [param party] can pay both prices of the next rank of [param id], its gold and its
-## resource.
+## True when [param party] can pay both prices of the next rank of [param id]: its gold, and its
+## resource or, for what it is short of, [constant SWAP_RATE] of other resources each.
 func can_pay(id: StringName, party: Party) -> bool:
-	# Asked of every upgrade each tick the shop or auto-buy looks, so the definition is found once.
+	# Asked of every upgrade each tick the shop or auto-buy looks, so the definition is found once
+	# and nothing is built.
 	var def: UpgradeDef = Content.upgrade(id)
 	if def == null:
 		return false
@@ -43,14 +47,62 @@ func can_pay(id: StringName, party: Party) -> bool:
 	var price: int = def.cost_at(held)
 	if price < 0 or price > party.gold:
 		return false
-	return def.resource_cost_at(held) <= party.resource(def.resource)
+	return _covered(def, def.resource_cost_at(held), party)
 
 
-## True when [param party] holds the resource the next rank of [param id] costs (true for a rank
-## of gold alone), whatever its gold.
+## What buying the next rank of [param id] would take from [param party] beside its gold,
+## resource id to count: the named resource first, then the swap; empty when it cannot be covered
+## or costs none.
+func payment(id: StringName, party: Party) -> Dictionary[StringName, int]:
+	var paid: Dictionary[StringName, int] = {}
+	var def: UpgradeDef = Content.upgrade(id)
+	if def == null:
+		return paid
+	var needed: int = def.resource_cost_at(rank(id))
+	if needed <= 0 or not _covered(def, needed, party):
+		return paid
+	var own: int = mini(party.resource(def.resource), needed)
+	if own > 0:
+		paid[def.resource] = own
+	var owed: int = (needed - own) * SWAP_RATE
+	while owed > 0:
+		var most: StringName = _most_spare(def.resource, party, paid)
+		var taken: int = mini(party.resource(most) - 1, owed)
+		paid[most] = taken
+		owed -= taken
+	return paid
+
+
+## True when [param party] holds the resource the next rank of [param id] costs, or can cover what
+## it is short of with a swap (true for a rank of gold alone), whatever its gold.
 func has_resource_for(id: StringName, party: Party) -> bool:
 	var def: UpgradeDef = Content.upgrade(id)
-	return def != null and resource_cost(id) <= party.resource(def.resource)
+	return def != null and _covered(def, resource_cost(id), party)
+
+
+## True when [param party] holds [param needed] of [param def]'s resource, or what other resources
+## it can spare, each but its last one, pays [constant SWAP_RATE] for each it is short of.
+func _covered(def: UpgradeDef, needed: int, party: Party) -> bool:
+	var short: int = needed - party.resource(def.resource)
+	if short <= 0:
+		return true
+	var spare: int = 0
+	for other: StringName in Content.resource_ids():
+		if other != def.resource:
+			spare += maxi(party.resource(other) - 1, 0)
+	return spare >= short * SWAP_RATE
+
+
+## The resource other than [param named] that [param party] holds most of and has not yet been
+## taken from in [param paid] (the earliest in [method Content.resource_ids] on a tie).
+func _most_spare(named: StringName, party: Party, paid: Dictionary[StringName, int]) -> StringName:
+	var most: StringName = &""
+	for other: StringName in Content.resource_ids():
+		if other == named or paid.has(other):
+			continue
+		if most == &"" or party.resource(other) > party.resource(most):
+			most = other
+	return most
 
 
 ## The factor every upgrade of [param stat] gives together; 1.0 with no ranks.
