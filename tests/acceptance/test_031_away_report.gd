@@ -29,6 +29,7 @@ func before_all() -> void:
 	for i: int in replay.total_ticks:
 		_stepped.step()
 		_events.append_array(_stepped.drain_events())
+	WeakGuardians.restore()
 
 
 func _count(kind: SimEvent.Kind) -> int:

@@ -3,7 +3,10 @@ extends RefCounted
 ## The four guardians made weak enough that a young party beats them, for a test whose subject is
 ## not a guardian's strength but which needs one beaten in its time (a run that must get past the
 ## first guardian, a party that must win). [method lower] sets them in the shared definitions
-## until the next test starts, whichever script it is in, so a failing test still puts them back.
+## until the test ends (GUT's [code]end_test[/code], after its [code]after_each[/code] and before
+## anything else runs: the next test's [code]before_each[/code], the script's
+## [code]after_all[/code], the next script's [code]before_all[/code]), so a failing test puts them
+## back too. A [code]before_all[/code] that lowers them calls [method restore] itself.
 
 ## Each guardian's health and damage while lowered: what the game gave them until guardians
 ## became walls.
@@ -19,11 +22,10 @@ static var _kept: Dictionary[StringName, Vector2i] = {}
 
 
 ## Sets every guardian to its numbers in [constant WEAK], until [param runner] (the test's
-## [code]gut[/code]) starts its next test.
+## [code]gut[/code]) ends the test.
 static func lower(runner: Node) -> void:
 	if _kept.is_empty():
-		var put_back: Callable = func(_test_name: String) -> void: restore()
-		runner.connect(&"start_test", put_back, CONNECT_ONE_SHOT)
+		runner.connect(&"end_test", restore, CONNECT_ONE_SHOT)
 	for id: StringName in WEAK:
 		var def: MonsterDef = Content.monster(id)
 		if not _kept.has(id):
