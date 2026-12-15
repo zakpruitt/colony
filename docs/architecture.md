@@ -134,9 +134,11 @@ The picture is drawn in two layers, each in its own pixels.
 - **Colourways** (spec 231, `HeroLooks`, `game/art/hero_looks.gd`; the rule is the style bible's).
   The one answer to "what colour is this hero": `Main` makes a `HeroLooks` from the simulation's
   `Wardrobe` before the `World` (a `World` made alone makes its own) and hands it to the `World`, the
-  `Hud` and the three `HitColours`; the `World` hears `COSMETIC_WORN` and `COSMETIC_TAKEN_OFF` for it,
-  and it emits `changed(class_id)`. It keeps no static state. `tone_of(class)` is the tone a hero of
-  that class wears; `HeroLooks.class_tone(class)` is the class's own, for a class shown rather than a
+  `Hud` and the effects' one `HitColours`; as the first of `World.listeners` it hears
+  `COSMETIC_WORN` and `COSMETIC_TAKEN_OFF`, and it emits `changed(class_id)`. It keeps no static
+  state. A colourway is the class's, kept by class id: `tone_of(class)` is the tone a hero of that
+  class wears (its colourway's, or those of the class it looks like, `own_tone`), kept until the
+  class changes; `HeroLooks.class_tone(class)` is the class's own, for a class shown rather than a
   hero (a recruit, a class's name in text). Under `game/` nothing else asks `Deepglow.of_class`, but
   `UiColours` (the `harness` step's `CLASS_COLOUR_ASKERS`). `WorldCast` hands a change to the class's
   sprites as `SpriteLook.colourway`: the look swaps the rimmed sheet for a dyed copy (the sheet's
@@ -145,9 +147,13 @@ The picture is drawn in two layers, each in its own pixels.
   before), rims it in the colourway, hands the tone to `HeroLife`, `HeroSparks` and `HeroCloth`
   (`dye`), and turns the material's hue by `material_turn` (`HeroMaterial.turn`, the angle from the
   class's hue to the colourway's), which the shader undoes before working the material out and does
-  again after, so a pixel the material leaves is as drawn. No node is made or freed. The drawers ask
-  `DrawerCanvas.tone()` and the numbers `HitColours`, which key their kits by the colourway; a picture
-  asks `HeroPortrait.of(look, looks)`, kept per class and colourway. Whoever makes a window or card
+  again after, so a pixel the material leaves is as drawn. No node is made or freed. A dyed sheet's
+  rim is kept by its dye (`DyedSheet.dye`), not its path. Nothing asks for a colourway where it is
+  hot: a drawer keeps its `tone()` and `HitColours` a kit and colour name per class, each dropped
+  when `changed` names the class. A picture is `HeroPortrait.of(sheet's class, colourway)`, kept per
+  sheet and colourway, the colourway the hero's own class wears (`HeroPortrait.worn_by`), so a class
+  drawn as another shows its own; the frame and the window cut theirs again on `changed`, never by
+  asking each frame. Whoever makes a window or card
   hands it the looks (`HeroWindows` each `HeroWindow`, `RosterTab` each hero's `RosterCard`), and
   one that holds a picture follows `changed` (`HeroPortrait.follow` for a row of them); nothing walks
   up the tree for them. A hero's ordinary bolt asks `HitColours.thrown_by` with the looks.
