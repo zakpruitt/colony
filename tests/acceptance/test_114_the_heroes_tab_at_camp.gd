@@ -618,8 +618,8 @@ func test_r7_keys_help_wiki_showcase() -> void:
 	var keys: Dictionary[String, String] = {}
 	for entry: Array in KeyBook.entries():
 		keys[str(entry[0])] = str(entry[1])
-	assert_eq(str(keys.get("B", "")), "Upgrades tab: auto-buy on or off", "B")
-	assert_eq(str(keys.get("1-5", "")), "Upgrades tab: buy that upgrade", "1-5")
+	assert_eq(str(keys.get("B", "")), "Upgrades or Colony tab: auto-buy on or off", "B")
+	assert_eq(str(keys.get("1-5", "")), "Upgrades or Colony tab: buy that upgrade", "1-5")
 	assert_eq(str(keys.get("Q E", "")), "Hero window, Tally or Camp: change tab", "Q E")
 	var help: String = " ".join(PackedStringArray(HelpPanel.IDEA))
 	assert_string_contains(help, "Heroes tab", "help: where heroes are recruited")
