@@ -33,7 +33,8 @@ prices come in 223 and 224).
   keeps no XP past the cap's total, and no `XP_GAINED` is reported for it. `TalentRules` earns as now, so a hero at the cap has 76 paragon points. On screen a
   hero at the cap shows a full XP bar and the words `Level 100, the last` where the XP numbers
   were (the hero's frame, the hero window), and no goal names a level past the cap.
-- **R5. The fallen learn too.** Every hero going down is given a kill's XP, standing or fallen. A
+- **R5. The fallen learn too.** Every hero going down is given a kill's XP, standing or fallen,
+  and so is the XP of a quest's reward and of a cache. A
   fallen hero that gains a level stays fallen, at 0 health, in the fight and after it, until it is
   revived as now. So four heroes who start together stay within a level of one another however
   often one falls.
@@ -94,7 +95,8 @@ static func gold(rolled: int, def: MonsterDef, level: int) -> int
 ## Paths
 
 - `sim/party/hero.gd`, `sim/expedition/kill_reward.gd`, `sim/expedition/expedition.gd`,
-  `sim/expedition/side_path_rules.gd`, `sim/defs/quest_def.gd`, `sim/roster_save.gd`,
+  `sim/expedition/side_path_rules.gd`, `sim/expedition/quest_work.gd`,
+  `sim/expedition/side_path_walk.gd`, `sim/defs/quest_def.gd`, `sim/roster_save.gd`,
   `sim/talent_save.gd`, `sim/party/roster.gd`
 - `game/ui/frame/hero_frame_view.gd`, `game/ui/frame/hero_frame_shown.gd`,
   `game/ui/windows/hero_readout.gd`, `game/hud/goals.gd`
