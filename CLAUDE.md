@@ -294,6 +294,12 @@ incomplete, stop and report the question.
 - **A window's word in a plain string is checked.** Spec 068's R2 test reads every `"..."` under `game/`
   and fails on a window's name spelled otherwise, a path too (`"res://…/camp.png"` reads as "camp", not
   "Camp"). A path or id is a name: write it as a `StringName` (`&"res://…/camp.png"`), which it skips.
+- **A class the expedition holds that holds it back keeps it in a `WeakRef`**, as `QuestWork` and
+  `BenchWork` do: otherwise `dev.py sim` ends with "N resources still in use at exit" while the
+  GUT tests stay silent.
+- **A new upgrade is listed in `tools/tests/godot/test_016_sim_upgrades.py`** (`UPGRADE_IDS`),
+  which only the `tools` step runs: a spec that adds one names it in its Paths. A helper in
+  `tests/support/` is not named like a loop variable its callers use (`row`): shadowing is an error.
 - **Lessons go back into the harness.** If you hit a trap a future lane would hit too, add it to the relevant
   skill or to this file, as its own commit.
 
