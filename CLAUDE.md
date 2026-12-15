@@ -170,6 +170,15 @@ incomplete, stop and report the question.
   (`"%s_dim" % tint`) in a `_draw` is a string a frame: keep the name where the tint is set.
   A window content's `advance` runs every frame, open or not (`UiRoot`): one that rebuilds rows
   returns unless it is seen, and its test opens the window first.
+  The Looks page (spec 232) is held no taller than the tallest talent tree by `test_211` R5,
+  `test_218` R3 and `test_113` R3 (its rows are 18 px, 4 px under a heading): a spec that adds rows
+  or headings there says how the page still fits. Whatever animates on a hero window fails
+  `test_211` R8 (a resting window draws nothing) unless a shader plays it: paint it once and give
+  it a `TIME`-driven material, as the effect swatches do (`HeroEffects.for_picture`). A new
+  showcase moment shifts the random rolls of every moment after it, so `test_018` can lose a
+  later one (`gate_sealed`): run it after adding a moment and move the new one if so. A static
+  function named like a common parameter (`look`) shadows it in every function of the class, an
+  error.
   A node that records what its `_draw` painted records nothing while hidden: a test shows it and
   awaits two frames before reading. A `static var` comes before a script's instance variables
   (gdlint's `class-definitions-order`).
