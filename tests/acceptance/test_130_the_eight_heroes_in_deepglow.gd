@@ -174,6 +174,9 @@ func test_r1_the_sheets_are_the_approved_ones() -> void:
 	for id: StringName in _classes():
 		var approved: PackedByteArray = FileAccess.get_file_as_bytes("%s/%s.px" % [SPEC_SHEETS, id])
 		var used: PackedByteArray = FileAccess.get_file_as_bytes("%s/%s.px" % [HEROES_DIR, id])
+		# Spec 233 adds a crown to the header: the sheet is the approved one but for that line.
+		var crown := RegEx.create_from_string("\ncrown = \\d+,\\d+\n")
+		used = crown.sub(used.get_string_from_utf8(), "\n").to_utf8_buffer()
 		assert_false(approved.is_empty(), "%s: the spec holds its sheet" % id)
 		assert_eq(used, approved, "%s: the sheet is the approved one, byte for byte" % id)
 		var json: Variant = JSON.parse_string(

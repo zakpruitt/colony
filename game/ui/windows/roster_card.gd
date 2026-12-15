@@ -78,6 +78,8 @@ var lit: bool = false:
 			lit = value
 			queue_redraw()
 
+## The hero shown, whose class's looks its picture wears; null on a waiting class's card.
+var _hero: Hero
 ## The name of the class's colour: the name's, and part of the portrait box's border.
 var _tint: StringName = UiColours.BONE
 
@@ -95,6 +97,7 @@ static func for_hero(hero: Hero, at_camp: bool, width: float) -> RosterCard:
 	made.name = "Hero%d" % hero.id
 	made.hero_id = hero.id
 	made.class_id = hero.class_id
+	made._hero = hero
 	made.benched = at_camp
 	made._tint = ClassTint.of(hero)
 	made.custom_minimum_size.x = width
@@ -280,7 +283,7 @@ func _exit_tree() -> void:
 ## Draws the picture again in what the hero's class [param changed] wears now.
 func _on_looks_changed(changed: StringName) -> void:
 	if changed == class_id:
-		var worn: StringName = looks.colourway_of(class_id)
+		var worn: StringName = HeroPortrait.worn_by(_hero, looks)
 		picture.texture_normal = HeroPortrait.of(Content.hero_class(class_id).look(), worn)
 
 

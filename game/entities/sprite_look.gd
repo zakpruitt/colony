@@ -12,6 +12,9 @@ extends RefCounted
 ## drawn from a copy of its sheet in the colourway's colours (made once a sheet and colourway,
 ## [method dyed]), its rim, its life, ribbon and extras in them, and its material's hue turned.
 ## Nothing is done for it a frame.
+##
+## So is a hero's hat ([member hat]): [member crowned] pins it to the head's crown, dyed in the
+## colours the hero is drawn in and rimmed as the figure is, and dresses it again as those change.
 
 ## How many sheets have been copied in a colourway's colours in this process.
 static var dyed_made: int = 0
@@ -36,10 +39,16 @@ var hero_class: StringName = &""
 ## [WorldCast]; any sprite but a hero's ignores it.
 var colourway: StringName = &"":
 	set = _wear
+## The hat the hero wears (a cosmetic's id), &"" for none. Set by [WorldCast] and the Looks page;
+## any sprite but a hero's ignores it.
+var hat: StringName = &"":
+	set = _put_on_hat
+## The hat on the head: its node and its box.
+var crowned: HeroHat = HeroHat.new()
 
 var _sheet: PixelSheet
-## The colours the hero is drawn in, and what its rim was last drawn on: its parts, the area whose
-## light its top catches and its life.
+## The colours the hero is drawn in, while it wears a colourway (null before one is put on), and
+## what its rim was last drawn on: its parts, the area whose light its top catches and its life.
 var _tone: DeepglowTone
 var _parts: Dictionary[StringName, Sprite2D] = {}
 var _area: StringName = &""
@@ -160,9 +169,7 @@ func draw_rim(parts: Dictionary[StringName, Sprite2D], area: StringName, life: H
 	_parts = parts
 	_area = area
 	_life = life
-	var top: Color = Color.BLACK
-	if not area.is_empty():
-		top = Deepglow.ramp(area)[DeepglowRim.CAVE_STEP]
+	var top: Color = _top_light()
 	var sheet: PixelSheet = _sheet
 	if not colourway.is_empty():
 		sheet = dyed(_sheet, HeroLooks.class_tone(hero_class), _tone)
@@ -171,6 +178,7 @@ func draw_rim(parts: Dictionary[StringName, Sprite2D], area: StringName, life: H
 		parts[key].texture = rimmed[key]
 	if life != null:
 		life.dress(rimmed)
+	_crown_with_hat(top)
 
 
 ## [param sheet] with every pixel in [param from]'s three colours in [param to]'s instead, the
@@ -237,6 +245,38 @@ func _wear(id: StringName) -> void:
 	if extras != null:
 		HeroMaterial.turn(extras.material as ShaderMaterial, turn)
 		extras.dye(_tone)
+
+
+## Puts on hat [param id] (&"" takes it off) at once, in the colours the hero is drawn in.
+func _put_on_hat(id: StringName) -> void:
+	if id == hat:
+		return
+	hat = id
+	if hero_class.is_empty() or _parts.is_empty():
+		return
+	_crown_with_hat(_top_light())
+
+
+## Puts [member hat] on the head and dresses it, its top lit by [param top].
+func _crown_with_hat(top: Color) -> void:
+	var head: Sprite2D = _parts.get(HeroHat.HEAD, null)
+	crowned.put_on(head, _sheet, hat)
+	if crowned.node != null:
+		crowned.dress(_worn_tone(), rim, top)
+
+
+## The light the top edges catch: the area's, black for none.
+func _top_light() -> Color:
+	if _area.is_empty():
+		return Color.BLACK
+	return Deepglow.ramp(_area)[DeepglowRim.CAVE_STEP]
+
+
+## The colours the hero is drawn in: its colourway's, or its sheet's class's.
+func _worn_tone() -> DeepglowTone:
+	if _tone == null or colourway.is_empty():
+		return HeroLooks.class_tone(hero_class)
+	return _tone
 
 
 ## True, noting the look as due, when the sprite is out of sight: nothing is handed until it shows.

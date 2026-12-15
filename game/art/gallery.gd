@@ -1,7 +1,9 @@
 class_name Gallery
 extends Control
 ## Shows every baked sheet under assets/sprites/ so a person can judge the art: each part at 4x,
-## the parts composed at 4x and at 1x, on a mid-dark background, with the sheet's name.
+## the parts composed at 4x and at 1x, on a mid-dark background, with the sheet's name. A hat is
+## shown besides on every class's figure, on its crown in the class's colours, at
+## [constant WORN_ZOOM].
 ## Run: python tools/dev.py shot --scene=res://game/art/gallery.tscn --name=gallery
 
 const SPRITES_DIR: String = "res://assets/sprites"
@@ -9,6 +11,8 @@ const SPRITES_DIR: String = "res://assets/sprites"
 const ZOOM: int = 4
 const GAP: int = 6
 const FONT_SIZE: int = 8
+## How much bigger than 1x a hat on a figure is drawn.
+const WORN_ZOOM: int = 2
 
 var _shown: PackedStringArray = []
 
@@ -70,7 +74,35 @@ func _sheet_row(png_path: String, sheet: PixelSheet) -> Control:
 	else:
 		cells.add_child(_cell(_picture(sheet, all_parts, ZOOM), "composed"))
 		cells.add_child(_cell(_picture(sheet, all_parts, 1), "1x"))
+	if png_path.get_base_dir() == CosmeticDef.HATS_DIR:
+		var hat: StringName = StringName(png_path.get_file().get_basename())
+		for class_id: StringName in Content.hero_class_ids():
+			cells.add_child(_cell(_worn(hat, class_id), "on the %s" % class_id))
 	return row
+
+
+## Hat [param hat] on the crown of class [param class_id]'s figure at rest, in the class's
+## colours, at [constant WORN_ZOOM], with the room over the canvas a hat may rise into.
+func _worn(hat: StringName, class_id: StringName) -> Control:
+	var hero: PixelSheet = PixelSheet.load_sheet(
+		"%s/%s.png" % [CharacterSprite.HEROES_DIR, class_id]
+	)
+	var drawn: PixelSheet = HeroHat.sheet_of(hat)
+	var room: int = HeroPortrait.ROOM
+	var canvas: Control = _layers((hero.size + Vector2i(0, room)) * WORN_ZOOM, [])
+	var parts: Array[Texture2D] = []
+	for part_name: String in hero.part_names:
+		parts.append(hero.part(StringName(part_name)))
+	var figure: Control = _layers(hero.size * WORN_ZOOM, parts)
+	figure.position = Vector2(0, room * WORN_ZOOM)
+	canvas.add_child(figure)
+	var tone: DeepglowTone = HeroLooks.class_tone(class_id)
+	var crown: Vector2i = HeroHat.crown_of(hero.part(HeroHat.HEAD).atlas.resource_path)
+	var picture: Texture2D = HeroHat.picture(hat, tone, tone.colour, Color.BLACK)
+	var on: Control = _layers(drawn.size * WORN_ZOOM, [picture])
+	on.position = Vector2((crown - drawn.pivot + Vector2i(0, room)) * WORN_ZOOM)
+	canvas.add_child(on)
+	return canvas
 
 
 ## The given parts stacked in order on one canvas, scaled by [param zoom].

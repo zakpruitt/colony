@@ -10,6 +10,8 @@ enum Kind { COLOURWAY, EFFECT, HAT, SKIN, ABILITY_SKIN }
 ## Each kind's slot, in [enum Kind] order: its name in lower case. An ability skin's slot is its
 ## ability's id instead; its entry here is the kind's name, for words.
 const SLOTS: Array[StringName] = [&"colourway", &"effect", &"hat", &"skin", &"ability_skin"]
+## Where a [constant HAT]'s sheet is baked, named for its id ([method sheet]).
+const HATS_DIR: String = "res://assets/sprites/cosmetics/hats"
 
 @export var id: StringName
 @export var display_name: String
@@ -36,6 +38,13 @@ func slot() -> StringName:
 	return SLOTS[kind]
 
 
+## The baked sheet a [constant HAT] is drawn from, named for its id; "" for any other kind.
+func sheet() -> String:
+	if kind != Kind.HAT:
+		return ""
+	return "%s/%s.png" % [HATS_DIR, id]
+
+
 ## True when a hero of class [param class_id] may wear it: the class is known, the cosmetic is
 ## for any class or that one, and an ability skin's ability is one of the class's.
 func fits(class_id: StringName) -> bool:
@@ -59,6 +68,11 @@ func validate() -> PackedStringArray:
 		class_def = Content.hero_class(hero_class)
 		if class_def == null:
 			problems.append("hero_class: unknown hero class '%s'" % hero_class)
+	if kind == Kind.HAT:
+		if hero_class != &"":
+			problems.append("hero_class: a hat fits any class, not only %s" % hero_class)
+		if not ResourceLoader.exists(sheet()):
+			problems.append("sheet: no hat sheet at %s; draw and bake it" % sheet())
 	if kind != Kind.ABILITY_SKIN:
 		if ability != &"":
 			problems.append("ability: only an ability skin dresses an ability, not a %s" % slot())

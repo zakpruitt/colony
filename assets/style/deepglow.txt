@@ -135,3 +135,6 @@ dfffd1 witch_doctor_bonefire_hot
 ff4a6a witch_doctor_bloodhex
 ffccd5 witch_doctor_bloodhex_hot
 6b1f2d witch_doctor_bloodhex_dim
+c8c8d6 hat
+f0f0fa hat_hot
+5c5c6e hat_dim

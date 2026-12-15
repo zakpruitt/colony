@@ -39,16 +39,29 @@ TRANSPARENT = "."
 # The largest canvas a sheet of a category with no fixed size may have, in pixels on each side.
 MAX_FREE_SIZE = 64
 
-CATEGORIES = ("hero", "monster_small", "monster_large", "boss", "item", "tile", "fx", "ui", "font")
+CATEGORIES = (
+    "hero", "monster_small", "monster_large", "boss", "item", "tile", "fx", "ui", "font", "hat"
+)
 # The categories of a fixed size; any other is free up to MAX_FREE_SIZE, but a font.
 SIZES: dict[str, tuple[int, int]] = {"hero": (32, 32), "item": (16, 16), "tile": (16, 16)}
 # A font sheet (see docs/style-bible.md, "Text") may be any size, and is drawn in this one colour
 # only, so the game can tint text to any colour.
 FONT_CATEGORY = "font"
 FONT_COLOUR_NAME = "white"
+# A hero's sheet (one under this folder of assets/sprites/) names the pixel of its head part a
+# hat's base sits on (`crown = x,y`).
+HEROES_FOLDER = ("heroes",)
+CROWN_PART = "head"
+# A hat (docs/style-bible.md, "Hats") is one part at most this size, its pivot the middle of its
+# base, drawn in black and in the stand-in tone the wearer's colours replace; its sources live
+# under this folder of assets/sprites/, and every sheet there is a hat.
+HAT_CATEGORY = "hat"
+HAT_MOST = (16, 12)
+HAT_COLOURS = ("fill", "hat", "hat_hot", "hat_dim")
+HATS_FOLDER = ("cosmetics", "hats")
 
 REQUIRED_FIELDS = ("category", "size")
-KNOWN_FIELDS = ("category", "size", "pivot", "palette")
+KNOWN_FIELDS = ("category", "size", "pivot", "palette", "crown")
 PART_HEADER = re.compile(r"^\[([a-z0-9_]+)\](?:\s+pivot\s*=\s*(\S+))?$")
 FIELD_LINE = re.compile(r"^([a-z_]+)\s*=\s*(.*)$")
 COLOUR_LINE = re.compile(r"^colour\s+(\S)\s*=\s*(\S+)$")
@@ -74,6 +87,8 @@ class Sprite:
     palette: str = DEEPGLOW
     # Symbol -> rgb, the colours the sheet names in its header.
     colours: dict[str, tuple[int, int, int]] = field(default_factory=dict)
+    # A hero's crown: the pixel of its head part a hat's base sits on; None when not given.
+    crown: tuple[int, int] | None = None
 
 
 # ---------------------------------------------------------------- colours
@@ -177,6 +192,7 @@ def parse_px(text: str, deepglow: dict[str, tuple[int, int, int]] | None = None)
         name: parse_pivot(value, width, height, f"part `{name}`: pivot")
         for name, value in declared_pivots.items()
     }
+    crown = parse_pivot(fields["crown"], width, height, "crown") if "crown" in fields else None
     if not parts:
         raise ArtError("no parts: add a `[name]` header and its grid")
     for name, rows in parts:
@@ -185,7 +201,7 @@ def parse_px(text: str, deepglow: dict[str, tuple[int, int, int]] | None = None)
         if len(rows) != height or (rows and len(rows[0]) != width):
             got = f"{len(rows[0]) if rows else 0}x{len(rows)}"
             raise ArtError(f"part `{name}`: grid is {got}, the header says {width}x{height}")
-    return Sprite(category, width, height, pivot, parts, part_pivots, DEEPGLOW, colours)
+    return Sprite(category, width, height, pivot, parts, part_pivots, DEEPGLOW, colours, crown)
 
 
 def is_deepglow(lines: list[str]) -> bool:
@@ -229,11 +245,14 @@ def parse_pivot(value: str, width: int, height: int, what: str) -> tuple[int, in
 
 
 def style_problems(sprite: Sprite, deepglow: dict[str, tuple[int, int, int]]) -> list[str]:
-    """The rules a well-formed sprite can still break: its size, and a font's one colour."""
-    problems: list[str] = []
+    """The rules a well-formed sprite can still break: its size, a font's one colour, a crown's
+    place and a hat's shape and colours."""
+    problems: list[str] = crown_problems(sprite) if sprite.crown is not None else []
     required = SIZES.get(sprite.category)
     if sprite.category == FONT_CATEGORY:
         problems += font_problems(sprite, deepglow)
+    elif sprite.category == HAT_CATEGORY:
+        problems += hat_problems(sprite, deepglow)
     elif required is None:
         if sprite.width > MAX_FREE_SIZE or sprite.height > MAX_FREE_SIZE:
             problems.append(
@@ -244,6 +263,48 @@ def style_problems(sprite: Sprite, deepglow: dict[str, tuple[int, int, int]]) ->
         problems.append(
             f"size {sprite.width}x{sprite.height} is wrong: a `{sprite.category}` is "
             f"{required[0]}x{required[1]}"
+        )
+    return problems
+
+
+def crown_problems(sprite: Sprite) -> list[str]:
+    """A hero's sheet has a crown, over a column its head part has pixels in."""
+    if sprite.crown is None:
+        return ["no `crown = x,y`: a hero sheet names the pixel of its head a hat sits on"]
+    head = next((rows for name, rows in sprite.parts if name == CROWN_PART), None)
+    if head is None:
+        return [f"a crown but no `{CROWN_PART}` part to wear it"]
+    x, y = sprite.crown
+    columns = {column for row in head for column, symbol in enumerate(row) if symbol != TRANSPARENT}
+    if x not in columns:
+        return [f"crown {x},{y} is outside the columns of its `{CROWN_PART}` part's pixels"]
+    return []
+
+
+def hat_problems(sprite: Sprite, deepglow: dict[str, tuple[int, int, int]]) -> list[str]:
+    """A hat is one part, at most HAT_MOST, pivoted at the middle of its base, and drawn in
+    HAT_COLOURS only."""
+    problems: list[str] = []
+    most_w, most_h = HAT_MOST
+    if sprite.width > most_w or sprite.height > most_h:
+        problems.append(
+            f"size {sprite.width}x{sprite.height} is over {most_w}x{most_h}, the most a hat may be"
+        )
+    if len(sprite.parts) != 1:
+        problems.append(f"{len(sprite.parts)} parts: a hat is one")
+    base = (sprite.width // 2, sprite.height - 1)
+    if sprite.pivot != base:
+        problems.append(
+            f"pivot {sprite.pivot[0]},{sprite.pivot[1]} is not the middle of its base, {base[0]},{base[1]}"
+        )
+    allowed = {deepglow[name] for name in HAT_COLOURS if name in deepglow}
+    named = {rgb: name for name, rgb in deepglow.items()}
+    wrong = sorted(
+        {named.get(rgb, "?") for rgb in sprite.colours.values() if rgb not in allowed}
+    )
+    if wrong:
+        problems.append(
+            f"drawn in {', '.join(wrong)}: a hat is drawn in {', '.join(HAT_COLOURS)} only"
         )
     return problems
 
@@ -303,6 +364,8 @@ def describe(sprite: Sprite) -> str:
     eyes = eye_pixels(sprite)
     if eyes:
         described["eyes"] = eyes
+    if sprite.crown is not None:
+        described["crown"] = list(sprite.crown)
     return json.dumps(described) + "\n"
 
 
@@ -444,6 +507,13 @@ def lint(assets: Path, deepglow_path: Path = DEEPGLOW_PATH) -> list[str]:
             continue
         sprites[source] = sprite
         problems += [f"{display(source)}: {p}" for p in style_problems(sprite, deepglow)]
+        if is_under(source, assets, HEROES_FOLDER) and sprite.crown is None:
+            problems += [f"{display(source)}: {p}" for p in crown_problems(sprite)]
+        if is_under(source, assets, HATS_FOLDER) and sprite.category != HAT_CATEGORY:
+            problems.append(
+                f"{display(source)}: category `{sprite.category}` under "
+                f"{'/'.join(HATS_FOLDER)}/: every sheet there is a `{HAT_CATEGORY}`"
+            )
         if not source.with_suffix(".png").exists():
             problems.append(f"{display(source)}: not baked: run `python tools/art.py bake`")
         description = source.with_suffix(".json")
@@ -456,6 +526,15 @@ def lint(assets: Path, deepglow_path: Path = DEEPGLOW_PATH) -> list[str]:
     for image in sorted(assets.rglob("*.png")):
         problems += [f"{display(image)}: {p}" for p in png_problems(image, sprites, deepglow)]
     return problems
+
+
+def is_under(source: Path, assets: Path, folder: tuple[str, ...]) -> bool:
+    """Whether [source] is in [folder] (its names, in order) of [assets]' sprites."""
+    try:
+        relative = source.resolve().relative_to(assets.resolve()).parts
+    except ValueError:
+        return False
+    return relative[:1] == ("sprites",) and relative[1 : 1 + len(folder)] == folder
 
 
 def png_problems(

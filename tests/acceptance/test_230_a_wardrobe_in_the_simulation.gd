@@ -39,6 +39,8 @@ func _changed(id: StringName, change: Callable) -> CosmeticDef:
 ## [param ability].
 func _copy_as(kind: CosmeticDef.Kind, hero_class: StringName, ability: StringName) -> CosmeticDef:
 	var def: CosmeticDef = Content.cosmetic(&"knight_verdigris").duplicate(true)
+	if kind == CosmeticDef.Kind.HAT:
+		def.id = &"wide_brim"  # spec 233: a hat names its sheet by its id
 	def.kind = kind
 	def.hero_class = hero_class
 	def.ability = ability
@@ -164,7 +166,11 @@ func test_r2_the_first_colourways() -> void:
 	var expected: Array[StringName] = []
 	for row: Array in COLOURWAYS:
 		expected.append(row[0] as StringName)
-	assert_eq(Content.cosmetic_ids(), expected, "the sixteen colourways, two a class, in order")
+	var colourways: Array[StringName] = []
+	for id: StringName in Content.cosmetic_ids():
+		if Content.cosmetic(id).kind == CosmeticDef.Kind.COLOURWAY:
+			colourways.append(id)
+	assert_eq(colourways, expected, "the sixteen colourways, two a class, in order")
 	var per_class: Dictionary[StringName, int] = {}
 	for row: Array in COLOURWAYS:
 		var id: StringName = row[0]

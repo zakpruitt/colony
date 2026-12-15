@@ -1,0 +1,17 @@
+# wide_brim: a wide-brimmed hat, worn on a hero's crown (docs/style-bible.md, "Hats"). Drawn in black and
+# the stand-in `hat` tone, which the wearer's colours replace.
+category = hat
+size = 14x6
+palette = deepglow
+colour # = fill
+colour o = hat
+colour O = hat_hot
+colour d = hat_dim
+
+[hat]
+.....####.....
+....######....
+....######....
+....oOoooo....
+.############.
+dooooOoooooood

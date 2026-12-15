@@ -157,6 +157,26 @@ The picture is drawn in two layers, each in its own pixels.
   hands it the looks (`HeroWindows` each `HeroWindow`, `RosterTab` each hero's `RosterCard`), and
   one that holds a picture follows `changed` (`HeroPortrait.follow` for a row of them); nothing walks
   up the tree for them. A hero's ordinary bolt asks `HitColours.thrown_by` with the looks.
+- **Hats** (spec 233, `HeroHat`, `game/entities/hero_hat.gd`; the rule is the style bible's). A hat
+  is a `CosmeticDef` of kind `HAT` whose sheet is `CosmeticDef.sheet()`
+  (`assets/sprites/cosmetics/hats/<id>.png`), worn by any class; the wardrobe's `hat` slot holds one
+  a class. `HeroLooks.hat_of(class)` answers what a class wears on its head, from the same events as
+  a colourway, and `changed` tells of it. `WorldCast` hands it to the class's sprites as
+  `SpriteLook.hat`; the look's `crowned` (`HeroHat`) puts one `Sprite2D` named `Hat` under the head
+  part, its pivot on the crown the hero's sheet names (`HeroHat.crown_of`, read once from the
+  `.json`), drawing in the figure's material and on its visibility layers. Its picture is the hat's
+  sheet dyed from the stand-in tone `hat` to the colours the hero is drawn in (`SpriteLook.dyed`)
+  and rimmed (`DeepglowRim`), each kept once made (`HeroHat.picture`); `draw_rim` dresses it again
+  with the figure on a colourway or an area. Another hat swaps the texture; taking it off frees the
+  node; nothing else is made or freed. Each pose, the sprite has it follow the head's breath (a
+  part's nudge moves its picture, not its node): a position, nothing else, a frame.
+  `SpriteBounds.box_of` merges the hat's box at rest (`HeroHat.box`), so whatever stands over a
+  head stands over the hat, and a reach is kept by sheet and hat (`SpriteBounds.HAT_MARK` in its
+  key, `HeroHat.reach_key`, made as the hat goes on): a hat put on notes its reach to be measured
+  ahead. `HeroPortrait.worn_by` names the colourway and the hat (`HeroPortrait.HAT_MARK` between
+  them), and every portrait (frame, window, tally, Camp card) asks it; the portrait lays the hat on
+  its crown, from a figure with `HeroPortrait.ROOM` rows over its canvas, and cuts to hold the hat's
+  top and the eyes. A hero in no hat is cut as it was.
 - **Monsters** are a sheet and a script. A new one is a `MonsterDef` under `data/monsters/`, a Deepglow
   sheet at `assets/sprites/monsters/<id>.px` (baked) and `game/entities/monsters/<id>_moves.gd`, a class
   extending `MonsterMoves` that poses a `MonsterBody` from its clocks and draws what is not a part (the

@@ -144,8 +144,10 @@ var _called_out: Dictionary[int, bool] = {}
 var _figure: CharacterSprite
 ## The later effects' moment: the battle its hero was given the made-up ability in, else null.
 var _later_battle: Battle
-## The colourways' moment: what each class was put in, and the heroes seen using an ability.
+## The colourways' moment: what each class was put in (a colourway, and a hat in [member _hats]),
+## and the heroes seen using an ability.
 var _dressed: Dictionary[StringName, StringName] = {}
+var _hats: Dictionary[StringName, StringName] = {}
 var _used: Dictionary[int, bool] = {}
 ## The Looks moment: the hero whose page shows, and how far its steps have gone.
 var _looks_hero: int = -1
@@ -464,13 +466,14 @@ func _begin_later(_current: StringName) -> void:
 	_later_battle = null
 
 
-## A fight in which each of the four wears the first colourway that fits its class, holding its
-## class's abilities.
+## A fight in which each of the four wears the first colourway that fits its class and a hat of
+## its own, holding its class's abilities.
 func _begin_colourways(_current: StringName) -> void:
 	settle_now()
 	var sim: Simulation = main.simulation
 	_dressed.clear()
 	_used.clear()
+	var hats: Array[StringName] = HeroHat.ids()
 	for hero: Hero in sim.party.heroes:
 		_set_level(hero, GLOW_LEVEL)
 		hero.set_talents(hero.def().abilities.slice(1))
@@ -484,14 +487,22 @@ func _begin_colourways(_current: StringName) -> void:
 			sim.wardrobe.wear(hero.class_id, id)
 			_dressed[hero.class_id] = id
 			break
+		var hat: StringName = hats[sim.party.heroes.find(hero) % hats.size()]
+		sim.party.gold += 0 if sim.wardrobe.owns(hat) else Content.cosmetic(hat).price
+		sim.wardrobe.buy(hat)
+		sim.wardrobe.wear(hero.class_id, hat)
+		_hats[hero.class_id] = hat
 	cut_to_fight()
 
 
-## Takes the colourways off, if still worn, and the abilities back.
+## Takes the colourways and hats off, if still worn, and the abilities back.
 func end_colourways() -> void:
 	for class_id: StringName in _dressed:
 		main.simulation.wardrobe.take_off(class_id, _dressed[class_id])
+	for class_id: StringName in _hats:
+		main.simulation.wardrobe.take_off(class_id, _hats[class_id])
 	_dressed.clear()
+	_hats.clear()
 	for hero: Hero in main.simulation.party.heroes:
 		hero.set_talents([])
 

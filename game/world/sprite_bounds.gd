@@ -13,13 +13,17 @@ const REACH_SECONDS: float = 1.5
 const REACH_FRAMES: int = int(REACH_SECONDS * 60.0)
 const REACH_STEPS: int = 4 * REACH_FRAMES
 
+## What parts a reach's key ([method _reach_key]): the sheet's path before it, the hat after.
+const HAT_MARK: String = "#"
+
 ## How many reaches have been measured, ever: a test sees one kept, or measured ahead, by this.
 static var measured: int = 0
 ## Per sheet path: the opaque box of every part at rest, relative to the sheet's pivot pixel.
 static var _bodies: Dictionary[String, Rect2i] = {}
 ## Per sheet path and region: the opaque box of that region, within it.
 static var _regions: Dictionary[String, Rect2i] = {}
-## Per sheet path: how far its pixels reach from its feet through a fight's poses.
+## Per sheet path, and per sheet path and hat ([method _reach_key]): how far its pixels reach from
+## its feet through a fight's poses.
 static var _reaches: Dictionary[String, float] = {}
 ## The reach being measured ahead of a fight, a few frames of its poses at a time.
 static var _under_way: ReachMeasure
@@ -48,12 +52,13 @@ static func half_width(sprite: CharacterSprite) -> float:
 
 ## How far [param sprite]'s pixels reach either side of its feet through a fight's poses:
 ## breathing, walking, a melee or a ranged attack (a lunge, a swing), a flinch. Its wider side
-## either way, as [method half_width], so it does not change when it turns. Worked out once a sheet
-## by playing those poses on a copy of the character, then cached. That is some 360 poses, more
-## than a frame has time for, so whoever knows a fight is coming has it measured first
-## ([method reach_due], [method measure_ahead]); asked for here unmeasured, it is measured whole.
+## either way, as [method half_width], so it does not change when it turns; a hero's hat counts.
+## Worked out once a sheet and hat by playing those poses on a copy of the character, then
+## cached. That is some 360 poses, more than a frame has time for, so whoever knows a fight is
+## coming has it measured first ([method reach_due], [method measure_ahead]); asked for here
+## unmeasured, it is measured whole.
 static func reach(sprite: CharacterSprite) -> float:
-	var path: String = _sheet_path(sprite)
+	var path: String = _reach_key(sprite)
 	if path.is_empty():
 		return 0.0
 	if not _reaches.has(path):
@@ -65,10 +70,10 @@ static func reach(sprite: CharacterSprite) -> float:
 	return _reaches[path]
 
 
-## The sheet of [param sprite] if its reach is still to be measured, else "": what
+## The sheet of [param sprite] (and its hat) if its reach is still to be measured, else "": what
 ## [method measure_ahead] takes.
 static func reach_due(sprite: CharacterSprite) -> String:
-	var path: String = _sheet_path(sprite)
+	var path: String = _reach_key(sprite)
 	return "" if _reaches.has(path) else path
 
 
@@ -133,14 +138,23 @@ static func opaque(texture: AtlasTexture) -> Rect2i:
 
 
 ## The box around the opaque pixels of [param sprite]'s parts at rest (a monster's drawn frame 0:
-## [MonsterFrames]), facing right, in pixels from its sheet's pivot pixel (which covers 0 to 1).
-## Empty when it has no sheet.
+## [MonsterFrames]), facing right, in pixels from its sheet's pivot pixel (which covers 0 to 1),
+## a hero's hat on its crown with them. Empty when it has no sheet.
 static func box_of(sprite: CharacterSprite) -> Rect2i:
+	var body: Rect2i = _body_box(sprite)
+	var hat: Rect2i = sprite.look.crowned.box
+	if hat.size == Vector2i.ZERO or body.size == Vector2i.ZERO:
+		return body
+	return body.merge(hat)
+
+
+## [method box_of] without a hat.
+static func _body_box(sprite: CharacterSprite) -> Rect2i:
 	var path: String = ""
 	var found: Array[Sprite2D] = parts_of(sprite)
 	for part: Sprite2D in found:
 		var atlas: AtlasTexture = part.texture as AtlasTexture
-		if atlas != null and atlas.atlas != null:
+		if atlas != null and atlas.atlas != null and part.name != HeroHat.NODE_NAME:
 			path = atlas.atlas.resource_path
 	if path.is_empty():
 		return Rect2i()
@@ -149,7 +163,13 @@ static func box_of(sprite: CharacterSprite) -> Rect2i:
 	var parts: Array[AtlasTexture] = []
 	for part: Sprite2D in found:
 		var atlas: AtlasTexture = part.texture as AtlasTexture
-		if atlas != null and atlas.atlas != null and not MonsterFrames.is_twin(part.name):
+		var hat: bool = part.name == HeroHat.NODE_NAME
+		if (
+			atlas != null
+			and atlas.atlas != null
+			and not hat
+			and not MonsterFrames.is_twin(part.name)
+		):
 			parts.append(atlas)
 	var sheet: PixelSheet = PixelSheet.load_sheet(path)
 	var box := Rect2i()
@@ -215,6 +235,14 @@ static func _sheet_path(sprite: CharacterSprite) -> String:
 	return found.resource_path if found != null else ""
 
 
+## What a reach is kept by: [param sprite]'s sheet's path, with the hat it wears after a
+## [constant HAT_MARK] ([member HeroHat.reach_key], made as the hat goes on); "" when it has no
+## sheet.
+static func _reach_key(sprite: CharacterSprite) -> String:
+	var hatted: String = sprite.look.crowned.reach_key
+	return hatted if not hatted.is_empty() else _sheet_path(sprite)
+
+
 ## One sheet's reach as it is measured: a copy of the character played through the poses of a
 ## fight, a frame at a time, as many at a call as the caller has time for.
 class ReachMeasure:
@@ -230,16 +258,19 @@ class ReachMeasure:
 	var _span := Vector2(INF, -INF)
 	var _step: int = 0
 
-	func _init(sheet_path: String) -> void:
-		path = sheet_path
+	func _init(key: String) -> void:
+		path = key
+		var keyed: PackedStringArray = key.split(SpriteBounds.HAT_MARK)
 		# The copy is never shown: it takes no place in the spread of the cycles of those that are.
 		var created: int = CharacterSprite._created
-		_posed = CharacterSprite.create(path)
+		_posed = CharacterSprite.create(keyed[0])
 		CharacterSprite._created = created
 		if _posed == null:
 			_span = Vector2.ZERO
 			_step = SpriteBounds.REACH_STEPS
 			return
+		if keyed.size() > 1:
+			_posed.look.hat = StringName(keyed[1])
 		for part: Sprite2D in SpriteBounds.parts_of(_posed):
 			var box: Rect2i = SpriteBounds.opaque(part.texture as AtlasTexture)
 			if box.size != Vector2i.ZERO:

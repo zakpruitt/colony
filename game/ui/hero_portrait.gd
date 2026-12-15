@@ -4,9 +4,15 @@ extends RefCounted
 ## sheet ([method CharacterSprite.for_hero]'s), so a figure drawn anew shows there with nothing
 ## cropped by hand. A Deepglow figure is cut with its edge rim, so a head keeps its outline in a
 ## dark box. A hero in a colourway ([HeroLooks]) is cut the same, from its sheet in the
-## colourway's colours.
+## colourway's colours, and one in a hat with the hat on its crown.
 
 const SIZE: int = 16
+## How many rows over its sheet's canvas a picture may be cut from: the most a hat may rise.
+const ROOM: int = 12
+## How many rows under its eyes' lowest a picture in a hat holds.
+const UNDER_EYES: int = 2
+## What parts what a picture is worn in ([method worn_by]): the colourway before it, the hat after.
+const HAT_MARK: String = "+"
 ## The Deepglow colours a figure's black is drawn in; every other colour is its class's.
 const DARK_COLOURS: Array[StringName] = [&"fill", &"mid"]
 
@@ -15,12 +21,16 @@ static var _made: Dictionary[StringName, Dictionary] = {}
 
 
 ## The head of the figure of class [param class_id]'s sheet at rest (a hero's: the class it looks
-## like), cut in colourway [param worn] (&"" for the sheet's own colours), which the hero's own
-## class wears ([method worn_by]). Made once a sheet and colourway.
+## like), cut in what [param worn] names, which the hero's own class wears ([method worn_by]): a
+## colourway (&"" for the sheet's own colours), and a hat after [constant HAT_MARK]. Made once a
+## sheet and what it wears.
 ## Its parts are laid over one another in the sheet's order, and the [constant SIZE] square
 ## centred on the head part's opaque pixels is the picture: moved, where that cuts some, to hold
-## every pixel of the head in the class's colours (a hat's tip, a hood's edge), or centred on them
-## across a side they overfill, and kept inside the canvas. Null when the class has no sheet.
+## every pixel of the head in the class's colours (a hood's tip, its edge), or centred on them
+## across a side they overfill, and kept inside the canvas. In a hat, laid on its crown, the
+## square is moved instead to hold the hat's top row and the head down to [constant UNDER_EYES]
+## rows under its eyes (the eyes winning where both do not fit), the hat's columns and then the
+## eyes', inside the canvas and the [constant ROOM] over it. Null when the class has no sheet.
 static func of(class_id: StringName, worn: StringName = &"") -> Texture2D:
 	if not _made.has(class_id):
 		_made[class_id] = {}
@@ -31,9 +41,14 @@ static func of(class_id: StringName, worn: StringName = &"") -> Texture2D:
 	return made
 
 
-## The colourway [param hero]'s class wears in [param looks]; &"" with none, or null looks.
+## What [param hero]'s class wears in [param looks] that its picture shows: its colourway, and
+## its hat after [constant HAT_MARK]; &"" with neither, or null looks.
 static func worn_by(hero: Hero, looks: HeroLooks) -> StringName:
-	return looks.colourway_of(hero.class_id) if looks != null else &""
+	if looks == null:
+		return &""
+	var hat: StringName = looks.hat_of(hero.class_id)
+	var colourway: StringName = looks.colourway_of(hero.class_id)
+	return colourway if hat.is_empty() else StringName("%s%s%s" % [colourway, HAT_MARK, hat])
 
 
 ## Has [param world]'s looks redraw [param shown], a row of portraits of the heroes of
@@ -61,7 +76,10 @@ static func _dress(
 			shown[i].texture = of(hero.def().look(), worn_by(hero, looks))
 
 
-static func _cut(class_id: StringName, worn: StringName = &"") -> Texture2D:
+static func _cut(class_id: StringName, wearing: StringName = &"") -> Texture2D:
+	var named: PackedStringArray = String(wearing).split(HAT_MARK)
+	var worn := StringName(named[0])
+	var hat: StringName = StringName(named[1]) if named.size() > 1 else &""
 	var path: String = "%s/%s.png" % [CharacterSprite.HEROES_DIR, class_id]
 	if not ResourceLoader.exists(path):
 		return null
@@ -73,10 +91,16 @@ static func _cut(class_id: StringName, worn: StringName = &"") -> Texture2D:
 		return null
 	source.convert(Image.FORMAT_RGBA8)
 	var drawn: Image = _rimmed(sheet, class_id, worn, source)
-	var figure: Image = Image.create_empty(sheet.size.x, sheet.size.y, false, Image.FORMAT_RGBA8)
+	var figure: Image = Image.create_empty(
+		sheet.size.x, sheet.size.y + ROOM, false, Image.FORMAT_RGBA8
+	)
 	for part_name: String in sheet.part_names:
 		var region := Rect2i(sheet.part(StringName(part_name)).region)
-		figure.blend_rect(drawn, region, Vector2i.ZERO)
+		figure.blend_rect(drawn, region, Vector2i(0, ROOM))
+	var crown: Vector2i = HeroHat.crown_of(path)
+	var hatted: Rect2i = Rect2i()
+	if not hat.is_empty() and crown != -Vector2i.ONE:
+		hatted = _put_hat(figure, crown, hat, HeroLooks.tone_for(class_id, worn))
 	var corner: Vector2i = (sheet.size - Vector2i(SIZE, SIZE)) / 2
 	if sheet.has_part(&"head"):
 		var head: AtlasTexture = sheet.part(&"head")
@@ -89,8 +113,48 @@ static func _cut(class_id: StringName, worn: StringName = &"") -> Texture2D:
 				_hold(corner.x, lit.position.x, lit.size.x),
 				_hold(corner.y, lit.position.y, lit.size.y)
 			)
-	corner = corner.clamp(Vector2i.ZERO, sheet.size - Vector2i(SIZE, SIZE))
-	return ImageTexture.create_from_image(figure.get_region(Rect2i(corner, Vector2i(SIZE, SIZE))))
+		if hatted.size != Vector2i.ZERO:
+			var eyes: Rect2i = _eyes(sheet, lit)
+			corner.x = _hold(corner.x, hatted.position.x, hatted.size.x)
+			corner.x = _hold(corner.x, eyes.position.x, eyes.size.x)
+			corner.y = mini(corner.y, hatted.position.y)
+			corner.y = maxi(corner.y, eyes.end.y + UNDER_EYES - SIZE)
+	var highest: int = -ROOM if hatted.size != Vector2i.ZERO else 0
+	corner = corner.clamp(Vector2i(0, highest), sheet.size - Vector2i(SIZE, SIZE))
+	var cut := Rect2i(corner + Vector2i(0, ROOM), Vector2i(SIZE, SIZE))
+	return ImageTexture.create_from_image(figure.get_region(cut))
+
+
+## Lays hat [param hat] over [param figure] (its canvas [constant ROOM] rows down) on
+## [param crown], in [param tone] with its edge rim, as the figure is drawn. Returns the box of
+## its pixels in the sheet's canvas; empty when it has none.
+static func _put_hat(figure: Image, crown: Vector2i, hat: StringName, tone: DeepglowTone) -> Rect2i:
+	var sheet: PixelSheet = HeroHat.sheet_of(hat)
+	var drawn: AtlasTexture = HeroHat.picture(hat, tone, tone.colour, Color.BLACK) as AtlasTexture
+	if sheet == null or drawn == null:
+		return Rect2i()
+	var image: Image = SpriteBounds.image_of(drawn.atlas)
+	if image == null:
+		return Rect2i()
+	image.convert(Image.FORMAT_RGBA8)
+	var at: Vector2i = crown - sheet.pivot
+	figure.blend_rect(image, Rect2i(drawn.region), at + Vector2i(0, ROOM))
+	var opaque: Rect2i = SpriteBounds.opaque(drawn)
+	return Rect2i(opaque.position + at, opaque.size)
+
+
+## The box of [param sheet]'s eyes on its head part, as its sheet lists them; with none listed,
+## [param lit], the head's pixels in its class's colours (goggles, a visor).
+static func _eyes(sheet: PixelSheet, lit: Rect2i) -> Rect2i:
+	var listed: Array[Vector2i] = sheet.eyes(&"head")
+	if listed.is_empty():
+		return lit
+	var low: Vector2i = listed[0]
+	var high: Vector2i = listed[0]
+	for eye: Vector2i in listed:
+		low = low.min(eye)
+		high = high.max(eye)
+	return Rect2i(low, high - low + Vector2i.ONE)
 
 
 ## The pixels [param sheet]'s figure is drawn with: on a Deepglow sheet, its parts in colourway
