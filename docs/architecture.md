@@ -739,7 +739,7 @@ tick reaches nothing; and the room a path leaves comes first: reached before tha
 clear of monsters, the path waits, and the party walks back to `at` once it is. It walks to `gate_at`, is WORKING for the
 gate's seconds (`GATE_STARTED`, then `GATE_OPENED`; `work.quest()` is empty), walks to the far wall,
 opens the cache as its anchor steps onto the cache room's floor (`CACHE_OPENED`, then `GOLD_GAINED`,
-`XP_GAINED` for each living hero and `RESOURCE_GAINED`, then perhaps `ARTIFACT_FOUND`: "The roster",
+`XP_GAINED` for each hero going down, fallen or not (spec 222), and `RESOURCE_GAINED`, then perhaps `ARTIFACT_FOUND`: "The roster",
 below), walks back and stands at `at` again facing
 the way it was going. `chamber()` is the cache room while the anchor is in it and null on the rest of
 the path. With nobody able the party walks on and `GATE_SEALED` is told once for that gate until the
@@ -804,8 +804,8 @@ the cap gains no level, keeps no XP past that total and is told of none (`Expedi
 `XP_GAINED`). A kill pays by the level it is killed at (`KillReward`): its XP times
 `KillReward.XP_GROWTH` (1.06) and the gold rolled times `GOLD_GROWTH` (1.08) a level past the monster's
 base level, rounded, before a vault's factor and the gold upgrade; `QuestDef.kill_value` grows each
-monster alike, so quests and caches follow. Every hero going down is given a kill's XP, standing or
-fallen; a fallen one that levels stays at 0 health until revived. `python tools/dev.py sim
+monster alike, so quests and caches follow. Every hero going down is given a kill's XP, and a rune stone's
+or a cache's, standing or fallen; a fallen one that levels stays at 0 health until revived. `python tools/dev.py sim
 --timeline` prints the game time of each first (level 2 and 5 of every hero, depth 2 and 5, the first
 affordable upgrade, the first guardian met and beaten), which is how the opening is measured.
 
