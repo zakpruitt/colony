@@ -513,7 +513,8 @@ func _one_trip(sim: Simulation, index: int, way: int, what: String) -> void:
 
 
 ## R4: a cache gives gold worth 6 kills of its stage (raised by the gold upgrade), XP worth 3 to
-## every living hero and 3 large drops of the area's resource, told in that order.
+## every hero going down (the fallen too, spec 222) and 3 large drops of the area's resource, told
+## in that order.
 func test_r4_a_cache_pays_gold_xp_and_the_areas_resource() -> void:
 	assert_eq(SidePathRules.CACHE_GOLD_KILLS, GOLD_KILLS, "6 kills of gold")
 	assert_eq(SidePathRules.CACHE_XP_KILLS, XP_KILLS, "3 kills of XP")
@@ -545,7 +546,7 @@ func _pay_once(area_id: StringName, stage: int, rank: int) -> int:
 	sim.upgrades.set_rank(&"fat_purse", rank)
 	var path: SidePath = _stand_before(sim, stage, 0, 1)
 	var worker: int = _lowest_with(sim, Content.gate(path.gate).microskill)
-	# One hero who opens no gate lies dead: a cache gives the dead nothing.
+	# One hero who opens no gate lies dead: a cache gives it XP all the same, and it stays down.
 	var dead: Hero = sim.party.heroes[3]
 	dead.health = 0
 	assert_ne(dead.id, worker, "%s: the dead hero is not the opener" % what)
@@ -585,6 +586,7 @@ func _pay_once(area_id: StringName, stage: int, rank: int) -> int:
 		SimEvent.Kind.XP_GAINED,
 		SimEvent.Kind.XP_GAINED,
 		SimEvent.Kind.XP_GAINED,
+		SimEvent.Kind.XP_GAINED,
 		SimEvent.Kind.RESOURCE_GAINED,
 	]
 	assert_eq(kinds, order, "%s: the cache, then its gold, XP and resource, on one tick" % what)
@@ -594,14 +596,14 @@ func _pay_once(area_id: StringName, stage: int, rank: int) -> int:
 	assert_eq(told[1].amount, gold, "%s: gold worth 6 kills, with the upgrade" % what)
 	assert_eq(sim.party.gold - gold_before, gold, "%s: and the party holds it" % what)
 	var gained: Array[int] = []
-	for i: int in range(2, 5):
+	for i: int in range(2, 6):
 		gained.append(told[i].target_id)
 		assert_eq(told[i].amount, xp, "%s: XP worth 3 kills" % what)
-	assert_eq(gained, [1, 2, 3] as Array[int], "%s: for every living hero" % what)
+	assert_eq(gained, [1, 2, 3, 4] as Array[int], "%s: for every hero, the fallen too" % what)
 	for hero: Hero in sim.party.heroes:
-		var want: int = 0 if hero == dead else xp
-		assert_eq(hero.xp - xp_before[hero.id], want, "%s: hero %d's XP" % [what, hero.id])
-	assert_eq([told[5].target_id, told[5].amount], [resource, drops], "%s: 3 large drops" % what)
+		assert_eq(hero.xp - xp_before[hero.id], xp, "%s: hero %d's XP" % [what, hero.id])
+	assert_eq(dead.health, 0, "%s: the fallen one stays down" % what)
+	assert_eq([told[6].target_id, told[6].amount], [resource, drops], "%s: 3 large drops" % what)
 	assert_eq(sim.party.resource(area.resource) - held_before, drops, "%s: of its resource" % what)
 	return gold
 

@@ -212,8 +212,8 @@ func _start_work(run: Expedition, path: SidePath) -> void:
 
 
 ## Opens the cache of the side path [param run]'s party is on: gold for the party, XP for every
-## living hero and the area's resource, perhaps a new class's artifact, and the cache is empty
-## from this tick.
+## hero going down, standing or fallen, and the area's resource, perhaps a new class's artifact,
+## and the cache is empty from this tick.
 func _pay(run: Expedition) -> void:
 	_paid = true
 	_opened[Vector2i(run.depth, run.side_path)] = run._tick
@@ -224,8 +224,7 @@ func _pay(run: Expedition) -> void:
 	run._emit(SimEvent.Kind.GOLD_GAINED, _opener, -1, gold)
 	var xp: int = SidePathRules.xp_at(run, run.depth)
 	for hero: Hero in run._party.heroes:
-		if hero.is_alive():
-			run._give_xp(hero, xp)
+		run._give_xp(hero, xp)
 	ResourceDrops.on_cache(run, _opener, run.depth, SidePathRules.CACHE_DROPS)
 	ArtifactFinds.on_cache(run, _opener)
 
