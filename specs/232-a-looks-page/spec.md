@@ -31,7 +31,7 @@ motion, before the gold is gone.
   dim when not) for one not owned; `Owned` for one owned and not worn; `Worn` for the one worn.
   The row's tip is the cosmetic's description and what a click does. The list scrolls when it is
   taller than the page, as the Talents page does.
-- **R4. Trying on.** Pointing at a row (or moving to it with the keys) shows that cosmetic on the
+- **R4. Trying on.** Pointing at a row shows that cosmetic on the
   large figure, owned or not, and the page says `Trying on: <name>` under the figure; leaving it
   shows what is worn. Trying on changes nothing in the simulation and nothing in the world.
 - **R5. Wearing and taking off.** A click on an owned row wears it (`wardrobe.wear`); a click on
