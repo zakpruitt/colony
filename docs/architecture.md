@@ -197,6 +197,19 @@ The picture is drawn in two layers, each in its own pixels.
   A still picture (every portrait through `HeroPortrait.look_of`, the gallery) wears one material a
   kind, `HeroEffects.for_picture`, on the first beat. What a hero throws, its numbers and its
   drawers' tones keep `tone_of`: an effect changes no colour anyone asks for.
+- **Ability skins** (spec 235; the rule is the style bible's). A skin is a `CosmeticDef` of kind
+  `ABILITY_SKIN` naming its `hero_class` and `ability`; a class wears one an ability
+  (`Wardrobe.worn_on(class, ability)`). `HeroLooks.ability_tone(class, ability)` answers the skin's
+  `DeepglowTone` (`Deepglow.of_colourway(id)`, made once) or else `tone_of(class)`, and
+  `skin_on` which skin is worn. A look (`AbilityLook`) asks its own `tone()`, kept from
+  `ability_tone` when its drawer is set up and again when `HeroLooks.changed` names its class
+  (`ClassDrawer._on_looks_changed`); a drawer's shared helpers that paint (a spray, a shower, a
+  burst, a floor wave, a thrown note) take the look's tone, the class's when left out. The blows:
+  `AbilityEffects` tells `HitColours` the blow it is about to show (`telling(source, ability)`,
+  the ability from `AbilityCredit`, a status's blows from the status that made them), and
+  `HitColours.of` and `name_of` answer the skin's kit and name for that hero's blows alone, kept per
+  ability when the looks change; the callout's name asks the same. Nothing is looked up per frame
+  or per event.
 - **Monsters** are a sheet and a script. A new one is a `MonsterDef` under `data/monsters/`, a Deepglow
   sheet at `assets/sprites/monsters/<id>.px` (baked) and `game/entities/monsters/<id>_moves.gd`, a class
   extending `MonsterMoves` that poses a `MonsterBody` from its clocks and draws what is not a part (the
@@ -433,7 +446,12 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   lacks, and the buy itself asks the same), the first click arms it and a second within
   `ARM_SECONDS` asks `buy` then `wear`, applied in one step. The time running out, any other click
   (the page's `_input`, on only while a row is armed or saying what is missing), the page hiding
-  and the window closing (`HeroWindow._on_open_changed`) disarm it. `HeroWindows` hears
+  and the window closing (`HeroWindow._on_open_changed`) disarm it. The headings and rows are a
+  `ScrollContainer` (`HeroLooksPage.list`, scrolled by the wheel and a slim bar) as tall as the
+  window's other pages need (`HeroWindow` hands the page its room), so a new kind never makes the
+  window taller; a row scrolled out of the list is hidden, so it answers no pointing. An ability
+  skin's row tried on has the figure play its ability's move once and shows its picture dyed in the
+  skin's colours beside the caption (`HeroLooksPage.skin_picture`, made once a skin). `HeroWindows` hears
   `COSMETIC_BOUGHT` and hands it to every page; only the page that asked, on the tick before,
   bursts its row through `UiMoment`. Until the step that applies a buy, its row stays as asked
   and a click on it does nothing (`_buying`). The page words its rows only when a `ShownValues`
