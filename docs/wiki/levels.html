@@ -33,42 +33,54 @@
 </ol></nav>
 
 <h2 id="xp">XP and levels</h2>
-<p>Heroes gain XP and levels; there is no top level. The total XP a hero needs to be level <em>n</em> is</p>
-<pre><code>(n - 1) x (25n - 30)</code></pre>
-<p>so level 2 takes 20 XP, level 3 takes 90 in all, and each level costs 50 more than the one before.</p>
+<p>Heroes gain XP and levels up to <strong>level 100, the last</strong>. The total XP a hero needs to be
+level <em>n</em> is</p>
+<pre><code>20 x (n - 1) + 3 x (n - 1)&sup2; x n&sup2; / 10</code></pre>
+<p>(the division drops what is left over), so level 2 takes 21 XP and level 5 takes 200 in all: the first
+levels come quickly and the late ones slowly, each costing more than the one before. Level 24, where the
+talent tree is full, takes 91,871; level 50 takes 1,801,730; level 100 takes 29,404,980.</p>
 <div class="table-wrap"><table class="num">
   <tr><th>Level</th><th>XP in all</th><th>XP for this level</th><th>Talent points earned</th><th>Paragon points earned</th></tr>
-  <tr><td>2</td><td>20</td><td>20</td><td>1</td><td>0</td></tr>
-  <tr><td>3</td><td>90</td><td>70</td><td>1</td><td>0</td></tr>
-  <tr><td>4</td><td>210</td><td>120</td><td>2</td><td>0</td></tr>
-  <tr><td>5</td><td>380</td><td>170</td><td>2</td><td>0</td></tr>
-  <tr><td>6</td><td>600</td><td>220</td><td>3</td><td>0</td></tr>
-  <tr><td>8</td><td>1,190</td><td>320</td><td>4</td><td>0</td></tr>
-  <tr><td>10</td><td>1,980</td><td>420</td><td>5</td><td>0</td></tr>
-  <tr><td>12</td><td>2,970</td><td>520</td><td>6</td><td>0</td></tr>
-  <tr><td>15</td><td>4,830</td><td>670</td><td>7</td><td>0</td></tr>
-  <tr><td>20</td><td>8,930</td><td>920</td><td>10</td><td>0</td></tr>
-  <tr><td>25</td><td>14,280</td><td>1,170</td><td>12</td><td>0</td></tr>
-  <tr><td>30</td><td>20,880</td><td>1,420</td><td>15</td><td>0</td></tr>
-  <tr><td>35</td><td>28,730</td><td>1,670</td><td>15</td><td>5</td></tr>
-  <tr><td>40</td><td>37,830</td><td>1,920</td><td>15</td><td>10</td></tr>
-  <tr><td>50</td><td>59,780</td><td>2,420</td><td>15</td><td>20</td></tr>
+  <tr><td>2</td><td>21</td><td>21</td><td>1</td><td>0</td></tr>
+  <tr><td>3</td><td>50</td><td>29</td><td>2</td><td>0</td></tr>
+  <tr><td>4</td><td>103</td><td>53</td><td>3</td><td>0</td></tr>
+  <tr><td>5</td><td>200</td><td>97</td><td>4</td><td>0</td></tr>
+  <tr><td>6</td><td>370</td><td>170</td><td>5</td><td>0</td></tr>
+  <tr><td>8</td><td>1,080</td><td>431</td><td>7</td><td>0</td></tr>
+  <tr><td>10</td><td>2,610</td><td>895</td><td>9</td><td>0</td></tr>
+  <tr><td>12</td><td>5,447</td><td>1,617</td><td>11</td><td>0</td></tr>
+  <tr><td>15</td><td>13,510</td><td>3,313</td><td>14</td><td>0</td></tr>
+  <tr><td>20</td><td>43,700</td><td>8,251</td><td>19</td><td>0</td></tr>
+  <tr><td>24</td><td>91,871</td><td>14,621</td><td>23</td><td>0</td></tr>
+  <tr><td>25</td><td>108,480</td><td>16,609</td><td>23</td><td>1</td></tr>
+  <tr><td>30</td><td>227,650</td><td>29,287</td><td>23</td><td>6</td></tr>
+  <tr><td>40</td><td>730,860</td><td>71,203</td><td>23</td><td>16</td></tr>
+  <tr><td>50</td><td>1,801,730</td><td>141,199</td><td>23</td><td>26</td></tr>
+  <tr><td>60</td><td>3,760,660</td><td>246,475</td><td>23</td><td>36</td></tr>
+  <tr><td>75</td><td>9,242,230</td><td>486,289</td><td>23</td><td>51</td></tr>
+  <tr><td>90</td><td>19,249,810</td><td>845,983</td><td>23</td><td>66</td></tr>
+  <tr><td>100</td><td>29,404,980</td><td>1,164,379</td><td>23</td><td>76</td></tr>
 </table></div>
+<p>A hero at level 100 gains no more levels and keeps no XP past level 100's total. Its XP bar stays full,
+and its window says <em>Level 100, the last</em> where the XP numbers were (so does the start of its
+frame's tooltip); no goal asks for a level past it. It has 23 talent points and 76 paragon points.</p>
 <h3>Where XP comes from</h3>
 <ul>
-  <li><strong>Kills.</strong> Every hero standing when a monster dies gets that monster's whole XP; it is
-  not split. A hero who is down when the kill comes gets nothing. A monster's XP is fixed by its kind,
-  whatever the stage (a goblin is worth 14 on Mossy Hollow 4 and on Mossy Hollow 40): see
-  <a href="monsters.html">Monsters</a>. A guardian is worth far more (450 for the Slime King).</li>
-  <li><strong>Caches.</strong> Each cache gives every living hero XP worth 3 average kills of the stage
+  <li><strong>Kills.</strong> Every hero going down gets the monster's whole XP when it dies, standing or
+  fallen; it is not split. So four heroes who start together stay within a level of one another however
+  often one falls. A fallen hero that gains a level stays down until the party is revived. A monster's
+  XP grows by <strong>6% for every level</strong> it is killed above its base level: a goblin (base level
+  4) is worth 14 on Mossy Hollow 4 and 25 on Mossy Hollow 14. See <a href="monsters.html">Monsters</a>.
+  A guardian is worth far more and grows the same way (450 for the Slime King on its own level).</li>
+  <li><strong>Caches.</strong> Each cache gives every hero going down, fallen or not, XP worth 3 average kills of the stage
   (<a href="loop.html#side-paths">side paths</a>).</li>
-  <li><strong>Rune stones.</strong> The rune stone quest gives every living hero XP worth 2 average kills
+  <li><strong>Rune stones.</strong> The rune stone quest gives every hero going down, fallen or not, XP worth 2 average kills
   (<a href="loop.html#quests">quests</a>).</li>
   <li>Benched heroes, waiting at camp, earn nothing. A recruit arrives at the level of the lowest hero going
   down, with exactly that level's XP.</li>
 </ul>
-<p>A hero can gain a level in the middle of a fight: it fights on with its new numbers at once and is
-healed by the health the level added. Six small sparks rise off the hero's frame and the level number steps up in gold.</p>
+<p>A hero can gain a level in the middle of a fight: it fights on with its new numbers at once and, if it
+is standing, is healed by the health the level added. Six small sparks rise off the hero's frame and the level number steps up in gold.</p>
 <figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/level_up.png" width="1280" height="720" aria-label="A fight ends and the heroes gain a level."><source src="clips/level_up.mp4" type="video/mp4"></video><figcaption>A level gained: the kill that fills a hero's XP bar sends <em>LEVEL UP</em> up over it in a burst of light. Heroes who level together stack theirs, each over its own hero and 2 pixels above the one before.</figcaption></figure>
 <figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/talent.png" width="1280" height="720" aria-label="A Ranger's hero window on the Talents tab: a talent is clicked and learned."><source src="clips/talent.mp4" type="video/mp4"></video><figcaption>A talent taken in the hero window: on the Ranger's Talents tab, with 5 points to spend, a click on Split Shaft ticks its box, leaves 4 points, and the banner says <em>Ranger learned Split Shaft</em>.</figcaption></figure>
 <h2 id="growth">What a level gives</h2>

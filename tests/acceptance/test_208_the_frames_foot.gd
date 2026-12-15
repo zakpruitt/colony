@@ -149,7 +149,9 @@ func test_r1_a_heros_frame_laid_out_anew() -> void:
 		var xp_fill: Rect2 = xp_stroke[0]
 		var xp_colour: Color = xp_stroke[1]
 		assert_eq(xp_colour, UiColours.colour(&"soft"), "%s: its fill soft" % what)
-		assert_almost_eq(xp_fill.size.x, 106.0, 2.0, "%s: half way" % what)
+		# Half of level 3's 29 XP, rounded down: 14 of 29.
+		var half: float = HeroFrameView.XP_LINE.size.x * 14.0 / 29.0
+		assert_almost_eq(xp_fill.size.x, half, 2.0, "%s: half way" % what)
 		assert_eq(strokes.size(), 8, "%s: nothing else painted: %s" % [what, strokes])
 		for stroke: Array in strokes:
 			var rect: Rect2 = stroke[0]

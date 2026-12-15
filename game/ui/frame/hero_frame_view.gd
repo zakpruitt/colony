@@ -94,6 +94,9 @@ const NO_STATUSES: Array[ShownStatus] = []
 const XP_LINE_COLOUR: StringName = UiColours.SOFT
 const XP_COLOUR: StringName = UiColours.BONE
 const NUMBER_OUTLINE: StringName = UiColours.FILL
+## What a hero at the cap says in place of its XP numbers: at the start of its frame's tooltip,
+## and in its window ([method HeroReadout.xp_words]).
+const LAST_LEVEL_WORDS: String = "Level %d, the last" % Hero.LEVEL_CAP
 
 var hero_id: int
 var icon: TextureRect
@@ -231,8 +234,10 @@ func show_hero(hero: Hero) -> void:
 	snap()
 
 
-## The hero's progress from its level toward the next, from 0 to 1.
+## The hero's progress from its level toward the next, from 0 to 1; 1 at the cap.
 static func xp_progress(hero: Hero) -> float:
+	if hero.at_cap():
+		return 1.0
 	var floor_xp: int = Hero.xp_for_level(hero.level)
 	var next_xp: int = Hero.xp_for_level(hero.level + 1)
 	return clampf(float(hero.xp - floor_xp) / float(maxi(next_xp - floor_xp, 1)), 0.0, 1.0)
@@ -356,11 +361,13 @@ func _gui_input(event: InputEvent) -> void:
 
 
 ## The frame's tooltip, as [method HeroWindows.frame_tip] builds it: the hero's statuses with the
-## seconds each has left, then what a click does.
+## seconds each has left, then what a click does. At the cap it starts with
+## [constant LAST_LEVEL_WORDS], as the frame shows no XP numbers of its own.
 func tip() -> String:
 	var tally: TallyWindow = _hud.tally if _hud != null else null
 	var line: String = tally.text.status_line(hero_id) if tally != null and not _dead else ""
-	return HeroWindows.frame_tip(_hero, line)
+	var said: String = HeroWindows.frame_tip(_hero, line)
+	return "%s. %s" % [LAST_LEVEL_WORDS, said] if _hero.at_cap() else said
 
 
 ## Where a glint is along the health line's fill, from 0 to 1; below 0 while none crosses.

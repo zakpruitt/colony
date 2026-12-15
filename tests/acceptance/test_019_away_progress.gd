@@ -204,7 +204,14 @@ func test_r6_clean_start() -> void:
 	await wait_until(func() -> bool: return main.world != null, 60.0, "replay ends")
 	var end_tick: int = main.simulation.tick
 	assert_eq(main.effects.live_numbers(), 0, "no numbers left over")
-	assert_eq(main.effects.live_particles(), 0, "no particles left over")
+	# A camp the party rests at as the replay ends sends up its sparks at once: they are the
+	# camp's fire, not left over (under spec 222's curves this replay ends at a camp). Anything
+	# else, a camp's puff too, is left over.
+	var left: int = 0
+	for particle: FxParticle in main.effects.particles():
+		if particle.kind != &"camp_spark":
+			left += 1
+	assert_eq(left, 0, "no particles left over")
 	assert_eq(main.hud.shown_gold(), main.simulation.party.gold, "gold shown at once")
 	assert_almost_eq(main._save_in, Main.SAVE_SECONDS, 0.5, "the save timer starts fresh")
 	for event: SimEvent in main.simulation.drain_events():

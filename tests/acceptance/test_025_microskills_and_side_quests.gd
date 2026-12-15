@@ -454,7 +454,8 @@ func test_r6_events() -> void:
 	var skills: Array[StringName] = Content.microskill_ids()
 	var quests: Array[StringName] = Content.quest_ids()
 
-	# A rune stone: started, done, XP to every living hero, and a microskill learned on the way.
+	# A rune stone: started, done, XP to every hero going down (the fallen too, spec 222), and a
+	# microskill learned on the way.
 	var sim: Simulation = _before_quest(&"rune_stone")
 	if sim == null:
 		return
@@ -476,17 +477,18 @@ func test_r6_events() -> void:
 	var done: Array[SimEvent] = _of_kind(events, SimEvent.Kind.QUEST_DONE)
 	assert_eq(done.size(), 1)
 	var xp: Array[SimEvent] = _of_kind(events, SimEvent.Kind.XP_GAINED)
-	assert_eq(xp.size(), 3, "XP for the three living heroes")
+	assert_eq(xp.size(), 4, "XP for all four, the fallen one too")
 	if done.size() == 1:
 		assert_eq(done[0].source_id, 3)
 		assert_eq(done[0].target_id, quests.find(&"rune_stone"))
 		assert_gt(done[0].amount, 0, "the XP given")
 		for event: SimEvent in xp:
-			assert_eq(event.amount, done[0].amount, "each living hero gets it")
+			assert_eq(event.amount, done[0].amount, "each hero gets it")
 	var targets: Array[int] = []
 	for event: SimEvent in xp:
 		targets.append(event.target_id)
-	assert_eq(targets, [1, 2, 3] as Array[int])
+	assert_eq(targets, [1, 2, 3, 4] as Array[int])
+	assert_eq(sim.party.hero(4).health, 0, "the fallen one stays down")
 	var learned: Array[SimEvent] = _of_kind(events, SimEvent.Kind.MICROSKILL_LEARNED)
 	assert_eq(learned.size(), 1, "the knight crossed level 3")
 	if learned.size() == 1:

@@ -56,6 +56,10 @@ func _doctor_fight(augments: Array[StringName], hurt: bool = false) -> void:
 	var five: Callable = func() -> bool:
 		return _fighting() and _sim.expedition.battle.monsters.size() >= 5
 	step_until(_sim, five, FIGHT_LIMIT)
+	# Each hero at the start of its level: the kill a test makes levels nobody, whose fighter
+	# would then lose the health given it below.
+	for each: Hero in _sim.party.heroes:
+		each.xp = Hero.xp_for_level(each.level)
 	var battle: Battle = _sim.expedition.battle
 	for monster: Combatant in battle.monsters:
 		monster.max_health = 1_000_000

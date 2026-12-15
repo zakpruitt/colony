@@ -177,8 +177,10 @@ func activity(fighter: Combatant) -> String:
 
 
 ## The hero's experience in words, after its [code]XP[/code] caption: "120 / 570, 450 to level
-## 13".
+## 13"; at the cap, [constant HeroFrameView.LAST_LEVEL_WORDS].
 static func xp_words(hero: Hero) -> String:
+	if hero.at_cap():
+		return HeroFrameView.LAST_LEVEL_WORDS
 	var floor_xp: int = Hero.xp_for_level(hero.level)
 	var next_xp: int = Hero.xp_for_level(hero.level + 1)
 	return (

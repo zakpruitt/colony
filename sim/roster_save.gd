@@ -84,10 +84,11 @@ static func _read(sim: Simulation, saved: Array, first: int) -> Array[Hero]:
 		var class_text: String = entry["class"]
 		var hero := Hero.new(first + i, Content.hero_class(StringName(class_text)))
 		hero.upgrades = sim.upgrades
-		hero.level = SaveChecks.whole(entry["level"])
-		hero.xp = SaveChecks.whole(entry["xp"])
-		# A saved hero's XP may pay for more levels than its saved level: take them now, silently,
-		# so the hero is what its XP earns. Health is filled below.
+		# A level past the cap is the cap. A saved hero whose XP costs less than its saved level
+		# starts that level with the level's cost. XP that pays for more levels takes them now,
+		# silently, so the hero is what its XP earns. Health is filled below.
+		hero.level = mini(SaveChecks.whole(entry["level"]), Hero.LEVEL_CAP)
+		hero.xp = maxi(SaveChecks.whole(entry["xp"]), Hero.xp_for_level(hero.level))
 		hero.gain_xp(0)
 		TalentSave.read(hero, entry)
 		hero.health = hero.max_health()

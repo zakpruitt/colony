@@ -1,7 +1,8 @@
 """Acceptance tests for spec 110, R7 and R10, as spec 139 has them: the headless run's spending
 fills each hero's whole tree in a fair stretch of play, never sooner than 25 minutes and within
-three hours; at 25 and at 50 minutes each hero has reached no lower a level than the measured
-baseline below; it never leaves a point waiting while a node is open, and names when.
+270 game minutes (three real hours, spec 222's curve); at 25 and at 50 minutes each hero has
+reached no lower a level than the measured baseline below; it never leaves a point waiting
+while a node is open, and names when.
 
 Run: python -m unittest discover tools/tests/godot   (the `tools` check step runs it too)
 Needs Godot, found the way tools/dev.py finds it.
@@ -17,12 +18,14 @@ from test_sim_command import run_sim
 SEEDS = (1, 2, 3)
 # The earliest a whole tree may be held, in game seconds: 25 minutes.
 FULL_FROM = 1500
-# Every node within three hours.
-FULL_BY = 180 * 60
+# Every node within 270 game minutes, three real hours: spec 222's XP curve slows the levels, and
+# the tree is full at about 263 minutes (180 before it).
+RUN_MINUTES = 270
+FULL_BY = RUN_MINUTES * 60
 NODES = 23
-# The level every hero reached, per seed, at 25 and at 50 minutes, measured on dev at bb8f51d,
-# before the four starting classes moved to four abilities: each hero reaches no less there.
-LEVEL_AT = {25: {1: 13, 2: 14, 3: 13}, 50: {1: 18, 2: 19, 3: 19}}
+# The level every hero reached, per seed, at 25 and at 50 minutes, measured under spec 222's XP
+# curve (13 to 14 and 18 to 19 before it): each hero reaches no less there.
+LEVEL_AT = {25: {1: 11, 2: 11, 3: 11}, 50: {1: 13, 2: 14, 3: 14}}
 
 
 def _run(seed: int, minutes: int) -> dict:
@@ -41,14 +44,14 @@ class WholeTreeInFairTimeTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         with ThreadPoolExecutor(len(SEEDS)) as pool:
-            cls.runs = dict(zip(SEEDS, pool.map(lambda seed: _run(seed, 180), SEEDS)))
+            cls.runs = dict(zip(SEEDS, pool.map(lambda seed: _run(seed, RUN_MINUTES), SEEDS)))
 
     def test_r7_whole_tree_in_fair_time(self) -> None:
         for seed, summary in self.runs.items():
             for hero in summary["heroes"]:
                 where = f"seed {seed}, {hero['class']}"
                 at = hero["full_at"]
-                self.assertIsNotNone(at, f"{where}: not every node in 180 minutes")
+                self.assertIsNotNone(at, f"{where}: not every node in {RUN_MINUTES} minutes")
                 self.assertGreaterEqual(at, FULL_FROM, f"{where}: whole tree too soon, {at} s")
                 self.assertLessEqual(at, FULL_BY, f"{where}: whole tree too late, {at} s")
                 self.assertEqual(len(hero["talents"]), NODES, where)

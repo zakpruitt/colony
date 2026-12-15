@@ -5,7 +5,7 @@ extends RefCounted
 
 ## A cache's gold, in average kills of its stage (before the gold upgrade).
 const CACHE_GOLD_KILLS: float = 6.0
-## A cache's XP for each living hero, in average kills of its stage.
+## A cache's XP for each hero going down, in average kills of its stage.
 const CACHE_XP_KILLS: float = 3.0
 ## How many large monsters' drops of the area's resource a cache holds.
 const CACHE_DROPS: int = 3
@@ -35,7 +35,7 @@ static func gold_at(run: Expedition, stage: int) -> int:
 	return maxi(roundi(CACHE_GOLD_KILLS * value.x), 1)
 
 
-## The XP a cache on [param stage] gives each living hero: [constant CACHE_XP_KILLS] average
+## The XP a cache on [param stage] gives each hero going down: [constant CACHE_XP_KILLS] average
 ## kills there, at least 1.
 static func xp_at(run: Expedition, stage: int) -> int:
 	var value: Vector2 = QuestDef.kill_value(run.level_at(stage))

@@ -6,11 +6,14 @@ extends RefCounted
 ## the abilities of its talents: it takes its class's nodes ([member HeroClassDef.abilities]) and
 ## earns its points by [AbilityTree], and fights with its loadout.
 
-## XP per level step: reaching level n takes (n - 1) * (_XP_STEP * n - _XP_DISCOUNT) in total.
-const _XP_STEP: int = 25
-## XP taken off each level step: the first levels come quickly, and the late ones cost nearly
-## the full step.
-const _XP_DISCOUNT: int = 30
+## XP a level in the curve's straight part: the first levels cost about this much each.
+const _XP_LINEAR: int = 20
+## The curve's steep part: reaching level n takes [code]_XP_SQUARED * ((n - 1) n)^2 / 10[/code]
+## on top of the straight part. It is the smaller of the two for the first few levels and soon far
+## the larger, so the late levels are slow.
+const _XP_SQUARED: int = 3
+## The last level a hero reaches.
+const LEVEL_CAP: int = 100
 
 var id: int
 var class_id: StringName
@@ -67,21 +70,32 @@ func is_alive() -> bool:
 	return health > 0
 
 
-## Total XP needed to be this level: (level - 1) * (_XP_STEP * level - _XP_DISCOUNT).
+## Total XP needed to be level [param level_number]: [code]20 (n - 1) + 3 (n - 1)^2 n^2 / 10[/code]
+## (whole-number division), quick at first and slow to finish; the cap's total for any level past
+## [constant LEVEL_CAP].
 static func xp_for_level(level_number: int) -> int:
-	return (level_number - 1) * (_XP_STEP * level_number - _XP_DISCOUNT)
+	var n: int = clampi(level_number, 1, LEVEL_CAP)
+	var steep: int = (n - 1) * n
+	return _XP_LINEAR * (n - 1) + _XP_SQUARED * steep * steep / 10
 
 
-## Adds XP and takes every level it pays for, healing by the health each level
-## adds. Returns how many levels were gained.
+## True once this hero is at [constant LEVEL_CAP].
+func at_cap() -> bool:
+	return level >= LEVEL_CAP
+
+
+## Adds XP and takes every level it pays for, up to [constant LEVEL_CAP], healing a hero still
+## standing by the health each level adds (a fallen one stays at 0). No XP is kept past the cap's
+## total. Returns how many levels were gained.
 func gain_xp(amount: int) -> int:
-	xp += maxi(amount, 0)
+	xp = mini(xp + maxi(amount, 0), xp_for_level(LEVEL_CAP))
 	var gained: int = 0
-	while xp >= xp_for_level(level + 1):
+	while level < LEVEL_CAP and xp >= xp_for_level(level + 1):
 		var before: int = max_health()
 		level += 1
 		gained += 1
-		health += max_health() - before
+		if health > 0:
+			health += max_health() - before
 	return gained
 
 

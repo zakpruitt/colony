@@ -20,16 +20,18 @@ const USE_LIMIT: int = 200
 const CLASSES: Array[StringName] = [
 	&"knight", &"ranger", &"rogue", &"mage", &"tinker", &"cleric", &"bard", &"witch_doctor"
 ]
-## Each class's fingerprint (R1), recorded on dev before the helpers moved.
+## Each class's fingerprint (R1), recorded on dev before the helpers moved; the rogue's, the
+## cleric's, the bard's and the witch doctor's again under spec 222's XP curve, which changes the
+## levels the heroes bring to the fight.
 const PRINTS: Dictionary[StringName, int] = {
 	&"knight": 1453902130,
 	&"ranger": 3510520076,
-	&"rogue": 785400296,
+	&"rogue": 2737470991,
 	&"mage": 1116095141,
 	&"tinker": 3166739350,
-	&"cleric": 181381153,
-	&"bard": 4068747185,
-	&"witch_doctor": 2797858406,
+	&"cleric": 1991331863,
+	&"bard": 2798087670,
+	&"witch_doctor": 3287405128,
 }
 
 var _user: int = -1
