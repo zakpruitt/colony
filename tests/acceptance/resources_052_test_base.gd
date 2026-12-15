@@ -23,28 +23,29 @@ const AWAY: Vector2 = Vector2(320, 200)
 ## were on dev before this spec: R11 shows the game is the same once the resources are left out.
 ## Re-recorded by spec 104, whose quests take longer and are worked by every able hero.
 ## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
+## Re-recorded by spec 222, whose kills pay by level and whose fallen heroes learn too.
 const HASHES_BEFORE: Dictionary = {
 	3:
 	[
-		1380814858,
-		4192465066,
-		774021321,
-		453451121,
-		3022295593,
-		3515902055,
-		2633178771,
-		2793401653,
+		3153218271,
+		951220963,
+		2953809874,
+		279352339,
+		2353143215,
+		4235652308,
+		40316150,
+		1581440136,
 	],
 	11:
 	[
-		1142308710,
-		81104299,
-		3423330880,
-		2430617682,
-		101787407,
-		3545024587,
-		1878120875,
-		664478579,
+		285738077,
+		1819368090,
+		1563236778,
+		3422767771,
+		244974161,
+		1397235242,
+		2826270690,
+		1588728091,
 	],
 }
 ## R10: minutes the Mossy-only party plays, and the most it may then take to hold clay.

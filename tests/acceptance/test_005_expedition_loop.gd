@@ -418,8 +418,10 @@ func test_r7_kills_pay_xp_and_gold() -> void:
 	var xp_by_hero: Dictionary[int, int] = {}
 	for e: SimEvent in _of_kind(events, SimEvent.Kind.XP_GAINED):
 		xp_by_hero[e.target_id] = xp_by_hero.get(e.target_id, 0) + e.amount
-	assert_false(xp_by_hero.has(4), "a dead hero gains no XP")
-	assert_eq(sim.party.hero(4).xp, 0)
+	# Spec 222: a hero down learns from every kill as the others do.
+	var fallen_xp: int = xp_by_hero.get(4, 0)
+	assert_gt(fallen_xp, 0, "a dead hero gains XP too")
+	assert_eq(sim.party.hero(4).xp, fallen_xp)
 	for id: int in [1, 2, 3]:
 		if fight.combatant(id).is_alive():
 			var paid: int = xp_by_hero.get(id, -1)
@@ -453,22 +455,22 @@ func test_r7_kills_pay_xp_and_gold() -> void:
 
 func test_r8_levels() -> void:
 	assert_eq(Hero.xp_for_level(1), 0)
-	assert_eq(Hero.xp_for_level(2), 20)
-	assert_eq(Hero.xp_for_level(3), 90)
-	assert_eq(Hero.xp_for_level(4), 210)
+	assert_eq(Hero.xp_for_level(2), 21)
+	assert_eq(Hero.xp_for_level(3), 50)
+	assert_eq(Hero.xp_for_level(4), 103)
 
 	var def: HeroClassDef = Content.hero_class(&"knight")
 	var hero := Hero.new(1, def)
-	assert_eq(hero.gain_xp(19), 0)
-	assert_eq(hero.level, 1, "19 XP is not enough")
+	assert_eq(hero.gain_xp(20), 0)
+	assert_eq(hero.level, 1, "20 XP is not enough")
 	assert_eq(hero.gain_xp(1), 1)
-	assert_eq(hero.level, 2, "20 XP is level 2")
+	assert_eq(hero.level, 2, "21 XP is level 2")
 	assert_eq(hero.max_health(), def.max_health + def.health_per_level)
 	assert_eq(hero.health, hero.max_health(), "healed by the health gained")
 
 	var hurt := Hero.new(2, def)
 	hurt.health = 20
-	assert_eq(hurt.gain_xp(300), 3, "300 XP jumps three levels at once")
+	assert_eq(hurt.gain_xp(150), 3, "150 XP jumps three levels at once")
 	assert_eq(hurt.level, 4)
 	assert_eq(hurt.health, 20 + 3 * def.health_per_level, "healed by the health gained, no more")
 	var fighter: Combatant = hurt.combatant()

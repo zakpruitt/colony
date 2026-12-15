@@ -2,8 +2,9 @@ extends "res://tests/support/hud_fixture.gd"
 ## Acceptance tests for specs/044-old-saves-level-up/spec.md, one per requirement.
 
 const SEED: int = 44
-## The XP a hero saved before spec 036 might hold at level 4: more than level 5 costs now.
-const OLD_XP: int = 450
+## The XP a hero saved at level 4 might hold: more than level 5 costs (450 before spec 222's
+## curve, under which 450 pays for level 6).
+const OLD_XP: int = 300
 ## A depth from which every time is the deep game's (DepthTiming.DEEP_DEPTH).
 const DEEP: int = 10
 ## A level at which the party wins its fights at DEEP.
@@ -46,7 +47,7 @@ func _kinds(events: Array[SimEvent]) -> Array[SimEvent.Kind]:
 
 
 func test_r1_loaded_hero_has_its_level() -> void:
-	assert_lt(Hero.xp_for_level(5), OLD_XP, "450 XP pays for level 5")
+	assert_lt(Hero.xp_for_level(5), OLD_XP, "OLD_XP pays for level 5")
 	assert_gt(Hero.xp_for_level(6), OLD_XP, "but not level 6")
 	var data: Dictionary = _old_save("knight", 4, OLD_XP)
 	# The mage learns a microskill at level 4, so loading must give it one.

@@ -6,7 +6,7 @@ extends ColonyTest
 ## never used it holds.
 func _valid() -> Dictionary:
 	var heroes: Array = []
-	for hero: Array in [["cleric", 3, 150], ["knight", 1, 10], ["rogue", 2, 50]]:
+	for hero: Array in [["cleric", 3, 100], ["knight", 1, 10], ["rogue", 2, 40]]:
 		var paragon: Dictionary = {}
 		for training_id: StringName in Content.training_ids():
 			paragon[String(training_id)] = 0
@@ -82,7 +82,7 @@ func test_heroes_come_back_in_order_with_fresh_ids() -> void:
 	var seen: Array = []
 	for hero: Hero in sim.party.heroes:
 		seen.append([hero.id, String(hero.class_id), hero.level, hero.xp])
-	assert_eq(seen, [[1, "cleric", 3, 150], [2, "knight", 1, 10], [3, "rogue", 2, 50]])
+	assert_eq(seen, [[1, "cleric", 3, 100], [2, "knight", 1, 10], [3, "rogue", 2, 40]])
 
 
 func test_problems_name_the_hero() -> void:

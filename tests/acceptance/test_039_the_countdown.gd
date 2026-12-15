@@ -15,32 +15,33 @@ const GUARDIAN_DEPTH: int = 5
 ## otherwise the same (test_052 R11 checks it against spec 016's hashes from before).
 ## Re-recorded by spec 104, whose quests take longer and are worked by every able hero.
 ## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
+## Re-recorded by spec 222, whose kills pay by level and whose fallen heroes learn too.
 const RECORDED_HASHES: Dictionary = {
 	7:
 	[
 		3179218905,
-		1979149436,
-		3748484918,
-		149287766,
-		2452214797,
-		2551924205,
-		3852413489,
-		1855095057,
-		298160407,
-		848768554,
+		1608629102,
+		3995850314,
+		655690189,
+		1832343445,
+		1576649314,
+		1545937116,
+		534475290,
+		2322455173,
+		4271318041,
 	],
 	39:
 	[
 		1240719463,
 		1126839573,
-		3089616459,
-		1726378704,
-		462288879,
-		3591416688,
-		2811179448,
-		3163643825,
-		112242252,
-		2374000917,
+		3117079349,
+		3670547990,
+		882457851,
+		1598276636,
+		1341321905,
+		4268419195,
+		252050139,
+		1795119059,
 	],
 }
 
