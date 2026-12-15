@@ -95,7 +95,9 @@ hat goes on mid-fight; R8 by the count.
 - `game/art/hero_looks.gd`, `game/ui/hero_portrait.gd` and the pieces that show one,
   `game/world/world_cast.gd`, `game/art/gallery.gd`
 - `game/ui/windows/hero_looks_page.gd`, `hero_looks_words.gd`
-- `game/effects/classes/drawer_fighters.gd`, `game/effects/status_marks.gd` (R7)
+- `game/effects/classes/drawer_fighters.gd`, `game/effects/status_marks.gd`, `game/world/sprite_bounds.gd`
+  and the looks under `game/effects/classes/` that place something over a hero's head from
+  `height_of` (`ranger_pounce.gd`, `ranger_snare.gd`, `mage_rift.gd`, `tinker_scan.gd`) (R7)
 - `game/dev/showcase.gd` and a class of its own for the moment (`showcase_moments.gd` is at 987
   lines of 1000), `tools/godot/wiki_scene.gd`, `tools/wiki_media.py`
 - `tests/acceptance/test_234_prism_and_neon.gd`, `tests/support/`, and existing tests that count
