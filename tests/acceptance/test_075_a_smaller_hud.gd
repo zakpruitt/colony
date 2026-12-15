@@ -27,13 +27,13 @@ func _advance_ui(main: Main) -> void:
 	main.ui.advance(STEP)
 
 
-## Opens a hero window on each tab (the first hero on Stats, the second on Talents, the third on
-## Skills) and the shop.
+## Opens a hero window on each tab (the first hero on Hero, the second on Talents, the third on
+## Hero) and the shop.
 func _open_windows(main: Main) -> void:
 	var heroes: Array[Hero] = main.simulation.party.heroes
-	main.hud.hero_windows.open(heroes[0].id, HeroWindow.Page.STATS)
+	main.hud.hero_windows.open(heroes[0].id, HeroWindow.Page.HERO)
 	main.hud.hero_windows.open(heroes[1].id, HeroWindow.Page.TALENTS)
-	main.hud.hero_windows.open(heroes[2].id, HeroWindow.Page.SKILLS)
+	main.hud.hero_windows.open(heroes[2].id, HeroWindow.Page.HERO)
 	main.ui.windows.open_window(ShopWindow.ID)
 
 
@@ -133,7 +133,7 @@ func test_r3_the_hud_is_handed_what_it_needs() -> void:
 		_press(main, KEY_E)
 		assert_eq(front.pages.chosen(), HeroWindow.Page.TALENTS, "%s: E is the next tab" % room)
 		_press(main, KEY_Q)
-		assert_eq(front.pages.chosen(), HeroWindow.Page.STATS, "%s: Q the one before" % room)
+		assert_eq(front.pages.chosen(), HeroWindow.Page.HERO, "%s: Q the one before" % room)
 		_press(main, KEY_TAB, true)
 		assert_false(front.is_open(), "%s: Shift+Tab closes it" % room)
 		main.free()
@@ -183,7 +183,7 @@ func test_r4_a_change_shows_on_the_next_frame() -> void:
 		var hud: Hud = main.hud
 		var sim: Simulation = main.simulation
 		var hero: Hero = sim.party.heroes[0]
-		hud.hero_windows.open(hero.id, HeroWindow.Page.STATS)
+		hud.hero_windows.open(hero.id, HeroWindow.Page.HERO)
 		main.ui.windows.open_window(ShopWindow.ID)
 		_advance_ui(main)
 		var frame: HeroFrameView = hud.frames[0]
@@ -272,7 +272,7 @@ func test_r5_a_closed_window_does_no_work() -> void:
 		var count: int = sim.party.resource(Content.area(first).resource)
 		assert_string_contains(card.resource_label.text, str(count), "%s: the map's count" % what)
 		var hero: Hero = sim.party.heroes[0]
-		hud.hero_windows.open(hero.id, HeroWindow.Page.STATS)
+		hud.hero_windows.open(hero.id, HeroWindow.Page.HERO)
 		var shown: HeroWindow = hud.hero_windows.window_of(hero.id)
 		var floor_xp: int = Hero.xp_for_level(hero.level)
 		assert_string_starts_with(

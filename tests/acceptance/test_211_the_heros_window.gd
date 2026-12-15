@@ -67,7 +67,7 @@ func test_r1_the_header_is_one_block() -> void:
 	var knight: Hero = heroes[0]
 	raise(knight, 3)
 	assert_gt(HeroWindow.unspent(knight), 0, "setup: a point to spend")
-	var shown: HeroWindow = _knight_window(main, HeroWindow.Page.STATS)
+	var shown: HeroWindow = _knight_window(main, HeroWindow.Page.HERO)
 	var tint: StringName = ClassTint.of(knight)
 	var named: String = knight.def().display_name
 	assert_eq(shown.title_label.text, named, "the title bar carries the class's name")
@@ -121,7 +121,7 @@ func test_r2_health_and_experience_match_the_frame() -> void:
 	var knight: Hero = main.simulation.party.heroes[0]
 	raise(knight, 3)
 	knight.gain_xp((Hero.xp_for_level(4) - Hero.xp_for_level(3)) / 2)
-	var shown: HeroWindow = _knight_window(main, HeroWindow.Page.STATS)
+	var shown: HeroWindow = _knight_window(main, HeroWindow.Page.HERO)
 	var tint: StringName = ClassTint.of(knight)
 	await _frames()
 	assert_eq(shown.bars_drawn.size(), 2, "health and experience drawn")
@@ -207,7 +207,7 @@ func test_r3_no_hint_line() -> void:
 	var main: Main = _main(ROOM_LARGE)
 	var knight: Hero = main.simulation.party.heroes[0]
 	raise(knight, 3)
-	var shown: HeroWindow = _knight_window(main, HeroWindow.Page.STATS)
+	var shown: HeroWindow = _knight_window(main, HeroWindow.Page.HERO)
 	var labels: Array[Label] = []
 	_labels(shown, labels)
 	for label: Label in labels:
@@ -455,7 +455,7 @@ func test_r6_buying_is_felt() -> void:
 	_buy(main, tab, third.node_id)
 	shown.advance(0.1)
 	assert_eq(third.state(), AbilityNode.State.TAKEN, "setup: bought")
-	shown.pages.choose(HeroWindow.Page.STATS)
+	shown.pages.choose(HeroWindow.Page.HERO)
 	shown.advance(0.0)
 	shown.pages.choose(HeroWindow.Page.TALENTS)
 	shown.advance(0.0)
@@ -479,7 +479,7 @@ func test_r7_stats_and_skills_match() -> void:
 	var main: Main = _main(ROOM_LARGE)
 	var knight: Hero = main.simulation.party.heroes[0]
 	raise(knight, 30)
-	var shown: HeroWindow = _knight_window(main, HeroWindow.Page.STATS)
+	var shown: HeroWindow = _knight_window(main, HeroWindow.Page.HERO)
 	var stats: HeroStatsTab = shown.stats
 	var last_y: float = -1.0
 	for key: StringName in HeroStatsTab.KEYS:
@@ -497,7 +497,7 @@ func test_r7_stats_and_skills_match() -> void:
 		assert_true(child is Label, "the Stats page holds words, no boxes: %s" % child.name)
 	var rogue: Hero = main.simulation.party.heroes[1]
 	raise(rogue, 30)
-	main.hud.hero_windows.open(rogue.id, HeroWindow.Page.SKILLS)
+	main.hud.hero_windows.open(rogue.id, HeroWindow.Page.HERO)
 	main.hud.advance(STEP)
 	shown = main.hud.hero_windows.window_of(rogue.id)
 	var skills: HeroSkillsTab = shown.skills

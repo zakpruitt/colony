@@ -43,6 +43,11 @@ const BENCH_ID: StringName = &"hero_bench"
 const CASCADE: Vector2 = Vector2(64, 28)
 ## Every this many ranks of a paragon stat gets a banner.
 const PARAGON_BANNER_EVERY: int = 10
+## The events that change a hero's stats: a level, a paragon point (the hero's own), an upgrade
+## (every hero's).
+const STAT_KINDS: Array[SimEvent.Kind] = [
+	SimEvent.Kind.LEVEL_UP, SimEvent.Kind.PARAGON_SPENT, SimEvent.Kind.UPGRADE_BOUGHT
+]
 
 var _ui: UiRoot
 var _simulation: Simulation
@@ -79,14 +84,20 @@ func setup(simulation: Simulation, ui: UiRoot, tip: UiTip, world: World = null) 
 	_ui = ui
 	_tip = tip
 	if world != null:
-		world.listeners.hear(
-			_on_sim_event,
-			[
-				SimEvent.Kind.HERO_FIELDED,
-				SimEvent.Kind.TALENT_TAKEN,
-				SimEvent.Kind.PARAGON_SPENT,
-				SimEvent.Kind.MICROSKILL_LEARNED
-			]
+		(
+			world
+			. listeners
+			. hear(
+				_on_sim_event,
+				[
+					SimEvent.Kind.HERO_FIELDED,
+					SimEvent.Kind.TALENT_TAKEN,
+					SimEvent.Kind.PARAGON_SPENT,
+					SimEvent.Kind.MICROSKILL_LEARNED,
+					SimEvent.Kind.LEVEL_UP,
+					SimEvent.Kind.UPGRADE_BOUGHT,
+				]
+			)
 		)
 	var heroes: Array[Hero] = simulation.party.heroes
 	for i: int in heroes.size():
@@ -336,9 +347,10 @@ func open_ids() -> Array[int]:
 
 ## Marks a gain the world just reported, through the layer's [UiMoment]: a node taken bursts on
 ## its open tab and a banner names it ([method _on_node_taken]); a paragon point spent bursts
-## its medallion, with a banner every tenth rank; a microskill learned gets a banner, and a burst on
-## its card while the hero's window is open on Skills. Nothing starts for an event that may not
-## animate: the windows show the end state all the same.
+## its medallion, with a banner every tenth rank; a microskill learned gets a banner, and a burst
+## and a flash of its name on its card while the hero's window is open on Hero; a level, a paragon
+## point or an upgrade flashes the stat values it changed on an open Hero tab. Nothing starts for
+## an event that may not animate: the windows show the end state all the same.
 func _on_sim_event(event: SimEvent) -> void:
 	if event.kind == SimEvent.Kind.HERO_FIELDED:
 		_follow_party()
@@ -353,6 +365,8 @@ func _on_sim_event(event: SimEvent) -> void:
 			_on_paragon(event, moment)
 		SimEvent.Kind.MICROSKILL_LEARNED:
 			_on_microskill(event, moment)
+	if event.kind in STAT_KINDS and moment.may_start(event):
+		_flash_stats(event)
 
 
 ## Starts the flash of paragon stat [param index] in hero [param hero_id]'s window (a point just
@@ -425,18 +439,28 @@ func _on_microskill(event: SimEvent, moment: UiMoment) -> void:
 	if hero == null or event.target_id < 0 or event.target_id >= ids.size():
 		return
 	var skill: MicroskillDef = Content.microskill(ids[event.target_id])
-	var shown: HeroWindow = _showing(event.source_id, HeroWindow.Page.SKILLS)
+	var shown: HeroWindow = _showing(event.source_id, HeroWindow.Page.HERO)
 	if shown != null and moment.may_start(event):
 		shown.advance(0.0)
 		for card: HeroSkillsTab.Card in shown.skills.cards:
 			if card.skill == skill:
 				moment.burst(card.slot, event)
+		shown.hero_page.flash_skill(skill)
 	var headline: String = "%s learned %s" % [hero.def().display_name, skill.display_name]
 	moment.announce(skill.id, headline, _sentence(skill.description), event)
 
 
+## Flashes the stat values [param event] changed on each hero window open on its Hero tab: the
+## hero's own for a level or a paragon point, every hero's for an upgrade.
+func _flash_stats(event: SimEvent) -> void:
+	for shown: HeroWindow in _all:
+		var everyone: bool = event.kind == SimEvent.Kind.UPGRADE_BOUGHT
+		if (everyone or shown.hero_id == event.source_id) and shown == _showing(shown.hero_id):
+			shown.hero_page.flash_stats()
+
+
 ## Hero [param hero_id]'s window when it is open on tab [param page], else null.
-func _showing(hero_id: int, page: HeroWindow.Page) -> HeroWindow:
+func _showing(hero_id: int, page: HeroWindow.Page = HeroWindow.Page.HERO) -> HeroWindow:
 	var shown: HeroWindow = window_of(hero_id)
 	if shown == null or not shown.is_open() or shown.pages.chosen() != page:
 		return null

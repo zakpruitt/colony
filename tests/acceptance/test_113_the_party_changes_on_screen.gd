@@ -440,7 +440,7 @@ func test_r6_drawn_as_it_looks() -> void:
 	var frame: HeroFrameView = _frame_of(main, recruit)
 	assert_eq(frame.icon.texture, HeroPortrait.of(&"knight"), "the Knight's picture on its frame")
 	assert_eq(frame.name_label.text, "Test Recruit", "under its own name")
-	var shown: HeroWindow = _open(main, recruit, HeroWindow.Page.STATS)
+	var shown: HeroWindow = _open(main, recruit, HeroWindow.Page.HERO)
 	assert_eq(shown.portrait.texture, HeroPortrait.of(&"knight"), "and in its window")
 	assert_string_starts_with(shown.readout.line(&"class"), "Test Recruit")
 	assert_eq(shown.title, "Test Recruit", "its window's title")

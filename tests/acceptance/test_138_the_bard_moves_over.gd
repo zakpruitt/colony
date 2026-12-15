@@ -794,7 +794,7 @@ func test_r7_the_words_say_nodes_not_paths() -> void:
 	var tip: String = HeroWindows.frame_tip(bard)
 	assert_eq(tip, HeroFrameView.CLICK_TIP, "the frame tip")
 	said.append(tip)
-	var shown: HeroWindow = _open(main, bard, HeroWindow.Page.STATS)
+	var shown: HeroWindow = _open(main, bard, HeroWindow.Page.HERO)
 	assert_eq(shown.title, "Bard", "the window's title")
 	said.append(shown.title)
 	said.append(shown.class_label.text)
@@ -872,7 +872,7 @@ func test_recruiting_on_screen() -> void:
 	var frame: HeroFrameView = _frame_of(main, bard)
 	assert_eq(frame.icon.texture, HeroPortrait.of(&"bard"), "its own picture on its frame")
 	assert_eq(frame.name_label.text, "Bard", "under its own name")
-	var shown: HeroWindow = _open(main, bard, HeroWindow.Page.STATS)
+	var shown: HeroWindow = _open(main, bard, HeroWindow.Page.HERO)
 	assert_eq(shown.portrait.texture, HeroPortrait.of(&"bard"), "and in its window")
 	assert_eq(shown.title, "Bard", "its window's title")
 	# The tally: its bar its class's colour, its picture its own.

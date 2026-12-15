@@ -6,9 +6,7 @@ extends "res://tests/support/hud_fixture.gd"
 const SEED: int = 34
 ## The UI layer's room these tests lay it out in (spec 058).
 const ROOM: Vector2i = Vector2i(1280, 720)
-const PAGES: Array[HeroWindow.Page] = [
-	HeroWindow.Page.STATS, HeroWindow.Page.TALENTS, HeroWindow.Page.SKILLS
-]
+const PAGES: Array[HeroWindow.Page] = [HeroWindow.Page.HERO, HeroWindow.Page.TALENTS]
 const HEADER_KEYS: Array[StringName] = [&"class", &"role", &"level", &"activity", &"health", &"xp"]
 const POWER: StringName = &"power"
 
@@ -139,23 +137,23 @@ func test_r3_three_tabs() -> void:
 		for i: int in sheet.tab_buttons.size():
 			assert_eq(sheet.tab_buttons[i].lit, i == page, "tab %d lit only when open %s" % [i, on])
 			assert_true(sheet.tab_buttons[i].is_visible_in_tree(), "every tab shows %s" % on)
-		var stats: bool = page == HeroWindow.Page.STATS
+		var stats: bool = page == HeroWindow.Page.HERO
 		var talents: bool = page == HeroWindow.Page.TALENTS
-		var skills: bool = page == HeroWindow.Page.SKILLS
+		var skills: bool = page == HeroWindow.Page.HERO
 		var damage: String = stat_text.get_slice(" ", 1)
-		assert_eq(_text_shown(sheet, "Damage"), stats, "the stat names only on Stats %s" % on)
+		assert_eq(_text_shown(sheet, "Damage"), stats, "the stat names only on Hero %s" % on)
 		assert_eq(_text_shown(sheet, damage), stats, "and their values %s" % on)
 		assert_eq(sheet.abilities.is_visible_in_tree(), talents, "the tree only on Talents %s" % on)
 		# Spec 060 R6: a card, its name over what it does.
 		var skill_name: String = skill_text.get_slice(":", 0)
-		assert_eq(_text_shown(sheet, skill_name), skills, "microskills only on Skills %s" % on)
+		assert_eq(_text_shown(sheet, skill_name), skills, "microskills only on Hero %s" % on)
 
 	# A hidden tab's train button is not shown, so it takes no click, and a press does nothing.
 	_give_paragon(rogue, 5)
 	_hud.advance(0.016)
 	var power: ParagonCell = sheet.abilities.paragon_cells[0]
 	assert_eq(power.id, POWER, "the first paragon stat is Power")
-	for page: HeroWindow.Page in [HeroWindow.Page.STATS, HeroWindow.Page.SKILLS]:
+	for page: HeroWindow.Page in [HeroWindow.Page.HERO]:
 		sheet.pages.choose(page)
 		_hud.advance(0.016)
 		# Spec 064 R9: the stat's medallion is what a click spends a point on.
@@ -178,18 +176,18 @@ func test_r3_three_tabs() -> void:
 func test_r4_easy_to_reach() -> void:
 	var windows: HeroWindows = _hud.hero_windows
 	assert_eq(
-		windows.window_of(_hero(0).id).pages.chosen(), HeroWindow.Page.STATS, "a new HUD: Stats"
+		windows.window_of(_hero(0).id).pages.chosen(), HeroWindow.Page.HERO, "a new HUD: Hero"
 	)
 	var sheet: HeroWindow = _open(_hero(0).id)
 	_hud.advance(0.016)
-	assert_eq(sheet.pages.chosen(), HeroWindow.Page.STATS, "and opens on Stats")
+	assert_eq(sheet.pages.chosen(), HeroWindow.Page.HERO, "and opens on Hero")
 
 	# Clicking a tab opens it.
-	for page: HeroWindow.Page in [HeroWindow.Page.SKILLS, HeroWindow.Page.TALENTS]:
+	for page: HeroWindow.Page in [HeroWindow.Page.TALENTS]:
 		_press_button(sheet.tab_buttons[page])
 		assert_eq(sheet.pages.chosen(), page, "clicking %s opens it" % _page_name(page))
-	_press_button(sheet.tab_buttons[HeroWindow.Page.STATS])
-	assert_eq(sheet.pages.chosen(), HeroWindow.Page.STATS, "clicking Stats opens it")
+	_press_button(sheet.tab_buttons[HeroWindow.Page.HERO])
+	assert_eq(sheet.pages.chosen(), HeroWindow.Page.HERO, "clicking Hero opens it")
 
 	# Two windows open, the first on Talents.
 	_press_button(sheet.tab_buttons[HeroWindow.Page.TALENTS])
@@ -202,13 +200,13 @@ func test_r4_easy_to_reach() -> void:
 	press(KEY_Q)
 	assert_eq(sheet.pages.chosen(), HeroWindow.Page.TALENTS, "Q and E do nothing while closed")
 
-	# A new session starts on Stats.
+	# A new session starts on Hero.
 	var fresh: Hud = _make_hud(Simulation.new(SEED), true, ROOM)
 	fresh.hero_windows.open(_sim.party.heroes[0].id)
 	var page: HeroWindow.Page = (
 		fresh.hero_windows.window_of(_sim.party.heroes[0].id).pages.chosen() as HeroWindow.Page
 	)
-	assert_eq(page, HeroWindow.Page.STATS, "a new HUD's window starts on Stats")
+	assert_eq(page, HeroWindow.Page.HERO, "a new HUD's window starts on Hero")
 
 
 # --- R5 ------------------------------------------------------------------------
@@ -236,9 +234,10 @@ func test_r5_talents_marker() -> void:
 		var on: String = "on %s" % _page_name(page)
 		assert_true(sheet.page_marked(HeroWindow.Page.TALENTS), "a point to spend: marked %s" % on)
 		assert_true(sheet.talents_tag.is_visible_in_tree(), "and shown %s" % on)
-		assert_false(sheet.page_marked(HeroWindow.Page.STATS), "Stats is never marked %s" % on)
 		var tab: Rect2 = sheet.tab_buttons[HeroWindow.Page.TALENTS].get_global_rect()
 		var mark: Rect2 = sheet.talents_tag.get_global_rect()
+		var hero_tab: Rect2 = sheet.tab_buttons[HeroWindow.Page.HERO].get_global_rect()
+		assert_false(mark.intersects(hero_tab), "the points are never marked on Hero %s" % on)
 		assert_true(mark.intersects(tab), "pinned on the Talents tab %s" % on)
 		assert_gt(mark.end.x, tab.end.x - 1.0, "at its right %s" % on)
 
@@ -261,58 +260,58 @@ func test_r6_skills_marker() -> void:
 	var mage: Hero = _hero(2)
 	var sheet: HeroWindow = _hud.hero_windows.window_of(knight.id)
 	var mage_sheet: HeroWindow = _hud.hero_windows.window_of(mage.id)
-	assert_not_null(sheet.skills_tag, "the Skills tab has a marker")
+	assert_not_null(sheet.skills_tag, "the Hero tab has a marker")
 	if sheet.skills_tag == null:
 		return
 	for hero: Hero in _sim.party.heroes:
 		var shown: HeroWindow = _open(hero.id)
 		_hud.advance(0.016)
-		assert_false(shown.page_marked(HeroWindow.Page.SKILLS), "%s: nothing new" % hero.class_id)
+		assert_false(shown.page_marked(HeroWindow.Page.HERO), "%s: nothing new" % hero.class_id)
 		shown.close()
 
 	# The knight learns Strongarm at level 3 while its window is closed.
 	knight.gain_xp(Hero.xp_for_level(3))
 	assert_true(knight.has_microskill(&"strongarm"), "the knight learned Strongarm")
 	_hud.advance(0.016)
+	sheet.pages.choose(HeroWindow.Page.TALENTS)  # opened on Hero, it would be seen at once
 	sheet = _open(knight.id)
-	sheet.pages.choose(HeroWindow.Page.STATS)
 	_hud.advance(0.016)
-	assert_true(sheet.page_marked(HeroWindow.Page.SKILLS), "the Skills tab is marked")
+	assert_true(sheet.page_marked(HeroWindow.Page.HERO), "the Hero tab is marked")
 	assert_true(sheet.skills_tag.is_visible_in_tree(), "and shows it")
-	var tab: Rect2 = sheet.tab_buttons[HeroWindow.Page.SKILLS].get_global_rect()
-	assert_true(sheet.skills_tag.get_global_rect().intersects(tab), "pinned on the Skills tab")
+	var tab: Rect2 = sheet.tab_buttons[HeroWindow.Page.HERO].get_global_rect()
+	assert_true(sheet.skills_tag.get_global_rect().intersects(tab), "pinned on the Hero tab")
 	sheet.pages.choose(HeroWindow.Page.TALENTS)
 	_hud.advance(0.016)
-	assert_true(sheet.page_marked(HeroWindow.Page.SKILLS), "still marked from Talents")
+	assert_true(sheet.page_marked(HeroWindow.Page.HERO), "still marked from Talents")
 	mage_sheet = _open(mage.id)
 	_hud.advance(0.016)
-	assert_false(mage_sheet.page_marked(HeroWindow.Page.SKILLS), "the mage learned nothing")
+	assert_false(mage_sheet.page_marked(HeroWindow.Page.HERO), "the mage learned nothing")
 	assert_false(mage_sheet.skills_tag.is_visible_in_tree(), "no marker on the mage's window")
 	mage_sheet.close()
 	_hud.advance(0.016)
-	assert_true(sheet.page_marked(HeroWindow.Page.SKILLS), "the knight's mark waits")
+	assert_true(sheet.page_marked(HeroWindow.Page.HERO), "the knight's mark waits")
 
 	# Opening the tab clears it, for good.
-	sheet.pages.choose(HeroWindow.Page.SKILLS)
+	sheet.pages.choose(HeroWindow.Page.HERO)
 	_hud.advance(0.016)
-	assert_false(sheet.page_marked(HeroWindow.Page.SKILLS), "opening Skills clears the marker")
+	assert_false(sheet.page_marked(HeroWindow.Page.HERO), "opening Hero clears the marker")
 	assert_false(sheet.skills_tag.is_visible_in_tree(), "it no longer shows")
-	sheet.pages.choose(HeroWindow.Page.STATS)
+	sheet.pages.choose(HeroWindow.Page.TALENTS)
 	sheet.close()
 	sheet = _open(knight.id)
 	_hud.advance(0.016)
-	assert_false(sheet.page_marked(HeroWindow.Page.SKILLS), "and does not come back")
+	assert_false(sheet.page_marked(HeroWindow.Page.HERO), "and does not come back")
 
-	# Learned while Skills is open for that hero: seen at once.
+	# Learned while Hero is open for that hero: seen at once.
 	mage_sheet = _open(mage.id)
-	mage_sheet.pages.choose(HeroWindow.Page.SKILLS)
+	mage_sheet.pages.choose(HeroWindow.Page.HERO)
 	_hud.advance(0.016)
 	mage.gain_xp(Hero.xp_for_level(4))
 	assert_true(mage.has_microskill(&"runereader"), "the mage learned Runereader")
 	_hud.advance(0.016)
-	mage_sheet.pages.choose(HeroWindow.Page.STATS)
+	mage_sheet.pages.choose(HeroWindow.Page.TALENTS)
 	_hud.advance(0.016)
-	assert_false(mage_sheet.page_marked(HeroWindow.Page.SKILLS), "learned in view: no marker")
+	assert_false(mage_sheet.page_marked(HeroWindow.Page.HERO), "learned in view: no marker")
 
 
 # --- R7 ------------------------------------------------------------------------
@@ -322,7 +321,7 @@ func test_r7_number_keys() -> void:
 	var rogue: Hero = _hero(1)
 	_give_paragon(rogue, 5)
 	var sheet: HeroWindow = _open(rogue.id)
-	for page: HeroWindow.Page in [HeroWindow.Page.STATS, HeroWindow.Page.SKILLS]:
+	for page: HeroWindow.Page in [HeroWindow.Page.HERO]:
 		sheet.pages.choose(page)
 		_hud.advance(0.016)
 		press(KEY_1)

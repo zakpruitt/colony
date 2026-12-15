@@ -427,7 +427,7 @@ func test_r7_sheet_lists_microskills() -> void:
 	_show(sim)
 	# Spec 060: each hero's sheet is its own window; spec 034: the microskills are on Skills.
 	for hero: Hero in sim.party.heroes:
-		_hud.hero_windows.window_of(hero.id).pages.choose(HeroWindow.Page.SKILLS)
+		_hud.hero_windows.window_of(hero.id).pages.choose(HeroWindow.Page.HERO)
 	var sheet: HeroWindow
 	var ids: Dictionary[StringName, int] = {
 		&"knight": KNIGHT, &"rogue": ROGUE, &"mage": MAGE, &"cleric": CLERIC

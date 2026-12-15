@@ -1,10 +1,12 @@
 class_name HeroStatsTab
 extends Control
-## A hero window's Stats tab: each stat on a line of its own, its name in [code]soft[/code], its
-## value in plain [code]bone[/code], and beside it in gold what raises it and by how much, in
-## words ([code]Damage 14   +15% Sharp Blades, +6% Power[/code]): each camp upgrade that raises
-## it, by its name, and the paragon stat that does. Every value is read from the simulation at
-## each [method refresh].
+## The Hero page's left column ([HeroPage]): each stat on a line of its own, its name in
+## [code]soft[/code], its value in plain [code]bone[/code], and beside it in gold what raises it
+## and by how much, in words ([code]Damage 14   +15% Sharp Blades, +6% Power[/code]): each camp
+## upgrade that raises it, by its name, and the paragon stat that does. What raises a stat and
+## will not fit beside its value in the column's width goes under the value, wrapped to the
+## column, and the rows below it move down. Every value is read from the simulation at each
+## [method refresh].
 
 ## The stats, top to bottom.
 const KEYS: Array[StringName] = [
@@ -35,20 +37,27 @@ const ROW: float = UiText.LINE_HEIGHT + 4.0
 var name_labels: Dictionary[StringName, Label] = {}
 var value_labels: Dictionary[StringName, Label] = {}
 var reason_labels: Dictionary[StringName, Label] = {}
+## The stats whose value the last [method refresh] changed from one shown before.
+var changed: Array[StringName] = []
 
 var _simulation: Simulation
 var _hero_id: int = -1
+var _width: float = 0.0
+## What raises each stat, unwrapped, and whether it stands under the value.
+var _reasons_said: Dictionary[StringName, String] = {}
+var _under: Dictionary[StringName, bool] = {}
 ## What the stats were last worked out from: the hero's level, health and the multipliers of its
 ## camp upgrades and paragon points. Only a change builds the hero's fighter again.
 var _shown: ShownValues = ShownValues.new()
 
 
-## The tab of hero [param hero_id], [param width] UI pixels wide.
+## The column of hero [param hero_id], [param width] UI pixels wide.
 func _init(simulation: Simulation, hero_id: int, width: float) -> void:
-	name = "StatsPage"
+	name = "Stats"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_simulation = simulation
 	_hero_id = hero_id
+	_width = width
 	var y: float = 0.0
 	for key: StringName in KEYS:
 		var stem: String = STAT_NAMES[key].replace(" ", "")
@@ -63,8 +72,10 @@ func _init(simulation: Simulation, hero_id: int, width: float) -> void:
 	custom_minimum_size = size
 
 
-## Brings every line up to date with the hero. The window calls it on every advance.
+## Brings every line up to date with the hero. The page calls it on every advance.
 func refresh() -> void:
+	if not changed.is_empty():
+		changed.clear()
 	var hero: Hero = _simulation.party.hero(_hero_id) if _simulation != null else null
 	if hero == null:
 		return
@@ -105,9 +116,17 @@ func refresh() -> void:
 	for key: StringName in KEYS:
 		if not name_labels[key].visible:
 			continue
-		for label: Label in [name_labels[key], value_labels[key], reason_labels[key]]:
-			label.position.y = y
+		name_labels[key].position.y = y
+		value_labels[key].position.y = y
+		var reasons: Label = reason_labels[key]
+		if _under.get(key, false):
+			reasons.position = Vector2(VALUE_X, y + UiText.LINE_HEIGHT)
+			y += reasons.size.y
+		else:
+			reasons.position = Vector2(REASON_X, y)
 		y += ROW
+	size = Vector2(_width, y)
+	custom_minimum_size = size
 
 
 ## The line of stat [param key] as it reads: its name, its value and what raises it
@@ -116,8 +135,9 @@ func line(key: StringName) -> String:
 	if not name_labels.has(key) or not name_labels[key].visible:
 		return ""
 	var text: String = "%s %s" % [name_labels[key].text, value_labels[key].text]
-	if not reason_labels[key].text.is_empty():
-		text += " " + reason_labels[key].text
+	var reasons: String = _reasons_said.get(key, "")
+	if not reasons.is_empty():
+		text += " " + reasons
 	return text
 
 
@@ -141,9 +161,22 @@ func _reasons(upgrade_stat: int, hero: Hero, paragon: TrainingDef.Stat) -> Array
 	return found
 
 
+## Shows [param value] for stat [param key], noting a change from one shown, and what raises it
+## beside the value, or under it wrapped to the column when it will not fit beside it.
 func _show(key: StringName, value: String, reasons: Array[String]) -> void:
-	WindowText.set_text(value_labels[key], value)
-	WindowText.set_text(reason_labels[key], ", ".join(PackedStringArray(reasons)))
+	var shown: Label = value_labels[key]
+	if not shown.text.is_empty() and shown.text != value:
+		changed.append(key)
+	WindowText.set_text(shown, value)
+	var said: String = ", ".join(PackedStringArray(reasons))
+	if _reasons_said.has(key) and _reasons_said[key] == said:
+		return
+	_reasons_said[key] = said
+	var text: String = said
+	_under[key] = UiText.width(said) - UiText.SPACING > _width - REASON_X
+	if _under[key]:
+		text = "\n".join(PackedStringArray(WindowText.wrap(said, _width - VALUE_X)))
+	WindowText.set_text(reason_labels[key], text)
 
 
 func _add(label: Label, x: float, y: float) -> Label:

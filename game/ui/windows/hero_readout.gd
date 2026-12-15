@@ -24,7 +24,7 @@ func _init(window: HeroWindow) -> void:
 ## The text of a line of the window, for tests, whichever tab is open: &"class", &"role", &"level",
 ## &"health" (both its parts), &"xp", &"activity"; a stat's line (&"stat_damage" and the rest, see
 ## [method HeroStatsTab.line]); the Talents tab's &"talent_points" and &"paragon_points", and a
-## paragon stat's &"training_power" ([code]Power 2 +6%[/code]); and &"microskills", the Skills tab's
+## paragon stat's &"training_power" ([code]Power 2 +6%[/code]); and &"microskills", the Hero tab's
 ## lines, one per line.
 func line(key: StringName) -> String:
 	_bring_up(key)

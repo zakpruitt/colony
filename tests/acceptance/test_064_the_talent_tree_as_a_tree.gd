@@ -234,7 +234,7 @@ func test_r10_skills() -> void:
 	var rogue: Hero = _hero(main, &"rogue")
 	var def: HeroClassDef = rogue.def()
 	set_level_keeping_health(rogue, 1)
-	var shown: HeroWindow = _open(main, rogue, HeroWindow.Page.SKILLS)
+	var shown: HeroWindow = _open(main, rogue, HeroWindow.Page.HERO)
 	main.hud.advance(STEP)
 	for card: HeroSkillsTab.Card in shown.skills.cards:
 		var slot: UiIcon = card.slot
@@ -246,7 +246,7 @@ func test_r10_skills() -> void:
 		assert_eq(card.level_label.is_visible_in_tree(), not owned, "the level shows when locked")
 		if not owned:
 			assert_eq(card.level_label.text, "Level %d" % card.level, "%s's level" % card.skill.id)
-	# A microskill learned: a banner, and a burst with the window open on Skills.
+	# A microskill learned: a banner, and a burst with the window open on Hero.
 	var first: HeroSkillsTab.Card = null
 	for card: HeroSkillsTab.Card in shown.skills.cards:
 		if card.level > rogue.level and first == null:
@@ -272,20 +272,20 @@ func test_r10_skills() -> void:
 		if card.level > rogue.level and second == null:
 			second = card
 	assert_not_null(second, "a second microskill to come")
-	_click(main, shown.tab_buttons[HeroWindow.Page.STATS])
+	_click(main, shown.tab_buttons[HeroWindow.Page.TALENTS])
 	_clear_banners(main)
 	rogue.xp = Hero.xp_for_level(second.level) - 1
 	while rogue.level < second.level and ticks < LIMIT_TICKS * 2:
 		_frame(main)
 		ticks += 1
-	assert_false(moment.is_bursting(second.slot), "not on Skills: no burst")
+	assert_false(moment.is_bursting(second.slot), "not on Hero: no burst")
 	banners.clear()
 	for i: int in 4:
 		banners.append(_banner(main))
 		main.ui.moment.advance(UiMoment.BANNER_SECONDS)
 	assert_has(banners, "Rogue learned %s" % second.skill.display_name, "still a banner")
 	# One heard long after: nothing.
-	_click(main, shown.tab_buttons[HeroWindow.Page.SKILLS])
+	_click(main, shown.tab_buttons[HeroWindow.Page.HERO])
 	_clear_banners(main)
 	var bursts: int = moment.bursts_seen()
 	var cleric: Hero = _hero(main, &"cleric")
@@ -374,7 +374,7 @@ func test_r11_nothing_lost() -> void:
 		assert_true(main.hud.hero_windows.is_open(knight.id), "the goal opens the window")
 		assert_eq(_window(main, knight).pages.chosen(), HeroWindow.Page.TALENTS, "on Talents")
 	# The defeat note's button opens a hero with points to spend on Talents, whatever tab it had.
-	_click(main, shown.tab_buttons[HeroWindow.Page.STATS])
+	_click(main, shown.tab_buttons[HeroWindow.Page.HERO])
 	main.hud.hero_windows.close_all()
 	assert_true(_answer_defeat(main, "Spend talent points"), "the note offers it after a wipe")
 	var opened: HeroWindow = main.hud.hero_windows.front()

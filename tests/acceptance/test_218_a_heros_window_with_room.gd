@@ -18,8 +18,6 @@ const NAME_GAP: float = 4.0
 const RANK_GAP: float = 16.0
 const ABOVE_HEADS: float = 12.0
 const FOOT: float = 8.0
-## The Stats and Skills pages' width, as before.
-const READ_WIDTH: float = 600.0
 ## Frames a resting window is watched for.
 const QUIET_FRAMES: int = 60
 
@@ -118,7 +116,7 @@ func test_r1_three_quarters_of_the_room() -> void:
 		strokes = await PaintedStrokes.of(shown.content)
 		line = Rect2(0, HeroWindow.TAB_LINE_Y, WIDTHS[to], 1)
 		assert_true([line, UiColours.colour(&"edge")] in strokes, "%s: the tabs' line" % to)
-		closed.pages.choose(HeroWindow.Page.STATS)
+		closed.pages.choose(HeroWindow.Page.HERO)
 		main.hud.hero_windows.open(closed.hero_id)
 		main.hud.advance(STEP)
 		await _frames()
@@ -465,12 +463,10 @@ func test_r5_the_other_pieces_follow() -> void:
 			assert_true(cell.is_visible_in_tree(), "%s: setup: medallions" % room)
 			var at: Rect2 = Rect2(cell.position, cell.size)
 			assert_true(tab_room.encloses(at), "%s: %s inside the width" % [room, cell.id])
-		for page_box: Control in [shown.stats, shown.skills]:
+		for page_box: Control in [shown.hero_page]:
 			assert_eq(page_box.position.x, 0.0, "%s: %s at the left" % [room, page_box.name])
-			assert_eq(
-				page_box.size.x, READ_WIDTH, "%s: %s as wide as before" % [room, page_box.name]
-			)
-		for page: HeroWindow.Page in [HeroWindow.Page.STATS, HeroWindow.Page.SKILLS]:
+			assert_eq(page_box.size.x, width, "%s: %s as wide" % [room, page_box.name])
+		for page: HeroWindow.Page in [HeroWindow.Page.HERO]:
 			shown.pages.choose(page)
 			main.hud.advance(STEP)
 			await _frames()

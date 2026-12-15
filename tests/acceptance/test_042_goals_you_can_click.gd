@@ -173,7 +173,7 @@ func test_r1_click_a_goal() -> void:
 		assert_eq(_open_panels(), ["shop"] as Array[String], "%s: the shop only" % how)
 		# Train a hero: the trainee's sheet, on the Talents tab.
 		_close_all()
-		sheet.window_of(trainee.id).pages.choose(HeroWindow.Page.STATS)
+		sheet.window_of(trainee.id).pages.choose(HeroWindow.Page.HERO)
 		_do(how, _line("Train a hero"))
 		assert_true(sheet.is_open(), "%s on Train a hero opens a hero window" % how)
 		assert_eq(sheet.front().hero_id, trainee.id, "%s: the first with a point's" % how)
@@ -181,7 +181,7 @@ func test_r1_click_a_goal() -> void:
 			sheet.front().pages.chosen(), HeroWindow.Page.TALENTS, "%s: on the Talents tab" % how
 		)
 
-	# A microskill: that hero's sheet, on the Skills tab.
+	# A microskill: that hero's sheet, on the Hero tab.
 	_sim = Simulation.new(SEED)
 	_build_hud(true, true)
 	goals = _hud.goals
@@ -195,9 +195,7 @@ func test_r1_click_a_goal() -> void:
 		sheet.window_of(learner.id).pages.choose(HeroWindow.Page.TALENTS)
 		_do(how, skill)
 		assert_eq(sheet.front().hero_id, learner.id, "%s on the microskill: its window" % how)
-		assert_eq(
-			sheet.front().pages.chosen(), HeroWindow.Page.SKILLS, "%s: on the Skills tab" % how
-		)
+		assert_eq(sheet.front().pages.chosen(), HeroWindow.Page.HERO, "%s: on the Hero tab" % how)
 
 	# Beat the guardian: the orders panel.
 	_situation(2, 2, 2)

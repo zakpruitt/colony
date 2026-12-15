@@ -84,7 +84,7 @@ func test_r2_the_header() -> void:
 	var knight: Hero = _hero(main, &"knight")
 	set_level_keeping_health(knight, 8)
 	knight.set_talents([] as Array[StringName])
-	var shown: HeroWindow = _open(main, knight, HeroWindow.Page.STATS)
+	var shown: HeroWindow = _open(main, knight, HeroWindow.Page.HERO)
 	await _frames()
 	var icon: Texture2D = HeroPortrait.of(&"knight")
 	assert_eq(shown.portrait.texture, icon, "the class portrait")
@@ -121,7 +121,7 @@ func test_r2_the_header() -> void:
 		shown.readout.bar_fraction(&"xp"), 30.0 / (next_xp - floor_xp), 0.01, "and a bar"
 	)
 	# The header shows on every tab.
-	for page: HeroWindow.Page in [HeroWindow.Page.TALENTS, HeroWindow.Page.SKILLS]:
+	for page: HeroWindow.Page in [HeroWindow.Page.TALENTS]:
 		_click(main, shown.tab_buttons[page])
 		assert_true(shown.class_label.is_visible_in_tree(), "the header on tab %d" % page)
 		assert_true(shown.portrait.is_visible_in_tree(), "the portrait on tab %d" % page)
@@ -139,10 +139,8 @@ func test_r3_tabs() -> void:
 	var names: Array[String] = []
 	for button: UiButton in first.tab_buttons:
 		names.append(button.text)
-	assert_eq(names, ["Stats", "Talents", "Skills"] as Array[String], "three tabs")
-	assert_eq(
-		HeroWindow.TAB_NAMES, ["Stats", "Talents", "Skills"] as Array[String], "Training is Talents"
-	)
+	assert_eq(names, ["Hero", "Talents"] as Array[String], "two tabs")
+	assert_eq(HeroWindow.TAB_NAMES, ["Hero", "Talents"] as Array[String], "Training is Talents")
 	assert_eq(first.tab_buttons[HeroWindow.Page.TALENTS].text, "Talents", "the tab's name")
 	# An ability's picture is its 16x16 at three times its size, at the head of each class's
 	# columns (spec 218).
@@ -154,9 +152,9 @@ func test_r3_tabs() -> void:
 			assert_eq(drawn, Vector2(48, 48), "%s: 16x16 at three times its size" % node.name)
 	# The window keeps one size on every tab: it does not grow for the tree.
 	var tall: Vector2 = first.size
-	_click(main, first.tab_buttons[HeroWindow.Page.STATS])
+	_click(main, first.tab_buttons[HeroWindow.Page.HERO])
 	main.hud.advance(STEP)
-	assert_eq(first.size, tall, "Stats, the same size")
+	assert_eq(first.size, tall, "Hero, the same size")
 	_click(main, first.tab_buttons[HeroWindow.Page.TALENTS])
 	# The tags count what waits on each tab.
 	assert_true(first.talents_tag.is_visible_in_tree(), "a tag on Talents")
@@ -168,32 +166,30 @@ func test_r3_tabs() -> void:
 	_frame(main)
 	assert_eq(first.talents_tag.text(), "1", "one left")
 	set_level_keeping_health(mage, 3)
-	var second: HeroWindow = _open(main, mage, HeroWindow.Page.STATS)
+	var second: HeroWindow = _open(main, mage, HeroWindow.Page.TALENTS)
 	var learned: int = mage.microskills().size()
 	set_level_keeping_health(mage, 6)
 	main.hud.advance(STEP)
 	var new_skills: int = mage.microskills().size() - learned
 	assert_gt(new_skills, 0, "the mage learns a microskill between levels 3 and 6")
-	assert_true(second.skills_tag.is_visible_in_tree(), "a tag on Skills: a new microskill")
+	assert_true(second.skills_tag.is_visible_in_tree(), "a tag on Hero: a new microskill")
 	assert_eq(second.skills_tag.text(), str(new_skills), "counting it")
 	# Q and E change the front window's tab only, wrapping.
 	assert_eq(main.ui.windows.front(), second, "the mage's in front")
 	_press(main, KEY_E)
-	assert_eq(second.pages.chosen(), HeroWindow.Page.TALENTS, "E: the next tab")
+	assert_eq(second.pages.chosen(), HeroWindow.Page.HERO, "E: the next tab, wrapping")
 	assert_eq(first.pages.chosen(), HeroWindow.Page.TALENTS, "the other keeps its own")
+	assert_false(second.skills_tag.is_visible_in_tree(), "the Hero tab seen: no tag")
 	_press(main, KEY_E)
-	assert_eq(second.pages.chosen(), HeroWindow.Page.SKILLS, "E again")
-	assert_false(second.skills_tag.is_visible_in_tree(), "the Skills tab seen: no tag")
-	_press(main, KEY_E)
-	assert_eq(second.pages.chosen(), HeroWindow.Page.STATS, "wrapping")
+	assert_eq(second.pages.chosen(), HeroWindow.Page.TALENTS, "E again")
 	_press(main, KEY_Q)
-	assert_eq(second.pages.chosen(), HeroWindow.Page.SKILLS, "Q: the previous tab, wrapping")
+	assert_eq(second.pages.chosen(), HeroWindow.Page.HERO, "Q: the previous tab, wrapping")
 	assert_eq(first.pages.chosen(), HeroWindow.Page.TALENTS, "the knight's still on Talents")
 	# Each window remembers its own tab, closed and opened again.
 	_click_frame(main, knight)
 	_click_frame(main, knight)
 	assert_eq(first.pages.chosen(), HeroWindow.Page.TALENTS, "the knight's opens on Talents")
-	assert_eq(second.pages.chosen(), HeroWindow.Page.SKILLS, "the mage's on Skills")
+	assert_eq(second.pages.chosen(), HeroWindow.Page.HERO, "the mage's on Hero")
 	assert_true(first.abilities.is_visible_in_tree(), "showing it")
 	assert_false(first.stats.is_visible_in_tree(), "and only it")
 
@@ -300,7 +296,7 @@ func test_r4_stats_with_reasons() -> void:
 	var main: Main = _main(ROOM_LARGE)
 	var sim: Simulation = main.simulation
 	var cleric: Hero = _hero(main, &"cleric")
-	var shown: HeroWindow = _open(main, cleric, HeroWindow.Page.STATS)
+	var shown: HeroWindow = _open(main, cleric, HeroWindow.Page.HERO)
 	var plain: Combatant = cleric.combatant()
 	assert_eq(shown.readout.line(&"stat_damage"), "Damage %d" % plain.damage, "no bonus: no reason")
 	sim.upgrades.set_rank(&"sharp_blades", 3)
@@ -385,12 +381,12 @@ func test_r5_keys_1_to_3_reach_only_the_front_window_on_talents() -> void:
 	# Keys 1 to 3 belong to the front hero window, on its Talents tab only.
 	var mage: Hero = _hero(main, &"mage")
 	set_level_keeping_health(mage, 33)
-	var front: HeroWindow = _open(main, mage, HeroWindow.Page.STATS)
-	assert_eq(main.ui.windows.front(), front, "the mage's in front, on Stats")
+	var front: HeroWindow = _open(main, mage, HeroWindow.Page.HERO)
+	assert_eq(main.ui.windows.front(), front, "the mage's in front, on Hero")
 	_press(main, KEY_3)
 	_frame(main)
 	assert_eq(knight.paragon.rank(TrainingDef.Stat.QUICKNESS), 0, "not the window behind")
-	assert_eq(mage.paragon.rank(TrainingDef.Stat.QUICKNESS), 0, "not on Stats")
+	assert_eq(mage.paragon.rank(TrainingDef.Stat.QUICKNESS), 0, "not on Hero")
 	_click(main, front.tab_buttons[HeroWindow.Page.TALENTS])
 	_press(main, KEY_3)
 	_frame(main)
@@ -441,7 +437,7 @@ func test_r6_skills() -> void:
 	for class_id: StringName in CLASSES:
 		var hero: Hero = _hero(main, class_id)
 		var def: HeroClassDef = hero.def()
-		var shown: HeroWindow = _open(main, hero, HeroWindow.Page.SKILLS)
+		var shown: HeroWindow = _open(main, hero, HeroWindow.Page.HERO)
 		var cards: Array[HeroSkillsTab.Card] = shown.skills.cards
 		assert_eq(cards.size(), def.microskills.size(), "%s: a card per microskill" % class_id)
 		# At level 1 every card is to come, at level 30 every one is learned.
@@ -556,7 +552,7 @@ func test_r7_compare() -> void:
 	front.scroll.scroll_vertical = 0
 	await _frames()
 	assert_true(view.encloses(deepest.get_global_rect()), "and at its top, every node reads")
-	front.pages.choose(HeroWindow.Page.STATS)
+	front.pages.choose(HeroWindow.Page.HERO)
 	assert_eq(front.scroll.scroll_vertical, 0, "another tab starts at its top")
 
 
@@ -579,7 +575,7 @@ func test_r9_true_in_a_crowded_frame() -> void:
 	var knight: Hero = _hero(main, &"knight")
 	var cleric: Hero = _hero(main, &"cleric")
 	var first: HeroWindow = _open(main, knight, HeroWindow.Page.TALENTS)
-	var second: HeroWindow = _open(main, cleric, HeroWindow.Page.STATS)
+	var second: HeroWindow = _open(main, cleric, HeroWindow.Page.HERO)
 	main.hud.advance(STEP)
 	var told: Array[SimEvent] = []
 	main.world.sim_event.connect(func(event: SimEvent) -> void: told.append(event))
@@ -647,14 +643,12 @@ func test_r10_fits() -> void:
 				hero.set_talents(_walked(class_id, path, path + 1).slice(path))
 				var shown: HeroWindow = null
 				var one_size := Vector2.ZERO
-				for page: HeroWindow.Page in [
-					HeroWindow.Page.STATS, HeroWindow.Page.TALENTS, HeroWindow.Page.SKILLS
-				]:
+				for page: HeroWindow.Page in [HeroWindow.Page.HERO, HeroWindow.Page.TALENTS]:
 					shown = _open(main, hero, page)
 					shown.place_at(shown.default_place, Vector2(room))
 					await _frames()
 					_check_fits(main, shown, "%s %s path %d tab %d" % [room, class_id, path, page])
-					if page == HeroWindow.Page.STATS:  # grown to the hero's medallions, if new
+					if page == HeroWindow.Page.HERO:  # grown to the hero's medallions, if new
 						one_size = shown.size
 					assert_eq(
 						shown.size, one_size, "%s %s: tab %d the same size" % [room, class_id, page]
@@ -676,9 +670,7 @@ func test_r10_fits() -> void:
 			set_level_keeping_health(hero, 99)
 		for hero: Hero in main.simulation.party.heroes:
 			var one_size: Vector2 = _window(main, hero).size
-			for page: HeroWindow.Page in [
-				HeroWindow.Page.STATS, HeroWindow.Page.TALENTS, HeroWindow.Page.SKILLS
-			]:
+			for page: HeroWindow.Page in [HeroWindow.Page.HERO, HeroWindow.Page.TALENTS]:
 				var extreme: HeroWindow = _open(main, hero, page)
 				extreme.place_at(extreme.default_place, Vector2(room))
 				await _frames()

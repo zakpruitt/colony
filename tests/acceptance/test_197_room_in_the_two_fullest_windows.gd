@@ -135,7 +135,7 @@ func test_r2_each_window_is_moved_by_its_choice() -> void:
 	# Each tab seen once first: a tab's first showing marks what it shows as seen.
 	for tab: UiButton in shown.tab_buttons:
 		_click(main, tab)
-	for page: int in [HeroWindow.Page.TALENTS, HeroWindow.Page.SKILLS, HeroWindow.Page.STATS]:
+	for page: int in [HeroWindow.Page.TALENTS, HeroWindow.Page.HERO]:
 		_click(main, shown.tab_buttons[page])
 		var clicked: PackedStringArray = await _seen(main, shown)
 		_click(main, shown.tab_buttons[(page + 1) % HeroWindow.TAB_NAMES.size()])
