@@ -21,8 +21,8 @@ motion, before the gold is gone.
   last showed, as now. The Looks tab's tip says what the page is for. It is never marked (no
   point waits there).
 - **R2. The hero, large.** The page's left side shows the window's hero as it stands in the world
-  (figure, ribbon, idle extras, its moving material laid on the figure's own pixels), three times
-  the world's size, facing right, breathing, in what it wears. It is drawn while the page is seen
+  (figure, ribbon, idle extras, its moving material laid on the figure's own pixels), at three UI
+  pixels to a pixel of its sheet, facing right, breathing, in what it wears. It is drawn while the page is seen
   and costs nothing while it is not.
 - **R3. The cosmetics that fit.** The right side lists every cosmetic that fits the hero's class
   (`Wardrobe.fits`), under a small heading for each kind that has any (`Colourways` today; a kind
@@ -45,9 +45,10 @@ motion, before the gold is gone.
   outline and sparks on the row, the gold leaving the purse), only for a buy this window made.
 - **R7. Still when still.** The page words and lays out on a change (a buy, a wear, the gold
   crossing a price, another hero shown), never by the frame; closed or on another page it does
-  nothing in `advance`. With the page open and nothing pointed at, `python tools/dev.py perf
-  --save=.shots/zak13.save` is within 3% of `dev` in script time a frame, run alternately three
-  times each with nothing else running; the six numbers go in the pull request.
+  nothing in `advance`. The page open costs one breathing figure and no more: the lane
+  gives the figure's own milliseconds a frame from `python tools/dev.py perf
+  --save=.shots/zak13.save` (its `_process` and its cloth's, 0.1 ms at most), and with the window
+  on another page or closed the run is as `dev`'s.
 - **R8. Seen.** The showcase gains a moment, `looks`, that opens a hero's Looks page, tries a
   colourway on, buys it and wears it. The lane shoots the page at 1280x720 and
   `--ui-room=960x540`, at rest, trying on, armed and worn, looks at each (nothing cut off or
@@ -88,6 +89,8 @@ frames (none) and with the page closed. R8 is the lane's shots, opened by the le
 
 ## Paths
 
+- `sim/party/wardrobe.gd` (`can_buy(id) -> bool` and `short_by(id) -> int`, which the page asks
+  in place of comparing gold with a price itself) and its unit test
 - `game/ui/windows/hero_window.gd`, `hero_windows.gd`, `hero_looks_page.gd` and its words class
 - `game/ui/key_book.gd` and `tests/acceptance/test_030_help_and_hints.gd` only if a key is added
   (none is asked for), `game/ui/windows/help_panel.gd` (the hero window's line)
