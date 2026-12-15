@@ -108,7 +108,7 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 	while song.shed >= VERSE_APART:
 		song.shed -= VERSE_APART
 		var way: Vector2 = (song.aim - from).normalized() * VERSE_SPEED + Vector2(0.0, -8.0)
-		drawer.notes().throw(from, way, FLIGHT * 1.5, rng.randf() * 6.0)
+		drawer.notes().throw(from, way, FLIGHT * 1.5, rng.randf() * 6.0, tone())
 
 
 ## The arcs stop leaving; those in the air and the halos play out.

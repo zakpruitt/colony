@@ -100,8 +100,8 @@ func struck(event: SimEvent) -> void:
 	wall.flared = wall.age
 	var face := Vector2(wall.at.x + wall.facing * wall.reach, wall.at.y)
 	if _face_colours.is_empty():
-		var tone: DeepglowTone = _drawer.tone()
-		_face_colours.assign([Color.WHITE, tone.hot, tone.colour, tone.colour])
+		var worn: DeepglowTone = _drawer.tone()
+		_face_colours.assign([Color.WHITE, worn.hot, worn.colour, worn.colour])
 	var rng: RandomNumberGenerator = _drawer._rng
 	for i: int in FACE_SPARKS:
 		var angle: float = rng.randf_range(-0.9, 0.5)
@@ -200,7 +200,7 @@ func _draw_wall(at: Vector2, radius: float, facing: float, age: float, flare: bo
 	var y: int = roundi(at.y)
 	var floor_y: int = roundi(_drawer._floor())
 	var risen: float = 1.0 if flare else clampf(age / WALL_RISE, 0.0, 1.0)
-	var tone: DeepglowTone = _drawer.tone()
+	var worn: DeepglowTone = _drawer.tone()
 	for i: int in offsets.size():
 		var share: Vector2 = shares[i]
 		var place_y: int = y + int(offsets[i].y)
@@ -208,12 +208,12 @@ func _draw_wall(at: Vector2, radius: float, facing: float, age: float, flare: bo
 			continue
 		var place_x: int = x + int(offsets[i].x)
 		if flare:
-			_drawer._put(place_x, place_y, tone.hot)
+			_drawer._put(place_x, place_y, worn.hot)
 			continue
 		var glint: bool = sin(share.x * 9.0 - age * 7.0) > WALL_GLINT
 		if share.y < WALL_DITHERED and not glint and KnightDrawer.dither(place_x, place_y) > 0.5:
 			continue
-		_drawer._put(place_x, place_y, tone.hot if glint else tone.colour)
+		_drawer._put(place_x, place_y, worn.hot if glint else worn.colour)
 
 
 ## Bash Back's sheet sweeps out from [param wall] to its reach over [constant SHEET_LIFE], its

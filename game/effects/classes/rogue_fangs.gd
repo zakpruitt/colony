@@ -119,7 +119,7 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> voi
 			cuts.cuts.append(Vector4(CUT.x, -CUT.y, cross.age, 0.0))
 			cuts.crossed = cross.age
 			cross.life = cross.age + CROSS_LIFE
-			drawer.spray(cross.at, CROSS_SPRAY, -cross.facing)
+			drawer.spray(cross.at, CROSS_SPRAY, -cross.facing, tone())
 		&"third_fang":
 			cuts.cuts.append(Vector4(LEVEL, 0.0, cross.age, CUT_LIFE))
 			cross.life = maxf(cross.life, cross.age + CUT_LIFE)
@@ -158,7 +158,7 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 	var rng: RandomNumberGenerator = drawer.rng()
 	var along: float = rng.randf_range(-1.0, 1.0)
 	var spot := Vector2(act.at.x + along * CUT.x, act.at.y + absf(along) * CUT.y)
-	drawer.drop(spot, Vector2(rng.randf_range(-6.0, 6.0), 0.0))
+	drawer.drop(spot, Vector2(rng.randf_range(-6.0, 6.0), 0.0), tone())
 
 
 ## A cross kept for a bleed or for cuts still to come plays out, as the fight ends, the moments

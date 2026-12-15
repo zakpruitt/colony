@@ -133,8 +133,8 @@ func hit(event: SimEvent, effect: AbilityEffect) -> void:
 		away = signf(foe.position.x - user.position.x)
 	var impact: Vector2 = _drawer.impact_of(foe, event.target_id)
 	if _spark_colours.is_empty():
-		var tone: DeepglowTone = _drawer.tone()
-		_spark_colours.assign([Color.WHITE, tone.hot, tone.colour, tone.colour])
+		var worn: DeepglowTone = _drawer.tone()
+		_spark_colours.assign([Color.WHITE, worn.hot, worn.colour, worn.colour])
 	var count: int = SPIN_SPARKS if _is_spin(effect) else HEAVY_SPARKS
 	var rng: RandomNumberGenerator = _drawer._rng
 	for i: int in count:
@@ -185,10 +185,10 @@ func _centre(act: ClassDrawer.Act) -> Vector2:
 func _draw_ring(act: ClassDrawer.Act) -> void:
 	var centre: Vector2 = _centre(act)
 	var turn: float = fposmod(act.age * TURNS * act.facing, 1.0)
-	var tone: DeepglowTone = _drawer.tone()
-	_draw_band(centre, Vector2(OUTER_IN, OUTER_OUT), turn, OUTER_LONG, tone.hot, tone.colour)
+	var worn: DeepglowTone = _drawer.tone()
+	_draw_band(centre, Vector2(OUTER_IN, OUTER_OUT), turn, OUTER_LONG, worn.hot, worn.colour)
 	var inner_turn: float = turn - (INNER_BEHIND + INNER_LONG) / 360.0
-	_draw_band(centre, Vector2(INNER_IN, INNER_OUT), inner_turn, INNER_LONG, tone.colour, tone.dim)
+	_draw_band(centre, Vector2(INNER_IN, INNER_OUT), inner_turn, INNER_LONG, worn.colour, worn.dim)
 	var y: float = _drawer._floor() - ELLIPSE_ABOVE
 	_draw_ellipse(Vector2(centre.x, y), ELLIPSE, act.age * 3.0, true)
 
@@ -255,7 +255,7 @@ func _shape_burn(burn: KnightDrawer.Look) -> void:
 ## The floor left burning: dim with hot flecks that flicker, its pixels blinking out one by one
 ## in its last part.
 func _draw_burn(burn: KnightDrawer.Look) -> void:
-	var tone: DeepglowTone = _drawer.tone()
+	var worn: DeepglowTone = _drawer.tone()
 	var share: float = burn.age / maxf(burn.life, 0.01)
 	var going: float = clampf((share - 0.6) / 0.4, 0.0, 1.0)
 	var flicker: float = floorf(burn.age * 8.0) * 0.618
@@ -264,4 +264,4 @@ func _draw_burn(burn: KnightDrawer.Look) -> void:
 			continue
 		var fleck: bool = fposmod(burn.kinds[i] / 255.0 + flicker, 1.0) < BURN_FLECKS
 		var place: Vector2 = burn.pixels[i]
-		_drawer._put(int(place.x), int(place.y), tone.hot if fleck else tone.dim)
+		_drawer._put(int(place.x), int(place.y), worn.hot if fleck else worn.dim)

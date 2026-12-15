@@ -44,11 +44,6 @@ func _init(by: WitchDoctorDrawer) -> void:
 	_moted.resize(MOST)
 
 
-## The colours of the class.
-func tone() -> DeepglowTone:
-	return drawer.tone()
-
-
 ## A mote rises over ally [param id]'s head, once in tick [param on_tick] however many of the
 ## ability's effects reach it.
 func mote_over(id: int, on_tick: int) -> void:

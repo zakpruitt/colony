@@ -284,11 +284,15 @@ func _build_pages(hero: Hero) -> void:
 	skills = hero_page.skills
 	abilities = HeroAbilitiesTab.new(_simulation, hero.id, content_width, _tip)
 	points = abilities.points
-	looks_page = HeroLooksPage.new(_simulation, hero.id, content_width, _tip)
-	looks_page.looks = looks
-	for page_box: Control in [hero_page, abilities, looks_page]:
+	for page_box: Control in [hero_page, abilities]:
 		_holder.add_child(page_box)
 		_pages.append(page_box)
+	# The Looks page takes the room the other two need, and scrolls its list within it.
+	var room: float = body_height() - PAGE_Y
+	looks_page = HeroLooksPage.new(_simulation, hero.id, content_width, _tip, room)
+	looks_page.looks = looks
+	_holder.add_child(looks_page)
+	_pages.append(looks_page)
 	var row: Control = points.top_row
 	abilities.remove_child(row)
 	row.position = Vector2(0, PAGE_Y)

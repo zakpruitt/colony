@@ -27,8 +27,8 @@ const BURST_BOUNCE: float = 0.45
 ## ran, and stands where it is now.
 const REACH_SLACK: float = 1.0
 
-## The colours of a burst's sparks, made once.
-var _burst_colours: Array[Color] = []
+## The colours of a burst's sparks, made once a tone, by the tone.
+var _bursts: Dictionary[DeepglowTone, PackedColorArray] = {}
 
 
 func _init() -> void:
@@ -88,23 +88,29 @@ func toward_foes(id: int) -> float:
 	return 1.0
 
 
-## Sends [param count] sparks flying up and out from [param at], leaning [param away].
-func burst(at: Vector2, count: int, away: float) -> void:
-	if _burst_colours.is_empty():
-		_burst_colours.assign([Color.WHITE, tone().hot, tone().colour, tone().colour])
+## Sends [param count] sparks flying up and out from [param at], leaning [param away], in
+## [param worn]'s colours (a look's own), else the class's, and white.
+func burst(at: Vector2, count: int, away: float, worn: DeepglowTone = null) -> void:
+	var colours: DeepglowTone = worn if worn != null else tone()
+	if not _bursts.has(colours):
+		_bursts[colours] = PackedColorArray(
+			[Color.WHITE, colours.hot, colours.colour, colours.colour]
+		)
+	var burst_colours: PackedColorArray = _bursts[colours]
 	for i: int in count:
 		var angle: float = -PI * _rng.randf_range(0.08, 0.92)
 		var speed: float = _rng.randf_range(BURST_SLOW, BURST_FAST)
 		var velocity := Vector2(cos(angle) * speed + away * 30.0, sin(angle) * speed)
-		var colour: Color = _burst_colours[i % _burst_colours.size()]
+		var colour: Color = burst_colours[i % burst_colours.size()]
 		var life: float = _rng.randf_range(BURST_SHORT, BURST_LONG)
 		spark(at, velocity, colour, life, CombatEffects.SPARK_GRAVITY, BURST_BOUNCE)
 
 
-## A leaf of two pixels at [param at] in [param colour], its tip turned right with [param right].
-func leaf(at: Vector2, right: bool, colour: Color) -> void:
+## A leaf of two pixels at [param at] in [param colour], its tip turned right with [param right],
+## in [param worn]'s dim (a look's own), else the class's.
+func leaf(at: Vector2, right: bool, colour: Color, worn: DeepglowTone = null) -> void:
 	px(at, colour)
-	px(at + Vector2(1.0 if right else -1.0, -1.0), tone().dim)
+	px(at + Vector2(1.0 if right else -1.0, -1.0), (worn if worn != null else tone()).dim)
 
 
 # --- Inside -------------------------------------------------------------------

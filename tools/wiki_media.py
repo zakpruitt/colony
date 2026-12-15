@@ -54,6 +54,8 @@ FIGHT_CROP = (400, 224)
 FIGHT_UNDER = 40
 FIGHT_SCALE = 2
 FIGHT_SECONDS = 4.0
+# The ability skin's picture: the whole window, this many seconds in (its cast at its height).
+SKIN_SECONDS = 1.5
 # The second a staged fight is at rest again is followed by this much stillness.
 REST_SECONDS = 0.5
 
@@ -227,6 +229,7 @@ def media() -> list[Media]:
         found.extend(fight(f"{hero}_{ability}", "ability", hero, ability) for ability in abilities)
     found.append(fight("effect_prism", "effect", "knight", "prism"))
     found.append(fight("effect_neon", "effect", "mage", "neon"))
+    found.append(Media("ability_skins", "skin", "knight", "cinder_cleave", still=True, start=SKIN_SECONDS))
     for monsters in areas().values():
         found.extend(fight(f"monster_{monster}", "monster", monster) for monster in monsters)
     return [*found, *moments()]

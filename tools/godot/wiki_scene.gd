@@ -57,7 +57,8 @@ const LEARN: float = 1.8
 
 ## What plays. A fight of one hero: &"strike" (the hero of class [member subject] strikes twice),
 ## &"effect" (it strikes twice wearing the effect [member detail]), &"ability" (it uses
-## [member detail]), &"monster" (the monster [member subject] walks up to a
+## [member detail]), &"skin" (it uses [member detail] wearing that ability's skin),
+## &"monster" (the monster [member subject] walks up to a
 ## Knight and lands a blow; a guardian is met in its own chamber). The party of four: &"fight",
 ## &"crit", &"level_up", &"rest", &"wipe", &"guardian_arrival", &"guardian_death", &"climb",
 ## &"quest". A window: &"upgrade", &"recruit", &"talent", &"map", &"looks" (a Knight's Looks page,
@@ -152,7 +153,7 @@ func _stop() -> void:
 func _stage() -> void:
 	_leave_the_moments()
 	match kind:
-		&"strike", &"ability", &"effect":
+		&"strike", &"ability", &"effect", &"skin":
 			_stage_hero()
 			_play(SETTLE_SECONDS)
 		&"monster":
@@ -289,6 +290,8 @@ func _stage_hero() -> void:
 		sim.party.gold += 0 if sim.wardrobe.owns(detail) else Content.cosmetic(detail).price
 		sim.wardrobe.buy(detail)
 		sim.wardrobe.wear(subject, detail)
+	if kind == &"skin":
+		_wear_skin(main.simulation, subject, detail)
 	if kind in [&"strike", &"effect"]:
 		fighter.abilities = []
 		return
@@ -297,6 +300,17 @@ func _stage_hero() -> void:
 	fighter.action_ready_tick = {ability.id: 0}
 	if ability.condition in [AbilityDef.Condition.ALLY_BELOW, AbilityDef.Condition.SELF_BELOW]:
 		fighter.health = roundi(fighter.max_health * ability.condition_share * 0.5)
+
+
+## Has the colony own and class [param class_id] wear the skin of its ability [param ability_id].
+static func _wear_skin(sim: Simulation, class_id: StringName, ability_id: StringName) -> void:
+	for id: StringName in Content.cosmetic_ids():
+		var def: CosmeticDef = Content.cosmetic(id)
+		if def.kind != CosmeticDef.Kind.ABILITY_SKIN or def.ability != ability_id:
+			continue
+		sim.party.gold += 0 if sim.wardrobe.owns(id) else def.price
+		sim.wardrobe.buy(id)
+		sim.wardrobe.wear(class_id, id)
 
 
 func _stage_monster() -> void:

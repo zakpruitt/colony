@@ -39,7 +39,7 @@ func draw(act: ClassDrawer.Act) -> void:
 	if act.look == &"burst":
 		var burst: TinkerBurst = drawer.shape_of(act) as TinkerBurst
 		if burst != null:
-			burst.draw(drawer, act.age)
+			burst.draw(drawer, act.age, tone())
 
 
 ## The fight is over. An act that waits on it ends with it (its end tick set to 0), unless what
@@ -113,13 +113,8 @@ func open_square(act: ClassDrawer.Act, centre: Vector2, half: float, bits: int) 
 	burst.square(centre, act.age, half, TinkerBurst.Kind.OPENING)
 	burst.square(centre, act.age, half * TinkerBurst.HEART, TinkerBurst.Kind.HEART)
 	burst.bits(drawer.rng(), centre, act.age, bits)
-	drawer.shower(centre, bits, 0.0)
+	drawer.shower(centre, bits, 0.0, tone())
 	act.life = maxf(act.life, burst.ends())
-
-
-## The colours of the class.
-func tone() -> DeepglowTone:
-	return drawer.tone()
 
 
 ## The tick of the last landing of all that [param ability] (as its user holds it) lays when used

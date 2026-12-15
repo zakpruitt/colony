@@ -42,8 +42,9 @@ const FLARE_LIFE: float = 0.3
 const FLARE_EMBERS: int = 5
 
 var _drawer: KnightDrawer
-## The colours of the sparks from a fighter struck, made once.
+## The colours of the sparks from a fighter struck, made once a tone, and the tone they are of.
 var _struck_colours: Array[Color] = []
+var _struck_tone: DeepglowTone
 ## The cut being drawn: the share of its life gone and the floor's pixel row, read by the one
 ## colour callable [member _cut_paint].
 var _cut_share: float = 0.0
@@ -102,7 +103,7 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> voi
 				_drawer.spark(
 					Vector2(x, flare.at.y - 2.0),
 					rise,
-					_drawer._ember(),
+					_cinder(),
 					_drawer._rng.randf_range(0.4, 0.7),
 					20.0
 				)
@@ -118,9 +119,10 @@ func struck(event: SimEvent) -> void:
 	if user != null and user.position.x != hit.position.x:
 		away = signf(hit.position.x - user.position.x)
 	var impact: Vector2 = _drawer.impact_of(hit, event.target_id)
-	if _struck_colours.is_empty():
+	if _struck_tone != tone():
+		_struck_tone = tone()
 		_struck_colours.assign(
-			[Color.WHITE, _drawer.tone().hot, _drawer.tone().colour, _drawer.tone().colour]
+			[Color.WHITE, _struck_tone.hot, _struck_tone.colour, _struck_tone.colour]
 		)
 	var colours: Array[Color] = _struck_colours
 	for i: int in STRUCK_SPARKS:
@@ -148,7 +150,12 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 	var drift := Vector2(
 		_drawer._rng.randf_range(-6.0, 6.0), _drawer._rng.randf_range(-28.0, -12.0)
 	)
-	_drawer.spark(at, drift, _drawer._ember(), _drawer._rng.randf_range(0.5, 0.9), -8.0)
+	_drawer.spark(at, drift, _cinder(), _drawer._rng.randf_range(0.5, 0.9), -8.0)
+
+
+## An ember's colour: the hot or the colour, at even odds.
+func _cinder() -> Color:
+	return tone().hot if _drawer._rng.randf() < 0.5 else tone().colour
 
 
 func draw(act: ClassDrawer.Act) -> void:
@@ -165,7 +172,7 @@ func draw(act: ClassDrawer.Act) -> void:
 		&"flare":
 			var left: int = roundi(act.at.x - act.reach)
 			var width: int = roundi(act.reach * 2.0)
-			_drawer.px_rect(Rect2i(left, roundi(act.at.y) - 1, width, 2), _drawer.tone().hot)
+			_drawer.px_rect(Rect2i(left, roundi(act.at.y) - 1, width, 2), tone().hot)
 
 
 ## The colour of a cut's pixel [param along] its sweep (0 its tail, 1 its leading edge) and
@@ -181,10 +188,10 @@ func _cut_colour(along: float, across: float, place: Vector2i) -> Color:
 	if heat > 0.82 and across > 0.4:
 		return Color.WHITE
 	if heat > 0.62:
-		return _drawer.tone().hot
+		return tone().hot
 	if heat > 0.3:
-		return _drawer.tone().colour
-	return _drawer.tone().dim
+		return tone().colour
+	return tone().dim
 
 
 ## Puts [param act] (a cut) ahead of its user by [param toward]: its centre ahead and above the
@@ -201,7 +208,7 @@ func _place_cut(act: ClassDrawer.Act, toward: float) -> void:
 ## goes. One that lasts as long as a patch stays whole until then.
 func _draw_scorch(act: ClassDrawer.Act) -> void:
 	var share: float = act.age / act.life if act.end_tick < 0 else 0.0
-	var colour: Color = _drawer.tone().dim
+	var colour: Color = tone().dim
 	var going: float = clampf((share - SCORCH_GOING) / (1.0 - SCORCH_GOING), 0.0, 1.0)
 	var y: int = roundi(act.at.y)
 	var left: int = roundi(act.at.x - act.reach)

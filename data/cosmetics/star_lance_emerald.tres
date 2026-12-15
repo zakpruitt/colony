@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CosmeticDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/cosmetic_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"star_lance_emerald"
+display_name = "Emerald"
+description = "Draws Star Lance in a clear emerald green."
+kind = 4
+hero_class = &"mage"
+ability = &"star_lance"
+price = 400000
+order = 24

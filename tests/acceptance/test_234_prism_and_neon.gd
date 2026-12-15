@@ -348,12 +348,15 @@ func test_r6_the_looks_page_lists_them() -> void:
 	var headings: Array[String] = []
 	for heading: Label in page.headings:
 		headings.append(heading.text)
-	assert_eq(headings, ["Colourways", "Hats", "Effects"] as Array[String], "Effects after Hats")
+	# Spec 235 lists the ability skins after the effects.
+	var kinds: Array[String] = ["Colourways", "Hats", "Effects", "Abilities"]
+	assert_eq(headings, kinds, "Effects after Hats")
 	var ids: Array[StringName] = []
 	for row: HeroLooksPage.Row in page.rows:
 		ids.append(row.id)
-	assert_eq(ids.slice(ids.size() - 2), [PRISM, NEON] as Array[StringName], "their rows, last")
-	assert_eq(ids.size(), 8, "after two colourways and four hats")
+	var effects: Array[StringName] = [PRISM, NEON]
+	assert_eq(ids.slice(ids.size() - 3, ids.size() - 1), effects, "their rows, before the skin")
+	assert_eq(ids.size(), 9, "after two colourways and four hats")
 	var effects_heading: Label = page.headings[2]
 	var last_hat: HeroLooksPage.Row = page.row_of(&"mushroom_cap")
 	var swatches: Array[HeroLooksPage.EffectSwatch] = []
@@ -373,8 +376,10 @@ func test_r6_the_looks_page_lists_them() -> void:
 	if swatches.size() != 2:
 		return
 
-	# At work in the shader while the page is seen: painted once in the hero's colours, each
-	# swatch wears its effect, and nothing is drawn again as it plays.
+	# At work in the shader while the page is seen (its list scrolled down to them, spec 235):
+	# painted once in the hero's colours, each swatch wears its effect, and nothing is drawn
+	# again as it plays.
+	page.list.scroll_vertical = int(page.list.get_v_scroll_bar().max_value)
 	var tone: DeepglowTone = HeroLooks.own_tone(KNIGHT)
 	var draws: Array[int] = [0]
 	for i: int in 2:

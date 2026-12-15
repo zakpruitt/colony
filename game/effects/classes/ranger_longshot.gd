@@ -141,7 +141,7 @@ func struck(event: SimEvent) -> void:
 	if event.kind != SimEvent.Kind.HIT or drawer.world().character(event.target_id) == null:
 		return
 	var away: float = drawer.toward_foes(event.source_id)
-	drawer.burst(drawer.middle_of(event.target_id), STRUCK_SPARKS, away)
+	drawer.burst(drawer.middle_of(event.target_id), STRUCK_SPARKS, away, tone())
 
 
 func tick(act: ClassDrawer.Act, _delta: float) -> void:
@@ -294,7 +294,9 @@ func _draw_leaves(act: ClassDrawer.Act, shot: Shot) -> void:
 		var leaf: Vector4 = shot.leaves[i]
 		var turn: float = t * 4.0 + i * 1.7
 		var x: float = leaf.x + leaf.z * t + sin(turn) * 3.0
-		drawer.leaf(Vector2(x, minf(leaf.y + leaf.w * t, floor_y)), cos(turn) > 0.0, tone().colour)
+		drawer.leaf(
+			Vector2(x, minf(leaf.y + leaf.w * t, floor_y)), cos(turn) > 0.0, tone().colour, tone()
+		)
 
 
 ## Thorns standing up from the floor, white-tipped as they come.
@@ -330,4 +332,4 @@ func _draw_whirl(act: ClassDrawer.Act) -> void:
 		var colour: Color = tone().colour if sin(angle) >= 0.0 else tone().dim
 		if flare < WHIRL_FLARE:
 			colour = Color.WHITE if flare < WHIRL_FLARE * 0.3 else tone().hot
-		drawer.leaf(at, cos(angle) < 0.0, colour)
+		drawer.leaf(at, cos(angle) < 0.0, colour, tone())
