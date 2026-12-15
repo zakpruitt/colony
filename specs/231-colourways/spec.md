@@ -1,6 +1,6 @@
 # 231 — Colourways: a hero in a colour you chose
 
-- **Status:** provisional
+- **Status:** in-progress
 - **Milestone:** Economy pass (cosmetics)
 - **Depends on:** 230, 131, 132, 133, 135, 188
 - **Pull request:** —

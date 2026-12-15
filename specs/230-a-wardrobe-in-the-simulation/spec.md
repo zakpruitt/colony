@@ -1,9 +1,9 @@
 # 230 — A wardrobe in the simulation
 
-- **Status:** in-progress
+- **Status:** landed
 - **Milestone:** Economy pass (cosmetics)
 - **Depends on:** 189
-- **Pull request:** —
+- **Pull request:** [#224](https://github.com/zakpruitt/colony/pull/224)
 
 ## Intent
 
