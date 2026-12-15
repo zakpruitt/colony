@@ -877,8 +877,20 @@ finished pays a large monster's drop. Each kill's roll is its own stream,
 `fork("<area label>resource/<monster id>")`, so a drop takes nothing from any other roll and leaves nothing to
 save. `Party.resource(id)` holds the counts; `RESOURCE_GAINED` reports a drop (the source, the resource's
 position in `Content.resource_ids()`, the amount). Each `UpgradeDef` names a resource: from
-`resource_from_rank` (3) on, a rank also costs `resource_cost_at(rank)`, and `Upgrades.can_pay` is the one rule
-the buy, auto-buy, the shop and its marker share. With no resource held and no guardian beaten the state hash is
+`resource_from_rank` (3) on, a rank also costs `resource_cost_at(rank)` (growing by its own
+`resource_growth`, apart from the gold's `cost_growth`), and `Upgrades.can_pay` is the one rule
+the buy, auto-buy, the shop and its marker, the goals and the `sim` tool share. A rank whose gold is
+held but whose resource is short is still paid (spec 223): each one missing costs
+`Upgrades.SWAP_RATE` (4) of the other resources, the most held first (`Content.resource_ids()`
+order on a tie), never a resource's last one. `can_pay` (and `has_resource_for`, which ignores the
+gold) sums what the others can spare without building anything, as it is asked every tick;
+`Upgrades.payment` names what a buy takes, resource id to count, and is asked only by the buy and
+by a Camp row whose words change (`Short 7 old bones: pays 28 embers`). A rank paid wholly by a
+swap would make a rank count lie about which resources were found, so the camp keeps them: at the
+start of each step (`Camp.apply`, before any command can spend) it notes every resource held, and
+`Camp.has_gathered` answers from that and what is held now. The save's optional `gathered` lists
+them (`ResourceSave`); a save without it was made before swaps and answers by the older rule (held
+now, or an upgrade naming it bought past `resource_from_rank`). With no resource held and no guardian beaten the state hash is
 what it was, so the recorded hashes changed only where they now include resources.
 `AreaTravel.guardians_beaten` keeps the areas whose guardian has been beaten at least once
 (`AreaTravel.is_beaten`); the area map reads it. On screen, the `Purse` (spec 061) shows

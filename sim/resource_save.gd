@@ -5,7 +5,10 @@ extends RefCounted
 ##
 ## [code]resources[/code] is a dictionary of [ResourceDef] id to the count the party holds (one it
 ## has none of may be left out), and [code]guardians_beaten[/code] lists the ids of the areas whose
-## guardian the party has beaten at least once.
+## guardian the party has beaten at least once. [code]gathered[/code], optional, lists the ids of
+## the resources the party has ever held, in [method Content.resource_ids] order; a save without
+## it was made before a swap could pay, so a resource held now or named by an upgrade bought past
+## its [member UpgradeDef.resource_from_rank] was held.
 
 
 ## The party's resources and the beaten guardians of [param sim] as plain values, written into
@@ -21,6 +24,11 @@ static func write(sim: Simulation, data: Dictionary) -> void:
 		if sim.expedition.travel.is_beaten(id):
 			beaten.append(String(id))
 	data["guardians_beaten"] = beaten
+	var gathered: Array = []
+	for id: StringName in Content.resource_ids():
+		if sim.camp.has_gathered(id):
+			gathered.append(String(id))
+	data["gathered"] = gathered
 
 
 ## Gives [param sim] the resources and beaten guardians of [param data], already checked and at
@@ -33,6 +41,30 @@ static func read(sim: Simulation, data: Dictionary) -> void:
 	for id: Variant in data["guardians_beaten"] as Array:
 		var id_text: String = id
 		sim.expedition.travel.guardians_beaten[StringName(id_text)] = true
+	var gathered: Array[StringName] = []
+	if data.has("gathered"):
+		for id: Variant in data["gathered"] as Array:
+			var id_text: String = id
+			gathered.append(StringName(id_text))
+	else:
+		gathered = _gathered_before_swaps(sim)
+	sim.camp.restore_gathered(gathered)
+
+
+## The resources a save made before swaps had held: each held now, or named by an upgrade with a
+## rank past its [member UpgradeDef.resource_from_rank], which only that resource could pay.
+static func _gathered_before_swaps(sim: Simulation) -> Array[StringName]:
+	var gathered: Array[StringName] = []
+	for id: StringName in Content.resource_ids():
+		if sim.party.resource(id) > 0:
+			gathered.append(id)
+			continue
+		for upgrade_id: StringName in Content.upgrade_ids():
+			var def: UpgradeDef = Content.upgrade(upgrade_id)
+			if def.resource == id and sim.upgrades.rank(upgrade_id) > def.resource_from_rank:
+				gathered.append(id)
+				break
+	return gathered
 
 
 ## Adds a problem for each thing wrong with the resources and beaten guardians in [param data],
@@ -47,3 +79,23 @@ static func check(problems: PackedStringArray, data: Dictionary) -> void:
 	for i: int in list.size():
 		if typeof(list[i]) != TYPE_STRING or Content.area(StringName(list[i] as String)) == null:
 			problems.append("guardians_beaten[%d]: unknown area '%s'" % [i, str(list[i])])
+	_check_gathered(problems, data)
+
+
+## Adds a problem for each thing wrong with the optional [code]gathered[/code] list.
+static func _check_gathered(problems: PackedStringArray, data: Dictionary) -> void:
+	if not data.has("gathered"):
+		return
+	var gathered: Variant = data["gathered"]
+	if not (gathered is Array):
+		problems.append("gathered: not a list of resource ids")
+		return
+	var list: Array = gathered
+	for i: int in list.size():
+		if (
+			typeof(list[i]) != TYPE_STRING
+			or Content.resource_def(StringName(list[i] as String)) == null
+		):
+			problems.append("gathered[%d]: unknown resource '%s'" % [i, str(list[i])])
+		elif list.find(list[i]) < i:
+			problems.append("gathered[%d]: '%s' twice" % [i, list[i]])

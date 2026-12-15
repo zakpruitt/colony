@@ -171,10 +171,10 @@ func test_r1_an_upgrades_row() -> void:
 	assert_eq(_colour(blades.arrow_label), UiColours.colour(&"faint"), "> faint")
 	assert_eq(_colour(blades.next_label), UiColours.colour(&"gold"), "the next rank gold")
 	assert_eq(_colour(armor.next_label), UiColours.colour(&"soft"), "soft when it cannot be bought")
-	# The pips of Sharp Blades: 5 of 20 held, soft on mid, a fill notch at each fifth.
+	# The pips of Sharp Blades: 5 of 30 held, soft on mid, a fill notch at each fifth.
 	var pips: ShopPips = blades.pips
 	var wide: float = pips.size.x
-	var held_end: float = roundf(wide * 5.0 / 20.0)
+	var held_end: float = roundf(wide * 5.0 / 30.0)
 	assert_eq(pips.drawn_boxes[0], Rect2(0, 0, wide, 2), "the track")
 	assert_eq(pips.drawn_colours[0], UiColours.colour(&"mid"), "mid for the rest")
 	assert_eq(pips.drawn_boxes[1], Rect2(0, 0, held_end, 2), "the ranks held")
@@ -187,7 +187,13 @@ func test_r1_an_upgrades_row() -> void:
 	assert_eq(
 		notches,
 		(
-			[roundf(wide * 5 / 20.0), roundf(wide * 10 / 20.0), roundf(wide * 15 / 20.0)]
+			[
+				roundf(wide * 5 / 30.0),
+				roundf(wide * 10 / 30.0),
+				roundf(wide * 15 / 30.0),
+				roundf(wide * 20 / 30.0),
+				roundf(wide * 25 / 30.0),
+			]
 			as Array[float]
 		),
 		"a notch at every fifth rank"

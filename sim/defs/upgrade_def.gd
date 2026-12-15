@@ -21,9 +21,12 @@ enum Stat { DAMAGE, HEALTH, REST_HEALING, TRAVEL_SPEED, GOLD }
 ## The first rank (counting from 0) that also costs the resource: the ranks before it cost gold
 ## alone.
 @export var resource_from_rank: int = 3
-## The resource rank [member resource_from_rank] costs; each later rank costs [member cost_growth]
-## times the one before, as the gold does.
+## The resource rank [member resource_from_rank] costs; each later rank costs
+## [member resource_growth] times the one before.
 @export var resource_base: int
+## How much each rank's resource price grows on the one before, above 1: its own rate, apart from
+## the gold's [member cost_growth].
+@export var resource_growth: float = 1.5
 ## What the upgrade raises, in a few words for the shop's line of numbers:
 ## "Damage and healing". A view hint: no rule reads it.
 @export var gives: String
@@ -38,14 +41,14 @@ func cost_at(rank: int) -> int:
 
 ## The resource the step from rank [param rank] to the next costs: 0 before
 ## [member resource_from_rank],
-## [code]resource_base * cost_growth ^ (rank - resource_from_rank)[/code] from it, and -1
+## [code]resource_base * resource_growth ^ (rank - resource_from_rank)[/code] from it, and -1
 ## when [param rank] is the maximum or beyond (as [method cost_at]).
 func resource_cost_at(rank: int) -> int:
 	if rank < 0 or rank >= max_rank:
 		return -1
 	if rank < resource_from_rank:
 		return 0
-	return roundi(resource_base * pow(cost_growth, rank - resource_from_rank))
+	return roundi(resource_base * pow(resource_growth, rank - resource_from_rank))
 
 
 ## What Content finds this definition by: its id.
@@ -74,4 +77,6 @@ func validate() -> PackedStringArray:
 		problems.append("resource_from_rank %d is below 0" % resource_from_rank)
 	if resource_base < 1:
 		problems.append("resource_base %d is below 1" % resource_base)
+	if resource_growth <= 1.0:
+		problems.append("resource_growth %s is not above 1" % resource_growth)
 	return problems

@@ -97,18 +97,27 @@ resource held.</p>
 <h2 id="upgrades">Camp upgrades</h2>
 <p>Five camp upgrades lift every hero at once, for good. Each rank adds the same amount, and the bonuses add
 up within an upgrade (Sharp Blades 4 is +20%, not 1.05 to the fourth). The price of each rank is</p>
-<pre><code>gold     = round(base cost x growth ^ rank)
-resource = round(resource base x growth ^ (rank - 3))   from the 4th rank on</code></pre>
+<pre><code>gold     = round(base cost x gold growth ^ rank)
+resource = round(resource base x resource growth ^ (rank - 3))   from the 4th rank on</code></pre>
 <p>where <em>rank</em> is the rank you have now. The first three ranks of each cost only gold; from the
 fourth on each needs its area's resource too, which is what sends the party into the other areas: Sharp
-Blades needs old bones from the Old Crypt, Fat Purse embers from Ember Deep.</p>
+Blades needs old bones from the Old Crypt, Fat Purse embers from Ember Deep. The resource price grows at
+its own rate: x1.2 a rank for the three long upgrades (Sharp Blades, Stout Armor and Fat Purse, 30 ranks
+each), x1.5 for Field Medicine and Quick March (10 ranks each).</p>
+<p><strong>Short of the resource?</strong> When the party has the gold for a rank but not all of its
+resource, it can still buy it if its other resources can cover the rest: <strong>each one missing costs 4
+of another resource</strong>. It first spends what it holds of the named resource, then takes the swap
+from the resource it holds most of (on a tie, the first of glowcaps, clay, old bones and embers), then
+the next, and never takes a resource's last one. So a party deep in Ember Deep that no longer finds old
+bones still buys Sharp Blades with embers, at four embers a bone. The Camp, auto-buy and the goals all
+count a rank covered this way as one that can be bought; there is no button to swap by hand.</p>
 <div class="table-wrap"><table>
   <tr><th></th><th>Upgrade</th><th>Raises</th><th>Each rank</th><th>Top rank</th><th>First rank costs</th><th>Each rank costs</th><th>Resource from rank 4</th></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Sharp Blades" title="Sharp Blades" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-96px 0;background-size:160px 32px"></span></td><td><strong>Sharp Blades</strong></td><td>Damage and healing</td><td>+5% a rank</td><td>20</td><td>30</td><td>x1.45</td><td>Old bones (The Old Crypt)</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Stout Armor" title="Stout Armor" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-128px 0;background-size:160px 32px"></span></td><td><strong>Stout Armor</strong></td><td>Maximum health</td><td>+5% a rank</td><td>20</td><td>30</td><td>x1.45</td><td>Clay (The Claypits)</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Sharp Blades" title="Sharp Blades" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-96px 0;background-size:160px 32px"></span></td><td><strong>Sharp Blades</strong></td><td>Damage and healing</td><td>+5% a rank</td><td>30</td><td>30</td><td>x1.388</td><td>Old bones (The Old Crypt)</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Stout Armor" title="Stout Armor" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-128px 0;background-size:160px 32px"></span></td><td><strong>Stout Armor</strong></td><td>Maximum health</td><td>+5% a rank</td><td>30</td><td>30</td><td>x1.388</td><td>Clay (The Claypits)</td></tr>
   <tr><td><span class="spr pic" role="img" aria-label="Field Medicine" title="Field Medicine" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-32px 0;background-size:160px 32px"></span></td><td><strong>Field Medicine</strong></td><td>Healing while resting</td><td>+10% a rank</td><td>10</td><td>25</td><td>x1.5</td><td>Glowcaps (Mossy Hollow)</td></tr>
   <tr><td><span class="spr pic" role="img" aria-label="Quick March" title="Quick March" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-64px 0;background-size:160px 32px"></span></td><td><strong>Quick March</strong></td><td>Travel speed</td><td>+4% a rank</td><td>10</td><td>25</td><td>x1.5</td><td>Glowcaps (Mossy Hollow)</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Fat Purse" title="Fat Purse" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-0px 0;background-size:160px 32px"></span></td><td><strong>Fat Purse</strong></td><td>Gold from kills</td><td>+5% a rank</td><td>20</td><td>40</td><td>x1.4</td><td>Embers (Ember Deep)</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Fat Purse" title="Fat Purse" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-0px 0;background-size:160px 32px"></span></td><td><strong>Fat Purse</strong></td><td>Gold from kills</td><td>+5% a rank</td><td>30</td><td>40</td><td>x1.388</td><td>Embers (Ember Deep)</td></tr>
 </table></div>
 <ul>
   <li><strong>Sharp Blades</strong> raises damage and healing power alike, so it lifts healers too.</li>
@@ -123,48 +132,68 @@ Blades needs old bones from the Old Crypt, Fat Purse embers from Ember Deep.</p>
 <div class="table-wrap"><table class="num">
   <tr><th>Rank</th><th>Gold</th><th>Old bones</th><th>Gives in all</th><th>Gold in all</th><th>Old bones in all</th></tr>
   <tr><td>0 to 1</td><td>30</td><td>&ndash;</td><td>+5%</td><td>30</td><td>0</td></tr>
-  <tr><td>1 to 2</td><td>44</td><td>&ndash;</td><td>+10%</td><td>74</td><td>0</td></tr>
-  <tr><td>2 to 3</td><td>63</td><td>&ndash;</td><td>+15%</td><td>137</td><td>0</td></tr>
-  <tr><td>3 to 4</td><td>91</td><td>4</td><td>+20%</td><td>228</td><td>4</td></tr>
-  <tr><td>4 to 5</td><td>133</td><td>6</td><td>+25%</td><td>361</td><td>10</td></tr>
-  <tr><td>5 to 6</td><td>192</td><td>8</td><td>+30%</td><td>553</td><td>18</td></tr>
-  <tr><td>6 to 7</td><td>279</td><td>12</td><td>+35%</td><td>832</td><td>30</td></tr>
-  <tr><td>7 to 8</td><td>404</td><td>18</td><td>+40%</td><td>1,236</td><td>48</td></tr>
-  <tr><td>8 to 9</td><td>586</td><td>26</td><td>+45%</td><td>1,822</td><td>74</td></tr>
-  <tr><td>9 to 10</td><td>850</td><td>37</td><td>+50%</td><td>2,672</td><td>111</td></tr>
-  <tr><td>10 to 11</td><td>1,233</td><td>54</td><td>+55%</td><td>3,905</td><td>165</td></tr>
-  <tr><td>11 to 12</td><td>1,787</td><td>78</td><td>+60%</td><td>5,692</td><td>243</td></tr>
-  <tr><td>12 to 13</td><td>2,591</td><td>113</td><td>+65%</td><td>8,283</td><td>356</td></tr>
-  <tr><td>13 to 14</td><td>3,758</td><td>164</td><td>+70%</td><td>12,041</td><td>520</td></tr>
-  <tr><td>14 to 15</td><td>5,448</td><td>238</td><td>+75%</td><td>17,489</td><td>758</td></tr>
-  <tr><td>15 to 16</td><td>7,900</td><td>346</td><td>+80%</td><td>25,389</td><td>1,104</td></tr>
-  <tr><td>16 to 17</td><td>11,455</td><td>501</td><td>+85%</td><td>36,844</td><td>1,605</td></tr>
-  <tr><td>17 to 18</td><td>16,610</td><td>726</td><td>+90%</td><td>53,454</td><td>2,331</td></tr>
-  <tr><td>18 to 19</td><td>24,085</td><td>1,053</td><td>+95%</td><td>77,539</td><td>3,384</td></tr>
-  <tr><td>19 to 20</td><td>34,923</td><td>1,527</td><td>+100%</td><td>112,462</td><td>4,911</td></tr>
+  <tr><td>1 to 2</td><td>42</td><td>&ndash;</td><td>+10%</td><td>72</td><td>0</td></tr>
+  <tr><td>2 to 3</td><td>58</td><td>&ndash;</td><td>+15%</td><td>130</td><td>0</td></tr>
+  <tr><td>3 to 4</td><td>80</td><td>4</td><td>+20%</td><td>210</td><td>4</td></tr>
+  <tr><td>4 to 5</td><td>111</td><td>5</td><td>+25%</td><td>321</td><td>9</td></tr>
+  <tr><td>5 to 6</td><td>155</td><td>6</td><td>+30%</td><td>476</td><td>15</td></tr>
+  <tr><td>6 to 7</td><td>215</td><td>7</td><td>+35%</td><td>691</td><td>22</td></tr>
+  <tr><td>7 to 8</td><td>298</td><td>8</td><td>+40%</td><td>989</td><td>30</td></tr>
+  <tr><td>8 to 9</td><td>413</td><td>10</td><td>+45%</td><td>1,402</td><td>40</td></tr>
+  <tr><td>9 to 10</td><td>574</td><td>12</td><td>+50%</td><td>1,976</td><td>52</td></tr>
+  <tr><td>10 to 11</td><td>796</td><td>14</td><td>+55%</td><td>2,772</td><td>66</td></tr>
+  <tr><td>11 to 12</td><td>1,105</td><td>17</td><td>+60%</td><td>3,877</td><td>83</td></tr>
+  <tr><td>12 to 13</td><td>1,534</td><td>21</td><td>+65%</td><td>5,411</td><td>104</td></tr>
+  <tr><td>13 to 14</td><td>2,129</td><td>25</td><td>+70%</td><td>7,540</td><td>129</td></tr>
+  <tr><td>14 to 15</td><td>2,955</td><td>30</td><td>+75%</td><td>10,495</td><td>159</td></tr>
+  <tr><td>15 to 16</td><td>4,102</td><td>36</td><td>+80%</td><td>14,597</td><td>195</td></tr>
+  <tr><td>16 to 17</td><td>5,693</td><td>43</td><td>+85%</td><td>20,290</td><td>238</td></tr>
+  <tr><td>17 to 18</td><td>7,902</td><td>51</td><td>+90%</td><td>28,192</td><td>289</td></tr>
+  <tr><td>18 to 19</td><td>10,968</td><td>62</td><td>+95%</td><td>39,160</td><td>351</td></tr>
+  <tr><td>19 to 20</td><td>15,224</td><td>74</td><td>+100%</td><td>54,384</td><td>425</td></tr>
+  <tr><td>20 to 21</td><td>21,131</td><td>89</td><td>+105%</td><td>75,515</td><td>514</td></tr>
+  <tr><td>21 to 22</td><td>29,329</td><td>106</td><td>+110%</td><td>104,844</td><td>620</td></tr>
+  <tr><td>22 to 23</td><td>40,709</td><td>128</td><td>+115%</td><td>145,553</td><td>748</td></tr>
+  <tr><td>23 to 24</td><td>56,504</td><td>153</td><td>+120%</td><td>202,057</td><td>901</td></tr>
+  <tr><td>24 to 25</td><td>78,428</td><td>184</td><td>+125%</td><td>280,485</td><td>1,085</td></tr>
+  <tr><td>25 to 26</td><td>108,857</td><td>221</td><td>+130%</td><td>389,342</td><td>1,306</td></tr>
+  <tr><td>26 to 27</td><td>151,094</td><td>265</td><td>+135%</td><td>540,436</td><td>1,571</td></tr>
+  <tr><td>27 to 28</td><td>209,719</td><td>318</td><td>+140%</td><td>750,155</td><td>1,889</td></tr>
+  <tr><td>28 to 29</td><td>291,089</td><td>382</td><td>+145%</td><td>1,041,244</td><td>2,271</td></tr>
+  <tr><td>29 to 30</td><td>404,032</td><td>458</td><td>+150%</td><td>1,445,276</td><td>2,729</td></tr>
 </table></div><h4><span class="spr pic" aria-hidden="true" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-128px 0;background-size:160px 32px"></span> Stout Armor</h4>
 <div class="table-wrap"><table class="num">
   <tr><th>Rank</th><th>Gold</th><th>Clay</th><th>Gives in all</th><th>Gold in all</th><th>Clay in all</th></tr>
   <tr><td>0 to 1</td><td>30</td><td>&ndash;</td><td>+5%</td><td>30</td><td>0</td></tr>
-  <tr><td>1 to 2</td><td>44</td><td>&ndash;</td><td>+10%</td><td>74</td><td>0</td></tr>
-  <tr><td>2 to 3</td><td>63</td><td>&ndash;</td><td>+15%</td><td>137</td><td>0</td></tr>
-  <tr><td>3 to 4</td><td>91</td><td>4</td><td>+20%</td><td>228</td><td>4</td></tr>
-  <tr><td>4 to 5</td><td>133</td><td>6</td><td>+25%</td><td>361</td><td>10</td></tr>
-  <tr><td>5 to 6</td><td>192</td><td>8</td><td>+30%</td><td>553</td><td>18</td></tr>
-  <tr><td>6 to 7</td><td>279</td><td>12</td><td>+35%</td><td>832</td><td>30</td></tr>
-  <tr><td>7 to 8</td><td>404</td><td>18</td><td>+40%</td><td>1,236</td><td>48</td></tr>
-  <tr><td>8 to 9</td><td>586</td><td>26</td><td>+45%</td><td>1,822</td><td>74</td></tr>
-  <tr><td>9 to 10</td><td>850</td><td>37</td><td>+50%</td><td>2,672</td><td>111</td></tr>
-  <tr><td>10 to 11</td><td>1,233</td><td>54</td><td>+55%</td><td>3,905</td><td>165</td></tr>
-  <tr><td>11 to 12</td><td>1,787</td><td>78</td><td>+60%</td><td>5,692</td><td>243</td></tr>
-  <tr><td>12 to 13</td><td>2,591</td><td>113</td><td>+65%</td><td>8,283</td><td>356</td></tr>
-  <tr><td>13 to 14</td><td>3,758</td><td>164</td><td>+70%</td><td>12,041</td><td>520</td></tr>
-  <tr><td>14 to 15</td><td>5,448</td><td>238</td><td>+75%</td><td>17,489</td><td>758</td></tr>
-  <tr><td>15 to 16</td><td>7,900</td><td>346</td><td>+80%</td><td>25,389</td><td>1,104</td></tr>
-  <tr><td>16 to 17</td><td>11,455</td><td>501</td><td>+85%</td><td>36,844</td><td>1,605</td></tr>
-  <tr><td>17 to 18</td><td>16,610</td><td>726</td><td>+90%</td><td>53,454</td><td>2,331</td></tr>
-  <tr><td>18 to 19</td><td>24,085</td><td>1,053</td><td>+95%</td><td>77,539</td><td>3,384</td></tr>
-  <tr><td>19 to 20</td><td>34,923</td><td>1,527</td><td>+100%</td><td>112,462</td><td>4,911</td></tr>
+  <tr><td>1 to 2</td><td>42</td><td>&ndash;</td><td>+10%</td><td>72</td><td>0</td></tr>
+  <tr><td>2 to 3</td><td>58</td><td>&ndash;</td><td>+15%</td><td>130</td><td>0</td></tr>
+  <tr><td>3 to 4</td><td>80</td><td>4</td><td>+20%</td><td>210</td><td>4</td></tr>
+  <tr><td>4 to 5</td><td>111</td><td>5</td><td>+25%</td><td>321</td><td>9</td></tr>
+  <tr><td>5 to 6</td><td>155</td><td>6</td><td>+30%</td><td>476</td><td>15</td></tr>
+  <tr><td>6 to 7</td><td>215</td><td>7</td><td>+35%</td><td>691</td><td>22</td></tr>
+  <tr><td>7 to 8</td><td>298</td><td>8</td><td>+40%</td><td>989</td><td>30</td></tr>
+  <tr><td>8 to 9</td><td>413</td><td>10</td><td>+45%</td><td>1,402</td><td>40</td></tr>
+  <tr><td>9 to 10</td><td>574</td><td>12</td><td>+50%</td><td>1,976</td><td>52</td></tr>
+  <tr><td>10 to 11</td><td>796</td><td>14</td><td>+55%</td><td>2,772</td><td>66</td></tr>
+  <tr><td>11 to 12</td><td>1,105</td><td>17</td><td>+60%</td><td>3,877</td><td>83</td></tr>
+  <tr><td>12 to 13</td><td>1,534</td><td>21</td><td>+65%</td><td>5,411</td><td>104</td></tr>
+  <tr><td>13 to 14</td><td>2,129</td><td>25</td><td>+70%</td><td>7,540</td><td>129</td></tr>
+  <tr><td>14 to 15</td><td>2,955</td><td>30</td><td>+75%</td><td>10,495</td><td>159</td></tr>
+  <tr><td>15 to 16</td><td>4,102</td><td>36</td><td>+80%</td><td>14,597</td><td>195</td></tr>
+  <tr><td>16 to 17</td><td>5,693</td><td>43</td><td>+85%</td><td>20,290</td><td>238</td></tr>
+  <tr><td>17 to 18</td><td>7,902</td><td>51</td><td>+90%</td><td>28,192</td><td>289</td></tr>
+  <tr><td>18 to 19</td><td>10,968</td><td>62</td><td>+95%</td><td>39,160</td><td>351</td></tr>
+  <tr><td>19 to 20</td><td>15,224</td><td>74</td><td>+100%</td><td>54,384</td><td>425</td></tr>
+  <tr><td>20 to 21</td><td>21,131</td><td>89</td><td>+105%</td><td>75,515</td><td>514</td></tr>
+  <tr><td>21 to 22</td><td>29,329</td><td>106</td><td>+110%</td><td>104,844</td><td>620</td></tr>
+  <tr><td>22 to 23</td><td>40,709</td><td>128</td><td>+115%</td><td>145,553</td><td>748</td></tr>
+  <tr><td>23 to 24</td><td>56,504</td><td>153</td><td>+120%</td><td>202,057</td><td>901</td></tr>
+  <tr><td>24 to 25</td><td>78,428</td><td>184</td><td>+125%</td><td>280,485</td><td>1,085</td></tr>
+  <tr><td>25 to 26</td><td>108,857</td><td>221</td><td>+130%</td><td>389,342</td><td>1,306</td></tr>
+  <tr><td>26 to 27</td><td>151,094</td><td>265</td><td>+135%</td><td>540,436</td><td>1,571</td></tr>
+  <tr><td>27 to 28</td><td>209,719</td><td>318</td><td>+140%</td><td>750,155</td><td>1,889</td></tr>
+  <tr><td>28 to 29</td><td>291,089</td><td>382</td><td>+145%</td><td>1,041,244</td><td>2,271</td></tr>
+  <tr><td>29 to 30</td><td>404,032</td><td>458</td><td>+150%</td><td>1,445,276</td><td>2,729</td></tr>
 </table></div><h4><span class="spr pic" aria-hidden="true" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-32px 0;background-size:160px 32px"></span> Field Medicine</h4>
 <div class="table-wrap"><table class="num">
   <tr><th>Rank</th><th>Gold</th><th>Glowcaps</th><th>Gives in all</th><th>Gold in all</th><th>Glowcaps in all</th></tr>
@@ -196,32 +225,42 @@ Blades needs old bones from the Old Crypt, Fat Purse embers from Ember Deep.</p>
   <tr><th>Rank</th><th>Gold</th><th>Embers</th><th>Gives in all</th><th>Gold in all</th><th>Embers in all</th></tr>
   <tr><td>0 to 1</td><td>40</td><td>&ndash;</td><td>+5%</td><td>40</td><td>0</td></tr>
   <tr><td>1 to 2</td><td>56</td><td>&ndash;</td><td>+10%</td><td>96</td><td>0</td></tr>
-  <tr><td>2 to 3</td><td>78</td><td>&ndash;</td><td>+15%</td><td>174</td><td>0</td></tr>
-  <tr><td>3 to 4</td><td>110</td><td>4</td><td>+20%</td><td>284</td><td>4</td></tr>
-  <tr><td>4 to 5</td><td>154</td><td>6</td><td>+25%</td><td>438</td><td>10</td></tr>
-  <tr><td>5 to 6</td><td>215</td><td>8</td><td>+30%</td><td>653</td><td>18</td></tr>
-  <tr><td>6 to 7</td><td>301</td><td>11</td><td>+35%</td><td>954</td><td>29</td></tr>
-  <tr><td>7 to 8</td><td>422</td><td>15</td><td>+40%</td><td>1,376</td><td>44</td></tr>
-  <tr><td>8 to 9</td><td>590</td><td>22</td><td>+45%</td><td>1,966</td><td>66</td></tr>
-  <tr><td>9 to 10</td><td>826</td><td>30</td><td>+50%</td><td>2,792</td><td>96</td></tr>
-  <tr><td>10 to 11</td><td>1,157</td><td>42</td><td>+55%</td><td>3,949</td><td>138</td></tr>
-  <tr><td>11 to 12</td><td>1,620</td><td>59</td><td>+60%</td><td>5,569</td><td>197</td></tr>
-  <tr><td>12 to 13</td><td>2,268</td><td>83</td><td>+65%</td><td>7,837</td><td>280</td></tr>
-  <tr><td>13 to 14</td><td>3,175</td><td>116</td><td>+70%</td><td>11,012</td><td>396</td></tr>
-  <tr><td>14 to 15</td><td>4,445</td><td>162</td><td>+75%</td><td>15,457</td><td>558</td></tr>
-  <tr><td>15 to 16</td><td>6,223</td><td>227</td><td>+80%</td><td>21,680</td><td>785</td></tr>
-  <tr><td>16 to 17</td><td>8,712</td><td>317</td><td>+85%</td><td>30,392</td><td>1,102</td></tr>
-  <tr><td>17 to 18</td><td>12,197</td><td>444</td><td>+90%</td><td>42,589</td><td>1,546</td></tr>
-  <tr><td>18 to 19</td><td>17,075</td><td>622</td><td>+95%</td><td>59,664</td><td>2,168</td></tr>
-  <tr><td>19 to 20</td><td>23,905</td><td>871</td><td>+100%</td><td>83,569</td><td>3,039</td></tr>
+  <tr><td>2 to 3</td><td>77</td><td>&ndash;</td><td>+15%</td><td>173</td><td>0</td></tr>
+  <tr><td>3 to 4</td><td>107</td><td>4</td><td>+20%</td><td>280</td><td>4</td></tr>
+  <tr><td>4 to 5</td><td>148</td><td>5</td><td>+25%</td><td>428</td><td>9</td></tr>
+  <tr><td>5 to 6</td><td>206</td><td>6</td><td>+30%</td><td>634</td><td>15</td></tr>
+  <tr><td>6 to 7</td><td>286</td><td>7</td><td>+35%</td><td>920</td><td>22</td></tr>
+  <tr><td>7 to 8</td><td>397</td><td>8</td><td>+40%</td><td>1,317</td><td>30</td></tr>
+  <tr><td>8 to 9</td><td>551</td><td>10</td><td>+45%</td><td>1,868</td><td>40</td></tr>
+  <tr><td>9 to 10</td><td>765</td><td>12</td><td>+50%</td><td>2,633</td><td>52</td></tr>
+  <tr><td>10 to 11</td><td>1,062</td><td>14</td><td>+55%</td><td>3,695</td><td>66</td></tr>
+  <tr><td>11 to 12</td><td>1,473</td><td>17</td><td>+60%</td><td>5,168</td><td>83</td></tr>
+  <tr><td>12 to 13</td><td>2,045</td><td>21</td><td>+65%</td><td>7,213</td><td>104</td></tr>
+  <tr><td>13 to 14</td><td>2,839</td><td>25</td><td>+70%</td><td>10,052</td><td>129</td></tr>
+  <tr><td>14 to 15</td><td>3,940</td><td>30</td><td>+75%</td><td>13,992</td><td>159</td></tr>
+  <tr><td>15 to 16</td><td>5,469</td><td>36</td><td>+80%</td><td>19,461</td><td>195</td></tr>
+  <tr><td>16 to 17</td><td>7,591</td><td>43</td><td>+85%</td><td>27,052</td><td>238</td></tr>
+  <tr><td>17 to 18</td><td>10,536</td><td>51</td><td>+90%</td><td>37,588</td><td>289</td></tr>
+  <tr><td>18 to 19</td><td>14,624</td><td>62</td><td>+95%</td><td>52,212</td><td>351</td></tr>
+  <tr><td>19 to 20</td><td>20,298</td><td>74</td><td>+100%</td><td>72,510</td><td>425</td></tr>
+  <tr><td>20 to 21</td><td>28,174</td><td>89</td><td>+105%</td><td>100,684</td><td>514</td></tr>
+  <tr><td>21 to 22</td><td>39,106</td><td>106</td><td>+110%</td><td>139,790</td><td>620</td></tr>
+  <tr><td>22 to 23</td><td>54,279</td><td>128</td><td>+115%</td><td>194,069</td><td>748</td></tr>
+  <tr><td>23 to 24</td><td>75,339</td><td>153</td><td>+120%</td><td>269,408</td><td>901</td></tr>
+  <tr><td>24 to 25</td><td>104,570</td><td>184</td><td>+125%</td><td>373,978</td><td>1,085</td></tr>
+  <tr><td>25 to 26</td><td>145,143</td><td>221</td><td>+130%</td><td>519,121</td><td>1,306</td></tr>
+  <tr><td>26 to 27</td><td>201,459</td><td>265</td><td>+135%</td><td>720,580</td><td>1,571</td></tr>
+  <tr><td>27 to 28</td><td>279,625</td><td>318</td><td>+140%</td><td>1,000,205</td><td>1,889</td></tr>
+  <tr><td>28 to 29</td><td>388,119</td><td>382</td><td>+145%</td><td>1,388,324</td><td>2,271</td></tr>
+  <tr><td>29 to 30</td><td>538,709</td><td>458</td><td>+150%</td><td>1,927,033</td><td>2,729</td></tr>
 </table></div>
 <h2 id="auto-buy">Auto-buy</h2>
 <p>Auto-buy (<kbd>B</kbd> on the Camp window's Upgrades tab, or its switch) lets the camp spend its own gold:
-once every game second (two thirds of a real one) it buys the cheapest rank the party can pay for, gold and resource, if there is one.
+once every game second (two thirds of a real one) it buys the cheapest rank the party can pay for, gold and resource (or a swap for the resource), if there is one.
 It also works through time away, and the "While you were away" report lists what it bought. It is off in
 a new game and kept in the save.</p>
 <h2 id="window">The Camp window</h2>
-<figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/upgrade.png" width="1280" height="720" aria-label="The Camp window's Upgrades tab: Sharp Blades is bought and a banner says rank 5."><source src="clips/upgrade.mp4" type="video/mp4"></video><figcaption>An upgrade bought on the Camp window's Upgrades tab: Sharp Blades goes to rank 5, the banner <em>Sharp Blades, rank 5</em> drops in, the pips fill to 5 with every fifth larger, the next rank costs 192 gold and 8 old bones, and the quiet line says <em>Needs 25 more gold and 8 more old bones, from The Old Crypt</em>.</figcaption></figure>
+<figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/upgrade.png" width="1280" height="720" aria-label="The Camp window's Upgrades tab: Sharp Blades is bought and a banner says rank 5."><source src="clips/upgrade.mp4" type="video/mp4"></video><figcaption>An upgrade bought on the Camp window's Upgrades tab: Sharp Blades goes to rank 5, the banner <em>Sharp Blades, rank 5</em> drops in, the pips fill to 5 with every fifth larger, the next rank costs 155 gold and 6 old bones, and the quiet line says <em>Needs 6 more old bones, from The Old Crypt</em>.</figcaption></figure>
 <figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/recruit.png" width="1280" height="720" aria-label="The Camp window's Heroes tab: the Ranger is recruited and a banner says it joins the colony."><source src="clips/recruit.mp4" type="video/mp4"></video><figcaption>A hero recruited on the Heroes tab: the Ranger, whose whistle was found, costs 300 gold and 40 glowcaps; a click on Recruit and the banner says <em>The Ranger joins the colony</em>.</figcaption></figure>
 <p>The Camp window (<kbd>U</kbd>, or the Camp button) has two tabs, <em>Upgrades</em> and <em>Heroes</em>
 (<kbd>Q</kbd> <kbd>E</kbd>, or a click); it opens on the tab it last showed. The Heroes tab is on
@@ -229,13 +268,17 @@ a new game and kept in the save.</p>
 <p>The Upgrades tab has one calm row per camp upgrade, a thin line between rows and no box round any of
 them; the row under the mouse lights a little, with no edge. At the left the upgrade's picture sits in a small dark box with its rank as a small number in its
 lower right corner. Beside it the number key (dim), the name in bold and, at the right of the line, the
-rank (<code>3 / 20</code>). Under the name the ranks are one thin line: lit for the ranks held, dark for
+rank (<code>3 / 30</code>). Under the name the ranks are one thin line: lit for the ranks held, dark for
 the rest, with a small notch after every fifth rank. Under that, what the upgrade gives now, then
 <code>&gt;</code> and what the next rank will give (<code>Damage and healing +15%  &gt;  +20%</code>); the
 next rank's number is gold only when the party can buy it now. At the right one button carries the
 price: the gold, and from the fourth rank the resource with its icon (<code>91 gold + 4</code>; a dear
 price drops the word <em>gold</em>, <code>2,591 + 113</code>, and the dearest shorten their thousands,
-<code>34.9k + 1.5k</code>). It is gold and can be pressed when the party can pay both. When it cannot,
+<code>34.9k + 1.5k</code>). It is gold and can be pressed when the party can pay both. When the gold is
+there but the resource is short and other resources cover it, the button can be pressed all the same
+(its price still names the upgrade's own resource) and the second line says what the swap takes:
+<em>Short 7 old bones: pays 28 embers</em>, or <em>Short 7 old bones: pays 20 embers and 8 clay</em>.
+When it cannot,
 the button is dim with a dashed edge and the row's second line says what is missing instead, the
 resource and where it comes from first (<em>Needs 12 more clay, from The Claypits</em>), else the gold
 (<em>Needs 40 more gold</em>); a line too long for the row drops the place, then ends in
@@ -270,6 +313,7 @@ carries a gold tag, which blinks, counting the upgrades the party can pay for an
     <li>085 The Camp window, the map, the tally and the bar, tested once</li>
     <li>114 The Heroes tab at camp</li>
     <li>212 The Camp: upgrades as a list, heroes as quiet cards</li>
+    <li>223 The Camp's prices, re-cut, and a price paid in what you hold</li>
     <li>230 A wardrobe in the simulation</li>
     <li>231 Colourways</li>
   </ul>

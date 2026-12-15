@@ -341,3 +341,171 @@ upgrade_maxed quick_march never
 upgrade_maxed sharp_blades never
 upgrade_maxed stout_armor never
 ```
+
+## After spec 223: the Camp's prices, re-cut
+
+Spec 223 gives Sharp Blades, Stout Armor and Fat Purse 30 ranks at a gold growth of 1.388, lets a
+resource price grow at its own rate (1.2 for those three, 1.5 as before for Field Medicine and
+Quick March), and pays a resource the party is short of with 4 of another for each one missing,
+the most held first, never a resource's last one. Measured on 2026-12-15 with the same command at
+2,700 game minutes (30 real hours) for seeds 1, 2 and 3; spec 222's numbers beside each, where its
+1,800-minute runs reached them.
+
+| Milestone | Target | Seed 1 (222) | Seed 2 (222) | Seed 3 (222) |
+|---|---|---|---|---|
+| The Claypits open | 0.33 h | 0.10 h (0.10) | 0.11 h (0.11) | 0.11 h (0.11) |
+| The Old Crypt open | 2 h | 0.23 h (0.23) | 0.24 h (0.24) | 0.22 h (0.23) |
+| Ember Deep open | 6 h | 0.35 h (0.35) | 0.36 h (0.36) | 0.35 h (0.35) |
+| The talent tree full | 3 h | 0.74 h (0.74) | 0.81 h (0.84) | 0.79 h (0.78) |
+| The Deep Maw beaten | 15 h | 0.47 h (0.47) | 0.49 h (0.49) | 0.46 h (0.47) |
+| Field Medicine maxed | | 1.48 h (never) | 1.46 h (never) | 1.57 h (never) |
+| Quick March maxed | | 1.55 h (never) | 1.54 h (never) | 1.64 h (never) |
+| Sharp Blades maxed | | 8.94 h (never) | 9.36 h (never) | 8.80 h (never) |
+| Stout Armor maxed | | 9.65 h (never) | 10.00 h (never) | 9.38 h (never) |
+| Fat Purse maxed | | 10.54 h (1.54) | 10.87 h (1.58) | 10.18 h (1.56) |
+| The Camp's upgrades maxed | 40 h | 10.54 h (never) | 10.87 h (never) | 10.18 h (never) |
+| Lowest of the four at level 50 | | 6.49 h (8.26) | 6.95 h (8.11) | 6.71 h (8.33) |
+| Four heroes at level 100 | 120 h | never in 30 h | never in 30 h | never in 30 h |
+
+What they say:
+
+- **No upgrade jams.** Every upgrade reaches its top rank on every seed: the two short ones in about
+  an hour and a half (they used to wait for glowcaps the party had left behind), the three long ones
+  between 9 and 11 hours. The swap does it: deep in Ember Deep the party holds only embers, and pays
+  four of them for each old bone, clay or glowcap a rank wants.
+- **Gold is spent until the Camp is done.** Until the Camp is maxed, gold held stays under one
+  hour's income at every row (at most about 440,000, against 180,000 to 690,000 an hour in those
+  rows), where
+  spec 222 held millions. Once the Camp is maxed, gold piles up again (some 15 to 17 million by
+  30 hours): the Colony's upgrades are the next sink.
+- **The Camp is maxed near 10.5 hours, not near 27.** The lead's trial put it near 27 hours with
+  the later guardians (spec 224), which hold the party back in each area; with the guardians as
+  they are today the party is at Ember Deep in 20 minutes and earns 200,000 to 900,000 gold an hour,
+  and the long upgrades' last ranks (some 400,000 to 540,000 gold) are an hour's income or less.
+  The target (40 hours) is spec 224's to reach.
+- **The upgrades make the party stronger sooner.** Level 50 comes at about 6.7 hours instead of
+  8.2, and gold an hour at 20 hours is about 800,000 against 222's 430,000 to 480,000 (Fat Purse at
+  +150 percent where it stopped at +100 percent).
+
+### Seed 1
+
+```
+real h        area         stage  levels      gold  gold/h    xp/h  wipes
+  2.00  ember_deep  15 (safe 15)   33-33     29028  206436  179012      4
+  4.00  ember_deep  20 (safe 20)   42-42     50918  398188  292816     18
+  6.00  ember_deep  20 (safe 20)   48-48    169669  488630  339926     18
+  8.00  ember_deep  24 (safe 23)   53-53    262703  582278  372517     17
+ 10.00  ember_deep  23 (safe 23)   57-57    208041  570761  356619     21
+ 12.00  ember_deep  25 (safe 25)   60-60   1139811  735240  434655     28
+ 14.00  ember_deep  26 (safe 26)   63-63   2743165  801677  398242     31
+ 16.00  ember_deep  27 (safe 26)   66-66   4412682  834759  424301     25
+ 18.00  ember_deep  28 (safe 28)   68-68   6032717  810018  408550     33
+ 20.00  ember_deep  28 (safe 28)   70-70   7638254  802769  401108     33
+ 22.00  ember_deep  29 (safe 28)   72-72   9328921  845334  424547     24
+ 24.00  ember_deep  28 (safe 28)   74-74  11081982  876531  434580     30
+ 26.00  ember_deep  29 (safe 28)   76-76  12944173  931096  458080     17
+ 28.00  ember_deep  28 (safe 28)   77-77  14787618  921723  458639     21
+ 30.00  ember_deep  28 (safe 28)   79-79  16746443  979413  490376     16
+
+area_opened mossy_hollow 0.00
+area_opened claypits 0.10
+area_opened old_crypt 0.23
+area_opened ember_deep 0.35
+camp_maxed 10.54
+guardian_beaten mossy_hollow 0.10
+guardian_beaten claypits 0.23
+guardian_beaten old_crypt 0.35
+guardian_beaten ember_deep 0.47
+level 10 0.13
+level 24 0.74
+level 50 6.49
+level 100 never
+tree_full 0.74
+upgrade_maxed field_medicine 1.48
+upgrade_maxed quick_march 1.55
+upgrade_maxed sharp_blades 8.94
+upgrade_maxed stout_armor 9.65
+upgrade_maxed fat_purse 10.54
+```
+
+### Seed 2
+
+```
+real h        area         stage  levels      gold  gold/h    xp/h  wipes
+  2.00  ember_deep  15 (safe 14)   33-33     73409  190957  176114      5
+  4.00  ember_deep  19 (safe 18)   41-41     40596  354078  267575     10
+  6.00  ember_deep  22 (safe 21)   47-47    188610  452831  311831     15
+  8.00  ember_deep  23 (safe 23)   52-52    243473  522508  320656     23
+ 10.00  ember_deep  26 (safe 25)   55-55      1861  622830  343125     21
+ 12.00  ember_deep  25 (safe 25)   59-59    713149  624999  356887     18
+ 14.00  ember_deep  26 (safe 25)   61-61   1968122  627487  358155     14
+ 16.00  ember_deep  25 (safe 25)   64-64   3224062  627970  364640     14
+ 18.00  ember_deep  27 (safe 27)   67-67   4809382  792660  436021     25
+ 20.00  ember_deep  28 (safe 27)   69-69   6495206  842912  412572     26
+ 22.00  ember_deep  28 (safe 28)   71-71   8251219  878007  435980     51
+ 24.00  ember_deep  29 (safe 28)   73-73  10003641  876211  436116     41
+ 26.00  ember_deep  29 (safe 29)   75-75  11570622  783491  417777     38
+ 28.00  ember_deep  29 (safe 29)   76-76  13207465  818422  429375     29
+ 30.00  ember_deep  29 (safe 29)   78-78  14905103  848819  451241     27
+
+area_opened mossy_hollow 0.00
+area_opened claypits 0.11
+area_opened old_crypt 0.24
+area_opened ember_deep 0.36
+camp_maxed 10.87
+guardian_beaten mossy_hollow 0.11
+guardian_beaten claypits 0.24
+guardian_beaten old_crypt 0.36
+guardian_beaten ember_deep 0.49
+level 10 0.14
+level 24 0.81
+level 50 6.95
+level 100 never
+tree_full 0.81
+upgrade_maxed field_medicine 1.46
+upgrade_maxed quick_march 1.54
+upgrade_maxed sharp_blades 9.36
+upgrade_maxed stout_armor 10.00
+upgrade_maxed fat_purse 10.87
+```
+
+### Seed 3
+
+```
+real h        area         stage  levels      gold  gold/h    xp/h  wipes
+  2.00  ember_deep  12 (safe 12)   32-32     59514  176398  158866      7
+  4.00  ember_deep  19 (safe 19)   41-41     29180  362929  266247     10
+  6.00  ember_deep  23 (safe 22)   48-48     88086  513136  350806     10
+  8.00  ember_deep  24 (safe 24)   52-52    254398  618917  361843     38
+ 10.00  ember_deep  25 (safe 25)   56-56    439862  690824  382478     29
+ 12.00  ember_deep  25 (safe 25)   59-59   1183089  640968  354596     16
+ 14.00  ember_deep  26 (safe 26)   62-62   2591071  703991  389229     20
+ 16.00  ember_deep  26 (safe 26)   65-65   4384152  896541  482053     36
+ 18.00  ember_deep  27 (safe 27)   68-68   5910238  763043  434935     35
+ 20.00  ember_deep  27 (safe 27)   70-70   7446949  768356  440265     34
+ 22.00  ember_deep  27 (safe 27)   72-72   9048131  800591  457629     21
+ 24.00  ember_deep  28 (safe 28)   74-74  10688951  820410  464320     36
+ 26.00  ember_deep  28 (safe 28)   76-76  12408082  859566  481286     34
+ 28.00  ember_deep  29 (safe 28)   78-78  14118310  855114  486039     31
+ 30.00  ember_deep  28 (safe 28)   79-79  15821639  851665  480744     28
+
+area_opened mossy_hollow 0.00
+area_opened claypits 0.11
+area_opened old_crypt 0.22
+area_opened ember_deep 0.35
+camp_maxed 10.18
+guardian_beaten mossy_hollow 0.11
+guardian_beaten claypits 0.22
+guardian_beaten old_crypt 0.35
+guardian_beaten ember_deep 0.46
+level 10 0.14
+level 24 0.79
+level 50 6.71
+level 100 never
+tree_full 0.79
+upgrade_maxed field_medicine 1.57
+upgrade_maxed quick_march 1.64
+upgrade_maxed sharp_blades 8.80
+upgrade_maxed stout_armor 9.38
+upgrade_maxed fat_purse 10.18
+```

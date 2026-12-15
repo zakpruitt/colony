@@ -302,7 +302,9 @@ func test_r4_a_new_party_plays() -> void:
 			taken["%d %s" % [hero.id, ability_id]] = 0
 	var uses: Dictionary[String, int] = {}
 	var ticks: int = PLAYED_MINUTES * 60 * Simulation.TICKS_PER_SECOND
-	_play_and_count(played, ticks, -1, taken, uses)
+	# Spec 223: with FULL_UPGRADES the camp bought nothing more in Mossy Hollow until glowcaps
+	# could be swapped for the other resources; the play holds the camp where it was.
+	_play_and_count(played, ticks, -1, taken, uses, false)
 	gut.p("every node, %d minutes: %s" % [PLAYED_MINUTES, _uses_text(taken, uses)])
 	var unseen: PackedStringArray = _unseen_of("every node", ticks, taken, uses, [])
 	assert_eq(unseen, PackedStringArray(), "seen with every node:\n" + "\n".join(unseen))

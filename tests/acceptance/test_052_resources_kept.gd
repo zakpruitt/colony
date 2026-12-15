@@ -57,8 +57,13 @@ func test_r10_worth_the_trip() -> void:
 			if blades == 3 and sim.party.gold >= sim.upgrades.cost(&"sharp_blades"):
 				held_back = true
 		assert_eq(sim.expedition.place, MOSSY, "seed %d: (only ever in Mossy Hollow)" % seed_value)
-		for id: StringName in [&"stout_armor", &"sharp_blades", &"fat_purse"]:
-			assert_eq(sim.upgrades.rank(id), 3, "seed %d: %s stops at rank 3" % [seed_value, id])
+		# Spec 223: glowcaps swapped four to one buy a rank or two past 3, no more.
+		var stops: Dictionary[StringName, int] = {
+			&"stout_armor": 5, &"sharp_blades": 5, &"fat_purse": 4
+		}
+		for id: StringName in stops:
+			var said: String = "seed %d: %s stops at rank %d" % [seed_value, id, stops[id]]
+			assert_eq(sim.upgrades.rank(id), stops[id], said)
 		assert_true(held_back, "seed %d: held back by the resource, not the gold" % seed_value)
 		for id: StringName in [CLAY, BONES, EMBERS]:
 			assert_eq(

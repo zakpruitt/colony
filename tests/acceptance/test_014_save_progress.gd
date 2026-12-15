@@ -201,6 +201,7 @@ func test_r1_progress_is_plain_data() -> void:
 		"open_areas": data.get("open_areas"),
 		"resources": data.get("resources"),  # spec 052: the resources, tested there
 		"guardians_beaten": data.get("guardians_beaten"),
+		"gathered": data.get("gathered"),  # spec 223: the resources held, tested there
 		"side_paths": data.get("side_paths"),  # spec 096: the third order, tested there
 		"bench": data.get("bench"),  # spec 112: the bench and artifacts, tested there
 		"artifacts": data.get("artifacts"),
