@@ -251,8 +251,8 @@ static func opens_when(area: StringName) -> String:
 
 
 ## What a party short of [param gold] gold is missing for a rank costing [param each] of every
-## resource, in words: each resource it is short of ("Needs 2 more clay, 1 more old bones"), else
-## the gold; "" when it is short of nothing.
+## resource (0 when a swap covers them), in words: each resource it is short of ("Needs 2 more
+## clay, 1 more old bones"), else the gold; "" when it is short of nothing.
 static func needs_of_each(party: Party, gold: int, each: int) -> String:
 	var parts: PackedStringArray = []
 	for held_id: StringName in Content.resource_ids():
@@ -445,7 +445,9 @@ func _said(
 			return swap_of_each(party, needed, paid)
 		return swap_for(def, short_resource, paid)
 	if def.every_resource:
-		return needs_of_each(party, short_gold, needed) if needed >= 0 else ""
+		# Resources a swap would cover are not missing: then only the gold is.
+		var covered: bool = upgrades.has_resource_for(id, party)
+		return needs_of_each(party, short_gold, 0 if covered else needed)
 	return needs_for(def, short_gold, short_resource)
 
 

@@ -339,6 +339,18 @@ func test_r4_a_third_tab_at_the_camp() -> void:
 	assert_eq(bulwark.needs_label.text, "Opens when the Clay Colossus falls", "its guardian")
 	assert_lt(bulwark.modulate.a, 1.0, "dim")
 	assert_eq(_shop_row(LORE).needs_label.text, "Opens when the Bone Lord falls", "Deep Lore's")
+	# Short of gold, with a swap that covers the glowcaps: only the gold is missing.
+	sim.party.gold = 3_000
+	sim.party.set_resource(GLOWCAPS, 0)
+	sim.party.set_resource(EMBERS, 100)
+	shop.advance(0.0)
+	assert_eq(banner.needs_label.text, "Needs 1,000 more gold", "the gold, not the glowcaps")
+	sim.party.set_resource(EMBERS, 2)
+	shop.advance(0.0)
+	assert_eq(banner.needs_label.text, "Needs 2 more glowcaps", "uncovered: the resource")
+	sim.party.set_resource(GLOWCAPS, 2)
+	sim.party.gold = 4_000
+	shop.advance(0.0)
 	# The goal names the cheapest of either shelf.
 	_hud.advance(0.0)
 	assert_gt(_line("Buy an upgrade"), -1, "the goal, for War Banner")
