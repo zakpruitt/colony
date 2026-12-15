@@ -16,6 +16,7 @@ const GUARDIAN_DEPTH: int = 5
 ## Re-recorded by spec 104, whose quests take longer and are worked by every able hero.
 ## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
 ## Re-recorded by spec 222, whose kills pay by level and whose fallen heroes learn too.
+## Re-recorded by spec 224, whose guardians are walls a beaten party keeps from.
 const RECORDED_HASHES: Dictionary = {
 	7:
 	[
@@ -27,8 +28,8 @@ const RECORDED_HASHES: Dictionary = {
 		1576649314,
 		1545937116,
 		534475290,
-		2322455173,
-		4271318041,
+		2592082934,
+		1107599267,
 	],
 	39:
 	[
@@ -40,8 +41,8 @@ const RECORDED_HASHES: Dictionary = {
 		1598276636,
 		1341321905,
 		4268419195,
-		252050139,
-		1795119059,
+		105921774,
+		787440712,
 	],
 }
 

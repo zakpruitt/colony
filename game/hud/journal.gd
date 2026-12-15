@@ -4,7 +4,8 @@ extends Node
 ## sentences stamped with the game time, newest first.
 ##
 ## It listens to [signal World.sim_event] and writes a line for a new deepest depth, a depth turning
-## stable, a level up, a wipe (and the depth the party falls back to), a guardian slain, an upgrade
+## stable, a level up, a wipe (and the depth the party falls back to), a guardian that beat it,
+## a guardian slain, an upgrade
 ## bought, a microskill learned, a quest done (with its reward), passed by or sprung (with
 ## the microskill it needed), a gate opened or passed for want of its microskill and what a
 ## cache paid ([SidePathWords]), a class's artifact found, a hero recruited and a hero gone down
@@ -59,6 +60,7 @@ const TONES: Dictionary[SimEvent.Kind, StringName] = {
 	SimEvent.Kind.PARTY_WIPED: UiColours.SOFT,
 	SimEvent.Kind.QUEST_MISSED: UiColours.SOFT,
 	SimEvent.Kind.GATE_SEALED: UiColours.SOFT,
+	SimEvent.Kind.WARY_BEGAN: UiColours.SOFT,
 }
 
 ## The note after a defeat, whose first line is a wipe's line here; null for a line of the
@@ -297,10 +299,11 @@ func _sentence(event: SimEvent) -> String:
 			if back_to == _depth:
 				sentence = "Wiped on %s, regrouping there" % _place(_depth)
 		SimEvent.Kind.GUARDIAN_SLAIN:
-			var slain: StringName = EncounterRoll.guardian_at(Content.area(_area), event.amount)
-			var def: MonsterDef = Content.monster(slain)
-			var guardian: String = def.display_name if def != null else "guardian"
-			sentence = "Slew the %s on %s" % [guardian, _place(event.amount)]
+			sentence = "Slew the %s on %s" % [_guardian(event.amount), _place(event.amount)]
+		SimEvent.Kind.WARY_BEGAN:
+			sentence = (
+				"Wary of the %s, the party grows before it goes back" % _guardian(event.amount)
+			)
 		SimEvent.Kind.UPGRADE_BOUGHT:
 			# The event is the same whether the player or auto-buy bought it.
 			var ids: Array[StringName] = Content.upgrade_ids()
@@ -442,6 +445,12 @@ func _gate_sentence(event: SimEvent) -> String:
 func _microskill(index: int) -> MicroskillDef:
 	var ids: Array[StringName] = Content.microskill_ids()
 	return Content.microskill(ids[index]) if index >= 0 and index < ids.size() else null
+
+
+## The name of the guardian of [param stage] in the area the events are in.
+func _guardian(stage: int) -> String:
+	var def: MonsterDef = Content.monster(EncounterRoll.guardian_at(Content.area(_area), stage))
+	return def.display_name if def != null else "guardian"
 
 
 ## [param stage] of the area the events are in, as the screen names it.

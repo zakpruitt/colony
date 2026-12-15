@@ -55,6 +55,8 @@ enum Kind {
 	COSMETIC_BOUGHT,
 	COSMETIC_WORN,
 	COSMETIC_TAKEN_OFF,
+	WARY_BEGAN,
+	WARY_ENDED,
 }
 
 var kind: Kind
@@ -106,6 +108,8 @@ var target_id: int = -1
 ## [method Content.cosmetic_ids]: COSMETIC_BOUGHT: the gold paid; COSMETIC_WORN and
 ## COSMETIC_TAKEN_OFF: 0, with [member source_id] the class's place in
 ## [method Content.hero_class_ids].
+## For WARY_BEGAN and WARY_ENDED ([GuardianWariness]): the stage of the guardian the party is
+## wary of, or was.
 var amount: int = 0
 ## Crit for HIT; "is a heal" for PROJECTILE_LAUNCHED; "the heroes won" for ENCOUNTER_ENDED;
 ## "a hazard sprang" for QUEST_MISSED; "a shield absorbed it" for MISSED.

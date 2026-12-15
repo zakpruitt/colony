@@ -42,6 +42,7 @@ const _SLOT_SPAN: int = 8
 const GUARDIAN_EVERY: int = 5
 ## How long a beaten guardian's chamber stays empty, instead of RESPAWN_SECONDS.
 const GUARDIAN_RESPAWN_SECONDS: float = 1800.0
+const WARY_SECONDS: float = 600.0  # the longest a beaten party is wary ([GuardianWariness])
 
 ## How many monsters wait in a chamber of each kind, both ends included.
 const PLAIN_MONSTERS: Vector2i = Vector2i(2, 3)
@@ -105,6 +106,7 @@ var travel: AreaTravel:
 var chambers: Chambers
 ## What the party works on while WORKING.
 var work: QuestWork
+var wariness: GuardianWariness = GuardianWariness.new()
 
 var _labyrinth: Labyrinth
 ## The area of [member _labyrinth], where the party is, and the areas' other state.
@@ -176,6 +178,7 @@ func step(tick: int) -> void:
 	_tick = tick
 	chambers.tick = tick
 	_apply_commands()
+	wariness.check(self)
 	match state:
 		State.TRAVELLING:
 			_travel()
@@ -213,14 +216,14 @@ func level_at(stage: int) -> int:
 	return _here.level_at(stage)
 
 
-## True while the party is being kept from a living guardian by the Hold order: its way to the
+## True while Hold or [member wariness] keeps the party from a living guardian: its way to the
 ## target depth leads through the guardian's chamber on this depth (down) or the one above (up).
 func is_holding() -> bool:
-	if guardian_order != GuardianOrder.HOLD or _is_away():
+	if _is_away():
 		return false
 	if depth < target_depth:
-		return chambers.guardian_alive(depth)
-	return depth > target_depth and chambers.guardian_alive(depth - 1)
+		return wariness.keeps_from(self, depth)
+	return depth > target_depth and wariness.keeps_from(self, depth - 1)
 
 
 ## The events recorded since the last call, oldest first.
@@ -324,6 +327,7 @@ func hash_parts() -> Array:
 	if battle != null:
 		parts.append([battle.tick, battle.result(), EncounterRoll.hash_parts(battle.fighters())])
 	parts.append_array(_orders.hash_parts(self))
+	parts.append_array(wariness.hash_parts())
 	return parts
 
 
@@ -468,12 +472,7 @@ func _start_climb(direction: int) -> void:
 
 
 func _climb() -> void:
-	# Hold set on the way up to a living guardian: back down to the level it left.
-	if (
-		_climb_direction < 0
-		and guardian_order == GuardianOrder.HOLD
-		and chambers.guardian_alive(depth - 1)
-	):
+	if _climb_direction < 0 and wariness.keeps_from(self, depth - 1):
 		StageCrossing.turn_back(self)
 	var speed: float = CLIMB_SPEED * _upgrade(UpgradeDef.Stat.TRAVEL_SPEED)
 	var stride: float = speed / Simulation.TICKS_PER_SECOND
@@ -655,6 +654,7 @@ func _end_battle(won: bool) -> void:
 	for fighter: Combatant in fought.heroes:
 		_fallen[fighter.id] = Vector2(fighter.x, room.floor_row())
 	_wipe()
+	wariness.after_loss(self, survivors, level.depth)
 
 
 # --- Rest, wipe and revival ----------------------------------------------------

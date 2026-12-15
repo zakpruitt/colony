@@ -189,6 +189,17 @@ func _guardian_name(depth: int) -> String:
 	return Content.monster(_sim.expedition.chambers.guardian_of(depth)).display_name
 
 
+## True while [param sim]'s fight holds a guardian.
+static func _guardian_fought(sim: Simulation) -> bool:
+	var battle: Battle = sim.expedition.battle
+	if battle == null:
+		return false
+	for monster: Combatant in battle.monsters:
+		if Content.monster(monster.def_id).guardian:
+			return true
+	return false
+
+
 ## Plays until the next fight starts, then loses it: the party is wiped. True once it is.
 func _lose_next_fight() -> bool:
 	var fighting: Callable = func() -> bool: return _sim.expedition.battle != null
@@ -200,8 +211,10 @@ func _lose_next_fight() -> bool:
 	return _step_until(down)
 
 
-## Rides to the guardian of [param depth] (reached, the stage above held) and loses to it.
+## Rides to the guardian of [param depth] (reached, the stage above held) and loses to it: a
+## party wary of it after an earlier loss is sent in by an order, as a player sends it.
 func _guardian_wipe(depth: int) -> bool:
+	_sim.set_guardian_order(_sim.expedition.guardian_order)
 	before_guardian(_sim, depth, 0.0, true, true)
 	return _lose_next_fight()
 

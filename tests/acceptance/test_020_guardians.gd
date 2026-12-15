@@ -57,17 +57,20 @@ func _best_ordinary(depth: int) -> Vector2i:
 
 ## The share of FIGHT_SEEDS fights a party of four at [param level] wins in time against the
 ## guardian [param id] met at [param depth]. Spec 049: the Clay Colossus now stands at the
-## Claypits' stage 5, which is level 10, the depth it held before.
+## Claypits' stage 5, which is level 10, the depth it held before. Spec 224's walls are beaten
+## only with abilities: the party has spent its level's talent points.
 func _win_rate(id: StringName, depth: int, level: int) -> float:
 	var def: MonsterDef = Content.monster(id)
 	var limit: int = Combatant.seconds_to_ticks(Expedition.BATTLE_LIMIT_SECONDS)
 	var wins: int = 0
+	var party: Array[Hero] = Simulation.new(1).party.heroes
+	for hero: Hero in party:
+		raise(hero, level)
+		_spend_talents(hero)
 	for seed_value: int in range(1, FIGHT_SEEDS + 1):
 		var heroes: Array[Combatant] = []
-		var hero_id: int = 1
-		for class_id: StringName in Party.STARTING_CLASSES:
-			heroes.append(Combatant.from_hero(Content.hero_class(class_id), level, hero_id))
-			hero_id += 1
+		for hero: Hero in party:
+			heroes.append(hero.combatant())
 		var boss: Array[Combatant] = [Combatant.from_monster(def, depth, 100)]
 		boss[0].x = (FLOOR_LEFT + FLOOR_RIGHT) / 2.0
 		var fight := Battle.new(
@@ -251,20 +254,22 @@ func test_r4_beating_one_pays() -> void:
 
 
 func test_r5_wall_then_milestone() -> void:
-	var weak_5: float = _win_rate(&"slime_king", 5, 5)
-	var strong_5: float = _win_rate(&"slime_king", 5, 9)
-	var weak_10: float = _win_rate(&"clay_colossus", 10, 10)
-	var strong_10: float = _win_rate(&"clay_colossus", 10, 15)
+	# The lowest levels that win at least 70% (13, 48) and the highest under them that lose at
+	# least 70% (12 wins 1%; 47 wins 40%, 46 wins 3%), on the fight seeds.
+	var weak_5: float = _win_rate(&"slime_king", 5, 12)
+	var strong_5: float = _win_rate(&"slime_king", 5, 13)
+	var weak_10: float = _win_rate(&"clay_colossus", 10, 46)
+	var strong_10: float = _win_rate(&"clay_colossus", 10, 48)
 	gut.p(
 		(
-			"guardian win rates: depth 5 lv5 %.2f lv9 %.2f; depth 10 lv10 %.2f lv15 %.2f"
+			"guardian win rates: depth 5 lv12 %.2f lv13 %.2f; depth 10 lv46 %.2f lv48 %.2f"
 			% [weak_5, strong_5, weak_10, strong_10]
 		)
 	)
-	assert_lte(weak_5, 0.3, "level 5 loses to the Slime King at least 70% of the time")
-	assert_gte(strong_5, 0.7, "level 9 beats the Slime King at least 70% of the time")
-	assert_lte(weak_10, 0.3, "level 10 loses to the Clay Colossus at least 70% of the time")
-	assert_gte(strong_10, 0.7, "level 15 beats the Clay Colossus at least 70% of the time")
+	assert_lte(weak_5, 0.3, "level 12 loses to the Slime King at least 70% of the time")
+	assert_gte(strong_5, 0.7, "level 13 beats the Slime King at least 70% of the time")
+	assert_lte(weak_10, 0.3, "level 46 loses to the Clay Colossus at least 70% of the time")
+	assert_gte(strong_10, 0.7, "level 48 beats the Clay Colossus at least 70% of the time")
 
 
 # --- R6 ------------------------------------------------------------------------
@@ -272,6 +277,8 @@ func test_r5_wall_then_milestone() -> void:
 
 func test_r6_the_loop_still_runs() -> void:
 	var beaten_runs: int = 0
+	# Runs that lost to the first guardian, fought elsewhere and came back to it.
+	var returned_runs: int = 0
 	for seed_value: int in [1, 2, 3, 4, 5]:
 		var sim := Simulation.new(seed_value)
 		var e: Expedition = sim.expedition
@@ -282,6 +289,7 @@ func test_r6_the_loop_still_runs() -> void:
 		var stuck: Array[int] = []
 		var fought_elsewhere: bool = false
 		var guardian_battle: bool = false
+		var came_back: bool = false
 		for i: int in HOUR_TICKS:
 			sim.step()
 			for event: SimEvent in sim.drain_events():
@@ -293,6 +301,7 @@ func test_r6_the_loop_still_runs() -> void:
 						)
 						if guardian_battle and not stuck.is_empty() and fought_elsewhere:
 							stuck.clear()
+							came_back = true
 						elif not guardian_battle and not stuck.is_empty():
 							fought_elsewhere = true
 					SimEvent.Kind.PARTY_WIPED:
@@ -304,17 +313,21 @@ func test_r6_the_loop_still_runs() -> void:
 							beat_first = true
 		if beat_first:
 			beaten_runs += 1
+		if came_back:
+			returned_runs += 1
 		assert_gte(e.last_stable_depth, 2, "stable on depth 2 or deeper, " + where)
 		if not stuck.is_empty():
 			# A wipe in the last ten minutes may not have had time to come back.
 			assert_gt(stuck[0], HOUR_TICKS - ticks_in(600.0), "no run is stuck, " + where)
 		gut.p(
 			(
-				"%s: deepest %d, stable %d, beat the first guardian %s"
-				% [where, e.deepest_depth, e.last_stable_depth, beat_first]
+				"%s: deepest %d, stable %d, beat the first guardian %s, came back to it %s"
+				% [where, e.deepest_depth, e.last_stable_depth, beat_first, came_back]
 			)
 		)
-	assert_gte(beaten_runs, 3, "at least three of five runs beat the first guardian")
+	# A wall: no party of the first hour beats it, and most lose to it and come back.
+	assert_eq(beaten_runs, 0, "no run beats the first guardian within the hour")
+	assert_gte(returned_runs, 4, "at least four of five runs lose to it, then come back")
 
 
 # --- R7, R8 --------------------------------------------------------------------

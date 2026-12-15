@@ -46,6 +46,8 @@ func test_r9_saves_carry_it() -> void:
 
 
 func test_r10_worth_the_trip() -> void:
+	# What the resources buy, with the Claypits opened in the time: the guardians are made weak.
+	WeakGuardians.lower(gut)
 	for seed_value: int in [1, 2, 3]:
 		var sim := Simulation.new(seed_value)
 		sim.camp.set_auto_buy(true)
@@ -142,6 +144,8 @@ func test_r11_still_deterministic() -> void:
 
 
 func test_r12_beaten_guardians_are_remembered() -> void:
+	# Remembering a beaten guardian, not beating it: the guardians are made weak.
+	WeakGuardians.lower(gut)
 	var sim := Simulation.new(SEED)
 	set_party_level(sim, STRONG_LEVEL)
 	sim.expedition.stable_seconds = 2.0

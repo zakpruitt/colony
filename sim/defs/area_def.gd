@@ -18,6 +18,9 @@ extends ContentDef
 ## The stage the guardian first stands at; it stands again, stronger, every
 ## [constant Expedition.GUARDIAN_EVERY] stages after.
 @export var guardian_stage: int
+## The level a party is about when it first beats the guardian at [member guardian_stage]: its
+## lowest hero's, measured in the balance runs. A later guardian adds the stages between.
+@export var guardian_level: int
 ## The area whose guardian must be beaten to open this one; &"" for an area open from the start.
 @export var opened_by: StringName
 ## The resource its monsters drop, a [ResourceDef] id.
@@ -66,6 +69,8 @@ func validate() -> PackedStringArray:
 		problems.append("guardian: '%s' is not a boss" % guardian)
 	if guardian_stage < 1:
 		problems.append("guardian_stage %d is below 1" % guardian_stage)
+	if guardian_level < 1:
+		problems.append("guardian_level %d is below 1" % guardian_level)
 	if opened_by != &"" and (opened_by == id or Content.area(opened_by) == null):
 		problems.append("opened_by: unknown area '%s'" % opened_by)
 	if Content.resource_def(resource) == null:

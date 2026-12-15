@@ -389,8 +389,7 @@ func _reason() -> String:
 	if _wipe_guardian != &"":
 		var lowest: int = _lowest_level()
 		var area: AreaDef = Content.area(_wipe_area)
-		var level: int = area.level_at(_wipe_depth) if area != null else _wipe_depth
-		var wanted: int = Goals.guardian_level(level)
+		var wanted: int = Goals.guardian_level(area, _wipe_depth) if area != null else 0
 		if lowest < wanted:
 			return "Heroes are level %d; it is balanced for about %d" % [lowest, wanted]
 	if _wipe_depth - _wipe_safe >= TOO_DEEP:

@@ -24,28 +24,29 @@ const AWAY: Vector2 = Vector2(320, 200)
 ## Re-recorded by spec 104, whose quests take longer and are worked by every able hero.
 ## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
 ## Re-recorded by spec 222, whose kills pay by level and whose fallen heroes learn too.
+## Re-recorded by spec 224, whose guardians are walls a beaten party keeps from.
 const HASHES_BEFORE: Dictionary = {
 	3:
 	[
 		3153218271,
 		951220963,
 		2953809874,
-		279352339,
-		2353143215,
-		4235652308,
-		40316150,
-		1581440136,
+		539553271,
+		3547141571,
+		2828170074,
+		1355964294,
+		1991845311,
 	],
 	11:
 	[
 		285738077,
 		1819368090,
 		1563236778,
-		3422767771,
-		244974161,
-		1397235242,
-		2826270690,
-		1588728091,
+		2964113635,
+		1317455453,
+		137008628,
+		4208429302,
+		1265896975,
 	],
 }
 ## R10: minutes the Mossy-only party plays, and the most it may then take to hold clay.

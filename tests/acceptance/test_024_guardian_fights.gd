@@ -215,6 +215,8 @@ func test_r4_losing_is_marked() -> void:
 
 
 func test_r5_within_budget() -> void:
+	# The guardian must die while the fillers live: it is made weak.
+	WeakGuardians.lower(gut)
 	assert_true(_start_guardian_fight(), "the guardian's fight starts")
 	# The particle cap already full when it dies: its death still shows, within its allowance.
 	while _fx.live_particles() < CombatEffects.MAX_PARTICLES:

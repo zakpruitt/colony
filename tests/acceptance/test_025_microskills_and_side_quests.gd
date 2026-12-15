@@ -573,6 +573,8 @@ func test_r7_still_the_game() -> void:
 		assert_gte(hero.health, 1, "hero %d still stands" % hero.id)
 	assert_eq(_of_kind(events, SimEvent.Kind.PARTY_WIPED).size(), 0, "no wipe")
 
+	# The loop round the first guardian, not its strength: it is made weak.
+	WeakGuardians.lower(gut)
 	var beaten_runs: int = 0
 	# Since spec 036 refills quickly near the surface, a run may learn every microskill before it
 	# meets a quest it cannot do: misses are counted over the five runs.

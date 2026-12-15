@@ -208,8 +208,9 @@ func test_r2_stage_list() -> void:
 		_click_ui(main.ui, on_screen.position + arrow.get_center())
 		hud.advance(STEP)
 		assert_true(list.scroll.is_following(), "%s: the arrow returns to the party" % what)
-		# A guardian beaten: its name struck through.
+		# A guardian beaten: its name struck through. The party only needs it dead: made weak.
 		mouse_move(NOWHERE_WORLD)
+		WeakGuardians.lower(gut)
 		assert_true(_guardian_fight(main), "%s: a guardian fight" % what)
 		assert_true(
 			_until(main, func() -> bool: return list.ladder.guardian_beaten(GUARDIAN_DEPTH)),

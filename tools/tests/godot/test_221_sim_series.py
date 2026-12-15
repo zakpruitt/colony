@@ -67,6 +67,8 @@ MILESTONE_KEYS = {
 }
 # The run R2 and R4 read: the player who buys, spends and follows the game, on winding stages.
 PLAYER = ("--seed=1", "--minutes=60", "--buy-upgrades", "--spend-talents", "--winding")
+# Game minutes the travelling run plays: spec 224's guardians open Ember Deep at 510 on seed 1.
+TRAVEL_MINUTES = 515
 
 
 def run_sim_text(*options: str) -> subprocess.CompletedProcess:
@@ -88,7 +90,9 @@ class SimSeriesTest(unittest.TestCase):
     def travelled(self) -> dict:
         """The R2 run with --travel, run once for the tests that read it."""
         if not SimSeriesTest._travelled:
-            SimSeriesTest._travelled = run_sim(*PLAYER, "--travel")
+            SimSeriesTest._travelled = run_sim(
+                *PLAYER, f"--minutes={TRAVEL_MINUTES}", "--travel"
+            )
         return SimSeriesTest._travelled
 
     def test_r1_plain_run_is_as_it_was(self) -> None:
@@ -137,12 +141,12 @@ class SimSeriesTest(unittest.TestCase):
         self.assertTrue(all(hour is not None for hour in hours), f"every area opened: {hours}")
         self.assertEqual(hours, sorted(hours), "in rising order")
         self.assertEqual(hours[0], 0.0, "the first area is open from the start")
-        self.assertLessEqual(hours[-1], 60 / 90, "within the run's real hours")
+        self.assertLessEqual(hours[-1], TRAVEL_MINUTES / 90, "within the run's real hours")
         self.assertEqual(round(hours[1], 2), hours[1], "to two decimals")
         self.assertEqual(set(milestones["guardian_beaten"]), set(AREAS))
         self.assertIsNotNone(milestones["guardian_beaten"]["mossy_hollow"])
         self.assertEqual(set(milestones["level"]), {"10", "24", "50", "100"})
-        self.assertIsNotNone(milestones["level"]["10"], "level 10 within an hour")
+        self.assertLessEqual(milestones["level"]["10"], 60 / 90, "level 10 within an hour")
         self.assertIsNone(milestones["level"]["100"], "level 100 is far off")
         self.assertIsNone(milestones["camp_maxed"])
         self.assertEqual(set(milestones["upgrade_maxed"]), set(self.travelled["upgrades"]))

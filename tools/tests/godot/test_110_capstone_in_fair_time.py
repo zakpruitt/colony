@@ -1,8 +1,8 @@
 """Acceptance tests for spec 110, R7 and R10, as spec 139 has them: the headless run's spending
 fills each hero's whole tree in a fair stretch of play, never sooner than 25 minutes and within
-270 game minutes (three real hours, spec 222's curve); at 25 and at 50 minutes each hero has
-reached no lower a level than the measured baseline below; it never leaves a point waiting
-while a node is open, and names when.
+325 game minutes (spec 222's curve, with spec 224's guardians); at 25 and at 50 minutes each
+hero has reached no lower a level than the measured baseline below; it never leaves a point
+waiting while a node is open, and names when.
 
 Run: python -m unittest discover tools/tests/godot   (the `tools` check step runs it too)
 Needs Godot, found the way tools/dev.py finds it.
@@ -18,14 +18,16 @@ from test_sim_command import run_sim
 SEEDS = (1, 2, 3)
 # The earliest a whole tree may be held, in game seconds: 25 minutes.
 FULL_FROM = 1500
-# Every node within 270 game minutes, three real hours: spec 222's XP curve slows the levels, and
-# the tree is full at about 263 minutes (180 before it).
-RUN_MINUTES = 270
+# Every node within 325 game minutes: spec 222's XP curve slows the levels, and spec 224's
+# guardians keep this run (which never travels) in Mossy Hollow, where the tree is full at 298 to
+# 322 minutes (about 263 before them, 180 before the curve).
+RUN_MINUTES = 325
 FULL_BY = RUN_MINUTES * 60
 NODES = 23
 # The level every hero reached, per seed, at 25 and at 50 minutes, measured under spec 222's XP
-# curve (13 to 14 and 18 to 19 before it): each hero reaches no less there.
-LEVEL_AT = {25: {1: 11, 2: 11, 3: 11}, 50: {1: 13, 2: 14, 3: 14}}
+# curve and spec 224's guardians (11 and 13 to 14 before the guardians, 13 to 14 and 18 to 19
+# before the curve): each hero reaches no less there.
+LEVEL_AT = {25: {1: 9, 2: 9, 3: 10}, 50: {1: 12, 2: 13, 3: 13}}
 
 
 def _run(seed: int, minutes: int) -> dict:

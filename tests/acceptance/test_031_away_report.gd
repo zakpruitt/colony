@@ -13,6 +13,8 @@ var _events: Array[SimEvent] = []
 
 
 func before_all() -> void:
+	# The report of an hour that beats a guardian: they are made weak.
+	WeakGuardians.lower(gut)
 	var sim := Simulation.new(Main.SIMULATION_SEED)
 	for i: int in PLAYED_TICKS:
 		sim.step()
@@ -27,6 +29,7 @@ func before_all() -> void:
 	for i: int in replay.total_ticks:
 		_stepped.step()
 		_events.append_array(_stepped.drain_events())
+	WeakGuardians.restore()
 
 
 func _count(kind: SimEvent.Kind) -> int:

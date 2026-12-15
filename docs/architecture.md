@@ -626,6 +626,18 @@ loads on either with the same progress.
   `PartyPlaces.anchor(run)` is the anchor's feet in world tiles, `world_facing(run)` the way the party
   faces in the world, `of` a hero's feet (in line behind the anchor along the course) and `walk_goal`
   the distance the anchor walks toward.
+- **Wariness (spec 224).** A party that loses a fight holding a guardian is wary of that guardian
+  (`Expedition.wariness`, a `GuardianWariness` in `sim/expedition/guardian_wariness.gd`): its
+  `keeps_from(run, stage)` is what Hold asks too (`is_holding`, `PartyPlaces.walk_goal` and the turn
+  back on a climb), true under Hold or while wary of that stage's guardian, and the guardian alive.
+  `check`, each step after the commands, ends it on a level of the lowest of the four, after
+  `Expedition.WARY_SECONDS`, in another area or with the guardian dead; `PendingOrders.apply` ends it on
+  any guardian order. `WARY_BEGAN` and `WARY_ENDED` carry the guardian's stage. It is not saved, and it is
+  a part of the state hash only while it holds, so a run that is never beaten hashes as before. The goal
+  for that guardian (`Goals._guardian_goal`) says why and the time left by the wall clock. The level
+  a guardian is said to want (that goal's count, the defeat note's reason) is
+  `Goals.guardian_level(area, stage)`: the area's `AreaDef.guardian_level`, measured, plus the
+  stages past its first guardian.
 - **Commands by their part (spec 189).** A command the player gives goes to the field of `Simulation`
   for its part of the game, each with its own queue, applied in `Simulation.step` and returning its events
   (a shared read-only empty list on a quiet step): `camp` (`Camp`, `sim/party/camp.gd`), `training`

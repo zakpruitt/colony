@@ -3,11 +3,15 @@ extends ColonyTest
 ## in its first half hour, and the deep game keeps its pace.
 ##
 ## Every statement about a new game is measured on the same runs, made once in before_all: for each
-## of seeds 1 to 5, a default run of PLAIN_MINUTES and a run with auto-buy on of LONG_MINUTES.
+## of seeds 1 to 5, a default run of PLAIN_MINUTES and a run with auto-buy on of LONG_MINUTES,
+## played on to BEATEN_WITHIN_MINUTES or until the first guardian falls.
 
 const SEEDS: Array[int] = [1, 2, 3, 4, 5]
 const PLAIN_MINUTES: int = 35
 const LONG_MINUTES: int = 180
+## Spec 224's guardians are walls: a party that spends no talents beats the Slime King on every
+## seed by this game minute, with auto-buy on.
+const BEATEN_WITHIN_MINUTES: int = 460
 ## Average gold and XP of one kill at depths 10 and 20 (QuestDef.kill_value), grown by spec 222.
 const KILL_VALUE_10: Vector2 = Vector2(20.85025, 48.76870)
 const KILL_VALUE_20: Vector2 = Vector2(65.30768, 150.68306)
@@ -22,7 +26,7 @@ var _bought: Dictionary[int, Dictionary] = {}
 func before_all() -> void:
 	for seed_value: int in SEEDS:
 		_plain[seed_value] = _measure(seed_value, false, PLAIN_MINUTES)
-		_bought[seed_value] = _measure(seed_value, true, LONG_MINUTES)
+		_bought[seed_value] = _measure(seed_value, true, BEATEN_WITHIN_MINUTES)
 
 
 ## Runs a new game for [param minutes], with auto-buy on if [param buying], and returns what the
@@ -40,6 +44,12 @@ func _measure(seed_value: int, buying: bool, minutes: int) -> Dictionary:
 	var guardian_losses: int = 0
 	var cheapest_upgrade: int = _cheapest_upgrade(sim)
 	for i: int in ticks_in(minutes * 60.0):
+		if sim.tick == ticks_in(LONG_MINUTES * 60.0):
+			found["deepest"] = e.deepest_depth
+			if found.has("guardian_beaten"):
+				break
+		elif sim.tick > ticks_in(LONG_MINUTES * 60.0) and found.has("guardian_beaten"):
+			break
 		sim.step()
 		var now: float = sim.seconds()
 		if sim.party.gold >= cheapest_upgrade and not found.has("upgrade"):
@@ -82,7 +92,8 @@ func _measure(seed_value: int, buying: bool, minutes: int) -> Dictionary:
 	found["busy_10"] = busy_10
 	found["dead_share"] = float(dead) / ticks_in(1200.0)
 	found["losses_before_win"] = guardian_losses
-	found["deepest"] = e.deepest_depth
+	if not found.has("deepest"):
+		found["deepest"] = e.deepest_depth
 	return found
 
 
@@ -236,15 +247,22 @@ func test_r5_decisions_come_early() -> void:
 func test_r6_first_guardian() -> void:
 	var keys: Array[String] = ["guardian_met", "losses_before_win", "guardian_beaten"]
 	var text: String = _report(_plain, keys) + "\nauto-buy:\n" + _report(_bought, keys)
-	# The first levels are cheap enough that the party meets the Slime King strong enough to
-	# beat it at the first try on every seed: being lost to first is not asked here.
-	var beaten_in_hour: int = 0
+	var lost_first: int = 0
+	var beaten_in_time: int = 0
 	for seed_value: int in SEEDS:
 		var plain: Dictionary = _plain[seed_value]
+		var bought: Dictionary = _bought[seed_value]
 		assert_lte(_time(plain, "guardian_met"), 1500.0, "met by minute 25, seed %d" % seed_value)
-		if _time(_bought[seed_value], "guardian_beaten") <= 3600.0:
-			beaten_in_hour += 1
-	assert_gte(beaten_in_hour, 4, "beaten within the hour with auto-buy on 4 of 5\n" + text)
+		if bought.has("guardian_beaten") and (bought["losses_before_win"] as int) >= 1:
+			lost_first += 1
+		if _time(bought, "guardian_beaten") <= BEATEN_WITHIN_MINUTES * 60.0:
+			beaten_in_time += 1
+	assert_gte(lost_first, 3, "lost before beating it on 3 of 5 seeds\n" + text)
+	assert_gte(
+		beaten_in_time,
+		4,
+		"beaten by minute %d with auto-buy on 4 of 5\n%s" % [BEATEN_WITHIN_MINUTES, text]
+	)
 
 
 # --- R7 ------------------------------------------------------------------------
