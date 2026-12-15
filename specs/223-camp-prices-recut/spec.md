@@ -1,6 +1,6 @@
 # 223 — The Camp's prices, re-cut, and a price paid in what you hold
 
-- **Status:** provisional
+- **Status:** in-progress
 - **Milestone:** Economy pass
 - **Depends on:** 221, 222
 - **Pull request:** —

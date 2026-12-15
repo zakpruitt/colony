@@ -1,9 +1,9 @@
 # 222 — Curves with a knee: rewards that follow the stage, and a last level
 
-- **Status:** in-progress
+- **Status:** landed
 - **Milestone:** Economy pass
 - **Depends on:** 221
-- **Pull request:** —
+- **Pull request:** [#223](https://github.com/zakpruitt/colony/pull/223)
 
 ## Intent
 
