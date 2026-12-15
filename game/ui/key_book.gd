@@ -19,7 +19,7 @@ const ROWS: Array[Array] = [
 	[&"shop"],
 	[&"auto_buy", "B", "auto-buy on or off", "Upgrades tab"],
 	[&"buy", "1-5", "buy that upgrade", "Upgrades tab"],
-	[&"paragon", "1-3", "a paragon point to a stat", "Talents tab"],
+	[&"paragon", "1-3", "paragon point, Shift: ten", "Talents tab"],
 	[&"tabs", "Q E", "change tab", "Hero window, Tally or Camp"],
 	[&"next_hero", "Tab", "Open the next hero's window", ""],
 	[&"close_hero", "Shift+Tab", "Close the front hero window", ""],

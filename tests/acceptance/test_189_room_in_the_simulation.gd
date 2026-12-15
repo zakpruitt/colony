@@ -204,14 +204,14 @@ func test_r5_paragon_and_aim() -> void:
 	var paragon: Paragon = hero.paragon
 	var points: int = paragon.points()
 	assert_gt(points, 0, "(points to spend)")
-	assert_true(paragon.spend(TrainingDef.Stat.POWER), "a point spent")
+	assert_gt(paragon.spend(TrainingDef.Stat.POWER), 0, "a point spent")
 	assert_eq(paragon.rank(TrainingDef.Stat.POWER), 1, "raises the rank")
 	var per_rank: float = TalentRules.stat_def(TrainingDef.Stat.POWER).per_rank
 	assert_almost_eq(paragon.multiplier(TrainingDef.Stat.POWER), 1.0 + per_rank, 0.0001)
 	assert_eq(paragon.points(), points - 1, "and lowers the points")
 	paragon.set_rank(TrainingDef.Stat.TOUGHNESS, points - 1)
 	assert_eq(paragon.points(), 0, "none left")
-	assert_false(paragon.spend(TrainingDef.Stat.QUICKNESS), "with none, nothing is spent")
+	assert_eq(paragon.spend(TrainingDef.Stat.QUICKNESS), 0, "with none, nothing is spent")
 	assert_eq(paragon.rank(TrainingDef.Stat.QUICKNESS), 0, "nothing changes")
 	assert_eq(paragon.multiplier(TrainingDef.Stat.QUICKNESS), 1.0, "nor its factor")
 	var gone: Array[StringName] = [&"paragon_points", &"paragon_rank", &"spend_paragon"]

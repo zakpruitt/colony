@@ -1145,12 +1145,16 @@ short of is said in words beside it.
   what changed while it was hidden shows at rest. The badge counting new skills is on the Hero tab.
 - **Talent nodes.** A hero window is three quarters of the room wide and each column a quarter of
   it. No plate stands round a column: an `edge` hairline at each quarter parts two. Each column is a
-  cluster, 12 pixels under the top row: the ability's picture at 3x in a square `UiIcon` (52x52)
+  cluster, 16 pixels under the top row: the ability's picture at 3x in a square `UiIcon` (52x52)
   centred at the top, its name bold on one line centred 4 pixels under it (the class's colour once
   known, `soft` before), and its augments at 2x in cut-cornered `UiIcon`s (36x36), the three that
   need nothing in a row about the column's middle, their middles (the column's width - 52) / 2 apart
-  held between 44 and 64 (64 in both rooms the game has), and each other straight under the one it
-  needs, 16 pixels lower; 8 pixels stay under the lowest thing on the page. No augment's name is written on the page. One-pixel
+  held between 52 and 76 (64 at 960x540, 76 at 1280x720), and each other straight under the one it
+  needs, 28 pixels lower; 8 pixels stay under the lowest thing on the page. Nothing shrinks to fit a
+  room: a page taller than its window scrolls under the points row. The paragon band, once a hero
+  has points or ranks, is under the lowest node: 12 pixels, an `edge` rule across the page, 10
+  pixels, the points' line centred on the page (`gold` with points, `soft` with none), 6 pixels,
+  the medallions in one row centred as a group, 16 pixels between cells. No augment's name is written on the page. One-pixel
   lines run from under the ability's name to a bar and down to each first augment, and from an augment
   down to what needs it: the class's colour where both ends are the hero's (the stem under a known
   ability is), `edge` otherwise. A node's state is its frame's: taken, the tint's border and wash; to
@@ -1165,7 +1169,9 @@ short of is said in words beside it.
   picture at 25%, no padlock).
 - **A hero's tooltip** (an ability, an augment, a node) names it in bold in the class's colour; its kind
   and timing are `soft` on the line under it; its text is `soft`; what you can do (`Click to learn`) is
-  `gold`, what is done (`Known`, `Learned`) `soft`, what stops you (`Needs Fireball`) `faint`. An upgrade's
+  `gold`, what is done (`Known`, `Learned`) `soft`, what stops you (`Needs Fireball`) `faint`; a
+  node you can take now adds `Double-click to learn` under it in `soft`, and a medallion's tip, while
+  the hero has more than one point, `Shift: ten at once`, `soft`, under its sentence. An upgrade's
   card is named in `bone`.
 - **A picture's frame** (`UiIcon`): large, the picture at 2x in a 2-pixel frame (36x36), or at 3x
   in the same (52x52, a talent tree's ability); small, at 1x in a 1-pixel frame (18x18); square or

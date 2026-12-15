@@ -416,11 +416,12 @@ func page_marked(which: Page) -> bool:
 	return false
 
 
-## Puts one of the hero's paragon points into paragon stat [param index] (0-based), if the window
-## is open on its Talents tab and the hero has a point. The number keys call it.
-func train_row(index: int) -> void:
+## Puts [param count] of the hero's paragon points (as many as it has, up to that) into paragon
+## stat [param index] (0-based), if the window is open on its Talents tab and the hero has a point.
+## The number keys call it.
+func train_row(index: int, count: int = 1) -> void:
 	if is_open() and pages.chosen() == Page.TALENTS:
-		points.spend_paragon(index)
+		points.spend_paragon(index, count)
 
 
 ## The width of a hero window's content in a room [param room] wide and tall.

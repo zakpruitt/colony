@@ -57,7 +57,7 @@ const HELP_KEYS: Array[String] = [
 	"U  Open or close the Camp",
 	"B  Upgrades tab: auto-buy on or off",
 	"1-5  Upgrades tab: buy that upgrade",
-	"1-3  Talents tab: a paragon point to a stat",
+	"1-3  Talents tab: paragon point, Shift: ten",
 	"Q E  Hero window, Tally or Camp: change tab",
 	"Tab  Open the next hero's window",
 	"Shift+Tab  Close the front hero window",

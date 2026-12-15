@@ -22,6 +22,9 @@ extends PanelContainer
 ## A control may be given a card instead ([method attach_card]): the picture of what it
 ## stands for, a bold title, a grey line saying what kind of thing it is, the body wrapped to
 ## [constant CARD_WIDTH], and a last line in a colour of the caller's choice saying how it stands.
+##
+## Either may end with a note: one more line, [code]soft[/code], under the rest ("Double-click to
+## learn"), shown while there is one.
 
 ## Seconds the mouse rests on a control before its tip shows.
 const DELAY: float = 0.12
@@ -55,6 +58,9 @@ var card_title: Label
 var card_kind: Label
 var card_body: Label
 var card_stand: Label
+## A soft last line: a card's, under its stand, and a plain tip's, under its sentences.
+var card_note: Label
+var note_label: Label
 ## The room the tip stays inside, in its parent's pixels from the parent's top left; zero for the
 ## parent's own size.
 var room: Vector2 = Vector2.ZERO
@@ -62,6 +68,8 @@ var room: Vector2 = Vector2.ZERO
 ## Each control's text and title: a String, or a Callable that returns one.
 var _texts: Dictionary[Control, Variant] = {}
 var _titles: Dictionary[Control, Variant] = {}
+## Each control's soft last line (a String, or a Callable returning one), for those that have one.
+var _notes: Dictionary[Control, Variant] = {}
 ## The order controls were attached in: the first under a point wins.
 var _order: Array[Control] = []
 var _hovered: Control
@@ -98,6 +106,9 @@ func _init() -> void:
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	WindowText.set_colour(label, UiColours.BONE)
 	_box.add_child(label)
+	note_label = WindowText.label("Note", "", UiColours.SOFT)
+	note_label.visible = false
+	_box.add_child(note_label)
 	_make_card()
 
 
@@ -126,9 +137,10 @@ func _notification(what: int) -> void:
 
 
 ## Gives [param control] the tip [param text] (a String, or a Callable returning one, read as the
-## tip shows) under the bold [param title] ("" for none); a second call changes them, and replaces
-## a card it was given. A control freed since it was given a tip is forgotten.
-func attach(control: Control, text: Variant, title: Variant = "") -> void:
+## tip shows) under the bold [param title] ("" for none), with the soft line [param note] under it
+## (read as the text is; "" for none); a second call changes them, and replaces a card it was
+## given. A control freed since it was given a tip is forgotten.
+func attach(control: Control, text: Variant, title: Variant = "", note: Variant = "") -> void:
 	_forget_freed()
 	_cards.erase(control)
 	if not _texts.has(control):
@@ -138,6 +150,10 @@ func attach(control: Control, text: Variant, title: Variant = "") -> void:
 			control.mouse_exited.connect(_on_exited.bind(control))
 	_texts[control] = text
 	_titles[control] = title
+	if typeof(note) == TYPE_STRING and (note as String).is_empty():
+		_notes.erase(control)
+	else:
+		_notes[control] = note
 
 
 ## Gives [param control] a card: [param card] is called as the tip shows and returns the
@@ -244,15 +260,19 @@ func _forget_freed() -> void:
 	var texts: Dictionary[Control, Variant] = {}
 	var titles: Dictionary[Control, Variant] = {}
 	var cards: Dictionary[Control, Callable] = {}
+	var notes: Dictionary[Control, Variant] = {}
 	for control: Control in kept:
 		texts[control] = _texts[control]
 		titles[control] = _titles[control]
+		if _notes.has(control):
+			notes[control] = _notes[control]
 		if _cards.has(control):
 			cards[control] = _cards[control]
 	_order = kept
 	_texts = texts
 	_titles = titles
 	_cards = cards
+	_notes = notes
 	if not is_instance_valid(_hovered):
 		_hovered = null
 
@@ -266,9 +286,12 @@ func _show() -> void:
 	_card_key = ""
 	var text: String = _read(_texts.get(_hovered, ""))
 	var title: String = _read(_titles.get(_hovered, ""))
-	if visible and text == label.text and title == title_label.text:
+	var note: String = _read(_notes.get(_hovered, ""))
+	if visible and text == label.text and title == title_label.text and note == note_label.text:
 		_place()
 		return
+	WindowText.set_text(note_label, note)
+	note_label.visible = not note.is_empty()
 	title_label.text = title
 	title_label.visible = not title.is_empty()
 	label.text = text
@@ -276,6 +299,7 @@ func _show() -> void:
 	var widest: float = UiText.width(title, true) - UiText.SPACING
 	for line: String in text.split("\n"):
 		widest = maxf(widest, UiText.width(line) - UiText.SPACING)
+	widest = maxf(widest, UiText.width(note) - UiText.SPACING)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var width: float = minf(widest + 1.0, WIDTH)
 	label.custom_minimum_size.x = width
@@ -297,6 +321,10 @@ func _show() -> void:
 		title_label.position = Vector2.ZERO
 		title_label.size = title_size
 	label.position = Vector2(0.0, text_y)
+	if note_label.visible:
+		note_label.position = Vector2(0.0, inner.y)
+		inner.y += note_label.size.y
+		inner.x = maxf(inner.x, note_label.size.x)
 	var panel: StyleBox = get_theme_stylebox(&"panel")
 	reset_size()
 	size = (inner + panel.get_minimum_size()).ceil()
@@ -367,6 +395,8 @@ class Card:
 	## [member stand_colour]; "" for none.
 	var stand: String
 	var stand_colour: StringName = UiColours.GOLD
+	## A soft line under the stand ("Double-click to learn"); "" for none.
+	var note: String
 
 
 func _make_card() -> void:
@@ -387,7 +417,8 @@ func _make_card() -> void:
 	card_kind = WindowText.label("CardKind", "", UiColours.SOFT)
 	card_body = WindowText.label("CardBody", "", UiColours.BONE)
 	card_stand = WindowText.label("CardStand", "", UiColours.GOLD)
-	for part: Label in [card_title, card_kind, card_body, card_stand]:
+	card_note = WindowText.label("CardNote", "", UiColours.SOFT)
+	for part: Label in [card_title, card_kind, card_body, card_stand, card_note]:
 		_card_box.add_child(part)
 
 
@@ -398,8 +429,16 @@ func _show_card(card: Card) -> void:
 		visible = false
 		return
 	var key: String = (
-		"%s|%s|%s|%s|%s|%s"
-		% [card.picture_id, card.title, card.kind, card.body, card.stand, card.stand_colour]
+		"%s|%s|%s|%s|%s|%s|%s"
+		% [
+			card.picture_id,
+			card.title,
+			card.kind,
+			card.body,
+			card.stand,
+			card.stand_colour,
+			card.note,
+		]
 	)
 	if visible and _card_box.visible and key == _card_key:
 		_place()
@@ -413,6 +452,7 @@ func _show_card(card: Card) -> void:
 	var widest: float = maxf(
 		UiText.width(card.title, true), maxf(UiText.width(card.kind), UiText.width(card.stand))
 	)
+	widest = maxf(widest, UiText.width(card.note))
 	widest = maxf(widest, UiText.width(card.body)) - UiText.SPACING
 	var width: float = ceilf(minf(widest, CARD_WIDTH))
 	WindowText.set_text(card_title, card.title)
@@ -421,9 +461,10 @@ func _show_card(card: Card) -> void:
 	WindowText.set_text(card_body, "\n".join(PackedStringArray(lines)))
 	WindowText.set_text(card_stand, card.stand)
 	WindowText.set_colour(card_stand, card.stand_colour)
+	WindowText.set_text(card_note, card.note)
 	var y: float = 0.0
 	var inner_width: float = 0.0
-	for part: Label in [card_title, card_kind, card_body, card_stand]:
+	for part: Label in [card_title, card_kind, card_body, card_stand, card_note]:
 		part.visible = not part.text.is_empty()
 		if not part.visible:
 			continue

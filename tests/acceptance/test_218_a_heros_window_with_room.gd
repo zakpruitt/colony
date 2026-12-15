@@ -9,14 +9,14 @@ const WIDTHS: Dictionary[Vector2i, float] = {ROOM_SMALL: 720.0, ROOM_LARGE: 960.
 ## A head's frame and an augment's, and the scale each draws its picture at.
 const HEAD_FRAME: Vector2 = Vector2(52, 52)
 const AUGMENT_FRAME: Vector2 = Vector2(36, 36)
-## UI pixels between the centres of two first augments, in both rooms: (180 - 52) / 2 = 64 at
-## 960x540, held at 64 at 1280x720.
-const APART: float = 64.0
-## The gaps R3 names: under a head's frame to its name, between ranks, above the heads, and under
-## the lowest thing on the page.
+## UI pixels between the centres of two first augments in each room (spec 220): (180 - 52) / 2 =
+## 64 at 960x540, held at 76 at 1280x720.
+const APART: Dictionary[Vector2i, float] = {ROOM_SMALL: 64.0, ROOM_LARGE: 76.0}
+## The gaps R3 names: under a head's frame to its name, between ranks and above the heads (spec
+## 220's), and under the lowest thing on the page.
 const NAME_GAP: float = 4.0
-const RANK_GAP: float = 16.0
-const ABOVE_HEADS: float = 12.0
+const RANK_GAP: float = 28.0
+const ABOVE_HEADS: float = 16.0
 const FOOT: float = 8.0
 ## Frames a resting window is watched for.
 const QUIET_FRAMES: int = 60
@@ -272,12 +272,13 @@ func test_r3_the_trees_breathe() -> void:
 				_with_medallions(knight)
 			var shown: HeroWindow = await _opened(main, knight, HeroWindow.Page.TALENTS)
 			var what: String = "%s%s" % [room, " with medallions" if medallions else ""]
-			_check_tree(shown, knight, what)
+			await _check_tree(shown, knight, APART[room], what)
 			main.free()
-	# apart from the column's width: (column - 52) / 2 between 44 and 64, held at each end.
+	# apart from the column's width: (column - 52) / 2 between 52 and 76 (spec 220), held at each
+	# end.
 	var simulation := Simulation.new(1)
 	var hero: Hero = simulation.party.heroes[0]
-	for pair: Array in [[608.0, 50.0], [480.0, 44.0], [1000.0, 64.0], [600.0, 49.0]]:
+	for pair: Array in [[608.0, 52.0], [480.0, 52.0], [1000.0, 76.0], [680.0, 59.0]]:
 		var width: float = pair[0]
 		var expected: float = pair[1]
 		var tab := HeroAbilitiesTab.new(simulation, hero.id, width, null)
@@ -292,8 +293,9 @@ func test_r3_the_trees_breathe() -> void:
 		tab.free()
 
 
-## Checks the measures of [param hero]'s tree in [param shown] as R3 gives them.
-func _check_tree(shown: HeroWindow, hero: Hero, what: String) -> void:
+## Checks the measures of [param hero]'s tree in [param shown] as R3 gives them, first augments
+## [param apart] apart.
+func _check_tree(shown: HeroWindow, hero: Hero, apart: float, what: String) -> void:
 	var tab: HeroAbilitiesTab = shown.abilities
 	var top_row: Rect2 = shown.points.top_row.get_global_rect()
 	var lowest: float = 0.0
@@ -326,14 +328,19 @@ func _check_tree(shown: HeroWindow, hero: Hero, what: String) -> void:
 				var need: Rect2 = (
 					tab.node(AbilityTree.node_of(ability_id, augment.needs)).get_global_rect()
 				)
-				assert_eq(room.position.y - need.end.y, RANK_GAP, "%s: 16 a rank" % row.node_id)
+				assert_eq(room.position.y - need.end.y, RANK_GAP, "%s: 28 a rank" % row.node_id)
 		assert_eq(centres.size(), 3, "%s: three first augments" % says)
 		for i: int in range(1, centres.size()):
-			assert_eq(centres[i] - centres[i - 1], APART, "%s: 64 apart" % says)
+			assert_eq(centres[i] - centres[i - 1], apart, "%s: %d apart" % [says, apart])
+	# A page taller than its window scrolls (spec 220): the 8 pixels are read at its foot.
+	if shown.scrolls():
+		var was: float = top_row.end.y + ABOVE_HEADS
+		shown.scroll.scroll_vertical = int(shown.scroll.get_v_scroll_bar().max_value)
+		await _frames()
+		lowest -= was - tab.heads()[0].get_global_rect().position.y
 	for cell: ParagonCell in shown.points.paragon_cells:
 		if cell.is_visible_in_tree():
 			lowest = maxf(lowest, cell.get_global_rect().end.y)
-	assert_false(shown.scrolls(), "%s: setup: whole" % what)
 	assert_eq(shown.get_global_rect().end.y - lowest, FOOT, "%s: 8 under the lowest" % what)
 
 
@@ -383,8 +390,14 @@ func _check_fits_alone(main: Main, hero: Hero, medallions: bool, what: String) -
 	var tab: HeroAbilitiesTab = shown.abilities
 	if medallions:
 		assert_true(tab.points.paragon_cells[0].is_visible_in_tree(), "%s: setup" % what)
-	assert_false(shown.scrolls(), "%s: whole" % what)
-	assert_false(shown.scroll.get_v_scroll_bar().visible, "%s: no scroll bar" % what)
+	# At 960x540 the medallions make the page taller than the window: it scrolls (spec 220), and
+	# is read at its foot.
+	var scrolling: bool = medallions and main.ui.room() == ROOM_SMALL
+	assert_eq(shown.scrolls(), scrolling, "%s: whole, or scrolling" % what)
+	assert_eq(shown.scroll.get_v_scroll_bar().visible, scrolling, "%s: a bar or none" % what)
+	if scrolling:
+		shown.scroll.scroll_vertical = int(shown.scroll.get_v_scroll_bar().max_value)
+		await _frames()
 	_check_clear_of_frame(main, shown, what)
 	var placed: Array[Rect2] = []
 	var told: Array[String] = []

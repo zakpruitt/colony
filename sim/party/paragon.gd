@@ -36,13 +36,14 @@ func rank(stat: TrainingDef.Stat) -> int:
 	return _ranks.get(stat, 0)
 
 
-## Puts one unspent point into [param stat]. Returns true if there was one.
-func spend(stat: TrainingDef.Stat) -> bool:
-	if points() <= 0 or TalentRules.stat_def(stat) == null:
-		return false
-	_ranks[stat] = rank(stat) + 1
+## Puts up to [param count] unspent points into [param stat]. Returns how many went in.
+func spend(stat: TrainingDef.Stat, count: int = 1) -> int:
+	var spent: int = mini(points(), count)
+	if spent <= 0 or TalentRules.stat_def(stat) == null:
+		return 0
+	_ranks[stat] = rank(stat) + spent
 	_count(stat)
-	return true
+	return spent
 
 
 ## Sets the points in [param stat] directly (loading a save, tests), with no checks but that a
