@@ -3,14 +3,14 @@ extends "res://tests/acceptance/hero_windows_test_base.gd"
 ## its augments as small icons branching under it, joined by lines that light as the hero takes
 ## them; a node's state is its frame, its words on its card.
 
-## The pages' heights at spec 218's measures, for every class alike: the Talents page without
+## The pages' heights at spec 220's measures, for every class alike: the Talents page without
 ## the paragon medallions, and with them.
-const DEV_HEIGHT: float = 204.0
-const DEV_HEIGHT_WITH_MEDALLIONS: float = 276.0
+const DEV_HEIGHT: float = 220.0
+const DEV_HEIGHT_WITH_MEDALLIONS: float = 325.0
 ## UI pixels clear under the lowest node, to the window's edge.
 const FOOT: float = 8.0
-## UI pixels between the centres of two augments side by side.
-const APART: float = 64.0
+## UI pixels between the centres of two augments side by side, by the content's width (spec 220).
+const APART: Dictionary[float, float] = {720.0: 64.0, 960.0: 76.0}
 ## Every augment in data/abilities/.
 const AUGMENTS: int = 160
 ## Frames a resting page is watched for.
@@ -307,8 +307,9 @@ func _check_clusters(tab: HeroAbilitiesTab, hero: Hero) -> void:
 			)
 			centres.append(room.get_center().x)
 		if centres.size() == 3:
-			assert_eq(centres[1] - centres[0], APART, "%s: 64 apart" % says)
-			assert_eq(centres[2] - centres[1], APART, "%s: 64 apart" % says)
+			var apart: float = APART.get(columns[3].end.x, 0.0)
+			assert_eq(centres[1] - centres[0], apart, "%s: %d apart" % [says, apart])
+			assert_eq(centres[2] - centres[1], apart, "%s: %d apart" % [says, apart])
 			assert_eq(centres[1], middle, "%s: about the column's middle" % says)
 		for augment: AugmentDef in _seconds(ability):
 			var shown: AbilityNode = _augment_node(tab, ability.id, augment)

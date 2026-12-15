@@ -20,6 +20,8 @@ extends Control
 
 ## A left click on the node.
 signal clicked(node_id: StringName)
+## The second left click of a double click on the node, after its [signal clicked].
+signal double_clicked(node_id: StringName)
 
 ## How a node stands for the hero.
 enum State { TAKEN, OPEN, OPEN_NO_POINT, CLOSED }
@@ -72,6 +74,7 @@ func _init(
 	icon = UiIcon.new(picture_id, true, shape, HEAD_TIMES if head else 2)
 	icon.mouse_filter = Control.MOUSE_FILTER_PASS
 	icon.clicked.connect(_on_clicked)
+	icon.double_clicked.connect(_on_double_clicked)
 	add_child(icon)
 	size = icon.size
 	custom_minimum_size = size
@@ -163,6 +166,10 @@ func has_lock() -> bool:
 
 func _on_clicked() -> void:
 	clicked.emit(node_id)
+
+
+func _on_double_clicked() -> void:
+	double_clicked.emit(node_id)
 
 
 ## The ring over the frame while asked about or flashing: one pixel along the frame's edge.

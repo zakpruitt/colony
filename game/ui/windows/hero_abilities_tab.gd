@@ -3,7 +3,8 @@ extends Control
 ## A hero window's Talents tab for a hero whose class lists four abilities ([member
 ## HeroClassDef.abilities], [AbilityTree]): four columns side by side in the class's order, one an
 ## ability, and around them what every Talents tab has ([TalentPoints]): the points and the reset at
-## the top, the paragon medallions under the columns once the hero has paragon points or ranks. No
+## the top, the paragon medallions in a centred band under the columns once the hero has paragon
+## points or ranks. No
 ## plate stands round a column: each is a quarter of the tab's width, and an [code]edge[/code]
 ## hairline stands at each quarter between two.
 ##
@@ -22,23 +23,27 @@ extends Control
 ## A click on an open node while the hero has a point asks [code]Learn <name>?[/code] in the top
 ## row, answered [code]Learn[/code] (sends [method Training.take_talent]) or [code]Not yet[/code],
 ## and rings that node's frame in [code]gold_hot[/code] until answered; a click on any other node
-## asks nothing. Pointing at a node shows its card: its picture, name, kind, description and how it
-## stands, for a closed node what it needs. Every value is read from the simulation at a [method
+## asks nothing. A double click on a node the hero can take learns it at once, with no question
+## ([method learn_now]). Pointing at a node shows its card: its picture, name, kind, description
+## and how it stands, for a closed node what it needs, and for one the hero can take the soft
+## line [code]Double-click to learn[/code]. Every value is read from the simulation at a [method
 ## refresh] after anything it reads changed, so a still tab formats nothing.
 
 ## UI pixels clear between the top row and the heads.
-const TOP_GAP: float = 12.0
+const TOP_GAP: float = 16.0
 ## UI pixels from the foot of an ability's name to the stem's top, and to the bar it meets; from
 ## the bar to the first augments; and between a row of augments and the row under it.
 const STEM_GAP: float = 1.0
 const STEM_FOOT: float = 5.0
 const DROP: float = 6.0
-const RANK_GAP: float = 16.0
+const RANK_GAP: float = 28.0
 ## The least and the most UI pixels between the middles of two first augments side by side.
-const APART_LEAST: float = 44.0
-const APART_MOST: float = 64.0
+const APART_LEAST: float = 52.0
+const APART_MOST: float = 76.0
 ## The points line's tooltip.
 const POINTS_TIP: String = "A talent point comes with every level until the tree is earned."
+## The soft line of the card of a node the hero can take now.
+const DOUBLE_TIP: String = "Double-click to learn"
 
 ## The top row and the paragon medallions, which every Talents tab has; the controls below are
 ## its.
@@ -111,7 +116,7 @@ func _init(simulation: Simulation, hero_id: int, width: float, tip: UiTip) -> vo
 	_base_height = TalentPoints.ROW_HEIGHT
 	for column: Rect2 in _columns:
 		_base_height = maxf(_base_height, column.end.y)
-	points.build_paragon(_base_height + TalentPoints.PARAGON_GAP)
+	points.build_paragon(_base_height)
 	paragon_label = points.paragon_label
 	paragon_cells = points.paragon_cells
 	size = Vector2(width, _base_height)
@@ -151,7 +156,8 @@ func _notification(what: int) -> void:
 		_settle()
 
 
-## The tab's height without the paragon medallions: the top row and the columns.
+## The tab's height without the paragon medallions: the top row and the columns, down to the foot
+## of the lowest node.
 func base_height() -> float:
 	return _base_height
 
@@ -197,6 +203,20 @@ func press_node(node_id: StringName) -> void:
 	points.forget()
 	if _by_id.has(node_id) and hero.can_take(node_id):
 		points.ask_learn(node_id)
+	refresh(0.0)
+
+
+## What a double click on node [param node_id] does: one the hero can take now is learned at once,
+## with no question (the one its first click asked goes); any other is left as that click left it.
+func learn_now(node_id: StringName) -> void:
+	var hero: Hero = _hero()
+	if hero == null or not is_visible_in_tree() or not _by_id.has(node_id):
+		return
+	if not hero.can_take(node_id):
+		return
+	points.forget()
+	_simulation.training.take_talent(hero.id, node_id)
+	_sent = node_id
 	refresh(0.0)
 
 
@@ -296,9 +316,10 @@ func hairlines() -> Array[Rect2]:
 	return _hairlines.duplicate()
 
 
-## Puts one of the hero's paragon points into the stat of cell [param index] (0-based).
-func spend_paragon(index: int) -> void:
-	points.spend_paragon(index)
+## Puts [param count] of the hero's paragon points (as many as it has, up to that) into the stat
+## of cell [param index] (0-based).
+func spend_paragon(index: int, count: int = 1) -> void:
+	points.spend_paragon(index, count)
 
 
 ## Starts the flash of the cell of stat position [param index] (a point just went in).
@@ -403,6 +424,7 @@ func _card(node_id: StringName) -> UiTip.Card:
 		made.body = augment.description
 	made.stand = _standing(hero, node_id)
 	made.stand_colour = _standing_colour(hero, node_id)
+	made.note = DOUBLE_TIP if hero.can_take(node_id) else ""
 	return made
 
 
@@ -564,6 +586,7 @@ static func _drop_rects(stem: Rect2, bar: float, centre: float, to: float) -> Ar
 
 func _add_node(made: AbilityNode) -> void:
 	made.clicked.connect(press_node)
+	made.double_clicked.connect(learn_now)
 	add_child(made)
 	_by_id[made.node_id] = made
 	_nodes.append(made)

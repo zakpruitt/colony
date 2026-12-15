@@ -3,7 +3,8 @@ extends Node
 ## The keys the windows answer beyond their own key and Esc: each acts only while its window is
 ## the front window of all ([method UiWindows.front]). [kbd]B[/kbd] switches the shop's auto-buy
 ## and [kbd]1[/kbd] to [kbd]5[/kbd] buy its rows; [kbd]1[/kbd] to [kbd]3[/kbd] put a paragon point
-## into a stat on a hero window's Talents tab; [kbd]Q[/kbd] and [kbd]E[/kbd] step a hero window's
+## into a stat on a hero window's Talents tab, ten with [kbd]Shift[/kbd]
+## ([constant TalentPoints.AT_ONCE]); [kbd]Q[/kbd] and [kbd]E[/kbd] step a hero window's
 ## tabs or the tally's measures. [kbd]Tab[/kbd] opens the next hero's window in front whatever is
 ## in front, and [kbd]Shift+Tab[/kbd] closes the front window when it is a hero's.
 
@@ -54,7 +55,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _in_front(top, _shop):
 				_shop.buy_row(key.keycode - KEY_1)
 			elif training and key.keycode <= KEY_3:
-				hero_top.train_row(key.keycode - KEY_1)
+				var count: int = TalentPoints.AT_ONCE if key.shift_pressed else 1
+				hero_top.train_row(key.keycode - KEY_1, count)
 			else:
 				handled = false
 		KEY_Q, KEY_E:

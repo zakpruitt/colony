@@ -636,7 +636,8 @@ colour until they land, as the Ranger&rsquo;s do.</p>
 <p>Once a hero has earned its 23 talent points (level 24), every level after gives a
 <strong>paragon point</strong> instead: the only place plain strength is bought. Each point adds 3% to one
 of three stats, with no limit. They are spent on the Talents tab, on the stat's medallion, or with
-<kbd>1</kbd> to <kbd>3</kbd> while that tab is the front window. Every tenth point in one stat gets a
+<kbd>1</kbd> to <kbd>3</kbd> while that tab is the front window; hold <kbd>Shift</kbd> with either to put
+in ten at once (or all that are left, if fewer). Every tenth point in one stat gets a
 banner (<em>Knight: Power 10, +30% damage and healing</em>).</p>
 <div class="table-wrap"><table>
   <tr><th></th><th>Stat</th><th>Each point</th><th>Key</th></tr>
@@ -663,7 +664,9 @@ by what is already open. The first stands centred, its top just under the top ba
 the stage list but never over the place plate, the purse, the button bar, the ticker or the hero
 frames; each one after is set 28 pixels lower and 64 to the right, the whole group moving left as far
 as the last needs to stay on screen, so every title shows. Open alone, a window is as tall as its
-tallest tab needs, the whole tree and the paragon medallions under it showing, in both rooms; open a
+tallest tab needs, or as tall as there is room for, whichever is less; where the Talents tab is
+taller (with 960 by 540 of room once the paragon medallions show) it scrolls with the mouse wheel
+under its points row; open a
 second (with 960 by 540 of room) or more and all of them get shorter together, so the whole cascade
 stays clear of the hero frames and the button bar, and their tabs scroll with the mouse wheel. Close
 back to one and it grows again. Every hero window is the same size, so the same line sits at the same
@@ -702,15 +705,16 @@ What changed while the page was hidden simply shows.</p>
 the window's width, with no box round a column: a thin line parts two. At the top, a row as tall as a button: the unspent points in bold gold at
 the ordinary size (<code>2 points to spend</code>), or quietly the level that brings the next
 (<code>Next point at level 6</code>) or <code>All 23 learned</code>, and a plain <code>Reset</code>
-button with its price at the right edge. The window is as tall as the tallest tree needs, with the
-paragon medallions under it once a hero has them, so a window open alone never scrolls.</p>
+button with its price at the right edge. The trees and the paragon medallions under them scroll
+under that row where the window is shorter than they are; the row, its <code>Reset</code> and any
+question it asks stay put.</p>
 <ul>
-  <li>Each column is a small tree of pictures, 12 pixels under the top row. At its top the ability's
+  <li>Each column is a small tree of pictures, 16 pixels under the top row. At its top the ability's
   picture at three times its size in a 52-pixel frame, with its name centred 4 pixels under it in
   bold: in the class's colour once the hero knows it, quiet before.</li>
   <li>Under the name the ability's five augments, each picture at twice its size in a 36-pixel frame
-  with cut corners: the three that need nothing in a row, their middles 64 pixels apart, and each of
-  the other two straight under the one it needs, 16 pixels lower. No augment's name is written on the page; point at it to read it. An augment with no picture
+  with cut corners: the three that need nothing in a row, their middles 64 pixels apart (76 with 1280
+  by 720 of room), and each of the other two straight under the one it needs, 28 pixels lower. No augment's name is written on the page; point at it to read it. An augment with no picture
   of its own shows what it does: a blade for a hit on one, three slashes for repeated hits, a burst for
   a hit round a place, a burst and its ring for that repeated, a cross for a heal, an arrow for a push,
   an ankh for a revive, one picture for each status, and four arrows out for an augment that makes its
@@ -731,13 +735,17 @@ paragon medallions under it once a hero has them, so a window open alone never s
   stands, in gold when you can learn it now and dim when something stops you; a shut augment says what
   it needs.</li>
   <li>Click an open node while the hero has a point and the top row asks <code>Learn Skyfall?</code>,
-  answered <code>Learn</code> or <code>Not yet</code>, and its frame stays bright gold until you answer. Learning drops a banner (<em>Knight learned
+  answered <code>Learn</code> or <code>Not yet</code>, and its frame stays bright gold until you answer.
+  A double click learns it at once, with no question; its card says so (<em>Double-click to
+  learn</em>). Learning drops a banner (<em>Knight learned
   Skyfall</em>) with the first sentence of what it does. A reset asks at its price.</li>
-  <li>Once the hero has paragon points, three <strong>medallions</strong> sit under the columns, one per
-  stat, with its rank on it and its total under it (<code>+6% damage and healing</code>); a click spends a
-  point. A medallion blinks gold while there is a point to spend, takes the class's colour once
-  its stat has a rank, and is dark with its picture dimmed with neither. With 960 by 540 of room, scroll down to reach
-  them.</li>
+  <li>Once the hero has paragon points, a band stands at the foot of the page under every tree: a
+  thin rule, the points waiting centred under it (<code>7 paragon points</code>), and three
+  <strong>medallions</strong> in a row centred under that, one per stat, with its rank on it and its
+  total under it (<code>+6% damage and healing</code>); a click spends a point, a click with
+  <kbd>Shift</kbd> held ten. A medallion blinks gold while there is a point to spend, takes the
+  class's colour once its stat has a rank, and is dark with its picture dimmed with neither. With 960
+  by 540 of room, scroll down to reach them.</li>
 </ul>
 <p>A small tag on a tab, and on the hero's frame, counts what is waiting there.</p>
 <h2 id="roster">The colony and recruiting</h2>

@@ -193,7 +193,7 @@ func test_r3_hero_windows_shorten_only_for_a_long_cascade() -> void:
 		await _frames()
 		var shown: HeroWindow = windows.window_of(knight.id)
 		var alone: Vector2 = shown.size
-		_assert_whole(shown, "%s, one open" % what)
+		_assert_whole_where_it_fits(shown, room, "%s, one open" % what)
 		var opened: Array[UiWindow] = [shown]
 		for i: int in range(1, heroes.size()):
 			windows.open(heroes[i].id)
@@ -220,8 +220,17 @@ func test_r3_hero_windows_shorten_only_for_a_long_cascade() -> void:
 			windows.window_of(heroes[i].id).close()
 		await _frames()
 		assert_eq(shown.size, alone, "%s, one open again: the size of one alone" % what)
-		_assert_whole(shown, "%s, one open again" % what)
+		_assert_whole_where_it_fits(shown, room, "%s, one open again" % what)
 		main.free()
+
+
+## [param shown], open alone in [param room], shows its talents tab whole at 1280x720; at 960x540
+## the tree and its medallions are taller than the window and scroll (spec 220).
+func _assert_whole_where_it_fits(shown: HeroWindow, room: Vector2i, what: String) -> void:
+	if room == ROOM_LARGE:
+		_assert_whole(shown, what)
+	else:
+		assert_true(shown.scrolls(), "%s: the page scrolls" % what)
 
 
 ## [param shown]'s talents tab shows whole: no scroll bar, 8 pixels under the medallions.

@@ -3,6 +3,12 @@ extends RefCounted
 ## What a hero window's Talents tab ([HeroAbilitiesTab]) has besides its four columns: the top row
 ## and the paragon medallions under the columns, and the question the top row asks.
 ##
+## The paragon band, once the hero has paragon points or ranks, stands under the lowest node: a
+## rule across the page, the points' line centred under it ([code]7 paragon points[/code]), and
+## the medallions in one row centred under that ([constant RULE_GAP], [constant LINE_GAP],
+## [constant CELLS_GAP], [constant PARAGON_CELL_GAP]). A click on a medallion puts a point in, ten
+## ([constant AT_ONCE]) with Shift held, and its tip says so while the hero has more than one.
+##
 ## The top row, a button tall, holds the unspent talent points in bold [code]gold[/code] at the
 ## font's one size ([code]2 points to spend[/code]), or in [code]soft[/code] with none the level
 ## that brings the next ([code]Next point at level 6[/code]), with an ordinary [code]Reset[/code]
@@ -23,11 +29,18 @@ enum Ask { NOTHING, RESET, LEARN }
 const TOP_HEIGHT: float = UiTheme.BUTTON_HEIGHT
 ## How far down the tree starts: the top row.
 const ROW_HEIGHT: float = TOP_HEIGHT
-## UI pixels between the tree's foot and the paragon medallions.
-const PARAGON_GAP: float = 9.0
+## UI pixels from the lowest node to the rule over the paragon band, from the rule to the points'
+## line, and from the line to the medallions.
+const RULE_GAP: float = 12.0
+const LINE_GAP: float = 10.0
+const CELLS_GAP: float = 6.0
 ## UI pixels between two things on a row, and between two medallions.
 const ROW_GAP: float = 8.0
-const PARAGON_CELL_GAP: float = 8.0
+const PARAGON_CELL_GAP: float = 16.0
+## The paragon points a click or a number key with Shift held puts in at once.
+const AT_ONCE: int = 10
+## The soft line of a medallion's tip while the hero has more than one point.
+const SHIFT_TIP: String = "Shift: ten at once"
 ## Where a line of words stands in the top row: in its middle.
 const LINE_Y: float = floorf((TOP_HEIGHT - UiText.LINE_HEIGHT) / 2.0)
 ## The answer that sends each question.
@@ -61,6 +74,8 @@ var _hero_id: int = -1
 var _host: Control
 var _width: float = 0.0
 var _middle: float = 0.0
+## Where the rule over the paragon band and its medallions stand, in the tab's pixels.
+var _rule_y: float = 0.0
 var _paragon_y: float = 0.0
 ## The points the line shows, and the roll to a new number: where it started, where it goes and
 ## the seconds of it left.
@@ -84,8 +99,8 @@ func _init(simulation: Simulation, hero_id: int, width: float, host: Control) ->
 	_build_top_row()
 
 
-## Makes the medallions and the paragon points' line and puts them on the tab, their band at
-## [param y].
+## Makes the medallions and the paragon points' line and puts them on the tab, their band under
+## the lowest node, whose foot is at [param y].
 func build_paragon(y: float) -> void:
 	paragon_label = WindowText.label("Paragon", "", UiColours.SOFT)
 	paragon_label.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -93,19 +108,26 @@ func build_paragon(y: float) -> void:
 	var stats: Array[StringName] = Content.training_ids()
 	for i: int in stats.size():
 		var cell := ParagonCell.new(stats[i], i)
-		cell.medallion.clicked.connect(spend_paragon.bind(i))
+		cell.medallion.clicked.connect(_on_medallion.bind(i))
 		_host.add_child(cell)
 		paragon_cells.append(cell)
 	place_paragon(y)
 
 
-## Puts the medallions' band at [param y] on the tab: the paragon points' line beside them.
+## Puts the paragon band under the lowest node, whose foot is at [param y] on the tab: the rule,
+## the points' line under it and the medallions in a row under that, centred on the tab's width.
 func place_paragon(y: float) -> void:
-	_paragon_y = y
-	var tall: float = paragon_cells[0].medallion.size.y if not paragon_cells.is_empty() else 0.0
-	paragon_label.position = Vector2(0, y + floorf((tall - UiText.LINE_HEIGHT) / 2.0))
+	_rule_y = y + RULE_GAP
+	var line_y: float = _rule_y + 1.0 + LINE_GAP
+	paragon_label.position = Vector2(paragon_label.position.x, line_y)
+	_paragon_y = line_y + UiText.LINE_HEIGHT + CELLS_GAP
+	var wide: float = -PARAGON_CELL_GAP
 	for cell: ParagonCell in paragon_cells:
-		cell.position = Vector2(cell.position.x, y)
+		wide += cell.size.x + PARAGON_CELL_GAP
+	var x: float = floorf((_width - wide) / 2.0)
+	for cell: ParagonCell in paragon_cells:
+		cell.position = Vector2(x, _paragon_y)
+		x += cell.size.x + PARAGON_CELL_GAP
 
 
 ## Asks before a fresh start of [param hero], at its price now.
@@ -220,7 +242,7 @@ func show_top(hero: Hero, all: int, felt: bool) -> void:
 
 
 ## The medallions for [param hero], shown once it has paragon points or ranks, with the points
-## waiting beside them or when they come. Returns the tab's height: [param base] without the
+## waiting over them or when they come. Returns the tab's height: [param base] without the
 ## medallions, down to their foot with them.
 func show_paragon(hero: Hero, base: float) -> float:
 	var earned_all: bool = TalentRules.points_at(hero.def(), hero.level) >= most_points(hero.def())
@@ -231,14 +253,12 @@ func show_paragon(hero: Hero, base: float) -> float:
 		text = "%d paragon point%s" % [points, "" if points == 1 else "s"]
 		colour = UiColours.GOLD if points > 0 else UiColours.SOFT
 	_show(paragon_label, text, colour)
+	paragon_label.position.x = floorf((_width - paragon_label.size.x) / 2.0)
 	var shown: bool = _paragon_shown(hero)
 	paragon_label.visible = shown
-	var x: float = paragon_label.size.x + PARAGON_CELL_GAP * 2.0
 	for cell: ParagonCell in paragon_cells:
 		cell.visible = shown
 		cell.show_hero(hero)
-		cell.position.x = x
-		x += cell.size.x + PARAGON_CELL_GAP
 	return height_for(hero, base)
 
 
@@ -265,7 +285,7 @@ func _paragon_shown(hero: Hero) -> bool:
 func rule() -> Rect2:
 	if not paragon_label.visible:
 		return Rect2()
-	return Rect2(0, _paragon_y - ceilf(PARAGON_GAP / 2.0), _width, 1)
+	return Rect2(0, _rule_y, _width, 1)
 
 
 ## Runs the medallions' pulses and flashes, and the points' roll, on by [param delta] seconds.
@@ -309,16 +329,24 @@ func _word_points() -> void:
 	WindowText.set_colour(points_label, UiColours.GOLD if whole > 0 else UiColours.SOFT)
 
 
-## Puts one of the hero's paragon points into the stat of cell [param index] (0-based), if it has
-## one and the tab shows. A click on the medallion and the number keys call it.
-func spend_paragon(index: int) -> void:
+## Puts [param count] of the hero's paragon points (as many as it has, up to that) into the stat of
+## cell [param index] (0-based), if it has one and the tab shows. A click on the medallion and the
+## number keys call it.
+func spend_paragon(index: int, count: int = 1) -> void:
 	var hero: Hero = _simulation.party.hero(_hero_id) if _simulation != null else null
 	if hero == null or index < 0 or index >= paragon_cells.size():
 		return
 	# A press reaching a cell while the tab is hidden does nothing.
 	if hero.paragon.points() <= 0 or not _host.is_visible_in_tree():
 		return
-	_simulation.training.spend_paragon(hero.id, Content.training(paragon_cells[index].id).stat)
+	var stat: TrainingDef.Stat = Content.training(paragon_cells[index].id).stat
+	_simulation.training.spend_paragon(hero.id, stat, count)
+
+
+## A click on the medallion of cell [param index]: a point, or [constant AT_ONCE] with Shift held.
+func _on_medallion(index: int) -> void:
+	var shifted: bool = paragon_cells[index].medallion.shift_held
+	spend_paragon(index, AT_ONCE if shifted else 1)
 
 
 ## Starts the flash of the cell of stat position [param index] (a point just went in).
@@ -342,7 +370,13 @@ func add_tips(tip: UiTip, points_tip: String) -> void:
 			% [def.display_name, UiFormat.lower_first(def.description).trim_suffix(".")]
 		)
 		for control: Control in [cell.medallion, cell.name_label, cell.total_label]:
-			tip.attach(control, text)
+			tip.attach(control, text, "", _shift_tip)
+
+
+## A medallion's soft line: [constant SHIFT_TIP] while the hero has more than one point.
+func _shift_tip() -> String:
+	var hero: Hero = _simulation.party.hero(_hero_id) if _simulation != null else null
+	return SHIFT_TIP if hero != null and hero.paragon.points() > 1 else ""
 
 
 func _choose_tip() -> String:

@@ -333,15 +333,20 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   with more open all are short enough that their cascade clears the foot, worked out only as one
   opens or closes and as the room changes, never per frame: a second, third or fourth open
   shortens every one, and as the count falls they grow back and those never dragged take the
-  first places again. A shortened window's content scrolls in `HeroWindow.scroll` (and the window
-  is `HeroWindow.SCROLL_ROOM` wider), the Talents tab's `top_row` standing above it.
+  first places again. A window whose content is taller than it (a shortened one, or one open alone
+  on a Talents page taller than the area, as at 960x540 with paragon medallions) scrolls it in
+  `HeroWindow.scroll` (and the window is `HeroWindow.SCROLL_ROOM` wider), the Talents tab's
+  `top_row` standing above it.
   A window lays itself out by hand in 13-pixel lines (`WindowText`),
   sorts its chrome at once (`settle`), refreshes only while open (`advance`, called every frame) and snaps
   its bars as it opens. The tabs are `HeroStatsTab`, `HeroAbilitiesTab` (the class's four abilities
   and their augments, "Abilities with augments" below, with `TalentPoints` and the `ParagonCell`
   medallions) and `HeroSkillsTab`; they send the same commands the old sheet did. A node's picture is
-  its ability's own (spec 063, below). The paragon medallions sit under the columns
-  (`HeroAbilitiesTab.base_height()` leaves them out). `HeroWindows.setup` is handed the world and connects its own `_on_sim_event` (to
+  its ability's own (spec 063, below). The paragon medallions sit in a centred band under the
+  columns (`HeroAbilitiesTab.base_height()` leaves them out; `TalentPoints.place_paragon`). A click
+  on a medallion or a number key with Shift held asks `Training.spend_paragon` for
+  `TalentPoints.AT_ONCE` points, one command and one `PARAGON_SPENT`; a double click on a node
+  (`UiIcon.double_clicked`, after its `clicked`) is `HeroAbilitiesTab.learn_now`, no question. `HeroWindows.setup` is handed the world and connects its own `_on_sim_event` (to
   `World.listeners`, for the kinds it hears), which turns a
   recent `TALENT_TAKEN`, `PARAGON_SPENT` or `MICROSKILL_LEARNED` into a burst and a banner through
   `UiMoment`.
