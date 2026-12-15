@@ -109,6 +109,14 @@ rule of R2 has its test in `tools/tests/`. R7 is the lane's shots, opened by the
 - `game/dev/showcase.gd`, `game/dev/showcase_moments.gd`
 - `tools/dev.py` (the rule of R2), `tools/tests/test_231_one_answer_for_a_heros_colour.py`,
   `tools/godot/perf_steps.gd` if a copy breaks
+- `game/world/bolts.gd` (a hero's ordinary bolt is its hero's colour, so the colourway's),
+  `game/ui/windows/hero_windows.gd`, `game/ui/windows/roster_tab.gd` (they hand `HeroLooks` to
+  what they make in its setup: nothing walks up the tree to find it)
+- `tools/tests/test_121_deepglow_sheets.py` (its list test holds the classes', areas' and UI's
+  lines as it did, in their places, and lets cosmetics' lines follow them),
+  `tests/acceptance/test_198_a_kills_frame_fits.gd` and
+  `tests/acceptance/test_076_one_pool_for_effects.gd` (only what pins the listeners' order and
+  names, so the looks hear the two wardrobe events as a listener of `World.listeners`)
 - `tests/acceptance/test_231_colourways.gd`, `tests/colony_test.gd` and `tests/support/` (a helper
   to wear a colourway); an existing test only where a setup's new argument breaks it, named in
   the pull request
