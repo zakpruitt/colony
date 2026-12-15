@@ -1,6 +1,6 @@
 # 219 — One page for the hero
 
-- **Status:** provisional (2026-12-14); starts when 218 has landed
+- **Status:** provisional (2026-12-14)
 - **Milestone:** UI pass
 - **Depends on:** 218
 - **Pull request:**
@@ -61,7 +61,9 @@ var skills: HeroSkillsTab
 
 `HeroStatsTab` and `HeroSkillsTab` keep their names and what tests read from them (`line`,
 `cards`, `lines`, `rules`, `painted`); they are the page's two columns. `HeroWindow.stats` and
-`HeroWindow.skills` still answer them. The caps of `HeroWindow` hold.
+`HeroWindow.skills` still answer them. The caps of `HeroWindow` hold. `hero_window.gd` stands one
+line under its 650: move a part out of it first, as its own commit. The Stats and Skills
+columns take their widths from the page (`HeroWindow.READ_WIDTH` goes).
 
 ## Acceptance
 
