@@ -369,3 +369,4 @@ only and waits for his playtest. One lane that changes `sim/` runs at a time.
 | Spec | Status | Depends on |
 |---|---|---|
 | 221 | [The economy, measured by one command](221-the-economy-measured/spec.md) (`sim --travel --series`: a party that follows the areas, a row every so often, each milestone in real hours; tools only): in-progress | 036, 049, 140, 200 |
+| 222 | [Curves with a knee](222-curves-with-a-knee/spec.md) (a kill pays by the monster's level, 6% XP and 8% gold a level; a new XP curve; level 100 the last; the fallen earn XP; old saves load): provisional, waits for 221 | 221 |
