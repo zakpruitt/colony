@@ -370,3 +370,4 @@ only and waits for his playtest. One lane that changes `sim/` runs at a time.
 |---|---|---|
 | 221 | [The economy, measured by one command](221-the-economy-measured/spec.md) (`sim --travel --series`: a party that follows the areas, a row every so often, each milestone in real hours; tools only): in-progress | 036, 049, 140, 200 |
 | 222 | [Curves with a knee](222-curves-with-a-knee/spec.md) (a kill pays by the monster's level, 6% XP and 8% gold a level; a new XP curve; level 100 the last; the fallen earn XP; old saves load): provisional, waits for 221 | 221 |
+| 223 | [The Camp's prices, re-cut](223-camp-prices-recut/spec.md) (30 ranks for the three long upgrades, a resource price with its own growth, a missing resource paid 4 for 1 in another): provisional, waits for 222 | 221, 222 |
