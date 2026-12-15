@@ -1,9 +1,9 @@
 # 233 — Hats
 
-- **Status:** in-progress
+- **Status:** landed
 - **Milestone:** Economy pass (cosmetics)
 - **Depends on:** 230, 231, 232
-- **Pull request:** —
+- **Pull request:** [#229](https://github.com/zakpruitt/colony/pull/229)
 
 ## Intent
 
