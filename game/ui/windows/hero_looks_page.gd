@@ -6,21 +6,22 @@ extends Control
 ## The left two fifths of the width hold the figure ([member figure]): a [CharacterSprite] of the
 ## hero's own sheet, made the first time the page shows, at [constant SCALE] UI pixels to a
 ## pixel of its sheet, facing right and breathing, with its ribbon, its idle extras and its moving
-## material laid on its own pixels ([method HeroMaterial.scale_to]), in the colourway its class
-## wears. It is the page's: the world's cast never knows it. It is drawn in the window's own
-## order, so a window in front covers it, and moves only while the page shows. Under it, while a
-## row is pointed at, [code]Trying on: <name>[/code] in [code]soft[/code].
+## material laid on its own pixels ([method HeroMaterial.scale_to]), in the colourway and the hat
+## its class wears. It is the page's: the world's cast never knows it. It is drawn in the window's
+## own order, so a window in front covers it, and moves only while the page shows. Under it, while
+## a row is pointed at, [code]Trying on: <name>[/code] in [code]soft[/code].
 ##
 ## A one-pixel [code]edge[/code] hairline parts it from the right side, where every cosmetic that
 ## fits the hero's class ([method Wardrobe.fits]) is a row, under a plain [code]soft[/code] heading
 ## for each kind that has any, in [method Content.cosmetic_ids] order: a swatch (a colourway's
-## three colours), its name in bold [code]bone[/code] and its state at the right
-## ([HeroLooksWords]), an [code]edge[/code] hairline between two rows, the row [code]mid[/code]
-## under the mouse. Pointing at a row tries it on the figure, and nothing else changes; a click
-## wears what is owned, takes off what is worn, and arms a row the party can pay for: it reads
-## [code]Buy for N?[/code] in gold for [constant ARM_SECONDS], and a second click then buys it and
-## wears it. Anything else disarms it. A click on a row the party cannot pay for says what it
-## lacks, for as long.
+## three colours, a hat's sheet at [constant HAT_SCALE] in the colours the hero wears), its name
+## in bold [code]bone[/code] and its state at the right ([HeroLooksWords]), an [code]edge[/code]
+## hairline between two rows, the row [code]mid[/code] under the mouse. Pointing at a row tries it
+## on the figure (a hat over the colourway worn, a colourway under the hat worn), and nothing else
+## changes; a click wears what is owned, takes off what is worn, and arms a row the party can pay
+## for: it reads [code]Buy for N?[/code] in gold for [constant ARM_SECONDS], and a second click
+## then buys it and wears it. Anything else disarms it. A click on a row the party cannot pay for
+## says what it lacks, for as long.
 ##
 ## The page lays itself out only as it is made, and words its rows only when what they show
 ## changes ([member worded]); the window calls [method refresh] only while it shows. Until the step
@@ -44,6 +45,9 @@ const CAPTION_GAP: float = 8.0
 const ROW_HEIGHT: float = 22.0
 const SWATCH: float = 8.0
 const SWATCH_GAP: float = 2.0
+## A hat's swatch: UI pixels to a pixel of its sheet, centred where a colourway's three squares
+## stand.
+const HAT_SCALE: float = 2.0
 const NAME_GAP: float = 8.0
 ## The line under a worn cosmetic's state: its height, and how far above the row's foot.
 const WORN_LINE: float = 2.0
@@ -72,6 +76,8 @@ class Row:
 	var state: Label
 	## The swatch's colours, left to right.
 	var swatch: Array[Color] = []
+	## A hat's swatch: its picture in the colours the hero wears; null for any other kind.
+	var hat_swatch: Texture2D
 	## True while the mouse is on it, and while the line under a worn state shows.
 	var under_mouse: bool = false
 	var underlined: bool = false
@@ -91,7 +97,8 @@ class Row:
 			for suffix: String in ["", "_hot", "_dim"]:
 				swatch.append(UiColours.colour(StringName(String(cosmetic) + suffix)))
 		var text_y: float = floorf((ROW_HEIGHT - UiText.LINE_HEIGHT) / 2.0)
-		var left: float = swatch.size() * (SWATCH + SWATCH_GAP) - SWATCH_GAP + NAME_GAP
+		var squares: int = 3 if def.kind == CosmeticDef.Kind.HAT else swatch.size()
+		var left: float = squares * (SWATCH + SWATCH_GAP) - SWATCH_GAP + NAME_GAP
 		name_label = WindowText.label("Name", def.display_name, UiColours.BONE, true)
 		name_label.position = Vector2(maxf(left, 0.0), text_y)
 		add_child(name_label)
@@ -129,6 +136,11 @@ class Row:
 		var top: float = floorf((size.y - SWATCH) / 2.0)
 		for i: int in swatch.size():
 			draw_rect(Rect2(i * (SWATCH + SWATCH_GAP), top, SWATCH, SWATCH), swatch[i])
+		if hat_swatch != null:
+			var drawn: Vector2 = hat_swatch.get_size() * HAT_SCALE
+			var room: float = 3.0 * (SWATCH + SWATCH_GAP) - SWATCH_GAP
+			var at := Vector2(floorf((room - drawn.x) / 2.0), floorf((size.y - drawn.y) / 2.0))
+			draw_texture_rect(hat_swatch, Rect2(at, drawn), false)
 		if underlined:
 			var at := Vector2(state.position.x, size.y - WORN_LINE_UP - WORN_LINE)
 			var line := Rect2(at, Vector2(WindowText.ink(state), WORN_LINE))
@@ -203,6 +215,7 @@ func refresh(delta: float) -> void:
 	_shown.see(_buying())
 	# What the figure wears follows the looks; what the rows say, the wardrobe.
 	_shown.see(_worn_colourway(hero))
+	_shown.see(_worn_hat(hero))
 	for kind: CosmeticDef.Kind in _kinds:
 		_shown.see(wardrobe.worn(hero.class_id, kind))
 	# Only whether a row's words may have changed (owned, else whether the gold holds its price):
@@ -342,6 +355,11 @@ func _fitting(hero: Hero, kind: CosmeticDef.Kind) -> Array[StringName]:
 	return found
 
 
+## The path of [param hero]'s sheet: the class it looks like's.
+static func _sheet_path(hero: Hero) -> String:
+	return "%s/%s.png" % [CharacterSprite.HEROES_DIR, hero.def().look()]
+
+
 ## Makes the hero's figure, standing in the middle of the left side, as the page first shows.
 func _make_figure() -> void:
 	var hero: Hero = _hero()
@@ -368,6 +386,7 @@ func _make_figure() -> void:
 			spark_look.set_shader_parameter(HeroMaterial.PIXEL, SCALE)
 	HeroMaterial.scale_to(figure, SCALE)
 	figure.look.colourway = _shown_colourway(hero)
+	figure.look.hat = _shown_hat(hero)
 	add_child(figure)
 	figure.process_mode = (
 		Node.PROCESS_MODE_INHERIT if is_visible_in_tree() else Node.PROCESS_MODE_DISABLED
@@ -389,6 +408,7 @@ func _word() -> void:
 			words.colour_of(row.id, state),
 			state == HeroLooksWords.State.WORN
 		)
+	_dress_hat_swatches()
 	_show_tried()
 
 
@@ -400,6 +420,28 @@ func _show_tried() -> void:
 	var hero: Hero = _hero()
 	if figure != null and hero != null:
 		figure.look.colourway = _shown_colourway(hero)
+		figure.look.hat = _shown_hat(hero)
+
+
+## Gives each hat's row its swatch in the colours the hero wears, made once a hat and colours; a
+## hero with no sheet to wear one has none.
+func _dress_hat_swatches() -> void:
+	var hero: Hero = _hero()
+	if hero == null or not ResourceLoader.exists(_sheet_path(hero)):
+		return
+	var worn: StringName = _worn_colourway(hero)
+	var tone: DeepglowTone = (
+		HeroLooks.own_tone(hero.class_id)
+		if worn.is_empty()
+		else HeroLooks.tone_for(hero.class_id, worn)
+	)
+	for row: Row in rows:
+		if row.kind != CosmeticDef.Kind.HAT:
+			continue
+		var picture: Texture2D = HeroHat.picture(row.id, tone, tone.colour, Color.BLACK)
+		if picture != row.hat_swatch:
+			row.hat_swatch = picture
+			row.queue_redraw()
 
 
 ## The colourway the figure wears: the one pointed at, else the class's.
@@ -407,6 +449,20 @@ func _shown_colourway(hero: Hero) -> StringName:
 	if not _pointed.is_empty() and Content.cosmetic(_pointed).kind == CosmeticDef.Kind.COLOURWAY:
 		return _pointed
 	return _worn_colourway(hero)
+
+
+## The hat the figure wears: the one pointed at, else the class's.
+func _shown_hat(hero: Hero) -> StringName:
+	if not _pointed.is_empty() and Content.cosmetic(_pointed).kind == CosmeticDef.Kind.HAT:
+		return _pointed
+	return _worn_hat(hero)
+
+
+## The hat [param hero]'s class wears.
+func _worn_hat(hero: Hero) -> StringName:
+	if looks != null:
+		return looks.hat_of(hero.class_id)
+	return _simulation.wardrobe.worn(hero.class_id, CosmeticDef.Kind.HAT)
 
 
 ## The colourway [param hero]'s class wears.

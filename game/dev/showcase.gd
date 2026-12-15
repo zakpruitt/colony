@@ -6,7 +6,7 @@ extends Node
 ## (the crossing), a wipe and the revival, a stage becoming stable, a fight in each other area, a
 ## guardian's fight, each class's hero using its actions, every status on a row of fighters (each
 ## labelled with its statuses), a made-up Deepglow figure glowing beside the knight while the mage's
-## spells land, the four in colourways using their abilities and then taking them off, the Knight's
+## spells land, the four in colourways and hats using abilities and taking them off, the Knight's
 ## Cinder Cleave burning the floor and swinging back later, quests (each of the five done, two
 ## clerics mending a wanderer while the others sit and watch, one nobody can do, a tripwire sprung
 ## and a microskill learned), a dark room lighting as the party walks in (the black leaving it), a
@@ -63,7 +63,7 @@ const ROWS: Array[Array] = [
 	[&"ability_trees", "THE RANGER'S TALENTS TAB: A NODE TAKEN", 0.6, &"trees", &"trees"],
 	[&"statuses", "EVERY STATUS, ON A ROW OF FIGHTERS", 2.0, &"class", &"statuses"],
 	[&"glow", "A DEEPGLOW FIGURE GLOWS BESIDE THE KNIGHT", 0.8, &"glow", &"glow"],
-	[&"colourways", "FOUR HEROES IN COLOURWAYS, THEN TAKEN OFF", 1.5, &"colourways", &"colourways"],
+	[&"colourways", "FOUR IN COLOURWAYS AND HATS, TAKEN OFF", 1.5, &"colourways", &"colourways"],
 	[&"later_effects", "A PATCH BURNS THE FLOOR, A HIT LANDS LATER", 1.4, &"later", &"later"],
 	[&"quest_chest", "A QUEST: THE ROGUE PICKS A LOCK", 1.0, &"quest", &"quest_done"],
 	[&"quest_door", "A QUEST: THE KNIGHT FORCES A DOOR", 1.0, &"quest", &"quest_done"],

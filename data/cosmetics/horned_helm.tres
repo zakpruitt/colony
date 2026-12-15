@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CosmeticDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/cosmetic_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"horned_helm"
+display_name = "Horned Helm"
+description = "A black helm with two curving horns, lit in the wearer's colours."
+kind = 2
+hero_class = &""
+ability = &""
+price = 150000
+order = 19

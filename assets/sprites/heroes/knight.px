@@ -6,6 +6,7 @@ category = hero
 size = 32x32
 pivot = 15,31
 palette = deepglow
+crown = 17,3
 colour # = fill
 colour + = mid
 colour o = knight

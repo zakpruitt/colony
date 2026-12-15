@@ -610,6 +610,8 @@ func _apply_pose() -> void:
 		var arm: Sprite2D = _parts[&"arm"]
 		var weapon: Sprite2D = _parts[&"weapon"]
 		weapon.transform = arm.transform * Transform2D(_turn_of(&"weapon"), _weapon_from_arm)
+	# The hat rides the head's node, which its breath does not move: it follows the nudge.
+	look.crowned.follow(_nudge_of(&"head"))
 	if _parts.has(&"eyes"):
 		var blink: float = fposmod(_time + _phase * BLINK_EVERY, BLINK_EVERY)
 		_parts[&"eyes"].visible = blink >= BLINK_TIME
@@ -633,6 +635,7 @@ func _reset_pose() -> void:
 	for key: StringName in _parts:
 		_parts[key].offset = _rest_offset[key]
 		_parts[key].transform = Transform2D(0.0, _rest_position[key])
+	look.crowned.follow(Vector2.ZERO)
 	if _life != null:
 		_life.pose(false, _dead, _rig.transform)
 	if _sparks != null:

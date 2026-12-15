@@ -17,16 +17,17 @@ const NEAR: float = 0.001
 ## its reach through a fight measured by the first sprite made (a phase of 0), the MD5 of its
 ## picture's pixels, and the sum of its body's height over 90 frames of a heavy swing from a phase
 ## of 0 (the lift of spec 130 in it).
+## The pictures' sums are those of spec 233's cut, which holds a hat's height over the crown.
 const BEFORE: Dictionary[StringName, Array] = {
-	&"knight": [Rect2i(-8, -31, 16, 32), 28.2900, "cd95b2894d51b5cfd748c1c8a0681398", -53.3341],
+	&"knight": [Rect2i(-8, -31, 16, 32), 28.2900, "f8f718404f00c2af9a582016c47dca36", -53.3341],
 	&"mage": [Rect2i(-10, -31, 21, 32), 29.3462, "77786bdfa7e0d5e960604738371d698d", -64.7254],
-	&"rogue": [Rect2i(-11, -29, 19, 30), 18.4157, "1cef9584f8806385932eab4048a94a22", -53.3341],
+	&"rogue": [Rect2i(-11, -29, 19, 30), 18.4157, "2671d5c0f9e1eaa3b44b658f2e9c6d09", -53.3341],
 	&"cleric": [Rect2i(-8, -31, 18, 32), 30.3091, "1b9f3953691d345cae4a162e9b2410b5", -74.2414],
-	&"ranger": [Rect2i(-15, -27, 25, 28), 22.5962, "13d34802066a93c2bf4265b8f5fd42aa", -66.3845],
-	&"bard": [Rect2i(-10, -29, 19, 30), 19.5943, "801644a1685eb05dbd51fd3f13180c48", -53.3341],
-	&"tinker": [Rect2i(-14, -28, 23, 29), 23.4715, "ba03e9f62b44347c1c53ca01e693aba4", -53.3341],
+	&"ranger": [Rect2i(-15, -27, 25, 28), 22.5962, "227fb6348196b77951187b1adf408745", -66.3845],
+	&"bard": [Rect2i(-10, -29, 19, 30), 19.5943, "d2d2bdef82359ec87c9e4ca41e613b10", -53.3341],
+	&"tinker": [Rect2i(-14, -28, 23, 29), 23.4715, "bfbd70b5e3cc0ecbd17025d6e1e180a8", -53.3341],
 	&"witch_doctor":
-	[Rect2i(-8, -30, 19, 31), 30.3304, "93a7781a734972f02ea7f7b1b8de3f3e", -55.7062],
+	[Rect2i(-8, -30, 19, 31), 30.3304, "b6ad2dab234ce50be0997f0cf65ffb49", -55.7062],
 }
 
 # --- Helpers -------------------------------------------------------------------
