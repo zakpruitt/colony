@@ -53,7 +53,7 @@ static func _skin_of(class_id: StringName) -> StringName:
 
 
 ## The first ability of class [param class_id] (place 0), or its second (place 1).
-static func _ability(class_id: StringName, place: int) -> StringName:
+static func _ability_at(class_id: StringName, place: int) -> StringName:
 	return Content.hero_class(class_id).abilities[place]
 
 
@@ -115,7 +115,7 @@ func _only(main: Main, battle: Battle, place: int, held: Dictionary[int, Array])
 		var fighter: Combatant = battle.combatant(hero.id)
 		if not held.has(hero.id):
 			held[hero.id] = fighter.abilities.duplicate()
-		var keep: StringName = _ability(hero.class_id, place)
+		var keep: StringName = _ability_at(hero.class_id, place)
 		var kept: Array[AbilityDef] = []
 		for ability: AbilityDef in held[hero.id]:
 			if ability.id == keep:
@@ -127,7 +127,7 @@ func _only(main: Main, battle: Battle, place: int, held: Dictionary[int, Array])
 
 ## Plays [param ticks] ticks of [param main], a tick a frame, with every hero's drawer recording,
 ## and returns every colour each drew, by class.
-func _painted(main: Main, ticks: int) -> Dictionary[StringName, Dictionary]:
+func _colours_drawn(main: Main, ticks: int) -> Dictionary[StringName, Dictionary]:
 	var seen: Dictionary[StringName, Dictionary] = {}
 	var drawers: Array[ClassDrawer] = []
 	for hero: Hero in main.simulation.party.heroes:
@@ -155,20 +155,22 @@ func _first_monster(main: Main) -> int:
 
 ## Tells [param main]'s world [param kind] from [param source] at [param target], of
 ## [param ability], now.
-func _tell(main: Main, kind: SimEvent.Kind, source: int, target: int, ability: StringName) -> void:
+func _tell_world(
+	main: Main, kind: SimEvent.Kind, source: int, target: int, ability: StringName
+) -> void:
 	var event := SimEvent.new(kind, main.simulation.tick, source, target, 5)
 	event.ability_id = ability
 	main.world.sim_event.emit(event)
 
 
 ## Lets every passing effect of [param main] end, no tick stepped.
-func _quiet(main: Main) -> void:
+func _effects_settle(main: Main) -> void:
 	for i: int in 4:
 		main.effects.advance(1.0)
 
 
 ## The colours of the sparks of a blow showing in [param main], as a set.
-func _sparks(main: Main) -> Dictionary:
+func _blow_sparks(main: Main) -> Dictionary:
 	var found: Dictionary = {}
 	for node: Node2D in main.world.fx.nodes(&"combat"):
 		var particle: FxParticle = node as FxParticle
@@ -191,21 +193,21 @@ func _callout(main: Main, id: int, ability: StringName) -> Color:
 ## first ability's in [param skin]'s colours, the strike's and the bolt's in [param own]'s.
 func _check_kit(main: Main, hero: Hero, skin: DeepglowTone, own: DeepglowTone) -> void:
 	var what: String = String(hero.class_id)
-	var first: StringName = _ability(hero.class_id, 0)
+	var first: StringName = _ability_at(hero.class_id, 0)
 	var monster: int = _first_monster(main)
-	_quiet(main)
-	_tell(main, SimEvent.Kind.ABILITY_STARTED, hero.id, monster, first)
-	_tell(main, SimEvent.Kind.ABILITY_USED, hero.id, monster, first)
-	_tell(main, SimEvent.Kind.HIT, hero.id, monster, &"")
-	var sparks: Dictionary = _sparks(main)
+	_effects_settle(main)
+	_tell_world(main, SimEvent.Kind.ABILITY_STARTED, hero.id, monster, first)
+	_tell_world(main, SimEvent.Kind.ABILITY_USED, hero.id, monster, first)
+	_tell_world(main, SimEvent.Kind.HIT, hero.id, monster, &"")
+	var sparks: Dictionary = _blow_sparks(main)
 	assert_true(sparks.has(skin.colour), "%s: its ability's blow throws the skin's sparks" % what)
 	assert_eq(_strays(sparks, skin), [] as Array[String], "%s: and no other colour" % what)
 	assert_eq(_callout(main, hero.id, first), skin.colour, "%s: its callout's name" % what)
-	_quiet(main)
+	_effects_settle(main)
 	var strike := SimEvent.new(SimEvent.Kind.ATTACK_STARTED, main.simulation.tick, hero.id, monster)
 	main.world.sim_event.emit(strike)
-	_tell(main, SimEvent.Kind.HIT, hero.id, monster, &"")
-	sparks = _sparks(main)
+	_tell_world(main, SimEvent.Kind.HIT, hero.id, monster, &"")
+	sparks = _blow_sparks(main)
 	assert_true(sparks.has(own.colour), "%s: an ordinary strike's sparks, its own" % what)
 	assert_eq(_strays(sparks, own), [] as Array[String], "%s: and no skin's" % what)
 	var bolts: Bolts = main.world.bolts
@@ -233,11 +235,11 @@ func _check_classes(classes: Array[StringName]) -> void:
 	_frame(main)
 	var held: Dictionary[int, Array] = {}
 	_only(main, battle, 0, held)
-	var painted: Dictionary[StringName, Dictionary] = await _painted(main, PHASE_TICKS)
+	var painted: Dictionary[StringName, Dictionary] = await _colours_drawn(main, PHASE_TICKS)
 	for hero: Hero in main.simulation.party.heroes:
 		var skin: DeepglowTone = Deepglow.of_colourway(_skin_of(hero.class_id))
 		var colours: Dictionary = painted[hero.class_id]
-		var what: String = "%s's %s" % [hero.class_id, _ability(hero.class_id, 0)]
+		var what: String = "%s's %s" % [hero.class_id, _ability_at(hero.class_id, 0)]
 		assert_true(colours.has(skin.colour), "%s: drawn in the skin's colour" % what)
 		assert_eq(_strays(colours, skin), [] as Array[String], "%s: in nothing else" % what)
 		_check_kit(main, hero, skin, HeroLooks.own_tone(hero.class_id))
@@ -245,11 +247,11 @@ func _check_classes(classes: Array[StringName]) -> void:
 		var fighter: Combatant = battle.combatant(hero.id)
 		fighter.health = fighter.max_health / 2  # hurt, so a mending has someone to mend
 	_only(main, battle, 1, held)
-	painted = await _painted(main, PHASE_TICKS)
+	painted = await _colours_drawn(main, PHASE_TICKS)
 	for hero: Hero in main.simulation.party.heroes:
 		var own: DeepglowTone = HeroLooks.own_tone(hero.class_id)
 		var colours: Dictionary = painted[hero.class_id]
-		var what: String = "%s's %s" % [hero.class_id, _ability(hero.class_id, 1)]
+		var what: String = "%s's %s" % [hero.class_id, _ability_at(hero.class_id, 1)]
 		assert_true(colours.has(own.colour), "%s: drawn in the class's colour" % what)
 		assert_eq(_strays(colours, own), [] as Array[String], "%s: and no skin's" % what)
 	main.free()
@@ -272,7 +274,7 @@ func _point_at(main: Main, control: Control) -> void:
 
 
 ## Turns the wheel down [param turns] times over [param control].
-func _wheel(main: Main, control: Control, turns: int) -> void:
+func _scroll_down_over(main: Main, control: Control, turns: int) -> void:
 	var at: Vector2 = main.ui.ui_to_world(control.get_global_rect().get_center())
 	mouse_move(at)
 	for i: int in turns:
@@ -351,7 +353,7 @@ func test_r2_eight_skins() -> void:
 	for id: StringName in skins:
 		var def: CosmeticDef = Content.cosmetic(id)
 		classes.append(def.hero_class)
-		assert_eq(def.ability, _ability(def.hero_class, 0), "%s: its class's first ability" % id)
+		assert_eq(def.ability, _ability_at(def.hero_class, 0), "%s: its class's first ability" % id)
 		assert_eq(def.price, PRICE, "%s: 400,000 gold" % id)
 		assert_gt(ids.find(id), last_effect, "%s: after the effects" % id)
 		var colour: Color = Deepglow.colour(id)
@@ -412,8 +414,8 @@ func test_r3_the_ability_wears_it() -> void:
 		var what: String = "%s %s" % ["on" if on else "off", id]
 		wear_colourway(main.simulation, KNIGHT, id, on)
 		_frame(main)
-		_tell(main, SimEvent.Kind.ABILITY_USED, knight.id, monster, CLEAVE)
-		_tell(main, SimEvent.Kind.ABILITY_USED, knight.id, monster, SKYFALL)
+		_tell_world(main, SimEvent.Kind.ABILITY_USED, knight.id, monster, CLEAVE)
+		_tell_world(main, SimEvent.Kind.ABILITY_USED, knight.id, monster, SKYFALL)
 		var cleave: AbilityLook = _look_of(drawer, CLEAVE)
 		var skyfall: AbilityLook = _look_of(drawer, SKYFALL)
 		assert_not_null(cleave, "%s: a cleave shows" % what)
@@ -445,13 +447,13 @@ func test_r4_kept_not_looked_up() -> void:
 	var made: int = looks.tones_made
 	var drawn: Dictionary[StringName, int] = {}
 	for class_id: StringName in FIRST_FOUR:
-		drawn[class_id] = main.world.class_drawers.drawer(class_id).drawn(_ability(class_id, 0))
+		drawn[class_id] = main.world.class_drawers.drawer(class_id).drawn(_ability_at(class_id, 0))
 	for i: int in 300:
 		_frame(main, 1, TICK_SECONDS)
 		await get_tree().process_frame
 	var used: int = 0
 	for class_id: StringName in FIRST_FOUR:
-		var now: int = main.world.class_drawers.drawer(class_id).drawn(_ability(class_id, 0))
+		var now: int = main.world.class_drawers.drawer(class_id).drawn(_ability_at(class_id, 0))
 		used += 1 if now > drawn[class_id] else 0
 	assert_eq(used, FIRST_FOUR.size(), "every skinned ability was drawn in the fight")
 	assert_eq(looks.ability_asks, asks, "no ability's tone asked for in 300 frames")
@@ -518,7 +520,7 @@ func _check_scroll(main: Main, page: HeroLooksPage, what: String) -> void:
 	var figure_at: Vector2 = page.figure.get_global_transform_with_canvas().origin
 	var last: HeroLooksPage.Row = page.rows[page.rows.size() - 1]
 	assert_gt(last.get_global_rect().end.y, list.get_global_rect().end.y, "%s: the last unseen")
-	await _wheel(main, page.rows[0], 30)
+	await _scroll_down_over(main, page.rows[0], 30)
 	assert_gt(list.scroll_vertical, 0, "%s: the wheel scrolls it" % what)
 	var shown: Rect2 = list.get_global_rect()
 	assert_lte(last.get_global_rect().end.y, shown.end.y + 0.5, "%s: at its foot" % what)
