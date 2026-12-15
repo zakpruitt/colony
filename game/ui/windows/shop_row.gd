@@ -17,7 +17,9 @@ extends Control
 ## A row of the Colony's shelf, whose ranks cost some of every resource, has a wider button
 ## ([constant EACH_BUTTON_WIDE]) whose price reads [code]4,000 gold + 2 of each[/code]. While its
 ## guardian stands it is dim ([constant CLOSED_ALPHA]), shows no price and says when it opens in
-## the second line's place ([code]Opens when the Slime King falls[/code]).
+## the second line's place ([code]Opens when the Slime King falls[/code]). An upgrade of the bench
+## or of the time away says what it does now in the colony's own numbers in place of the second
+## line's numbers ([method colony_line]): [code]4 benched heroes: +32% resources[/code].
 ##
 ## [method refresh] reads everything from the simulation every frame the Camp is open, and words
 ## the row only when what it shows has changed; it draws itself again only when its rank, the
@@ -53,6 +55,8 @@ const PICTURE_INSET: int = 4
 ## The words in the button's place at the top rank, and where a Needs line names the place its
 ## resource comes from (dropped first when the line will not fit), and what ends a cut line.
 const MASTERED: String = "Mastered"
+## How many rows of a shelf the number keys reach, 1 to 5; a row after them shows no key.
+const KEYED: int = 5
 const PLACE_PART: String = ", from "
 const CUT: String = "..."
 
@@ -129,7 +133,8 @@ func _init(upgrade_id: StringName, index: int) -> void:
 	add_child(icon)
 	var column: Rect2 = text_column(_button_wide)
 	var head: HBoxContainer = _row_at("Head", FIRST_LINE, 4)
-	key_label = _line(head, "Key", str(index + 1), UiColours.FAINT)
+	key_label = _line(head, "Key", str(index + 1) if index < KEYED else "", UiColours.FAINT)
+	key_label.visible = index < KEYED
 	name_label = _line(head, "Name", def.display_name, UiColours.BONE, true)
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rank_label = _line(head, "Rank", "", UiColours.SOFT)
@@ -190,11 +195,31 @@ static func sentence(def: UpgradeDef) -> String:
 
 
 ## What [param rank] ranks of [param def] give, in whole percent: "+15%"; for an upgrade of the
-## swap, its rate: "3 for 1".
+## swap, its rate: "3 for 1"; of the time away, its hours: "+6 hours".
 static func percent(def: UpgradeDef, rank: int) -> String:
 	if def.stat == UpgradeDef.Stat.SWAP:
 		return "%d for 1" % Upgrades.rate_with(rank * def.per_rank)
+	if def.stat == UpgradeDef.Stat.AWAY:
+		return "+%d hours" % roundi(rank * def.per_rank)
 	return "+%d%%" % roundi(rank * def.per_rank * 100.0)
+
+
+## What an upgrade of the bench or of the time away does now, in the colony's own numbers from
+## [param upgrades] and [param party]'s bench: "Benched heroes earn 30% of XP", "4 benched heroes:
+## +32% resources" ("Nobody benched" with none), "Away time kept: 14 hours"; "" for any other.
+static func colony_line(def: UpgradeDef, upgrades: Upgrades, party: Party) -> String:
+	match def.stat:
+		UpgradeDef.Stat.BENCH_XP:
+			return "Benched heroes earn %d%% of XP" % roundi(upgrades.bench_share() * 100.0)
+		UpgradeDef.Stat.FORAGE:
+			var benched: int = party.bench.size()
+			if benched == 0:
+				return "Nobody benched"
+			var who: String = "1 benched hero" if benched == 1 else "%d benched heroes" % benched
+			return "%s: +%d%% resources" % [who, roundi(upgrades.forage_bonus(benched) * 100.0)]
+		UpgradeDef.Stat.AWAY:
+			return "Away time kept: %d hours" % roundi(upgrades.away_hours())
+	return ""
 
 
 ## The banner's headline for rank [param rank] of [param def]: "Sharp Blades, rank 5", or "Sharp
@@ -380,6 +405,8 @@ func refresh(upgrades: Upgrades, party: Party, delta: float) -> void:
 	# nothing on a row that waits for its resource; a closed row sees neither.
 	_shown.see(short_gold if _says_gold(def, short_resource, upgrades, party) else 0)
 	_shown.see(short_resource)
+	# Foragers' line counts the benched heroes.
+	_shown.see(party.bench.size() if def.stat == UpgradeDef.Stat.FORAGE else 0)
 	# A swap's words are made from every resource held, so each is seen while one pays, and so
 	# are a Needs line's that names each resource short.
 	var swapping: bool = _affordable and short_resource > 0
@@ -393,7 +420,7 @@ func refresh(upgrades: Upgrades, party: Party, delta: float) -> void:
 		queue_redraw()
 	pips.show_ranks(rank, def.max_rank)
 	WindowText.set_text(rank_label, "%d / %d" % [rank, def.max_rank])
-	_show_numbers(def, rank)
+	_show_numbers(def, rank, upgrades, party)
 	modulate.a = 1.0 if open else CLOSED_ALPHA
 	buy_button.visible = open and not maxed
 	mastered_label.visible = maxed
@@ -575,8 +602,16 @@ func tip_text(simulation: Simulation) -> String:
 
 
 ## Shows what the upgrade gives now and, below the top rank, what the next rank gives: gold while
-## it can be bought now.
-func _show_numbers(def: UpgradeDef, rank: int) -> void:
+## it can be bought now. An upgrade of the bench or the time away says its [method colony_line]
+## alone.
+func _show_numbers(def: UpgradeDef, rank: int, upgrades: Upgrades, party: Party) -> void:
+	var said: String = colony_line(def, upgrades, party)
+	now_label.visible = said.is_empty()
+	if not said.is_empty():
+		WindowText.set_text(gives_label, said)
+		arrow_label.visible = false
+		next_label.visible = false
+		return
 	WindowText.set_text(now_label, percent(def, rank))
 	var top: bool = rank >= def.max_rank
 	arrow_label.visible = not top

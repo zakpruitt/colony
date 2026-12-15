@@ -5,8 +5,9 @@ extends WindowContent
 ## in shop order, an [code]edge[/code] hairline between rows, then at its foot a sentence in
 ## [code]soft[/code] saying what Auto-buy does; the Auto-buy switch, a quiet button lit while it
 ## is on, stands at the right of the tab row while either shelf shows. The Colony tab lists the
-## Colony's shelf the same way, each row's number key its place on that shelf, as tall as the
-## Upgrades tab, with its own sentence at the foot. The Heroes tab ([RosterTab], in
+## Colony's shelf the same way, each row's number key its place on that shelf (the first five
+## have one), at least as tall as the Upgrades tab and taller with more rows (the window grows to
+## hold them), with its own sentence at the foot. The Heroes tab ([RosterTab], in
 ## [member heroes_scroll], as tall as its cards up to the room the window has, scrolling past it) is
 ## where heroes are recruited and the four going down are chosen. It opens over the running
 ## game, never pauses it, and opens on the tab it last showed.
@@ -20,13 +21,13 @@ extends WindowContent
 ## each ask and its tick, and the simulation applies it on the next) also rolls the rank on the
 ## row's box and bursts its icon through [member moment]. Every fifth rank and the top one get a
 ## banner with the upgrade's picture. A stale purchase starts none of it. [kbd]1[/kbd] to
-## [kbd]5[/kbd] buy and [kbd]B[/kbd] switches auto-buy while the Camp is the front window on its
-## Upgrades or Colony tab (the window keys hear them); [kbd]Q[/kbd] and [kbd]E[/kbd] change tab, and
-## [kbd]Esc[/kbd] drops a choice of swap on the Heroes tab (else it closes the window), while the
-## Camp is in front. While it is closed, it words nothing: its rows only run their glints on, and
-## are brought up to date as it opens; its tag on the bar's Camp button counts the upgrades the
-## party can pay for, on either shelf, and the classes it can recruit
-## ([method WindowContent._show_badge]).
+## [kbd]5[/kbd] buy a shelf's first five rows and [kbd]B[/kbd] switches auto-buy while the Camp is
+## the front window on its Upgrades or Colony tab (the window keys hear them); [kbd]Q[/kbd] and
+## [kbd]E[/kbd] change tab, and [kbd]Esc[/kbd] drops a choice of swap on the Heroes tab (else it
+## closes the window), while the Camp is in front. While it is closed, it words nothing: its rows
+## only run their glints on, and are brought up to date as it opens; its tag on the bar's Camp
+## button counts the upgrades the party can pay for, on either shelf, and the classes it can
+## recruit ([method WindowContent._show_badge]).
 
 ## Its three tabs, in the order of their buttons.
 enum Page { UPGRADES, COLONY, HEROES }

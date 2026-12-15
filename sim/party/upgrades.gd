@@ -10,6 +10,12 @@ extends RefCounted
 const SWAP_RATE: int = 4
 ## The fewest of another resource a swap ever takes for one.
 const LOWEST_SWAP_RATE: int = 2
+## The real hours of time away played back with no rank of an upgrade raising [code]AWAY[/code].
+const AWAY_HOURS: float = 8.0
+## The stats whose upgrades are hashed in a part of their own ([method hash_parts]).
+const _HASHED_APART: Array[UpgradeDef.Stat] = [
+	UpgradeDef.Stat.BENCH_XP, UpgradeDef.Stat.FORAGE, UpgradeDef.Stat.AWAY
+]
 
 var _ranks: Dictionary[StringName, int] = {}
 ## Each stat's multiplier, by [enum UpgradeDef.Stat], kept from its first request until a rank
@@ -191,6 +197,25 @@ func xp_of(base: int) -> int:
 	return roundi(base * multiplier(UpgradeDef.Stat.XP))
 
 
+## The share of the XP each hero going down is given (after the XP upgrades) that each benched
+## hero is given too: what every rank of an upgrade raising [code]BENCH_XP[/code] adds, 0 with none.
+func bench_share() -> float:
+	return multiplier(UpgradeDef.Stat.BENCH_XP) - 1.0
+
+
+## How much more of every resource the party is given with [param benched] heroes on the bench:
+## what every rank of an upgrade raising [code]FORAGE[/code] adds, for each benched hero; 0 with
+## nobody benched.
+func forage_bonus(benched: int) -> float:
+	return (multiplier(UpgradeDef.Stat.FORAGE) - 1.0) * benched
+
+
+## The real hours of time away played back: [constant AWAY_HOURS], and what every rank of an
+## upgrade raising [code]AWAY[/code] adds.
+func away_hours() -> float:
+	return AWAY_HOURS + multiplier(UpgradeDef.Stat.AWAY) - 1.0
+
+
 ## The factor every upgrade of [param stat] gives together; 1.0 with no ranks.
 func multiplier(stat: UpgradeDef.Stat) -> float:
 	if not _multipliers.has(stat):
@@ -243,17 +268,27 @@ func any() -> bool:
 
 
 ## The ranks as plain values, in shop order, for the state hash: the Camp's, then the Colony's
-## only once one has a rank, so a run that buys none hashes as it did.
+## only once one has a rank, so a run that buys none hashes as it did; the bench's and the time
+## away's ([constant _HASHED_APART]) in a part of their own, only once one of them has a rank, so a
+## run that buys none of them hashes as one made before them.
 func hash_parts() -> Array:
 	var parts: Array = []
 	var colony: Array = []
+	var apart: Array = []
 	var any_colony: bool = false
+	var any_apart: bool = false
 	for id: StringName in Content.upgrade_ids():
-		if Content.upgrade(id).shelf == UpgradeDef.Shelf.CAMP:
+		var def: UpgradeDef = Content.upgrade(id)
+		if def.shelf == UpgradeDef.Shelf.CAMP:
 			parts.append(rank(id))
+		elif _HASHED_APART.has(def.stat):
+			apart.append(rank(id))
+			any_apart = any_apart or rank(id) > 0
 		else:
 			colony.append(rank(id))
 			any_colony = any_colony or rank(id) > 0
 	if any_colony:
 		parts.append(["colony", colony])
+	if any_apart:
+		parts.append(["bench", apart])
 	return parts

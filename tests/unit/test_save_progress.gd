@@ -47,6 +47,7 @@ func _valid() -> Dictionary:
 		"bench": [],
 		"artifacts": [],
 		"wardrobe": {"owned": [], "worn": {}},
+		"forage_kept": {},
 	}
 
 

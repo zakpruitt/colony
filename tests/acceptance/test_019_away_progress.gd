@@ -4,6 +4,8 @@ extends ColonyTest
 
 ## Ticks the saved game has already played before it was saved.
 const PLAYED_TICKS: int = 3000
+## The time away played back with no rank of Provisions, in real seconds.
+const EIGHT_HOURS: float = 8.0 * 3600.0
 
 ## Deleted with its backup after each test and after the last one (ColonyTest): a Main freed by
 ## GUT after after_each saves once more as it leaves the tree.
@@ -94,7 +96,7 @@ func test_r2_time_away_is_bounded() -> void:
 	var days: Main = _main(100.0 * 3600.0)
 	assert_true(days.is_catching_up(), "a long absence is replayed")
 	assert_eq(days.replay.total_ticks, GamePace.ticks_in(8 * 3600.0), "capped at 8 real hours")
-	assert_eq(days.replay.report.seconds, Main.MAX_AWAY_SECONDS, "the report says 8 hours")
+	assert_eq(days.replay.report.seconds, EIGHT_HOURS, "the report says 8 hours")
 	days.free()
 
 	# A stamp in the future (the clock went backwards), read from the real clock.
@@ -104,19 +106,21 @@ func test_r2_time_away_is_bounded() -> void:
 	var future: Main = _main(-1.0)
 	assert_false(future.is_catching_up(), "a clock that went backwards is no time away")
 	assert_eq(future.simulation.tick, PLAYED_TICKS)
-	assert_almost_eq(Main.time_away(saved, Time.get_unix_time_from_system()), 0.0, 0.001)
 	assert_almost_eq(
-		Main.time_away({"saved_at": 1000.0}, 1000.0 + 50.0 * 3600.0),
-		Main.MAX_AWAY_SECONDS,
+		Main.time_away(saved, Time.get_unix_time_from_system(), EIGHT_HOURS), 0.0, 0.001
+	)
+	assert_almost_eq(
+		Main.time_away({"saved_at": 1000.0}, 1000.0 + 50.0 * 3600.0, EIGHT_HOURS),
+		EIGHT_HOURS,
 		0.001,
 		"the real clock is capped too"
 	)
-	assert_almost_eq(Main.time_away({"saved_at": 1000.0}, 1600.0), 600.0, 0.001)
+	assert_almost_eq(Main.time_away({"saved_at": 1000.0}, 1600.0, EIGHT_HOURS), 600.0, 0.001)
 
 
 func test_r3_replay_is_sliced() -> void:
 	_write_save()
-	var main: Main = _main(Main.MAX_AWAY_SECONDS)
+	var main: Main = _main(EIGHT_HOURS)
 	var fractions: Array[float] = []
 	for frame: int in 4:
 		assert_true(main.is_catching_up(), "still catching up on frame %d" % frame)
@@ -222,7 +226,7 @@ func test_r6_clean_start() -> void:
 
 func test_r7_no_store_no_replay() -> void:
 	_write_save()
-	var main: Main = _main(Main.MAX_AWAY_SECONDS, false)
+	var main: Main = _main(EIGHT_HOURS, false)
 	assert_null(main.save_store, "a test run has no store")
 	assert_false(main.is_catching_up(), "nothing is replayed")
 	assert_null(main.replay)

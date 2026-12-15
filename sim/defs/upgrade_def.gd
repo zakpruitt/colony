@@ -6,8 +6,12 @@ extends ContentDef
 ## res://data/upgrades.
 
 ## What an upgrade raises. [code]XP[/code] multiplies every XP a hero is given; [code]SWAP[/code]
-## takes [member per_rank] a rank off [constant Upgrades.SWAP_RATE] ([method Upgrades.swap_rate]).
-enum Stat { DAMAGE, HEALTH, REST_HEALING, TRAVEL_SPEED, GOLD, XP, SWAP }
+## takes [member per_rank] a rank off [constant Upgrades.SWAP_RATE] ([method Upgrades.swap_rate]);
+## [code]BENCH_XP[/code] is the share of the heroes' XP each benched hero is given too
+## ([method Upgrades.bench_share]), [code]FORAGE[/code] the share more of every resource for each
+## benched hero ([method Upgrades.forage_bonus]) and [code]AWAY[/code] the real hours of time away
+## played back over [constant Upgrades.AWAY_HOURS] ([method Upgrades.away_hours]).
+enum Stat { DAMAGE, HEALTH, REST_HEALING, TRAVEL_SPEED, GOLD, XP, SWAP, BENCH_XP, FORAGE, AWAY }
 ## Which shelf of the Camp window lists it.
 enum Shelf { CAMP, COLONY }
 

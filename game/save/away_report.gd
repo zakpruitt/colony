@@ -3,7 +3,8 @@ extends RefCounted
 ## What the party did while the game was closed: filled in by an [AwayReplay] and
 ## shown to the player by an [AwayWindow].
 
-## How long the game was away, after the 8-hour cap, in seconds.
+## How long the game was away, in real seconds, at most the simulation's cap
+## ([method Simulation.away_cap_seconds]).
 var seconds: float
 ## Gold the party earned.
 var gold_gained: int
