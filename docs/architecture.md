@@ -290,7 +290,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   its colour through `WindowText.set_colour`, which set only a change and count it in
   `WindowText.changes` (spec 075's test watches an idle screen with it). A closed shop, map, tally or
   hero window words nothing and is brought up to date as it opens; a hero window refreshes only the
-  tab showing, and its Stats tab builds the hero's `Combatant` only when a stat's inputs change.
+  tab showing, and its Hero tab's stats column builds the hero's `Combatant` only when a stat's
+  inputs change.
   What a piece sees is what it shows, not the clock: `StageList` words its rows only when a value a
   row is made of changes (`worded` counts; the diamond's bob redraws the marker layer alone),
   `Goals` reads the simulation again on a change of what a goal is worded from, never on the tick
@@ -321,8 +322,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   as tall as the tallest needs, so lines line up across them, and three quarters of the room
   wide (spec 218, `HeroWindow.width_in`): `HeroWindows.place_defaults` hands each window the
   room's width as the room changes (`HeroWindow.set_width`, which builds its pages again once;
-  `HeroWindow.layouts` counts), the Talents tab's columns a quarter each, the Stats and Skills
-  pages `HeroWindow.READ_WIDTH` at the left. Places go by what is open: an undragged place window
+  `HeroWindow.layouts` counts), the Talents tab's columns a quarter each, the Hero page as wide,
+  its stats column the left two fifths and its skills the right three (spec 219, `HeroPage`). Places go by what is open: an undragged place window
   takes, as it opens, the first free one of `HeroWindows._places`, worked out then from
   `UiRoot.window_area()` and the room: the first centred in the room's width with its top at the
   area's top (over the goals and the stage list), each after it `CASCADE.y` down and `CASCADE.x`
