@@ -12,7 +12,10 @@ process (and its statics) depends on the machine: a test must pass whatever ran 
 ## Start from `ColonyTest`
 
 Every test script `extends ColonyTest` (`tests/colony_test.gd`), directly or through a per-spec
-base; `check`'s `harness` step fails on one under `tests/unit` or `tests/acceptance` that does not. It holds what the tests used to copy:
+base; `check`'s `harness` step fails on one under `tests/unit` or `tests/acceptance` that does not. `colony_test.gd` stands at 984 lines, the most a test file may hold (spec 081's R4, run only by a
+full `check`, so `--only=format,harness,compile` passes without it): a line added there,
+a parameter too, is a line taken out of it elsewhere, or the helper goes on a fixture. It holds
+what the tests used to copy:
 
 | Helper | Does |
 |---|---|
