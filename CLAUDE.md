@@ -312,7 +312,10 @@ run beside the whole test suite can time out (195 s) partway: run shots on a qui
 game (a ladder, a crossing, a wipe), make it a script that `extends Main` and overrides `_load_or_new()` to
 return the simulation already standing there (`Simulation.new(SIMULATION_SEED, STAGE_SHAPE)`,
 `Arrival.from_save`, then `expedition._place(<distance>)`, a distance along the stage's course): a party
-moved after `super._ready()` is seen running to its new place. Such a script is for
+moved after `super._ready()` is seen running to its new place. Its scene instances the main scene and
+swaps the script (`[node name="Main" instance=ExtResource("<main.tscn>")]`, then `script = ...`): a bare
+`[node type="Node"]` with the script has none of `Main`'s children (`$HUD`, `$WorldView`), so `_ready`
+fails and the shot is grey with nothing printed. A `.gdignore` in `.shots/` is not the cause. Such a script is for
 `dev.py shot` only: played with plain `godot` it is a played `Main`, which opens and writes the player's save.
 A subclass of `Showcase` cannot declare a constant its parent has (a parse error, so a grey shot).
 A `clip` is steady only if something steps the sim by `delta`: `SimDriver` steps by the wall clock, so a
