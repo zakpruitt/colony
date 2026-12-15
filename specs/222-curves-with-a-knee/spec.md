@@ -1,6 +1,6 @@
 # 222 — Curves with a knee: rewards that follow the stage, and a last level
 
-- **Status:** provisional
+- **Status:** in-progress
 - **Milestone:** Economy pass
 - **Depends on:** 221
 - **Pull request:** —

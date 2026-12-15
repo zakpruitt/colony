@@ -1,9 +1,9 @@
 # 221 — The economy, measured by one command
 
-- **Status:** provisional
+- **Status:** landed
 - **Milestone:** Economy pass
 - **Depends on:** 036, 049, 140, 200
-- **Pull request:** —
+- **Pull request:** [#222](https://github.com/zakpruitt/colony/pull/222)
 
 ## Intent
 
