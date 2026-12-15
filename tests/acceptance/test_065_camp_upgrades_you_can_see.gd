@@ -153,7 +153,7 @@ func test_r1_a_card_per_upgrade() -> void:
 	_frame(main)
 	assert_eq(sim.upgrades.rank(BLADES), 1, "the button bought a rank")
 	assert_eq(sim.party.gold, gold - price, "for its price")
-	assert_eq(blades.rank_label.text, "1 / 20", "the rank follows")
+	assert_eq(blades.rank_label.text, "1 / 30", "the rank follows")
 	# Clay arriving makes the armour ready; spending the gold locks both.
 	sim.party.set_resource(CLAY, clay)
 	_frame(main, 0)
@@ -309,7 +309,7 @@ func test_r4_what_is_missing() -> void:
 	assert_eq(tip.card_picture.texture, UiIcon.picture(ARMOR), "with the picture")
 	assert_eq(tip.card_title.text, "Stout Armor", "its name")
 	var body: String = tip.card_body.text.replace("\n", " ")
-	assert_string_contains(body, "Rank 4: 91 gold and %d clay." % clay, "the next rank's prices")
+	assert_string_contains(body, "Rank 4: 80 gold and %d clay." % clay, "the next rank's prices")
 	assert_string_contains(body, "Clay comes from the Claypits.", "where its resource comes from")
 	assert_false(tip.get_global_rect().intersects(armor.get_global_rect()), "not over the card")
 	# A closed area's card says how it is opened.
@@ -506,14 +506,14 @@ func test_r6_milestones() -> void:
 	assert_eq(moment.banner_line.text, "+50% damage and healing")
 	_headlines(main, 3.0)
 	# The top rank.
-	sim.upgrades.set_rank(BLADES, 19)
+	sim.upgrades.set_rank(BLADES, 29)
 	_frame(main, 0)
 	press(KEY_1)
 	_frame(main)
-	assert_eq(sim.upgrades.rank(BLADES), 20, "the top rank")
+	assert_eq(sim.upgrades.rank(BLADES), 30, "the top rank")
 	moment.advance(0.0)
 	assert_eq(moment.shown_headline(), "Sharp Blades mastered", "the top rank's banner")
-	assert_eq(moment.banner_line.text, "+100% damage and healing")
+	assert_eq(moment.banner_line.text, "+150% damage and healing")
 	_headlines(main, 3.0)
 	# A stale fifth rank, and one heard while catching up: no banner, no burst.
 	sim.upgrades.set_rank(BLADES, 14)

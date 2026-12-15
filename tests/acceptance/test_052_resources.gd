@@ -340,13 +340,13 @@ func test_r5_the_shop_says_what_is_missing() -> void:
 	# Spec 059 R2: one buy button carries the whole price, the resource with its icon, and a row
 	# that cannot be paid says what is missing.
 	var armor: ShopRow = rows[&"stout_armor"]
-	assert_eq(armor.buy_button.text, "91 gold + 4", "both prices: the gold and the clay")
+	assert_eq(armor.buy_button.text, "80 gold + 4", "both prices: the gold and the clay")
 	assert_eq(armor.buy_button.icon, ResourceIcon.texture(CLAY), "beside its icon")
 	assert_eq(armor.needs_label.text, "", "nothing missing")
 	assert_true(armor.affordable() and not armor.buy_button.disabled, "it can be bought")
 	assert_eq(
 		_tip(armor),
-		"Rank 4: 91 gold and 4 clay. Clay comes from the Claypits.",
+		"Rank 4: 80 gold and 4 clay. Clay comes from the Claypits.",
 		"its tooltip says where the clay comes from"
 	)
 	var medicine: ShopRow = rows[&"field_medicine"]
@@ -366,7 +366,7 @@ func test_r5_the_shop_says_what_is_missing() -> void:
 	assert_eq(
 		_tip(blades),
 		(
-			"Rank 4: 91 gold and 4 old bones. Old bones come from the Old Crypt: beat the Clay"
+			"Rank 4: 80 gold and 4 old bones. Old bones come from the Old Crypt: beat the Clay"
 			+ " Colossus in the Claypits to open it."
 		),
 		"a closed area's row says how it is opened"
@@ -377,7 +377,7 @@ func test_r5_the_shop_says_what_is_missing() -> void:
 	assert_string_contains(_tip(purse), "From rank 4 it costs embers too.")
 	_sim.party.gold = 0
 	_hud.advance(0.0)
-	assert_eq(armor.needs_label.text, "Needs 91 more gold", "the gold missing, the clay there")
+	assert_eq(armor.needs_label.text, "Needs 80 more gold", "the gold missing, the clay there")
 	assert_true(armor.buy_button.disabled, "and it cannot be bought")
 
 
@@ -399,8 +399,8 @@ func test_r5_nothing_offers_an_upgrade_the_party_cannot_pay() -> void:
 	assert_true(_lose_a_fight(), "(the party loses a fight)")
 	assert_true(_hud.defeat_note.is_shown(), "(the defeat note is up)")
 	assert_false(_hud.defeat_note.suggestions().has("Buy an upgrade"), "and it suggests no upgrade")
-	# Clay for Stout Armor: that one can be paid now.
-	_sim.party.set_resource(CLAY, 1000)
+	# Clay for Stout Armor, too little to swap for another's: that one can be paid now.
+	_sim.party.set_resource(CLAY, 4)
 	_hud.advance(STEP)
 	_ui.bar.advance(STEP)
 	assert_eq(_hud.shop.affordable_count(), 1, "Stout Armor can be paid")

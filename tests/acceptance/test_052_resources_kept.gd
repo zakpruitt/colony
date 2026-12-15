@@ -58,7 +58,9 @@ func test_r10_worth_the_trip() -> void:
 				held_back = true
 		assert_eq(sim.expedition.place, MOSSY, "seed %d: (only ever in Mossy Hollow)" % seed_value)
 		for id: StringName in [&"stout_armor", &"sharp_blades", &"fat_purse"]:
-			assert_eq(sim.upgrades.rank(id), 3, "seed %d: %s stops at rank 3" % [seed_value, id])
+			# Spec 223: glowcaps swapped four to one buy a rank or two past 3, no more.
+			var rank: int = sim.upgrades.rank(id)
+			assert_between(rank, 3, 5, "seed %d: %s stops near rank 3" % [seed_value, id])
 		assert_true(held_back, "seed %d: held back by the resource, not the gold" % seed_value)
 		for id: StringName in [CLAY, BONES, EMBERS]:
 			assert_eq(

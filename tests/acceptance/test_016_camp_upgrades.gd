@@ -4,11 +4,11 @@ extends ColonyTest
 
 ## Each upgrade: [id, stat, per-rank bonus, maximum rank], in shop order.
 const UPGRADES: Array = [
-	[&"sharp_blades", UpgradeDef.Stat.DAMAGE, 0.05, 20],
-	[&"stout_armor", UpgradeDef.Stat.HEALTH, 0.05, 20],
+	[&"sharp_blades", UpgradeDef.Stat.DAMAGE, 0.05, 30],
+	[&"stout_armor", UpgradeDef.Stat.HEALTH, 0.05, 30],
 	[&"field_medicine", UpgradeDef.Stat.REST_HEALING, 0.10, 10],
 	[&"quick_march", UpgradeDef.Stat.TRAVEL_SPEED, 0.04, 10],
-	[&"fat_purse", UpgradeDef.Stat.GOLD, 0.05, 20],
+	[&"fat_purse", UpgradeDef.Stat.GOLD, 0.05, 30],
 ]
 ## State hashes of an untouched simulation every 1500 ticks up to 20 minutes,
 ## recorded on dev before this spec changed any sim code. Re-recorded by spec 023, whose
@@ -395,7 +395,7 @@ func test_r7_upgrades_are_saved() -> void:
 	# Bad ranks are refused by name; unknown extra keys are not.
 	var cases: Array = [
 		["stout_armor", -1],
-		["stout_armor", 21],
+		["stout_armor", 31],
 		["field_medicine", 11],
 		["golden_touch", 1],
 		["sharp_blades", 1.5],
