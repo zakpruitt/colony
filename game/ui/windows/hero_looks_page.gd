@@ -4,12 +4,12 @@ extends Control
 ## fit it, to try on, buy, wear and take off.
 ##
 ## The left two fifths of the width hold the figure ([member figure]): a [CharacterSprite] of the
-## hero's own sheet, made the first time the page shows, at [constant SCALE] times the world's
-## size, facing right and breathing, with its ribbon, its idle extras and its moving material laid
-## on its own pixels ([method HeroMaterial.scale_to]), in the colourway its class wears. It is the
-## page's: the world's cast never knows it. It is drawn in the window's own order, so a window in
-## front covers it, and moves only while the page shows. Under it, while a row is pointed at,
-## [code]Trying on: <name>[/code] in [code]soft[/code].
+## hero's own sheet, made the first time the page shows, at [constant SCALE] UI pixels to a
+## pixel of its sheet, facing right and breathing, with its ribbon, its idle extras and its moving
+## material laid on its own pixels ([method HeroMaterial.scale_to]), in the colourway its class
+## wears. It is the page's: the world's cast never knows it. It is drawn in the window's own
+## order, so a window in front covers it, and moves only while the page shows. Under it, while a
+## row is pointed at, [code]Trying on: <name>[/code] in [code]soft[/code].
 ##
 ## A one-pixel [code]edge[/code] hairline parts it from the right side, where every cosmetic that
 ## fits the hero's class ([method Wardrobe.fits]) is a row, under a plain [code]soft[/code] heading
@@ -22,8 +22,10 @@ extends Control
 ## wears it. Anything else disarms it. A click on a row the party cannot pay for says what it
 ## lacks, for as long.
 ##
-## The page words its rows only when what they show changes ([member worded]) and lays itself out
-## only as it is made ([member layouts]); the window calls [method refresh] only while it shows.
+## The page lays itself out only as it is made, and words its rows only when what they show
+## changes ([member worded]); the window calls [method refresh] only while it shows. Until the step
+## that applies a buy, its row keeps saying [code]Buy for N?[/code], so a quick third click
+## neither arms it again nor asks twice.
 
 ## The figure's size, in UI pixels to a pixel of its sheet.
 const SCALE: float = 3.0
@@ -46,6 +48,10 @@ const NAME_GAP: float = 8.0
 ## The line under a worn cosmetic's state: its height, and how far above the row's foot.
 const WORN_LINE: float = 2.0
 const WORN_LINE_UP: float = 2.0
+## What [method refresh] sees of an owned row, beside 0 and 1 for whether the gold holds a price.
+const OWNED_SEEN: int = 2
+## The mouse buttons whose press is a click: the wheel's are not.
+const CLICKS: Array[MouseButton] = [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]
 
 
 ## One cosmetic's row: it draws its own swatch, the line under a worn state, its hairline and,
@@ -55,8 +61,12 @@ class Row:
 
 	signal clicked(row: Row)
 
-	## The cosmetic shown.
+	## The cosmetic shown, its kind, its price, and the ability an ability skin dresses (&"" for
+	## any other kind), kept as it is made so a frame asks no definition.
 	var id: StringName
+	var kind: CosmeticDef.Kind
+	var price: int
+	var ability: StringName
 	var name_label: Label
 	## Its state at the right: a price, Owned, Worn, Buy for N? or what is missing.
 	var state: Label
@@ -74,6 +84,9 @@ class Row:
 		size = Vector2(width, ROW_HEIGHT)
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		var def: CosmeticDef = Content.cosmetic(cosmetic)
+		kind = def.kind
+		price = def.price
+		ability = def.ability if def.kind == CosmeticDef.Kind.ABILITY_SKIN else &""
 		if def.kind == CosmeticDef.Kind.COLOURWAY:
 			for suffix: String in ["", "_hot", "_dim"]:
 				swatch.append(UiColours.colour(StringName(String(cosmetic) + suffix)))
@@ -133,9 +146,8 @@ var trying: Label
 var words: HeroLooksWords
 ## What each hero wears, handed on by its window: the figure wears its class's colourway.
 var looks: HeroLooks
-## How many times the rows were worded, the page laid out, and [method refresh] called.
+## How many times the rows were worded, and [method refresh] called.
 var worded: int = 0
-var layouts: int = 0
 var refreshed: int = 0
 
 var _simulation: Simulation
@@ -143,6 +155,8 @@ var _hero_id: int
 var _width: float
 ## The hairline between the figure and the list, in the page's pixels.
 var _rule: Rect2 = Rect2()
+## The kinds that have rows, but ability skins (each of those rows watches its own ability).
+var _kinds: Array[CosmeticDef.Kind] = []
 ## The row pointed at, the row armed for a buy and the row saying what is missing (&"": none),
 ## and the seconds left of the last two.
 var _pointed: StringName = &""
@@ -181,14 +195,22 @@ func refresh(delta: float) -> void:
 	var hero: Hero = _hero()
 	if hero == null:
 		return
+	var wardrobe: Wardrobe = _simulation.wardrobe
+	var gold: int = _simulation.party.gold
 	_shown.begin()
 	_shown.see(_armed)
 	_shown.see(_told)
+	_shown.see(_buying())
+	# What the figure wears follows the looks; what the rows say, the wardrobe.
 	_shown.see(_worn_colourway(hero))
+	for kind: CosmeticDef.Kind in _kinds:
+		_shown.see(wardrobe.worn(hero.class_id, kind))
+	# Only whether a row's words may have changed (owned, else whether the gold holds its price):
+	# the words themselves ask the wardrobe.
 	for row: Row in rows:
-		_shown.see(_simulation.wardrobe.owns(row.id))
-		_shown.see(words.is_worn(row.id))
-		_shown.see(words.can_pay(row.id))
+		if not row.ability.is_empty():
+			_shown.see(wardrobe.worn_on(hero.class_id, row.ability) == row.id)
+		_shown.see(OWNED_SEEN if wardrobe.owns(row.id) else int(gold >= row.price))
 	if _shown.changed():
 		_word()
 
@@ -245,10 +267,11 @@ func _notification(what: int) -> void:
 		try_on(&"")
 
 
-## A click anywhere but on the row armed, or the row saying what is missing, drops it.
+## A click anywhere but on the row armed, or the row saying what is missing, drops it; a turn of
+## the wheel does not.
 func _input(event: InputEvent) -> void:
 	var button: InputEventMouseButton = event as InputEventMouseButton
-	if button == null or not button.pressed:
+	if button == null or not button.pressed or not CLICKS.has(button.button_index):
 		return
 	var row: Row = row_of(_armed if not _armed.is_empty() else _told)
 	if row == null:
@@ -268,7 +291,6 @@ func _draw() -> void:
 
 ## Places the caption, the hairline, the headings and the rows; [param tip] gives the rows theirs.
 func _lay_out(tip: UiTip) -> void:
-	layouts += 1
 	var split: float = floorf(_width * LEFT_SHARE)
 	var left: float = split + 1.0 + GAP
 	trying = WindowText.label("Trying", "", UiColours.SOFT)
@@ -286,6 +308,8 @@ func _lay_out(tip: UiTip) -> void:
 			"Heading", HeroLooksWords.heading(kind as CosmeticDef.Kind), UiColours.SOFT
 		)
 		heading.position = Vector2(left, y)
+		if kind != CosmeticDef.Kind.ABILITY_SKIN:
+			_kinds.append(kind as CosmeticDef.Kind)
 		add_child(heading)
 		headings.append(heading)
 		y += UiText.LINE_HEIGHT + HEADING_GAP
@@ -357,8 +381,9 @@ func _make_figure() -> void:
 ## Words every row and the caption, and dresses the figure.
 func _word() -> void:
 	worded += 1
+	var armed_id: StringName = _armed if not _armed.is_empty() else _buying()
 	for row: Row in rows:
-		var state: HeroLooksWords.State = words.state_of(row.id, _armed, _told)
+		var state: HeroLooksWords.State = words.state_of(row.id, armed_id, _told)
 		row.say(
 			words.words_of(row.id, state),
 			words.colour_of(row.id, state),
@@ -414,6 +439,8 @@ func press(id: StringName) -> void:
 	var hero: Hero = _hero()
 	if hero == null or row_of(id) == null:
 		return
+	if id == _buying():
+		return
 	var wardrobe: Wardrobe = _simulation.wardrobe
 	if wardrobe.owns(id):
 		disarm()
@@ -422,7 +449,7 @@ func press(id: StringName) -> void:
 		else:
 			wardrobe.wear(hero.class_id, id)
 		return
-	if not words.can_pay(id):
+	if not wardrobe.can_buy(id):
 		_hold(&"", id)
 		return
 	if _armed == id:
@@ -442,6 +469,13 @@ func _hold(armed_id: StringName, told: StringName) -> void:
 	_waiting = ARM_SECONDS
 	set_process_input(true)
 	_word()
+
+
+## The cosmetic this page asked to buy while the step that applies it has not yet come, or &"".
+func _buying() -> StringName:
+	if _asked_tick < 0 or _simulation.tick > _asked_tick:
+		return &""
+	return _asked
 
 
 func _hero() -> Hero:

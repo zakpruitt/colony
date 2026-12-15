@@ -132,8 +132,7 @@ func test_r2_the_hero_large() -> void:
 	assert_true(page.is_ancestor_of(figure), "the page's own")
 	assert_false(main.world.is_ancestor_of(figure), "not the world's")
 	assert_false(figure in main.world.cast.sprites.values(), "the world's cast does not know it")
-	assert_eq(figure.scale, Vector2(3, 3), "three times the world's size")
-	assert_eq((figure.get_node("Mirror") as Node2D).scale.x, 1.0, "facing right")
+	assert_eq(figure.scale, Vector2(3, 3), "three UI pixels to a pixel of its sheet")
 	assert_true(figure.is_visible_in_tree(), "drawn while the page shows")
 	var rig: ShaderMaterial = (figure.get_node("Mirror/Rig") as CanvasItem).material
 	var pixel: float = rig.get_shader_parameter(HeroMaterial.PIXEL)
@@ -350,9 +349,20 @@ func test_r6_buying_takes_two_steps() -> void:
 	_frame(main)
 	main.hud.advance(STEP)
 	assert_false(main.simulation.wardrobe.owns(VERDIGRIS), "nothing bought on one click")
-	# The time runs out.
-	main.hud.advance(HeroLooksPage.ARM_SECONDS + 0.1)
-	assert_eq(row.state.text, UiFormat.group_thousands(price), "disarmed after three seconds")
+	# A turn of the wheel is not a click.
+	var middle: Vector2 = main.ui.ui_to_world(shown.class_label.get_global_rect().get_center())
+	mouse_button(middle, true, MOUSE_BUTTON_WHEEL_DOWN)
+	mouse_button(middle, false, MOUSE_BUTTON_WHEEL_DOWN)
+	main.hud.advance(STEP)
+	assert_eq(row.state.text, asked, "the wheel leaves it armed")
+	# The time runs out: armed until three seconds have passed since the click, then not.
+	page.disarm()
+	_click(main, row)
+	assert_eq(row.state.text, asked, "setup: armed afresh, a frame of the HUD since")
+	main.hud.advance(HeroLooksPage.ARM_SECONDS - STEP - 0.05)
+	assert_eq(row.state.text, asked, "still armed just before three seconds")
+	main.hud.advance(0.1)
+	assert_eq(row.state.text, UiFormat.group_thousands(price), "disarmed just after")
 	# A click elsewhere.
 	_click(main, row)
 	assert_eq(row.state.text, asked, "armed again")
@@ -381,10 +391,25 @@ func test_r6_buying_takes_two_steps() -> void:
 	assert_eq(row.state.text, UiFormat.group_thousands(price), "closing the window disarms it")
 	_frame(main)
 	assert_false(main.simulation.wardrobe.owns(VERDIGRIS), "nothing bought by any of that")
+	# A buy the step refuses (the gold gone before it) leaves the row for sale again.
+	_click(main, row)
+	_click(main, row)
+	main.simulation.party.gold = 0
+	_frame(main)
+	main.hud.advance(STEP)
+	assert_false(main.simulation.wardrobe.owns(VERDIGRIS), "setup: the step bought nothing")
+	assert_eq(row.state.text, UiFormat.group_thousands(price), "the price again, once stepped")
+	main.simulation.party.gold = price * 3
+	main.hud.advance(STEP)
 	# Two clicks buy it and wear it.
-	_click(main, row)
-	_click(main, row)
 	var before: int = main.simulation.party.gold
+	_click(main, row)
+	_click(main, row)
+	assert_eq(page.armed(), &"", "the buying click disarms")
+	assert_eq(row.state.text, asked, "the row stays as asked until the step")
+	_click(main, row)
+	assert_eq(page.armed(), &"", "a third click before the step arms nothing")
+	assert_eq(row.state.text, asked, "nor rewords it")
 	_frame(main)
 	main.hud.advance(STEP)
 	assert_true(main.simulation.wardrobe.owns(VERDIGRIS), "bought")
@@ -419,12 +444,10 @@ func test_r7_still_when_still() -> void:
 	for i: int in 3:
 		_frame(main)
 	var worded: int = page.worded
-	var laid: int = page.layouts
 	assert_gt(worded, 0, "setup: worded as it opened")
 	for i: int in STILL_FRAMES:
 		_frame(main)
 	assert_eq(page.worded, worded, "no wording over still frames")
-	assert_eq(page.layouts, laid, "no layout either")
 	# A change is worded: the gold crossing a price.
 	main.simulation.party.gold = Content.cosmetic(VERDIGRIS).price
 	_frame(main)

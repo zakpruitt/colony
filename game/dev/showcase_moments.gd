@@ -106,9 +106,7 @@ const COLOURWAYS_WORN: float = 4.0
 ## The Looks moment: the colourway the first hero tries on, and the seconds into the moment it is
 ## pointed at, armed and bought.
 const LOOKS_COLOURWAY: StringName = &"knight_verdigris"
-const LOOKS_TRIED: float = 0.4
-const LOOKS_ARMED: float = 1.4
-const LOOKS_BOUGHT: float = 2.4
+const LOOKS_DUE: Array[float] = [0.4, 1.4, 2.4]
 
 ## What the front hero says in the chat bubble's moment, and for how long.
 const BUBBLE_LINE: String = "Keep close, everyone. Something moves up ahead."
@@ -685,8 +683,7 @@ func _watch_looks(event: SimEvent) -> void:
 	var page: HeroLooksPage = looks_page()
 	if page == null:
 		return
-	var due: Array[float] = [LOOKS_TRIED, LOOKS_ARMED, LOOKS_BOUGHT]
-	if _looks_step >= due.size() or _moment_time < due[_looks_step]:
+	if _looks_step >= LOOKS_DUE.size() or _moment_time < LOOKS_DUE[_looks_step]:
 		return
 	if _looks_step == 0:
 		page.try_on(LOOKS_COLOURWAY)

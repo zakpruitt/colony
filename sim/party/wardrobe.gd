@@ -82,6 +82,22 @@ func fits(class_id: StringName, id: StringName) -> bool:
 	return def != null and def.fits(class_id)
 
 
+## True when cosmetic [param id] is known, not owned, and the party holds its price: what a buy
+## asked now would find at the next step, unless the gold changes first.
+func can_buy(id: StringName) -> bool:
+	var def: CosmeticDef = Content.cosmetic(id)
+	return def != null and not owns(id) and _party.gold >= def.price
+
+
+## How much more gold the party needs to buy cosmetic [param id]: 0 when it holds the price, or
+## when the cosmetic is owned or unknown.
+func short_by(id: StringName) -> int:
+	var def: CosmeticDef = Content.cosmetic(id)
+	if def == null or owns(id):
+		return 0
+	return maxi(def.price - _party.gold, 0)
+
+
 ## Every cosmetic owned, in [method Content.cosmetic_ids] order.
 func owned() -> Array[StringName]:
 	var found: Array[StringName] = []
@@ -157,9 +173,9 @@ func apply(tick: int) -> Array[SimEvent]:
 
 
 func _buy(id: StringName, tick: int, events: Array[SimEvent]) -> void:
-	var def: CosmeticDef = Content.cosmetic(id)
-	if def == null or owns(id) or _party.gold < def.price:
+	if not can_buy(id):
 		return
+	var def: CosmeticDef = Content.cosmetic(id)
 	_party.gold -= def.price
 	_owned[id] = true
 	var place: int = Content.cosmetic_ids().find(id)

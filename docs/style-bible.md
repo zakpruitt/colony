@@ -1160,8 +1160,8 @@ short of is said in words beside it.
   stat's number changed while the page shows flash `gold_hot`, then `gold`, back to `bone` over 0.4 s;
   what changed while it was hidden shows at rest. The badge counting new skills is on the Hero tab.
 - **The Looks page** (spec 232): the third tab. The hero's figure as it stands in the world (its
-  ribbon, extras and material), three times the world's size, facing right and breathing, in the
-  middle of the left two fifths with an `edge` hairline after them, as on the Hero page; under it,
+  ribbon, extras and material), at three UI pixels to a sheet pixel, facing right and breathing,
+  in the middle of the left two fifths with an `edge` hairline after them, as on the Hero page; under it,
   while a row is pointed at, `Trying on: <name>` in plain `soft`, and nothing at rest. At the
   right, for each kind that has any, a plain `soft` heading (`Colourways`), then a row 22 pixels
   tall for each cosmetic that fits the class, with no box, an `edge` hairline between two and the

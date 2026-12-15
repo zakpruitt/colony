@@ -32,9 +32,9 @@ func state_of(id: StringName, armed: StringName, told: StringName) -> State:
 	var wardrobe: Wardrobe = _simulation.wardrobe
 	if wardrobe.owns(id):
 		return State.WORN if is_worn(id) else State.OWNED
-	if id == armed and can_pay(id):
+	if id == armed and wardrobe.can_buy(id):
 		return State.ARMED
-	if id == told and not can_pay(id):
+	if id == told and not wardrobe.can_buy(id):
 		return State.NEEDS
 	return State.PRICE
 
@@ -49,7 +49,7 @@ func words_of(id: StringName, state: State) -> String:
 		State.ARMED:
 			return ARMED_WORDS % UiFormat.group_thousands(Content.cosmetic(id).price)
 		State.NEEDS:
-			return NEEDS_WORDS % UiFormat.group_thousands(short_by(id))
+			return NEEDS_WORDS % UiFormat.group_thousands(_simulation.wardrobe.short_by(id))
 	return UiFormat.group_thousands(Content.cosmetic(id).price)
 
 
@@ -63,7 +63,7 @@ func colour_of(id: StringName, state: State) -> StringName:
 			return UiColours.BONE
 		State.ARMED:
 			return UiColours.GOLD
-	return UiColours.GOLD if can_pay(id) else UiColours.FAINT
+	return UiColours.GOLD if _simulation.wardrobe.can_buy(id) else UiColours.FAINT
 
 
 ## The tooltip of [param id]'s row as it stands now: what it looks like, then what a click does.
@@ -72,13 +72,14 @@ func tip_of(id: StringName) -> String:
 	var does: String = ""
 	if _simulation.wardrobe.owns(id):
 		does = "Click to take it off." if is_worn(id) else "Click to wear it."
-	elif can_pay(id):
+	elif _simulation.wardrobe.can_buy(id):
 		does = (
 			"Click to buy it for %s gold and wear it, then click again to be sure."
 			% UiFormat.group_thousands(def.price)
 		)
 	else:
-		does = "%s to buy it." % (NEEDS_WORDS % UiFormat.group_thousands(short_by(id)))
+		var short: int = _simulation.wardrobe.short_by(id)
+		does = "%s to buy it." % (NEEDS_WORDS % UiFormat.group_thousands(short))
 	return "%s\n%s" % [def.description, does]
 
 
@@ -92,16 +93,6 @@ func is_worn(id: StringName) -> bool:
 	if def.kind == CosmeticDef.Kind.ABILITY_SKIN:
 		return wardrobe.worn_on(hero.class_id, def.ability) == id
 	return wardrobe.worn(hero.class_id, def.kind) == id
-
-
-## True when the party holds the price of cosmetic [param id].
-func can_pay(id: StringName) -> bool:
-	return _simulation.party.gold >= Content.cosmetic(id).price
-
-
-## The gold the party is short of cosmetic [param id]'s price; 0 when it can pay.
-func short_by(id: StringName) -> int:
-	return maxi(Content.cosmetic(id).price - _simulation.party.gold, 0)
 
 
 ## The heading over cosmetics of [param kind].
