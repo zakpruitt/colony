@@ -75,6 +75,9 @@ func _check_clear_of_frame(main: Main, shown: UiWindow, what: String) -> void:
 ## tabs' line, Reset and the fourth column.
 func _check_width(shown: HeroWindow, width: float, what: String) -> void:
 	assert_eq(shown.content_width, width, "%s: the content %d wide" % [what, width])
+	var caption: Label = shown.readout.label(&"xp_caption")
+	var half: float = HeroReadout.xp_x(width)
+	assert_eq(caption.position.x if caption != null else -1.0, half, "%s: XP at the half" % what)
 	var level: Label = shown.readout.label(&"level")
 	assert_eq(level.position.x + level.size.x, width, "%s: the level at the right edge" % what)
 	var reset: UiButton = shown.points.reset_button
@@ -121,6 +124,45 @@ func test_r1_three_quarters_of_the_room() -> void:
 		await _frames()
 		_check_fits(main, closed, "%s, opened after the change" % to)
 		main.free()
+	await _check_ask_survives()
+	_check_width_without_hero()
+
+
+## A "Learn ...?" asked on the Talents page is still asked after the room changes.
+func _check_ask_survives() -> void:
+	var main: Main = _main(ROOM_SMALL)
+	var knight: Hero = main.simulation.party.heroes[0]
+	raise(knight, 4)
+	var shown: HeroWindow = await _opened(main, knight, HeroWindow.Page.TALENTS)
+	var open: Array[StringName] = AbilityTree.open(knight.def(), knight.talents())
+	assert_false(open.is_empty(), "setup: a node to learn")
+	shown.abilities.press_node(open[0])
+	assert_eq(shown.abilities.asking(), TalentPoints.Ask.LEARN, "setup: asked")
+	main.ui.set_room_for_test(ROOM_LARGE)
+	main.hud.advance(STEP)
+	await _frames()
+	assert_eq(shown.content_width, WIDTHS[ROOM_LARGE], "setup: laid out again")
+	assert_eq(shown.abilities.asking(), TalentPoints.Ask.LEARN, "still asked after the change")
+	assert_eq(shown.points.asked_node, open[0], "the same node asked")
+	assert_true(shown.points.ask_label.visible, "the question shows")
+	var node: AbilityNode = shown.abilities.node(open[0])
+	assert_eq(node.frame_colour(), AbilityNode.HOT, "its ring still gold_hot")
+	main.free()
+
+
+## A window whose hero is missing still takes the width, so the next hero it shows is built at
+## it.
+func _check_width_without_hero() -> void:
+	var simulation := Simulation.new(1)
+	var hero: Hero = simulation.party.heroes[0]
+	var shown := HeroWindow.new(simulation, hero, 0, null, 720.0)
+	shown.hero_id = -1
+	shown.set_width(960.0)
+	assert_eq(shown.content_width, 960.0, "the width taken with no hero")
+	shown.show_hero(hero)
+	var columns: Array[Rect2] = shown.abilities.columns()
+	assert_eq(columns[3].end.x if columns.size() == 4 else 0.0, 960.0, "built at it")
+	shown.free()
 
 
 # --- R2 ------------------------------------------------------------------------
@@ -153,6 +195,10 @@ func test_r2_where_it_stands() -> void:
 				var step: Vector2 = shown.position - opened[i - 1].position
 				assert_eq(step.y, HeroWindows.CASCADE.y, "%s: set down by the cascade" % room)
 				assert_gt(step.x, 0.0, "%s: and right" % room)
+		# Closing one in the middle of the cascade leaves every other in the room.
+		if room == ROOM_LARGE:
+			for gone: int in [0, 1]:
+				await _close_in_cascade(main, 4, gone)
 		# A moved window stays where it was put while another opens and closes.
 		_drag(main.ui, first, Vector2(-40, 30))
 		main.hud.advance(STEP)
@@ -181,6 +227,41 @@ func test_r2_where_it_stands() -> void:
 		main.free()
 
 
+## Opens the first [param count] heroes' windows of [param main], closes the [param gone]th and
+## checks every one still open stands in the room.
+func _close_in_cascade(main: Main, count: int, gone: int) -> void:
+	for id: StringName in main.ui.windows.ids():
+		main.ui.windows.close_window(id)
+	main.ui.windows.reset_places()
+	var heroes: Array[Hero] = main.simulation.party.heroes
+	for i: int in count:
+		main.hud.hero_windows.open(heroes[i].id)
+	main.hud.advance(STEP)
+	main.hud.hero_windows.window_of(heroes[gone].id).close()
+	main.hud.advance(STEP)
+	await _frames()
+	var room := Rect2(Vector2.ZERO, Vector2(main.ui.room()))
+	var opened: Array[UiWindow] = []
+	for i: int in count:
+		var shown: HeroWindow = main.hud.hero_windows.window_of(heroes[i].id)
+		if i == gone:
+			assert_false(shown.is_open(), "setup: %d closed" % gone)
+			continue
+		opened.append(shown)
+		var what: String = "%s, %d open, %d closed: %s" % [room.size, count, gone, shown.window_id]
+		assert_true(room.encloses(shown.get_global_rect()), "%s in the room" % what)
+		_check_clear_of_frame(main, shown, what)
+	_assert_titles_shown(main.ui, opened, "%s, %d closed" % [room.size, gone])
+
+
+## Small rooms: three open with no paragon points, one of the first two closed.
+func test_r2_a_closed_window_leaves_the_cascade_in_the_room() -> void:
+	var main: Main = _main(ROOM_SMALL)
+	for gone: int in [0, 1]:
+		await _close_in_cascade(main, 3, gone)
+	main.free()
+
+
 # --- R3 ------------------------------------------------------------------------
 
 
@@ -195,6 +276,22 @@ func test_r3_the_trees_breathe() -> void:
 			var what: String = "%s%s" % [room, " with medallions" if medallions else ""]
 			_check_tree(shown, knight, what)
 			main.free()
+	# apart from the column's width: (column - 52) / 2 between 44 and 64, held at each end.
+	var simulation := Simulation.new(1)
+	var hero: Hero = simulation.party.heroes[0]
+	for pair: Array in [[608.0, 50.0], [480.0, 44.0], [1000.0, 64.0], [600.0, 49.0]]:
+		var width: float = pair[0]
+		var expected: float = pair[1]
+		var tab := HeroAbilitiesTab.new(simulation, hero.id, width, null)
+		assert_eq(tab.apart, expected, "%d wide: %d apart" % [width, expected])
+		var centres: Array[float] = []
+		for row: AbilityNode in tab.rows(hero.def().abilities[0]):
+			if AbilityTree.augment_of(row.node_id).needs == &"":
+				centres.append(row.position.x + row.size.x / 2.0)
+		assert_eq(centres.size(), 3, "%d wide: three first augments" % width)
+		if centres.size() == 3:
+			assert_eq(centres[1] - centres[0], expected, "%d wide: placed so" % width)
+		tab.free()
 
 
 ## Checks the measures of [param hero]'s tree in [param shown] as R3 gives them.
@@ -425,4 +522,22 @@ func test_r6_one_layout_for_a_change_of_room() -> void:
 		assert_eq(
 			each.layouts - before[i], 1, "%s: the same room again, no layout" % each.window_id
 		)
+	# Quiet again once laid out: 60 frames draw nothing.
+	var after: Array[CanvasItem] = []
+	_items(shown, after)
+	draws[0] = 0
+	names.clear()
+	hooks.clear()
+	for item: CanvasItem in after:
+		var hook: Callable = func() -> void:
+			draws[0] += 1
+			names.append(String(item.name))
+		hooks.append(hook)
+		item.draw.connect(hook)
+	for i: int in QUIET_FRAMES:
+		main.hud.advance(STEP)
+		await get_tree().process_frame
+	assert_eq(draws[0], 0, "nothing drawn at rest after the change: %s" % [names])
+	for i: int in after.size():
+		after[i].draw.disconnect(hooks[i])
 	main.free()

@@ -234,6 +234,19 @@ func press_reset() -> void:
 	refresh(0.0)
 
 
+## Asks [param asked] again about [param node_id] (a question the page asked before it was built
+## again), if the hero can still answer it; a flash under way ends at rest.
+func ask_again(asked: TalentPoints.Ask, node_id: StringName) -> void:
+	var hero: Hero = _hero()
+	if hero == null:
+		return
+	if asked == TalentPoints.Ask.LEARN and hero.can_take(node_id):
+		points.ask_learn(node_id)
+	elif asked == TalentPoints.Ask.RESET and points.reset_reason(hero).is_empty():
+		points.ask_reset(hero)
+	refresh(0.0)
+
+
 ## What the top row is asking.
 func asking() -> TalentPoints.Ask:
 	return points.asked

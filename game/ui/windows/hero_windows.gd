@@ -163,9 +163,22 @@ func _open_count() -> int:
 	return count
 
 
+## The highest place an open, undragged hero window holds, counting each about to take one as
+## taking the next; -1 for none.
+func _last_held() -> int:
+	var last: int = -1
+	for shown: HeroWindow in _place_of:
+		if shown.is_open() and not shown.placed:
+			last = maxi(last, _place_of[shown])
+	for shown: HeroWindow in _field:
+		if shown.is_open() and not shown.placed and not _place_of.has(shown):
+			last += 1
+	return last
+
+
 ## Works out the places of [member _places] from the frame as it stands now: the first centred
 ## in the room's width at the area's top, each after it set down and right, the group moved left
-## as far as the last of those open needs to end inside the room.
+## as far as the last place held needs to end inside the room.
 func _lay_places() -> void:
 	var area: Rect2 = _ui.window_area()
 	var room: float = float(_ui.room().x)
@@ -173,7 +186,7 @@ func _lay_places() -> void:
 	var steps: int = maxi(_field.size() - 1, 0)
 	var sideways: float = (room - window_size.x) / maxf(steps, 1)
 	var step := Vector2(floorf(clampf(sideways, 0.0, CASCADE.x)), CASCADE.y)
-	var last: float = step.x * clampi(_open_count() - 1, 0, steps)
+	var last: float = step.x * clampi(_last_held(), 0, steps)
 	var centred: float = floorf((room - window_size.x) / 2.0)
 	var first := Vector2(maxf(minf(centred, room - window_size.x - last), 0.0), area.position.y)
 	_places.clear()
@@ -456,11 +469,8 @@ func _on_open_changed(_window: UiWindow, shown: HeroWindow) -> void:
 	else:
 		if not shown.is_closing():  # one closing keeps its place until it is gone
 			_place_of.erase(shown)
-		if _fit_heights():
-			_close_up()
-		else:
-			_lay_places()
-			_move_held(null)
+		_fit_heights()
+		_close_up()
 	changed.emit()
 
 
@@ -472,10 +482,9 @@ func _move_held(skip: HeroWindow) -> void:
 			shown.place_at(shown.default_place, Vector2(_ui.room()))
 
 
-## The open hero windows never dragged, grown taller, take the first places again in the order
-## they held them, so the shorter cascade they make stays above the foot.
+## After a close, the open hero windows never dragged take the first places again in the order
+## they held them, so their cascade stays whole, in the room and above the foot.
 func _close_up() -> void:
-	_lay_places()
 	var holding: Array[HeroWindow] = []
 	for shown: HeroWindow in _field:
 		if shown.is_open() and not shown.placed and _place_of.has(shown):
@@ -484,10 +493,9 @@ func _close_up() -> void:
 		func(a: HeroWindow, b: HeroWindow) -> bool: return _place_of[a] < _place_of[b]
 	)
 	for index: int in holding.size():
-		var shown: HeroWindow = holding[index]
-		_place_of[shown] = index
-		shown.default_place = _places[index].round()
-		shown.place_at(shown.default_place, Vector2(_ui.room()))
+		_place_of[holding[index]] = index
+	_lay_places()  # for the places now held
+	_move_held(null)
 	if _bench != null and _bench.is_open() and not _bench.placed:
 		_bench.place_at(_bench.default_place, Vector2(_ui.room()))
 

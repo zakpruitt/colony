@@ -193,7 +193,7 @@ static func xp_x(width: float) -> float:
 
 
 ## Lays the header's lines [param values] out in a window [param width] wide: the level and each
-## number right-aligned, what the hero does after its role.
+## number right-aligned, the XP caption at the half, what the hero does after its role.
 static func lay_out_header(values: Dictionary[StringName, Label], width: float) -> void:
 	var gap: float = HeroWindow.GAP
 	var level: Label = values[&"level"]
@@ -208,6 +208,8 @@ static func lay_out_header(values: Dictionary[StringName, Label], width: float) 
 	health.position.x = most.position.x - health.size.x
 	var xp: Label = values[&"xp"]
 	xp.position.x = width - xp.size.x
+	if values.has(&"xp_caption"):
+		values[&"xp_caption"].position.x = xp_x(width)
 
 
 ## Shows [param count] on [param tag] while above 0, on the top right corner of [param tab], its

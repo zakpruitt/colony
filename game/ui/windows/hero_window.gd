@@ -229,11 +229,15 @@ func show_hero(hero: Hero) -> void:
 ## it has, unless it has that width. [HeroWindows] calls it as the room changes.
 func set_width(width: float) -> void:
 	var hero: Hero = _hero()
-	if width == content_width or hero == null:
-		return
+	var was: float = content_width
 	content_width = width
+	if width == was or hero == null:
+		return
 	layouts += 1
+	var asked: TalentPoints.Ask = points.asked  # a question asked stays asked
+	var node: StringName = points.asked_node
 	_rebuild(hero)
+	abilities.ask_again(asked, node)
 
 
 ## Makes the pages again for [param hero] at the window's width and brings them up to date.
@@ -294,13 +298,14 @@ func body_height() -> float:
 	return PAGE_Y + tallest
 
 
-## Makes the content [param height] UI pixels tall on every tab (so every hero's window is the
-## same size), and the window as big as it then needs. Shorter than [method body_height], the
-## tabs' content scrolls, with room at the right for the scroll bar.
+## Makes the content [param height] UI pixels tall on every tab, and the window as big as it then
+## needs; shorter than [method body_height], it scrolls, with room for the bar. Same size: nothing.
 func set_body_height(height: float) -> void:
 	var short: bool = height < body_height() - 0.5
-	var wide: float = content_width + (SCROLL_ROOM if short else 0.0)
-	_body.custom_minimum_size = Vector2(wide, height)
+	var wanted := Vector2(content_width + (SCROLL_ROOM if short else 0.0), height)
+	if _body.custom_minimum_size == wanted and _body.size == wanted:
+		return
+	_body.custom_minimum_size = wanted
 	_body.size = _body.custom_minimum_size
 	_lay_out_scroll()
 	reset_size()
@@ -330,8 +335,7 @@ func settle() -> void:
 
 
 ## Brings the header and the open tab up to date with the hero and eases the bars, wording and
-## drawing only what has changed. [HeroWindows] calls it every frame for every open window; tests
-## call it.
+## drawing only what has changed. [HeroWindows] calls it every frame for every open window.
 func advance(delta: float) -> void:
 	var hero: Hero = _hero()
 	if hero == null:
@@ -415,8 +419,7 @@ func page_marked(which: Page) -> bool:
 
 
 ## Puts one of the hero's paragon points into paragon stat [param index] (0-based), if the window
-## is open on its Talents tab and the hero has a point; otherwise does nothing. The number keys
-## call it on the front hero window.
+## is open on its Talents tab and the hero has a point. The number keys call it.
 func train_row(index: int) -> void:
 	if is_open() and pages.chosen() == Page.TALENTS:
 		points.spend_paragon(index)
@@ -482,8 +485,9 @@ func _build_header() -> void:
 	health_caption.position = Vector2(TEXT_X, NUMBERS_Y)
 	_body.add_child(health_caption)
 	var xp_caption: Label = WindowText.label("XpCaption", "XP", UiColours.SOFT)
-	xp_caption.position = Vector2(_half(), NUMBERS_Y)
+	xp_caption.position = Vector2(HeroReadout.xp_x(content_width), NUMBERS_Y)
 	_body.add_child(xp_caption)
+	_values[&"xp_caption"] = xp_caption
 	_add_line(&"health", UiColours.BONE, Vector2(0, NUMBERS_Y))
 	_add_line(&"most", UiColours.FAINT, Vector2(0, NUMBERS_Y))
 	_add_line(&"xp", UiColours.SOFT, Vector2(0, NUMBERS_Y))
@@ -546,11 +550,6 @@ func _set_line(key: StringName, text: String) -> void:
 	WindowText.set_text(_values[key], text)
 
 
-## Where the XP half of the numbers line starts.
-func _half() -> float:
-	return HeroReadout.xp_x(content_width)
-
-
 ## Shows only the open tab's content and lights its button.
 func _show_page() -> void:
 	for i: int in _pages.size():
@@ -588,9 +587,8 @@ func _fit_holder() -> void:
 		_holder.size = _holder.custom_minimum_size
 
 
-## Brings the two badges up to date with [param hero] (counting what the open Skills tab shows as
-## seen), pins each to its tab's top right corner and runs a shown one's pulse on by
-## [param delta] seconds.
+## Brings the two badges up to date with [param hero] (what the open Skills tab shows counts as
+## seen), pins each to its tab's corner and runs a shown one's pulse on by [param delta] seconds.
 func _refresh_tags(hero: Hero, delta: float = 0.0) -> void:
 	if hero.level != _learned_at:  # the microskills change only with the level
 		_learned_at = hero.level
@@ -611,7 +609,8 @@ func _draw_body() -> void:
 	_paint(Rect2(0, TAB_LINE_Y, content_width, 1), UiColours.colour(UiColours.EDGE))
 	var health: Color = readout.health_colour()
 	var filled: float = 0.0 if _down else _health.value
-	var tube := Rect2(TEXT_X, BARS_Y, _half() - GAP - TEXT_X, HEALTH_BAR_HEIGHT)
+	var half: float = HeroReadout.xp_x(content_width)
+	var tube := Rect2(TEXT_X, BARS_Y, half - GAP - TEXT_X, HEALTH_BAR_HEIGHT)
 	UiBar.draw_bar(_body, tube, filled, health, health, health, readout.glint_place())
 	var lost: float = roundf(tube.size.x * readout.trail())
 	var kept: float = roundf(tube.size.x * filled)
@@ -623,7 +622,7 @@ func _draw_body() -> void:
 			UiColours.colour(_trail_tint)
 		)
 	var soft: Color = UiColours.colour(UiColours.SOFT)
-	var thin := Rect2(_half(), BARS_Y, content_width - _half(), XP_BAR_HEIGHT)
+	var thin := Rect2(half, BARS_Y, content_width - half, XP_BAR_HEIGHT)
 	UiBar.draw_bar(_body, thin, _xp.value, soft, soft, soft)
 	bars_drawn.assign([tube, thin])
 	bar_colours = PackedColorArray([health, soft])
