@@ -51,6 +51,10 @@ enum Kind {
 	PARTY_REVIVED,
 	STABLE_DEPTH_REACHED,
 	TARGET_DEPTH_CHANGED,
+	# The wardrobe's: a command's result, which no expedition run produces.
+	COSMETIC_BOUGHT,
+	COSMETIC_WORN,
+	COSMETIC_TAKEN_OFF,
 }
 
 var kind: Kind
@@ -98,6 +102,10 @@ var target_id: int = -1
 ## unless said: ARTIFACT_FOUND: 0, with [member source_id] the hero who opened the cache's gate;
 ## HERO_RECRUITED: the gold paid, with [member source_id] the new hero; HERO_FIELDED: 0, with
 ## [member source_id] the hero who came in and [member target_id] the hero who left.
+## For the wardrobe's kinds, with [member target_id] the cosmetic's place in
+## [method Content.cosmetic_ids]: COSMETIC_BOUGHT: the gold paid; COSMETIC_WORN and
+## COSMETIC_TAKEN_OFF: 0, with [member source_id] the class's place in
+## [method Content.hero_class_ids].
 var amount: int = 0
 ## Crit for HIT; "is a heal" for PROJECTILE_LAUNCHED; "the heroes won" for ENCOUNTER_ENDED;
 ## "a hazard sprang" for QUEST_MISSED; "a shield absorbed it" for MISSED.

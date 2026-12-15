@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CosmeticDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/cosmetic_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bard_goldenvoice"
+display_name = "Goldenvoice"
+description = "Turns the bard's glow a warm burnished gold."
+kind = 0
+hero_class = &"bard"
+ability = &""
+price = 300000
+order = 11

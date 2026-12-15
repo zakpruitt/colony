@@ -68,6 +68,7 @@ func _lists() -> Dictionary[String, Array]:
 		"abilities": Content.ability_ids(),
 		"resources": Content.resource_ids(),
 		"gates": Content.gate_ids(),
+		"cosmetics": Content.cosmetic_ids(),
 	}
 
 
@@ -95,6 +96,8 @@ func _getter(folder: String, id: StringName) -> Resource:
 			found = Content.resource_def(id)
 		"gates":
 			found = Content.gate(id)
+		"cosmetics":
+			found = Content.cosmetic(id)
 	return found
 
 
@@ -137,6 +140,7 @@ func test_r2_every_kind_of_content_is_one_row() -> void:
 		"abilities": _ids_on_disk("abilities", _by_id),
 		"resources": _ids_on_disk("resources", _by_area),
 		"gates": _ids_on_disk("gates", _by_id),
+		"cosmetics": _ids_on_disk("cosmetics", _by_order("cosmetics")),
 	}
 	var lists: Dictionary[String, Array] = _lists()
 	for folder: String in expected:

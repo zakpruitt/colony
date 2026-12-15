@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CosmeticDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/cosmetic_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"knight_frostforged"
+display_name = "Frostforged"
+description = "Turns the knight's glow the pale blue of new ice."
+kind = 0
+hero_class = &"knight"
+ability = &""
+price = 900000
+order = 2

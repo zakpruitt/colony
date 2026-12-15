@@ -587,6 +587,21 @@ loads on either with the same progress.
 - **Auto-buy (spec 022).** `camp.set_auto_buy` applies on the next step. While on, the step buys the
   cheapest affordable upgrade on each tick that starts a whole `Camp.AUTO_BUY_SECONDS`, through the same
   path as `buy_upgrade`, so nothing about its timing needs saving. Off, it adds nothing to the state hash.
+- **The wardrobe (spec 230).** Cosmetics are content (`CosmeticDef`, `data/cosmetics/`,
+  `Content.cosmetic_ids()` by `order` then id): a kind (`COLOURWAY`, `EFFECT`, `HAT`, `SKIN`,
+  `ABILITY_SKIN`), the class it fits (or any), an ability skin's ability, and a price in gold.
+  `Simulation.wardrobe` (`Wardrobe`, `sim/party/wardrobe.gd`) is a command field as `camp` is:
+  `buy`, `wear` and `take_off` wait for the next step, where `Wardrobe.apply` runs right after
+  `roster.apply` and reports `COSMETIC_BOUGHT`, `COSMETIC_WORN` and `COSMETIC_TAKEN_OFF`. The colony
+  owns a cosmetic once, for good; what is worn is kept by class, one a slot (`CosmeticDef.slot()`:
+  the kind's name in lower case, or an ability skin's ability id), so it holds for a benched hero
+  and for a class not yet recruited. Nothing under `sim/combat/` or `sim/expedition/` reads it (the
+  `harness` step's `NO_WARDROBE_FOLDERS`), so a dressed game plays as an undressed one. It adds a
+  hash part only once something is owned. `WardrobeSave` (`sim/wardrobe_save.gd`) keeps
+  `wardrobe`: `{"owned": [ids in content order], "worn": {class id: {slot: id}}}`; a save without
+  the key loads with nothing owned or worn, so the version stays 13. Refused by name: an unknown id
+  or one listed twice (`wardrobe.owned[2]`), an unknown class, and a worn cosmetic that is unknown,
+  not owned, does not fit its class or sits in the wrong slot (`wardrobe.worn.knight.hat`).
 - **Files belong to `game/`.** `SaveStore` (`game/save/save_store.gd`) is given its path (default
   `user://colony.save`). It writes JSON to `<path>.tmp` and renames it into place, keeping the previous save as
   `<path>.bak`; reading falls back to the backup, then to an empty dictionary, if a file is missing or damaged.

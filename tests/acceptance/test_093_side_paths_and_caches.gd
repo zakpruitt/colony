@@ -19,7 +19,7 @@ const ROUTE_HASH: String = "cacbae58e5bbc4fe8db95b903945d3e775fac9db988ffd8542cd
 const QUIET_HASHES: Dictionary[int, int] = {3: 3213715282, 8: 1800399020}
 const QUIET_TICKS: int = 6000
 ## The keys of a save before this spec, the side path order spec 096 added and the bench and
-## artifacts spec 112 added.
+## artifacts spec 112 added, and the wardrobe spec 230 added.
 const SAVE_KEYS: Array[String] = [
 	"area",
 	"areas",
@@ -42,6 +42,7 @@ const SAVE_KEYS: Array[String] = [
 	"tick",
 	"upgrades",
 	"version",
+	"wardrobe",
 ]
 ## A level at which every hero has every microskill of its class.
 const SKILLED: int = 12

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CosmeticDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/cosmetic_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tinker_redline"
+display_name = "Redline"
+description = "Turns the tinker's glow the red of a gauge past its limit."
+kind = 0
+hero_class = &"tinker"
+ability = &""
+price = 900000
+order = 14
