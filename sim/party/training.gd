@@ -1,6 +1,6 @@
 class_name Training
 extends RefCounted
-## The heroes' training commands: taking a talent node, spending a paragon point and a fresh
+## The heroes' training commands: taking a talent node, spending paragon points and a fresh
 ## start. A field of [Simulation] with its own queue, as [Roster] is: a command waits for the next
 ## step, which applies them in the order asked.
 
@@ -24,8 +24,9 @@ class Asked:
 	var hero_id: int
 	## The node, for [constant Kind.TAKE].
 	var ability_id: StringName
-	## The stat, for [constant Kind.PARAGON].
+	## The stat, and how many points at most, for [constant Kind.PARAGON].
 	var stat: TrainingDef.Stat
+	var count: int = 1
 
 	func _init(
 		kind_in: Kind,
@@ -53,11 +54,14 @@ func take_talent(hero_id: int, ability_id: StringName) -> void:
 	_asked.append(Asked.new(Asked.Kind.TAKE, hero_id, ability_id))
 
 
-## Asks hero [param hero_id] to put a paragon point into [param stat] at the next step.
-## It goes in then if the hero has an unspent one, with [constant SimEvent.Kind.PARAGON_SPENT]; a
-## hero in a fight fights on with the new numbers. Otherwise nothing happens.
-func spend_paragon(hero_id: int, stat: TrainingDef.Stat) -> void:
-	_asked.append(Asked.new(Asked.Kind.PARAGON, hero_id, &"", stat))
+## Asks hero [param hero_id] to put [param count] paragon points into [param stat] at the next
+## step: as many as it has, up to [param count], with one
+## [constant SimEvent.Kind.PARAGON_SPENT] if any went in; a hero in a fight fights on with the
+## new numbers. With none, nothing happens.
+func spend_paragon(hero_id: int, stat: TrainingDef.Stat, count: int = 1) -> void:
+	var asked := Asked.new(Asked.Kind.PARAGON, hero_id, &"", stat)
+	asked.count = count
+	_asked.append(asked)
 
 
 ## Asks for a fresh start for hero [param hero_id] at the next step: for
@@ -90,7 +94,7 @@ func apply(tick: int) -> Array[SimEvent]:
 			Asked.Kind.TAKE:
 				_take(hero, entry.ability_id, tick, events)
 			Asked.Kind.PARAGON:
-				_paragon(hero, entry.stat, tick, events)
+				_paragon(hero, entry, tick, events)
 			Asked.Kind.RESET:
 				_reset(hero, tick, events)
 	return events
@@ -104,10 +108,11 @@ func _take(hero: Hero, ability_id: StringName, tick: int, events: Array[SimEvent
 	events.append(event)
 
 
-## Puts a paragon point of [param hero] into [param stat]. A hero in a fight fights on with the
-## new numbers; more maximum health leaves the health it has as it is.
-func _paragon(hero: Hero, stat: TrainingDef.Stat, tick: int, events: Array[SimEvent]) -> void:
-	if not hero.paragon.spend(stat):
+## Puts the paragon points of [param hero] that [param entry] asks for into its stat. A hero in a
+## fight fights on with the new numbers; more maximum health leaves the health it has as it is.
+func _paragon(hero: Hero, entry: Asked, tick: int, events: Array[SimEvent]) -> void:
+	var stat: TrainingDef.Stat = entry.stat
+	if hero.paragon.spend(stat, entry.count) <= 0:
 		return
 	var fight: Battle = _expedition.battle
 	var fighter: Combatant = fight.combatant(hero.id) if fight != null else null

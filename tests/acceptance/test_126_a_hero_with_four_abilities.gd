@@ -165,7 +165,7 @@ func test_r4_a_point_a_level_then_paragon() -> void:
 	assert_eq(paragon[24], 0, "no paragon at 24")
 	assert_eq(paragon[25], 1, "the first at 25")
 	assert_eq(paragon[26], 2, "two at 26")
-	assert_true(hero.paragon.spend(TrainingDef.Stat.POWER), "one spent")
+	assert_gt(hero.paragon.spend(TrainingDef.Stat.POWER), 0, "one spent")
 	assert_eq(hero.paragon.points(), 1, "less those spent")
 
 
@@ -218,7 +218,7 @@ func test_r7_it_saves_and_loads_and_a_bad_save_is_refused() -> void:
 	for node: StringName in nodes:
 		assert_true(hero.take_talent(node), "%s taken" % node)
 	hero.used.assign([SECOND, FIRST] as Array[StringName])
-	assert_true(hero.paragon.spend(TrainingDef.Stat.POWER), "a paragon point spent")
+	assert_gt(hero.paragon.spend(TrainingDef.Stat.POWER), 0, "a paragon point spent")
 	var data: Dictionary = sim.to_save()
 	data["artifacts"] = [String(CLASS)]
 	var parsed: Dictionary = _through_json(data)
