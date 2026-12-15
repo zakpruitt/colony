@@ -17,6 +17,7 @@ const STRONG_LEVEL: int = 30
 ## The words the goal for the Slime King says at the moment of the loss: 600 game seconds are
 ## 400 real ones.
 const WARY_AT_LOSS: String = "Beaten by the Slime King. Trying again in 6:40, or a level sooner"
+const WARY_LINE: String = "Wary of the Slime King, the party grows before it goes back"
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -29,30 +30,19 @@ func after_each() -> void:
 	_hud = null
 
 
-## True while [param sim]'s fight holds a guardian.
-static func _fighting_guardian(sim: Simulation) -> bool:
-	var battle: Battle = sim.expedition.battle
-	if battle == null:
-		return false
-	for monster: Combatant in battle.monsters:
-		if Content.monster(monster.def_id).guardian:
-			return true
-	return false
-
-
 ## Steps [param sim] until a fight that holds a guardian ends, losing it outright as it starts
 ## if [param lose]. Returns the events of every tick stepped.
 static func _fight_guardian(sim: Simulation, lose: bool) -> Array[SimEvent]:
 	var events: Array[SimEvent] = []
 	for i: int in LIMIT_TICKS:
-		var guarded: bool = _fighting_guardian(sim)
+		var guarded: bool = _guardian_fought(sim)
 		if lose and guarded:
 			for fighter: Combatant in sim.expedition.battle.heroes:
 				fighter.health = 0
 		sim.step()
 		var drained: Array[SimEvent] = sim.drain_events()
 		events.append_array(drained)
-		if guarded and not _kinds(drained, SimEvent.Kind.ENCOUNTER_ENDED).is_empty():
+		if guarded and not _of_kind(drained, SimEvent.Kind.ENCOUNTER_ENDED).is_empty():
 			return events
 	return events
 
@@ -80,19 +70,10 @@ static func _step_level_held(sim: Simulation, ticks: int) -> Array[SimEvent]:
 	return events
 
 
-## The events of [param kind] among [param events].
-static func _kinds(events: Array[SimEvent], kind: SimEvent.Kind) -> Array[SimEvent]:
-	var found: Array[SimEvent] = []
-	for event: SimEvent in events:
-		if event.kind == kind:
-			found.append(event)
-	return found
-
-
 ## Steps [param sim] once and checks the wariness ended then, told by WARY_ENDED of stage 5.
 func _ends_on_next_step(sim: Simulation, why: String) -> void:
 	assert_true(sim.expedition.wariness.is_wary(), "wary before: " + why)
-	var ended: Array[SimEvent] = _kinds(run_ticks(sim, 1), SimEvent.Kind.WARY_ENDED)
+	var ended: Array[SimEvent] = _of_kind(run_ticks(sim, 1), SimEvent.Kind.WARY_ENDED)
 	assert_false(sim.expedition.wariness.is_wary(), "ended: " + why)
 	assert_eq(ended.size(), 1, "one WARY_ENDED: " + why)
 	if ended.size() == 1:
@@ -115,9 +96,9 @@ func test_r1_the_guardians_numbers() -> void:
 			hero.health = hero.max_health()
 		before_guardian(sim, KING_STAGE, 0.0, true)
 		var events: Array[SimEvent] = _fight_guardian(sim, false)
-		var ended: Array[SimEvent] = _kinds(events, SimEvent.Kind.ENCOUNTER_ENDED)
+		var ended: Array[SimEvent] = _of_kind(events, SimEvent.Kind.ENCOUNTER_ENDED)
 		var won: bool = not ended.is_empty() and ended[-1].flag
-		var slain: bool = not _kinds(events, SimEvent.Kind.GUARDIAN_SLAIN).is_empty()
+		var slain: bool = not _of_kind(events, SimEvent.Kind.GUARDIAN_SLAIN).is_empty()
 		gut.p("level %d: won %s at %.1f s" % [level, won, sim.seconds()])
 		assert_false(ended.is_empty(), "the fight at level %d ends" % level)
 		assert_eq(won and slain, level == STRONG_LEVEL, "a level-%d party wins" % level)
@@ -142,8 +123,8 @@ func test_r2_a_beaten_party_is_wary() -> void:
 	var deepest: int = e.depth
 	for i: int in left:
 		var events: Array[SimEvent] = _step_level_held(sim, 1)
-		if not _kinds(events, SimEvent.Kind.ENCOUNTER_STARTED).is_empty():
-			fights += 1 if _fighting_guardian(sim) else 0
+		if not _of_kind(events, SimEvent.Kind.ENCOUNTER_STARTED).is_empty():
+			fights += 1 if _guardian_fought(sim) else 0
 		deepest = maxi(deepest, e.depth)
 	assert_eq(fights, 0, "no fight holds the guardian in ten game minutes")
 	assert_eq(deepest, KING_STAGE, "the party stays on the guardian's stage")
@@ -161,19 +142,21 @@ func test_r2_a_beaten_party_is_wary() -> void:
 	e.target_depth = KING_STAGE + 1
 	e._place(Arrival.column(sim.labyrinth, e.depth))
 	sim.set_target_depth(KING_STAGE - 1)
-	var at_king: Callable = func() -> bool: return _fighting_guardian(sim)
+	var at_king: Callable = func() -> bool: return _guardian_fought(sim)
 	assert_true(step_until(sim, at_king, LIMIT_TICKS), "meets the guardian on the way up")
 	_fight_guardian(sim, true)
 	assert_true(e.wariness.is_wary(), "wary after losing on the way up")
 	sim.set_target_depth(KING_STAGE - 1)
 	run_ticks(sim, 1)
-	assert_true(step_until(sim, revived, LIMIT_TICKS), "revived below")
+	# A lambda keeps the values it was made with: this one asks the second run.
+	var up: Callable = func() -> bool: return e.state != Expedition.State.REVIVING
+	assert_true(step_until(sim, up, LIMIT_TICKS), "revived below")
 	assert_true(e.is_holding(), "holding below the guardian")
 	var highest: int = e.depth
 	for i: int in ticks_in(120.0):
 		_step_level_held(sim, 1)
 		highest = mini(highest, e.depth)
-		fights += 1 if _fighting_guardian(sim) else 0
+		fights += 1 if _guardian_fought(sim) else 0  # ticks of a fight, here
 	assert_eq(highest, KING_STAGE + 1, "it stays below the guardian")
 	assert_eq(fights, 0, "and does not fight it")
 
@@ -246,7 +229,7 @@ func test_r4_the_party_says_so() -> void:
 	_make_hud(sim, false)
 	_hear_events()
 	assert_true(_guardian_wipe(KING_STAGE), "beaten by the Slime King")
-	var began: Array[SimEvent] = _kinds(_events, SimEvent.Kind.WARY_BEGAN)
+	var began: Array[SimEvent] = _of_kind(_events, SimEvent.Kind.WARY_BEGAN)
 	assert_eq(began.size(), 1, "WARY_BEGAN once")
 	if began.size() == 1:
 		assert_eq(began[0].amount, KING_STAGE, "with the guardian's stage")
@@ -256,14 +239,20 @@ func test_r4_the_party_says_so() -> void:
 	_step_until(func() -> bool: return false, GamePace.ticks_in(60.0))
 	var later: String = WARY_AT_LOSS.replace("6:40", "5:40")
 	assert_true(_hud.goals.lines().has(later), "a minute later: %s" % [_hud.goals.lines()])
-	var noted: int = 0
+	# The wipe's own line says what beat the party; one more line says it is wary.
+	var beaten: int = 0
+	var wary: int = 0
 	for i: int in _hud.journal.count():
-		noted += 1 if _hud.journal.sentence_of(i).begins_with("Beaten by the Slime King") else 0
-	assert_eq(noted, 1, "the journal notes the loss once: %s" % [_hud.journal.lines()])
-	_hear_events()
+		var said: String = _hud.journal.sentence_of(i)
+		beaten += 1 if said.begins_with("Beaten by the Slime King") else 0
+		wary += 1 if said == WARY_LINE else 0
+	var text: String = "\n".join(_hud.journal.lines())
+	assert_eq(beaten, 1, "the wipe's line, once:\n" + text)
+	assert_eq(wary, 1, "the loss noted once:\n" + text)
+	_events.clear()
 	_sim.set_guardian_order(CHALLENGE)
 	_step_until(func() -> bool: return true, 1)
-	var ended: Array[SimEvent] = _kinds(_events, SimEvent.Kind.WARY_ENDED)
+	var ended: Array[SimEvent] = _of_kind(_events, SimEvent.Kind.WARY_ENDED)
 	assert_eq(ended.size(), 1, "WARY_ENDED once")
 	if ended.size() == 1:
 		assert_eq(ended[0].amount, KING_STAGE, "with the guardian's stage")

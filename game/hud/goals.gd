@@ -194,6 +194,14 @@ static func holding_hint() -> String:
 	)
 
 
+## The guardian goal's hint while the party keeps from the guardian that beat it.
+static func wary_hint() -> String:
+	return (
+		"Beaten, the party hunts here and grows before it goes back: Orders (%s) sends it now."
+		% KeyBook.label(UiRoot.ORDERS)
+	)
+
+
 ## True while the tracker is on screen: while it is wanted ([kbd]G[/kbd]).
 func is_shown() -> bool:
 	return _on_screen
@@ -388,6 +396,13 @@ func _guardian_goal() -> Goal:
 	# The Hold order keeps the party from the guardian on its depth (or the one above).
 	if e.is_holding() and (depth == e.depth or depth == e.depth - 1):
 		goal.hint = holding_hint()
+	# Wary of it after a loss: why, and until when by the wall clock.
+	if e.wariness.is_wary() and e.wariness.stage == depth:
+		var left: float = GamePace.real(e.wariness.seconds_left(_simulation.tick))
+		goal.sentence = (
+			"Beaten by the %s. Trying again in %s, or a level sooner" % [who, UiFormat.clock(left)]
+		)
+		goal.hint = wary_hint()
 	goal.target = depth
 	goal.area = e.place
 	goal.done = "Goal: beat the %s" % who
@@ -648,6 +663,7 @@ func _read_from_changed() -> bool:
 	_read_from.see(_cheapest > 0 and gold >= _cheapest)
 	_read_from.see(ceili(GamePace.real(_push_left())) if _counting() else -1)
 	_read_from.see(e.is_holding())
+	_read_from.see(ceili(GamePace.real(e.wariness.seconds_left(_simulation.tick))))
 	_read_from.see(e.battle != null)
 	if _guardian_room.x > 0:
 		_read_from.see(e.chambers.is_populated(_guardian_room.x, _guardian_room.y))

@@ -180,6 +180,7 @@ func step(tick: int) -> void:
 	_tick = tick
 	chambers.tick = tick
 	_apply_commands()
+	wariness.check(self)
 	match state:
 		State.TRAVELLING:
 			_travel()
@@ -217,14 +218,15 @@ func level_at(stage: int) -> int:
 	return _here.level_at(stage)
 
 
-## True while the party is being kept from a living guardian by the Hold order: its way to the
-## target depth leads through the guardian's chamber on this depth (down) or the one above (up).
+## True while the party is being kept from a living guardian, by the Hold order or by its
+## [member wariness] of it: its way to the target depth leads through the guardian's chamber on
+## this depth (down) or the one above (up).
 func is_holding() -> bool:
-	if guardian_order != GuardianOrder.HOLD or _is_away():
+	if _is_away():
 		return false
 	if depth < target_depth:
-		return chambers.guardian_alive(depth)
-	return depth > target_depth and chambers.guardian_alive(depth - 1)
+		return wariness.keeps_from(self, depth)
+	return depth > target_depth and wariness.keeps_from(self, depth - 1)
 
 
 ## The events recorded since the last call, oldest first.
@@ -328,6 +330,7 @@ func hash_parts() -> Array:
 	if battle != null:
 		parts.append([battle.tick, battle.result(), EncounterRoll.hash_parts(battle.fighters())])
 	parts.append_array(_orders.hash_parts(self))
+	parts.append_array(wariness.hash_parts())
 	return parts
 
 
@@ -472,12 +475,8 @@ func _start_climb(direction: int) -> void:
 
 
 func _climb() -> void:
-	# Hold set on the way up to a living guardian: back down to the level it left.
-	if (
-		_climb_direction < 0
-		and guardian_order == GuardianOrder.HOLD
-		and chambers.guardian_alive(depth - 1)
-	):
+	# Kept from a living guardian on the way up to it: back down to the level it left.
+	if _climb_direction < 0 and wariness.keeps_from(self, depth - 1):
 		StageCrossing.turn_back(self)
 	var speed: float = CLIMB_SPEED * _upgrade(UpgradeDef.Stat.TRAVEL_SPEED)
 	var stride: float = speed / Simulation.TICKS_PER_SECOND
@@ -659,6 +658,9 @@ func _end_battle(won: bool) -> void:
 	for fighter: Combatant in fought.heroes:
 		_fallen[fighter.id] = Vector2(fighter.x, room.floor_row())
 	_wipe()
+	for monster: Combatant in survivors:
+		if Content.monster(monster.def_id).guardian:
+			wariness.begin(self, level.depth)
 
 
 # --- Rest, wipe and revival ----------------------------------------------------

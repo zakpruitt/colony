@@ -80,7 +80,7 @@ static func stride(run: Expedition, goal: float) -> float:
 ## The distance [param run]'s anchor walks toward on its stage: the way on or the way back toward
 ## its target, or, at the target or [param holding] back from a guardian (it then hunts there as
 ## if it were the target), the end of the course it faces; under Hold, never into a living
-## guardian's chamber.
+## guardian's chamber, nor, while wary of it, into the chamber of the guardian that beat it.
 static func walk_goal(run: Expedition, holding: bool) -> float:
 	var line: StageCourse = course(run)
 	var goal: float
@@ -92,8 +92,7 @@ static func walk_goal(run: Expedition, holding: bool) -> float:
 		goal = line.end
 	else:
 		goal = line.start
-	var hold: bool = run.guardian_order == Expedition.GuardianOrder.HOLD
-	if hold and run.chambers.guardian_alive(run.depth):
+	if run.wariness.keeps_from(run, run.depth):
 		var guarded: Vector2 = line.stretch_of(ChamberRules.way_on_room(line))
 		goal = PartyOrders.short_of_stretch(guarded, run.x, goal)
 	return goal

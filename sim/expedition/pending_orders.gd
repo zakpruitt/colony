@@ -32,6 +32,9 @@ func apply(run: Expedition) -> void:
 	if guardians in Expedition.GuardianOrder.values() and guardians != run.guardian_order:
 		run.guardian_order = guardians as Expedition.GuardianOrder
 		run._emit(SimEvent.Kind.ORDER_CHANGED, -1, PartyOrders.GUARDIANS, run.guardian_order)
+	if guardians in Expedition.GuardianOrder.values():
+		# Any guardian order, the one held too, sends a wary party back to its orders.
+		run.wariness.end(run)
 	if side in Expedition.SidePaths.values() and side != run.side_paths:
 		run.side_paths = side as Expedition.SidePaths
 		run._emit(SimEvent.Kind.ORDER_CHANGED, -1, PartyOrders.SIDE_PATHS, run.side_paths)
