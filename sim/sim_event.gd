@@ -55,6 +55,8 @@ enum Kind {
 	COSMETIC_BOUGHT,
 	COSMETIC_WORN,
 	COSMETIC_TAKEN_OFF,
+	WARY_BEGAN,
+	WARY_ENDED,
 }
 
 var kind: Kind

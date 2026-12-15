@@ -42,6 +42,8 @@ const _SLOT_SPAN: int = 8
 const GUARDIAN_EVERY: int = 5
 ## How long a beaten guardian's chamber stays empty, instead of RESPAWN_SECONDS.
 const GUARDIAN_RESPAWN_SECONDS: float = 1800.0
+## Game seconds a party beaten by a guardian keeps from it, at most ([GuardianWariness]).
+const WARY_SECONDS: float = 600.0
 
 ## How many monsters wait in a chamber of each kind, both ends included.
 const PLAIN_MONSTERS: Vector2i = Vector2i(2, 3)
@@ -105,6 +107,8 @@ var travel: AreaTravel:
 var chambers: Chambers
 ## What the party works on while WORKING.
 var work: QuestWork
+## Whether the party keeps from a guardian that beat it, and until when.
+var wariness: GuardianWariness = GuardianWariness.new()
 
 var _labyrinth: Labyrinth
 ## The area of [member _labyrinth], where the party is, and the areas' other state.
