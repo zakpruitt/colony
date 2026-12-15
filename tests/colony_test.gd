@@ -336,10 +336,9 @@ func tree_class_ids() -> Array[StringName]:
 	return found
 
 
-## Counts what heroes did over [param ticks] of [param sim]'s play: the tick each node was taken
-## (from [param taken], which holds the nodes held from the start at tick 0) and each ability's
-## uses, keyed "<hero id> <ability id>". With [param path] >= 0 the heroes spend on that path; with
-## [param buying] the camp buys the cheapest upgrade it can each tick.
+## Counts what heroes did over [param ticks] of [param sim]'s play, buying if [param buying]: the
+## tick each node was taken (from [param taken], which holds the nodes held from the start at tick
+## 0) and each ability's uses, keyed "<hero id> <ability id>"; heroes spend on [param path] >= 0.
 func _play_and_count(
 	sim: Simulation,
 	ticks: int,
@@ -389,8 +388,7 @@ func _unseen_of(
 	return unseen
 
 
-## "<ability> <uses>" for each key of [param held] (keyed "<hero id> <ability id>"), from
-## [param uses].
+## "<ability> <uses>" for each key of [param held] ("<hero id> <ability id>"), from [param uses].
 static func _uses_text(held: Dictionary[String, int], uses: Dictionary[String, int]) -> String:
 	var parts: PackedStringArray = []
 	for key: String in held:
