@@ -191,6 +191,22 @@ data change brightness on purpose. The pattern is laid over the world in whole w
 walks through it. The eyes take it too: a baked sheet cannot tell an eye from another lit pixel. Monsters
 and the class pictures have none.
 
+### Colourways
+
+`HeroLooks` (`game/art/hero_looks.gd`, spec 231). A colourway is a cosmetic that puts a class's heroes
+in another colour: a line `<id>`, `<id>_hot` and `<id>_dim` in the Deepglow list, made as a class's
+are (`_hot` 72% of the way to white, `_dim` 42% of the colour). Worn, it stands wherever the class's
+colour stood on the hero: the sheet's class colours, eyes and the Tinker's lamp included (a copy of
+the sheet with those three colours swapped, made once a colourway), the rim, the ribbon, the idle
+extras, the drone's blades and the Ranger's pet, and the moving material, whose hue is turned by the
+angle from the class's colour to the colourway's while its pattern stays the class's. What a hero
+throws takes it too: its numbers, its ability's name, its wind-up glow, its abilities' drawn colour
+and a quest's mending light. Its picture in the frames, windows, camp cards and tally wears it. A
+status's colour stays the status's, and the class's name in text, its recruit picture and its colour
+in a list (`UiColours`) stay the class's: a colourway dresses a hero, it does not rename a class.
+Choose a colourway's colour far enough round from its class's that the two do not read as one at a
+glance, and bright enough (brightest channel near 255) that its `_dim` still shows on the black.
+
 ## Monsters in Deepglow
 
 | Monster | Area (its light) | Sheet size | Parts |

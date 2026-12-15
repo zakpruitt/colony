@@ -26,6 +26,8 @@ const KINDS: Dictionary[StringName, Kind] = {
 const KIND: StringName = &"hero_material"
 const OVERLAY: StringName = &"material_overlay"
 const PIXEL: StringName = &"material_pixel"
+## How far round the colour wheel the material's colours are turned, in turns: a colourway's.
+const TURN: StringName = &"material_turn"
 
 ## How many of the shader parameters above have been set, since the process started.
 static var parameters_set: int = 0
@@ -41,6 +43,13 @@ static func wear(look: ShaderMaterial, kind: Kind, overlay: bool = false) -> voi
 	look.set_shader_parameter(KIND, int(kind))
 	look.set_shader_parameter(OVERLAY, overlay)
 	parameters_set += 2
+
+
+## Turns every colour [param look]'s material paints [param turns] of the way round the colour
+## wheel, its brightness kept: the hue of a hero's colourway from its class's. Set once a change.
+static func turn(look: ShaderMaterial, turns: float) -> void:
+	look.set_shader_parameter(TURN, turns)
+	parameters_set += 1
 
 
 ## The kind [param look] draws; NONE for any material that wears none.

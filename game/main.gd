@@ -34,6 +34,8 @@ var simulation: Simulation
 var driver: SimDriver
 ## The labyrinth, the party and the monsters, drawn from [member simulation].
 var world: World
+## What colour each hero is drawn in, made with the world; handed to whatever draws a hero.
+var looks: HeroLooks
 ## Where progress is kept. Null means this run does not load or save: tests, screenshots and
 ## headless runs. Set it before the scene enters the tree to choose the file.
 var save_store: SaveStore
@@ -151,9 +153,11 @@ func _start_play() -> void:
 	driver.simulation = simulation
 	driver.ticked.connect(_on_ticked)
 	add_child(driver)
+	looks = HeroLooks.new(simulation.wardrobe)
 	world = World.new()
 	world.name = "World"
 	world.simulation = simulation
+	world.looks = looks
 	world_viewport.add_child(world)
 	world.glow = WorldGlow.new()  # inside the world's viewport, so drawn before it in a frame
 	world.glow.name = "WorldGlow"
@@ -163,6 +167,7 @@ func _start_play() -> void:
 	effects.name = "CombatEffects"
 	world_viewport.add_child(effects)
 	effects.setup(world, simulation)
+	_hand_looks()
 	hud = Hud.new()
 	hud.name = "Hud"
 	hud_layer.add_child(hud)
@@ -186,6 +191,13 @@ func _start_play() -> void:
 	ui.milestones = milestones
 	ui.windows.open_waiting()  # under the away report, when there is one
 	_welcome()
+
+
+## Gives the effects' colours of a blow, a callout and a wind-up [member looks], so a hero's
+## follow what it wears.
+func _hand_looks() -> void:
+	# One object answers for the combat effects, the abilities' and the status marks.
+	effects.hit_colours.looks = looks
 
 
 ## Opens the help window by itself the first time a new game is played, and notes in

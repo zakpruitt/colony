@@ -2,8 +2,9 @@ class_name Deepglow
 extends RefCounted
 ## The Deepglow colours (docs/style-bible.md), read from assets/style/deepglow.txt, the one source
 ## the art tool and the game share. Each line of the file is `<hex> <name>`. A class's colours are
-## `<id>`, `<id>_hot` and `<id>_dim`; an area's light is `<id>_light` (with `_hot` and `_dim`), its
-## cave ramp `<id>_0` to `<id>_7` and its glows `<id>_flora` and `<id>_flora_2`.
+## `<id>`, `<id>_hot` and `<id>_dim`, and so are a colourway's (its cosmetic's id); an area's
+## light is `<id>_light` (with `_hot` and `_dim`), its cave ramp `<id>_0` to `<id>_7` and its
+## glows `<id>_flora` and `<id>_flora_2`.
 
 const PATH: String = "res://assets/style/deepglow.txt"
 const RAMP_STEPS: int = 8
@@ -34,6 +35,12 @@ static func has_colour(colour_name: StringName) -> bool:
 ## The colour of the hero class [param class_id], with its hot and dim.
 static func of_class(class_id: StringName) -> DeepglowTone:
 	return _tone(String(class_id))
+
+
+## The colours of the colourway cosmetic [param cosmetic_id], with its hot and dim: a hero who
+## wears it is drawn in them for its class's ([HeroLooks]).
+static func of_colourway(cosmetic_id: StringName) -> DeepglowTone:
+	return _tone(String(cosmetic_id))
 
 
 ## The light of the area [param area_id], with its hot and dim.

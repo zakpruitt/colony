@@ -352,7 +352,7 @@ func _mend_by(id: int) -> void:
 	if hero == null:
 		_mending = [Deepglow.colour(&"bone"), white, white]
 		return
-	var tone: DeepglowTone = Deepglow.of_class(hero.class_id)
+	var tone: DeepglowTone = _world.looks.tone_of(hero.class_id)
 	_mending = [tone.colour, tone.hot, white]
 
 

@@ -29,7 +29,7 @@ func launch(event: SimEvent, age: float) -> void:
 		target.position + aim,
 		flight,
 		age,
-		HitColours.thrown_by(_world.simulation, event.source_id),
+		HitColours.thrown_by(_world.simulation, event.source_id, _world.looks),
 		event.target_id
 	)
 	_world.effects_layer.add_child(bolt)

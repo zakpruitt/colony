@@ -172,6 +172,8 @@ func _init(hero: Hero, hud: Hud) -> void:
 	hero_id = hero.id
 	_hero = hero
 	_hud = hud
+	if hud != null and hud.looks != null:
+		hud.looks.changed.connect(_on_looks_changed)
 	_class_id = hero.def().look()
 	_tint = ClassTint.of_look(_class_id)
 	_trail_tint = HeroReadout.dim_of(_tint)
@@ -266,7 +268,8 @@ func refresh(hero: Hero, delta: float) -> void:
 		if _dead:
 			icon.texture = _hud.icon(part) if _hud != null else null
 		else:
-			icon.texture = HeroPortrait.of(part)
+			var looks: HeroLooks = _hud.looks if _hud != null else null
+			icon.texture = HeroPortrait.of(part, HeroPortrait.worn_by(hero, looks))
 	_refresh_marker(hero, delta)
 	_refresh_statuses()
 	var dim: bool = FramePiece.blink_dim()
@@ -516,3 +519,10 @@ func _bar_fraction() -> float:
 
 static func _health_fraction(hero: Hero) -> float:
 	return clampf(float(hero.health) / float(maxi(hero.max_health(), 1)), 0.0, 1.0)
+
+
+## Has the portrait cut again at the next [method advance] when its hero's class [param changed]
+## what it wears.
+func _on_looks_changed(changed: StringName) -> void:
+	if _hero != null and changed == _hero.class_id:
+		_icon_part = &""

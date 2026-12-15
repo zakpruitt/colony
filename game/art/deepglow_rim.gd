@@ -42,9 +42,12 @@ static func figure(
 ) -> Dictionary[StringName, Texture2D]:
 	var first: AtlasTexture = sheet.part(StringName(sheet.part_names[0]))
 	var path: String = first.atlas.resource_path
+	# A dyed copy keeps its sheet's path: its dye tells it apart.
+	var dyed: SpriteLook.DyedSheet = sheet as SpriteLook.DyedSheet
+	var source: String = dyed.dye if dyed != null else path
 	var key: String = (
 		"%s %s %s %s %s"
-		% [path, ",".join(shown), edge_share, edge.to_html(false), top.to_html(false)]
+		% [source, ",".join(shown), edge_share, edge.to_html(false), top.to_html(false)]
 	)
 	if _kept.has(key):
 		return _kept[key]

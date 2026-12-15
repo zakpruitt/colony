@@ -108,6 +108,9 @@ var tally: TallyWindow
 ## Area map window.
 var area_map: AreaMapWindow
 
+## What colour each hero is drawn in, the world's: its frames' and the tally's portraits wear it.
+var looks: HeroLooks
+
 var _simulation: Simulation
 var _world: World
 var _effects: CombatEffects
@@ -199,6 +202,7 @@ func setup(
 	_simulation = simulation
 	_world = world
 	_effects = effects
+	looks = world.looks if world != null else null
 	_icons = PixelSheet.load_sheet(HudFrame.ICONS_PATH)
 	veil = CrossingVeil.new()
 	add_child(veil)

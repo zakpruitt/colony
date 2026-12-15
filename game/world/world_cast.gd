@@ -53,6 +53,7 @@ func setup(world: World) -> void:
 	_world = world
 	name = "Characters"
 	position = World.FEET_LIFT
+	world.looks.changed.connect(_dress)
 
 
 ## Brings the cast up to the simulation's state with [param built] the levels built around the
@@ -226,6 +227,15 @@ func leave(for_good: bool) -> void:
 		_built = []
 
 
+## Dresses every hero of class [param class_id] showing in the colourway it wears now.
+func _dress(class_id: StringName) -> void:
+	var worn: StringName = _world.looks.colourway_of(class_id)
+	for hero: Hero in _world.simulation.party.heroes:
+		var sprite: CharacterSprite = sprites.get(hero.id, null)
+		if hero.class_id == class_id and sprite != null:
+			sprite.look.colourway = worn
+
+
 func _add_sprite(id: int, sprite: CharacterSprite, at: Vector2) -> void:
 	add_child(sprite)
 	sprite.set_process(false)
@@ -252,6 +262,8 @@ func _ensure_heroes() -> void:
 		var sprite: CharacterSprite = CharacterSprite.for_hero(hero.def().look())
 		if sprite == null:
 			continue
+		# Dressed first, so the rim with the area's light is made once, in the colourway.
+		sprite.look.colourway = _world.looks.colourway_of(hero.class_id)
 		sprite.area = _world.labyrinth_view.area
 		ranges[hero.id] = hero.def().attack_range
 		_add_sprite(hero.id, sprite, _world.party_feet.of_hero(hero.id))

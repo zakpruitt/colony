@@ -361,8 +361,9 @@ func test_r4_handlers_have_one_name() -> void:
 		hears.append(handler.get_method())
 	assert_gt(hears.size(), 10, "the listeners hear the world's events: %s" % [hears])
 	for method: String in hears:
+		# HeroLooks.hear keeps the wardrobe's state, the one listener that is no view (spec 231).
 		assert_true(
-			method == "_on_sim_event" or method.begins_with("<anonymous"),
+			method == "_on_sim_event" or method == "hear" or method.begins_with("<anonymous"),
 			"%s hears the world's events" % method
 		)
 

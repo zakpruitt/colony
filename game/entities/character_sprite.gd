@@ -490,7 +490,8 @@ func _build(sheet: PixelSheet, sheet_path: String) -> void:
 		look.shine(self, _rig, _parts)
 		if sheet_path.begins_with(HEROES_DIR + "/"):
 			var class_id: StringName = StringName(sheet_path.get_file().get_basename())
-			look.rim = Deepglow.of_class(class_id).colour
+			look.hero_class = class_id
+			look.rim = HeroLooks.class_tone(class_id).colour
 			_add_life(class_id)
 			look.draw_rim(_parts, area, _life)
 			HeroMaterial.wear(look.figure, HeroMaterial.of(class_id))
@@ -542,6 +543,7 @@ func _add_cloth(class_id: StringName) -> void:
 	if cloth == null:
 		return
 	look.cloth = worn
+	look.ribbon = cloth
 	cloth.visibility_layer = visibility_layer
 	add_child(cloth)
 

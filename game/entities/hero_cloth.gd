@@ -77,6 +77,8 @@ var _links: PackedVector2Array = []
 var _colours: PackedColorArray = []
 var _under: PackedColorArray = []
 var _length: float = 0.0
+## True for a ribbon two rows deep.
+var _two_rows: bool = true
 ## The anchor's point in the head's own pixels (the canvas pixel's centre), at rest.
 var _anchor: Vector2 = Vector2.ZERO
 ## The body at rest, facing right, in pixels from the pivot pixel: what a fallen hero lies on.
@@ -129,10 +131,19 @@ static func make(
 	cloth._box = _body_box(sheet)
 	var count: int = mini(links_in_row, MAX_LINKS)
 	cloth._links.resize(count)
-	cloth._paint(Deepglow.of_class(class_id), count, not ONE_ROW.has(class_id))
+	cloth._two_rows = not ONE_ROW.has(class_id)
+	cloth._paint(HeroLooks.class_tone(class_id), count, cloth._two_rows)
 	cloth._pixels.resize(count * SEGMENT_PIXELS)
 	cloth._pixel_colours.resize(count * SEGMENT_PIXELS)
 	return cloth
+
+
+## Paints the ribbon in [param tone]'s colours from now on: a hero's colourway put on or taken off.
+func dye(tone: DeepglowTone) -> void:
+	_paint(tone, _links.size(), _two_rows)
+	if _laid:
+		_raster()
+		queue_redraw()
 
 
 ## The ribbon's links, in the world, anchor first.

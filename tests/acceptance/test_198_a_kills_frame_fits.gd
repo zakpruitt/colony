@@ -34,6 +34,7 @@ const HUES: Array[StringName] = [
 ## The listeners of the world's events, by script and method, in the order they hear one, as the
 ## game had them before each said what it hears.
 const ORDER: PackedStringArray = [
+	"hero_looks.gd.hear",
 	"side_props.gd._on_sim_event",
 	"quest_props.gd._on_sim_event",
 	"quest_story.gd._on_sim_event",

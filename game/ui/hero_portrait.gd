@@ -3,29 +3,65 @@ extends RefCounted
 ## A class's picture in the windows and the frame: the head of its figure, cut from its hero
 ## sheet ([method CharacterSprite.for_hero]'s), so a figure drawn anew shows there with nothing
 ## cropped by hand. A Deepglow figure is cut with its edge rim, so a head keeps its outline in a
-## dark box.
+## dark box. A hero in a colourway ([HeroLooks]) is cut the same, from its sheet in the
+## colourway's colours.
 
 const SIZE: int = 16
 ## The Deepglow colours a figure's black is drawn in; every other colour is its class's.
 const DARK_COLOURS: Array[StringName] = [&"fill", &"mid"]
 
-static var _made: Dictionary[StringName, Texture2D] = {}
+## Per sheet's class id, per colourway (&"" for its own colours), its picture.
+static var _made: Dictionary[StringName, Dictionary] = {}
 
 
-## The head of the class's figure at rest, cut from its hero sheet. Made once a class.
+## The head of the figure of class [param class_id]'s sheet at rest (a hero's: the class it looks
+## like), cut in colourway [param worn] (&"" for the sheet's own colours), which the hero's own
+## class wears ([method worn_by]). Made once a sheet and colourway.
 ## Its parts are laid over one another in the sheet's order, and the [constant SIZE] square
 ## centred on the head part's opaque pixels is the picture: moved, where that cuts some, to hold
 ## every pixel of the head in the class's colours (a hat's tip, a hood's edge), or centred on them
 ## across a side they overfill, and kept inside the canvas. Null when the class has no sheet.
-static func of(class_id: StringName) -> Texture2D:
-	if _made.has(class_id):
-		return _made[class_id]
-	var made: Texture2D = _cut(class_id)
-	_made[class_id] = made
+static func of(class_id: StringName, worn: StringName = &"") -> Texture2D:
+	if not _made.has(class_id):
+		_made[class_id] = {}
+	var kept: Dictionary = _made[class_id]
+	if not kept.has(worn):
+		kept[worn] = _cut(class_id, worn)
+	var made: Texture2D = kept[worn]
 	return made
 
 
-static func _cut(class_id: StringName) -> Texture2D:
+## The colourway [param hero]'s class wears in [param looks]; &"" with none, or null looks.
+static func worn_by(hero: Hero, looks: HeroLooks) -> StringName:
+	return looks.colourway_of(hero.class_id) if looks != null else &""
+
+
+## Has [param world]'s looks redraw [param shown], a row of portraits of the heroes of
+## [param party] whose ids are [param ids] (the same places), as a class's colourway changes.
+## Returns those looks, or null with no world.
+static func follow(
+	world: World, shown: Array[TextureRect], ids: Array[int], party: Party
+) -> HeroLooks:
+	if world == null:
+		return null
+	world.looks.changed.connect(
+		func(_class_id: StringName) -> void: _dress(shown, ids, party, world.looks)
+	)
+	return world.looks
+
+
+## Gives each of [param shown] the portrait of the hero of [param party] at its place in
+## [param ids], in what [param looks] has it wear.
+static func _dress(
+	shown: Array[TextureRect], ids: Array[int], party: Party, looks: HeroLooks
+) -> void:
+	for i: int in mini(shown.size(), ids.size()):
+		var hero: Hero = party.hero(ids[i])
+		if hero != null and is_instance_valid(shown[i]):
+			shown[i].texture = of(hero.def().look(), worn_by(hero, looks))
+
+
+static func _cut(class_id: StringName, worn: StringName = &"") -> Texture2D:
 	var path: String = "%s/%s.png" % [CharacterSprite.HEROES_DIR, class_id]
 	if not ResourceLoader.exists(path):
 		return null
@@ -36,7 +72,7 @@ static func _cut(class_id: StringName) -> Texture2D:
 	if source == null:
 		return null
 	source.convert(Image.FORMAT_RGBA8)
-	var drawn: Image = _rimmed(sheet, class_id, source)
+	var drawn: Image = _rimmed(sheet, class_id, worn, source)
 	var figure: Image = Image.create_empty(sheet.size.x, sheet.size.y, false, Image.FORMAT_RGBA8)
 	for part_name: String in sheet.part_names:
 		var region := Rect2i(sheet.part(StringName(part_name)).region)
@@ -57,13 +93,21 @@ static func _cut(class_id: StringName) -> Texture2D:
 	return ImageTexture.create_from_image(figure.get_region(Rect2i(corner, Vector2i(SIZE, SIZE))))
 
 
-## The pixels [param sheet]'s figure is drawn with: on a Deepglow sheet, its parts with the
-## class's edge rim and no area's top light ([DeepglowRim]); else [param source], the sheet's own.
-static func _rimmed(sheet: PixelSheet, class_id: StringName, source: Image) -> Image:
+## The pixels [param sheet]'s figure is drawn with: on a Deepglow sheet, its parts in colourway
+## [param worn]'s colours (&"" for the class's) with their edge rim and no area's top light
+## ([DeepglowRim]); else [param source], the sheet's own.
+static func _rimmed(
+	sheet: PixelSheet, class_id: StringName, worn: StringName, source: Image
+) -> Image:
 	if sheet.palette != PixelSheet.DEEPGLOW:
 		return source
-	var edge: Color = Deepglow.of_class(class_id).colour
-	var rimmed: Dictionary[StringName, Texture2D] = DeepglowRim.parts(sheet, edge, Color.BLACK)
+	var tone: DeepglowTone = HeroLooks.tone_for(class_id, worn)
+	var drawn: PixelSheet = sheet
+	if not worn.is_empty():
+		drawn = SpriteLook.dyed(sheet, HeroLooks.class_tone(class_id), tone)
+	var rimmed: Dictionary[StringName, Texture2D] = DeepglowRim.parts(
+		drawn, tone.colour, Color.BLACK
+	)
 	var part: AtlasTexture = rimmed[StringName(sheet.part_names[0])] as AtlasTexture
 	var image: Image = SpriteBounds.image_of(part.atlas)
 	if image == null:

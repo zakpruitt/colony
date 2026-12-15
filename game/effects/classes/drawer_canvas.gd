@@ -1,10 +1,10 @@
 class_name DrawerCanvas
 extends Node2D
-## What a class's drawer and its looks paint with: whole world pixels in the class's three
-## Deepglow colours and white, and sparks. A spark is a single pixel that flies, falls and
-## bounces on the fight's floor. Nothing is faded but by going: a piece ends, blinks out or
-## shrinks, never turns translucent. At most [constant MOST_SPARKS] sparks: one more ends the
-## oldest. Sparks fly in game time ([constant GamePace.RATE]).
+## What a class's drawer and its looks paint with: whole world pixels in the three colours its
+## heroes wear (the class's, or a colourway's) and white, and sparks. A spark is a single pixel
+## that flies, falls and bounces on the fight's floor. Nothing is faded but by going: a piece
+## ends, blinks out or shrinks, never turns translucent. At most [constant MOST_SPARKS] sparks:
+## one more ends the oldest. Sparks fly in game time ([constant GamePace.RATE]).
 ##
 ## [DrawerFighters] adds the measures of the fighters shown, and [ClassDrawer] the acts, the
 ## looks and what they are told.
@@ -45,11 +45,24 @@ func class_id() -> StringName:
 	return &""
 
 
-## The class's three Deepglow colours.
+## The three colours the class's heroes wear ([HeroLooks]): its colourway's, or its own. Kept,
+## and worked out again only when the class puts one on or takes it off ([method _follow_looks]).
 func tone() -> DeepglowTone:
 	if _tone == null:
-		_tone = Deepglow.of_class(class_id())
+		var looks: HeroLooks = _world.looks if _world != null else null
+		_tone = looks.tone_of(class_id()) if looks != null else HeroLooks.own_tone(class_id())
 	return _tone
+
+
+## Has the tone worked out again as the class's colourway changes in [member _world]'s looks.
+func _follow_looks() -> void:
+	if _world != null and _world.looks != null:
+		_world.looks.changed.connect(_on_looks_changed)
+
+
+func _on_looks_changed(changed: StringName) -> void:
+	if changed == class_id():
+		_tone = null
 
 
 ## The world the drawer stands in.

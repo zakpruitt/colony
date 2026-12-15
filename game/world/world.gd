@@ -68,6 +68,9 @@ const REACH_STEPS: int = 30
 
 ## Set before entering the tree.
 var simulation: Simulation
+## What colour each hero is drawn in ([Main]'s); one is made from the simulation's wardrobe as the
+## world enters the tree without one. Set before entering the tree.
+var looks: HeroLooks
 ## Who hears each kind of [signal sim_event]: every listener under `game/` connects here, saying
 ## the kinds it hears ([method WorldListeners.hear]).
 var listeners: WorldListeners = WorldListeners.new()
@@ -154,6 +157,10 @@ func _init() -> void:
 func _ready() -> void:
 	# After the SimDriver (priority 0), so a frame shows the ticks it stepped.
 	process_priority = 1
+	if looks == null:
+		looks = HeroLooks.new(simulation.wardrobe)
+	# First, so whatever else hears these events this frame finds the hero dressed.
+	listeners.hear(looks.hear, [SimEvent.Kind.COSMETIC_WORN, SimEvent.Kind.COSMETIC_TAKEN_OFF])
 	labyrinth_view = LabyrinthView.new()
 	labyrinth_view.name = "LabyrinthView"
 	labyrinth_view.labyrinth = simulation.labyrinth

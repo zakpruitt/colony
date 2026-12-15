@@ -1,10 +1,10 @@
 class_name HitColours
 extends RefCounted
-## Whose colours a hit, a heal and a burst take (docs/style-bible.md, "Effects"): a hero's are its
-## class's ([method Deepglow.of_class]), anything else's the light of the area the fight is in
-## ([method Deepglow.of_area]); and what a monster's burst needs of its body. Each class's, each
-## area's and each kind of monster's are worked out once and kept, so a hit or a death looks nothing
-## up and searches no tree.
+## Whose colours a hit, a heal and a burst take (docs/style-bible.md, "Effects"): a hero's are the
+## ones it wears ([HeroLooks]: its colourway's, or its class's), anything else's the light of the
+## area the fight is in ([method Deepglow.of_area]); and what a monster's burst needs of its body.
+## Each class's and colourway's, each area's and each kind of monster's are worked out once and
+## kept, so a hit or a death looks nothing up and searches no tree.
 
 ## Which of an area's eight cave colours its dust is.
 const EARTH_STEP: int = 6
@@ -65,8 +65,20 @@ class Body:
 ## What a sheet with no colours bursts in.
 var blank: Color = UiColours.colour(UiColours.WHITE)
 
+## What each hero wears; null draws every hero in its class's own colours. Set once: a class's
+## kit and colour name are worked out again as it changes what it wears.
+var looks: HeroLooks:
+	set(value):
+		looks = value
+		_classes.clear()
+		_names.clear()
+		if looks != null:
+			looks.changed.connect(_on_looks_changed)
+
 var _simulation: Simulation
+## Per class id, its heroes' kit and the name of their colour, as worn now.
 var _classes: Dictionary[StringName, Kit] = {}
+var _names: Dictionary[StringName, StringName] = {}
 var _areas: Dictionary[StringName, Kit] = {}
 var _earths: Dictionary[StringName, Color] = {}
 var _sheets: Dictionary[String, PackedColorArray] = {}
@@ -83,21 +95,26 @@ func of(id: int) -> Kit:
 		var hero: Hero = _simulation.party.hero(id)
 		var def: HeroClassDef = hero.def() if hero != null else null
 		if def != null:
-			var look: StringName = def.look()
-			if not _classes.has(look):
-				_classes[look] = Kit.new(Deepglow.of_class(look), true)
-			return _classes[look]
+			if not _classes.has(hero.class_id):
+				var tone: DeepglowTone = HeroLooks.own_tone(hero.class_id)
+				if looks != null:
+					tone = looks.tone_of(hero.class_id)
+				_classes[hero.class_id] = Kit.new(tone, true)
+			return _classes[hero.class_id]
 	return area()
 
 
-## The colour of what fighter [param id] of [param simulation] throws: a hero's class's, else
-## the light of the area the fight is in. It makes nothing once an area's light is kept.
-static func thrown_by(simulation: Simulation, id: int) -> Color:
+## The colour of what fighter [param id] of [param simulation] throws: a hero's colourway's, as
+## [param worn_by] says it wears, or its class's, else the light of the area the fight is in. It
+## makes nothing once an area's light is kept.
+static func thrown_by(simulation: Simulation, id: int, worn_by: HeroLooks = null) -> Color:
 	var hero: Hero = null
 	if id >= 0 and id < Expedition.FIRST_MONSTER_ID:
 		hero = simulation.party.hero(id)
 	var def: HeroClassDef = hero.def() if hero != null else null
 	if def != null:
+		if worn_by != null:
+			return worn_by.tone_of(hero.class_id).colour
 		return UiColours.colour(def.look())
 	var place: StringName = simulation.expedition.place
 	if not _lights.has(place):
@@ -109,8 +126,18 @@ static func thrown_by(simulation: Simulation, id: int) -> Color:
 func name_of(id: int) -> StringName:
 	var known: bool = _simulation != null and id >= 0 and id < Expedition.FIRST_MONSTER_ID
 	var hero: Hero = _simulation.party.hero(id) if known else null
-	var def: HeroClassDef = hero.def() if hero != null else null
-	return def.look() if def != null else UiColours.WHITE
+	if hero == null or hero.def() == null:
+		return UiColours.WHITE
+	if not _names.has(hero.class_id):
+		# Its colourway's id (a colour's name too), or the class it looks like.
+		var worn: StringName = looks.colourway_of(hero.class_id) if looks != null else &""
+		_names[hero.class_id] = hero.def().look() if worn.is_empty() else worn
+	return _names[hero.class_id]
+
+
+func _on_looks_changed(class_id: StringName) -> void:
+	_classes.erase(class_id)
+	_names.erase(class_id)
 
 
 ## The dust of the cave the fight is in: one of its lighter cave colours.
