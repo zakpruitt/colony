@@ -41,8 +41,14 @@ static func body_rect(sprite: CharacterSprite, feet: Vector2 = Vector2.INF) -> R
 	if box.size == Vector2i.ZERO:
 		return Rect2(at, Vector2.ZERO)
 	var half: float = maxf(float(-box.position.x), float(box.end.x))
-	var top: float = at.y + World.FEET_LIFT.y + box.position.y - hover(sprite)
-	return Rect2(at.x - half, top, 2.0 * half, box.size.y)
+	return Rect2(at.x - half, top_of(sprite, box, at.y), 2.0 * half, box.size.y)
+
+
+## Where the top of [param box] (a [method box_of], or a hat's box) stands on screen with
+## [param sprite]'s feet at height [param feet_y]: what [method body_rect] and an effect placed
+## over a head both take.
+static func top_of(sprite: CharacterSprite, box: Rect2i, feet_y: float) -> float:
+	return feet_y + World.FEET_LIFT.y + box.position.y - hover(sprite)
 
 
 ## Half the width of [method body_rect]: how far its body reaches either side of its feet.

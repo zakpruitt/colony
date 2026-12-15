@@ -228,9 +228,15 @@ func _draw_readout(act: ClassDrawer.Act) -> void:
 		var sprite: CharacterSprite = drawer.world().character(id)
 		if sprite == null or sprite.is_dead():
 			continue
-		var top: float = sprite.position.y - drawer.height_of(id) - READOUT_OVER - rise
+		var top: float = readout_top(id, rise)
 		var left: float = sprite.position.x - READOUT_DIGITS * 2.0
 		for i: int in READOUT_DIGITS:
 			var one: bool = readout.ones[k * READOUT_DIGITS + i] == 1
 			var colour: Color = tone().hot if i == 1 else tone().colour
 			TinkerPaint.digit(drawer, Vector2(left + i * 4.0, top), one, colour)
+
+
+## The top of the readout over ally [param id], risen [param rise] pixels: over its head, hat and
+## all.
+func readout_top(id: int, rise: float) -> float:
+	return drawer.head_of(id).y - READOUT_OVER - rise

@@ -64,12 +64,10 @@ func head_of(id: int) -> Vector2:
 	var sprite: CharacterSprite = _world.character(id)
 	if sprite == null:
 		return Vector2(0.0, _floor())
-	var hover: float = SpriteBounds.hover(sprite)
-	var top: float = sprite.position.y - roundf(height_of(id) + hover)
+	var top: float = sprite.position.y - roundf(height_of(id) + SpriteBounds.hover(sprite))
 	var hat: Rect2i = sprite.look.crowned.box
 	if hat.size != Vector2i.ZERO:
-		var hat_top: float = sprite.position.y + World.FEET_LIFT.y + hat.position.y - hover
-		top = minf(top, roundf(hat_top))
+		top = minf(top, roundf(SpriteBounds.top_of(sprite, hat, sprite.position.y)))
 	return Vector2(sprite.position.x, top)
 
 

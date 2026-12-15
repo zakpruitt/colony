@@ -311,7 +311,10 @@ func _draw_glow(act: ClassDrawer.Act) -> void:
 	for id: int in glow.allies:
 		if not drawer.standing(id):
 			continue
-		var sprite: CharacterSprite = drawer.world().character(id)
-		var head: float = drawer.height_of(id) + SpriteBounds.hover(sprite)
-		var at: Vector2 = sprite.position - Vector2(0.0, roundf(head + 2.0 + GLOW_RISE * share))
-		drawer.star(at, 1, colour)
+		drawer.star(glow_over(id, share), 1, colour)
+
+
+## Where the afterglow's star over ally [param id] is, [param share] of its life in: rising from
+## just over its head, hat and all.
+func glow_over(id: int, share: float) -> Vector2:
+	return drawer.head_of(id) - Vector2(0.0, roundf(2.0 + GLOW_RISE * share))

@@ -142,10 +142,13 @@ func _howl(event: SimEvent) -> void:
 	for hero: Hero in drawer.world().simulation.party.heroes:
 		var sprite: CharacterSprite = drawer.world().character(hero.id)
 		if sprite != null and not sprite.is_dead():
-			notes.over.append(
-				sprite.position - Vector2(0.0, roundf(drawer.height_of(hero.id)) + 2.0)
-			)
+			notes.over.append(note_over(hero.id))
 	drawer.keep(howl, notes)
+
+
+## Where the howl's note over ally [param id] starts: just over its head, hat and all.
+func note_over(id: int) -> Vector2:
+	return drawer.head_of(id) - Vector2(0.0, 2.0)
 
 
 ## The whistle: two small rings rising over the Ranger one after the other.

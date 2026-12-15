@@ -458,6 +458,40 @@ func test_r7_a_hat_counts_over_a_head() -> void:
 	assert_eq(marked.size, bare_box.size, "its size")
 
 
+## What rises over an ally's head clears its hat: the Ranger's howl notes and blossoms, the Mage's
+## afterglow and the Tinker's readout, on the knight in the tallest hat; bare, where they were.
+func test_r7_what_rises_over_a_head_clears_a_hat() -> void:
+	var main: Main = _main()
+	var battle: Battle = _fight(main)
+	assert_not_null(battle, "setup: a fight")
+	if battle == null:
+		return
+	_frame(main)
+	var knight: Hero = _hero(main, KNIGHT)
+	var sprite: CharacterSprite = main.world.character(knight.id)
+	var drawers: ClassDrawers = main.world.class_drawers
+	var pounce: RangerPounce = drawers.drawer(&"ranger")._looks[RangerPounce.ID]
+	var snare: RangerSnare = drawers.drawer(&"ranger")._looks[RangerSnare.ID]
+	var rift: MageRift = drawers.drawer(&"mage")._looks[MageRift.ID]
+	var scan: TinkerScan = drawers.drawer(&"tinker")._looks[TinkerScan.ID]
+	var height: float = drawers.drawer(KNIGHT).height_of(knight.id)
+	var canvas_top: float = sprite.position.y - roundf(height + SpriteBounds.hover(sprite))
+	assert_eq(pounce.note_over(knight.id).y, canvas_top - 2.0, "bare: a note where it was")
+	assert_eq(snare.bloom_over(knight.id).y, canvas_top - 3.0, "a bloom")
+	assert_eq(rift.glow_over(knight.id, 0.0).y, canvas_top - 2.0, "a star of the afterglow")
+	assert_eq(scan.readout_top(knight.id, 0.0), canvas_top - TinkerScan.READOUT_OVER, "the readout")
+	_wear(main, KNIGHT, HORNED_HELM)
+	var hat_top: float = roundf(SpriteBounds.body_rect(sprite).position.y)
+	assert_lt(hat_top, canvas_top, "setup: the helm rises over the canvas")
+	assert_eq(pounce.note_over(knight.id).y, hat_top - 2.0, "a note over the helm")
+	assert_eq(snare.bloom_over(knight.id).y, hat_top - 3.0, "a bloom over it")
+	assert_eq(rift.glow_over(knight.id, 0.0).y, hat_top - 2.0, "a star over it")
+	assert_eq(
+		scan.readout_top(knight.id, 0.0), hat_top - TinkerScan.READOUT_OVER, "the readout over it"
+	)
+	_wear(main, KNIGHT, HORNED_HELM, false)
+
+
 # --- R8 ------------------------------------------------------------------------
 
 

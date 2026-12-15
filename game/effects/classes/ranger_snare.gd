@@ -141,8 +141,7 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> voi
 			for hero: Hero in drawer.world().simulation.party.heroes:
 				var sprite: CharacterSprite = drawer.world().character(hero.id)
 				if sprite != null and not sprite.is_dead():
-					var head: float = roundf(drawer.height_of(hero.id)) + 3.0
-					blooms.over.append(sprite.position - Vector2(0.0, head))
+					blooms.over.append(bloom_over(hero.id))
 			drawer.keep(blossom, blooms)
 
 
@@ -290,3 +289,8 @@ func _draw_blossom(age: float, at: Vector2) -> void:
 		drawer.px(at + Vector2(1, -1), tone().colour)
 	var leaf := Vector2(at.x + sin(age * 5.0) * 2.0, at.y - 2.0 - age * BLOSSOM_RISE)
 	drawer.leaf(leaf, cos(age * 5.0) > 0.0, tone().colour)
+
+
+## Where the blossom's bloom over ally [param id] opens: just over its head, hat and all.
+func bloom_over(id: int) -> Vector2:
+	return drawer.head_of(id) - Vector2(0.0, 3.0)
