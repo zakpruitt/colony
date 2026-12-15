@@ -39,9 +39,11 @@ on the Looks page.
   wear it, each at once.
 - **R6. Everywhere the figure is.** The hat shows on the Looks page's large figure (tried on by
   pointing, as a colourway is, and together with the colourway worn or tried), and on the
-  portraits (frame, window, tally, Camp card) where the portrait's cut reaches it; a portrait
-  that cuts the head off above the crown is recut to hold a hat's height, the same cut for every
-  hero whether or not it wears one.
+  portraits (frame, window, tally, Camp card) whole: a hero wearing a
+  hat has its portrait cut to hold the hat's top row and the head down to two rows under its
+  eyes (a tall head loses its chin; if both cannot fit, the eyes win and the hat's top is cut),
+  and a hero wearing none has the cut it had before this spec, pixel for pixel. The portrait is
+  cut again as a hat goes on or comes off, as it is for a colourway.
 - **R7. The Looks page lists them.** A `Hats` heading and rows after `Colourways`; a hat's swatch
   is its sheet, small, in the hero's colours. Buying, wearing and taking off are 232's.
 - **R8. Still costs nothing.** Wearing does its work once; a still frame sets no shader parameter
