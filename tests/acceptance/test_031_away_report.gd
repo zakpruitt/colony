@@ -13,6 +13,8 @@ var _events: Array[SimEvent] = []
 
 
 func before_all() -> void:
+	# The report of an hour that beats a guardian: they are made weak.
+	WeakGuardians.lower(gut)
 	var sim := Simulation.new(Main.SIMULATION_SEED)
 	for i: int in PLAYED_TICKS:
 		sim.step()

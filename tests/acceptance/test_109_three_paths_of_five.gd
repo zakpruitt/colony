@@ -407,4 +407,6 @@ func test_r7_new_abilities_do_what_they_say() -> void:
 
 
 func test_r9_worth_having() -> void:
+	# What talents are worth against the Slime King within the hour: it is made weak.
+	WeakGuardians.lower(gut)
 	_check_king_sooner()

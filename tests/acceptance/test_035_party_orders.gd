@@ -14,6 +14,7 @@ extends "res://tests/support/hud_fixture.gd"
 ## Re-recorded by spec 104, whose quests take longer and are worked by every able hero.
 ## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
 ## Re-recorded by spec 222, whose kills pay by level and whose fallen heroes learn too.
+## Re-recorded by spec 224, whose guardians are walls a beaten party keeps from.
 const RECORDED_HASHES: Dictionary = {
 	7:
 	[
@@ -25,18 +26,18 @@ const RECORDED_HASHES: Dictionary = {
 		1576649314,
 		1545937116,
 		534475290,
-		2322455173,
-		4271318041,
-		3599359447,
-		3404006772,
-		4159014353,
-		199880252,
-		1113132109,
-		448312910,
-		2857602232,
-		84266090,
-		1830962290,
-		2909663860,
+		2592082934,
+		1107599267,
+		93437020,
+		2784192435,
+		2833911652,
+		3196903266,
+		2191335054,
+		1091222741,
+		943084551,
+		2123291399,
+		1376193788,
+		2666513832,
 	],
 	29:
 	[
@@ -48,18 +49,18 @@ const RECORDED_HASHES: Dictionary = {
 		2603221130,
 		90695063,
 		2530659029,
-		1299177022,
-		3418456854,
-		653021219,
-		4233774335,
-		565073404,
-		2250145263,
-		3080521374,
-		2022463834,
-		1818507822,
-		2810076515,
-		1106488494,
-		363756574,
+		3401262839,
+		3873034376,
+		2437431845,
+		3492980796,
+		3271090748,
+		2092134452,
+		1182369362,
+		1414933458,
+		1818980234,
+		768597849,
+		3007274217,
+		3752880293,
 	],
 }
 const SEED: int = 1
@@ -408,6 +409,8 @@ func _lowest_level(sim: Simulation) -> int:
 
 
 func test_r6_they_do_what_they_say() -> void:
+	# What the orders do, not the guardian's strength: it is made weak.
+	WeakGuardians.lower(gut)
 	var cautious_rests: int = 0
 	var bold_rests: int = 0
 	var cautious_wipes: int = 0

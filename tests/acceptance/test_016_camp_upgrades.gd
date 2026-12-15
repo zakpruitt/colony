@@ -21,50 +21,51 @@ const UPGRADES: Array = [
 ## Re-recorded by spec 104, whose quests take longer and are worked by every able hero.
 ## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
 ## Re-recorded by spec 222, whose kills pay by level and whose fallen heroes learn too.
+## Re-recorded by spec 224, whose guardians are walls a beaten party keeps from.
 const RECORDED_HASHES: Dictionary = {
 	3:
 	[
 		1807005561,
 		2858935265,
 		941330857,
-		2972767656,
-		1131504192,
-		1078256918,
-		1900121687,
-		2334268194,
+		22421009,
+		3694314007,
+		565987509,
+		3123065388,
+		2208923286,
 	],
 	11:
 	[
 		3045479413,
 		1822067326,
 		2326504704,
-		2324060990,
-		4248695416,
-		3840808014,
-		3022166228,
-		541787300,
+		3220780415,
+		1109934183,
+		1459009369,
+		1950579636,
+		3846855506,
 	],
 	5:
 	[
 		2310126724,
 		1676554700,
 		3689666046,
-		1904301114,
-		2963958076,
-		754012407,
-		1955603251,
-		1294721788,
+		1429473726,
+		2945762199,
+		999929202,
+		2868035298,
+		46349879,
 	],
 	17:
 	[
 		1860316453,
 		1568696653,
 		2809877123,
-		3424922126,
-		3930156593,
-		3446662836,
-		1040139957,
-		1820243123,
+		388821468,
+		2465870538,
+		2441126188,
+		2057655599,
+		4135421458,
 	],
 }
 const HOUR_TICKS: int = 36_000
@@ -241,7 +242,9 @@ func test_r4_upgrades_change_the_game() -> void:
 		assert_eq(hero.max_health(), roundi(before[i] * 1.05), "max health +5%")
 		assert_eq(hero.health, hero.max_health(), "health rose by the gain")
 
-	# Rest healing per second, from the same rest.
+	# Rest healing per second, from the same rest: one that follows a guardian beaten, so the
+	# guardians are made weak.
+	WeakGuardians.lower(gut)
 	var resting_a := Simulation.new(9)
 	var resting_b := Simulation.new(9)
 	var is_resting: Callable = func(s: Simulation) -> bool:
@@ -340,6 +343,8 @@ func test_r5_no_upgrades_changes_nothing() -> void:
 
 
 func test_r6_upgrades_are_worth_buying() -> void:
+	# Upgrades, not the first guardian, are weighed: it is made weak.
+	WeakGuardians.lower(gut)
 	var better: int = 0
 	var lines: PackedStringArray = []
 	for seed_value: int in [1, 2, 3, 4, 5]:

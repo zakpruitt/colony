@@ -17,7 +17,8 @@ const ROUTE_HASH: String = "cacbae58e5bbc4fe8db95b903945d3e775fac9db988ffd8542cd
 ## seed, recorded on the code before this spec.
 ## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
 ## Re-recorded by spec 222, whose kills pay by level and whose fallen heroes learn too.
-const QUIET_HASHES: Dictionary[int, int] = {3: 2393178133, 8: 4171750293}
+## Re-recorded by spec 224, whose guardians are walls a beaten party keeps from.
+const QUIET_HASHES: Dictionary[int, int] = {3: 2393178133, 8: 1382173042}
 const QUIET_TICKS: int = 6000
 ## The keys of a save before this spec, the side path order spec 096 added and the bench and
 ## artifacts spec 112 added, the wardrobe spec 230 added and the resources gathered spec 223 added.

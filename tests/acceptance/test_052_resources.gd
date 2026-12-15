@@ -43,6 +43,8 @@ func test_r1_each_area_has_a_resource() -> void:
 
 
 func test_r2_the_party_gathers_it_by_fighting_there() -> void:
+	# The drops on the way, with the Slime King beaten for the Claypits: it is made weak.
+	WeakGuardians.lower(gut)
 	# Small monsters sometimes: Mossy Hollow, whose monsters are all small.
 	var mossy := Simulation.new(SEED)
 	set_party_level(mossy, STRONG_LEVEL)

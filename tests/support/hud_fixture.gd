@@ -211,8 +211,10 @@ func _lose_next_fight() -> bool:
 	return _step_until(down)
 
 
-## Rides to the guardian of [param depth] (reached, the stage above held) and loses to it.
+## Rides to the guardian of [param depth] (reached, the stage above held) and loses to it: a
+## party wary of it after an earlier loss is sent in by an order, as a player sends it.
 func _guardian_wipe(depth: int) -> bool:
+	_sim.set_guardian_order(_sim.expedition.guardian_order)
 	before_guardian(_sim, depth, 0.0, true, true)
 	return _lose_next_fight()
 

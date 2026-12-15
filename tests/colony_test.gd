@@ -26,9 +26,9 @@ const LIMIT_TICKS_3_MIN: int = 1800
 const LIMIT_TICKS_90_S: int = 900
 ## How long a headless run may take to beat the Slime King.
 const KING_LIMIT_MINUTES: float = 60.0
-## The fight a hero's spent nodes must win and the bare party loses: Old Crypt's guardian at
-## level [constant PATH_FIGHT_LEVEL], against a party of [constant PATH_PARTY_LEVEL], on
-## [constant PATH_SEEDS] battle seeds.
+## The fight a hero's spent nodes must win and the bare party loses: Old Crypt's guardian, made
+## weak ([WeakGuardians]), at level [constant PATH_FIGHT_LEVEL], against a party of
+## [constant PATH_PARTY_LEVEL], on [constant PATH_SEEDS] battle seeds.
 const PATH_FIGHT: StringName = &"bone_lord"
 const PATH_FIGHT_LEVEL: int = 16
 const PATH_PARTY_LEVEL: int = 14
@@ -277,7 +277,7 @@ func _path_win_seconds(
 			if hero.class_id == class_id:
 				hero.set_talents(_spent_nodes(hero))
 			heroes.append(hero.combatant())
-		var def: MonsterDef = Content.monster(PATH_FIGHT)
+		var def: MonsterDef = WeakGuardians.made_weak(PATH_FIGHT)
 		var monsters: Array[Combatant] = [Combatant.from_monster(def, PATH_FIGHT_LEVEL, 100)]
 		var battle := Battle.new(heroes, monsters, 0.0, 14.0, true, SimRng.new(seed_value * 7 + 1))
 		while battle.result() == Battle.Result.ONGOING and battle.tick < LIMIT_TICKS_90_S:

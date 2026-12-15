@@ -38,7 +38,7 @@ const RECORDED: Dictionary[String, Dictionary] = {
 	{
 		"boss": Rect2(346, 6, 268, 30),
 		"boss name": Rect2(6, 3, 69, 13),
-		"boss health": Rect2(187, 3, 31, 13),
+		"boss health": Rect2(173, 3, 38, 13),
 		"countdown": Rect2(172, 26, 72, 13),
 		"goals": Rect2(6, 48, 244, 45),
 		"place": Rect2(6, 6, 244, 36),
@@ -74,7 +74,7 @@ const RECORDED: Dictionary[String, Dictionary] = {
 	{
 		"boss": Rect2(461, 6, 358, 30),
 		"boss name": Rect2(6, 3, 69, 13),
-		"boss health": Rect2(277, 3, 31, 13),
+		"boss health": Rect2(263, 3, 38, 13),
 		"countdown": Rect2(172, 26, 72, 13),
 		"goals": Rect2(6, 48, 244, 45),
 		"place": Rect2(6, 6, 244, 36),

@@ -347,6 +347,7 @@ func test_r5_out_of_the_way() -> void:
 	# The heroes stand and walk straight into the guardian again while the note lingers: a new
 	# fight does not hide it, and it keeps off the boss bar too.
 	assert_true(_until_standing(), "the heroes stand")
+	_sim.set_guardian_order(_sim.expedition.guardian_order)  # sent in: a beaten party is wary
 	before_guardian(_sim, GUARDIAN_DEPTH, 0.0, true, true)
 	var fighting: Callable = func() -> bool: return _sim.expedition.battle != null
 	assert_true(_step_until(fighting), "a new guardian fight starts")

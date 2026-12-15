@@ -172,6 +172,8 @@ func test_r2_a_flourish_does_not_interrupt() -> void:
 
 
 func test_r3_a_move_keeps_the_fight_true() -> void:
+	# GUARDIAN_TOUGHER is weighed against a guardian made weak: the fight ends before its limit.
+	WeakGuardians.lower(gut)
 	for full: bool in [true, false]:
 		_guardian_fight(full)
 

@@ -57,6 +57,8 @@ func test_r1_a_kill_pays_by_level() -> void:
 	assert_eq(later.x, roundi(14 * pow(1.06, 10)), "ten levels on, its XP has grown")
 	assert_between(later.y, roundi(3 * pow(1.08, 10)), roundi(8 * pow(1.08, 10)), "and its gold")
 	assert_gt(later.y, 8, "more than a goblin at its base level can pay")
+	# What a guardian pays, not its strength: the strong party needs it dead, so it is made weak.
+	WeakGuardians.lower(gut)
 	var king: MonsterDef = Content.monster(&"slime_king")
 	var guardian: Vector2i = _kill(&"slime_king", king.base_level + 10)
 	assert_eq(guardian.x, roundi(king.xp * pow(1.06, 10)), "a guardian's XP grows alike")
