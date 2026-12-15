@@ -241,6 +241,11 @@ func test_r3_the_hero_in_the_world_wears_it() -> void:
 	var cloth_worn: Array[Color] = _cloth_colours(cloth)
 	assert_true(cloth_worn.has(worn.hot), "the ribbon starts in the colourway's hot")
 	assert_false(cloth_worn.has(own.hot), "and not in the class's")
+	for i: int in 600:
+		if not sparks.colours().is_empty():
+			break
+		_frame(main)
+	assert_false(sparks.colours().is_empty(), "the extras show something to check")
 	for colour: Color in sparks.colours():
 		assert_true(
 			colour in [worn.colour, worn.hot, worn.dim, Deepglow.colour(&"white")], "an extra"

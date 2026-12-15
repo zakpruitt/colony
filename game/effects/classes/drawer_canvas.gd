@@ -45,13 +45,24 @@ func class_id() -> StringName:
 	return &""
 
 
-## The three colours the class's heroes wear ([HeroLooks]): its colourway's, or its own.
+## The three colours the class's heroes wear ([HeroLooks]): its colourway's, or its own. Kept,
+## and worked out again only when the class puts one on or takes it off ([method _follow_looks]).
 func tone() -> DeepglowTone:
-	if _world != null and _world.looks != null:
-		return _world.looks.tone_of(class_id())
 	if _tone == null:
-		_tone = HeroLooks.class_tone(class_id())
+		var looks: HeroLooks = _world.looks if _world != null else null
+		_tone = looks.tone_of(class_id()) if looks != null else HeroLooks.own_tone(class_id())
 	return _tone
+
+
+## Has the tone worked out again as the class's colourway changes in [member _world]'s looks.
+func _follow_looks() -> void:
+	if _world != null and _world.looks != null:
+		_world.looks.changed.connect(_on_looks_changed)
+
+
+func _on_looks_changed(changed: StringName) -> void:
+	if changed == class_id():
+		_tone = null
 
 
 ## The world the drawer stands in.

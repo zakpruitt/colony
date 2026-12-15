@@ -262,8 +262,9 @@ func _ensure_heroes() -> void:
 		var sprite: CharacterSprite = CharacterSprite.for_hero(hero.def().look())
 		if sprite == null:
 			continue
-		sprite.area = _world.labyrinth_view.area
+		# Dressed first, so the rim with the area's light is made once, in the colourway.
 		sprite.look.colourway = _world.looks.colourway_of(hero.class_id)
+		sprite.area = _world.labyrinth_view.area
 		ranges[hero.id] = hero.def().attack_range
 		_add_sprite(hero.id, sprite, _world.party_feet.of_hero(hero.id))
 		sprite.set_facing(PartyPlaces.world_facing(_world.simulation.expedition))

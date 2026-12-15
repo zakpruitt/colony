@@ -94,9 +94,13 @@ var layouts: int = 0
 var pages: UiChoice
 ## The window's words and numbers, and their colours.
 var readout: HeroReadout
-## What each hero wears, handed on by [HeroWindows]: the portrait is cut in the hero's colourway.
-## Null: the class's own colours.
-var looks: HeroLooks
+## What each hero wears, handed on by [HeroWindows] once: the portrait is cut in the hero's
+## colourway, and again as that changes. Null: the class's own colours.
+var looks: HeroLooks:
+	set(value):
+		looks = value
+		if looks != null:
+			looks.changed.connect(_on_looks_changed)
 ## The hero's class portrait, at its own size; a skull while the hero is down.
 var portrait: TextureRect
 ## The class's name: the title bar's.
@@ -140,8 +144,6 @@ var _health_goal: float = -1.0
 var _xp_goal: float = 0.0
 ## The part of the class's icon sheet the portrait shows.
 var _portrait_part: StringName = &""
-## The colourway the portrait was cut in.
-var _portrait_worn: StringName = &""
 ## What the header was last worded from, and the bars' values when last drawn.
 var _shown: ShownValues = ShownValues.new()
 var _drawn_health: float = -1.0
@@ -370,11 +372,10 @@ func advance(delta: float) -> void:
 	_refresh_page(delta)
 	_refresh_tags(hero, delta)
 	var part: StringName = &"skull" if _down else hero.def().look()
-	var worn: StringName = looks.colourway_of(hero.class_id) if looks != null else &""
-	if part != _portrait_part or worn != _portrait_worn:
+	if part != _portrait_part:
 		_portrait_part = part
-		_portrait_worn = worn
-		portrait.texture = _icons.part(part) if _down else HeroPortrait.of(part, looks)
+		var worn: StringName = HeroPortrait.worn_by(hero, looks)
+		portrait.texture = _icons.part(part) if _down else HeroPortrait.of(part, worn)
 	_blink()
 	var dim: bool = readout.is_low() and FramePiece.blink_dim()
 	var still: bool = _health.value == _drawn_health and _xp.value == _drawn_xp
@@ -614,3 +615,11 @@ func _on_open_changed(_window: UiWindow) -> void:
 	readout.snap_health(_health_goal)
 	_xp.snap(_xp_goal)
 	_body.queue_redraw()
+
+
+## Has the portrait cut again at the next [method advance] when the hero's class [param changed]
+## what it wears.
+func _on_looks_changed(changed: StringName) -> void:
+	var hero: Hero = _hero()
+	if hero != null and changed == hero.class_id:
+		_portrait_part = &""

@@ -369,7 +369,7 @@ func _follow_party() -> void:
 
 ## The picture of [param hero]'s row: the class it looks like, in what [param looks] has it wear.
 static func _portrait(hero: Hero, looks: HeroLooks = null) -> Texture2D:
-	return HeroPortrait.of(hero.def().look(), looks)
+	return HeroPortrait.of(hero.def().look(), HeroPortrait.worn_by(hero, looks))
 
 
 ## A press on row [param row]'s line opens the line of the hero now in it.

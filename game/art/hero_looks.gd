@@ -27,11 +27,12 @@ func _init(wardrobe: Wardrobe) -> void:
 			_worn[class_id] = id
 
 
-## The three colours a hero of class [param class_id] is drawn in: its colourway's, or its
-## class's.
+## The three colours a hero of class [param class_id] is drawn in: its colourway's, or those of
+## the class it looks like ([method own_tone]).
 func tone_of(class_id: StringName) -> DeepglowTone:
 	if not _tones.has(class_id):
-		_tones[class_id] = tone_for(class_id, colourway_of(class_id))
+		var worn: StringName = colourway_of(class_id)
+		_tones[class_id] = own_tone(class_id) if worn.is_empty() else Deepglow.of_colourway(worn)
 	return _tones[class_id]
 
 
@@ -71,6 +72,13 @@ func hear(event: SimEvent) -> void:
 ## rather than a hero.
 static func class_tone(class_id: StringName) -> DeepglowTone:
 	return Deepglow.of_class(class_id)
+
+
+## The three colours a hero of class [param class_id] wears with no colourway: those of the class
+## it looks like ([method HeroClassDef.look]), which its sheet is drawn in.
+static func own_tone(class_id: StringName) -> DeepglowTone:
+	var def: HeroClassDef = Content.hero_class(class_id)
+	return class_tone(def.look() if def != null else class_id)
 
 
 ## The three colours of class [param class_id] in colourway [param colourway] (&"" for its own).

@@ -208,7 +208,7 @@ static func dyed(sheet: PixelSheet, from: DeepglowTone, to: DeepglowTone) -> Pix
 	image.set_data(image.get_width(), image.get_height(), false, Image.FORMAT_RGBA8, bytes)
 	var texture: ImageTexture = ImageTexture.create_from_image(image)
 	texture.set_path_cache(path)
-	var made: PixelSheet = DyedSheet.new(sheet, texture)
+	var made: PixelSheet = DyedSheet.new(sheet, texture, key)
 	dyed_made += 1
 	_dyed[key] = made
 	return made
@@ -262,7 +262,12 @@ func _hand(parameter: StringName, value: Variant) -> void:
 class DyedSheet:
 	extends PixelSheet
 
-	func _init(source: PixelSheet, texture: Texture2D) -> void:
+	## Which sheet and colours it was dyed from and to: its texture keeps the sheet's path, so
+	## what keeps copies by path ([DeepglowRim]) tells them apart by this.
+	var dye: String
+
+	func _init(source: PixelSheet, texture: Texture2D, dyed_as: String) -> void:
+		dye = dyed_as
 		category = source.category
 		size = source.size
 		pivot = source.pivot

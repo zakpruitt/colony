@@ -88,6 +88,7 @@ var _gone: Array[Act] = []
 ## look added hears its events (a connection made before [ClassDrawers] listens).
 func setup(stage: World) -> void:
 	_world = stage
+	_follow_looks()
 	name = "%sDrawer" % String(class_id()).to_pascal_case()
 	z_index = World.EFFECTS_Z
 	z_as_relative = false

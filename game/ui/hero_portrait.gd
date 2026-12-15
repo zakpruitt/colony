@@ -10,19 +10,18 @@ const SIZE: int = 16
 ## The Deepglow colours a figure's black is drawn in; every other colour is its class's.
 const DARK_COLOURS: Array[StringName] = [&"fill", &"mid"]
 
-## Per class id, per colourway (&"" for its own colours), its picture.
+## Per sheet's class id, per colourway (&"" for its own colours), its picture.
 static var _made: Dictionary[StringName, Dictionary] = {}
 
 
-## The head of the class's figure at rest, cut from its hero sheet, in the colourway [param looks]
-## has the class wear (null, or none worn: the class's own colours). Made once a class and
-## colourway.
+## The head of the figure of class [param class_id]'s sheet at rest (a hero's: the class it looks
+## like), cut in colourway [param worn] (&"" for the sheet's own colours), which the hero's own
+## class wears ([method worn_by]). Made once a sheet and colourway.
 ## Its parts are laid over one another in the sheet's order, and the [constant SIZE] square
 ## centred on the head part's opaque pixels is the picture: moved, where that cuts some, to hold
 ## every pixel of the head in the class's colours (a hat's tip, a hood's edge), or centred on them
 ## across a side they overfill, and kept inside the canvas. Null when the class has no sheet.
-static func of(class_id: StringName, looks: HeroLooks = null) -> Texture2D:
-	var worn: StringName = looks.colourway_of(class_id) if looks != null else &""
+static func of(class_id: StringName, worn: StringName = &"") -> Texture2D:
 	if not _made.has(class_id):
 		_made[class_id] = {}
 	var kept: Dictionary = _made[class_id]
@@ -30,6 +29,11 @@ static func of(class_id: StringName, looks: HeroLooks = null) -> Texture2D:
 		kept[worn] = _cut(class_id, worn)
 	var made: Texture2D = kept[worn]
 	return made
+
+
+## The colourway [param hero]'s class wears in [param looks]; &"" with none, or null looks.
+static func worn_by(hero: Hero, looks: HeroLooks) -> StringName:
+	return looks.colourway_of(hero.class_id) if looks != null else &""
 
 
 ## Has [param world]'s looks redraw [param shown], a row of portraits of the heroes of
@@ -54,7 +58,7 @@ static func _dress(
 	for i: int in mini(shown.size(), ids.size()):
 		var hero: Hero = party.hero(ids[i])
 		if hero != null and is_instance_valid(shown[i]):
-			shown[i].texture = of(hero.def().look(), looks)
+			shown[i].texture = of(hero.def().look(), worn_by(hero, looks))
 
 
 static func _cut(class_id: StringName, worn: StringName = &"") -> Texture2D:

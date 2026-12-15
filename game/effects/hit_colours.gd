@@ -65,11 +65,20 @@ class Body:
 ## What a sheet with no colours bursts in.
 var blank: Color = UiColours.colour(UiColours.WHITE)
 
-## What each hero wears; null draws every hero in its class's own colours.
-var looks: HeroLooks
+## What each hero wears; null draws every hero in its class's own colours. Set once: a class's
+## kit and colour name are worked out again as it changes what it wears.
+var looks: HeroLooks:
+	set(value):
+		looks = value
+		_classes.clear()
+		_names.clear()
+		if looks != null:
+			looks.changed.connect(_on_looks_changed)
 
 var _simulation: Simulation
+## Per class id, its heroes' kit and the name of their colour, as worn now.
 var _classes: Dictionary[StringName, Kit] = {}
+var _names: Dictionary[StringName, StringName] = {}
 var _areas: Dictionary[StringName, Kit] = {}
 var _earths: Dictionary[StringName, Color] = {}
 var _sheets: Dictionary[String, PackedColorArray] = {}
@@ -86,10 +95,12 @@ func of(id: int) -> Kit:
 		var hero: Hero = _simulation.party.hero(id)
 		var def: HeroClassDef = hero.def() if hero != null else null
 		if def != null:
-			var worn: StringName = _worn_by(hero)
-			if not _classes.has(worn):
-				_classes[worn] = Kit.new(HeroLooks.tone_for(def.look(), _colourway_of(hero)), true)
-			return _classes[worn]
+			if not _classes.has(hero.class_id):
+				var tone: DeepglowTone = HeroLooks.own_tone(hero.class_id)
+				if looks != null:
+					tone = looks.tone_of(hero.class_id)
+				_classes[hero.class_id] = Kit.new(tone, true)
+			return _classes[hero.class_id]
 	return area()
 
 
@@ -102,9 +113,8 @@ static func thrown_by(simulation: Simulation, id: int, worn_by: HeroLooks = null
 		hero = simulation.party.hero(id)
 	var def: HeroClassDef = hero.def() if hero != null else null
 	if def != null:
-		var worn: StringName = worn_by.colourway_of(hero.class_id) if worn_by != null else &""
-		if not worn.is_empty():
-			return HeroLooks.tone_for(def.look(), worn).colour
+		if worn_by != null:
+			return worn_by.tone_of(hero.class_id).colour
 		return UiColours.colour(def.look())
 	var place: StringName = simulation.expedition.place
 	if not _lights.has(place):
@@ -116,18 +126,18 @@ static func thrown_by(simulation: Simulation, id: int, worn_by: HeroLooks = null
 func name_of(id: int) -> StringName:
 	var known: bool = _simulation != null and id >= 0 and id < Expedition.FIRST_MONSTER_ID
 	var hero: Hero = _simulation.party.hero(id) if known else null
-	return _worn_by(hero) if hero != null and hero.def() != null else UiColours.WHITE
+	if hero == null or hero.def() == null:
+		return UiColours.WHITE
+	if not _names.has(hero.class_id):
+		# Its colourway's id (a colour's name too), or the class it looks like.
+		var worn: StringName = looks.colourway_of(hero.class_id) if looks != null else &""
+		_names[hero.class_id] = hero.def().look() if worn.is_empty() else worn
+	return _names[hero.class_id]
 
 
-## The name of the colour [param hero] wears: its colourway's id (a colour's name too), or the
-## class it looks like.
-func _worn_by(hero: Hero) -> StringName:
-	var worn: StringName = _colourway_of(hero)
-	return hero.def().look() if worn.is_empty() else worn
-
-
-func _colourway_of(hero: Hero) -> StringName:
-	return looks.colourway_of(hero.class_id) if looks != null else &""
+func _on_looks_changed(class_id: StringName) -> void:
+	_classes.erase(class_id)
+	_names.erase(class_id)
 
 
 ## The dust of the cave the fight is in: one of its lighter cave colours.

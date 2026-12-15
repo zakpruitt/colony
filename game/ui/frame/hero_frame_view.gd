@@ -140,8 +140,6 @@ var _tint: StringName = UiColours.BONE
 ## The name of the colour health lost trails in: the class's dim ([method HeroReadout.dim_of]).
 var _trail_tint: StringName = UiColours.SOFT
 var _icon_part: StringName = &""
-## The colourway the portrait was cut in (&"" for the class's own colours).
-var _icon_worn: StringName = &""
 var _dead: bool = false
 var _flash: float = 0.0
 ## Seconds left of a level's flash of the border.
@@ -174,6 +172,8 @@ func _init(hero: Hero, hud: Hud) -> void:
 	hero_id = hero.id
 	_hero = hero
 	_hud = hud
+	if hud != null and hud.looks != null:
+		hud.looks.changed.connect(_on_looks_changed)
 	_class_id = hero.def().look()
 	_tint = ClassTint.of_look(_class_id)
 	_trail_tint = HeroReadout.dim_of(_tint)
@@ -263,15 +263,13 @@ func refresh(hero: Hero, delta: float) -> void:
 	_follow_health(health, delta)
 	_xp.advance(xp_progress(hero), delta)
 	var part: StringName = &"skull" if _dead else _class_id
-	var looks: HeroLooks = _hud.looks if _hud != null else null
-	var worn: StringName = looks.colourway_of(hero.class_id) if looks != null else &""
-	if part != _icon_part or worn != _icon_worn:
+	if part != _icon_part:
 		_icon_part = part
-		_icon_worn = worn
 		if _dead:
 			icon.texture = _hud.icon(part) if _hud != null else null
 		else:
-			icon.texture = HeroPortrait.of(part, looks)
+			var looks: HeroLooks = _hud.looks if _hud != null else null
+			icon.texture = HeroPortrait.of(part, HeroPortrait.worn_by(hero, looks))
 	_refresh_marker(hero, delta)
 	_refresh_statuses()
 	var dim: bool = FramePiece.blink_dim()
@@ -521,3 +519,10 @@ func _bar_fraction() -> float:
 
 static func _health_fraction(hero: Hero) -> float:
 	return clampf(float(hero.health) / float(maxi(hero.max_health(), 1)), 0.0, 1.0)
+
+
+## Has the portrait cut again at the next [method advance] when its hero's class [param changed]
+## what it wears.
+func _on_looks_changed(changed: StringName) -> void:
+	if _hero != null and changed == _hero.class_id:
+		_icon_part = &""

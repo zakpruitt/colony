@@ -280,7 +280,8 @@ func _exit_tree() -> void:
 ## Draws the picture again in what the hero's class [param changed] wears now.
 func _on_looks_changed(changed: StringName) -> void:
 	if changed == class_id:
-		picture.texture_normal = HeroPortrait.of(Content.hero_class(class_id).look(), looks)
+		var worn: StringName = looks.colourway_of(class_id)
+		picture.texture_normal = HeroPortrait.of(Content.hero_class(class_id).look(), worn)
 
 
 ## The column the card's words go in, taking the room its row leaves.

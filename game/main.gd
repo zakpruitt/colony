@@ -196,11 +196,8 @@ func _start_play() -> void:
 ## Gives the effects' colours of a blow, a callout and a wind-up [member looks], so a hero's
 ## follow what it wears.
 func _hand_looks() -> void:
+	# One object answers for the combat effects, the abilities' and the status marks.
 	effects.hit_colours.looks = looks
-	if effects.ability_effects != null:
-		effects.ability_effects.hit_colours.looks = looks
-		if effects.ability_effects.marks != null:
-			effects.ability_effects.marks.hit_colours.looks = looks
 
 
 ## Opens the help window by itself the first time a new game is played, and notes in
