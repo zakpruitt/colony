@@ -207,6 +207,26 @@ in a list (`UiColours`) stay the class's: a colourway dresses a hero, it does no
 Choose a colourway's colour far enough round from its class's that the two do not read as one at a
 glance, and bright enough (brightest channel near 255) that its `_dim` still shows on the black.
 
+### Hats
+
+`HeroHat` (`game/entities/hero_hat.gd`, spec 233). A hat changes a hero's outline, the stronger mark
+in Deepglow. It is a sheet of its own, `assets/sprites/cosmetics/hats/<id>.px` (category `hat`), one
+part at most 16x12, its pivot the middle of its base (the default: `width / 2`, the last row), drawn
+in `fill`, `mid` and the stand-in tone `hat`, `hat_hot` and `hat_dim` **(lint)**. Draw it as a figure
+is drawn: a black silhouette whose lit lines (a band, a brim's edge, a crown's points, a cap's spots)
+are the stand-in's colour and hot; the wearer's colour, hot and dim replace those three byte for byte,
+its colourway's if it wears one. Keep the lit lines where the shape turns, so the hat still reads on
+a black head over the black of a cave at 1x.
+
+Every hero sheet names its **crown** in its header, `crown = x,y` **(lint)**: a pixel of its head
+part, in a column the head has pixels in, which a hat's base row covers. Choose it on the top of the
+head as it is drawn (a helm's crown, a hood's top, the tip of a mage's hat), so a hat sits on the
+figure and not in the air. The hat is a node under the head part: it turns, bobs, sways, falls and
+rises with the head, mirrors with the figure, takes its flash, tint and glow, and is rimmed as the
+figure is (its edges lifted to the wearer's colour, its top to the cave's light). A class's picture
+is cut to hold six rows over the crown wherever the head leaves room under them, the same cut with
+a hat or without, so a hat of up to seven rows shows whole in the frames, windows and tally.
+
 ## Monsters in Deepglow
 
 | Monster | Area (its light) | Sheet size | Parts |
@@ -1163,10 +1183,11 @@ short of is said in words beside it.
   ribbon, extras and material), at three UI pixels to a sheet pixel, facing right and breathing,
   in the middle of the left two fifths with an `edge` hairline after them, as on the Hero page; under it,
   while a row is pointed at, `Trying on: <name>` in plain `soft`, and nothing at rest. At the
-  right, for each kind that has any, a plain `soft` heading (`Colourways`), then a row 22 pixels
+  right, for each kind that has any, a plain `soft` heading (`Colourways`, `Hats`), then a row 22 pixels
   tall for each cosmetic that fits the class, with no box, an `edge` hairline between two and the
   row `mid` under the mouse: its swatch (a colourway's colour, hot and dim as three 8x8 squares 2
-  apart), its name bold `bone` 8 pixels after, and its state at the right: the price `gold` when
+  apart; a hat's sheet at two UI pixels to a pixel, in the colours the hero wears, centred where the
+  squares stand), its name bold `bone` 8 pixels after, and its state at the right: the price `gold` when
   the party can pay it and `faint` when not, `Owned` in `soft`, `Worn` in `bone` over a 2-pixel
   `bone` line as wide as the word. A first click on a row the party can pay for reads
   `Buy for 300,000?` in `gold` for 3 seconds; one it cannot pay for reads `Needs 120,000 more
@@ -1412,6 +1433,7 @@ The category in a sheet's header names what it is, and fixes its size **(lint)**
 | `fx` | any, up to 64x64 |
 | `ui` | any, up to 64x64 |
 | `font` | any; `white` only |
+| `hat` | any, up to 16x12; `fill`, `mid` and the `hat` tone only; pivot the middle of its base |
 
 ### The worked example
 
