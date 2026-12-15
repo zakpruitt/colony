@@ -6,13 +6,14 @@ extends Node
 ## (the crossing), a wipe and the revival, a stage becoming stable, a fight in each other area, a
 ## guardian's fight, each class's hero using its actions, every status on a row of fighters (each
 ## labelled with its statuses), a made-up Deepglow figure glowing beside the knight while the mage's
-## spells land, the Knight's Cinder Cleave burning the floor and swinging back later, quests (each
-## of the five done, two clerics mending a wanderer while the others sit and watch, one nobody can
-## do, a tripwire sprung and a microskill learned), a dark room lighting as the party walks in (the
-## black leaving it), a room behind the party refilling and going black, a side path (its gate being
-## opened, its cache opening, and a gate nobody can open), the shop and its Heroes tab, the area map
-## with two areas open and the rest closed, a journey to the Claypits and the arrival there (with
-## the map open on the way), the four areas' looks in turn and the report after time away.
+## spells land, the four in colourways using their abilities and then taking them off, the Knight's
+## Cinder Cleave burning the floor and swinging back later, quests (each of the five done, two
+## clerics mending a wanderer while the others sit and watch, one nobody can do, a tripwire sprung
+## and a microskill learned), a dark room lighting as the party walks in (the black leaving it), a
+## room behind the party refilling and going black, a side path (its gate being opened, its cache
+## opening, and a gate nobody can open), the shop and its Heroes tab, the area map with two areas
+## open and the rest closed, a journey to the Claypits and the arrival there (with the map open on
+## the way), the four areas' looks in turn and the report after time away.
 ##
 ## It runs a real [Main] (with no save store) and steers its simulation only through the
 ## simulation's own classes: hero health, level and XP, a combatant's crit chance, the expedition's
@@ -61,6 +62,7 @@ const ROWS: Array[Array] = [
 	[&"ability_trees", "THE RANGER'S TALENTS TAB: A NODE TAKEN", 0.6, &"trees", &"trees"],
 	[&"statuses", "EVERY STATUS, ON A ROW OF FIGHTERS", 2.0, &"class", &"statuses"],
 	[&"glow", "A DEEPGLOW FIGURE GLOWS BESIDE THE KNIGHT", 0.8, &"glow", &"glow"],
+	[&"colourways", "FOUR HEROES IN COLOURWAYS, THEN TAKEN OFF", 1.5, &"colourways", &"colourways"],
 	[&"later_effects", "A PATCH BURNS THE FLOOR, A HIT LANDS LATER", 1.4, &"later", &"later"],
 	[&"quest_chest", "A QUEST: THE ROGUE PICKS A LOCK", 1.0, &"quest", &"quest_done"],
 	[&"quest_door", "A QUEST: THE KNIGHT FORCES A DOOR", 1.0, &"quest", &"quest_done"],
@@ -340,6 +342,8 @@ func _end_moment() -> void:
 				hero.set_talents([])  # the class moments' trees are for those moments only
 		&"glow":
 			_moments.end_glow()
+		&"colourways":
+			_moments.end_colourways()
 		&"later_effects":
 			_moments.end_later_effects()
 		&"ability_trees":
@@ -376,13 +380,14 @@ func _steer() -> void:
 			var front: Combatant = battle.heroes[0]
 			if front.is_alive():
 				front.health = maxi(1, front.max_health * 2 / 5)
-		_ when CLASS_MOMENTS.has(moment()):
+		_ when CLASS_MOMENTS.has(moment()) or moment() == &"colourways":
 			if _steered.has(key):
 				return
 			_steered[key] = true
 			for monster: Combatant in battle.monsters:
 				var tougher: int = CLASS_TOUGHER
-				if Content.hero_class(CLASS_MOMENTS[moment()]).abilities.size() > 0:
+				var shown: StringName = CLASS_MOMENTS.get(moment(), &"")
+				if not shown.is_empty() and Content.hero_class(shown).abilities.size() > 0:
 					tougher = TREES_TOUGHER
 				monster.max_health = monster.max_health * tougher
 				monster.health = monster.max_health

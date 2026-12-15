@@ -1,10 +1,10 @@
 class_name HitColours
 extends RefCounted
-## Whose colours a hit, a heal and a burst take (docs/style-bible.md, "Effects"): a hero's are its
-## class's ([method Deepglow.of_class]), anything else's the light of the area the fight is in
-## ([method Deepglow.of_area]); and what a monster's burst needs of its body. Each class's, each
-## area's and each kind of monster's are worked out once and kept, so a hit or a death looks nothing
-## up and searches no tree.
+## Whose colours a hit, a heal and a burst take (docs/style-bible.md, "Effects"): a hero's are the
+## ones it wears ([HeroLooks]: its colourway's, or its class's), anything else's the light of the
+## area the fight is in ([method Deepglow.of_area]); and what a monster's burst needs of its body.
+## Each class's and colourway's, each area's and each kind of monster's are worked out once and
+## kept, so a hit or a death looks nothing up and searches no tree.
 
 ## Which of an area's eight cave colours its dust is.
 const EARTH_STEP: int = 6
@@ -65,6 +65,9 @@ class Body:
 ## What a sheet with no colours bursts in.
 var blank: Color = UiColours.colour(UiColours.WHITE)
 
+## What each hero wears; null draws every hero in its class's own colours.
+var looks: HeroLooks
+
 var _simulation: Simulation
 var _classes: Dictionary[StringName, Kit] = {}
 var _areas: Dictionary[StringName, Kit] = {}
@@ -83,10 +86,10 @@ func of(id: int) -> Kit:
 		var hero: Hero = _simulation.party.hero(id)
 		var def: HeroClassDef = hero.def() if hero != null else null
 		if def != null:
-			var look: StringName = def.look()
-			if not _classes.has(look):
-				_classes[look] = Kit.new(Deepglow.of_class(look), true)
-			return _classes[look]
+			var worn: StringName = _worn_by(hero)
+			if not _classes.has(worn):
+				_classes[worn] = Kit.new(HeroLooks.tone_for(def.look(), _colourway_of(hero)), true)
+			return _classes[worn]
 	return area()
 
 
@@ -109,8 +112,18 @@ static func thrown_by(simulation: Simulation, id: int) -> Color:
 func name_of(id: int) -> StringName:
 	var known: bool = _simulation != null and id >= 0 and id < Expedition.FIRST_MONSTER_ID
 	var hero: Hero = _simulation.party.hero(id) if known else null
-	var def: HeroClassDef = hero.def() if hero != null else null
-	return def.look() if def != null else UiColours.WHITE
+	return _worn_by(hero) if hero != null and hero.def() != null else UiColours.WHITE
+
+
+## The name of the colour [param hero] wears: its colourway's id (a colour's name too), or the
+## class it looks like.
+func _worn_by(hero: Hero) -> StringName:
+	var worn: StringName = _colourway_of(hero)
+	return hero.def().look() if worn.is_empty() else worn
+
+
+func _colourway_of(hero: Hero) -> StringName:
+	return looks.colourway_of(hero.class_id) if looks != null else &""
 
 
 ## The dust of the cave the fight is in: one of its lighter cave colours.

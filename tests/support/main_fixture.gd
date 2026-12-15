@@ -72,6 +72,20 @@ func _frame(main: Main, ticks: int = 1, delta: float = STEP, parts: Array[String
 		calls[i].call(delta)
 
 
+## Has class [param class_id] of [param sim] put on colourway [param id] at its next step, the
+## colony given the gold and buying it first if it has not; with [param on] false, take it off.
+static func wear_colourway(
+	sim: Simulation, class_id: StringName, id: StringName, on: bool = true
+) -> void:
+	if not on:
+		sim.wardrobe.take_off(class_id, id)
+		return
+	if not sim.wardrobe.owns(id):
+		sim.party.gold += Content.cosmetic(id).price
+		sim.wardrobe.buy(id)
+	sim.wardrobe.wear(class_id, id)
+
+
 ## What moves on in a frame of [param main] for each of [param parts], in their order: an invalid
 ## Callable for a name that is no part.
 static func frame_calls(main: Main, parts: Array[StringName]) -> Array[Callable]:

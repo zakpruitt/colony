@@ -140,6 +140,8 @@ var _tint: StringName = UiColours.BONE
 ## The name of the colour health lost trails in: the class's dim ([method HeroReadout.dim_of]).
 var _trail_tint: StringName = UiColours.SOFT
 var _icon_part: StringName = &""
+## The colourway the portrait was cut in (&"" for the class's own colours).
+var _icon_worn: StringName = &""
 var _dead: bool = false
 var _flash: float = 0.0
 ## Seconds left of a level's flash of the border.
@@ -261,12 +263,15 @@ func refresh(hero: Hero, delta: float) -> void:
 	_follow_health(health, delta)
 	_xp.advance(xp_progress(hero), delta)
 	var part: StringName = &"skull" if _dead else _class_id
-	if part != _icon_part:
+	var looks: HeroLooks = _hud.looks if _hud != null else null
+	var worn: StringName = looks.colourway_of(hero.class_id) if looks != null else &""
+	if part != _icon_part or worn != _icon_worn:
 		_icon_part = part
+		_icon_worn = worn
 		if _dead:
 			icon.texture = _hud.icon(part) if _hud != null else null
 		else:
-			icon.texture = HeroPortrait.of(part)
+			icon.texture = HeroPortrait.of(part, looks)
 	_refresh_marker(hero, delta)
 	_refresh_statuses()
 	var dim: bool = FramePiece.blink_dim()

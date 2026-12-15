@@ -192,6 +192,10 @@ PACE_CONSTANT = "RATE"
 # The rules of a fight and of the expedition: a cosmetic changes how a hero looks and nothing it
 # can do, so no script under them reads the wardrobe or a cosmetic.
 NO_WARDROBE_FOLDERS = ("sim/combat/", "sim/expedition/")
+# The one answer to what colour a hero is drawn in, and what shows a class rather than a hero: no
+# other script under game/ asks Deepglow for a class's colours, so a colourway reaches everything
+# of a hero.
+CLASS_COLOUR_ASKERS = ("game/art/hero_looks.gd", "game/ui/ui_colours.gd")
 # The folders whose scripts are tests or their bases, and the class each one reaches.
 TEST_FOLDERS = ("tests/unit/", "tests/acceptance/")
 TEST_BASE_CLASS = "ColonyTest"
@@ -577,7 +581,7 @@ def reaches_test_base(script: str, texts: dict[str, str], class_names: dict[str,
 
 
 def rule_problems(root: Path = ROOT) -> list[str]:
-    """Ten rules about what a script's text may say, on the scripts git tracks under [root];
+    """Eleven rules about what a script's text may say, on the scripts git tracks under [root];
     each problem names its file and line, and what to do instead.
 
     Under game/ only KEY_GUARD reads a key event's echo (`.echo` or `is_echo(`). In LABEL_CODE
@@ -590,7 +594,8 @@ def rule_problems(root: Path = ROOT) -> list[str]:
     (its comment too) names a speed of the game, and outside PACE_HOME none holds the pace's
     number beside a time or a tick, nor declares a pace of its own. Under game/ only LISTENER_HOME
     connects to `sim_event`. No script under NO_WARDROBE_FOLDERS names the wardrobe or a
-    cosmetic. Other comments are not read.
+    cosmetic. Under game/ only CLASS_COLOUR_ASKERS ask `Deepglow.of_class`. Other comments are
+    not read.
     """
     speed = re.compile(r"(?i)(?<![a-z0-9])_?world\.speed\b|\bset_speed\b|\bcycle_speed\b")
     pace = pace_number(root)
@@ -605,6 +610,7 @@ def rule_problems(root: Path = ROOT) -> list[str]:
     )
     palette = re.compile(r"\bPalette\.")
     wardrobe = re.compile(r"(?i)wardrobe|cosmetic")
+    class_colour = re.compile(r"\bDeepglow\.of_class\b")
     battle_dropped = re.compile(r"\.battle\s*=\s*null\b")
     echo = re.compile(r"\.echo\b|\bis_echo\(")
     landing_function = re.compile(r"^(?:static\s+)?func\s+(%s)\b" % "|".join(LANDING_FUNCTIONS))
@@ -676,6 +682,14 @@ def rule_problems(root: Path = ROOT) -> list[str]:
                     problems.append(
                         f"{script}:{number}: reads the wardrobe, which is looks and never power;"
                         " a fight and the expedition play alike whatever a hero wears"
+                    )
+        if script.startswith("game/") and script not in CLASS_COLOUR_ASKERS:
+            for number, line in enumerate(code, 1):
+                if class_colour.search(line):
+                    problems.append(
+                        f"{script}:{number}: asks Deepglow for a class's colours; ask"
+                        " HeroLooks.tone_of(class) for a hero, which wears its colourway, or"
+                        " HeroLooks.class_tone(class) for a class shown, not a hero"
                     )
         if script.startswith(FIGHT_ENDS_FOLDER):
             for number, line in enumerate(code, 1):

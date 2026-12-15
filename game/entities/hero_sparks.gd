@@ -463,7 +463,7 @@ static func make(
 	sparks._mirror = mirror
 	sparks._rig = rig
 	sparks._parts = parts
-	sparks._tone = Deepglow.of_class(class_id)
+	sparks._tone = HeroLooks.class_tone(class_id)
 	sparks._pivot = Vector2(sheet.pivot)
 	sparks._rng.seed = hash(place) + 1350
 	sparks._clock = sparks._rng.randf_range(0.0, 10.0)
@@ -525,6 +525,14 @@ func floor_row() -> float:
 func pose(flashing: bool, fallen: bool) -> void:
 	_flashing = flashing
 	_fallen = fallen
+
+
+## Lays its pieces in [param tone]'s colours from now on: a hero's colourway put on or taken off.
+func dye(tone: DeepglowTone) -> void:
+	_tone = tone
+	if _sprite != null:
+		_lay_pixels()
+	queue_redraw()
 
 
 func _enter_tree() -> void:

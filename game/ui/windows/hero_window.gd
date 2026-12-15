@@ -137,6 +137,10 @@ var _health_goal: float = -1.0
 var _xp_goal: float = 0.0
 ## The part of the class's icon sheet the portrait shows.
 var _portrait_part: StringName = &""
+## The colourway the portrait was cut in, and what each hero wears ([Main]'s, found as the window
+## enters the tree; null without one: the class's own colours).
+var _portrait_worn: StringName = &""
+var _looks: HeroLooks
 ## What the header was last worded from, and the bars' values when last drawn.
 var _shown: ShownValues = ShownValues.new()
 var _drawn_health: float = -1.0
@@ -205,6 +209,10 @@ func _init(simulation: Simulation, hero: Hero, place: int, tip: UiTip, wide: flo
 	open_changed.connect(_on_open_changed)
 	_show_page()
 	advance(0.0)
+
+
+func _enter_tree() -> void:
+	_looks = HeroLooks.above(self)
 
 
 ## Makes the window [param hero]'s: its title, header and tabs show that hero from now on, on the
@@ -365,9 +373,11 @@ func advance(delta: float) -> void:
 	_refresh_page(delta)
 	_refresh_tags(hero, delta)
 	var part: StringName = &"skull" if _down else hero.def().look()
-	if part != _portrait_part:
+	var worn: StringName = _looks.colourway_of(hero.class_id) if _looks != null else &""
+	if part != _portrait_part or worn != _portrait_worn:
 		_portrait_part = part
-		portrait.texture = _icons.part(part) if _down else HeroPortrait.of(part)
+		_portrait_worn = worn
+		portrait.texture = _icons.part(part) if _down else HeroPortrait.of(part, _looks)
 	_blink()
 	var dim: bool = readout.is_low() and FramePiece.blink_dim()
 	var still: bool = _health.value == _drawn_health and _xp.value == _drawn_xp

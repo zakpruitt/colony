@@ -79,6 +79,7 @@ var ability_lines: Array[Control] = []
 var tip: UiTip
 
 var _simulation: Simulation
+var _looks: HeroLooks
 ## The tick the HUD started counting at: the session's start.
 var _start_tick: int = 0
 ## What is known of the last fight: its start and end ticks (-1 for none, or while it lasts), its
@@ -124,6 +125,7 @@ func _init() -> void:
 ## Call once, before the first advance. [param world] may be null (nothing is counted then).
 func setup(simulation: Simulation, world: World) -> void:
 	_simulation = simulation
+	_looks = HeroPortrait.follow(world, portraits, _row_ids, simulation.party)
 	_start_tick = simulation.tick
 	_area = simulation.expedition.place
 	_depth = simulation.expedition.depth
@@ -135,8 +137,7 @@ func setup(simulation: Simulation, world: World) -> void:
 	advance(0.0)
 
 
-## Gives the tabs, the switch and each hero's line their tooltips. Call once, after the tally is in
-## its window.
+## Gives the tabs, the switch and each hero's line their tooltips, once, in the tally's window.
 func add_tips(tips: UiTip) -> void:
 	tip = tips
 	var keys: String = "%s change tab." % KeyBook.label(&"tabs")
@@ -197,8 +198,7 @@ func ability_name_width() -> int:
 	return TallyText.ability_name_width()
 
 
-## An ability's bar [param height] UI pixels tall: a tube in the UI colour [param tint], its
-## hero's class's.
+## An ability's bar [param height] UI pixels tall: a tube in [param tint], its hero's class's.
 static func class_bar(tint: StringName, height: int) -> UiBar:
 	return UiBar.new(tint, &"", height)
 
@@ -357,7 +357,7 @@ func _follow_party() -> void:
 			continue
 		_row_ids[i] = hero.id
 		hero_lines[i].name = "Hero%d" % hero.id
-		portraits[i].texture = _portrait(hero)
+		portraits[i].texture = _portrait(hero, _looks)
 		name_labels[i].text = hero.def().display_name
 		WindowText.set_colour(name_labels[i], ClassTint.of(hero))
 		bars[i].fill = ClassTint.of(hero)
@@ -367,9 +367,9 @@ func _follow_party() -> void:
 		_refresh()
 
 
-## The picture of [param hero]'s row: the class it looks like.
-static func _portrait(hero: Hero) -> Texture2D:
-	return HeroPortrait.of(hero.def().look())
+## The picture of [param hero]'s row: the class it looks like, in what [param looks] has it wear.
+static func _portrait(hero: Hero, looks: HeroLooks = null) -> Texture2D:
+	return HeroPortrait.of(hero.def().look(), looks)
 
 
 ## A press on row [param row]'s line opens the line of the hero now in it.
@@ -395,7 +395,7 @@ func _build_hero(hero: Hero) -> void:
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	portrait.custom_minimum_size = PORTRAIT
-	portrait.texture = _portrait(hero)
+	portrait.texture = _portrait(hero, _looks)
 	row.add_child(portrait)
 	portraits.append(portrait)
 	var column := VBoxContainer.new()

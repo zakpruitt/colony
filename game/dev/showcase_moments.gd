@@ -101,6 +101,9 @@ const LATER_AUGMENTS: Array[StringName] = [&"backswing", &"scorched_floor"]
 const LATER_MONSTERS: int = 2
 const LATER_TOUGHER: int = 20
 
+## The seconds the four wear their colourways at least, before they are taken off.
+const COLOURWAYS_WORN: float = 4.0
+
 ## What the front hero says in the chat bubble's moment, and for how long.
 const BUBBLE_LINE: String = "Keep close, everyone. Something moves up ahead."
 const BUBBLE_SECONDS: float = 3.0
@@ -137,6 +140,9 @@ var _called_out: Dictionary[int, bool] = {}
 var _figure: CharacterSprite
 ## The later effects' moment: the battle its hero was given the made-up ability in, else null.
 var _later_battle: Battle
+## The colourways' moment: what each class was put in, and the heroes seen using an ability.
+var _dressed: Dictionary[StringName, StringName] = {}
+var _used: Dictionary[int, bool] = {}
 
 
 ## Begins moment [param current] as its row's [param how] says (&"" for nothing to do).
@@ -421,6 +427,38 @@ func _begin_later(_current: StringName) -> void:
 	_later_battle = null
 
 
+## A fight in which each of the four wears the first colourway that fits its class, holding its
+## class's abilities.
+func _begin_colourways(_current: StringName) -> void:
+	settle_now()
+	var sim: Simulation = main.simulation
+	_dressed.clear()
+	_used.clear()
+	for hero: Hero in sim.party.heroes:
+		_set_level(hero, GLOW_LEVEL)
+		hero.set_talents(hero.def().abilities.slice(1))
+		for id: StringName in Content.cosmetic_ids():
+			var def: CosmeticDef = Content.cosmetic(id)
+			if def.kind != CosmeticDef.Kind.COLOURWAY or not def.fits(hero.class_id):
+				continue
+			if not sim.wardrobe.owns(id):
+				sim.party.gold += def.price
+				sim.wardrobe.buy(id)
+			sim.wardrobe.wear(hero.class_id, id)
+			_dressed[hero.class_id] = id
+			break
+	cut_to_fight()
+
+
+## Takes the colourways off, if still worn, and the abilities back.
+func end_colourways() -> void:
+	for class_id: StringName in _dressed:
+		main.simulation.wardrobe.take_off(class_id, _dressed[class_id])
+	_dressed.clear()
+	for hero: Hero in main.simulation.party.heroes:
+		hero.set_talents([])
+
+
 ## Takes the Knight's augments back.
 func end_later_effects() -> void:
 	var hero: Hero = main.simulation.party.hero(LATER_HERO)
@@ -636,6 +674,21 @@ func _place_figure() -> void:
 	var facing: int = 1 if (knight.get_node("Mirror") as Node2D).scale.x > 0.0 else -1
 	_figure.set_facing(facing)
 	_figure.position = knight.position - Vector2(facing * GLOW_BEHIND, 0.0)
+
+
+## The colourways' moment: seen once every hero has been seen using an ability and they have
+## worn their colourways [constant COLOURWAYS_WORN] seconds, when the colourways are taken off.
+func _watch_colourways(event: SimEvent) -> void:
+	if event != null and event.kind == SimEvent.Kind.ABILITY_USED:
+		var hero: Hero = main.simulation.party.hero(event.source_id)
+		if hero != null and main.world.may_animate(event):
+			_used[hero.id] = true
+	if _used.size() < main.simulation.party.heroes.size() or _moment_time < COLOURWAYS_WORN:
+		return
+	for class_id: StringName in _dressed:
+		main.simulation.wardrobe.take_off(class_id, _dressed[class_id])
+	_dressed.clear()
+	_seen = true
 
 
 ## The later effects' moment: seen once a landing of Scorched Floor is heard while the Knight's

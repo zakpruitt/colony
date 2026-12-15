@@ -7,6 +7,15 @@ extends RefCounted
 ## It holds the material the figure is drawn with, and hands a look to it, to the ribbon's and
 ## to the extras' only when the look is not the one they have, and only while the sprite shows:
 ## a look given out of sight is kept and handed as it shows again ([method show_due]).
+##
+## A hero's colourway ([member colourway]) is put on all at once as it is set: the figure's parts
+## drawn from a copy of its sheet in the colourway's colours (made once a sheet and colourway,
+## [method dyed]), its rim, its life, ribbon and extras in them, and its material's hue turned.
+## Nothing is done for it a frame.
+
+## How many sheets have been copied in a colourway's colours in this process.
+static var dyed_made: int = 0
+static var _dyed: Dictionary[String, PixelSheet] = {}
 
 ## How many times a status's or a wind-up's look was handed to the shaders: once a change, none
 ## while the sprite is out of sight.
@@ -19,8 +28,22 @@ var cloth: ShaderMaterial
 var sparks: CanvasItem
 ## The colour a hero's rim lifts its edges to; transparent for a sprite with no rim.
 var rim: Color = Color.TRANSPARENT
+## A hero's ribbon, which takes its colourway's colours; null for none.
+var ribbon: HeroCloth
+## The class of a hero's figure; &"" for any other sprite.
+var hero_class: StringName = &""
+## The colourway the hero wears (a cosmetic's id), &"" for its class's own colours. Set by
+## [WorldCast]; any sprite but a hero's ignores it.
+var colourway: StringName = &"":
+	set = _wear
 
 var _sheet: PixelSheet
+## The colours the hero is drawn in, and what its rim was last drawn on: its parts, the area whose
+## light its top catches and its life.
+var _tone: DeepglowTone
+var _parts: Dictionary[StringName, Sprite2D] = {}
+var _area: StringName = &""
+var _life: HeroLife
 var _sprite: Node2D
 var _mirror: Node2D
 ## True when a status's or a wind-up's look was given while out of sight and not yet handed.
@@ -132,15 +155,88 @@ func shine(sprite: Node2D, rig: Node2D, parts: Dictionary[StringName, Sprite2D])
 
 ## Gives each of [param parts] its texture rimmed in [member rim] and the top light of
 ## [param area] (empty for none), and [param life] (null for none) the same textures.
+## A hero in a colourway draws from its sheet in the colourway's colours ([method dyed]).
 func draw_rim(parts: Dictionary[StringName, Sprite2D], area: StringName, life: HeroLife) -> void:
+	_parts = parts
+	_area = area
+	_life = life
 	var top: Color = Color.BLACK
 	if not area.is_empty():
 		top = Deepglow.ramp(area)[DeepglowRim.CAVE_STEP]
-	var rimmed: Dictionary[StringName, Texture2D] = DeepglowRim.parts(_sheet, rim, top)
+	var sheet: PixelSheet = _sheet
+	if not colourway.is_empty():
+		sheet = dyed(_sheet, HeroLooks.class_tone(hero_class), _tone)
+	var rimmed: Dictionary[StringName, Texture2D] = DeepglowRim.parts(sheet, rim, top)
 	for key: StringName in parts:
 		parts[key].texture = rimmed[key]
 	if life != null:
 		life.dress(rimmed)
+
+
+## [param sheet] with every pixel in [param from]'s three colours in [param to]'s instead, the
+## colour for the colour, the hot for the hot and the dim for the dim; made once for each sheet
+## and set of colours, then kept. No pixel's alpha changes, and the copy is named for the sheet,
+## so [SpriteBounds] answers for it as for the sheet.
+static func dyed(sheet: PixelSheet, from: DeepglowTone, to: DeepglowTone) -> PixelSheet:
+	var first: AtlasTexture = sheet.part(StringName(sheet.part_names[0]))
+	var path: String = first.atlas.resource_path
+	var key: String = (
+		"%s %s %s %s"
+		% [path, to.colour.to_html(false), to.hot.to_html(false), to.dim.to_html(false)]
+	)
+	if _dyed.has(key):
+		return _dyed[key]
+	var image: Image = SpriteBounds.image_of(first.atlas)
+	if image == null:
+		return sheet
+	# A copy: a headless renderer hands out the image it keeps for the sheet itself.
+	image = image.duplicate() as Image
+	image.convert(Image.FORMAT_RGBA8)
+	var bytes: PackedByteArray = image.get_data()
+	var olds: Array[Color] = [from.colour, from.hot, from.dim]
+	var news: Array[Color] = [to.colour, to.hot, to.dim]
+	var old_keys: PackedInt32Array = []
+	for colour: Color in olds:
+		old_keys.append(colour.to_rgba32() >> 8)
+	for at: int in range(0, bytes.size(), 4):
+		var found: int = old_keys.find((bytes[at] << 16) | (bytes[at + 1] << 8) | bytes[at + 2])
+		if found < 0:
+			continue
+		bytes[at] = news[found].r8
+		bytes[at + 1] = news[found].g8
+		bytes[at + 2] = news[found].b8
+	image.set_data(image.get_width(), image.get_height(), false, Image.FORMAT_RGBA8, bytes)
+	var texture: ImageTexture = ImageTexture.create_from_image(image)
+	texture.set_path_cache(path)
+	var made: PixelSheet = DyedSheet.new(sheet, texture)
+	dyed_made += 1
+	_dyed[key] = made
+	return made
+
+
+## Puts on colourway [param id] (&"" for the class's own colours) at once: the parts, the rim,
+## the life, the ribbon, the extras and the material's hue.
+func _wear(id: StringName) -> void:
+	if id == colourway:
+		return
+	colourway = id
+	if hero_class.is_empty() or _parts.is_empty():
+		return
+	_tone = HeroLooks.tone_for(hero_class, id)
+	rim = _tone.colour
+	if _life != null:
+		_life.dye(_tone)
+	draw_rim(_parts, _area, _life)
+	var turn: float = HeroLooks.turn_of(hero_class, id)
+	HeroMaterial.turn(figure, turn)
+	if cloth != null:
+		HeroMaterial.turn(cloth, turn)
+	if ribbon != null:
+		ribbon.dye(_tone)
+	var extras: HeroSparks = sparks as HeroSparks
+	if extras != null:
+		HeroMaterial.turn(extras.material as ShaderMaterial, turn)
+		extras.dye(_tone)
 
 
 ## True, noting the look as due, when the sprite is out of sight: nothing is handed until it shows.
@@ -160,3 +256,26 @@ func _hand(parameter: StringName, value: Variant) -> void:
 	# A hit's white stays on the figure: a spark that has left it does not flash.
 	if sparks != null and parameter != &"flash":
 		(sparks.material as ShaderMaterial).set_shader_parameter(parameter, value)
+
+
+## A sheet's copy in other colours: the same parts, pivots and eyes over another texture.
+class DyedSheet:
+	extends PixelSheet
+
+	func _init(source: PixelSheet, texture: Texture2D) -> void:
+		category = source.category
+		size = source.size
+		pivot = source.pivot
+		part_names = source.part_names
+		palette = source.palette
+		_texture = texture
+		for part_name: String in part_names:
+			var key := StringName(part_name)
+			var region := AtlasTexture.new()
+			region.atlas = texture
+			region.region = source.part(key).region
+			_parts[key] = region
+			_part_pivots[key] = source.part_pivot(key)
+			var seen: Array[Vector2i] = source.eyes(key)
+			if not seen.is_empty():
+				_eyes[key] = seen

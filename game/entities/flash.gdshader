@@ -14,6 +14,11 @@
 // never mirrored, and moves in real time, not the game's. Each material's patterns,
 // speeds and tones are the constants under it; `tone` keeps a pixel's brightest channel as it
 // colours it, scaled by the target's own, so a dim pixel stays dim.
+//
+// A hero in a colourway (`material_turn`, in turns of the colour wheel) has its lit pixels in the
+// colourway's colours: the material is worked out on them turned back to the class's hue, and
+// every colour it paints is turned on again, its brightness kept; a pixel it leaves alone stays
+// exactly as drawn.
 shader_type canvas_item;
 
 uniform float flash : hint_range(0.0, 1.0) = 0.0;
@@ -29,6 +34,8 @@ uniform int hero_material = 0;
 uniform bool material_overlay = false;
 // Canvas units to a world pixel: more than 1 only where a figure is shown bigger than the world.
 uniform float material_pixel = 1.0;
+// How far round the colour wheel the material's colours are turned, in turns: 0 for none.
+uniform float material_turn = 0.0;
 
 // A pixel wears the material when its brightest channel is above this (a figure's) or
 // OVERLAY_LIT (a ribbon's), unless it is near white: its darkest channel above NEAR_WHITE of its
@@ -217,6 +224,20 @@ vec3 spirit(vec3 c, vec2 p, float t) {
 	return c;
 }
 
+// `c` turned `turns` round the colour wheel, its brightest channel and its saturation kept.
+vec3 turned(vec3 c, float turns) {
+	vec4 k = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
+	vec4 p = mix(vec4(c.bg, k.wz), vec4(c.gb, k.xy), step(c.b, c.g));
+	vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
+	float d = q.x - min(q.w, q.y);
+	float e = 1.0e-10;
+	vec3 hsv = vec3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);
+	hsv.x = fract(hsv.x + turns);
+	vec3 wheel = abs(fract(hsv.x + vec3(1.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0);
+	vec3 back = clamp(wheel - 1.0, 0.0, 1.0);
+	return hsv.z * mix(vec3(1.0), back, hsv.y);
+}
+
 // True where `c` is one of the figure's lit pixels (a ribbon's, lit from lower down), not its
 // black, its dim colours or its rim.
 bool is_lit(vec3 c) {
@@ -256,8 +277,12 @@ void fragment() {
 	vec3 shade = COLOR.rgb;
 	// Whether the sheet's pixel is lit, before a material brightens or darkens it.
 	bool lit = is_lit(shade);
-	if (hero_material != 0) {
+	if (hero_material != 0 && material_turn == 0.0) {
 		shade = worn(shade, floor(world_spot / material_pixel), TIME);
+	} else if (hero_material != 0) {
+		vec3 own = turned(shade, -material_turn);
+		vec3 painted = worn(own, floor(world_spot / material_pixel), TIME);
+		shade = painted == own ? shade : turned(painted, material_turn);
 	}
 	float white = flash;
 	if (keep_dark && !lit) {

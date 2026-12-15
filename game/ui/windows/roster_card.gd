@@ -76,6 +76,9 @@ var lit: bool = false:
 
 ## The name of the class's colour: the name's, and part of the portrait box's border.
 var _tint: StringName = UiColours.BONE
+## What each hero wears, [Main]'s, found as a hero's card enters the tree: its picture is drawn in
+## its colourway, and again as that changes. Null on a recruit's card, or with no [Main].
+var _looks: HeroLooks
 
 
 func _init() -> void:
@@ -258,6 +261,26 @@ func _start(def: HeroClassDef) -> HBoxContainer:
 	picture.focus_mode = Control.FOCUS_NONE
 	picture_box.add_child(picture)
 	return whole
+
+
+func _enter_tree() -> void:
+	if hero_id < 0:
+		return
+	_looks = HeroLooks.above(self)
+	if _looks != null:
+		_looks.changed.connect(_on_looks_changed)
+		_on_looks_changed(class_id)
+
+
+func _exit_tree() -> void:
+	if _looks != null and _looks.changed.is_connected(_on_looks_changed):
+		_looks.changed.disconnect(_on_looks_changed)
+
+
+## Draws the picture again in what the hero's class [param changed] wears now.
+func _on_looks_changed(changed: StringName) -> void:
+	if changed == class_id:
+		picture.texture_normal = HeroPortrait.of(Content.hero_class(class_id).look(), _looks)
 
 
 ## The column the card's words go in, taking the room its row leaves.

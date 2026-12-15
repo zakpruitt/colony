@@ -67,6 +67,8 @@ var _shut: bool = false
 ## True while a blink that came due during a flash, a fall or a stall is let pass.
 var _skipped: bool = false
 var _dim: bool = false
+## The colour of the lamp while dim: the dim of the colours the hero is drawn in.
+var _lamp_dim: Color
 ## The figure as last posed: flashing white, fallen, and its body's transform.
 var _flashing: bool = false
 var _fallen: bool = false
@@ -100,8 +102,10 @@ static func make(
 	if class_id == LAMP_CLASS and parts.has(LAMP_PART):
 		life._lamp = true
 		life._parts[LAMP_PART] = parts[LAMP_PART]
+	var tone: DeepglowTone = HeroLooks.class_tone(class_id)
+	life._lamp_dim = tone.dim
 	if parts.has(DRONE):
-		life._hold_drone(parts[DRONE], Deepglow.of_class(class_id).colour)
+		life._hold_drone(parts[DRONE], tone.colour)
 	return life
 
 
@@ -123,6 +127,15 @@ func dress(rimmed: Dictionary[StringName, Texture2D]) -> void:
 	for key: StringName in _parts:
 		var shown: bool = _shut if _eyed.has(key) else _dim
 		_give(key, shown)
+
+
+## Takes [param tone]'s colours for the drone's blades and the lamp while dim: a hero's colourway
+## put on or taken off. Call it before the parts are dressed anew ([method dress]).
+func dye(tone: DeepglowTone) -> void:
+	_lamp_dim = tone.dim
+	if _colour != tone.colour:
+		_colour = tone.colour
+		queue_redraw()
 
 
 ## Moves its clock on by [param delta] seconds, unless the world is catching up, and shows what
@@ -250,7 +263,7 @@ func _changed_of(rimmed: Dictionary[StringName, Texture2D]) -> Dictionary:
 			image.set_pixelv(corner + eye, fill)
 	if _lamp:
 		var corner := Vector2i((rimmed[LAMP_PART] as AtlasTexture).region.position)
-		image.set_pixelv(corner + LAMP, Deepglow.of_class(LAMP_CLASS).dim)
+		image.set_pixelv(corner + LAMP, _lamp_dim)
 	var texture: ImageTexture = ImageTexture.create_from_image(image)
 	# Named for its sheet, as the rimmed copy is: SpriteBounds measures a part by its sheet's path,
 	# and no pixel here changes its alpha.
