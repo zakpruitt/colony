@@ -176,7 +176,27 @@ The picture is drawn in two layers, each in its own pixels.
   ahead. `HeroPortrait.worn_by` names the colourway and the hat (`HeroPortrait.HAT_MARK` between
   them), and every portrait (frame, window, tally, Camp card) asks it; the portrait lays the hat on
   its crown, from a figure with `HeroPortrait.ROOM` rows over its canvas, and cuts to hold the hat's
-  top and the eyes. A hero in no hat is cut as it was.
+  top and the eyes. A hero in no hat is cut as it was. Whatever is placed just over a head counts
+  the hat: `DrawerFighters.head_of` is the canvas's top or the hat's (`crowned.box`, a field, so
+  nothing is searched), and `StatusMarks` drops a hero's kept body box when `HeroLooks.changed` names
+  its class.
+- **Effects** (spec 234, `HeroEffects`, `game/entities/hero_effects.gd`; the rule is the style
+  bible's). An effect is a `CosmeticDef` of kind `EFFECT` worn by any class; which look its id has
+  is `HeroEffects.KINDS` (Prism, Neon), and `CosmeticDef` holds nothing for it.
+  `HeroLooks.effect_of(class)` answers what a class wears, from the same events as a hat, and
+  `changed` tells of it. `WorldCast` hands it to the class's sprites as `SpriteLook.effect`, with
+  `SpriteLook.beat` (`HeroEffects.beat_of(place in the party)`, refreshed as the four change), and
+  the look has the figure's material (so its parts, life and hat), the ribbon's and the extras'
+  wear it (`HeroEffects.wear`: `hero_effect` and `effect_beat`, counted in
+  `HeroMaterial.parameters_set`), once a change. The flash shader does the rest per pixel from
+  `TIME`, after the class's material and its colourway's turn and before a status's tint, so a
+  still frame sets nothing and no node is made. The numbers the shader uses are `HeroEffects`'
+  constants of the same names (`test_234` reads the shader's code for them), and its
+  `neon_light`, `prism_turn` and `neon_colour` are the same working in script, for the Looks page's
+  swatches (`HeroLooksPage.EffectSwatch`, three squares that process only while the page is seen).
+  A still picture (every portrait through `HeroPortrait.look_of`, the gallery) wears one material a
+  kind, `HeroEffects.for_picture`, on the first beat. What a hero throws, its numbers and its
+  drawers' tones keep `tone_of`: an effect changes no colour anyone asks for.
 - **Monsters** are a sheet and a script. A new one is a `MonsterDef` under `data/monsters/`, a Deepglow
   sheet at `assets/sprites/monsters/<id>.px` (baked) and `game/entities/monsters/<id>_moves.gd`, a class
   extending `MonsterMoves` that poses a `MonsterBody` from its clocks and draws what is not a part (the
