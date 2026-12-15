@@ -19,6 +19,13 @@
 // colourway's colours: the material is worked out on them turned back to the class's hue, and
 // every colour it paints is turned on again, its brightness kept; a pixel it leaves alone stays
 // exactly as drawn.
+//
+// A hero in an effect (HeroEffects: `hero_effect`, on its `effect_beat`) has it worn over the
+// colours the material leaves, on every pixel brighter than the figure's black: Prism turns them
+// through the colour wheel, their saturation and brightness kept; Neon saturates and brightens its
+// lit lines, lifts its dark coloured ones (the rim, a _dim) further, and flickers it all. Both
+// run on the engine's TIME; the numbers they share with HeroEffects are its constants of the same
+// names.
 shader_type canvas_item;
 
 uniform float flash : hint_range(0.0, 1.0) = 0.0;
@@ -36,6 +43,9 @@ uniform bool material_overlay = false;
 uniform float material_pixel = 1.0;
 // How far round the colour wheel the material's colours are turned, in turns: 0 for none.
 uniform float material_turn = 0.0;
+// HeroEffects.Kind: 0 wears none. A hero's beat, in cycles of its effect.
+uniform int hero_effect = 0;
+uniform float effect_beat = 0.0;
 
 // A pixel wears the material when its brightest channel is above this (a figure's) or
 // OVERLAY_LIT (a ribbon's), unless it is near white: its darkest channel above NEAR_WHITE of its
@@ -89,6 +99,20 @@ const float DATA_DIM = 0.62;
 // Spirit smoke: slow curls rise through it, pale where they are thick.
 const vec3 SPIRIT_PALE = vec3(0.93, 0.86, 1.0);
 const vec3 SPIRIT_DEEP = vec3(0.4, 0.16, 0.86);
+// The effects' numbers, HeroEffects' own (its comments say what each is).
+const float EFFECT_DARK = 0.2;
+const float PRISM_SECONDS = 8.0;
+const float NEON_CYCLE = 4.0;
+const float NEON_DIPS_FROM = 2.4;
+const float NEON_DIPS_SPREAD = 0.5;
+const float NEON_SHIFT = 0.618034;
+const float NEON_DIP_EVERY = 0.4;
+const float NEON_DIP = 0.1;
+const float NEON_LOW = 0.45;
+const float NEON_GREY = 0.1;
+const float NEON_SATURATE = 0.6;
+const float NEON_BRIGHTEN = 1.25;
+const float NEON_RIM = 1.8;
 // Moves a whole pixel's coordinates clear of zero before they are hashed as unsigned numbers.
 const int HASH_SHIFT = 1048576;
 
@@ -224,18 +248,28 @@ vec3 spirit(vec3 c, vec2 p, float t) {
 	return c;
 }
 
-// `c` turned `turns` round the colour wheel, its brightest channel and its saturation kept.
-vec3 turned(vec3 c, float turns) {
+// `c` as hue, saturation and brightness (its brightest channel), each from 0 up to 1.
+vec3 hsv_of(vec3 c) {
 	vec4 k = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
 	vec4 p = mix(vec4(c.bg, k.wz), vec4(c.gb, k.xy), step(c.b, c.g));
 	vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
 	float d = q.x - min(q.w, q.y);
 	float e = 1.0e-10;
-	vec3 hsv = vec3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);
-	hsv.x = fract(hsv.x + turns);
+	return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);
+}
+
+// The colour of hue, saturation and brightness `hsv`.
+vec3 rgb_of(vec3 hsv) {
 	vec3 wheel = abs(fract(hsv.x + vec3(1.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0);
 	vec3 back = clamp(wheel - 1.0, 0.0, 1.0);
 	return hsv.z * mix(vec3(1.0), back, hsv.y);
+}
+
+// `c` turned `turns` round the colour wheel, its brightest channel and its saturation kept.
+vec3 turned(vec3 c, float turns) {
+	vec3 hsv = hsv_of(c);
+	hsv.x = fract(hsv.x + turns);
+	return rgb_of(hsv);
 }
 
 // True where `c` is one of the figure's lit pixels (a ribbon's, lit from lower down), not its
@@ -271,6 +305,36 @@ vec3 worn(vec3 c, vec2 p, float t) {
 	return c;
 }
 
+// How bright Neon leaves the figure at `t` seconds: steady, but for two or three quick dips late
+// in each cycle (two, then three), where they begin moving on from cycle to cycle.
+float neon_light(float t) {
+	float at = t / NEON_CYCLE + effect_beat;
+	float cycle = floor(at);
+	float dips_from = NEON_DIPS_FROM + NEON_DIPS_SPREAD * fract(cycle * NEON_SHIFT);
+	float into = (at - cycle) * NEON_CYCLE - dips_from;
+	float dips = 2.0 + mod(cycle, 2.0);
+	if (into < 0.0 || into >= dips * NEON_DIP_EVERY) {
+		return 1.0;
+	}
+	return mod(into, NEON_DIP_EVERY) < NEON_DIP ? NEON_LOW : 1.0;
+}
+
+// The colour `c` shows at `t` seconds in the effect worn; the figure's black as it is.
+vec3 effected(vec3 c, float t) {
+	float bright = max(c.r, max(c.g, c.b));
+	if (bright <= EFFECT_DARK) {
+		return c;
+	}
+	if (hero_effect == 1) {
+		return turned(c, t / PRISM_SECONDS + effect_beat);
+	}
+	vec3 hsv = hsv_of(c);
+	float push = smoothstep(NEON_GREY, NEON_GREY * 3.0, hsv.y) * NEON_SATURATE;
+	hsv.y = mix(hsv.y, 1.0, push);
+	hsv.z = min(hsv.z * (is_lit(c) ? NEON_BRIGHTEN : NEON_RIM), 1.0) * neon_light(t);
+	return rgb_of(hsv);
+}
+
 void fragment() {
 	// COLOR already holds the texture's colour (times modulate); sampling TEXTURE again would
 	// square every colour and push the sprite off the palette.
@@ -283,6 +347,9 @@ void fragment() {
 		vec3 own = turned(shade, -material_turn);
 		vec3 painted = worn(own, floor(world_spot / material_pixel), TIME);
 		shade = painted == own ? shade : turned(painted, material_turn);
+	}
+	if (hero_effect != 0) {
+		shade = effected(shade, TIME);
 	}
 	float white = flash;
 	if (keep_dark && !lit) {

@@ -4,7 +4,8 @@ extends RefCounted
 ## sheet ([method CharacterSprite.for_hero]'s), so a figure drawn anew shows there with nothing
 ## cropped by hand. A Deepglow figure is cut with its edge rim, so a head keeps its outline in a
 ## dark box. A hero in a colourway ([HeroLooks]) is cut the same, from its sheet in the
-## colourway's colours, and one in a hat with the hat on its crown.
+## colourway's colours, and one in a hat with the hat on its crown. One in an effect wears it
+## over the picture ([method look_of]): the picture is the same, its material moves it.
 
 const SIZE: int = 16
 ## How many rows over its sheet's canvas a picture may be cut from: the most a hat may rise.
@@ -51,6 +52,21 @@ static func worn_by(hero: Hero, looks: HeroLooks) -> StringName:
 	return colourway if hat.is_empty() else StringName("%s%s%s" % [colourway, HAT_MARK, hat])
 
 
+## The material a picture of [param hero] is drawn in: the one of the effect its class wears in
+## [param looks] ([method HeroEffects.for_picture], shared by every picture in it); null for none.
+static func look_of(hero: Hero, looks: HeroLooks) -> ShaderMaterial:
+	if looks == null or hero == null:
+		return null
+	return HeroEffects.for_picture(HeroEffects.of(looks.effect_of(hero.class_id)))
+
+
+## Gives [param shown] the portrait of [param hero] in what [param looks] has it wear, and the
+## material of its effect.
+static func dress(shown: TextureRect, hero: Hero, looks: HeroLooks) -> void:
+	shown.texture = of(hero.def().look(), worn_by(hero, looks))
+	shown.material = look_of(hero, looks)
+
+
 ## Has [param world]'s looks redraw [param shown], a row of portraits of the heroes of
 ## [param party] whose ids are [param ids] (the same places), as a class's colourway changes.
 ## Returns those looks, or null with no world.
@@ -73,7 +89,7 @@ static func _dress(
 	for i: int in mini(shown.size(), ids.size()):
 		var hero: Hero = party.hero(ids[i])
 		if hero != null and is_instance_valid(shown[i]):
-			shown[i].texture = of(hero.def().look(), worn_by(hero, looks))
+			dress(shown[i], hero, looks)
 
 
 static func _cut(class_id: StringName, wearing: StringName = &"") -> Texture2D:

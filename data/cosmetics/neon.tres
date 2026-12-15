@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CosmeticDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/cosmetic_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"neon"
+display_name = "Neon"
+description = "Hard, bright lines that flicker now and then like a sign's."
+kind = 1
+hero_class = &""
+ability = &""
+price = 1500000
+order = 22

@@ -384,6 +384,7 @@ func advance(delta: float) -> void:
 		_portrait_part = part
 		var worn: StringName = HeroPortrait.worn_by(hero, looks)
 		portrait.texture = _icons.part(part) if _down else HeroPortrait.of(part, worn)
+		portrait.material = null if _down else HeroPortrait.look_of(hero, looks)
 	_blink()
 	var dim: bool = readout.is_low() and FramePiece.blink_dim()
 	var still: bool = _health.value == _drawn_health and _xp.value == _drawn_xp

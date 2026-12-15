@@ -141,6 +141,7 @@ func setup(world: World, statuses: StatusBook) -> void:
 		hit_colours = HitColours.new(world.simulation)
 	# After the book's own listener, so a blow it heard has already worn the shield.
 	_world.listeners.hear(_on_sim_event)
+	_world.looks.changed.connect(_on_looks_changed)
 
 
 ## The mark of status [param kind], from the sheet of status marks (the HUD uses it too).
@@ -338,6 +339,15 @@ func _forget() -> void:
 	_mends.clear()
 	_sprite_ids.clear()
 	_bodies.clear()
+
+
+## Drops the kept body of every hero of class [param class_id]: a hat put on or taken off
+## changes it.
+func _on_looks_changed(class_id: StringName) -> void:
+	for hero: Hero in _world.simulation.party.heroes:
+		if hero.class_id == class_id:
+			_sprite_ids.erase(hero.id)
+			_bodies.erase(hero.id)
 
 
 ## Fighter [param id]'s body where [param sprite] stands now, as [method SpriteBounds.body_rect]

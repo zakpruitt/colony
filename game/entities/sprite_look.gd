@@ -15,6 +15,10 @@ extends RefCounted
 ##
 ## So is a hero's hat ([member hat]): [member crowned] pins it to the head's crown, dyed in the
 ## colours the hero is drawn in and rimmed as the figure is, and dresses it again as those change.
+##
+## And a hero's effect ([member effect], [HeroEffects]), on its [member beat]: the figure's
+## material (which its parts, life and hat draw in), its ribbon's and its extras' wear it, set
+## once as it changes; the shader moves it.
 
 ## How many sheets have been copied in a colourway's colours in this process.
 static var dyed_made: int = 0
@@ -43,6 +47,14 @@ var colourway: StringName = &"":
 ## any sprite but a hero's ignores it.
 var hat: StringName = &"":
 	set = _put_on_hat
+## The effect the hero wears (a cosmetic's id), &"" for none. Set by [WorldCast] and the Looks
+## page; any sprite but a hero's ignores it.
+var effect: StringName = &"":
+	set = _put_on_effect
+## The hero's beat in its effect, in cycles ([method HeroEffects.beat_of], by its place in the
+## party), so two heroes in one effect are out of step.
+var beat: float = 0.0:
+	set = _set_beat
 ## The hat on the head: its node and its box.
 var crowned: HeroHat = HeroHat.new()
 
@@ -245,6 +257,34 @@ func _wear(id: StringName) -> void:
 	if extras != null:
 		HeroMaterial.turn(extras.material as ShaderMaterial, turn)
 		extras.dye(_tone)
+
+
+## Puts on effect [param id] (&"" takes it off) at once.
+func _put_on_effect(id: StringName) -> void:
+	if id == effect:
+		return
+	effect = id
+	_wear_effect()
+
+
+func _set_beat(value: float) -> void:
+	if value == beat:
+		return
+	beat = value
+	if not effect.is_empty():
+		_wear_effect()
+
+
+## Has every material the hero is drawn in wear [member effect] on [member beat].
+func _wear_effect() -> void:
+	if hero_class.is_empty():
+		return
+	var kind: HeroEffects.Kind = HeroEffects.of(effect)
+	HeroEffects.wear(figure, kind, beat)
+	if cloth != null:
+		HeroEffects.wear(cloth, kind, beat)
+	if sparks != null:
+		HeroEffects.wear(sparks.material as ShaderMaterial, kind, beat)
 
 
 ## Puts on hat [param id] (&"" takes it off) at once, in the colours the hero is drawn in.

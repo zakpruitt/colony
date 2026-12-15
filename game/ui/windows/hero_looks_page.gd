@@ -13,15 +13,16 @@ extends Control
 ##
 ## A one-pixel [code]edge[/code] hairline parts it from the right side, where every cosmetic that
 ## fits the hero's class ([method Wardrobe.fits]) is a row, under a plain [code]soft[/code] heading
-## for each kind that has any, in [method Content.cosmetic_ids] order: a swatch (a colourway's
-## three colours, a hat's sheet at [constant HAT_SCALE] in the colours the hero wears), its name
+## for each kind that has any (in [constant SHOWN_KINDS] order), in [method Content.cosmetic_ids]
+## order: a swatch (a colourway's three colours, a hat's sheet at [constant HAT_SCALE] in the
+## colours the hero wears, an effect at work on those colours: [EffectSwatch]), its name
 ## in bold [code]bone[/code] and its state at the right ([HeroLooksWords]), an [code]edge[/code]
 ## hairline between two rows, the row [code]mid[/code] under the mouse. Pointing at a row tries it
-## on the figure (a hat over the colourway worn, a colourway under the hat worn), and nothing else
-## changes; a click wears what is owned, takes off what is worn, and arms a row the party can pay
-## for: it reads [code]Buy for N?[/code] in gold for [constant ARM_SECONDS], and a second click
-## then buys it and wears it. Anything else disarms it. A click on a row the party cannot pay for
-## says what it lacks, for as long.
+## on the figure (a hat or an effect over the colourway worn, a colourway under them), and
+## nothing else changes; a click wears what is owned, takes off what is worn, and arms a row the
+## party can pay for: it reads [code]Buy for N?[/code] in gold for [constant ARM_SECONDS], and a
+## second click then buys it and wears it. Anything else disarms it. A click on a row the party
+## cannot pay for says what it lacks, for as long.
 ##
 ## The page lays itself out only as it is made, and words its rows only when what they show
 ## changes ([member worded]); the window calls [method refresh] only while it shows. Until the step
@@ -54,6 +55,14 @@ const WORN_LINE: float = 2.0
 const WORN_LINE_UP: float = 2.0
 ## What [method refresh] sees of an owned row, beside 0 and 1 for whether the gold holds a price.
 const OWNED_SEEN: int = 2
+## The kinds that have rows, in the order the page lists them.
+const SHOWN_KINDS: Array[CosmeticDef.Kind] = [
+	CosmeticDef.Kind.COLOURWAY,
+	CosmeticDef.Kind.HAT,
+	CosmeticDef.Kind.EFFECT,
+	CosmeticDef.Kind.SKIN,
+	CosmeticDef.Kind.ABILITY_SKIN,
+]
 ## The mouse buttons whose press is a click: the wheel's are not.
 const CLICKS: Array[MouseButton] = [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]
 
@@ -78,6 +87,8 @@ class Row:
 	var swatch: Array[Color] = []
 	## A hat's swatch: its picture in the colours the hero wears; null for any other kind.
 	var hat_swatch: Texture2D
+	## An effect's swatch; null for any other kind.
+	var effect_swatch: EffectSwatch
 	## True while the mouse is on it, and while the line under a worn state shows.
 	var under_mouse: bool = false
 	var underlined: bool = false
@@ -97,7 +108,13 @@ class Row:
 			for suffix: String in ["", "_hot", "_dim"]:
 				swatch.append(UiColours.colour(StringName(String(cosmetic) + suffix)))
 		var text_y: float = floorf((ROW_HEIGHT - UiText.LINE_HEIGHT) / 2.0)
-		var squares: int = 3 if def.kind == CosmeticDef.Kind.HAT else swatch.size()
+		var squares: int = swatch.size()
+		if def.kind == CosmeticDef.Kind.HAT or def.kind == CosmeticDef.Kind.EFFECT:
+			squares = 3
+		if def.kind == CosmeticDef.Kind.EFFECT:
+			effect_swatch = EffectSwatch.new(HeroEffects.of(cosmetic))
+			effect_swatch.position = Vector2(0, floorf((ROW_HEIGHT - SWATCH) / 2.0))
+			add_child(effect_swatch)
 		var left: float = squares * (SWATCH + SWATCH_GAP) - SWATCH_GAP + NAME_GAP
 		name_label = WindowText.label("Name", def.display_name, UiColours.BONE, true)
 		name_label.position = Vector2(maxf(left, 0.0), text_y)
@@ -145,6 +162,56 @@ class Row:
 			var at := Vector2(state.position.x, size.y - WORN_LINE_UP - WORN_LINE)
 			var line := Rect2(at, Vector2(WindowText.ink(state), WORN_LINE))
 			draw_rect(line, UiColours.colour(UiColours.BONE))
+
+
+## An effect's swatch: three squares, the colour, hot and dim the hero wears, in the effect as it
+## plays ([method HeroEffects.shown]). It moves only while the page is seen: the page turns its
+## processing on and off.
+class EffectSwatch:
+	extends Control
+
+	## The effect shown, and the colours it is shown on (null before the page gives them).
+	var kind: HeroEffects.Kind
+	var tone: DeepglowTone
+	## The squares' colours now, left to right, and the seconds the effect has played.
+	var colours: Array[Color] = [Color.BLACK, Color.BLACK, Color.BLACK]
+	var seconds: float = 0.0
+
+	func _init(effect: HeroEffects.Kind) -> void:
+		name = "EffectSwatch"
+		kind = effect
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size = Vector2(3.0 * (SWATCH + SWATCH_GAP) - SWATCH_GAP, SWATCH)
+		process_mode = Node.PROCESS_MODE_DISABLED
+
+	## Shows the effect on [param worn]'s colours.
+	func dye(worn: DeepglowTone) -> void:
+		if worn == tone:
+			return
+		tone = worn
+		step(0.0)
+
+	## Plays the effect on by [param delta] seconds, and redraws when a square's colour changed.
+	func step(delta: float) -> void:
+		seconds += delta
+		if tone == null:
+			return
+		var moved: bool = false
+		for i: int in colours.size():
+			var base: Color = tone.colour if i == 0 else (tone.hot if i == 1 else tone.dim)
+			var now: Color = HeroEffects.shown(kind, base, seconds)
+			if now != colours[i]:
+				colours[i] = now
+				moved = true
+		if moved:
+			queue_redraw()
+
+	func _process(delta: float) -> void:
+		step(delta)
+
+	func _draw() -> void:
+		for i: int in colours.size():
+			draw_rect(Rect2(i * (SWATCH + SWATCH_GAP), 0, SWATCH, SWATCH), colours[i])
 
 
 ## The hero's figure, made the first time the page shows; null before.
@@ -216,6 +283,7 @@ func refresh(delta: float) -> void:
 	# What the figure wears follows the looks; what the rows say, the wardrobe.
 	_shown.see(_worn_colourway(hero))
 	_shown.see(_worn_hat(hero))
+	_shown.see(_worn_effect(hero))
 	for kind: CosmeticDef.Kind in _kinds:
 		_shown.see(wardrobe.worn(hero.class_id, kind))
 	# Only whether a row's words may have changed (owned, else whether the gold holds its price):
@@ -270,11 +338,15 @@ func bought(event: SimEvent, moment: UiMoment) -> void:
 
 
 func _notification(what: int) -> void:
-	if what != NOTIFICATION_VISIBILITY_CHANGED:
+	if what != NOTIFICATION_VISIBILITY_CHANGED and what != NOTIFICATION_ENTER_TREE:
 		return
 	var seen: bool = is_visible_in_tree()
+	var at_work: ProcessMode = Node.PROCESS_MODE_INHERIT if seen else Node.PROCESS_MODE_DISABLED
 	if figure != null:
-		figure.process_mode = Node.PROCESS_MODE_INHERIT if seen else Node.PROCESS_MODE_DISABLED
+		figure.process_mode = at_work
+	for row: Row in rows:
+		if row.effect_swatch != null:
+			row.effect_swatch.process_mode = at_work
 	if not seen:
 		disarm()
 		try_on(&"")
@@ -311,18 +383,18 @@ func _lay_out(tip: UiTip) -> void:
 	add_child(trying)
 	var hero: Hero = _hero()
 	var y: float = 0.0
-	for kind: int in CosmeticDef.Kind.size():
-		var group: Array[StringName] = _fitting(hero, kind as CosmeticDef.Kind)
+	for kind: CosmeticDef.Kind in SHOWN_KINDS:
+		var group: Array[StringName] = _fitting(hero, kind)
 		if group.is_empty():
 			continue
 		if not headings.is_empty():
 			y += GROUP_GAP
 		var heading: Label = WindowText.label(
-			"Heading", HeroLooksWords.heading(kind as CosmeticDef.Kind), UiColours.SOFT
+			"Heading", HeroLooksWords.heading(kind), UiColours.SOFT
 		)
 		heading.position = Vector2(left, y)
 		if kind != CosmeticDef.Kind.ABILITY_SKIN:
-			_kinds.append(kind as CosmeticDef.Kind)
+			_kinds.append(kind)
 		add_child(heading)
 		headings.append(heading)
 		y += UiText.LINE_HEIGHT + HEADING_GAP
@@ -387,6 +459,8 @@ func _make_figure() -> void:
 	HeroMaterial.scale_to(figure, SCALE)
 	figure.look.colourway = _shown_colourway(hero)
 	figure.look.hat = _shown_hat(hero)
+	figure.look.beat = HeroEffects.beat_of(_simulation.party.heroes.find(hero))
+	figure.look.effect = _shown_effect(hero)
 	add_child(figure)
 	figure.process_mode = (
 		Node.PROCESS_MODE_INHERIT if is_visible_in_tree() else Node.PROCESS_MODE_DISABLED
@@ -408,7 +482,7 @@ func _word() -> void:
 			words.colour_of(row.id, state),
 			state == HeroLooksWords.State.WORN
 		)
-	_dress_hat_swatches()
+	_dress_swatches()
 	_show_tried()
 
 
@@ -421,11 +495,12 @@ func _show_tried() -> void:
 	if figure != null and hero != null:
 		figure.look.colourway = _shown_colourway(hero)
 		figure.look.hat = _shown_hat(hero)
+		figure.look.effect = _shown_effect(hero)
 
 
-## Gives each hat's row its swatch in the colours the hero wears, made once a hat and colours; a
-## hero with no sheet to wear one has none.
-func _dress_hat_swatches() -> void:
+## Gives each hat's row its swatch in the colours the hero wears, made once a hat and colours (a
+## hero with no sheet to wear one has none), and each effect's its colours.
+func _dress_swatches() -> void:
 	var hero: Hero = _hero()
 	if hero == null or not ResourceLoader.exists(_sheet_path(hero)):
 		return
@@ -436,6 +511,8 @@ func _dress_hat_swatches() -> void:
 		else HeroLooks.tone_for(hero.class_id, worn)
 	)
 	for row: Row in rows:
+		if row.effect_swatch != null:
+			row.effect_swatch.dye(tone)
 		if row.kind != CosmeticDef.Kind.HAT:
 			continue
 		var picture: Texture2D = HeroHat.picture(row.id, tone, tone.colour, Color.BLACK)
@@ -456,6 +533,20 @@ func _shown_hat(hero: Hero) -> StringName:
 	if not _pointed.is_empty() and Content.cosmetic(_pointed).kind == CosmeticDef.Kind.HAT:
 		return _pointed
 	return _worn_hat(hero)
+
+
+## The effect the figure wears: the one pointed at, else the class's.
+func _shown_effect(hero: Hero) -> StringName:
+	if not _pointed.is_empty() and Content.cosmetic(_pointed).kind == CosmeticDef.Kind.EFFECT:
+		return _pointed
+	return _worn_effect(hero)
+
+
+## The effect [param hero]'s class wears.
+func _worn_effect(hero: Hero) -> StringName:
+	if looks != null:
+		return looks.effect_of(hero.class_id)
+	return _simulation.wardrobe.worn(hero.class_id, CosmeticDef.Kind.EFFECT)
 
 
 ## The hat [param hero]'s class wears.

@@ -285,6 +285,7 @@ func _on_looks_changed(changed: StringName) -> void:
 	if changed == class_id:
 		var worn: StringName = HeroPortrait.worn_by(_hero, looks)
 		picture.texture_normal = HeroPortrait.of(Content.hero_class(class_id).look(), worn)
+		picture.material = HeroPortrait.look_of(_hero, looks)
 
 
 ## The column the card's words go in, taking the room its row leaves.

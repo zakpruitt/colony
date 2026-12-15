@@ -265,10 +265,11 @@ func refresh(hero: Hero, delta: float) -> void:
 	var part: StringName = &"skull" if _dead else _class_id
 	if part != _icon_part:
 		_icon_part = part
+		var looks: HeroLooks = _hud.looks if _hud != null and not _dead else null
+		icon.material = HeroPortrait.look_of(hero, looks)
 		if _dead:
 			icon.texture = _hud.icon(part) if _hud != null else null
 		else:
-			var looks: HeroLooks = _hud.looks if _hud != null else null
 			icon.texture = HeroPortrait.of(part, HeroPortrait.worn_by(hero, looks))
 	_refresh_marker(hero, delta)
 	_refresh_statuses()

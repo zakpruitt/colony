@@ -357,7 +357,7 @@ func _follow_party() -> void:
 			continue
 		_row_ids[i] = hero.id
 		hero_lines[i].name = "Hero%d" % hero.id
-		portraits[i].texture = _portrait(hero, _looks)
+		HeroPortrait.dress(portraits[i], hero, _looks)
 		name_labels[i].text = hero.def().display_name
 		WindowText.set_colour(name_labels[i], ClassTint.of(hero))
 		bars[i].fill = ClassTint.of(hero)
@@ -395,7 +395,7 @@ func _build_hero(hero: Hero) -> void:
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	portrait.custom_minimum_size = PORTRAIT
-	portrait.texture = _portrait(hero, _looks)
+	HeroPortrait.dress(portrait, hero, _looks)
 	row.add_child(portrait)
 	portraits.append(portrait)
 	var column := VBoxContainer.new()
