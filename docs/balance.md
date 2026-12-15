@@ -80,8 +80,9 @@ What they say:
   Ember Deep's, where the party is); the others stay at ranks 7 to 12 to the end, because their
   later ranks cost the resources of the areas left behind (clay, old bones, glowcaps) and the run
   never goes back. Gold piles up unspent: over 1.3 million by 20 hours.
-- **Gold and XP an hour stay about level** after the first two hours: 56,000 to 92,000 gold an
-  hour over the three seeds, highest in the first two hours. Wipes rise from none in the first two
+- **Gold and XP an hour stay about level** over the twenty hours: 56,000 to 92,000 gold an hour
+  over the three seeds, with no steady rise or fall (seed 1 is highest in its first two hours,
+  seed 3 in its last). Wipes rise from none in the first two
   hours to 6 to 42 a two-hour span once the party presses against the stage it cannot hold.
 - **The milestones still to be built.** The game has no Colony upgrades and no level cap yet, and
   the run levels only the four going down: those rows are for the specs of the pass that make them.

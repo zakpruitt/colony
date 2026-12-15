@@ -74,9 +74,9 @@ func hear(events: Array[SimEvent]) -> void:
 			SimEvent.Kind.ENCOUNTER_ENDED:
 				if event.flag:
 					_span_won += 1
-		var keys: Array = _heard.get(event.kind, [])
-		for key: String in keys:
-			_note(key)
+		if _heard.has(event.kind):
+			for key: String in _heard[event.kind]:
+				_note(key)
 	if _span_ticks > 0 and _sim.tick % _span_ticks == 0:
 		rows.append(_row())
 
