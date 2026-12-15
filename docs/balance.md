@@ -548,6 +548,13 @@ What they say:
   four hours (a stage-5 party in the Old Crypt) where spec 223 had 190,000 to 400,000 deep in Ember
   Deep, so the long upgrades are no longer maxed in 20 hours and level 50 comes near 12.4 hours
   instead of 6.7. Spec 225's Colony upgrades will move these again; 229 fits them.
+- **The level each guardian wants.** The lowest of the four as each area's first guardian fell:
+  the Slime King 10, 10, 10; the Clay Colossus 24, 24, 24; the Bone Lord 33, 33, 33; the Deep Maw
+  52, 51, 52. Their averages, rounded, are each area's `guardian_level` (`data/areas/`), which the
+  guardian's goal and the defeat note give as the level it is balanced for; a later guardian of an
+  area wants a level more for each stage past the first. In test_020's fight alone, with no
+  upgrades bought, four starting heroes with their talents spent need level 13 to beat the Slime
+  King in 70 of 100 fights (12 wins 1) and 48 for the Clay Colossus (47 wins 40, 46 wins 3).
 
 ### Seed 1
 
