@@ -31,8 +31,13 @@ with four of another, so the Camp is always buying something and is finished nea
   (earliest in `Content.resource_ids()` on a tie), then the next, never taking a resource's last
   one. `Upgrades.can_pay` answers for both ways, so the hand's buy, auto-buy, the shop's marker,
   the goals and the `sim` tool's `--buy-upgrades` all follow with no rule of their own; a buy
-  takes what it holds of the named resource first, then the swap. `Camp.has_gathered` stays true
-  for a resource once held.
+  takes what it holds of the named resource first, then the swap. `Camp.has_gathered` is true
+  for a resource the party has ever been given, and for no other: a rank paid wholly by a swap
+  does not make its named resource gathered. So the camp keeps which resources were gathered and
+  the save gains an optional `gathered` (a list of resource ids, in `Content.resource_ids()`
+  order; an unknown id or one twice is refused by name); a save without it loads as today's rule
+  would answer (held now, or a rank past `resource_from_rank` of an upgrade that names it), which
+  was true of every save made before a swap could pay. The version stays 13.
 - **R4. The row says what will be paid.** A Camp row whose next rank would be paid with a swap
   shows it instead of `Needs N more ...`: `Short 7 old bones: pays 28 embers` (two resources:
   `pays 20 embers and 8 clay`), in the same place and voice, and its Buy button offers as any
@@ -72,7 +77,7 @@ dictionary on that path (`payment` is for the buy and for a row that changes).
 |---|---|---|
 | R1 | `test_r1_a_resource_price_of_its_own` | the resource price of ranks 3, 10 and 29 of Sharp Blades by the formula; Field Medicine's every rank as today's |
 | R2 | `test_r2_thirty_ranks` | the three at 30 with the prices above; the two at 10 |
-| R3 | `test_r3_a_swap_pays` | short 7 with 100 of another: bought, 28 taken, the named resource at 0; the most held taken first and a tie by order; never the last one; 27 of the other is not enough; auto-buy buys it too |
+| R3 | `test_r3_a_swap_pays` | short 7 with 100 of another: bought, 28 taken, the named resource at 0; the most held taken first and a tie by order; never the last one; 27 of the other is not enough; auto-buy buys it too; a rank paid wholly by a swap leaves its resource not gathered, through a save and a load, and an old save answers as before |
 | R4 | `test_r4_the_row_says_so` | the row's words for one and for two resources, its button offering; an uncoverable row as today |
 | R5 | `test_r5_old_saves_load` | a save with every upgrade at its old maximum loads with those ranks and its gold |
 | R6 | `tools/tests/godot/test_223_camp_keeps_buying.py` | the two facts of R6 |
@@ -87,6 +92,10 @@ dictionary on that path (`payment` is for the buy and for a row that changes).
 
 - `sim/defs/upgrade_def.gd`, `sim/party/upgrades.gd`, `sim/party/camp.gd`
 - `data/upgrades/`
+- `sim/resource_save.gd`, `sim/simulation.gd`, `sim/expedition/resource_drops.gd` (the `gathered`
+  field), and the tests that list a save's keys (`test_014`, `test_093`,
+  `tests/unit/test_save_progress.gd`)
+- `tests/colony_test.gd` (the `buying` switch of `_play_and_count`)
 - `game/ui/windows/shop_row.gd`, `game/ui/windows/shop_window.gd`, `game/hud/goals.gd`,
   `game/hud/defeat_note.gd`
 - `tests/acceptance/test_223_camp_prices_recut.gd`, `tools/tests/godot/test_223_camp_keeps_buying.py`
