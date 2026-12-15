@@ -35,6 +35,12 @@ tries again when it has grown or ten minutes have passed.
   guardian's stage). While wary the frame's goal for the guardian reads as its Hold goal does but
   says why and until when: `Beaten by the Slime King. Trying again in 6:40, or a level sooner`
   (the time by the wall clock, through `GamePace`), and the journal notes the loss once.
+- **R4b. The level a guardian is said to want is true.** The goal's "level N of about M" and the
+  defeat note's "balanced for about M" take M from data, not from the stage plus four: each area
+  names the level its first guardian is met at (`AreaDef.guardian_level`, from this spec's
+  balance runs: the party's lowest level as that guardian first fell, averaged over seeds 1 to 3
+  and rounded; `validate()` wants it above 0), and a later guardian of the area adds the stages
+  between, as `Goals.guardian_level` did. Tested for the four areas' first guardians and one later.
 - **R5. Old saves load,** unchanged and unversioned: nothing saved changes. A save standing past a
   guardian keeps the areas it has open.
 - **R6. Measured, and fitted once.** With the 221 command on seeds 1, 2 and 3 (`--buy-upgrades
@@ -89,6 +95,7 @@ the expedition holds (`Expedition.wariness`), asked by `is_holding()`.
 
 ## Paths
 
+- `game/hud/defeat_note.gd`, `sim/defs/area_def.gd`, `data/areas/` (R4b), `tests/support/`, `tests/colony_test.gd` (a helper that lowers guardians for a test)
 - `data/monsters/slime_king.tres`, `clay_colossus.tres`, `bone_lord.tres`, `deep_maw.tres`
 - `sim/expedition/expedition.gd`, `sim/expedition/guardian_wariness.gd`,
   `sim/expedition/party_places.gd`, `sim/expedition/party_orders.gd`,
