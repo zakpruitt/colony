@@ -669,7 +669,7 @@ upgrade_maxed stout_armor never
 
 Spec 225 adds four Colony upgrades above the Camp's five, each opened by a guardian and priced in
 gold and some of every resource: War Banner (damage and healing, 50 ranks, opened by the Slime King),
-Bulwark (health, 50 ranks, the Clay Colossus), Trade Post (the swap 3 then 2 for 1, 2 ranks, the Clay
+Rampart (health, 50 ranks, the Clay Colossus), Trade Post (the swap 3 then 2 for 1, 2 ranks, the Clay
 Colossus) and Deep Lore (every XP, 25 ranks, the Bone Lord). Auto-buy and `--buy-upgrades` buy the
 cheapest rank of either shelf. Measured on 2026-12-15 for seeds 1, 2 and 3 with
 
@@ -691,7 +691,7 @@ Spec 224's numbers beside each.
 | The Camp's upgrades maxed | 40 h | never in 45 h | never in 45 h | never in 45 h |  |  |
 | The Colony's upgrades maxed |  | never in 45 h | never in 45 h | never in 45 h |  |  |
 
-The Colony's ranks, War Banner / Bulwark / Trade Post / Deep Lore, with Sharp Blades' beside them:
+The Colony's ranks, War Banner / Rampart / Trade Post / Deep Lore, with Sharp Blades' beside them:
 
 | Hour | Seed 1 | Seed 2 | Seed 3 |
 |---|---|---|---|
@@ -701,7 +701,7 @@ The Colony's ranks, War Banner / Bulwark / Trade Post / Deep Lore, with Sharp Bl
 
 What they say:
 
-- **The Colony's shelf is a long goal.** War Banner and Bulwark are bought side by side, near rank
+- **The Colony's shelf is a long goal.** War Banner and Rampart are bought side by side, near rank
   22 at 15 hours, 28 at 30 and 32 at 45, of 50; Deep Lore reaches 9, 14 and 16 of 25. Nothing of the
   Colony is maxed in 45 hours, nor is the Camp (Sharp Blades stands at 29 of 30 at 45 hours): spec
   224's "never in 20 h" is now "never in 45 h". 229 fits the whole.
@@ -753,13 +753,13 @@ level 100 never
 tree_full 1.92
 upgrade_maxed field_medicine 1.21
 upgrade_maxed quick_march 1.37
-upgrade_maxed bulwark never
+upgrade_maxed colony_rampart never
 upgrade_maxed deep_lore never
 upgrade_maxed fat_purse never
 upgrade_maxed sharp_blades never
 upgrade_maxed stout_armor never
 upgrade_maxed trade_post never
-upgrade_maxed war_banner never
+upgrade_maxed colony_banner never
 ```
 
 ### Seed 2
@@ -799,13 +799,13 @@ level 100 never
 tree_full 1.71
 upgrade_maxed field_medicine 1.09
 upgrade_maxed quick_march 1.21
-upgrade_maxed bulwark never
+upgrade_maxed colony_rampart never
 upgrade_maxed deep_lore never
 upgrade_maxed fat_purse never
 upgrade_maxed sharp_blades never
 upgrade_maxed stout_armor never
 upgrade_maxed trade_post never
-upgrade_maxed war_banner never
+upgrade_maxed colony_banner never
 ```
 
 ### Seed 3
@@ -845,11 +845,11 @@ level 100 never
 tree_full 1.65
 upgrade_maxed field_medicine 1.03
 upgrade_maxed quick_march 1.14
-upgrade_maxed bulwark never
+upgrade_maxed colony_rampart never
 upgrade_maxed deep_lore never
 upgrade_maxed fat_purse never
 upgrade_maxed sharp_blades never
 upgrade_maxed stout_armor never
 upgrade_maxed trade_post never
-upgrade_maxed war_banner never
+upgrade_maxed colony_banner never
 ```

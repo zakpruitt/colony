@@ -16,8 +16,8 @@ UPGRADE_IDS = [
     "field_medicine",
     "quick_march",
     "fat_purse",
-    "war_banner",
-    "bulwark",
+    "colony_banner",
+    "colony_rampart",
     "trade_post",
     "deep_lore",
 ]

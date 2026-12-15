@@ -30,7 +30,7 @@ class ColonyIsBoughtTest(unittest.TestCase):
     def test_r7_the_colony_is_bought(self) -> None:
         summary = run_sim(*PLAYER)
         ranks: dict[str, int] = summary["upgrades"]
-        self.assertGreater(ranks["war_banner"], BANNER_ABOVE, f"War Banner is bought: {ranks}")
+        self.assertGreater(ranks["colony_banner"], BANNER_ABOVE, f"War Banner is bought: {ranks}")
         self.assertLess(ranks["deep_lore"], LORE_BELOW, f"Deep Lore runs long: {ranks}")
         self.assertIn("colony_maxed", summary["milestones"])
         self.assertIsNone(summary["milestones"]["colony_maxed"], "the Colony is far from done")

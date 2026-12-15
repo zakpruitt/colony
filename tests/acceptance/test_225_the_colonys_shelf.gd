@@ -4,8 +4,8 @@ extends SidePathFixture
 
 const SEED: int = 7
 const BLADES: StringName = &"sharp_blades"
-const BANNER: StringName = &"war_banner"
-const BULWARK: StringName = &"bulwark"
+const BANNER: StringName = &"colony_banner"
+const RAMPART: StringName = &"colony_rampart"
 const TRADE: StringName = &"trade_post"
 const LORE: StringName = &"deep_lore"
 const BONES: StringName = &"old_bones"
@@ -124,7 +124,7 @@ func test_r1_a_shelf_and_a_guardian() -> void:
 	# After.
 	_beat(sim, HOLLOW)
 	assert_true(sim.upgrades.is_open(BANNER), "open once the Slime King is beaten")
-	assert_false(sim.upgrades.is_open(BULWARK), "Bulwark waits for the Clay Colossus")
+	assert_false(sim.upgrades.is_open(RAMPART), "Rampart waits for the Clay Colossus")
 	assert_true(sim.upgrades.can_pay(BANNER, sim.party), "and can be paid")
 	sim.camp.set_auto_buy(false)
 	assert_true(Shelves.bought(sim, BANNER), "bought by hand")
@@ -133,7 +133,7 @@ func test_r1_a_shelf_and_a_guardian() -> void:
 		sim, func() -> bool: return sim.upgrades.rank(BANNER) >= 2, ticks_in(3.0)
 	)
 	assert_true(bought, "and by auto-buy")
-	assert_eq(sim.upgrades.rank(BULWARK), 0, "a closed one is still passed by")
+	assert_eq(sim.upgrades.rank(RAMPART), 0, "a closed one is still passed by")
 
 
 # --- R2 ------------------------------------------------------------------------
@@ -207,7 +207,7 @@ func test_r3_the_first_four() -> void:
 	# the first and last ranks' gold and each resource.
 	var table: Dictionary[StringName, Array] = {
 		BANNER: [UpgradeDef.Stat.DAMAGE, 0.02, 50, 4000, 1.158, 2, 1.1, HOLLOW, 5293945, 213],
-		BULWARK: [UpgradeDef.Stat.HEALTH, 0.02, 50, 4000, 1.158, 2, 1.1, CLAYPITS, 5293945, 213],
+		RAMPART: [UpgradeDef.Stat.HEALTH, 0.02, 50, 4000, 1.158, 2, 1.1, CLAYPITS, 5293945, 213],
 		TRADE: [UpgradeDef.Stat.SWAP, 1.0, 2, 60000, 10.0, 20, 5.0, CLAYPITS, 600000, 100],
 		LORE: [UpgradeDef.Stat.XP, 0.04, 25, 10000, 1.278, 3, 1.15, &"old_crypt", 3603632, 86],
 	}
@@ -236,7 +236,7 @@ func test_r3_the_first_four() -> void:
 			def.resource_cost_at(def.max_rank - 1), row[9] as int, "%s: and each resource" % id
 		)
 	assert_eq(Content.upgrade(BANNER).display_name, "War Banner", "named")
-	assert_eq(Content.upgrade(BULWARK).display_name, "Bulwark", "named")
+	assert_eq(Content.upgrade(RAMPART).display_name, "Rampart", "named")
 	assert_eq(Content.upgrade(TRADE).display_name, "Trade Post", "named")
 	assert_eq(Content.upgrade(LORE).display_name, "Deep Lore", "named")
 
@@ -285,9 +285,9 @@ func test_r4_a_third_tab_at_the_camp() -> void:
 	assert_eq(ShopWindow.TAB_NAMES, ["Upgrades", "Colony", "Heroes"] as Array[String], "the tabs")
 	assert_eq(shop.tab_buttons.size(), 3, "three buttons")
 	var banner: ShopRow = _shop_row(BANNER)
-	var bulwark: ShopRow = _shop_row(BULWARK)
+	var colony_rampart: ShopRow = _shop_row(RAMPART)
 	var blades: ShopRow = _shop_row(BLADES)
-	if banner == null or bulwark == null or blades == null:
+	if banner == null or colony_rampart == null or blades == null:
 		return
 	# The tag on the closed window, and the goal: nothing to buy while War Banner is closed.
 	sim.party.gold = 4_000
@@ -315,7 +315,7 @@ func test_r4_a_third_tab_at_the_camp() -> void:
 	sim.party.gold = 10_000_000
 	sim.party.set_resource(EMBERS, 1_000)
 	shop.advance(0.0)
-	assert_eq(shop.badge(), 3, "Bulwark and Trade Post too, once the Clay Colossus falls")
+	assert_eq(shop.badge(), 3, "Rampart and Trade Post too, once the Clay Colossus falls")
 	sim.upgrades.set_rank(BLADES, 0)
 	shop.advance(0.0)
 	assert_eq(shop.badge(), 4, "and a Camp upgrade beside them")
@@ -334,10 +334,10 @@ func test_r4_a_third_tab_at_the_camp() -> void:
 	assert_true(banner.buy_button.is_visible_in_tree(), "on its button")
 	assert_true(banner.buy_button.offers, "which offers")
 	assert_eq(banner.modulate.a, 1.0, "an open row is not dim")
-	assert_false(bulwark.buy_button.is_visible_in_tree(), "a closed row shows no price")
-	assert_true(bulwark.needs_label.is_visible_in_tree(), "and says when it opens")
-	assert_eq(bulwark.needs_label.text, "Opens when the Clay Colossus falls", "its guardian")
-	assert_lt(bulwark.modulate.a, 1.0, "dim")
+	assert_false(colony_rampart.buy_button.is_visible_in_tree(), "a closed row shows no price")
+	assert_true(colony_rampart.needs_label.is_visible_in_tree(), "and says when it opens")
+	assert_eq(colony_rampart.needs_label.text, "Opens when the Clay Colossus falls", "its guardian")
+	assert_lt(colony_rampart.modulate.a, 1.0, "dim")
 	assert_eq(_shop_row(LORE).needs_label.text, "Opens when the Bone Lord falls", "Deep Lore's")
 	# Short of gold, with a swap that covers the glowcaps: only the gold is missing.
 	sim.party.gold = 3_000
@@ -387,17 +387,17 @@ func test_r6_old_saves_load() -> void:
 	var saved: Dictionary = sim.to_save()
 	assert_eq(saved["version"] as int, 13, "the version stays 13")
 	var ranks: Dictionary = saved["upgrades"]
-	for id: StringName in [BANNER, BULWARK, TRADE, LORE]:
+	for id: StringName in [BANNER, RAMPART, TRADE, LORE]:
 		ranks.erase(String(id))  # a save from before names none
 	var loaded: Simulation = Simulation.from_save(_through_json(saved))
 	assert_not_null(loaded, "it loads")
 	if loaded == null:
 		return
 	assert_eq(loaded.upgrades.rank(BLADES), 4, "the Camp's ranks")
-	for id: StringName in [BANNER, BULWARK, TRADE, LORE]:
+	for id: StringName in [BANNER, RAMPART, TRADE, LORE]:
 		assert_eq(loaded.upgrades.rank(id), 0, "%s at rank 0" % id)
 	assert_true(loaded.upgrades.is_open(BANNER), "War Banner open at once")
-	assert_true(loaded.upgrades.is_open(BULWARK), "and Bulwark")
+	assert_true(loaded.upgrades.is_open(RAMPART), "and Rampart")
 	assert_true(loaded.upgrades.is_open(TRADE), "and Trade Post")
 	assert_false(loaded.upgrades.is_open(LORE), "Deep Lore still waits")
 	assert_eq(loaded.upgrades.hash_parts(), sim.upgrades.hash_parts(), "the same hash parts")

@@ -4,11 +4,11 @@
 
 [resource]
 script = ExtResource("1")
-id = &"war_banner"
-display_name = "War Banner"
-description = "+2% damage and healing"
-order = 6
-stat = 0
+id = &"colony_rampart"
+display_name = "Rampart"
+description = "+2% health"
+order = 7
+stat = 1
 per_rank = 0.02
 base_cost = 4000
 cost_growth = 1.158
@@ -17,7 +17,7 @@ resource = &""
 resource_from_rank = 0
 resource_base = 2
 resource_growth = 1.1
-gives = "Damage and healing"
+gives = "Health"
 shelf = 1
-opened_by = &"mossy_hollow"
+opened_by = &"claypits"
 every_resource = true
