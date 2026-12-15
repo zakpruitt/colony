@@ -42,7 +42,8 @@ const APART_LEAST: float = 52.0
 const APART_MOST: float = 76.0
 ## The points line's tooltip.
 const POINTS_TIP: String = "A talent point comes with every level until the tree is earned."
-## The soft line of the card of a node the hero can take now.
+## How a node the hero can take now stands on its card, and the soft line under that.
+const CLICK_TIP: String = "Click to learn"
 const DOUBLE_TIP: String = "Double-click to learn"
 
 ## The top row and the paragon medallions, which every Talents tab has; the controls below are
@@ -424,7 +425,7 @@ func _card(node_id: StringName) -> UiTip.Card:
 		made.body = augment.description
 	made.stand = _standing(hero, node_id)
 	made.stand_colour = _standing_colour(hero, node_id)
-	made.note = DOUBLE_TIP if hero.can_take(node_id) else ""
+	made.note = DOUBLE_TIP if made.stand == CLICK_TIP else ""
 	return made
 
 
@@ -444,7 +445,7 @@ func _standing(hero: Hero, node_id: StringName) -> String:
 	if not needs.is_empty():
 		return "\n".join(PackedStringArray(needs))
 	if hero.talent_points() > 0:
-		return "Click to learn"
+		return CLICK_TIP
 	if TalentRules.points_at(hero.def(), hero.level) >= TalentPoints.most_points(hero.def()):
 		return "No points left"
 	return "No points: the next comes at level %d" % TalentPoints.next_paying_level(hero)

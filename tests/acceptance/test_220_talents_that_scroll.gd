@@ -346,6 +346,13 @@ func test_r4_ten_at_once() -> void:
 	assert_eq(knight.paragon.rank(TrainingDef.Stat.POWER), 10, "the rank ten higher")
 	assert_eq(heard.size(), 1, "one event")
 	assert_gt(power.flash(), 0.0, "the cell flashes")
+	# A click not from the mouse after a Shift click reads no Shift: one point.
+	assert_false(power.medallion.shift_held, "the Shift forgotten after its click")
+	power.medallion.clicked.emit()
+	_frame(main)
+	assert_eq(knight.paragon.rank(TrainingDef.Stat.POWER), 11, "a plain emit after it: one")
+	knight.paragon.set_rank(TrainingDef.Stat.POWER, 10)
+	main.hud.advance(STEP)
 	# With fewer than ten: all of them, by Shift+2.
 	knight.paragon.set_rank(TrainingDef.Stat.QUICKNESS, 11)
 	main.hud.advance(STEP)

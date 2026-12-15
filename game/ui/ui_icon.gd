@@ -15,10 +15,10 @@ extends Control
 ## [code]fill[/code], a small padlock at the corner). The frame is square or has cut corners
 ## ([enum Shape]), can carry a short count at the bottom right in the UI font's equal-width
 ## digits, brightens under the mouse and emits [signal clicked] on a left click ([member
-## shift_held] says whether Shift was down for it), then [signal double_clicked] when that click
-## was the second of a double click. Owned and ready
-## never share an edge colour, lit or not, at any point of the blink: owned keeps its edge under
-## the mouse and brightens its picture instead.
+## shift_held] says, while its handlers run, whether Shift was down for it), then [signal
+## double_clicked] when that click was the second of a double click. Owned and ready never share
+## an edge colour, lit or not, at any point of the blink: owned keeps its edge under the mouse and
+## brightens its picture instead.
 ##
 ## A ready slot blinks on the frame's clock ([method FramePiece.blink_dim]), so everything on
 ## screen that blinks does so together; [method advance], which its owner calls every frame,
@@ -96,7 +96,8 @@ var tint: StringName = &"":
 ## A locked slot shown as a closed talent node is: [code]fill[/code] inside and the picture at
 ## a quarter. Set before it is shown.
 var closed_look: bool = false
-## True when Shift was held for the last left click.
+## True while the handlers of a left click made with Shift held run; false at any other time, so
+## a [signal clicked] emitted otherwise reads no Shift.
 var shift_held: bool = false
 
 var _id: StringName
@@ -263,6 +264,7 @@ func _gui_input(event: InputEvent) -> void:
 		clicked.emit()
 		if button.double_click:
 			double_clicked.emit()
+		shift_held = false
 
 
 func _draw() -> void:

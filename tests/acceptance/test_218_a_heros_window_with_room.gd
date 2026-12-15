@@ -328,7 +328,7 @@ func _check_tree(shown: HeroWindow, hero: Hero, apart: float, what: String) -> v
 				var need: Rect2 = (
 					tab.node(AbilityTree.node_of(ability_id, augment.needs)).get_global_rect()
 				)
-				assert_eq(room.position.y - need.end.y, RANK_GAP, "%s: 16 a rank" % row.node_id)
+				assert_eq(room.position.y - need.end.y, RANK_GAP, "%s: 28 a rank" % row.node_id)
 		assert_eq(centres.size(), 3, "%s: three first augments" % says)
 		for i: int in range(1, centres.size()):
 			assert_eq(centres[i] - centres[i - 1], apart, "%s: %d apart" % [says, apart])
