@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CosmeticDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/cosmetic_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mage_sunfire"
+display_name = "Sunfire"
+description = "Turns the mage's glow the white gold of the noon sun."
+kind = 0
+hero_class = &"mage"
+ability = &""
+price = 300000
+order = 3

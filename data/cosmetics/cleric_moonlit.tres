@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CosmeticDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/cosmetic_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cleric_moonlit"
+display_name = "Moonlit"
+description = "Turns the cleric's glow a cool silver moonlight."
+kind = 0
+hero_class = &"cleric"
+ability = &""
+price = 300000
+order = 7

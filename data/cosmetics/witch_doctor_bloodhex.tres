@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CosmeticDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/cosmetic_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"witch_doctor_bloodhex"
+display_name = "Bloodhex"
+description = "Turns the witch doctor's glow a dark hex crimson."
+kind = 0
+hero_class = &"witch_doctor"
+ability = &""
+price = 900000
+order = 16

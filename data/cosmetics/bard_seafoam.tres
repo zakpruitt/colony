@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CosmeticDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/cosmetic_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bard_seafoam"
+display_name = "Seafoam"
+description = "Turns the bard's glow the pale green of sea foam."
+kind = 0
+hero_class = &"bard"
+ability = &""
+price = 900000
+order = 12

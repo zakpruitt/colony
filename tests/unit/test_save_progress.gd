@@ -45,6 +45,7 @@ func _valid() -> Dictionary:
 		"guardians_beaten": [],
 		"bench": [],
 		"artifacts": [],
+		"wardrobe": {"owned": [], "worn": {}},
 	}
 
 
@@ -111,3 +112,21 @@ func test_saving_a_loaded_simulation_gives_the_same_data() -> void:
 		var expected: Dictionary = _valid()
 		expected["upgrades"] = sim.to_save()["upgrades"]
 		assert_eq(sim.to_save(), expected)
+
+
+func test_a_wardrobe_saved_out_of_order_is_written_in_content_order() -> void:
+	var data: Dictionary = _valid()
+	data["wardrobe"] = {
+		"owned": ["witch_doctor_bloodhex", "rogue_viper", "knight_verdigris"],
+		"worn": {"rogue": {"colourway": "rogue_viper"}},
+	}
+	assert_eq(Simulation.save_problems(data), PackedStringArray(), "it loads")
+	var sim: Simulation = Simulation.from_save(data)
+	assert_not_null(sim)
+	if sim == null:
+		return
+	assert_eq(sim.wardrobe.worn(&"rogue", CosmeticDef.Kind.COLOURWAY), &"rogue_viper")
+	var written: Dictionary = sim.to_save()["wardrobe"]
+	var owned: Array = written["owned"]
+	assert_eq(owned, ["knight_verdigris", "rogue_viper", "witch_doctor_bloodhex"], "in order")
+	assert_eq(sim.party.gold, 40, "loading buys nothing")
