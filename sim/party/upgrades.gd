@@ -186,6 +186,11 @@ func _most_spare(named: StringName, party: Party, paid: Dictionary[StringName, i
 	return most
 
 
+## The XP a reward of [param base] gives each hero, with the XP upgrades' ranks.
+func xp_of(base: int) -> int:
+	return roundi(base * multiplier(UpgradeDef.Stat.XP))
+
+
 ## The factor every upgrade of [param stat] gives together; 1.0 with no ranks.
 func multiplier(stat: UpgradeDef.Stat) -> float:
 	if not _multipliers.has(stat):

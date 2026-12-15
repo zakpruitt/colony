@@ -601,7 +601,7 @@ func _reward(dead: Combatant) -> void:
 func _give_xp(hero: Hero, base: int) -> int:
 	if hero.at_cap():
 		return 0
-	var amount: int = roundi(base * _upgrade(UpgradeDef.Stat.XP))
+	var amount: int = _party.upgrades.xp_of(base)
 	_emit(SimEvent.Kind.XP_GAINED, -1, hero.id, amount)
 	var before: int = hero.level
 	var gained: int = hero.gain_xp(amount)

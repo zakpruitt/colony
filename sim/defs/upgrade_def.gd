@@ -39,6 +39,9 @@ enum Shelf { CAMP, COLONY }
 ## The area whose guardian, once beaten, opens the upgrade to be bought; empty, open from the
 ## start.
 @export var opened_by: StringName
+## The journal's line as the upgrade opens ("Deep Lore can be studied"); needed with
+## [member opened_by].
+@export var opened_line: String = ""
 ## True when a rank's resource price ([method resource_cost_at]) is that many of each resource
 ## there is, [member resource] empty.
 @export var every_resource: bool = false
@@ -89,6 +92,8 @@ func validate() -> PackedStringArray:
 		problems.append("resource: unknown resource '%s'" % resource)
 	if opened_by != &"" and Content.area(opened_by) == null:
 		problems.append("opened_by: unknown area '%s'" % opened_by)
+	if opened_by != &"" and opened_line.is_empty():
+		problems.append("opened_by '%s' with no opened_line" % opened_by)
 	if resource_from_rank < 0:
 		problems.append("resource_from_rank %d is below 0" % resource_from_rank)
 	if resource_base < 1:

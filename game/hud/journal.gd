@@ -233,16 +233,14 @@ func _on_sim_event(event: SimEvent) -> void:
 
 
 ## Writes a line for each upgrade that waited for the guardian of the area the events are in
-## and is open now, unless told before: "The colony can raise a War Banner".
+## and is open now, unless told before, in its own words ([member UpgradeDef.opened_line]).
 func _tell_opened(event: SimEvent) -> void:
 	for id: StringName in Content.upgrade_ids():
 		var def: UpgradeDef = Content.upgrade(id)
 		if _told_open.has(id) or def.opened_by != _area or not _simulation.upgrades.is_open(id):
 			continue
 		_told_open[id] = true
-		var named: String = def.display_name
-		var article: String = "an" if "AEIOU".contains(named.left(1).to_upper()) else "a"
-		_note("The colony can raise %s %s" % [article, named], event.tick, event, UiColours.GOLD)
+		_note(def.opened_line, event.tick, event, UiColours.GOLD)
 
 
 ## Keeps [param sentence] as the newest line, of [param tick], in the UI colour [param tone].

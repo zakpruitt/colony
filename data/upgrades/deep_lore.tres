@@ -20,4 +20,5 @@ resource_growth = 1.15
 gives = "Experience"
 shelf = 1
 opened_by = &"old_crypt"
+opened_line = "Deep Lore can be studied"
 every_resource = true

@@ -150,7 +150,8 @@ func test_r2_xp_and_the_swap() -> void:
 	assert_ne(given[0], roundi(given[0] * LORE_FACTOR), "(the kill's XP is large enough to tell)")
 	assert_eq(given[1], roundi(given[0] * LORE_FACTOR), "a kill's XP times 1.2 at Deep Lore 5")
 
-	# A quest's XP.
+	# A quest's XP, and the quest's event says what each hero was given (the journal's words).
+	var told: Array[int] = []
 	for rank: int in [0, LORE_RANK]:
 		var sim: Simulation = _party_short_of(&"rune_stone")
 		if sim == null:
@@ -158,12 +159,14 @@ func test_r2_xp_and_the_swap() -> void:
 		sim.upgrades.set_rank(LORE, rank)
 		var events: Array[SimEvent] = _until_kind(sim, SimEvent.Kind.QUEST_DONE, ticks_in(120.0))
 		var done: SimEvent = _first_of(events, SimEvent.Kind.QUEST_DONE)
-		var factor: float = LORE_FACTOR if rank > 0 else 1.0
+		told.append(done.amount)
 		assert_eq(
 			_xp_after(events, SimEvent.Kind.QUEST_DONE),
-			roundi(done.amount * factor),
-			"a quest's XP at Deep Lore %d" % rank
+			done.amount,
+			"a quest's XP at Deep Lore %d, as its event says" % rank
 		)
+	assert_ne(told[0], roundi(told[0] * LORE_FACTOR), "(the quest's XP is large enough to tell)")
+	assert_eq(told[1], roundi(told[0] * LORE_FACTOR), "a quest's XP times 1.2 at Deep Lore 5")
 
 	# A cache's XP.
 	var found: Vector2i = _find(1, false)
@@ -307,6 +310,15 @@ func test_r4_a_third_tab_at_the_camp() -> void:
 	for i: int in _hud.journal.count():
 		told += int(_hud.journal.sentence_of(i) == said)
 	assert_eq(told, 1, "told once")
+	# Each upgrade's own line, as English.
+	var lines: Dictionary[StringName, String] = {
+		BANNER: said,
+		RAMPART: "The colony can build a Rampart",
+		TRADE: "The colony can open a Trade Post",
+		LORE: "Deep Lore can be studied",
+	}
+	for id: StringName in lines:
+		assert_eq(Content.upgrade(id).opened_line, lines[id], "%s's opening line" % id)
 	# One gold more and it can be bought: the tag counts it.
 	sim.party.gold = 4_000
 	shop.advance(0.0)
@@ -345,6 +357,9 @@ func test_r4_a_third_tab_at_the_camp() -> void:
 	sim.party.set_resource(EMBERS, 100)
 	shop.advance(0.0)
 	assert_eq(banner.needs_label.text, "Needs 1,000 more gold", "the gold, not the glowcaps")
+	sim.party.gold = 3_500
+	shop.advance(0.0)
+	assert_eq(banner.needs_label.text, "Needs 500 more gold", "rewords as the gold comes")
 	sim.party.set_resource(EMBERS, 2)
 	shop.advance(0.0)
 	assert_eq(banner.needs_label.text, "Needs 2 more glowcaps", "uncovered: the resource")

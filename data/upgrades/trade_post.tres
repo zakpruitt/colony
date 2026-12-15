@@ -20,4 +20,5 @@ resource_growth = 5.0
 gives = "Swaps"
 shelf = 1
 opened_by = &"claypits"
+opened_line = "The colony can open a Trade Post"
 every_resource = true

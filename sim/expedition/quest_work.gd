@@ -107,7 +107,11 @@ func step(run: Expedition) -> void:
 	var def: QuestDef = Content.quest(_quest)
 	var quest_index: int = Content.quest_ids().find(_quest)
 	var amount: int = def.reward_at(run.level_at(_key.x))
-	run._emit(SimEvent.Kind.QUEST_DONE, _worker, quest_index, amount)
+	# The event tells what each hero is given: XP with the XP upgrades, gold as it is.
+	var given: int = (
+		run._party.upgrades.xp_of(amount) if def.reward == QuestDef.Reward.XP else amount
+	)
+	run._emit(SimEvent.Kind.QUEST_DONE, _worker, quest_index, given)
 	if def.reward == QuestDef.Reward.XP:
 		# Every hero going down learns, standing or fallen; a fallen one stays down.
 		for hero: Hero in run._party.heroes:

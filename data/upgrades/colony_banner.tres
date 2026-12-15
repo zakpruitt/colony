@@ -20,4 +20,5 @@ resource_growth = 1.1
 gives = "Damage and healing"
 shelf = 1
 opened_by = &"mossy_hollow"
+opened_line = "The colony can raise a War Banner"
 every_resource = true

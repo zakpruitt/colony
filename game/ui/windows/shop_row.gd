@@ -105,6 +105,8 @@ var _step_from: int = 0
 var _step: float = 0.0
 ## What the row was last worded from.
 var _shown: ShownValues = ShownValues.new()
+## The gold and resource price the buy button's words were made for; (-1, -1) before any.
+var _priced: Vector2i = Vector2i(-1, -1)
 
 
 ## A row for upgrade [param upgrade_id], the [param index]th in the shop (0-based).
@@ -366,17 +368,17 @@ func refresh(upgrades: Upgrades, party: Party, delta: float) -> void:
 	var maxed: bool = price < 0
 	var open: bool = upgrades.is_open(id)
 	_affordable = upgrades.can_pay(id, party)
-	var short_gold: int = 0 if maxed else maxi(price - party.gold, 0)
-	var short_resource: int = 0 if maxed else _short_of(def, needed, party)
+	var short_gold: int = 0 if maxed or not open else maxi(price - party.gold, 0)
+	var short_resource: int = 0 if maxed or not open else _short_of(def, needed, party)
 	_shown.begin()
 	_shown.see(open)
 	_shown.see(rank)
 	_shown.see(price)
 	_shown.see(needed)
 	_shown.see(_affordable)
-	# The gold it is short of is said only while it has the resource, so gold arriving words
-	# nothing on a row that waits for its resource.
-	_shown.see(short_gold if short_resource == 0 else 0)
+	# The gold it is short of is seen only while the line says it, so gold arriving words
+	# nothing on a row that waits for its resource; a closed row sees neither.
+	_shown.see(short_gold if _says_gold(def, short_resource, upgrades, party) else 0)
 	_shown.see(short_resource)
 	# A swap's words are made from every resource held, so each is seen while one pays, and so
 	# are a Needs line's that names each resource short.
@@ -395,7 +397,8 @@ func refresh(upgrades: Upgrades, party: Party, delta: float) -> void:
 	modulate.a = 1.0 if open else CLOSED_ALPHA
 	buy_button.visible = open and not maxed
 	mastered_label.visible = maxed
-	if not maxed:
+	if open and not maxed and _priced != Vector2i(price, needed):
+		_priced = Vector2i(price, needed)
 		var text: String = (
 			price_of_each_text(price, needed) if def.every_resource else price_text(price, needed)
 		)
@@ -413,6 +416,14 @@ func refresh(upgrades: Upgrades, party: Party, delta: float) -> void:
 		needs_label.text = needs
 	needs_label.visible = not needs.is_empty()
 	(now_label.get_parent() as Control).visible = needs.is_empty()
+
+
+## True when the Needs line says the gold a rank of [param def] is short of: nothing else is
+## short, or, for one priced in every resource, a swap covers what is.
+func _says_gold(def: UpgradeDef, short_resource: int, upgrades: Upgrades, party: Party) -> bool:
+	if short_resource == 0:
+		return true
+	return def.every_resource and upgrades.has_resource_for(id, party)
 
 
 ## What a rank of [param def] is short of, of its resource or, for one priced in every resource,
