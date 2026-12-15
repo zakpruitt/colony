@@ -20,6 +20,9 @@ UPGRADE_IDS = [
     "colony_rampart",
     "trade_post",
     "deep_lore",
+    "foragers",
+    "drill_yard",
+    "provisions",
 ]
 
 
