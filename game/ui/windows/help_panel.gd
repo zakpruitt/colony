@@ -23,7 +23,9 @@ const IDEA: Array[String] = [
 	"Every hero has four abilities; points learn them, then each one's five augments.",
 ]
 const TITLE: String = "Help"
-const FOOTER: String = "Click a hero for details. Point at anything for a hint."
+const FOOTER: String = (
+	"Click a hero for its stats, talents and looks." + " Point at anything for a hint."
+)
 ## The least width of a key's column (wider to hold the widest cap and a gap after it) and the
 ## width of what it does, in UI pixels; the gap between the two halves.
 ## Every text in [method KeyBook.entries] fits [constant DOES_WIDTH] on one line (a test checks it).

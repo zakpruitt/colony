@@ -97,6 +97,7 @@ func setup(simulation: Simulation, ui: UiRoot, tip: UiTip, world: World = null) 
 					SimEvent.Kind.MICROSKILL_LEARNED,
 					SimEvent.Kind.LEVEL_UP,
 					SimEvent.Kind.UPGRADE_BOUGHT,
+					SimEvent.Kind.COSMETIC_BOUGHT,
 				]
 			)
 		)
@@ -352,7 +353,8 @@ func open_ids() -> Array[int]:
 ## its open tab and a banner names it ([method _on_node_taken]); a paragon point spent bursts
 ## its medallion, with a banner every tenth rank; a microskill learned gets a banner, and a burst
 ## and a flash of its name on its card while the hero's window is open on Hero; a level or an
-## upgrade flashes the stat values it changed on an open Hero tab. Nothing starts for
+## upgrade flashes the stat values it changed on an open Hero tab; a cosmetic a Looks page
+## bought bursts its row there. Nothing starts for
 ## an event that may not animate: the windows show the end state all the same.
 func _on_sim_event(event: SimEvent) -> void:
 	if event.kind == SimEvent.Kind.HERO_FIELDED:
@@ -360,6 +362,10 @@ func _on_sim_event(event: SimEvent) -> void:
 		return
 	var moment: UiMoment = _ui.moment if _ui != null else null
 	if moment == null:
+		return
+	if event.kind == SimEvent.Kind.COSMETIC_BOUGHT:
+		for shown: HeroWindow in _all:
+			shown.looks_page.bought(event, moment)
 		return
 	match event.kind:
 		SimEvent.Kind.TALENT_TAKEN:

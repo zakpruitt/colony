@@ -212,6 +212,7 @@ def moments() -> list[Media]:
         Media("map", "map", still=True),
         Media("talents", "talent", still=True, start=3.0),
         Media("camp", "recruit", still=True),
+        Media("looks", "looks", still=True, start=2.5),
     ]
     return [*clips, *pictures]
 

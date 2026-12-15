@@ -11,7 +11,8 @@ extends Node
 ## clerics mending a wanderer while the others sit and watch, one nobody can do, a tripwire sprung
 ## and a microskill learned), a dark room lighting as the party walks in (the black leaving it), a
 ## room behind the party refilling and going black, a side path (its gate being opened, its cache
-## opening, and a gate nobody can open), the shop and its Heroes tab, the area map with two areas
+## opening, and a gate nobody can open), the shop and its Heroes tab, a hero's Looks page (a
+## colourway tried on, bought and worn), the area map with two areas
 ## open and the rest closed, a journey to the Claypits and the arrival there (with the map open on
 ## the way), the four areas' looks in turn and the report after time away.
 ##
@@ -79,6 +80,7 @@ const ROWS: Array[Array] = [
 	[&"gate_sealed", "A GATE NOBODY CAN OPEN", 2.0, &"gate", SimEvent.Kind.GATE_SEALED],
 	[&"shop", "THE CAMP WINDOW: A FIFTH RANK BOUGHT", 2.5, &"shop", &"shop"],
 	[&"camp_heroes", "THE CAMP WINDOW: THE HEROES TAB", 2.0, &"camp_heroes", &"camp_heroes"],
+	[&"looks", "A HERO'S LOOKS: A COLOURWAY TRIED ON, BOUGHT, WORN", 2.0, &"looks", &"looks"],
 	[&"area_map", "THE MAP: WHERE THE PARTY CAN GO", 1.5, &"area_map", &"area_map"],
 	[&"journey", "A JOURNEY TO THE CLAYPITS", 1.2, &"journey", &"journey"],
 	[&"four_areas", "THE FOUR AREAS", 0.2, &"four_areas", &"four_areas"],
@@ -344,6 +346,8 @@ func _end_moment() -> void:
 			_moments.end_glow()
 		&"colourways":
 			_moments.end_colourways()
+		&"looks":
+			_moments.end_looks()
 		&"later_effects":
 			_moments.end_later_effects()
 		&"ability_trees":

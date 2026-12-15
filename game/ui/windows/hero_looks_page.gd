@@ -1,0 +1,448 @@
+class_name HeroLooksPage
+extends Control
+## A hero window's Looks page: the hero standing large in what it wears, and the cosmetics that
+## fit it, to try on, buy, wear and take off.
+##
+## The left two fifths of the width hold the figure ([member figure]): a [CharacterSprite] of the
+## hero's own sheet, made the first time the page shows, at [constant SCALE] times the world's
+## size, facing right and breathing, with its ribbon, its idle extras and its moving material laid
+## on its own pixels ([method HeroMaterial.scale_to]), in the colourway its class wears. It is the
+## page's: the world's cast never knows it. It is drawn in the window's own order, so a window in
+## front covers it, and moves only while the page shows. Under it, while a row is pointed at,
+## [code]Trying on: <name>[/code] in [code]soft[/code].
+##
+## A one-pixel [code]edge[/code] hairline parts it from the right side, where every cosmetic that
+## fits the hero's class ([method Wardrobe.fits]) is a row, under a plain [code]soft[/code] heading
+## for each kind that has any, in [method Content.cosmetic_ids] order: a swatch (a colourway's
+## three colours), its name in bold [code]bone[/code] and its state at the right
+## ([HeroLooksWords]), an [code]edge[/code] hairline between two rows, the row [code]mid[/code]
+## under the mouse. Pointing at a row tries it on the figure, and nothing else changes; a click
+## wears what is owned, takes off what is worn, and arms a row the party can pay for: it reads
+## [code]Buy for N?[/code] in gold for [constant ARM_SECONDS], and a second click then buys it and
+## wears it. Anything else disarms it. A click on a row the party cannot pay for says what it
+## lacks, for as long.
+##
+## The page words its rows only when what they show changes ([member worded]) and lays itself out
+## only as it is made ([member layouts]); the window calls [method refresh] only while it shows.
+
+## The figure's size, in UI pixels to a pixel of its sheet.
+const SCALE: float = 3.0
+## Seconds a row waits for the second click of a buy, or says what is missing.
+const ARM_SECONDS: float = 3.0
+## The share of the width left of the hairline.
+const LEFT_SHARE: float = 0.4
+## UI pixels between the hairline and the list, under a heading, and before a later heading.
+const GAP: float = 12.0
+const HEADING_GAP: float = 6.0
+const GROUP_GAP: float = 12.0
+## Where the figure's feet stand, under the page's top, and the caption under them.
+const FEET_Y: float = 120.0
+const CAPTION_GAP: float = 8.0
+## A row's height, its swatch's squares and the gap after the swatch.
+const ROW_HEIGHT: float = 22.0
+const SWATCH: float = 8.0
+const SWATCH_GAP: float = 2.0
+const NAME_GAP: float = 8.0
+## The line under a worn cosmetic's state: its height, and how far above the row's foot.
+const WORN_LINE: float = 2.0
+const WORN_LINE_UP: float = 2.0
+
+
+## One cosmetic's row: it draws its own swatch, the line under a worn state, its hairline and,
+## under the mouse, its plate.
+class Row:
+	extends Control
+
+	signal clicked(row: Row)
+
+	## The cosmetic shown.
+	var id: StringName
+	var name_label: Label
+	## Its state at the right: a price, Owned, Worn, Buy for N? or what is missing.
+	var state: Label
+	## The swatch's colours, left to right.
+	var swatch: Array[Color] = []
+	## True while the mouse is on it, and while the line under a worn state shows.
+	var under_mouse: bool = false
+	var underlined: bool = false
+	## True for every row but the first of its group: a hairline above it.
+	var parted: bool = false
+
+	func _init(cosmetic: StringName, width: float) -> void:
+		id = cosmetic
+		name = "Row_%s" % cosmetic
+		size = Vector2(width, ROW_HEIGHT)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		var def: CosmeticDef = Content.cosmetic(cosmetic)
+		if def.kind == CosmeticDef.Kind.COLOURWAY:
+			for suffix: String in ["", "_hot", "_dim"]:
+				swatch.append(UiColours.colour(StringName(String(cosmetic) + suffix)))
+		var text_y: float = floorf((ROW_HEIGHT - UiText.LINE_HEIGHT) / 2.0)
+		var left: float = swatch.size() * (SWATCH + SWATCH_GAP) - SWATCH_GAP + NAME_GAP
+		name_label = WindowText.label("Name", def.display_name, UiColours.BONE, true)
+		name_label.position = Vector2(maxf(left, 0.0), text_y)
+		add_child(name_label)
+		state = WindowText.label("State", "", UiColours.SOFT)
+		state.position = Vector2(width, text_y)
+		add_child(state)
+		mouse_entered.connect(_set_under_mouse.bind(true))
+		mouse_exited.connect(_set_under_mouse.bind(false))
+
+	## Shows [param words] in [param colour] at the row's right, a line under them when
+	## [param worn].
+	func say(words: String, colour: StringName, worn: bool) -> void:
+		WindowText.set_text(state, words)
+		WindowText.set_colour(state, colour)
+		state.position.x = size.x - state.size.x
+		if worn != underlined:
+			underlined = worn
+			queue_redraw()
+
+	func _set_under_mouse(on: bool) -> void:
+		under_mouse = on
+		queue_redraw()
+
+	func _gui_input(event: InputEvent) -> void:
+		var button: InputEventMouseButton = event as InputEventMouseButton
+		if button != null and button.pressed and button.button_index == MOUSE_BUTTON_LEFT:
+			accept_event()
+			clicked.emit(self)
+
+	func _draw() -> void:
+		if under_mouse:
+			draw_rect(Rect2(Vector2.ZERO, size), UiColours.colour(UiColours.MID))
+		if parted:
+			draw_rect(Rect2(0, 0, size.x, 1), UiColours.colour(UiColours.EDGE))
+		var top: float = floorf((size.y - SWATCH) / 2.0)
+		for i: int in swatch.size():
+			draw_rect(Rect2(i * (SWATCH + SWATCH_GAP), top, SWATCH, SWATCH), swatch[i])
+		if underlined:
+			var at := Vector2(state.position.x, size.y - WORN_LINE_UP - WORN_LINE)
+			var line := Rect2(at, Vector2(WindowText.ink(state), WORN_LINE))
+			draw_rect(line, UiColours.colour(UiColours.BONE))
+
+
+## The hero's figure, made the first time the page shows; null before.
+var figure: CharacterSprite
+## The rows, in the order shown, and the headings of the kinds that have any.
+var rows: Array[Row] = []
+var headings: Array[Label] = []
+## What is tried on, under the figure.
+var trying: Label
+## What the page says, and its colours.
+var words: HeroLooksWords
+## What each hero wears, handed on by its window: the figure wears its class's colourway.
+var looks: HeroLooks
+## How many times the rows were worded, the page laid out, and [method refresh] called.
+var worded: int = 0
+var layouts: int = 0
+var refreshed: int = 0
+
+var _simulation: Simulation
+var _hero_id: int
+var _width: float
+## The hairline between the figure and the list, in the page's pixels.
+var _rule: Rect2 = Rect2()
+## The row pointed at, the row armed for a buy and the row saying what is missing (&"": none),
+## and the seconds left of the last two.
+var _pointed: StringName = &""
+var _armed: StringName = &""
+var _told: StringName = &""
+var _waiting: float = 0.0
+## The cosmetic this page asked to buy, and the tick it asked on (-1: none).
+var _asked: StringName = &""
+var _asked_tick: int = -1
+var _shown: ShownValues = ShownValues.new()
+
+
+## The Looks page of hero [param hero_id], [param width] UI pixels wide; [param tip] gives its rows
+## their tooltips (may be null).
+func _init(simulation: Simulation, hero_id: int, width: float, tip: UiTip) -> void:
+	name = "LooksPage"
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_simulation = simulation
+	_hero_id = hero_id
+	_width = width
+	words = HeroLooksWords.new(simulation, hero_id)
+	set_process_input(false)
+	_lay_out(tip)
+
+
+## Brings the rows up to date with the wardrobe and the gold, and runs an armed row's wait on by
+## [param delta] seconds. The window calls it on every advance while the page shows.
+func refresh(delta: float) -> void:
+	refreshed += 1
+	if figure == null:
+		_make_figure()
+	if _waiting > 0.0:
+		_waiting -= delta
+		if _waiting <= 0.0:
+			disarm()
+	var hero: Hero = _hero()
+	if hero == null:
+		return
+	_shown.begin()
+	_shown.see(_armed)
+	_shown.see(_told)
+	_shown.see(_worn_colourway(hero))
+	for row: Row in rows:
+		_shown.see(_simulation.wardrobe.owns(row.id))
+		_shown.see(words.is_worn(row.id))
+		_shown.see(words.can_pay(row.id))
+	if _shown.changed():
+		_word()
+
+
+## The row of cosmetic [param id], or null.
+func row_of(id: StringName) -> Row:
+	for row: Row in rows:
+		if row.id == id:
+			return row
+	return null
+
+
+## The cosmetic waiting for a second click to be bought, or &"".
+func armed() -> StringName:
+	return _armed
+
+
+## Drops a buy waiting for its second click, and what a row says is missing.
+func disarm() -> void:
+	if _armed.is_empty() and _told.is_empty():
+		return
+	_armed = &""
+	_told = &""
+	_waiting = 0.0
+	set_process_input(false)
+	_word()
+
+
+## Marks [param event], a cosmetic bought, on its row through [param moment] when this page asked
+## for it (and the event may still animate).
+func bought(event: SimEvent, moment: UiMoment) -> void:
+	var ids: Array[StringName] = Content.cosmetic_ids()
+	if event.target_id < 0 or event.target_id >= ids.size() or _asked_tick < 0:
+		return
+	var id: StringName = ids[event.target_id]
+	if id != _asked or event.tick > _asked_tick + 1:
+		return
+	_asked = &""
+	_asked_tick = -1
+	var row: Row = row_of(id)
+	if row != null and moment != null and row.is_visible_in_tree() and moment.may_start(event):
+		refresh(0.0)  # the row worded as worn before it bursts
+		moment.burst(row, event)
+
+
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_VISIBILITY_CHANGED:
+		return
+	var seen: bool = is_visible_in_tree()
+	if figure != null:
+		figure.process_mode = Node.PROCESS_MODE_INHERIT if seen else Node.PROCESS_MODE_DISABLED
+	if not seen:
+		disarm()
+		try_on(&"")
+
+
+## A click anywhere but on the row armed, or the row saying what is missing, drops it.
+func _input(event: InputEvent) -> void:
+	var button: InputEventMouseButton = event as InputEventMouseButton
+	if button == null or not button.pressed:
+		return
+	var row: Row = row_of(_armed if not _armed.is_empty() else _told)
+	if row == null:
+		disarm()
+		return
+	var at: Vector2 = row.get_global_transform_with_canvas().affine_inverse() * button.position
+	if not Rect2(Vector2.ZERO, row.size).has_point(at):
+		disarm()
+
+
+func _draw() -> void:
+	draw_rect(_rule, UiColours.colour(UiColours.EDGE))
+
+
+# --- Building --------------------------------------------------------------------
+
+
+## Places the caption, the hairline, the headings and the rows; [param tip] gives the rows theirs.
+func _lay_out(tip: UiTip) -> void:
+	layouts += 1
+	var split: float = floorf(_width * LEFT_SHARE)
+	var left: float = split + 1.0 + GAP
+	trying = WindowText.label("Trying", "", UiColours.SOFT)
+	trying.position = Vector2(0, FEET_Y + CAPTION_GAP)
+	add_child(trying)
+	var hero: Hero = _hero()
+	var y: float = 0.0
+	for kind: int in CosmeticDef.Kind.size():
+		var group: Array[StringName] = _fitting(hero, kind as CosmeticDef.Kind)
+		if group.is_empty():
+			continue
+		if not headings.is_empty():
+			y += GROUP_GAP
+		var heading: Label = WindowText.label(
+			"Heading", HeroLooksWords.heading(kind as CosmeticDef.Kind), UiColours.SOFT
+		)
+		heading.position = Vector2(left, y)
+		add_child(heading)
+		headings.append(heading)
+		y += UiText.LINE_HEIGHT + HEADING_GAP
+		for i: int in group.size():
+			var row := Row.new(group[i], _width - left)
+			row.position = Vector2(left, y)
+			row.parted = i > 0
+			row.clicked.connect(_on_clicked)
+			row.mouse_entered.connect(try_on.bind(row.id))
+			row.mouse_exited.connect(_on_left.bind(row.id))
+			add_child(row)
+			rows.append(row)
+			if tip != null:
+				tip.attach(row, words.tip_of.bind(row.id))
+			y += ROW_HEIGHT
+	var tall: float = maxf(y, FEET_Y + CAPTION_GAP + UiText.LINE_HEIGHT)
+	_rule = Rect2(split, 0, 1, tall)
+	size = Vector2(_width, tall)
+	_word()
+
+
+## Every cosmetic of [param kind] that fits [param hero]'s class, in content order.
+func _fitting(hero: Hero, kind: CosmeticDef.Kind) -> Array[StringName]:
+	var found: Array[StringName] = []
+	if hero == null:
+		return found
+	for id: StringName in Content.cosmetic_ids():
+		if Content.cosmetic(id).kind == kind and _simulation.wardrobe.fits(hero.class_id, id):
+			found.append(id)
+	return found
+
+
+## Makes the hero's figure, standing in the middle of the left side, as the page first shows.
+func _make_figure() -> void:
+	var hero: Hero = _hero()
+	if hero == null:
+		return
+	figure = CharacterSprite.for_hero(hero.def().look())
+	if figure == null:
+		return
+	figure.name = String(hero.def().look()).to_pascal_case()
+	figure.scale = Vector2(SCALE, SCALE)
+	figure.position = Vector2(floorf(_rule.position.x / 2.0), FEET_Y)
+	figure.set_facing(1)
+	# The world draws a Deepglow figure above its darkness; in a window it keeps the window's
+	# order, its ribbon first so it trails behind.
+	figure.z_index = 0
+	figure.z_as_relative = true
+	for child: Node in figure.get_children():
+		if child is HeroCloth:
+			(child as HeroCloth).z_index = 0
+			(child as HeroCloth).z_as_relative = true
+			figure.move_child(child, 0)
+		elif child is HeroSparks:
+			var spark_look: ShaderMaterial = (child as HeroSparks).material as ShaderMaterial
+			spark_look.set_shader_parameter(HeroMaterial.PIXEL, SCALE)
+	HeroMaterial.scale_to(figure, SCALE)
+	figure.look.colourway = _shown_colourway(hero)
+	add_child(figure)
+	figure.process_mode = (
+		Node.PROCESS_MODE_INHERIT if is_visible_in_tree() else Node.PROCESS_MODE_DISABLED
+	)
+	figure.play_idle()
+
+
+# --- Showing ---------------------------------------------------------------------
+
+
+## Words every row and the caption, and dresses the figure.
+func _word() -> void:
+	worded += 1
+	for row: Row in rows:
+		var state: HeroLooksWords.State = words.state_of(row.id, _armed, _told)
+		row.say(
+			words.words_of(row.id, state),
+			words.colour_of(row.id, state),
+			state == HeroLooksWords.State.WORN
+		)
+	_show_tried()
+
+
+## Shows what is tried on: the figure dressed in it and its name under the figure, or what the
+## class wears and nothing said.
+func _show_tried() -> void:
+	WindowText.set_text(trying, HeroLooksWords.trying_on(_pointed))
+	trying.position.x = floorf((_rule.position.x - trying.size.x) / 2.0)
+	var hero: Hero = _hero()
+	if figure != null and hero != null:
+		figure.look.colourway = _shown_colourway(hero)
+
+
+## The colourway the figure wears: the one pointed at, else the class's.
+func _shown_colourway(hero: Hero) -> StringName:
+	if not _pointed.is_empty() and Content.cosmetic(_pointed).kind == CosmeticDef.Kind.COLOURWAY:
+		return _pointed
+	return _worn_colourway(hero)
+
+
+## The colourway [param hero]'s class wears.
+func _worn_colourway(hero: Hero) -> StringName:
+	if looks != null:
+		return looks.colourway_of(hero.class_id)
+	return _simulation.wardrobe.worn(hero.class_id, CosmeticDef.Kind.COLOURWAY)
+
+
+## Shows cosmetic [param id] on the figure, as pointing at its row does (&"": what is worn).
+func try_on(id: StringName) -> void:
+	if id == _pointed:
+		return
+	_pointed = id
+	_show_tried()
+
+
+func _on_left(id: StringName) -> void:
+	if id == _pointed:
+		try_on(&"")
+
+
+func _on_clicked(row: Row) -> void:
+	press(row.id)
+
+
+## Does what a click on cosmetic [param id]'s row does: wears it, takes it off, arms it, buys it
+## or says what is missing.
+func press(id: StringName) -> void:
+	var hero: Hero = _hero()
+	if hero == null or row_of(id) == null:
+		return
+	var wardrobe: Wardrobe = _simulation.wardrobe
+	if wardrobe.owns(id):
+		disarm()
+		if words.is_worn(id):
+			wardrobe.take_off(hero.class_id, id)
+		else:
+			wardrobe.wear(hero.class_id, id)
+		return
+	if not words.can_pay(id):
+		_hold(&"", id)
+		return
+	if _armed == id:
+		wardrobe.buy(id)
+		wardrobe.wear(hero.class_id, id)
+		_asked = id
+		_asked_tick = _simulation.tick
+		disarm()
+		return
+	_hold(id, &"")
+
+
+## Arms [param armed] or has [param told] say what is missing, for [constant ARM_SECONDS].
+func _hold(armed_id: StringName, told: StringName) -> void:
+	_armed = armed_id
+	_told = told
+	_waiting = ARM_SECONDS
+	set_process_input(true)
+	_word()
+
+
+func _hero() -> Hero:
+	return _simulation.party.hero(_hero_id)

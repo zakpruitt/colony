@@ -103,6 +103,12 @@ const LATER_TOUGHER: int = 20
 
 ## The seconds the four wear their colourways at least, before they are taken off.
 const COLOURWAYS_WORN: float = 4.0
+## The Looks moment: the colourway the first hero tries on, and the seconds into the moment it is
+## pointed at, armed and bought.
+const LOOKS_COLOURWAY: StringName = &"knight_verdigris"
+const LOOKS_TRIED: float = 0.4
+const LOOKS_ARMED: float = 1.4
+const LOOKS_BOUGHT: float = 2.4
 
 ## What the front hero says in the chat bubble's moment, and for how long.
 const BUBBLE_LINE: String = "Keep close, everyone. Something moves up ahead."
@@ -143,6 +149,9 @@ var _later_battle: Battle
 ## The colourways' moment: what each class was put in, and the heroes seen using an ability.
 var _dressed: Dictionary[StringName, StringName] = {}
 var _used: Dictionary[int, bool] = {}
+## The Looks moment: the hero whose page shows, and how far its steps have gone.
+var _looks_hero: int = -1
+var _looks_step: int = 0
 
 
 ## Begins moment [param current] as its row's [param how] says (&"" for nothing to do).
@@ -358,6 +367,36 @@ func _begin_camp_heroes(_current: StringName) -> void:
 	settle_now()
 	main.hud.shop.set_page(ShopWindow.Page.HEROES)
 	main.hud.shop.open()
+
+
+## The Knight's window on its Looks page, the party holding a colourway's price.
+func _begin_looks(_current: StringName) -> void:
+	settle_now()
+	var sim: Simulation = main.simulation
+	_looks_hero = -1
+	_looks_step = 0
+	for hero: Hero in sim.party.heroes:
+		if sim.wardrobe.fits(hero.class_id, LOOKS_COLOURWAY):
+			_looks_hero = hero.id
+	if _looks_hero < 0:
+		return
+	sim.party.gold = maxi(sim.party.gold, Content.cosmetic(LOOKS_COLOURWAY).price)
+	main.hud.hero_windows.open(_looks_hero, HeroWindow.Page.LOOKS)
+
+
+## The Looks moment's page, or null.
+func looks_page() -> HeroLooksPage:
+	var shown: HeroWindow = main.hud.hero_windows.window_of(_looks_hero)
+	return shown.looks_page if shown != null else null
+
+
+## Takes the colourway off and closes the window.
+func end_looks() -> void:
+	var hero: Hero = main.simulation.party.hero(_looks_hero)
+	if hero != null:
+		main.simulation.wardrobe.take_off(hero.class_id, LOOKS_COLOURWAY)
+	main.hud.hero_windows.close_all()
+	_looks_hero = -1
 
 
 func _begin_area_map(_current: StringName) -> void:
@@ -635,6 +674,25 @@ func _watch_camp_heroes(event: SimEvent) -> void:
 	var shop: ShopWindow = main.hud.shop
 	if event == null and shop.is_open() and shop.page() == ShopWindow.Page.HEROES:
 		_seen = true
+
+
+## The page's steps as the moment goes on: the colourway tried on, armed, then bought and worn,
+## which is the moment seen.
+func _watch_looks(event: SimEvent) -> void:
+	if event != null:
+		_seen = _seen or event.kind == SimEvent.Kind.COSMETIC_WORN
+		return
+	var page: HeroLooksPage = looks_page()
+	if page == null:
+		return
+	var due: Array[float] = [LOOKS_TRIED, LOOKS_ARMED, LOOKS_BOUGHT]
+	if _looks_step >= due.size() or _moment_time < due[_looks_step]:
+		return
+	if _looks_step == 0:
+		page.try_on(LOOKS_COLOURWAY)
+	else:
+		page.press(LOOKS_COLOURWAY)
+	_looks_step += 1
 
 
 func _watch_area_map(event: SimEvent) -> void:
