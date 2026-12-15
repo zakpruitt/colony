@@ -22,7 +22,8 @@ colony, not a hero, the thing that grows. (It takes in what the plan called 228,
   0.1 a rank. Whenever the heroes going down are given XP (a kill's, a quest's, a cache's), each
   benched hero below the level cap is given that amount times the Drill Yard's share (rank 5:
   half), rounded, after Deep Lore; it levels and earns talent points as any hero does, with the
-  same events. At rank 0 the bench earns nothing, as today.
+  same events. At rank 0 the bench earns nothing, as today. The bench is taught from the reward
+  itself, so it learns when the four going down are at the cap or fallen too.
 - **R3. Foragers.** `foragers`, `COLONY`, opened by `mossy_hollow`, 10 ranks, `FORAGE` 0.02 a
   rank. Every resource the party is given (a drop, a cache's, a quest's) is multiplied by one
   plus rank times 0.02 times the number of benched heroes, and the fraction left over is kept for
@@ -101,7 +102,8 @@ the Colony tab with seven rows at both rooms and the Heroes tab with a risen ben
 - `game/main.gd`, `game/save/away_replay.gd`, `game/hud/away_report.gd` and whatever words the
   time away, `game/hud/journal.gd`, `game/ui/windows/shop_window.gd`, `shop_row.gd`,
   `roster_tab.gd`, `roster_card.gd`, `window_keys.gd` and `game/ui/key_book.gd` (the number keys reach
-  every row of a tab: 6 and 7 too)
+  every row of a tab: 6 and 7 too), `game/audio/sound_player.gd` (a benched hero's level makes
+  no sound), `game/hud/cache_reader.gd` (a cache's XP counts the four going down)
 - `tools/dev.py`, `tools/godot/run_sim.gd`, `tools/godot/sim_series.gd`, `tools/tests/`
 - `tests/acceptance/test_226_the_bench_at_work.gd`, `tests/support/`, and existing tests that list
   every upgrade, the Colony's rows, a save's keys (`test_014`, `test_093`,
