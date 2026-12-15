@@ -1,9 +1,9 @@
 # 225 — The Colony's shelf: upgrades above the Camp's
 
-- **Status:** in-progress
+- **Status:** landed
 - **Milestone:** Economy pass
 - **Depends on:** 221, 222, 223, 224
-- **Pull request:** —
+- **Pull request:** [#231](https://github.com/zakpruitt/colony/pull/231)
 
 ## Intent
 
