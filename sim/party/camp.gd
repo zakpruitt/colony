@@ -21,6 +21,9 @@ var _auto_buy: bool = false
 var _pending_auto_buy: int = -1
 ## Upgrades asked for by [method buy_upgrade], bought in order on the next step.
 var _pending_buys: Array[StringName] = []
+## The resources the party has held, noted as each step begins: a resource can only be spent in a
+## step's commands, after the note, so none given is missed.
+var _gathered: Dictionary[StringName, bool] = {}
 ## What [method apply] and [method buy_by_itself] return on the many steps with nothing to do:
 ## shared and read-only, so a quiet step allocates nothing.
 var _none: Array[SimEvent] = []
@@ -46,18 +49,18 @@ func set_auto_buy(enabled: bool) -> void:
 	_pending_auto_buy = 1 if enabled else 0
 
 
-## True once the party has held resource [param id] (the journal notes the first).
-## It needs no saved field: a resource is only ever spent on upgrade ranks, and a swap never takes
-## its last one, so the party has held it when it holds some now or owns a rank of an upgrade that
-## cost it.
+## True once the party has held resource [param id] (the journal notes the first): it holds some
+## now, or held some at the start of an earlier step or when a save was made. A rank paid wholly
+## by a swap does not make its named resource gathered.
 func has_gathered(id: StringName) -> bool:
-	if _party.resource(id) > 0:
-		return true
-	for upgrade_id: StringName in Content.upgrade_ids():
-		var def: UpgradeDef = Content.upgrade(upgrade_id)
-		if def.resource == id and _party.upgrades.rank(upgrade_id) > def.resource_from_rank:
-			return true
-	return false
+	return _party.resource(id) > 0 or _gathered.has(id)
+
+
+## Sets which resources the party has held, as a save holds them.
+func restore_gathered(ids: Array[StringName]) -> void:
+	_gathered.clear()
+	for id: StringName in ids:
+		_gathered[id] = true
 
 
 ## Sets auto-buy as a save holds it, at once.
@@ -65,10 +68,12 @@ func restore(auto_buy_on: bool) -> void:
 	_auto_buy = auto_buy_on
 
 
-## Called by [method Simulation.step] first: turns auto-buy as asked and buys the upgrades asked
-## for. Returns the events, stamped [param tick]; on a step with nothing bought, a shared
-## read-only empty list.
+## Called by [method Simulation.step] first: notes the resources held, turns auto-buy as asked
+## and buys the upgrades asked for. Returns the events, stamped [param tick]; on a step with
+## nothing bought, a shared read-only empty list.
 func apply(tick: int) -> Array[SimEvent]:
+	if _party.has_resources():
+		_note_held()
 	if _pending_auto_buy >= 0:
 		_auto_buy = _pending_auto_buy == 1
 		_pending_auto_buy = -1
@@ -97,6 +102,13 @@ func buy_by_itself(tick: int) -> Array[SimEvent]:
 	var events: Array[SimEvent] = []
 	_buy(id, tick, events)
 	return events
+
+
+## Marks every resource the party holds now as gathered.
+func _note_held() -> void:
+	for id: StringName in Content.resource_ids():
+		if _party.resource(id) > 0 and not _gathered.has(id):
+			_gathered[id] = true
 
 
 ## Buys the next rank of [param id] if it is known, below the maximum and affordable: takes

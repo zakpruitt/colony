@@ -144,6 +144,50 @@ func test_r3_a_swap_pays() -> void:
 	)
 	assert_true(bought, "auto-buy pays with the swap")
 	assert_eq(sim.party.resource(EMBERS), 72, "the same 28 embers")
+	_check_gathered()
+
+
+## A rank paid wholly by a swap leaves its resource not gathered, through a save and a load; a
+## save without the list answers as before; a bad list is refused by name.
+func _check_gathered() -> void:
+	var sim := Simulation.new(SEED)
+	sim.upgrades.set_rank(BLADES, EIGHT_BONES_RANK)
+	sim.party.gold = sim.upgrades.cost(BLADES)
+	sim.party.set_resource(EMBERS, 100)
+	assert_false(sim.camp.has_gathered(BONES), "(no old bone yet)")
+	assert_true(_bought(sim, BLADES), "a rank paid wholly by a swap")
+	assert_eq(sim.party.resource(EMBERS), 68, "32 embers for 8 old bones")
+	assert_false(sim.camp.has_gathered(BONES), "old bones are still not gathered")
+	assert_true(sim.camp.has_gathered(EMBERS), "embers are")
+	var saved: Dictionary = sim.to_save()
+	assert_eq(saved.get("gathered") as Array, ["embers"], "the save lists what was gathered")
+	var loaded: Simulation = Simulation.from_save(_through_json(saved))
+	assert_not_null(loaded, "it loads")
+	assert_false(loaded.camp.has_gathered(BONES), "loaded: old bones not gathered")
+	assert_true(loaded.camp.has_gathered(EMBERS), "loaded: embers gathered")
+	# Embers spent to none on Fat Purse stay gathered.
+	loaded.upgrades.set_rank(PURSE, 3)
+	loaded.party.gold = loaded.upgrades.cost(PURSE)
+	loaded.party.set_resource(EMBERS, loaded.upgrades.resource_cost(PURSE))
+	assert_true(_bought(loaded, PURSE), "(Fat Purse bought with every ember)")
+	assert_eq(loaded.party.resource(EMBERS), 0, "(no embers left)")
+	assert_true(loaded.camp.has_gathered(EMBERS), "embers, once held, stay gathered")
+	# A save from before: no list, and today's rule (a rank past 3 that names it).
+	var old: Dictionary = saved.duplicate(true)
+	old.erase("gathered")
+	var from_old: Simulation = Simulation.from_save(_through_json(old))
+	assert_not_null(from_old, "a save without the list loads")
+	assert_true(from_old.camp.has_gathered(BONES), "old: a rank past 3 counts as gathered")
+	assert_false(from_old.camp.has_gathered(GLOWCAPS), "old: glowcaps never held")
+	for bad: Array in [["clay", "clay"], ["no_such_resource"], [3]]:
+		var wrong: Dictionary = saved.duplicate(true)
+		wrong["gathered"] = bad
+		var problems: PackedStringArray = Simulation.save_problems(wrong)
+		assert_eq(problems.size(), 1, "%s refused: %s" % [bad, problems])
+		assert_true(problems.size() == 1 and problems[0].begins_with("gathered"), "by name")
+	var not_list: Dictionary = saved.duplicate(true)
+	not_list["gathered"] = "clay"
+	assert_eq(Simulation.save_problems(not_list).size(), 1, "a list or nothing")
 
 
 # --- R4 ------------------------------------------------------------------------
