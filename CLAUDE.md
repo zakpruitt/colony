@@ -170,6 +170,8 @@ incomplete, stop and report the question.
   `World.may_animate` allows): whatever changed while a piece was hidden, or in a catch-up, shows
   at once, and a piece hidden mid-ease snaps to rest. A colour's name built with a format string
   (`"%s_dim" % tint`) in a `_draw` is a string a frame: keep the name where the tint is set.
+  A `ShownValues` that sees a number only under a condition uses the same condition as the
+  words that show it, or a line keeps a stale number (a shop row short of gold once did).
   A window content's `advance` runs every frame, open or not (`UiRoot`): one that rebuilds rows
   returns unless it is seen, and its test opens the window first.
   The Looks page (spec 232) is held no taller than the tallest talent tree by `test_211` R5,
@@ -302,7 +304,7 @@ incomplete, stop and report the question.
 | Everything CI runs | `python tools/dev.py check` |
 | Some steps | `python tools/dev.py check --only=compile,tests` or `--skip=tests` (steps: `format`, `boundary`, `harness`, `art`, `compile`, `tools`, `tests`, `data`, `boot`) |
 | Tests only | `python tools/dev.py test [--only=<part of a script name>] [--shard=I/N] [--jobs=N] [--times]` (`--jobs`: how many Godot processes share the scripts; left out, a number from the cores and free memory, as in `check`. `--times`: the slowest 30 scripts and tests after the run) |
-| Format in place | `python tools/dev.py format` |
+| Format in place | `python tools/dev.py format` (on Windows it has written CRLF into the files it touched: check `git diff --stat` and turn them back to LF before committing) |
 | Rebuild the import cache (new worktree, new asset, new `class_name`) | `python tools/dev.py import` |
 | Play | `godot --path .` |
 | Bake sprites (`.px` to `.png` and `.json`) | `python tools/art.py bake [<path>]` |
