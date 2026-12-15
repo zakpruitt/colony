@@ -32,7 +32,7 @@
  "tests/acceptance/test_033_depth_ladder.gd": 3.4,
  "tests/acceptance/test_034_hero_sheet_tabs.gd": 2.2,
  "tests/acceptance/test_035_party_orders.gd": 16.8,
- "tests/acceptance/test_036_a_livelier_start.gd": 0.3,
+ "tests/acceptance/test_036_a_livelier_start.gd": 60.3,
  "tests/acceptance/test_037_goals.gd": 2.6,
  "tests/acceptance/test_038_rough_edges.gd": 29.5,
  "tests/acceptance/test_039_the_countdown.gd": 2.2,
