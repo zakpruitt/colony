@@ -350,6 +350,6 @@ playtest. Shots of every screen before the pass are in `.shots/before/` on the l
 | 215 | [The moments](215-the-moments/spec.md) (a gain marked by light and a few sparks, a banner as a plate that arrives as a window does, gold felt at the purse): landed ([#216](https://github.com/zakpruitt/colony/pull/216)), provisional | 203, 207, 208 |
 | last | Wiki media, style bible, roadmap, summary: done (2026-12-14) | all |
 | 216 | [The talents as icon trees](216-talents-as-icon-trees/spec.md) (each ability a cluster: its icon with its five augments as smaller icons branching from it, lines that light as they are taken, the words on the card): landed ([#217](https://github.com/zakpruitt/colony/pull/217)), provisional | 211 |
-| 217 | [Tips that keep up](217-tips-that-keep-up/spec.md) (a tip after 0.12 s, and at once while one is showing): in progress, provisional | 216 |
+| 217 | [Tips that keep up](217-tips-that-keep-up/spec.md) (a tip after 0.12 s, and at once while one is showing): landed ([#218](https://github.com/zakpruitt/colony/pull/218)), provisional | 216 |
 | 218 | [A hero's window with room](218-a-heros-window-with-room/spec.md) (three quarters of the room wide, centred; larger icons and wider clusters on the Talents page): in progress, provisional | 216 |
 | 219 | [One page for the hero](219-one-page-for-the-hero/spec.md) (two tabs, Hero and Talents; stats and skills side by side on Hero): provisional, starts when 218 lands | 218 |

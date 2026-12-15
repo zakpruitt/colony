@@ -1,9 +1,9 @@
 # 217 — Tips that keep up
 
-- **Status:** provisional (2026-12-14)
+- **Status:** landed
 - **Milestone:** UI pass
 - **Depends on:** 216
-- **Pull request:**
+- **Pull request:** [#218](https://github.com/zakpruitt/colony/pull/218)
 
 ## Intent
 
