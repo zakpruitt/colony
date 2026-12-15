@@ -179,6 +179,9 @@ incomplete, stop and report the question.
   later one (`gate_sealed`): run it after adding a moment and move the new one if so. A static
   function named like a common parameter (`look`) shadows it in every function of the class, an
   error.
+  An effect placed over a fighter's head asks `DrawerFighters.head_of` (a hat counts), never
+  `height_of`, which is the bare sheet's canvas: right for a share of a body's height, inside a
+  hat over the head.
   A node that records what its `_draw` painted records nothing while hidden: a test shows it and
   awaits two frames before reading. A `static var` comes before a script's instance variables
   (gdlint's `class-definitions-order`).
