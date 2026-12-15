@@ -1,9 +1,9 @@
 # 223 — The Camp's prices, re-cut, and a price paid in what you hold
 
-- **Status:** in-progress
+- **Status:** landed
 - **Milestone:** Economy pass
 - **Depends on:** 221, 222
-- **Pull request:** —
+- **Pull request:** [#226](https://github.com/zakpruitt/colony/pull/226)
 
 ## Intent
 
