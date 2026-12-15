@@ -3,8 +3,8 @@ extends Control
 ## A framed slot showing one picture of a thing a player can gain: an ability, a
 ## camp upgrade, a paragon stat or a microskill, found by the thing's own id
 ## ([method picture]). Large, the 16x16 picture is drawn at twice its size (32 UI pixels) in a
-## bevelled frame; small, at its own size in a thin one, or roomy, in a 24x24 frame (a talent
-## tree's augment).
+## bevelled frame, or at three times (48, a talent tree's ability) in the same; small, at its own
+## size in a thin one.
 ##
 ## The frame is [code]mid[/code] with a border, and no colour of it says a state but gold,
 ## for something to act on (docs/style-bible.md, "The UI in Deepglow"). Four states, told
@@ -52,12 +52,9 @@ const PICTURE_SIZE: Vector2 = Vector2(16, 16)
 ## the edge alone.
 const LARGE_FRAME: float = 2.0
 const SMALL_FRAME: float = 1.0
-## The width round the picture of a roomy frame, 24x24: its edge and three pixels of the fill.
-const ROOMY_FRAME: float = 4.0
 ## Pixels cut from each corner of a [constant Shape.CUT] frame, large and small.
 const LARGE_CUT: float = 4.0
 const SMALL_CUT: float = 2.0
-const ROOMY_CUT: float = 3.0
 ## How much of a [member tint] washes the inside of an owned slot, over [code]fill[/code].
 const TINT_SHARE: float = 0.16
 ## The border's colour ready: whole, in the dim half of its blink, and under the mouse.
@@ -71,8 +68,11 @@ const CLOSED_TINT: Color = Color(0.16, 0.16, 0.18)
 const QUARTER_TINT: Color = Color(0.25, 0.25, 0.25)
 ## The picture's colour under the mouse, owned or ready: a little brighter than its own.
 const LIT_TINT: Color = Color(1.3, 1.3, 1.3)
-## The padlock, in 5x6 cells of one pixel (large: two), drawn at the bottom right of a closed slot:
-## [code]#[/code] its body and shackle, [code]k[/code] its keyhole.
+## The padlock, in 5x6 cells, drawn at the bottom right of a closed slot: [code]#[/code] its body
+## and shackle, [code]k[/code] its keyhole. A cell is a pixel for every [constant LOCK_PER_CELL]
+## of the frame's width, rounded: 1 in a small frame, 2 in a large one, 3 at three times, so the
+## padlock keeps its share of the frame.
+const LOCK_PER_CELL: float = 18.0
 const LOCK: Array[String] = [".###.", "#...#", "#####", "##k##", "##k##", "#####"]
 
 static var _pictures: Dictionary[StringName, Texture2D] = {}
@@ -95,7 +95,7 @@ var closed_look: bool = false
 
 var _id: StringName
 var _large: bool = true
-var _roomy: bool = false
+var _times: float = 2.0
 var _shape: Shape = Shape.SQUARE
 var _state: State = State.OWNED
 ## Whether the last draw was in the blink's dim half.
@@ -104,21 +104,21 @@ var _lit: bool = false
 var _over: Control
 
 
-## A slot for [param picture_id]'s picture: [param large] at twice its size in a bevelled frame,
-## or at its own size in a small one ([param roomy]: in a 24x24 one), with a square or
-## cut-cornered frame ([param shape]).
+## A slot for [param picture_id]'s picture: [param large] at twice its size in a bevelled frame
+## ([param times] above 2: at that many times), or at its own size in a small one, with a square
+## or cut-cornered frame ([param shape]).
 func _init(
-	picture_id: StringName, large: bool = true, shape: Shape = Shape.SQUARE, roomy: bool = false
+	picture_id: StringName, large: bool = true, shape: Shape = Shape.SQUARE, times: int = 2
 ) -> void:
 	_id = picture_id
 	_large = large
-	_roomy = roomy and not large
+	_times = float(maxi(times, 2)) if large else 1.0
 	_shape = shape
 	name = "Icon_%s" % picture_id
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var border: float = _border()
-	var shown: Vector2 = PICTURE_SIZE * (2.0 if large else 1.0)
+	var shown: Vector2 = PICTURE_SIZE * _times
 	size = shown + Vector2.ONE * border * 2.0
 	custom_minimum_size = size
 	pivot_offset = size / 2.0
@@ -265,7 +265,7 @@ func _draw() -> void:
 func _draw_over() -> void:
 	if _state != State.CLOSED:
 		return
-	var cell: float = 2.0 if _large else 1.0
+	var cell: float = maxf(roundf(size.x / LOCK_PER_CELL), 1.0)
 	var at: Vector2 = size - Vector2(5, 6) * cell - Vector2.ONE * (cell + 1.0)
 	_over.draw_rect(
 		Rect2(at - Vector2.ONE, Vector2(5, 6) * cell + Vector2(2, 2)),
@@ -313,15 +313,11 @@ func _fill(points: PackedVector2Array, colour: Color) -> void:
 
 ## The frame's width round the picture.
 func _border() -> float:
-	if _roomy:
-		return ROOMY_FRAME
 	return LARGE_FRAME if _large else SMALL_FRAME
 
 
 ## The pixels cut from each corner of a [constant Shape.CUT] frame.
 func _cut() -> float:
-	if _roomy:
-		return ROOMY_CUT
 	return LARGE_CUT if _large else SMALL_CUT
 
 

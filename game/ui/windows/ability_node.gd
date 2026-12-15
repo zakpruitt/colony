@@ -3,14 +3,15 @@ extends Control
 ## One node of a four-ability hero's Talents tab ([HeroAbilitiesTab]): an ability at the head of
 ## its cluster, or one of its augments branching under it.
 ##
-## A node is its picture in a [UiIcon] frame and is as big as that frame: a head's large and
-## square, with the ability's name centred under it on one line in bold ([member name_label],
-## outside the node's own rect), an augment's 24x24 with cut corners and no words (its words are
-## on its card). Four states ([enum State]), each the frame's ([UiIcon]'s states, told apart by
-## more than colour): taken (the picture whole, the border the class's colour and a wash of it
-## inside), open (the hero can take it now: a [code]gold[/code] border that blinks), open with no
-## point to spend (a [code]soft[/code] border) and closed (the picture dark, a padlock). A head's
-## name is the class's colour once the ability is known, [code]soft[/code] before.
+## A node is its picture in a [UiIcon] frame and is as big as that frame: a head's 52x52 and square,
+## its picture at three times, with the ability's name centred under it on one line in bold ([member
+## name_label], outside the node's own rect), an augment's 36x36 with cut corners, its picture at
+## twice, and no words (its words are on its card). Four states ([enum State]), each the frame's
+## ([UiIcon]'s states, told apart by more than colour): taken (the picture whole, the border the
+## class's colour and a wash of it inside), open (the hero can take it now: a [code]gold[/code]
+## border that blinks), open with no point to spend (a [code]soft[/code] border) and closed (the
+## picture dark, a padlock). A head's name is the class's colour once the ability is known,
+## [code]soft[/code] before.
 ##
 ## Over the frame a ring can stand ([method set_asked], [method bought]): [code]gold_hot[/code]
 ## while the tab asks whether to take the node, and on a buy the tab asked for, from
@@ -28,7 +29,9 @@ const BOUGHT_SECONDS: float = 0.4
 ## The ring's colour while the node is asked about, and at the start of a flash.
 const HOT: StringName = &"gold_hot"
 ## UI pixels between a head's frame and its name.
-const NAME_GAP: float = 2.0
+const NAME_GAP: float = 4.0
+## How many times its own size a head's picture is drawn at.
+const HEAD_TIMES: int = 3
 
 ## The node's id: the ability's for a head, [code]<ability id>.<augment id>[/code] for an augment.
 var node_id: StringName
@@ -66,7 +69,7 @@ func _init(
 	name = "Node_%s" % id
 	mouse_filter = Control.MOUSE_FILTER_PASS  # the wheel goes on to the window's scroll
 	var shape: UiIcon.Shape = UiIcon.Shape.SQUARE if head else UiIcon.Shape.CUT
-	icon = UiIcon.new(picture_id, head, shape, not head)
+	icon = UiIcon.new(picture_id, true, shape, HEAD_TIMES if head else 2)
 	icon.mouse_filter = Control.MOUSE_FILTER_PASS
 	icon.clicked.connect(_on_clicked)
 	add_child(icon)

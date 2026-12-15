@@ -108,7 +108,7 @@ func test_r1_the_header_is_one_block() -> void:
 	assert_eq(doing.get_theme_font(&"font"), UiText.font(), "plain")
 	assert_eq(level.text, "Level 3", "the level")
 	assert_eq(level.position.y, role.position.y, "on the same line")
-	assert_eq(level.position.x + level.size.x, HeroWindow.WIDTH, "at the right")
+	assert_eq(level.position.x + level.size.x, shown.content_width, "at the right")
 	assert_eq(level.get_theme_font(&"font"), UiText.font(), "plain")
 	assert_eq(_colour(level), UiColours.colour(&"bone"), "bone, never gold")
 
@@ -135,9 +135,9 @@ func test_r2_health_and_experience_match_the_frame() -> void:
 	assert_eq(shown.bar_colours[1], UiColours.colour(&"soft"), "experience soft")
 	assert_eq(health.position.y, xp.position.y, "the two share the row")
 	assert_lt(health.end.x, xp.position.x, "health the left half")
-	var half: float = (HeroWindow.TEXT_X + HeroWindow.WIDTH) / 2.0
+	var half: float = (HeroWindow.TEXT_X + shown.content_width) / 2.0
 	assert_lte(health.end.x, half, "no further than half the row")
-	assert_eq(xp.end.x, HeroWindow.WIDTH, "experience to the right edge")
+	assert_eq(xp.end.x, shown.content_width, "experience to the right edge")
 	var strokes: Array[Array] = await PaintedStrokes.of(shown.content)
 	assert_true([health, UiColours.colour(&"mid")] in strokes, "the health line on mid")
 	assert_true([xp, UiColours.colour(&"mid")] in strokes, "the experience line on mid")
@@ -256,7 +256,7 @@ func test_r4_points_at_the_normal_size() -> void:
 	assert_false(points.reset_button.offers, "nor offered: a reset is no gain")
 	assert_eq(
 		points.reset_button.position.x + points.reset_button.size.x,
-		HeroWindow.WIDTH,
+		shown.content_width,
 		"Reset at the right"
 	)
 	_spend_talents(knight)
@@ -352,12 +352,12 @@ func _check_tree(shown: HeroWindow, hero: Hero, what: String) -> void:
 	assert_eq(tab.hairlines().size(), 3, "%s: three hairlines told" % what)
 	var tint: StringName = ClassTint.of(hero)
 	for head: AbilityNode in tab.heads():
-		assert_eq(head.mark_rect().size, Vector2(36, 36), "%s: the icon in a 36x36 frame" % what)
+		assert_eq(head.mark_rect().size, Vector2(52, 52), "%s: the icon in a 52x52 frame" % what)
 		assert_eq(head.name_label.get_theme_font(&"font"), UiText.font(true), "%s: bold" % what)
 		var named: StringName = tint if head == tab.heads()[0] else &"soft"
 		assert_eq(_colour(head.name_label), UiColours.colour(named), "%s: its colour" % what)
 		for row: AbilityNode in tab.rows(head.node_id):
-			assert_eq(row.size.y, 24.0, "%s: a node's height" % what)
+			assert_eq(row.size.y, 36.0, "%s: a node's height" % what)
 
 
 ## A buyable, a known and a locked row of a knight's tree, in their colours.

@@ -144,13 +144,14 @@ func test_r3_tabs() -> void:
 		HeroWindow.TAB_NAMES, ["Stats", "Talents", "Skills"] as Array[String], "Training is Talents"
 	)
 	assert_eq(first.tab_buttons[HeroWindow.Page.TALENTS].text, "Talents", "the tab's name")
-	# An ability's picture is its 16x16 at twice its size, at the head of each class's columns.
+	# An ability's picture is its 16x16 at three times its size, at the head of each class's
+	# columns (spec 218).
 	for hero: Hero in main.simulation.party.heroes:
 		var heads: Array[AbilityNode] = _window(main, hero).abilities.heads()
 		assert_eq(heads.size(), 4, "%s: four heads" % hero.class_id)
 		for node: AbilityNode in heads:
 			var drawn: Vector2 = node.icon.picture_rect.size
-			assert_eq(drawn, Vector2(32, 32), "%s: 16x16 at twice its size" % node.name)
+			assert_eq(drawn, Vector2(48, 48), "%s: 16x16 at three times its size" % node.name)
 	# The window keeps one size on every tab: it does not grow for the tree.
 	var tall: Vector2 = first.size
 	_click(main, first.tab_buttons[HeroWindow.Page.STATS])

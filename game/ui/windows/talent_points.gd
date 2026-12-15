@@ -260,11 +260,12 @@ func _paragon_shown(hero: Hero) -> bool:
 	return false
 
 
-## Draws the line between the tree and the medallions on the tab, while they show.
-func draw_rule() -> void:
-	if paragon_label.visible:
-		var line_y: float = _paragon_y - ceilf(PARAGON_GAP / 2.0)
-		_host.draw_rect(Rect2(0, line_y, _width, 1), UiColours.colour(UiColours.EDGE))
+## The line between the tree and the medallions, across the tab, in its pixels: empty while they
+## do not show. The tab paints it.
+func rule() -> Rect2:
+	if not paragon_label.visible:
+		return Rect2()
+	return Rect2(0, _paragon_y - ceilf(PARAGON_GAP / 2.0), _width, 1)
 
 
 ## Runs the medallions' pulses and flashes, and the points' roll, on by [param delta] seconds.

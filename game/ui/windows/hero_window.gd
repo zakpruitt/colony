@@ -21,21 +21,22 @@ extends UiWindow
 ## the Skills tab the microskills it learned since its Skills tab was last open. Each window
 ## keeps its own tab.
 ##
-## Every value is read from the simulation at each [method advance], so nothing goes stale across
-## a level up, a command or a crowded frame. It is laid out by hand ([WindowText]), the same size
-## on every tab and for every hero, so windows line up when compared. In a room too short for its
-## tallest tab (960x540), [HeroWindows] makes it shorter and the tabs' content scrolls inside it
-## ([member scroll]); the Talents tab's top row (its points, the reset, its question and answers)
-## stands above what scrolls, so it always shows. The window is as tall as its tallest tab needs,
-## with [constant FOOT] pixels under the last row of the tallest column of the tree.
+## Every value is read from the simulation at each [method advance]. It is laid out by hand
+## ([WindowText]), one size on every tab and for every hero: three quarters of the room wide
+## ([method width_in], [method set_width]), the Stats and Skills pages [constant READ_WIDTH] at
+## its left; as tall as its tallest tab, [constant FOOT] under its lowest row, or shorter when
+## [HeroWindows] cascades several, its tabs then scrolling ([member scroll]) under the Talents
+## tab's top row, which always shows.
 
 ## The window's tabs, in order.
 enum Page { STATS, TALENTS, SKILLS }
 
 ## The tab names, in [enum Page] order.
 const TAB_NAMES: Array[String] = ["Stats", "Talents", "Skills"]
-## The width of the window's content, in UI pixels: two windows fit side by side in 1280 of room.
-const WIDTH: float = 600.0
+## The width of the Stats and Skills pages, at the content's left, in UI pixels.
+const READ_WIDTH: float = 600.0
+## The share of the room's width a hero window's content takes.
+const ROOM_SHARE: float = 0.75
 ## The portrait's box, as on the hero's frame, the portrait's own size, and the left edge of the
 ## header's words beside it.
 const PORTRAIT_BOX: Rect2 = Rect2(0, 0, 28, 28)
@@ -89,6 +90,10 @@ const DOWN_WORDS: String = "Down"
 
 ## The hero this window is for.
 var hero_id: int = -1
+## The width of the window's content, in UI pixels ([method width_in] its room), and how many
+## times it was laid out to a width.
+var content_width: float = 0.0
+var layouts: int = 0
 ## The open tab (or the one that will be open when the window next opens), one of [enum Page].
 var pages: UiChoice
 ## The window's words and numbers, and their colours.
@@ -157,8 +162,9 @@ var _learned: int = 0
 
 
 ## The window of the [param place]th place in the line (from 0; -1 for the bench), showing
-## [param hero]; [param tip] gives its controls their tooltips (may be null).
-func _init(simulation: Simulation, hero: Hero, place: int, tip: UiTip) -> void:
+## [param hero], [param wide] UI pixels wide (0: as in the least room); [param tip] gives its
+## controls their tooltips (may be null).
+func _init(simulation: Simulation, hero: Hero, place: int, tip: UiTip, wide: float = 0.0) -> void:
 	var body := Control.new()
 	body.name = "Body"
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -177,6 +183,7 @@ func _init(simulation: Simulation, hero: Hero, place: int, tip: UiTip) -> void:
 	_simulation = simulation
 	_tip = tip
 	_body = body
+	content_width = wide if wide > 0.0 else width_in(Vector2(UiRoot.MIN_ROOM))
 	hero_id = hero.id
 	_tint = ClassTint.of(hero)
 	_trail_tint = HeroReadout.dim_of(_tint)
@@ -215,6 +222,26 @@ func show_hero(hero: Hero) -> void:
 	_skills_seen = hero.microskills().size()
 	_learned_at = -1
 	_portrait_part = &""
+	_rebuild(hero)
+
+
+## Lays the window out [param width] UI pixels wide (its header, tab line and pages) at the height
+## it has, unless it has that width. [HeroWindows] calls it as the room changes.
+func set_width(width: float) -> void:
+	var hero: Hero = _hero()
+	var was: float = content_width
+	content_width = width
+	if width == was or hero == null:
+		return
+	layouts += 1
+	var asked: TalentPoints.Ask = points.asked  # a question asked stays asked
+	var node: StringName = points.asked_node
+	_rebuild(hero)
+	abilities.ask_again(asked, node)
+
+
+## Makes the pages again for [param hero] at the window's width and brings them up to date.
+func _rebuild(hero: Hero) -> void:
 	_shown = ShownValues.new()
 	for page_box: Control in _pages:
 		_holder.remove_child(page_box)
@@ -242,10 +269,10 @@ func show_front(in_front: bool) -> void:
 ## The three tabs of [param hero], under the tab row; the Talents tab's top row stands above what
 ## scrolls, so a question always shows.
 func _build_pages(hero: Hero) -> void:
-	stats = HeroStatsTab.new(_simulation, hero.id, WIDTH)
-	abilities = HeroAbilitiesTab.new(_simulation, hero.id, WIDTH, _tip)
+	stats = HeroStatsTab.new(_simulation, hero.id, READ_WIDTH)
+	abilities = HeroAbilitiesTab.new(_simulation, hero.id, content_width, _tip)
 	points = abilities.points
-	skills = HeroSkillsTab.new(_simulation, hero.id, WIDTH)
+	skills = HeroSkillsTab.new(_simulation, hero.id, READ_WIDTH)
 	for page_box: Control in [stats, abilities, skills]:
 		_holder.add_child(page_box)
 		_pages.append(page_box)
@@ -271,13 +298,14 @@ func body_height() -> float:
 	return PAGE_Y + tallest
 
 
-## Makes the content [param height] UI pixels tall on every tab (so every hero's window is the
-## same size), and the window as big as it then needs. Shorter than [method body_height], the
-## tabs' content scrolls, with room at the right for the scroll bar.
+## Makes the content [param height] UI pixels tall on every tab, and the window as big as it then
+## needs; shorter than [method body_height], it scrolls, with room for the bar. Same size: nothing.
 func set_body_height(height: float) -> void:
 	var short: bool = height < body_height() - 0.5
-	var wide: float = WIDTH + (SCROLL_ROOM if short else 0.0)
-	_body.custom_minimum_size = Vector2(wide, height)
+	var wanted := Vector2(content_width + (SCROLL_ROOM if short else 0.0), height)
+	if _body.custom_minimum_size == wanted and _body.size == wanted:
+		return
+	_body.custom_minimum_size = wanted
 	_body.size = _body.custom_minimum_size
 	_lay_out_scroll()
 	reset_size()
@@ -307,8 +335,7 @@ func settle() -> void:
 
 
 ## Brings the header and the open tab up to date with the hero and eases the bars, wording and
-## drawing only what has changed. [HeroWindows] calls it every frame for every open window; tests
-## call it.
+## drawing only what has changed. [HeroWindows] calls it every frame for every open window.
 func advance(delta: float) -> void:
 	var hero: Hero = _hero()
 	if hero == null:
@@ -392,11 +419,15 @@ func page_marked(which: Page) -> bool:
 
 
 ## Puts one of the hero's paragon points into paragon stat [param index] (0-based), if the window
-## is open on its Talents tab and the hero has a point; otherwise does nothing. The number keys
-## call it on the front hero window.
+## is open on its Talents tab and the hero has a point. The number keys call it.
 func train_row(index: int) -> void:
 	if is_open() and pages.chosen() == Page.TALENTS:
 		points.spend_paragon(index)
+
+
+## The width of a hero window's content in a room [param room] wide and tall.
+static func width_in(room: Vector2) -> float:
+	return floorf(room.x * ROOM_SHARE / 2.0) * 2.0
 
 
 ## The talent and paragon points [param hero] has to spend (its frame's marker and its Talents
@@ -454,8 +485,9 @@ func _build_header() -> void:
 	health_caption.position = Vector2(TEXT_X, NUMBERS_Y)
 	_body.add_child(health_caption)
 	var xp_caption: Label = WindowText.label("XpCaption", "XP", UiColours.SOFT)
-	xp_caption.position = Vector2(_half(), NUMBERS_Y)
+	xp_caption.position = Vector2(HeroReadout.xp_x(content_width), NUMBERS_Y)
 	_body.add_child(xp_caption)
+	_values[&"xp_caption"] = xp_caption
 	_add_line(&"health", UiColours.BONE, Vector2(0, NUMBERS_Y))
 	_add_line(&"most", UiColours.FAINT, Vector2(0, NUMBERS_Y))
 	_add_line(&"xp", UiColours.SOFT, Vector2(0, NUMBERS_Y))
@@ -498,7 +530,7 @@ func _show_header(hero: Hero, fighter: Combatant, health: int, max_health: int) 
 	_set_line(&"most", " / %s" % UiFormat.group_thousands(max_health))
 	_set_line(&"xp", HeroReadout.xp_words(hero))
 	_set_line(&"activity", readout.activity(fighter))
-	_lay_out_header()
+	HeroReadout.lay_out_header(_values, content_width)
 
 
 ## Brings the open tab up to date and runs its animations on by [param delta] seconds; the
@@ -516,25 +548,6 @@ func _refresh_page(delta: float) -> void:
 
 func _set_line(key: StringName, text: String) -> void:
 	WindowText.set_text(_values[key], text)
-
-
-## Where the XP half of the numbers line starts.
-func _half() -> float:
-	return floorf(TEXT_X + (WIDTH - TEXT_X) / 2.0 + GAP / 2.0)
-
-
-## Right-aligns the level and each number, and puts what the hero does after its role.
-func _lay_out_header() -> void:
-	var level: Label = _values[&"level"]
-	level.position.x = WIDTH - level.size.x
-	var role: Label = _values[&"role"]
-	_values[&"activity"].position.x = TEXT_X + role.size.x + (GAP if role.size.x > 0 else 0.0)
-	var most: Label = _values[&"most"]
-	most.position.x = _half() - GAP - most.size.x
-	var health: Label = _values[&"health"]
-	health.position.x = most.position.x - health.size.x
-	var xp: Label = _values[&"xp"]
-	xp.position.x = WIDTH - xp.size.x
 
 
 ## Shows only the open tab's content and lights its button.
@@ -568,15 +581,14 @@ func _fit_holder() -> void:
 	var tall: float = shown.size.y if shown != null else 0.0
 	if shown == abilities:
 		tall += FOOT - FRAME_FOOT - TalentPoints.ROW_HEIGHT
-	if _holder.custom_minimum_size != Vector2(WIDTH, tall):
-		_holder.custom_minimum_size = Vector2(WIDTH, tall)
+	if _holder.custom_minimum_size != Vector2(content_width, tall):
+		_holder.custom_minimum_size = Vector2(content_width, tall)
 	if _holder.size != _holder.custom_minimum_size:
 		_holder.size = _holder.custom_minimum_size
 
 
-## Brings the two badges up to date with [param hero] (counting what the open Skills tab shows as
-## seen), pins each to its tab's top right corner and runs a shown one's pulse on by
-## [param delta] seconds.
+## Brings the two badges up to date with [param hero] (what the open Skills tab shows counts as
+## seen), pins each to its tab's corner and runs a shown one's pulse on by [param delta] seconds.
 func _refresh_tags(hero: Hero, delta: float = 0.0) -> void:
 	if hero.level != _learned_at:  # the microskills change only with the level
 		_learned_at = hero.level
@@ -584,22 +596,8 @@ func _refresh_tags(hero: Hero, delta: float = 0.0) -> void:
 	var learned: int = _learned
 	if pages.chosen() == Page.SKILLS and is_open():
 		_skills_seen = learned
-	_pin(talents_tag, HeroWindow.unspent(hero), tab_buttons[Page.TALENTS], delta)
-	_pin(skills_tag, maxi(learned - _skills_seen, 0), tab_buttons[Page.SKILLS], delta)
-
-
-## Shows [param count] on [param tag] while above 0, on the top right corner of [param tab], its
-## pulse run on by [param delta] seconds.
-static func _pin(tag: UiBadge, count: int, tab: UiButton, delta: float) -> void:
-	tag.count = count
-	var shown: bool = count > 0
-	if tag.visible != shown:
-		tag.visible = shown
-	var at: Vector2 = Vector2(tab.position.x + tab.size.x - 6.0, tab.position.y - 6.0)
-	if tag.position != at:
-		tag.position = at
-	if shown:
-		tag.advance(delta)
+	HeroReadout.pin(talents_tag, HeroWindow.unspent(hero), tab_buttons[Page.TALENTS], delta)
+	HeroReadout.pin(skills_tag, maxi(learned - _skills_seen, 0), tab_buttons[Page.SKILLS], delta)
 
 
 ## The portrait's box as on the hero's frame, the line under the tabs, the health line in the
@@ -608,10 +606,11 @@ func _draw_body() -> void:
 	body_draws += 1
 	_paint(PORTRAIT_BOX, readout.portrait_edge())
 	_paint(PORTRAIT_BOX.grow(-1.0), UiColours.colour(UiColours.MID))
-	_paint(Rect2(0, TAB_LINE_Y, WIDTH, 1), UiColours.colour(UiColours.EDGE))
+	_paint(Rect2(0, TAB_LINE_Y, content_width, 1), UiColours.colour(UiColours.EDGE))
 	var health: Color = readout.health_colour()
 	var filled: float = 0.0 if _down else _health.value
-	var tube := Rect2(TEXT_X, BARS_Y, _half() - GAP - TEXT_X, HEALTH_BAR_HEIGHT)
+	var half: float = HeroReadout.xp_x(content_width)
+	var tube := Rect2(TEXT_X, BARS_Y, half - GAP - TEXT_X, HEALTH_BAR_HEIGHT)
 	UiBar.draw_bar(_body, tube, filled, health, health, health, readout.glint_place())
 	var lost: float = roundf(tube.size.x * readout.trail())
 	var kept: float = roundf(tube.size.x * filled)
@@ -623,7 +622,7 @@ func _draw_body() -> void:
 			UiColours.colour(_trail_tint)
 		)
 	var soft: Color = UiColours.colour(UiColours.SOFT)
-	var thin := Rect2(_half(), BARS_Y, WIDTH - _half(), XP_BAR_HEIGHT)
+	var thin := Rect2(half, BARS_Y, content_width - half, XP_BAR_HEIGHT)
 	UiBar.draw_bar(_body, thin, _xp.value, soft, soft, soft)
 	bars_drawn.assign([tube, thin])
 	bar_colours = PackedColorArray([health, soft])
