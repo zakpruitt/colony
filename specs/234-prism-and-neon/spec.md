@@ -1,9 +1,9 @@
 # 234 — Prism and Neon: effects any hero can wear
 
-- **Status:** in-progress
+- **Status:** landed
 - **Milestone:** Economy pass (cosmetics)
 - **Depends on:** 230, 231, 232, 233
-- **Pull request:** —
+- **Pull request:** [#230](https://github.com/zakpruitt/colony/pull/230)
 
 ## Intent
 
