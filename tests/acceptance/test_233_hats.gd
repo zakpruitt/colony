@@ -35,6 +35,24 @@ const FOUR: Dictionary[StringName, StringName] = {
 	&"cleric": &"mushroom_cap",
 }
 
+## The reaches measured, and those still to be counted, as the test found them.
+var _reaches_kept: Dictionary[String, float] = {}
+var _uncounted_kept: Dictionary[String, bool] = {}
+
+
+func before_each() -> void:
+	super()
+	_reaches_kept = SpriteBounds._reaches.duplicate()
+	_uncounted_kept = SpriteBounds._uncounted.duplicate()
+
+
+func after_each() -> void:
+	SpriteBounds.drop_unfinished()
+	SpriteBounds._reaches.assign(_reaches_kept)
+	SpriteBounds._uncounted.assign(_uncounted_kept)
+	super()
+
+
 # --- Helpers -------------------------------------------------------------------
 
 
@@ -325,9 +343,7 @@ func test_r3_four_hats() -> void:
 
 func test_r4_worn_on_the_head() -> void:
 	# The hat's reach is asked for below as not yet measured: whatever ran before in this process
-	# may have measured it, so the reaches are cleared here and given back at the end.
-	var reaches_kept: Dictionary[String, float] = SpriteBounds._reaches.duplicate()
-	var uncounted_kept: Dictionary[String, bool] = SpriteBounds._uncounted.duplicate()
+	# may have measured it, so the reaches are cleared ([method after_each] gives them back).
 	SpriteBounds._reaches.clear()
 	SpriteBounds.drop_unfinished()
 	var main: Main = _main()
@@ -441,9 +457,6 @@ func test_r4_worn_on_the_head() -> void:
 	assert_false(is_instance_valid(hat), "its node freed")
 	assert_eq(_nodes_under(sprite), nodes_before, "the nodes it had, and only those")
 	assert_eq(SpriteBounds.box_of(sprite), bare_box, "the box as it was")
-	SpriteBounds.drop_unfinished()
-	SpriteBounds._reaches.assign(reaches_kept)
-	SpriteBounds._uncounted.assign(uncounted_kept)
 
 
 # --- R5 ------------------------------------------------------------------------

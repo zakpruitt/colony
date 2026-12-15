@@ -31,11 +31,11 @@ LOWEST_RANK = 10
 
 def max_ranks() -> dict[str, int]:
     """Each Camp upgrade's id and its highest rank, read from its .tres file (a Colony upgrade's
-    names its shelf)."""
+    says `shelf = 1`, the Colony's place in UpgradeDef.Shelf)."""
     ranks: dict[str, int] = {}
     for path in sorted(UPGRADES.glob("*.tres")):
         text = path.read_text(encoding="utf-8")
-        if re.search(r"^shelf = ", text, re.MULTILINE):
+        if re.search(r"^shelf = 1$", text, re.MULTILINE):
             continue
         upgrade_id = re.search(r'^id = &"(\w+)"', text, re.MULTILINE)
         top = re.search(r"^max_rank = (\d+)", text, re.MULTILINE)
