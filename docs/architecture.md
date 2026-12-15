@@ -518,6 +518,11 @@ loads on either with the same progress.
   int; a float past 2^53 is refused, so seeds must stay within ±2^53 to survive a save. Those whole-number
   checks, and a dictionary of counts by known id, are `SaveChecks` (`sim/save_checks.gd`), which every part
   of the save (`Simulation`, `AreaSave`, `ResourceSave`, `TalentSave`, `RosterSave`) shares.
+- **A curve changed under a save (spec 222).** `RosterSave` loads a hero's level as at most
+  `Hero.LEVEL_CAP` and its XP as at least that level's cost, then takes the levels its XP pays for; a
+  hero whose saved paragon points number more than its level earns (one saved past the cap) gets them all
+  back unspent (`TalentSave.read`). None of these refuses a save, and a save written after loads
+  unchanged.
 - **One version.** `SAVE_VERSION` is 13. A save of any other version, or of none, is refused with a
   problem that names its version (`version: version 12, not 13`), and the game starts new; the refused
   file stays on disk as any save the game cannot read does, and becomes the backup once the new game
@@ -792,8 +797,15 @@ depth 10 and every depth below. `Expedition.stable_seconds` reads that curve at 
 by hand (a test, the `sim` tool) holds flat at every depth. A cleared chamber refills after
 `DepthTiming.respawn_seconds_at(depth)`: 5 s at depth 1, rising evenly to `Expedition.RESPAWN_SECONDS` (90 s)
 at depth 10; a beaten guardian's chamber still waits `GUARDIAN_RESPAWN_SECONDS`. Each `ChamberState` knows its
-depth for that. Reaching level n takes `(n - 1) * (25n - 30)` XP (`Hero.xp_for_level`): 20 for level 2, 380
-for level 5, a few percent under the old `25 * (n - 1) * n` for late levels. `python tools/dev.py sim
+depth for that. Reaching level n takes `20 (n - 1) + 3 (n - 1)² n² / 10` XP,
+whole-number division (`Hero.xp_for_level`, spec 222): 21 for level 2, 200 for level 5, 91,871 for
+level 24 and 29,404,980 for level 100, `Hero.LEVEL_CAP`, the last; past it the cap's total. A hero at
+the cap gains no level, keeps no XP past that total and is told of none (`Expedition._give_xp` sends no
+`XP_GAINED`). A kill pays by the level it is killed at (`KillReward`): its XP times
+`KillReward.XP_GROWTH` (1.06) and the gold rolled times `GOLD_GROWTH` (1.08) a level past the monster's
+base level, rounded, before a vault's factor and the gold upgrade; `QuestDef.kill_value` grows each
+monster alike, so quests and caches follow. Every hero going down is given a kill's XP, standing or
+fallen; a fallen one that levels stays at 0 health until revived. `python tools/dev.py sim
 --timeline` prints the game time of each first (level 2 and 5 of every hero, depth 2 and 5, the first
 affordable upgrade, the first guardian met and beaten), which is how the opening is measured.
 

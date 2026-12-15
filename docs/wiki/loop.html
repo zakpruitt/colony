@@ -48,7 +48,7 @@ ticks, ten to a second of game time and fifteen to a real second (<a href="#away
 whether or not anything is drawn.</p>
 <ol>
   <li>The party walks through a stage of an area, room after room, and fights whatever waits there.</li>
-  <li>Each kill gives every hero still standing XP and the party gold, and sometimes the area's resource.</li>
+  <li>Each kill gives every hero going down XP, fallen or not, and the party gold, and sometimes the area's resource. Both grow with the level the monster is killed at.</li>
   <li>After a fight, if anyone is down or badly hurt, the party makes camp where it stands and rests.</li>
   <li>Once it has held a stage long enough without a wipe, that stage is <em>safe</em>, and Auto sends the party one stage further.</li>
   <li>Sooner or later it meets something it cannot beat, wipes, and stands up again at its last safe stage, keeping everything it earned. It grows there and tries again.</li>
@@ -133,17 +133,18 @@ strong as the stage's level makes it (<a href="monsters.html#growth">how monster
 <h2 id="guardians">Guardians</h2>
 <p>Each area's guardian waits alone in the room with the doorway on, on stage 5 and every fifth stage
 after: one huge monster the party must beat to go further. It is meant as a wall. Beating it pays its own
-large XP to every hero standing, a heap of gold, and always the area's resource (6 on stage 1, more
+large XP to every hero going down, a heap of gold, and always the area's resource (6 on stage 1, more
 further in); its room then stays empty for 30 minutes of game time (20 by the clock) so the party can pass freely. The first win over an
 area's guardian on its first stage opens the next area. Guardians are never met in ordinary rooms, and
 the game remembers which are beaten. The same guardian stands again on stage 10, 15 and so on, each time
-grown by the stage's level: 1.12 to the fifth, about 1.76 times the health and damage.</p>
+grown by the stage's level: 1.12 to the fifth, about 1.76 times the health and damage, and paying
+1.06 to the fifth (about 1.34) times its XP and 1.08 to the fifth (about 1.47) times its gold.</p>
 <div class="table-wrap"><table>
-  <tr><th>Guardian</th><th>Stands on</th><th>Level first met</th><th>Health / damage there</th><th>Five stages on</th><th>XP each</th><th>Gold</th><th>Resource at stage 5</th></tr>
-  <tr><td><span class="pic-row"><span class="spr" role="img" aria-label="Slime King" title="Slime King" style="width:64px;height:64px;background-image:url(sprites/monsters/slime_king.png),url(sprites/monsters/slime_king.png),url(sprites/monsters/slime_king.png),url(sprites/monsters/slime_king.png);background-position:-192px 0,-128px 0,-64px 0,-0px 0;background-size:256px 64px,256px 64px,256px 64px,256px 64px"></span> Slime King</span></td><td>Mossy Hollow 5, 10, 15 ...</td><td>5</td><td>4,500 / 30</td><td>7,931 / 53</td><td>450</td><td>260 to 320</td><td>12 glowcaps</td></tr>
-  <tr><td><span class="pic-row"><span class="spr" role="img" aria-label="Clay Colossus" title="Clay Colossus" style="width:64px;height:64px;background-image:url(sprites/monsters/clay_colossus.png),url(sprites/monsters/clay_colossus.png),url(sprites/monsters/clay_colossus.png),url(sprites/monsters/clay_colossus.png);background-position:-192px 0,-128px 0,-64px 0,-0px 0;background-size:256px 64px,256px 64px,256px 64px,256px 64px"></span> Clay Colossus</span></td><td>The Claypits 5, 10, 15 ...</td><td>10</td><td>3,500 / 90</td><td>6,168 / 159</td><td>700</td><td>340 to 420</td><td>12 clay</td></tr>
-  <tr><td><span class="pic-row"><span class="spr" role="img" aria-label="Bone Lord" title="Bone Lord" style="width:64px;height:64px;background-image:url(sprites/monsters/bone_lord.png),url(sprites/monsters/bone_lord.png),url(sprites/monsters/bone_lord.png),url(sprites/monsters/bone_lord.png);background-position:-192px 0,-128px 0,-64px 0,-0px 0;background-size:256px 64px,256px 64px,256px 64px,256px 64px"></span> Bone Lord</span></td><td>The Old Crypt 5, 10, 15 ...</td><td>15</td><td>4,000 / 40</td><td>7,049 / 70</td><td>1,200</td><td>560 to 700</td><td>12 old bones</td></tr>
-  <tr><td><span class="pic-row"><span class="spr" role="img" aria-label="Deep Maw" title="Deep Maw" style="width:64px;height:64px;background-image:url(sprites/monsters/deep_maw.png),url(sprites/monsters/deep_maw.png),url(sprites/monsters/deep_maw.png),url(sprites/monsters/deep_maw.png),url(sprites/monsters/deep_maw.png);background-position:-256px 0,-192px 0,-128px 0,-64px 0,-0px 0;background-size:320px 64px,320px 64px,320px 64px,320px 64px,320px 64px"></span> Deep Maw</span></td><td>Ember Deep 5, 10, 15 ...</td><td>20</td><td>6,500 / 80</td><td>11,455 / 141</td><td>2,400</td><td>1,200 to 1,500</td><td>12 embers</td></tr>
+  <tr><th>Guardian</th><th>Stands on</th><th>Level first met</th><th>Health / damage there</th><th>Five stages on</th><th>XP each (five stages on)</th><th>Gold (five stages on)</th><th>Resource at stage 5</th></tr>
+  <tr><td><span class="pic-row"><span class="spr" role="img" aria-label="Slime King" title="Slime King" style="width:64px;height:64px;background-image:url(sprites/monsters/slime_king.png),url(sprites/monsters/slime_king.png),url(sprites/monsters/slime_king.png),url(sprites/monsters/slime_king.png);background-position:-192px 0,-128px 0,-64px 0,-0px 0;background-size:256px 64px,256px 64px,256px 64px,256px 64px"></span> Slime King</span></td><td>Mossy Hollow 5, 10, 15 ...</td><td>5</td><td>4,500 / 30</td><td>7,931 / 53</td><td>450 (602)</td><td>260 to 320 (382 to 470)</td><td>12 glowcaps</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" role="img" aria-label="Clay Colossus" title="Clay Colossus" style="width:64px;height:64px;background-image:url(sprites/monsters/clay_colossus.png),url(sprites/monsters/clay_colossus.png),url(sprites/monsters/clay_colossus.png),url(sprites/monsters/clay_colossus.png);background-position:-192px 0,-128px 0,-64px 0,-0px 0;background-size:256px 64px,256px 64px,256px 64px,256px 64px"></span> Clay Colossus</span></td><td>The Claypits 5, 10, 15 ...</td><td>10</td><td>3,500 / 90</td><td>6,168 / 159</td><td>700 (937)</td><td>340 to 420 (500 to 617)</td><td>12 clay</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" role="img" aria-label="Bone Lord" title="Bone Lord" style="width:64px;height:64px;background-image:url(sprites/monsters/bone_lord.png),url(sprites/monsters/bone_lord.png),url(sprites/monsters/bone_lord.png),url(sprites/monsters/bone_lord.png);background-position:-192px 0,-128px 0,-64px 0,-0px 0;background-size:256px 64px,256px 64px,256px 64px,256px 64px"></span> Bone Lord</span></td><td>The Old Crypt 5, 10, 15 ...</td><td>15</td><td>4,000 / 40</td><td>7,049 / 70</td><td>1,200 (1,606)</td><td>560 to 700 (823 to 1,029)</td><td>12 old bones</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" role="img" aria-label="Deep Maw" title="Deep Maw" style="width:64px;height:64px;background-image:url(sprites/monsters/deep_maw.png),url(sprites/monsters/deep_maw.png),url(sprites/monsters/deep_maw.png),url(sprites/monsters/deep_maw.png),url(sprites/monsters/deep_maw.png);background-position:-256px 0,-192px 0,-128px 0,-64px 0,-0px 0;background-size:320px 64px,320px 64px,320px 64px,320px 64px,320px 64px"></span> Deep Maw</span></td><td>Ember Deep 5, 10, 15 ...</td><td>20</td><td>6,500 / 80</td><td>11,455 / 141</td><td>2,400 (3,212)</td><td>1,200 to 1,500 (1,763 to 2,204)</td><td>12 embers</td></tr>
 </table></div>
 <p>A guardian fight is staged as a boss fight: its name appears large in white (<code>SLIME KING</code>, with
 <code>GUARDIAN OF MOSSY HOLLOW 5</code> under it in the pale light of its area), the screen shakes and a horn sounds; a wide health
@@ -158,8 +159,9 @@ stage, which becomes its target, and starts counting that stage's time again. XP
 talents and paragon points are never lost. The monsters that won stay in their room, healed, until the party
 comes back for them. A note over <code>WIPED</code> says what beat the party and suggests what would help
 (<a href="index.html#windows">After a defeat</a>).</p>
-<p>A hero who falls in a fight the party wins lies where it fell until the fight is over, earns no XP for
-kills after it fell, and gets up at the camp that follows.</p>
+<p>A hero who falls in a fight the party wins lies where it fell until the fight is over and gets up at
+the camp that follows. It still earns the XP of every kill after it fell, as the others do, and a level
+gained while down leaves it down.</p>
 <figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/wipe.png" width="1280" height="720" aria-label="The party is beaten, lies where it fell, and stands up again."><source src="clips/wipe.mp4" type="video/mp4"></video><figcaption>A wipe and the revival: the last hero falls, <em>WIPED</em> is shown with what beat the party, and then the four stand up at full health.</figcaption></figure>
 <h2 id="rest">Resting at camp</h2>
 <p>After a won fight the party rests if any hero is down or below its pace's share of its own health:
@@ -214,10 +216,12 @@ pays as the party steps into its room:</p>
 <div class="table-wrap"><table class="num">
   <tr><th>Stage level</th><th>Cache gold (before Fat Purse)</th><th>Cache XP for each hero</th></tr>
   <tr><td>1</td><td>11</td><td>9</td></tr>
-  <tr><td>5</td><td>50</td><td>58</td></tr>
-  <tr><td>10</td><td>95</td><td>119</td></tr>
-  <tr><td>15</td><td>156</td><td>209</td></tr>
-  <tr><td>20</td><td>214</td><td>290</td></tr>
+  <tr><td>5</td><td>52</td><td>60</td></tr>
+  <tr><td>10</td><td>125</td><td>146</td></tr>
+  <tr><td>15</td><td>228</td><td>275</td></tr>
+  <tr><td>20</td><td>392</td><td>452</td></tr>
+  <tr><td>30</td><td>846</td><td>810</td></tr>
+  <tr><td>40</td><td>1,826</td><td>1,450</td></tr>
 </table></div>
 <p>An opened cache stays empty, its gate open, for 10 minutes of game time (under 7 by the clock); the party walks past it until then. A wipe
 or a change of stage does not refill it; travelling to the area again does. If nobody can open a gate the
@@ -252,14 +256,15 @@ party walks past, and the quest waits for a later visit.</p>
   <tr><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:32px;height:32px;background-image:url(sprites/props/wire.png);background-position:-0px 0;background-size:192px 32px"></span> Tripwire</span></td><td>Trapspotter</td><td>Rogue 6, Ranger 4</td><td>10 s</td><td>Gold worth 1 kill; with nobody able it springs: every hero loses 20% of its health (never below 1)</td></tr>
 </table></div>
 <p>A quest's pay is measured in <em>average kills</em> of its stage's level: the gold and XP of every
-ordinary monster of that level or lower, each weighted by its level. Quest gold is not raised by Fat Purse.</p>
+ordinary monster of that level or lower, each weighted by its base level and grown to the stage's level
+as a kill is (6% a level for XP, 8% for gold). Quest gold is not raised by Fat Purse.</p>
 <div class="table-wrap"><table class="num">
   <tr><th>Stage level</th><th>Gold a kill</th><th>XP a kill</th><th>Locked chest gold</th><th>Rune stone XP</th><th>Resource from a quest</th></tr>
   <tr><td>1</td><td>1.8</td><td>3.0</td><td>5</td><td>6</td><td>2</td></tr>
-  <tr><td>5</td><td>8.2</td><td>19.2</td><td>25</td><td>39</td><td>4</td></tr>
-  <tr><td>10</td><td>15.9</td><td>39.8</td><td>48</td><td>80</td><td>7</td></tr>
-  <tr><td>15</td><td>26.0</td><td>69.8</td><td>78</td><td>140</td><td>9</td></tr>
-  <tr><td>20</td><td>35.7</td><td>96.8</td><td>107</td><td>194</td><td>12</td></tr>
+  <tr><td>5</td><td>8.7</td><td>20.0</td><td>26</td><td>40</td><td>4</td></tr>
+  <tr><td>10</td><td>20.9</td><td>48.8</td><td>63</td><td>98</td><td>7</td></tr>
+  <tr><td>15</td><td>38.0</td><td>91.8</td><td>114</td><td>184</td><td>9</td></tr>
+  <tr><td>20</td><td>65.3</td><td>150.7</td><td>196</td><td>301</td><td>12</td></tr>
 </table></div>
 <p>On screen a quest is a little scene. The moment the party finds one it can do, a gold
 <code>QUEST!</code> pops over every hero who will work on it, and a gold bar over the prop fills as they work. The prop stands toward the far side of the
