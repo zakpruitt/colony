@@ -42,8 +42,7 @@ const _SLOT_SPAN: int = 8
 const GUARDIAN_EVERY: int = 5
 ## How long a beaten guardian's chamber stays empty, instead of RESPAWN_SECONDS.
 const GUARDIAN_RESPAWN_SECONDS: float = 1800.0
-## Game seconds a party beaten by a guardian keeps from it, at most ([GuardianWariness]).
-const WARY_SECONDS: float = 600.0
+const WARY_SECONDS: float = 600.0  # the longest a beaten party is wary ([GuardianWariness])
 
 ## How many monsters wait in a chamber of each kind, both ends included.
 const PLAIN_MONSTERS: Vector2i = Vector2i(2, 3)
@@ -107,7 +106,6 @@ var travel: AreaTravel:
 var chambers: Chambers
 ## What the party works on while WORKING.
 var work: QuestWork
-## Whether the party keeps from a guardian that beat it, and until when.
 var wariness: GuardianWariness = GuardianWariness.new()
 
 var _labyrinth: Labyrinth
@@ -218,9 +216,8 @@ func level_at(stage: int) -> int:
 	return _here.level_at(stage)
 
 
-## True while the party is being kept from a living guardian, by the Hold order or by its
-## [member wariness] of it: its way to the target depth leads through the guardian's chamber on
-## this depth (down) or the one above (up).
+## True while Hold or [member wariness] keeps the party from a living guardian: its way to the
+## target depth leads through the guardian's chamber on this depth (down) or the one above (up).
 func is_holding() -> bool:
 	if _is_away():
 		return false
@@ -475,7 +472,6 @@ func _start_climb(direction: int) -> void:
 
 
 func _climb() -> void:
-	# Kept from a living guardian on the way up to it: back down to the level it left.
 	if _climb_direction < 0 and wariness.keeps_from(self, depth - 1):
 		StageCrossing.turn_back(self)
 	var speed: float = CLIMB_SPEED * _upgrade(UpgradeDef.Stat.TRAVEL_SPEED)
@@ -658,9 +654,7 @@ func _end_battle(won: bool) -> void:
 	for fighter: Combatant in fought.heroes:
 		_fallen[fighter.id] = Vector2(fighter.x, room.floor_row())
 	_wipe()
-	for monster: Combatant in survivors:
-		if Content.monster(monster.def_id).guardian:
-			wariness.begin(self, level.depth)
+	wariness.after_loss(self, survivors, level.depth)
 
 
 # --- Rest, wipe and revival ----------------------------------------------------

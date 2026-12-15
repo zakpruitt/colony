@@ -45,6 +45,15 @@ func begin(run: Expedition, guarded: int) -> void:
 	run._emit(SimEvent.Kind.WARY_BEGAN, -1, -1, stage)
 
 
+## [param run] has lost a fight on [param fought], a stage: if a guardian is among the
+## [param survivors], the party is wary of it from now ([method begin]).
+func after_loss(run: Expedition, survivors: Array[Combatant], fought: int) -> void:
+	for monster: Combatant in survivors:
+		if Content.monster(monster.def_id).guardian:
+			begin(run, fought)
+			return
+
+
 ## Ends the wariness now (WARY_ENDED), if there is one.
 func end(run: Expedition) -> void:
 	if not is_wary():
