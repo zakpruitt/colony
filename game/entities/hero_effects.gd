@@ -8,10 +8,10 @@ extends RefCounted
 ## The flash shader ([constant CharacterSprite.FLASH_SHADER]) does the work per pixel from the
 ## engine's own TIME, after the class's material and before a status's tint; the numbers it shares
 ## with this class (the constants below but [constant KINDS] and [constant PLACE_BEAT]) are the
-## same in both, and [method neon_light], [method prism_turn] and [method neon_colour] are its
-## working for what is drawn in script (the Looks page's swatches). This only chooses which effect
-## a material wears and on what beat, once, as it is put on ([method wear]): nothing is set for it
-## a frame.
+## same in both, and [method neon_light] and [method prism_turn] are its timing, for a test to
+## measure. This only chooses which effect a material wears and on what beat, once, as it is put
+## on ([method wear]): nothing is set for it a frame, and a picture (a portrait, a Looks swatch)
+## wears one of [method for_picture]'s.
 
 enum Kind { NONE, PRISM, NEON }
 
@@ -28,8 +28,6 @@ const PLACE_BEAT: float = 0.25
 ## The brightest channel at or under which a pixel is the figure's black (fill, mid): no effect
 ## touches it.
 const EFFECT_DARK: float = 0.2
-## The brightest channel over which a pixel is lit, as the shader's ACTOR_LIT.
-const LIT: float = 0.5
 ## Prism: the seconds of one turn through the wheel.
 const PRISM_SECONDS: float = 8.0
 ## Neon: the seconds of one cycle of its flicker; where in it the dips begin (from NEON_DIPS_FROM,
@@ -113,27 +111,3 @@ static func neon_light(seconds: float, beat: float) -> float:
 	if into < 0.0 or into >= dips * NEON_DIP_EVERY:
 		return 1.0
 	return NEON_LOW if fposmod(into, NEON_DIP_EVERY) < NEON_DIP else 1.0
-
-
-## [param colour] in Neon at [param light] ([method neon_light]): a lit colour saturated and
-## brightened, a dark coloured one lifted further, the figure's black as it is.
-static func neon_colour(colour: Color, light: float) -> Color:
-	if colour.v <= EFFECT_DARK:
-		return colour
-	var push: float = smoothstep(NEON_GREY, NEON_GREY * 3.0, colour.s) * NEON_SATURATE
-	var lift: float = NEON_BRIGHTEN if colour.v > LIT else NEON_RIM
-	var bright: float = minf(colour.v * lift, 1.0) * light
-	return Color.from_hsv(colour.h, lerpf(colour.s, 1.0, push), bright, colour.a)
-
-
-## [param colour] as [param kind] shows it [param seconds] in, on the first beat.
-static func shown(kind: Kind, colour: Color, seconds: float) -> Color:
-	match kind:
-		Kind.PRISM:
-			if colour.v <= EFFECT_DARK:
-				return colour
-			var hue: float = fposmod(colour.h + prism_turn(seconds, 0.0), 1.0)
-			return Color.from_hsv(hue, colour.s, colour.v, colour.a)
-		Kind.NEON:
-			return neon_colour(colour, neon_light(seconds, 0.0))
-	return colour

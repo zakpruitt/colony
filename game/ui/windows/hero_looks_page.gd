@@ -37,13 +37,13 @@ const ARM_SECONDS: float = 3.0
 const LEFT_SHARE: float = 0.4
 ## UI pixels between the hairline and the list, under a heading, and before a later heading.
 const GAP: float = 12.0
-const HEADING_GAP: float = 6.0
+const HEADING_GAP: float = 4.0
 const GROUP_GAP: float = 12.0
 ## Where the figure's feet stand, under the page's top, and the caption under them.
 const FEET_Y: float = 120.0
 const CAPTION_GAP: float = 8.0
 ## A row's height, its swatch's squares and the gap after the swatch.
-const ROW_HEIGHT: float = 22.0
+const ROW_HEIGHT: float = 18.0
 const SWATCH: float = 8.0
 const SWATCH_GAP: float = 2.0
 ## A hat's swatch: UI pixels to a pixel of its sheet, centred where a colourway's three squares
@@ -164,50 +164,32 @@ class Row:
 			draw_rect(line, UiColours.colour(UiColours.BONE))
 
 
-## An effect's swatch: three squares, the colour, hot and dim the hero wears, in the effect as it
-## plays ([method HeroEffects.shown]). It moves only while the page is seen: the page turns its
-## processing on and off.
+## An effect's swatch: three squares, the colour, hot and dim the hero wears, painted once and
+## played by the effect's shader ([method HeroEffects.for_picture]), so it moves only while it
+## is drawn, with the page seen, and no script works on it a frame.
 class EffectSwatch:
 	extends Control
 
 	## The effect shown, and the colours it is shown on (null before the page gives them).
 	var kind: HeroEffects.Kind
 	var tone: DeepglowTone
-	## The squares' colours now, left to right, and the seconds the effect has played.
+	## The squares' colours, left to right.
 	var colours: Array[Color] = [Color.BLACK, Color.BLACK, Color.BLACK]
-	var seconds: float = 0.0
 
 	func _init(effect: HeroEffects.Kind) -> void:
 		name = "EffectSwatch"
 		kind = effect
+		material = HeroEffects.for_picture(effect)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		size = Vector2(3.0 * (SWATCH + SWATCH_GAP) - SWATCH_GAP, SWATCH)
-		process_mode = Node.PROCESS_MODE_DISABLED
 
-	## Shows the effect on [param worn]'s colours.
+	## Paints the squares in [param worn]'s colours.
 	func dye(worn: DeepglowTone) -> void:
 		if worn == tone:
 			return
 		tone = worn
-		step(0.0)
-
-	## Plays the effect on by [param delta] seconds, and redraws when a square's colour changed.
-	func step(delta: float) -> void:
-		seconds += delta
-		if tone == null:
-			return
-		var moved: bool = false
-		for i: int in colours.size():
-			var base: Color = tone.colour if i == 0 else (tone.hot if i == 1 else tone.dim)
-			var now: Color = HeroEffects.shown(kind, base, seconds)
-			if now != colours[i]:
-				colours[i] = now
-				moved = true
-		if moved:
-			queue_redraw()
-
-	func _process(delta: float) -> void:
-		step(delta)
+		colours = [worn.colour, worn.hot, worn.dim]
+		queue_redraw()
 
 	func _draw() -> void:
 		for i: int in colours.size():
@@ -344,9 +326,6 @@ func _notification(what: int) -> void:
 	var at_work: ProcessMode = Node.PROCESS_MODE_INHERIT if seen else Node.PROCESS_MODE_DISABLED
 	if figure != null:
 		figure.process_mode = at_work
-	for row: Row in rows:
-		if row.effect_swatch != null:
-			row.effect_swatch.process_mode = at_work
 	if not seen:
 		disarm()
 		try_on(&"")

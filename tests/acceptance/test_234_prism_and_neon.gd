@@ -373,32 +373,38 @@ func test_r6_the_looks_page_lists_them() -> void:
 	if swatches.size() != 2:
 		return
 
-	# At work while the page is seen: Prism moves, Neon flickers.
-	for swatch: HeroLooksPage.EffectSwatch in swatches:
-		assert_true(swatch.can_process(), "%s at work while seen" % swatch.kind)
-	var prism: HeroLooksPage.EffectSwatch = swatches[0]
-	var first: Array[Color] = prism.colours.duplicate()
-	prism.step(1.0)
-	assert_ne(prism.colours, first, "Prism's squares move")
-	var neon: HeroLooksPage.EffectSwatch = swatches[1]
-	var lights: Dictionary[Color, bool] = {}
-	for i: int in 200:
-		neon.step(0.02)
-		lights[neon.colours[0]] = true
-	assert_gt(lights.size(), 1, "Neon's squares flicker")
+	# At work in the shader while the page is seen: painted once in the hero's colours, each
+	# swatch wears its effect, and nothing is drawn again as it plays.
 	var tone: DeepglowTone = HeroLooks.own_tone(KNIGHT)
-	var steady: Color = HeroEffects.neon_colour(tone.colour, 1.0)
-	assert_true(lights.has(steady), "steady most of the time: %s" % [lights.keys()])
+	var draws: Array[int] = [0]
+	for i: int in 2:
+		main.hud.advance(STEP)
+		await get_tree().process_frame
+	for swatch: HeroLooksPage.EffectSwatch in swatches:
+		var wears: HeroEffects.Kind = HeroEffects.worn(swatch.material)
+		var own: HeroEffects.Kind = swatch.kind
+		assert_eq(wears, own, "%s wears it" % own)
+		var painted: Array[Color] = swatch.colours
+		var hers: Array[Color] = [tone.colour, tone.hot, tone.dim]
+		assert_eq(painted, hers, "the hero's colours")
+		assert_true(swatch.is_visible_in_tree(), "%s at work while seen" % swatch.kind)
+		swatch.draw.connect(func() -> void: draws[0] += 1)
+	for i: int in 30:
+		main.hud.advance(STEP)
+		await get_tree().process_frame
+	assert_eq(draws[0], 0, "nothing drawn again as they play")
 
 	# Hidden with the page, they stop.
 	_click(main, shown.tab_buttons[HeroWindow.Page.HERO])
 	main.hud.advance(STEP)
 	for swatch: HeroLooksPage.EffectSwatch in swatches:
-		assert_false(swatch.can_process(), "%s still while the page is not seen" % swatch.kind)
+		assert_false(
+			swatch.is_visible_in_tree(), "%s still while the page is not seen" % swatch.kind
+		)
 	_click(main, shown.tab_buttons[HeroWindow.Page.LOOKS])
 	main.hud.advance(STEP)
 	for swatch: HeroLooksPage.EffectSwatch in swatches:
-		assert_true(swatch.can_process(), "at work again")
+		assert_true(swatch.is_visible_in_tree(), "at work again")
 
 	# Pointed at, an effect is tried on the figure over what is worn.
 	_wear(main, KNIGHT, VERDIGRIS)
@@ -411,7 +417,7 @@ func test_r6_the_looks_page_lists_them() -> void:
 	assert_eq(page.figure.look.effect, &"", "off again")
 	# The swatches take the colours the hero wears.
 	var verdigris: Color = Deepglow.of_colourway(VERDIGRIS).colour
-	assert_eq(prism.tone.colour, verdigris, "a swatch in the colourway worn")
+	assert_eq(swatches[0].colours[0], verdigris, "a swatch in the colourway worn")
 
 
 # --- R7 ------------------------------------------------------------------------
