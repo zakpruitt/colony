@@ -43,6 +43,7 @@ func _valid() -> Dictionary:
 		"open_areas": ["mossy_hollow"],
 		"resources": {},
 		"guardians_beaten": [],
+		"gathered": [],
 		"bench": [],
 		"artifacts": [],
 		"wardrobe": {"owned": [], "worn": {}},

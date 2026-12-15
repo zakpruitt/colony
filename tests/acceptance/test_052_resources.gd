@@ -622,6 +622,9 @@ func test_r8_firsts_are_remembered() -> void:
 	# Glowcaps gathered and spent down to none, then saved and loaded.
 	var spent := Simulation.new(SEED)
 	spent.upgrades.set_rank(&"field_medicine", 4)
+	# Spec 223: a rank alone no longer says glowcaps were held, so they are held for a step.
+	spent.party.set_resource(GLOWCAPS, 5)
+	spent.step()
 	spent.party.set_resource(GLOWCAPS, 0)
 	var through_json: Dictionary = JSON.parse_string(JSON.stringify(spent.to_save()))
 	_sim = Simulation.from_save(through_json)
