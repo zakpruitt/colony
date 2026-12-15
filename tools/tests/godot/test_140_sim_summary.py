@@ -35,6 +35,8 @@ SUMMARY_KEYS = {
     "wipes_before_slime_king",
     "timeline",
     "caches_opened",
+    "milestones",
+    "state_hash",
 }
 # Each hero's keys.
 HERO_KEYS = {"class", "level", "xp", "talents", "full_at"}
