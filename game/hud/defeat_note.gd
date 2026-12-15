@@ -459,8 +459,8 @@ func _trainee_with_points() -> int:
 	return -1
 
 
-## The cheapest price of any camp upgrade's next rank, or 0 if none can be bought. One whose
-## resource the party lacks and cannot cover with a swap cannot.
+## The cheapest price of any upgrade's next rank, of either shelf, or 0 if none can be bought. One
+## not yet open, or whose resource the party lacks and cannot cover with a swap, cannot.
 func _cheapest_upgrade() -> int:
 	var cheapest: int = 0
 	for id: StringName in Content.upgrade_ids():

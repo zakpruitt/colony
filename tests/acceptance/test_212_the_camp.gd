@@ -112,7 +112,7 @@ func test_r1_an_upgrades_row() -> void:
 	var blades: ShopRow = _row_for(shop, BLADES)
 	var armor: ShopRow = _row_for(shop, ARMOR)
 	assert_true(blades.affordable() and not armor.affordable(), "setup: one to buy, one not")
-	for row: ShopRow in shop.rows:
+	for row: ShopRow in Shelves.camp_rows(shop):
 		var what: String = String(row.id)
 		assert_eq(row.size.y, 44.0, "%s: 44 tall" % what)
 		for drawn: Rect2 in row.drawn_rects:
@@ -150,7 +150,7 @@ func test_r1_an_upgrades_row() -> void:
 		assert_eq(row.pips.position.x, column.position.x, "%s: across the column" % what)
 		assert_gt(row.pips.position.y, row.name_label.position.y, "%s: under the first line" % what)
 	# An edge hairline between each two rows, as wide as the rows.
-	var rows: Array[ShopRow] = shop.rows
+	var rows: Array[ShopRow] = Shelves.camp_rows(shop)
 	for i: int in range(1, rows.size()):
 		var between: Node = rows[i].get_parent().get_child(rows[i].get_index() - 1)
 		var rule: ColorRect = between as ColorRect
@@ -481,7 +481,7 @@ func test_r7_nothing_is_cut() -> void:
 			var what: String = "%s, %s" % [room, ShopWindow.TAB_NAMES[page]]
 			var inside: Rect2 = window.get_global_rect()
 			if page == ShopWindow.Page.UPGRADES:
-				for row: ShopRow in shop.rows:
+				for row: ShopRow in Shelves.camp_rows(shop):
 					assert_true(
 						_inside(row.get_global_rect(), inside),
 						"%s: %s whole in the window" % [what, row.id]

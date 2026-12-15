@@ -63,6 +63,7 @@ MILESTONE_KEYS = {
     "tree_full",
     "level",
     "camp_maxed",
+    "colony_maxed",
     "upgrade_maxed",
 }
 # The run R2 and R4 read: the player who buys, spends and follows the game, on winding stages.

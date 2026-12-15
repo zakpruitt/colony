@@ -14,6 +14,10 @@ extends Control
 ## says what is missing instead, in [code]soft[/code] ([code]Needs 12 more clay, from The
 ## Claypits[/code]). At the top rank the button gives way to [code]Mastered[/code] in
 ## [code]soft[/code].
+## A row of the Colony's shelf, whose ranks cost some of every resource, has a wider button
+## ([constant EACH_BUTTON_WIDE]) whose price reads [code]4,000 gold + 2 of each[/code]. While its
+## guardian stands it is dim ([constant CLOSED_ALPHA]), shows no price and says when it opens in
+## the second line's place ([code]Opens when the Slime King falls[/code]).
 ##
 ## [method refresh] reads everything from the simulation every frame the Camp is open, and words
 ## the row only when what it shows has changed; it draws itself again only when its rank, the
@@ -32,6 +36,9 @@ const HEIGHT: int = 44
 const BOX: int = 28
 const GAP: int = 8
 const BUTTON_WIDE: int = 96
+const EACH_BUTTON_WIDE: int = 136
+## How strongly a row waiting for its guardian is drawn.
+const CLOSED_ALPHA: float = 0.5
 const FIRST_LINE: int = 5
 const PIPS_TOP: int = 20
 const SECOND_LINE: int = 25
@@ -88,6 +95,9 @@ var rank_at: Vector2
 var draws: int = 0
 
 var _affordable: bool = false
+## The buy button's width: [constant BUTTON_WIDE], or [constant EACH_BUTTON_WIDE] for an upgrade
+## priced in every resource.
+var _button_wide: int = BUTTON_WIDE
 var _rank: int = 0
 var _under_mouse: bool = false
 ## The rank the box rolls from, and the seconds of the roll left.
@@ -106,6 +116,8 @@ func _init(upgrade_id: StringName, index: int) -> void:
 	mouse_entered.connect(show_under_mouse.bind(true))
 	mouse_exited.connect(show_under_mouse.bind(false))
 	var def: UpgradeDef = Content.upgrade(upgrade_id)
+	if def.every_resource:
+		_button_wide = EACH_BUTTON_WIDE
 	picture = UiIcon.picture(upgrade_id)
 	icon = Control.new()
 	icon.name = "Icon"
@@ -113,7 +125,7 @@ func _init(upgrade_id: StringName, index: int) -> void:
 	icon.position = box_rect().position
 	icon.size = box_rect().size
 	add_child(icon)
-	var column: Rect2 = text_column()
+	var column: Rect2 = text_column(_button_wide)
 	var head: HBoxContainer = _row_at("Head", FIRST_LINE, 4)
 	key_label = _line(head, "Key", str(index + 1), UiColours.FAINT)
 	name_label = _line(head, "Name", def.display_name, UiColours.BONE, true)
@@ -141,9 +153,9 @@ func _init(upgrade_id: StringName, index: int) -> void:
 	buy_button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	# The price is drawn in the plain weight, so it is measured in it.
 	buy_button.add_theme_font_override(&"font", UiText.font())
-	buy_button.custom_minimum_size = Vector2(BUTTON_WIDE, UiTheme.BUTTON_HEIGHT)
+	buy_button.custom_minimum_size = Vector2(_button_wide, UiTheme.BUTTON_HEIGHT)
 	buy_button.position = Vector2(
-		WIDTH - BUTTON_WIDE, floorf((HEIGHT - UiTheme.BUTTON_HEIGHT) / 2.0)
+		WIDTH - _button_wide, floorf((HEIGHT - UiTheme.BUTTON_HEIGHT) / 2.0)
 	)
 	buy_button.size = buy_button.custom_minimum_size
 	add_child(buy_button)
@@ -151,9 +163,9 @@ func _init(upgrade_id: StringName, index: int) -> void:
 	mastered_label.name = "Mastered"
 	mastered_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	mastered_label.position = Vector2(
-		WIDTH - BUTTON_WIDE, floorf((HEIGHT - UiText.LINE_HEIGHT) / 2.0)
+		WIDTH - _button_wide, floorf((HEIGHT - UiText.LINE_HEIGHT) / 2.0)
 	)
-	mastered_label.size = Vector2(BUTTON_WIDE, UiText.LINE_HEIGHT)
+	mastered_label.size = Vector2(_button_wide, UiText.LINE_HEIGHT)
 	mastered_label.visible = false
 	add_child(mastered_label)
 
@@ -163,11 +175,11 @@ static func box_rect() -> Rect2:
 	return Rect2(0, floorf((HEIGHT - BOX) / 2.0), BOX, BOX)
 
 
-## The text column, in the row's pixels: between the picture's box and the buy button, as tall as
-## the row.
-static func text_column() -> Rect2:
+## The text column, in the row's pixels: between the picture's box and a buy button
+## [param button_wide] wide, as tall as the row.
+static func text_column(button_wide: int = BUTTON_WIDE) -> Rect2:
 	var left: float = BOX + GAP
-	return Rect2(left, 0, WIDTH - BUTTON_WIDE - GAP - left, HEIGHT)
+	return Rect2(left, 0, WIDTH - button_wide - GAP - left, HEIGHT)
 
 
 ## What one rank of [param def] gives, as a sentence: "Each rank gives +5% damage and healing."
@@ -175,8 +187,11 @@ static func sentence(def: UpgradeDef) -> String:
 	return "Each rank gives %s." % def.description
 
 
-## What [param rank] ranks of [param def] give, in whole percent: "+15%".
+## What [param rank] ranks of [param def] give, in whole percent: "+15%"; for an upgrade of the
+## swap, its rate: "3 for 1".
 static func percent(def: UpgradeDef, rank: int) -> String:
+	if def.stat == UpgradeDef.Stat.SWAP:
+		return "%d for 1" % Upgrades.rate_with(rank * def.per_rank)
 	return "+%d%%" % roundi(rank * def.per_rank * 100.0)
 
 
@@ -211,6 +226,69 @@ static func price_text(gold: int, resource: int) -> String:
 		if UiText.width(made) - UiText.SPACING <= room:
 			return made
 	return "%s + %s" % [_thousands(gold), _thousands(resource)]
+
+
+## The price of a rank costing [param gold] gold and [param each] of every resource, as its
+## button shows it, as plainly as its room allows: "4,000 gold + 2 of each", "60,000 + 20 of
+## each", "5.3M + 213 of each".
+static func price_of_each_text(gold: int, each: int) -> String:
+	var whole: String = UiFormat.group_thousands(gold)
+	var room: float = EACH_BUTTON_WIDE - 2 * (UiTheme.BUTTON_PAD_X + 1)
+	var more: String = UiFormat.group_thousands(each)
+	for made: String in ["%s gold + %s of each" % [whole, more], "%s + %s of each" % [whole, more]]:
+		if UiText.width(made) - UiText.SPACING <= room:
+			return made
+	return "%s + %s of each" % [_thousands(gold), _thousands(each)]
+
+
+## The words of a row waiting for area [param area]'s guardian: "Opens when the Slime King
+## falls".
+static func opens_when(area: StringName) -> String:
+	var area_def: AreaDef = Content.area(area)
+	var guardian: MonsterDef = Content.monster(area_def.guardian) if area_def != null else null
+	var named: String = guardian.display_name if guardian != null else "guardian"
+	return "Opens when the %s falls" % named
+
+
+## What a party short of [param gold] gold is missing for a rank costing [param each] of every
+## resource, in words: each resource it is short of ("Needs 2 more clay, 1 more old bones"), else
+## the gold; "" when it is short of nothing.
+static func needs_of_each(party: Party, gold: int, each: int) -> String:
+	var parts: PackedStringArray = []
+	for held_id: StringName in Content.resource_ids():
+		var short: int = each - party.resource(held_id)
+		if short > 0:
+			parts.append(
+				"%s more %s" % [UiFormat.group_thousands(short), ResourceIcon.plural(held_id)]
+			)
+	if not parts.is_empty():
+		return "Needs %s" % ", ".join(parts)
+	if gold > 0:
+		return "Needs %s more gold" % UiFormat.group_thousands(gold)
+	return ""
+
+
+## What a rank costing [param each] of every resource takes beyond that from the resources
+## [param party] has to spare, for those it is short of, from [param paid]
+## ([method Upgrades.payment]): "Short 2 clay: pays 5 embers and 3 old bones".
+static func swap_of_each(party: Party, each: int, paid: Dictionary[StringName, int]) -> String:
+	var shorts: PackedStringArray = []
+	var pays: PackedStringArray = []
+	for held_id: StringName in Content.resource_ids():
+		var short: int = each - party.resource(held_id)
+		if short > 0:
+			shorts.append("%s %s" % [UiFormat.group_thousands(short), ResourceIcon.plural(held_id)])
+		var over: int = paid.get(held_id, 0) - each
+		if over > 0:
+			pays.append("%s %s" % [UiFormat.group_thousands(over), ResourceIcon.plural(held_id)])
+	return "Short %s: pays %s" % [_listed(shorts), _listed(pays)]
+
+
+## [param parts] as a list in words: "a", "a and b", "a, b and c".
+static func _listed(parts: PackedStringArray) -> String:
+	if parts.size() <= 1:
+		return "".join(parts)
+	return "%s and %s" % [", ".join(parts.slice(0, parts.size() - 1)), parts[parts.size() - 1]]
 
 
 ## [param value] with its thousands shortened to three figures: "950", "1.5k", "34.9k".
@@ -286,10 +364,12 @@ func refresh(upgrades: Upgrades, party: Party, delta: float) -> void:
 	var price: int = upgrades.cost(id)
 	var needed: int = upgrades.resource_cost(id)
 	var maxed: bool = price < 0
+	var open: bool = upgrades.is_open(id)
 	_affordable = upgrades.can_pay(id, party)
 	var short_gold: int = 0 if maxed else maxi(price - party.gold, 0)
-	var short_resource: int = 0 if maxed else maxi(needed - party.resource(def.resource), 0)
+	var short_resource: int = 0 if maxed else _short_of(def, needed, party)
 	_shown.begin()
+	_shown.see(open)
 	_shown.see(rank)
 	_shown.see(price)
 	_shown.see(needed)
@@ -298,10 +378,12 @@ func refresh(upgrades: Upgrades, party: Party, delta: float) -> void:
 	# nothing on a row that waits for its resource.
 	_shown.see(short_gold if short_resource == 0 else 0)
 	_shown.see(short_resource)
-	# A swap's words are made from every resource held, so each is seen while one pays.
+	# A swap's words are made from every resource held, so each is seen while one pays, and so
+	# are a Needs line's that names each resource short.
 	var swapping: bool = _affordable and short_resource > 0
+	var reads_each: bool = swapping or (def.every_resource and short_resource > 0)
 	for other: StringName in Content.resource_ids():
-		_shown.see(party.resource(other) if swapping else 0)
+		_shown.see(party.resource(other) if reads_each else 0)
 	if not _shown.changed():
 		return
 	if _rank != rank:
@@ -310,23 +392,61 @@ func refresh(upgrades: Upgrades, party: Party, delta: float) -> void:
 	pips.show_ranks(rank, def.max_rank)
 	WindowText.set_text(rank_label, "%d / %d" % [rank, def.max_rank])
 	_show_numbers(def, rank)
-	buy_button.visible = not maxed
+	modulate.a = 1.0 if open else CLOSED_ALPHA
+	buy_button.visible = open and not maxed
 	mastered_label.visible = maxed
 	if not maxed:
-		var text: String = price_text(price, needed)
+		var text: String = (
+			price_of_each_text(price, needed) if def.every_resource else price_text(price, needed)
+		)
 		if buy_button.text != text:
 			buy_button.text = text
-		buy_button.icon = ResourceIcon.texture(def.resource) if needed > 0 else null
+		var shows_icon: bool = needed > 0 and not def.every_resource
+		buy_button.icon = ResourceIcon.texture(def.resource) if shows_icon else null
 	buy_button.disabled = maxed or not _affordable
 	buy_button.offers = _affordable and not maxed
-	var said: String = needs_for(def, short_gold, short_resource)
-	if swapping:
-		said = swap_for(def, short_resource, upgrades.payment(id, party))
-	var needs: String = fit_needs(said, text_column().size.x)
+	var needs: String = fit_needs(
+		_said(def, open, short_gold, short_resource, upgrades, party),
+		text_column(_button_wide).size.x
+	)
 	if needs_label.text != needs:
 		needs_label.text = needs
 	needs_label.visible = not needs.is_empty()
 	(now_label.get_parent() as Control).visible = needs.is_empty()
+
+
+## What a rank of [param def] is short of, of its resource or, for one priced in every resource,
+## of all of them together.
+static func _short_of(def: UpgradeDef, needed: int, party: Party) -> int:
+	if not def.every_resource:
+		return maxi(needed - party.resource(def.resource), 0)
+	var short: int = 0
+	for other: StringName in Content.resource_ids():
+		short += maxi(needed - party.resource(other), 0)
+	return short
+
+
+## The second line's words in the Needs place: when the row opens, what a swap pays, or what is
+## missing; "" for none.
+func _said(
+	def: UpgradeDef,
+	open: bool,
+	short_gold: int,
+	short_resource: int,
+	upgrades: Upgrades,
+	party: Party
+) -> String:
+	if not open:
+		return opens_when(def.opened_by)
+	var needed: int = upgrades.resource_cost(id)
+	if _affordable and short_resource > 0:
+		var paid: Dictionary[StringName, int] = upgrades.payment(id, party)
+		if def.every_resource:
+			return swap_of_each(party, needed, paid)
+		return swap_for(def, short_resource, paid)
+	if def.every_resource:
+		return needs_of_each(party, short_gold, needed) if needed >= 0 else ""
+	return needs_for(def, short_gold, short_resource)
 
 
 ## Runs the row's glint and its rolling rank on by [param delta] seconds, without wording
@@ -390,7 +510,8 @@ func card(simulation: Simulation) -> UiTip.Card:
 	var made := UiTip.Card.new()
 	made.picture_id = id
 	made.title = def.display_name
-	made.kind = "Camp upgrade, rank %d of %d" % [simulation.upgrades.rank(id), def.max_rank]
+	var shelf: String = "Colony" if def.shelf == UpgradeDef.Shelf.COLONY else "Camp"
+	made.kind = ("%s upgrade, rank %d of %d" % [shelf, simulation.upgrades.rank(id), def.max_rank])
 	made.body = tip_text(simulation)
 	made.stand = sentence(def)
 	made.stand_colour = UiColours.BONE
@@ -404,10 +525,18 @@ func tip_text(simulation: Simulation) -> String:
 	var def: UpgradeDef = Content.upgrade(id)
 	var rank: int = simulation.upgrades.rank(id)
 	var price: int = simulation.upgrades.cost(id)
-	var where: String = ResourceIcon.where_from(simulation, def.resource)
 	if price < 0:
 		return "%s is at its top rank." % def.display_name
 	var needed: int = simulation.upgrades.resource_cost(id)
+	if def.every_resource:
+		var each: String = (
+			"Rank %d: %s gold and %s of each resource."
+			% [rank + 1, UiFormat.group_thousands(price), UiFormat.group_thousands(needed)]
+		)
+		if simulation.upgrades.is_open(id):
+			return each
+		return "%s %s." % [each, opens_when(def.opened_by)]
+	var where: String = ResourceIcon.where_from(simulation, def.resource)
 	if needed <= 0:
 		var from: int = def.resource_from_rank + 1
 		return (
@@ -502,7 +631,7 @@ func _paint(rect: Rect2, colour: Color) -> void:
 
 ## A row of labels across the text column at [param top], its children [param separation] apart.
 func _row_at(row_name: String, top: int, separation: int) -> HBoxContainer:
-	var column: Rect2 = text_column()
+	var column: Rect2 = text_column(_button_wide)
 	var made := HBoxContainer.new()
 	made.name = row_name
 	made.mouse_filter = Control.MOUSE_FILTER_IGNORE

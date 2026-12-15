@@ -615,8 +615,8 @@ func _open_sheet(hero_id: int, page: HeroWindow.Page) -> void:
 		hero_windows.open(hero_id, page)
 
 
-## The cheapest price of any camp upgrade's next rank, or 0 if none can be bought. One whose
-## resource the party lacks and cannot cover with a swap cannot.
+## The cheapest price of any upgrade's next rank, of either shelf, or 0 if none can be bought. One
+## not yet open, or whose resource the party lacks and cannot cover with a swap, cannot.
 func _cheapest_upgrade() -> int:
 	var cheapest: int = 0
 	for id: StringName in Content.upgrade_ids():
@@ -681,6 +681,7 @@ func _read_from_changed() -> bool:
 		_read_from.see(_simulation.party.resource(id))
 	for id: StringName in Content.upgrade_ids():
 		_read_from.see(_simulation.upgrades.rank(id))
+		_read_from.see(_simulation.upgrades.is_open(id))
 	if _area_map != null and _area_map.news != null:
 		_read_from.see(_area_map.news.to_visit.size())
 		_read_from.see(_area_map.news.visited.size())

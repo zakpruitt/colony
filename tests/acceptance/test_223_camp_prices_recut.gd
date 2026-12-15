@@ -32,15 +32,6 @@ func _short_seven(others: Dictionary[StringName, int]) -> Simulation:
 	return sim
 
 
-## Asks the camp to buy [param id] and steps once: true when its rank rose.
-func _bought(sim: Simulation, id: StringName) -> bool:
-	var before: int = sim.upgrades.rank(id)
-	sim.camp.buy_upgrade(id)
-	sim.step()
-	sim.drain_events()
-	return sim.upgrades.rank(id) == before + 1
-
-
 func _shop_row(main: Main, id: StringName) -> ShopRow:
 	var row: ShopRow = main.hud.shop.rows[Content.upgrade_ids().find(id)]
 	assert_eq(row.id, id, "(the rows are in shop order)")
@@ -101,7 +92,7 @@ func test_r3_a_swap_pays() -> void:
 	assert_true(sim.upgrades.has_resource_for(BLADES, sim.party), "and so does the goals' ask")
 	var expected: Dictionary[StringName, int] = {BONES: 1, EMBERS: 28}
 	assert_eq(sim.upgrades.payment(BLADES, sim.party), expected, "the bone, then 28 embers")
-	assert_true(_bought(sim, BLADES), "bought")
+	assert_true(Shelves.bought(sim, BLADES), "bought")
 	assert_eq(sim.party.resource(EMBERS), 72, "28 embers taken")
 	assert_eq(sim.party.resource(BONES), 0, "the old bones at 0")
 	assert_eq(sim.party.gold, 0, "and the gold")
@@ -113,7 +104,7 @@ func test_r3_a_swap_pays() -> void:
 	sim = _short_seven({EMBERS: 10, CLAY: 20, GLOWCAPS: 20})
 	expected = {BONES: 1, GLOWCAPS: 19, CLAY: 9}
 	assert_eq(sim.upgrades.payment(BLADES, sim.party), expected, "glowcaps to the last, then clay")
-	assert_true(_bought(sim, BLADES), "bought from two")
+	assert_true(Shelves.bought(sim, BLADES), "bought from two")
 	assert_eq(sim.party.resource(GLOWCAPS), 1, "the glowcaps' last one kept")
 	assert_eq(sim.party.resource(CLAY), 11, "9 clay taken")
 	assert_eq(sim.party.resource(EMBERS), 10, "embers untouched")
@@ -126,7 +117,7 @@ func test_r3_a_swap_pays() -> void:
 	assert_false(sim.upgrades.can_pay(BLADES, sim.party), "27 to spare cannot cover 28")
 	assert_false(sim.upgrades.has_resource_for(BLADES, sim.party), "nor for the goals")
 	assert_eq(sim.upgrades.payment(BLADES, sim.party), {} as Dictionary[StringName, int], "none")
-	assert_false(_bought(sim, BLADES), "not bought")
+	assert_false(Shelves.bought(sim, BLADES), "not bought")
 	assert_eq(sim.party.resource(EMBERS), 28, "the embers kept")
 	assert_eq(sim.party.resource(BONES), 1, "the bone kept")
 	# The gold is still wanted.
@@ -135,7 +126,7 @@ func test_r3_a_swap_pays() -> void:
 	assert_false(sim.upgrades.can_pay(BLADES, sim.party), "a gold short is not swapped")
 	# Auto-buy buys it too.
 	sim = _short_seven({EMBERS: 100})
-	for id: StringName in Content.upgrade_ids():
+	for id: StringName in Shelves.camp_ids():
 		if id != BLADES:
 			sim.upgrades.set_rank(id, Content.upgrade(id).max_rank)
 	sim.camp.set_auto_buy(true)
@@ -155,7 +146,7 @@ func _check_gathered() -> void:
 	sim.party.gold = sim.upgrades.cost(BLADES)
 	sim.party.set_resource(EMBERS, 100)
 	assert_false(sim.camp.has_gathered(BONES), "(no old bone yet)")
-	assert_true(_bought(sim, BLADES), "a rank paid wholly by a swap")
+	assert_true(Shelves.bought(sim, BLADES), "a rank paid wholly by a swap")
 	assert_eq(sim.party.resource(EMBERS), 68, "32 embers for 8 old bones")
 	assert_false(sim.camp.has_gathered(BONES), "old bones are still not gathered")
 	assert_true(sim.camp.has_gathered(EMBERS), "embers are")
@@ -169,7 +160,7 @@ func _check_gathered() -> void:
 	loaded.upgrades.set_rank(PURSE, 3)
 	loaded.party.gold = loaded.upgrades.cost(PURSE)
 	loaded.party.set_resource(EMBERS, loaded.upgrades.resource_cost(PURSE))
-	assert_true(_bought(loaded, PURSE), "(Fat Purse bought with every ember)")
+	assert_true(Shelves.bought(loaded, PURSE), "(Fat Purse bought with every ember)")
 	assert_eq(loaded.party.resource(EMBERS), 0, "(no embers left)")
 	assert_true(loaded.camp.has_gathered(EMBERS), "embers, once held, stay gathered")
 	# A save from before: no list, and today's rule (a rank past 3 that names it).
@@ -196,7 +187,7 @@ func _check_gathered() -> void:
 func test_r4_the_row_says_so() -> void:
 	var main: Main = _main(ROOM_LARGE)
 	var sim: Simulation = main.simulation
-	for id: StringName in Content.upgrade_ids():
+	for id: StringName in Shelves.camp_ids():
 		sim.upgrades.set_rank(id, Content.upgrade(id).max_rank)
 	sim.upgrades.set_rank(BLADES, EIGHT_BONES_RANK)
 	var price: int = sim.upgrades.cost(BLADES)

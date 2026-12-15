@@ -423,7 +423,8 @@ func test_r6_auto_buy_pays_both_prices() -> void:
 	for i: int in 100:
 		sim.step()
 	for id: StringName in Content.upgrade_ids():
-		assert_eq(sim.upgrades.rank(id), 3, "%s not bought without its resource" % id)
+		var held: int = mini(3, Content.upgrade(id).max_rank)
+		assert_eq(sim.upgrades.rank(id), held, "%s not bought without its resource" % id)
 	assert_eq(sim.upgrades.cheapest_affordable(sim.party), &"", "nothing can be paid in full")
 	sim.party.set_resource(GLOWCAPS, 5)
 	var bought: bool = false

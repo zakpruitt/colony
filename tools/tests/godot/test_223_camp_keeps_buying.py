@@ -30,10 +30,13 @@ LOWEST_RANK = 10
 
 
 def max_ranks() -> dict[str, int]:
-    """Each upgrade's id and its highest rank, read from its .tres file."""
+    """Each Camp upgrade's id and its highest rank, read from its .tres file (a Colony upgrade's
+    names its shelf)."""
     ranks: dict[str, int] = {}
     for path in sorted(UPGRADES.glob("*.tres")):
         text = path.read_text(encoding="utf-8")
+        if re.search(r"^shelf = ", text, re.MULTILINE):
+            continue
         upgrade_id = re.search(r'^id = &"(\w+)"', text, re.MULTILINE)
         top = re.search(r"^max_rank = (\d+)", text, re.MULTILINE)
         assert upgrade_id and top, f"{path.name} names an id and a max_rank"
@@ -46,7 +49,7 @@ class CampKeepsBuyingTest(unittest.TestCase):
         summary = run_sim(*PLAYER)
         ranks: dict[str, int] = summary["upgrades"]
         tops = max_ranks()
-        self.assertEqual(sorted(ranks), sorted(tops), "every upgrade is in the summary")
+        self.assertLessEqual(set(tops), set(ranks), "every Camp upgrade is in the summary")
         for upgrade_id, top in tops.items():
             if top == LOWEST_RANK:
                 continue

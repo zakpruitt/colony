@@ -1,16 +1,24 @@
 class_name Upgrades
 extends RefCounted
-## The party's camp upgrades: the rank bought of each [UpgradeDef], and the
-## multipliers they give. Ranks of one upgrade add up: rank r gives
-## [code]1 + r * per_rank[/code].
+## The party's upgrades, the Camp's and the Colony's: the rank bought of each [UpgradeDef], and
+## the multipliers they give. Ranks of one upgrade add up: rank r gives
+## [code]1 + r * per_rank[/code]. An upgrade [member UpgradeDef.opened_by] an area's guardian can
+## be bought once that guardian has been beaten ([method is_open]).
 
-## How many of another resource pay for each one of a rank's resource the party is short of.
+## How many of another resource pay for each one of a rank's resource the party is short of, with
+## no rank of an upgrade that raises [code]SWAP[/code] ([method swap_rate]).
 const SWAP_RATE: int = 4
+## The fewest of another resource a swap ever takes for one.
+const LOWEST_SWAP_RATE: int = 2
 
 var _ranks: Dictionary[StringName, int] = {}
 ## Each stat's multiplier, by [enum UpgradeDef.Stat], kept from its first request until a rank
 ## changes.
 var _multipliers: Dictionary[int, float] = {}
+## The areas whose guardian has been beaten, as the expedition's [AreaTravel] keeps them: handed
+## over by it ([method see_beaten]), so a guardian beaten, or a save loaded, opens what it opens
+## at once. Empty until then: only the upgrades opened by no guardian are open.
+var _beaten: Dictionary[StringName, bool] = {}
 
 
 ## The rank bought of upgrade [param id]; 0 if none or unknown.
@@ -41,7 +49,7 @@ func can_pay(id: StringName, party: Party) -> bool:
 	# Asked of every upgrade each tick the shop or auto-buy looks, so the definition is found once
 	# and nothing is built.
 	var def: UpgradeDef = Content.upgrade(id)
-	if def == null:
+	if def == null or not _opened(def):
 		return false
 	var held: int = rank(id)
 	var price: int = def.cost_at(held)
@@ -61,10 +69,12 @@ func payment(id: StringName, party: Party) -> Dictionary[StringName, int]:
 	var needed: int = def.resource_cost_at(rank(id))
 	if needed <= 0 or not _covered(def, needed, party):
 		return paid
+	if def.every_resource:
+		return _payment_of_each(needed, party)
 	var own: int = mini(party.resource(def.resource), needed)
 	if own > 0:
 		paid[def.resource] = own
-	var owed: int = (needed - own) * SWAP_RATE
+	var owed: int = (needed - own) * swap_rate()
 	while owed > 0:
 		var most: StringName = _most_spare(def.resource, party, paid)
 		var taken: int = mini(party.resource(most) - 1, owed)
@@ -73,24 +83,95 @@ func payment(id: StringName, party: Party) -> Dictionary[StringName, int]:
 	return paid
 
 
+## [param needed] of each resource from [param party], already known to be covered: what it holds
+## of each up to [param needed], then what it is short of all told, [method swap_rate] for one,
+## from what is spare of the others after their own price and their last one, the most spare
+## first (the earliest in [method Content.resource_ids] on a tie).
+func _payment_of_each(needed: int, party: Party) -> Dictionary[StringName, int]:
+	var paid: Dictionary[StringName, int] = {}
+	var owed: int = 0
+	for id: StringName in Content.resource_ids():
+		var own: int = mini(party.resource(id), needed)
+		if own > 0:
+			paid[id] = own
+		owed += needed - own
+	owed *= swap_rate()
+	var swapped: Dictionary[StringName, bool] = {}
+	while owed > 0:
+		var most: StringName = &""
+		var most_spare: int = 0
+		for id: StringName in Content.resource_ids():
+			var spare: int = party.resource(id) - needed - 1
+			if not swapped.has(id) and spare > most_spare:
+				most = id
+				most_spare = spare
+		if most == &"":
+			break
+		var taken: int = mini(most_spare, owed)
+		swapped[most] = true
+		paid[most] = paid.get(most, 0) + taken
+		owed -= taken
+	return paid
+
+
 ## True when [param party] holds the resource the next rank of [param id] costs, or can cover what
-## it is short of with a swap (true for a rank of gold alone), whatever its gold.
+## it is short of with a swap (true for a rank of gold alone), whatever its gold; false while the
+## upgrade is not open.
 func has_resource_for(id: StringName, party: Party) -> bool:
 	var def: UpgradeDef = Content.upgrade(id)
-	return def != null and _covered(def, resource_cost(id), party)
+	return def != null and _opened(def) and _covered(def, resource_cost(id), party)
 
 
-## True when [param party] holds [param needed] of [param def]'s resource, or what other resources
-## it can spare, each but its last one, pays [constant SWAP_RATE] for each it is short of.
+## True when [param party] holds [param needed] of [param def]'s resource (of each resource, for
+## one of [member UpgradeDef.every_resource]), or what it can spare of the others pays
+## [method swap_rate] for each it is short of. What is spare of a resource is all but its last one,
+## and, when every resource is priced, all but its own price and its last one.
 func _covered(def: UpgradeDef, needed: int, party: Party) -> bool:
-	var short: int = needed - party.resource(def.resource)
+	var short: int = 0
+	var spare: int = 0
+	if def.every_resource:
+		for id: StringName in Content.resource_ids():
+			var held: int = party.resource(id)
+			short += maxi(needed - held, 0)
+			spare += maxi(held - needed - 1, 0)
+		return spare >= short * swap_rate()
+	short = needed - party.resource(def.resource)
 	if short <= 0:
 		return true
-	var spare: int = 0
 	for other: StringName in Content.resource_ids():
 		if other != def.resource:
 			spare += maxi(party.resource(other) - 1, 0)
-	return spare >= short * SWAP_RATE
+	return spare >= short * swap_rate()
+
+
+## Tells the upgrades where the areas whose guardian has been beaten are kept, by area id
+## ([member AreaTravel.guardians_beaten]): read as it is, so nothing need tell them again.
+func see_beaten(beaten: Dictionary[StringName, bool]) -> void:
+	_beaten = beaten
+
+
+## True when upgrade [param id] can be bought: it waits for no guardian, or its guardian has been
+## beaten. False for an unknown id.
+func is_open(id: StringName) -> bool:
+	var def: UpgradeDef = Content.upgrade(id)
+	return def != null and _opened(def)
+
+
+func _opened(def: UpgradeDef) -> bool:
+	return def.opened_by == &"" or _beaten.has(def.opened_by)
+
+
+## How many of another resource pay for one a rank is short of: [constant SWAP_RATE], less what
+## every rank of an upgrade raising [code]SWAP[/code] takes off, never below
+## [constant LOWEST_SWAP_RATE].
+func swap_rate() -> int:
+	return rate_with(multiplier(UpgradeDef.Stat.SWAP) - 1.0)
+
+
+## The swap's rate with [param taken_off] taken off [constant SWAP_RATE] by ranks of upgrades
+## raising [code]SWAP[/code], rounded, never below [constant LOWEST_SWAP_RATE].
+static func rate_with(taken_off: float) -> int:
+	return maxi(SWAP_RATE - roundi(taken_off), LOWEST_SWAP_RATE)
 
 
 ## The resource other than [param named] that [param party] holds most of and has not yet been
@@ -156,9 +237,18 @@ func any() -> bool:
 	return not _ranks.is_empty()
 
 
-## The ranks as plain values, in shop order, for the state hash.
+## The ranks as plain values, in shop order, for the state hash: the Camp's, then the Colony's
+## only once one has a rank, so a run that buys none hashes as it did.
 func hash_parts() -> Array:
 	var parts: Array = []
+	var colony: Array = []
+	var any_colony: bool = false
 	for id: StringName in Content.upgrade_ids():
-		parts.append(rank(id))
+		if Content.upgrade(id).shelf == UpgradeDef.Shelf.CAMP:
+			parts.append(rank(id))
+		else:
+			colony.append(rank(id))
+			any_colony = any_colony or rank(id) > 0
+	if any_colony:
+		parts.append(["colony", colony])
 	return parts

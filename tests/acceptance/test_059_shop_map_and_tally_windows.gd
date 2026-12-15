@@ -444,7 +444,7 @@ func test_r7_true_in_a_crowded_frame() -> void:
 	var sim: Simulation = crowded.simulation
 	assert_gt(_count(SimEvent.Kind.UPGRADE_BOUGHT), 0, "setup: auto-buy bought")
 	var shop: Array[String] = _shown(crowded, &"shop")
-	for id: StringName in Content.upgrade_ids():
+	for id: StringName in Shelves.camp_ids():
 		var rank: String = "%d / %d" % [sim.upgrades.rank(id), Content.upgrade(id).max_rank]
 		assert_has(shop, rank, "%s's rank as the simulation has it" % id)
 	var map: Array[String] = _shown(crowded, &"map")
