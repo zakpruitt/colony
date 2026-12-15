@@ -46,7 +46,10 @@ tries again when it has grown or ten minutes have passed.
   `max_health` (only) by up to 40% either way from R1's number, at most three rounds, and says
   in the pull request what it moved and why; if a window still cannot be met it stops and reports.
   A tool test holds the shape: seed 1, 180 game minutes, `ember_deep` is not open and
-  `mossy_hollow`'s guardian is beaten.
+  `mossy_hollow`'s guardian is beaten. `test_036`'s R6 gets back the assert 222 took from it,
+  now true again: on at least 3 of its 5 seeds the party loses to the first guardian before it
+  beats it (its two times, met by minute 25 and beaten within the hour, move only if R1 makes
+  them false, to the nearest five minutes that hold on all five seeds).
 - **R7. The wiki is true.** The monsters' page gives the guardians' new numbers; the loop's page
   says what a party does after a guardian beats it.
 
