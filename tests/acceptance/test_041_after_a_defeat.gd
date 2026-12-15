@@ -147,7 +147,7 @@ func test_r2_says_why() -> void:
 		lines[1],
 		(
 			"Heroes are level %d; it is balanced for about %d"
-			% [_lowest_level(), Goals.guardian_level(GUARDIAN_DEPTH)]
+			% [_lowest_level(), Goals.guardian_level(Content.area(&"mossy_hollow"), GUARDIAN_DEPTH)]
 		),
 		"the lowest level against the goals tracker's rule"
 	)
@@ -156,7 +156,14 @@ func test_r2_says_why() -> void:
 	# A guardian beats heroes at its level: the reason is not their level. Two below the safe
 	# depth it says that instead.
 	for hero: Hero in _sim.party.heroes:
-		hero.gain_xp(Hero.xp_for_level(Goals.guardian_level(GUARDIAN_DEPTH)) - hero.xp)
+		hero.gain_xp(
+			(
+				Hero.xp_for_level(
+					Goals.guardian_level(Content.area(&"mossy_hollow"), GUARDIAN_DEPTH)
+				)
+				- hero.xp
+			)
+		)
 		_spend_talents(hero)
 		hero.health = hero.max_health()
 	before_guardian(_sim, GUARDIAN_DEPTH, 0.0, true, true)

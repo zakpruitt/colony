@@ -31,7 +31,8 @@ func seconds_left(tick: int) -> float:
 ## True if [param run] keeps from the guardian of [param guarded], a stage of the area it is in:
 ## the guardian is alive and the order is Hold or the party is wary of it.
 func keeps_from(run: Expedition, guarded: int) -> bool:
-	var held: bool = run.guardian_order == Expedition.GuardianOrder.HOLD or guarded == stage
+	var wary: bool = guarded == stage and run.area == _area
+	var held: bool = run.guardian_order == Expedition.GuardianOrder.HOLD or wary
 	return held and run.chambers.guardian_alive(guarded)
 
 

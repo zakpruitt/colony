@@ -18,6 +18,14 @@ const STRONG_LEVEL: int = 30
 ## 400 real ones.
 const WARY_AT_LOSS: String = "Beaten by the Slime King. Trying again in 6:40, or a level sooner"
 const WARY_LINE: String = "Wary of the Slime King, the party grows before it goes back"
+## R4b's levels: each area's first guardian fell to a party whose lowest level was this, in the
+## balance runs of seeds 1 to 3 (Ember Deep's 52, 51 and 52).
+const GUARDIAN_LEVELS: Dictionary[StringName, int] = {
+	&"mossy_hollow": 10,
+	&"claypits": 24,
+	&"old_crypt": 33,
+	&"ember_deep": 52,
+}
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -185,8 +193,11 @@ func test_r3_wariness_ends() -> void:
 	sim.set_guardian_order(CHALLENGE)
 	_ends_on_next_step(sim, "an order given")
 
-	# Another area.
+	# Another area: kept from nothing there, even before the step that ends it.
 	sim = _beaten()
+	sim.expedition.area = &"claypits"
+	assert_false(sim.expedition.wariness.keeps_from(sim.expedition, KING_STAGE), "not there")
+	sim.expedition.area = &"mossy_hollow"
 	sim.expedition.travel.open[&"claypits"] = true
 	var revived: Callable = func() -> bool: return sim.expedition.state != Expedition.State.REVIVING
 	assert_true(step_until(sim, revived, LIMIT_TICKS), "revived")
@@ -257,6 +268,43 @@ func test_r4_the_party_says_so() -> void:
 	if ended.size() == 1:
 		assert_eq(ended[0].amount, KING_STAGE, "with the guardian's stage")
 	assert_true(_hud.goals.lines().has("Beat the Slime King"), "the goal as it was")
+
+
+# --- R4b -----------------------------------------------------------------------
+
+
+func test_r4b_the_level_a_guardian_wants_is_true() -> void:
+	for id: StringName in GUARDIAN_LEVELS:
+		var area: AreaDef = Content.area(id)
+		assert_eq(area.guardian_level, GUARDIAN_LEVELS[id], "%s names its level" % id)
+		assert_eq(
+			Goals.guardian_level(area, area.guardian_stage),
+			GUARDIAN_LEVELS[id],
+			"%s's first guardian wants it" % id
+		)
+	var mossy: AreaDef = Content.area(&"mossy_hollow")
+	var later: int = mossy.guardian_stage + Expedition.GUARDIAN_EVERY
+	assert_eq(
+		Goals.guardian_level(mossy, later),
+		GUARDIAN_LEVELS[&"mossy_hollow"] + Expedition.GUARDIAN_EVERY,
+		"a later guardian adds the stages between"
+	)
+	var unnamed: AreaDef = mossy.duplicate() as AreaDef
+	unnamed.guardian_level = 0
+	assert_true(
+		"\n".join(unnamed.validate()).contains("guardian_level"), "validate wants it above 0"
+	)
+	# The goal's count and the defeat note's reason say it.
+	var sim := Simulation.new(SEED)
+	set_party_level(sim, WEAK_LEVEL)
+	_make_hud(sim, false)
+	assert_true(_guardian_wipe(KING_STAGE), "beaten by the Slime King")
+	var wanted: int = GUARDIAN_LEVELS[&"mossy_hollow"]
+	var line: int = _hud.goals.lines().find(WARY_AT_LOSS)
+	assert_ne(line, -1, "the guardian's goal: %s" % [_hud.goals.lines()])
+	assert_eq(_hud.goals.detail(line), "level %d of about %d" % [WEAK_LEVEL, wanted], "its count")
+	var reason: String = "Heroes are level %d; it is balanced for about %d" % [WEAK_LEVEL, wanted]
+	assert_true(_hud.defeat_note.lines().has(reason), "the note: %s" % [_hud.defeat_note.lines()])
 
 
 # --- R5 ------------------------------------------------------------------------

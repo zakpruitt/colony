@@ -42,10 +42,6 @@ enum Kind { GUARDIAN, DEPTH, MICROSKILL, TRAINING, UPGRADE, VISIT, TALENT }
 const MOST: int = 3
 ## A guardian's goal shows once its depth is at most this many levels below the deepest depth.
 const GUARDIAN_WITHIN: int = 3
-## The level a guardian is balanced for is not in the data: it is taken as the guardian's depth
-## plus this many levels, which matches the balance the tests hold to (a level-9 party beats the
-## depth-5 guardian).
-const GUARDIAN_LEVEL_OVER_DEPTH: int = 4
 ## What a click on a goal of each kind does, for the kinds that open the same place every time.
 const CLICKS: Dictionary[Kind, String] = {
 	Kind.UPGRADE: "Click to open the Camp.",
@@ -366,10 +362,10 @@ func applicable() -> Array[Goal]:
 	return found
 
 
-## The level a guardian at level [param depth] is balanced for (a stage's level, see
-## [method Expedition.level_at]): see [constant GUARDIAN_LEVEL_OVER_DEPTH].
-static func guardian_level(depth: int) -> int:
-	return mini(depth + GUARDIAN_LEVEL_OVER_DEPTH, Hero.LEVEL_CAP)
+## The level the guardian of [param area]'s [param stage] is balanced for: the area's
+## [member AreaDef.guardian_level], and a level more for each stage past its first guardian.
+static func guardian_level(area: AreaDef, stage: int) -> int:
+	return mini(area.guardian_level + stage - area.guardian_stage, Hero.LEVEL_CAP)
 
 
 # --- Reading the simulation ------------------------------------------------------
@@ -384,7 +380,7 @@ func _guardian_goal() -> Goal:
 	var def: MonsterDef = Content.monster(e.chambers.guardian_of(depth))
 	var who: String = def.display_name if def != null else "guardian"
 	var lowest: int = _lowest_level()
-	var wanted: int = guardian_level(e.level_at(depth))
+	var wanted: int = guardian_level(Content.area(e.place), depth)
 	var goal := Goal.new(
 		"guardian/%s/%d" % [e.place, depth],
 		Kind.GUARDIAN,
