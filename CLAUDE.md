@@ -112,8 +112,9 @@ incomplete, stop and report the question.
   the scroll, never the other way). A read-only helper goes in its own small class (as `ClimbProgress` does under
   `sim/expedition/`); a question about a chamber goes on `Expedition.chambers` (`Chambers`), and one
   about the work in hand (a quest or a gate) on `Expedition.work` (`QuestWork`). `expedition.gd` is
-  held to 16 public methods and 800 lines by the `harness` step: a spec that would pass either must
-  first move a part out of it. A private member
+  held to 16 public methods and 800 lines by the `harness` step, and tighter, to 13 and 750, by
+  `tools/tests/test_190_…py`, which only a full `check`'s `art` step runs: a spec that would pass
+  either must first move a part out of it. A private member
   that only the moved code still writes or reads (`_climb_from_y`, once `StageCrossing` set it) is
   "declared but never used in the class", a warning, so an error in every script that loads
   `Expedition`: leave the assignment in the class and move the working out into a function that
@@ -126,6 +127,12 @@ incomplete, stop and report the question.
   A test file is held under 985 lines (spec 081's `test_r4_no_test_file_is_near_the_cap`, run in the `art`
   step, not by `test`): when asserts move into one near that, move a whole check into its test base
   (`talent_tree_test_base.gd` exists for `test_064`).
+- **The guardians are walls** (spec 224): a young party loses to them, and a beaten party is wary,
+  keeping from the guardian for ten game minutes or a level. A test whose subject is not a
+  guardian's strength but needs one beaten (a run past the first guardian, a guardian's kill)
+  calls `WeakGuardians.lower(gut)` (`tests/support/`), which sets the four weak until that test
+  ends (a `before_all` that lowers calls `WeakGuardians.restore()` itself); a test that sends a
+  beaten party back at a guardian gives a guardian order first.
 - **A rule about source text is a `harness` check, not a GUT test** (`rule_problems` in `tools/dev.py`, tried
   on a made-up tree in `tools/tests/`). A label's colour goes through `WindowText.set_colour` and a test
   script extends `ColonyTest` the same way: the step names the file and line.
