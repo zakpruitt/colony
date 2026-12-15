@@ -1,9 +1,9 @@
 # 219 — One page for the hero
 
-- **Status:** provisional (2026-12-14)
+- **Status:** landed
 - **Milestone:** UI pass
 - **Depends on:** 218
-- **Pull request:**
+- **Pull request:** [#220](https://github.com/zakpruitt/colony/pull/220)
 
 ## Intent
 
