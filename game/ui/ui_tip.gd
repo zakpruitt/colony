@@ -13,12 +13,18 @@ extends PanelContainer
 ## nowhere for a tip that follows the mouse. A tip fades in over [constant FADE_SECONDS] as it
 ## shows, and hides at once.
 ##
+## A tip is warm while one shows and for [constant WARM_SECONDS] after the mouse leaves it: the
+## next control's tip then shows on the next frame, whole, so a reader moving from control to
+## control waits only once. A click or the wheel changes nothing; a control that goes away under
+## the mouse (its window closed, it was hidden or freed) leaves nothing warm. Each tip is warm for
+## itself.
+##
 ## A control may be given a card instead ([method attach_card]): the picture of what it
 ## stands for, a bold title, a grey line saying what kind of thing it is, the body wrapped to
 ## [constant CARD_WIDTH], and a last line in a colour of the caller's choice saying how it stands.
 
 ## Seconds the mouse rests on a control before its tip shows.
-const DELAY: float = 0.4
+const DELAY: float = 0.12
 ## UI pixels between the tip and its control.
 const GAP: float = 4.0
 ## The widest a tip's text runs before it wraps, in UI pixels.
@@ -31,7 +37,9 @@ const CARD_GAP: float = 6.0
 ## A card's picture: the 16x16 picture at twice its size.
 const CARD_PICTURE: Vector2 = Vector2(32, 32)
 ## Seconds a tip takes to fade in once it shows.
-const FADE_SECONDS: float = 0.08
+const FADE_SECONDS: float = 0.05
+## Seconds after a tip hides that the next shows at once.
+const WARM_SECONDS: float = 0.5
 
 ## The sentences, and the bold title over them (hidden when there is none).
 var label: Label
@@ -66,6 +74,10 @@ var _card_box: Control
 var _card_key: String = ""
 ## Seconds since the tip showing began to fade in.
 var _shown_for: float = 0.0
+## Seconds left in which a tip shows at once; none while a tip shows (it is warm while it shows).
+var _warm_left: float = 0.0
+## True while the tip waiting is to show at once, whole.
+var _warm_entry: bool = false
 
 
 func _init() -> void:
@@ -198,18 +210,24 @@ func point_at(at: Vector2) -> void:
 ## Counts the mouse's rest on by [param delta] seconds, and shows the tip once it is long enough.
 ## Called every frame; tests call it.
 func advance(delta: float) -> void:
+	if _warm_left > 0.0:
+		_warm_left = maxf(_warm_left - delta, 0.0)
 	if _hovered == null or not is_instance_valid(_hovered) or not _hovered.is_visible_in_tree():
 		_hovered = null
 		visible = false
 		return
 	_rested += delta
-	if _rested < DELAY:
+	if _rested < DELAY and not _warm_entry:
 		return
 	var was_shown: bool = visible
 	_show()
 	if not visible:
 		return
-	_shown_for = _shown_for + delta if was_shown else 0.0
+	if not was_shown:
+		_shown_for = FADE_SECONDS if _warm_entry else 0.0
+		_warm_entry = false
+	else:
+		_shown_for += delta
 	var faded: float = minf(_shown_for / FADE_SECONDS, 1.0)
 	if modulate.a != faded:
 		modulate.a = faded
@@ -307,6 +325,9 @@ func _place() -> void:
 
 
 func _on_entered(control: Control) -> void:
+	_leave()
+	_warm_entry = _warm_left > 0.0
+	_warm_left = 0.0
 	_hovered = control
 	_rested = 0.0
 	visible = false
@@ -314,8 +335,16 @@ func _on_entered(control: Control) -> void:
 
 func _on_exited(control: Control) -> void:
 	if _hovered == control:
+		_leave()
 		_hovered = null
 		visible = false
+
+
+## The mouse leaves the control hovered: a tip showing there leaves the tip warm, unless the
+## control is gone from sight under it.
+func _leave() -> void:
+	if visible and is_instance_valid(_hovered) and _hovered.is_visible_in_tree():
+		_warm_left = WARM_SECONDS
 
 
 static func _read(source: Variant) -> String:
