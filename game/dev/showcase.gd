@@ -80,7 +80,7 @@ const ROWS: Array[Array] = [
 	[&"gate_sealed", "A GATE NOBODY CAN OPEN", 2.0, &"gate", SimEvent.Kind.GATE_SEALED],
 	[&"shop", "THE CAMP WINDOW: A FIFTH RANK BOUGHT", 2.5, &"shop", &"shop"],
 	[&"camp_heroes", "THE CAMP WINDOW: THE HEROES TAB", 2.0, &"camp_heroes", &"camp_heroes"],
-	[&"looks", "A HERO'S LOOKS: A COLOURWAY TRIED ON, BOUGHT, WORN", 2.0, &"looks", &"looks"],
+	[&"looks", "LOOKS: A COLOURWAY TRIED ON, BOUGHT, WORN", 2.0, &"looks", &"looks"],
 	[&"area_map", "THE MAP: WHERE THE PARTY CAN GO", 1.5, &"area_map", &"area_map"],
 	[&"journey", "A JOURNEY TO THE CLAYPITS", 1.2, &"journey", &"journey"],
 	[&"four_areas", "THE FOUR AREAS", 0.2, &"four_areas", &"four_areas"],
