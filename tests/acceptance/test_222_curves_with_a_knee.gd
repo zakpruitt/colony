@@ -195,6 +195,35 @@ func test_r5_the_fallen_learn() -> void:
 		assert_eq(hero.level, 2, "%s is level 2" % hero.class_id)
 	assert_eq(fallen.health, 0, "the fallen one is still down after the fight")
 	assert_false(fallen.is_alive(), "until it is revived")
+	_fallen_learn_from(&"quest")
+	_fallen_learn_from(&"cache")
+
+
+## A rune stone's reward or a cache ([param source]) paid with the first hero down, one XP short
+## of level 2: every hero is given the XP, and the fallen one levels and stays down.
+func _fallen_learn_from(source: StringName) -> void:
+	var sim := Simulation.new(SEED)
+	var run: Expedition = sim.expedition
+	for hero: Hero in sim.party.heroes:
+		hero.xp = Hero.xp_for_level(2) - 1
+	var fallen: Hero = sim.party.heroes[0]
+	fallen.health = 0
+	var worker: int = sim.party.heroes[1].id
+	if source == &"quest":
+		run.work._quest = &"rune_stone"
+		run.work._key = Vector2i(run.depth, 0)
+		run.work._worker = worker
+		run.work.step(run)
+	else:
+		run.side_path = 0
+		run._side._opener = worker
+		run._side._pay(run)
+	sim.drain_events()
+	assert_gt(fallen.xp, Hero.xp_for_level(2) - 1, "%s: the fallen one is given XP" % source)
+	for hero: Hero in sim.party.heroes:
+		assert_eq(hero.xp, fallen.xp, "%s: %s holds the same XP" % [source, hero.class_id])
+	assert_eq(fallen.level, 2, "%s: the fallen one levelled" % source)
+	assert_eq(fallen.health, 0, "%s: and stays down" % source)
 
 
 # --- R6 ------------------------------------------------------------------------
