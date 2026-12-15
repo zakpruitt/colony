@@ -322,7 +322,9 @@ return the simulation already standing there (`Simulation.new(SIMULATION_SEED, S
 moved after `super._ready()` is seen running to its new place. Its scene instances the main scene and
 swaps the script (`[node name="Main" instance=ExtResource("<main.tscn>")]`, then `script = ...`): a bare
 `[node type="Node"]` with the script has none of `Main`'s children (`$HUD`, `$WorldView`), so `_ready`
-fails and the shot is grey with nothing printed. A `.gdignore` in `.shots/` is not the cause. Such a script is for
+fails and the shot is grey with nothing printed. A `.gdignore` in `.shots/` is not the cause. A throwaway
+script that extends a scene's script by path and awaits in its `_ready` shot grey too, with no error:
+extend the `class_name` and do the late work in `_process` on a counted frame. Such a script is for
 `dev.py shot` only: played with plain `godot` it is a played `Main`, which opens and writes the player's save.
 A subclass of `Showcase` cannot declare a constant its parent has (a parse error, so a grey shot).
 A `clip` is steady only if something steps the sim by `delta`: `SimDriver` steps by the wall clock, so a

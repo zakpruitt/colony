@@ -534,3 +534,6 @@ by value, not with `assert_eq` against ints.
   or private. A test that defines the same name with other parameters then fails to compile, so
   search `tests/` for the name first. The blink clock's helpers are `to_blink_whole`,
   `to_blink_dim` and `to_bar_step`; waiting for a draw is `_frames`.
+
+To reuse a static helper of another test script, call it as `preload(...).call(&"name", ...)`: a direct
+call on the preloaded `GDScript` is a typing error, so the script does not load.
