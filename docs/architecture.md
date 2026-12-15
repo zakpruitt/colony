@@ -564,7 +564,7 @@ step checks both). Three things ask it:
   no part of a microsecond is lost) and steps a tick for each `Simulation.TICK_USEC` of it, at most 50 a
   frame. An hour of frames, even or uneven, is 54,000 ticks to the tick.
 - **Time away.** `AwayReplay` replays `GamePace.ticks_in(seconds)` ticks for the real seconds away (at most
-  8 hours of them, `Main.MAX_AWAY_SECONDS`): open or closed, an hour is the same 54,000 ticks. The report
+  `Simulation.away_cap_seconds()` of them: 8 hours and 2 a rank of Provisions): open or closed, an hour is the same 54,000 ticks. The report
   says the real time.
 - **What plays along with the simulation.** `World.sync` moves sprites and bolts by `delta * GamePace.RATE`
   (game time), and so do the class drawers' acts and sparks, a monster's own clocks, the wipe's story and
@@ -615,7 +615,8 @@ The save is the party's *progress*, not the exact moment (spec 014). `Simulation
 values: a format version, the seed, the tick, the gold, each hero's class, level and XP, and the expedition's
 last stable depth, deepest depth, target depth and auto-push, the rank of each camp upgrade (spec 016), the auto-buy switch (spec 022)
 each hero's talents and paragon points (spec 051), the party's orders (spec 035), and the resources it holds
-and the guardians it has beaten (spec 052), the bench and the artifacts found (spec 112).
+and the guardians it has beaten (spec 052), the bench and the artifacts found (spec 112), and the
+hundredths of each resource the foragers keep for its next gain (`forage_kept`, spec 226).
 Positions, a fight in progress, chamber timers and
 random streams are not saved: `Simulation.from_save(data)` makes a new simulation from the seed and stands the
 party up the way revival does (`Arrival.from_save`), alive and full at the arrival point of its last
@@ -734,7 +735,8 @@ loads on either with the same progress.
   `<path>.bak`; reading falls back to the backup, then to an empty dictionary, if a file is missing or damaged.
 - **Time away (spec 019).** `Main` adds a `saved_at` key (real seconds since 1970) beside the simulation's
   fields when it writes; the simulation ignores it. On starting with a stamped save, `Main.time_away` gives
-  the real time since, clamped to 0 to 8 hours; from 60 s up, an `AwayReplay` (`game/save/`) steps the loaded
+  the real time since, clamped to 0 to the loaded simulation's `away_cap_seconds()` (8 hours, and 2 more a
+  rank of the Colony's Provisions, `Upgrades.away_hours`, spec 226); from 60 s up, an `AwayReplay` (`game/save/`) steps the loaded
   simulation for that game time in 10 ms slices per frame, draining and counting events into an `AwayReport`,
   while a `CatchUpBar` (on the UI layer) shows. The driver, world, effects and HUD are made only when it ends (`caught_up`), so
   nothing from the time away is drawn, and an `AwayWindow` reports it (`AwayStory` words the rows). No save is written during a replay, so
@@ -922,8 +924,8 @@ at depth 10; a beaten guardian's chamber still waits `GUARDIAN_RESPAWN_SECONDS`.
 depth for that. Reaching level n takes `20 (n - 1) + 3 (n - 1)² n² / 10` XP,
 whole-number division (`Hero.xp_for_level`, spec 222): 21 for level 2, 200 for level 5, 91,871 for
 level 24 and 29,404,980 for level 100, `Hero.LEVEL_CAP`, the last; past it the cap's total. A hero at
-the cap gains no level, keeps no XP past that total and is told of none (`Expedition._give_xp` sends no
-`XP_GAINED`). A kill pays by the level it is killed at (`KillReward`): its XP times
+the cap gains no level, keeps no XP past that total and is told of none (`BenchWork.give`, through which
+`Expedition._give_xp` gives every XP, sends no `XP_GAINED`). A kill pays by the level it is killed at (`KillReward`): its XP times
 `KillReward.XP_GROWTH` (1.06) and the gold rolled times `GOLD_GROWTH` (1.08) a level past the monster's
 base level, rounded, before a vault's factor and the gold upgrade; `QuestDef.kill_value` grows each
 monster alike, so quests and caches follow. Every hero going down is given a kill's XP, and a rune stone's
@@ -1003,7 +1005,19 @@ but each one's own price and its last one) pays `Upgrades.swap_rate()` for each 
 `payment` takes the most spare first. `swap_rate()` is `SWAP_RATE` less the ranks of upgrades
 raising `SWAP` (Trade Post), never below 2. Every XP a hero is given goes through
 `Expedition._give_xp`, which multiplies it by the `XP` stat (Deep Lore). The state hash lists the
-Colony's ranks after the Camp's only once one is bought. The Camp window's Colony tab lists the
+Colony's ranks after the Camp's only once one is bought, and the bench's and the time away's three
+(spec 226) in a part of their own only once one of them is.
+
+The bench at work (spec 226). Three more Colony upgrades raise `BENCH_XP`, `FORAGE` and `AWAY`.
+`Expedition.bench`, a `BenchWork`, gives any hero its XP and the events of its levels (`give`); told
+of every XP the four are given (`teach`: a kill's in `_reward`, a quest's in `QuestWork`, a cache's
+in `SidePathWalk`), it gives each benched hero below the cap that XP after Deep Lore times
+`Upgrades.bench_share()` (Drill Yard), rounded. Every resource the party is given passes through it
+too (`ResourceDrops._give` asks `forage`): times one and `Upgrades.forage_bonus(benched)`, worked in
+hundredths, what is left over kept for that resource and added to its next. The kept hundredths are
+saved (`forage_kept`, `ResourceSave`) and in the state hash only while one is kept. Provisions lengthens
+the time away (`Simulation.away_cap_seconds`). The journal writes a benched hero's level-up at most once
+a real minute, and none of its talent points or microskills. The Camp window's Colony tab lists the
 shelf (`ShopWindow.Page.COLONY`); the journal tells of an upgrade opened once, on the guardian
 slain that opened it. On screen, the `Purse` (spec 061) shows
 the counts and `ResourceEffects` (made by `CombatEffects`) sends a drop's icons rising from the monster to it.
@@ -1155,8 +1169,8 @@ ends) nor from the nodes now (a point spent mid-fight), and hands each drawer th
 The colony may hold more heroes than the four who go down (spec 112). `Party.heroes` is still exactly the
 four going down, in formation order (by `HeroClassDef.Role`, then id), and every system that reads it is
 unchanged; `Party.bench` holds the rest in id order, `Party.roster()` is both, and `Party.hero(id)` finds
-either. A benched hero earns no XP, does no quest and opens no gate, but takes talent and
-paragon commands as one going down does. The colony holds one hero of each class, since every sentence
+either. A benched hero does no quest and opens no gate, and earns XP only through the Drill Yard
+(spec 226, a share of the four's), but takes talent and paragon commands as one going down does. The colony holds one hero of each class, since every sentence
 names a hero by its class.
 
 - **Artifacts.** A class not in `Party.STARTING_CLASSES` names its artifact (`artifact_name`,
