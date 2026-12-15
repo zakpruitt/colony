@@ -1,9 +1,9 @@
 # 231 — Colourways: a hero in a colour you chose
 
-- **Status:** in-progress
+- **Status:** landed
 - **Milestone:** Economy pass (cosmetics)
 - **Depends on:** 230, 131, 132, 133, 135, 188
-- **Pull request:** —
+- **Pull request:** [#225](https://github.com/zakpruitt/colony/pull/225)
 
 ## Intent
 
