@@ -26,6 +26,7 @@ func _kinds() -> Array[Array]:
 		[Content.gate_ids(), Content.gate],
 		[Content.cosmetic_ids(), Content.cosmetic],
 		[Content.pet_ids(), Content.pet],
+		[Content.charm_ids(), Content.charm],
 	]
 
 
@@ -196,6 +197,7 @@ func test_r2_data_reports_what_it_did() -> void:
 		],
 		[func(d: CosmeticDef) -> void: d.price = 0, ["price 0 is below 1"]],
 		[func(d: PetDef) -> void: d.every = 0.0, ["every 0.0 is not above 0"]],
+		[func(d: CharmDef) -> void: d.one_in = 0, ["one_in 0 is below 1"]],
 	]
 	var kinds: Array[Array] = _kinds()
 	assert_eq(breaks.size(), kinds.size(), "one break a kind")

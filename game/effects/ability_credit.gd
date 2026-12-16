@@ -76,7 +76,7 @@ func observe(event: SimEvent) -> void:
 			shots.append(Vector2i(event.target_id, event.tick + event.amount))
 			_shots[event.source_id] = shots
 		SimEvent.Kind.ABILITY_USED:
-			var ability: AbilityDef = Content.ability(event.ability_id)
+			var ability: AbilityDef = ability_of(event.ability_id)
 			if ability != null:
 				var mine: Array = _used.get(event.source_id, [])
 				mine.append([event.ability_id, -1 if ability.is_action() else _takes(ability)])
@@ -119,8 +119,17 @@ static func name_of(credit_key: String, healing: bool) -> String:
 		return HEALS if healing else STRIKES
 	if credit_key.begins_with("status:"):
 		return ShownStatus.status_name(int(credit_key.get_slice(":", 1)))
-	var ability: AbilityDef = Content.ability(StringName(credit_key))
+	var ability: AbilityDef = ability_of(StringName(credit_key))
 	return ability.display_name if ability != null else credit_key
+
+
+## The ability [param id] names: one of the data's, or a charm's ([method CharmDef.ability_at]
+## rank 1, which every rank of it is shaped as); null for neither.
+static func ability_of(id: StringName) -> AbilityDef:
+	var ability: AbilityDef = Content.ability(id)
+	if ability == null and Content.charm(id) != null:
+		ability = Content.charm(id).ability
+	return ability
 
 
 ## True if [param ability] deals damage: one of its effects is a DAMAGE.
@@ -172,7 +181,7 @@ func _credit(event: SimEvent, working: Array, healing: bool) -> void:
 		# A passive that multiplies the strike was used just before it lands.
 		var last: Array = mine[mine.size() - 1] if not mine.is_empty() else [&"", 0]
 		var last_id: StringName = last[0]
-		var boost: AbilityDef = Content.ability(last_id) if last_id != &"" else null
+		var boost: AbilityDef = ability_of(last_id) if last_id != &"" else null
 		if boost != null and boost.boosts_strike():
 			ability_id = last_id
 		return
@@ -180,7 +189,7 @@ func _credit(event: SimEvent, working: Array, healing: bool) -> void:
 		var used: Array = mine[i]
 		var used_id: StringName = used[0]
 		var takes: int = used[1]
-		var ability: AbilityDef = Content.ability(used_id)
+		var ability: AbilityDef = ability_of(used_id)
 		var does: bool = heals(ability) if healing else damages(ability)
 		if not does or takes == 0:
 			continue
