@@ -176,16 +176,22 @@ func activity(fighter: Combatant) -> String:
 	return HudFrame.STATE_WORDS.get(expedition.state, "")
 
 
-## The hero's experience in words, after its [code]XP[/code] caption: "120 / 570, 450 to level
-## 13"; at the cap, [constant HeroFrameView.LAST_LEVEL_WORDS].
+## The hero's experience in words, after its [code]XP[/code] caption, grouped in thousands as
+## its health is: "1,204 / 33,198, 31,994 to level 25"; at the cap,
+## [constant HeroFrameView.LAST_LEVEL_WORDS].
 static func xp_words(hero: Hero) -> String:
 	if hero.at_cap():
 		return HeroFrameView.LAST_LEVEL_WORDS
 	var floor_xp: int = Hero.xp_for_level(hero.level)
 	var next_xp: int = Hero.xp_for_level(hero.level + 1)
 	return (
-		"%d / %d, %d to level %d"
-		% [hero.xp - floor_xp, next_xp - floor_xp, next_xp - hero.xp, hero.level + 1]
+		"%s / %s, %s to level %d"
+		% [
+			UiFormat.group_thousands(hero.xp - floor_xp),
+			UiFormat.group_thousands(next_xp - floor_xp),
+			UiFormat.group_thousands(next_xp - hero.xp),
+			hero.level + 1
+		]
 	)
 
 

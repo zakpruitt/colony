@@ -256,15 +256,20 @@ static func price_text(gold: int, resource: int) -> String:
 
 ## The price of a rank costing [param gold] gold and [param each] of every resource, as its
 ## button shows it, as plainly as its room allows: "4,000 gold + 2 of each", "60,000 + 20 of
-## each", "5.3M + 213 of each".
+## each", "5.3M + 213 of each", "999M + 99.9k of each".
 static func price_of_each_text(gold: int, each: int) -> String:
 	var whole: String = UiFormat.group_thousands(gold)
 	var room: float = EACH_BUTTON_WIDE - 2 * (UiTheme.BUTTON_PAD_X + 1)
 	var more: String = UiFormat.group_thousands(each)
-	for made: String in ["%s gold + %s of each" % [whole, more], "%s + %s of each" % [whole, more]]:
+	var short_gold: String = _thousands(gold)
+	for made: String in [
+		"%s gold + %s of each" % [whole, more],
+		"%s + %s of each" % [whole, more],
+		"%s + %s of each" % [short_gold, more],
+	]:
 		if UiText.width(made) - UiText.SPACING <= room:
 			return made
-	return "%s + %s of each" % [_thousands(gold), _thousands(each)]
+	return "%s + %s of each" % [short_gold, _thousands(each)]
 
 
 ## The words of a row waiting for area [param area]'s guardian: "Opens when the Slime King
@@ -280,8 +285,16 @@ static func opens_when(area: StringName) -> String:
 ## resource (0 when a swap covers them), in words that fit the row: the one resource it is short
 ## of ("Needs 2 more clay"), or how many are short and of how much at most ("Needs 40 more of
 ## three resources", or "Needs up to 40 of three resources" when they differ), else the gold;
-## "" when it is short of nothing. The card names each ([method each_short]).
+## "" when it is short of nothing. A count too long for the row is shortened, rounded up
+## ("Needs up to 12.4k of two resources"). The card names each whole ([method each_short]).
 static func needs_of_each(party: Party, gold: int, each: int) -> String:
+	var whole: String = _needs_of_each(party, gold, each, false)
+	if UiText.width(whole) <= text_column(EACH_BUTTON_WIDE).size.x:
+		return whole
+	return _needs_of_each(party, gold, each, true)
+
+
+static func _needs_of_each(party: Party, gold: int, each: int, shortened: bool) -> String:
 	var most: int = 0
 	var least: int = each
 	var count: int = 0
@@ -294,14 +307,20 @@ static func needs_of_each(party: Party, gold: int, each: int) -> String:
 			least = mini(least, short)
 			named = held_id
 	if count == 1:
-		return "Needs %s more %s" % [UiFormat.group_thousands(most), ResourceIcon.plural(named)]
+		return "Needs %s more %s" % [_missing(most, shortened), ResourceIcon.plural(named)]
 	if count > 1:
 		var many: String = _counted(count, "resources")
 		var words: String = "Needs %s more of %s" if least == most else "Needs up to %s of %s"
-		return words % [UiFormat.group_thousands(most), many]
+		return words % [_missing(most, shortened), many]
 	if gold > 0:
-		return "Needs %s more gold" % UiFormat.group_thousands(gold)
+		return "Needs %s more gold" % _missing(gold, shortened)
 	return ""
+
+
+## [param count] of something missing, whole, or with [param shortened] from 1,000 in thousands
+## or millions, rounded up: bringing what it says is always enough.
+static func _missing(count: int, shortened: bool) -> String:
+	return UiFormat.short_count(count, true, 1000) if shortened else UiFormat.group_thousands(count)
 
 
 ## Each resource [param party] is short of for a rank costing [param each] of every resource,
@@ -320,8 +339,18 @@ static func each_short(party: Party, each: int) -> String:
 ## What a rank costing [param each] of every resource takes beyond that from the resources
 ## [param party] has to spare, for those it is short of, from [param paid]
 ## ([method Upgrades.payment]), in words that fit the row: "Short 2 clay: pays 5 embers",
-## "Short of two: others pay 8" (the card names each, [method each_paid]).
+## "Short of two: others pay 8" (the card names each, [method each_paid]). Counts too long for the
+## row are shortened, what is short rounded up: "Short 12.4k embers: pays 37.0k clay".
 static func swap_of_each(party: Party, each: int, paid: Dictionary[StringName, int]) -> String:
+	var whole: String = _swap_of_each(party, each, paid, false)
+	if UiText.width(whole) <= text_column(EACH_BUTTON_WIDE).size.x:
+		return whole
+	return _swap_of_each(party, each, paid, true)
+
+
+static func _swap_of_each(
+	party: Party, each: int, paid: Dictionary[StringName, int], shortened: bool
+) -> String:
 	var shorts: int = 0
 	var short_named: String = ""
 	var pays: int = 0
@@ -331,17 +360,23 @@ static func swap_of_each(party: Party, each: int, paid: Dictionary[StringName, i
 		var short: int = each - party.resource(held_id)
 		if short > 0:
 			shorts += 1
-			short_named = "%s %s" % [UiFormat.group_thousands(short), ResourceIcon.plural(held_id)]
+			short_named = "%s %s" % [_missing(short, shortened), ResourceIcon.plural(held_id)]
 		var over: int = paid.get(held_id, 0) - each
 		if over > 0:
 			pays += 1
 			over_all += over
-			pays_named = "%s %s" % [UiFormat.group_thousands(over), ResourceIcon.plural(held_id)]
+			pays_named = "%s %s" % [_paying(over, shortened), ResourceIcon.plural(held_id)]
 	var short_of: String = short_named if shorts == 1 else "of %s" % _counted(shorts, "")
 	var paying: String = "pays %s" % pays_named
 	if pays != 1:
-		paying = "others pay %s" % UiFormat.group_thousands(over_all)
+		paying = "others pay %s" % _paying(over_all, shortened)
 	return "Short %s: %s" % [short_of.strip_edges(), paying]
+
+
+## [param count] a swap pays, whole, or with [param shortened] from 1,000 in thousands or
+## millions.
+static func _paying(count: int, shortened: bool) -> String:
+	return _thousands(count) if shortened else UiFormat.group_thousands(count)
 
 
 ## What each resource [param paid] ([method Upgrades.payment]) gives beyond [param each] for
@@ -368,11 +403,10 @@ static func _listed(parts: PackedStringArray) -> String:
 	return "%s and %s" % [", ".join(parts.slice(0, parts.size() - 1)), parts[parts.size() - 1]]
 
 
-## [param value] with its thousands shortened to three figures: "950", "1.5k", "34.9k".
+## [param value] with its thousands shortened to three figures, rounded down: "950", "1.5k",
+## "34.9k".
 static func _thousands(value: int) -> String:
-	if value < 1000 or value >= 10_000:
-		return UiFormat.short_count(value)
-	return "%d.%dk" % [value / 1000, (value % 1000) / 100]
+	return UiFormat.short_count(value, false, 1000)
 
 
 ## What a party short of [param gold] gold and [param resource] of [param def]'s resource is
