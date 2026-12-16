@@ -23,7 +23,8 @@
     python tools/dev.py sim --seed=N --minutes=M [--target-depth=D] [--stable-seconds=S]
                             [--buy-upgrades] [--timeline] [--spend-talents] [--winding]
                             [--travel] [--recruit] [--farm=AREA] [--rotate] [--gather]
-                            [--save=FILE] [--write-save=FILE] [--series=E] [--table]
+                            [--save=FILE] [--write-save=FILE] [--stop-beaten=AREA]
+                            [--series=E] [--table]
                                          run the simulation headless, print a JSON summary
                                          (--table: its rows every E minutes as text)
 
@@ -1679,6 +1680,8 @@ def command_sim(args: argparse.Namespace) -> int:
         options.append("--rotate=true")
     if args.gather:
         options.append("--gather=true")
+    if args.stop_beaten is not None:
+        options.append(f"--stop-beaten={args.stop_beaten}")
     if args.save is not None:
         options.append(f"--save={Path(args.save).resolve()}")
     if args.write_save is not None:
@@ -1976,7 +1979,12 @@ def build_parser() -> argparse.ArgumentParser:
     sim.add_argument(
         "--gather",
         action="store_true",
-        help="go back to an area for the resource the next Colony rank cannot be paid without",
+        help="go back to an area for the resource a waiting recruit or the next Colony rank lacks",
+    )
+    sim.add_argument(
+        "--stop-beaten",
+        metavar="AREA",
+        help="end the run once this area's guardian first falls",
     )
     sim.add_argument("--save", metavar="FILE", help="start from this save (JSON) instead")
     sim.add_argument("--write-save", metavar="FILE", help="write the save of the run's end here")
