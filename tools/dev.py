@@ -22,7 +22,8 @@
                                          frame to .shots/N.png (needs ffmpeg on PATH)
     python tools/dev.py sim --seed=N --minutes=M [--target-depth=D] [--stable-seconds=S]
                             [--buy-upgrades] [--timeline] [--spend-talents] [--winding]
-                            [--travel] [--recruit] [--farm=AREA] [--series=E] [--table]
+                            [--travel] [--recruit] [--farm=AREA] [--rotate] [--gather]
+                            [--save=FILE] [--write-save=FILE] [--series=E] [--table]
                                          run the simulation headless, print a JSON summary
                                          (--table: its rows every E minutes as text)
 
@@ -1674,6 +1675,14 @@ def command_sim(args: argparse.Namespace) -> int:
         options.append("--recruit=true")
     if args.farm is not None:
         options.append(f"--farm={args.farm}")
+    if args.rotate:
+        options.append("--rotate=true")
+    if args.gather:
+        options.append("--gather=true")
+    if args.save is not None:
+        options.append(f"--save={Path(args.save).resolve()}")
+    if args.write_save is not None:
+        options.append(f"--write-save={Path(args.write_save).resolve()}")
     if args.series is not None:
         if args.series <= 0:
             print(f"--series must be above 0 game minutes, not {args.series:g}")
@@ -1959,6 +1968,18 @@ def build_parser() -> argparse.ArgumentParser:
         help="once the Deep Maw falls (with --area: from the start) stay in this area at its safe"
         " stage",
     )
+    sim.add_argument(
+        "--rotate",
+        action="store_true",
+        help="once the four going down are at the level cap, send the benched heroes below it down",
+    )
+    sim.add_argument(
+        "--gather",
+        action="store_true",
+        help="go back to an area for the resource the next Colony rank cannot be paid without",
+    )
+    sim.add_argument("--save", metavar="FILE", help="start from this save (JSON) instead")
+    sim.add_argument("--write-save", metavar="FILE", help="write the save of the run's end here")
     sim.add_argument(
         "--series",
         type=float,
