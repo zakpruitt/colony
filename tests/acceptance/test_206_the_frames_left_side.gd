@@ -645,6 +645,9 @@ func test_r6_idle_draws_nothing() -> void:
 		_gold_situation(main)
 		hud.set_process(true)  # every frame as in play; only the simulation stands still
 		await get_tree().create_timer(SETTLE_SECONDS).timeout
+		# The count starts at a half's start, a frame after the drawers have seen it there.
+		to_blink_whole()
+		await _frames()
 		var what: String = "%s" % room
 		var watched: Dictionary[String, Control] = {
 			"the place plate": hud.place_panel,

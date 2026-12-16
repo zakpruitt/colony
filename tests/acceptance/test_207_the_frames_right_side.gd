@@ -579,6 +579,9 @@ func test_r7_idle_draws_nothing() -> void:
 		_situation(main, 3, 12, 2)  # dangerous stages on show, so a tick blinks
 		hud.set_process(true)  # every frame as in play; only the simulation stands still
 		await get_tree().create_timer(SETTLE_SECONDS).timeout
+		# The count starts at a half's start, a frame after the drawers have seen it there.
+		to_blink_whole()
+		await _frames()
 		var purse: Array[Control] = [hud.purse, hud.purse.gold_label, hud.purse.coin_icon]
 		for id: StringName in Content.resource_ids():
 			purse.append(hud.purse.labels[id])

@@ -148,6 +148,9 @@ func test_r4_an_idle_screen_sets_nothing() -> void:
 		main.hud.set_process(true)  # every frame as in play; only the simulation stands still
 		_open_windows(main)
 		await _wait(SETTLE_SECONDS)
+		# The count starts at a step's start, a frame after the drawers have seen it there.
+		to_bar_step(0)
+		await _frames()
 		for part: Control in _idle_parts(main):
 			_hear_draws(part)
 		var changes: int = WindowText.changes
