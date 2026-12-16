@@ -111,6 +111,8 @@ var bench: BenchWork
 ## The monsters killed in each area, and the ranks they earn.
 var mastery: AreaMastery
 var wariness: GuardianWariness = GuardianWariness.new()
+## The pets found, and the one going down: [member Simulation.pets].
+var pets: Pets = Pets.new()
 
 var _labyrinth: Labyrinth
 ## The area of [member _labyrinth], where the party is, and the areas' other state.
@@ -516,7 +518,8 @@ func _start_battle(room: LabyrinthChamber) -> void:
 		room.floor_columns().x,
 		room.floor_columns().y,
 		PartyPlaces.world_facing(self) > 0,
-		_rng.fork("battle/%d" % _battle_count)
+		_rng.fork("battle/%d" % _battle_count),
+		pets.fielded
 	)
 	state = State.FIGHTING
 	_emit(SimEvent.Kind.ENCOUNTER_STARTED, -1, -1, room.index)
@@ -598,6 +601,7 @@ func _reward(dead: Combatant) -> void:
 	_party.gold += gold
 	_emit(SimEvent.Kind.GOLD_GAINED, dead.id, -1, gold)
 	ResourceDrops.on_kill(self, dead, def)
+	PetFinds.on_kill(self, dead, def)
 	mastery.count(_here.id, def.guardian)
 	if def.guardian:
 		_areas.guardians_beaten[_here.id] = true

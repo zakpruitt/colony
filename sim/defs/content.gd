@@ -23,6 +23,7 @@ enum Kind {
 	RESOURCES,
 	GATES,
 	COSMETICS,
+	PETS,
 }
 
 const DATA_DIR: String = "res://data"
@@ -63,6 +64,7 @@ const KINDS: Array[Dictionary] = [
 		"def": preload("res://sim/defs/cosmetic_def.gd"),
 		"order": Order.BY_ORDER
 	},
+	{"folder": "pets", "def": preload("res://sim/defs/pet_def.gd"), "order": Order.BY_ORDER},
 ]
 
 ## Per kind, its definitions by key.
@@ -180,6 +182,16 @@ static func cosmetic(id: StringName) -> CosmeticDef:
 ## Every cosmetic id, in wardrobe order (by [member CosmeticDef.order], then id).
 static func cosmetic_ids() -> Array[StringName]:
 	return _ids_of(Kind.COSMETICS)
+
+
+## The pet with this id, or null if there is none.
+static func pet(id: StringName) -> PetDef:
+	return _find(Kind.PETS, id)
+
+
+## Every pet id, by [member PetDef.order], then id.
+static func pet_ids() -> Array[StringName]:
+	return _ids_of(Kind.PETS)
 
 
 ## The first area, in area order, that gives resource [param id]; &"" when none does.

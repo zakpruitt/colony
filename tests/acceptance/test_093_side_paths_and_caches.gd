@@ -42,6 +42,7 @@ const SAVE_KEYS: Array[String] = [
 	"mastery",
 	"open_areas",
 	"pace",
+	"pets",
 	"resources",
 	"seed",
 	"side_paths",

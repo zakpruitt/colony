@@ -58,6 +58,9 @@ enum Kind {
 	WARY_BEGAN,
 	WARY_ENDED,
 	MASTERY_GAINED,
+	PET_FOUND,
+	PET_FIELDED,
+	PET_ACTED,
 }
 
 var kind: Kind
@@ -113,6 +116,12 @@ var target_id: int = -1
 ## wary of, or was.
 ## For MASTERY_GAINED ([AreaMastery]): the rank reached, with [member target_id] the area's
 ## position in [method Content.area_ids].
+## For the pets' kinds ([Pets], [BattlePet]): PET_FOUND: the dead monster's kind's place in
+## [method Content.monster_ids], with [member source_id] the monster and [member target_id] the
+## pet's place in [method Content.pet_ids]; PET_FIELDED: 0, with [member target_id] the pet's
+## place, or -1 when it went back to camp and none goes down; PET_ACTED: 0, with
+## [member source_id] [constant PetDef.COMBATANT_ID], [member target_id] whom its use lands on and
+## [member ability_id] the pet's id.
 var amount: int = 0
 ## Crit for HIT; "is a heal" for PROJECTILE_LAUNCHED; "the heroes won" for ENCOUNTER_ENDED;
 ## "a hazard sprang" for QUEST_MISSED; "a shield absorbed it" for MISSED.

@@ -33,6 +33,7 @@
     <li><a href="#old-crypt">The Old Crypt</a></li>
     <li><a href="#ember-deep">Ember Deep</a></li>
     <li><a href="#guardian-notes">Guardians in a fight</a></li>
+    <li><a href="#pets">Pets</a></li>
 </ol></nav>
 
 <h2 id="growth">How monsters grow</h2>
@@ -186,6 +187,27 @@ then stays empty for 30 minutes of game time (20 by the clock). The first win ov
 area's one colour. Each moves by a script of its own, which poses its parts and draws what hangs off it
 (drips, smoke, trails, a wraith's lamp, the Bone Lord's circling hands and bone spikes) in that light.</p>
 
+<h2 id="pets">Pets</h2>
+<p>A pet is a rare find a monster drops, as Terraria drops things: a little creature that goes down with
+the party and does one thing of its own in a fight. A new game has none. Each monster killed rolls once
+for each pet its kind can drop that the colony has not found; nothing promises one, and a pet found never
+drops again. Time away rolls just as play does. Each pet comes from one kind of monster and from that area's
+guardian, so an area left behind is worth going back to.</p>
+<div class="table-wrap"><table>
+  <tr><th>Pet</th><th>Dropped by</th><th>What it does</th></tr>
+  <tr><td><strong>Gloop</strong>, a little slime</td><td>Slime, 1 kill in 300; Slime King, 1 in 15</td><td>Every 8 seconds of game time, the first 2 seconds in: the monster nearest the front hero is <em>slowed</em> for 4 seconds, a quarter longer between its strikes.</td></tr>
+  <tr><td><strong>Wick</strong>, a lost grave-light</td><td>Wraith, 1 in 1,000; Bone Lord, 1 in 15</td><td>Every 8 seconds, the first 4 seconds in: the standing hero with the lowest share of health is healed 4% of its maximum. With nobody hurt it waits, and heals on the first moment somebody is.</td></tr>
+  <tr><td><strong>Singe</strong>, a spark with legs</td><td>Fire imp, 1 in 2,000; Deep Maw, 1 in 15</td><td>Every 6 seconds, the first 2 seconds in: the monster nearest the front hero <em>burns</em> for 3 seconds, each second a quarter of the four heroes' average damage as the fight began.</td></tr>
+</table></div>
+<p>A found pet waits at camp. One at a time goes down with the party, beside the four heroes and in
+nobody's place. It is not a fighter: no monster aims at it, nothing hurts it, and a party that falls has
+lost whatever pet is with it. What it does follows the rules a hero's abilities do (the dead and the
+untouchable get nothing), and a monster its burn kills pays and counts as any kill. A fight keeps the pet
+it began with. Pets are flavour, not power: over ten hours of play each one changes the gold a party
+earns by under 5%. The game saves the pets found and the one going down.
+<span class="tag planned">Planned</span>: pets on screen (240) and the news of a find, with a choice of
+which goes down (241). Until then a game finds pets but has no way yet to send one down.</p>
+
 <aside class="built-by"><h2 class="small" id="built-by">Built by these specs</h2>
   <p>Each landed on <code>dev</code> as one pull request; the spec says what was asked and its "As built" what was made. The board is <code>specs/README.md</code>.</p>
   <ul class="specs">
@@ -196,6 +218,7 @@ area's one colour. Each moves by a script of its own, which poses its parts and 
     <li>052 Resources</li>
     <li>054 Zones on screen</li>
     <li>157 The Old Crypt's monsters</li>
+    <li>239 Pets in the simulation</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="camp.html">&larr; Camp and gold</a><a href="gallery.html">Pictures &rarr;</a></nav>

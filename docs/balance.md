@@ -1468,3 +1468,27 @@ some, so the final `--gather` fetches a recruit's resource too.
   hours to the end of the run at 300. The lever is the window itself (the last milestones later,
   through the Drill Yard's share or `_XP_SQUARED`, as for all eight at 100) or something to gain
   after them, which is a new system.
+
+## Pets (spec 239)
+
+A pet is flavour, not power: over ten real hours, each pet's gold gained, averaged over three
+seeds, must stay within 5% of a party with none. Measured with each pet given and sent down from the
+first step (`--pet=ID`) and with none; the gold gained is the last row's `gold_gained` of
+`--series=900`:
+
+```
+python tools/dev.py sim --seed=N --minutes=900 --buy-upgrades --spend-talents --winding --travel --series=900 [--pet=ID]
+```
+
+| Pet | Seed 1 | Seed 2 | Seed 3 | Average | Against none |
+|---|---|---|---|---|---|
+| None | 1,133,851 | 1,349,476 | 1,230,203 | 1,237,843 | |
+| Gloop | 1,072,547 | 1,290,805 | 1,285,217 | 1,216,190 | -1.8% |
+| Wick | 1,094,452 | 1,312,342 | 1,240,794 | 1,215,863 | -1.8% |
+| Singe | 1,094,447 | 1,318,316 | 1,284,926 | 1,232,563 | -0.4% |
+
+Every run ends in Ember Deep with the four at level 36 to 39. All three are within 5%, so the
+numbers of R2 stand as written. The differences are the runs drifting apart, not the pets' worth: a
+pet changes a fight's ticks, every roll after it moves, and one seed's gold differs from another's by
+up to 19%. The pets found along the way (Gloop, Wick or Singe from their guardians at 1 in 15) wait
+at camp and change nothing.

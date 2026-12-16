@@ -36,6 +36,8 @@ var monsters: Array[Combatant]
 var echoes: Array[BattleEchoes.Echo] = []
 ## Whom each fighter aims at.
 var aim: BattleAim
+## The pet that came down with the heroes, or null: no fighter ([BattlePet]).
+var pet: BattlePet
 
 var _left: float
 var _right: float
@@ -53,14 +55,16 @@ var _projectiles: Array[BattleProjectile] = []
 var _fighters: Array[Combatant] = []
 
 
-## heroes_from_left: true if the heroes enter at `left` and face right.
+## heroes_from_left: true if the heroes enter at `left` and face right. [param pet_id] is the
+## pet that comes with the heroes, a [PetDef] id, or &"" for none.
 func _init(
 	heroes_in: Array[Combatant],
 	monsters_in: Array[Combatant],
 	left: float,
 	right: float,
 	heroes_from_left: bool,
-	rng: SimRng
+	rng: SimRng,
+	pet_id: StringName = &""
 ) -> void:
 	heroes = heroes_in.duplicate()
 	monsters = monsters_in.duplicate()
@@ -84,6 +88,10 @@ func _init(
 		c.state = Combatant.State.IDLE if c.health > 0 else Combatant.State.DEAD
 		c.reset_abilities()
 	_line_up(heroes_from_left)
+	if pet_id != &"" and Content.pet(pet_id) != null:
+		pet = BattlePet.new(Content.pet(pet_id), heroes, _hero_forward)
+		# Answered as a combatant, so what it leaves credits it; in neither side's list.
+		_by_id[PetDef.COMBATANT_ID] = pet.fighter
 	_check_end()
 
 
@@ -98,6 +106,8 @@ func step() -> void:
 	if not echoes.is_empty():
 		BattleEchoes.pulse(self)
 	_land_projectiles()
+	if pet != null:
+		pet.act(self)
 	for c: Combatant in _fighters:
 		if c.is_alive():
 			_act(c)
