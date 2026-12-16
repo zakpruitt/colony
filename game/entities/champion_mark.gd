@@ -4,8 +4,9 @@ extends Node2D
 ##
 ## A ring of its crown's gold ([constant GOLD]) lies round its feet, under the figure and in the
 ## glow's picture, brightening and dimming slowly; its lit lines are taken [constant GOLD_SHARE]
-## of the way to that gold ([method SpriteLook.set_champion]), so its body alone tells it from its
-## kind's, whose lines are all but the area's hot light. Over its head stands a small crown while
+## of the way to that gold ([method SpriteLook.set_champion]), and so are the bits its script draws
+## ([MonsterLife], in [method life_look]), so its body alone tells it from its kind's, whose lines
+## are all but the area's hot light. Over its head stands a small crown while
 ## it waits, and from its fight's start to its death a [constant BAR_SIZE] health bar, a dark
 ## track (the area light's dim) filled in the area's hot light, the crown at its left end. The
 ## bar follows the head (a monster that hovers carries it) and empties as the champion is hurt;
@@ -46,6 +47,7 @@ const RING_LOW: float = 0.55
 ## [member stroke_colours] (for tests).
 static var recording: bool = false
 static var _crown: Texture2D
+static var _life_look: ShaderMaterial
 
 ## The rectangles the last draw of the bar painted and their colours, the crown's box it drew
 ## (none when it drew no crown), and how many pixels the ring's last draw painted, while
@@ -101,6 +103,8 @@ static func put_on(sprite: CharacterSprite, monster: Combatant, world: World) ->
 	sprite.move_child(mark, 0)  # under the figure
 	sprite.champion = mark
 	sprite.look.set_champion(UiColours.colour(GOLD), GOLD_SHARE)
+	if sprite.monster != null:
+		sprite.monster.material = life_look()
 	mark.advance(0.0)
 	return mark
 
@@ -114,6 +118,19 @@ static func take_off(sprite: CharacterSprite) -> void:
 	sprite.remove_child(sprite.champion)
 	sprite.champion = null
 	sprite.look.set_champion(UiColours.colour(GOLD), 0.0)
+	if sprite.monster != null:
+		sprite.monster.material = null
+
+
+## The material a champion's [MonsterLife] draws its bits in: the figure's shader with only its
+## lit pixels taken to gold, as its figure's are. One, shared by every champion.
+static func life_look() -> ShaderMaterial:
+	if _life_look == null:
+		_life_look = ShaderMaterial.new()
+		_life_look.shader = CharacterSprite.FLASH_SHADER
+		_life_look.set_shader_parameter(&"champion_gold", UiColours.colour(GOLD))
+		_life_look.set_shader_parameter(&"champion_share", GOLD_SHARE)
+	return _life_look
 
 
 ## How much higher than over any other fighter a name or callout over [param sprite] stands: the

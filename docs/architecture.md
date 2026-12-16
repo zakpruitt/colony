@@ -874,7 +874,9 @@ loads on either with the same progress.
   takes the figure's lit lines `GOLD_SHARE` of the way to that gold (`SpriteLook.set_champion`,
   handed to the figure, its ribbon and its extras: `flash.gdshader`'s `champion_share` and
   `champion_gold`, on lit pixels only, so its dark lines and shading stay), since its kind's lines
-  are all but the area's hot light; `ChampionMark.take_off` undoes all of it. Names over a champion (`AbilityEffects._place_name`) stand
+  are all but the area's hot light. The bits its `MonsterLife` draws (a Deep Horror's eye, a
+  Spider's dots) are in the light of the area too, so the life draws in `ChampionMark.life_look`,
+  the same shader with only the gold set. `ChampionMark.take_off` undoes all of it. Names over a champion (`AbilityEffects._place_name`) stand
   `ChampionMark.room_over` higher. `AbilityEffects` hands a fresh `CHAMPION_MET` to
   `ChampionEffects.call_out` (`Champion!` in the area's hot light, 2x, outlined, over the mark and
   clear of the names, in the pool's `champion_callout` budget; while it shows it steps up clear of

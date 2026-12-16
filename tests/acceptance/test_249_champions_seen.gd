@@ -190,6 +190,12 @@ func test_r1_plainly_marked() -> void:
 	assert_between(share, 0.5, 0.95, "(the gold reads, and a little of each line is left)")
 	var left: float = other.look.figure.get_shader_parameter(&"champion_share") as float
 	assert_eq(left, 0.0, "the other's lines as its kind's")
+	var bits: ShaderMaterial = champion.monster.material as ShaderMaterial
+	assert_not_null(bits, "the bits its script draws in a look of their own")
+	if bits != null:
+		assert_eq(bits.get_shader_parameter(&"champion_gold") as Color, gold, "in gold too")
+		assert_eq(bits.get_shader_parameter(&"champion_share") as float, share, "as far")
+	assert_null(other.monster.material, "the other's bits as its kind's")
 	assert_eq(mark.ring_colour(), gold, "a ring of the crown's gold")
 	# Waiting: the ring and the crown painted, no bar.
 	assert_false(mark.bar_shown(), "no bar while it waits")
