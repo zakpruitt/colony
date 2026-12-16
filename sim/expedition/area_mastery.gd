@@ -10,7 +10,7 @@ extends RefCounted
 ## ([method count]); a rank gained is told as MASTERY_GAINED. The kills are saved ([AreaSave])
 ## and in the state hash once any area has one.
 
-const KILLS: int = 60
+const KILLS: int = 75
 const RANKS: int = 20
 const SHARE: float = 0.04
 ## What a guardian killed counts for.

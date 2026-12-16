@@ -19,7 +19,7 @@ const ROUTE_HASH: String = "cacbae58e5bbc4fe8db95b903945d3e775fac9db988ffd8542cd
 ## Re-recorded by spec 222, whose kills pay by level and whose fallen heroes learn too.
 ## Re-recorded by spec 224, whose guardians are walls a beaten party keeps from.
 ## Re-recorded by spec 227, whose kills are counted by area and pay more as its ranks grow.
-const QUIET_HASHES: Dictionary[int, int] = {3: 3620598973, 8: 3369081057}
+const QUIET_HASHES: Dictionary[int, int] = {3: 2876446998, 8: 3225633626}
 const QUIET_TICKS: int = 6000
 ## The keys of a save before this spec, the side path order spec 096 added and the bench and
 ## artifacts spec 112 added, the wardrobe spec 230 added, the resources gathered spec 223 added,

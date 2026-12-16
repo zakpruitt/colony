@@ -109,9 +109,9 @@ func _open_map(main: Main) -> AreaMapWindow:
 
 
 ## A kill count a little into pixel [param pixel] of a bar [param wide] pixels from rank 5's
-## 1,500 kills to rank 6's 2,160.
+## 1,875 kills to rank 6's 2,700.
 static func _pixel_from(pixel: int, wide: int) -> int:
-	return 1500 + ceili(pixel * (2160.0 - 1500.0) / wide) + 1
+	return 1875 + ceili(pixel * (2700.0 - 1875.0) / wide) + 1
 
 
 ## [param count] still frames of [param main], each drawn.
@@ -186,20 +186,20 @@ func test_r1_kills_are_counted_by_area() -> void:
 
 
 func test_r2_twenty_ranks_with_a_knee() -> void:
-	assert_eq(AreaMastery.KILLS, 60, "60 kills")
+	assert_eq(AreaMastery.KILLS, 75, "75 kills, as fitted")
 	assert_eq(AreaMastery.RANKS, 20, "twenty ranks")
 	assert_almost_eq(AreaMastery.SHARE, 0.04, 0.000001, "4% a rank")
 	var mastery: AreaMastery = Simulation.new(SEED).expedition.mastery
 	# Kills: the rank, and the kills its next asks.
 	var table: Dictionary[int, Vector2i] = {
-		0: Vector2i(0, 60),
-		59: Vector2i(0, 60),
-		60: Vector2i(1, 240),
-		239: Vector2i(1, 240),
-		240: Vector2i(2, 540),
-		1500: Vector2i(5, 2160),
-		23_999: Vector2i(19, 24_000),
-		24_000: Vector2i(20, 0),
+		0: Vector2i(0, 75),
+		74: Vector2i(0, 75),
+		75: Vector2i(1, 300),
+		299: Vector2i(1, 300),
+		300: Vector2i(2, 675),
+		1875: Vector2i(5, 2700),
+		29_999: Vector2i(19, 30_000),
+		30_000: Vector2i(20, 0),
 		1_000_000: Vector2i(20, 0),
 	}
 	for killed: int in table:
@@ -222,7 +222,7 @@ func test_r3_what_a_rank_pays() -> void:
 	var purse: float = 0.0
 	# Kills in Ember Deep, where the party is, and in the Claypits.
 	var cases: Array[Vector3i] = [
-		Vector3i(0, 0, 0), Vector3i(1500, 0, 5), Vector3i(24_000, 0, 20), Vector3i(0, 24_000, 0)
+		Vector3i(0, 0, 0), Vector3i(1875, 0, 5), Vector3i(30_000, 0, 20), Vector3i(0, 30_000, 0)
 	]
 	for each: Vector3i in cases:
 		var sim := Simulation.new(SEED)
@@ -241,10 +241,10 @@ func test_r3_what_a_rank_pays() -> void:
 	var drop: int = ResourceDrops.amount_at(MonsterDef.Size.LARGE, 1)
 	var rates: Dictionary[Vector3i, int] = {
 		Vector3i(0, 0, 1): 110,
-		Vector3i(1500, 0, 1): 132,
-		Vector3i(24_000, 0, 1): 198,
-		Vector3i(0, 24_000, 1): 110,
-		Vector3i(1500, 0, 0): 120,
+		Vector3i(1875, 0, 1): 132,
+		Vector3i(30_000, 0, 1): 198,
+		Vector3i(0, 30_000, 1): 110,
+		Vector3i(1875, 0, 0): 120,
 	}
 	for each: Vector3i in rates:
 		var sim := Simulation.new(SEED)
@@ -265,7 +265,7 @@ func test_r3_what_a_rank_pays() -> void:
 		assert_eq(sim.party.resource(resource), 50 * drop * rates[each] / 100, what)
 	# XP is not touched.
 	var learned := Simulation.new(SEED)
-	learned.expedition.mastery.restore(MOSSY, 24_000)
+	learned.expedition.mastery.restore(MOSSY, 30_000)
 	var xp := Simulation.new(SEED)
 	run_ticks(learned, ticks_in(60.0))
 	run_ticks(xp, ticks_in(60.0))
@@ -327,7 +327,7 @@ func test_r5_seen_on_the_map() -> void:
 	var sim: Simulation = main.simulation
 	var mastery: AreaMastery = sim.expedition.mastery
 	sim.expedition.travel.open[CLAYPITS] = true
-	mastery.restore(MOSSY, 1700)
+	mastery.restore(MOSSY, 2200)
 	var map: AreaMapWindow = await _open_map(main)
 	var row: AreaMapRow = map.row(MOSSY)
 	assert_true(row.mastery_label.is_visible_in_tree(), "Mossy Hollow's mastery shows")
@@ -336,14 +336,14 @@ func test_r5_seen_on_the_map() -> void:
 	assert_true(bar.is_visible_in_tree(), "with its bar")
 	var wide: int = int(bar.size.x)
 	assert_gt(wide, 20, "(a bar of some width)")
-	var filled: int = floori(wide * (1700.0 - 1500.0) / (2160.0 - 1500.0))
+	var filled: int = floori(wide * (2200.0 - 1875.0) / (2700.0 - 1875.0))
 	assert_eq(bar.filled, filled, "filled toward the next rank")
 	assert_eq(bar.drawn_rects.size(), 2, "drawn: its track and its fill")
 	if bar.drawn_rects.size() == 2:
 		assert_eq(bar.drawn_rects[1].size.x, float(filled), "the fill as wide")
 		assert_eq(bar.drawn_rects[0].size.x, float(wide), "the track the whole bar")
 	var tip: String = map.tip.text_for(row.mastery_label)
-	assert_eq(tip, "1,700 monsters slain here; rank 6 at 2,160", "its tip: kills and the next")
+	assert_eq(tip, "2,200 monsters slain here; rank 6 at 2,700", "its tip: kills and the next")
 	# An open area with none, and the last rank.
 	assert_eq(map.row(CLAYPITS).mastery_label.text, "Mastery 0: +0% here", "none yet")
 	mastery.restore(CLAYPITS, 30_000)
@@ -380,7 +380,7 @@ func test_r5_seen_on_the_map() -> void:
 	assert_eq(map.worded, worded + 1, "the bar's pixel moves: worded once")
 	assert_eq(bar.filled, filled + 1, "a pixel more")
 	assert_eq(bar.draws, draws + 1, "drawn once")
-	mastery.restore(MOSSY, 2160)
+	mastery.restore(MOSSY, 2700)
 	await _still_frames(main, 2)
 	assert_eq(row.mastery_label.text, "Mastery 6: +24% here", "a rank: reworded")
 
