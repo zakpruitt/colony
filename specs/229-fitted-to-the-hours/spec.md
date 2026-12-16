@@ -1,9 +1,9 @@
 # 229 — Fitted to the hours
 
-- **Status:** in-progress
+- **Status:** landed on dev (2026-12-16)
 - **Milestone:** Economy pass
 - **Depends on:** 221 to 227
-- **Pull request:** —
+- **Pull request:** [#237](https://github.com/zakpruitt/colony/pull/237)
 
 ## Intent
 

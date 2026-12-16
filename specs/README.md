@@ -383,5 +383,16 @@ only and waits for his playtest. One lane that changes `sim/` runs at a time.
 | 236 | [Character skins](236-character-skins/spec.md) (a skin is another sheet with its class's rig; two placeholder skins reworked from the Knight's and the Mage's; one answer for which sheet a hero wears): landed ([#235](https://github.com/zakpruitt/colony/pull/235); the Warden and the Stargazer; worn cold in a guardian fight 7.1 to 7.9 ms) | 230 to 235 |
 | 238 | [A blink counted on its own clock](238-a-blink-counted-on-its-own-clock/spec.md) (test_216's R8 failed three CI runs by one draw; it sets the shared blink clock first): landed ([#234](https://github.com/zakpruitt/colony/pull/234); the test read the clock a sliver after the nodes did, no node drew twice) | 216 |
 | 227 | [Area mastery](227-area-mastery/spec.md) (kills in an area raise its mastery, twenty ranks with a knee, each +4% gold and resources there; seen on the Map): landed ([#236](https://github.com/zakpruitt/colony/pull/236); `KILLS` fitted to 75, an area farmed alone at rank 20 in about 30 h; gold an hour 72 to 88% up at 45 h) | 224, 225, 226 |
-| 229 | [Fitted to the hours](229-fitted-to-the-hours/spec.md) (numbers only: every milestone brought into its window on three seeds, measured out to 300 hours; nothing left idle): in-progress | 221 to 227 |
-| 237 | [What a look costs](237-what-a-look-costs/spec.md) (every look priced by hours of income in the fitted economy; the wardrobe outlasts the upgrades; the wiki and roadmap made true): approved, waits for 229 | 229, 230 to 236 |
+| 229 | [Fitted to the hours](229-fitted-to-the-hours/spec.md) (numbers only: every milestone brought into its window on three seeds, measured out to 300 hours; nothing left idle): landed ([#237](https://github.com/zakpruitt/colony/pull/237); seven of nine milestones in their windows on every seed; all eight at 100 near 200 h, not 300, and embers unspent: Zak accepted both, an endgame spec to follow) | 221 to 227 |
+| 237 | [What a look costs](237-what-a-look-costs/spec.md) (every look priced by hours of income in the fitted economy; the wardrobe outlasts the upgrades; the wiki and roadmap made true): approved, waits for 239 (both change the `sim` tool) | 229, 230 to 236 |
+
+### Pets (2026-12-16 on)
+
+Zak asked for pets that join the party, do something of their own and are found at random, as rare
+drops are in Terraria: three to begin with, none at the start.
+
+| Spec | Status | Depends on |
+|---|---|---|
+| 239 | [Pets in the simulation](239-pets-in-the-simulation/spec.md) (three pets as data, each a rare drop of one monster and its area's guardian; one goes down with the party and helps in a fight; saved): in-progress | 229 |
+| 240 | [A pet at the party's heels](240-a-pet-at-the-partys-heels/spec.md) (three small placeholder figures that follow, idle, and are seen to help): approved, waits for 239 | 239 |
+| 241 | [Pets at Camp](241-pets-at-camp/spec.md) (a find announced, a Pets tab to choose one, hints at those not found, the away report): approved, waits for 240 | 239, 240 |

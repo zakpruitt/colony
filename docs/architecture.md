@@ -942,12 +942,12 @@ depth 10 and every depth below. `Expedition.stable_seconds` reads that curve at 
 by hand (a test, the `sim` tool) holds flat at every depth. A cleared chamber refills after
 `DepthTiming.respawn_seconds_at(depth)`: 5 s at depth 1, rising evenly to `Expedition.RESPAWN_SECONDS` (90 s)
 at depth 10; a beaten guardian's chamber still waits `GUARDIAN_RESPAWN_SECONDS`. Each `ChamberState` knows its
-depth for that. Reaching level n takes `20 (n - 1) + 3 (n - 1)² n² / 10` XP,
-whole-number division (`Hero.xp_for_level`, spec 222): 21 for level 2, 200 for level 5, 91,871 for
-level 24 and 29,404,980 for level 100, `Hero.LEVEL_CAP`, the last; past it the cap's total. A hero at
+depth for that. Reaching level n takes `20 (n - 1) + 6 (n - 1)² n² / 10` XP,
+whole-number division (`Hero.xp_for_level`, specs 222 and 229): 22 for level 2, 320 for level 5, 183,282 for
+level 24 and 58,807,980 for level 100, `Hero.LEVEL_CAP`, the last; past it the cap's total. A hero at
 the cap gains no level, keeps no XP past that total and is told of none (`BenchWork.give`, through which
 `Expedition._give_xp` gives every XP, sends no `XP_GAINED`). A kill pays by the level it is killed at (`KillReward`): its XP times
-`KillReward.XP_GROWTH` (1.06) and the gold rolled times `GOLD_GROWTH` (1.08) a level past the monster's
+`KillReward.XP_GROWTH` (1.05) and the gold rolled times `GOLD_GROWTH` (1.08) a level past the monster's
 base level, rounded, before a vault's factor and the gold upgrade; `QuestDef.kill_value` grows each
 monster alike, so quests and caches follow. Every hero going down is given a kill's XP, and a rune stone's
 or a cache's, standing or fallen; a fallen one that levels stays at 0 health until revived. `python tools/dev.py sim
