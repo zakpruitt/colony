@@ -1,9 +1,9 @@
 # 227 — Area mastery
 
-- **Status:** in-progress
+- **Status:** landed
 - **Milestone:** Economy pass
 - **Depends on:** 224, 225, 226
-- **Pull request:** —
+- **Pull request:** [#236](https://github.com/zakpruitt/colony/pull/236)
 
 ## Intent
 
