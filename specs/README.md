@@ -396,3 +396,12 @@ drops are in Terraria: three to begin with, none at the start.
 | 239 | [Pets in the simulation](239-pets-in-the-simulation/spec.md) (three pets as data, each a rare drop of one monster and its area's guardian; one goes down with the party and helps in a fight; saved): in-progress | 229 |
 | 240 | [A pet at the party's heels](240-a-pet-at-the-partys-heels/spec.md) (three small placeholder figures that follow, idle, and are seen to help): approved, waits for 239 | 239 |
 | 241 | [Pets at Camp](241-pets-at-camp/spec.md) (a find announced, a Pets tab to choose one, hints at those not found, the away report): approved, waits for 240 | 239, 240 |
+
+### The overnight run of 2026-12-16
+
+Zak approved 229's merge and the three pets, and asked for a night of work on the game and on this
+process. What the lead specs alone tonight is provisional, merges into `dev` and waits for his playtest.
+
+| Spec | Status | Depends on |
+|---|---|---|
+| 242 | The guides (not a spec: built by the lead): `CLAUDE.md`, which every agent loads whole, cut from 39 KB to 11; its lessons moved word for word to `docs/guides/`, one guide a part of the game, and a tool test holds the size: landed | none |

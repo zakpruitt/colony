@@ -747,7 +747,7 @@ the frames) and `spark` (`white`), all Deepglow sheets.
   the oldest. With nothing live a drawer does not redraw; it redraws once more to clear.
 - **A new ability's look** is a function in its class's drawer: add its id to `abilities()`, begin its acts
   in `_used` (or `_started`, `_landed`, `_struck`) and draw them in `_draw_act` by their `look`. A later
-  landing is the drawer's `LandingBook`'s to hand it (`CLAUDE.md`).
+  landing is the drawer's `LandingBook`'s to hand it (`docs/guides/world.md`).
 - **The Knight's looks** (`knight_drawer.gd`; a look too big for it gets a `RefCounted` of its own beside
   it, `knight_skyfall.gd`, `knight_guard.gd`, `knight_whirl.gd`, that the drawer hands its acts to).
   Arcs and columns of heat, a line each:
@@ -1467,7 +1467,7 @@ the docstring of `tools/sfx.py`: one or more `[part]`s, each a wave (`square`, `
 2. Bake it: `python tools/art.py bake <path>` writes the `.png` sheet and `.json` beside it.
 3. Lint it: `python tools/art.py lint`.
 4. Look at it: `python tools/dev.py shot --scene=res://game/art/gallery.tscn --name=gallery`, at 4x and at 1x,
-   and in the game with a shot (`CLAUDE.md`, "Looking at the game"). Copy the baked sheet to
+   and in the game with a shot (`docs/guides/looking.md`). Copy the baked sheet to
    `docs/wiki/sprites/` for the wiki.
 5. Zak approves new art.
 

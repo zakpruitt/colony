@@ -1,0 +1,46 @@
+# The world on screen
+
+Read this before changing `game/world/`, `game/effects/`, a listener or a class's drawer.
+
+- **`World.effects_layer` holds only passing effects.** Specs 010 and 024 check it has no children after a
+  few quiet seconds, so a node that stays (marks, overlays) goes beside it in the `World`, at
+  `World.EFFECTS_Z` with `z_as_relative = false`, not inside it.
+
+- **A room on screen is not its rectangle** (spec 100). On a winding stage each room is drawn cut to a
+  `RoomShape`: only the lowest 4 rows of `LabyrinthChamber.rect` are sure to be open, and tiles above the
+  rectangle may be. Whatever hangs from a ceiling or stands against a wall above those rows asks
+  `LabyrinthView.shapes(depth).shape_of(room).ceiling_row(column)` or `LabyrinthView.is_open(tile)`;
+  `open_rects_near` answers a room with a rectangle that holds earth. A test that wants a room's open
+  tiles takes them from the shape too (`test_090`'s `_open_tiles`).
+- **A view that reacts to events starts nothing for a stale one.** Ask `World.may_animate(event)` (and
+  nothing else) before starting a move, an effect, a sound or a flash, and clear what is running when
+  `World.catching_up()`; otherwise a stall or a fast-forward leaves things playing for events long past
+  (specs 057, 076). A passing effect goes in `World.fx`, the one `FxPool`, under its budget. A
+  listener connects its own `_on_sim_event` in its own setup to `World.listeners`, naming the kinds
+  it hears (`world.listeners.hear(_on_sim_event, [SimEvent.Kind.HIT, ...])`; none, every kind), and
+  is called for those and no other, in the order it connected (spec 198). One that keeps something
+  from every event (the event before, a tick's credit, a book's landings) hears every kind. The
+  `harness` step fails a `sim_event.connect` under `game/` outside `world.gd`; tests and tools may
+  still connect to `World.sim_event` and emit it, and its first listener tells `World.listeners`. A new
+  listener there is seen by two tests outside most specs' paths: `test_198`'s R2 pins every
+  listener's name in order (`ORDER`) and `test_076`'s R4 wants each named `_on_sim_event` (or
+  `hear`, the looks'): a spec that adds one names both in its paths.
+
+- **A class's abilities are drawn by a look each, added to its drawer** (`game/effects/classes/`,
+  spec 188). Write a look per ability extending `AbilityLook` (through the class's base, such as
+  `MageLook`, where it has one) and add each in the drawer's `_init` (`add_look(id, look)`).
+  `ClassDrawer` keeps the looks, the `LandingBook` and the handing of every event, act and landing
+  to its look; a class's drawer holds only what that class draws, the values its book and measures
+  are made with, and an override (calling `super`) where it differs. No drawer keeps landings,
+  reach or shots due itself: the `harness` step fails a `_settle`, `_reach`, `_find_shots` or
+  `_drop_landings` anywhere under that folder, a look's private helper too (name such a helper for
+  what it measures). Shared helpers live once: `DrawerEffects` (`last_landing`, `added_by`,
+  `own_later`, `floor_wave`), `DrawerMath` (`ease_out`, `play_out`, `blinked`), `DrawerCanvas`
+  (`world`, `rng`, `floor_row`), `DrawerFighters` (`height_of`, `middle_of`, `head_of`,
+  `standing`), `ClassDrawer` (`find`, `keep`, `shape_of`, `reached`, `reached_at`, `_augment_of`,
+  `_shapes`, `_let_go`, `_run`); `harness` fails a copy, a look's or a drawer's function of the same name
+  too (the Cleric's wider search is `find_on`), and holds `ClassDrawer` to 17 public methods and a
+  class's drawer to 12. A look's local named for a hook (`status`, `struck`) shadows it, which is
+  an error: name it otherwise. A drawer a test puts in late (`ClassDrawers.put`) hears each event
+  after `ClassDrawers` has handed it on, so its book opens no landing: the test makes
+  `ClassDrawers` listen again, last (`test_188`'s R3).

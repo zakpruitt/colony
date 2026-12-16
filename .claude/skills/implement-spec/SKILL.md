@@ -9,13 +9,15 @@ You are in your own git worktree. Other lanes are working in theirs at the same 
 
 ## 1. Set up
 
-1. Read `CLAUDE.md`, `docs/architecture.md`, then the spec, start to finish.
+1. Read `CLAUDE.md`, then the spec, start to finish, then the guides (`docs/guides/`) and the sections of
+   `docs/architecture.md` that `CLAUDE.md`'s table gives for the spec's Paths. Find a section by its heading;
+   do not read that file end to end.
 2. Check the spec's status is `approved` or `provisional`. If it is `draft`, stop and report.
 3. `git fetch origin && git switch -c spec/NNN-slug origin/dev`. All spec work branches from `dev` and is
    merged back into `dev`; `main` only moves when Zak promotes a playtested `dev`. A new worktree can start
    on an old commit: if the spec file is missing or differs from `origin/dev`'s, you are not on `origin/dev`.
 4. `python tools/dev.py import`: a new worktree has no import cache, and nothing runs without one.
-   If the spec changes how the game looks, also read "Looking at the game" in `CLAUDE.md`.
+   If the spec changes how the game looks, also read `docs/guides/looking.md`.
 5. `python tools/dev.py check --only=format,boundary,harness,compile` should pass before you change anything
    (CI has already run the tests on `dev`; do not spend the whole suite repeating it). If it does not, report
    that instead of building on it.
@@ -120,7 +122,8 @@ request names the commit that holds the hash.
 1. `python tools/dev.py format`. Re-read the spec against your diff (`git diff origin/dev...HEAD`): every
    requirement met, nothing extra, nothing outside Paths.
 2. If the change shows on screen, take the shots the spec's "To look at" asks for and look at them.
-3. If you learned something a future lane would trip over, add it to the relevant skill or `CLAUDE.md` as a
+3. If you learned something a future lane would trip over, add it to the relevant skill or the guide of that part of the game
+   (`docs/guides/`; `CLAUDE.md` only for a rule every lane needs) as a
    separate `docs(harness): …` commit.
 4. `git fetch origin && git rebase origin/dev`, then the one full `python tools/dev.py check` (it imports the
    project first, so scripts the rebase brought are seen). It must end `check: PASS`, and its test count

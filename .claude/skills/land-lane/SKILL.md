@@ -44,7 +44,7 @@ description: For the lead session - spawn an implementer lane for an approved Co
   `specs/README.md`); otherwise leave the pull request open for him. Never merge anything to `main`: Zak
   promotes `dev` after a playtest.
 - After merging: set the spec `landed` with the pull request link, update the board, commit to `dev`. If the
-  lane's pull request changed a skill or `CLAUDE.md`, mention it to Zak: harness changes are his to see.
+  lane's pull request changed a skill, a guide or `CLAUDE.md`, mention it to Zak: harness changes are his to see.
 - Before a shot of `dev` after a merge that adds a `class_name` or an asset, run `python tools/dev.py
   import` in the main checkout: its import cache does not know the new class yet, a script that names
   it fails to load, and the shot's world comes out plain grey with the UI drawn over it, which looks

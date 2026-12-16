@@ -1,0 +1,88 @@
+# The UI
+
+Read this before changing anything under `game/ui/` or `game/hud/`, a window, a key or a word on screen.
+
+- **A new key goes in the key table.** `KeyBook.ROWS` (`game/ui/key_book.gd`) holds every key the game answers
+  to (a bar window's key is its `WindowEntry`'s, in `WindowBook`); the help's list is `KeyBook.entries()`.
+  Spec 030's R3 test reads every `KEY_…` name in `game/` and fails on one the table does not cover (so do not
+  name a constant `KEY_…`), and presses each listed key to see it do something. Input code asks
+  `KeyBook.pressed(event, key)` (or `fresh_key`), never `key.echo` itself (the `harness` step fails on a
+  `.echo` read under `game/` outside `key_book.gd`), and a sentence that names a key asks
+  `KeyBook.label(action)` for its letter. The help's width follows its longest row: a longer phrase in
+  `KeyBook.ROWS` widens it until it meets the journal at 960x540 and `test_058` fails, so run that
+  after rewording a row.
+
+- **Two layers on screen** (`docs/architecture.md`, specs 058 and 062). The world draws at 640x360 in
+  `Main.world_viewport`; every window and piece of UI goes on `UiRoot` (`Main.ui`) in UI pixels, themed by
+  `UiTheme`, text by `UiText`. Input stays in 640x360 coordinates: `UiRoot.ui_to_world()` turns a UI point into one.
+  A window content's `get_combined_minimum_size()` read in its `setup` is wrong: its buttons take their size
+  from the theme only once it is on the layer, so measure again as it opens (`ShopWindow._fit_heroes`). A
+  `UiButton` draws `lit` only with `toggle_mode` on, its default: a tab row that turns it off never shows
+  its open tab.
+- **A colour on the UI layer is a `UiColours` name** (spec 177; `docs/style-bible.md`, "The UI in
+  Deepglow"), and so is a colour of the world's words and bits (spec 180). There is one list of
+  colours, `assets/style/deepglow.txt`, and every sheet names its colours from it (spec 187); nothing
+  under `game/` asks a `Palette`: the `harness` step fails on `Palette.` there. `UiText.label`,
+  `WindowText.set_colour`, `UiBar` and `UiTheme.box` take a UI colour's name, a class's or an area's
+  light; any other name is an error and shows magenta. A test of a colour compares with
+  `UiColours.colour(name)`. A panel's stylebox
+  (`UiTheme.WINDOW`, `FRAME`, `TIP`) is a `UiTheme.PanelBox`, not a `StyleBoxFlat`: a cast to that is
+  null. A bar drawn with `UiBar.draw_bar` shimmers only when its owner redraws: redraw on a change of
+  `UiBar.step()`.
+  That clock is static and shared by every test in a process, and whatever blinks reads it
+  (`FramePiece.blink_dim`): a test that reads a blinking thing's colour first ticks `UiBar` to a
+  known half (`test_063`), or CI fails in a shard where an earlier test left it dim.
+  A `UiButton` draws its own plate, border, icon and text (spec 203; the theme's `UiButton`
+  variation draws nothing): its plate is painted in `_notification(NOTIFICATION_DRAW)`, before
+  the `draw` signal, so what a caller paints from that signal (`ShopRow`'s lines under a price)
+  stays over it. It is sized by its theme font (bold, as the layouts were measured) and draws its
+  text plain inside that room: a line placed under its text measures the plain weight.
+  A quiet `UiButton` is sized bold and draws plain like any other: where its text's place matters
+  (a `-` beside a number), give it `UiText.font()` so its size is its ink's. `UiTip.point_at`
+  answers the first attached control that holds the point: attach a plate's rows before the plate.
+  An ease, flash or roll is for something fresh (a buy the window itself asked for, an event
+  `World.may_animate` allows): whatever changed while a piece was hidden, or in a catch-up, shows
+  at once, and a piece hidden mid-ease snaps to rest. A colour's name built with a format string
+  (`"%s_dim" % tint`) in a `_draw` is a string a frame: keep the name where the tint is set.
+  A `ShownValues` that sees a number only under a condition uses the same condition as the
+  words that show it, or a line keeps a stale number (a shop row short of gold once did).
+  A window content's `advance` runs every frame, open or not (`UiRoot`): one that rebuilds rows
+  returns unless it is seen, and its test opens the window first.
+  The Looks page (spec 232) is held no taller than the tallest talent tree by `test_211` R5,
+  `test_218` R3 and `test_113` R3 (its rows are 18 px, 4 px under a heading): a spec that adds rows
+  or headings there says how the page still fits. Whatever animates on a hero window fails
+  `test_211` R8 (a resting window draws nothing) unless a shader plays it: paint it once and give
+  it a `TIME`-driven material, as the effect swatches do (`HeroEffects.for_picture`). A new
+  showcase moment shifts the random rolls of every moment after it, so `test_018` can lose a
+  later one (`gate_sealed`): run it after adding a moment and move the new one if so. A static
+  function named like a common parameter (`look`) shadows it in every function of the class, an
+  error.
+  An effect placed over a fighter's head asks `DrawerFighters.head_of` (a hat counts), never
+  `height_of`, which is the bare sheet's canvas: right for a share of a body's height, inside a
+  hat over the head.
+  A node that records what its `_draw` painted records nothing while hidden: a test shows it and
+  awaits two frames before reading. A `static var` comes before a script's instance variables
+  (gdlint's `class-definitions-order`).
+  A test of the Looks page finds a row by its id (`page.row_of(id)`), never by its place: a new
+  heading moves every row. A row that bursts swells 1.08x about its middle (`UiMoment.POP`), past
+  a `ScrollContainer`'s clip: a list whose rows can burst leaves that room each side. A hero's
+  sheet is `HeroLooks.sheet_of`'s to choose (spec 236): `harness` fails `HEROES_DIR`, `SKINS_DIR`,
+  `.skin_sheet(` or `sprites/heroes` elsewhere under `game/`. A sprite whose sheet or hat changed
+  answers its reach from the one before until `SpriteBounds.measure_ahead` has measured the new.
+- **The game's window is `WindowSettings`' business** (spec 067): a played game opens maximized and
+  remembers its window in `user://colony.window`; tests, `shot` and headless runs get none
+  (`Main.window_settings` is null). To run the real game windowed without it, pass `-- --window-default`;
+  a test that wants one gives `Main` a `WindowSettings.new(<its own path>)` and leaves `window` null.
+
+- **The button bar's size is boxed in by its neighbours** (spec 068). At 960x540 it can be no wider than
+  317 UI pixels (a hero window's default place, the ticker's longest line) and at 1280x720 no wider than
+  518 nor taller than 28 (the fourth cascaded hero window, two hero windows side by side). After any change
+  to its size run `test --only=test_06` and `test_059`, both rooms. A `Button` with its icon over its text
+  counts the text's height twice: set `expand_icon` and give the height yourself (`UiButtonBar._shape`).
+  Windows are drawn over the bar's tags, and a hero window stands 4 pixels from the bar: whatever sits on a
+  button stays within 2 pixels of it. Headless Godot still calls `_draw`, so a test can read what a control
+  recorded there (`UiButton.cap_drawn`), though never a pixel.
+
+- **A window's word in a plain string is checked.** Spec 068's R2 test reads every `"..."` under `game/`
+  and fails on a window's name spelled otherwise, a path too (`"res://…/camp.png"` reads as "camp", not
+  "Camp"). A path or id is a name: write it as a `StringName` (`&"res://…/camp.png"`), which it skips.

@@ -1,0 +1,59 @@
+# Looking at the game
+
+Read this before taking or judging a shot, a clip or the wiki's media.
+
+Tests cannot tell you whether something looks right. If your change affects what is on screen, run
+`python tools/dev.py shot --name=<what> --seconds=<enough to see it>` and open the PNG with the Read tool. It
+runs the main scene in a real window for a few seconds (headless Godot draws nothing) and saves the whole
+composed window, the world and the sharp UI layer over it (spec 058), at 1280x720; `--ui-room=960x540` saves
+it as a 1920x1080 window shows it, the UI's smallest room. Check UI work at both. Use `--count`
+for a sequence when motion matters, and `--scene=res://…` to run a scene other than the main one. Look before you call visual work done, and say what you saw in your report.
+A plain grey shot means the scene's script did not load (a typing warning is an error, and `shot` does not
+print it): run `python tools/dev.py check --only=compile` on it. A throwaway scene for a shot must not be
+committed: write it and its script under `.shots/` (`--scene=res://.shots/<name>.tscn` loads it), which git
+ignores and no check step reads. To shoot one showcase moment without the minute before it, make that throwaway scene a script that
+`extends Showcase` and calls `skip_to(&"<moment>")` after `super._ready()`. The full showcase command
+(`--seconds=1 --count=135`) is 135 seconds of play and ends near moment 26 of 50 (the Ranger's): a
+moment after it (the glow, later effects, the quests, the windows) is only seen that way. A `shot`
+run beside the whole test suite can time out (195 s) partway: run shots on a quiet machine. To shoot one moment of the
+game (a ladder, a crossing, a wipe), make it a script that `extends Main` and overrides `_load_or_new()` to
+return the simulation already standing there (`Simulation.new(SIMULATION_SEED, STAGE_SHAPE)`,
+`Arrival.from_save`, then `expedition._place(<distance>)`, a distance along the stage's course): a party
+moved after `super._ready()` is seen running to its new place. Its scene instances the main scene and
+swaps the script (`[node name="Main" instance=ExtResource("<main.tscn>")]`, then `script = ...`): a bare
+`[node type="Node"]` with the script has none of `Main`'s children (`$HUD`, `$WorldView`), so `_ready`
+fails and the shot is grey with nothing printed. A `.gdignore` in `.shots/` is not the cause. A throwaway
+script that extends a scene's script by path and awaits in its `_ready` shot grey too, with no error:
+extend the `class_name` and do the late work in `_process` on a counted frame. Such a script is for
+`dev.py shot` only: played with plain `godot` it is a played `Main`, which opens and writes the player's save.
+A subclass of `Showcase` cannot declare a constant its parent has (a parse error, so a grey shot).
+A `clip` is steady only if something steps the sim by `delta`: `SimDriver` steps by the wall clock, so a
+recorded scene extends `Showcase` or leaves its drivers to `shot.gd`'s clip mode; the wiki's scenes are
+`tools/godot/wiki_scene.gd`, which no check step runs, so retake (`python tools/wiki_media.py`) after
+changing what it reaches into.
+To shoot a moment of the view that lasts half a second (a camp setting up), do not lower
+`Engine.time_scale`: the simulation keeps its own clock and `shot`'s `--seconds` stretch with the scale, so
+the shots land somewhere else. Turn off `world`'s processing and call `world.sync(delta * 0.1)` yourself
+in the throwaway `Main`'s `_process`; time its stages by `Time.get_ticks_msec()`.
+Screenshots stay in `.shots/` (ignored by git). A whole shot shown by the Read tool hides small things and
+shifts colours (pale light pools looked like grey fog in it): before judging lighting or small props, crop a
+region with `art.decode_png` / `art.encode_png` in a scratch script and enlarge it 3x.
+Whatever is drawn into `WorldGlow`'s picture (every Deepglow figure, and every effect on the effects
+layer but its text) is drawn there a second time, and the picture's two blurs are added at 0.9 and 1.0,
+so a large flat area of a colour comes out about three times as bright on screen (a 0.25 grey flash on
+the Slime King showed near 170/255; spec 155 settled on 0.08). Judge brightness in a shot, not from the
+numbers in a shader or an effect.
+A shot cannot show the mouse: `shot` runs the scene in a `SubViewport` of its own, which no mouse
+reaches, and a node in the world gets no mouse events in the game either (`WorldView` ignores the mouse):
+it polls `get_global_mouse_position()`. Give such a node a method that takes the point
+(`SideProps.point_at`) and call it from the throwaway scene and from tests.
+Shots are timed by the wall clock, so the same `--seconds` lands a few frames apart on a loaded machine, and
+`show_NN` from two runs can be different moments. To show nothing changed against a baseline, pair shots by
+the moment's label and compare the UI, not by file number or a pixel diff.
+
+- **A wiki picture is the whole 1280x720 window made by `tools/wiki_media.py`**: `test_183` (the
+  `art` step) fails a hand-made or cropped one. The `harness` step counts a private test helper's
+  name defined in three scripts as a copy even when the helpers differ: name one for what it does
+  (`_scroll_down_over`, not `_wheel`). A test that makes a party of the four later classes through
+  a save sets `party.artifacts` to those classes too, or `Simulation.save_problems` refuses the
+  save and `Main` quietly starts the first four.
