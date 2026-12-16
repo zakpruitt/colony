@@ -1684,6 +1684,8 @@ def command_sim(args: argparse.Namespace) -> int:
         options.append(f"--stop-beaten={args.stop_beaten}")
     if args.pet is not None:
         options.append(f"--pet={args.pet}")
+    if args.buy_looks:
+        options.append("--buy-looks=true")
     if args.save is not None:
         options.append(f"--save={Path(args.save).resolve()}")
     if args.write_save is not None:
@@ -1992,6 +1994,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--pet",
         metavar="ID",
         help="give the colony this pet at the start and send it down with the party",
+    )
+    sim.add_argument(
+        "--buy-looks",
+        action="store_true",
+        help="buy the cheapest look not owned with gold no upgrade rank is saved for",
     )
     sim.add_argument("--save", metavar="FILE", help="start from this save (JSON) instead")
     sim.add_argument("--write-save", metavar="FILE", help="write the save of the run's end here")
