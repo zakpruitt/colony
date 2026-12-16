@@ -282,7 +282,7 @@ func _stage_hero() -> void:
 	_moments._cut_to_area(AreaTravel.first_area())
 	var hero: Hero = _party_of(subject, HERO_LEVEL)
 	hero.set_talents([])
-	_moments._cut_to_depth(HERO_STAGE, HERO_STAGE)
+	_moments.cut_to_depth(HERO_STAGE, HERO_STAGE)
 	var battle: Battle = _fight(TARGETS, minf(hero.def().attack_range, FAR))
 	var fighter: Combatant = battle.heroes[0]
 	_actor = fighter.id
@@ -321,7 +321,7 @@ func _stage_monster() -> void:
 	_moments._cut_to_area(area)
 	_party_of(&"knight", HERO_LEVEL)
 	var stage: int = Content.area(area).guardian_stage if def.guardian else MONSTER_STAGE
-	_moments._cut_to_depth(stage, stage)
+	_moments.cut_to_depth(stage, stage)
 	if def.guardian:
 		_moments._cut_to_guardian()
 	var battle: Battle = _fight([subject], WALK_UP + def.attack_range)
@@ -352,7 +352,7 @@ func _party_fight(sturdier: int) -> Battle:
 	for hero: Hero in sim.party.heroes:
 		_moments._set_level(hero, AbilityTree.last_paying_level())
 		hero.set_talents(AbilityTree.nodes(hero.def()))
-	_moments._cut_to_depth(HERO_STAGE, HERO_STAGE)
+	_moments.cut_to_depth(HERO_STAGE, HERO_STAGE)
 	_moments.cut_to_fight()
 	for i: int in 30:
 		var met: Battle = sim.expedition.battle
