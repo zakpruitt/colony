@@ -279,7 +279,7 @@ func show_front(in_front: bool) -> void:
 ## The three tabs of [param hero], under the tab row; the Talents tab's top row stands above what
 ## scrolls, so a question always shows.
 func _build_pages(hero: Hero) -> void:
-	hero_page = HeroPage.new(_simulation, hero.id, content_width)
+	hero_page = HeroPage.new(_simulation, hero.id, content_width, _tip)
 	stats = hero_page.stats
 	skills = hero_page.skills
 	abilities = HeroAbilitiesTab.new(_simulation, hero.id, content_width, _tip)

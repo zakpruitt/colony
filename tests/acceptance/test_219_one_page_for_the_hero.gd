@@ -167,7 +167,10 @@ func _check_columns(main: Main, shown: HeroWindow, edge: Color, what: String) ->
 	var rule: Rect2 = page.rule()
 	assert_eq(rule.position, Vector2(split, 0), "%s: the hairline at two fifths" % what)
 	assert_eq(rule.size.x, 1.0, "%s: one pixel" % what)
-	assert_gte(rule.end.y, page.size.y, "%s: down the page" % what)
+	# Spec 247: the charms run across the page under the columns, so the hairline stops over them.
+	var foot: float = page.charms.position.y - HeroPage.GAP
+	assert_gte(rule.end.y, foot, "%s: down the columns" % what)
+	assert_lt(rule.end.y, page.charms.position.y, "%s: clear of the charms" % what)
 	page.queue_redraw()
 	await _frames()
 	assert_true([rule, edge] in page.painted, "%s: painted edge" % what)

@@ -25,6 +25,8 @@ var _missed_by_skill: Dictionary[int, int] = {}
 var _sealed_by_gate: Dictionary[int, int] = {}
 ## The resources the party had already held when the replay began.
 var _gathered_before: Dictionary[StringName, bool] = {}
+## The charms' finds, counted on from what the colony held when the replay began.
+var _charm_finds: CharmWords.Heard
 
 
 ## A replay of [param seconds] of real time away on [param sim], from its current state: that
@@ -45,6 +47,7 @@ func _init(sim: Simulation, seconds: float) -> void:
 	for id: StringName in Content.resource_ids():
 		if sim.camp.has_gathered(id):
 			_gathered_before[id] = true
+	_charm_finds = CharmWords.Heard.new(sim.charms)
 	sim.drain_events()
 
 
@@ -82,6 +85,8 @@ func run(budget_usec: int) -> bool:
 					report.upgrades_bought += 1
 				SimEvent.Kind.PET_FOUND:
 					report.pets_found.append(Vector2i(event.target_id, event.amount))
+				SimEvent.Kind.CHARM_FOUND:
+					_count_charm(event)
 				SimEvent.Kind.MASTERY_GAINED:
 					var areas: Array[StringName] = Content.area_ids()
 					if event.target_id >= 0 and event.target_id < areas.size():
@@ -97,6 +102,17 @@ func run(budget_usec: int) -> bool:
 							report.resources_first.append(id)
 	_update_report()
 	return is_done()
+
+
+## Counts the charm [param event] found: a first find or a new rank goes in the report.
+func _count_charm(event: SimEvent) -> void:
+	var find: CharmWords.Find = _charm_finds.hear(event)
+	var id: StringName = CharmWords.charm_of(event)
+	if id == &"" or find == CharmWords.Find.AGAIN:
+		return
+	report.charm_ranks[id] = CharmDef.rank_at(_charm_finds.finds(id))
+	if find == CharmWords.Find.FIRST:
+		report.charms_new.append(id)
 
 
 ## True once every tick of the time away has been stepped.

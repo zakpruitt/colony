@@ -209,7 +209,8 @@ const TABLE: Dictionary[StringName, Array] = {
 ## Rolls the chance is measured over in R3.
 const ROLLS: int = 200_000
 ## The state hashes of new flat games of these seeds every 3000 ticks to 12,000, recorded on dev
-## before spec 239 changed anything (test_239's): none of these runs finds a pet or a charm.
+## before spec 239 changed anything (test_239's): none of these runs finds a pet; some find a
+## charm, and its part of the hash is set aside ([CharmsAside]).
 const RECORDED_HASHES: Dictionary = {
 	1: [1591475801, 1079924012, 1623873066, 3276463690],
 	2: [189178747, 557781661, 821011709, 343401403],
