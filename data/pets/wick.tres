@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("2")
 does = 1
-multiplier = 0.04
+multiplier = 0.08
 scale = 2
 
 [resource]
