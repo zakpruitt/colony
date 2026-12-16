@@ -89,9 +89,9 @@ static func quest_on_visit(
 	return ids[quest_rng.next_int(0, ids.size() - 1)]
 
 
-## The monsters of one visit to a chamber, drawn from a fork of [param rng]. Which monsters, and
-## their ids, depend only on the seed, stage, chamber and visit
-## (see [method Expedition.monster_id]).
+## The monsters of one visit to a chamber, drawn from a fork of [param rng], and the champion
+## among them, if any, from another ([Champions]). Which monsters, and their ids, depend only on
+## the seed, stage, chamber and visit (see [method Expedition.monster_id]).
 static func monsters_of(
 	labyrinth: Labyrinth,
 	area: AreaDef,
@@ -108,4 +108,9 @@ static func monsters_of(
 	var encounter: SimRng = rng.fork(
 		label + "encounter/%d/%d/%d" % [level_depth, chamber_index, visit]
 	)
-	return EncounterRoll.roll(room, area, level_depth, visit, guardian, encounter)
+	var monsters: Array[Combatant] = EncounterRoll.roll(
+		room, area, level_depth, visit, guardian, encounter
+	)
+	var where: String = "%d/%d/%d" % [level_depth, chamber_index, visit]
+	Champions.crown(monsters, area, level_depth, rng.fork(label + "champion/" + where))
+	return monsters

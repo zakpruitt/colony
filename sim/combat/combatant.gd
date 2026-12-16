@@ -21,6 +21,8 @@ var x: float
 var health: int
 var max_health: int
 var state: State = State.IDLE
+## A monster crowned a champion ([Champions]): tougher, and worth more killed.
+var champion: bool = false
 ## Id of the current target, or -1.
 var target_id: int = -1
 

@@ -33,13 +33,15 @@ static func amount_at(size: MonsterDef.Size, stage: int) -> int:
 
 
 ## [param dead], a monster of [param def], fell in [param run]'s fight: it may drop the area's
-## resource, with [constant SimEvent.Kind.RESOURCE_GAINED].
+## resource, with [constant SimEvent.Kind.RESOURCE_GAINED]; a champion always does, and more
+## ([constant Champions.DROP_TIMES]).
 static func on_kill(run: Expedition, dead: Combatant, def: MonsterDef) -> void:
 	var label: String = AreaTravel.label(run._here.id)
 	var rng: SimRng = run._rng.fork(label + "resource/%d" % dead.id)
-	if not rng.chance(_DROP_CHANCE[def.size]):
+	if not rng.chance(_DROP_CHANCE[def.size]) and not dead.champion:
 		return
-	_give(run, dead.id, amount_at(def.size, run._battle_key.x))
+	var times: int = Champions.DROP_TIMES if dead.champion else 1
+	_give(run, dead.id, amount_at(def.size, run._battle_key.x) * times)
 
 
 ## The party finished a quest on [param stage], [param worker] doing it: it pays some of the

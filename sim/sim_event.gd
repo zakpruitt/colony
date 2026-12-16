@@ -63,6 +63,8 @@ enum Kind {
 	PET_ACTED,
 	CHARM_FOUND,
 	CHARM_WORN,
+	CHAMPION_MET,
+	CHAMPION_SLAIN,
 }
 
 var kind: Kind
@@ -129,6 +131,8 @@ var target_id: int = -1
 ## monster; CHARM_WORN: 0, with [member source_id] the hero whose charm changed (-1 for a benched
 ## one) and [member target_id] -1 when it now wears none. A worn charm's uses and statuses in a
 ## fight carry its id as [member ability_id], as an ability's do.
+## For the champions' kinds ([Champions]), with [member source_id] the champion: CHAMPION_MET, as
+## an encounter begins, and CHAMPION_SLAIN: its kind's place in [method Content.monster_ids].
 var amount: int = 0
 ## Crit for HIT; "is a heal" for PROJECTILE_LAUNCHED; "the heroes won" for ENCOUNTER_ENDED;
 ## "a hazard sprang" for QUEST_MISSED; "a shield absorbed it" for MISSED.
