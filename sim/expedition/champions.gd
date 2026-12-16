@@ -15,10 +15,12 @@ const FROM_STAGE: int = 2
 const HEALTH_TIMES: int = 4
 ## A champion's damage against its kind's at its level.
 const DAMAGE_TIMES: float = 1.4
-## A champion's kill pays this many times its kind's XP and gold.
-const PAY_TIMES: int = 5
+## A champion's kill pays this many times its kind's gold.
+const GOLD_TIMES: int = 3
+## A champion's kill pays this many times its kind's XP.
+const XP_TIMES: int = 2
 ## A champion always drops the area's resource, this many times its kind's drop.
-const DROP_TIMES: int = 3
+const DROP_TIMES: int = 2
 ## A champion's kill rolls for its kind's charm and pet at this many times the chance.
 const FIND_TIMES: int = 10
 
@@ -44,9 +46,16 @@ static func crown(monsters: Array[Combatant], area: AreaDef, stage: int, rng: Si
 	champion.damage = roundi(champion.damage * DAMAGE_TIMES)
 
 
-## What [param dead]'s kill pays times its kind's: [constant PAY_TIMES] for a champion, else 1.
-static func pays(dead: Combatant) -> int:
-	return PAY_TIMES if dead.champion else 1
+## What [param dead]'s kill pays in gold times its kind's: [constant GOLD_TIMES] for a
+## champion, else 1.
+static func gold_times(dead: Combatant) -> int:
+	return GOLD_TIMES if dead.champion else 1
+
+
+## What [param dead]'s kill pays in XP times its kind's: [constant XP_TIMES] for a champion,
+## else 1.
+static func xp_times(dead: Combatant) -> int:
+	return XP_TIMES if dead.champion else 1
 
 
 ## The one-in of a find of [param one_in_kind] for [param dead]'s kill: [constant FIND_TIMES]

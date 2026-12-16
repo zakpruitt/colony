@@ -164,20 +164,21 @@ func test_r3_worth_it() -> void:
 		for e: SimEvent in run.drain_events():
 			paid[e.kind] = paid.get(e.kind, 0) + e.amount
 		told.append(paid)
-	for kind: SimEvent.Kind in [SimEvent.Kind.XP_GAINED, SimEvent.Kind.GOLD_GAINED]:
+	var times: Dictionary[SimEvent.Kind, int] = {
+		SimEvent.Kind.XP_GAINED: 2, SimEvent.Kind.GOLD_GAINED: 3
+	}
+	for kind: SimEvent.Kind in times:
 		var what: String = SimEvent.Kind.keys()[kind]
 		var plain: int = told[0].get(kind, 0)
 		var champion: int = told[1].get(kind, 0)
 		assert_gt(plain, 0, "its kind pays " + what)
-		assert_eq(champion, plain * 5, "a champion five times the " + what)
+		assert_eq(champion, plain * times[kind], "a champion %d times the %s" % [times[kind], what])
 	assert_eq(kills, [1, 1] as Array[int], "one kill each")
-	# R5 lowered the pay from six times to five (docs/balance.md, "Champions (spec 248)").
-	assert_eq(Champions.PAY_TIMES, 5, "the pay R5 measured")
 	_check_drops()
 	_check_finds()
 
 
-## A champion always drops the area's resource, three times what its kind drops.
+## A champion always drops the area's resource, twice what its kind drops.
 func _check_drops() -> void:
 	var sim := Simulation.new(6)
 	var run: Expedition = sim.expedition
@@ -195,7 +196,7 @@ func _check_drops() -> void:
 	var once: int = ResourceDrops.amount_at(slime.size, 3)
 	assert_between(plain.size(), 30, 100, "a slime drops some of the time")
 	assert_eq(crowned_drops.size(), 200, "a champion always drops")
-	assert_eq(crowned_drops.slice(0, 1), [once * 3] as Array[int], "three times as much")
+	assert_eq(crowned_drops.slice(0, 1), [once * 2] as Array[int], "twice as much")
 	assert_eq(plain.slice(0, 1), [once] as Array[int], "as its kind's drop")
 
 

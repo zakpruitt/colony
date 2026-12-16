@@ -64,7 +64,7 @@ func test_r2_the_party_gathers_it_by_fighting_there() -> void:
 	var pits_small: Vector2i = _drop_share(clay_run, MonsterDef.Size.SMALL)
 	assert_lt(pits_small.x * 2, pits_small.y, "and the small ones there only sometimes")
 	# Each drop is the area's own, as much as its size and stage give (while the area has no
-	# rank of mastery, which adds to it); a champion's three times that (spec 248).
+	# rank of mastery, which adds to it); a champion's twice that (spec 248).
 	var sized: int = 0
 	var crowned: int = 0
 	for watched: Dictionary in [hollow, clay_run]:
@@ -79,8 +79,8 @@ func test_r2_the_party_gathers_it_by_fighting_there() -> void:
 			var tick: int = kill[4]
 			if _unmastered(watched, tick):
 				var champion: bool = kill[5]
-				var times: int = 3 if champion else 1
-				var said: String = "a champion's: 3 times" if champion else "by size and stage"
+				var times: int = 2 if champion else 1
+				var said: String = "a champion's: 2 times" if champion else "by size and stage"
 				assert_eq(drop.amount, ResourceDrops.amount_at(size, stage) * times, said)
 				sized += 1
 				crowned += int(champion)

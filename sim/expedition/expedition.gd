@@ -584,7 +584,7 @@ func _take_battle_events(standing: int) -> int:
 func _reward(dead: Combatant) -> void:
 	var def: MonsterDef = Content.monster(dead.def_id)
 	Champions.on_slain(self, dead)
-	var xp: int = KillReward.xp(def, dead.level) * Champions.pays(dead)
+	var xp: int = KillReward.xp(def, dead.level) * Champions.xp_times(dead)
 	for hero: Hero in _party.heroes:
 		if _give_xp(hero, xp) == 0:
 			continue
@@ -602,7 +602,7 @@ func _reward(dead: Combatant) -> void:
 	var gold: int = KillReward.gold(rolled, def, dead.level)
 	if _labyrinth.level(_battle_key.x).chambers[_battle_key.y].kind == LabyrinthChamber.Kind.VAULT:
 		gold *= _VAULT_GOLD_FACTOR
-	gold *= Champions.pays(dead)
+	gold *= Champions.gold_times(dead)
 	gold = roundi(gold * _upgrade(UpgradeDef.Stat.GOLD) * mastery.bonus(_here.id))
 	_party.gold += gold
 	_emit(SimEvent.Kind.GOLD_GAINED, dead.id, -1, gold)
