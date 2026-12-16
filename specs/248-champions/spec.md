@@ -17,7 +17,7 @@ This is the simulation's half and shows nothing; 249 marks them on screen.
   one time in 40, at most one a chamber. Guardians never are. The roll is on a stream of its own, so the
   monsters, their count and their places are what they would be without it.
 - **R2. Tougher.** A champion has 4 times the health and 1.4 times the damage of its kind at its level.
-- **R3. Worth it.** Killed, it pays 6 times its XP and gold, always drops the area's resource and 3 times
+- **R3. Worth it.** Killed, it pays 5 times its XP and gold (6 broke R5), always drops the area's resource and 3 times
   as much, and rolls for its kind's charm and pet at ten times the chance. It counts as one kill.
 - **R4. Told.** An encounter that begins with one reports `CHAMPION_MET` and its death `CHAMPION_SLAIN`
   (source: the monster; amount: its kind's place in `Content.monster_ids()`).
@@ -58,6 +58,8 @@ New sheets, champions with abilities, named champions, packs, an order to hunt t
 - `tools/godot/`, `tools/tests/`
 - `tests/acceptance/test_248_champions.gd`, `tests/support/`, and existing tests that record a hash, list
   every event kind, changed only that far and named in the pull request
+- `tests/acceptance/test_052_resources.gd` (a champion's drop is exactly 3 times `amount_at`, any other's
+  is `amount_at`) and `test_052_resources_kept.gd` (R10's rank on seed 3, with champions' glowcaps)
 - `docs/architecture.md`, `docs/balance.md`, `docs/wiki/monsters.html`, `docs/guides/simulation.md`
 
 ## Open questions
