@@ -34,6 +34,7 @@
     <li><a href="#ember-deep">Ember Deep</a></li>
     <li><a href="#guardian-notes">Guardians in a fight</a></li>
     <li><a href="#pets">Pets</a></li>
+    <li><a href="#charms">Charms</a></li>
 </ol></nav>
 
 <h2 id="growth">How monsters grow</h2>
@@ -234,6 +235,39 @@ and where to look: <em>Something small lives in the Old Crypt</em>, the area of 
 that drops it. Once you have opened that area, its tooltip says who drops it and how rarely
 (<em>Wraith: 1 in 1,000</em>, <em>Bone Lord: 1 in 15</em>).</p>
 
+<h2 id="charms">Charms</h2>
+<p>A charm is a keepsake that one kind of monster drops, rarely: each of the thirteen monsters that is no
+guardian drops its own, one kill in 500. A hero wears one, and it gives that hero a trick, never a plain
+number: something that happens when it is struck, when it hits, when it kills or as a fight starts. A new
+game has none. Each kill of that kind rolls once for its charm, and time away rolls just as play does.
+Found again, a charm grows stronger: it has five ranks, reached at 1, 3, 6, 10 and 15 finds in all, and
+at 15 it drops no more, so every area stays worth a visit for a long time.</p>
+<div class="table-wrap"><table>
+  <tr><th>Charm</th><th>Dropped by</th><th>What it does at rank 1</th><th>Each rank after adds</th></tr>
+  <tr><td><strong>Jelly Bead</strong></td><td>Slime</td><td>Struck, 15% of the time: the one who struck is <em>slowed</em> for 3 seconds, 40% longer between its strikes.</td><td>+5% chance</td></tr>
+  <tr><td><strong>Bat Ear</strong></td><td>Cave bat</td><td>Struck, 10%: the wearer turns <em>nimble</em> for 2 seconds, and half the strikes at it miss.</td><td>+3% chance</td></tr>
+  <tr><td><strong>Silk Knot</strong></td><td>Spider</td><td>Every 6th strike: the one struck is <em>weakened</em> for 3 seconds, dealing 80%.</td><td>+0.5 s</td></tr>
+  <tr><td><strong>Goblin Coin</strong></td><td>Goblin</td><td>On a kill: the wearer is <em>hasted</em> for 3 seconds, a quarter less between its strikes.</td><td>+0.5 s</td></tr>
+  <tr><td><strong>Mud Heart</strong></td><td>Mud golem</td><td>As a fight starts: a <em>shield</em> of 8% of the wearer's maximum health, for 8 seconds.</td><td>+2% of health</td></tr>
+  <tr><td><strong>Hound Whistle</strong></td><td>Clay hound</td><td>As a fight starts: the wearer is <em>hasted</em> for 4 seconds, 30% less between its strikes.</td><td>+1 s</td></tr>
+  <tr><td><strong>Ogre Knuckle</strong></td><td>Ogre</td><td>On a crit: half the wearer's damage to everyone within 1.5 tiles of the one struck.</td><td>+12.5% of damage</td></tr>
+  <tr><td><strong>Knucklebone</strong></td><td>Skeleton</td><td>Every 5th strike is 1.5 times as strong.</td><td>+0.125 times</td></tr>
+  <tr><td><strong>Ghoul Tooth</strong></td><td>Ghoul</td><td>A hit, 10% of the time: the wearer heals 2% of its maximum health.</td><td>+0.5% of health</td></tr>
+  <tr><td><strong>Wraith Lantern</strong></td><td>Wraith</td><td>Below 30% health, once a fight: the wearer is <em>untouchable</em> for 2 seconds.</td><td>+0.5 s</td></tr>
+  <tr><td><strong>Imp Cinder</strong></td><td>Fire imp</td><td>A hit, 12%: the one struck <em>burns</em> for 3 seconds, each second 30% of the wearer's damage.</td><td>+7.5% of damage</td></tr>
+  <tr><td><strong>Beetle Shard</strong></td><td>Crystal beetle</td><td>Struck, 15%: 60% of the wearer's damage back at the one who struck.</td><td>+15% of damage</td></tr>
+  <tr><td><strong>Horror's Eye</strong></td><td>Deep horror</td><td>A hit, 10%: the one struck is <em>marked</em> for 4 seconds, taking 20% more.</td><td>+2% chance</td></tr>
+</table></div>
+<p>A hero wears at most one charm and a charm is worn by one hero at a time: put it on another hero and
+it comes off the first. A benched hero can wear one too. In a fight the charm is the wearer's last
+trick, after its abilities, and follows the same rules (the dead and the untouchable get nothing). It is
+no talent and takes no point. A fight keeps the charms and ranks it began with; a new find or a change
+of who wears what counts from the next fight. A charm found and worn by nobody changes nothing. The game
+saves how many times each charm was found and who wears which. On screen a charm shows only what its
+hit, heal or status shows already (numbers, status marks), and the Tally credits its damage to it by
+name. The window to put charms on, and the banner for a find, are still to come
+<span class="tag planned">Planned</span>.</p>
+
 <aside class="built-by"><h2 class="small" id="built-by">Built by these specs</h2>
   <p>Each landed on <code>dev</code> as one pull request; the spec says what was asked and its "As built" what was made. The board is <code>specs/README.md</code>.</p>
   <ul class="specs">
@@ -247,6 +281,7 @@ that drops it. Once you have opened that area, its tooltip says who drops it and
     <li>239 Pets in the simulation</li>
     <li>240 A pet at the party's heels</li>
     <li>241 Pets at Camp</li>
+    <li>246 Charms in the simulation</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="camp.html">&larr; Camp and gold</a><a href="gallery.html">Pictures &rarr;</a></nav>
