@@ -7,7 +7,7 @@ const KNIGHT: StringName = &"knight"
 const MAGE: StringName = &"mage"
 const WARDEN: StringName = &"knight_warden"
 const STARGAZER: StringName = &"mage_stargazer"
-## Each skin and its class.
+## The first two skins and their classes; every skin in the data is held to the same rules.
 const SKINS: Dictionary[StringName, StringName] = {
 	&"knight_warden": &"knight",
 	&"mage_stargazer": &"mage",
@@ -51,6 +51,15 @@ func after_each() -> void:
 
 
 # --- Helpers -------------------------------------------------------------------
+
+
+## Every skin in the data, in the order the page lists them.
+static func _every_skin() -> Array[StringName]:
+	var found: Array[StringName] = []
+	for id: StringName in Content.cosmetic_ids():
+		if Content.cosmetic(id).kind == CosmeticDef.Kind.SKIN:
+			found.append(id)
+	return found
 
 
 ## The sheet of skin [param id], as its definition names it.
@@ -136,17 +145,19 @@ static func _figure_of(class_id: StringName, path: String) -> Image:
 
 
 func test_r1_a_skin_is_a_sheet_with_the_classs_rig() -> void:
+	var every: Array[StringName] = _every_skin()
 	for id: StringName in SKINS:
+		assert_true(id in every, "%s: a skin" % id)
+		if id in every:
+			assert_eq(Content.cosmetic(id).hero_class, SKINS[id], "%s: names its class" % id)
+	for id: StringName in every:
 		var def: CosmeticDef = Content.cosmetic(id)
-		assert_not_null(def, "%s: a cosmetic" % id)
-		if def == null:
-			continue
-		assert_eq(def.kind, CosmeticDef.Kind.SKIN, "%s: a skin" % id)
-		assert_eq(def.hero_class, SKINS[id], "%s: names its class" % id)
+		var class_id: StringName = def.hero_class
+		assert_true(class_id in Content.hero_class_ids(), "%s: names a class" % id)
 		assert_eq(def.skin_sheet(), "%s/%s.png" % [CosmeticDef.SKINS_DIR, id], "%s: its sheet" % id)
 		assert_true(ResourceLoader.exists(def.skin_sheet()), "%s: baked" % id)
 		assert_eq(def.validate(), PackedStringArray(), "%s: sound" % id)
-		var own: PixelSheet = PixelSheet.load_sheet(_own_sheet(SKINS[id]))
+		var own: PixelSheet = PixelSheet.load_sheet(_own_sheet(class_id))
 		var skin: PixelSheet = PixelSheet.load_sheet(def.skin_sheet())
 		assert_eq(skin.size, own.size, "%s: the class's canvas" % id)
 		assert_eq(skin.part_names, own.part_names, "%s: its parts in order" % id)
@@ -157,7 +168,7 @@ func test_r1_a_skin_is_a_sheet_with_the_classs_rig() -> void:
 			assert_eq(skin.eyes(key), own.eyes(key), "%s: %s's eyes" % [id, part])
 		assert_eq(
 			HeroHat.crown_of(def.skin_sheet()),
-			HeroHat.crown_of(_own_sheet(SKINS[id])),
+			HeroHat.crown_of(_own_sheet(class_id)),
 			"%s: crown" % id
 		)
 	var missing := CosmeticDef.new()
@@ -183,23 +194,24 @@ func test_r1_a_skin_is_a_sheet_with_the_classs_rig() -> void:
 
 
 func test_r2_two_skins() -> void:
-	var skins: Array[StringName] = []
+	var skins: Array[StringName] = _every_skin()
 	var last_ability_skin: int = 0
 	for id: StringName in Content.cosmetic_ids():
 		var def: CosmeticDef = Content.cosmetic(id)
-		if def.kind == CosmeticDef.Kind.SKIN:
-			skins.append(id)
 		if def.kind == CosmeticDef.Kind.ABILITY_SKIN:
 			last_ability_skin = maxi(last_ability_skin, def.order)
-	assert_eq(skins, [WARDEN, STARGAZER] as Array[StringName], "two skins, the Knight's first")
+	assert_true(WARDEN in skins and STARGAZER in skins, "the Knight's and the Mage's skins")
+	assert_lt(skins.find(WARDEN), skins.find(STARGAZER), "the Knight's first")
 	for id: StringName in skins:
 		var def: CosmeticDef = Content.cosmetic(id)
-		assert_eq(def.price, SKIN_PRICE, "%s: a million gold" % id)
 		assert_gt(def.order, last_ability_skin, "%s: after the ability skins" % id)
-		assert_true(def.fits(SKINS[id]), "%s: fits its class" % id)
+		assert_true(def.fits(def.hero_class), "%s: fits its class" % id)
 		for class_id: StringName in Content.hero_class_ids():
-			if class_id != SKINS[id]:
+			if class_id != def.hero_class:
 				assert_false(def.fits(class_id), "%s: not the %s" % [id, class_id])
+	for id: StringName in SKINS:
+		var def: CosmeticDef = Content.cosmetic(id)
+		assert_eq(def.price, SKIN_PRICE, "%s: a million gold" % id)
 		var own: String = _own_sheet(SKINS[id])
 		for part: StringName in REDRAWN:
 			assert_ne(
@@ -287,6 +299,18 @@ func test_r3_worn_everywhere_the_hero_is() -> void:
 	MainFixture.wear_colourway(main.simulation, KNIGHT, VERDIGRIS, false)
 	_frame(main)
 
+	# Fallen, it lies on its back, lifted by how far the skin's back reaches (FallenParty).
+	var bare_back: int = -bare_box.position.x
+	var skin_box: Rect2i = SpriteBounds.box_of(sprite)
+	assert_ne(-skin_box.position.x, bare_back, "setup: the skin's back is not the class's")
+	var fallen_party: FallenParty = main.world.fallen_party
+	fallen_party._tilt[knight.id] = 1.0
+	fallen_party._facing[knight.id] = 1
+	var lying: Vector2 = fallen_party._lifted(knight.id, Vector2.ZERO)
+	fallen_party._tilt.erase(knight.id)
+	fallen_party._facing.erase(knight.id)
+	assert_eq(lying.y, float(skin_box.position.x), "lying, lifted by the skin's back")
+
 	# The portraits: cut by the same rule from the skin's sheet.
 	var worn: StringName = HeroPortrait.worn_by(knight, main.world.looks)
 	var picture: Texture2D = HeroPortrait.of(KNIGHT, worn)
@@ -297,9 +321,20 @@ func test_r3_worn_everywhere_the_hero_is() -> void:
 		&"_cut_from", _figure_of(KNIGHT, skin), _readable_of(picture)
 	)
 	assert_ne(at, -Vector2i.ONE, "cut from the skin's figure")
+	var shown: HeroWindow = _open(main, knight, HeroWindow.Page.HERO)
+	shown.advance(0.0)
 	main.hud.advance(STEP)
-	var frame: HeroFrameView = main.hud.frames[main.simulation.party.heroes.find(knight)]
+	var place: int = main.simulation.party.heroes.find(knight)
+	var frame: HeroFrameView = main.hud.frames[place]
 	assert_same(frame.icon.texture, picture, "the frame's picture wears it")
+	assert_same(shown.portrait.texture, picture, "the window's")
+	assert_same(main.hud.tally.portraits[place].texture, picture, "the tally's")
+	var card: RosterCard = null
+	for made: RosterCard in main.hud.shop.heroes.field_cards:
+		card = made if made.hero_id == knight.id else card
+	assert_not_null(card, "the Camp's card for the knight")
+	if card != null:
+		assert_same(card.picture.texture_normal, picture, "the Camp card's")
 
 	# Taken off mid-fight: the class's own sheet again, nothing rebuilt.
 	sprite.play_move(move, 0.3, 0.0)
@@ -310,8 +345,12 @@ func test_r3_worn_everywhere_the_hero_is() -> void:
 	assert_eq(sprite.moves.playing(), move, "its move plays on")
 	assert_eq(SpriteBounds.box_of(sprite), bare_box, "the class's box again")
 	assert_eq(SpriteBounds.reach_due(sprite), "" if _reaches_known(own) else own, "its reach")
+	shown.advance(0.0)
 	main.hud.advance(STEP)
 	assert_same(frame.icon.texture, bare, "the bare picture again")
+	assert_same(shown.portrait.texture, bare, "in the window too")
+	if card != null:
+		assert_same(card.picture.texture_normal, bare, "and on the card")
 
 
 func test_r3_put_on_in_a_guardian_fight_its_reach_is_measured_ahead() -> void:
@@ -445,6 +484,12 @@ func test_r5_the_looks_page_lists_them() -> void:
 	main.hud.advance(STEP)
 	if row.skin_swatch != null:
 		_assert_in_tone(row.skin_swatch, Deepglow.of_colourway(VERDIGRIS), "the swatch dyed")
+	var dyed_head: Texture2D = HeroLooksPage.skin_head(WARDEN, VERDIGRIS)
+	assert_same(row.skin_swatch, dyed_head, "the swatch is the head in Verdigris")
+	assert_true(
+		HeroLooksPage._heads.has("%s %s" % [WARDEN, VERDIGRIS]), "kept by the colourway's name"
+	)
+	assert_ne(HeroLooksPage.skin_head(WARDEN, &""), dyed_head, "another for the class's own")
 	page.try_on(WARDEN)
 	assert_eq(page.figure.look.skin, WARDEN, "pointing tries it on the large figure")
 	_assert_drawn_from(page.figure, _skin_sheet(WARDEN), "the figure")
@@ -465,6 +510,35 @@ func test_r5_the_looks_page_lists_them() -> void:
 	assert_eq(page.row_of(WARDEN).state.text, "Worn", "says so")
 	assert_eq(page.figure.look.skin, WARDEN, "the figure wears it")
 	assert_eq(main.world.character(knight.id).look.skin, WARDEN, "the world's knight too")
+
+
+func test_r5_a_row_swollen_by_its_burst_stays_inside_the_list() -> void:
+	for room: Vector2i in [ROOM_SMALL, ROOM_LARGE]:
+		var main: Main = _main(room)
+		var knight: Hero = _hero(main, KNIGHT)
+		MainFixture.wear_colourway(main.simulation, KNIGHT, VERDIGRIS)
+		_frame(main)
+		var shown: HeroWindow = _open(main, knight, HeroWindow.Page.LOOKS)
+		main.hud.advance(STEP)
+		await get_tree().process_frame
+		var page: HeroLooksPage = shown.looks_page
+		var row: HeroLooksPage.Row = page.row_of(VERDIGRIS)
+		assert_eq(row.state.text, "Worn", "%s: setup: worn" % room)
+		var bar: VScrollBar = page.list.get_v_scroll_bar()
+		var clip: Rect2 = page.list.get_global_rect()
+		var right: float = bar.get_global_rect().position.x if bar.visible else clip.end.x
+		var box: Rect2 = row.get_global_rect()
+		var middle: float = box.get_center().x
+		var ink: Rect2 = _text_rect(row.state)
+		# A buy's burst swells the row about its middle by its canvas transform (UiMoment).
+		for swell: float in [1.0, UiMoment.POP]:
+			var ink_end: float = middle + (ink.end.x - middle) * swell
+			var row_start: float = middle + (box.position.x - middle) * swell
+			assert_lte(ink_end, right, "%s at %s: the tag ends left of the bar" % [room, swell])
+			assert_gte(
+				row_start, clip.position.x, "%s at %s: its swatch in the list" % [room, swell]
+			)
+		main.free()
 
 
 # --- R6 ------------------------------------------------------------------------
@@ -497,6 +571,7 @@ func test_r6_costs_nothing_still() -> void:
 	var set_before: int = HeroMaterial.parameters_set
 	var made_before: int = SpriteLook.dyed_made + DeepglowRim.made + HeroLife.made
 	var dressed_before: int = HeroHat.dressed
+	var rims_before: int = SpriteLook.rims_drawn
 	var writes_before: int = 0
 	for hero: Hero in main.simulation.party.heroes:
 		writes_before += main.world.character(hero.id).look.writes
@@ -506,6 +581,7 @@ func test_r6_costs_nothing_still() -> void:
 	assert_eq(HeroMaterial.parameters_set, set_before, "no shader parameter set on a still frame")
 	assert_eq(SpriteLook.dyed_made + DeepglowRim.made + HeroLife.made, made_before, "no image")
 	assert_eq(HeroHat.dressed, dressed_before, "no hat dressed")
+	assert_eq(SpriteLook.rims_drawn, rims_before, "no part given its texture again")
 	var writes: int = 0
 	for hero: Hero in main.simulation.party.heroes:
 		writes += main.world.character(hero.id).look.writes

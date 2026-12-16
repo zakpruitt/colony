@@ -410,11 +410,16 @@ func _lay_out(tip: UiTip, room: float) -> void:
 	var tall: float = maxf(
 		room if room > 0.0 else listed, FEET_Y + CAPTION_GAP + UiText.LINE_HEIGHT
 	)
-	var row_width: float = _width - left - (SCROLL_ROOM if listed > tall + 0.5 else 0.0)
+	var room_x: float = _width - left - (SCROLL_ROOM if listed > tall + 0.5 else 0.0)
+	# A buy's burst swells its row about its middle (UiMoment.POP): the rows leave that much room
+	# before the scroll bar, and the list reaches that much left of them, so nothing of it is cut.
+	var swelled: float = (UiMoment.POP - 1.0) / 2.0
+	var row_width: float = floorf(room_x / (1.0 + swelled))
+	var swell_room: float = ceilf(row_width * swelled)
 	list = ScrollContainer.new()
 	list.name = "List"
-	list.position = Vector2(left, 0)
-	list.custom_minimum_size = Vector2(_width - left, tall)
+	list.position = Vector2(left - swell_room, 0)
+	list.custom_minimum_size = Vector2(_width - left + swell_room, tall)
 	list.size = list.custom_minimum_size
 	list.mouse_filter = Control.MOUSE_FILTER_PASS
 	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -423,7 +428,7 @@ func _lay_out(tip: UiTip, room: float) -> void:
 	var listing := Control.new()
 	listing.name = "Rows"
 	listing.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	listing.custom_minimum_size = Vector2(row_width, listed)
+	listing.custom_minimum_size = Vector2(swell_room + row_width, listed)
 	list.add_child(listing)
 	var y: float = 0.0
 	for each: Array in groups:
@@ -436,7 +441,7 @@ func _lay_out(tip: UiTip, room: float) -> void:
 		var heading: Label = WindowText.label(
 			"Heading", HeroLooksWords.heading(kind), UiColours.SOFT
 		)
-		heading.position = Vector2(0, y)
+		heading.position = Vector2(swell_room, y)
 		if kind != CosmeticDef.Kind.ABILITY_SKIN:
 			_kinds.append(kind)
 		listing.add_child(heading)
@@ -444,7 +449,7 @@ func _lay_out(tip: UiTip, room: float) -> void:
 		y += UiText.LINE_HEIGHT + HEADING_GAP
 		for i: int in group.size():
 			var row := Row.new(group[i], row_width)
-			row.position = Vector2(0, y)
+			row.position = Vector2(swell_room, y)
 			row.parted = i > 0
 			row.clicked.connect(_on_clicked)
 			row.mouse_entered.connect(try_on.bind(row.id))
@@ -574,7 +579,7 @@ func _dress_swatches() -> void:
 		if row.effect_swatch != null:
 			row.effect_swatch.dye(tone)
 		if row.kind == CosmeticDef.Kind.SKIN:
-			var head: Texture2D = skin_head(row.id, tone)
+			var head: Texture2D = skin_head(row.id, worn)
 			if head != row.skin_swatch:
 				row.skin_swatch = head
 				row.queue_redraw()
@@ -683,11 +688,11 @@ static func skin_picture(id: StringName) -> Texture2D:
 	return made
 
 
-## Skin [param id]'s head part, cut to its pixels, in [param tone] for its class's colours with
-## its edge rim; made the first time it is asked for in those colours and kept. Null when the skin
-## has no sheet.
-static func skin_head(id: StringName, tone: DeepglowTone) -> Texture2D:
-	var key: String = "%s %s" % [id, tone.colour.to_html(false)]
+## Skin [param id]'s head part, cut to its pixels, in colourway [param colourway] (&"" for its
+## class's own colours) with its edge rim; made the first time it is asked for in that colourway
+## and kept by its name. Null when the skin has no sheet.
+static func skin_head(id: StringName, colourway: StringName) -> Texture2D:
+	var key: String = "%s %s" % [id, colourway]
 	if _heads.has(key):
 		return _heads[key]
 	var def: CosmeticDef = Content.cosmetic(id)
@@ -696,7 +701,8 @@ static func skin_head(id: StringName, tone: DeepglowTone) -> Texture2D:
 		return null
 	var sheet: PixelSheet = PixelSheet.load_sheet(path)
 	var own: DeepglowTone = HeroLooks.own_tone(def.hero_class)
-	var dyed: PixelSheet = sheet if tone == own else SpriteLook.dyed(sheet, own, tone)
+	var tone: DeepglowTone = own if colourway.is_empty() else Deepglow.of_colourway(colourway)
+	var dyed: PixelSheet = sheet if colourway.is_empty() else SpriteLook.dyed(sheet, own, tone)
 	var parts: Dictionary[StringName, Texture2D] = DeepglowRim.parts(dyed, tone.colour, Color.BLACK)
 	var rimmed: AtlasTexture = parts[HeroHat.HEAD] as AtlasTexture
 	var opaque: Rect2i = SpriteBounds.opaque(sheet.part(HeroHat.HEAD))

@@ -27,6 +27,9 @@ extends RefCounted
 ## How many sheets have been copied in a colourway's colours in this process.
 static var dyed_made: int = 0
 static var _dyed: Dictionary[String, PixelSheet] = {}
+## How many times a figure's parts were handed their rimmed textures ([method draw_rim]) in this
+## process: once a change of looks, never on a still frame.
+static var rims_drawn: int = 0
 
 ## How many times a status's or a wind-up's look was handed to the shaders: once a change, none
 ## while the sprite is out of sight.
@@ -194,6 +197,7 @@ func draw_rim(parts: Dictionary[StringName, Sprite2D], area: StringName, life: H
 	if not colourway.is_empty():
 		sheet = dyed(_sheet, HeroLooks.class_tone(hero_class), _tone)
 	var rimmed: Dictionary[StringName, Texture2D] = DeepglowRim.parts(sheet, rim, top)
+	rims_drawn += 1
 	for key: StringName in parts:
 		parts[key].texture = rimmed[key]
 	if life != null:
