@@ -1,7 +1,8 @@
 class_name AwayStory
 extends RefCounted
 ## What the report after time away says: how long the party was away and what changed, as rows
-## of a short list, each a label and a value (a number, where there is one), the first how long;
+## of a short list, each a label and a value (a number, where there is one), the first how long,
+## then a gold row for each pet found;
 ## and what was gained, the gold and each resource gathered, as numbers ([method gains]), which
 ## are not among the rows. A row is shown only when there is something to say. [AwayWindow] draws
 ## it.
@@ -19,6 +20,8 @@ class Row:
 	extends RefCounted
 
 	var label: String
+	## The label's UI colour, or &"" for the list's own.
+	var tone: StringName = &""
 	var value: String
 
 	func _init(label_in: String, value_in: String) -> void:
@@ -76,6 +79,7 @@ static func duration(seconds: float) -> String:
 static func rows(report: AwayReport, party: Party) -> Array[Row]:
 	var made: Array[Row] = []
 	made.append(Row.new("Away", duration(report.seconds)))
+	_pet_rows(report, made)
 	_first_rows(report, made)
 	made.append(Row.new(where(report), ""))
 	made.append(Row.new("Slain", UiFormat.group_thousands(report.kills)))
@@ -118,6 +122,18 @@ static func _quest_rows(report: AwayReport, made: Array[Row]) -> void:
 	var gate: GateDef = Content.gate(report.most_sealed_gate)
 	if gate != null and report.gates_sealed > 0:
 		made.append(Row.new(SidePathWords.passed(gate, report.gates_sealed), ""))
+
+
+## A gold row for each pet found: [code]Found Wick, dropped by a Wraith[/code].
+static func _pet_rows(report: AwayReport, made: Array[Row]) -> void:
+	var pets: Array[StringName] = Content.pet_ids()
+	var monsters: Array[StringName] = Content.monster_ids()
+	for found: Vector2i in report.pets_found:
+		if found.x < 0 or found.x >= pets.size() or found.y < 0 or found.y >= monsters.size():
+			continue
+		var row := Row.new(PetsTab.away_line(pets[found.x], monsters[found.y]), "")
+		row.tone = UiColours.GOLD
+		made.append(row)
 
 
 ## A row for each resource gathered for the first time, which the journal did not see.

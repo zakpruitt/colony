@@ -59,6 +59,7 @@ const ORDER: PackedStringArray = [
 	"boss_bar_view.gd._on_sim_event",
 	"shop_window.gd._on_sim_event",
 	"roster_tab.gd._on_sim_event",
+	"pets_tab.gd._on_sim_event",
 	"journal.gd._on_sim_event",
 	"tally_window.gd._on_sim_event",
 	"area_news.gd._on_sim_event",

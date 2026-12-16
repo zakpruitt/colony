@@ -537,8 +537,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   player's (it bursts through `Main`'s `ShopWindow.moment`), any other auto-buy's. Only a fresh purchase
   flashes, bursts or announces; every fifth rank and the top one get a banner. `UiTip.card_for` reads
   the card a control was given.
-- **The Camp window's tabs** (spec 114; the Colony tab, spec 225): `ShopWindow` is a row of tab
-  buttons over three pages, `Upgrades` (the cards and the foot, in `_upgrades`), `Colony` (the
+- **The Camp window's tabs** (spec 114; the Colony tab, spec 225; the Pets tab, spec 241):
+  `ShopWindow` is a row of tab buttons over four pages, `Upgrades` (the cards and the foot, in `_upgrades`), `Colony` (the
   Colony's shelf the same way, in `_colony`, as tall as `_upgrades`; `buy_row` and the number keys
   buy the shelf showing) and `Heroes` (a `RosterTab` in
   `heroes_scroll`, given the Upgrades page's size so the window keeps one size on either and the
@@ -548,7 +548,9 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   is heard in; it words them only while it shows, and only when what they show changed. Its
   commands are `Roster.recruit` and `Roster.swap`; a picture opens `HeroWindows.open_hero`
   (`UiRoot.setup` hands it `hero_windows`, and `ShopWindow.moment` hands it the moment). The tag on
-  the Camp button counts `affordable_count()` plus `RosterTab.recruitable()`.
+  the Camp button counts `affordable_count()` plus `RosterTab.recruitable()` plus
+  `PetsTab.unseen()`. The fourth page, `Pets`, is a `PetsTab` in `pets_scroll`, as tall as the
+  Upgrades page (below, "Pets at Camp").
 - **Milestones** (spec 066, `game/ui/frame/milestones.gd`): `Main` makes a `Milestones` node that hears
   every event of the world's (`World.listeners`) and marks the run's biggest events through `UiMoment`: a guardian slain
   gets a banner with the guardian's sprite (`Milestones.guardian_picture`, every part of its sheet
@@ -561,7 +563,9 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `PlacePanel.run_step` from `Milestones.advance`, before the world syncs; the HUD gives it no time). All ask `UiMoment.may_start` first
   and are cleared when the world catches up (the hero frames by the HUD's own snap on a stall). Each
   of these events has its own sound, so every burst and banner here passes `quiet` (the last
-  argument of `burst` and `announce_picture`) and the moment plays none.
+  argument of `burst` and `announce_picture`) and the moment plays none. A pet found (spec 241)
+  is the exception: its banner (`UiMoment.announce` with the pet's id, whose picture `UiIcon`
+  finds) plays the grand banner's sound, as a find has none of its own.
 
 ## Time
 
@@ -790,6 +794,21 @@ loads on either with the same progress.
   sends a `PetEffects.Shot` (the abilities' budget of `World.fx`) to the target, which bursts
   there. `HitColours.of(PetDef.COMBATANT_ID)` answers the pet's tone, so a number or status it
   leaves is drawn in its colour and credits no hero.
+- **Pets at Camp (spec 241).** The Camp's Pets tab (`PetsTab`, `game/ui/windows/pets_tab.gd`) is
+  a `PetRow` a pet in `Content.pet_ids()` order and a foot (`1 of 3 found`). A row found shows
+  `UiIcon.picture(id)` (a pet's picture is the first part of its sheet, read by `UiIcon` beside
+  the picture sheets), its name, `PetRow.does_text` (its numbers read from its `PetDef`) and a
+  button that asks `Pets.field`; one not found shows `UiIcon.silhouette(id)` (its shape in
+  `faint`, made once), `???` and `PetsTab.hint_text` (the area of its first drop), its tooltip
+  the drops and their odds once `AreaTravel.is_open` says that area is. The tab hears
+  `PET_FOUND` and `PET_FIELDED` itself and words its rows then and while it shows, only when a
+  `ShownValues` of found and fielded changes. A find heard while the tab does not show is new
+  (`PetsTab.unseen`) until it shows; a tab made after a load has none, and a replay's finds are
+  drained before the world exists. The words round a find are `PetsTab`'s statics
+  (`dropper`: `the` for an area's guardian, `a` for any other; `banner_line`, `journal_line`,
+  `away_line`), used by `Milestones`, the `Journal` (a gold line, as any line, stale or not) and
+  `AwayStory`, whose `Row.tone` makes a pet's row gold above the counts. `AwayReplay` keeps each
+  find in `AwayReport.pets_found` (the pet's place, the dropper's).
 - **Files belong to `game/`.** `SaveStore` (`game/save/save_store.gd`) is given its path (default
   `user://colony.save`). It writes JSON to `<path>.tmp` and renames it into place, keeping the previous save as
   `<path>.bak`; reading falls back to the backup, then to an empty dictionary, if a file is missing or damaged.

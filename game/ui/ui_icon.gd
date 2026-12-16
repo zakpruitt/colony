@@ -1,10 +1,10 @@
 class_name UiIcon
 extends Control
-## A framed slot showing one picture of a thing a player can gain: an ability, a
-## camp upgrade, a paragon stat or a microskill, found by the thing's own id
-## ([method picture]). Large, the 16x16 picture is drawn at twice its size (32 UI pixels) in a
-## bevelled frame, or at three times (48, a talent tree's ability) in the same; small, at its own
-## size in a thin one.
+## A framed slot showing one picture of a thing a player can gain: an ability, a camp upgrade, a
+## paragon stat, a microskill or a pet, found by the thing's own id ([method picture]); a pet's is
+## the first part of its sheet ([method PetDef.sheet]). Large, the 16x16 picture is drawn at twice
+## its size (32 UI pixels) in a bevelled frame, or at three times (48, a talent tree's ability) in
+## the same; small, at its own size in a thin one.
 ##
 ## The frame is [code]mid[/code] with a border, and no colour of it says a state but gold,
 ## for something to act on (docs/style-bible.md, "The UI in Deepglow"). Four states, told
@@ -79,7 +79,11 @@ const LIT_TINT: Color = Color(1.3, 1.3, 1.3)
 const LOCK_PER_CELL: float = 18.0
 const LOCK: Array[String] = [".###.", "#...#", "#####", "##k##", "##k##", "#####"]
 
+## The colour of a silhouette ([method silhouette]).
+const SILHOUETTE: StringName = UiColours.FAINT
+
 static var _pictures: Dictionary[StringName, Texture2D] = {}
+static var _silhouettes: Dictionary[StringName, Texture2D] = {}
 static var _loaded: bool = false
 
 ## The picture, inside the frame.
@@ -162,6 +166,26 @@ func _init(
 static func picture(picture_id: StringName) -> Texture2D:
 	_load()
 	return _pictures.get(picture_id, null)
+
+
+## The picture of the thing with id [param picture_id] as a plain silhouette: every pixel it
+## draws in [constant SILHOUETTE], its shape and nothing else; null when it has no picture.
+static func silhouette(picture_id: StringName) -> Texture2D:
+	if _silhouettes.has(picture_id):
+		return _silhouettes[picture_id]
+	var seen: Texture2D = picture(picture_id)
+	if seen == null:
+		return null
+	var image: Image = seen.get_image()
+	image.convert(Image.FORMAT_RGBA8)
+	var plain: Color = UiColours.colour(SILHOUETTE)
+	for y: int in image.get_height():
+		for x: int in image.get_width():
+			if image.get_pixel(x, y).a > 0.0:
+				image.set_pixel(x, y, plain)
+	var made: Texture2D = ImageTexture.create_from_image(image)
+	_silhouettes[picture_id] = made
+	return made
 
 
 ## True when the thing with id [param picture_id] has a picture.
@@ -352,7 +376,8 @@ func _apply() -> void:
 	_over.queue_redraw()
 
 
-## Reads every sheet once: each part is the picture of the thing it is named for.
+## Reads every sheet once: each part is the picture of the thing it is named for, and each pet's
+## first part its picture.
 static func _load() -> void:
 	if _loaded:
 		return
@@ -364,3 +389,9 @@ static func _load() -> void:
 			continue
 		for part: String in sheet.part_names:
 			_pictures[StringName(part)] = sheet.part(StringName(part))
+	for id: StringName in Content.pet_ids():
+		var pet: PixelSheet = PixelSheet.load_sheet(Content.pet(id).sheet())
+		if pet == null or pet.part_names.is_empty():
+			push_error("UiIcon: no sheet for pet %s" % id)
+			continue
+		_pictures[id] = pet.part(StringName(pet.part_names[0]))

@@ -214,9 +214,25 @@ spits a spark. At camp it sits by the fire; while a fallen hero is raised it wai
 it helps in a fight it says so: Gloop leaps and lobs a glob that bursts on the monster, Wick
 sends a mote that sinks into the hero it heals, Singe darts and spits a spark that catches. It
 fades in when it goes down and out when it is sent back, and the damage or healing it does is
-its own, never a hero's, in the tally.
-<span class="tag planned">Planned</span>: the news of a find, with a choice of which goes down
-(241). Until then a game finds pets but has no way yet to send one down.</p>
+its own, never a hero's, in the tally.</p>
+<p>A find stops the game for a second: a banner with the pet's picture says <em>Gloop found!</em> over
+<em>It dropped from a Slime. Take it along at Camp.</em>, with the grand banner's sound, and the
+journal writes a gold line, <em>A Slime dropped Gloop!</em> An area's guardian is named as
+<em>the</em> (<em>The Slime King dropped Gloop!</em>), any other monster as <em>a</em>. A find too
+old to show (after a stall) writes the line alone. The Camp button's tag counts each pet found that
+you have not yet seen on the Camp window's <strong>Pets</strong> tab, until you open it; a game
+just loaded has nothing new. A pet found while the game was closed has a gold line in the report
+when you come back, above the counts: <em>Found Wick, dropped by a Wraith</em>.</p>
+<p>The <strong>Pets</strong> tab is the Camp window's fourth (<kbd>U</kbd>, then a click on
+the tab, or <kbd>Q</kbd> from Upgrades, which wraps round to it). It has a row for each pet and, at its foot, how many are found (<em>1 of 3 found</em>). A
+found pet's row shows its picture, its name, what it does with its numbers (<em>Slows a monster
+25% for 4 s, every 8 s</em>) and a button: <em>Take along</em> sends it down with the party, in place
+of any other, from the game's next tick; the one going down shows a lit <em>With the party</em>, which
+sends it back. Taken along in the middle of a fight, it helps from the next fight on, and the
+button's tooltip says so. A pet not found shows its figure as a plain grey silhouette, <em>???</em>
+and where to look: <em>Something small lives in the Old Crypt</em>, the area of the first monster
+that drops it. Once you have opened that area, its tooltip says who drops it and how rarely
+(<em>Wraith: 1 in 1,000</em>, <em>Bone Lord: 1 in 15</em>).</p>
 
 <aside class="built-by"><h2 class="small" id="built-by">Built by these specs</h2>
   <p>Each landed on <code>dev</code> as one pull request; the spec says what was asked and its "As built" what was made. The board is <code>specs/README.md</code>.</p>
@@ -230,6 +246,7 @@ its own, never a hero's, in the tally.
     <li>157 The Old Crypt's monsters</li>
     <li>239 Pets in the simulation</li>
     <li>240 A pet at the party's heels</li>
+    <li>241 Pets at Camp</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="camp.html">&larr; Camp and gold</a><a href="gallery.html">Pictures &rarr;</a></nav>

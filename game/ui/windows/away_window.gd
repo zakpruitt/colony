@@ -1,14 +1,15 @@
 class_name AwayWindow
 extends UiWindow
-## The report after time away: a window that opens by itself in the middle of the room, in front
-## of every other. It tells [AwayStory]'s story: how long the party was away as its headline in
-## bold [code]bone[/code]; what happened as a short list, each label [code]soft[/code] and its
-## value [code]bone[/code], right-aligned; then what was gained as one line of an icon and a count
-## for the gold and each resource gathered, the counts rolling up from zero over
-## [constant ROLL_SECONDS] as the window opens (at once when windows do not ease), over a button
-## that closes it and offers, as the gains are being taken. [kbd]Esc[/kbd] closes it as it closes
-## any front window; it also goes by itself after [constant SHOW_SECONDS], but never while the
-## mouse is on it. It is not one of the windows kept in the settings and has no button on the bar.
+## The report after time away: a window that opens by itself in the middle of the room, in front of
+## every other. It tells [AwayStory]'s story: how long the party was away as its headline in bold
+## [code]bone[/code]; what happened as a short list, each label [code]soft[/code] (a pet found
+## [code]gold[/code]) and its value [code]bone[/code], right-aligned; then what was gained as one
+## line of an icon and a count for the gold and each resource gathered, the counts rolling up from
+## zero over [constant ROLL_SECONDS] as the window opens (at once when windows do not ease), over a
+## button that closes it and offers, as the gains are being taken. [kbd]Esc[/kbd] closes it as it
+## closes any front window; it also goes by itself after [constant SHOW_SECONDS], but never while
+## the mouse is on it. It is not one of the windows kept in the settings and has no button on the
+## bar.
 
 ## The window's id.
 const ID: StringName = &"away"
@@ -68,7 +69,8 @@ func _init(report: AwayReport, party: Party) -> void:
 	grid.add_theme_constant_override(&"v_separation", 1)
 	body.add_child(grid)
 	for i: int in range(1, rows.size()):
-		var label: Label = UiText.label(rows[i].label, UiColours.SOFT)
+		var tone: StringName = UiColours.SOFT if rows[i].tone.is_empty() else rows[i].tone
+		var label: Label = UiText.label(rows[i].label, tone)
 		grid.add_child(label)
 		labels.append(label)
 		var value: Label = UiText.label(rows[i].value, UiColours.BONE)
