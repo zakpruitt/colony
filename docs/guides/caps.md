@@ -11,8 +11,8 @@ themselves are one table, `CAPS` in `tools/dev.py`.
   (`SpriteSeat`), its sheet's hulls `SheetHulls`. A new job of the world's or a sprite's goes in
   such a class, not on the script. Tighter still, `tools/tests/test_202_room_in_the_world.py`
   holds `world.gd` to 800 lines and `character_sprite.gd` to 780 (and `WorldCast`, `SpriteLook`
-  and the other classes moved out of them to 12 public methods), and only a full `check`'s `art`
-  step runs it: a field and a call added to the sprite cost 4 of its last 2 lines in spec 249. `Simulation`, `Hero` and `Battle` are held to 17: a command the player gives goes on
+  and the other classes moved out of them to 12 public methods). Only the `art` step of `check`
+  runs it, so `--only=compile,tests` passes over a file past those lines. `Simulation`, `Hero` and `Battle` are held to 17: a command the player gives goes on
   the field of `Simulation` for its part (`camp`, `training`, `roster`; `docs/standards.md`).
   `QuestProps` and `SideProps` are held to 17 too: a question about one prop is a method on
   the prop they hand out (`QuestProps.at` a `QuestProp`, `SideProps.gate_at` and `cache_at` a

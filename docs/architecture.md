@@ -863,20 +863,24 @@ loads on either with the same progress.
   (`game/entities/champion_mark.gd`) on the sprite of a monster whose `Combatant.champion` is set,
   as it is made or, crowned later (the showcase), at the next scan; `ChampionMark.put_on` makes it
   once, a child of the sprite before its Mirror, and the sprite keeps it as `CharacterSprite.champion`
-  (null on any other). It draws a ring of the area's hot light round the feet (under the figure, in
+  (null on any other). It draws a ring of the crown's gold (`ChampionMark.GOLD`, `UiColours.GOLD`)
+  round the feet (under the figure, in
   `WorldGlow.LAYER`, breathing by `self_modulate` alone) and, on a child at `World.EFFECTS_Z`, the
   crown (`assets/sprites/effects/champion_crown.px`) over the head and, while the champion fights,
-  a 24x2 bar (the light's dim, filled in its hot) with the crown at its left end. It moves in
+  a 24x2 bar (the area light's dim, filled in its hot) with the crown at its left end. It moves in
   `advance`, which `CharacterSprite.advance` calls first: the bar's place from the body's box (read
   once) and `SpriteBounds.hover`, its fill from `Expedition.battle`'s combatant; it is drawn again
   only when the fill or its showing changes, and hidden once the sprite is dead. `put_on` also
-  hands the figure's material the hot light (`SpriteLook.set_hot`: `flash.gdshader`'s `hot` and
-  `hot_color`, on lit pixels only). Names over a champion (`AbilityEffects._place_name`) stand
+  takes the figure's lit lines `GOLD_SHARE` of the way to that gold (`SpriteLook.set_champion`,
+  handed to the figure, its ribbon and its extras: `flash.gdshader`'s `champion_share` and
+  `champion_gold`, on lit pixels only, so its dark lines and shading stay), since its kind's lines
+  are all but the area's hot light; `ChampionMark.take_off` undoes all of it. Names over a champion (`AbilityEffects._place_name`) stand
   `ChampionMark.room_over` higher. `AbilityEffects` hands a fresh `CHAMPION_MET` to
-  `ChampionEffects.call_out` (`Champion!` in the hot light, 2x, outlined, over the mark and clear of
-  the names, in the pool's `champion_callout` budget); `CombatEffects._died` keeps the tick a
-  champion fell in, and the coins and motes of that tick are drawn `ChampionEffects.GAINS_SCALE`
-  times their size. The `Journal` writes `champion_line` for every `CHAMPION_SLAIN`, stale or not;
+  `ChampionEffects.call_out` (`Champion!` in the area's hot light, 2x, outlined, over the mark and
+  clear of the names, in the pool's `champion_callout` budget; while it shows it steps up clear of
+  a name that comes to touch it, found by `FxPool.touching`, which makes nothing); `CombatEffects._died` keeps the id of a
+  champion that fell, and the motes that follow and the coins that name it are drawn
+  `ChampionEffects.GAINS_SCALE` times their size; its gold, the last of its kill's gains, ends it. The `Journal` writes `champion_line` for every `CHAMPION_SLAIN`, stale or not;
   `AwayReplay` counts them into `AwayReport.champions_slain`, a row under the kills. The showcase's
   last moment is `ShowcaseChampion`'s.
 - **Files belong to `game/`.** `SaveStore` (`game/save/save_store.gd`) is given its path (default
