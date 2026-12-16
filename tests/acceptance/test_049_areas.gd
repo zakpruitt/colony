@@ -174,8 +174,17 @@ func test_r1_areas_are_content() -> void:
 # --- R2 ------------------------------------------------------------------------
 
 
+## [param kind]'s health and damage as Vector2i, as a champion has them when [param monster] is
+## one (spec 248's R2), else as they are.
+static func _as_crowned(monster: Combatant, kind: Vector2i) -> Vector2i:
+	if not monster.champion:
+		return kind
+	return Vector2i(kind.x * Champions.HEALTH_TIMES, roundi(kind.y * Champions.DAMAGE_TIMES))
+
+
 func test_r2_a_stage_is_a_depth() -> void:
 	var sim := Simulation.new(7)
+	var crowned: int = 0
 	for area: StringName in AREAS:
 		if area != &"mossy_hollow":
 			_send(sim, area, 1)
@@ -205,10 +214,15 @@ func test_r2_a_stage_is_a_depth() -> void:
 					)
 				for monster: Combatant in e.chambers.monsters_in(stage, room.index):
 					var monster_def: MonsterDef = Content.monster(monster.def_id)
-					var expected := Combatant.from_monster(monster_def, level, monster.id)
-					assert_eq(monster.max_health, expected.max_health, "%s health" % monster.def_id)
-					assert_eq(monster.damage, expected.damage, "%s damage" % monster.def_id)
+					var kind := Combatant.from_monster(monster_def, level, monster.id)
+					var expected: Vector2i = _as_crowned(
+						monster, Vector2i(kind.max_health, kind.damage)
+					)
+					assert_eq(monster.max_health, expected.x, "%s health" % monster.def_id)
+					assert_eq(monster.damage, expected.y, "%s damage" % monster.def_id)
+					crowned += int(monster.champion)
 		e.depth = 1
+	assert_gt(crowned, 0, "(a champion among them)")
 	# A wipe goes back to the area's own safe stage.
 	var e2: Expedition = sim.expedition
 	e2.last_stable_depth = 2
@@ -876,15 +890,17 @@ func test_r9_one_frame_holds_the_journey() -> void:
 func test_r10_same_fights() -> void:
 	var def: AreaDef = Content.area(&"mossy_hollow")
 	var met: Dictionary[StringName, bool] = {}
+	var crowned: int = 0
 	for seed_value: int in SEEDS:
 		var sim := Simulation.new(seed_value)
 		for stage: int in range(1, 11):
 			for room: LabyrinthChamber in sim.labyrinth.level(stage).chambers:
 				for monster: Combatant in sim.expedition.chambers.monsters_in(stage, room.index):
 					var monster_def: MonsterDef = Content.monster(monster.def_id)
-					var old: Vector2i = _old_strength(
-						monster_def, OLD_MIN_DEPTH[monster.def_id], stage
+					var old: Vector2i = _as_crowned(
+						monster, _old_strength(monster_def, OLD_MIN_DEPTH[monster.def_id], stage)
 					)
+					crowned += int(monster.champion)
 					var where: String = "%s at %d, seed %d" % [monster.def_id, stage, seed_value]
 					assert_eq(
 						monster.max_health, old.x, "health as depth %d gave, " % stage + where
@@ -894,6 +910,7 @@ func test_r10_same_fights() -> void:
 	for id: StringName in def.monsters:
 		assert_true(met.has(id), "%s was met" % id)
 	assert_true(met.has(def.guardian), "the guardian was met")
+	assert_gt(crowned, 0, "(a champion among them)")
 
 	# The same seed and commands, with a journey, give the same run.
 	var hashes: Array[int] = []

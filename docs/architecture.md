@@ -1076,6 +1076,19 @@ A chamber holds only
 its area's monsters that have appeared by its stage (`EncounterRoll`), and the guardian stands at its stage
 and every `GUARDIAN_EVERY` stages after.
 
+**Champions (spec 248).** `ChamberRules.monsters_of` hands each visit's rolled monsters to
+`Champions.crown` (`sim/expedition/champions.gd`) with a stream forked beside the encounter's
+(`<area label>champion/<stage>/<chamber>/<visit>`): from stage 2 on, one roll for the chamber at its
+ordinary monsters' count over `Champions.ONE_IN` (40), then one of them, so each is crowned one time
+in 40 and never two; guardians never. The champion is the same `Combatant` with `champion` set, 4
+times the health and 1.4 times the damage, so the kinds, count, ids and places are as without it, and
+a chamber rolled again from the seed (after a load: nothing new is saved) holds the same champion.
+`Expedition._start_battle` reports `CHAMPION_MET` for each, `_reward` reports `CHAMPION_SLAIN` and
+multiplies the kill's gold by `Champions.gold_times` (3) and its XP by `xp_times` (2);
+`ResourceDrops.on_kill` always drops for one, `DROP_TIMES` (2) as much, and `PetFinds` and `CharmFinds` roll at `Champions.find_one_in` (a tenth of the
+one-in). It is one kill to `AreaMastery`. The fighters' hash part already holds the health and damage,
+so a run that meets a champion hashes differently and one that meets none hashes as before.
+
 Each area has its own `Labyrinth`: the first area's is the seed's own, every other's is forked under
 `area/<id>/`, as are its encounter and quest rolls. `AreaTravel` (owned by the expedition, read as
 `Expedition.travel`) keeps the open areas, every other area's safe and furthest stage, each area's labyrinth

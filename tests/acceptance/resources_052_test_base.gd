@@ -27,29 +27,12 @@ const AWAY: Vector2 = Vector2(320, 200)
 ## Re-recorded by spec 224, whose guardians are walls a beaten party keeps from.
 ## Re-recorded by spec 227, whose kills pay more as an area's mastery grows (its own part left out).
 ## Re-recorded by spec 229, whose XP curve, guardians and prices are fitted to the hours.
+## Re-recorded by spec 248, whose champions are tougher and pay more where a run meets one.
 const HASHES_BEFORE: Dictionary = {
 	3:
-	[
-		4023740263,
-		1497099538,
-		2445574745,
-		1160032017,
-		1915742675,
-		1401427736,
-		3667072604,
-		2412038631,
-	],
+	[632200999, 1247811169, 2970621035, 2888082730, 1307865355, 1105479432, 3817658764, 305518960],
 	11:
-	[
-		3398742272,
-		2355053401,
-		1772001233,
-		4072542934,
-		27142843,
-		1848705111,
-		2729591548,
-		706104868,
-	],
+	[3972722939, 3420760265, 1953018175, 2189531644, 2079311128, 2643928036, 2422242579, 603919924],
 }
 ## R10: minutes the Mossy-only party plays, and the most it may then take to hold clay.
 const MOSSY_MINUTES: float = 30.0
@@ -123,7 +106,7 @@ func _watch(sim: Simulation, ticks: int) -> Dictionary:
 				var dead: Combatant = fight.combatant(event.source_id) if fight != null else null
 				if dead != null:
 					var def: MonsterDef = Content.monster(dead.def_id)
-					kills.append([def.size, stage, dead.id, dead.def_id, event.tick])
+					kills.append([def.size, stage, dead.id, dead.def_id, event.tick, dead.champion])
 			elif event.kind == SimEvent.Kind.RESOURCE_GAINED:
 				drops[event.source_id] = event
 	return {"kills": kills, "drops": drops, "events": events, "mastered_at": mastered_at}

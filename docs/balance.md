@@ -1704,6 +1704,84 @@ where the ranks climb. As with the pets, the differences are mostly the runs dri
 charm changes a fight's ticks and every roll after it moves, and one seed's gold differs from another's
 by up to 19%.
 
+## Champions (spec 248)
+
+From an area's second stage on, each ordinary monster placed in a chamber is a champion one time in 40
+(at most one a chamber): 4 times the health and 1.4 times the damage. Its kill pays **3 times its kind's
+gold and 2 times its XP**, always drops the area's resource, **2 times as much**, and rolls for its kind's
+charm and pet at ten times the chance. Gold, XP and the drop are three constants
+(`Champions.GOLD_TIMES`, `XP_TIMES`, `DROP_TIMES`) because they move different parts of the game: gold
+and XP the first hours, the resource the Colony's end. Measured on 2026-12-16.
+
+### Ten hours
+
+Over ten real hours on seeds 1 to 3 no area may open more than 15% sooner or later than without, and gold
+and XP gained, averaged, must stay within 15%. "None" is 246's row (the same code on `dev` before this
+spec, measured again: the same numbers). Gold gained is the last row's `gold_gained` of `--series=900`;
+XP is that row's `xp_an_hour`, each hero going down's XP an hour over the ten hours; the hours are the
+summary's `milestones.area_opened`.
+
+```
+python tools/dev.py sim --seed=N --minutes=900 --buy-upgrades --spend-talents --winding --travel --series=900
+```
+
+| | Seed 1 | Seed 2 | Seed 3 | Average | Against none |
+|---|---|---|---|---|---|
+| Gold gained, none | 1,133,851 | 1,349,476 | 1,212,841 | 1,232,056 | |
+| Gold gained, champions | 1,148,444 | 1,407,648 | 1,319,433 | 1,291,842 | +4.9% |
+| XP an hour, none | 111,398 | 129,545 | 125,873 | 122,272 | |
+| XP an hour, champions | 110,327 | 133,058 | 134,280 | 125,888 | +3.0% |
+
+| Area opens | Run | Seed 1 | Seed 2 | Seed 3 | Most apart from none |
+|---|---|---|---|---|---|
+| The Claypits | None | 0.36 h | 0.39 h | 0.36 h | |
+| The Claypits | Champions | 0.38 h | 0.38 h | 0.35 h | 5.6% later |
+| Old Crypt | None | 2.48 h | 2.06 h | 1.99 h | |
+| Old Crypt | Champions | 2.32 h | 1.99 h | 2.09 h | 6.5% sooner |
+| Ember Deep | None | 6.96 h | 4.98 h | 6.36 h | |
+| Ember Deep | Champions | 7.21 h | 4.97 h | 6.00 h | 5.7% sooner |
+
+Champions met (all slain): 169, 169 and 206.
+
+### 300 hours
+
+The Colony must be maxed at 225 to 290 hours on average and on no seed more than 10 hours outside that,
+and all eight must reach level 100 no more than 10 hours sooner on average than 244's 216.29 hours
+(a seed moves by 15 hours or more on any small change, so the average is what is held). 244's table
+("After spec 244: something to burn") holds the runs without champions.
+
+```
+python tools/dev.py sim --seed=N --minutes=27000 --buy-upgrades --spend-talents --winding --travel --recruit --rotate --gather --series=900
+```
+
+| Milestone | Seed 1 | Seed 2 | Seed 3 | Average | 244 | Pay 5 (one multiple, drop 3) |
+|---|---|---|---|---|---|---|
+| The Camp maxed | 37.06 h | 40.59 h | 37.30 h | 38.32 h | 39.29 h | 37.15 h |
+| The four at level 100 | 138.14 h | 121.18 h | 121.68 h | 127.00 h | 129.37 h | 120.43 h |
+| The Colony maxed | 283.61 h | 263.07 h | 225.35 h | 257.34 h | 264.83 h | 247.24 h (seed 3 at 218.74) |
+| All eight at level 100 | 219.06 h | 229.44 h | 192.39 h | 213.63 h | 216.29 h | 202.51 h |
+| Champions met | 3,812 | 3,085 | 6,204 | | | 2,949 to 6,065 |
+
+Every limit holds: the Colony is maxed at 257.34 hours on average, no seed outside its window, and all
+eight reach level 100 2.7 hours sooner than 244's.
+
+### What was tried
+
+| Gold | XP | Drop | Ten hours: gold, XP | Colony maxed (seeds 1, 2, 3) | All eight at 100 (average) |
+|---|---|---|---|---|---|
+| 6 | 6 | 3 | +17.2%, +17.9% (over) | | |
+| 5 | 5 | 3 | +13.0%, +14.0% | 262.83, 260.15, **218.74** h | 202.51 h (13.8 sooner) |
+| 4 | 4 | 3 | +13.5%, +13.7%; Ember Deep 17.6% sooner on seed 3 | 275.65, 259.58, **219.60** h | 202.32 h (14.0 sooner) |
+| 3 | 2 | 3 | +4.1%, +2.7% (seeds 1 to 6) | 269.12, 256.90, **218.67** h | 208.87 h |
+| 3 | 2 | 1 | | never (over 300), 270.05, 231.18 h | 222.79 h |
+| **3** | **2** | **2** | +4.9%, +3.0% | 283.61, 263.07, 225.35 h | 213.63 h |
+
+Champions that paid as their kind cost about 3% of the gold in ten hours (they take longer to kill); each
+extra multiple of pay added about 4%, and the drop did nothing in ten hours. Over 300 hours it is the
+other way round: at a drop of 3 every pay brought seed 3's Colony to about 219 hours, and at 1 seed 1's
+was not maxed in 300. Whoever tunes this next: gold and XP move the first hours, the resource the
+Colony's end.
+
 ## After spec 237: what a look costs
 
 The cosmetics were priced by guess (150,000 to 1,500,000) while the economy moved under them. Each

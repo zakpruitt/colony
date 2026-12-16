@@ -39,6 +39,7 @@ SUMMARY_KEYS = {
     "level_hours",
     "mastery",
     "state_hash",
+    "champions",
 }
 # Each hero's keys.
 HERO_KEYS = {"class", "level", "xp", "talents", "full_at"}
