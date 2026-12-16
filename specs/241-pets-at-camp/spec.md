@@ -1,9 +1,9 @@
 # 241 — Pets at Camp
 
-- **Status:** in-progress (approved 2026-12-16)
+- **Status:** landed on dev (2026-12-16)
 - **Milestone:** Pets
 - **Depends on:** 239, 240
-- **Pull request:** —
+- **Pull request:** [#243](https://github.com/zakpruitt/colony/pull/243)
 
 ## Intent
 

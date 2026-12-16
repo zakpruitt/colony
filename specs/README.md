@@ -395,7 +395,7 @@ drops are in Terraria: three to begin with, none at the start.
 |---|---|---|
 | 239 | [Pets in the simulation](239-pets-in-the-simulation/spec.md) (three pets as data, each a rare drop of one monster and its area's guardian; one goes down with the party and helps in a fight; saved): landed ([#239](https://github.com/zakpruitt/colony/pull/239); each pet's gold over ten real hours within 2% of none's, so its numbers stand; expedition.gd is at its 750-line cap) | 229 |
 | 240 | [A pet at the party's heels](240-a-pet-at-the-partys-heels/spec.md) (three small placeholder figures that follow, idle, and are seen to help): landed ([#241](https://github.com/zakpruitt/colony/pull/241); drawn over the heroes, so a ward does not hide one; each help's shot redrawn to read in a fight) | 239 |
-| 241 | [Pets at Camp](241-pets-at-camp/spec.md) (a find announced, a Pets tab to choose one, hints at those not found, the away report): in-progress | 239, 240 |
+| 241 | [Pets at Camp](241-pets-at-camp/spec.md) (a find announced, a Pets tab to choose one, hints at those not found, the away report): landed ([#243](https://github.com/zakpruitt/colony/pull/243); the find's banner, a fourth Camp tab, hints for those not found) | 239, 240 |
 
 ### The overnight run of 2026-12-16
 
