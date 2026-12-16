@@ -5,8 +5,9 @@ extends RefCounted
 ## resource ([method Upgrades.forage_bonus]). The [Expedition] holds it and tells it of every XP
 ## and resource given; it also gives any hero its XP ([method give]).
 ##
-## The foragers' gain is worked out in hundredths of a resource: what a gain leaves over a whole
-## number is kept for that resource and added to its next gain, so every machine gathers the same.
+## The foragers' gain, with the area's mastery ([AreaMastery]), is worked out in hundredths of a
+## resource: what a gain leaves over a whole number is kept for that resource and added to its
+## next gain, so every machine gathers the same.
 ## The hundredths kept are saved ([ResourceSave]) and in the state hash while any is kept.
 
 ## Hundredths in one of a resource.
@@ -64,13 +65,15 @@ func teach(base: int) -> void:
 
 
 ## [param amount] of resource [param id] as the party is given it: times one and
-## [method Upgrades.forage_bonus] for the heroes benched, in whole ones, the hundredths left over
-## kept for the next of [param id]. [param amount] itself with no bonus.
-func forage(id: StringName, amount: int) -> int:
+## [method Upgrades.forage_bonus] for the heroes benched, times [param share] (the area's
+## mastery, [method AreaMastery.bonus]), the product rounded to a hundredth; in whole ones, the
+## hundredths left over kept for the next of [param id]. [param amount] itself with no bonus.
+func forage(id: StringName, amount: int, share: float = 1.0) -> int:
 	var bonus: int = roundi(_party.upgrades.forage_bonus(_party.bench.size()) * _WHOLE)
-	if bonus <= 0:
+	var rate: int = roundi((_WHOLE + bonus) * share)
+	if rate == _WHOLE:
 		return amount
-	var hundredths: int = amount * (_WHOLE + bonus) + _kept.get(id, 0)
+	var hundredths: int = amount * rate + _kept.get(id, 0)
 	keep(id, hundredths % _WHOLE)
 	return hundredths / _WHOLE
 

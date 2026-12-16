@@ -57,6 +57,7 @@ enum Kind {
 	COSMETIC_TAKEN_OFF,
 	WARY_BEGAN,
 	WARY_ENDED,
+	MASTERY_GAINED,
 }
 
 var kind: Kind
@@ -110,6 +111,8 @@ var target_id: int = -1
 ## [method Content.hero_class_ids].
 ## For WARY_BEGAN and WARY_ENDED ([GuardianWariness]): the stage of the guardian the party is
 ## wary of, or was.
+## For MASTERY_GAINED ([AreaMastery]): the rank reached, with [member target_id] the area's
+## position in [method Content.area_ids].
 var amount: int = 0
 ## Crit for HIT; "is a heal" for PROJECTILE_LAUNCHED; "the heroes won" for ENCOUNTER_ENDED;
 ## "a hazard sprang" for QUEST_MISSED; "a shield absorbed it" for MISSED.

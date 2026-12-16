@@ -73,7 +73,9 @@ func test_r2_the_party_gathers_it_by_fighting_there() -> void:
 			assert_eq(drop.target_id, wanted, "the area's resource")
 			var size: MonsterDef.Size = kill[0]
 			var stage: int = kill[1]
-			assert_eq(drop.amount, ResourceDrops.amount_at(size, stage), "by size and stage")
+			var tick: int = kill[4]
+			if _unmastered(watched, tick):
+				assert_eq(drop.amount, ResourceDrops.amount_at(size, stage), "by size and stage")
 	assert_eq(ResourceDrops.amount_at(MonsterDef.Size.SMALL, 1), 1, "a small drop on stage 1")
 	assert_eq(ResourceDrops.amount_at(MonsterDef.Size.LARGE, 1), 2, "a large one")
 	assert_eq(ResourceDrops.amount_at(MonsterDef.Size.BOSS, 1), 6, "a guardian's")
@@ -154,7 +156,7 @@ func test_r2_the_party_gathers_it_by_fighting_there() -> void:
 					if events[back].kind == SimEvent.Kind.DEPTH_CHANGED:
 						quest_stage = events[back].amount
 						break
-				if quest_stage > 0:
+				if quest_stage > 0 and _unmastered(watched, events[i].tick):
 					assert_eq(
 						paid.amount,
 						ResourceDrops.amount_at(MonsterDef.Size.LARGE, quest_stage),

@@ -87,6 +87,9 @@ static func rows(report: AwayReport, party: Party) -> Array[Row]:
 		var levels: String = "+%d %s" % [gained, word]
 		made.append(Row.new(hero.def().display_name, levels))
 	_learned_rows(report, party, made)
+	for area: StringName in Content.area_ids():
+		if report.mastery_ranks.has(area):
+			made.append(Row.new(Journal.mastery_line(area, report.mastery_ranks[area]), ""))
 	if report.upgrades_bought > 0:
 		made.append(Row.new("Upgrades bought", str(report.upgrades_bought)))
 	return made

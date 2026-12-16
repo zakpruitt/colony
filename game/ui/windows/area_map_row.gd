@@ -5,9 +5,11 @@ extends PanelContainer
 ## [code]Here[/code] or [code]On the way, 7 s[/code] in [code]soft[/code] at the right of its line,
 ## the level of its first stage in plain [code]bone[/code], the party's safe and furthest stage
 ## there in [code]soft[/code], and under them its resource with its icon and the count held in
-## plain [code]bone[/code]; at its right its monsters' thumbs in a line and, past a 1-pixel
-## [code]edge[/code] tick, its guardian (ticked once beaten). A shut area's row is
-## [code]faint[/code], its thumbs dimmed, and says in [code]soft[/code] which guardian opens it.
+## plain [code]bone[/code], and the party's mastery of it with a thin bar to its next rank
+## ([MasteryBar]; nothing of it while the area is shut); at its right its monsters' thumbs in a
+## line and, past a 1-pixel [code]edge[/code] tick, its guardian (ticked once beaten). A shut
+## area's row is [code]faint[/code], its thumbs dimmed, and says in [code]soft[/code] which
+## guardian opens it.
 ##
 ## The row is a button: an open area's row is [code]mid[/code] under the mouse, its content sinks
 ## a pixel while the left button is held on it, and a press emits [signal clicked]; a shut area's
@@ -42,6 +44,9 @@ var resource_label: Label
 ## The monsters that live there, in the area's order, and its guardian.
 var thumbs: Array[MonsterThumb] = []
 var guardian_thumb: MonsterThumb
+## The party's mastery of the area: its rank and what it adds, and the bar to the next rank.
+var mastery_label: Label
+var mastery_bar: MasteryBar
 ## True while the area is open, and while it is the one chosen.
 var is_open: bool = false
 var chosen: bool = false:
@@ -105,6 +110,10 @@ func _init(id: StringName) -> void:
 	resource_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	held.add_child(resource_icon)
 	resource_label = _add(held, "Resource", "", UiColours.BONE)
+	mastery_label = _add(text, "Mastery", "", UiColours.BONE)
+	mastery_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	mastery_bar = MasteryBar.new(text_width(), _light)
+	text.add_child(mastery_bar)
 	var sprites := HBoxContainer.new()
 	sprites.name = "Sprites"
 	sprites.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -141,7 +150,7 @@ static func text_width() -> int:
 		var plural: String = ResourceIcon.plural(def.resource)
 		var held: int = maxi(UiText.width("99,999 " + plural), UiText.width("Gives " + plural))
 		widest = maxi(widest, int(ResourceIcon.SIZE.x) + 3 + held)
-	return widest
+	return maxi(widest, UiText.width(mastery_text(AreaMastery.RANKS)))
 
 
 ## The whole real seconds a journey between areas lasts.
@@ -216,6 +225,22 @@ func show_resource(held: int) -> void:
 	if not is_open:
 		text = "Gives " + plural
 	_show_text(resource_label, text, UiColours.BONE if is_open else UiColours.FAINT)
+
+
+## Shows the party's mastery of the area while it is open: [param rank], and [param filled]
+## pixels of the bar to the next rank. A shut area shows nothing of it.
+func show_mastery(rank: int, filled: int) -> void:
+	mastery_label.visible = is_open
+	mastery_bar.visible = is_open
+	if not is_open:
+		return
+	_show_text(mastery_label, mastery_text(rank), UiColours.BONE)
+	mastery_bar.show_filled(filled)
+
+
+## What a rank of mastery says on the row: [code]Mastery 3: +12% here[/code].
+static func mastery_text(rank: int) -> String:
+	return "Mastery %d: +%d%% here" % [rank, roundi(AreaMastery.SHARE * 100.0 * rank)]
 
 
 ## The name of the colour of the area's light, its name's colour while it is open.

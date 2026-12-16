@@ -10,7 +10,8 @@ extends Node
 ## the microskill it needed), a gate opened or passed for want of its microskill and what a
 ## cache paid ([SidePathWords]), a class's artifact found, a hero recruited and a hero gone down
 ## in another's place, an order changed, a talent point gained, a node taken, and the first of
-## each resource gathered, and each upgrade a guardian slain opens, once. A benched hero's level
+## each resource gathered, each upgrade a guardian slain opens, once, and each rank of an area's
+## mastery gained ([method mastery_line]). A benched hero's level
 ## up is written at most once a real minute ([constant BENCH_SECONDS]), at the level it stands at
 ## (one reward may raise it several), and its talent points and microskills not at all, so a
 ## bench at the Drill Yard cannot fill the journal. The newest line shows in the ticker just
@@ -61,6 +62,7 @@ const TONES: Dictionary[SimEvent.Kind, StringName] = {
 	SimEvent.Kind.TALENT_POINT_GAINED: UiColours.GOLD,
 	SimEvent.Kind.ARTIFACT_FOUND: UiColours.GOLD,
 	SimEvent.Kind.HERO_RECRUITED: UiColours.GOLD,
+	SimEvent.Kind.MASTERY_GAINED: UiColours.GOLD,
 	SimEvent.Kind.PARTY_WIPED: UiColours.SOFT,
 	SimEvent.Kind.QUEST_MISSED: UiColours.SOFT,
 	SimEvent.Kind.GATE_SEALED: UiColours.SOFT,
@@ -356,7 +358,20 @@ func _sentence(event: SimEvent) -> String:
 			sentence = _talent_sentence(event)
 		SimEvent.Kind.ARTIFACT_FOUND, SimEvent.Kind.HERO_RECRUITED, SimEvent.Kind.HERO_FIELDED:
 			sentence = _roster_sentence(event)
+		SimEvent.Kind.MASTERY_GAINED:
+			var mastered: StringName = _area_at(event.target_id)
+			sentence = mastery_line(mastered, event.amount) if mastered != &"" else ""
 	return sentence
+
+
+## What a rank of [param area]'s mastery gained says: [code]Mossy Hollow mastered to rank 3:
+## +12% gold and resources there[/code]. The away report says it in the same words.
+static func mastery_line(area: StringName, rank: int) -> String:
+	var percent: int = roundi(AreaMastery.SHARE * 100.0 * rank)
+	return (
+		"%s mastered to rank %d: +%d%% gold and resources there"
+		% [PlaceText.area_name(area), rank, percent]
+	)
 
 
 ## The sentence for a class's artifact found ([code]Found a Ranger's Whistle: a Ranger waits at

@@ -4,7 +4,8 @@ extends WindowContent
 ## [AreaMapRow] per area in order, an [code]edge[/code] hairline between two: its name, its
 ## monsters and guardian as sprites (named on hover, the guardian ticked once beaten), the level
 ## of its first stage, the party's safe and furthest stage there, its resource with the count
-## held, and [code]Here[/code] or [code]On the way, 7 s[/code]. A shut area's row is faint and
+## held, the party's mastery of it with a bar to the next rank (its tooltip the kills), and
+## [code]Here[/code] or [code]On the way, 7 s[/code]. A shut area's row is faint and
 ## says which guardian opens it and what it gives.
 ##
 ## Choosing an open row ([method choose], or a click on it) shows the stage chooser at the foot,
@@ -153,6 +154,8 @@ func _changed() -> bool:
 		_seen.see(e.travel.progress_of(id))
 		_seen.see(news.is_beaten(id))
 		_seen.see(_simulation.party.resource(Content.area(id).resource))
+		_seen.see(e.mastery.rank(id))
+		_seen.see(_mastery_filled(each_row))
 	_seen.see(tip != null)
 	return _seen.changed()
 
@@ -402,7 +405,21 @@ func _show_row(shown: AreaMapRow) -> void:
 			level = AreaMapRow.opens_by(guardian, opener)
 	shown.show_area(is_open_now, tag, UiColours.SOFT, level, stages, news.is_beaten(id))
 	shown.show_resource(_simulation.party.resource(def.resource))
+	shown.show_mastery(e.mastery.rank(id), _mastery_filled(shown))
 	shown.chosen = id == _chosen
+
+
+## The pixels of [param shown]'s mastery bar the kills toward the area's next rank fill: all of it
+## at the last rank.
+func _mastery_filled(shown: AreaMapRow) -> int:
+	var mastery: AreaMastery = _simulation.expedition.mastery
+	var next: int = mastery.next_at(shown.area_id)
+	if next <= 0:
+		return shown.mastery_bar.wide
+	var rank: int = mastery.rank(shown.area_id)
+	var from: int = AreaMastery.KILLS * rank * rank
+	var fraction: float = float(mastery.kills(shown.area_id) - from) / float(next - from)
+	return shown.mastery_bar.pixels_of(fraction)
 
 
 func _show_foot() -> void:
@@ -475,12 +492,23 @@ func _tip_now() -> void:
 			tip.attach(thumb, thumb.display_name())
 		if each_row.guardian_thumb != null:
 			tip.attach(each_row.guardian_thumb, _guardian_tip(each_row))
+		tip.attach(each_row.mastery_label, _mastery_tip(each_row.area_id))
 		tip.attach(each_row, _row_tip(each_row))
 	var stage_tip: String = STAGE_TIP
 	tip.attach(stage_label, stage_tip)
 	tip.attach(place_label, stage_tip)
 	tip.attach(go_button, _go_tip())
 	tip.attach(risk_label, _level_tip())
+
+
+## The kills behind an area's mastery: "1,700 monsters slain here; rank 6 at 2,160".
+func _mastery_tip(area_id: StringName) -> String:
+	var mastery: AreaMastery = _simulation.expedition.mastery
+	var slain: String = UiFormat.group_thousands(mastery.kills(area_id))
+	if mastery.next_at(area_id) <= 0:
+		return "%s monsters slain here; every rank earned" % slain
+	var next: String = UiFormat.group_thousands(mastery.next_at(area_id))
+	return "%s monsters slain here; rank %d at %s" % [slain, mastery.rank(area_id) + 1, next]
 
 
 func _row_tip(shown: AreaMapRow) -> String:

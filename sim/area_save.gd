@@ -7,7 +7,12 @@ extends RefCounted
 ## stages stay in [code]last_stable_depth[/code], [code]deepest_depth[/code] and
 ## [code]target_depth[/code]. [code]areas[/code] holds every other area the
 ## party has been in, by id, as [code]{"safe": s, "furthest": f}[/code], and
-## [code]open_areas[/code] lists the open areas' ids.
+## [code]open_areas[/code] lists the open areas' ids. [code]mastery[/code], optional, is a
+## dictionary of area id to the monsters killed there ([AreaMastery]), one with none left out; a
+## save without it has none.
+
+## The key of the kills by area.
+const MASTERY: String = "mastery"
 
 
 ## The areas of [param run] as plain values, written into [param data].
@@ -29,6 +34,11 @@ static func write(run: Expedition, data: Dictionary) -> void:
 	for id: StringName in travel.open_ids():
 		open.append(String(id))
 	data["open_areas"] = open
+	var killed: Dictionary = {}
+	for id: StringName in Content.area_ids():
+		if run.mastery.kills(id) > 0:
+			killed[String(id)] = run.mastery.kills(id)
+	data[MASTERY] = killed
 
 
 ## Stands [param sim]'s areas up from [param data], already checked and at the current version:
@@ -48,10 +58,15 @@ static func read(sim: Simulation, data: Dictionary) -> void:
 			SaveChecks.whole(entry["safe"]), SaveChecks.whole(entry["furthest"])
 		)
 	sim.expedition.travel.restore(sim.expedition, StringName(area_text), open, others)
+	var killed: Dictionary = data.get(MASTERY, {})
+	for key: Variant in killed:
+		var id_text: String = key
+		sim.expedition.mastery.restore(StringName(id_text), SaveChecks.whole(killed[key]))
 
 
 ## Adds a problem for each thing wrong with the areas in [param data], naming the field.
 static func check(problems: PackedStringArray, data: Dictionary) -> void:
+	_check_mastery(problems, data)
 	var open: Variant = data.get("open_areas")
 	if not (open is Array):
 		problems.append("open_areas: missing or not a list of area ids")
@@ -89,6 +104,22 @@ static func check(problems: PackedStringArray, data: Dictionary) -> void:
 		if SaveChecks.is_whole(safe) and SaveChecks.is_whole(furthest):
 			if SaveChecks.whole(safe) > SaveChecks.whole(furthest):
 				problems.append("%s.safe: beyond furthest" % where)
+
+
+## Adds a problem for each thing wrong with the optional [code]mastery[/code]: known areas'
+## whole kills of at least 0.
+static func _check_mastery(problems: PackedStringArray, data: Dictionary) -> void:
+	if not data.has(MASTERY):
+		return
+	if not (data[MASTERY] is Dictionary):
+		problems.append("%s: not a dictionary of areas' kills" % MASTERY)
+		return
+	var killed: Dictionary = data[MASTERY]
+	for key: Variant in killed:
+		if not _is_area(key):
+			problems.append("%s.%s: unknown area" % [MASTERY, str(key)])
+		else:
+			SaveChecks.check_whole(problems, killed, str(key), 0, MASTERY + ".")
 
 
 ## True for text naming a known area.
