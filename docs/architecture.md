@@ -1012,12 +1012,14 @@ The bench at work (spec 226). Three more Colony upgrades raise `BENCH_XP`, `FORA
 `Expedition.bench`, a `BenchWork`, gives any hero its XP and the events of its levels (`give`); told
 of every XP the four are given (`teach`: a kill's in `_reward`, a quest's in `QuestWork`, a cache's
 in `SidePathWalk`), it gives each benched hero below the cap that XP after Deep Lore times
-`Upgrades.bench_share()` (Drill Yard), rounded. Every resource the party is given passes through it
+`Upgrades.bench_share()` (Drill Yard), rounded; that share's `XP_GAINED` has its `flag` set, so a
+reader of a reward (`CacheReader`) counts the four alone. Every resource the party is given passes through it
 too (`ResourceDrops._give` asks `forage`): times one and `Upgrades.forage_bonus(benched)`, worked in
 hundredths, what is left over kept for that resource and added to its next. The kept hundredths are
 saved (`forage_kept`, `ResourceSave`) and in the state hash only while one is kept. Provisions lengthens
 the time away (`Simulation.away_cap_seconds`). The journal writes a benched hero's level-up at most once
-a real minute, and none of its talent points or microskills. The Camp window's Colony tab lists the
+a real minute, at the level reached, and none of its talent points or microskills; the
+`SoundPlayer` plays nothing for it. The Colony tab scrolls at the Upgrades tab's height. The Camp window's Colony tab lists the
 shelf (`ShopWindow.Page.COLONY`); the journal tells of an upgrade opened once, on the guardian
 slain that opened it. On screen, the `Purse` (spec 061) shows
 the counts and `ResourceEffects` (made by `CombatEffects`) sends a drop's icons rising from the monster to it.
