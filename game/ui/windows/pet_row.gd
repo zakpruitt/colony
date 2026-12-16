@@ -79,7 +79,7 @@ func show_pet(found: bool, fielded: bool) -> void:
 
 
 ## What pet [param def] does, in one line, its numbers read from its data: [code]Slows a
-## monster 25% for 4 s, every 8 s[/code]. Whom it picks is in its description.
+## monster 50% for 4 s, every 8 s[/code]. Whom it picks is in its description.
 static func does_text(def: PetDef) -> String:
 	var effect: AbilityEffect = def.effect
 	var whom: String = "a hero" if effect.is_helpful() else "a monster"

@@ -175,7 +175,7 @@ func test_r2_three_pets() -> void:
 	_check_singe()
 
 
-## Gloop: every 8 s, first at 2 s, the monster nearest the front hero is slowed for 4 s by 1.25.
+## Gloop: every 8 s, first at 2 s, the monster nearest the front hero is slowed for 4 s by 1.5.
 func _check_gloop() -> void:
 	var battle: Battle = _made_fight(&"gloop")
 	var events: Array[SimEvent] = _battle_to(battle, 19)
@@ -194,15 +194,15 @@ func _check_gloop() -> void:
 	assert_eq(began[0].source_id, PetDef.COMBATANT_ID, "from the pet")
 	assert_eq(began[0].amount, 40, "for 4 s")
 	assert_lt(events.find(acted[0]), events.find(began[0]), "told before what it does")
-	assert_almost_eq(aimed.status(AbilityEffect.Status.SLOWED).amount, 1.25, 0.0001)
-	var slowed: int = roundi(aimed.attack_interval_ticks * 1.25)
-	assert_eq(aimed.strike_interval_ticks(), slowed, "a quarter longer between its strikes")
+	assert_almost_eq(aimed.status(AbilityEffect.Status.SLOWED).amount, 1.5, 0.0001)
+	var slowed: int = roundi(aimed.attack_interval_ticks * 1.5)
+	assert_eq(aimed.strike_interval_ticks(), slowed, "half as long again between its strikes")
 	assert_eq(battle.combatant(PetDef.COMBATANT_ID), battle.pet.fighter, "its source answers")
 	events = _battle_to(battle, 200)
 	assert_eq(_ticks_told(events, SimEvent.Kind.PET_ACTED), [100, 180] as Array[int], "every 8 s")
 
 
-## Wick: every 8 s, first at 4 s, the standing hero lowest in health is healed 4% of its most;
+## Wick: every 8 s, first at 4 s, the standing hero lowest in health is healed 8% of its most;
 ## with nobody hurt it waits, and acts on the first tick somebody is.
 func _check_wick() -> void:
 	var battle: Battle = _made_fight(&"wick")
@@ -231,21 +231,21 @@ func _check_wick() -> void:
 	assert_eq(healed.size(), 1, "a heal from the pet")
 	if healed.size() == 1:
 		assert_eq(healed[0].target_id, rogue.id)
-		assert_eq(healed[0].amount, roundi(rogue.max_health * 0.04), "4% of its maximum")
+		assert_eq(healed[0].amount, roundi(rogue.max_health * 0.08), "8% of its maximum")
 	# Nobody heals the rogue but the pet, so it is still hurt 8 s on.
 	battle.heroes[3].heal_power = 0
 	var later: Array[SimEvent] = _battle_to(battle, 160)
 	assert_eq(_ticks_told(later, SimEvent.Kind.PET_ACTED), [141] as Array[int], "8 s on")
 
 
-## Singe: every 6 s, first at 2 s, the monster nearest the front hero burns for 3 s, each second a
-## quarter of the heroes' mean damage as the fight began.
+## Singe: every 6 s, first at 2 s, the monster nearest the front hero burns for 3 s, each second 0.6
+## of the heroes' mean damage as the fight began.
 func _check_singe() -> void:
 	var battle: Battle = _made_fight(&"singe")
 	var total: int = 0
 	for hero: Combatant in battle.heroes:
 		total += hero.damage
-	var burn: int = roundi(roundi(total / 4.0) * 0.25)
+	var burn: int = roundi(roundi(total / 4.0) * 0.6)
 	assert_gt(burn, 1, "the burn is measured, not the least a hit is")
 	_battle_to(battle, 19)
 	var aimed: Combatant = _nearest_the_front(battle)
@@ -266,7 +266,7 @@ func _check_singe() -> void:
 	assert_eq(_ticks_told(burns, SimEvent.Kind.HIT), [30, 40, 50] as Array[int], "each second")
 	for hit: SimEvent in burns:
 		assert_eq(hit.target_id, aimed.id)
-		assert_eq(hit.amount, burn, "a quarter of the mean damage as the fight began")
+		assert_eq(hit.amount, burn, "0.6 of the mean damage as the fight began")
 	events = _battle_to(battle, 150)
 	assert_eq(_ticks_told(events, SimEvent.Kind.PET_ACTED), [80, 140] as Array[int], "every 6 s")
 

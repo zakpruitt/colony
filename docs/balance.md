@@ -1641,6 +1641,22 @@ pet changes a fight's ticks, every roll after it moves, and one seed's gold diff
 up to 19%. The pets found along the way (Gloop, Wick or Singe from their guardians at 1 in 15) wait
 at camp and change nothing.
 
+### After spec 245: pets worth taking
+
+Zak asked for pets a little stronger, so each does about twice what it did: Gloop slows by 50% (25%),
+Wick heals 8% (4%) and Singe burns for 0.6 of the heroes' mean damage a second (0.25). Their drops and
+their timing are as they were. The same command:
+
+| Pet | Seed 1 | Seed 2 | Seed 3 | Average | Against none |
+|---|---|---|---|---|---|
+| None | 1,133,851 | 1,349,476 | 1,212,841 | 1,232,056 | |
+| Gloop | 1,154,131 | 1,314,363 | 1,217,394 | 1,228,629 | -0.3% |
+| Wick | 1,053,290 | 1,326,826 | 1,237,953 | 1,206,023 | -2.1% |
+| Singe | 1,142,373 | 1,355,232 | 1,298,735 | 1,265,447 | +2.7% |
+
+Ember Deep opens within half an hour of when it does with none on every seed, and the wipes are 81 to
+85 either way. The differences are still mostly the runs drifting apart.
+
 ## After spec 237: what a look costs
 
 The cosmetics were priced by guess (150,000 to 1,500,000) while the economy moved under them. Each
