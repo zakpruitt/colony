@@ -11,7 +11,7 @@ const VERDIGRIS: StringName = &"knight_verdigris"
 const PRISM: StringName = &"prism"
 const NEON: StringName = &"neon"
 const HORNED_HELM: StringName = &"horned_helm"
-const EFFECT_PRICE: int = 1_500_000
+const EFFECT_PRICE: int = 12_000_000
 ## The shader's uniforms an effect is worn by.
 const UNIFORMS: Array[StringName] = [&"hero_effect", &"effect_beat"]
 
@@ -97,7 +97,7 @@ func test_r1_two_effects() -> void:
 		assert_eq(def.display_name, names[id], "its name")
 		assert_eq(def.kind, CosmeticDef.Kind.EFFECT, "an effect")
 		assert_eq(def.hero_class, &"", "for no one class")
-		assert_eq(def.price, EFFECT_PRICE, "1,500,000 gold")
+		assert_eq(def.price, EFFECT_PRICE, "its price")
 		assert_gt(def.order, last_hat, "ordered after the hats")
 		assert_eq(def.validate(), PackedStringArray(), "valid")
 		orders.append(def.order)

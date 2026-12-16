@@ -10,5 +10,5 @@ description = "Draws Hex Swarm in a pale ghostly blue."
 kind = 4
 hero_class = &"witch_doctor"
 ability = &"hex_swarm"
-price = 400000
+price = 1100000
 order = 30

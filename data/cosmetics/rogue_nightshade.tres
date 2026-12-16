@@ -10,5 +10,5 @@ description = "Turns the rogue's glow a dark nightshade violet."
 kind = 0
 hero_class = &"rogue"
 ability = &""
-price = 300000
+price = 230000
 order = 5

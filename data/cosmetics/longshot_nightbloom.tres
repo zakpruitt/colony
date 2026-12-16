@@ -10,5 +10,5 @@ description = "Draws Longshot in the violet of a night flower."
 kind = 4
 hero_class = &"ranger"
 ability = &"longshot"
-price = 400000
+price = 1100000
 order = 27

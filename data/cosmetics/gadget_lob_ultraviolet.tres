@@ -10,5 +10,5 @@ description = "Draws Gadget Lob in a buzzing ultraviolet."
 kind = 4
 hero_class = &"tinker"
 ability = &"gadget_lob"
-price = 400000
+price = 1100000
 order = 29

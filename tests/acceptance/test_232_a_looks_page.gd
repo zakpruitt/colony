@@ -344,7 +344,7 @@ func test_r6_buying_takes_two_steps() -> void:
 	_frame(main)
 	assert_false(main.simulation.wardrobe.owns(VERDIGRIS), "nothing bought")
 	assert_eq(main.simulation.party.gold, price - 120_000, "nothing paid")
-	main.simulation.party.gold = price * 3
+	main.simulation.party.gold = price * 6  # the second colourway too
 	main.hud.advance(STEP)
 	assert_eq(row.state.text, UiFormat.group_thousands(price), "the price, once it can pay")
 	# The first click arms it, and buys nothing.
@@ -404,7 +404,7 @@ func test_r6_buying_takes_two_steps() -> void:
 	main.hud.advance(STEP)
 	assert_false(main.simulation.wardrobe.owns(VERDIGRIS), "setup: the step bought nothing")
 	assert_eq(row.state.text, UiFormat.group_thousands(price), "the price again, once stepped")
-	main.simulation.party.gold = price * 3
+	main.simulation.party.gold = price * 6  # the second colourway too
 	main.hud.advance(STEP)
 	# Two clicks buy it and wear it.
 	var before: int = main.simulation.party.gold
@@ -426,7 +426,7 @@ func test_r6_buying_takes_two_steps() -> void:
 	assert_true(main.ui.moment.is_bursting(row), "felt as a gain, on the row")
 	# A buy this window did not make is not felt here.
 	var sold: HeroLooksPage.Row = other
-	main.simulation.party.gold = price * 3
+	main.simulation.party.gold = price * 6  # the second colourway too
 	main.simulation.wardrobe.buy(sold.id)
 	_frame(main)
 	main.hud.advance(STEP)

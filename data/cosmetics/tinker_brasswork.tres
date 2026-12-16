@@ -10,5 +10,5 @@ description = "Turns the tinker's glow the yellow of polished brass."
 kind = 0
 hero_class = &"tinker"
 ability = &""
-price = 300000
+price = 230000
 order = 13

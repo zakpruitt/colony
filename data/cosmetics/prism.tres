@@ -10,5 +10,5 @@ description = "Turns the wearer's colours slowly through the whole rainbow."
 kind = 1
 hero_class = &""
 ability = &""
-price = 1500000
+price = 12000000
 order = 21

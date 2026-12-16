@@ -10,5 +10,5 @@ description = "Turns the ranger's glow the russet orange of fallen leaves."
 kind = 0
 hero_class = &"ranger"
 ability = &""
-price = 300000
+price = 230000
 order = 9

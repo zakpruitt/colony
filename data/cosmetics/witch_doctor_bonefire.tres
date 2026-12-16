@@ -10,5 +10,5 @@ description = "Turns the witch doctor's glow the bone white of a pale flame."
 kind = 0
 hero_class = &"witch_doctor"
 ability = &""
-price = 300000
+price = 230000
 order = 15
