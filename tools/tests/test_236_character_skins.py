@@ -144,6 +144,23 @@ class TestR1ASkinIsASheetWithTheClasssRig(SkinsTestCase):
         self.assert_problem(problems, "magely.px", "drawn in mage")
         self.assert_problem(problems, "shaded.px", "drawn in mid")
 
+    def test_r1_a_skins_class_is_its_cosmetics(self) -> None:
+        self.baked("sprites/heroes/knight.px", sheet_text())
+        self.baked("sprites/heroes/mage.px", sheet_text())
+        cosmetics = self.root / "data" / "cosmetics"
+        cosmetics.mkdir(parents=True)
+        for name, hero_class in (("kept", "knight"), ("crossed", "mage")):
+            self.skin(name, sheet_text(skin_of="knight"))
+            (cosmetics / f"{name}.tres").write_text(
+                f'[resource]\nid = &"{name}"\nkind = 3\nhero_class = &"{hero_class}"\n',
+                encoding="utf-8",
+            )
+        self.skin("unlisted", sheet_text(skin_of="knight"))
+        problems = self.lint()
+        self.assertFalse([p for p in problems if "kept" in p], f"the same class passes: {problems}")
+        self.assert_problem(problems, "crossed.px", "its cosmetic's hero_class is `mage`")
+        self.assert_problem(problems, "unlisted.px", "no cosmetic")
+
     def test_r1_a_skin_names_a_class(self) -> None:
         self.assertIn("class", art.KNOWN_FIELDS)
         sprite = art.parse_px(sheet_text(skin_of="knight"), self.deepglow)
@@ -152,7 +169,9 @@ class TestR1ASkinIsASheetWithTheClasssRig(SkinsTestCase):
 
     def test_r1_the_games_skins_pass_and_name_their_cosmetics_class(self) -> None:
         sources = sorted(SKINS.glob("*.px"))
-        self.assertEqual(len(sources), 2, "two skins")
+        names = [source.stem for source in sources]
+        for named in ("knight_warden", "mage_stargazer"):
+            self.assertIn(named, names, "the first two skins")
         for source in sources:
             sprite = art.parse_px(source.read_text(encoding="utf-8"))
             cosmetic = (COSMETICS / f"{source.stem}.tres").read_text(encoding="utf-8")
@@ -186,6 +205,27 @@ BUILDS = (
     "\tvar plain: String = \"res://assets/sprites/heroes/knight.png\"\n"
     "\treturn own + worn + plain + \"res://assets/sprites/cosmetics/skins/%s.png\" % skin\n"
 )
+# One that dodges a pattern of the address on lines 6, 7, 8 and 9: the folder kept in a variable, the
+# folder spelled out and joined, a skin's sheet asked of its definition, and the folder handed on.
+DODGES = (
+    "class_name Thing\n"
+    "extends Node2D\n"
+    "\n"
+    "\n"
+    "func sheet(class_id: StringName, skin: StringName) -> String:\n"
+    "\tvar folder: String = CharacterSprite.HEROES_DIR\n"
+    "\tvar spelled: String = \"res://assets/sprites/heroes\" + \"/\" + class_id\n"
+    "\tvar worn: String = Content.cosmetic(skin).skin_sheet()\n"
+    "\treturn folder + spelled + worn + _join(CosmeticDef.SKINS_DIR)\n"
+)
+# The constants' own lines, which name the folders and build nothing.
+CONSTANTS = (
+    "class_name Thing\n"
+    "extends Node2D\n"
+    "\n"
+    'const HEROES_DIR: String = "res://assets/sprites/heroes"\n'
+    'const SKINS_DIR: String = "res://assets/sprites/cosmetics/skins"\n'
+)
 DRAWERS = (
     "game/entities/character_sprite.gd",
     "game/ui/hero_portrait.gd",
@@ -212,6 +252,18 @@ class TestR4OneAnswerForWhichSheet(TempTree):
             for problem, line in zip(problems, (6, 7, 8, 9)):
                 self.assertIn(f"{script}:{line}:", problem)
                 self.assertIn("HeroLooks.sheet_of", problem)
+            self.write(script, ASKS)
+
+    def test_r4_a_dodge_fails_too(self) -> None:
+        for script in DRAWERS:
+            self.write(script, DODGES)
+            problems = sorted(p for p in dev.rule_problems(self.root) if "hero's sheet" in p)
+            self.assertEqual(len(problems), 4, problems)
+            for problem, line in zip(problems, (6, 7, 8, 9)):
+                self.assertIn(f"{script}:{line}:", problem)
+            self.write(script, CONSTANTS)
+            found = [p for p in dev.rule_problems(self.root) if "hero's sheet" in p]
+            self.assertEqual(found, [], "a constant's own line builds nothing")
             self.write(script, ASKS)
 
     def test_r4_the_home(self) -> None:

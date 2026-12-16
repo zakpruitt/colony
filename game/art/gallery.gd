@@ -75,13 +75,13 @@ func _sheet_row(png_path: String, sheet: PixelSheet) -> Control:
 	else:
 		cells.add_child(_cell(_picture(sheet, all_parts, ZOOM), "composed"))
 		cells.add_child(_cell(_picture(sheet, all_parts, 1), "1x"))
-	if png_path.get_base_dir() == CharacterSprite.HEROES_DIR:
+	var skin: StringName = HeroLooks.skin_drawn_by(png_path)
+	if skin.is_empty() and not HeroLooks.class_drawn_by(png_path).is_empty():
 		for effect: StringName in HeroEffects.KINDS:
 			var worn: Control = _picture(sheet, all_parts, ZOOM)
 			for layer: Node in worn.get_children():
 				(layer as CanvasItem).material = HeroEffects.for_picture(HeroEffects.of(effect))
 			cells.add_child(_cell(worn, "in %s" % Content.cosmetic(effect).display_name))
-	var skin: StringName = HeroLooks.skin_drawn_by(png_path)
 	if not skin.is_empty():
 		var class_id: StringName = Content.cosmetic(skin).hero_class
 		var own: PixelSheet = PixelSheet.load_sheet(HeroLooks.sheet_for(class_id, &""))

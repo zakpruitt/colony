@@ -598,7 +598,8 @@ def rule_problems(root: Path = ROOT) -> list[str]:
     number beside a time or a tick, nor declares a pace of its own. Under game/ only LISTENER_HOME
     connects to `sim_event`. No script under NO_WARDROBE_FOLDERS names the wardrobe or a
     cosmetic. Under game/ only CLASS_COLOUR_ASKERS ask `Deepglow.of_class`, and only SHEET_HOME
-    builds a hero sheet's path. Other comments are not read.
+    names a hero sheet's folder or asks a skin's sheet (a folder's constant on its own line
+    apart). Other comments are not read.
     """
     speed = re.compile(r"(?i)(?<![a-z0-9])_?world\.speed\b|\bset_speed\b|\bcycle_speed\b")
     pace = pace_number(root)
@@ -614,11 +615,12 @@ def rule_problems(root: Path = ROOT) -> list[str]:
     palette = re.compile(r"\bPalette\.")
     wardrobe = re.compile(r"(?i)wardrobe|cosmetic")
     class_colour = re.compile(r"\bDeepglow\.of_class\b")
+    # Any mention: a folder kept in a variable, or a skin's sheet asked of its definition, makes
+    # a sheet's address as surely as a format string does.
     sheet_path = re.compile(
-        r"(?:%\s*\[?\s*|\+\s*)[\w.]*\b(?:HEROES|SKINS)_DIR\b"
-        r"|\b(?:HEROES|SKINS)_DIR\s*(?:[,+\]]|\.path_join)"
-        r"|sprites/heroes/|cosmetics/skins/"
+        r"\b(?:HEROES|SKINS)_DIR\b|\.skin_sheet\(|sprites/heroes\b|cosmetics/skins\b"
     )
+    sheet_constant = re.compile(r"^\s*const\s+(?:HEROES|SKINS)_DIR\b")
     battle_dropped = re.compile(r"\.battle\s*=\s*null\b")
     echo = re.compile(r"\.echo\b|\bis_echo\(")
     landing_function = re.compile(r"^(?:static\s+)?func\s+(%s)\b" % "|".join(LANDING_FUNCTIONS))
@@ -701,7 +703,7 @@ def rule_problems(root: Path = ROOT) -> list[str]:
                     )
         if script.startswith("game/") and script != SHEET_HOME:
             for number, line in enumerate(code, 1):
-                if sheet_path.search(line):
+                if sheet_path.search(line) and not sheet_constant.match(line):
                     problems.append(
                         f"{script}:{number}: builds a hero's sheet's path; ask"
                         " HeroLooks.sheet_of(class) for a hero, which wears its skin, or"

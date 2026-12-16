@@ -565,7 +565,10 @@ def lint(assets: Path, deepglow_path: Path = DEEPGLOW_PATH) -> list[str]:
                 f"{'/'.join(HATS_FOLDER)}/: every sheet there is a `{HAT_CATEGORY}`"
             )
         if is_under(source, assets, SKINS_FOLDER):
-            problems += [f"{display(source)}: {p}" for p in skin_sheet_problems(sprite, assets, deepglow)]
+            problems += [
+                f"{display(source)}: {p}"
+                for p in skin_sheet_problems(sprite, assets, deepglow, source.stem)
+            ]
         if not source.with_suffix(".png").exists():
             problems.append(f"{display(source)}: not baked: run `python tools/art.py bake`")
         description = source.with_suffix(".json")
@@ -581,12 +584,24 @@ def lint(assets: Path, deepglow_path: Path = DEEPGLOW_PATH) -> list[str]:
 
 
 def skin_sheet_problems(
-    sprite: Sprite, assets: Path, deepglow: dict[str, tuple[int, int, int]]
+    sprite: Sprite, assets: Path, deepglow: dict[str, tuple[int, int, int]], skin_id: str = ""
 ) -> list[str]:
-    """What is wrong with [sprite], a skin under [assets]: no class named, no sheet for it, or
-    the rig or colours of that sheet not kept ([skin_problems])."""
+    """What is wrong with [sprite], skin [skin_id] under [assets]: no class named, another class
+    than its cosmetic's (data/cosmetics/<id>.tres beside [assets], where that folder is), no
+    sheet for its class, or the rig or colours of that sheet not kept ([skin_problems])."""
     if sprite.skin_of is None:
         return ["no `class = <id>`: a skin names the class whose sheet it redraws"]
+    cosmetics = assets.parent / "data" / "cosmetics"
+    if skin_id and cosmetics.is_dir():
+        cosmetic = cosmetics / f"{skin_id}.tres"
+        if not cosmetic.is_file():
+            return [f"no cosmetic at {display(cosmetic)}: a skin is one row of data and one sheet"]
+        named = re.search(
+            r'^hero_class\s*=\s*&?"(\w*)"', cosmetic.read_text(encoding="utf-8"), re.MULTILINE
+        )
+        hero_class = named.group(1) if named else ""
+        if hero_class != sprite.skin_of:
+            return [f"class `{sprite.skin_of}`, but its cosmetic's hero_class is `{hero_class}`"]
     own_path = assets.joinpath("sprites", *HEROES_FOLDER, f"{sprite.skin_of}.px")
     try:
         own = parse_px(own_path.read_text(encoding="utf-8"), deepglow)

@@ -216,8 +216,10 @@ The picture is drawn in two layers, each in its own pixels.
   the art lint holds it to. One question has one answer: the sheet a hero is drawn from is
   `HeroLooks.sheet_of(class)`, kept per class and dropped when `changed` names it (its skin's, or the
   sheet of the class it looks like; `HeroLooks.sheet_for(class, skin)` for a skin not worn, as the
-  Looks page tries one on). No other script under `game/` builds a hero sheet's path (the `harness`
-  step's `SHEET_HOME`); `CharacterSprite._build` learns a sheet's class from its path
+  Looks page tries one on). No other script under `game/` names `HEROES_DIR`, `SKINS_DIR`, a hero
+  sheet's folder or `CosmeticDef.skin_sheet()` (the `harness` step's `SHEET_HOME`; the constant's own
+  line apart); a sprite in a skin's reach answers by the key it had before while the skin's is
+  measured ahead (`SpriteBounds.reach_due`'s stand-in); `CharacterSprite._build` learns a sheet's class from its path
   (`HeroLooks.class_drawn_by`, a skin's class's look) and so makes a hero from a skin's sheet as from
   its class's. `WorldCast` makes a hero from `sheet_of` and hands a change to its sprites as
   `SpriteLook.skin`: the look swaps its sheet, finds the floor on the skin's hulls
