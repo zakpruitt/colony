@@ -11,14 +11,14 @@ extends Node
 ## cache paid ([SidePathWords]), a class's artifact found, a hero recruited and a hero gone down
 ## in another's place, an order changed, a talent point gained, a node taken, and the first of
 ## each resource gathered, and each upgrade a guardian slain opens, once. A benched hero's level
-## up is written at most once a real minute ([constant BENCH_SECONDS]) and its talent points and
-## microskills not at all, so a bench at the Drill Yard cannot fill the journal. The
-## newest line shows in the ticker just above the party frames
-## for [constant TICKER_SECONDS], then fades through quieter colours and goes; events too old to
-## animate ([method World.is_recent]) are written but not shown there. The list of lines is on
-## the UI layer: the Journal window ([kbd]J[/kbd]) is a [JournalView] of this journal, told by
-## [signal written]; the ticker is there too ([Ticker]), from [method ticker_text] and
-## [method ticker_colour].
+## up is written at most once a real minute ([constant BENCH_SECONDS]), at the level it stands at
+## (one reward may raise it several), and its talent points and microskills not at all, so a
+## bench at the Drill Yard cannot fill the journal. The newest line shows in the ticker just
+## above the party frames for [constant TICKER_SECONDS], then fades through quieter colours and
+## goes; events too old to animate ([method World.is_recent]) are written but not shown there. The
+## list of lines is on the UI layer: the Journal window ([kbd]J[/kbd]) is a [JournalView] of this
+## journal, told by [signal written]; the ticker is there too ([Ticker]), from
+## [method ticker_text] and [method ticker_colour].
 ##
 ## A line has a colour by what it tells ([method tone_of], [constant TONES]): gold for a gain,
 ## [code]soft[/code] for a loss or a miss, whose words say so, [code]bone[/code] for any other.
@@ -314,7 +314,10 @@ func _sentence(event: SimEvent) -> String:
 			if _quiet_on_bench(hero, event):
 				return ""
 			var who: String = hero.def().display_name if hero != null else "A hero"
-			sentence = "%s reached level %d" % [who, event.amount]
+			var level: int = event.amount
+			if hero != null and _simulation.party.bench.has(hero):
+				level = maxi(level, hero.level)
+			sentence = "%s reached level %d" % [who, level]
 		SimEvent.Kind.PARTY_WIPED:
 			# The defeat note's first line, what beat the party and where, then where it falls
 			# back to.

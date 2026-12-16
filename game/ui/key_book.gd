@@ -10,7 +10,7 @@ extends RefCounted
 
 ## The table, in the help's order. A key's row is [action, label, what it does, when it applies]
 ## ("" for always); a window's row is [window id] alone. A label is one or more keys split by
-## spaces; [code]1-5[/code] is a run of number keys.
+## spaces; [code]1-7[/code] is a run of number keys.
 const ROWS: Array[Array] = [
 	[&"help"],
 	[&"close", "Esc", "Close the front window", ""],
@@ -18,7 +18,7 @@ const ROWS: Array[Array] = [
 	[&"auto", "A", "Auto on or off: go on when it is safe", ""],
 	[&"shop"],
 	[&"auto_buy", "B", "auto-buy on or off", "Upgrade tabs"],
-	[&"buy", "1-5", "buy that upgrade", "Upgrade tabs"],
+	[&"buy", "1-7", "buy that upgrade", "Upgrade tabs"],
 	[&"paragon", "1-3", "paragon point, Shift: ten", "Talents tab"],
 	[&"tabs", "Q E", "change tab", "Hero window, Tally or Camp"],
 	[&"next_hero", "Tab", "Open the next hero's window", ""],
@@ -110,7 +110,7 @@ static func key_name(key: Key) -> String:
 
 
 ## The key codes a key label stands for: [code]"- +"[/code] is minus and plus (and their keypad
-## twins and [kbd]=[/kbd]), [code]"1-5"[/code] the number keys 1 to 5, [code]"Tab"[/code] the Tab
+## twins and [kbd]=[/kbd]), [code]"1-7"[/code] the number keys 1 to 7, [code]"Tab"[/code] the Tab
 ## key, [code]"Shift+Tab"[/code] the Tab key too (held with Shift). Empty for a label that names
 ## no key.
 static func keycodes(key_label: String) -> Array[int]:

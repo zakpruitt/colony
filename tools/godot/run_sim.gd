@@ -34,6 +34,9 @@ extends SceneTree
 ## every E game minutes.
 ## The summary is printed on one line that starts with "[sim] ".
 
+## Ticks between two looks at the classes waiting at camp under --recruit: a class waits for
+## hours, so a look every 30 seconds of play costs the run nothing it would see.
+const RECRUIT_TICKS: int = 300
 ## The firsts --timeline reports, in order.
 const TIMELINE_KEYS: Array[String] = [
 	"level_2",
@@ -91,7 +94,7 @@ func _init() -> void:
 	for i: int in ticks:
 		# A battle can end within the step, so remember it to name the dead.
 		var fight: Battle = sim.expedition.battle
-		if recruiting:
+		if recruiting and i % RECRUIT_TICKS == 0:
 			_recruit(sim)
 		if buying:
 			var cheapest: StringName = sim.upgrades.cheapest_affordable(sim.party)

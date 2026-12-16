@@ -14,6 +14,10 @@ const BLADES: StringName = &"sharp_blades"
 const LORE_RANK: int = 5
 const DRILL_RANKS: Array[int] = [0, 3, 5]
 const HOUR: float = 3600.0
+## A fresh game's state hash on seed [constant SEED], and after two minutes of play, measured
+## with dev.py sim on the code before the three upgrades.
+const FRESH_HASH: int = 908131921
+const PLAYED_HASH: int = 1608629102
 
 ## Deleted with its backup after each test and after the last one (ColonyTest).
 var _path: String = save_path()
@@ -107,6 +111,25 @@ func _check_bench(
 	var none: Array[int] = []
 	assert_eq(_xp_from(events, kind, benched[1].id), none, "%s: none at the cap" % what)
 	assert_eq(benched[1].xp, Hero.xp_for_level(Hero.LEVEL_CAP), "%s: kept at the cap" % what)
+
+
+## Checks that a cache's pay, as [CacheReader] reads it from [param events], counts the XP of
+## the four going down alone: each was given [param given], the bench its share at Drill Yard
+## rank [param rank].
+func _check_cache_pay(sim: Simulation, events: Array[SimEvent], given: int, rank: int) -> void:
+	var reader := CacheReader.new()
+	var pay: CacheReader.Pay = null
+	for event: SimEvent in events:
+		pay = reader.heard(event) if pay == null else pay
+	var four: int = 0
+	for hero: Hero in sim.party.heroes:
+		for amount: int in _xp_from(events, SimEvent.Kind.CACHE_OPENED, hero.id):
+			four += amount
+	assert_not_null(pay, "the cache's pay at rank %d" % rank)
+	if pay != null:
+		assert_eq(pay.xp, four, "a cache's XP counts the four going down at rank %d" % rank)
+		assert_eq(pay.xp_each, given, "and its XP each at rank %d" % rank)
+	assert_gt(four, given, "(the four were given XP: %d)" % sim.party.heroes.size())
 
 
 ## A simulation with Drill Yard at [param rank], Deep Lore under it, and two benched heroes, the
@@ -215,6 +238,7 @@ func test_r2_drill_yard() -> void:
 		var events: Array[SimEvent] = _until_kind(sim, SimEvent.Kind.CACHE_OPENED, ticks_in(240.0))
 		var given: int = _first_xp_from(events, SimEvent.Kind.CACHE_OPENED)
 		_check_bench(events, SimEvent.Kind.CACHE_OPENED, benched, given, rank, "a cache's")
+		_check_cache_pay(sim, events, given, rank)
 	# A level gained on the bench pays as any: its events, its talent point.
 	var learner := Simulation.new(SEED)
 	learner.upgrades.set_rank(DRILL, 5)
@@ -376,7 +400,7 @@ func test_r5_their_prices() -> void:
 		BANNER, &"colony_rampart", &"trade_post", LORE, FORAGERS, DRILL, PROVISIONS
 	]
 	assert_eq(colony, expected, "the Colony's shelf in order")
-	# On the Colony tab, seven rows; the number keys reach the first five.
+	# On the Colony tab, seven rows, each with its number key.
 	var sim := Simulation.new(SEED)
 	_make_hud(sim, true, Vector2i(960, 540))
 	_ui.windows.open_window(ShopWindow.ID)
@@ -389,11 +413,51 @@ func test_r5_their_prices() -> void:
 		if row == null:
 			return
 		assert_true(row.is_visible_in_tree(), "%s on the Colony tab" % expected[i])
-		var key: String = str(i + 1) if i < 5 else ""
-		assert_eq(row.key_label.text, key, "%s: its key" % expected[i])
-	var last: ShopRow = Shelves.row_of(_hud.shop, PROVISIONS)
+		assert_eq(row.key_label.text, str(i + 1), "%s: its key" % expected[i])
+
+
+func test_r5_the_colony_tab_clear_of_the_bar_at_960x540() -> void:
+	await _check_camp_clear(Vector2i(960, 540))
+
+
+func test_r5_the_colony_tab_clear_of_the_bar_at_1280x720() -> void:
+	await _check_camp_clear(Vector2i(1280, 720))
+
+
+## The Camp window at [param room] on its Colony tab is the size it is on its Upgrades tab, clear
+## of the button bar; it scrolls to its seventh row, and keys 6 and 7 buy the sixth and seventh.
+func _check_camp_clear(room: Vector2i) -> void:
+	var sim := Simulation.new(SEED)
+	_rich(sim)
+	_make_hud(sim, true, room)
+	_ui.windows.open_window(ShopWindow.ID)
+	var shop: ShopWindow = _hud.shop
+	var holder: UiWindow = shop.window()
+	var what: String = "%dx%d" % [room.x, room.y]
+	await _frames()
+	var upgrades: Rect2 = holder.get_global_rect()
+	shop.set_page(ShopWindow.Page.COLONY)
+	await _frames()
+	var colony: Rect2 = holder.get_global_rect()
 	var bar: Rect2 = _ui.bar.rect_in(_ui.room())
-	assert_lt(last.get_global_rect().end.y, bar.position.y, "the seventh row above the bar")
+	assert_lte(colony.end.y, bar.position.y - HudFrame.FRAME_GAP, "%s: clear of the bar" % what)
+	assert_eq(colony.size.y, upgrades.size.y, "%s: as tall as on the Upgrades tab" % what)
+	var wide: float = upgrades.size.x + ShopWindow.SCROLL_ROOM
+	assert_between(colony.size.x, upgrades.size.x, wide, "%s: its scroll bar beside" % what)
+	var scroll: ScrollContainer = shop.find_child("ColonyScroll", true, false) as ScrollContainer
+	assert_not_null(scroll, "%s: the Colony tab scrolls" % what)
+	if scroll == null:
+		return
+	var last: ShopRow = Shelves.row_of(shop, PROVISIONS)
+	scroll.ensure_control_visible(last)
+	await _frames()
+	var seen: Rect2 = scroll.get_global_rect()
+	assert_true(seen.encloses(last.get_global_rect()), "%s: scrolled to the seventh" % what)
+	for key: Key in [KEY_6, KEY_7]:
+		var id: StringName = DRILL if key == KEY_6 else PROVISIONS
+		press(key)
+		sim.step()
+		assert_eq(sim.upgrades.rank(id), 1, "%s: key %s buys %s" % [what, key - KEY_0, id])
 
 
 # --- R6 ------------------------------------------------------------------------
@@ -480,6 +544,94 @@ func test_r6_said_on_screen() -> void:
 	assert_eq(lines, expected, "one line a benched hero a real minute; the four as ever")
 
 
+func test_r6_a_short_line_that_fits() -> void:
+	var room: float = ShopRow.text_column(ShopRow.EACH_BUTTON_WIDE).size.x
+	# The dearest rank of the Colony's shelf: its gold and each resource, all short.
+	var each: int = 0
+	var gold: int = 0
+	for id: StringName in Content.upgrade_ids():
+		var def: UpgradeDef = Content.upgrade(id)
+		if def.every_resource:
+			each = maxi(each, def.resource_cost_at(def.max_rank - 1))
+			gold = maxi(gold, def.cost_at(def.max_rank - 1))
+	var ids: Array[StringName] = Content.resource_ids()
+	# Every choice of resources short, alike or not, the rest paying for them at three for one.
+	for chosen: int in range(1, 1 << ids.size()):
+		for alike: bool in [true, false]:
+			var party := Party.new()
+			var paid: Dictionary[StringName, int] = {}
+			var short: int = 0
+			for i: int in ids.size():
+				if chosen & (1 << i):
+					party.set_resource(ids[i], 0 if alike or short == 0 else 1)
+					short += 1
+				else:
+					party.set_resource(ids[i], each * 10)
+			for i: int in ids.size():
+				if not chosen & (1 << i):
+					paid[ids[i]] = each + each * short * 3
+			var needs: String = ShopRow.needs_of_each(party, gold, each)
+			assert_eq(ShopRow.fit_needs(needs, room), needs, "'%s' fits" % needs)
+			if not paid.is_empty():
+				var swap: String = ShopRow.swap_of_each(party, each, paid)
+				assert_eq(ShopRow.fit_needs(swap, room), swap, "'%s' fits" % swap)
+	# On a row: the line counts what is short, the tip says each.
+	var sim := Simulation.new(SEED)
+	_rich(sim)
+	sim.party.gold = 0
+	var held: Array[int] = [2, 1, 0, 0]
+	for i: int in ids.size():
+		sim.party.set_resource(ids[i], held[i])
+	_make_hud(sim, true, Vector2i(960, 540))
+	_ui.windows.open_window(ShopWindow.ID)
+	_hud.shop.set_page(ShopWindow.Page.COLONY)
+	_hud.shop.advance(0.0)
+	var row: ShopRow = Shelves.row_of(_hud.shop, FORAGERS)
+	var cost: int = sim.upgrades.resource_cost(FORAGERS)
+	assert_eq(row.needs_label.text, "Needs up to %d of four resources" % cost, "the line")
+	var tip: String = row.tip_text(sim)
+	for i: int in ids.size():
+		var named: String = "%d more %s" % [cost - held[i], ResourceIcon.plural(ids[i])]
+		assert_string_contains(tip, named, "the tip names each")
+	for i: int in ids.size():
+		sim.party.set_resource(ids[i], 1)
+	_hud.shop.advance(0.0)
+	assert_eq(row.needs_label.text, "Needs %d more of four resources" % (cost - 1), "all alike")
+	sim.party.set_resource(ids[0], cost)
+	sim.party.set_resource(ids[1], cost)
+	sim.party.set_resource(ids[2], cost)
+	_hud.shop.advance(0.0)
+	var one: String = "Needs %d more %s" % [cost - 1, ResourceIcon.plural(ids[3])]
+	assert_eq(row.needs_label.text, one, "one short is named")
+
+
+func test_r6_a_rise_told_at_its_top_and_heard_by_none() -> void:
+	var sim := Simulation.new(SEED)
+	sim.upgrades.set_rank(DRILL, 5)
+	_make_hud(sim, true, Vector2i(1280, 720))
+	var sound := SoundPlayer.new()
+	add_child_autofree(sound)
+	sound.set_process(false)
+	sound.setup(_world, _fx, sim, null)
+	var hero: Hero = _bench(sim, 1)[0]
+	sim.expedition.drain_events()
+	var journal: Journal = _hud.journal
+	var before: int = journal.count()
+	sim.expedition.bench.teach(Hero.xp_for_level(6))
+	assert_gt(hero.level, 3, "(one reward raised it several levels)")
+	for event: SimEvent in sim.expedition.drain_events():
+		_world.sim_event.emit(event)
+	assert_eq(journal.count() - before, 1, "one line")
+	var line: String = "%s reached level %d" % [hero.def().display_name, hero.level]
+	assert_eq(journal.sentence_of(0), line, "at the level reached")
+	assert_false(sound.drain_started().has(&"level_up"), "a benched hero's level is not heard")
+	sound._process(0.2)
+	var fielded: Hero = sim.party.heroes[0]
+	var level_up := SimEvent.new(SimEvent.Kind.LEVEL_UP, sim.tick, -1, fielded.id, 2)
+	_world.sim_event.emit(level_up)
+	assert_true(sound.drain_started().has(&"level_up"), "one going down is heard")
+
+
 # --- R7 ------------------------------------------------------------------------
 
 
@@ -513,6 +665,13 @@ func test_r7_auto_buy_and_old_saves() -> void:
 	for id: StringName in [DRILL, FORAGERS, PROVISIONS]:
 		assert_eq(loaded.upgrades.rank(id), 0, "%s at rank 0" % id)
 	assert_eq(Simulation.from_save(with_key).state_hash(), loaded.state_hash(), "no fraction kept")
+	# The whole hash of a fresh game, and of one played two minutes, as before the three.
+	var fresh := Simulation.new(SEED)
+	assert_eq(fresh.expedition.bench.hash_parts(), [], "the bench hashes nothing at rank 0")
+	assert_eq(fresh.state_hash(), FRESH_HASH, "a fresh game's hash, as before")
+	for i: int in ticks_in(120.0):
+		fresh.step()
+	assert_eq(fresh.state_hash(), PLAYED_HASH, "two minutes on, as before")
 	# The hash as 225 made it while the three are at rank 0: the Camp's five, then the Colony's
 	# four.
 	var parts: Array = loaded.upgrades.hash_parts()

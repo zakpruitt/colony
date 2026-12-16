@@ -2,7 +2,8 @@ class_name SoundPlayer
 extends Node
 ## Plays the sound effects: short sounds baked from the recipes in
 ## [code]assets/audio/sfx/[/code], for the moments [signal World.sim_event] and
-## [signal CombatEffects.coin_collected] mark.
+## [signal CombatEffects.coin_collected] mark. A benched hero's level or microskill is not heard:
+## it is not on the screen.
 ##
 ## It never becomes noise: the same sound does not start twice within [constant REPEAT_SECONDS],
 ## at most [constant MAX_VOICES] play at once, and each start varies its pitch a little. Sounds play
@@ -241,7 +242,11 @@ func _on_sim_event(event: SimEvent) -> void:
 			else:
 				play(&"hero_die")
 		SimEvent.Kind.LEVEL_UP, SimEvent.Kind.MICROSKILL_LEARNED:
-			play(&"level_up")
+			var learner: int = (
+				event.target_id if event.kind == SimEvent.Kind.LEVEL_UP else event.source_id
+			)
+			if not _benched(learner):
+				play(&"level_up")
 		SimEvent.Kind.QUEST_MISSED:
 			if event.flag:
 				play(&"hero_hurt")  # a trap sprang
@@ -259,6 +264,14 @@ func _on_sim_event(event: SimEvent) -> void:
 			play(&"depth_stable")
 		SimEvent.Kind.UPGRADE_BOUGHT, SimEvent.Kind.PARAGON_SPENT:
 			play(&"ui_buy")
+
+
+## True when the hero [param hero_id] is on the bench.
+func _benched(hero_id: int) -> bool:
+	for hero: Hero in _simulation.party.bench:
+		if hero.id == hero_id:
+			return true
+	return false
 
 
 func _on_goal_finished(_sentence: String) -> void:

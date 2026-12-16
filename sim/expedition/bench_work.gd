@@ -26,12 +26,14 @@ func _init(run: Expedition) -> void:
 
 
 ## Gives [param hero] [param amount] XP, telling of it, its levels, the talent points they pay
-## and the microskills they teach; nothing at the cap. Returns the levels gained.
-func give(hero: Hero, amount: int) -> int:
+## and the microskills they teach; nothing at the cap. The XP's event has its flag set when it is
+## a benched hero's share ([param benched]), so a reader of a reward counts the four going down
+## alone. Returns the levels gained.
+func give(hero: Hero, amount: int, benched: bool = false) -> int:
 	if hero.at_cap():
 		return 0
 	var run: Expedition = _run.get_ref()
-	run._emit(SimEvent.Kind.XP_GAINED, -1, hero.id, amount)
+	run._emit(SimEvent.Kind.XP_GAINED, -1, hero.id, amount, benched)
 	var before: int = hero.level
 	var gained: int = hero.gain_xp(amount)
 	var def: HeroClassDef = hero.def()
@@ -58,7 +60,7 @@ func teach(base: int) -> void:
 	if amount <= 0:
 		return
 	for hero: Hero in _party.bench:
-		give(hero, amount)
+		give(hero, amount, true)
 
 
 ## [param amount] of resource [param id] as the party is given it: times one and

@@ -55,8 +55,8 @@ const PICTURE_INSET: int = 4
 ## The words in the button's place at the top rank, and where a Needs line names the place its
 ## resource comes from (dropped first when the line will not fit), and what ends a cut line.
 const MASTERED: String = "Mastered"
-## How many rows of a shelf the number keys reach, 1 to 5; a row after them shows no key.
-const KEYED: int = 5
+## A count of resources in words, by the count: "two resources".
+const COUNTED: Array[String] = ["no", "one", "two", "three", "four", "five", "six"]
 const PLACE_PART: String = ", from "
 const CUT: String = "..."
 
@@ -133,8 +133,7 @@ func _init(upgrade_id: StringName, index: int) -> void:
 	add_child(icon)
 	var column: Rect2 = text_column(_button_wide)
 	var head: HBoxContainer = _row_at("Head", FIRST_LINE, 4)
-	key_label = _line(head, "Key", str(index + 1) if index < KEYED else "", UiColours.FAINT)
-	key_label.visible = index < KEYED
+	key_label = _line(head, "Key", str(index + 1), UiColours.FAINT)
 	name_label = _line(head, "Name", def.display_name, UiColours.BONE, true)
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rank_label = _line(head, "Rank", "", UiColours.SOFT)
@@ -278,9 +277,36 @@ static func opens_when(area: StringName) -> String:
 
 
 ## What a party short of [param gold] gold is missing for a rank costing [param each] of every
-## resource (0 when a swap covers them), in words: each resource it is short of ("Needs 2 more
-## clay, 1 more old bones"), else the gold; "" when it is short of nothing.
+## resource (0 when a swap covers them), in words that fit the row: the one resource it is short
+## of ("Needs 2 more clay"), or how many are short and of how much at most ("Needs 40 more of
+## three resources", or "Needs up to 40 of three resources" when they differ), else the gold;
+## "" when it is short of nothing. The card names each ([method each_short]).
 static func needs_of_each(party: Party, gold: int, each: int) -> String:
+	var most: int = 0
+	var least: int = each
+	var count: int = 0
+	var named: StringName = &""
+	for held_id: StringName in Content.resource_ids():
+		var short: int = each - party.resource(held_id)
+		if short > 0:
+			count += 1
+			most = maxi(most, short)
+			least = mini(least, short)
+			named = held_id
+	if count == 1:
+		return "Needs %s more %s" % [UiFormat.group_thousands(most), ResourceIcon.plural(named)]
+	if count > 1:
+		var many: String = _counted(count, "resources")
+		var words: String = "Needs %s more of %s" if least == most else "Needs up to %s of %s"
+		return words % [UiFormat.group_thousands(most), many]
+	if gold > 0:
+		return "Needs %s more gold" % UiFormat.group_thousands(gold)
+	return ""
+
+
+## Each resource [param party] is short of for a rank costing [param each] of every resource,
+## named: "2 more clay and 1 more old bones"; "" for none.
+static func each_short(party: Party, each: int) -> String:
 	var parts: PackedStringArray = []
 	for held_id: StringName in Content.resource_ids():
 		var short: int = each - party.resource(held_id)
@@ -288,27 +314,51 @@ static func needs_of_each(party: Party, gold: int, each: int) -> String:
 			parts.append(
 				"%s more %s" % [UiFormat.group_thousands(short), ResourceIcon.plural(held_id)]
 			)
-	if not parts.is_empty():
-		return "Needs %s" % ", ".join(parts)
-	if gold > 0:
-		return "Needs %s more gold" % UiFormat.group_thousands(gold)
-	return ""
+	return _listed(parts)
 
 
 ## What a rank costing [param each] of every resource takes beyond that from the resources
 ## [param party] has to spare, for those it is short of, from [param paid]
-## ([method Upgrades.payment]): "Short 2 clay: pays 5 embers and 3 old bones".
+## ([method Upgrades.payment]), in words that fit the row: "Short 2 clay: pays 5 embers",
+## "Short of two: others pay 8" (the card names each, [method each_paid]).
 static func swap_of_each(party: Party, each: int, paid: Dictionary[StringName, int]) -> String:
-	var shorts: PackedStringArray = []
-	var pays: PackedStringArray = []
+	var shorts: int = 0
+	var short_named: String = ""
+	var pays: int = 0
+	var over_all: int = 0
+	var pays_named: String = ""
 	for held_id: StringName in Content.resource_ids():
 		var short: int = each - party.resource(held_id)
 		if short > 0:
-			shorts.append("%s %s" % [UiFormat.group_thousands(short), ResourceIcon.plural(held_id)])
+			shorts += 1
+			short_named = "%s %s" % [UiFormat.group_thousands(short), ResourceIcon.plural(held_id)]
 		var over: int = paid.get(held_id, 0) - each
 		if over > 0:
-			pays.append("%s %s" % [UiFormat.group_thousands(over), ResourceIcon.plural(held_id)])
-	return "Short %s: pays %s" % [_listed(shorts), _listed(pays)]
+			pays += 1
+			over_all += over
+			pays_named = "%s %s" % [UiFormat.group_thousands(over), ResourceIcon.plural(held_id)]
+	var short_of: String = short_named if shorts == 1 else "of %s" % _counted(shorts, "")
+	var paying: String = "pays %s" % pays_named
+	if pays != 1:
+		paying = "others pay %s" % UiFormat.group_thousands(over_all)
+	return "Short %s: %s" % [short_of.strip_edges(), paying]
+
+
+## What each resource [param paid] ([method Upgrades.payment]) gives beyond [param each] for
+## those short: "5 embers and 3 old bones"; "" for none.
+static func each_paid(each: int, paid: Dictionary[StringName, int]) -> String:
+	var parts: PackedStringArray = []
+	for held_id: StringName in Content.resource_ids():
+		var over: int = paid.get(held_id, 0) - each
+		if over > 0:
+			parts.append("%s %s" % [UiFormat.group_thousands(over), ResourceIcon.plural(held_id)])
+	return _listed(parts)
+
+
+## [param count] in words before [param things]: "three resources".
+static func _counted(count: int, things: String) -> String:
+	var word: String = COUNTED[count] if count < COUNTED.size() else str(count)
+	return ("%s %s" % [word, things]).strip_edges()
 
 
 ## [param parts] as a list in words: "a", "a and b", "a, b and c".
@@ -560,7 +610,8 @@ func card(simulation: Simulation) -> UiTip.Card:
 
 ## The next rank's prices, then where its resource comes from and, if that area is closed, how
 ## it is opened. [code]Rank 4: 91 gold and 4 clay. Clay comes from the Claypits:
-## beat the Slime King in Mossy Hollow to open it.[/code]
+## beat the Slime King in Mossy Hollow to open it.[/code] A rank costing every resource names each
+## resource the party is short of.
 func tip_text(simulation: Simulation) -> String:
 	var def: UpgradeDef = Content.upgrade(id)
 	var rank: int = simulation.upgrades.rank(id)
@@ -573,9 +624,9 @@ func tip_text(simulation: Simulation) -> String:
 			"Rank %d: %s gold and %s of each resource."
 			% [rank + 1, UiFormat.group_thousands(price), UiFormat.group_thousands(needed)]
 		)
-		if simulation.upgrades.is_open(id):
-			return each
-		return "%s %s." % [each, opens_when(def.opened_by)]
+		if not simulation.upgrades.is_open(id):
+			return "%s %s." % [each, opens_when(def.opened_by)]
+		return each + _each_short_tip(simulation, needed)
 	var where: String = ResourceIcon.where_from(simulation, def.resource)
 	if needed <= 0:
 		var from: int = def.resource_from_rank + 1
@@ -599,6 +650,20 @@ func tip_text(simulation: Simulation) -> String:
 			where
 		]
 	)
+
+
+## For a rank costing [param needed] of every resource, each resource the party is short of, as
+## the card says it: " Needs 2 more clay and 1 more old bones.", or with what a swap pays for them
+## " Short 2 clay: a swap pays 6 embers."; "" when it is short of none.
+func _each_short_tip(simulation: Simulation, needed: int) -> String:
+	var party: Party = simulation.party
+	var short: String = each_short(party, needed)
+	if short.is_empty():
+		return ""
+	if not simulation.upgrades.can_pay(id, party):
+		return " Needs %s." % short
+	var paid: String = each_paid(needed, simulation.upgrades.payment(id, party))
+	return " Short %s: a swap pays %s." % [short.replace(" more", ""), paid]
 
 
 ## Shows what the upgrade gives now and, below the top rank, what the next rank gives: gold while
