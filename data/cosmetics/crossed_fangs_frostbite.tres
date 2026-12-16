@@ -10,5 +10,5 @@ description = "Draws Crossed Fangs in an icy frost cyan."
 kind = 4
 hero_class = &"rogue"
 ability = &"crossed_fangs"
-price = 400000
+price = 1100000
 order = 25

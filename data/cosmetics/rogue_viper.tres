@@ -10,5 +10,5 @@ description = "Turns the rogue's glow a sharp venom green."
 kind = 0
 hero_class = &"rogue"
 ability = &""
-price = 900000
+price = 1000000
 order = 6

@@ -10,5 +10,5 @@ description = "Draws Judgment in a cool jade green."
 kind = 4
 hero_class = &"cleric"
 ability = &"judgment"
-price = 400000
+price = 1100000
 order = 26

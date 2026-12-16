@@ -15,7 +15,11 @@ extends Control
 ## control moves, as a container sorting does, so it is set again then). The moment is drawn only
 ## on a frame where the outline's colour, a spark's whole-pixel place or the swell changes. A
 ## [code]sparks_only[/code] burst (a level on a hero's frame, which flashes its own border) has
-## the sparks alone: no outline and no swell.
+## the sparks alone: no outline and no swell. A burst given a [code]within[/code] control (a list
+## that clips what it holds) keeps only the sparks whose whole rise stays inside that control and
+## clear of every word at rest in it, as they stood when the burst began; the others are left out,
+## and with none left the outline and the swell mark the gain alone. The choice stands for the
+## whole burst: a list scrolled during it may carry a kept spark past its edge.
 ##
 ## [method announce] queues a banner at the top middle of the room, under the boss bar's place: a
 ## plate of the frame ([constant UiTheme.FRAME]) with a [code]gold[/code] line down its left edge,
@@ -152,9 +156,14 @@ func fit_room(room: Vector2i) -> void:
 ## Marks a gain on [param control]: an outline, sparks and a swell (see the class description);
 ## [param sparks_only], the sparks alone. Nothing starts for an [param event] that is not recent,
 ## or while the world is catching up. A second burst on a control that is bursting starts it
-## again. A [param quiet] burst plays no sound.
+## again. A [param quiet] burst plays no sound. With [param within], only the sparks that rise
+## inside it and clear of its words are drawn.
 func burst(
-	control: Control, event: SimEvent = null, quiet: bool = false, sparks_only: bool = false
+	control: Control,
+	event: SimEvent = null,
+	quiet: bool = false,
+	sparks_only: bool = false,
+	within: Control = null
 ) -> void:
 	if control == null or not _may_start(event):
 		return
@@ -168,6 +177,7 @@ func burst(
 		_bursts.append(running)
 	running.time = 0.0
 	running.sparks_only = sparks_only
+	running.kept = _sparks_kept(control, within)
 	_see(running)
 	if running.swell != running.drawn or not sparks_only:
 		_draw_swollen(running)
@@ -279,7 +289,11 @@ func swell(control: Control) -> float:
 
 ## How many sparks are in the air now.
 func spark_count() -> int:
-	return _bursts.size() * SPARKS
+	var count: int = 0
+	for running: Burst in _bursts:
+		for i: int in SPARKS:
+			count += 1 if running.kept & (1 << i) else 0
+	return count
 
 
 ## How far the highest spark has risen from its control's top edge now, in UI pixels; 0 with none.
@@ -320,12 +334,52 @@ func _draw() -> void:
 			_paint(self, Rect2(from.x, to.y - 1.0, wide.x, 1.0), colour)
 			_paint(self, Rect2(from.x, from.y + 1.0, 1.0, wide.y - 2.0), colour)
 			_paint(self, Rect2(to.x - 1.0, from.y + 1.0, 1.0, wide.y - 2.0), colour)
-		var left: float = middle.x - half.x
 		var y: float = roundf(middle.y - half.y) - running.rise - SPARK_SIZE / 2.0
 		for i: int in SPARKS:
-			var x: float = roundf(left + half.x * 2.0 * (i + 0.5) / SPARKS) - SPARK_SIZE / 2.0
-			var at: Vector2 = Vector2(x, y).clamp(Vector2.ZERO, room)
+			if not running.kept & (1 << i):
+				continue
+			var at: Vector2 = Vector2(_spark_x(middle, half, i), y).clamp(Vector2.ZERO, room)
 			_paint(self, Rect2(at, Vector2.ONE * SPARK_SIZE), colour)
+
+
+## Where spark [param i] of a control whose middle is [param middle] and half size [param half]
+## stands across, its left edge in this moment's pixels.
+static func _spark_x(middle: Vector2, half: Vector2, i: int) -> float:
+	var left: float = middle.x - half.x
+	return roundf(left + half.x * 2.0 * (i + 0.5) / SPARKS) - SPARK_SIZE / 2.0
+
+
+## A bit for each spark of a burst on [param control] that is drawn: every one with no
+## [param within]; else those whose whole rise, from the control's top edge to [constant
+## SPARK_RISE] above it, stays inside [param within] and crosses no word at rest in it (a label
+## showing text, the control's own aside: they swell with it), as all stand now.
+func _sparks_kept(control: Control, within: Control) -> int:
+	var all: int = (1 << SPARKS) - 1
+	if within == null or not is_instance_valid(within):
+		return all
+	var to_here: Transform2D = get_global_transform().affine_inverse()
+	var clip: Rect2 = to_here * within.get_global_rect()
+	var words: Array[Rect2] = []
+	for found: Node in within.find_children("*", "Label", true, false):
+		var label: Label = found as Label
+		if control.is_ancestor_of(label) or not label.is_visible_in_tree():
+			continue
+		if not label.text.strip_edges().is_empty():
+			words.append(to_here * label.get_global_rect())
+	var middle: Vector2 = _middle(control)
+	var half: Vector2 = _half(control)
+	var low: float = roundf(middle.y - half.y) - SPARK_SIZE / 2.0
+	var kept: int = 0
+	for i: int in SPARKS:
+		var flight := Rect2(
+			_spark_x(middle, half, i), low - SPARK_RISE, SPARK_SIZE, SPARK_RISE + SPARK_SIZE
+		)
+		var clear: bool = clip.encloses(flight)
+		for word: Rect2 in words:
+			clear = clear and not flight.intersects(word)
+		if clear:
+			kept |= 1 << i
+	return kept
 
 
 ## The colour of a burst's outline and sparks [param time] seconds in: [code]gold_hot[/code] for
@@ -611,6 +665,8 @@ class Burst:
 	var control: Control
 	var time: float = 0.0
 	var sparks_only: bool = false
+	## A bit for each spark drawn ([method _sparks_kept]).
+	var kept: int = (1 << SPARKS) - 1
 	var colour: StringName = &""
 	var rise: float = -1.0
 	var swell: float = 1.0

@@ -6,6 +6,7 @@ extends SceneTree
 ##      [--area=claypits] [--spend-talents=true] [--winding=true] [--travel=true] [--series=E]
 ##      [--recruit=true] [--farm=mossy_hollow] [--rotate=true] [--gather=true]
 ##      [--save=<file>] [--write-save=<file>] [--stop-beaten=ember_deep] [--pet=gloop]
+##      [--buy-looks=true]
 ## or, more simply: python tools/dev.py sim --seed=1 --minutes=10
 ##
 ## With --buy-upgrades the run buys the cheapest upgrade it can afford whenever it can.
@@ -55,6 +56,13 @@ extends SceneTree
 ## every E game minutes.
 ## With --pet the colony is given that pet at the start and sends it down with the party; the
 ## summary's "pets" names the pet going down at the end ("fielded") and every pet found ("found").
+## With --buy-looks, gold no upgrade rank is saved for buys the cheapest cosmetic not owned, then
+## the next cheapest while it lasts: all the gold once every open upgrade is at its highest rank;
+## else, while no rank can be paid, the gold beyond the cheapest open next rank's price (that rank
+## waits on a resource, not on gold) and beyond every open next rank whose resource is held (it
+## waits on gold alone), so a look never puts off a rank. The colony looks every 30 seconds of
+## play. The summary gains "wardrobe_full", the real hours at which every cosmetic was owned (null
+## if never), and each row of --series "looks", how many are owned.
 ## The summary is printed on one line that starts with "[sim] ".
 
 ## Ticks between two looks at the classes waiting at camp under --recruit, and at the heroes and
@@ -121,7 +129,8 @@ func _init() -> void:
 		push_error("run_sim: --series must be above 0 game minutes")
 		quit(1)
 		return
-	var series := SimSeries.new(sim, span, recruiting or rotating)
+	var looking: bool = options.has("buy-looks")
+	var series := SimSeries.new(sim, span, recruiting or rotating, looking)
 	var king_won: Variant = null
 	var wipes_before_king: int = 0
 	var firsts: Dictionary[String, float] = {}
@@ -156,6 +165,8 @@ func _init() -> void:
 			var cheapest: StringName = sim.upgrades.cheapest_affordable(sim.party)
 			if cheapest != &"":
 				sim.camp.buy_upgrade(cheapest)
+		if looking and i % RECRUIT_TICKS == 0:
+			_buy_looks(sim)
 		if spending and spend_due:
 			TalentSpender.spend(sim)
 		spend_due = false
@@ -273,6 +284,8 @@ func _init() -> void:
 		summary["series"] = series.rows
 	if options.has("winding"):
 		summary["caches_opened"] = caches
+	if looking:
+		summary["wardrobe_full"] = series.wardrobe_full
 	if options.has("pet"):
 		var found: Array[String] = []
 		for id: StringName in sim.pets.found():
@@ -366,6 +379,36 @@ func _cheapest_price(sim: Simulation) -> int:
 		if price >= 0 and (least < 0 or price < least):
 			least = price
 	return least if least >= 0 else 1 << 62
+
+
+## Asks to buy, for the gold no upgrade rank is saved for, the cheapest cosmetic not owned and
+## then the next cheapest while that gold lasts (see the script's description). Nothing while an
+## upgrade can be paid: that gold is the rank's.
+func _buy_looks(sim: Simulation) -> void:
+	var free: int = sim.party.gold
+	if free <= 0 or sim.upgrades.cheapest_affordable(sim.party) != &"":
+		return
+	var cheapest: int = -1
+	var covered: int = 0
+	for id: StringName in Content.upgrade_ids():
+		var price: int = sim.upgrades.cost(id)
+		if price < 0 or not sim.upgrades.is_open(id):
+			continue
+		cheapest = price if cheapest < 0 else mini(cheapest, price)
+		if sim.upgrades.has_resource_for(id, sim.party):
+			covered = maxi(covered, price)
+	free -= maxi(cheapest, covered)
+	var wanted: Array[CosmeticDef] = []
+	for id: StringName in Content.cosmetic_ids():
+		if not sim.wardrobe.owns(id):
+			wanted.append(Content.cosmetic(id))
+	# Stable on equal prices: content order.
+	wanted.sort_custom(func(a: CosmeticDef, b: CosmeticDef) -> bool: return a.price < b.price)
+	for def: CosmeticDef in wanted:
+		if def.price > free:
+			return
+		sim.wardrobe.buy(def.id)
+		free -= def.price
 
 
 ## Asks to recruit each class waiting at camp whose request [param sim]'s party can pay.

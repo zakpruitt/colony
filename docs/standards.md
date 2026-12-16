@@ -54,6 +54,22 @@ plug in.
 | Sprite | A `.px` file, baked | `create-sprite` skill | `check`'s `art` step |
 | Sound | A `.sfx` recipe, baked | `tools/sfx.py` | the sound lint |
 
+## What a look costs
+
+A cosmetic's price is its kind's, set by hours of a player's income in the fitted economy (spec 237:
+the gold an hour of `python tools/dev.py sim` with the player's flags, averaged over seeds 1 to 3, at
+the hour named; `docs/balance.md`, "After spec 237"). A new look takes its kind's price; a new kind
+adds a row here, and spec 237's R1 test, which reads every price from `data/cosmetics/`, with it.
+
+| Kind | Worth | Price |
+|---|---|---|
+| A class's first colourway (the lower `order` of its two) | 1 hour of income at 10 h | 230,000 |
+| A class's second colourway | 2 hours of income at 40 h | 1,000,000 |
+| A hat | 1 hour of income at 20 h | 360,000 |
+| An ability skin | 2 hours of income at 60 h | 1,100,000 |
+| A character skin | 5 hours of income at 100 h | 5,800,000 |
+| An effect (Prism, Neon) | 10 hours of income at 100 h | 12,000,000 |
+
 ## Rules every extension keeps
 
 - **`sim/` decides, `game/` shows.** A rule lives in `sim/` once; `game/` asks, and never works the answer

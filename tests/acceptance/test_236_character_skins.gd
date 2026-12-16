@@ -12,7 +12,7 @@ const SKINS: Dictionary[StringName, StringName] = {
 	&"knight_warden": &"knight",
 	&"mage_stargazer": &"mage",
 }
-const SKIN_PRICE: int = 1_000_000
+const SKIN_PRICE: int = 5_800_000
 const VERDIGRIS: StringName = &"knight_verdigris"
 const WIDE_BRIM: StringName = &"wide_brim"
 ## The parts a skin redraws, and those it keeps as its class drew them.
@@ -211,7 +211,7 @@ func test_r2_two_skins() -> void:
 				assert_false(def.fits(class_id), "%s: not the %s" % [id, class_id])
 	for id: StringName in SKINS:
 		var def: CosmeticDef = Content.cosmetic(id)
-		assert_eq(def.price, SKIN_PRICE, "%s: a million gold" % id)
+		assert_eq(def.price, SKIN_PRICE, "%s: its price" % id)
 		var own: String = _own_sheet(SKINS[id])
 		for part: StringName in REDRAWN:
 			assert_ne(

@@ -71,6 +71,25 @@ Design pillars:
 - Background ticking and offline catch-up.
 - Pixel-art sprites, effects and a clean management UI.
 
+## Economy and cosmetics (built)
+
+Built in the economy pass (specs 221 to 237 and 244), and measured by one command,
+`python tools/dev.py sim` with the player's flags (`docs/balance.md` holds every table):
+
+- **Gold and four resources.** A kill pays by the monster's level; each area's monsters drop its
+  resource (glowcaps, clay, old bones, embers), and its mastery, ranked by kills there, pays more of
+  both. Levels stop at 100.
+- **Two shelves of upgrades.** The Camp's five are bought with gold and, from their later ranks, a
+  resource; the Colony's seven open as guardians fall and cost gold and every resource, a missing
+  resource paid in others through a swap. The Camp is maxed near 40 hours and the Colony near 265.
+- **A bench.** Four later classes are recruited for gold and a resource and level on the bench; the
+  four going down are swapped out once at the cap.
+- **Cosmetics, the endgame's gold sink.** Colourways, hats, effects, ability skins and skins, owned by
+  the colony and worn by class, change how a hero looks and nothing it can do. Each kind is priced by
+  hours of a player's income at the point of the game it is meant for: a first colourway is an hour's
+  gold at 10 hours, an effect ten hours' gold at 100 (`docs/standards.md`, "What a look costs"). A
+  player who buys every rank first owns the whole wardrobe 40 to 60 hours after the Colony's last.
+
 ## Later phases (out of v1)
 
 - **Phase 2: Home base.** A camp the party returns to for resting, trading and upgrades.

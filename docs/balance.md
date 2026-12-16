@@ -1640,3 +1640,96 @@ numbers of R2 stand as written. The differences are the runs drifting apart, not
 pet changes a fight's ticks, every roll after it moves, and one seed's gold differs from another's by
 up to 19%. The pets found along the way (Gloop, Wick or Singe from their guardians at 1 in 15) wait
 at camp and change nothing.
+
+## After spec 237: what a look costs
+
+The cosmetics were priced by guess (150,000 to 1,500,000) while the economy moved under them. Each
+kind is now worth hours of a player's income at the point of the game it is for, and the wardrobe is
+shown to outlast the upgrades. Prices only, in `data/cosmetics/`; `docs/standards.md`, "What a look
+costs", keeps the table for a new look.
+
+### The income the prices stand on
+
+The gold an hour of 244's runs (229's command on 244's prices, a row every real hour), the row
+ending at the hour named:
+
+| Hour | Seed 1 | Seed 2 | Seed 3 | Average |
+|---|---|---|---|---|
+| 10 h | 261,985 | 204,414 | 236,885 | 234,428 |
+| 20 h | 410,451 | 279,266 | 393,412 | 361,043 |
+| 40 h | 472,359 | 589,933 | 505,233 | 522,508 |
+| 60 h | 540,642 | 636,735 | 538,553 | 571,977 |
+| 100 h | 1,036,570 | 1,183,012 | 1,278,545 | 1,166,042 |
+
+### The prices
+
+Each rounded to two figures:
+
+| Kind | Worth | Worked out | Price | Before |
+|---|---|---|---|---|
+| A class's first colourway (the lower `order`) | 1 hour of income at 10 h | 234,428 | 230,000 | 300,000 |
+| A class's second colourway | 2 hours of income at 40 h | 1,045,016 | 1,000,000 | 900,000 |
+| A hat | 1 hour of income at 20 h | 361,043 | 360,000 | 150,000 |
+| An ability skin | 2 hours of income at 60 h | 1,143,954 | 1,100,000 | 400,000 |
+| A character skin | 5 hours of income at 100 h | 5,830,210 | 5,800,000 | 1,000,000 |
+| Prism, Neon | 10 hours of income at 100 h | 11,660,420 | 12,000,000 | 1,500,000 |
+
+The whole wardrobe, 32 looks: 8 x 230,000 + 8 x 1,000,000 + 4 x 360,000 + 8 x 1,100,000 +
+2 x 5,800,000 + 2 x 12,000,000 = 55,680,000 gold.
+
+### Working it out before running
+
+Late in 244's runs a party makes about 1.1 to 1.2 million gold an hour away from a gathering trip,
+so 55.7 million is some 48 hours of income once nothing else wants it. While the Colony's last ranks
+wait on resources (from about 170 hours), 244's runs held 10 to 13 million, a little beyond the next
+rank's price. Played on paper from the hourly rows (the gold beyond the cheapest next rank, spent on
+the cheapest look), seed 3 filled the wardrobe at about 280 hours (44 after its Colony), and seeds 1
+and 2 had 14.6 and 25.9 million of it bought by 300 hours, the rest some 35 hours later: all three
+inside 30 to 120 hours after the Colony, so the prices went to the runs unchanged.
+
+### The measured table
+
+```
+python tools/dev.py sim --seed=N --minutes=40500 --buy-upgrades --spend-talents --winding --travel --recruit --rotate --gather --buy-looks --series=90
+```
+
+`--buy-looks` spends gold no rank is saved for, every 30 seconds of play: all of it once every rank
+is bought; before that, only while no rank can be paid, the gold beyond the cheapest open next rank
+(which then waits on a resource) and beyond every next rank whose resource is held (which waits on
+gold alone). The summary's `wardrobe_full` is when the 32nd look was bought; each row counts `looks`.
+
+| Seed | First look | 8 looks | 16 | 24 | Wardrobe full | Colony maxed (244) | Full after the Colony |
+|---|---|---|---|---|---|---|---|
+| 1 | 192 h | 254 h | 293 h | 300 h | 336.28 h | 288.19 h (287.37) | 48.09 h |
+| 2 | 192 h | 236 h | 275 h | 285 h | 328.73 h | 271.49 h (271.47) | 57.24 h |
+| 3 | 171 h | 192 h | 238 h | 245 h | 277.18 h | 235.64 h (235.66) | 41.54 h |
+
+Every seed fills the wardrobe inside R2's 30 to 120 hours after the Colony is maxed, on the first
+round: R1's hours stand as the spec wrote them. Every milestone before the first look is where 244
+left it to the hundredth. After it the runs drift apart (a look bought changes nothing in a fight,
+but the Colony's ranks are bought a little later or sooner, and every roll after moves): all eight at
+level 100 comes 0.34 to 0.60 hours sooner (222.94, 227.34 and 197.28), War Banner maxed within 0.13
+hours either way, and the Colony maxed within 0.02 hours on seeds 2 and 3 and 0.82 hours later on
+seed 1. On that seed the looks bought while a rank waited on embers took gold that the rank after it,
+which waits on gold once the embers come, would have started from. No rank that could be paid was
+ever put off: a look is bought only when none can be.
+
+### The first look bought early
+
+A player may buy a look while the upgrades are still being bought. The cost of a first colourway
+(230,000) at 10 hours, measured as two runs from each seed's save at 10 hours, one given 230,000 gold
+more (the player who did not buy it), for 30 hours on 229's command (`--save=` each, then
+`--minutes=2700`), the milestones of each pair, kept then bought:
+
+| Seed | Next milestone: the Deep Maw beaten | Level 50 | Drill Yard maxed | The Camp maxed |
+|---|---|---|---|---|
+| 1 | 13.88 h, bought 14.46 h: +0.58 h | 19.11, 19.22: +0.11 h | 22.98, 23.64: +0.66 h | 37.57, 38.12: +0.55 h |
+| 2 | 14.59 h, bought 14.46 h: -0.13 h | 21.44, 21.52: +0.08 h | 26.42, 27.18: +0.76 h | after 40 h on both |
+| 3 | 13.17 h, bought 13.38 h: +0.21 h | 18.84, 18.93: +0.09 h | 22.93, 23.58: +0.65 h | 37.50, 38.01: +0.51 h |
+
+The next milestone after 10 hours is the Deep Maw beaten, put off at most 0.58 hours (seed 2's comes
+sooner: the two runs part at the first roll a fight takes differently). The upgrades the gold went
+to come about two thirds of an hour later, the hour of income the colourway is worth, a little less
+as the income grows.
+
+Under R2's 1.5 hours on every seed.

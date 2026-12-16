@@ -24,8 +24,8 @@ const COLOURWAYS: Array[Array] = [
 	[&"witch_doctor_bonefire", "Bonefire", &"witch_doctor"],
 	[&"witch_doctor_bloodhex", "Bloodhex", &"witch_doctor"],
 ]
-const FIRST_PRICE: int = 300_000
-const SECOND_PRICE: int = 900_000
+const FIRST_PRICE: int = 230_000
+const SECOND_PRICE: int = 1_000_000
 
 
 ## A copy of cosmetic [param id], changed by [param change].

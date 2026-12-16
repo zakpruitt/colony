@@ -29,12 +29,17 @@ var rows: Array[Dictionary] = []
 ## The real hours, to three decimals, at which the lowest hero going down first stood at each
 ## level: the first entry level 1's, the last the highest reached.
 var level_hours: Array[float] = [0.0]
+## The real hours, to two decimals, at which the colony first owned every cosmetic; null until
+## then.
+var wardrobe_full: Variant = null
 
 var _sim: Simulation
 ## Ticks between rows; 0 for none.
 var _span_ticks: int = 0
 ## True when each row also lists the benched heroes' levels ("bench_levels").
 var _bench_rows: bool = false
+## True when each row also counts the cosmetics owned ("looks").
+var _looks_rows: bool = false
 ## Each milestone's real hours, or null; a dictionary of those for one with parts.
 var _milestones: Dictionary = {}
 ## The milestones that may first hold after each kind of event, by kind.
@@ -50,10 +55,14 @@ var _span_won: int = 0
 
 
 ## Measures [param sim], with a row every [param span_minutes] game minutes (none for 0), each
-## listing the benched heroes' levels too when [param bench_rows].
-func _init(sim: Simulation, span_minutes: float, bench_rows: bool = false) -> void:
+## listing the benched heroes' levels too when [param bench_rows] and counting the cosmetics owned
+## when [param looks_rows].
+func _init(
+	sim: Simulation, span_minutes: float, bench_rows: bool = false, looks_rows: bool = false
+) -> void:
 	_sim = sim
 	_bench_rows = bench_rows
+	_looks_rows = looks_rows
 	_gathered.resize(Content.resource_ids().size())
 	if span_minutes > 0.0:
 		_span_ticks = maxi(roundi(span_minutes * 60.0 * Simulation.TICKS_PER_SECOND), 1)
@@ -91,6 +100,8 @@ func hear(events: Array[SimEvent]) -> void:
 				_gathered[event.target_id] += event.amount
 			SimEvent.Kind.LEVEL_UP:
 				_note_level()
+			SimEvent.Kind.COSMETIC_BOUGHT:
+				_note_wardrobe()
 			SimEvent.Kind.ENCOUNTER_ENDED:
 				if event.flag:
 					_span_won += 1
@@ -148,6 +159,13 @@ func _note_level() -> void:
 		level_hours.append(roundf(_hours() * 1000.0) / 1000.0)
 
 
+## Records the hour now as [member wardrobe_full] when the colony owns every cosmetic for the
+## first time.
+func _note_wardrobe() -> void:
+	if wardrobe_full == null and _sim.wardrobe.owned().size() == Content.cosmetic_ids().size():
+		wardrobe_full = roundf(_hours() * 100.0) / 100.0
+
+
 ## True when hero [param hero_id] is one of the four going down.
 func _fielded(hero_id: int) -> bool:
 	for hero: Hero in _sim.party.heroes:
@@ -193,6 +211,8 @@ func _row() -> Dictionary:
 		for hero: Hero in _sim.party.bench:
 			levels.append(hero.level)
 		row["bench_levels"] = levels
+	if _looks_rows:
+		row["looks"] = _sim.wardrobe.owned().size()
 	_span_gold = 0
 	_span_xp = 0
 	_span_wipes = 0

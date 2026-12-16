@@ -1,6 +1,6 @@
 # The Deepglow round: where it stands
 
-Written 2026-12-02, when work paused; brought up to date 2026-12-14. The goal Zak set: the whole game in the Deepglow art style
+Written 2026-12-02, when work paused; brought up to date 2026-12-16. The goal Zak set: the whole game in the Deepglow art style
 (black figures, one colour a class, very dark caves lit in each area's colour, bright thin effects),
 with the new ability system: four abilities a class, a tree of five augments under each.
 
@@ -14,7 +14,9 @@ The art round is finished: the whole game is in Deepglow (one list of colours,
 the old systems and art are deleted. A clean-up round followed (specs 188 to 203): the code's
 crowded classes were split so each has room, the frames of a fight and of a change of stage were
 measured and made cheaper, and the speed button gave way to one pace. A UI pass followed on 2026-12-14 (specs 203 to
-215): every piece of the frame and every window redrawn calm and thin. Nothing is being built. What
+215): every piece of the frame and every window redrawn calm and thin. An economy and cosmetics
+pass followed on 2026-12-15 and 16 (specs 221 to 237, 243, 244): the game fitted to real hours and
+looks to spend its gold on. What
 is left needs Zak: play `dev`, judge the decisions below, then promote it to `main`.
 
 ## Done
@@ -146,6 +148,27 @@ Rampart's last ranks ask 42,568 of each resource, Deep Lore's 8,119, so a party 
 embers it has gathered at 100 hours, goes back to the old areas to gather late on, and maxes the Colony
 at 236 to 287 hours (all eight at level 100 near 216, still short of its window).
 
+### 16. The economy and cosmetics pass (specs 221 to 237 and 243, 244, 2026-12-15 to 12-16)
+The plan Zak approved on 2026-12-15: an economy measured in real hours, a level cap of 100, and looks
+bought with gold as the endgame's sink. What landed:
+- Measured (221): one command plays the whole game headless and names when each milestone first
+  held, in real hours; `docs/balance.md` holds every table.
+- The curves (222 to 224): a kill pays by the monster's level, the XP curve has a knee and stops at
+  100, the Camp's three long upgrades have 30 ranks and a resource price, and each area's guardian is
+  a wall a young party is turned back from.
+- The Colony (225 to 227): a second shelf of seven upgrades that open as guardians fall and cost gold
+  and every resource; the bench earns XP and resources; each area's mastery grows with its kills.
+- Fitted (229, 244): every milestone in its window on three seeds but all eight at level 100; the
+  Colony's last ranks ask embers in the tens of thousands, so the Colony lasts to 236 to 288 hours.
+- The wardrobe (230 to 236): colourways, hats, Prism and Neon, ability skins and two character
+  skins, owned by the colony and worn by class, tried on and bought on a hero window's Looks page,
+  changing no power.
+- Big numbers (243): a hero's XP in thousands, a Colony price past 999 that fits its row.
+- Priced (237): each look worth hours of income at the point of the game it is for (a first
+  colourway an hour's gold at 10 hours, an effect ten hours' at 100); a player who buys every rank
+  first owns the whole wardrobe 42 to 57 hours after the Colony's last. A count of one resource reads
+  in the singular, and a bought look's sparks keep inside the list and off its words.
+
 ## What is left, in order
 
 1. **Zak plays `dev`.** Nothing since 2026-12-02 has been played by him. Look for the decisions
@@ -237,6 +260,13 @@ Look for these when you play. Each can be changed with a small spec.
   that does not; the hero window's XP numbers have no thousands marks; a scrolling journal can
   show part of a row at its foot; `UiMoment.banner_clicked` is now only a test's helper and wants
   a new name.
+
+- **The economy pass (229, 244):** all eight heroes reach level 100 near 216 hours, not 300 (its
+  window was 250 to 360); the Colony's last ranks are slow, waits of about 15 hours on seed 1 and 12
+  on seed 2 with no rank, level or mastery gained (244; the looks are what such hours are for now);
+  an old save's heroes restarted their level once when the XP curve moved (229).
+- **Left over from the economy pass:** levels come faster for a while after each push deeper; a hero
+  window's Hero page has an empty lower half.
 
 ## Soft spots seen in shots
 

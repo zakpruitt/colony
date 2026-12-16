@@ -233,10 +233,12 @@ func show_area(
 ## Shows the area's resource: [param held] of it while the area is open, what
 ## opening it gives while it is closed.
 func show_resource(held: int) -> void:
-	var plural: String = ResourceIcon.plural(Content.area(area_id).resource)
-	var text: String = "%s %s" % [UiFormat.group_thousands(held), plural]
+	var resource: StringName = Content.area(area_id).resource
+	var text: String = (
+		"%s %s" % [UiFormat.group_thousands(held), ResourceIcon.named(resource, held)]
+	)
 	if not is_open:
-		text = "Gives " + plural
+		text = "Gives " + ResourceIcon.plural(resource)
 	_show_text(resource_label, text, UiColours.BONE if is_open else UiColours.FAINT)
 
 

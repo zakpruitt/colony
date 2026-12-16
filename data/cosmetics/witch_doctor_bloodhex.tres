@@ -10,5 +10,5 @@ description = "Turns the witch doctor's glow a dark hex crimson."
 kind = 0
 hero_class = &"witch_doctor"
 ability = &""
-price = 900000
+price = 1000000
 order = 16

@@ -10,5 +10,5 @@ description = "Turns the bard's glow the pale green of sea foam."
 kind = 0
 hero_class = &"bard"
 ability = &""
-price = 900000
+price = 1000000
 order = 12

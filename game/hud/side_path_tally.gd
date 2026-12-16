@@ -88,8 +88,9 @@ func lines(in_area: StringName = &"") -> Array[String]:
 	]
 	var held: Dictionary[StringName, int] = resources(in_area)
 	for resource: StringName in held:
+		var gained: int = held[resource]
 		paid.append(
-			"+%s %s" % [UiFormat.group_thousands(held[resource]), ResourceIcon.plural(resource)]
+			"+%s %s" % [UiFormat.group_thousands(gained), ResourceIcon.named(resource, gained)]
 		)
 	paid.append("%s XP" % UiFormat.group_thousands(count(Count.XP, in_area)))
 	return [
