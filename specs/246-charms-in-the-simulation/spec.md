@@ -1,9 +1,9 @@
 # 246 — Charms in the simulation
 
-- **Status:** provisional
+- **Status:** landed on dev (2026-12-16)
 - **Milestone:** Finds
 - **Depends on:** 239, 245
-- **Pull request:** —
+- **Pull request:** [#245](https://github.com/zakpruitt/colony/pull/245)
 
 ## Intent
 

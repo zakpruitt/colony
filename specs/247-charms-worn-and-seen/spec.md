@@ -1,6 +1,6 @@
 # 247 — Charms worn and seen
 
-- **Status:** provisional
+- **Status:** in-progress
 - **Milestone:** Finds
 - **Depends on:** 246
 - **Pull request:** —
