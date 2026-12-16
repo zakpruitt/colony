@@ -406,6 +406,7 @@ func test_r5_the_frame_redraws_only_on_a_change() -> void:
 	assert_eq(WindowText.changes, words, "and no words set")
 	# Low: once a turn of the blink.
 	hero.health = maxi(roundi(hero.max_health() * 0.2), 1)
+	to_blink_whole()
 	frame.snap()
 	await _frames()
 	var turns: int = 0

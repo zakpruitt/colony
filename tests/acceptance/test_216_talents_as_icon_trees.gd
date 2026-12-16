@@ -15,6 +15,12 @@ const APART: Dictionary[float, float] = {720.0: 64.0, 960.0: 76.0}
 const AUGMENTS: int = 160
 ## Frames a resting page is watched for.
 const QUIET_FRAMES: int = 60
+## Where in a blink the shared clock is set before a count of draws against it: this many
+## places across one blink, each just short of an eighth.
+const BLINK_PHASES: int = 8
+## Frames a page with points is watched for from each of those places (the clock run on a tenth
+## of its round a frame: three turns at least).
+const BLINK_FRAMES: int = 16
 ## The pictures of R1, by kind.
 const KINDS: Array[StringName] = [
 	&"augment_strike",
@@ -727,31 +733,54 @@ func test_r8_a_resting_page_draws_nothing() -> void:
 		main.hud.advance(STEP)
 		await get_tree().process_frame
 	var worded: int = tab.worded
-	var turns: Array[int] = [0]
-	counted = await _draws_over(main, tab, true, turns)
-	assert_gt(turns[0], 1, "setup: the blink turned")
-	var takeable: int = 0
-	for item: CanvasItem in counted:
-		if counted[item] == 0:
-			continue
-		var icon: UiIcon = item as UiIcon
-		var node: AbilityNode = item.get_parent() as AbilityNode if icon != null else null
-		assert_not_null(node, "%s drew: only a node's frame" % item.name)
-		if node == null:
-			continue
-		assert_eq(node.state(), AbilityNode.State.OPEN, "%s drew: it can be taken" % node.node_id)
-		assert_lte(counted[item], turns[0], "%s: only as the blink turns" % node.node_id)
-		takeable += 1
-	assert_gt(takeable, 0, "the nodes that can be taken redraw")
+	for phase: int in BLINK_PHASES:
+		to_blink_whole()
+		UiBar.tick(_blink_phase(phase))
+		var turns: Array[int] = [0]
+		counted = await _draws_over(main, tab, true, turns, BLINK_FRAMES)
+		var at: String = "phase %d of %d" % [phase, BLINK_PHASES]
+		assert_gt(turns[0], 1, "setup: the blink turned (%s)" % at)
+		var takeable: int = 0
+		for item: CanvasItem in counted:
+			if counted[item] == 0:
+				continue
+			var icon: UiIcon = item as UiIcon
+			var node: AbilityNode = item.get_parent() as AbilityNode if icon != null else null
+			assert_not_null(node, "%s drew: only a node's frame (%s)" % [item.name, at])
+			if node == null:
+				continue
+			assert_eq(
+				node.state(),
+				AbilityNode.State.OPEN,
+				"%s drew: it can be taken (%s)" % [node.node_id, at]
+			)
+			assert_lte(
+				counted[item], turns[0], "%s: only as the blink turns (%s)" % [node.node_id, at]
+			)
+			takeable += 1
+		assert_gt(takeable, 0, "the nodes that can be taken redraw (%s)" % at)
 	assert_eq(tab.worded, worded, "nothing worded in a frame")
 
 
-## How often each canvas item on [param tab]'s branch draws over [constant QUIET_FRAMES] frames
+## Seconds past the start of the blink's whole half for its [param phase]th place: each just
+## short of an eighth of the blink, so one place in four is a moment before a turn.
+static func _blink_phase(phase: int) -> float:
+	var blink: float = UiBar.SHIMMER_SECONDS * FramePiece.BLINK_STEPS / UiBar.SHIMMER_STEPS
+	return (phase + 1) * blink / BLINK_PHASES - 0.01
+
+
+## How often each canvas item on [param tab]'s branch draws over [param frames] frames
 ## of [param main]; with [param blink] the shared clock is run on so the blink turns, counted in
-## [param turns].
+## [param turns]. A frame is played first, uncounted, so the drawers have seen the clock where
+## it stands, and a turn is read where they read the clock (each frame's advance, before
+## [UiRoot] runs the clock on by the frame's own time): the turns and the draws are counted
+## from the same frame.
 func _draws_over(
-	main: Main, tab: Control, blink: bool, turns: Array[int] = [0]
+	main: Main, tab: Control, blink: bool, turns: Array[int] = [0], frames: int = QUIET_FRAMES
 ) -> Dictionary[CanvasItem, int]:
+	main.hud.advance(STEP)
+	var dim: bool = FramePiece.blink_dim()
+	await get_tree().process_frame
 	var items: Array[CanvasItem] = []
 	_items(tab, items)
 	var counted: Dictionary[CanvasItem, int] = {}
@@ -760,15 +789,14 @@ func _draws_over(
 		counted[item] = 0
 		hooks[item] = func() -> void: counted[item] += 1
 		item.draw.connect(hooks[item])
-	var dim: bool = FramePiece.blink_dim()
-	for i: int in QUIET_FRAMES:
+	for i: int in frames:
 		if blink:
 			UiBar.tick(UiBar.SHIMMER_SECONDS / 10.0)
 		main.hud.advance(STEP)
-		await get_tree().process_frame
 		if FramePiece.blink_dim() != dim:
 			dim = not dim
 			turns[0] += 1
+		await get_tree().process_frame
 	for item: CanvasItem in items:
 		item.draw.disconnect(hooks[item])
 	return counted
