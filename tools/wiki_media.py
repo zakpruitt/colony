@@ -104,6 +104,8 @@ TIMES: dict[str, tuple[float, int, int]] = {
     "witch_doctor_big_juju": (3.0, 652, 528),
     "effect_prism": (8.0, 697, 528),
     "effect_neon": (8.0, 652, 528),
+    "skin_knight_warden": (3.5, 697, 528),
+    "skin_mage_stargazer": (4.5, 652, 528),
     "monster_slime": (3.5, 688, 456),
     "monster_cave_bat": (2.5, 688, 456),
     "monster_spider": (3.0, 624, 456),
@@ -229,6 +231,8 @@ def media() -> list[Media]:
         found.extend(fight(f"{hero}_{ability}", "ability", hero, ability) for ability in abilities)
     found.append(fight("effect_prism", "effect", "knight", "prism"))
     found.append(fight("effect_neon", "effect", "mage", "neon"))
+    found.append(fight("skin_knight_warden", "effect", "knight", "knight_warden"))
+    found.append(fight("skin_mage_stargazer", "effect", "mage", "mage_stargazer"))
     found.append(Media("ability_skins", "skin", "knight", "cinder_cleave", still=True, start=SKIN_SECONDS))
     for monsters in areas().values():
         found.extend(fight(f"monster_{monster}", "monster", monster) for monster in monsters)

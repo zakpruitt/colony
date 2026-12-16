@@ -231,21 +231,24 @@ func leave(for_good: bool) -> void:
 		_built = []
 
 
-## Dresses every hero of class [param class_id] showing in the colourway, the hat and the effect
-## it wears now; a hat changes how far the figure reaches, which is measured ahead again.
+## Dresses every hero of class [param class_id] showing in the skin, the colourway, the hat and
+## the effect it wears now; a skin or a hat changes how far the figure reaches, which is measured
+## ahead again.
 func _dress(class_id: StringName) -> void:
+	var skin: StringName = _world.looks.skin_of(class_id)
 	var worn: StringName = _world.looks.colourway_of(class_id)
 	var hat: StringName = _world.looks.hat_of(class_id)
 	var heroes: Array[Hero] = _world.simulation.party.heroes
 	for hero: Hero in heroes:
 		var sprite: CharacterSprite = sprites.get(hero.id, null)
 		if hero.class_id == class_id and sprite != null:
+			var before: String = SpriteBounds.reach_key(sprite)
+			sprite.look.skin = skin
 			sprite.look.colourway = worn
 			sprite.look.beat = HeroEffects.beat_of(heroes.find(hero))
 			sprite.look.effect = _world.looks.effect_of(class_id)
-			if sprite.look.hat != hat:
-				sprite.look.hat = hat
-				_note_reach(sprite)
+			sprite.look.hat = hat
+			_note_reach(sprite, before)
 
 
 func _add_sprite(id: int, sprite: CharacterSprite, at: Vector2) -> void:
@@ -257,9 +260,10 @@ func _add_sprite(id: int, sprite: CharacterSprite, at: Vector2) -> void:
 	_note_reach(sprite)
 
 
-## Notes the sheet of [param sprite] (null: none) as one whose reach is to be measured ahead.
-func _note_reach(sprite: CharacterSprite) -> void:
-	var due: String = SpriteBounds.reach_due(sprite) if sprite != null else ""
+## Notes the sheet of [param sprite] (null: none) as one whose reach is to be measured ahead;
+## [param before], the reach key it had before its looks changed, answers for it meanwhile.
+func _note_reach(sprite: CharacterSprite, before: String = "") -> void:
+	var due: String = SpriteBounds.reach_due(sprite, before) if sprite != null else ""
 	if not due.is_empty() and not reach_due.has(due):
 		reach_due.append(due)
 
@@ -271,7 +275,7 @@ func _ensure_heroes() -> void:
 	for hero: Hero in heroes:
 		if sprites.has(hero.id):
 			continue
-		var sprite: CharacterSprite = CharacterSprite.for_hero(hero.def().look())
+		var sprite: CharacterSprite = CharacterSprite.create(_world.looks.sheet_of(hero.class_id))
 		if sprite == null:
 			continue
 		# Dressed first, so the rim with the area's light is made once, in the colourway.

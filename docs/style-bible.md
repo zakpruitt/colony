@@ -261,6 +261,23 @@ round the wheel from its class's colour and both of that class's colourways (so 
 reads as an ordinary one), and bright, its brightest channel near 255, so its `_dim` still shows on
 the black.
 
+### Skins
+
+`HeroLooks.sheet_of` (`game/art/hero_looks.gd`, spec 236). A skin is a class's figure drawn anew:
+a sheet of its own, `assets/sprites/cosmetics/skins/<id>.px`, that names its class in its header
+(`class = <id>`) and is baked as a hero's is. It **must** keep the class's rig, because every pose,
+hat, colourway, effect, ability look and portrait is worked out on it **(lint)**: the class sheet's
+category and canvas, its parts in the same order, the same pivot, part pivots and crown, and its
+eyes on the same pixels (a blink shuts the class's eyes). It is drawn in the colours the class's
+sheet uses and the class's own tone, `<class>`, `_hot` and `_dim`, and no other **(lint)**, so a
+colourway dyes it as it dyes the class. It **may** redraw any part's pixels inside that rig: a head
+(a helm, a hood, a hat of its own), a weapon, a body or an arm. Keep its outline readable at 1x and
+different from the class's own where it is redrawn (the placeholders, the Knight's Warden and the
+Mage's Stargazer, redraw the head and weapon and keep the body and arm row for row), keep the crown
+on the head's top so a hat still sits on it, and keep it as slim as the class: the ribbon, idle
+extras and drone are the class's and are placed for the class's body. It **may not** bring parts,
+pivots, moves, a ribbon, sounds or ability looks of its own.
+
 ## Monsters in Deepglow
 
 | Monster | Area (its light) | Sheet size | Parts |

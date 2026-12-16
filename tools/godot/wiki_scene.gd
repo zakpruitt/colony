@@ -56,7 +56,8 @@ const CLICK: float = 0.8
 const LEARN: float = 1.8
 
 ## What plays. A fight of one hero: &"strike" (the hero of class [member subject] strikes twice),
-## &"effect" (it strikes twice wearing the effect [member detail]), &"ability" (it uses
+## &"effect" (it strikes twice wearing the cosmetic [member detail]: an effect or a skin),
+## &"ability" (it uses
 ## [member detail]), &"skin" (it uses [member detail] wearing that ability's skin),
 ## &"monster" (the monster [member subject] walks up to a
 ## Knight and lands a blow; a guardian is met in its own chamber). The party of four: &"fight",

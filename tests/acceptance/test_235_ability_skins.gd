@@ -544,9 +544,8 @@ func _check_rows(page: HeroLooksPage) -> void:
 	var headings: Array[String] = []
 	for heading: Label in page.headings:
 		headings.append(heading.text)
-	assert_eq(
-		headings, ["Colourways", "Hats", "Effects", "Abilities"] as Array[String], "four headings"
-	)
+	var kinds: Array[String] = ["Skins", "Colourways", "Hats", "Effects", "Abilities"]
+	assert_eq(headings, kinds, "five headings")
 	var row: HeroLooksPage.Row = page.row_of(DUSKFIRE)
 	assert_not_null(row, "the knight's skin has a row")
 	if row == null:

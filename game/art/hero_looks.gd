@@ -3,15 +3,17 @@ extends RefCounted
 ## The one answer to what colour a hero is drawn in (docs/style-bible.md, "Colourways"): the
 ## colourway its class wears from the wardrobe, or its class's own three colours; to what hat
 ## it wears on its head ([method hat_of]); to the effect its colours wear ([method effect_of]); and
-## to the colours one of its abilities is drawn in ([method ability_tone]: an ability skin's).
+## to the colours one of its abilities is drawn in ([method ability_tone]: an ability skin's); and
+## to the sheet it is drawn from ([method sheet_of]: its skin's, or its class's own). Whatever
+## draws or measures a hero asks here for its sheet; no other script under game/ builds one's path.
 ##
 ## [Main] makes one with the simulation and hands it to whoever draws a hero; the [World] has it
 ## hear the wardrobe's events ([method hear]), and it tells its listeners which class changed
 ## ([signal changed]), once a change. What a class's own colour is (a class shown, not a hero:
 ## a tint, a recruit's picture) is [method class_tone].
 
-## Emitted when class [param class_id] puts on or takes off a colourway, a hat, an effect or an
-## ability skin.
+## Emitted when class [param class_id] puts on or takes off a colourway, a hat, an effect, a skin
+## or an ability skin.
 signal changed(class_id: StringName)
 
 ## How many tones it has made, and how many times an ability's tone was asked: for tests.
@@ -23,6 +25,11 @@ var _worn: Dictionary[StringName, StringName] = {}
 ## Per class id, the hat it wears, and the effect; a class that wears none has no entry.
 var _hats: Dictionary[StringName, StringName] = {}
 var _effects: Dictionary[StringName, StringName] = {}
+## Per class id, the skin it wears; a class that wears none has no entry.
+var _figures: Dictionary[StringName, StringName] = {}
+## Per class id, the sheet it is drawn from now (a res:// .png): kept as asked, dropped on a
+## change of skin.
+var _sheets: Dictionary[StringName, StringName] = {}
 ## Per class id, its tone as worn now: worked out on a change, so asking costs a look-up.
 var _tones: Dictionary[StringName, DeepglowTone] = {}
 ## Per class id, the ability skins it wears: the skin's id by its ability's id. A class that wears
@@ -46,6 +53,9 @@ func _init(wardrobe: Wardrobe) -> void:
 		var effect: StringName = wardrobe.worn(class_id, CosmeticDef.Kind.EFFECT)
 		if not effect.is_empty():
 			_effects[class_id] = effect
+		var figure: StringName = wardrobe.worn(class_id, CosmeticDef.Kind.SKIN)
+		if not figure.is_empty():
+			_figures[class_id] = figure
 		for ability_id: StringName in Content.hero_class(class_id).abilities:
 			var skin: StringName = wardrobe.worn_on(class_id, ability_id)
 			if not skin.is_empty():
@@ -86,6 +96,21 @@ func skin_on(class_id: StringName, ability_id: StringName) -> StringName:
 	return id
 
 
+## The res:// path of the baked sheet a hero of class [param class_id] is drawn from: its skin's,
+## or the sheet of the class it looks like ([method sheet_for]). Kept once asked, until
+## [signal changed] names the class.
+func sheet_of(class_id: StringName) -> StringName:
+	if not _sheets.has(class_id):
+		_sheets[class_id] = sheet_for(class_id, skin_of(class_id))
+	return _sheets[class_id]
+
+
+## The skin class [param class_id] wears, or &"" for none.
+func skin_of(class_id: StringName) -> StringName:
+	var id: StringName = _figures.get(class_id, &"")
+	return id
+
+
 ## The effect class [param class_id] wears, or &"" for none.
 func effect_of(class_id: StringName) -> StringName:
 	var id: StringName = _effects.get(class_id, &"")
@@ -104,7 +129,7 @@ func hat_of(class_id: StringName) -> StringName:
 	return id
 
 
-## Follows [param event] when it is a colourway, a hat or an effect put on (COSMETIC_WORN) or
+## Follows [param event] when it is a cosmetic put on (COSMETIC_WORN) or
 ## taken off (COSMETIC_TAKEN_OFF), and tells [signal changed] of the class; any other event is let
 ## pass.
 func hear(event: SimEvent) -> void:
@@ -127,6 +152,9 @@ func hear(event: SimEvent) -> void:
 			_hear_slot(_hats, class_id, id, worn)
 		CosmeticDef.Kind.EFFECT:
 			_hear_slot(_effects, class_id, id, worn)
+		CosmeticDef.Kind.SKIN:
+			_sheets.erase(class_id)
+			_hear_slot(_figures, class_id, id, worn)
 		CosmeticDef.Kind.COLOURWAY:
 			_hear_colourway(class_id, id, worn)
 
@@ -180,6 +208,43 @@ func _hear_slot(
 	else:
 		return
 	changed.emit(class_id)
+
+
+## The res:// path of the baked sheet a hero of class [param class_id] is drawn from in skin
+## [param skin] (&"" for none): the skin's, or the sheet of the class it looks like
+## ([method HeroClassDef.look]) when it wears none or the skin has no sheet.
+static func sheet_for(class_id: StringName, skin: StringName) -> StringName:
+	var def: CosmeticDef = Content.cosmetic(skin) if not skin.is_empty() else null
+	if (
+		def != null
+		and def.kind == CosmeticDef.Kind.SKIN
+		and ResourceLoader.exists(def.skin_sheet())
+	):
+		return StringName(def.skin_sheet())
+	var hero_class: HeroClassDef = Content.hero_class(class_id)
+	var look: StringName = hero_class.look() if hero_class != null else class_id
+	return StringName("%s/%s.png" % [CharacterSprite.HEROES_DIR, look])
+
+
+## The class whose rig the sheet at [param path] is drawn on: a hero sheet's class, or a skin's
+## class's look; &"" for any other sheet.
+static func class_drawn_by(path: String) -> StringName:
+	if path.get_base_dir() == CharacterSprite.HEROES_DIR:
+		return StringName(path.get_file().get_basename())
+	var skin: StringName = skin_drawn_by(path)
+	if skin.is_empty():
+		return &""
+	var hero_class: HeroClassDef = Content.hero_class(Content.cosmetic(skin).hero_class)
+	return hero_class.look() if hero_class != null else &""
+
+
+## The skin whose sheet is at [param path], or &"" when it is no skin's.
+static func skin_drawn_by(path: String) -> StringName:
+	if path.get_base_dir() != CosmeticDef.SKINS_DIR:
+		return &""
+	var id := StringName(path.get_file().get_basename())
+	var def: CosmeticDef = Content.cosmetic(id)
+	return id if def != null and def.kind == CosmeticDef.Kind.SKIN else &""
 
 
 ## The three colours of class [param class_id] itself, whatever it wears: for what shows a class

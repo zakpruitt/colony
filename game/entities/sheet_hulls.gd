@@ -48,21 +48,29 @@ static func of(sheet: PixelSheet, sheet_path: String) -> Dictionary:
 	return found
 
 
-## Reads the floor and each part's slack above it from [param hulls] with [param parts] at rest,
-## and keeps the hulls of the parts that can be the lowest: those that turn, and those near the
-## floor.
-func find_floor(parts: Dictionary[StringName, Sprite2D], hulls: Dictionary) -> void:
+## Reads the floor and each part's slack above it from [param hulls] (of [param sheet]) with
+## [param parts] at rest, as the sheet places them whatever pose they have now (a skin is put on
+## mid-swing), and keeps the hulls of the parts that can be the lowest: those that turn, and those
+## near the floor.
+func find_floor(
+	parts: Dictionary[StringName, Sprite2D], hulls: Dictionary, sheet: PixelSheet
+) -> void:
 	_parts = parts
-	_hull = hulls
-	_rest_low = _lowest(Transform2D.IDENTITY)
-	var kept: Dictionary = {}
+	_slack.clear()
+	var lows: Dictionary[StringName, float] = {}
+	_rest_low = -INF
 	for key: StringName in hulls:
-		var part: Sprite2D = _parts[key]
+		# At rest a part's canvas lies on the sheet's, its pivot pixel under the sprite's feet.
 		var low: float = -INF
 		var corners: PackedVector2Array = hulls[key]
 		for corner: Vector2 in corners:
-			low = maxf(low, (part.transform * (part.offset + corner)).y)
-		_slack[key] = _rest_low - low
+			low = maxf(low, corner.y - sheet.pivot.y)
+		lows[key] = low
+		_rest_low = maxf(_rest_low, low)
+	var kept: Dictionary = {}
+	for key: StringName in hulls:
+		var corners: PackedVector2Array = hulls[key]
+		_slack[key] = _rest_low - lows[key]
 		if key in [&"arm", &"weapon"] or _slack[key] <= REACH:
 			kept[key] = corners
 	_hull = kept

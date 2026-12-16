@@ -349,15 +349,15 @@ func test_r6_the_looks_page_lists_them() -> void:
 	for heading: Label in page.headings:
 		headings.append(heading.text)
 	# Spec 235 lists the ability skins after the effects.
-	var kinds: Array[String] = ["Colourways", "Hats", "Effects", "Abilities"]
+	var kinds: Array[String] = ["Skins", "Colourways", "Hats", "Effects", "Abilities"]
 	assert_eq(headings, kinds, "Effects after Hats")
 	var ids: Array[StringName] = []
 	for row: HeroLooksPage.Row in page.rows:
 		ids.append(row.id)
 	var effects: Array[StringName] = [PRISM, NEON]
 	assert_eq(ids.slice(ids.size() - 3, ids.size() - 1), effects, "their rows, before the skin")
-	assert_eq(ids.size(), 9, "two colourways, four hats, two effects and a skin")
-	var effects_heading: Label = page.headings[2]
+	assert_eq(ids.size(), 10, "a skin, two colourways, four hats, two effects and a skin")
+	var effects_heading: Label = page.headings[3]
 	var last_hat: HeroLooksPage.Row = page.row_of(&"mushroom_cap")
 	var swatches: Array[HeroLooksPage.EffectSwatch] = []
 	for id: StringName in [PRISM, NEON]:

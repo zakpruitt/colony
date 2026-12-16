@@ -3,7 +3,8 @@ extends Control
 ## Shows every baked sheet under assets/sprites/ so a person can judge the art: each part at 4x,
 ## the parts composed at 4x and at 1x, on a mid-dark background, with the sheet's name. A hat is
 ## shown besides on every class's figure, on its crown in the class's colours, at
-## [constant WORN_ZOOM]; and every hero's figure in each effect ([HeroEffects]), at work.
+## [constant WORN_ZOOM]; every hero's figure in each effect ([HeroEffects]), at work; and a skin
+## beside its class's own figure.
 ## Run: python tools/dev.py shot --scene=res://game/art/gallery.tscn --name=gallery
 
 const SPRITES_DIR: String = "res://assets/sprites"
@@ -74,12 +75,20 @@ func _sheet_row(png_path: String, sheet: PixelSheet) -> Control:
 	else:
 		cells.add_child(_cell(_picture(sheet, all_parts, ZOOM), "composed"))
 		cells.add_child(_cell(_picture(sheet, all_parts, 1), "1x"))
-	if png_path.get_base_dir() == CharacterSprite.HEROES_DIR:
+	var skin: StringName = HeroLooks.skin_drawn_by(png_path)
+	if skin.is_empty() and not HeroLooks.class_drawn_by(png_path).is_empty():
 		for effect: StringName in HeroEffects.KINDS:
 			var worn: Control = _picture(sheet, all_parts, ZOOM)
 			for layer: Node in worn.get_children():
 				(layer as CanvasItem).material = HeroEffects.for_picture(HeroEffects.of(effect))
 			cells.add_child(_cell(worn, "in %s" % Content.cosmetic(effect).display_name))
+	if not skin.is_empty():
+		var class_id: StringName = Content.cosmetic(skin).hero_class
+		var own: PixelSheet = PixelSheet.load_sheet(HeroLooks.sheet_for(class_id, &""))
+		var own_parts: Array[StringName] = []
+		for part_name: String in own.part_names:
+			own_parts.append(StringName(part_name))
+		cells.add_child(_cell(_picture(own, own_parts, ZOOM), "the %s's own" % class_id))
 	if png_path.get_base_dir() == CosmeticDef.HATS_DIR:
 		var hat: StringName = StringName(png_path.get_file().get_basename())
 		for class_id: StringName in Content.hero_class_ids():
@@ -90,9 +99,7 @@ func _sheet_row(png_path: String, sheet: PixelSheet) -> Control:
 ## Hat [param hat] on the crown of class [param class_id]'s figure at rest, in the class's
 ## colours, at [constant WORN_ZOOM], with the room over the canvas a hat may rise into.
 func _worn(hat: StringName, class_id: StringName) -> Control:
-	var hero: PixelSheet = PixelSheet.load_sheet(
-		"%s/%s.png" % [CharacterSprite.HEROES_DIR, class_id]
-	)
+	var hero: PixelSheet = PixelSheet.load_sheet(HeroLooks.sheet_for(class_id, &""))
 	var drawn: PixelSheet = HeroHat.sheet_of(hat)
 	var room: int = HeroPortrait.ROOM
 	var canvas: Control = _layers((hero.size + Vector2i(0, room)) * WORN_ZOOM, [])

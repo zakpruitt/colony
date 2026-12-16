@@ -196,6 +196,9 @@ NO_WARDROBE_FOLDERS = ("sim/combat/", "sim/expedition/")
 # other script under game/ asks Deepglow for a class's colours, so a colourway reaches everything
 # of a hero.
 CLASS_COLOUR_ASKERS = ("game/art/hero_looks.gd", "game/ui/ui_colours.gd")
+# The one script under game/ that builds the path of a hero's sheet, a class's own or a skin's
+# (HeroLooks.sheet_of): whatever draws or measures a hero asks it, so a skin reaches all of it.
+SHEET_HOME = "game/art/hero_looks.gd"
 # The folders whose scripts are tests or their bases, and the class each one reaches.
 TEST_FOLDERS = ("tests/unit/", "tests/acceptance/")
 TEST_BASE_CLASS = "ColonyTest"
@@ -581,7 +584,7 @@ def reaches_test_base(script: str, texts: dict[str, str], class_names: dict[str,
 
 
 def rule_problems(root: Path = ROOT) -> list[str]:
-    """Eleven rules about what a script's text may say, on the scripts git tracks under [root];
+    """Twelve rules about what a script's text may say, on the scripts git tracks under [root];
     each problem names its file and line, and what to do instead.
 
     Under game/ only KEY_GUARD reads a key event's echo (`.echo` or `is_echo(`). In LABEL_CODE
@@ -594,8 +597,9 @@ def rule_problems(root: Path = ROOT) -> list[str]:
     (its comment too) names a speed of the game, and outside PACE_HOME none holds the pace's
     number beside a time or a tick, nor declares a pace of its own. Under game/ only LISTENER_HOME
     connects to `sim_event`. No script under NO_WARDROBE_FOLDERS names the wardrobe or a
-    cosmetic. Under game/ only CLASS_COLOUR_ASKERS ask `Deepglow.of_class`. Other comments are
-    not read.
+    cosmetic. Under game/ only CLASS_COLOUR_ASKERS ask `Deepglow.of_class`, and only SHEET_HOME
+    names a hero sheet's folder or asks a skin's sheet (a folder's constant on its own line
+    apart). Other comments are not read.
     """
     speed = re.compile(r"(?i)(?<![a-z0-9])_?world\.speed\b|\bset_speed\b|\bcycle_speed\b")
     pace = pace_number(root)
@@ -611,6 +615,12 @@ def rule_problems(root: Path = ROOT) -> list[str]:
     palette = re.compile(r"\bPalette\.")
     wardrobe = re.compile(r"(?i)wardrobe|cosmetic")
     class_colour = re.compile(r"\bDeepglow\.of_class\b")
+    # Any mention: a folder kept in a variable, or a skin's sheet asked of its definition, makes
+    # a sheet's address as surely as a format string does.
+    sheet_path = re.compile(
+        r"\b(?:HEROES|SKINS)_DIR\b|\.skin_sheet\(|sprites/heroes\b|cosmetics/skins\b"
+    )
+    sheet_constant = re.compile(r"^\s*const\s+(?:HEROES|SKINS)_DIR\b")
     battle_dropped = re.compile(r"\.battle\s*=\s*null\b")
     echo = re.compile(r"\.echo\b|\bis_echo\(")
     landing_function = re.compile(r"^(?:static\s+)?func\s+(%s)\b" % "|".join(LANDING_FUNCTIONS))
@@ -690,6 +700,14 @@ def rule_problems(root: Path = ROOT) -> list[str]:
                         f"{script}:{number}: asks Deepglow for a class's colours; ask"
                         " HeroLooks.tone_of(class) for a hero, which wears its colourway, or"
                         " HeroLooks.class_tone(class) for a class shown, not a hero"
+                    )
+        if script.startswith("game/") and script != SHEET_HOME:
+            for number, line in enumerate(code, 1):
+                if sheet_path.search(line) and not sheet_constant.match(line):
+                    problems.append(
+                        f"{script}:{number}: builds a hero's sheet's path; ask"
+                        " HeroLooks.sheet_of(class) for a hero, which wears its skin, or"
+                        " HeroLooks.sheet_for(class, skin)"
                     )
         if script.startswith(FIGHT_ENDS_FOLDER):
             for number, line in enumerate(code, 1):

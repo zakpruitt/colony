@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CosmeticDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/cosmetic_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mage_stargazer"
+display_name = "Stargazer"
+description = "The Mage drawn anew: a starlit cowl and a crescent-topped staff."
+kind = 3
+hero_class = &"mage"
+ability = &""
+price = 1000000
+order = 32

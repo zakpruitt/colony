@@ -13,7 +13,7 @@ const REACH_SECONDS: float = 1.5
 const REACH_FRAMES: int = int(REACH_SECONDS * 60.0)
 const REACH_STEPS: int = 4 * REACH_FRAMES
 
-## What parts a reach's key ([method _reach_key]): the sheet's path before it, the hat after.
+## What parts a reach's key ([method reach_key]): the sheet's path before it, the hat after.
 const HAT_MARK: String = "#"
 
 ## How many reaches have been measured, ever: a test sees one kept, or measured ahead, by this.
@@ -22,13 +22,17 @@ static var measured: int = 0
 static var _bodies: Dictionary[String, Rect2i] = {}
 ## Per sheet path and region: the opaque box of that region, within it.
 static var _regions: Dictionary[String, Rect2i] = {}
-## Per sheet path, and per sheet path and hat ([method _reach_key]): how far its pixels reach from
+## Per sheet path, and per sheet path and hat ([method reach_key]): how far its pixels reach from
 ## its feet through a fight's poses.
 static var _reaches: Dictionary[String, float] = {}
 ## The reach being measured ahead of a fight, a few frames of its poses at a time.
 static var _under_way: ReachMeasure
 ## The sheets measured whose copy is still to be counted as a sprite made ([method reach]).
 static var _uncounted: Dictionary[String, bool] = {}
+## Per key still to be measured ahead: the measured key of the same sprite before its looks
+## changed (a skin or a hat put on), whose reach answers for it until it is measured. A skin keeps
+## its class's rig, so the class's reach is near enough for a few frames.
+static var _stand_ins: Dictionary[String, String] = {}
 
 
 ## The body of [param sprite] in world pixels, standing at [param feet] (its position, by
@@ -62,12 +66,16 @@ static func half_width(sprite: CharacterSprite) -> float:
 ## Worked out once a sheet and hat by playing those poses on a copy of the character, then
 ## cached. That is some 360 poses, more than a frame has time for, so whoever knows a fight is
 ## coming has it measured first ([method reach_due], [method measure_ahead]); asked for here
-## unmeasured, it is measured whole.
+## unmeasured, it is measured whole, unless the sprite's looks changed while it is due: then the
+## key it was measured by before answers ([method reach_due]).
 static func reach(sprite: CharacterSprite) -> float:
-	var path: String = _reach_key(sprite)
+	var path: String = reach_key(sprite)
 	if path.is_empty():
 		return 0.0
 	if not _reaches.has(path):
+		var stand_in: String = _stand_ins.get(path, "")
+		if _reaches.has(stand_in):
+			return _reaches[stand_in]
 		_measure(path, REACH_STEPS)
 	# The copy counts as a sprite made when its reach is first asked for, not when it was played:
 	# the sprites made after a fight begins keep their phases however early the measuring was.
@@ -77,10 +85,16 @@ static func reach(sprite: CharacterSprite) -> float:
 
 
 ## The sheet of [param sprite] (and its hat) if its reach is still to be measured, else "": what
-## [method measure_ahead] takes.
-static func reach_due(sprite: CharacterSprite) -> String:
-	var path: String = _reach_key(sprite)
-	return "" if _reaches.has(path) else path
+## [method measure_ahead] takes. [param before] is the [method reach_key] the sprite had before
+## its looks changed; if its reach is known, it answers [method reach] until the new one is.
+static func reach_due(sprite: CharacterSprite, before: String = "") -> String:
+	var path: String = reach_key(sprite)
+	if _reaches.has(path):
+		return ""
+	var stand_in: String = before if _reaches.has(before) else _stand_ins.get(before, "")
+	if not stand_in.is_empty() and stand_in != path and _reaches.has(stand_in):
+		_stand_ins[path] = stand_in
+	return path
 
 
 ## Measures the reaches of the sheets in [param due], in order, for at most [param steps] poses
@@ -111,6 +125,7 @@ static func _measure(path: String, steps: int) -> int:
 	var played: int = _under_way.play(steps)
 	if _under_way.done():
 		_reaches[path] = _under_way.reach()
+		_stand_ins.erase(path)
 		_uncounted[path] = true
 		_under_way = null
 		measured += 1
@@ -244,7 +259,7 @@ static func _sheet_path(sprite: CharacterSprite) -> String:
 ## What a reach is kept by: [param sprite]'s sheet's path, with the hat it wears after a
 ## [constant HAT_MARK] ([member HeroHat.reach_key], made as the hat goes on); "" when it has no
 ## sheet.
-static func _reach_key(sprite: CharacterSprite) -> String:
+static func reach_key(sprite: CharacterSprite) -> String:
 	var hatted: String = sprite.look.crowned.reach_key
 	return hatted if not hatted.is_empty() else _sheet_path(sprite)
 

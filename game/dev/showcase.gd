@@ -14,7 +14,8 @@ extends Node
 ## opening, and a gate nobody can open), the shop and its Heroes tab, a hero's Looks page (a
 ## colourway tried on, bought and worn), two heroes in Prism and Neon in a fight
 ## ([ShowcaseEffects]), two heroes casting their first abilities in ability skins beside two in
-## their own ([ShowcaseSkins]), the area map with two areas
+## their own ([ShowcaseSkins]), the Knight and the Mage in their skins in a fight
+## ([ShowcaseFigures]), the area map with two areas
 ## open and the rest closed, a journey to the Claypits and the arrival there (with the map open on
 ## the way), the four areas' looks in turn and the report after time away.
 ##
@@ -33,8 +34,8 @@ signal finished
 
 ## The moments, in order, one row each: its name, what the label says, the seconds it goes on
 ## showing once seen, how it begins (&"x" calls [ShowcaseMoments]' _begin_x with its name, or
-## [ShowcaseClassMoments]' where that has one; &"effects" is [ShowcaseEffects]' and &"skins"
-## [ShowcaseSkins]'; &"" for
+## [ShowcaseClassMoments]' where that has one; &"effects" is [ShowcaseEffects]', &"skins"
+## [ShowcaseSkins]' and &"figures" [ShowcaseFigures]'; &"" for
 ## nothing), and how it is known to have been seen: an event of that kind, or &"x", which calls
 ## _watch_x there.
 const ROWS: Array[Array] = [
@@ -87,6 +88,7 @@ const ROWS: Array[Array] = [
 	[&"looks", "LOOKS: A COLOURWAY TRIED ON, BOUGHT, WORN", 2.0, &"looks", &"looks"],
 	[&"effects", "PRISM AND NEON IN A FIGHT", 1.0, &"effects", &"effects"],
 	[&"ability_skins", "TWO ABILITIES IN SKINS, TWO IN THEIR OWN", 1.0, &"skins", &"skins"],
+	[&"figure_skins", "THE KNIGHT AND THE MAGE IN THEIR SKINS", 1.0, &"figures", &"figures"],
 	[&"area_map", "THE MAP: WHERE THE PARTY CAN GO", 1.5, &"area_map", &"area_map"],
 	[&"journey", "A JOURNEY TO THE CLAYPITS", 1.2, &"journey", &"journey"],
 	[&"four_areas", "THE FOUR AREAS", 0.2, &"four_areas", &"four_areas"],
@@ -184,6 +186,7 @@ var _caption: Label
 var _moments := ShowcaseMoments.new()
 var _effects := ShowcaseEffects.new()
 var _skins := ShowcaseSkins.new()
+var _figures := ShowcaseFigures.new()
 ## Battles already steered in this moment (by its first combatant's id), so a change is made once.
 var _steered: Dictionary[int, bool] = {}
 ## The statuses' moment's labels, one under each fighter bearing a status.
@@ -302,6 +305,8 @@ func _next_moment() -> void:
 		_effects.begin(_moments)
 	elif how == &"skins":
 		_skins.begin(_moments)
+	elif how == &"figures":
+		_figures.begin(_moments)
 	else:
 		_moments.begin(how, moment())
 	moment_started.emit(row[0])
@@ -330,6 +335,10 @@ func _watch(event: SimEvent) -> void:
 		return
 	if how == &"skins":
 		if _skins.watch(event):
+			_see()
+		return
+	if how == &"figures":
+		if _figures.watch(main, _moment_time):
 			_see()
 		return
 	if _moments.watch(how, moment(), event, _moment_time, _since_evidence):
@@ -371,6 +380,8 @@ func _end_moment() -> void:
 			_effects.end(main)
 		&"ability_skins":
 			_skins.end(main)
+		&"figure_skins":
+			_figures.end(main)
 		&"looks":
 			_moments.end_looks()
 		&"later_effects":
@@ -410,7 +421,8 @@ func _steer() -> void:
 			if front.is_alive():
 				front.health = maxi(1, front.max_health * 2 / 5)
 		_ when (
-			CLASS_MOMENTS.has(moment()) or moment() in [&"colourways", &"effects", &"ability_skins"]
+			CLASS_MOMENTS.has(moment())
+			or moment() in [&"colourways", &"effects", &"ability_skins", &"figure_skins"]
 		):
 			if _steered.has(key):
 				return
