@@ -8,9 +8,12 @@ extends WindowContent
 ## in [code]faint[/code] at the right. A hairline parts two entries.
 ##
 ## With no entries it is one line tall; it grows with its entries up to the room above the button
-## bar, then the mouse wheel scrolls through all [constant Journal.CAPACITY]. It only reads the
-## journal, which writes its entries in the order the events happened however many arrive in a
-## frame, and words its rows only when the journal has written. The rows scroll in [member scroll].
+## bar, then the mouse wheel scrolls through all [constant Journal.CAPACITY]. While it scrolls it
+## is a whole number of rows tall, the most that fit, and each turn of the wheel moves it
+## [constant WHEEL_ROWS] rows on to a row's top, so no row is cut at either edge; its bar drags
+## freely. It only reads the journal, which writes its entries in the order the events happened
+## however many arrive in a frame, and words its rows only when the journal has written. The rows
+## scroll in [member scroll].
 
 ## The marker's column, the marker in it at the left; the marker's size.
 const MARK_WIDTH: int = 8
@@ -25,6 +28,10 @@ const TEXT_WIDTH: int = 310
 const SCROLL_ROOM: int = 12
 ## UI pixels above and below each hairline.
 const RULE_GAP: int = 1
+## UI pixels from one row's top to the next: a line, a gap, the hairline and a gap.
+const ROW_PITCH: int = UiText.LINE_HEIGHT + 2 * RULE_GAP + 1
+## Rows a turn of the mouse wheel moves the list.
+const WHEEL_ROWS: int = 3
 const EMPTY: String = "Nothing yet: the party's deeds will be written here"
 
 ## The rows' scrolling view, the content's one child.
@@ -40,6 +47,9 @@ var _sentences: Array[Label] = []
 var _empty: Label
 ## True when the journal has written since the rows were last shown.
 var _dirty: bool = true
+## Rows the wheel has turned that the list has not moved yet, less than one either way: a
+## touchpad sends many small parts of a turn.
+var _wheel_rows: float = 0.0
 
 
 func _init() -> void:
@@ -64,6 +74,8 @@ func _init() -> void:
 	var wide: int = MARK_WIDTH + TEXT_WIDTH + TIME_WIDTH + SCROLL_ROOM
 	scroll.custom_minimum_size = Vector2(wide, UiText.LINE_HEIGHT)
 	_lines.minimum_size_changed.connect(_fit, CONNECT_DEFERRED)
+	scroll.gui_input.connect(_on_wheel)
+	scroll.get_v_scroll_bar().gui_input.connect(_on_wheel)
 
 
 ## Call once: the view shows [param journal]'s entries.
@@ -162,9 +174,46 @@ func _widen_times(kept: int) -> void:
 		time.custom_minimum_size.x = widest
 
 
-## As tall as the rows, up to the room above the button bar.
+## As tall as the rows, up to the room above the button bar; where they need more, as many
+## whole rows as fit in it.
 func _fit() -> void:
-	_fit_scroll(scroll, _lines.get_combined_minimum_size().y)
+	var tall: float = _lines.get_combined_minimum_size().y
+	var room: float = _room_for(scroll)
+	if tall > room:
+		var rows: int = maxi(floori((room + ROW_PITCH - UiText.LINE_HEIGHT) / ROW_PITCH), 1)
+		tall = rows * ROW_PITCH - (ROW_PITCH - UiText.LINE_HEIGHT)
+	_fit_scroll(scroll, tall)
+
+
+## Takes a turn of the mouse wheel over the rows or their bar: [constant WHEEL_ROWS] rows on, from
+## the row at the top edge, to a row's top, within the list's ends. A part of a turn (its event's
+## [member InputEventMouseButton.factor]) adds up, and the list moves once it makes a whole row.
+func _on_wheel(event: InputEvent) -> void:
+	var turn: InputEventMouseButton = event as InputEventMouseButton
+	if turn == null or not turn.pressed:
+		return
+	var way: int = 0
+	match turn.button_index:
+		MOUSE_BUTTON_WHEEL_UP:
+			way = -1
+		MOUSE_BUTTON_WHEEL_DOWN:
+			way = 1
+	var bar: VScrollBar = scroll.get_v_scroll_bar()
+	var end: int = int(bar.max_value - bar.page)
+	if way == 0 or end <= 0:
+		return
+	scroll.accept_event()
+	if signf(_wheel_rows) == -way:
+		_wheel_rows = 0.0
+	var part: float = turn.factor if turn.factor > 0.0 else 1.0
+	_wheel_rows += way * part * WHEEL_ROWS
+	var rows: int = int(_wheel_rows)
+	if rows == 0:
+		return
+	_wheel_rows -= rows
+	var at: int = scroll.scroll_vertical
+	var from: int = at / ROW_PITCH if way > 0 else ceili(float(at) / ROW_PITCH)
+	scroll.scroll_vertical = clampi((from + rows) * ROW_PITCH, 0, end)
 
 
 func _add_row(index: int) -> void:

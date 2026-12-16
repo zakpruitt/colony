@@ -14,24 +14,32 @@ static func group_thousands(value: int) -> String:
 	return ("-" if value < 0 else "") + digits + grouped
 
 
-## [param value] short enough for the top bar: as [method group_thousands] below 10,000, then
-## rounded down to three figures with k or M ("12.3k", "123k", "9.9M", "123M"), so a count never
-## shows more than it is.
-static func short_count(value: int) -> String:
-	if absi(value) < 10_000:
+## [param value] short enough for the top bar: as [method group_thousands] below
+## [param shortened_from], then rounded to three figures with k or M ("12.3k", "123k", "9.9M",
+## "123M"; "1.5k" shortened from 1,000): down, so a count never shows more than it is, or with
+## [param rounded_up] up, so a count of what is missing never shows less ("12.4k" for 12,345).
+static func short_count(
+	value: int, rounded_up: bool = false, shortened_from: int = 10_000
+) -> String:
+	if absi(value) < shortened_from:
 		return group_thousands(value)
 	var minus: String = "-" if value < 0 else ""
 	var whole_value: int = absi(value)
-	var suffix: String = "k"
-	var unit: int = 1000
-	if whole_value >= 1_000_000:
-		suffix = "M"
+	var unit: int = 1000 if whole_value < 1_000_000 else 1_000_000
+	var tenths: int = _in_units(whole_value * 10, unit, rounded_up)
+	if unit == 1000 and tenths >= 10_000:
 		unit = 1_000_000
-	var whole: int = whole_value / unit
-	if whole >= 100:
+		tenths = _in_units(whole_value * 10, unit, rounded_up)
+	var suffix: String = "k" if unit == 1000 else "M"
+	if tenths >= 1000:
+		var whole: int = _in_units(whole_value, unit, rounded_up)
 		return "%s%s%s" % [minus, group_thousands(whole), suffix]
-	var tenths: int = (whole_value * 10 / unit) % 10
-	return "%s%d.%d%s" % [minus, whole, tenths, suffix]
+	return "%s%d.%d%s" % [minus, tenths / 10, tenths % 10, suffix]
+
+
+## [param value] in [param unit]s, rounded down, or up with [param rounded_up].
+static func _in_units(value: int, unit: int, rounded_up: bool) -> int:
+	return (value + unit - 1) / unit if rounded_up else value / unit
 
 
 ## [param seconds] as a countdown, "m:ss", rounded up to the whole second.

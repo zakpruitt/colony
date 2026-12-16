@@ -114,7 +114,13 @@ func test_r2_the_header() -> void:
 	main.hud.advance(1.0)
 	assert_eq(
 		shown.readout.line(&"xp"),
-		"%d / %d, %d to level 11" % [30, next_xp - floor_xp, next_xp - knight.xp],
+		(
+			"30 / %s, %s to level 11"
+			% [
+				UiFormat.group_thousands(next_xp - floor_xp),
+				UiFormat.group_thousands(next_xp - knight.xp)
+			]
+		),
 		"XP with numbers"
 	)
 	assert_almost_eq(
