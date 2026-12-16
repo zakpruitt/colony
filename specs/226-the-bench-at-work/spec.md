@@ -1,9 +1,9 @@
 # 226 — The bench at work, and provisions
 
-- **Status:** in-progress
+- **Status:** landed
 - **Milestone:** Economy pass
 - **Depends on:** 225
-- **Pull request:** —
+- **Pull request:** [#232](https://github.com/zakpruitt/colony/pull/232)
 
 ## Intent
 
