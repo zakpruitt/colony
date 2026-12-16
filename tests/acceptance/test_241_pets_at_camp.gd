@@ -132,6 +132,10 @@ func test_r2_a_pets_tab() -> void:
 	assert_string_contains(row.line_label.text, "4 s")
 	var heals: String = PetRow.does_text(Content.pet(WICK))
 	assert_string_contains(heals, "4%")
+	var burns: String = PetRow.does_text(Content.pet(SINGE))
+	assert_string_contains(burns, "25% of a hero's damage a second", "whose damage it burns for")
+	assert_string_contains(burns, "3 s", "how long")
+	assert_string_contains(burns, "every 6 s", "how often")
 	# Its numbers are its data's.
 	var def: PetDef = Content.pet(GLOOP)
 	var every: float = def.every
@@ -188,6 +192,8 @@ func test_r3_one_not_found_is_a_hint() -> void:
 	assert_false(row.button.visible, "no button")
 	var shadow: Texture2D = UiIcon.silhouette(WICK)
 	assert_not_null(shadow, "a silhouette")
+	assert_eq(shadow.get_size(), Vector2(16, 16), "one 16x16 figure, not a whole sheet")
+	assert_eq(UiIcon.picture(WICK).get_size(), Vector2(16, 16), "as its picture is")
 	assert_eq(row.icon.picture_rect.texture, shadow, "its figure as a silhouette")
 	var seen: Image = UiIcon.picture(WICK).get_image()
 	var plain: Image = shadow.get_image()

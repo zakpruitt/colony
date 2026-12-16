@@ -106,27 +106,28 @@ static func _status_text(effect: AbilityEffect, whom: String) -> String:
 			return "Hastens %s %s for %s" % [whom, _percent(1.0 - effect.amount), lasting]
 		AbilityEffect.Status.BURNING:
 			return (
-				"Burns %s %s of %s a second for %s"
-				% [whom, _percent(effect.amount), _of(effect.scale), lasting]
+				"Burns for %s of %s a second, %s"
+				% [_percent(effect.amount), _of(effect.scale), lasting]
 			)
 		AbilityEffect.Status.MENDING:
 			return (
-				"Mends %s %s of %s a second for %s"
-				% [whom, _percent(effect.amount), _of(effect.scale), lasting]
+				"Mends for %s of %s a second, %s"
+				% [_percent(effect.amount), _of(effect.scale), lasting]
 			)
 	var key: String = AbilityEffect.Status.keys()[effect.status]
 	var status: String = key.to_lower()
 	return "Leaves %s %s for %s" % [whom, status, lasting]
 
 
-## What a [enum AbilityEffect.Scale] is of, in a sentence.
+## What a [enum AbilityEffect.Scale] is of, in a sentence. A pet's damage is the heroes' mean as
+## the fight began ([BattlePet]), so the fighter's damage is a hero's.
 static func _of(measure: AbilityEffect.Scale) -> String:
 	match measure:
 		AbilityEffect.Scale.RECEIVER_MAX_HEALTH:
 			return "its health"
 		AbilityEffect.Scale.FIGHTER_HEALING:
 			return "healing"
-	return "damage"
+	return "a hero's damage"
 
 
 ## [param share] as a whole percentage: [code]25%[/code].
