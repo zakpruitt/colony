@@ -210,6 +210,24 @@ The picture is drawn in two layers, each in its own pixels.
   `HitColours.of` and `name_of` answer the skin's kit and name for that hero's blows alone, kept per
   ability when the looks change; the callout's name asks the same. Nothing is looked up per frame
   or per event.
+- **Skins** (spec 236; the rule is the style bible's). A skin is a `CosmeticDef` of kind `SKIN`
+  naming its `hero_class`, whose sheet is `CosmeticDef.skin_sheet()`
+  (`assets/sprites/cosmetics/skins/<id>.png`): the class's sheet drawn anew on the class's rig, which
+  the art lint holds it to. One question has one answer: the sheet a hero is drawn from is
+  `HeroLooks.sheet_of(class)`, kept per class and dropped when `changed` names it (its skin's, or the
+  sheet of the class it looks like; `HeroLooks.sheet_for(class, skin)` for a skin not worn, as the
+  Looks page tries one on). No other script under `game/` builds a hero sheet's path (the `harness`
+  step's `SHEET_HOME`); `CharacterSprite._build` learns a sheet's class from its path
+  (`HeroLooks.class_drawn_by`, a skin's class's look) and so makes a hero from a skin's sheet as from
+  its class's. `WorldCast` makes a hero from `sheet_of` and hands a change to its sprites as
+  `SpriteLook.skin`: the look swaps its sheet, finds the floor on the skin's hulls
+  (`SheetHulls.find_floor`, at the rest the sheet gives, whatever the pose) and draws the rim again,
+  in the colourway worn, so the parts take the skin's textures (named for the skin's path, so
+  `SpriteBounds`' body box and reach are the skin's: a skin put on notes its reach to be measured
+  ahead) and the hat moves to the same crown (`HeroHat.put_on` again on a new sheet, the node kept).
+  No node is made or freed; `HeroLife`, `HeroSparks`, `HeroCloth`, the moves and the ability looks
+  are the class's, as the rig is. `HeroPortrait.worn_by` names the skin after
+  `HeroPortrait.SKIN_MARK`, and the portrait is cut from the skin's sheet by the same rule.
 - **Monsters** are a sheet and a script. A new one is a `MonsterDef` under `data/monsters/`, a Deepglow
   sheet at `assets/sprites/monsters/<id>.px` (baked) and `game/entities/monsters/<id>_moves.gd`, a class
   extending `MonsterMoves` that poses a `MonsterBody` from its clocks and draws what is not a part (the
