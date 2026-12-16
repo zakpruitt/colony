@@ -393,8 +393,8 @@ drops are in Terraria: three to begin with, none at the start.
 
 | Spec | Status | Depends on |
 |---|---|---|
-| 239 | [Pets in the simulation](239-pets-in-the-simulation/spec.md) (three pets as data, each a rare drop of one monster and its area's guardian; one goes down with the party and helps in a fight; saved): in-progress | 229 |
-| 240 | [A pet at the party's heels](240-a-pet-at-the-partys-heels/spec.md) (three small placeholder figures that follow, idle, and are seen to help): approved, waits for 239 | 239 |
+| 239 | [Pets in the simulation](239-pets-in-the-simulation/spec.md) (three pets as data, each a rare drop of one monster and its area's guardian; one goes down with the party and helps in a fight; saved): landed ([#239](https://github.com/zakpruitt/colony/pull/239); each pet's gold over ten real hours within 2% of none's, so its numbers stand; expedition.gd is at its 750-line cap) | 229 |
+| 240 | [A pet at the party's heels](240-a-pet-at-the-partys-heels/spec.md) (three small placeholder figures that follow, idle, and are seen to help): in-progress | 239 |
 | 241 | [Pets at Camp](241-pets-at-camp/spec.md) (a find announced, a Pets tab to choose one, hints at those not found, the away report): approved, waits for 240 | 239, 240 |
 
 ### The overnight run of 2026-12-16
@@ -406,4 +406,4 @@ process. What the lead specs alone tonight is provisional, merges into `dev` and
 |---|---|---|
 | 242 | The guides (not a spec: built by the lead): `CLAUDE.md`, which every agent loads whole, cut from 39 KB to 11; its lessons moved word for word to `docs/guides/`, one guide a part of the game, and a tool test holds the size: landed | none |
 | 243 | [Big numbers that read](243-big-numbers-that-read/spec.md) (a hero's XP in thousands, a Colony price past 999 that fits its row, a journal that cuts no row in half): landed ([#238](https://github.com/zakpruitt/colony/pull/238); provisional; a swap's line that is still too long leaves the payer to the card) | 229 |
-| 244 | [Something to burn](244-something-to-burn/spec.md) (numbers only: the Colony's resource prices set where 229 could not put them, so embers are spent and the Colony lasts to its 250 hours): provisional, waits for 239 and 243 | 229, 239, 243 |
+| 244 | [Something to burn](244-something-to-burn/spec.md) (numbers only: the Colony's resource prices set where 229 could not put them, so embers are spent and the Colony lasts to its 250 hours): provisional, in-progress | 229, 239, 243 |

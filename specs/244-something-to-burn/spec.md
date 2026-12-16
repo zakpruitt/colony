@@ -1,6 +1,6 @@
 # 244 — Something to burn
 
-- **Status:** provisional (2026-12-16; waits for 239 and 243)
+- **Status:** in-progress (provisional, 2026-12-16)
 - **Milestone:** The overnight run
 - **Depends on:** 229, 239, 243
 - **Pull request:** —

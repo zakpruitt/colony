@@ -134,6 +134,9 @@ request names the commit that holds the hash.
    test, then anything the reviewer should know. No attribution lines or session links (see above).
 6. Report to the lead once: the pull request URL, the requirement → test table, the check's last line, every
    judgement call the spec did not make for you, open doubts. Do not message the lead while a check runs.
+   Report as soon as you have pushed, with CI still running, and leave nothing running behind you: the
+   lead watches CI itself. A lane that reported and kept a watch on CI going woke the lead five times
+   with the same words (spec 239).
 
 ## After review
 
