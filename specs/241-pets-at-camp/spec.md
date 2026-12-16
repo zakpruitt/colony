@@ -1,6 +1,6 @@
 # 241 — Pets at Camp
 
-- **Status:** approved (2026-12-16)
+- **Status:** in-progress (approved 2026-12-16)
 - **Milestone:** Pets
 - **Depends on:** 239, 240
 - **Pull request:** —
