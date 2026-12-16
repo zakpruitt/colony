@@ -671,25 +671,9 @@ func _start_rest() -> void:
 
 func _rest() -> void:
 	_rest_ticks += 1
-	if _heal_resting():
+	if RestHealing.heal(self):
 		_emit(SimEvent.Kind.REST_ENDED)
 		state = State.TRAVELLING
-
-
-## Heals every hero as [member _rest_ticks] of resting from [member _rest_start] does; true once all
-## are full.
-func _heal_resting() -> bool:
-	var seconds: float = float(_rest_ticks) / Simulation.TICKS_PER_SECOND
-	var all_full: bool = true
-	var rate: float = REST_HEAL_PER_SECOND * _upgrade(UpgradeDef.Stat.REST_HEALING)
-	for hero: Hero in _party.heroes:
-		var full: int = hero.max_health()
-		var healed: int = floori(rate * full * seconds + _EPSILON)
-		var start: int = _rest_start.get(hero.id, hero.health)
-		hero.health = mini(full, maxi(hero.health, start + healed))
-		if hero.health < full:
-			all_full = false
-	return all_full
 
 
 func _wipe() -> void:

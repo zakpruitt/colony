@@ -196,7 +196,7 @@ func depart(run: Expedition) -> void:
 func journey(run: Expedition) -> void:
 	if run._rest_ticks < Combatant.seconds_to_ticks(JOURNEY_SECONDS):
 		run._rest_ticks += 1
-		run._heal_resting()
+		RestHealing.heal(run)
 	if run._tick >= arrive_tick:
 		arrive(run)
 
