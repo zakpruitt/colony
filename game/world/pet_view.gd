@@ -16,7 +16,9 @@ extends RefCounted
 ## at once. The figures are added, hidden and taken away by [member World.cast]. With no pet
 ## fielded there is no figure and nothing to do. It hears [constant SimEvent.Kind.PET_FIELDED] and
 ## [constant SimEvent.Kind.PET_ACTED] and nothing else: a help it may animate plays on the figure
-## and sends the pet's shot ([PetEffects]).
+## and sends the pet's shot ([PetEffects]). A fight keeps the pet it began with, so a pet swapped
+## in during a fight shows no help until the next fight: the help of the one it replaced, still
+## heard, names a pet no longer shown and plays nothing.
 
 ## What the figures' habits are drawn from: the view's own seed.
 const SEED: int = 24001
@@ -25,7 +27,8 @@ const LAG: float = 0.12
 ## Further than this from its place, in pixels, the pet runs straight for it: left behind (a
 ## ladder the party has left, a fight it has run to), it catches up.
 const CATCH_UP: float = 2.0 * World.TILE
-## How many places left behind are kept before the trail is cut down.
+## How many places left behind the trail holds: past it (over 500 frames a second) the oldest
+## is let go and the lag is a little shorter.
 const TRAIL_KEPT: int = 64
 ## Seconds a pet takes to fade in or out.
 const FADE_SECONDS: float = RosterArrivals.FADE_SECONDS
@@ -36,6 +39,9 @@ const BEHIND: float = World.TILE
 ## Where a shot leaves the pet, over its feet.
 const SHOT_FROM: Vector2 = Vector2(0.0, -6.0)
 
+## What [method gone] answers on a frame when no figure has faded out.
+static var _none_gone: Array[PetFigure] = []
+
 ## The pet on show, or &"".
 var shown: StringName = &""
 
@@ -45,12 +51,13 @@ var _figure: PetFigure
 var _leaving: Array[PetFigure] = []
 ## True when the change of pet was heard as it happened: it fades rather than appears.
 var _fresh: bool = false
-## The places the pet has been sent to over the last [constant LAG] seconds, oldest first, and
-## when each was, by [member _clock].
+## The places the pet has been sent to over the last [constant LAG] seconds and when each was,
+## by [member _clock]: a ring of [constant TRAIL_KEPT], [member _trail_count] of them kept from
+## [member _trail_oldest] on.
 var _trail: PackedVector2Array = []
 var _trail_times: PackedFloat64Array = []
-## The first of [member _trail] still kept: those before it are dropped a batch at a time.
-var _trail_start: int = 0
+var _trail_oldest: int = 0
+var _trail_count: int = 0
 var _clock: float = 0.0
 var _place: Vector2 = Vector2.ZERO
 ## The ladders of the level shown, made once a level.
@@ -61,6 +68,8 @@ var _ladders_of: LabyrinthLevel
 ## Listens to [param world]'s pet events. The world calls it once, in its setup.
 func setup(world: World) -> void:
 	_world = world
+	_trail.resize(TRAIL_KEPT)
+	_trail_times.resize(TRAIL_KEPT)
 	world.listeners.hear(_on_sim_event, [SimEvent.Kind.PET_FIELDED, SimEvent.Kind.PET_ACTED])
 
 
@@ -74,23 +83,29 @@ func place() -> Vector2:
 	return _place
 
 
-## The figures fading out.
-func leaving() -> Array[Node2D]:
-	var found: Array[Node2D] = []
-	found.assign(_leaving)
-	return found
+## How many figures are fading out.
+func leaving() -> int:
+	return _leaving.size()
 
 
-## The figures to show: the pet's and those fading out.
-func figures() -> Array[PetFigure]:
-	var found: Array[PetFigure] = _leaving.duplicate()
-	if _figure != null:
-		found.append(_figure)
-	return found
+## How many figures there are to show: the pet's and those fading out ([method figure_at]).
+func figure_count() -> int:
+	return _leaving.size() + (1 if _figure != null else 0)
 
 
-## Takes away the figures faded out: [member World.cast] frees each.
+## Figure [param index] of [method figure_count]: those fading out first, then the pet's.
+func figure_at(index: int) -> PetFigure:
+	return _leaving[index] if index < _leaving.size() else _figure
+
+
+## Takes away the figures faded out, for [member World.cast] to free. A frame with none gone,
+## most frames, makes no array: it answers one shared empty one, which the caller only reads.
 func gone() -> Array[PetFigure]:
+	var any: bool = false
+	for fading: PetFigure in _leaving:
+		any = any or fading.shown <= 0.0
+	if not any:
+		return _none_gone
 	var done: Array[PetFigure] = []
 	for i: int in range(_leaving.size() - 1, -1, -1):
 		if _leaving[i].shown <= 0.0:
@@ -162,9 +177,7 @@ func _swap(wanted: StringName, fades: bool) -> void:
 		_leaving.append(_figure)
 	_figure = null
 	shown = wanted
-	_trail.clear()
-	_trail_times.clear()
-	_trail_start = 0
+	_trail_count = 0
 	if wanted == &"":
 		return
 	_figure = PetFigure.create(wanted, SEED)
@@ -224,15 +237,22 @@ func _behind(feet: Vector2, ahead: int) -> Vector2:
 ## Where the pet was sent [constant LAG] seconds ago, keeping [param goal] as now's; with
 ## [param snap], [param goal] itself, the trail begun anew.
 func _lagged(goal: Vector2, snap: bool) -> Vector2:
-	if snap or _trail_start >= TRAIL_KEPT:
-		_trail = _trail.slice(_trail_start) if not snap else PackedVector2Array()
-		_trail_times = _trail_times.slice(_trail_start) if not snap else PackedFloat64Array()
-		_trail_start = 0
-	_trail.append(goal)
-	_trail_times.append(_clock)
-	while _trail_start + 1 < _trail_times.size() and _trail_times[_trail_start + 1] <= _clock - LAG:
-		_trail_start += 1
-	return _trail[_trail_start]
+	if snap:
+		_trail_count = 0
+	var slot: int = (_trail_oldest + _trail_count) % TRAIL_KEPT
+	if _trail_count == TRAIL_KEPT:
+		_trail_oldest = (_trail_oldest + 1) % TRAIL_KEPT
+	else:
+		_trail_count += 1
+	_trail[slot] = goal
+	_trail_times[slot] = _clock
+	while _trail_count > 1:
+		var next: int = (_trail_oldest + 1) % TRAIL_KEPT
+		if _trail_times[next] > _clock - LAG:
+			break
+		_trail_oldest = next
+		_trail_count -= 1
+	return _trail[_trail_oldest]
 
 
 ## One frame's move from [param from] to [param heading] over [param game_delta] seconds of game

@@ -14,15 +14,19 @@ const LONGEST: float = 0.55
 ## Per pet: what its shot and its burst are called, the seconds the shot flies, how high its
 ## path bows over the straight line (pixels), and how many bits it bursts into.
 const SHOTS: Dictionary[StringName, Array] = {
-	&"gloop": [&"pet_glob", 0.32, 16.0, 6],
+	&"gloop": [&"pet_glob", 0.32, 16.0, 8],
 	&"wick": [&"pet_mote", 0.36, 6.0, 4],
-	&"singe": [&"pet_spark", 0.16, 2.0, 5],
+	&"singe": [&"pet_spark", 0.22, 3.0, 6],
 }
 ## How long a burst's bits live, and how fast they fly out.
 const BURST_LIFE: float = 0.18
 const BURST_SPEED: float = 60.0
 ## How far up a fighter's canvas a shot lands: its middle.
 const LANDS_AT: float = 0.5
+## How many of a shot's last places its tail is drawn through.
+const TRAIL: int = 4
+## The dim corners round a mote's cross.
+const HALO: Array[Vector2] = [Vector2(-2, -2), Vector2(1, -2), Vector2(-2, 1), Vector2(1, 1)]
 
 
 ## Sends pet [param pet_id]'s shot from [param from] (a point of the effects layer) to fighter
@@ -67,11 +71,13 @@ class Shot:
 	## How far over its fighter's feet it lands.
 	var lands_up: float
 	var age: float = 0.0
-	## Where it was a frame ago, drawn as its tail.
-	var _behind: Vector2
+	## Where it was the last [constant TRAIL] frames, newest first, drawn as its tail.
+	var _behind: PackedVector2Array = []
+	var _black: Color = Deepglow.colour(&"fill")
 
 	func _ready() -> void:
-		_behind = position
+		_behind.resize(TRAIL)
+		_behind.fill(position)
 
 	func advance(delta: float) -> bool:
 		age += delta
@@ -81,7 +87,9 @@ class Shot:
 		if age < flight:
 			var share: float = age / flight
 			var at: Vector2 = from.lerp(to, share) - Vector2(0.0, sin(share * PI) * bow)
-			_behind = position
+			for i: int in range(TRAIL - 1, 0, -1):
+				_behind[i] = _behind[i - 1]
+			_behind[0] = position
 			position = at.round()
 			queue_redraw()
 			return true
@@ -93,7 +101,7 @@ class Shot:
 			var bit := FxParticle.new()
 			bit.kind = kind
 			bit.color = tone.hot if i % 2 == 0 else tone.colour
-			bit.size = 2 if i == 0 else 1
+			bit.size = 2 if i % 2 == 0 else 1
 			var turn: float = TAU * float(i) / float(bits) + 0.4
 			bit.velocity = Vector2(cos(turn), sin(turn) - 0.4) * BURST_SPEED
 			bit.drag = 6.0
@@ -102,9 +110,29 @@ class Shot:
 				return
 			bit.start(to)
 
+	## A glob is a blob ringed in black, so it reads against a green cave and the fight's sparks;
+	## a mote a bright cross in a dim halo; a spark a hot core in its colour with a long tail.
 	func _draw() -> void:
-		var tail: Vector2 = (_behind - position).limit_length(4.0).round()
-		if tail != Vector2.ZERO:
-			draw_line(Vector2.ZERO, tail, tone.dim, 1.0)
-		draw_rect(Rect2(-1, -1, 2, 2), tone.colour)
-		draw_rect(Rect2(0, -1, 1, 1), tone.hot)
+		var tail: int = 3 if kind == &"pet_spark" else 1
+		for i: int in TRAIL:
+			var back: Vector2 = (_behind[i] - position).round()
+			if back == Vector2.ZERO:
+				continue
+			var shade: Color = tone.colour if i < tail else tone.dim
+			draw_line(Vector2.ZERO, back, shade, 1.0)
+		if kind == &"pet_glob":
+			draw_rect(Rect2(-3, -2, 6, 5), _black)
+			draw_rect(Rect2(-2, -3, 4, 7), _black)
+			draw_rect(Rect2(-2, -1, 4, 3), tone.colour)
+			draw_rect(Rect2(-1, -2, 2, 5), tone.colour)
+			draw_rect(Rect2(-1, -1, 1, 1), tone.hot)
+		elif kind == &"pet_mote":
+			for corner: Vector2 in HALO:
+				draw_rect(Rect2(corner, Vector2.ONE), tone.dim)
+			draw_rect(Rect2(-1, -2, 1, 5), tone.colour)
+			draw_rect(Rect2(-2, -1, 3, 1), tone.colour)
+			draw_rect(Rect2(-1, -1, 1, 1), tone.hot)
+		else:
+			draw_rect(Rect2(-2, -1, 4, 2), tone.colour)
+			draw_rect(Rect2(-1, -2, 2, 4), tone.colour)
+			draw_rect(Rect2(-1, -1, 2, 2), tone.hot)

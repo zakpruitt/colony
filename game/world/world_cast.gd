@@ -258,17 +258,18 @@ func _dress(class_id: StringName) -> void:
 			_note_reach(sprite, before)
 
 
-## Adds each pet figure to show that is not yet among the characters, behind them all, and shows
-## it as far as it has faded in, into the crossing's doorway as a hero goes ([param door]) and
-## gone while the screen is dark (trailing, it may come to the doorway after the dark). Like a
-## hero, and unlike a monster, it is never hidden by the black: it keeps to the party's light.
+## Adds each pet figure to show that is not yet among the characters, over those already there
+## (a hero's ward or cloak would hide so small a figure), and shows it as far as it has faded in,
+## into the crossing's doorway as a hero goes ([param door]) and gone while the screen is dark
+## (trailing, it may come to the doorway after the dark). Like a hero, and unlike a monster, it
+## is never hidden by the black: it keeps to the party's light.
 func _show_pets(door: Vector2) -> void:
 	var simulation: Simulation = _world.simulation
 	var dark: bool = _world.crossing.darkness() >= 1.0
-	for figure: PetFigure in _world.pet.figures():
+	for index: int in _world.pet.figure_count():
+		var figure: PetFigure = _world.pet.figure_at(index)
 		if figure.get_parent() != self:
 			add_child(figure)
-			move_child(figure, 0)
 		var gap: float = figure.position.distance_to(door)
 		var crossing: float = 0.0 if dark else ZoneCrossing.hero_shown(simulation, gap)
 		figure.modulate.a = figure.shown * crossing

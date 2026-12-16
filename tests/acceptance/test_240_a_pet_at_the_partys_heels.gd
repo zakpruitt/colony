@@ -324,27 +324,34 @@ func test_r3_it_lives() -> void:
 
 func test_r4_its_help_is_seen() -> void:
 	# A stale use starts nothing; a fresh one plays and is over within HELP_SECONDS.
-	_show(_with_pet(winding_simulation(1), &"singe"), true)
-	_play_seconds(0.5)
-	var stale := SimEvent.new(SimEvent.Kind.PET_ACTED, _sim.tick - 100, PetDef.COMBATANT_ID, 1)
-	stale.ability_id = &"singe"
-	_world.sim_event.emit(stale)
-	_play_seconds(FRAME, false)
-	assert_eq(_shots(), 0, "a stale use starts nothing")
-	assert_false(_pet_figure().is_acting(), "nor moves the pet")
-	var fresh := SimEvent.new(SimEvent.Kind.PET_ACTED, _sim.tick, PetDef.COMBATANT_ID, 1)
-	fresh.ability_id = &"singe"
-	_world.sim_event.emit(fresh)
-	_play_frame(false)
-	assert_gt(_shots(), 0, "a fresh use sends its spark")
-	assert_true(_pet_figure().is_acting(), "and the pet darts")
-	_play_seconds(HELP_SECONDS, false)
-	assert_eq(_shots(), 0, "all of it over within %.1f s" % HELP_SECONDS)
-	assert_false(_pet_figure().is_acting(), "the pet at rest again")
+	for id: StringName in PETS:
+		_one_help(id)
 
 	# A whole fight with each pet: what it does lands, nothing fails, no hero is credited.
 	for id: StringName in PETS:
 		_whole_fight(id)
+
+
+## Pet [param id]'s help heard stale starts nothing, and heard fresh plays on the figure and
+## sends its shot, all over within [constant HELP_SECONDS].
+func _one_help(id: StringName) -> void:
+	_show(_with_pet(winding_simulation(1), id), true)
+	_play_seconds(0.5)
+	var stale := SimEvent.new(SimEvent.Kind.PET_ACTED, _sim.tick - 100, PetDef.COMBATANT_ID, 1)
+	stale.ability_id = id
+	_world.sim_event.emit(stale)
+	_play_seconds(FRAME, false)
+	assert_eq(_shots(), 0, "%s: a stale use starts nothing" % id)
+	assert_false(_pet_figure().is_acting(), "%s: nor moves the pet" % id)
+	var fresh := SimEvent.new(SimEvent.Kind.PET_ACTED, _sim.tick, PetDef.COMBATANT_ID, 1)
+	fresh.ability_id = id
+	_world.sim_event.emit(fresh)
+	_play_frame(false)
+	assert_gt(_shots(), 0, "%s: a fresh use sends its shot" % id)
+	assert_true(_pet_figure().is_acting(), "%s: and the pet moves" % id)
+	_play_seconds(HELP_SECONDS, false)
+	assert_eq(_shots(), 0, "%s: all of it over within %.1f s" % [id, HELP_SECONDS])
+	assert_false(_pet_figure().is_acting(), "%s: the pet at rest again" % id)
 
 
 ## Pet effects on show in the test's world.
@@ -365,6 +372,8 @@ func _whole_fight(id: StringName) -> void:
 	_hear_events()
 	_frame_parts = [_fx.advance, _hud.advance]
 	var shots_seen: int = 0
+	var marked: int = 0
+	var unmarked: int = 0
 	var started: bool = false
 	var ended: bool = false
 	for i: int in LIMIT_TICKS_3_MIN * FRAMES_PER_TICK:
@@ -377,6 +386,12 @@ func _whole_fight(id: StringName) -> void:
 			for hero: Combatant in _sim.expedition.battle.heroes:
 				hero.health = maxi(1, hero.max_health * 2 / 3)
 		shots_seen = maxi(shots_seen, _shots())
+		for event: SimEvent in events:
+			if event.source_id != PetDef.COMBATANT_ID or not _world.may_animate(event):
+				continue
+			var seen: int = _marked(id, event)
+			marked += maxi(seen, 0)
+			unmarked += 1 if seen == 0 else 0
 		if started and _has(events, SimEvent.Kind.ENCOUNTER_ENDED):
 			ended = true
 			break
@@ -399,6 +414,8 @@ func _whole_fight(id: StringName) -> void:
 	assert_gt(acted, 0, "%s helped in the fight" % id)
 	assert_gt(from_pet, 0, "%s's help landed" % id)
 	assert_gt(shots_seen, 0, "%s's help was seen" % id)
+	assert_gt(marked, 0, "%s: what it did put its number or mark on screen" % id)
+	assert_eq(unmarked, 0, "%s: every number and status of its own is shown" % id)
 	var tally: Tally = _hud.tally.tally
 	for hero: Hero in _sim.party.heroes:
 		var damage: int = tally.value(hero.id, Tally.Measure.DAMAGE, Tally.Span.LAST_FIGHT)
@@ -409,6 +426,38 @@ func _whole_fight(id: StringName) -> void:
 		assert_eq(healing, own_healing, "%s: hero %d healed its own" % [id, hero.id])
 	assert_push_error_count(0, "%s: nothing logged as an error" % id)
 	assert_engine_error_count(0, "%s: no engine error" % id)
+	_assert_no_faults("%s: its numbers and marks" % id)
+
+
+## Whether what pet [param id] did in [param event] shows, the frame it is heard: Wick's heal and
+## a burn's hit from Singe as a number over the one it touched (numbers are coloured by what
+## they are, not by who dealt them, and join others on the same fighter), Gloop's slow as the
+## slow's mark over the monster. 1 when it shows, 0 when not, -1 for an event that shows neither.
+func _marked(id: StringName, event: SimEvent) -> int:
+	var kind: StringName = &""
+	if id == &"wick" and event.kind == SimEvent.Kind.HEALED and event.amount >= 1:
+		kind = &"heal"
+	elif id == &"singe" and event.kind == SimEvent.Kind.HIT:
+		kind = &"damage"
+	if not kind.is_empty():
+		for text: FxText in _fx.texts():
+			if text.over_id == event.target_id and text.kind == kind:
+				return 1
+		_note_fault("%s: no %s number over %d" % [id, kind, event.target_id])
+		return 0
+	if id == &"gloop" and event.kind == SimEvent.Kind.STATUS_BEGAN:
+		# Marks are drawn on a monster in sight; this headless world leaves the fight's far end
+		# in the black, so the monster is brought into sight first.
+		var sprite: CharacterSprite = _world.character(event.target_id)
+		if sprite != null:
+			sprite.visible = true
+		var marks: StatusMarks = _fx.ability_effects.marks
+		marks.advance(0.0)
+		if marks.shown(event.target_id).has(AbilityEffect.Status.SLOWED):
+			return 1
+		_note_fault("gloop: no slow mark on %d" % event.target_id)
+		return 0
+	return -1
 
 
 # --- R5 ------------------------------------------------------------------------
@@ -444,9 +493,45 @@ func test_r5_it_comes_and_goes() -> void:
 	_field(&"")
 	_play_seconds(1.0)
 	assert_null(_world.pet.figure(), "sent back, no figure")
-	assert_eq(_world.pet.leaving().size(), 0, "none fading")
+	assert_eq(_world.pet.leaving(), 0, "none fading")
 	assert_true(wick.get_ref() == null, "Wick is gone")
 	_assert_no_pet_nodes()
+
+	_swap_in_a_fight()
+
+
+## Gloop fights; Singe is fielded halfway. The fight keeps Gloop, whose help, still heard, plays
+## nothing on Singe's figure, and nothing fails; the next fight is Singe's.
+func _swap_in_a_fight() -> void:
+	_sim = _with_pet(winding_simulation(3), &"gloop")
+	_sim.pets.give(&"singe")
+	raise_party(_sim, 6)
+	_build_hud()
+	_hear_events()
+	_frame_parts = [_fx.advance, _hud.advance]
+	var swapped: bool = false
+	var after: int = 0
+	for i: int in LIMIT_TICKS_3_MIN * FRAMES_PER_TICK:
+		var events: Array[SimEvent] = _play_frame()
+		var battle: Battle = _sim.expedition.battle
+		if battle != null and not swapped and _has(events, SimEvent.Kind.PET_ACTED):
+			for monster: Combatant in battle.monsters:
+				monster.max_health *= 30
+				monster.health = monster.max_health
+			_sim.pets.field(&"singe")
+			swapped = true
+			_events.clear()
+		elif swapped and _world.pet.shown == &"singe" and _has(events, SimEvent.Kind.PET_ACTED):
+			if battle != null and battle.pet.def.id == &"gloop":
+				after += 1
+				assert_false(_pet_figure().is_acting(), "Gloop's help plays nothing on Singe")
+		if swapped and _has(events, SimEvent.Kind.ENCOUNTER_ENDED):
+			break
+	assert_true(swapped, "a pet is swapped in during a fight")
+	assert_eq(_world.pet.shown, &"singe", "Singe is shown")
+	assert_gt(after, 0, "Gloop went on helping in the fight it began")
+	assert_push_error_count(0, "a swap in a fight: nothing logged as an error")
+	assert_engine_error_count(0, "a swap in a fight: no engine error")
 
 
 ## Fields pet [param id] (&"" for none) and plays on to the frame after the one that tells of it.
