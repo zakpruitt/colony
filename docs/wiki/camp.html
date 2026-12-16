@@ -279,7 +279,7 @@ count a rank covered this way as one that can be bought; there is no button to s
 <h2 id="colony">The Colony's upgrades</h2>
 <p>Above the Camp's five stands a second shelf, the Colony's: seven upgrades that open as the guardians
 fall and run long, the last three putting the bench to work and keeping more of the time away. Each rank costs gold and <strong>some of every resource</strong>, the same number of
-each (<code>4,000 gold + 2 of each</code> is War Banner's first rank). Until its guardian is beaten an
+each (<code>4,000 gold + 1 of each</code> is War Banner's first rank). Until its guardian is beaten an
 upgrade cannot be bought, by hand or by auto-buy; it waits dim on the Camp window's <em>Colony</em> tab,
 with no price, saying <em>Opens when the Slime King falls</em>. The guardian's first fall opens it at
 once, and the journal says so once in its own words: <em>The colony can raise a War Banner</em>, <em>can build a Rampart</em>, <em>can open a Trade Post</em>, <em>Deep Lore can be studied</em>, <em>Foragers can gather for the colony</em>, <em>The colony can build a Drill Yard</em>, <em>can lay in Provisions</em>. A Colony upgrade adds to
@@ -289,12 +289,19 @@ each resource = round(resource base x resource growth ^ rank)   from the first r
 <p>A short resource is swapped here too: what the party is short of, all told, is paid at the swap's
 rate from what is spare of the others, each keeping back its own price and its last one, the most spare
 first. Two clay short, with 8 embers and 6 old bones: the embers give 5 and the old bones 3.</p>
+<p>War Banner's and Rampart's prices start small and grow by a quarter a rank: their last ranks ask
+over 42,000 of each resource, and Deep Lore's last over 8,000. No party holds that much of the
+old areas' resources while it fights in Ember Deep, so the embers it gathers there (some 15,000 an
+hour late on) pay for the rest through the swap, two embers for one once the Trade Post is built, and
+when even that falls short the party goes back to the old areas to gather. A party that buys every
+rank as it can holds about half the embers it has gathered at 100 hours, and the Colony is maxed
+between 235 and 290 hours of play.</p>
 <div class="table-wrap"><table>
   <tr><th></th><th>Upgrade</th><th>Raises</th><th>Each rank</th><th>Top rank</th><th>First rank costs</th><th>Gold growth</th><th>Each resource, first rank</th><th>Resource growth</th><th>Opened by</th></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="War Banner" title="War Banner" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-160px 0;background-size:384px 32px"></span></td><td><strong>War Banner</strong></td><td>Damage and healing</td><td>+2% a rank</td><td>50</td><td>4,000</td><td>x1.178</td><td>2</td><td>x1.23</td><td>The Slime King (Mossy Hollow)</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Rampart" title="Rampart" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-192px 0;background-size:384px 32px"></span></td><td><strong>Rampart</strong></td><td>Maximum health</td><td>+2% a rank</td><td>50</td><td>4,000</td><td>x1.178</td><td>2</td><td>x1.23</td><td>The Clay Colossus (The Claypits)</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="War Banner" title="War Banner" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-160px 0;background-size:384px 32px"></span></td><td><strong>War Banner</strong></td><td>Damage and healing</td><td>+2% a rank</td><td>50</td><td>4,000</td><td>x1.178</td><td>1</td><td>x1.243</td><td>The Slime King (Mossy Hollow)</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Rampart" title="Rampart" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-192px 0;background-size:384px 32px"></span></td><td><strong>Rampart</strong></td><td>Maximum health</td><td>+2% a rank</td><td>50</td><td>4,000</td><td>x1.178</td><td>1</td><td>x1.243</td><td>The Clay Colossus (The Claypits)</td></tr>
   <tr><td><span class="spr pic" role="img" aria-label="Trade Post" title="Trade Post" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-224px 0;background-size:384px 32px"></span></td><td><strong>Trade Post</strong></td><td>The swap</td><td>One fewer a rank</td><td>2</td><td>60,000</td><td>x10</td><td>20</td><td>x5</td><td>The Clay Colossus (The Claypits)</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Deep Lore" title="Deep Lore" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-256px 0;background-size:384px 32px"></span></td><td><strong>Deep Lore</strong></td><td>XP from everything</td><td>+4% a rank</td><td>25</td><td>10,000</td><td>x1.3</td><td>3</td><td>x1.3</td><td>The Bone Lord (The Old Crypt)</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Deep Lore" title="Deep Lore" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-256px 0;background-size:384px 32px"></span></td><td><strong>Deep Lore</strong></td><td>XP from everything</td><td>+4% a rank</td><td>25</td><td>10,000</td><td>x1.3</td><td>3</td><td>x1.39</td><td>The Bone Lord (The Old Crypt)</td></tr>
   <tr><td><span class="spr pic" role="img" aria-label="Foragers" title="Foragers" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-288px 0;background-size:384px 32px"></span></td><td><strong>Foragers</strong></td><td>Resources, for each benched hero</td><td>+2% a rank, a benched hero</td><td>10</td><td>8,000</td><td>x1.45</td><td>3</td><td>x1.3</td><td>The Slime King (Mossy Hollow)</td></tr>
   <tr><td><span class="spr pic" role="img" aria-label="Drill Yard" title="Drill Yard" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-320px 0;background-size:384px 32px"></span></td><td><strong>Drill Yard</strong></td><td>XP for the bench</td><td>9% of the XP a rank</td><td>5</td><td>15,000</td><td>x1.9</td><td>5</td><td>x1.5</td><td>The Clay Colossus (The Claypits)</td></tr>
   <tr><td><span class="spr pic" role="img" aria-label="Provisions" title="Provisions" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-352px 0;background-size:384px 32px"></span></td><td><strong>Provisions</strong></td><td>Time away played back</td><td>+2 hours a rank</td><td>8</td><td>25,000</td><td>x1.7</td><td>6</td><td>x1.4</td><td>The Bone Lord (The Old Crypt)</td></tr>
@@ -320,32 +327,32 @@ first. Two clay short, with 8 embers and 6 old bones: the embers give 5 and the 
 <h4><span class="spr pic" aria-hidden="true" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-160px 0;background-size:384px 32px"></span> War Banner</h4>
 <div class="table-wrap"><table class="num">
   <tr><th>Rank</th><th>Gold</th><th>Each resource</th><th>Gives in all</th><th>Gold in all</th><th>Each resource in all</th></tr>
-  <tr><td>0 to 1</td><td>4,000</td><td>2</td><td>+2%</td><td>4,000</td><td>2</td></tr>
-  <tr><td>4 to 5</td><td>7,703</td><td>5</td><td>+10%</td><td>28,505</td><td>16</td></tr>
-  <tr><td>9 to 10</td><td>17,473</td><td>13</td><td>+20%</td><td>93,165</td><td>61</td></tr>
-  <tr><td>14 to 15</td><td>39,636</td><td>36</td><td>+30%</td><td>239,841</td><td>185</td></tr>
-  <tr><td>19 to 20</td><td>89,913</td><td>102</td><td>+40%</td><td>572,568</td><td>538</td></tr>
-  <tr><td>24 to 25</td><td>203,961</td><td>288</td><td>+50%</td><td>1,327,337</td><td>1,531</td></tr>
-  <tr><td>29 to 30</td><td>462,672</td><td>810</td><td>+60%</td><td>3,039,482</td><td>4,323</td></tr>
-  <tr><td>34 to 35</td><td>1,049,542</td><td>2,279</td><td>+70%</td><td>6,923,374</td><td>12,183</td></tr>
-  <tr><td>39 to 40</td><td>2,380,819</td><td>6,417</td><td>+80%</td><td>15,733,733</td><td>34,310</td></tr>
-  <tr><td>44 to 45</td><td>5,400,734</td><td>18,066</td><td>+90%</td><td>35,719,464</td><td>96,606</td></tr>
-  <tr><td>49 to 50</td><td>12,251,217</td><td>50,860</td><td>+100%</td><td>81,055,806</td><td>271,987</td></tr>
+  <tr><td>0 to 1</td><td>4,000</td><td>1</td><td>+2%</td><td>4,000</td><td>1</td></tr>
+  <tr><td>4 to 5</td><td>7,703</td><td>2</td><td>+10%</td><td>28,505</td><td>8</td></tr>
+  <tr><td>9 to 10</td><td>17,473</td><td>7</td><td>+20%</td><td>93,165</td><td>33</td></tr>
+  <tr><td>14 to 15</td><td>39,636</td><td>21</td><td>+30%</td><td>239,841</td><td>105</td></tr>
+  <tr><td>19 to 20</td><td>89,913</td><td>62</td><td>+40%</td><td>572,568</td><td>315</td></tr>
+  <tr><td>24 to 25</td><td>203,961</td><td>185</td><td>+50%</td><td>1,327,337</td><td>943</td></tr>
+  <tr><td>29 to 30</td><td>462,672</td><td>549</td><td>+60%</td><td>3,039,482</td><td>2,805</td></tr>
+  <tr><td>34 to 35</td><td>1,049,542</td><td>1,629</td><td>+70%</td><td>6,923,374</td><td>8,331</td></tr>
+  <tr><td>39 to 40</td><td>2,380,819</td><td>4,835</td><td>+80%</td><td>15,733,733</td><td>24,727</td></tr>
+  <tr><td>44 to 45</td><td>5,400,734</td><td>14,346</td><td>+90%</td><td>35,719,464</td><td>73,379</td></tr>
+  <tr><td>49 to 50</td><td>12,251,217</td><td>42,568</td><td>+100%</td><td>81,055,806</td><td>217,741</td></tr>
 </table></div>
 <h4><span class="spr pic" aria-hidden="true" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-192px 0;background-size:384px 32px"></span> Rampart</h4>
 <div class="table-wrap"><table class="num">
   <tr><th>Rank</th><th>Gold</th><th>Each resource</th><th>Gives in all</th><th>Gold in all</th><th>Each resource in all</th></tr>
-  <tr><td>0 to 1</td><td>4,000</td><td>2</td><td>+2%</td><td>4,000</td><td>2</td></tr>
-  <tr><td>4 to 5</td><td>7,703</td><td>5</td><td>+10%</td><td>28,505</td><td>16</td></tr>
-  <tr><td>9 to 10</td><td>17,473</td><td>13</td><td>+20%</td><td>93,165</td><td>61</td></tr>
-  <tr><td>14 to 15</td><td>39,636</td><td>36</td><td>+30%</td><td>239,841</td><td>185</td></tr>
-  <tr><td>19 to 20</td><td>89,913</td><td>102</td><td>+40%</td><td>572,568</td><td>538</td></tr>
-  <tr><td>24 to 25</td><td>203,961</td><td>288</td><td>+50%</td><td>1,327,337</td><td>1,531</td></tr>
-  <tr><td>29 to 30</td><td>462,672</td><td>810</td><td>+60%</td><td>3,039,482</td><td>4,323</td></tr>
-  <tr><td>34 to 35</td><td>1,049,542</td><td>2,279</td><td>+70%</td><td>6,923,374</td><td>12,183</td></tr>
-  <tr><td>39 to 40</td><td>2,380,819</td><td>6,417</td><td>+80%</td><td>15,733,733</td><td>34,310</td></tr>
-  <tr><td>44 to 45</td><td>5,400,734</td><td>18,066</td><td>+90%</td><td>35,719,464</td><td>96,606</td></tr>
-  <tr><td>49 to 50</td><td>12,251,217</td><td>50,860</td><td>+100%</td><td>81,055,806</td><td>271,987</td></tr>
+  <tr><td>0 to 1</td><td>4,000</td><td>1</td><td>+2%</td><td>4,000</td><td>1</td></tr>
+  <tr><td>4 to 5</td><td>7,703</td><td>2</td><td>+10%</td><td>28,505</td><td>8</td></tr>
+  <tr><td>9 to 10</td><td>17,473</td><td>7</td><td>+20%</td><td>93,165</td><td>33</td></tr>
+  <tr><td>14 to 15</td><td>39,636</td><td>21</td><td>+30%</td><td>239,841</td><td>105</td></tr>
+  <tr><td>19 to 20</td><td>89,913</td><td>62</td><td>+40%</td><td>572,568</td><td>315</td></tr>
+  <tr><td>24 to 25</td><td>203,961</td><td>185</td><td>+50%</td><td>1,327,337</td><td>943</td></tr>
+  <tr><td>29 to 30</td><td>462,672</td><td>549</td><td>+60%</td><td>3,039,482</td><td>2,805</td></tr>
+  <tr><td>34 to 35</td><td>1,049,542</td><td>1,629</td><td>+70%</td><td>6,923,374</td><td>8,331</td></tr>
+  <tr><td>39 to 40</td><td>2,380,819</td><td>4,835</td><td>+80%</td><td>15,733,733</td><td>24,727</td></tr>
+  <tr><td>44 to 45</td><td>5,400,734</td><td>14,346</td><td>+90%</td><td>35,719,464</td><td>73,379</td></tr>
+  <tr><td>49 to 50</td><td>12,251,217</td><td>42,568</td><td>+100%</td><td>81,055,806</td><td>217,741</td></tr>
 </table></div>
 <h4><span class="spr pic" aria-hidden="true" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-224px 0;background-size:384px 32px"></span> Trade Post</h4>
 <div class="table-wrap"><table class="num">
@@ -357,11 +364,11 @@ first. Two clay short, with 8 embers and 6 old bones: the embers give 5 and the 
 <div class="table-wrap"><table class="num">
   <tr><th>Rank</th><th>Gold</th><th>Each resource</th><th>Gives in all</th><th>Gold in all</th><th>Each resource in all</th></tr>
   <tr><td>0 to 1</td><td>10,000</td><td>3</td><td>+4%</td><td>10,000</td><td>3</td></tr>
-  <tr><td>4 to 5</td><td>28,561</td><td>9</td><td>+20%</td><td>90,431</td><td>28</td></tr>
-  <tr><td>9 to 10</td><td>106,045</td><td>32</td><td>+40%</td><td>426,195</td><td>128</td></tr>
-  <tr><td>14 to 15</td><td>393,738</td><td>118</td><td>+60%</td><td>1,672,863</td><td>502</td></tr>
-  <tr><td>19 to 20</td><td>1,461,920</td><td>439</td><td>+80%</td><td>6,301,655</td><td>1,892</td></tr>
-  <tr><td>24 to 25</td><td>5,428,008</td><td>1,628</td><td>+100%</td><td>23,488,034</td><td>7,048</td></tr>
+  <tr><td>4 to 5</td><td>28,561</td><td>11</td><td>+20%</td><td>90,431</td><td>32</td></tr>
+  <tr><td>9 to 10</td><td>106,045</td><td>58</td><td>+40%</td><td>426,195</td><td>200</td></tr>
+  <tr><td>14 to 15</td><td>393,738</td><td>302</td><td>+60%</td><td>1,672,863</td><td>1,068</td></tr>
+  <tr><td>19 to 20</td><td>1,461,920</td><td>1,565</td><td>+80%</td><td>6,301,655</td><td>5,571</td></tr>
+  <tr><td>24 to 25</td><td>5,428,008</td><td>8,119</td><td>+100%</td><td>23,488,034</td><td>28,931</td></tr>
 </table></div>
 <h4><span class="spr pic" aria-hidden="true" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-288px 0;background-size:384px 32px"></span> Foragers</h4>
 <div class="table-wrap"><table class="num">
@@ -419,7 +426,7 @@ row, <em>Auto-buy on</em> with a line under it or <em>Auto-buy off</em>. Keys <k
 <p>The <em>Colony</em> tab lists the Colony's seven the same way, with number keys <kbd>1</kbd> to
 <kbd>7</kbd>. It is as tall as the Upgrades tab, so the window stays clear of the button bar, and
 scrolls to its last rows (a row bought by its key is scrolled to). Each row has a wider button whose
-price reads <code>4,000 gold + 2 of each</code> (a dear one
+price reads <code>4,000 gold + 1 of each</code> (a dear one
 <code>60,000 + 20 of each</code>; the dearest shorten what will not fit to thousands or millions,
 <code>34.9k</code>, <code>999M</code>). Fifty ranks fit the same thin line, a notch after every fifth. A row
 whose guardian still stands is dim, shows no price and says <em>Opens when the Bone Lord falls</em>; a
