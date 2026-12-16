@@ -147,7 +147,9 @@ than 8 ms with what happened in it. <code>--top=20</code> prints the largest twe
 <p>The economy is measured the same way: <code>python tools/dev.py sim --seed=1 --minutes=1800
 --buy-upgrades --spend-talents --winding --travel --series=180 --table</code> plays thirty game hours
 without a window. <code>--travel</code> sends the party to each area as it opens, <code>--series=180</code>
-adds a row every 180 game minutes (where the party is, its levels, gold held, gold and XP an hour, wipes),
+adds a row every 180 game minutes (where the party is, its levels, gold held, gold and XP an hour, wipes,
+each area's rank of <a href="loop.html#mastery">mastery</a>), <code>--farm=mossy_hollow</code> keeps the
+party in that area at its safe stage once the Deep Maw falls (from the start with <code>--area</code>),
 and <code>--table</code> prints those rows and the milestones (each area opened and its guardian beaten,
 the trees full, levels 10 to 100, the upgrades maxed) as text, in real hours at the game's one pace.
 The targets and today's numbers are in <code>docs/balance.md</code>.</p>
