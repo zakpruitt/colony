@@ -189,6 +189,12 @@ incomplete, stop and report the question.
   A node that records what its `_draw` painted records nothing while hidden: a test shows it and
   awaits two frames before reading. A `static var` comes before a script's instance variables
   (gdlint's `class-definitions-order`).
+  A test of the Looks page finds a row by its id (`page.row_of(id)`), never by its place: a new
+  heading moves every row. A row that bursts swells 1.08x about its middle (`UiMoment.POP`), past
+  a `ScrollContainer`'s clip: a list whose rows can burst leaves that room each side. A hero's
+  sheet is `HeroLooks.sheet_of`'s to choose (spec 236): `harness` fails `HEROES_DIR`, `SKINS_DIR`,
+  `.skin_sheet(` or `sprites/heroes` elsewhere under `game/`. A sprite whose sheet or hat changed
+  answers its reach from the one before until `SpriteBounds.measure_ahead` has measured the new.
 - **The game's window is `WindowSettings`' business** (spec 067): a played game opens maximized and
   remembers its window in `user://colony.window`; tests, `shot` and headless runs get none
   (`Main.window_settings` is null). To run the real game windowed without it, pass `-- --window-default`;
