@@ -14,10 +14,10 @@ charms go there: what it wears, and the whole collection, with the ones still to
 
 - **R1. Thirteen pictures.** One small picture a charm in the Deepglow style, black with one or two
   bright accents in its monster's area's light, each told from the others at 16 pixels.
-- **R2. On the Hero page,** under the stats and skills and across the page's whole width, a heading
-  `Charm` and:
-  - the one worn: its picture, name, rank as five pips, and what it does in one line with this rank's
-    numbers read from its data; with none worn, `No charm worn`;
+- **R2. On the Hero page,** under the stats and skills and across the page's whole width, with no
+  heading line of its own (the page is full):
+  - the one worn: its picture, the word `Charm` in the headings' colour before its name, its name, rank as five pips, and what it does in one line with this rank's
+    numbers read from its data; with none worn, `Charm` and `No charm worn`;
   - the collection: a cell for each charm in order. One found shows its picture and rank; the one this
     hero wears is lit; one another hero wears carries that class's colour. One not found is a silhouette.
     The cells stand in a row of their own under the one worn, 24 UI pixels square, in the room the

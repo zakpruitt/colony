@@ -58,6 +58,8 @@ New sheets, champions with abilities, named champions, packs, an order to hunt t
 - `tools/godot/`, `tools/tests/`
 - `tests/acceptance/test_248_champions.gd`, `tests/support/`, and existing tests that record a hash, list
   every event kind, changed only that far and named in the pull request
+- `tests/acceptance/test_049_areas.gd` (R2 and R10: a champion's health and damage are its kind's times R2's
+  numbers, any other's are its kind's)
 - `tests/acceptance/test_052_resources.gd` (a champion's drop is exactly 3 times `amount_at`, any other's
   is `amount_at`) and `test_052_resources_kept.gd` (R10's rank on seed 3, with champions' glowcaps)
 - `docs/architecture.md`, `docs/balance.md`, `docs/wiki/monsters.html`, `docs/guides/simulation.md`
