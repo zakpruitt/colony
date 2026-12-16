@@ -20,6 +20,10 @@ charms go there: what it wears, and the whole collection, with the ones still to
     numbers read from its data; with none worn, `No charm worn`;
   - the collection: a cell for each charm in order. One found shows its picture and rank; the one this
     hero wears is lit; one another hero wears carries that class's colour. One not found is a silhouette.
+    The cells stand in a row of their own under the one worn, 24 UI pixels square, in the room the
+    page has left there.
+  - what it does is a plain sentence a player would say, never a note: `When struck, 20% chance to slow
+    the striker by 40% for 3 s`, `Every 5th strike hits 50% harder`.
 - **R3. A click wears it.** A found cell clicked has this hero wear it, taking it from whoever did; the
   one it wears clicked takes it off. Both pages of open hero windows follow the frame it changes. A
   benched hero's page works the same.
@@ -30,6 +34,7 @@ charms go there: what it wears, and the whole collection, with the ones still to
   (`Ghoul Tooth found!`, `It dropped from a Ghoul. Wear it on the Hero page.`). A new rank shows the
   small banner an upgrade bought does (`Ghoul Tooth, rank 2`). Any other find writes only a journal
   line; each of the three writes its line. Stale finds write the line alone.
+  Every line gives a name its right article (`An Ogre dropped an Ogre Knuckle!`), a pet's lines too.
 - **R6. Away.** The away report has a gold line for each charm first found or ranked up while closed.
 - **R7. Seen at work.** When a worn charm acts in a fight its picture pops over the wearer's head for
   half a second, under the budget and the rules a fight's callouts have, at most once a second for each
