@@ -105,8 +105,8 @@ class SimSeriesTest(unittest.TestCase):
         self.assertNotIn("series", summary, "no rows without --series")
         self.assertEqual(
             set(summary),
-            KEYS_BEFORE | {"milestones", "state_hash", "mastery", "level_hours"},
-            "the keys as before, two, spec 227's mastery and spec 229's level hours",
+            KEYS_BEFORE | {"milestones", "state_hash", "mastery", "level_hours", "champions"},
+            "the keys as before, two, 227's mastery, 229's level hours and 248's champions",
         )
         self.assertIsInstance(summary["state_hash"], int)
         self.assertEqual(set(summary["milestones"]), MILESTONE_KEYS)
