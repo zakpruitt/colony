@@ -384,7 +384,7 @@ only and waits for his playtest. One lane that changes `sim/` runs at a time.
 | 238 | [A blink counted on its own clock](238-a-blink-counted-on-its-own-clock/spec.md) (test_216's R8 failed three CI runs by one draw; it sets the shared blink clock first): landed ([#234](https://github.com/zakpruitt/colony/pull/234); the test read the clock a sliver after the nodes did, no node drew twice) | 216 |
 | 227 | [Area mastery](227-area-mastery/spec.md) (kills in an area raise its mastery, twenty ranks with a knee, each +4% gold and resources there; seen on the Map): landed ([#236](https://github.com/zakpruitt/colony/pull/236); `KILLS` fitted to 75, an area farmed alone at rank 20 in about 30 h; gold an hour 72 to 88% up at 45 h) | 224, 225, 226 |
 | 229 | [Fitted to the hours](229-fitted-to-the-hours/spec.md) (numbers only: every milestone brought into its window on three seeds, measured out to 300 hours; nothing left idle): landed ([#237](https://github.com/zakpruitt/colony/pull/237); seven of nine milestones in their windows on every seed; all eight at 100 near 200 h, not 300, and embers unspent: Zak accepted both, an endgame spec to follow) | 221 to 227 |
-| 237 | [What a look costs](237-what-a-look-costs/spec.md) (every look priced by hours of income in the fitted economy; the wardrobe outlasts the upgrades; the wiki and roadmap made true): approved, waits for 239 (both change the `sim` tool) | 229, 230 to 236 |
+| 237 | [What a look costs](237-what-a-look-costs/spec.md) (every look priced by hours of income in the fitted economy; the wardrobe outlasts the upgrades; the wiki and roadmap made true): approved, waits for 244 (its prices stand on the fitted income) | 229, 230 to 236, 244 |
 
 ### Pets (2026-12-16 on)
 
@@ -405,3 +405,5 @@ process. What the lead specs alone tonight is provisional, merges into `dev` and
 | Spec | Status | Depends on |
 |---|---|---|
 | 242 | The guides (not a spec: built by the lead): `CLAUDE.md`, which every agent loads whole, cut from 39 KB to 11; its lessons moved word for word to `docs/guides/`, one guide a part of the game, and a tool test holds the size: landed | none |
+| 243 | [Big numbers that read](243-big-numbers-that-read/spec.md) (a hero's XP in thousands, a Colony price past 999 that fits its row, a journal that cuts no row in half): provisional, in-progress | 229 |
+| 244 | [Something to burn](244-something-to-burn/spec.md) (numbers only: the Colony's resource prices set where 229 could not put them, so embers are spent and the Colony lasts to its 250 hours): provisional, waits for 239 and 243 | 229, 239, 243 |
