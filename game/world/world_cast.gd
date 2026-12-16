@@ -318,6 +318,8 @@ func _add_monster(monster: Combatant, floor_pixels: float) -> void:
 	if _gone.has(monster.id) and _gone_as.get(monster.id, null) != monster:
 		_gone.erase(monster.id)  # its id handed out again, to a new monster
 		_gone_as.erase(monster.id)
+	if sprites.has(monster.id) and monster.champion:
+		ChampionMark.put_on(sprites[monster.id], monster, _world)  # crowned after it was made
 	if sprites.has(monster.id) or _gone.has(monster.id):
 		return
 	var sprite: CharacterSprite = ahead.take(monster)
@@ -330,6 +332,8 @@ func _add_monster(monster: Combatant, floor_pixels: float) -> void:
 	floors[monster.id] = floor_pixels
 	ranges[monster.id] = monster.attack_range
 	_add_sprite(monster.id, sprite, Vector2(monster.x * World.TILE, floor_pixels))
+	if monster.champion:
+		ChampionMark.put_on(sprite, monster, _world)
 
 
 ## Gives a sprite to every living monster in the fight that has none (after a stall, say).

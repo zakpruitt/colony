@@ -280,7 +280,7 @@ func _begin_room(_current: StringName) -> void:
 	for room: LabyrinthChamber in rooms.slice(1):
 		if room.rect.size.x > widest.rect.size.x:
 			widest = room
-	_stand_before(widest.index, ROOM_APPROACH)
+	stand_before(widest.index, ROOM_APPROACH)
 
 
 ## The party a few steps short of the first room of a stage near the surface that holds
@@ -299,7 +299,7 @@ func _begin_refill(_current: StringName) -> void:
 		_refill_room += 1
 	_room_lit = false
 	_held_at = -1.0
-	_stand_before(_refill_room, ROOM_APPROACH)
+	stand_before(_refill_room, ROOM_APPROACH)
 
 
 ## A side path: the party a few steps short of one, able to open its gate, or, for the sealed
@@ -880,7 +880,7 @@ func _cut_to_way_on() -> void:
 ## in.
 func _cut_to_guardian() -> void:
 	var line: StageCourse = PartyPlaces.course(main.simulation.expedition)
-	_stand_before(ChamberRules.way_on_room(line), GUARDIAN_APPROACH)
+	stand_before(ChamberRules.way_on_room(line), GUARDIAN_APPROACH)
 
 
 ## Cuts to the first depth from QUEST_DEPTH holding [param quest] in a chamber (one walked into
@@ -909,14 +909,14 @@ func _cut_to_quest(quest: StringName) -> void:
 			settle_now()
 			if sim.expedition.chambers.quest_in(depth, found.index) != quest:
 				continue
-			_stand_before(found.index, QUEST_APPROACH)
+			stand_before(found.index, QUEST_APPROACH)
 			return
 
 
 ## Stands the party [param back] tiles of course before chamber [param index] of its stage,
 ## nearer if that would be inside another chamber, travelling on along the course: it walks in
 ## from the side the course comes from, off a tunnel or a ladder.
-func _stand_before(index: int, back: float) -> void:
+func stand_before(index: int, back: float) -> void:
 	var expedition: Expedition = main.simulation.expedition
 	var line: StageCourse = PartyPlaces.course(expedition)
 	var first: float = line.stretch_of(index).x

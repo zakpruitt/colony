@@ -36,9 +36,9 @@ signal finished
 ## The moments, in order, one row each: its name, what the label says, the seconds it goes on
 ## showing once seen, how it begins (&"x" calls [ShowcaseMoments]' _begin_x with its name, or
 ## [ShowcaseClassMoments]' where that has one; &"effects" is [ShowcaseEffects]', &"skins"
-## [ShowcaseSkins]', &"figures" [ShowcaseFigures]' and &"pets" [ShowcasePets]'; &"" for
-## nothing), and how it is known to have been seen: an event of that kind, or &"x", which calls
-## _watch_x there.
+## [ShowcaseSkins]', &"figures" [ShowcaseFigures]', &"pets" [ShowcasePets]' and &"champion"
+## [ShowcaseChampion]'s; &"" for nothing), and how it is known to have been seen: an event of
+## that kind, or &"x", which calls _watch_x there.
 const ROWS: Array[Array] = [
 	[&"travelling", "TRAVELLING IN A TUNNEL", 1.0, &"", &"travelling"],
 	[&"chat_bubble", "A CHAT BUBBLE OVER A WALKING HERO", 1.5, &"chat_bubble", &"chat_bubble"],
@@ -95,6 +95,7 @@ const ROWS: Array[Array] = [
 	[&"four_areas", "THE FOUR AREAS", 0.2, &"four_areas", &"four_areas"],
 	[&"away_report", "THE AWAY REPORT", 2.0, &"away_report", &"away_report"],
 	[&"pets", "THE THREE PETS: FOLLOWING, AT REST, HELPING", 1.0, &"pets", &"pets"],
+	[&"champion", "A CHAMPION: MET, FOUGHT AND SLAIN", 2.0, &"champion", &"champion"],
 ]
 ## The moments that wait for a fight the party walks to, at WALK_SPEED_UP.
 const WALKS_TO_A_FIGHT: Array[StringName] = [
@@ -194,6 +195,7 @@ var _effects := ShowcaseEffects.new()
 var _skins := ShowcaseSkins.new()
 var _figures := ShowcaseFigures.new()
 var _pets := ShowcasePets.new()
+var _champion := ShowcaseChampion.new()
 ## Battles already steered in this moment (by its first combatant's id), so a change is made once.
 var _steered: Dictionary[int, bool] = {}
 ## The statuses' moment's labels, one under each fighter bearing a status.
@@ -316,6 +318,8 @@ func _next_moment() -> void:
 		_figures.begin(_moments)
 	elif how == &"pets":
 		_pets.begin(_moments)
+	elif how == &"champion":
+		_champion.begin(_moments)
 	else:
 		_moments.begin(how, moment())
 	moment_started.emit(row[0])
@@ -338,23 +342,21 @@ func _watch(event: SimEvent) -> void:
 			_see()
 		return
 	var how: StringName = row[4]
-	if how == &"effects":
-		if _effects.watch(main, _moment_time):
-			_see()
-		return
-	if how == &"skins":
-		if _skins.watch(event):
-			_see()
-		return
-	if how == &"figures":
-		if _figures.watch(main, _moment_time):
-			_see()
-		return
-	if how == &"pets":
-		if _pets.watch(main, event, _moment_time):
-			_see()
-		return
-	if _moments.watch(how, moment(), event, _moment_time, _since_evidence):
+	var seen: bool = false
+	match how:
+		&"effects":
+			seen = _effects.watch(main, _moment_time)
+		&"skins":
+			seen = _skins.watch(event)
+		&"figures":
+			seen = _figures.watch(main, _moment_time)
+		&"pets":
+			seen = _pets.watch(main, event, _moment_time)
+		&"champion":
+			seen = _champion.watch(_moments, event, _moment_time)
+		_:
+			seen = _moments.watch(how, moment(), event, _moment_time, _since_evidence)
+	if seen:
 		_see()
 
 

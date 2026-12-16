@@ -104,6 +104,7 @@ func setup(sprite: Node2D, sheet: PixelSheet, mirror: Node2D) -> void:
 	figure.set_shader_parameter("glow_color", _glow_colour)
 	figure.set_shader_parameter("glow", _glow)
 	figure.set_shader_parameter("keep_dark", is_deepglow())  # a status keeps it dark
+	figure.set_shader_parameter("hot", 0.0)
 
 
 ## True when the sheet is a Deepglow sheet: it is drawn over the darkness, and its colours glow.
@@ -141,6 +142,13 @@ func set_glow(color: Color, amount: float) -> void:
 	_hand(&"glow_color", color)
 	_hand(&"glow", amount)
 	writes += 1
+
+
+## Takes the figure's lit lines [param share] of the way to [param color]: a champion's, hotter
+## than its kind's. Set once, as it is crowned.
+func set_hot(color: Color, share: float) -> void:
+	figure.set_shader_parameter("hot_color", color)
+	figure.set_shader_parameter("hot", share)
 
 
 ## Hands the shaders the look given while the sprite was out of sight, if any: it shows again.

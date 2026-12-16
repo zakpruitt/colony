@@ -24,6 +24,8 @@ var area_before: StringName
 var area_after: StringName
 ## Monsters slain: monster deaths, not gains of gold.
 var kills: int
+## Champions slain ([Champions]), counted among [member kills] too.
+var champions_slain: int
 ## Times the whole party fell.
 var wipes: int
 ## Camp upgrades auto-buy bought.
