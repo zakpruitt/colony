@@ -27,7 +27,8 @@ const BURST_BOUNCE: float = 0.45
 ## ran, and stands where it is now.
 const REACH_SLACK: float = 1.0
 
-## The colours of a burst's sparks, made once a tone, by the tone.
+## The colours of a burst's sparks, made once a tone, by the tone; let go as the looks change, so
+## only the tones in use are kept.
 var _bursts: Dictionary[DeepglowTone, PackedColorArray] = {}
 
 
@@ -104,6 +105,12 @@ func burst(at: Vector2, count: int, away: float, worn: DeepglowTone = null) -> v
 		var colour: Color = burst_colours[i % burst_colours.size()]
 		var life: float = _rng.randf_range(BURST_SHORT, BURST_LONG)
 		spark(at, velocity, colour, life, CombatEffects.SPARK_GRAVITY, BURST_BOUNCE)
+
+
+func _on_looks_changed(changed: StringName) -> void:
+	super(changed)
+	if changed == class_id():
+		_bursts.clear()
 
 
 ## A leaf of two pixels at [param at] in [param colour], its tip turned right with [param right],

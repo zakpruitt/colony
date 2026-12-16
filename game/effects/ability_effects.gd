@@ -164,7 +164,7 @@ func keep_drop_in_band(icon: FxResource) -> void:
 ## [param fallback] otherwise, and when no hero did.
 func number_color(event: SimEvent, fallback: StringName) -> StringName:
 	if event == _last_hit and STATUS_COLORS.has(credit.status):
-		var own: StringName = hit_colours.name_of(event.source_id, _credited(event))
+		var own: StringName = hit_colours.name_of(event.source_id, _credited())
 		return fallback if own == UiColours.WHITE else own
 	return fallback
 
@@ -222,7 +222,7 @@ func is_glowing(id: int) -> bool:
 func _on_sim_event(event: SimEvent) -> void:
 	credit.observe(event)
 	if event.kind == SimEvent.Kind.HIT or event.kind == SimEvent.Kind.HEALED:
-		hit_colours.telling(event.source_id, _credited(event))
+		hit_colours.telling(event.source_id, _credited())
 	else:
 		hit_colours.telling(-1, &"")
 	var recent: bool = _world.may_animate(event)
@@ -466,13 +466,10 @@ func _died(id: int) -> void:
 # --- Names ---------------------------------------------------------------------
 
 
-## The ability [param blow] (the blow or heal just observed) is of: the one credited, or the one
-## whose status worked on its target; &"" for an ordinary strike or heal.
-func _credited(blow: SimEvent) -> StringName:
-	if not credit.ability_id.is_empty() or credit.status < 0:
-		return credit.ability_id
-	var working: ShownStatus = credit.statuses.find(blow.target_id, credit.status)
-	return working.ability_id if working != null else &""
+## The ability the blow or heal just observed is of: the one credited, or the one whose status
+## its own fighter put on and which worked now; &"" for an ordinary strike or heal.
+func _credited() -> StringName:
+	return credit.ability_id if credit.status < 0 else credit.status_ability
 
 
 ## Names [param ability] over fighter [param id]: a name already showing there starts again; a

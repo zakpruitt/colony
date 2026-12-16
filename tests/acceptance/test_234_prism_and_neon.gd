@@ -356,7 +356,7 @@ func test_r6_the_looks_page_lists_them() -> void:
 		ids.append(row.id)
 	var effects: Array[StringName] = [PRISM, NEON]
 	assert_eq(ids.slice(ids.size() - 3, ids.size() - 1), effects, "their rows, before the skin")
-	assert_eq(ids.size(), 9, "after two colourways and four hats")
+	assert_eq(ids.size(), 9, "two colourways, four hats, two effects and a skin")
 	var effects_heading: Label = page.headings[2]
 	var last_hat: HeroLooksPage.Row = page.row_of(&"mushroom_cap")
 	var swatches: Array[HeroLooksPage.EffectSwatch] = []

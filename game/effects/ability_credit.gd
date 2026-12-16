@@ -35,6 +35,9 @@ var statuses: StatusBook = StatusBook.new()
 ## none), and the status credited (-1 for none). Neither: an ordinary strike or heal.
 var ability_id: StringName = &""
 var status: int = -1
+## For a status credited: the ability that put it on, when the blow's fighter is the one who did
+## (a blow of a status another fighter put on names none); [code]&""[/code] otherwise.
+var status_ability: StringName = &""
 
 ## The tick the events now being read are on.
 var _tick: int = -1
@@ -159,6 +162,7 @@ static func _takes(ability: AbilityDef) -> int:
 func _credit(event: SimEvent, working: Array, healing: bool) -> void:
 	ability_id = &""
 	status = -1
+	status_ability = &""
 	var worked: int = _worked_status(event, working)
 	if worked >= 0:
 		status = worked
@@ -212,6 +216,7 @@ func _worked_status(event: SimEvent, working: Array) -> int:
 			continue
 		if on.source_id == event.source_id:
 			_worked[mark] = true
+			status_ability = on.ability_id
 			return kind
 		if fallback < 0:
 			fallback = kind

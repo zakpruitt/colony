@@ -254,7 +254,23 @@ func _check_classes(classes: Array[StringName]) -> void:
 		var what: String = "%s's %s" % [hero.class_id, _ability_at(hero.class_id, 1)]
 		assert_true(colours.has(own.colour), "%s: drawn in the class's colour" % what)
 		assert_eq(_strays(colours, own), [] as Array[String], "%s: and no skin's" % what)
+	if classes.has(&"ranger"):
+		_check_bursts(main)
 	main.free()
+
+
+## The Ranger's bursts in [param main], through colourways put on and taken off: its drawer keeps
+## the colours of the tones in use and no tone the looks have left behind.
+func _check_bursts(main: Main) -> void:
+	var drawer: RangerDrawer = main.world.class_drawers.drawer(&"ranger") as RangerDrawer
+	var longshot: StringName = _ability_at(&"ranger", 0)
+	for i: int in 6:
+		for id: StringName in [&"ranger_autumn", &"ranger_frostpine"]:
+			wear_colourway(main.simulation, &"ranger", id, i % 2 == 0)
+			_frame(main)
+			drawer.burst(Vector2.ZERO, 1, 0.0)
+			drawer.burst(Vector2.ZERO, 1, 0.0, main.world.looks.ability_tone(&"ranger", longshot))
+	assert_lte(drawer._bursts.size(), 2, "the ranger's bursts keep only the tones in use")
 
 
 ## The look of the newest act of [param ability] [param drawer] shows, or null.
@@ -426,6 +442,47 @@ func test_r3_the_ability_wears_it() -> void:
 		assert_eq(cleave.tone().hot, cleave_tone.hot, "%s: its hot" % what)
 		assert_eq(skyfall.tone().colour, other_tone.colour, "%s: Skyfall keeps the hero's" % what)
 		assert_eq(drawer.tone().colour, other_tone.colour, "%s: the drawer's, the hero's" % what)
+		# Its blow, its callout, an ordinary strike and a bolt follow at once.
+		_check_kit(main, knight, cleave_tone, other_tone)
+	_check_ticks(main)
+	main.free()
+
+
+## Checks the numbers of burning's ticks in [param main]: the Knight's burn, from Cinder Cleave
+## in Duskfire, ticks in Duskfire; a Mage's tick on the same monster (its Star Lance's burn,
+## which the Knight's stronger one hides) keeps the Mage's own colour, and so does its kit.
+func _check_ticks(main: Main) -> void:
+	var knight: Hero = _hero(main, KNIGHT)
+	var mage: Hero = _hero(main, &"mage")
+	var monster: int = _first_monster(main)
+	wear_colourway(main.simulation, KNIGHT, DUSKFIRE)
+	_frame(main)
+	var effects: AbilityEffects = main.effects.ability_effects
+	var from: int = main.simulation.tick + 1
+	var each: int = Simulation.TICKS_PER_SECOND
+	var burn := SimEvent.new(SimEvent.Kind.STATUS_BEGAN, from, knight.id, monster, each * 10)
+	burn.status = AbilityEffect.Status.BURNING
+	burn.ability_id = CLEAVE
+	main.world.sim_event.emit(burn)
+	var shown: ShownStatus = effects.credit.statuses.find(monster, AbilityEffect.Status.BURNING)
+	assert_eq(shown.source_id if shown != null else -1, knight.id, "setup: the Knight's burn shown")
+	var skin: StringName = DUSKFIRE
+	var ticks: Array[Array] = [[knight, skin], [mage, &"mage"]]
+	for i: int in ticks.size():
+		var hero: Hero = ticks[i][0]
+		var wanted: StringName = ticks[i][1]
+		var tick := SimEvent.new(SimEvent.Kind.HIT, from + each * (i + 1), hero.id, monster, 7)
+		main.world.sim_event.emit(tick)
+		var what: String = "%s's burn ticking" % hero.class_id
+		assert_eq(effects.credit.status, AbilityEffect.Status.BURNING, "setup: %s" % what)
+		assert_eq(effects.number_color(tick, UiColours.BONE), wanted, "%s: its number" % what)
+		var kit: HitColours.Kit = effects.hit_colours.of(hero.id)
+		var own: Color = (
+			Deepglow.of_colourway(skin).colour
+			if hero == knight
+			else Deepglow.of_class(&"mage").colour
+		)
+		assert_eq(kit.colour, own, "%s: its kit" % what)
 
 
 # --- R4 ------------------------------------------------------------------------
@@ -476,6 +533,7 @@ func test_r5_the_looks_page_lists_them_and_scrolls() -> void:
 		if room == ROOM_LARGE:
 			_check_rows(page)
 		await _check_scroll(main, page, what)
+		await _check_clipped(main, page, what)
 		if room == ROOM_LARGE:
 			await _check_try_on(main, page)
 		main.free()
@@ -527,6 +585,51 @@ func _check_scroll(main: Main, page: HeroLooksPage, what: String) -> void:
 	assert_true(shown.has_point(page.row_of(DUSKFIRE).get_global_rect().get_center()), what)
 	var moved: Vector2 = page.figure.get_global_transform_with_canvas().origin
 	assert_eq(moved, figure_at, "%s: the figure stays put" % what)
+
+
+## A row of [param page] answers pointing only where the list shows it: one scrolled half out of
+## its top and one wholly out raise no tip and try nothing on from outside the list's box; the
+## half that shows does.
+func _check_clipped(main: Main, page: HeroLooksPage, what: String) -> void:
+	var list: ScrollContainer = page.list
+	if list == null or page.rows.size() < 2:
+		return
+	var half: HeroLooksPage.Row = page.rows[1]
+	list.scroll_vertical = 0
+	main.hud.advance(STEP)
+	await _frames()
+	var top: float = half.get_global_rect().position.y - list.get_global_rect().position.y
+	list.scroll_vertical = int(top + ROW_TALL / 2.0)
+	main.hud.advance(STEP)
+	await _frames()
+	var box: Rect2 = list.get_global_rect()
+	var cut: Rect2 = half.get_global_rect()
+	assert_lt(cut.position.y, box.position.y, "%s: setup: half above the list" % what)
+	assert_gt(cut.end.y, box.position.y, "%s: setup: half in it" % what)
+	var gone: Rect2 = page.rows[0].get_global_rect()
+	var tip: UiTip = main.ui.tip
+	for spot: Vector2 in [
+		Vector2(cut.get_center().x, (cut.position.y + box.position.y) / 2.0), gone.get_center()
+	]:
+		await _point_at_ui(main, spot)
+		assert_null(tip.hovered(), "%s: no tip outside the list at %s" % [what, spot])
+		assert_eq(page.trying.text, "", "%s: nothing tried on at %s" % [what, spot])
+	await _point_at_ui(main, Vector2(cut.get_center().x, (box.position.y + cut.end.y) / 2.0))
+	assert_eq(tip.hovered(), half, "%s: the half that shows answers" % what)
+	assert_ne(page.trying.text, "", "%s: and is tried on" % what)
+	await _point_at_ui(main, Vector2(2, 2))
+	list.scroll_vertical = int(list.get_v_scroll_bar().max_value)
+	main.hud.advance(STEP)
+	await _frames()
+
+
+## Puts the mouse at [param at], in UI pixels, on [param main], and tells its tip (which follows
+## no mouse in a test).
+func _point_at_ui(main: Main, at: Vector2) -> void:
+	mouse_move(main.ui.ui_to_world(at))
+	main.ui.tip.point_at(at)
+	main.hud.advance(STEP)
+	await _frames()
 
 
 ## Pointing at the skin's row on [param page] (scrolled to it) tries it on, and the world is
