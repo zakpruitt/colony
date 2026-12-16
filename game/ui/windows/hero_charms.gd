@@ -2,10 +2,10 @@ class_name HeroCharms
 extends Control
 ## The Hero page's charms ([HeroPage]), under its stats and skills and across its whole width:
 ## an [code]edge[/code] hairline, a heading [code]Charm[/code] in [code]soft[/code], and under it
-## one band of [constant BAND] pixels. At its left the charm the hero wears: its picture in a
-## slot, its name in bold [code]bone[/code] with its rank as five pips ([CharmPips]) beside, and
-## what it does at that rank in [code]soft[/code] ([method does_text]); with none worn,
-## [code]No charm worn[/code]. At its right the collection: a [CharmCell] per charm in
+## one band of [constant BAND] pixels: the charm the hero wears, its picture in a slot, its name
+## in bold [code]bone[/code] with its rank as five pips ([CharmPips]) beside, and what it does at
+## that rank in [code]soft[/code] ([method does_text]); with none worn, [code]No charm
+## worn[/code]. Under it, in a row of its own, the collection: a [CharmCell] per charm in
 ## [method Content.charm_ids] order, each with its tooltip ([method CharmWords.tip]).
 ##
 ## A click on a found cell has the hero wear it ([method Charms.wear]), taking it from whoever
@@ -15,12 +15,12 @@ extends Control
 ## its hairline once; at rest it draws nothing.
 
 ## UI pixels under the hairline, under the heading, between the worn slot and its words, between
-## a name and its pips, and between the worn charm's words and the collection.
+## a name and its pips, and between the band and the collection's row.
 const RULE_GAP: float = 8.0
 const HEADING_GAP: float = 6.0
 const WORDS_GAP: float = 8.0
 const PIPS_GAP: float = 6.0
-const GAP: float = 12.0
+const GAP: float = 8.0
 ## The band under the heading: as tall as the worn charm's slot.
 const BAND: float = 28.0
 const SLOT: Vector2 = Vector2(BAND, BAND)
@@ -83,13 +83,12 @@ func _init(simulation: Simulation, hero_id: int, width: float) -> void:
 		cells.append(cell)
 		add_child(cell)
 		step = cell.size.x + CELL_GAP
-	var left: float = _width - (step * ids.size() - CELL_GAP)
+	var row_y: float = _band_y + BAND + GAP
+	var row_height: float = 0.0
 	for i: int in cells.size():
-		var cell: CharmCell = cells[i]
-		cell.position = Vector2(
-			floorf(left + step * i), _band_y + floorf((BAND - cell.size.y) / 2.0)
-		)
-	size = Vector2(_width, _band_y + BAND)
+		cells[i].position = Vector2(step * i, row_y)
+		row_height = cells[i].size.y
+	size = Vector2(_width, row_y + row_height)
 	custom_minimum_size = size
 	refresh()
 

@@ -1,15 +1,17 @@
 class_name CharmCell
 extends Control
-## One charm's cell in the Hero page's collection ([HeroCharms]): its picture in a small slot
-## ([UiIcon]) and its rank as pips ([CharmPips]) under it. One found shows its picture; the one
-## the page's hero wears is lit (framed and washed in [constant LIT]); one another hero wears
-## carries that hero's class's colour ([ClassTint]); one worn by nobody has the slot's plain
-## frame. One not found is a plain silhouette ([method UiIcon.silhouette]) with no pips.
+## One charm's cell in the Hero page's collection ([HeroCharms]): its picture in a slot
+## ([UiIcon], [constant SLOT] square) and its rank as pips ([CharmPips]) under it. One found
+## shows its picture; the one the page's hero wears is lit (framed and washed in
+## [constant LIT]); one another hero wears carries that hero's class's colour ([ClassTint]); one
+## worn by nobody has the slot's plain frame. One not found is a plain silhouette
+## ([method UiIcon.silhouette]) with no pips.
 ## [method show_charm] changes what it shows; it builds nothing.
 
 ## The colour of the cell of the charm the page's hero wears.
 const LIT: StringName = UiColours.BONE
-## UI pixels between the slot and the pips under it.
+## The slot, in UI pixels, and the pixels between it and the pips under it.
+const SLOT: Vector2 = Vector2(24, 24)
 const PIPS_GAP: float = 2.0
 
 ## The charm the cell is.
@@ -30,6 +32,10 @@ func _init(id: StringName) -> void:
 	name = "Charm_%s" % id
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icon = UiIcon.new(id, false)
+	icon.size = SLOT
+	icon.custom_minimum_size = SLOT
+	icon.pivot_offset = SLOT / 2.0
+	icon.picture_rect.position = ((SLOT - UiIcon.PICTURE_SIZE) / 2.0).floor()
 	add_child(icon)
 	pips = CharmPips.new()
 	pips.position = Vector2(floorf((icon.size.x - pips.size.x) / 2.0), icon.size.y + PIPS_GAP)

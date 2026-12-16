@@ -42,6 +42,27 @@ func setup(world: World, keep: Callable) -> void:
 ## for an id that is no charm, a fighter not shown, one popped under [constant SPACING] seconds
 ## before, or the budget spent. The caller has asked whether the event may animate.
 func pop(event: SimEvent) -> bool:
+	if not _may_pop(event):
+		return false
+	var picture: Texture2D = UiIcon.picture(event.ability_id)
+	if picture == null:
+		return false
+	var made := Pop.new()
+	made.name = "CharmPop"
+	made.texture = picture
+	made.follow_id = event.source_id
+	made.world = _world
+	made.keep = _keep
+	made.follow()
+	if not _world.fx.add(made, BUDGET):
+		return false
+	_last[event.source_id] = event.tick
+	return true
+
+
+## True when [param event] names a charm, its fighter shows, it had no pop in the last
+## [constant SPACING] seconds and the budget has room: asked before a node is made.
+func _may_pop(event: SimEvent) -> bool:
 	if _world == null or _world.fx == null or Content.charm(event.ability_id) == null:
 		return false
 	var sprite: CharacterSprite = _world.character(event.source_id)
@@ -50,25 +71,7 @@ func pop(event: SimEvent) -> bool:
 	if _last.has(event.source_id):
 		if event.tick - _last[event.source_id] < GamePace.ticks_in(SPACING):
 			return false
-	var made := Pop.new()
-	made.name = "CharmPop"
-	made.texture = UiIcon.picture(event.ability_id)
-	made.follow_id = event.source_id
-	made.world = _world
-	made.keep = _keep
-	if made.texture == null:
-		made.free()
-		return false
-	made.follow()
-	if not _world.fx.add(made, BUDGET):
-		return false
-	_last[event.source_id] = event.tick
-	return true
-
-
-## Forgets when each fighter last had a pop.
-func forget() -> void:
-	_last.clear()
+	return _world.fx.count(BUDGET) < FxPool.CAPS[BUDGET]
 
 
 ## One charm's picture over its wearer: it follows the wearer's head, swells and settles as it

@@ -11,6 +11,25 @@ const BAT: StringName = &"bat_ear"
 const SILK: StringName = &"silk_knot"
 const HOUND: StringName = &"hound_whistle"
 const LANTERN: StringName = &"wraith_lantern"
+## What each charm does at rank 1, as a player would say it.
+const SAID: Dictionary[StringName, String] = {
+	&"jelly_bead": "When struck, 15% chance to slow the striker by 40% for 3 s",
+	&"bat_ear": "When struck, 10% chance to let the wearer dodge 50% of strikes for 2 s",
+	&"silk_knot": "Every 6th strike weakens the target by 20% for 3 s",
+	&"goblin_coin": "Each kill hastes the wearer by 25% for 3 s",
+	&"mud_heart": "Starting a fight shields the wearer for 8% of its health, for 8 s",
+	&"hound_whistle": "Starting a fight hastes the wearer by 30% for 4 s",
+	&"ogre_knuckle":
+	"Each crit deals 50% of the wearer's damage to all within 1.5 tiles of the target",
+	&"knucklebone": "Every 5th strike hits 50% harder",
+	&"ghoul_tooth": "On a hit, 10% chance to heal the wearer for 2% of its health",
+	&"wraith_lantern":
+	"Once a fight, falling below 30% health makes the wearer untouchable for 2 s",
+	&"imp_cinder":
+	"On a hit, 12% chance to burn the target for 30% of the wearer's damage a second, for 3 s",
+	&"beetle_shard": "When struck, 15% chance to deal 60% of the wearer's damage to the striker",
+	&"horror_eye": "On a hit, 10% chance to mark the target to take 20% more for 4 s",
+}
 ## Frames a resting Hero page is watched for a draw.
 const QUIET_FRAMES: int = 60
 ## The fewest pixels two pictures' shapes differ by, so each is told from the others.
@@ -107,6 +126,14 @@ static func _area_of(id: StringName) -> StringName:
 	return &""
 
 
+## The article a name takes, by its first letter (a fixed list, so the game's own rule is not
+## its own proof): [code]an[/code] before a vowel.
+static func _article(named: String, capital: bool = false) -> String:
+	var vowel: bool = named.left(1).to_lower() in ["a", "e", "i", "o", "u"]
+	var said: String = "an" if vowel else "a"
+	return said.capitalize() if capital else said
+
+
 # --- R1 ------------------------------------------------------------------------
 
 
@@ -198,19 +225,31 @@ func test_r2_on_the_hero_page() -> void:
 	assert_eq(charms.worn_pips.filled, 2, "its rank as pips")
 	assert_eq(charms.worn_pips.count, 5, "of five")
 	assert_eq(charms.worn_line.text, HeroCharms.does_text(def, 2), "what it does at its rank")
-	assert_eq(charms.worn_line.text, "Struck, 20%: the striker is slowed 40% for 3 s")
+	assert_eq(charms.worn_line.text, "When struck, 20% chance to slow the striker by 40% for 3 s")
 	# Its numbers are its data's.
 	var effect: AbilityEffect = def.ability.effects[0]
 	var seconds: float = effect.seconds
 	effect.seconds = 7.0
 	var changed: String = HeroCharms.does_text(def, 1)
 	effect.seconds = seconds
-	assert_eq(changed, "Struck, 15%: the striker is slowed 40% for 7 s", "read from the data")
+	assert_eq(
+		changed, "When struck, 15% chance to slow the striker by 40% for 7 s", "read from the data"
+	)
+	# Every charm says what it does as a plain sentence, at rank 1.
+	for id: StringName in SAID:
+		assert_eq(HeroCharms.does_text(Content.charm(id), 1), SAID[id], "%s, in words" % id)
+	assert_eq(SAID.keys().size(), Content.charm_ids().size(), "(every charm)")
 	# The collection.
 	var ids: Array[StringName] = []
 	for cell: CharmCell in charms.cells:
 		ids.append(cell.charm_id)
 	assert_eq(ids, Content.charm_ids(), "a cell a charm, in order")
+	var under: float = charms.worn_icon.position.y + charms.worn_icon.size.y
+	for cell: CharmCell in charms.cells:
+		assert_eq(cell.icon.size, Vector2(24, 24), "%s: 24 pixels square" % cell.charm_id)
+		assert_gte(cell.position.y, under, "%s: in a row under the one worn" % cell.charm_id)
+		assert_eq(cell.position.y, charms.cells[0].position.y, "%s: one row" % cell.charm_id)
+		assert_gte(cell.pips.position.y, cell.icon.size.y, "%s: its pips under it" % cell.charm_id)
 	var worn: CharmCell = charms.cell_of(JELLY)
 	assert_eq(worn.icon.picture_rect.texture, UiIcon.picture(JELLY), "a found one's picture")
 	assert_true(worn.pips.visible, "and its rank")
@@ -385,6 +424,36 @@ func test_r5_a_find_is_an_event() -> void:
 	assert_false(moment.holds("Bat Ear found!"), "a stale find has no banner")
 	assert_eq(journal.count(), lines + 1, "but a line")
 	assert_eq(journal.sentence_of(0), "A Cave bat dropped a Bat Ear!", "the stale find's line")
+	# Every name takes its own article, a pet's lines too.
+	for id: StringName in Content.charm_ids():
+		var charm: CharmDef = Content.charm(id)
+		var monster: String = Content.monster(charm.monster).display_name
+		var who: String = _article(monster) + " " + monster
+		var found: String = CharmWords.journal_line(charm, CharmWords.Find.FIRST, 1)
+		var said: String = (
+			"%s dropped %s %s!"
+			% [
+				_article(monster, true) + " " + monster,
+				_article(charm.display_name),
+				charm.display_name
+			]
+		)
+		assert_eq(found, said, "%s: the journal's articles" % id)
+		assert_string_contains(CharmWords.banner_line(charm), "from %s." % who, "the banner's")
+		assert_string_contains(CharmWords.away_found(charm, 1), "by %s" % who, "the away line's")
+	assert_eq(
+		CharmWords.journal_line(Content.charm(&"ogre_knuckle"), CharmWords.Find.FIRST, 1),
+		"An Ogre dropped an Ogre Knuckle!",
+		"an Ogre"
+	)
+	for monster: StringName in Content.monster_ids():
+		var named: String = Content.monster(monster).display_name
+		var dropper: String = PetsTab.dropper(monster)
+		if not dropper.begins_with("the "):
+			assert_eq(
+				dropper, "%s %s" % [_article(named), named], "%s: the pets' dropper" % monster
+			)
+	assert_string_contains(PetsTab.away_line(&"gloop", &"ogre"), "by an Ogre", "a pet's line too")
 
 
 # --- R6 ------------------------------------------------------------------------
@@ -474,7 +543,6 @@ func test_r7_seen_at_work() -> void:
 	var head: float = SpriteBounds.body_rect(sprite).position.y
 	assert_lte(pop.box().end.y, head, "over its head")
 	assert_almost_eq(pop.box().get_center().x, sprite.position.x, 1.0, "in its middle")
-	assert_false(sprite.moves.names().has(&"flourish"), "the body makes no move for it")
 	for text: Node2D in main.world.fx.nodes(&"ability_name"):
 		assert_ne((text as FxText).text, Content.charm(HOUND).display_name, "no name written")
 	# Half a second, then gone.
@@ -482,34 +550,47 @@ func test_r7_seen_at_work() -> void:
 	assert_eq(_pops(main).size(), 1, "still there under half a second")
 	_frame(main, 0, 0.1)
 	assert_eq(_pops(main).size(), 0, "gone after half a second")
-	# At most once a second a hero.
-	var used := func(ago: int) -> SimEvent:
-		var made := SimEvent.new(SimEvent.Kind.ABILITY_USED, sim.tick - ago, knight.id, knight.id)
+	# No move at all starts on it: out of the fight, with the body still, a fresh one pops and
+	# the body plays nothing.
+	end_fight(sim)
+	var used := func(source: int, tick: int) -> SimEvent:
+		var made := SimEvent.new(SimEvent.Kind.ABILITY_USED, tick, source, source)
 		made.ability_id = HOUND
 		return made
+	var cleric: Hero = _of_class(main, &"cleric")
+	var body: CharacterSprite = main.world.character(cleric.id)
+	for i: int in 600:
+		if body.moves.names().is_empty() and _pops(main).is_empty():
+			break
+		_frame(main, 1)
+	assert_eq(body.moves.names(), [] as Array[StringName], "(the body still)")
+	sim._events.append(used.call(cleric.id, sim.tick) as SimEvent)
+	_frame(main, 0)
+	assert_eq(_pops(main).size(), 1, "(a fresh one pops)")
+	assert_eq(body.moves.names(), [] as Array[StringName], "the body makes no move for it")
+	# At most once a second a hero.
 	var pops: CharmPops = main.effects.ability_effects.charm_pops
-	var first: SimEvent = used.call(0) as SimEvent
-	pops.forget()
-	assert_true(pops.pop(first), "a pop")
-	assert_false(pops.pop(used.call(0) as SimEvent), "not twice in a second")
-	var later: SimEvent = used.call(0) as SimEvent
-	later.tick = first.tick + GamePace.ticks_in(0.9)
-	assert_false(pops.pop(later), "nor 0.9 s after")
-	later.tick = first.tick + GamePace.ticks_in(1.0)
-	assert_true(pops.pop(later), "a second on, again")
-	# A stale one starts nothing.
-	pops.forget()
+	var start: int = sim.tick + GamePace.ticks_in(10.0)
+	assert_true(pops.pop(used.call(knight.id, start) as SimEvent), "a pop")
+	assert_false(pops.pop(used.call(knight.id, start) as SimEvent), "not twice in a second")
+	var later: int = start + GamePace.ticks_in(0.9)
+	assert_false(pops.pop(used.call(knight.id, later) as SimEvent), "nor 0.9 s after")
+	later = start + GamePace.ticks_in(1.0)
+	assert_true(pops.pop(used.call(knight.id, later) as SimEvent), "a second on, again")
+	# A stale one starts nothing, from a hero with no pop yet.
+	var rogue: Hero = _of_class(main, &"rogue")
 	var before: int = _pops(main).size()
-	sim._events.append(used.call(World.ANIMATE_TICKS + 1) as SimEvent)
+	sim._events.append(used.call(rogue.id, sim.tick - World.ANIMATE_TICKS - 1) as SimEvent)
 	_frame(main, 0)
 	assert_eq(_pops(main).size(), before, "a stale charm pops nothing")
-	# Under the budget.
-	pops.forget()
+	# Under the budget, from another hero with no pop yet.
+	var mage: Hero = _of_class(main, &"mage")
 	main.world.fx.clear()
-	var held: int = FxPool.ABILITY
-	for i: int in held:
+	for i: int in FxPool.ABILITY:
 		main.world.fx.add(FxParticle.new(), CharmPops.BUDGET)
-	assert_false(pops.pop(used.call(0) as SimEvent), "none past the budget")
+	assert_false(pops.pop(used.call(mage.id, start) as SimEvent), "none past the budget")
+	main.world.fx.clear()
+	assert_true(pops.pop(used.call(mage.id, start) as SimEvent), "(and one under it)")
 
 
 # --- R8 ------------------------------------------------------------------------
@@ -601,13 +682,13 @@ func _check_charms_fit(shown: HeroWindow, what: String) -> void:
 			)
 
 
-## Every charm's line at its highest rank, worn, ends clear of the collection in [param charms].
+## Every charm's line at every rank, worn, ends inside the page of [param charms].
 func _check_lines_fit(charms: HeroCharms, what: String) -> void:
-	var room: float = charms.cells[0].position.x - HeroCharms.GAP
 	for id: StringName in Content.charm_ids():
-		var line: String = HeroCharms.does_text(Content.charm(id), CharmDef.HIGHEST_RANK)
-		var end: float = charms.worn_line.position.x + UiText.width(line)
-		assert_lte(end, room, "%s: %s's line clear of the cells" % [what, id])
+		for rank: int in range(1, CharmDef.HIGHEST_RANK + 1):
+			var line: String = HeroCharms.does_text(Content.charm(id), rank)
+			var end: float = charms.worn_line.position.x + UiText.width(line)
+			assert_lte(end, charms.size.x, "%s: %s's line at rank %d fits" % [what, id, rank])
 
 
 # --- R10 -----------------------------------------------------------------------

@@ -837,8 +837,10 @@ loads on either with the same progress.
   picture is, lit in its monster's area's light. The Hero page (`HeroPage`) ends with a
   `HeroCharms` under both columns, as wide as the page, which `_fit` places `GAP` under the taller
   column and counts in the page's height (the vertical hairline stops at the columns' foot): the
-  charm worn (slot, bold name, `CharmPips`, `CharmWords.does_text` at its rank) and a `CharmCell`
-  a charm in `Content.charm_ids()` order (a small `UiIcon`, its `tint` `CharmCell.LIT` for the one
+  charm worn (slot, bold name, `CharmPips`, `CharmWords.does_text` at its rank, a sentence built
+  from the trigger, its chance and the effect's verb) and, in a row of its own under it, a
+  `CharmCell` a charm in `Content.charm_ids()` order (a `UiIcon` of `CharmCell.SLOT`, its `tint`
+  `CharmCell.LIT` for the one
   this hero wears or the wearer's `ClassTint`, its silhouette while not found, and pips). It reads
   `Simulation.charms` on every `HeroPage.refresh` through a `ShownValues` of the worn charm and each
   charm's finds and wearer, so every open page follows the step that applies a click
@@ -849,11 +851,13 @@ loads on either with the same progress.
   heard, so stale events count too. `Milestones`, the `Journal` and `AwayReplay` each keep one:
   the first find gets the grand banner, a new rank the banner an upgrade's milestone has, every
   find a gold journal line, and the away report a gold row for each charm first found or ranked up
-  (`AwayReport.charm_ranks`, `charms_new`). A worn charm's `ABILITY_USED` names no ability and
+  (`AwayReport.charm_ranks`, `charms_new`). A name in these lines takes its article from
+  `UiFormat.with_article` (`an Ogre`, `an Imp Cinder`), `PetsTab.dropper`'s too. A worn charm's `ABILITY_USED` names no ability and
   plays no move (`Content.ability` finds none), so `AbilityEffects._used` hands it, when
   `World.may_animate` allows, to `CharmPops`: its picture over the wearer's head (`RAISE` over the
   head's top, a hat counted, kept in the names' band) for half a second, a `CharmPops.Pop` under
-  the abilities' budget of `World.fx`, at most once a second of event ticks for each fighter.
+  the abilities' budget of `World.fx` (asked before the node is made), at most once a second of
+  event ticks for each fighter.
 - **Files belong to `game/`.** `SaveStore` (`game/save/save_store.gd`) is given its path (default
   `user://colony.save`). It writes JSON to `<path>.tmp` and renames it into place, keeping the previous save as
   `<path>.bak`; reading falls back to the backup, then to an empty dictionary, if a file is missing or damaged.

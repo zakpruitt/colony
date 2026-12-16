@@ -52,13 +52,21 @@ static func charm_of(event: SimEvent) -> StringName:
 	return ids[event.target_id] if event.target_id >= 0 and event.target_id < ids.size() else &""
 
 
-## What charm [param def] does at [param rank], in one line, its numbers read from its data:
-## [code]Struck, 15%: the striker is slowed 40% for 3 s[/code].
+## What charm [param def] does at [param rank], as a sentence a player would say, its numbers
+## read from its data: [code]When struck, 15% chance to slow the striker by 40% for 3 s[/code],
+## [code]Every 5th strike hits 50% harder[/code].
 static func does_text(def: CharmDef, rank: int) -> String:
 	var ability: AbilityDef = def.ability_at(rank)
 	if ability == null or ability.effects.is_empty():
 		return def.description
-	return "%s: %s" % [_when(ability), _does(ability, ability.effects[0])]
+	var does: String = _does(ability, ability.effects[0])
+	var line: String = ""
+	if ability.chance < 1.0:
+		line = "%s, %s chance to %s" % [_when(ability), _percent(ability.chance), does]
+	else:
+		var verb: int = does.find(" ")
+		line = "%s %ss%s" % [_each(ability), does.left(verb), does.substr(verb)]
+	return "Once a fight, %s" % UiFormat.lower_first(line) if ability.once_per_fight else line
 
 
 ## The banner's line under a first find: [code]It dropped from a Ghoul. Wear it on the Hero
@@ -73,12 +81,13 @@ static func rank_text(def: CharmDef, rank: int) -> String:
 
 
 ## The journal's line for a find, by what it was ([enum Find]) and the finds heard so far:
-## [code]A Ghoul dropped a Ghoul Tooth![/code], [code]Ghoul Tooth reached rank 2[/code] or
-## [code]Another Ghoul Tooth: 1 more to rank 2[/code].
+## [code]A Ghoul dropped a Ghoul Tooth![/code], [code]An Ogre dropped an Ogre Knuckle![/code],
+## [code]Ghoul Tooth reached rank 2[/code] or [code]Another Ghoul Tooth: 1 more to rank 2[/code].
 static func journal_line(def: CharmDef, find: Find, finds: int) -> String:
 	match find:
 		Find.FIRST:
-			return "%s dropped a %s!" % [_capital(PetsTab.dropper(def.monster)), def.display_name]
+			var who: String = _capital(PetsTab.dropper(def.monster))
+			return "%s dropped %s!" % [who, UiFormat.with_article(def.display_name)]
 		Find.RANK:
 			return reached_text(def, CharmDef.rank_at(finds))
 	return "Another %s: %s" % [def.display_name, to_go(finds)]
@@ -144,51 +153,72 @@ static func area_of(id: StringName) -> StringName:
 	return &""
 
 
-## When [param ability] fires: [code]Struck, 15%[/code], [code]Every 6th strike[/code].
+## When [param ability] may fire, before its chance: [code]When struck[/code],
+## [code]On a hit[/code].
 static func _when(ability: AbilityDef) -> String:
-	var when: String = "When it fires"
 	match ability.trigger:
 		AbilityDef.Trigger.FIGHT_STARTS:
-			when = "As a fight starts"
+			return "As a fight starts"
 		AbilityDef.Trigger.LANDS_HIT:
-			when = "A hit"
+			return "On a hit"
 		AbilityDef.Trigger.LANDS_CRIT:
-			when = "A crit"
+			return "On a crit"
 		AbilityDef.Trigger.KILLS:
-			when = "A kill"
+			return "On a kill"
 		AbilityDef.Trigger.IS_HIT:
-			when = "Struck"
+			return "When struck"
 		AbilityDef.Trigger.FALLS_BELOW:
-			when = "Below %s health" % _percent(ability.trigger_share)
+			return "Below %s health" % _percent(ability.trigger_share)
 		AbilityDef.Trigger.ALLY_DIES:
-			when = "An ally falls"
+			return "When an ally falls"
 		AbilityDef.Trigger.EVERY_NTH_STRIKE:
-			when = "Every %s strike" % _nth(ability.trigger_every)
-	if ability.chance < 1.0:
-		when += ", %s" % _percent(ability.chance)
-	if ability.once_per_fight:
-		when += ", once a fight"
-	return when
+			return "On every %s strike" % _nth(ability.trigger_every)
+	return "Now and then"
 
 
-## What [param effect] of [param ability] does, with its numbers.
+## What sets [param ability] off every time, as the subject of its sentence: [code]Each
+## kill[/code], [code]Every 5th strike[/code].
+static func _each(ability: AbilityDef) -> String:
+	match ability.trigger:
+		AbilityDef.Trigger.FIGHT_STARTS:
+			return "Starting a fight"
+		AbilityDef.Trigger.LANDS_HIT:
+			return "Each hit"
+		AbilityDef.Trigger.LANDS_CRIT:
+			return "Each crit"
+		AbilityDef.Trigger.KILLS:
+			return "Each kill"
+		AbilityDef.Trigger.IS_HIT:
+			return "Each strike taken"
+		AbilityDef.Trigger.FALLS_BELOW:
+			return "Falling below %s health" % _percent(ability.trigger_share)
+		AbilityDef.Trigger.ALLY_DIES:
+			return "An ally falling"
+		AbilityDef.Trigger.EVERY_NTH_STRIKE:
+			return "Every %s strike" % _nth(ability.trigger_every)
+	return "It"
+
+
+## What [param effect] of [param ability] does, from its verb, with its numbers: [code]slow the
+## striker by 40% for 3 s[/code]. The verb comes first, so [method does_text] can say it
+## either way.
 static func _does(ability: AbilityDef, effect: AbilityEffect) -> String:
 	var whom: String = _whom(ability, effect)
 	match effect.does:
 		AbilityEffect.Does.DAMAGE:
 			if effect.on_strike:
-				return "it lands %s harder" % _percent(effect.multiplier - 1.0)
+				return "hit %s harder" % _percent(effect.multiplier - 1.0)
 			if effect.lands == AbilityEffect.Lands.AROUND_TARGET:
 				return (
-					"%s damage around the one struck, %s tiles"
+					"deal %s of the wearer's damage to all within %s tiles of the target"
 					% [_percent(effect.multiplier), _number(effect.radius)]
 				)
-			return "%s damage to %s" % [_percent(effect.multiplier), whom]
+			return "deal %s of the wearer's damage to %s" % [_percent(effect.multiplier), whom]
 		AbilityEffect.Does.HEAL:
-			return "%s heals %s of its health" % [whom, _percent(effect.multiplier)]
+			return "heal %s for %s of its health" % [whom, _percent(effect.multiplier)]
 		AbilityEffect.Does.STATUS:
 			return "%s for %s" % [_status(whom, effect), _seconds(effect.seconds)]
-	return "%s is helped" % whom
+	return "help %s" % whom
 
 
 ## Who [param effect] lands on, in a sentence.
@@ -200,33 +230,33 @@ static func _whom(ability: AbilityDef, effect: AbilityEffect) -> String:
 			match ability.trigger:
 				AbilityDef.Trigger.IS_HIT:
 					return "the striker"
-				AbilityDef.Trigger.KILLS:
-					return "the one killed"
 				AbilityDef.Trigger.FIGHT_STARTS, AbilityDef.Trigger.FALLS_BELOW:
 					return "the wearer"
-			return "the one struck"
+			return "the target"
 	return "the foes about"
 
 
-## [param whom] under the status [param effect] leaves, with its strength.
+## The status [param effect] leaves on [param whom], from its verb, with its strength.
 static func _status(whom: String, effect: AbilityEffect) -> String:
 	match effect.status:
 		AbilityEffect.Status.SLOWED:
-			return "%s is slowed %s" % [whom, _percent(effect.amount - 1.0)]
+			return "slow %s by %s" % [whom, _percent(effect.amount - 1.0)]
 		AbilityEffect.Status.HASTED:
-			return "%s is hastened %s" % [whom, _percent(1.0 - effect.amount)]
+			return "haste %s by %s" % [whom, _percent(1.0 - effect.amount)]
 		AbilityEffect.Status.WEAKENED:
-			return "%s is weakened %s" % [whom, _percent(1.0 - effect.amount)]
+			return "weaken %s by %s" % [whom, _percent(1.0 - effect.amount)]
 		AbilityEffect.Status.MARKED:
-			return "%s takes %s more" % [whom, _percent(effect.amount - 1.0)]
+			return "mark %s to take %s more" % [whom, _percent(effect.amount - 1.0)]
 		AbilityEffect.Status.NIMBLE:
-			return "%s dodges %s of strikes" % [whom, _percent(effect.amount)]
+			return "let %s dodge %s of strikes" % [whom, _percent(effect.amount)]
 		AbilityEffect.Status.SHIELDED:
-			return "%s is shielded for %s of its health" % [whom, _percent(effect.amount)]
+			return "shield %s for %s of its health," % [whom, _percent(effect.amount)]
 		AbilityEffect.Status.BURNING:
-			return "%s burns, %s damage a second," % [whom, _percent(effect.amount)]
+			return (
+				"burn %s for %s of the wearer's damage a second," % [whom, _percent(effect.amount)]
+			)
 	var key: String = AbilityEffect.Status.keys()[effect.status]
-	return "%s is %s" % [whom, key.to_lower()]
+	return "make %s %s" % [whom, key.to_lower()]
 
 
 ## [param share] as a percentage, a tenth kept where there is one: [code]15%[/code],
