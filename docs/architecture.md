@@ -751,6 +751,29 @@ loads on either with the same progress.
   the key loads with nothing owned or worn, so the version stays 13. Refused by name: an unknown id
   or one listed twice (`wardrobe.owned[2]`), an unknown class, and a worn cosmetic that is unknown,
   not owned, does not fit its class or sits in the wrong slot (`wardrobe.worn.knight.hat`).
+- **Pets (spec 239).** Pets are content (`PetDef`, `data/pets/`, `Content.pet_ids()` by `order`
+  then id): the monsters that drop one and one in how many kills each does (`monsters`, `one_in`),
+  how often it acts (`every`, the first `at_start` seconds into a fight) and an `AbilityEffect`.
+  `Simulation.pets` (`Pets`, `sim/party/pets.gd`) is a command field as the wardrobe is, and the
+  same object as `Expedition.pets`: `field(id)` waits for the next step, where `Pets.apply` runs
+  right after `Wardrobe.apply` and reports `PET_FIELDED`; at most one goes down, in place of any
+  other, and it takes no hero's place. Each monster killed rolls once for each pet its kind drops
+  that is not found (`PetFinds.on_kill`, beside `ResourceDrops.on_kill` in `Expedition._reward`),
+  on a stream forked from the expedition's under the pet, the monster's id and the tick (monster
+  ids come round, so by id alone a miss would repeat); a find reports `PET_FOUND` and the pet waits
+  at camp. A fight is made with the pet fielded as it began (`Battle.new(..., pet_id)`), held as
+  `Battle.pet` (`BattlePet`) for the whole fight: no fighter, in neither side's list, so nobody aims
+  at it and it changes neither the end nor the winner. Once a tick, after the projectiles land and
+  before the fighters act, it uses its effect through `BattleAbilities` as a hero's passive would
+  (`lands_any`, then `use`), with `PET_ACTED` first; one that helps lands on the standing hero lowest
+  in health while one is hurt, one that hurts on the monster nearest the front hero. Its
+  `fighter` (`PetDef.COMBATANT_ID`, 90) answers `Battle.combatant`, so a status it leaves credits
+  it, and its damage is the heroes' mean as the fight began. The pets add a hash part only once one
+  is found (and the battle's pet one while it fights), and nothing else: a game with a pet found and
+  none fielded plays as one with none. `PetSave` (`sim/pet_save.gd`) keeps `pets`:
+  `{"found": [ids in content order], "fielded": id or ""}`; a save without the key loads with none,
+  so the version stays 13. Refused by name: an unknown id or one listed twice (`pets.found[1]`) and
+  a fielded pet not found (`pets.fielded`).
 - **Files belong to `game/`.** `SaveStore` (`game/save/save_store.gd`) is given its path (default
   `user://colony.save`). It writes JSON to `<path>.tmp` and renames it into place, keeping the previous save as
   `<path>.bak`; reading falls back to the backup, then to an empty dictionary, if a file is missing or damaged.

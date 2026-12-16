@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="PetDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/pet_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+does = 4
+status = 7
+seconds = 4.0
+amount = 1.25
+
+[resource]
+script = ExtResource("1")
+id = &"gloop"
+display_name = "Gloop"
+description = "A little slime that slows whatever is nearest the front."
+order = 1
+monsters = Array[StringName]([&"slime", &"slime_king"])
+one_in = Array[int]([300, 15])
+every = 8.0
+at_start = 2.0
+effect = SubResource("effect_1")

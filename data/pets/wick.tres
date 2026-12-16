@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PetDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/pet_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+does = 1
+multiplier = 0.04
+scale = 2
+
+[resource]
+script = ExtResource("1")
+id = &"wick"
+display_name = "Wick"
+description = "A lost grave-light that mends whoever is most hurt."
+order = 2
+monsters = Array[StringName]([&"wraith", &"bone_lord"])
+one_in = Array[int]([1000, 15])
+every = 8.0
+at_start = 4.0
+effect = SubResource("effect_1")

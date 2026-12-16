@@ -39,6 +39,8 @@ var camp: Camp
 var training: Training
 ## The cosmetics the colony owns and what each class wears: looks, never power.
 var wardrobe: Wardrobe
+## The pets found, and the one going down with the party: [member Expedition.pets].
+var pets: Pets
 
 var _seed: int
 var _tick: int = 0
@@ -56,6 +58,7 @@ func _init(seed_value: int, shape: Labyrinth.Shape = Labyrinth.Shape.FLAT) -> vo
 	camp = Camp.new(party, expedition)
 	training = Training.new(party, expedition)
 	wardrobe = Wardrobe.new(party)
+	pets = expedition.pets
 
 
 ## Advances the simulation by exactly one tick.
@@ -65,6 +68,7 @@ func step() -> void:
 	_events.append_array(training.apply(_tick))
 	_events.append_array(roster.apply(_tick))
 	_events.append_array(wardrobe.apply(_tick))
+	_events.append_array(pets.apply(_tick))
 	_events.append_array(camp.buy_by_itself(_tick))
 	expedition.step(_tick)
 	_events.append_array(expedition.drain_events())
@@ -140,6 +144,11 @@ func state_hash() -> int:
 	# Only when a cosmetic is owned (none can be worn before), to keep the hash of a run without.
 	if wardrobe.any():
 		parts.append(wardrobe.hash_parts())
+	# Only once a pet is found (none can go down before), to keep the hash of a run without.
+	if pets.any():
+		parts.append(pets.hash_parts())
+		if expedition.battle != null and expedition.battle.pet != null:
+			parts.append(expedition.battle.pet.hash_parts())
 	return hash(parts)
 
 
@@ -171,6 +180,7 @@ func to_save() -> Dictionary:
 	AreaSave.write(expedition, saved)
 	ResourceSave.write(self, saved)
 	WardrobeSave.write(self, saved)
+	PetSave.write(self, saved)
 	return saved
 
 
@@ -199,6 +209,7 @@ static func from_save(
 	AreaSave.read(sim, data)
 	ResourceSave.read(sim, data)
 	WardrobeSave.read(sim, data)
+	PetSave.read(sim, data)
 	Arrival.from_save(sim.expedition, sim._tick, stable, deepest, target, auto_push)
 	var auto_buy_on: bool = data["auto_buy"]
 	sim.camp.restore(auto_buy_on)
@@ -252,6 +263,7 @@ static func save_problems(data: Dictionary) -> PackedStringArray:
 	AreaSave.check(problems, data)
 	ResourceSave.check(problems, data)
 	WardrobeSave.check(problems, data)
+	PetSave.check(problems, data)
 	return problems
 
 

@@ -5,7 +5,7 @@ extends SceneTree
 ##      [--target-depth=3] [--stable-seconds=120] [--buy-upgrades=true] [--timeline=true]
 ##      [--area=claypits] [--spend-talents=true] [--winding=true] [--travel=true] [--series=E]
 ##      [--recruit=true] [--farm=mossy_hollow] [--rotate=true] [--gather=true]
-##      [--save=<file>] [--write-save=<file>] [--stop-beaten=ember_deep]
+##      [--save=<file>] [--write-save=<file>] [--stop-beaten=ember_deep] [--pet=gloop]
 ## or, more simply: python tools/dev.py sim --seed=1 --minutes=10
 ##
 ## With --buy-upgrades the run buys the cheapest upgrade it can afford whenever it can.
@@ -53,6 +53,8 @@ extends SceneTree
 ## lowest hero going down first stood at each level from 1 ([member SimSeries.level_hours]), and
 ## "state_hash", the simulation's at the end; with --series=E it also holds "series", a row
 ## every E game minutes.
+## With --pet the colony is given that pet at the start and sends it down with the party; the
+## summary's "pets" names the pet going down at the end ("fielded") and every pet found ("found").
 ## The summary is printed on one line that starts with "[sim] ".
 
 ## Ticks between two looks at the classes waiting at camp under --recruit, and at the heroes and
@@ -80,6 +82,9 @@ func _init() -> void:
 		shape = Labyrinth.Shape.WINDING
 	var sim: Simulation = _start(options, seed_value, shape)
 	if sim == null:
+		quit(1)
+		return
+	if options.has("pet") and not _field_pet(sim, StringName(_option(options, "pet", ""))):
 		quit(1)
 		return
 	if options.has("stable-seconds"):
@@ -268,6 +273,11 @@ func _init() -> void:
 		summary["series"] = series.rows
 	if options.has("winding"):
 		summary["caches_opened"] = caches
+	if options.has("pet"):
+		var found: Array[String] = []
+		for id: StringName in sim.pets.found():
+			found.append(String(id))
+		summary["pets"] = {"fielded": String(sim.pets.fielded), "found": found}
 	if options.has("farm"):
 		summary["farm"] = {"area": String(farm), "from_hours": farm_from, "kills_from": farm_kills}
 	if gather != null:
@@ -316,6 +326,17 @@ func _start(
 		push_error("run_sim: the save has problems: %s" % "; ".join(problems))
 		return null
 	return Simulation.from_save(data, shape)
+
+
+## Gives [param sim]'s colony pet [param id] and sends it down with the party from the first
+## step; false, with an error, for an unknown pet.
+func _field_pet(sim: Simulation, id: StringName) -> bool:
+	if Content.pet(id) == null:
+		push_error("run_sim: unknown pet '%s'" % id)
+		return false
+	sim.pets.give(id)
+	sim.pets.field(id)
+	return true
 
 
 ## Once every hero of [param sim]'s four is at the cap, asks for each benched hero below it to go

@@ -97,12 +97,7 @@ static func use(
 	report: bool = true,
 	chain: int = 0
 ) -> bool:
-	var lands: bool = false
-	for effect: AbilityEffect in ability.effects:
-		if not effect.on_strike and not _receivers(battle, c, effect, target, target.x).is_empty():
-			lands = true
-			break
-	if not lands:
+	if not lands_any(battle, c, ability, target):
 		return false
 	if report:
 		battle.record_use(c, target, ability)
@@ -115,6 +110,15 @@ static func use(
 		else:
 			land(battle, c, ability, effect, target, chain)
 	return true
+
+
+## True if an effect of [param c]'s [param ability], used on [param target] now, would land on
+## anyone: what [method use] asks before it reports anything.
+static func lands_any(battle: Battle, c: Combatant, ability: AbilityDef, target: Combatant) -> bool:
+	for effect: AbilityEffect in ability.effects:
+		if not effect.on_strike and not _receivers(battle, c, effect, target, target.x).is_empty():
+			return true
+	return false
 
 
 ## [param effect] of [param c]'s [param ability], used on [param target], lands now on everyone
