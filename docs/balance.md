@@ -1065,3 +1065,254 @@ upgrade_maxed sharp_blades never
 upgrade_maxed stout_armor never
 upgrade_maxed trade_post never
 ```
+
+## After spec 227: area mastery
+
+Spec 227 counts the monsters killed in each area (a guardian ten) and gives each area up to 20
+ranks of mastery, rank `n` at `KILLS * n * n` kills; each rank adds 4% to the gold and the
+resources the party is given there. `--farm=<area>` (new) keeps the party in that area at its safe
+stage once the Deep Maw falls (from the start with `--area`), and the series has a `mastery`
+column, the four areas' ranks (Mossy Hollow / Claypits / Old Crypt / Ember Deep). Measured on
+2026-12-15.
+
+### Fitting `KILLS`
+
+The spec began at `KILLS` 60 and asked for an area farmed alone by a party past the Deep Maw to
+reach rank 20 in 25 to 40 hours. Round 1 measured the kills an hour, for each seed and area, with
+
+```
+python tools/dev.py sim --seed=1 --minutes=1800 --buy-upgrades --spend-talents --winding --travel --recruit --farm=mossy_hollow --series=90
+```
+
+(the 226 player, who farms the area named from the hour the Deep Maw falls, near 11 hours, to 20
+hours; kills an hour are the area's kills over those hours). The hours to rank 20 count the kills
+the area already had when the farming began (Ember Deep's 5,000 or more, from the hours the
+travelling party spent there).
+
+| Seed | Area | Farming from | Kills then | Kills an hour | Hours to rank 20 at 60 | at 75 |
+|---|---|---|---|---|---|---|
+| 1 | Mossy Hollow | 11.30 h | 242 | 803 | 29.6 | 37.1 |
+| 1 | Claypits | 11.30 h | 1,309 | 992 | 22.9 | 28.9 |
+| 1 | Old Crypt | 11.30 h | 1,847 | 572 | 38.7 | 49.2 |
+| 1 | Ember Deep | 11.30 h | 5,912 | 1,143 | 15.8 | 21.1 |
+| 2 | Mossy Hollow | 11.61 h | 224 | 888 | 26.8 | 33.5 |
+| 2 | Claypits | 11.61 h | 1,342 | 1,191 | 19.0 | 24.1 |
+| 2 | Old Crypt | 11.61 h | 1,976 | 938 | 23.5 | 29.9 |
+| 2 | Ember Deep | 11.61 h | 5,346 | 824 | 22.6 | 29.9 |
+| 3 | Mossy Hollow | 10.50 h | 229 | 1,089 | 21.8 | 27.3 |
+| 3 | Claypits | 10.50 h | 1,349 | 1,211 | 18.7 | 23.7 |
+| 3 | Old Crypt | 10.50 h | 1,776 | 705 | 31.5 | 40.0 |
+| 3 | Ember Deep | 10.50 h | 5,636 | 1,060 | 17.3 | 23.0 |
+
+A party kills 570 to 1,210 monsters an hour at an area's safe stage, 950 on average: at `KILLS` 60
+(24,000 kills to rank 20) eight of the twelve were mastered in under 25 hours, the median near 22.
+Round 2 set `KILLS` to 75 (30,000 kills), which puts the median near 30 hours and seven of the
+twelve inside 25 to 40; the spread between areas is the areas' own (the Old Crypt's monsters take
+longest to kill, the Claypits' least), which no one `KILLS` can close. Two runs checked the
+estimate at 75, farmed to the end:
+
+| Seed | Area | Farming from | Rank 20 | Hours farmed |
+|---|---|---|---|---|
+| 2 | Mossy Hollow | 11.57 h | at 46 h | 34.4 (estimated 33.5) |
+| 1 | Old Crypt | 11.38 h | rank 19 at 60 h, 29,841 kills | over 48.6 (estimated 49.2) |
+
+`KILLS` stays at 75 after two rounds.
+
+### The travelling player over 45 hours
+
+```
+python tools/dev.py sim --seed=1 --minutes=4050 --buy-upgrades --spend-talents --winding --travel --recruit --series=270
+```
+
+as in spec 226's section, with spec 226's numbers beside each.
+
+| Milestone | Target | Seed 1 (226) | Seed 2 (226) | Seed 3 (226) | Average (226) |
+|---|---|---|---|---|---|
+| The Claypits open | 0.33 h | 0.30 h (0.30) | 0.34 h (0.34) | 0.30 h (0.30) | 0.31 h (0.31) |
+| The Old Crypt open | 2 h | 1.92 h (1.94) | 1.74 h (1.76) | 1.67 h (1.65) | 1.78 h (1.78) |
+| Ember Deep open | 6 h | 5.66 h (5.64) | 4.01 h (4.15) | 4.56 h (4.57) | 4.74 h (4.79) |
+| The Deep Maw beaten | 15 h | 11.38 h (11.70) | 11.57 h (11.78) | 10.58 h (10.96) | 11.18 h (11.48) |
+| The talent tree full | 3 h | 1.90 h (1.91) | 1.72 h (1.74) | 1.65 h (1.63) | 1.76 h (1.76) |
+| Lowest of the four at level 50 |  | 11.11 h (11.19) | 11.55 h (11.76) | 10.55 h (10.68) | 11.07 h (11.21) |
+| Drill Yard maxed |  | 22.75 h (29.05) | 25.79 h (31.99) | 22.85 h (29.17) | 23.80 h (30.07) |
+| Foragers maxed |  | 26.13 h (34.46) | 28.71 h (36.40) | 26.21 h (34.36) | 27.02 h (35.07) |
+| Sharp Blades maxed |  | 38.08 h (never) | 38.57 h (never) | 37.82 h (never) | 38.16 h |
+| Stout Armor maxed |  | 38.92 h (never) | 39.28 h (never) | 38.67 h (never) | 38.96 h |
+| Fat Purse maxed (the Camp maxed) |  | 44.81 h (never) | 44.25 h (never) | 44.58 h (never) | 44.55 h |
+| Provisions maxed |  | never in 45 h | never in 45 h | never in 45 h |  |
+
+The ranks of mastery (Mossy Hollow / Claypits / Old Crypt / Ember Deep), and Foragers / Drill
+Yard / Provisions with War Banner / Rampart / Trade Post / Deep Lore, the resources held and gold
+an hour, spec 226's beside them:
+
+| Hour | Seed 1 | Seed 2 | Seed 3 |
+|---|---|---|---|
+| 15 h | 1/4/4/10; 7 / 3 / 3; 23 / 22 / 1 / 10; 40,601 held (30,729); 349,702 gold/h (249,154) | 1/4/4/9; 7 / 3 / 3; 21 / 21 / 1 / 9; 35,895 held (26,790); 254,195 gold/h (186,576) | 1/4/5/10; 7 / 3 / 3; 23 / 22 / 1 / 10; 42,960 held (31,839); 348,584 gold/h (245,450) |
+| 30 h | 1/4/4/15; 10 / 5 / 5; 30 / 30 / 1 / 14; 146,756 held (97,648); 443,846 gold/h (268,953) | 1/4/4/14; 10 / 5 / 5; 29 / 28 / 1 / 14; 133,547 held (86,054); 527,842 gold/h (326,537) | 1/4/5/15; 10 / 5 / 5; 30 / 30 / 1 / 14; 150,325 held (99,238); 452,470 gold/h (279,182) |
+| 45 h | 1/4/4/18; 10 / 5 / 6; 34 / 34 / 1 / 17; 269,485 held (169,822); 500,992 gold/h (291,994) | 1/4/4/18; 10 / 5 / 6; 34 / 34 / 1 / 17; 275,913 held (169,725); 612,390 gold/h (345,794) | 1/4/5/18; 10 / 5 / 6; 34 / 34 / 1 / 17; 280,873 held (175,296); 543,081 gold/h (288,351) |
+
+What they say:
+
+- **The travelling player masters the area it stays in, and only that.** It leaves Mossy Hollow at
+  rank 1 (some 230 kills), the Claypits at 4 and the Old Crypt at 4 or 5, then stays in Ember Deep:
+  rank 9 or 10 at 15 hours, 14 or 15 at 30, 18 at 45, where it would be 20 near 50 hours. The
+  first three areas' ranks are what is left to earn by going back, some 28,000 kills each.
+- **Gold and resources rise with Ember Deep's rank, and with them what they buy.** Gold an hour
+  is 36 to 42% over 226's at 15 hours and 72 to 88% over it at 45 (the rank's +72% on every kill
+  and more upgrades); the resources held are 1.3 to 1.6 times 226's, nearly all embers. So the Colony's ranks come sooner: Drill Yard and Foragers
+  are maxed 6 to 8 hours earlier, War Banner and Rampart stand two to four ranks higher (34 / 34 at
+  45 hours, not 31 / 30), Deep Lore two higher, Provisions reaches 6 of 8, and the Camp's last
+  three upgrades, bought with embers, are maxed by 45 hours where 226 never did.
+- **The early hours do not move.** Every area opens within a few hundredths of 226's, the talent
+  tree as soon; ranks below 5 add at most a fifth to an area's gold, and the party leaves each area
+  before more. The Deep Maw falls 0.3 hours sooner (11.18) and level 50 comes 0.14 sooner, from the
+  ranks above that Ember Deep's mastery paid for. XP an hour is 2 to 6% over 226's (14% for seed 3
+  at 45 hours), from the upgrades bought sooner, for mastery adds none; the fielded four reach 81 or 82 at 45 hours, not 80, and the bench 65 or 66,
+  not 63 or 64.
+
+### Seed 1
+
+```
+real h        area         stage  levels     bench    gold  gold/h    xp/h  wipes   mastery
+  3.00   old_crypt    5 (safe 5)   27-27     14/25    4392   47231   54759     27   1/4/2/0
+  6.00  ember_deep    5 (safe 5)   34-34  14/25/33    5245   81254   85133     26   1/4/4/2
+  9.00  ember_deep    5 (safe 5)   45-45  25/29/35   17235  251199  257225     26   1/4/4/6
+ 12.00  ember_deep    9 (safe 9)   51-51  33/35/39   28118  308124  291193     22   1/4/4/9
+ 15.00  ember_deep    9 (safe 9)   56-56  38/39/42   45960  349702  301824     22  1/4/4/10
+ 18.00  ember_deep    9 (safe 9)   60-60  43/44/46  100277  386916  323986     23  1/4/4/11
+ 21.00  ember_deep  11 (safe 10)   64-64  46/47/49  144167  407712  333057     21  1/4/4/13
+ 24.00  ember_deep  14 (safe 14)   67-67  50/50/52  127030  432567  321753     17  1/4/4/14
+ 27.00  ember_deep  15 (safe 14)   69-69  53/53/54  122241  434634  315826     20  1/4/4/14
+ 30.00  ember_deep  15 (safe 14)   71-71  55/56/57  124657  443846  316613     20  1/4/4/15
+ 33.00  ember_deep  14 (safe 14)   74-74  57/58/59  244932  446192  324456     21  1/4/4/16
+ 36.00  ember_deep  14 (safe 14)   76-76  59/60/61  190539  460611  329503     20  1/4/4/16
+ 39.00  ember_deep  14 (safe 14)   77-77  61/62/62   48223  483370  338208     20  1/4/4/17
+ 42.00  ember_deep  14 (safe 14)   79-79  63/63/64  141679  491435  340861     20  1/4/4/17
+ 45.00  ember_deep  14 (safe 14)   81-81  65/65/66   93207  500992  348121     20  1/4/4/18
+
+area_opened mossy_hollow 0.00
+area_opened claypits 0.30
+area_opened old_crypt 1.92
+area_opened ember_deep 5.66
+camp_maxed 44.81
+colony_maxed never
+guardian_beaten mossy_hollow 0.30
+guardian_beaten claypits 1.92
+guardian_beaten old_crypt 5.66
+guardian_beaten ember_deep 11.38
+level 10 0.28
+level 24 1.90
+level 50 11.11
+level 100 never
+tree_full 1.90
+upgrade_maxed field_medicine 1.12
+upgrade_maxed quick_march 1.26
+upgrade_maxed drill_yard 22.75
+upgrade_maxed foragers 26.13
+upgrade_maxed sharp_blades 38.08
+upgrade_maxed stout_armor 38.92
+upgrade_maxed fat_purse 44.81
+upgrade_maxed colony_banner never
+upgrade_maxed colony_rampart never
+upgrade_maxed deep_lore never
+upgrade_maxed provisions never
+upgrade_maxed trade_post never
+```
+
+### Seed 2
+
+```
+real h        area         stage  levels     bench    gold  gold/h    xp/h  wipes   mastery
+  3.00   old_crypt    5 (safe 5)   29-29     13/24      73   63075   73486     27   1/4/3/0
+  6.00  ember_deep    5 (safe 5)   39-39  18/25/32    2537  148901  153226     25   1/4/4/4
+  9.00  ember_deep    5 (safe 5)   45-45  26/29/34   39296  202201  196516     24   1/4/4/6
+ 12.00  ember_deep    9 (safe 9)   50-50  31/34/37   23384  230406  214080     22   1/4/4/8
+ 15.00  ember_deep    9 (safe 9)   54-54  36/37/40   74148  254195  221683     22   1/4/4/9
+ 18.00  ember_deep   10 (safe 9)   57-57  39/40/43   18123  268157  225209     22  1/4/4/10
+ 21.00  ember_deep   10 (safe 9)   60-60  43/44/46   66627  291351  243452     22  1/4/4/11
+ 24.00  ember_deep  14 (safe 13)   63-63  46/47/48   22975  333456  267924     19  1/4/4/12
+ 27.00  ember_deep  14 (safe 14)   67-67  50/50/52  188863  493576  376620     20  1/4/4/13
+ 30.00  ember_deep  14 (safe 14)   70-70  53/54/55  220535  527842  394769     20  1/4/4/14
+ 33.00  ember_deep  14 (safe 14)   72-72  56/57/58  146836  531479  391212     20  1/4/4/15
+ 36.00  ember_deep  14 (safe 14)   75-75  59/59/60   77922  541947  396800     20  1/4/4/16
+ 39.00  ember_deep  14 (safe 14)   77-77  61/62/62  242056  576708  418520     20  1/4/4/16
+ 42.00  ember_deep  14 (safe 14)   79-79  63/64/64  215569  586131  419621     20  1/4/4/17
+ 45.00  ember_deep  18 (safe 17)   82-82  65/66/66  501291  612390  432391     17  1/4/4/18
+
+area_opened mossy_hollow 0.00
+area_opened claypits 0.34
+area_opened old_crypt 1.74
+area_opened ember_deep 4.01
+camp_maxed 44.25
+colony_maxed never
+guardian_beaten mossy_hollow 0.34
+guardian_beaten claypits 1.74
+guardian_beaten old_crypt 4.01
+guardian_beaten ember_deep 11.57
+level 10 0.32
+level 24 1.72
+level 50 11.55
+level 100 never
+tree_full 1.72
+upgrade_maxed field_medicine 1.06
+upgrade_maxed quick_march 1.17
+upgrade_maxed drill_yard 25.79
+upgrade_maxed foragers 28.71
+upgrade_maxed sharp_blades 38.57
+upgrade_maxed stout_armor 39.28
+upgrade_maxed fat_purse 44.25
+upgrade_maxed colony_banner never
+upgrade_maxed colony_rampart never
+upgrade_maxed deep_lore never
+upgrade_maxed provisions never
+upgrade_maxed trade_post never
+```
+
+### Seed 3
+
+```
+real h        area         stage  levels     bench    gold  gold/h    xp/h  wipes   mastery
+  3.00   old_crypt    5 (safe 5)   29-29     16/24    1088   60198   69135     30   1/4/3/0
+  6.00  ember_deep    5 (safe 5)   38-38  19/25/33    5221  130124  145341     25   1/4/5/4
+  9.00  ember_deep    5 (safe 5)   46-46  27/30/36   39917  224062  246936     25   1/4/5/7
+ 12.00  ember_deep    9 (safe 9)   52-52  33/35/39   13502  290199  268448     22   1/4/5/9
+ 15.00  ember_deep   10 (safe 9)   56-56  38/39/42   92934  348584  285019     22  1/4/5/10
+ 18.00  ember_deep    9 (safe 9)   60-60  42/43/45  105064  372854  292926     23  1/4/5/11
+ 21.00  ember_deep    9 (safe 9)   63-63  46/47/48  105153  393112  307240     23  1/4/5/13
+ 24.00  ember_deep  14 (safe 14)   66-66  49/50/51   85174  431620  327592     16  1/4/5/13
+ 27.00  ember_deep  14 (safe 14)   69-69  52/53/54   98135  440550  322882     20  1/4/5/14
+ 30.00  ember_deep  14 (safe 14)   71-71  55/55/56  126424  452470  322817     20  1/4/5/15
+ 33.00  ember_deep  14 (safe 14)   74-74  57/58/59  325499  472459  336611     20  1/4/5/15
+ 36.00  ember_deep  14 (safe 14)   76-76  59/60/61  314214  474980  336513     20  1/4/5/16
+ 39.00  ember_deep  14 (safe 14)   77-77  61/62/62  145081  474431  332319     20  1/4/5/17
+ 42.00  ember_deep  14 (safe 14)   79-79  63/63/64  247497  494421  340658     20  1/4/5/17
+ 45.00  ember_deep  18 (safe 17)   81-81  65/65/66  325290  543081  375305     17  1/4/5/18
+
+area_opened mossy_hollow 0.00
+area_opened claypits 0.30
+area_opened old_crypt 1.67
+area_opened ember_deep 4.56
+camp_maxed 44.58
+colony_maxed never
+guardian_beaten mossy_hollow 0.30
+guardian_beaten claypits 1.67
+guardian_beaten old_crypt 4.56
+guardian_beaten ember_deep 10.58
+level 10 0.27
+level 24 1.65
+level 50 10.55
+level 100 never
+tree_full 1.65
+upgrade_maxed field_medicine 0.97
+upgrade_maxed quick_march 1.04
+upgrade_maxed drill_yard 22.85
+upgrade_maxed foragers 26.21
+upgrade_maxed sharp_blades 37.82
+upgrade_maxed stout_armor 38.67
+upgrade_maxed fat_purse 44.58
+upgrade_maxed colony_banner never
+upgrade_maxed colony_rampart never
+upgrade_maxed deep_lore never
+upgrade_maxed provisions never
+upgrade_maxed trade_post never
+```

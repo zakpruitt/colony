@@ -211,15 +211,17 @@ func _start_work(run: Expedition, path: SidePath) -> void:
 	run._emit(SimEvent.Kind.GATE_STARTED, hero.id, gate, ticks)
 
 
-## Opens the cache of the side path [param run]'s party is on: gold for the party, XP for every
-## hero going down, standing or fallen, and the bench's share of it, and the area's resource,
-## perhaps a new class's artifact, and the cache is empty from this tick.
+## Opens the cache of the side path [param run]'s party is on: gold for the party (grown by the
+## area's mastery as by the gold upgrades), XP for every hero going down, standing or fallen, and
+## the bench's share of it, and the area's resource, perhaps a new class's artifact, and the cache
+## is empty from this tick.
 func _pay(run: Expedition) -> void:
 	_paid = true
 	_opened[Vector2i(run.depth, run.side_path)] = run._tick
 	run._emit(SimEvent.Kind.CACHE_OPENED, _opener, -1, run.side_path)
 	var base: int = SidePathRules.gold_at(run, run.depth)
-	var gold: int = roundi(base * run._upgrade(UpgradeDef.Stat.GOLD))
+	var mastered: float = run.mastery.bonus(run.place)
+	var gold: int = roundi(base * run._upgrade(UpgradeDef.Stat.GOLD) * mastered)
 	run._party.gold += gold
 	run._emit(SimEvent.Kind.GOLD_GAINED, _opener, -1, gold)
 	var xp: int = SidePathRules.xp_at(run, run.depth)

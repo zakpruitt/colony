@@ -29,6 +29,7 @@
 <nav class="contents" aria-label="On this page"><p>On this page</p><ol>
     <li><a href="#labyrinth">The labyrinth and its stages</a></li>
     <li><a href="#areas">Areas</a></li>
+    <li><a href="#mastery">Mastery</a></li>
     <li><a href="#safe">Safe stages, the target and Auto</a></li>
     <li><a href="#guardians">Guardians</a></li>
     <li><a href="#wipes">Wipes</a></li>
@@ -113,6 +114,27 @@ strong as the stage's level makes it (<a href="monsters.html#growth">how monster
   <li><strong>The same seed gives the same labyrinth.</strong> Every area's stages are generated from the
   game's seed, so they are the same every time you come back.</li>
 </ul>
+<h2 id="mastery">Mastery</h2>
+<p>Every area keeps count of the monsters the party has killed there (a guardian counts ten), and the
+count earns the area a <strong>mastery</strong> of up to 20 ranks. Rank <em>n</em> asks for 75 &times;
+<em>n</em> &times; <em>n</em> kills, so each rank asks for more than the one before. Each rank adds
+<strong>4%</strong> to the gold and the resources the party is given in that area: kills, quests and
+caches, on top of Fat Purse and the Foragers. Rank 20 is +80%. XP is not touched.</p>
+<div class="table-wrap"><table class="num">
+  <tr><th>Rank</th><th>1</th><th>2</th><th>3</th><th>5</th><th>10</th><th>15</th><th>20</th></tr>
+  <tr><td>Kills there</td><td>75</td><td>300</td><td>675</td><td>1,875</td><td>7,500</td><td>16,875</td><td>30,000</td></tr>
+  <tr><td>Gold and resources there</td><td>+4%</td><td>+8%</td><td>+12%</td><td>+20%</td><td>+40%</td><td>+60%</td><td>+80%</td></tr>
+</table></div>
+<p>It is a long goal and a reason to go back: a party that has beaten the Deep Maw kills some 600 to
+1,200 monsters an hour in an area it farms, about 950 on average, so an area farmed alone reaches rank 20
+in about 30 hours, and four areas to master make a hundred hours or more. A party that only follows the game forward leaves Mossy
+Hollow at rank 1 and the Claypits and the Old Crypt at rank 4 or 5, and stands near rank 18 in Ember Deep
+after 45 hours.</p>
+<p>A rank gained is written in the journal and passes in the ticker (<em>Mossy Hollow mastered to rank 3:
++12% gold and resources there</em>); one gained while you were away is in the report. On the
+<a href="loop.html#travel">Map</a> each open area's row shows its rank, a thin bar in the area's light to
+the next rank and what it adds there (<em>Mastery 3: +12% here</em>); the mouse on that line gives the kills
+and the kills the next rank asks for. An area not yet open shows nothing of it.</p>
 <h2 id="safe">Safe stages, the target and Auto</h2>
 <ul>
   <li><strong>The target</strong> is the stage the party is trying to be on. Short of it, the party
@@ -379,6 +401,7 @@ the sound switch), and the game's own window in <code>colony.window</code>.</p>
     <li>167 The camp in Deepglow</li>
     <li>173 The party waits short of a gate</li>
     <li>180 The old palette leaves the game</li>
+    <li>227 Area mastery</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="index.html">&larr; Start here</a><a href="combat.html">Combat &rarr;</a></nav>

@@ -108,6 +108,8 @@ var chambers: Chambers
 var work: QuestWork
 ## What the benched heroes earn and gather, and the XP any hero is given.
 var bench: BenchWork
+## The monsters killed in each area, and the ranks they earn.
+var mastery: AreaMastery
 var wariness: GuardianWariness = GuardianWariness.new()
 
 var _labyrinth: Labyrinth
@@ -172,6 +174,7 @@ func _init(first_labyrinth: Labyrinth, party: Party, rng: SimRng) -> void:
 	chambers = Chambers.new(first_labyrinth, _here, rng)
 	work = QuestWork.new(self)
 	bench = BenchWork.new(self)
+	mastery = AreaMastery.new(self)
 	# By Arrival's rule, so revival and loading agree with it.
 	_place(Arrival.column(_labyrinth, 1))
 
@@ -332,6 +335,7 @@ func hash_parts() -> Array:
 	parts.append_array(_orders.hash_parts(self))
 	parts.append_array(wariness.hash_parts())
 	parts.append_array(bench.hash_parts())
+	parts.append_array(mastery.hash_parts())
 	return parts
 
 
@@ -568,7 +572,8 @@ func _take_battle_events(standing: int) -> int:
 
 
 ## XP for every hero going down, standing or fallen, and the bench's share of it, and gold for the
-## party, both grown by the level [param dead] was killed at ([KillReward]).
+## party, both grown by the level [param dead] was killed at ([KillReward]), the gold by the
+## area's mastery too, which counts the kill.
 func _reward(dead: Combatant) -> void:
 	var def: MonsterDef = Content.monster(dead.def_id)
 	var xp: int = KillReward.xp(def, dead.level)
@@ -589,10 +594,11 @@ func _reward(dead: Combatant) -> void:
 	var gold: int = KillReward.gold(rolled, def, dead.level)
 	if _labyrinth.level(_battle_key.x).chambers[_battle_key.y].kind == LabyrinthChamber.Kind.VAULT:
 		gold *= _VAULT_GOLD_FACTOR
-	gold = roundi(gold * _upgrade(UpgradeDef.Stat.GOLD))
+	gold = roundi(gold * _upgrade(UpgradeDef.Stat.GOLD) * mastery.bonus(_here.id))
 	_party.gold += gold
 	_emit(SimEvent.Kind.GOLD_GAINED, dead.id, -1, gold)
 	ResourceDrops.on_kill(self, dead, def)
+	mastery.count(_here.id, def.guardian)
 	if def.guardian:
 		_areas.guardians_beaten[_here.id] = true
 		_emit(SimEvent.Kind.GUARDIAN_SLAIN, dead.id, -1, _battle_key.x)

@@ -63,7 +63,9 @@ func test_r2_the_party_gathers_it_by_fighting_there() -> void:
 	assert_gt(large.x * 2, large.y, "large monsters usually drop (%d of %d)" % [large.x, large.y])
 	var pits_small: Vector2i = _drop_share(clay_run, MonsterDef.Size.SMALL)
 	assert_lt(pits_small.x * 2, pits_small.y, "and the small ones there only sometimes")
-	# Each drop is the area's own, as much as its size and stage give.
+	# Each drop is the area's own, as much as its size and stage give (while the area has no
+	# rank of mastery, which adds to it).
+	var sized: int = 0
 	for watched: Dictionary in [hollow, clay_run]:
 		var wanted: int = _index(GLOWCAPS) if watched == hollow else _index(CLAY)
 		for kill: Array in watched["kills"]:
@@ -73,7 +75,11 @@ func test_r2_the_party_gathers_it_by_fighting_there() -> void:
 			assert_eq(drop.target_id, wanted, "the area's resource")
 			var size: MonsterDef.Size = kill[0]
 			var stage: int = kill[1]
-			assert_eq(drop.amount, ResourceDrops.amount_at(size, stage), "by size and stage")
+			var tick: int = kill[4]
+			if _unmastered(watched, tick):
+				assert_eq(drop.amount, ResourceDrops.amount_at(size, stage), "by size and stage")
+				sized += 1
+	assert_gt(sized, 0, "(drops weighed before the first rank)")
 	assert_eq(ResourceDrops.amount_at(MonsterDef.Size.SMALL, 1), 1, "a small drop on stage 1")
 	assert_eq(ResourceDrops.amount_at(MonsterDef.Size.LARGE, 1), 2, "a large one")
 	assert_eq(ResourceDrops.amount_at(MonsterDef.Size.BOSS, 1), 6, "a guardian's")
@@ -133,6 +139,7 @@ func test_r2_the_party_gathers_it_by_fighting_there() -> void:
 			assert_eq(guardian_drop.amount, 12, "several: 12 glowcaps on stage 5")
 	# A quest finished pays some too: the worker gets the area's resource for the party.
 	var quests: int = 0
+	var quests_weighed: int = 0
 	for watched: Dictionary in [hollow, clay_run]:
 		var events: Array[SimEvent] = watched["events"]
 		for i: int in events.size():
@@ -154,14 +161,16 @@ func test_r2_the_party_gathers_it_by_fighting_there() -> void:
 					if events[back].kind == SimEvent.Kind.DEPTH_CHANGED:
 						quest_stage = events[back].amount
 						break
-				if quest_stage > 0:
+				if quest_stage > 0 and _unmastered(watched, events[i].tick):
 					assert_eq(
 						paid.amount,
 						ResourceDrops.amount_at(MonsterDef.Size.LARGE, quest_stage),
 						"as much as a large monster's drop there"
 					)
+					quests_weighed += 1
 				quests += 1
 	assert_gt(quests, 0, "(quests were done)")
+	assert_gt(quests_weighed, 0, "(quests' pay weighed before the first rank)")
 	# The party keeps every drop.
 	var total: int = 0
 	for event: SimEvent in clay_run["events"]:

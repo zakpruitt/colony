@@ -54,13 +54,13 @@ static func on_cache(run: Expedition, opener: int, stage: int, drops: int) -> vo
 	_give(run, opener, drops * amount_at(MonsterDef.Size.LARGE, stage))
 
 
-## Gives the party [param amount] of the area's resource, with what the foragers add
-## ([method BenchWork.forage]), telling of it as from [param source].
+## Gives the party [param amount] of the area's resource, with what the foragers and the area's
+## mastery add ([method BenchWork.forage]), telling of it as from [param source].
 static func _give(run: Expedition, source: int, amount: int) -> void:
 	var id: StringName = run._here.resource
 	var position: int = Content.resource_ids().find(id)
 	if position < 0 or amount <= 0:
 		return
-	var given: int = run.bench.forage(id, amount)
+	var given: int = run.bench.forage(id, amount, run.mastery.bonus(run._here.id))
 	run._party.set_resource(id, run._party.resource(id) + given)
 	run._emit(SimEvent.Kind.RESOURCE_GAINED, source, position, given)

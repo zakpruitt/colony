@@ -132,7 +132,10 @@ func test_r11_still_deterministic() -> void:
 				_hash_before_resources(sim), before, "seed %d sample %d" % [seed_value, samples]
 			)
 			var includes: bool = sim.party.has_resources() or sim.expedition.travel.is_beaten(MOSSY)
-			assert_eq(sim.state_hash() != before, includes, "changed only with resources in it")
+			includes = includes or sim.expedition.mastery.kills(sim.expedition.place) > 0
+			assert_eq(
+				sim.state_hash() != before, includes, "changed only with resources or kills in it"
+			)
 			if includes:
 				changed += 1
 			samples += 1

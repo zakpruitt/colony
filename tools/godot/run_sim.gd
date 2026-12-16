@@ -4,7 +4,7 @@ extends SceneTree
 ## Run: godot --headless --path . -s res://tools/godot/run_sim.gd -- --seed=1 --minutes=10
 ##      [--target-depth=3] [--stable-seconds=120] [--buy-upgrades=true] [--timeline=true]
 ##      [--area=claypits] [--spend-talents=true] [--winding=true] [--travel=true] [--series=E]
-##      [--recruit=true]
+##      [--recruit=true] [--farm=mossy_hollow]
 ## or, more simply: python tools/dev.py sim --seed=1 --minutes=10
 ##
 ## With --buy-upgrades the run buys the cheapest upgrade it can afford whenever it can.
@@ -29,7 +29,13 @@ extends SceneTree
 ## With --recruit each class waiting at camp is recruited as soon as the party can pay its request
 ## (before any upgrade is bought), and the summary lists the benched heroes ("bench"), each with
 ## its class, level and XP; each row of --series also lists their levels ("bench_levels").
-## Every summary holds "milestones", the real hours each first held ([SimSeries]), and
+## With --farm the party farms that area: once the last area's guardian (the Deep Maw) falls, or
+## from the start when --area is given too, it is sent to the area's safe stage and stays there
+## (auto-push off, --travel no longer moving it); the summary's "farm" gives the area, the real
+## hours farming began and the area's kills then ("from_hours" and "kills_from", null if it never
+## did).
+## Every summary holds each area's mastery ("mastery": its rank and kills, by id) and
+## "milestones", the real hours each first held ([SimSeries]), and
 ## "state_hash", the simulation's at the end; with --series=E it also holds "series", a row
 ## every E game minutes.
 ## The summary is printed on one line that starts with "[sim] ".
@@ -69,6 +75,16 @@ func _init() -> void:
 			return
 		sim.expedition.travel.open[area] = true
 		sim.set_destination(area, maxi(_option(options, "target-depth", "1").to_int(), 1))
+	var farm := StringName(_option(options, "farm", ""))
+	if options.has("farm") and Content.area(farm) == null:
+		push_error("run_sim: unknown area '%s' to farm" % farm)
+		quit(1)
+		return
+	var farm_from: Variant = null
+	var farm_kills: Variant = null
+	if options.has("farm") and options.has("area"):
+		farm_from = _farm(sim, farm)
+		farm_kills = sim.expedition.mastery.kills(farm)
 	var buying: bool = options.has("buy-upgrades")
 	var spending: bool = options.has("spend-talents")
 	var travelling: bool = options.has("travel")
@@ -111,7 +127,7 @@ func _init() -> void:
 		for event: SimEvent in events:
 			match event.kind:
 				SimEvent.Kind.AREA_OPENED:
-					if travelling:
+					if travelling and farm_from == null:
 						sim.set_destination(Content.area_ids()[event.amount], 1)
 				SimEvent.Kind.ENCOUNTER_STARTED:
 					guardian_fight = _holds_guardian(sim.expedition)
@@ -119,6 +135,11 @@ func _init() -> void:
 						_first(firsts, "guardian_met", now)
 				SimEvent.Kind.GUARDIAN_SLAIN:
 					_first(firsts, "guardian_beaten", now)
+					var last: StringName = Content.area_ids().back()
+					var maw: bool = sim.expedition.travel.is_beaten(last)
+					if options.has("farm") and farm_from == null and maw:
+						farm_from = _farm(sim, farm)
+						farm_kills = sim.expedition.mastery.kills(farm)
 					var slain: Combatant = fight.combatant(event.source_id) if fight else null
 					if king_won == null and slain != null and slain.def_id == &"slime_king":
 						king_won = now
@@ -196,6 +217,7 @@ func _init() -> void:
 		"open_areas": _open_areas(sim),
 		"slime_king_won": king_won,
 		"wipes_before_slime_king": wipes_before_king,
+		"mastery": _mastery(sim),
 		"milestones": series.milestones(),
 		"state_hash": sim.state_hash(),
 	}
@@ -203,6 +225,8 @@ func _init() -> void:
 		summary["series"] = series.rows
 	if options.has("winding"):
 		summary["caches_opened"] = caches
+	if options.has("farm"):
+		summary["farm"] = {"area": String(farm), "from_hours": farm_from, "kills_from": farm_kills}
 	if recruiting:
 		var bench: Array[Dictionary] = []
 		for hero: Hero in sim.party.bench:
@@ -235,6 +259,28 @@ func _areas(sim: Simulation) -> Dictionary:
 		var kept: Vector2i = sim.expedition.travel.progress_of(id)
 		areas[String(id)] = {"safe": kept.x, "furthest": kept.y}
 	return areas
+
+
+## Each area's mastery, by id: its rank and its kills.
+func _mastery(sim: Simulation) -> Dictionary:
+	var each: Dictionary = {}
+	for id: StringName in Content.area_ids():
+		var mastery: AreaMastery = sim.expedition.mastery
+		each[String(id)] = {"rank": mastery.rank(id), "kills": mastery.kills(id)}
+	return each
+
+
+## Sends [param sim]'s party to stay in area [param farm] at its safe stage, auto-push off;
+## returns the real hours now, when the farming began.
+func _farm(sim: Simulation, farm: StringName) -> float:
+	sim.set_auto_push(false)
+	var safe: int = maxi(sim.expedition.travel.progress_of(farm).x, 1)
+	if farm == sim.expedition.area:
+		sim.set_target_depth(sim.expedition.last_stable_depth)
+	else:
+		sim.expedition.travel.open[farm] = true
+		sim.set_destination(farm, safe)
+	return GamePace.real(sim.seconds()) / 3600.0
 
 
 ## The open areas' ids, in area order.

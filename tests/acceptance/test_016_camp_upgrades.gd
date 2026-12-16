@@ -22,50 +22,51 @@ const UPGRADES: Array = [
 ## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
 ## Re-recorded by spec 222, whose kills pay by level and whose fallen heroes learn too.
 ## Re-recorded by spec 224, whose guardians are walls a beaten party keeps from.
+## Re-recorded by spec 227, whose kills are counted by area and pay more as its ranks grow.
 const RECORDED_HASHES: Dictionary = {
 	3:
 	[
-		1807005561,
-		2858935265,
-		941330857,
-		22421009,
-		3694314007,
-		565987509,
-		3123065388,
-		2208923286,
+		3865401744,
+		1490600992,
+		755527227,
+		2269055372,
+		965516715,
+		1837109884,
+		3002747598,
+		2865113655,
 	],
 	11:
 	[
-		3045479413,
-		1822067326,
-		2326504704,
-		3220780415,
-		1109934183,
-		1459009369,
-		1950579636,
-		3846855506,
+		2255266491,
+		1108374187,
+		2106930442,
+		2223660779,
+		379221388,
+		1799055794,
+		594437570,
+		867133187,
 	],
 	5:
 	[
-		2310126724,
-		1676554700,
-		3689666046,
-		1429473726,
-		2945762199,
-		999929202,
-		2868035298,
-		46349879,
+		686196268,
+		603228971,
+		212169799,
+		2935779311,
+		1283555761,
+		3806509002,
+		4070279585,
+		4057293680,
 	],
 	17:
 	[
-		1860316453,
-		1568696653,
-		2809877123,
-		388821468,
-		2465870538,
-		2441126188,
-		2057655599,
-		4135421458,
+		2726932887,
+		3162416534,
+		3055189147,
+		4069939803,
+		1876604100,
+		2120763768,
+		357997833,
+		3017999372,
 	],
 }
 const HOUR_TICKS: int = 36_000
@@ -314,12 +315,14 @@ func test_r4_upgrades_change_the_game() -> void:
 	for i: int in 6000:
 		poor.step()
 		rich.step()
+		# Kills before the area's first rank of mastery (spec 227), which adds a share of its own.
+		var unmastered: bool = poor.expedition.mastery.rank(poor.expedition.place) == 0
 		# Kills only: a quest's gold is not the purse's (its source is the worker).
 		for event: SimEvent in _events_of(poor.drain_events(), SimEvent.Kind.GOLD_GAINED):
-			if event.source_id >= Expedition.FIRST_MONSTER_ID:
+			if event.source_id >= Expedition.FIRST_MONSTER_ID and unmastered:
 				poor_gold.append(event.amount)
 		for event: SimEvent in _events_of(rich.drain_events(), SimEvent.Kind.GOLD_GAINED):
-			if event.source_id >= Expedition.FIRST_MONSTER_ID:
+			if event.source_id >= Expedition.FIRST_MONSTER_ID and unmastered:
 				rich_gold.append(event.amount)
 	assert_gt(poor_gold.size(), 5, "kills pay gold")
 	assert_eq(rich_gold.size(), poor_gold.size(), "the same kills")

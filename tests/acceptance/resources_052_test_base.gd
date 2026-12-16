@@ -25,28 +25,29 @@ const AWAY: Vector2 = Vector2(320, 200)
 ## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
 ## Re-recorded by spec 222, whose kills pay by level and whose fallen heroes learn too.
 ## Re-recorded by spec 224, whose guardians are walls a beaten party keeps from.
+## Re-recorded by spec 227, whose kills pay more as an area's mastery grows (its own part left out).
 const HASHES_BEFORE: Dictionary = {
 	3:
 	[
 		3153218271,
 		951220963,
-		2953809874,
-		539553271,
-		3547141571,
-		2828170074,
-		1355964294,
-		1991845311,
+		31490036,
+		2041981016,
+		1831882300,
+		950312200,
+		689181693,
+		2388402067,
 	],
 	11:
 	[
 		285738077,
 		1819368090,
-		1563236778,
-		2964113635,
-		1317455453,
-		137008628,
-		4208429302,
-		1265896975,
+		1164646873,
+		1470141049,
+		1817388735,
+		3798805492,
+		758448125,
+		2992382691,
 	],
 }
 ## R10: minutes the Mossy-only party plays, and the most it may then take to hold clay.
@@ -107,20 +108,31 @@ func _watch(sim: Simulation, ticks: int) -> Dictionary:
 	var kills: Array = []
 	var drops: Dictionary = {}
 	var events: Array[SimEvent] = []
+	# The tick from which the area's mastery (spec 227) may add to a drop; -1 while it cannot.
+	var mastered_at: int = -1
 	for i: int in ticks:
 		var fight: Battle = sim.expedition.battle
 		var stage: int = sim.expedition.depth
 		sim.step()
+		if mastered_at < 0 and sim.expedition.mastery.rank(sim.expedition.place) > 0:
+			mastered_at = sim.tick
 		for event: SimEvent in sim.drain_events():
 			events.append(event)
 			if event.kind == SimEvent.Kind.DIED and event.source_id >= Expedition.FIRST_MONSTER_ID:
 				var dead: Combatant = fight.combatant(event.source_id) if fight != null else null
 				if dead != null:
 					var def: MonsterDef = Content.monster(dead.def_id)
-					kills.append([def.size, stage, dead.id, dead.def_id])
+					kills.append([def.size, stage, dead.id, dead.def_id, event.tick])
 			elif event.kind == SimEvent.Kind.RESOURCE_GAINED:
 				drops[event.source_id] = event
-	return {"kills": kills, "drops": drops, "events": events}
+	return {"kills": kills, "drops": drops, "events": events, "mastered_at": mastered_at}
+
+
+## True when an event of [param tick] in [param watched] came before the area's mastery could add
+## to what the party is given.
+static func _unmastered(watched: Dictionary, tick: int) -> bool:
+	var from: int = watched["mastered_at"]
+	return from < 0 or tick < from
 
 
 ## Of [param watched]'s kills of size [param size], the share that dropped something.
@@ -151,12 +163,15 @@ func _in_claypits(level: int) -> Simulation:
 
 
 ## [param sim]'s state hash as it was before this spec: without the resources held and the
-## guardians beaten (spec 016 R5's recorded hashes are of this).
+## guardians beaten (spec 016 R5's recorded hashes are of this), nor spec 227's kills by area.
 func _hash_before_resources(sim: Simulation) -> int:
 	var party_parts: Array = sim.party.hash_parts()
 	if sim.party.has_resources():
 		party_parts.pop_back()
 	var run_parts: Array = sim.expedition.hash_parts()
+	var last_part: Variant = run_parts.back()
+	if last_part is Array and (last_part as Array).size() == 2 and last_part[0] == "mastery":
+		run_parts.pop_back()
 	for part: Variant in run_parts:
 		if part is Array and (part as Array).size() == 4 and (part as Array)[0] == "areas":
 			var travel_parts: Array = (part as Array)[3]

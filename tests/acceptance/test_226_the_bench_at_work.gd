@@ -17,7 +17,8 @@ const HOUR: float = 3600.0
 ## A fresh game's state hash on seed [constant SEED], and after two minutes of play, measured
 ## with dev.py sim on the code before the three upgrades.
 const FRESH_HASH: int = 908131921
-const PLAYED_HASH: int = 1608629102
+## Re-recorded by spec 227, whose kills by area are in the hash once there is one.
+const PLAYED_HASH: int = 3737895401
 
 ## Deleted with its backup after each test and after the last one (ColonyTest).
 var _path: String = save_path()

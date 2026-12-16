@@ -80,6 +80,10 @@ func run(budget_usec: int) -> bool:
 					report.wipes += 1
 				SimEvent.Kind.UPGRADE_BOUGHT:
 					report.upgrades_bought += 1
+				SimEvent.Kind.MASTERY_GAINED:
+					var areas: Array[StringName] = Content.area_ids()
+					if event.target_id >= 0 and event.target_id < areas.size():
+						report.mastery_ranks[areas[event.target_id]] = event.amount
 				SimEvent.Kind.RESOURCE_GAINED:
 					var ids: Array[StringName] = Content.resource_ids()
 					if event.target_id >= 0 and event.target_id < ids.size():

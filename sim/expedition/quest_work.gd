@@ -107,7 +107,9 @@ func step(run: Expedition) -> void:
 	var def: QuestDef = Content.quest(_quest)
 	var quest_index: int = Content.quest_ids().find(_quest)
 	var amount: int = def.reward_at(run.level_at(_key.x))
-	# The event tells what each hero is given: XP with the XP upgrades, gold as it is.
+	if def.reward != QuestDef.Reward.XP:
+		amount = roundi(amount * run.mastery.bonus(run.place))
+	# The event tells what each hero is given: XP with the XP upgrades, gold with the mastery.
 	var given: int = (
 		run._party.upgrades.xp_of(amount) if def.reward == QuestDef.Reward.XP else amount
 	)

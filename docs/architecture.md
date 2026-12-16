@@ -636,7 +636,8 @@ values: a format version, the seed, the tick, the gold, each hero's class, level
 last stable depth, deepest depth, target depth and auto-push, the rank of each camp upgrade (spec 016), the auto-buy switch (spec 022)
 each hero's talents and paragon points (spec 051), the party's orders (spec 035), and the resources it holds
 and the guardians it has beaten (spec 052), the bench and the artifacts found (spec 112), and the
-hundredths of each resource the foragers keep for its next gain (`forage_kept`, spec 226).
+hundredths of each resource the foragers keep for its next gain (`forage_kept`, spec 226), and the
+monsters killed in each area (`mastery`, spec 227).
 Positions, a fight in progress, chamber timers and
 random streams are not saved: `Simulation.from_save(data)` makes a new simulation from the seed and stands the
 party up the way revival does (`Arrival.from_save`), alive and full at the arrival point of its last
@@ -1043,6 +1044,25 @@ a real minute, at the level reached, and none of its talent points or microskill
 shelf (`ShopWindow.Page.COLONY`); the journal tells of an upgrade opened once, on the guardian
 slain that opened it. On screen, the `Purse` (spec 061) shows
 the counts and `ResourceEffects` (made by `CombatEffects`) sends a drop's icons rising from the monster to it.
+
+**Area mastery** (spec 227). `Expedition.mastery`, an `AreaMastery` (`sim/expedition/area_mastery.gd`,
+holding the expedition by a `WeakRef` as `BenchWork` does), counts the monsters killed in each area
+(`count`, from `Expedition._reward`, after the kill's gold and drop; a guardian counts
+`GUARDIAN_KILLS`, 10). An area's rank is the highest `n` up to `RANKS` (20) with
+`KILLS * n * n` kills (`rank`, `kills`, `next_at`), and `bonus(area)` is `1 + SHARE * rank`
+(`SHARE` 0.04): a kill's gold, a gold quest's and a cache's are multiplied by it after the gold
+upgrades, and every resource the party is given there by it and the foragers' share together
+(`BenchWork.forage(id, amount, share)`: the two shares in hundredths multiplied exactly, the
+hundredths left over kept as the foragers' are, what is under a hundredth let go). XP is not touched. Each rank gained is `MASTERY_GAINED` (the rank, with
+`target_id` the area's place in `Content.area_ids()`); the journal writes `Journal.mastery_line`
+(`Mossy Hollow mastered to rank 3: +12% gold and resources there`), in the ticker only for a fresh
+event, and the away report keeps the rank each area reached (`AwayReport.mastery_ranks`, a row of
+`AwayStory` in the same words). The Map's rows show the rank, a `MasteryBar` toward the next and
+`+12% here` (`AreaMapRow.show_mastery`), the kills in that line's tooltip; the window's
+`ShownValues` sees the rank and the bar's filled pixels, never the kills. `AreaSave` keeps the
+optional `mastery` (area id to kills; an unknown area or a count that is not a whole number of at
+least 0 is refused by name, `mastery.claypits`); a save without it has none, so the version stays
+13. The kills are a part of the state hash only once an area has one.
 
 ## Talents and paragon
 

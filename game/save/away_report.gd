@@ -44,3 +44,5 @@ var most_sealed_gate: StringName
 var gates_sealed: int
 ## Each microskill learned, in order: (hero id, position in [method Content.microskill_ids]).
 var microskills_learned: Array[Vector2i] = []
+## The rank each area's mastery reached, by id: only the areas that gained one.
+var mastery_ranks: Dictionary[StringName, int] = {}

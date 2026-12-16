@@ -109,6 +109,14 @@ static func resource_counts(sim: Simulation) -> Dictionary:
 	return counts
 
 
+## Each area's rank of mastery, in area order.
+static func mastery_ranks(sim: Simulation) -> Array[int]:
+	var ranks: Array[int] = []
+	for id: StringName in Content.area_ids():
+		ranks.append(sim.expedition.mastery.rank(id))
+	return ranks
+
+
 ## True when hero [param hero_id] is one of the four going down.
 func _fielded(hero_id: int) -> bool:
 	for hero: Hero in _sim.party.heroes:
@@ -146,6 +154,7 @@ func _row() -> Dictionary:
 		"resources": resource_counts(_sim),
 		"wipes": _span_wipes,
 		"fights_won": _span_won,
+		"mastery": mastery_ranks(_sim),
 	}
 	if _bench_rows:
 		var levels: Array[int] = []

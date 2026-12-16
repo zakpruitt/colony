@@ -3,9 +3,11 @@ extends PanelContainer
 ## One area's row on the Area map window, with no box round it (the window puts an
 ## [code]edge[/code] hairline between rows). At its left the area's name bold in its light with
 ## [code]Here[/code] or [code]On the way, 7 s[/code] in [code]soft[/code] at the right of its line,
-## the level of its first stage in plain [code]bone[/code], the party's safe and furthest stage
-## there in [code]soft[/code], and under them its resource with its icon and the count held in
-## plain [code]bone[/code]; at its right its monsters' thumbs in a line and, past a 1-pixel
+## the level of its first stage in plain [code]bone[/code] with, at the right of its line, a thin
+## bar to the next rank of the party's mastery of the area ([MasteryBar]) and the rank with what it
+## adds (nothing of it while the area is shut), the party's safe and furthest stage there in
+## [code]soft[/code], and under them its resource with its icon and the count held in plain
+## [code]bone[/code]; at its right its monsters' thumbs in a line and, past a 1-pixel
 ## [code]edge[/code] tick, its guardian (ticked once beaten). A shut area's row is
 ## [code]faint[/code], its thumbs dimmed, and says in [code]soft[/code] which guardian opens it.
 ##
@@ -27,6 +29,9 @@ const GAP: int = 10
 const THUMB_GAP: int = 2
 ## The tags after an area's name.
 const HERE: String = "Here"
+## UI pixels: the mastery's bar on the level line, and the space either side of it.
+const MASTERY_WIDE: int = 40
+const MASTERY_GAP: int = 4
 const ON_THE_WAY: String = "On the way, %d s"
 
 ## The area shown.
@@ -42,6 +47,9 @@ var resource_label: Label
 ## The monsters that live there, in the area's order, and its guardian.
 var thumbs: Array[MonsterThumb] = []
 var guardian_thumb: MonsterThumb
+## The party's mastery of the area: its rank and what it adds, and the bar to the next rank.
+var mastery_label: Label
+var mastery_bar: MasteryBar
 ## True while the area is open, and while it is the one chosen.
 var is_open: bool = false
 var chosen: bool = false:
@@ -85,7 +93,18 @@ func _init(id: StringName) -> void:
 	name_label = _add(head, "Name", PlaceText.area_name(id), UiColours.BONE, true)
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tag_label = _add(head, "Tag", "", UiColours.SOFT)
-	level_label = _add(whole, "Level", "", UiColours.BONE)
+	var level_line := HBoxContainer.new()
+	level_line.name = "LevelLine"
+	level_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	level_line.add_theme_constant_override(&"separation", MASTERY_GAP)
+	whole.add_child(level_line)
+	level_label = _add(level_line, "Level", "", UiColours.BONE)
+	level_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mastery_bar = MasteryBar.new(MASTERY_WIDE, _light)
+	mastery_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	level_line.add_child(mastery_bar)
+	mastery_label = _add(level_line, "Mastery", "", UiColours.BONE)
+	mastery_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override(&"separation", GAP)
@@ -157,6 +176,9 @@ static func line_width() -> int:
 	for id: StringName in Content.area_ids():
 		var def: AreaDef = Content.area(id)
 		widest = maxi(widest, UiText.width(PlaceText.area_name(id), true) + 8 + tag)
+		var level: int = UiText.width("Stage 1 is level %d" % def.level_at(1))
+		var mastered: int = UiText.width(mastery_text(AreaMastery.RANKS))
+		widest = maxi(widest, level + MASTERY_GAP * 2 + MASTERY_WIDE + mastered)
 		var opener: AreaDef = Content.area(def.opened_by)
 		if opener != null:
 			var guardian: MonsterDef = Content.monster(opener.guardian)
@@ -216,6 +238,22 @@ func show_resource(held: int) -> void:
 	if not is_open:
 		text = "Gives " + plural
 	_show_text(resource_label, text, UiColours.BONE if is_open else UiColours.FAINT)
+
+
+## Shows the party's mastery of the area while it is open: [param rank], and [param filled]
+## pixels of the bar to the next rank. A shut area shows nothing of it.
+func show_mastery(rank: int, filled: int) -> void:
+	mastery_label.visible = is_open
+	mastery_bar.visible = is_open
+	if not is_open:
+		return
+	_show_text(mastery_label, mastery_text(rank), UiColours.BONE)
+	mastery_bar.show_filled(filled)
+
+
+## What a rank of mastery says on the row: [code]Mastery 3: +12% here[/code].
+static func mastery_text(rank: int) -> String:
+	return "Mastery %d: +%d%% here" % [rank, roundi(AreaMastery.SHARE * 100.0 * rank)]
 
 
 ## The name of the colour of the area's light, its name's colour while it is open.

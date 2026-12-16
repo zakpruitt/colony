@@ -11,7 +11,8 @@ const MOST_ROWS: int = RoomShape.MOST_ROWS
 ## Re-recorded by spec 104, whose quests take longer and are worked by every able hero.
 ## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
 ## Re-recorded by spec 222, whose kills pay by level and whose fallen heroes learn too.
-const RECORDED_HASHES: Dictionary[int, int] = {1: 1654370261, 2: 472855559, 3: 3810364765}
+## Re-recorded by spec 227, whose kills are counted by area and pay more as its ranks grow.
+const RECORDED_HASHES: Dictionary[int, int] = {1: 1431669941, 2: 62697643, 3: 3872292813}
 ## The props that say what kind a room is: no row of the table.
 const OWN: Array[StringName] = [
 	&"campfire",
