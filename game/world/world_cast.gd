@@ -167,7 +167,7 @@ func hide_unseen() -> void:
 			sprite.visible = not ambience.hides(sprite.position + UNSEEN_PROBE)
 
 
-## Heroes go into the doorway and out of it on a change of stage.
+## Heroes go into the doorway and out of it on a change of stage, and so does the pet.
 func show_heroes() -> void:
 	var simulation: Simulation = _world.simulation
 	var door: Vector2 = _world.party_feet.door()
@@ -177,13 +177,20 @@ func show_heroes() -> void:
 			var gap: float = sprite.position.distance_to(door)
 			var shown: float = ZoneCrossing.hero_shown(simulation, gap)
 			sprite.modulate.a = shown * _world.arrivals.shown(hero.id)
+	if _world.pet.busy():
+		_show_pets(door)
 
 
-## Monsters whose death has played out go.
+## Monsters whose death has played out go, and pets that have faded out.
 func remove_finished() -> void:
 	for id: int in monsters.keys():
 		if sprites[id].is_dead() and not sprites[id].visible:
 			remove(id)
+	if _world.pet.busy():
+		for figure: PetFigure in _world.pet.gone():
+			if figure.get_parent() == self:
+				remove_child(figure)
+			figure.free()
 
 
 ## Fighter [param id] has died: a monster is never shown again while it is the one that died,
@@ -249,6 +256,24 @@ func _dress(class_id: StringName) -> void:
 			sprite.look.effect = _world.looks.effect_of(class_id)
 			sprite.look.hat = hat
 			_note_reach(sprite, before)
+
+
+## Adds each pet figure to show that is not yet among the characters, behind them all, and shows
+## it as far as it has faded in, into the crossing's doorway as a hero goes ([param door]) and
+## gone while the screen is dark (trailing, it may come to the doorway after the dark), and not
+## where the black still hides it.
+func _show_pets(door: Vector2) -> void:
+	var simulation: Simulation = _world.simulation
+	var dark: bool = _world.crossing.darkness() >= 1.0
+	for figure: PetFigure in _world.pet.figures():
+		if figure.get_parent() != self:
+			add_child(figure)
+			move_child(figure, 0)
+		var gap: float = figure.position.distance_to(door)
+		var crossing: float = 0.0 if dark else ZoneCrossing.hero_shown(simulation, gap)
+		figure.modulate.a = figure.shown * crossing
+		var unseen: bool = _world.ambience.hides(figure.position + UNSEEN_PROBE)
+		figure.visible = figure.modulate.a > 0.0 and not unseen
 
 
 func _add_sprite(id: int, sprite: CharacterSprite, at: Vector2) -> void:

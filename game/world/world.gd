@@ -15,7 +15,8 @@ extends Node2D
 ## Effects and the camera; and FallenParty, which keeps the fallen on screen and tells a wipe,
 ## ZoneCrossing, which dims the screen between places, and UnseenEyes, the eyes of the monsters
 ## waiting in the black; and RosterArrivals, which fades a hero out and another in when the four
-## going down change. A hero not going down has no sprite of the world's. Beside them it keeps a
+## going down change. A hero not going down has no sprite of the world's. The pet going down with
+## the party is [member pet]'s; its figure stands among the Characters. Beside them it keeps a
 ## QuestStage (not a node): who works a quest, where, and who sits and watches.
 ##
 ## The world shows one stage at a time, as its own place ([member LabyrinthView.zoned]).
@@ -105,6 +106,8 @@ var crossing: ZoneCrossing
 var eyes: UnseenEyes
 ## The heroes fading in and out as the four going down change.
 var arrivals: RosterArrivals
+## The pet going down with the party, trailing the last hero.
+var pet: PetView = PetView.new()
 ## Each class's drawer of its abilities' looks, beside the effects layer.
 var class_drawers: ClassDrawers
 ## Who stands in the world: its Characters node, the sprites under it, and those made ahead.
@@ -230,6 +233,7 @@ func _ready() -> void:
 	arrivals.name = "RosterArrivals"
 	add_child(arrivals)
 	arrivals.setup(self)
+	pet.setup(self)
 	sync(0.0)
 
 
@@ -366,6 +370,8 @@ func sync(delta: float) -> void:
 	var game_delta: float = delta * GamePace.RATE
 	_follow(game_delta)
 	_act()
+	if pet.busy():
+		pet.advance(delta, _snap_all or _snap_heroes)  # after the heroes: it trails the last
 	quest_props.animate(delta)
 	side_props.animate(delta)
 	cast.hide_unseen()
