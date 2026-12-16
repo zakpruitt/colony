@@ -18,12 +18,14 @@ func _looks(main: Main) -> HeroWindow:
 	return shown
 
 
-## The cosmetics that fit class [param class_id], in content order.
+## The cosmetics that fit class [param class_id], kind by kind as the page lists them (spec 236
+## lists the skins first), each kind in content order.
 static func _fitting(class_id: StringName) -> Array[StringName]:
 	var found: Array[StringName] = []
-	for id: StringName in Content.cosmetic_ids():
-		if Content.cosmetic(id).fits(class_id):
-			found.append(id)
+	for kind: CosmeticDef.Kind in HeroLooksPage.SHOWN_KINDS:
+		for id: StringName in Content.cosmetic_ids():
+			if Content.cosmetic(id).kind == kind and Content.cosmetic(id).fits(class_id):
+				found.append(id)
 	return found
 
 
@@ -199,10 +201,10 @@ func test_r3_the_cosmetics_that_fit() -> void:
 	var ids: Array[StringName] = []
 	for row: HeroLooksPage.Row in page.rows:
 		ids.append(row.id)
-	assert_eq(ids, _fitting(KNIGHT), "the knight's cosmetics, in content order")
-	# Spec 233 lists the four hats after them, spec 234 the two effects after those, and spec
-	# 235 the knight's ability skin last.
-	assert_eq(ids.size(), 9, "setup: two colourways, four hats, two effects and a skin")
+	assert_eq(ids, _fitting(KNIGHT), "the knight's cosmetics, kind by kind in content order")
+	# Spec 233 lists the four hats after them, spec 234 the two effects after those, spec 235
+	# the knight's ability skin last and spec 236 its skin first.
+	assert_eq(ids.size(), 10, "setup: a skin, two colourways, four hats, two effects, a skin")
 	for id: StringName in Content.cosmetic_ids():
 		if not Content.cosmetic(id).fits(KNIGHT):
 			assert_false(id in ids, "%s does not fit: left out" % id)
@@ -210,11 +212,11 @@ func test_r3_the_cosmetics_that_fit() -> void:
 	for heading: Label in page.headings:
 		if heading.is_visible_in_tree():
 			headings.append(heading.text)
-	var kinds: Array[String] = ["Colourways", "Hats", "Effects", "Abilities"]
+	var kinds: Array[String] = ["Skins", "Colourways", "Hats", "Effects", "Abilities"]
 	assert_eq(headings, kinds, "no other kind has any")
-	var first: HeroLooksPage.Row = page.rows[0]
+	var first: HeroLooksPage.Row = page.row_of(VERDIGRIS)
 	var price: int = Content.cosmetic(first.id).price
-	assert_gt(first.get_global_rect().position.y, page.headings[0].get_global_rect().position.y)
+	assert_gt(first.get_global_rect().position.y, page.headings[1].get_global_rect().position.y)
 	assert_eq(first.name_label.text, Content.cosmetic(first.id).display_name, "its name")
 	var tone: DeepglowTone = Deepglow.of_colourway(first.id)
 	assert_eq(first.swatch, [tone.colour, tone.hot, tone.dim] as Array[Color], "three colours")
@@ -281,7 +283,7 @@ func test_r4_trying_on() -> void:
 	MainFixture.wear_colourway(main.simulation, KNIGHT, VERDIGRIS)
 	_frame(main)
 	main.hud.advance(STEP)
-	var other: HeroLooksPage.Row = page.rows[0] if page.rows[0] != row else page.rows[1]
+	var other: HeroLooksPage.Row = page.row_of(&"knight_frostforged")
 	await _point_at(main, other)
 	assert_eq(page.figure.look.colourway, other.id, "the other tried on")
 	assert_eq(_world_sprite(main).look.colourway, VERDIGRIS, "the world's knight as it was")
@@ -373,7 +375,7 @@ func test_r6_buying_takes_two_steps() -> void:
 	main.hud.advance(STEP)
 	assert_eq(row.state.text, UiFormat.group_thousands(price), "a click elsewhere disarms it")
 	# Another row.
-	var other: HeroLooksPage.Row = page.rows[0] if page.rows[0] != row else page.rows[1]
+	var other: HeroLooksPage.Row = page.row_of(&"knight_frostforged")
 	_click(main, row)
 	_click(main, other)
 	assert_eq(row.state.text, UiFormat.group_thousands(price), "another row disarms it")

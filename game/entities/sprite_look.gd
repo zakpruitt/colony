@@ -16,6 +16,10 @@ extends RefCounted
 ## So is a hero's hat ([member hat]): [member crowned] pins it to the head's crown, dyed in the
 ## colours the hero is drawn in and rimmed as the figure is, and dresses it again as those change.
 ##
+## So is a hero's skin ([member skin]): its parts are drawn from the skin's sheet
+## ([method HeroLooks.sheet_for]), which keeps the class's rig, and its floor is found on that
+## sheet's hulls; no node is made or freed, and the moves, ribbon and extras are the class's.
+##
 ## And a hero's effect ([member effect], [HeroEffects]), on its [member beat]: the figure's
 ## material (which its parts, life and hat draw in), its ribbon's and its extras' wear it, set
 ## once as it changes; the shader moves it.
@@ -51,6 +55,10 @@ var hat: StringName = &"":
 ## page; any sprite but a hero's ignores it.
 var effect: StringName = &"":
 	set = _put_on_effect
+## The skin the hero wears (a cosmetic's id), &"" for its class's own figure. Set by [WorldCast]
+## and the Looks page; any sprite but a hero's ignores it.
+var skin: StringName = &"":
+	set = _put_on_skin
 ## The hero's beat in its effect, in cycles ([method HeroEffects.beat_of], by its place in the
 ## party), so two heroes in one effect are out of step.
 var beat: float = 0.0:
@@ -257,6 +265,25 @@ func _wear(id: StringName) -> void:
 	if extras != null:
 		HeroMaterial.turn(extras.material as ShaderMaterial, turn)
 		extras.dye(_tone)
+
+
+## Puts on skin [param id] (&"" takes it off) at once: the parts drawn from its sheet in the
+## colours worn, the floor found on its hulls and the hat moved to its crown.
+func _put_on_skin(id: StringName) -> void:
+	if id == skin:
+		return
+	skin = id
+	if hero_class.is_empty() or _parts.is_empty():
+		return
+	var path: StringName = HeroLooks.sheet_for(hero_class, id)
+	var sheet: PixelSheet = PixelSheet.load_sheet(path) if ResourceLoader.exists(path) else null
+	if sheet == null or sheet == _sheet:
+		return
+	_sheet = sheet
+	var character: CharacterSprite = _sprite as CharacterSprite
+	if character != null:
+		character.hulls.find_floor(_parts, SheetHulls.of(sheet, path), sheet)
+	draw_rim(_parts, _area, _life)
 
 
 ## Puts on effect [param id] (&"" takes it off) at once.

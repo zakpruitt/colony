@@ -36,6 +36,8 @@ var box: Rect2i = Rect2i()
 var reach_key: String = ""
 
 var _head: Sprite2D
+## The figure's sheet the hat was put on: a skin's sheet puts it on again, on that sheet's crown.
+var _on: PixelSheet
 ## Where the hat's pivot stands in the head part's own pixels at rest, and the head's last nudge.
 var _at: Vector2 = Vector2.ZERO
 var _nudge: Vector2 = Vector2.ZERO
@@ -44,12 +46,13 @@ var _crown: Vector2i = Vector2i.ZERO
 
 
 ## Puts hat [param hat_id] on [param head], a part of [param sheet] (&"" takes it off): the node
-## is made with the first hat and freed with the last, and only the texture changes between two.
-## A sheet with no head part, or no crown, wears nothing.
+## is made with the first hat and freed with the last, and only the texture changes between two
+## hats or two sheets (a skin's). A sheet with no head part, or no crown, wears nothing.
 func put_on(head: Sprite2D, sheet: PixelSheet, hat_id: StringName) -> void:
-	if hat_id == id:
+	if hat_id == id and sheet == _on:
 		return
 	id = hat_id
+	_on = sheet
 	var hat: PixelSheet = sheet_of(hat_id)
 	if hat == null or head == null or not sheet.has_part(HEAD):
 		_take_off()

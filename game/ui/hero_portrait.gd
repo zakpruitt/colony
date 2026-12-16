@@ -4,16 +4,19 @@ extends RefCounted
 ## sheet ([method CharacterSprite.for_hero]'s), so a figure drawn anew shows there with nothing
 ## cropped by hand. A Deepglow figure is cut with its edge rim, so a head keeps its outline in a
 ## dark box. A hero in a colourway ([HeroLooks]) is cut the same, from its sheet in the
-## colourway's colours, and one in a hat with the hat on its crown. One in an effect wears it
-## over the picture ([method look_of]): the picture is the same, its material moves it.
+## colourway's colours, and one in a hat with the hat on its crown. One in a skin is cut by the
+## same rule from the skin's sheet ([method HeroLooks.sheet_for]). One in an effect wears it over
+## the picture ([method look_of]): the picture is the same, its material moves it.
 
 const SIZE: int = 16
 ## How many rows over its sheet's canvas a picture may be cut from: the most a hat may rise.
 const ROOM: int = 12
 ## How many rows under its eyes' lowest a picture in a hat holds.
 const UNDER_EYES: int = 2
-## What parts what a picture is worn in ([method worn_by]): the colourway before it, the hat after.
+## What parts what a picture is worn in ([method worn_by]): the colourway before it, the hat after;
+## and, after the skin's mark, the skin.
 const HAT_MARK: String = "+"
+const SKIN_MARK: String = "@"
 ## The Deepglow colours a figure's black is drawn in; every other colour is its class's.
 const DARK_COLOURS: Array[StringName] = [&"fill", &"mid"]
 
@@ -23,8 +26,8 @@ static var _made: Dictionary[StringName, Dictionary] = {}
 
 ## The head of the figure of class [param class_id]'s sheet at rest (a hero's: the class it looks
 ## like), cut in what [param worn] names, which the hero's own class wears ([method worn_by]): a
-## colourway (&"" for the sheet's own colours), and a hat after [constant HAT_MARK]. Made once a
-## sheet and what it wears.
+## colourway (&"" for the sheet's own colours), a hat after [constant HAT_MARK] and a skin after
+## [constant SKIN_MARK]. Made once a sheet and what it wears.
 ## Its parts are laid over one another in the sheet's order, and the [constant SIZE] square
 ## centred on the head part's opaque pixels is the picture: moved, where that cuts some, to hold
 ## every pixel of the head in the class's colours (a hood's tip, its edge), or centred on them
@@ -42,14 +45,20 @@ static func of(class_id: StringName, worn: StringName = &"") -> Texture2D:
 	return made
 
 
-## What [param hero]'s class wears in [param looks] that its picture shows: its colourway, and
-## its hat after [constant HAT_MARK]; &"" with neither, or null looks.
+## What [param hero]'s class wears in [param looks] that its picture shows: its colourway, its
+## hat after [constant HAT_MARK] and its skin after [constant SKIN_MARK]; &"" with none of them,
+## or null looks.
 static func worn_by(hero: Hero, looks: HeroLooks) -> StringName:
 	if looks == null:
 		return &""
 	var hat: StringName = looks.hat_of(hero.class_id)
-	var colourway: StringName = looks.colourway_of(hero.class_id)
-	return colourway if hat.is_empty() else StringName("%s%s%s" % [colourway, HAT_MARK, hat])
+	var skin: StringName = looks.skin_of(hero.class_id)
+	var worn: String = looks.colourway_of(hero.class_id)
+	if not hat.is_empty():
+		worn += HAT_MARK + hat
+	if not skin.is_empty():
+		worn += SKIN_MARK + skin
+	return StringName(worn)
 
 
 ## The material a picture of [param hero] is drawn in: the one of the effect its class wears in
@@ -93,10 +102,12 @@ static func _dress(
 
 
 static func _cut(class_id: StringName, wearing: StringName = &"") -> Texture2D:
-	var named: PackedStringArray = String(wearing).split(HAT_MARK)
+	var skinned: PackedStringArray = String(wearing).split(SKIN_MARK)
+	var named: PackedStringArray = skinned[0].split(HAT_MARK)
 	var worn := StringName(named[0])
 	var hat: StringName = StringName(named[1]) if named.size() > 1 else &""
-	var path: String = "%s/%s.png" % [CharacterSprite.HEROES_DIR, class_id]
+	var skin: StringName = StringName(skinned[1]) if skinned.size() > 1 else &""
+	var path: String = HeroLooks.sheet_for(class_id, skin)
 	if not ResourceLoader.exists(path):
 		return null
 	var sheet: PixelSheet = PixelSheet.load_sheet(path)

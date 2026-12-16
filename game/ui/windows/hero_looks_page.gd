@@ -4,26 +4,28 @@ extends Control
 ## fit it, to try on, buy, wear and take off.
 ##
 ## The left two fifths of the width hold the figure ([member figure]): a [CharacterSprite] of the
-## hero's own sheet, made the first time the page shows, at [constant SCALE] UI pixels to a
-## pixel of its sheet, facing right and breathing, with its ribbon, its idle extras and its moving
-## material laid on its own pixels ([method HeroMaterial.scale_to]), in the colourway and the hat
-## its class wears. It is the page's: the world's cast never knows it. It is drawn in the window's
-## own order, so a window in front covers it, and moves only while the page shows. Under it, while
-## a row is pointed at, [code]Trying on: <name>[/code] in [code]soft[/code].
+## hero's sheet ([method HeroLooks.sheet_for], its skin's or its class's), made the first time the
+## page shows, at [constant SCALE] UI pixels to a pixel of its sheet, facing right and breathing,
+## with its ribbon, its idle extras and its moving material laid on its own pixels ([method
+## HeroMaterial.scale_to]), in the colourway and the hat its class wears, and its skin. It is the
+## page's: the world's cast never knows it. It is drawn in the window's own order, so a window in
+## front covers it, and moves only while the page shows. Under it, while a row is pointed at,
+## [code]Trying on: <name>[/code] in [code]soft[/code].
 ##
 ## A one-pixel [code]edge[/code] hairline parts it from the right side, where every cosmetic that
 ## fits the hero's class ([method Wardrobe.fits]) is a row, under a plain [code]soft[/code] heading
 ## for each kind that has any (in [constant SHOWN_KINDS] order), in [method Content.cosmetic_ids]
-## order: a swatch (a colourway's three colours, a hat's sheet at [constant HAT_SCALE] in the
-## colours the hero wears, an effect at work on those colours: [EffectSwatch]), its name in bold
-## [code]bone[/code] and its state at the right ([HeroLooksWords]), an [code]edge[/code] hairline
-## between two rows, the row [code]mid[/code] under the mouse. Pointing at a row tries it on the
-## figure (a hat or an effect over the colourway worn, a colourway under them), and nothing else
-## changes (an ability skin: the figure casts that ability once, and the ability's picture in the
-## skin's colours stands beside the caption); a click wears what is owned, takes off what is worn,
-## and arms a row the party can pay for: it reads [code]Buy for N?[/code] in gold for
-## [constant ARM_SECONDS], and a second click then buys it and wears it. Anything else disarms it.
-## A click on a row the party cannot pay for says what it lacks, for as long.
+## order: a swatch (a skin's head part at its own size and a hat's sheet at [constant HAT_SCALE],
+## each in the colours the hero wears, a colourway's three colours, an effect at work on those
+## colours: [EffectSwatch]), its name in bold [code]bone[/code] and its state at the right
+## ([HeroLooksWords]), an [code]edge[/code] hairline between two rows, the row [code]mid[/code]
+## under the mouse. Pointing at a row tries it on the figure (a skin, a hat or an effect over the
+## colourway worn, a colourway under them), and nothing else changes (an ability skin: the figure
+## casts that ability once, and the ability's picture in the skin's colours stands beside the
+## caption); a click wears what is owned, takes off what is worn, and arms a row the party can pay
+## for: it reads [code]Buy for N?[/code] in gold for [constant ARM_SECONDS], and a second click then
+## buys it and wears it. Anything else disarms it. A click on a row the party cannot pay for says
+## what it lacks, for as long.
 ##
 ## The rows and their headings are a list ([member list]) that scrolls inside the page, by the
 ## wheel and a slim bar, when taller than the room its window gives it; the figure stays put.
@@ -61,10 +63,10 @@ const WORN_LINE_UP: float = 2.0
 const OWNED_SEEN: int = 2
 ## The kinds that have rows, in the order the page lists them.
 const SHOWN_KINDS: Array[CosmeticDef.Kind] = [
+	CosmeticDef.Kind.SKIN,
 	CosmeticDef.Kind.COLOURWAY,
 	CosmeticDef.Kind.HAT,
 	CosmeticDef.Kind.EFFECT,
-	CosmeticDef.Kind.SKIN,
 	CosmeticDef.Kind.ABILITY_SKIN,
 ]
 ## The mouse buttons whose press is a click: the wheel's are not.
@@ -76,6 +78,8 @@ const ICON_GAP: float = 4.0
 
 ## Each ability skin's picture: its ability's, in the skin's colours, made once a skin.
 static var _skin_pictures: Dictionary[StringName, Texture2D] = {}
+## Each skin's head, by the skin and the colours it is in: made once each.
+static var _heads: Dictionary[String, Texture2D] = {}
 
 
 ## One cosmetic's row: it draws its own swatch, the line under a worn state, its hairline and,
@@ -98,6 +102,9 @@ class Row:
 	var swatch: Array[Color] = []
 	## A hat's swatch: its picture in the colours the hero wears; null for any other kind.
 	var hat_swatch: Texture2D
+	## A skin's swatch: its head part's pixels in the colours the hero wears; null for any other
+	## kind.
+	var skin_swatch: Texture2D
 	## An effect's swatch; null for any other kind.
 	var effect_swatch: EffectSwatch
 	## True while the mouse is on it, and while the line under a worn state shows.
@@ -121,7 +128,7 @@ class Row:
 				swatch.append(UiColours.colour(StringName(String(cosmetic) + suffix)))
 		var text_y: float = floorf((ROW_HEIGHT - UiText.LINE_HEIGHT) / 2.0)
 		var squares: int = swatch.size()
-		if def.kind == CosmeticDef.Kind.HAT or def.kind == CosmeticDef.Kind.EFFECT:
+		if def.kind in [CosmeticDef.Kind.HAT, CosmeticDef.Kind.EFFECT, CosmeticDef.Kind.SKIN]:
 			squares = 3
 		if def.kind == CosmeticDef.Kind.EFFECT:
 			effect_swatch = EffectSwatch.new(HeroEffects.of(cosmetic))
@@ -169,11 +176,12 @@ class Row:
 		var top: float = floorf((size.y - SWATCH) / 2.0)
 		for i: int in swatch.size():
 			draw_rect(Rect2(i * (SWATCH + SWATCH_GAP), top, SWATCH, SWATCH), swatch[i])
-		if hat_swatch != null:
-			var drawn: Vector2 = hat_swatch.get_size() * HAT_SCALE
+		var picture: Texture2D = hat_swatch if hat_swatch != null else skin_swatch
+		if picture != null:
+			var drawn: Vector2 = picture.get_size() * (HAT_SCALE if hat_swatch != null else 1.0)
 			var room: float = 3.0 * (SWATCH + SWATCH_GAP) - SWATCH_GAP
 			var at := Vector2(floorf((room - drawn.x) / 2.0), floorf((size.y - drawn.y) / 2.0))
-			draw_texture_rect(hat_swatch, Rect2(at, drawn), false)
+			draw_texture_rect(picture, Rect2(at, drawn), false)
 		if underlined:
 			var at := Vector2(state.position.x, size.y - WORN_LINE_UP - WORN_LINE)
 			var line := Rect2(at, Vector2(WindowText.ink(state), WORN_LINE))
@@ -285,6 +293,7 @@ func refresh(delta: float) -> void:
 	_shown.see(_buying())
 	# What the figure wears follows the looks; what the rows say, the wardrobe.
 	_shown.see(_worn_colourway(hero))
+	_shown.see(_worn_skin(hero))
 	_shown.see(_worn_hat(hero))
 	_shown.see(_worn_effect(hero))
 	for kind: CosmeticDef.Kind in _kinds:
@@ -471,17 +480,12 @@ func _fitting(hero: Hero, kind: CosmeticDef.Kind) -> Array[StringName]:
 	return found
 
 
-## The path of [param hero]'s sheet: the class it looks like's.
-static func _sheet_path(hero: Hero) -> String:
-	return "%s/%s.png" % [CharacterSprite.HEROES_DIR, hero.def().look()]
-
-
 ## Makes the hero's figure, standing in the middle of the left side, as the page first shows.
 func _make_figure() -> void:
 	var hero: Hero = _hero()
 	if hero == null:
 		return
-	figure = CharacterSprite.for_hero(hero.def().look())
+	figure = CharacterSprite.create(HeroLooks.sheet_for(hero.class_id, _shown_skin(hero)))
 	if figure == null:
 		return
 	figure.name = String(hero.def().look()).to_pascal_case()
@@ -501,6 +505,7 @@ func _make_figure() -> void:
 			var spark_look: ShaderMaterial = (child as HeroSparks).material as ShaderMaterial
 			spark_look.set_shader_parameter(HeroMaterial.PIXEL, SCALE)
 	HeroMaterial.scale_to(figure, SCALE)
+	figure.look.skin = _shown_skin(hero)
 	figure.look.colourway = _shown_colourway(hero)
 	figure.look.hat = _shown_hat(hero)
 	figure.look.beat = HeroEffects.beat_of(_simulation.party.heroes.find(hero))
@@ -547,16 +552,17 @@ func _show_tried() -> void:
 	trying_icon.position = Vector2(start, trying.position.y + high)
 	var hero: Hero = _hero()
 	if figure != null and hero != null:
+		figure.look.skin = _shown_skin(hero)
 		figure.look.colourway = _shown_colourway(hero)
 		figure.look.hat = _shown_hat(hero)
 		figure.look.effect = _shown_effect(hero)
 
 
-## Gives each hat's row its swatch in the colours the hero wears, made once a hat and colours (a
-## hero with no sheet to wear one has none), and each effect's its colours.
+## Gives each hat's and skin's row its swatch in the colours the hero wears, made once a hat or
+## skin and colours (a hero with no sheet to wear one has none), and each effect's its colours.
 func _dress_swatches() -> void:
 	var hero: Hero = _hero()
-	if hero == null or not ResourceLoader.exists(_sheet_path(hero)):
+	if hero == null or not ResourceLoader.exists(HeroLooks.sheet_for(hero.class_id, &"")):
 		return
 	var worn: StringName = _worn_colourway(hero)
 	var tone: DeepglowTone = (
@@ -567,12 +573,31 @@ func _dress_swatches() -> void:
 	for row: Row in rows:
 		if row.effect_swatch != null:
 			row.effect_swatch.dye(tone)
+		if row.kind == CosmeticDef.Kind.SKIN:
+			var head: Texture2D = skin_head(row.id, tone)
+			if head != row.skin_swatch:
+				row.skin_swatch = head
+				row.queue_redraw()
 		if row.kind != CosmeticDef.Kind.HAT:
 			continue
 		var picture: Texture2D = HeroHat.picture(row.id, tone, tone.colour, Color.BLACK)
 		if picture != row.hat_swatch:
 			row.hat_swatch = picture
 			row.queue_redraw()
+
+
+## The skin the figure wears: the one pointed at, else the class's.
+func _shown_skin(hero: Hero) -> StringName:
+	if not _pointed.is_empty() and Content.cosmetic(_pointed).kind == CosmeticDef.Kind.SKIN:
+		return _pointed
+	return _worn_skin(hero)
+
+
+## The skin [param hero]'s class wears.
+func _worn_skin(hero: Hero) -> StringName:
+	if looks != null:
+		return looks.skin_of(hero.class_id)
+	return _simulation.wardrobe.worn(hero.class_id, CosmeticDef.Kind.SKIN)
 
 
 ## The colourway the figure wears: the one pointed at, else the class's.
@@ -656,6 +681,30 @@ static func skin_picture(id: StringName) -> Texture2D:
 	var made: Texture2D = ImageTexture.create_from_image(image)
 	_skin_pictures[id] = made
 	return made
+
+
+## Skin [param id]'s head part, cut to its pixels, in [param tone] for its class's colours with
+## its edge rim; made the first time it is asked for in those colours and kept. Null when the skin
+## has no sheet.
+static func skin_head(id: StringName, tone: DeepglowTone) -> Texture2D:
+	var key: String = "%s %s" % [id, tone.colour.to_html(false)]
+	if _heads.has(key):
+		return _heads[key]
+	var def: CosmeticDef = Content.cosmetic(id)
+	var path: StringName = HeroLooks.sheet_for(def.hero_class, id)
+	if HeroLooks.skin_drawn_by(path) != id:
+		return null
+	var sheet: PixelSheet = PixelSheet.load_sheet(path)
+	var own: DeepglowTone = HeroLooks.own_tone(def.hero_class)
+	var dyed: PixelSheet = sheet if tone == own else SpriteLook.dyed(sheet, own, tone)
+	var parts: Dictionary[StringName, Texture2D] = DeepglowRim.parts(dyed, tone.colour, Color.BLACK)
+	var rimmed: AtlasTexture = parts[HeroHat.HEAD] as AtlasTexture
+	var opaque: Rect2i = SpriteBounds.opaque(sheet.part(HeroHat.HEAD))
+	var head := AtlasTexture.new()
+	head.atlas = rimmed.atlas
+	head.region = Rect2(rimmed.region.position + Vector2(opaque.position), Vector2(opaque.size))
+	_heads[key] = head
+	return head
 
 
 func _on_left(id: StringName) -> void:

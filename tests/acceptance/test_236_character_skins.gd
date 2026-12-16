@@ -48,7 +48,7 @@ func after_each() -> void:
 
 ## The sheet of skin [param id], as its definition names it.
 static func _skin_sheet(id: StringName) -> String:
-	return Content.cosmetic(id).sheet()
+	return Content.cosmetic(id).skin_sheet()
 
 
 ## Class [param class_id]'s own sheet, as the hero sheets are baked.
@@ -57,13 +57,13 @@ static func _own_sheet(class_id: StringName) -> String:
 
 
 ## The pixels of [param texture], readable.
-static func _pixels(texture: Texture2D) -> Image:
+static func _readable_of(texture: Texture2D) -> Image:
 	return HATS_233.call(&"_readable", texture)
 
 
 ## The opaque pixels of part [param part] of the sheet at [param path], as a mask.
 static func _mask(path: String, part: StringName) -> PackedByteArray:
-	var image: Image = _pixels(PixelSheet.load_sheet(path).part(part))
+	var image: Image = _readable_of(PixelSheet.load_sheet(path).part(part))
 	var mask: PackedByteArray = []
 	for y: int in image.get_height():
 		for x: int in image.get_width():
@@ -92,21 +92,14 @@ func _assert_drawn_from(sprite: CharacterSprite, path: String, what: String) -> 
 		assert_eq(drawn[part], path, "%s: its %s" % [what, part])
 
 
-## Every node under [param node], itself first.
-static func _nodes_under(node: Node) -> Array[Node]:
-	var found: Array[Node] = [node]
-	found.append_array(node.find_children("*", "", true, false))
-	return found
-
-
 ## The colours of [param texture]'s lit pixels, as html.
-static func _lit(texture: Texture2D) -> Dictionary:
+static func _lit_of(texture: Texture2D) -> Dictionary:
 	return HATS_233.call(&"_lit_in", texture)
 
 
 ## Asserts [param texture]'s lit pixels are [param tone]'s three, its colour among them.
 func _assert_in_tone(texture: Texture2D, tone: DeepglowTone, what: String) -> void:
-	var lit: Dictionary = _lit(texture)
+	var lit: Dictionary = _lit_of(texture)
 	var allowed: Array[String] = [
 		tone.colour.to_html(false), tone.hot.to_html(false), tone.dim.to_html(false)
 	]
@@ -123,7 +116,9 @@ static func _figure_of(class_id: StringName, path: String) -> Image:
 	var rimmed: Dictionary[StringName, Texture2D] = DeepglowRim.parts(
 		sheet, tone.colour, Color.BLACK
 	)
-	var source: Image = _pixels((rimmed[StringName(sheet.part_names[0])] as AtlasTexture).atlas)
+	var source: Image = _readable_of(
+		(rimmed[StringName(sheet.part_names[0])] as AtlasTexture).atlas
+	)
 	var figure: Image = Image.create_empty(sheet.size.x, sheet.size.y, false, Image.FORMAT_RGBA8)
 	for part: String in sheet.part_names:
 		figure.blend_rect(source, Rect2i(sheet.part(StringName(part)).region), Vector2i.ZERO)
@@ -141,11 +136,11 @@ func test_r1_a_skin_is_a_sheet_with_the_classs_rig() -> void:
 			continue
 		assert_eq(def.kind, CosmeticDef.Kind.SKIN, "%s: a skin" % id)
 		assert_eq(def.hero_class, SKINS[id], "%s: names its class" % id)
-		assert_eq(def.sheet(), "%s/%s.png" % [CosmeticDef.SKINS_DIR, id], "%s: its sheet" % id)
-		assert_true(ResourceLoader.exists(def.sheet()), "%s: baked" % id)
+		assert_eq(def.skin_sheet(), "%s/%s.png" % [CosmeticDef.SKINS_DIR, id], "%s: its sheet" % id)
+		assert_true(ResourceLoader.exists(def.skin_sheet()), "%s: baked" % id)
 		assert_eq(def.validate(), PackedStringArray(), "%s: sound" % id)
 		var own: PixelSheet = PixelSheet.load_sheet(_own_sheet(SKINS[id]))
-		var skin: PixelSheet = PixelSheet.load_sheet(def.sheet())
+		var skin: PixelSheet = PixelSheet.load_sheet(def.skin_sheet())
 		assert_eq(skin.size, own.size, "%s: the class's canvas" % id)
 		assert_eq(skin.part_names, own.part_names, "%s: its parts in order" % id)
 		assert_eq(skin.pivot, own.pivot, "%s: its pivot" % id)
@@ -154,7 +149,9 @@ func test_r1_a_skin_is_a_sheet_with_the_classs_rig() -> void:
 			assert_eq(skin.part_pivot(key), own.part_pivot(key), "%s: %s's pivot" % [id, part])
 			assert_eq(skin.eyes(key), own.eyes(key), "%s: %s's eyes" % [id, part])
 		assert_eq(
-			HeroHat.crown_of(def.sheet()), HeroHat.crown_of(_own_sheet(SKINS[id])), "%s: crown" % id
+			HeroHat.crown_of(def.skin_sheet()),
+			HeroHat.crown_of(_own_sheet(SKINS[id])),
+			"%s: crown" % id
 		)
 	var missing := CosmeticDef.new()
 	missing.id = &"no_such_skin"
@@ -198,10 +195,12 @@ func test_r2_two_skins() -> void:
 				assert_false(def.fits(class_id), "%s: not the %s" % [id, class_id])
 		var own: String = _own_sheet(SKINS[id])
 		for part: StringName in REDRAWN:
-			assert_ne(_mask(def.sheet(), part), _mask(own, part), "%s: %s redrawn" % [id, part])
+			assert_ne(
+				_mask(def.skin_sheet(), part), _mask(own, part), "%s: %s redrawn" % [id, part]
+			)
 		for part: StringName in KEPT:
-			var kept: Image = _pixels(PixelSheet.load_sheet(def.sheet()).part(part))
-			var drawn: Image = _pixels(PixelSheet.load_sheet(own).part(part))
+			var kept: Image = _readable_of(PixelSheet.load_sheet(def.skin_sheet()).part(part))
+			var drawn: Image = _readable_of(PixelSheet.load_sheet(own).part(part))
 			assert_eq(kept.get_data(), drawn.get_data(), "%s: its %s kept" % [id, part])
 
 
@@ -221,7 +220,7 @@ func test_r3_worn_everywhere_the_hero_is() -> void:
 	var skin: String = _skin_sheet(WARDEN)
 	_assert_drawn_from(sprite, own, "at first")
 	var bare_box: Rect2i = SpriteBounds.box_of(sprite)
-	var nodes_before: Array[Node] = _nodes_under(sprite)
+	var nodes_before: Array[Node] = HATS_233.call(&"_nodes_under", sprite)
 	var battle: Battle = _fight(main)
 	assert_not_null(battle, "setup: a fight")
 	var move: StringName = Content.ability(knight.def().abilities[0]).move
@@ -234,7 +233,8 @@ func test_r3_worn_everywhere_the_hero_is() -> void:
 	assert_same(main.world.character(knight.id), sprite, "the same sprite")
 	assert_eq(sprite.look.skin, WARDEN, "the world's knight wears it")
 	_assert_drawn_from(sprite, skin, "worn")
-	assert_eq(_nodes_under(sprite), nodes_before, "no node made or freed")
+	var nodes_worn: Array[Node] = HATS_233.call(&"_nodes_under", sprite)
+	assert_eq(nodes_worn, nodes_before, "no node made or freed")
 	assert_eq(sprite.moves.playing(), move, "its move plays on")
 	assert_true(main.world.cast.reach_due.has(skin), "its reach is to be measured ahead")
 	var fresh: CharacterSprite = CharacterSprite.create(skin)
@@ -242,7 +242,9 @@ func test_r3_worn_everywhere_the_hero_is() -> void:
 	assert_ne(SpriteBounds.box_of(sprite), bare_box, "not the class's")
 	assert_eq(SpriteBounds.reach_due(sprite), skin, "its reach is the skin's sheet's")
 	var hulls: Dictionary = SheetHulls.of(PixelSheet.load_sheet(skin), skin)
-	assert_eq(sprite.hulls._hull.get(&"weapon"), hulls[&"weapon"], "its weapon's hull the skin's")
+	var worn_hull: PackedVector2Array = sprite.hulls._hull.get(&"weapon", PackedVector2Array())
+	var skin_hull: PackedVector2Array = hulls[&"weapon"]
+	assert_eq(worn_hull, skin_hull, "its weapon's hull the skin's")
 	assert_eq(sprite.hulls._rest_low, fresh.hulls._rest_low, "its floor the skin's")
 	assert_eq(sprite.hulls._slack, fresh.hulls._slack, "each part's slack the skin's")
 	fresh.free()
@@ -283,8 +285,10 @@ func test_r3_worn_everywhere_the_hero_is() -> void:
 	var picture: Texture2D = HeroPortrait.of(KNIGHT, worn)
 	var bare: Texture2D = HeroPortrait.of(KNIGHT)
 	assert_ne(worn, &"", "what the picture wears names the skin")
-	assert_ne(_pixels(picture).get_data(), _pixels(bare).get_data(), "another picture")
-	var at: Vector2i = DEEPGLOW_130.call(&"_cut_from", _figure_of(KNIGHT, skin), _pixels(picture))
+	assert_ne(_readable_of(picture).get_data(), _readable_of(bare).get_data(), "another picture")
+	var at: Vector2i = DEEPGLOW_130.call(
+		&"_cut_from", _figure_of(KNIGHT, skin), _readable_of(picture)
+	)
 	assert_ne(at, -Vector2i.ONE, "cut from the skin's figure")
 	main.hud.advance(STEP)
 	var frame: HeroFrameView = main.hud.frames[main.simulation.party.heroes.find(knight)]
@@ -368,7 +372,9 @@ func test_r5_the_looks_page_lists_them() -> void:
 	assert_eq(row.state.text, UiFormat.group_thousands(SKIN_PRICE), "its price")
 	assert_not_null(row.skin_swatch, "a swatch: its head")
 	if row.skin_swatch != null:
-		var head: Rect2i = SpriteBounds.opaque(PixelSheet.load_sheet(_skin_sheet(WARDEN)).part(&"head"))
+		var head: Rect2i = SpriteBounds.opaque(
+			PixelSheet.load_sheet(_skin_sheet(WARDEN)).part(&"head")
+		)
 		assert_eq(Vector2i(row.skin_swatch.get_size()), head.size, "the head part's pixels, small")
 		_assert_in_tone(row.skin_swatch, HeroLooks.class_tone(KNIGHT), "in the knight's colours")
 	var colourway_row: HeroLooksPage.Row = page.row_of(VERDIGRIS)

@@ -199,9 +199,10 @@ static func create(sheet_path: String) -> CharacterSprite:
 	return character
 
 
-## The hero whose class is [param class_id], from assets/sprites/heroes/<id>.png.
+## The hero whose class is [param class_id] in its own figure ([method HeroLooks.sheet_for]); a
+## hero as it is worn is made from [method HeroLooks.sheet_of].
 static func for_hero(class_id: StringName) -> CharacterSprite:
-	return create("%s/%s.png" % [HEROES_DIR, class_id])
+	return create(HeroLooks.sheet_for(class_id, &""))
 
 
 ## The monster [param monster_id], from assets/sprites/monsters/<id>.png, moved by its script
@@ -486,11 +487,12 @@ func _build(sheet: PixelSheet, sheet_path: String) -> void:
 		_weapon_from_arm = Vector2(sheet.part_pivot(&"weapon") - sheet.part_pivot(&"arm"))
 	set_facing(1)
 	if look.is_deepglow():
-		hulls.find_floor(_parts, SheetHulls.of(sheet, sheet_path))
+		hulls.find_floor(_parts, SheetHulls.of(sheet, sheet_path), sheet)
 		look.shine(self, _rig, _parts)
-		if sheet_path.begins_with(HEROES_DIR + "/"):
-			var class_id: StringName = StringName(sheet_path.get_file().get_basename())
+		var class_id: StringName = HeroLooks.class_drawn_by(sheet_path)
+		if not class_id.is_empty():
 			look.hero_class = class_id
+			look.skin = HeroLooks.skin_drawn_by(sheet_path)
 			look.rim = HeroLooks.class_tone(class_id).colour
 			_add_life(class_id)
 			look.draw_rim(_parts, area, _life)
