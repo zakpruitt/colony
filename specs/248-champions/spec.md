@@ -1,9 +1,9 @@
 # 248 — Champions in the simulation
 
-- **Status:** in-progress
+- **Status:** landed on dev (2026-12-16)
 - **Milestone:** Finds
 - **Depends on:** 246
-- **Pull request:** —
+- **Pull request:** [#247](https://github.com/zakpruitt/colony/pull/247)
 
 ## Intent
 
