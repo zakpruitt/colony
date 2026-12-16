@@ -3,7 +3,8 @@ extends RefCounted
 ## A champion told on screen. As it is met ([constant SimEvent.Kind.CHAMPION_MET]),
 ## [constant CALLOUT] pops over it in its area's hot light, outlined, at [constant SCALE]x,
 ## over its mark ([method ChampionMark.room_over]) and clear of every word over it
-## ([method LoopBeats.clear_of_words]), and follows it. As it is slain, [CombatEffects] draws the
+## ([method LoopBeats.clear_of_words]), and follows it, stepping up clear of names that come
+## after it. As it is slain, [CombatEffects] draws the
 ## gains of its kill [constant GAINS_SCALE] times their size. Each is only for an event
 ## [method World.may_animate] allows; the journal's line is the [Journal]'s, stale or not.
 ## [AbilityEffects] hands it the meetings.
@@ -80,8 +81,17 @@ func call_out(event: SimEvent) -> void:
 	_world.fx.add(text, BUDGET)
 
 
-## After each advance, a callout stays over its champion while it is there.
+## After each advance, a callout stays over its champion while it is there, and steps up clear of
+## an ability's name that has come to share a pixel with it since it popped (names keep their
+## slots over heads and step round nothing).
 func _keep_over(text: FxText) -> bool:
-	if _world.character(text.follow_id) != null:
-		text.set_anchor(_world.feet_position(text.follow_id) + text.screen_offset)
+	if _world.character(text.follow_id) == null:
+		return true
+	text.set_anchor(_world.feet_position(text.follow_id) + text.screen_offset)
+	var names: Array[Node2D] = _world.fx.nodes(&"ability_name")
+	for node: Node2D in names:
+		var named := node as FxText
+		if named != null and named.visible and named.rect().intersects(text.rect()):
+			LoopBeats.clear_of_words(text, _world, names)
+			break
 	return true

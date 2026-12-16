@@ -259,6 +259,26 @@ func test_r2_said() -> void:
 	if not callouts.is_empty() and sprite != null and sprite.champion != null:
 		var top: float = sprite.champion.crown_box().position.y
 		assert_lte(callouts[0].rect().end.y, top, "over its mark")
+		# A name that comes to lie on it after it popped (a neighbour's, as wide as a name is):
+		# within a frame the callout stands clear of it. Only the words are played, over a
+		# champion shown, as a room still dark hides it.
+		sprite.visible = true
+		main.effects.ability_effects._announce(
+			fighting.id, Content.ability(Content.ability_ids()[0])
+		)
+		main.world.fx.advance(STEP)
+		var named: FxText
+		for node: Node2D in main.world.fx.nodes(&"ability_name"):
+			if (node as FxText).follow_id == fighting.id:
+				named = node as FxText
+		assert_not_null(named, "(a name over it)")
+		if named != null:
+			var callout: FxText = callouts[0]
+			callout.screen_offset.y += named.rect().position.y - callout.rect().position.y
+			callout.set_anchor(main.world.feet_position(fighting.id) + callout.screen_offset)
+			assert_true(named.rect().intersects(callout.rect()), "(the name lies on it)")
+			main.world.fx.advance(STEP)
+			assert_false(named.rect().intersects(callout.rect()), "it gives way to the name")
 	# Slain fresh: the gains drawn large, and a line.
 	var kind: String = Content.monster(fighting.def_id).display_name
 	var line: String = "The party slew a champion %s" % kind
