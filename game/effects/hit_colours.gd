@@ -2,9 +2,10 @@ class_name HitColours
 extends RefCounted
 ## Whose colours a hit, a heal and a burst take (docs/style-bible.md, "Effects"): a hero's are the
 ## ones it wears ([HeroLooks]: its colourway's, or its class's), or, for a blow or heal of an
-## ability it wears a skin on, the skin's; anything else's the light of the area the fight is in
-## ([method Deepglow.of_area]); and what a monster's burst needs of its body. Each class's,
-## colourway's and skin's, each area's and each kind of monster's are worked out once and kept
+## ability it wears a skin on, the skin's; the pet's, its own ([method Deepglow.of_pet]); anything
+## else's the light of the area the fight is in ([method Deepglow.of_area]); and what a monster's
+## burst needs of its body. Each class's, colourway's and skin's, each pet's, each area's and each
+## kind of monster's are worked out once and kept
 ## (a skin's as the looks change), so a hit or a death looks nothing up and searches no tree.
 
 ## Which of an area's eight cave colours its dust is.
@@ -96,13 +97,16 @@ var _areas: Dictionary[StringName, Kit] = {}
 var _earths: Dictionary[StringName, Color] = {}
 var _sheets: Dictionary[String, PackedColorArray] = {}
 var _bodies: Dictionary[StringName, Body] = {}
+## Each pet's kit, by its id.
+var _pets: Dictionary[StringName, Kit] = {}
 
 
 func _init(simulation: Simulation) -> void:
 	_simulation = simulation
 
 
-## The kit of fighter [param id]: a hero's class's, else (a monster, or no one) the area's. While
+## The kit of fighter [param id]: a hero's class's, the pet's for [constant PetDef.COMBATANT_ID],
+## else (a monster, or no one) the area's. While
 ## a blow or heal of the hero's is being told ([method telling]) and credited to an ability it
 ## wears a skin on, the skin's.
 func of(id: int) -> Kit:
@@ -118,7 +122,22 @@ func of(id: int) -> Kit:
 					tone = looks.tone_of(hero.class_id)
 				_classes[hero.class_id] = Kit.new(tone, true)
 			return _classes[hero.class_id]
+	if id == PetDef.COMBATANT_ID and _simulation != null:
+		return _pet_kit()
 	return area()
+
+
+## The kit of the pet in the fight (or going down, between fights); the area's with none.
+func _pet_kit() -> Kit:
+	var battle: Battle = _simulation.expedition.battle
+	var pet_id: StringName = _simulation.pets.fielded
+	if battle != null and battle.pet != null:
+		pet_id = battle.pet.def.id
+	if pet_id.is_empty():
+		return area()
+	if not _pets.has(pet_id):
+		_pets[pet_id] = Kit.new(Deepglow.of_pet(pet_id), true)
+	return _pets[pet_id]
 
 
 ## The colour of what fighter [param id] of [param simulation] throws: a hero's colourway's, as

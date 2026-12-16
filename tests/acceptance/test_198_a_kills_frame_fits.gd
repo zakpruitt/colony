@@ -48,6 +48,7 @@ const ORDER: PackedStringArray = [
 	"tinker_drawer.gd._on_sim_event",
 	"witch_doctor_drawer.gd._on_sim_event",
 	"roster_arrivals.gd._on_sim_event",
+	"pet_view.gd._on_sim_event",
 	"ability_effects.gd._on_sim_event",
 	"status_marks.gd._on_sim_event",
 	"combat_effects.gd._on_sim_event",

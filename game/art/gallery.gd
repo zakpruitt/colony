@@ -4,7 +4,8 @@ extends Control
 ## the parts composed at 4x and at 1x, on a mid-dark background, with the sheet's name. A hat is
 ## shown besides on every class's figure, on its crown in the class's colours, at
 ## [constant WORN_ZOOM]; every hero's figure in each effect ([HeroEffects]), at work; and a skin
-## beside its class's own figure.
+## beside its class's own figure. A pet's parts are its poses: its composed picture is its first,
+## and it is shown besides at the Knight's heels, at 4x and at 1x, to judge it beside a hero.
 ## Run: python tools/dev.py shot --scene=res://game/art/gallery.tscn --name=gallery
 
 const SPRITES_DIR: String = "res://assets/sprites"
@@ -66,6 +67,9 @@ func _sheet_row(png_path: String, sheet: PixelSheet) -> Control:
 	var all_parts: Array[StringName] = []
 	for part_name: String in MonsterFrames.shown(sheet.part_names, 0):
 		all_parts.append(StringName(part_name))
+	var pet: bool = png_path.get_base_dir() == PetDef.SHEETS_DIR
+	if pet:
+		all_parts = [StringName(sheet.part_names[0])]
 	var portrait: Texture2D = null
 	if png_path.get_base_dir() == CharacterSprite.MONSTERS_DIR:
 		portrait = MonsterPortrait.texture(StringName(png_path.get_file().get_basename()))
@@ -89,6 +93,9 @@ func _sheet_row(png_path: String, sheet: PixelSheet) -> Control:
 		for part_name: String in own.part_names:
 			own_parts.append(StringName(part_name))
 		cells.add_child(_cell(_picture(own, own_parts, ZOOM), "the %s's own" % class_id))
+	if pet:
+		cells.add_child(_cell(_at_heels(sheet, ZOOM), "at the knight's heels"))
+		cells.add_child(_cell(_at_heels(sheet, 1), "1x"))
 	if png_path.get_base_dir() == CosmeticDef.HATS_DIR:
 		var hat: StringName = StringName(png_path.get_file().get_basename())
 		for class_id: StringName in Content.hero_class_ids():
@@ -115,6 +122,24 @@ func _worn(hat: StringName, class_id: StringName) -> Control:
 	var on: Control = _layers(drawn.size * WORN_ZOOM, [picture])
 	on.position = Vector2((crown - drawn.pivot + Vector2i(0, room)) * WORN_ZOOM)
 	canvas.add_child(on)
+	return canvas
+
+
+## Pet [param sheet]'s first pose a little behind the Knight's figure at rest, their feet on one
+## floor, scaled by [param zoom].
+func _at_heels(sheet: PixelSheet, zoom: int) -> Control:
+	var hero: PixelSheet = PixelSheet.load_sheet(HeroLooks.sheet_for(&"knight", &""))
+	var parts: Array[StringName] = []
+	for part_name: String in hero.part_names:
+		parts.append(StringName(part_name))
+	var height: int = maxi(hero.size.y, sheet.size.y)
+	var canvas: Control = _layers(Vector2i(hero.size.x + sheet.size.x, height) * zoom, [])
+	var figure: Control = _picture(hero, parts, zoom)
+	figure.position = Vector2(sheet.size.x, height - hero.size.y) * zoom
+	canvas.add_child(figure)
+	var pet: Control = _picture(sheet, [StringName(sheet.part_names[0])], zoom)
+	pet.position = Vector2(0, height - sheet.size.y) * zoom
+	canvas.add_child(pet)
 	return canvas
 
 

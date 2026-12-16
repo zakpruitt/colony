@@ -1,0 +1,1 @@
+{"category": "pet", "width": 16, "height": 16, "pivot": [8, 15], "parts": ["stand", "step", "sit", "spit"], "palette": "deepglow", "eyes": {"stand": [[8, 10], [11, 10]], "step": [[8, 10], [11, 10]], "sit": [[8, 12], [11, 12]], "spit": [[8, 10], [11, 10]]}}

@@ -18,7 +18,7 @@ const BODIES: Array[Dictionary] = [
 		"name": "World.sync",
 		"script": "res://game/world/world.gd",
 		"head": "func sync(delta: float) -> void:",
-		"md5": "204b0a68fc2426239acbc1d6d9be8d67",
+		"md5": "c298794a1719c2d3fa8e268576292b25",
 	},
 	{
 		"name": "Hud.advance",
@@ -150,6 +150,9 @@ func world_sync(world: World, delta: float) -> void:
 	_lap(world_steps, "follow")
 	world._act()
 	_lap(world_steps, "act")
+	if world.pet.busy():
+		world.pet.advance(delta, world._snap_all or world._snap_heroes)
+	_lap(world_steps, "pet")
 	world.quest_props.animate(delta)
 	world.side_props.animate(delta)
 	_lap(world_steps, "camp and quests")

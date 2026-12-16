@@ -17,7 +17,8 @@ extends Node
 ## their own ([ShowcaseSkins]), the Knight and the Mage in their skins in a fight
 ## ([ShowcaseFigures]), the area map with two areas
 ## open and the rest closed, a journey to the Claypits and the arrival there (with the map open on
-## the way), the four areas' looks in turn and the report after time away.
+## the way), the four areas' looks in turn, the report after time away, and the three pets, each
+## following the party to a fight and helping there ([ShowcasePets]).
 ##
 ## It runs a real [Main] (with no save store) and steers its simulation only through the
 ## simulation's own classes: hero health, level and XP, a combatant's crit chance, the expedition's
@@ -35,7 +36,7 @@ signal finished
 ## The moments, in order, one row each: its name, what the label says, the seconds it goes on
 ## showing once seen, how it begins (&"x" calls [ShowcaseMoments]' _begin_x with its name, or
 ## [ShowcaseClassMoments]' where that has one; &"effects" is [ShowcaseEffects]', &"skins"
-## [ShowcaseSkins]' and &"figures" [ShowcaseFigures]'; &"" for
+## [ShowcaseSkins]', &"figures" [ShowcaseFigures]' and &"pets" [ShowcasePets]'; &"" for
 ## nothing), and how it is known to have been seen: an event of that kind, or &"x", which calls
 ## _watch_x there.
 const ROWS: Array[Array] = [
@@ -93,6 +94,11 @@ const ROWS: Array[Array] = [
 	[&"journey", "A JOURNEY TO THE CLAYPITS", 1.2, &"journey", &"journey"],
 	[&"four_areas", "THE FOUR AREAS", 0.2, &"four_areas", &"four_areas"],
 	[&"away_report", "THE AWAY REPORT", 2.0, &"away_report", &"away_report"],
+	[&"pets", "THE THREE PETS: FOLLOWING, AT REST, HELPING", 1.0, &"pets", &"pets"],
+]
+## The moments that wait for a fight the party walks to, at WALK_SPEED_UP.
+const WALKS_TO_A_FIGHT: Array[StringName] = [
+	&"crit", &"monster_death", &"heal", &"level_up", &"resting", &"camp_rise", &"pets"
 ]
 ## The caption's place on screen, in the world's pixels: along the bottom, or, where the button
 ## bar would cover part of that, in the room left of the bar, CAPTION_GAP pixels from it.
@@ -187,6 +193,7 @@ var _moments := ShowcaseMoments.new()
 var _effects := ShowcaseEffects.new()
 var _skins := ShowcaseSkins.new()
 var _figures := ShowcaseFigures.new()
+var _pets := ShowcasePets.new()
 ## Battles already steered in this moment (by its first combatant's id), so a change is made once.
 var _steered: Dictionary[int, bool] = {}
 ## The statuses' moment's labels, one under each fighter bearing a status.
@@ -307,6 +314,8 @@ func _next_moment() -> void:
 		_skins.begin(_moments)
 	elif how == &"figures":
 		_figures.begin(_moments)
+	elif how == &"pets":
+		_pets.begin(_moments)
 	else:
 		_moments.begin(how, moment())
 	moment_started.emit(row[0])
@@ -339,6 +348,10 @@ func _watch(event: SimEvent) -> void:
 		return
 	if how == &"figures":
 		if _figures.watch(main, _moment_time):
+			_see()
+		return
+	if how == &"pets":
+		if _pets.watch(main, event, _moment_time):
 			_see()
 		return
 	if _moments.watch(how, moment(), event, _moment_time, _since_evidence):
@@ -391,6 +404,8 @@ func _end_moment() -> void:
 		&"away_report":
 			if is_instance_valid(main.away_window):
 				main.away_window.close()
+		&"pets":
+			_pets.end(main)
 
 
 ## Changes made every frame while a moment waits for its event: in a fight, once per fight.
@@ -485,7 +500,7 @@ func _walks_to_a_fight() -> bool:
 	if done or main.simulation.expedition.state != Expedition.State.TRAVELLING:
 		return false
 	var current: StringName = moment()
-	return current in [&"crit", &"monster_death", &"heal", &"level_up", &"resting", &"camp_rise"]
+	return current in WALKS_TO_A_FIGHT
 
 
 ## Puts every status on the fight's fighters through the battle's own rules (each with
