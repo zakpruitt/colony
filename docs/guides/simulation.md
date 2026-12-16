@@ -30,3 +30,11 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   curve this way and its first full round landed inside every window. An exponential price spends
   almost all of its total in its last few ranks, so a step of 0.001 in a growth near 1.24 moves the
   Colony maxed by 5 to 10 hours.
+- **A find common enough to happen in a test's run moves its recorded hash.** Pets are found too
+  rarely to meet the recorded-hash tests, but a charm (one kill in 500, spec 246) is found in the
+  first 12,000 ticks of some of their seeds, and its hash part moved `test_016`, `093`, `100`, `101`
+  and `239`. Run every test that records a hash (`grep -rlE "HASHES|hash it had|hashes as" tests`)
+  as soon as the find is in. Where the find changes no fight, hash through
+  `CharmsAside.state_hash(sim)` (`tests/support/`), which sets the found charms' part aside and so
+  shows the hash moved only for the find; a new kind of find adds its own part to that helper rather
+  than re-recording the numbers.
