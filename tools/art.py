@@ -40,7 +40,8 @@ TRANSPARENT = "."
 MAX_FREE_SIZE = 64
 
 CATEGORIES = (
-    "hero", "monster_small", "monster_large", "boss", "item", "tile", "fx", "ui", "font", "hat"
+    "hero", "monster_small", "monster_large", "boss", "item", "tile", "fx", "ui", "font", "hat",
+    "pet",
 )
 # The categories of a fixed size; any other is free up to MAX_FREE_SIZE, but a font.
 SIZES: dict[str, tuple[int, int]] = {"hero": (32, 32), "item": (16, 16), "tile": (16, 16)}
@@ -59,6 +60,13 @@ HAT_CATEGORY = "hat"
 HAT_MOST = (16, 12)
 HAT_COLOURS = ("fill", "hat", "hat_hot", "hat_dim")
 HATS_FOLDER = ("cosmetics", "hats")
+# A pet (docs/style-bible.md, "Pets") is a small figure, its canvas at most this size, drawn in
+# black and its own tone (the names its id gives, from PET_TONE); its sources live under this
+# folder of assets/sprites/, and every sheet there is a pet.
+PET_CATEGORY = "pet"
+PET_MOST = (16, 16)
+PET_TONE = ("", "_hot", "_dim")
+PETS_FOLDER = ("pets",)
 # A skin (docs/style-bible.md, "Skins") is another drawing of a class's sheet with the class's
 # rig: under this folder of assets/sprites/, it names its class (`class = <id>`), whose sheet is
 # the one of that name under HEROES_FOLDER.
@@ -262,6 +270,13 @@ def style_problems(sprite: Sprite, deepglow: dict[str, tuple[int, int, int]]) ->
         problems += font_problems(sprite, deepglow)
     elif sprite.category == HAT_CATEGORY:
         problems += hat_problems(sprite, deepglow)
+    elif sprite.category == PET_CATEGORY:
+        most_w, most_h = PET_MOST
+        if sprite.width > most_w or sprite.height > most_h:
+            problems.append(
+                f"size {sprite.width}x{sprite.height} is over {most_w}x{most_h}, "
+                "the most a pet may be"
+            )
     elif required is None:
         if sprite.width > MAX_FREE_SIZE or sprite.height > MAX_FREE_SIZE:
             problems.append(
@@ -314,6 +329,33 @@ def hat_problems(sprite: Sprite, deepglow: dict[str, tuple[int, int, int]]) -> l
     if wrong:
         problems.append(
             f"drawn in {', '.join(wrong)}: a hat is drawn in {', '.join(HAT_COLOURS)} only"
+        )
+    return problems
+
+
+def pet_problems(
+    sprite: Sprite, pet_id: str, deepglow: dict[str, tuple[int, int, int]]
+) -> list[str]:
+    """A pet's sheet, [pet_id]'s, is a `pet` drawn in black and its own tone only: `fill`, and
+    `<id>`, `<id>_hot` and `<id>_dim`, each of which deepglow.txt lists."""
+    problems: list[str] = []
+    if sprite.category != PET_CATEGORY:
+        problems.append(
+            f"category `{sprite.category}` under {'/'.join(PETS_FOLDER)}/: "
+            f"every sheet there is a `{PET_CATEGORY}`"
+        )
+    tone = [pet_id + suffix for suffix in PET_TONE]
+    missing = [name for name in tone if name not in deepglow]
+    if missing:
+        problems.append(f"no {', '.join(missing)} in the Deepglow list: a pet's tone is its id's")
+    allowed = {deepglow[name] for name in ["fill", *tone] if name in deepglow}
+    named = {rgb: name for name, rgb in deepglow.items()}
+    wrong = sorted(
+        {named.get(rgb, "?") for rgb in sprite.colours.values() if rgb not in allowed}
+    )
+    if wrong:
+        problems.append(
+            f"drawn in {', '.join(wrong)}: a pet is drawn in fill and {', '.join(tone)} only"
         )
     return problems
 
@@ -564,6 +606,10 @@ def lint(assets: Path, deepglow_path: Path = DEEPGLOW_PATH) -> list[str]:
                 f"{display(source)}: category `{sprite.category}` under "
                 f"{'/'.join(HATS_FOLDER)}/: every sheet there is a `{HAT_CATEGORY}`"
             )
+        if is_under(source, assets, PETS_FOLDER):
+            problems += [
+                f"{display(source)}: {p}" for p in pet_problems(sprite, source.stem, deepglow)
+            ]
         if is_under(source, assets, SKINS_FOLDER):
             problems += [
                 f"{display(source)}: {p}"

@@ -9,6 +9,8 @@ extends ContentDef
 
 ## The pet's id in a fight: over every hero's, under [constant Expedition.FIRST_MONSTER_ID].
 const COMBATANT_ID: int = 90
+## Where a pet's sheet is baked, named for its id ([method sheet]).
+const SHEETS_DIR: String = "res://assets/sprites/pets"
 
 @export var id: StringName
 @export var display_name: String
@@ -31,11 +33,18 @@ func key() -> StringName:
 	return id
 
 
+## The baked sheet the pet is drawn from, named for its id.
+func sheet() -> String:
+	return "%s/%s.png" % [SHEETS_DIR, id]
+
+
 ## One line per problem; empty when the pet is usable.
 func validate() -> PackedStringArray:
 	var problems: PackedStringArray = DefChecks.naming_problems(
 		id, display_name, description, "description"
 	)
+	if not ResourceLoader.exists(sheet()):
+		problems.append("sheet: no pet sheet at %s; draw and bake it" % sheet())
 	if monsters.is_empty():
 		problems.append("monsters is empty: nothing drops it")
 	if monsters.size() != one_in.size():
