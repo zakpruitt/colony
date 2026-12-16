@@ -311,7 +311,8 @@ static func _needs_of_each(party: Party, gold: int, each: int, shortened: bool) 
 			least = mini(least, short)
 			named = held_id
 	if count == 1:
-		return "Needs %s more %s" % [_missing(most, shortened), ResourceIcon.plural(named)]
+		var noun: String = ResourceIcon.named(named, most)
+		return "Needs %s more %s" % [_missing(most, shortened), noun]
 	if count > 1:
 		var many: String = _counted(count, "resources")
 		var words: String = "Needs %s more of %s" if least == most else "Needs up to %s of %s"
@@ -338,14 +339,14 @@ static func _missing(count: int, shortened: bool) -> String:
 
 
 ## Each resource [param party] is short of for a rank costing [param each] of every resource,
-## named: "2 more clay and 1 more old bones"; "" for none.
+## named: "2 more clay and 1 more old bone"; "" for none.
 static func each_short(party: Party, each: int) -> String:
 	var parts: PackedStringArray = []
 	for held_id: StringName in Content.resource_ids():
 		var short: int = each - party.resource(held_id)
 		if short > 0:
 			parts.append(
-				"%s more %s" % [UiFormat.group_thousands(short), ResourceIcon.plural(held_id)]
+				"%s more %s" % [UiFormat.group_thousands(short), ResourceIcon.named(held_id, short)]
 			)
 	return _listed(parts)
 
@@ -381,14 +382,14 @@ static func _swap_of_each(
 		var short: int = each - party.resource(held_id)
 		if short > 0:
 			shorts += 1
-			short_named = "%s %s" % [_missing(short, shortened), ResourceIcon.plural(held_id)]
+			short_named = "%s %s" % [_missing(short, shortened), ResourceIcon.named(held_id, short)]
 		var over: int = paid.get(held_id, 0) - each
 		if over > 0:
 			pays += 1
 			over_all += over
 			pays_named = _paying(over, shortened)
 			if shortening < 2:
-				pays_named += " " + ResourceIcon.plural(held_id)
+				pays_named += " " + ResourceIcon.named(held_id, over)
 	var short_of: String = short_named if shorts == 1 else "of %s" % _counted(shorts, "")
 	var paying: String = "pays %s" % pays_named
 	if pays != 1:
@@ -409,7 +410,9 @@ static func each_paid(each: int, paid: Dictionary[StringName, int]) -> String:
 	for held_id: StringName in Content.resource_ids():
 		var over: int = paid.get(held_id, 0) - each
 		if over > 0:
-			parts.append("%s %s" % [UiFormat.group_thousands(over), ResourceIcon.plural(held_id)])
+			parts.append(
+				"%s %s" % [UiFormat.group_thousands(over), ResourceIcon.named(held_id, over)]
+			)
 	return _listed(parts)
 
 
@@ -438,9 +441,9 @@ static func _thousands(value: int) -> String:
 ## nothing.
 static func needs_for(def: UpgradeDef, gold: int, resource: int) -> String:
 	if resource > 0:
-		var plural: String = ResourceIcon.plural(def.resource)
+		var noun: String = ResourceIcon.named(def.resource, resource)
 		var where: String = PlaceText.area_name(Content.area_of_resource(def.resource))
-		return "Needs %s more %s, from %s" % [UiFormat.group_thousands(resource), plural, where]
+		return "Needs %s more %s, from %s" % [UiFormat.group_thousands(resource), noun, where]
 	if gold > 0:
 		return "Needs %s more gold" % UiFormat.group_thousands(gold)
 	return ""
@@ -454,11 +457,11 @@ static func swap_for(def: UpgradeDef, short: int, paid: Dictionary[StringName, i
 	for taken: StringName in paid:
 		if taken != def.resource:
 			var count: String = UiFormat.group_thousands(paid[taken])
-			parts.append("%s %s" % [count, ResourceIcon.plural(taken)])
+			parts.append("%s %s" % [count, ResourceIcon.named(taken, paid[taken])])
 	var pays: String = parts[parts.size() - 1] if not parts.is_empty() else ""
 	if parts.size() > 1:
 		pays = "%s and %s" % [", ".join(parts.slice(0, parts.size() - 1)), pays]
-	var named: String = ResourceIcon.plural(def.resource)
+	var named: String = ResourceIcon.named(def.resource, short)
 	return "Short %s %s: pays %s" % [UiFormat.group_thousands(short), named, pays]
 
 
@@ -703,14 +706,14 @@ func tip_text(simulation: Simulation) -> String:
 			rank + 1,
 			UiFormat.group_thousands(price),
 			UiFormat.group_thousands(needed),
-			ResourceIcon.plural(def.resource),
+			ResourceIcon.named(def.resource, needed),
 			where
 		]
 	)
 
 
 ## For a rank costing [param needed] of every resource, each resource the party is short of, as
-## the card says it: " Needs 2 more clay and 1 more old bones.", or with what a swap pays for them
+## the card says it: " Needs 2 more clay and 1 more old bone.", or with what a swap pays for them
 ## " Short 2 clay: a swap pays 6 embers."; "" when it is short of none.
 func _each_short_tip(simulation: Simulation, needed: int) -> String:
 	var party: Party = simulation.party

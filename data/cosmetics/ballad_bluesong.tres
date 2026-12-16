@@ -10,5 +10,5 @@ description = "Draws Ballad in a deep singing blue."
 kind = 4
 hero_class = &"bard"
 ability = &"ballad"
-price = 400000
+price = 1100000
 order = 28

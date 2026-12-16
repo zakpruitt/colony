@@ -10,5 +10,5 @@ description = "Turns the knight's glow the pale blue of new ice."
 kind = 0
 hero_class = &"knight"
 ability = &""
-price = 900000
+price = 1000000
 order = 2

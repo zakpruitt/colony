@@ -10,5 +10,5 @@ description = "Draws Star Lance in a clear emerald green."
 kind = 4
 hero_class = &"mage"
 ability = &"star_lance"
-price = 400000
+price = 1100000
 order = 24

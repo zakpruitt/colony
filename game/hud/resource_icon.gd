@@ -45,6 +45,18 @@ static func plural(id: StringName) -> String:
 	return def.plural if def != null else String(id)
 
 
+## Resource [param id]'s name in a sentence after a count of [param count]: one of it for 1
+## ("1 glowcap", "1 old bone"), more than one of it for any other count ("2 glowcaps"); a word
+## with no plural of its own stays as it is ("1 clay"). With [param as_title], its first letter
+## in upper case ("1 Glowcap").
+static func named(id: StringName, count: int, as_title: bool = false) -> String:
+	var def: ResourceDef = Content.resource_def(id)
+	if def == null:
+		return String(id)
+	var word: String = def.display_name.to_lower() if count == 1 else def.plural
+	return word.left(1).to_upper() + word.substr(1) if as_title else word
+
+
 ## Where resource [param id] comes from: [code]Clay comes from the Claypits[/code],
 ## [code]Glowcaps come from Mossy Hollow[/code].
 static func comes_from(id: StringName) -> String:

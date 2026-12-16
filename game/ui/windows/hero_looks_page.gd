@@ -333,7 +333,8 @@ func disarm() -> void:
 
 
 ## Marks [param event], a cosmetic bought, on its row through [param moment] when this page asked
-## for it (and the event may still animate).
+## for it (and the event may still animate); its sparks only where they rise inside the list and
+## clear of its words.
 func bought(event: SimEvent, moment: UiMoment) -> void:
 	var ids: Array[StringName] = Content.cosmetic_ids()
 	if event.target_id < 0 or event.target_id >= ids.size() or _asked_tick < 0:
@@ -346,7 +347,7 @@ func bought(event: SimEvent, moment: UiMoment) -> void:
 	var row: Row = row_of(id)
 	if row != null and moment != null and row.is_visible_in_tree() and moment.may_start(event):
 		refresh(0.0)  # the row worded as worn before it bursts
-		moment.burst(row, event)
+		moment.burst(row, event, false, false, list)
 
 
 func _notification(what: int) -> void:

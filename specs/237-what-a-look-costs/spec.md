@@ -1,9 +1,9 @@
 # 237 — What a look costs
 
-- **Status:** in-progress (approved 2026-12-15)
+- **Status:** landed on dev (2026-12-16)
 - **Milestone:** Economy pass (cosmetics)
 - **Depends on:** 229, 230 to 236, 244
-- **Pull request:** —
+- **Pull request:** [#242](https://github.com/zakpruitt/colony/pull/242)
 
 ## Intent
 

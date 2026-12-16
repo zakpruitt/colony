@@ -10,5 +10,5 @@ description = "Turns the mage's glow a deep moonlit red."
 kind = 0
 hero_class = &"mage"
 ability = &""
-price = 900000
+price = 1000000
 order = 4

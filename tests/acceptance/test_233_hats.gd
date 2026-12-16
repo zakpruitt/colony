@@ -14,7 +14,7 @@ const HATS: Array[Array] = [
 	[&"horned_helm", "Horned Helm"],
 	[&"mushroom_cap", "Mushroom Cap"],
 ]
-const HAT_PRICE: int = 150_000
+const HAT_PRICE: int = 360_000
 ## The most a hat may be.
 const HAT_MOST: Vector2i = Vector2i(16, 12)
 ## The brightest channel, as a byte, at or under which a pixel is dark: not lit.

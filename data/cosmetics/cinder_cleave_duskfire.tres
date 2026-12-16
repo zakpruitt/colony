@@ -10,5 +10,5 @@ description = "Draws Cinder Cleave in a deep dusk magenta."
 kind = 4
 hero_class = &"knight"
 ability = &"cinder_cleave"
-price = 400000
+price = 1100000
 order = 23

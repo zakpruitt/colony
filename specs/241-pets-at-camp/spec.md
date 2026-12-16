@@ -21,14 +21,20 @@ while the game was closed.
   pet in order. A found one shows its picture, its name, what it does in one line with its numbers
   read from its data, and a button, `Take along` or, for the one fielded, a lit `With the party`
   that sends it back. The row and the button follow the simulation the frame it changes.
+  While the party is in a fight that began without the pet fielded, its button's tooltip says it
+  helps from the next fight on, as a fight keeps the pet it began with (239).
 - **R3. One not found is a hint.** Its row shows its figure as a plain silhouette, `???`, and the
-  area to look in (`Something small lives in The Old Crypt`), from the area of its first drop. Its
+  area to look in (`Something small lives in the Old Crypt`), from the area of its first drop. Its
   tooltip says which monsters drop it and how rarely (`Wraith: 1 in 1,000`) once the party has
   opened that area, and only the area before. The tab's foot counts them: `1 of 3 found`.
 - **R4. The Camp's tag counts a new one.** A pet found and not yet seen on the tab adds one to
   the Camp button's tag until the tab is opened. After loading a save nothing is new.
 - **R5. Away.** The away report has a gold line for each pet found while the game was closed
   (`Found Wick, dropped by a Wraith`), above the counts.
+- **R8. Names in a sentence.** An area is named as `ResourceIcon.in_sentence` names it. In every
+  line of R1 and R5 an area's guardian is `the` (`the Slime King dropped Gloop`, `dropped by the
+  Bone Lord`) and any other monster `a`, as every pet drops from a guardian too; a line that opens
+  with the name takes a capital.
 - **R6. It fits.** Every tab fits the window in both rooms (960x540 and 1280x720), with every pet
   found and with none, and an open, resting Pets tab draws nothing.
 - **R7. The wiki says it.** A section on pets: the three, their pictures, where each drops and at
@@ -48,9 +54,10 @@ The dropper's kind is the event's amount (239).
 
 ## Acceptance
 
-`tests/acceptance/test_241_pets_at_camp.gd`, one test for each of R1 to R6, named for it
+`tests/acceptance/test_241_pets_at_camp.gd`, one test for each of R1 to R6 and R8, named for it
 (`test_r1_a_find_is_an_event` to `test_r6_it_fits`), each with its other case: R1 stale, R2
-sending one back, R3 before and after the area opens, R4 after a load, R5 away time with no find.
+sending one back, R3 before and after the area opens, R4 after a load, R5 away time with no find,
+R8 a guardian's drop beside another monster's.
 
 For Zak's playtest: whether the find feels like a rare drop.
 

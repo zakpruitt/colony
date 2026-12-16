@@ -592,7 +592,8 @@ func test_r6_a_short_line_that_fits() -> void:
 	assert_eq(row.needs_label.text, "Needs up to %d of four resources" % cost, "the line")
 	var tip: String = row.tip_text(sim)
 	for i: int in ids.size():
-		var named: String = "%d more %s" % [cost - held[i], ResourceIcon.plural(ids[i])]
+		var short: int = cost - held[i]
+		var named: String = "%d more %s" % [short, ResourceIcon.named(ids[i], short)]
 		assert_string_contains(tip, named, "the tip names each")
 	for i: int in ids.size():
 		sim.party.set_resource(ids[i], 1)

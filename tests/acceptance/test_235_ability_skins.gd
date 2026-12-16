@@ -10,7 +10,7 @@ const DUSKFIRE: StringName = &"cinder_cleave_duskfire"
 const VERDIGRIS: StringName = &"knight_verdigris"
 const FIRST_FOUR: Array[StringName] = [&"knight", &"rogue", &"mage", &"cleric"]
 const LAST_FOUR: Array[StringName] = [&"ranger", &"bard", &"tinker", &"witch_doctor"]
-const PRICE: int = 400_000
+const PRICE: int = 1_100_000
 ## The least share of the colour wheel between a skin's colour and its class's or a colourway's.
 const FAR: float = 60.0 / 360.0
 ## The scripts whose OLD_IDS no new id may hold.
@@ -370,7 +370,7 @@ func test_r2_eight_skins() -> void:
 		var def: CosmeticDef = Content.cosmetic(id)
 		classes.append(def.hero_class)
 		assert_eq(def.ability, _ability_at(def.hero_class, 0), "%s: its class's first ability" % id)
-		assert_eq(def.price, PRICE, "%s: 400,000 gold" % id)
+		assert_eq(def.price, PRICE, "%s: its price" % id)
 		assert_gt(ids.find(id), last_effect, "%s: after the effects" % id)
 		var colour: Color = Deepglow.colour(id)
 		var others: Array[Color] = [Deepglow.colour(def.hero_class)]

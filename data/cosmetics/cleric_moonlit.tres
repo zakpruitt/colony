@@ -10,5 +10,5 @@ description = "Turns the cleric's glow a cool silver moonlight."
 kind = 0
 hero_class = &"cleric"
 ability = &""
-price = 300000
+price = 230000
 order = 7

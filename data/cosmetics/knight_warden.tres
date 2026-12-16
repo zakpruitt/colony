@@ -10,5 +10,5 @@ description = "The Knight drawn anew: a winged sallet and a broad hooked falchio
 kind = 3
 hero_class = &"knight"
 ability = &""
-price = 1000000
+price = 5800000
 order = 31

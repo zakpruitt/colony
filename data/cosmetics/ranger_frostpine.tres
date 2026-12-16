@@ -10,5 +10,5 @@ description = "Turns the ranger's glow the frosted blue green of winter pines."
 kind = 0
 hero_class = &"ranger"
 ability = &""
-price = 900000
+price = 1000000
 order = 10
