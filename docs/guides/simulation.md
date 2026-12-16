@@ -22,3 +22,11 @@ Read this before changing `sim/` or `data/`, or naming anything new.
 - **A new upgrade is listed in `tools/tests/godot/test_016_sim_upgrades.py`** (`UPGRADE_IDS`),
   which only the `tools` step runs: a spec that adds one names it in its Paths. A helper in
   `tests/support/` is not named like a loop variable its callers use (`row`): shadowing is an error.
+- **Fit a price from the last baseline before running.** A long `sim` round is 10 to 25 minutes a
+  seed; a price curve's whole ask can be weighed first against the last baseline's series (its
+  `resources_gathered` and ranks every 10 hours). A Colony rank's resource price is asked of each of
+  four resources, and a party in one area pays the other three through the swap: seven of its own
+  for each one of the price once the Trade Post is built. Spec 244 fitted War Banner's and Rampart's
+  curve this way and its first full round landed inside every window. An exponential price spends
+  almost all of its total in its last few ranks, so a step of 0.001 in a growth near 1.24 moves the
+  Colony maxed by 5 to 10 hours.
