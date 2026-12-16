@@ -6,7 +6,7 @@ extends SceneTree
 ##      [--area=claypits] [--spend-talents=true] [--winding=true] [--travel=true] [--series=E]
 ##      [--recruit=true] [--farm=mossy_hollow] [--rotate=true] [--gather=true]
 ##      [--save=<file>] [--write-save=<file>] [--stop-beaten=ember_deep] [--pet=gloop]
-##      [--buy-looks=true]
+##      [--buy-looks=true] [--charms=on|max]
 ## or, more simply: python tools/dev.py sim --seed=1 --minutes=10
 ##
 ## With --buy-upgrades the run buys the cheapest upgrade it can afford whenever it can.
@@ -63,6 +63,12 @@ extends SceneTree
 ## waits on gold alone), so a look never puts off a rank. The colony looks every 30 seconds of
 ## play. The summary gains "wardrobe_full", the real hours at which every cosmetic was owned (null
 ## if never), and each row of --series "looks", how many are owned.
+## With --charms=on, whenever one of the four going down wears no charm and a charm found is
+## worn by nobody, the first such hero wears the first such charm (by [method Content.charm_ids]);
+## with --charms=max the first four charms by order, at their highest rank, are worn by the four
+## from the start. Either way the summary gains "charms": the finds of each charm found ("finds",
+## by id), the charm each class wears at the end ("worn") and how many finds the run made
+## ("found_in_run").
 ## The summary is printed on one line that starts with "[sim] ".
 
 ## Ticks between two looks at the classes waiting at camp under --recruit, and at the heroes and
@@ -92,9 +98,14 @@ func _init() -> void:
 	if sim == null:
 		quit(1)
 		return
-	if options.has("pet") and not _field_pet(sim, StringName(_option(options, "pet", ""))):
+	var pet_refused: bool = (
+		options.has("pet") and not _field_pet(sim, StringName(_option(options, "pet", "")))
+	)
+	var charming: String = _option(options, "charms", "")
+	if pet_refused or not _start_charms(sim, options.has("charms"), charming):
 		quit(1)
 		return
+	var charm_finds: int = 0
 	if options.has("stable-seconds"):
 		sim.expedition.stable_seconds = _option(options, "stable-seconds", "").to_float()
 	if options.has("target-depth"):
@@ -146,6 +157,7 @@ func _init() -> void:
 	var timing: bool = options.has("timeline")
 	var cheapest_price: int = _cheapest_price(sim)
 	var spend_due: bool = true
+	var wear_due: bool = false
 	for i: int in ticks:
 		# A battle can end within the step, so remember it to name the dead.
 		var fight: Battle = sim.expedition.battle
@@ -170,6 +182,9 @@ func _init() -> void:
 		if spending and spend_due:
 			TalentSpender.spend(sim)
 		spend_due = false
+		if charming == "on" and (i == 0 or wear_due):
+			_wear_charms(sim)
+		wear_due = false
 		sim.step()
 		var now: float = sim.seconds()
 		if timing and not firsts.has("upgrade_affordable"):
@@ -183,6 +198,10 @@ func _init() -> void:
 					cheapest_price = _cheapest_price(sim)
 				SimEvent.Kind.HERO_FIELDED:
 					spend_due = true
+					wear_due = true
+				SimEvent.Kind.CHARM_FOUND:
+					charm_finds += 1
+					wear_due = true
 				SimEvent.Kind.AREA_OPENED:
 					if travelling and farm_from == null:
 						sim.set_destination(Content.area_ids()[event.amount], 1)
@@ -291,6 +310,8 @@ func _init() -> void:
 		for id: StringName in sim.pets.found():
 			found.append(String(id))
 		summary["pets"] = {"fielded": String(sim.pets.fielded), "found": found}
+	if options.has("charms"):
+		summary["charms"] = _charms(sim, charm_finds)
 	if options.has("farm"):
 		summary["farm"] = {"area": String(farm), "from_hours": farm_from, "kills_from": farm_kills}
 	if gather != null:
@@ -350,6 +371,51 @@ func _field_pet(sim: Simulation, id: StringName) -> bool:
 	sim.pets.give(id)
 	sim.pets.field(id)
 	return true
+
+
+## Starts [param sim]'s charms as --charms=[param value] asks, when [param asked]: with max, the
+## first four by order at their highest rank, each worn by one of the four going down, in
+## formation order, from the first step. False, with an error, for a value not on or max.
+func _start_charms(sim: Simulation, asked: bool, value: String) -> bool:
+	if not asked:
+		return true
+	if not value in ["on", "max"]:
+		push_error("run_sim: --charms is '%s', not on or max" % value)
+		return false
+	if value == "on":
+		return true
+	var ids: Array[StringName] = Content.charm_ids()
+	for i: int in mini(sim.party.heroes.size(), ids.size()):
+		for find: int in CharmDef.finds_for(CharmDef.HIGHEST_RANK):
+			sim.charms.give(ids[i])
+		sim.charms.wear(sim.party.heroes[i].class_id, ids[i])
+	return true
+
+
+## Asks for each of [param sim]'s four who wears no charm, in formation order, to wear the first
+## charm found that nobody wears.
+func _wear_charms(sim: Simulation) -> void:
+	var free: Array[StringName] = []
+	for id: StringName in sim.charms.found():
+		if sim.charms.wearer(id) == &"":
+			free.append(id)
+	for hero: Hero in sim.party.heroes:
+		if free.is_empty():
+			return
+		if sim.charms.worn_by(hero.class_id) == &"":
+			var id: StringName = free.pop_front()
+			sim.charms.wear(hero.class_id, id)
+
+
+## The charms of [param sim] for the summary, with [param finds] the finds the run made.
+func _charms(sim: Simulation, finds: int) -> Dictionary:
+	var counts: Dictionary = {}
+	for id: StringName in sim.charms.found():
+		counts[String(id)] = sim.charms.finds(id)
+	var worn: Dictionary = {}
+	for class_id: StringName in sim.charms.wearers():
+		worn[String(class_id)] = String(sim.charms.worn_by(class_id))
+	return {"finds": counts, "worn": worn, "found_in_run": finds}
 
 
 ## Once every hero of [param sim]'s four is at the cap, asks for each benched hero below it to go

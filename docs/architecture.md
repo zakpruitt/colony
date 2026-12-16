@@ -778,6 +778,29 @@ loads on either with the same progress.
   `{"found": [ids in content order], "fielded": id or ""}`; a save without the key loads with none,
   so the version stays 13. Refused by name: an unknown id or one listed twice (`pets.found[1]`) and
   a fielded pet not found (`pets.fielded`).
+- **Charms (spec 246).** Charms are content (`CharmDef`, `data/charms/`, `Content.charm_ids()` by
+  `order` then id): the monster that drops one (`monster`, one charm a monster, guardians none:
+  `Content.charm_of(monster_id)` looks it up), one in how many kills (`one_in`), and an `ability`, a
+  passive `AbilityDef` of one effect kept inside the charm's `.tres` (so `Content.ability` never
+  finds it and it is in no tree) whose id and name are the charm's. A charm's rank is 1 to 5, reached
+  at 1, 3, 6, 10 and 15 finds (`CharmDef.rank_at`, `finds_for`); `ability_at(rank)` adds
+  `per_rank` a rank after the first to what `grows` names (the chance, the effect's multiplier or a
+  status's amount, or the seconds), made once per rank and kept. `Simulation.charms` (`Charms`,
+  `sim/party/charms.gd`) is the same object as `Expedition.charms` and a command field as `Pets` is:
+  `wear(class, id)` waits for the next step, where `Charms.apply` runs right after `Pets.apply`; a
+  recruited class (benched too) wears at most one and a charm is worn by one, so wearing one another
+  wears takes it from that hero first, each change reported as `CHARM_WORN`. Each monster killed
+  rolls once for its kind's charm under rank 5 (`CharmFinds.on_kill`, after `PetFinds.on_kill`), on a
+  stream forked from the expedition's under the charm, the monster's id and the tick; a find reports
+  `CHARM_FOUND` with the rank now. `Expedition._start_battle` passes each hero's
+  `Charms.ability_of(class)` to `Hero.combatant(charm)`, which puts it last, after the loadout, so a
+  fight keeps the charms and ranks it began with and the passive works by the rules every passive
+  does, its events carrying the charm's id. The charms add a hash part only once one is found, and a
+  charm found and worn by nobody changes no fight: a recorded hash of a run that found one holds with
+  that part set aside (`tests/support/charms_aside.gd`). `CharmSave` (`sim/charm_save.gd`) keeps
+  `charms`: `{"finds": {id: count}, "worn": {class: id}}`; a save without the key loads with none, so
+  the version stays 13. On screen nothing draws a charm yet but its hits, heals and statuses;
+  `AbilityCredit.ability_of` finds a charm's ability by its id, so the Tally credits it by name.
 - **A pet on screen (spec 240).** `World.pet` (`PetView`, `game/world/pet_view.gd`) shows the pet
   `Simulation.pets.fielded` names and nothing else. With none fielded and none fading it holds no
   node and `busy()` is false, so `World.sync` skips it and `WorldCast` adds nothing. Its figure

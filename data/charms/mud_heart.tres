@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="CharmDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/charm_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+lands = 2
+does = 4
+status = 2
+seconds = 8.0
+amount = 0.08
+scale = 2
+
+[sub_resource type="Resource" id="ability_1"]
+script = ExtResource("2")
+id = &"mud_heart"
+display_name = "Mud Heart"
+description = "As a fight starts, the wearer is shielded."
+move = &"flourish"
+kind = 1
+effects = Array[ExtResource("3")]([SubResource("effect_1")])
+trigger = 0
+
+[resource]
+script = ExtResource("1")
+id = &"mud_heart"
+display_name = "Mud Heart"
+description = "As a fight starts, the wearer is shielded."
+order = 5
+monster = &"mud_golem"
+one_in = 500
+ability = SubResource("ability_1")
+grows = 1
+per_rank = 0.02

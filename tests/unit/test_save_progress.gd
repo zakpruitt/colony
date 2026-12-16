@@ -50,6 +50,7 @@ func _valid() -> Dictionary:
 		"forage_kept": {},
 		"mastery": {},
 		"pets": {"found": [], "fielded": ""},
+		"charms": {"finds": {}, "worn": {}},
 	}
 
 

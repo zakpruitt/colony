@@ -559,7 +559,8 @@ func _check_recorded(recorded: Dictionary, shape: Labyrinth.Shape) -> void:
 			sim.step()
 			found += _of_kind(sim.drain_events(), SimEvent.Kind.PET_FOUND).size()
 			if sim.tick % 3000 == 0:
-				hashes.append(sim.state_hash())
+				# A charm found changes no fight: its part of the hash is set aside.
+				hashes.append(CharmsAside.state_hash(sim))
 		assert_eq(found, 0, "seed %d finds no pet" % seed_value)
 		var before: Array = recorded[seed_value]
 		assert_eq(hashes, before, "seed %d hashes as before" % seed_value)

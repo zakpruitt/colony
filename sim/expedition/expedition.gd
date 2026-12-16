@@ -113,6 +113,8 @@ var mastery: AreaMastery
 var wariness: GuardianWariness = GuardianWariness.new()
 ## The pets found, and the one going down: [member Simulation.pets].
 var pets: Pets = Pets.new()
+## The charms found, and who wears which: [member Simulation.charms].
+var charms: Charms
 
 var _labyrinth: Labyrinth
 ## The area of [member _labyrinth], where the party is, and the areas' other state.
@@ -168,6 +170,7 @@ var _timer_target: int = 1
 func _init(first_labyrinth: Labyrinth, party: Party, rng: SimRng) -> void:
 	_labyrinth = first_labyrinth
 	_party = party
+	charms = Charms.new(party)
 	_rng = rng
 	_loot_rng = rng.fork("loot")
 	_here = Content.area(AreaTravel.first_area())
@@ -508,7 +511,7 @@ func _start_battle(room: LabyrinthChamber) -> void:
 	var fill: ChamberState = chambers.fill(depth, room.index)
 	var heroes: Array[Combatant] = []
 	for hero: Hero in _party.heroes:
-		heroes.append(hero.combatant())
+		heroes.append(hero.combatant(charms.ability_of(hero.class_id)))
 	_battle_count += 1
 	_battle_key = Vector2i(depth, room.index)
 	chambers.fought = _battle_key
@@ -602,6 +605,7 @@ func _reward(dead: Combatant) -> void:
 	_emit(SimEvent.Kind.GOLD_GAINED, dead.id, -1, gold)
 	ResourceDrops.on_kill(self, dead, def)
 	PetFinds.on_kill(self, dead, def)
+	CharmFinds.on_kill(self, dead, def)
 	mastery.count(_here.id, def.guardian)
 	if def.guardian:
 		_areas.guardians_beaten[_here.id] = true
@@ -671,25 +675,9 @@ func _start_rest() -> void:
 
 func _rest() -> void:
 	_rest_ticks += 1
-	if _heal_resting():
+	if RestHealing.heal(self):
 		_emit(SimEvent.Kind.REST_ENDED)
 		state = State.TRAVELLING
-
-
-## Heals every hero as [member _rest_ticks] of resting from [member _rest_start] does; true once all
-## are full.
-func _heal_resting() -> bool:
-	var seconds: float = float(_rest_ticks) / Simulation.TICKS_PER_SECOND
-	var all_full: bool = true
-	var rate: float = REST_HEAL_PER_SECOND * _upgrade(UpgradeDef.Stat.REST_HEALING)
-	for hero: Hero in _party.heroes:
-		var full: int = hero.max_health()
-		var healed: int = floori(rate * full * seconds + _EPSILON)
-		var start: int = _rest_start.get(hero.id, hero.health)
-		hero.health = mini(full, maxi(hero.health, start + healed))
-		if hero.health < full:
-			all_full = false
-	return all_full
 
 
 func _wipe() -> void:

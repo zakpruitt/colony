@@ -61,6 +61,8 @@ enum Kind {
 	PET_FOUND,
 	PET_FIELDED,
 	PET_ACTED,
+	CHARM_FOUND,
+	CHARM_WORN,
 }
 
 var kind: Kind
@@ -122,6 +124,11 @@ var target_id: int = -1
 ## place, or -1 when it went back to camp and none goes down; PET_ACTED: 0, with
 ## [member source_id] [constant PetDef.COMBATANT_ID], [member target_id] whom its use lands on and
 ## [member ability_id] the pet's id.
+## For the charms' kinds ([Charms], [CharmFinds]), with [member target_id] the charm's place in
+## [method Content.charm_ids]: CHARM_FOUND: its rank now, with [member source_id] the dead
+## monster; CHARM_WORN: 0, with [member source_id] the hero whose charm changed (-1 for a benched
+## one) and [member target_id] -1 when it now wears none. A worn charm's uses and statuses in a
+## fight carry its id as [member ability_id], as an ability's do.
 var amount: int = 0
 ## Crit for HIT; "is a heal" for PROJECTILE_LAUNCHED; "the heroes won" for ENCOUNTER_ENDED;
 ## "a hazard sprang" for QUEST_MISSED; "a shield absorbed it" for MISSED.

@@ -24,7 +24,7 @@
                             [--buy-upgrades] [--timeline] [--spend-talents] [--winding]
                             [--travel] [--recruit] [--farm=AREA] [--rotate] [--gather]
                             [--save=FILE] [--write-save=FILE] [--stop-beaten=AREA]
-                            [--pet=ID] [--series=E] [--table]
+                            [--pet=ID] [--charms[=max]] [--series=E] [--table]
                                          run the simulation headless, print a JSON summary
                                          (--table: its rows every E minutes as text)
 
@@ -1684,6 +1684,8 @@ def command_sim(args: argparse.Namespace) -> int:
         options.append(f"--stop-beaten={args.stop_beaten}")
     if args.pet is not None:
         options.append(f"--pet={args.pet}")
+    if args.charms is not None:
+        options.append(f"--charms={args.charms}")
     if args.buy_looks:
         options.append("--buy-looks=true")
     if args.save is not None:
@@ -1994,6 +1996,14 @@ def build_parser() -> argparse.ArgumentParser:
         "--pet",
         metavar="ID",
         help="give the colony this pet at the start and send it down with the party",
+    )
+    sim.add_argument(
+        "--charms",
+        nargs="?",
+        const="on",
+        metavar="max",
+        help="a hero wearing no charm wears the first found that nobody wears; with =max the"
+        " first four charms at their highest rank are worn from the start",
     )
     sim.add_argument(
         "--buy-looks",

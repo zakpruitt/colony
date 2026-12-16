@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="CharmDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/charm_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+lands = 0
+does = 4
+status = 10
+seconds = 4.0
+amount = 1.2
+
+[sub_resource type="Resource" id="ability_1"]
+script = ExtResource("2")
+id = &"horror_eye"
+display_name = "Horror's Eye"
+description = "A hit may mark the one struck to take more."
+move = &"flourish"
+kind = 1
+effects = Array[ExtResource("3")]([SubResource("effect_1")])
+trigger = 1
+chance = 0.1
+
+[resource]
+script = ExtResource("1")
+id = &"horror_eye"
+display_name = "Horror's Eye"
+description = "A hit may mark the one struck to take more."
+order = 13
+monster = &"deep_horror"
+one_in = 500
+ability = SubResource("ability_1")
+grows = 0
+per_rank = 0.02
