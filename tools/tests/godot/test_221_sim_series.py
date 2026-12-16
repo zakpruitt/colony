@@ -71,8 +71,8 @@ MILESTONE_KEYS = {
 }
 # The run R2 and R4 read: the player who buys, spends and follows the game, on winding stages.
 PLAYER = ("--seed=1", "--minutes=60", "--buy-upgrades", "--spend-talents", "--winding")
-# Game minutes the travelling run plays: spec 224's guardians open Ember Deep at 510 on seed 1.
-TRAVEL_MINUTES = 515
+# Game minutes the travelling run plays: spec 229's fit opens Ember Deep at 627 on seed 1.
+TRAVEL_MINUTES = 630
 
 
 def run_sim_text(*options: str) -> subprocess.CompletedProcess:

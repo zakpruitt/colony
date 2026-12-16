@@ -455,16 +455,16 @@ func test_r7_kills_pay_xp_and_gold() -> void:
 
 func test_r8_levels() -> void:
 	assert_eq(Hero.xp_for_level(1), 0)
-	assert_eq(Hero.xp_for_level(2), 21)
-	assert_eq(Hero.xp_for_level(3), 50)
-	assert_eq(Hero.xp_for_level(4), 103)
+	assert_eq(Hero.xp_for_level(2), 22)
+	assert_eq(Hero.xp_for_level(3), 61)
+	assert_eq(Hero.xp_for_level(4), 146)
 
 	var def: HeroClassDef = Content.hero_class(&"knight")
 	var hero := Hero.new(1, def)
 	assert_eq(hero.gain_xp(20), 0)
 	assert_eq(hero.level, 1, "20 XP is not enough")
-	assert_eq(hero.gain_xp(1), 1)
-	assert_eq(hero.level, 2, "21 XP is level 2")
+	assert_eq(hero.gain_xp(2), 1)
+	assert_eq(hero.level, 2, "22 XP is level 2")
 	assert_eq(hero.max_health(), def.max_health + def.health_per_level)
 	assert_eq(hero.health, hero.max_health(), "healed by the health gained")
 

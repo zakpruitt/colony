@@ -54,21 +54,21 @@ func test_r1_a_kill_pays_by_level() -> void:
 	assert_eq(at_base.x, 14, "a goblin at its base level pays what it did")
 	assert_between(at_base.y, 3, 8, "and its gold")
 	var later: Vector2i = _kill(&"goblin", goblin.base_level + 10)
-	assert_eq(later.x, roundi(14 * pow(1.06, 10)), "ten levels on, its XP has grown")
+	assert_eq(later.x, roundi(14 * pow(1.05, 10)), "ten levels on, its XP has grown")
 	assert_between(later.y, roundi(3 * pow(1.08, 10)), roundi(8 * pow(1.08, 10)), "and its gold")
 	assert_gt(later.y, 8, "more than a goblin at its base level can pay")
 	# What a guardian pays, not its strength: the strong party needs it dead, so it is made weak.
 	WeakGuardians.lower(gut)
 	var king: MonsterDef = Content.monster(&"slime_king")
 	var guardian: Vector2i = _kill(&"slime_king", king.base_level + 10)
-	assert_eq(guardian.x, roundi(king.xp * pow(1.06, 10)), "a guardian's XP grows alike")
+	assert_eq(guardian.x, roundi(king.xp * pow(1.05, 10)), "a guardian's XP grows alike")
 	assert_between(
 		guardian.y,
 		roundi(king.gold_min * pow(1.08, 10)),
 		roundi(king.gold_max * pow(1.08, 10)),
 		"and its gold"
 	)
-	assert_eq(KillReward.XP_GROWTH, 1.06, "the XP growth is named")
+	assert_eq(KillReward.XP_GROWTH, 1.05, "the XP growth is named")
 	assert_eq(KillReward.GOLD_GROWTH, 1.08, "and the gold growth")
 	assert_eq(KillReward.xp(goblin, goblin.base_level - 2), 14, "no less below its base level")
 
@@ -82,7 +82,7 @@ func test_r2_quests_and_caches_follow() -> void:
 	var low: Vector2 = QuestDef.kill_value(20)
 	var high: Vector2 = QuestDef.kill_value(30)
 	assert_almost_eq(high.x / low.x, pow(1.08, 10), 0.0001, "a kill's gold, ten levels on")
-	assert_almost_eq(high.y / low.y, pow(1.06, 10), 0.0001, "a kill's XP, ten levels on")
+	assert_almost_eq(high.y / low.y, pow(1.05, 10), 0.0001, "a kill's XP, ten levels on")
 	var quest: QuestDef = Content.quest(Content.quest_ids()[0])
 	assert_gt(quest.reward_at(30), quest.reward_at(20), "a quest's reward rises with the stage")
 	var run: Expedition = Simulation.new(SEED).expedition
@@ -97,7 +97,7 @@ func test_r2_quests_and_caches_follow() -> void:
 
 func test_r3_the_xp_curve() -> void:
 	var totals: Dictionary[int, int] = {
-		1: 0, 2: 21, 5: 200, 10: 2_610, 24: 91_871, 50: 1_801_730, 100: 29_404_980
+		1: 0, 2: 22, 5: 320, 10: 5_040, 24: 183_282, 50: 3_602_480, 100: 58_807_980
 	}
 	for level: int in totals:
 		assert_eq(Hero.xp_for_level(level), totals[level], "level %d's total" % level)

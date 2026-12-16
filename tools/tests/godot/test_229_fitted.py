@@ -3,6 +3,7 @@
 R1: `--rotate` sends the benched heroes down once the four are at the level cap, `--gather` goes
 back to an area for the resource the next Colony rank cannot be paid without, and the summary's
 milestones name when the four, and then all eight, stood at the cap. Each is off by default.
+R6: on seed 1 the first five milestones fall inside their windows.
 
 Run: python -m unittest discover tools/tests/godot   (the `tools` check step runs it too)
 Needs Godot, found the way tools/dev.py finds it.
@@ -25,6 +26,19 @@ CAP = 100
 # The Ember Deep stage where a capped party of the four starting classes, with no upgrade or
 # talent, wins its fights hurt and so rests at camp, where a swap is made.
 ROTATE_STAGE = 8
+# R6's windows in real hours, each milestone's path in the summary's milestones.
+WINDOWS = {
+    ("area_opened", "claypits"): (0.25, 0.45),
+    ("area_opened", "old_crypt"): (1.6, 2.5),
+    ("tree_full", None): (2.2, 3.8),
+    ("area_opened", "ember_deep"): (5.0, 7.5),
+    ("guardian_beaten", "ember_deep"): (12.5, 18.0),
+}
+# Game minutes R6's run plays at most: the Deep Maw's window ends at 18 real hours. The run ends
+# once the Deep Maw falls (near 14.75 hours on seed 1), which keeps it under two minutes.
+EARLY_MINUTES = 18 * 90
+PLAYER = ("--buy-upgrades", "--spend-talents", "--winding", "--travel", "--recruit")
+STOP = "--stop-beaten=ember_deep"
 
 
 def cap_xp() -> int:
@@ -144,6 +158,16 @@ class FittedTest(unittest.TestCase):
         self.assertTrue(away, f"to another area: {areas}")
         self.assertIn("ember_deep", areas[away[0] :], f"then back to Ember Deep: {areas}")
         self.assertGreater(gathered["upgrades"]["colony_banner"], 0, "and bought a War Banner")
+
+    def test_r6_the_early_shape(self) -> None:
+        summary = run_sim("--seed=1", f"--minutes={EARLY_MINUTES}", *PLAYER, STOP)
+        milestones = summary["milestones"]
+        for (name, part), (low, high) in WINDOWS.items():
+            hours = milestones[name] if part is None else milestones[name][part]
+            with self.subTest(milestone=name, part=part):
+                self.assertIsNotNone(hours, f"{name} {part} within {EARLY_MINUTES} game minutes")
+                self.assertGreaterEqual(hours, low, f"{name} {part}")
+                self.assertLessEqual(hours, high, f"{name} {part}")
 
 
 if __name__ == "__main__":

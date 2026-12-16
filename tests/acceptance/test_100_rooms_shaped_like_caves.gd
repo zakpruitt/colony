@@ -26,7 +26,7 @@ const AREAS: Array[StringName] = [MOSSY, CLAY, CRYPT, EMBER]
 ## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
 ## Re-recorded by spec 222, whose kills pay by level and whose fallen heroes learn too.
 ## Re-recorded by spec 227, whose kills are counted by area and pay more as its ranks grow.
-const RECORDED_HASHES: Dictionary[int, int] = {1: 1431669941, 2: 62697643, 3: 3872292813}
+const RECORDED_HASHES: Dictionary[int, int] = {1: 2415221578, 2: 5812125, 3: 2762277964}
 const NEAR: Array[Vector2i] = [
 	Vector2i(-1, -1),
 	Vector2i(0, -1),

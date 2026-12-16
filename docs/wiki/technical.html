@@ -152,7 +152,11 @@ each area's rank of <a href="loop.html#mastery">mastery</a>), <code>--farm=mossy
 party in that area at its safe stage once the Deep Maw falls (from the start with <code>--area</code>),
 and <code>--table</code> prints those rows and the milestones (each area opened and its guardian beaten,
 the trees full, levels 10 to 100, the upgrades maxed) as text, in real hours at the game's one pace.
-The targets and today's numbers are in <code>docs/balance.md</code>.</p>
+The whole game, three hundred hours, is <code>python tools/dev.py sim --seed=1 --minutes=27000
+--buy-upgrades --spend-talents --winding --travel --recruit --rotate --gather --series=900</code>, some
+25 minutes on a desktop: <code>--rotate</code> sends the benched heroes down once the four are at level
+100, and <code>--gather</code> goes back to an area for a resource a recruit or the Colony's next rank
+lacks. The targets and today's numbers are in <code>docs/balance.md</code>.</p>
 <h2 id="media">Retaking the wiki's pictures and clips</h2>
 <p>Every picture and clip on these pages is recorded from the game by one script, so that when the game's
 look changes they can all be taken again:</p>

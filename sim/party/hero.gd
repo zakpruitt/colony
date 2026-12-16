@@ -11,7 +11,7 @@ const _XP_LINEAR: int = 20
 ## The curve's steep part: reaching level n takes [code]_XP_SQUARED * ((n - 1) n)^2 / 10[/code]
 ## on top of the straight part. It is the smaller of the two for the first few levels and soon far
 ## the larger, so the late levels are slow.
-const _XP_SQUARED: int = 3
+const _XP_SQUARED: int = 6
 ## The last level a hero reaches.
 const LEVEL_CAP: int = 100
 

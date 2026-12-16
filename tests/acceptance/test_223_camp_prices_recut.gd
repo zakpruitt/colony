@@ -49,7 +49,7 @@ func test_r1_a_resource_price_of_its_own() -> void:
 	assert_eq(blades.resource_cost_at(10), roundi(4 * pow(1.2, 7)), "rank 10: 4 * 1.2 ^ 7")
 	assert_eq(blades.resource_cost_at(10), 14, "which is 14")
 	assert_eq(blades.resource_cost_at(29), 458, "rank 29: round(4 * 1.2 ^ 26)")
-	assert_eq(blades.cost_at(10), roundi(30 * pow(1.388, 10)), "the gold is cost_growth's alone")
+	assert_eq(blades.cost_at(10), roundi(30 * pow(1.378, 10)), "the gold is cost_growth's alone")
 	var medicine: UpgradeDef = Content.upgrade(MEDICINE)
 	assert_eq(medicine.resource_growth, 1.5, "the short upgrades' resource grows 1.5 a rank")
 	var today: Array[int] = [0, 0, 0, 5, 8, 11, 17, 25, 38, 57]
@@ -64,13 +64,13 @@ func test_r2_thirty_ranks() -> void:
 	for id: StringName in [BLADES, ARMOR, PURSE]:
 		var def: UpgradeDef = Content.upgrade(id)
 		assert_eq(def.max_rank, 30, "%s has 30 ranks" % id)
-		assert_eq(def.cost_growth, 1.388, "%s's gold grows 1.388 a rank" % id)
+		assert_eq(def.cost_growth, 1.378, "%s's gold grows 1.378 a rank" % id)
 		assert_eq(def.resource_base, 4, "%s's resource starts at 4" % id)
 		assert_eq(def.cost_at(30), -1, "%s: nothing past 30" % id)
-	assert_eq(Content.upgrade(BLADES).cost_at(29), 404032, "rank 30 of Sharp Blades: gold")
+	assert_eq(Content.upgrade(BLADES).cost_at(29), 327604, "rank 30 of Sharp Blades: gold")
 	assert_eq(Content.upgrade(BLADES).resource_cost_at(29), 458, "and old bones")
-	assert_eq(Content.upgrade(ARMOR).cost_at(29), 404032, "Stout Armor's base is Sharp Blades'")
-	assert_eq(Content.upgrade(PURSE).cost_at(29), 538709, "Fat Purse's: round(40 * 1.388 ^ 29)")
+	assert_eq(Content.upgrade(ARMOR).cost_at(29), 327604, "Stout Armor's base is Sharp Blades'")
+	assert_eq(Content.upgrade(PURSE).cost_at(29), 436805, "Fat Purse's: round(40 * 1.378 ^ 29)")
 	assert_eq(Content.upgrade(BLADES).per_rank, 0.05, "what a rank gives stays")
 	var gold_today: Array[int] = [25, 38, 56, 84, 127, 190, 285, 427, 641, 961]
 	for id: StringName in [MEDICINE, MARCH]:
@@ -248,5 +248,5 @@ func test_r5_old_saves_load() -> void:
 	for id: StringName in old_max:
 		assert_eq(loaded.upgrades.rank(id), old_max[id], "%s at its old maximum" % id)
 	assert_eq(loaded.party.gold, 123_456, "its gold, nothing given back")
-	assert_eq(loaded.upgrades.cost(BLADES), roundi(30 * pow(1.388, 20)), "rank 21 is for sale")
+	assert_eq(loaded.upgrades.cost(BLADES), roundi(30 * pow(1.378, 20)), "rank 21 is for sale")
 	assert_eq(loaded.upgrades.cost(MEDICINE), -1, "Field Medicine stays done")
