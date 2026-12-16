@@ -35,6 +35,7 @@
     <li><a href="#guardian-notes">Guardians in a fight</a></li>
     <li><a href="#pets">Pets</a></li>
     <li><a href="#charms">Charms</a></li>
+    <li><a href="#champions">Champions</a></li>
 </ol></nav>
 
 <h2 id="growth">How monsters grow</h2>
@@ -292,6 +293,24 @@ wearer's head for half a second, at most once a second for each hero; no name is
 makes no move for it. What the trick does shows as any hit, heal or status does (numbers, status
 marks).</p>
 
+<h2 id="champions">Champions</h2>
+<p>Now and then one of a chamber's monsters is a <strong>champion</strong>: from an area's second stage on,
+each ordinary monster placed in a chamber is one 1 time in 40, and a chamber never holds more than one.
+Guardians never are, and nothing on the first stage of an area is. Whether a chamber holds one is rolled
+apart from the rest, so the monsters, how many and where they stand are exactly what they would have been
+without it; the same chamber after a load holds the same champion.</p>
+<div class="table-wrap"><table>
+  <tr><th>A champion against its kind at the same level</th><th></th></tr>
+  <tr><td>Health</td><td>4 times</td></tr>
+  <tr><td>Damage</td><td>1.4 times</td></tr>
+  <tr><td>XP and gold for the kill</td><td>5 times</td></tr>
+  <tr><td>The area's resource</td><td>always dropped, 3 times as much</td></tr>
+  <tr><td>Its kind's charm and pet</td><td>10 times the chance (a Slime's Jelly Bead 1 in 50, Gloop 1 in 30)</td></tr>
+</table></div>
+<p>It counts as one kill towards the area's mastery. The game tells of a champion as the fight with it
+begins and when it dies. On screen a champion still looks like its kind, with its own, longer health
+bar; a mark of its own is still to come <span class="tag planned">Planned</span>.</p>
+
 <aside class="built-by"><h2 class="small" id="built-by">Built by these specs</h2>
   <p>Each landed on <code>dev</code> as one pull request; the spec says what was asked and its "As built" what was made. The board is <code>specs/README.md</code>.</p>
   <ul class="specs">
@@ -307,6 +326,7 @@ marks).</p>
     <li>241 Pets at Camp</li>
     <li>246 Charms in the simulation</li>
     <li>247 Charms worn and seen</li>
+    <li>248 Champions in the simulation</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="camp.html">&larr; Camp and gold</a><a href="gallery.html">Pictures &rarr;</a></nav>

@@ -1704,6 +1704,57 @@ where the ranks climb. As with the pets, the differences are mostly the runs dri
 charm changes a fight's ticks and every roll after it moves, and one seed's gold differs from another's
 by up to 19%.
 
+## Champions (spec 248)
+
+From an area's second stage on, each ordinary monster placed in a chamber is a champion one time in 40
+(at most one a chamber): 4 times the health and 1.4 times the damage, and its kill pays more XP and
+gold, always drops the area's resource (3 times as much) and rolls for its kind's charm and pet at ten
+times the chance. Over ten real hours on seeds 1 to 3 no area may open more than 15% sooner or later than
+without, and gold and XP gained, averaged, must stay within 15%. The runs without are 246's "None" row
+(the same code on `dev` before this spec, measured again: the same numbers). Gold gained is the last
+row's `gold_gained` of `--series=900`; XP is that row's `xp_an_hour`, each hero going down's XP an
+hour over the ten hours; the hours are the summary's `milestones.area_opened`; champions met is the
+summary's `champions.met`. Measured on 2026-12-16:
+
+```
+python tools/dev.py sim --seed=N --minutes=900 --buy-upgrades --spend-talents --winding --travel --series=900
+```
+
+The spec's first number, 6 times the XP and gold, was over: gold +17.2% and XP +17.9%. R3's pay was
+lowered to **5 times** (`Champions.PAY_TIMES`); health, damage, the drop and the finds stand as written.
+
+| Gold gained | Seed 1 | Seed 2 | Seed 3 | Average | Against none |
+|---|---|---|---|---|---|
+| None | 1,133,851 | 1,349,476 | 1,212,841 | 1,232,056 | |
+| Champions, pay 6 | 1,382,878 | 1,477,973 | 1,472,090 | 1,444,314 | +17.2% |
+| Champions, pay 5 | 1,320,628 | 1,457,525 | 1,399,515 | 1,392,556 | +13.0% |
+
+| XP an hour | Seed 1 | Seed 2 | Seed 3 | Average | Against none |
+|---|---|---|---|---|---|
+| None | 111,398 | 129,545 | 125,873 | 122,272 | |
+| Champions, pay 6 | 135,354 | 142,635 | 154,613 | 144,201 | +17.9% |
+| Champions, pay 5 | 130,281 | 140,996 | 146,837 | 139,371 | +14.0% |
+
+| Area opens | Run | Seed 1 | Seed 2 | Seed 3 | Most sooner than none |
+|---|---|---|---|---|---|
+| The Claypits | None | 0.36 h | 0.39 h | 0.36 h | |
+| The Claypits | Pay 5 | 0.36 h | 0.38 h | 0.35 h | 2.8% |
+| Old Crypt | None | 2.48 h | 2.06 h | 1.99 h | |
+| Old Crypt | Pay 5 | 2.20 h | 1.92 h | 1.84 h | 11.3% |
+| Ember Deep | None | 6.96 h | 4.98 h | 6.36 h | |
+| Ember Deep | Pay 5 | 6.61 h | 4.92 h | 5.86 h | 7.9% |
+
+| Champions met (all slain) | Seed 1 | Seed 2 | Seed 3 |
+|---|---|---|---|
+| Pay 6 | 180 | 170 | 211 |
+| Pay 5 | 173 | 168 | 206 |
+
+A party meets a champion about every three to four minutes of real play once it is past an area's
+first stage, some 17 to 21 an hour. Most of the gold and XP they add is their pay; the resource they
+always drop buys the camp's ranks a little sooner, which is most of why each area opens up to a tenth
+sooner. Every number is inside its window at pay 5. XP is the closest to its edge: a later spec that
+pays more per kill should measure champions again.
+
 ## After spec 237: what a look costs
 
 The cosmetics were priced by guess (150,000 to 1,500,000) while the economy moved under them. Each
