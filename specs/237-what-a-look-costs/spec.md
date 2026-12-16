@@ -66,7 +66,7 @@ start. The long runs' tables in the pull request and `docs/balance.md`.
 
 - `data/cosmetics/`, `tools/dev.py`, `tools/godot/run_sim.gd`, `sim_series.gd`, `tools/tests/`
 - `game/ui/ui_moment.gd`, `game/ui/windows/hero_looks_page.gd`; for R6, every file under `game/` that
-  calls `ResourceIcon.plural`, and the tests that pin its words, changed only that far
+  calls `ResourceIcon.plural` or `ResourceIcon.title`, `game/hud/resource_icon.gd`, and the tests that pin its words, changed only that far
 - `tests/acceptance/test_237_what_a_look_costs.gd`, `tests/support/`, and existing tests that pin
   a cosmetic's price, changed only that far and named in the pull request
 - `docs/`
