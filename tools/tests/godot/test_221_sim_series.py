@@ -56,6 +56,7 @@ ROW_KEYS = {
     "resources",
     "wipes",
     "fights_won",
+    "mastery",
 }
 MILESTONE_KEYS = {
     "area_opened",
@@ -100,7 +101,9 @@ class SimSeriesTest(unittest.TestCase):
         summary = run_sim("--seed=1", "--minutes=2", "--winding", "--buy-upgrades")
         self.assertNotIn("series", summary, "no rows without --series")
         self.assertEqual(
-            set(summary), KEYS_BEFORE | {"milestones", "state_hash"}, "the keys as before, and two"
+            set(summary),
+            KEYS_BEFORE | {"milestones", "state_hash", "mastery"},
+            "the keys as before, two, and spec 227's mastery",
         )
         self.assertIsInstance(summary["state_hash"], int)
         self.assertEqual(set(summary["milestones"]), MILESTONE_KEYS)

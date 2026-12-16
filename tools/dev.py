@@ -22,7 +22,7 @@
                                          frame to .shots/N.png (needs ffmpeg on PATH)
     python tools/dev.py sim --seed=N --minutes=M [--target-depth=D] [--stable-seconds=S]
                             [--buy-upgrades] [--timeline] [--spend-talents] [--winding]
-                            [--travel] [--recruit] [--series=E] [--table]
+                            [--travel] [--recruit] [--farm=AREA] [--series=E] [--table]
                                          run the simulation headless, print a JSON summary
                                          (--table: its rows every E minutes as text)
 
@@ -1672,6 +1672,8 @@ def command_sim(args: argparse.Namespace) -> int:
         options.append("--travel=true")
     if args.recruit:
         options.append("--recruit=true")
+    if args.farm is not None:
+        options.append(f"--farm={args.farm}")
     if args.series is not None:
         if args.series <= 0:
             print(f"--series must be above 0 game minutes, not {args.series:g}")
@@ -1711,6 +1713,7 @@ SIM_TABLE_COLUMNS: list[tuple[str, Callable[[dict], str]]] = [
     ("gold/h", lambda row: str(row["gold_an_hour"])),
     ("xp/h", lambda row: str(row["xp_an_hour"])),
     ("wipes", lambda row: str(row["wipes"])),
+    ("mastery", lambda row: "/".join(str(rank) for rank in row["mastery"])),
 ]
 
 
@@ -1949,6 +1952,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--recruit",
         action="store_true",
         help="recruit each waiting class as soon as the party can pay; list the bench",
+    )
+    sim.add_argument(
+        "--farm",
+        metavar="AREA",
+        help="once the Deep Maw falls (with --area: from the start) stay in this area at its safe"
+        " stage",
     )
     sim.add_argument(
         "--series",

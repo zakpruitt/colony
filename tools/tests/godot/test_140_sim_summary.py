@@ -36,6 +36,7 @@ SUMMARY_KEYS = {
     "timeline",
     "caches_opened",
     "milestones",
+    "mastery",
     "state_hash",
 }
 # Each hero's keys.
