@@ -44,3 +44,9 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   an error: name it otherwise. A drawer a test puts in late (`ClassDrawers.put`) hears each event
   after `ClassDrawers` has handed it on, so its book opens no landing: the test makes
   `ClassDrawers` listen again, last (`test_188`'s R3).
+
+- **A test that reads what a fighter's mark drew sees it hidden in a room still black.**
+  `WorldCast.hide_unseen` hides a monster's sprite (and every child, a `ChampionMark` too) while
+  the dark covers it, and `World.sync` does it again every frame: a test sets the sprite
+  `visible` after its last `sync` and before awaiting the draw (`test_249` R1), or the draw
+  records nothing.
