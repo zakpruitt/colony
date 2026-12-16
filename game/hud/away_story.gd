@@ -84,6 +84,8 @@ static func rows(report: AwayReport, party: Party) -> Array[Row]:
 	_first_rows(report, made)
 	made.append(Row.new(where(report), ""))
 	made.append(Row.new("Slain", UiFormat.group_thousands(report.kills)))
+	if report.champions_slain > 0:
+		made.append(Row.new("Champions slain", UiFormat.group_thousands(report.champions_slain)))
 	made.append(Row.new("Wipes", str(report.wipes)))
 	_quest_rows(report, made)
 	for hero: Hero in party.heroes:

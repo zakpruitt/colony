@@ -235,12 +235,36 @@ func body(kind: StringName, sprite: CharacterSprite) -> Body:
 
 
 ## Every colour drawn in the sheet of [param sprite], read from the
-## sheet's pixels once per sheet ([method CombatEffects.sheet_colors]).
+## sheet's pixels once per sheet ([method sheet_colors]).
 func of_sheet(sprite: CharacterSprite) -> PackedColorArray:
 	var sheet: Texture2D = SpriteBounds.sheet_of(sprite)
 	if sheet == null:
 		return PackedColorArray()
 	var path: String = sheet.resource_path
 	if not _sheets.has(path):
-		_sheets[path] = CombatEffects.sheet_colors(sheet)
+		_sheets[path] = sheet_colors(sheet)
 	return _sheets[path]
+
+
+## The distinct opaque colours of a sheet.
+static func sheet_colors(sheet: Texture2D) -> PackedColorArray:
+	var image: Image = sheet.get_image()
+	if image == null or image.is_empty():
+		image = Image.load_from_file(ProjectSettings.globalize_path(sheet.resource_path))
+	var colors: PackedColorArray = []
+	if image == null or image.is_empty():
+		return colors
+	if image.is_compressed():
+		image.decompress()
+	var seen: Dictionary[String, bool] = {}
+	for y: int in image.get_height():
+		for x: int in image.get_width():
+			var pixel: Color = image.get_pixel(x, y)
+			if pixel.a < 0.5:
+				continue
+			pixel.a = 1.0
+			var key: String = pixel.to_html(false)
+			if not seen.has(key):
+				seen[key] = true
+				colors.append(pixel)
+	return colors

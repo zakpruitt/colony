@@ -209,7 +209,7 @@ func _begin_camp_rise(_current: StringName) -> void:
 
 func _begin_climb_down(_current: StringName) -> void:
 	settle_now()
-	_cut_to_depth(CLIMB_DEPTH, CLIMB_DEPTH + 1)
+	cut_to_depth(CLIMB_DEPTH, CLIMB_DEPTH + 1)
 	_cut_to_way_on()
 
 
@@ -236,7 +236,7 @@ func _begin_band(current: StringName) -> void:
 		hero.level = BAND_LEVELS[current]
 		hero.health = hero.max_health()
 	_cut_to_area(BAND_AREAS[current])
-	_cut_to_depth(BAND_STAGE, BAND_STAGE)
+	cut_to_depth(BAND_STAGE, BAND_STAGE)
 	cut_to_fight()
 
 
@@ -245,7 +245,7 @@ func _begin_guardian(_current: StringName) -> void:
 	_cut_to_area(AreaTravel.first_area())
 	for hero: Hero in main.simulation.party.heroes:
 		_set_level(hero, GUARDIAN_LEVEL)
-	_cut_to_depth(GUARDIAN_DEPTH, GUARDIAN_DEPTH + 1)
+	cut_to_depth(GUARDIAN_DEPTH, GUARDIAN_DEPTH + 1)
 	_cut_to_guardian()
 
 
@@ -273,14 +273,14 @@ func _begin_room(_current: StringName) -> void:
 	settle_now()
 	var sim: Simulation = main.simulation
 	sim.set_auto_push(false)
-	_cut_to_depth(sim.expedition.depth, sim.expedition.depth)
+	cut_to_depth(sim.expedition.depth, sim.expedition.depth)
 	settle_now()
 	var rooms: Array[LabyrinthChamber] = sim.labyrinth.level(sim.expedition.depth).chambers
 	var widest: LabyrinthChamber = rooms[1]
 	for room: LabyrinthChamber in rooms.slice(1):
 		if room.rect.size.x > widest.rect.size.x:
 			widest = room
-	_stand_before(widest.index, ROOM_APPROACH)
+	stand_before(widest.index, ROOM_APPROACH)
 
 
 ## The party a few steps short of the first room of a stage near the surface that holds
@@ -289,7 +289,7 @@ func _begin_refill(_current: StringName) -> void:
 	settle_now()
 	var sim: Simulation = main.simulation
 	sim.set_auto_push(false)
-	_cut_to_depth(REFILL_STAGE, REFILL_STAGE)
+	cut_to_depth(REFILL_STAGE, REFILL_STAGE)
 	settle_now()
 	_refill_room = 1
 	while (
@@ -299,7 +299,7 @@ func _begin_refill(_current: StringName) -> void:
 		_refill_room += 1
 	_room_lit = false
 	_held_at = -1.0
-	_stand_before(_refill_room, ROOM_APPROACH)
+	stand_before(_refill_room, ROOM_APPROACH)
 
 
 ## A side path: the party a few steps short of one, able to open its gate, or, for the sealed
@@ -319,7 +319,7 @@ func _begin_gate(current: StringName) -> void:
 				var learns: bool = hero.def().microskills.has(gate.microskill)
 				_set_level(hero, 1 if sealed and learns else GATE_LEVEL)
 			sim.set_auto_push(false)
-			_cut_to_depth(depth, depth)
+			cut_to_depth(depth, depth)
 			settle_now()
 			var line: StageCourse = PartyPlaces.course(sim.expedition)
 			sim.expedition.x = clampf(paths[index].at - GATE_APPROACH, line.start, line.end)
@@ -433,7 +433,7 @@ func _begin_glow(_current: StringName) -> void:
 		_set_level(hero, GLOW_LEVEL)
 		if hero.class_id == &"mage":  # its spells: its four abilities
 			hero.set_talents(hero.def().abilities.slice(1))
-	_cut_to_depth(GLOW_STAGE, GLOW_STAGE)
+	cut_to_depth(GLOW_STAGE, GLOW_STAGE)
 	cut_to_fight()
 	_figure = CharacterSprite.create(GLOW_FIGURE)
 	main.world.get_node("Characters").add_child(_figure)
@@ -839,7 +839,7 @@ func settle_now() -> void:
 
 
 ## Stands the party at the arrival point of [param depth], heading for [param target].
-func _cut_to_depth(depth: int, target: int) -> void:
+func cut_to_depth(depth: int, target: int) -> void:
 	var sim: Simulation = main.simulation
 	var expedition: Expedition = sim.expedition
 	var deepest: int = maxi(expedition.deepest_depth, depth)
@@ -880,7 +880,7 @@ func _cut_to_way_on() -> void:
 ## in.
 func _cut_to_guardian() -> void:
 	var line: StageCourse = PartyPlaces.course(main.simulation.expedition)
-	_stand_before(ChamberRules.way_on_room(line), GUARDIAN_APPROACH)
+	stand_before(ChamberRules.way_on_room(line), GUARDIAN_APPROACH)
 
 
 ## Cuts to the first depth from QUEST_DEPTH holding [param quest] in a chamber (one walked into
@@ -905,18 +905,18 @@ func _cut_to_quest(quest: StringName) -> void:
 			if found == null:
 				continue
 			sim.set_auto_push(false)
-			_cut_to_depth(depth, depth)
+			cut_to_depth(depth, depth)
 			settle_now()
 			if sim.expedition.chambers.quest_in(depth, found.index) != quest:
 				continue
-			_stand_before(found.index, QUEST_APPROACH)
+			stand_before(found.index, QUEST_APPROACH)
 			return
 
 
 ## Stands the party [param back] tiles of course before chamber [param index] of its stage,
 ## nearer if that would be inside another chamber, travelling on along the course: it walks in
 ## from the side the course comes from, off a tunnel or a ladder.
-func _stand_before(index: int, back: float) -> void:
+func stand_before(index: int, back: float) -> void:
 	var expedition: Expedition = main.simulation.expedition
 	var line: StageCourse = PartyPlaces.course(expedition)
 	var first: float = line.stretch_of(index).x
@@ -939,7 +939,7 @@ func _show_areas() -> void:
 	if turn != _area_turn:
 		_area_turn = turn
 		_cut_to_area(ids[turn])
-		_cut_to_depth(1, 1)
+		cut_to_depth(1, 1)
 	var expedition: Expedition = main.simulation.expedition
 	if expedition.state != Expedition.State.JOURNEYING:
 		_areas_seen[expedition.place] = true

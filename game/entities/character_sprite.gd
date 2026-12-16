@@ -129,13 +129,13 @@ var posed: int = 0
 ## True to sit (eased in over SIT_TIME), false to stand (eased out). World sets it.
 var sitting: bool = false
 ## The area whose cave light the top of a hero's rim catches ([DeepglowRim]); empty for none. A
-## hero on a Deepglow sheet takes its rimmed parts for it, kept once made; any other sprite
-## ignores it.
+## Deepglow hero takes its rimmed parts for it, kept once made; any other sprite ignores it.
 var area: StringName = &"":
 	set = _set_area
-## A monster's life, which its own script moves ([MonsterLife]); null for a hero or any other
-## sprite. Read it, never set.
+## A monster's life, moved by its own script ([MonsterLife]); null for others. Read, never set.
 var monster: MonsterLife
+## A champion's mark, on its sprite ([method ChampionMark.put_on]); null on any other.
+var champion: ChampionMark
 
 var _sheet: PixelSheet
 var _mirror: Node2D
@@ -375,8 +375,10 @@ func is_dead() -> bool:
 ## Advances animation by this much time. Called from _process; tests call it directly. Its clocks
 ## always move on; its parts are posed only when the pose could differ from the last one: not
 ## while it is out of sight (it is posed as it is shown again), nor while it is [member held] at
-## rest with no hit or death playing.
+## rest with no hit or death playing. A champion's mark moves on first.
 func advance(delta: float) -> void:
+	if champion != null:
+		champion.advance(delta)
 	if _dead and _death_time < 0.0:
 		return
 	if monster != null and not visible and _at_rest():

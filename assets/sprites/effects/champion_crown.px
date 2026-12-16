@@ -1,0 +1,14 @@
+# A champion's crown, at the left end of its health bar and alone over its head while it
+# waits: gold, its points and jewels hot.
+category = fx
+size = 7x5
+palette = deepglow
+colour o = gold
+colour O = gold_hot
+
+[crown]
+O..O..O
+oo.o.oo
+ooooooo
+oOoOoOo
+ooooooo

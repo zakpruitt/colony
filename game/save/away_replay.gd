@@ -63,6 +63,8 @@ func run(budget_usec: int) -> bool:
 				SimEvent.Kind.DIED:
 					if event.source_id >= Expedition.FIRST_MONSTER_ID:
 						report.kills += 1
+				SimEvent.Kind.CHAMPION_SLAIN:
+					report.champions_slain += 1
 				SimEvent.Kind.GUARDIAN_SLAIN:
 					report.guardians_slain += 1
 					_deepest_guardian_depth = maxi(_deepest_guardian_depth, event.amount)

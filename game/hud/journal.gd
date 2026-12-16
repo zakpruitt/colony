@@ -9,7 +9,8 @@ extends Node
 ## by or sprung (with the microskill it needed), a gate opened or passed for want of its microskill
 ## and what a cache paid ([SidePathWords]), a class's artifact found, a hero recruited and a hero
 ## gone down in another's place, a pet found ([method PetsTab.journal_line]), each charm found
-## ([method CharmWords.journal_line]: its first, a new rank, one more), an order changed, a
+## ([method CharmWords.journal_line]: its first, a new rank, one more), a champion slain
+## ([method champion_line]), an order changed, a
 ## talent point gained, a node taken, and the first of each resource gathered, each upgrade a
 ## guardian slain opens, once, and each rank of an area's mastery gained ([method mastery_line]). A
 ## benched hero's level up is written at most once a real minute ([constant BENCH_SECONDS]), at the
@@ -65,6 +66,7 @@ const TONES: Dictionary[SimEvent.Kind, StringName] = {
 	SimEvent.Kind.MASTERY_GAINED: UiColours.GOLD,
 	SimEvent.Kind.PET_FOUND: UiColours.GOLD,
 	SimEvent.Kind.CHARM_FOUND: UiColours.GOLD,
+	SimEvent.Kind.CHAMPION_SLAIN: UiColours.GOLD,
 	SimEvent.Kind.PARTY_WIPED: UiColours.SOFT,
 	SimEvent.Kind.QUEST_MISSED: UiColours.SOFT,
 	SimEvent.Kind.GATE_SEALED: UiColours.SOFT,
@@ -377,7 +379,18 @@ func _sentence(event: SimEvent) -> String:
 			if charm != &"":
 				var finds: int = _charm_finds.finds(charm)
 				sentence = CharmWords.journal_line(Content.charm(charm), find, finds)
+		SimEvent.Kind.CHAMPION_SLAIN:
+			sentence = champion_line(event.amount)
 	return sentence
+
+
+## The line for a champion slain whose kind is [param kind_index] in [method Content.monster_ids]:
+## [code]The party slew a champion Ghoul[/code]; "" for no kind.
+static func champion_line(kind_index: int) -> String:
+	var kinds: Array[StringName] = Content.monster_ids()
+	if kind_index < 0 or kind_index >= kinds.size():
+		return ""
+	return "The party slew a champion %s" % Content.monster(kinds[kind_index]).display_name
 
 
 ## What a rank of [param area]'s mastery gained says: [code]Mossy Hollow mastered to rank 3:

@@ -576,7 +576,7 @@ func _prop_colours(quest: StringName) -> PackedColorArray:
 	if sheet == null:
 		return PackedColorArray()
 	var part: AtlasTexture = sheet.part(StringName(sheet.part_names[0]))
-	var colours: PackedColorArray = CombatEffects.sheet_colors(part.atlas)
+	var colours: PackedColorArray = HitColours.sheet_colors(part.atlas)
 	var home: DeepglowTone = Deepglow.of_area(PropLight.HOME)
 	var here: DeepglowTone = _light()
 	var from: PackedStringArray = [

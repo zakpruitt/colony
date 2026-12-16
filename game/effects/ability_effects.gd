@@ -18,6 +18,8 @@ extends Node
 ##   (once a second for one shield, however many blows it takes).
 ## - A worn charm acting is named by no word and moves no body: its picture pops over its wearer
 ##   ([CharmPops]).
+## - A champion met is called out ([ChampionEffects]), and names over a champion stand over its
+##   mark ([method ChampionMark.room_over]).
 ##
 ## It listens to [signal World.sim_event] before [CombatEffects] does (that one asks it the colour
 ## of a number), and makes its names, words, rings and particles through the world's [FxPool].
@@ -81,6 +83,8 @@ var marks: StatusMarks
 var hit_colours: HitColours
 ## A worn charm's picture over its wearer as it acts ([CharmPops]).
 var charm_pops: CharmPops = CharmPops.new()
+## A champion's callout as it is met ([ChampionEffects]).
+var champions: ChampionEffects = ChampionEffects.new()
 
 var _world: World
 var _simulation: Simulation
@@ -121,6 +125,7 @@ func setup(world: World, simulation: Simulation) -> void:
 	_spark_texture = sheet.part(&"spark") if sheet != null else null
 	_world.listeners.hear(_on_sim_event)
 	charm_pops.setup(world, _band_shift)
+	champions.setup(world)
 	if marks == null:
 		marks = StatusMarks.new()
 		marks.name = "StatusMarks"
@@ -249,6 +254,9 @@ func _on_sim_event(event: SimEvent) -> void:
 				_miss(event)
 		SimEvent.Kind.DIED:
 			_died(event.source_id)
+		SimEvent.Kind.CHAMPION_MET:
+			if recent:
+				champions.call_out(event)
 		SimEvent.Kind.STATUS_BEGAN:
 			if event.status == AbilityEffect.Status.STUNNED:
 				# A stunned fighter loses its wind-up: it never swings at nothing after.
@@ -534,7 +542,7 @@ func _place_name(text: FxText) -> bool:
 	var sprite: CharacterSprite = _world.character(text.follow_id)
 	if sprite == null or not sprite.visible:
 		return false
-	var head: float = SpriteBounds.body_rect(sprite).position.y
+	var head: float = SpriteBounds.body_rect(sprite).position.y - ChampionMark.room_over(sprite)
 	var anchor := Vector2(sprite.position.x, head - NAME_RAISE - text.slot * NAME_STEP)
 	text.set_anchor(anchor)
 	var shift: Vector2 = _band_shift(text.rect())
@@ -561,7 +569,7 @@ func _vivid(sprite: CharacterSprite) -> Color:
 	if not _sheet_colors.has(path):
 		var best: Color = UiColours.colour(UiColours.WHITE)
 		var best_score: float = -1.0
-		for colour: Color in CombatEffects.sheet_colors(sheet):
+		for colour: Color in HitColours.sheet_colors(sheet):
 			var score: float = colour.s * colour.v + 0.3 * colour.v
 			if colour.v >= 0.5 and score > best_score:
 				best = colour
