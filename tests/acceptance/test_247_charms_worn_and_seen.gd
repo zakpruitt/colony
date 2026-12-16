@@ -205,7 +205,8 @@ func test_r2_on_the_hero_page() -> void:
 	assert_not_null(charms, "the Hero page holds the charms")
 	if charms == null:
 		return
-	assert_eq(charms.heading.text, "Charm", "under a heading")
+	assert_eq(charms.heading.text, "Charm", "the word Charm")
+	assert_eq(_colour(charms.heading), _colour(page.stats_heading), "in the headings' colour")
 	assert_eq(charms.position.x, 0.0, "from the page's left")
 	assert_eq(charms.size.x, page.size.x, "across its whole width")
 	var columns: float = maxf(
@@ -213,6 +214,8 @@ func test_r2_on_the_hero_page() -> void:
 	)
 	assert_gt(charms.position.y, columns, "under the stats and skills")
 	assert_eq(charms.worn_name.text, "No charm worn", "none worn")
+	assert_eq(charms.worn_name.position.y, charms.heading.position.y, "after Charm, on its line")
+	assert_gt(charms.worn_name.position.x, charms.heading.position.x, "(after it)")
 	assert_false(charms.worn_icon.visible, "no picture")
 	# One worn, at rank 2.
 	_give(sim, JELLY, 3)
@@ -222,6 +225,14 @@ func test_r2_on_the_hero_page() -> void:
 	assert_true(charms.worn_icon.visible, "its picture")
 	assert_eq(charms.worn_icon.picture_rect.texture, UiIcon.picture(JELLY), "the charm's")
 	assert_eq(charms.worn_name.text, "Jelly Bead", "its name")
+	assert_gte(charms.heading.position.x, charms.worn_icon.size.x, "Charm right of the slot")
+	assert_eq(charms.heading.position.y, charms.worn_name.position.y, "on the name's line")
+	assert_gt(
+		charms.worn_name.position.x,
+		charms.heading.position.x + WindowText.ink(charms.heading),
+		"the name after it"
+	)
+	assert_eq(charms.heading.position.y, charms.worn_icon.position.y, "no heading line of its own")
 	assert_eq(charms.worn_pips.filled, 2, "its rank as pips")
 	assert_eq(charms.worn_pips.count, 5, "of five")
 	assert_eq(charms.worn_line.text, HeroCharms.does_text(def, 2), "what it does at its rank")

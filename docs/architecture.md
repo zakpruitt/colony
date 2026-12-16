@@ -837,8 +837,9 @@ loads on either with the same progress.
   picture is, lit in its monster's area's light. The Hero page (`HeroPage`) ends with a
   `HeroCharms` under both columns, as wide as the page, which `_fit` places `GAP` under the taller
   column and counts in the page's height (the vertical hairline stops at the columns' foot): the
-  charm worn (slot, bold name, `CharmPips`, `CharmWords.does_text` at its rank, a sentence built
-  from the trigger, its chance and the effect's verb) and, in a row of its own under it, a
+  charm worn, with no heading line (slot, the word `Charm` in the headings' `soft`, bold name,
+  `CharmPips`, `CharmWords.does_text` at its rank, a sentence built from the trigger, its chance
+  and the effect's verb) and, in a row of its own under it, a
   `CharmCell` a charm in `Content.charm_ids()` order (a `UiIcon` of `CharmCell.SLOT`, its `tint`
   `CharmCell.LIT` for the one
   this hero wears or the wearer's `ClassTint`, its silhouette while not found, and pips). It reads

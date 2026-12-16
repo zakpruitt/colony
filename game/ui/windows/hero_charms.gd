@@ -1,12 +1,13 @@
 class_name HeroCharms
 extends Control
 ## The Hero page's charms ([HeroPage]), under its stats and skills and across its whole width:
-## an [code]edge[/code] hairline, a heading [code]Charm[/code] in [code]soft[/code], and under it
-## one band of [constant BAND] pixels: the charm the hero wears, its picture in a slot, its name
-## in bold [code]bone[/code] with its rank as five pips ([CharmPips]) beside, and what it does at
-## that rank in [code]soft[/code] ([method does_text]); with none worn, [code]No charm
-## worn[/code]. Under it, in a row of its own, the collection: a [CharmCell] per charm in
-## [method Content.charm_ids] order, each with its tooltip ([method CharmWords.tip]).
+## an [code]edge[/code] hairline and, with no heading line of its own, one band of
+## [constant BAND] pixels: the charm the hero wears, its picture in a slot, then on its first
+## line the word [code]Charm[/code] in the headings' [code]soft[/code], its name in bold
+## [code]bone[/code] and its rank as five pips ([CharmPips]), and under them what it does at that
+## rank in [code]soft[/code] ([method does_text]); with none worn, [code]Charm[/code] and
+## [code]No charm worn[/code]. Under it, in a row of its own, the collection: a [CharmCell] per
+## charm in [method Content.charm_ids] order, each with its tooltip ([method CharmWords.tip]).
 ##
 ## A click on a found cell has the hero wear it ([method Charms.wear]), taking it from whoever
 ## did; a click on the one it wears takes it off; one not found does nothing. The simulation
@@ -14,21 +15,22 @@ extends Control
 ## called every frame the page shows, reads the charms and words only what changed. It draws
 ## its hairline once; at rest it draws nothing.
 
-## UI pixels under the hairline, under the heading, between the worn slot and its words, between
-## a name and its pips, and between the band and the collection's row.
-const RULE_GAP: float = 8.0
-const HEADING_GAP: float = 6.0
+## UI pixels under the hairline, between the worn slot and its words, between the word
+## [code]Charm[/code] and what follows it, between a name and its pips, and between the band and
+## the collection's row.
+const RULE_GAP: float = 6.0
 const WORDS_GAP: float = 8.0
+const HEADING_GAP: float = 4.0
 const PIPS_GAP: float = 6.0
-const GAP: float = 8.0
-## The band under the heading: as tall as the worn charm's slot.
+const GAP: float = 4.0
+## The band: as tall as the worn charm's slot.
 const BAND: float = 28.0
 const SLOT: Vector2 = Vector2(BAND, BAND)
 ## UI pixels between two cells of the collection.
 const CELL_GAP: float = 4.0
 const NONE_WORN: String = "No charm worn"
 
-## The heading, and the charm worn: its slot, name, pips and line.
+## The word [code]Charm[/code], and the charm worn: its slot, name, pips and line.
 var heading: Label
 var worn_icon: UiIcon
 var worn_name: Label
@@ -56,10 +58,9 @@ func _init(simulation: Simulation, hero_id: int, width: float) -> void:
 	_simulation = simulation
 	_hero_id = hero_id
 	_width = width
+	_band_y = 1.0 + RULE_GAP
 	heading = WindowText.label("CharmHeading", "Charm", UiColours.SOFT)
-	heading.position = Vector2(0, 1.0 + RULE_GAP)
 	add_child(heading)
-	_band_y = heading.position.y + UiText.LINE_HEIGHT + HEADING_GAP
 	worn_icon = UiIcon.new(&"", false)
 	worn_icon.name = "WornSlot"
 	worn_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -158,21 +159,24 @@ func _show_worn(id: StringName, rank: int) -> void:
 	worn_pips.visible = wearing
 	worn_line.visible = wearing
 	if not wearing:
+		var middle: float = _band_y + floorf((BAND - UiText.LINE_HEIGHT) / 2.0)
+		heading.position = Vector2(0, middle)
 		worn_name.add_theme_font_override(&"font", UiText.font())
 		WindowText.set_text(worn_name, NONE_WORN)
 		WindowText.set_colour(worn_name, UiColours.SOFT)
-		worn_name.position = Vector2(0, _band_y + floorf((BAND - UiText.LINE_HEIGHT) / 2.0))
+		worn_name.position = Vector2(WindowText.ink(heading) + HEADING_GAP, middle)
 		return
 	var def: CharmDef = Content.charm(id)
 	worn_icon.picture_rect.texture = UiIcon.picture(id)
 	var words_x: float = SLOT.x + WORDS_GAP
+	heading.position = Vector2(words_x, _band_y)
 	worn_name.add_theme_font_override(&"font", UiText.font(true))
 	worn_name.text = ""  # measured again in bold
 	WindowText.set_text(worn_name, def.display_name)
 	WindowText.set_colour(worn_name, UiColours.BONE)
-	worn_name.position = Vector2(words_x, _band_y)
+	worn_name.position = Vector2(words_x + WindowText.ink(heading) + HEADING_GAP, _band_y)
 	worn_pips.position = Vector2(
-		words_x + WindowText.ink(worn_name) + PIPS_GAP,
+		worn_name.position.x + WindowText.ink(worn_name) + PIPS_GAP,
 		_band_y + floorf((UiText.ASCENT - CharmPips.PIP) / 2.0) + 1.0
 	)
 	worn_pips.show_rank(rank)
