@@ -2,9 +2,9 @@ extends "res://tests/support/hud_fixture.gd"
 ## Acceptance tests for specs/044-old-saves-level-up/spec.md, one per requirement.
 
 const SEED: int = 44
-## The XP a hero saved at level 4 might hold: more than level 5 costs (450 before spec 222's
-## curve, under which 450 pays for level 6).
-const OLD_XP: int = 300
+## The XP a hero saved at level 4 might hold: more than level 5 costs (320 under spec 229's
+## curve) and less than level 6 (640).
+const OLD_XP: int = 450
 ## A depth from which every time is the deep game's (DepthTiming.DEEP_DEPTH).
 const DEEP: int = 10
 ## A level at which the party wins its fights at DEEP.

@@ -4,7 +4,8 @@ extends SceneTree
 ## Run: godot --headless --path . -s res://tools/godot/run_sim.gd -- --seed=1 --minutes=10
 ##      [--target-depth=3] [--stable-seconds=120] [--buy-upgrades=true] [--timeline=true]
 ##      [--area=claypits] [--spend-talents=true] [--winding=true] [--travel=true] [--series=E]
-##      [--recruit=true] [--farm=mossy_hollow]
+##      [--recruit=true] [--farm=mossy_hollow] [--rotate=true] [--gather=true]
+##      [--save=<file>] [--write-save=<file>] [--stop-beaten=ember_deep]
 ## or, more simply: python tools/dev.py sim --seed=1 --minutes=10
 ##
 ## With --buy-upgrades the run buys the cheapest upgrade it can afford whenever it can.
@@ -34,14 +35,29 @@ extends SceneTree
 ## (auto-push off, --travel no longer moving it); the summary's "farm" gives the area, the real
 ## hours farming began and the area's kills then ("from_hours" and "kills_from", null if it never
 ## did).
+## With --rotate, once every hero going down is at [constant Hero.LEVEL_CAP], each benched hero
+## below it is sent down in place of one of them, the lowest first ([method Roster.swap]: made
+## when the party next rests at camp).
+## With --gather, when the party holds the gold a class waiting at camp asks but not its resource,
+## or the gold of the cheapest next rank of the Colony's shelf but cannot cover its resources even
+## by a swap, it goes to the safe stage of the open area that gives the resource it is shortest of
+## (on to the next such area as each is covered), and once nothing is short (or another rank is the
+## cheapest) it goes back to the safe stage of the area it left; the summary counts the trips
+## ("gathers").
+## With --save the run starts from the save in that JSON file instead of a new game (its seed is
+## the save's); with --write-save it writes the save of its end there.
+## With --stop-beaten the run ends at the first look (every 30 seconds of play) after that area's
+## guardian first falls, the summary as it stands then: all it holds up to then is the same.
 ## Every summary holds each area's mastery ("mastery": its rank and kills, by id) and
-## "milestones", the real hours each first held ([SimSeries]), and
+## "milestones", the real hours each first held ([SimSeries]), "level_hours", the real hours the
+## lowest hero going down first stood at each level from 1 ([member SimSeries.level_hours]), and
 ## "state_hash", the simulation's at the end; with --series=E it also holds "series", a row
 ## every E game minutes.
 ## The summary is printed on one line that starts with "[sim] ".
 
-## Ticks between two looks at the classes waiting at camp under --recruit: a class waits for
-## hours, so a look every 30 seconds of play costs the run nothing it would see.
+## Ticks between two looks at the classes waiting at camp under --recruit, and at the heroes and
+## the Colony's next rank under --rotate and --gather: each waits for hours, so a look every 30
+## seconds of play costs the run nothing it would see.
 const RECRUIT_TICKS: int = 300
 ## The firsts --timeline reports, in order.
 const TIMELINE_KEYS: Array[String] = [
@@ -62,7 +78,10 @@ func _init() -> void:
 	var shape: Labyrinth.Shape = Labyrinth.Shape.FLAT
 	if options.has("winding"):
 		shape = Labyrinth.Shape.WINDING
-	var sim := Simulation.new(seed_value, shape)
+	var sim: Simulation = _start(options, seed_value, shape)
+	if sim == null:
+		quit(1)
+		return
 	if options.has("stable-seconds"):
 		sim.expedition.stable_seconds = _option(options, "stable-seconds", "").to_float()
 	if options.has("target-depth"):
@@ -89,12 +108,15 @@ func _init() -> void:
 	var spending: bool = options.has("spend-talents")
 	var travelling: bool = options.has("travel")
 	var recruiting: bool = options.has("recruit")
+	var rotating: bool = options.has("rotate")
+	var gather: Gathering = Gathering.new() if options.has("gather") else null
+	var stop_beaten := StringName(_option(options, "stop-beaten", ""))
 	var span: float = _option(options, "series", "0").to_float()
 	if options.has("series") and span <= 0.0:
 		push_error("run_sim: --series must be above 0 game minutes")
 		quit(1)
 		return
-	var series := SimSeries.new(sim, span, recruiting)
+	var series := SimSeries.new(sim, span, recruiting or rotating)
 	var king_won: Variant = null
 	var wipes_before_king: int = 0
 	var firsts: Dictionary[String, float] = {}
@@ -107,25 +129,44 @@ func _init() -> void:
 	var kills: Dictionary[String, int] = {}
 	var full_at: Dictionary[int, float] = {}
 	var ticks: int = roundi(minutes * 60.0 * Simulation.TICKS_PER_SECOND)
+	var timing: bool = options.has("timeline")
+	var cheapest_price: int = _cheapest_price(sim)
+	var spend_due: bool = true
 	for i: int in ticks:
 		# A battle can end within the step, so remember it to name the dead.
 		var fight: Battle = sim.expedition.battle
-		if recruiting and i % RECRUIT_TICKS == 0:
-			_recruit(sim)
-		if buying:
+		if i % RECRUIT_TICKS == 0:
+			if stop_beaten != &"" and sim.expedition.travel.guardians_beaten.has(stop_beaten):
+				break
+			if recruiting:
+				_recruit(sim)
+			if rotating:
+				_rotate(sim)
+			if gather != null:
+				gather.look(sim)
+		# No upgrade is bought while the gold is under every next rank's price, and no point is
+		# spent but after a level gained or a hero sent down: the asks are skipped then, which
+		# leaves the run as it would be.
+		if buying and sim.party.gold >= cheapest_price:
 			var cheapest: StringName = sim.upgrades.cheapest_affordable(sim.party)
 			if cheapest != &"":
 				sim.camp.buy_upgrade(cheapest)
-		if spending:
+		if spending and spend_due:
 			TalentSpender.spend(sim)
+		spend_due = false
 		sim.step()
 		var now: float = sim.seconds()
-		if sim.upgrades.cheapest_affordable(sim.party) != &"":
-			_first(firsts, "upgrade_affordable", now)
+		if timing and not firsts.has("upgrade_affordable"):
+			if sim.upgrades.cheapest_affordable(sim.party) != &"":
+				_first(firsts, "upgrade_affordable", now)
 		var events: Array[SimEvent] = sim.drain_events()
 		series.hear(events)
 		for event: SimEvent in events:
 			match event.kind:
+				SimEvent.Kind.UPGRADE_BOUGHT:
+					cheapest_price = _cheapest_price(sim)
+				SimEvent.Kind.HERO_FIELDED:
+					spend_due = true
 				SimEvent.Kind.AREA_OPENED:
 					if travelling and farm_from == null:
 						sim.set_destination(Content.area_ids()[event.amount], 1)
@@ -147,6 +188,7 @@ func _init() -> void:
 					if event.amount == 2 or event.amount == 5:
 						_first(firsts, "depth_%d" % event.amount, now)
 				SimEvent.Kind.LEVEL_UP:
+					spend_due = true
 					var lowest: int = _lowest_level(sim.party)
 					if lowest >= 2:
 						_first(firsts, "level_2", now)
@@ -219,6 +261,7 @@ func _init() -> void:
 		"wipes_before_slime_king": wipes_before_king,
 		"mastery": _mastery(sim),
 		"milestones": series.milestones(),
+		"level_hours": series.level_hours,
 		"state_hash": sim.state_hash(),
 	}
 	if options.has("series"):
@@ -227,7 +270,17 @@ func _init() -> void:
 		summary["caches_opened"] = caches
 	if options.has("farm"):
 		summary["farm"] = {"area": String(farm), "from_hours": farm_from, "kills_from": farm_kills}
-	if recruiting:
+	if gather != null:
+		summary["gathers"] = gather.trips
+	if options.has("write-save"):
+		var file := FileAccess.open(_option(options, "write-save", ""), FileAccess.WRITE)
+		if file == null:
+			push_error("run_sim: cannot write the save")
+			quit(1)
+			return
+		file.store_string(JSON.stringify(sim.to_save()))
+		file.close()
+	if recruiting or rotating:
 		var bench: Array[Dictionary] = []
 		for hero: Hero in sim.party.bench:
 			bench.append({"class": String(hero.class_id), "level": hero.level, "xp": hero.xp})
@@ -243,6 +296,55 @@ func _init() -> void:
 		summary["timeline"] = timeline
 	print("[sim] " + JSON.stringify(summary))
 	quit(0)
+
+
+## A new game of [param seed_value], or with --save the save in that file; null, with an error,
+## when the file cannot be read or the save has problems.
+func _start(
+	options: Dictionary[String, String], seed_value: int, shape: Labyrinth.Shape
+) -> Simulation:
+	if not options.has("save"):
+		return Simulation.new(seed_value, shape)
+	var path: String = _option(options, "save", "")
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not parsed is Dictionary:
+		push_error("run_sim: '%s' holds no save" % path)
+		return null
+	var data: Dictionary = parsed
+	var problems: PackedStringArray = Simulation.save_problems(data)
+	if not problems.is_empty():
+		push_error("run_sim: the save has problems: %s" % "; ".join(problems))
+		return null
+	return Simulation.from_save(data, shape)
+
+
+## Once every hero of [param sim]'s four is at the cap, asks for each benched hero below it to go
+## down in place of one of them, the lowest benched first; nothing while a swap waits.
+func _rotate(sim: Simulation) -> void:
+	if not sim.roster.waiting().is_empty():
+		return
+	for hero: Hero in sim.party.heroes:
+		if not hero.at_cap():
+			return
+	var rising: Array[Hero] = []
+	for hero: Hero in sim.party.bench:
+		if not hero.at_cap():
+			rising.append(hero)
+	rising.sort_custom(func(a: Hero, b: Hero) -> bool: return a.level < b.level)
+	var capped: Array[Hero] = sim.party.heroes.duplicate()
+	for i: int in mini(rising.size(), capped.size()):
+		sim.roster.swap(rising[i].id, capped[i].id)
+
+
+## The least gold any upgrade's next rank costs, open or not; past every price when each is at
+## its highest rank.
+func _cheapest_price(sim: Simulation) -> int:
+	var least: int = -1
+	for id: StringName in Content.upgrade_ids():
+		var price: int = sim.upgrades.cost(id)
+		if price >= 0 and (least < 0 or price < least):
+			least = price
+	return least if least >= 0 else 1 << 62
 
 
 ## Asks to recruit each class waiting at camp whose request [param sim]'s party can pay.
@@ -338,3 +440,96 @@ func _options() -> Dictionary[String, String]:
 func _option(options: Dictionary[String, String], name: String, fallback: String) -> String:
 	var value: String = options.get(name, fallback)
 	return value
+
+
+## The --gather player: where it went to gather, and what for.
+class Gathering:
+	## How many times the party went to gather.
+	var trips: int = 0
+	## What the party is gathering for, a Colony upgrade's id or a waiting class's; empty when it
+	## is not.
+	var _for: StringName = &""
+	## The area it left to gather, to go back to; empty once it is back.
+	var _home: StringName = &""
+	## The area the party was last sent to gather in.
+	var _at: StringName = &""
+
+	## Sends [param sim]'s party to gather, or back, as a waiting recruit or the cheapest next
+	## Colony rank asks.
+	func look(sim: Simulation) -> void:
+		var run: Expedition = sim.expedition
+		var need: Array[StringName] = _need(sim)
+		if _for != &"":
+			if need.is_empty() or need[0] != _for:
+				sim.set_destination(_home, maxi(run.travel.progress_of(_home).x, 1))
+				_for = &""
+				return
+			var still: StringName = _area_of(sim, need[1])
+			if still != &"" and still != _at:
+				_at = still
+				sim.set_destination(still, maxi(run.travel.progress_of(still).x, 1))
+			return
+		if _home != &"" and run.place == _home and run.state != Expedition.State.JOURNEYING:
+			_home = &""
+		if need.is_empty():
+			return
+		var area: StringName = _area_of(sim, need[1])
+		if area == &"" or area == run.area:
+			return
+		_for = need[0]
+		if _home == &"":
+			_home = run.area
+		trips += 1
+		_at = area
+		sim.set_destination(area, maxi(run.travel.progress_of(area).x, 1))
+
+	## What the party holds the gold for but is short of a resource for, and that resource: a
+	## class waiting at camp first, then the cheapest next Colony rank; empty for nothing.
+	static func _need(sim: Simulation) -> Array[StringName]:
+		for class_id: StringName in sim.roster.waiting_at_camp():
+			var lacks: Vector2i = sim.roster.lacks(class_id)
+			if lacks.x == 0 and lacks.y > 0:
+				return [class_id, Content.hero_class(class_id).recruit_resource]
+		var next: StringName = _next_colony_rank(sim)
+		if next == &"" or sim.upgrades.cost(next) > sim.party.gold:
+			return []
+		if sim.upgrades.has_resource_for(next, sim.party):
+			return []
+		return [next, _shortest(sim, next)]
+
+	## The open Colony upgrade whose next rank costs the least gold; empty when every one is at
+	## its highest rank or shut.
+	static func _next_colony_rank(sim: Simulation) -> StringName:
+		var best: StringName = &""
+		var best_cost: int = -1
+		for id: StringName in Content.upgrade_ids():
+			var def: UpgradeDef = Content.upgrade(id)
+			var price: int = sim.upgrades.cost(id)
+			if def.shelf != UpgradeDef.Shelf.COLONY or price < 0 or not sim.upgrades.is_open(id):
+				continue
+			if best_cost < 0 or price < best_cost:
+				best = id
+				best_cost = price
+		return best
+
+	## The resource the next rank of [param id] asks the most more of than the party holds.
+	static func _shortest(sim: Simulation, id: StringName) -> StringName:
+		var needed: int = sim.upgrades.resource_cost(id)
+		var def: UpgradeDef = Content.upgrade(id)
+		var most: StringName = &""
+		var most_short: int = 0
+		for resource: StringName in Content.resource_ids():
+			if not def.every_resource and resource != def.resource:
+				continue
+			var short: int = needed - sim.party.resource(resource)
+			if short > most_short:
+				most = resource
+				most_short = short
+		return most
+
+	## The open area whose resource is [param resource]; empty for none.
+	static func _area_of(sim: Simulation, resource: StringName) -> StringName:
+		for id: StringName in Content.area_ids():
+			if Content.area(id).resource == resource and sim.expedition.travel.is_open(id):
+				return id
+		return &""

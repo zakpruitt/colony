@@ -6,10 +6,10 @@
 script = ExtResource("1")
 id = &"drill_yard"
 display_name = "Drill Yard"
-description = "benched heroes earn +10% of the party's XP"
+description = "benched heroes earn +9% of the party's XP"
 order = 11
 stat = 7
-per_rank = 0.1
+per_rank = 0.09
 base_cost = 15000
 cost_growth = 1.9
 max_rank = 5

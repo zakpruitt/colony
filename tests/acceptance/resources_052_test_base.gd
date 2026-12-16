@@ -26,28 +26,29 @@ const AWAY: Vector2 = Vector2(320, 200)
 ## Re-recorded by spec 222, whose kills pay by level and whose fallen heroes learn too.
 ## Re-recorded by spec 224, whose guardians are walls a beaten party keeps from.
 ## Re-recorded by spec 227, whose kills pay more as an area's mastery grows (its own part left out).
+## Re-recorded by spec 229, whose XP curve, guardians and prices are fitted to the hours.
 const HASHES_BEFORE: Dictionary = {
 	3:
 	[
-		3153218271,
-		951220963,
-		31490036,
-		2041981016,
-		1831882300,
-		950312200,
-		689181693,
-		2388402067,
+		4023740263,
+		1497099538,
+		2445574745,
+		1160032017,
+		1915742675,
+		1401427736,
+		3667072604,
+		2412038631,
 	],
 	11:
 	[
-		285738077,
-		1819368090,
-		1164646873,
-		1470141049,
-		1817388735,
-		3798805492,
-		758448125,
-		2992382691,
+		3398742272,
+		2355053401,
+		1772001233,
+		4072542934,
+		27142843,
+		1848705111,
+		2729591548,
+		706104868,
 	],
 }
 ## R10: minutes the Mossy-only party plays, and the most it may then take to hold clay.

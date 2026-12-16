@@ -66,11 +66,13 @@ MILESTONE_KEYS = {
     "camp_maxed",
     "colony_maxed",
     "upgrade_maxed",
+    "four_capped",
+    "all_capped",
 }
 # The run R2 and R4 read: the player who buys, spends and follows the game, on winding stages.
 PLAYER = ("--seed=1", "--minutes=60", "--buy-upgrades", "--spend-talents", "--winding")
-# Game minutes the travelling run plays: spec 224's guardians open Ember Deep at 510 on seed 1.
-TRAVEL_MINUTES = 515
+# Game minutes the travelling run plays: spec 229's fit opens Ember Deep at 627 on seed 1.
+TRAVEL_MINUTES = 630
 
 
 def run_sim_text(*options: str) -> subprocess.CompletedProcess:
@@ -102,8 +104,8 @@ class SimSeriesTest(unittest.TestCase):
         self.assertNotIn("series", summary, "no rows without --series")
         self.assertEqual(
             set(summary),
-            KEYS_BEFORE | {"milestones", "state_hash", "mastery"},
-            "the keys as before, two, and spec 227's mastery",
+            KEYS_BEFORE | {"milestones", "state_hash", "mastery", "level_hours"},
+            "the keys as before, two, spec 227's mastery and spec 229's level hours",
         )
         self.assertIsInstance(summary["state_hash"], int)
         self.assertEqual(set(summary["milestones"]), MILESTONE_KEYS)

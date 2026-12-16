@@ -7,10 +7,10 @@ const KING_STAGE: int = 5
 const CHALLENGE: Expedition.GuardianOrder = Expedition.GuardianOrder.CHALLENGE
 ## R1's numbers: each guardian's health and damage.
 const WALLS: Dictionary[StringName, Vector2i] = {
-	&"slime_king": Vector2i(21_000, 50),
-	&"clay_colossus": Vector2i(95_000, 200),
-	&"bone_lord": Vector2i(190_000, 120),
-	&"deep_maw": Vector2i(480_000, 260),
+	&"slime_king": Vector2i(19_000, 50),
+	&"clay_colossus": Vector2i(82_000, 200),
+	&"bone_lord": Vector2i(165_000, 120),
+	&"deep_maw": Vector2i(400_000, 260),
 }
 const WEAK_LEVEL: int = 8
 const STRONG_LEVEL: int = 30
@@ -18,13 +18,13 @@ const STRONG_LEVEL: int = 30
 ## 400 real ones.
 const WARY_AT_LOSS: String = "Beaten by the Slime King. Trying again in 6:40, or a level sooner"
 const WARY_LINE: String = "Wary of the Slime King, the party grows before it goes back"
-## R4b's levels: each area's first guardian fell to a party whose lowest level was this, in the
-## balance runs of seeds 1 to 3 (Ember Deep's 52, 51 and 52).
+## R4b's levels: each area's first guardian falls near this level in spec 229's fitted runs, the
+## lowest at which a party with that run's ranks wins most fights (test_229's R3).
 const GUARDIAN_LEVELS: Dictionary[StringName, int] = {
-	&"mossy_hollow": 10,
-	&"claypits": 24,
-	&"old_crypt": 33,
-	&"ember_deep": 52,
+	&"mossy_hollow": 9,
+	&"claypits": 22,
+	&"old_crypt": 30,
+	&"ember_deep": 45,
 }
 
 # --- Helpers -------------------------------------------------------------------

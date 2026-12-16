@@ -1316,3 +1316,155 @@ upgrade_maxed deep_lore never
 upgrade_maxed provisions never
 upgrade_maxed trade_post never
 ```
+
+## After spec 229: fitted to the hours
+
+Spec 229 fits the economy's numbers to a target in real hours for each milestone, measured on seeds
+1, 2 and 3 over 300 hours by the player who buys, spends, follows the areas, recruits, sends the
+bench down once the four are capped and goes back for a resource it lacks. Numbers only: no new
+system. Measured on 2026-12-16.
+
+```
+python tools/dev.py sim --seed=N --minutes=27000 --buy-upgrades --spend-talents --winding --travel --recruit --rotate --gather --series=900
+```
+
+`--rotate`, `--gather`, `--save`, `--write-save` and `--stop-beaten` are new (spec 229's R1), and the
+summary's milestones gain `four_capped` and `all_capped`. A 300-hour run took 47 minutes before;
+the run now asks for an upgrade only once the gold holds the cheapest next rank's price, spends
+talent points only after a level or a hero sent down, and asks a second time for an affordable rank
+only under `--timeline`, which leaves every result as it was (seed 2, 600 game minutes: the same
+state hash, 3176351347, and the same summary) and a 300-hour run some 23 to 25 minutes.
+
+### The fitted baseline
+
+| Milestone | Target | Window | Seed 1 | Seed 2 | Seed 3 | Average |
+|---|---|---|---|---|---|---|
+| The Claypits open | 0.33 h | 0.25–0.45 h | 0.36 h | 0.39 h | 0.36 h | 0.37 h |
+| The Old Crypt open | 2 h | 1.6–2.5 h | 2.34 h | 2.23 h | 2.03 h | 2.20 h |
+| The talent tree full | 3 h | 2.2–3.8 h | 3.54 h | 2.88 h | 2.94 h | 3.12 h |
+| Ember Deep open | 6 h | 5–7.5 h | 7.08 h | 5.18 h | 5.73 h | 6.00 h |
+| The Deep Maw beaten | 15 h | 12.5–18 h | 14.40 h | 14.62 h | 13.28 h | 14.10 h |
+| The Camp maxed | 40 h | 32–50 h | 38.09 h | 41.80 h | 37.97 h | 39.29 h |
+| The four fielded at level 100 | 120 h | 100–145 h | 140.33 h | 123.68 h | 124.11 h | 129.37 h |
+| The Colony maxed | 250 h | 200–300 h | 217.29 h | 228.14 h | 197.38 h (outside) | 214.27 h |
+| All eight at level 100 | 300 h | 250–360 h | 199.12 h (outside) | 216.65 h (outside) | 185.50 h (outside) | 200.42 h (outside) |
+
+Inside its window on every seed: the first six milestones and the four at level 100; the Colony
+maxed on seeds 1 and 2 (seed 3 at 197.38, 2.6 hours early; the average, 214.27, is inside). All
+eight at level 100 is outside on every seed, 185 to 217 hours against 250 to 360 (below, "Left
+outside").
+
+Level 24 (the talent tree full) came at 3.54, 2.88 and 2.94 hours, level 50 at 19.1, 21.6 and 18.8,
+level 100 at 140.3, 123.7 and 124.1. Provisions was maxed at 59.2, 59.5 and 58.8 hours, the Trade
+Post's second rank at 44.4, 47.1 and 44.2; every rank of every upgrade was bought before the Colony
+was maxed. The bench stayed within 18 levels of the four until they were capped.
+
+### Seed 1 over 300 hours, a row every 10
+
+Ranks are Sharp Blades / Stout Armor / Field Medicine / Quick March / Fat Purse, then War Banner /
+Rampart / Trade Post / Deep Lore / Foragers / Drill Yard / Provisions; mastery is Mossy Hollow /
+Claypits / Old Crypt / Ember Deep; bench is the benched heroes' levels (the four sent down from 145
+hours, when the bench went down in their place).
+
+```
+ real h  area           stage  levels    bench            gold    gold/h     xp/h  mastery      ranks (Camp 5 / Colony 7)               embers
+     10  ember_deep      5 ( 5)   37-37   21/21/24/30          1,931   111,805  110,138  2/4/5/6      23/23/10/10/22 ; 15/14/0/6/5/2/1      8,981
+     20  ember_deep      9 ( 9)   50-50   35/35/36/38         57,382   347,225  276,742  2/4/5/12     27/27/10/10/26 ; 23/22/1/11/8/4/4     64,882
+     30  ember_deep     14 (14)   58-58   44/44/44/45         80,861   438,823  296,604  2/4/5/15     29/29/10/10/28 ; 27/27/1/13/10/5/5    146,659
+     40  ember_deep     14 (14)   63-63   49/49/49/50        449,817   474,455  278,437  2/4/5/17     30/30/10/10/30 ; 30/29/1/15/10/5/6    238,941
+     50  ember_deep     14 (14)   68-68   53/53/53/54        319,912   508,762  291,385  2/4/5/19     30/30/10/10/30 ; 32/32/2/17/10/5/7    334,873
+     60  ember_deep     14 (14)   71-71   56/56/57/57        428,723   529,426  304,226  2/4/5/20     30/30/10/10/30 ; 34/34/2/18/10/5/8    436,447
+     70  ember_deep     19 (19)   76-76   60/60/61/61        216,280   839,678  421,680  2/4/5/20     30/30/10/10/30 ; 37/37/2/19/10/5/8    568,035
+     80  ember_deep     20 (19)   80-80   64/64/64/65      1,677,380 1,027,594  498,719  2/4/5/20     30/30/10/10/30 ; 39/38/2/21/10/5/8    720,842
+     90  ember_deep     19 (19)   84-84   68/68/68/68      2,793,925 1,036,990  511,475  2/4/5/20     30/30/10/10/30 ; 40/40/2/22/10/5/8    872,695
+    100  ember_deep     19 (19)   88-88   71/71/71/71      1,062,648 1,039,359  527,984  2/4/5/20     30/30/10/10/30 ; 42/41/2/23/10/5/8  1,024,459
+    110  ember_deep     19 (19)   91-91   73/73/73/74        187,489 1,021,248  525,791  2/4/5/20     30/30/10/10/30 ; 43/43/2/23/10/5/8  1,178,817
+    120  ember_deep     20 (19)   93-93   76/76/76/76      1,526,886 1,009,945  526,168  2/4/5/20     30/30/10/10/30 ; 44/43/2/24/10/5/8  1,331,143
+    130  ember_deep     24 (23)   96-96   78/78/78/78      2,139,084 1,059,760  558,513  2/4/5/20     30/30/10/10/30 ; 45/44/2/24/10/5/8  1,489,482
+    140  ember_deep     24 (24)   99-99   81/81/81/81      5,286,698 1,397,636  727,953  2/4/5/20     30/30/10/10/30 ; 45/45/2/25/10/5/8  1,664,767
+    150  ember_deep     24 (24)   85-85   100/100/100/100  3,845,327 1,128,276  580,601  2/4/5/20     30/30/10/10/30 ; 46/46/2/25/10/5/8  1,797,411
+    160  ember_deep     24 (24)   88-89   100/100/100/100  7,331,802 1,098,099  563,230  2/4/5/20     30/30/10/10/30 ; 47/46/2/25/10/5/8  1,928,162
+    170  ember_deep     24 (24)   92-92   100/100/100/100  1,972,681 1,096,393  564,396  2/4/5/20     30/30/10/10/30 ; 48/47/2/25/10/5/8  2,053,893
+    180  ember_deep     25 (24)   95-95   100/100/100/100  4,148,271 1,100,413  568,518  2/4/5/20     30/30/10/10/30 ; 48/48/2/25/10/5/8  2,185,792
+    190  ember_deep     24 (24)   97-97   100/100/100/100  4,735,823 1,098,757  564,020  2/4/5/20     30/30/10/10/30 ; 49/48/2/25/10/5/8  2,315,784
+    200  ember_deep     25 (24)  100-100  100/100/100/100  5,321,954 1,098,615  498,356  2/4/5/20     30/30/10/10/30 ; 49/49/2/25/10/5/8  2,444,075
+    210  ember_deep     24 (24)  100-100  100/100/100/100  4,174,943 1,110,421        0  2/4/5/20     30/30/10/10/30 ; 50/49/2/25/10/5/8  2,576,196
+    220  ember_deep     24 (24)  100-100  100/100/100/100  2,963,655 1,103,993        0  2/4/5/20     30/30/10/10/30 ; 50/50/2/25/10/5/8  2,707,024
+    230  ember_deep     24 (24)  100-100  100/100/100/100 13,937,599 1,097,394        0  2/4/5/20     30/30/10/10/30 ; 50/50/2/25/10/5/8  2,840,746
+    240  ember_deep     25 (24)  100-100  100/100/100/100 24,979,109 1,104,151        0  2/4/5/20     30/30/10/10/30 ; 50/50/2/25/10/5/8  2,976,735
+    250  ember_deep     24 (24)  100-100  100/100/100/100 36,017,842 1,103,873        0  2/4/5/20     30/30/10/10/30 ; 50/50/2/25/10/5/8  3,111,772
+    260  ember_deep     25 (24)  100-100  100/100/100/100 47,118,842 1,110,100        0  2/4/5/20     30/30/10/10/30 ; 50/50/2/25/10/5/8  3,248,804
+    270  ember_deep     24 (24)  100-100  100/100/100/100 58,049,639 1,093,080        0  2/4/5/20     30/30/10/10/30 ; 50/50/2/25/10/5/8  3,384,499
+    280  ember_deep     24 (24)  100-100  100/100/100/100 69,010,369 1,096,073        0  2/4/5/20     30/30/10/10/30 ; 50/50/2/25/10/5/8  3,519,240
+    290  ember_deep     24 (24)  100-100  100/100/100/100 80,054,669 1,104,430        0  2/4/5/20     30/30/10/10/30 ; 50/50/2/25/10/5/8  3,656,432
+    300  ember_deep     24 (24)  100-100  100/100/100/100 91,079,073 1,102,440        0  2/4/5/20     30/30/10/10/30 ; 50/50/2/25/10/5/8  3,793,873
+```
+
+
+### What moved, and why
+
+| Number | Before | After | Why |
+|---|---|---|---|
+| `Hero._XP_SQUARED` (the curve's steep part) | 3 | 6 | Level 100 took about 80 hours; it now takes 124 to 140. Doubling the steep part leaves the first levels as they were (level 2 is 22 XP, not 21) and doubles the late ones. |
+| `KillReward.XP_GROWTH` | 1.06 | 1.05 | A kill's XP grew faster than the curve past level 60, so the four were capped near 108 hours on seed 2; 1.05 slows the late levels without touching the first ones. |
+| Slime King's health | 21,000 | 19,000 | The doubled curve made level 9, where it now falls, take longer to reach: the Claypits opened near 0.45 hours. |
+| Clay Colossus's health | 95,000 | 82,000 | The same, for the Old Crypt near 2 hours (it falls at level 21 or 22). |
+| Bone Lord's health | 190,000 | 165,000 | The same, for Ember Deep near 6 hours (level 29). A seed's Old Crypt XP an hour sets this spread: seed 1 reaches level 29 latest. |
+| Deep Maw's health | 480,000 | 400,000 | It falls at level 44 or 45, near 14 hours. |
+| Each area's `guardian_level` | 10 / 24 / 33 / 52 | 9 / 22 / 30 / 45 | The level each guardian now falls to: the lowest at which a party with the ranks the fitted run held then wins most fights (spec 229's R3 test); the goals and the defeat note say it. |
+| Sharp Blades, Stout Armor, Fat Purse: gold growth | x1.388 | x1.378 | The Camp maxed near 40 hours (it was 44.8 before, and 35 to 36 with the faster levels of round 5). |
+| War Banner, Rampart: gold growth | x1.158 | x1.178 | The Colony maxed near 130 hours before; its last ranks now take until 200 to 230. |
+| War Banner, Rampart: resource growth | x1.1 | x1.135 | The last rank asks 990 of each resource (213 before). The shop row's short line fits a price of three figures only (spec 226's R6 test), so 999 is the ceiling. |
+| Deep Lore: gold growth | x1.278 | x1.3 | Deep Lore was maxed near 90 hours; now 122 to 136. |
+| Deep Lore: resource growth | x1.15 | x1.27 | The last rank asks 930 of each (86 before), under the same ceiling. |
+| Drill Yard: a rank | 10% | 9% | With the four's later levels the bench rose past them; 9% keeps it within 18 of the four, under R3's 20. |
+
+### The rounds
+
+Six rounds of numbers, then one forced correction. Rounds 1 to 3 measured the first 20 hours
+(`--minutes=1800`), the rest 300.
+
+| Round | Changed | Seed 1 | Seed 2 | Seed 3 |
+|---|---|---|---|---|
+| 1 | `_XP_SQUARED` 4 | 0.38 / 2.54 / 2.52 / 6.68 / 13.82 | 0.42 / 1.95 / 2.12 / 4.91 / 13.93 | 0.38 / 2.03 / 2.10 / 5.38 / 12.65 |
+| 2 | `_XP_SQUARED` 5; King 18,000, Colossus 80,000, Bone Lord 170,000 | 0.31 / 1.88 / 2.84 / 6.39 / 14.76 | 0.24 / 1.62 / 2.24 / 4.44 / 15.31 | 0.23 / 1.72 / 2.34 / 5.47 / 14.74 |
+| 3 | `_XP_SQUARED` 6; King 19,500, Colossus 85,000, Bone Lord 200,000, Maw 420,000 | 0.36 / 2.67 / 3.48 / 9.69 / 16.69 | 0.39 / 2.33 / 2.82 / 6.85 / 15.84 | 0.35 / 2.29 / 2.88 / 8.06 / 15.67 |
+| 4 | King 19,000, Colossus 82,000, Bone Lord 175,000; Camp x1.37; Banner and Rampart x1.168 and x1.215; Deep Lore x1.29 and x1.3; Drill Yard 9% | 0.35 / 2.49 / 3.43 / 7.56 / 15.09 / 36.5 / 124.2 / 211.0 / 223.7 | 0.38 / 1.99 / 2.72 / 5.37 / 14.96 / 39.9 / 108.2 / 205.4 / 226.3 | 0.35 / 1.92 / 2.81 / 6.25 / 13.77 / 36.5 / 109.9 / 180.6 / 198.9 |
+| 5 | `XP_GROWTH` 1.05; Bone Lord 170,000, Maw 400,000; Banner and Rampart x1.178 and x1.23; Deep Lore x1.3 | 0.36 / 2.33 / 3.51 / 7.47 / 14.84 / 34.5 / 140.6 / never / never | 0.38 / 2.04 / 2.78 / 5.52 / 14.56 / 38.6 / 123.5 / never / never | 0.36 / 1.99 / 2.89 / 6.33 / 13.67 / 34.6 / 125.1 / 248.5 / 214.8 |
+| 6 | Bone Lord 165,000; Camp x1.378; `--gather` moves on to the next area short | 0.36 / 2.33 / 3.52 / 7.32 / 14.75 / 38.3 / 141.9 / never / never | 0.39 / 2.06 / 2.80 / 4.98 / 14.34 / 41.5 / 123.6 / never / never | 0.36 / 1.98 / 2.89 / 6.10 / 13.56 / 38.2 / 124.2 / never / 292.3 |
+| Final | Banner and Rampart resource x1.135, Deep Lore x1.27 (the shop row's ceiling); `--gather` also fetches a waiting recruit's resource | the table above | | |
+
+The columns are the Claypits, the Old Crypt, the tree full, Ember Deep and the Deep Maw (rounds 1
+to 3), then the Camp maxed, the four at 100, the Colony maxed and all eight at 100. In rounds 5 and 6
+the Colony's last ranks asked up to 50,860 of each resource, which a party that gathers at 1,000 to
+2,000 an hour never paid in 300 hours; the shop row's test (spec 226's R6) then showed those prices
+do not fit the row, and the final numbers keep every price under 1,000. The ranger asks 40
+glowcaps, which a party in Ember Deep never holds: in round 6's runs only the Colony's trips brought
+some, so the final `--gather` fetches a recruit's resource too.
+
+### Left outside
+
+- **All eight at level 100**: 199.1, 216.7 and 185.5 hours against 250 to 360. The four are capped at
+  124 to 140 hours and the bench, kept within 20 levels by the Drill Yard's 45%, stands near 80 then
+  and takes 60 to 75 hours more. The lever is the Drill Yard's share (lower, and the bench reaches 100
+  later), which R3's 20 levels hold where it is; or a steeper `_XP_SQUARED`, which moves the four
+  past 145 hours with it.
+- **Embers (R4)**: 1.02 to 1.15 million embers held at 100 hours, where five times the dearest
+  unbought rank's ask is 4,950. Embers pay for Fat Purse's ranks and, through the swap at 2 for 1
+  after the Trade Post, for the other three resources of every Colony rank (7 embers a resource
+  short), but Ember Deep gives some 15,000 an hour and the Colony's prices cannot pass 999 of each
+  on the shop row. The lever is the drop amounts (`ResourceDrops._STAGE_GROWTH`, 0.25 a stage, and
+  `_DROP_BASE`): holding 5,000 at 100 hours wants Ember Deep's drops cut to a few hundred an hour,
+  which starves the swap that pays the Colony's other resources; or a sink, which is a new system.
+- **Levels slowing every level (R3)**: the time between levels falls from one level to the next
+  13 to 19 times in 89 after level 10, each where the party pushes deeper (Ember Deep at level 29,
+  stage 14 to 19 near 70 hours, 19 to 24 near 130). By ten levels, it falls only at Ember Deep's
+  opening (levels 30 to 39 take less than 20 to 29, which were walled by the Bone Lord) and once
+  on seed 2 (80 to 89). No listed lever removes it: each push deeper pays more a kill.
+- **No quiet stretch over 10 hours after the Deep Maw (R4)**: not met as R4 words it. Each 10-hour
+  row from the Deep Maw to the last milestone holds a level, a rank or a mastery rank, but once all
+  eight are capped and the Colony maxed (217, 228 and 197 hours) nothing is left to gain but
+  mastery in the other areas, which this player does not farm: seed 1 gains nothing from about 217
+  hours to the end of the run at 300. The lever is the window itself (the last milestones later,
+  through the Drill Yard's share or `_XP_SQUARED`, as for all eight at 100) or something to gain
+  after them, which is a new system.

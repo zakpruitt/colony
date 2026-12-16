@@ -18,7 +18,7 @@ const HOUR: float = 3600.0
 ## with dev.py sim on the code before the three upgrades.
 const FRESH_HASH: int = 908131921
 ## Re-recorded by spec 227, whose kills by area are in the hash once there is one.
-const PLAYED_HASH: int = 3737895401
+const PLAYED_HASH: int = 3590939688
 
 ## Deleted with its backup after each test and after the last one (ColonyTest).
 var _path: String = save_path()
@@ -103,7 +103,7 @@ func _check_bench(
 	rank: int,
 	what: String
 ) -> void:
-	var share: int = roundi(given * rank * 0.1)
+	var share: int = roundi(given * rank * 0.09)
 	var expected: Array[int] = []
 	if share > 0:
 		expected.append(share)
@@ -181,7 +181,7 @@ func test_r1_three_more_stats() -> void:
 	sim.upgrades.set_rank(DRILL, 3)
 	sim.upgrades.set_rank(FORAGERS, 5)
 	sim.upgrades.set_rank(PROVISIONS, 4)
-	assert_almost_eq(sim.upgrades.bench_share(), 0.3, 0.000001, "Drill Yard 3")
+	assert_almost_eq(sim.upgrades.bench_share(), 0.27, 0.000001, "Drill Yard 3")
 	assert_almost_eq(sim.upgrades.forage_bonus(4), 0.4, 0.000001, "Foragers 5, four benched")
 	assert_eq(sim.upgrades.forage_bonus(0), 0.0, "and nobody benched")
 	assert_almost_eq(sim.upgrades.away_hours(), 16.0, 0.000001, "Provisions 4")
@@ -211,14 +211,14 @@ func test_r2_drill_yard() -> void:
 	assert_eq(def.shelf, UpgradeDef.Shelf.COLONY, "on the Colony's shelf")
 	assert_eq(def.opened_by, &"claypits", "opened by the Clay Colossus")
 	assert_eq(def.max_rank, 5, "five ranks")
-	assert_almost_eq(def.per_rank, 0.1, 0.000001, "a tenth a rank")
+	assert_almost_eq(def.per_rank, 0.09, 0.000001, "9% a rank")
 	# A kill's XP.
 	for rank: int in DRILL_RANKS:
 		var sim := Simulation.new(SEED)
 		var benched: Array[Hero] = _drilled(sim, rank)
 		var events: Array[SimEvent] = _until_kind(sim, SimEvent.Kind.XP_GAINED, ticks_in(120.0))
 		var given: int = _first_of(events, SimEvent.Kind.XP_GAINED).amount
-		assert_ne(roundi(given * 0.3), roundi(given * 0.5), "(the kill's XP is large enough)")
+		assert_ne(roundi(given * 0.27), roundi(given * 0.45), "(the kill's XP is large enough)")
 		_check_bench(events, SimEvent.Kind.XP_GAINED, benched, given, rank, "a kill's")
 	# A quest's.
 	for rank: int in DRILL_RANKS:
@@ -480,7 +480,7 @@ func test_r6_said_on_screen() -> void:
 	assert_true(drill != null and foragers != null and provisions != null, "their rows")
 	if drill == null or foragers == null or provisions == null:
 		return
-	assert_eq(drill.gives_label.text, "Benched heroes earn 30% of XP", "Drill Yard's line")
+	assert_eq(drill.gives_label.text, "Benched heroes earn 27% of XP", "Drill Yard's line")
 	assert_eq(foragers.gives_label.text, "Nobody benched", "Foragers' with nobody benched")
 	assert_eq(provisions.gives_label.text, "Away time kept: 14 hours", "Provisions'")
 	for row: ShopRow in [drill, foragers, provisions]:
@@ -495,7 +495,7 @@ func test_r6_said_on_screen() -> void:
 	assert_eq(foragers.gives_label.text, "4 benched heroes: +32% resources", "four benched")
 	sim.upgrades.set_rank(DRILL, 5)
 	_hud.shop.advance(0.0)
-	assert_eq(drill.gives_label.text, "Benched heroes earn 50% of XP", "a rank rewords it")
+	assert_eq(drill.gives_label.text, "Benched heroes earn 45% of XP", "a rank rewords it")
 	# The Heroes tab shows a benched hero's level rising.
 	_hud.shop.set_page(ShopWindow.Page.HEROES)
 	_hud.shop.advance(0.0)

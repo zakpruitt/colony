@@ -254,22 +254,22 @@ func test_r4_beating_one_pays() -> void:
 
 
 func test_r5_wall_then_milestone() -> void:
-	# The lowest levels that win at least 70% (13, 48) and the highest under them that lose at
-	# least 70% (12 wins 1%; 47 wins 40%, 46 wins 3%), on the fight seeds.
-	var weak_5: float = _win_rate(&"slime_king", 5, 12)
-	var strong_5: float = _win_rate(&"slime_king", 5, 13)
-	var weak_10: float = _win_rate(&"clay_colossus", 10, 46)
-	var strong_10: float = _win_rate(&"clay_colossus", 10, 48)
+	# Levels that win at least 70% (12, 42) and that lose at least 70% (10 wins none, 11 wins 44%;
+	# 40 wins 14%), on the fight seeds, after spec 229's fit.
+	var weak_5: float = _win_rate(&"slime_king", 5, 10)
+	var strong_5: float = _win_rate(&"slime_king", 5, 12)
+	var weak_10: float = _win_rate(&"clay_colossus", 10, 40)
+	var strong_10: float = _win_rate(&"clay_colossus", 10, 42)
 	gut.p(
 		(
-			"guardian win rates: depth 5 lv12 %.2f lv13 %.2f; depth 10 lv46 %.2f lv48 %.2f"
+			"guardian win rates: depth 5 lv10 %.2f lv12 %.2f; depth 10 lv40 %.2f lv42 %.2f"
 			% [weak_5, strong_5, weak_10, strong_10]
 		)
 	)
-	assert_lte(weak_5, 0.3, "level 12 loses to the Slime King at least 70% of the time")
-	assert_gte(strong_5, 0.7, "level 13 beats the Slime King at least 70% of the time")
-	assert_lte(weak_10, 0.3, "level 46 loses to the Clay Colossus at least 70% of the time")
-	assert_gte(strong_10, 0.7, "level 48 beats the Clay Colossus at least 70% of the time")
+	assert_lte(weak_5, 0.3, "level 10 loses to the Slime King at least 70% of the time")
+	assert_gte(strong_5, 0.7, "level 12 beats the Slime King at least 70% of the time")
+	assert_lte(weak_10, 0.3, "level 40 loses to the Clay Colossus at least 70% of the time")
+	assert_gte(strong_10, 0.7, "level 42 beats the Clay Colossus at least 70% of the time")
 
 
 # --- R6 ------------------------------------------------------------------------

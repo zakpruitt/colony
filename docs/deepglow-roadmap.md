@@ -135,6 +135,13 @@ glint, and short motion that never slows play.
   rows, a bursting control) now do so on a change; `perf` pairs on the level-60 save were level
   with `dev` or under for each spec that touched a frame's path.
 
+### 15. The economy fitted to the hours (spec 229, 2026-12-16)
+Numbers only, measured over 300 hours on seeds 1 to 3 (`docs/balance.md`): the Claypits open near
+22 minutes, the Old Crypt near 2.2 hours, the tree is full near 3, Ember Deep opens near 6, the Deep
+Maw falls near 14, the Camp is maxed near 39, the four reach level 100 near 129 and the Colony is
+maxed near 214. All eight at level 100 comes near 200 hours, short of its 250 to 360; embers still
+pile up (a million at 100 hours), as the shop row holds a price to three figures.
+
 ## What is left, in order
 
 1. **Zak plays `dev`.** Nothing since 2026-12-02 has been played by him. Look for the decisions

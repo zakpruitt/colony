@@ -208,16 +208,16 @@ func test_r2_goals_come_from_the_game() -> void:
 	var beat: String = "Beat the %s" % _guardian_name(5)
 	assert_eq(goals.lines()[0], beat, "the guardian of depth 5, first")
 	var lowest: int = hero.level
-	# Mossy Hollow's guardian wants level 10 (spec 224's measure), the next one 15.
-	assert_almost_eq(goals.progress(0), float(lowest) / 10.0, 0.001, "lowest level against 10")
-	assert_eq(goals.detail(0), "level %d of about 10" % lowest, "shown as a count")
+	# Mossy Hollow's guardian wants level 9 (spec 229's measure), the next one 14.
+	assert_almost_eq(goals.progress(0), float(lowest) / 9.0, 0.001, "lowest level against 9")
+	assert_eq(goals.detail(0), "level %d of about 9" % lowest, "shown as a count")
 	_situation(5, 5, 4)
 	assert_eq(goals.lines()[0], beat, "on its depth, still to beat")
 	_situation(6, 6, 6)
 	assert_false(goals.lines()[0].begins_with("Beat"), "depth 10 is 4 below depth 6")
 	_situation(7, 7, 7)
 	assert_eq(goals.lines()[0], "Beat the %s" % _guardian_name(10), "the next guardian")
-	assert_almost_eq(goals.progress(0), float(lowest) / 15.0, 0.001, "balanced for level 15")
+	assert_almost_eq(goals.progress(0), float(lowest) / 14.0, 0.001, "balanced for level 14")
 
 	# The order, and at most three: guardian, depth, microskill before any gold goal.
 	_sim.party.gold = 1_000_000

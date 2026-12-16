@@ -180,10 +180,15 @@ sets time limits; the check needs Godot 4.7.2 and Python on the PATH, and <code>
   <tr><td><code>--target-depth=3</code></td><td>Sets that target stage at the start</td></tr>
   <tr><td><code>--stable-seconds=120</code></td><td>Makes every stage safe after that long</td></tr>
   <tr><td><code>--timeline</code></td><td>Adds when each first happened: level 2, level 5, stage 2, stage 5, the first upgrade, the first guardian met and beaten</td></tr>
+  <tr><td><code>--rotate</code></td><td>Once the four going down are at level 100, sends the benched heroes below it down in their place, the lowest first</td></tr>
+  <tr><td><code>--gather</code></td><td>When the party has the gold for a waiting recruit or the next Colony rank but not its resource, goes to the area that gives it, then back</td></tr>
+  <tr><td><code>--save=FILE</code>, <code>--write-save=FILE</code></td><td>Starts from a saved game (JSON) instead of a new one; writes the save of the run's end</td></tr>
+  <tr><td><code>--stop-beaten=ember_deep</code></td><td>Ends the run once that area's guardian first falls</td></tr>
 </table></div>
 <p>Every summary also holds the <em>milestones</em>, each the real hours at which it first held:
 each area opened and its guardian beaten, the talent trees full, levels 10, 24, 50 and 100, each
-upgrade and the whole camp maxed. Real hours are the game's one pace, so 90 game minutes are one
+upgrade, the Camp and the Colony maxed, the four going down at level 100 and all eight heroes at
+level 100. Real hours are the game's one pace, so 90 game minutes are one
 hour. The economy's targets and today's numbers are in <code>docs/balance.md</code>.</p>
 <h2 id="screen">The screen</h2>
 <p>The labyrinth is seen from the side, like an ant farm, with the party in the middle and the controls at

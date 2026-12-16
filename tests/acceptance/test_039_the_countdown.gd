@@ -18,32 +18,33 @@ const GUARDIAN_DEPTH: int = 5
 ## Re-recorded by spec 222, whose kills pay by level and whose fallen heroes learn too.
 ## Re-recorded by spec 224, whose guardians are walls a beaten party keeps from.
 ## Re-recorded by spec 227, whose kills are counted by area and pay more as its ranks grow.
+## Re-recorded by spec 229, whose XP curve, guardians and prices are fitted to the hours.
 const RECORDED_HASHES: Dictionary = {
 	7:
 	[
 		3089225008,
-		3737895401,
-		2775338206,
-		2600778932,
-		188418725,
-		4054678238,
-		2624713974,
-		1422558804,
-		2738362067,
-		3302899940,
+		3590939688,
+		2288111390,
+		401456860,
+		2486296736,
+		2876148361,
+		821723021,
+		2455160327,
+		1682389573,
+		1292123047,
 	],
 	39:
 	[
 		2919361766,
-		3973966084,
-		365732682,
-		3772457791,
-		926442264,
-		514342056,
-		3469149947,
-		1156586045,
-		1575055356,
-		2264581317,
+		1597563470,
+		523032412,
+		3618424453,
+		4066538574,
+		209852709,
+		2732442267,
+		3398465340,
+		2262253239,
+		3997366787,
 	],
 }
 

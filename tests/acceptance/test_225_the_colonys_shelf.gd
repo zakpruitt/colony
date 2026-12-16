@@ -209,10 +209,10 @@ func test_r3_the_first_four() -> void:
 	# id: stat, a rank, ranks, gold base and growth, resource base and growth, opened by; then
 	# the first and last ranks' gold and each resource.
 	var table: Dictionary[StringName, Array] = {
-		BANNER: [UpgradeDef.Stat.DAMAGE, 0.02, 50, 4000, 1.158, 2, 1.1, HOLLOW, 5293945, 213],
-		RAMPART: [UpgradeDef.Stat.HEALTH, 0.02, 50, 4000, 1.158, 2, 1.1, CLAYPITS, 5293945, 213],
+		BANNER: [UpgradeDef.Stat.DAMAGE, 0.02, 50, 4000, 1.178, 2, 1.135, HOLLOW, 12251217, 990],
+		RAMPART: [UpgradeDef.Stat.HEALTH, 0.02, 50, 4000, 1.178, 2, 1.135, CLAYPITS, 12251217, 990],
 		TRADE: [UpgradeDef.Stat.SWAP, 1.0, 2, 60000, 10.0, 20, 5.0, CLAYPITS, 600000, 100],
-		LORE: [UpgradeDef.Stat.XP, 0.04, 25, 10000, 1.278, 3, 1.15, &"old_crypt", 3603632, 86],
+		LORE: [UpgradeDef.Stat.XP, 0.04, 25, 10000, 1.3, 3, 1.27, &"old_crypt", 5428008, 930],
 	}
 	for id: StringName in table:
 		var row: Array = table[id]

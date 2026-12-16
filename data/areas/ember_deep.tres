@@ -12,6 +12,6 @@ monsters = Array[StringName]([&"fire_imp", &"crystal_beetle", &"deep_horror"])
 monster_stages = Array[int]([1, 1, 3])
 guardian = &"deep_maw"
 guardian_stage = 5
-guardian_level = 52
+guardian_level = 45
 opened_by = &"old_crypt"
 resource = &"embers"

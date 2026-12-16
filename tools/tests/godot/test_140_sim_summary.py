@@ -36,6 +36,7 @@ SUMMARY_KEYS = {
     "timeline",
     "caches_opened",
     "milestones",
+    "level_hours",
     "mastery",
     "state_hash",
 }

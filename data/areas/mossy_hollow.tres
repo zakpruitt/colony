@@ -12,6 +12,6 @@ monsters = Array[StringName]([&"slime", &"cave_bat", &"spider", &"goblin"])
 monster_stages = Array[int]([1, 1, 2, 3])
 guardian = &"slime_king"
 guardian_stage = 5
-guardian_level = 10
+guardian_level = 9
 opened_by = &""
 resource = &"glowcaps"

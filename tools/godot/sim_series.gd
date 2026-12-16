@@ -20,10 +20,15 @@ const MILESTONES: Dictionary[String, Array] = {
 	"camp_maxed": [SimEvent.Kind.UPGRADE_BOUGHT],
 	"colony_maxed": [SimEvent.Kind.UPGRADE_BOUGHT],
 	"upgrade_maxed": [SimEvent.Kind.UPGRADE_BOUGHT],
+	"four_capped": [SimEvent.Kind.LEVEL_UP],
+	"all_capped": [SimEvent.Kind.LEVEL_UP, SimEvent.Kind.HERO_RECRUITED],
 }
 
 ## One dictionary for each whole span of the run, oldest first; empty without a span.
 var rows: Array[Dictionary] = []
+## The real hours, to three decimals, at which the lowest hero going down first stood at each
+## level: the first entry level 1's, the last the highest reached.
+var level_hours: Array[float] = [0.0]
 
 var _sim: Simulation
 ## Ticks between rows; 0 for none.
@@ -78,6 +83,8 @@ func hear(events: Array[SimEvent]) -> void:
 					_span_xp += event.amount
 			SimEvent.Kind.PARTY_WIPED:
 				_span_wipes += 1
+			SimEvent.Kind.LEVEL_UP:
+				_note_level()
 			SimEvent.Kind.ENCOUNTER_ENDED:
 				if event.flag:
 					_span_won += 1
@@ -115,6 +122,15 @@ static func mastery_ranks(sim: Simulation) -> Array[int]:
 	for id: StringName in Content.area_ids():
 		ranks.append(sim.expedition.mastery.rank(id))
 	return ranks
+
+
+## Records the hour now for each level the lowest hero going down stands at for the first time.
+func _note_level() -> void:
+	var lowest: int = _sim.party.heroes[0].level
+	for hero: Hero in _sim.party.heroes:
+		lowest = mini(lowest, hero.level)
+	while level_hours.size() < lowest:
+		level_hours.append(roundf(_hours() * 1000.0) / 1000.0)
 
 
 ## True when hero [param hero_id] is one of the four going down.
@@ -239,6 +255,24 @@ func _shelf_maxed(shelf: UpgradeDef.Shelf) -> bool:
 	for id: StringName in Content.upgrade_ids():
 		var def: UpgradeDef = Content.upgrade(id)
 		if def.shelf == shelf and _sim.upgrades.rank(id) < def.max_rank:
+			return false
+	return true
+
+
+## True when each hero going down is at [constant Hero.LEVEL_CAP].
+func _four_capped() -> bool:
+	return _all_at_cap(_sim.party.heroes)
+
+
+## True when the colony holds a hero of every class and each is at [constant Hero.LEVEL_CAP].
+func _all_capped() -> bool:
+	var roster: Array[Hero] = _sim.party.roster()
+	return roster.size() == Content.hero_class_ids().size() and _all_at_cap(roster)
+
+
+static func _all_at_cap(heroes: Array[Hero]) -> bool:
+	for hero: Hero in heroes:
+		if not hero.at_cap():
 			return false
 	return true
 

@@ -8,7 +8,7 @@ extends RefCounted
 ## How much a kill's gold grows a level past the monster's base level (compounding).
 const GOLD_GROWTH: float = 1.08
 ## How much a kill's XP grows a level past the monster's base level (compounding).
-const XP_GROWTH: float = 1.06
+const XP_GROWTH: float = 1.05
 
 
 ## The XP each hero is given for [param def] killed at [param level].

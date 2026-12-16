@@ -11,7 +11,7 @@ const _XP_LINEAR: int = 20
 ## The curve's steep part: reaching level n takes [code]_XP_SQUARED * ((n - 1) n)^2 / 10[/code]
 ## on top of the straight part. It is the smaller of the two for the first few levels and soon far
 ## the larger, so the late levels are slow.
-const _XP_SQUARED: int = 3
+const _XP_SQUARED: int = 6
 ## The last level a hero reaches.
 const LEVEL_CAP: int = 100
 
@@ -70,7 +70,7 @@ func is_alive() -> bool:
 	return health > 0
 
 
-## Total XP needed to be level [param level_number]: [code]20 (n - 1) + 3 (n - 1)^2 n^2 / 10[/code]
+## Total XP needed to be level [param level_number]: [code]20 (n - 1) + 6 (n - 1)^2 n^2 / 10[/code]
 ## (whole-number division), quick at first and slow to finish; the cap's total for any level past
 ## [constant LEVEL_CAP].
 static func xp_for_level(level_number: int) -> int:
