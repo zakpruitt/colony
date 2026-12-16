@@ -25,9 +25,12 @@ game's numbers read at a glance, and 244 may set a Colony price past 999.
   A count below 1,000 reads as today. From 1,000 the line and the button may shorten it
   (`UiFormat.short_count`: "34.9k"); the row's card (its tip) always gives the whole number. A shortened
   count of what a party is short of is rounded up, so bringing what the line says is always enough.
+  Where a swap's line is still too long with its counts shortened, it leaves out who pays ("Short 12.4k
+  old bones: pays 37.0k"); the card names each payer and its whole count.
 - **R3. The journal cuts no row.** When the journal scrolls, its view is a whole number of rows tall,
   and each turn of the mouse wheel leaves a whole row at the top edge and at the foot, at the list's
-  ends too. Dragging its bar is free. It is never taller than it may be today, nor shorter by a row
+  ends too. Dragging its bar is free, and
+  a touchpad's small steps add up to a row rather than each moving the list a full turn. It is never taller than it may be today, nor shorter by a row
   or more. A journal that fits without scrolling is as it is.
 
 ## Acceptance
@@ -37,7 +40,7 @@ game's numbers read at a glance, and 244 may set a Colony price past 999.
 | Requirement | Test | What it shows |
 |---|---|---|
 | R1 | `test_r1_xp_in_thousands` | the words at levels 1, 24 and 99; at the cap as today; the line's ink clear of its neighbours at both rooms |
-| R2 | `test_r2_a_colony_price_past_999` | 226's R6 walk over every choice of short resources, at 999, 1,000, 12,345 and 99,999 each; the button's ink inside it; the card's whole numbers |
+| R2 | `test_r2_a_colony_price_past_999` | 226's R6 walk over every choice of short resources, at 999, 1,000, 12,345 and 99,999 each, and the same with each single other resource paying alone; the button's ink inside it; the card's whole numbers |
 | R3 | `test_r3_the_journal_cuts_no_row` | fifty entries at both rooms: the rows at both edges after each wheel turn from the top to the end and back; a three-entry journal as before |
 
 To look at: the hero window of a level-90 hero, a Colony page at prices of four and five figures, and a
