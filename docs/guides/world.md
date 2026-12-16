@@ -50,3 +50,10 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   the dark covers it, and `World.sync` does it again every frame: a test sets the sprite
   `visible` after its last `sync` and before awaiting the draw (`test_249` R1), or the draw
   records nothing.
+
+- **A monster's look is drawn in two materials, not one.** The figure's parts draw in
+  `SpriteLook.figure` (on the rig), but the bits a monster's script draws (a Deep Horror's eye, a
+  Spider's dots, what it sheds) draw on its `MonsterLife`'s own canvas, which has no material and
+  takes the area's light from `MonsterBody.light`. A change of colour handed only to the figure
+  leaves those bits as they were: give `CharacterSprite.monster` a material too, as
+  `ChampionMark.life_look` does, and look at a scripted monster (a Deep Horror, not an Ogre).
