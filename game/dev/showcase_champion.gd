@@ -1,13 +1,15 @@
 class_name ShowcaseChampion
 extends RefCounted
-## The champion's moment of the [Showcase]: the first ordinary monster waiting in a chamber of the
-## party's stage is crowned as the simulation crowns one ([Champions]), and the party is put a few
-## tiles of course before that chamber, walking in. It meets the champion (its callout), fights it
-## for [constant FIGHT_SECONDS] (its bar emptying) and slays it (its gains drawn large, its line in
-## the journal). Seen once it is slain. Its row in [constant Showcase.ROWS] names &"champion",
-## which the showcase hands here rather than to [ShowcaseMoments].
+## The champion's moment of the [Showcase]: the first ordinary monster waiting in each chamber of
+## the party's stage is crowned as the simulation crowns one ([Champions]), so whichever chamber
+## the party walks into holds one, and the party is put a few tiles of course before the first of
+## them. It meets a champion (its callout), fights it for [constant FIGHT_SECONDS] (its bar
+## emptying) and slays it (its gains drawn large, its line in the journal). Seen once it is slain;
+## the champions it did not meet are ordinary again as the moment ends. Its row in
+## [constant Showcase.ROWS] names &"champion", which the showcase hands here rather than to
+## [ShowcaseMoments].
 
-## Tiles of course before the champion's chamber the party is put.
+## Tiles of course before the first crowned chamber the party is put.
 const APPROACH: float = 2.0
 ## How many times a champion's health it is given, so the fight lasts until it is made to fall.
 const TOUGHER: int = 10
@@ -16,22 +18,69 @@ const TOUGHER: int = 10
 const FIGHT_SECONDS: float = 3.0
 const WALK_SECONDS: float = 4.0
 
-## The champion's id, or -1 when the stage had no chamber to crown one in.
+## The champion met, or -1 before one is.
 var champion_id: int = -1
 ## Seconds into the moment it was met, or -1 before; and whether it has been slain.
 var met_at: float = -1.0
 var slain: bool = false
+## Every monster crowned for the moment.
+var _crowned: Array[Combatant] = []
 
 
-## Crowns a monster in the first chamber of the party's stage that holds ordinary ones, and stands
-## the party before that chamber.
+## Crowns a monster in each chamber of the party's stage that holds ordinary ones, and stands the
+## party before the first; with none left there (the moments before cleared them), the party
+## arrives on the stage again, and failing that on the next.
 func begin(moments: ShowcaseMoments) -> void:
 	champion_id = -1
 	met_at = -1.0
 	slain = false
+	_crowned.clear()
 	moments.settle_now()
+	if _crown_stage(moments):
+		return
+	var depth: int = moments.main.simulation.expedition.depth
+	for stage: int in [depth, depth + 1]:
+		moments._cut_to_depth(stage, stage)
+		moments.settle_now()
+		if _crown_stage(moments):
+			return
+
+
+## True once a champion has been slain, told of [param event] (null: the frame's state),
+## [param moment_time] the seconds the moment has shown.
+func watch(moments: ShowcaseMoments, event: SimEvent, moment_time: float) -> bool:
+	if slain or _crowned.is_empty():
+		return slain
+	var battle: Battle = moments.main.simulation.expedition.battle
+	if event != null:
+		if event.kind == SimEvent.Kind.CHAMPION_MET and champion_id < 0:
+			champion_id = event.source_id
+			met_at = moment_time
+		elif event.kind == SimEvent.Kind.CHAMPION_SLAIN and event.source_id == champion_id:
+			slain = true
+	elif met_at < 0.0 and battle == null and moment_time > WALK_SECONDS:
+		moments.cut_to_fight()
+	elif met_at >= 0.0 and moment_time - met_at >= FIGHT_SECONDS:
+		var fighter: Combatant = battle.combatant(champion_id) if battle != null else null
+		if fighter != null and fighter.is_alive():
+			fighter.health = mini(fighter.health, 1)
+	return slain
+
+
+## The champions not met are ordinary monsters again.
+func end() -> void:
+	for crowned: Combatant in _crowned:
+		if crowned.id != champion_id:
+			crowned.champion = false
+	_crowned.clear()
+
+
+## Crowns the first ordinary monster waiting in each chamber of the party's stage and stands the
+## party before the first of those chambers: false when no chamber there holds one.
+func _crown_stage(moments: ShowcaseMoments) -> bool:
 	var sim: Simulation = moments.main.simulation
 	var depth: int = sim.expedition.depth
+	var first: int = -1
 	for room: LabyrinthChamber in sim.labyrinth.level(depth).chambers:
 		var held: Array[Combatant] = sim.expedition.chambers.monsters_in(depth, room.index)
 		if held.is_empty() or Content.monster(held[0].def_id).guardian:
@@ -41,26 +90,9 @@ func begin(moments: ShowcaseMoments) -> void:
 		crowned.max_health *= Champions.HEALTH_TIMES * TOUGHER
 		crowned.health = crowned.max_health
 		crowned.damage = roundi(crowned.damage * Champions.DAMAGE_TIMES)
-		champion_id = crowned.id
-		moments.stand_before(room.index, APPROACH)
-		return
-
-
-## True once the champion has been slain, told of [param event] (null: the frame's state),
-## [param moment_time] the seconds the moment has shown.
-func watch(moments: ShowcaseMoments, event: SimEvent, moment_time: float) -> bool:
-	if slain or champion_id < 0:
-		return slain
-	var battle: Battle = moments.main.simulation.expedition.battle
-	if event != null and event.source_id == champion_id:
-		if event.kind == SimEvent.Kind.CHAMPION_MET:
-			met_at = moment_time
-		elif event.kind == SimEvent.Kind.CHAMPION_SLAIN:
-			slain = true
-	elif event == null and met_at < 0.0 and battle == null and moment_time > WALK_SECONDS:
-		moments.cut_to_fight()
-	elif event == null and met_at >= 0.0 and moment_time - met_at >= FIGHT_SECONDS:
-		var fighter: Combatant = battle.combatant(champion_id) if battle != null else null
-		if fighter != null and fighter.is_alive():
-			fighter.health = mini(fighter.health, 1)
-	return slain
+		_crowned.append(crowned)
+		if first < 0:
+			first = room.index
+	if first >= 0:
+		moments.stand_before(first, APPROACH)
+	return first >= 0
