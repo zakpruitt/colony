@@ -12,9 +12,10 @@ const LONG_MINUTES: int = 180
 ## Spec 224's guardians are walls: a party that spends no talents beats the Slime King on every
 ## seed by this game minute, with auto-buy on.
 const BEATEN_WITHIN_MINUTES: int = 460
-## Average gold and XP of one kill at depths 10 and 20 (QuestDef.kill_value), grown by spec 222.
-const KILL_VALUE_10: Vector2 = Vector2(20.85025, 48.76870)
-const KILL_VALUE_20: Vector2 = Vector2(65.30768, 150.68306)
+## Average gold and XP of one kill at depths 10 and 20 (QuestDef.kill_value), grown by spec 222
+## and the XP regrown by spec 229.
+const KILL_VALUE_10: Vector2 = Vector2(20.85025, 47.16215)
+const KILL_VALUE_20: Vector2 = Vector2(65.30768, 139.79681)
 
 ## What one run measured, by seed. Keys: see [method _measure].
 var _plain: Dictionary[int, Dictionary] = {}

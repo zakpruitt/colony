@@ -1,6 +1,6 @@
 """Acceptance tests for spec 110, R7 and R10, as spec 139 has them: the headless run's spending
 fills each hero's whole tree in a fair stretch of play, never sooner than 25 minutes and within
-325 game minutes (spec 222's curve, with spec 224's guardians); at 25 and at 50 minutes each
+630 game minutes (spec 229's curve, with spec 224's guardians); at 25 and at 50 minutes each
 hero has reached no lower a level than the measured baseline below; it never leaves a point
 waiting while a node is open, and names when.
 
@@ -18,16 +18,16 @@ from test_sim_command import run_sim
 SEEDS = (1, 2, 3)
 # The earliest a whole tree may be held, in game seconds: 25 minutes.
 FULL_FROM = 1500
-# Every node within 325 game minutes: spec 222's XP curve slows the levels, and spec 224's
-# guardians keep this run (which never travels) in Mossy Hollow, where the tree is full at 298 to
-# 322 minutes (about 263 before them, 180 before the curve).
-RUN_MINUTES = 325
+# Every node within 630 game minutes: spec 229's XP curve slows the levels, and spec 224's
+# guardians keep this run (which never travels) in Mossy Hollow, where the tree is full at 591 to
+# 622 minutes (298 to 322 before spec 229's curve, about 263 before the guardians).
+RUN_MINUTES = 630
 FULL_BY = RUN_MINUTES * 60
 NODES = 23
-# The level every hero reached, per seed, at 25 and at 50 minutes, measured under spec 222's XP
-# curve and spec 224's guardians (11 and 13 to 14 before the guardians, 13 to 14 and 18 to 19
-# before the curve): each hero reaches no less there.
-LEVEL_AT = {25: {1: 9, 2: 9, 3: 10}, 50: {1: 12, 2: 13, 3: 13}}
+# The level every hero reached, per seed, at 25 and at 50 minutes, measured under spec 229's XP
+# curve and spec 224's guardians (9 to 10 and 12 to 13 under spec 222's curve): each hero reaches
+# no less there.
+LEVEL_AT = {25: {1: 8, 2: 8, 3: 8}, 50: {1: 10, 2: 10, 3: 10}}
 
 
 def _run(seed: int, minutes: int) -> dict:

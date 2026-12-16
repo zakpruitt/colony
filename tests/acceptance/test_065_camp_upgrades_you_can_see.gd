@@ -309,7 +309,7 @@ func test_r4_what_is_missing() -> void:
 	assert_eq(tip.card_picture.texture, UiIcon.picture(ARMOR), "with the picture")
 	assert_eq(tip.card_title.text, "Stout Armor", "its name")
 	var body: String = tip.card_body.text.replace("\n", " ")
-	assert_string_contains(body, "Rank 4: 80 gold and %d clay." % clay, "the next rank's prices")
+	assert_string_contains(body, "Rank 4: 78 gold and %d clay." % clay, "the next rank's prices")
 	assert_string_contains(body, "Clay comes from the Claypits.", "where its resource comes from")
 	assert_false(tip.get_global_rect().intersects(armor.get_global_rect()), "not over the card")
 	# A closed area's card says how it is opened.

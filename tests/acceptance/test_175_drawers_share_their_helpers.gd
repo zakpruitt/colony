@@ -22,11 +22,11 @@ const CLASSES: Array[StringName] = [
 ]
 ## Each class's fingerprint (R1), recorded on dev before the helpers moved; the rogue's, the
 ## cleric's, the bard's and the witch doctor's again under spec 222's XP curve, which changes the
-## levels the heroes bring to the fight.
+## levels the heroes bring to the fight; the rogue's again under spec 229's.
 const PRINTS: Dictionary[StringName, int] = {
 	&"knight": 1453902130,
 	&"ranger": 3510520076,
-	&"rogue": 2737470991,
+	&"rogue": 785400296,
 	&"mage": 1116095141,
 	&"tinker": 3166739350,
 	&"cleric": 1991331863,
