@@ -64,8 +64,9 @@ func test_r2_the_party_gathers_it_by_fighting_there() -> void:
 	var pits_small: Vector2i = _drop_share(clay_run, MonsterDef.Size.SMALL)
 	assert_lt(pits_small.x * 2, pits_small.y, "and the small ones there only sometimes")
 	# Each drop is the area's own, as much as its size and stage give (while the area has no
-	# rank of mastery, which adds to it).
+	# rank of mastery, which adds to it); a champion's three times that (spec 248).
 	var sized: int = 0
+	var crowned: int = 0
 	for watched: Dictionary in [hollow, clay_run]:
 		var wanted: int = _index(GLOWCAPS) if watched == hollow else _index(CLAY)
 		for kill: Array in watched["kills"]:
@@ -77,9 +78,14 @@ func test_r2_the_party_gathers_it_by_fighting_there() -> void:
 			var stage: int = kill[1]
 			var tick: int = kill[4]
 			if _unmastered(watched, tick):
-				assert_eq(drop.amount, ResourceDrops.amount_at(size, stage), "by size and stage")
+				var champion: bool = kill[5]
+				var times: int = 3 if champion else 1
+				var said: String = "a champion's: 3 times" if champion else "by size and stage"
+				assert_eq(drop.amount, ResourceDrops.amount_at(size, stage) * times, said)
 				sized += 1
+				crowned += int(champion)
 	assert_gt(sized, 0, "(drops weighed before the first rank)")
+	assert_gt(crowned, 0, "(a champion's drop among them)")
 	assert_eq(ResourceDrops.amount_at(MonsterDef.Size.SMALL, 1), 1, "a small drop on stage 1")
 	assert_eq(ResourceDrops.amount_at(MonsterDef.Size.LARGE, 1), 2, "a large one")
 	assert_eq(ResourceDrops.amount_at(MonsterDef.Size.BOSS, 1), 6, "a guardian's")

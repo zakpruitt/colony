@@ -123,7 +123,7 @@ func _watch(sim: Simulation, ticks: int) -> Dictionary:
 				var dead: Combatant = fight.combatant(event.source_id) if fight != null else null
 				if dead != null:
 					var def: MonsterDef = Content.monster(dead.def_id)
-					kills.append([def.size, stage, dead.id, dead.def_id, event.tick])
+					kills.append([def.size, stage, dead.id, dead.def_id, event.tick, dead.champion])
 			elif event.kind == SimEvent.Kind.RESOURCE_GAINED:
 				drops[event.source_id] = event
 	return {"kills": kills, "drops": drops, "events": events, "mastered_at": mastered_at}

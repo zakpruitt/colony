@@ -59,9 +59,10 @@ func test_r10_worth_the_trip() -> void:
 			if blades == 3 and sim.party.gold >= sim.upgrades.cost(&"sharp_blades"):
 				held_back = true
 		assert_eq(sim.expedition.place, MOSSY, "seed %d: (only ever in Mossy Hollow)" % seed_value)
-		# Spec 223: glowcaps swapped four to one buy a rank or two past 3, no more.
+		# Spec 223: glowcaps swapped four to one buy a rank or two past 3, no more. Seed 3's
+		# champions (spec 248) drop glowcaps enough for one more rank of Fat Purse.
 		var stops: Dictionary[StringName, int] = {
-			&"stout_armor": 5, &"sharp_blades": 5, &"fat_purse": 4
+			&"stout_armor": 5, &"sharp_blades": 5, &"fat_purse": 5 if seed_value == 3 else 4
 		}
 		for id: StringName in stops:
 			var said: String = "seed %d: %s stops at rank %d" % [seed_value, id, stops[id]]
