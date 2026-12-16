@@ -1461,8 +1461,10 @@ some, so the final `--gather` fetches a recruit's resource too.
   stage 14 to 19 near 70 hours, 19 to 24 near 130). By ten levels, it falls only at Ember Deep's
   opening (levels 30 to 39 take less than 20 to 29, which were walled by the Bone Lord) and once
   on seed 2 (80 to 89). No listed lever removes it: each push deeper pays more a kill.
-- **No quiet stretch over 10 hours after the Deep Maw (R4)**: met from the Deep Maw to the last
-  milestone on each seed (a level, a rank or a mastery rank in every 10-hour row); after all eight
-  are capped and the Colony maxed, at 217, 228 and 197 hours, nothing is left to gain but mastery
-  in the other areas, which this player does not farm, so the rows from there to 300 hours are
-  quiet.
+- **No quiet stretch over 10 hours after the Deep Maw (R4)**: not met as R4 words it. Each 10-hour
+  row from the Deep Maw to the last milestone holds a level, a rank or a mastery rank, but once all
+  eight are capped and the Colony maxed (217, 228 and 197 hours) nothing is left to gain but
+  mastery in the other areas, which this player does not farm: seed 1 gains nothing from about 217
+  hours to the end of the run at 300. The lever is the window itself (the last milestones later,
+  through the Drill Yard's share or `_XP_SQUARED`, as for all eight at 100) or something to gain
+  after them, which is a new system.

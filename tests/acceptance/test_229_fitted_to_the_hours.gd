@@ -138,6 +138,20 @@ func test_r3_every_rank_costs_more_than_the_one_before() -> void:
 			)
 
 
+func test_r3_each_share_in_words_is_its_own() -> void:
+	var percent := RegEx.create_from_string("(\\d+)%")
+	for id: StringName in Content.upgrade_ids():
+		var def: UpgradeDef = Content.upgrade(id)
+		var found: RegExMatch = percent.search(def.description)
+		if found == null:
+			continue
+		assert_eq(
+			int(found.get_string(1)),
+			roundi(def.per_rank * 100.0),
+			"%s's words give its own share a rank" % id
+		)
+
+
 func test_r3_each_guardian_is_a_wall_until_its_level() -> void:
 	for id: StringName in Content.area_ids():
 		var area: AreaDef = Content.area(id)

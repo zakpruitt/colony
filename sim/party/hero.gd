@@ -70,7 +70,7 @@ func is_alive() -> bool:
 	return health > 0
 
 
-## Total XP needed to be level [param level_number]: [code]20 (n - 1) + 3 (n - 1)^2 n^2 / 10[/code]
+## Total XP needed to be level [param level_number]: [code]20 (n - 1) + 6 (n - 1)^2 n^2 / 10[/code]
 ## (whole-number division), quick at first and slow to finish; the cap's total for any level past
 ## [constant LEVEL_CAP].
 static func xp_for_level(level_number: int) -> int:
