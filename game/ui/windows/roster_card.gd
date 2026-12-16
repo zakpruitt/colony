@@ -166,7 +166,8 @@ static func resource_request(def: HeroClassDef) -> String:
 	if def.recruit_resource == &"" or def.recruit_resource_count <= 0:
 		return ""
 	var count: String = UiFormat.group_thousands(def.recruit_resource_count)
-	return "and %s %s" % [count, ResourceIcon.title(def.recruit_resource)]
+	var noun: String = ResourceIcon.named(def.recruit_resource, def.recruit_resource_count, true)
+	return "and %s %s" % [count, noun]
 
 
 ## [param def]'s request in the hero's words: [code]Bring 300 gold and 40 Glowcaps[/code], or
@@ -184,7 +185,8 @@ static func short_text(def: HeroClassDef, lacking: Vector2i) -> String:
 		parts.append("%s more gold" % UiFormat.group_thousands(lacking.x))
 	if lacking.y > 0:
 		var missing: String = UiFormat.group_thousands(lacking.y)
-		parts.append("%s more %s" % [missing, ResourceIcon.title(def.recruit_resource)])
+		var noun: String = ResourceIcon.named(def.recruit_resource, lacking.y, true)
+		parts.append("%s more %s" % [missing, noun])
 	return "" if parts.is_empty() else "Needs " + " and ".join(parts)
 
 

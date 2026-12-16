@@ -67,7 +67,7 @@ static func cache(pay: CacheReader.Pay) -> String:
 	var parts: PackedStringArray = ["+%s gold" % UiFormat.group_thousands(pay.gold)]
 	if pay.resource != &"":
 		var held: String = UiFormat.group_thousands(pay.resource_amount)
-		parts.append("+%s %s" % [held, ResourceIcon.plural(pay.resource)])
+		parts.append("+%s %s" % [held, ResourceIcon.named(pay.resource, pay.resource_amount)])
 	parts.append("%s XP each" % UiFormat.group_thousands(pay.xp_each))
 	return "Cache: " + ", ".join(parts)
 

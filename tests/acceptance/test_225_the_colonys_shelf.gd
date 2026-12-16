@@ -365,7 +365,7 @@ func test_r4_a_third_tab_at_the_camp() -> void:
 	assert_eq(banner.needs_label.text, "Needs 500 more gold", "rewords as the gold comes")
 	sim.party.set_resource(EMBERS, 2)
 	shop.advance(0.0)
-	assert_eq(banner.needs_label.text, "Needs 1 more glowcaps", "uncovered: the resource")
+	assert_eq(banner.needs_label.text, "Needs 1 more glowcap", "uncovered: the resource")
 	sim.party.set_resource(GLOWCAPS, 2)
 	sim.party.gold = 4_000
 	shop.advance(0.0)
