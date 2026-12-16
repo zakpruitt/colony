@@ -218,7 +218,7 @@ static func _does(ability: AbilityDef, effect: AbilityEffect) -> String:
 			return "heal %s for %s of its health" % [whom, _percent(effect.multiplier)]
 		AbilityEffect.Does.STATUS:
 			return "%s for %s" % [_status(whom, effect), _seconds(effect.seconds)]
-	return "help %s" % whom
+	return "aid %s" % whom
 
 
 ## Who [param effect] lands on, in a sentence.
