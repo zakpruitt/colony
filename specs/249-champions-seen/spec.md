@@ -1,9 +1,9 @@
 # 249 — Champions seen
 
-- **Status:** in-progress
+- **Status:** landed on dev (2026-12-16)
 - **Milestone:** Finds
 - **Depends on:** 247, 248
-- **Pull request:** —
+- **Pull request:** [#248](https://github.com/zakpruitt/colony/pull/248)
 
 ## Intent
 
