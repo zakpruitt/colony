@@ -547,3 +547,11 @@ row near the top, or the scroll silently stops short.
 equal to an impossible value in a scratch test and delete the test after. A test that gives XP or a
 reward outside a step drains `sim.expedition.drain_events()` for the events: `Simulation.drain_events()`
 holds only what `step()` moved across.
+
+A count of draws against the shared clock (`UiBar.step()`, `FramePiece.blink_dim()`) reads the turn
+where the drawer reads it and starts a frame after setting the clock. `UiRoot._process` runs the clock
+on by the frame's real time after the window contents advance, so a test that reads the blink after
+`await process_frame` is ahead of whatever `hud.advance` redraws: a turn in that sliver is drawn and
+not counted (test_216's R8 failed three CI runs by one draw this way). Set the clock (`to_blink_whole`,
+`to_bar_step`), play one frame uncounted, connect the draw hooks, and read the turn right after the
+advance that redraws the thing, not after the await (`test_216`'s `_draws_over`).
