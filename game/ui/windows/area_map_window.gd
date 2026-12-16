@@ -492,7 +492,7 @@ func _tip_now() -> void:
 			tip.attach(thumb, thumb.display_name())
 		if each_row.guardian_thumb != null:
 			tip.attach(each_row.guardian_thumb, _guardian_tip(each_row))
-		tip.attach(each_row.mastery_label, _mastery_tip(each_row.area_id))
+		tip.attach(each_row.mastery_label, _mastery_tip.bind(each_row.area_id))
 		tip.attach(each_row, _row_tip(each_row))
 	var stage_tip: String = STAGE_TIP
 	tip.attach(stage_label, stage_tip)
@@ -501,7 +501,8 @@ func _tip_now() -> void:
 	tip.attach(risk_label, _level_tip())
 
 
-## The kills behind an area's mastery: "1,700 monsters slain here; rank 6 at 2,160".
+## The kills behind an area's mastery, read as the tip shows: "2,200 monsters slain here; rank 6
+## at 2,700".
 func _mastery_tip(area_id: StringName) -> String:
 	var mastery: AreaMastery = _simulation.expedition.mastery
 	var slain: String = UiFormat.group_thousands(mastery.kills(area_id))

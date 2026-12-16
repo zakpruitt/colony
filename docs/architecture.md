@@ -1052,8 +1052,8 @@ holding the expedition by a `WeakRef` as `BenchWork` does), counts the monsters 
 `KILLS * n * n` kills (`rank`, `kills`, `next_at`), and `bonus(area)` is `1 + SHARE * rank`
 (`SHARE` 0.04): a kill's gold, a gold quest's and a cache's are multiplied by it after the gold
 upgrades, and every resource the party is given there by it and the foragers' share together
-(`BenchWork.forage(id, amount, share)`: one rate in hundredths, rounded, the hundredths left over
-kept as the foragers' are). XP is not touched. Each rank gained is `MASTERY_GAINED` (the rank, with
+(`BenchWork.forage(id, amount, share)`: the two shares in hundredths multiplied exactly, the
+hundredths left over kept as the foragers' are, what is under a hundredth let go). XP is not touched. Each rank gained is `MASTERY_GAINED` (the rank, with
 `target_id` the area's place in `Content.area_ids()`); the journal writes `Journal.mastery_line`
 (`Mossy Hollow mastered to rank 3: +12% gold and resources there`), in the ticker only for a fresh
 event, and the away report keeps the rank each area reached (`AwayReport.mastery_ranks`, a row of

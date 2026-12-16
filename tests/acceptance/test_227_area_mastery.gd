@@ -158,8 +158,7 @@ func test_r1_kills_are_counted_by_area() -> void:
 			break
 	assert_true(slain, "the Slime King fell")
 	var guardian: int = fight.expedition.mastery.kills(MOSSY) - before - (deaths - 1)
-	assert_eq(guardian, AreaMastery.GUARDIAN_KILLS, "a guardian counts ten")
-	assert_eq(AreaMastery.GUARDIAN_KILLS, 10, "ten")
+	assert_eq(guardian, 10, "a guardian counts ten")
 	# Saved and loaded.
 	var data: Dictionary = _through_json(sim.to_save())
 	assert_true(data.has("mastery"), "saved under its key")
@@ -263,6 +262,16 @@ func test_r3_what_a_rank_pays() -> void:
 				wrong = "drop %d: %d, not %d" % [n, sim.party.resource(resource), expected]
 		assert_eq(wrong, "", "%s: the fraction kept to the next" % what)
 		assert_eq(sim.party.resource(resource), 50 * drop * rates[each] / 100, what)
+	# Rank 1 with Foragers' 10% is 1.144, not whole hundredths: fifty drops of 12 are 686.4,
+	# the leftover of each kept to the hundredth (under 0.01 lost a drop), not 684 of 1.14.
+	var exact := Simulation.new(SEED)
+	_one_benched(exact)
+	exact.upgrades.set_rank(FORAGERS, 5)
+	exact.expedition.mastery.restore(MOSSY, AreaMastery.KILLS)
+	assert_eq(ResourceDrops.amount_at(MonsterDef.Size.LARGE, 20), 12, "(a drop of 12)")
+	for n: int in 50:
+		ResourceDrops.on_quest(exact.expedition, -1, 20)
+	assert_eq(exact.party.resource(Content.area(MOSSY).resource), 686, "the rate exact")
 	# XP is not touched.
 	var learned := Simulation.new(SEED)
 	learned.expedition.mastery.restore(MOSSY, 30_000)
@@ -375,6 +384,11 @@ func test_r5_seen_on_the_map() -> void:
 		assert_eq(bar.filled, filled, "%d kills: the same pixel" % kills)
 		assert_eq(map.worded, worded, "%d kills: a kill that moves no pixel words nothing" % kills)
 		assert_eq(bar.draws, draws, "%d kills: and draws nothing" % kills)
+		assert_eq(
+			map.tip.text_for(row.mastery_label),
+			"%s monsters slain here; rank 6 at 2,700" % UiFormat.group_thousands(kills),
+			"%d kills: the tip says them" % kills
+		)
 	mastery.restore(MOSSY, _pixel_from(filled + 1, wide))
 	await _still_frames(main, 2)
 	assert_eq(map.worded, worded + 1, "the bar's pixel moves: worded once")
@@ -401,3 +415,13 @@ func test_r6_old_saves_load() -> void:
 	for area: StringName in Content.area_ids():
 		assert_eq(loaded.expedition.mastery.kills(area), 0, "%s at 0 kills" % area)
 	assert_eq(loaded.state_hash(), LOADED_HASH, "hashed as on dev")
+	# An empty mastery, or one of no kills, is the same as none.
+	var none_yet: Array[Dictionary] = [{}, {"mossy_hollow": 0}, {"claypits": 0, "ember_deep": 0}]
+	for mastery: Dictionary in none_yet:
+		var saved: Dictionary = _old_save()
+		saved["mastery"] = mastery
+		assert_eq(Simulation.save_problems(saved), PackedStringArray(), "%s: no problem" % mastery)
+		var kept: Simulation = Simulation.from_save(saved)
+		assert_not_null(kept, "%s: it loads" % mastery)
+		if kept != null:
+			assert_eq(kept.state_hash(), LOADED_HASH, "%s: hashed as without it" % mastery)
