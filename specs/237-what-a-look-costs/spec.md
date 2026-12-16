@@ -1,6 +1,6 @@
 # 237 — What a look costs
 
-- **Status:** approved (waits for 244)
+- **Status:** in-progress (approved 2026-12-15)
 - **Milestone:** Economy pass (cosmetics)
 - **Depends on:** 229, 230 to 236, 244
 - **Pull request:** —

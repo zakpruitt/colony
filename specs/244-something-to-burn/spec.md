@@ -1,9 +1,9 @@
 # 244 — Something to burn
 
-- **Status:** in-progress (provisional, 2026-12-16)
+- **Status:** landed on dev (2026-12-16)
 - **Milestone:** The overnight run
 - **Depends on:** 229, 239, 243
-- **Pull request:** —
+- **Pull request:** [#240](https://github.com/zakpruitt/colony/pull/240)
 
 ## Intent
 
