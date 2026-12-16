@@ -40,6 +40,9 @@ var _milestones: Dictionary = {}
 ## The milestones that may first hold after each kind of event, by kind.
 var _heard: Dictionary[int, Array] = {}
 var _gold_gained: int = 0
+## How many of each resource the party has gathered since the run began, by its position in
+## [method Content.resource_ids]: what it holds plus what it has paid.
+var _gathered: Array[int] = []
 var _span_gold: int = 0
 var _span_xp: int = 0
 var _span_wipes: int = 0
@@ -51,6 +54,7 @@ var _span_won: int = 0
 func _init(sim: Simulation, span_minutes: float, bench_rows: bool = false) -> void:
 	_sim = sim
 	_bench_rows = bench_rows
+	_gathered.resize(Content.resource_ids().size())
 	if span_minutes > 0.0:
 		_span_ticks = maxi(roundi(span_minutes * 60.0 * Simulation.TICKS_PER_SECOND), 1)
 	for key: String in MILESTONES:
@@ -83,6 +87,8 @@ func hear(events: Array[SimEvent]) -> void:
 					_span_xp += event.amount
 			SimEvent.Kind.PARTY_WIPED:
 				_span_wipes += 1
+			SimEvent.Kind.RESOURCE_GAINED:
+				_gathered[event.target_id] += event.amount
 			SimEvent.Kind.LEVEL_UP:
 				_note_level()
 			SimEvent.Kind.ENCOUNTER_ENDED:
@@ -113,6 +119,15 @@ static func resource_counts(sim: Simulation) -> Dictionary:
 	var counts: Dictionary = {}
 	for id: StringName in Content.resource_ids():
 		counts[String(id)] = sim.party.resource(id)
+	return counts
+
+
+## How many of each resource the party has gathered since the run began, by id.
+func _gathered_counts() -> Dictionary:
+	var counts: Dictionary = {}
+	var ids: Array[StringName] = Content.resource_ids()
+	for i: int in ids.size():
+		counts[String(ids[i])] = _gathered[i]
 	return counts
 
 
@@ -168,6 +183,7 @@ func _row() -> Dictionary:
 		"xp_an_hour": roundi(_span_xp / float(_sim.party.heroes.size()) / span_hours),
 		"upgrades": upgrade_ranks(_sim),
 		"resources": resource_counts(_sim),
+		"resources_gathered": _gathered_counts(),
 		"wipes": _span_wipes,
 		"fights_won": _span_won,
 		"mastery": mastery_ranks(_sim),

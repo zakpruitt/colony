@@ -54,6 +54,7 @@ ROW_KEYS = {
     "xp_an_hour",
     "upgrades",
     "resources",
+    "resources_gathered",
     "wipes",
     "fights_won",
     "mastery",
