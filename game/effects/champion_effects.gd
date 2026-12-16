@@ -10,8 +10,9 @@ extends RefCounted
 ## [AbilityEffects] hands it the meetings.
 
 const CALLOUT: String = "Champion!"
-## The pool's budget the callouts are counted under.
+## The pool's budget the callouts are counted under, and the abilities' names'.
 const BUDGET: StringName = &"champion_callout"
+const NAMES: StringName = &"ability_name"
 const SCALE: int = 2
 ## Its pop, as a quest's callout pops ([QuestEffects]): from [constant FROM] of its size to
 ## [constant PEAK] and back over [constant RISE] and [constant SETTLE] seconds, then it holds
@@ -52,7 +53,7 @@ func call_out(event: SimEvent) -> void:
 	text.text = CALLOUT
 	var light: Color = UiColours.colour(UiColours.GOLD)
 	if sprite.champion != null:
-		light = sprite.champion.ring_colour()
+		light = sprite.champion.light_colour()
 	text.color = light
 	text.scale_factor = SCALE
 	text.outline = true
@@ -77,21 +78,17 @@ func call_out(event: SimEvent) -> void:
 	if largest.end.y > top - GAP:
 		text.screen_offset.y += top - GAP - largest.end.y
 		text.set_anchor(_world.feet_position(event.source_id) + text.screen_offset)
-	LoopBeats.clear_of_words(text, _world, _world.fx.nodes(&"ability_name"))
+	LoopBeats.clear_of_words(text, _world, _world.fx.nodes(NAMES))
 	_world.fx.add(text, BUDGET)
 
 
 ## After each advance, a callout stays over its champion while it is there, and steps up clear of
 ## an ability's name that has come to share a pixel with it since it popped (names keep their
-## slots over heads and step round nothing).
+## slots over heads and step round nothing). With no name touching it, nothing is made.
 func _keep_over(text: FxText) -> bool:
 	if _world.character(text.follow_id) == null:
 		return true
 	text.set_anchor(_world.feet_position(text.follow_id) + text.screen_offset)
-	var names: Array[Node2D] = _world.fx.nodes(&"ability_name")
-	for node: Node2D in names:
-		var named := node as FxText
-		if named != null and named.visible and named.rect().intersects(text.rect()):
-			LoopBeats.clear_of_words(text, _world, names)
-			break
+	if _world.fx.touching(NAMES, text.rect()) != null:
+		LoopBeats.clear_of_words(text, _world, _world.fx.nodes(NAMES))
 	return true

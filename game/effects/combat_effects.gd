@@ -123,9 +123,10 @@ var _spark_texture: Texture2D
 
 ## Where the last monster fell (its feet), for the XP and gold that follow its DIED.
 var _fallen_at: Vector2 = Vector2.ZERO
-## The tick a champion last fell in, whose gains are drawn large ([ChampionEffects]); -1 after
-## any other death.
-var _large_tick: int = -1
+## The champion whose kill's gains are being drawn large ([ChampionEffects]), from its DIED to
+## its own gold, which names it and comes after its XP; -1 outside that. A quest's or a cache's
+## gold names a hero, so it is never drawn large.
+var _large_id: int = -1
 ## Per bolt (instance id): where its trail last dropped a square; and the bolts already flashed.
 var _trail_from: Dictionary[int, Vector2] = {}
 var _flashed: Dictionary[int, bool] = {}
@@ -363,7 +364,7 @@ func _died(event: SimEvent, recent: bool) -> void:
 	if not recent:
 		return
 	var fighter: Combatant = _world.cast.monsters.get(event.source_id, null)
-	_large_tick = event.tick if fighter != null and fighter.champion else -1
+	_large_id = event.source_id if fighter != null and fighter.champion else -1
 	var body: HitColours.Body = hit_colours.body(fighter.def_id if fighter != null else &"", dying)
 	if is_guardian(event.source_id):
 		_guardian_death(dying, body)
@@ -418,7 +419,7 @@ func _xp(event: SimEvent) -> void:
 		var mote := FxMote.new()
 		mote.name = "XpMote"
 		mote.hero_id = event.target_id
-		mote.scale = _gain_scale(event)
+		mote.scale = _gain_scale(_large_id >= 0)
 		mote.velocity = Vector2(_rng.randf_range(-60.0, 60.0), _rng.randf_range(-130.0, -80.0))
 		mote.age = -0.06 * i
 		mote.start(
@@ -436,11 +437,14 @@ func _gold(event: SimEvent) -> void:
 	var count: int = guardian_coin_count(event.amount) if guardian else coin_count(event.amount)
 	var kill: bool = event.source_id >= Expedition.FIRST_MONSTER_ID  # a cache's, a quest's: gold
 	var flash: Color = hit_colours.area().hot if kill else Color.TRANSPARENT
+	var large: bool = _large_id >= 0 and event.source_id == _large_id
+	if large:
+		_large_id = -1
 	for i: int in count:
 		var coin := FxCoin.new()
 		coin.name = "Coin"
 		coin.share = coin_share(event.amount, count, i)
-		coin.scale = _gain_scale(event)
+		coin.scale = _gain_scale(large)
 		coin.floor_y = feet.y - 4.0
 		coin.velocity = Vector2(_rng.randf_range(-75.0, 75.0), _rng.randf_range(-170.0, -100.0))
 		coin.rest_time = 0.35 + 0.05 * i
@@ -458,9 +462,9 @@ func _gold(event: SimEvent) -> void:
 		_world.fx.add(coin, &"coin")
 
 
-## How large the coins or motes of [param event] are drawn: a champion's kill's large.
-func _gain_scale(event: SimEvent) -> Vector2:
-	return Vector2.ONE * (ChampionEffects.GAINS_SCALE if event.tick == _large_tick else 1.0)
+## How large coins or motes are drawn: a champion's kill's ([param large]) large.
+static func _gain_scale(large: bool) -> Vector2:
+	return Vector2.ONE * (ChampionEffects.GAINS_SCALE if large else 1.0)
 
 
 ## Where the coins or motes of [param event] start: the cache that paid them, else

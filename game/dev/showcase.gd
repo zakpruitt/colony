@@ -409,7 +409,7 @@ func _end_moment() -> void:
 		&"pets":
 			_pets.end(main)
 		&"champion":
-			_champion.end()
+			_champion.end(main.world)
 
 
 ## Changes made every frame while a moment waits for its event: in a fight, once per fight.

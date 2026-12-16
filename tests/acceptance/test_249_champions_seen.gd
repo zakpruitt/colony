@@ -18,6 +18,23 @@ var _crowned: Array[Combatant] = []
 # --- Helpers -------------------------------------------------------------------
 
 
+func after_each() -> void:
+	ChampionMark.recording = false
+	super()
+
+
+## True when [param image] has a pixel of [param colour].
+static func _shows_colour(image: Image, colour: Color) -> bool:
+	for y: int in image.get_height():
+		for x: int in image.get_width():
+			if (
+				image.get_pixel(x, y).a > 0.0
+				and image.get_pixel(x, y).to_rgba32() >> 8 == colour.to_rgba32() >> 8
+			):
+				return true
+	return false
+
+
 ## A main scene played on far enough that an event can be too old to animate, caught up.
 func _played_on() -> Main:
 	var main: Main = _main(ROOM_LARGE)
@@ -158,25 +175,40 @@ func test_r1_plainly_marked() -> void:
 			assert_null(sprite.champion, "nor known on %d" % id)
 	var mark: ChampionMark = champion.champion
 	var light: DeepglowTone = _light(main)
-	# Its lit lines hotter than its kind's; the monster beside it as before.
-	var figure: ShaderMaterial = champion.look.figure
-	assert_gt(figure.get_shader_parameter(&"hot") as float, 0.0, "its lit lines glow hotter")
-	assert_eq(
-		figure.get_shader_parameter(&"hot_color") as Color, light.hot, "in the area's hot light"
+	# Its lit lines and its ring in its crown's gold, not the area's light its kind's lines are
+	# all but drawn in; the monster beside it as before.
+	var gold: Color = UiColours.colour(ChampionMark.GOLD)
+	var crown: Image = SpriteBounds.image_of(
+		PixelSheet.load_sheet(ChampionMark.CROWN_SHEET).part(&"crown").atlas
 	)
-	assert_eq(other.look.figure.get_shader_parameter(&"hot") as float, 0.0, "the other's do not")
-	# Waiting: the ring and the crown, no bar.
-	assert_eq(mark.ring_colour(), light.hot, "a ring of the area's hot light")
+	assert_true(_shows_colour(crown, gold), "the gold is the crown's own")
+	assert_ne(gold, light.hot, "(not the area's hot light)")
+	var figure: ShaderMaterial = champion.look.figure
+	assert_eq(figure.get_shader_parameter(&"champion_gold") as Color, gold, "its lines in gold")
+	var share: float = figure.get_shader_parameter(&"champion_share") as float
+	assert_eq(share, ChampionMark.GOLD_SHARE, "most of the way to it")
+	assert_between(share, 0.5, 0.95, "(the gold reads, and a little of each line is left)")
+	var left: float = other.look.figure.get_shader_parameter(&"champion_share") as float
+	assert_eq(left, 0.0, "the other's lines as its kind's")
+	assert_eq(mark.ring_colour(), gold, "a ring of the crown's gold")
+	# Waiting: the ring and the crown painted, no bar.
 	assert_false(mark.bar_shown(), "no bar while it waits")
-	assert_ne(mark.crown_box().size, Vector2.ZERO, "the crown while it waits")
 	var head: float = SpriteBounds.body_rect(champion).position.y
-	assert_lte(mark.crown_box().end.y, head, "over its head")
-	# At rest it draws nothing.
+	assert_lte(mark.crown_box().end.y, head, "the crown over its head")
+	ChampionMark.recording = true
+	mark.queue_redraw()
 	champion.visible = true
 	await _frames()
+	assert_gt(mark.ring_drawn, 0, "the ring painted")
+	assert_ne(mark.crown_drawn.size, Vector2.ZERO, "the crown painted")
+	assert_true(mark.strokes.is_empty(), "and no bar")
+	ChampionMark.recording = false
+	# At rest it draws nothing again, showing all the while: its sprite moves it on as the world
+	# does, without the world hiding it in a room still dark.
 	var draws: int = mark.draws
 	for i: int in QUIET_FRAMES:
-		_frame(main, 0)
+		champion.advance(STEP)
+		assert_true(mark.is_visible_in_tree(), "(showing at rest)")
 		await get_tree().process_frame
 	assert_eq(mark.draws, draws, "a waiting mark draws nothing again")
 	# The fight: the bar over its head, 24 by 2, full, the crown at its left end.
@@ -331,11 +363,14 @@ func test_r2_said() -> void:
 	var waiting: Array[Combatant] = _crown_the_stage(main)
 	for i: int in 20:
 		_frame(main, 0, STEP, [&"hud", &"effects"])
-	if not waiting.is_empty() and main.world.character(waiting[0].id) != null:
-		_hear_of(main, SimEvent.Kind.CHAMPION_MET, waiting[0], World.ANIMATE_TICKS + 1)
-		assert_eq(_callouts_over(main, waiting[0].id).size(), 0, "a stale meeting: no callout")
-		_hear_of(main, SimEvent.Kind.CHAMPION_MET, waiting[0], 0)
-		assert_eq(_callouts_over(main, waiting[0].id).size(), 1, "(a fresh one calls out)")
+	assert_false(waiting.is_empty(), "(a champion waits)")
+	if waiting.is_empty():
+		return
+	assert_not_null(main.world.character(waiting[0].id), "(and shows)")
+	_hear_of(main, SimEvent.Kind.CHAMPION_MET, waiting[0], World.ANIMATE_TICKS + 1)
+	assert_eq(_callouts_over(main, waiting[0].id).size(), 0, "a stale meeting: no callout")
+	_hear_of(main, SimEvent.Kind.CHAMPION_MET, waiting[0], 0)
+	assert_eq(_callouts_over(main, waiting[0].id).size(), 1, "(a fresh one calls out)")
 
 
 func test_r2_said_away() -> void:

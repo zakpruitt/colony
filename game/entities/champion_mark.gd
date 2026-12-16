@@ -2,14 +2,15 @@ class_name ChampionMark
 extends Node2D
 ## The ring, the crown and the bar, on a champion's sprite and on no other's ([method put_on]).
 ##
-## A ring of its area's hot light lies round its feet, under the figure and in the glow's picture,
-## brightening and dimming slowly; its lit lines are taken towards that light
-## ([method SpriteLook.set_hot]). Over its head stands a small crown while it waits, and from its
-## fight's start to its death a [constant BAR_SIZE] health bar, a dark track (the light's dim)
-## filled in the hot light, the crown at its left end. The bar follows the head (a monster that
-## hovers carries it) and empties as the champion is hurt; names and callouts over a champion stand
-## [method room_over] higher, over the bar, as they stand over one another. All of it goes with
-## the death.
+## A ring of its crown's gold ([constant GOLD]) lies round its feet, under the figure and in the
+## glow's picture, brightening and dimming slowly; its lit lines are taken [constant GOLD_SHARE]
+## of the way to that gold ([method SpriteLook.set_champion]), so its body alone tells it from its
+## kind's, whose lines are all but the area's hot light. Over its head stands a small crown while
+## it waits, and from its fight's start to its death a [constant BAR_SIZE] health bar, a dark
+## track (the area light's dim) filled in the area's hot light, the crown at its left end. The
+## bar follows the head (a monster that hovers carries it) and empties as the champion is hurt;
+## names and callouts over a champion stand [method room_over] higher, over the bar, as they stand
+## over one another. All of it goes with the death.
 ##
 ## It moves in [method advance], which its sprite calls as it advances. The ring breathes by its
 ## own [member CanvasItem.self_modulate]; the crown and the bar are drawn again only when the fill
@@ -28,8 +29,12 @@ const CROWN_GAP: float = 1.0
 ## The crown's sheet and part.
 const CROWN_SHEET: String = "res://assets/sprites/effects/champion_crown.png"
 const CROWN_PART: StringName = &"crown"
-## How far its lit lines are taken to the hot light.
-const HOT_SHARE: float = 0.6
+## The crown's gold (its sheet's `o`), which the ring and the lit lines are drawn in.
+const GOLD: StringName = UiColours.GOLD
+## How far its lit lines are taken to [constant GOLD]: most of the way, so the gold reads over
+## lines that are all but white, while what is left of their own colour keeps a hot line apart
+## from the rest. Its dark lines, its shading, are not touched.
+const GOLD_SHARE: float = 0.8
 ## The ring: how far it reaches past the body either side, and how deep it is; one breath in
 ## [constant RING_SECONDS], between [constant RING_LOW] of its strength and all of it.
 const RING_REACH: float = 3.0
@@ -42,10 +47,13 @@ const RING_LOW: float = 0.55
 static var recording: bool = false
 static var _crown: Texture2D
 
-## The rectangles the last draw of the crown and bar painted, and their colours, while
+## The rectangles the last draw of the bar painted and their colours, the crown's box it drew
+## (none when it drew no crown), and how many pixels the ring's last draw painted, while
 ## [member recording].
 var strokes: Array[Rect2] = []
 var stroke_colours: PackedColorArray = []
+var crown_drawn: Rect2 = Rect2()
+var ring_drawn: int = 0
 ## How many times the ring or the crown and bar have been drawn.
 var draws: int = 0
 
@@ -92,9 +100,20 @@ static func put_on(sprite: CharacterSprite, monster: Combatant, world: World) ->
 	sprite.add_child(mark)
 	sprite.move_child(mark, 0)  # under the figure
 	sprite.champion = mark
-	sprite.look.set_hot(mark._light.hot, HOT_SHARE)
+	sprite.look.set_champion(UiColours.colour(GOLD), GOLD_SHARE)
 	mark.advance(0.0)
 	return mark
+
+
+## Takes the mark off [param sprite], if it bears one, and its lines back to its kind's: a
+## monster crowned for a while and then not ([ShowcaseChampion]).
+static func take_off(sprite: CharacterSprite) -> void:
+	if sprite.champion == null:
+		return
+	sprite.champion.queue_free()
+	sprite.remove_child(sprite.champion)
+	sprite.champion = null
+	sprite.look.set_champion(UiColours.colour(GOLD), 0.0)
 
 
 ## How much higher than over any other fighter a name or callout over [param sprite] stands: the
@@ -146,8 +165,13 @@ func filled() -> int:
 	return _fill
 
 
-## The ring's colour: the area's hot light.
+## The ring's colour: the crown's gold.
 func ring_colour() -> Color:
+	return UiColours.colour(GOLD)
+
+
+## The light the bar is filled with and the callout is drawn in: the area's hot light.
+func light_colour() -> Color:
 	return _light.hot
 
 
@@ -175,15 +199,17 @@ func _crown_at() -> Rect2:
 func _draw() -> void:
 	draws += 1
 	var reach: float = roundf(_half + RING_REACH)
-	var colour: Color = _light.hot
+	var colour: Color = UiColours.colour(GOLD)
+	if recording:
+		ring_drawn = 0
 	var last: float = -1.0
 	for x: int in range(-int(reach), int(reach) + 1):
 		var share: float = float(x) / reach
 		var y: float = roundf(RING_DEPTH * sqrt(maxf(1.0 - share * share, 0.0)))
 		var low: float = y if last < 0.0 else minf(y, last)
 		var tall: float = 1.0 + (0.0 if last < 0.0 else absf(y - last))
-		draw_rect(Rect2(x, low, 1, tall), colour)  # the near side
-		draw_rect(Rect2(x, -low - tall + 1.0, 1, tall), colour)  # the far side
+		_ring_stroke(Rect2(x, low, 1, tall), colour)  # the near side
+		_ring_stroke(Rect2(x, -low - tall + 1.0, 1, tall), colour)  # the far side
 		last = y
 
 
@@ -192,6 +218,7 @@ func _paint_over() -> void:
 	if recording:
 		strokes.clear()
 		stroke_colours.clear()
+		crown_drawn = Rect2()
 	if _fill >= 0:
 		_stroke(_bar(), _light.dim)
 		if _fill > 0:
@@ -199,6 +226,14 @@ func _paint_over() -> void:
 			lit.size.x = _fill
 			_stroke(lit, _light.hot)
 	_over.draw_texture_rect(_crown_texture(), _crown_at(), false)
+	if recording:
+		crown_drawn = _crown_at()
+
+
+func _ring_stroke(rect: Rect2, colour: Color) -> void:
+	draw_rect(rect, colour)
+	if recording:
+		ring_drawn += int(rect.size.x * rect.size.y)
 
 
 func _stroke(rect: Rect2, colour: Color) -> void:

@@ -90,6 +90,18 @@ func nodes(kind: StringName) -> Array[Node2D]:
 	return found
 
 
+## The oldest visible [FxText] held under [param kind] whose box shares a pixel with
+## [param box], or null. Nothing is made: the list is gone through where it is.
+func touching(kind: StringName, box: Rect2) -> FxText:
+	if not _kinds.has(kind):
+		return null
+	for node: Node2D in _kinds[kind]:
+		var text := node as FxText
+		if text != null and text.visible and _budget_of.has(node) and text.rect().intersects(box):
+			return text
+	return null
+
+
 ## True while [param node] is held.
 func has(node: Node2D) -> bool:
 	return node != null and _budget_of.has(node)

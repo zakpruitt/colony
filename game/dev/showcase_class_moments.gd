@@ -63,7 +63,7 @@ func _begin_class(moments: ShowcaseMoments, current: StringName) -> void:
 		if class_id == hero.class_id:
 			moments._set_level(hero, AbilityTree.last_paying_level())
 			hero.set_talents(AbilityTree.nodes(hero.def()))
-	moments._cut_to_depth(CLASS_STAGE, CLASS_STAGE)
+	moments.cut_to_depth(CLASS_STAGE, CLASS_STAGE)
 	moments.cut_to_fight()
 
 

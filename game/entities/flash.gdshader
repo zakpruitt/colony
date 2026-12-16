@@ -1,5 +1,5 @@
 // A character's colours: a hero's moving material (HeroMaterial) on its lit pixels, a champion's
-// hotter lines, then a status's tint, a wind-up's glow and a hit's white over it all.
+// gold lines, then a status's tint, a wind-up's glow and a hit's white over it all.
 //
 // `flash` turns it solid white while 1, keeping its shape. `tint` washes it toward a status's
 // colour by `tint_share` (burning, bleeding, chilled), and `glow` lights it toward `glow_color`
@@ -46,10 +46,10 @@ uniform float material_turn = 0.0;
 // HeroEffects.Kind: 0 wears none. A hero's beat, in cycles of its effect.
 uniform int hero_effect = 0;
 uniform float effect_beat = 0.0;
-// A champion's lit lines, taken `hot` of the way to `hot_color` (its area's hot light): 0 for
-// any other figure.
-uniform vec4 hot_color : source_color = vec4(1.0);
-uniform float hot : hint_range(0.0, 1.0) = 0.0;
+// A champion's lit lines, taken `champion_share` of the way to `champion_gold` (its crown's gold):
+// 0 for any other figure. Its dark lines, and so its shading, are left as drawn.
+uniform vec4 champion_gold : source_color = vec4(1.0);
+uniform float champion_share : hint_range(0.0, 1.0) = 0.0;
 
 // A pixel wears the material when its brightest channel is above this (a figure's) or
 // OVERLAY_LIT (a ribbon's), unless it is near white: its darkest channel above NEAR_WHITE of its
@@ -356,7 +356,7 @@ void fragment() {
 		shade = effected(shade, TIME);
 	}
 	if (lit) {
-		shade = mix(shade, hot_color.rgb, hot);
+		shade = mix(shade, champion_gold.rgb, champion_share);
 	}
 	float white = flash;
 	if (keep_dark && !lit) {

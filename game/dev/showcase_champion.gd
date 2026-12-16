@@ -23,8 +23,10 @@ var champion_id: int = -1
 ## Seconds into the moment it was met, or -1 before; and whether it has been slain.
 var met_at: float = -1.0
 var slain: bool = false
-## Every monster crowned for the moment.
+## Every monster crowned for the moment, and the health and damage each had before.
 var _crowned: Array[Combatant] = []
+var _health_was: PackedInt32Array = []
+var _damage_was: PackedInt32Array = []
 
 
 ## Crowns a monster in each chamber of the party's stage that holds ordinary ones, and stands the
@@ -35,12 +37,14 @@ func begin(moments: ShowcaseMoments) -> void:
 	met_at = -1.0
 	slain = false
 	_crowned.clear()
+	_health_was.clear()
+	_damage_was.clear()
 	moments.settle_now()
 	if _crown_stage(moments):
 		return
 	var depth: int = moments.main.simulation.expedition.depth
 	for stage: int in [depth, depth + 1]:
-		moments._cut_to_depth(stage, stage)
+		moments.cut_to_depth(stage, stage)
 		moments.settle_now()
 		if _crown_stage(moments):
 			return
@@ -67,12 +71,23 @@ func watch(moments: ShowcaseMoments, event: SimEvent, moment_time: float) -> boo
 	return slain
 
 
-## The champions not met are ordinary monsters again.
-func end() -> void:
-	for crowned: Combatant in _crowned:
-		if crowned.id != champion_id:
-			crowned.champion = false
+## The champions not met are ordinary monsters again in [param world]: their health, their
+## damage and their look as they were, their marks taken off.
+func end(world: World) -> void:
+	for i: int in _crowned.size():
+		var crowned: Combatant = _crowned[i]
+		if crowned.id == champion_id:
+			continue
+		crowned.champion = false
+		crowned.max_health = _health_was[i]
+		crowned.health = mini(crowned.health, crowned.max_health)
+		crowned.damage = _damage_was[i]
+		var sprite: CharacterSprite = world.character(crowned.id)
+		if sprite != null:
+			ChampionMark.take_off(sprite)
 	_crowned.clear()
+	_health_was.clear()
+	_damage_was.clear()
 
 
 ## Crowns the first ordinary monster waiting in each chamber of the party's stage and stands the
@@ -86,6 +101,8 @@ func _crown_stage(moments: ShowcaseMoments) -> bool:
 		if held.is_empty() or Content.monster(held[0].def_id).guardian:
 			continue
 		var crowned: Combatant = held[0]
+		_health_was.append(crowned.max_health)
+		_damage_was.append(crowned.damage)
 		crowned.champion = true
 		crowned.max_health *= Champions.HEALTH_TIMES * TOUGHER
 		crowned.health = crowned.max_health
