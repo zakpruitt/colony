@@ -17,13 +17,16 @@ This is the simulation's half and shows nothing; 249 marks them on screen.
   one time in 40, at most one a chamber. Guardians never are. The roll is on a stream of its own, so the
   monsters, their count and their places are what they would be without it.
 - **R2. Tougher.** A champion has 4 times the health and 1.4 times the damage of its kind at its level.
-- **R3. Worth it.** Killed, it pays 5 times its XP and gold (6 broke R5), always drops the area's resource and 3 times
+- **R3. Worth it.** Killed, it pays 4 times its XP and gold (6 and 5 broke R5), always drops the area's resource and 3 times
   as much, and rolls for its kind's charm and pet at ten times the chance. It counts as one kill.
 - **R4. Told.** An encounter that begins with one reports `CHAMPION_MET` and its death `CHAMPION_SLAIN`
   (source: the monster; amount: its kind's place in `Content.monster_ids()`).
 - **R5. The pace holds.** With `docs/balance.md`'s flags, seeds 1 to 3, ten real hours: area openings
   within 15% of those without, gold and XP gained averaged within 15%. Over it, lower the numbers of R2
   or R3 and say which; the tables go in `docs/balance.md`.
+  Over 300 hours, by the command of 244's table, the Colony is maxed inside its 225 to 290 hours on each
+  seed (at a pay of 5 seed 3 came to 218.74), and all eight reach level 100 no more than 10 hours sooner
+  on average than 244's 216.29.
 - **R6. Saved.** A champion waiting or fighting when the game is saved is one after the load, if its
   chamber's monsters are; an older save loads.
 
