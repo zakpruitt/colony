@@ -537,3 +537,8 @@ by value, not with `assert_eq` against ints.
 
 To reuse a static helper of another test script, call it as `preload(...).call(&"name", ...)`: a direct
 call on the preloaded `GDScript` is a typing error, so the script does not load.
+
+A test's `UiTip` follows no mouse, so `mouse_move` alone hovers nothing: a test of tips calls
+`main.ui.tip.point_at(<UI point>)` itself (it skips a control a clipping parent hides at that point).
+`ScrollContainer.scroll_vertical` is clamped to the bar's maximum: to scroll a row partly out, pick a
+row near the top, or the scroll silently stops short.
