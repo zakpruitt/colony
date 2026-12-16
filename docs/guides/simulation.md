@@ -38,3 +38,14 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   `CharmsAside.state_hash(sim)` (`tests/support/`), which sets the found charms' part aside and so
   shows the hash moved only for the find; a new kind of find adds its own part to that helper rather
   than re-recording the numbers.
+- **A change to what a monster is moves every recorded hash that meets it, and more.** Champions
+  (spec 248, one ordinary monster in 40 from stage 2) are met within the first 12,000 ticks of most
+  recorded seeds, and nothing can be set aside as `CharmsAside` does: a champion changes the fight.
+  Show first that the old numbers hold with the change out of reach (`Champions.ONE_IN` set huge),
+  then re-record. GUT's failure message cuts arrays short, so put a temporary
+  `print("REC|<test>|%d|%s" % [seed_value, JSON.stringify(hashes)])` beside each recorded assert,
+  run the tests one at a time (`test --only=test_016 --jobs=1`; the print shows in the output of a
+  failing script), write the numbers back with a small script, and `git checkout` the prints away.
+  Such a change also moves asserts that pin what a played stretch gives, not only its hash: a drop
+  "as much as its size and stage give" (`test_052_resources`) and the ranks a run reaches in 30
+  minutes (`test_052_resources_kept` R10). Grep the tests for the numbers you multiply.
