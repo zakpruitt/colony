@@ -1,9 +1,9 @@
 # 235 — Ability skins
 
-- **Status:** in-progress
+- **Status:** landed
 - **Milestone:** Economy pass (cosmetics)
 - **Depends on:** 230 to 234
-- **Pull request:** —
+- **Pull request:** [#233](https://github.com/zakpruitt/colony/pull/233)
 
 ## Intent
 
