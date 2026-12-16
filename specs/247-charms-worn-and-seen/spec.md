@@ -36,6 +36,7 @@ charms go there: what it wears, and the whole collection, with the ones still to
   hero. The body makes no move for it and no name is written.
 - **R8. It fits and rests.** In both rooms (960x540, 1280x720), with none found and with all at rank 5,
   the page fits its window as `test_211` holds it, and an open, resting page draws nothing.
+- **R10. The Tally's name column** is as wide as the widest name it can show, a charm's too.
 - **R9. The wiki says it.** A section on charms: the table, pictures, odds, ranks, and how to wear one.
 
 ## Interfaces
@@ -49,9 +50,9 @@ static func does_text(def: CharmDef, rank: int) -> String
 
 ## Acceptance
 
-`tests/acceptance/test_247_charms_worn_and_seen.gd`, one test for each of R1 to R8, named for it. R3 is a
+`tests/acceptance/test_247_charms_worn_and_seen.gd`, one test for each of R1 to R8 and R10, named for it. R3 is a
 real click through `ColonyTest`, on a hero going down and a benched one. R5 and R6 have their stale or
-empty case. R8 reads both rooms.
+empty case, and R6's finds are made by a real `AwayReplay` (a charm's `one_in` set to 1 for the test). R8 reads both rooms.
 
 For Zak's playtest: whether the pop over a head is welcome or noise; whether the pictures read.
 
@@ -67,6 +68,8 @@ Dragging, sorting, filters, a window or key of its own, a sound of its own, chan
 - `tests/acceptance/test_247_charms_worn_and_seen.gd`, `tests/support/`, and existing tests that pin the
   Hero page's height, the journal's order, the banner's kinds or the showcase's moments, changed only
   that far and named in the pull request
+- `tests/acceptance/test_246_charms_in_the_simulation.gd`: only the comment over `RECORDED_HASHES`, which
+  says no run finds a charm; some do, and their charms are set aside
 - `docs/architecture.md`, `docs/wiki/`, `docs/guides/`
 
 ## Open questions

@@ -43,6 +43,9 @@ static func crown(monsters: Array[Combatant], area: AreaDef, stage: int, rng: Si
 # SimEvent.Kind gains CHAMPION_MET, CHAMPION_SLAIN (at the end)
 ```
 
+A recorded hash of a run that meets a champion moves: it is recorded again, in a commit of its own, with
+the pull request showing that the same run with `ONE_IN` out of reach still gives the old number.
+
 ## Acceptance
 
 `tests/acceptance/test_248_champions.gd`, one test a requirement, named for it; R1 over 100,000 rolls
