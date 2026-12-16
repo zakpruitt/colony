@@ -1,9 +1,9 @@
 # 245 — Pets worth taking
 
-- **Status:** in-progress
+- **Status:** landed on dev (2026-12-16)
 - **Milestone:** Finds
 - **Depends on:** 239, 241
-- **Pull request:** —
+- **Pull request:** [#244](https://github.com/zakpruitt/colony/pull/244)
 
 ## Intent
 

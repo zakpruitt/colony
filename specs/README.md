@@ -416,7 +416,7 @@ worth hunting. All of these are provisional, merge into `dev` and wait for his p
 
 | Spec | Status | Depends on |
 |---|---|---|
-| 245 | [Pets worth taking](245-pets-worth-taking/spec.md) (each pet's help about doubled; gold still within 5% of none's): in-progress | 239, 241 |
+| 245 | [Pets worth taking](245-pets-worth-taking/spec.md) (each pet's help about doubled; gold still within 5% of none's): landed ([#244](https://github.com/zakpruitt/colony/pull/244)) | 239, 241 |
 | 246 | [Charms in the simulation](246-charms-in-the-simulation/spec.md) (one rare drop for each ordinary monster; a hero wears one for a trick; found again it ranks up): in-progress | 245 |
 | 247 | [Charms worn and seen](247-charms-worn-and-seen/spec.md) (the collection on the Hero page, the find announced, the charm seen at work): provisional | 246 |
 | 248 | [Champions](248-champions/spec.md) (one monster in forty is tougher, plainly marked and worth far more): provisional | 246 |
