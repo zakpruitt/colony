@@ -41,15 +41,12 @@ static func _a_champion(kind: StringName, level: int, area: AreaDef, stage: int)
 
 func test_r1_one_in_forty() -> void:
 	var area: AreaDef = Content.area(Content.area_ids()[0])
-	var pool: Array[Combatant] = _monsters(&"slime", 4, 5)
 	var rolled: int = 0
 	var crowned: int = 0
 	var twice: int = 0
 	var chamber: int = 0
 	while rolled < ROLLS:
-		var monsters: Array[Combatant] = pool.slice(0, 2 + chamber % 4)
-		for monster: Combatant in monsters:
-			monster.champion = false
+		var monsters: Array[Combatant] = _monsters(&"slime", 4, 2 + chamber % 4)
 		Champions.crown(monsters, area, 2 + chamber % 7, SimRng.new(chamber))
 		var here: int = _champions(monsters)
 		crowned += here
