@@ -20,6 +20,8 @@ class PricedAt:
 	extends Upgrades
 	var gold: int = 0
 	var each: int = 0
+	## What a swap would take, when one covers what is short: then the rank can be paid.
+	var paid: Dictionary[StringName, int] = {}
 
 	func cost(_id: StringName) -> int:
 		return gold
@@ -28,10 +30,13 @@ class PricedAt:
 		return each
 
 	func can_pay(_id: StringName, _party: Party) -> bool:
-		return false
+		return not paid.is_empty()
 
 	func has_resource_for(_id: StringName, _party: Party) -> bool:
-		return false
+		return not paid.is_empty()
+
+	func payment(_id: StringName, _party: Party) -> Dictionary[StringName, int]:
+		return paid
 
 	func is_open(_id: StringName) -> bool:
 		return true
@@ -150,6 +155,19 @@ func test_r2_a_colony_price_past_999() -> void:
 					var swap: String = ShopRow.swap_of_each(party, each, paid)
 					assert_eq(ShopRow.fit_needs(swap, room), swap, "'%s' fits" % swap)
 					_check_short_count(swap, each)
+	# One resource short and one other paying alone, as a swap takes from the most spare first.
+	for each: int in EACH_PRICES:
+		for short_id: StringName in ids:
+			for payer: StringName in ids:
+				if payer == short_id:
+					continue
+				var paid: Dictionary[StringName, int] = _one_pays(each, short_id, payer)
+				var swap: String = ShopRow.swap_of_each(_short_of_one(each, short_id), each, paid)
+				assert_eq(ShopRow.fit_needs(swap, room), swap, "'%s' fits" % swap)
+				_check_short_count(swap, each)
+				if each < 1000:
+					var said: String = "Short %d %s" % [each, ResourceIcon.plural(short_id)]
+					assert_string_contains(swap, said, "999 short reads as today")
 	# Short of gold alone, up to 999 million: whole, or rounded up.
 	var rich := Party.new()
 	for id: StringName in ids:
@@ -201,7 +219,56 @@ func test_r2_a_colony_price_past_999() -> void:
 					tip,
 					"%s more %s" % [UiFormat.group_thousands(each), ResourceIcon.plural(ids[0])]
 				)
+		# A swap on the row: its line whole, the card naming the payer and its whole count.
+		for each: int in EACH_PRICES:
+			var short_id: StringName = ids[1]
+			var payer: StringName = ids[2]
+			priced.gold = 1000
+			priced.each = each
+			priced.paid = _one_pays(each, short_id, payer)
+			var held: Party = _short_of_one(each, short_id)
+			sim.party.gold = 1000
+			for id: StringName in ids:
+				sim.party.set_resource(id, held.resource(id))
+			_hud.shop.advance(0.0)
+			await _frames()
+			var what: String = "%s, a swap at %d each" % [ui_room, each]
+			var line: String = row.needs_label.text
+			assert_eq(
+				line, ShopRow.swap_of_each(sim.party, each, priced.paid), "%s: the swap" % what
+			)
+			assert_false(line.ends_with(ShopRow.CUT), "%s: '%s' not cut" % [what, line])
+			var over: int = priced.paid[payer] - each
+			var tip: String = row.tip_text(sim)
+			assert_string_contains(
+				tip,
+				"a swap pays %s %s" % [UiFormat.group_thousands(over), ResourceIcon.plural(payer)],
+				"%s: the card names the payer whole" % what
+			)
+		priced.paid = {}
 		_free_hud()
+
+
+## A party short of all [param each] of [param short_id] and holding exactly [param each] of every
+## other resource, but [param short_id]'s payer, which has plenty.
+static func _short_of_one(each: int, short_id: StringName) -> Party:
+	var party := Party.new()
+	for id: StringName in Content.resource_ids():
+		party.set_resource(id, 0 if id == short_id else each * 10)
+	return party
+
+
+## What a swap takes for [param each] of every resource when [param short_id] has none and
+## [param payer] alone pays four for one.
+static func _one_pays(
+	each: int, short_id: StringName, payer: StringName
+) -> Dictionary[StringName, int]:
+	var paid: Dictionary[StringName, int] = {}
+	for id: StringName in Content.resource_ids():
+		if id != short_id:
+			paid[id] = each
+	paid[payer] = each + each * 4
+	return paid
 
 
 ## Asserts [param said]'s first shortened count, if any, is no less than [param most]: bringing
@@ -256,6 +323,16 @@ func test_r3_the_journal_cuts_no_row() -> void:
 			var end: int = 0 if button == MOUSE_BUTTON_WHEEL_UP else _scroll_end(scroll)
 			assert_eq(scroll.scroll_vertical, end, "%s: the wheel reaches the end" % room)
 		assert_gt(turns, 4, "%s: the wheel turned through the list" % room)
+		# A touchpad's quarter turns add up: a row once they make one, three for four of them.
+		var moved: Array[int] = []
+		for i: int in 4:
+			_wheel_part(at, 0.25)
+			await _frames()
+			moved.append(scroll.scroll_vertical)
+		var row_step: int = int(pitch)
+		assert_eq(moved, [0, row_step, 2 * row_step, 3 * row_step], "%s: parts of a turn" % room)
+		_check_edges(view, "%s after a touchpad" % room)
+		scroll.scroll_vertical = 0
 		# Dragging the bar is free; the next turn lines the rows up again.
 		scroll.scroll_vertical = int(pitch) + 5
 		await _frames()
@@ -279,6 +356,18 @@ func test_r3_the_journal_cuts_no_row() -> void:
 	var lines: Control = few.scroll.get_child(0) as Control
 	assert_eq(few.scroll.size.y, lines.get_combined_minimum_size().y, "three entries as before")
 	assert_eq(few.scroll.size.y, few.row(2).get_rect().end.y, "to the third's foot")
+
+
+## A part [param factor] of a turn down of the mouse wheel at [param at], as a touchpad sends.
+func _wheel_part(at: Vector2, factor: float) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_WHEEL_DOWN
+		event.pressed = pressed
+		event.factor = factor
+		event.position = at
+		event.global_position = at
+		get_viewport().push_input(event, true)
 
 
 ## The farthest [param scroll] goes.

@@ -47,6 +47,9 @@ var _sentences: Array[Label] = []
 var _empty: Label
 ## True when the journal has written since the rows were last shown.
 var _dirty: bool = true
+## Rows the wheel has turned that the list has not moved yet, less than one either way: a
+## touchpad sends many small parts of a turn.
+var _wheel_rows: float = 0.0
 
 
 func _init() -> void:
@@ -183,7 +186,8 @@ func _fit() -> void:
 
 
 ## Takes a turn of the mouse wheel over the rows or their bar: [constant WHEEL_ROWS] rows on, from
-## the row at the top edge, to a row's top, within the list's ends.
+## the row at the top edge, to a row's top, within the list's ends. A part of a turn (its event's
+## [member InputEventMouseButton.factor]) adds up, and the list moves once it makes a whole row.
 func _on_wheel(event: InputEvent) -> void:
 	var turn: InputEventMouseButton = event as InputEventMouseButton
 	if turn == null or not turn.pressed:
@@ -199,9 +203,17 @@ func _on_wheel(event: InputEvent) -> void:
 	if way == 0 or end <= 0:
 		return
 	scroll.accept_event()
+	if signf(_wheel_rows) == -way:
+		_wheel_rows = 0.0
+	var part: float = turn.factor if turn.factor > 0.0 else 1.0
+	_wheel_rows += way * part * WHEEL_ROWS
+	var rows: int = int(_wheel_rows)
+	if rows == 0:
+		return
+	_wheel_rows -= rows
 	var at: int = scroll.scroll_vertical
 	var from: int = at / ROW_PITCH if way > 0 else ceili(float(at) / ROW_PITCH)
-	scroll.scroll_vertical = clampi((from + way * WHEEL_ROWS) * ROW_PITCH, 0, end)
+	scroll.scroll_vertical = clampi((from + rows) * ROW_PITCH, 0, end)
 
 
 func _add_row(index: int) -> void:

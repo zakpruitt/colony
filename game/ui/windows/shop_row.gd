@@ -62,6 +62,10 @@ const CUT: String = "..."
 
 ## The width of each rank's number as written on a box, kept: a roll writes two a frame.
 static var _rank_wide: Dictionary[int, float] = {}
+## The last words measured to fit, and the room they fit: [method fit_needs] does not measure
+## them again.
+static var _fitted: String = ""
+static var _fitted_room: float = 0.0
 
 ## The upgrade this row shows.
 var id: StringName
@@ -289,7 +293,7 @@ static func opens_when(area: StringName) -> String:
 ## ("Needs up to 12.4k of two resources"). The card names each whole ([method each_short]).
 static func needs_of_each(party: Party, gold: int, each: int) -> String:
 	var whole: String = _needs_of_each(party, gold, each, false)
-	if UiText.width(whole) <= text_column(EACH_BUTTON_WIDE).size.x:
+	if _fits(whole, text_column(EACH_BUTTON_WIDE).size.x):
 		return whole
 	return _needs_of_each(party, gold, each, true)
 
@@ -317,6 +321,16 @@ static func _needs_of_each(party: Party, gold: int, each: int, shortened: bool) 
 	return ""
 
 
+## True when [param text] fits [param room] UI pixels; the words that fit are kept for
+## [method fit_needs].
+static func _fits(text: String, room: float) -> bool:
+	if UiText.width(text) > room:
+		return false
+	_fitted = text
+	_fitted_room = room
+	return true
+
+
 ## [param count] of something missing, whole, or with [param shortened] from 1,000 in thousands
 ## or millions, rounded up: bringing what it says is always enough.
 static func _missing(count: int, shortened: bool) -> String:
@@ -340,17 +354,24 @@ static func each_short(party: Party, each: int) -> String:
 ## [param party] has to spare, for those it is short of, from [param paid]
 ## ([method Upgrades.payment]), in words that fit the row: "Short 2 clay: pays 5 embers",
 ## "Short of two: others pay 8" (the card names each, [method each_paid]). Counts too long for the
-## row are shortened, what is short rounded up: "Short 12.4k embers: pays 37.0k clay".
+## row are shortened, what is short rounded up: "Short 12.4k embers: pays 37.0k clay"; still too
+## long, it leaves out who pays: "Short 12.4k old bones: pays 37.0k".
 static func swap_of_each(party: Party, each: int, paid: Dictionary[StringName, int]) -> String:
-	var whole: String = _swap_of_each(party, each, paid, false)
-	if UiText.width(whole) <= text_column(EACH_BUTTON_WIDE).size.x:
-		return whole
-	return _swap_of_each(party, each, paid, true)
+	var room: float = text_column(EACH_BUTTON_WIDE).size.x
+	var said: String = ""
+	for shortened: int in 3:
+		said = _swap_of_each(party, each, paid, shortened)
+		if _fits(said, room):
+			break
+	return said
 
 
+## The words of [method swap_of_each]: with [param shortening] 0 whole, 1 its counts shortened, 2
+## shortened and the payer left unnamed.
 static func _swap_of_each(
-	party: Party, each: int, paid: Dictionary[StringName, int], shortened: bool
+	party: Party, each: int, paid: Dictionary[StringName, int], shortening: int
 ) -> String:
+	var shortened: bool = shortening > 0
 	var shorts: int = 0
 	var short_named: String = ""
 	var pays: int = 0
@@ -365,7 +386,9 @@ static func _swap_of_each(
 		if over > 0:
 			pays += 1
 			over_all += over
-			pays_named = "%s %s" % [_paying(over, shortened), ResourceIcon.plural(held_id)]
+			pays_named = _paying(over, shortened)
+			if shortening < 2:
+				pays_named += " " + ResourceIcon.plural(held_id)
 	var short_of: String = short_named if shorts == 1 else "of %s" % _counted(shorts, "")
 	var paying: String = "pays %s" % pays_named
 	if pays != 1:
@@ -442,7 +465,7 @@ static func swap_for(def: UpgradeDef, short: int, paid: Dictionary[StringName, i
 ## [param text] cut to fit [param room] UI pixels: whole if it fits, else without the place its
 ## resource comes from, else cut short with [constant CUT].
 static func fit_needs(text: String, room: float) -> String:
-	if UiText.width(text) <= room:
+	if (text == _fitted and room == _fitted_room) or _fits(text, room):
 		return text
 	var place: int = text.find(PLACE_PART)
 	var kept: String = text.left(place) if place >= 0 else text
