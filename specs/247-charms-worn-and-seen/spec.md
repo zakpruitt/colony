@@ -1,9 +1,9 @@
 # 247 — Charms worn and seen
 
-- **Status:** in-progress
+- **Status:** landed on dev (2026-12-16)
 - **Milestone:** Finds
 - **Depends on:** 246
-- **Pull request:** —
+- **Pull request:** [#246](https://github.com/zakpruitt/colony/pull/246)
 
 ## Intent
 
