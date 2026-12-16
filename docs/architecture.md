@@ -859,6 +859,26 @@ loads on either with the same progress.
   head's top, a hat counted, kept in the names' band) for half a second, a `CharmPops.Pop` under
   the abilities' budget of `World.fx` (asked before the node is made), at most once a second of
   event ticks for each fighter.
+- **Champions seen (spec 249).** `WorldCast._add_monster` puts a `ChampionMark`
+  (`game/entities/champion_mark.gd`) on the sprite of a monster whose `Combatant.champion` is set,
+  as it is made or, crowned later (the showcase), at the next scan; `ChampionMark.put_on` makes it
+  once, a child of the sprite before its Mirror, and the sprite keeps it as `CharacterSprite.champion`
+  (null on any other). It draws a ring of the area's hot light round the feet (under the figure, in
+  `WorldGlow.LAYER`, breathing by `self_modulate` alone) and, on a child at `World.EFFECTS_Z`, the
+  crown (`assets/sprites/effects/champion_crown.px`) over the head and, while the champion fights,
+  a 24x2 bar (the light's dim, filled in its hot) with the crown at its left end. It moves in
+  `advance`, which `CharacterSprite.advance` calls first: the bar's place from the body's box (read
+  once) and `SpriteBounds.hover`, its fill from `Expedition.battle`'s combatant; it is drawn again
+  only when the fill or its showing changes, and hidden once the sprite is dead. `put_on` also
+  hands the figure's material the hot light (`SpriteLook.set_hot`: `flash.gdshader`'s `hot` and
+  `hot_color`, on lit pixels only). Names over a champion (`AbilityEffects._place_name`) stand
+  `ChampionMark.room_over` higher. `AbilityEffects` hands a fresh `CHAMPION_MET` to
+  `ChampionEffects.call_out` (`Champion!` in the hot light, 2x, outlined, over the mark and clear of
+  the names, in the pool's `champion_callout` budget); `CombatEffects._died` keeps the tick a
+  champion fell in, and the coins and motes of that tick are drawn `ChampionEffects.GAINS_SCALE`
+  times their size. The `Journal` writes `champion_line` for every `CHAMPION_SLAIN`, stale or not;
+  `AwayReplay` counts them into `AwayReport.champions_slain`, a row under the kills. The showcase's
+  last moment is `ShowcaseChampion`'s.
 - **Files belong to `game/`.** `SaveStore` (`game/save/save_store.gd`) is given its path (default
   `user://colony.save`). It writes JSON to `<path>.tmp` and renames it into place, keeping the previous save as
   `<path>.bak`; reading falls back to the backup, then to an empty dictionary, if a file is missing or damaged.

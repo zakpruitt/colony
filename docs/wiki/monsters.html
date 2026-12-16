@@ -308,9 +308,20 @@ without it; the same chamber after a load holds the same champion.</p>
   <tr><td>The area's resource</td><td>always dropped, 2 times as much</td></tr>
   <tr><td>Its kind's charm and pet</td><td>10 times the chance (a Slime's Jelly Bead 1 in 50, Gloop 1 in 30)</td></tr>
 </table></div>
-<p>It counts as one kill towards the area's mastery. The game tells of a champion as the fight with it
-begins and when it dies. On screen a champion still looks like its kind, with its own health
-bar; a mark of its own is still to come <span class="tag planned">Planned</span>.</p>
+<p>It counts as one kill towards the area's mastery.</p>
+<p><strong>Seeing one.</strong> A champion is drawn from its kind's own sheet, but marked so it can be
+spotted across a room. A ring of the area's hot light lies round its feet and slowly brightens and dims,
+and its lit lines glow hotter than its kind's. A small gold crown stands over its head. When the fight
+with it begins, a small health bar appears there, the only health bar over any monster: 24 pixels wide
+and 2 high, a dark track filled in the area's hot light, with the crown at its left end. It follows the
+champion's head and empties as it is hurt. Ability names and callouts over a champion stand higher than
+over other fighters, above the crown and the bar. The monsters beside it look as they always do.</p>
+<div class="cards"><figure class="fig"><span class="stage" style="flex-direction:column;align-items:center"><span class="spr" role="img" aria-label="Champion's crown" title="Champion's crown" style="width:21px;height:15px;background-image:url(sprites/effects/champion_crown.png);background-position:-0px 0;background-size:21px 15px"></span><span style="height:6px"></span><span class="spr" role="img" aria-label="Slime" title="Slime" style="width:72px;height:72px;background-image:url(sprites/monsters/slime.png);background-position:-0px 0;background-size:72px 72px"></span><span style="display:block;width:84px;height:9px;margin:-6px auto 0;border:3px solid #f6ffe5;border-radius:50%;opacity:0.8"></span></span><figcaption><strong>A champion Slime, waiting</strong>its crown alone, its ring, its lines hotter</figcaption></figure><figure class="fig"><span class="stage" style="flex-direction:column;align-items:center"><span style="display:flex;align-items:flex-end;gap:3px;margin-left:-24px"><span class="spr" role="img" aria-label="Champion's crown" title="Champion's crown" style="width:21px;height:15px;background-image:url(sprites/effects/champion_crown.png);background-position:-0px 0;background-size:21px 15px"></span><span style="display:inline-block;width:72px;height:6px;background:linear-gradient(to right,#f6ffe5 0 50%,#5a6643 50% 100%)"></span></span><span style="height:6px"></span><span class="spr" role="img" aria-label="Slime" title="Slime" style="width:72px;height:72px;background-image:url(sprites/monsters/slime.png);background-position:-0px 0;background-size:72px 72px"></span><span style="display:block;width:84px;height:9px;margin:-6px auto 0;border:3px solid #f6ffe5;border-radius:50%;opacity:0.8"></span></span><figcaption><strong>The same, half-way through its fight</strong>its health bar, crown at its left end</figcaption></figure></div>
+<p><strong>Told.</strong> As the party meets one, <em>Champion!</em> pops over it in the area's hot light.
+When it dies, the coins and XP motes of its kill fly out at twice their size, and the journal writes a gold
+line, <em>The party slew a champion Ghoul</em>. A champion slain too long ago to show (after a stall)
+writes its line alone. The report after time away counts them (<em>Champions slain 3</em>, under the
+monsters slain). The showcase's last moment plays one: met, fought and slain.</p>
 
 <aside class="built-by"><h2 class="small" id="built-by">Built by these specs</h2>
   <p>Each landed on <code>dev</code> as one pull request; the spec says what was asked and its "As built" what was made. The board is <code>specs/README.md</code>.</p>
@@ -328,6 +339,7 @@ bar; a mark of its own is still to come <span class="tag planned">Planned</span>
     <li>246 Charms in the simulation</li>
     <li>247 Charms worn and seen</li>
     <li>248 Champions in the simulation</li>
+    <li>249 Champions seen</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="camp.html">&larr; Camp and gold</a><a href="gallery.html">Pictures &rarr;</a></nav>
