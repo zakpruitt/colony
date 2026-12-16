@@ -18,7 +18,8 @@ extends Control
 ## the sparks alone: no outline and no swell. A burst given a [code]within[/code] control (a list
 ## that clips what it holds) keeps only the sparks whose whole rise stays inside that control and
 ## clear of every word at rest in it, as they stood when the burst began; the others are left out,
-## and with none left the outline and the swell mark the gain alone.
+## and with none left the outline and the swell mark the gain alone. The choice stands for the
+## whole burst: a list scrolled during it may carry a kept spark past its edge.
 ##
 ## [method announce] queues a banner at the top middle of the room, under the boss bar's place: a
 ## plate of the frame ([constant UiTheme.FRAME]) with a [code]gold[/code] line down its left edge,

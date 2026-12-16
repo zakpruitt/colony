@@ -207,6 +207,30 @@ func test_r6_one_glowcap() -> void:
 	assert_eq(ResourceIcon.named(&"old_bones", 1, true), "Old bone", "capitalised")
 	assert_eq(ResourceIcon.named(&"clay", 1), "clay")
 	assert_eq(ResourceIcon.named(&"clay", 2), "clay")
+	# A swap's words: one short, paid one.
+	var each: Party = Party.new()
+	for id: StringName in Content.resource_ids():
+		each.set_resource(id, 9)
+	each.set_resource(&"old_bones", 4)
+	var swapped: Dictionary[StringName, int] = {&"embers": 6}
+	assert_eq(
+		ShopRow.swap_of_each(each, 5, swapped), "Short 1 old bone: pays 1 ember", "a swap's one"
+	)
+	var bones: UpgradeDef = Content.upgrade(&"sharp_blades")
+	var paying: Dictionary[StringName, int] = {&"embers": 1}
+	assert_eq(
+		ShopRow.swap_for(bones, 1, paying), "Short 1 old bone: pays 1 ember", "and the card's"
+	)
+	# The tally's cache line and the map's held count.
+	var tally := SidePathTally.new()
+	tally._resources = {&"mossy_hollow": {&"glowcaps": 1}}
+	assert_string_contains(tally.lines()[1], "+1 glowcap,", "the tally's one glowcap")
+	var row: AreaMapRow = autofree(AreaMapRow.new(&"mossy_hollow"))
+	row.is_open = true
+	row.show_resource(1)
+	assert_eq(row.resource_label.text, "1 glowcap", "the map's one glowcap")
+	row.show_resource(2)
+	assert_eq(row.resource_label.text, "2 glowcaps", "and two")
 	var pay := CacheReader.Pay.new()
 	pay.gold = 10
 	pay.resource = &"glowcaps"

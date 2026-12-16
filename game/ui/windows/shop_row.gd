@@ -339,7 +339,7 @@ static func _missing(count: int, shortened: bool) -> String:
 
 
 ## Each resource [param party] is short of for a rank costing [param each] of every resource,
-## named: "2 more clay and 1 more old bones"; "" for none.
+## named: "2 more clay and 1 more old bone"; "" for none.
 static func each_short(party: Party, each: int) -> String:
 	var parts: PackedStringArray = []
 	for held_id: StringName in Content.resource_ids():
@@ -713,7 +713,7 @@ func tip_text(simulation: Simulation) -> String:
 
 
 ## For a rank costing [param needed] of every resource, each resource the party is short of, as
-## the card says it: " Needs 2 more clay and 1 more old bones.", or with what a swap pays for them
+## the card says it: " Needs 2 more clay and 1 more old bone.", or with what a swap pays for them
 ## " Short 2 clay: a swap pays 6 embers."; "" when it is short of none.
 func _each_short_tip(simulation: Simulation, needed: int) -> String:
 	var party: Party = simulation.party
