@@ -542,3 +542,8 @@ A test's `UiTip` follows no mouse, so `mouse_move` alone hovers nothing: a test 
 `main.ui.tip.point_at(<UI point>)` itself (it skips a control a clipping parent hides at that point).
 `ScrollContainer.scroll_vertical` is clamped to the bar's maximum: to scroll a row partly out, pick a
 row near the top, or the scroll silently stops short.
+
+`gut.p()` output does not reach `dev.py test`'s summary: to read a number while measuring, assert it
+equal to an impossible value in a scratch test and delete the test after. A test that gives XP or a
+reward outside a step drains `sim.expedition.drain_events()` for the events: `Simulation.drain_events()`
+holds only what `step()` moved across.
