@@ -18,6 +18,10 @@ const WIDE_BRIM: StringName = &"wide_brim"
 ## The parts a skin redraws, and those it keeps as its class drew them.
 const REDRAWN: Array[StringName] = [&"head", &"weapon"]
 const KEPT: Array[StringName] = [&"body", &"arm"]
+## Spec 038's guardian fight: the Slime King on stage 5, the party on its left.
+const GUARDIAN_SEED: int = 1
+const GUARDIAN_DEPTH: int = 5
+const GUARDIAN_LEVEL: int = 40
 ## The spec 233 tests, whose helpers find a hat's place on a head and a picture's lit colours.
 const HATS_233: GDScript = preload("res://tests/acceptance/test_233_hats.gd")
 ## The spec 130 tests, whose search for where a picture was cut from a figure this one shares.
@@ -28,18 +32,21 @@ const DEEPGLOW_130: GDScript = preload(
 ## The reaches measured, and those still to be counted, as the test found them.
 var _reaches_kept: Dictionary[String, float] = {}
 var _uncounted_kept: Dictionary[String, bool] = {}
+var _stand_ins_kept: Dictionary[String, String] = {}
 
 
 func before_each() -> void:
 	super()
 	_reaches_kept = SpriteBounds._reaches.duplicate()
 	_uncounted_kept = SpriteBounds._uncounted.duplicate()
+	_stand_ins_kept = SpriteBounds._stand_ins.duplicate()
 
 
 func after_each() -> void:
 	SpriteBounds.drop_unfinished()
 	SpriteBounds._reaches.assign(_reaches_kept)
 	SpriteBounds._uncounted.assign(_uncounted_kept)
+	SpriteBounds._stand_ins.assign(_stand_ins_kept)
 	super()
 
 
@@ -305,6 +312,58 @@ func test_r3_worn_everywhere_the_hero_is() -> void:
 	assert_eq(SpriteBounds.reach_due(sprite), "" if _reaches_known(own) else own, "its reach")
 	main.hud.advance(STEP)
 	assert_same(frame.icon.texture, bare, "the bare picture again")
+
+
+func test_r3_put_on_in_a_guardian_fight_its_reach_is_measured_ahead() -> void:
+	SpriteBounds._reaches.clear()
+	SpriteBounds.drop_unfinished()
+	var sim := Simulation.new(GUARDIAN_SEED)
+	for hero: Hero in sim.party.heroes:
+		hero.gain_xp(Hero.xp_for_level(GUARDIAN_LEVEL) - hero.xp)
+		hero.health = hero.max_health()
+	var lair: LabyrinthChamber = sim.labyrinth.level(GUARDIAN_DEPTH).shaft_chamber()
+	sim.set_auto_push(false)
+	sim.expedition.depth = GUARDIAN_DEPTH
+	sim.expedition.target_depth = GUARDIAN_DEPTH + 1
+	sim.expedition.x = lair.rect.position.x - 1.0
+	sim.expedition.facing = 1
+	var main: Main = _main_of(sim)
+	var frames: int = 0
+	while frames < 60 * 120:
+		_frame(main)
+		frames += 1
+		if GuardianSpacing.fighting_guardian(main.simulation) != null:
+			if main.world.cast.reach_due.is_empty():
+				break
+	var guardian: Combatant = GuardianSpacing.fighting_guardian(main.simulation)
+	assert_not_null(guardian, "setup: the guardian fights")
+	if guardian == null:
+		return
+	guardian.max_health *= 100
+	guardian.health = guardian.max_health
+	var knight: Hero = _hero(main, KNIGHT)
+	var sprite: CharacterSprite = main.world.character(knight.id)
+	var own: float = SpriteBounds.reach(sprite)
+	var skin: String = _skin_sheet(WARDEN)
+	var measured: int = SpriteBounds.measured
+	# Put on cold: the guardian's spacing asks every hero's reach in this very frame.
+	MainFixture.wear_colourway(main.simulation, KNIGHT, WARDEN)
+	_frame(main)
+	assert_eq(sprite.look.skin, WARDEN, "setup: worn")
+	assert_false(_reaches_known(skin), "setup: the skin's reach not yet measured")
+	assert_eq(SpriteBounds.measured, measured, "nothing measured whole in the guardian's frame")
+	# A dash at the guardian asks both reaches too.
+	var dash: AbilityDef = Content.ability(knight.def().abilities[0])
+	FightMoves._room(sprite, main.world.character(guardian.id), dash)
+	assert_eq(SpriteBounds.measured, measured, "nor at a dash")
+	assert_eq(SpriteBounds.reach(sprite), own, "the class's reach stands in meanwhile")
+	frames = 0
+	while main.world.cast.reach_due.has(skin) and frames < 400:
+		_frame(main)
+		frames += 1
+	assert_true(_reaches_known(skin), "measured over the frames after")
+	assert_eq(SpriteBounds.measured, measured + 1, "once")
+	assert_eq(SpriteBounds.reach(sprite), SpriteBounds._reaches[skin], "then its own")
 
 
 ## True when the reach of the sheet at [param path] has been measured.

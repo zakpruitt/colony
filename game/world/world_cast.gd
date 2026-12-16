@@ -242,12 +242,13 @@ func _dress(class_id: StringName) -> void:
 	for hero: Hero in heroes:
 		var sprite: CharacterSprite = sprites.get(hero.id, null)
 		if hero.class_id == class_id and sprite != null:
+			var before: String = SpriteBounds.reach_key(sprite)
 			sprite.look.skin = skin
 			sprite.look.colourway = worn
 			sprite.look.beat = HeroEffects.beat_of(heroes.find(hero))
 			sprite.look.effect = _world.looks.effect_of(class_id)
 			sprite.look.hat = hat
-			_note_reach(sprite)
+			_note_reach(sprite, before)
 
 
 func _add_sprite(id: int, sprite: CharacterSprite, at: Vector2) -> void:
@@ -259,9 +260,10 @@ func _add_sprite(id: int, sprite: CharacterSprite, at: Vector2) -> void:
 	_note_reach(sprite)
 
 
-## Notes the sheet of [param sprite] (null: none) as one whose reach is to be measured ahead.
-func _note_reach(sprite: CharacterSprite) -> void:
-	var due: String = SpriteBounds.reach_due(sprite) if sprite != null else ""
+## Notes the sheet of [param sprite] (null: none) as one whose reach is to be measured ahead;
+## [param before], the reach key it had before its looks changed, answers for it meanwhile.
+func _note_reach(sprite: CharacterSprite, before: String = "") -> void:
+	var due: String = SpriteBounds.reach_due(sprite, before) if sprite != null else ""
 	if not due.is_empty() and not reach_due.has(due):
 		reach_due.append(due)
 
