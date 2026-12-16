@@ -1,8 +1,10 @@
 class_name CacheReader
 extends RefCounted
 ## Reads what each opened cache paid out of the simulation's events. A cache's gains follow its
-## [constant SimEvent.Kind.CACHE_OPENED] on the same tick: its gold, XP for each living hero,
-## then the area's resource, which ends them. Fed every event in order through [method heard],
+## [constant SimEvent.Kind.CACHE_OPENED] on the same tick: its gold, XP for each living hero going
+## down, then the area's resource, which ends them. The bench's share of the XP (an
+## [constant SimEvent.Kind.XP_GAINED] with its flag set, [method BenchWork.teach]) is not the
+## cache's and is not counted. Fed every event in order through [method heard],
 ## it hands back each cache's [CacheReader.Pay] as its last gain arrives.
 
 ## The cache whose gains are still arriving, or null.
@@ -27,6 +29,8 @@ func heard(event: SimEvent) -> Pay:
 		SimEvent.Kind.GOLD_GAINED:
 			_open.gold += event.amount
 		SimEvent.Kind.XP_GAINED:
+			if event.flag:
+				return done
 			_open.xp += event.amount
 			_open.xp_each = maxi(_open.xp_each, event.amount)
 		SimEvent.Kind.RESOURCE_GAINED:

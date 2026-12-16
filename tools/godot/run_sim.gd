@@ -4,6 +4,7 @@ extends SceneTree
 ## Run: godot --headless --path . -s res://tools/godot/run_sim.gd -- --seed=1 --minutes=10
 ##      [--target-depth=3] [--stable-seconds=120] [--buy-upgrades=true] [--timeline=true]
 ##      [--area=claypits] [--spend-talents=true] [--winding=true] [--travel=true] [--series=E]
+##      [--recruit=true]
 ## or, more simply: python tools/dev.py sim --seed=1 --minutes=10
 ##
 ## With --buy-upgrades the run buys the cheapest upgrade it can afford whenever it can.
@@ -25,11 +26,17 @@ extends SceneTree
 ## With --winding the simulation's stages are winding ones ([constant Labyrinth.Shape.WINDING]);
 ## the summary also counts the caches the party opened on their side paths ("caches_opened").
 ## With --travel the party is sent to an area's stage 1 each time that area opens.
+## With --recruit each class waiting at camp is recruited as soon as the party can pay its request
+## (before any upgrade is bought), and the summary lists the benched heroes ("bench"), each with
+## its class, level and XP; each row of --series also lists their levels ("bench_levels").
 ## Every summary holds "milestones", the real hours each first held ([SimSeries]), and
 ## "state_hash", the simulation's at the end; with --series=E it also holds "series", a row
 ## every E game minutes.
 ## The summary is printed on one line that starts with "[sim] ".
 
+## Ticks between two looks at the classes waiting at camp under --recruit: a class waits for
+## hours, so a look every 30 seconds of play costs the run nothing it would see.
+const RECRUIT_TICKS: int = 300
 ## The firsts --timeline reports, in order.
 const TIMELINE_KEYS: Array[String] = [
 	"level_2",
@@ -65,12 +72,13 @@ func _init() -> void:
 	var buying: bool = options.has("buy-upgrades")
 	var spending: bool = options.has("spend-talents")
 	var travelling: bool = options.has("travel")
+	var recruiting: bool = options.has("recruit")
 	var span: float = _option(options, "series", "0").to_float()
 	if options.has("series") and span <= 0.0:
 		push_error("run_sim: --series must be above 0 game minutes")
 		quit(1)
 		return
-	var series := SimSeries.new(sim, span)
+	var series := SimSeries.new(sim, span, recruiting)
 	var king_won: Variant = null
 	var wipes_before_king: int = 0
 	var firsts: Dictionary[String, float] = {}
@@ -86,6 +94,8 @@ func _init() -> void:
 	for i: int in ticks:
 		# A battle can end within the step, so remember it to name the dead.
 		var fight: Battle = sim.expedition.battle
+		if recruiting and i % RECRUIT_TICKS == 0:
+			_recruit(sim)
 		if buying:
 			var cheapest: StringName = sim.upgrades.cheapest_affordable(sim.party)
 			if cheapest != &"":
@@ -193,6 +203,11 @@ func _init() -> void:
 		summary["series"] = series.rows
 	if options.has("winding"):
 		summary["caches_opened"] = caches
+	if recruiting:
+		var bench: Array[Dictionary] = []
+		for hero: Hero in sim.party.bench:
+			bench.append({"class": String(hero.class_id), "level": hero.level, "xp": hero.xp})
+		summary["bench"] = bench
 	var travel: AreaTravel = sim.expedition.travel
 	if sim.expedition.state == Expedition.State.JOURNEYING:
 		var stage: int = travel.journey_stage(sim.expedition)
@@ -204,6 +219,13 @@ func _init() -> void:
 		summary["timeline"] = timeline
 	print("[sim] " + JSON.stringify(summary))
 	quit(0)
+
+
+## Asks to recruit each class waiting at camp whose request [param sim]'s party can pay.
+func _recruit(sim: Simulation) -> void:
+	for class_id: StringName in sim.roster.waiting_at_camp():
+		if sim.roster.can_recruit(class_id):
+			sim.roster.recruit(class_id)
 
 
 ## Each area's safe and furthest stage, by id.

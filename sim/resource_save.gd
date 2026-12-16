@@ -8,7 +8,12 @@ extends RefCounted
 ## guardian the party has beaten at least once. [code]gathered[/code], optional, lists the ids of
 ## the resources the party has ever held, in [method Content.resource_ids] order; a save without
 ## it was made before a swap could pay, so a resource held now or named by an upgrade bought past
-## its [member UpgradeDef.resource_from_rank] was held.
+## its [member UpgradeDef.resource_from_rank] was held. [code]forage_kept[/code], optional, is a
+## dictionary of [ResourceDef] id to the hundredths of it the foragers keep for its next gain
+## ([BenchWork]), 1 to 99 (one with none left out); a save without it keeps none.
+
+## The key of the foragers' kept hundredths.
+const FORAGE_KEPT: String = "forage_kept"
 
 
 ## The party's resources and the beaten guardians of [param sim] as plain values, written into
@@ -29,6 +34,11 @@ static func write(sim: Simulation, data: Dictionary) -> void:
 		if sim.camp.has_gathered(id):
 			gathered.append(String(id))
 	data["gathered"] = gathered
+	var kept: Dictionary = {}
+	for id: StringName in Content.resource_ids():
+		if sim.expedition.bench.kept(id) > 0:
+			kept[String(id)] = sim.expedition.bench.kept(id)
+	data[FORAGE_KEPT] = kept
 
 
 ## Gives [param sim] the resources and beaten guardians of [param data], already checked and at
@@ -49,6 +59,10 @@ static func read(sim: Simulation, data: Dictionary) -> void:
 	else:
 		gathered = _gathered_before_swaps(sim)
 	sim.camp.restore_gathered(gathered)
+	var kept: Dictionary = data.get(FORAGE_KEPT, {})
+	for key: Variant in kept:
+		var id_text: String = key
+		sim.expedition.bench.keep(StringName(id_text), SaveChecks.whole(kept[key]))
 
 
 ## The resources a save made before swaps had held: each held now, or named by an upgrade with a
@@ -80,6 +94,7 @@ static func check(problems: PackedStringArray, data: Dictionary) -> void:
 		if typeof(list[i]) != TYPE_STRING or Content.area(StringName(list[i] as String)) == null:
 			problems.append("guardians_beaten[%d]: unknown area '%s'" % [i, str(list[i])])
 	_check_gathered(problems, data)
+	_check_kept(problems, data)
 
 
 ## Adds a problem for each thing wrong with the optional [code]gathered[/code] list.
@@ -99,3 +114,20 @@ static func _check_gathered(problems: PackedStringArray, data: Dictionary) -> vo
 			problems.append("gathered[%d]: unknown resource '%s'" % [i, str(list[i])])
 		elif list.find(list[i]) < i:
 			problems.append("gathered[%d]: '%s' twice" % [i, list[i]])
+
+
+## Adds a problem for each thing wrong with the optional [code]forage_kept[/code]: a known
+## resource's whole hundredths from 0 to 99.
+static func _check_kept(problems: PackedStringArray, data: Dictionary) -> void:
+	if not data.has(FORAGE_KEPT):
+		return
+	var kept: Variant = data[FORAGE_KEPT]
+	var known: Array[StringName] = Content.resource_ids()
+	var before: int = problems.size()
+	SaveChecks.check_counts(problems, kept, FORAGE_KEPT, known, 0)
+	if problems.size() > before:
+		return
+	var counts: Dictionary = kept
+	for key: Variant in counts:
+		if SaveChecks.whole(counts[key]) > 99:
+			problems.append("%s.%s: above 99 hundredths" % [FORAGE_KEPT, key])

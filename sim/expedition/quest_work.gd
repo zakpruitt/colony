@@ -113,9 +113,11 @@ func step(run: Expedition) -> void:
 	)
 	run._emit(SimEvent.Kind.QUEST_DONE, _worker, quest_index, given)
 	if def.reward == QuestDef.Reward.XP:
-		# Every hero going down learns, standing or fallen; a fallen one stays down.
+		# Every hero going down learns, standing or fallen (a fallen one stays down), and the bench
+		# its share.
 		for hero: Hero in run._party.heroes:
 			run._give_xp(hero, amount)
+		run.bench.teach(amount)
 	else:
 		run._party.gold += amount
 		run._emit(SimEvent.Kind.GOLD_GAINED, _worker, -1, amount)

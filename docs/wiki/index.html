@@ -98,7 +98,7 @@ godot --path .</code></pre>
 switching branch (a new script, sprite or class name). To open the project in the Godot editor instead,
 run <code>godot -e --path .</code> and press F5 there.</p>
 <p>The game keeps running while its window is minimized or behind others, saves by itself every 30 seconds
-and when it closes, and plays out the time it was closed (up to 8 hours) when it next starts. Sound is
+and when it closes, and plays out the time it was closed (up to 8 hours, 24 with the Colony's Provisions) when it next starts. Sound is
 quiet by default; <kbd>M</kbd> mutes it and the game remembers. A new game opens the Help window once.</p>
 <p><strong>A fresh start.</strong> Close the game and delete <code>colony.save</code>, <code>colony.save.bak</code>
 and <code>colony.settings</code> in <code>%APPDATA%\Godot\app_userdata\Colony</code>. A save from an
@@ -271,7 +271,7 @@ force's meaning, or, with the mouse on another choice, that choice's. A change i
 
 <h3>The Camp window (<kbd>U</kbd>)</h3>
 <p>Two tabs, <em>Upgrades</em> and <em>Heroes</em> (<kbd>Q</kbd> <kbd>E</kbd> or a click). The Upgrades tab
-buys camp upgrades (<kbd>1</kbd> to <kbd>5</kbd>, auto-buy with <kbd>B</kbd>): see
+buys camp upgrades (<kbd>1</kbd> to <kbd>7</kbd>, auto-buy with <kbd>B</kbd>): see
 <a href="camp.html#window">Camp and gold</a>. The Heroes tab shows the four going down and the heroes at
 camp, swaps them, and recruits the heroes waiting there: see <a href="heroes.html#roster">Heroes</a>.</p>
 
@@ -370,7 +370,7 @@ table (<code>KeyBook.ROWS</code> in <code>game/ui/key_book.gd</code>, with each 
   <tr><td><kbd>A</kbd></td><td>Auto on or off: go a stage further when the target has been held long enough</td></tr>
   <tr><td><kbd>U</kbd></td><td>Open or close the Camp window, the camp upgrades and the heroes (or the Camp button on the button bar)</td></tr>
   <tr><td><kbd>B</kbd></td><td>Auto-buy on or off, while the Camp window is the front window on its Upgrades tab</td></tr>
-  <tr><td><kbd>1</kbd> to <kbd>5</kbd></td><td>Buy that upgrade, while the Camp window is the front window on its Upgrades tab</td></tr>
+  <tr><td><kbd>1</kbd> to <kbd>7</kbd></td><td>Buy that upgrade, while the Camp window is the front window on its Upgrades or Colony tab</td></tr>
   <tr><td><kbd>1</kbd> to <kbd>3</kbd></td><td>Put a paragon point into Power, Toughness or Quickness, while a hero window on its Talents tab is the front window; with <kbd>Shift</kbd>, ten at once</td></tr>
   <tr><td><kbd>Q</kbd> <kbd>E</kbd></td><td>Previous or next tab of the front window: a hero window's (Hero, Talents), the Tally window's (Damage, Healing, Taken) or the Camp window's (Upgrades, Heroes)</td></tr>
   <tr><td><kbd>Tab</kbd></td><td>Open the next hero's window and bring it to the front; the others stay open</td></tr>

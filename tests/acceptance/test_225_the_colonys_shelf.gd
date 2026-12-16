@@ -304,7 +304,8 @@ func test_r4_a_third_tab_at_the_camp() -> void:
 	var slain := SimEvent.new(SimEvent.Kind.GUARDIAN_SLAIN, sim.tick, -1, -1, 5)
 	_world.sim_event.emit(slain)
 	var said: String = "The colony can raise a War Banner"
-	assert_eq(_hud.journal.sentence_of(0), said, "the journal's line")
+	# Foragers (spec 226), opened by the same guardian, is told after it.
+	assert_eq(_hud.journal.sentence_of(1), said, "the journal's line")
 	_world.sim_event.emit(slain)
 	var told: int = 0
 	for i: int in _hud.journal.count():
@@ -327,10 +328,11 @@ func test_r4_a_third_tab_at_the_camp() -> void:
 	sim.party.gold = 10_000_000
 	sim.party.set_resource(EMBERS, 1_000)
 	shop.advance(0.0)
-	assert_eq(shop.badge(), 3, "Rampart and Trade Post too, once the Clay Colossus falls")
+	# Foragers and the Drill Yard (spec 226) too.
+	assert_eq(shop.badge(), 5, "Rampart and Trade Post too, once the Clay Colossus falls")
 	sim.upgrades.set_rank(BLADES, 0)
 	shop.advance(0.0)
-	assert_eq(shop.badge(), 4, "and a Camp upgrade beside them")
+	assert_eq(shop.badge(), 6, "and a Camp upgrade beside them")
 	sim.upgrades.set_rank(BLADES, Content.upgrade(BLADES).max_rank)
 	sim.expedition.travel.guardians_beaten.erase(CLAYPITS)
 	sim.party.gold = 4_000

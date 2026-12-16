@@ -121,6 +121,12 @@ func seconds() -> float:
 	return float(_tick) / TICKS_PER_SECOND
 
 
+## The most real time away, in seconds, played back on loading a save: the hours the upgrades
+## give ([method Upgrades.away_hours]).
+func away_cap_seconds() -> float:
+	return upgrades.away_hours() * 3600.0
+
+
 ## A number that is equal for two simulations in the same state: the seed, the
 ## tick, the party, the expedition and the battle in progress.
 func state_hash() -> int:

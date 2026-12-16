@@ -28,6 +28,8 @@ var rows: Array[Dictionary] = []
 var _sim: Simulation
 ## Ticks between rows; 0 for none.
 var _span_ticks: int = 0
+## True when each row also lists the benched heroes' levels ("bench_levels").
+var _bench_rows: bool = false
 ## Each milestone's real hours, or null; a dictionary of those for one with parts.
 var _milestones: Dictionary = {}
 ## The milestones that may first hold after each kind of event, by kind.
@@ -39,9 +41,11 @@ var _span_wipes: int = 0
 var _span_won: int = 0
 
 
-## Measures [param sim], with a row every [param span_minutes] game minutes (none for 0).
-func _init(sim: Simulation, span_minutes: float) -> void:
+## Measures [param sim], with a row every [param span_minutes] game minutes (none for 0), each
+## listing the benched heroes' levels too when [param bench_rows].
+func _init(sim: Simulation, span_minutes: float, bench_rows: bool = false) -> void:
 	_sim = sim
+	_bench_rows = bench_rows
 	if span_minutes > 0.0:
 		_span_ticks = maxi(roundi(span_minutes * 60.0 * Simulation.TICKS_PER_SECOND), 1)
 	for key: String in MILESTONES:
@@ -69,7 +73,9 @@ func hear(events: Array[SimEvent]) -> void:
 				_gold_gained += event.amount
 				_span_gold += event.amount
 			SimEvent.Kind.XP_GAINED:
-				_span_xp += event.amount
+				# The heroes going down's alone: a benched hero's share is no hero's pace.
+				if _fielded(event.target_id):
+					_span_xp += event.amount
 			SimEvent.Kind.PARTY_WIPED:
 				_span_wipes += 1
 			SimEvent.Kind.ENCOUNTER_ENDED:
@@ -103,6 +109,14 @@ static func resource_counts(sim: Simulation) -> Dictionary:
 	return counts
 
 
+## True when hero [param hero_id] is one of the four going down.
+func _fielded(hero_id: int) -> bool:
+	for hero: Hero in _sim.party.heroes:
+		if hero.id == hero_id:
+			return true
+	return false
+
+
 ## The real hours the run has lasted.
 func _hours() -> float:
 	return GamePace.real(_sim.seconds()) / 3600.0
@@ -133,6 +147,11 @@ func _row() -> Dictionary:
 		"wipes": _span_wipes,
 		"fights_won": _span_won,
 	}
+	if _bench_rows:
+		var levels: Array[int] = []
+		for hero: Hero in _sim.party.bench:
+			levels.append(hero.level)
+		row["bench_levels"] = levels
 	_span_gold = 0
 	_span_xp = 0
 	_span_wipes = 0

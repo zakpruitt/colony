@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="UpgradeDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/upgrade_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"foragers"
+display_name = "Foragers"
+description = "+2% resources for each benched hero"
+order = 10
+stat = 8
+per_rank = 0.02
+base_cost = 8000
+cost_growth = 1.45
+max_rank = 10
+resource = &""
+resource_from_rank = 0
+resource_base = 3
+resource_growth = 1.3
+gives = "Resources a benched hero"
+shelf = 1
+opened_by = &"mossy_hollow"
+opened_line = "Foragers can gather for the colony"
+every_resource = true

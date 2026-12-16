@@ -1,7 +1,7 @@
 class_name Shelves
 extends RefCounted
 ## The upgrades' shelves, for a test of the Camp's five or of a buy: the Upgrades tab's ids and
-## rows, the Colony's left out, and a rank bought through the camp.
+## rows, the Colony's left out, any upgrade's row, and a rank bought through the camp.
 
 
 ## Every upgrade of the Camp's shelf, in shop order.
@@ -29,3 +29,11 @@ static func bought(sim: Simulation, id: StringName) -> bool:
 	sim.step()
 	sim.drain_events()
 	return sim.upgrades.rank(id) == before + 1
+
+
+## The row of [param shop] that shows upgrade [param id], on either shelf; null for none.
+static func row_of(shop: ShopWindow, id: StringName) -> ShopRow:
+	for each: ShopRow in shop.rows:
+		if each.id == id:
+			return each
+	return null

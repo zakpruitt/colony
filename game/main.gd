@@ -19,8 +19,6 @@ const SIMULATION_SEED: int = 1
 const STAGE_SHAPE: Labyrinth.Shape = Labyrinth.Shape.WINDING
 ## Real seconds between automatic saves.
 const SAVE_SECONDS: float = 30.0
-## The most real time away replayed on starting with a save (8 hours), in seconds.
-const MAX_AWAY_SECONDS: float = 8.0 * 3600.0
 ## Less time away than this (in seconds) is not replayed.
 const MIN_AWAY_SECONDS: float = 60.0
 ## The key of the save's stamp: the real time it was written, in seconds since 1970.
@@ -137,13 +135,14 @@ func save_now() -> void:
 
 
 ## Real seconds of time away for a save [param saved] read at [param now] (seconds since 1970): 0 if
-## it has no stamp or the stamp is later than now, at most [constant MAX_AWAY_SECONDS].
-static func time_away(saved: Dictionary, now: float) -> float:
+## it has no stamp or the stamp is later than now, at most [param cap], the simulation's
+## ([method Simulation.away_cap_seconds]).
+static func time_away(saved: Dictionary, now: float, cap: float) -> float:
 	var stamp: Variant = saved.get(SAVED_AT_KEY)
 	if not (stamp is float or stamp is int):
 		return 0.0
 	var stamp_seconds: float = stamp
-	return clampf(now - stamp_seconds, 0.0, MAX_AWAY_SECONDS)
+	return clampf(now - stamp_seconds, 0.0, cap)
 
 
 ## Makes the driver, the world, the effects and the HUD, and starts normal play.
@@ -235,9 +234,10 @@ func _load_or_new() -> Simulation:
 		if not saved.is_empty():
 			var loaded: Simulation = Simulation.from_save(saved, STAGE_SHAPE)
 			if loaded != null:
-				var away: float = time_away(saved, Time.get_unix_time_from_system())
+				var cap: float = loaded.away_cap_seconds()
+				var away: float = time_away(saved, Time.get_unix_time_from_system(), cap)
 				if away_seconds_override >= 0.0 and saved.has(SAVED_AT_KEY):
-					away = minf(away_seconds_override, MAX_AWAY_SECONDS)
+					away = minf(away_seconds_override, cap)
 				if away >= MIN_AWAY_SECONDS:
 					replay = AwayReplay.new(loaded, away)
 				_loaded_save = true

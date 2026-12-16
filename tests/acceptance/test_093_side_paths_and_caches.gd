@@ -21,7 +21,8 @@ const ROUTE_HASH: String = "cacbae58e5bbc4fe8db95b903945d3e775fac9db988ffd8542cd
 const QUIET_HASHES: Dictionary[int, int] = {3: 2393178133, 8: 1382173042}
 const QUIET_TICKS: int = 6000
 ## The keys of a save before this spec, the side path order spec 096 added and the bench and
-## artifacts spec 112 added, the wardrobe spec 230 added and the resources gathered spec 223 added.
+## artifacts spec 112 added, the wardrobe spec 230 added, the resources gathered spec 223 added and
+## the foragers' kept hundredths spec 226 added.
 const SAVE_KEYS: Array[String] = [
 	"area",
 	"areas",
@@ -30,6 +31,7 @@ const SAVE_KEYS: Array[String] = [
 	"auto_push",
 	"bench",
 	"deepest_depth",
+	"forage_kept",
 	"gathered",
 	"gold",
 	"guardian_order",

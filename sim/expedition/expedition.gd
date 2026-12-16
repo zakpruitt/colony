@@ -106,6 +106,8 @@ var travel: AreaTravel:
 var chambers: Chambers
 ## What the party works on while WORKING.
 var work: QuestWork
+## What the benched heroes earn and gather, and the XP any hero is given.
+var bench: BenchWork
 var wariness: GuardianWariness = GuardianWariness.new()
 
 var _labyrinth: Labyrinth
@@ -169,6 +171,7 @@ func _init(first_labyrinth: Labyrinth, party: Party, rng: SimRng) -> void:
 	_areas = AreaTravel.new(first_labyrinth, self)
 	chambers = Chambers.new(first_labyrinth, _here, rng)
 	work = QuestWork.new(self)
+	bench = BenchWork.new(self)
 	# By Arrival's rule, so revival and loading agree with it.
 	_place(Arrival.column(_labyrinth, 1))
 
@@ -328,6 +331,7 @@ func hash_parts() -> Array:
 		parts.append([battle.tick, battle.result(), EncounterRoll.hash_parts(battle.fighters())])
 	parts.append_array(_orders.hash_parts(self))
 	parts.append_array(wariness.hash_parts())
+	parts.append_array(bench.hash_parts())
 	return parts
 
 
@@ -563,8 +567,8 @@ func _take_battle_events(standing: int) -> int:
 	return standing
 
 
-## XP for every hero going down, standing or fallen, and gold for the party, both grown by the
-## level [param dead] was killed at ([KillReward]).
+## XP for every hero going down, standing or fallen, and the bench's share of it, and gold for the
+## party, both grown by the level [param dead] was killed at ([KillReward]).
 func _reward(dead: Combatant) -> void:
 	var def: MonsterDef = Content.monster(dead.def_id)
 	var xp: int = KillReward.xp(def, dead.level)
@@ -580,6 +584,7 @@ func _reward(dead: Combatant) -> void:
 		fighter.max_health = grown.max_health
 		fighter.damage = grown.damage
 		fighter.level = hero.level
+	bench.teach(xp)
 	var rolled: int = _loot_rng.next_int(def.gold_min, def.gold_max)
 	var gold: int = KillReward.gold(rolled, def, dead.level)
 	if _labyrinth.level(_battle_key.x).chambers[_battle_key.y].kind == LabyrinthChamber.Kind.VAULT:
@@ -596,25 +601,10 @@ func _reward(dead: Combatant) -> void:
 				_emit(SimEvent.Kind.AREA_OPENED, -1, -1, Content.area_ids().find(opened))
 
 
-## Gives [param hero] [param base] XP (a kill's, quest's or cache's) times the XP upgrades, rounded,
-## telling of it, its levels and their microskills; nothing at the cap. Returns the levels gained.
+## Gives [param hero] [param base] XP (a kill's, quest's or cache's) times the XP upgrades, rounded
+## ([method BenchWork.give]). Returns the levels gained.
 func _give_xp(hero: Hero, base: int) -> int:
-	if hero.at_cap():
-		return 0
-	var amount: int = _party.upgrades.xp_of(base)
-	_emit(SimEvent.Kind.XP_GAINED, -1, hero.id, amount)
-	var before: int = hero.level
-	var gained: int = hero.gain_xp(amount)
-	var def: HeroClassDef = hero.def()
-	for new_level: int in range(before + 1, hero.level + 1):
-		_emit(SimEvent.Kind.LEVEL_UP, -1, hero.id, new_level)
-		if TalentRules.level_pays(def, new_level):
-			_emit(SimEvent.Kind.TALENT_POINT_GAINED, hero.id, -1, new_level)
-		for i: int in mini(def.microskills.size(), def.microskill_levels.size()):
-			if def.microskill_levels[i] == new_level:
-				var skill: int = Content.microskill_ids().find(def.microskills[i])
-				_emit(SimEvent.Kind.MICROSKILL_LEARNED, hero.id, skill, new_level)
-	return gained
+	return bench.give(hero, _party.upgrades.xp_of(base))
 
 
 func _end_battle(won: bool) -> void:

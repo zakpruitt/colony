@@ -2,7 +2,7 @@ class_name WindowKeys
 extends Node
 ## The keys the windows answer beyond their own key and Esc: each acts only while its window is
 ## the front window of all ([method UiWindows.front]). [kbd]B[/kbd] switches the shop's auto-buy
-## and [kbd]1[/kbd] to [kbd]5[/kbd] buy its rows; [kbd]1[/kbd] to [kbd]3[/kbd] put a paragon point
+## and [kbd]1[/kbd] to [kbd]7[/kbd] buy its rows; [kbd]1[/kbd] to [kbd]3[/kbd] put a paragon point
 ## into a stat on a hero window's Talents tab, ten with [kbd]Shift[/kbd]
 ## ([constant TalentPoints.AT_ONCE]); [kbd]Q[/kbd] and [kbd]E[/kbd] step a hero window's
 ## tabs or the tally's measures. [kbd]Tab[/kbd] opens the next hero's window in front whatever is
@@ -48,7 +48,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			handled = _in_front(top, _shop)
 			if handled:
 				_shop.toggle_auto_buy()
-		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:
+		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7:
 			var training: bool = (
 				hero_top != null and hero_top.pages.chosen() == HeroWindow.Page.TALENTS
 			)

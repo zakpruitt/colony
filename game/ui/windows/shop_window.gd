@@ -5,8 +5,10 @@ extends WindowContent
 ## in shop order, an [code]edge[/code] hairline between rows, then at its foot a sentence in
 ## [code]soft[/code] saying what Auto-buy does; the Auto-buy switch, a quiet button lit while it
 ## is on, stands at the right of the tab row while either shelf shows. The Colony tab lists the
-## Colony's shelf the same way, each row's number key its place on that shelf, as tall as the
-## Upgrades tab, with its own sentence at the foot. The Heroes tab ([RosterTab], in
+## Colony's shelf the same way, each row's number key its place on that shelf, with its own
+## sentence at the foot, in [member colony_scroll]: as tall as the Upgrades tab, so the window
+## stands where it does on that tab, and scrolling past it (a row bought by its key is scrolled
+## to). The Heroes tab ([RosterTab], in
 ## [member heroes_scroll], as tall as its cards up to the room the window has, scrolling past it) is
 ## where heroes are recruited and the four going down are chosen. It opens over the running
 ## game, never pauses it, and opens on the tab it last showed.
@@ -19,14 +21,14 @@ extends WindowContent
 ## up) the row's pips glint, whoever bought it; a purchase the player asked for (the shop remembers
 ## each ask and its tick, and the simulation applies it on the next) also rolls the rank on the
 ## row's box and bursts its icon through [member moment]. Every fifth rank and the top one get a
-## banner with the upgrade's picture. A stale purchase starts none of it. [kbd]1[/kbd] to
-## [kbd]5[/kbd] buy and [kbd]B[/kbd] switches auto-buy while the Camp is the front window on its
-## Upgrades or Colony tab (the window keys hear them); [kbd]Q[/kbd] and [kbd]E[/kbd] change tab, and
-## [kbd]Esc[/kbd] drops a choice of swap on the Heroes tab (else it closes the window), while the
-## Camp is in front. While it is closed, it words nothing: its rows only run their glints on, and
-## are brought up to date as it opens; its tag on the bar's Camp button counts the upgrades the
-## party can pay for, on either shelf, and the classes it can recruit
-## ([method WindowContent._show_badge]).
+## banner with the upgrade's picture. A stale purchase starts none of it. The number keys buy a
+## shelf's rows ([kbd]1[/kbd] its first) and [kbd]B[/kbd] switches auto-buy while the Camp is
+## the front window on its Upgrades or Colony tab (the window keys hear them); [kbd]Q[/kbd] and
+## [kbd]E[/kbd] change tab, and [kbd]Esc[/kbd] drops a choice of swap on the Heroes tab (else it
+## closes the window), while the Camp is in front. While it is closed, it words nothing: its rows
+## only run their glints on, and are brought up to date as it opens; its tag on the bar's Camp
+## button counts the upgrades the party can pay for, on either shelf, and the classes it can
+## recruit ([method WindowContent._show_badge]).
 
 ## Its three tabs, in the order of their buttons.
 enum Page { UPGRADES, COLONY, HEROES }
@@ -61,6 +63,8 @@ const LIVELY_SECONDS: float = 0.5
 
 ## The tab buttons, in [enum Page] order; the open one is lit.
 var tab_buttons: Array[UiButton] = []
+## What the Colony tab scrolls in.
+var colony_scroll: ScrollContainer
 ## The Heroes tab, and what it scrolls in.
 var heroes: RosterTab
 var heroes_scroll: ScrollContainer
@@ -138,7 +142,8 @@ func setup(simulation: Simulation, world: World) -> void:
 	auto_buy_button.pressed.connect(toggle_auto_buy)
 	tabs.add_child(auto_buy_button)
 	_upgrades = _shelf("Upgrades")
-	_colony = _shelf("Colony")
+	colony_scroll = _scroll("ColonyScroll")
+	_colony = _shelf("Colony", colony_scroll)
 	for id: StringName in Content.upgrade_ids():
 		var tab: Page = Page.UPGRADES
 		if Content.upgrade(id).shelf == UpgradeDef.Shelf.COLONY:
@@ -163,12 +168,24 @@ func setup(simulation: Simulation, world: World) -> void:
 	advance(0.0)
 
 
-## A shelf's tab, its rows added by [method setup].
-func _shelf(page_name: String) -> VBoxContainer:
+## A shelf's tab, its rows added by [method setup], in [param holder] (the window itself for
+## null).
+func _shelf(page_name: String, holder: Control = null) -> VBoxContainer:
 	var made := VBoxContainer.new()
 	made.name = page_name
 	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	made.add_theme_constant_override(&"separation", ROW_GAP)
+	(self if holder == null else holder).add_child(made)
+	return made
+
+
+## A tab's scroll, up and down only, added to the window.
+func _scroll(scroll_name: String) -> ScrollContainer:
+	var made := ScrollContainer.new()
+	made.name = scroll_name
+	made.mouse_filter = Control.MOUSE_FILTER_PASS
+	made.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	made.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	add_child(made)
 	return made
 
@@ -312,6 +329,8 @@ func _buy_on(on: Page, index: int) -> void:
 		return
 	var row: ShopRow = shelf[index]
 	row.refresh(_simulation.upgrades, _simulation.party, 0.0)
+	if on == Page.COLONY:
+		colony_scroll.ensure_control_visible(row)
 	if row.affordable():
 		_simulation.camp.buy_upgrade(row.id)
 		_asked_ids.append(row.id)
@@ -373,12 +392,7 @@ func _in_front() -> bool:
 
 
 func _build_heroes(simulation: Simulation, world: World) -> void:
-	heroes_scroll = ScrollContainer.new()
-	heroes_scroll.name = "HeroesScroll"
-	heroes_scroll.mouse_filter = Control.MOUSE_FILTER_PASS
-	heroes_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	heroes_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	add_child(heroes_scroll)
+	heroes_scroll = _scroll("HeroesScroll")
 	heroes = RosterTab.new()
 	heroes.moment = moment
 	heroes_scroll.add_child(heroes)
@@ -390,12 +404,14 @@ func _build_heroes(simulation: Simulation, world: World) -> void:
 
 ## The Heroes tab is as wide as the Upgrades tab and as tall as its cards (never shorter than
 ## the Upgrades tab), up to the room the window has: down to [constant HudFrame.FRAME_GAP] above
-## the button bar. Past that it scrolls. Its sizes are known only once the window is themed, in
-## the tree: they are worked out again as it opens, as the tab changes and as the cards change.
+## the button bar. Past that it scrolls. The Colony tab is as tall as the Upgrades tab, scrolling
+## past it. Their sizes are known only once the window is themed, in the tree: they are worked
+## out again as it opens, as the tab changes and as the cards change.
 func _fit_heroes() -> void:
 	var upgrades: Vector2 = _upgrades.get_combined_minimum_size()
-	if _colony.custom_minimum_size.y != upgrades.y:
-		_colony.custom_minimum_size.y = upgrades.y
+	var colony := Vector2(upgrades.x, minf(upgrades.y, _room_below()))
+	if colony_scroll.custom_minimum_size != colony:
+		colony_scroll.custom_minimum_size = colony
 	heroes.fit_width(upgrades.x - SCROLL_ROOM)
 	var tall: float = maxf(heroes.get_combined_minimum_size().y, upgrades.y)
 	var room := Vector2(upgrades.x, minf(tall, _room_below()))
@@ -426,7 +442,7 @@ func _room_below() -> float:
 
 func _show_page() -> void:
 	_upgrades.visible = _page == Page.UPGRADES
-	_colony.visible = _page == Page.COLONY
+	colony_scroll.visible = _page == Page.COLONY
 	auto_buy_button.visible = _page != Page.HEROES
 	heroes_scroll.visible = _page == Page.HEROES
 	for i: int in tab_buttons.size():

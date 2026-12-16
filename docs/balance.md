@@ -853,3 +853,215 @@ upgrade_maxed stout_armor never
 upgrade_maxed trade_post never
 upgrade_maxed colony_banner never
 ```
+
+## After spec 226: the bench at work
+
+Spec 226 adds three Colony upgrades after spec 225's four, each priced in gold and some of every
+resource from its first rank: Foragers (+2% resources a benched hero, 10 ranks, opened by the Slime
+King), Drill Yard (benched heroes earn 10% of the party's XP a rank, 5 ranks, the Clay Colossus) and
+Provisions (+2 hours of time away a rank over 8, 8 ranks, the Bone Lord). `--recruit` (new) recruits
+each waiting class the party can pay for, so the runs have a bench. Measured on 2026-12-15 for seeds
+1, 2 and 3 with
+
+```
+python tools/dev.py sim --seed=1 --minutes=4050 --buy-upgrades --spend-talents --winding --travel --recruit --series=270
+```
+
+(45 hours, a row every three; the tables below are `sim_table` of the JSON, as `--table` prints it,
+with the benched heroes' levels in the `bench` column). Spec 225's numbers beside each, measured
+without a bench.
+
+| Milestone | Target | Seed 1 (225) | Seed 2 (225) | Seed 3 (225) | Average (225) |
+|---|---|---|---|---|---|
+| The Claypits open | 0.33 h | 0.30 h (0.30) | 0.34 h (0.34) | 0.30 h (0.30) | 0.31 h (0.31) |
+| The Old Crypt open | 2 h | 1.94 h (1.94) | 1.76 h (1.74) | 1.65 h (1.68) | 1.78 h (1.79) |
+| Ember Deep open | 6 h | 5.64 h (5.63) | 4.15 h (3.73) | 4.57 h (4.57) | 4.79 h (4.64) |
+| The Deep Maw beaten | 15 h | 11.70 h (11.33) | 11.78 h (11.41) | 10.96 h (10.60) | 11.48 h (11.11) |
+| The talent tree full | 3 h | 1.91 h (1.92) | 1.74 h (1.71) | 1.63 h (1.65) | 1.76 h (1.76) |
+| Lowest of the four at level 50 |  | 11.19 h (11.04) | 11.76 h (11.39) | 10.68 h (10.57) | 11.21 h (11.00) |
+| Drill Yard maxed |  | 29.05 h | 31.99 h | 29.17 h | 30.07 h |
+| Foragers maxed |  | 34.46 h | 36.40 h | 34.36 h | 35.07 h |
+| Provisions maxed |  | never in 45 h | never in 45 h | never in 45 h |  |
+
+The benched heroes' levels (bard / tinker / witch doctor) beside the lowest of the four fielded:
+
+| Hour | Seed 1 | Seed 2 | Seed 3 |
+|---|---|---|---|
+| 15 h | 37 / 38 / 41 (fielded 56) | 35 / 36 / 40 (fielded 54) | 37 / 38 / 41 (fielded 56) |
+| 30 h | 53 / 54 / 55 (fielded 71) | 50 / 51 / 52 (fielded 68) | 53 / 53 / 54 (fielded 71) |
+| 45 h | 63 / 63 / 64 (fielded 80) | 63 / 63 / 64 (fielded 80) | 63 / 63 / 64 (fielded 80) |
+
+The new ranks, Foragers / Drill Yard / Provisions, with spec 225's four (War Banner / Rampart /
+Trade Post / Deep Lore) beside them, and the resources held (all four together):
+
+| Hour | Seed 1 | Seed 2 | Seed 3 |
+|---|---|---|---|
+| 15 h | 7 / 3 / 3; 21 / 20 / 1 / 9; 30,729 held | 6 / 3 / 2; 20 / 20 / 1 / 8; 26,790 held | 7 / 3 / 3; 21 / 20 / 1 / 9; 31,839 held |
+| 30 h | 9 / 5 / 4; 27 / 27 / 1 / 13; 97,648 held | 9 / 4 / 4; 26 / 26 / 1 / 12; 86,054 held | 9 / 5 / 4; 27 / 27 / 1 / 13; 99,238 held |
+| 45 h | 10 / 5 / 5; 31 / 30 / 1 / 15; 169,822 held | 10 / 5 / 5; 31 / 30 / 1 / 15; 169,725 held | 10 / 5 / 5; 31 / 30 / 1 / 15; 175,296 held |
+
+What they say:
+
+- **The bench keeps up, a step behind.** With the Drill Yard bought early (rank 3 by 15 hours), the
+  benched heroes stand 14 to 19 levels under the fielded four at 15 hours and 16 or 17 under
+  at 45; the Drill Yard is maxed near 30 hours. A benched hero brought in at 45 hours is level 63
+  or 64 beside a party of 80, a hero worth fielding, not one to raise from 1.
+- **Every held resource is embers.** Clay, glowcaps and old bones are spent as they come on the
+  Colony's ranks (every one of them asks some of every resource), so what Foragers adds to them is
+  spent at once; the embers pile up, 170,000 or more at 45 hours, because Ember Deep is the one area
+  the party farms after 12 hours.
+- **The Colony's other ranks slow a little.** Gold and resources now go to three more upgrades
+  too: War Banner and Rampart stand one or two ranks lower at every hour (31 / 30 at 45 hours where
+  they stood at 32 / 32) and Deep Lore one lower (15, not 16). Provisions, the dearest, reaches 5 of
+  8 in 45 hours.
+- **The guardians fall a little later.** The early hours are 225's to within a few hundredths. The
+  Deep Maw falls near 11.5 hours, 0.37 later than 225's 11.1, and level 50 comes 0.2 hours later,
+  both from the ranks above that the gold bought instead. Ember Deep opens 0.15 hours later on
+  average (seed 2's moves most, 3.73 to 4.15 hours, still under 224's window of 4.5).
+
+### Seed 1
+
+```
+real h        area         stage  levels     bench    gold  gold/h    xp/h  wipes
+  3.00   old_crypt    5 (safe 5)   27-27     17/24    1673   43691   54538     28
+  6.00  ember_deep    5 (safe 5)   34-34  17/24/33    1136   73350   85172     25
+  9.00  ember_deep    5 (safe 5)   45-45  25/28/35   14875  212957  253822     26
+ 12.00  ember_deep    9 (safe 9)   51-51  32/33/38    7396  234199  289572     24
+ 15.00  ember_deep   10 (safe 9)   56-56  37/38/41   46838  249154  294747     22
+ 18.00  ember_deep    9 (safe 9)   60-60  41/42/44   68370  265243  312673     23
+ 21.00  ember_deep    9 (safe 9)   63-63  45/46/48  101612  266409  318614     22
+ 24.00  ember_deep  14 (safe 14)   66-66  48/49/50  149244  283791  327559     18
+ 27.00  ember_deep  14 (safe 14)   69-69  51/51/53   19309  274368  307699     20
+ 30.00  ember_deep  14 (safe 14)   71-71  53/54/55   58059  268953  307113     20
+ 33.00  ember_deep  14 (safe 14)   73-73  56/56/57   50467  276878  316981     20
+ 36.00  ember_deep  14 (safe 14)   75-75  58/58/59  176681  268493  309123     20
+ 39.00  ember_deep  14 (safe 14)   77-77  60/60/61  246880  278717  319451     20
+ 42.00  ember_deep  14 (safe 14)   79-79  62/62/63  249564  285647  324726     20
+ 45.00  ember_deep  14 (safe 14)   80-80  63/63/64  198333  291994  331375     20
+
+area_opened mossy_hollow 0.00
+area_opened claypits 0.30
+area_opened old_crypt 1.94
+area_opened ember_deep 5.64
+camp_maxed never
+colony_maxed never
+guardian_beaten mossy_hollow 0.30
+guardian_beaten claypits 1.94
+guardian_beaten old_crypt 5.64
+guardian_beaten ember_deep 11.70
+level 10 0.28
+level 24 1.91
+level 50 11.19
+level 100 never
+tree_full 1.91
+upgrade_maxed field_medicine 1.22
+upgrade_maxed quick_march 1.36
+upgrade_maxed drill_yard 29.05
+upgrade_maxed foragers 34.46
+upgrade_maxed colony_banner never
+upgrade_maxed colony_rampart never
+upgrade_maxed deep_lore never
+upgrade_maxed fat_purse never
+upgrade_maxed provisions never
+upgrade_maxed sharp_blades never
+upgrade_maxed stout_armor never
+upgrade_maxed trade_post never
+```
+
+### Seed 2
+
+```
+real h        area         stage  levels     bench    gold  gold/h    xp/h  wipes
+  3.00   old_crypt    5 (safe 5)   29-29     14/24    1049   56970   72449     28
+  6.00  ember_deep    5 (safe 5)   39-39  18/25/33   19356  131020  148958     26
+  9.00  ember_deep    5 (safe 5)   45-45  25/29/35    5567  162731  192286     25
+ 12.00  ember_deep    9 (safe 8)   50-50  30/32/37   47599  172173  206143     22
+ 15.00  ember_deep   10 (safe 9)   54-54  35/36/40   28161  186576  214370     22
+ 18.00  ember_deep    9 (safe 9)   57-57  38/39/42   74784  189520  220293     23
+ 21.00  ember_deep    9 (safe 9)   60-60  41/42/44   18145  197158  236360     22
+ 24.00  ember_deep   10 (safe 9)   62-62  44/45/47   72965  200381  233608     22
+ 27.00  ember_deep  14 (safe 14)   65-65  47/48/49   35052  244688  290653     18
+ 30.00  ember_deep  14 (safe 14)   68-68  50/51/52   94422  326537  372886     20
+ 33.00  ember_deep  14 (safe 14)   71-71  53/54/55  149798  334940  389826     20
+ 36.00  ember_deep  14 (safe 14)   74-74  56/57/58  100030  332815  380818     20
+ 39.00  ember_deep  14 (safe 14)   76-76  59/59/60  135452  330343  382371     20
+ 42.00  ember_deep  14 (safe 14)   78-78  61/61/62   42185  346872  404055     20
+ 45.00  ember_deep  14 (safe 14)   80-80  63/63/64  152353  345794  407456     20
+
+area_opened mossy_hollow 0.00
+area_opened claypits 0.34
+area_opened old_crypt 1.76
+area_opened ember_deep 4.15
+camp_maxed never
+colony_maxed never
+guardian_beaten mossy_hollow 0.34
+guardian_beaten claypits 1.76
+guardian_beaten old_crypt 4.15
+guardian_beaten ember_deep 11.78
+level 10 0.32
+level 24 1.74
+level 50 11.76
+level 100 never
+tree_full 1.74
+upgrade_maxed field_medicine 1.11
+upgrade_maxed quick_march 1.24
+upgrade_maxed drill_yard 31.99
+upgrade_maxed foragers 36.40
+upgrade_maxed colony_banner never
+upgrade_maxed colony_rampart never
+upgrade_maxed deep_lore never
+upgrade_maxed fat_purse never
+upgrade_maxed provisions never
+upgrade_maxed sharp_blades never
+upgrade_maxed stout_armor never
+upgrade_maxed trade_post never
+```
+
+### Seed 3
+
+```
+real h        area         stage  levels     bench    gold  gold/h    xp/h  wipes
+  3.00   old_crypt    5 (safe 5)   29-29     13/24    4811   55448   69190     29
+  6.00  ember_deep    5 (safe 5)   38-38  17/25/33    6555  114552  142296     26
+  9.00  ember_deep    5 (safe 5)   46-46  26/29/35    5847  180815  241128     25
+ 12.00  ember_deep    9 (safe 9)   52-52  32/34/38    4093  212281  262847     21
+ 15.00  ember_deep    9 (safe 9)   56-56  37/38/41   32422  245450  271365     23
+ 18.00  ember_deep    9 (safe 9)   60-60  40/41/44   31027  257601  289379     22
+ 21.00  ember_deep   10 (safe 9)   63-63  44/45/47   37817  257592  293197     22
+ 24.00  ember_deep  14 (safe 14)   66-66  47/48/50   45579  270501  306418     18
+ 27.00  ember_deep  14 (safe 14)   68-68  50/51/52  133855  286660  325199     20
+ 30.00  ember_deep  14 (safe 14)   71-71  53/53/54   21957  279182  309512     20
+ 33.00  ember_deep  14 (safe 14)   73-73  55/56/57   60231  292167  324736     20
+ 36.00  ember_deep  14 (safe 14)   75-75  57/58/59  216618  278551  314643     20
+ 39.00  ember_deep  15 (safe 14)   77-77  60/60/61   46965  292628  335434     20
+ 42.00  ember_deep  14 (safe 14)   79-79  61/62/62   43238  286678  322577     20
+ 45.00  ember_deep  14 (safe 14)   80-80  63/63/64  272166  288351  329279     20
+
+area_opened mossy_hollow 0.00
+area_opened claypits 0.30
+area_opened old_crypt 1.65
+area_opened ember_deep 4.57
+camp_maxed never
+colony_maxed never
+guardian_beaten mossy_hollow 0.30
+guardian_beaten claypits 1.65
+guardian_beaten old_crypt 4.57
+guardian_beaten ember_deep 10.96
+level 10 0.28
+level 24 1.63
+level 50 10.68
+level 100 never
+tree_full 1.63
+upgrade_maxed field_medicine 1.04
+upgrade_maxed quick_march 1.13
+upgrade_maxed drill_yard 29.17
+upgrade_maxed foragers 34.36
+upgrade_maxed colony_banner never
+upgrade_maxed colony_rampart never
+upgrade_maxed deep_lore never
+upgrade_maxed fat_purse never
+upgrade_maxed provisions never
+upgrade_maxed sharp_blades never
+upgrade_maxed stout_armor never
+upgrade_maxed trade_post never
+```

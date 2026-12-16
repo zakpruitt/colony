@@ -17,7 +17,9 @@ extends Control
 ## A row of the Colony's shelf, whose ranks cost some of every resource, has a wider button
 ## ([constant EACH_BUTTON_WIDE]) whose price reads [code]4,000 gold + 2 of each[/code]. While its
 ## guardian stands it is dim ([constant CLOSED_ALPHA]), shows no price and says when it opens in
-## the second line's place ([code]Opens when the Slime King falls[/code]).
+## the second line's place ([code]Opens when the Slime King falls[/code]). An upgrade of the bench
+## or of the time away says what it does now in the colony's own numbers in place of the second
+## line's numbers ([method colony_line]): [code]4 benched heroes: +32% resources[/code].
 ##
 ## [method refresh] reads everything from the simulation every frame the Camp is open, and words
 ## the row only when what it shows has changed; it draws itself again only when its rank, the
@@ -53,6 +55,8 @@ const PICTURE_INSET: int = 4
 ## The words in the button's place at the top rank, and where a Needs line names the place its
 ## resource comes from (dropped first when the line will not fit), and what ends a cut line.
 const MASTERED: String = "Mastered"
+## A count of resources in words, by the count: "two resources".
+const COUNTED: Array[String] = ["no", "one", "two", "three", "four", "five", "six"]
 const PLACE_PART: String = ", from "
 const CUT: String = "..."
 
@@ -190,11 +194,31 @@ static func sentence(def: UpgradeDef) -> String:
 
 
 ## What [param rank] ranks of [param def] give, in whole percent: "+15%"; for an upgrade of the
-## swap, its rate: "3 for 1".
+## swap, its rate: "3 for 1"; of the time away, its hours: "+6 hours".
 static func percent(def: UpgradeDef, rank: int) -> String:
 	if def.stat == UpgradeDef.Stat.SWAP:
 		return "%d for 1" % Upgrades.rate_with(rank * def.per_rank)
+	if def.stat == UpgradeDef.Stat.AWAY:
+		return "+%d hours" % roundi(rank * def.per_rank)
 	return "+%d%%" % roundi(rank * def.per_rank * 100.0)
+
+
+## What an upgrade of the bench or of the time away does now, in the colony's own numbers from
+## [param upgrades] and [param party]'s bench: "Benched heroes earn 30% of XP", "4 benched heroes:
+## +32% resources" ("Nobody benched" with none), "Away time kept: 14 hours"; "" for any other.
+static func colony_line(def: UpgradeDef, upgrades: Upgrades, party: Party) -> String:
+	match def.stat:
+		UpgradeDef.Stat.BENCH_XP:
+			return "Benched heroes earn %d%% of XP" % roundi(upgrades.bench_share() * 100.0)
+		UpgradeDef.Stat.FORAGE:
+			var benched: int = party.bench.size()
+			if benched == 0:
+				return "Nobody benched"
+			var who: String = "1 benched hero" if benched == 1 else "%d benched heroes" % benched
+			return "%s: +%d%% resources" % [who, roundi(upgrades.forage_bonus(benched) * 100.0)]
+		UpgradeDef.Stat.AWAY:
+			return "Away time kept: %d hours" % roundi(upgrades.away_hours())
+	return ""
 
 
 ## The banner's headline for rank [param rank] of [param def]: "Sharp Blades, rank 5", or "Sharp
@@ -253,9 +277,36 @@ static func opens_when(area: StringName) -> String:
 
 
 ## What a party short of [param gold] gold is missing for a rank costing [param each] of every
-## resource (0 when a swap covers them), in words: each resource it is short of ("Needs 2 more
-## clay, 1 more old bones"), else the gold; "" when it is short of nothing.
+## resource (0 when a swap covers them), in words that fit the row: the one resource it is short
+## of ("Needs 2 more clay"), or how many are short and of how much at most ("Needs 40 more of
+## three resources", or "Needs up to 40 of three resources" when they differ), else the gold;
+## "" when it is short of nothing. The card names each ([method each_short]).
 static func needs_of_each(party: Party, gold: int, each: int) -> String:
+	var most: int = 0
+	var least: int = each
+	var count: int = 0
+	var named: StringName = &""
+	for held_id: StringName in Content.resource_ids():
+		var short: int = each - party.resource(held_id)
+		if short > 0:
+			count += 1
+			most = maxi(most, short)
+			least = mini(least, short)
+			named = held_id
+	if count == 1:
+		return "Needs %s more %s" % [UiFormat.group_thousands(most), ResourceIcon.plural(named)]
+	if count > 1:
+		var many: String = _counted(count, "resources")
+		var words: String = "Needs %s more of %s" if least == most else "Needs up to %s of %s"
+		return words % [UiFormat.group_thousands(most), many]
+	if gold > 0:
+		return "Needs %s more gold" % UiFormat.group_thousands(gold)
+	return ""
+
+
+## Each resource [param party] is short of for a rank costing [param each] of every resource,
+## named: "2 more clay and 1 more old bones"; "" for none.
+static func each_short(party: Party, each: int) -> String:
 	var parts: PackedStringArray = []
 	for held_id: StringName in Content.resource_ids():
 		var short: int = each - party.resource(held_id)
@@ -263,27 +314,51 @@ static func needs_of_each(party: Party, gold: int, each: int) -> String:
 			parts.append(
 				"%s more %s" % [UiFormat.group_thousands(short), ResourceIcon.plural(held_id)]
 			)
-	if not parts.is_empty():
-		return "Needs %s" % ", ".join(parts)
-	if gold > 0:
-		return "Needs %s more gold" % UiFormat.group_thousands(gold)
-	return ""
+	return _listed(parts)
 
 
 ## What a rank costing [param each] of every resource takes beyond that from the resources
 ## [param party] has to spare, for those it is short of, from [param paid]
-## ([method Upgrades.payment]): "Short 2 clay: pays 5 embers and 3 old bones".
+## ([method Upgrades.payment]), in words that fit the row: "Short 2 clay: pays 5 embers",
+## "Short of two: others pay 8" (the card names each, [method each_paid]).
 static func swap_of_each(party: Party, each: int, paid: Dictionary[StringName, int]) -> String:
-	var shorts: PackedStringArray = []
-	var pays: PackedStringArray = []
+	var shorts: int = 0
+	var short_named: String = ""
+	var pays: int = 0
+	var over_all: int = 0
+	var pays_named: String = ""
 	for held_id: StringName in Content.resource_ids():
 		var short: int = each - party.resource(held_id)
 		if short > 0:
-			shorts.append("%s %s" % [UiFormat.group_thousands(short), ResourceIcon.plural(held_id)])
+			shorts += 1
+			short_named = "%s %s" % [UiFormat.group_thousands(short), ResourceIcon.plural(held_id)]
 		var over: int = paid.get(held_id, 0) - each
 		if over > 0:
-			pays.append("%s %s" % [UiFormat.group_thousands(over), ResourceIcon.plural(held_id)])
-	return "Short %s: pays %s" % [_listed(shorts), _listed(pays)]
+			pays += 1
+			over_all += over
+			pays_named = "%s %s" % [UiFormat.group_thousands(over), ResourceIcon.plural(held_id)]
+	var short_of: String = short_named if shorts == 1 else "of %s" % _counted(shorts, "")
+	var paying: String = "pays %s" % pays_named
+	if pays != 1:
+		paying = "others pay %s" % UiFormat.group_thousands(over_all)
+	return "Short %s: %s" % [short_of.strip_edges(), paying]
+
+
+## What each resource [param paid] ([method Upgrades.payment]) gives beyond [param each] for
+## those short: "5 embers and 3 old bones"; "" for none.
+static func each_paid(each: int, paid: Dictionary[StringName, int]) -> String:
+	var parts: PackedStringArray = []
+	for held_id: StringName in Content.resource_ids():
+		var over: int = paid.get(held_id, 0) - each
+		if over > 0:
+			parts.append("%s %s" % [UiFormat.group_thousands(over), ResourceIcon.plural(held_id)])
+	return _listed(parts)
+
+
+## [param count] in words before [param things]: "three resources".
+static func _counted(count: int, things: String) -> String:
+	var word: String = COUNTED[count] if count < COUNTED.size() else str(count)
+	return ("%s %s" % [word, things]).strip_edges()
 
 
 ## [param parts] as a list in words: "a", "a and b", "a, b and c".
@@ -380,6 +455,8 @@ func refresh(upgrades: Upgrades, party: Party, delta: float) -> void:
 	# nothing on a row that waits for its resource; a closed row sees neither.
 	_shown.see(short_gold if _says_gold(def, short_resource, upgrades, party) else 0)
 	_shown.see(short_resource)
+	# Foragers' line counts the benched heroes.
+	_shown.see(party.bench.size() if def.stat == UpgradeDef.Stat.FORAGE else 0)
 	# A swap's words are made from every resource held, so each is seen while one pays, and so
 	# are a Needs line's that names each resource short.
 	var swapping: bool = _affordable and short_resource > 0
@@ -393,7 +470,7 @@ func refresh(upgrades: Upgrades, party: Party, delta: float) -> void:
 		queue_redraw()
 	pips.show_ranks(rank, def.max_rank)
 	WindowText.set_text(rank_label, "%d / %d" % [rank, def.max_rank])
-	_show_numbers(def, rank)
+	_show_numbers(def, rank, upgrades, party)
 	modulate.a = 1.0 if open else CLOSED_ALPHA
 	buy_button.visible = open and not maxed
 	mastered_label.visible = maxed
@@ -533,7 +610,8 @@ func card(simulation: Simulation) -> UiTip.Card:
 
 ## The next rank's prices, then where its resource comes from and, if that area is closed, how
 ## it is opened. [code]Rank 4: 91 gold and 4 clay. Clay comes from the Claypits:
-## beat the Slime King in Mossy Hollow to open it.[/code]
+## beat the Slime King in Mossy Hollow to open it.[/code] A rank costing every resource names each
+## resource the party is short of.
 func tip_text(simulation: Simulation) -> String:
 	var def: UpgradeDef = Content.upgrade(id)
 	var rank: int = simulation.upgrades.rank(id)
@@ -546,9 +624,9 @@ func tip_text(simulation: Simulation) -> String:
 			"Rank %d: %s gold and %s of each resource."
 			% [rank + 1, UiFormat.group_thousands(price), UiFormat.group_thousands(needed)]
 		)
-		if simulation.upgrades.is_open(id):
-			return each
-		return "%s %s." % [each, opens_when(def.opened_by)]
+		if not simulation.upgrades.is_open(id):
+			return "%s %s." % [each, opens_when(def.opened_by)]
+		return each + _each_short_tip(simulation, needed)
 	var where: String = ResourceIcon.where_from(simulation, def.resource)
 	if needed <= 0:
 		var from: int = def.resource_from_rank + 1
@@ -574,9 +652,31 @@ func tip_text(simulation: Simulation) -> String:
 	)
 
 
+## For a rank costing [param needed] of every resource, each resource the party is short of, as
+## the card says it: " Needs 2 more clay and 1 more old bones.", or with what a swap pays for them
+## " Short 2 clay: a swap pays 6 embers."; "" when it is short of none.
+func _each_short_tip(simulation: Simulation, needed: int) -> String:
+	var party: Party = simulation.party
+	var short: String = each_short(party, needed)
+	if short.is_empty():
+		return ""
+	if not simulation.upgrades.can_pay(id, party):
+		return " Needs %s." % short
+	var paid: String = each_paid(needed, simulation.upgrades.payment(id, party))
+	return " Short %s: a swap pays %s." % [short.replace(" more", ""), paid]
+
+
 ## Shows what the upgrade gives now and, below the top rank, what the next rank gives: gold while
-## it can be bought now.
-func _show_numbers(def: UpgradeDef, rank: int) -> void:
+## it can be bought now. An upgrade of the bench or the time away says its [method colony_line]
+## alone.
+func _show_numbers(def: UpgradeDef, rank: int, upgrades: Upgrades, party: Party) -> void:
+	var said: String = colony_line(def, upgrades, party)
+	now_label.visible = said.is_empty()
+	if not said.is_empty():
+		WindowText.set_text(gives_label, said)
+		arrow_label.visible = false
+		next_label.visible = false
+		return
 	WindowText.set_text(now_label, percent(def, rank))
 	var top: bool = rank >= def.max_rank
 	arrow_label.visible = not top

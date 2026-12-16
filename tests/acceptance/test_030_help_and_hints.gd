@@ -216,14 +216,22 @@ func _check_entry(main: Main, label: String) -> void:
 				assert_ne(hud.shop.auto_buy_on(), buying, "%s switches auto-buy" % what)
 				press(code)
 				hud.shop.close()
-			"1-5":
+			"1-7":
 				hud.shop.open()
 				sim.party.gold = 10_000_000
 				var id: StringName = hud.shop.rows[code - KEY_1].id
+				if code > KEY_5:  # the Colony's sixth and seventh, every guardian down
+					for area: StringName in Content.area_ids():
+						sim.expedition.travel.guardians_beaten[area] = true
+					for resource: StringName in Content.resource_ids():
+						sim.party.set_resource(resource, 100_000)
+					hud.shop.set_page(ShopWindow.Page.COLONY)
+					id = hud.shop.rows[code - KEY_1 + 5].id  # after the Camp's five
 				var rank: int = sim.upgrades.rank(id)
 				press(code)
 				sim.step()
 				assert_gt(sim.upgrades.rank(id), rank, "%s buys upgrade %s" % [what, id])
+				hud.shop.set_page(ShopWindow.Page.UPGRADES)
 				hud.shop.close()
 			"1-3":
 				var hero: Hero = sim.party.heroes[0]

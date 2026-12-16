@@ -189,9 +189,10 @@ func test_r1_nothing_answers_to_a_speed() -> void:
 
 func test_r3_an_hour_away_is_an_hour_at_the_pace() -> void:
 	var now: float = 1_000_000.0
-	assert_eq(Main.time_away({Main.SAVED_AT_KEY: now - HOUR}, now), HOUR, "stamped an hour ago")
+	var cap: float = 8.0 * HOUR
+	assert_eq(Main.time_away({Main.SAVED_AT_KEY: now - HOUR}, now, cap), HOUR, "an hour ago")
 	assert_eq(
-		Main.time_away({Main.SAVED_AT_KEY: now - 9.0 * HOUR}, now),
+		Main.time_away({Main.SAVED_AT_KEY: now - 9.0 * HOUR}, now, cap),
 		8.0 * HOUR,
 		"nine hours ago: eight"
 	)
