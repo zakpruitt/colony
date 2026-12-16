@@ -128,11 +128,17 @@ class TestR2TheList(DeepglowTestCase):
         self.assertEqual(lines[86:89], ["2f3354 edge", "8d96b8 soft", "535a7c faint"])
         # Spec 231: the cosmetics' lines follow, each a cosmetic's colour, its _hot or its _dim;
         # spec 233 ends them with the hats' stand-in tone, which a wearer's colours replace.
+        # Spec 240: the pets' tones come after the hats'.
         cosmetics = {path.stem for path in (ROOT / "data" / "cosmetics").glob("*.tres")}
-        self.assertEqual(lines[-3:], ["c8c8d6 hat", "f0f0fa hat_hot", "5c5c6e hat_dim"])
-        for line in lines[89:-3]:
+        pets = {path.stem for path in (ROOT / "data" / "pets").glob("*.tres")}
+        hats = lines.index("c8c8d6 hat")
+        self.assertEqual(lines[hats : hats + 3], ["c8c8d6 hat", "f0f0fa hat_hot", "5c5c6e hat_dim"])
+        for line in lines[89:hats]:
             name = line.split(" ", 1)[1].removesuffix("_hot").removesuffix("_dim")
             self.assertIn(name, cosmetics, f"after the UI's three, only cosmetics: {line}")
+        for line in lines[hats + 3 :]:
+            name = line.split(" ", 1)[1].removesuffix("_hot").removesuffix("_dim")
+            self.assertIn(name, pets, f"after the hats' tone, only pets: {line}")
         colours = art.load_colour_list(DEEPGLOW_PATH)
         self.assertEqual(len(colours), len(lines), "every name different")
         self.assertEqual(len(set(colours.values())), len(lines), "every hex different")

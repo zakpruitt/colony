@@ -62,7 +62,7 @@ The game is drawn in **Deepglow**.
 ### The Deepglow list
 
 Every colour the game draws is a name in `assets/style/deepglow.txt` (`<hex> <name>` on each line, every
-name and every hex different; 89 lines). The game reads it through `Deepglow` (`game/art/deepglow.gd`):
+name and every hex different; 173 lines). The game reads it through `Deepglow` (`game/art/deepglow.gd`):
 `Deepglow.colour(name)`, a class's tone with `of_class(id)`, an area's light with `of_area(id)`, its cave
 colours with `ramp(id)` and its glows with `flora(id)`. The UI asks the same list through `UiColours`
 (`colour`, `of_class`, `of_area`). A colour in code is a name, never a hex literal, and no script under
@@ -74,6 +74,7 @@ no other.
 - **A class:** `<id>` (its one colour), `<id>_hot` (lighter) and `<id>_dim` (darker).
 - **An area:** `<id>_light`, `<id>_light_hot`, `<id>_light_dim`; eight cave colours `<id>_0` (darkest) to
   `<id>_7`, each no darker than the one before; and two glows, `<id>_flora` and `<id>_flora_2`.
+- **A pet:** `<id>`, `<id>_hot` and `<id>_dim` (`Deepglow.of_pet(id)`), as a class's tone is.
 
 **A new hero class or area adds its lines to `deepglow.txt`** in the same change. A class or area missing
 a line is an error naming it, and every colour asked for it is magenta, so it shows at once (spec 122's
@@ -277,6 +278,19 @@ Mage's Stargazer, redraw the head and weapon and keep the body and arm row for r
 on the head's top so a hat still sits on it, and keep it as slim as the class: the ribbon, idle
 extras and drone are the class's and are placed for the class's body. It **may not** bring parts,
 pivots, moves, a ribbon, sounds or ability looks of its own.
+
+### Pets
+
+A pet (spec 240) is a sheet of its own, `assets/sprites/pets/<id>.px`, category `pet`, no larger than
+16x16 **(lint)**, its pivot the middle of its feet. It is drawn as a hero is, a black `fill` silhouette
+lit in one colour of its own, the tone `<id>`, `<id>_hot` and `<id>_dim` in `deepglow.txt`, and in
+nothing else **(lint)**: Gloop a slime's green, Wick a pale grave blue, Singe an ember orange, each
+unlike the monster that drops it. A pet in `data/pets/` with no baked sheet fails the `data` step.
+Its parts are its poses, not layers: the figure (`PetFigure`, `game/entities/pets/`) shows one at a
+time, its first at rest. Gloop's are `rest`, `squash` and `stretch`; Wick's `flame`, `lean` and
+`dim`; Singe's `stand`, `step`, `sit` and `spit`. Keep it half a hero's height or less, readable at
+1x beside one (the gallery stands each at the Knight's heels at 4x and 1x), and draw its eyes `e`.
+What it sends in a fight (`PetEffects`) is drawn in its tone too.
 
 ## Monsters in Deepglow
 
@@ -1485,6 +1499,7 @@ The category in a sheet's header names what it is, and fixes its size **(lint)**
 | `ui` | any, up to 64x64 |
 | `font` | any; `white` only |
 | `hat` | any, up to 16x12; `fill` and the `hat` tone only; pivot the middle of its base |
+| `pet` | any, up to 16x16; `fill` and the pet's own tone only, under `sprites/pets/` |
 
 ### The worked example
 

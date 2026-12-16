@@ -774,6 +774,22 @@ loads on either with the same progress.
   `{"found": [ids in content order], "fielded": id or ""}`; a save without the key loads with none,
   so the version stays 13. Refused by name: an unknown id or one listed twice (`pets.found[1]`) and
   a fielded pet not found (`pets.fielded`).
+- **A pet on screen (spec 240).** `World.pet` (`PetView`, `game/world/pet_view.gd`) shows the pet
+  `Simulation.pets.fielded` names and nothing else. With none fielded and none fading it holds no
+  node and `busy()` is false, so `World.sync` skips it and `WorldCast` adds nothing. Its figure
+  (`PetFigure`, `game/entities/pets/`, one script a pet: `GloopFigure`, `WickFigure`,
+  `SingeFigure`) is a child of the Characters node, put there, shown, faded through doorways and
+  hidden in the dark of a crossing by `WorldCast.show_heroes` and freed by `remove_finished`, as a
+  hero's sprite is. Its place is the party's: a tile behind the last hero along the course
+  (`PartyPlaces.of(run, -1, heroes)`), behind the hindmost in a fight, by the fire at camp
+  (`fire_feet`), behind the one fallen while a hero is raised, at the door on a ladder; it heads for
+  where that place was a beat earlier (`PetView.LAG`) and runs straight for it when left further
+  than two tiles, moving by `LadderRoute` like a hero, and snaps where the heroes snap. Its habits
+  come at uneven times from the view's seed (`PetView.SEED` and the pet's id). It hears
+  `PET_FIELDED` and `PET_ACTED`; a help that `World.may_animate` allows plays on the figure and
+  sends a `PetEffects.Shot` (the abilities' budget of `World.fx`) to the target, which bursts
+  there. `HitColours.of(PetDef.COMBATANT_ID)` answers the pet's tone, so a number or status it
+  leaves is drawn in its colour and credits no hero.
 - **Files belong to `game/`.** `SaveStore` (`game/save/save_store.gd`) is given its path (default
   `user://colony.save`). It writes JSON to `<path>.tmp` and renames it into place, keeping the previous save as
   `<path>.bak`; reading falls back to the backup, then to an empty dictionary, if a file is missing or damaged.
