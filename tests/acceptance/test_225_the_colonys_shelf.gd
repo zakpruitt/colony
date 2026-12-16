@@ -209,10 +209,11 @@ func test_r3_the_first_four() -> void:
 	# id: stat, a rank, ranks, gold base and growth, resource base and growth, opened by; then
 	# the first and last ranks' gold and each resource.
 	var table: Dictionary[StringName, Array] = {
-		BANNER: [UpgradeDef.Stat.DAMAGE, 0.02, 50, 4000, 1.178, 2, 1.135, HOLLOW, 12251217, 990],
-		RAMPART: [UpgradeDef.Stat.HEALTH, 0.02, 50, 4000, 1.178, 2, 1.135, CLAYPITS, 12251217, 990],
+		BANNER: [UpgradeDef.Stat.DAMAGE, 0.02, 50, 4000, 1.178, 1, 1.243, HOLLOW, 12251217, 42568],
+		RAMPART:
+		[UpgradeDef.Stat.HEALTH, 0.02, 50, 4000, 1.178, 1, 1.243, CLAYPITS, 12251217, 42568],
 		TRADE: [UpgradeDef.Stat.SWAP, 1.0, 2, 60000, 10.0, 20, 5.0, CLAYPITS, 600000, 100],
-		LORE: [UpgradeDef.Stat.XP, 0.04, 25, 10000, 1.3, 3, 1.27, &"old_crypt", 5428008, 930],
+		LORE: [UpgradeDef.Stat.XP, 0.04, 25, 10000, 1.3, 3, 1.39, &"old_crypt", 5428008, 8119],
 	}
 	for id: StringName in table:
 		var row: Array = table[id]
@@ -251,16 +252,16 @@ func test_r3_the_first_four() -> void:
 		sim.upgrades.multiplier(UpgradeDef.Stat.DAMAGE), 1.6, 0.000001, "1 + 0.5 + 0.1"
 	)
 
-	# A rank whose four prices are met partly by swaps: 2 of each, no clay, the 8 embers for it
-	# from what is spare of the embers after their own 2, then of the old bones.
+	# A rank whose four prices are met partly by swaps: 1 of each, no clay, the 4 embers for it
+	# from what is spare of the embers after their own 1, then of the old bones.
 	sim = _bought_out(4000, 0)
 	_beat(sim, HOLLOW)
-	sim.party.set_resource(GLOWCAPS, 2)
-	sim.party.set_resource(BONES, 6)
-	sim.party.set_resource(EMBERS, 8)
-	var expected: Dictionary[StringName, int] = {GLOWCAPS: 2, BONES: 5, EMBERS: 7}
-	assert_true(sim.upgrades.can_pay(BANNER, sim.party), "short 2 clay, 8 to spare elsewhere")
-	assert_eq(sim.upgrades.payment(BANNER, sim.party), expected, "the embers' 5, the bones' 3")
+	sim.party.set_resource(GLOWCAPS, 1)
+	sim.party.set_resource(BONES, 3)
+	sim.party.set_resource(EMBERS, 5)
+	var expected: Dictionary[StringName, int] = {GLOWCAPS: 1, BONES: 2, EMBERS: 4}
+	assert_true(sim.upgrades.can_pay(BANNER, sim.party), "short 1 clay, 4 to spare elsewhere")
+	assert_eq(sim.upgrades.payment(BANNER, sim.party), expected, "the embers' 3, the bones' 1")
 	assert_true(Shelves.bought(sim, BANNER), "bought")
 	assert_eq(sim.party.resource(GLOWCAPS), 0, "the glowcaps' price")
 	assert_eq(sim.party.resource(CLAY), 0, "no clay")
@@ -270,10 +271,10 @@ func test_r3_the_first_four() -> void:
 	# One short of covering it: the spare are each resource's own price and last one apart.
 	sim = _bought_out(4000, 0)
 	_beat(sim, HOLLOW)
-	sim.party.set_resource(GLOWCAPS, 2)
-	sim.party.set_resource(BONES, 6)
-	sim.party.set_resource(EMBERS, 7)
-	assert_false(sim.upgrades.can_pay(BANNER, sim.party), "7 spare cannot cover 8")
+	sim.party.set_resource(GLOWCAPS, 1)
+	sim.party.set_resource(BONES, 3)
+	sim.party.set_resource(EMBERS, 4)
+	assert_false(sim.upgrades.can_pay(BANNER, sim.party), "3 spare cannot cover 4")
 	assert_eq(sim.upgrades.payment(BANNER, sim.party), {} as Dictionary[StringName, int], "none")
 	assert_false(Shelves.bought(sim, BANNER), "not bought")
 
@@ -344,7 +345,7 @@ func test_r4_a_third_tab_at_the_camp() -> void:
 	await _frames()
 	assert_true(banner.is_visible_in_tree(), "the Colony tab shows War Banner")
 	assert_false(blades.is_visible_in_tree(), "and not the Camp's")
-	assert_eq(banner.buy_button.text, "4,000 gold + 2 of each", "the price's words")
+	assert_eq(banner.buy_button.text, "4,000 gold + 1 of each", "the price's words")
 	assert_true(banner.buy_button.is_visible_in_tree(), "on its button")
 	assert_true(banner.buy_button.offers, "which offers")
 	assert_eq(banner.modulate.a, 1.0, "an open row is not dim")
@@ -364,7 +365,7 @@ func test_r4_a_third_tab_at_the_camp() -> void:
 	assert_eq(banner.needs_label.text, "Needs 500 more gold", "rewords as the gold comes")
 	sim.party.set_resource(EMBERS, 2)
 	shop.advance(0.0)
-	assert_eq(banner.needs_label.text, "Needs 2 more glowcaps", "uncovered: the resource")
+	assert_eq(banner.needs_label.text, "Needs 1 more glowcaps", "uncovered: the resource")
 	sim.party.set_resource(GLOWCAPS, 2)
 	sim.party.gold = 4_000
 	shop.advance(0.0)

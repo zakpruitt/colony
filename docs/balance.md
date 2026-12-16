@@ -1469,6 +1469,154 @@ some, so the final `--gather` fetches a recruit's resource too.
   through the Drill Yard's share or `_XP_SQUARED`, as for all eight at 100) or something to gain
   after them, which is a new system.
 
+## After spec 244: something to burn
+
+Spec 229 held the Colony's resource prices under 1,000, the most a shop row could say, so War
+Banner's and Rampart's last ranks asked 990 of a resource Ember Deep gives at 15,000 an hour: a
+million embers lay unspent at 100 hours and the Colony was maxed on gold alone near 214 hours. Spec
+243 gave the row room for five figures; this spec sets the prices. Numbers only: the resource prices
+of War Banner, Rampart and Deep Lore (Foragers and Provisions, and every gold price, are as 229 left
+them). Measured on 2026-12-16 with 229's command:
+
+```
+python tools/dev.py sim --seed=N --minutes=27000 --buy-upgrades --spend-talents --winding --travel --recruit --rotate --gather --series=900
+```
+
+Each row of `--series` now also counts `resources_gathered`, by id: every resource the party has been
+given since the run began, what it holds plus what it has paid.
+
+### Working it out before running
+
+The price a curve asks was weighed against 229's runs first. A Colony rank asks its price of each
+of the four resources; a party in Ember Deep holds none of the other three, so it pays them through
+the swap, two embers for one after the Trade Post: seven embers for each one of a rank's price.
+Ember Deep had given 2.8 to 3.2 million embers by 225 hours and 3.5 to 3.9 million by 290 on the
+three seeds, so the Colony's resource prices, times seven, had to come to about 3.3 million for the
+Colony to be maxed inside 225 to 290 hours on all three. R4 holds War Banner's and Rampart's first
+15 ranks to twice their old ask: at a base of 2, no growth above x1.194 passes (rank 15 asks 24),
+and x1.194 comes to about 1.1 million, so the Colony would still be maxed on gold near 214 hours.
+At a base of 1 the growth may reach x1.25; x1.243 comes to about 3.05 million, and Deep Lore at
+x1.39 (rank 8 asks 30, under its 32) another 0.2 million. 229's x1.18 would come to 0.6 million.
+
+### The measured table
+
+| Milestone | Target | Window | Seed 1 | Seed 2 | Seed 3 | Average | Before (229) |
+|---|---|---|---|---|---|---|---|
+| The Claypits open | 0.33 h | 0.25–0.45 h | 0.36 h | 0.39 h | 0.36 h | 0.37 h | 0.37 h |
+| The Old Crypt open | 2 h | 1.6–2.5 h | 2.34 h | 2.23 h | 2.03 h | 2.20 h | 2.20 h |
+| The talent tree full | 3 h | 2.2–3.8 h | 3.54 h | 2.88 h | 2.94 h | 3.12 h | 3.12 h |
+| Ember Deep open | 6 h | 5–7.5 h | 7.08 h | 5.18 h | 5.73 h | 6.00 h | 6.00 h |
+| The Deep Maw beaten | 15 h | 12.5–18 h | 14.40 h | 14.62 h | 13.28 h | 14.10 h | 14.10 h |
+| The Camp maxed | 40 h | 32–50 h | 38.09 h | 41.80 h | 37.97 h | 39.29 h | 39.29 h |
+| The four fielded at level 100 | 120 h | 100–145 h | 140.33 h | 123.68 h | 124.11 h | 129.37 h | 129.37 h |
+| The Colony maxed | 250 h | 225–290 h | 287.37 h | 271.47 h | 235.66 h | 264.83 h | 214.27 h |
+| All eight at level 100 | 300 h | 250–360 h | 223.28 h (outside) | 227.70 h (outside) | 197.88 h (outside) | 216.29 h | 200.42 h |
+
+The first seven milestones are where 229 left them on every seed, to the hundredth: the Colony's
+ranks are bought as 229's were until 160 to 180 hours, when its resources first hold a rank back. The Colony is maxed
+inside its window on every seed. All eight at level 100 moved 16 hours later on average, still
+outside its 250 to 360 (229's "Left outside"): the bench, rotated down, spends its gathering trips
+in the old areas, where it gains less.
+
+### Embers (R3)
+
+| Seed | Embers held at 100 h | Gathered by 100 h | Held / gathered | Fewest held, 100 h to the Colony maxed | Gathering trips |
+|---|---|---|---|---|---|
+| 1 | 476,070 | 1,092,345 | 0.44 | 82,450 at 200 h | 9 |
+| 2 | 545,703 | 1,217,761 | 0.45 | 34,008 at 220 h | 7 |
+| 3 | 493,719 | 1,231,408 | 0.40 | 25,435 at 160 h | 8 |
+
+At 100 hours each seed holds 40 to 45% of the embers it has gathered (229: about 94%). From 160 to
+180 hours the Colony's ranks wait on resources, not gold: the embers held fall to tens of thousands
+after each rank, and the party goes back to the old areas to gather when even the swap falls short
+(seven to nine trips, against four to five before). Every rank of every upgrade is bought before
+the Colony is maxed (the Trade Post's second by 47 hours, Provisions by 60, Deep Lore by 136).
+
+**Quiet stretches.** The same command with a row every real hour (`--series=90`; each seed's
+milestones and state hash are round 1's) gives the longest stretch from the Deep Maw's fall to the
+Colony maxed with no upgrade rank, no level (of the four or the bench) and no rank of mastery. A
+change seen in a row came within the hour before it, so a stretch is given as the rows that bound it
+and its length between the least and the most those rows allow:
+
+| Seed | Longest quiet stretch | Hours | Every stretch of 9 hours or more |
+|---|---|---|---|
+| 1 | 254 to 269 h | 14 to 16 (outside) | 224–234, 254–269, 272–282 h |
+| 2 | 245 to 257 h | 11 to 13 (outside) | 245–257 h |
+| 3 | 216 to 225 h | 8 to 10 | 216–225 h |
+
+Not met on seeds 1 and 2. Each stretch comes after all eight are at level 100 (223, 228 and 198
+hours) and Ember Deep's mastery is at its highest (20), so nothing is left to gain but the Colony's
+last ranks and mastery in the old areas. Each of War Banner's and Rampart's last ranks asks 27,500 to
+42,568 of each resource, some 190,000 to 300,000 embers through the swap, which Ember Deep gives in
+13 to 21 hours; the party waits there until even the swap falls short and only then goes to gather,
+where the old areas' mastery ranks break the stretch. The levers: all eight at level 100 later
+(229's lever for that milestone, the Drill Yard's share or `_XP_SQUARED`), which keeps levels coming
+through the last ranks; or a flatter top to War Banner's and Rampart's curve, so the last ranks ask
+less of the whole, which R4 rules out for a single exponential (its first 15 ranks fix how steep it
+must be; a lower growth spends too few embers and the Colony is maxed on gold before 225 hours); or a
+player who gathers before the swap falls short, which is the sim's `--gather`, not a number.
+
+### Seed 1 over 300 hours, a row every 10
+
+Ranks are War Banner / Rampart / Trade Post / Deep Lore / Foragers / Drill Yard / Provisions;
+bench is the benched heroes' levels; mastery is Mossy Hollow / Claypits / Old Crypt / Ember Deep;
+embers held and gathered since the start, then the other three resources held.
+
+```
+ real h  area          levels    bench            ranks (Colony 7)       mastery     embers held   gathered   clay / bones / glowcaps held
+     10  ember_deep    37-37     21/21/24/30      15/14/0/6/5/2/1        2/4/5/6          8,758      9,758   741 / 3,842 / 0
+     20  ember_deep    50-50     35/35/36/38      23/22/1/11/8/4/4       2/4/5/12        59,826     70,857   0 / 1,749 / 0
+     30  ember_deep    58-58     44/44/44/45      27/27/1/13/10/5/5      2/4/5/15       126,967    159,454   0 / 0 / 0
+     40  ember_deep    63-63     49/49/49/50      30/29/1/15/10/5/6      2/4/5/17       194,596    257,611   0 / 0 / 0
+     50  ember_deep    68-68     53/53/53/54      32/32/2/17/10/5/7      2/4/5/19       256,352    359,975   0 / 0 / 0
+     60  ember_deep    71-71     56/56/57/57      34/34/2/18/10/5/8      2/4/5/20       323,794    466,652   0 / 0 / 0
+     70  ember_deep    76-76     60/60/61/61      37/37/2/19/10/5/8      2/4/5/20       369,758    606,892   0 / 0 / 0
+     80  ember_deep    80-80     64/64/64/65      39/38/2/21/10/5/8      2/4/5/20       434,575    768,925   0 / 0 / 0
+     90  ember_deep    84-84     68/68/68/68      40/40/2/22/10/5/8      2/4/5/20       479,153    929,584   0 / 0 / 0
+    100  ember_deep    88-88     71/71/71/71      42/41/2/23/10/5/8      2/4/5/20       476,070  1,092,345   0 / 0 / 0
+    110  ember_deep    91-91     73/73/73/74      43/43/2/23/10/5/8      2/4/5/20       456,380  1,254,935   0 / 0 / 0
+    120  ember_deep    93-93     76/76/76/76      44/43/2/24/10/5/8      2/4/5/20       495,397  1,415,626   0 / 0 / 0
+    130  ember_deep    96-96     78/78/78/78      45/44/2/24/10/5/8      2/4/5/20       479,450  1,580,888   0 / 0 / 0
+    140  ember_deep    99-99     81/81/81/81      45/45/2/25/10/5/8      2/4/5/20       507,672  1,766,365   0 / 0 / 0
+    150  ember_deep    85-85     100/100/100/100  46/46/2/25/10/5/8      2/4/5/20       399,026  1,907,367   0 / 0 / 0
+    160  ember_deep    88-89     100/100/100/100  47/46/2/25/10/5/8      2/4/5/20       379,361  2,042,857   0 / 0 / 0
+    170  ember_deep    92-92     100/100/100/100  48/47/2/25/10/5/8      2/4/5/20       167,202  2,178,710   0 / 0 / 0
+    180  ember_deep    95-95     100/100/100/100  48/48/2/25/10/5/8      2/4/5/20       111,627  2,315,992   0 / 0 / 0
+    190  old_crypt     96-96     100/100/100/100  48/48/2/25/10/5/8      4/4/5/20       189,443  2,393,808   4,668 / 4,674 / 4,709
+    200  ember_deep    98-98     100/100/100/100  49/48/2/25/10/5/8      5/4/5/20        82,450  2,476,227   0 / 0 / 0
+    210  claypits      99-99     100/100/100/100  49/48/2/25/10/5/8      7/5/6/20       123,410  2,517,187   7,978 / 7,972 / 7,984
+    220  claypits      99-99     100/100/100/100  49/48/2/25/10/5/8      8/5/6/20       123,410  2,517,187   18,139 / 18,134 / 18,154
+    230  ember_deep    100-100   100/100/100/100  49/49/2/25/10/5/8      8/5/6/20       119,153  2,636,302   0 / 0 / 0
+    240  claypits      100-100   100/100/100/100  49/49/2/25/10/5/8      9/6/7/20       141,878  2,659,027   9,503 / 9,444 / 9,461
+    250  claypits      100-100   100/100/100/100  49/49/2/25/10/5/8      11/6/7/20      141,878  2,659,027   22,020 / 22,017 / 22,017
+    260  ember_deep    100-100   100/100/100/100  50/49/2/25/10/5/8      11/6/7/20       84,716  2,743,737   0 / 0 / 0
+    270  old_crypt     100-100   100/100/100/100  50/49/2/25/10/5/8      12/7/7/20      137,606  2,796,627   6,426 / 6,429 / 6,444
+    280  claypits      100-100   100/100/100/100  50/49/2/25/10/5/8      12/7/8/20      137,606  2,796,627   17,838 / 17,831 / 17,859
+    290  ember_deep    100-100   100/100/100/100  50/50/2/25/10/5/8      13/7/8/20       36,336  2,832,915   37 / 0 / 0
+    300  ember_deep    100-100   100/100/100/100  50/50/2/25/10/5/8      13/7/8/20      171,668  2,968,247   37 / 0 / 0
+```
+
+### What moved, and why
+
+| Number | Before | After | Why |
+|---|---|---|---|
+| War Banner, Rampart: `resource_base` | 2 | 1 | R4 holds rank 15 to 24 of each; at a base of 1 the growth can be steep enough to spend the embers. |
+| War Banner, Rampart: `resource_growth` | x1.135 | x1.243 | Rank 15 asks 21 (12 before), the last 42,568 (990); all fifty ranks 217,741 of each (8,311). |
+| Deep Lore: `resource_growth` | x1.27 | x1.39 | Rank 8 asks 30 (16), the last 8,119 (930); all 25 ranks 28,931 of each (4,363). Deep Lore is maxed by 136 hours, so it spends embers before the Colony's last ranks, and its price never held back a rank (the four at 100 hours are where they were). |
+| Foragers, Provisions; every gold price | | unchanged | Foragers is maxed by 30 hours and Provisions by 60, from the pile; nothing needed them moved. |
+
+### The rounds
+
+One round, on all three seeds at once (about 10 to 13 minutes a run). Its numbers are the table above.
+
+| Round | Changed | Seed 1 | Seed 2 | Seed 3 |
+|---|---|---|---|---|
+| 1 | Banner and Rampart 1 and x1.243; Deep Lore x1.39 | Colony 287.37, embers 0.44 | Colony 271.47, embers 0.45 | Colony 235.66, embers 0.40 |
+
+Seed 1 is maxed 2.6 hours inside the window's end and seed 3 10.7 inside its start: the curve is
+steep, and a step of 0.001 in War Banner's and Rampart's growth moves the whole by about 4%, some
+5 to 10 hours on each seed.
+
 ## Pets (spec 239)
 
 A pet is flavour, not power: over ten real hours, each pet's gold gained, averaged over three

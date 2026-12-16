@@ -139,8 +139,12 @@ glint, and short motion that never slows play.
 Numbers only, measured over 300 hours on seeds 1 to 3 (`docs/balance.md`): the Claypits open near
 22 minutes, the Old Crypt near 2.2 hours, the tree is full near 3, Ember Deep opens near 6, the Deep
 Maw falls near 14, the Camp is maxed near 39, the four reach level 100 near 129 and the Colony is
-maxed near 214. All eight at level 100 comes near 200 hours, short of its 250 to 360; embers still
-pile up (a million at 100 hours), as the shop row holds a price to three figures.
+maxed near 214. All eight at level 100 comes near 200 hours, short of its 250 to 360; embers
+piled up (a million at 100 hours) while the shop row held a price to three figures. Spec 243 gave the
+row five figures and spec 244 set the Colony's resource prices to spend them: War Banner's and
+Rampart's last ranks ask 42,568 of each resource, Deep Lore's 8,119, so a party holds 40 to 45% of the
+embers it has gathered at 100 hours, goes back to the old areas to gather late on, and maxes the Colony
+at 236 to 287 hours (all eight at level 100 near 216, still short of its window).
 
 ## What is left, in order
 
