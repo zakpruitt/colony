@@ -59,9 +59,13 @@ HAT_CATEGORY = "hat"
 HAT_MOST = (16, 12)
 HAT_COLOURS = ("fill", "hat", "hat_hot", "hat_dim")
 HATS_FOLDER = ("cosmetics", "hats")
+# A skin (docs/style-bible.md, "Skins") is another drawing of a class's sheet with the class's
+# rig: under this folder of assets/sprites/, it names its class (`class = <id>`), whose sheet is
+# the one of that name under HEROES_FOLDER.
+SKINS_FOLDER = ("cosmetics", "skins")
 
 REQUIRED_FIELDS = ("category", "size")
-KNOWN_FIELDS = ("category", "size", "pivot", "palette", "crown")
+KNOWN_FIELDS = ("category", "size", "pivot", "palette", "crown", "class")
 PART_HEADER = re.compile(r"^\[([a-z0-9_]+)\](?:\s+pivot\s*=\s*(\S+))?$")
 FIELD_LINE = re.compile(r"^([a-z_]+)\s*=\s*(.*)$")
 COLOUR_LINE = re.compile(r"^colour\s+(\S)\s*=\s*(\S+)$")
@@ -89,6 +93,8 @@ class Sprite:
     colours: dict[str, tuple[int, int, int]] = field(default_factory=dict)
     # A hero's crown: the pixel of its head part a hat's base sits on; None when not given.
     crown: tuple[int, int] | None = None
+    # A skin's class: the id of the hero sheet it redraws; None for any other sheet.
+    skin_of: str | None = None
 
 
 # ---------------------------------------------------------------- colours
@@ -201,7 +207,10 @@ def parse_px(text: str, deepglow: dict[str, tuple[int, int, int]] | None = None)
         if len(rows) != height or (rows and len(rows[0]) != width):
             got = f"{len(rows[0]) if rows else 0}x{len(rows)}"
             raise ArtError(f"part `{name}`: grid is {got}, the header says {width}x{height}")
-    return Sprite(category, width, height, pivot, parts, part_pivots, DEEPGLOW, colours, crown)
+    return Sprite(
+        category, width, height, pivot, parts, part_pivots, DEEPGLOW, colours, crown,
+        fields.get("class"),
+    )
 
 
 def is_deepglow(lines: list[str]) -> bool:
@@ -305,6 +314,47 @@ def hat_problems(sprite: Sprite, deepglow: dict[str, tuple[int, int, int]]) -> l
     if wrong:
         problems.append(
             f"drawn in {', '.join(wrong)}: a hat is drawn in {', '.join(HAT_COLOURS)} only"
+        )
+    return problems
+
+
+def skin_problems(
+    sprite: Sprite, own: Sprite, class_id: str, deepglow: dict[str, tuple[int, int, int]]
+) -> list[str]:
+    """A skin keeps its class's sheet [own]'s rig: its category, canvas, parts in their order,
+    pivot, part pivots, crown and eyes (a blink shuts the class's eyes on it); and it is drawn in
+    the colours [own] is and the class's tone, no other (a colourway turns those three)."""
+    problems: list[str] = []
+    if sprite.category != own.category:
+        problems.append(f"category `{sprite.category}`, its class's is `{own.category}`")
+    if (sprite.width, sprite.height) != (own.width, own.height):
+        problems.append(
+            f"canvas {sprite.width}x{sprite.height}, its class's is {own.width}x{own.height}"
+        )
+    names = [name for name, _ in sprite.parts]
+    own_names = [name for name, _ in own.parts]
+    if names != own_names:
+        problems.append(f"parts {', '.join(names)}, its class's are {', '.join(own_names)}")
+    if sprite.pivot != own.pivot:
+        problems.append(
+            f"pivot {sprite.pivot[0]},{sprite.pivot[1]}, its class's is {own.pivot[0]},{own.pivot[1]}"
+        )
+    for name in own_names:
+        mine, theirs = sprite.part_pivots.get(name), own.part_pivots.get(name)
+        if mine != theirs:
+            problems.append(f"part `{name}`'s pivot {mine}, its class's is {theirs}")
+    if sprite.crown != own.crown:
+        shown = "none" if sprite.crown is None else f"{sprite.crown[0]},{sprite.crown[1]}"
+        problems.append(f"crown {shown}, its class's is {own.crown}")
+    if eye_pixels(sprite) != eye_pixels(own):
+        problems.append(f"eyes {eye_pixels(sprite)}, its class's are {eye_pixels(own)}")
+    allowed = set(own.colours.values())
+    allowed |= {deepglow[name] for name in (class_id, f"{class_id}_hot", f"{class_id}_dim") if name in deepglow}
+    named = {rgb: name for name, rgb in deepglow.items()}
+    wrong = sorted({named.get(rgb, "?") for rgb in sprite.colours.values() if rgb not in allowed})
+    if wrong:
+        problems.append(
+            f"drawn in {', '.join(wrong)}: a skin is drawn in its class's colours and tone only"
         )
     return problems
 
@@ -514,6 +564,8 @@ def lint(assets: Path, deepglow_path: Path = DEEPGLOW_PATH) -> list[str]:
                 f"{display(source)}: category `{sprite.category}` under "
                 f"{'/'.join(HATS_FOLDER)}/: every sheet there is a `{HAT_CATEGORY}`"
             )
+        if is_under(source, assets, SKINS_FOLDER):
+            problems += [f"{display(source)}: {p}" for p in skin_sheet_problems(sprite, assets, deepglow)]
         if not source.with_suffix(".png").exists():
             problems.append(f"{display(source)}: not baked: run `python tools/art.py bake`")
         description = source.with_suffix(".json")
@@ -526,6 +578,21 @@ def lint(assets: Path, deepglow_path: Path = DEEPGLOW_PATH) -> list[str]:
     for image in sorted(assets.rglob("*.png")):
         problems += [f"{display(image)}: {p}" for p in png_problems(image, sprites, deepglow)]
     return problems
+
+
+def skin_sheet_problems(
+    sprite: Sprite, assets: Path, deepglow: dict[str, tuple[int, int, int]]
+) -> list[str]:
+    """What is wrong with [sprite], a skin under [assets]: no class named, no sheet for it, or
+    the rig or colours of that sheet not kept ([skin_problems])."""
+    if sprite.skin_of is None:
+        return ["no `class = <id>`: a skin names the class whose sheet it redraws"]
+    own_path = assets.joinpath("sprites", *HEROES_FOLDER, f"{sprite.skin_of}.px")
+    try:
+        own = parse_px(own_path.read_text(encoding="utf-8"), deepglow)
+    except (OSError, ArtError):
+        return [f"no sheet for class `{sprite.skin_of}` at {display(own_path)}"]
+    return skin_problems(sprite, own, sprite.skin_of, deepglow)
 
 
 def is_under(source: Path, assets: Path, folder: tuple[str, ...]) -> bool:
