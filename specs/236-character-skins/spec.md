@@ -1,9 +1,9 @@
 # 236 — Character skins
 
-- **Status:** in-progress
+- **Status:** landed
 - **Milestone:** Economy pass (cosmetics)
 - **Depends on:** 230 to 235
-- **Pull request:** —
+- **Pull request:** [#235](https://github.com/zakpruitt/colony/pull/235)
 
 ## Intent
 
