@@ -524,6 +524,11 @@ by value, not with `assert_eq` against ints.
 
 - GUT fails a test on a `push_error` it did not expect: a test that asks for something unknown on
   purpose (an unknown colour) follows it with `assert_push_error("<part of the message>")`.
+- A lambda of more than one line as a dictionary's value (`"x": func(d) -> void:` with its body
+  on the lines under it) breaks `gdformat`: `dev.py format` copies every `##` comment of the file
+  into that spot, more each run, and the test still parses. Keep a table's lambdas on one line, or
+  name a static function and put it in the table (`test_239`'s R1), and look at `git diff` after
+  formatting.
 - A helper's name can clash with a fixture's member (`_ui` on `HudFixture` is a parse error,
   "Member is not a function") or be the third copy of one two tests already have (`_named`,
   `_particles`), which `harness` fails: search `tests/` for the name first.
