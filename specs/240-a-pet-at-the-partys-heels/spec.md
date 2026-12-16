@@ -29,6 +29,9 @@ made so that Zak can redraw one as a single `.px` file.
   arcs to the monster and bursts on it; Wick sends a mote of light that sinks into the hero; Singe
   darts and a spark streaks to the monster and catches. Each plays in under 0.6 s, in the pet's
   colours, within the effects' budget. The numbers that follow are drawn as any source's are.
+  What a pet does is reported from source `PetDef.COMBATANT_ID` with the pet's id as `ability_id`,
+  which is no fighter's and no ability's: every view that hears `HIT`, `HEALED` or a status from it
+  shows what landed and neither fails nor credits a hero.
 - **R5. It comes and goes.** Fielded, it fades in at its place; swapped or sent back, it fades
   out, as heroes do. With no pet fielded the world has no node, draw or per-frame work for one.
 - **R6. It costs little.** With a pet fielded, `perf`'s average script time a frame is at most
@@ -54,7 +57,9 @@ never works the rules out again.
 `tests/acceptance/test_240_a_pet_at_the_partys_heels.gd`, one test for each of R1 to R5
 (`test_r1_three_sheets`, `test_r2_it_follows`, `test_r3_it_lives`, `test_r4_its_help_is_seen`,
 `test_r5_it_comes_and_goes`): R2 through a walk, a turn, a ladder, a change of stage and a stall;
-R4 with a stale event, which starts nothing; R5 counts nodes with none fielded. The lint's
+R4 with a stale event, which starts nothing, and a whole
+fight played with each pet, in which nothing is logged as an error and the tally gives no hero the
+pet's healing or damage; R5 counts nodes with none fielded. The lint's
 refusals are tried in `tools/tests/`. R6 is measured in the pull request.
 
 For Zak's playtest: whether they are charming, and whether their help reads in a busy fight.
