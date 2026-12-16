@@ -28,7 +28,8 @@ const HASH_TICKS: int = 3000
 ## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
 ## Re-recorded by spec 222, whose kills pay by level and whose fallen heroes learn too.
 ## Re-recorded by spec 227, whose kills are counted by area and pay more as its ranks grow.
-const EXPLORE_HASH: int = 2903162118
+## Re-recorded by spec 248, whose champions are tougher and pay more where a run meets one.
+const EXPLORE_HASH: int = 1938203623
 const SAVED: Array[String] = ["explore", "press_on"]
 const NAMES: Array[String] = ["Explore", "Press on"]
 const LINES: Array[String] = [

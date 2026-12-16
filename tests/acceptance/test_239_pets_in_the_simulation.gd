@@ -13,15 +13,16 @@ const DROPS: Dictionary[StringName, Dictionary] = {
 const ROLLS: int = 200_000
 ## The state hashes of new flat games of these seeds every 3000 ticks to 12,000, recorded on dev
 ## before this spec changed anything. None of these runs finds a pet.
+## Re-recorded by spec 248, whose champions are tougher and pay more where a run meets one.
 const RECORDED_HASHES: Dictionary = {
-	1: [1591475801, 1079924012, 1623873066, 3276463690],
-	2: [189178747, 557781661, 821011709, 343401403],
-	3: [3768829314, 4106976068, 1533845533, 3636744262],
+	1: [1891639802, 1711692409, 3266788520, 1004430653],
+	2: [189178747, 557781661, 821011709, 3113117005],
+	3: [2913317010, 2822645722, 1114044389, 542454052],
 }
 ## The same of winding games, recorded alike.
 const RECORDED_WINDING: Dictionary = {
-	1: [2415221578, 591647019, 3626413872, 3928162295],
-	2: [5812125, 1210180013, 411566039, 4227018681],
+	1: [357379815, 491836272, 573290404, 3511254241],
+	2: [5812125, 4151154558, 326522466, 4064905246],
 }
 const PET_KINDS: Array[SimEvent.Kind] = [
 	SimEvent.Kind.PET_FOUND, SimEvent.Kind.PET_FIELDED, SimEvent.Kind.PET_ACTED
