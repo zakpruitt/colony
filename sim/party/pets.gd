@@ -54,7 +54,8 @@ func field(id: StringName) -> void:
 
 
 ## The colony finds pet [param id] at once; false, and nothing changes, when it is unknown or
-## already found. It waits at camp.
+## already found. It waits at camp. The simulation's own call on a find ([PetFinds]), and a tool's
+## or a test's: not a command the player gives, so it skips the queue.
 func give(id: StringName) -> bool:
 	if Content.pet(id) == null or has(id):
 		return false

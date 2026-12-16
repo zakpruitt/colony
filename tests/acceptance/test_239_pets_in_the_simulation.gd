@@ -321,6 +321,23 @@ func test_r3_a_find() -> void:
 	assert_eq(run._rng.save_state(), before, "no other stream is drawn from")
 	var fresh := Simulation.new(3)
 	assert_eq(fresh.pets.found(), [] as Array[StringName], "a colony starts with none")
+	_check_the_kill_tick()
+
+
+## One monster id killed on tick after tick, Gloop unfound each time: the run's own tick goes
+## into the roll, so it misses on some ticks and finds on others.
+func _check_the_kill_tick() -> void:
+	var run: Expedition = Simulation.new(9).expedition
+	var king: MonsterDef = Content.monster(&"slime_king")
+	var dead := Combatant.from_monster(king, 5, Expedition.FIRST_MONSTER_ID + 7)
+	var finds: int = 0
+	for tick: int in 300:
+		run.pets.restore([], &"")
+		run._tick = 1000 + tick
+		PetFinds.on_kill(run, dead, king)
+		finds += _of_kind(run.drain_events(), SimEvent.Kind.PET_FOUND).size()
+	assert_gt(finds, 0, "the same monster finds on some ticks")
+	assert_lt(finds, 300, "and misses on others: %d of 300" % finds)
 
 
 # --- R4 ------------------------------------------------------------------------
@@ -498,19 +515,27 @@ func test_r8_no_pet_no_change() -> void:
 	_check_recorded(RECORDED_WINDING, Labyrinth.Shape.WINDING)
 	var plain := Simulation.new(5)
 	var keeping := Simulation.new(5)
-	keeping.pets.give(&"wick")
+	keeping.pets.give(&"gloop")
 	var plain_events: Array = []
 	var keeping_events: Array = []
+	var slimes: int = 0
 	for i: int in 9000:
+		var fight: Battle = keeping.expedition.battle
 		plain.step()
 		keeping.step()
 		plain_events.append_array(_plain(plain.drain_events()))
-		keeping_events.append_array(_plain(keeping.drain_events()))
+		var kept: Array[SimEvent] = keeping.drain_events()
+		keeping_events.append_array(_plain(kept))
+		for e: SimEvent in _of_kind(kept, SimEvent.Kind.DIED):
+			var dead: Combatant = fight.combatant(e.source_id) if fight != null else null
+			if dead != null and dead.def_id == &"slime":
+				slimes += 1
 		if plain.tick % 1500 != 0:
 			continue
 		var run_hash: int = hash(plain.expedition.hash_parts())
 		assert_eq(hash(keeping.expedition.hash_parts()), run_hash, "the expedition's hash")
 		assert_eq(hash(keeping.party.hash_parts()), hash(plain.party.hash_parts()), "the party's")
+	assert_gt(slimes, 0, "the run killed slimes, which roll for Gloop but for a pet found")
 	assert_eq(keeping_events, plain_events, "every fight, reward and place as it was")
 	assert_ne(keeping.state_hash(), plain.state_hash(), "a pet found adds a part")
 	var fielded := Simulation.new(5)
