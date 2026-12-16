@@ -80,6 +80,8 @@ func run(budget_usec: int) -> bool:
 					report.wipes += 1
 				SimEvent.Kind.UPGRADE_BOUGHT:
 					report.upgrades_bought += 1
+				SimEvent.Kind.PET_FOUND:
+					report.pets_found.append(Vector2i(event.target_id, event.amount))
 				SimEvent.Kind.MASTERY_GAINED:
 					var areas: Array[StringName] = Content.area_ids()
 					if event.target_id >= 0 and event.target_id < areas.size():

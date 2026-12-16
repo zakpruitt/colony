@@ -4,22 +4,21 @@ extends Node
 ## sentences stamped with the game time, newest first.
 ##
 ## It listens to [signal World.sim_event] and writes a line for a new deepest depth, a depth turning
-## stable, a level up, a wipe (and the depth the party falls back to), a guardian that beat it,
-## a guardian slain, an upgrade
-## bought, a microskill learned, a quest done (with its reward), passed by or sprung (with
-## the microskill it needed), a gate opened or passed for want of its microskill and what a
-## cache paid ([SidePathWords]), a class's artifact found, a hero recruited and a hero gone down
-## in another's place, an order changed, a talent point gained, a node taken, and the first of
-## each resource gathered, each upgrade a guardian slain opens, once, and each rank of an area's
-## mastery gained ([method mastery_line]). A benched hero's level
-## up is written at most once a real minute ([constant BENCH_SECONDS]), at the level it stands at
-## (one reward may raise it several), and its talent points and microskills not at all, so a
-## bench at the Drill Yard cannot fill the journal. The newest line shows in the ticker just
-## above the party frames for [constant TICKER_SECONDS], then fades through quieter colours and
+## stable, a level up, a wipe (and the depth the party falls back to), a guardian that beat it, a
+## guardian slain, an upgrade bought, a microskill learned, a quest done (with its reward), passed
+## by or sprung (with the microskill it needed), a gate opened or passed for want of its microskill
+## and what a cache paid ([SidePathWords]), a class's artifact found, a hero recruited and a hero
+## gone down in another's place, a pet found ([method PetsTab.journal_line]), an order changed, a
+## talent point gained, a node taken, and the first of each resource gathered, each upgrade a
+## guardian slain opens, once, and each rank of an area's mastery gained ([method mastery_line]). A
+## benched hero's level up is written at most once a real minute ([constant BENCH_SECONDS]), at the
+## level it stands at (one reward may raise it several), and its talent points and microskills not
+## at all, so a bench at the Drill Yard cannot fill the journal. The newest line shows in the ticker
+## just above the party frames for [constant TICKER_SECONDS], then fades through quieter colours and
 ## goes; events too old to animate ([method World.is_recent]) are written but not shown there. The
 ## list of lines is on the UI layer: the Journal window ([kbd]J[/kbd]) is a [JournalView] of this
-## journal, told by [signal written]; the ticker is there too ([Ticker]), from
-## [method ticker_text] and [method ticker_colour].
+## journal, told by [signal written]; the ticker is there too ([Ticker]), from [method ticker_text]
+## and [method ticker_colour].
 ##
 ## A line has a colour by what it tells ([method tone_of], [constant TONES]): gold for a gain,
 ## [code]soft[/code] for a loss or a miss, whose words say so, [code]bone[/code] for any other.
@@ -63,6 +62,7 @@ const TONES: Dictionary[SimEvent.Kind, StringName] = {
 	SimEvent.Kind.ARTIFACT_FOUND: UiColours.GOLD,
 	SimEvent.Kind.HERO_RECRUITED: UiColours.GOLD,
 	SimEvent.Kind.MASTERY_GAINED: UiColours.GOLD,
+	SimEvent.Kind.PET_FOUND: UiColours.GOLD,
 	SimEvent.Kind.PARTY_WIPED: UiColours.SOFT,
 	SimEvent.Kind.QUEST_MISSED: UiColours.SOFT,
 	SimEvent.Kind.GATE_SEALED: UiColours.SOFT,
@@ -361,6 +361,11 @@ func _sentence(event: SimEvent) -> String:
 		SimEvent.Kind.MASTERY_GAINED:
 			var mastered: StringName = _area_at(event.target_id)
 			sentence = mastery_line(mastered, event.amount) if mastered != &"" else ""
+		SimEvent.Kind.PET_FOUND:
+			var pet: StringName = PetsTab.pet_of(event)
+			var dropper: StringName = PetsTab.dropper_of(event)
+			if not pet.is_empty() and not dropper.is_empty():
+				sentence = PetsTab.journal_line(pet, dropper)
 	return sentence
 
 

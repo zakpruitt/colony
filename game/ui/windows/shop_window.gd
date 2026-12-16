@@ -1,6 +1,6 @@
 class_name ShopWindow
 extends WindowContent
-## The Camp window on the UI layer, in three tabs under a row of tab buttons, as the tally has its
+## The Camp window on the UI layer, in four tabs under a row of tab buttons, as the tally has its
 ## row. The Upgrades tab is the upgrade shop: one row ([ShopRow]) per upgrade of the Camp's shelf
 ## in shop order, an [code]edge[/code] hairline between rows, then at its foot a sentence in
 ## [code]soft[/code] saying what Auto-buy does; the Auto-buy switch, a quiet button lit while it
@@ -10,8 +10,9 @@ extends WindowContent
 ## stands where it does on that tab, and scrolling past it (a row bought by its key is scrolled
 ## to). The Heroes tab ([RosterTab], in
 ## [member heroes_scroll], as tall as its cards up to the room the window has, scrolling past it) is
-## where heroes are recruited and the four going down are chosen. It opens over the running
-## game, never pauses it, and opens on the tab it last showed.
+## where heroes are recruited and the four going down are chosen. The Pets tab ([PetsTab], in
+## [member pets_scroll], as tall as the Upgrades tab) is where a pet found is sent down with the
+## party. It opens over the running game, never pauses it, and opens on the tab it last showed.
 ##
 ## Every frame ([method advance], called by the HUD) it reads ranks, prices, gold and resources
 ## from the simulation, so it cannot drift; a buy goes through [method Camp.buy_upgrade] and
@@ -27,21 +28,22 @@ extends WindowContent
 ## [kbd]E[/kbd] change tab, and [kbd]Esc[/kbd] drops a choice of swap on the Heroes tab (else it
 ## closes the window), while the Camp is in front. While it is closed, it words nothing: its rows
 ## only run their glints on, and are brought up to date as it opens; its tag on the bar's Camp
-## button counts the upgrades the party can pay for, on either shelf, and the classes it can
-## recruit ([method WindowContent._show_badge]).
+## button counts the upgrades the party can pay for, on either shelf, the classes it can
+## recruit and the pets found since the Pets tab last showed ([method WindowContent._show_badge]).
 
-## Its three tabs, in the order of their buttons.
-enum Page { UPGRADES, COLONY, HEROES }
+## Its four tabs, in the order of their buttons.
+enum Page { UPGRADES, COLONY, HEROES, PETS }
 
 ## The window's id and title (its key is its entry's, in [WindowBook]).
 const ID: StringName = &"shop"
 const TITLE: String = "Camp"
 ## The tab buttons' words and tooltips, in [enum Page] order.
-const TAB_NAMES: Array[String] = ["Upgrades", "Colony", "Heroes"]
+const TAB_NAMES: Array[String] = ["Upgrades", "Colony", "Heroes", "Pets"]
 const TAB_TIPS: Array[String] = [
 	"Spend gold on upgrades for the whole party.",
 	"Spend gold and every resource on the colony's upgrades, opened as guardians fall.",
 	"Recruit heroes, and choose the four who go down.",
+	"The pets found, and which one goes down with the party.",
 ]
 ## UI pixels between the tab row and the tab under it, and the room a scroll bar takes at the
 ## right of the Heroes tab.
@@ -68,6 +70,9 @@ var colony_scroll: ScrollContainer
 ## The Heroes tab, and what it scrolls in.
 var heroes: RosterTab
 var heroes_scroll: ScrollContainer
+## The Pets tab, and what it scrolls in.
+var pets: PetsTab
+var pets_scroll: ScrollContainer
 ## One row per upgrade, in [method Content.upgrade_ids] order: the Camp's shelf, then the
 ## Colony's.
 var rows: Array[ShopRow] = []
@@ -163,6 +168,12 @@ func setup(simulation: Simulation, world: World) -> void:
 	if world != null:
 		world.listeners.hear(_on_sim_event, [SimEvent.Kind.UPGRADE_BOUGHT])
 	_build_heroes(simulation, world)
+	pets_scroll = _scroll("PetsScroll")
+	pets = PetsTab.new()
+	pets_scroll.add_child(pets)
+	pets.setup(simulation, world, _upgrades.get_combined_minimum_size().x - SCROLL_ROOM)
+	_fit_heroes()
+	_show_page()
 	for row: ShopRow in rows:
 		row.refresh(simulation.upgrades, simulation.party, 0.0)  # right before it is ever open
 	advance(0.0)
@@ -218,6 +229,7 @@ func add_tips(tips: UiTip) -> void:
 	for i: int in tab_buttons.size():
 		tip.attach(tab_buttons[i], TAB_TIPS[i])
 	heroes.add_tips(tips)
+	pets.add_tips(tips)
 
 
 ## [param row]'s card, its name [code]bone[/code] as an upgrade's is.
@@ -255,6 +267,8 @@ func advance(delta: float) -> void:
 	auto_buy_button.lit = on
 	if open_now and _page == Page.HEROES:
 		heroes.refresh()
+	if open_now and _page == Page.PETS:
+		pets.refresh()
 	if open_now:
 		# An empty look forgets what was counted, so the tag is counted anew as the window closes.
 		_counted_from.begin()
@@ -262,11 +276,12 @@ func advance(delta: float) -> void:
 		_show_badge(0)
 	elif _count_changed():
 		counted += 1
-		_show_badge(affordable_count() + RosterTab.recruitable(_simulation))
+		_show_badge(affordable_count() + RosterTab.recruitable(_simulation) + pets.unseen())
 
 
 ## True when anything the closed window's tag counts has changed since it was last counted: the
-## gold, each resource, each upgrade's rank, who is in the colony and which classes wait.
+## gold, each resource, each upgrade's rank, who is in the colony, which classes wait and how
+## many pets are new.
 func _count_changed() -> bool:
 	var party: Party = _simulation.party
 	_counted_from.begin()
@@ -280,6 +295,7 @@ func _count_changed() -> bool:
 	_counted_from.see(party.bench.size())
 	for class_id: StringName in party.artifacts:
 		_counted_from.see(_simulation.roster.is_waiting(class_id))
+	_counted_from.see(pets.unseen())
 	return _counted_from.changed()
 
 
@@ -294,7 +310,7 @@ func auto_buy_on() -> bool:
 ## Asks the simulation to switch auto-buy over, if the shop is open on a shelf's tab; otherwise
 ## does nothing.
 func toggle_auto_buy() -> void:
-	if not is_open() or _simulation == null or _page == Page.HEROES:
+	if not is_open() or _simulation == null or not _shelves.has(_page):
 		return
 	var enabled: bool = not auto_buy_on()
 	_asked_auto_buy = 1 if enabled else 0
@@ -402,16 +418,20 @@ func _build_heroes(simulation: Simulation, world: World) -> void:
 	_show_page()
 
 
-## The Heroes tab is as wide as the Upgrades tab and as tall as its cards (never shorter than
-## the Upgrades tab), up to the room the window has: down to [constant HudFrame.FRAME_GAP] above
-## the button bar. Past that it scrolls. The Colony tab is as tall as the Upgrades tab, scrolling
-## past it. Their sizes are known only once the window is themed, in the tree: they are worked
-## out again as it opens, as the tab changes and as the cards change.
+## The Heroes tab is as wide as the Upgrades tab and as tall as its cards (never shorter than the
+## Upgrades tab), up to the room the window has: down to [constant HudFrame.FRAME_GAP] above the
+## button bar. Past that it scrolls. The Colony and Pets tabs are as tall as the Upgrades tab,
+## scrolling past it. Their sizes are known only once the window is themed, in the tree: they are
+## worked out again as it opens, as the tab changes and as the cards change.
 func _fit_heroes() -> void:
 	var upgrades: Vector2 = _upgrades.get_combined_minimum_size()
 	var colony := Vector2(upgrades.x, minf(upgrades.y, _room_below()))
 	if colony_scroll.custom_minimum_size != colony:
 		colony_scroll.custom_minimum_size = colony
+	if pets != null:
+		pets.fit_width(upgrades.x - SCROLL_ROOM)
+		if pets_scroll.custom_minimum_size != colony:
+			pets_scroll.custom_minimum_size = colony
 	heroes.fit_width(upgrades.x - SCROLL_ROOM)
 	var tall: float = maxf(heroes.get_combined_minimum_size().y, upgrades.y)
 	var room := Vector2(upgrades.x, minf(tall, _room_below()))
@@ -430,11 +450,11 @@ func _room_below() -> float:
 	var ui: UiRoot = node as UiRoot
 	if ui == null or ui.bar == null:
 		return INF
-	var page_tall: float = (
-		_upgrades.get_combined_minimum_size().y
-		if _page != Page.HEROES
-		else heroes_scroll.custom_minimum_size.y
-	)
+	var page_tall: float = _upgrades.get_combined_minimum_size().y
+	if _page == Page.HEROES:
+		page_tall = heroes_scroll.custom_minimum_size.y
+	elif _page == Page.PETS:
+		page_tall = pets_scroll.custom_minimum_size.y
 	var around: float = holder.get_combined_minimum_size().y - page_tall
 	var bottom: float = ui.bar.rect_in(ui.room()).position.y - HudFrame.FRAME_GAP
 	return floorf(bottom - holder.position.y - around)
@@ -443,8 +463,10 @@ func _room_below() -> float:
 func _show_page() -> void:
 	_upgrades.visible = _page == Page.UPGRADES
 	colony_scroll.visible = _page == Page.COLONY
-	auto_buy_button.visible = _page != Page.HEROES
+	auto_buy_button.visible = _shelves.has(_page)
 	heroes_scroll.visible = _page == Page.HEROES
+	if pets_scroll != null:
+		pets_scroll.visible = _page == Page.PETS
 	for i: int in tab_buttons.size():
 		tab_buttons[i].lit = i == _page
 

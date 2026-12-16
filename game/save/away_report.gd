@@ -46,3 +46,6 @@ var gates_sealed: int
 var microskills_learned: Array[Vector2i] = []
 ## The rank each area's mastery reached, by id: only the areas that gained one.
 var mastery_ranks: Dictionary[StringName, int] = {}
+## Each pet found, in order: (its place in [method Content.pet_ids], the place of the kind of
+## monster that dropped it in [method Content.monster_ids]).
+var pets_found: Array[Vector2i] = []

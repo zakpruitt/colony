@@ -152,6 +152,8 @@ func _probes() -> Dictionary[String, Array]:
 			func() -> void: shop.rows[0].stop()
 		],
 		"hero windows' banner": [_learned, moment.waiting, func() -> void: moment._waiting.clear()],
+		"milestones' pet banner":
+		[_pet_found, moment.waiting, func() -> void: moment._waiting.clear()],
 		"milestones' burst":
 		[
 			_level_up,
@@ -239,6 +241,12 @@ func _level_up(tick: int, _monster_id: int) -> Array[SimEvent]:
 	_levels_told += 1
 	var level: int = _main.simulation.party.hero(KNIGHT).level + _levels_told
 	return [SimEvent.new(SimEvent.Kind.LEVEL_UP, tick, -1, KNIGHT, level)]
+
+
+## Gloop found, dropped by a Slime.
+func _pet_found(tick: int, monster: int) -> Array[SimEvent]:
+	var slime: int = Content.monster_ids().find(&"slime")
+	return [SimEvent.new(SimEvent.Kind.PET_FOUND, tick, monster, 0, slime)]
 
 
 func _bought(tick: int, _monster_id: int) -> Array[SimEvent]:

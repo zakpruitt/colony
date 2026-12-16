@@ -13,12 +13,15 @@ extends Node
 ## ([method HeroFrameView.step_level]); no banner;
 ## [br]- a talent point gained pulses that frame's tag ([method HeroFrameView.pulse_tag]);
 ## [br]- a new safe stage bursts the place panel's [code]Safe N[/code] and steps it up
-## ([method PlacePanel.step_safe]); a stage no further than the safe one it knows does nothing.
+## ([method PlacePanel.step_safe]); a stage no further than the safe one it knows does nothing;
+## [br]- a pet found gets the grand banner, the pet's picture and its sound:
+## [code]Gloop found![/code] over [code]It dropped from a Slime. Take it along at Camp.[/code].
 ##
-## Only for what just happened: nothing starts for an event that is not recent or while the world
-## is catching up ([method UiMoment.may_start]), and a catch-up clears what is running (the HUD
-## snaps its hero frames on the same stall). Every burst and banner here is quiet: each of these
-## events has a sound of its own. It reads the simulation and changes nothing in it.
+## Only for what just happened: nothing starts for an event that is not recent or while the world is
+## catching up ([method UiMoment.may_start]), and a catch-up clears what is running (the HUD snaps
+## its hero frames on the same stall). Every burst and banner here but a pet's is quiet: each of
+## those events has a sound of its own, and a find has none but the banner's. It reads the
+## simulation and changes nothing in it.
 
 static var _pictures: Dictionary[StringName, Texture2D] = {}
 
@@ -68,6 +71,15 @@ func _on_sim_event(event: SimEvent) -> void:
 			_on_slain(event)
 		SimEvent.Kind.AREA_OPENED:
 			_on_opened(event)
+		SimEvent.Kind.PET_FOUND:
+			var pet: StringName = PetsTab.pet_of(event)
+			if not pet.is_empty():
+				_moment.announce(
+					pet,
+					found_text(Content.pet(pet).display_name),
+					PetsTab.banner_line(PetsTab.dropper_of(event)),
+					event
+				)
 		SimEvent.Kind.LEVEL_UP:
 			var frame: HeroFrameView = _frame_of(event.target_id)
 			if frame != null and _moment.may_start(event):
@@ -114,6 +126,11 @@ static func guardian_picture(monster_id: StringName) -> Texture2D:
 	var picture: Texture2D = ImageTexture.create_from_image(whole.get_region(used))
 	_pictures[monster_id] = picture
 	return picture
+
+
+## A pet's headline: [code]Gloop found![/code].
+static func found_text(pet: String) -> String:
+	return "%s found!" % pet
 
 
 ## A guardian's headline: [code]Slime King is beaten[/code].
