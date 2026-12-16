@@ -1,9 +1,9 @@
 # 238 — A blink counted on its own clock
 
-- **Status:** in-progress
+- **Status:** landed
 - **Milestone:** Economy pass (harness)
 - **Depends on:** 216
-- **Pull request:** —
+- **Pull request:** [#234](https://github.com/zakpruitt/colony/pull/234)
 
 ## Intent
 
