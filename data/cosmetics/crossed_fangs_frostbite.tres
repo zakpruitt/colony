@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CosmeticDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/cosmetic_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"crossed_fangs_frostbite"
+display_name = "Frostbite"
+description = "Draws Crossed Fangs in an icy frost cyan."
+kind = 4
+hero_class = &"rogue"
+ability = &"crossed_fangs"
+price = 400000
+order = 25

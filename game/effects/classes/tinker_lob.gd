@@ -143,7 +143,7 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> voi
 				drawer.floor_row() - 1.0 - POP_HALF
 			)
 			burst.square(spot, act.age, POP_HALF, TinkerBurst.Kind.POP)
-			drawer.shower(spot, POP_SPARKS, 0.0)
+			drawer.shower(spot, POP_SPARKS, 0.0, tone())
 			act.life = maxf(act.life, burst.ends())
 		&"second_lob":
 			var lob: ClassDrawer.Act = drawer.find_of(&"lob", event.source_id, ID)

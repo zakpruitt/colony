@@ -1,10 +1,11 @@
 class_name HitColours
 extends RefCounted
 ## Whose colours a hit, a heal and a burst take (docs/style-bible.md, "Effects"): a hero's are the
-## ones it wears ([HeroLooks]: its colourway's, or its class's), anything else's the light of the
-## area the fight is in ([method Deepglow.of_area]); and what a monster's burst needs of its body.
-## Each class's and colourway's, each area's and each kind of monster's are worked out once and
-## kept, so a hit or a death looks nothing up and searches no tree.
+## ones it wears ([HeroLooks]: its colourway's, or its class's), or, for a blow or heal of an
+## ability it wears a skin on, the skin's; anything else's the light of the area the fight is in
+## ([method Deepglow.of_area]); and what a monster's burst needs of its body. Each class's,
+## colourway's and skin's, each area's and each kind of monster's are worked out once and kept
+## (a skin's as the looks change), so a hit or a death looks nothing up and searches no tree.
 
 ## Which of an area's eight cave colours its dust is.
 const EARTH_STEP: int = 6
@@ -72,13 +73,25 @@ var looks: HeroLooks:
 		looks = value
 		_classes.clear()
 		_names.clear()
+		_skin_kits.clear()
+		_skin_names.clear()
 		if looks != null:
 			looks.changed.connect(_on_looks_changed)
+			for class_id: StringName in Content.hero_class_ids():
+				_dress_skins(class_id)
 
 var _simulation: Simulation
 ## Per class id, its heroes' kit and the name of their colour, as worn now.
 var _classes: Dictionary[StringName, Kit] = {}
 var _names: Dictionary[StringName, StringName] = {}
+## Per ability id, the kit and colour name of the skin its class wears on it; an ability with
+## no skin worn has no entry.
+var _skin_kits: Dictionary[StringName, Kit] = {}
+var _skin_names: Dictionary[StringName, StringName] = {}
+## The fighter whose blow or heal is being told ([method telling]) and the ability it is
+## credited to; -1 and &"" between blows.
+var _striker: int = -1
+var _striking: StringName = &""
 var _areas: Dictionary[StringName, Kit] = {}
 var _earths: Dictionary[StringName, Color] = {}
 var _sheets: Dictionary[String, PackedColorArray] = {}
@@ -89,8 +102,12 @@ func _init(simulation: Simulation) -> void:
 	_simulation = simulation
 
 
-## The kit of fighter [param id]: a hero's class's, else (a monster, or no one) the area's.
+## The kit of fighter [param id]: a hero's class's, else (a monster, or no one) the area's. While
+## a blow or heal of the hero's is being told ([method telling]) and credited to an ability it
+## wears a skin on, the skin's.
 func of(id: int) -> Kit:
+	if id == _striker and _skin_kits.has(_striking):
+		return _skin_kits[_striking]
 	if id >= 0 and id < Expedition.FIRST_MONSTER_ID and _simulation != null:
 		var hero: Hero = _simulation.party.hero(id)
 		var def: HeroClassDef = hero.def() if hero != null else null
@@ -122,12 +139,24 @@ static func thrown_by(simulation: Simulation, id: int, worn_by: HeroLooks = null
 	return _lights[place]
 
 
-## The name of the colour of fighter [param id]: a hero's class's, else [code]white[/code].
-func name_of(id: int) -> StringName:
+## Has [method of] answer for fighter [param id]'s blow or heal, credited to [param ability_id]
+## (&"" for an ordinary one), until the next call: [AbilityEffects] calls it as it hears each event
+## (-1 for one that is no blow) and as each frame's events are over, so the listeners after it hear
+## a blow in its colours and nothing else does.
+func telling(id: int, ability_id: StringName) -> void:
+	_striker = id
+	_striking = ability_id
+
+
+## The name of the colour of fighter [param id]: a hero's class's, else [code]white[/code]; with
+## [param ability_id] one it wears a skin on, the skin's.
+func name_of(id: int, ability_id: StringName = &"") -> StringName:
 	var known: bool = _simulation != null and id >= 0 and id < Expedition.FIRST_MONSTER_ID
 	var hero: Hero = _simulation.party.hero(id) if known else null
 	if hero == null or hero.def() == null:
 		return UiColours.WHITE
+	if not ability_id.is_empty() and _skin_names.has(ability_id):
+		return _skin_names[ability_id]
 	if not _names.has(hero.class_id):
 		# Its colourway's id (a colour's name too), or the class it looks like.
 		var worn: StringName = looks.colourway_of(hero.class_id) if looks != null else &""
@@ -138,6 +167,22 @@ func name_of(id: int) -> StringName:
 func _on_looks_changed(class_id: StringName) -> void:
 	_classes.erase(class_id)
 	_names.erase(class_id)
+	_dress_skins(class_id)
+
+
+## Works out again the kits and names of the skins class [param class_id] wears, as it changes.
+func _dress_skins(class_id: StringName) -> void:
+	var def: HeroClassDef = Content.hero_class(class_id)
+	if def == null:
+		return
+	for ability_id: StringName in def.abilities:
+		var skin: StringName = looks.skin_on(class_id, ability_id)
+		if skin.is_empty():
+			_skin_kits.erase(ability_id)
+			_skin_names.erase(ability_id)
+		else:
+			_skin_kits[ability_id] = Kit.new(looks.ability_tone(class_id, ability_id), true)
+			_skin_names[ability_id] = skin
 
 
 ## The dust of the cave the fight is in: one of its lighter cave colours.

@@ -89,6 +89,8 @@ var _gone: Array[Act] = []
 func setup(stage: World) -> void:
 	_world = stage
 	_follow_looks()
+	for look: AbilityLook in _looks.values():
+		look.dress()
 	name = "%sDrawer" % String(class_id()).to_pascal_case()
 	z_index = World.EFFECTS_Z
 	z_as_relative = false
@@ -113,6 +115,7 @@ func add_look(ability_id: StringName, look: AbilityLook) -> void:
 	if not _looks.has(ability_id):
 		_ids.append(ability_id)
 	_looks[ability_id] = look
+	look.drawn_by(self, ability_id)
 
 
 # --- What ClassDrawers tells it, and each act's turn ------------------------------
@@ -171,6 +174,14 @@ func _on_sim_event(event: SimEvent) -> void:
 	if _looks.has(event.ability_id) and _world.character(event.source_id) != null:
 		if _world.may_animate(event):
 			_looks[event.ability_id].status(event)
+
+
+## Has every look work out its tone again as the class changes what it wears.
+func _on_looks_changed(changed: StringName) -> void:
+	super(changed)
+	if changed == class_id():
+		for look: AbilityLook in _looks.values():
+			look.dress()
 
 
 ## Hands a landing the book settled to its look.

@@ -202,7 +202,8 @@ func hovered() -> Control:
 
 
 ## Puts the mouse at [param at] (global coordinates of this tip's canvas, [constant NOWHERE] for
-## none): the first visible control attached under it is hovered. A move onto another control
+## none): the first visible control attached under it is hovered, where it shows (a part a
+## clipping parent, such as a scrolled list, cuts off answers nothing). A move onto another control
 ## starts the delay again; a move off every control hides the tip at once.
 func point_at(at: Vector2) -> void:
 	_forget_freed()
@@ -212,6 +213,7 @@ func point_at(at: Vector2) -> void:
 			is_instance_valid(control)
 			and control.is_visible_in_tree()
 			and control.get_global_rect().has_point(at)
+			and _shown_at(control, at)
 		):
 			found = control
 			break
@@ -221,6 +223,16 @@ func point_at(at: Vector2) -> void:
 		_on_exited(_hovered)
 	else:
 		_on_entered(found)
+
+
+## False when a parent of [param control] that clips what it holds leaves [param at] outside.
+static func _shown_at(control: Control, at: Vector2) -> bool:
+	var parent: Control = control.get_parent_control()
+	while parent != null:
+		if parent.clip_contents and not parent.get_global_rect().has_point(at):
+			return false
+		parent = parent.get_parent_control()
+	return true
 
 
 ## Counts the mouse's rest on by [param delta] seconds, and shows the tip once it is long enough.

@@ -2,15 +2,21 @@ class_name HeroLooks
 extends RefCounted
 ## The one answer to what colour a hero is drawn in (docs/style-bible.md, "Colourways"): the
 ## colourway its class wears from the wardrobe, or its class's own three colours; to what hat
-## it wears on its head ([method hat_of]); and to the effect its colours wear ([method effect_of]).
+## it wears on its head ([method hat_of]); to the effect its colours wear ([method effect_of]); and
+## to the colours one of its abilities is drawn in ([method ability_tone]: an ability skin's).
 ##
 ## [Main] makes one with the simulation and hands it to whoever draws a hero; the [World] has it
 ## hear the wardrobe's events ([method hear]), and it tells its listeners which class changed
 ## ([signal changed]), once a change. What a class's own colour is (a class shown, not a hero:
 ## a tint, a recruit's picture) is [method class_tone].
 
-## Emitted when class [param class_id] puts on or takes off a colourway, a hat or an effect.
+## Emitted when class [param class_id] puts on or takes off a colourway, a hat, an effect or an
+## ability skin.
 signal changed(class_id: StringName)
+
+## How many tones it has made, and how many times an ability's tone was asked: for tests.
+var tones_made: int = 0
+var ability_asks: int = 0
 
 ## Per class id, the colourway it wears; a class that wears none has no entry.
 var _worn: Dictionary[StringName, StringName] = {}
@@ -19,6 +25,11 @@ var _hats: Dictionary[StringName, StringName] = {}
 var _effects: Dictionary[StringName, StringName] = {}
 ## Per class id, its tone as worn now: worked out on a change, so asking costs a look-up.
 var _tones: Dictionary[StringName, DeepglowTone] = {}
+## Per class id, the ability skins it wears: the skin's id by its ability's id. A class that wears
+## none has no entry.
+var _skins: Dictionary[StringName, Dictionary] = {}
+## Per ability skin's id, its three colours, made the first time it is worn and kept.
+var _skin_tones: Dictionary[StringName, DeepglowTone] = {}
 
 
 ## Takes what [param wardrobe] has each class wear now (a loaded save's too); null for nothing.
@@ -35,6 +46,10 @@ func _init(wardrobe: Wardrobe) -> void:
 		var effect: StringName = wardrobe.worn(class_id, CosmeticDef.Kind.EFFECT)
 		if not effect.is_empty():
 			_effects[class_id] = effect
+		for ability_id: StringName in Content.hero_class(class_id).abilities:
+			var skin: StringName = wardrobe.worn_on(class_id, ability_id)
+			if not skin.is_empty():
+				_wear_skin(class_id, ability_id, skin)
 
 
 ## The three colours a hero of class [param class_id] is drawn in: its colourway's, or those of
@@ -43,7 +58,32 @@ func tone_of(class_id: StringName) -> DeepglowTone:
 	if not _tones.has(class_id):
 		var worn: StringName = colourway_of(class_id)
 		_tones[class_id] = own_tone(class_id) if worn.is_empty() else Deepglow.of_colourway(worn)
+		tones_made += 1
 	return _tones[class_id]
+
+
+## The three colours class [param class_id]'s ability [param ability_id] is drawn in: the ability
+## skin worn on it, else [method tone_of]. Asked as a look's tone is dropped, never by the frame:
+## whoever draws keeps it until [signal changed] names the class.
+func ability_tone(class_id: StringName, ability_id: StringName) -> DeepglowTone:
+	ability_asks += 1
+	var skin: StringName = skin_on(class_id, ability_id)
+	if skin.is_empty():
+		return tone_of(class_id)
+	if not _skin_tones.has(skin):
+		_skin_tones[skin] = Deepglow.of_colourway(skin)
+		tones_made += 1
+	return _skin_tones[skin]
+
+
+## The ability skin class [param class_id] wears on its ability [param ability_id], or &"" for
+## none.
+func skin_on(class_id: StringName, ability_id: StringName) -> StringName:
+	if not _skins.has(class_id):
+		return &""
+	var worn: Dictionary = _skins[class_id]
+	var id: StringName = worn.get(ability_id, &"")
+	return id
 
 
 ## The effect class [param class_id] wears, or &"" for none.
@@ -79,12 +119,21 @@ func hear(event: SimEvent) -> void:
 		return
 	var class_id: StringName = classes[event.source_id]
 	var id: StringName = cosmetics[event.target_id]
-	var kind: CosmeticDef.Kind = Content.cosmetic(id).kind
-	if kind == CosmeticDef.Kind.HAT or kind == CosmeticDef.Kind.EFFECT:
-		_hear_slot(_hats if kind == CosmeticDef.Kind.HAT else _effects, class_id, id, worn)
-		return
-	if kind != CosmeticDef.Kind.COLOURWAY:
-		return
+	var def: CosmeticDef = Content.cosmetic(id)
+	match def.kind:
+		CosmeticDef.Kind.ABILITY_SKIN:
+			_hear_skin(class_id, def.ability, id, worn)
+		CosmeticDef.Kind.HAT:
+			_hear_slot(_hats, class_id, id, worn)
+		CosmeticDef.Kind.EFFECT:
+			_hear_slot(_effects, class_id, id, worn)
+		CosmeticDef.Kind.COLOURWAY:
+			_hear_colourway(class_id, id, worn)
+
+
+## Has class [param class_id] wear colourway [param id] when [param worn], else take it off, and
+## tells of it if that changes what it wears.
+func _hear_colourway(class_id: StringName, id: StringName, worn: bool) -> void:
 	if worn and colourway_of(class_id) != id:
 		_worn[class_id] = id
 	elif not worn and colourway_of(class_id) == id:
@@ -93,6 +142,29 @@ func hear(event: SimEvent) -> void:
 		return
 	_tones.erase(class_id)
 	changed.emit(class_id)
+
+
+## Has class [param class_id] wear skin [param id] on its ability [param ability_id] when
+## [param worn], else take it off, and tells of it if that changes what it wears.
+func _hear_skin(class_id: StringName, ability_id: StringName, id: StringName, worn: bool) -> void:
+	var was: StringName = skin_on(class_id, ability_id)
+	if worn and was != id:
+		_wear_skin(class_id, ability_id, id)
+	elif not worn and was == id:
+		var skins: Dictionary = _skins[class_id]
+		skins.erase(ability_id)
+		if skins.is_empty():
+			_skins.erase(class_id)
+	else:
+		return
+	changed.emit(class_id)
+
+
+func _wear_skin(class_id: StringName, ability_id: StringName, id: StringName) -> void:
+	if not _skins.has(class_id):
+		_skins[class_id] = {}
+	var skins: Dictionary = _skins[class_id]
+	skins[ability_id] = id
 
 
 ## Has class [param class_id] wear [param id] in [param slot] (its hats or its effects) when

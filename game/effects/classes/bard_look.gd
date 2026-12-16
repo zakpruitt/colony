@@ -40,11 +40,6 @@ func _init(by: BardDrawer) -> void:
 	_noted.resize(MOST_NOTED)
 
 
-## The colours of the class.
-func tone() -> DeepglowTone:
-	return drawer.tone()
-
-
 ## A note rises over ally [param id]'s head, once in tick [param on_tick] however many of the
 ## ability's effects reach it.
 func note_over(id: int, on_tick: int) -> void:
@@ -62,7 +57,7 @@ func note_over(id: int, on_tick: int) -> void:
 	var rng: RandomNumberGenerator = drawer.rng()
 	var over: Vector2 = drawer.head_of(id) + Vector2(-1.0, -3.0)
 	drawer.notes().throw(
-		over, Vector2(0.0, -rng.randf_range(12.0, 18.0)), NOTE_LIFE, rng.randf() * 6.0
+		over, Vector2(0.0, -rng.randf_range(12.0, 18.0)), NOTE_LIFE, rng.randf() * 6.0, tone()
 	)
 
 
@@ -73,7 +68,7 @@ func throw_notes(at: Vector2, count: int, spread: float, lift: float) -> void:
 	for i: int in count:
 		var velocity := Vector2(rng.randf_range(-spread, spread), -lift - rng.randf() * lift)
 		var from := at + Vector2(rng.randf_range(-4.0, 4.0), 0.0)
-		drawer.notes().throw(from, velocity, NOTE_LIFE, rng.randf() * 6.0)
+		drawer.notes().throw(from, velocity, NOTE_LIFE, rng.randf() * 6.0, tone())
 
 
 ## An arc of sound about [param centre], [param radius] out and [param thick] pixels deep,

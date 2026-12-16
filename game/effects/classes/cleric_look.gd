@@ -30,11 +30,6 @@ func _init(by: ClericDrawer) -> void:
 	drawer = by
 
 
-## The colours of the class.
-func tone() -> DeepglowTone:
-	return drawer.tone()
-
-
 ## Where a ring passing down over fighter [param id] is, [param since] seconds into its pass:
 ## from over its head to its feet; NAN across before or after it.
 func ring_down_at(id: int, since: float) -> Vector2:

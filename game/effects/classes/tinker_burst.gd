@@ -81,9 +81,9 @@ func ends() -> float:
 	return busy
 
 
-## Draws every piece showing at the burst's age [param age].
-func draw(d: TinkerDrawer, age: float) -> void:
-	var tone: DeepglowTone = d.tone()
+## Draws every piece showing at the burst's age [param age], in [param tone]'s colours (its
+## look's).
+func draw(d: TinkerDrawer, age: float, tone: DeepglowTone) -> void:
 	for i: int in at.size():
 		var t: float = age - since[i]
 		var what: int = kind[i]

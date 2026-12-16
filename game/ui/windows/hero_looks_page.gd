@@ -15,14 +15,18 @@ extends Control
 ## fits the hero's class ([method Wardrobe.fits]) is a row, under a plain [code]soft[/code] heading
 ## for each kind that has any (in [constant SHOWN_KINDS] order), in [method Content.cosmetic_ids]
 ## order: a swatch (a colourway's three colours, a hat's sheet at [constant HAT_SCALE] in the
-## colours the hero wears, an effect at work on those colours: [EffectSwatch]), its name
-## in bold [code]bone[/code] and its state at the right ([HeroLooksWords]), an [code]edge[/code]
-## hairline between two rows, the row [code]mid[/code] under the mouse. Pointing at a row tries it
-## on the figure (a hat or an effect over the colourway worn, a colourway under them), and
-## nothing else changes; a click wears what is owned, takes off what is worn, and arms a row the
-## party can pay for: it reads [code]Buy for N?[/code] in gold for [constant ARM_SECONDS], and a
-## second click then buys it and wears it. Anything else disarms it. A click on a row the party
-## cannot pay for says what it lacks, for as long.
+## colours the hero wears, an effect at work on those colours: [EffectSwatch]), its name in bold
+## [code]bone[/code] and its state at the right ([HeroLooksWords]), an [code]edge[/code] hairline
+## between two rows, the row [code]mid[/code] under the mouse. Pointing at a row tries it on the
+## figure (a hat or an effect over the colourway worn, a colourway under them), and nothing else
+## changes (an ability skin: the figure casts that ability once, and the ability's picture in the
+## skin's colours stands beside the caption); a click wears what is owned, takes off what is worn,
+## and arms a row the party can pay for: it reads [code]Buy for N?[/code] in gold for
+## [constant ARM_SECONDS], and a second click then buys it and wears it. Anything else disarms it.
+## A click on a row the party cannot pay for says what it lacks, for as long.
+##
+## The rows and their headings are a list ([member list]) that scrolls inside the page, by the
+## wheel and a slim bar, when taller than the room its window gives it; the figure stays put.
 ##
 ## The page lays itself out only as it is made, and words its rows only when what they show
 ## changes ([member worded]); the window calls [method refresh] only while it shows. Until the step
@@ -37,13 +41,13 @@ const ARM_SECONDS: float = 3.0
 const LEFT_SHARE: float = 0.4
 ## UI pixels between the hairline and the list, under a heading, and before a later heading.
 const GAP: float = 12.0
-const HEADING_GAP: float = 4.0
+const HEADING_GAP: float = 6.0
 const GROUP_GAP: float = 12.0
 ## Where the figure's feet stand, under the page's top, and the caption under them.
 const FEET_Y: float = 120.0
 const CAPTION_GAP: float = 8.0
 ## A row's height, its swatch's squares and the gap after the swatch.
-const ROW_HEIGHT: float = 18.0
+const ROW_HEIGHT: float = 22.0
 const SWATCH: float = 8.0
 const SWATCH_GAP: float = 2.0
 ## A hat's swatch: UI pixels to a pixel of its sheet, centred where a colourway's three squares
@@ -65,6 +69,13 @@ const SHOWN_KINDS: Array[CosmeticDef.Kind] = [
 ]
 ## The mouse buttons whose press is a click: the wheel's are not.
 const CLICKS: Array[MouseButton] = [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]
+## The room a scroll bar takes at the right of the list, when it scrolls.
+const SCROLL_ROOM: float = 12.0
+## UI pixels between a skin's ability picture and the caption beside it.
+const ICON_GAP: float = 4.0
+
+## Each ability skin's picture: its ability's, in the skin's colours, made once a skin.
+static var _skin_pictures: Dictionary[StringName, Texture2D] = {}
 
 
 ## One cosmetic's row: it draws its own swatch, the line under a worn state, its hairline and,
@@ -99,12 +110,13 @@ class Row:
 		id = cosmetic
 		name = "Row_%s" % cosmetic
 		size = Vector2(width, ROW_HEIGHT)
-		mouse_filter = Control.MOUSE_FILTER_STOP
+		# The wheel's turns go on to the list, which scrolls.
+		mouse_filter = Control.MOUSE_FILTER_PASS
 		var def: CosmeticDef = Content.cosmetic(cosmetic)
 		kind = def.kind
 		price = def.price
 		ability = def.ability if def.kind == CosmeticDef.Kind.ABILITY_SKIN else &""
-		if def.kind == CosmeticDef.Kind.COLOURWAY:
+		if def.kind == CosmeticDef.Kind.COLOURWAY or def.kind == CosmeticDef.Kind.ABILITY_SKIN:
 			for suffix: String in ["", "_hot", "_dim"]:
 				swatch.append(UiColours.colour(StringName(String(cosmetic) + suffix)))
 		var text_y: float = floorf((ROW_HEIGHT - UiText.LINE_HEIGHT) / 2.0)
@@ -116,7 +128,9 @@ class Row:
 			effect_swatch.position = Vector2(0, floorf((ROW_HEIGHT - SWATCH) / 2.0))
 			add_child(effect_swatch)
 		var left: float = squares * (SWATCH + SWATCH_GAP) - SWATCH_GAP + NAME_GAP
-		name_label = WindowText.label("Name", def.display_name, UiColours.BONE, true)
+		name_label = WindowText.label(
+			"Name", HeroLooksWords.row_name(cosmetic), UiColours.BONE, true
+		)
 		name_label.position = Vector2(maxf(left, 0.0), text_y)
 		add_child(name_label)
 		state = WindowText.label("State", "", UiColours.SOFT)
@@ -141,8 +155,10 @@ class Row:
 
 	func _gui_input(event: InputEvent) -> void:
 		var button: InputEventMouseButton = event as InputEventMouseButton
-		if button != null and button.pressed and button.button_index == MOUSE_BUTTON_LEFT:
-			accept_event()
+		if button == null or not CLICKS.has(button.button_index):
+			return
+		accept_event()
+		if button.pressed and button.button_index == MOUSE_BUTTON_LEFT:
 			clicked.emit(self)
 
 	func _draw() -> void:
@@ -203,6 +219,9 @@ var rows: Array[Row] = []
 var headings: Array[Label] = []
 ## What is tried on, under the figure.
 var trying: Label
+## The ability tried on's picture, beside [member trying]; and what holds the rows and scrolls.
+var trying_icon: TextureRect
+var list: ScrollContainer
 ## What the page says, and its colours.
 var words: HeroLooksWords
 ## What each hero wears, handed on by its window: the figure wears its class's colourway.
@@ -230,9 +249,11 @@ var _asked_tick: int = -1
 var _shown: ShownValues = ShownValues.new()
 
 
-## The Looks page of hero [param hero_id], [param width] UI pixels wide; [param tip] gives its rows
-## their tooltips (may be null).
-func _init(simulation: Simulation, hero_id: int, width: float, tip: UiTip) -> void:
+## The Looks page of hero [param hero_id], [param width] UI pixels wide and [param room] tall (0:
+## as tall as its list); [param tip] gives its rows their tooltips (may be null).
+func _init(
+	simulation: Simulation, hero_id: int, width: float, tip: UiTip, room: float = 0.0
+) -> void:
 	name = "LooksPage"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_simulation = simulation
@@ -240,7 +261,7 @@ func _init(simulation: Simulation, hero_id: int, width: float, tip: UiTip) -> vo
 	_width = width
 	words = HeroLooksWords.new(simulation, hero_id)
 	set_process_input(false)
-	_lay_out(tip)
+	_lay_out(tip, room)
 
 
 ## Brings the rows up to date with the wardrobe and the gold, and runs an armed row's wait on by
@@ -352,46 +373,91 @@ func _draw() -> void:
 # --- Building --------------------------------------------------------------------
 
 
-## Places the caption, the hairline, the headings and the rows; [param tip] gives the rows theirs.
-func _lay_out(tip: UiTip) -> void:
+## Places the caption, the hairline and the list of headings and rows, the page [param room]
+## tall (0: as tall as the list); [param tip] gives the rows theirs.
+func _lay_out(tip: UiTip, room: float) -> void:
 	var split: float = floorf(_width * LEFT_SHARE)
 	var left: float = split + 1.0 + GAP
 	trying = WindowText.label("Trying", "", UiColours.SOFT)
 	trying.position = Vector2(0, FEET_Y + CAPTION_GAP)
 	add_child(trying)
+	trying_icon = TextureRect.new()
+	trying_icon.name = "TryingIcon"
+	trying_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	trying_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	trying_icon.size = UiIcon.PICTURE_SIZE
+	trying_icon.visible = false
+	add_child(trying_icon)
 	var hero: Hero = _hero()
-	var y: float = 0.0
+	var groups: Array[Array] = []
+	var listed: float = 0.0
 	for kind: CosmeticDef.Kind in SHOWN_KINDS:
 		var group: Array[StringName] = _fitting(hero, kind)
 		if group.is_empty():
 			continue
+		listed += (GROUP_GAP if not groups.is_empty() else 0.0) + UiText.LINE_HEIGHT + HEADING_GAP
+		listed += group.size() * ROW_HEIGHT
+		groups.append([kind, group])
+	var tall: float = maxf(
+		room if room > 0.0 else listed, FEET_Y + CAPTION_GAP + UiText.LINE_HEIGHT
+	)
+	var row_width: float = _width - left - (SCROLL_ROOM if listed > tall + 0.5 else 0.0)
+	list = ScrollContainer.new()
+	list.name = "List"
+	list.position = Vector2(left, 0)
+	list.custom_minimum_size = Vector2(_width - left, tall)
+	list.size = list.custom_minimum_size
+	list.mouse_filter = Control.MOUSE_FILTER_PASS
+	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	list.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	add_child(list)
+	var listing := Control.new()
+	listing.name = "Rows"
+	listing.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	listing.custom_minimum_size = Vector2(row_width, listed)
+	list.add_child(listing)
+	var y: float = 0.0
+	for each: Array in groups:
+		var kind: CosmeticDef.Kind = each[0]
+		var ids: Array = each[1]
+		var group: Array[StringName] = []
+		group.assign(ids)
 		if not headings.is_empty():
 			y += GROUP_GAP
 		var heading: Label = WindowText.label(
 			"Heading", HeroLooksWords.heading(kind), UiColours.SOFT
 		)
-		heading.position = Vector2(left, y)
+		heading.position = Vector2(0, y)
 		if kind != CosmeticDef.Kind.ABILITY_SKIN:
 			_kinds.append(kind)
-		add_child(heading)
+		listing.add_child(heading)
 		headings.append(heading)
 		y += UiText.LINE_HEIGHT + HEADING_GAP
 		for i: int in group.size():
-			var row := Row.new(group[i], _width - left)
-			row.position = Vector2(left, y)
+			var row := Row.new(group[i], row_width)
+			row.position = Vector2(0, y)
 			row.parted = i > 0
 			row.clicked.connect(_on_clicked)
 			row.mouse_entered.connect(try_on.bind(row.id))
 			row.mouse_exited.connect(_on_left.bind(row.id))
-			add_child(row)
+			listing.add_child(row)
 			rows.append(row)
 			if tip != null:
 				tip.attach(row, words.tip_of.bind(row.id))
 			y += ROW_HEIGHT
-	var tall: float = maxf(y, FEET_Y + CAPTION_GAP + UiText.LINE_HEIGHT)
+	list.get_v_scroll_bar().value_changed.connect(_on_scrolled)
+	_on_scrolled(0.0)
 	_rule = Rect2(split, 0, 1, tall)
 	size = Vector2(_width, tall)
 	_word()
+
+
+## Shows only the rows that stand in the list's view at [param top], so a row scrolled away
+## answers no pointing (its tooltip's) outside it.
+func _on_scrolled(top: float) -> void:
+	var view := Rect2(0, top, list.size.x, list.size.y)
+	for row: Row in rows:
+		row.visible = view.intersects(Rect2(row.position, row.size))
 
 
 ## Every cosmetic of [param kind] that fits [param hero]'s class, in content order.
@@ -464,11 +530,21 @@ func _word() -> void:
 	_show_tried()
 
 
-## Shows what is tried on: the figure dressed in it and its name under the figure, or what the
-## class wears and nothing said.
+## Shows what is tried on: the figure dressed in it and its name under the figure (an ability
+## skin's picture beside it), or what the class wears and nothing said.
 func _show_tried() -> void:
 	WindowText.set_text(trying, HeroLooksWords.trying_on(_pointed))
-	trying.position.x = floorf((_rule.position.x - trying.size.x) / 2.0)
+	var picture: Texture2D = null
+	if not _pointed.is_empty() and Content.cosmetic(_pointed).kind == CosmeticDef.Kind.ABILITY_SKIN:
+		picture = skin_picture(_pointed)
+	var beside: float = trying_icon.size.x + ICON_GAP if picture != null else 0.0
+	var start: float = floorf((_rule.position.x - beside - trying.size.x) / 2.0)
+	trying.position.x = start + beside
+	if picture != trying_icon.texture:
+		trying_icon.texture = picture
+	trying_icon.visible = picture != null
+	var high: float = floorf((UiText.LINE_HEIGHT - trying_icon.size.y) / 2.0)
+	trying_icon.position = Vector2(start, trying.position.y + high)
 	var hero: Hero = _hero()
 	if figure != null and hero != null:
 		figure.look.colourway = _shown_colourway(hero)
@@ -541,12 +617,45 @@ func _worn_colourway(hero: Hero) -> StringName:
 	return _simulation.wardrobe.worn(hero.class_id, CosmeticDef.Kind.COLOURWAY)
 
 
-## Shows cosmetic [param id] on the figure, as pointing at its row does (&"": what is worn).
+## Shows cosmetic [param id] on the figure, as pointing at its row does (&"": what is worn); an
+## ability skin has the figure cast its ability once.
 func try_on(id: StringName) -> void:
 	if id == _pointed:
 		return
 	_pointed = id
 	_show_tried()
+	var def: CosmeticDef = Content.cosmetic(id) if not id.is_empty() else null
+	if figure != null and def != null and def.kind == CosmeticDef.Kind.ABILITY_SKIN:
+		var ability: AbilityDef = Content.ability(def.ability)
+		if ability != null and not ability.move.is_empty():
+			figure.play_move(ability.move, ability.windup, 0.0)
+
+
+## The picture of ability skin [param id]'s ability in the skin's colours for its class's, made
+## the first time it is asked for and kept; null when its ability has none.
+static func skin_picture(id: StringName) -> Texture2D:
+	if _skin_pictures.has(id):
+		return _skin_pictures[id]
+	var def: CosmeticDef = Content.cosmetic(id)
+	var picture: AtlasTexture = UiIcon.picture(def.ability) as AtlasTexture
+	var sheet: Image = SpriteBounds.image_of(picture.atlas) if picture != null else null
+	if sheet == null:
+		return null
+	var image: Image = sheet.get_region(Rect2i(picture.region))
+	image.convert(Image.FORMAT_RGBA8)
+	var own: DeepglowTone = HeroLooks.class_tone(def.hero_class)
+	var skin: DeepglowTone = Deepglow.of_colourway(id)
+	var olds: Array[Color] = [own.colour, own.hot, own.dim]
+	var news: Array[Color] = [skin.colour, skin.hot, skin.dim]
+	for y: int in image.get_height():
+		for x: int in image.get_width():
+			var colour: Color = image.get_pixel(x, y)
+			for i: int in olds.size():
+				if colour.to_rgba32() >> 8 == olds[i].to_rgba32() >> 8:
+					image.set_pixel(x, y, Color(news[i], colour.a))
+	var made: Texture2D = ImageTexture.create_from_image(image)
+	_skin_pictures[id] = made
+	return made
 
 
 func _on_left(id: StringName) -> void:

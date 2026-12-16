@@ -73,8 +73,9 @@ func statuses_of(id: int) -> Array[ShownStatus]:
 
 ## The status [param kind] on fighter [param id], or null.
 func find(id: int, kind: int) -> ShownStatus:
-	var mine: Dictionary = _on.get(id, {})
-	var status: ShownStatus = mine.get(kind, null)
+	if not _on.has(id):
+		return null  # no empty dictionary made for a fighter with none: asked on every blow
+	var status: ShownStatus = _on[id].get(kind, null)
 	return status
 
 

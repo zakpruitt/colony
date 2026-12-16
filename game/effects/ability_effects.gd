@@ -136,6 +136,7 @@ func setup(world: World, simulation: Simulation) -> void:
 func advance(delta: float) -> void:
 	if _world == null or _world.fx == null:
 		return
+	hit_colours.telling(-1, &"")  # the frame's blows are told
 	_glow_time += delta
 	_advance_glows(delta)
 	_advance_dust(delta)
@@ -163,7 +164,7 @@ func keep_drop_in_band(icon: FxResource) -> void:
 ## [param fallback] otherwise, and when no hero did.
 func number_color(event: SimEvent, fallback: StringName) -> StringName:
 	if event == _last_hit and STATUS_COLORS.has(credit.status):
-		var own: StringName = hit_colours.name_of(event.source_id)
+		var own: StringName = hit_colours.name_of(event.source_id, _credited())
 		return fallback if own == UiColours.WHITE else own
 	return fallback
 
@@ -220,6 +221,10 @@ func is_glowing(id: int) -> bool:
 
 func _on_sim_event(event: SimEvent) -> void:
 	credit.observe(event)
+	if event.kind == SimEvent.Kind.HIT or event.kind == SimEvent.Kind.HEALED:
+		hit_colours.telling(event.source_id, _credited())
+	else:
+		hit_colours.telling(-1, &"")
 	var recent: bool = _world.may_animate(event)
 	if event.tick != _push_tick:
 		_pushing.clear()
@@ -373,7 +378,7 @@ func _ring(event: SimEvent, effect: AbilityEffect) -> void:
 		return
 	var ring := FxRing.new()
 	ring.name = "Ring"
-	ring.color = _fighter_color(event.source_id)
+	ring.color = _fighter_color(event.source_id, event.ability_id)
 	ring.reach = (effect.radius if effect.radius > 0.0 else RING_EVERYONE) * World.TILE
 	ring.life = RING_LIFE
 	ring.position = from.position + Vector2(0, -1)
@@ -461,6 +466,12 @@ func _died(id: int) -> void:
 # --- Names ---------------------------------------------------------------------
 
 
+## The ability the blow or heal just observed is of: the one credited, or the one whose status
+## its own fighter put on and which worked now; &"" for an ordinary strike or heal.
+func _credited() -> StringName:
+	return credit.ability_id if credit.status < 0 else credit.status_ability
+
+
 ## Names [param ability] over fighter [param id]: a name already showing there starts again; a
 ## third pushes out the oldest.
 func _announce(id: int, ability: AbilityDef) -> void:
@@ -490,7 +501,7 @@ func _announce(id: int, ability: AbilityDef) -> void:
 	name_text.name = "Name"
 	name_text.kind = &"name"
 	name_text.text = ability.display_name
-	name_text.color = _fighter_color(id)
+	name_text.color = _fighter_color(id, ability.id)
 	name_text.scale_factor = 1
 	name_text.outline = true
 	name_text.life = NAME_LIFE
@@ -525,11 +536,11 @@ func _place_name(text: FxText) -> bool:
 	return true
 
 
-## The name colour of fighter [param id]: a hero's class's colour, a monster's most vivid
-## sheet colour, or white.
-func _fighter_color(id: int) -> Color:
+## The name colour of fighter [param id] using [param ability_id]: a hero's class's colour (or
+## the skin's it wears on the ability), a monster's most vivid sheet colour, or white.
+func _fighter_color(id: int, ability_id: StringName) -> Color:
 	if id < Expedition.FIRST_MONSTER_ID:
-		return UiColours.colour(hit_colours.name_of(id))
+		return UiColours.colour(hit_colours.name_of(id, ability_id))
 	var sprite: CharacterSprite = _world.character(id)
 	return _vivid(sprite) if sprite != null else UiColours.colour(UiColours.WHITE)
 

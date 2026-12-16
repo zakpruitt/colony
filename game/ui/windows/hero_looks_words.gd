@@ -9,12 +9,14 @@ extends RefCounted
 enum State { PRICE, OWNED, WORN, ARMED, NEEDS }
 
 ## The heading of each kind, in [enum CosmeticDef.Kind] order.
-const HEADINGS: Array[String] = ["Colourways", "Effects", "Hats", "Skins", "Ability skins"]
+const HEADINGS: Array[String] = ["Colourways", "Effects", "Hats", "Skins", "Abilities"]
 const OWNED_WORDS: String = "Owned"
 const WORN_WORDS: String = "Worn"
 const ARMED_WORDS: String = "Buy for %s?"
 const NEEDS_WORDS: String = "Needs %s more gold"
 const TRYING_WORDS: String = "Trying on: %s"
+## An ability skin's row: the skin's name, then its ability's.
+const SKIN_NAME: String = "%s: %s"
 
 var _simulation: Simulation
 var _hero_id: int
@@ -98,6 +100,15 @@ func is_worn(id: StringName) -> bool:
 ## The heading over cosmetics of [param kind].
 static func heading(kind: CosmeticDef.Kind) -> String:
 	return HEADINGS[kind]
+
+
+## The name on cosmetic [param id]'s row: its own, and an ability skin's ability's after it.
+static func row_name(id: StringName) -> String:
+	var def: CosmeticDef = Content.cosmetic(id)
+	var ability: AbilityDef = Content.ability(def.ability) if not def.ability.is_empty() else null
+	if def.kind != CosmeticDef.Kind.ABILITY_SKIN or ability == null:
+		return def.display_name
+	return SKIN_NAME % [def.display_name, ability.display_name]
 
 
 ## What the page says under the figure while cosmetic [param id] is tried on (&"": nothing).

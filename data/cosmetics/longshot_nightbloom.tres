@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CosmeticDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/cosmetic_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"longshot_nightbloom"
+display_name = "Nightbloom"
+description = "Draws Longshot in the violet of a night flower."
+kind = 4
+hero_class = &"ranger"
+ability = &"longshot"
+price = 400000
+order = 27

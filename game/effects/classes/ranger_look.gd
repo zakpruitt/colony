@@ -16,11 +16,6 @@ func _init(by: RangerDrawer) -> void:
 	drawer = by
 
 
-## The colours of the class.
-func tone() -> DeepglowTone:
-	return drawer.tone()
-
-
 ## The effect among [param ability]'s that lands on the floor again and again (a patch), or null.
 static func patch_of(ability: AbilityDef) -> AbilityEffect:
 	for effect: AbilityEffect in ability.effects:

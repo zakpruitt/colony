@@ -247,6 +247,20 @@ outline, or reach what the hero throws: its numbers, bolts, abilities and words 
 colour. It is done in the shader from `TIME`; a new effect is a row in `HeroEffects.KINDS`, a
 branch in `effected`, and its numbers in both places.
 
+### Ability skins
+
+`HeroLooks.ability_tone` (`game/art/hero_looks.gd`, spec 235). An ability skin is a tone for one
+ability of one class: three lines of the Deepglow list, `<id>`, `<id>_hot` and `<id>_dim`, made by
+the colourway rule (`_hot` 70% of the way to white, `_dim` at 42%); a skin in `data/` without its
+three lines fails `test_235`. It **may** change the colour of everything that ability draws: its
+shapes, sparks, floor marks and bolts, the sparks and numbers of its blows, and the name in its
+callout. It **may not** change the ability's shapes, timing or sound, anything else the hero draws
+(its figure, its other abilities, its plain strikes and its picture in the frames all keep the
+colourway's or the class's colour), or what the ability does. Choose a skin's colour far
+round the wheel from its class's colour and both of that class's colourways (so a skinned cast never
+reads as an ordinary one), and bright, its brightest channel near 255, so its `_dim` still shows on
+the black.
+
 ## Monsters in Deepglow
 
 | Monster | Area (its light) | Sheet size | Parts |

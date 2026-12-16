@@ -163,8 +163,8 @@ func _end_rise(id: int) -> void:
 
 func _throw_sparks(at: Vector2, facing: float) -> void:
 	if _spark_colours.is_empty():
-		var tone: DeepglowTone = _drawer.tone()
-		_spark_colours.assign([Color.WHITE, tone.hot, tone.colour, tone.colour])
+		var worn: DeepglowTone = _drawer.tone()
+		_spark_colours.assign([Color.WHITE, worn.hot, worn.colour, worn.colour])
 	var rng: RandomNumberGenerator = _drawer._rng
 	var from := Vector2(at.x + 6.0 * facing, at.y - 2.0)
 	for i: int in LANDING_SPARKS:
@@ -179,7 +179,7 @@ func _throw_sparks(at: Vector2, facing: float) -> void:
 
 ## Each column rises fast, sinks back and wavers, three pixels wide in its lower part.
 func _draw_columns(act: ClassDrawer.Act) -> void:
-	var tone: DeepglowTone = _drawer.tone()
+	var worn: DeepglowTone = _drawer.tone()
 	var base: int = roundi(act.at.y) - 1
 	for index: int in COLUMNS:
 		var share: float = (act.age - column_start(index)) / COLUMN_LIFE
@@ -194,7 +194,7 @@ func _draw_columns(act: ClassDrawer.Act) -> void:
 			var waver: int = roundi(sin(y * 0.7 + act.age * 30.0 + index) * (y / 12.0))
 			for side: int in range(-wide, wide + 1):
 				var hot: bool = side == 0 and y < height * COLUMN_HOT
-				_drawer.px(Vector2(x + side + waver, base - y), tone.hot if hot else tone.colour)
+				_drawer.px(Vector2(x + side + waver, base - y), worn.hot if hot else worn.colour)
 
 
 ## Each shard flies from a steady start by its act's salt, falls to the floor and blinks out: two
@@ -230,12 +230,12 @@ func _shape_crack(crack: KnightDrawer.Look) -> void:
 
 ## The crack: dim, its specks hot while they are, its pixels blinking out one by one as it goes.
 func _draw_crack(crack: KnightDrawer.Look) -> void:
-	var tone: DeepglowTone = _drawer.tone()
+	var worn: DeepglowTone = _drawer.tone()
 	var share: float = crack.age / maxf(crack.life, 0.01)
 	var going: float = clampf((share - CRACK_GOING) / (1.0 - CRACK_GOING), 0.0, 1.0)
 	var hot: bool = crack.age < CRACK_HOT or _drawer._world.simulation.tick <= crack.hot_until
-	var speck: Color = tone.hot if hot else tone.colour
+	var speck: Color = worn.hot if hot else worn.colour
 	for i: int in crack.pixels.size():
 		if crack.blinks[i] >= going:
 			var place: Vector2 = crack.pixels[i]
-			_drawer._put(int(place.x), int(place.y), speck if crack.kinds[i] == 1 else tone.dim)
+			_drawer._put(int(place.x), int(place.y), speck if crack.kinds[i] == 1 else worn.dim)

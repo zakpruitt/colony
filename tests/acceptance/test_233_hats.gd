@@ -595,8 +595,8 @@ func test_r7_the_looks_page_lists_them() -> void:
 	for heading: Label in page.headings:
 		if heading.is_visible_in_tree():
 			headings.append(heading.text)
-	# Spec 234 lists the effects after the hats.
-	var after: Array[String] = ["Colourways", "Hats", "Effects"]
+	# Spec 234 lists the effects after the hats, and spec 235 the ability skins after those.
+	var after: Array[String] = ["Colourways", "Hats", "Effects", "Abilities"]
 	assert_eq(headings, after, "a Hats heading after")
 	var ids: Array[StringName] = []
 	for row: HeroLooksPage.Row in page.rows:
@@ -605,7 +605,7 @@ func test_r7_the_looks_page_lists_them() -> void:
 	for hat: Array in HATS:
 		hats.append(hat[0] as StringName)
 	assert_eq(ids.slice(2, 6), hats, "the four hats' rows, next")
-	assert_eq(ids.size(), 8, "after the knight's two colourways, before the two effects")
+	assert_eq(ids.size(), 9, "after the knight's two colourways, before two effects and a skin")
 	var hats_heading: Label = page.headings[1]
 	var colourway_row: HeroLooksPage.Row = page.row_of(VERDIGRIS)
 	for id: StringName in hats:

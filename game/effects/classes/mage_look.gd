@@ -18,11 +18,6 @@ func _init(by: MageDrawer) -> void:
 	drawer = by
 
 
-## The colours of the class.
-func tone() -> DeepglowTone:
-	return drawer.tone()
-
-
 ## A four-pointed flash [param since] seconds old at [param at], its arms [param long] pixels at
 ## first, shrinking over [constant FLASH_LIFE].
 func flash_at(at: Vector2, since: float, long: float) -> void:

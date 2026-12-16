@@ -16,11 +16,6 @@ func _init(by: RogueDrawer) -> void:
 	drawer = by
 
 
-## The colours of the class.
-func tone() -> DeepglowTone:
-	return drawer.tone()
-
-
 ## The first effect [param augment_id] adds, as the augment has it, if [param ability] (as its
 ## user holds it) holds that very effect; null otherwise, a widened copy too. Unlike
 ## [method DrawerEffects.added_by], which answers the held copy, a widened one included.
