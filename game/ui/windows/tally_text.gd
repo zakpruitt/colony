@@ -259,8 +259,8 @@ func roll(delta: float) -> void:
 		_show_number(i, roundi(_rolls[i].value))
 
 
-## The width of the abilities' name column: the longest ability name in the data, or
-## the longest of the other names a line can have, whichever is wider.
+## The width of the abilities' name column: the longest name a line can have, an ability's, a
+## charm's, a status's, or a strike's, a heal's or the others' line.
 static func ability_name_width() -> int:
 	var widest: int = UiText.width("Others")
 	for id: StringName in Content.ability_ids():
@@ -270,6 +270,8 @@ static func ability_name_width() -> int:
 		widest = maxi(widest, UiText.width(named))
 	for kind: int in AbilityEffect.Status.size():
 		widest = maxi(widest, UiText.width(ShownStatus.status_name(kind)))
+	for id: StringName in Content.charm_ids():
+		widest = maxi(widest, UiText.width(Content.charm(id).display_name))
 	return widest
 
 

@@ -54,6 +54,13 @@ static func lower_first(text: String) -> String:
 	return text.left(1).to_lower() + text.substr(1) if not text.is_empty() else ""
 
 
+## [param name] after the article it takes, by the sound it starts with as a vowel's letter
+## shows it: [code]a Ghoul[/code], [code]an Ogre[/code], [code]an Imp Cinder[/code].
+static func with_article(name: String) -> String:
+	var vowel: bool = not name.is_empty() and "aeiou".contains(name.left(1).to_lower())
+	return ("an %s" if vowel else "a %s") % name
+
+
 ## Where [param control] is, as a rectangle in the screen's 640x360 pixels (where input events
 ## and the world are), wherever it is drawn: through its canvas layer's transform, never a
 ## camera's (a [Hud] built alone in a test sits on no layer, beside a world's camera).

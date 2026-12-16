@@ -8,7 +8,8 @@ extends Node
 ## guardian slain, an upgrade bought, a microskill learned, a quest done (with its reward), passed
 ## by or sprung (with the microskill it needed), a gate opened or passed for want of its microskill
 ## and what a cache paid ([SidePathWords]), a class's artifact found, a hero recruited and a hero
-## gone down in another's place, a pet found ([method PetsTab.journal_line]), an order changed, a
+## gone down in another's place, a pet found ([method PetsTab.journal_line]), each charm found
+## ([method CharmWords.journal_line]: its first, a new rank, one more), an order changed, a
 ## talent point gained, a node taken, and the first of each resource gathered, each upgrade a
 ## guardian slain opens, once, and each rank of an area's mastery gained ([method mastery_line]). A
 ## benched hero's level up is written at most once a real minute ([constant BENCH_SECONDS]), at the
@@ -63,6 +64,7 @@ const TONES: Dictionary[SimEvent.Kind, StringName] = {
 	SimEvent.Kind.HERO_RECRUITED: UiColours.GOLD,
 	SimEvent.Kind.MASTERY_GAINED: UiColours.GOLD,
 	SimEvent.Kind.PET_FOUND: UiColours.GOLD,
+	SimEvent.Kind.CHARM_FOUND: UiColours.GOLD,
 	SimEvent.Kind.PARTY_WIPED: UiColours.SOFT,
 	SimEvent.Kind.QUEST_MISSED: UiColours.SOFT,
 	SimEvent.Kind.GATE_SEALED: UiColours.SOFT,
@@ -102,6 +104,8 @@ var _told_open: Dictionary[StringName, bool] = {}
 var _caches: CacheReader = CacheReader.new()
 ## The tick of each benched hero's last line, by hero id.
 var _bench_told: Dictionary[int, int] = {}
+## The charms' finds as heard, which tell a first find and a new rank from one more.
+var _charm_finds: CharmWords.Heard
 
 
 func _init() -> void:
@@ -123,6 +127,7 @@ func setup(simulation: Simulation, world: World) -> void:
 	for id: StringName in Content.upgrade_ids():
 		if simulation.upgrades.is_open(id):
 			_told_open[id] = true
+	_charm_finds = CharmWords.Heard.new(simulation.charms)
 	if world != null:
 		world.listeners.hear(_on_sim_event)
 	advance(0.0)
@@ -366,6 +371,12 @@ func _sentence(event: SimEvent) -> String:
 			var dropper: StringName = PetsTab.dropper_of(event)
 			if not pet.is_empty() and not dropper.is_empty():
 				sentence = PetsTab.journal_line(pet, dropper)
+		SimEvent.Kind.CHARM_FOUND:
+			var find: CharmWords.Find = _charm_finds.hear(event)
+			var charm: StringName = CharmWords.charm_of(event)
+			if charm != &"":
+				var finds: int = _charm_finds.finds(charm)
+				sentence = CharmWords.journal_line(Content.charm(charm), find, finds)
 	return sentence
 
 

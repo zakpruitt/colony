@@ -127,7 +127,7 @@ static func area_of(pet: StringName) -> StringName:
 
 
 ## Monster [param monster] in a sentence: an area's guardian is [code]the Slime King[/code],
-## any other [code]a Slime[/code].
+## any other [code]a Slime[/code] or [code]an Ogre[/code].
 static func dropper(monster: StringName) -> String:
 	var def: MonsterDef = Content.monster(monster)
 	if def == null:
@@ -135,7 +135,7 @@ static func dropper(monster: StringName) -> String:
 	for id: StringName in Content.area_ids():
 		if Content.area(id).guardian == monster:
 			return "the %s" % def.display_name
-	return "a %s" % def.display_name
+	return UiFormat.with_article(def.display_name)
 
 
 ## Each monster that drops pet [param pet] and how rarely, a line each:

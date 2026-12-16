@@ -2,7 +2,7 @@ class_name AwayStory
 extends RefCounted
 ## What the report after time away says: how long the party was away and what changed, as rows
 ## of a short list, each a label and a value (a number, where there is one), the first how long,
-## then a gold row for each pet found;
+## then a gold row for each pet found and each charm first found or ranked up;
 ## and what was gained, the gold and each resource gathered, as numbers ([method gains]), which
 ## are not among the rows. A row is shown only when there is something to say. [AwayWindow] draws
 ## it.
@@ -80,6 +80,7 @@ static func rows(report: AwayReport, party: Party) -> Array[Row]:
 	var made: Array[Row] = []
 	made.append(Row.new("Away", duration(report.seconds)))
 	_pet_rows(report, made)
+	_charm_rows(report, made)
 	_first_rows(report, made)
 	made.append(Row.new(where(report), ""))
 	made.append(Row.new("Slain", UiFormat.group_thousands(report.kills)))
@@ -132,6 +133,23 @@ static func _pet_rows(report: AwayReport, made: Array[Row]) -> void:
 		if found.x < 0 or found.x >= pets.size() or found.y < 0 or found.y >= monsters.size():
 			continue
 		var row := Row.new(PetsTab.away_line(pets[found.x], monsters[found.y]), "")
+		row.tone = UiColours.GOLD
+		made.append(row)
+
+
+## A gold row for each charm first found or ranked up: [code]Found Ghoul Tooth, dropped by a
+## Ghoul[/code] (with [code], now rank 2[/code] past rank 1), or [code]Ghoul Tooth reached rank
+## 3[/code].
+static func _charm_rows(report: AwayReport, made: Array[Row]) -> void:
+	for id: StringName in report.charm_ranks:
+		var def: CharmDef = Content.charm(id)
+		if def == null:
+			continue
+		var rank: int = report.charm_ranks[id]
+		var line: String = CharmWords.reached_text(def, rank)
+		if report.charms_new.has(id):
+			line = CharmWords.away_found(def, rank)
+		var row := Row.new(line, "")
 		row.tone = UiColours.GOLD
 		made.append(row)
 

@@ -243,30 +243,54 @@ game has none. Each kill of that kind rolls once for its charm, and time away ro
 Found again, a charm grows stronger: it has five ranks, reached at 1, 3, 6, 10 and 15 finds in all, and
 at 15 it drops no more, so every area stays worth a visit for a long time.</p>
 <div class="table-wrap"><table>
-  <tr><th>Charm</th><th>Dropped by</th><th>What it does at rank 1</th><th>Each rank after adds</th></tr>
-  <tr><td><strong>Jelly Bead</strong></td><td>Slime</td><td>Struck, 15% of the time: the one who struck is <em>slowed</em> for 3 seconds, 40% longer between its strikes.</td><td>+5% chance</td></tr>
-  <tr><td><strong>Bat Ear</strong></td><td>Cave bat</td><td>Struck, 10%: the wearer turns <em>nimble</em> for 2 seconds, and half the strikes at it miss.</td><td>+3% chance</td></tr>
-  <tr><td><strong>Silk Knot</strong></td><td>Spider</td><td>Every 6th strike: the one struck is <em>weakened</em> for 3 seconds, dealing 80%.</td><td>+0.5 s</td></tr>
-  <tr><td><strong>Goblin Coin</strong></td><td>Goblin</td><td>On a kill: the wearer is <em>hasted</em> for 3 seconds, a quarter less between its strikes.</td><td>+0.5 s</td></tr>
-  <tr><td><strong>Mud Heart</strong></td><td>Mud golem</td><td>As a fight starts: a <em>shield</em> of 8% of the wearer's maximum health, for 8 seconds.</td><td>+2% of health</td></tr>
-  <tr><td><strong>Hound Whistle</strong></td><td>Clay hound</td><td>As a fight starts: the wearer is <em>hasted</em> for 4 seconds, 30% less between its strikes.</td><td>+1 s</td></tr>
-  <tr><td><strong>Ogre Knuckle</strong></td><td>Ogre</td><td>On a crit: half the wearer's damage to everyone within 1.5 tiles of the one struck.</td><td>+12.5% of damage</td></tr>
-  <tr><td><strong>Knucklebone</strong></td><td>Skeleton</td><td>Every 5th strike is 1.5 times as strong.</td><td>+0.125 times</td></tr>
-  <tr><td><strong>Ghoul Tooth</strong></td><td>Ghoul</td><td>A hit, 10% of the time: the wearer heals 2% of its maximum health.</td><td>+0.5% of health</td></tr>
-  <tr><td><strong>Wraith Lantern</strong></td><td>Wraith</td><td>Below 30% health, once a fight: the wearer is <em>untouchable</em> for 2 seconds.</td><td>+0.5 s</td></tr>
-  <tr><td><strong>Imp Cinder</strong></td><td>Fire imp</td><td>A hit, 12%: the one struck <em>burns</em> for 3 seconds, each second 30% of the wearer's damage.</td><td>+7.5% of damage</td></tr>
-  <tr><td><strong>Beetle Shard</strong></td><td>Crystal beetle</td><td>Struck, 15%: 60% of the wearer's damage back at the one who struck.</td><td>+15% of damage</td></tr>
-  <tr><td><strong>Horror's Eye</strong></td><td>Deep horror</td><td>A hit, 10%: the one struck is <em>marked</em> for 4 seconds, taking 20% more.</td><td>+2% chance</td></tr>
+  <tr><th></th><th>Charm</th><th>Dropped by</th><th>What it does at rank 1 (as its card says)</th><th>Each rank after adds</th></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Jelly Bead" title="Jelly Bead" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_charms.png);background-position:-0px 0;background-size:416px 32px"></span></td><td><strong>Jelly Bead</strong></td><td>Slime</td><td>When struck, 15% chance to slow the striker by 40% for 3 s.</td><td>+5% chance</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Bat Ear" title="Bat Ear" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_charms.png);background-position:-32px 0;background-size:416px 32px"></span></td><td><strong>Bat Ear</strong></td><td>Cave bat</td><td>When struck, 10% chance to let the wearer dodge 50% of strikes for 2 s.</td><td>+3% chance</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Silk Knot" title="Silk Knot" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_charms.png);background-position:-64px 0;background-size:416px 32px"></span></td><td><strong>Silk Knot</strong></td><td>Spider</td><td>Every 6th strike weakens the target by 20% for 3 s.</td><td>+0.5 s</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Goblin Coin" title="Goblin Coin" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_charms.png);background-position:-96px 0;background-size:416px 32px"></span></td><td><strong>Goblin Coin</strong></td><td>Goblin</td><td>Each kill hastes the wearer by 25% for 3 s.</td><td>+0.5 s</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Mud Heart" title="Mud Heart" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_charms.png);background-position:-128px 0;background-size:416px 32px"></span></td><td><strong>Mud Heart</strong></td><td>Mud golem</td><td>Starting a fight shields the wearer for 8% of its health, for 8 s.</td><td>+2% of health</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Hound Whistle" title="Hound Whistle" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_charms.png);background-position:-160px 0;background-size:416px 32px"></span></td><td><strong>Hound Whistle</strong></td><td>Clay hound</td><td>Starting a fight hastes the wearer by 30% for 4 s.</td><td>+1 s</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Ogre Knuckle" title="Ogre Knuckle" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_charms.png);background-position:-192px 0;background-size:416px 32px"></span></td><td><strong>Ogre Knuckle</strong></td><td>Ogre</td><td>Each crit deals 50% of the wearer's damage to all within 1.5 tiles of the target.</td><td>+12.5% of damage</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Knucklebone" title="Knucklebone" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_charms.png);background-position:-224px 0;background-size:416px 32px"></span></td><td><strong>Knucklebone</strong></td><td>Skeleton</td><td>Every 5th strike hits 50% harder.</td><td>+0.125 times</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Ghoul Tooth" title="Ghoul Tooth" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_charms.png);background-position:-256px 0;background-size:416px 32px"></span></td><td><strong>Ghoul Tooth</strong></td><td>Ghoul</td><td>On a hit, 10% chance to heal the wearer for 2% of its health.</td><td>+0.5% of health</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Wraith Lantern" title="Wraith Lantern" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_charms.png);background-position:-288px 0;background-size:416px 32px"></span></td><td><strong>Wraith Lantern</strong></td><td>Wraith</td><td>Once a fight, falling below 30% health makes the wearer untouchable for 2 s.</td><td>+0.5 s</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Imp Cinder" title="Imp Cinder" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_charms.png);background-position:-320px 0;background-size:416px 32px"></span></td><td><strong>Imp Cinder</strong></td><td>Fire imp</td><td>On a hit, 12% chance to burn the target for 30% of the wearer's damage a second, for 3 s.</td><td>+7.5% of damage</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Beetle Shard" title="Beetle Shard" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_charms.png);background-position:-352px 0;background-size:416px 32px"></span></td><td><strong>Beetle Shard</strong></td><td>Crystal beetle</td><td>When struck, 15% chance to deal 60% of the wearer's damage to the striker.</td><td>+15% of damage</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Horror's Eye" title="Horror's Eye" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_charms.png);background-position:-384px 0;background-size:416px 32px"></span></td><td><strong>Horror's Eye</strong></td><td>Deep horror</td><td>On a hit, 10% chance to mark the target to take 20% more for 4 s.</td><td>+2% chance</td></tr>
 </table></div>
 <p>A hero wears at most one charm and a charm is worn by one hero at a time: put it on another hero and
 it comes off the first. A benched hero can wear one too. In a fight the charm is the wearer's last
 trick, after its abilities, and follows the same rules (the dead and the untouchable get nothing). It is
 no talent and takes no point. A fight keeps the charms and ranks it began with; a new find or a change
 of who wears what counts from the next fight. A charm found and worn by nobody changes nothing. The game
-saves how many times each charm was found and who wears which. On screen a charm shows only what its
-hit, heal or status shows already (numbers, status marks), and the Tally credits its damage to it by
-name. The window to put charms on, and the banner for a find, are still to come
-<span class="tag planned">Planned</span>.</p>
+saves how many times each charm was found and who wears which. The Tally credits a charm's damage to it
+by name.</p>
+<p><strong>Wearing one.</strong> A hero window's Hero tab ends with the hero's charm, across the page
+under the stats and skills, with no heading line of its own. At its left is the charm this hero wears:
+its picture, then the word <em>Charm</em> before its name, its rank as five small pips, and what it does at that rank with the numbers worked out (<em>When struck, 20% chance to
+slow the striker by 40% for 3 s</em>), or <em>Charm</em> and <em>No charm worn</em>. Under it, in a row of its own, is the
+whole collection, a cell for each of the thirteen in the order of the table, with its rank as pips
+under it. A charm not found yet is a
+grey silhouette. The one this hero wears is framed bright; one another hero wears is framed and washed in
+that hero's class colour. Click a found charm to put it on this hero (it comes off whoever wore it, on the
+game's next tick, and every open hero window shows the change at once); click the one it wears to take it
+off. A benched hero's window works the same. Rest the mouse on a cell for its card: the name and rank, what
+it does now and at the next rank, how many more finds the next rank needs (<em>3 more to rank 3</em>) and
+who wears it (<em>Worn by the Knight</em>). On a charm not found yet the card says which area to look in
+(<em>Something drops it in the Old Crypt.</em>) and, once you have opened that area, who drops it and how
+rarely (<em>Wraith: 1 in 500</em>).</p>
+<p><strong>A find.</strong> A charm's first find gets the big banner with its picture (<em>Ghoul Tooth
+found!</em> over <em>It dropped from a Ghoul. Wear it on the Hero page.</em>); a find that brings a new rank
+gets the banner an upgrade's milestone has (<em>Ghoul Tooth, rank 2</em> over what it now does). Every find
+writes a gold line in the journal: <em>A Ghoul dropped a Ghoul Tooth!</em>, <em>Ghoul Tooth reached rank
+2</em>, or <em>Another Ghoul Tooth: 2 more to rank 3</em>. A find too old to show (after a stall) writes its
+line alone. The report after time away has a gold line for each charm first found or ranked up while the
+game was closed (<em>Found Ghoul Tooth, dropped by a Ghoul, now rank 2</em>, <em>Jelly Bead reached rank
+3</em>).</p>
+<p><strong>At work.</strong> When a worn charm does its trick in a fight, its picture pops over the
+wearer's head for half a second, at most once a second for each hero; no name is written and the body
+makes no move for it. What the trick does shows as any hit, heal or status does (numbers, status
+marks).</p>
 
 <aside class="built-by"><h2 class="small" id="built-by">Built by these specs</h2>
   <p>Each landed on <code>dev</code> as one pull request; the spec says what was asked and its "As built" what was made. The board is <code>specs/README.md</code>.</p>
@@ -282,6 +306,7 @@ name. The window to put charms on, and the banner for a find, are still to come
     <li>240 A pet at the party's heels</li>
     <li>241 Pets at Camp</li>
     <li>246 Charms in the simulation</li>
+    <li>247 Charms worn and seen</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="camp.html">&larr; Camp and gold</a><a href="gallery.html">Pictures &rarr;</a></nav>

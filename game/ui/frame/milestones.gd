@@ -15,12 +15,17 @@ extends Node
 ## [br]- a new safe stage bursts the place panel's [code]Safe N[/code] and steps it up
 ## ([method PlacePanel.step_safe]); a stage no further than the safe one it knows does nothing;
 ## [br]- a pet found gets the grand banner, the pet's picture and its sound:
-## [code]Gloop found![/code] over [code]It dropped from a Slime. Take it along at Camp.[/code].
+## [code]Gloop found![/code] over [code]It dropped from a Slime. Take it along at Camp.[/code];
+## [br]- a charm's first find gets the grand banner with its picture: [code]Ghoul Tooth
+## found![/code] over [code]It dropped from a Ghoul. Wear it on the Hero page.[/code]; a find that
+## brings a new rank the banner an upgrade's milestone has, [code]Ghoul Tooth, rank 2[/code] over
+## what it does at that rank; any other find none (the journal writes each).
 ##
 ## Only for what just happened: nothing starts for an event that is not recent or while the world is
 ## catching up ([method UiMoment.may_start]), and a catch-up clears what is running (the HUD snaps
-## its hero frames on the same stall). Every burst and banner here but a pet's is quiet: each of
-## those events has a sound of its own, and a find has none but the banner's. It reads the
+## its hero frames on the same stall). Every burst and banner here but a find's (a pet's or a
+## charm's) is quiet: each of those events has a sound of its own, and a find has none but the
+## banner's. It reads the
 ## simulation and changes nothing in it.
 
 static var _pictures: Dictionary[StringName, Texture2D] = {}
@@ -38,6 +43,8 @@ var _slain: SimEvent
 var _slain_guardian: StringName
 var _slain_area: StringName
 var _opened: Array[StringName] = []
+## The charms' finds as heard, which tell a first find and a new rank from one more.
+var _charm_finds: CharmWords.Heard
 
 
 ## Hears [param world]'s events from now on, marking them on [param hud]'s frame through
@@ -50,6 +57,7 @@ func setup(simulation: Simulation, world: World, hud: Hud, moment: UiMoment) -> 
 	_moment = moment
 	_area = simulation.expedition.place
 	_safe = simulation.expedition.last_stable_depth
+	_charm_finds = CharmWords.Heard.new(simulation.charms)
 	world.listeners.hear(_on_sim_event)
 
 
@@ -80,6 +88,8 @@ func _on_sim_event(event: SimEvent) -> void:
 					PetsTab.banner_line(PetsTab.dropper_of(event)),
 					event
 				)
+		SimEvent.Kind.CHARM_FOUND:
+			_on_charm_found(event)
 		SimEvent.Kind.LEVEL_UP:
 			var frame: HeroFrameView = _frame_of(event.target_id)
 			if frame != null and _moment.may_start(event):
@@ -128,7 +138,7 @@ static func guardian_picture(monster_id: StringName) -> Texture2D:
 	return picture
 
 
-## A pet's headline: [code]Gloop found![/code].
+## A pet's or a charm's first headline: [code]Gloop found![/code].
 static func found_text(pet: String) -> String:
 	return "%s found!" % pet
 
@@ -154,6 +164,20 @@ static func opened_text(areas: Array[StringName]) -> String:
 ## What an area gives, by its resource: [code]It gives clay[/code].
 static func gives_text(resource: StringName) -> String:
 	return "It gives %s" % ResourceIcon.plural(resource)
+
+
+## A charm was found: its first find and a new rank get a banner.
+func _on_charm_found(event: SimEvent) -> void:
+	var find: CharmWords.Find = _charm_finds.hear(event)
+	var id: StringName = CharmWords.charm_of(event)
+	if id == &"" or find == CharmWords.Find.AGAIN:
+		return
+	var def: CharmDef = Content.charm(id)
+	if find == CharmWords.Find.FIRST:
+		_moment.announce(id, found_text(def.display_name), CharmWords.banner_line(def), event)
+		return
+	var rank: int = CharmDef.rank_at(_charm_finds.finds(id))
+	_moment.announce(id, CharmWords.rank_text(def, rank), CharmWords.does_text(def, rank), event)
 
 
 ## A guardian was slain: its banner waits for the areas opened on the same tick.
