@@ -420,4 +420,4 @@ worth hunting. All of these are provisional, merge into `dev` and wait for his p
 | 246 | [Charms in the simulation](246-charms-in-the-simulation/spec.md) (one rare drop for each ordinary monster; a hero wears one for a trick; found again it ranks up): landed ([#245](https://github.com/zakpruitt/colony/pull/245); seven or eight charms found in ten hours, gold +1%, no area over 10.2% sooner) | 245 |
 | 247 | [Charms worn and seen](247-charms-worn-and-seen/spec.md) (the collection on the Hero page, the find announced, the charm seen at work): landed ([#246](https://github.com/zakpruitt/colony/pull/246)) | 246 |
 | 248 | [Champions in the simulation](248-champions/spec.md) (one monster in forty is tougher and worth far more): in-progress | 246 |
-| 249 | [Champions seen](249-champions-seen/spec.md) (the ring, the crown, the callout, the journal and the away report): provisional | 247, 248 |
+| 249 | [Champions seen](249-champions-seen/spec.md) (the ring, the crown, the callout, the journal and the away report): in-progress | 247, 248 |
