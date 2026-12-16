@@ -407,3 +407,16 @@ process. What the lead specs alone tonight is provisional, merges into `dev` and
 | 242 | The guides (not a spec: built by the lead): `CLAUDE.md`, which every agent loads whole, cut from 39 KB to 11; its lessons moved word for word to `docs/guides/`, one guide a part of the game, and a tool test holds the size: landed | none |
 | 243 | [Big numbers that read](243-big-numbers-that-read/spec.md) (a hero's XP in thousands, a Colony price past 999 that fits its row, a journal that cuts no row in half): landed ([#238](https://github.com/zakpruitt/colony/pull/238); provisional; a swap's line that is still too long leaves the payer to the card) | 229 |
 | 244 | [Something to burn](244-something-to-burn/spec.md) (numbers only: the Colony's resource prices set where 229 could not put them, so embers are spent and the Colony lasts to its 250 hours): landed ([#240](https://github.com/zakpruitt/colony/pull/240); provisional; the Colony maxed at 287, 271 and 236 h, embers at 100 h from over a million to about half of one; one quiet stretch of about 15 h on seed 1 and 12 h on seed 2, left for 237's looks to fill) | 229, 239, 243 |
+
+### Finds (2026-12-16 on)
+
+Zak said the pets could be a bit stronger, and to go on improving the game where it is weakest. The
+lead's reading: after the fourth area opens, near hour 7, nothing new is ever found and no monster is
+worth hunting. All of these are provisional, merge into `dev` and wait for his playtest.
+
+| Spec | Status | Depends on |
+|---|---|---|
+| 245 | [Pets worth taking](245-pets-worth-taking/spec.md) (each pet's help about doubled; gold still within 5% of none's): in-progress | 239, 241 |
+| 246 | [Charms in the simulation](246-charms-in-the-simulation/spec.md) (one rare drop for each ordinary monster; a hero wears one for a trick; found again it ranks up): provisional | 245 |
+| 247 | [Charms worn and seen](247-charms-worn-and-seen/spec.md) (the collection on the Hero page, the find announced, the charm seen at work): provisional | 246 |
+| 248 | [Champions](248-champions/spec.md) (one monster in forty is tougher, plainly marked and worth far more): provisional | 246 |
