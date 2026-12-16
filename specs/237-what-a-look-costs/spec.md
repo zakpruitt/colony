@@ -45,7 +45,8 @@ the upgrades, and closes the pass: the wiki, the pictures and the roadmap are ma
   one ("Needs 1 more glowcap", "1 more old bone"); clay stays clay. (Added by the lead on
   2026-12-16: since 244 a Colony rank's first price is 1 of each.)
 - **R5. The pass is written down.** The wiki's every page the pass touched is read against `data/`
-  and corrected; its media are retaken (`python tools/wiki_media.py`); `docs/balance.md` gains the
+  and corrected; its media are retaken (`python tools/wiki_media.py`) by the lead, once, after 240
+  and 241 land, as both change what is on screen; `docs/balance.md` gains the
   price table with the income it stands on; `docs/design/plan.md`'s economy and cosmetics say what
   is built. `docs/deepglow-roadmap.md` gains the pass: what landed, what the lead decided for Zak
   to judge in play, and what is left over (the lead gives the list).
