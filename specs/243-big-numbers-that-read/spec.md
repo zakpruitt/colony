@@ -1,9 +1,9 @@
 # 243 — Big numbers that read
 
-- **Status:** in-progress (provisional, 2026-12-16)
+- **Status:** landed on dev (2026-12-16)
 - **Milestone:** The overnight run
 - **Depends on:** 229
-- **Pull request:** —
+- **Pull request:** [#238](https://github.com/zakpruitt/colony/pull/238)
 
 ## Intent
 

@@ -405,5 +405,5 @@ process. What the lead specs alone tonight is provisional, merges into `dev` and
 | Spec | Status | Depends on |
 |---|---|---|
 | 242 | The guides (not a spec: built by the lead): `CLAUDE.md`, which every agent loads whole, cut from 39 KB to 11; its lessons moved word for word to `docs/guides/`, one guide a part of the game, and a tool test holds the size: landed | none |
-| 243 | [Big numbers that read](243-big-numbers-that-read/spec.md) (a hero's XP in thousands, a Colony price past 999 that fits its row, a journal that cuts no row in half): provisional, in-progress | 229 |
+| 243 | [Big numbers that read](243-big-numbers-that-read/spec.md) (a hero's XP in thousands, a Colony price past 999 that fits its row, a journal that cuts no row in half): landed ([#238](https://github.com/zakpruitt/colony/pull/238); provisional; a swap's line that is still too long leaves the payer to the card) | 229 |
 | 244 | [Something to burn](244-something-to-burn/spec.md) (numbers only: the Colony's resource prices set where 229 could not put them, so embers are spent and the Colony lasts to its 250 hours): provisional, waits for 239 and 243 | 229, 239, 243 |
