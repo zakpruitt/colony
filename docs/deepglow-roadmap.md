@@ -169,6 +169,12 @@ bought with gold as the endgame's sink. What landed:
   first owns the whole wardrobe 42 to 57 hours after the Colony's last. A count of one resource reads
   in the singular, and a bought look's sparks keep inside the list and off its words.
 
+### 17. Pets (specs 239 to 241, 2026-12-16)
+Three pets that monsters drop rarely, one going down at a time: the simulation and the drops (239), the
+figures that trail the party and their help in a fight (240), and the find's banner, the Camp's Pets tab
+and the hints for those not found (241). Over ten real hours on seeds 1 to 3 a party finds Gloop 18% of
+the time, Wick 73%, Singe 29%, any of them 84%.
+
 ## What is left, in order
 
 1. **Zak plays `dev`.** Nothing since 2026-12-02 has been played by him. Look for the decisions
@@ -257,8 +263,7 @@ Look for these when you play. Each can be changed with a small spec.
   2.5 s and clicks pass through it); the burst as an outline and six sparks; the journal's rows
   as one sentence with a marker; the tally's caption cut to what its buttons do not say.
 - **Left over from the UI pass:** a hero window whose tab scrolls is 12 pixels wider than one
-  that does not; the hero window's XP numbers have no thousands marks; a scrolling journal can
-  show part of a row at its foot; `UiMoment.banner_clicked` is now only a test's helper and wants
+  that does not; `UiMoment.banner_clicked` is now only a test's helper and wants
   a new name.
 
 - **The economy pass (229, 244):** all eight heroes reach level 100 near 216 hours, not 300 (its
@@ -267,6 +272,11 @@ Look for these when you play. Each can be changed with a small spec.
   an old save's heroes restarted their level once when the XP curve moved (229).
 - **Left over from the economy pass:** levels come faster for a while after each push deeper; a hero
   window's Hero page has an empty lower half.
+
+- **Pets (239 to 241):** how rare each is, and that its help is small; the pet stands over the
+  heroes, so a ward does not hide it; Wick's pale blue is close to the Wraith's, told apart by size
+  and shape; the bursts where a help lands are hard to pick out in a melee (the number or mark after
+  them is clearer).
 
 ## Soft spots seen in shots
 

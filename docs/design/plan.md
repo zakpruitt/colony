@@ -90,6 +90,13 @@ Built in the economy pass (specs 221 to 237 and 244), and measured by one comman
   gold at 10 hours, an effect ten hours' gold at 100 (`docs/standards.md`, "What a look costs"). A
   player who buys every rank first owns the whole wardrobe 40 to 60 hours after the Colony's last.
 
+## Pets (built)
+
+Specs 239 to 241. A pet is a rare find, as an item is in Terraria: the party starts with none, and a kill
+may drop one, its monster rarely and its area's guardian more often. One goes down with the party at a
+time, chosen on the Camp window's Pets tab, and does one small thing in a fight: Gloop slows, Wick heals,
+Singe burns. A pet is flavour, not power: over ten hours each changes the gold earned by under 5%.
+
 ## Later phases (out of v1)
 
 - **Phase 2: Home base.** A camp the party returns to for resting, trading and upgrades.

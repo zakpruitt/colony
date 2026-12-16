@@ -215,9 +215,9 @@ def moments() -> list[Media]:
         Media("look_window", "upgrade", still=True, start=2.0),
         Media("look_guardian", "guardian_arrival", still=True, start=4.0),
         Media("guardian", "guardian_death", still=True, start=2.0),
-        Media("map", "map", still=True),
+        Media("map", "map", still=True, start=0.5),
         Media("talents", "talent", still=True, start=3.0),
-        Media("camp", "recruit", still=True),
+        Media("camp", "recruit", still=True, start=0.5),
         Media("looks", "looks", still=True, start=2.5),
     ]
     return [*clips, *pictures]
