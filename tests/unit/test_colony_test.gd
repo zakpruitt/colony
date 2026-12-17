@@ -8,7 +8,11 @@ func test_r2_a_save_path_is_removed_with_its_backups() -> void:
 	var user_dir: String = OS.get_user_data_dir()
 	assert_true(ProjectSettings.globalize_path(path).begins_with(user_dir), "under user: %s" % path)
 	assert_true(path.contains(str(OS.get_process_id())), "named for this process: %s" % path)
-	var files: Array[String] = [path, path + SaveStore.BACKUP_SUFFIX, path + SaveStore.TEMP_SUFFIX]
+	var files: Array[String] = [path]
+	for suffix: String in [
+		SaveStore.BACKUP_SUFFIX, SaveStore.TEMP_SUFFIX, SaveStore.REFUSED_SUFFIX, ".refused.2"
+	]:
+		files.append(path + suffix)
 	for file_path: String in files:
 		var file: FileAccess = FileAccess.open(file_path, FileAccess.WRITE)
 		file.store_string("{}")

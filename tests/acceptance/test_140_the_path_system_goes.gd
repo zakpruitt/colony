@@ -166,10 +166,9 @@ func _check_refused(data: Dictionary, what: String, named: Array) -> void:
 	assert_eq(main.simulation.party.gold, 0, "%s: with no gold" % what)
 	var seed_value: int = main.simulation.to_save()["seed"]
 	assert_eq(seed_value, Main.SIMULATION_SEED, "%s: from a new game's seed" % what)
-	assert_eq(FileAccess.get_file_as_string(path), text, "%s: the file is kept" % what)
 	main.save_now()
-	var kept: String = FileAccess.get_file_as_string(main.save_store.backup_path())
-	assert_eq(kept, text, "%s: kept as the backup once the new game saves" % what)
+	var kept: String = FileAccess.get_file_as_string(path + SaveStore.REFUSED_SUFFIX)
+	assert_eq(kept, text, "%s: the file is kept, though the new game saves" % what)
 	main.free()
 	_delete_saved_files()
 

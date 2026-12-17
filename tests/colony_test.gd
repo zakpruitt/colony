@@ -639,6 +639,9 @@ func _delete_saved_files() -> void:
 		for suffix: String in ["", SaveStore.BACKUP_SUFFIX, SaveStore.TEMP_SUFFIX]:
 			if FileAccess.file_exists(path + suffix):
 				DirAccess.remove_absolute(path + suffix)
+		for file: String in DirAccess.get_files_at(path.get_base_dir()):
+			if file.begins_with(path.get_file() + SaveStore.REFUSED_SUFFIX):
+				DirAccess.remove_absolute(path.get_base_dir().path_join(file))
 
 
 ## Steps [param sim] [param ticks] times and returns every event those ticks produced.
