@@ -32,9 +32,17 @@ func _main(room: Vector2i = ROOM_SMALL, settings: SoundSettings = null) -> Main:
 
 
 ## A main scene playing [param simulation] (saved to this test's file and loaded from it, as a
-## played game would be), its own processing off, laid out for [param room].
+## played game would be), its own processing off, laid out for [param room]. A recruited hero's
+## artifact counts as found: the game refuses a save where it is not.
 func _main_of(simulation: Simulation, room: Vector2i = ROOM_SMALL) -> Main:
-	assert_true(SaveStore.new(_save_path).write(simulation.to_save()), "the game is saved")
+	var found: Array[StringName] = simulation.party.artifacts
+	for hero: Hero in simulation.party.heroes:
+		if not Party.STARTING_CLASSES.has(hero.class_id) and not found.has(hero.class_id):
+			found.append(hero.class_id)
+	var saved: Dictionary = simulation.to_save()
+	var problems: PackedStringArray = Simulation.save_problems(saved)
+	assert_eq(problems, PackedStringArray(), "setup: a save the game accepts")
+	assert_true(SaveStore.new(_save_path).write(saved), "the game is saved")
 	var main: Main = make_main()
 	main.save_store = SaveStore.new(_save_path)
 	return _laid_out(main, room)

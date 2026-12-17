@@ -660,9 +660,9 @@ loads on either with the same progress.
   back unspent (`TalentSave.read`). None of these refuses a save, and a save written after loads
   unchanged.
 - **One version.** `SAVE_VERSION` is 13. A save of any other version, or of none, is refused with a
-  problem that names its version (`version: version 12, not 13`), and the game starts new; the refused
-  file stays on disk as any save the game cannot read does, and becomes the backup once the new game
-  saves. Nothing brings an older save forward (spec 140, as Zak decided on 2026-11-30): a new format
+  problem that names its version (`version: version 12, not 13`), and `Main` goes on from the
+  backup if that is accepted, else starts new. Each refused file is renamed beside the save
+  (`colony.save.refused`, then `.refused.2`), where nothing writes over it. Nothing brings an older save forward (spec 140, as Zak decided on 2026-11-30): a new format
   raises the version and leaves the saves before it to be refused. Unknown extra top-level keys are
   tolerated.
 - **The fields, and what is refused by name.** `upgrades` is a dictionary of upgrade id to rank (one
@@ -888,6 +888,7 @@ loads on either with the same progress.
 - **Files belong to `game/`.** `SaveStore` (`game/save/save_store.gd`) is given its path (default
   `user://colony.save`). It writes JSON to `<path>.tmp` and renames it into place, keeping the previous save as
   `<path>.bak`; reading falls back to the backup, then to an empty dictionary, if a file is missing or damaged.
+  `read_accepted` falls back the same way for a file its caller refuses, and sets that file aside.
 - **Time away (spec 019).** `Main` adds a `saved_at` key (real seconds since 1970) beside the simulation's
   fields when it writes; the simulation ignores it. On starting with a stamped save, `Main.time_away` gives
   the real time since, clamped to 0 to the loaded simulation's `away_cap_seconds()` (8 hours, and 2 more a

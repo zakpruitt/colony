@@ -11,6 +11,9 @@ const DEFAULT_PATH: String = "user://colony.save"
 const TEMP_SUFFIX: String = ".tmp"
 ## Appended to the save's path for the previous save.
 const BACKUP_SUFFIX: String = ".bak"
+## Appended to the save's path for a file the game refused, which nothing writes over; the next
+## ones are numbered from 2 ([code].refused.2[/code]).
+const REFUSED_SUFFIX: String = ".refused"
 
 var _path: String
 
@@ -52,9 +55,33 @@ func read() -> Dictionary:
 	return {}
 
 
+## The first of the save and its backup that is whole and that [param accepts] (data -> bool)
+## takes; an empty dictionary for neither. A whole file it refuses is set aside, renamed with
+## [constant REFUSED_SUFFIX]; a damaged one stays where it is.
+func read_accepted(accepts: Callable) -> Dictionary:
+	for path: String in [_path, backup_path()]:
+		var data: Variant = _read_dictionary(path)
+		if not (data is Dictionary):
+			continue
+		if accepts.call(data):
+			return data
+		DirAccess.rename_absolute(path, _free_refused_path())
+	return {}
+
+
 ## Where the previous save is kept.
 func backup_path() -> String:
 	return _path + BACKUP_SUFFIX
+
+
+## Where the next refused file goes: a name no file has.
+func _free_refused_path() -> String:
+	var path: String = _path + REFUSED_SUFFIX
+	var number: int = 2
+	while FileAccess.file_exists(path):
+		path = "%s%s.%d" % [_path, REFUSED_SUFFIX, number]
+		number += 1
+	return path
 
 
 ## The dictionary the file at [param path] holds as JSON, or null. Raises no engine error.

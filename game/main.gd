@@ -226,23 +226,29 @@ func _catch_up() -> void:
 	away_window = ui.show_away(away_report, simulation.party)
 
 
-## The saved game if there is a good one, otherwise a new game. A saved game that was away
-## long enough gets a [member replay] of that time.
+## The saved game if it or its backup is a good one, otherwise a new game. A saved game that
+## was away long enough gets a [member replay] of that time.
 func _load_or_new() -> Simulation:
 	if save_store != null:
-		var saved: Dictionary = save_store.read()
+		var saved: Dictionary = save_store.read_accepted(_is_good_save)
+		var loaded: Simulation = null
 		if not saved.is_empty():
-			var loaded: Simulation = Simulation.from_save(saved, STAGE_SHAPE)
-			if loaded != null:
-				var cap: float = loaded.away_cap_seconds()
-				var away: float = time_away(saved, Time.get_unix_time_from_system(), cap)
-				if away_seconds_override >= 0.0 and saved.has(SAVED_AT_KEY):
-					away = minf(away_seconds_override, cap)
-				if away >= MIN_AWAY_SECONDS:
-					replay = AwayReplay.new(loaded, away)
-				_loaded_save = true
-				return loaded
+			loaded = Simulation.from_save(saved, STAGE_SHAPE)
+		if loaded != null:
+			var cap: float = loaded.away_cap_seconds()
+			var away: float = time_away(saved, Time.get_unix_time_from_system(), cap)
+			if away_seconds_override >= 0.0 and saved.has(SAVED_AT_KEY):
+				away = minf(away_seconds_override, cap)
+			if away >= MIN_AWAY_SECONDS:
+				replay = AwayReplay.new(loaded, away)
+			_loaded_save = true
+			return loaded
 	return Simulation.new(SIMULATION_SEED, STAGE_SHAPE)
+
+
+## True when the game accepts [param saved].
+static func _is_good_save(saved: Dictionary) -> bool:
+	return Simulation.save_problems(saved).is_empty()
 
 
 ## True when a person is playing: in a window, and not run by a script (tests and
