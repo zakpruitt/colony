@@ -1,9 +1,9 @@
 # 250 — A refused save is kept
 
-- **Status:** approved (2026-12-17)
+- **Status:** landed on dev (2026-12-17)
 - **Milestone:** Finds
 - **Depends on:** 014, 140
-- **Pull request:** —
+- **Pull request:** [#250](https://github.com/zakpruitt/colony/pull/250)
 
 ## Intent
 
@@ -48,6 +48,8 @@ Telling the player on screen, loading a refused file by hand from a menu, mendin
 - `tests/acceptance/test_250_a_refused_save_is_kept.gd`
 - `tests/acceptance/test_140_the_path_system_goes.gd` (it pins the refused file becoming the backup)
 - `tests/colony_test.gd`, `tests/unit/test_colony_test.gd` (the files a test leaves, deleted)
+- `tests/support/main_fixture.gd`, `tests/acceptance/test_235_ability_skins.gd` (they loaded saves the game
+  refuses, and stood on the new game that followed)
 - `docs/architecture.md`, `docs/wiki/`
 
 ## Open questions
