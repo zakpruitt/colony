@@ -494,9 +494,10 @@ func _quest_sentence(event: SimEvent) -> String:
 	var quest: QuestDef = Content.quest(ids[event.target_id])
 	if event.kind == SimEvent.Kind.QUEST_DONE:
 		var done: String = QuestProps.DONE_WORDS.get(quest.id, quest.display_name)
+		var given: String = UiFormat.group_thousands(event.amount)
 		if quest.reward == QuestDef.Reward.XP:
-			return "%s: %d XP each" % [done, event.amount]
-		return "%s: %d gold" % [done, event.amount]
+			return "%s: %s XP each" % [done, given]
+		return "%s: %s gold" % [done, given]
 	var skill: MicroskillDef = _microskill(event.amount)
 	var needs: String = skill.display_name if skill != null else "?"
 	if event.flag:

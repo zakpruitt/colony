@@ -75,7 +75,7 @@ static func cache(pay: CacheReader.Pay) -> String:
 ## One of [param gate], inside a sentence: [code]a rune seal[/code], [code]rubble[/code].
 static func one(gate: GateDef) -> String:
 	var named: String = gate.display_name.to_lower()
-	return "%s %s" % [_article(named), named] if _counted(gate) else named
+	return UiFormat.with_article(named) if _counted(gate) else named
 
 
 ## More than one of [param gate], inside a sentence: [code]rune seals[/code].
@@ -96,8 +96,4 @@ static func _counted(gate: GateDef) -> bool:
 static func _skill(gate: GateDef) -> String:
 	var def: MicroskillDef = Content.microskill(gate.microskill)
 	var named: String = def.display_name if def != null else "?"
-	return "%s %s" % [_article(named), named]
-
-
-static func _article(word: String) -> String:
-	return "an" if word.left(1).to_lower() in ["a", "e", "i", "o", "u"] else "a"
+	return UiFormat.with_article(named)
