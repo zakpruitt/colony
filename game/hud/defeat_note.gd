@@ -314,7 +314,7 @@ static func crowd(names: Array[String]) -> String:
 	for each: String in order:
 		var lower: String = each.to_lower()
 		if counts[each] == 1:
-			parts.append(("an " if lower.left(1) in ["a", "e", "i", "o", "u"] else "a ") + lower)
+			parts.append(UiFormat.with_article(lower))
 		else:
 			parts.append("%d %ss" % [counts[each], lower])
 	if parts.size() <= 1:
@@ -387,7 +387,7 @@ func _tell() -> void:
 ## level, then a depth too far below the safe one.
 func _reason() -> String:
 	if _wipe_guardian != &"":
-		var lowest: int = _lowest_level()
+		var lowest: int = PartyLevels.lowest(_simulation.party)
 		var area: AreaDef = Content.area(_wipe_area)
 		var wanted: int = Goals.guardian_level(area, _wipe_depth) if area != null else 0
 		if lowest < wanted:
@@ -410,7 +410,6 @@ func _holding() -> bool:
 ## Buy an upgrade is the one left out.
 func _suggest() -> void:
 	var e: Expedition = _simulation.expedition
-	var gold: int = _simulation.party.gold
 	_helps.clear()
 	_spender = -1
 	for hero: Hero in _simulation.party.heroes:
@@ -418,10 +417,12 @@ func _suggest() -> void:
 			_spender = hero.id
 	if _spender >= 0:
 		_helps.append(Help.TALENTS)  # ahead of the other advice
-	_trainee = _trainee_with_points()
+	var trainee: Hero = Goals.trainee(_simulation.party)
+	_trainee = trainee.id if trainee != null else -1
 	if _trainee >= 0:
 		_helps.append(Help.TRAIN)
-	if _cheapest_upgrade() > 0 and _cheapest_upgrade() <= gold:
+	var cheapest: int = Goals.cheapest_upgrade(_simulation)
+	if cheapest > 0 and cheapest <= _simulation.party.gold:
 		_helps.append(Help.UPGRADE)
 	if _guardian != &"" and (_held or e.guardian_order == Expedition.GuardianOrder.CHALLENGE):
 		_helps.append(Help.HOLD)
@@ -449,31 +450,6 @@ func _tip(index: int) -> String:
 	if _shown[index] == Help.HOLD and _holding():
 		return holding_tip()
 	return TIPS[_shown[index]]
-
-
-## The id of the first hero in formation with a paragon point to spend, or -1.
-func _trainee_with_points() -> int:
-	for hero: Hero in _simulation.party.heroes:
-		if hero.paragon.points() > 0:
-			return hero.id
-	return -1
-
-
-## The cheapest price of any upgrade's next rank, of either shelf, or 0 if none can be bought. One
-## not yet open, or whose resource the party lacks and cannot cover with a swap, cannot.
-func _cheapest_upgrade() -> int:
-	var cheapest: int = 0
-	for id: StringName in Content.upgrade_ids():
-		var price: int = _simulation.upgrades.cost(id)
-		if not _simulation.upgrades.has_resource_for(id, _simulation.party):
-			continue
-		if price > 0 and (cheapest == 0 or price < cheapest):
-			cheapest = price
-	return cheapest
-
-
-func _lowest_level() -> int:
-	return PartyLevels.lowest(_simulation.party)
 
 
 ## True while the mouse is over the note's panel.

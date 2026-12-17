@@ -14,6 +14,10 @@ extends RefCounted
 ## [code]receiver[/code] is, as a multiple of [code]scale[/code] ([enum AbilityEffect.Scale]):
 ## func(source: int, receiver: int, scale: int) -> float. Unset, strengths are not known.
 var power: Callable
+## The ability [code]id[/code] as fighter [code]source[/code] has it, a charm's at the rank it
+## wears: func(source: int, id: StringName) -> AbilityDef. Unset, the one
+## [method AbilityCredit.ability_of] finds.
+var held: Callable
 
 ## Fighter id to status kind to what the events have said of it.
 var _on: Dictionary[int, Dictionary] = {}
@@ -90,7 +94,11 @@ func shield_left(id: int) -> float:
 ## How strong the status [param event] puts on is, as [method BattleStatuses.apply] works it out
 ## from its ability's effect; -1 when that cannot be known.
 func _strength(event: SimEvent) -> float:
-	var ability: AbilityDef = Content.ability(event.ability_id)
+	var ability: AbilityDef = (
+		held.call(event.source_id, event.ability_id)
+		if held.is_valid()
+		else AbilityCredit.ability_of(event.ability_id)
+	)
 	if ability == null:
 		return -1.0
 	for effect: AbilityEffect in ability.effects:

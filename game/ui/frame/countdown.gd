@@ -146,7 +146,7 @@ func _tip() -> String:
 		first = "Safe, and Auto is off: the party stays until Auto is on or the target is further."
 	if next_text.is_empty():
 		return first
-	return "%s %s%s." % [first, next_text.left(1).to_upper(), next_text.substr(1)]
+	return "%s %s." % [first, UiFormat.capital(next_text)]
 
 
 ## Draws the line again when its filled length is another whole pixel.

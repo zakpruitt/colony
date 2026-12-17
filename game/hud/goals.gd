@@ -53,9 +53,8 @@ const CLICKS: Dictionary[Kind, String] = {
 const CELEBRATE_SECONDS: float = 3.0
 ## Seconds a finished goal's row flashes, bright half then dim half (as a shop row does).
 const FLASH_SECONDS: float = 0.5
-## The title and the key hint the view shows.
+## The title the view shows.
 const TITLE: String = "Goals"
-const HIDE_HINT: String = "G hide"
 
 ## How many goals have been made, ever: a frame where nothing the goals are read from changed
 ## adds none.
@@ -271,9 +270,9 @@ func press(index: int) -> void:
 			if _shop != null:
 				_shop.open()
 		Kind.TRAINING:
-			var trainee: Hero = _trainee()
-			if trainee != null:
-				_open_sheet(trainee.id, HeroWindow.Page.TALENTS)
+			var in_training: Hero = trainee(_simulation.party)
+			if in_training != null:
+				_open_sheet(in_training.id, HeroWindow.Page.TALENTS)
 		Kind.MICROSKILL:
 			_open_sheet(goal.hero_id, HeroWindow.Page.HERO)
 		Kind.TALENT:
@@ -303,7 +302,7 @@ func action(index: int) -> String:
 	var hero: Hero = null
 	match goal.kind:
 		Kind.TRAINING:
-			hero = _trainee()
+			hero = trainee(_simulation.party)
 		Kind.MICROSKILL, Kind.TALENT:
 			hero = _simulation.party.hero(goal.hero_id)
 	if hero == null:
@@ -333,9 +332,9 @@ func applicable() -> Array[Goal]:
 		found.append(skill)
 	var gold: int = _simulation.party.gold
 	_watch_guardian()
-	var trainee: Hero = _trainee()
-	if trainee != null:
-		var points: int = trainee.paragon.points()
+	var in_training: Hero = trainee(_simulation.party)
+	if in_training != null:
+		var points: int = in_training.paragon.points()
 		found.append(
 			Goal.new(
 				"train",
@@ -346,7 +345,7 @@ func applicable() -> Array[Goal]:
 				"Click a hero's frame and spend its paragon points on its Talents tab."
 			)
 		)
-	var upgrade: int = _cheapest_upgrade()
+	var upgrade: int = cheapest_upgrade(_simulation)
 	_cheapest = upgrade
 	if upgrade > 0 and gold >= upgrade:
 		found.append(
@@ -368,6 +367,28 @@ static func guardian_level(area: AreaDef, stage: int) -> int:
 	return mini(area.guardian_level + stage - area.guardian_stage, Hero.LEVEL_CAP)
 
 
+## The cheapest price of any upgrade's next rank, of either shelf, or 0 if none can be bought from
+## [param simulation]'s shop. One not yet open, or whose resource the party lacks and cannot cover
+## with a swap, cannot.
+static func cheapest_upgrade(simulation: Simulation) -> int:
+	var cheapest: int = 0
+	for id: StringName in Content.upgrade_ids():
+		var price: int = simulation.upgrades.cost(id)
+		if not simulation.upgrades.has_resource_for(id, simulation.party):
+			continue
+		if price > 0 and (cheapest == 0 or price < cheapest):
+			cheapest = price
+	return cheapest
+
+
+## The first hero of [param party] in formation with a paragon point to spend, or null.
+static func trainee(party: Party) -> Hero:
+	for hero: Hero in party.heroes:
+		if hero.paragon.points() > 0:
+			return hero
+	return null
+
+
 # --- Reading the simulation ------------------------------------------------------
 
 
@@ -379,7 +400,7 @@ func _guardian_goal() -> Goal:
 		return null
 	var def: MonsterDef = Content.monster(e.chambers.guardian_of(depth))
 	var who: String = def.display_name if def != null else "guardian"
-	var lowest: int = _lowest_level()
+	var lowest: int = PartyLevels.lowest(_simulation.party)
 	var wanted: int = guardian_level(Content.area(e.place), depth)
 	var goal := Goal.new(
 		"guardian/%s/%d" % [e.place, depth],
@@ -600,36 +621,11 @@ func _talent_goal() -> Goal:
 	return null
 
 
-## The first hero in formation with a paragon point to spend, or null.
-func _trainee() -> Hero:
-	for hero: Hero in _simulation.party.heroes:
-		if hero.paragon.points() > 0:
-			return hero
-	return null
-
-
 ## Opens [param hero_id]'s window on [param page], as a click on the hero's frame and
 ## then its tab would.
 func _open_sheet(hero_id: int, page: HeroWindow.Page) -> void:
 	if hero_windows != null:
 		hero_windows.open(hero_id, page)
-
-
-## The cheapest price of any upgrade's next rank, of either shelf, or 0 if none can be bought. One
-## not yet open, or whose resource the party lacks and cannot cover with a swap, cannot.
-func _cheapest_upgrade() -> int:
-	var cheapest: int = 0
-	for id: StringName in Content.upgrade_ids():
-		var price: int = _simulation.upgrades.cost(id)
-		if not _simulation.upgrades.has_resource_for(id, _simulation.party):
-			continue
-		if price > 0 and (cheapest == 0 or price < cheapest):
-			cheapest = price
-	return cheapest
-
-
-func _lowest_level() -> int:
-	return PartyLevels.lowest(_simulation.party)
 
 
 ## True when [param goal], gone from the list, was achieved rather than merely dropped.

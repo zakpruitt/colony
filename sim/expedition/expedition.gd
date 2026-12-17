@@ -63,6 +63,11 @@ var depth: int = 1
 var x: float
 var facing: int = 1
 var target_depth: int = 1
+## The target as last asked for: one a command gave that is still to be applied, else
+## [member target_depth].
+var wanted_target: int:
+	get:
+		return _pending_target if _pending_target > 0 else target_depth
 var auto_push: bool = true
 var last_stable_depth: int = 1
 var deepest_depth: int = 1

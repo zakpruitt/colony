@@ -27,19 +27,11 @@ const RISK_COLOURS: Dictionary[Risk, StringName] = {
 var _simulation: Simulation
 ## The journal the dangerous click is written to, or null.
 var _journal: Journal
-## A target asked for that the simulation has not applied yet (it applies on the next tick), or 0.
-var _asked_target: int = 0
 
 
 func _init(simulation: Simulation, journal: Journal = null) -> void:
 	_simulation = simulation
 	_journal = journal
-
-
-## Forgets an asked target once the simulation has applied it. Called every frame.
-func advance() -> void:
-	if _asked_target > 0 and _simulation.expedition.target_depth == _asked_target:
-		_asked_target = 0
 
 
 ## How the stage at [param level_depth] looks for this party, from its lowest hero level L: safe
@@ -157,9 +149,9 @@ func can_target(depth: int) -> bool:
 	return depth >= 1
 
 
-## The target as shown: the one asked for until the simulation applies it, then its own.
+## The target as shown: the one asked for, though the simulation may not have applied it yet.
 func shown_target() -> int:
-	return _asked_target if _asked_target > 0 else _simulation.expedition.target_depth
+	return _simulation.expedition.wanted_target
 
 
 ## Asks the simulation for [param depth] as the target, as the HUD's - and + buttons do, and for
@@ -169,7 +161,6 @@ func ask(depth: int) -> bool:
 	if not can_target(depth):
 		return false
 	var changed: bool = depth != shown_target()
-	_asked_target = depth
 	_simulation.set_target_depth(depth)
 	if changed and _journal != null and risk(depth) == Risk.DANGEROUS:
 		_journal.announce(

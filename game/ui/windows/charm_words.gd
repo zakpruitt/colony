@@ -86,7 +86,7 @@ static func rank_text(def: CharmDef, rank: int) -> String:
 static func journal_line(def: CharmDef, find: Find, finds: int) -> String:
 	match find:
 		Find.FIRST:
-			var who: String = _capital(PetsTab.dropper(def.monster))
+			var who: String = UiFormat.capital(PetsTab.dropper(def.monster))
 			return "%s dropped %s!" % [who, UiFormat.with_article(def.display_name)]
 		Find.RANK:
 			return reached_text(def, CharmDef.rank_at(finds))
@@ -290,8 +290,3 @@ static func _nth(n: int) -> String:
 			3:
 				ending = "rd"
 	return "%d%s" % [n, ending]
-
-
-## [param text] with its first letter a capital.
-static func _capital(text: String) -> String:
-	return text.left(1).to_upper() + text.substr(1)

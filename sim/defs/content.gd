@@ -28,7 +28,6 @@ enum Kind {
 }
 
 const DATA_DIR: String = "res://data"
-const ABILITIES_DIR: String = "res://data/abilities"
 
 ## One row a kind, in [enum Kind] order. A definition is found by its [method ContentDef.key]; a
 ## second definition with a key already taken is refused.

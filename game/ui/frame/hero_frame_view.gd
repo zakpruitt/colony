@@ -66,18 +66,6 @@ const ICON_SIZE: Vector2 = Vector2(16, 16)
 const HEALTH_BAR: Rect2 = Rect2(40, 20, 168, 6)
 ## The experience line, one pixel along the inside of the plate's bottom edge.
 const XP_LINE: Rect2 = Rect2(1, 46, 212, 1)
-## The offsets of a one-pixel outline round a number drawn on a filled bar (the boss bar's); a
-## hero's number stands under its line and has none.
-const AROUND: Array[Vector2] = [
-	Vector2(-1, -1),
-	Vector2(0, -1),
-	Vector2(1, -1),
-	Vector2(-1, 0),
-	Vector2(1, 0),
-	Vector2(-1, 1),
-	Vector2(0, 1),
-	Vector2(1, 1),
-]
 ## The top of the name's row and of the number's under the line, and the pixels between the tag
 ## and the level left of it.
 const TEXT_Y: float = 5.0
@@ -89,11 +77,9 @@ const MARK_SCALE: float = 2.0
 const CLICK_TIP: String = "Click for details"
 ## No statuses, shown while no fighter bears one.
 const NO_STATUSES: Array[ShownStatus] = []
-## The experience line's colour on the frame, the bone of the hero window's experience bar, and
-## the colour a number on a filled bar is outlined in ([constant AROUND]).
+## The experience line's colour on the frame, and the bone of the hero window's experience bar.
 const XP_LINE_COLOUR: StringName = UiColours.SOFT
 const XP_COLOUR: StringName = UiColours.BONE
-const NUMBER_OUTLINE: StringName = UiColours.FILL
 ## What a hero at the cap says in place of its XP numbers: at the start of its frame's tooltip,
 ## and in its window ([method HeroReadout.xp_words]).
 const LAST_LEVEL_WORDS: String = "Level %d, the last" % Hero.LEVEL_CAP

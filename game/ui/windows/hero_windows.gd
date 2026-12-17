@@ -486,7 +486,7 @@ static func first_sentence(text: String) -> String:
 static func _sentence(text: String) -> String:
 	if text.is_empty():
 		return ""
-	var made: String = text.left(1).to_upper() + text.substr(1)
+	var made: String = UiFormat.capital(text)
 	return made if made.ends_with(".") else made + "."
 
 

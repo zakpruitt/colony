@@ -365,7 +365,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `UiRoot.frames_top()` the same in world pixels: the button bar, the hero windows and the ticker
   stand on it. Spec 062 adds the rest of what the HUD shows: `GoalsView` (rows of `GoalRow`) under the
   place panel, drawing what the `Goals` node decides; `StageList` at the right edge under the purse,
-  drawing what `DepthLadder` (a plain `RefCounted` of risks, marks and the asked target) works out; the
+  drawing what `DepthLadder` (a plain `RefCounted` of risks, marks and the target) works out; the
   `Ticker` above the hero frames, clear of the button bar, showing `Journal.ticker_text()`; the
   `DefeatNoteView`, which `DefeatNote` fills and `Hud.lift_tip` puts over every window; and
   `CatchUpBar` on `UiRoot.frame`. Windows draw over the goals and the stage list as over the world. A `Hud` built alone in a test keeps the frame as its own child at a scale of 640/960, so its
@@ -589,7 +589,7 @@ step checks both). Three things ask it:
   frame. An hour of frames, even or uneven, is 54,000 ticks to the tick.
 - **Time away.** `AwayReplay` replays `GamePace.ticks_in(seconds)` ticks for the real seconds away (at most
   `Simulation.away_cap_seconds()` of them: 8 hours and 2 a rank of Provisions): open or closed, an hour is the same 54,000 ticks. The report
-  says the real time.
+  says the real time, and the gold earned (`GOLD_GAINED`), whatever auto-buy spent of it.
 - **What plays along with the simulation.** `World.sync` moves sprites and bolts by `delta * GamePace.RATE`
   (game time), and so do the class drawers' acts and sparks, a monster's own clocks, the wipe's story and
   a wanderer's walk; a move's lead is the real time its ticks last (`GamePace.real_of_ticks`) and its
@@ -1812,7 +1812,8 @@ or a passive; `Combatant.abilities` lists a fighter's: a hero's talents (spec 05
   sooner than a monster's would: the stunned monster loses the very tick it is stunned on.
 - **Passives** answer to triggers. Landing a hit or a crit and being hit come only from ordinary strikes
   and actions; kills, allies' deaths and falling below a share answer any damage, a passive's or a
-  status's too, so passives can set off passives, and `BattleAbilities.MAX_CHAIN` bounds how deep. A
+  status's too, so passives can set off passives, and `BattleAbilities.MAX_CHAIN` bounds how deep. Each
+  kill and each share crossed is answered once, for the damage that did it. A
   passive that would land on nobody (its target already dead, say) is not used and reports nothing. A
   passive on a strike may multiply that strike instead of adding a hit (`AbilityEffect.on_strike`); its
   life steal is a share of the whole strike, and a strike that misses sets nothing off.
@@ -1918,7 +1919,8 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   kinds, and those that keep something from every event (`AbilityEffects`' credit, each
   `ClassDrawer`'s book, `StatusMarks`' event before, the journal, the tally, the milestones, the
   goals) hear every kind (spec 198). `World.guardians` (`GuardianRecord`) knows which fighters are
-  guardians, updated from events, for the sounds and the combat effects alike.
+  guardians, updated from events, for the sounds and the combat effects alike; a change of area empties
+  it, as ids do not name the area.
 - An ordinary strike's draw back and step are stronger (`BODY_WINDUP_SHIFT`, `BODY_STRIKE_SHIFT`) and a
   ranged shot recoils; none of it changes a tick.
 - **Each class's abilities, drawn** (specs 143, 160, 188). `ClassDrawers` (`game/effects/classes/`),

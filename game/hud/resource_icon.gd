@@ -36,7 +36,7 @@ static func title(id: StringName) -> String:
 	var def: ResourceDef = Content.resource_def(id)
 	if def == null:
 		return String(id)
-	return def.plural.left(1).to_upper() + def.plural.substr(1)
+	return UiFormat.capital(def.plural)
 
 
 ## Resource [param id]'s name in a sentence, more than one of it: "glowcaps", "old bones".
@@ -54,7 +54,7 @@ static func named(id: StringName, count: int, as_title: bool = false) -> String:
 	if def == null:
 		return String(id)
 	var word: String = def.display_name.to_lower() if count == 1 else def.plural
-	return word.left(1).to_upper() + word.substr(1) if as_title else word
+	return UiFormat.capital(word) if as_title else word
 
 
 ## Where resource [param id] comes from: [code]Clay comes from the Claypits[/code],

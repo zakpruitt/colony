@@ -193,9 +193,10 @@ func deal(
 	var before: float = target.health_fraction()
 	target.health = maxi(0, target.health - dealt)
 	record(SimEvent.Kind.HIT, source.id, target.id, dealt, crit)
+	var left: float = target.health_fraction()
 	if target.health == 0:
 		_die(target)
-	BattleAbilities.after_damage(self, source, target, before, crit, via, chain)
+	BattleAbilities.after_damage(self, source, target, before, left, crit, via, chain)
 	return dealt
 
 

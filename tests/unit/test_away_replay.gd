@@ -39,3 +39,24 @@ func test_the_most_needed_microskill_was_missed_most_ties_to_the_first() -> void
 	replay._missed_by_skill = {3: 1, 1: 2, 4: 3}
 	replay.run(1_000)
 	assert_eq(replay.report.most_needed_microskill, ids[4])
+
+
+func test_gold_gained_counts_what_was_earned_before_auto_buy_spent_it() -> void:
+	var sim: Simulation = Simulation.from_save(_saved())
+	sim.camp.set_auto_buy(true)
+	sim.step()
+	sim.drain_events()
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(sim.to_save()))
+	var seconds: float = 1800.0
+	var reference: Simulation = Simulation.from_save(saved)
+	var earned: int = 0
+	for i: int in GamePace.ticks_in(seconds):
+		reference.step()
+		for event: SimEvent in reference.drain_events():
+			if event.kind == SimEvent.Kind.GOLD_GAINED:
+				earned += event.amount
+	var replay := AwayReplay.new(Simulation.from_save(saved), seconds)
+	while not replay.run(1_000_000):
+		pass
+	assert_gt(replay.report.upgrades_bought, 0, "auto-buy spent some of it")
+	assert_eq(replay.report.gold_gained, earned, "the report tells the gold earned")

@@ -14,7 +14,6 @@ var done_ticks: int = 0
 var report: AwayReport
 
 var _levels_before: Dictionary[int, int] = {}
-var _gold_before: int
 ## The depth of the deepest guardian slain so far, or -1.
 var _deepest_guardian_depth: int = -1
 ## Quests missed for want of each microskill (by its position in
@@ -40,7 +39,6 @@ func _init(sim: Simulation, seconds: float) -> void:
 	report.depth_after = sim.expedition.depth
 	report.area_before = sim.expedition.place
 	report.area_after = sim.expedition.place
-	_gold_before = sim.party.gold
 	for hero: Hero in sim.party.heroes:
 		_levels_before[hero.id] = hero.level
 		report.levels_gained[hero.id] = 0
@@ -63,6 +61,8 @@ func run(budget_usec: int) -> bool:
 				SimEvent.Kind.DIED:
 					if event.source_id >= Expedition.FIRST_MONSTER_ID:
 						report.kills += 1
+				SimEvent.Kind.GOLD_GAINED:
+					report.gold_gained += event.amount  # earned, whatever auto-buy spent
 				SimEvent.Kind.CHAMPION_SLAIN:
 					report.champions_slain += 1
 				SimEvent.Kind.GUARDIAN_SLAIN:
@@ -130,7 +130,6 @@ func fraction() -> float:
 
 
 func _update_report() -> void:
-	report.gold_gained = simulation.party.gold - _gold_before
 	report.depth_after = simulation.expedition.depth
 	report.area_after = simulation.expedition.place
 	for hero: Hero in simulation.party.heroes:
