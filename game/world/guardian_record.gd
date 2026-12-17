@@ -15,12 +15,15 @@ func note(simulation: Simulation) -> void:
 
 
 ## Takes in [param event]: a fight that starts with a guardian notes it, and a guardian slain is
-## noted by its own id.
+## noted by its own id. Arriving in another area forgets them all: an id names a stage and
+## a chamber, not the area, so a common monster there may carry a guardian's.
 func observe(event: SimEvent, simulation: Simulation) -> void:
 	if event.kind == SimEvent.Kind.ENCOUNTER_STARTED:
 		note(simulation)
 	elif event.kind == SimEvent.Kind.GUARDIAN_SLAIN:
 		_ids[event.source_id] = true
+	elif event.kind == SimEvent.Kind.AREA_CHANGED:
+		_ids.clear()
 
 
 ## True for the combatant id of a guardian seen in a fight.

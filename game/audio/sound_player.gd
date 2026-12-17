@@ -51,6 +51,9 @@ const SPACED: Dictionary[StringName, float] = {&"gain_small": 0.15, &"gain_grand
 const PITCH_SPREAD: float = 0.05
 ## How much quieter than its own the click of each swing at a quest is, in dB.
 const WORK_CLICK_DB: float = -10.0
+## How many names of sounds started are kept for [method drain_started], the latest ones: a game
+## left open plays for days and asks for none.
+const STARTED_KEPT: int = 256
 
 ## Where the mute choice is kept. Null means nowhere: tests, screenshots and headless runs. Set it
 ## before [method setup] to choose the file.
@@ -166,6 +169,8 @@ func play(sound: StringName, volume_db: float = 0.0) -> bool:
 	_ends[free] = _now + stream.get_length() / pitch
 	_last_start[sound] = _now
 	_started.append(sound)
+	if _started.size() > STARTED_KEPT:
+		_started.remove_at(0)
 	return true
 
 
@@ -190,7 +195,7 @@ func playing_count() -> int:
 	return count
 
 
-## The names started since the last call (for tests).
+## The names started since the last call, the latest [constant STARTED_KEPT] at most (for tests).
 func drain_started() -> Array[StringName]:
 	var started: Array[StringName] = _started
 	_started = []

@@ -159,9 +159,8 @@ static func banner_line(monster: StringName) -> String:
 ## The journal's line for pet [param pet] found, dropped by [param monster]:
 ## [code]A Slime dropped Gloop![/code]
 static func journal_line(pet: StringName, monster: StringName) -> String:
-	var who: String = dropper(monster)
-	var named: String = Content.pet(pet).display_name
-	return "%s%s dropped %s!" % [who.left(1).to_upper(), who.substr(1), named]
+	var who: String = UiFormat.capital(dropper(monster))
+	return "%s dropped %s!" % [who, Content.pet(pet).display_name]
 
 
 ## The away report's line for pet [param pet] found, dropped by [param monster]:

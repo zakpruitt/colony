@@ -54,6 +54,11 @@ static func lower_first(text: String) -> String:
 	return text.left(1).to_lower() + text.substr(1) if not text.is_empty() else ""
 
 
+## [param text] with its first letter a capital, to begin a sentence.
+static func capital(text: String) -> String:
+	return text.left(1).to_upper() + text.substr(1)
+
+
 ## [param name] after the article it takes, by the sound it starts with as a vowel's letter
 ## shows it: [code]a Ghoul[/code], [code]an Ogre[/code], [code]an Imp Cinder[/code].
 static func with_article(name: String) -> String:

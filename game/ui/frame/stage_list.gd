@@ -264,7 +264,6 @@ func advance(delta: float) -> void:
 	visible = _wanted  # windows, the shop's too, are drawn over it
 	if not visible:
 		hovered = 0
-	ladder.advance()
 	_time = fmod(_time + delta, BOB_SECONDS)
 	_flash = maxf(_flash - delta, 0.0)
 	_rested += delta
@@ -310,7 +309,7 @@ func hover_text(depth: int) -> String:
 	return ladder.hover_text(depth)
 
 
-## The target as shown: the one asked for until the simulation applies it, then its own.
+## The target as shown: see [method DepthLadder.shown_target].
 func shown_target() -> int:
 	return ladder.shown_target()
 

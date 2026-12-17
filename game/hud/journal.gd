@@ -415,9 +415,8 @@ func _roster_sentence(event: SimEvent) -> String:
 			found = Content.hero_class(ids[event.target_id])
 		if found == null:
 			return ""
-		var named: String = found.display_name
-		var article: String = "an" if "AEIOU".contains(named.left(1).to_upper()) else "a"
-		return "Found a %s: %s %s waits at Camp" % [found.artifact_name, article, named]
+		var named: String = UiFormat.with_article(found.display_name)
+		return "Found a %s: %s waits at Camp" % [found.artifact_name, named]
 	var hero: Hero = _simulation.party.hero(event.source_id)
 	if hero == null:
 		return ""

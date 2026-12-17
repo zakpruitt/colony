@@ -165,15 +165,17 @@ static func fight_starts(battle: Battle) -> void:
 
 
 ## The passives set off by [param source] dealing damage to [param target], whose share of
-## health was [param before]. Landing a hit or a crit, and being hit, answer ordinary strikes
-## and actions only; falling below a share, a kill and an ally's death answer any damage, a
-## passive's or a status's too, so passives can set off passives: [constant MAX_CHAIN] limits
-## how deep, [param chain] being how deep the damage already is.
+## health was [param before] and is [param left] by this damage alone: what a passive set off here
+## does to it after is answered as that passive's own damage. Landing a hit or a crit, and being
+## hit, answer ordinary strikes and actions only; falling below a share, a kill and an ally's
+## death answer any damage, a passive's or a status's too, so passives can set off passives:
+## [constant MAX_CHAIN] limits how deep, [param chain] being how deep the damage already is.
 static func after_damage(
 	battle: Battle,
 	source: Combatant,
 	target: Combatant,
 	before: float,
+	left: float,
 	crit: bool,
 	via: Battle.Via,
 	chain: int
@@ -183,8 +185,8 @@ static func after_damage(
 		if crit:
 			fire(battle, source, AbilityDef.Trigger.LANDS_CRIT, target, 0.0, chain)
 		fire(battle, target, AbilityDef.Trigger.IS_HIT, source, 0.0, chain)
-	if target.is_alive():
-		fire(battle, target, AbilityDef.Trigger.FALLS_BELOW, target, before, chain)
+	if left > 0.0:
+		fire(battle, target, AbilityDef.Trigger.FALLS_BELOW, target, before, chain, left)
 		return
 	fire(battle, source, AbilityDef.Trigger.KILLS, target, 0.0, chain)
 	for ally: Combatant in battle.aim.allies_of(target):
@@ -193,7 +195,8 @@ static func after_damage(
 
 
 ## Uses each of [param owner]'s passives that answer to [param trigger], on [param target].
-## [param before] is the owner's share of health before the damage, for FALLS_BELOW. A passive
+## [param before] and [param left] are the owner's share of health before and after the damage, for
+## FALLS_BELOW. A passive
 ## that lands on nobody is not used, and a once-a-fight one is not spent by it. [param chain] is
 ## how many passives deep the moment already is: each passive used goes one deeper, and none is
 ## used [constant MAX_CHAIN] deep.
@@ -203,12 +206,13 @@ static func fire(
 	trigger: AbilityDef.Trigger,
 	target: Combatant,
 	before: float = 0.0,
-	chain: int = 0
+	chain: int = 0,
+	left: float = 0.0
 ) -> void:
 	if owner.abilities.is_empty() or not owner.is_alive() or chain >= MAX_CHAIN:
 		return
 	for ability: AbilityDef in owner.abilities:
-		if ability.boosts_strike() or not _answers(battle, owner, ability, trigger, before):
+		if ability.boosts_strike() or not _answers(battle, owner, ability, trigger, before, left):
 			continue
 		if use(battle, owner, ability, target, true, chain + 1) and ability.once_per_fight:
 			owner.spent[ability.id] = true
@@ -221,7 +225,8 @@ static func _answers(
 	owner: Combatant,
 	ability: AbilityDef,
 	trigger: AbilityDef.Trigger,
-	before: float
+	before: float,
+	left: float = 0.0
 ) -> bool:
 	if ability.is_action() or ability.trigger != trigger:
 		return false
@@ -230,7 +235,7 @@ static func _answers(
 			return false
 	if trigger == AbilityDef.Trigger.FALLS_BELOW:
 		var share: float = ability.trigger_share
-		if before < share or owner.health_fraction() >= share:
+		if before < share or left >= share or owner.health_fraction() >= share:
 			return false
 	if ability.once_per_fight and owner.spent.has(ability.id):
 		return false

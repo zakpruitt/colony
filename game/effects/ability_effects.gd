@@ -139,6 +139,7 @@ func setup(world: World, simulation: Simulation) -> void:
 	marks.hit_colours = hit_colours  # one object answers whose light it is, for the whole fight
 	marks.setup(world, credit.statuses)
 	credit.statuses.power = _power
+	credit.statuses.held = _held
 
 
 ## Advances the glows, the dust and the marks by [param delta] real seconds; the pool moves the
@@ -455,6 +456,18 @@ func _power(source: int, receiver: int, scale: int) -> float:
 		AbilityEffect.Scale.FIGHTER_HEALING:
 			return measured.heal_power
 	return measured.max_health
+
+
+## The ability [param id] as fighter [param source] has it in the fight, else as the data has it
+## ([member StatusBook.held]).
+func _held(source: int, id: StringName) -> AbilityDef:
+	var battle: Battle = _simulation.expedition.battle
+	var fighter: Combatant = battle.combatant(source) if battle != null else null
+	if fighter != null:
+		for ability: AbilityDef in fighter.abilities:
+			if ability.id == id:
+				return ability
+	return AbilityCredit.ability_of(id)
 
 
 ## Fighter [param id]'s measures: its fighter in the fight, a hero's own, or a waiting monster's.

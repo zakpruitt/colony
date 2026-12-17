@@ -45,7 +45,7 @@ static func working(gate: GateDef) -> String:
 ## Runereader[/code].
 static func sealed(gate: GateDef) -> String:
 	var named: String = one(gate)
-	return "%s%s: needs %s" % [named.left(1).to_upper(), named.substr(1), _skill(gate)]
+	return "%s: needs %s" % [UiFormat.capital(named), _skill(gate)]
 
 
 ## [param gate]'s kind passed [param times] times with nobody able: [code]Passed 6 rune seals:

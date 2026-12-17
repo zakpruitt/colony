@@ -123,8 +123,6 @@ var _gold: Purse.Roll = Purse.Roll.new()
 var _since_coin: float = 0.0
 var _depth: int = 0
 var _depth_emphasis: float = 0.0
-## A target asked for that the simulation has not applied yet (it applies on the next tick), or 0.
-var _asked_target: int = 0
 var _auto_on: bool = false
 ## The room the frame of the screen is laid out in, in UI pixels.
 var _frame_room: Vector2 = Vector2(UiRoot.MIN_ROOM)
@@ -498,8 +496,7 @@ func _build_ladder() -> void:
 	ladder.target_asked.connect(_on_ladder_target)
 
 
-func _on_ladder_target(depth: int) -> void:
-	_asked_target = depth
+func _on_ladder_target(_asked: int) -> void:
 	_advance_depth(0.0)
 
 
@@ -599,9 +596,6 @@ func _advance_depth(delta: float) -> void:
 	if expedition.depth != _depth:
 		_depth = expedition.depth
 		_depth_emphasis = DEPTH_EMPHASIS_SECONDS
-	if _asked_target > 0 and expedition.target_depth == _asked_target:
-		_asked_target = 0
-	var target: int = _asked_target if _asked_target > 0 else expedition.target_depth
 	_auto_on = expedition.auto_push
 	var emphasis: bool = _depth_emphasis > 0.0
 	var lift: float = 1.0 if _depth_emphasis > DEPTH_EMPHASIS_SECONDS - 0.15 else 0.0
@@ -617,7 +611,7 @@ func _advance_depth(delta: float) -> void:
 		UiColours.GOLD if emphasis else UiColours.BONE,
 		lift,
 		expedition.last_stable_depth,
-		target,
+		expedition.wanted_target,
 		_auto_on,
 		_status,
 		UiColours.BONE,
@@ -879,9 +873,7 @@ func _on_coin_collected(amount: int) -> void:
 
 
 func _step_target(by: int) -> void:
-	var from: int = _asked_target if _asked_target > 0 else _simulation.expedition.target_depth
-	_asked_target = maxi(from + by, 1)
-	_simulation.set_target_depth(_asked_target)
+	_simulation.set_target_depth(_simulation.expedition.wanted_target + by)
 	_advance_depth(0.0)
 
 
