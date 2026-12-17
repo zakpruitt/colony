@@ -22,7 +22,7 @@ func _passive(
 
 
 ## A fight of one knight against two still monsters of 1000 health.
-func _battle() -> Battle:
+func _knight_and_two_foes() -> Battle:
 	var def: MonsterDef = make_monster_def({"max_health": 1000, "damage": 1})
 	var heroes: Array[Combatant] = [Combatant.from_hero(Content.hero_class(&"knight"), 10, 1)]
 	var monsters: Array[Combatant] = []
@@ -42,7 +42,7 @@ func _uses(battle: Battle, id: StringName) -> int:
 
 
 func test_a_kill_by_a_passive_is_answered_once() -> void:
-	var battle: Battle = _battle()
+	var battle: Battle = _knight_and_two_foes()
 	var knight: Combatant = battle.combatant(1)
 	var foe: Combatant = battle.combatant(Expedition.FIRST_MONSTER_ID)
 	var lands := AbilityEffect.Lands.TARGET
@@ -57,7 +57,7 @@ func test_a_kill_by_a_passive_is_answered_once() -> void:
 
 
 func test_a_share_crossed_by_a_passive_is_answered_once() -> void:
-	var battle: Battle = _battle()
+	var battle: Battle = _knight_and_two_foes()
 	var knight: Combatant = battle.combatant(1)
 	var foe: Combatant = battle.combatant(Expedition.FIRST_MONSTER_ID)
 	knight.abilities = [
