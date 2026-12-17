@@ -421,3 +421,4 @@ worth hunting. All of these are provisional, merge into `dev` and wait for his p
 | 247 | [Charms worn and seen](247-charms-worn-and-seen/spec.md) (the collection on the Hero page, the find announced, the charm seen at work): landed ([#246](https://github.com/zakpruitt/colony/pull/246)) | 246 |
 | 248 | [Champions in the simulation](248-champions/spec.md) (one monster in forty is tougher and worth far more): landed ([#247](https://github.com/zakpruitt/colony/pull/247); gold 3 times, XP and the resource 2; the Colony maxed at 257 h on average, all eight at 100 at 214) | 246 |
 | 249 | [Champions seen](249-champions-seen/spec.md) (the ring, the crown, the callout, the journal and the away report): landed ([#248](https://github.com/zakpruitt/colony/pull/248)) | 247, 248 |
+| 250 | [A refused save is kept](250-a-refused-save-is-kept/spec.md) (the backup is tried before a new game starts, and a refused file is never written over): approved | 014, 140 |
