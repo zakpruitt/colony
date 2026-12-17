@@ -636,11 +636,8 @@ static func _collect_labels(node: Node, into: Array[Label]) -> void:
 
 func _delete_saved_files() -> void:
 	for path: String in _saved_paths:
-		for suffix: String in ["", SaveStore.BACKUP_SUFFIX, SaveStore.TEMP_SUFFIX]:
-			if FileAccess.file_exists(path + suffix):
-				DirAccess.remove_absolute(path + suffix)
 		for file: String in DirAccess.get_files_at(path.get_base_dir()):
-			if file.begins_with(path.get_file() + SaveStore.REFUSED_SUFFIX):
+			if file.begins_with(path.get_file()):
 				DirAccess.remove_absolute(path.get_base_dir().path_join(file))
 
 

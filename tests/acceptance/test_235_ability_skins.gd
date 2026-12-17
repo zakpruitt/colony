@@ -82,7 +82,6 @@ func _party(classes: Array[StringName], level: int = LEVEL) -> Main:
 	var simulation := Simulation.new(1)
 	for i: int in classes.size():
 		stand_in(simulation.party, classes[i], i)
-	simulation.party.artifacts.assign(classes)
 	var main: Main = _main_of(simulation, ROOM_LARGE)
 	var held: Array[StringName] = []
 	for hero: Hero in main.simulation.party.heroes:
