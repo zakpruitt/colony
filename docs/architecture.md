@@ -449,7 +449,9 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   A window lays itself out by hand in 13-pixel lines (`WindowText`),
   sorts its chrome at once (`settle`), refreshes only while open (`advance`, called every frame) and snaps
   its bars as it opens. `HeroPage` joins `HeroStatsTab`, `HeroSkillsTab`, the ability shortcuts
-  (`hero_actions.gd`) and `HeroCharms`. The figure reuses the sheet and outfits of `HeroPortrait`.
+  (`hero_actions.gd`); given more height than they need (`HeroPage.fill`, from
+  `HeroWindow._lay_out_scroll`) the columns run to the window's foot and the shortcuts grow to say
+  what each ability does (`stretch`). The figure reuses the sheet and outfits of `HeroPortrait`.
   The scenery (`hero_landscape.gd`) is drawn on resize or reveal and shared with the heads in
   `HeroAbilitiesTab`. Shortcuts select that page and briefly mark a head. Only the tree handles
   learning. Hover paths follow the same prerequisite links the tree uses to paint its lines.
@@ -503,7 +505,9 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   portrait box's, what the hero is doing in words) and `TallyWindow.text` (`TallyText`: the lines
   shown, the side paths', the open hero's breakdown, a fighter's statuses, which the hero frames
   show, the fight in words). The window lays out what they answer; what measures the layout
-  (`TallyWindow.bar_goal`, `bar_fraction` and `ability_name_width`) stays on it. Each window is held
+  (`TallyWindow.bar_goal`, `bar_fraction` and `ability_name_width`) stays on it; what its rows are
+  built from (a hero's row, an ability's line, the leader's crown, the scene while nothing is
+  counted) is `TallyParts`' (`tally_parts.gd`). Each window is held
   to 17 public methods by the `harness` step (rows in `CAPS`).
 - **What a frame piece shows, and where** (spec 199). What a hero's frame shows now is a class it
   holds, `HeroFrameView.shown` (`HeroFrameShown`, `game/ui/frame/hero_frame_shown.gd`): its bars as
@@ -798,29 +802,6 @@ loads on either with the same progress.
   `{"found": [ids in content order], "fielded": id or ""}`; a save without the key loads with none,
   so the version stays 13. Refused by name: an unknown id or one listed twice (`pets.found[1]`) and
   a fielded pet not found (`pets.fielded`).
-- **Charms (spec 246).** Charms are content (`CharmDef`, `data/charms/`, `Content.charm_ids()` by
-  `order` then id): the monster that drops one (`monster`, one charm a monster, guardians none:
-  `Content.charm_of(monster_id)` looks it up), one in how many kills (`one_in`), and an `ability`, a
-  passive `AbilityDef` of one effect kept inside the charm's `.tres` (so `Content.ability` never
-  finds it and it is in no tree) whose id and name are the charm's. A charm's rank is 1 to 5, reached
-  at 1, 3, 6, 10 and 15 finds (`CharmDef.rank_at`, `finds_for`); `ability_at(rank)` adds
-  `per_rank` a rank after the first to what `grows` names (the chance, the effect's multiplier or a
-  status's amount, or the seconds), made once per rank and kept. `Simulation.charms` (`Charms`,
-  `sim/party/charms.gd`) is the same object as `Expedition.charms` and a command field as `Pets` is:
-  `wear(class, id)` waits for the next step, where `Charms.apply` runs right after `Pets.apply`; a
-  recruited class (benched too) wears at most one and a charm is worn by one, so wearing one another
-  wears takes it from that hero first, each change reported as `CHARM_WORN`. Each monster killed
-  rolls once for its kind's charm under rank 5 (`CharmFinds.on_kill`, after `PetFinds.on_kill`), on a
-  stream forked from the expedition's under the charm, the monster's id and the tick; a find reports
-  `CHARM_FOUND` with the rank now. `Expedition._start_battle` passes each hero's
-  `Charms.ability_of(class)` to `Hero.combatant(charm)`, which puts it last, after the loadout, so a
-  fight keeps the charms and ranks it began with and the passive works by the rules every passive
-  does, its events carrying the charm's id. The charms add a hash part only once one is found, and a
-  charm found and worn by nobody changes no fight: a recorded hash of a run that found one holds with
-  that part set aside (`tests/support/charms_aside.gd`). `CharmSave` (`sim/charm_save.gd`) keeps
-  `charms`: `{"finds": {id: count}, "worn": {class: id}}`; a save without the key loads with none, so
-  the version stays 13. `AbilityCredit.ability_of` finds a charm's ability by its id, so the Tally
-  credits it by name, and `TallyText.ability_name_width` counts the charms' names.
 - **A pet on screen (spec 240).** `World.pet` (`PetView`, `game/world/pet_view.gd`) shows the pet
   `Simulation.pets.fielded` names and nothing else. With none fielded and none fading it holds no
   node and `busy()` is false, so `World.sync` skips it and `WorldCast` adds nothing. Its figure
@@ -853,33 +834,6 @@ loads on either with the same progress.
   `away_line`), used by `Milestones`, the `Journal` (a gold line, as any line, stale or not) and
   `AwayStory`, whose `Row.tone` makes a pet's row gold above the counts. `AwayReplay` keeps each
   find in `AwayReport.pets_found` (the pet's place, the dropper's).
-- **Charms worn and seen (spec 247).** Each charm's picture is a part of
-  `assets/sprites/ui/pictures_charms.px`, named for its id and found by `UiIcon.picture` as any
-  picture is, lit in its monster's area's light. The Hero page (`HeroPage`) ends with a
-  `HeroCharms` under both columns, as wide as the page, which `_fit` places `GAP` under the taller
-  column and counts in the page's height (the vertical hairline stops at the columns' foot): the
-  charm worn, with no heading line (slot, the word `Charm` in the headings' `soft`, bold name,
-  `CharmPips`, `CharmWords.does_text` at its rank, a sentence built from the trigger, its chance
-  and the effect's verb) and, in a row of its own under it, a
-  `CharmCell` a charm in `Content.charm_ids()` order (a `UiIcon` of `CharmCell.SLOT`, its `tint`
-  `CharmCell.LIT` for the one
-  this hero wears or the wearer's `ClassTint`, its silhouette while not found, and pips). It reads
-  `Simulation.charms` on every `HeroPage.refresh` through a `ShownValues` of the worn charm and each
-  charm's finds and wearer, so every open page follows the step that applies a click
-  (`Charms.wear`). Its height is held under the shortest talent tree's by `test_247` R8, so the
-  window stays the trees' height. The words are `CharmWords`' statics (`does_text`, the tooltip,
-  and the lines round a find); a find is a first, a new rank or one more (`CharmWords.Find`), told
-  by a `CharmWords.Heard` that starts from the finds the colony held and counts each `CHARM_FOUND`
-  heard, so stale events count too. `Milestones`, the `Journal` and `AwayReplay` each keep one:
-  the first find gets the grand banner, a new rank the banner an upgrade's milestone has, every
-  find a gold journal line, and the away report a gold row for each charm first found or ranked up
-  (`AwayReport.charm_ranks`, `charms_new`). A name in these lines takes its article from
-  `UiFormat.with_article` (`an Ogre`, `an Imp Cinder`), `PetsTab.dropper`'s too. A worn charm's `ABILITY_USED` names no ability and
-  plays no move (`Content.ability` finds none), so `AbilityEffects._used` hands it, when
-  `World.may_animate` allows, to `CharmPops`: its picture over the wearer's head (`RAISE` over the
-  head's top, a hat counted, kept in the names' band) for half a second, a `CharmPops.Pop` under
-  the abilities' budget of `World.fx` (asked before the node is made), at most once a second of
-  event ticks for each fighter.
 - **Champions seen (spec 249).** `WorldCast._add_monster` puts a `ChampionMark`
   (`game/entities/champion_mark.gd`) on the sprite of a monster whose `Combatant.champion` is set,
   as it is made or, crowned later (the showcase), at the next scan; `ChampionMark.put_on` makes it
@@ -1133,7 +1087,7 @@ times the health and 1.4 times the damage, so the kinds, count, ids and places a
 a chamber rolled again from the seed (after a load: nothing new is saved) holds the same champion.
 `Expedition._start_battle` reports `CHAMPION_MET` for each, `_reward` reports `CHAMPION_SLAIN` and
 multiplies the kill's gold by `Champions.gold_times` (3) and its XP by `xp_times` (2);
-`ResourceDrops.on_kill` always drops for one, `DROP_TIMES` (2) as much, and `PetFinds` and `CharmFinds` roll at `Champions.find_one_in` (a tenth of the
+`ResourceDrops.on_kill` always drops for one, `DROP_TIMES` (2) as much, and `PetFinds` rolls at `Champions.find_one_in` (a tenth of the
 one-in). It is one kill to `AreaMastery`. The fighters' hash part already holds the health and damage,
 so a run that meets a champion hashes differently and one that meets none hashes as before.
 

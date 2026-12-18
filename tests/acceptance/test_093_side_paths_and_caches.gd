@@ -32,7 +32,6 @@ const SAVE_KEYS: Array[String] = [
 	"auto_buy",
 	"auto_push",
 	"bench",
-	"charms",
 	"deepest_depth",
 	"forage_kept",
 	"gathered",
@@ -800,8 +799,7 @@ func test_r7_no_gate_opened_keeps_the_hash_and_the_save() -> void:
 				opened += int(event.kind == SimEvent.Kind.GATE_STARTED)
 		assert_gt(sealed, 0, "seed %d: the party met gates it could not open" % seed_value)
 		assert_eq(opened, 0, "seed %d: and opened none" % seed_value)
-		# A charm found changes no fight: its part of the hash is set aside.
-		var quiet_hash: int = CharmsAside.state_hash(quiet)
+		var quiet_hash: int = quiet.state_hash()
 		assert_eq(quiet_hash, QUIET_HASHES[seed_value], "seed %d: the hash it had" % seed_value)
 
 	assert_eq(Simulation.SAVE_VERSION, 13, "the save's version")

@@ -31,16 +31,16 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   almost all of its total in its last few ranks, so a step of 0.001 in a growth near 1.24 moves the
   Colony maxed by 5 to 10 hours.
 - **A find common enough to happen in a test's run moves its recorded hash.** Pets are found too
-  rarely to meet the recorded-hash tests, but a charm (one kill in 500, spec 246) is found in the
-  first 12,000 ticks of some of their seeds, and its hash part moved `test_016`, `093`, `100`, `101`
-  and `239`. Run every test that records a hash (`grep -rlE "HASHES|hash it had|hashes as" tests`)
-  as soon as the find is in. Where the find changes no fight, hash through
-  `CharmsAside.state_hash(sim)` (`tests/support/`), which sets the found charms' part aside and so
-  shows the hash moved only for the find; a new kind of find adds its own part to that helper rather
-  than re-recording the numbers.
+  rarely to meet the recorded-hash tests, but a drop at one kill in 500 is found in the first
+  12,000 ticks of some of their seeds, and a hash part of its own moves `test_016`, `093`, `100`,
+  `101` and `239`. Run every test that records a hash
+  (`grep -rlE "HASHES|hash it had|hashes as" tests`) as soon as the find is in. Where the find
+  changes no fight, add its part to the hash only once something is found and compare through a
+  helper in `tests/support/` that sets that part aside, which shows the hash moved only for the
+  find, rather than re-recording the numbers.
 - **A change to what a monster is moves every recorded hash that meets it, and more.** Champions
   (spec 248, one ordinary monster in 40 from stage 2) are met within the first 12,000 ticks of most
-  recorded seeds, and nothing can be set aside as `CharmsAside` does: a champion changes the fight.
+  recorded seeds, and nothing can be set aside: a champion changes the fight.
   Show first that the old numbers hold with the change out of reach (`Champions.ONE_IN` set huge),
   then re-record. GUT's failure message cuts arrays short, so put a temporary
   `print("REC|<test>|%d|%s" % [seed_value, JSON.stringify(hashes)])` beside each recorded assert,

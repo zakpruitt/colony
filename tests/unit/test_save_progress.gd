@@ -50,7 +50,6 @@ func _valid() -> Dictionary:
 		"forage_kept": {},
 		"mastery": {},
 		"pets": {"found": [], "fielded": ""},
-		"charms": {"finds": {}, "worn": {}},
 	}
 
 
@@ -135,3 +134,14 @@ func test_a_wardrobe_saved_out_of_order_is_written_in_content_order() -> void:
 	var owned: Array = written["owned"]
 	assert_eq(owned, ["knight_verdigris", "rogue_viper", "witch_doctor_bloodhex"], "in order")
 	assert_eq(sim.party.gold, 40, "loading buys nothing")
+
+
+## A save from a game that found and wore charms still loads: the game holds none, and what the
+## save says of them is left unread.
+func test_a_save_with_charms_still_loads() -> void:
+	var saved: Dictionary = _valid()
+	saved["charms"] = {"finds": {"bat_ear": 4, "knucklebone": 1}, "worn": {"knight": "bat_ear"}}
+	assert_eq(Simulation.save_problems(saved), PackedStringArray(), "the save is accepted")
+	var sim: Simulation = Simulation.from_save(saved)
+	assert_eq(sim.party.heroes.size(), 3, "and loads its party")
+	assert_eq(sim.party.gold, 40, "and its gold")

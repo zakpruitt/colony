@@ -1,18 +1,34 @@
 extends Control
-## A quick way from a hero's four attacks to the tree. One pip for each augment.
+## A quick way from a hero's four attacks to the tree. One pip for each augment. Given more
+## height than it needs ([method stretch]), its slots grow and each says what its ability does.
 
 signal inspect(ability: StringName)
 
 const ROW: float = 46.0
 const TOP: float = 18.0
+## The tallest a slot grows, and the heights from which it has room for two lines of what its
+## ability does, and for three.
+const ROW_MOST: float = 92.0
+const ROW_TOLD: float = 68.0
+const ROW_TOLD_MORE: float = 82.0
+## The height of the four slots side by side, which a hero with two skills has until the page
+## has the room for two rows.
+const WIDE: float = 55.0
+
 var buttons: Array[UiButton] = []
 var _icons: Array[UiIcon] = []
 var _names: Array[Label] = []
 var _times: Array[Label] = []
+var _tales: Array[Label] = []
 var _ids: Array[StringName] = []
 var _counts: Array[int] = []
 var _sunk: Array[float] = []
+## True for a hero with more than one skill, whose slots start side by side.
+var _crowded: bool
+## True while the four slots are side by side.
 var _compact: bool
+## How many lines of what its ability does each slot shows.
+var _lines: int = -1
 var _tint: StringName
 var _read_at: int = -1
 
@@ -22,21 +38,15 @@ func _init(hero: Hero, width: float, tips: UiTip) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ids = hero.def().abilities.duplicate()
 	_tint = ClassTint.of(hero)
-	_compact = hero.def().microskills.size() > 1
-	size = Vector2(width, 68.0 if _compact else TOP + 2 * ROW)
+	_crowded = hero.def().microskills.size() > 1
+	size.x = width
 	add_child(WindowText.label("Caption", "Abilities", UiColours.SOFT))
-	var column: float = floorf(width / (4 if _compact else 2))
 	for i: int in _ids.size():
 		var id: StringName = _ids[i]
 		var button := UiButton.new()
 		button.quiet = true
 		button.toggle_mode = false
 		button.mouse_filter = Control.MOUSE_FILTER_PASS
-		button.position = Vector2(column * (i % 2), TOP + ROW * (i / 2))
-		button.size = Vector2(column - 3, ROW - 2)
-		if _compact:
-			button.position = Vector2(column * i, 13)
-			button.size = Vector2(column - 2, 55)
 		button.pressed.connect(inspect.emit.bind(id))
 		button.button_down.connect(_sink.bind(i, 1.0))
 		button.button_up.connect(_sink.bind(i, 0.0))
@@ -44,29 +54,83 @@ func _init(hero: Hero, width: float, tips: UiTip) -> void:
 		buttons.append(button)
 		add_child(button)
 		var icon := UiIcon.new(id, true, UiIcon.Shape.CUT)
-		icon.position = Vector2(5, 4)
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		button.add_child(icon)
 		_icons.append(icon)
 		var named: Label = WindowText.label(
 			"Ability", Content.ability(id).display_name, UiColours.BONE, true
 		)
-		named.position = Vector2(50, 6)
-		if _compact:
-			icon.position = Vector2(floorf((button.size.x - icon.size.x) / 2), 0)
-			named.position = Vector2(floorf((button.size.x - named.size.x) / 2), 36)
 		button.add_child(named)
 		_names.append(named)
 		var time: Label = WindowText.label("Cooldown", "", UiColours.SOFT)
-		time.position = Vector2(50, 23)
-		time.visible = not _compact
 		button.add_child(time)
 		_times.append(time)
+		var tale: Label = WindowText.label("Does", "", UiColours.SOFT)
+		button.add_child(tale)
+		_tales.append(tale)
 		_counts.append(0)
 		_sunk.append(0.0)
 		if tips != null:
 			tips.attach_card(button, _card.bind(i))
+	stretch(0.0)
 	refresh(hero)
+
+
+## The least height the slots need.
+func least() -> float:
+	return 13 + WIDE if _crowded else TOP + 2 * ROW
+
+
+## Fits the slots to [param height] UI pixels: no shorter than they need, no taller than reads
+## well. With the room for it they stand in two rows, each saying what its ability does.
+func stretch(height: float) -> void:
+	var compact: bool = _crowded and height < TOP + 2 * ROW
+	var row: float = clampf(floorf((height - TOP) / 2), ROW, ROW_MOST)
+	var tall: float = 13 + WIDE if compact else TOP + 2 * row
+	if tall == size.y and compact == _compact:
+		return
+	_compact = compact
+	size.y = tall
+	var lines: int = 0
+	if not compact and row >= ROW_TOLD:
+		lines = 3 if row >= ROW_TOLD_MORE else 2
+	var column: float = floorf(size.x / (4 if compact else 2))
+	for i: int in buttons.size():
+		var button: UiButton = buttons[i]
+		var sunk := Vector2(0, _sunk[i])
+		_times[i].visible = not compact
+		_tales[i].visible = lines > 0
+		if compact:
+			button.position = Vector2(column * i, 13)
+			button.size = Vector2(column - 2, WIDE)
+			_icons[i].position = Vector2(floorf((button.size.x - _icons[i].size.x) / 2), 0) + sunk
+			_names[i].position = Vector2(floorf((button.size.x - _names[i].size.x) / 2), 36) + sunk
+		else:
+			button.position = Vector2(column * (i % 2), TOP + row * (i / 2))
+			button.size = Vector2(column - 3, row - 2)
+			_icons[i].position = Vector2(5, 4) + sunk
+			_names[i].position = Vector2(50, 6) + sunk
+			_times[i].position = Vector2(50, 23) + sunk
+			_tales[i].position = Vector2(50, 40) + sunk
+		if lines > 0 and lines != _lines:
+			var said: String = Content.ability(_ids[i]).description
+			WindowText.set_text(_tales[i], _told(said, button.size.x - 56, lines))
+		button.queue_redraw()
+	_lines = lines if lines > 0 else _lines
+
+
+## [param text] on [param most] lines of [param width] UI pixels at most, cut short with dots if
+## longer.
+static func _told(text: String, width: float, most: int) -> String:
+	var lines: Array[String] = WindowText.wrap(text, width)
+	if lines.size() <= most:
+		return "\n".join(lines)
+	lines.resize(most)
+	var last: String = lines[most - 1]
+	while not last.is_empty() and UiText.width(last + "...") > width:
+		last = last.left(-1)
+	lines[most - 1] = last.strip_edges() + "..."
+	return "\n".join(lines)
 
 
 func refresh(hero: Hero) -> void:
@@ -94,7 +158,7 @@ func refresh(hero: Hero) -> void:
 
 
 func _sink(i: int, by: float) -> void:
-	for item: Control in [_icons[i], _names[i], _times[i]]:
+	for item: Control in [_icons[i], _names[i], _times[i], _tales[i]]:
 		item.position.y += by - _sunk[i]
 	_sunk[i] = by
 	buttons[i].queue_redraw()

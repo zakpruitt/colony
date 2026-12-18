@@ -138,6 +138,27 @@ static func cut(words: String, room: float) -> String:
 	return words
 
 
+## [param words] shortened to fit [param room] UI pixels: whole if they fit, else as many of
+## their leading parts as do ([code]2 cave bats[/code] of [code]2 cave bats, Mossy Hollow 1, 4
+## s[/code]; [code]12 fights[/code] of [code]12 fights in 4:10[/code]), so no word is broken;
+## cut ([method cut]) only when the first part alone is too long.
+static func shortened(words: String, room: float) -> String:
+	if UiText.width(words) - UiText.SPACING <= room:
+		return words
+	var kept: String = ""
+	for mark: String in [", ", " in "]:
+		var from: int = 0
+		while true:
+			var at: int = words.find(mark, from)
+			if at < 0:
+				break
+			var part: String = words.left(at)
+			if part.length() > kept.length() and UiText.width(part) - UiText.SPACING <= room:
+				kept = part
+			from = at + mark.length()
+	return kept if not kept.is_empty() else cut(words, room)
+
+
 ## The line over the bars for the span chosen: which fight, or the session.
 func fight_text() -> String:
 	var simulation: Simulation = _window._simulation
@@ -219,8 +240,8 @@ func observe(event: SimEvent) -> void:
 
 ## Words the span's caption when what it says has changed (the span, the fight, its monsters and
 ## its whole seconds, or the session's), or when [param again]: what follows the span's name, which
-## the lit button beside it says, cut to the room its row leaves it ([method cut]), on the
-## switch's line of words; the whole line in its tooltip.
+## the lit button beside it says, shortened to the room its row leaves it
+## ([method shortened]), on the switch's line of words; the whole line in its tooltip.
 func show_caption(again: bool) -> void:
 	if not _caption_changed() and not again:
 		return
@@ -232,7 +253,11 @@ func show_caption(again: bool) -> void:
 		caption_box.content_margin_top = top
 	var named: int = caption.find(": ")
 	var after: String = caption.substr(named + 2) if named >= 0 else caption
-	WindowText.set_text(label, cut(after, label.size.x))
+	# Worded in place: the label keeps the room its row gives it, which sizing it to shorter
+	# words would take away.
+	var shown: String = shortened(after, label.size.x)
+	if label.text != shown:
+		label.text = shown
 	if _window.tip != null:
 		_window.tip.attach(label, caption)
 
@@ -259,8 +284,8 @@ func roll(delta: float) -> void:
 		_show_number(i, roundi(_rolls[i].value))
 
 
-## The width of the abilities' name column: the longest name a line can have, an ability's, a
-## charm's, a status's, or a strike's, a heal's or the others' line.
+## The width of the abilities' name column: the longest name a line can have, an ability's,
+## a status's, or a strike's, a heal's or the others' line.
 static func ability_name_width() -> int:
 	var widest: int = UiText.width("Others")
 	for id: StringName in Content.ability_ids():
@@ -270,8 +295,6 @@ static func ability_name_width() -> int:
 		widest = maxi(widest, UiText.width(named))
 	for kind: int in AbilityEffect.Status.size():
 		widest = maxi(widest, UiText.width(ShownStatus.status_name(kind)))
-	for id: StringName in Content.charm_ids():
-		widest = maxi(widest, UiText.width(Content.charm(id).display_name))
 	return widest
 
 

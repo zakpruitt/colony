@@ -176,9 +176,7 @@ and the hints for those not found (241). Over ten real hours on seeds 1 to 3 a p
 the time, Wick 73%, Singe 29%, any of them 84%.
 
 ### 18. Things to keep finding (specs 245 to 249, 2026-12-16)
-Nothing new dropped after about hour 15, so: pets that help a little more (245); 13 charms, one a kind of
-monster at 1 in 500 a kill, worn one a hero, ranked up by finding them again (246), with their place on the
-Hero page, a banner and a picture over the head as they help (247); champions, one ordinary monster in 40
+Nothing new dropped after about hour 15, so: pets that help a little more (245); champions, one ordinary monster in 40
 from stage 2 on (248), in a gold ring with gold lines, a crown and the only health bar over a monster (249).
 Over 300 hours on seeds 1 to 3 the Colony is maxed at 257 hours on average and all eight heroes reach level
 100 at 214 (265 and 216 before champions).
@@ -281,7 +279,7 @@ Look for these when you play. Each can be changed with a small spec.
 - **Left over from the economy pass:** levels come faster for a while after each push deeper; a hero
   window's Hero page has an empty lower half.
 
-- **Charms and champions (245 to 249):** whether 7 or 8 of the 13 in the first ten hours is too fast; whether
+- **Champions (248, 249):** whether
   champions at 1 in 40 are too many (10 to 21 an hour over 300 hours); whether 4 times the health drags; the gold
   of a champion beside a Cleric's and the coins'.
 - **Pets (239 to 241):** how rare each is, and that its help is small; the pet stands over the

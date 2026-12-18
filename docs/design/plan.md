@@ -97,13 +97,12 @@ may drop one, its monster rarely and its area's guardian more often. One goes do
 time, chosen on the Camp window's Pets tab, and does one small thing in a fight: Gloop slows, Wick heals,
 Singe burns. A pet is flavour, not power: over ten hours each changes the gold earned by under 5%.
 
-## Charms and champions (built)
+## Champions (built)
 
 Specs 245 to 249. Nothing new dropped after about the fifteenth hour of a game paced for some 250, so there
-are two things to keep finding. A charm is a small thing a hero wears, one each, dropped rarely by one kind
-of monster; another of the same raises its rank. A champion is an ordinary monster, one in 40 from an area's
+is one more thing to keep meeting. A champion is an ordinary monster, one in 40 from an area's
 second stage on, crowned and gold-lined: 4 times the health, 1.4 times the damage, 3 times the gold, twice
-the XP and the resource, and ten times the chance of its kind's charm and pet. Both are for the find, not
+the XP and the resource, and ten times the chance of its kind's pet. It is for the find, not
 for speed: the Colony is still maxed near 257 hours.
 
 ## Later phases (out of v1)

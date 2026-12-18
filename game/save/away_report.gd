@@ -51,7 +51,3 @@ var mastery_ranks: Dictionary[StringName, int] = {}
 ## Each pet found, in order: (its place in [method Content.pet_ids], the place of the kind of
 ## monster that dropped it in [method Content.monster_ids]).
 var pets_found: Array[Vector2i] = []
-## Each charm first found or ranked up, by id in the order it first did, and the rank it reached.
-var charm_ranks: Dictionary[StringName, int] = {}
-## The charms of [member charm_ranks] found for the first time.
-var charms_new: Array[StringName] = []

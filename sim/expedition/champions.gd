@@ -21,7 +21,7 @@ const GOLD_TIMES: int = 3
 const XP_TIMES: int = 2
 ## A champion always drops the area's resource, this many times its kind's drop.
 const DROP_TIMES: int = 2
-## A champion's kill rolls for its kind's charm and pet at this many times the chance.
+## A champion's kill rolls for its kind's pet at this many times the chance.
 const FIND_TIMES: int = 10
 
 

@@ -118,8 +118,6 @@ var mastery: AreaMastery
 var wariness: GuardianWariness = GuardianWariness.new()
 ## The pets found, and the one going down: [member Simulation.pets].
 var pets: Pets = Pets.new()
-## The charms found, and who wears which: [member Simulation.charms].
-var charms: Charms
 
 var _labyrinth: Labyrinth
 ## The area of [member _labyrinth], where the party is, and the areas' other state.
@@ -175,7 +173,6 @@ var _timer_target: int = 1
 func _init(first_labyrinth: Labyrinth, party: Party, rng: SimRng) -> void:
 	_labyrinth = first_labyrinth
 	_party = party
-	charms = Charms.new(party)
 	_rng = rng
 	_loot_rng = rng.fork("loot")
 	_here = Content.area(AreaTravel.first_area())
@@ -516,7 +513,7 @@ func _start_battle(room: LabyrinthChamber) -> void:
 	var fill: ChamberState = chambers.fill(depth, room.index)
 	var heroes: Array[Combatant] = []
 	for hero: Hero in _party.heroes:
-		heroes.append(hero.combatant(charms.ability_of(hero.class_id)))
+		heroes.append(hero.combatant())
 	_battle_count += 1
 	_battle_key = Vector2i(depth, room.index)
 	chambers.fought = _battle_key
@@ -613,7 +610,6 @@ func _reward(dead: Combatant) -> void:
 	_emit(SimEvent.Kind.GOLD_GAINED, dead.id, -1, gold)
 	ResourceDrops.on_kill(self, dead, def)
 	PetFinds.on_kill(self, dead, def)
-	CharmFinds.on_kill(self, dead, def)
 	mastery.count(_here.id, def.guardian)
 	if def.guardian:
 		_areas.guardians_beaten[_here.id] = true

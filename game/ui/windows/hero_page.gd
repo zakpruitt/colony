@@ -1,13 +1,13 @@
 class_name HeroPage
 extends Control
-## A hero window's Hero page: what the hero can do and the small skills it has, side by side,
-## and under them the charms. Two columns under a heading each in plain [code]soft[/code]
+## A hero window's Hero page: what the hero can do and the small skills it has, side by side.
+## Two columns under a heading each in plain [code]soft[/code]
 ## ([code]Stats[/code], [code]Skills[/code]), [constant HEADING_GAP] pixels over what they head:
 ## the left two fifths of the width hold the stats ([HeroStatsTab]), the right three fifths the
 ## skill cards ([HeroSkillsTab]), with a one-pixel [code]edge[/code] hairline between, from the
 ## page's top to the foot of the taller column. Each column keeps [constant GAP] pixels clear of
-## the hairline. [constant GAP] pixels under the taller column, across the whole width, the
-## charm it wears and the colony's collection ([HeroCharms]).
+## the hairline. In a window with more room than the columns need ([method fill]) they run down
+## to its foot: the scene behind the stats grows, and the abilities take what the skills leave.
 ##
 ## What changes while the page shows is said: a skill learned flashes its card's name, a stat's
 ## value that a level or an upgrade changed flashes its value, each
@@ -33,17 +33,19 @@ var landscape: Landscape
 var actions: Actions
 var stats: HeroStatsTab
 var skills: HeroSkillsTab
-## The charms, under both columns.
-var charms: HeroCharms
 ## The columns' headings.
 var stats_heading: Label
 var skills_heading: Label
+## The height the columns need, whatever room the window gives them.
+var needed: float = 0.0
 ## What the last draw painted, each stroke as [code][rect, colour][/code]. Tests read it.
 var painted: Array[Array] = []
 
 ## The hairline between the columns, as last laid out.
 var _hero: Hero
 var _rule: Rect2 = Rect2()
+## The room the window has for the page ([method fill]); 0 for no more than it needs.
+var _room: float = 0.0
 ## Seconds left of each label's flash, and the colour it rests at.
 var _flashes: Dictionary[Label, float] = {}
 var _rests: Dictionary[Label, StringName] = {}
@@ -52,7 +54,7 @@ var _ended: Array[Label] = []
 
 
 ## The Hero page of hero [param hero_id], [param width] UI pixels wide; [param tips] gives the
-## charms their tooltips (none with null).
+## ability shortcuts their tooltips (none with null).
 func _init(simulation: Simulation, hero_id: int, width: float, tips: UiTip = null) -> void:
 	name = "HeroPage"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -76,9 +78,6 @@ func _init(simulation: Simulation, hero_id: int, width: float, tips: UiTip = nul
 	skills_heading = WindowText.label("SkillsHeading", "Skills", UiColours.SOFT)
 	skills_heading.position = Vector2(right, 0)
 	add_child(skills_heading)
-	charms = HeroCharms.new(simulation, hero_id, width)
-	charms.add_tips(tips)
-	add_child(charms)
 	_rule = Rect2(split, 0, 1, 0)
 	size = Vector2(width, COLUMNS_Y)
 	_fit()
@@ -90,10 +89,18 @@ func refresh(delta: float) -> void:
 	stats.refresh()
 	skills.refresh()
 	actions.refresh(_hero)
-	charms.refresh()
 	_fit()
 	if not _flashes.is_empty():
 		_run_flashes(delta)
+
+
+## Gives the page [param room] UI pixels of height to fill; with less than it needs, it keeps
+## its own ([member needed]) and the window scrolls.
+func fill(room: float) -> void:
+	if room == _room:
+		return
+	_room = room
+	_fit()
 
 
 ## The hairline between the columns, in the page's pixels.
@@ -165,21 +172,24 @@ func _run_flashes(delta: float) -> void:
 	_ended.clear()
 
 
-## Runs the hairline down the taller column, puts the charms under it and sizes the page to
-## them, redrawing only on a change.
+## Runs the hairline down the taller column and sizes the page to it, redrawing only on a
+## change.
 func _fit() -> void:
 	var start: float = COLUMNS_Y + skills.size.y + GAP
-	var columns: float = maxf(COLUMNS_Y + stats.size.y, start + actions.size.y)
+	var columns: float = maxf(COLUMNS_Y + stats.size.y, start + actions.least())
 	columns = maxf(columns, 221 if size.x >= 900 else 191)
-	var tall: float = columns + GAP + charms.size.y
+	needed = columns
+	columns = maxf(columns, _room)
+	var tall: float = columns
 	if tall == size.y and _rule.size.y == columns:
 		return
+	actions.stretch(columns - start)
 	actions.position = Vector2(skills.position.x, columns - actions.size.y)
 	landscape.size.y = columns - COLUMNS_Y
 	landscape.fit()
 	stats.space_rows(columns - COLUMNS_Y)
-	charms.position = Vector2(0, columns + GAP)
-	size = Vector2(size.x, tall)
-	custom_minimum_size = size
+	# The least first: a page may not be made smaller than the least it had.
+	custom_minimum_size = Vector2(size.x, tall)
+	size = custom_minimum_size
 	_rule.size.y = columns
 	queue_redraw()

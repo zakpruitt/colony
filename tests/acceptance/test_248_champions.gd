@@ -200,7 +200,7 @@ func _check_drops() -> void:
 	assert_eq(plain.slice(0, 1), [once] as Array[int], "as its kind's drop")
 
 
-## A champion's kill rolls for its kind's charm and pet at ten times the chance.
+## A champion's kill rolls for its kind's pet at ten times the chance.
 func _check_finds() -> void:
 	var sim := Simulation.new(7)
 	var run: Expedition = sim.expedition
@@ -211,21 +211,14 @@ func _check_finds() -> void:
 			var dead := Combatant.from_monster(slime, 1, Expedition.FIRST_MONSTER_ID + i % 4096)
 			dead.champion = crowned
 			run._tick = i
-			CharmFinds.on_kill(run, dead, slime)
 			PetFinds.on_kill(run, dead, slime)
 			for e: SimEvent in run.drain_events():
 				var key: String = "%s %s" % [SimEvent.Kind.keys()[e.kind], crowned]
 				found[key] = found.get(key, 0) + 1
-			sim.charms.restore({}, {})
 			run.pets.restore([], &"")
-	var charms_wanted: float = 30_000.0 / 50
-	var charms: int = found.get("CHARM_FOUND true", 0)
-	assert_true(absf(charms - charms_wanted) <= charms_wanted * 0.15, "charms: %s" % found)
 	var pets_wanted: float = 30_000.0 / 30
 	var pets: int = found.get("PET_FOUND true", 0)
 	assert_true(absf(pets - pets_wanted) <= pets_wanted * 0.15, "pets: %s" % found)
-	var plain_charms: int = found.get("CHARM_FOUND false", 0)
-	assert_true(absf(plain_charms - 60.0) <= 60.0 * 0.4, "its kind's charms: %s" % found)
 
 
 # --- R4 ------------------------------------------------------------------------

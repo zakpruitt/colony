@@ -123,13 +123,9 @@ static func name_of(credit_key: String, healing: bool) -> String:
 	return ability.display_name if ability != null else credit_key
 
 
-## The ability [param id] names: one of the data's, or a charm's ([method CharmDef.ability_at]
-## rank 1, which every rank of it is shaped as); null for neither.
+## The ability [param id] names in the data; null for none.
 static func ability_of(id: StringName) -> AbilityDef:
-	var ability: AbilityDef = Content.ability(id)
-	if ability == null and Content.charm(id) != null:
-		ability = Content.charm(id).ability
-	return ability
+	return Content.ability(id)
 
 
 ## True if [param ability] deals damage: one of its effects is a DAMAGE.

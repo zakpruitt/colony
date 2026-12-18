@@ -41,8 +41,6 @@ var training: Training
 var wardrobe: Wardrobe
 ## The pets found, and the one going down with the party: [member Expedition.pets].
 var pets: Pets
-## The charms found, how many times each, and who wears which: [member Expedition.charms].
-var charms: Charms
 
 var _seed: int
 var _tick: int = 0
@@ -61,7 +59,6 @@ func _init(seed_value: int, shape: Labyrinth.Shape = Labyrinth.Shape.FLAT) -> vo
 	training = Training.new(party, expedition)
 	wardrobe = Wardrobe.new(party)
 	pets = expedition.pets
-	charms = expedition.charms
 
 
 ## Advances the simulation by exactly one tick.
@@ -72,7 +69,6 @@ func step() -> void:
 	_events.append_array(roster.apply(_tick))
 	_events.append_array(wardrobe.apply(_tick))
 	_events.append_array(pets.apply(_tick))
-	_events.append_array(charms.apply(_tick))
 	_events.append_array(camp.buy_by_itself(_tick))
 	expedition.step(_tick)
 	_events.append_array(expedition.drain_events())
@@ -153,9 +149,6 @@ func state_hash() -> int:
 		parts.append(pets.hash_parts())
 		if expedition.battle != null and expedition.battle.pet != null:
 			parts.append(expedition.battle.pet.hash_parts())
-	# Only once a charm is found (none can be worn before), to keep the hash of a run without.
-	if charms.any():
-		parts.append(charms.hash_parts())
 	return hash(parts)
 
 
@@ -188,7 +181,6 @@ func to_save() -> Dictionary:
 	ResourceSave.write(self, saved)
 	WardrobeSave.write(self, saved)
 	PetSave.write(self, saved)
-	CharmSave.write(self, saved)
 	return saved
 
 
@@ -218,7 +210,6 @@ static func from_save(
 	ResourceSave.read(sim, data)
 	WardrobeSave.read(sim, data)
 	PetSave.read(sim, data)
-	CharmSave.read(sim, data)
 	Arrival.from_save(sim.expedition, sim._tick, stable, deepest, target, auto_push)
 	var auto_buy_on: bool = data["auto_buy"]
 	sim.camp.restore(auto_buy_on)
@@ -273,7 +264,6 @@ static func save_problems(data: Dictionary) -> PackedStringArray:
 	ResourceSave.check(problems, data)
 	WardrobeSave.check(problems, data)
 	PetSave.check(problems, data)
-	CharmSave.check(problems, data)
 	return problems
 
 

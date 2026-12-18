@@ -15,12 +15,11 @@ extends UiWindow
 ## caption and its numbers over a line: health a 6-pixel line of the class's colour that trails
 ## and glints ([HeroReadout]), experience a 2-pixel [code]soft[/code] one. The portrait is the
 ## class the hero looks like ([method HeroClassDef.look]). Under the header the one row of tabs,
-## each opening one [enum Page]: Hero ([HeroPage]: the stats and the microskills side by side),
-## Talents ([HeroAbilitiesTab]) and Looks ([HeroLooksPage]: the hero large, and the cosmetics
-## that fit it); their keys are told in the tabs' and the close button's
-## tooltips. A gold [UiBadge] on the Talents tab counts the hero's unspent talent and paragon
-## points, and one on the Hero tab the microskills it learned since its Hero tab was last open.
-## Each window keeps its own tab.
+## each opening one [enum Page]: Hero ([HeroPage]), Talents ([HeroAbilitiesTab]) and Looks
+## ([HeroLooksPage]); their keys are told in the tabs' and the close button's tooltips. A gold
+## [UiBadge] on the Talents tab counts the hero's unspent talent and paragon points, and one on
+## the Hero tab the microskills it learned since its Hero tab was last open. Each window keeps
+## its own tab.
 ##
 ## Every value is read from the simulation at each [method advance]. It is laid out by hand
 ## ([WindowText]), one size on every tab and for every hero: three quarters of the room wide
@@ -35,13 +34,11 @@ enum Page { HERO, TALENTS, LOOKS }
 const TAB_NAMES: Array[String] = ["Hero", "Talents", "Looks"]
 ## The share of the room's width a hero window's content takes.
 const ROOM_SHARE: float = 0.75
-## The portrait's box, as on the hero's frame, the portrait's own size, and the left edge of the
-## header's words beside it.
+## The portrait's box, as on the hero's frame, its own size, and the header's words' left edge.
 const PORTRAIT_BOX: Rect2 = Rect2(0, 0, 28, 28)
 const PORTRAIT_SIZE: Vector2 = Vector2(16, 16)
 const TEXT_X: float = 36.0
-## The header's lines: the role, what it does and the level; the health and XP numbers; and their
-## lines under them.
+## The header's lines: the role and level; the health and XP numbers; and their lines under them.
 const ROLE_Y: float = 0.0
 const NUMBERS_Y: float = 14.0
 const BARS_Y: float = 28.0
@@ -49,8 +46,7 @@ const HEALTH_BAR_HEIGHT: float = 6.0
 const XP_BAR_HEIGHT: float = 2.0
 ## UI pixels between two things on a line, and between the health half and the XP half.
 const GAP: float = 12.0
-## The row of tabs, the space between tabs (room for a badge on a tab's corner), the line under
-## the row, and the top of a tab's content.
+## The row of tabs, the space between tabs (a badge's room), its line and the content's top.
 const TABS_Y: float = 42.0
 const TAB_GAP: float = 16.0
 const TAB_LINE_Y: float = TABS_Y + UiTheme.BUTTON_HEIGHT + 3.0
@@ -308,6 +304,8 @@ func body_height() -> float:
 		if page_box == looks_page:
 			continue
 		var tall: float = page_box.size.y
+		if page_box == hero_page:
+			tall = hero_page.needed
 		if page_box == abilities:
 			var hero: Hero = _hero()
 			tall = abilities.base_height()
@@ -318,8 +316,8 @@ func body_height() -> float:
 	return PAGE_Y + tallest
 
 
-## Makes the content [param height] UI pixels tall on every tab, and the window as big as it then
-## needs; shorter than [method body_height], it scrolls, with room for the bar. Same size: nothing.
+## Makes the content [param height] UI pixels tall on every tab and the window as big as it then
+## needs; under [method body_height] it scrolls, with room for the bar. Same size: nothing.
 func set_body_height(height: float) -> void:
 	var short: bool = height < body_height() - 0.5
 	var wanted := Vector2(content_width + (SCROLL_ROOM if short else 0.0), height)
@@ -354,8 +352,7 @@ func settle() -> void:
 		queue.append_array(each.get_children())
 
 
-## Brings the header and the open tab up to date with the hero and eases the bars, wording and
-## drawing only what has changed. [HeroWindows] calls it every frame for every open window.
+## Brings the header and the open tab up to date, each frame it is open ([HeroWindows]).
 func advance(delta: float) -> void:
 	var hero: Hero = _hero()
 	if hero == null:
@@ -591,8 +588,7 @@ func _show_page() -> void:
 		scroll.scroll_vertical = 0
 
 
-## Puts what scrolls under the tab row, or under the Talents tab's top row on that tab, down to the
-## content's bottom.
+## Puts what scrolls under the tab row (the Talents tab's top row there), down to the foot.
 func _lay_out_scroll() -> void:
 	var on_talents: bool = pages.chosen() == Page.TALENTS
 	var above: float = TalentPoints.ROW_HEIGHT if on_talents else 0.0
@@ -603,6 +599,7 @@ func _lay_out_scroll() -> void:
 	scroll.size = scroll.custom_minimum_size
 	if pages.chosen() == Page.LOOKS:
 		looks_page.fit_height(scroll.size.y)
+	hero_page.fill(scroll.size.y)
 	_fit_holder()
 
 

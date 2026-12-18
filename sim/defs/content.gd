@@ -24,7 +24,6 @@ enum Kind {
 	GATES,
 	COSMETICS,
 	PETS,
-	CHARMS,
 }
 
 const DATA_DIR: String = "res://data"
@@ -65,7 +64,6 @@ const KINDS: Array[Dictionary] = [
 		"order": Order.BY_ORDER
 	},
 	{"folder": "pets", "def": preload("res://sim/defs/pet_def.gd"), "order": Order.BY_ORDER},
-	{"folder": "charms", "def": preload("res://sim/defs/charm_def.gd"), "order": Order.BY_ORDER},
 ]
 
 ## Per kind, its definitions by key.
@@ -73,8 +71,6 @@ static var _defs: Array[Dictionary] = []
 ## Per kind, its keys in list order: a read-only Array[StringName].
 static var _ids: Array[Array] = []
 static var _loaded: bool = false
-## Each monster's charm, by monster id: only the monsters some charm names.
-static var _charm_of: Dictionary[StringName, StringName] = {}
 
 
 ## The hero class with this id, or null if there is none.
@@ -197,25 +193,6 @@ static func pet_ids() -> Array[StringName]:
 	return _ids_of(Kind.PETS)
 
 
-## The charm with this id, or null if there is none.
-static func charm(id: StringName) -> CharmDef:
-	return _find(Kind.CHARMS, id)
-
-
-## Every charm id, by [member CharmDef.order], then id.
-static func charm_ids() -> Array[StringName]:
-	return _ids_of(Kind.CHARMS)
-
-
-## The charm monster [param monster_id] drops, or &"" for none. Asked on every kill, so it does
-## no more than look up.
-static func charm_of(monster_id: StringName) -> StringName:
-	if not _loaded:
-		_load()
-	var id: StringName = _charm_of.get(monster_id, &"")
-	return id
-
-
 ## The first area, in area order, that gives resource [param id]; &"" when none does.
 static func area_of_resource(id: StringName) -> StringName:
 	for area_id: StringName in area_ids():
@@ -270,10 +247,6 @@ static func _load() -> void:
 		var ids: Array[StringName] = _listed(found, row["order"] as Order)
 		ids.make_read_only()
 		_ids.append(ids)
-	for id: StringName in _ids[Kind.CHARMS]:
-		var def: CharmDef = _defs[Kind.CHARMS][id]
-		if not _charm_of.has(def.monster):
-			_charm_of[def.monster] = id
 
 
 ## The keys of [param found] by [param order], then by id.

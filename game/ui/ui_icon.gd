@@ -1,7 +1,7 @@
 class_name UiIcon
 extends Control
 ## A framed slot showing one picture of a thing a player can gain: an ability, a camp upgrade, a
-## paragon stat, a microskill, a charm or a pet, found by the thing's own id ([method picture]); a
+## paragon stat, a microskill or a pet, found by the thing's own id ([method picture]); a
 ## pet's is the first part of its sheet ([method PetDef.sheet]). Large, the 16x16 picture is drawn
 ## at twice its size (32 UI pixels) in a bevelled frame, or at three times (48, a talent tree's
 ## ability) in the same; small, at its own size in a thin one.
@@ -49,7 +49,6 @@ const SHEETS: Array[String] = [
 	"res://assets/sprites/ui/pictures_skills.png",
 	"res://assets/sprites/ui/pictures_artifacts.png",
 	"res://assets/sprites/ui/pictures_augments.png",
-	"res://assets/sprites/ui/pictures_charms.png",
 ]
 ## A picture's own size, in pixels.
 const PICTURE_SIZE: Vector2 = Vector2(16, 16)

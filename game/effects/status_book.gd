@@ -14,8 +14,8 @@ extends RefCounted
 ## [code]receiver[/code] is, as a multiple of [code]scale[/code] ([enum AbilityEffect.Scale]):
 ## func(source: int, receiver: int, scale: int) -> float. Unset, strengths are not known.
 var power: Callable
-## The ability [code]id[/code] as fighter [code]source[/code] has it, a charm's at the rank it
-## wears: func(source: int, id: StringName) -> AbilityDef. Unset, the one
+## The ability [code]id[/code] as fighter [code]source[/code] has it in the fight:
+## func(source: int, id: StringName) -> AbilityDef. Unset, the one
 ## [method AbilityCredit.ability_of] finds.
 var held: Callable
 

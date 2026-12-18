@@ -1254,8 +1254,8 @@ short of is said in words beside it.
   A full figure stands beside the stats against a class-coloured moon and a stepped skyline.
   Below the skills, four ability shortcuts show their pictures and five marks each for the augments
   already learned. With two skills, the shortcuts share one row and timing moves into the tooltip.
-  A click jumps to the matching tree and briefly outlines its head. The charm collection spans the
-  foot of the page with a count of distinct charms found.
+  A click jumps to the matching tree and briefly outlines its head. With room to spare the
+  columns run to the window's foot, and each shortcut says what its ability does.
 - **The Looks page** (spec 232): the third tab. The hero's figure as it stands in the world (its
   ribbon, extras and material), at three UI pixels to a sheet pixel, facing right and breathing,
   in the middle of the left two fifths with an `edge` hairline after them, as on the Hero page; under it,

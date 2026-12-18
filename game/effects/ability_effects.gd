@@ -16,8 +16,6 @@ extends Node
 ##   damage number takes the colour of the hero who put it there ([method number_color]).
 ## - A strike that misses shows [code]Miss[/code], damage a shield absorbs [code]Blocked[/code]
 ##   (once a second for one shield, however many blows it takes).
-## - A worn charm acting is named by no word and moves no body: its picture pops over its wearer
-##   ([CharmPops]).
 ## - A champion met is called out ([ChampionEffects]), and names over a champion stand over its
 ##   mark ([method ChampionMark.room_over]).
 ##
@@ -81,8 +79,6 @@ var marks: StatusMarks
 ## Whose colours a heavy blow and a ward take: [CombatEffects]' own, or one of its own when it
 ## has none; handed on to [member marks].
 var hit_colours: HitColours
-## A worn charm's picture over its wearer as it acts ([CharmPops]).
-var charm_pops: CharmPops = CharmPops.new()
 ## A champion's callout as it is met ([ChampionEffects]).
 var champions: ChampionEffects = ChampionEffects.new()
 
@@ -124,7 +120,6 @@ func setup(world: World, simulation: Simulation) -> void:
 	var sheet: PixelSheet = PixelSheet.load_sheet(CombatEffects.SPARK_SHEET)
 	_spark_texture = sheet.part(&"spark") if sheet != null else null
 	_world.listeners.hear(_on_sim_event)
-	charm_pops.setup(world, _band_shift)
 	champions.setup(world)
 	if marks == null:
 		marks = StatusMarks.new()
@@ -303,8 +298,6 @@ func _started(event: SimEvent, recent: bool) -> void:
 func _used(event: SimEvent, recent: bool) -> void:
 	var ability: AbilityDef = Content.ability(event.ability_id)
 	if ability == null:
-		if recent:
-			charm_pops.pop(event)  # a charm: its picture, no name and no move
 		return
 	if ability.is_action():
 		_stop_glow(event.source_id, false)

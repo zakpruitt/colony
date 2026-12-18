@@ -1657,59 +1657,12 @@ their timing are as they were. The same command:
 Ember Deep opens within half an hour of when it does with none on every seed, and the wipes are 81 to
 85 either way. The differences are still mostly the runs drifting apart.
 
-## Charms (spec 246)
-
-A charm is a trick, not a stat, and it must move the pace little. Over ten real hours on seeds 1 to 3
-no area may open more than 15% sooner than with none, and gold gained, averaged, must stay within 10%
-of none with `--charms` (whenever one of the four wears nothing and a charm found is unworn, the first
-such hero wears the first such charm) and within 20% with `--charms=max` (the first four charms by order,
-at rank 5, worn by the four from the start). The gold gained is the last row's `gold_gained` of
-`--series=900`; the hours are the summary's `milestones.area_opened`. Measured on 2026-12-16:
-
-```
-python tools/dev.py sim --seed=N --minutes=900 --buy-upgrades --spend-talents --winding --travel --series=900 [--charms | --charms=max]
-```
-
-| Run | Seed 1 | Seed 2 | Seed 3 | Average | Against none |
-|---|---|---|---|---|---|
-| None | 1,133,851 | 1,349,476 | 1,212,841 | 1,232,056 | |
-| `--charms` | 1,135,374 | 1,313,316 | 1,278,602 | 1,242,431 | +0.8% |
-| `--charms=max` | 1,126,419 | 1,305,619 | 1,302,739 | 1,244,926 | +1.0% |
-
-| Area opens | Run | Seed 1 | Seed 2 | Seed 3 | Most sooner than none |
-|---|---|---|---|---|---|
-| The Claypits | None | 0.36 h | 0.39 h | 0.36 h | |
-| The Claypits | `--charms` | 0.36 h | 0.39 h | 0.36 h | none sooner |
-| The Claypits | `--charms=max` | 0.36 h | 0.39 h | 0.36 h | none sooner |
-| Old Crypt | None | 2.48 h | 2.06 h | 1.99 h | |
-| Old Crypt | `--charms` | 2.36 h | 2.28 h | 1.99 h | 4.8% |
-| Old Crypt | `--charms=max` | 2.48 h | 2.04 h | 1.98 h | 1.0% |
-| Ember Deep | None | 6.96 h | 4.98 h | 6.36 h | |
-| Ember Deep | `--charms` | 6.97 h | 5.41 h | 5.95 h | 6.4% |
-| Ember Deep | `--charms=max` | 6.97 h | 5.50 h | 5.71 h | 10.2% |
-
-| Run | Seed | Finds in the run | Charms found, and their finds | Worn at the end |
-|---|---|---|---|---|
-| `--charms` | 1 | 13 | 7: beetle_shard 2, ghoul_tooth 1, horror_eye 1, imp_cinder 2, mud_heart 3, silk_knot 1, wraith_lantern 3 | knight silk_knot, rogue mud_heart, mage wraith_lantern, cleric ghoul_tooth |
-| `--charms` | 2 | 20 | 8: beetle_shard 4, ghoul_tooth 1, horror_eye 4, hound_whistle 3, imp_cinder 3, jelly_bead 1, mud_heart 2, wraith_lantern 2 | knight jelly_bead, rogue hound_whistle, mage mud_heart, cleric ghoul_tooth |
-| `--charms` | 3 | 20 | 8: beetle_shard 2, ghoul_tooth 1, goblin_coin 1, horror_eye 4, hound_whistle 3, imp_cinder 2, ogre_knuckle 1, wraith_lantern 6 | knight goblin_coin, rogue hound_whistle, mage ogre_knuckle, cleric wraith_lantern |
-| `--charms=max` | 1 | 16 | 12 (the four given at 15 finds, and 8 found) | knight jelly_bead, rogue bat_ear, mage silk_knot, cleric goblin_coin |
-| `--charms=max` | 2 | 11 | 10 (the four, and 6 found) | the same |
-| `--charms=max` | 3 | 11 | 9 (the four, and 5 found) | the same |
-
-Every run ends in Ember Deep with the four at level 37 to 39. Every number is inside its window, so R2's
-numbers stand as written and none was lowered. A party makes 11 to 20 finds of 7 or 8 charms in its
-first ten hours, so by then each hero wears one, mostly at rank 1 or 2; the Deep Maw's area and the hundred hours after are
-where the ranks climb. As with the pets, the differences are mostly the runs drifting apart: a worn
-charm changes a fight's ticks and every roll after it moves, and one seed's gold differs from another's
-by up to 19%.
-
 ## Champions (spec 248)
 
 From an area's second stage on, each ordinary monster placed in a chamber is a champion one time in 40
 (at most one a chamber): 4 times the health and 1.4 times the damage. Its kill pays **3 times its kind's
 gold and 2 times its XP**, always drops the area's resource, **2 times as much**, and rolls for its kind's
-charm and pet at ten times the chance. Gold, XP and the drop are three constants
+pet at ten times the chance. Gold, XP and the drop are three constants
 (`Champions.GOLD_TIMES`, `XP_TIMES`, `DROP_TIMES`) because they move different parts of the game: gold
 and XP the first hours, the resource the Colony's end. Measured on 2026-12-16.
 

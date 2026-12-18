@@ -165,9 +165,8 @@ func test_r1_the_simulation_is_as_it_was() -> void:
 	for seed_value: int in RECORDED_HASHES:
 		var sim: Simulation = winding_simulation(seed_value)
 		run_ticks(sim, ticks_in(300.0))
-		# A charm found changes no fight: its part of the hash is set aside.
 		assert_eq(
-			CharmsAside.state_hash(sim),
+			sim.state_hash(),
 			RECORDED_HASHES[seed_value],
 			"seed %d: the state after 5 minutes hashes as it did" % seed_value
 		)

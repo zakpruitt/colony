@@ -188,7 +188,6 @@ func _check_columns(main: Main, shown: HeroWindow, edge: Color, what: String) ->
 	assert_true(page.landscape.get_global_rect().encloses(figure.get_global_rect()), what)
 	assert_eq(page.actions.buttons.size(), 4, what)
 	assert_lte(page.skills.get_global_rect().end.y, page.actions.get_global_rect().position.y, what)
-	assert_lte(page.actions.get_global_rect().end.y, page.charms.get_global_rect().position.y, what)
 	for i: int in page.actions.buttons.size():
 		var slot: Rect2 = page.actions.buttons[i].get_global_rect()
 		assert_true(slot.encloses(page.actions._icons[i].get_global_rect()), what)
@@ -198,10 +197,7 @@ func _check_columns(main: Main, shown: HeroWindow, edge: Color, what: String) ->
 	var rule: Rect2 = page.rule()
 	assert_eq(rule.position, Vector2(split, 0), "%s: the hairline at two fifths" % what)
 	assert_eq(rule.size.x, 1.0, "%s: one pixel" % what)
-	# Spec 247: the charms run across the page under the columns, so the hairline stops over them.
-	var foot: float = page.charms.position.y - HeroPage.GAP
-	assert_gte(rule.end.y, foot, "%s: down the columns" % what)
-	assert_lt(rule.end.y, page.charms.position.y, "%s: clear of the charms" % what)
+	assert_eq(rule.end.y, page.size.y, "%s: down the columns to the page's foot" % what)
 	page.queue_redraw()
 	await _frames()
 	assert_true([rule, edge] in page.painted, "%s: painted edge" % what)

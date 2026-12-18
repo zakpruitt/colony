@@ -305,8 +305,7 @@ func test_r5_no_upgrades_changes_nothing() -> void:
 			sim.step()
 			sim.drain_events()
 			if sim.tick % 1500 == 0:
-				# A charm found changes no fight: its part of the hash is set aside.
-				hashes.append(CharmsAside.state_hash(sim))
+				hashes.append(sim.state_hash())
 		var recorded: Array = RECORDED_HASHES[seed_value]
 		assert_eq(hashes, recorded, "seed %d hashes as before" % seed_value)
 

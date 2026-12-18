@@ -116,9 +116,8 @@ func has_microskill(skill_id: StringName) -> bool:
 
 ## A battle combatant for this hero, with the hero's id and current health, the party's
 ## upgrades and the hero's paragon points in its damage, healing power, maximum health and
-## attack speed, fighting with its loadout and then [param charm], the passive its charm gives it
-## ([method Charms.ability_of]), when it wears one.
-func combatant(charm: AbilityDef = null) -> Combatant:
+## attack speed, fighting with its loadout.
+func combatant() -> Combatant:
 	var c: Combatant = Combatant.from_hero(_def, level, id)
 	var power: float = (
 		_multiplier(UpgradeDef.Stat.DAMAGE) * paragon.multiplier(TrainingDef.Stat.POWER)
@@ -131,8 +130,6 @@ func combatant(charm: AbilityDef = null) -> Combatant:
 	if quickness != 1.0:
 		c.attack_interval_ticks = Combatant.seconds_to_ticks(_def.attack_interval / quickness)
 	c.abilities.append_array(_held_loadout())
-	if charm != null:
-		c.abilities.append(charm)
 	c.used = used
 	return c
 
