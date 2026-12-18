@@ -14,6 +14,7 @@ var drawer: RogueDrawer
 
 func _init(by: RogueDrawer) -> void:
 	drawer = by
+	_look_canvas = by
 
 
 ## The first effect [param augment_id] adds, as the augment has it, if [param ability] (as its

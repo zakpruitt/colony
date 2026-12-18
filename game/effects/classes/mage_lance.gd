@@ -9,7 +9,7 @@ extends MageLook
 ##
 ## Piercing Light puts a small flash on each fighter beside the target that it struck. Twin Lance
 ## and Third Star each land as a thinner beam and a flash ("bolt"). Lingering Glare and Blinding
-## show through the status marks.
+## kindle tongues of light and close a luminous eye across the target.
 ##
 ## The aim waits on the fight; the beams, flashes and twinkles play out.
 
@@ -26,6 +26,8 @@ class Aim:
 ## What one use shows as it goes.
 class Lance:
 	extends RefCounted
+	var glare: bool = false
+	var blind: bool = false
 	## Each beam's start (the act's age), ends, and whether it is the wide one.
 	var beam_since := PackedFloat32Array()
 	var beam_from := PackedVector2Array()
@@ -116,6 +118,7 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> voi
 	var act: ClassDrawer.Act = drawer.begin(&"bolt", event, BEAM_LIFE)
 	var user: CharacterSprite = drawer.world().character(event.source_id)
 	act.target = drawer.reached(0)
+	act.reach = -1.0 if augment == &"twin_lance" else 1.0
 	if user != null:
 		act.facing = signf(drawer.middle_of(act.target).x - user.position.x)
 		act.from = MageDrawer.orb(user.position, act.facing if act.facing != 0.0 else 1.0)
@@ -123,6 +126,17 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> voi
 
 
 ## Piercing Light: a small flash on each fighter beside the target the use struck.
+func status(event: SimEvent) -> void:
+	var act := drawer.find(&"lance", event.source_id)
+	if act == null or act.target != event.target_id:
+		return
+	var lance := drawer.shape_of(act) as Lance
+	if event.status == AbilityEffect.Status.BURNING:
+		lance.glare = true
+	if event.status == AbilityEffect.Status.WEAKENED:
+		lance.blind = true
+
+
 func struck(event: SimEvent) -> void:
 	var act: ClassDrawer.Act = drawer.find(&"lance", event.source_id)
 	var lance: Lance = drawer.shape_of(act) as Lance if act != null else null
@@ -130,6 +144,7 @@ func struck(event: SimEvent) -> void:
 		return
 	if drawer.world().character(event.target_id) == null:
 		return
+	_beam(lance, act.age, act.at, drawer.middle_of(event.target_id), false)
 	_flash(lance, act.age, drawer.middle_of(event.target_id), FLASH_BESIDE, event.target_id)
 
 
@@ -146,12 +161,17 @@ func draw(act: ClassDrawer.Act) -> void:
 		_draw_aim(act)
 		return
 	if act.look == &"bolt":
+		var offset := Vector2(0, act.reach * 11.0 * (1.0 - act.age / act.life))
 		_draw_line(act.from, act.at, act.age, false)
+		drawer.line(act.from + offset, act.at, tone().colour)
+		drawer.star(act.from + offset, 2, tone().hot)
 		flash_at(act.at, act.age, FLASH_LATER)
 		return
 	var lance: Lance = drawer.shape_of(act) as Lance
 	if lance == null:
 		return
+	if lance.glare or lance.blind:
+		_draw_glare(act, lance)
 	for i: int in lance.twinkle_at.size():
 		_draw_twinkle(lance.twinkle_at[i], act.age / lance.twinkle_life[i])
 	for i: int in lance.beam_since.size():
@@ -190,6 +210,8 @@ func _draw_aim(act: ClassDrawer.Act) -> void:
 			continue
 		var colour: Color = Color.WHITE if u < 0.4 else tone().colour
 		drawer.line(start, start - direction * long, colour)
+	var radius := 12.0 * (1.0 - clampf(act.age / aim.windup, 0, 1))
+	drawer.ring(act.from, Vector2(radius * 0.45, radius), tone().colour, 4, 2, act.age * 4.0)
 	if act.age >= aim.windup * AIM_FROM:
 		var phase: int = -int(act.age * DASH_SPEED)
 		drawer.line(act.from, act.at, tone().dim, DASH_ON, DASH_OFF, phase)
@@ -205,6 +227,13 @@ func _draw_line(from: Vector2, to: Vector2, since: float, wide: bool) -> void:
 	if wide and u < BEAM_WIDE:
 		drawer.line(from + Vector2.UP, to + Vector2.UP, tone().colour)
 		drawer.line(from + Vector2.DOWN, to + Vector2.DOWN, tone().colour)
+	if wide and u < 0.65:
+		var prism := from.lerp(to, DrawerMath.ease_out(u * 1.52))
+		var offset := Vector2(0.0, 8.0 * sin(u * PI / 0.65))
+		for side: float in [-1.0, 1.0]:
+			var tip := prism + offset * side
+			drawer.line(prism - Vector2(5, 0), tip, tone().dim)
+			drawer.line(tip, prism + Vector2(5, 0), tone().colour)
 	drawer.line(from, to, colour)
 
 
@@ -220,3 +249,23 @@ func _draw_twinkle(at: Vector2, share: float) -> void:
 	if bright > 0.45:
 		arm = 2 if bright > 0.9 else 1
 	drawer.star(at, arm, tone().colour)
+
+
+func _draw_glare(act: ClassDrawer.Act, lance: Lance) -> void:
+	var at := drawer.middle_of(act.target) if drawer.standing(act.target) else act.at
+	if lance.glare:
+		for i: int in 3:
+			var phase := fmod(act.age * 2.7 + i * 0.4, 1.0)
+			var base := at + Vector2((i - 1) * 5, 5)
+			var tip := base + Vector2(sin(phase * TAU) * 2, -12 * phase)
+			drawer.line(base, tip, tone().dim)
+			drawer.star(tip, 1, tone().colour)
+	if lance.blind:
+		var eye := at + Vector2.UP * 5.0
+		var width := 12.0 - act.age * 6.0
+		for side: float in [-1.0, 1.0]:
+			var corner := eye + Vector2(side * width, 0)
+			var lid := 5.0 * (1.0 - DrawerMath.ease_out(act.age * 2.0))
+			drawer.line(corner, eye + Vector2.UP * lid, tone().colour)
+			drawer.line(corner, eye - Vector2.UP * lid, tone().hot)
+			drawer.line(corner, corner + Vector2(side * 2.0, 3), tone().dim)

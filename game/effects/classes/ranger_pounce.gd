@@ -8,7 +8,7 @@ extends RangerLook
 ##
 ## Third Claw lands as a third claw mark. Second Beast ("second") sends a second streak from the
 ## heel to the other enemy its first landing reached, and claws it at each landing; when it
-## reached the pounce's own target (no other enemy) it is not drawn. Howl ("howl") opens a ring
+## reached the same target it flanks the first beast. Howl ("howl") opens a ring
 ## from the Ranger's heel and a short rising ring over each living ally.
 ##
 ## A pounce's [member ClassDrawer.Act.from] is the heel and its [member ClassDrawer.Act.reach]
@@ -20,6 +20,9 @@ class Claws:
 	extends RefCounted
 	## Each mark's middle (x, y), the way its cuts lean, and the act's age at its making.
 	var marks := PackedVector4Array()
+	var rend: bool = false
+	var maul: bool = false
+	var flank: float = -INF
 
 
 ## The rings of a howl over the allies it reached.
@@ -61,6 +64,24 @@ const NOTE_RISE: float = 10.0
 const STREAK_STEPS: int = 4
 
 
+func started(event: SimEvent, ability: AbilityDef) -> void:
+	if drawer.standing(event.source_id):
+		var ready := drawer.begin(&"crouch", event, ability.windup)
+		ready.from = drawer.heel(ready)
+
+
+func status(event: SimEvent) -> void:
+	var act := drawer.find(&"pounce", event.source_id)
+	if act == null or act.target != event.target_id:
+		return
+	var claws := drawer.shape_of(act) as Claws
+	match event.status:
+		AbilityEffect.Status.BLEEDING:
+			claws.rend = true
+		AbilityEffect.Status.WEAKENED:
+			claws.maul = true
+
+
 func used(event: SimEvent, ability: AbilityDef) -> void:
 	if drawer.world().character(event.target_id) == null:
 		return
@@ -92,6 +113,9 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> voi
 
 func draw(act: ClassDrawer.Act) -> void:
 	match act.look:
+		&"crouch":
+			var tension := act.age / act.life
+			_beast(act.from + Vector2(-act.facing * tension * 3.0, -4.0), act.facing, tension)
 		&"pounce":
 			_draw_whistle(act)
 			_draw_leap(act)
@@ -111,13 +135,18 @@ func draw(act: ClassDrawer.Act) -> void:
 func _claw(act: ClassDrawer.Act, claws: Claws, target: int, lean: float) -> void:
 	var at: Vector2 = drawer.middle_of(target)
 	claws.marks.append(Vector4(at.x, at.y, lean, act.age))
-	drawer.burst(at, CLAW_SPARKS, act.facing)
+	drawer.burst(at, CLAW_SPARKS, act.facing, tone())
 
 
 ## Second Beast lands, on fighter [param prey]: a streak to it the first time, a claw each time.
 func _second(event: SimEvent, prey: int) -> void:
 	var pounce: ClassDrawer.Act = drawer.find(&"pounce", event.source_id)
-	if pounce == null or prey == pounce.target or drawer.world().character(prey) == null:
+	if pounce == null or drawer.world().character(prey) == null:
+		return
+	if prey == pounce.target:
+		var original := drawer.shape_of(pounce) as Claws
+		original.flank = pounce.age
+		pounce.life = maxf(pounce.life, pounce.age + CLAW_LIFE)
 		return
 	var second: ClassDrawer.Act = drawer.find(&"second", event.source_id)
 	if second == null or second.target != prey or second.age > pounce.age:
@@ -177,6 +206,19 @@ func _draw_claws(act: ClassDrawer.Act) -> void:
 	var claws: Claws = drawer.shape_of(act) as Claws
 	if claws == null:
 		return
+	var flank := (act.age - claws.flank) / CLAW_LIFE
+	if flank < 1.0:
+		var aim := Vector2(claws.marks[0].x, claws.marks[0].y)
+		_beast(
+			aim + Vector2((1.0 - flank) * 13.0 * act.facing, -6.0 * sin(flank * PI)),
+			-act.facing,
+			flank
+		)
+		for i: int in 3:
+			var tip := aim + Vector2(8.0 * act.facing, (i - 1) * 3.0)
+			drawer.px_line(tip, tip - Vector2((1.0 - flank) * 12.0 * act.facing, 1.0), tone().hot)
+	if act.age < 0.64 and not claws.marks.is_empty():
+		_draw_wound(act, claws)
 	for i: int in claws.marks.size():
 		var mark: Vector4 = claws.marks[i]
 		var age: float = act.age - mark.w
@@ -189,7 +231,12 @@ func _draw_claws(act: ClassDrawer.Act) -> void:
 		for j: int in 3:
 			var x: float = mark.x + d * (j - 1) * CLAW_APART
 			var top := Vector2(x + d * CLAW_LEAN, mark.y - CLAW_HALF)
-			drawer.px_line(top, Vector2(x - d * CLAW_LEAN, mark.y + CLAW_HALF), colour)
+			var end := Vector2(x - d * CLAW_LEAN, mark.y + CLAW_HALF)
+			var travel := DrawerMath.ease_out(clampf(age * 10.0 - j * 0.12, 0, 1))
+			var tip := top.lerp(end, travel)
+			drawer.px_line(top.lerp(tip, age / CLAW_LIFE), tip, colour)
+			if i == 2:
+				drawer.px_line(top + Vector2.LEFT, tip + Vector2.LEFT, tone().colour)
 
 
 ## A ring opening from the heel, and a small ring rising over each ally reached.
@@ -206,6 +253,8 @@ func _draw_howl(act: ClassDrawer.Act) -> void:
 	var note: Color = tone().hot if opened < 0.4 else tone().colour
 	for over: Vector2 in notes.over:
 		var lift := Vector2(0.0, opened * NOTE_RISE)
+		for side: float in [-1.0, 1.0]:
+			drawer.px_line(over - lift + Vector2(side * 3.0, 0), over - lift + Vector2(0, -4), note)
 		drawer.px_ring(over - lift, Vector2(2.0 + opened, (2.0 + opened) * 0.8), note)
 
 
@@ -220,8 +269,7 @@ func _draw_run(act: ClassDrawer.Act, head: float, tail: float, home: bool) -> vo
 		var point: Vector2 = _run_at(act, lerpf(tail, head, float(i) / STREAK_STEPS), home)
 		drawer.px_line(previous, point, colour)
 		previous = point
-	if not home:
-		drawer.px(previous, tone().hot)
+	_beast(previous, -act.facing if home else act.facing, sin(head * TAU * 1.5))
 
 
 ## Where the beast is [param share] of its way along: out to its prey, or with [param home] back
@@ -234,5 +282,38 @@ func _run_at(act: ClassDrawer.Act, share: float, home: bool) -> Vector2:
 	var aim: Vector2 = drawer.middle_of(act.target)
 	if drawer.world().character(act.target) == null:
 		aim = Vector2(act.at.x, ground)
+	if act.look == &"second":
+		ground -= sin(share * PI) * 13.0
 	var up: float = clampf((share - LEAP_ARC) / (1.0 - LEAP_ARC), 0.0, 1.0)
 	return Vector2(lerpf(act.from.x, aim.x, share), lerpf(ground, minf(aim.y, ground), up * up))
+
+
+func _beast(nose: Vector2, f: float, stride: float) -> void:
+	var rump := nose + Vector2(-8.0 * f, -1.0)
+	var ear := nose + Vector2(-3.0 * f, -4.0)
+	drawer.px_line(rump + Vector2(-4.0 * f, -2.0 + stride), rump, tone().colour)
+	drawer.px_line(rump, ear + Vector2.DOWN * 2.0, tone().colour)
+	drawer.px_line(rump + Vector2.DOWN, nose, tone().dim)
+	drawer.px_line(ear, nose, tone().colour)
+	drawer.px_line(ear, ear + Vector2.DOWN * 3.0, tone().colour)
+	drawer.px(nose + Vector2(-f, -1), tone().hot)
+	drawer.px_line(rump + Vector2.DOWN, rump + Vector2(-f * 2.0 * stride, 3.0), tone().dim)
+	drawer.px_line(nose + Vector2(-3.0 * f, 0), nose + Vector2(f * stride, 2), tone().colour)
+
+
+func _draw_wound(act: ClassDrawer.Act, claws: Claws) -> void:
+	var at := Vector2(claws.marks[0].x, claws.marks[0].y)
+	if claws.rend:
+		for i: int in 3:
+			var fall := fmod(act.age * 2.0 + i * 0.25, 1.0)
+			var drip := at + Vector2((i - 1) * 4, minf(3 + fall * fall * 9, act.at.y - at.y - 1))
+			drawer.px_line(drip + Vector2.UP * 3, drip, tone().colour)
+			drawer.px(drip, tone().hot)
+	if claws.maul:
+		var bite := 10.0 - 7.0 * sin(minf(act.age * 7.0, PI * 0.5))
+		for side: float in [-1.0, 1.0]:
+			var jaw := at + Vector2(0, side * bite)
+			for edge: float in [-1.0, 1.0]:
+				var fang := jaw + Vector2(edge * 8, side * 3)
+				drawer.px_line(jaw, fang, tone().dim)
+				drawer.px_line(fang, fang + Vector2(-edge * 2, -side * 5), tone().colour)

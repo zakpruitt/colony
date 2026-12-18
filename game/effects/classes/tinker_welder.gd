@@ -10,8 +10,8 @@ extends TinkerLook
 ## Long Arc's four more landings shower sparks the same, the arc held through them. Chain Arc
 ## jumps a second arc from the target to the fighter it struck at each of its two landings. Flash
 ## holds a white square across its radius for a tenth of a second at its landing. Patch Up raises a
-## small square of the class colour over each ally it mends ("patch"). Slag shows through the
-## status marks.
+## small square of the class colour over each ally it mends ("patch"). Slag drips from the
+## weld as beads of hot metal.
 ##
 ## The arc waits on the fight; an overload, a chain begun, a burst and the squares play out.
 
@@ -23,6 +23,8 @@ class Held:
 	var overload: float = -INF
 	var chained: float = -INF
 	var chain_to: int = -1
+	var extended: float = -INF
+	var pulse: float = -INF
 
 
 ## The allies Patch Up mended.
@@ -59,6 +61,11 @@ const PATCH_HALF: int = 2
 const NEAR_TILE: float = 0.5
 
 
+func started(event: SimEvent, ability: AbilityDef) -> void:
+	var preheat := drawer.begin(&"preheat", event, ability.windup)
+	preheat.from = TinkerDrawer.on_figure(preheat.from, TinkerDrawer.TORCH, preheat.facing)
+
+
 func used(event: SimEvent, ability: AbilityDef) -> void:
 	if drawer.world().character(event.target_id) == null:
 		return
@@ -84,15 +91,25 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 	match augment:
 		ID:
 			if effect.repeats > 1:
-				drawer.shower(act.at, SPARKS, -act.facing)
+				arc.pulse = act.age
+				drawer.shower(act.at, SPARKS, -act.facing, tone())
 			else:
 				arc.overload = act.age
 				flare_for(act, arc, event, OVERLOAD)
 				var middle: Vector2 = drawer.middle_of(act.target)
 				open_square(burst_at(event, middle), middle, WELD_HALF, BITS)
-				drawer.shower(act.at, WELD_SPARKS, -act.facing)
+				drawer.shower(act.at, WELD_SPARKS, -act.facing, tone())
 		&"long_arc":
-			drawer.shower(act.at, SPARKS, -act.facing)
+			arc.extended = act.age
+			arc.pulse = act.age
+			drawer.shower(act.at, SPARKS, -act.facing, tone())
+		&"slag":
+			var splash := burst_at(event, act.at)
+			var burst := drawer.shape_of(splash) as TinkerBurst
+			burst.slag = act.at
+			burst.slag_at = splash.age
+			burst.busy = maxf(burst.busy, splash.age + 0.8)
+			splash.life = maxf(splash.life, burst.busy)
 		&"chain_arc":
 			arc.chained = act.age
 			arc.chain_to = drawer.reached(0)
@@ -122,6 +139,20 @@ func tick(act: ClassDrawer.Act, _delta: float) -> void:
 
 func draw(act: ClassDrawer.Act) -> void:
 	match act.look:
+		&"preheat":
+			var gap := 2.0 + 9.0 * (1.0 - act.age / act.life)
+			var pole := Vector2.UP * gap
+			TinkerPaint.arc(
+				drawer,
+				act.from - pole,
+				act.from + pole,
+				5,
+				act.salt + int(act.age * JAG),
+				6,
+				tone().hot
+			)
+			for side: float in [-1.0, 1.0]:
+				drawer.px(act.from + pole * side, Color.WHITE)
 		&"arc":
 			_draw_arc(act)
 		&"patch":
@@ -150,13 +181,26 @@ func _draw_arc(act: ClassDrawer.Act) -> void:
 		TinkerPaint.arc(drawer, act.from, act.at, POINTS, key + 1, OUTER, outer)
 	var inner: Color = Color.WHITE if white else tone().hot
 	TinkerPaint.arc(drawer, act.from, act.at, POINTS, key, INNER, inner, 2 if white else 1)
+	var pulse := (act.age - arc.pulse) / 0.18
+	if pulse < 1.0:
+		var at := act.from.lerp(act.at, pulse)
+		var radius := 2 if arc.extended > -INF else 1
+		TinkerPaint.outline(drawer, TinkerPaint.square(at, radius), tone().hot)
+		if arc.extended > -INF:
+			var fork := Vector2.UP * sin(pulse * PI) * 10.0
+			TinkerPaint.arc(drawer, at + fork, at - fork, 6, key, 6, tone().colour)
 	var x: int = roundi(act.at.x)
 	var y: int = roundi(act.at.y)
 	drawer.px_rect(Rect2i(x - 1, y - 1, 3, 3), tone().hot)
 	drawer.px_rect(Rect2i(x, y, 1, 1), Color.WHITE)
 	if act.age - arc.chained < CHAIN and drawer.knows(arc.chain_to):
 		var to: Vector2 = drawer.middle_of(arc.chain_to)
-		TinkerPaint.arc(drawer, act.at, to, POINTS, key + 2, OUTER, tone().hot)
+		if act.at.distance_squared_to(to) < 25:
+			var split := act.at + Vector2(13 * act.facing, -9)
+			TinkerPaint.arc(drawer, act.at, split, POINTS, key + 3, OUTER, tone().colour)
+			TinkerPaint.arc(drawer, split, to, POINTS, key + 2, OUTER, tone().hot)
+		else:
+			TinkerPaint.arc(drawer, act.at, to, POINTS, key + 2, OUTER, tone().hot)
 
 
 ## Over each ally Patch Up mended, a small square of the class colour rising, blinking out at
@@ -174,3 +218,8 @@ func _draw_patch(act: ClassDrawer.Act) -> void:
 			continue
 		var at: Vector2 = drawer.middle_of(id) - Vector2(0.0, rise)
 		TinkerPaint.outline(drawer, TinkerPaint.square(at, PATCH_HALF), tone().colour)
+		TinkerPaint.line(drawer, at + Vector2.UP, at + Vector2.DOWN, tone().hot)
+		TinkerPaint.line(drawer, at + Vector2.LEFT, at + Vector2.RIGHT, tone().hot)
+		for side: float in [-1.0, 1.0]:
+			var edge := at + Vector2(side * (4.0 + 4 * (1.0 - share)), 0)
+			TinkerPaint.line(drawer, edge + Vector2.UP * 3, edge + Vector2.DOWN * 3, tone().dim)

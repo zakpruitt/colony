@@ -11,7 +11,7 @@ extends TinkerLook
 ## Long Belt's five more landings fire the same. Twin Barrels puts a second barrel on the turret
 ## and a second streak at each of its landings, to the fighter it struck. Tracer's shot is a
 ## longer white streak that leaves a dim line a moment. Last Round opens a square burst across its
-## radius round the target at its landing. Suppress shows through the status marks.
+## radius round the target at its landing. Suppress locks bars on each fighter slowed.
 ##
 ## The turret waits on the fight; a streak begun and a burst play out.
 
@@ -28,6 +28,10 @@ class Turret:
 	var twin_shot: float = -INF
 	var twin_to: int = -1
 	var traced: float = -INF
+	var ammunition: int = 0
+	var suppressed := PackedInt32Array()
+	var slowed: float = -INF
+	var finale: float = -INF
 
 
 const ID: StringName = &"sentry"
@@ -65,6 +69,12 @@ const BITS: int = 10
 const NEAR_TILE: float = 0.5
 
 
+func started(event: SimEvent, ability: AbilityDef) -> void:
+	var build := drawer.begin(&"build", event, ability.windup)
+	build.from = TinkerDrawer.on_figure(build.from, TinkerDrawer.HAND, build.facing)
+	build.at = Vector2(build.from.x + AHEAD * build.facing, drawer.floor_row() - 1)
+
+
 func used(event: SimEvent, ability: AbilityDef) -> void:
 	if drawer.world().character(event.target_id) == null:
 		return
@@ -74,6 +84,9 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	turret.spot = Vector2(roundf(act.from.x + act.facing * AHEAD), drawer.floor_row() - 1.0)
 	turret.hand = TinkerDrawer.on_figure(act.from, TinkerDrawer.HAND, act.facing)
 	turret.twin = TinkerLook.held(ability, &"twin_barrels") != null
+	var belt := TinkerLook.held(ability, &"long_belt")
+	if belt != null:
+		turret.ammunition = ability.effects[0].repeats + belt.repeats
 	drawer.keep(act, turret)
 
 
@@ -96,6 +109,13 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> voi
 			turret.twin_shot = act.age
 			turret.twin_to = drawer.reached(0)
 			turret.busy = maxf(turret.busy, act.age + STREAK)
+		&"suppress":
+			turret.slowed = act.age
+			for i: int in drawer.reached_count():
+				turret.suppressed.append(drawer.reached(i))
+		&"last_round":
+			turret.finale = act.age
+			turret.busy = maxf(turret.busy, act.age + STREAK)
 		&"tracer":
 			turret.traced = act.age
 			turret.busy = maxf(turret.busy, act.age + TRACE_WHITE)
@@ -108,6 +128,14 @@ func tick(act: ClassDrawer.Act, _delta: float) -> void:
 
 
 func draw(act: ClassDrawer.Act) -> void:
+	if act.look == &"build":
+		var open := DrawerMath.ease_out(act.age / act.life)
+		for side: float in [-1.0, 1.0]:
+			var end := act.at + Vector2(side * 8 * open, 0)
+			TinkerPaint.line(drawer, act.at, end, tone().dim)
+			drawer.px(end, tone().colour)
+		TinkerPaint.outline(drawer, TinkerPaint.square(act.from, 3), tone().colour, 2)
+		return
 	if act.look != &"turret":
 		super(act)
 		return
@@ -141,15 +169,20 @@ func draw(act: ClassDrawer.Act) -> void:
 		drawer.px_rect(_span(x, 4, 3, f, y - 3, 1), edge)
 	if act.age < TOSS:
 		return
+	_draw_rig(act, turret)
 	var middle: Vector2 = drawer.middle_of(act.target)
+	if act.age - turret.finale < STREAK:
+		TinkerPaint.line(drawer, muzzle, middle, tone().hot, 2)
 	if drawer.standing(act.target):
 		_draw_brackets(act, turret)
 	var shot: float = act.age - turret.shot
 	if shot < STREAK:
 		var end: Vector2 = middle + Vector2(0.0, (turret.shots % 3 - 1) * 2.0)
 		_streak(muzzle, end, shot, tone().hot)
+		_muzzle(muzzle, f, shot)
 	var twin: float = act.age - turret.twin_shot
 	if twin < STREAK and drawer.knows(turret.twin_to):
+		_muzzle(second, f, twin)
 		_streak(second, drawer.middle_of(turret.twin_to), twin, tone().hot)
 	var traced: float = act.age - turret.traced
 	if traced < TRACE_WHITE:
@@ -192,3 +225,33 @@ static func _span(x: int, from: int, long: int, facing: float, y: int, tall: int
 	if facing >= 0.0:
 		return Rect2i(x + from, y, long, tall)
 	return Rect2i(x - from - long + 1, y, long, tall)
+
+
+func _muzzle(at: Vector2, f: float, age: float) -> void:
+	var reach := (1.0 - age / STREAK) * 6.0
+	for side: float in [-1.0, 1.0]:
+		TinkerPaint.line(drawer, at, at + Vector2(f * reach, side * reach * 0.6), tone().colour)
+	drawer.px(at, Color.WHITE)
+
+
+func _draw_rig(act: ClassDrawer.Act, turret: Turret) -> void:
+	var f := act.facing
+	var mast := turret.spot + Vector2(-2 * f, -6)
+	var extension := DrawerMath.ease_out((act.age - TOSS) / CLOSE)
+	var top := mast + Vector2.UP * extension * 4.0
+	TinkerPaint.line(drawer, mast, top, tone().dim)
+	drawer.px(top, tone().colour)
+	for i: int in maxi(turret.ammunition - turret.shots, 0):
+		var bullet := mast + Vector2(-f * (3.0 + 2 * (i % 5)), (i / 5) * 4 + 1)
+		TinkerPaint.line(drawer, bullet, bullet + Vector2.DOWN * 2, tone().dim)
+		drawer.px(bullet, tone().hot if i == 0 else tone().colour)
+	var age := act.age - turret.slowed
+	if age < 0.85:
+		for id: int in turret.suppressed:
+			if not drawer.standing(id):
+				continue
+			var lock := drawer.middle_of(id) + Vector2.DOWN * minf(7.0, age * 13.0)
+			for side: float in [-1.0, 1.0]:
+				var bar := lock + Vector2(side * 5, -3)
+				TinkerPaint.line(drawer, bar, lock, tone().colour)
+				TinkerPaint.line(drawer, bar + Vector2.UP * 3, lock + Vector2.UP * 3, tone().dim)

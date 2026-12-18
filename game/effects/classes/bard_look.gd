@@ -10,6 +10,7 @@ extends AbilityLook
 ## Ticks a look waiting on a landing is kept past the tick that landing is due on, so its last
 ## landing (heard after its tick ran) is drawn before the look ends.
 const PAST_LAST: int = 3
+const Pulse = preload("res://game/effects/classes/recipient_pulse.gd")
 ## Points round a unit ring, at most, that a ring is drawn from.
 const RING_POINTS: int = 96
 ## A halo: its seconds, and its half-width at first and at most (its half-height is half that).
@@ -172,3 +173,122 @@ func _run_out(y: int, x: int, a: int, b: int, facing: float, colour: Color) -> v
 ## Seconds from the use to the last landing of [param effect].
 static func last_after(effect: AbilityEffect) -> float:
 	return effect.delay + (maxi(effect.repeats, 1) - 1) * effect.every
+
+
+## The downbeat belongs to the instrument. Each tune anticipates its own shape.
+func started(event: SimEvent, ability: AbilityDef) -> void:
+	drawer.begin(&"upbeat", event, ability.windup)
+
+
+func _upbeat(act: ClassDrawer.Act) -> void:
+	var t: float = act.age / act.life
+	var at: Vector2 = BardDrawer.instrument(act.from, act.facing)
+	var bright: Color = tone().hot if t > 0.72 else tone().colour
+	match act.ability_id:
+		&"ballad":
+			for side: float in [-1.0, 1.0]:
+				var tip := at + Vector2(5.0 + 9.0 * (1.0 - t), side * 7.0 * sin(PI * t))
+				tip.x = at.x + (tip.x - at.x) * act.facing
+				BardNotes.glyph(drawer, roundi(tip.x), roundi(tip.y), bright, tone().hot)
+		&"crescendo":
+			for i: int in 3:
+				var span: float = 4.0 + (1.0 - t * t) * (5.0 + i * 5.0)
+				arc(at, span, 1, 55.0, act.facing, tone().dim, bright, 14.0)
+		&"earworm":
+			for i: int in 3:
+				var arm := Vector2(4.0 + 9.0 * t, 0.0) * act.facing
+				var start := at + Vector2(0, (i - 1) * (6.0 - t * 3.0))
+				drawer.px_line(start, start + arm, bright if i == 1 else tone().dim)
+				drawer.px(start + arm, tone().hot)
+		&"bassline":
+			for i: int in 5:
+				var p := act.from + Vector2((i - 2) * 4, -1)
+				var h: float = (3.0 + 9.0 * t) * absf(sin(PI * t * 2.0 + i * 0.8))
+				drawer.px_line(p, p + Vector2.UP * h, tone().dim)
+				drawer.px(p + Vector2.UP * h, bright)
+
+
+## Speed, strength and healing occupy the feet, shoulders and chest.
+func _chord(part: StringName, id: int, t: float) -> void:
+	var feet: Vector2 = drawer.world().character(id).position
+	var mid: Vector2 = drawer.middle_of(id)
+	# Stagger a full chord so the front of the party stays legible.
+	if part == &"rousing_chorus":
+		t = (t - 0.18) / 0.82
+	elif part == &"soothing_verse":
+		t = (t - 0.1) / 0.82
+	elif part == &"marching_beat":
+		t /= 0.74
+	if t < 0.0 or t > 1.0:
+		return
+	var beat: float = sin(PI * t)
+	var light: Color = tone().colour if t < 0.68 else tone().dim
+	match part:
+		&"marching_beat", &"groove":
+			var way: float = drawer.world().character(id).seat.facing
+			for k: int in 3:
+				var row: float = sin(t * TAU + k) * 2.0 if part == &"groove" else 0.0
+				var tip := feet + Vector2(way * (t * 15.0 - 2.0 - k * 5.0), -5.0 + row)
+				for s: int in [-1, 1]:
+					drawer.px_line(tip, tip + Vector2(-3.0 * way, s * 3.0) * beat, light)
+		&"soothing_verse":
+			for s: int in [-1, 1]:
+				var note := mid + Vector2(s * 8.0 * beat, 10.0 - 18.0 * t)
+				var arm := Vector2.UP * 3.0 * beat
+				drawer.px_line(note - arm, note + arm, light)
+				drawer.px_line(note - arm.orthogonal(), note + arm.orthogonal(), tone().dim)
+				drawer.px(note, tone().hot)
+		&"rousing_chorus", &"standing_ovation":
+			for s: int in [-1, 1]:
+				var peak := mid + Vector2(s * (8.0 + 3.0 * beat), 5.0 - t * 16.0)
+				for k: int in 3 if part == &"standing_ovation" else 2:
+					var base := peak + Vector2(s * k * 2, 2 * k)
+					drawer.px_line(base, base + Vector2(0, 8.0 * beat), tone().dim)
+					drawer.px(base, light)
+		&"feel_the_beat":
+			for s: int in [-1, 1]:
+				var p := mid + Vector2(s * (15.0 - 6.0 * beat), 0)
+				drawer.px_line(p + Vector2.UP * 8.0 * beat, p + Vector2.DOWN * 5.0 * beat, light)
+				drawer.px_line(
+					p + Vector2.DOWN * 5.0 * beat, p + Vector2(-s * 6, 10) * beat, tone().colour
+				)
+
+
+func _sound(part: StringName, id: int, t: float) -> void:
+	var mid: Vector2 = drawer.middle_of(id)
+	var beat: float = sin(PI * t)
+	var light: Color = tone().hot if t < 0.4 else tone().colour
+	match part:
+		&"resonance", &"deafen":
+			var reverse: bool = part == &"deafen"
+			var r: float = lerpf(5.0, 15.0, (1.0 - t) if reverse else t)
+			for side: int in [-1, 1]:
+				arc(mid, r, 1, 55.0, side, tone().dim, light if reverse else tone().colour, 7.0)
+				if reverse:
+					arc(mid, r + 4, 1, 35.0, side, tone().dim, tone().colour, 7.0)
+		&"dizzy":
+			for i: int in 3:
+				var angle: float = TAU * (t * 1.5 + i / 3.0)
+				var p := mid + Vector2(cos(angle) * 13.0, sin(angle) * 6.0) * beat
+				BardNotes.glyph(drawer, roundi(p.x), roundi(p.y), light, tone().hot)
+		&"off_beat", &"the_drop":
+			var p := (
+				drawer.world().character(id).position + Vector2.UP * (3.0 + 13.0 * (1.0 - t) ** 3)
+			)
+			for i: int in 3:
+				var tip := p + Vector2((i - 1) * 6, 0)
+				if part == &"off_beat":
+					tip.y -= absf(sin(i + t * PI)) * 5.0
+					BardNotes.glyph(drawer, roundi(tip.x), roundi(tip.y), light, tone().hot)
+				else:
+					drawer.px_line(tip, tip + Vector2.UP * beat * 9.0, light)
+					drawer.px_line(tip - Vector2.RIGHT * 2, tip + Vector2.RIGHT * 2, tone().colour)
+		&"catchy", &"singalong":
+			# Each repeat takes its own turn even in a tight group.
+			if t > 0.5:
+				return
+			for side: int in [-1, 1]:
+				var p := mid + Vector2(side * (4.0 + 6.0 * beat), (t - 0.5) * 14.0)
+				if part == &"singalong":
+					p.y = mid.y + sin(t * TAU + side) * 4.0
+				BardNotes.glyph(drawer, roundi(p.x), roundi(p.y), tone().dim, tone().colour)

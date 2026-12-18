@@ -44,6 +44,10 @@ var bit_since := PackedFloat32Array()
 var bit_life := PackedFloat32Array()
 var bit_one := PackedByteArray()
 var bit_hot := PackedByteArray()
+var shocked := PackedVector2Array()
+var arcs_at: float = -INF
+var slag_at: float = -INF
+var slag: Vector2
 
 
 ## A square of [param what] at [param centre], [param size] pixels from its middle to a side,
@@ -110,6 +114,10 @@ func draw(d: TinkerDrawer, age: float, tone: DeepglowTone) -> void:
 			Kind.FLASH:
 				var box: Rect2i = TinkerPaint.square(at[i], roundi(half[i]))
 				TinkerPaint.outline(d, box, Color.WHITE, 0, 2)
+	if age - arcs_at < 0.48:
+		_draw_coil(d, age - arcs_at, tone)
+	if age - slag_at < 0.8:
+		_draw_slag(d, age - slag_at, tone)
 	for i: int in bit_at.size():
 		var t: float = age - bit_since[i]
 		if t < 0.0 or t >= bit_life[i]:
@@ -117,4 +125,25 @@ func draw(d: TinkerDrawer, age: float, tone: DeepglowTone) -> void:
 		if t > bit_life[i] * 0.75 and int(t * 18.0) % 2 == 1:
 			continue
 		var spot: Vector2 = bit_at[i] + bit_drift[i] * t * maxf(1.0 - BIT_SLOW * t, 0.3)
-		TinkerPaint.digit(d, spot, bit_one[i] == 1, tone.hot if bit_hot[i] == 1 else tone.colour)
+		var ink := tone.colour if bit_hot[i] == 1 else tone.dim
+		TinkerPaint.digit(d, spot, bit_one[i] == 1, ink)
+
+
+func _draw_coil(d: TinkerDrawer, elapsed: float, ink: DeepglowTone) -> void:
+	var frame := int(elapsed * 16.0)
+	for centre: Vector2 in shocked:
+		var left := centre + Vector2(-7, -5)
+		for band: int in 3:
+			var right := centre + Vector2(7 if band % 2 == 0 else -7, -3 + band * 4)
+			var bright := ink.hot if (band + frame) % 3 == 0 else ink.colour
+			TinkerPaint.arc(d, left, right, 4, frame + band, 4.0, bright)
+			left = right
+
+
+func _draw_slag(d: TinkerDrawer, elapsed: float, ink: DeepglowTone) -> void:
+	for i: int in 4:
+		var phase := fmod(elapsed * 1.8 + i * 0.22, 1.0)
+		var tip := slag + Vector2(i * 3 - 4, phase * phase * 14.0)
+		tip.y = minf(tip.y, d.floor_row() - 2.0)
+		TinkerPaint.line(d, tip, tip + Vector2.UP * phase * 7, ink.colour)
+		TinkerPaint.outline(d, TinkerPaint.square(tip, 1), ink.hot if phase < 0.6 else ink.dim)

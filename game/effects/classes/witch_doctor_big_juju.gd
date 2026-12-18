@@ -11,14 +11,14 @@ extends WitchDoctorLook
 ##
 ## Bigger Juju's wave spans its wider radius. Aftershock throws a second wave and motes across its
 ## radius where the skull fell, at its landing, with no skull. Skull's Favour raises a mote over
-## each ally it reaches. Jawbreaker and Dread show through the status marks.
+## each ally it reaches. Jawbreaker bites into each victim. Dread opens a pair of eyes.
 ##
 ## The hovering skull ends with the fight; one that has bitten, a wave and the motes play out.
 
 
 ## What one Big Juju shows as it goes.
 class Skull:
-	extends RefCounted
+	extends Pulse.Host
 	## The column the skull hangs over (the target's, followed while it stands, until it bites).
 	var x: float = 0.0
 	## The act's age its landing is due at, and that landing's tick; the tick of the last landing
@@ -29,6 +29,7 @@ class Skull:
 	## The bite: its start (the act's age), and its wave's half-width; -INF before.
 	var bite_since: float = -INF
 	var wave_half: float = 0.0
+	var bigger: bool = false
 	## Aftershock: its start, place and half-width.
 	var shock_since: float = -INF
 	var shock_x: float = 0.0
@@ -83,6 +84,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	var shape := Skull.new()
 	shape.x = drawer.world().character(event.target_id).position.x
 	var own: AbilityEffect = ability.effects[0]
+	shape.bigger = own.radius > Content.ability(ID).effects[0].radius
 	shape.due = own.delay
 	shape.due_tick = DrawerEffects.last_landing(own, event.tick)
 	shape.last_tick = shape.due_tick
@@ -95,6 +97,8 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 
 
 func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> void:
+	if augment in [&"jawbreaker", &"dread", &"skulls_favour"]:
+		Pulse.add(drawer, event, &"skull", augment, _curse)
 	if augment == &"skulls_favour":
 		for i: int in drawer.reached_count():
 			mote_over(drawer.reached(i), event.tick)
@@ -156,6 +160,9 @@ func ending(act: ClassDrawer.Act) -> void:
 
 
 func draw(act: ClassDrawer.Act) -> void:
+	if act.look == &"staff_light":
+		_staff_light(act)
+		return
 	var shape: Skull = drawer.shape_of(act) as Skull
 	if shape == null:
 		return
@@ -170,11 +177,21 @@ func draw(act: ClassDrawer.Act) -> void:
 		if shown > 0.0:
 			_draw_skull(act, shape, shown)
 	DrawerEffects.floor_wave(
-		drawer, shape.x, act.age - shape.bite_since, WAVE_LIFE, shape.wave_half
+		drawer, shape.x, act.age - shape.bite_since, WAVE_LIFE, shape.wave_half, tone()
 	)
 	DrawerEffects.floor_wave(
-		drawer, shape.shock_x, act.age - shape.shock_since, WAVE_LIFE, shape.shock_half
+		drawer, shape.shock_x, act.age - shape.shock_since, WAVE_LIFE, shape.shock_half, tone()
 	)
+	var after: float = (act.age - shape.shock_since) / WAVE_LIFE
+	if after < 1.0:
+		for side: int in [-1, 1]:
+			for k: int in 4:
+				var f: float = after - k * 0.08
+				if f > 0.0:
+					var p := Vector2(
+						shape.shock_x + side * shape.shock_half * f, drawer.floor_row() - 1
+					)
+					line(p, p + Vector2(side * 3, -8) * sin(PI * f), tone().colour)
 
 
 ## The skull's top row at the act's age [param age]: hovering and bobbing, then dropping at the
@@ -214,3 +231,19 @@ func _draw_skull(act: ClassDrawer.Act, shape: Skull, shown: float) -> void:
 	skull.draw(drawer, Vector2i(left, top), tone().dim, eyes, shown)
 	var jaw_top: int = top + JAW_AT + roundi(open * OPEN_BY)
 	jaw.draw(drawer, Vector2i(left, jaw_top), tone().dim, tone().dim, shown)
+	if shown < 0.6:
+		return
+	for side: int in [-1, 1]:
+		var root := Vector2(shape.x + side * 8, top + 4)
+		var claw := Vector2(shape.x + side * 5, jaw_top)
+		line(claw, claw + Vector2.UP * (2.0 + open * 4.0), tone().colour)
+		line(root, root + Vector2(-side * 5, 2), tone().colour)
+		if shape.bigger:
+			var bend := root + Vector2(side * 7, 2)
+			var tip := bend + Vector2(side * 4, -10)
+			for i: int in 4:
+				var d := Vector2.DOWN * i
+				line(root + d, bend + d, tone().colour if i == 0 else tone().dim)
+				line(bend + d, tip, tone().dim)
+			line(bend, tip, tone().colour)
+			drawer.px(tip, tone().hot)

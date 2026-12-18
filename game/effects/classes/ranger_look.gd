@@ -14,6 +14,7 @@ var drawer: RangerDrawer
 
 func _init(by: RangerDrawer) -> void:
 	drawer = by
+	_look_canvas = by
 
 
 ## The effect among [param ability]'s that lands on the floor again and again (a patch), or null.

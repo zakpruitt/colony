@@ -60,6 +60,12 @@ func _init(drawer: KnightDrawer) -> void:
 		_ellipse.append(Vector2(cos(angle), sin(angle)))
 
 
+## The coals spiral inward as the Knight coils for the first spin.
+func started(event: SimEvent, ability: AbilityDef) -> void:
+	if _drawer.standing(event.source_id):
+		_drawer.begin(&"coil", event, ability.windup)
+
+
 ## Whirl of Coals is used, as [param ability] (its user's, augments and all).
 func used(event: SimEvent, ability: AbilityDef) -> void:
 	var user: CharacterSprite = _drawer._world.character(event.source_id)
@@ -77,11 +83,16 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 				_drawer.begin_coals(event, effect.seconds)
 		wide = wide or _drawer._augment_of(effect) == &"wave"
 	_wide[event.source_id] = wide
-	var ring: ClassDrawer.Act = _drawer.begin(
+	var ring: KnightDrawer.Look = _drawer.begin_look(
 		&"ring", event, last / float(Simulation.TICKS_PER_SECOND)
 	)
 	ring.end_tick = event.tick + last
 	ring.at = user.position
+	var extra: AbilityEffect = DrawerEffects.added_by(ability, &"second_wind")
+	if extra != null:
+		ring.second_wind = (
+			Combatant.seconds_to_ticks(extra.delay) / float(Simulation.TICKS_PER_SECOND)
+		)
 
 
 ## A later landing of Whirl of Coals that reached someone, [param effect] as it lands: what
@@ -164,8 +175,18 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 
 func draw(act: ClassDrawer.Act) -> void:
 	match act.look:
+		&"coil":
+			var t: float = act.age / act.life
+			var centre: Vector2 = _centre(act)
+			for i: int in 4:
+				var axis: Vector2 = Vector2.RIGHT.rotated((t * t + i * 0.5) * PI * act.facing)
+				var point: Vector2 = centre + axis * (23.0 - 12.0 * t) * Vector2(1.0, 0.5)
+				var tail: Vector2 = axis.orthogonal() * act.facing * Vector2(8, 4)
+				_drawer.px_line(point, point - tail, tone().dim)
+				_drawer.px_line(point, point - tail * t, tone().colour)
+				_drawer.px(point, tone().hot)
 		&"ring":
-			_draw_ring(act)
+			_draw_ring(act as KnightDrawer.Look)
 		&"burn":
 			_draw_burn(act as KnightDrawer.Look)
 
@@ -182,15 +203,29 @@ func _centre(act: ClassDrawer.Act) -> Vector2:
 	return Vector2(roundf(feet.x), _drawer._floor() - RING_ABOVE)
 
 
-func _draw_ring(act: ClassDrawer.Act) -> void:
+func _draw_ring(act: KnightDrawer.Look) -> void:
 	var centre: Vector2 = _centre(act)
-	var turn: float = fposmod(act.age * TURNS * act.facing, 1.0)
+	var second: bool = act.age >= act.second_wind
+	var time: float = act.age if not second else act.second_wind * 2.0 - act.age
+	var turn: float = fposmod(time * TURNS * act.facing, 1.0)
 	var worn: DeepglowTone = _drawer.tone()
 	_draw_band(centre, Vector2(OUTER_IN, OUTER_OUT), turn, OUTER_LONG, worn.hot, worn.colour)
 	var inner_turn: float = turn - (INNER_BEHIND + INNER_LONG) / 360.0
 	_draw_band(centre, Vector2(INNER_IN, INNER_OUT), inner_turn, INNER_LONG, worn.colour, worn.dim)
 	var y: float = _drawer._floor() - ELLIPSE_ABOVE
-	_draw_ellipse(Vector2(centre.x, y), ELLIPSE, act.age * 3.0, true)
+	_draw_ellipse(Vector2(centre.x, y), ELLIPSE, time * 3.0, true)
+	var lead: Vector2 = KnightDrawer._towards(turn * 360 + OUTER_LONG)
+	var at: Vector2 = centre + lead * 19.0
+	if at.y < y:
+		_drawer.px(at, Color.WHITE)
+		_drawer.px(at - lead, worn.hot)
+	if second:
+		for side: int in [-1, 1]:
+			var blade: Vector2 = lead * side
+			var end: Vector2 = centre + blade * Vector2(27, 12)
+			var hilt: Vector2 = centre + blade * Vector2(14, 7)
+			_drawer.px_line(hilt, end, worn.hot)
+			_drawer.px_line(end, hilt + blade.orthogonal() * 3.0, worn.colour)
 
 
 ## A crescent of the ring about [param centre] between [param radii], [param long] degrees from
@@ -215,7 +250,8 @@ func _draw_band(
 		var along: float = fposmod(share.x - turn, 1.0) / length
 		if along > 1.0 or share.y < (1.0 - along) * 0.8:
 			continue
-		_drawer._put(x + int(offsets[i].x), at_y, outer if share.y > 0.55 else inner)
+		var bright: bool = share.y > 0.55 and along > 0.55
+		_drawer._put(x + int(offsets[i].x), at_y, outer if bright else inner)
 
 
 ## An ellipse about [param centre] of [param radii], above the floor only; [param dashed] leaves
@@ -265,3 +301,7 @@ func _draw_burn(burn: KnightDrawer.Look) -> void:
 		var fleck: bool = fposmod(burn.kinds[i] / 255.0 + flicker, 1.0) < BURN_FLECKS
 		var place: Vector2 = burn.pixels[i]
 		_drawer._put(int(place.x), int(place.y), worn.hot if fleck else worn.dim)
+	for i: int in 9:
+		var tip_at := burn.at + Vector2(burn.reach * (i - 4) / 4, -1)
+		var height: float = (6 + 3 * sin(i * 3.0 + burn.age * 12)) * (1 - going)
+		_drawer.px_line(tip_at, tip_at + Vector2(2, -height), worn.colour)

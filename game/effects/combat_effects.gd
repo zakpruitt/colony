@@ -33,7 +33,7 @@ const NUMBER_LEAP: float = 95.0
 const NUMBER_DRIFT: float = 22.0
 const NUMBER_GRAVITY: float = 230.0
 ## How high on the target a number appears, as a share of the sprite's height above its feet.
-const NUMBER_HEIGHT: float = 0.62
+const NUMBER_HEIGHT: float = 1.0
 ## Pixels across between the places a number may start ([NumberPlace]).
 const NUMBER_STEP: float = NumberPlace.STEP
 
@@ -45,6 +45,8 @@ const SPARKS_MAX: int = 8
 const CRIT_SPARKS_MIN: int = 16
 const CRIT_SPARKS_MAX: int = 20
 const SPARK_GRAVITY: float = 420.0
+## Once several hits overlap, use short pinpoints so secondary blows leave the cast legible.
+const BUSY_PARTICLES: int = 28
 ## How high on the target the sparks fly from, as a share of the sprite's height.
 const IMPACT_HEIGHT: float = 0.45
 
@@ -308,6 +310,7 @@ func _hit(event: SimEvent) -> void:
 	)
 	var kit: HitColours.Kit = hit_colours.of(event.source_id)
 	var colors: PackedColorArray = kit.crit if crit else kit.sparks
+	var quiet: bool = not crit and live_particles() >= BUSY_PARTICLES
 	for i: int in count:
 		var spark: FxParticle = new_particle(&"spark")
 		if spark == null:
@@ -321,8 +324,8 @@ func _hit(event: SimEvent) -> void:
 		spark.gravity = SPARK_GRAVITY
 		spark.life = _rng.randf_range(0.22, 0.4) * (1.3 if crit else 1.0)
 		spark.floor_y = feet.y
-		spark.start(impact)
-	_flash(impact, kit.crit_flash if crit else kit.flash, 11 if crit else 5)
+		spark.start(impact, quiet)
+	_flash(impact, kit.crit_flash if crit else kit.flash, 11 if crit else (3 if quiet else 5))
 	if crit:
 		_world.camera.shake(CRIT_SHAKE)
 		_world.freeze(CRIT_FREEZE)
@@ -337,6 +340,7 @@ func _healed(event: SimEvent) -> void:
 	var height: float = SpriteBounds.canvas_height(target)
 	var lift: float = SpriteBounds.hover(target)
 	var sparkles: PackedColorArray = hit_colours.of(event.source_id).sparkles
+	var quiet: bool = live_particles() >= BUSY_PARTICLES
 	for i: int in 6:
 		var sparkle: FxParticle = new_particle(&"sparkle")
 		if sparkle == null:
@@ -349,7 +353,7 @@ func _healed(event: SimEvent) -> void:
 		var around := Vector2(
 			_rng.randf_range(-9.0, 9.0), -_rng.randf_range(2.0, height * 0.8) - lift
 		)
-		sparkle.start(target.position + around.round())
+		sparkle.start(target.position + around.round(), quiet)
 
 
 func _died(event: SimEvent, recent: bool) -> void:

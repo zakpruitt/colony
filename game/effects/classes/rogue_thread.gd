@@ -31,6 +31,7 @@ class Hooked:
 	var hand_at: Vector2 = Vector2.ZERO
 	## The other fighters Tangle reached.
 	var tangled := PackedInt32Array()
+	var snared: bool = false
 	## Game seconds since the last drop.
 	var dripped: float = 0.0
 
@@ -105,7 +106,7 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 			thread.torn = thread_act.age
 			thread.out_at = thread_act.at
 			thread.hand_at = thread_act.from
-			drawer.spray(thread_act.at, TEAR_SPRAY, -thread_act.facing)
+			drawer.spray(thread_act.at, TEAR_SPRAY, -thread_act.facing, tone())
 			if thread.rip_tick > event.tick:
 				thread_act.end_tick = thread.rip_tick + PAST_LAST
 			else:
@@ -117,7 +118,7 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 			thread.ripped = thread_act.age
 			thread_act.end_tick = -1
 			thread_act.life = thread_act.age + RIP_LIFE
-			drawer.spray(thread.out_at, RIP_SPRAY, -thread_act.facing)
+			drawer.spray(thread.out_at, RIP_SPRAY, -thread_act.facing, tone())
 		&"barbed":
 			if thread.torn < 0.0:
 				thread.barbed = thread_act.age
@@ -128,7 +129,11 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 func status(event: SimEvent) -> void:
 	var thread_act: ClassDrawer.Act = drawer.find(&"thread", event.source_id)
 	var thread: Hooked = drawer.shape_of(thread_act) as Hooked if thread_act != null else null
-	if thread == null or thread_act.reach <= 0.0 or event.target_id == thread_act.target:
+	if thread == null:
+		return
+	if event.target_id == thread_act.target and event.status == AbilityEffect.Status.SLOWED:
+		thread.snared = true
+	if thread_act.reach <= 0.0 or event.target_id == thread_act.target:
 		return
 	if thread.tangled.has(event.target_id) or not drawer.standing(event.target_id):
 		return
@@ -157,7 +162,7 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 				bleed.dripped = 0.0
 				var rng: RandomNumberGenerator = drawer.rng()
 				var spot := act.at + Vector2(rng.randf_range(-3.0, 3.0), rng.randf_range(0.0, 3.0))
-				drawer.drop(spot, Vector2(rng.randf_range(-5.0, 5.0), 0.0))
+				drawer.drop(spot, Vector2(rng.randf_range(-5.0, 5.0), 0.0), tone())
 
 
 ## A thread whipping back or tugged plays out; one still in its target, and a bleed, end with the
@@ -177,6 +182,14 @@ func ending(act: ClassDrawer.Act) -> void:
 
 
 func draw(act: ClassDrawer.Act) -> void:
+	if act.look == &"bleed":
+		for i: int in range(-1, 2):
+			var point := act.at + Vector2(i * 3, 1)
+			var drip: float = fposmod(act.age * 1.5 + i * 0.35, 1.0)
+			var tip := point + Vector2(1, 3 + drip * 5)
+			drawer.px_line(point, tip, tone().dim)
+			drawer.px(tip, tone().colour)
+		return
 	if act.look != &"thread":
 		return
 	var thread: Hooked = drawer.shape_of(act) as Hooked
@@ -196,6 +209,10 @@ func draw(act: ClassDrawer.Act) -> void:
 		var long: float = RIP_LONG * (1.0 - share)
 		var colour: Color = Color.WHITE if share < 0.3 else tone().hot
 		drawer.px_line(thread.out_at, thread.out_at + toward * long, colour)
+		for side: int in [-1, 1]:
+			var gap := thread.out_at + Vector2(side * (2 + share * 7), 0)
+			drawer.px_line(gap + Vector2(side, -6), gap + Vector2(side * 2, 3), tone().colour)
+			drawer.px_line(gap + Vector2(side * 2, 3), gap + Vector2(0, 6), tone().dim)
 
 
 func _tick_thread(act: ClassDrawer.Act, delta: float) -> void:
@@ -215,7 +232,7 @@ func _tick_thread(act: ClassDrawer.Act, delta: float) -> void:
 	thread.dripped = 0.0
 	var rng: RandomNumberGenerator = drawer.rng()
 	var share: float = rng.randf_range(0.15, 0.95)
-	drawer.drop(_point(act, share), Vector2(0.0, 0.0))
+	drawer.drop(_point(act, share * minf(1.0, act.age / 0.12)), Vector2.ZERO, tone())
 
 
 ## Where the hooked thread is [param share] of its way from the hand to the target: sagging less
@@ -232,10 +249,25 @@ func _point(act: ClassDrawer.Act, share: float) -> Vector2:
 ## Tangle's thin threads.
 func _draw_hooked(act: ClassDrawer.Act, thread: Hooked) -> void:
 	var previous: Vector2 = act.from
+	var along: float = DrawerMath.ease_out(minf(1.0, act.age / 0.12))
 	for i: int in range(1, POINTS + 1):
-		var point: Vector2 = _point(act, float(i) / POINTS)
+		var point: Vector2 = _point(act, along * i / POINTS)
 		drawer.px_line(previous, point, tone().colour)
 		previous = point
+	var axis: Vector2 = (act.at - act.from).normalized()
+	var hilt: Vector2 = previous - axis * 6.0
+	drawer.px_line(previous, hilt, tone().hot)
+	drawer.px_line(hilt - axis.orthogonal() * 2, hilt + axis.orthogonal() * 2, tone().colour)
+	if thread.snared and drawer.standing(act.target):
+		_draw_binding(act.target, act.age)
+	for id: int in thread.tangled:
+		if drawer.standing(id):
+			var end: Vector2 = drawer.middle_of(id)
+			drawer.px_line(act.at, end, tone().dim)
+			drawer.px(act.at.lerp(end, fposmod(act.age * 2.0, 1.0)), tone().hot)
+			_draw_binding(id, act.age)
+	if along < 1.0:
+		return
 	var hook: Color = tone().hot if sin(act.age * 16.0) > 0.3 else tone().colour
 	drawer.px_line(act.at + Vector2(-1, -1), act.at + Vector2(1, 1), hook)
 	drawer.px_line(act.at + Vector2(-1, 1), act.at + Vector2(1, -1), hook)
@@ -246,10 +278,9 @@ func _draw_hooked(act: ClassDrawer.Act, thread: Hooked) -> void:
 			var at: Vector2 = _point(act, share)
 			drawer.px(at + Vector2.UP, colour)
 			drawer.px(at, colour)
-			drawer.px(at + Vector2(-act.facing, -2.0), tone().hot)
-	for id: int in thread.tangled:
-		if drawer.standing(id):
-			drawer.px_line(act.at, drawer.middle_of(id), tone().dim)
+			var tooth := at + Vector2(-act.facing * 3, -4)
+			drawer.px_line(at, tooth, colour)
+			drawer.px_line(tooth, at + Vector2(-act.facing * 4, -1), tone().colour)
 
 
 ## The thread whipping back from where it came out to the hand, [param share] of the way, arcing
@@ -265,3 +296,12 @@ func _draw_whip(_act: ClassDrawer.Act, thread: Hooked, share: float) -> void:
 		var point: Vector2 = thread.hand_at.lerp(end, along) - Vector2(0.0, lift)
 		drawer.px_line(previous, point, colour)
 		previous = point
+
+
+func _draw_binding(id: int, age: float) -> void:
+	var sprite: CharacterSprite = drawer.world().character(id)
+	var toe: Vector2 = sprite.position - Vector2(0, 3 + SpriteBounds.hover(sprite))
+	var out: float = 6 + 4 * maxf(0, 1 - age * 3)
+	drawer.px_ring(toe, Vector2(out, 2), tone().colour)
+	drawer.px_line(toe + Vector2(out, 0), toe + Vector2(-out, -5), tone().dim)
+	drawer.px_line(toe + Vector2(-out, 0), toe + Vector2(out, -5), tone().colour)

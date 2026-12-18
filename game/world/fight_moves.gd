@@ -73,7 +73,7 @@ func _started_action(world: World, event: SimEvent, fresh: bool) -> void:
 	if lead <= 0.0:
 		return  # its blow has fallen already: the move would be for an event past
 	var room: float = _room(sprite, world.character(event.target_id), ability)
-	sprite.play_move(ability.move, lead, room, GamePace.RATE)
+	sprite.play_move(ability.move, lead, room, GamePace.RATE, ability.id)
 	_started[event.source_id] = ability.id
 	_aims[event.source_id] = event.target_id
 

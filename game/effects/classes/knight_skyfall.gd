@@ -116,6 +116,18 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 	_drawer.spark(at, rise, _drawer._ember(), 0.4)
 
 
+## Anchor the weight and ignition to those who actually received them.
+func status(event: SimEvent) -> void:
+	var landing: KnightDrawer.Look = _drawer.find(&"landing", event.source_id) as KnightDrawer.Look
+	if landing == null:
+		return
+	match event.status:
+		AbilityEffect.Status.BURNING:
+			landing.burning.append(event.target_id)
+		AbilityEffect.Status.SLOWED:
+			landing.hindered.append(event.target_id)
+
+
 func draw(act: ClassDrawer.Act) -> void:
 	match act.look:
 		&"landing":
@@ -126,8 +138,10 @@ func draw(act: ClassDrawer.Act) -> void:
 				if landing.shock > 0.0:
 					_drawer.draw_wave(act.at, landing.shock, act.age / WAVE_LIFE, &"wave_tall")
 			_draw_shards(act)
+			_drawer.draw_contacts(landing)
 		&"columns":
 			_draw_columns(act)
+			_draw_spires(act)
 		&"crack":
 			_draw_crack(act as KnightDrawer.Look)
 
@@ -189,12 +203,19 @@ func _draw_columns(act: ClassDrawer.Act) -> void:
 			column_height(index) * sin(minf(1.0, share * 1.6) * PI * 0.5) * (1.0 - share * share)
 		)
 		var x: int = roundi(column_x(act, index))
+		if index == -COLUMN_FIRST:
+			var tip := Vector2(x, base - height + 1)
+			_drawer.px_line(tip, Vector2(x, base), worn.colour)
+			if height > 10:
+				var cross := tip + Vector2(0, 5)
+				_drawer.px_line(cross - Vector2(3, 0), cross + Vector2(3, 0), worn.hot)
 		for y: int in ceili(height):
 			var wide: int = 1 if y < height * COLUMN_WIDE else 0
 			var waver: int = roundi(sin(y * 0.7 + act.age * 30.0 + index) * (y / 12.0))
 			for side: int in range(-wide, wide + 1):
 				var hot: bool = side == 0 and y < height * COLUMN_HOT
-				_drawer.px(Vector2(x + side + waver, base - y), worn.hot if hot else worn.colour)
+				var edge: Color = worn.colour if side == 0 or y % 4 == 0 else worn.dim
+				_drawer.px(Vector2(x + side + waver, base - y), worn.hot if hot else edge)
 
 
 ## Each shard flies from a steady start by its act's salt, falls to the floor and blinks out: two
@@ -239,3 +260,22 @@ func _draw_crack(crack: KnightDrawer.Look) -> void:
 		if crack.blinks[i] >= going:
 			var place: Vector2 = crack.pixels[i]
 			_drawer._put(int(place.x), int(place.y), speck if crack.kinds[i] == 1 else worn.dim)
+
+
+## Each return erupts in a pair of tall forked pillars over the lower fire.
+func _draw_spires(act: ClassDrawer.Act) -> void:
+	var t: float = act.age / act.life
+	var height: float = 34 * sin(PI * sqrt(t))
+	for side: int in [-1, 1]:
+		var foot := act.at + Vector2(side * act.reach * 0.45, -1)
+		var sway: float = sin(t * TAU) * side * 4
+		var elbow := foot + Vector2(side * 4, -height * 0.55)
+		var tip := foot + Vector2(sway, -height)
+		var inner := foot + Vector2(-side * 3, -height * 0.4)
+		_drawer.px_line(foot, elbow, tone().colour)
+		_drawer.px_line(elbow, tip, tone().hot)
+		_drawer.px_line(foot, inner, tone().dim)
+		_drawer.px_line(inner, tip, tone().colour)
+		_drawer.px_line(foot, foot.lerp(tip, 0.8), tone().hot)
+		_drawer.px_line(elbow, tip + Vector2(side * 8, height * 0.2), tone().colour)
+		_drawer.px_line(elbow, tip + Vector2(side * 5, height * 0.35), tone().dim)

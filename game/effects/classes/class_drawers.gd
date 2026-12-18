@@ -27,6 +27,7 @@ const SCRIPTS: Dictionary[StringName, Script] = {
 }
 
 var _world: World
+var _sparks := preload("res://game/effects/cast_sparks.gd").new()
 var _credit: AbilityCredit
 var _layout: LaterLayout
 var _drawers: Dictionary[StringName, ClassDrawer] = {}
@@ -44,6 +45,9 @@ var _held: Dictionary[int, Dictionary] = {}
 func setup(world: World) -> void:
 	_world = world
 	_layout = LaterLayout.new(world.simulation)
+	world.add_child(_sparks)
+	if world.effects_layer != null:
+		world.move_child(_sparks, world.effects_layer.get_index())
 	for class_id: StringName in SCRIPTS:
 		var script: GDScript = SCRIPTS[class_id]
 		var made: ClassDrawer = script.new()
@@ -97,9 +101,14 @@ func put(made: ClassDrawer) -> void:
 func advance(delta: float, catching_up: bool) -> void:
 	for each: ClassDrawer in _list:
 		each.advance(delta, catching_up)
+	if catching_up:
+		_sparks.clear()
+	else:
+		_sparks.advance(delta)
 
 
 func _place(made: ClassDrawer) -> void:
+	made._contact = _sparks.contact
 	made.setup(_world)
 	_world.add_child(made)
 	if _world.effects_layer != null:
@@ -125,6 +134,7 @@ func _on_sim_event(event: SimEvent) -> void:
 			var credited: StringName = _credit.ability_id if _credit != null else &""
 			if takes(credited) and _world.may_animate(event):
 				_taking[credited]._struck(event, credited)
+				_sparks.contact(_taking[credited], event, credited)
 		SimEvent.Kind.DIED:
 			_lose(event.source_id)
 		SimEvent.Kind.STATUS_BEGAN:
@@ -190,5 +200,6 @@ func _lose(id: int) -> void:
 
 
 func _clear() -> void:
+	_sparks.clear()
 	for each: ClassDrawer in _list:
 		each.clear()

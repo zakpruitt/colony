@@ -34,6 +34,7 @@ class Arrows:
 	var places := PackedVector2Array()
 	## The act's age as each struck.
 	var since := PackedFloat32Array()
+	var pinned: float = 0.0
 
 
 ## A whirl's leaves.
@@ -90,7 +91,8 @@ const NEAR_TILE: float = 0.5
 
 
 func started(event: SimEvent, ability: AbilityDef) -> void:
-	drawer.begin(&"nock", event, maxf(ability.windup, 0.1))
+	var nock := drawer.begin(&"nock", event, maxf(ability.windup, 0.1))
+	nock.reach = 2.0 if DrawerEffects.added_by(ability, &"split_shaft") != null else 1.0
 
 
 func used(event: SimEvent, ability: AbilityDef) -> void:
@@ -137,11 +139,22 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> voi
 				leaves.flared = whirl.age
 
 
+func status(event: SimEvent) -> void:
+	if event.status != AbilityEffect.Status.STUNNED:
+		return
+	var arrow := drawer.find(&"arrow", event.source_id)
+	if arrow != null and arrow.target == event.target_id:
+		var arrows := drawer.shape_of(arrow) as Arrows
+		arrows.pinned = float(event.amount) / Simulation.TICKS_PER_SECOND
+
+
 func struck(event: SimEvent) -> void:
 	if event.kind != SimEvent.Kind.HIT or drawer.world().character(event.target_id) == null:
 		return
 	var away: float = drawer.toward_foes(event.source_id)
-	drawer.burst(drawer.middle_of(event.target_id), STRUCK_SPARKS, away, tone())
+	# Multiple enemies may stand together inside Pierce or Leaf Whirl.
+	var count := STRUCK_SPARKS if drawer.sparks() < 16 else 3
+	drawer.burst(drawer.middle_of(event.target_id), count, away, tone())
 
 
 func tick(act: ClassDrawer.Act, _delta: float) -> void:
@@ -170,6 +183,8 @@ func draw(act: ClassDrawer.Act) -> void:
 		&"arrow":
 			var arrows: Arrows = drawer.shape_of(act) as Arrows
 			if arrows != null:
+				if act.age < arrows.pinned:
+					_draw_pin(act, arrows)
 				for i: int in arrows.places.size():
 					_draw_arrow(act, act.at + arrows.places[i], act.age - arrows.since[i])
 		&"thorns":
@@ -236,7 +251,16 @@ func _draw_nock(act: ClassDrawer.Act) -> void:
 	var share: float = clampf(act.age / act.life, 0.0, 1.0)
 	var f: float = act.facing
 	var tip: Vector2 = RangerDrawer.bow(act) - Vector2(f * (1.0 + 3.0 * share), 0.0)
-	drawer.px_line(tip - Vector2(f * 8.0, 0.0), tip - Vector2(f, 0.0), tone().dim)
+	var string: Vector2 = tip - Vector2(f * 8.0, 0.0)
+	for side: float in [-1.0, 1.0]:
+		var limb: Vector2 = RangerDrawer.bow(act) + Vector2(-f * 2.0, side * (9.0 + 4.0 * share))
+		drawer.px_line(limb, string, tone().dim)
+		drawer.px_line(limb, RangerDrawer.bow(act) + Vector2(f * 3.0, side * 3.0), tone().colour)
+		drawer.px(limb.lerp(string, share), tone().hot)
+	drawer.px_line(string, tip - Vector2(f, 0.0), tone().dim)
+	if act.reach > 1.0:
+		drawer.px_line(string + Vector2.DOWN, tip + Vector2(f, 4), tone().colour)
+		drawer.px(tip + Vector2(f, 4), tone().hot)
 	if share > 0.7:
 		drawer.px(tip, Color.WHITE)
 		drawer.px(tip + Vector2(f, 0.0), tone().hot)
@@ -250,7 +274,7 @@ func _draw_nock(act: ClassDrawer.Act) -> void:
 ## A streak from [param from] to [param to] [param age] seconds old: its head crossing, its tail
 ## following and eating it; with [param wide], three pixels across at first.
 func _draw_streak(from: Vector2, to: Vector2, age: float, wide: bool) -> void:
-	var head: float = clampf(age / STREAK_CROSS, 0.0, 1.0)
+	var head: float = DrawerMath.ease_out(clampf(age / STREAK_CROSS, 0.0, 1.0))
 	var tail: float = clampf((age - STREAK_TAIL) / (STREAK_LIFE - STREAK_TAIL), 0.0, 1.0)
 	if tail >= head:
 		return
@@ -260,6 +284,14 @@ func _draw_streak(from: Vector2, to: Vector2, age: float, wide: bool) -> void:
 	if age > STREAK_WIDE + STREAK_WHITE:
 		colour = tone().colour
 	drawer.px_line(back, front, colour)
+	if age < STREAK_WIDE:
+		var forward := (to - from).normalized()
+		for side: float in [-1.0, 1.0]:
+			var barb: Vector2 = (
+				front - forward * 6.0 + forward.orthogonal() * side * (4.0 if wide else 2.0)
+			)
+			drawer.px_line(barb, front, tone().hot)
+			drawer.px_line(barb, barb - forward * 4.0, tone().dim)
 	if wide and age < STREAK_WIDE:
 		drawer.px_line(back + Vector2.DOWN, front + Vector2.DOWN, tone().colour)
 		drawer.px_line(back + Vector2.UP, front + Vector2.UP, tone().colour)
@@ -309,11 +341,15 @@ func _draw_thorns(act: ClassDrawer.Act) -> void:
 	var tip: Color = Color.WHITE if act.age < THORN_GROW else tone().hot
 	for i: int in thorns.thorns.size():
 		var thorn: Vector3 = thorns.thorns[i]
-		var tall: float = roundf(thorn.y * grown)
+		var spread: float = absf(thorn.x - act.at.x) / act.reach
+		var rise: float = clampf(grown * 1.5 - spread * 0.5, 0.0, 1.0)
+		var tall: float = roundf(thorn.y * rise * clampf((act.life - act.age) * 6.0, 0.0, 1.0))
 		if tall < 1.0:
 			continue
 		var top := Vector2(thorn.x + thorn.z, y - tall)
 		drawer.px_line(Vector2(thorn.x, y), top + Vector2.DOWN, tone().colour)
+		if tall > 3.0:
+			drawer.px_line(Vector2(thorn.x + 1.0, y), top + Vector2(1, 3), tone().dim)
 		drawer.px(top, tip)
 
 
@@ -332,4 +368,17 @@ func _draw_whirl(act: ClassDrawer.Act) -> void:
 		var colour: Color = tone().colour if sin(angle) >= 0.0 else tone().dim
 		if flare < WHIRL_FLARE:
 			colour = Color.WHITE if flare < WHIRL_FLARE * 0.3 else tone().hot
+			var back := angle - 0.35 * (1.0 - flare / WHIRL_FLARE)
+			drawer.px_line(Vector2(act.at.x + cos(back) * leaf.x, at.y + 1.0), at, tone().dim)
 		drawer.leaf(at, cos(angle) < 0.0, colour, tone())
+
+
+func _draw_pin(act: ClassDrawer.Act, arrows: Arrows) -> void:
+	var head: Vector2 = act.at + arrows.places[0]
+	var taut: float = DrawerMath.ease_out(minf(1.0, act.age * 6.0))
+	for side: float in [-1.0, 1.0]:
+		var anchor := Vector2(head.x + side * 9.0, act.at.y - 1.0)
+		var tip := head.lerp(anchor, taut)
+		drawer.px_line(head, tip, tone().colour if taut < 1.0 else tone().dim)
+		drawer.px_line(tip - Vector2(side * 3.0, 0), tip, tone().hot)
+		drawer.px_line(tip - Vector2(side * 2.0, 3), tip, tone().colour)

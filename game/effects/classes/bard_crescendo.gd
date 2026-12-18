@@ -12,7 +12,7 @@ extends BardLook
 ## widens the burst's floor wave to its radius and throws sparks off each fighter beside the
 ## target it struck. Echo rolls a wider wave out along the floor at its landing from where the
 ## target stood, across its radius. Standing Ovation raises a note over each ally it reaches.
-## Deafen shows through the status marks.
+## Deafen closes two arcs on the target.
 ##
 ## A wave already begun, a burst and the notes play out at the fight's end; one not yet begun
 ## does not begin.
@@ -20,7 +20,7 @@ extends BardLook
 
 ## What one Crescendo shows as it goes.
 class Waves:
-	extends RefCounted
+	extends Pulse.Host
 	## Where the waves leave from, and the target's middle, followed while it stands.
 	var from: Vector2 = Vector2.ZERO
 	var aim: Vector2 = Vector2.ZERO
@@ -113,7 +113,10 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 
 
 func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void:
+	if augment == &"deafen" or augment == &"resonance":
+		Pulse.add(drawer, event, &"waves", augment, _sound)
 	if augment == &"standing_ovation":
+		Pulse.add(drawer, event, &"waves", augment, _chord)
 		for i: int in drawer.reached_count():
 			note_over(drawer.reached(i), event.tick)
 		return
@@ -153,7 +156,7 @@ func tick(act: ClassDrawer.Act, _delta: float) -> void:
 				var way := Vector2(
 					act.facing * rng.randf_range(6.0, 18.0), -rng.randf_range(18.0, 28.0)
 				)
-				drawer.notes().throw(at, way, 1.0, rng.randf() * 6.0)
+				drawer.notes().throw(at, way, 1.0, rng.randf() * 6.0, tone())
 		waves.noted += 1
 
 
@@ -171,6 +174,9 @@ func ending(act: ClassDrawer.Act) -> void:
 
 
 func draw(act: ClassDrawer.Act) -> void:
+	if act.look == &"upbeat":
+		_upbeat(act)
+		return
 	var waves: Waves = drawer.shape_of(act) as Waves
 	if waves == null:
 		return
@@ -182,6 +188,11 @@ func draw(act: ClassDrawer.Act) -> void:
 		var radius: float = minf(4.0 + waves.speeds[k] * since, distance)
 		var blink: bool = act.age > waves.dues[k]
 		var edge: Color = tone().hot if waves.thick[k] > 1 else tone().colour
+		if radius > 9.0:
+			for j: int in k:
+				var tip := waves.from + Vector2((radius - 6.0 - j * 4.0) * act.facing, 0)
+				var h: float = 2.0 + absf(sin(since * 22.0 + j)) * (k + 1)
+				drawer.px_line(tip - Vector2.UP * h, tip + Vector2.UP * h, tone().dim)
 		arc(
 			waves.from,
 			radius,
@@ -195,11 +206,17 @@ func draw(act: ClassDrawer.Act) -> void:
 			k
 		)
 	DrawerEffects.floor_wave(
-		drawer, waves.burst_x, act.age - waves.burst_since, BURST_LIFE, waves.burst_half
+		drawer, waves.burst_x, act.age - waves.burst_since, BURST_LIFE, waves.burst_half, tone()
 	)
 	DrawerEffects.floor_wave(
-		drawer, waves.echo_x, act.age - waves.echo_since, ECHO_LIFE, waves.echo_half
+		drawer, waves.echo_x, act.age - waves.echo_since, ECHO_LIFE, waves.echo_half, tone()
 	)
+	var echo: float = (act.age - waves.echo_since) / ECHO_LIFE
+	if echo < 1.0:
+		for side: int in [-1, 1]:
+			var x: float = waves.echo_x + side * waves.echo_half * DrawerMath.ease_out(echo)
+			var p := Vector2(x, drawer.floor_row() - 5)
+			arc(p, 7.0 - 5.0 * echo, 1, 65.0, -side, tone().dim, tone().colour, 4)
 
 
 ## The loudest wave reached the target: a floor wave under it and notes thrown up.

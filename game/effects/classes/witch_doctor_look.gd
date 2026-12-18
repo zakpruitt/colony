@@ -12,6 +12,7 @@ extends AbilityLook
 ## Ticks a look waiting on a landing is kept past the tick that landing is due on, so its last
 ## landing (heard after its tick ran) is drawn before the look ends.
 const PAST_LAST: int = 3
+const Pulse = preload("res://game/effects/classes/recipient_pulse.gd")
 ## Points round a unit ring, at most, that a ring is drawn from.
 const RING_POINTS: int = 96
 ## A halo: its seconds, and its half-width at first and at most (its half-height is half that).
@@ -176,3 +177,88 @@ static func ease_in(share: float) -> float:
 ## The share (0 to 1) [param at] has come from [param from] to [param to].
 static func share_of(at: float, from: float, to: float) -> float:
 	return clampf((at - from) / maxf(to - from, 0.0001), 0.0, 1.0)
+
+
+## Preview the point of origin so the spell appears to emerge from the staff.
+func started(event: SimEvent, ability: AbilityDef) -> void:
+	if drawer.standing(event.target_id):
+		drawer.begin(&"staff_light", event, ability.windup)
+
+
+func _staff_light(act: ClassDrawer.Act) -> void:
+	var t: float = act.age / act.life
+	var staff: Vector2 = WitchDoctorDrawer.staff_head(act.from, act.facing)
+	var bright: Color = tone().hot if t > 0.65 else tone().colour
+	match act.ability_id:
+		&"big_juju":
+			var centre := Vector2(act.at.x, drawer.floor_row() - 50.0)
+			for s: int in [-1, 1]:
+				var at := centre + Vector2(s * 6, 0)
+				var p := staff.lerp(at, DrawerMath.ease_out(t))
+				p.y += 11.0 * s * sin(PI * t)
+				ring(p, Vector2(5, 3) * t, tone().dim)
+				line(p - Vector2.RIGHT * 2, p + Vector2.RIGHT * 2, bright)
+				drawer.px(p + Vector2.DOWN, tone().hot)
+		&"pinprick":
+			var p := act.from + Vector2(act.facing * 18.0, -21.0)
+			for i: int in 3:
+				var way := Vector2.RIGHT.rotated(i * TAU / 3.0 + t) * Vector2(act.facing, 1)
+				var tip := p + way * (12 - 8 * t)
+				line(tip, tip + way * 6, tone().colour)
+				drawer.px(tip, bright)
+		&"soul_siphon":
+			var p := drawer.middle_of(act.target)
+			for i: int in 2:
+				var at := p if i == 0 else staff
+				ring(at, Vector2(11, 6) * (1 - t * 0.7), bright, 4, t * (1 - 2 * i))
+
+
+## Curses constrict around their victim. Energy transferred to allies opens out.
+func _curse(part: StringName, id: int, t: float) -> void:
+	var mid: Vector2 = drawer.middle_of(id)
+	var feet: Vector2 = drawer.world().character(id).position
+	var flare: float = sin(PI * t)
+	var bright: Color = tone().hot if t < 0.32 else tone().colour
+	match part:
+		&"wither", &"drain_strength", &"dread":
+			for side: int in [-1, 1]:
+				var p := mid + Vector2(side * (12 - 7 * t), 10 * t - 3)
+				if part == &"dread":
+					p.y -= 6
+					line(p, p + Vector2(-side * 3, 1), bright)
+					line(p, p + Vector2(side * 2, -2), tone().dim)
+				line(p, p + Vector2(side * 3, -6) * flare, tone().colour)
+				drawer.px(p, tone().hot)
+		&"plague", &"hollow":
+			var p := feet + Vector2.UP * (8 - 5 * t)
+			ring(p, Vector2(13.0 - 4.0 * t, 3), tone().colour, 5, 2.0 * t - t * t)
+			if part == &"hollow":
+				ring(mid, Vector2.ONE * (8 - t * 6), tone().colour, 4, -t)
+		&"bleed", &"lingering_hex":
+			for side: int in [-1, 1]:
+				var p := mid + Vector2(side * 5, 10 * t - 4)
+				line(p, p + Vector2(-side * 2, -5.0 * flare), bright)
+				drawer.px(p + Vector2(side, 0), tone().colour)
+		&"nerve", &"jawbreaker":
+			for side: int in [-1, 1]:
+				var p := mid + Vector2(side * 8, 0)
+				if part == &"jawbreaker":
+					for k: int in 2:
+						var fang := p + Vector2(-side * k * 4, -8)
+						line(fang, fang + Vector2(-side * 2, 9) * flare, bright)
+				else:
+					var bend := p + Vector2(side * 4, -3) * flare
+					line(p, bend, tone().hot)
+					line(bend, p + Vector2(0, -9) * flare, tone().colour)
+		&"voodoo_mark":
+			for i: int in 4:
+				var way := Vector2.RIGHT.rotated(i * PI / 2 + t * PI)
+				var p := mid + way * (15.0 - 10.0 * flare)
+				line(p, p + way * 6, tone().colour)
+				drawer.px(p, tone().hot)
+		&"skulls_favour":
+			for side: int in [-1, 1]:
+				var p := mid + Vector2(side * 8, 6.0 - t * 12.0)
+				var tip := p + Vector2(side * 6, -8) * flare
+				line(p, tip, bright)
+				line(p + Vector2.DOWN * 3, tip, tone().colour)

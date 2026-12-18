@@ -14,7 +14,7 @@ extends BardLook
 
 ## What one Ballad shows as it goes.
 class Song:
-	extends RefCounted
+	extends Pulse.Host
 	## The target's middle, followed while it stands.
 	var aim: Vector2 = Vector2.ZERO
 	## Seconds from the use to the last landing held: arcs leave until then.
@@ -25,6 +25,7 @@ class Song:
 	var launched: int = 0
 	## Whether Third Verse is held, and game seconds of its notes owed.
 	var verse: bool = false
+	var encore_from: float = INF
 	var shed: float = 0.0
 	## The halos standing: where and from what age, the first [member halos].
 	var halo_at := PackedVector2Array()
@@ -59,6 +60,9 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 		if effect.comes_later() and effect.does == AbilityEffect.Does.DAMAGE:
 			song.last = maxf(song.last, BardLook.last_after(effect))
 	song.verse = DrawerEffects.added_by(ability, &"third_verse") != null
+	var encore: AbilityEffect = DrawerEffects.added_by(ability, &"encore")
+	if encore != null:
+		song.encore_from = encore.delay - FLIGHT
 	song.halo_at.resize(BardLook.MOST)
 	song.halo_since.resize(BardLook.MOST)
 	var life: float = song.last + FLIGHT + BardLook.HALO_LIFE + 0.2
@@ -82,6 +86,13 @@ func landed(event: SimEvent, _effect: AbilityEffect, _augment: StringName) -> vo
 
 ## Marching Beat, Soothing Verse and Rousing Chorus: a note over each ally reached.
 func status(event: SimEvent) -> void:
+	match event.status:
+		AbilityEffect.Status.HASTED:
+			Pulse.add(drawer, event, &"song", &"marching_beat", _chord)
+		AbilityEffect.Status.MENDING:
+			Pulse.add(drawer, event, &"song", &"soothing_verse", _chord)
+		AbilityEffect.Status.MIGHTY:
+			Pulse.add(drawer, event, &"song", &"rousing_chorus", _chord)
 	if event.target_id < Expedition.FIRST_MONSTER_ID:
 		note_over(event.target_id, event.tick)
 
@@ -124,6 +135,9 @@ func ending(act: ClassDrawer.Act) -> void:
 
 
 func draw(act: ClassDrawer.Act) -> void:
+	if act.look == &"upbeat":
+		_upbeat(act)
+		return
 	var song: Song = drawer.shape_of(act) as Song
 	if song == null:
 		return
@@ -135,11 +149,20 @@ func draw(act: ClassDrawer.Act) -> void:
 			continue
 		var share: float = since / FLIGHT
 		var at: Vector2 = from.lerp(song.aim, share)
+		var encore: bool = k * APART >= song.encore_from
+		var swing: float = sin(PI * share) * (-1.0 if k % 2 else 1.0)
+		at.y += swing * (7.0 if encore else 3.0)
 		var radius: float = roundf(lerpf(ARC_FROM, ARC_TO, share))
 		var colour: Color = tone().hot if share < ARC_HOT else tone().colour
 		var behind: Vector2 = at - Vector2(radius * act.facing, 0.0)
 		var blink: bool = share > ARC_BLINK
 		arc(behind, radius, 1, ARC_HALF, act.facing, colour, colour, ARC_TALL, blink, k)
+		if encore:
+			arc(behind, radius - 4.0, 1, ARC_HALF, act.facing, tone().dim, tone().colour, ARC_TALL)
+		if song.verse and k % 3 == 2:
+			BardNotes.glyph(
+				drawer, roundi(at.x - 5 * act.facing), roundi(at.y + 1), tone().hot, Color.WHITE
+			)
 	for i: int in song.halos:
 		halo(song.halo_at[i], act.age - song.halo_since[i])
 

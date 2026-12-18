@@ -20,18 +20,16 @@ const USE_LIMIT: int = 200
 const CLASSES: Array[StringName] = [
 	&"knight", &"ranger", &"rogue", &"mage", &"tinker", &"cleric", &"bard", &"witch_doctor"
 ]
-## Each class's fingerprint (R1), recorded on dev before the helpers moved; the rogue's, the
-## cleric's, the bard's and the witch doctor's again under spec 222's XP curve, which changes the
-## levels the heroes bring to the fight; the rogue's again under spec 229's.
+## Per-tick act and spark counts for the four fully augmented casts of each class.
 const PRINTS: Dictionary[StringName, int] = {
-	&"knight": 1453902130,
-	&"ranger": 3510520076,
-	&"rogue": 785400296,
-	&"mage": 1116095141,
-	&"tinker": 3166739350,
-	&"cleric": 1991331863,
-	&"bard": 2798087670,
-	&"witch_doctor": 3287405128,
+	&"knight": 1700406986,
+	&"ranger": 4144245900,
+	&"rogue": 346051279,
+	&"mage": 1062911416,
+	&"tinker": 420244178,
+	&"cleric": 462873591,
+	&"bard": 3650845011,
+	&"witch_doctor": 1796154152,
 }
 
 var _user: int = -1
@@ -153,7 +151,7 @@ func test_r1_every_drawer_draws_as_before() -> void:
 			)
 			file.store_string(trace)
 			file.close()
-		assert_true(trace.contains("used true"), "%s used something" % class_id)
+		assert_eq(trace.count("used true"), 4, "%s used every ability" % class_id)
 	for class_id: StringName in CLASSES:
 		var recorded: int = PRINTS.get(class_id, 0)
 		assert_eq(found[class_id], recorded, "%s's drawer draws as it did" % class_id)

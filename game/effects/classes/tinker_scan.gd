@@ -12,7 +12,7 @@ extends TinkerLook
 ## Lock On strikes a second thick streak at its landing. Wide Scan brackets every other fighter it
 ## marked within its radius. Overload opens a square burst across its radius at its landing.
 ## Readout raises a small bar of ones and zeros over each ally it reaches ("readout"). Weak Point
-## shows through the status marks.
+## splits and lowers the scanner stripe on the weakened fighter.
 ##
 ## The scan waits on the fight; a streak begun, a burst and a readout play out.
 
@@ -25,6 +25,8 @@ class Scan:
 	var shot: float = -INF
 	var locked: float = -INF
 	var marked := PackedInt32Array()
+	var weak: bool = false
+	var reload: bool = false
 
 
 ## The allies a readout rises over, and the ones and zeros of each one's bar.
@@ -63,12 +65,20 @@ const READOUT_OVER: float = 6.0
 const NEAR_TILE: float = 0.5
 
 
+func started(event: SimEvent, ability: AbilityDef) -> void:
+	if drawer.standing(event.target_id):
+		var fly := drawer.begin(&"dispatch", event, ability.windup)
+		fly.from = TinkerDrawer.on_figure(fly.from, TinkerDrawer.DRONE, fly.facing)
+		fly.at = drawer.head_of(fly.target) + Vector2.UP * HOVER
+
+
 func used(event: SimEvent, ability: AbilityDef) -> void:
 	if drawer.world().character(event.target_id) == null:
 		return
 	var act: ClassDrawer.Act = drawer.begin(&"scan", event, INF)
 	act.end_tick = TinkerLook.last_of(ability, event.tick) + PAST_LAST
 	var scan := Scan.new()
+	scan.reload = TinkerLook.held(ability, &"lock_on") != null
 	for effect: AbilityEffect in ability.effects:
 		if effect.does == AbilityEffect.Does.DAMAGE and effect.delay > 0.0:
 			scan.fill = effect.delay  # its own heavy shot comes first
@@ -108,7 +118,7 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> voi
 			if bits != null:
 				bits.bits(drawer.rng(), centre, scatter.age, BITS)
 				scatter.life = maxf(scatter.life, bits.ends())
-			drawer.shower(centre, BITS >> 1, 0.0)
+			drawer.shower(centre, BITS >> 1, 0.0, tone())
 		&"lock_on":
 			scan.locked = scan_act.age
 			scan.busy = maxf(scan.busy, scan_act.age + SHOT_LIFE)
@@ -119,7 +129,15 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> voi
 func status(event: SimEvent) -> void:
 	var act: ClassDrawer.Act = drawer.find_of(&"scan", event.source_id, ID)
 	var scan: Scan = drawer.shape_of(act) as Scan if act != null else null
-	if scan == null or event.target_id == act.target or scan.marked.has(event.target_id):
+	if scan == null:
+		return
+	if event.status == AbilityEffect.Status.WEAKENED and event.target_id == act.target:
+		scan.weak = true
+	if (
+		event.status != AbilityEffect.Status.MARKED
+		or event.target_id == act.target
+		or scan.marked.has(event.target_id)
+	):
 		return
 	if event.target_id >= Expedition.FIRST_MONSTER_ID and drawer.standing(event.target_id):
 		scan.marked.append(event.target_id)
@@ -132,6 +150,12 @@ func tick(act: ClassDrawer.Act, _delta: float) -> void:
 
 func draw(act: ClassDrawer.Act) -> void:
 	match act.look:
+		&"dispatch":
+			var t := DrawerMath.ease_out(act.age / act.life)
+			var eye := act.from.lerp(act.at, t) + Vector2.UP * sin(t * PI) * 14.0
+			drawer.px_rect(Rect2i(roundi(eye.x) - 3, roundi(eye.y) - 1, 7, 3), tone().dim)
+			drawer.px(eye, tone().hot)
+			_rotors(eye, act.age)
 		&"scan":
 			_draw_scan(act)
 		&"readout":
@@ -161,6 +185,7 @@ func _draw_scan(act: ClassDrawer.Act) -> void:
 	var eye: Vector2 = eye_of(act)
 	var feet_y: float = drawer.floor_row() - 1.0
 	var x: float = roundf(eye.x)
+	_rotors(eye, act.age)
 	if scan.shot < 0.0 and standing:
 		var end := Vector2(roundf(x + sin(act.age * SWEEP_PACE) * SWEEP), feet_y)
 		TinkerPaint.line(drawer, eye + Vector2(0, 2), end, tone().hot)
@@ -175,6 +200,16 @@ func _draw_scan(act: ClassDrawer.Act) -> void:
 				_brackets(id, tone().dim)
 	_draw_bar(act, scan, x)
 	var middle: Vector2 = drawer.middle_of(act.target)
+	if scan.weak and standing:
+		var fall := DrawerMath.ease_out(act.age / scan.fill)
+		for side: float in [-1.0, 1.0]:
+			var edge := middle + Vector2(side * 8, -3 + 4 * fall)
+			var split := middle + Vector2(side * (1 + 3 * fall), 6 * fall)
+			TinkerPaint.line(drawer, edge, split, tone().colour, 2)
+			drawer.px(split, tone().hot)
+	if scan.reload and scan.shot >= 0.0 and scan.locked < 0.0:
+		var lock := 10 - roundi(6 * DrawerMath.ease_out((act.age - scan.shot) * 2.0))
+		TinkerPaint.outline(drawer, TinkerPaint.square(middle, lock), tone().hot, 3)
 	_draw_shot(eye + Vector2(0, 2), middle, act.age - scan.shot)
 	_draw_shot(eye + Vector2(0, 2), middle, act.age - scan.locked)
 
@@ -230,6 +265,9 @@ func _draw_readout(act: ClassDrawer.Act) -> void:
 			continue
 		var top: float = readout_top(id, rise)
 		var left: float = sprite.position.x - READOUT_DIGITS * 2.0
+		for side: float in [-1.0, 1.0]:
+			var point := Vector2(sprite.position.x, top - 3)
+			TinkerPaint.line(drawer, point, point + Vector2(side * 5, 2), tone().colour)
 		for i: int in READOUT_DIGITS:
 			var one: bool = readout.ones[k * READOUT_DIGITS + i] == 1
 			var colour: Color = tone().hot if i == 1 else tone().colour
@@ -240,3 +278,11 @@ func _draw_readout(act: ClassDrawer.Act) -> void:
 ## all.
 func readout_top(id: int, rise: float) -> float:
 	return drawer.head_of(id).y - READOUT_OVER - rise
+
+
+func _rotors(eye: Vector2, age: float) -> void:
+	for side: float in [-1.0, 1.0]:
+		var span := 6.0 + roundf(sin(age * 44.0) * 2.0)
+		TinkerPaint.line(
+			drawer, eye + Vector2(side * 3, -2), eye + Vector2(side * span, -2), tone().colour
+		)

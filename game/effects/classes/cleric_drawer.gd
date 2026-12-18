@@ -35,6 +35,11 @@ func _init() -> void:
 		_unit.append(Vector2(cos(angle), sin(angle)))
 
 
+func _draw_act(act: Act) -> void:
+	super(act)
+	ClericLook.Pulse.show(self, act)
+
+
 func class_id() -> StringName:
 	return &"cleric"
 

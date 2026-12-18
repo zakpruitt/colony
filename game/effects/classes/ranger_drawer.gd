@@ -120,9 +120,10 @@ func leaf(at: Vector2, right: bool, colour: Color, worn: DeepglowTone = null) ->
 	px(at + Vector2(1.0 if right else -1.0, -1.0), (worn if worn != null else tone()).dim)
 
 
-# --- Inside -------------------------------------------------------------------
-
-
-## Tells the book every event, and no look of a status.
+## Only hostile statuses can belong to the arrow, the beast or the trap. Ally
+## buffs follow a later landing, so the book alone gathers those recipients.
 func _on_sim_event(event: SimEvent) -> void:
-	_book.hear(event)
+	if event.kind == SimEvent.Kind.STATUS_BEGAN and event.target_id < Expedition.FIRST_MONSTER_ID:
+		_book.hear(event)
+	else:
+		super(event)

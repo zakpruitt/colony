@@ -10,15 +10,14 @@ extends ClericLook
 ## a small rising ring. The Cleric's figure is not lifted or moved.
 ##
 ## Second Dawn holds the disc on until its own landing and throws the rays again there; with High
-## Noon those rays are white and twice as thick. Blinding Rays, Warm Light and Rise show through
-## the status marks (Rise's shield through the shared shield look).
+## Noon those rays are white and twice as thick.
 ##
 ## The disc waits on the fight; rays already thrown and the rings play out.
 
 
 ## What one Sunburst shows as it goes.
 class Sun:
-	extends RefCounted
+	extends Pulse.Host
 	## Seconds of the wind-up.
 	var windup: float = 0.0
 	## The rays' ways out, one pixel long, worked out once.
@@ -115,6 +114,8 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 
 ## Each landing's tick throws the rays once; its enemies take sparks, its allies mended rings.
 func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void:
+	if augment == &"blinding_rays" or augment == &"high_noon":
+		Pulse.add(drawer, event, &"sun", augment, _glare)
 	var act: ClassDrawer.Act = drawer.find(&"sun", event.source_id)
 	var sun: Sun = drawer.shape_of(act) as Sun if act != null else null
 	if sun == null or sun.room.is_empty():
@@ -140,6 +141,13 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 				var velocity := Vector2(rng.randf_range(-60.0, 60.0), rng.randf_range(-70.0, -10.0))
 				var colour: Color = Color.WHITE if k == 0 else tone().hot
 				drawer.spark(at, velocity, colour, rng.randf_range(0.25, 0.5), 220.0, 0.4)
+
+
+func status(event: SimEvent) -> void:
+	if event.status == AbilityEffect.Status.MENDING:
+		Pulse.add(drawer, event, &"sun", &"warm_light", _bless)
+	elif event.status == AbilityEffect.Status.SHIELDED:
+		Pulse.add(drawer, event, &"sun", &"rise", _bless)
 
 
 func tick(act: ClassDrawer.Act, _delta: float) -> void:
@@ -176,6 +184,9 @@ func draw(act: ClassDrawer.Act) -> void:
 		for j: int in RAYS:
 			var k: int = i * RAYS + j
 			_draw_ray(sun.from[k], sun.to[k], since / RAY_LIFE, sun.wide[i] == 1, j)
+			if since > RAY_LIFE * RAY_RUN and j % 2 == 0:
+				var p := sun.to[k].move_toward(sun.from[k], 4.0)
+				_star(p, 3.0 * (1.0 - since / RAY_LIFE))
 	for i: int in sun.allies_count:
 		ring_up(sun.allies[i], act.age - sun.allies_since[i])
 
@@ -241,3 +252,18 @@ func _draw_ray(from: Vector2, to: Vector2, share: float, wide: bool, index: int)
 		var level: bool = absf(to.x - from.x) >= absf(to.y - from.y)
 		var side: Vector2 = Vector2.DOWN if level else Vector2.RIGHT
 		drawer.line(tail + side, tip + side, colour)
+
+
+func _glare(part: StringName, id: int, t: float) -> void:
+	var at: Vector2 = drawer.middle_of(id)
+	var flare: float = sin(PI * t)
+	if part == &"high_noon":
+		var p := at + Vector2.UP * 6
+		drawer.ring(p, Vector2(11, 3) * flare, tone().colour)
+		for side: int in [-1, 1]:
+			_star(p + Vector2(side * flare * 11.0, 0), 3.0 * flare)
+	else:
+		for side: int in [-1, 1]:
+			var p := at + Vector2(side * 3, -6.0 + t * 5.0)
+			drawer.line(p, p + Vector2(side * 9 * flare, -1), tone().hot)
+			drawer.line(p, p + Vector2(side * 5 * flare, 3), tone().colour)

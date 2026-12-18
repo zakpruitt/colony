@@ -70,6 +70,8 @@ var _no_look := AbilityLook.new()
 var _book: LandingBook
 ## Hands a settled landing to its look, made once.
 var _draw_landing: Callable
+## Shared contact layer. Only the book can separate a delayed blow from an ordinary shot.
+var _contact: Callable
 var _acts: Array[Act] = []
 ## The acts begun in each fighter's wind-up whose use has not come yet, by fighter id.
 var _winding: Dictionary[int, Array] = {}
@@ -101,7 +103,7 @@ func setup(stage: World) -> void:
 	_book = LandingBook.new(stage, class_id(), _slack, _whole_side)
 	if _book_asks_middles:
 		_book.middle_of = middle_of
-	_draw_landing = _hand_on
+	_draw_landing = _show_landing
 	stage.listeners.hear(_on_sim_event)
 
 
@@ -182,6 +184,13 @@ func _on_looks_changed(changed: StringName) -> void:
 	if changed == class_id():
 		for look: AbilityLook in _looks.values():
 			look.dress()
+
+
+func _show_landing(landing: SimEvent, effect: AbilityEffect) -> void:
+	_hand_on(landing, effect)
+	if _contact.is_valid():
+		for i: int in _book.reached_count():
+			_contact.call(self, _book.reached_event(i), landing.ability_id)
 
 
 ## Hands a landing the book settled to its look.

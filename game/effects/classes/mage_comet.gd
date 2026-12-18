@@ -11,7 +11,7 @@ extends MageLook
 ## second comet, marked and falling the same, at its landing, leaving a crater of its own. With
 ## Craters the crater stays for as long as its patch lasts (Smoulder's landing being the patch's
 ## last) and flares hot at each of its landings; Smoulder stands flames up from it across its
-## radius for [constant FLAME_LIFE]. Impact shows through the status marks.
+## radius for [constant FLAME_LIFE]. Impact slams two prongs over each stunned fighter.
 ##
 ## A comet's mark and one not yet falling, and a crater's patch, wait on the fight; a comet in the
 ## air, its wave and a plain crater play out.
@@ -35,6 +35,8 @@ class Comets:
 	var down: Vector2 = Vector2.ZERO
 	## The tick the craters' patch's last landing is due on (-1 for no patch held).
 	var patch_tick: int = -1
+	var impact := PackedVector2Array()
+	var stunned_at: float = -INF
 
 
 ## The craters of one use.
@@ -82,6 +84,12 @@ const FLAME_SHORT: float = 5.0
 const FLAME_TALL: float = 11.0
 
 
+func started(event: SimEvent, ability: AbilityDef) -> void:
+	var gather := drawer.begin(&"gather", event, ability.windup)
+	gather.from = MageDrawer.orb(gather.from, gather.facing)
+	gather.reach = 2.0 if DrawerEffects.added_by(ability, &"fourth_comet") != null else 1.0
+
+
 func used(event: SimEvent, ability: AbilityDef) -> void:
 	var aimed: CharacterSprite = drawer.world().character(event.target_id)
 	if aimed == null:
@@ -126,6 +134,15 @@ func laid(event: SimEvent) -> void:
 
 func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void:
 	match augment:
+		&"impact":
+			var act := drawer.find(&"comets", event.source_id)
+			if act == null:
+				return
+			var comets := drawer.shape_of(act) as Comets
+			comets.stunned_at = act.age
+			for i: int in drawer.reached_count():
+				if drawer.standing(drawer.reached(i)):
+					comets.impact.append(drawer.head_of(drawer.reached(i)))
 		ID, &"fourth_comet":
 			_comet_landed(event, augment == &"fourth_comet")
 		&"craters", &"smoulder":
@@ -183,6 +200,14 @@ func ending(act: ClassDrawer.Act) -> void:
 
 
 func draw(act: ClassDrawer.Act) -> void:
+	if act.look == &"gather":
+		var lift := DrawerMath.ease_out(act.age / act.life)
+		for i: int in int(act.reach):
+			var offset := Vector2((1 - i * 2) * act.facing * lift * 12.0, -58.0 * lift * lift)
+			var star := act.from + offset
+			drawer.line(star - offset * 0.36, star, tone().colour)
+			drawer.star(star, 3, tone().hot)
+		return
 	if act.look == &"crater":
 		_draw_crater(act)
 		return
@@ -190,6 +215,13 @@ func draw(act: ClassDrawer.Act) -> void:
 	if comets == null:
 		return
 	var floor_y: float = act.at.y
+	var stun := (act.age - comets.stunned_at) / WAVE_LIFE
+	if stun < 1.0:
+		for head_at: Vector2 in comets.impact:
+			for side: float in [-1.0, 1.0]:
+				var corner := head_at + Vector2(side * (9.0 - 6.0 * stun), -6.0 + 10.0 * stun)
+				drawer.line(corner, corner - Vector2(side * 5.0, 3.0), tone().hot)
+				drawer.line(corner, corner + Vector2(side * 2.0, -7.0), tone().colour)
 	for i: int in comets.due.size():
 		var x: float = comets.x[i]
 		var reach: float = comets.reach[i]
@@ -201,9 +233,18 @@ func draw(act: ClassDrawer.Act) -> void:
 			drawer.ring(Vector2(x, floor_y - 2.0), Vector2(reach, 1.5), colour, 5, 2, act.age * 2.0)
 		var head: Vector2 = _head(act, comets, i)
 		if not is_nan(head.x):
-			drawer.line(head - comets.down * TAIL, head, tone().colour)
+			var down := comets.down * Vector2(1.0 if i == 0 else -1.0, 1.0)
+			var girth := clampf(reach / 10.0, 3.0, 7.0)
+			for side: float in [-1.0, 1.0]:
+				var rim := head + down.orthogonal() * girth * side
+				drawer.line(head + down * girth, rim, tone().hot)
+				drawer.line(rim, head - down * TAIL * (1.1 + side * 0.25), tone().colour)
+				drawer.line(
+					rim - down * 5.0, rim - down * TAIL, tone().dim, 3, 3, int(act.age * 32.0)
+				)
+			drawer.line(head - down * TAIL, head, tone().colour)
 			var inner: Vector2 = head + Vector2(1.0, 0.0)
-			drawer.line(inner - comets.down * TAIL * HOT_TAIL, inner, tone().hot)
+			drawer.line(inner - down * TAIL * HOT_TAIL, inner, tone().hot)
 			drawer.px_rect(Rect2i(roundi(head.x) - 1, roundi(head.y) - 1, 3, 3), Color.WHITE)
 			drawer.star(head, 2, Color.WHITE)
 		if landed_at >= 0.0 and act.age - landed_at < WAVE_LIFE:
@@ -218,7 +259,8 @@ func _head(act: ClassDrawer.Act, comets: Comets, index: int) -> Vector2:
 		return Vector2(NAN, NAN)
 	var left: float = 1.0 - (act.age - start) / FALL
 	var end := Vector2(comets.x[index], act.at.y - 4.0)
-	return end - Vector2(FALL_ACROSS * act.facing, FALL_DOWN) * left
+	var facing := act.facing if index == 0 else -act.facing
+	return end - Vector2(FALL_ACROSS * facing, FALL_DOWN) * left * (1.35 - left * 0.35)
 
 
 func _comet_landed(event: SimEvent, fourth: bool) -> void:
@@ -285,6 +327,11 @@ func _flames(crater: Crater, event: SimEvent, effect: AbilityEffect) -> void:
 func _draw_wave(x: float, floor_y: float, reach: float, share: float) -> void:
 	var front: float = reach * DrawerMath.ease_out(share)
 	var band: float = WAVE_BAND * (1.0 - share) + 2.0
+	for side: float in [-1.0, 1.0]:
+		var base := Vector2(x + side * front, floor_y - 1)
+		var peak := base + Vector2(-side * 4, -11.0 * sin(PI * share))
+		drawer.line(base, peak, tone().colour)
+		drawer.line(peak, base - Vector2(side * 8, 0), tone().dim)
 	var row: int = roundi(floor_y) - 1
 	var outer: int = roundi(front)
 	var inner: int = maxi(roundi(front - band), 0)
@@ -322,6 +369,10 @@ func _draw_crater(act: ClassDrawer.Act) -> void:
 		drawer.px_rect(Rect2i(x - half, row, half * 2 + 1, 1), outer)
 		drawer.px_rect(Rect2i(x - inner, row, inner * 2 + 1, 1), middle)
 		if flaring:
+			for side: float in [-1.0, 1.0]:
+				var edge := Vector2(x + side * half, row)
+				var heat := sin(PI * (act.age - crater.flared) / FLARE_LIFE)
+				drawer.line(edge, edge + Vector2(side * 3, -6.0 * heat), tone().hot)
 			drawer.px_rect(Rect2i(x - inner, row - 1, inner * 2 + 1, 1), tone().hot)
 	var flame: float = act.age - crater.flamed
 	if flame < FLAME_LIFE:
@@ -340,4 +391,6 @@ func _draw_flames(crater: Crater, row: int, share: float) -> void:
 		var low: int = roundi(tall * 0.6)
 		drawer.px_rect(Rect2i(x, row - low + 1, 1, low), tone().colour)
 		drawer.px_rect(Rect2i(x, row - tall + 1, 1, tall - low), tone().hot)
-		drawer.px(Vector2(x, row - tall), Color.WHITE)
+		var crest := Vector2(x, row - tall)
+		drawer.line(crest, crest + Vector2(sin(share * 10 + i) * 3, -tall * 0.6), tone().colour)
+		drawer.px(crest, Color.WHITE)

@@ -23,6 +23,10 @@ class Fan:
 	var into := PackedInt32Array()
 	## The fighters given a knife of their own, the target apart.
 	var struck := PackedInt32Array()
+	var reverse: bool = false
+	var barbed := PackedInt32Array()
+	var pinned := PackedInt32Array()
+	var stunned := PackedInt32Array()
 
 
 ## The knives in the floor.
@@ -74,6 +78,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	_throw(fan, floor_act)
 	var patch: AbilityEffect = RogueLook.added_unchanged(ability, &"knives_in_the_floor")
 	if patch != null:
+		floor_act.reach = patch.radius * World.TILE
 		floor_act.end_tick = DrawerEffects.last_landing(patch, event.tick) + PAST_LAST
 
 
@@ -89,7 +94,9 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> voi
 			fan.from = first.from
 			fan.facing = first.facing
 			fan.at = first.at
-			drawer.keep(fan, Fan.new())
+			var second := Fan.new()
+			second.reverse = true
+			drawer.keep(fan, second)
 			_throw(fan, floor_act)
 		&"knives_in_the_floor":
 			var floor_act: ClassDrawer.Act = drawer.find(&"floor", event.source_id)
@@ -118,6 +125,21 @@ func ending(act: ClassDrawer.Act) -> void:
 		act.end_tick = 0
 
 
+## One fan owns every knife and its pin, including the ones in bystanders.
+func status(event: SimEvent) -> void:
+	var fan: ClassDrawer.Act = drawer.find(&"fan", event.source_id)
+	var knives: Fan = drawer.shape_of(fan) as Fan if fan != null else null
+	if knives == null:
+		return
+	match event.status:
+		AbilityEffect.Status.BLEEDING:
+			knives.barbed.append(event.target_id)
+		AbilityEffect.Status.SLOWED:
+			knives.pinned.append(event.target_id)
+		AbilityEffect.Status.STUNNED:
+			knives.stunned.append(event.target_id)
+
+
 func draw(act: ClassDrawer.Act) -> void:
 	match act.look:
 		&"fan":
@@ -141,12 +163,16 @@ func _throw(fan: ClassDrawer.Act, floor_act: ClassDrawer.Act) -> void:
 	for i: int in IN_FLOOR.size():
 		var since: float = fan.age + APART * i
 		if not IN_FLOOR[i]:
-			var end := middle + Vector2(-fan.facing * 3.0, IN_TARGET[high])
+			var end := (
+				middle + Vector2(-fan.facing * 3.0, IN_TARGET[high] * (-1 if knives.reverse else 1))
+			)
 			_knife(fan, knives, fan.target, end, since)
 			high += 1
 			continue
 		var short: float = minf(SHORT_OF[low], way * SHORT_SHARE[low])
 		var x: float = roundf(target.position.x - fan.facing * short)
+		if knives.reverse:
+			x += fan.facing * 6
 		knives.from.append(RogueDrawer.hand(fan.from, fan.facing))
 		knives.to.append(Vector2(x, drawer.floor_row() - 1.0))
 		knives.since.append(since)
@@ -172,6 +198,7 @@ func _draw_fan(act: ClassDrawer.Act) -> void:
 	var knives: Fan = drawer.shape_of(act) as Fan
 	if knives == null:
 		return
+	_draw_pins(act, knives)
 	for i: int in knives.from.size():
 		var t: float = act.age - knives.since[i]
 		if t < 0.0:
@@ -184,7 +211,10 @@ func _draw_fan(act: ClassDrawer.Act) -> void:
 				continue
 			end += sprite.position
 		if t < FLIGHT:
-			_draw_streak(knives.from[i], end, t / FLIGHT)
+			var lift: float = (12.0 - i * 3) if i < 5 else 8.0
+			if knives.reverse:
+				lift = 15.0 - lift
+			_draw_streak(knives.from[i], end, t / FLIGHT, lift)
 		elif into >= 0 and t < FLIGHT + STUCK:
 			if t > FLIGHT + STUCK - GOING and DrawerMath.blinked(t):
 				continue
@@ -195,9 +225,12 @@ func _draw_fan(act: ClassDrawer.Act) -> void:
 
 ## A knife [param share] of its way from [param from] to [param to]: a short streak, dim behind,
 ## the class colour, a white tip.
-func _draw_streak(from: Vector2, to: Vector2, share: float) -> void:
-	var tip: Vector2 = from.lerp(to, share)
-	var back: Vector2 = (from - to).normalized()
+func _draw_streak(from: Vector2, to: Vector2, share: float, lift: float) -> void:
+	var t: float = share * (1.5 - share * 0.5)
+	var tip: Vector2 = from.lerp(to, t) - Vector2(0, 4 * lift * t * (1 - t))
+	var back: Vector2 = (from - to + Vector2(0, 4 * lift * (1 - 2 * t))).normalized()
+	var hilt: Vector2 = tip + back * BODY
+	drawer.px_line(hilt - back.orthogonal() * 2, hilt + back.orthogonal() * 2, tone().colour)
 	drawer.px_line(tip + back * TAIL, tip + back * BODY, tone().dim)
 	drawer.px_line(tip + back * BODY, tip + back * TIP, tone().hot)
 	drawer.px_line(tip + back * TIP, tip, Color.WHITE)
@@ -215,6 +248,11 @@ func _draw_floor(act: ClassDrawer.Act) -> void:
 	if going and DrawerMath.blinked(act.age):
 		return
 	var f: float = act.facing
+	if flare < FLARE:
+		var t: float = flare / FLARE
+		for side: int in [-1, 1]:
+			var toe := act.at + Vector2(side * act.reach * t, -1)
+			drawer.px_line(toe, toe + Vector2(-side * 6, -sin(t * PI) * 11), tone().hot)
 	for i: int in stuck.x.size():
 		if act.age < stuck.lands[i]:
 			continue
@@ -229,3 +267,35 @@ func _draw_floor(act: ClassDrawer.Act) -> void:
 		drawer.px_line(top, Vector2(x - f, y - 2.0), tone().dim)
 		drawer.px(Vector2(x, y - 1.0), tone().hot)
 		drawer.px(Vector2(x, y), tone().colour)
+
+
+func _draw_pins(act: ClassDrawer.Act, knives: Fan) -> void:
+	if act.age < FLIGHT or act.age >= 1.1:
+		return
+	var t: float = minf(1.0, (act.age - FLIGHT) / 0.3)
+	for id: int in knives.barbed:
+		if drawer.standing(id):
+			var wound: Vector2 = drawer.middle_of(id) - Vector2(3 * act.facing, 0)
+			for side: int in [-1, 1]:
+				var at := wound + Vector2(0, side * 4)
+				var barb := at + Vector2(-6 * act.facing, 3 * side * t)
+				drawer.px_line(at, barb, tone().colour)
+				drawer.px_line(barb, barb + Vector2(0, t * 5), tone().colour)
+				drawer.px(barb, tone().hot)
+	for id: int in knives.pinned:
+		if drawer.standing(id):
+			var sprite: CharacterSprite = drawer.world().character(id)
+			var foot: Vector2 = sprite.position - Vector2(0, SpriteBounds.hover(sprite))
+			for side: int in [-1, 1]:
+				var anchor := foot + Vector2(side * 8, -1)
+				drawer.px_line(anchor, foot - Vector2(0, 5), tone().dim)
+				var blade := anchor + Vector2(0, -7 * (1 - t))
+				drawer.px_line(blade, blade + Vector2(-side * 3, -7), tone().colour)
+				drawer.px(blade, tone().hot)
+	for id: int in knives.stunned:
+		if drawer.standing(id):
+			var head: Vector2 = drawer.middle_of(id) - Vector2(0, 5)
+			for side: int in [-1, 1]:
+				var tip := head + Vector2(side * (13 - 6 * t), 0)
+				drawer.px_line(tip, tip + Vector2(4 * side, -3), tone().hot)
+				drawer.px_line(tip, tip + Vector2(4 * side, 3), tone().colour)

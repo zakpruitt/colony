@@ -531,6 +531,7 @@ func _announce(id: int, ability: AbilityDef) -> void:
 	name_text.text = ability.display_name
 	name_text.color = _fighter_color(id, ability.id)
 	name_text.scale_factor = 1
+	name_text.pops = false
 	name_text.outline = true
 	name_text.life = NAME_LIFE
 	name_text.velocity = Vector2(0, -NAME_DRIFT)
@@ -539,6 +540,19 @@ func _announce(id: int, ability: AbilityDef) -> void:
 	name_text.slot = slot
 	name_text.follow = _place_name
 	_place_name(name_text)
+	# Choose a free row once. Keep it as neighbours move or expire so names never jump.
+	var neighbours: Array[FxText] = _names()
+	for row: int in neighbours.size():
+		var box: Rect2 = name_text.rect().grow(1.0)
+		var lift: float = 0.0
+		for neighbour: FxText in neighbours:
+			var other: Rect2 = neighbour.rect()
+			if box.intersects(other):
+				lift = maxf(lift, box.end.y - other.position.y)
+		if lift == 0.0:
+			break
+		name_text.screen_offset.y -= ceilf(lift)
+		_place_name(name_text)
 	_world.fx.add(name_text, &"ability_name")
 
 
@@ -557,6 +571,7 @@ func _place_name(text: FxText) -> bool:
 		return false
 	var head: float = SpriteBounds.body_rect(sprite).position.y - ChampionMark.room_over(sprite)
 	var anchor := Vector2(sprite.position.x, head - NAME_RAISE - text.slot * NAME_STEP)
+	anchor += text.screen_offset
 	text.set_anchor(anchor)
 	var shift: Vector2 = _band_shift(text.rect())
 	if shift != Vector2.ZERO:

@@ -37,9 +37,52 @@ func class_id() -> StringName:
 	return &"rogue"
 
 
-## No look of the Rogue's draws a wind-up.
-func _started(_event: SimEvent, _ability: AbilityDef) -> void:
-	pass
+## The Rogue handles its weapons here. Its individual looks begin at release.
+func _started(event: SimEvent, ability: AbilityDef) -> void:
+	if standing(event.source_id):
+		begin(&"prepare", event, ability.windup)
+
+
+func _draw_act(act: Act) -> void:
+	if act.look != &"prepare":
+		super(act)
+		return
+	var ink: DeepglowTone = act.shown_by.tone()
+	var t: float = DrawerMath.ease_out(act.age / act.life)
+	var at: Vector2 = hand(act.from, act.facing)
+	match act.ability_id:
+		RogueFangs.ID:
+			for side: int in [-1, 1]:
+				var tip := at + Vector2(act.facing * (14.0 - 6 * t), side * 9 * t)
+				px_line(at, tip, ink.colour)
+				px_line(at.lerp(tip, 0.65), tip, ink.hot)
+		RogueKnives.ID:
+			var grip := at - Vector2(act.facing * t * 6.0, 4)
+			for blade: int in range(-2, 3):
+				var axis := Vector2(act.facing, 0).rotated(blade * t * 0.46)
+				px_line(grip + axis * 4, grip + axis * 11, ink.colour)
+				px(grip + axis * 11, ink.hot)
+		RogueStep.ID:
+			for side: int in [-1, 1]:
+				var foot := act.from + Vector2(side * (13 - 8 * t), -2)
+				px_line(foot, foot + Vector2(side * 3, -14 * t), ink.dim)
+				px_line(foot, foot + Vector2(-side * 6, 0), ink.colour)
+		RogueThread.ID:
+			var loop := Vector2(5 + 7 * t, 3 + 4 * t)
+			var axis: Vector2 = Vector2.RIGHT.rotated(t * TAU * act.facing)
+			var hook := at + axis * loop
+			px_ring(at, loop, ink.dim)
+			px_line(at, hook, ink.colour)
+			px_line(hook, hook + axis.orthogonal() * 6 * act.facing, ink.hot)
+			px_line(hook - axis * 2, hook + axis * 2, ink.colour)
+
+
+## The sim can release a throw while its weapon is still winding up on screen.
+func _used(event: SimEvent, ability: AbilityDef) -> void:
+	var wind: Act = find(&"prepare", event.source_id)
+	if wind != null:
+		wind.life = 0.0
+	super(event, ability)
 
 
 # --- For the looks ------------------------------------------------------------

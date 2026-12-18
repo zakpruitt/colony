@@ -19,7 +19,7 @@ extends ClericLook
 
 ## What one strip shows as it goes.
 class Strip:
-	extends RefCounted
+	extends Pulse.Host
 	## Pixels from its middle to its ends, each way, cut at the room's walls.
 	var left: float = 0.0
 	var right: float = 0.0
@@ -29,6 +29,7 @@ class Strip:
 	var flared: float = -INF
 	var pyre: float = -INF
 	var flares: int = 0
+	var extensions: int = 0
 	## Where the fighters the last flare struck stood, the first [member struck_count]: each one's
 	## feet's x as the landing was told (a fighter the flare kills is marked dead before it draws).
 	var struck_x := PackedFloat32Array()
@@ -67,6 +68,11 @@ const FLAME_TALL: float = 7.0
 const PYRE_LIFE: float = 0.5
 const PYRE_APART: int = 4
 const PYRE_TALL: float = FLAME_TALL * 2.0
+
+
+func started(event: SimEvent, ability: AbilityDef) -> void:
+	var act: ClassDrawer.Act = drawer.begin(&"plant", event, ability.windup)
+	act.at = ClericDrawer.staff_foot(act.from, act.facing)
 
 
 func used(event: SimEvent, ability: AbilityDef) -> void:
@@ -111,6 +117,8 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> voi
 		return
 	strip.flared = act.age
 	strip.flares += 1
+	if augment == &"longer_rite":
+		strip.extensions += 1
 	strip.struck_count = 0
 	var slack: float = World.TILE * 0.5
 	for i: int in drawer.reached_count():
@@ -140,6 +148,10 @@ func ending(act: ClassDrawer.Act) -> void:
 
 ## Blessed Floor and Sanctified: a ring rising over each ally reached as the use came.
 func status(event: SimEvent) -> void:
+	if event.status == AbilityEffect.Status.SHIELDED:
+		Pulse.add(drawer, event, &"strip", &"sanctified", _bless)
+	elif event.status == AbilityEffect.Status.MENDING:
+		Pulse.add(drawer, event, &"strip", &"blessed_floor", _bless)
 	var helps: bool = event.status == AbilityEffect.Status.MENDING
 	if not helps and event.status != AbilityEffect.Status.SHIELDED:
 		return
@@ -175,6 +187,12 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 
 
 func draw(act: ClassDrawer.Act) -> void:
+	if act.look == &"plant":
+		var t: float = act.age / act.life
+		var p := act.at + Vector2(0, -3.0 - (1.0 - t * t) * 17.0)
+		drawer.ring(p, Vector2(9.0 - 5.0 * t, 2), tone().colour)
+		_star(p, 1.0 + t * 4.0)
+		return
 	if act.look == &"hallows":
 		var blessing: Blessing = drawer.shape_of(act) as Blessing
 		if blessing != null:
@@ -195,7 +213,7 @@ func draw(act: ClassDrawer.Act) -> void:
 	var pyre: float = act.age - strip.pyre
 	var wide: int = left + right + 1
 	drawer.px_rect(Rect2i(x - left, row, wide, 1), Color.WHITE if flaring else tone().hot)
-	drawer.px_rect(Rect2i(x - left, row - 1, wide, 1), Color.WHITE if flaring else tone().colour)
+	drawer.px_rect(Rect2i(x - left, row - 1, wide, 1), tone().colour if flaring else tone().dim)
 	var edge: int = mini(EDGE, wide)
 	drawer.px_rect(Rect2i(x - left, row - 2, edge, 2), tone().hot)
 	drawer.px_rect(Rect2i(x + right - edge + 1, row - 2, edge, 2), tone().hot)
@@ -203,6 +221,15 @@ func draw(act: ClassDrawer.Act) -> void:
 	var middle_r: int = roundi(right * MIDDLE)
 	var over: Color = tone().hot if flaring else tone().dim
 	drawer.px_rect(Rect2i(x - middle_l, row - 2, middle_l + middle_r + 1, 1), over)
+	if pyre >= PYRE_LIFE:
+		for side: int in [-1, 1]:
+			var edge_at := Vector2(x + (right if side > 0 else -left), row - 3)
+			drawer.line(edge_at, edge_at + Vector2.UP * 4, tone().dim)
+			_star(edge_at + Vector2.UP * 4, 2.0 if flaring else 1.0)
+			for i: int in strip.extensions:
+				var offset: float = (i + 1.0) * 6.0
+				if offset < (right if side > 0 else left):
+					_star(edge_at + Vector2(-side * offset, -2), 2.0)
 	if since < FLAME_LIFE and pyre >= PYRE_LIFE:
 		for i: int in strip.struck_count:
 			_flame(roundi(strip.struck_x[i]), row - 2, FLAME_TALL, since / FLAME_LIFE, i)

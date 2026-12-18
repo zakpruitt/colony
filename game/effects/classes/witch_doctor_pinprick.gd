@@ -11,7 +11,7 @@ extends WitchDoctorLook
 ##
 ## Fourth Pin adds a fourth, hard pin from a fourth side at its landing. Needle Storm adds four
 ## quick pins, the doll staying until the last. Shared Pain shows the pin on each fighter beside
-## the target it struck. Nerve and Voodoo Mark show through the status marks.
+## the target it struck. Nerve jolts the target. Voodoo Mark turns needles toward it.
 ##
 ## The doll and its line end with the fight, unless a landing was handed on as it ended (the one
 ## that ended it), whose pin plays out and after which the doll dissolves; a pin on a fighter
@@ -20,7 +20,7 @@ extends WitchDoctorLook
 
 ## What one Pinprick shows as it goes.
 class Doll:
-	extends RefCounted
+	extends Pulse.Host
 	## The Witch Doctor's feet and the way to the target; the target's feet, followed while it
 	## stands.
 	var feet: Vector2 = Vector2.ZERO
@@ -40,6 +40,9 @@ class Doll:
 	## How many of its own small pins and of Needle Storm's have gone in.
 	var small: int = 0
 	var storm: int = 0
+	var shared_at: float = -INF
+	var shared_x: float = 0.0
+	var shared_radius: float = 0.0
 	## The act's age the doll begins to dissolve at, and the fight ended at; INF before.
 	var fade_since: float = INF
 	var cut: float = INF
@@ -125,7 +128,13 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 	var shape: Doll = drawer.shape_of(act) as Doll if act != null else null
 	if shape == null:
 		return
+	if augment == &"nerve":
+		Pulse.add(drawer, event, &"doll", augment, _curse)
+		return
 	if augment == &"shared_pain":
+		shape.shared_at = act.age
+		shape.shared_x = event.x * World.TILE
+		shape.shared_radius = event.radius * World.TILE
 		for i: int in drawer.reached_count():
 			if drawer.reached(i) != act.target:
 				_pin(act, shape, drawer.reached_at(i), FOURTH_ANGLE, true, false)
@@ -154,6 +163,11 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 		_last(act, shape)
 
 
+func status(event: SimEvent) -> void:
+	if event.status == AbilityEffect.Status.MARKED:
+		Pulse.add(drawer, event, &"doll", &"voodoo_mark", _curse)
+
+
 func tick(act: ClassDrawer.Act, _delta: float) -> void:
 	var shape: Doll = drawer.shape_of(act) as Doll
 	if shape != null and drawer.standing(act.target):
@@ -177,6 +191,9 @@ func ending(act: ClassDrawer.Act) -> void:
 
 
 func draw(act: ClassDrawer.Act) -> void:
+	if act.look == &"staff_light":
+		_staff_light(act)
+		return
 	var shape: Doll = drawer.shape_of(act) as Doll
 	if shape == null:
 		return
@@ -187,6 +204,13 @@ func draw(act: ClassDrawer.Act) -> void:
 	if act.age < shape.cut and shown > 0.0:
 		_draw_line(act, shape, middle, shown)
 		doll.draw(drawer, Vector2i(middle) + STAMP_AT, tone().dim, tone().hot, shown)
+	var t: float = (act.age - shape.shared_at) / PIN_LIFE
+	if t < 1.0:
+		var reach_px: float = shape.shared_radius * DrawerMath.ease_out(t)
+		for side: int in [-1, 1]:
+			var tip := Vector2(shape.shared_x + side * reach_px, drawer.floor_row() - 7)
+			line(tip, tip + Vector2(-side * 8, -4) * (1.0 - t), tone().colour)
+			drawer.px(tip, tone().hot)
 	for i: int in shape.pins:
 		var since: float = act.age - shape.since[i]
 		var way := Vector2(cos(shape.angle[i]) * shape.facing, sin(shape.angle[i]))
@@ -248,7 +272,10 @@ func _draw_line(act: ClassDrawer.Act, shape: Doll, middle: Vector2, shown: float
 	for i: int in range(posmod(crawl, DOTS), lit, DOTS):
 		var s: float = float(i) / long
 		var y: float = lerpf(from.y, to.y, s) - sin(s * PI) * SAG
-		drawer.px_rect(Rect2i(roundi(from.x) + way * i, roundi(y), 1, 1), tone().dim)
+		var travel: float = (act.age - shape.handed) / 0.28
+		var lit_thread: bool = absf(s - travel) < 0.11
+		var colour: Color = tone().hot if lit_thread else tone().dim
+		drawer.px_rect(Rect2i(roundi(from.x) + way * i, roundi(y), 1, 1), colour)
 
 
 ## A pin going into the doll along [param way], [param since] seconds after its landing: its

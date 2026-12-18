@@ -27,6 +27,8 @@ class Cuts:
 	var flurried: int = 0
 	## Whether Deep Cuts keeps the cross dripping for its bleed.
 	var deep: bool = false
+	var marked: bool = false
+	var weakened: bool = false
 
 
 ## The afterimages of one dash.
@@ -98,6 +100,10 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	cross.at = drawer.middle_of(event.target_id)
 	var cuts := Cuts.new()
 	cuts.used_tick = event.tick
+	# The first cut opens a landing in the tick of the use. Immediate statuses can
+	# follow within that landing, so the single target's marks come from the held cut.
+	cuts.marked = added_unchanged(ability, &"opening") != null
+	cuts.weakened = added_unchanged(ability, &"exposed") != null
 	cuts.cuts.append(Vector4(-CUT.x, -CUT.y, 0.0, 0.0))
 	drawer.keep(cross, cuts)
 	if last > second:
@@ -199,8 +205,17 @@ func _draw_ghosts(act: ClassDrawer.Act) -> void:
 			continue
 		var ghost: Vector2 = ghosts.at[i]
 		var left: int = roundi(ghost.x) - wide / 2
+
+		var eye := Vector2(ghost.x + 2 * act.facing, feet - ghost.y + 3)
+		drawer.px_line(eye, eye + Vector2(-act.facing * 5, -1), tone().colour)
+		drawer.px(eye, tone().hot)
+		drawer.px_line(eye + Vector2(0, 1), eye + Vector2(-act.facing * 8, -4), tone().dim)
 		for y: int in range(0, int(ghost.y), 2):
-			drawer.px_rect(Rect2i(left, feet - y, wide, 1), tone().dim)
+			var shoulder: bool = y > ghost.y * 0.35 and y < ghost.y * 0.8
+			var lean: int = roundi(act.facing * (float(y) / ghost.y - 0.6) * 9)
+			var cape: int = wide if shoulder else 0
+			var x: int = left + lean - (cape if act.facing > 0 else 0)
+			drawer.px_rect(Rect2i(x, feet - y, wide + cape, 1), tone().dim)
 
 
 ## The cuts: the cross's two in white, hot, the class colour and dim as it ages, blinking out
@@ -211,6 +226,7 @@ func _draw_cross(act: ClassDrawer.Act) -> void:
 		return
 	if act.end_tick < 0 and act.life - act.age < GOING and DrawerMath.blinked(act.age):
 		return
+	_draw_wound(act, cuts)
 	var held: float = act.age - cuts.crossed if cuts.crossed >= 0.0 else 0.0
 	var shown: bool = cuts.deep or held < CROSS_LIFE
 	if not cuts.deep and CROSS_LIFE - held < GOING and DrawerMath.blinked(act.age):
@@ -234,3 +250,27 @@ func _draw_cross(act: ClassDrawer.Act) -> void:
 			drawer.px_line(
 				act.at - half + Vector2.DOWN, act.at + half + Vector2.DOWN, tone().colour
 			)
+		if cut.w > 0.0:
+			var through: Vector2 = act.at + half * (1.0 + 1.2 * age / cut.w)
+			drawer.px_line(act.at + half, through, tone().colour)
+			drawer.px(through, tone().hot)
+
+
+func _draw_wound(act: ClassDrawer.Act, cuts: Cuts) -> void:
+	var t: float = minf(1.0, act.age / 0.75)
+	for side: int in [-1, 1]:
+		if cuts.deep:
+			var tear := act.at + Vector2(side * 4, 3)
+			var depth: float = 4 + 2 * sin(act.age * 12 + side * 2)
+			drawer.px_line(tear, tear + Vector2(0, depth), tone().colour)
+			drawer.px(tear + Vector2(1, depth), tone().dim)
+		if cuts.marked and t < 1.0:
+			var tip := act.at + Vector2(side * (10 + 6 * pow(1.0 - t, 4)), 0)
+			drawer.px_line(tip, tip + Vector2(side * 3, -3), tone().colour)
+			drawer.px_line(tip, tip + Vector2(side * 3, 3), tone().colour)
+			drawer.px(tip, tone().hot)
+		if cuts.weakened and t < 1.0:
+			var broken := act.at + Vector2(side * (2 + 6 * t), -10 + 5 * t * t)
+			var end := broken + Vector2(side * 4, -3 + 5 * t)
+			drawer.px_line(broken, end, tone().hot if t < 0.4 else tone().colour)
+			drawer.px_line(end + Vector2(0, -2), end + Vector2(0, 2), tone().dim)

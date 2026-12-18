@@ -11,14 +11,14 @@ extends BardLook
 ## Sub Bass widens the wave at the target with the radius. Reverb raises bars again across its
 ## radius round where the boom was at its landing, and lets them fall. Groove and Feel the Beat
 ## raise a note over each ally they reach; Feel the Beat's shield shows through the shared shield
-## look, The Drop through the status marks.
+## look and The Drop drives bars down over each stunned enemy.
 ##
 ## Racing bars end with the fight; falling bars, a wave and the notes play out.
 
 
 ## What one Bassline shows as it goes.
 class Bars:
-	extends RefCounted
+	extends Pulse.Host
 	## Where the row starts and the column its front arrives at, and the way it runs.
 	var x0: float = 0.0
 	var x1: float = 0.0
@@ -93,7 +93,10 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 
 
 func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> void:
+	if augment == &"the_drop":
+		Pulse.add(drawer, event, &"bars", augment, _sound)
 	if augment == &"groove" or augment == &"feel_the_beat":
+		Pulse.add(drawer, event, &"bars", augment, _chord)
 		for i: int in drawer.reached_count():
 			note_over(drawer.reached(i), event.tick)
 		return
@@ -144,18 +147,29 @@ func ending(act: ClassDrawer.Act) -> void:
 
 
 func draw(act: ClassDrawer.Act) -> void:
+	if act.look == &"upbeat":
+		_upbeat(act)
+		return
 	var bars: Bars = drawer.shape_of(act) as Bars
 	if bars == null:
 		return
-	DrawerEffects.floor_wave(drawer, bars.feet_x, act.age, SMALL_LIFE, SMALL_HALF)
+	DrawerEffects.floor_wave(drawer, bars.feet_x, act.age, SMALL_LIFE, SMALL_HALF, tone())
 	var racing_cut: bool = (
 		bars.boom_since == -INF and bars.cut < bars.arrive and act.age >= bars.cut
 	)
 	if not racing_cut and act.age < bars.arrive + FALL:
 		_draw_row(act, bars)
 	DrawerEffects.floor_wave(
-		drawer, bars.boom_x, act.age - bars.boom_since, BOOM_LIFE, bars.boom_half
+		drawer, bars.boom_x, act.age - bars.boom_since, BOOM_LIFE, bars.boom_half, tone()
 	)
+	var phase: float = (act.age - bars.boom_since) / BOOM_LIFE
+	if phase < 1.0:
+		var wide: float = bars.boom_half * DrawerMath.ease_out(phase)
+		for side: int in [-1, 1]:
+			var end := Vector2(bars.boom_x + side * wide, drawer.floor_row() - 2)
+			var peak := end + Vector2(-side * 3, -sin(PI * phase) * 10)
+			drawer.px_line(end, peak, tone().colour)
+			drawer.px_line(peak, peak + Vector2(-side * 3, 4), tone().hot)
 	_draw_reverb(act, bars)
 
 
@@ -188,6 +202,8 @@ func _draw_row(act: ClassDrawer.Act, bars: Bars) -> void:
 		if bars.way < 0.0:
 			x -= BAR_WIDE - 1
 		drawer.px_rect(Rect2i(x, floor_y - high + 1, BAR_WIDE, high - 1), tone().colour)
+		for step: int in range(3, high, 3):
+			drawer.px_rect(Rect2i(x, floor_y - step, BAR_WIDE, 1), tone().dim)
 		drawer.px_rect(Rect2i(x, floor_y - high, BAR_WIDE, 1), tone().hot)
 
 

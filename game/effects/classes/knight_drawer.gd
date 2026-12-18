@@ -10,7 +10,7 @@ extends ClassDrawer
 ## Ember Guard has none drawn.
 ##
 ## A look hears of its ability's wind-up, use and landing whether or not its user is shown, and
-## of a credited blow but not a heal; no look is told of a status.
+## of a credited blow but not a heal. A status lights the fighter who received it.
 ##
 ## Shared by the looks: a wave along the floor ([method draw_wave]), and embers drifting up from
 ## the Knight while a mending lasts (Banked Coals, Bloodheat).
@@ -38,6 +38,12 @@ class Look:
 	extends ClassDrawer.Act
 	## Skyfall's landing: Shockwave's second wave, in pixels; 0 for none.
 	var shock: float = 0.0
+	## The status contacts belonging to this use share its life, even in large packs.
+	var burning := PackedInt32Array()
+	var hindered := PackedInt32Array()
+	var searing: bool = false
+	var finisher: bool = false
+	var second_wind: float = INF
 	## Ember Guard's wall: its age when its blow landed (-1 for not yet), Bash Back's sheet's
 	## reach in pixels (0 for none), and the smaller walls of Shared Wall: each ally's id, the
 	## wall's centre and its facing.
@@ -176,6 +182,9 @@ func _started(event: SimEvent, ability: AbilityDef) -> void:
 
 
 func _used(event: SimEvent, ability: AbilityDef) -> void:
+	for act: Act in _acts:
+		if act.source == event.source_id and act.look in [&"raise", &"coil", &"brace"]:
+			act.life = 0.0
 	_looks[event.ability_id].used(event, ability)
 
 
@@ -204,8 +213,13 @@ func _tick(act: Act, delta: float) -> void:
 ## A wave is drawn here, whichever ability threw it.
 func _draw_act(act: Act) -> void:
 	match act.look:
+		&"coals":
+			_draw_mending(act)
+			return
 		&"wave", &"wave_tall", &"wave_hot":
 			draw_wave(act.at, act.reach, act.age / act.life, act.look)
+			if act.look == &"wave_hot":
+				_draw_eruption(act)
 			return
 	super(act)
 
@@ -237,6 +251,73 @@ func _shed_coals(act: Act, delta: float) -> void:
 	spark(at, drift, _ember(), _rng.randf_range(0.6, 0.9), -8.0)
 
 
-## Tells the book every event, and no look of a status.
-func _on_sim_event(event: SimEvent) -> void:
-	_book.hear(event)
+## The boot locks, broken weapons and fire are bound to the status recipients, including
+## fighters that move as the wave pushes them. A dead target keeps no mark.
+func draw_contacts(act: Look) -> void:
+	if act.age >= 0.65:
+		return
+	var share: float = act.age / 0.65
+	var ink: DeepglowTone = act.shown_by.tone()
+	for id: int in act.burning:
+		if not standing(id):
+			continue
+		var foot: Vector2 = _base_of(id)
+		for side: int in [-1, 1]:
+			var root := foot + Vector2(side * 7, -2)
+			var high: float = sin(PI * share) * (9 + 3 * side)
+			var bend := root + Vector2(-side * 2, -high * 0.5)
+			var tip := root + Vector2(side * sin(share * 9.0) * 3, -high)
+			px_line(root, bend, ink.colour)
+			px_line(bend, tip, ink.colour)
+			px_line(root + Vector2.UP, bend - Vector2(side, 0), ink.hot if share < 0.6 else ink.dim)
+	for id: int in act.hindered:
+		if not standing(id):
+			continue
+		var edge: Color = ink.hot if share < 0.45 else ink.colour
+		if act.ability_id == SKYFALL:
+			var foot: Vector2 = _base_of(id)
+			var gap: float = 5.0 + 8.0 * pow(1.0 - share, 5.0)
+			for side: int in [-1, 1]:
+				var tip := foot + Vector2(side * gap, -2)
+				px_line(tip, tip + Vector2(side * 4, -5), edge)
+				px_line(tip, tip + Vector2(-side * 3, -1), ink.colour)
+			px_line(foot + Vector2(-gap, -4), foot + Vector2(gap, -4), ink.dim)
+		else:
+			var hilt := middle_of(id) + Vector2(6.0, 6.0 * share * share)
+			var tip := hilt + Vector2(-3.0 - 5.0 * share, -5.0 + 3.0 * share)
+			px_line(hilt + Vector2(-2, -2), hilt + Vector2(2, 2), edge)
+			px_line(hilt + Vector2(-2, 2), hilt + Vector2(2, -2), ink.colour)
+			px_line(tip, tip + Vector2(4, -3), edge)
+
+
+func _draw_mending(act: Act) -> void:
+	if not standing(act.source):
+		return
+	var ink: DeepglowTone = act.shown_by.tone()
+	var centre: Vector2 = middle_of(act.source)
+	for side: int in [-1, 1]:
+		var t: float = fposmod(act.age + side * 0.25, 1.0)
+		var x: float = side * 8
+		if act.ability_id == WHIRL:
+			x *= cos(t * PI)
+		var at := centre + Vector2(x, 9 - 16 * t)
+		var arm: float = 2.0 * sin(t * PI)
+		px_line(at - Vector2(arm, 0), at + Vector2(arm, 0), ink.colour)
+		px_line(at - Vector2(0, arm), at + Vector2(0, arm), ink.colour)
+		px(at, ink.hot)
+
+
+func _draw_eruption(act: Act) -> void:
+	var t: float = act.age / act.life
+	var ink: DeepglowTone = act.shown_by.tone()
+	for i: int in range(-2, 3):
+		var root := act.at + Vector2(i * act.reach * 0.4, -2)
+		var tip := root + Vector2(i * 4, -sin(t * PI) * (26 - 7 * absi(i)))
+		px_line(root, tip, ink.colour)
+		px_line(root + Vector2.RIGHT, tip.lerp(root, 0.4), ink.hot)
+		px(tip, Color.WHITE)
+
+
+func _base_of(id: int) -> Vector2:
+	var sprite: CharacterSprite = world().character(id)
+	return sprite.position - Vector2(0, SpriteBounds.hover(sprite))

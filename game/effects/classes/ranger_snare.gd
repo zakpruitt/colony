@@ -26,6 +26,7 @@ class Vines:
 	var bitten: float = -INF
 	## Bites still to come.
 	var left: int = 0
+	var marks := PackedVector2Array()
 
 
 ## The briars of one patch.
@@ -73,6 +74,23 @@ const BLOSSOM_RISE: float = 14.0
 ## How a vine wavers: its sway in pixels, and the share of its way to the target its tip leans.
 const SWAY: float = 1.2
 const BEND: float = 0.7
+
+
+func started(event: SimEvent, ability: AbilityDef) -> void:
+	if drawer.standing(event.target_id):
+		var sprout := drawer.begin(&"seed", event, ability.windup)
+		sprout.reach = ability.effects[0].radius * World.TILE
+
+
+func status(event: SimEvent) -> void:
+	var held := drawer.find(&"vines", event.source_id)
+	if (
+		event.status == AbilityEffect.Status.MARKED
+		and held != null
+		and drawer.standing(event.target_id)
+	):
+		var vines := drawer.shape_of(held) as Vines
+		vines.marks.append(drawer.middle_of(event.target_id))
 
 
 func used(event: SimEvent, ability: AbilityDef) -> void:
@@ -155,9 +173,18 @@ func ending(act: ClassDrawer.Act) -> void:
 
 func draw(act: ClassDrawer.Act) -> void:
 	match act.look:
+		&"seed":
+			var share := act.age / act.life
+			for side: float in [-1.0, 1.0]:
+				var bud := act.at + Vector2(side * act.reach * (1.0 - share), -2)
+				drawer.px_line(bud, bud + Vector2(side * 4, 0), tone().dim)
+				drawer.leaf(bud, side > 0.0, tone().hot, tone())
 		&"vines":
 			var vines: Vines = drawer.shape_of(act) as Vines
 			if vines != null:
+				if act.age < 0.85:
+					for at: Vector2 in vines.marks:
+						_draw_briar_mark(at, act.age)
 				for i: int in vines.vines.size():
 					_draw_vine(act, vines, vines.vines[i], i)
 		&"briar":
@@ -230,7 +257,10 @@ func _draw_vine(act: ClassDrawer.Act, vines: Vines, vine: Vector4, index: int) -
 		var x: float = _vine_x(act, vine, index, y, height)
 		drawer.px(Vector2(x, floor_y - y), tone().colour)
 		if y % 4 == 2:
-			drawer.px(Vector2(x + (1.0 if y % 8 < 4 else -1.0), floor_y - y), tone().dim)
+			var side: float = 1.0 if y % 8 < 4 else -1.0
+			var bud := Vector2(x + side, floor_y - y)
+			drawer.px(bud, tone().dim)
+			drawer.px(bud + Vector2(side, -1), tone().colour)
 	var bite: float = act.age - vines.bitten
 	if bite < BITE_LIFE:
 		var white: bool = bite < BITE_LIFE * 0.4
@@ -246,6 +276,9 @@ func _draw_vine(act: ClassDrawer.Act, vines: Vines, vine: Vector4, index: int) -
 		return
 	var tip := Vector2(_vine_x(act, vine, index, tall - 1, height), floor_y - tall + 1)
 	drawer.px(tip, tone().hot)
+	if vines.left == 1 and vines.due.y > 0.0:
+		for side: float in [-1.0, 1.0]:
+			drawer.px_line(tip, tip + Vector2(3 * side * bloom, -2 * bloom), tone().colour)
 	if bloom > 0.4:
 		drawer.px(tip + Vector2.LEFT, tone().dim)
 		drawer.px(tip + Vector2.RIGHT, tone().dim)
@@ -268,7 +301,13 @@ func _draw_briars(act: ClassDrawer.Act) -> void:
 		drawer.px(Vector2(x - lean, floor_y - 1.0), tone().dim)
 		if bite < BRIAR_BITE:
 			drawer.px(Vector2(x + lean, floor_y - 1.0 - briar.y), tip)
-			drawer.px(Vector2(x + lean, floor_y - 2.0 - briar.y), tone().hot)
+			drawer.px_line(
+				Vector2(x + lean, floor_y - 2.0 - briar.y),
+				Vector2(
+					x + lean * 2.0, floor_y - 2.0 - briar.y - 4.0 * sin(PI * bite / BRIAR_BITE)
+				),
+				tone().hot
+			)
 			continue
 		drawer.px(Vector2(x + lean, floor_y - 1.0), tone().colour)
 		if briar.y > 0.0:
@@ -284,6 +323,10 @@ func _draw_blossom(age: float, at: Vector2) -> void:
 		drawer.px(at + Vector2.RIGHT, tone().dim)
 		drawer.px(at + Vector2.UP, tone().dim)
 		drawer.px(at + Vector2.DOWN, tone().dim)
+	for i: int in 5:
+		var petal := Vector2.UP.rotated(TAU * i / 5.0 + age * 1.8)
+		drawer.px_line(at + petal, at + petal * 3.5 * opened, tone().colour)
+	drawer.px(at, tone().hot)
 	if opened >= 1.0:
 		drawer.px(at + Vector2(-1, -1), tone().colour)
 		drawer.px(at + Vector2(1, -1), tone().colour)
@@ -294,3 +337,12 @@ func _draw_blossom(age: float, at: Vector2) -> void:
 ## Where the blossom's bloom over ally [param id] opens: just over its head, hat and all.
 func bloom_over(id: int) -> Vector2:
 	return drawer.head_of(id) - Vector2(0.0, 3.0)
+
+
+func _draw_briar_mark(at: Vector2, age: float) -> void:
+	var width := 11.0 - DrawerMath.ease_out(minf(age * 3.0, 1.0)) * 6.0
+	for side: float in [-1.0, 1.0]:
+		var barb := at + Vector2(side * width, 0.0)
+		for turn: float in [-1.0, 1.0]:
+			drawer.px_line(barb, barb + Vector2(side * 4, turn * 4), tone().colour)
+		drawer.px_line(barb, barb - Vector2(side * 2, 0), tone().hot)

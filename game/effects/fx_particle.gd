@@ -41,8 +41,13 @@ var bounce: float = 0.4
 var _exact: Vector2
 
 
-## Places the particle at [param at] (world pixels) before its first advance.
-func start(at: Vector2) -> void:
+## Places the particle at [param at] in world pixels. A secondary spark in a crowd
+## can start as a [param pinpoint], a single pixel lasting half as long.
+func start(at: Vector2, pinpoint: bool = false) -> void:
+	if pinpoint:
+		texture = null
+		size = 1
+		life *= 0.5
 	_exact = at
 	position = at.round()
 	queue_redraw()

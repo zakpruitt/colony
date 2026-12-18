@@ -29,6 +29,11 @@ func _init() -> void:
 	add_look(BardBassline.ID, BardBassline.new(self))
 
 
+func _draw_act(act: Act) -> void:
+	super(act)
+	BardLook.Pulse.show(self, act)
+
+
 func class_id() -> StringName:
 	return &"bard"
 

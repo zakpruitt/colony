@@ -12,7 +12,7 @@ extends WitchDoctorLook
 ## Spreading Swarm and Plague stand the curse mark on each fighter beside the target they reach.
 ## Lingering Hex flares the mark on the target again at its landing. Second Swarm sends three
 ## spirits from the staff to the enemy it reached at its landing, and the mark stands on it as
-## they arrive. Wither shows through the status marks.
+## they arrive. Wither curls two talons inward.
 ##
 ## The spirits end with the fight (they wait on the use); the ring, the marks, the halo, the wave
 ## and the motes play out, and spirits of a Second Swarm already flying arrive.
@@ -20,7 +20,7 @@ extends WitchDoctorLook
 
 ## What one Hex Swarm shows as it goes.
 class Swarm:
-	extends RefCounted
+	extends Pulse.Host
 	## The staff's head the spirits leave, and the middle of the ellipse they circle (over the
 	## target's feet, followed while it stands).
 	var staff: Vector2 = Vector2.ZERO
@@ -33,6 +33,7 @@ class Swarm:
 	## The use's blow: its start (the act's age) and the target's feet; -INF before.
 	var hit_since: float = -INF
 	var hit_at: Vector2 = Vector2.ZERO
+	var spread: float = 0.0
 	## The marks on fighters beside the target: each one's feet and start, the first [member
 	## marked].
 	var mark_at := PackedVector2Array()
@@ -127,6 +128,9 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 		drawer.keep(act, swarm)
 	act.target = event.target_id
 	swarm.used_tick = event.tick
+	var spread: AbilityEffect = DrawerEffects.added_by(ability, &"spreading_swarm")
+	if spread != null:
+		swarm.spread = spread.radius * World.TILE
 	swarm.last_tick = event.tick
 	for effect: AbilityEffect in ability.effects:
 		if effect.comes_later():
@@ -156,6 +160,13 @@ func struck(event: SimEvent) -> void:
 
 ## Spreading Swarm and Plague: the curse mark on each fighter beside the target they reach.
 func status(event: SimEvent) -> void:
+	match event.status:
+		AbilityEffect.Status.WEAKENED:
+			Pulse.add(drawer, event, &"swarm", &"wither", _curse)
+		AbilityEffect.Status.SLOWED:
+			Pulse.add(drawer, event, &"swarm", &"plague", _curse)
+		AbilityEffect.Status.BLEEDING:
+			Pulse.add(drawer, event, &"swarm", &"bleed", _curse)
 	var act: ClassDrawer.Act = drawer.find(&"swarm", event.source_id)
 	var swarm: Swarm = drawer.shape_of(act) as Swarm if act != null else null
 	if swarm == null or event.tick != swarm.used_tick or event.target_id == act.target:
@@ -171,6 +182,7 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> voi
 		return
 	match augment:
 		&"lingering_hex":
+			Pulse.add(drawer, event, &"swarm", augment, _curse)
 			swarm.again_since = act.age
 			swarm.again_at = drawer.reached_at(0)
 		&"second_swarm":
@@ -229,6 +241,15 @@ func draw(act: ClassDrawer.Act) -> void:
 			var centre := Vector2(swarm.hit_at.x, swarm.hit_at.y - RING_UP)
 			ring(centre, Vector2(wide, wide * FLAT), colour, DASHES, act.age * 2.0)
 		mark(swarm.hit_at, share, act.age)
+		if swarm.spread > 0.0:
+			for side: int in [-1, 1]:
+				var p := (
+					swarm.hit_at + Vector2(side * swarm.spread * DrawerMath.ease_out(share), -3)
+				)
+				var w: float = (1.0 - share) * 6.0
+				line(p, p + Vector2(-side * w, -w * 0.6), tone().colour)
+				line(p, p + Vector2(-side * w, w * 0.3), tone().dim)
+				drawer.px(p, tone().hot)
 	for i: int in swarm.marked:
 		mark(swarm.mark_at[i], (act.age - swarm.mark_since[i]) / RING_LIFE, act.age)
 	mark(swarm.again_at, (act.age - swarm.again_since) / RING_LIFE, act.age)
@@ -322,6 +343,9 @@ func _draw_second(act: ClassDrawer.Act, swarm: Swarm) -> void:
 				continue
 			var lift: float = sin(u * PI) * (8.0 + i * 3.0)
 			var at: Vector2 = swarm.staff.lerp(to, DrawerMath.ease_out(u))
-			drawer.px_rect(Rect2i(roundi(at.x) - 1, roundi(at.y - lift) - 1, 2, 2), tone().hot)
+			var tip := at + Vector2.UP * lift
+			var tail := swarm.staff.lerp(to, DrawerMath.ease_out(maxf(0.0, u - 0.06)))
+			line(tail + Vector2.UP * lift, tip, tone().colour)
+			drawer.px_rect(Rect2i(roundi(tip.x) - 1, roundi(tip.y) - 1, 2, 2), tone().hot)
 		return
 	mark(swarm.second_at, (since - SECOND_FLY) / RING_LIFE, act.age)

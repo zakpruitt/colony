@@ -11,7 +11,7 @@ extends WitchDoctorLook
 ## halo stands at the staff's head. The target's body is not changed.
 ##
 ## Deep Draw keeps the coil until its three landings more. Shared Soul and Soul Feast raise a mote
-## over each ally they reach. Drain Strength and Hollow show through the status marks.
+## over each ally they reach. Drain Strength draws the victim inward. Hollow winds down.
 ##
 ## The coil ends with the fight, unless its last landing was handed on (the one that ended it),
 ## whose pull and halo play out; a dot on the target and the motes play out.
@@ -19,7 +19,7 @@ extends WitchDoctorLook
 
 ## What one Soul Siphon shows as it goes.
 class Coil:
-	extends RefCounted
+	extends Pulse.Host
 	## The head of the staff, and the coil's end at the target (followed while it stands).
 	var staff: Vector2 = Vector2.ZERO
 	var from: Vector2 = Vector2.ZERO
@@ -87,7 +87,16 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	drawer.keep(act, coil)
 
 
-func landed(event: SimEvent, effect: AbilityEffect, _augment: StringName) -> void:
+func status(event: SimEvent) -> void:
+	if event.status == AbilityEffect.Status.WEAKENED:
+		Pulse.add(drawer, event, &"coil", &"drain_strength", _curse)
+	elif event.status == AbilityEffect.Status.SLOWED:
+		Pulse.add(drawer, event, &"coil", &"hollow", _curse)
+
+
+func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void:
+	if augment == &"soul_feast" or augment == &"shared_soul":
+		Pulse.add(drawer, event, &"coil", augment, _gift)
 	var act: ClassDrawer.Act = drawer.find(&"coil", event.source_id)
 	var coil: Coil = drawer.shape_of(act) as Coil if act != null else null
 	var draws: bool = effect.does == AbilityEffect.Does.DAMAGE
@@ -141,6 +150,9 @@ func ending(act: ClassDrawer.Act) -> void:
 
 
 func draw(act: ClassDrawer.Act) -> void:
+	if act.look == &"staff_light":
+		_staff_light(act)
+		return
 	var coil: Coil = drawer.shape_of(act) as Coil
 	if coil == null:
 		return
@@ -156,12 +168,18 @@ func draw(act: ClassDrawer.Act) -> void:
 			drawer.px_rect(Rect2i(roundi(at.x) - 1, roundi(at.y) - 1, 2, 2), tone().hot)
 		var grown: float = WitchDoctorLook.share_of(act.age, 0.0, DISC_SECONDS)
 		disc(coil.staff, DISC_FROM + DISC_GROWS * grown, tone().hot)
+		if coil.dots >= 4:
+			ring(coil.staff, Vector2(8, 5), tone().colour, 3, act.age * 3.0)
 	halo(coil.staff, act.age - coil.pulled - PULL)
 	for i: int in coil.dots:
 		var since: float = act.age - coil.dot_since[i]
 		if since < 0.0 or since >= DOT_LIFE:
 			continue
 		var at := Vector2i(coil.dot_at[i].round())
+		var taken: float = since / DOT_LIFE
+		var pulse: Vector2 = coil.from.lerp(coil.staff, taken * taken)
+		var radius: float = (7.0 if i >= 3 else 4.0) * (1.0 - taken)
+		ring(pulse, Vector2(radius, radius + 2.0), tone().colour)
 		drawer.px_rect(Rect2i(at.x - 1, at.y - 1, 2, 2), tone().hot)
 		if since < DOT_LIFE * DOT_WHITE:
 			drawer.px_rect(Rect2i(at.x - 1, at.y - 1, 1, 1), Color.WHITE)
@@ -229,3 +247,17 @@ func _colour(i: int, long: int, strand: int) -> Color:
 	if strand == 1:
 		return tone().dim
 	return tone().hot if float(i) / long > HOT_SHARE else tone().colour
+
+
+func _gift(part: StringName, id: int, t: float) -> void:
+	var mid: Vector2 = drawer.middle_of(id)
+	if part == &"shared_soul":
+		var p := mid + Vector2.UP * (t - 0.5) * 10.0
+		ring(p, Vector2(11.0, 4.0) * sin(PI * t), tone().colour)
+		drawer.px(p, tone().hot)
+	else:
+		for s: int in [-1, 1]:
+			var p := mid + Vector2(s * (8 + 2 * sin(TAU * t)), 9 - 18 * t)
+			line(p - Vector2.UP * 2, p + Vector2.UP * 2, tone().colour)
+			line(p - Vector2.RIGHT * 2, p + Vector2.RIGHT * 2, tone().colour)
+			drawer.px(p, tone().hot)

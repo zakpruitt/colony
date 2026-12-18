@@ -12,7 +12,7 @@ extends ClericLook
 ## Wider Light stands each fighter beside the target that it struck in a thin light of its own.
 ## Second Column stands a second, thinner column at its landing ("second"). Halo stands a small
 ## halo over each ally it reaches for [constant HALO_LIFE] ("halos"). Verdict and Sentence show
-## through the status marks.
+## descending scales and closing brackets on the target, respectively.
 ##
 ## The rings and halo of the wind-up wait on the use (and end with the fight); a column, its
 ## rings and the halos play out.
@@ -20,7 +20,7 @@ extends ClericLook
 
 ## What one Judgment shows: the rings' radius and the column's measures, worked out as it began.
 class Light:
-	extends RefCounted
+	extends Pulse.Host
 	## Seconds of the wind-up, the rings' radius and the column's half-width in pixels.
 	var windup: float = 0.0
 	var reach: float = 0.0
@@ -159,6 +159,10 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> voi
 
 ## Halo: a halo over each ally it reached as the use came.
 func status(event: SimEvent) -> void:
+	if event.status == AbilityEffect.Status.WEAKENED:
+		Pulse.add(drawer, event, &"column", &"verdict", _sentence)
+	elif event.status == AbilityEffect.Status.MARKED:
+		Pulse.add(drawer, event, &"column", &"sentence", _sentence)
 	if event.status != AbilityEffect.Status.MENDING:
 		return
 	var act: ClassDrawer.Act = drawer.find(&"halos", event.source_id)
@@ -193,6 +197,10 @@ func draw(act: ClassDrawer.Act) -> void:
 			var light: Light = drawer.shape_of(act) as Light
 			if light != null:
 				_draw_light(act.at, light.top, light.half, act.age)
+				var t: float = act.age / COLUMN_LIFE
+				for side: int in [-1, 1]:
+					var tip := act.at + Vector2(side * light.reach * sin(t * PI), -3)
+					drawer.line(tip, tip + Vector2(-side * 5, -10 * (1.0 - t)), tone().colour)
 		&"halos":
 			_draw_halos(act)
 
@@ -280,6 +288,13 @@ func _draw_column(act: ClassDrawer.Act) -> void:
 		var colour: Color = tone().colour if share < 0.6 else tone().dim
 		drawer.ring(Vector2(act.at.x, y), Vector2(maxf(wide, 1.0), 1.5), colour)
 	_draw_light(act.at, light.top, light.half, act.age)
+	if act.age < COLUMN_LIFE:
+		var shoulder := Vector2(act.at.x, maxf(light.top + 4.0, act.at.y - 24.0))
+		var span: float = light.reach * 0.86 * sin(PI * act.age / COLUMN_LIFE)
+		for s: int in [-1, 1]:
+			var edge := shoulder + Vector2(s * span, 0)
+			drawer.line(shoulder + Vector2(s, 0), edge, tone().colour)
+			_star(edge, 2.0)
 	for i: int in light.lit_count:
 		_draw_light(light.lit_feet[i], light.lit_top[i], LIT_HALF, act.age)
 
@@ -307,3 +322,18 @@ func _draw_halos(act: ClassDrawer.Act) -> void:
 		if drawer.standing(id):
 			var over: Vector2 = drawer.head_of(id) - Vector2(0.0, HALO_OVER)
 			drawer.ring(over, ClericLook.HALO, colour)
+
+
+func _sentence(part: StringName, id: int, t: float) -> void:
+	var at: Vector2 = drawer.middle_of(id)
+	var span: float = sin(PI * t)
+	for side: int in [-1, 1]:
+		if part == &"verdict":
+			var tip := at + Vector2(side * 3, t * 10)
+			drawer.line(tip, tip + Vector2(side * 5, -5) * span, tone().colour)
+			drawer.line(tip, tip + Vector2(side * 4, 1) * span, tone().hot)
+		else:
+			var point := at + Vector2(side * (16 - 10 * span), -4)
+			for dy: int in [-1, 1]:
+				drawer.line(point, point + Vector2(side * 4, dy * 4), tone().colour)
+			drawer.px(point, tone().hot)

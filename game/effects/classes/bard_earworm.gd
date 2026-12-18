@@ -11,8 +11,8 @@ extends BardLook
 ##
 ## Stuck in the Head keeps the staff until its three landings more. Catchy widens the floor ring
 ## to its radius and pops a note off each fighter beside the target it weakened. Singalong pops a
-## note off each fighter it struck at each of its landings. Off Beat and Dizzy show through the
-## status marks.
+## note off each fighter it struck at each of its landings. Off Beat drops notes out of time,
+## Dizzy spins them round the victim.
 ##
 ## The staff and the notes about the head end with the fight; a ring, the halo and the notes
 ## thrown play out.
@@ -20,7 +20,7 @@ extends BardLook
 
 ## What one Earworm shows as it goes.
 class Staff:
-	extends RefCounted
+	extends Pulse.Host
 	## Where the staff's ends are: the instrument, and over the target's feet (followed while it
 	## stands).
 	var from: Vector2 = Vector2.ZERO
@@ -35,6 +35,7 @@ class Staff:
 	## The floor ring's half-width, and the rings pulsing: each one's start, the first [member
 	## rings].
 	var ring_half: float = 0.0
+	var reprise: float = INF
 	var ring_since := PackedFloat32Array()
 	var rings: int = 0
 	## The halo at the end: its place and start.
@@ -81,6 +82,9 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 		if effect.comes_later() and effect.lands == AbilityEffect.Lands.TARGET:
 			staff.last_tick = maxi(staff.last_tick, DrawerEffects.last_landing(effect, event.tick))
 	var catchy: AbilityEffect = DrawerEffects.added_by(ability, &"catchy")
+	var extra: AbilityEffect = DrawerEffects.added_by(ability, &"stuck_in_the_head")
+	if extra != null:
+		staff.reprise = extra.delay
 	staff.ring_half = RING_HALF
 	if catchy != null:
 		staff.ring_half = maxf(RING_HALF, catchy.radius * World.TILE)
@@ -95,6 +99,8 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> voi
 	var staff: Staff = drawer.shape_of(act) as Staff if act != null else null
 	if staff == null:
 		return
+	if augment == &"dizzy" or augment == &"singalong":
+		Pulse.add(drawer, event, &"staff", augment, _sound)
 	if augment == &"singalong":
 		for i: int in drawer.reached_count():
 			_pop(drawer.reached_at(i))
@@ -120,12 +126,15 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> voi
 
 ## Catchy: a note off each fighter beside the target it weakened.
 func status(event: SimEvent) -> void:
+	if event.status == AbilityEffect.Status.SLOWED:
+		Pulse.add(drawer, event, &"staff", &"off_beat", _sound)
 	if event.status != AbilityEffect.Status.WEAKENED:
 		return
 	var act: ClassDrawer.Act = drawer.find(&"staff", event.source_id)
 	if act == null or act.age > 0.0 or event.target_id == act.target:
 		return
 	if drawer.standing(event.target_id):
+		Pulse.add(drawer, event, &"staff", &"catchy", _sound)
 		_pop(drawer.world().character(event.target_id).position)
 
 
@@ -152,6 +161,9 @@ func ending(act: ClassDrawer.Act) -> void:
 
 
 func draw(act: ClassDrawer.Act) -> void:
+	if act.look == &"upbeat":
+		_upbeat(act)
+		return
 	var staff: Staff = drawer.shape_of(act) as Staff
 	if staff == null:
 		return
@@ -204,6 +216,13 @@ func _draw_staff(act: ClassDrawer.Act, staff: Staff) -> void:
 	if act.age >= staff.pulled:
 		return
 	var hot: Color = tone().hot
+	if span.y >= 1.0:
+		var tip := staff.to + Vector2(0, -3)
+		var coil: float = act.age * CIRCLE_SPEED
+		for i: int in 12:
+			var a: float = coil + i * 0.45
+			var p := tip + Vector2(cos(a), sin(a)) * (2.0 + i * 0.44)
+			drawer.px(p, tone().colour if i > 7 else tone().dim)
 	for k: int in RIDING:
 		var share: float = fposmod(act.age * RIDE_SPEED + float(k) / RIDING, 1.0)
 		if share < span.x or share > span.y:
@@ -220,6 +239,8 @@ func _draw_staff(act: ClassDrawer.Act, staff: Staff) -> void:
 		return
 	for k: int in RIDING:
 		var angle: float = act.age * CIRCLE_SPEED + k * TAU / RIDING
+		if act.age >= staff.reprise:
+			angle -= (act.age - staff.reprise) * CIRCLE_SPEED * 2.5
 		var x: int = roundi(staff.head.x + cos(angle) * CIRCLE.x)
 		var y: int = roundi(staff.head.y - 2.0 + sin(angle) * CIRCLE.y)
 		BardNotes.glyph(drawer, x, y, hot if sin(angle) > 0.0 else tone().colour, hot)
@@ -247,4 +268,4 @@ func _pop(feet: Vector2) -> void:
 	var rng: RandomNumberGenerator = drawer.rng()
 	var at := Vector2(feet.x + rng.randf_range(-4.0, 4.0), feet.y - 18.0)
 	var way := Vector2(rng.randf_range(-7.0, 7.0), -rng.randf_range(16.0, 24.0))
-	drawer.notes().throw(at, way, BardLook.NOTE_LIFE, rng.randf() * 6.0)
+	drawer.notes().throw(at, way, BardLook.NOTE_LIFE, rng.randf() * 6.0, tone())

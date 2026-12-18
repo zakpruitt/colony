@@ -18,6 +18,7 @@ class Smoke:
 	extends RefCounted
 	## Each puff's start (x, y), rise in pixels a second, and the act's age it starts at.
 	var puffs := PackedVector4Array()
+	var weakened := PackedInt32Array()
 	## Each puff's seconds.
 	var lives := PackedFloat32Array()
 	## The streak's start and end on the floor (x).
@@ -31,8 +32,11 @@ class Stab:
 	## The act's age at Cull's line (-1 for none), and whether the target died of it.
 	var culled: float = -1.0
 	var white: bool = false
+	var first_damage: int = 0
+	var heavy: bool = false
 	## The act's age as the knife turned (-1 for not yet).
 	var turned: float = -1.0
+	var bleeding: bool = false
 
 
 const ID: StringName = &"shadowstep"
@@ -93,13 +97,25 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 	match augment:
 		ID:
 			if effect.does == AbilityEffect.Does.DAMAGE:
-				_stab(event, drawer.reached(0))
+				var stab: ClassDrawer.Act = _stab(event, drawer.reached(0))
+				if stab != null:
+					var lines: Stab = drawer.shape_of(stab) as Stab
+					lines.first_damage = drawer._book.reached_event(0).amount
+		&"throat_cut":
+			var stab: ClassDrawer.Act = drawer.find(&"stab", event.source_id)
+			if stab != null and stab.target == drawer.reached(0):
+				var lines: Stab = drawer.shape_of(stab) as Stab
+				lines.bleeding = true
+				stab.life = maxf(stab.life, 0.65)
 		&"cull":
 			var stab: ClassDrawer.Act = _stab(event, drawer.reached(0))
 			var lines: Stab = drawer.shape_of(stab) as Stab if stab != null else null
 			if lines != null:
 				lines.culled = stab.age
 				lines.white = drawer.reached_felled(0)
+				# A low-health Cull can exceed the opening strike. Weight the blade
+				# by the blows that landed, including any shield absorption.
+				lines.heavy = drawer._book.reached_event(0).amount > lines.first_damage
 		&"twist_the_knife":
 			var stab: ClassDrawer.Act = drawer.find(&"stab", event.source_id)
 			var first: int = drawer.reached(0)
@@ -115,6 +131,8 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 			haze.reach = maxf(event.radius, 0.5) * World.TILE
 			var smoke := Smoke.new()
 			var rng: RandomNumberGenerator = drawer.rng()
+			for i: int in drawer.reached_count():
+				smoke.weakened.append(drawer.reached(i))
 			for i: int in BOMB_PUFFS:
 				var x: float = haze.at.x + rng.randf_range(-haze.reach, haze.reach)
 				var y: float = haze.at.y - rng.randf_range(2.0, BOMB_LOW)
@@ -146,12 +164,27 @@ func draw(act: ClassDrawer.Act) -> void:
 			if smoke != null:
 				_draw_streak(act, smoke)
 				_draw_puffs(act, smoke, true)
+				if act.age > STREAK_RUN and act.age < 0.75:
+					var back := Vector2(smoke.streak_to, act.at.y - 17)
+					if drawer.standing(act.target):
+						back = drawer.middle_of(act.target) + Vector2(BEHIND * act.facing, -5)
+					for i: int in 3:
+						var hood := back + Vector2(i * 2 * act.facing, i * 3 - 3)
+						drawer.px_line(hood, hood + Vector2(-8 * act.facing, i), tone().dim)
+					drawer.px_line(back, back - Vector2(3 * act.facing, 1), tone().hot)
 		&"stab":
 			_draw_stab(act)
 		&"haze":
 			var smoke: Smoke = drawer.shape_of(act) as Smoke
 			if smoke != null and (act.life - act.age > 0.2 or not DrawerMath.blinked(act.age)):
 				_draw_puffs(act, smoke, false)
+				for id: int in smoke.weakened:
+					if drawer.standing(id):
+						var at: Vector2 = drawer.middle_of(id) + Vector2(0, 4 * act.age)
+						var edge: Color = tone().colour if act.age < 0.8 else tone().dim
+						drawer.px_line(at, at + Vector2(-3, 4), edge)
+						drawer.px_line(at + Vector2(-3, 0), at + Vector2(0, 3), edge)
+						drawer.px_line(at + Vector2(1, -2), at + Vector2(4, -4), edge)
 		&"trail":
 			_draw_trail(act)
 
@@ -251,16 +284,38 @@ func _draw_stab(act: ClassDrawer.Act) -> void:
 		var back := Vector2(f * STAB_FROM, -3.0).rotated(turn * f)
 		var front := Vector2(-f * STAB_THROUGH, 1.0).rotated(turn * f)
 		drawer.px_line(act.at + back, act.at + front, colour)
+		var hilt: Vector2 = act.at + back * 0.7
+		var guard: Vector2 = back.orthogonal().normalized() * 3
+		drawer.px_line(hilt - guard, hilt + guard, tone().colour)
+		drawer.px_line(hilt - guard * 0.5, act.at + front, tone().colour)
 	if lines.culled >= 0.0 and act.age - lines.culled < STAB_LIFE:
 		var white: bool = lines.white or act.age - lines.culled < STAB_WHITE
 		var at: Vector2 = act.at + Vector2(0.0, 3.0)
 		var tip: Vector2 = at + Vector2(-f * STAB_THROUGH * 2.0, 1.0)
 		drawer.px_line(at + Vector2(f * CULL_FROM, -4.0), tip, Color.WHITE if white else tone().hot)
+		var jaw := at + Vector2(f * CULL_FROM, -4.0)
+		if lines.heavy:
+			drawer.px_line(jaw + Vector2(7 * f, -2), tip - Vector2(f * 6, 2), tone().hot)
+			drawer.px_line(jaw + Vector2(7 * f, 1), tip - Vector2(f * 6, -1), tone().colour)
+		drawer.px_line(jaw, jaw + Vector2(f * 4, -4), tone().colour)
+		drawer.px_line(jaw, jaw + Vector2(f * 4, 4), tone().colour)
+	if lines.bleeding:
+		var throat := act.at - Vector2(0, 4)
+		var edge: float = maxf(0.0, 1.0 - act.age / 0.65)
+		drawer.px_line(throat - Vector2(f * 7 * edge, 1), throat + Vector2(f * 6, 0), tone().colour)
+		for side: int in [-1, 1]:
+			var nick := throat + Vector2(3 * side, 0)
+			drawer.px_line(nick, nick + Vector2(-f, 11 * (1 - edge)), tone().colour)
 
 
 ## Thin wisps of smoke rising off the Rogue and drifting behind it.
 func _draw_trail(act: ClassDrawer.Act) -> void:
 	var f: float = act.facing
+	var phase: float = fposmod(act.age / WISP_ROUND, 1.0)
+	var eye := act.from + Vector2(-f * (6 + 8 * phase), -15 - 5 * phase)
+	drawer.px_line(eye, eye + Vector2(-f * 5, 2), tone().dim)
+	drawer.px_line(eye, eye + Vector2(-f * 2, 7), tone().dim)
+	drawer.px(eye, tone().colour)
 	for i: int in WISPS:
 		var share: float = fposmod(act.age / WISP_ROUND + float(i) / WISPS, 1.0)
 		var x: float = act.from.x - f * (2.0 + share * WISP_DRIFT) + sin(share * 9.0 + i) * 1.5

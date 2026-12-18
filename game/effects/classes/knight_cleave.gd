@@ -45,16 +45,18 @@ var _drawer: KnightDrawer
 ## The colours of the sparks from a fighter struck, made once a tone, and the tone they are of.
 var _struck_colours: Array[Color] = []
 var _struck_tone: DeepglowTone
-## The cut being drawn: the share of its life gone and the floor's pixel row, read by the one
-## colour callable [member _cut_paint].
-var _cut_share: float = 0.0
-var _cut_floor: int = 0
-var _cut_paint: Callable
 
 
 func _init(drawer: KnightDrawer) -> void:
 	_drawer = drawer
-	_cut_paint = _cut_colour
+
+
+## The blade winds back along the start of the same arc it cuts on release.
+func started(event: SimEvent, ability: AbilityDef) -> void:
+	if _drawer.standing(event.source_id):
+		var wind: ClassDrawer.Act = _drawer.begin(&"raise", event, ability.windup)
+		wind.reach = ability.effects[0].radius * World.TILE
+		_place_cut(wind, wind.facing)
 
 
 ## Cinder Cleave is used, as [param ability] (its user's, augments and all): the cut and the
@@ -63,7 +65,8 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	var user: CharacterSprite = _drawer._world.character(event.source_id)
 	if user == null or ability.effects.is_empty():
 		return
-	var cut: ClassDrawer.Act = _drawer.begin(&"cleave", event, CUT_LIFE)
+	var cut: KnightDrawer.Look = _drawer.begin_look(&"cleave", event, CUT_LIFE)
+	cut.searing = DrawerEffects.added_by(ability, &"searing_edge") != null
 	cut.reach = maxf(ability.effects[0].radius, 0.5) * World.TILE
 	_place_cut(cut, cut.facing)
 	var scorch: ClassDrawer.Act = _drawer.begin(&"scorch", event, SCORCH_LIFE)
@@ -71,9 +74,11 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	scorch.at = Vector2(cut.from.x + cut.facing * cut.reach * SCORCH_AHEAD, _drawer._floor())
 	var patch: AbilityEffect = _patch_of(ability)
 	if patch != null:
-		var wait: int = Combatant.seconds_to_ticks(patch.delay)
-		var every: int = Combatant.seconds_to_ticks(patch.every)
-		scorch.end_tick = event.tick + wait + (maxi(patch.repeats, 1) - 1) * every
+		var target: CharacterSprite = _drawer.world().character(event.target_id)
+		if target != null:
+			scorch.at.x = roundf(target.position.x)
+		scorch.reach = patch.radius * World.TILE
+		scorch.end_tick = DrawerEffects.last_landing(patch, event.tick)
 
 
 ## A later landing of Cinder Cleave's: a cut swept back, or the scorch flaring.
@@ -83,7 +88,8 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> voi
 			var user: CharacterSprite = _drawer._world.character(event.source_id)
 			if user == null:
 				return
-			var back: ClassDrawer.Act = _drawer.begin(&"backswing", event, BACK_LIFE)
+			var back: KnightDrawer.Look = _drawer.begin_look(&"backswing", event, BACK_LIFE)
+			back.finisher = augment == &"third_cut"
 			var toward: float = back.facing
 			back.reach = maxf(event.radius, 0.5) * World.TILE * BACK_SHARE
 			_place_cut(back, toward)
@@ -158,40 +164,73 @@ func _cinder() -> Color:
 	return tone().hot if _drawer._rng.randf() < 0.5 else tone().colour
 
 
+## Searing Edge lights the full blade and carries its fire to every new recipient.
+func status(event: SimEvent) -> void:
+	var cut: KnightDrawer.Look = _drawer.find(&"cleave", event.source_id) as KnightDrawer.Look
+	if cut != null and not cut.burning.has(event.target_id):
+		cut.burning.append(event.target_id)
+
+
 func draw(act: ClassDrawer.Act) -> void:
 	match act.look:
+		&"raise":
+			var t: float = DrawerMath.ease_out(act.age / act.life)
+			var edge: Vector2 = KnightDrawer._towards((25 - 60 * t) * act.facing)
+			var tip: Vector2 = act.at + edge * act.reach
+			var hilt: Vector2 = act.from + Vector2(-6 * t * act.facing, -20)
+			_drawer.px_line(hilt, tip, tone().dim)
+			_drawer.px_line(hilt.lerp(tip, 1.0 - t), tip, tone().colour)
+			_drawer.px_line(tip - Vector2(2, 0), tip + Vector2(2, 0), tone().hot)
 		&"cleave", &"backswing":
-			var outer: float = act.reach
-			var inner: float = maxf(outer - CUT_BAND, 1.0)
-			_cut_share = clampf(act.age / act.life, 0.0, 1.0)
-			_cut_floor = roundi(act.from.y)
-			var sweep: float = act.facing
-			_drawer.px_crescent(act.at, inner, outer, CUT_FROM * sweep, CUT_TO * sweep, _cut_paint)
+			_draw_crescent(act)
+			var cut: KnightDrawer.Look = act as KnightDrawer.Look
+			if cut != null:
+				_draw_edge(cut)
+				_drawer.draw_contacts(cut)
 		&"scorch":
 			_draw_scorch(act)
 		&"flare":
 			var left: int = roundi(act.at.x - act.reach)
 			var width: int = roundi(act.reach * 2.0)
+			var t: float = act.age / act.life
 			_drawer.px_rect(Rect2i(left, roundi(act.at.y) - 1, width, 2), tone().hot)
+			for x: int in range(left + 3, left + width, 7):
+				var at := Vector2(x, act.at.y - 2)
+				var height: float = sin(t * PI) * (5 + posmod(x, 6))
+				_drawer.px_line(at, at + Vector2(3 * act.facing, -height), tone().colour)
+				_drawer.px_line(at, at + Vector2(1, -height * 0.6), tone().hot)
 
 
-## The colour of a cut's pixel [param along] its sweep (0 its tail, 1 its leading edge) and
-## [param across] its band (0 inside, 1 outside), at [param place], for the cut being drawn
-## ([member _cut_share] of its life gone, over the floor at row [member _cut_floor]): white at its
-## fresh lead, cooling to hot, the class colour and its dim as it ages, thin at the tail and
-## eaten from it; none on the floor.
-func _cut_colour(along: float, across: float, place: Vector2i) -> Color:
-	var share: float = _cut_share
-	if along < share or across < (1.0 - along) * 0.8 or place.y >= _cut_floor:
-		return ClassDrawer.NONE
-	var heat: float = along - share * 1.3
-	if heat > 0.82 and across > 0.4:
-		return Color.WHITE
-	if heat > 0.62:
-		return tone().hot
-	if heat > 0.3:
-		return tone().colour
-	return tone().dim
+## A wide cleave and a backswing can overlap. Read the stored shape once
+## and skip its cooled tail without invoking a callable for each pixel.
+func _draw_crescent(act: ClassDrawer.Act) -> void:
+	var inner: float = maxf(act.reach - CUT_BAND, 1.0)
+	var shape: Array = _drawer._crescent(
+		inner, act.reach, CUT_FROM * act.facing, CUT_TO * act.facing
+	)
+	var offsets: PackedVector2Array = shape[0]
+	var shares: PackedVector2Array = shape[1]
+	var start: float = clampf(act.age / act.life, 0.0, 1.0)
+	var floor_y: int = roundi(act.from.y)
+	var x: int = roundi(act.at.x)
+	var y: int = roundi(act.at.y)
+	var ink: DeepglowTone = tone()
+	for i: int in offsets.size():
+		var share: Vector2 = shares[i]
+		if share.x < start or share.y < (1.0 - share.x) * 0.8:
+			continue
+		var row: int = y + int(offsets[i].y)
+		if row >= floor_y:
+			continue
+		var heat: float = share.x - start * 1.3
+		var edge: Color = ink.dim
+		if heat > 0.82 and share.y > 0.4:
+			edge = Color.WHITE
+		elif heat > 0.62:
+			edge = ink.hot
+		elif heat > 0.3:
+			edge = ink.colour
+		_drawer._put(x + int(offsets[i].x), row, edge)
 
 
 ## Puts [param act] (a cut) ahead of its user by [param toward]: its centre ahead and above the
@@ -235,3 +274,31 @@ func _patch_of(ability: AbilityDef) -> AbilityEffect:
 		if effect.repeats > 1 and effect.comes_later():
 			return effect
 	return null
+
+
+## The last stroke drives a second edge down through the backswing. The heated
+## edge on a searing swing sheds tongues of fire as the blade cools.
+func _draw_edge(cut: KnightDrawer.Look) -> void:
+	var t: float = cut.age / cut.life
+	if cut.finisher:
+		var top := cut.at + Vector2(-cut.facing * 9, -cut.reach)
+		var toe := Vector2(cut.at.x, cut.from.y - 1)
+		_drawer.px_line(top.lerp(toe, t), toe, tone().hot if t < 0.45 else tone().colour)
+		_drawer.px_line(top.lerp(toe, t) + Vector2.LEFT, toe + Vector2.LEFT, tone().dim)
+		return
+	var start: float = maxf(0.12, t)
+	var point: Vector2 = cut.at + KnightDrawer._towards(CUT_TO * cut.facing) * (cut.reach - 4)
+	for i: int in range(1, 11):
+		var share: float = 1.0 - i * 0.08
+		if share < start:
+			break
+		var degrees: float = lerpf(CUT_FROM, CUT_TO, share)
+		var radial: Vector2 = KnightDrawer._towards(degrees * cut.facing)
+		var next: Vector2 = cut.at + radial * (cut.reach - 5)
+		if cut.searing and i % 2 == 1:
+			var root: Vector2 = cut.at + radial * cut.reach
+			var tip := root + Vector2(-6 * cut.facing, -9) * (1.0 - t)
+			_drawer.px_line(root, tip, tone().colour)
+			_drawer.px_line(root + Vector2.UP, root.lerp(tip, 0.6), tone().hot)
+		_drawer.px_line(point, next, tone().colour if cut.searing else tone().dim)
+		point = next

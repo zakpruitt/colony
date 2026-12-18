@@ -61,7 +61,7 @@ const SPIN_HOP: float = 3.0
 const HOP_HEIGHT: float = 5.0
 const CHEER_HEIGHT: float = 6.0
 ## The share of a lead spent on the strike itself at its end (a swing, a throw, a thrust).
-const STRIKE_SHARE: float = 0.15
+const STRIKE_SHARE: float = 0.25
 ## Pixels from the feet to the toes and heels: a body turned lifts by this times the turn's sine,
 ## so leaning never puts a foot through the floor.
 const FOOT_REACH: float = 8.0
@@ -116,7 +116,9 @@ class Slot:
 
 ## Starts [param move] with its blow [param lead] seconds from now, going at most [param room]
 ## pixels toward its target, its recovery shortened by [param pace] game seconds a second.
-func play(move: StringName, lead: float, room: float, pace: float) -> void:
+func play(
+	move: StringName, lead: float, room: float, pace: float, ability: StringName = &""
+) -> void:
 	if LOOPS.has(move):
 		_main = Slot.new()
 		_main.move = move
@@ -131,7 +133,17 @@ func play(move: StringName, lead: float, room: float, pace: float) -> void:
 		return
 	var slot := Slot.new()
 	slot.move = move
-	slot.pose = Callable(self, "_pose_" + String(move))
+	# Keep the move's lead, interrupt rules and recovery even when the weapon
+	# needs a different grip or the blow leaves in a different direction.
+	match ability:
+		&"longshot", &"skyward_volley":
+			slot.pose = _bow_release
+		&"ballad", &"bassline":
+			slot.pose = _downbeat
+		&"pinprick":
+			slot.pose = _jab
+		_:
+			slot.pose = Callable(self, "_pose_" + String(move))
 	slot.lead = maxf(lead, 0.0)
 	slot.recover = RECOVER[move] / maxf(pace, 1.0)
 	slot.room = maxf(room, 0.0)
@@ -233,6 +245,53 @@ func at_rest() -> bool:
 # Each takes its slot and adds to the pose with _add. Angles: a part's turn below zero lifts the
 # arm forward and up (a weapon held up turns back over the shoulder); above zero it chops forward
 # and down. The body's x is toward its facing; y below zero is up.
+
+
+## The bow stays level for Longshot and tilts skyward for the arcing volley.
+func _bow_release(slot: Slot) -> void:
+	var high: bool = slot.move == &"channel"
+	var draw: float = smoothstep(0.0, 0.8, slot.before())
+	var snap: float = smoothstep(0.87, 1.0, slot.before())
+	var v: float = slot.after()
+	var hold: float = 1.0 - smoothstep(0.18, 1.0, v)
+	var pull: float = draw * (1.0 - snap)
+	var kick: float = snap * (1.0 - smoothstep(0.0, 0.55, v))
+	var up: float = draw * hold if high else 0.0
+	_add_body(
+		Vector2(-3.0 * pull - 1.5 * kick, -2.0 * up),
+		-0.11 * pull - 0.14 * up,
+		_squash(0.07 * pull - 0.05 * kick)
+	)
+	_add_turn(&"arm", -0.32 * pull - 0.75 * up + 0.16 * kick)
+	_add_turn(&"weapon", 0.42 * pull - 0.35 * up - 0.29 * kick)
+	_add_turn(&"head", 0.16 * pull - 0.18 * up)
+
+
+## The wrist sweeps across the strings as the body comes down on the beat.
+func _downbeat(slot: Slot) -> void:
+	var weight: float = 1.0 if slot.move == &"heavy_swing" else 0.65
+	var lift: float = sin(PI * slot.before())
+	var beat: float = smoothstep(0.67, 1.0, slot.before()) * _envelope(slot, 0.08)
+	var arm: float = beat - lift
+	_add_body(
+		Vector2(arm * weight, -lift * 4.0),
+		arm * 0.14,
+		_squash((beat * 0.18 - lift * 0.08) * weight)
+	)
+	_add_turn(&"arm", arm * weight)
+	_add_turn(&"weapon", -0.55 * arm * weight)
+	_add_turn(&"head", arm * 0.28)
+
+
+## Draw the pin up, pitch forward and pull the hand clear of the doll.
+func _jab(slot: Slot) -> void:
+	var snap: float = smoothstep(0.7, 1.0, slot.before())
+	var pull: float = _ease_out(slot.before()) * (1.0 - snap)
+	var jab: float = snap * (1.0 - smoothstep(0.12, 0.85, slot.after()))
+	_add_body(Vector2(2.0 * (jab - pull), 0), 0.16 * (jab - pull), _squash(0.1 * jab))
+	_add_turn(&"arm", -1.35 * pull + 0.85 * jab)
+	_add_turn(&"weapon", -0.55 * pull + 0.42 * jab)
+	_add_turn(&"head", 0.2 * jab)
 
 
 ## Jumps in an arc and comes down on the blow, in front of its target.
@@ -531,10 +590,11 @@ func _strike(
 	if slot.early():
 		var u: float = slot.before()
 		var g: float = _ease_out(minf(u / (1.0 - STRIKE_SHARE), 1.0))
-		var s: float = _ease_out(maxf(u - (1.0 - STRIKE_SHARE), 0.0) / STRIKE_SHARE)
+		var s: float = smoothstep(1.0 - STRIKE_SHARE, 1.0, u)
 		var parts: Dictionary[StringName, float] = {}
 		for key: StringName in _keys(drawn, through):
-			parts[key] = lerpf(_part(drawn, key) * g, _part(through, key), s)
+			var sweep: float = s * s if key == &"weapon" else s
+			parts[key] = lerpf(_part(drawn, key) * g, _part(through, key), sweep)
 		_add(
 			(back * g).lerp(forward, s),
 			lerpf(back_turn * g, forward_turn, s),
@@ -543,7 +603,10 @@ func _strike(
 		)
 		return
 	var k: float = _envelope(slot, hold)
+	var follow: float = sin(PI * minf(slot.after() / hold, 1.0))
 	_add(forward * k, forward_turn * k, Vector2.ONE.lerp(forward_scale, k), _times(through, k))
+	_add_turn(&"weapon", 0.3 * follow)
+	_add_turn(&"head", -0.1 * follow)
 
 
 ## A spell: lifting [param lift] pixels with the arms as [param raised] over the lead (trembling by

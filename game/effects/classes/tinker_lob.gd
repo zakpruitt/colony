@@ -11,7 +11,7 @@ extends TinkerLook
 ## left, right, then in the middle. Big Bang's wider radius is the radius held. Second Lob throws
 ## a second gadget timed to land with its landing, where it bursts the same. Live Wire stands
 ## short jagged sparks on the floor across its radius for as long as its patch lasts ("wire"),
-## bright at each landing. Shock Coil shows through the status marks.
+## bright at each landing. Shock Coil wraps the stunned fighters in zigzag coils.
 ##
 ## The wire waits on the fight; a gadget in the air and a burst play out.
 
@@ -30,7 +30,7 @@ class Flights:
 	## Where gadget [param i] is at the act's age [param age]: on its arc, highest mid-way.
 	func place(i: int, age: float) -> Vector2:
 		var share: float = clampf((age - off[i]) / maxf(lands[i] - off[i], 0.001), 0.0, 1.0)
-		var lift: float = HIGH * 4.0 * share * (1.0 - share)
+		var lift: float = HIGH * 4.0 * share * (1.0 - share) * (1.35 if i > 0 else 1.0)
 		return hand.lerp(spot[i], share) - Vector2(0.0, lift)
 
 	## The age the gadget in the air at [param age] lands at, or -INF for none in the air.
@@ -128,6 +128,16 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 		drawer.keep(floor_act, sparks)
 
 
+func status(event: SimEvent) -> void:
+	if event.status != AbilityEffect.Status.STUNNED or not drawer.standing(event.target_id):
+		return
+	var act := drawer.find_of(&"burst", event.source_id, ID)
+	if act != null:
+		var burst := drawer.shape_of(act) as TinkerBurst
+		burst.shocked.append(drawer.middle_of(event.target_id))
+		burst.arcs_at = act.age
+
+
 func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> void:
 	match augment:
 		&"cluster":
@@ -141,6 +151,12 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> voi
 			var spot := Vector2(
 				roundf(x + POP_AT[pops % POP_AT.size()] * reach),
 				drawer.floor_row() - 1.0 - POP_HALF
+			)
+			burst.square(
+				spot + Vector2.UP * POP_HALF,
+				act.age + 0.045,
+				POP_HALF * 0.5,
+				TinkerBurst.Kind.HEART
 			)
 			burst.square(spot, act.age, POP_HALF, TinkerBurst.Kind.POP)
 			drawer.shower(spot, POP_SPARKS, 0.0, tone())
@@ -217,14 +233,25 @@ func _draw_lob(act: ClassDrawer.Act) -> void:
 	if flights == null:
 		return
 	for i: int in flights.off.size():
+		if act.age < flights.off[i] and flights.off[i] - act.age < 0.35:
+			var half := 2 + roundi(12.0 * (flights.off[i] - act.age))
+			TinkerPaint.outline(drawer, TinkerPaint.square(flights.hand, half), tone().colour, 2)
+			drawer.px(flights.hand, tone().hot)
 		if act.age < flights.off[i] or act.age >= flights.lands[i]:
 			continue
 		var share: float = (act.age - flights.off[i]) / (flights.lands[i] - flights.off[i])
 		_draw_dashes(flights.drone, flights.spot[i], share)
 		var at: Vector2 = flights.place(i, act.age)
+		for j: int in 3:
+			var tail := flights.place(i, act.age - (j + 1) * 0.02)
+			drawer.px(tail, tone().dim if j > 0 else tone().colour)
 		var x: int = roundi(at.x)
 		var y: int = roundi(at.y)
 		drawer.px_rect(Rect2i(x - 1, y - 1, 3, 3), tone().dim)
+		for side: float in [-1.0, 1.0]:
+			var fin := Vector2.RIGHT.rotated(share * TAU) * side
+			drawer.px(at + fin * 3, tone().hot)
+			drawer.px(at + fin.orthogonal() * 2, tone().colour)
 		if int(act.age * 30.0) % 2 == 0:
 			drawer.px_rect(Rect2i(x, y, 1, 1), tone().hot)
 
@@ -252,6 +279,10 @@ func _draw_wire(act: ClassDrawer.Act) -> void:
 	var bright: bool = flare < FLARE
 	var frame: int = int(act.age * WIRE_JAG)
 	var foot_y: float = act.at.y - 1.0
+	if bright:
+		var side := Vector2.RIGHT * act.reach
+		var centre := act.at + Vector2.UP * 4.0
+		TinkerPaint.arc(drawer, centre - side, centre + side, 12, frame, 6, tone().colour)
 	for i: int in sparks.across.size():
 		var key: int = act.salt + i * 977 + frame * 131
 		if not bright and TinkerPaint.noise(key, 0) < 0.3:

@@ -274,18 +274,15 @@ func play_attack(windup_seconds: float, ranged: bool) -> void:
 	_apply_pose()
 
 
-## Performs [param move] (one of [constant AbilityDef.MOVES], or a cheer or hop of
-## [CharacterMoves]) so that its blow falls [param lead] seconds from now, then recovers. A move
-## with a lead replaces the one playing; one with none (a passive's flourish) plays over whatever
-## the character is doing. A leap or dash goes at most [param room] pixels forward, and at
-## [param pace] game seconds a second its recovery is that much shorter. An empty [param move]
-## ends every move at once, leaving the character at rest in this same frame. A dead or
-## [member held] character starts none: its move would play late, when it moves again.
-func play_move(move: StringName, lead: float, room: float = INF, pace: float = 1.0) -> void:
+## A move with a lead replaces the main pose. One without plays over it. A dead or held
+## character starts none, as it would play late. An empty move clears both poses immediately.
+func play_move(
+	move: StringName, lead: float, room: float = INF, pace: float = 1.0, ability: StringName = &""
+) -> void:
 	if move == &"":
 		moves.stop()
 	elif not _dead and not held:
-		moves.play(move, lead, room, pace)
+		moves.play(move, lead, room, pace, ability)
 	_apply_pose()
 
 

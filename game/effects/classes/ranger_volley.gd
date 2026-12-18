@@ -24,6 +24,10 @@ class Rain:
 	var landed := PackedFloat32Array()
 	## How many landings have come.
 	var heard: int = 0
+	var barbed := PackedVector2Array()
+	var pinned := PackedVector2Array()
+	var status_at: float = -INF
+	var second_at: int = -1
 	## The arrows act's age at the last landing, when the shafts are a patch's.
 	var flared: float = -INF
 
@@ -61,6 +65,13 @@ const NOCK_FLARE: float = 0.25
 const LEAF_DRIFT: float = 1.0
 
 
+func started(event: SimEvent, ability: AbilityDef) -> void:
+	if drawer.standing(event.source_id):
+		var fan := drawer.begin(&"fan", event, ability.windup)
+		fan.from = RangerDrawer.bow(fan)
+		fan.reach = ability.effects[0].radius
+
+
 func used(event: SimEvent, ability: AbilityDef) -> void:
 	var up: ClassDrawer.Act = drawer.begin(&"up", event, UP_LIFE)
 	up.from = RangerDrawer.bow(up)
@@ -73,6 +84,8 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 		if not _is_flight(effect):
 			continue
 		var radius: float = maxf(effect.radius, 0.5) * World.TILE
+		if not rain.spots.is_empty():
+			rain.second_at = rain.spots.size()
 		for i: int in maxi(effect.repeats, 1) * 2:
 			rain.spots.append(_spot(centre, radius, i))
 			rain.landed.append(-1.0)
@@ -94,6 +107,7 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 	if augment == &"last_arrow":
 		var last: ClassDrawer.Act = drawer.begin(&"last", event, FALL + STUCK)
 		last.from = last.at
+		last.reach = event.radius * World.TILE
 		return
 	var arrows: ClassDrawer.Act = drawer.find(&"arrows", event.source_id)
 	var rain: Rain = drawer.shape_of(arrows) as Rain if arrows != null else null
@@ -101,6 +115,17 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 		return
 	if arrows.end_tick >= 0:
 		rain.flared = arrows.age
+	if augment == &"barbed_heads" or augment == &"pinned_down":
+		rain.status_at = arrows.age
+		for i: int in drawer.reached_count():
+			if augment == &"barbed_heads":
+				rain.barbed.append(
+					drawer.reached_at(i) - Vector2(0, drawer.height_of(drawer.reached(i)) * 0.45)
+				)
+			else:
+				rain.pinned.append(drawer.reached_at(i))
+	if augment == &"second_flight" and rain.second_at >= 0:
+		rain.heard = maxi(rain.heard, rain.second_at >> 1)
 	var first: int = rain.heard * 2
 	if not _is_flight(effect) or first + 1 >= rain.spots.size():
 		return
@@ -113,7 +138,7 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 func tick(act: ClassDrawer.Act, delta: float) -> void:
 	if act.look == &"last":
 		if act.age >= FALL and act.age - delta < FALL:
-			drawer.burst(act.at - Vector2(0.0, 2.0), LAST_SPARKS, act.facing)
+			drawer.burst(act.at - Vector2(0.0, 2.0), LAST_SPARKS, act.facing, tone())
 		return
 	if act.look != &"arrows":
 		return
@@ -123,7 +148,7 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 	for i: int in rain.spots.size():
 		var since: float = act.age - rain.landed[i]
 		if rain.landed[i] >= 0.0 and since >= FALL and since - delta < FALL:
-			drawer.burst(Vector2(rain.spots[i], act.at.y - 2.0), LANDING_SPARKS, act.facing)
+			drawer.burst(Vector2(rain.spots[i], act.at.y - 2.0), LANDING_SPARKS, act.facing, tone())
 
 
 func ending(act: ClassDrawer.Act) -> void:
@@ -142,6 +167,15 @@ func ending(act: ClassDrawer.Act) -> void:
 
 func draw(act: ClassDrawer.Act) -> void:
 	match act.look:
+		&"fan":
+			var draw_back := act.age / act.life
+			for i: int in 3:
+				var aim := Vector2.UP.rotated(
+					act.facing * (0.38 + (i - 1) * act.reach * draw_back * 0.09)
+				)
+				var tip := act.from + aim * (7.0 + 9.0 * draw_back)
+				drawer.px_line(act.from, tip, tone().colour)
+				drawer.px(tip, tone().hot)
 		&"up":
 			_draw_up(act)
 		&"marks":
@@ -156,7 +190,9 @@ func draw(act: ClassDrawer.Act) -> void:
 			if act.age <= act.life - GOING or not DrawerMath.blinked(act.age):
 				_draw_arrow(act, act.at.x, act.age, 2, false)
 			if act.age >= FALL and act.age < FALL + RING_LIFE:
-				var reach: float = lerpf(2.0, RING_REACH, (act.age - FALL) / RING_LIFE)
+				var reach: float = lerpf(
+					2.0, maxf(RING_REACH, act.reach), (act.age - FALL) / RING_LIFE
+				)
 				var centre := Vector2(act.at.x, act.at.y - 1.0)
 				drawer.px_ring(centre, Vector2(reach, reach * RING_DEEP), tone().colour)
 
@@ -206,6 +242,9 @@ func _draw_arrows(act: ClassDrawer.Act) -> void:
 	if rain == null:
 		return
 	var patch: bool = act.end_tick >= 0
+	var elapsed := act.age - rain.status_at
+	if elapsed < 0.9:
+		_draw_traps(rain, elapsed)
 	var flaring: bool = act.age - rain.flared < NOCK_FLARE
 	for i: int in rain.spots.size():
 		if rain.landed[i] < 0.0:
@@ -215,22 +254,28 @@ func _draw_arrows(act: ClassDrawer.Act) -> void:
 			continue
 		if not patch and since > FALL + STUCK - GOING and DrawerMath.blinked(since):
 			continue
-		_draw_arrow(act, rain.spots[i], since, 1, flaring)
+		_draw_arrow(
+			act, rain.spots[i], since, 1, flaring, rain.second_at >= 0 and i >= rain.second_at
+		)
 
 
 ## An arrow of [param act] at [param x], [param since] seconds after its landing, [param thick]
 ## pixels across: coming down steeply, then stuck in the floor with a leaf drifting off it, its
 ## nock white with [param flaring].
-func _draw_arrow(act: ClassDrawer.Act, x: float, since: float, thick: int, flaring: bool) -> void:
-	var f: float = act.facing
+func _draw_arrow(
+	act: ClassDrawer.Act, x: float, since: float, thick: int, flaring: bool, returning: bool = false
+) -> void:
+	var f: float = -act.facing if returning else act.facing
 	var floor_y: float = roundf(act.at.y)
 	for w: int in thick:
 		var side := Vector2(w, 0.0)
 		if since < FALL:
-			var left: float = 1.0 - since / FALL
+			var left: float = 1.0 - pow(since / FALL, 1.35)
 			var tip := Vector2(x - f * FALL_SLANT * left, floor_y - 2.0 - FALL_FROM * left) + side
 			drawer.px_line(tip + Vector2(-f * 1.6, -11.0), tip, tone().colour)
 			drawer.px_line(tip + Vector2(-f * 0.4, -3.0), tip, Color.WHITE)
+			if thick == 2:
+				drawer.px_line(tip, tip + Vector2((w * 2 - 1) * 4, -7), tone().hot)
 			continue
 		var foot := Vector2(x, floor_y - 2.0) + side
 		drawer.px_line(foot + Vector2(-f * 2.0, -6.0), foot, tone().dim)
@@ -240,3 +285,17 @@ func _draw_arrow(act: ClassDrawer.Act, x: float, since: float, thick: int, flari
 		var y: float = floor_y - 3.0 - 10.0 * drift + 9.0 * drift * drift
 		var leaf := Vector2(x + f * (4.0 + drift * 8.0) + sin(drift * 6.0) * 1.5, y)
 		drawer.leaf(Vector2(leaf.x, minf(leaf.y, floor_y - 1.0)), true, tone().colour)
+
+
+func _draw_traps(rain: Rain, age: float) -> void:
+	for wound: Vector2 in rain.barbed:
+		for side: float in [-1.0, 1.0]:
+			var point := wound + Vector2(side * 3.0, fmod(age * 14.0, 7.0))
+			drawer.px_line(point, point + Vector2(-side * 2, -6), tone().colour)
+			drawer.px_line(point, point + Vector2(side * 2, -3), tone().hot)
+	for foot: Vector2 in rain.pinned:
+		for side: float in [-1.0, 1.0]:
+			var end := foot + Vector2(side * 8, -1)
+			drawer.px_line(end, end - Vector2(side * 15, 6), tone().dim)
+			drawer.px_line(end, end - Vector2(side * 2, 4), tone().colour)
+			drawer.px(end, tone().hot)

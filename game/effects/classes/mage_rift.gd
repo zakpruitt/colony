@@ -11,8 +11,8 @@ extends MageLook
 ## Wider Rift widens the rings and the cross with the radius and stands a third, dim ring outside
 ## the two. Collapse is a second, smaller cross at its landing. With Star Dust dust keeps drifting
 ## down across its radius for as long as its patch lasts, brighter at each of its landings
-## ("dust"). Afterglow raises a small star over each ally it reaches ("glow"). Drawn In shows
-## through the status marks.
+## ("dust"). Afterglow raises a small star over each ally it reaches ("glow"). Drawn In closes
+## a pair of star clamps on each fighter it holds.
 ##
 ## The rings, and the dust's patch, wait on the fight; a cross begun, its halo and the stars over
 ## the allies play out.
@@ -26,6 +26,7 @@ class Rift:
 	var collapse: float = -1.0
 	## Whether Wider Rift is held: a third ring.
 	var wider: bool = false
+	var bound := PackedVector2Array()
 	## The rays' ways in, and where each is in its fall.
 	var angles := PackedVector2Array()
 	var phases := PackedFloat32Array()
@@ -44,6 +45,7 @@ class Rift:
 class Dust:
 	extends RefCounted
 	var shed: float = 0.0
+	var flared: float = -INF
 
 
 ## The allies Afterglow reached.
@@ -97,6 +99,24 @@ const GLOW_LIFE: float = 0.9
 const GLOW_RISE: float = 8.0
 
 
+func started(event: SimEvent, ability: AbilityDef) -> void:
+	if drawer.standing(event.target_id):
+		var part := drawer.begin(&"part", event, ability.windup)
+		part.at = drawer.middle_of(part.target)
+		part.reach = ability.effects[0].radius * World.TILE
+
+
+func status(event: SimEvent) -> void:
+	var act := drawer.find(&"rift", event.source_id)
+	if (
+		act != null
+		and event.status == AbilityEffect.Status.STUNNED
+		and drawer.standing(event.target_id)
+	):
+		var rift := drawer.shape_of(act) as Rift
+		rift.bound.append(drawer.middle_of(event.target_id))
+
+
 func used(event: SimEvent, ability: AbilityDef) -> void:
 	if drawer.world().character(event.target_id) == null:
 		return
@@ -136,6 +156,8 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> voi
 			if dust == null:
 				return
 			dust.at.x = event.x * World.TILE
+			var field := drawer.shape_of(dust) as Dust
+			field.flared = dust.age
 			_motes(dust.at + Vector2(0.0, -16.0), dust.reach, DUST_FLARE, true)
 			if event.tick >= dust.end_tick - PAST_LAST:
 				dust.end_tick = -1
@@ -174,6 +196,26 @@ func ending(act: ClassDrawer.Act) -> void:
 
 func draw(act: ClassDrawer.Act) -> void:
 	match act.look:
+		&"part":
+			var share := act.age / act.life
+			var radius := act.reach * 0.6 * (1.0 - share)
+			for side: float in [-1.0, 1.0]:
+				var edge := act.at + Vector2(side * radius, 0)
+				var extent := Vector2(share * 3, share * -13)
+				drawer.line(edge - extent, edge + extent, tone().dim)
+				drawer.star(edge + extent * side, 1, tone().colour)
+		&"dust":
+			var dust := drawer.shape_of(act) as Dust
+			DrawerEffects.floor_wave(
+				drawer, act.at.x, act.age - dust.flared, 0.4, act.reach, tone()
+			)
+			for i: int in 7:
+				var at := act.at + Vector2((i - 3) * act.reach / 3.0, -2.0)
+				var rise := 2.0 + sin(act.age * 3.0 + i * 2.5) * 2.0
+				if act.age - dust.flared < 0.4:
+					rise += 6.0 * sin((act.age - dust.flared) * PI / 0.4)
+				drawer.line(at, at + Vector2.UP * rise, tone().dim)
+				drawer.px(at + Vector2.UP * rise, tone().colour)
 		&"rift":
 			_draw_rift(act)
 		&"glow":
@@ -249,6 +291,18 @@ func _draw_rift(act: ClassDrawer.Act) -> void:
 	if rift == null:
 		return
 	var radius: float = ring_radius(act, act.age)
+	if (
+		rift.collapse > 0.0
+		and rift.burst_at >= 0.0
+		and rift.cross_since.size() == 1
+		and act.age < rift.over
+	):
+		var share := clampf((act.age - rift.burst_at) / (rift.collapse - rift.burst), 0, 1)
+		for i: int in 6:
+			var ray := Vector2.RIGHT.rotated(TAU * i / 6.0 - share) * act.reach
+			drawer.line(
+				act.at + ray * (1.0 - share), act.at + ray * (1.0 - share * 0.7), tone().colour
+			)
 	if radius >= 1.0:
 		var age: float = act.age
 		var outer := Vector2(radius, radius * OUTER_FLAT)
@@ -258,6 +312,13 @@ func _draw_rift(act: ClassDrawer.Act) -> void:
 			var outside := Vector2(radius * OUTSIDE, radius * OUTSIDE * OUTSIDE_FLAT)
 			drawer.ring(act.at, outside, tone().dim, 3, 3, age * OUTSIDE_TURN)
 		_draw_rays(act, rift, radius)
+		for at: Vector2 in rift.bound:
+			var span := 11.0 - 5.0 * DrawerMath.ease_out(age / OPEN)
+			for side: float in [-1.0, 1.0]:
+				var tip := at + Vector2(side * span, 0)
+				drawer.line(tip, tip + Vector2(side * 4, -6), tone().colour)
+				drawer.line(tip, tip + Vector2(side * 4, 6), tone().colour)
+				drawer.star(tip, 1, tone().hot)
 	for i: int in rift.cross_since.size():
 		_draw_cross(act, act.age - rift.cross_since[i], rift.cross_size[i])
 
@@ -311,7 +372,12 @@ func _draw_glow(act: ClassDrawer.Act) -> void:
 	for id: int in glow.allies:
 		if not drawer.standing(id):
 			continue
-		drawer.star(glow_over(id, share), 1, colour)
+		var rising := glow_over(id, share)
+		for side: float in [-1.0, 1.0]:
+			var wing := rising + Vector2(6 * side, -3 + 5 * share)
+			drawer.line(wing, rising + Vector2(0, 2), tone().colour)
+			drawer.line(wing + Vector2.DOWN * 3, rising + Vector2(0, 4), tone().dim)
+		drawer.star(rising, 1, colour)
 
 
 ## Where the afterglow's star over ally [param id] is, [param share] of its life in: rising from

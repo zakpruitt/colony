@@ -64,6 +64,14 @@ func _init(drawer: KnightDrawer) -> void:
 	_sheet_paint = _sheet_colour
 
 
+## Three heated plates slide up to meet at the front of the brace.
+func started(event: SimEvent, ability: AbilityDef) -> void:
+	if _drawer.standing(event.source_id):
+		var lift: ClassDrawer.Act = _drawer.begin(&"brace", event, ability.windup)
+		lift.facing = _drawer.toward_foes(event.source_id, 1.0)
+		lift.at = _wall_place(lift.from, lift.facing, 1.0)
+
+
 ## Ember Guard is used, as [param ability] (its user's, augments and all).
 func used(event: SimEvent, ability: AbilityDef) -> void:
 	var user: CharacterSprite = _drawer._world.character(event.source_id)
@@ -118,18 +126,49 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 	if act.look != &"wall":
 		return
 	var wall: KnightDrawer.Look = act as KnightDrawer.Look
+	if _drawer.standing(act.source):
+		wall.at = _wall_place(_drawer.world().character(act.source).position, wall.facing, 1.0)
 	_shed(wall.at, WALL_RADIUS, wall.facing, delta)
 	for i: int in wall.allies.size():
+		var ally: int = wall.allies[i]
+		if not _drawer.standing(ally):
+			continue
+		var feet: Vector2 = _drawer.world().character(ally).position
+		wall.ally_at[i] = _wall_place(feet, wall.ally_facing[i], SHARED_SIZE)
 		_shed(wall.ally_at[i], WALL_RADIUS * SHARED_SIZE, wall.ally_facing[i], delta)
 
 
+## Keep the targets even when the blow also pushes them away from the wall.
+func status(event: SimEvent) -> void:
+	var wall: KnightDrawer.Look = _wall_of(event.source_id)
+	if wall == null:
+		return
+	match event.status:
+		AbilityEffect.Status.BURNING:
+			wall.burning.append(event.target_id)
+		AbilityEffect.Status.WEAKENED:
+			wall.hindered.append(event.target_id)
+
+
 func draw(act: ClassDrawer.Act) -> void:
+	if act.look == &"brace":
+		var t: float = DrawerMath.ease_out(act.age / act.life)
+		for i: int in 3:
+			var offset: float = (11.0 + (2 - i) * 5.0) * t
+			var foot := act.at + Vector2((10.0 + i * 3) * act.facing, 10)
+			var high := foot - Vector2(0, offset)
+			_drawer.px_line(foot, high, tone().dim)
+			_drawer.px_line(high, high + Vector2(0, 4), tone().colour)
+			_drawer.px(high, tone().hot)
+		return
 	if act.look != &"wall":
 		return
 	var wall: KnightDrawer.Look = act as KnightDrawer.Look
 	var since: float = wall.age - wall.flared if wall.flared >= 0.0 else INF
 	_draw_wall(wall.at, WALL_RADIUS, wall.facing, wall.age, since < FLARE_LIFE)
 	for i: int in wall.allies.size():
+		if not _drawer.standing(wall.allies[i]):
+			continue
 		var size: float = WALL_RADIUS * SHARED_SIZE
 		_draw_wall(wall.ally_at[i], size, wall.ally_facing[i], wall.age, false)
 	if since < HALO_LIFE:
@@ -139,6 +178,7 @@ func draw(act: ClassDrawer.Act) -> void:
 		_drawer.px_ring(face, Vector2(radius, radius), _drawer.tone().colour)
 	if wall.sheet > 0.0 and wall.age < SHEET_LIFE:
 		_draw_sheet(wall)
+	_drawer.draw_contacts(wall)
 
 
 ## The newest wall of fighter [param id], or null.
@@ -214,6 +254,23 @@ func _draw_wall(at: Vector2, radius: float, facing: float, age: float, flare: bo
 		if share.y < WALL_DITHERED and not glint and KnightDrawer.dither(place_x, place_y) > 0.5:
 			continue
 		_drawer._put(place_x, place_y, worn.hot if glint else worn.colour)
+	if not flare:
+		for i: int in 3:
+			var angle: float = i * 37.0 + 12.0
+			if (angle - WALL_FROM) / (WALL_TO - WALL_FROM) > risen:
+				continue
+			var axis: Vector2 = KnightDrawer._towards(angle * facing)
+			var boss: Vector2 = at + axis * (radius - 4.0)
+			_drawer.px_line(boss - axis * 2, boss + axis * 2, worn.dim)
+			_drawer.px_line(boss - axis.orthogonal(), boss + axis.orthogonal(), worn.colour)
+			_drawer.px(boss, worn.colour)
+		if radius == WALL_RADIUS and risen > 0.8:
+			var face := at + Vector2(facing * 12, -1)
+			for side: int in [-1, 1]:
+				var point := face + Vector2(0, side * 6)
+				_drawer.px_line(face + Vector2(4 * facing, 0), point, worn.colour)
+				_drawer.px_line(face - Vector2(3 * facing, 0), point, worn.dim)
+			_drawer.px_line(face + Vector2.UP, face + Vector2.DOWN, worn.colour)
 
 
 ## Bash Back's sheet sweeps out from [param wall] to its reach over [constant SHEET_LIFE], its

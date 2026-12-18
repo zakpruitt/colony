@@ -9,7 +9,7 @@ extends MageLook
 ## spark is struck from every fighter beside the target that its landing reached. Supernova opens
 ## a ring of light across its radius from the target with a four-pointed flash ("nova"). Star Ward
 ## circles a ring of small stars round the Mage for as long as its shield lasts ("ward"). Guiding
-## Star shows through the status marks.
+## Star turns a sight around the marked target.
 ##
 ## The stars still circling and the ward wait on the fight; a dart in the air, its flash and the
 ## nova play out.
@@ -36,6 +36,9 @@ class Orbit:
 	var beside := PackedInt32Array()
 	var beside_due := PackedFloat32Array()
 	var beside_done: int = 0
+	var guiding: bool = false
+	var scatter_at: float = -INF
+	var scatter_reach: float = 0.0
 
 
 const ID: StringName = &"orbit_darts"
@@ -60,6 +63,14 @@ const NOVA_LIFE: float = 0.5
 const WARD_STARS: int = 8
 const WARD: Vector2 = Vector2(12, 5)
 const WARD_TURN: float = 2.5
+
+
+func started(event: SimEvent, ability: AbilityDef) -> void:
+	var gather := drawer.begin(&"gather", event, ability.windup)
+	gather.reach = ability.effects[0].repeats
+	var extra := DrawerEffects.added_by(ability, &"seven_stars")
+	if extra != null:
+		gather.reach += extra.repeats
 
 
 func used(event: SimEvent, ability: AbilityDef) -> void:
@@ -98,6 +109,8 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 			var orbit: Orbit = drawer.shape_of(act) as Orbit if act != null else null
 			if orbit == null:
 				return
+			orbit.scatter_at = act.age
+			orbit.scatter_reach = effect.radius * World.TILE
 			for i: int in drawer.reached_count():
 				if drawer.reached(i) != act.target:
 					orbit.beside.append(drawer.reached(i))
@@ -112,6 +125,12 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 
 ## Star Ward's shield: the ward's stars, for its seconds unless it breaks first.
 func status(event: SimEvent) -> void:
+	if event.status == AbilityEffect.Status.MARKED:
+		var act := drawer.find(&"orbit", event.source_id)
+		if act != null and event.target_id == act.target:
+			var orbit := drawer.shape_of(act) as Orbit
+			orbit.guiding = true
+		return
 	if event.status != AbilityEffect.Status.SHIELDED or event.target_id != event.source_id:
 		return
 	var plain: AbilityDef = Content.ability(ID)
@@ -161,7 +180,7 @@ func tick(act: ClassDrawer.Act, _delta: float) -> void:
 			break
 		var id: int = orbit.beside[orbit.beside_done]
 		if drawer.standing(id):
-			_burst(drawer.middle_of(id), SPARKS)
+			_burst(drawer.middle_of(id), 2)
 		orbit.beside_done += 1
 
 
@@ -181,6 +200,14 @@ func ending(act: ClassDrawer.Act) -> void:
 
 func draw(act: ClassDrawer.Act) -> void:
 	match act.look:
+		&"gather":
+			var share := DrawerMath.ease_out(act.age / act.life)
+			var at := MageDrawer.orb(act.from, act.facing).lerp(
+				ring_middle(act.from, act.facing), share
+			)
+			for i: int in int(act.reach):
+				var angle := TAU * i / act.reach + (act.age - act.life) * TURN
+				drawer.star(at + Vector2(cos(angle), sin(angle)) * RING * share, 1, tone().colour)
 		&"ward":
 			_draw_ward(act)
 		&"nova":
@@ -237,7 +264,7 @@ func _burst(at: Vector2, count: int) -> void:
 	var rng: RandomNumberGenerator = drawer.rng()
 	for i: int in count:
 		var velocity := Vector2(rng.randf_range(-60.0, 60.0), rng.randf_range(-70.0, 10.0))
-		var colour: Color = Color.WHITE if i % 3 == 0 else tone().colour
+		var colour: Color = Color.WHITE if i == 0 and count >= SPARKS else tone().colour
 		drawer.spark(at, velocity, colour, rng.randf_range(0.2, 0.45), 120.0, 0.3)
 
 
@@ -245,6 +272,21 @@ func _draw_orbit(act: ClassDrawer.Act) -> void:
 	var orbit: Orbit = drawer.shape_of(act) as Orbit
 	if orbit == null:
 		return
+	if orbit.guiding:
+		for i: int in 4:
+			var spoke := Vector2.RIGHT.rotated(PI * (i * 0.5 + 0.25) + act.age * 2.0)
+			var point := act.at + spoke * 9.0
+			drawer.line(point, point - spoke * 4.0, tone().colour)
+			drawer.px(point, tone().hot)
+	if act.age - orbit.scatter_at < FLIGHT:
+		var spread := DrawerMath.ease_out((act.age - orbit.scatter_at) / FLIGHT)
+		for side: float in [-1.0, 1.0]:
+			var end := act.at + Vector2(side * orbit.scatter_reach, -5.0) * spread
+			drawer.line(act.at.lerp(end, spread * 0.7), end, tone().colour)
+			drawer.star(end, 1, tone().hot)
+		for k: int in range(orbit.beside_done, orbit.beside.size()):
+			if drawer.standing(orbit.beside[k]):
+				drawer.line(act.at, drawer.middle_of(orbit.beside[k]), tone().dim, 3, 2)
 	if circling(act) > 0:
 		var middle: Vector2 = ring_middle(act.from, act.facing)
 		drawer.ring(middle, RING, tone().dim, 2, 3, act.age * 0.6)
@@ -259,7 +301,11 @@ func _draw_orbit(act: ClassDrawer.Act) -> void:
 			var head: Vector2 = dart_at(orbit.from[i], act.at, act.facing, flight)
 			var back: float = maxf(flight - 0.25, 0.0)
 			var tail: Vector2 = dart_at(orbit.from[i], act.at, act.facing, back)
-			drawer.line(tail, head, tone().colour)
+			var mid := dart_at(orbit.from[i], act.at, act.facing, (flight + back) * 0.5)
+			drawer.line(tail, mid, tone().dim)
+			drawer.line(mid, head, tone().colour)
+			if orbit.flash[i] == LAST_FLASH:
+				drawer.line(mid + Vector2.UP, head, tone().hot)
 			drawer.star(head, 1, tone().colour)
 		else:
 			flash_at(act.at, act.age - since - FLIGHT, orbit.flash[i])
@@ -283,6 +329,13 @@ func _draw_nova(act: ClassDrawer.Act) -> void:
 		drawer.ring(act.at, Vector2(radius, radius * 0.7), colour)
 	else:
 		drawer.ring(act.at, Vector2(radius, radius * 0.7), tone().dim, 2, 2)
+	for i: int in 8:
+		var ray := (
+			Vector2.RIGHT.rotated(TAU * i / 8.0 + share * 0.65) * Vector2(radius, radius * 0.7)
+		)
+		drawer.line(
+			act.at + ray * share, act.at + ray, tone().colour if share < 0.6 else tone().dim
+		)
 	flash_at(act.at, act.age, LAST_FLASH)
 
 
@@ -292,6 +345,7 @@ func _draw_ward(act: ClassDrawer.Act) -> void:
 	if user == null:
 		return
 	var middle: Vector2 = drawer.middle_of(act.source)
+	drawer.ring(middle, WARD, tone().dim, 4, 3, act.age * WARD_TURN)
 	for i: int in WARD_STARS:
 		var angle: float = act.age * WARD_TURN + TAU * i / WARD_STARS
 		var at: Vector2 = middle + Vector2(cos(angle) * WARD.x, sin(angle) * WARD.y)

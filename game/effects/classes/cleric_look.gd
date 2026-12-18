@@ -9,6 +9,7 @@ extends AbilityLook
 ## Ticks a look waiting on a landing is kept past the tick that landing is due on, so its last
 ## landing (heard after its tick ran) is drawn before the look ends.
 const PAST_LAST: int = 3
+const Pulse = preload("res://game/effects/classes/recipient_pulse.gd")
 ## A ring passing down: its seconds, its half-width and half-height, and how far over the head
 ## it starts.
 const DOWN_LIFE: float = 0.35
@@ -83,3 +84,43 @@ func column(bottom: Vector2, top: float, half: int) -> void:
 	if half >= 4:
 		drawer.px_rect(Rect2i(x - 1, y0, 3, tall), tone().hot)
 	drawer.px_rect(Rect2i(x, y0, 1, tall), Color.WHITE)
+
+
+func _star(at: Vector2, span: float) -> void:
+	drawer.line(at - Vector2.UP * span, at + Vector2.UP * span, tone().colour)
+	drawer.line(at - Vector2.RIGHT * span, at + Vector2.RIGHT * span, tone().colour)
+	drawer.px(at, tone().hot)
+
+
+func _bless(part: StringName, id: int, t: float) -> void:
+	var at: Vector2 = drawer.middle_of(id)
+	var feet: Vector2 = drawer.world().character(id).position
+	var swell: float = sin(t * PI)
+	var bright: Color = tone().colour if t < 0.68 else tone().dim
+	match part:
+		&"lasting_mend", &"blessed_floor":
+			var p := feet + Vector2(0, -3.0 - t * 16.0)
+			for s: int in [-1, 1]:
+				_star(p + Vector2(s * 8.0, 0), 3.0 * swell)
+			if part == &"blessed_floor":
+				drawer.ring(feet + Vector2.UP * 3, Vector2(12.0 * swell, 2), tone().colour)
+		&"stand_firm":
+			for s: int in [-1, 1]:
+				var p := at + Vector2(9 * s, 6.0 - t * 12.0)
+				drawer.line(p + Vector2.UP * swell * 9.0, p + Vector2.DOWN * 4, bright)
+				drawer.line(p - Vector2.RIGHT * 2, p + Vector2.RIGHT * 2, tone().colour)
+		&"sanctified", &"rise":
+			for s: int in [-1, 1]:
+				var p := at + Vector2(10 * s, 7.0 - t * 12.0)
+				drawer.line(p, p + Vector2(-s * 6, 5) * swell, bright)
+				if part == &"sanctified":
+					drawer.line(p, p + Vector2.UP * swell * 10.0, tone().colour)
+					_star(p + Vector2.UP * swell * 10.0, 1.0)
+				else:
+					for k: int in 3:
+						var root := p + Vector2.DOWN * k * 3
+						drawer.line(root, root + Vector2(s * (6 - k), -6) * swell, bright)
+		&"warm_light":
+			var p := at - Vector2.UP * (10 - 22 * t)
+			drawer.ring(p, Vector2.ONE * (3.0 * swell), tone().colour)
+			_star(p, 6.0 * swell)

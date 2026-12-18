@@ -17,6 +17,11 @@ extends RefCounted
 const JOIN_SECONDS: float = 0.15
 ## Seconds a number that took an amount is drawn a font multiple larger.
 const POP_SECONDS: float = 0.08
+## Reserve the row of status marks above a fighter for the fight itself.
+const HEADROOM: float = 9.0
+## Leave the largest, longest accents to crits and joins in a busy fight.
+const BUSY: int = 6
+const BUSY_LIFE: float = 0.52
 
 ## Blows and heals it was asked to number over a target the world shows: one on a target with no
 ## sprite is numbered nowhere and counted in neither.
@@ -71,7 +76,7 @@ func show_number(
 		if _joined_clear(fresh[index], amount, showing):
 			return
 	if count < CombatEffects.MAX_NUMBERS:
-		if _placed(target_id, target, amount, kind, color, factor, showing):
+		if _placed(target_id, target, amount, kind, color, factor, showing, count >= BUSY):
 			return
 	if newest != null:
 		_join(newest, amount)
@@ -100,10 +105,11 @@ func _placed(
 	kind: StringName,
 	color: Color,
 	factor: int,
-	showing: Array[FxText]
+	showing: Array[FxText],
+	busy: bool
 ) -> bool:
 	var height: float = SpriteBounds.height_on(target, CombatEffects.NUMBER_HEIGHT)
-	var base: Vector2 = target.position + Vector2(0, -roundf(height))
+	var base: Vector2 = target.position + Vector2(0, -roundf(height) - HEADROOM)
 	var number: FxText = _fx.new_text(kind)
 	number.over_id = target_id
 	number.scale_factor = factor
@@ -114,6 +120,9 @@ func _placed(
 	var crit: bool = factor > CombatEffects.NUMBER_SCALE
 	number.z_index = 1 if crit else 0
 	number.life = CombatEffects.CRIT_LIFE if crit else CombatEffects.NUMBER_LIFE
+	if busy and not crit:
+		number.pops = false
+		number.life = BUSY_LIFE
 	number.gravity = CombatEffects.NUMBER_GRAVITY
 	var drift: float = _rng.randf_range(0.4, 1.0) * CombatEffects.NUMBER_DRIFT
 	var lean: float = -1.0 if _rng.randi_range(0, 1) == 0 else 1.0

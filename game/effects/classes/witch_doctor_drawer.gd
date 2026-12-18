@@ -28,6 +28,11 @@ func _init() -> void:
 	add_look(WitchDoctorBigJuju.ID, WitchDoctorBigJuju.new(self))
 
 
+func _draw_act(act: Act) -> void:
+	super(act)
+	WitchDoctorLook.Pulse.show(self, act)
+
+
 func class_id() -> StringName:
 	return &"witch_doctor"
 
