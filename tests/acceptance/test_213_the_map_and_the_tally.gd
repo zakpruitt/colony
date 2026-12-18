@@ -400,7 +400,7 @@ func test_r5_a_heros_row() -> void:
 	var tally: TallyWindow = await _open_tally(main)
 	# Before any fight the counts stay at zero behind the waiting picture.
 	assert_true(tally._empty.is_visible_in_tree(), "the waiting picture")
-	assert_eq(tally._empty_label.text, "No damage yet")
+	assert_eq(tally._empty.label.text, "No damage yet")
 	for i: int in heroes.size():
 		var what: String = String(heroes[i].class_id)
 		assert_false(tally.value_labels[i].is_visible_in_tree(), "no table of zeros")

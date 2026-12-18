@@ -16,8 +16,7 @@ extends FramePiece
 ## away a quiet arrow points toward the party, and a click on it, or [constant RETURN_SECONDS]
 ## without the mouse over the list, brings it back to following the party; where each thing is
 ## drawn is [member layout]'s. [kbd]L[/kbd] hides and shows it; windows are drawn over it. A
-## goal's click shows it and flashes a row ([method flash]).
-## It moves only in [method advance], so a test can step it.
+## goal's click flashes a row ([method flash]). It moves only in [method advance].
 
 ## A click asked for a new target (the HUD mirrors it on its own target number at once).
 signal target_asked(depth: int)
@@ -28,8 +27,7 @@ const RUNGS: int = 12
 const PITCH: float = 20.0
 ## The widest the list grows for its guardians' names ([method width]).
 const MAX_WIDTH: float = 150.0
-## The padding above and below the rows, where the rows start, and the padding right of the
-## longest name.
+## The padding above and below the rows, where they start, and right of the longest name.
 const PADDING: float = 4.0
 const RUNGS_TOP: float = PADDING
 const NAME_PAD: float = 6.0

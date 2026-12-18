@@ -4,16 +4,15 @@ extends WindowContent
 ## Healing and Taken; under them the Last fight / Session switch with the span's caption at its
 ## right ([method TallyText.show_caption]); then a row per hero going down, in formation order
 ## (they follow a change of the four; a portrait is the class the hero looks like): portrait, name,
-## number ([method TallyText.count_row]) and share over a class-coloured bar scaled
-## to the largest. Every joint leader wears a crown. While the measure is empty the portraits
-## still open their breakdown. Under them the session span lists each hero's quests, then the
-## side paths ([method TallyText.side_path_rows]). While nothing it shows changes it words nothing.
+## number ([method TallyText.count_row]) and share over a class-coloured bar scaled to the
+## largest ([TallyParts] makes the rows). Every joint leader wears a crown. While the measure is
+## empty the portraits still open their breakdown. Under them the session span lists each hero's
+## quests, then the side paths ([method TallyText.side_path_rows]).
 ##
-## Clicking a hero's line opens its abilities under it, indented, each with a thin
-## bar: the open tab's measure by what dealt or gave it ("Whirlwind 412", "Strikes 950"), largest
-## first. A second click closes it.
-## [kbd]Q[/kbd] and [kbd]E[/kbd] change tab while the tally is the front window ([WindowKeys]
-## hears them); the tabs' tooltips say so.
+## Clicking a hero's line opens its abilities under it, indented, each with a thin bar: the open
+## tab's measure by what dealt or gave it ("Whirlwind 412", "Strikes 950"), largest first. A
+## second click closes it. [kbd]Q[/kbd] and [kbd]E[/kbd] change tab while the tally is the front
+## window ([WindowKeys] hears them); the tabs' tooltips say so.
 ##
 ## The counting is a [Tally] fed every event the world tells of, open or not, from the moment the
 ## HUD is made: after time away the HUD is made only once the replay is over, so the time
@@ -26,8 +25,7 @@ const TITLE: String = "Party tally"
 ## The tab names, in [enum Tally.Measure] order, and the switch's, in [enum Tally.Span] order.
 const TAB_NAMES: Array[String] = ["Damage", "Healing", "Taken"]
 const SPAN_NAMES: Array[String] = ["Last fight", "Session"]
-## The tooltip of each tab and of each side of the switch, in the same orders.
-## A blow's whole size is what the events carry, so Damage and Taken include overkill.
+## The tooltips of the tabs and the switch, in those orders. Events carry a blow's whole size.
 const TAB_TIPS: Array[String] = [
 	"Damage each hero dealt to monsters, overkill on a killing blow included.",
 	"Health each hero gave back to the party, not counting healing past full health.",
@@ -54,7 +52,6 @@ const WIDTH: int = 200
 ## Seconds a hero's number takes to roll to a new value.
 const ROLL_SECONDS: float = 0.4
 
-const Landscape = preload("res://game/ui/windows/hero_landscape.gd")
 const EMPTY_WORDS: Array[String] = ["No damage yet", "No healing yet", "No hits taken"]
 
 ## The tally's counting.
@@ -83,8 +80,7 @@ var ability_lines: Array[Control] = []
 var tip: UiTip
 
 var _roster: VBoxContainer
-var _empty: VBoxContainer
-var _empty_label: Label
+var _empty: TallyParts.Waiting
 var _leaders: Array[bool] = []
 var _has_counts: bool = false
 var _finish: SimEvent
@@ -343,7 +339,8 @@ func _build() -> void:
 	_roster.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_roster.add_theme_constant_override(&"separation", 3)
 	body.add_child(_roster)
-	_build_empty(body)
+	_empty = TallyParts.Waiting.new()
+	body.add_child(_empty)
 	for hero: Hero in _simulation.party.heroes:
 		_build_hero(hero)
 	for hero: Hero in _simulation.party.heroes:
@@ -371,46 +368,6 @@ func _build() -> void:
 	_light()
 
 
-func _build_empty(body: HBoxContainer) -> void:
-	_empty = VBoxContainer.new()
-	_empty.name = "Waiting"
-	_empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_empty.alignment = BoxContainer.ALIGNMENT_CENTER
-	_empty.custom_minimum_size.x = 92
-	body.add_child(_empty)
-	var scene := Landscape.new(UiColours.SOFT, 1)
-	scene.custom_minimum_size.y = 68
-	var relic := Control.new()
-	relic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	relic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	relic.draw.connect(_draw_relic.bind(relic))
-	scene.add_child(relic)
-	_empty.add_child(scene)
-	_empty_label = UiText.label("", UiColours.SOFT)
-	_empty_label.custom_minimum_size.x = _empty.custom_minimum_size.x
-	_empty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_empty.add_child(_empty_label)
-
-
-## The blade stays planted in the ridge while the party has nothing to count.
-func _draw_relic(scene: Control) -> void:
-	var x: int = floori(scene.size.x / 2.0) - 2
-	var y: int = 12
-	var dark: Color = UiColours.colour(UiColours.FILL)
-	var pale: Color = UiColours.colour(UiColours.BONE)
-	var steel: Color = UiColours.colour(UiColours.SOFT)
-	scene.draw_rect(Rect2(x, y, 4, 10), dark)
-	scene.draw_rect(Rect2(x - 1, y, 6, 4), steel)
-	scene.draw_rect(Rect2(x - 8, y + 10, 20, 4), dark)
-	scene.draw_rect(Rect2(x - 6, y + 10, 16, 2), pale)
-	scene.draw_rect(Rect2(x - 2, y + 14, 8, 22), dark)
-	scene.draw_rect(Rect2(x, y + 14, 4, 22), steel)
-	scene.draw_rect(Rect2(x, y + 14, 2, 22), pale)
-	for i: int in 6:
-		scene.draw_rect(Rect2(x - 6 - 2 * i, y + 34 + 2 * i, 16 + 4 * i, 2), dark)
-	scene.draw_rect(Rect2(x - 4, y + 34, 10, 2), steel)
-
-
 func _bars_visible() -> bool:
 	for bar: UiBar in bars:
 		if bar.visible:
@@ -421,7 +378,7 @@ func _bars_visible() -> bool:
 func _show_empty(empty: bool) -> void:
 	_empty.visible = empty and _index(_opened) < 0
 	if empty:
-		WindowText.set_text(_empty_label, EMPTY_WORDS[measures.chosen()])
+		_empty.say(EMPTY_WORDS[measures.chosen()])
 	if not value_labels.is_empty() and value_labels[0].visible == empty:
 		for i: int in value_labels.size():
 			value_labels[i].visible = not empty
@@ -429,14 +386,8 @@ func _show_empty(empty: bool) -> void:
 
 
 func _draw_crown(i: int) -> void:
-	if not _leaders[i]:
-		return
-	var portrait: TextureRect = portraits[i]
-	var gold: Color = UiColours.colour(UiColours.GOLD)
-	portrait.draw_rect(Rect2(4, -2, 9, 3), gold)
-	for x: int in [4, 8, 12]:
-		portrait.draw_rect(Rect2(x, -4, 1, 2), gold)
-	portrait.draw_rect(Rect2(4, 1, 9, 1), UiColours.colour(UiColours.FILL))
+	if _leaders[i]:
+		TallyParts.draw_crown(portraits[i])
 
 
 func _mark_finish() -> void:
@@ -488,101 +439,26 @@ func _open_row(row: int) -> void:
 
 ## Hero [param hero]'s line, clickable, and the box its abilities open in under it.
 func _build_hero(hero: Hero) -> void:
-	var line := HeroLine.new()
-	line.name = "Hero%d" % hero.id
-	line.pressed.connect(_open_row.bind(hero_lines.size()))
+	var made: TallyParts.Row = TallyParts.hero_row(hero, _looks, _roster)
+	made.line.pressed.connect(_open_row.bind(hero_lines.size()))
+	made.portrait.draw.connect(_draw_crown.bind(portraits.size()))
 	_row_ids.append(hero.id)
-	_roster.add_child(line)
-	hero_lines.append(line)
+	hero_lines.append(made.line)
 	_leaders.append(false)
-	var row := HBoxContainer.new()
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override(&"separation", 5)
-	line.add_child(row)
-	var portrait := TextureRect.new()
-	portrait.name = "Portrait%d" % hero.id
-	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	portrait.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	portrait.custom_minimum_size = PORTRAIT
-	portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	HeroPortrait.dress(portrait, hero, _looks)
-	row.add_child(portrait)
-	portrait.draw.connect(_draw_crown.bind(portraits.size()))
-	portraits.append(portrait)
-	var column := VBoxContainer.new()
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.add_theme_constant_override(&"separation", 4)
-	row.add_child(column)
-	var words := HBoxContainer.new()
-	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	words.add_theme_constant_override(&"separation", 6)
-	column.add_child(words)
-	var hero_name: Label = UiText.label(hero.def().display_name, ClassTint.of(hero), true)
-	hero_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	words.add_child(hero_name)
-	name_labels.append(hero_name)
-	var value: Label = UiText.label("0", UiColours.FAINT)
-	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	value.custom_minimum_size.x = UiText.width(LONGEST_NUMBER)
-	words.add_child(value)
-	value_labels.append(value)
-	var share: Label = UiText.label("0%", UiColours.SOFT, true)
-	share.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	share.custom_minimum_size.x = UiText.width("100%", true)
-	words.add_child(share)
-	share_labels.append(share)
-	# The line stands in a holder of its height, so a row with no line keeps its height.
-	var holder := Control.new()
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.custom_minimum_size.y = BAR_HEIGHT
-	column.add_child(holder)
-	var bar := UiBar.new(ClassTint.of(hero), &"", BAR_HEIGHT)
-	bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bar.visible = false
-	holder.add_child(bar)
-	bars.append(bar)
+	portraits.append(made.portrait)
+	name_labels.append(made.name)
+	value_labels.append(made.value)
+	share_labels.append(made.share)
+	bars.append(made.bar)
 	_eased.append(EasedValue.new(HeroFrameView.EASE_SECONDS))
 	_goals.append(0.0)
-	var indent := MarginContainer.new()
-	indent.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	indent.add_theme_constant_override(&"margin_left", INDENT)
-	indent.add_theme_constant_override(&"margin_bottom", 3)
-	indent.visible = false
-	_roster.add_child(indent)
-	var box := VBoxContainer.new()
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_theme_constant_override(&"separation", 1)
-	indent.add_child(box)
-	_ability_boxes.append(box)
-
-
-## One ability's line: its name, its number right-aligned, and a thin bar of [param fraction]
-## in the dim of the UI colour [param tint].
-func _ability_line(named: String, amount: int, fraction: float, tint: StringName) -> Control:
-	var line := HBoxContainer.new()
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	line.add_theme_constant_override(&"separation", 6)
-	var label: Label = UiText.label(named, UiColours.SOFT)
-	label.custom_minimum_size.x = ability_name_width()
-	line.add_child(label)
-	var value: Label = UiText.label(UiFormat.group_thousands(amount), UiColours.BONE)
-	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	value.custom_minimum_size.x = UiText.width(LONGEST_NUMBER)
-	line.add_child(value)
-	var bar: UiBar = class_bar(tint, ABILITY_BAR_HEIGHT)
-	bar.fraction = fraction
-	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	line.add_child(bar)
-	return line
+	_ability_boxes.append(made.box)
 
 
 # --- Showing -------------------------------------------------------------------
 
 
-## A measure or a span was chosen: its tab or its side of the switch is lit and the bars ease
-## to it.
+## A measure or a span was chosen: its button is lit and the bars ease to it.
 func _on_chosen() -> void:
 	_light()
 	if is_open():
@@ -694,15 +570,14 @@ func _refresh_abilities() -> void:
 		bar.fraction = float(amounts[shown[i]]) / largest if largest > 0 else 0.0
 
 
-## Replaces the ability lines with [param count] new ones in [param box], with bars in the dim
-## of the UI colour [param tint].
+## Replaces the ability lines with [param count] new ones in [param box], dim [param tint].
 func _make_ability_lines(box: VBoxContainer, count: int, tint: StringName) -> void:
 	for line: Control in ability_lines:
 		line.get_parent().remove_child(line)
 		line.queue_free()
 	ability_lines.clear()
 	for i: int in count:
-		var line: Control = _ability_line("", 0, 0.0, tint)
+		var line: Control = TallyParts.ability_line("", 0, 0.0, tint, ability_name_width())
 		box.add_child(line)
 		ability_lines.append(line)
 
