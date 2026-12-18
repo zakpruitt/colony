@@ -126,12 +126,12 @@ func test_r1_the_journal() -> void:
 	assert_eq(journal.count(), 0, "setup: nothing written yet")
 	var window: UiWindow = await _open_alone(main, UiRoot.JOURNAL)
 	var view: JournalView = window.content as JournalView
-	# Empty: the one line, soft, and the window no taller than it with its chrome.
+	# Empty: an illustrated book and a soft line, and the window no taller than it with its chrome.
 	var empty: Label = view.empty_label()
 	assert_true(empty.is_visible_in_tree(), "the empty line shows")
-	assert_eq(empty.text, "Nothing yet: the party's deeds will be written here", "its words")
+	assert_eq(empty.text, "Your party's story begins with its first adventure.", "its words")
 	assert_eq(_colour(empty), _ui(&"soft"), "in soft")
-	assert_eq(view.size.y, float(UiText.LINE_HEIGHT), "the view one line tall")
+	assert_eq(view.size.y, float(44 + JournalView.RULE_GAP + UiText.LINE_HEIGHT), "book and line")
 	assert_eq(window.size.y, ceilf(window.get_combined_minimum_size().y), "the window no taller")
 	assert_false(_scrolls(window), "no scroll bar")
 	var empty_tall: float = window.size.y
@@ -152,12 +152,12 @@ func test_r1_the_journal() -> void:
 	for i: int in 4:
 		var what: String = journal.sentence_of(i)
 		var row: Control = view.row(i)
-		var marker: ColorRect = view.marker(i)
+		var marker: JournalView.StoryIcon = view.marker(i)
 		assert_not_null(marker, "%s: a marker" % what)
 		if marker == null:
 			continue
 		assert_true(marker.is_visible_in_tree(), "%s: the marker shows" % what)
-		assert_eq(marker.size, Vector2(3, 3), "%s: 3x3" % what)
+		assert_eq(marker.size, Vector2(9, 9), "%s: story icon" % what)
 		assert_eq(marker.color, _ui(markers[i]), "%s: the marker %s" % [what, markers[i]])
 		var sentence: Label = view.sentence_label(i)
 		assert_eq(sentence.text, journal.sentence_of(i), "%s: the sentence" % what)
@@ -231,9 +231,9 @@ func test_r2_the_orders() -> void:
 		assert_ne(meaning.get_theme_font(&"font"), _bold_font, "%s: plain" % what)
 		var last: Control = buttons[buttons.size() - 1]
 		assert_gt(
-			meaning.get_global_rect().position.x,
-			last.get_global_rect().end.x,
-			"%s: after its choices" % what
+			last.get_global_rect().position.y,
+			meaning.get_global_rect().end.y,
+			"%s: the explanation above the illustrated choices" % what
 		)
 	# A hairline between each two rows.
 	assert_eq(orders.rules.size(), OrdersPanel.ORDER_NAMES.size() - 1, "a hairline between rows")
@@ -322,7 +322,7 @@ func test_r3_help() -> void:
 	for i: int in entries.size():
 		var what: String = keys[i]
 		var row: Control = help.key_rows[i]
-		assert_eq(row.size.y, float(UiTheme.BUTTON_HEIGHT - 2), "%s: the row's height" % what)
+		assert_eq(row.size.y, float(UiTheme.BUTTON_HEIGHT - 4), "%s: the row's height" % what)
 		columns[row.get_global_rect().position.x] = true
 		var cap: Rect2 = help.caps_drawn[i]
 		cap.position += drawn_on.get_global_rect().position

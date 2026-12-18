@@ -70,7 +70,7 @@ const XP_LINE: Rect2 = Rect2(1, 46, 212, 1)
 ## and the level left of it.
 const TEXT_Y: float = 5.0
 const NUMBER_Y: float = 27.0
-const MARKER_GAP: float = 3.0
+const MARKER_GAP: float = 12.0
 ## The status marks' scale: their pixel art drawn at a whole multiple.
 const MARK_SCALE: float = 2.0
 ## What a click on the frame does, the end of its tooltip.
@@ -146,6 +146,8 @@ var _skills_seen: int = 0
 ## What the words were last set from, what the frame was last drawn from, and the tag's pop.
 var _worded: ShownValues = ShownValues.new()
 var _drawn: ShownValues = ShownValues.new()
+var _hover: bool = false
+var _pressed: bool = false
 var _popped: float = 1.0
 ## The hero's level when its microskills were last counted, and the count.
 var _learned_at: int = -1
@@ -176,6 +178,8 @@ func _init(hero: Hero, hud: Hud) -> void:
 	icon.position = ICON_BOX.position + (ICON_BOX.size - ICON_SIZE) / 2.0
 	icon.size = ICON_SIZE
 	add_child(icon)
+	mouse_entered.connect(_point.bind(true))
+	mouse_exited.connect(_point.bind(false))
 	name_label = UiText.label(hero.def().display_name, _tint, true)
 	name_label.name = "Name"
 	name_label.position = Vector2(HEALTH_BAR.position.x, TEXT_Y)
@@ -239,15 +243,25 @@ func refresh(hero: Hero, delta: float) -> void:
 	_level_flash = maxf(_level_flash - delta, 0.0)
 	level_step = maxf(level_step - delta, 0.0)
 	tag_pulse = maxf(tag_pulse - delta, 0.0)
-	var health: float = _health_fraction(hero)
-	var points: Vector2i = Vector2i(hero.health, hero.max_health())
-	_dead = not hero.is_alive()
+	var points: Vector2i
 	if fighter != null:
-		health = clampf(float(fighter.health) / float(maxi(fighter.max_health, 1)), 0.0, 1.0)
 		points = Vector2i(fighter.health, fighter.max_health)
 		_dead = not fighter.is_alive()
-	_follow_health(health, delta)
-	_xp.advance(xp_progress(hero), delta)
+	else:
+		points = Vector2i(hero.health, hero.max_health())
+		_dead = not hero.is_alive()
+	var health: float = clampf(float(points.x) / maxi(points.y, 1), 0.0, 1.0)
+	if (
+		health != _health_goal
+		or _health.value != health
+		or _trail.value != health
+		or _trail_wait > 0
+		or _glint_age >= 0
+	):
+		_follow_health(health, delta)
+	var xp: float = xp_progress(hero)
+	if _xp.value != xp:
+		_xp.advance(xp, delta)
 	var part: StringName = &"skull" if _dead else _class_id
 	if part != _icon_part:
 		_icon_part = part
@@ -257,17 +271,19 @@ func refresh(hero: Hero, delta: float) -> void:
 			icon.texture = _hud.icon(part) if _hud != null else null
 		else:
 			icon.texture = HeroPortrait.of(part, HeroPortrait.worn_by(hero, looks))
-	_refresh_marker(hero, delta)
+	var unspent: int = HeroWindow.unspent(hero)
+	_refresh_marker(hero, delta, unspent)
 	_refresh_statuses()
 	var dim: bool = FramePiece.blink_dim()
 	var low: bool = shown.is_low()
 	var level_colour: StringName = UiColours.SOFT
-	if level_step > 0.0 or HeroWindow.unspent(hero) > 0:
+	if level_step > 0.0 or unspent > 0:
 		level_colour = UiColours.GOLD
 	_worded.begin()
 	_worded.see(hero.level)
 	_worded.see(recovering)
 	_worded.see(_dead)
+	_worded.see(level_colour)
 	_worded.see(points)
 	_worded.see(marker.visible)
 	_worded.see(marker.size.x)
@@ -275,9 +291,8 @@ func refresh(hero: Hero, delta: float) -> void:
 	_worded.see(status_icons.kinds.size())
 	if _worded.changed():
 		_show_words(hero, points)
-	# A colour is set only when it changes, and lays nothing out: a blink costs no words.
-	WindowText.set_colour(level_label, level_colour)
-	WindowText.set_colour(name_label, UiColours.FAINT if _dead else _tint)
+		WindowText.set_colour(level_label, level_colour)
+		WindowText.set_colour(name_label, UiColours.FAINT if _dead else _tint)
 	var shade: float = FramePiece.DIM_SHARE if low and dim else 1.0
 	if health_label.self_modulate.a != shade:
 		health_label.self_modulate.a = shade
@@ -343,9 +358,19 @@ func snap() -> void:
 	refresh(_hero, 0.0)
 
 
+func _point(inside: bool) -> void:
+	_hover = inside
+	_pressed = false
+	queue_redraw()
+
+
 func _gui_input(event: InputEvent) -> void:
 	var button: InputEventMouseButton = event as InputEventMouseButton
-	if button != null and button.pressed and button.button_index == MOUSE_BUTTON_LEFT:
+	if button == null or button.button_index != MOUSE_BUTTON_LEFT:
+		return
+	_pressed = button.pressed
+	queue_redraw()
+	if _pressed:
 		clicked.emit(hero_id)
 		accept_event()
 
@@ -409,7 +434,7 @@ static func step_lift(left: float) -> float:
 
 ## Brings [member marker] up to date with [param hero] (marking the microskills its open Hero
 ## tab shows as seen, as the window does) and runs its pulse on by [param delta] seconds.
-func _refresh_marker(hero: Hero, delta: float) -> void:
+func _refresh_marker(hero: Hero, delta: float, unspent: int) -> void:
 	if hero.level != _learned_at:  # the microskills change only with the level
 		_learned_at = hero.level
 		_learned = hero.microskills().size()
@@ -419,10 +444,15 @@ func _refresh_marker(hero: Hero, delta: float) -> void:
 		var open: HeroWindow = windows.window_of(hero_id) if windows != null else null
 		if open != null and open.is_open() and open.pages.chosen() == HeroWindow.Page.HERO:
 			_skills_seen = learned
-	marker.count = HeroWindow.unspent(hero) + maxi(learned - _skills_seen, 0)
-	marker.visible = marker.count > 0
-	if marker.visible:
+	var count: int = unspent + maxi(learned - _skills_seen, 0)
+	if marker.count != count or marker.visible != (count > 0):
+		marker.count = count
+		marker.visible = count > 0
+		queue_redraw()
+	if count > 0:
 		marker.advance(delta)
+	if tag_pulse == 0 and _popped == 1.0:
+		return
 	# Each pulse swells the tag about its middle and lets it back.
 	var beat: float = fmod(tag_pulse, TAG_PULSE_SECONDS) / TAG_PULSE_SECONDS
 	var pop: float = 1.0 + (TAG_POP - 1.0) * sin(beat * PI)
@@ -441,8 +471,8 @@ func _refresh_statuses() -> void:
 		status_icons.show_statuses(tally.tally.credit.statuses.statuses_of(hero_id))
 
 
-## The name and its status marks at the left of the top row, the tag at its right and the level
-## left of the tag; the number under the line at its left, the rest of it after.
+## Status marks follow the name or drop beside health when crowded. The level sits
+## left of the tag.
 func _lay_out() -> void:
 	var right: float = HEALTH_BAR.end.x
 	if marker.visible:
@@ -451,7 +481,11 @@ func _lay_out() -> void:
 	var lift: float = step_lift(level_step)
 	level_label.position = Vector2(right - FrameInk.of(level_label.text), TEXT_Y - lift)
 	var marks_x: float = name_label.position.x + FrameInk.of(name_label.text, true) + 4.0
-	status_icons.position = Vector2(marks_x, TEXT_Y + 2.0)
+	var used: float = status_icons.kinds.size() * (StatusIcons.MARK + StatusIcons.GAP) * MARK_SCALE
+	if marks_x + used > level_label.position.x:
+		status_icons.position = Vector2(HEALTH_BAR.end.x - used, NUMBER_Y + 2)
+	else:
+		status_icons.position = Vector2(marks_x, TEXT_Y + 1)
 	var after: float = FrameInk.of(health_label.text) + UiText.SPACING
 	most_label.position = Vector2(health_label.position.x + after, NUMBER_Y)
 
@@ -463,6 +497,12 @@ func _draw() -> void:
 	_paint(rect.grow(-1.0), shown.fill_colour())
 	_paint(ICON_BOX, shown.box_colour(true))
 	_paint(ICON_BOX.grow(-1.0), shown.box_colour())
+	_portrait()
+	if marker.visible:
+		var at := Vector2(marker.position.x - 6, TEXT_Y + 5)
+		var ink: Color = UiColours.colour(UiColours.GOLD)
+		draw_rect(Rect2(at.x - 2, at.y, 5, 1), ink)
+		draw_rect(Rect2(at.x, at.y - 2, 1, 5), ink)
 	var bar: Color = shown.health_color()
 	var filled: float = _bar_fraction()
 	UiBar.draw_bar(self, HEALTH_BAR, filled, bar, bar, bar, glint_place())
@@ -475,6 +515,39 @@ func _draw() -> void:
 
 ## Paints [param rect] in [param colour], noted with the line's strokes while [UiBar] records,
 ## so a test reads every stroke of the frame.
+## The class pennant belongs to the portrait. Move the picture only, leaving its
+## clickable card and the numbers still, even when a hit interrupts a level.
+func _portrait() -> void:
+	var pose: Vector2 = ICON_BOX.position + (ICON_BOX.size - ICON_SIZE) / 2.0
+	if _pressed:
+		pose.y += 1
+	elif _hover:
+		pose.y -= 2
+	if not _dead:
+		if _flash > 0:
+			pose += Vector2(-2, 1)
+		elif _level_flash > 0:
+			pose.y -= step_lift(_level_flash)
+		var trim: Color = shown.box_colour(true)
+		var light: Color = UiColours.colour(_tint)
+		if _hover or _level_flash > 0:
+			trim = light
+		if _flash <= 0:
+			var sky: Color = UiColours.over(_tint, 0.24 if _hover else 0.13, UiColours.MID)
+			draw_rect(Rect2(7, 12, 26, 20), sky)
+			draw_rect(Rect2(9, 10, 22, 2), sky)
+			draw_rect(Rect2(11, 8, 18, 2), sky)
+		for i: int in 5:
+			draw_rect(Rect2(6 + i * 3, 34 + i * 2, 28 - i * 6, 2), trim)
+		draw_rect(Rect2(12, 34, 16, 2), light)
+		draw_rect(Rect2(18, 36, 4, 2), light)
+		draw_rect(Rect2(9, 10, 2, 2), trim)
+		draw_rect(Rect2(30, 15, 1, 1), light)
+		draw_rect(Rect2(8, 26, 1, 1), light)
+	if icon.position != pose:
+		icon.position = pose
+
+
 func _paint(rect: Rect2, colour: Color) -> void:
 	draw_rect(rect, colour)
 	if UiBar.recording:

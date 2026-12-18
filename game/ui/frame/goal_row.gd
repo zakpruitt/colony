@@ -1,7 +1,7 @@
 class_name GoalRow
 extends Button
 ## One goal on the sharp layer, a row of the goals' plate with no border of its own: a small
-## [code]soft[/code] square (a tick once achieved), the goal's sentence, the detail at the row's
+## [code]soft[/code] glyph (a tick once achieved), the goal's sentence, the detail at the row's
 ## right in [code]soft[/code], and along the row's foot a hairline in [code]edge[/code], its
 ## track: a goal with progress fills it in [code]soft[/code] from the left, the row's whole width
 ## being the whole way. A goal the player can act on now has no fill: its detail is a price in
@@ -23,9 +23,23 @@ const HEIGHT: float = BAR_Y + BAR_HEIGHT
 const TEXT_X: float = 14.0
 const PAD: float = 7.0
 const DETAIL_GAP: float = 8.0
-## The square before the sentence, and where a tick stands in its place.
-const SQUARE: Rect2 = Rect2(7, 7, 3, 3)
-const TICK_AT: Vector2 = Vector2(4, 4)
+## The glyph before the sentence, and where a tick stands in its place.
+const GLYPH: Rect2 = Rect2(3, 5, 7, 8)
+const SYMBOLS: Dictionary[Goals.Kind, Array] = {
+	Goals.Kind.GUARDIAN:
+	[".#####.", "#######", "#..#..#", "#..#..#", "###.###", ".#####.", ".#.#.#."],
+	Goals.Kind.DEPTH: ["...#...", "...#...", "...#...", "##.#.##", ".#####.", "..###..", "...#..."],
+	Goals.Kind.MICROSKILL:
+	["###.###", "#..#..#", "#..#..#", "#..#..#", "#..#..#", "###.###", "...#..."],
+	Goals.Kind.TRAINING:
+	["...#...", "..###..", ".##.##.", "##...##", "...#...", "..###..", ".##.##."],
+	Goals.Kind.UPGRADE:
+	[".#####.", "######.", "..##..#", "..##...", "..##...", "..##...", "..##..."],
+	Goals.Kind.VISIT: ["..###..", ".#####.", ".##.##.", ".#####.", "..###..", "...#...", ".#####."],
+	Goals.Kind.TALENT:
+	["...#...", "..###..", "..###..", "#######", "..###..", "..###..", "...#..."],
+}
+const TICK_AT: Vector2 = Vector2(2, 4)
 ## A tick in 9x7 pixels, drawn in code: [code]#[/code] is gold.
 const TICK: Array[String] = [
 	"........#",
@@ -41,6 +55,8 @@ const ARROW: Array[String] = ["#...", "##..", ".##.", "..##", ".##.", "##..", "#
 ## UI pixels the arrow takes at the row's right, from the row's edge to the gap before it.
 const ARROW_ROOM: float = PAD + 8.0
 
+static var _glyphs: Dictionary[Goals.Kind, Texture2D] = {}
+
 var sentence_label: Label
 ## What the last drawing put where, by kind, in this control's own pixels (for tests).
 var drawn: Dictionary[StringName, Array] = {}
@@ -48,6 +64,7 @@ var drawn: Dictionary[StringName, Array] = {}
 var drawn_colours: Dictionary[StringName, Color] = {}
 var detail_label: Label
 
+var _symbol: Texture2D
 var _goal: Goals.Goal
 var _bar: Rect2 = Rect2()
 var _track: Rect2 = Rect2()
@@ -110,6 +127,9 @@ func show_goal(goal: Goals.Goal, width: float) -> void:
 	_shown.see(width)
 	if not _shown.changed():
 		return
+	if not _glyphs.has(goal.kind):
+		_glyphs[goal.kind] = _make_glyph(goal.kind)
+	_symbol = _glyphs[goal.kind]
 	disabled = finished
 	mouse_default_cursor_shape = (
 		Control.CURSOR_ARROW if finished else Control.CURSOR_POINTING_HAND
@@ -204,9 +224,14 @@ func _draw() -> void:
 	if _goal.celebrate > 0.0:
 		_draw_pixels(TICK, TICK_AT, UiColours.colour(UiColours.GOLD), &"tick")
 	else:
-		draw_rect(SQUARE, UiColours.colour(UiColours.SOFT))
-		drawn[&"square"] = [SQUARE]
-		drawn_colours[&"square"] = UiColours.colour(UiColours.SOFT)
+		draw_texture(_symbol, GLYPH.position)
+		drawn[&"glyph"] = [GLYPH]
+		drawn_colours[&"glyph"] = UiColours.colour(UiColours.SOFT)
+		var x: float = sentence_label.position.x + sentence_label.size.x + 6.0
+		var dot: Color = UiColours.colour(UiColours.EDGE)
+		while x < detail_label.position.x - 5.0:
+			draw_rect(Rect2(x, TEXT_Y + 9, 1, 1), dot)
+			x += 4.0
 	var edge: Color = UiColours.colour(UiColours.EDGE)
 	draw_rect(_track, edge)
 	drawn[&"track"] = [_track]
@@ -219,6 +244,21 @@ func _draw() -> void:
 	if _filled > 0:
 		draw_rect(fill_rect(), fill)
 		drawn[&"fill"] = [fill_rect()]
+
+
+## The arrow blinks and the progress moves. Rasterize each fixed symbol just once.
+static func _make_glyph(kind: Goals.Kind) -> Texture2D:
+	var picture: Image = Image.create_empty(
+		int(GLYPH.size.x), int(GLYPH.size.y), false, Image.FORMAT_RGBA8
+	)
+	var y: int = 0
+	for row: String in SYMBOLS[kind]:
+		for x: int in row.length():
+			if row[x] == "#":
+				picture.set_pixel(x, y + 1, UiColours.colour(UiColours.FILL))
+				picture.set_pixel(x, y, UiColours.colour(UiColours.SOFT))
+		y += 1
+	return ImageTexture.create_from_image(picture)
 
 
 ## Draws [param pixels] ([code]#[/code] in [param colour]) at [param at], with a shadow in the

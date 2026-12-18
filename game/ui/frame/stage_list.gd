@@ -44,7 +44,7 @@ const BOB_SECONDS: float = 0.8
 ## spine, the skull and the guardian's name.
 const NUMBER_RIGHT: float = 36.0
 const SPINE_X: float = 44.0
-const SKULL_X: float = 52.0
+const SKULL_X: float = 51.0
 const NAME_X: float = 60.0
 ## The tick across the spine of a held stage's row, and of any other's.
 const HELD_TICK: Vector2 = Vector2(8, 1)
@@ -61,7 +61,9 @@ const TICK_GAP: float = 2.0
 const FLASH_SECONDS: float = 1.0
 const BLINK_SECONDS: float = 0.25
 ## A skull in 5x5 pixels, drawn in code: [code]#[/code] is bone.
-const SKULL: Array[String] = [".###.", "#####", "#.#.#", "#####", ".#.#."]
+const SKULL: Array[String] = [
+	".#####.", "#######", "#######", "#..#..#", "###.###", ".#####.", ".#.#.#."
+]
 ## Rows the list can scroll below the furthest stage ever reached.
 const BELOW_DEEPEST: int = 6
 ## Seconds without the mouse over the list before a scrolled list follows the party again.
@@ -606,6 +608,12 @@ func _draw_party_arrow(canvas: Control, box: Rect2) -> void:
 func _draw_rung(canvas: Control, depth: int, row: float) -> void:
 	var shown: Array[StringName] = marks(depth)
 	var middle: float = row + floorf(PITCH / 2.0)
+	if shown.has(&"guardian"):
+		_draw_keep(canvas, row, shown.has(&"guardian_beaten"))
+	elif shown.has(&"target"):
+		canvas.draw_rect(
+			Rect2(2, row + 1, SPINE_X - 3, PITCH - 2), UiColours.over(UiColours.GOLD, 0.09)
+		)
 	if depth == hovered:
 		var under := Rect2(1.0, row + 1.0, _width - 2.0, PITCH - 2.0)
 		_outline(canvas, under, UiColours.colour(UiColours.SOFT), &"hover")
@@ -613,7 +621,12 @@ func _draw_rung(canvas: Control, depth: int, row: float) -> void:
 		var lit := Rect2(1.0, row + 1.0, _width - 2.0, PITCH - 2.0)
 		_outline(canvas, lit, UiColours.colour(UiColours.GOLD), &"flash")
 		_outline(canvas, lit.grow(-1.0), UiColours.over(UiColours.GOLD, FramePiece.DIM_SHARE))
-	# The tick across the spine.
+	# The party descends through hollow stops. Held stages have a solid centre.
+	var edge: Color = UiColours.colour(UiColours.EDGE)
+	canvas.draw_rect(Rect2(SPINE_X - 2, middle - 2, 5, 5), edge)
+	canvas.draw_rect(Rect2(SPINE_X - 1, middle - 1, 3, 3), UiColours.colour(UiColours.FILL))
+	if shown.has(&"held"):
+		canvas.draw_rect(Rect2(SPINE_X - 1, middle - 1, 3, 3), UiColours.colour(UiColours.SOFT))
 	var held: bool = shown.has(&"held")
 	var tick: Vector2 = HELD_TICK if held else RUNG_TICK
 	var across := Rect2(Vector2(SPINE_X - tick.x / 2.0, middle), tick)
@@ -709,6 +722,22 @@ func _record(canvas: Control, kind: StringName, rect: Rect2) -> void:
 	var at: Array = drawn.get(kind, [])
 	at.append(Rect2(rect.position + canvas.position, rect.size))
 	drawn[kind] = at
+
+
+## A crenellated gate across the route. The windows go dark when the party wins.
+func _draw_keep(canvas: Control, row: float, beaten: bool) -> void:
+	var stone: Color = UiColours.colour(UiColours.MID)
+	var edge: Color = UiColours.colour(UiColours.EDGE)
+	var light: Color = edge if beaten else UiColours.colour(UiColours.FAINT)
+	canvas.draw_rect(Rect2(SPINE_X + 1, row + 2, _width - SPINE_X - 3, 16), stone)
+	canvas.draw_rect(Rect2(SPINE_X, row + 17, _width - SPINE_X - 2, 1), edge)
+	for i: int in 3:
+		var x: float = _width - 12 - i * 10
+		var top: float = row - (14 if i == 1 else 6)
+		canvas.draw_rect(Rect2(x, top, 8, row + 2 - top), stone)
+		for tooth: int in 3:
+			canvas.draw_rect(Rect2(x + tooth * 3, top - 2, 2, 2), stone)
+		canvas.draw_rect(Rect2(x + 3, top + 2, 2, 3), light)
 
 
 ## A guardian's skull at [param at] (its top-left), dim when beaten.

@@ -96,6 +96,8 @@ func _hash_of_run(order: Expedition.SidePaths, given: bool, caches: Array[int]) 
 ## The main scene laid out for [param room], its own processing off, with the tests'
 ## simulation, world, HUD and UI layer pointed at its own. The test frees it.
 func _orders_main(room: Vector2i) -> Main:
+	# At 960x540 the fixture's rest point is on Explore and would preview it after each click.
+	_mouse_rest = Vector2(320, 20)
 	var main: Main = make_main()
 	add_child(main)
 	for part: Node in [main.driver, main.world, main.effects, main.hud]:

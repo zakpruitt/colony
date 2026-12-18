@@ -88,6 +88,21 @@ var _fitted: Vector2i = Vector2i.ZERO
 var _windows: UiWindows
 
 
+class BarButton:
+	extends UiButton
+
+	func _draw() -> void:
+		var raised: bool = is_hovered() and not is_held() and not disabled
+		if raised:
+			draw_set_transform(Vector2.UP)
+		super._draw()
+		if raised:
+			draw_set_transform(Vector2.ZERO)
+			var box: Rect2 = icon_rect()
+			var shadow := Rect2(box.position.x + 3, box.end.y, 10, 1)
+			draw_rect(shadow, UiColours.colour(UiColours.EDGE))
+
+
 func _init() -> void:
 	name = "ButtonBar"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -129,7 +144,7 @@ func setup(ui: UiRoot, windows: UiWindows) -> void:
 	ui.frame.move_child(tag_layer, get_index() + 1)
 	windows.changed.connect(refresh)
 	item_rect_changed.connect(refresh)  # the tags stand on the buttons wherever they go
-	reset_button = UiButton.new(RESET_NAME)
+	reset_button = BarButton.new(RESET_NAME)
 	reset_button.name = "Reset"
 	reset_button.icon = _icon(&"reset")
 	reset_button.theme_type_variation = UiTheme.BAR_BUTTON
@@ -148,7 +163,7 @@ func rebuild() -> void:
 		var shown: UiWindow = _windows.window(id)
 		if buttons.has(id) or shown == null or not shown.on_bar:
 			continue
-		var button := UiButton.new(entry.short_name)
+		var button := BarButton.new(entry.short_name)
 		button.name = "Button_%s" % id
 		button.icon = shown.icon
 		button.theme_type_variation = UiTheme.BAR_BUTTON

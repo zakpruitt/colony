@@ -339,6 +339,10 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `hud.area_map` and `hud.tally`, so they hear the world's events from the start; their entries hand them
   to `UiRoot.setup`, which puts each in a window. `HelpPanel`, `JournalView` and `OrdersPanel` are
   made by their entries and advanced by `UiRoot.advance`; no content runs its own `_process`.
+  Help keeps its key data in `KeyBook.entries()` order and arranges the caps in four groups by
+  action. The journal reads the class and tone already on each entry for its story icon.
+  The empty journal and the pictured order buttons reuse `hero_landscape.gd`. A separate layer
+  draws the order emblem so the sky stays still when the pointer moves or the order changes.
   They open and close through their window (`WindowContent.open`), so without a `UiRoot` (a HUD-only
   test) they never open: such a test adds one. `UiBar` is the UI layer's bar.
   `AreaMapWindow` gives all open rows one stage scale. Each `AreaMapRow.Landscape` paints the
@@ -510,7 +514,10 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   (`StageScroll`: the top row as drawn, eased in the list's `advance`, the top the player scrolled
   to, following the party, the five seconds back to it, a flashed row brought on show) and
   `StageList.layout` (`StageLayout`: a row's rectangle, a mark's, the arrow's and the row under a
-  point). The layout asks the scroll, never the other way. `HeroFrameView` and `StageList` are
+  point). The stage list draws guardian keeps with the scrolling rungs, leaving the moving
+  diamond on its own layer. `GoalRow` picks a glyph by goal kind. A hit, level or pointer moves
+  only the portrait on its pennant, leaving the hero frame's hit area fixed.
+  The layout asks the scroll, never the other way. `HeroFrameView` and `StageList` are
   each held to 17 public methods by the `harness` step (rows in `CAPS`).
 - **Pictures and the moment** (spec 063, `game/ui/`): every ability, upgrade, paragon stat and microskill
   has a 16x16 picture, a part named for its id in one of `assets/sprites/ui/pictures_<group>.png`;

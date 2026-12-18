@@ -1,13 +1,13 @@
 class_name JournalView
 extends WindowContent
 ## The journal's entries on the UI layer: the content of the Journal window ([kbd]J[/kbd]). It
-## lists every entry the [Journal] keeps, newest first, each a row of one sentence: a 3x3 marker
+## lists every entry the [Journal] keeps, newest first, each a row of one sentence: a small icon
 ## at its left in the colour of the class it names ([method Journal.name_of]), else of its tone
 ## ([method Journal.tone_of]: gold for a gain, [code]soft[/code] for a loss or a miss); the
 ## sentence plain, [code]bone[/code] or [code]soft[/code] when that is its tone; when it happened
 ## in [code]faint[/code] at the right. A hairline parts two entries.
 ##
-## With no entries it is one line tall; it grows with its entries up to the room above the button
+## An open book welcomes the first entry. The list grows up to the room above the button
 ## bar, then the mouse wheel scrolls through all [constant Journal.CAPACITY]. While it scrolls it
 ## is a whole number of rows tall, the most that fit, and each turn of the wheel moves it
 ## [constant WHEEL_ROWS] rows on to a row's top, so no row is cut at either edge; its bar drags
@@ -16,14 +16,14 @@ extends WindowContent
 ## scroll in [member scroll].
 
 ## The marker's column, the marker in it at the left; the marker's size.
-const MARK_WIDTH: int = 8
-const MARK_SIZE: Vector2 = Vector2(3, 3)
+const MARK_WIDTH: int = 14
+const MARK_SIZE: Vector2 = Vector2(9, 9)
 ## The least width of the time's column, its time at the right, which leaves a gap after the
 ## sentence; wider, for a time past a hundred hours, by the widest time showing and
 ## [constant TIME_GAP]. The width of the sentence's column.
 const TIME_WIDTH: int = 44
 const TIME_GAP: int = 6
-const TEXT_WIDTH: int = 310
+const TEXT_WIDTH: int = 304
 ## UI pixels the scroll bar takes beside the rows when it shows.
 const SCROLL_ROOM: int = 12
 ## UI pixels above and below each hairline.
@@ -32,7 +32,8 @@ const RULE_GAP: int = 1
 const ROW_PITCH: int = UiText.LINE_HEIGHT + 2 * RULE_GAP + 1
 ## Rows a turn of the mouse wheel moves the list.
 const WHEEL_ROWS: int = 3
-const EMPTY: String = "Nothing yet: the party's deeds will be written here"
+const EMPTY: String = "Your party's story begins with its first adventure."
+const Landscape = preload("res://game/ui/windows/hero_landscape.gd")
 
 ## The rows' scrolling view, the content's one child.
 var scroll: ScrollContainer
@@ -41,15 +42,85 @@ var _journal: Journal
 var _lines: VBoxContainer
 var _rows: Array[HBoxContainer] = []
 var _rules: Array[ColorRect] = []
-var _markers: Array[ColorRect] = []
+var _markers: Array[StoryIcon] = []
 var _times: Array[Label] = []
 var _sentences: Array[Label] = []
+var _cover := Control.new()
 var _empty: Label
 ## True when the journal has written since the rows were last shown.
 var _dirty: bool = true
 ## Rows the wheel has turned that the list has not moved yet, less than one either way: a
 ## touchpad sends many small parts of a turn.
 var _wheel_rows: float = 0.0
+
+
+class StoryIcon:
+	extends Control
+	const FLAG: Array[String] = [
+		".#####...",
+		".######..",
+		".########",
+		".###.###.",
+		".#...##..",
+		".#.......",
+		".#.......",
+		".#.......",
+		"###......"
+	]
+	const SHIELD: Array[String] = [
+		"....#....",
+		"..#####..",
+		"#########",
+		"#...#...#",
+		"#...#...#",
+		".#..#..#.",
+		"..#.#.#..",
+		"...###...",
+		"....#...."
+	]
+	const HEART: Array[String] = [
+		".###..##.",
+		"####.####",
+		"###.#####",
+		"####..###",
+		".###.###.",
+		"..#.###..",
+		"...###...",
+		"....#...."
+	]
+	const STAR: Array[String] = [
+		"....#....",
+		".#..#....",
+		"...###...",
+		"..##.##..",
+		"###...###",
+		"..##.##..",
+		"...###...",
+		"....#..#.",
+		"....#...."
+	]
+	var color: Color
+	var _shape: Array[String] = []
+
+	func tell(tone: StringName, named: Journal.Named) -> void:
+		var ink: Color = UiColours.colour(named.tint if named != null else tone)
+		var shape: Array[String] = FLAG
+		if named != null:
+			shape = SHIELD
+		elif tone == UiColours.GOLD:
+			shape = STAR
+		elif tone == UiColours.SOFT:
+			shape = HEART
+		if color != ink or _shape != shape:
+			color = ink
+			_shape = shape
+			queue_redraw()
+
+	func _draw() -> void:
+		for y: int in _shape.size():
+			for x: int in _shape[y].length():
+				if _shape[y][x] == "#":
+					draw_rect(Rect2(x, y, 1, 1), color)
 
 
 func _init() -> void:
@@ -67,7 +138,16 @@ func _init() -> void:
 	_lines.add_theme_constant_override(&"separation", RULE_GAP)
 	_lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_lines)
+	_cover.custom_minimum_size.y = 44
+	_cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lines.add_child(_cover)
+	var scene := Landscape.new(UiColours.GOLD, 2)
+	scene.show_behind_parent = true
+	_cover.add_child(scene)
+	scene.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_cover.draw.connect(_book)
 	_empty = UiText.label(EMPTY, UiColours.SOFT)
+	_empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_lines.add_child(_empty)
 	for i: int in Journal.CAPACITY:
 		_add_row(i)
@@ -100,6 +180,7 @@ func refresh() -> void:
 	_dirty = false
 	var kept: int = _journal.count()
 	_empty.visible = kept == 0
+	_cover.visible = kept == 0
 	for i: int in _rows.size():
 		var has: bool = i < kept
 		_rows[i].visible = has
@@ -124,7 +205,7 @@ func row(index: int) -> Control:
 	return _rows[index]
 
 
-func marker(index: int) -> ColorRect:
+func marker(index: int) -> StoryIcon:
 	return _markers[index]
 
 
@@ -152,9 +233,7 @@ func _shown() -> void:
 func _show_entry(index: int) -> void:
 	var tone: StringName = _journal.tone_of(index)
 	var named: Journal.Named = _journal.name_of(index)
-	var mark: Color = UiColours.colour(named.tint if named != null else tone)
-	if _markers[index].color != mark:
-		_markers[index].color = mark
+	_markers[index].tell(tone, named)
 	WindowText.set_text(_sentences[index], _journal.sentence_of(index))
 	WindowText.set_colour(
 		_sentences[index], UiColours.SOFT if tone == UiColours.SOFT else UiColours.BONE
@@ -188,6 +267,27 @@ func _fit() -> void:
 ## Takes a turn of the mouse wheel over the rows or their bar: [constant WHEEL_ROWS] rows on, from
 ## the row at the top edge, to a row's top, within the list's ends. A part of a turn (its event's
 ## [member InputEventMouseButton.factor]) adds up, and the list moves once it makes a whole row.
+func _book() -> void:
+	var mid: float = floorf(_cover.size.x / 2)
+	var light: Color = UiColours.colour(UiColours.GOLD)
+	var page: Color = UiColours.colour(UiColours.BONE)
+	var line: Color = UiColours.colour(UiColours.FAINT)
+	var dark: Color = UiColours.colour(UiColours.FILL)
+	for side: int in [-1, 1]:
+		_cover.draw_set_transform(Vector2(mid, 26), 0, Vector2(side * 2, 2))
+		_cover.draw_rect(Rect2(0, -4, 11, 10), dark)
+		_cover.draw_rect(Rect2(0, -3, 10, 8), light)
+		_cover.draw_rect(Rect2(0, -4, 9, 8), page)
+		_cover.draw_rect(Rect2(1, -5, 6, 8), page)
+		_cover.draw_rect(Rect2(0, -4, 1, 8), line)
+		for y: int in [-3, -1, 1]:
+			_cover.draw_rect(Rect2(2, y, 5 if y < 0 else 3, 1), line)
+	_cover.draw_set_transform(Vector2.ZERO)
+	_cover.draw_rect(Rect2(mid + 8, 28, 4, 10), light)
+	_cover.draw_rect(Rect2(mid - 1, 4, 2, 8), light)
+	_cover.draw_rect(Rect2(mid - 4, 7, 8, 2), light)
+
+
 func _on_wheel(event: InputEvent) -> void:
 	var turn: InputEventMouseButton = event as InputEventMouseButton
 	if turn == null or not turn.pressed:
@@ -237,7 +337,7 @@ func _add_row(index: int) -> void:
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.custom_minimum_size = Vector2(MARK_WIDTH, UiText.LINE_HEIGHT)
 	line_row.add_child(column)
-	var mark := ColorRect.new()
+	var mark := StoryIcon.new()
 	mark.name = "Marker"
 	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mark.size = MARK_SIZE

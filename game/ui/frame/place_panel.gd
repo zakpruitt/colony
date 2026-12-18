@@ -312,6 +312,10 @@ func _draw() -> void:
 	rule_drawn = _rule
 	rule_colour = UiColours.colour(UiColours.EDGE)
 	draw_rect(_rule, rule_colour)
+	var end: float = area_button.position.x + BUTTON_X - 4
+	draw_rect(Rect2(1, 1, end - 1, HEIGHT - 4), UiColours.colour(UiColours.MID))
+	for i: int in 3:
+		draw_rect(Rect2(end - 6 + i * 2, HEIGHT - 5 - i * 2, 2, 2), rule_colour)
 
 
 ## A quiet button of the first row called [param called], reading [param text], as tall as the

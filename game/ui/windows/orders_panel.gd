@@ -1,9 +1,9 @@
 class_name OrdersPanel
 extends WindowContent
 ## The party's orders: one row per order, its name bold in a column, a button per choice with the
-## one in force lit, and what that choice means in a full sentence after them, in
+## one in force lit, and what that choice means in a full sentence above them, in
 ## [code]soft[/code]; with the mouse on a choice the sentence is that choice's, and back as the
-## mouse leaves. A hairline parts two rows. Every choice's button is as wide as the widest, so a
+## mouse leaves. A hairline parts two rows. Choices share the width equally, so a
 ## change lights a button and moves nothing. It is the content of the Orders window ([kbd]O[/kbd],
 ## its button on the button bar, or a click on a held guardian's goal); it never pauses the game.
 ##
@@ -23,7 +23,7 @@ const GUARDIAN_NAMES: Array[String] = ["Challenge", "Hold"]
 const SIDE_PATH_NAMES: Array[String] = ["Explore", "Press on"]
 ## Each order's choices, by order.
 const CHOICE_NAMES: Array[Array] = [PACE_NAMES, GUARDIAN_NAMES, SIDE_PATH_NAMES]
-## Each choice explained in one full sentence, by order then value: the line beside its row.
+## Each choice explained in one full sentence, by order then value: the line over its row.
 const LINES: Array[Array] = [
 	[
 		"Cautious: the party rests when any hero drops below 80% health.",
@@ -86,6 +86,122 @@ var _asked_tick: int = 0
 var _pointed: Array[int] = [-1, -1, -1]
 
 
+class OrderCard:
+	extends UiButton
+	const Landscape = preload("res://game/ui/windows/hero_landscape.gd")
+	const EMBLEMS: Array[Array] = [
+		[
+			"..#...#..",
+			".###.###.",
+			"#########",
+			"#########",
+			".#######.",
+			"..#####..",
+			"...###...",
+			"....#...."
+		],
+		[
+			"#.......#",
+			"##.....##",
+			".##...##.",
+			"..##.##..",
+			"...###...",
+			".#.###.#.",
+			"..##.##..",
+			".##...##.",
+			"#..#.#..#"
+		],
+		[
+			"....#...#",
+			"...######",
+			"....#...#",
+			"#...#....",
+			"######...",
+			"#...#....",
+			"....#....",
+			"....#....",
+			"...###..."
+		],
+		[
+			"....#....",
+			"..#####..",
+			"#########",
+			"#...#...#",
+			"#...#...#",
+			".#..#..#.",
+			"..#.#.#..",
+			"...###...",
+			"....#...."
+		],
+		[
+			".....#...",
+			".....##..",
+			".....###.",
+			"#########",
+			"#########",
+			".....###.",
+			".....##..",
+			".....#..."
+		],
+	]
+	var _picture: Control
+	var _sign := Control.new()
+	var _order: int
+	var _value: int
+
+	func _init(words: String, order: int, value: int) -> void:
+		super(words)
+		_order = order
+		_value = value
+		custom_minimum_size.y = 70
+		_picture = Landscape.new(UiColours.SOFT, [value, 0, 3][order] as int)
+		add_child(_picture)
+		_picture.position = Vector2(2, 2)
+		_sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_picture.add_child(_sign)
+		_sign.draw.connect(_emblem)
+		resized.connect(_fit_picture)
+
+	func _fit_picture() -> void:
+		_picture.size = Vector2(size.x - 4, 46)
+
+	func name_rect() -> Rect2:
+		var box: Rect2 = super.name_rect()
+		box.position.y = size.y - 17
+		return box
+
+	func _draw() -> void:
+		super._draw()
+		_sign.queue_redraw()
+
+	func _emblem() -> void:
+		var x: float = floorf(_picture.size.x / 2)
+		var lift: int = -1 if is_held() else (2 if is_hovered() else 0)
+		var light: Color = UiColours.colour(UiColours.GOLD if lit else UiColours.BONE)
+		var dark: Color = UiColours.colour(UiColours.FILL)
+		var index: int = 0
+		if _order == PartyOrders.GUARDIANS:
+			index = 1 if _value == Expedition.GuardianOrder.CHALLENGE else 3
+		elif _order == PartyOrders.SIDE_PATHS:
+			index = 2 if _value == Expedition.SidePaths.EXPLORE else 4
+		var y: float = 12 - lift
+		for row: String in EMBLEMS[index]:
+			for col: int in row.length():
+				if row[col] == "#":
+					var at := Rect2(x - 9 + col * 2, y, 2, 2)
+					_sign.draw_rect(Rect2(at.position + Vector2.DOWN * 2, at.size), dark)
+					_sign.draw_rect(at, light)
+			y += 2
+		if _order == PartyOrders.PACE:
+			for i: int in 5:
+				var pip := Rect2(x - 17 + i * 7, 34 - lift, 6, 3)
+				_sign.draw_rect(pip.grow(1), dark)
+				_sign.draw_rect(pip, light if i < 4 - _value else UiColours.colour(UiColours.EDGE))
+		if lit:
+			_sign.draw_rect(Rect2(4, 4, 5, 5), light)
+			_sign.draw_rect(Rect2(5, 5, 3, 3), dark)
+
+
 func _init() -> void:
 	name = "OrdersPanel"
 	closes_away = false
@@ -96,10 +212,6 @@ func _init() -> void:
 func setup(simulation: Simulation, tips: UiTip) -> void:
 	_simulation = simulation
 	add_theme_constant_override(&"separation", ROW_GAP)
-	var choice_wide: int = _choice_width()
-	var most: int = 0
-	for names: Array in CHOICE_NAMES:
-		most = maxi(most, names.size())
 	for order: int in ORDER_NAMES.size():
 		if order > 0:
 			rules.append(_rule())
@@ -116,15 +228,14 @@ func setup(simulation: Simulation, tips: UiTip) -> void:
 		var choices := HBoxContainer.new()
 		choices.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		choices.add_theme_constant_override(&"separation", CHOICE_GAP)
-		choices.custom_minimum_size.x = most * choice_wide + (most - 1) * CHOICE_GAP
-		line_row.add_child(choices)
+		add_child(choices)
 		var names: Array[String] = []
 		names.assign(CHOICE_NAMES[order])
 		var buttons: Array[UiButton] = []
 		for value: int in names.size():
-			var button := UiButton.new(names[value])
+			var button := OrderCard.new(names[value], order, value)
 			button.name = names[value]
-			button.custom_minimum_size.x = choice_wide
+			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			button.pressed.connect(choose.bind(order, value))
 			button.mouse_entered.connect(_point.bind(order, value))
 			button.mouse_exited.connect(_point.bind(order, -1))
@@ -203,21 +314,10 @@ func _hidden() -> void:
 	advance(0.0)
 
 
-## The mouse is on choice [param value] of [param order], or off its choices for -1: the line
-## says what that choice means, or what the one in force does.
+## The explanation previews the choice under the mouse until the pointer leaves.
 func _point(order: int, value: int) -> void:
 	_pointed[order] = value
 	advance(0.0)
-
-
-## The width of every choice's button: the widest choice's words in the button's font, with its
-## padding.
-static func _choice_width() -> int:
-	var widest: int = 0
-	for names: Array in CHOICE_NAMES:
-		for choice: String in names:
-			widest = maxi(widest, UiText.width(choice, true) - UiText.SPACING)
-	return widest + 2 * (UiTheme.BUTTON_PAD_X + 1)
 
 
 ## A one-pixel [code]edge[/code] hairline across the rows.

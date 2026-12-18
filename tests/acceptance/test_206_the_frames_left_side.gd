@@ -432,10 +432,10 @@ func test_r4_the_goals_are_rows_on_one_plate() -> void:
 			assert_eq(row.size.x, view.size.x - 2.0, "%s: its inner width" % said)
 			assert_true(row.get_theme_stylebox(&"normal") is StyleBoxEmpty, "%s: no border" % said)
 			assert_true(row.get_theme_stylebox(&"hover") is StyleBoxEmpty, "%s: none" % said)
-			assert_eq(_drawn_as(row.drawn, &"square"), [GoalRow.SQUARE], "%s: its square" % said)
-			assert_eq(GoalRow.SQUARE.size, Vector2(3, 3), "%s: 3 by 3" % said)
+			assert_eq(_drawn_as(row.drawn, &"glyph"), [GoalRow.GLYPH], "%s: its goal glyph" % said)
+			assert_eq(GoalRow.GLYPH.size, Vector2(7, 8), "%s: seven pixels and shadow" % said)
 			assert_eq(
-				_shade(row.drawn_colours, &"square"), UiColours.colour(&"soft"), "%s: soft" % said
+				_shade(row.drawn_colours, &"glyph"), UiColours.colour(&"soft"), "%s: soft" % said
 			)
 			assert_eq(_colour(row.sentence_label), UiColours.colour(&"bone"), "%s: bone" % said)
 			assert_eq(row.sentence_label.get_theme_font(&"font"), UiText.font(), "%s" % said)
