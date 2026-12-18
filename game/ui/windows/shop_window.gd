@@ -1,8 +1,8 @@
 class_name ShopWindow
 extends WindowContent
-## The Camp window on the UI layer, in four tabs under a row of tab buttons, as the tally has its
-## row. The Upgrades tab is the upgrade shop: one row ([ShopRow]) per upgrade of the Camp's shelf
-## in shop order, an [code]edge[/code] hairline between rows, then at its foot a sentence in
+## The Camp window on the UI layer, under a view of the party at the fire. The Upgrades tab is
+## the upgrade shop: one row ([ShopRow]) per upgrade of the Camp's shelf in shop order,
+## an [code]edge[/code] hairline between rows, then at its foot a sentence in
 ## [code]soft[/code] saying what Auto-buy does; the Auto-buy switch, a quiet button lit while it
 ## is on, stands at the right of the tab row while either shelf shows. The Colony tab lists the
 ## Colony's shelf the same way, each row's number key its place on that shelf, with its own
@@ -33,6 +33,8 @@ extends WindowContent
 
 ## Its four tabs, in the order of their buttons.
 enum Page { UPGRADES, COLONY, HEROES, PETS }
+
+const Campsite = preload("res://game/ui/windows/campsite.gd")
 
 ## The window's id and title (its key is its entry's, in [WindowBook]).
 const ID: StringName = &"shop"
@@ -91,13 +93,17 @@ var moment: UiMoment:
 		moment = value
 		if heroes != null:
 			heroes.moment = value
+		if pets != null:
+			pets.moment = value
 
+var campsite := Campsite.new()
 var _simulation: Simulation
 var _world: World
 var _page: Page = Page.UPGRADES
 ## The Upgrades tab and the Colony tab.
 var _upgrades: VBoxContainer
 var _colony: VBoxContainer
+var _colony_page: VBoxContainer
 ## Each shelf's rows, in shop order: what the number keys buy on its tab.
 var _shelves: Dictionary[Page, Array] = {Page.UPGRADES: [], Page.COLONY: []}
 ## The purchases the player asked for that have not been heard yet: each upgrade, and the tick it
@@ -124,13 +130,16 @@ func _init() -> void:
 func setup(simulation: Simulation, world: World) -> void:
 	_simulation = simulation
 	_world = world
+	add_child(campsite)
+	campsite.setup(simulation, world)
 	var tabs := HBoxContainer.new()
 	tabs.name = "Tabs"
 	tabs.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tabs.add_theme_constant_override(&"separation", 2)
+	tabs.add_theme_constant_override(&"separation", 12)
 	add_child(tabs)
 	for i: int in TAB_NAMES.size():
 		var tab := UiButton.new(TAB_NAMES[i])
+		tab.quiet = true
 		tab.name = "%sTab" % TAB_NAMES[i]
 		tab.pressed.connect(set_page.bind(i as Page))
 		tabs.add_child(tab)
@@ -146,8 +155,10 @@ func setup(simulation: Simulation, world: World) -> void:
 	auto_buy_button.quiet = true
 	auto_buy_button.pressed.connect(toggle_auto_buy)
 	tabs.add_child(auto_buy_button)
+	add_child(_rule())
 	_upgrades = _shelf("Upgrades")
-	colony_scroll = _scroll("ColonyScroll")
+	_colony_page = _shelf("ColonyPage")
+	colony_scroll = _scroll("ColonyScroll", _colony_page)
 	_colony = _shelf("Colony", colony_scroll)
 	for id: StringName in Content.upgrade_ids():
 		var tab: Page = Page.UPGRADES
@@ -164,12 +175,13 @@ func setup(simulation: Simulation, world: World) -> void:
 		rows.append(row)
 	auto_buy_caption = _foot(_upgrades, AUTO_BUY_LINE)
 	auto_buy_caption.name = "AutoBuyCaption"
-	_foot(_colony, COLONY_LINE).name = "ColonyCaption"
+	_foot(_colony_page, COLONY_LINE).name = "ColonyCaption"
 	if world != null:
 		world.listeners.hear(_on_sim_event, [SimEvent.Kind.UPGRADE_BOUGHT])
 	_build_heroes(simulation, world)
 	pets_scroll = _scroll("PetsScroll")
 	pets = PetsTab.new()
+	pets.moment = moment
 	pets_scroll.add_child(pets)
 	pets.setup(simulation, world, _upgrades.get_combined_minimum_size().x - SCROLL_ROOM)
 	_fit_heroes()
@@ -191,13 +203,13 @@ func _shelf(page_name: String, holder: Control = null) -> VBoxContainer:
 
 
 ## A tab's scroll, up and down only, added to the window.
-func _scroll(scroll_name: String) -> ScrollContainer:
+func _scroll(scroll_name: String, holder: Control = self) -> ScrollContainer:
 	var made := ScrollContainer.new()
 	made.name = scroll_name
 	made.mouse_filter = Control.MOUSE_FILTER_PASS
 	made.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	made.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	add_child(made)
+	holder.add_child(made)
 	return made
 
 
@@ -270,6 +282,8 @@ func advance(delta: float) -> void:
 	if open_now and _page == Page.PETS:
 		pets.refresh()
 	if open_now:
+		if campsite.visible:
+			campsite.refresh()
 		# An empty look forgets what was counted, so the tag is counted anew as the window closes.
 		_counted_from.begin()
 		_counted_from.changed()
@@ -370,6 +384,17 @@ func set_page(which: Page) -> void:
 
 
 func _shown() -> void:
+	# Let the window manager cascade below an open hero's title bar in a short room.
+	campsite.visible = true
+	var ui: UiRoot = _layer()
+	if ui != null and ui.bar != null:
+		var bottom: float = ui.window_area().end.y
+		var top: float = window().position.y
+		for other: UiWindow in ui.windows.order():
+			if other is HeroWindow and other.is_open():
+				top = maxf(top, other.position.y + HeroWindows.CASCADE.y)
+		if top + window().get_combined_minimum_size().y > bottom:
+			campsite.visible = false
 	_fit_heroes()
 	advance(0.0)
 
@@ -425,16 +450,21 @@ func _build_heroes(simulation: Simulation, world: World) -> void:
 ## worked out again as it opens, as the tab changes and as the cards change.
 func _fit_heroes() -> void:
 	var upgrades: Vector2 = _upgrades.get_combined_minimum_size()
-	var colony := Vector2(upgrades.x, minf(upgrades.y, _room_below()))
+	var available: float = _room_below()
+	var page_size := Vector2(upgrades.x, minf(upgrades.y, available))
+	var foot: float = (
+		_colony_page.get_combined_minimum_size().y - colony_scroll.custom_minimum_size.y
+	)
+	var colony := Vector2(page_size.x, maxf(0, page_size.y - foot))
 	if colony_scroll.custom_minimum_size != colony:
 		colony_scroll.custom_minimum_size = colony
 	if pets != null:
 		pets.fit_width(upgrades.x - SCROLL_ROOM)
-		if pets_scroll.custom_minimum_size != colony:
-			pets_scroll.custom_minimum_size = colony
+		if pets_scroll.custom_minimum_size != page_size:
+			pets_scroll.custom_minimum_size = page_size
 	heroes.fit_width(upgrades.x - SCROLL_ROOM)
 	var tall: float = maxf(heroes.get_combined_minimum_size().y, upgrades.y)
-	var room := Vector2(upgrades.x, minf(tall, _room_below()))
+	var room := Vector2(upgrades.x, minf(tall, available))
 	if heroes_scroll.custom_minimum_size != room:
 		heroes_scroll.custom_minimum_size = room
 
@@ -444,15 +474,14 @@ func _fit_heroes() -> void:
 ## layer with a bar.
 func _room_below() -> float:
 	var holder: UiWindow = window()
-	var node: Node = holder
-	while node != null and not node is UiRoot:
-		node = node.get_parent()
-	var ui: UiRoot = node as UiRoot
+	var ui: UiRoot = _layer()
 	if ui == null or ui.bar == null:
 		return INF
 	var page_tall: float = _upgrades.get_combined_minimum_size().y
 	if _page == Page.HEROES:
 		page_tall = heroes_scroll.custom_minimum_size.y
+	elif _page == Page.COLONY:
+		page_tall = _colony_page.get_combined_minimum_size().y
 	elif _page == Page.PETS:
 		page_tall = pets_scroll.custom_minimum_size.y
 	var around: float = holder.get_combined_minimum_size().y - page_tall
@@ -462,7 +491,7 @@ func _room_below() -> float:
 
 func _show_page() -> void:
 	_upgrades.visible = _page == Page.UPGRADES
-	colony_scroll.visible = _page == Page.COLONY
+	_colony_page.visible = _page == Page.COLONY
 	auto_buy_button.visible = _shelves.has(_page)
 	heroes_scroll.visible = _page == Page.HEROES
 	if pets_scroll != null:

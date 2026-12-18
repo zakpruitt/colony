@@ -311,6 +311,10 @@ func _paint_box() -> void:
 			draw_rect(whole.grow(-1.0), plate)
 	elif plate.a > 0.0:
 		draw_rect(whole, plate)
+	if not disabled and plate.a > 0.0 and size.x > 6:
+		var rim: Color = UiColours.colour(UiColours.BONE)
+		rim.a = plate.a * (0.05 + 0.10 * _under)
+		draw_rect(Rect2(3, size.y - 2 if is_held() else 1.0, size.x - 6, 1), rim)
 	if disabled and not quiet:
 		for dash: Rect2 in gaps(size):
 			draw_rect(dash, plate)

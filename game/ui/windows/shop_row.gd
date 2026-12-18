@@ -6,7 +6,7 @@ extends Control
 ## [code]edge[/code] border), the rank a small [code]soft[/code] number at the box's lower right.
 ## Beside it the text column: the number key ([code]faint[/code]), the name in bold
 ## [code]bone[/code] and [code]rank / most[/code] at the column's right in [code]soft[/code];
-## under them the ranks as a 2-pixel line ([ShopPips]); under that what the upgrade gives now in
+## under them the ranks as a segmented bar ([ShopPips]); under that what the upgrade gives now in
 ## plain [code]bone[/code], [code]>[/code] in [code]faint[/code] and what the next rank gives,
 ## [code]gold[/code] when it can be bought now ([code]Damage and healing +15%  >  +20%[/code]).
 ## At the right a buy button [constant BUTTON_WIDE] wide with the price, which offers while the
@@ -34,16 +34,17 @@ extends Control
 ## The row's size and its parts' places, in UI pixels: the picture's box, the gap either side of
 ## the text column, the buy button's width, the tops of the two lines and of the pips.
 const WIDTH: int = 390
-const HEIGHT: int = 44
-const BOX: int = 28
-const GAP: int = 8
+const HEIGHT: int = 48
+const BOX: int = 38
+const GAP: int = 6
+const SCROLL_INSET: int = 8
 const BUTTON_WIDE: int = 96
 const EACH_BUTTON_WIDE: int = 136
 ## How strongly a row waiting for its guardian is drawn.
 const CLOSED_ALPHA: float = 0.5
-const FIRST_LINE: int = 5
-const PIPS_TOP: int = 20
-const SECOND_LINE: int = 25
+const FIRST_LINE: int = 6
+const PIPS_TOP: int = 22
+const SECOND_LINE: int = 30
 ## Seconds the rank on the box takes to roll to its new value after a purchase, and how far a
 ## number rolls, in UI pixels.
 const STEP_SECONDS: float = 0.3
@@ -51,7 +52,8 @@ const ROLL: float = 6.0
 ## UI pixels from the box's right and bottom edges to the rank's ink, and from its top and left
 ## to the picture's, so the rank covers as little of the picture as it can.
 const RANK_INSET: int = 2
-const PICTURE_INSET: int = 4
+const PICTURE_INSET: int = 3
+const PRICE_HEIGHT: int = 28
 ## The words in the button's place at the top rank, and where a Needs line names the place its
 ## resource comes from (dropped first when the line will not fit), and what ends a cut line.
 const MASTERED: String = "Mastered"
@@ -122,18 +124,21 @@ func _init(upgrade_id: StringName, index: int) -> void:
 	id = upgrade_id
 	name = "Row%d" % (index + 1)
 	mouse_filter = Control.MOUSE_FILTER_PASS
-	custom_minimum_size = Vector2(WIDTH, HEIGHT)
 	mouse_entered.connect(show_under_mouse.bind(true))
 	mouse_exited.connect(show_under_mouse.bind(false))
 	var def: UpgradeDef = Content.upgrade(upgrade_id)
 	if def.every_resource:
 		_button_wide = EACH_BUTTON_WIDE
+	var width: int = WIDTH - (SCROLL_INSET if def.every_resource else 0)
+	custom_minimum_size = Vector2(width, HEIGHT)
 	picture = UiIcon.picture(upgrade_id)
 	icon = Control.new()
 	icon.name = "Icon"
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icon.position = box_rect().position
 	icon.size = box_rect().size
+	icon.draw.connect(_draw_icon)
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(icon)
 	var column: Rect2 = text_column(_button_wide)
 	var head: HBoxContainer = _row_at("Head", FIRST_LINE, 4)
@@ -163,21 +168,23 @@ func _init(upgrade_id: StringName, index: int) -> void:
 	buy_button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	# The price is drawn in the plain weight, so it is measured in it.
 	buy_button.add_theme_font_override(&"font", UiText.font())
-	buy_button.custom_minimum_size = Vector2(_button_wide, UiTheme.BUTTON_HEIGHT)
-	buy_button.position = Vector2(
-		WIDTH - _button_wide, floorf((HEIGHT - UiTheme.BUTTON_HEIGHT) / 2.0)
-	)
+	buy_button.custom_minimum_size = Vector2(_button_wide, PRICE_HEIGHT)
+	buy_button.position = Vector2(width - _button_wide, floorf((HEIGHT - PRICE_HEIGHT) / 2.0))
 	buy_button.size = buy_button.custom_minimum_size
 	add_child(buy_button)
+	buy_button.mouse_entered.connect(_lift.bind(true))
+	buy_button.mouse_exited.connect(_lift.bind(false))
+	buy_button.visibility_changed.connect(_lift.bind(false))
 	mastered_label = UiText.label(MASTERED, UiColours.SOFT)
 	mastered_label.name = "Mastered"
 	mastered_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	mastered_label.position = Vector2(
-		WIDTH - _button_wide, floorf((HEIGHT - UiText.LINE_HEIGHT) / 2.0)
+		width - _button_wide, floorf((HEIGHT - UiText.LINE_HEIGHT) / 2.0)
 	)
 	mastered_label.size = Vector2(_button_wide, UiText.LINE_HEIGHT)
 	mastered_label.visible = false
 	add_child(mastered_label)
+	mastered_label.draw.connect(_check_mark)
 
 
 ## The picture's box, in the row's pixels: at its left, in the middle of its height.
@@ -189,7 +196,8 @@ static func box_rect() -> Rect2:
 ## [param button_wide] wide, as tall as the row.
 static func text_column(button_wide: int = BUTTON_WIDE) -> Rect2:
 	var left: float = BOX + GAP
-	return Rect2(left, 0, WIDTH - button_wide - GAP - left, HEIGHT)
+	var width: int = WIDTH - (SCROLL_INSET if button_wide == EACH_BUTTON_WIDE else 0)
+	return Rect2(left, 0, width - button_wide - GAP - left, HEIGHT)
 
 
 ## What one rank of [param def] gives, as a sentence: "Each rank gives +5% damage and healing."
@@ -314,7 +322,7 @@ static func _needs_of_each(party: Party, gold: int, each: int, shortened: bool) 
 		var noun: String = ResourceIcon.named(named, most)
 		return "Needs %s more %s" % [_missing(most, shortened), noun]
 	if count > 1:
-		var many: String = _counted(count, "resources")
+		var many: String = "%d resources" % count if shortened else _counted(count, "resources")
 		var words: String = "Needs %s more of %s" if least == most else "Needs up to %s of %s"
 		return words % [_missing(most, shortened), many]
 	if gold > 0:
@@ -393,7 +401,8 @@ static func _swap_of_each(
 	var short_of: String = short_named if shorts == 1 else "of %s" % _counted(shorts, "")
 	var paying: String = "pays %s" % pays_named
 	if pays != 1:
-		paying = "others pay %s" % _paying(over_all, shortened)
+		var phrase: String = "pays %s" if shortening == 2 else "others pay %s"
+		paying = phrase % _paying(over_all, shortened)
 	return "Short %s: %s" % [short_of.strip_edges(), paying]
 
 
@@ -747,6 +756,29 @@ func _show_numbers(def: UpgradeDef, rank: int, upgrades: Upgrades, party: Party)
 	WindowText.set_colour(next_label, UiColours.GOLD if _affordable else UiColours.SOFT)
 
 
+func _lift(raised: bool) -> void:
+	var lift: int = 1 if raised and not buy_button.disabled else 0
+	buy_button.position.y = floorf((HEIGHT - PRICE_HEIGHT) / 2.0) - lift
+
+
+func _check_mark() -> void:
+	var x: float = mastered_label.size.x - WindowText.ink(mastered_label) - 16
+	var ink: Color = UiColours.colour(UiColours.SOFT)
+	for j: int in 4:
+		mastered_label.draw_rect(Rect2(x + j, 5 + j, 2, 2), ink)
+	for j: int in 7:
+		mastered_label.draw_rect(Rect2(x + 3 + j, 8 - j, 2, 2), ink)
+
+
+func _draw_icon() -> void:
+	var at := Vector2(PICTURE_INSET, PICTURE_INSET)
+	if _under_mouse:
+		at.y -= 1
+	icon.draw_texture_rect(picture, Rect2(at, UiIcon.PICTURE_SIZE * 2), false)
+	icon.draw_set_transform(-box_rect().position)
+	_draw_rank()
+
+
 func _draw() -> void:
 	draws += 1
 	drawn_rects.clear()
@@ -756,14 +788,27 @@ func _draw() -> void:
 	var box: Rect2 = box_rect()
 	_paint(box, UiColours.colour(UiColours.EDGE))
 	_paint(box.grow(-1.0), UiColours.colour(UiColours.MID))
-	var at: Vector2 = box.position + Vector2(PICTURE_INSET, PICTURE_INSET)
-	draw_texture_rect(picture, Rect2(at, UiIcon.PICTURE_SIZE), false)
+	var corner: Color = UiColours.colour(UiColours.MID if _under_mouse else UiColours.FILL)
+	for j: int in 4:
+		var cut: int = 4 - j
+		for y: float in [box.position.y + j, box.end.y - 1 - j]:
+			draw_rect(Rect2(0, y, cut, 1), corner)
+			draw_rect(Rect2(BOX - cut, y, cut, 1), corner)
+			draw_rect(Rect2(cut, y, 1, 1), UiColours.colour(UiColours.EDGE))
+			draw_rect(Rect2(BOX - cut - 1, y, 1, 1), UiColours.colour(UiColours.EDGE))
+	icon.queue_redraw()
+
+
+func _draw_rank() -> void:
+	var box: Rect2 = box_rect()
 	rank_colour = UiColours.colour(UiColours.SOFT)
 	var shown: float = rank_shown()
 	var low: int = floori(shown)
 	var share: float = shown - low
 	rank_drawn = str(roundi(shown))
 	rank_at = _rank_place(low, 0.0)
+	var badge: float = rank_at.x - 2
+	icon.draw_rect(Rect2(badge, box.end.y - 14, BOX - badge, 14), UiColours.colour(UiColours.FILL))
 	if share <= 0.0:
 		_rank_text(low, 0.0, 1.0)
 		return
@@ -792,8 +837,10 @@ func _rank_text(rank: int, drop: float, alpha: float) -> void:
 	shadow.a = alpha
 	var colour: Color = rank_colour
 	colour.a = alpha
-	draw_string(font, at + Vector2.ONE, text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.SIZE, shadow)
-	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.SIZE, colour)
+	icon.draw_string(
+		font, at + Vector2.ONE, text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.SIZE, shadow
+	)
+	icon.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.SIZE, colour)
 
 
 func _paint(rect: Rect2, colour: Color) -> void:

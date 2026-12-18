@@ -2,7 +2,7 @@ class_name ShopPips
 extends Control
 ## An upgrade's ranks under its name on its Camp row: one line [constant HEIGHT] pixels tall
 ## across the row's text column, [code]soft[/code] for the ranks held on [code]mid[/code] for
-## the rest, with a one-pixel [code]fill[/code] notch after every fifth rank so the ranks can be
+## the rest, with a three-pixel [code]fill[/code] notch after every fifth rank so the ranks can be
 ## counted at a glance. A rank bought sends one glint across the ranks held ([method glint]), the
 ## band a bar's glint is ([constant UiBar.GLINT_WIDE] pixels of [code]white[/code] at
 ## [constant UiBar.GLINT_SHARE] over the fill, crossing in [constant UiBar.GLINT_SECONDS]).
@@ -11,7 +11,7 @@ extends Control
 ## glint crosses it.
 
 ## The line's height in UI pixels.
-const HEIGHT: int = 2
+const HEIGHT: int = 4
 
 ## What the last draw painted, in order (the track, the ranks held, the glint while one crosses,
 ## then the notches), and each one's colour. Tests read them.
@@ -135,8 +135,11 @@ func _draw() -> void:
 			var white: Color = UiColours.colour(UiColours.WHITE)
 			_paint(Rect2(x, 0, band, HEIGHT), soft.lerp(white, UiBar.GLINT_SHARE))
 	var notch: Color = UiColours.colour(UiColours.FILL)
-	for i: int in range(4, _count - 1, 5):
-		_paint(Rect2(_edge(i + 1), 0, 1, HEIGHT), notch)
+	for i: int in range(1, _count):
+		if i % 5 == 0:
+			_paint(Rect2(_edge(i), 0, 3, HEIGHT), notch)
+		elif wide >= _count * 6:
+			draw_rect(Rect2(_edge(i), 0, 1, HEIGHT), notch)
 
 
 func _paint(box: Rect2, colour: Color) -> void:

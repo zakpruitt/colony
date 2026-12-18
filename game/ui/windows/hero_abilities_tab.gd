@@ -30,12 +30,13 @@ extends Control
 ## refresh] after anything it reads changed, so a still tab formats nothing.
 
 ## UI pixels clear between the top row and the heads.
+const Landscape = preload("res://game/ui/windows/hero_landscape.gd")
 const TOP_GAP: float = 16.0
 ## UI pixels from the foot of an ability's name to the stem's top, and to the bar it meets; from
 ## the bar to the first augments; and between a row of augments and the row under it.
-const STEM_GAP: float = 1.0
-const STEM_FOOT: float = 5.0
-const DROP: float = 6.0
+const STEM_GAP: float = 68.0
+const STEM_FOOT: float = 82.0
+const DROP: float = 18.0
 const RANK_GAP: float = 28.0
 ## The least and the most UI pixels between the middles of two first augments side by side.
 const APART_LEAST: float = 52.0
@@ -71,6 +72,10 @@ var _abilities: Array[StringName] = []
 ## Each column's head, in the class's order; each column's rows, in the order shown.
 var _heads: Array[AbilityNode] = []
 var _rows: Array[Array] = []
+var _pointed: AbilityNode
+var _parents: Dictionary[AbilityNode,Array] = {}
+var _skies: Array[Landscape] = []
+var _summaries: Array[Label] = []
 ## Every node by id (the first ability's head too), and every node in the order built.
 var _by_id: Dictionary[StringName, AbilityNode] = {}
 var _nodes: Array[AbilityNode] = []
@@ -88,8 +93,6 @@ var _read_from: ShownValues = ShownValues.new()
 ## The node the tab's own question sent to be learned, until it is shown taken: only that buy
 ## is felt (its row flashes and the points roll); a node taken any other way shows at once.
 var _sent: StringName = &""
-## True while a flash or a roll plays, so a tab hidden mid-way settles them.
-var _moving: bool = false
 ## The tooltip that shows the nodes' cards (null for none), and the name of the hero's colour.
 var _tip: UiTip
 var _tint: StringName = UiColours.BONE
@@ -131,13 +134,66 @@ func _draw() -> void:
 	var edge: Color = UiColours.colour(UiColours.EDGE)
 	for line: Rect2 in _hairlines:
 		_paint(line, edge)
+	for i: int in _heads.size():
+		_progress(i)
 	for stroke: Array in _strokes:
 		var rect: Rect2 = stroke[0]
 		var colour: StringName = stroke[1]
-		_paint(rect, UiColours.colour(colour))
+		var light: Color = UiColours.colour(colour)
+		var groove: Rect2 = (
+			rect.grow_individual(1, 0, 1, 0)
+			if rect.size.x == 1
+			else rect.grow_individual(0, 1, 0, 1)
+		)
+		draw_rect(groove, UiColours.over(colour, 0.34))
+		_paint(rect, light)
+	_routes()
 	var rule: Rect2 = points.rule()
 	if rule.has_area():
 		_paint(rule, edge)
+
+
+## Five marks give the same readout as the corresponding shortcut on Hero.
+func _progress(index: int) -> void:
+	var head: AbilityNode = _heads[index]
+	var held: int = 0
+	for child: AbilityNode in _rows[index]:
+		if _is_taken(child):
+			held += 1
+	var mid: float = head.position.x + head.size.x / 2
+	var y: float = (
+		head.position.y + head.name_label.position.y + head.name_label.size.y + STEM_GAP - 10
+	)
+	for j: int in _rows[index].size():
+		var ink: StringName = _tint if j < held else UiColours.EDGE
+		draw_rect(Rect2(mid - 28 + j * 12, y, 9, 4), UiColours.colour(ink))
+
+
+## Trace the actual prerequisites on hover, including those the hero still lacks.
+func _routes() -> void:
+	for link: Array in _joins:
+		var target: AbilityNode = link[1]
+		var from: AbilityNode = link[0]
+		var path: Array = link[2]
+		var end: Rect2 = path.back()
+		var centre := Vector2(end.position.x, end.end.y - 8)
+		var ink: StringName = _tint if _is_taken(target) else UiColours.FAINT
+		if not from.head:
+			centre.y = floorf(end.get_center().y)
+		for j: int in 3:
+			draw_rect(Rect2(centre.x - 3 + j, centre.y + j, 7 - 2 * j, 1), UiColours.colour(ink))
+	var at: AbilityNode = _pointed
+	while at != null and _parents.has(at):
+		var link: Array = _parents[at]
+		for part: Rect2 in link[2]:
+			draw_rect(part, UiColours.colour(UiColours.BONE))
+		at = link[0]
+
+
+func _point(shown: AbilityNode, active: bool) -> void:
+	if active or _pointed == shown:
+		_pointed = shown if active else null
+		queue_redraw()
 
 
 func _paint(rect: Rect2, colour: Color) -> void:
@@ -150,10 +206,11 @@ func _notification(what: int) -> void:
 	# and a flash or roll under way ends at once. Taken out of the tree, it ends them too.
 	if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
 		points.forget()
+		if _pointed != null:
+			_point(_pointed, false)
 		_sent = &""
-		if _moving:
-			_settle()
-	elif what == NOTIFICATION_EXIT_TREE and _moving:
+		_settle()
+	elif what == NOTIFICATION_EXIT_TREE:
 		_settle()
 
 
@@ -184,7 +241,6 @@ func refresh(delta: float) -> void:
 		points.show_top(hero, AbilityTree.nodes(hero.def()).size(), felt)
 		if felt:
 			_sent = &""
-			_moving = true
 		var tall: float = points.show_paragon(hero, _base_height)
 		if size.y != tall:
 			size = Vector2(_width, tall)
@@ -370,6 +426,8 @@ func _show_nodes(hero: Hero, felt: StringName) -> void:
 			shown.show_state(AbilityNode.State.OPEN if spare else AbilityNode.State.OPEN_NO_POINT)
 		else:
 			shown.show_state(AbilityNode.State.CLOSED)
+	for i: int in _heads.size():
+		_skies[i].modulate.a = 1.0 if _is_taken(_heads[i]) else 0.32
 
 
 ## Each line's colour from the nodes at its ends, and the strokes the tab paints: the class's
@@ -501,6 +559,11 @@ func _build_columns(hero: Hero) -> void:
 	var foot: float = top
 	for i: int in count:
 		var x: float = i * wide
+		var sky := Landscape.new(_tint, i)
+		sky.position = Vector2(x + 5, top - 10)
+		sky.size = Vector2(wide - 10, 62)
+		_skies.append(sky)
+		add_child(sky)
 		var column: Array[AbilityNode] = []
 		foot = maxf(foot, _build_cluster(_abilities[i], x + floorf(wide / 2.0), top, column))
 		_rows.append(column)
@@ -529,6 +592,14 @@ func _build_cluster(
 	if ability == null:
 		return foot
 	var name_foot: float = foot + AbilityNode.NAME_GAP + made.name_label.size.y
+	var width: float = floorf(_width / _abilities.size()) - 16
+	var lines := PackedStringArray(WindowText.wrap(ability.description, width))
+	var summary: Label = WindowText.label("Summary", "\n".join(lines), UiColours.SOFT)
+	summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	summary.size.x = width
+	summary.position = Vector2(middle - floorf(width / 2), name_foot + 5)
+	add_child(summary)
+	_summaries.append(summary)
 	var bar: float = name_foot + STEM_FOOT
 	var first_top: float = bar + 1.0 + DROP
 	var stem := Rect2(middle, name_foot + STEM_GAP, 1, bar - name_foot - STEM_GAP + 1.0)
@@ -586,6 +657,8 @@ static func _drop_rects(stem: Rect2, bar: float, centre: float, to: float) -> Ar
 
 
 func _add_node(made: AbilityNode) -> void:
+	made.icon.mouse_entered.connect(_point.bind(made, true))
+	made.icon.mouse_exited.connect(_point.bind(made, false))
 	made.clicked.connect(press_node)
 	made.double_clicked.connect(learn_now)
 	add_child(made)
@@ -594,7 +667,9 @@ func _add_node(made: AbilityNode) -> void:
 
 
 func _join(needed: AbilityNode, dependant: AbilityNode, parts: Array[Rect2]) -> void:
-	_joins.append([needed, dependant, parts])
+	var link: Array = [needed, dependant, parts]
+	_joins.append(link)
+	_parents[dependant] = link
 	var colours: Array[StringName] = []
 	for part: Rect2 in parts:
 		colours.append(UiColours.EDGE)
@@ -647,7 +722,6 @@ func _add_tips(tip: UiTip) -> void:
 
 ## Ends a flash and a roll under way at once: the tab hid before they were over.
 func _settle() -> void:
-	_moving = false
 	_sent = &""
 	for each: AbilityNode in _nodes:
 		each.settle()

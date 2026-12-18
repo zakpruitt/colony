@@ -21,6 +21,7 @@ const SKIN_MARK: String = "@"
 const DARK_COLOURS: Array[StringName] = [&"fill", &"mid"]
 
 ## Per sheet's class id, per colourway (&"" for its own colours), its picture.
+static var _figures: Dictionary[StringName, Dictionary] = {}
 static var _made: Dictionary[StringName, Dictionary] = {}
 
 
@@ -101,7 +102,17 @@ static func _dress(
 			dress(shown[i], hero, looks)
 
 
-static func _cut(class_id: StringName, wearing: StringName = &"") -> Texture2D:
+## A full figure for the Hero page. Cache only outfits actually shown there.
+static func full_picture(class_id: StringName, worn: StringName) -> Texture2D:
+	if not _figures.has(class_id):
+		_figures[class_id] = {}
+	var kept: Dictionary = _figures[class_id]
+	if not kept.has(worn):
+		kept[worn] = _cut(class_id, worn, true)
+	return kept[worn]
+
+
+static func _cut(class_id: StringName, wearing: StringName = &"", whole: bool = false) -> Texture2D:
 	var skinned: PackedStringArray = String(wearing).split(SKIN_MARK)
 	var named: PackedStringArray = skinned[0].split(HAT_MARK)
 	var worn := StringName(named[0])
@@ -128,6 +139,8 @@ static func _cut(class_id: StringName, wearing: StringName = &"") -> Texture2D:
 	var hatted: Rect2i = Rect2i()
 	if not hat.is_empty() and crown != -Vector2i.ONE:
 		hatted = _put_hat(figure, crown, hat, HeroLooks.tone_for(class_id, worn))
+	if whole:
+		return ImageTexture.create_from_image(figure.get_region(figure.get_used_rect()))
 	var corner: Vector2i = (sheet.size - Vector2i(SIZE, SIZE)) / 2
 	if sheet.has_part(&"head"):
 		var head: AtlasTexture = sheet.part(&"head")

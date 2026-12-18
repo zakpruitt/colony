@@ -15,8 +15,8 @@ const HIDDEN_NAME: String = "???"
 const TAKE_WORDS: String = "Take along"
 const WITH_WORDS: String = "With the party"
 ## UI pixels between the picture and the words, and between the name and the line.
-const PICTURE_GAP: int = 6
-const LINE_GAP: int = 0
+const PICTURE_GAP: int = 12
+const LINE_GAP: int = 5
 
 ## The pet the row is.
 var pet_id: StringName
@@ -36,7 +36,11 @@ func _init(id: StringName) -> void:
 	name = "Pet_%s" % id
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	add_theme_constant_override(&"separation", PICTURE_GAP)
-	icon = UiIcon.new(id)
+	custom_minimum_size.y = 68
+	var space := Control.new()
+	space.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(space)
+	icon = UiIcon.new(id, true, UiIcon.Shape.CUT, 3)
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icon.mouse_default_cursor_shape = Control.CURSOR_ARROW
 	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -56,8 +60,10 @@ func _init(id: StringName) -> void:
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(name_label)
+	name_label.draw.connect(_heart)
 	button = UiButton.new(TAKE_WORDS)
 	button.name = "Take"
+	button.custom_minimum_size.x = 100
 	top.add_child(button)
 	line_label = WindowText.label("Line", "", UiColours.SOFT)
 	words.add_child(line_label)
@@ -76,6 +82,29 @@ func show_pet(found: bool, fielded: bool) -> void:
 	button.visible = found
 	button.text = WITH_WORDS if fielded else TAKE_WORDS
 	button.lit = fielded
+	icon.tint = pet_id if found else UiColours.EDGE
+	WindowText.set_colour(name_label, pet_id if found else UiColours.SOFT)
+	name_label.queue_redraw()
+	queue_redraw()
+
+
+func _draw() -> void:
+	if _shown != 2:
+		return
+	var ink: Color = UiColours.colour(pet_id)
+	draw_rect(Rect2(0, 3, size.x, size.y - 6), UiColours.over(pet_id, 0.08))
+	draw_rect(Rect2(0, 3, 2, size.y - 6), ink)
+
+
+func _heart() -> void:
+	if _shown != 2:
+		return
+	var ink: Color = UiColours.colour(pet_id)
+	var at := Vector2(WindowText.ink(name_label) + 8, 2)
+	for j: int in 4:
+		name_label.draw_rect(Rect2(at.x + j, at.y + 2 + j * 2, 10 - j * 2, 2), ink)
+	name_label.draw_rect(Rect2(at.x, at.y, 4, 2), ink)
+	name_label.draw_rect(Rect2(at.x + 6, at.y, 4, 2), ink)
 
 
 ## What pet [param def] does, in one line, its numbers read from its data: [code]Slows a

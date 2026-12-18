@@ -1,7 +1,7 @@
 extends MainFixture
 ## Spec 213, the map and the tally: an area a row parted by hairlines, the party's area marked by
 ## a line in its light and no gold, a chosen row felt and its chooser plain, the tally one row of
-## choices over a hero's row of a portrait, words and a 2-pixel line that eases, both windows
+## choices over a hero's row of a portrait, words and a bar that eases, both windows
 ## whole at 1280x720, and both still while nothing changes.
 ##
 ## Each test runs the main scene with its processing off and the UI layer laid out for a chosen
@@ -105,13 +105,20 @@ static func _rule_after(row: Control) -> ColorRect:
 func test_r1_an_area_is_a_row() -> void:
 	var main: Main = _main(ROOM_LARGE)
 	_late(main)
-	main.simulation.expedition.travel.open[EMBER] = false
+	main.simulation.expedition.travel.open.erase(EMBER)
 	var map: AreaMapWindow = await _open_map(main)
 	assert_eq(map.rows.size(), Content.area_ids().size(), "a row an area")
 	for i: int in map.rows.size():
 		var row: AreaMapRow = map.rows[i]
 		var what: String = String(row.area_id)
 		var whole: Rect2 = row.get_global_rect()
+		assert_eq(row.stage_track.is_visible_in_tree(), row.is_open, "only open areas show stages")
+		if row.is_open:
+			assert_eq(row._limit, 15, "shared scale rounds stage 13 up to the next five")
+			assert_eq(row._progress, main.simulation.expedition.travel.progress_of(row.area_id))
+		var scene: Rect2 = row._scene.get_global_rect()
+		assert_true(whole.encloses(scene), "%s: landscape inside the row" % what)
+		assert_true(scene.encloses(row.guardian_thumb.get_global_rect()), "guardian in the scene")
 		# No box: the row's panel draws nothing, and nothing it paints is a frame round it.
 		assert_true(
 			row.get_theme_stylebox(&"panel") is StyleBoxEmpty, "%s: no box round the area" % what
@@ -305,7 +312,7 @@ func test_r4_choices_without_the_hint() -> void:
 	var span_top: float = tally.span_buttons[0].get_global_rect().position.y
 	for button: UiButton in tally.tab_buttons:
 		assert_eq(button.get_global_rect().position.y, tab_top, "%s on the tabs' row" % button.text)
-		assert_false(button.quiet, "%s is a tab" % button.text)
+		assert_true(button.quiet, "%s is an underlined tab" % button.text)
 	assert_gt(span_top, tab_top, "the switch under the tabs")
 	for button: UiButton in tally.span_buttons:
 		assert_eq(button.get_global_rect().position.y, span_top, "%s on its row" % button.text)
@@ -391,12 +398,25 @@ func test_r5_a_heros_row() -> void:
 	var main: Main = _main(ROOM_LARGE)
 	var heroes: Array[Hero] = main.simulation.party.heroes
 	var tally: TallyWindow = await _open_tally(main)
-	# Before any fight: faint zeros and no line.
+	# Before any fight the counts stay at zero behind the waiting picture.
+	assert_true(tally._empty.is_visible_in_tree(), "the waiting picture")
+	assert_eq(tally._empty_label.text, "No damage yet")
 	for i: int in heroes.size():
 		var what: String = String(heroes[i].class_id)
+		assert_false(tally.value_labels[i].is_visible_in_tree(), "no table of zeros")
+		assert_false(tally.share_labels[i].is_visible_in_tree(), "no empty shares")
 		assert_eq(tally.value_labels[i].text, "0", "%s: 0" % what)
 		assert_eq(_colour(tally.value_labels[i]), _ui_colour(&"faint"), "%s: a faint 0" % what)
 		assert_false(tally.bars[i].is_visible_in_tree(), "%s: no line" % what)
+	# After a fight: the number rolls and the line eases through middle values.
+	_deal(tally, heroes[0].id, 1000)
+	_deal(tally, heroes[1].id, 200)
+	tally.advance(0.0)
+	tally.advance(1.0)
+	await _frames()
+	assert_false(tally._empty.visible, "the picture gives way to the counts")
+	assert_true(tally._leaders[0], "crown for the largest amount")
+	assert_false(tally._leaders[1], "no crown for a smaller amount")
 	# The row's parts.
 	for i: int in heroes.size():
 		var what: String = String(heroes[i].class_id)
@@ -410,6 +430,7 @@ func test_r5_a_heros_row() -> void:
 			UiText.font(true),
 			"%s: the number plain" % what
 		)
+		assert_true(tally.share_labels[i].is_visible_in_tree(), "shares beside live counts")
 		assert_eq(tally.value_labels[i].horizontal_alignment, HORIZONTAL_ALIGNMENT_RIGHT)
 		assert_eq(_colour(tally.share_labels[i]), _ui_colour(&"soft"), "%s: the share soft" % what)
 		assert_gt(
@@ -418,14 +439,9 @@ func test_r5_a_heros_row() -> void:
 			"%s: the share in the next column" % what
 		)
 		assert_eq(tally.bars[i].fill, tint, "%s: the line in its class's colour" % what)
-		assert_eq(tally.bars[i].custom_minimum_size.y, 2.0, "%s: 2 pixels tall" % what)
-		assert_true(tally.bars[i].thin, "%s: a line on mid, no lead" % what)
-	# After a fight: the number rolls and the line eases through middle values.
-	_deal(tally, heroes[0].id, 1000)
-	_deal(tally, heroes[1].id, 200)
-	tally.advance(0.0)
-	tally.advance(1.0)
-	await _frames()
+		assert_eq(tally.bars[i].custom_minimum_size.y, 5.0, "%s: 5 pixels tall" % what)
+		assert_false(tally.bars[i].thin, "%s: a bar with a bright leading edge" % what)
+
 	assert_eq(tally.value_labels[1].text, "200", "setup: 200")
 	assert_eq(_colour(tally.value_labels[1]), _ui_colour(&"bone"), "a number not 0 is bone")
 	assert_true(tally.bars[1].is_visible_in_tree(), "with its line")
@@ -462,6 +478,12 @@ func test_r5_a_heros_row() -> void:
 	assert_eq(tally.bar_fraction(heroes[1].id), 0.0, "setup: the line is empty")
 	assert_false(tally.bars[1].is_visible_in_tree(), "then it is gone")
 	assert_eq(tally.value_labels[1].text, "0", "the number at 0")
+	assert_true(tally._empty.visible, "the picture returns once the bars drain")
+	assert_false(tally._leaders.has(true), "no crown for zero")
+	_deal(tally, heroes[1].id, 200)
+	_deal(tally, heroes[2].id, 200)
+	tally.advance(1.0)
+	assert_eq(tally._leaders, [false, true, true, false] as Array[bool], "joint leaders")
 
 
 # --- R6 ------------------------------------------------------------------------

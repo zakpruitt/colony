@@ -282,6 +282,8 @@ func _word() -> void:
 	for card: RosterCard in bench_cards:
 		_see_hero(party.hero(card.hero_id))
 	_worded_from.see(_chosen)
+	if not recruit_cards.is_empty():
+		_worded_from.see(roster.recruit_level())
 	for card: RosterCard in recruit_cards:
 		var lacking: Vector2i = roster.lacks(card.class_id)
 		_worded_from.see(roster.can_recruit(card.class_id))
@@ -294,7 +296,9 @@ func _word() -> void:
 	for card: RosterCard in bench_cards:
 		_show_hero(card)
 	for card: RosterCard in recruit_cards:
-		card.show_recruit(roster.lacks(card.class_id), roster.can_recruit(card.class_id))
+		card.show_recruit(
+			roster.lacks(card.class_id), roster.can_recruit(card.class_id), roster.recruit_level()
+		)
 	WindowText.set_text(choosing_line, _choosing_text())
 	choosing_line.visible = not choosing_line.text.is_empty()
 

@@ -78,6 +78,27 @@ func _card_of(shown: HeroWindow, skill: StringName) -> HeroSkillsTab.Card:
 # --- R1 ------------------------------------------------------------------------
 
 
+func test_ability_shortcuts_find_the_right_head_without_learning() -> void:
+	for room: Vector2i in ROOMS:
+		var main: Main = _main(room)
+		for id: StringName in [&"knight", &"rogue"]:
+			var hero: Hero = _hero(main, id)
+			raise(hero, 12)
+			var shown: HeroWindow = await _shown_on(main, hero, HeroWindow.Page.HERO)
+			var before: Array[StringName] = hero.talents().duplicate()
+			for i: int in hero.def().abilities.size():
+				var head: AbilityNode = shown.abilities.node(hero.def().abilities[i])
+				shown.hero_page.actions.buttons[i].pressed.emit()
+				assert_eq(shown.pages.chosen(), HeroWindow.Page.TALENTS)
+				assert_gt(head._focus, 0.0)
+				assert_eq(hero.talents(), before)
+				assert_eq(shown.abilities.points.asked, TalentPoints.Ask.NOTHING)
+				shown.pages.choose(HeroWindow.Page.HERO)
+				assert_eq(head._focus, 0.0)
+			shown.close()
+		main.free()
+
+
 func test_r1_two_tabs() -> void:
 	# Spec 232 adds Looks after them.
 	assert_eq(HeroWindow.Page.keys().slice(0, 2), ["HERO", "TALENTS"], "Hero first, then Talents")
@@ -162,6 +183,16 @@ func _check_columns(main: Main, shown: HeroWindow, edge: Color, what: String) ->
 	assert_not_null(page, "%s: a Hero page" % what)
 	if page == null:
 		return
+	var figure: TextureRect = page.landscape._figure
+	assert_not_null(figure.texture, what)
+	assert_true(page.landscape.get_global_rect().encloses(figure.get_global_rect()), what)
+	assert_eq(page.actions.buttons.size(), 4, what)
+	assert_lte(page.skills.get_global_rect().end.y, page.actions.get_global_rect().position.y, what)
+	assert_lte(page.actions.get_global_rect().end.y, page.charms.get_global_rect().position.y, what)
+	for i: int in page.actions.buttons.size():
+		var slot: Rect2 = page.actions.buttons[i].get_global_rect()
+		assert_true(slot.encloses(page.actions._icons[i].get_global_rect()), what)
+		assert_true(slot.encloses(page.actions._names[i].get_global_rect()), what)
 	var width: float = shown.content_width
 	var split: float = floorf(width * 2.0 / 5.0)
 	var rule: Rect2 = page.rule()

@@ -113,7 +113,7 @@ func test_r1_a_card_per_upgrade() -> void:
 		if card.icon == null:
 			continue
 		assert_true(card.icon.is_visible_in_tree(), "%s: it shows" % ids[i])
-		assert_eq(card.icon.size, Vector2(28, 28), "%s: a 28x28 box" % ids[i])
+		assert_eq(card.icon.size, Vector2(38, 38), "%s: a 38x38 box" % ids[i])
 		assert_eq(card.picture, UiIcon.picture(ids[i]), "its picture")
 		assert_eq(card.rank_drawn, str(rank), "%s: the rank on its box" % ids[i])
 		assert_eq(card.name_label.text, def.display_name, "its name")

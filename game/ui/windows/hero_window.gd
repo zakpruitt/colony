@@ -231,7 +231,6 @@ func show_hero(hero: Hero) -> void:
 	show_front(_front)
 	_skills_seen = hero.microskills().size()
 	_learned_at = -1
-	_portrait_part = &""
 	_rebuild(hero)
 
 
@@ -252,6 +251,7 @@ func set_width(width: float) -> void:
 
 ## Makes the pages again for [param hero] at the window's width and brings them up to date.
 func _rebuild(hero: Hero) -> void:
+	_portrait_part = &""
 	_shown = ShownValues.new()
 	for page_box: Control in _pages:
 		_holder.remove_child(page_box)
@@ -283,6 +283,7 @@ func _build_pages(hero: Hero) -> void:
 	stats = hero_page.stats
 	skills = hero_page.skills
 	abilities = HeroAbilitiesTab.new(_simulation, hero.id, content_width, _tip)
+	hero_page.actions.inspect.connect(_inspect)
 	points = abilities.points
 	for page_box: Control in [hero_page, abilities]:
 		_holder.add_child(page_box)
@@ -304,6 +305,8 @@ func _build_pages(hero: Hero) -> void:
 func body_height() -> float:
 	var tallest: float = 0.0
 	for page_box: Control in _pages:
+		if page_box == looks_page:
+			continue
 		var tall: float = page_box.size.y
 		if page_box == abilities:
 			var hero: Hero = _hero()
@@ -386,6 +389,7 @@ func advance(delta: float) -> void:
 	var part: StringName = &"skull" if _down else hero.def().look()
 	if part != _portrait_part:
 		_portrait_part = part
+		hero_page.landscape.dress(hero, looks)
 		var worn: StringName = HeroPortrait.worn_by(hero, looks)
 		portrait.texture = _icons.part(part) if _down else HeroPortrait.of(part, worn)
 		portrait.material = null if _down else HeroPortrait.look_of(hero, looks)
@@ -418,6 +422,11 @@ func _blink() -> void:
 
 
 ## Shows the chosen tab: its button is lit and only its content is shown, at its top.
+func _inspect(id: StringName) -> void:
+	pages.choose(Page.TALENTS)
+	abilities.node(id).spotlight()
+
+
 func _on_page_picked() -> void:
 	_show_page()
 	_refresh_page(0.0)  # a hidden tab is not kept up to date: it is right the moment it shows
@@ -519,6 +528,7 @@ func _build_tabs(tip: UiTip) -> void:
 	var x: float = 0.0
 	for i: int in TAB_NAMES.size():
 		var tab: UiButton = WindowText.button("%sTab" % TAB_NAMES[i], TAB_NAMES[i])
+		tab.quiet = true
 		tab.position = Vector2(x, TABS_Y)
 		tab.pressed.connect(pages.choose.bind(i))
 		_body.add_child(tab)
@@ -591,6 +601,8 @@ func _lay_out_scroll() -> void:
 	scroll.position = Vector2(0, PAGE_Y + above)
 	scroll.custom_minimum_size = Vector2(_body.size.x, maxf(_body.size.y - scroll.position.y, 0.0))
 	scroll.size = scroll.custom_minimum_size
+	if pages.chosen() == Page.LOOKS:
+		looks_page.fit_height(scroll.size.y)
 	_fit_holder()
 
 

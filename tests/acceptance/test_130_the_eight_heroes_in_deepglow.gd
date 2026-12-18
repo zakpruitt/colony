@@ -485,8 +485,8 @@ func test_r6_pictures_come_from_the_hero_sheet() -> void:
 	assert_eq(HeroFrameView.ICON_BOX, Rect2(6, 6, 28, 28), "the frame's box (spec 208)")
 	assert_eq(HeroFrameView.ICON_SIZE, Vector2(16, 16), "its picture's size as it was")
 	assert_eq(HeroWindow.PORTRAIT_BOX, Rect2(0, 0, 28, 28), "the hero window's box, the frame's")
-	assert_eq(RosterCard.BOX, Vector2(28, 28), "the roster card's box (spec 212)")
-	assert_eq(RosterCard.PICTURE, Vector2(16, 16), "its picture's size, in that box")
+	assert_eq(RosterCard.BOX, Vector2(46, 36), "the roster card's landscape")
+	assert_eq(RosterCard.PICTURE, Vector2(32, 32), "twice the source size at Camp")
 	assert_eq(TallyWindow.PORTRAIT, Vector2(16, 16), "the tally's (spec 213)")
 
 	var classes: Array[StringName] = _classes()

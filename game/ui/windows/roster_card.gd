@@ -1,8 +1,7 @@
 class_name RosterCard
 extends PanelContainer
 ## One card on the Camp window's Heroes tab ([RosterTab]): a hero of the colony, or a class
-## waiting at camp to be recruited. Every card is a plain plate, [code]fill[/code] with an
-## [code]edge[/code] border, whatever its class: the class's colour is on its name alone.
+## waiting at camp to be recruited. The name and the sky behind the portrait take the class colour.
 ##
 ## A hero's card ([method for_hero]) shows its portrait in a [constant BOX]-pixel box (a click on
 ## it opens the hero's window), its name in bold in its class's colour, under it
@@ -25,14 +24,14 @@ const WAITING_WORDS: String = "At the next Camp"
 const CAMP_WORDS: String = "At Camp"
 ## UI pixels: the space inside the card's edge, and the gaps between its portrait and its words
 ## and between the parts of a line.
-const PAD: int = 3
-const GAP: int = 5
+const PAD: int = 0
+const GAP: int = 3
 const LINE_GAP: int = 4
-## The portrait's box, and the portrait in its middle (its 16x16 art at its own size).
-const BOX: Vector2 = Vector2(28, 28)
-const PICTURE: Vector2 = Vector2(16, 16)
-## How much of the portrait box's border is the class's colour, over [code]edge[/code].
-const BOX_EDGE_SHARE: float = 0.45
+## The portrait's box, and the portrait in its middle (its 16x16 art doubled).
+const BOX: Vector2 = Vector2(46, 36)
+const PICTURE: Vector2 = Vector2(32, 32)
+## Heights along the near ridge, in UI pixels.
+const HILLS: Array[int] = [7, 9, 6, 4, 6, 3, 5, 8, 7, 6, 10, 8]
 ## The line along the bottom of a lit card, in UI pixels tall.
 const LIT_BAND: float = 2.0
 ## The picture an artifact with none of its own shows (its part in the pictures' sheets).
@@ -59,6 +58,7 @@ var swap_button: UiButton
 ## [code]and 30 Old bones[/code], the second empty when it asks no resource) and the resource's
 ## icon after it, and the button.
 var trade_label: Label
+var arrival_label: Label
 var request_label: Label
 var request_more: Label
 var request_icon: TextureRect
@@ -86,9 +86,10 @@ var _tint: StringName = UiColours.BONE
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	add_theme_stylebox_override(
-		&"panel", UiTheme.box(UiColours.FILL, UiColours.EDGE, PAD - 1, PAD - 1)
-	)
+	var plate: StyleBoxFlat = UiTheme.box(UiColours.FILL, UiColours.EDGE, PAD, PAD)
+	plate.set_border_width_all(0)
+	plate.set_content_margin_all(PAD)
+	add_theme_stylebox_override(&"panel", plate)
 
 
 ## A card for [param hero], at camp when [param at_camp], [param width] UI pixels wide.
@@ -131,8 +132,15 @@ static func for_recruit(waiting: StringName, width: float) -> RosterCard:
 	var head: HBoxContainer = _row(words, LINE_GAP)
 	made.title_label = _line(head, "Title", def.display_name, made._tint, true)
 	made.trade_label = _line(head, "Trade", trade_text(def), UiColours.SOFT)
+	made.trade_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	made.arrival_label = _line(head, "Arrival", "", UiColours.SOFT)
+	var artifact := TextureRect.new()
+	artifact.texture = artifact_of(def)
+	artifact.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(artifact)
 	var asks: HBoxContainer = _row(words, LINE_GAP)
 	made.request_label = _line(asks, "Request", gold_request(def), UiColours.BONE)
+	made.request_label.custom_minimum_size.x = 94
 	made.request_more = _line(asks, "RequestMore", resource_request(def), UiColours.BONE)
 	made.request_more.visible = not made.request_more.text.is_empty()
 	made.request_icon = ResourceIcon.rect(def.recruit_resource)
@@ -221,7 +229,9 @@ func show_hero(hero: Hero, waiting: bool) -> void:
 ## Words a waiting class's card: what its request still lacks ([param lacking], from
 ## [method Roster.lacks]: gold, then its resource) in [code]soft[/code], the rest in
 ## [code]bone[/code], and whether [param can_pay] it.
-func show_recruit(lacking: Vector2i, can_pay: bool) -> void:
+func show_recruit(lacking: Vector2i, can_pay: bool, level: int = 0) -> void:
+	if level > 0:
+		WindowText.set_text(arrival_label, "Level %d" % level)
 	WindowText.set_colour(request_label, UiColours.SOFT if lacking.x > 0 else UiColours.BONE)
 	WindowText.set_colour(request_more, UiColours.SOFT if lacking.y > 0 else UiColours.BONE)
 	recruit_button.disabled = not can_pay
@@ -238,6 +248,11 @@ func _gui_input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	band_drawn = Rect2()
+	var glow: Color = UiColours.over(_tint, 0.16 if lit else 0.08)
+	for i: int in 10:
+		var w: float = floorf(size.x / 10)
+		var ink: Color = glow.lerp(UiColours.colour(UiColours.FILL), i / 9.0)
+		draw_rect(Rect2(i * w, 0, w, size.y), ink)
 	if not lit:
 		return
 	band_colour = UiColours.colour(UiColours.BONE)
@@ -263,10 +278,21 @@ func _start(def: HeroClassDef) -> HBoxContainer:
 	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	picture.position = ((BOX - PICTURE) / 2.0).floor()
 	picture.size = PICTURE
-	picture.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	if hero_id >= 0:
+		picture.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		picture.mouse_entered.connect(_pose.bind(-2))
+		picture.mouse_exited.connect(_pose.bind(0))
+		picture.button_down.connect(_pose.bind(1))
+		picture.button_up.connect(_pose.bind(0))
+	else:
+		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	picture.focus_mode = Control.FOCUS_NONE
 	picture_box.add_child(picture)
 	return whole
+
+
+func _pose(offset: int) -> void:
+	picture.position.y = floorf((BOX.y - PICTURE.y) / 2) + offset
 
 
 func _enter_tree() -> void:
@@ -297,7 +323,7 @@ func _words(whole: HBoxContainer) -> VBoxContainer:
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	words.add_theme_constant_override(&"separation", 1)
+	words.add_theme_constant_override(&"separation", 3)
 	whole.add_child(words)
 	return words
 
@@ -305,10 +331,16 @@ func _words(whole: HBoxContainer) -> VBoxContainer:
 ## The portrait's box: [code]mid[/code], its border the class's colour at
 ## [constant BOX_EDGE_SHARE] over [code]edge[/code].
 func _draw_box() -> void:
-	var edge: Color = UiColours.colour(UiColours.EDGE)
-	var whole := Rect2(Vector2.ZERO, BOX)
-	picture_box.draw_rect(whole, edge.lerp(UiColours.colour(_tint), BOX_EDGE_SHARE))
-	picture_box.draw_rect(whole.grow(-1.0), UiColours.colour(UiColours.MID))
+	var sky: Color = UiColours.over(_tint, 0.29, UiColours.MID)
+	var night: Color = UiColours.colour(UiColours.FILL)
+	for band: int in 6:
+		picture_box.draw_rect(Rect2(0, band * 6, BOX.x, 6), night.lerp(sky, band / 5.0))
+	for i: int in HILLS.size():
+		var width: int = 2 if i == HILLS.size() - 1 else 4
+		picture_box.draw_rect(Rect2(i * 4, BOX.y - HILLS[i], width, HILLS[i]), night)
+	for at: Vector2 in [Vector2(6, 12), Vector2(36, 6), Vector2(40, 18)]:
+		picture_box.draw_rect(Rect2(at, Vector2(2, 2)), sky)
+	picture_box.draw_rect(Rect2(10, 34, 26, 1), UiColours.colour(_tint))
 
 
 static func _row(parent: Control, separation: int) -> HBoxContainer:

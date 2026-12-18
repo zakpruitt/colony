@@ -513,6 +513,8 @@ func _move_held(skip: HeroWindow) -> void:
 	for shown: HeroWindow in _field:
 		if shown != skip and shown.is_open() and not shown.placed and _place_of.has(shown):
 			shown.place_at(shown.default_place, Vector2(_ui.room()))
+	if _bench != null and _bench != skip and _bench.is_open() and not _bench.placed:
+		_bench.place_at(_bench.default_place, Vector2(_ui.room()))
 
 
 ## After a close, the open hero windows never dragged take the first places again in the order
@@ -529,8 +531,6 @@ func _close_up() -> void:
 		_place_of[holding[index]] = index
 	_lay_places()  # for the places now held
 	_move_held(null)
-	if _bench != null and _bench.is_open() and not _bench.placed:
-		_bench.place_at(_bench.default_place, Vector2(_ui.room()))
 
 
 ## A hero window was dragged: it holds no place of the list any more.

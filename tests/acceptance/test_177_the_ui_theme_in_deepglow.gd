@@ -154,7 +154,7 @@ func test_r3_a_panel_is_dark_with_a_lit_corner() -> void:
 	# The title bar and the title.
 	var bar: StyleBoxFlat = window.title_bar.get_theme_stylebox(&"panel") as StyleBoxFlat
 	assert_not_null(bar, "the title bar's box")
-	assert_eq(bar.bg_color, _c(&"fill"), "the title bar is fill")
+	assert_eq(bar.bg_color, _c(&"mid"), "the title bar is mid")
 	assert_eq(bar.border_color, _c(&"edge"), "with an edge line")
 	assert_eq(
 		[bar.border_width_bottom, bar.border_width_top, bar.border_width_left],

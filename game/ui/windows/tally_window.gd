@@ -4,8 +4,9 @@ extends WindowContent
 ## Healing and Taken; under them the Last fight / Session switch with the span's caption at its
 ## right ([method TallyText.show_caption]); then a row per hero going down, in formation order
 ## (they follow a change of the four; a portrait is the class the hero looks like): portrait, name,
-## number ([method TallyText.count_row]) and share over a thin line in its class's colour as long
-## as its share of the largest. Under them the session span lists each hero's quests, then the
+## number ([method TallyText.count_row]) and share over a class-coloured bar scaled
+## to the largest. Every joint leader wears a crown. While the measure is empty the portraits
+## still open their breakdown. Under them the session span lists each hero's quests, then the
 ## side paths ([method TallyText.side_path_rows]). While nothing it shows changes it words nothing.
 ##
 ## Clicking a hero's line opens its abilities under it, indented, each with a thin
@@ -44,7 +45,7 @@ const ROW_TIP: String = "Click to see this hero's numbers by ability."
 ## UI pixels: the portrait's box, the heroes' lines' height, the abilities' bars' height, how far
 ## the abilities are indented, and the widest number the tally shows.
 const PORTRAIT: Vector2 = Vector2(16, 16)
-const BAR_HEIGHT: int = 2
+const BAR_HEIGHT: int = 5
 const ABILITY_BAR_HEIGHT: int = 3
 const INDENT: int = 12
 const LONGEST_NUMBER: String = "99,999,999"
@@ -52,6 +53,9 @@ const LONGEST_NUMBER: String = "99,999,999"
 const WIDTH: int = 200
 ## Seconds a hero's number takes to roll to a new value.
 const ROLL_SECONDS: float = 0.4
+
+const Landscape = preload("res://game/ui/windows/hero_landscape.gd")
+const EMPTY_WORDS: Array[String] = ["No damage yet", "No healing yet", "No hits taken"]
 
 ## The tally's counting.
 var tally: Tally = Tally.new()
@@ -78,6 +82,12 @@ var ability_lines: Array[Control] = []
 ## The tooltips, given by [method add_tips]; null until then.
 var tip: UiTip
 
+var _roster: VBoxContainer
+var _empty: VBoxContainer
+var _empty_label: Label
+var _leaders: Array[bool] = []
+var _has_counts: bool = false
+var _finish: SimEvent
 var _simulation: Simulation
 var _looks: HeroLooks
 ## The tick the HUD started counting at: the session's start.
@@ -167,6 +177,11 @@ func advance(delta: float) -> void:
 		bars[i].fraction = _eased[i].value
 		bars[i].visible = _eased[i].value > 0.0
 	text.roll(delta)
+	if not _has_counts and not value_labels.is_empty() and value_labels[0].visible:
+		_show_empty(not _bars_visible())
+	if _finish != null:
+		_mark_finish()
+		_finish = null
 
 
 ## Opens the line of the hero with id [param hero_id], or closes it if it is open.
@@ -234,6 +249,7 @@ func _on_sim_event(event: SimEvent) -> void:
 			if event.amount >= 0 and event.amount < ids.size():
 				_area = ids[event.amount]
 		SimEvent.Kind.ENCOUNTER_STARTED:
+			_finish = null
 			_fight_start = event.tick
 			_fight_end = -1
 			# The fight under way is where the party is; one heard late (the party may have gone
@@ -248,6 +264,8 @@ func _on_sim_event(event: SimEvent) -> void:
 			_fight_monsters.clear()
 		SimEvent.Kind.ENCOUNTER_ENDED:
 			_fight_end = event.tick
+			if is_open():
+				_finish = event
 		SimEvent.Kind.HERO_FIELDED:
 			_follow_party()
 		SimEvent.Kind.HIT, SimEvent.Kind.HEALED:
@@ -289,10 +307,17 @@ func _build() -> void:
 	var tabs: HBoxContainer = _button_row("Tabs")
 	for i: int in TAB_NAMES.size():
 		var tab := UiButton.new(TAB_NAMES[i])
+		tab.quiet = true
+		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tab.name = "%sTab" % TAB_NAMES[i]
 		tab.pressed.connect(measures.choose.bind(i))
 		tabs.add_child(tab)
 		tab_buttons.append(tab)
+	var rule := ColorRect.new()
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rule.color = UiColours.colour(UiColours.EDGE)
+	rule.custom_minimum_size.y = 1
+	add_child(rule)
 	var switch: HBoxContainer = _button_row("Spans")
 	switch.custom_minimum_size.x = WIDTH
 	for i: int in SPAN_NAMES.size():
@@ -312,6 +337,13 @@ func _build() -> void:
 	caption_label.size_flags_vertical = Control.SIZE_FILL
 	caption_label.resized.connect(text.show_caption.bind(true))
 	switch.add_child(caption_label)
+	var body: HBoxContainer = _button_row("Party")
+	_roster = VBoxContainer.new()
+	_roster.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_roster.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_roster.add_theme_constant_override(&"separation", 3)
+	body.add_child(_roster)
+	_build_empty(body)
 	for hero: Hero in _simulation.party.heroes:
 		_build_hero(hero)
 	for hero: Hero in _simulation.party.heroes:
@@ -337,6 +369,87 @@ func _build() -> void:
 		_ability_boxes[0].add_child(_caption)
 		_ability_boxes[0].add_child(_note)
 	_light()
+
+
+func _build_empty(body: HBoxContainer) -> void:
+	_empty = VBoxContainer.new()
+	_empty.name = "Waiting"
+	_empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_empty.alignment = BoxContainer.ALIGNMENT_CENTER
+	_empty.custom_minimum_size.x = 92
+	body.add_child(_empty)
+	var scene := Landscape.new(UiColours.SOFT, 1)
+	scene.custom_minimum_size.y = 68
+	var relic := Control.new()
+	relic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	relic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	relic.draw.connect(_draw_relic.bind(relic))
+	scene.add_child(relic)
+	_empty.add_child(scene)
+	_empty_label = UiText.label("", UiColours.SOFT)
+	_empty_label.custom_minimum_size.x = _empty.custom_minimum_size.x
+	_empty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_empty.add_child(_empty_label)
+
+
+## The blade stays planted in the ridge while the party has nothing to count.
+func _draw_relic(scene: Control) -> void:
+	var x: int = floori(scene.size.x / 2.0) - 2
+	var y: int = 12
+	var dark: Color = UiColours.colour(UiColours.FILL)
+	var pale: Color = UiColours.colour(UiColours.BONE)
+	var steel: Color = UiColours.colour(UiColours.SOFT)
+	scene.draw_rect(Rect2(x, y, 4, 10), dark)
+	scene.draw_rect(Rect2(x - 1, y, 6, 4), steel)
+	scene.draw_rect(Rect2(x - 8, y + 10, 20, 4), dark)
+	scene.draw_rect(Rect2(x - 6, y + 10, 16, 2), pale)
+	scene.draw_rect(Rect2(x - 2, y + 14, 8, 22), dark)
+	scene.draw_rect(Rect2(x, y + 14, 4, 22), steel)
+	scene.draw_rect(Rect2(x, y + 14, 2, 22), pale)
+	for i: int in 6:
+		scene.draw_rect(Rect2(x - 6 - 2 * i, y + 34 + 2 * i, 16 + 4 * i, 2), dark)
+	scene.draw_rect(Rect2(x - 4, y + 34, 10, 2), steel)
+
+
+func _bars_visible() -> bool:
+	for bar: UiBar in bars:
+		if bar.visible:
+			return true
+	return false
+
+
+func _show_empty(empty: bool) -> void:
+	_empty.visible = empty and _index(_opened) < 0
+	if empty:
+		WindowText.set_text(_empty_label, EMPTY_WORDS[measures.chosen()])
+	if not value_labels.is_empty() and value_labels[0].visible == empty:
+		for i: int in value_labels.size():
+			value_labels[i].visible = not empty
+			share_labels[i].visible = not empty
+
+
+func _draw_crown(i: int) -> void:
+	if not _leaders[i]:
+		return
+	var portrait: TextureRect = portraits[i]
+	var gold: Color = UiColours.colour(UiColours.GOLD)
+	portrait.draw_rect(Rect2(4, -2, 9, 3), gold)
+	for x: int in [4, 8, 12]:
+		portrait.draw_rect(Rect2(x, -4, 1, 2), gold)
+	portrait.draw_rect(Rect2(4, 1, 9, 1), UiColours.colour(UiColours.FILL))
+
+
+func _mark_finish() -> void:
+	var layer: UiRoot = _layer()
+	if layer == null or layer.moment == null:
+		return
+	for i: int in _leaders.size():
+		if _leaders[i]:
+			layer.moment.burst(portraits[i], _finish, true, true)
+
+
+func _hidden() -> void:
+	_finish = null
 
 
 func _button_row(row_name: String) -> HBoxContainer:
@@ -379,8 +492,9 @@ func _build_hero(hero: Hero) -> void:
 	line.name = "Hero%d" % hero.id
 	line.pressed.connect(_open_row.bind(hero_lines.size()))
 	_row_ids.append(hero.id)
-	add_child(line)
+	_roster.add_child(line)
 	hero_lines.append(line)
+	_leaders.append(false)
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override(&"separation", 5)
@@ -390,13 +504,15 @@ func _build_hero(hero: Hero) -> void:
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	portrait.custom_minimum_size = PORTRAIT
+	portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	HeroPortrait.dress(portrait, hero, _looks)
 	row.add_child(portrait)
+	portrait.draw.connect(_draw_crown.bind(portraits.size()))
 	portraits.append(portrait)
 	var column := VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.add_theme_constant_override(&"separation", 1)
+	column.add_theme_constant_override(&"separation", 4)
 	row.add_child(column)
 	var words := HBoxContainer.new()
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -411,9 +527,9 @@ func _build_hero(hero: Hero) -> void:
 	value.custom_minimum_size.x = UiText.width(LONGEST_NUMBER)
 	words.add_child(value)
 	value_labels.append(value)
-	var share: Label = UiText.label("0%", UiColours.SOFT)
+	var share: Label = UiText.label("0%", UiColours.SOFT, true)
 	share.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	share.custom_minimum_size.x = UiText.width("100%")
+	share.custom_minimum_size.x = UiText.width("100%", true)
 	words.add_child(share)
 	share_labels.append(share)
 	# The line stands in a holder of its height, so a row with no line keeps its height.
@@ -422,8 +538,6 @@ func _build_hero(hero: Hero) -> void:
 	holder.custom_minimum_size.y = BAR_HEIGHT
 	column.add_child(holder)
 	var bar := UiBar.new(ClassTint.of(hero), &"", BAR_HEIGHT)
-	bar.thin = true
-	bar.custom_minimum_size.y = BAR_HEIGHT
 	bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bar.visible = false
 	holder.add_child(bar)
@@ -435,7 +549,7 @@ func _build_hero(hero: Hero) -> void:
 	indent.add_theme_constant_override(&"margin_left", INDENT)
 	indent.add_theme_constant_override(&"margin_bottom", 3)
 	indent.visible = false
-	add_child(indent)
+	_roster.add_child(indent)
 	var box := VBoxContainer.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_theme_constant_override(&"separation", 1)
@@ -497,13 +611,19 @@ func _refresh() -> void:
 		var amount: int = tally.value(hero.id, measure, span)
 		amounts.append(amount)
 		largest = maxi(largest, amount)
+	_has_counts = largest > 0
 	var percents: Array[int] = Tally.percents(amounts)
 	for i: int in mini(heroes.size(), name_labels.size()):
 		_goals[i] = float(amounts[i]) / largest if largest > 0 else 0.0
+		var leading: bool = largest > 0 and amounts[i] == largest
+		if _leaders[i] != leading:
+			_leaders[i] = leading
+			portraits[i].queue_redraw()
 		text.count_row(i, amounts[i], counted != _counted)
 		WindowText.set_text(share_labels[i], "%d%%" % percents[i])
 		(hero_lines[i] as HeroLine).opened = heroes[i].id == _opened
 	_counted = counted
+	_show_empty(not _has_counts and not _bars_visible())
 	# The quests: the session's, a line for each hero who has done any.
 	var shown: int = 0
 	for hero: Hero in heroes:
@@ -612,6 +732,7 @@ class HeroLine:
 				_restyle()
 
 	var _hovered: bool = false
+	var _held: bool = false
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
@@ -620,14 +741,21 @@ class HeroLine:
 
 	func _gui_input(event: InputEvent) -> void:
 		var button: InputEventMouseButton = event as InputEventMouseButton
-		if button == null or button.button_index != MOUSE_BUTTON_LEFT or not button.pressed:
+		if button == null or button.button_index != MOUSE_BUTTON_LEFT:
 			return
 		accept_event()
-		pressed.emit()
+		_held = button.pressed
+		_restyle()
+		if _held:
+			pressed.emit()
 
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_MOUSE_ENTER or what == NOTIFICATION_MOUSE_EXIT:
 			_hovered = what == NOTIFICATION_MOUSE_ENTER
+			_restyle()
+		elif what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
+			_held = false
+			_hovered = false
 			_restyle()
 
 	## The names of the line's fill and its border: [code]mid[/code] with an [code]edge[/code]
@@ -639,7 +767,9 @@ class HeroLine:
 
 	func _restyle() -> void:
 		var colours: Array[StringName] = box_colours()
-		# An open line is a pixel roomier than a closed one; under the mouse it keeps its room.
-		var pad: int = 2 if opened or colours[0] == colours[1] else 1
+		var pad: int = 2 if colours[0] == colours[1] else 1
 		var box: StyleBoxFlat = UiTheme.box(colours[0], colours[1], pad, pad)
+		var shift: int = 1 if _held else -int(_hovered)
+		box.content_margin_top = 3 + shift
+		box.content_margin_bottom = 3 - shift
 		add_theme_stylebox_override(&"panel", box)

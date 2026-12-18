@@ -48,9 +48,9 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   words that show it, or a line keeps a stale number (a shop row short of gold once did).
   A window content's `advance` runs every frame, open or not (`UiRoot`): one that rebuilds rows
   returns unless it is seen, and its test opens the window first.
-  The Looks page (spec 232) is held no taller than the tallest talent tree by `test_211` R5,
-  `test_218` R3 and `test_113` R3 (its rows are 18 px, 4 px under a heading): a spec that adds rows
-  or headings there says how the page still fits. Whatever animates on a hero window fails
+  On Looks, the figure stays put while the list scrolls. Its rows are 22 px tall, 6 px under a
+  heading. Keep the list fitted to the visible page when windows cascade. Check `test_235` R5
+  in both rooms, including pointing at a partly clipped row. Whatever animates on a hero window fails
   `test_211` R8 (a resting window draws nothing) unless a shader plays it: paint it once and give
   it a `TIME`-driven material, as the effect swatches do (`HeroEffects.for_picture`). A new
   showcase moment shifts the random rolls of every moment after it, so `test_018` can lose a

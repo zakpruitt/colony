@@ -114,6 +114,9 @@ var _state: State = State.OWNED
 var _dim: bool = false
 var _lit: bool = false
 var _over: Control
+var _held: bool = false
+var _offset: float = 0.0
+var _lift: float = 0.0
 
 
 ## A slot for [param picture_id]'s picture: [param large] at twice its size in a bevelled frame
@@ -158,6 +161,8 @@ func _init(
 	count_label.add_theme_constant_override(&"shadow_offset_y", 1)
 	count_label.visible = false
 	add_child(count_label)
+	set_process(false)
+	visibility_changed.connect(_reset_motion)
 	mouse_entered.connect(_set_lit.bind(true))
 	mouse_exited.connect(_set_lit.bind(false))
 	_apply()
@@ -283,7 +288,11 @@ func is_lit() -> bool:
 
 func _gui_input(event: InputEvent) -> void:
 	var button: InputEventMouseButton = event as InputEventMouseButton
-	if button != null and button.pressed and button.button_index == MOUSE_BUTTON_LEFT:
+	if button != null and button.button_index == MOUSE_BUTTON_LEFT:
+		_held = button.pressed
+		set_process(true)
+		if not _held:
+			return
 		accept_event()
 		shift_held = button.shift_pressed
 		clicked.emit()
@@ -361,7 +370,35 @@ func _set_lit(lit: bool) -> void:
 	if lit == _lit:
 		return
 	_lit = lit
+	if not lit:
+		_held = false
+	set_process(true)
 	_apply()
+
+
+## Move the picture alone. Its frame, padlock and hit area stay still.
+func _process(delta: float) -> void:
+	var to: float = 1.0 if _held else (-1.0 if _lit else 0.0)
+	_lift = move_toward(_lift, to, delta * (45.0 if _held else 16.0))
+	_shift(roundf(_lift))
+	if _lift == to:
+		set_process(false)
+
+
+func _shift(offset: float) -> void:
+	if offset != _offset:
+		picture_rect.position.y += offset - _offset
+		_offset = offset
+
+
+func _reset_motion() -> void:
+	if is_visible_in_tree():
+		return
+	_set_lit(false)
+	_held = false
+	_lift = 0.0
+	_shift(0.0)
+	set_process(false)
 
 
 ## Shows the state: the picture's colour, the padlock and the frame.

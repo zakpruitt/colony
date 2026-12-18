@@ -390,9 +390,9 @@ func _check_fits_alone(main: Main, hero: Hero, medallions: bool, what: String) -
 	var tab: HeroAbilitiesTab = shown.abilities
 	if medallions:
 		assert_true(tab.points.paragon_cells[0].is_visible_in_tree(), "%s: setup" % what)
-	# At 960x540 the medallions make the page taller than the window: it scrolls (spec 220), and
+	# At 960x540 the ability summaries make the page taller than the window: it scrolls (spec 220), and
 	# is read at its foot.
-	var scrolling: bool = medallions and main.ui.room() == ROOM_SMALL
+	var scrolling: bool = main.ui.room() == ROOM_SMALL
 	assert_eq(shown.scrolls(), scrolling, "%s: whole, or scrolling" % what)
 	assert_eq(shown.scroll.get_v_scroll_bar().visible, scrolling, "%s: a bar or none" % what)
 	if scrolling:

@@ -29,8 +29,9 @@ const TICK_SECONDS: float = 1.0 / Simulation.TICKS_PER_SECOND / GamePace.RATE
 ## The Looks page's rows and the room under a heading.
 const ROW_TALL: float = 22.0
 const UNDER_HEADING: float = 6.0
-## The hero window's height today, the same at both rooms: the Talents tab's.
-const WINDOW_TALL: float = 334.0
+## The single hero window, full height or limited by the small room.
+const WINDOW_TALL: float = 423.0
+const WINDOW_SHORT: float = 390.0
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -527,14 +528,17 @@ func test_r5_the_looks_page_lists_them_and_scrolls() -> void:
 		main.hud.advance(STEP)
 		await _frames()
 		var what: String = "%dx%d" % [room.x, room.y]
-		assert_eq(shown.size.y, WINDOW_TALL, "%s: the window no taller than today" % what)
+		var height: float = WINDOW_TALL if room == ROOM_LARGE else WINDOW_SHORT
+		assert_eq(shown.size.y, height, "%s: Looks fits the hero window" % what)
 		var page: HeroLooksPage = shown.looks_page
 		if room == ROOM_LARGE:
 			_check_rows(page)
 		await _check_scroll(main, page, what)
+		await _check_try_on(main, page)
+		# At full height the list ends before its second row can scroll halfway out.
+		shown.set_body_height(WINDOW_SHORT - shown.chrome_height())
+		await _frames()
 		await _check_clipped(main, page, what)
-		if room == ROOM_LARGE:
-			await _check_try_on(main, page)
 		main.free()
 
 

@@ -343,8 +343,9 @@ func test_r4_stats_with_reasons() -> void:
 		var reason: Label = shown.stats.reason_labels[key]
 		assert_eq(reason.get_theme_color(&"font_color"), UiColours.colour(&"gold"), "%s gold" % key)
 		var value: Label = shown.stats.value_labels[key]
-		assert_gt(reason.position.x, value.position.x, "%s: beside the value" % key)
-		assert_eq(reason.position.y, value.position.y, "%s: on its line" % key)
+		assert_eq(reason.position.x, value.position.x, "%s: aligned with the value" % key)
+		assert_eq(reason.position.y, value.position.y + UiText.LINE_HEIGHT, "%s: below" % key)
+		assert_lte(reason.get_rect().end.x, shown.stats.size.x, "%s: fits the column" % key)
 	# Each stat on a line of its own.
 	var rows: Dictionary[float, bool] = {}
 	for key: StringName in shown.stats.value_labels:

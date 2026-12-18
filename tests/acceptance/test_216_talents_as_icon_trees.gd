@@ -3,10 +3,9 @@ extends "res://tests/acceptance/hero_windows_test_base.gd"
 ## its augments as small icons branching under it, joined by lines that light as the hero takes
 ## them; a node's state is its frame, its words on its card.
 
-## The pages' heights at spec 220's measures, for every class alike: the Talents page without
-## the paragon medallions, and with them.
-const DEV_HEIGHT: float = 220.0
-const DEV_HEIGHT_WITH_MEDALLIONS: float = 325.0
+## Heights including ability summaries and progress marks, without and with paragon medallions.
+const DEV_HEIGHT: float = 309.0
+const DEV_HEIGHT_WITH_MEDALLIONS: float = 414.0
 ## UI pixels clear under the lowest node, to the window's edge.
 const FOOT: float = 8.0
 ## UI pixels between the centres of two augments side by side, by the content's width (spec 220).
@@ -678,6 +677,13 @@ func _check_fit(main: Main, hero: Hero, medallions: bool, what: String) -> void:
 		var named: String = Content.ability(ability_id).display_name
 		assert_eq(head.name_label.text, named, "%s: '%s' whole on one line" % [what, named])
 		assert_true(column.encloses(ink), "%s: '%s' in its column" % [what, named])
+		var summary: Label = tab._summaries[i]
+		var block: Rect2 = summary.get_global_rect()
+		assert_eq(summary.text.replace("\n", " "), Content.ability(ability_id).description, what)
+		assert_true(column.encloses(block), "%s: description in column" % what)
+		assert_lte(block.end.y, ink.end.y + HeroAbilitiesTab.STEM_GAP - 10, what)
+		placed.append(block)
+		told.append(named + " summary")
 		placed.append(ink)
 		told.append(named)
 		var nodes: Array[AbilityNode] = [head]

@@ -637,7 +637,8 @@ the frames) and `spark` (`white`), all Deepglow sheets.
   pixel down and right: `white` on a monster, the hero's class colour on a hero, `gold` with `!` for a
   crit (on either), `bone` `+N` for a heal. The number of a burning, bleeding or chilled status is the
   class colour of the hero who put the status there, and as above when no hero did
-  (`AbilityEffects.number_color`).
+  (`AbilityEffects.number_color`). Start above the status marks. With six numbers already visible,
+  ordinary numbers start at 2x and last 0.52 s. Crits and joined totals keep their pop.
 - **Banners** use the same font: `WIPED` is `bone`; `LEVEL UP`, the words of a stage made safe
   (`MOSSY HOLLOW 3 STABLE`) and `GUARDIAN SLAIN` are `gold`. The bits that rise with a level are `gold`
   and `white`. A revival's light is a column of the revived hero's class colour round a `white` core,
@@ -667,7 +668,8 @@ the frames) and `spark` (`white`), all Deepglow sheets.
   `gold` on `fill` with a `fill` outline, the name over it `gold` with a `fill` shadow. The work's dust,
   flares, sparks and puffs are in the light of the area the party is in; whatever pays is gold.
 - **Bolts.** A bolt is a streak of its caster's colour (a hero's class's, a monster's area's light) with a
-  `white` head, heal or not.
+  `white` head. A shot bows up to 5 px and a heal up to 14 px. A heal carries a small cross.
+  The tail follows the tangent in whole pixels.
 - **The rest of the world's marks.** The target arrow (`TargetMarker`, 9x10, drawn in code) is `gold` with
   a `fill` outline, bobbing two pixels, above the effects' darkness. The gate's tip is a panel as the UI's
   tip is, `mid` inside an `edge` border, its words `bone` and the line about who opens it `soft`; the
@@ -679,7 +681,8 @@ the frames) and `spark` (`white`), all Deepglow sheets.
 - **Names.** An ability's name rises 8 px over 1.2 s above the fighter's head, in the pixel font at 1x,
   outlined all round in `fill` (one font pixel) as well as its shadow so it reads against any wall, in the
   fighter's colour (a hero's class colour, a monster's most vivid sheet colour). At most two stack over one
-  fighter, the newest nearest the head, 8 px apart. Names, words and damage numbers are kept inside the
+  fighter. Leave at least 8 px between their baselines. At wind-up a name can take a higher row
+  to clear a neighbour and keeps that offset as it rises. Names, words and damage numbers are kept inside the
   band between the frame's top and bottom bands (`HudFrame.TOP_BAND`, `BOTTOM_BAND`).
 - **Wind-up.** An action's wind-up lights the sprite, pulsing between a quarter and three-fifths at
   6 Hz, for exactly the wind-up's length. An ordinary strike's wind-up is never lit. A hero glows in its
@@ -745,11 +748,15 @@ the frames) and `spark` (`white`), all Deepglow sheets.
 
 ### Ability drawers
 
+The [combat checklists](combat/README.md) describe each action and how its five augments change
+its shape, movement, timing or recipients.
+
 - **Where a class's looks live** (spec 143). Each class has one drawer,
   `game/effects/classes/<class_id>_drawer.gd` (`KnightDrawer`, `MageDrawer`, ...), all made from
-  `ClassDrawer`. A drawer lists the abilities it draws (`abilities()`); for those, nothing else draws. The
+  `ClassDrawer`. A drawer lists the abilities it draws (`abilities()`); it owns each of their shapes. The
   name over the user, the wind-up glow, the body's move, the numbers and the status marks are the shared
-  ones; a heavy blow throws no flash of its own over them. A class's lane touches only its own drawer.
+  ones. A short directional glint or rising cross behind the action marks contact.
+  A heavy blow throws no flash of its own over them. A class's lane touches only its own drawer.
 - **Colours.** A drawer draws in whole world pixels in its class's three Deepglow colours (`tone()`: dim,
   colour, hot) and `white`, on the glow's layer, so what it draws glows. Nothing turns translucent: a piece
   ends, blinks out pixel by pixel, or shrinks.
@@ -1004,7 +1011,7 @@ fades in as it shows; nothing else is see-through.
   that, a hard shadow 3 pixels tall, the window's width, black at 45%. A window that is not in front
   (`UiTheme.WINDOW_BACK`) is the same without the mark, its title `soft`: the open window in front of
   the others (`UiWindows.front()`) wears the mark and a `bone` title, and the looks change as a window is
-  raised, opened or closed, never in a frame where the order stands. A window's title bar is `fill` with an
+  raised, opened or closed, never in a frame where the order stands. A window's title bar is `mid` with an
   `edge` line under it: its name in bold, then its key in a key cap 6 pixels after the name (none for a
   window with no key), then at the right a quiet `x` button whose tooltip is `Close (<key> or Esc)`
   (`Close (Esc)` with no key). A window opened eases in over 0.12 s (`UiWindow.OPEN_SECONDS`), rising
@@ -1244,6 +1251,11 @@ short of is said in words beside it.
   `bone`, what it answers `soft`; one to come is `faint`, name, level and answers. A skill learned and a
   stat's number changed while the page shows flash `gold_hot`, then `gold`, back to `bone` over 0.4 s;
   what changed while it was hidden shows at rest. The badge counting new skills is on the Hero tab.
+  A full figure stands beside the stats against a class-coloured moon and a stepped skyline.
+  Below the skills, four ability shortcuts show their pictures and five marks each for the augments
+  already learned. With two skills, the shortcuts share one row and timing moves into the tooltip.
+  A click jumps to the matching tree and briefly outlines its head. The charm collection spans the
+  foot of the page with a count of distinct charms found.
 - **The Looks page** (spec 232): the third tab. The hero's figure as it stands in the world (its
   ribbon, extras and material), at three UI pixels to a sheet pixel, facing right and breathing,
   in the middle of the left two fifths with an `edge` hairline after them, as on the Hero page; under it,
@@ -1261,7 +1273,8 @@ short of is said in words beside it.
   it. No plate stands round a column: an `edge` hairline at each quarter parts two. Each column is a
   cluster, 16 pixels under the top row: the ability's picture at 3x in a square `UiIcon` (52x52)
   centred at the top, its name bold on one line centred 4 pixels under it (the class's colour once
-  known, `soft` before), and its augments at 2x in cut-cornered `UiIcon`s (36x36), the three that
+  known, `soft` before). The skyline behind it lights when learned. Its description and five
+  augment marks sit between the name and the branches. Augments appear at 2x in cut-cornered `UiIcon`s (36x36), the three that
   need nothing in a row about the column's middle, their middles (the column's width - 52) / 2 apart
   held between 52 and 76 (64 at 960x540, 76 at 1280x720), and each other straight under the one it
   needs, 28 pixels lower; 8 pixels stay under the lowest thing on the page. Nothing shrinks to fit a
@@ -1269,13 +1282,13 @@ short of is said in words beside it.
   has points or ranks, is under the lowest node: 12 pixels, an `edge` rule across the page, 10
   pixels, the points' line centred on the page (`gold` with points, `soft` with none), 6 pixels,
   the medallions in one row centred as a group, 16 pixels between cells. No augment's name is written on the page. One-pixel
-  lines run from under the ability's name to a bar and down to each first augment, and from an augment
-  down to what needs it: the class's colour where both ends are the hero's (the stem under a known
-  ability is), `edge` otherwise. A node's state is its frame's: taken, the tint's border and wash; to
-  take now, `gold` blinking to `gold_dim`; open with no point to spend, `soft`; closed, the picture near
-  black with a padlock. Nothing else on the page is `gold` or moves. The node asked about wears a
-  `gold_hot` ring until answered; a node bought from the tab rings `gold_hot` passing to its resting
-  colour over 0.4 s, and its lines light at once; a node taken any other way (auto-buy, a catch-up)
+  lines in dim grooves run from the marks to a bar and down to each first augment, then down to
+  dependent nodes. Arrowheads point towards the next unlock. Learned paths use the class colour
+  and the rest use `edge`. Hover traces the prerequisites in `bone`. A check marks a learned node,
+  a gold plus marks a purchase available now and a lock marks a closed branch. Open nodes without
+  a point to spend have a `soft` border. The node asked about wears a `gold_hot` ring until answered.
+  A purchase from this page sends out eight short rays. The ring returns to its resting colour
+  over 0.4 s and the path lights at once. A node taken any other way (auto-buy, a catch-up)
   shows at once, and a tab hidden mid-flash comes back at rest. Points to spend are bold `gold` at the
   font's one size in a row a button tall, `soft` with none, and roll down to a new number over the same
   0.4 s on that buy alone; `Reset` is an ordinary button. A paragon cell's medallion has the same three
@@ -1287,7 +1300,8 @@ short of is said in words beside it.
   node you can take now adds `Double-click to learn` under it in `soft`, and a medallion's tip, while
   the hero has more than one point, `Shift: ten at once`, `soft`, under its sentence. An upgrade's
   card is named in `bone`.
-- **A picture's frame** (`UiIcon`): large, the picture at 2x in a 2-pixel frame (36x36), or at 3x
+- **A picture's frame** (`UiIcon`). The picture lifts a pixel on hover and dips on press.
+  The hit area and frame stay put. In a large frame, the picture at 2x in a 2-pixel frame (36x36), or at 3x
   in the same (52x52, a talent tree's ability); small, at 1x in a 1-pixel frame (18x18); square or
   with its corners cut. It is `mid` with an `edge` border; `gold`,
   blinking to `gold_dim` on the one blink's clock, when it is something to act on (`gold_hot` under the

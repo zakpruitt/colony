@@ -114,14 +114,14 @@ func test_r1_an_upgrades_row() -> void:
 	assert_true(blades.affordable() and not armor.affordable(), "setup: one to buy, one not")
 	for row: ShopRow in Shelves.camp_rows(shop):
 		var what: String = String(row.id)
-		assert_eq(row.size.y, 44.0, "%s: 44 tall" % what)
+		assert_eq(row.size.y, 48.0, "%s: 48 tall" % what)
 		for drawn: Rect2 in row.drawn_rects:
 			assert_false(
 				drawn.size.x >= row.size.x - 1.0 or drawn.size.y >= row.size.y - 1.0,
 				"%s: no box round the row (%s)" % [what, drawn]
 			)
 		# The icon's box: 28x28, mid inside an edge border.
-		assert_eq(row.drawn_rects[0].size, Vector2(28, 28), "%s: a 28x28 box" % what)
+		assert_eq(row.drawn_rects[0].size, Vector2(38, 38), "%s: a 38x38 box" % what)
 		assert_eq(row.drawn_colours[0], UiColours.colour(&"edge"), "%s: its border edge" % what)
 		assert_eq(row.drawn_colours[1], UiColours.colour(&"mid"), "%s: mid inside" % what)
 		assert_eq(row.rank_drawn, str(sim.upgrades.rank(row.id)), "%s: its rank on the box" % what)
@@ -146,7 +146,7 @@ func test_r1_an_upgrades_row() -> void:
 			rank_right, column.end.x, 1.0, "%s: rank / most at the column's right" % what
 		)
 		# The pips: a 2-pixel line under the first line, the column's width.
-		assert_eq(row.pips.size, Vector2(column.size.x, 2), "%s: the pips a 2-pixel line" % what)
+		assert_eq(row.pips.size, Vector2(column.size.x, 4), "%s: the pips a 4-pixel line" % what)
 		assert_eq(row.pips.position.x, column.position.x, "%s: across the column" % what)
 		assert_gt(row.pips.position.y, row.name_label.position.y, "%s: under the first line" % what)
 	# An edge hairline between each two rows, as wide as the rows.
@@ -175,13 +175,13 @@ func test_r1_an_upgrades_row() -> void:
 	var pips: ShopPips = blades.pips
 	var wide: float = pips.size.x
 	var held_end: float = roundf(wide * 5.0 / 30.0)
-	assert_eq(pips.drawn_boxes[0], Rect2(0, 0, wide, 2), "the track")
+	assert_eq(pips.drawn_boxes[0], Rect2(0, 0, wide, 4), "the track")
 	assert_eq(pips.drawn_colours[0], UiColours.colour(&"mid"), "mid for the rest")
-	assert_eq(pips.drawn_boxes[1], Rect2(0, 0, held_end, 2), "the ranks held")
+	assert_eq(pips.drawn_boxes[1], Rect2(0, 0, held_end, 4), "the ranks held")
 	assert_eq(pips.drawn_colours[1], UiColours.colour(&"soft"), "soft for the ranks held")
 	var notches: Array[float] = []
 	for i: int in range(2, pips.drawn_boxes.size()):
-		assert_eq(pips.drawn_boxes[i].size, Vector2(1, 2), "a notch a pixel wide")
+		assert_eq(pips.drawn_boxes[i].size, Vector2(3, 4), "a three-pixel milestone gap")
 		assert_eq(pips.drawn_colours[i], UiColours.colour(&"fill"), "a notch fill")
 		notches.append(pips.drawn_boxes[i].position.x)
 	assert_eq(
@@ -320,6 +320,9 @@ func test_r3_buying_is_felt() -> void:
 func test_r4_auto_buy_is_a_quiet_switch() -> void:
 	var main: Main = await _open_camp(ROOM_LARGE)
 	var shop: ShopWindow = main.hud.shop
+	for tab: UiButton in shop.tab_buttons:
+		assert_true(tab.quiet, "an unboxed tab")
+	assert_eq(shop.tab_buttons[0].band_drawn.size.y, 2.0, "the active tab is underlined")
 	var switch: UiButton = shop.auto_buy_button
 	assert_true(switch.quiet, "a quiet button")
 	assert_eq(switch.text, "Auto-buy off", "off")
@@ -372,9 +375,13 @@ func test_r5_a_card_is_a_plain_plate() -> void:
 		var what: String = String(card.class_id)
 		var plate: StyleBoxFlat = card.get_theme_stylebox(&"panel") as StyleBoxFlat
 		assert_eq(plate.bg_color, UiColours.colour(&"fill"), "%s: a fill plate" % what)
-		assert_eq(plate.border_color, UiColours.colour(&"edge"), "%s: an edge border" % what)
-		assert_eq(card.picture_box.size, Vector2(28, 28), "%s: the portrait in a 28x28 box" % what)
-		assert_eq(card.picture.size, Vector2(16, 16), "%s: the portrait 16x16" % what)
+		assert_eq(plate.border_width_left, 0, "%s: no frame around the card" % what)
+		assert_eq(
+			card.picture_box.size, Vector2(46, 36), "%s: the portrait in a 46x36 scene" % what
+		)
+		assert_eq(
+			card.picture.size, Vector2(32, 32), "%s: the portrait at twice native size" % what
+		)
 		assert_eq(
 			card.picture.get_global_rect().get_center(),
 			card.picture_box.get_global_rect().get_center(),
@@ -415,7 +422,7 @@ func test_r5_a_card_is_a_plain_plate() -> void:
 	assert_almost_eq(chosen.band_drawn.end.y, chosen.size.y - 1.0, 0.5, "under it")
 	assert_eq(chosen.band_colour, UiColours.colour(&"bone"), "bone")
 	var lit_plate: StyleBoxFlat = chosen.get_theme_stylebox(&"panel") as StyleBoxFlat
-	assert_eq(lit_plate.border_color, UiColours.colour(&"edge"), "its border still edge")
+	assert_eq(lit_plate.border_width_left, 0, "still unframed when chosen")
 
 
 # --- R6 ------------------------------------------------------------------------
@@ -435,11 +442,12 @@ func test_r6_a_recruit_offers_when_paid_for() -> void:
 	var tab: RosterTab = main.hud.shop.heroes
 	assert_eq(tab.recruit_cards.size(), 1, "setup: one waits")
 	var card: RosterCard = tab.recruit_cards[0]
-	assert_eq(card.picture_box.size, Vector2(28, 28), "its portrait in a box")
+	assert_eq(card.picture_box.size, Vector2(46, 36), "its portrait in a box")
 	assert_eq(
 		_colour(card.title_label), UiColours.colour(ClassTint.of_look(def.look())), "its colour"
 	)
 	assert_eq(card.trade_label.text, "Lockpicker", "its trade")
+	assert_eq(card.arrival_label.text, "Level %d" % sim.roster.recruit_level(), "arrival level")
 	assert_eq(_colour(card.trade_label), UiColours.colour(&"soft"), "soft")
 	# Without the price: off, what it asks bone with the missing part soft.
 	assert_true(card.recruit_button.disabled and not card.recruit_button.offers, "off without")
@@ -644,7 +652,10 @@ func test_r8_a_still_camp_draws_nothing() -> void:
 	assert_false(armor.affordable(), "setup: the armor cannot")
 	await _quiet_frames(main, 5)
 	var before: Array[int] = _draws(shop)
+	var draws: Array[int] = []
+	shop.campsite.draw.connect(func() -> void: draws.append(1))
 	await _quiet_frames(main, 60)
+	assert_true(draws.is_empty(), "no scenery redrawn at rest")
 	assert_eq(_draws(shop), before, "60 quiet frames draw nothing")
 	# A gold short of the armor's price: its Needs line rewords, and no row is drawn.
 	sim.party.gold += 1

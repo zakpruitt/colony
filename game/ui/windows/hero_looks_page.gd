@@ -411,7 +411,8 @@ func _lay_out(tip: UiTip, room: float) -> void:
 	var tall: float = maxf(
 		room if room > 0.0 else listed, FEET_Y + CAPTION_GAP + UiText.LINE_HEIGHT
 	)
-	var room_x: float = _width - left - (SCROLL_ROOM if listed > tall + 0.5 else 0.0)
+	# A cascade can shorten the list enough to need a bar without rebuilding the rows.
+	var room_x: float = _width - left - SCROLL_ROOM
 	# A buy's burst swells its row about its middle (UiMoment.POP): the rows leave that much room
 	# before the scroll bar, and the list reaches that much left of them, so nothing of it is cut.
 	var swelled: float = (UiMoment.POP - 1.0) / 2.0
@@ -465,6 +466,19 @@ func _lay_out(tip: UiTip, room: float) -> void:
 	_rule = Rect2(split, 0, 1, tall)
 	size = Vector2(_width, tall)
 	_word()
+
+
+## Keep the figure still when the window shortens. Only the list should take the wheel.
+func fit_height(room: float) -> void:
+	var tall: float = maxf(room, FEET_Y + CAPTION_GAP + UiText.LINE_HEIGHT)
+	if size.y == tall:
+		return
+	size.y = tall
+	_rule.size.y = tall
+	list.custom_minimum_size.y = tall
+	list.size.y = tall
+	_on_scrolled(list.scroll_vertical)
+	queue_redraw()
 
 
 ## Shows only the rows that stand in the list's view at [param top], so a row scrolled away

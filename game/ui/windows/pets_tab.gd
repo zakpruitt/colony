@@ -22,9 +22,11 @@ const NEXT_FIGHT: String = "helps from the next fight on, as a fight keeps the p
 
 ## The rows, in [method Content.pet_ids] order.
 var rows: Array[PetRow] = []
+var moment: UiMoment
 ## How many are found.
 var foot: Label
 
+var _progress: MasteryBar
 var _simulation: Simulation
 var _world: World
 var _tip: UiTip
@@ -59,7 +61,14 @@ func setup(simulation: Simulation, world: World, width: float) -> void:
 	add_child(spacer)
 	add_child(_rule())
 	foot = WindowText.label("Found", "", UiColours.SOFT)
-	add_child(foot)
+	var summary := HBoxContainer.new()
+	summary.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	summary.add_theme_constant_override(&"separation", 10)
+	add_child(summary)
+	summary.add_child(foot)
+	_progress = MasteryBar.new(96, UiColours.SOFT, rows.size())
+	_progress.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	summary.add_child(_progress)
 	if world != null:
 		world.listeners.hear(_on_sim_event, [SimEvent.Kind.PET_FOUND, SimEvent.Kind.PET_FIELDED])
 	_word()
@@ -195,7 +204,9 @@ func _word() -> void:
 		return
 	for row: PetRow in rows:
 		row.show_pet(pets.has(row.pet_id), pets.fielded == row.pet_id)
-	WindowText.set_text(foot, found_text(pets.found().size(), rows.size()))
+	var found: int = pets.found().size()
+	WindowText.set_text(foot, found_text(found, rows.size()))
+	_progress.show_filled(_progress.pixels_of(float(found) / rows.size()))
 
 
 func _press(id: StringName) -> void:
@@ -239,6 +250,10 @@ func _on_sim_event(event: SimEvent) -> void:
 		if not pet.is_empty():
 			_unseen[pet] = true
 	_word()
+	if moment != null and is_visible_in_tree() and _world.may_animate(event):
+		var row: PetRow = row_of(pet_of(event))
+		if row != null:
+			moment.burst(row.icon, event)
 
 
 ## A one-pixel [code]edge[/code] hairline across the tab.

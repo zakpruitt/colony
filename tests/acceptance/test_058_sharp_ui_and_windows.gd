@@ -329,8 +329,7 @@ func test_r4_a_theme() -> void:
 	)
 	assert_gte(button.size.x, hinted, "room for the text, the gap and the key")
 	assert_gt(button.size.x, plain.size.x, "wider than without the key")
-	# The window's look: a dark panel, a one-pixel light edge, a title bar of the panel's fill
-	# over an edge line (spec 203).
+	# A dark panel, a one-pixel light edge and a lighter title bar over an edge line.
 	main.ui.windows.open_window(UiRoot.ORDERS)
 	await _frames()
 	var window: UiWindow = main.ui.windows.window(UiRoot.ORDERS)
@@ -339,7 +338,8 @@ func test_r4_a_theme() -> void:
 	assert_eq(panel.get_margin(SIDE_TOP), 1.0, "a one-pixel edge")
 	assert_gt(panel.edge.get_luminance(), panel.fill.get_luminance() + 0.1, "a light edge")
 	assert_lt(panel.fill.get_luminance(), 0.2, "on a dark panel")
-	assert_eq(bar.bg_color, panel.fill, "a title bar of the panel's fill")
+	assert_gt(bar.bg_color.get_luminance(), panel.fill.get_luminance(), "a lighter title bar")
+	assert_lt(bar.bg_color.get_luminance(), panel.edge.get_luminance(), "below the edge")
 	assert_eq(bar.border_color, panel.edge, "an edge line under it")
 	for colour: Color in [panel.fill, panel.edge, bar.bg_color]:
 		assert_true(palette.has(colour), "%s is a palette colour" % colour)

@@ -639,7 +639,7 @@ func test_r7_the_other_windows() -> void:
 	for i: int in heroes.size():
 		var tint: StringName = ClassTint.of(heroes[i])
 		assert_eq(tally.bars[i].fill, tint, "%s: its bar in its colour" % tint)
-		assert_true(tally.bars[i].thin, "%s: a line" % tint)
+		assert_false(tally.bars[i].thin, "%s: a bar with a bright leading edge" % tint)
 	assert_gt(tally.ability_lines.size(), 0, "setup: the first hero's abilities")
 	var own: StringName = ClassTint.of(heroes[0])
 	for line: Control in tally.ability_lines:

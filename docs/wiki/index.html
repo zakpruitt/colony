@@ -234,8 +234,9 @@ banner goes through it to whatever is under it); the next one waits until it has
 <figure class="shot"><a href="images/guardian.png"><img src="images/guardian.png" alt="The Slime King is beaten: a banner with its picture says New area: The Claypits." width="1280" height="720" loading="lazy"></a><figcaption>Just after the first guardian: <em>GUARDIAN SLAIN</em> across the screen, its gold on the floor, the banner <em>Slime King is beaten</em> over <em>New area: The Claypits</em>, the goal <em>Beat the Slime King</em> ticked, the Map button marked and the ticker saying <em>The Claypits is open</em>.</figcaption></figure>
 <h2 id="windows">Windows</h2>
 <p>Help, the Journal, the Orders, the Camp, the Map, the Tally and each hero's window are windows on the UI
-layer. Each has a title bar with its name, the key that opens it in a little key cap, and a close button
-(<kbd>x</kbd>). A window rises a few pixels into place as it fades in when you open it, and sinks and fades
+layer. A slightly lighter title bar carries the window's name and close button (<kbd>x</kbd>).
+Windows opened by a letter show that key beside the title. The active tab has a bright underline.
+A window rises a few pixels into place as it fades in when you open it, and sinks and fades
 as it closes; the one in front has a light mark at its top left corner and a bright title, the others a
 dimmer one. Drag a window by its title bar to put it
 anywhere; its title bar always stays on screen, and if the game's window shrinks a window is moved back on
@@ -244,13 +245,10 @@ running behind them; a click on a window never reaches the world under it. <kbd>
 front window, and a window's own keys work only while it is the front window. The game remembers which
 windows are open and where each one you dragged is, in <code>colony.settings</code> (not in the save);
 windows left open open again as the game starts, and <strong>Reset</strong> on the button bar puts them all
-back where a new game has them. A window you never dragged takes its place as it opens, clear of the
-place panel, the goals and everything along the bottom (the hero frames, the button bar and the line
-of news over them): the Journal, the Orders, the Tally and a hero's window just right of the goals, under
-the top bar; Help, the Camp and the Map at the top right, where they may cover the stage list. A window
-opened while another stands where it would go opens under that one, or beside it, so with 1280 by 720
-of room the Journal and the Tally, or the Camp and the Map, open together without covering each other.
-A window opened again comes back where it was, and an open window never moves when the goals change.</p>
+back where a new game has them. The first hero window opens centred beneath the top bar.
+More hero windows open in a stack with each title showing. The Journal, Orders and Tally open
+beside the goals. Help, Camp and Map open at the top right. They use the space beside or below
+other windows when they can. A window opened again comes back where it was, and an open window never moves when the goals change.</p>
 
 <h3>Help (<kbd>H</kbd>)</h3>
 <p>The idea of the game in a few short lines (one of them: <em>Every hero has four abilities; points learn them, then each one's five augments.</em>) and every key in a key cap with what it does beside it, in two columns, built from the same key table
@@ -286,16 +284,16 @@ camp, swaps them, and recruits the heroes waiting there: see <a href="heroes.htm
 
 <h3>The Area map window (<kbd>W</kbd>)</h3>
 <figure class="shot"><a href="images/map.png"><img src="images/map.png" alt="The Area map window: a row for each of the four areas, two of them closed." width="1280" height="720" loading="lazy"></a><figcaption>The Area map window with the Claypits picked: Mossy Hollow marked <em>Here</em>, the Claypits open and not visited yet, the Old Crypt and Ember Deep dimmed with the guardian that opens each, and the button <em>Travel to The Claypits 1</em>.</figcaption></figure>
-<p>A row for every area, with a thin line between two and no box round any: at its left the area's name
-in the colour of its light, the level of its first stage, how far the party has got (<em>Safe 3,
-furthest 5</em>) and under them its resource with how many the party holds; at its right its monsters as
-small sprites in a line (point at one for its name) with its guardian last, past a thin tick, ticked in
-gold once beaten. The area the party is in has a line in its light down its left side and says
-<em>Here</em> in grey at the right of its name; on the road the destination says <em>On the way, 7 s</em>.
-A closed area is all in a dim grey, its monsters darkened, and says which guardian opens it (<em>Beat the
-Clay Colossus in The Claypits</em>) and what it gives. An open area's row lights under the mouse; click
-anywhere on it to choose it (it sinks a pixel as a button does, and stays lit with a pale line down its
-left): at the foot, after a thin line, a stage shows between <kbd>-</kbd> and <kbd>+</kbd>, from 1 to one
+<p>Each area has a small landscape in its own light. Point at a monster for its name. The guardian
+stands last, past a thin line, and gets a gold tick once beaten. Below the scene you can see your
+mastery bonus and progress to the next rank. On the left are the level of stage 1, the stages reached
+and the resource you hold. The stage bars share a scale across areas. The bright part shows safe
+stages and the pale marker shows the furthest stage visited.</p>
+<p>A flag beside <em>Here</em> marks the party's area. On the road the destination says
+<em>On the way, 7 s</em>. A lock and a dim scene show a closed area. Its row names the guardian
+that opens it (<em>Beat the Clay Colossus in The Claypits</em>) and the resource it gives.
+Click anywhere on an open area to choose it. Its row stays lit with a pale line down the left.
+At the foot of the map a stage shows between <kbd>-</kbd> and <kbd>+</kbd>, from 1 to one
 past the furthest, with the word beside it (<em>Safe</em>, <em>Within reach</em>, <em>Dangerous</em>,
 which has a blinking mark after it). The gold Go button says what it will do: <em>Travel to The Claypits
 3</em>, or for the area the party is in <em>Set target: stage 4</em>; it sends the party and the map
@@ -309,19 +307,21 @@ them two quiet buttons pick <em>Last fight</em> or <em>Session</em>, and at the 
 caption says what the lit button does not: for the last fight its monsters, place and length
 (<em>3 goblins, Mossy Hollow 4, 12 s</em>), for the session how many fights in how long. It ends in
 <em>...</em> where it is too long for the window, and shows nothing if not even its first word fits:
-rest the mouse on it for the whole line (<em>Last fight: 3 goblins, Mossy Hollow 4, 12 s</em>). Each hero has a row: its
-portrait, its name in bold in its class's colour, its number and, in grey, its share; under them a thin
-line in the class's colour, as long as the hero's share of the largest. When a number changes the line
-eases to its new length over 0.3 s and the number counts up over 0.4 s; a hero with nothing yet shows a
-dim <em>0</em> and no line. An ability's bar is a smaller one of the same colour. Click a hero's row to
+rest the mouse on it for the whole line (<em>Last fight: 3 goblins, Mossy Hollow 4, 12 s</em>).
+Until anyone scores in the chosen measure, a moonlit scene sits beside the party. Each hero's row
+then shows a count and a bold percentage of the party total. A crown marks the highest count,
+including ties. The leader's bar fills the row and the others show how close each hero came to
+that count. The bars use class colours and ease to their new lengths over 0.3 s. Numbers roll
+over 0.4 s. An ability's bar is a smaller one of the same colour. Click a hero's row to
 open its numbers by ability
 (<em>Skyfall 412</em>, <em>Strikes 950</em>, <em>Bleeding 88</em>). The
 Session view also counts gates and caches opened, and what the caches paid, by area. It counts only what
 happens while you watch, is never saved, and changes nothing.</p>
 
 <h3>Hero windows (click a frame, or <kbd>Tab</kbd>)</h3>
-<p>Each hero has a window of its own, three quarters of the screen wide, with three tabs: Hero (its
-stats and skills side by side), Talents and Looks; several can be open at once, cascaded, to compare. They are described on <a href="heroes.html#window">Heroes</a>.</p>
+<p>The Hero tab puts stats, skills, four ability shortcuts and charms on one page. Click an
+ability to find its tree on Talents. On Looks, point at a cosmetic to try it on.
+See <a href="heroes.html#window">the hero window</a> for all three tabs.</p>
 
 <h3>"While you were away"</h3>
 <p>After time away, a report opens in the middle of the screen, in front of every other window: how long
@@ -381,7 +381,7 @@ table (<code>KeyBook.ROWS</code> in <code>game/ui/key_book.gd</code>, with each 
   <tr><td><kbd>B</kbd></td><td>Auto-buy on or off, while the Camp window is the front window on its Upgrades tab</td></tr>
   <tr><td><kbd>1</kbd> to <kbd>7</kbd></td><td>Buy that upgrade, while the Camp window is the front window on its Upgrades or Colony tab</td></tr>
   <tr><td><kbd>1</kbd> to <kbd>3</kbd></td><td>Put a paragon point into Power, Toughness or Quickness, while a hero window on its Talents tab is the front window; with <kbd>Shift</kbd>, ten at once</td></tr>
-  <tr><td><kbd>Q</kbd> <kbd>E</kbd></td><td>Previous or next tab of the front window: a hero window's (Hero, Talents), the Tally window's (Damage, Healing, Taken) or the Camp window's (Upgrades, Heroes)</td></tr>
+  <tr><td><kbd>Q</kbd> <kbd>E</kbd></td><td>Change tabs in the front window. Heroes have Hero, Talents and Looks. Tally has Damage, Healing and Taken. Camp has Upgrades, Colony, Heroes and Pets.</td></tr>
   <tr><td><kbd>Tab</kbd></td><td>Open the next hero's window and bring it to the front; the others stay open</td></tr>
   <tr><td><kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Close the front window, when it is a hero window</td></tr>
   <tr><td><kbd>J</kbd></td><td>Open or close the Journal window</td></tr>

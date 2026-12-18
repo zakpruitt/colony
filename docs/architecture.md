@@ -341,6 +341,12 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   made by their entries and advanced by `UiRoot.advance`; no content runs its own `_process`.
   They open and close through their window (`WindowContent.open`), so without a `UiRoot` (a HUD-only
   test) they never open: such a test adds one. `UiBar` is the UI layer's bar.
+  `AreaMapWindow` gives all open rows one stage scale. Each `AreaMapRow.Landscape` paints the
+  backdrop separately from its monster thumbs and progress tracks. The map listens for sparks
+  on unlocks and mastery gains only while open. `TallyWindow` scales hero bars to the largest
+  count in the formation, crowns all tied leaders and shows the party's percentages from
+  `Tally.percents`. An empty measure keeps the portraits clickable beside a `hero_landscape.gd`
+  scene. The session counts and ability breakdown still come from `Tally`.
 - **One list of windows, one table of keys** (spec 074). `WindowBook.entries()`
   (`game/ui/windows/window_book.gd`) lists the bar's windows in order, a `WindowEntry` each: its id,
   title, short name, key, the sentence its tooltip ends with, its icon part, its default place (a
@@ -433,14 +439,18 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   opens or closes and as the room changes, never per frame: a second, third or fourth open
   shortens every one, and as the count falls they grow back and those never dragged take the
   first places again. A window whose content is taller than it (a shortened one, or one open alone
-  on a Talents page taller than the area, as at 960x540 with paragon medallions) scrolls it in
+  on a Talents page taller than the area, as at 960x540 with the ability summaries) scrolls it in
   `HeroWindow.scroll` (and the window is `HeroWindow.SCROLL_ROOM` wider), the Talents tab's
   `top_row` standing above it.
   A window lays itself out by hand in 13-pixel lines (`WindowText`),
   sorts its chrome at once (`settle`), refreshes only while open (`advance`, called every frame) and snaps
-  its bars as it opens. The tabs are `HeroStatsTab`, `HeroAbilitiesTab` (the class's four abilities
-  and their augments, "Abilities with augments" below, with `TalentPoints` and the `ParagonCell`
-  medallions) and `HeroSkillsTab`; they send the same commands the old sheet did. A node's picture is
+  its bars as it opens. `HeroPage` joins `HeroStatsTab`, `HeroSkillsTab`, the ability shortcuts
+  (`hero_actions.gd`) and `HeroCharms`. The figure reuses the sheet and outfits of `HeroPortrait`.
+  The scenery (`hero_landscape.gd`) is drawn on resize or reveal and shared with the heads in
+  `HeroAbilitiesTab`. Shortcuts select that page and briefly mark a head. Only the tree handles
+  learning. Hover paths follow the same prerequisite links the tree uses to paint its lines.
+  The class's four abilities and their augments share that page with `TalentPoints` and the
+  `ParagonCell` medallions. A node's picture is
   its ability's own (spec 063, below). The paragon medallions sit in a centred band under the
   columns (`HeroAbilitiesTab.base_height()` leaves them out; `TalentPoints.place_paragon`). A click
   on a medallion or a number key with Shift held asks `Training.spend_paragon` for
@@ -467,9 +477,10 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `ARM_SECONDS` asks `buy` then `wear`, applied in one step. The time running out, any other click
   (the page's `_input`, on only while a row is armed or saying what is missing), the page hiding
   and the window closing (`HeroWindow._on_open_changed`) disarm it. The headings and rows are a
-  `ScrollContainer` (`HeroLooksPage.list`, scrolled by the wheel and a slim bar) as tall as the
-  window's other pages need (`HeroWindow` hands the page its room), so a new kind never makes the
-  window taller; a row scrolled out of the list is hidden, so it answers no pointing. An ability
+  `ScrollContainer` (`HeroLooksPage.list`, scrolled by the wheel and a slim bar). Hero and Talents
+  set the window's natural height. On Looks, `HeroWindow` passes the visible height to
+  `HeroLooksPage.fit_height` so only the list scrolls, even in a short cascade. Rows outside the
+  list are hidden and cannot respond to the pointer. An ability
   skin's row tried on has the figure play its ability's move once and shows its picture dyed in the
   skin's colours beside the caption (`HeroLooksPage.skin_picture`, made once a skin). `HeroWindows` hears
   `COSMETIC_BOUGHT` and hands it to every page; only the page that asked, on the tick before,
@@ -530,19 +541,21 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   oldest first. A line is measured and wrapped once (160 UI pixels, 3 lines) and the panel drawn
   again only then: a frame only moves nodes. A bubble pops in by its `scale` and blinks out, as
   `FxText` does. A catch-up and a change of stage or area clear them all.
-- **Shop cards** (spec 065): each `ShopRow` is a card: a large `UiIcon` (the rank as its count),
-  `ShopPips`, and what the upgrade gives now and next, its stat named by `UpgradeDef.gives` (a view
-  hint no rule reads). The simulation's `UPGRADE_BOUGHT` does not say who bought, so `ShopWindow`
+- **Shop cards** (spec 065): each `ShopRow` draws its picture at twice native size on the control
+  that bursts, with the rolling rank in the corner. `ShopPips` groups ranks in fives. The row shows
+  what the upgrade gives now and next, its stat named by `UpgradeDef.gives` (a view hint no rule reads). The simulation's `UPGRADE_BOUGHT` does not say who bought, so `ShopWindow`
   remembers each ask of the player's with its tick: a purchase heard on the tick after its ask is the
   player's (it bursts through `Main`'s `ShopWindow.moment`), any other auto-buy's. Only a fresh purchase
   flashes, bursts or announces; every fifth rank and the top one get a banner. `UiTip.card_for` reads
   the card a control was given.
 - **The Camp window's tabs** (spec 114; the Colony tab, spec 225; the Pets tab, spec 241):
-  `ShopWindow` is a row of tab buttons over four pages, `Upgrades` (the cards and the foot, in `_upgrades`), `Colony` (the
-  Colony's shelf the same way, in `_colony`, as tall as `_upgrades`; `buy_row` and the number keys
-  buy the shelf showing) and `Heroes` (a `RosterTab` in
-  `heroes_scroll`, given the Upgrades page's size so the window keeps one size on either and the
-  tab scrolls inside it), and opens on the page it last showed. `RosterTab` hears the world's
+  `ShopWindow` opens on the last of four tabs shown. Above the underlined tabs, `campsite.gd`
+  dresses the four going down from `HeroPortrait.full_picture` and `HeroLooks`. When opening in a
+  short room, Camp can hide the scene to leave a hero's title bar visible. The scenery changes
+  at thresholds of total ranks across both shelves. `Upgrades` sets the page size. On `Colony`,
+  `_colony` scrolls above a fixed caption. Number keys and `buy_row` buy from the shelf showing.
+  `Heroes` grows to fit its `RosterTab` up to the button bar, then scrolls in `heroes_scroll`.
+  Cards tint the landscape behind the portrait and show a recruit's artifact and arrival level. `RosterTab` hears the world's
   events itself and makes its `RosterCard`s again the moment the colony changes (`ARTIFACT_FOUND`,
   `HERO_RECRUITED`, `HERO_FIELDED`), open or not, so a burst lands on the new card in the frame it
   is heard in; it words them only while it shows, and only when what they show changed. Its
@@ -818,7 +831,8 @@ loads on either with the same progress.
   there. `HitColours.of(PetDef.COMBATANT_ID)` answers the pet's tone, so a number or status it
   leaves is drawn in its colour and credits no hero.
 - **Pets at Camp (spec 241).** The Camp's Pets tab (`PetsTab`, `game/ui/windows/pets_tab.gd`) is
-  a `PetRow` a pet in `Content.pet_ids()` order and a foot (`1 of 3 found`). A row found shows
+  one `PetRow` per pet in `Content.pet_ids()` order and a count with a segmented `MasteryBar`.
+  A heart marks the fielded pet. A row found shows
   `UiIcon.picture(id)` (a pet's picture is the first part of its sheet, read by `UiIcon` beside
   the picture sheets), its name, `PetRow.does_text` (its numbers read from its `PetDef`) and a
   button that asks `Pets.field`; one not found shows `UiIcon.silhouette(id)` (its shape in
@@ -1400,7 +1414,8 @@ the order of the frame's work, and the jobs it orders are classes it holds.
   left are its own too. `World.character(id)` and `feet_position(id)` stay on `World` and ask it.
   Taking one away emits `forgotten(id)`; the world drops that fighter's wind-up then.
 - **The bolts** (`Bolts`, `game/world/bolts.gd`, `World.bolts`): launched from `PROJECTILE_LAUNCHED`,
-  flown from `sync` after the sprites, freed as they arrive; `flying` lists them.
+  flown from `sync` after the sprites, freed as they arrive. `flying` lists them. `Bolt` draws a parabolic path
+  to the current target and turns the tail with its tangent. The simulation supplies the flight time.
 - **Where the feet are** (`PartyFeet`, `World.party_feet`): a hero's place as the simulation has it
   (at the doorway while the party changes stage), the doorway's, the middle of the heroes showing
   and the leader's id.
@@ -1894,7 +1909,8 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   for every number placed in the same frame). A blow with no clear step (or at the cap of 40) joins
   the newest number of its kind and colour over its target, clash or not (`FxText.crowded`); only one whose target has none is shown
   in no number, and `FightNumbers` counts those (`lost`) against every blow and heal it was asked to
-  number (`asked`), which `perf` reports as `"numbers"`. The beats of the loop (a level up, resting
+  number (`asked`), which `perf` reports as `"numbers"`. When six numbers are showing, new ordinary
+  numbers skip the opening pop and leave after 0.52 s. This is set before path placement. The beats of the loop (a level up, resting
   z's, the WIPED and stable banners, a revival's light, a guardian's coming and fall) are
   `LoopBeats`', which it makes and advances and which hears its own events. `LEVEL UP` and a
   hero's `Learned ...` stack (`LoopBeats.clear_of_words`): each starts 2 pixels above the highest
@@ -1950,6 +1966,12 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   landing's reach, and leaves out fighters past a ground or area landing's radius and the drawer's
   slack. What differs by class (the slack, the landings that land on a whole side) is given to the
   book as it is made. No drawer keeps landings of its own (`check`'s `harness` step).
+  `ClassDrawers` owns a contact layer (`game/effects/cast_sparks.gd`) behind the eight drawers.
+  `AbilityCredit` supplies immediate hits and heals. For delayed effects `ClassDrawer._show_landing`
+  forwards only events the book assigned to that landing. One target takes at most one flash of each
+  kind per frame, with 32 flashes total. Catch-up clears the layer. `RecipientPulse` lets a spell draw
+  short status accents on several recipients in one act. The [combat checklists](combat/README.md)
+  describe the shapes and timings.
   The helpers the drawers share have one home each (spec 175): `ClassDrawer` keeps the table from an
   effect to the augment that adds it (`_augment_of`) and the shapes a look worked out for each act,
   let go as the act ends (`_shapes`, `_let_go`); `DrawerEffects` answers the tick of an effect's last

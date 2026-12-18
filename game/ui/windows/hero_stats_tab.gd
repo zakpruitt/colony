@@ -29,8 +29,8 @@ const STAT_NAMES: Dictionary[StringName, String] = {
 }
 ## Where each column starts, and a line's height, in UI pixels: no box round a stat, its lines
 ## kept apart by four pixels of space.
-const VALUE_X: float = 104.0
-const REASON_X: float = 196.0
+const NAME_WIDTH: float = 91.0
+const VALUE_WIDTH: float = 76.0
 const ROW: float = UiText.LINE_HEIGHT + 4.0
 
 ## Each stat's name, value and reasons, by key.
@@ -40,9 +40,12 @@ var reason_labels: Dictionary[StringName, Label] = {}
 ## The stats whose value the last [method refresh] changed from one shown before.
 var changed: Array[StringName] = []
 
+var inset: float
 var _simulation: Simulation
 var _hero_id: int = -1
 var _width: float = 0.0
+var _room: float = 0.0
+var _value: float
 ## What raises each stat, unwrapped, and whether it stands under the value.
 var _reasons_said: Dictionary[StringName, String] = {}
 var _under: Dictionary[StringName, bool] = {}
@@ -58,15 +61,17 @@ func _init(simulation: Simulation, hero_id: int, width: float) -> void:
 	_simulation = simulation
 	_hero_id = hero_id
 	_width = width
+	inset = clampf(width - 168, 100, 176)
+	_value = inset + NAME_WIDTH
 	var y: float = 0.0
 	for key: StringName in KEYS:
 		var stem: String = STAT_NAMES[key].replace(" ", "")
 		var named: Label = WindowText.label(stem, STAT_NAMES[key], UiColours.SOFT)
-		name_labels[key] = _add(named, 0.0, y)
+		name_labels[key] = _add(named, inset, y)
 		var value: Label = WindowText.label(stem + "Value", "", UiColours.BONE)
-		value_labels[key] = _add(value, VALUE_X, y)
+		value_labels[key] = _add(value, _value, y)
 		var reasons: Label = WindowText.label(stem + "Reasons", "", UiColours.GOLD)
-		reason_labels[key] = _add(reasons, REASON_X, y)
+		reason_labels[key] = _add(reasons, _value + VALUE_WIDTH, y)
 		y += ROW
 	size = Vector2(width, y)
 	custom_minimum_size = size
@@ -120,13 +125,36 @@ func refresh() -> void:
 		value_labels[key].position.y = y
 		var reasons: Label = reason_labels[key]
 		if _under.get(key, false):
-			reasons.position = Vector2(VALUE_X, y + UiText.LINE_HEIGHT)
+			reasons.position = Vector2(_value, y + UiText.LINE_HEIGHT)
 			y += reasons.size.y
 		else:
-			reasons.position = Vector2(REASON_X, y)
+			reasons.position = Vector2(_value + VALUE_WIDTH, y)
 		y += ROW
 	size = Vector2(_width, y)
 	custom_minimum_size = size
+	space_rows(_room)
+
+
+## Centre the stack beside the figure, preserving space below multi-line bonuses.
+func space_rows(available: float) -> void:
+	_room = available
+	var start: float = floorf(maxf(0, available - size.y) / 2)
+	var offset: float = start - name_labels[KEYS[0]].position.y
+	for key: StringName in KEYS:
+		name_labels[key].position.y += offset
+		value_labels[key].position.y += offset
+		reason_labels[key].position.y += offset
+	queue_redraw()
+
+
+func _draw() -> void:
+	for key: StringName in KEYS:
+		var caption: Label = name_labels[key]
+		if caption.visible:
+			var x: float = inset + caption.size.x + 5
+			while x < _value - 5:
+				draw_rect(Rect2(x, caption.position.y + 7, 1, 1), UiColours.colour(UiColours.EDGE))
+				x += 4
 
 
 ## The line of stat [param key] as it reads: its name, its value and what raises it
@@ -173,9 +201,9 @@ func _show(key: StringName, value: String, reasons: Array[String]) -> void:
 		return
 	_reasons_said[key] = said
 	var text: String = said
-	_under[key] = UiText.width(said) - UiText.SPACING > _width - REASON_X
+	_under[key] = UiText.width(said) - UiText.SPACING > _width - _value - VALUE_WIDTH
 	if _under[key]:
-		text = "\n".join(PackedStringArray(WindowText.wrap(said, _width - VALUE_X)))
+		text = "\n".join(PackedStringArray(WindowText.wrap(said, _width - _value)))
 	WindowText.set_text(reason_labels[key], text)
 
 

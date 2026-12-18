@@ -196,6 +196,9 @@ figure.fig figcaption strong { color: var(--text); display: block; }
 figure.shot { margin: 8px 0 22px; }
 figure.shot img { width: 100%; height: auto; display: block; border-radius: 6px; border: 1px solid var(--line); image-rendering: pixelated; }
 figure.shot figcaption { font-size: 0.88rem; color: var(--muted); margin-top: 6px; }
+/* Show the figure and the colour choices together, from (160, 166) in the 1280 × 720 capture. */
+.looks-preview { position: relative; overflow: hidden; aspect-ratio: 960 / 150; border: 1px solid var(--line); border-radius: 6px; }
+figure.shot .looks-preview img { position: absolute; width: 133.3333%; left: -16.6667%; top: -110.6667%; border: 0; border-radius: 0; }
 /* A clip recorded from the game: it loops while it is on screen (wiki.js). */
 figure.clip { margin: 8px 0 22px; }
 figure.clip video { width: 100%; height: auto; display: block; border-radius: 6px; border: 1px solid var(--line); background: #000; image-rendering: pixelated; }

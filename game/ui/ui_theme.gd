@@ -10,7 +10,7 @@ extends RefCounted
 ## lifted: a [code]bone[/code] mark over its border at the top left corner, a one-pixel black
 ## line outside the border and a black shadow under that; one not in front ([constant
 ## WINDOW_BACK]) has no mark. A tooltip has the black line and no shadow. A window's title bar
-## is [code]fill[/code] with an [code]edge[/code] line under it, its title bold
+## is [code]mid[/code] with an [code]edge[/code] line under it, its title bold
 ## [code]bone[/code]. A [UiButton] draws its own five looks; the theme's button boxes are for a
 ## plain [Button] (a goal's row) and give a [UiButton] its padding, [constant BUTTON_PAD_X] by
 ## [constant BUTTON_PAD_Y] UI pixels inside the edge, so a button is at least [constant
@@ -184,7 +184,7 @@ static func _windows(made: Theme) -> void:
 	made.set_stylebox(&"panel", WINDOW_BACK, window_box(false))
 	made.set_type_variation(TITLE_BAR, &"PanelContainer")
 	# The line under the bar takes the bar's bottom pixel of padding, so the bar is no taller.
-	var bar: StyleBoxFlat = box(UiColours.FILL, UiColours.FILL, TITLE_PAD, 1)
+	var bar: StyleBoxFlat = box(UiColours.MID, UiColours.MID, TITLE_PAD, 1)
 	bar.border_color = UiColours.colour(UiColours.EDGE)
 	bar.border_width_bottom = 1
 	made.set_stylebox(&"panel", TITLE_BAR, bar)

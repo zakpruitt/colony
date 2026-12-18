@@ -2,7 +2,7 @@ class_name AreaMapWindow
 extends WindowContent
 ## The area map as a window on the UI layer: where the party can go. One
 ## [AreaMapRow] per area in order, an [code]edge[/code] hairline between two: its name, its
-## monsters and guardian as sprites (named on hover, the guardian ticked once beaten), the level
+## monsters and guardian in a landscape (named on hover, the guardian ticked once beaten), the level
 ## of its first stage, the party's safe and furthest stage there, its resource with the count
 ## held, the party's mastery of it with a bar to the next rank (its tooltip the kills), and
 ## [code]Here[/code] or [code]On the way, 7 s[/code]. A shut area's row is faint and
@@ -63,6 +63,8 @@ var tick_colour: Color = Color.TRANSPARENT
 ## How many times it has worded its rows, its foot and its tooltips: a still map words nothing.
 var worded: int = 0
 
+var _listeners: WorldListeners
+var _compact: bool = false
 var _simulation: Simulation
 ## What the foot's tick last looked like (none, lit, dim) and the risk's words it stood after.
 var _tick_look: int = 0
@@ -96,6 +98,9 @@ func setup(
 	_ladder = ladder
 	_journal = journal
 	news = AreaNews.new(simulation, world)
+	if world != null:
+		_listeners = world.listeners
+	var scale_top: int = _stage_scale()
 	for id: StringName in Content.area_ids():
 		var made := AreaMapRow.new(id)
 		made.clicked.connect(choose.bind(id))
@@ -103,9 +108,42 @@ func setup(
 			add_child(_rule())
 		add_child(made)
 		rows.append(made)
-		_show_row(made)
+		_show_row(made, scale_top)
 	_build_foot()
 	advance(0.0)
+
+
+## Even a closed window needs its final height when the layer places its neighbours.
+func _ready() -> void:
+	var layer: UiRoot = _layer()
+	if layer != null:
+		layer.frame.resized.connect(_fit)
+		_fit()
+
+
+func _fit() -> void:
+	var layer: UiRoot = _layer()
+	if layer == null:
+		return
+	var compact: bool = layer.room().y < 600
+	if compact == _compact:
+		return
+	_compact = compact
+	for each_row: AreaMapRow in rows:
+		each_row.fit_room(compact)
+	window().fit_size()
+
+
+func _earned(event: SimEvent) -> void:
+	if not is_open():
+		return
+	var layer: UiRoot = _layer()
+	var mastery: bool = event.kind == SimEvent.Kind.MASTERY_GAINED
+	var i: int = event.target_id if mastery else event.amount
+	if layer == null or layer.moment == null or i < 0 or i >= rows.size():
+		return
+	var label: Label = rows[i].mastery_label if mastery else rows[i].name_label
+	layer.moment.burst(label, event, true, true)
 
 
 ## Gives every control its tooltip: the rows, the sprites and the foot (the area's
@@ -128,8 +166,9 @@ func advance(_delta: float) -> void:
 		return
 	if _changed():
 		worded += 1
+		var scale_top: int = _stage_scale()
 		for each_row: AreaMapRow in rows:
-			_show_row(each_row)
+			_show_row(each_row, scale_top)
 		_show_foot()
 		_tip_now()
 	_show_tick()
@@ -262,6 +301,8 @@ func has_mark() -> bool:
 
 
 func _shown() -> void:
+	if _listeners != null:
+		_listeners.hear(_earned, [SimEvent.Kind.AREA_OPENED, SimEvent.Kind.MASTERY_GAINED])
 	if news != null:
 		news.seen()
 		news.watching = true
@@ -269,6 +310,8 @@ func _shown() -> void:
 
 
 func _hidden() -> void:
+	if _listeners != null:
+		_listeners.stop(_earned)
 	if news != null:
 		news.watching = false
 
@@ -375,8 +418,16 @@ func _foot_button(button_name: String, text: String) -> UiButton:
 # --- Showing -------------------------------------------------------------------
 
 
-## Shows [param shown]'s area as the simulation and the news have it now.
-func _show_row(shown: AreaMapRow) -> void:
+## Each area uses the same scale, rounded up to a group of five stages.
+func _stage_scale() -> int:
+	var furthest: int = 1
+	for id: StringName in Content.area_ids():
+		if _simulation.expedition.travel.is_open(id):
+			furthest = maxi(furthest, _simulation.expedition.travel.progress_of(id).y)
+	return ceili(furthest / 5.0) * 5
+
+
+func _show_row(shown: AreaMapRow, scale_top: int) -> void:
 	var id: StringName = shown.area_id
 	var def: AreaDef = Content.area(id)
 	if def == null:
@@ -404,6 +455,7 @@ func _show_row(shown: AreaMapRow) -> void:
 			stages = level
 			level = AreaMapRow.opens_by(guardian, opener)
 	shown.show_area(is_open_now, tag, UiColours.SOFT, level, stages, news.is_beaten(id))
+	shown.show_stages(progress, scale_top)
 	shown.show_resource(_simulation.party.resource(def.resource))
 	shown.show_mastery(e.mastery.rank(id), _mastery_filled(shown))
 	shown.chosen = id == _chosen
@@ -492,6 +544,9 @@ func _tip_now() -> void:
 			tip.attach(thumb, thumb.display_name())
 		if each_row.guardian_thumb != null:
 			tip.attach(each_row.guardian_thumb, _guardian_tip(each_row))
+		tip.attach(
+			each_row.stage_track, "Safe stages glow. The pale marker shows the furthest visit."
+		)
 		tip.attach(each_row.mastery_label, _mastery_tip.bind(each_row.area_id))
 		tip.attach(each_row, _row_tip(each_row))
 	var stage_tip: String = STAGE_TIP

@@ -649,10 +649,9 @@ banner (<em>Knight: Power 10, +30% damage and healing</em>).</p>
 1.5 x 1.3 = 1.95 times its damage. Quickness shortens the time between strikes: 10 points make it 1 / 1.3 of
 what it was.</p>
 <h2 id="window">The hero window</h2>
-<figure class="shot"><a href="images/talents.png"><img src="images/talents.png" alt="A Ranger's hero window on its Talents tab: four columns, one an ability, each with its augments under it." width="1280" height="720" loading="lazy"></a><figcaption>A Ranger's hero window on the Talents tab: its four abilities side by side, each at the head of its column with its five augments branching under it as small pictures. Split Shaft was just learned: its frame takes the Ranger's colour and the banner says <em>Ranger learned Split Shaft</em>. Every class's tab looks the same.</figcaption></figure>
 <p>Each hero has a hero window of its own. Click a hero's frame to open its window and again to close it;
 <kbd>Tab</kbd> opens the next hero's window and brings it to the front, leaving the others open, and
-<kbd>Shift</kbd>+<kbd>Tab</kbd> closes the front one. Up to four can be open at once, and the frame of
+<kbd>Shift</kbd>+<kbd>Tab</kbd> closes the front one. You can open all four party windows and one bench window at once. The frame of
 every hero whose window is open has an edge in its class's colour. The Camp opened while a hero window is open stands clear of
 it where the room has space, else lower, leaving its title showing. A window belongs to a place in the line: when another hero goes down there it shows that hero, where
 it was and on the tab it had. A benched hero has one window of its own, which shows the benched hero asked
@@ -663,14 +662,11 @@ lays itself out again when the room changes. A window you never dragged takes it
 by what is already open. The first stands centred, its top just under the top bar, over the goals and
 the stage list but never over the place plate, the purse, the button bar, the ticker or the hero
 frames; each one after is set 28 pixels lower and 64 to the right, the whole group moving left as far
-as the last needs to stay on screen, so every title shows. Open alone, a window is as tall as its
-tallest tab needs, or as tall as there is room for, whichever is less; where the Talents tab is
-taller (with 960 by 540 of room once the paragon medallions show) it scrolls with the mouse wheel
-under its points row; open a
-second (with 960 by 540 of room) or more and all of them get shorter together, so the whole cascade
-stays clear of the hero frames and the button bar, and their tabs scroll with the mouse wheel. Close
-back to one and it grows again. Every hero window is the same size, so the same line sits at the same
-height in each.</p>
+as the last needs to stay on screen, so every title shows. A single window uses as much height
+as its pages need, up to the space above the hero frames. With 960 by 540 of room, the lower
+branches of the talent trees already need a turn of the wheel. Opening more windows can shorten
+them all to fit the stack. Close one and the rest grow back as room allows. The header and tabs
+stay in view as you scroll.</p>
 <p>The window's title bar carries the class's name (<code>Knight</code>) in bold, in the class's colour
 while the window is in front and quieter behind; the name is written nowhere else. The top of the window
 is always there and reads like the hero's frame: the portrait in a small box edged in the class's colour;
@@ -680,66 +676,44 @@ Under them health and XP share a row: health its number (<code>34 / 40</code>) o
 class's colour, where health lost lingers a moment before it eases away, a rise of a tenth glints once
 along it, and the line blinks at a quarter or less; XP its numbers, grouped in thousands as health's are (<code>1,204 / 33,198, 31,994 to level
 25</code>), over a thinner pale line, or <code>Level 100, the last</code> over a full one once the hero
-is at the last level. No colour in a window says a state: a class's colour is that hero's,
-gold is what you gain or can act on, and the rest is said in words, in brighter or dimmer text and by
-blinking. Under it is the one row of three tabs, Hero, Talents and Looks, nothing else; <kbd>Q</kbd> and
+is at the last level. The open tab has a bright underline. <kbd>Q</kbd> and
 <kbd>E</kbd> change the front window's tab (each tab's tooltip says so, and the close button's says
 <kbd>Tab</kbd> opens the next hero). A gold tag on the Talents tab counts the points to spend, and one on
 the Hero tab the skills learned since the Hero tab was last open.</p>
 <h3>Hero</h3>
-<p>Two columns under quiet headings, <em>Stats</em> on the left two fifths of the window and
-<em>Skills</em> on the right, with a thin line between them, and under them the hero's
-<em>Charm</em>.</p>
-<p><strong>Stats.</strong> Health, Damage, Armor, Attack speed, Crit chance, Range and, for a hero with
-healing power, Healing, each on its own line with no box round it, the name quiet and the number plain
-and bright, with what raises it beside it in gold (<code>Damage 14   +15% Sharp Blades, +6% Power</code>);
-when that is too long for the column it goes under the number instead, wrapped, and the lines below move
-down.</p>
+<figure class="shot"><a href="clips/talent.png"><img src="clips/talent.png" alt="The Knight beside its stats, with Strongarm and four ability shortcuts on the right and the charm collection below." width="1280" height="720" loading="lazy"></a><figcaption>The Knight has all five augments for Cinder Cleave and one for Skyfall. Click either picture to see its tree.</figcaption></figure>
+<p><strong>Stats.</strong> The hero stands against a moonlit skyline beside its numbers. Follow the dots
+from Health, Damage, Armor, Attack speed, Crit chance and Range to their values. Heroes with healing
+power also show Healing. Gold text beside or below a number tells you what raised it and by how much.</p>
 <p><strong>Skills.</strong> The class's microskills, one a row with a thin line between two, each with its
 picture in a small box: learned ones bright, the name in bold, with what they do and, quieter, the quests
 and gates they answer; the ones to come dimmed, locked with their level under them (<code>Level 6</code>).
 Learning one gets a banner. See <a href="levels.html#skills">Levels and skills</a>.</p>
-<p><strong>Charm.</strong> Under both columns, across the window, the charm the hero wears (its picture,
-name, rank as five pips and what it does) and, in a row under it, the colony's whole collection; click one found to
-put it on this hero, click the one it wears to take it off. See
-<a href="monsters.html#charms">Charms</a>.</p>
+<p><strong>Abilities.</strong> Below the skills, each of the four ability pictures has five marks.
+Each lit mark counts one learned augment. Point at a picture for the ability's timing, description
+and augment count. Click to open Talents and briefly highlight that ability. This costs no point.</p>
+<p><strong>Charm.</strong> The bottom strip shows the charm the hero wears, its rank and effect, and
+how many different charms the colony has found. Click a found charm to equip it, or click the one
+the hero wears to take it off. See <a href="monsters.html#charms">Charms</a>.</p>
 <p>What changes while the page is open is said: a skill learned flashes its name bright gold, and a number a
 level or an upgrade changes flashes the same, each settling back in under half a second.
 What changed while the page was hidden simply shows.</p>
 <h3>Talents</h3>
-<p>The hero's four abilities as four columns side by side, in its class's order, each a quarter of
-the window's width, with no box round a column: a thin line parts two. At the top, a row as tall as a button: the unspent points in bold gold at
-the ordinary size (<code>2 points to spend</code>), or quietly the level that brings the next
-(<code>Next point at level 6</code>) or <code>All 23 learned</code>, and a plain <code>Reset</code>
-button with its price at the right edge. The trees and the paragon medallions under them scroll
-under that row where the window is shorter than they are; the row, its <code>Reset</code> and any
-question it asks stay put.</p>
+<figure class="shot"><a href="images/talents.png"><img src="images/talents.png" alt="Four Knight ability trees with checks, gold plus signs and locks on their branches." width="1280" height="720" loading="lazy"></a><figcaption>The Knight has two points to spend. Skyfall has one learned augment, two ready to learn and two locked behind them.</figcaption></figure>
+<p>The row above the trees shows how many points you have, when the next one comes, or
+<em>All 23 learned</em>. Reset and its price sit at the right. The row stays put when you scroll,
+so you can answer a question even from the lowest branch.</p>
 <ul>
-  <li>Each column is a small tree of pictures, 16 pixels under the top row. At its top the ability's
-  picture at three times its size in a 52-pixel frame, with its name centred 4 pixels under it in
-  bold: in the class's colour once the hero knows it, quiet before.</li>
-  <li>Under the name the ability's five augments, each picture at twice its size in a 36-pixel frame
-  with cut corners: the three that need nothing in a row, their middles 64 pixels apart (76 with 1280
-  by 720 of room), and each of the other two straight under the one it needs, 28 pixels lower. No augment's name is written on the page; point at it to read it. An augment with no picture
-  of its own shows what it does: a blade for a hit on one, three slashes for repeated hits, a burst for
-  a hit round a place, a burst and its ring for that repeated, a cross for a heal, an arrow for a push,
-  an ankh for a revive, one picture for each status, and four arrows out for an augment that makes its
-  ability reach wider.</li>
-  <li>Thin lines join the ability's name down to each of its first three augments and each of those to
-  the one under it. A line lights in the class's colour where both its ends are the hero's (the
-  ability known, the augment learned) and stays quiet otherwise; the stem under a known ability is lit
-  already.</li>
-  <li>Each picture's frame shows how it stands: learned (a border of the class's colour, washed with it
-  inside), one you can learn now (a gold border that blinks), open with no point to spend (a plain soft
-  border), or still shut (the picture dark, with a padlock). Nothing else on the page is gold or
-  moves.</li>
-  <li>Learning a node here flashes its frame bright gold for a moment as it settles, the lines to it
-  light at once, and the points line
-  counts down to its new number. A node learned any other way (auto-buy, or while the game caught up)
-  simply shows learned.</li>
-  <li>Point at any node for its card: its picture, its name in the class's colour, the whole description and how it
-  stands, in gold when you can learn it now and dim when something stops you; a shut augment says what
-  it needs.</li>
+  <li>Each tree starts with an ability against a skyline. Its name, description and five progress
+  marks sit above its branches. Three augments come straight off the ability. The arrows below
+  them lead to the two that need an earlier choice.</li>
+  <li>A check means learned. The path to it lights in the class's colour. A gold plus means
+  you can spend a point here now. An open choice has a pale border when you have no points.
+  A lock means you still need something. Point at an augment to trace the path back.</li>
+  <li>When you learn a talent here, eight short rays flash from its picture, the path lights
+  and the points count ticks down. Talents learned through auto-buy or while away appear
+  with their checks already in place.</li>
+  <li>Point at any picture for a card with its name, description and what you need to learn it.</li>
   <li>Click an open node while the hero has a point and the top row asks <code>Learn Skyfall?</code>,
   answered <code>Learn</code> or <code>Not yet</code>, and its frame stays bright gold until you answer.
   A double click learns it at once, with no question; its card says so (<em>Double-click to
@@ -755,7 +729,10 @@ question it asks stay put.</p>
 </ul>
 <p>A small tag on a tab, and on the hero's frame, counts what is waiting there.</p>
 <h3 id="looks">Looks</h3>
-<figure class="shot"><a href="images/looks.png"><img src="images/looks.png" alt="A Knight's hero window on its Looks tab: the Knight standing large on the left, trying on Verdigris green, and its skin, then its two colourways and its hats listed on the right." width="1280" height="720" loading="lazy"></a><figcaption>A Knight's hero window on the Looks tab, the pointer on Verdigris: the Knight stands large in it on the left (<em>Trying on: Verdigris</em> under it), and on the right the Knight's skin, the Warden (its swatch the Warden's own head), then its two colourways, Verdigris asking <em>Buy for 230,000?</em> after one click.</figcaption></figure>
+<figure class="shot">
+  <div class="looks-preview"><img src="images/looks.png" alt="The Knight trying on Verdigris beside the colour choices and the gold purchase prompt." width="1280" height="720" loading="lazy"></div>
+  <figcaption>Point at Verdigris to see the Knight in green. The first click asks you to confirm the price. Move off the row to go back to the colours the Knight wears.</figcaption>
+</figure>
 <p>Where gold goes when nothing else is left to buy. The left of the page is the hero itself, three
 times the size it is in the world, facing right and breathing, with its ribbon, its sparks and its
 moving material, in whatever its class wears. On the right, under a quiet heading for each kind
@@ -819,12 +796,11 @@ lit card again, on another card of its own group, or <kbd>Esc</kbd> drops the ch
 <p><em>Going down</em> shows the four who fight, in their marching order, and <em>At Camp</em> the benched
 heroes (<em>No one at Camp. Recruit below.</em> while there are none); each heading has a thin line after
 it, and the groups follow each other with the same small gap. The window grows to hold every card,
-down to just above the button bar, and scrolls only past that. A card is a plain dark plate whatever the class: the portrait in a small box, the class in bold in its
-colour (<em>Knight</em>), under it <em>Level 12</em> (and <em>At Camp</em> for a benched hero) in a quiet
+down to just above the button bar, and scrolls only past that. The sky behind each portrait and the bold class name share the class colour. Below the name you see <em>Level 12</em> (and <em>At Camp</em> for a benched hero) in a quiet
 grey, and a quiet <em>Swap</em> at its right; a card chosen for a swap has a bright line along its
 bottom. Rest the mouse on one for its level and unspent points, click the portrait for the hero's
 window. Under the groups, <em>Waiting at Camp</em> has a row for each hero whose artifact was found:
-portrait, name and its trade (its microskills, <em>Lockpicker</em>), its request with the resource's
+portrait, name, trade (such as <em>Lockpicker</em>), arrival level, artifact and request with the resource's
 icon, the part the party is still short of in grey, and a <em>Recruit</em> button, gold when the party
 can pay and dim with a dashed edge while it is short (<em>Needs 120 more gold</em>). Rest the mouse on
 the row for the artifact that was found and the level the hero would arrive at

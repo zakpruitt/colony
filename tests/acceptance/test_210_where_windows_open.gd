@@ -177,7 +177,7 @@ func test_r3_hero_windows_each_show_a_title() -> void:
 
 ## Hero windows are one size, as tall as the open cascade lets them be: with one open a knight's
 ## tree and medallions show whole; more shorten every one so all four clear the foot, and closing
-## back to one brings the whole tab back. In 1280x720 four are not shortened.
+## back to one brings the whole tab back. Four scroll in either room.
 func test_r3_hero_windows_shorten_only_for_a_long_cascade() -> void:
 	for room: Vector2i in ROOMS:
 		var main: Main = _started(room)
@@ -211,11 +211,14 @@ func test_r3_hero_windows_shorten_only_for_a_long_cascade() -> void:
 					other.get_global_rect().intersects(frame[piece]),
 					"%s, four open: %s clear of the %s" % [what, other.window_id, piece]
 				)
-		if room == ROOM_LARGE:
-			assert_eq(shown.size, alone, "%s, four open: not shortened" % what)
-			_assert_whole(shown, "%s, four open" % what)
-		else:
-			assert_lt(shown.size.y, alone.y, "%s, four open: shortened" % what)
+		assert_lt(shown.size.y, alone.y, "%s, four open: shortened" % what)
+		assert_true(shown.scrolls(), "%s, four open: scrolls" % what)
+		var bar: VScrollBar = shown.scroll.get_v_scroll_bar()
+		assert_true(bar.visible, "%s, four open: bar visible" % what)
+		shown.scroll.scroll_vertical = int(bar.max_value)
+		await _frames()
+		var foot: float = shown.abilities.paragon_cells[0].get_global_rect().end.y
+		assert_eq(shown.get_global_rect().end.y - foot, HeroWindow.FOOT, what)
 		for i: int in range(1, heroes.size()):
 			windows.window_of(heroes[i].id).close()
 		await _frames()

@@ -20,14 +20,14 @@ extends Control
 ## the collection's row.
 const RULE_GAP: float = 6.0
 const WORDS_GAP: float = 8.0
-const HEADING_GAP: float = 4.0
+const HEADING_GAP: float = 12.0
 const PIPS_GAP: float = 6.0
 const GAP: float = 4.0
 ## The band: as tall as the worn charm's slot.
 const BAND: float = 28.0
 const SLOT: Vector2 = Vector2(BAND, BAND)
-## UI pixels between two cells of the collection.
-const CELL_GAP: float = 4.0
+## Inset of the first and last charm, leaving the rest evenly spaced.
+const INSET: float = 12.0
 const NONE_WORN: String = "No charm worn"
 
 ## The word [code]Charm[/code], and the charm worn: its slot, name, pips and line.
@@ -45,6 +45,7 @@ var _simulation: Simulation
 var _hero_id: int = -1
 var _width: float = 0.0
 ## The charm shown as worn (&"" for none) and the band's top.
+var _collection: Label
 var _worn: StringName = &"-"
 var _band_y: float = 0.0
 ## What the charms were last shown from.
@@ -76,18 +77,19 @@ func _init(simulation: Simulation, hero_id: int, width: float) -> void:
 	add_child(worn_pips)
 	worn_line = WindowText.label("WornLine", "", UiColours.SOFT)
 	add_child(worn_line)
+	_collection = WindowText.label("Found", "", UiColours.SOFT)
+	add_child(_collection)
 	var ids: Array[StringName] = Content.charm_ids()
-	var step: float = 0.0
+	var step: float = (_width - 2 * INSET - CharmCell.SLOT.x) / maxi(1, ids.size() - 1)
 	for id: StringName in ids:
 		var cell := CharmCell.new(id)
 		cell.icon.clicked.connect(_press.bind(id))
 		cells.append(cell)
 		add_child(cell)
-		step = cell.size.x + CELL_GAP
 	var row_y: float = _band_y + BAND + GAP
 	var row_height: float = 0.0
 	for i: int in cells.size():
-		cells[i].position = Vector2(step * i, row_y)
+		cells[i].position = Vector2(INSET + floorf(step * i), row_y)
 		row_height = cells[i].size.y
 	size = Vector2(_width, row_y + row_height)
 	custom_minimum_size = size
@@ -117,11 +119,16 @@ func refresh() -> void:
 	if not _shown_from.changed():
 		return
 	var worn: StringName = charms.worn_by(class_id)
+	var found: int = 0
 	for cell: CharmCell in cells:
+		if charms.rank(cell.charm_id) > 0:
+			found += 1
 		var wearer: StringName = charms.wearer(cell.charm_id)
 		var tint: StringName = ClassTint.of_class(wearer) if wearer != &"" else &""
 		cell.show_charm(charms.rank(cell.charm_id), tint, wearer == class_id)
 	_show_worn(worn, charms.rank(worn))
+	WindowText.set_text(_collection, "%d / %d found" % [found, cells.size()])
+	_collection.position = Vector2(_width - _collection.size.x, _band_y + 6)
 
 
 ## The cell of charm [param id], or null.
@@ -144,6 +151,12 @@ func _draw() -> void:
 	var rule := Rect2(0, 0, _width, 1)
 	draw_rect(rule, edge)
 	painted.append([rule, edge])
+	for i: int in range(1, cells.size()):
+		var x: float = cells[i - 1].position.x + CharmCell.SLOT.x + 4
+		var length: float = cells[i].position.x - 4 - x
+		var y: float = cells[i].position.y + 12
+		draw_rect(Rect2(x, y, length, 1), UiColours.colour(UiColours.MID))
+		draw_rect(Rect2(x + floorf(length / 2) - 1, y - 1, 3, 3), edge)
 
 
 ## Shows charm [param id] worn at [param rank], or none for &"".

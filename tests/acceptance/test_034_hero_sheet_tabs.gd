@@ -384,11 +384,16 @@ func test_r9_out_of_the_way() -> void:
 					assert_gte(box.position.y, rect.position.y, "%s inside the window" % where)
 					continue
 				assert_true(rect.encloses(box), "%s inside the window" % where)
+				if control is Label and control.get_parent() is UiButton:
+					var button: UiButton = control.get_parent() as UiButton
+					assert_true(button.get_global_rect().encloses(box), "%s in its button" % where)
 				if control is UiBadge:
 					continue
 				for other: Control in shown:
 					if other == control or other is UiBadge:
 						continue
+					if control.get_parent() == other or other.get_parent() == control:
+						continue  # A shortcut contains its own name and cooldown.
 					if other.get_global_rect().intersects(box):
 						fail_test("%s overlaps %s" % [where, _name(other)])
 		sheet.close()

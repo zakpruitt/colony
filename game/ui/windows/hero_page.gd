@@ -15,6 +15,8 @@ extends Control
 ## [constant FLASH_SECONDS]. [HeroWindows] starts them for the events that may animate; whatever
 ## changed while the page was hidden shows at rest, and a page hidden mid-flash comes back at rest.
 
+const Landscape = preload("res://game/ui/windows/hero_landscape.gd")
+const Actions = preload("res://game/ui/windows/hero_actions.gd")
 ## The share of the width left of the hairline.
 const LEFT_SHARE: float = 0.4
 ## UI pixels between a column and the hairline, and under a heading.
@@ -27,6 +29,8 @@ const FLASH_SECONDS: float = 0.4
 const FLASH_COLOURS: Array[StringName] = [&"gold_hot", &"gold"]
 
 ## The two columns: the stats left, the skills right.
+var landscape: Landscape
+var actions: Actions
 var stats: HeroStatsTab
 var skills: HeroSkillsTab
 ## The charms, under both columns.
@@ -38,6 +42,7 @@ var skills_heading: Label
 var painted: Array[Array] = []
 
 ## The hairline between the columns, as last laid out.
+var _hero: Hero
 var _rule: Rect2 = Rect2()
 ## Seconds left of each label's flash, and the colour it rests at.
 var _flashes: Dictionary[Label, float] = {}
@@ -53,8 +58,15 @@ func _init(simulation: Simulation, hero_id: int, width: float, tips: UiTip = nul
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var split: float = floorf(width * LEFT_SHARE)
 	var right: float = split + 1.0 + GAP
+	_hero = simulation.party.hero(hero_id)
+	landscape = Landscape.new(ClassTint.of(_hero))
+	add_child(landscape)
+	actions = Actions.new(_hero, width - right, tips)
+	add_child(actions)
 	stats = HeroStatsTab.new(simulation, hero_id, split - GAP)
 	stats.position = Vector2(0, COLUMNS_Y)
+	landscape.position = Vector2(0, COLUMNS_Y)
+	landscape.size = Vector2(stats.inset - 12, 144)
 	add_child(stats)
 	skills = HeroSkillsTab.new(simulation, hero_id, width - right)
 	skills.position = Vector2(right, COLUMNS_Y)
@@ -77,6 +89,7 @@ func _init(simulation: Simulation, hero_id: int, width: float, tips: UiTip = nul
 func refresh(delta: float) -> void:
 	stats.refresh()
 	skills.refresh()
+	actions.refresh(_hero)
 	charms.refresh()
 	_fit()
 	if not _flashes.is_empty():
@@ -123,6 +136,8 @@ func _draw() -> void:
 	painted.clear()
 	var edge: Color = UiColours.colour(UiColours.EDGE)
 	draw_rect(_rule, edge)
+	draw_rect(Rect2(44, 6, _rule.position.x - 56, 1), edge)
+	draw_rect(Rect2(skills.position.x + 44, 6, skills.size.x - 44, 1), edge)
 	painted.append([_rule, edge])
 
 
@@ -153,10 +168,16 @@ func _run_flashes(delta: float) -> void:
 ## Runs the hairline down the taller column, puts the charms under it and sizes the page to
 ## them, redrawing only on a change.
 func _fit() -> void:
-	var columns: float = COLUMNS_Y + maxf(stats.size.y, skills.size.y)
+	var start: float = COLUMNS_Y + skills.size.y + GAP
+	var columns: float = maxf(COLUMNS_Y + stats.size.y, start + actions.size.y)
+	columns = maxf(columns, 221 if size.x >= 900 else 191)
 	var tall: float = columns + GAP + charms.size.y
 	if tall == size.y and _rule.size.y == columns:
 		return
+	actions.position = Vector2(skills.position.x, columns - actions.size.y)
+	landscape.size.y = columns - COLUMNS_Y
+	landscape.fit()
+	stats.space_rows(columns - COLUMNS_Y)
 	charms.position = Vector2(0, columns + GAP)
 	size = Vector2(size.x, tall)
 	custom_minimum_size = size

@@ -52,6 +52,7 @@ var _tint: StringName = UiColours.BONE
 ## Seconds left of the flash of a node just bought.
 var _bought: float = 0.0
 var _asked: bool = false
+var _focus: float = 0.0
 ## The ring, drawn over the frame.
 var _ring: Control
 
@@ -125,9 +126,16 @@ func bought() -> void:
 	_ring.queue_redraw()
 
 
+## Locate this branch on arrival from the Hero page.
+func spotlight() -> void:
+	_focus = 0.6
+	_ring.queue_redraw()
+
+
 ## Ends a flash at once: the frame at its resting colour, as when the tab hides mid-flash.
 func settle() -> void:
-	if _bought > 0.0:
+	if _bought > 0.0 or _focus > 0.0:
+		_focus = 0.0
 		_bought = 0.0
 		_ring.queue_redraw()
 
@@ -136,6 +144,9 @@ func settle() -> void:
 ## frame's clock with everything else on screen that blinks.
 func advance(delta: float) -> void:
 	icon.advance(delta)
+	if _focus > 0.0:
+		_focus = maxf(0, _focus - delta)
+		_ring.queue_redraw()
 	if _bought > 0.0:
 		_bought -= delta
 		if _bought <= 0.0001:
@@ -175,7 +186,13 @@ func _on_double_clicked() -> void:
 ## The ring over the frame while asked about or flashing: one pixel along the frame's edge.
 func _draw_ring() -> void:
 	ring_painted = Color(0, 0, 0, 0)
+	_badge()
 	var colour: Color
+	if _focus > 0.0:
+		var outer := Rect2(Vector2.ZERO, size).grow(roundf(2 + 10 * _focus))
+		_ring.draw_rect(outer, UiColours.over(UiColours.BONE, _focus * 1.6), false, 1)
+	if _bought > 0.0:
+		_rays()
 	if _asked:
 		colour = UiColours.colour(HOT)
 	elif _bought > 0.0:
@@ -192,8 +209,61 @@ func _draw_ring() -> void:
 	ring_painted = colour
 
 
+## A learned node seals with a tick. The open ones carry a plus even on the
+## dim half of the blink, and a locked one has the icon's own padlock.
+func _draw() -> void:
+	var edge: Color = UiColours.colour(UiColours.EDGE)
+	var ink: Color = UiColours.colour(_tint if _state == State.TAKEN else UiColours.FAINT)
+	var mid: Vector2 = size / 2
+	if head:
+		for side: int in [-1, 1]:
+			var before: float = mid.x + side * 34.0
+			for j: int in 3:
+				var width: int = 13 - 4 * j
+				var x: float = before if side > 0 else before - width
+				draw_rect(Rect2(x, mid.y - 4 + j * 4, width, 2), ink if j == 0 else edge)
+		draw_rect(Rect2(-3, -3, size.x + 6, size.y + 6), edge, false, 1)
+	else:
+		for side: int in [-1, 1]:
+			var x: float = mid.x + side * 20.0
+			draw_rect(Rect2(x, mid.y - 6, 1, 12), edge)
+			draw_rect(Rect2(x + side, mid.y - 2, 1, 4), ink)
+
+
+func _badge() -> void:
+	if _state != State.TAKEN and _state != State.OPEN:
+		return
+	var p: Vector2 = size - Vector2(5, 5)
+	var ink: Color = UiColours.colour(_tint if _state == State.TAKEN else UiColours.GOLD)
+	for j: int in range(-6, 7):
+		var span: int = mini(6, 10 - absi(j))
+		_ring.draw_rect(Rect2(p.x - span, p.y + j, span * 2 + 1, 1), ink)
+	var dark: Color = UiColours.colour(UiColours.FILL)
+	if _state == State.TAKEN:
+		for j: int in 3:
+			_ring.draw_rect(Rect2(p.x - 4 + j, p.y + j, 2, 2), dark)
+		for j: int in 6:
+			_ring.draw_rect(Rect2(p.x - 2 + j, p.y + 2 - j, 2, 2), dark)
+	else:
+		_ring.draw_rect(Rect2(p.x - 3, p.y - 1, 7, 3), dark)
+		_ring.draw_rect(Rect2(p.x - 1, p.y - 3, 3, 7), dark)
+
+
+func _rays() -> void:
+	var t: float = 1.0 - _bought / BOUGHT_SECONDS
+	var light: Color = UiColours.colour(_tint).lerp(UiColours.colour(HOT), 1.0 - t)
+	for i: int in 8:
+		var direction := Vector2.RIGHT.rotated(TAU * i / 8.0)
+		var reach: float = (size.x / 2 + 2) / maxf(absf(direction.x), absf(direction.y))
+		var tip: Vector2 = size / 2 + direction * (reach + 14 * t * (2 - t))
+		var tail: Vector2 = tip - direction * (8 * (1 - t))
+		_ring.draw_line(tail.round(), tip.round(), light, 2)
+
+
 ## Shows the state on the frame, and on a head's name.
 func _apply() -> void:
+	queue_redraw()
+	_ring.queue_redraw()
 	match _state:
 		State.TAKEN:
 			icon.tint = _tint

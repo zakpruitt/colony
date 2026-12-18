@@ -104,7 +104,7 @@ func test_r1_a_plate_is_plain_and_a_window_lifted() -> void:
 	_themed(window)
 	assert_same(window.get_theme_stylebox(&"panel"), front, "a window wears the front look")
 	var bar: StyleBoxFlat = window.title_bar.get_theme_stylebox(&"panel") as StyleBoxFlat
-	assert_eq(bar.bg_color, _named_colour(&"fill"), "the title bar is fill")
+	assert_eq(bar.bg_color, _named_colour(&"mid"), "the title bar is mid")
 	assert_eq(bar.border_color, _named_colour(&"edge"), "with an edge line")
 	assert_eq(
 		[bar.border_width_bottom, bar.border_width_top, bar.border_width_left],
