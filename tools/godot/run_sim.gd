@@ -125,7 +125,7 @@ func _init() -> void:
 	var travelling: bool = options.has("travel")
 	var recruiting: bool = options.has("recruit")
 	var rotating: bool = options.has("rotate")
-	var gather: Gathering = Gathering.new() if options.has("gather") else null
+	var gather: GatherPlayer = GatherPlayer.new() if options.has("gather") else null
 	var stop_beaten := StringName(_option(options, "stop-beaten", ""))
 	var span: float = _option(options, "series", "0").to_float()
 	if options.has("series") and span <= 0.0:
@@ -516,7 +516,7 @@ func _option(options: Dictionary[String, String], name: String, fallback: String
 
 
 ## The --gather player: where it went to gather, and what for.
-class Gathering:
+class GatherPlayer:
 	## How many times the party went to gather.
 	var trips: int = 0
 	## What the party is gathering for, a Colony upgrade's id or a waiting class's; empty when it
