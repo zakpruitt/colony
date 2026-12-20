@@ -1,6 +1,6 @@
 # 253 — Gathering trips in the simulation
 
-- **Status:** approved (2026-12-20)
+- **Status:** in-progress
 - **Milestone:** Camp works
 - **Depends on:** 049, 052, 112, 226
 - **Pull request:** —
