@@ -25,6 +25,8 @@ enum Kind {
 	COSMETICS,
 	PETS,
 	TRIPS,
+	WORKSHOPS,
+	MATERIALS,
 }
 
 const DATA_DIR: String = "res://data"
@@ -66,6 +68,8 @@ const KINDS: Array[Dictionary] = [
 	},
 	{"folder": "pets", "def": preload("res://sim/defs/pet_def.gd"), "order": Order.BY_ORDER},
 	{"folder": "trips", "def": preload("res://sim/defs/trip_def.gd"), "order": Order.BY_ORDER},
+	{"folder": "workshops", "def": preload("res://sim/defs/workshop_def.gd"), "order": Order.BY_ID},
+	{"folder": "materials", "def": preload("res://sim/defs/material_def.gd"), "order": Order.BY_ID},
 ]
 
 ## Per kind, its definitions by key.
@@ -203,6 +207,27 @@ static func trip(id: StringName) -> TripDef:
 ## Every trip id, by [member TripDef.order], then id.
 static func trip_ids() -> Array[StringName]:
 	return _ids_of(Kind.TRIPS)
+
+
+## The workshop with this id, or null if there is none.
+static func workshop(id: StringName) -> WorkshopDef:
+	return _find(Kind.WORKSHOPS, id)
+
+
+## Every workshop id, sorted.
+static func workshop_ids() -> Array[StringName]:
+	return _ids_of(Kind.WORKSHOPS)
+
+
+## The material with this id, or null if there is none. A material is not a resource: it is not
+## among [method resource_ids].
+static func material(id: StringName) -> MaterialDef:
+	return _find(Kind.MATERIALS, id)
+
+
+## Every material id, sorted.
+static func material_ids() -> Array[StringName]:
+	return _ids_of(Kind.MATERIALS)
 
 
 ## The first area, in area order, that gives resource [param id]; &"" when none does.

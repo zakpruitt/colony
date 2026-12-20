@@ -1,0 +1,107 @@
+class_name WorksSave
+extends RefCounted
+## The camp's workshops in the save, kept apart from [Simulation] as [PetSave] is.
+##
+## [code]works[/code] is [code]{"workshops": {id: {"level", "held", "ticks_left", "fired"}},
+## "materials": {id: count}}[/code]: each built workshop's level, the batches it holds (the one
+## firing counted), the ticks left of the one firing and the batches it has fired; and each
+## material held. It is written only once a workshop is built; a save without it loads with none.
+
+
+## The works of [param sim] as plain values, written into [param data]; nothing with none built.
+static func write(sim: Simulation, data: Dictionary) -> void:
+	if not sim.works.any():
+		return
+	var workshops: Dictionary = {}
+	for id: StringName in Content.workshop_ids():
+		if sim.works.level(id) == 0:
+			continue
+		workshops[String(id)] = {
+			"level": sim.works.level(id),
+			"held": sim.works.held(id),
+			"ticks_left": sim.works.ticks_left(id),
+			"fired": sim.works.fired(id),
+		}
+	var materials: Dictionary = {}
+	for id: StringName in Content.material_ids():
+		if sim.works.material(id) > 0:
+			materials[String(id)] = sim.works.material(id)
+	data["works"] = {"workshops": workshops, "materials": materials}
+
+
+## Gives [param sim] the works of [param data], already checked; nothing when it has none.
+static func read(sim: Simulation, data: Dictionary) -> void:
+	if not data.has("works"):
+		return
+	var saved: Dictionary = data["works"]
+	var workshops: Dictionary = saved["workshops"]
+	for key: Variant in workshops:
+		var shop: Dictionary = workshops[key]
+		sim.works.restore_workshop(
+			StringName(key as String),
+			SaveChecks.whole(shop["level"]),
+			SaveChecks.whole(shop["held"]),
+			SaveChecks.whole(shop["ticks_left"]),
+			SaveChecks.whole(shop["fired"])
+		)
+	var materials: Dictionary = saved["materials"]
+	for key: Variant in materials:
+		sim.works.restore_material(StringName(key as String), SaveChecks.whole(materials[key]))
+
+
+## Adds a problem for each thing wrong with the works of [param data], naming the field. A save
+## without them has none.
+static func check(problems: PackedStringArray, data: Dictionary) -> void:
+	if not data.has("works"):
+		return
+	var value: Variant = data["works"]
+	if not (value is Dictionary):
+		problems.append("works: not a dictionary of workshops and materials")
+		return
+	var saved: Dictionary = value
+	var workshops: Variant = saved.get("workshops")
+	if not (workshops is Dictionary):
+		problems.append("works.workshops: missing or not a dictionary of workshops")
+	else:
+		var shops: Dictionary = workshops
+		for key: Variant in shops:
+			_check_workshop(problems, key, shops[key])
+	var materials: Variant = saved.get("materials")
+	if not (materials is Dictionary):
+		problems.append("works.materials: missing or not a dictionary of counts")
+		return
+	var counts: Dictionary = materials
+	for key: Variant in counts:
+		var where: String = "works.materials.%s" % str(key)
+		if typeof(key) != TYPE_STRING or Content.material(StringName(key as String)) == null:
+			problems.append("%s: unknown material" % where)
+			continue
+		SaveChecks.check_whole(problems, counts, key as String, 0, "works.materials.")
+
+
+## Adds a problem for each thing wrong with the saved workshop [param key], [param value].
+static func _check_workshop(problems: PackedStringArray, key: Variant, value: Variant) -> void:
+	var where: String = "works.workshops.%s" % str(key)
+	var def: WorkshopDef = null
+	if typeof(key) == TYPE_STRING:
+		def = Content.workshop(StringName(key as String))
+	if def == null:
+		problems.append("%s: unknown workshop" % where)
+		return
+	if not (value is Dictionary):
+		problems.append("%s: not a workshop (level, held, ticks_left, fired)" % where)
+		return
+	var shop: Dictionary = value
+	var prefix: String = where + "."
+	SaveChecks.check_whole(problems, shop, "level", 1, prefix)
+	SaveChecks.check_whole(problems, shop, "held", 0, prefix)
+	SaveChecks.check_whole(problems, shop, "ticks_left", 0, prefix)
+	SaveChecks.check_whole(problems, shop, "fired", 0, prefix)
+	var level: int = SaveChecks.whole(shop.get("level"), 0)
+	if level > def.levels():
+		problems.append("%slevel: level %d is past the last, %d" % [prefix, level, def.levels()])
+	elif level >= 1:
+		var held: int = SaveChecks.whole(shop.get("held"), 0)
+		var holds: int = def.level_holds[level - 1]
+		if held > holds:
+			problems.append("%sheld: %d batches, more than level %d holds" % [prefix, held, level])

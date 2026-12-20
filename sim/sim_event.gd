@@ -66,6 +66,9 @@ enum Kind {
 	TRIP_STARTED,
 	TRIP_ENDED,
 	TRIP_COLLECTED,
+	WORKSHOP_BUILT,
+	BATCH_QUEUED,
+	BATCH_FIRED,
 }
 
 var kind: Kind
@@ -133,6 +136,9 @@ var target_id: int = -1
 ## with [member target_id] the area's place in [method Content.area_ids]; TRIP_ENDED: the haul
 ## waiting, with [member flag] set when the hero was called home; TRIP_COLLECTED: the haul given,
 ## with [member target_id] the resource's place in [method Content.resource_ids].
+## For the workshops' kinds ([Works]), with [member source_id] the workshop's place in
+## [method Content.workshop_ids]: WORKSHOP_BUILT: the level reached; BATCH_QUEUED: the batches it
+## holds after it; BATCH_FIRED: the material made, with [member flag] set when it is idle after.
 var amount: int = 0
 ## Crit for HIT; "is a heal" for PROJECTILE_LAUNCHED; "the heroes won" for ENCOUNTER_ENDED;
 ## "a hazard sprang" for QUEST_MISSED; "a shield absorbed it" for MISSED.
