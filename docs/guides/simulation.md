@@ -21,6 +21,11 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   an inner class of that name hides the global one there, so the tool fails to compile and only the
   `compile` step says so. Grep `class <Name>:` across `sim/`, `game/` and `tools/` before naming a
   class; a spec that renames one lists the file in its Paths.
+- **Hours away through the whole simulation cost about 50 microseconds a tick.** Eight real hours
+  are 432,000 ticks: an `AwayReplay` of them is some 21 seconds of a test, and the same hours stepped
+  a second time for a tick-at-a-time twin double it (spec 255's first draft of `test_r8_saved` took 42).
+  Replay the hours once, through `AwayReplay` (the only way "at once" means anything), and step the
+  twin by the part's own `apply(tick)`, which is the part alone and costs next to nothing.
 - **A class the expedition holds that holds it back keeps it in a `WeakRef`**, as `QuestWork` and
   `BenchWork` do: otherwise `dev.py sim` ends with "N resources still in use at exit" while the
   GUT tests stay silent.
