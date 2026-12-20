@@ -16,6 +16,11 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   them (the Colony's first upgrades were to be `war_banner` and `bulwark`, both in test_139's `OLD_IDS`):
   a spec greps its new ids against `OLD_IDS` in those tests before it is approved.
 
+- **A new `class_name` can be an inner class's name already.** `tools/godot/run_sim.gd` keeps its
+  players as inner classes (`GatherPlayer` was `Gathering` until spec 253 named a sim class so), and
+  an inner class of that name hides the global one there, so the tool fails to compile and only the
+  `compile` step says so. Grep `class <Name>:` across `sim/`, `game/` and `tools/` before naming a
+  class; a spec that renames one lists the file in its Paths.
 - **A class the expedition holds that holds it back keeps it in a `WeakRef`**, as `QuestWork` and
   `BenchWork` do: otherwise `dev.py sim` ends with "N resources still in use at exit" while the
   GUT tests stay silent.
