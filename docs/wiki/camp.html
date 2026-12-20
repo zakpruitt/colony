@@ -29,6 +29,7 @@
 <nav class="contents" aria-label="On this page"><p>On this page</p><ol>
     <li><a href="#gold">Gold</a></li>
     <li><a href="#resources">Resources</a></li>
+    <li><a href="#kiln">The kiln</a></li>
     <li><a href="#upgrades">Camp upgrades</a></li>
     <li><a href="#colony">The Colony's upgrades</a></li>
     <li><a href="#auto-buy">Auto-buy</a></li>
@@ -112,9 +113,9 @@ ranks of camp upgrades, every rank of the Colony's, and for recruits, so they ar
 <div class="table-wrap"><table>
   <tr><th></th><th>Resource</th><th>Dropped in</th><th>Spent on</th></tr>
   <tr><td><span class="spr" aria-hidden="true" style="width:24px;height:24px;background-image:url(sprites/ui/resource_icons.png);background-position:-0px 0;background-size:96px 24px"></span></td><td><strong>Glowcaps</strong></td><td>Mossy Hollow</td><td>Field Medicine, Quick March, recruiting the Ranger</td></tr>
-  <tr><td><span class="spr" aria-hidden="true" style="width:24px;height:24px;background-image:url(sprites/ui/resource_icons.png);background-position:-24px 0;background-size:96px 24px"></span></td><td><strong>Clay</strong></td><td>The Claypits</td><td>Stout Armor, recruiting the Bard</td></tr>
+  <tr><td><span class="spr" aria-hidden="true" style="width:24px;height:24px;background-image:url(sprites/ui/resource_icons.png);background-position:-24px 0;background-size:96px 24px"></span></td><td><strong>Clay</strong></td><td>The Claypits</td><td>Stout Armor, recruiting the Bard, <a href="#kiln">the kiln</a></td></tr>
   <tr><td><span class="spr" aria-hidden="true" style="width:24px;height:24px;background-image:url(sprites/ui/resource_icons.png);background-position:-48px 0;background-size:96px 24px"></span></td><td><strong>Old bones</strong></td><td>The Old Crypt</td><td>Sharp Blades, recruiting the Tinker</td></tr>
-  <tr><td><span class="spr" aria-hidden="true" style="width:24px;height:24px;background-image:url(sprites/ui/resource_icons.png);background-position:-72px 0;background-size:96px 24px"></span></td><td><strong>Embers</strong></td><td>Ember Deep</td><td>Fat Purse, recruiting the Witch Doctor</td></tr>
+  <tr><td><span class="spr" aria-hidden="true" style="width:24px;height:24px;background-image:url(sprites/ui/resource_icons.png);background-position:-72px 0;background-size:96px 24px"></span></td><td><strong>Embers</strong></td><td>Ember Deep</td><td>Fat Purse, recruiting the Witch Doctor, <a href="#kiln">the kiln</a></td></tr>
 </table></div>
 <h3>Drops</h3>
 <p>A killed monster drops its area's resource by chance, more for bigger monsters, and the amount grows by
@@ -151,6 +152,30 @@ earns the Drill Yard's share of XP and counts for the Foragers. Trips are kept i
 <div class="note"><p><strong>Not built yet</strong> <span class="tag planned">Planned</span>: the
 simulation has trips, but nothing on screen sends one yet. The Heroes tab's Send, the pennant on a hero
 who is out, the Camp button's count and the away report's lines come with the next specs.</p></div>
+<h2 id="kiln">The kiln</h2>
+<p>The camp's first workshop. Once Ember Deep is open the kiln can be built for gold, then raised three
+times. It takes a batch of <strong>400 clay and 150 embers</strong>, paid as the batch is queued, and fires
+it into <strong>10 firebrick</strong>. Firebrick is a material, not a resource: no monster drops it, no
+upgrade asks for it and the purse does not count it; it is kept in the kiln's own store, for the
+Beacon to spend.</p>
+<div class="table-wrap"><table class="num">
+  <tr><th>Level</th><th>Name</th><th>Gold</th><th>Batches held</th><th>A batch takes (game minutes)</th><th>Real time</th></tr>
+  <tr><td>1</td><td>Kiln</td><td>20,000</td><td>1</td><td>180</td><td>2 hours</td></tr>
+  <tr><td>2</td><td>Woodpile</td><td>40,000</td><td>2</td><td>180</td><td>2 hours</td></tr>
+  <tr><td>3</td><td>Potter</td><td>60,000</td><td>2</td><td>135</td><td>1 hour 30</td></tr>
+  <tr><td>4</td><td>Clay store</td><td>120,000</td><td>4</td><td>135</td><td>1 hour 30</td></tr>
+</table></div>
+<p>"Batches held" counts the one firing and the ones waiting behind it. One batch fires at a time, on the
+game's own clock, whatever the party does and while the game is closed too. When a batch is done its
+firebrick goes into the store by itself, nothing to collect and nothing lost, and the next batch waiting
+starts at once. With none left the kiln stands idle until another is queued. A level raised while a
+batch fires leaves that batch as long as it was; the next one takes the new time. The kiln counts every
+batch it has ever fired, and its finish rises at 25, 100 and 400. The kiln, its batches and the store
+are kept in the save.</p>
+<div class="note"><p><strong>Not built yet</strong> <span class="tag planned">Planned</span>: the
+simulation has the kiln, but nothing on screen builds it or queues a batch yet, and nothing spends
+firebrick. The kiln and the potter at camp, the Works rows, the Camp button's count and the away
+report's lines, and the Beacon, come with the next specs.</p></div>
 <h2 id="upgrades">Camp upgrades</h2>
 <p>Five camp upgrades lift every hero at once, for good. Each rank adds the same amount, and the bonuses add
 up within an upgrade (Sharp Blades 4 is +20%, not 1.05 to the fourth). The price of each rank is</p>
@@ -545,6 +570,7 @@ carries a gold tag, which blinks, counting the upgrades the party can pay for, o
     <li>237 What a look costs</li>
     <li>251 The living camp</li>
     <li>253 Gathering trips in the simulation</li>
+    <li>255 The kiln in the simulation</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="levels.html">&larr; Levels and skills</a><a href="monsters.html">Monsters &rarr;</a></nav>
