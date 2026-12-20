@@ -225,8 +225,19 @@ func test_r2_the_orders() -> void:
 			assert_eq(button.lit, value == current[order], "%s: only the chosen lit" % button.text)
 			if value == current[order]:
 				assert_eq(button.look(), &"chosen", "%s: drawn chosen" % button.text)
+			# What every choice does is on its card, chosen or not; the chosen one is framed.
+			var card: OrdersPanel.OrderCard = button as OrdersPanel.OrderCard
+			var does: String = OrdersPanel.DOES[order][value]
+			assert_eq(card.does, does, "%s: what it does" % button.text)
+			var under: Rect2 = card.does_rect()
+			assert_true(Rect2(Vector2.ZERO, card.size).encloses(under), "%s: on it" % button.text)
+			assert_gt(
+				under.position.y, card.name_rect().position.y, "%s: under its name" % card.text
+			)
+			var framed: Rect2 = Rect2(Vector2.ZERO, card.size) if card.lit else Rect2()
+			assert_eq(card.frame_drawn, framed, "%s: framed only when chosen" % button.text)
 		var meaning: Label = orders.line_labels[order]
-		assert_eq(meaning.text, _meaning(order, current[order]), "%s: its meaning" % what)
+		assert_eq(meaning.text, OrdersPanel.ASKS[order], "%s: what the row decides" % what)
 		assert_eq(_colour(meaning), _ui(&"soft"), "%s: the meaning soft" % what)
 		assert_ne(meaning.get_theme_font(&"font"), _bold_font, "%s: plain" % what)
 		var last: Control = buttons[buttons.size() - 1]
@@ -255,7 +266,7 @@ func test_r2_the_orders() -> void:
 	assert_false(pointed.lit, "pointing chooses nothing")
 	mouse_move(NOWHERE_WORLD)
 	await _lay_out(main)
-	assert_eq(orders.line_labels[pace].text, _meaning(pace, current[pace]), "and back")
+	assert_eq(orders.line_labels[pace].text, OrdersPanel.ASKS[pace], "and back")
 	# A change presses the button; nothing else moves.
 	var placed: Array[Rect2] = []
 	var controls: Array[Control] = []
@@ -269,7 +280,7 @@ func test_r2_the_orders() -> void:
 	assert_eq(main.simulation.expedition.pace, other, "the order changed")
 	assert_true(pointed.lit, "its button lit")
 	assert_false((orders.choice_buttons[pace][current[pace]] as UiButton).lit, "the old one not")
-	assert_eq(orders.line_labels[pace].text, _meaning(pace, other), "its meaning")
+	assert_eq(orders.line(pace), _meaning(pace, other), "its meaning")
 	for i: int in controls.size():
 		assert_eq(controls[i].get_global_rect(), placed[i], "%s stays put" % controls[i].name)
 

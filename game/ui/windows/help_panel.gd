@@ -2,7 +2,8 @@ class_name HelpPanel
 extends WindowContent
 ## Help: what the game is about in a few lines, and every key it answers to, with what each
 ## does. "The idea" and "Keys" are headings in bold [code]soft[/code] with a hairline after; the
-## idea's lines are plain [code]bone[/code], a line apart; each key stands in a key cap as a
+## idea is a line a topic, its topic in bold [code]soft[/code] in a column as wide as the widest
+## and one plain [code]bone[/code] sentence after it; each key stands in a key cap as a
 ## button's does ([method UiButton.paint_cap]) with what it does after it in plain
 ## [code]bone[/code], two columns of rows a button's height less four, each column's caps as wide
 ## as its widest; the closing line is [code]soft[/code]. It is the content of the Help window
@@ -12,16 +13,15 @@ extends WindowContent
 ## The keys list is built from [KeyBook], the one table of keys, so it can be checked against
 ## what the input code handles.
 
-## What the game is about, one short line each.
+## What the game is about, a short sentence a topic, and each topic's word before it, in order.
 const IDEA: Array[String] = [
-	"Your party explores on its own, even while the game is closed; skills unlock quests.",
-	"A stable (safe) stage leads on; a wipe goes back to the last safe stage.",
-	(
-		"Gold buys Camp upgrades (fifth ranks: milestones); recruit in its Heroes tab,"
-		+ " set who's Going down."
-	),
-	"Every hero has four abilities; points learn them, then each one's five augments.",
+	"Explores on its own, even while the game is closed. Skills unlock quests.",
+	"A stage held a while turns stable; a wipe returns to the last safe stage.",
+	"Gold buys upgrades; every fifth rank is a milestone.",
+	"Recruit in the Camp's Heroes tab, and choose who's Going down.",
+	"Each hero has four abilities; points learn them, then their augments.",
 ]
+const TOPICS: Array[String] = ["Party", "Stages", "Camp", "Heroes", "Abilities"]
 const TITLE: String = "Help"
 const FOOTER: String = (
 	"Click a hero for its stats, talents and looks." + " Point at anything for a hint."
@@ -36,8 +36,9 @@ const HALVES_GAP: int = 16
 const ROW_HEIGHT: int = UiTheme.BUTTON_HEIGHT - 4
 ## A key's cap round its letters: its height, the edge two pixels thick below.
 const CAP_HEIGHT: int = UiText.LINE_HEIGHT + 2
-## UI pixels between parts.
+## UI pixels between parts, and between a topic of the idea and its sentence.
 const PART_GAP: int = 1
+const TOPIC_GAP: int = 8
 
 ## The panel's one child, which scrolls past the room above the button bar.
 var scroll: ScrollContainer
@@ -50,10 +51,11 @@ var key_colours: Array[Color] = []
 ## them.
 var faces_drawn: Array[Rect2] = []
 var letters_drawn: Array[Rect2] = []
-## Each key's row and what it does; the idea's lines; the closing line.
+## Each key's row and what it does; the idea's sentences and their topics; the closing line.
 var key_rows: Array[Control] = []
 var does_labels: Array[Label] = []
 var idea_labels: Array[Label] = []
+var topic_labels: Array[Label] = []
 var footer_label: Label
 
 ## Every line shown, top to bottom, as [method lines] gives them.
@@ -80,7 +82,8 @@ func _init() -> void:
 	_body = VBoxContainer.new()
 	_body.name = "Body"
 	_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_body.add_theme_constant_override(&"separation", 2)
+	# One pixel between parts: with the idea a line a topic, help is whole at 960x540 only so.
+	_body.add_theme_constant_override(&"separation", 1)
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_body)
 	_lines.append(TITLE)
@@ -90,11 +93,22 @@ func _init() -> void:
 	idea.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	idea.add_theme_constant_override(&"separation", 0)
 	_body.add_child(idea)
-	for line: String in IDEA:
-		var said: Label = UiText.label(line, UiColours.BONE)
-		idea.add_child(said)
+	var topic_wide: float = 0.0
+	for topic: String in TOPICS:
+		topic_wide = maxf(topic_wide, UiText.width(topic, true))
+	for i: int in IDEA.size():
+		var row := HBoxContainer.new()
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_theme_constant_override(&"separation", TOPIC_GAP)
+		idea.add_child(row)
+		var topic: Label = UiText.label(TOPICS[i], UiColours.SOFT, true)
+		topic.custom_minimum_size.x = topic_wide
+		row.add_child(topic)
+		topic_labels.append(topic)
+		var said: Label = UiText.label(IDEA[i], UiColours.BONE)
+		row.add_child(said)
 		idea_labels.append(said)
-		_lines.append(line)
+		_lines.append("%s  %s" % [TOPICS[i], IDEA[i]])
 	_gap()
 	_heading("Keys")
 	_build_keys()
@@ -105,8 +119,8 @@ func _init() -> void:
 	_body.minimum_size_changed.connect(_fit, CONNECT_DEFERRED)
 
 
-## Every line the panel shows, top to bottom: the title, "The idea" and its lines, "Keys" and one
-## line per key as "<key>  <what it does>", then the footer.
+## Every line the panel shows, top to bottom: the title, "The idea" and its lines as "<topic>
+## <sentence>", "Keys" and one line per key as "<key>  <what it does>", then the footer.
 func lines() -> Array[String]:
 	return _lines.duplicate()
 

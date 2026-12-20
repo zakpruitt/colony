@@ -237,8 +237,8 @@ banner goes through it to whatever is under it); the next one waits until it has
 layer. A slightly lighter title bar carries the window's name and close button (<kbd>x</kbd>).
 Windows opened by a letter show that key beside the title. The active tab has a bright underline.
 A window rises a few pixels into place as it fades in when you open it, and sinks and fades
-as it closes; the one in front has a light mark at its top left corner and a bright title, the others a
-dimmer one. Drag a window by its title bar to put it
+as it closes; the one in front has a lighter border all round and a bright title, the others a
+dimmer border and title. Drag a window by its title bar to put it
 anywhere; its title bar always stays on screen, and if the game's window shrinks a window is moved back on
 screen. Click a window to bring it to the front. Any number can be open at once and the game keeps
 running behind them; a click on a window never reaches the world under it. <kbd>Esc</kbd> closes only the
@@ -251,7 +251,7 @@ beside the goals. Help, Camp and Map open at the top right. They use the space b
 other windows when they can. A window opened again comes back where it was, and an open window never moves when the goals change.</p>
 
 <h3>Help (<kbd>H</kbd>)</h3>
-<p>The idea of the game in a few short lines (one of them: <em>Every hero has four abilities; points learn them, then each one's five augments.</em>) and every key in a key cap with what it does beside it, grouped under Windows, Expedition, Display and sound, and Camp and heroes. Help uses the same key table
+<p>The idea of the game in five short lines, each under a word in bold (<em>Abilities: Each hero has four abilities; points learn them, then their augments.</em>) and every key in a key cap with what it does beside it, grouped under Windows, Expedition, Display and sound, and Camp and heroes. Help uses the same key table
 the game reads, so it is never out of date. Where the window has no room left above the button bar it
 scrolls.</p>
 
@@ -270,8 +270,9 @@ at its top and at its foot, so no line is ever cut in half; dragging its thin ba
 <h3>The Orders window (<kbd>O</kbd>)</h3>
 <p>The party's three standing orders: <strong>Pace</strong> (Cautious, Steady, Bold), <strong>Guardians</strong>
 (Challenge or Hold) and <strong>Side paths</strong> (Explore or Press on). What each does, with its numbers,
-is on <a href="loop.html#orders">The loop</a>, and the window explains the active choice above its illustrated cards.
-Point at a different choice to preview it. Each filled heart pip represents 20% health. A change is written in the journal.</p>
+is on <a href="loop.html#orders">The loop</a>. Each row says what it decides, and each illustrated card
+says what that choice does (<em>Rests below 60% health</em>); the chosen card has a light frame and a tick,
+the others are dimmed. Point at a card for its whole sentence. A change is written in the journal.</p>
 
 <h3>The Camp window (<kbd>U</kbd>)</h3>
 <p>Four tabs, <em>Upgrades</em>, <em>Colony</em>, <em>Heroes</em> and <em>Pets</em> (<kbd>Q</kbd> <kbd>E</kbd>
@@ -282,32 +283,34 @@ those not found yet: see <a href="monsters.html#pets">Pets</a>. The Heroes tab s
 camp, swaps them, and recruits the heroes waiting there: see <a href="heroes.html#roster">Heroes</a>.</p>
 
 <h3>The Area map window (<kbd>W</kbd>)</h3>
-<figure class="shot"><a href="images/map.png"><img src="images/map.png" alt="The Area map window: a row for each of the four areas, two of them closed." width="1280" height="720" loading="lazy"></a><figcaption>The Area map window with the Claypits picked: Mossy Hollow marked <em>Here</em>, the Claypits open and not visited yet, the Old Crypt and Ember Deep dimmed with the guardian that opens each, and the button <em>Travel to The Claypits 1</em>.</figcaption></figure>
+<figure class="shot"><a href="images/map.png"><img src="images/map.png" alt="The Area map window: a row for each of the four areas, two of them closed." width="1280" height="720" loading="lazy"></a><figcaption>The Area map window with the Claypits picked: Mossy Hollow marked <em>Party is here</em>, the Claypits open and not visited yet, the Old Crypt and Ember Deep dimmed with the guardian that opens each, and the button <em>Travel to The Claypits 1</em>.</figcaption></figure>
 <p>Each area has a small landscape in its own light. Point at a monster for its name. The guardian
 stands last, past a thin line, and gets a gold tick once beaten. Below the scene you can see your
 mastery bonus and progress to the next rank. On the left are the level of stage 1, the stages reached
 and the resource you hold. The stage bars share a scale across areas. The bright part shows safe
 stages and the pale marker shows the furthest stage visited.</p>
-<p>A flag beside <em>Here</em> marks the party's area. On the road the destination says
-<em>On the way, 7 s</em>. A lock and a dim scene show a closed area. Its row names the guardian
-that opens it (<em>Beat the Clay Colossus in The Claypits</em>) and the resource it gives.
+<p>A flag beside <em>Party is here</em> marks the party's area, and every other open area says
+<em>&rarr; Travel</em>. On the road the destination says
+<em>On the way, 7 s</em>. A lock and a dim scene show a closed area. Its row names the goal
+that opens it (<em>Beat the Clay Colossus in The Claypits</em>, in the bright words of a goal) and the resource it gives.
 Click anywhere on an open area to choose it. Its row stays lit with a pale line down the left.
 At the foot of the map a stage shows between <kbd>-</kbd> and <kbd>+</kbd>, from 1 to one
 past the furthest, with the word beside it (<em>Safe</em>, <em>Within reach</em>, <em>Dangerous</em>,
-which has a blinking mark after it). The gold Go button says what it will do: <em>Travel to The Claypits
+which has a blinking mark after it). The Go button says what it will do: <em>Travel to The Claypits
 3</em>, or for the area the party is in <em>Set target: stage 4</em>; it sends the party and the map
-closes. A click on the area's name at the top left opens the map too. While nothing changes the map draws
+closes. Until an area is chosen it stands dimmed. A click on the area's name at the top left opens the map too. While nothing changes the map draws
 nothing.</p>
 
 <h3>The Party tally window (<kbd>T</kbd>)</h3>
 <p>A damage meter. Three tabs show each hero's damage dealt, healing done (only health actually
 restored) or damage taken (<kbd>Q</kbd> and <kbd>E</kbd> change tab, as the tabs' tooltips say). Under
-them two quiet buttons pick <em>Last fight</em> or <em>Session</em>, and at the right of that row a grey
+them two quiet buttons pick <em>Last fight</em> or <em>Session</em>, and on a line of its own under them a grey
 caption says what the lit button does not: for the last fight its monsters, place and length
 (<em>3 goblins, Mossy Hollow 4, 12 s</em>), for the session how many fights in how long. It ends in
 <em>...</em> where it is too long for the window, and shows nothing if not even its first word fits:
 rest the mouse on it for the whole line (<em>Last fight: 3 goblins, Mossy Hollow 4, 12 s</em>).
-Until anyone scores in the chosen measure, a moonlit scene sits beside the party. Each hero's row
+Until anyone scores in the chosen measure a moonlit scene stands alone in the rows' place, with
+<em>No fight yet</em> before the first fight, else the tab's own words (<em>No healing yet</em>). Each hero's row
 then shows a count and a bold percentage of the party total. A crown marks the highest count,
 including ties. The leader's bar fills the row and the others show how close each hero came to
 that count. The bars use class colours and ease to their new lengths over 0.3 s. Numbers roll

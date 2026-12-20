@@ -6,10 +6,10 @@ extends RefCounted
 ## inherits it.
 ##
 ## A plate (a piece of the frame of the screen, a tooltip) is dark [code]fill[/code] with a
-## one-pixel [code]edge[/code] border and nothing more ([PanelBox]). A window is marked and
-## lifted: a [code]bone[/code] mark over its border at the top left corner, a one-pixel black
-## line outside the border and a black shadow under that; one not in front ([constant
-## WINDOW_BACK]) has no mark. A tooltip has the black line and no shadow. A window's title bar
+## one-pixel [code]edge[/code] border and nothing more ([PanelBox]). A window is lifted: a
+## one-pixel black line outside the border and a black shadow under that; the window in front
+## has a [code]soft[/code] border all round, one not in front ([constant WINDOW_BACK]) the
+## plate's [code]edge[/code]. A tooltip has the black line and no shadow. A window's title bar
 ## is [code]mid[/code] with an [code]edge[/code] line under it, its title bold
 ## [code]bone[/code]. A [UiButton] draws its own five looks; the theme's button boxes are for a
 ## plain [Button] (a goal's row) and give a [UiButton] its padding, [constant BUTTON_PAD_X] by
@@ -19,7 +19,7 @@ extends RefCounted
 
 ## Theme type variations for the window's panel, its title bar, its title and the tooltip.
 const WINDOW: StringName = &"UiWindow"
-## A window that is not in front: the same without the mark.
+## A window that is not in front: the same with the plate's dimmer border.
 const WINDOW_BACK: StringName = &"UiWindowBack"
 const TITLE_BAR: StringName = &"UiTitleBar"
 const TITLE: StringName = &"UiTitle"
@@ -117,11 +117,13 @@ static func panel(pad_x: int = 0, pad_y: int = 0) -> PanelBox:
 	return made
 
 
-## A window's box: a plate with the black line outside its border and the shadow under it, and
-## the [code]bone[/code] mark at its top left when [param marked] (the window in front).
-static func window_box(marked: bool) -> PanelBox:
+## A window's box: a plate with the black line outside its border and the shadow under it, its
+## border [code]soft[/code] when [param in_front]. A mark on one corner alone reads as a stray
+## pixel, so the window in front is told by its whole border.
+static func window_box(in_front: bool) -> PanelBox:
 	var made: PanelBox = panel()
-	made.marked = marked
+	if in_front:
+		made.edge = UiColours.colour(UiColours.SOFT)
 	made.outline = Color.BLACK
 	made.shadow = Color(Color.BLACK, SHADOW_SHARE)
 	return made

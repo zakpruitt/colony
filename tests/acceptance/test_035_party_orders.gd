@@ -555,7 +555,7 @@ func test_r7_orders_panel() -> void:
 	assert_eq(orders.line(0), OrdersPanel.LINES[0][STEADY], "Steady explained")
 	assert_string_contains(orders.line(0), "60% health", "Steady's threshold")
 	assert_eq(orders.line(1), OrdersPanel.LINES[1][CHALLENGE], "Challenge explained")
-	assert_eq(orders.line_labels[0].text, orders.line(0), "the line is shown")
+	assert_eq(orders.line_labels[0].text, OrdersPanel.ASKS[0], "the line says what it decides")
 	assert_eq(_lit_choice(0), STEADY, "Steady lit")
 	assert_eq(_lit_choice(1), CHALLENGE, "Challenge lit")
 

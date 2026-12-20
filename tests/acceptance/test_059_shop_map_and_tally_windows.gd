@@ -138,7 +138,7 @@ func test_r3_the_map_reads_at_a_glance() -> void:
 	assert_true(_bold(mossy.name_label), "in bold")
 
 	# Choosing a card shows the stage chooser and a Go that says what it will do.
-	assert_false(map.go_button.is_visible_in_tree(), "no Go before a choice")
+	assert_true(map.go_button.disabled, "Go stays off before a choice")
 	_click_on(main, clay)
 	main.hud.advance(STEP)
 	await _frames()
@@ -388,6 +388,16 @@ func _crowd_ready(main: Main) -> void:
 
 
 ## [param shown] with the fight's line cut to its head, where it was and how long it took.
+## The tally's texts as [method _shown] has them, its caption's line whole, as its tooltip says it.
+func _caption_whole(main: Main) -> Array[String]:
+	var shown: Array[String] = _shown(main, &"tally")
+	var tally: TallyWindow = main.hud.tally
+	var at: int = shown.find(tally.caption_label.text)
+	if tally.caption_label.is_visible_in_tree() and at >= 0:
+		shown[at] = tally.text.caption
+	return shown
+
+
 func _fight_from_place(shown: Array[String], fight_line: RegEx) -> Array[String]:
 	var cut: Array[String] = []
 	for text: String in shown:
@@ -430,9 +440,10 @@ func test_r7_true_in_a_crowded_frame() -> void:
 		for main: Main in [crowded, steady]:
 			main.hud.tally.spans.choose(Tally.Span.LAST_FIGHT)
 		# A fight heard late names its monsters by count alone ("2 monsters"), as the old panel
-		# did: the line is compared from where it was on.
-		var last: Array[String] = _fight_from_place(_shown(crowded, &"tally"), fight_line)
-		var heard: Array[String] = _fight_from_place(_shown(steady, &"tally"), fight_line)
+		# did: the caption's whole line is compared from where it was on, as the window's
+		# width may cut the two namings at different parts.
+		var last: Array[String] = _fight_from_place(_caption_whole(crowded), fight_line)
+		var heard: Array[String] = _fight_from_place(_caption_whole(steady), fight_line)
 		assert_eq(last, heard, "batch %d: the tally's last fight" % batch)
 		var found: RegExMatch = fight_line.search(crowded.hud.tally.text.rows()[0])
 		assert_not_null(found, "batch %d: the fight's line: %s" % [batch, last])

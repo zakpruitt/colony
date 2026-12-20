@@ -112,8 +112,8 @@ class Row:
 	var box: VBoxContainer
 
 
-## What stands beside the rows while there is nothing to count: a blade planted in a ridge, and
-## a line of words under it ([method say]).
+## What stands in the rows' place while there is nothing to count: a blade planted in a ridge,
+## and a line of words under it ([method say]).
 class Waiting:
 	extends VBoxContainer
 	## The line of words under the scene.
@@ -123,6 +123,7 @@ class Waiting:
 		name = "Waiting"
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		alignment = BoxContainer.ALIGNMENT_CENTER
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		custom_minimum_size.x = 92
 		var scene := Landscape.new(UiColours.SOFT, 1)
 		scene.custom_minimum_size.y = 68
@@ -134,6 +135,7 @@ class Waiting:
 		add_child(scene)
 		label = UiText.label("", UiColours.SOFT)
 		label.custom_minimum_size.x = custom_minimum_size.x
+		label.size_flags_horizontal = Control.SIZE_FILL  # centred under the scene's blade
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		add_child(label)
 

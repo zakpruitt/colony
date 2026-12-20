@@ -188,10 +188,13 @@ func test_r2_here_open_and_shut() -> void:
 	var here: AreaMapRow = map.row(MOSSY)
 	var light: Color = UiColours.of_area(MOSSY).colour
 	assert_eq(here.tag_label.text, AreaMapRow.HERE, "setup: the party is in Mossy Hollow")
-	# The party's area: a 2-pixel line in its light down its left, Here in soft, no gold.
+	# The party's area: a 2-pixel line in its light down its left, its tag in bone, no gold;
+	# another open area's tag, Travel, in soft.
 	assert_eq(here.line_drawn, Rect2(0, 0, LINE_WIDE, here.size.y), "a line down its left")
 	assert_eq(here.line_colour, light, "in the area's light")
-	assert_eq(_colour(here.tag_label), _ui_colour(&"soft"), "Here in soft")
+	assert_eq(_colour(here.tag_label), _ui_colour(&"bone"), "Here in bone")
+	assert_eq(map.row(CLAYPITS).tag_label.text, AreaMapRow.TRAVEL, "elsewhere: Travel")
+	assert_eq(_colour(map.row(CLAYPITS).tag_label), _ui_colour(&"soft"), "in soft")
 	assert_ne(here.tag_label.get_theme_font(&"font"), UiText.font(true), "plain")
 	var tag: Rect2 = here.tag_label.get_global_rect()
 	var name_at: Rect2 = here.name_label.get_global_rect()
@@ -222,13 +225,13 @@ func test_r2_here_open_and_shut() -> void:
 	_frame(main, 0)
 	await _frames()
 	assert_false(clay.is_highlighted(), "and rests when the mouse leaves")
-	# A shut area: faint throughout, what opens it soft, its thumbs dimmed.
+	# A shut area: faint throughout, what opens it a goal in bone, its thumbs dimmed.
 	var crypt: AreaMapRow = map.row(CRYPT)
 	assert_false(crypt.is_open, "setup: the Old Crypt is shut")
 	for label: Label in [crypt.name_label, crypt.stages_label, crypt.resource_label]:
 		assert_eq(_colour(label), _ui_colour(&"faint"), "a shut area's %s is faint" % label.name)
 	assert_eq(crypt.level_label.text, "Beat the Clay Colossus in The Claypits", "what opens it")
-	assert_eq(_colour(crypt.level_label), _ui_colour(&"soft"), "in soft")
+	assert_eq(_colour(crypt.level_label), _ui_colour(&"bone"), "in bone")
 	for thumb: MonsterThumb in crypt.thumbs + [crypt.guardian_thumb]:
 		assert_true(thumb.dim, "%s dimmed" % thumb.monster_id)
 	mouse_move(main.ui.ui_to_world(crypt.get_global_rect().get_center()))
@@ -307,7 +310,10 @@ func test_r4_choices_without_the_hint() -> void:
 	var main: Main = _main(ROOM_LARGE)
 	var tally: TallyWindow = await _open_tally(main)
 	var window: UiWindow = main.ui.windows.window(TallyWindow.ID)
-	# Two short rows: the tabs, then the switch with the caption at its right.
+	_deal(tally, main.simulation.party.heroes[0].id, 100)
+	main.hud.advance(STEP)
+	await _frames()
+	# Two short rows: the tabs, then the switch; the caption on a line of its own under them.
 	var tab_top: float = tally.tab_buttons[0].get_global_rect().position.y
 	var span_top: float = tally.span_buttons[0].get_global_rect().position.y
 	for button: UiButton in tally.tab_buttons:
@@ -324,20 +330,16 @@ func test_r4_choices_without_the_hint() -> void:
 	await _frames()
 	assert_true(tally.span_buttons[1].lit, "a click chooses the span")
 	assert_false(tally.span_buttons[0].lit, "and only it")
-	# The caption: soft, on the switch's row, at its right, whole or cut with "...".
+	# The caption: soft, a status on a line of its own under the switch, never read as a third
+	# choice; as wide as the window, whole or cut with "...".
 	var caption: Label = tally.caption_label
+	assert_true(caption.is_visible_in_tree(), "setup: the caption shows")
 	assert_eq(_colour(caption), _ui_colour(&"soft"), "the caption soft")
 	var at: Rect2 = caption.get_global_rect()
-	assert_eq(caption.get_parent(), tally.span_buttons[0].get_parent(), "on the switch's row")
-	assert_gt(at.position.x, tally.span_buttons[1].get_global_rect().end.x - 0.5, "at its right")
-	var words_top: float = (
-		tally.span_buttons[0].get_global_rect().position.y
-		+ tally.span_buttons[0].name_rect().position.y
-	)
-	var caption_top: float = (
-		at.position.y + caption.get_theme_stylebox(&"normal").get_margin(SIDE_TOP)
-	)
-	assert_eq(caption_top, words_top, "on the switch's line of words")
+	assert_ne(caption.get_parent(), tally.span_buttons[0].get_parent(), "not on the switch's row")
+	assert_gte(at.position.y, tally.span_buttons[0].get_global_rect().end.y - 0.5, "under it")
+	assert_lte(at.end.y, tally.hero_lines[0].get_global_rect().position.y + 0.5, "over the rows")
+	assert_almost_eq(at.position.x, tally.get_global_rect().position.x, 0.5, "from the left")
 	assert_almost_eq(at.end.x, tally.get_global_rect().end.x, 0.5, "to the window's edge")
 	assert_true(tally.text.caption.begins_with("Session"), "the span's whole line")
 	var session: String = tally.text.caption.trim_prefix("Session: ")
@@ -400,7 +402,15 @@ func test_r5_a_heros_row() -> void:
 	var tally: TallyWindow = await _open_tally(main)
 	# Before any fight the counts stay at zero behind the waiting picture.
 	assert_true(tally._empty.is_visible_in_tree(), "the waiting picture")
-	assert_eq(tally._empty.label.text, "No damage yet")
+	assert_eq(tally._empty.label.text, TallyText.NO_FIGHT, "before the first fight")
+	for line: Control in tally.hero_lines:
+		assert_false(line.is_visible_in_tree(), "one empty state: no rows of names beside it")
+	assert_false(tally.caption_label.is_visible_in_tree(), "nor a caption saying it again")
+	tally.spans.choose(Tally.Span.SESSION)
+	tally.advance(0.0)
+	assert_eq(tally._empty.label.text, "No damage yet", "the session: the tab's own words")
+	tally.spans.choose(Tally.Span.LAST_FIGHT)
+	tally.advance(0.0)
 	for i: int in heroes.size():
 		var what: String = String(heroes[i].class_id)
 		assert_false(tally.value_labels[i].is_visible_in_tree(), "no table of zeros")

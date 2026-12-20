@@ -340,7 +340,7 @@ func test_r4_a_theme() -> void:
 	assert_lt(panel.fill.get_luminance(), 0.2, "on a dark panel")
 	assert_gt(bar.bg_color.get_luminance(), panel.fill.get_luminance(), "a lighter title bar")
 	assert_lt(bar.bg_color.get_luminance(), panel.edge.get_luminance(), "below the edge")
-	assert_eq(bar.border_color, panel.edge, "an edge line under it")
+	assert_eq(bar.border_color, UiColours.colour(UiColours.EDGE), "an edge line under it")
 	for colour: Color in [panel.fill, panel.edge, bar.bg_color]:
 		assert_true(palette.has(colour), "%s is a palette colour" % colour)
 	assert_gte(window.close_button.size.y, 20.0, "the close button can be hit")

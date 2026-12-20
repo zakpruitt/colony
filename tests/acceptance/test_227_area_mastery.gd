@@ -7,6 +7,8 @@ const SEED: int = 7
 const MOSSY: StringName = &"mossy_hollow"
 const CLAYPITS: StringName = &"claypits"
 const EMBER: StringName = &"ember_deep"
+## What the map's tip says a rank of Mossy Hollow's mastery gives, before the kills.
+const MOSSY_GIVES: String = "Each rank adds 4% to the gold and glowcaps found here. "
 const FAT_PURSE: StringName = &"fat_purse"
 const FORAGERS: StringName = &"foragers"
 const LEVEL: int = 12
@@ -340,7 +342,7 @@ func test_r5_seen_on_the_map() -> void:
 	var map: AreaMapWindow = await _open_map(main)
 	var row: AreaMapRow = map.row(MOSSY)
 	assert_true(row.mastery_label.is_visible_in_tree(), "Mossy Hollow's mastery shows")
-	assert_eq(row.mastery_label.text, "Mastery 5: +20% here", "its rank and what it adds")
+	assert_eq(row.mastery_label.text, "Mastery 5: +20% gold here", "its rank and what it adds")
 	var bar: MasteryBar = row.mastery_bar
 	assert_true(bar.is_visible_in_tree(), "with its bar")
 	var wide: int = int(bar.size.x)
@@ -352,17 +354,28 @@ func test_r5_seen_on_the_map() -> void:
 		assert_eq(bar.drawn_rects[1].size.x, float(filled), "the fill as wide")
 		assert_eq(bar.drawn_rects[0].size.x, float(wide), "the track the whole bar")
 	var tip: String = map.tip.text_for(row.mastery_label)
-	assert_eq(tip, "2,200 monsters slain here; rank 6 at 2,700", "its tip: kills and the next")
+	assert_eq(
+		tip,
+		MOSSY_GIVES + "2,200 monsters slain here; rank 6 at 2,700",
+		"its tip: what a rank gives, the kills and the next"
+	)
 	# An open area with none, and the last rank.
-	assert_eq(map.row(CLAYPITS).mastery_label.text, "Mastery 0: +0% here", "none yet")
+	assert_eq(
+		map.row(CLAYPITS).mastery_label.text,
+		"Mastery 0: rank 1 gives +4%",
+		"none yet: what the first gives"
+	)
 	mastery.restore(CLAYPITS, 30_000)
 	_frame(main, 0)
 	await _frames()
-	assert_eq(map.row(CLAYPITS).mastery_label.text, "Mastery 20: +80% here", "the last rank")
+	assert_eq(map.row(CLAYPITS).mastery_label.text, "Mastery 20: +80% gold here", "the last rank")
 	assert_eq(map.row(CLAYPITS).mastery_bar.filled, wide, "its bar full")
 	assert_eq(
 		map.tip.text_for(map.row(CLAYPITS).mastery_label),
-		"30,000 monsters slain here; every rank earned",
+		(
+			"Each rank adds 4% to the gold and clay found here. 30,000 monsters slain here;"
+			+ " every rank earned"
+		),
 		"its tip"
 	)
 	# An area not opened shows nothing of it.
@@ -386,7 +399,10 @@ func test_r5_seen_on_the_map() -> void:
 		assert_eq(bar.draws, draws, "%d kills: and draws nothing" % kills)
 		assert_eq(
 			map.tip.text_for(row.mastery_label),
-			"%s monsters slain here; rank 6 at 2,700" % UiFormat.group_thousands(kills),
+			(
+				MOSSY_GIVES
+				+ "%s monsters slain here; rank 6 at 2,700" % UiFormat.group_thousands(kills)
+			),
 			"%d kills: the tip says them" % kills
 		)
 	mastery.restore(MOSSY, _pixel_from(filled + 1, wide))
@@ -396,7 +412,7 @@ func test_r5_seen_on_the_map() -> void:
 	assert_eq(bar.draws, draws + 1, "drawn once")
 	mastery.restore(MOSSY, 2700)
 	await _still_frames(main, 2)
-	assert_eq(row.mastery_label.text, "Mastery 6: +24% here", "a rank: reworded")
+	assert_eq(row.mastery_label.text, "Mastery 6: +24% gold here", "a rank: reworded")
 
 
 # --- R6 ------------------------------------------------------------------------

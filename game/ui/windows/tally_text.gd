@@ -6,8 +6,13 @@ extends RefCounted
 ## it says changes. It reads the simulation, the window's counting and its choice of measure and
 ## span; the window lays out what it answers, and it builds no node.
 
+## What the tally says while a measure has nothing counted, in [enum Tally.Measure] order, and
+## before the first fight.
+const EMPTY_WORDS: Array[String] = ["No damage yet", "No healing yet", "No hits taken"]
+const NO_FIGHT: String = "No fight yet"
+
 ## The whole of the caption's line, as [method fight_text] last said it; and the caption's
-## padding, which stands its line as far down its row as the switch's words are on theirs.
+## box, which keeps it to its own pixels.
 var caption: String = ""
 var caption_box: StyleBoxEmpty = StyleBoxEmpty.new()
 ## How many times it has worded the caption or a hero's number: a still window words nothing.
@@ -159,6 +164,14 @@ static func shortened(words: String, room: float) -> String:
 	return kept if not kept.is_empty() else cut(words, room)
 
 
+## What [param window] says while nothing is counted: [constant NO_FIGHT] on the last fight's
+## span before the first, else that the open tab has nothing.
+static func empty_words(window: TallyWindow) -> String:
+	if window.spans.chosen() == Tally.Span.LAST_FIGHT and window._fight_start < 0:
+		return NO_FIGHT
+	return EMPTY_WORDS[window.measures.chosen()]
+
+
 ## The line over the bars for the span chosen: which fight, or the session.
 func fight_text() -> String:
 	var simulation: Simulation = _window._simulation
@@ -168,7 +181,7 @@ func fight_text() -> String:
 		return "Session: %d fight%s in %s" % [fights, "" if fights == 1 else "s", played]
 	var start: int = _window._fight_start
 	if start < 0:
-		return "No fight yet"
+		return NO_FIGHT
 	var ongoing: bool = _window._fight_end < 0
 	var end: int = simulation.tick if ongoing else _window._fight_end
 	var seconds: int = roundi(GamePace.real_of_ticks(end - start))
@@ -240,17 +253,14 @@ func observe(event: SimEvent) -> void:
 
 ## Words the span's caption when what it says has changed (the span, the fight, its monsters and
 ## its whole seconds, or the session's), or when [param again]: what follows the span's name, which
-## the lit button beside it says, shortened to the room its row leaves it
-## ([method shortened]), on the switch's line of words; the whole line in its tooltip.
+## the lit button over it says, shortened to the window's width ([method shortened]), on its own
+## line under the switch; the whole line in its tooltip.
 func show_caption(again: bool) -> void:
 	if not _caption_changed() and not again:
 		return
 	worded += 1
 	caption = fight_text()
 	var label: Label = _window.caption_label
-	var top: float = _window.span_buttons[0].name_rect().position.y
-	if caption_box.content_margin_top != top:
-		caption_box.content_margin_top = top
 	var named: int = caption.find(": ")
 	var after: String = caption.substr(named + 2) if named >= 0 else caption
 	# Worded in place: the label keeps the room its row gives it, which sizing it to shorter

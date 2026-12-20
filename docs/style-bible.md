@@ -1006,11 +1006,11 @@ fades in as it shows; nothing else is see-through.
 - **A plate** (a piece of the frame of the screen, a tooltip) is `fill` with a one-pixel `edge` border and
   nothing more: no corner marks. It is one stylebox, `UiTheme.PanelBox`, behind `UiTheme.FRAME` and
   `TIP`.
-- **A window** is a plate marked and lifted (`UiTheme.WINDOW`): a `bone` mark over its border at the top
-  left corner (4 pixels along each side), a one-pixel black line outside its border all round and, under
-  that, a hard shadow 3 pixels tall, the window's width, black at 45%. A window that is not in front
-  (`UiTheme.WINDOW_BACK`) is the same without the mark, its title `soft`: the open window in front of
-  the others (`UiWindows.front()`) wears the mark and a `bone` title, and the looks change as a window is
+- **A window** is a plate lifted (`UiTheme.WINDOW`): a one-pixel black line outside its border all round
+  and, under that, a hard shadow 3 pixels tall, the window's width, black at 45%. The open window in front
+  of the others (`UiWindows.front()`) has a `soft` border and a `bone` title; one that is not in front
+  (`UiTheme.WINDOW_BACK`) the plate's `edge` border and a `soft` title. No corner is marked: a mark on
+  one corner alone reads as a stray pixel. The looks change as a window is
   raised, opened or closed, never in a frame where the order stands. A window's title bar is `mid` with an
   `edge` line under it: its name in bold, then its key in a key cap 6 pixels after the name (none for a
   window with no key), then at the right a quiet `x` button whose tooltip is `Close (<key> or Esc)`

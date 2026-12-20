@@ -4,9 +4,9 @@ extends WindowContent
 ## [AreaMapRow] per area in order, an [code]edge[/code] hairline between two: its name, its
 ## monsters and guardian in a landscape (named on hover, the guardian ticked once beaten), the level
 ## of its first stage, the party's safe and furthest stage there, its resource with the count
-## held, the party's mastery of it with a bar to the next rank (its tooltip the kills), and
-## [code]Here[/code] or [code]On the way, 7 s[/code]. A shut area's row is faint and
-## says which guardian opens it and what it gives.
+## held, the party's mastery of it with a bar to the next rank (its tooltip what a rank gives and
+## the kills), and [code]Party is here[/code], [code]Travel[/code] or [code]On the way, 7 s[/code].
+## A shut area's row is faint and says, as a goal, which guardian opens it, and what it gives.
 ##
 ## Choosing an open row ([method choose], or a click on it) shows the stage chooser at the foot,
 ## after a hairline: the stage, starting at that area's safe stage, between quiet [code]-[/code]
@@ -332,8 +332,8 @@ func _heading() -> String:
 
 
 ## The foot under the rows, after a hairline: the hint while none is chosen, else the stage
-## chooser over Go. Both lines always keep their height, so choosing never moves the window's
-## edge.
+## chooser, over Go, which is off until an area is chosen. Both lines always keep their height,
+## so choosing never moves the window's edge.
 func _build_foot() -> void:
 	add_child(_gap(FOOT_GAP))
 	foot_rule = _rule()
@@ -434,7 +434,8 @@ func _show_row(shown: AreaMapRow, scale_top: int) -> void:
 		return
 	var e: Expedition = _simulation.expedition
 	var is_open_now: bool = _simulation.expedition.travel.is_open(id)
-	var tag: String = ""
+	var tag: String = AreaMapRow.TRAVEL if is_open_now else ""
+	var tag_colour: StringName = UiColours.SOFT
 	var journeying: bool = e.state == Expedition.State.JOURNEYING
 	if journeying and id == e.area:
 		var left: int = ceili(
@@ -443,6 +444,7 @@ func _show_row(shown: AreaMapRow, scale_top: int) -> void:
 		tag = AreaMapRow.ON_THE_WAY % left
 	elif not journeying and id == news.here:
 		tag = AreaMapRow.HERE
+		tag_colour = UiColours.BONE
 	var level: String = "Stage 1 is level %d" % def.level_at(1)
 	var progress: Vector2i = _simulation.expedition.travel.progress_of(id)
 	var stages: String = "Not visited yet"
@@ -454,7 +456,7 @@ func _show_row(shown: AreaMapRow, scale_top: int) -> void:
 		if guardian != null:
 			stages = level
 			level = AreaMapRow.opens_by(guardian, opener)
-	shown.show_area(is_open_now, tag, UiColours.SOFT, level, stages, news.is_beaten(id))
+	shown.show_area(is_open_now, tag, tag_colour, level, stages, news.is_beaten(id))
 	shown.show_stages(progress, scale_top)
 	shown.show_resource(_simulation.party.resource(def.resource))
 	shown.show_mastery(e.mastery.rank(id), _mastery_filled(shown))
@@ -478,7 +480,9 @@ func _show_foot() -> void:
 	var chosen_now: bool = _chosen != &""
 	choose_label.visible = not chosen_now
 	_chooser.visible = chosen_now
-	go_button.visible = chosen_now
+	go_button.disabled = not chosen_now
+	if go_button.text != go_text():
+		go_button.text = go_text()
 	if not chosen_now:
 		return
 	place_label.text = "%s, stage" % PlaceText.area_name(_chosen)
@@ -486,8 +490,6 @@ func _show_foot() -> void:
 	minus_button.disabled = _stage <= 1
 	plus_button.disabled = _stage >= stage_limit(_chosen)
 	risk_label.text = _risk_text(_chosen, _stage)
-	if go_button.text != go_text():
-		go_button.text = go_text()
 
 
 ## A dangerous stage's tick blinks: the foot is drawn again only as its look changes.
@@ -556,22 +558,29 @@ func _tip_now() -> void:
 	tip.attach(risk_label, _level_tip())
 
 
-## The kills behind an area's mastery, read as the tip shows: "2,200 monsters slain here; rank 6
-## at 2,700".
+## What an area's mastery gives and the kills behind it, read as the tip shows: "Each rank adds
+## 4% to the gold and clay found here. 2,200 monsters slain here; rank 6 at 2,700".
 func _mastery_tip(area_id: StringName) -> String:
 	var mastery: AreaMastery = _simulation.expedition.mastery
+	var resource: String = ResourceIcon.plural(Content.area(area_id).resource)
+	var gives: String = (
+		"Each rank adds %d%% to the gold and %s found here. "
+		% [roundi(AreaMastery.SHARE * 100.0), resource]
+	)
 	var slain: String = UiFormat.group_thousands(mastery.kills(area_id))
 	if mastery.next_at(area_id) <= 0:
-		return "%s monsters slain here; every rank earned" % slain
+		return gives + "%s monsters slain here; every rank earned" % slain
 	var next: String = UiFormat.group_thousands(mastery.next_at(area_id))
-	return "%s monsters slain here; rank %d at %s" % [slain, mastery.rank(area_id) + 1, next]
+	return (
+		gives + "%s monsters slain here; rank %d at %s" % [slain, mastery.rank(area_id) + 1, next]
+	)
 
 
 func _row_tip(shown: AreaMapRow) -> String:
 	var def: AreaDef = Content.area(shown.area_id)
 	if shown.is_open:
 		return "Click to choose %s, then Go to send the party." % def.display_name
-	return "Closed: %s to open it." % shown.level_label.text
+	return "Closed. %s." % shown.level_label.text
 
 
 func _guardian_tip(shown: AreaMapRow) -> String:

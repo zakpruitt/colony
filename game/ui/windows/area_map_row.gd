@@ -7,8 +7,11 @@ extends PanelContainer
 ## a pixel while the left button is held on it, and a press emits [signal clicked]; a shut area's
 ## row takes the click and does nothing. The chosen row stays [code]mid[/code] with a 2-pixel
 ## [code]bone[/code] line down its left; the row of the area the party is in carries that line in
-## the area's light instead (being here is not a gain, so no gold). It is drawn again only when
-## one of those changes.
+## the area's light instead (being here is not a gain, so no gold). The tag at the right of its
+## name says what the row is: [constant HERE] under a flag for the party's area, [constant TRAVEL]
+## after an arrow for another open area (a click chooses it, then Go sends the party), the
+## journey's seconds left for the area it is bound for, a lock for a shut one, whose line under
+## its name says what opens it. It is drawn again only when one of those changes.
 
 ## A left click on an open area's row.
 signal clicked
@@ -19,7 +22,8 @@ const PAD: int = 4
 const LINE: int = 2
 const GAP: int = 10
 const THUMB_GAP: int = 2
-const HERE: String = "Here"
+const HERE: String = "Party is here"
+const TRAVEL: String = "Travel"
 const MASTERY_WIDE: int = 156
 const ON_THE_WAY: String = "On the way, %d s"
 
@@ -201,7 +205,8 @@ static func line_width() -> int:
 	return widest
 
 
-## How a closed area opens: "Beat the Clay Colossus in The Claypits".
+## How a closed area opens, as a goal to reach: "Beat the Clay Colossus in The Claypits". Its
+## length sets the map's width, so it says no more than that.
 static func opens_by(guardian: MonsterDef, opener: AreaDef) -> String:
 	return "Beat the %s in %s" % [guardian.display_name, opener.display_name]
 
@@ -242,7 +247,7 @@ func show_area(
 		_route.queue_redraw()
 	_show_text(tag_label, tag, tag_colour)
 	stage_track.visible = open
-	_show_text(level_label, level, UiColours.BONE if open else UiColours.SOFT)
+	_show_text(level_label, level, UiColours.BONE)
 	_show_text(stages_label, stages, UiColours.SOFT if open else UiColours.FAINT)
 	if _here != (tag == HERE):
 		_here = tag == HERE
@@ -291,6 +296,10 @@ func _draw_route() -> void:
 		_route.draw_rect(Rect2(end, 5, 9, 6), ink)
 		_route.draw_rect(Rect2(end + 2, 1, 5, 5), ink, false, 1)
 		_route.draw_rect(Rect2(end + 4, 7, 1, 2), UiColours.colour(UiColours.FILL))
+	elif tag_label.text == TRAVEL:
+		_route.draw_rect(Rect2(end + 1, 6, 6, 2), ink)
+		for i: int in 3:
+			_route.draw_rect(Rect2(end + 4 + i, 3 + i, 1, 8 - 2 * i), ink)
 	elif tag_label.text != "":
 		_route.draw_rect(Rect2(end, 1, 2, 11), ink)
 		_route.draw_rect(Rect2(end + 2, 1, 7, 5), ink)
@@ -324,9 +333,13 @@ func show_mastery(rank: int, filled: int) -> void:
 	mastery_bar.show_filled(filled)
 
 
-## What a rank of mastery says on the row: [code]Mastery 3: +12% here[/code].
+## What a rank of mastery says on the row, in plain words: [code]Mastery 3: +12% gold here[/code],
+## and before the first rank what the first will give.
 static func mastery_text(rank: int) -> String:
-	return "Mastery %d: +%d%% here" % [rank, roundi(AreaMastery.SHARE * 100.0 * rank)]
+	var share: int = roundi(AreaMastery.SHARE * 100.0)
+	if rank <= 0:
+		return "Mastery 0: rank 1 gives +%d%%" % share
+	return "Mastery %d: +%d%% gold here" % [rank, share * rank]
 
 
 ## The name of the colour of the area's light, its name's colour while it is open.

@@ -109,8 +109,8 @@ func test_r1_a_map_of_every_area() -> void:
 
 	var mossy: AreaMapRow = _map().row(MOSSY)
 	var clay: AreaMapRow = _map().row(CLAYPITS)
-	assert_eq(mossy.tag_label.text, "Here", "the area the party is in")
-	assert_eq(clay.tag_label.text, "", "and no other")
+	assert_eq(mossy.tag_label.text, AreaMapRow.HERE, "the area the party is in")
+	assert_eq(clay.tag_label.text, AreaMapRow.TRAVEL, "another open one: travel there")
 	assert_eq(mossy.stages_label.text, "Safe 6, furthest 7", "safe and furthest here")
 	assert_eq(clay.stages_label.text, "Safe 2, furthest 4", "and in another area")
 	assert_true(mossy.guardian_thumb.beaten, "the Slime King is beaten")
@@ -136,12 +136,15 @@ func test_r2_closed_areas() -> void:
 	var mossy: AreaMapRow = _map().row(MOSSY)
 	assert_false(clay.is_open, "the Claypits are closed in a new game")
 	assert_eq(
-		clay.level_label.text, "Beat the Slime King in Mossy Hollow", "which guardian opens it"
+		clay.level_label.text,
+		"Beat the Slime King in Mossy Hollow",
+		"which guardian opens it, as a goal"
 	)
 	assert_eq(crypt.level_label.text, "Beat the Clay Colossus in The Claypits", "and this one")
 	assert_eq(
 		_map().row(EMBER).level_label.text, "Beat the Bone Lord in The Old Crypt", "and the last"
 	)
+	assert_eq(clay.tag_label.text, "", "a shut area: no tag, a lock")
 	assert_eq(_colour(clay.name_label), UiColours.colour(&"faint"), "a closed name is quieter")
 	assert_eq(
 		_colour(mossy.name_label), UiColours.of_area(MOSSY).colour, "an open one is its light's"
@@ -156,7 +159,7 @@ func test_r2_closed_areas() -> void:
 	_hud.advance(STEP)
 	assert_eq(_map().chosen(), &"", "a click on a closed area chooses nothing")
 	assert_eq(_map().stage_shown(), 0, "and shows no stage")
-	assert_false(_map().go_button.visible, "nor a Go")
+	assert_true(_map().go_button.disabled, "and Go stays off")
 	_map().choose(CLAYPITS)
 	assert_eq(_map().chosen(), &"", "nor does choose()")
 	assert_true(clay.mouse_default_cursor_shape == Control.CURSOR_ARROW, "no hand over it")
@@ -179,7 +182,7 @@ func test_r3_sending_the_party() -> void:
 	_map().choose(CLAYPITS)
 	_hud.advance(STEP)
 	assert_eq(_map().stage_shown(), 2, "starts at the area's safe stage")
-	assert_true(_map().go_button.visible, "with Go")
+	assert_false(_map().go_button.disabled, "with Go on")
 	# Spec 059: the window is taller than this test's 640x360 room, so its foot's buttons are
 	# pressed by their signals here; spec 059 R3's test clicks them in a real room.
 	_map().minus_button.pressed.emit()
@@ -334,7 +337,7 @@ func test_r5_on_the_way() -> void:
 	assert_eq(ceili(left / Simulation.TICKS_PER_SECOND), 10, "setup: ten game seconds to go")
 	var whole: String = "On the way, %d s" % ceili(GamePace.real(10.0))
 	assert_eq(_map().row(CLAYPITS).tag_label.text, whole, "the destination, in real seconds")
-	assert_eq(_map().row(MOSSY).tag_label.text, "", "no Here while on the way")
+	assert_eq(_map().row(MOSSY).tag_label.text, AreaMapRow.TRAVEL, "no Here while on the way")
 	for i: int in 31:
 		_sim.step()
 	_hud.advance(STEP)
@@ -350,7 +353,7 @@ func test_r5_on_the_way() -> void:
 	assert_eq(_sim.expedition.area, CRYPT, "turned to the Old Crypt")
 	assert_eq(_sim.expedition.state, Expedition.State.JOURNEYING, "still on the way")
 	assert_eq(_map().row(CRYPT).tag_label.text, whole, "the new destination")
-	assert_eq(_map().row(CLAYPITS).tag_label.text, "", "the old one is not marked")
+	assert_eq(_map().row(CLAYPITS).tag_label.text, AreaMapRow.TRAVEL, "the old one not marked")
 
 
 # --- R6 ------------------------------------------------------------------------
@@ -470,8 +473,8 @@ func test_r7_true_in_a_crowded_frame() -> void:
 	assert_false(_map().news.beaten.has(CLAYPITS), "not the Claypits', where the party is now")
 	_map().open()
 	_hud.advance(STEP)
-	assert_eq(_map().row(CLAYPITS).tag_label.text, "Here", "the party is in the Claypits")
-	assert_eq(_map().row(MOSSY).tag_label.text, "", "not in Mossy Hollow")
+	assert_eq(_map().row(CLAYPITS).tag_label.text, AreaMapRow.HERE, "the party is in the Claypits")
+	assert_eq(_map().row(MOSSY).tag_label.text, AreaMapRow.TRAVEL, "not in Mossy Hollow")
 	assert_true(_map().row(MOSSY).guardian_thumb.beaten, "its guardian beaten")
 	assert_false(_map().row(CLAYPITS).guardian_thumb.beaten, "the Claypits' not")
 	assert_true(_map().row(CLAYPITS).is_open, "the Claypits open")
@@ -507,7 +510,7 @@ func test_r7_a_frame_that_ends_on_the_road() -> void:
 	assert_string_starts_with(
 		_map().row(CLAYPITS).tag_label.text, "On the way", "the destination is on the way"
 	)
-	assert_eq(_map().row(MOSSY).tag_label.text, "", "and nowhere is Here")
+	assert_eq(_map().row(MOSSY).tag_label.text, AreaMapRow.TRAVEL, "and nowhere is Here")
 
 
 # --- R8 ------------------------------------------------------------------------

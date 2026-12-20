@@ -74,7 +74,7 @@ func test_r1_a_plate_is_plain_and_a_window_lifted() -> void:
 	var tip: UiTheme.PanelBox = theme.get_stylebox(&"panel", UiTheme.TIP) as UiTheme.PanelBox
 	assert_eq(tip.outline, Color.BLACK, "a tooltip: a black line")
 	assert_eq(tip.outline_rect(rect), Rect2(9, 19, 102, 52), "one pixel outside its border")
-	# The window in front: the top left mark alone, the black line and the shadow under it.
+	# The window in front: a soft border all round, the black line and the shadow under it.
 	var front: UiTheme.PanelBox = theme.get_stylebox(&"panel", UiTheme.WINDOW) as UiTheme.PanelBox
 	var back: UiTheme.PanelBox = (
 		theme.get_stylebox(&"panel", UiTheme.WINDOW_BACK) as UiTheme.PanelBox
@@ -82,23 +82,15 @@ func test_r1_a_plate_is_plain_and_a_window_lifted() -> void:
 	assert_not_null(back, "a window not in front has its own look")
 	for box: UiTheme.PanelBox in [front, back]:
 		var what: String = "front" if box == front else "back"
-		assert_eq(
-			[box.fill, box.edge],
-			[_named_colour(&"fill"), _named_colour(&"edge")],
-			"%s: fill, edge" % what
-		)
+		assert_eq(box.fill, _named_colour(&"fill"), "%s: fill" % what)
+		assert_eq(box.marks(rect), [] as Array[Rect2], "%s: no corner mark" % what)
 		assert_eq(box.outline, Color.BLACK, "%s: a black line" % what)
 		assert_eq(box.outline_rect(rect), Rect2(9, 19, 102, 52), "%s: all round" % what)
 		assert_eq(box.shadow, Color(0, 0, 0, 0.45), "%s: a shadow, black at 45%%" % what)
 		assert_eq(box.shadow_rect(rect), Rect2(10, 71, 100, 3), "%s: under the line" % what)
 		assert_eq(box.get_margin(SIDE_TOP), 1.0, "%s: nothing moves inside" % what)
-	assert_eq(front.lit, _named_colour(&"bone"), "the mark is bone")
-	assert_eq(
-		front.marks(rect),
-		[Rect2(10, 20, 4, 1), Rect2(10, 20, 1, 4)] as Array[Rect2],
-		"the top left mark, 4 pixels along each side; none at the bottom right"
-	)
-	assert_eq(back.marks(rect), [] as Array[Rect2], "the window behind: no mark")
+	assert_eq(front.edge, _named_colour(&"soft"), "the window in front: a soft border")
+	assert_eq(back.edge, _named_colour(&"edge"), "the window behind: the plate's edge")
 	# The title bar and the title.
 	var window: UiWindow = UiWindow.new(&"r1", "A window", Control.new())
 	_themed(window)

@@ -253,7 +253,7 @@ The picture is drawn in two layers, each in its own pixels.
   bits (numbers, banners, callouts, bolts) ask it too, or `Deepglow`: it is the one list of colours, the
   art tool's too (every sheet names its colours from it), nothing under `game/` asks a `Palette` (the
   `harness` step fails on a script there that does), and a name that is not in `assets/style/deepglow.txt` is an error and shows magenta. A panel's look is one
-  stylebox, `UiTheme.PanelBox` (fill, border; a window's top left mark, black outline and shadow), shared
+  stylebox, `UiTheme.PanelBox` (fill, border; a window's black outline and shadow, the front one's soft border), shared
   by `UiTheme.WINDOW`, `WINDOW_BACK`, `FRAME` and `TIP`: it is not a `StyleBoxFlat`, so code that wants a
   panel's colours asks `UiColours`. Everything that blinks shares one clock, `UiBar.tick`, moved on by
   `UiRoot.advance`; a bar itself is still, redrawn only when its value or colour changes or while a
@@ -1186,7 +1186,7 @@ hundredths left over kept as the foragers' are, what is under a hundredth let go
 (`Mossy Hollow mastered to rank 3: +12% gold and resources there`), in the ticker only for a fresh
 event, and the away report keeps the rank each area reached (`AwayReport.mastery_ranks`, a row of
 `AwayStory` in the same words). The Map's rows show the rank, a `MasteryBar` toward the next and
-`+12% here` (`AreaMapRow.show_mastery`), the kills in that line's tooltip; the window's
+`+12% gold here` (`AreaMapRow.show_mastery`; at rank 0 what rank 1 gives), the kills in that line's tooltip; the window's
 `ShownValues` sees the rank and the bar's filled pixels, never the kills. `AreaSave` keeps the
 optional `mastery` (area id to kills; an unknown area or a count that is not a whole number of at
 least 0 is refused by name, `mastery.claypits`); a save without it has none, so the version stays

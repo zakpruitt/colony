@@ -129,15 +129,11 @@ func test_r3_a_panel_is_dark_with_a_lit_corner() -> void:
 		if box == null:
 			continue
 		assert_eq(box.fill, _c(&"fill"), "%s: fill" % what)
-		assert_eq(box.edge, _c(&"edge"), "%s: a border" % what)
-		# Spec 203: only a window is marked, at its top left alone.
-		assert_eq(box.marked, what == "window", "%s: marked only on a window" % what)
-		assert_eq(box.lit, _c(&"bone"), "%s: the top left mark" % what)
-		var marks: Array[Rect2] = box.marks(Rect2(10, 20, 100, 50))
-		var expected: Array[Rect2] = []
-		if what == "window":
-			expected = [Rect2(10, 20, 4, 1), Rect2(10, 20, 1, 4)]
-		assert_eq(marks, expected, "%s: 4 pixels along each side, over the border" % what)
+		# The window in front is told by a soft border all round; nothing is marked at a corner.
+		var border: StringName = &"soft" if what == "window" else &"edge"
+		assert_eq(box.edge, _c(border), "%s: a %s border" % [what, border])
+		assert_false(box.marked, "%s: no corner mark" % what)
+		assert_eq(box.marks(Rect2(10, 20, 100, 50)), [] as Array[Rect2], "%s: none drawn" % what)
 	# One box for each look, shared: not a copy a panel.
 	var theme: Theme = UiTheme.theme()
 	assert_same(window.get_theme_stylebox(&"panel"), theme.get_stylebox(&"panel", UiTheme.WINDOW))

@@ -315,7 +315,8 @@ func test_r4_the_orders_window_has_the_row() -> void:
 			texts.append(choice.text)
 		assert_eq(texts, NAMES, "%s: its choices" % what)
 		assert_eq(_lit_side_paths(orders), EXPLORE, "%s: Explore lit at first" % what)
-		assert_eq(orders.line_labels[row].text, LINES[EXPLORE], "%s: Explore's line" % what)
+		assert_eq(orders.line(row), LINES[EXPLORE], "%s: Explore's line" % what)
+		assert_eq(orders.line_labels[row].text, OrdersPanel.ASKS[row], "%s: what it decides" % what)
 		for value: int in NAMES.size():
 			var worded: String = OrdersPanel.LINES[row][value]
 			assert_eq(worded, LINES[value], "%s's line" % NAMES[value])
@@ -331,7 +332,7 @@ func test_r4_the_orders_window_has_the_row() -> void:
 		orders.advance(0.0)
 		assert_eq(_sim.expedition.side_paths, PRESS_ON, "%s: the click reached the game" % what)
 		assert_eq(_lit_side_paths(orders), PRESS_ON, "%s: Press on stays lit" % what)
-		assert_eq(orders.line_labels[row].text, LINES[PRESS_ON], "%s: Press on's line" % what)
+		assert_eq(orders.line(row), LINES[PRESS_ON], "%s: Press on's line" % what)
 		await _click(explore)
 		_frame(1, 0.0)
 		orders.advance(0.0)
@@ -343,7 +344,7 @@ func test_r4_the_orders_window_has_the_row() -> void:
 		_frame(1, 0.0)
 		orders.advance(0.0)
 		assert_eq(_lit_side_paths(orders), PRESS_ON, "%s: the simulation's value is lit" % what)
-		assert_eq(orders.line_labels[row].text, LINES[PRESS_ON], "%s: and explained" % what)
+		assert_eq(orders.line(row), LINES[PRESS_ON], "%s: and explained" % what)
 
 		# The window fits its place, everything in it inside it.
 		window.place_at(window.default_place, Vector2(ui.room()))

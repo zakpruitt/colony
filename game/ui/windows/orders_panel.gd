@@ -1,9 +1,10 @@
 class_name OrdersPanel
 extends WindowContent
-## The party's orders: one row per order, its name bold in a column, a button per choice with the
-## one in force lit, and what that choice means in a full sentence above them, in
-## [code]soft[/code]; with the mouse on a choice the sentence is that choice's, and back as the
-## mouse leaves. A hairline parts two rows. Choices share the width equally, so a
+## The party's orders: one row per order, its name bold in a column and what it decides beside it
+## in [code]soft[/code], over a card per choice: a picture, the choice's name and what it does in a
+## few words ([constant DOES]), the one in force framed in [code]bone[/code] with its picture lit.
+## With the mouse on a choice the line over the row is that choice's full sentence, and back as
+## the mouse leaves. A hairline parts two rows. Choices share the width equally, so a
 ## change lights a button and moves nothing. It is the content of the Orders window ([kbd]O[/kbd],
 ## its button on the button bar, or a click on a held guardian's goal); it never pauses the game.
 ##
@@ -38,6 +39,20 @@ const LINES: Array[Array] = [
 		"The party takes every side path it can open.",
 		"The party walks past every gate it meets.",
 	],
+]
+## What each choice does in a few words, by order then value: on its card, under its name, so
+## every choice reads before it is chosen.
+const DOES: Array[Array] = [
+	["Rests below 80% health", "Rests below 60% health", "Rests below 40% health"],
+	["Fights them", "Keeps away"],
+	["Takes every side path", "Keeps to the main path"],
+]
+## What each order decides, by order: the line over its row while the mouse is on none of its
+## choices.
+const ASKS: Array[String] = [
+	"When the party stops to rest.",
+	"What the party does when a guardian blocks its way.",
+	"Whether the party leaves the main path to open gates.",
 ]
 ## Each choice's tooltip, by order then value: one plain sentence.
 const TIPS: Array[Array] = [
@@ -144,47 +159,120 @@ class OrderCard:
 			".....#..."
 		],
 	]
+	## The picture's height, its inset from the card's edge, and the card's height: the picture,
+	## then the choice's name and what it does, a line each.
+	const PICTURE_TALL: int = 28
+	const INSET: int = 2
+	const NAME_GAP: int = 3
+	const TALL: int = INSET + PICTURE_TALL + NAME_GAP + 2 * UiText.LINE_HEIGHT + 4
+	## How strongly the scenery shows on a card not chosen, at rest and under the mouse.
+	const DIM: float = 0.35
+	const DIM_UNDER: float = 0.7
+	## A check at the picture's top left on the chosen card, on a two-pixel grid.
+	const CHECK: Array[String] = ["....#", "...#.", "#.#..", ".#..."]
+
+	## What the choice does in a few words, drawn under its name.
+	var does: String = ""
+	## What the last draw painted, for tests: the frame round the card (no area unless chosen)
+	## and the colour of the words saying what it does.
+	var frame_drawn: Rect2 = Rect2()
+	var does_colour: Color
 	var _picture: Control
 	var _sign := Control.new()
 	var _order: int
 	var _value: int
 
-	func _init(words: String, order: int, value: int) -> void:
+	func _init(words: String, order: int, value: int, what_it_does: String) -> void:
 		super(words)
 		_order = order
 		_value = value
-		custom_minimum_size.y = 70
+		does = what_it_does
+		custom_minimum_size.y = TALL
 		_picture = Landscape.new(UiColours.SOFT, [value, 0, 3][order] as int)
+		_picture.clip_contents = true
 		add_child(_picture)
-		_picture.position = Vector2(2, 2)
+		_picture.position = Vector2(INSET, INSET)
 		_sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_picture.add_child(_sign)
 		_sign.draw.connect(_emblem)
 		resized.connect(_fit_picture)
 
 	func _fit_picture() -> void:
-		_picture.size = Vector2(size.x - 4, 46)
+		_picture.size = Vector2(size.x - 2 * INSET, PICTURE_TALL)
+		_sign.size = _picture.size
 
 	func name_rect() -> Rect2:
 		var box: Rect2 = super.name_rect()
-		box.position.y = size.y - 17
+		box.position.y = INSET + PICTURE_TALL + NAME_GAP
 		return box
 
+	## Where the words saying what the choice does are drawn, under its name.
+	func does_rect() -> Rect2:
+		var wide: float = UiText.width(does) - UiText.SPACING
+		var top: float = name_rect().end.y
+		return Rect2(floorf((size.x - wide) / 2.0), top, wide, UiText.LINE_HEIGHT)
+
+	# The chosen card is framed in bone with its scenery lit; the others' scenery is dimmed, so
+	# the choice reads at a glance. The engine's band under a chosen button is left out: the
+	# frame says it.
 	func _draw() -> void:
-		super._draw()
+		cap_drawn = Rect2()
+		band_drawn = Rect2()
+		frame_drawn = Rect2()
+		var sunk := Vector2(0, SINK if is_held() else 0)
+		var bone: Color = UiColours.colour(UiColours.BONE)
+		if lit:
+			frame_drawn = Rect2(Vector2.ZERO, size)
+			draw_rect(Rect2(0, 0, size.x, 1), bone)
+			draw_rect(Rect2(0, size.y - 1, size.x, 1), bone)
+			draw_rect(Rect2(0, 0, 1, size.y), bone)
+			draw_rect(Rect2(size.x - 1, 0, 1, size.y), bone)
+		var shown: float = 1.0 if lit else (DIM_UNDER if is_hovered() else DIM)
+		_picture.self_modulate = Color(1, 1, 1, shown)
+		var line: Rect2 = name_rect()
+		var named: Color = bone if lit or is_hovered() else UiColours.colour(UiColours.SOFT)
+		draw_string(
+			UiText.font(true),
+			(
+				Vector2(
+					floorf((size.x - UiText.width(text, true) + UiText.SPACING) / 2.0),
+					line.position.y
+				)
+				+ Vector2(0, UiText.ASCENT)
+				+ sunk
+			),
+			text,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			UiText.SIZE,
+			named
+		)
+		text_drawn = named
+		does_colour = UiColours.colour(UiColours.SOFT)
+		var under: Rect2 = does_rect()
+		draw_string(
+			UiText.font(),
+			under.position + Vector2(0, UiText.ASCENT) + sunk,
+			does,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			UiText.SIZE,
+			does_colour
+		)
 		_sign.queue_redraw()
 
 	func _emblem() -> void:
 		var x: float = floorf(_picture.size.x / 2)
-		var lift: int = -1 if is_held() else (2 if is_hovered() else 0)
-		var light: Color = UiColours.colour(UiColours.GOLD if lit else UiColours.BONE)
+		var lift: int = -1 if is_held() else (1 if is_hovered() and not lit else 0)
+		var light: Color = UiColours.colour(UiColours.BONE if lit else UiColours.SOFT)
 		var dark: Color = UiColours.colour(UiColours.FILL)
 		var index: int = 0
 		if _order == PartyOrders.GUARDIANS:
 			index = 1 if _value == Expedition.GuardianOrder.CHALLENGE else 3
 		elif _order == PartyOrders.SIDE_PATHS:
 			index = 2 if _value == Expedition.SidePaths.EXPLORE else 4
-		var y: float = 12 - lift
+		var rows: int = (EMBLEMS[index] as Array).size()
+		var y: float = floorf((PICTURE_TALL - rows * 2) / 2.0) - lift
 		for row: String in EMBLEMS[index]:
 			for col: int in row.length():
 				if row[col] == "#":
@@ -192,14 +280,13 @@ class OrderCard:
 					_sign.draw_rect(Rect2(at.position + Vector2.DOWN * 2, at.size), dark)
 					_sign.draw_rect(at, light)
 			y += 2
-		if _order == PartyOrders.PACE:
-			for i: int in 5:
-				var pip := Rect2(x - 17 + i * 7, 34 - lift, 6, 3)
-				_sign.draw_rect(pip.grow(1), dark)
-				_sign.draw_rect(pip, light if i < 4 - _value else UiColours.colour(UiColours.EDGE))
 		if lit:
-			_sign.draw_rect(Rect2(4, 4, 5, 5), light)
-			_sign.draw_rect(Rect2(5, 5, 3, 3), dark)
+			for r: int in CHECK.size():
+				for c: int in CHECK[r].length():
+					if CHECK[r][c] == "#":
+						var dot := Rect2(4 + c * 2, 4 + r * 2, 2, 2)
+						_sign.draw_rect(Rect2(dot.position + Vector2.DOWN, dot.size), dark)
+						_sign.draw_rect(dot, light)
 
 
 func _init() -> void:
@@ -233,7 +320,8 @@ func setup(simulation: Simulation, tips: UiTip) -> void:
 		names.assign(CHOICE_NAMES[order])
 		var buttons: Array[UiButton] = []
 		for value: int in names.size():
-			var button := OrderCard.new(names[value], order, value)
+			var does: String = DOES[order][value]
+			var button := OrderCard.new(names[value], order, value, does)
 			button.name = names[value]
 			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			button.pressed.connect(choose.bind(order, value))
@@ -264,7 +352,7 @@ func advance(_delta: float) -> void:
 		var buttons: Array = choice_buttons[order]
 		for value: int in buttons.size():
 			(buttons[value] as UiButton).lit = value == shown
-		var text: String = line(order)
+		var text: String = ASKS[order]
 		if _pointed[order] >= 0:
 			text = LINES[order][_pointed[order]]
 		if line_labels[order].text != text:

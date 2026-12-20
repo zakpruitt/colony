@@ -1,13 +1,14 @@
 class_name TallyWindow
 extends WindowContent
 ## The party tally as a window on the UI layer, in the manner of a damage meter: tabs for Damage,
-## Healing and Taken; under them the Last fight / Session switch with the span's caption at its
-## right ([method TallyText.show_caption]); then a row per hero going down, in formation order
-## (they follow a change of the four; a portrait is the class the hero looks like): portrait, name,
-## number ([method TallyText.count_row]) and share over a class-coloured bar scaled to the
-## largest ([TallyParts] makes the rows). Every joint leader wears a crown. While the measure is
-## empty the portraits still open their breakdown. Under them the session span lists each hero's
-## quests, then the side paths ([method TallyText.side_path_rows]).
+## Healing and Taken; under them the Last fight / Session switch, and on a line of its own under
+## that what the span holds ([method TallyText.show_caption]), never read as one more choice; then
+## a row per hero going down, in formation order (they follow a change of the four; a portrait is
+## the class the hero looks like): portrait, name, number ([method TallyText.count_row]) and
+## share over a class-coloured bar scaled to the largest ([TallyParts] makes the rows). Every
+## joint leader wears a crown. While nothing is counted, a picture and a line stand for the rows
+## and the caption ([method TallyText.empty_words]) unless a hero's line is open. Under them the
+## session span lists each hero's quests, then the side paths.
 ##
 ## Clicking a hero's line opens its abilities under it, indented, each with a thin bar: the open
 ## tab's measure by what dealt or gave it ("Whirlwind 412", "Strikes 950"), largest first. A
@@ -52,8 +53,6 @@ const WIDTH: int = 200
 ## Seconds a hero's number takes to roll to a new value.
 const ROLL_SECONDS: float = 0.4
 
-const EMPTY_WORDS: Array[String] = ["No damage yet", "No healing yet", "No hits taken"]
-
 ## The tally's counting.
 var tally: Tally = Tally.new()
 ## The measure shown, one of [enum Tally.Measure], and the span counted, one of [enum Tally.Span].
@@ -66,7 +65,7 @@ var tab_buttons: Array[UiButton] = []
 ## The span switch's two quiet buttons, in [enum Tally.Span] order; the chosen one is lit.
 var span_buttons: Array[UiButton] = []
 ## Each row's portrait, line, bar, number, share and name, in formation order; the span's caption
-## beside the switch.
+## under the switch.
 var portraits: Array[TextureRect] = []
 var hero_lines: Array[Control] = []
 var bars: Array[UiBar] = []
@@ -323,16 +322,14 @@ func _build() -> void:
 		button.pressed.connect(spans.choose.bind(i))
 		switch.add_child(button)
 		span_buttons.append(button)
-	# The caption takes what the switch leaves of the row and never widens the window.
+	# The caption takes the window's width and never widens it.
 	caption_label = UiText.label("", UiColours.SOFT)
 	caption_label.name = "Fight"
 	caption_label.clip_text = true
 	caption_label.add_theme_stylebox_override(&"normal", text.caption_box)
-	caption_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	caption_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	caption_label.size_flags_vertical = Control.SIZE_FILL
+	caption_label.custom_minimum_size.x = WIDTH
 	caption_label.resized.connect(text.show_caption.bind(true))
-	switch.add_child(caption_label)
+	add_child(caption_label)
 	var body: HBoxContainer = _button_row("Party")
 	_roster = VBoxContainer.new()
 	_roster.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -376,9 +373,12 @@ func _bars_visible() -> bool:
 
 
 func _show_empty(empty: bool) -> void:
-	_empty.visible = empty and _index(_opened) < 0
+	var waiting: bool = empty and _index(_opened) < 0
+	_empty.visible = waiting
+	_roster.visible = not waiting
+	caption_label.visible = not waiting
 	if empty:
-		_empty.say(EMPTY_WORDS[measures.chosen()])
+		_empty.say(TallyText.empty_words(self))
 	if not value_labels.is_empty() and value_labels[0].visible == empty:
 		for i: int in value_labels.size():
 			value_labels[i].visible = not empty
