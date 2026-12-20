@@ -177,3 +177,31 @@ func test_trips_load_on_the_hero_they_name() -> void:
 		PackedStringArray(["trips[0].hero: unknown hero 4"]),
 		"no such hero"
 	)
+
+
+## Works written by hand, their numbers floats as JSON gives them, load and are written back the
+## same; a workshop with no batch loads idle, whatever ticks it was saved with, and the works are
+## written only while a workshop is built.
+func test_works_load_as_written() -> void:
+	var data: Dictionary = _valid()
+	var kiln: Dictionary = {"level": 4.0, "held": 3.0, "ticks_left": 900.0, "fired": 26.0}
+	data["works"] = {"workshops": {"kiln": kiln}, "materials": {"firebrick": 70.0}}
+	assert_eq(Simulation.save_problems(data), PackedStringArray(), "the save is accepted")
+	var sim: Simulation = Simulation.from_save(data)
+	assert_not_null(sim)
+	if sim == null:
+		return
+	assert_eq(sim.works.level(&"kiln"), 4, "its level")
+	assert_eq(sim.works.held(&"kiln"), 3, "its batches")
+	assert_eq(sim.works.ticks_left(&"kiln"), 900, "the ticks left of the one firing")
+	assert_eq(sim.works.finish(&"kiln"), 1, "its finish, from the batches fired")
+	assert_eq(sim.works.material(&"firebrick"), 70, "the store")
+	var written: Dictionary = _through_json(sim.to_save())["works"]
+	assert_eq(written, data["works"] as Dictionary, "and written back the same")
+	kiln["held"] = 0.0
+	var idle: Simulation = Simulation.from_save(data)
+	assert_true(idle.works.idle(&"kiln"), "a kiln saved holding none is idle")
+	assert_eq(idle.works.ticks_left(&"kiln"), 0, "with no ticks left")
+	data["works"] = {"workshops": {}, "materials": {}}
+	var empty: Simulation = Simulation.from_save(data)
+	assert_false(empty.to_save().has("works"), "nothing built, nothing written")

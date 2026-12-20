@@ -852,6 +852,24 @@ loads on either with the same progress.
   loading (ids are not saved, above). A save without it loads with none, so the version stays 13.
   Refused by name: an unknown hero, one going down or one twice (`trips[1].hero`), an unknown area or
   trip, a negative `ticks_left` or `haul`, and a `back` that is not true or false.
+- **The kiln (spec 255).** Workshops and materials are content (`WorkshopDef`, `data/workshops/`;
+  `MaterialDef`, `data/materials/`; both listed by id). A material is not a resource: it is not in
+  `Content.resource_ids()`, no area gives it, no price names it and `Party` does not hold it; the
+  store is `Works.material(id)`. A workshop's levels are parallel lists on its def (`level_names`,
+  `level_gold`, `level_holds`, `level_minutes`; `validate` refuses uneven ones), its batch is `inputs`
+  (resource id to amount) into `amount` of `output`, and `finish_at` the batches fired at which its
+  finish steps up. `Simulation.works` (`Works`, `sim/party/works.gd`) is a command field applied right
+  after `Gathering.apply`: `build(id)` buys the next level on the next step (`WORKSHOP_BUILT`) once
+  `opened_by` is open and the gold is there; `queue(id)` adds a batch (`BATCH_QUEUED`), paid then, while
+  the level holds more; `spend(material, n)` takes from the store. Each step first takes a tick off the
+  batch firing in each workshop, so a batch started on tick T fires on T + its ticks (`BATCH_FIRED`,
+  flag set when the workshop is idle after) and the next waiting starts on that tick with the length of
+  the level then: a batch keeps the length it started with. It adds a hash part only once a workshop is
+  built. `WorksSave` (`sim/works_save.gd`) keeps `works`, written only then:
+  `{"workshops": {id: {"level", "held", "ticks_left", "fired"}}, "materials": {id: count}}`. A save
+  without it loads with nothing built, so the version stays 13. Refused by name: an unknown workshop
+  or material, a level below 1 or past the last, more batches than the level holds, and any negative
+  number (`works.workshops.kiln.held`).
 - **A pet on screen (spec 240).** `World.pet` (`PetView`, `game/world/pet_view.gd`) shows the pet
   `Simulation.pets.fielded` names and nothing else. With none fielded and none fading it holds no
   node and `busy()` is false, so `World.sync` skips it and `WorldCast` adds nothing. Its figure

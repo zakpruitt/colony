@@ -43,6 +43,8 @@ var wardrobe: Wardrobe
 var pets: Pets
 ## Benched heroes away on gathering trips, and the hauls waiting at camp.
 var gathering: Gathering
+## The camp's workshops, the batches they fire and the materials they have made.
+var works: Works
 
 var _seed: int
 var _tick: int = 0
@@ -63,6 +65,7 @@ func _init(seed_value: int, shape: Labyrinth.Shape = Labyrinth.Shape.FLAT) -> vo
 	pets = expedition.pets
 	gathering = Gathering.new(party, expedition, roster, camp)
 	roster.gathering = gathering
+	works = Works.new(party, expedition)
 
 
 ## Advances the simulation by exactly one tick.
@@ -72,6 +75,7 @@ func step() -> void:
 	_events.append_array(training.apply(_tick))
 	_events.append_array(roster.apply(_tick))
 	_events.append_array(gathering.apply(_tick))
+	_events.append_array(works.apply(_tick))
 	_events.append_array(wardrobe.apply(_tick))
 	_events.append_array(pets.apply(_tick))
 	_events.append_array(camp.buy_by_itself(_tick))
@@ -157,6 +161,9 @@ func state_hash() -> int:
 	# Only while a hero has a trip, to keep the hash of a run without.
 	if gathering.any():
 		parts.append(gathering.hash_parts())
+	# Only once a workshop is built, to keep the hash of a run without.
+	if works.any():
+		parts.append(works.hash_parts())
 	return hash(parts)
 
 
@@ -190,6 +197,7 @@ func to_save() -> Dictionary:
 	WardrobeSave.write(self, saved)
 	PetSave.write(self, saved)
 	TripSave.write(self, saved)
+	WorksSave.write(self, saved)
 	return saved
 
 
@@ -220,6 +228,7 @@ static func from_save(
 	WardrobeSave.read(sim, data)
 	PetSave.read(sim, data)
 	TripSave.read(sim, data)
+	WorksSave.read(sim, data)
 	Arrival.from_save(sim.expedition, sim._tick, stable, deepest, target, auto_push)
 	var auto_buy_on: bool = data["auto_buy"]
 	sim.camp.restore(auto_buy_on)
@@ -275,6 +284,7 @@ static func save_problems(data: Dictionary) -> PackedStringArray:
 	WardrobeSave.check(problems, data)
 	PetSave.check(problems, data)
 	TripSave.check(problems, data)
+	WorksSave.check(problems, data)
 	return problems
 
 
