@@ -434,7 +434,7 @@ decisions, merged into `dev` only, and waiting for his playtest.
 | Spec | Status | Depends on |
 |---|---|---|
 | 251 | [The living camp](251-the-living-camp/spec.md) (the Camp as the big window: a scene under an open sky, the bench at the fire as real figures, the tabs under it; nothing counted changes): landed ([#252](https://github.com/zakpruitt/colony/pull/252)) | 059, 114, 212, 225, 236, 241 |
-| 252 | Upgrades as things in the camp (each owned upgrade at its spot, changing as it ranks up): to write, once 251 has landed | 251 |
+| 252 | [Upgrades as things in the camp](252-upgrades-as-things/spec.md) (each owned upgrade at its spot in three looks, swelling when a rank is bought): in-progress, provisional | 251 |
 | 253 | [Gathering trips in the simulation](253-gathering-trips/spec.md) (a benched hero sent to an open area for 2, 4 or 8 hours, back with a haul that waits; commands, events, save; nothing on screen): landed ([#253](https://github.com/zakpruitt/colony/pull/253)) | 049, 052, 112, 226 |
 | 254 | [Gathering on screen](254-gathering-on-screen/spec.md) (Send, Call home and Collect on the Heroes tab; the pennant and the returned hero in the camp): in-progress, provisional | 251, 253 |
 | 255 | [The kiln in the simulation](255-the-kiln/spec.md) (clay and embers fired into firebrick a batch at a time; four levels; commands, events, save; nothing on screen): in-progress | 049, 052, 253 |
