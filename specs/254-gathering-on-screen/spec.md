@@ -22,7 +22,7 @@ camp scene showing them and asking for them. No rule or number is decided here.
   row's button asks `Gathering.send` and closes the panel. `Esc`, pressing the card's button again (it reads
   `Cancel`), or leaving the tab closes it with nothing asked. Only one panel is open at a time, and none
   while a swap is being chosen.
-- **R2. A hero out, on its card.** In place of `Level N` the card reads "Gathering clay in the Claypits ·
+- **R2. A hero out, on its card.** In place of `Level N` the card reads "Gathering clay in the Claypits,
   back in 1:12" (the resource's plural, the area's name, `UiFormat.hours_minutes` of the real time left) in
   `soft`. It has no swap and no `Send` button; its one button is `Call home`, whose tooltip says "Comes home
   now with 15 clay" (the haul for the time out, as 253's R5 cuts it). Pressing it asks `Gathering.call_home`.

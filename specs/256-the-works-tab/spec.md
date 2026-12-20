@@ -24,7 +24,7 @@ is spec 261's.
     and the time a batch takes now in real time ("2:00" or "1:30", `UiFormat.hours_minutes`). Each resource
     amount is `bone` while the party holds it and `soft` with "(have 120)" in `faint` while it does not;
   - the state, one line: "Not built"; "Idle" in `gold` (it wants a batch); "Firing a batch, done in 0:48"
-    and, with batches waiting, "· 1 more waiting"; and at its right the batches held against what the level
+    and, with batches waiting, ", 1 more waiting"; and at its right the batches held against what the level
     holds, "1 / 2";
   - a `Queue a batch` button, offering while `Works.can_queue`, off otherwise with the reason under it in
     `soft`: "The kiln is full", "Needs 280 more clay", "Needs 30 more embers" or "Build the kiln first";
