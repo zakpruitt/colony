@@ -1,6 +1,6 @@
 # 254 — Gathering on screen
 
-- **Status:** provisional
+- **Status:** in-progress, provisional
 - **Milestone:** Camp works
 - **Depends on:** 251, 253
 - **Pull request:** —

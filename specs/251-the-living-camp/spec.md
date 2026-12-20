@@ -1,9 +1,9 @@
 # 251 — The living camp
 
-- **Status:** in-progress
+- **Status:** landed on dev (2026-12-20)
 - **Milestone:** Camp works
 - **Depends on:** 059, 114, 212, 225, 236, 241
-- **Pull request:** —
+- **Pull request:** [#252](https://github.com/zakpruitt/colony/pull/252)
 
 ## Intent
 
