@@ -20,6 +20,14 @@ extends VBoxContainer
 ## buttons are off. A swap asked for marks both cards [code]At the next Camp[/code] until it is
 ## made or dropped. A click on a hero's picture opens its window ([method HeroWindows.open_hero]).
 ##
+## A benched hero with no trip is sent gathering from its card's [code]Send[/code]: the card is
+## lit, its button turns to [code]Cancel[/code] and [member trip_panel] opens under the bench's
+## cards; a row's [code]Send[/code] there asks [method Gathering.send] and closes it, as
+## [code]Cancel[/code], [kbd]Esc[/kbd] and leaving the tab do asking nothing. One panel is open
+## at a time, and none while a swap is chosen (the Send buttons are off then). A hero out is called
+## home ([method Gathering.call_home]) and one back collected ([method Gathering.collect]) from
+## the same button; a button pressed twice in one tick asks once.
+##
 ## The cards are made again the moment the colony changes (a find, a recruit, a swap), in the
 ## frame the event is heard in, open or not; their words are brought up to date only while the
 ## tab shows ([method refresh]), and only when what they are made from changed. A find heard fresh
@@ -58,6 +66,8 @@ var waiting_heading: Label
 var hero_windows: HeroWindows
 ## Marks the colony's changes: bursts and banners. Given through [ShopWindow]; null for none.
 var moment: UiMoment
+## Under the bench's cards while a hero is being sent: where to and for how long.
+var trip_panel: TripPanel
 
 var _simulation: Simulation
 var _world: World
@@ -69,6 +79,10 @@ var _bench: GridContainer
 var _waiting: VBoxContainer
 ## The hero id of the lit card, or -1.
 var _chosen: int = -1
+## The hero id the trip panel is open for, or -1.
+var _sending: int = -1
+## The tick each hero's trip button last asked the simulation on.
+var _asked_at: Dictionary[int, int] = {}
 ## What the cards were last made from, and what their words were.
 var _made_from: ShownValues = ShownValues.new()
 var _worded_from: ShownValues = ShownValues.new()
@@ -90,6 +104,9 @@ func setup(simulation: Simulation, world: World, width: float) -> void:
 	_going = _grid("Going")
 	bench_heading = _heading("AtCamp", BENCH_WORDS, SECTION_GAP)
 	_bench = _grid("Bench")
+	trip_panel = TripPanel.new()
+	trip_panel.sent.connect(_on_sent)
+	add_child(trip_panel)
 	empty_line = WindowText.label("Empty", EMPTY_WORDS, UiColours.SOFT)
 	add_child(empty_line)
 	choosing_line = WindowText.label("Choosing", "", UiColours.GOLD)
@@ -139,8 +156,9 @@ func rule_after(label: Label) -> ColorRect:
 	return line.get_child(1) as ColorRect
 
 
-## Unlights the lit card, asking for nothing.
+## Unlights the lit card and closes the trip panel, asking for nothing.
 func drop_choice() -> void:
+	_close_panel()
 	_light(-1)
 
 
@@ -194,6 +212,7 @@ func _follow_colony() -> bool:
 
 func _make_cards() -> void:
 	_chosen = -1
+	_close_panel()
 	for card: RosterCard in field_cards + bench_cards + recruit_cards:
 		card.get_parent().remove_child(card)
 		card.queue_free()
@@ -230,6 +249,8 @@ func _hero_card(hero: Hero, at_camp: bool, width: float, group: Control) -> Rost
 	var card: RosterCard = RosterCard.for_hero(hero, at_camp, width)
 	card.looks = _world.looks if _world != null else null
 	card.swap_button.pressed.connect(_on_swap.bind(card))
+	if at_camp:
+		card.trip_button.pressed.connect(_on_trip.bind(card))
 	card.picture.pressed.connect(_open_window.bind(hero.id))
 	card.pressed.connect(_on_card_pressed.bind(card))
 	group.add_child(card)
@@ -242,6 +263,9 @@ func _tip_cards() -> void:
 	for card: RosterCard in field_cards + bench_cards:
 		var id: int = card.hero_id
 		_tip.attach(card, func() -> String: return _hero_tip(id))
+	for card: RosterCard in bench_cards:
+		var id: int = card.hero_id
+		_tip.attach(card.trip_button, func() -> String: return _trip_tip(id))
 	for card: RosterCard in recruit_cards:
 		var class_id: StringName = card.class_id
 		_tip.attach(card.recruit_button, func() -> String: return _recruit_tip(class_id))
@@ -284,7 +308,9 @@ func _word() -> void:
 		_see_hero(party.hero(card.hero_id))
 	for card: RosterCard in bench_cards:
 		_see_hero(party.hero(card.hero_id))
+		_see_trip(card.hero_id)
 	_worded_from.see(_chosen)
+	_worded_from.see(_sending)
 	if not recruit_cards.is_empty():
 		_worded_from.see(roster.recruit_level())
 	for card: RosterCard in recruit_cards:
@@ -312,23 +338,84 @@ func _see_hero(hero: Hero) -> void:
 	_worded_from.see(_simulation.roster.swap_waits(hero.id) if hero != null else false)
 
 
+## What a bench card's trip words are made from: its state, the minutes left while out (they
+## change once a real minute), and the haul brought once back. The tip of Call home is worked
+## out as it shows ([method _trip_tip]), so the haul growing within a minute rewords nothing.
+func _see_trip(hero_id: int) -> void:
+	var gathering: Gathering = _simulation.gathering
+	var state: Gathering.State = gathering.state_of(hero_id)
+	_worded_from.see(state)
+	if state == Gathering.State.OUT:
+		_worded_from.see(floori(TripPanel.seconds_left(_simulation, hero_id) / 60.0))
+	elif state == Gathering.State.BACK:
+		_worded_from.see(gathering.haul_of(hero_id))
+
+
 ## Words [param card] and its swap button, with [param lit] the card a swap starts from (null
 ## for none).
 func _show_hero(card: RosterCard, lit: RosterCard) -> void:
 	var hero: Hero = _simulation.party.hero(card.hero_id)
 	if hero != null:
 		card.show_hero(hero, _simulation.roster.swap_waits(hero.id))
-	card.lit = card == lit
+	if card.benched:
+		_show_trip(card)
+	card.lit = card == lit or card.hero_id == _sending
 	var resting: String = RosterCard.SWAP_IN if card.benched else RosterCard.SWAP_OUT
 	if lit == null:
-		var others: Array[RosterCard] = field_cards if card.benched else bench_cards
-		card.show_swap(resting, others.is_empty())
+		var others: bool = _can_swap_in() if not card.benched else not field_cards.is_empty()
+		card.show_swap(resting, not others)
 	elif card == lit:
 		card.show_swap(RosterCard.CANCEL, false)
 	elif card.benched != lit.benched:
 		card.show_swap(RosterCard.CHOOSE, false)
 	else:
 		card.show_swap(resting, true)
+
+
+## Words bench [param card] for its hero's trip, and its button: [constant RosterCard.CANCEL]
+## while the panel is open for it, off while a swap is chosen.
+func _show_trip(card: RosterCard) -> void:
+	var id: int = card.hero_id
+	var gathering: Gathering = _simulation.gathering
+	var state: Gathering.State = gathering.state_of(id)
+	var area: StringName = gathering.area_of(id)
+	match state:
+		Gathering.State.OUT:
+			var left: String = UiFormat.hours_minutes(TripPanel.seconds_left(_simulation, id))
+			var resource: StringName = Content.area(area).resource
+			card.show_trip(
+				state,
+				(
+					"Gathering %s in %s · back in %s"
+					% [ResourceIcon.plural(resource), ResourceIcon.in_sentence(area), left]
+				),
+				_trip_tip(id)
+			)
+		Gathering.State.BACK:
+			var haul: String = TripPanel.haul_text(_simulation, id, gathering.haul_of(id))
+			card.show_trip(state, "Back with %s" % haul, "")
+		_:
+			card.show_trip(state, "", "")
+			if id == _sending:
+				card.trip_button.text = RosterCard.CANCEL
+			card.trip_button.disabled = _chosen >= 0
+
+
+## The tip of hero [param hero_id]'s trip button: what it would bring if called home now; "" when
+## it is not out.
+func _trip_tip(hero_id: int) -> String:
+	if _simulation.gathering.state_of(hero_id) != Gathering.State.OUT:
+		return ""
+	var haul: int = TripPanel.called_haul(_simulation, hero_id)
+	return "Comes home now with %s" % TripPanel.haul_text(_simulation, hero_id, haul)
+
+
+## True while a benched hero with no trip could be swapped in.
+func _can_swap_in() -> bool:
+	for card: RosterCard in bench_cards:
+		if _simulation.gathering.state_of(card.hero_id) == Gathering.State.NONE:
+			return true
+	return false
 
 
 func _choosing_text() -> String:
@@ -360,6 +447,7 @@ func _card_of(hero_id: int) -> RosterCard:
 func _on_swap(card: RosterCard) -> void:
 	var lit: RosterCard = _card_of(_chosen)
 	if lit == null:
+		_close_panel()
 		_light(card.hero_id)
 		return
 	if card == lit or card.benched == lit.benched:
@@ -381,6 +469,58 @@ func _on_card_pressed(card: RosterCard) -> void:
 func _light(hero_id: int) -> void:
 	_chosen = hero_id
 	_word()
+
+
+## A trip button: opens or closes the panel for a hero with no trip, calls one out home, or
+## collects what one back brought.
+func _on_trip(card: RosterCard) -> void:
+	var id: int = card.hero_id
+	var gathering: Gathering = _simulation.gathering
+	match gathering.state_of(id):
+		Gathering.State.OUT:
+			if _first_ask(id):
+				gathering.call_home(id)
+		Gathering.State.BACK:
+			if _first_ask(id):
+				gathering.collect(id)
+		_:
+			if _chosen >= 0:
+				return
+			if _sending == id:
+				_close_panel()
+			else:
+				_sending = id
+				trip_panel.show_for(_simulation.party.hero(id), _simulation)
+				_show_panel.call_deferred()
+			_word()
+
+
+func _on_sent(hero_id: int, area_id: StringName, trip_id: StringName) -> void:
+	if _first_ask(hero_id):
+		_simulation.gathering.send(hero_id, area_id, trip_id)
+	_close_panel()
+	_word()
+
+
+## True, and remembered, unless hero [param hero_id]'s button already asked this tick.
+func _first_ask(hero_id: int) -> bool:
+	if _asked_at.get(hero_id, -1) == _simulation.tick:
+		return false
+	_asked_at[hero_id] = _simulation.tick
+	return true
+
+
+func _close_panel() -> void:
+	_sending = -1
+	if trip_panel != null:
+		trip_panel.visible = false
+
+
+## Scrolls the tab so the open panel shows, once it is laid out.
+func _show_panel() -> void:
+	var scroll: ScrollContainer = get_parent() as ScrollContainer
+	if scroll != null and trip_panel.visible:
+		scroll.ensure_control_visible(trip_panel)
 
 
 func _open_window(hero_id: int) -> void:

@@ -150,9 +150,24 @@ lost; collecting it gives it to the party. A hero can be called home early, with
 the time out has earned (a quarter of the way through a long trip at level 50: 36). A hero with a trip,
 out or back with a haul not collected, cannot be swapped into the four, and gives up nothing: it still
 earns the Drill Yard's share of XP and counts for the Foragers. Trips are kept in the save.</p>
-<div class="note"><p><strong>Not built yet</strong> <span class="tag planned">Planned</span>: the
-simulation has trips, but nothing on screen sends one yet. The Heroes tab's Send, the pennant on a hero
-who is out, the Camp button's count and the away report's lines come with the next specs.</p></div>
+<p>On the Camp's Heroes tab each card under <em>At Camp</em> has a <code>Send</code> button left of
+its swap. Press it and the card lights, the button turns to <code>Cancel</code>, and a panel opens
+under the bench's cards: <em>Send the Ranger to gather</em>, a button for each open area (its
+resource's icon and its name; the first is chosen), and a row for each trip with its length in real
+time (<em>2 h</em>, <em>4 h</em>, <em>8 h</em>), what this hero would bring of the chosen area's
+resource (<em>about 60 clay</em>) and its own <code>Send</code>. <code>Cancel</code>, <kbd>Esc</kbd>
+or another tab closes the panel and sends no one; while you are choosing a swap there is no panel.
+A hero out reads <em>Gathering clay in the Claypits &middot; back in 1:12</em> in place of its level
+(hours and minutes of real time, <em>under a minute</em> at the end), and its one button is
+<code>Call home</code>, whose tip says what it would bring now. A hero back reads <em>Back with 60
+clay</em> in its class's colour, and its one button is <code>Collect</code>, in gold.</p>
+<p>In the camp scene a hero who is out leaves its seat empty but for a pennant, a pole with a flag
+in its class's colour, and the time until it is back where its name would be. Pointing at it says
+<em>Gathering in the Claypits. Back in 1:12.</em> A hero back stands at its seat again with a sack at
+its feet and what it brought under it in gold. Click either for the Heroes tab. The times change once
+a minute, and only while the Camp is open.</p>
+<div class="note"><p><strong>Not built yet</strong> <span class="tag planned">Planned</span>: the Camp
+button's count of heroes back and the away report's lines for trips come with a later spec.</p></div>
 <h2 id="kiln">The kiln</h2>
 <p>The camp's first workshop. Once Ember Deep is open the kiln can be built for gold, then raised three
 times. It takes a batch of <strong>400 clay and 150 embers</strong>, paid as the batch is queued, and fires
@@ -595,6 +610,7 @@ carries a gold tag, which blinks, counting the upgrades the party can pay for, o
     <li>237 What a look costs</li>
     <li>251 The living camp</li>
     <li>253 Gathering trips in the simulation</li>
+    <li>254 Gathering on screen</li>
     <li>255 The kiln in the simulation</li>
     <li>257 The Beacon in the simulation</li>
   </ul>

@@ -621,6 +621,19 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   foot. The swells' times are a fixed array made in `setup` (nothing allocated a frame);
   `ShopWindow._hidden` calls `stop_swells`, so a swell cut off by closing never resumes. No thing's rectangle meets a seat's footprint, the fire, a tent's door (`CampThings.DOOR`)
   or the rooms kept about `kiln` and `beacon`.
+- **Gathering on screen** (spec 254): a bench card's `trip_button` (`RosterCard.show_trip`) reads
+  `Send`, `Call home` or `Collect` from `Gathering.state_of`; `RosterTab` words it with the rest
+  (its `ShownValues` see the state, the real minutes left and the haul back, so a running trip
+  rewords once a minute) and works out the tip of `Call home` as it shows. `Send` opens
+  `RosterTab.trip_panel` (a `TripPanel`, `game/ui/windows/camp/`), whose `sent` signal the tab turns
+  into `Gathering.send`; `Esc` (`ShopWindow._input`), `Cancel` and `drop_choice` close it. Every ask
+  goes through `RosterTab._first_ask`, so a button pressed twice in a tick asks once. `TripPanel`'s
+  statics word a trip for both views (`seconds_left` through `GamePace.real_of_ticks`,
+  `called_haul`, as `Gathering` cuts it, `haul_text`). `CampScene` sees each seated hero's trip
+  state with what seats the bench: a seat whose hero is out keeps its id in `seated` and its box but
+  has a null in `figures` and a `CampMark` pennant in `pennants`; one back has its figure and a
+  `CampMark` sack in `sacks`. The words under a seat (time, haul or name) are `_word_name`'s, worked
+  out again only when the minutes left or the haul change.
 - **Milestones** (spec 066, `game/ui/frame/milestones.gd`): `Main` makes a `Milestones` node that hears
   every event of the world's (`World.listeners`) and marks the run's biggest events through `UiMoment`: a guardian slain
   gets a banner with the guardian's sprite (`Milestones.guardian_picture`, every part of its sheet
