@@ -819,8 +819,9 @@ loads on either with the same progress.
   `haul * (50 + level) / 100` rounded down. Each step first takes a tick off every trip out, so a
   trip sent on tick T is back on T + `ticks()` (`TRIP_ENDED`), then applies the commands in order:
   `call_home` ends one out with the share of its haul its ticks out earned (`TRIP_ENDED`, flag set),
-  `collect` gives the party a waiting haul (`TRIP_COLLECTED`), which the camp then notes as gathered
-  as it does a drop. A hero with a trip stays in `Party.bench`, so the Drill Yard's share and the
+  `collect` gives the party a waiting haul (`TRIP_COLLECTED`) and marks its resource gathered at
+  once (`Camp.note_given`, nothing for a haul of 0), so an auto-buy that spends it all on that step
+  does not hide it. A hero with a trip stays in `Party.bench`, so the Drill Yard's share and the
   Foragers count it; `Roster.swap` refuses it (`Roster.gathering`), and `Gathering` holds the roster
   weakly to ask `swap_waits`. It adds a hash part only while a trip exists. `TripSave`
   (`sim/trip_save.gd`) keeps `trips`, written only while one exists, one entry a hero in bench order:

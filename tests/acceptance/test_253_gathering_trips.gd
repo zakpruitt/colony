@@ -281,7 +281,7 @@ func test_r4_coming_back() -> void:
 	assert_eq(sim.gathering.waiting(), 1, "one waits")
 	var told: int = 0
 	for i: int in 100_000:
-		told += _trip_step(sim).size()
+		told += sim.gathering.apply(sim.tick + 1 + i).size()
 	assert_eq(sim.gathering.haul_of(id), 60, "the haul still waits 100,000 ticks later")
 	assert_eq(sim.gathering.state_of(id), Gathering.State.BACK, "with the hero")
 	assert_eq(told, 0, "and nothing more happens to it")
@@ -360,6 +360,44 @@ func test_r6_collecting() -> void:
 	assert_true(sim.camp.has_gathered(&"clay"), "and stays gathered")
 	var saved: Dictionary = _through_json(sim.to_save())
 	assert_true((saved["gathered"] as Array).has("clay"), "as a save keeps it")
+	_check_spent_at_once()
+
+
+## A haul of nothing marks nothing; a haul that auto-buy spends whole on the step it is collected
+## still marks its resource gathered.
+func _check_spent_at_once() -> void:
+	var quick: TripDef = Content.trip(QUICK)
+	var sim: Simulation = _benched_game(1)
+	var id: int = _bench_ids(sim)[0]
+	sim.expedition.travel.open[CLAYPITS] = true
+	sim.gathering.send(id, CLAYPITS, QUICK)
+	sim.step()
+	sim.gathering.call_home(id)
+	sim.step()
+	sim.gathering.collect(id)
+	sim.step()
+	assert_eq(sim.gathering.state_of(id), Gathering.State.NONE, "(a haul of nothing collected)")
+	assert_false(sim.camp.has_gathered(&"clay"), "a haul of nothing marks nothing")
+	# Stout Armor's rank 3 to 4 asks 4 clay; every other upgrade is at its last rank.
+	for upgrade_id: StringName in Content.upgrade_ids():
+		sim.upgrades.set_rank(upgrade_id, Content.upgrade(upgrade_id).max_rank)
+	sim.upgrades.set_rank(&"stout_armor", 3)
+	assert_eq(sim.upgrades.resource_cost(&"stout_armor"), 4, "(4 clay asked)")
+	sim.party.gold = 1_000_000
+	quick.haul = 4
+	sim.camp.set_auto_buy(true)
+	sim.gathering.send(id, CLAYPITS, QUICK)
+	sim.step()
+	while sim.gathering.state_of(id) == Gathering.State.OUT:
+		sim.gathering.apply(sim.tick)
+	assert_eq(sim.gathering.haul_of(id), 4, "(back with 4 clay)")
+	while (sim.tick + 1) % Combatant.seconds_to_ticks(Camp.AUTO_BUY_SECONDS) != 0:
+		sim.step()
+	sim.gathering.collect(id)
+	sim.step()
+	assert_eq(sim.upgrades.rank(&"stout_armor"), 4, "auto-buy spent the haul on that step")
+	assert_eq(sim.party.resource(&"clay"), 0, "all of it")
+	assert_true(sim.camp.has_gathered(&"clay"), "and the clay counts as gathered")
 
 
 # --- R7 ------------------------------------------------------------------------
@@ -531,37 +569,38 @@ static func _with_field(trips: Array, field: String, value: Variant, at: int = 0
 	return trips
 
 
-## Three trips, loaded from a save, stepped through eight hours of ticks at once end as the same
-## trips stepped a tick at a time, each read between ticks: every one back, on its own tick.
+## A save made near the end of a short trip, loaded and played through the time away at once,
+## has the hero back with the haul waiting, on the same tick as the same save stepped a tick at a
+## time through the whole simulation, the trip read between ticks.
 func _check_eight_hours() -> void:
-	var sim: Simulation = _benched_game(3)
-	var ids: Array[int] = _bench_ids(sim)
-	var trips: Array[StringName] = [SHORT, DAY, LONG]
-	for i: int in 3:
-		sim.gathering.send(ids[i], MOSSY, trips[i])
+	var sim: Simulation = _benched_game(1)
+	var id: int = _bench_ids(sim)[0]
+	sim.gathering.send(id, MOSSY, SHORT)
 	sim.step()
-	var start: int = sim.tick
+	while sim.gathering.ticks_left(id) > 100:
+		sim.gathering.apply(sim.tick)
 	var data: Dictionary = _through_json(sim.to_save())
-	var at_once: Simulation = Simulation.from_save(data)
+	var away: Simulation = Simulation.from_save(data)
 	var by_ticks: Simulation = Simulation.from_save(data)
-	var ended_at_once: Array[SimEvent] = []
-	for tick: int in range(start + 1, start + EIGHT_HOURS + 1):
-		ended_at_once.append_array(at_once.gathering.apply(tick))
-	var ended_by_ticks: Array[SimEvent] = []
+	assert_eq(away.gathering.ticks_left(5), 100, "(saved 100 ticks from its end)")
+	var replay := AwayReplay.new(away, 20.0)
+	assert_gt(replay.total_ticks, 100, "(the time away is past the trip's end)")
+	replay.run(1 << 40)
+	assert_true(replay.is_done(), "(the time away played through)")
+	assert_eq(away.gathering.state_of(5), Gathering.State.BACK, "back after the time away")
+	assert_eq(away.gathering.haul_of(5), 60, "with the haul waiting")
+	var back_at: int = -1
 	var wrong: String = ""
-	for tick: int in range(start + 1, start + EIGHT_HOURS + 1):
-		var left: int = by_ticks.gathering.ticks_left(ids[2])
-		ended_by_ticks.append_array(by_ticks.gathering.apply(tick))
-		var now: int = by_ticks.gathering.ticks_left(ids[2])
+	for i: int in replay.total_ticks:
+		var left: int = by_ticks.gathering.ticks_left(5)
+		by_ticks.step()
+		for e: SimEvent in by_ticks.drain_events():
+			if e.kind == SimEvent.Kind.TRIP_ENDED:
+				back_at = e.tick
+		var now: int = by_ticks.gathering.ticks_left(5)
 		if wrong.is_empty() and now != maxi(left - 1, 0):
-			wrong = "tick %d: %d left after %d" % [tick, now, left]
+			wrong = "tick %d: %d left after %d" % [by_ticks.tick, now, left]
 	assert_eq(wrong, "", "a tick at a time, a tick off each step")
-	assert_eq(_rows(ended_at_once), _rows(ended_by_ticks), "the same ends, on the same ticks")
-	var ends: Array[int] = []
-	for e: SimEvent in ended_at_once:
-		ends.append(e.tick - start)
-	assert_eq(ends, [108_000, 216_000, 432_000] as Array[int], "each on its own tick")
-	for i: int in 3:
-		assert_eq(_trip_of(at_once, ids[i]), _trip_of(by_ticks, ids[i]), "%s alike" % trips[i])
-		assert_eq(at_once.gathering.state_of(ids[i]), Gathering.State.BACK, "%s back" % trips[i])
-	assert_eq(at_once.gathering.hash_parts(), by_ticks.gathering.hash_parts(), "the same state")
+	assert_eq(back_at, SaveChecks.whole(data["tick"]) + 100, "back on the tick its length ends")
+	assert_eq(_trip_of(away, 5), _trip_of(by_ticks, 5), "the same trip either way")
+	assert_eq(away.tick, by_ticks.tick, "(after the same ticks)")

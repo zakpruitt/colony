@@ -16,6 +16,8 @@ const HAUL_LEVEL: int = 50
 
 var _party: Party
 var _expedition: Expedition
+## The camp, told of each haul collected so it marks the resource gathered.
+var _camp: Camp
 ## The roster, weakly: it holds this to refuse a swap naming a hero with a trip.
 var _roster: WeakRef
 ## Each hero's trip, by hero id.
@@ -49,9 +51,10 @@ class Trip:
 		back = is_back
 
 
-func _init(party: Party, expedition: Expedition, roster: Roster) -> void:
+func _init(party: Party, expedition: Expedition, roster: Roster, camp: Camp) -> void:
 	_party = party
 	_expedition = expedition
+	_camp = camp
 	_roster = weakref(roster)
 	_none.make_read_only()
 
@@ -231,6 +234,7 @@ func _collect(hero_id: int, tick: int, events: Array[SimEvent]) -> void:
 	_trips.erase(hero_id)
 	var resource: StringName = Content.area(trip.area).resource
 	_party.set_resource(resource, _party.resource(resource) + trip.haul)
+	_camp.note_given(resource, trip.haul)
 	var place: int = Content.resource_ids().find(resource)
 	events.append(SimEvent.new(SimEvent.Kind.TRIP_COLLECTED, tick, hero_id, place, trip.haul))
 
