@@ -432,3 +432,5 @@ in each spec. Each is approved by him before its lane starts.
 | Spec | Status | Depends on |
 |---|---|---|
 | 251 | [The living camp](251-the-living-camp/spec.md) (the Camp as the big window: a scene under an open sky, the bench at the fire as real figures, the tabs under it; nothing counted changes): in-progress | 059, 114, 212, 225, 236, 241 |
+| 252 | Upgrades as things in the camp (each owned upgrade at its spot, changing as it ranks up): to write, once 251 has landed | 251 |
+| 253 | [Gathering trips in the simulation](253-gathering-trips/spec.md) (a benched hero sent to an open area for 2, 4 or 8 hours, back with a haul that waits; commands, events, save; nothing on screen): approved (2026-12-20) | 049, 052, 112, 226 |
