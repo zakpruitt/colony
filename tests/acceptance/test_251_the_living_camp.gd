@@ -95,6 +95,7 @@ func test_r1_nothing_counted_changes() -> void:
 
 
 func test_r2_the_big_window() -> void:
+	var alone_tall: float = 0.0
 	for room: Vector2i in [ROOM_SMALL, ROOM_LARGE]:
 		var main: Main = await _camp_open(room, FOUR)
 		var sim: Simulation = main.simulation
@@ -111,7 +112,8 @@ func test_r2_the_big_window() -> void:
 		assert_gte(scene.size.y, CampScene.LEAST_TALL, "%s: the scene no shorter" % what)
 		assert_lte(scene.size.y, CampScene.MOST_TALL, "%s: the scene no taller" % what)
 		if room == ROOM_SMALL:
-			assert_almost_eq(scene.size.y, 136.0, 16.0, "%s: about 136 tall" % what)
+			assert_almost_eq(scene.size.y, 149.0, 1.0, "%s: 149 tall" % what)
+			alone_tall = scene.size.y
 		var tabs_top: float = shop.tab_buttons[0].get_global_rect().position.y
 		assert_gte(tabs_top, scene.get_global_rect().end.y, "%s: the tabs under it" % what)
 		# The rows in two columns, down the left first, in shop order.
@@ -137,6 +139,9 @@ func test_r2_the_big_window() -> void:
 				window.get_global_rect().encloses(at),
 				"%s: %s whole in the window" % [what, rows[i].id]
 			)
+		assert_false(
+			shop.upgrades_scroll.get_v_scroll_bar().visible, "%s: three rows unscrolled" % what
+		)
 		var foot: Rect2 = shop.auto_buy_button.get_global_rect()
 		assert_true(shop.auto_buy_button.is_visible_in_tree(), "%s: the foot shows" % what)
 		assert_true(window.get_global_rect().encloses(foot), "%s: the foot whole" % what)
@@ -205,7 +210,7 @@ func test_r2_the_big_window() -> void:
 	await _frames()
 	var shown: ShopWindow = cascaded.hud.shop
 	assert_true(shown.campsite.is_visible_in_tree(), "cascaded: the scene shows")
-	assert_gte(shown.campsite.size.y, CampScene.LEAST_TALL, "cascaded: the scene whole")
+	assert_eq(shown.campsite.size.y, alone_tall, "cascaded: the scene as tall as opened alone")
 	var first_row: ShopRow = Shelves.camp_rows(shown)[0]
 	assert_true(
 		shown.window().get_global_rect().encloses(first_row.get_global_rect()),
@@ -244,6 +249,32 @@ func _check_words(window: UiWindow, what: String) -> void:
 # --- R3 ------------------------------------------------------------------------
 
 
+## Where [param sprite] covers, in its parent's pixels.
+static func _box_of(sprite: Sprite2D) -> Rect2:
+	var shown: Vector2 = sprite.texture.get_size() * sprite.scale
+	return Rect2(sprite.position + sprite.offset * sprite.scale, shown)
+
+
+## The Camp opened and closed, then the Map opened alone with every area open: its rows' art,
+## laid out with no width at first, draws nothing, not a script error.
+func test_r2_the_map_after_the_camp() -> void:
+	for room: Vector2i in [ROOM_SMALL, ROOM_LARGE]:
+		var main: Main = _main(room)
+		for id: StringName in Content.area_ids():
+			main.simulation.expedition.travel.open[id] = true
+		main.hud.advance(STEP)
+		main.ui.windows.open_window(ShopWindow.ID)
+		main.hud.advance(STEP)
+		await _frames()
+		main.ui.windows.close_window(ShopWindow.ID)
+		main.ui.windows.open_window(AreaMapWindow.ID)
+		main.hud.advance(STEP)
+		await _frames()
+		assert_true(main.ui.windows.is_open(AreaMapWindow.ID), "%s: the Map open alone" % room)
+		assert_false(main.ui.windows.is_open(ShopWindow.ID), "%s: the Camp closed" % room)
+		main.free()
+
+
 func test_r3_a_camp_under_an_open_sky() -> void:
 	var main: Main = await _camp_open(ROOM_SMALL)
 	var scene: CampScene = main.hud.shop.campsite
@@ -260,13 +291,39 @@ func test_r3_a_camp_under_an_open_sky() -> void:
 	assert_eq(scene.tents.size(), 2, "two tents")
 	assert_eq(scene.bedrolls.size(), 2, "two bedrolls")
 	var spots: Array[StringName] = [&"tent_left", &"tent_right"]
+	var rolls: Array[StringName] = [&"bedroll_left", &"bedroll_right"]
+	var seats: Array[StringName] = [&"seat_0", &"seat_1", &"seat_2", &"seat_3"]
 	for i: int in 2:
 		assert_eq(scene.tents[i].texture, tent.part(&"tent"), "a tent")
 		assert_eq(scene.tents[i].position, scene.place_of(spots[i]), "the tent at %s" % spots[i])
-		assert_eq(scene.bedrolls[i].position, scene.place_of(spots[i]), "a bedroll by it")
+		assert_eq(scene.bedrolls[i].position, scene.place_of(rolls[i]), "at %s" % rolls[i])
 		assert_true(
 			scene.bedrolls[i].texture in [beds.part(&"red"), beds.part(&"green")], "a bedroll"
 		)
+		# Beside its tent, away from the fire: clear of the tent's door and of every seat.
+		var roll: Rect2 = _box_of(scene.bedrolls[i])
+		var door: Rect2 = _box_of(scene.tents[i])
+		var fire_x: float = scene.place_of(&"fire").x
+		assert_gt(
+			absf(roll.get_center().x - fire_x),
+			absf(door.get_center().x - fire_x),
+			"%s further from the fire than its tent" % rolls[i]
+		)
+		assert_false(
+			roll.intersects(door), "%s clear of the tent at %s (%s)" % [rolls[i], door, roll]
+		)
+		for seat: StringName in seats:
+			var feet: Vector2 = scene.place_of(seat)
+			var stood := Rect2(
+				feet - Vector2(CampScene.FIGURE_BOX.x / 2.0, 0.0) * CampScene.SCALE,
+				Vector2(CampScene.FIGURE_BOX.x * CampScene.SCALE, 1.0)
+			)
+			assert_false(
+				roll.intersects(
+					Rect2(stood.position.x, roll.position.y, stood.size.x, roll.size.y)
+				),
+				"%s clear of %s" % [rolls[i], seat]
+			)
 	# The flame changes within a quarter second.
 	var flames: Array[Texture2D] = []
 	for i: int in 4:

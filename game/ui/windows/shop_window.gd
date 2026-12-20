@@ -125,6 +125,8 @@ var _counted_from: ShownValues = ShownValues.new()
 ## Seconds a row may still be glinting or rolling while the window is closed: the rows are run
 ## on only until then.
 var _lively: float = 0.0
+## The window book's entry for this window, found the first time the scene is sized.
+var _entry: WindowEntry
 
 
 func _init() -> void:
@@ -510,8 +512,8 @@ func _fit_at(top: float) -> void:
 	if is_inf(room):
 		room = _upgrades.get_combined_minimum_size().y + foot
 	var shelf_tall: float = maxf(room - foot, ShopRow.HEIGHT)
-	for scroll: ScrollContainer in [upgrades_scroll, colony_scroll]:
-		_size_to(scroll, shelf_tall)
+	_size_to(upgrades_scroll, shelf_tall)
+	_size_to(colony_scroll, shelf_tall)
 	heroes.fit_width(WIDE - SCROLL_ROOM)
 	_size_to(heroes_scroll, shelf_tall + foot)
 	if pets != null:
@@ -532,11 +534,14 @@ func _scene_tall() -> float:
 	var ui: UiRoot = _layer()
 	if holder == null or ui == null:
 		return CampScene.LEAST_TALL
+	if _entry == null:
+		for entry: WindowEntry in ui.entries:
+			if entry.id == holder.window_id:
+				_entry = entry
 	var home: float = holder.default_place.y
-	for entry: WindowEntry in ui.entries:
-		if entry.id == holder.window_id:
-			var place: Vector2 = entry.place.call(holder, ui.window_area(), ui.windows)
-			home = place.y
+	if _entry != null:
+		var place: Vector2 = _entry.place.call(holder, ui.window_area(), ui.windows)
+		home = place.y
 	var room: float = _room_under(0.0, home)
 	if is_inf(room):
 		return CampScene.LEAST_TALL

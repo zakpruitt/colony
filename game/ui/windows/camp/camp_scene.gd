@@ -98,8 +98,10 @@ func setup(simulation: Simulation, world: World) -> void:
 		var made: Sprite2D = _sprite(tent, &"tent", "Tent" + side)
 		made.flip_h = side == "Right"
 		tents.append(made)
-	bedrolls.append(_sprite(beds, &"red", "BedrollLeft"))
-	bedrolls.append(_sprite(beds, &"green", "BedrollRight"))
+	var rolls: Array = _parts_of(BED_SHEET)
+	for side: String in ["Left", "Right"]:
+		var roll: StringName = StringName(str(rolls[bedrolls.size() % rolls.size()]))
+		bedrolls.append(_sprite(beds, roll, "Bedroll" + side))
 	logs = _sprite(fire, &"logs", "Logs")
 	for part: StringName in FLAMES:
 		_flames.append(fire.part(part))
@@ -262,8 +264,8 @@ func _place_all() -> void:
 		return
 	tents[0].position = place_of(&"tent_left")
 	tents[1].position = place_of(&"tent_right")
-	bedrolls[0].position = place_of(&"tent_left")
-	bedrolls[1].position = place_of(&"tent_right")
+	bedrolls[0].position = place_of(&"bedroll_left")
+	bedrolls[1].position = place_of(&"bedroll_right")
 	logs.position = place_of(&"fire")
 	flame.position = place_of(&"fire")
 	for seat: int in SEATS:
@@ -293,6 +295,18 @@ func _place_all() -> void:
 
 ## A sprite of [param sheet]'s [param part], standing with the sheet's pivot at its position, at
 ## [constant SCALE], added to the scene.
+## The part names the sheet at [param png_path] lists, in its order: the bedrolls are told
+## apart by their place in the sheet, not by the names of their colours.
+static func _parts_of(png_path: StringName) -> Array:
+	var listed: Variant = JSON.parse_string(
+		FileAccess.get_file_as_string(String(png_path).get_basename() + ".json")
+	)
+	if listed is Dictionary and (listed as Dictionary).get("parts", null) is Array:
+		return (listed as Dictionary)["parts"]
+	push_error("CampScene: %s lists no parts" % png_path)
+	return [&""]
+
+
 func _sprite(sheet: PixelSheet, part: StringName, node_name: String) -> Sprite2D:
 	var made := Sprite2D.new()
 	made.name = node_name

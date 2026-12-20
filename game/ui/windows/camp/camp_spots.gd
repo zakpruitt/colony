@@ -6,6 +6,7 @@ extends RefCounted
 const SPOTS: Dictionary[StringName, int] = {
 	&"mouth": -176,
 	&"kiln": -120,
+	&"bedroll_left": -92,
 	&"tent_left": -64,
 	&"seat_0": -44,
 	&"seat_1": -24,
@@ -13,6 +14,7 @@ const SPOTS: Dictionary[StringName, int] = {
 	&"seat_2": 24,
 	&"seat_3": 44,
 	&"tent_right": 64,
+	&"bedroll_right": 92,
 	&"beacon": 140,
 }
 
