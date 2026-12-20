@@ -240,9 +240,9 @@ func test_r2_the_four_and_the_bench() -> void:
 		assert_eq(card.title_label.text, HeroAbilitiesTab.title(hero), "%s title" % what)
 		assert_string_contains(card.title_label.text, hero.def().display_name, "%s class" % what)
 		assert_eq(card.level_label.text, "Level %d" % hero.level, "%s level" % what)
-		assert_eq(card.camp_label.is_visible_in_tree(), card.benched, "%s: At Camp" % what)
 		assert_eq(card.benched, sim.party.bench.has(hero), "%s: its group" % what)
-	assert_eq(tab.bench_cards[0].camp_label.text, "At Camp", "a card at camp says so")
+		var swap: String = RosterCard.SWAP_IN if card.benched else RosterCard.SWAP_OUT
+		assert_eq(card.swap_button.text, swap, "%s: its button says which way" % what)
 	assert_eq(tab.field_cards[0].level_label.text, "Level 7", "a level as it is now")
 	# A node taken: the title follows the hero's own, its class.
 	var knight: Hero = sim.party.hero(KNIGHT)
@@ -284,14 +284,16 @@ func test_r3_two_clicks() -> void:
 	assert_eq(tab.chosen(), -1, "its own button drops it")
 	assert_false(benched.lit, "unlit")
 	assert_eq(tab.choosing_line.text, "", "no line")
-	# A Swap in the same group drops it.
+	# A swap in the same group is off; the other group's choose.
 	_click(main, knight.swap_button)
 	assert_eq(tab.chosen(), KNIGHT, "the Knight lit")
 	assert_eq(tab.choosing_line.text, "Choose who replaces the Knight", "from a card going down")
+	assert_eq(knight.swap_button.text, RosterCard.CANCEL, "its own button cancels")
+	assert_true(tab.field_cards[1].swap_button.disabled, "one in the same group is off")
+	assert_eq(benched.swap_button.text, RosterCard.CHOOSE, "one at camp chooses")
 	_click(main, tab.field_cards[1].swap_button)
-	assert_eq(tab.chosen(), -1, "a Swap in the same group drops it")
+	assert_eq(tab.chosen(), KNIGHT, "an off button does nothing")
 	# A click on a card of the same group drops it.
-	_click(main, knight.swap_button)
 	_click(main, tab.field_cards[2].title_label)
 	assert_eq(tab.chosen(), -1, "a click on a card in the same group drops it")
 	# Esc drops it, and leaves the window open.
@@ -312,6 +314,9 @@ func test_r3_two_clicks() -> void:
 	assert_eq(benched.mark_label.text, "At the next Camp", "the recruit's card marked")
 	assert_eq(knight.mark_label.text, "At the next Camp", "and the Knight's")
 	assert_eq(tab.field_cards[1].mark_label.text, "", "no other")
+	assert_false(benched.swap_button.is_visible_in_tree(), "nothing more to do until then")
+	assert_false(knight.swap_button.is_visible_in_tree(), "on either card")
+	assert_true(tab.field_cards[1].swap_button.is_visible_in_tree(), "the others' still there")
 	var done: bool = step_until(
 		sim, func() -> bool: return sim.expedition.state != Expedition.State.FIGHTING, LIMIT_TICKS
 	)
@@ -388,8 +393,8 @@ func test_r4_recruiting() -> void:
 	)
 	assert_eq(
 		"%s %s" % [card.request_label.text, card.request_more.text],
-		"Bring 300 gold and 40 Glowcaps",
-		"its request"
+		"Costs 300 gold and 40 glowcaps",
+		"its price"
 	)
 	assert_eq(card.request_icon.texture, ResourceIcon.texture(GLOWCAPS), "with the icon")
 	assert_true(card.request_icon.is_visible_in_tree(), "showing")
@@ -431,7 +436,7 @@ func test_r4_recruiting() -> void:
 	# A request of gold alone.
 	def.recruit_resource = &""
 	def.recruit_resource_count = 0
-	assert_eq(RosterCard.request_text(def), "Bring 300 gold", "gold alone")
+	assert_eq(RosterCard.request_text(def), "Costs 300 gold", "gold alone")
 
 
 # --- R5 ------------------------------------------------------------------------

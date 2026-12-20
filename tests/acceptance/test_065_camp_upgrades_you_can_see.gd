@@ -115,7 +115,8 @@ func test_r1_a_card_per_upgrade() -> void:
 		assert_true(card.icon.is_visible_in_tree(), "%s: it shows" % ids[i])
 		assert_eq(card.icon.size, Vector2(38, 38), "%s: a 38x38 box" % ids[i])
 		assert_eq(card.picture, UiIcon.picture(ids[i]), "its picture")
-		assert_eq(card.rank_drawn, str(rank), "%s: the rank on its box" % ids[i])
+		var most: String = "%d / %d" % [rank, def.max_rank]
+		assert_eq(card.rank_label.text, most, "%s: its rank, said once" % ids[i])
 		assert_eq(card.name_label.text, def.display_name, "its name")
 		assert_true(_bold(card.name_label), "in bold")
 		var tip: UiTip.Card = main.hud.shop.tip.card_for(card)
@@ -678,10 +679,11 @@ func test_r9_true_in_a_crowded_frame() -> void:
 		assert_eq(card.buy_button.text, ShopRow.price_text(price, needed), "%s: the price" % id)
 		var short_gold: int = maxi(price - sim.party.gold, 0)
 		var short_res: int = maxi(needed - sim.party.resource(def.resource), 0)
+		var room: float = ShopRow.text_column().size.x
 		assert_eq(
 			card.needs_label.text,
-			ShopRow.needs_for(def, short_gold, short_res),
-			"%s: what is missing" % id
+			ShopRow.fit_needs(ShopRow.needs_for(def, short_gold, short_res), room),
+			"%s: what is missing, as the row has room for" % id
 		)
 		var can_pay: bool = sim.upgrades.can_pay(id, sim.party)
 		assert_eq(card.buy_button.offers, can_pay, "%s: the button's state" % id)

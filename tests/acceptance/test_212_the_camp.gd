@@ -124,12 +124,17 @@ func test_r1_an_upgrades_row() -> void:
 		assert_eq(row.drawn_rects[0].size, Vector2(38, 38), "%s: a 38x38 box" % what)
 		assert_eq(row.drawn_colours[0], UiColours.colour(&"edge"), "%s: its border edge" % what)
 		assert_eq(row.drawn_colours[1], UiColours.colour(&"mid"), "%s: mid inside" % what)
-		assert_eq(row.rank_drawn, str(sim.upgrades.rank(row.id)), "%s: its rank on the box" % what)
-		assert_eq(row.rank_colour, UiColours.colour(&"soft"), "%s: the rank soft" % what)
-		assert_true(
-			row.drawn_rects[0].has_point(row.rank_at), "%s: the rank in the box's corner" % what
+		# The key in a cap before the name, lit only while it would buy; the rank said once.
+		var cap: Control = row.key_label.get_parent()
+		assert_eq(cap.name, &"KeyCap", "%s: the key in its cap" % what)
+		assert_lt(
+			cap.get_global_rect().end.x,
+			row.name_label.get_global_rect().position.x,
+			"%s: the cap before the name" % what
 		)
-		assert_eq(_colour(row.key_label), UiColours.colour(&"faint"), "%s: the key faint" % what)
+		var key_ink: StringName = &"soft" if row.affordable() else &"faint"
+		assert_eq(_colour(row.key_label), UiColours.colour(key_ink), "%s: the key's ink" % what)
+		assert_eq(row.rolled, PackedStringArray(), "%s: no number but rank / most" % what)
 		assert_eq(_colour(row.name_label), UiColours.colour(&"bone"), "%s: the name bone" % what)
 		assert_true(_is_bold(row.name_label), "%s: the name bold" % what)
 		assert_eq(_colour(row.rank_label), UiColours.colour(&"soft"), "%s: rank / most soft" % what)
@@ -223,8 +228,9 @@ func test_r2_the_price_says_whether_it_can_be_paid() -> void:
 	# With the price in hand: it offers, 96 wide, at the right.
 	assert_true(blades.buy_button.offers and not blades.buy_button.disabled, "with gold: offers")
 	assert_eq(blades.buy_button.look(), &"offers", "drawn offering")
-	assert_eq(blades.buy_button.size.x, 96.0, "96 wide")
-	assert_almost_eq(blades.buy_button.position.x + 96.0, blades.size.x, 0.5, "at the right")
+	var wide: float = ShopRow.BUTTON_WIDE
+	assert_eq(blades.buy_button.size.x, wide, "as wide as every price")
+	assert_almost_eq(blades.buy_button.position.x + wide, blades.size.x, 0.5, "at the right")
 	assert_string_contains(
 		blades.buy_button.text, UiFormat.group_thousands(sim.upgrades.cost(BLADES)), "its gold"
 	)
@@ -263,6 +269,12 @@ func test_r2_the_price_says_whether_it_can_be_paid() -> void:
 	assert_eq(medicine.mastered_label.text, "Mastered", "the word")
 	assert_eq(_colour(medicine.mastered_label), UiColours.colour(&"soft"), "soft")
 	assert_false(medicine.needs_label.is_visible_in_tree(), "it needs nothing")
+	# A finished row reads quieter than one to buy: its words soft, its rank no longer written.
+	assert_eq(_colour(medicine.name_label), UiColours.colour(&"soft"), "a mastered name soft")
+	assert_eq(_colour(medicine.now_label), UiColours.colour(&"soft"), "and what it gives")
+	assert_false(medicine.rank_label.is_visible_in_tree(), "Mastered says the rank")
+	assert_eq(_colour(medicine.key_label), UiColours.colour(&"faint"), "its key buys nothing")
+	assert_true(medicine.mastered_check.is_visible_in_tree(), "a tick before the word")
 	assert_false(blades.mastered_label.is_visible_in_tree(), "not on a row still to buy")
 
 
@@ -305,7 +317,8 @@ func test_r3_buying_is_felt() -> void:
 		middle = middle or (shown > 5.0 and shown < 6.0)
 	assert_true(middle, "the rank rolls through a middle value: %s" % [ranks])
 	assert_eq(ranks[-1], 6.0, "and rests on the new rank")
-	assert_eq(blades.rank_drawn, "6", "the box shows it")
+	assert_eq(blades.rank_label.text, "6 / 30", "rank / most shows it")
+	assert_eq(blades.rank_label.visible_characters, -1, "in its own words again")
 	var after: Array[int] = _draws(shop)
 	for i: int in shop.rows.size():
 		if shop.rows[i] == blades:
@@ -322,29 +335,39 @@ func test_r4_auto_buy_is_a_quiet_switch() -> void:
 	var shop: ShopWindow = main.hud.shop
 	for tab: UiButton in shop.tab_buttons:
 		assert_true(tab.quiet, "an unboxed tab")
+		assert_ne(tab.get_parent(), shop.auto_buy_button.get_parent(), "the switch is no tab")
 	assert_eq(shop.tab_buttons[0].band_drawn.size.y, 2.0, "the active tab is underlined")
-	var switch: UiButton = shop.auto_buy_button
+	var switch: AutoBuySwitch = shop.auto_buy_button
 	assert_true(switch.quiet, "a quiet button")
 	assert_eq(switch.text, "Auto-buy off", "off")
 	assert_false(switch.lit, "not chosen")
 	assert_eq(switch.key_hint, "B", "its key")
-	assert_false(switch.key_cap, "bare")
+	assert_true(switch.key_cap, "in a cap")
 	await _frames()
-	assert_eq(switch.key_colour, UiColours.colour(&"faint"), "in faint")
-	var tabs: Control = switch.get_parent()
-	assert_almost_eq(
-		switch.get_global_rect().end.x, tabs.get_global_rect().end.x, 0.5, "at the top right"
-	)
+	var track: Rect2 = switch.icon_rect()
+	assert_lt(switch.knob_drawn.get_center().x, track.get_center().x, "the knob at the left: off")
+	# At the foot, under the rows, with the sentence that says what it does beside it.
+	var rows: Array[ShopRow] = Shelves.camp_rows(shop)
+	var foot_top: float = switch.get_global_rect().position.y
+	assert_gt(foot_top, rows[-1].get_global_rect().end.y, "under the last row")
+	var caption: Label = shop.auto_buy_caption
+	assert_eq(caption.get_parent(), switch.get_parent(), "its sentence on its line")
+	assert_gt(caption.get_global_rect().position.x, switch.get_global_rect().end.x, "after it")
+	assert_eq(_colour(caption), UiColours.colour(&"soft"), "the sentence soft")
 	shop.toggle_auto_buy()
 	await _frames()
 	assert_eq(switch.text, "Auto-buy on", "on")
 	assert_true(switch.lit, "chosen")
-	assert_eq(switch.look(), &"quiet_chosen", "drawn chosen")
-	assert_eq(switch.band_drawn.size.y, 2.0, "a line under it")
-	assert_eq(
-		_colour(shop.auto_buy_caption), UiColours.colour(&"soft"), "the line at the foot, soft"
-	)
-	assert_true(shop.auto_buy_caption.is_visible_in_tree(), "still there")
+	assert_gt(switch.knob_drawn.get_center().x, track.get_center().x, "the knob at the right: on")
+	assert_eq(switch.band_drawn, Rect2(), "no line under it, as a tab has")
+	assert_true(caption.is_visible_in_tree(), "still there")
+	# The same foot under the Colony's shelf; none on the Heroes and Pets tabs.
+	shop.set_page(ShopWindow.Page.COLONY)
+	await _frames()
+	assert_true(switch.is_visible_in_tree(), "under the Colony's shelf too")
+	shop.set_page(ShopWindow.Page.HEROES)
+	await _frames()
+	assert_false(switch.is_visible_in_tree(), "not with the heroes")
 
 
 # --- R5 ------------------------------------------------------------------------
@@ -393,10 +416,10 @@ func test_r5_a_card_is_a_plain_plate() -> void:
 		assert_true(_is_bold(card.title_label), "%s: the name bold" % what)
 		assert_eq(_colour(card.level_label), UiColours.colour(&"soft"), "%s: the level soft" % what)
 		assert_eq(card.level_label.text, "Level %d" % hero.level, "%s: Level N" % what)
-		assert_eq(
-			_colour(card.camp_label), UiColours.colour(&"soft"), "%s: where it is soft" % what
-		)
-		assert_true(card.swap_button.quiet, "%s: Swap quiet" % what)
+		assert_false(card.swap_button.quiet, "%s: the swap a boxed button" % what)
+		var words: String = RosterCard.SWAP_IN if card.benched else RosterCard.SWAP_OUT
+		assert_eq(card.swap_button.text, words, "%s: what it swaps" % what)
+		assert_eq(card.swap_button.size.x, RosterCard.swap_wide(), "%s: one width" % what)
 		assert_almost_eq(
 			card.swap_button.get_global_rect().end.x,
 			card.get_global_rect().end.x - RosterCard.PAD,
@@ -423,6 +446,16 @@ func test_r5_a_card_is_a_plain_plate() -> void:
 	assert_eq(chosen.band_colour, UiColours.colour(&"bone"), "bone")
 	var lit_plate: StyleBoxFlat = chosen.get_theme_stylebox(&"panel") as StyleBoxFlat
 	assert_eq(lit_plate.border_width_left, 0, "still unframed when chosen")
+	# Its button cancels; the other group's choose; its own group's are off.
+	assert_eq(chosen.swap_button.text, RosterCard.CANCEL, "the chosen card's button cancels")
+	assert_false(chosen.swap_button.disabled, "and can be pressed")
+	for card: RosterCard in tab.field_cards:
+		assert_eq(card.swap_button.text, RosterCard.CHOOSE, "%s: choose" % card.class_id)
+		assert_false(card.swap_button.disabled, "%s: on" % card.class_id)
+	for card: RosterCard in tab.bench_cards:
+		if card != chosen:
+			assert_true(card.swap_button.disabled, "%s: off in its group" % card.class_id)
+	assert_eq(chosen.swap_button.size.x, RosterCard.swap_wide(), "still one width")
 
 
 # --- R6 ------------------------------------------------------------------------
@@ -447,20 +480,30 @@ func test_r6_a_recruit_offers_when_paid_for() -> void:
 		_colour(card.title_label), UiColours.colour(ClassTint.of_look(def.look())), "its colour"
 	)
 	assert_eq(card.trade_label.text, "Lockpicker", "its trade")
-	assert_eq(card.arrival_label.text, "Level %d" % sim.roster.recruit_level(), "arrival level")
+	assert_eq(
+		card.arrival_label.text, "Joins at level %d" % sim.roster.recruit_level(), "arrival level"
+	)
 	assert_eq(_colour(card.trade_label), UiColours.colour(&"soft"), "soft")
-	# Without the price: off, what it asks bone with the missing part soft.
+	# Without the price: off, and each part says what the party holds of it.
 	assert_true(card.recruit_button.disabled and not card.recruit_button.offers, "off without")
 	assert_eq(card.recruit_button.look(), &"off", "drawn off")
-	assert_eq(card.request_label.text, "Bring 800 gold", "what it asks")
-	assert_eq(card.request_more.text, "and 30 Old bones", "and the rest")
+	assert_eq(card.request_label.text, "Costs 800 gold", "what it costs")
+	assert_eq(card.request_more.text, "and 30 old bones", "and the rest")
 	assert_eq(_colour(card.request_label), UiColours.colour(&"soft"), "the missing gold soft")
 	assert_eq(_colour(card.request_more), UiColours.colour(&"soft"), "the missing bones soft")
+	assert_true(card.gold_held.is_visible_in_tree(), "the gold held shows")
+	assert_eq(card.gold_held.text, "(have 0)", "none of it")
+	assert_eq(card.more_held.text, "(have 0)", "nor of the bones")
+	assert_false(card.gold_check.is_visible_in_tree(), "no tick on what is short")
 	sim.party.gold = def.recruit_gold
+	sim.party.set_resource(def.recruit_resource, 12)
 	_frame(main, 0)
 	await _frames()
 	assert_eq(_colour(card.request_label), UiColours.colour(&"bone"), "the gold in hand bone")
+	assert_true(card.gold_check.is_visible_in_tree(), "and ticked")
+	assert_false(card.gold_held.is_visible_in_tree(), "with nothing more said")
 	assert_eq(_colour(card.request_more), UiColours.colour(&"soft"), "the bones still missing soft")
+	assert_eq(card.more_held.text, "(have 12)", "what is held of them")
 	assert_true(card.recruit_button.disabled, "still off")
 	# With the price in hand: it offers.
 	sim.party.set_resource(def.recruit_resource, def.recruit_resource_count)
@@ -469,6 +512,8 @@ func test_r6_a_recruit_offers_when_paid_for() -> void:
 	assert_true(card.recruit_button.offers and not card.recruit_button.disabled, "offers")
 	assert_eq(card.recruit_button.look(), &"offers", "drawn offering")
 	assert_eq(_colour(card.request_more), UiColours.colour(&"bone"), "all of it bone")
+	assert_true(card.more_check.is_visible_in_tree(), "all of it ticked")
+	assert_false(card.more_held.is_visible_in_tree(), "nothing short said")
 
 
 # --- R7 ------------------------------------------------------------------------
@@ -548,7 +593,7 @@ func test_r7_nothing_is_cut() -> void:
 		await _frames()
 		await _frames()
 		assert_true(shop.heroes.choosing_line.is_visible_in_tree(), "%s: setup: choosing" % room)
-		assert_gt(window.size.y, tall, "%s: the window grows" % room)
+		assert_gte(window.size.y, tall, "%s: the window holds it" % room)
 		assert_false(
 			shop.heroes_scroll.get_v_scroll_bar().visible, "%s: and does not scroll" % room
 		)

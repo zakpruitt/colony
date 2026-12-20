@@ -2,13 +2,12 @@ class_name ShopWindow
 extends WindowContent
 ## The Camp window on the UI layer, under a view of the party at the fire. The Upgrades tab is
 ## the upgrade shop: one row ([ShopRow]) per upgrade of the Camp's shelf in shop order,
-## an [code]edge[/code] hairline between rows, then at its foot a sentence in
-## [code]soft[/code] saying what Auto-buy does; the Auto-buy switch, a quiet button lit while it
-## is on, stands at the right of the tab row while either shelf shows. The Colony tab lists the
-## Colony's shelf the same way, each row's number key its place on that shelf, with its own
-## sentence at the foot, in [member colony_scroll]: as tall as the Upgrades tab, so the window
-## stands where it does on that tab, and scrolling past it (a row bought by its key is scrolled
-## to). The Heroes tab ([RosterTab], in
+## an [code]edge[/code] hairline between rows. The Colony tab lists the Colony's shelf the same
+## way, each row's number key its place on that shelf, in [member colony_scroll]: as tall as the
+## Upgrades tab, so the window stands where it does on that tab, and scrolling past it (a row
+## bought by its key is scrolled to). Under either shelf stands one foot: the Auto-buy switch
+## ([AutoBuySwitch]) at its left and a sentence in [code]soft[/code] at its right saying what it
+## does, under a hairline. The Heroes tab ([RosterTab], in
 ## [member heroes_scroll], as tall as its cards up to the room the window has, scrolling past it) is
 ## where heroes are recruited and the four going down are chosen. The Pets tab ([PetsTab], in
 ## [member pets_scroll], as tall as the Upgrades tab) is where a pet found is sent down with the
@@ -51,10 +50,8 @@ const TAB_TIPS: Array[String] = [
 ## right of the Heroes tab.
 const TABS_GAP: int = 4
 const SCROLL_ROOM: float = 12.0
-## The Auto-buy switch's sentence.
-const AUTO_BUY_LINE: String = "Auto-buy: the cheapest upgrade the party can pay for, one at a time."
-## The Colony tab's sentence at its foot.
-const COLONY_LINE: String = "Each opens when a guardian falls, and costs some of every resource."
+## The sentence beside the Auto-buy switch.
+const AUTO_BUY_LINE: String = "Buys the cheapest upgrade it can pay for"
 ## UI pixels between rows (their own height is the space; a hairline divides them), and between
 ## the rows and the foot.
 const ROW_GAP: int = 0
@@ -78,8 +75,9 @@ var pets_scroll: ScrollContainer
 ## One row per upgrade, in [method Content.upgrade_ids] order: the Camp's shelf, then the
 ## Colony's.
 var rows: Array[ShopRow] = []
-## The Auto-buy switch (in the tab row), lit while auto-buy is on, and the sentence at the foot.
-var auto_buy_button: UiButton
+## The Auto-buy switch at the foot of a shelf's tab, lit while auto-buy is on, and the sentence
+## beside it.
+var auto_buy_button: AutoBuySwitch
 var auto_buy_caption: Label
 ## The tooltips of the rows, given by [method add_tips]; null until then.
 var tip: UiTip
@@ -104,6 +102,8 @@ var _page: Page = Page.UPGRADES
 var _upgrades: VBoxContainer
 var _colony: VBoxContainer
 var _colony_page: VBoxContainer
+## The foot under either shelf: a hairline, then the switch and its sentence.
+var _foot_box: VBoxContainer
 ## Each shelf's rows, in shop order: what the number keys buy on its tab.
 var _shelves: Dictionary[Page, Array] = {Page.UPGRADES: [], Page.COLONY: []}
 ## The purchases the player asked for that have not been heard yet: each upgrade, and the tick it
@@ -144,17 +144,6 @@ func setup(simulation: Simulation, world: World) -> void:
 		tab.pressed.connect(set_page.bind(i as Page))
 		tabs.add_child(tab)
 		tab_buttons.append(tab)
-	var between := Control.new()
-	between.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	between.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tabs.add_child(between)
-	# The switch stands at the tab row's right, shown with the Upgrades tab: under the rows it
-	# would push the window down over the button bar in the smallest room.
-	auto_buy_button = UiButton.new("Auto-buy off", "B")
-	auto_buy_button.name = "AutoBuy"
-	auto_buy_button.quiet = true
-	auto_buy_button.pressed.connect(toggle_auto_buy)
-	tabs.add_child(auto_buy_button)
 	add_child(_rule())
 	_upgrades = _shelf("Upgrades")
 	_colony_page = _shelf("ColonyPage")
@@ -173,9 +162,7 @@ func setup(simulation: Simulation, world: World) -> void:
 		holder.add_child(row)
 		shelf.append(row)
 		rows.append(row)
-	auto_buy_caption = _foot(_upgrades, AUTO_BUY_LINE)
-	auto_buy_caption.name = "AutoBuyCaption"
-	_foot(_colony_page, COLONY_LINE).name = "ColonyCaption"
+	_make_foot()
 	if world != null:
 		world.listeners.hear(_on_sim_event, [SimEvent.Kind.UPGRADE_BOUGHT])
 	_build_heroes(simulation, world)
@@ -213,22 +200,32 @@ func _scroll(scroll_name: String, holder: Control = self) -> ScrollContainer:
 	return made
 
 
-## Ends [param shelf] with a gap, a hairline and [param line] in [code]soft[/code] under them;
-## returns the line's label.
-func _foot(shelf: VBoxContainer, line: String) -> Label:
+## The foot under either shelf, added to the window after them: a gap, a hairline, then the
+## Auto-buy switch at its left and its sentence at its right.
+func _make_foot() -> void:
+	_foot_box = VBoxContainer.new()
+	_foot_box.name = "Foot"
+	_foot_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_foot_box.add_theme_constant_override(&"separation", 0)
+	add_child(_foot_box)
 	var spacer := Control.new()
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	spacer.custom_minimum_size.y = FOOT_GAP - ROW_GAP
-	shelf.add_child(spacer)
-	shelf.add_child(_rule())
-	var foot := VBoxContainer.new()
-	foot.name = "Foot"
-	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	foot.add_theme_constant_override(&"separation", 2)
-	shelf.add_child(foot)
-	var caption: Label = UiText.label(line, UiColours.SOFT)
-	foot.add_child(caption)
-	return caption
+	spacer.custom_minimum_size.y = FOOT_GAP - TABS_GAP
+	_foot_box.add_child(spacer)
+	_foot_box.add_child(_rule())
+	var line := HBoxContainer.new()
+	line.name = "AutoBuyRow"
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_foot_box.add_child(line)
+	auto_buy_button = AutoBuySwitch.new(KeyBook.label(&"auto_buy"))
+	auto_buy_button.pressed.connect(toggle_auto_buy)
+	line.add_child(auto_buy_button)
+	auto_buy_caption = UiText.label(AUTO_BUY_LINE, UiColours.SOFT)
+	auto_buy_caption.name = "AutoBuyCaption"
+	auto_buy_caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	auto_buy_caption.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	auto_buy_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	line.add_child(auto_buy_caption)
 
 
 ## Gives each row its tooltip, a card: the picture, both prices of the next rank and where
@@ -272,11 +269,7 @@ func advance(delta: float) -> void:
 		_forget_asks(_simulation.tick - ASK_TICKS)
 	if _asked_auto_buy >= 0 and (_asked_auto_buy == 1) == _simulation.camp.auto_buy:
 		_asked_auto_buy = -1
-	var on: bool = auto_buy_on()
-	var text: String = "Auto-buy on" if on else "Auto-buy off"
-	if auto_buy_button.text != text:
-		auto_buy_button.text = text
-	auto_buy_button.lit = on
+	auto_buy_button.show_on(auto_buy_on())
 	if open_now and _page == Page.HEROES:
 		heroes.refresh()
 	if open_now and _page == Page.PETS:
@@ -444,29 +437,35 @@ func _build_heroes(simulation: Simulation, world: World) -> void:
 
 
 ## The Heroes tab is as wide as the Upgrades tab and as tall as its cards (never shorter than the
-## Upgrades tab), up to the room the window has: down to [constant HudFrame.FRAME_GAP] above the
-## button bar. Past that it scrolls. The Colony and Pets tabs are as tall as the Upgrades tab,
-## scrolling past it. Their sizes are known only once the window is themed, in the tree: they are
-## worked out again as it opens, as the tab changes and as the cards change.
+## Upgrades tab with its foot), up to the room the window has: down to
+## [constant HudFrame.FRAME_GAP] above the button bar. Past that it scrolls. The Colony tab is as
+## tall as the Upgrades tab and the Pets tab as that with its foot, scrolling past it. Their
+## sizes are known only once the window is themed, in the tree: they are worked out again as it
+## opens, as the tab changes and as the cards change.
 func _fit_heroes() -> void:
 	var upgrades: Vector2 = _upgrades.get_combined_minimum_size()
 	var available: float = _room_below()
-	var page_size := Vector2(upgrades.x, minf(upgrades.y, available))
-	var foot: float = (
-		_colony_page.get_combined_minimum_size().y - colony_scroll.custom_minimum_size.y
-	)
-	var colony := Vector2(page_size.x, maxf(0, page_size.y - foot))
+	var colony := Vector2(upgrades.x, minf(upgrades.y, available))
 	if colony_scroll.custom_minimum_size != colony:
 		colony_scroll.custom_minimum_size = colony
+	# A tab without the foot stands in its room too, so the window keeps its height.
+	var footed: float = upgrades.y + _foot_tall()
 	if pets != null:
 		pets.fit_width(upgrades.x - SCROLL_ROOM)
-		if pets_scroll.custom_minimum_size != page_size:
-			pets_scroll.custom_minimum_size = page_size
+		var pets_size := Vector2(upgrades.x, minf(footed, available))
+		if pets_scroll.custom_minimum_size != pets_size:
+			pets_scroll.custom_minimum_size = pets_size
 	heroes.fit_width(upgrades.x - SCROLL_ROOM)
-	var tall: float = maxf(heroes.get_combined_minimum_size().y, upgrades.y)
+	var tall: float = maxf(heroes.get_combined_minimum_size().y, footed)
 	var room := Vector2(upgrades.x, minf(tall, available))
 	if heroes_scroll.custom_minimum_size != room:
 		heroes_scroll.custom_minimum_size = room
+
+
+## UI pixels the foot under a shelf takes with the gap above it: worked out from its parts, as a
+## hidden foot's measure is not kept up to date while the window themes itself.
+func _foot_tall() -> float:
+	return FOOT_GAP + 1 + AutoBuySwitch.HEIGHT
 
 
 ## UI pixels the tab under the tab row may take before the window comes within
@@ -492,7 +491,7 @@ func _room_below() -> float:
 func _show_page() -> void:
 	_upgrades.visible = _page == Page.UPGRADES
 	_colony_page.visible = _page == Page.COLONY
-	auto_buy_button.visible = _shelves.has(_page)
+	_foot_box.visible = _shelves.has(_page)
 	heroes_scroll.visible = _page == Page.HEROES
 	if pets_scroll != null:
 		pets_scroll.visible = _page == Page.PETS

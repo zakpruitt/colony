@@ -555,7 +555,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   again only then: a frame only moves nodes. A bubble pops in by its `scale` and blinks out, as
   `FxText` does. A catch-up and a change of stage or area clear them all.
 - **Shop cards** (spec 065): each `ShopRow` draws its picture at twice native size on the control
-  that bursts, with the rolling rank in the corner. `ShopPips` groups ranks in fives. The row shows
+  that bursts; the rank is written once, in `rank / most`, where a bought rank rolls
+  (`ShopRow._draw_roll`). `ShopPips` groups ranks in fives. The row shows
   what the upgrade gives now and next, its stat named by `UpgradeDef.gives` (a view hint no rule reads). The simulation's `UPGRADE_BOUGHT` does not say who bought, so `ShopWindow`
   remembers each ask of the player's with its tick: a purchase heard on the tick after its ask is the
   player's (it bursts through `Main`'s `ShopWindow.moment`), any other auto-buy's. Only a fresh purchase
@@ -566,7 +567,9 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   dresses the four going down from `HeroPortrait.full_picture` and `HeroLooks`. When opening in a
   short room, Camp can hide the scene to leave a hero's title bar visible. The scenery changes
   at thresholds of total ranks across both shelves. `Upgrades` sets the page size. On `Colony`,
-  `_colony` scrolls above a fixed caption. Number keys and `buy_row` buy from the shelf showing.
+  `_colony` scrolls at that size. Under either shelf stands one foot, the `AutoBuySwitch` and its
+  sentence; the Heroes and Pets pages stand in its room too (`ShopWindow._foot_tall`), so the
+  window keeps its height from tab to tab. Number keys and `buy_row` buy from the shelf showing.
   `Heroes` grows to fit its `RosterTab` up to the button bar, then scrolls in `heroes_scroll`.
   Cards tint the landscape behind the portrait and show a recruit's artifact and arrival level. `RosterTab` hears the world's
   events itself and makes its `RosterCard`s again the moment the colony changes (`ARTIFACT_FOUND`,

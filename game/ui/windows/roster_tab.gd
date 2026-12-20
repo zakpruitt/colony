@@ -5,17 +5,20 @@ extends VBoxContainer
 ## Two groups of hero cards ([RosterCard]), [code]Going down[/code] (the four, in formation
 ## order) and [code]At Camp[/code] (the bench, by id), two cards to a row; under them the line a
 ## choice of swap shows, then [code]Waiting at Camp[/code]: a row per class whose artifact was
-## found, and a line telling how many heroes are still out there (or that every class has joined).
+## found, as wide as the two columns above so every group ends on the same right edge, and a line
+## telling how many heroes are still out there (or that every class has joined).
 ## Each heading is bold [code]soft[/code] with an [code]edge[/code] hairline after it to the
 ## tab's right ([method rule_after]). A waiting class's tooltip names the artifact found and the
 ## level the hero would arrive at.
 ##
-## A swap is two clicks: a card's [code]Swap[/code] lights it ([method chosen]), and a
-## [code]Swap[/code] in the other group asks the simulation for the swap
-## ([method Roster.swap]). The lit card's own button, any card of its own group, or
-## [kbd]Esc[/kbd] with the Camp in front ([ShopWindow]) drops the choice and asks for nothing. A
-## swap asked for marks both cards [code]At the next Camp[/code] until it is made or dropped. A
-## click on a hero's picture opens its window ([method HeroWindows.open_hero]).
+## A swap is two clicks: a card's [code]Swap out[/code] (going down) or [code]Swap in[/code] (at
+## camp) lights it ([method chosen]) and its button turns to [code]Cancel[/code]; the other
+## group's buttons turn to [code]Choose[/code], and one of them asks the simulation for the swap
+## ([method Roster.swap]), while its own group's are off. [code]Cancel[/code], a click on a card
+## of its own group, or [kbd]Esc[/kbd] with the Camp in front ([ShopWindow]) drops the choice and
+## asks for nothing. With no one in the other group there is no one to swap with, and the
+## buttons are off. A swap asked for marks both cards [code]At the next Camp[/code] until it is
+## made or dropped. A click on a hero's picture opens its window ([method HeroWindows.open_hero]).
 ##
 ## The cards are made again the moment the colony changes (a find, a recruit, a swap), in the
 ## frame the event is heard in, open or not; their words are brought up to date only while the
@@ -204,7 +207,7 @@ func _make_cards() -> void:
 	for hero: Hero in party.bench:
 		bench_cards.append(_hero_card(hero, true, hero_width, _bench))
 	for class_id: StringName in _simulation.roster.waiting_at_camp():
-		var card: RosterCard = RosterCard.for_recruit(class_id, _width)
+		var card: RosterCard = RosterCard.for_recruit(class_id, hero_width * COLUMNS + CARD_GAP)
 		card.recruit_button.pressed.connect(_recruit.bind(class_id))
 		_waiting.add_child(card)
 		recruit_cards.append(card)
@@ -291,10 +294,9 @@ func _word() -> void:
 		_worded_from.see(lacking.y > 0)
 	if not _worded_from.changed():
 		return
-	for card: RosterCard in field_cards:
-		_show_hero(card)
-	for card: RosterCard in bench_cards:
-		_show_hero(card)
+	var lit: RosterCard = _card_of(_chosen)
+	for card: RosterCard in field_cards + bench_cards:
+		_show_hero(card, lit)
 	for card: RosterCard in recruit_cards:
 		card.show_recruit(
 			roster.lacks(card.class_id), roster.can_recruit(card.class_id), roster.recruit_level()
@@ -310,11 +312,23 @@ func _see_hero(hero: Hero) -> void:
 	_worded_from.see(_simulation.roster.swap_waits(hero.id) if hero != null else false)
 
 
-func _show_hero(card: RosterCard) -> void:
+## Words [param card] and its swap button, with [param lit] the card a swap starts from (null
+## for none).
+func _show_hero(card: RosterCard, lit: RosterCard) -> void:
 	var hero: Hero = _simulation.party.hero(card.hero_id)
 	if hero != null:
 		card.show_hero(hero, _simulation.roster.swap_waits(hero.id))
-	card.lit = card.hero_id == _chosen
+	card.lit = card == lit
+	var resting: String = RosterCard.SWAP_IN if card.benched else RosterCard.SWAP_OUT
+	if lit == null:
+		var others: Array[RosterCard] = field_cards if card.benched else bench_cards
+		card.show_swap(resting, others.is_empty())
+	elif card == lit:
+		card.show_swap(RosterCard.CANCEL, false)
+	elif card.benched != lit.benched:
+		card.show_swap(RosterCard.CHOOSE, false)
+	else:
+		card.show_swap(resting, true)
 
 
 func _choosing_text() -> String:

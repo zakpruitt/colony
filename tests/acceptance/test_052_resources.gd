@@ -367,11 +367,13 @@ func test_r5_the_shop_says_what_is_missing() -> void:
 		"its tooltip says where the clay comes from"
 	)
 	var medicine: ShopRow = rows[&"field_medicine"]
+	# The place goes first when the row has no room for it (ShopRow.fit_needs).
 	assert_eq(
 		medicine.needs_label.text,
-		"Needs 5 more glowcaps, from Mossy Hollow",
+		ShopRow.fit_needs("Needs 5 more glowcaps, from Mossy Hollow", ShopRow.text_column().size.x),
 		"the glowcaps missing, the gold not"
 	)
+	assert_string_starts_with(medicine.needs_label.text, "Needs 5 more glowcaps", "the glowcaps")
 	assert_true(medicine.buy_button.disabled and not medicine.affordable(), "it cannot be bought")
 	assert_eq(
 		_tip(medicine),

@@ -3,17 +3,20 @@ extends Control
 ## One upgrade's row in the Camp window, [constant HEIGHT] UI pixels tall and [constant WIDTH]
 ## wide, with no box round it (the window puts an [code]edge[/code] hairline between rows). At
 ## its left the upgrade's picture in a [constant BOX]-pixel box ([code]mid[/code] in an
-## [code]edge[/code] border), the rank a small [code]soft[/code] number at the box's lower right.
-## Beside it the text column: the number key ([code]faint[/code]), the name in bold
-## [code]bone[/code] and [code]rank / most[/code] at the column's right in [code]soft[/code];
-## under them the ranks as a segmented bar ([ShopPips]); under that what the upgrade gives now in
-## plain [code]bone[/code], [code]>[/code] in [code]faint[/code] and what the next rank gives,
-## [code]gold[/code] when it can be bought now ([code]Damage and healing +15%  >  +20%[/code]).
-## At the right a buy button [constant BUTTON_WIDE] wide with the price, which offers while the
-## party can pay and is off (dashed, [code]faint[/code]) while it cannot; then the second line
-## says what is missing instead, in [code]soft[/code] ([code]Needs 12 more clay, from The
-## Claypits[/code]). At the top rank the button gives way to [code]Mastered[/code] in
-## [code]soft[/code].
+## [code]edge[/code] border). Beside it the text column: the number key in a key cap (its letter
+## [code]soft[/code] while the key would buy a rank, [code]faint[/code] while it would not), the
+## name in bold [code]bone[/code] and [code]rank / most[/code] at the column's right in
+## [code]soft[/code], the one place the rank is written; under them the ranks as a segmented bar
+## ([ShopPips]); under that what the upgrade gives now in plain [code]bone[/code],
+## [code]>[/code] in [code]faint[/code] and what the next rank gives, [code]gold[/code] when it
+## can be bought now ([code]Damage and healing +15%  >  +20%[/code]).
+## At the right a buy button [constant BUTTON_WIDE] wide with the price, always written
+## [code]149 gold + 6[/code] and the resource's icon (its numbers shortened when they would not
+## fit, never its words), which offers while the party can pay and is off (dashed,
+## [code]faint[/code]) while it cannot; then the second line says what is missing instead, in
+## [code]soft[/code] ([code]Needs 12 more clay, from The Claypits[/code]). At the top rank the
+## button gives way to a tick and [code]Mastered[/code], and the whole row turns
+## [code]soft[/code] with no rank written: a finished row reads quieter than one to buy.
 ## A row of the Colony's shelf, whose ranks cost some of every resource, has a wider button
 ## ([constant EACH_BUTTON_WIDE]) whose price reads [code]4,000 gold + 2 of each[/code]. While its
 ## guardian stands it is dim ([constant CLOSED_ALPHA]), shows no price and says when it opens in
@@ -23,23 +26,23 @@ extends Control
 ##
 ## [method refresh] reads everything from the simulation every frame the Camp is open, and words
 ## the row only when what it shows has changed; it draws itself again only when its rank, the
-## mouse over it or a roll changes what its box shows. Gold arriving rewords a Needs line and
+## mouse over it or a roll changes what it shows. Gold arriving rewords a Needs line and
 ## changes a button's look, never the row's own drawing. A purchase heard fresh glints the pips
-## ([method start_flash]); the player's own also rolls the rank on the box to its new value
-## ([method start_step]). No other row moves.
+## ([method start_flash]); the player's own also rolls the rank in [code]rank / most[/code] to
+## its new value ([method start_step]). No other row moves.
 ## Under the mouse the whole row is [code]mid[/code], with no border, so the row a number key
 ## buys answers the mouse too; it rests the moment the mouse leaves. Pointing at the row shows a
 ## card tooltip ([method card]).
 
 ## The row's size and its parts' places, in UI pixels: the picture's box, the gap either side of
 ## the text column, the buy button's width, the tops of the two lines and of the pips.
-const WIDTH: int = 390
+const WIDTH: int = 410
 const HEIGHT: int = 48
 const BOX: int = 38
 const GAP: int = 6
 const SCROLL_INSET: int = 8
-const BUTTON_WIDE: int = 96
-const EACH_BUTTON_WIDE: int = 136
+const BUTTON_WIDE: int = 116
+const EACH_BUTTON_WIDE: int = 158
 ## How strongly a row waiting for its guardian is drawn.
 const CLOSED_ALPHA: float = 0.5
 const FIRST_LINE: int = 6
@@ -49,10 +52,13 @@ const SECOND_LINE: int = 30
 ## number rolls, in UI pixels.
 const STEP_SECONDS: float = 0.3
 const ROLL: float = 6.0
-## UI pixels from the box's right and bottom edges to the rank's ink, and from its top and left
-## to the picture's, so the rank covers as little of the picture as it can.
-const RANK_INSET: int = 2
+## UI pixels from the box's top and left to the picture's.
 const PICTURE_INSET: int = 3
+## The key cap before the name: the room either side of its letter, how far it stands above the
+## line (its letter sits on the name's baseline) and the gap after it.
+const CAP_ROOM: int = 3
+const CAP_RAISE: int = 2
+const CAP_GAP: int = 5
 const PRICE_HEIGHT: int = 28
 ## The words in the button's place at the top rank, and where a Needs line names the place its
 ## resource comes from (dropped first when the line will not fit), and what ends a cut line.
@@ -62,8 +68,6 @@ const COUNTED: Array[String] = ["no", "one", "two", "three", "four", "five", "si
 const PLACE_PART: String = ", from "
 const CUT: String = "..."
 
-## The width of each rank's number as written on a box, kept: a roll writes two a frame.
-static var _rank_wide: Dictionary[int, float] = {}
 ## The last words measured to fit, and the room they fit: [method fit_needs] does not measure
 ## them again.
 static var _fitted: String = ""
@@ -75,9 +79,11 @@ var id: StringName
 var icon: Control
 ## The upgrade's picture, drawn in the box.
 var picture: Texture2D
+## The number key, in its cap.
 var key_label: Label
 var name_label: Label
-## The ranks as a line under the name, and the rank in words at the column's right: "3 / 20".
+## The ranks as a line under the name, and the rank in words at the column's right: "3 / 20"
+## (hidden once mastered).
 var pips: ShopPips
 var rank_label: Label
 ## What the upgrade raises ("Damage and healing"), what it gives now ("+15%"), the arrow and what
@@ -92,17 +98,16 @@ var next_label: Label
 var needs_label: Label
 ## Buys the next rank: its text is the price, its icon the resource's from the rank that costs it.
 var buy_button: UiButton
-## [constant MASTERED], in the button's place at the top rank.
+## [constant MASTERED], in the button's place at the top rank, after its tick.
 var mastered_label: Label
-## What the last draw painted (the box's border, its inside), each one's colour, the rank it
-## wrote on the box, in what colour and where its baseline began; and how many times the row has
-## been drawn. Tests read them.
+var mastered_check: CheckMark
+## What the last draw painted (the box's border, its inside), each one's colour, and how many
+## times the row has been drawn; the numbers a roll last wrote in [member rank_label]'s place,
+## from and to ("" at rest). Tests read them.
 var drawn_rects: Array[Rect2] = []
 var drawn_colours: PackedColorArray = []
-var rank_drawn: String = ""
-var rank_colour: Color
-var rank_at: Vector2
 var draws: int = 0
+var rolled: PackedStringArray = []
 
 var _affordable: bool = false
 ## The buy button's width: [constant BUTTON_WIDE], or [constant EACH_BUTTON_WIDE] for an upgrade
@@ -141,12 +146,17 @@ func _init(upgrade_id: StringName, index: int) -> void:
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(icon)
 	var column: Rect2 = text_column(_button_wide)
+	var cap: Control = _key_cap(str(index + 1), Vector2(column.position.x, FIRST_LINE - CAP_RAISE))
+	add_child(cap)
 	var head: HBoxContainer = _row_at("Head", FIRST_LINE, 4)
-	key_label = _line(head, "Key", str(index + 1), UiColours.FAINT)
+	var keyed: float = cap.size.x + CAP_GAP
+	head.position.x += keyed
+	head.size.x -= keyed
 	name_label = _line(head, "Name", def.display_name, UiColours.BONE, true)
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rank_label = _line(head, "Rank", "", UiColours.SOFT)
 	rank_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	rank_label.draw.connect(_draw_roll)
 	pips = ShopPips.new()
 	pips.position = Vector2(column.position.x, PIPS_TOP)
 	pips.size = Vector2(column.size.x, ShopPips.HEIGHT)
@@ -184,7 +194,12 @@ func _init(upgrade_id: StringName, index: int) -> void:
 	mastered_label.size = Vector2(_button_wide, UiText.LINE_HEIGHT)
 	mastered_label.visible = false
 	add_child(mastered_label)
-	mastered_label.draw.connect(_check_mark)
+	mastered_check = CheckMark.new()
+	mastered_label.add_child(mastered_check)
+	mastered_check.position = Vector2(
+		_button_wide - WindowText.ink(mastered_label) - CheckMark.SIZE.x - 5,
+		floorf((UiText.LINE_HEIGHT - CheckMark.SIZE.y) / 2.0)
+	)
 
 
 ## The picture's box, in the row's pixels: at its left, in the middle of its height.
@@ -251,37 +266,34 @@ static func is_milestone(def: UpgradeDef, rank: int) -> bool:
 	return rank > 0 and (rank % 5 == 0 or rank >= def.max_rank)
 
 
-## A price as the buy button shows it, as plainly as its room allows: "91 gold", or "91 gold +
-## 4" when it costs the resource too (its icon follows); "2,591 + 113" when "gold" would not
-## fit, and "34.9k + 1.5k" when the whole numbers would not.
+## A price as the buy button shows it, always in the same words: "91 gold", or "91 gold + 4"
+## when it costs the resource too (its icon follows). Numbers too long for the button are
+## shortened, the gold first: "34.9k gold + 113", then "34.9k gold + 1.5k".
 static func price_text(gold: int, resource: int) -> String:
-	var whole: String = UiFormat.group_thousands(gold)
 	if resource <= 0:
-		return "%s gold" % whole
+		return "%s gold" % UiFormat.group_thousands(gold)
 	var room: float = BUTTON_WIDE - 2 * (UiTheme.BUTTON_PAD_X + 1) - ResourceIcon.SIZE.x - 4
-	var more: String = UiFormat.group_thousands(resource)
-	for made: String in ["%s gold + %s" % [whole, more], "%s + %s" % [whole, more]]:
-		if UiText.width(made) - UiText.SPACING <= room:
-			return made
-	return "%s + %s" % [_thousands(gold), _thousands(resource)]
+	return _price_in("%s gold + %s", gold, resource, room)
 
 
 ## The price of a rank costing [param gold] gold and [param each] of every resource, as its
-## button shows it, as plainly as its room allows: "4,000 gold + 2 of each", "60,000 + 20 of
-## each", "5.3M + 213 of each", "999M + 99.9k of each".
+## button shows it, in the words every price has: "4,000 gold + 2 of each", "5.3M gold + 213 of
+## each", "999M gold + 99.9k of each".
 static func price_of_each_text(gold: int, each: int) -> String:
-	var whole: String = UiFormat.group_thousands(gold)
 	var room: float = EACH_BUTTON_WIDE - 2 * (UiTheme.BUTTON_PAD_X + 1)
-	var more: String = UiFormat.group_thousands(each)
-	var short_gold: String = _thousands(gold)
+	return _price_in("%s gold + %s of each", gold, each, room)
+
+
+## [param words] filled with [param gold] and [param more], whole if that fits [param room] UI
+## pixels, else with the gold shortened, else both.
+static func _price_in(words: String, gold: int, more: int, room: float) -> String:
+	var whole: String = UiFormat.group_thousands(more)
 	for made: String in [
-		"%s gold + %s of each" % [whole, more],
-		"%s + %s of each" % [whole, more],
-		"%s + %s of each" % [short_gold, more],
+		words % [UiFormat.group_thousands(gold), whole], words % [_thousands(gold), whole]
 	]:
-		if UiText.width(made) - UiText.SPACING <= room:
+		if UiText.width(made) <= room:
 			return made
-	return "%s + %s of each" % [short_gold, _thousands(each)]
+	return words % [_thousands(gold), _thousands(more)]
 
 
 ## The words of a row waiting for area [param area]'s guardian: "Opens when the Slime King
@@ -359,16 +371,16 @@ static func each_short(party: Party, each: int) -> String:
 	return _listed(parts)
 
 
-## What a rank costing [param each] of every resource takes beyond that from the resources
-## [param party] has to spare, for those it is short of, from [param paid]
-## ([method Upgrades.payment]), in words that fit the row: "Short 2 clay: pays 5 embers",
-## "Short of two: others pay 8" (the card names each, [method each_paid]). Counts too long for the
-## row are shortened, what is short rounded up: "Short 12.4k embers: pays 37.0k clay"; still too
-## long, it leaves out who pays: "Short 12.4k old bones: pays 37.0k".
+## What a rank costing [param each] of every resource trades from the resources [param party]
+## has to spare for those it is short of, from [param paid] ([method Upgrades.payment]), in
+## words that fit the row: "Trades 5 embers for the 2 clay it lacks", "Trades 8 others for the
+## two it lacks" (the card names each, [method each_paid]). Too long for the row, its
+## counts are shortened (what it lacks rounded up), then it says less: "Trades 37.0k clay for
+## 12.4k embers", and last leaves out what pays: "Trades 37.0k for 12.4k embers".
 static func swap_of_each(party: Party, each: int, paid: Dictionary[StringName, int]) -> String:
 	var room: float = text_column(EACH_BUTTON_WIDE).size.x
 	var said: String = ""
-	for shortened: int in 3:
+	for shortened: int in 4:
 		said = _swap_of_each(party, each, paid, shortened)
 		if _fits(said, room):
 			break
@@ -376,7 +388,7 @@ static func swap_of_each(party: Party, each: int, paid: Dictionary[StringName, i
 
 
 ## The words of [method swap_of_each]: with [param shortening] 0 whole, 1 its counts shortened, 2
-## shortened and the payer left unnamed.
+## shortened and without "the ... it lacks", 3 that and without what pays.
 static func _swap_of_each(
 	party: Party, each: int, paid: Dictionary[StringName, int], shortening: int
 ) -> String:
@@ -395,15 +407,22 @@ static func _swap_of_each(
 		if over > 0:
 			pays += 1
 			over_all += over
-			pays_named = _paying(over, shortened)
-			if shortening < 2:
-				pays_named += " " + ResourceIcon.named(held_id, over)
-	var short_of: String = short_named if shorts == 1 else "of %s" % _counted(shorts, "")
-	var paying: String = "pays %s" % pays_named
+			pays_named = "%s %s" % [_paying(over, shortened), ResourceIcon.named(held_id, over)]
 	if pays != 1:
-		var phrase: String = "pays %s" if shortening == 2 else "others pay %s"
-		paying = phrase % _paying(over_all, shortened)
-	return "Short %s: %s" % [short_of.strip_edges(), paying]
+		pays_named = "%s others" % _paying(over_all, shortened)
+	if shortening >= 3:
+		pays_named = _paying(over_all, shortened)
+	if shorts != 1:
+		short_named = _counted(shorts, "")
+	return _trades(pays_named, short_named, shortening < 2)
+
+
+## "Trades [param pays] for the [param lacks] it lacks", or with [param whole] false "Trades
+## [param pays] for [param lacks]".
+static func _trades(pays: String, lacks: String, whole: bool) -> String:
+	if whole:
+		return "Trades %s for the %s it lacks" % [pays, lacks]
+	return "Trades %s for %s" % [pays, lacks]
 
 
 ## [param count] a swap pays, whole, or with [param shortened] from 1,000 in thousands or
@@ -458,20 +477,24 @@ static func needs_for(def: UpgradeDef, gold: int, resource: int) -> String:
 	return ""
 
 
-## What a rank of [param def] short [param short] of its resource takes in its place, in words,
-## from [param paid] ([method Upgrades.payment]): "Short 7 old bones: pays 28 embers", "Short 7
-## old bones: pays 20 embers and 8 clay".
+## What a rank of [param def] short [param short] of its resource trades for it, in words that
+## fit the row, from [param paid] ([method Upgrades.payment]): "Trades 28 embers for the 7 old
+## bones it lacks", "Trades 20 embers and 8 clay for the 7 old bones it lacks", or, too long,
+## "Trades 20 embers and 8 clay for 7 old bones".
 static func swap_for(def: UpgradeDef, short: int, paid: Dictionary[StringName, int]) -> String:
 	var parts: PackedStringArray = []
 	for taken: StringName in paid:
 		if taken != def.resource:
 			var count: String = UiFormat.group_thousands(paid[taken])
 			parts.append("%s %s" % [count, ResourceIcon.named(taken, paid[taken])])
-	var pays: String = parts[parts.size() - 1] if not parts.is_empty() else ""
-	if parts.size() > 1:
-		pays = "%s and %s" % [", ".join(parts.slice(0, parts.size() - 1)), pays]
-	var named: String = ResourceIcon.named(def.resource, short)
-	return "Short %s %s: pays %s" % [UiFormat.group_thousands(short), named, pays]
+	var pays: String = _listed(parts)
+	var lacks: String = (
+		"%s %s" % [UiFormat.group_thousands(short), ResourceIcon.named(def.resource, short)]
+	)
+	var said: String = _trades(pays, lacks, true)
+	if _fits(said, text_column().size.x):
+		return said
+	return _trades(pays, lacks, false)
 
 
 ## [param text] cut to fit [param room] UI pixels: whole if it fits, else without the place its
@@ -534,15 +557,19 @@ func refresh(upgrades: Upgrades, party: Party, delta: float) -> void:
 		_shown.see(party.resource(other) if reads_each else 0)
 	if not _shown.changed():
 		return
-	if _rank != rank:
-		_rank = rank
-		queue_redraw()
+	_rank = rank
 	pips.show_ranks(rank, def.max_rank)
 	WindowText.set_text(rank_label, "%d / %d" % [rank, def.max_rank])
+	rank_label.visible = not maxed
 	_show_numbers(def, rank, upgrades, party)
 	modulate.a = 1.0 if open else CLOSED_ALPHA
 	buy_button.visible = open and not maxed
 	mastered_label.visible = maxed
+	# Done reads quieter than to buy; the key cap is lit only while its key would buy.
+	WindowText.set_colour(name_label, UiColours.SOFT if maxed else UiColours.BONE)
+	for said: Label in [gives_label, now_label]:
+		WindowText.set_colour(said, UiColours.SOFT if maxed else UiColours.BONE)
+	WindowText.set_colour(key_label, UiColours.SOFT if _affordable else UiColours.FAINT)
 	if open and not maxed and _priced != Vector2i(price, needed):
 		_priced = Vector2i(price, needed)
 		var text: String = (
@@ -614,7 +641,7 @@ func run_on(delta: float) -> void:
 	pips.advance(delta)
 	if _step > 0.0:
 		_step = maxf(_step - delta, 0.0)
-		queue_redraw()
+		_roll_on()
 
 
 ## Glints the pips: rank [param rank] (1-based) was just bought.
@@ -628,7 +655,7 @@ func start_flash(rank: int) -> void:
 func start_step(from_rank: int) -> void:
 	_step_from = mini(_step_from, from_rank) if _step > 0.0 else from_rank
 	_step = STEP_SECONDS
-	queue_redraw()
+	_roll_on()
 
 
 ## Stops the glint and the roll at once (the world caught up).
@@ -636,7 +663,15 @@ func stop() -> void:
 	pips.stop_flash()
 	if _step > 0.0:
 		_step = 0.0
-		queue_redraw()
+		_roll_on()
+
+
+## Draws the row and its rank again for the roll's next frame: while it rolls, the rank's own
+## words give way to the rolling numbers ([method _draw_roll]).
+func _roll_on() -> void:
+	rank_label.visible_characters = 0 if _step > 0.0 else -1
+	rank_label.queue_redraw()
+	queue_redraw()
 
 
 ## True while the rank rolls to its new value.
@@ -761,22 +796,11 @@ func _lift(raised: bool) -> void:
 	buy_button.position.y = floorf((HEIGHT - PRICE_HEIGHT) / 2.0) - lift
 
 
-func _check_mark() -> void:
-	var x: float = mastered_label.size.x - WindowText.ink(mastered_label) - 16
-	var ink: Color = UiColours.colour(UiColours.SOFT)
-	for j: int in 4:
-		mastered_label.draw_rect(Rect2(x + j, 5 + j, 2, 2), ink)
-	for j: int in 7:
-		mastered_label.draw_rect(Rect2(x + 3 + j, 8 - j, 2, 2), ink)
-
-
 func _draw_icon() -> void:
 	var at := Vector2(PICTURE_INSET, PICTURE_INSET)
 	if _under_mouse:
 		at.y -= 1
 	icon.draw_texture_rect(picture, Rect2(at, UiIcon.PICTURE_SIZE * 2), false)
-	icon.draw_set_transform(-box_rect().position)
-	_draw_rank()
 
 
 func _draw() -> void:
@@ -799,48 +823,52 @@ func _draw() -> void:
 	icon.queue_redraw()
 
 
-func _draw_rank() -> void:
-	var box: Rect2 = box_rect()
-	rank_colour = UiColours.colour(UiColours.SOFT)
+## While the rank rolls: the number it rolls from rising out of [member rank_label]'s place and
+## fading, the new one rising into it, and [code]/ most[/code] still after them, all where the
+## label's own words stand at rest.
+func _draw_roll() -> void:
+	rolled = []
+	if _step <= 0.0:
+		return
 	var shown: float = rank_shown()
 	var low: int = floori(shown)
 	var share: float = shown - low
-	rank_drawn = str(roundi(shown))
-	rank_at = _rank_place(low, 0.0)
-	var badge: float = rank_at.x - 2
-	icon.draw_rect(Rect2(badge, box.end.y - 14, BOX - badge, 14), UiColours.colour(UiColours.FILL))
-	if share <= 0.0:
-		_rank_text(low, 0.0, 1.0)
-		return
-	_rank_text(low, -share * ROLL, 1.0 - share)
-	_rank_text(low + 1, (1.0 - share) * ROLL, share)
-
-
-## Where rank [param rank]'s number starts on the box at its rest, raised by [param lift] pixels
-## (a roll moves it): its baseline [constant RANK_INSET] above the box's bottom, its ink as far
-## from its right. Each number's width is measured once and kept.
-func _rank_place(rank: int, lift: float) -> Vector2:
-	var box: Rect2 = box_rect()
-	if not _rank_wide.has(rank):
-		_rank_wide[rank] = UiText.width(str(rank)) - UiText.SPACING
-	var x: float = box.end.x - RANK_INSET - _rank_wide[rank]
-	return Vector2(x, box.end.y - RANK_INSET - UiText.DESCENT + 1.0 + lift)
-
-
-## Writes rank [param rank] on the box, moved down [param drop] pixels, at [param alpha], on a
-## one-pixel [code]fill[/code] shadow so it reads over the picture.
-func _rank_text(rank: int, drop: float, alpha: float) -> void:
-	var text: String = str(rank)
-	var at: Vector2 = _rank_place(rank, drop)
+	var most: String = " / %d" % Content.upgrade(id).max_rank
+	var whole: String = "%d%s" % [_rank, most]
+	var left: float = rank_label.size.x - UiText.width(whole)
+	var ends: float = left + UiText.width(str(_rank))
+	var ink: Color = UiColours.colour(UiColours.SOFT)
 	var font: FontFile = UiText.font()
-	var shadow: Color = UiColours.colour(UiColours.FILL)
-	shadow.a = alpha
-	var colour: Color = rank_colour
-	colour.a = alpha
-	icon.draw_string(
-		font, at + Vector2.ONE, text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.SIZE, shadow
-	)
-	icon.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.SIZE, colour)
+	for part: Array in [[low, -share * ROLL, 1.0 - share], [low + 1, (1.0 - share) * ROLL, share]]:
+		var number: String = str(part[0])
+		var at := Vector2(ends - UiText.width(number), UiText.ASCENT + (part[1] as float))
+		var faded := Color(ink, part[2] as float)
+		rank_label.draw_string(font, at, number, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.SIZE, faded)
+		rolled.append(number)
+	var after := Vector2(ends, UiText.ASCENT)
+	rank_label.draw_string(font, after, most, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.SIZE, ink)
+
+
+## The key cap before the name, its top left at [param at]: a box painted as every key cap on
+## the UI layer is ([method UiButton.paint_cap]), with [member key_label] showing [param key] on
+## it. Returns the cap.
+func _key_cap(key: String, at: Vector2) -> Control:
+	var cap := Control.new()
+	cap.name = "KeyCap"
+	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cap.position = at
+	cap.size = Vector2(UiText.width(key) - UiText.SPACING + 2 * CAP_ROOM, UiText.LINE_HEIGHT + 2)
+	cap.draw.connect(_paint_cap.bind(cap))
+	key_label = WindowText.label("Key", key, UiColours.FAINT)
+	key_label.position = Vector2(CAP_ROOM, CAP_RAISE)
+	cap.add_child(key_label)
+	return cap
+
+
+func _paint_cap(cap: Control) -> void:
+	var edge: Color = UiColours.colour(UiColours.EDGE)
+	var colours: PackedColorArray = [edge, UiColours.colour(UiColours.FILL), edge]
+	UiButton.paint_cap(cap, Rect2(Vector2.ZERO, cap.size), 0, "", colours)
 
 
 func _paint(rect: Rect2, colour: Color) -> void:

@@ -1,28 +1,36 @@
 class_name PetRow
 extends HBoxContainer
-## One pet's row on the Camp's Pets tab ([PetsTab]): its picture in a slot and beside it its name
-## in bold [code]bone[/code] with a button at the right, over a line in [code]soft[/code] as wide
-## as the row leaves.
+## One pet's row on the Camp's Pets tab ([PetsTab]), laid out as an upgrade's row is
+## ([ShopRow]): [constant ShopRow.HEIGHT] tall, its picture in a slot at its left where an
+## upgrade's box stands, its name in bold over a line in [code]soft[/code], and a button
+## [constant ShopRow.BUTTON_WIDE] wide on the name's line, its right edge where an upgrade's price
+## ends. The line runs under the button, as what a pet does can be long.
 ##
-## A pet found shows its picture, its name, what it does with its numbers read from its data
-## ([method does_text]) and [code]Take along[/code], or, while it goes down with the party, a lit
-## [code]With the party[/code] that sends it back. One not found shows its figure as a plain
-## silhouette ([method UiIcon.silhouette]), [code]???[/code] and the area to look in
+## A pet found shows its picture, its name in its colour, what it does with its numbers read
+## from its data ([method does_text]) and [code]Take along[/code]. While it goes down with the
+## party the row is washed in its colour with a stripe at its left, a heart and
+## [code]With the party[/code] follow its name, and the button says [code]Send back[/code]: the
+## button always says what a click does. One not found shows its figure as a plain silhouette
+## ([method UiIcon.silhouette]), [code]???[/code] and the area to look in
 ## ([method PetsTab.hint_text]), and no button. [method show_pet] changes what it shows; it builds
 ## nothing.
 
 const HIDDEN_NAME: String = "???"
 const TAKE_WORDS: String = "Take along"
+const SEND_WORDS: String = "Send back"
 const WITH_WORDS: String = "With the party"
-## UI pixels between the picture and the words, and between the name and the line.
-const PICTURE_GAP: int = 12
-const LINE_GAP: int = 5
+## UI pixels between the name's line and the line under it, and from the heart to the words after
+## it.
+const LINE_GAP: int = 3
+const HEART_ROOM: int = 14
 
 ## The pet the row is.
 var pet_id: StringName
 ## Its picture, or its silhouette.
 var icon: UiIcon
 var name_label: Label
+## [constant WITH_WORDS] after the heart, while it goes down with the party.
+var with_label: Label
 var line_label: Label
 ## Takes it along, or sends it back; hidden while it is not found.
 var button: UiButton
@@ -35,16 +43,18 @@ func _init(id: StringName) -> void:
 	pet_id = id
 	name = "Pet_%s" % id
 	mouse_filter = Control.MOUSE_FILTER_PASS
-	add_theme_constant_override(&"separation", PICTURE_GAP)
-	custom_minimum_size.y = 68
-	var space := Control.new()
-	space.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(space)
-	icon = UiIcon.new(id, true, UiIcon.Shape.CUT, 3)
+	add_theme_constant_override(&"separation", ShopRow.GAP)
+	custom_minimum_size.y = ShopRow.HEIGHT
+	var slot := Control.new()
+	slot.name = "Slot"
+	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	slot.custom_minimum_size = Vector2(ShopRow.BOX, ShopRow.HEIGHT)
+	add_child(slot)
+	icon = UiIcon.new(id, true, UiIcon.Shape.CUT, 2)
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icon.mouse_default_cursor_shape = Control.CURSOR_ARROW
-	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	add_child(icon)
+	slot.add_child(icon)
+	icon.position = ((slot.custom_minimum_size - icon.size) / 2.0).floor()
 	var words := VBoxContainer.new()
 	words.name = "Words"
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -55,18 +65,28 @@ func _init(id: StringName) -> void:
 	var top := HBoxContainer.new()
 	top.name = "Top"
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_theme_constant_override(&"separation", HEART_ROOM + 6)
 	words.add_child(top)
 	name_label = WindowText.label("Name", HIDDEN_NAME, UiColours.BONE, true)
-	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(name_label)
 	name_label.draw.connect(_heart)
-	button = UiButton.new(TAKE_WORDS)
-	button.name = "Take"
-	button.custom_minimum_size.x = 100
-	top.add_child(button)
+	with_label = WindowText.label("With", WITH_WORDS, UiColours.SOFT)
+	with_label.visible = false
+	with_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(with_label)
+	var room := Control.new()
+	room.name = "Room"
+	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(room)
 	line_label = WindowText.label("Line", "", UiColours.SOFT)
 	words.add_child(line_label)
+	button = UiButton.new(TAKE_WORDS)
+	button.name = "Take"
+	# A button sizes itself to its words as it readies: the room is given after that.
+	button.ready.connect(func() -> void: button.custom_minimum_size.x = ShopRow.BUTTON_WIDE)
+	top.add_child(button)
 
 
 ## Shows the pet [param found] or not, and [param fielded] (going down with the party) or not.
@@ -80,8 +100,8 @@ func show_pet(found: bool, fielded: bool) -> void:
 	WindowText.set_text(name_label, def.display_name if found else HIDDEN_NAME)
 	WindowText.set_text(line_label, does_text(def) if found else PetsTab.hint_text(pet_id))
 	button.visible = found
-	button.text = WITH_WORDS if fielded else TAKE_WORDS
-	button.lit = fielded
+	button.text = SEND_WORDS if fielded else TAKE_WORDS
+	with_label.visible = fielded
 	icon.tint = pet_id if found else UiColours.EDGE
 	WindowText.set_colour(name_label, pet_id if found else UiColours.SOFT)
 	name_label.queue_redraw()
@@ -92,15 +112,15 @@ func _draw() -> void:
 	if _shown != 2:
 		return
 	var ink: Color = UiColours.colour(pet_id)
-	draw_rect(Rect2(0, 3, size.x, size.y - 6), UiColours.over(pet_id, 0.08))
-	draw_rect(Rect2(0, 3, 2, size.y - 6), ink)
+	draw_rect(Rect2(Vector2.ZERO, size), UiColours.over(pet_id, 0.08))
+	draw_rect(Rect2(0, 0, 2, size.y), ink)
 
 
 func _heart() -> void:
 	if _shown != 2:
 		return
 	var ink: Color = UiColours.colour(pet_id)
-	var at := Vector2(WindowText.ink(name_label) + 8, 2)
+	var at := Vector2(WindowText.ink(name_label) + 6, 2)
 	for j: int in 4:
 		name_label.draw_rect(Rect2(at.x + j, at.y + 2 + j * 2, 10 - j * 2, 2), ink)
 	name_label.draw_rect(Rect2(at.x, at.y, 4, 2), ink)

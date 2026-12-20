@@ -14,8 +14,9 @@ extends VBoxContainer
 ## is new ([method unseen]) until the tab shows; a tab made from a save has nothing new. The words
 ## round a find (the banner's, the journal's, the away report's) are its statics.
 
-## UI pixels between a row and the hairline under it, and above the foot.
-const ROW_GAP: int = 3
+## UI pixels between a row and the hairline under it (none: a row's height is its room, as an
+## upgrade row's is), and above the foot.
+const ROW_GAP: int = 0
 const FOOT_GAP: int = 6
 ## What a pet taken along in a fight that began without it does.
 const NEXT_FIGHT: String = "helps from the next fight on, as a fight keeps the pet it began with"

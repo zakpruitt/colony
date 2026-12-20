@@ -5,23 +5,33 @@ extends PanelContainer
 ##
 ## A hero's card ([method for_hero]) shows its portrait in a [constant BOX]-pixel box (a click on
 ## it opens the hero's window), its name in bold in its class's colour, under it
-## [code]Level N[/code] and [code]At Camp[/code] when it is benched, in [code]soft[/code]
-## ([code]At the next Camp[/code] in their place while a swap of it waits), and a quiet
-## [code]Swap[/code] button at its right. It is lit (a 2-pixel [code]bone[/code] line along its
+## [code]Level N[/code] in [code]soft[/code] with a swap button at the card's right, as wide
+## whatever it says ([method show_swap]); the group's heading says where the hero is now. While a
+## swap of it waits, [code]At the next Camp[/code] takes the level's place and the button goes:
+## there is nothing more to do until then. It is lit (a 2-pixel [code]bone[/code] line along its
 ## bottom) while it is the choice a swap starts from.
 ##
 ## A waiting class's card ([method for_recruit]) is a row across the tab: the portrait, the name
-## in its class's colour and its trade (its microskills) in [code]soft[/code], under them its
-## request ([code]Bring 800 gold and 30 Old bones[/code]) in [code]bone[/code] with the part the
-## party is short of in [code]soft[/code] and the resource's icon, and a [code]Recruit[/code]
-## button at the right that offers while the party can pay and is off while it cannot.
+## in its class's colour, its trade (its microskills) in [code]soft[/code] and the level it joins
+## at; under them its price ([code]Costs 800 gold and 30 old bones[/code]) with the resource's
+## icon, each part followed by a tick in [code]soft[/code] while the party holds it, or by what
+## it holds of it in [code]faint[/code] ([code](have 12)[/code]) while it does not: the reason a
+## [code]Recruit[/code] button is off is on the card. The button, at the right, offers while the
+## party can pay.
 
 ## A left click on the card itself, not on its picture or a button.
 signal pressed
 
-## The card's words once a swap of its hero is asked for, and on a benched hero's.
+## The card's words once a swap of its hero is asked for.
 const WAITING_WORDS: String = "At the next Camp"
-const CAMP_WORDS: String = "At Camp"
+## The swap button's words: at rest on a card going down and on one at camp, on the card a swap
+## starts from, and on the cards it can be made with.
+const SWAP_OUT: String = "Swap out"
+const SWAP_IN: String = "Swap in"
+const CANCEL: String = "Cancel"
+const CHOOSE: String = "Choose"
+## UI pixels above and below the swap button's words.
+const SWAP_PAD_Y: int = 2
 ## UI pixels: the space inside the card's edge, and the gaps between its portrait and its words
 ## and between the parts of a line.
 const PAD: int = 0
@@ -48,20 +58,23 @@ var picture_box: Control
 var picture: TextureButton
 ## The name in bold: the hero's class, or the waiting class's name.
 var title_label: Label
-## A hero's: its level, [code]At Camp[/code] (benched only), the mark that takes their place
-## while a swap waits ([constant WAITING_WORDS] or ""), and the Swap button.
+## A hero's: its level, the mark that takes its place while a swap waits ([constant WAITING_WORDS]
+## or ""), and the swap button.
 var level_label: Label
-var camp_label: Label
 var mark_label: Label
 var swap_button: UiButton
-## A waiting class's: its trade, its request in two parts ([code]Bring 800 gold[/code] and
-## [code]and 30 Old bones[/code], the second empty when it asks no resource) and the resource's
-## icon after it, and the button.
+## A waiting class's: its trade, the level it joins at, its price in two parts ([code]Costs 800
+## gold[/code] and [code]and 30 old bones[/code], the second empty when it asks no resource) and
+## the resource's icon after it, each part's tick and what the party holds of it, and the button.
 var trade_label: Label
 var arrival_label: Label
 var request_label: Label
 var request_more: Label
 var request_icon: TextureRect
+var gold_check: CheckMark
+var gold_held: Label
+var more_check: CheckMark
+var more_held: Label
 var recruit_button: UiButton
 ## What the last draw put along the bottom of a lit card, and its colour: no area while unlit.
 ## Tests read them.
@@ -105,17 +118,25 @@ static func for_hero(hero: Hero, at_camp: bool, width: float) -> RosterCard:
 	var whole: HBoxContainer = made._start(hero.def())
 	var words: VBoxContainer = made._words(whole)
 	made.title_label = _line(words, "Title", HeroAbilitiesTab.title(hero), made._tint, true)
+	# The button shares the level's line, so the name has the card's whole width.
 	var second: HBoxContainer = _row(words, LINE_GAP)
 	made.level_label = _line(second, "Level", "Level %d" % hero.level, UiColours.SOFT)
-	made.camp_label = _line(second, "AtCamp", CAMP_WORDS, UiColours.SOFT)
-	made.camp_label.visible = at_camp
+	made.level_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	made.mark_label = _line(second, "Mark", "", UiColours.SOFT)
+	made.mark_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	made.mark_label.visible = false
-	made.swap_button = WindowText.button("Swap", "Swap")
-	made.swap_button.quiet = true
-	made.swap_button.toggle_mode = false
+	var between := Control.new()
+	between.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	between.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	second.add_child(between)
+	made.swap_button = WindowText.button("Swap", SWAP_IN if at_camp else SWAP_OUT)
+	# A button sizes itself to its words as it readies: the room is given after that.
+	var button: UiButton = made.swap_button
+	button.ready.connect(func() -> void: button.custom_minimum_size.x = swap_wide())
+	# Low enough to share the level's line without making the card taller than its portrait.
+	ButtonRoom.tighten(button, SWAP_PAD_Y)
 	made.swap_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	whole.add_child(made.swap_button)
+	second.add_child(made.swap_button)
 	return made
 
 
@@ -140,7 +161,9 @@ static func for_recruit(waiting: StringName, width: float) -> RosterCard:
 	head.add_child(artifact)
 	var asks: HBoxContainer = _row(words, LINE_GAP)
 	made.request_label = _line(asks, "Request", gold_request(def), UiColours.BONE)
-	made.request_label.custom_minimum_size.x = 94
+	made.gold_check = CheckMark.new()
+	asks.add_child(made.gold_check)
+	made.gold_held = _line(asks, "GoldHeld", "", UiColours.FAINT)
 	made.request_more = _line(asks, "RequestMore", resource_request(def), UiColours.BONE)
 	made.request_more.visible = not made.request_more.text.is_empty()
 	made.request_icon = ResourceIcon.rect(def.recruit_resource)
@@ -148,6 +171,9 @@ static func for_recruit(waiting: StringName, width: float) -> RosterCard:
 	made.request_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	made.request_icon.visible = made.request_more.visible
 	asks.add_child(made.request_icon)
+	made.more_check = CheckMark.new()
+	asks.add_child(made.more_check)
+	made.more_held = _line(asks, "MoreHeld", "", UiColours.FAINT)
 	made.recruit_button = WindowText.button("Recruit", "Recruit")
 	made.recruit_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	whole.add_child(made.recruit_button)
@@ -164,22 +190,35 @@ static func trade_text(def: HeroClassDef) -> String:
 	return ", ".join(names)
 
 
-## The gold of [param def]'s request in the hero's words: [code]Bring 300 gold[/code].
+## The gold of [param def]'s price: [code]Costs 300 gold[/code].
 static func gold_request(def: HeroClassDef) -> String:
-	return "Bring %s gold" % UiFormat.group_thousands(def.recruit_gold)
+	return "Costs %s gold" % UiFormat.group_thousands(def.recruit_gold)
 
 
-## The rest of [param def]'s request: [code]and 40 Glowcaps[/code]; "" when it asks no resource.
+## The rest of [param def]'s price: [code]and 40 glowcaps[/code]; "" when it asks no resource.
 static func resource_request(def: HeroClassDef) -> String:
 	if def.recruit_resource == &"" or def.recruit_resource_count <= 0:
 		return ""
 	var count: String = UiFormat.group_thousands(def.recruit_resource_count)
-	var noun: String = ResourceIcon.named(def.recruit_resource, def.recruit_resource_count, true)
+	var noun: String = ResourceIcon.named(def.recruit_resource, def.recruit_resource_count)
 	return "and %s %s" % [count, noun]
 
 
-## [param def]'s request in the hero's words: [code]Bring 300 gold and 40 Glowcaps[/code], or
-## [code]Bring 300 gold[/code] when it asks no resource.
+## How much of a part of a price the party holds while it is short of it: [code](have 12)[/code].
+static func held_text(held: int) -> String:
+	return "(have %s)" % UiFormat.group_thousands(held)
+
+
+## The width every swap button takes, whatever it says: its longest words'.
+static func swap_wide() -> float:
+	var widest: int = 0
+	for words: String in [SWAP_OUT, SWAP_IN, CANCEL, CHOOSE]:
+		widest = maxi(widest, UiText.width(words, true))
+	return widest + 2 * (UiTheme.BUTTON_PAD_X + 1)
+
+
+## [param def]'s price in words: [code]Costs 300 gold and 40 glowcaps[/code], or
+## [code]Costs 300 gold[/code] when it asks no resource.
 static func request_text(def: HeroClassDef) -> String:
 	var more: String = resource_request(def)
 	return gold_request(def) if more.is_empty() else "%s %s" % [gold_request(def), more]
@@ -222,20 +261,45 @@ func show_hero(hero: Hero, waiting: bool) -> void:
 	WindowText.set_text(level_label, "Level %d" % hero.level)
 	WindowText.set_text(mark_label, WAITING_WORDS if waiting else "")
 	level_label.visible = not waiting
-	camp_label.visible = benched and not waiting
 	mark_label.visible = waiting
+	swap_button.visible = not waiting
 
 
-## Words a waiting class's card: what its request still lacks ([param lacking], from
-## [method Roster.lacks]: gold, then its resource) in [code]soft[/code], the rest in
-## [code]bone[/code], and whether [param can_pay] it.
+## Words the swap button: [param words], off while [param off]. The card a swap starts from is
+## lit itself ([member lit]); its button only says [constant CANCEL].
+func show_swap(words: String, off: bool) -> void:
+	if swap_button.text != words:
+		swap_button.text = words
+	swap_button.disabled = off
+
+
+## Words a waiting class's card from what its price still lacks ([param lacking], from
+## [method Roster.lacks]: gold, then its resource): each part held is [code]bone[/code] with a
+## tick, each part short [code]soft[/code] with what the party holds of it; and whether
+## [param can_pay] it. [param level] is the level the hero would join at.
 func show_recruit(lacking: Vector2i, can_pay: bool, level: int = 0) -> void:
 	if level > 0:
-		WindowText.set_text(arrival_label, "Level %d" % level)
-	WindowText.set_colour(request_label, UiColours.SOFT if lacking.x > 0 else UiColours.BONE)
-	WindowText.set_colour(request_more, UiColours.SOFT if lacking.y > 0 else UiColours.BONE)
+		WindowText.set_text(arrival_label, "Joins at level %d" % level)
+	var def: HeroClassDef = Content.hero_class(class_id)
+	_show_part(request_label, gold_check, gold_held, lacking.x, def.recruit_gold)
+	if request_more.visible:
+		_show_part(request_more, more_check, more_held, lacking.y, def.recruit_resource_count)
+	else:
+		more_check.visible = false
+		more_held.visible = false
 	recruit_button.disabled = not can_pay
 	recruit_button.offers = can_pay
+
+
+## Shows one part of the price, [param words], as held ([param short] 0: [code]bone[/code] and
+## [param check]) or short ([code]soft[/code] and [param held] saying how much of
+## [param costs] the party holds).
+static func _show_part(words: Label, check: CheckMark, held: Label, short: int, costs: int) -> void:
+	WindowText.set_colour(words, UiColours.SOFT if short > 0 else UiColours.BONE)
+	check.visible = short <= 0
+	held.visible = short > 0
+	if short > 0:
+		WindowText.set_text(held, held_text(maxi(costs - short, 0)))
 
 
 func _gui_input(event: InputEvent) -> void:

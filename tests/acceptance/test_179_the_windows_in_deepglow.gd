@@ -124,7 +124,6 @@ func _window_colours(main: Main) -> Dictionary[String, Color]:
 	for row: ShopRow in Shelves.camp_rows(shop):
 		for i: int in row.drawn_colours.size():
 			found["%s box %d" % [row.id, i]] = row.drawn_colours[i]
-		found["%s rank" % row.id] = row.rank_colour
 		for i: int in row.pips.drawn_colours.size():
 			found["%s pip %d" % [row.id, i]] = row.pips.drawn_colours[i]
 	var map: AreaMapWindow = _content(main, AreaMapWindow.ID) as AreaMapWindow

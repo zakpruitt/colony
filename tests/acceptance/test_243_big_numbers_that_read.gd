@@ -165,7 +165,7 @@ func test_r2_a_colony_price_past_999() -> void:
 				assert_eq(ShopRow.fit_needs(swap, room), swap, "'%s' fits" % swap)
 				_check_short_count(swap, each)
 				if each < 1000:
-					var said: String = "Short %d %s" % [each, ResourceIcon.plural(short_id)]
+					var said: String = " %d %s" % [each, ResourceIcon.plural(short_id)]
 					assert_string_contains(swap, said, "999 short reads as today")
 	# Short of gold alone, up to 999 million: whole, or rounded up.
 	var rich := Party.new()

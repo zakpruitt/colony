@@ -214,12 +214,16 @@ func test_r6_one_glowcap() -> void:
 	each.set_resource(&"old_bones", 4)
 	var swapped: Dictionary[StringName, int] = {&"embers": 6}
 	assert_eq(
-		ShopRow.swap_of_each(each, 5, swapped), "Short 1 old bone: pays 1 ember", "a swap's one"
+		ShopRow.swap_of_each(each, 5, swapped),
+		"Trades 1 ember for 1 old bone",
+		"a swap's one, in the Colony row's narrower room"
 	)
 	var bones: UpgradeDef = Content.upgrade(&"sharp_blades")
 	var paying: Dictionary[StringName, int] = {&"embers": 1}
 	assert_eq(
-		ShopRow.swap_for(bones, 1, paying), "Short 1 old bone: pays 1 ember", "and the card's"
+		ShopRow.swap_for(bones, 1, paying),
+		"Trades 1 ember for the 1 old bone it lacks",
+		"and the card's"
 	)
 	# The tally's cache line and the map's held count.
 	var tally := SidePathTally.new()

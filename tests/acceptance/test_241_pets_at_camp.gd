@@ -152,14 +152,15 @@ func test_r2_a_pets_tab() -> void:
 	assert_eq(sim.pets.fielded, &"", "(a command waits for the next step)")
 	_frame(main, 1)
 	assert_eq(sim.pets.fielded, GLOOP, "it goes down")
-	assert_eq(row.button.text, PetRow.WITH_WORDS, "With the party, that frame")
-	assert_true(row.button.lit, "lit")
+	assert_eq(row.button.text, PetRow.SEND_WORDS, "the button says what a click does, that frame")
+	assert_true(row.with_label.is_visible_in_tree(), "With the party, beside its name")
+	assert_eq(row.with_label.text, PetRow.WITH_WORDS, "in words")
 	# Sent back.
 	_click(main, row.button)
 	_frame(main, 1)
 	assert_eq(sim.pets.fielded, &"", "sent back to camp")
 	assert_eq(row.button.text, PetRow.TAKE_WORDS, "Take along again, that frame")
-	assert_false(row.button.lit, "unlit")
+	assert_false(row.with_label.is_visible_in_tree(), "no longer with the party")
 	# In a fight that began without it.
 	var fighting: bool = step_until(
 		sim, func() -> bool: return sim.expedition.battle != null, ticks_in(600.0)
