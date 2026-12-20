@@ -431,4 +431,4 @@ in each spec. Each is approved by him before its lane starts.
 
 | Spec | Status | Depends on |
 |---|---|---|
-| 251 | [The living camp](251-the-living-camp/spec.md) (the Camp as the big window: a scene under an open sky, the bench at the fire as real figures, the tabs under it; nothing counted changes): approved (2026-12-20) | 059, 114, 212, 225, 236, 241 |
+| 251 | [The living camp](251-the-living-camp/spec.md) (the Camp as the big window: a scene under an open sky, the bench at the fire as real figures, the tabs under it; nothing counted changes): in-progress | 059, 114, 212, 225, 236, 241 |

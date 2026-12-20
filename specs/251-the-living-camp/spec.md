@@ -1,6 +1,6 @@
 # 251 — The living camp
 
-- **Status:** approved (2026-12-20)
+- **Status:** in-progress
 - **Milestone:** Camp works
 - **Depends on:** 059, 114, 212, 225, 236, 241
 - **Pull request:** —
