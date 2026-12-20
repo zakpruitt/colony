@@ -56,6 +56,14 @@ func has_gathered(id: StringName) -> bool:
 	return _party.resource(id) > 0 or _gathered.has(id)
 
 
+## Marks resource [param id] gathered at once when [param amount] of it was just given (a haul
+## collected), so a buy that spends it all on the same step does not hide it. An amount of 0 or
+## less marks nothing: the party held none of it.
+func note_given(id: StringName, amount: int) -> void:
+	if amount > 0:
+		_gathered[id] = true
+
+
 ## Sets which resources the party has held, as a save holds them.
 func restore_gathered(ids: Array[StringName]) -> void:
 	_gathered.clear()

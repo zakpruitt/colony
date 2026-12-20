@@ -145,3 +145,35 @@ func test_a_save_with_charms_still_loads() -> void:
 	var sim: Simulation = Simulation.from_save(saved)
 	assert_eq(sim.party.heroes.size(), 3, "and loads its party")
 	assert_eq(sim.party.gold, 40, "and its gold")
+
+
+## Trips written by hand, their numbers floats as JSON gives them, load on the benched hero they
+## name: its id is the one it takes on loading, after the three going down. A trip whose hero is
+## not saved is refused even when the bench is empty.
+func test_trips_load_on_the_hero_they_name() -> void:
+	var data: Dictionary = _valid()
+	var mage: Dictionary = ((data["heroes"] as Array)[0] as Dictionary).duplicate(true)
+	mage["class"] = "mage"
+	data["bench"] = [mage]
+	var trip: Dictionary = {
+		"hero": 4.0, "area": "mossy_hollow", "trip": "day_trip", "ticks_left": 500.0, "haul": 96.0
+	}
+	trip["back"] = false
+	data["trips"] = [trip]
+	assert_eq(Simulation.save_problems(data), PackedStringArray(), "the save is accepted")
+	var sim: Simulation = Simulation.from_save(data)
+	assert_not_null(sim)
+	if sim == null:
+		return
+	assert_eq(sim.party.hero(4).class_id, &"mage", "(hero 4 is the benched mage)")
+	assert_eq(sim.gathering.state_of(4), Gathering.State.OUT, "out")
+	assert_eq(sim.gathering.ticks_left(4), 500, "with its ticks left")
+	assert_eq(sim.gathering.haul_of(4), 96, "and its haul")
+	var written: Array = _through_json(sim.to_save())["trips"]
+	assert_eq(written, [trip], "and written back the same")
+	data["bench"] = []
+	assert_eq(
+		Simulation.save_problems(data),
+		PackedStringArray(["trips[0].hero: unknown hero 4"]),
+		"no such hero"
+	)

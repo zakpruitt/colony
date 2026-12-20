@@ -811,6 +811,24 @@ loads on either with the same progress.
   `{"found": [ids in content order], "fielded": id or ""}`; a save without the key loads with none,
   so the version stays 13. Refused by name: an unknown id or one listed twice (`pets.found[1]`) and
   a fielded pet not found (`pets.fielded`).
+- **Gathering trips (spec 253).** Trips are content (`TripDef`, `data/trips/`, `Content.trip_ids()`
+  by `order`): a length in game minutes (`ticks()`) and the `haul` a level 50 hero brings back.
+  `Simulation.gathering` (`Gathering`, `sim/party/gathering.gd`) is a command field applied right
+  after `Roster.apply`: `send(hero, area, trip)` starts a trip on the next step (`TRIP_STARTED`) for a
+  benched hero with no trip and in no waiting swap, to an open area; the haul is fixed then,
+  `haul * (50 + level) / 100` rounded down. Each step first takes a tick off every trip out, so a
+  trip sent on tick T is back on T + `ticks()` (`TRIP_ENDED`), then applies the commands in order:
+  `call_home` ends one out with the share of its haul its ticks out earned (`TRIP_ENDED`, flag set),
+  `collect` gives the party a waiting haul (`TRIP_COLLECTED`) and marks its resource gathered at
+  once (`Camp.note_given`, nothing for a haul of 0), so an auto-buy that spends it all on that step
+  does not hide it. A hero with a trip stays in `Party.bench`, so the Drill Yard's share and the
+  Foragers count it; `Roster.swap` refuses it (`Roster.gathering`), and `Gathering` holds the roster
+  weakly to ask `swap_waits`. It adds a hash part only while a trip exists. `TripSave`
+  (`sim/trip_save.gd`) keeps `trips`, written only while one exists, one entry a hero in bench order:
+  `{"hero", "area", "trip", "ticks_left", "haul", "back"}`, where `hero` is the id the hero takes on
+  loading (ids are not saved, above). A save without it loads with none, so the version stays 13.
+  Refused by name: an unknown hero, one going down or one twice (`trips[1].hero`), an unknown area or
+  trip, a negative `ticks_left` or `haul`, and a `back` that is not true or false.
 - **A pet on screen (spec 240).** `World.pet` (`PetView`, `game/world/pet_view.gd`) shows the pet
   `Simulation.pets.fielded` names and nothing else. With none fielded and none fading it holds no
   node and `busy()` is false, so `World.sync` skips it and `WorldCast` adds nothing. Its figure
@@ -1363,7 +1381,8 @@ names a hero by its class.
   the new id, one more than the largest, target the class's place, amount the gold). `swap(bench_id,
   field_id)` waits (`waiting()`, not saved) for a step that begins with the party resting at camp,
   then each swap still true is made: the newcomer stands at full health and the four are sorted again
-  (`HERO_FIELDED`: source in, target out). Bad ids do nothing.
+  (`HERO_FIELDED`: source in, target out). Bad ids do nothing, and so does a benched hero with a
+  gathering trip, out or back with its haul not collected ("Gathering trips", under "Saving").
 - **Hash.** `Party.hash_parts` adds the bench and the artifacts only while either holds something.
 
 ## The world's parts and a frame's order

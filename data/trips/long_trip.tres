@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TripDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/trip_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"long_trip"
+display_name = "Long trip"
+order = 3
+game_minutes = 720
+haul = 144
