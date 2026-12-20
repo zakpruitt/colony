@@ -566,15 +566,22 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   player's (it bursts through `Main`'s `ShopWindow.moment`), any other auto-buy's. Only a fresh purchase
   flashes, bursts or announces; every fifth rank and the top one get a banner. `UiTip.card_for` reads
   the card a control was given.
-- **The Camp window's tabs** (spec 114; the Colony tab, spec 225; the Pets tab, spec 241):
-  `ShopWindow` opens on the last of four tabs shown. Above the underlined tabs, `campsite.gd`
-  dresses the four going down from `HeroPortrait.full_picture` and `HeroLooks`. When opening in a
-  short room, Camp can hide the scene to leave a hero's title bar visible. The scenery changes
-  at thresholds of total ranks across both shelves. `Upgrades` sets the page size. On `Colony`,
-  `_colony` scrolls at that size. Under either shelf stands one foot, the `AutoBuySwitch` and its
-  sentence; the Heroes and Pets pages stand in its room too (`ShopWindow._foot_tall`), so the
-  window keeps its height from tab to tab. Number keys and `buy_row` buy from the shelf showing.
-  `Heroes` grows to fit its `RosterTab` up to the button bar, then scrolls in `heroes_scroll`.
+- **The Camp window's tabs** (spec 114; the Colony tab, spec 225; the Pets tab, spec 241; the
+  big window, spec 251): `ShopWindow` is `ShopWindow.WIDE` (792) UI pixels across and opens on the
+  last of four tabs shown. On top stands the camp (`campsite`, a `CampScene`, below), then the
+  underlined tabs. The Upgrades and Colony tabs (`upgrades_scroll`, `colony_scroll`) hold their rows
+  in two columns of `ShopRow.WIDTH` with `COLUMN_GAP` between, down the left column first, so the
+  number keys keep shop order (`1` the top left). Under either shelf stands one foot, outside what
+  scrolls, the `AutoBuySwitch` and its sentence. `ShopWindow._fit` sizes everything: the scene is
+  as tall as the room under the window's default place leaves once the tab row, `ROWS_SHOWN` rows
+  and the foot have theirs, between `CampScene.LEAST_TALL` and `MOST_TALL`; every tab takes the room
+  under it down to `HudFrame.FRAME_GAP` above the button bar where the window stands now (never
+  under one row) and scrolls past it, so the window keeps its height from tab to tab, and a Camp
+  cascaded under a hero window shortens its tab, never its scene. It fits again as it opens, as it
+  is moved or the room changes (`WindowContent._follow_room`), on a change of tab and as the cards
+  change. Its default place is `WindowBook.top_right`; it may cover the goals, the stage list, the
+  map and the tally. Number keys and `buy_row` buy from the shelf showing. The Heroes and Pets tabs
+  are laid out across the width by their `fit_width`.
   Cards tint the landscape behind the portrait and show a recruit's artifact and arrival level. `RosterTab` hears the world's
   events itself and makes its `RosterCard`s again the moment the colony changes (`ARTIFACT_FOUND`,
   `HERO_RECRUITED`, `HERO_FIELDED`), open or not, so a burst lands on the new card in the frame it
@@ -582,8 +589,24 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   commands are `Roster.recruit` and `Roster.swap`; a picture opens `HeroWindows.open_hero`
   (`UiRoot.setup` hands it `hero_windows`, and `ShopWindow.moment` hands it the moment). The tag on
   the Camp button counts `affordable_count()` plus `RosterTab.recruitable()` plus
-  `PetsTab.unseen()`. The fourth page, `Pets`, is a `PetsTab` in `pets_scroll`, as tall as the
-  Upgrades page (below, "Pets at Camp").
+  `PetsTab.unseen()`. The fourth page, `Pets`, is a `PetsTab` in `pets_scroll` (below, "Pets at
+  Camp").
+- **The living camp** (spec 251, `game/ui/windows/camp/`): `CampScene` is the Camp window's scene,
+  view only. Everything in it stands at a spot of `CampSpots.SPOTS` (sprite pixels right of the
+  scene's middle, on the ground line; a new thing of the camp adds its spot there), on a grid of
+  `CampScene.SCALE` UI pixels to a sprite pixel, the ground line `GROUND_RISE` over the scene's foot
+  so a taller scene shows more sky. Its own `_draw` paints the backdrop (`CampBackdrop.paint`: the
+  dusk sky in bands of `UiColours` names, the stars, the ridge, the cliff with the mouth, the ground
+  and the fire's pool), recorded in `painted` for tests, and runs only when its size changes. The
+  tents, bedrolls, logs and flame are `Sprite2D`s of the game's sheets. `refresh` seats the first
+  four of `Party.bench` at `seat_0` to `seat_3` when the bench or what one of them wears
+  (`World.looks`) changes, each a `CharacterSprite` made as the Looks page makes its figure, with a
+  name `Label` under it (inner seats on the first line, outer ones on the second, so neighbours never
+  meet) and a box `Control` over it that tips and says `hero_picked` (the window shows the Heroes
+  tab). The figures' `process_mode` is disabled: only `CampScene.advance`, which `ShopWindow.advance`
+  calls only while the window is open, moves them (at `CALM` of the delta, their `HeroLife`,
+  `HeroSparks` and `HeroCloth` too) and the flame (`AmbienceLevel.FLAME_RATE`). A closed Camp
+  advances and draws nothing; an open, quiet one paints no backdrop.
 - **Milestones** (spec 066, `game/ui/frame/milestones.gd`): `Main` makes a `Milestones` node that hears
   every event of the world's (`World.listeners`) and marks the run's biggest events through `UiMoment`: a guardian slain
   gets a banner with the guardian's sprite (`Milestones.guardian_picture`, every part of its sheet

@@ -437,11 +437,29 @@ a new game and kept in the save.</p>
 <figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/recruit.png" width="1280" height="720" aria-label="The Camp window's Heroes tab: the Ranger is recruited and a banner says it joins the colony."><source src="clips/recruit.mp4" type="video/mp4"></video><figcaption>A hero recruited on the Heroes tab: the Ranger, whose whistle was found, costs 300 gold and 40 glowcaps; a click on Recruit and the banner says <em>The Ranger joins the colony</em>.</figcaption></figure>
 <p>The Camp window (<kbd>U</kbd>, or the Camp button) has four tabs, <em>Upgrades</em>, <em>Colony</em>,
 <em>Heroes</em> and <em>Pets</em> (<kbd>Q</kbd> <kbd>E</kbd>, or a click); it opens on the tab it last showed.
-The underline marks the open tab. The four going down gather around the fire above it.
-As you buy ranks on either shelf, a second tent, lanterns and towers appear.
-In a small window, Camp can hide the scene to leave a hero's title bar in reach. The Heroes tab is on
-<a href="heroes.html#roster">Heroes</a>, the Pets tab under <a href="monsters.html#pets">Pets</a>.</p>
-<p>The Upgrades tab has one calm row per camp upgrade, a thin line between rows and no box round any of
+The underline marks the open tab. It is the big window: 792 pixels of the UI across, and most of it
+is the camp itself, a scene over the tabs.</p>
+<p><strong>The camp.</strong> The camp stands at the labyrinth's mouth under an open dusk sky: bands of
+violet going to a warm orange at the horizon, a few stars, a far ridge, and at the left the dark mouth
+of the labyrinth in a cliff. The campfire burns in the middle (its flame changes 8 times a second) with
+a warm pool of light on the ground, a tent either side with a bedroll by it. The heroes at camp (the
+bench, up to four, in its order) stand two either side of the fire, facing it, as the game's own
+figures at twice their size, dressed as their class is (skin, colourway, hat and effect), breathing
+and blinking at 0.6 of the game's pace, with the class's name under each in its colour. A hero
+swapped into the party leaves its place and the one swapped out takes one; with no one at camp the
+fire burns alone. The line at the top left says where the party is (<em>The party is in Ember Deep
+41</em>). Point at a hero for its class and level (<em>At Camp</em>); click it for the Heroes tab.
+Everything is drawn on a grid of two UI pixels to a sprite pixel; a taller window shows more sky. The
+scene is never shorter than 120 pixels nor taller than 232 (about 150 in the smallest room); the tabs
+take the room under it down to the button bar and scroll past it, so opened under hero windows the
+tab is shorter, never the scene. With the Camp closed the scene moves and draws nothing.
+The Heroes tab is on <a href="heroes.html#roster">Heroes</a>, the Pets tab under
+<a href="monsters.html#pets">Pets</a>.</p>
+<div class="note"><p><strong>Not built yet</strong> <span class="tag planned">Planned</span>: the camp
+works: gathering trips, a kiln and its potter, and the Beacon, each a new thing to see in the camp,
+and the upgrades shown as things there.</p></div>
+<p>The Upgrades tab has one calm row per camp upgrade, in two columns (down the left first, so
+<kbd>1</kbd> is the top left row and <kbd>4</kbd> the top of the right), a thin line between rows and no box round any of
 them; the row under the mouse lights a little, with no edge. At the left the upgrade's picture sits in a small dark box.
 Beside it the number key in a small key cap (bright while that key would buy a rank, dim while it
 would not), the name in bold and, at the right of the line, the rank (<code>3 / 30</code>), the one
@@ -525,6 +543,7 @@ carries a gold tag, which blinks, counting the upgrades the party can pay for, o
     <li>231 Colourways</li>
     <li>232 A Looks page: try it on, buy it, wear it</li>
     <li>237 What a look costs</li>
+    <li>251 The living camp</li>
     <li>253 Gathering trips in the simulation</li>
   </ul>
 </aside>
