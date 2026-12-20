@@ -1,9 +1,9 @@
 # 255 — The kiln in the simulation
 
-- **Status:** in-progress
+- **Status:** landed on dev (2026-12-20)
 - **Milestone:** Camp works
 - **Depends on:** 049, 052, 253
-- **Pull request:** —
+- **Pull request:** [#254](https://github.com/zakpruitt/colony/pull/254)
 
 ## Intent
 

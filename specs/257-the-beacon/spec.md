@@ -1,6 +1,6 @@
 # 257 — The Beacon in the simulation
 
-- **Status:** provisional
+- **Status:** in-progress, provisional
 - **Milestone:** Camp works
 - **Depends on:** 255
 - **Pull request:** —
