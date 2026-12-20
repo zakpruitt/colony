@@ -10,19 +10,20 @@ extends Control
 ## ([ShopPips]); under that what the upgrade gives now in plain [code]bone[/code],
 ## [code]>[/code] in [code]faint[/code] and what the next rank gives, [code]gold[/code] when it
 ## can be bought now ([code]Damage and healing +15%  >  +20%[/code]).
-## At the right a buy button [constant BUTTON_WIDE] wide with the price, always written
-## [code]149 gold + 6[/code] and the resource's icon (its numbers shortened when they would not
-## fit, never its words), which offers while the party can pay and is off (dashed,
+## At the right a buy button ([PriceButton]) [constant BUTTON_WIDE] wide with the price, always
+## the gold coin, [code]149 + 6[/code] and the resource's icon (its numbers shortened when they
+## would not fit), which offers while the party can pay and is off (dashed,
 ## [code]faint[/code]) while it cannot; then the second line says what is missing instead, in
 ## [code]soft[/code] ([code]Needs 12 more clay, from The Claypits[/code]). At the top rank the
 ## button gives way to a tick and [code]Mastered[/code], and the whole row turns
 ## [code]soft[/code] with no rank written: a finished row reads quieter than one to buy.
 ## A row of the Colony's shelf, whose ranks cost some of every resource, has a wider button
-## ([constant EACH_BUTTON_WIDE]) whose price reads [code]4,000 gold + 2 of each[/code]. While its
-## guardian stands it is dim ([constant CLOSED_ALPHA]), shows no price and says when it opens in
-## the second line's place ([code]Opens when the Slime King falls[/code]). An upgrade of the bench
-## or of the time away says what it does now in the colony's own numbers in place of the second
-## line's numbers ([method colony_line]): [code]4 benched heroes: +32% resources[/code].
+## ([constant EACH_BUTTON_WIDE]) whose price reads [code]4,000 + 2 of each[/code] after the
+## coin. While its guardian stands it is dim ([constant CLOSED_ALPHA]), shows no price and says
+## when it opens in the second line's place ([code]Opens when the Slime King falls[/code]). An
+## upgrade of the bench or of the time away says what it does now in the colony's own numbers in
+## place of the second line's numbers ([method colony_line]): [code]4 benched heroes: +32%
+## resources[/code].
 ##
 ## [method refresh] reads everything from the simulation every frame the Camp is open, and words
 ## the row only when what it shows has changed; it draws itself again only when its rank, the
@@ -36,13 +37,13 @@ extends Control
 
 ## The row's size and its parts' places, in UI pixels: the picture's box, the gap either side of
 ## the text column, the buy button's width, the tops of the two lines and of the pips.
-const WIDTH: int = 410
+const WIDTH: int = 390
 const HEIGHT: int = 48
 const BOX: int = 38
 const GAP: int = 6
 const SCROLL_INSET: int = 8
-const BUTTON_WIDE: int = 116
-const EACH_BUTTON_WIDE: int = 158
+const BUTTON_WIDE: int = 106
+const EACH_BUTTON_WIDE: int = 147
 ## How strongly a row waiting for its guardian is drawn.
 const CLOSED_ALPHA: float = 0.5
 const FIRST_LINE: int = 6
@@ -97,7 +98,7 @@ var next_label: Label
 ## embers"; "" else.
 var needs_label: Label
 ## Buys the next rank: its text is the price, its icon the resource's from the rank that costs it.
-var buy_button: UiButton
+var buy_button: PriceButton
 ## [constant MASTERED], in the button's place at the top rank, after its tick.
 var mastered_label: Label
 var mastered_check: CheckMark
@@ -173,7 +174,7 @@ func _init(upgrade_id: StringName, index: int) -> void:
 	needs_label.size = Vector2(column.size.x, UiText.LINE_HEIGHT)
 	needs_label.visible = false
 	add_child(needs_label)
-	buy_button = UiButton.new("")
+	buy_button = PriceButton.new()
 	buy_button.name = "Buy"
 	buy_button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	# The price is drawn in the plain weight, so it is measured in it.
@@ -266,22 +267,28 @@ static func is_milestone(def: UpgradeDef, rank: int) -> bool:
 	return rank > 0 and (rank % 5 == 0 or rank >= def.max_rank)
 
 
-## A price as the buy button shows it, always in the same words: "91 gold", or "91 gold + 4"
-## when it costs the resource too (its icon follows). Numbers too long for the button are
-## shortened, the gold first: "34.9k gold + 113", then "34.9k gold + 1.5k".
+## A price as the buy button shows it, always the same way: the gold coin ([PriceButton]) then
+## "91", or "91 + 4" when it costs the resource too (its icon follows). Numbers too long for the
+## button are shortened, the gold first: "34.9k + 113", then "34.9k + 1.5k".
 static func price_text(gold: int, resource: int) -> String:
 	if resource <= 0:
-		return "%s gold" % UiFormat.group_thousands(gold)
-	var room: float = BUTTON_WIDE - 2 * (UiTheme.BUTTON_PAD_X + 1) - ResourceIcon.SIZE.x - 4
-	return _price_in("%s gold + %s", gold, resource, room)
+		return UiFormat.group_thousands(gold)
+	var room: float = (
+		BUTTON_WIDE
+		- 2 * (UiTheme.BUTTON_PAD_X + 1)
+		- ResourceIcon.SIZE.x
+		- 4
+		- PriceButton.COIN_ROOM
+	)
+	return _price_in("%s + %s", gold, resource, room)
 
 
 ## The price of a rank costing [param gold] gold and [param each] of every resource, as its
-## button shows it, in the words every price has: "4,000 gold + 2 of each", "5.3M gold + 213 of
-## each", "999M gold + 99.9k of each".
+## button shows it after the gold coin, as every price is: "4,000 + 2 of each", "5.3M + 213 of
+## each", "999M + 99.9k of each".
 static func price_of_each_text(gold: int, each: int) -> String:
-	var room: float = EACH_BUTTON_WIDE - 2 * (UiTheme.BUTTON_PAD_X + 1)
-	return _price_in("%s gold + %s of each", gold, each, room)
+	var room: float = EACH_BUTTON_WIDE - 2 * (UiTheme.BUTTON_PAD_X + 1) - PriceButton.COIN_ROOM
+	return _price_in("%s + %s of each", gold, each, room)
 
 
 ## [param words] filled with [param gold] and [param more], whole if that fits [param room] UI
@@ -479,21 +486,27 @@ static func needs_for(def: UpgradeDef, gold: int, resource: int) -> String:
 
 ## What a rank of [param def] short [param short] of its resource trades for it, in words that
 ## fit the row, from [param paid] ([method Upgrades.payment]): "Trades 28 embers for the 7 old
-## bones it lacks", "Trades 20 embers and 8 clay for the 7 old bones it lacks", or, too long,
-## "Trades 20 embers and 8 clay for 7 old bones".
+## bones it lacks"; too long, "Trades 28 embers for 7 old bones", and with more than one paying
+## and still too long, all they pay as one: "Trades 28 others for 7 old bones" (the card names
+## each).
 static func swap_for(def: UpgradeDef, short: int, paid: Dictionary[StringName, int]) -> String:
 	var parts: PackedStringArray = []
+	var over_all: int = 0
 	for taken: StringName in paid:
 		if taken != def.resource:
+			over_all += paid[taken]
 			var count: String = UiFormat.group_thousands(paid[taken])
 			parts.append("%s %s" % [count, ResourceIcon.named(taken, paid[taken])])
 	var pays: String = _listed(parts)
 	var lacks: String = (
 		"%s %s" % [UiFormat.group_thousands(short), ResourceIcon.named(def.resource, short)]
 	)
-	var said: String = _trades(pays, lacks, true)
-	if _fits(said, text_column().size.x):
-		return said
+	var room: float = text_column().size.x
+	for said: String in [_trades(pays, lacks, true), _trades(pays, lacks, false)]:
+		if _fits(said, room):
+			return said
+	if parts.size() > 1:
+		return _trades("%s others" % UiFormat.group_thousands(over_all), lacks, false)
 	return _trades(pays, lacks, false)
 
 

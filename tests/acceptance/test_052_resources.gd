@@ -357,7 +357,7 @@ func test_r5_the_shop_says_what_is_missing() -> void:
 	# Spec 059 R2: one buy button carries the whole price, the resource with its icon, and a row
 	# that cannot be paid says what is missing.
 	var armor: ShopRow = rows[&"stout_armor"]
-	assert_eq(armor.buy_button.text, "78 gold + 4", "both prices: the gold and the clay")
+	assert_eq(armor.buy_button.text, "78 + 4", "both prices: the gold (its coin) and the clay")
 	assert_eq(armor.buy_button.icon, ResourceIcon.texture(CLAY), "beside its icon")
 	assert_eq(armor.needs_label.text, "", "nothing missing")
 	assert_true(armor.affordable() and not armor.buy_button.disabled, "it can be bought")

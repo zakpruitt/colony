@@ -131,15 +131,13 @@ func test_r1_a_card_per_upgrade() -> void:
 	var armor: ShopRow = _row(main, ARMOR)
 	var medicine: ShopRow = _row(main, MEDICINE)
 	assert_true(blades.buy_button.offers, "offering when the party can pay")
-	assert_eq(
-		blades.buy_button.text, "%s gold" % UiFormat.group_thousands(sim.upgrades.cost(BLADES))
-	)
+	assert_eq(blades.buy_button.text, UiFormat.group_thousands(sim.upgrades.cost(BLADES)))
 	assert_null(blades.buy_button.icon, "gold alone before rank 4")
 	assert_eq(armor.buy_button.look(), &"off", "off when it cannot")
 	var clay: int = sim.upgrades.resource_cost(ARMOR)
 	assert_eq(
 		armor.buy_button.text,
-		"%s gold + %d" % [UiFormat.group_thousands(sim.upgrades.cost(ARMOR)), clay],
+		"%s + %d" % [UiFormat.group_thousands(sim.upgrades.cost(ARMOR)), clay],
 		"the whole price"
 	)
 	assert_eq(armor.buy_button.icon, ResourceIcon.texture(CLAY), "the resource with its icon")

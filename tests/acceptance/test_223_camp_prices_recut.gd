@@ -201,9 +201,10 @@ func test_r4_the_row_says_so() -> void:
 	await _frames()
 	var blades: ShopRow = _shop_row(main, BLADES)
 	assert_true(blades.needs_label.is_visible_in_tree(), "the line shows")
-	assert_eq(
-		blades.needs_label.text, "Trades 28 embers for the 7 old bones it lacks", "one resource"
-	)
+	# The longer words when the row has room for them (ShopRow.swap_for).
+	assert_string_starts_with(blades.needs_label.text, "Trades 28 embers for ", "one resource")
+	assert_string_contains(blades.needs_label.text, "7 old bones", "for what it lacks")
+	assert_false(blades.needs_label.text.ends_with(ShopRow.CUT), "one resource: whole")
 	assert_eq(_colour(blades.needs_label), UiColours.colour(&"soft"), "in the Needs voice")
 	assert_false(blades.now_label.is_visible_in_tree(), "in the Needs place")
 	assert_true(blades.buy_button.offers and not blades.buy_button.disabled, "it offers")
@@ -216,10 +217,15 @@ func test_r4_the_row_says_so() -> void:
 	sim.party.set_resource(CLAY, 9)
 	_frame(main, 0)
 	await _frames()
-	assert_string_starts_with(
-		blades.needs_label.text, "Trades 20 embers and 8 clay for ", "two resources"
+	# Both named when the row has room, else what they pay as one (the card names each).
+	assert_has(
+		[
+			"Trades 20 embers and 8 clay for 7 old bones",
+			"Trades 28 others for 7 old bones",
+		],
+		blades.needs_label.text,
+		"two resources"
 	)
-	assert_string_contains(blades.needs_label.text, "7 old bones", "for what it lacks")
 	assert_false(blades.needs_label.text.ends_with(ShopRow.CUT), "whole, not cut")
 	assert_true(blades.buy_button.offers, "still offering")
 	# Uncoverable: what it needs and where from, as before.

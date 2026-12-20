@@ -225,7 +225,7 @@ func test_r2_the_price_says_whether_it_can_be_paid() -> void:
 	var armor: ShopRow = _row_for(shop, ARMOR)
 	var medicine: ShopRow = _row_for(shop, MEDICINE)
 	var purse: ShopRow = _row_for(shop, PURSE)
-	# With the price in hand: it offers, 96 wide, at the right.
+	# With the price in hand: it offers, as wide as every price, at the right.
 	assert_true(blades.buy_button.offers and not blades.buy_button.disabled, "with gold: offers")
 	assert_eq(blades.buy_button.look(), &"offers", "drawn offering")
 	var wide: float = ShopRow.BUTTON_WIDE
@@ -235,6 +235,12 @@ func test_r2_the_price_says_whether_it_can_be_paid() -> void:
 		blades.buy_button.text, UiFormat.group_thousands(sim.upgrades.cost(BLADES)), "its gold"
 	)
 	assert_eq(blades.buy_button.icon, ResourceIcon.texture(&"old_bones"), "and what else it needs")
+	# Gold is the coin before the numbers, as in the purse: the words carry only numbers.
+	assert_false(blades.buy_button.text.contains("gold"), "no word for the gold")
+	var coin: Rect2 = blades.buy_button.coin_drawn
+	assert_true(coin.has_area(), "the coin is drawn")
+	assert_lt(coin.end.x, blades.buy_button.name_rect().position.x, "before the numbers")
+	assert_gte(coin.position.x, 1.0, "inside the button")
 	assert_false(blades.needs_label.is_visible_in_tree(), "no Needs line")
 	# Short of the resource: off, and the second line says what it needs and where from.
 	assert_true(armor.buy_button.disabled and not armor.buy_button.offers, "without: off")

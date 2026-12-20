@@ -346,7 +346,7 @@ func test_r4_a_third_tab_at_the_camp() -> void:
 	await _frames()
 	assert_true(banner.is_visible_in_tree(), "the Colony tab shows War Banner")
 	assert_false(blades.is_visible_in_tree(), "and not the Camp's")
-	assert_eq(banner.buy_button.text, "4,000 gold + 1 of each", "the price's words")
+	assert_eq(banner.buy_button.text, "4,000 + 1 of each", "the price's words, after the coin")
 	assert_true(banner.buy_button.is_visible_in_tree(), "on its button")
 	assert_true(banner.buy_button.offers, "which offers")
 	assert_eq(banner.modulate.a, 1.0, "an open row is not dim")
