@@ -557,8 +557,10 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
 - **Shop cards** (spec 065): each `ShopRow` draws its picture at twice native size on the control
   that bursts; the rank is written once, in `rank / most`, where a bought rank rolls
   (`ShopRow._draw_roll`). Its buy button, a `PriceButton`, draws the gold coin
-  (`HeroLooksMarks.coin_picture`) before the price's numbers, so a price's words are only numbers
-  and fit a narrow button. `ShopPips` groups ranks in fives. The row shows
+  (`HeroLooksMarks.coin_picture`) before the price's numbers and the resource's icon after them,
+  centred as one, so a price's words are only numbers and fit a narrow button; a Colony price
+  draws every resource's icon there (`PriceButton.show_each`), a line under each the party is
+  short of. `ShopPips` groups ranks in fives. The row shows
   what the upgrade gives now and next, its stat named by `UpgradeDef.gives` (a view hint no rule reads). The simulation's `UPGRADE_BOUGHT` does not say who bought, so `ShopWindow`
   remembers each ask of the player's with its tick: a purchase heard on the tick after its ask is the
   player's (it bursts through `Main`'s `ShopWindow.moment`), any other auto-buy's. Only a fresh purchase

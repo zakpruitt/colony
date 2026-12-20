@@ -11,15 +11,16 @@ extends Control
 ## [code]>[/code] in [code]faint[/code] and what the next rank gives, [code]gold[/code] when it
 ## can be bought now ([code]Damage and healing +15%  >  +20%[/code]).
 ## At the right a buy button ([PriceButton]) [constant BUTTON_WIDE] wide with the price, always
-## the gold coin, [code]149 + 6[/code] and the resource's icon (its numbers shortened when they
-## would not fit), which offers while the party can pay and is off (dashed,
+## the gold coin, [code]149 + 6[/code] and the resource's icon centred as one (its numbers
+## shortened when they would not fit), which offers while the party can pay and is off (dashed,
 ## [code]faint[/code]) while it cannot; then the second line says what is missing instead, in
 ## [code]soft[/code] ([code]Needs 12 more clay, from The Claypits[/code]). At the top rank the
 ## button gives way to a tick and [code]Mastered[/code], and the whole row turns
 ## [code]soft[/code] with no rank written: a finished row reads quieter than one to buy.
 ## A row of the Colony's shelf, whose ranks cost some of every resource, has a wider button
-## ([constant EACH_BUTTON_WIDE]) whose price reads [code]4,000 + 2 of each[/code] after the
-## coin. While its guardian stands it is dim ([constant CLOSED_ALPHA]), shows no price and says
+## ([constant EACH_BUTTON_WIDE]) whose price reads [code]4,000 + 2[/code] after the coin, then
+## every resource's icon, those the party is short of marked ([method PriceButton.show_each]).
+## While its guardian stands it is dim ([constant CLOSED_ALPHA]), shows no price and says
 ## when it opens in the second line's place ([code]Opens when the Slime King falls[/code]). An
 ## upgrade of the bench or of the time away says what it does now in the colony's own numbers in
 ## place of the second line's numbers ([method colony_line]): [code]4 benched heroes: +32%
@@ -277,18 +278,24 @@ static func price_text(gold: int, resource: int) -> String:
 		BUTTON_WIDE
 		- 2 * (UiTheme.BUTTON_PAD_X + 1)
 		- ResourceIcon.SIZE.x
-		- 4
+		- PriceButton.ICON_GAP
 		- PriceButton.COIN_ROOM
 	)
 	return _price_in("%s + %s", gold, resource, room)
 
 
 ## The price of a rank costing [param gold] gold and [param each] of every resource, as its
-## button shows it after the gold coin, as every price is: "4,000 + 2 of each", "5.3M + 213 of
-## each", "999M + 99.9k of each".
+## button shows it between the gold coin and every resource's icon ([PriceButton]): "4,000 + 2",
+## "5.3M + 213", "999M + 99.9k".
 static func price_of_each_text(gold: int, each: int) -> String:
-	var room: float = EACH_BUTTON_WIDE - 2 * (UiTheme.BUTTON_PAD_X + 1) - PriceButton.COIN_ROOM
-	return _price_in("%s + %s of each", gold, each, room)
+	var room: float = (
+		EACH_BUTTON_WIDE
+		- 2 * (UiTheme.BUTTON_PAD_X + 1)
+		- PriceButton.strip_width(Content.resource_ids().size())
+		- PriceButton.ICON_GAP
+		- PriceButton.COIN_ROOM
+	)
+	return _price_in("%s + %s", gold, each, room)
 
 
 ## [param words] filled with [param gold] and [param more], whole if that fits [param room] UI
@@ -592,6 +599,8 @@ func refresh(upgrades: Upgrades, party: Party, delta: float) -> void:
 			buy_button.text = text
 		var shows_icon: bool = needed > 0 and not def.every_resource
 		buy_button.icon = ResourceIcon.texture(def.resource) if shows_icon else null
+	if def.every_resource:
+		buy_button.show_each(Content.resource_ids(), _each_lacking(needed, party))
 	buy_button.disabled = maxed or not _affordable
 	buy_button.offers = _affordable and not maxed
 	var needs: String = fit_needs(
@@ -610,6 +619,15 @@ func _says_gold(def: UpgradeDef, short_resource: int, upgrades: Upgrades, party:
 	if short_resource == 0:
 		return true
 	return def.every_resource and upgrades.has_resource_for(id, party)
+
+
+## For a rank costing [param needed] of every resource, whether [param party] is short of each, in
+## [method Content.resource_ids] order.
+static func _each_lacking(needed: int, party: Party) -> Array[bool]:
+	var short: Array[bool] = []
+	for held_id: StringName in Content.resource_ids():
+		short.append(party.resource(held_id) < needed)
+	return short
 
 
 ## What a rank of [param def] is short of, of its resource or, for one priced in every resource,

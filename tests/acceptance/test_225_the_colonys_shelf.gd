@@ -346,7 +346,12 @@ func test_r4_a_third_tab_at_the_camp() -> void:
 	await _frames()
 	assert_true(banner.is_visible_in_tree(), "the Colony tab shows War Banner")
 	assert_false(blades.is_visible_in_tree(), "and not the Camp's")
-	assert_eq(banner.buy_button.text, "4,000 + 1 of each", "the price's words, after the coin")
+	assert_eq(banner.buy_button.text, "4,000 + 1", "the price's words, after the coin")
+	var ids: Array[StringName] = Content.resource_ids()
+	assert_eq(banner.buy_button.each, ids, "then every resource, by its icon")
+	assert_eq(banner.buy_button.each_drawn.size(), ids.size(), "each one drawn")
+	var words: Rect2 = banner.buy_button.name_rect()
+	assert_lt(words.end.x, banner.buy_button.each_drawn[0].position.x, "after the words")
 	assert_true(banner.buy_button.is_visible_in_tree(), "on its button")
 	assert_true(banner.buy_button.offers, "which offers")
 	assert_eq(banner.modulate.a, 1.0, "an open row is not dim")
@@ -367,6 +372,17 @@ func test_r4_a_third_tab_at_the_camp() -> void:
 	sim.party.set_resource(EMBERS, 2)
 	shop.advance(0.0)
 	assert_eq(banner.needs_label.text, "Needs 1 more glowcap", "uncovered: the resource")
+	await _frames()
+	var price: PriceButton = banner.buy_button
+	var short_at: int = ids.find(GLOWCAPS)
+	assert_true(price.lacking[short_at], "the button knows the glowcaps are short")
+	assert_eq(price.marks_drawn.size(), 1, "and marks that one alone")
+	var marked: Rect2 = price.each_drawn[short_at]
+	assert_between(price.marks_drawn[0].get_center().x, marked.position.x, marked.end.x, "under it")
+	assert_gt(price.marks_drawn[0].position.y, marked.end.y, "below its icon")
+	for i: int in ids.size():
+		var tint: Color = Color.WHITE if i == short_at else UiButton.ICON_OFF
+		assert_eq(price.each_tints[i], tint, "%s: the short one whole, the rest dim" % ids[i])
 	sim.party.set_resource(GLOWCAPS, 2)
 	sim.party.gold = 4_000
 	shop.advance(0.0)

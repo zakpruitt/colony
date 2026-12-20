@@ -209,6 +209,9 @@ func test_r2_a_colony_price_past_999() -> void:
 				var inside := Rect2(Vector2.ONE, button.size - Vector2(2, 2))
 				var ink: Rect2 = button.name_rect()
 				assert_true(inside.encloses(ink), "%s: '%s' %s inside" % [what, button.text, ink])
+				var icons: Rect2 = button.icon_rect()
+				assert_true(inside.encloses(icons), "%s: the icons inside" % what)
+				assert_lt(ink.end.x, icons.position.x, "%s: the icons after the words" % what)
 				var tip: String = row.tip_text(sim)
 				assert_string_contains(tip, "%s gold" % UiFormat.group_thousands(gold), what)
 				assert_string_contains(
