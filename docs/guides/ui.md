@@ -53,6 +53,10 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   all while its window is closed, disable its `process_mode` (they inherit it) and advance all four
   yourself (`CampScene.advance`). A closed window's contents are hidden, so they draw nothing, but
   their `_process` still runs.
+  `ScrollContainer.ensure_control_visible` on a tab shown that same moment does nothing: its rows
+  have no place until the frame's layout. Defer it (`ShopWindow._on_thing_picked`). Overlapping
+  boxes in the scene (`CampThings`' palisade behind the rest) answer `UiTip.point_at` by the
+  order they were given tips, not their order in the tree: give the hindmost its tip last.
   On Looks, the figure stays put while the list scrolls. Its rows are 22 px tall, 6 px under a
   heading. Keep the list fitted to the visible page when windows cascade. Check `test_235` R5
   in both rooms, including pointing at a partly clipped row. Whatever animates on a hero window fails
