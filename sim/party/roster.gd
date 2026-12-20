@@ -12,6 +12,10 @@ extends RefCounted
 ## How many heroes go down.
 const FIELD_SIZE: int = 4
 
+## The trips: a benched hero with one, out or back with its haul not collected, is not swapped in.
+## Set by [Simulation]; none without.
+var gathering: Gathering
+
 var _party: Party
 var _expedition: Expedition
 ## Classes asked for by [method recruit], recruited in order on the next step.
@@ -38,9 +42,9 @@ func recruit(class_id: StringName) -> void:
 
 ## Asks for benched hero [param bench_id] to go down in place of [param field_id], on the first
 ## step on which the party rests at camp. Ids that are not a benched hero and one going down
-## do nothing.
+## do nothing, and so does a benched hero with a trip ([Gathering]).
 func swap(bench_id: int, field_id: int) -> void:
-	if _is_benched(bench_id) and _is_fielded(field_id):
+	if _is_benched(bench_id) and _is_fielded(field_id) and not _has_trip(bench_id):
 		_swaps.append(Vector2i(bench_id, field_id))
 
 
@@ -130,7 +134,7 @@ func apply(tick: int) -> Array[SimEvent]:
 	_swaps = []
 	for swap_asked: Vector2i in swaps:
 		# One swapped already may have moved either hero: such a swap is dropped.
-		if _is_benched(swap_asked.x) and _is_fielded(swap_asked.y):
+		if _is_benched(swap_asked.x) and _is_fielded(swap_asked.y) and not _has_trip(swap_asked.x):
 			_field(swap_asked.x, swap_asked.y, tick, events)
 	return events
 
@@ -179,6 +183,10 @@ func _is_benched(id: int) -> bool:
 		if hero.id == id:
 			return true
 	return false
+
+
+func _has_trip(id: int) -> bool:
+	return gathering != null and gathering.state_of(id) != Gathering.State.NONE
 
 
 func _is_fielded(id: int) -> bool:

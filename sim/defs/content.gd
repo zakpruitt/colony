@@ -24,6 +24,7 @@ enum Kind {
 	GATES,
 	COSMETICS,
 	PETS,
+	TRIPS,
 }
 
 const DATA_DIR: String = "res://data"
@@ -64,6 +65,7 @@ const KINDS: Array[Dictionary] = [
 		"order": Order.BY_ORDER
 	},
 	{"folder": "pets", "def": preload("res://sim/defs/pet_def.gd"), "order": Order.BY_ORDER},
+	{"folder": "trips", "def": preload("res://sim/defs/trip_def.gd"), "order": Order.BY_ORDER},
 ]
 
 ## Per kind, its definitions by key.
@@ -191,6 +193,16 @@ static func pet(id: StringName) -> PetDef:
 ## Every pet id, by [member PetDef.order], then id.
 static func pet_ids() -> Array[StringName]:
 	return _ids_of(Kind.PETS)
+
+
+## The gathering trip with this id, or null if there is none.
+static func trip(id: StringName) -> TripDef:
+	return _find(Kind.TRIPS, id)
+
+
+## Every trip id, by [member TripDef.order], then id.
+static func trip_ids() -> Array[StringName]:
+	return _ids_of(Kind.TRIPS)
 
 
 ## The first area, in area order, that gives resource [param id]; &"" when none does.
