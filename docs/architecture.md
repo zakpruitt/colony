@@ -870,6 +870,19 @@ loads on either with the same progress.
   without it loads with nothing built, so the version stays 13. Refused by name: an unknown workshop
   or material, a level below 1 or past the last, more batches than the level holds, and any negative
   number (`works.workshops.kiln.held`).
+- **The Beacon (spec 257).** A great work is content (`GreatWorkDef`, `data/great_works/`, listed by
+  id): the `material` every stage is paid in and its stages as even lists (`stage_names`,
+  `stage_lines`, `stage_prices`). `Works.raise(id)` builds the next stage on the next step
+  (`GREAT_WORK_RAISED`, `source_id` the work's place in `Content.great_work_ids()`, `amount` the stage
+  reached) when the store holds its price, paid then; two in one step build two when both can be paid.
+  `stage(id)` is the stages built, `can_raise(id)` whether the next can be paid now. `Works.stages` is
+  public only so `WorksSave` can restore it: `Works` stands at gdlint's 20 public methods, so a fourth
+  great-work method goes on a small class of its own. Nothing outside `Works` reads a stage in the
+  simulation: it changes no number of the fight, gold or XP. `Works.any()` is true once a workshop or
+  a stage is built, so a stage with no workshop is still hashed and saved; a stage adds a hash part
+  only once built. `WorksSave` writes `great_works` (id to stage) beside `workshops` and `materials`,
+  only once a stage is built; `works` without it, or no `works`, loads with none. Refused by name: an
+  unknown great work, a stage below 0 or past the last (`works.great_works.beacon`).
 - **A pet on screen (spec 240).** `World.pet` (`PetView`, `game/world/pet_view.gd`) shows the pet
   `Simulation.pets.fielded` names and nothing else. With none fielded and none fading it holds no
   node and `busy()` is false, so `World.sync` skips it and `WorldCast` adds nothing. Its figure
