@@ -1,9 +1,9 @@
 # 253 — Gathering trips in the simulation
 
-- **Status:** in-progress
+- **Status:** landed on dev (2026-12-20)
 - **Milestone:** Camp works
 - **Depends on:** 049, 052, 112, 226
-- **Pull request:** —
+- **Pull request:** [#253](https://github.com/zakpruitt/colony/pull/253)
 
 ## Intent
 

@@ -1,6 +1,6 @@
 # 255 — The kiln in the simulation
 
-- **Status:** approved (2026-12-20)
+- **Status:** in-progress
 - **Milestone:** Camp works
 - **Depends on:** 049, 052, 253
 - **Pull request:** —
