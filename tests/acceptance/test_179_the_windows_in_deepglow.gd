@@ -566,7 +566,7 @@ func test_r6_the_map() -> void:
 	assert_eq(here.light(), &"mossy_hollow_light")
 	assert_eq(_colour(here.name_label), UiColours.of_area(MOSSY).colour, "its light's colour")
 	assert_eq(here.tag_label.text, AreaMapRow.HERE, "setup: the party is here")
-	assert_eq(_colour(here.tag_label), _ui(&"soft"), "Here is soft")
+	assert_eq(_colour(here.tag_label), _ui(&"bone"), "Here is bone")
 	assert_eq(_colour(here.level_label), _ui(&"bone"), "an open area's level")
 	assert_eq(_colour(here.stages_label), _ui(&"soft"), "and its stages")
 	# The party's area: a line in its light down its left, on the row.
@@ -577,7 +577,7 @@ func test_r6_the_map() -> void:
 	var closed: AreaMapRow = map.row(CLAYPITS)
 	assert_false(closed.is_open, "setup: the Claypits are closed")
 	assert_eq(_colour(closed.name_label), _ui(&"faint"), "a closed name is faint")
-	assert_eq(_colour(closed.level_label), _ui(&"soft"), "what opens it is soft")
+	assert_eq(_colour(closed.level_label), _ui(&"bone"), "what opens it reads as a goal, in bone")
 	assert_eq(_colour(closed.stages_label), _ui(&"faint"), "its level faint")
 	assert_eq(closed.line_drawn.get_area(), 0.0, "no line where the party is not")
 	assert_eq(closed.drawn_rects.size(), 0, "no plate")
