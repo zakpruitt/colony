@@ -386,7 +386,7 @@ func _show_trip(card: RosterCard) -> void:
 			card.show_trip(
 				state,
 				(
-					"Gathering %s in %s · back in %s"
+					"Gathering %s in %s, back in %s"
 					% [ResourceIcon.plural(resource), ResourceIcon.in_sentence(area), left]
 				),
 				_trip_tip(id)

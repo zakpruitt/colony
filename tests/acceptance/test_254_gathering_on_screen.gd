@@ -227,7 +227,7 @@ func test_r2_a_hero_out() -> void:
 	var card: RosterCard = _card(shop.heroes, ranger)
 	assert_false(card.level_label.is_visible_in_tree(), "no Level N")
 	var line: Array[String] = _shown_words(card)
-	assert_has(line, "Gathering clay in the Claypits · back in 1:12", "where and how long")
+	assert_has(line, "Gathering clay in the Claypits, back in 1:12", "where and how long")
 	var words: Label = null
 	for label: Label in card.find_children("*", "Label", true, false):
 		if label.text.begins_with("Gathering"):
@@ -252,7 +252,7 @@ func test_r2_a_hero_out() -> void:
 	_frame(main, 0)
 	await _frames()
 	card = _card(shop.heroes, ranger)
-	var longest: String = "Gathering old bones in the Old Crypt · back in under a minute"
+	var longest: String = "Gathering old bones in the Old Crypt, back in under a minute"
 	assert_eq(card.trip_label.text.replace("\n", " "), longest, "the longest words")
 	var whole: Rect2 = card.get_global_rect()
 	assert_eq(whole.size.x, card.custom_minimum_size.x, "the card no wider")
@@ -419,7 +419,7 @@ func test_r6_time_reads() -> void:
 	assert_eq(shop.campsite.names[0].text, "1:11", "the pennant a minute on")
 	assert_has(
 		_shown_words(_card(shop.heroes, ranger)),
-		"Gathering clay in the Claypits · back in 1:11",
+		"Gathering clay in the Claypits, back in 1:11",
 		"the card a minute on"
 	)
 	# Closed: nothing worded, though the trip runs on.

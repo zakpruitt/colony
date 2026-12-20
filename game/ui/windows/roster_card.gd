@@ -40,7 +40,7 @@ const SEND: String = "Send"
 const CALL_HOME: String = "Call home"
 const COLLECT: String = "Collect"
 ## Where a trip's words too long for one line break.
-const TRIP_BREAK: String = " · "
+const TRIP_BREAK: String = ", "
 ## UI pixels above and below the swap button's words.
 const SWAP_PAD_Y: int = 2
 ## UI pixels: the space inside the card's edge, and the gaps between its portrait and its words
@@ -329,7 +329,7 @@ func show_trip(state: Gathering.State, shown: String, tip: String) -> void:
 
 
 ## [param shown] on one line if it fits beside the trip button, else broken after its
-## [code] · [/code] onto two.
+## comma onto two.
 func _fitted(shown: String) -> String:
 	var room: float = custom_minimum_size.x - 2 * PAD - BOX.x - GAP - 2 * LINE_GAP - trip_wide()
 	if UiText.width(shown) <= room or not shown.contains(TRIP_BREAK):
