@@ -137,16 +137,20 @@ func restore(
 ## on the tick its length ends), then the commands asked for, in order. Returns the events,
 ## stamped [param tick]; on a step with nothing done, a shared read-only empty list.
 func apply(tick: int) -> Array[SimEvent]:
-	if _out == 0 and _asked.is_empty():
-		return _none
-	var events: Array[SimEvent] = []
+	var ended: bool = false
 	if _out > 0:
 		for hero_id: int in _trips:
 			var trip: Trip = _trips[hero_id]
-			if trip.back:
-				continue
-			trip.ticks_left -= 1
-			if trip.ticks_left <= 0:
+			if not trip.back:
+				trip.ticks_left -= 1
+				ended = ended or trip.ticks_left <= 0
+	if not ended and _asked.is_empty():
+		return _none
+	var events: Array[SimEvent] = []
+	if ended:
+		for hero_id: int in _trips:
+			var trip: Trip = _trips[hero_id]
+			if not trip.back and trip.ticks_left <= 0:
 				_end(hero_id, trip, trip.haul, false, tick, events)
 	var asked: Array[Array] = _asked
 	_asked = []
