@@ -422,3 +422,13 @@ worth hunting. All of these are provisional, merge into `dev` and wait for his p
 | 248 | [Champions in the simulation](248-champions/spec.md) (one monster in forty is tougher and worth far more): landed ([#247](https://github.com/zakpruitt/colony/pull/247); gold 3 times, XP and the resource 2; the Colony maxed at 257 h on average, all eight at 100 at 214) | 246 |
 | 249 | [Champions seen](249-champions-seen/spec.md) (the ring, the crown, the callout, the journal and the away report): landed ([#248](https://github.com/zakpruitt/colony/pull/248)) | 247, 248 |
 | 250 | [A refused save is kept](250-a-refused-save-is-kept/spec.md) (the backup is tried before a new game starts, and a refused file is never written over): landed ([#250](https://github.com/zakpruitt/colony/pull/250)) | 014, 140 |
+
+### Camp works (2026-12-20 on)
+
+Zak asked for a deeper Camp with upgrades that are seen: a living camp to look into, benched heroes sent
+gathering, a kiln that combines two zone resources, and one great work raised in stages. His decisions are
+in each spec. Each is approved by him before its lane starts.
+
+| Spec | Status | Depends on |
+|---|---|---|
+| 251 | [The living camp](251-the-living-camp/spec.md) (the Camp as the big window: a scene under an open sky, the bench at the fire as real figures, the tabs under it; nothing counted changes): approved (2026-12-20) | 059, 114, 212, 225, 236, 241 |
