@@ -504,7 +504,7 @@ func _fill_longest(main: Main) -> void:
 ## default places; the Camp, opened alone, is held to its own fit (spec 251's R2), and with all
 ## three open they may overlap.
 func test_r8_fits_both_rooms() -> void:
-	var groups: Array[Array] = [[AreaMapWindow.ID, TallyWindow.ID], [ShopWindow.ID]]
+	var groups: Array[Array] = [[ShopWindow.ID], [AreaMapWindow.ID, TallyWindow.ID]]
 	for room: Vector2i in [ROOM_SMALL, ROOM_LARGE]:
 		var main: Main = _start(room)
 		var ui: UiRoot = main.ui
