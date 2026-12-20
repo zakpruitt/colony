@@ -266,7 +266,7 @@ func test_r5_a_closed_window_does_no_work() -> void:
 		main.ui.windows.open_window(ShopWindow.ID)
 		var gold: int = sim.upgrades.cost(row.id)
 		assert_eq(
-			row.buy_button.text, "%s gold" % UiFormat.group_thousands(gold), "%s: price" % what
+			row.buy_button.text, UiFormat.group_thousands(gold), "%s: price" % what
 		)
 		assert_eq(row.buy_button.disabled, sim.party.gold < gold, "%s: affordable" % what)
 		main.ui.windows.open_window(AreaMapWindow.ID)
