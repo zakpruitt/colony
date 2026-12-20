@@ -107,7 +107,7 @@ effects, skins for the other six classes, and ability skins for the other three 
 class come with the specs that draw them.</p></div>
 <h2 id="resources">Resources</h2>
 <p>Each area has a resource of its own, and only that area's monsters drop it. Resources pay for the later
-ranks of camp upgrades, every rank of the Colony's, and for recruits, so they are the reason to go back to an area, or push into a new one.</p>
+ranks of camp upgrades, every rank of the Colony's, and for recruits, so they are the reason to go back to an area, or push into a new one. A benched hero can also fetch some on a <a href="#trips">gathering trip</a>.</p>
 <div class="cards"><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Glowcap" title="Glowcap" style="width:48px;height:48px;background-image:url(sprites/ui/resource_icons.png);background-position:-0px 0;background-size:192px 48px"></span></span><figcaption><strong>Glowcaps</strong>Mossy Hollow</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Clay" title="Clay" style="width:48px;height:48px;background-image:url(sprites/ui/resource_icons.png);background-position:-48px 0;background-size:192px 48px"></span></span><figcaption><strong>Clay</strong>The Claypits</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Old bone" title="Old bone" style="width:48px;height:48px;background-image:url(sprites/ui/resource_icons.png);background-position:-96px 0;background-size:192px 48px"></span></span><figcaption><strong>Old bones</strong>The Old Crypt</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Ember" title="Ember" style="width:48px;height:48px;background-image:url(sprites/ui/resource_icons.png);background-position:-144px 0;background-size:192px 48px"></span></span><figcaption><strong>Embers</strong>Ember Deep</figcaption></figure></div>
 <div class="table-wrap"><table>
   <tr><th></th><th>Resource</th><th>Dropped in</th><th>Spent on</th></tr>
@@ -129,6 +129,28 @@ together; what they add short of a whole one is kept for the next drop of that r
 </table></div>
 <p>The first of each resource gets a journal line, and the purse shows an icon and a count for every
 resource held.</p>
+<h3 id="trips">Gathering trips</h3>
+<p>A hero on the bench can be sent on a trip to any open area, the one the party is in too, and comes
+back with some of that area's resource. Any number can be out at once, one trip each. A trip runs on the
+game's own clock whatever the party does (fighting, resting, wiped or on a journey), and while the game
+is closed too: the time away is played through, so a trip that ends while you are away is back when you
+return. The haul is fixed as the trip starts, by the hero's level then: the table's haul at level 50,
+half again at level 100 and about half at level 1 (the haul times 50 plus the level, over 100, rounded
+down). No upgrade, mastery or Forager changes it.</p>
+<div class="table-wrap"><table class="num">
+  <tr><th>Trip</th><th>Game minutes</th><th>Real hours</th><th>Haul at level 1</th><th>50</th><th>100</th></tr>
+  <tr><td>Short trip</td><td>180</td><td>2</td><td>30</td><td>60</td><td>90</td></tr>
+  <tr><td>Day trip</td><td>360</td><td>4</td><td>48</td><td>96</td><td>144</td></tr>
+  <tr><td>Long trip</td><td>720</td><td>8</td><td>73</td><td>144</td><td>216</td></tr>
+</table></div>
+<p>A hero back from a trip waits at camp with its haul for as long as it takes, and the haul is never
+lost; collecting it gives it to the party. A hero can be called home early, with the share of the haul
+the time out has earned (a quarter of the way through a long trip at level 50: 36). A hero with a trip,
+out or back with a haul not collected, cannot be swapped into the four, and gives up nothing: it still
+earns the Drill Yard's share of XP and counts for the Foragers. Trips are kept in the save.</p>
+<div class="note"><p><strong>Not built yet</strong> <span class="tag planned">Planned</span>: the
+simulation has trips, but nothing on screen sends one yet. The Heroes tab's Send, the pennant on a hero
+who is out, the Camp button's count and the away report's lines come with the next specs.</p></div>
 <h2 id="upgrades">Camp upgrades</h2>
 <p>Five camp upgrades lift every hero at once, for good. Each rank adds the same amount, and the bonuses add
 up within an upgrade (Sharp Blades 4 is +20%, not 1.05 to the fourth). The price of each rank is</p>
@@ -503,6 +525,7 @@ carries a gold tag, which blinks, counting the upgrades the party can pay for, o
     <li>231 Colourways</li>
     <li>232 A Looks page: try it on, buy it, wear it</li>
     <li>237 What a look costs</li>
+    <li>253 Gathering trips in the simulation</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="levels.html">&larr; Levels and skills</a><a href="monsters.html">Monsters &rarr;</a></nav>
