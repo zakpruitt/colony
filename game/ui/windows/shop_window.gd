@@ -32,6 +32,8 @@ extends WindowContent
 ## only run their glints on, and are brought up to date as it opens; its tag on the bar's Camp
 ## button counts the upgrades the party can pay for, on either shelf, the classes it can
 ## recruit and the pets found since the Pets tab last showed ([method WindowContent._show_badge]).
+## A thing of the camp clicked shows its upgrade's tab, scrolled to its row; a purchase heard fresh
+## while the Camp is open swells its thing ([method CampThings.swell]).
 
 ## Its four tabs, in the order of their buttons.
 enum Page { UPGRADES, COLONY, HEROES, PETS }
@@ -143,6 +145,7 @@ func setup(simulation: Simulation, world: World) -> void:
 	campsite.setup(simulation, world)
 	campsite.custom_minimum_size = Vector2(WIDE, CampScene.LEAST_TALL)
 	campsite.hero_picked.connect(_on_hero_picked)
+	campsite.things.thing_picked.connect(_on_thing_picked)
 	var tabs := HBoxContainer.new()
 	tabs.name = "Tabs"
 	tabs.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -489,6 +492,17 @@ func _on_hero_picked(_hero_id: int) -> void:
 	set_page(Page.HEROES)
 
 
+## Shows the tab of upgrade [param id]'s shelf, scrolled to its row.
+func _on_thing_picked(id: StringName) -> void:
+	var tab: Page = _tab_of(id)
+	set_page(tab)
+	for row: ShopRow in rows:
+		if row.id == id:
+			# The tab was hidden: its rows are laid out only at the end of this frame.
+			var scroll: ScrollContainer = colony_scroll if tab == Page.COLONY else upgrades_scroll
+			scroll.ensure_control_visible.call_deferred(row)
+
+
 ## Sizes the scene and the tabs. The scene is as tall as the room under the window's default
 ## place leaves once the tab row, [constant ROWS_SHOWN] rows and the foot have theirs, between
 ## [constant CampScene.LEAST_TALL] and [constant CampScene.MOST_TALL]. Every tab takes the room
@@ -602,6 +616,8 @@ func _on_sim_event(event: SimEvent) -> void:
 		return  # a stale purchase: the row simply shows the truth
 	row.start_flash(event.amount)
 	_lively = LIVELY_SECONDS
+	if is_open():
+		campsite.things.swell(row.id)
 	if players:
 		row.start_step(event.amount - 1)
 		if moment != null and row.icon.is_visible_in_tree():

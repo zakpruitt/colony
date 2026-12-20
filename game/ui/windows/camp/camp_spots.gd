@@ -1,21 +1,34 @@
 class_name CampSpots
 extends RefCounted
 ## Where each thing of the camp stands: sprite pixels right of the scene's middle (left is
-## negative), on the ground line. Whatever comes to the camp adds its spot here and nowhere else.
+## negative), on the ground line. Whatever comes to the camp adds its spot here and nowhere else:
+## each upgrade's thing at [code]thing_<upgrade id>[/code] ([CampThings]).
 
 const SPOTS: Dictionary[StringName, int] = {
+	&"thing_deep_lore": -192,
 	&"mouth": -176,
+	&"thing_quick_march": -162,
+	&"thing_drill_yard": -150,
 	&"kiln": -120,
 	&"bedroll_left": -92,
+	&"thing_stout_armor": -90,
+	&"thing_fat_purse": -79,
 	&"tent_left": -64,
+	&"thing_colony_banner": -64,
 	&"seat_0": -44,
 	&"seat_1": -24,
 	&"fire": 0,
 	&"seat_2": 24,
 	&"seat_3": 44,
 	&"tent_right": 64,
+	&"thing_provisions": 85,
 	&"bedroll_right": 92,
+	&"thing_colony_rampart": 94,
+	&"thing_sharp_blades": 97,
+	&"thing_foragers": 112,
 	&"beacon": 140,
+	&"thing_field_medicine": 167,
+	&"thing_trade_post": 187,
 }
 
 
