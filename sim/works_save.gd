@@ -57,9 +57,7 @@ static func read(sim: Simulation, data: Dictionary) -> void:
 		sim.works.restore_material(StringName(key as String), SaveChecks.whole(materials[key]))
 	var raised: Dictionary = saved.get("great_works", {})
 	for key: Variant in raised:
-		var built: int = SaveChecks.whole(raised[key])
-		if built > 0:
-			sim.works.stages[StringName(key as String)] = built
+		sim.works.great.restore(StringName(key as String), SaveChecks.whole(raised[key]))
 
 
 ## Adds a problem for each thing wrong with the works of [param data], naming the field. A save

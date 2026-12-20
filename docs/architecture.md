@@ -875,9 +875,10 @@ loads on either with the same progress.
   `stage_lines`, `stage_prices`). `Works.raise(id)` builds the next stage on the next step
   (`GREAT_WORK_RAISED`, `source_id` the work's place in `Content.great_work_ids()`, `amount` the stage
   reached) when the store holds its price, paid then; two in one step build two when both can be paid.
-  `stage(id)` is the stages built, `can_raise(id)` whether the next can be paid now. `Works.stages` is
-  public only so `WorksSave` can restore it: `Works` stands at gdlint's 20 public methods, so a fourth
-  great-work method goes on a small class of its own. Nothing outside `Works` reads a stage in the
+  `stage(id)` is the stages built, `can_raise(id)` whether the next can be paid now. The stages are
+  kept by `Works.great` (`GreatWorks`, `sim/party/great_works.gd`), whose `restore` is the only way
+  in besides the command (the save calls it); paying from the store stays in `Works`, which stands at
+  gdlint's 20 public methods. Nothing outside `Works` reads a stage in the
   simulation: it changes no number of the fight, gold or XP. `Works.any()` is true once a workshop or
   a stage is built, so a stage with no workshop is still hashed and saved; a stage adds a hash part
   only once built. `WorksSave` writes `great_works` (id to stage) beside `workshops` and `materials`,

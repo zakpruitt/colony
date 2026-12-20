@@ -13,9 +13,8 @@ extends RefCounted
 
 enum Asked { BUILD, QUEUE, SPEND, RAISE }
 
-## The stages built of each great work, by id; none built is no entry. Set by raising and by
-## [WorksSave], already checked.
-var stages: Dictionary[StringName, int] = {}
+## The stages built of each great work.
+var great: GreatWorks = GreatWorks.new()
 
 var _party: Party
 var _expedition: Expedition
@@ -155,7 +154,7 @@ func raise(great_work_id: StringName) -> void:
 
 ## The stages of great work [param great_work_id] built: 0 to its last.
 func stage(great_work_id: StringName) -> int:
-	return stages.get(great_work_id, 0)
+	return great.stage(great_work_id)
 
 
 ## True when great work [param great_work_id] has a next stage and the store holds its price.
@@ -170,7 +169,7 @@ func can_raise(great_work_id: StringName) -> bool:
 ## True once any workshop or great work stage is built: before, the works add nothing to the
 ## state hash or the save.
 func any() -> bool:
-	return not _shops.is_empty() or not stages.is_empty()
+	return not _shops.is_empty() or great.any()
 
 
 ## Gives workshop [param workshop_id] the state a save holds ([WorksSave]), already checked.
@@ -236,8 +235,7 @@ func hash_parts() -> Array:
 		parts.append([id, shop.level, shop.held, shop.ticks_left, shop.fired])
 	for id: StringName in _sorted(_materials.keys()):
 		parts.append([id, _materials[id]])
-	for id: StringName in _sorted(stages.keys()):
-		parts.append([id, stages[id]])
+	parts.append_array(great.hash_parts())
 	return parts
 
 
@@ -283,7 +281,7 @@ func _raise(id: StringName, tick: int, events: Array[SimEvent]) -> void:
 	var def: GreatWorkDef = Content.great_work(id)
 	var next: int = stage(id)
 	restore_material(def.material, material(def.material) - def.stage_prices[next])
-	stages[id] = next + 1
+	great.restore(id, next + 1)
 	var place: int = Content.great_work_ids().find(id)
 	events.append(SimEvent.new(SimEvent.Kind.GREAT_WORK_RAISED, tick, place, -1, next + 1))
 
