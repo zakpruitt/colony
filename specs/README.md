@@ -440,7 +440,8 @@ decisions, merged into `dev` only, and waiting for his playtest.
 | 255 | [The kiln in the simulation](255-the-kiln/spec.md) (clay and embers fired into firebrick a batch at a time; four levels; commands, events, save; nothing on screen): landed ([#254](https://github.com/zakpruitt/colony/pull/254)) | 049, 052, 253 |
 | 256 | [The Works tab](256-the-works-tab/spec.md) (a fifth Camp tab: the kiln's recipe, state, queue, levels and store): provisional | 251, 255 |
 | 257 | [The Beacon in the simulation](257-the-beacon/spec.md) (four stages paid in firebrick; the stage, the command, the save; changes no count): in-progress, provisional | 255 |
-| 258 | The Beacon on screen (its four stages at camp, the light in the labyrinth, its rows): to write, once 256 and 257 have landed | 256, 257 |
+| 258 | [The Beacon at camp](258-the-beacon-at-camp/spec.md) (its stages paid on the Works tab, rising at its spot, a beam at the last): provisional | 256, 257, 261 |
 | 259 | Something is waiting (the Camp button's count and the away report's lines for a returned hero, an idle kiln and a stage that can be built): to write | 254, 256, 258 |
 | 260 | The camp works' balance run: to write | 259 |
 | 261 | [The kiln and its potter in the camp](261-the-kiln-and-its-potter/spec.md) (four looks, firing seen, finish by use, the potter at work): provisional | 251, 252, 254, 255 |
+| 262 | [The Beacon's light in the labyrinth](262-the-beacons-light/spec.md) (a wider torch, the black further back, side paths glinting, a stage lit to its walls; view only): provisional | 097, 099, 257 |
