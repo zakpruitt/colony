@@ -427,10 +427,14 @@ worth hunting. All of these are provisional, merge into `dev` and wait for his p
 
 Zak asked for a deeper Camp with upgrades that are seen: a living camp to look into, benched heroes sent
 gathering, a kiln that combines two zone resources, and one great work raised in stages. His decisions are
-in each spec. Each is approved by him before its lane starts.
+in each spec. He approved 251, 253 and 255 himself; on 2026-12-20 he then said to carry on to a finished
+first version and he would give feedback after, so the rest are provisional: written by the lead from his
+decisions, merged into `dev` only, and waiting for his playtest.
 
 | Spec | Status | Depends on |
 |---|---|---|
 | 251 | [The living camp](251-the-living-camp/spec.md) (the Camp as the big window: a scene under an open sky, the bench at the fire as real figures, the tabs under it; nothing counted changes): in-progress | 059, 114, 212, 225, 236, 241 |
 | 252 | Upgrades as things in the camp (each owned upgrade at its spot, changing as it ranks up): to write, once 251 has landed | 251 |
 | 253 | [Gathering trips in the simulation](253-gathering-trips/spec.md) (a benched hero sent to an open area for 2, 4 or 8 hours, back with a haul that waits; commands, events, save; nothing on screen): in-progress | 049, 052, 112, 226 |
+| 254 | Gathering on screen (Send, Call home and Collect on the Heroes tab; the pennant and the returned hero in the camp): to write, once 251 and 253 have landed | 251, 253 |
+| 255 | [The kiln in the simulation](255-the-kiln/spec.md) (clay and embers fired into firebrick a batch at a time; four levels; commands, events, save; nothing on screen): approved (2026-12-20) | 049, 052, 253 |
