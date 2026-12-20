@@ -3,14 +3,18 @@ extends Control
 ## A hero window's Looks page: the hero standing large in what it wears, and the cosmetics that
 ## fit it, to try on, buy, wear and take off.
 ##
-## The left two fifths of the width hold the figure ([member figure]): a [CharacterSprite] of the
+## The left two fifths of the width hold the figure ([member figure]) standing in the same framed
+## scene as on the Hero page ([member scene]), which runs from the page's top to just over the two
+## lines of words at its foot: a [CharacterSprite] of the
 ## hero's sheet ([method HeroLooks.sheet_for], its skin's or its class's), made the first time the
 ## page shows, at [constant SCALE] UI pixels to a pixel of its sheet, facing right and breathing,
 ## with its ribbon, its idle extras and its moving material laid on its own pixels ([method
 ## HeroMaterial.scale_to]), in the colourway and the hat its class wears, and its skin. It is the
 ## page's: the world's cast never knows it. It is drawn in the window's own order, so a window in
-## front covers it, and moves only while the page shows. Under it, while a row is pointed at,
-## [code]Trying on: <name>[/code] in [code]soft[/code].
+## front covers it, and moves only while the page shows. Under the scene, while a row is pointed
+## at, [code]Trying on: <name>[/code] in [code]soft[/code] and under it what a click on that row
+## does ([member hint], [method HeroLooksWords.hint_of]); with no row pointed at, the hint alone
+## says to point at one.
 ##
 ## A one-pixel [code]edge[/code] hairline parts it from the right side, where every cosmetic that
 ## fits the hero's class ([method Wardrobe.fits]) is a row, under a plain [code]soft[/code] heading
@@ -18,9 +22,11 @@ extends Control
 ## order: a swatch (a skin's head part at its own size and a hat's sheet at [constant HAT_SCALE],
 ## each in the colours the hero wears, a colourway's three colours, an effect at work on those
 ## colours: [EffectSwatch]), its name in bold [code]bone[/code] and its state at the right
-## ([HeroLooksWords]), an [code]edge[/code] hairline between two rows, the row [code]mid[/code]
-## under the mouse. Pointing at a row tries it on the figure (a skin, a hat or an effect over the
-## colourway worn, a colourway under them), and nothing else changes (an ability skin: the figure
+## ([HeroLooksWords]) with its marks ([HeroLooksMarks]: a price on a plate with the coin, gold
+## when it can be paid; a tick before Worn), an [code]edge[/code] hairline between two rows, the
+## worn row washed in the class's colour, the row [code]mid[/code] under the mouse. Pointing at a
+## row tries it on the figure (a skin, a hat or an effect over the colourway worn, a colourway
+## under them), and nothing else changes (an ability skin: the figure
 ## casts that ability once, and the ability's picture in the skin's colours stands beside the
 ## caption); a click wears what is owned, takes off what is worn, and arms a row the party can pay
 ## for: it reads [code]Buy for N?[/code] in gold for [constant ARM_SECONDS], and a second click then
@@ -45,9 +51,17 @@ const LEFT_SHARE: float = 0.4
 const GAP: float = 12.0
 const HEADING_GAP: float = 6.0
 const GROUP_GAP: float = 12.0
-## Where the figure's feet stand, under the page's top, and the caption under them.
-const FEET_Y: float = 120.0
-const CAPTION_GAP: float = 8.0
+## The least height of the scene, room for the figure at its size; the gap between the scene and
+## the caption under it, and the room the caption and the hint under it take.
+const SCENE_LEAST: float = 104.0
+const CAPTION_GAP: float = 6.0
+const WORDS_ROOM: float = CAPTION_GAP + 2.0 * UiText.LINE_HEIGHT
+## The least height of the page: the scene and its words.
+const LEAST: float = SCENE_LEAST + WORDS_ROOM
+## UI pixels from the scene's foot up to where the figure's feet stand: its ground.
+const GROUND: float = 12.0
+## How strongly the class's colour washes the row worn.
+const WORN_WASH: float = 0.1
 ## A row's height, its swatch's squares and the gap after the swatch.
 const ROW_HEIGHT: float = 22.0
 const SWATCH: float = 8.0
@@ -56,9 +70,6 @@ const SWATCH_GAP: float = 2.0
 ## stand.
 const HAT_SCALE: float = 2.0
 const NAME_GAP: float = 8.0
-## The line under a worn cosmetic's state: its height, and how far above the row's foot.
-const WORN_LINE: float = 2.0
-const WORN_LINE_UP: float = 2.0
 ## What [method refresh] sees of an owned row, beside 0 and 1 for whether the gold holds a price.
 const OWNED_SEEN: int = 2
 ## The kinds that have rows, in the order the page lists them.
@@ -98,6 +109,11 @@ class Row:
 	var name_label: Label
 	## Its state at the right: a price, Owned, Worn, Buy for N? or what is missing.
 	var state: Label
+	## How the row stands, and whether the party can pay its price: its marks follow them.
+	var standing: HeroLooksWords.State = HeroLooksWords.State.PRICE
+	var can_pay: bool = false
+	## The name of the hero's class's colour: the worn row's wash and tick.
+	var tint: StringName = UiColours.BONE
 	## The swatch's colours, left to right.
 	var swatch: Array[Color] = []
 	## A hat's swatch: its picture in the colours the hero wears; null for any other kind.
@@ -107,9 +123,8 @@ class Row:
 	var skin_swatch: Texture2D
 	## An effect's swatch; null for any other kind.
 	var effect_swatch: EffectSwatch
-	## True while the mouse is on it, and while the line under a worn state shows.
+	## True while the mouse is on it.
 	var under_mouse: bool = false
-	var underlined: bool = false
 	## True for every row but the first of its group: a hairline above it.
 	var parted: bool = false
 
@@ -146,15 +161,15 @@ class Row:
 		mouse_entered.connect(_set_under_mouse.bind(true))
 		mouse_exited.connect(_set_under_mouse.bind(false))
 
-	## Shows [param words] in [param colour] at the row's right, a line under them when
-	## [param worn].
-	func say(words: String, colour: StringName, worn: bool) -> void:
+	## Shows [param words] in [param colour] at the row's right, marked as a row in
+	## [param shown] stands, the party able to pay its price when [param payable].
+	func say(words: String, colour: StringName, shown: HeroLooksWords.State, payable: bool) -> void:
 		WindowText.set_text(state, words)
 		WindowText.set_colour(state, colour)
-		state.position.x = size.x - state.size.x
-		if worn != underlined:
-			underlined = worn
-			queue_redraw()
+		state.position.x = size.x - state.size.x - HeroLooksMarks.right_room()
+		standing = shown
+		can_pay = payable
+		queue_redraw()
 
 	func _set_under_mouse(on: bool) -> void:
 		under_mouse = on
@@ -169,6 +184,8 @@ class Row:
 			clicked.emit(self)
 
 	func _draw() -> void:
+		if standing == HeroLooksWords.State.WORN:
+			draw_rect(Rect2(Vector2.ZERO, size), UiColours.over(tint, WORN_WASH))
 		if under_mouse:
 			draw_rect(Rect2(Vector2.ZERO, size), UiColours.colour(UiColours.MID))
 		if parted:
@@ -182,10 +199,7 @@ class Row:
 			var room: float = 3.0 * (SWATCH + SWATCH_GAP) - SWATCH_GAP
 			var at := Vector2(floorf((room - drawn.x) / 2.0), floorf((size.y - drawn.y) / 2.0))
 			draw_texture_rect(picture, Rect2(at, drawn), false)
-		if underlined:
-			var at := Vector2(state.position.x, size.y - WORN_LINE_UP - WORN_LINE)
-			var line := Rect2(at, Vector2(WindowText.ink(state), WORN_LINE))
-			draw_rect(line, UiColours.colour(UiColours.BONE))
+		HeroLooksMarks.paint(self, state, standing, can_pay, tint)
 
 
 ## An effect's swatch: three squares, the colour, hot and dim the hero wears, painted once and
@@ -225,8 +239,11 @@ var figure: CharacterSprite
 ## The rows, in the order shown, and the headings of the kinds that have any.
 var rows: Array[Row] = []
 var headings: Array[Label] = []
-## What is tried on, under the figure.
+## The scene the figure stands in.
+var scene: Control
+## What is tried on, under the figure, and what a click on the row pointed at does under that.
 var trying: Label
+var hint: Label
 ## The ability tried on's picture, beside [member trying]; and what holds the rows and scrolls.
 var trying_icon: TextureRect
 var list: ScrollContainer
@@ -388,9 +405,14 @@ func _draw() -> void:
 func _lay_out(tip: UiTip, room: float) -> void:
 	var split: float = floorf(_width * LEFT_SHARE)
 	var left: float = split + 1.0 + GAP
+	var hero: Hero = _hero()
+	scene = HeroPage.Landscape.new(ClassTint.of(hero) if hero != null else UiColours.BONE)
+	scene.size = Vector2(split - GAP, SCENE_LEAST)
+	add_child(scene)
 	trying = WindowText.label("Trying", "", UiColours.SOFT)
-	trying.position = Vector2(0, FEET_Y + CAPTION_GAP)
 	add_child(trying)
+	hint = WindowText.label("Hint", "", UiColours.FAINT)
+	add_child(hint)
 	trying_icon = TextureRect.new()
 	trying_icon.name = "TryingIcon"
 	trying_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -398,7 +420,6 @@ func _lay_out(tip: UiTip, room: float) -> void:
 	trying_icon.size = UiIcon.PICTURE_SIZE
 	trying_icon.visible = false
 	add_child(trying_icon)
-	var hero: Hero = _hero()
 	var groups: Array[Array] = []
 	var listed: float = 0.0
 	for kind: CosmeticDef.Kind in SHOWN_KINDS:
@@ -408,9 +429,7 @@ func _lay_out(tip: UiTip, room: float) -> void:
 		listed += (GROUP_GAP if not groups.is_empty() else 0.0) + UiText.LINE_HEIGHT + HEADING_GAP
 		listed += group.size() * ROW_HEIGHT
 		groups.append([kind, group])
-	var tall: float = maxf(
-		room if room > 0.0 else listed, FEET_Y + CAPTION_GAP + UiText.LINE_HEIGHT
-	)
+	var tall: float = maxf(room if room > 0.0 else listed, LEAST)
 	# A cascade can shorten the list enough to need a bar without rebuilding the rows.
 	var room_x: float = _width - left - SCROLL_ROOM
 	# A buy's burst swells its row about its middle (UiMoment.POP): the rows leave that much room
@@ -451,6 +470,7 @@ func _lay_out(tip: UiTip, room: float) -> void:
 		y += UiText.LINE_HEIGHT + HEADING_GAP
 		for i: int in group.size():
 			var row := Row.new(group[i], row_width)
+			row.tint = ClassTint.of(hero)
 			row.position = Vector2(swell_room, y)
 			row.parted = i > 0
 			row.clicked.connect(_on_clicked)
@@ -465,12 +485,13 @@ func _lay_out(tip: UiTip, room: float) -> void:
 	_on_scrolled(0.0)
 	_rule = Rect2(split, 0, 1, tall)
 	size = Vector2(_width, tall)
+	_fit_scene()
 	_word()
 
 
 ## Keep the figure still when the window shortens. Only the list should take the wheel.
 func fit_height(room: float) -> void:
-	var tall: float = maxf(room, FEET_Y + CAPTION_GAP + UiText.LINE_HEIGHT)
+	var tall: float = maxf(room, LEAST)
 	if size.y == tall:
 		return
 	size.y = tall
@@ -478,7 +499,23 @@ func fit_height(room: float) -> void:
 	list.custom_minimum_size.y = tall
 	list.size.y = tall
 	_on_scrolled(list.scroll_vertical)
+	_fit_scene()
 	queue_redraw()
+
+
+## Runs the scene from the page's top to over its words, the figure on its ground and the
+## caption and hint under it.
+func _fit_scene() -> void:
+	scene.size.y = size.y - WORDS_ROOM
+	trying.position.y = scene.size.y + CAPTION_GAP
+	if figure != null:
+		figure.position = _feet()
+	_show_tried()
+
+
+## Where the figure's feet stand: on the scene's ground, in its middle.
+func _feet() -> Vector2:
+	return Vector2(floorf(scene.size.x / 2.0), scene.size.y - GROUND)
 
 
 ## Shows only the rows that stand in the list's view at [param top], so a row scrolled away
@@ -510,7 +547,7 @@ func _make_figure() -> void:
 		return
 	figure.name = String(hero.def().look()).to_pascal_case()
 	figure.scale = Vector2(SCALE, SCALE)
-	figure.position = Vector2(floorf(_rule.position.x / 2.0), FEET_Y)
+	figure.position = _feet()
 	figure.set_facing(1)
 	# The world draws a Deepglow figure above its darkness; in a window it keeps the window's
 	# order, its ribbon first so it trails behind.
@@ -549,21 +586,29 @@ func _word() -> void:
 		row.say(
 			words.words_of(row.id, state),
 			words.colour_of(row.id, state),
-			state == HeroLooksWords.State.WORN
+			state,
+			_simulation.wardrobe.can_buy(row.id)
 		)
 	_dress_swatches()
 	_show_tried()
 
 
 ## Shows what is tried on: the figure dressed in it and its name under the figure (an ability
-## skin's picture beside it), or what the class wears and nothing said.
+## skin's picture beside it) with what a click does, or what the class wears and the hint to point.
 func _show_tried() -> void:
 	WindowText.set_text(trying, HeroLooksWords.trying_on(_pointed))
+	var armed_id: StringName = _armed if not _armed.is_empty() else _buying()
+	WindowText.set_text(hint, words.hint_of(_pointed, armed_id))
+	WindowText.set_colour(hint, words.hint_colour(_pointed, armed_id))
+	var below: float = float(UiText.LINE_HEIGHT) if not trying.text.is_empty() else 0.0
+	hint.position = Vector2(
+		floorf((scene.size.x - WindowText.ink(hint)) / 2.0), trying.position.y + below
+	)
 	var picture: Texture2D = null
 	if not _pointed.is_empty() and Content.cosmetic(_pointed).kind == CosmeticDef.Kind.ABILITY_SKIN:
 		picture = skin_picture(_pointed)
 	var beside: float = trying_icon.size.x + ICON_GAP if picture != null else 0.0
-	var start: float = floorf((_rule.position.x - beside - trying.size.x) / 2.0)
+	var start: float = floorf((scene.size.x - beside - WindowText.ink(trying)) / 2.0)
 	trying.position.x = start + beside
 	if picture != trying_icon.texture:
 		trying_icon.texture = picture

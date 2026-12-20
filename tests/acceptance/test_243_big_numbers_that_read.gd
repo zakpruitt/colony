@@ -50,11 +50,10 @@ static func _grouped_xp(hero: Hero) -> String:
 	var floor_xp: int = Hero.xp_for_level(hero.level)
 	var next_xp: int = Hero.xp_for_level(hero.level + 1)
 	return (
-		"%s / %s, %s to level %d"
+		"%s / %s to level %d"
 		% [
 			UiFormat.group_thousands(hero.xp - floor_xp),
 			UiFormat.group_thousands(next_xp - floor_xp),
-			UiFormat.group_thousands(next_xp - hero.xp),
 			hero.level + 1
 		]
 	)
@@ -80,7 +79,7 @@ func test_r1_xp_in_thousands() -> void:
 		assert_string_contains(shown.readout.line(&"xp"), ",", "setup: level 99 has thousands")
 		assert_string_contains(
 			shown.readout.line(&"xp"),
-			" / %s," % UiFormat.group_thousands(Hero.xp_for_level(100) - Hero.xp_for_level(99)),
+			" / %s " % UiFormat.group_thousands(Hero.xp_for_level(100) - Hero.xp_for_level(99)),
 			"the span grouped"
 		)
 		# At the cap as today.

@@ -12,14 +12,14 @@ extends UiWindow
 ## it the role in [code]soft[/code] and what the hero is doing now in [code]bone[/code]
 ## ([code]At Camp[/code] for a benched hero, whose health shows full), and [code]Level N[/code]
 ## at the right in plain [code]bone[/code]; under them health and experience share a row, each a
-## caption and its numbers over a line: health a 6-pixel line of the class's colour that trails
-## and glints ([HeroReadout]), experience a 2-pixel [code]soft[/code] one. The portrait is the
-## class the hero looks like ([method HeroClassDef.look]). Under the header the one row of tabs,
-## each opening one [enum Page]: Hero ([HeroPage]), Talents ([HeroAbilitiesTab]) and Looks
-## ([HeroLooksPage]); their keys are told in the tabs' and the close button's tooltips. A gold
-## [UiBadge] on the Talents tab counts the hero's unspent talent and paragon points, and one on
-## the Hero tab the microskills it learned since its Hero tab was last open. Each window keeps
-## its own tab.
+## caption and its numbers over a line: health a 6-pixel class-coloured line that trails and
+## glints ([HeroReadout]), experience a 2-pixel [code]soft[/code] one, unearned [code]edge[/code].
+## The portrait is the class the hero looks like ([method HeroClassDef.look]). Under the header
+## the one row of tabs, each opening one [enum Page]: Hero ([HeroPage]), Talents
+## ([HeroAbilitiesTab]) and Looks ([HeroLooksPage]); their keys are in the tabs' and the close
+## button's tooltips. A gold [UiBadge] on the Talents tab counts the hero's unspent talent and
+## paragon points, one on the Hero tab the microskills it learned since that tab was last open.
+## Each window keeps its own tab.
 ##
 ## Every value is read from the simulation at each [method advance]. It is laid out by hand
 ## ([WindowText]), one size on every tab and for every hero: three quarters of the room wide

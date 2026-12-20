@@ -2,12 +2,13 @@ class_name HeroPage
 extends Control
 ## A hero window's Hero page: what the hero can do and the small skills it has, side by side.
 ## Two columns under a heading each in plain [code]soft[/code]
-## ([code]Stats[/code], [code]Skills[/code]), [constant HEADING_GAP] pixels over what they head:
-## the left two fifths of the width hold the stats ([HeroStatsTab]), the right three fifths the
-## skill cards ([HeroSkillsTab]), with a one-pixel [code]edge[/code] hairline between, from the
-## page's top to the foot of the taller column. Each column keeps [constant GAP] pixels clear of
-## the hairline. In a window with more room than the columns need ([method fill]) they run down
-## to its foot: the scene behind the stats grows, and the abilities take what the skills leave.
+## ([code]Stats[/code], [code]Skills[/code]), [constant HEADING_GAP] pixels over what they head,
+## so both start on one top: the left two fifths of the width hold the stats ([HeroStatsTab]) and
+## under them the hero standing in its scene, the right three fifths the skill cards
+## ([HeroSkillsTab]) and under them the four abilities, with a one-pixel [code]edge[/code]
+## hairline between, from the page's top to its foot. Each column keeps [constant GAP] pixels
+## clear of the hairline. In a window with more room than the columns need ([method fill]) both
+## run down to its foot: the scene grows, and the abilities take what the skills leave.
 ##
 ## What changes while the page shows is said: a skill learned flashes its card's name, a stat's
 ## value that a level or an upgrade changed flashes its value, each
@@ -19,9 +20,15 @@ const Landscape = preload("res://game/ui/windows/hero_landscape.gd")
 const Actions = preload("res://game/ui/windows/hero_actions.gd")
 ## The share of the width left of the hairline.
 const LEFT_SHARE: float = 0.4
-## UI pixels between a column and the hairline, and under a heading.
+## UI pixels between a column and the hairline, under a heading, and between the stats and the
+## scene or the skills and the abilities.
 const GAP: float = 12.0
 const HEADING_GAP: float = 6.0
+const SECTION_GAP: float = 14.0
+## The least height of the scene under the stats: room for the hero at twice its size.
+const SCENE_LEAST: float = 92.0
+## UI pixels between a heading's words and the rule after them.
+const RULE_GAP: float = 8.0
 ## Where the columns start under their headings.
 const COLUMNS_Y: float = UiText.LINE_HEIGHT + HEADING_GAP
 ## Seconds a change flashes, and the colours it steps through, each for an equal share of them.
@@ -67,8 +74,8 @@ func _init(simulation: Simulation, hero_id: int, width: float, tips: UiTip = nul
 	add_child(actions)
 	stats = HeroStatsTab.new(simulation, hero_id, split - GAP)
 	stats.position = Vector2(0, COLUMNS_Y)
-	landscape.position = Vector2(0, COLUMNS_Y)
-	landscape.size = Vector2(stats.inset - 12, 144)
+	landscape.position = Vector2(0, COLUMNS_Y + stats.size.y + SECTION_GAP)
+	landscape.size = Vector2(split - GAP, SCENE_LEAST)
 	add_child(stats)
 	skills = HeroSkillsTab.new(simulation, hero_id, width - right)
 	skills.position = Vector2(right, COLUMNS_Y)
@@ -143,8 +150,10 @@ func _draw() -> void:
 	painted.clear()
 	var edge: Color = UiColours.colour(UiColours.EDGE)
 	draw_rect(_rule, edge)
-	draw_rect(Rect2(44, 6, _rule.position.x - 56, 1), edge)
-	draw_rect(Rect2(skills.position.x + 44, 6, skills.size.x - 44, 1), edge)
+	var stats_start: float = WindowText.ink(stats_heading) + RULE_GAP
+	draw_rect(Rect2(stats_start, 6, _rule.position.x - GAP - stats_start, 1), edge)
+	var skills_start: float = WindowText.ink(skills_heading) + RULE_GAP
+	draw_rect(Rect2(skills.position.x + skills_start, 6, skills.size.x - skills_start, 1), edge)
 	painted.append([_rule, edge])
 
 
@@ -173,21 +182,22 @@ func _run_flashes(delta: float) -> void:
 
 
 ## Runs the hairline down the taller column and sizes the page to it, redrawing only on a
-## change.
+## change: the scene starts under the stats and the abilities under the skills, and each runs to
+## the foot.
 func _fit() -> void:
-	var start: float = COLUMNS_Y + skills.size.y + GAP
-	var columns: float = maxf(COLUMNS_Y + stats.size.y, start + actions.least())
-	columns = maxf(columns, 221 if size.x >= 900 else 191)
+	var start: float = COLUMNS_Y + skills.size.y + SECTION_GAP
+	var scene: float = COLUMNS_Y + stats.size.y + SECTION_GAP
+	var columns: float = maxf(scene + SCENE_LEAST, start + actions.least())
 	needed = columns
 	columns = maxf(columns, _room)
 	var tall: float = columns
-	if tall == size.y and _rule.size.y == columns:
+	if tall == size.y and _rule.size.y == columns and landscape.position.y == scene:
 		return
+	actions.position = Vector2(skills.position.x, start)
 	actions.stretch(columns - start)
-	actions.position = Vector2(skills.position.x, columns - actions.size.y)
-	landscape.size.y = columns - COLUMNS_Y
+	landscape.position.y = scene
+	landscape.size.y = columns - scene
 	landscape.fit()
-	stats.space_rows(columns - COLUMNS_Y)
 	# The least first: a page may not be made smaller than the least it had.
 	custom_minimum_size = Vector2(size.x, tall)
 	size = custom_minimum_size

@@ -473,3 +473,56 @@ func test_r7_still_when_still() -> void:
 	for i: int in STILL_FRAMES:
 		_frame(main)
 	assert_eq(page.refreshed, refreshed, "nothing in advance with the window closed")
+
+
+# --- How a row stands ----------------------------------------------------------
+
+
+func test_a_row_says_how_it_stands_and_what_a_click_does() -> void:
+	var main: Main = _main(ROOM_LARGE)
+	var price: int = Content.cosmetic(VERDIGRIS).price
+	main.simulation.party.gold = price - 120_000
+	var shown: HeroWindow = _looks(main)
+	var page: HeroLooksPage = shown.looks_page
+	if page == null or page.row_of(VERDIGRIS) == null:
+		fail_test("no row")
+		return
+	var row: HeroLooksPage.Row = page.row_of(VERDIGRIS)
+	var state: HeroLooksWords.State = HeroLooksWords.State.PRICE
+	assert_eq(page.hint.text, "Point at a look to try it on", "nothing pointed at: how to begin")
+	assert_true(page.hint.is_visible_in_tree(), "and it shows")
+	# Out of reach: a price on a plate the party cannot pay, and under the figure what is missing.
+	assert_eq(row.standing, state, "a price")
+	assert_false(row.can_pay, "out of reach")
+	page.try_on(VERDIGRIS)
+	assert_eq(page.hint.text, "Needs 120,000 more gold", "what is missing")
+	assert_gt(page.hint.position.y, page.trying.position.y, "under the name tried on")
+	# In reach: the plate offers it, and the words say what a click does.
+	main.simulation.party.gold = price
+	main.hud.advance(STEP)
+	assert_true(row.can_pay, "in reach")
+	var buy: String = "Click to buy it for %s gold" % UiFormat.group_thousands(price)
+	assert_eq(page.hint.text, buy, "a click buys it")
+	page.press(VERDIGRIS)
+	assert_eq(row.standing, HeroLooksWords.State.ARMED, "asking for the second click")
+	assert_eq(page.hint.text, "Click again to buy and wear it", "and saying so")
+	assert_true(_is(page.hint, UiColours.GOLD), "in gold")
+	page.disarm()
+	# Owned, then worn: the worn row marked, and a click's words follow.
+	main.simulation.wardrobe.restore([VERDIGRIS] as Array[StringName], {})
+	main.hud.advance(STEP)
+	assert_eq(row.standing, HeroLooksWords.State.OWNED, "owned")
+	assert_eq(page.hint.text, "Click to wear it", "a click wears it")
+	MainFixture.wear_colourway(main.simulation, KNIGHT, VERDIGRIS)
+	_frame(main)
+	main.hud.advance(STEP)
+	assert_eq(row.standing, HeroLooksWords.State.WORN, "worn")
+	assert_eq(page.hint.text, "Click to take it off", "a click takes it off")
+	assert_eq(row.tint, ClassTint.of(_hero(main, KNIGHT)), "marked in the class's colour")
+	# Every row's words end on one line, plate or none.
+	var ends: Dictionary[float, bool] = {}
+	for each: HeroLooksPage.Row in page.rows:
+		ends[each.state.position.x + each.state.size.x] = true
+	assert_eq(ends.size(), 1, "the states in one column: %s" % [ends.keys()])
+	page.try_on(&"")
+	assert_eq(page.hint.text, "Point at a look to try it on", "pointing away: back to the start")

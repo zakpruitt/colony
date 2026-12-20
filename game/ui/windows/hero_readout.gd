@@ -177,7 +177,8 @@ func activity(fighter: Combatant) -> String:
 
 
 ## The hero's experience in words, after its [code]XP[/code] caption, grouped in thousands as
-## its health is: "1,204 / 33,198, 31,994 to level 25"; at the cap,
+## its health is: how far into its level and how much the level takes, then the level it leads to
+## ("1,204 / 33,198 to level 25"), each number once; at the cap,
 ## [constant HeroFrameView.LAST_LEVEL_WORDS].
 static func xp_words(hero: Hero) -> String:
 	if hero.at_cap():
@@ -185,11 +186,10 @@ static func xp_words(hero: Hero) -> String:
 	var floor_xp: int = Hero.xp_for_level(hero.level)
 	var next_xp: int = Hero.xp_for_level(hero.level + 1)
 	return (
-		"%s / %s, %s to level %d"
+		"%s / %s to level %d"
 		% [
 			UiFormat.group_thousands(hero.xp - floor_xp),
 			UiFormat.group_thousands(next_xp - floor_xp),
-			UiFormat.group_thousands(next_xp - hero.xp),
 			hero.level + 1
 		]
 	)
@@ -273,7 +273,8 @@ func _line_label(key: StringName) -> Label:
 
 ## Paints [param window]'s header: the portrait's box as on the hero's frame, the line under the
 ## tabs, the health line in the class's colour with the health lost trailing behind it, and the
-## experience line beside it. The window's body draws it.
+## experience line beside it, whose part still to earn is [code]edge[/code] so an empty line
+## still reads as a line. The window's body draws it.
 static func paint_header(window: HeroWindow) -> void:
 	window.body_draws += 1
 	var readout: HeroReadout = window.readout
@@ -302,6 +303,12 @@ static func paint_header(window: HeroWindow) -> void:
 	var soft: Color = UiColours.colour(UiColours.SOFT)
 	var thin := Rect2(half, top, width - half, HeroWindow.XP_BAR_HEIGHT)
 	UiBar.draw_bar(window._body, thin, window._xp.value, soft, soft, soft)
+	var earned: float = roundf(thin.size.x * clampf(window._xp.value, 0.0, 1.0))
+	if window._xp.value > 0.0:
+		earned = maxf(earned, 1.0)
+	if earned < thin.size.x:
+		var to_earn := Rect2(thin.position.x + earned, top, thin.size.x - earned, thin.size.y)
+		_paint(window, to_earn, UiColours.colour(UiColours.EDGE))
 	window.bars_drawn.assign([tube, thin])
 	window.bar_colours = PackedColorArray([health, soft])
 

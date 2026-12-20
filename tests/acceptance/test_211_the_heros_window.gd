@@ -156,9 +156,7 @@ func test_r2_health_and_experience_match_the_frame() -> void:
 	assert_not_null(caption, "its label")
 	var floor_xp: int = Hero.xp_for_level(3)
 	var next_xp: int = Hero.xp_for_level(4)
-	var words: String = (
-		"%d / %d, %d to level 4" % [knight.xp - floor_xp, next_xp - floor_xp, next_xp - knight.xp]
-	)
+	var words: String = "%d / %d to level 4" % [knight.xp - floor_xp, next_xp - floor_xp]
 	assert_eq(shown.readout.line(&"xp"), words, "the experience in words")
 	assert_eq(_colour(shown.readout.label(&"xp")), UiColours.colour(&"soft"), "in soft")
 	var xp_caption: Label = _label_saying(shown.content, "XP")
@@ -198,6 +196,34 @@ func test_r2_health_and_experience_match_the_frame() -> void:
 	var grouped: String = UiFormat.group_thousands(knight.max_health())
 	assert_true(grouped.contains(","), "setup: a health of thousands")
 	assert_eq(shown.readout.line(&"health"), "%s / %s" % [grouped, grouped], "grouped")
+
+
+func test_an_empty_experience_line_reads_as_a_line() -> void:
+	var main: Main = _main(ROOM_LARGE)
+	var knight: Hero = main.simulation.party.heroes[0]
+	raise(knight, 3)
+	knight.xp = Hero.xp_for_level(knight.level)
+	var shown: HeroWindow = _knight_window(main, HeroWindow.Page.HERO)
+	await _frames()
+	assert_eq(
+		shown.readout.line(&"xp"),
+		"0 / %d to level 4" % (Hero.xp_for_level(4) - Hero.xp_for_level(3)),
+		"each number said once"
+	)
+	if shown.bars_drawn.size() != 2:
+		fail_test("no experience line")
+		return
+	var xp: Rect2 = shown.bars_drawn[1]
+	var edge: Color = UiColours.colour(UiColours.EDGE)
+	var strokes: Array[Array] = await PaintedStrokes.of(shown.content)
+	assert_true([xp, edge] in strokes, "nothing earned: the whole line in edge")
+	knight.xp += (Hero.xp_for_level(4) - Hero.xp_for_level(3)) / 2
+	for i: int in 60:
+		shown.advance(STEP)
+	strokes = await PaintedStrokes.of(shown.content)
+	var earned: float = roundf(xp.size.x * shown.readout.bar_fraction(&"xp"))
+	var rest := Rect2(xp.position.x + earned, xp.position.y, xp.size.x - earned, xp.size.y)
+	assert_true([rest, edge] in strokes, "half earned: the rest of the line in edge")
 
 
 # --- R3 ------------------------------------------------------------------------

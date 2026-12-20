@@ -43,6 +43,7 @@ func test_it_gives_the_height_back() -> void:
 
 func test_shortcuts_with_room_say_what_each_ability_does() -> void:
 	var page: HeroPage = _page(&"knight")
+	page.actions.stretch(page.actions.least())
 	for tale: Label in page.actions._tales:
 		assert_false(tale.visible, "no room: no description")
 	page.fill(page.needed + 60.0)
@@ -61,6 +62,7 @@ func test_shortcuts_with_room_say_what_each_ability_does() -> void:
 func test_a_hero_with_two_skills_gets_two_rows_once_there_is_room() -> void:
 	var page: HeroPage = _page(&"rogue")
 	var buttons: Array[UiButton] = page.actions.buttons
+	page.actions.stretch(page.actions.least())
 	assert_eq(buttons[0].position.y, buttons[3].position.y, "side by side while short")
 	page.fill(page.needed + 120.0)
 	assert_eq(buttons[0].position.y, buttons[1].position.y, "two to a row")

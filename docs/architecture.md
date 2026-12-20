@@ -450,8 +450,10 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   sorts its chrome at once (`settle`), refreshes only while open (`advance`, called every frame) and snaps
   its bars as it opens. `HeroPage` joins `HeroStatsTab`, `HeroSkillsTab`, the ability shortcuts
   (`hero_actions.gd`); given more height than they need (`HeroPage.fill`, from
-  `HeroWindow._lay_out_scroll`) the columns run to the window's foot and the shortcuts grow to say
-  what each ability does (`stretch`). The figure reuses the sheet and outfits of `HeroPortrait`.
+  `HeroWindow._lay_out_scroll`) the columns run to the window's foot: the scene under the stats
+  grows, and the shortcuts, standing straight under the skills, take the rest and grow to say what
+  each ability does (`stretch`; one a row in a column wide and tall enough). The figure reuses the
+  sheet and outfits of `HeroPortrait`.
   The scenery (`hero_landscape.gd`) is drawn on resize or reveal and shared with the heads in
   `HeroAbilitiesTab`. Shortcuts select that page and briefly mark a head. Only the tree handles
   learning. Hover paths follow the same prerequisite links the tree uses to paint its lines.
@@ -466,7 +468,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   recent `TALENT_TAKEN`, `PARAGON_SPENT` or `MICROSKILL_LEARNED` into a burst and a banner through
   `UiMoment`.
 - **The Looks page** (spec 232, `HeroLooksPage`, `game/ui/windows/hero_looks_page.gd`; its words
-  `HeroLooksWords`, which builds no node). A hero window's third tab, `HeroWindow.looks_page`.
+  `HeroLooksWords`, which builds no node; what a row draws round its state, `HeroLooksMarks`). A hero window's third tab, `HeroWindow.looks_page`.
   Its figure (`HeroLooksPage.figure`) is a `CharacterSprite` the page owns, made the first time
   the page shows, at three UI pixels to a sheet pixel (`HeroLooksPage.SCALE`) with `HeroMaterial.scale_to` (and its extras'
   material by hand, as the cast demo does), dressed through `SpriteLook.colourway`; `World.cast`

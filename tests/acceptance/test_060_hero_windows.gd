@@ -114,13 +114,7 @@ func test_r2_the_header() -> void:
 	main.hud.advance(1.0)
 	assert_eq(
 		shown.readout.line(&"xp"),
-		(
-			"30 / %s, %s to level 11"
-			% [
-				UiFormat.group_thousands(next_xp - floor_xp),
-				UiFormat.group_thousands(next_xp - knight.xp)
-			]
-		),
+		"30 / %s to level 11" % UiFormat.group_thousands(next_xp - floor_xp),
 		"XP with numbers"
 	)
 	assert_almost_eq(
@@ -343,8 +337,12 @@ func test_r4_stats_with_reasons() -> void:
 		var reason: Label = shown.stats.reason_labels[key]
 		assert_eq(reason.get_theme_color(&"font_color"), UiColours.colour(&"gold"), "%s gold" % key)
 		var value: Label = shown.stats.value_labels[key]
-		assert_eq(reason.position.x, value.position.x, "%s: aligned with the value" % key)
-		assert_eq(reason.position.y, value.position.y + UiText.LINE_HEIGHT, "%s: below" % key)
+		# Spec 219: beside its value where it fits, else under it.
+		if reason.position.y == value.position.y:
+			assert_gt(reason.position.x, value.get_rect().end.x, "%s: beside the value" % key)
+		else:
+			assert_eq(reason.position.x, value.position.x, "%s: aligned with the value" % key)
+			assert_eq(reason.position.y, value.position.y + UiText.LINE_HEIGHT, "%s: below" % key)
 		assert_lte(reason.get_rect().end.x, shown.stats.size.x, "%s: fits the column" % key)
 	# Each stat on a line of its own.
 	var rows: Dictionary[float, bool] = {}

@@ -212,8 +212,7 @@ func test_r4_a_change_shows_on_the_next_frame() -> void:
 		for each: Hero in sim.party.heroes:
 			each.xp += 5
 		_advance_ui(main)
-		var to_go: int = Hero.xp_for_level(2) - hero.xp
-		var words: String = "5 / %d, %d to level 2" % [Hero.xp_for_level(2), to_go]
+		var words: String = "5 / %d to level 2" % Hero.xp_for_level(2)
 		assert_eq(shown.readout.line(&"xp"), words, "%s: the XP" % what)
 		assert_gt(frame.shown.shown_xp(), xp_shown, "%s: the frame's XP bar moves" % what)
 		assert_ne(hud.goals_view.rows[skill].detail_label.text, detail, "%s: the goal" % what)

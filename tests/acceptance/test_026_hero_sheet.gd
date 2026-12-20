@@ -154,10 +154,7 @@ func test_r2_who_they_are() -> void:
 func _expected_xp(hero: Hero) -> String:
 	var floor_xp: int = Hero.xp_for_level(hero.level)
 	var next_xp: int = Hero.xp_for_level(hero.level + 1)
-	return (
-		"%d / %d, %d to level %d"
-		% [hero.xp - floor_xp, next_xp - floor_xp, next_xp - hero.xp, hero.level + 1]
-	)
+	return "%d / %d to level %d" % [hero.xp - floor_xp, next_xp - floor_xp, hero.level + 1]
 
 
 func test_r3_where_they_stand() -> void:

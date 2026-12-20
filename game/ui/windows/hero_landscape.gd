@@ -1,6 +1,9 @@
 extends Control
 ## The view beyond the hero or an ability. All shapes are on a two-pixel grid.
 ## This canvas stays put when a node flashes, a stat rolls or the mouse moves.
+## The hero's view (no variant) is a framed picture: an [code]edge[/code] border round it, its sky
+## lit from its top edge down, so it reads as a picture wherever it stands; an ability's fades
+## into the page above it.
 
 const RIDGE: Array[int] = [5, 7, 11, 6, 4, 6, 3, 8, 10, 5, 3, 7, 6, 11, 8, 4]
 const STARS: Array[Vector2i] = [
@@ -72,7 +75,8 @@ func _draw() -> void:
 	for band: int in 7:
 		var y: int = floor_y * band / 7
 		var bottom: int = floor_y * (band + 1) / 7
-		draw_rect(Rect2(0, y, w, bottom - y), _night.lerp(_sky, band / 6.0))
+		var light: float = (band + 1) / 7.0 if tall else band / 6.0
+		draw_rect(Rect2(0, y, w, bottom - y), _night.lerp(_sky, light))
 	if tall:
 		_disc(mid, floor_y / 2, mini(mid - 4, 24), _night.lerp(_sky, 0.81))
 		_disc(mid, floor_y / 2, mini(mid - 6, 22), _sky.lerp(_light, 0.22))
@@ -81,7 +85,7 @@ func _draw() -> void:
 		_disc(moon, 12, 5, _sky.lerp(_light, 0.53))
 		_disc(moon + 2, 10, 5, _night.lerp(_sky, 0.36))
 	for star: Vector2i in STARS:
-		var x: int = posmod(star.x + _variant * 17, 100) * w / 100
+		var x: int = posmod(star.x + maxi(_variant, 0) * 17, 100) * w / 100
 		var y: int = int(star.y * (1.7 if tall else 1.0))
 		draw_rect(Rect2(x, y, 1, 1), _sky.lerp(_light, 0.45))
 		if star.y == 5 or star.y == 12:
@@ -115,6 +119,13 @@ func _draw() -> void:
 		draw_rect(Rect2(mid - 15, floor_y + 2, 30, 1), _stone)
 		draw_rect(Rect2(mid - 9, floor_y + 4, 18, 1), _stone)
 	draw_set_transform(Vector2.ZERO)
+	if tall:
+		var edge: Color = UiColours.colour(UiColours.EDGE)
+		var box: Vector2 = size.floor()
+		draw_rect(Rect2(0, 0, box.x, 1), edge)
+		draw_rect(Rect2(0, box.y - 1, box.x, 1), edge)
+		draw_rect(Rect2(0, 0, 1, box.y), edge)
+		draw_rect(Rect2(box.x - 1, 0, 1, box.y), edge)
 
 
 func _disc(x: int, y: int, r: int, ink: Color) -> void:

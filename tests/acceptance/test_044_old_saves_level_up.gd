@@ -131,7 +131,7 @@ func test_r2_sheet_is_right_at_once() -> void:
 	hud.hero_windows.open(knight.id)
 	hud.advance(0.016)
 	var sheet: HeroWindow = hud.hero_windows.window_of(knight.id)
-	var expected: String = "%d / %d, %d to level 6" % [into, span, Hero.xp_for_level(6) - OLD_XP]
+	var expected: String = "%d / %d to level 6" % [into, span]
 	assert_eq(sheet.readout.line(&"xp"), expected, "the window's XP line on the first frame")
 	assert_eq(sheet.readout.line(&"level"), "Level 5", "and its level")
 	assert_almost_eq(sheet.readout.bar_fraction(&"xp"), fraction, 0.001, "and its bar")
