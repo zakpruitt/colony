@@ -126,6 +126,7 @@ of trips, sending the four going down, any change to what the party itself gathe
 
 - `sim/party/gathering.gd`, `sim/trip_save.gd`, `sim/defs/trip_def.gd` (new), `data/trips/` (new)
 - `sim/defs/content.gd`, `sim/simulation.gd`, `sim/sim_event.gd`, `sim/party/roster.gd`
+- `tools/godot/run_sim.gd` (only its inner class named `Gathering`, renamed so the new class is not hidden)
 - `tests/acceptance/test_253_gathering_trips.gd`, `tests/unit/test_save_progress.gd`
 - `docs/architecture.md`, `docs/guides/simulation.md`, `docs/standards.md`, `docs/wiki/`
 
