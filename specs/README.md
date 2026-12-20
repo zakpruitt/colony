@@ -438,3 +438,8 @@ decisions, merged into `dev` only, and waiting for his playtest.
 | 253 | [Gathering trips in the simulation](253-gathering-trips/spec.md) (a benched hero sent to an open area for 2, 4 or 8 hours, back with a haul that waits; commands, events, save; nothing on screen): in-progress | 049, 052, 112, 226 |
 | 254 | Gathering on screen (Send, Call home and Collect on the Heroes tab; the pennant and the returned hero in the camp): to write, once 251 and 253 have landed | 251, 253 |
 | 255 | [The kiln in the simulation](255-the-kiln/spec.md) (clay and embers fired into firebrick a batch at a time; four levels; commands, events, save; nothing on screen): approved (2026-12-20) | 049, 052, 253 |
+| 256 | The kiln on screen (the kiln's four looks and its finish, the potter, the Works rows): to write, once 251 and 255 have landed | 251, 255 |
+| 257 | [The Beacon in the simulation](257-the-beacon/spec.md) (four stages paid in firebrick; the stage, the command, the save; changes no count): provisional | 255 |
+| 258 | The Beacon on screen (its four stages at camp, the light in the labyrinth, its rows): to write, once 256 and 257 have landed | 256, 257 |
+| 259 | Something is waiting (the Camp button's count and the away report's lines for a returned hero, an idle kiln and a stage that can be built): to write | 254, 256, 258 |
+| 260 | The camp works' balance run: to write | 259 |
