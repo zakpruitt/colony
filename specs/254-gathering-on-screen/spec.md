@@ -78,6 +78,15 @@ var pennants: Array[Control]
 var sacks: Array[Control]
 ```
 
+The haul a hero called home now would bring is the simulation's to say, so the tip asks it and no window
+repeats the rule:
+
+```gdscript
+# sim/party/gathering.gd: what call_home would leave the hero holding now; 0 with no trip out.
+# The CALL_HOME command uses it too.
+func called_haul(hero_id: int) -> int
+```
+
 ## Acceptance
 
 `tests/acceptance/test_254_gathering_on_screen.gd`, extending `MainFixture`, one test a requirement:
@@ -102,13 +111,14 @@ trip's words do not fit beside the button they break after the comma onto a seco
 ## Out of scope
 
 The Camp button's count and the away report's lines (259). A journal line, a banner or a sound for a trip.
-A key for sending. Sending from the camp scene itself. Any change to `sim/` or `data/`. New sprite sheets:
+A key for sending. Sending from the camp scene itself. Any change to `data/`, or to `sim/` beyond the one query below, which changes nothing a run counts. New sprite sheets:
 the pennant and the sack are drawn in code, in `UiColours` names, for Zak to rework.
 
 ## Paths
 
 - `game/ui/windows/camp/` (`trip_panel.gd` new, `camp_scene.gd`), `game/ui/windows/roster_card.gd`,
   `game/ui/windows/roster_tab.gd`, `game/ui/windows/shop_window.gd`, `game/ui/ui_format.gd`
+- `sim/party/gathering.gd` (`called_haul` only), `tests/acceptance/test_253_gathering_trips.gd` (a test of it)
 - `game/dev/camp_preview.gd`
 - `tests/acceptance/test_254_gathering_on_screen.gd`, `tests/unit/` (a test of `hours_minutes`)
 - Tests that pin a benched card's parts or the scene's seats, only where they do, each change named in the
