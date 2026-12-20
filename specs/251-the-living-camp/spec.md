@@ -22,7 +22,7 @@ trips, the kiln, the Beacon and the upgrades as things (252 on) each arrive as s
     between, filled down the left column first, then the right, in shop order; the number keys keep that
     order (`1` is the top left row). The foot (Auto-buy) stays under the rows, outside what scrolls.
   - The scene is as tall as the room leaves once the tab row, three rows (144) and the foot are given their
-    room: never under 120 UI pixels, never over 232. In the 960x540 room that is about 136.
+    room: never under 120 UI pixels, never over 232. In the 960x540 room that is 149.
   - Every tab takes the room left under the scene down to `HudFrame.FRAME_GAP` above the button bar, and
     scrolls past it. The Heroes and Pets tabs are laid out across the whole width by their `fit_width`.
   - The scene always shows: a short room (the Camp cascaded under a hero window) shortens the tab, to one row
@@ -53,7 +53,7 @@ trips, the kiln, the Beacon and the upgrades as things (252 on) each arrive as s
   `PlaceText.here(simulation, expedition.depth)`", for example "The party is in Ember Deep 41". It rewords
   when the party moves to another stage or area.
 - **R6. A figure can be pointed at and clicked.** Pointing at a benched figure shows a tooltip: the hero's
-  class name and level, and "At camp". Clicking it shows the Heroes tab. Nothing else in the scene answers
+  class name and level, and "At Camp" (the window's name keeps its capital, as `test_068` asks). Clicking it shows the Heroes tab. Nothing else in the scene answers
   the mouse in this spec, and the scene never takes a click meant for the title bar or the tabs.
 - **R7. A still camp costs nothing it does not show.** While the Camp is closed the scene advances no figure
   and no flame and draws nothing. While it is open and nothing changes, the backdrop is not redrawn (it is
@@ -133,6 +133,9 @@ or Pets tabs beyond their width. Weather, a day and night cycle, sound. Dragging
 - `tests/acceptance/test_251_the_living_camp.gd`
 - `tests/acceptance/test_059_shop_map_and_tally_windows.gd` (R8), `tests/acceptance/test_212_the_camp.gd`
   (it names `campsite.draw` and pins the Heroes tab not scrolling)
+- `game/ui/windows/area_map_row.gd` (only so a row laid out with no width draws nothing in place of
+  dividing by nothing; 059's R8 then opens the windows in the order it did)
+- `tests/acceptance/test_037_goals.gd` (its R6 holds the goals clear of the Camp, which R2 lets it cover)
 - Any other test that opens the Camp, only where it pins the window's size or place, a tab not scrolling, or
   a row's place across the window, each change named in the pull request: `tests/acceptance/` 017, 022, 052
   (and `resources_052_test_base.gd`), 058, 060, 063, 065, 067, 114, 204, 210, 218, 223, 225, 226, 231, 233,
