@@ -96,6 +96,9 @@ For Zak's playtest, with shots in the pull request from `game/dev/camp_preview.t
 one out, one back): whether the pennant and the sack read at a glance, and whether sending is quick enough
 to do every two hours.
 
+Words on screen use only what the UI fonts hold (printable ASCII): a comma, not a middle dot. Where a
+trip's words do not fit beside the button they break after the comma onto a second line.
+
 ## Out of scope
 
 The Camp button's count and the away report's lines (259). A journal line, a banner or a sound for a trip.

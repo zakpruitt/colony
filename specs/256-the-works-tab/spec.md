@@ -23,7 +23,7 @@ is spec 261's.
   - the recipe on one line, with the resources' icons: "400 clay + 150 embers" then an arrow, "10 firebrick"
     and the time a batch takes now in real time ("2:00" or "1:30", `UiFormat.hours_minutes`). Each resource
     amount is `bone` while the party holds it and `soft` with "(have 120)" in `faint` while it does not;
-  - the state, one line: "Not built" · "Idle" in `gold` (it wants a batch) · "Firing a batch · done in 0:48"
+  - the state, one line: "Not built"; "Idle" in `gold` (it wants a batch); "Firing a batch, done in 0:48"
     and, with batches waiting, "· 1 more waiting"; and at its right the batches held against what the level
     holds, "1 / 2";
   - a `Queue a batch` button, offering while `Works.can_queue`, off otherwise with the reason under it in

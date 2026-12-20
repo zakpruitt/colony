@@ -29,7 +29,7 @@ potter, a grey figure in the heroes' style who works at it. Every level bought i
   plays its attack move at the door. While the kiln is idle it stands easy. It moves at the scene's `CALM`
   and only while the Camp is open, as the bench's figures do. Below level 3 there is no potter.
 - **R5. They answer the mouse.** Pointing at the kiln tips "Kiln, Woodpile" and its state as the Works tab
-  words it ("Firing a batch · done in 0:48", "Idle"); at the potter, "The potter" and "Keeps the kiln: a
+  words it ("Firing a batch, done in 0:48", "Idle"); at the potter, "The potter" and "Keeps the kiln: a
   batch takes 1:30". Clicking either shows the Works tab.
 - **R6. A level bought is seen.** `WORKSHOP_BUILT` heard fresh with the Camp open swells the kiln for 0.3 s
   (as 252's things do) in its new look; `BATCH_FIRED` heard fresh puffs one larger burst of smoke. Stale
