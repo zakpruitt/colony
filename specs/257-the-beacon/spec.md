@@ -58,6 +58,15 @@ func raise(great_work_id: StringName) -> void
 func stage(great_work_id: StringName) -> int
 func can_raise(great_work_id: StringName) -> bool
 
+# sim/party/great_works.gd: the stages built, held by Works as `great`; Works' three methods ask it.
+# Nothing outside the class writes a stage but its own restore(), which the save calls.
+class_name GreatWorks
+extends RefCounted
+func stage(great_work_id: StringName) -> int
+func restore(great_work_id: StringName, built: int) -> void
+func any() -> bool
+func hash_parts() -> Array
+
 # sim/sim_event.gd, added after the last kind
 GREAT_WORK_RAISED,   # source_id: its place in Content.great_work_ids(), amount: the stage reached
 ```
@@ -82,6 +91,8 @@ that changes combat, gold, XP or the rest. Taking a stage down.
 ## Paths
 
 - `sim/defs/great_work_def.gd` (new), `data/great_works/` (new)
+- `sim/party/great_works.gd` (new), `sim/simulation.gd` (the comment on when the works are hashed),
+  `docs/guides/caps.md`
 - `sim/party/works.gd`, `sim/works_save.gd`, `sim/defs/content.gd`, `sim/sim_event.gd`
 - `tests/acceptance/test_257_the_beacon.gd`, `tests/unit/test_save_progress.gd`
 - `docs/architecture.md`, `docs/guides/simulation.md`, `docs/standards.md`, `docs/wiki/`
