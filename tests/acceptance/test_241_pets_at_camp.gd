@@ -418,7 +418,11 @@ func test_r6_it_fits() -> void:
 	_canvas_items_under(still.ui.windows.window(ShopWindow.ID), items)
 	assert_gt(items.size(), 20, "(the window's parts)")
 	var draws: Array[String] = []
+	var scene: CampScene = still.hud.shop.campsite
 	for item: CanvasItem in items:
+		# Spec 251: the camp's figures and flame move while it is open; its backdrop does not.
+		if scene.is_ancestor_of(item):
+			continue
 		item.draw.connect(func() -> void: draws.append(String(item.name)))
 	for i: int in QUIET_FRAMES:
 		_frame(still, 0)

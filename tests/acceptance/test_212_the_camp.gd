@@ -154,9 +154,12 @@ func test_r1_an_upgrades_row() -> void:
 		assert_eq(row.pips.size, Vector2(column.size.x, 4), "%s: the pips a 4-pixel line" % what)
 		assert_eq(row.pips.position.x, column.position.x, "%s: across the column" % what)
 		assert_gt(row.pips.position.y, row.name_label.position.y, "%s: under the first line" % what)
-	# An edge hairline between each two rows, as wide as the rows.
+	# An edge hairline between each two rows of a column, as wide as the rows (spec 251: two
+	# columns, the right one's first row the first after the left's).
 	var rows: Array[ShopRow] = Shelves.camp_rows(shop)
 	for i: int in range(1, rows.size()):
+		if rows[i].get_index() == 0:
+			continue
 		var between: Node = rows[i].get_parent().get_child(rows[i].get_index() - 1)
 		var rule: ColorRect = between as ColorRect
 		assert_not_null(rule, "a hairline before %s" % rows[i].id)
@@ -592,17 +595,15 @@ func test_r7_nothing_is_cut() -> void:
 				assert_false(
 					shop.heroes_scroll.get_v_scroll_bar().visible, "%s: no scroll bar" % what
 				)
-		# A swap chosen adds a line: the window grows to hold it rather than scroll.
+		# A swap chosen adds a line: the window keeps its height (spec 251: every tab takes the
+		# room down to the bar and scrolls past it).
 		var tall: float = window.size.y
 		shop.heroes.bench_cards[0].swap_button.pressed.emit()
 		_frame(main, 0)
 		await _frames()
 		await _frames()
 		assert_true(shop.heroes.choosing_line.is_visible_in_tree(), "%s: setup: choosing" % room)
-		assert_gte(window.size.y, tall, "%s: the window holds it" % room)
-		assert_false(
-			shop.heroes_scroll.get_v_scroll_bar().visible, "%s: and does not scroll" % room
-		)
+		assert_eq(window.size.y, tall, "%s: the window keeps its height" % room)
 		assert_lte(
 			window.get_global_rect().end.y,
 			bar_top - HudFrame.FRAME_GAP + 0.5,

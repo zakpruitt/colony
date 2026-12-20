@@ -484,6 +484,8 @@ class Landscape:
 	func _draw() -> void:
 		var w: int = floori(size.x / 2)
 		var h: int = floori(size.y / 2)
+		if w < 1 or h <= 5:  # not laid out yet: the stars below divide by its width and height
+			return
 		_glow = _light if open else _night.lerp(_light, 0.43)
 		_sky = _night.lerp(_glow, 0.38)
 		_stone = _night.lerp(_glow, 0.12)

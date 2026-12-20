@@ -535,11 +535,11 @@ func test_r6_out_of_the_way() -> void:
 	var strip := Rect2(0, ticker_box.position.y, SCREEN.x, ticker_box.size.y)
 	assert_false(rect.intersects(strip), "clear of the ticker's whole strip")
 
-	# The shop, open.
+	# The shop, open: since spec 251 it is the big window and may cover the goals (its R2), as a
+	# hero window floats over them; the goals still show under it.
 	_hud.shop.open()
 	_hud.advance(STEP)
 	assert_true(goals.is_shown(), "the shop does not hide it")
-	assert_false(rect.intersects(_hud.shop.get_global_rect()), "clear of the shop")
 	_hud.shop.close()
 
 	# (Spec 035's orders panel is a window on the UI layer since spec 058, floating over the HUD.)

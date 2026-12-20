@@ -133,6 +133,15 @@ func test_r2_left_windows_start_beside_the_goals() -> void:
 			assert_false(
 				shown.get_rect().intersects(purse), "%s: %s clear of the purse" % [room, id]
 			)
+			if id == ShopWindow.ID:
+				# Spec 251: the Camp is too wide to stand beside the goals at 960x540; it may
+				# cover them, at the room's right.
+				assert_eq(
+					shown.get_rect().end.x,
+					room.x - UiRoot.PLACE_GAP,
+					"%s: Camp at the right" % room
+				)
+				continue
 			assert_gt(
 				shown.position.x,
 				main.hud.goals_view.get_global_rect().end.x,
@@ -269,11 +278,12 @@ func _with_bench(room: Vector2i) -> Main:
 # --- R4 ------------------------------------------------------------------------
 
 
+## Spec 251: the Camp may overlap the Map, so Help and the Map are the two on the right.
 func test_r4_two_on_a_side_stand_apart() -> void:
 	var main: Main = _started(ROOM_LARGE)
 	for pair: Array[StringName] in [
 		[UiRoot.JOURNAL, &"tally"] as Array[StringName],
-		[ShopWindow.ID, AreaMapWindow.ID] as Array[StringName],
+		[UiRoot.HELP, AreaMapWindow.ID] as Array[StringName],
 	]:
 		_close_every_window(main)
 		main.ui.windows.open_window(pair[0])
@@ -302,10 +312,11 @@ func _assert_apart(main: Main, first: StringName, second: StringName, what: Stri
 	)
 
 
+## Spec 251: the Camp may overlap the Map, so Help and the Map are the two on the right.
 func test_r4_apart_after_a_reset_and_a_change_of_room() -> void:
 	var main: Main = _started(ROOM_LARGE)
 	for pair: Array[StringName] in [
-		[ShopWindow.ID, AreaMapWindow.ID] as Array[StringName],
+		[UiRoot.HELP, AreaMapWindow.ID] as Array[StringName],
 		[UiRoot.JOURNAL, &"tally"] as Array[StringName],
 	]:
 		_close_every_window(main)

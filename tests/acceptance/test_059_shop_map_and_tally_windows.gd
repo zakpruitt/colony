@@ -500,69 +500,23 @@ func _fill_longest(main: Main) -> void:
 	main.hud.advance(STEP)
 
 
+## Since spec 251: the map and the tally stand side by side, clear of each other, at their
+## default places; the Camp, opened alone, is held to its own fit (spec 251's R2), and with all
+## three open they may overlap.
 func test_r8_fits_both_rooms() -> void:
+	var groups: Array[Array] = [[ShopWindow.ID], [AreaMapWindow.ID, TallyWindow.ID]]
 	for room: Vector2i in [ROOM_SMALL, ROOM_LARGE]:
 		var main: Main = _start(room)
 		var ui: UiRoot = main.ui
 		_fill_longest(main)
-		for id: StringName in IDS:
-			ui.windows.open_window(id)
-		main.hud.advance(STEP)
-		await _frames()
-		var frames_top: float = floorf(ui.world_to_ui(Vector2(0, ui.frames_top())).y)
-		var space := Rect2(Vector2.ZERO, Vector2(room.x, frames_top))
-		var rects: Dictionary[StringName, Rect2] = {}
-		for id: StringName in IDS:
-			var shown: UiWindow = _window(main, id)
-			assert_eq(shown.position, shown.default_place, "%s at its default place" % id)
-			rects[id] = shown.get_rect()
-			assert_true(
-				space.encloses(rects[id]),
-				"%s, %s: above the frames' line: %s" % [room, id, rects[id]]
-			)
-			# Above the button bar's line too, with half the gap windows keep from each other, so
-			# the bar's buttons and the windows never touch whichever way a window is dragged.
-			var bar_top: float = ui.bar.get_global_rect().position.y - UiRoot.PLACE_GAP / 2.0
-			assert_lte(
-				rects[id].end.y,
-				bar_top,
-				"%s, %s: above the button bar: %s, bar at %s" % [room, id, rects[id], bar_top]
-			)
-			var needed: Vector2 = shown.get_combined_minimum_size()
-			assert_true(
-				shown.size.x >= needed.x and shown.size.y >= needed.y, "%s fits its content" % id
-			)
-			var labels: Array[Label] = []
-			_labels(shown.content, labels)
-			for label: Label in labels:
-				var at: Rect2 = label.get_global_rect()
-				var where: String = "%s, %s: '%s' %s" % [room, id, label.text, at]
-				assert_true(rects[id].encloses(at), "%s inside its window" % where)
-				if label.autowrap_mode == TextServer.AUTOWRAP_OFF:
-					assert_gte(
-						at.size.x,
-						float(UiText.width(label.text, _bold(label)) - UiText.SPACING),
-						"%s not cut" % where
-					)
-			for a: int in labels.size():
-				for b: int in range(a + 1, labels.size()):
-					var one: Rect2 = labels[a].get_global_rect()
-					var two: Rect2 = labels[b].get_global_rect()
-					if labels[a].text.is_empty() or labels[b].text.is_empty():
-						continue
-					assert_false(
-						one.intersects(two),
-						"%s, %s: '%s' and '%s' overlap" % [room, id, labels[a].text, labels[b].text]
-					)
-		for a: int in IDS.size():
-			for b: int in range(a + 1, IDS.size()):
-				assert_false(
-					rects[IDS[a]].intersects(rects[IDS[b]]),
-					(
-						"%s: the %s and the %s overlap %s %s"
-						% [room, IDS[a], IDS[b], rects[IDS[a]], rects[IDS[b]]]
-					)
-				)
+		for group: Array in groups:
+			for id: StringName in IDS:
+				_window(main, id).close()
+			for id: StringName in group:
+				ui.windows.open_window(id)
+			main.hud.advance(STEP)
+			await _frames()
+			_stand_fitted(main, room, group)
 		# The tally's ability column fits the longest ability name in the data.
 		var longest: int = 0
 		for id: StringName in Content.ability_ids():
@@ -571,6 +525,66 @@ func test_r8_fits_both_rooms() -> void:
 			main.hud.tally.ability_name_width(), longest, "%s: the longest ability fits" % room
 		)
 		main.free()
+
+
+## Each window of [param ids], open in [param main] laid out for [param room], stands at its
+## default place, above the frames' line and the bar, fits its content, has no label cut or over
+## another, and meets none of the others.
+func _stand_fitted(main: Main, room: Vector2i, ids: Array) -> void:
+	var ui: UiRoot = main.ui
+	var frames_top: float = floorf(ui.world_to_ui(Vector2(0, ui.frames_top())).y)
+	var space := Rect2(Vector2.ZERO, Vector2(room.x, frames_top))
+	var rects: Dictionary[StringName, Rect2] = {}
+	for id: StringName in ids:
+		var shown: UiWindow = _window(main, id)
+		assert_eq(shown.position, shown.default_place, "%s at its default place" % id)
+		rects[id] = shown.get_rect()
+		assert_true(
+			space.encloses(rects[id]), "%s, %s: above the frames' line: %s" % [room, id, rects[id]]
+		)
+		# Above the button bar's line too, with half the gap windows keep from each other, so
+		# the bar's buttons and the windows never touch whichever way a window is dragged.
+		var bar_top: float = ui.bar.get_global_rect().position.y - UiRoot.PLACE_GAP / 2.0
+		assert_lte(
+			rects[id].end.y,
+			bar_top,
+			"%s, %s: above the button bar: %s, bar at %s" % [room, id, rects[id], bar_top]
+		)
+		var needed: Vector2 = shown.get_combined_minimum_size()
+		assert_true(
+			shown.size.x >= needed.x and shown.size.y >= needed.y, "%s fits its content" % id
+		)
+		var labels: Array[Label] = []
+		_labels(shown.content, labels)
+		for label: Label in labels:
+			var at: Rect2 = label.get_global_rect()
+			var where: String = "%s, %s: '%s' %s" % [room, id, label.text, at]
+			assert_true(rects[id].encloses(at), "%s inside its window" % where)
+			if label.autowrap_mode == TextServer.AUTOWRAP_OFF:
+				assert_gte(
+					at.size.x,
+					float(UiText.width(label.text, _bold(label)) - UiText.SPACING),
+					"%s not cut" % where
+				)
+		for a: int in labels.size():
+			for b: int in range(a + 1, labels.size()):
+				var one: Rect2 = labels[a].get_global_rect()
+				var two: Rect2 = labels[b].get_global_rect()
+				if labels[a].text.is_empty() or labels[b].text.is_empty():
+					continue
+				assert_false(
+					one.intersects(two),
+					"%s, %s: '%s' and '%s' overlap" % [room, id, labels[a].text, labels[b].text]
+				)
+	for a: int in ids.size():
+		for b: int in range(a + 1, ids.size()):
+			assert_false(
+				rects[ids[a]].intersects(rects[ids[b]]),
+				(
+					"%s: the %s and the %s overlap %s %s"
+					% [room, ids[a], ids[b], rects[ids[a]], rects[ids[b]]]
+				)
+			)
 
 
 ## Since spec 060: the three windows and two hero windows open at once, each at its default

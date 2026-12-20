@@ -16,7 +16,7 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   `Main.world_viewport`; every window and piece of UI goes on `UiRoot` (`Main.ui`) in UI pixels, themed by
   `UiTheme`, text by `UiText`. Input stays in 640x360 coordinates: `UiRoot.ui_to_world()` turns a UI point into one.
   A window content's `get_combined_minimum_size()` read in its `setup` is wrong: its buttons take their size
-  from the theme only once it is on the layer, so measure again as it opens (`ShopWindow._fit_heroes`). A
+  from the theme only once it is on the layer, so measure again as it opens (`ShopWindow._fit`). A
   `UiButton` draws `lit` only with `toggle_mode` on, its default: a tab row that turns it off never shows
   its open tab.
 - **A colour on the UI layer is a `UiColours` name** (spec 177; `docs/style-bible.md`, "The UI in
@@ -48,6 +48,11 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   words that show it, or a line keeps a stale number (a shop row short of gold once did).
   A window content's `advance` runs every frame, open or not (`UiRoot`): one that rebuilds rows
   returns unless it is seen, and its test opens the window first.
+  A `CharacterSprite` on a window moves by its own `_process`, and so do its `HeroLife` (blinks,
+  drone), `HeroSparks` and `HeroCloth`, at the real clock: to play one at another pace, or not at
+  all while its window is closed, disable its `process_mode` (they inherit it) and advance all four
+  yourself (`CampScene.advance`). A closed window's contents are hidden, so they draw nothing, but
+  their `_process` still runs.
   On Looks, the figure stays put while the list scrolls. Its rows are 22 px tall, 6 px under a
   heading. Keep the list fitted to the visible page when windows cascade. Check `test_235` R5
   in both rooms, including pointing at a partly clipped row. Whatever animates on a hero window fails

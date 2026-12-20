@@ -567,6 +567,8 @@ static func _longest_title(hero: Hero) -> void:
 func test_r6_fits() -> void:
 	for room: Vector2i in [ROOM_SMALL, ROOM_LARGE]:
 		var bare: Main = _camp_main(room, true)
+		# Spec 251: the Camp's height is its room's, worked out as it opens on Upgrades.
+		_press(bare, KEY_U)
 		_frame(bare, 0)
 		await _frames()
 		var bar_size: Vector2 = bare.ui.bar.size
