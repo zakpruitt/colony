@@ -7,8 +7,15 @@ extends RefCounted
 ## at a time, on ticks, whatever the party does; on the tick its length ends its material goes
 ## into the store and the next batch waiting starts. A batch keeps the length it started with, so
 ## a level raised while it fires shortens only the next. Nothing waits to be collected.
+##
+## A great work ([GreatWorkDef]) is raised a stage a command, in order, paid from the store. A
+## stage changes nothing the party does.
 
-enum Asked { BUILD, QUEUE, SPEND }
+enum Asked { BUILD, QUEUE, SPEND, RAISE }
+
+## The stages built of each great work, by id; none built is no entry. Set by raising and by
+## [WorksSave], already checked.
+var stages: Dictionary[StringName, int] = {}
 
 var _party: Party
 var _expedition: Expedition
@@ -139,9 +146,31 @@ func material(material_id: StringName) -> int:
 	return _materials.get(material_id, 0)
 
 
-## True once any workshop is built: before, the works add nothing to the state hash or the save.
+## Asks to build great work [param great_work_id]'s next stage on the next step, paid from the
+## store then, with [constant SimEvent.Kind.GREAT_WORK_RAISED]; nothing happens unless
+## [method can_raise] then.
+func raise(great_work_id: StringName) -> void:
+	_asked.append([Asked.RAISE, great_work_id, 0])
+
+
+## The stages of great work [param great_work_id] built: 0 to its last.
+func stage(great_work_id: StringName) -> int:
+	return stages.get(great_work_id, 0)
+
+
+## True when great work [param great_work_id] has a next stage and the store holds its price.
+func can_raise(great_work_id: StringName) -> bool:
+	var def: GreatWorkDef = Content.great_work(great_work_id)
+	if def == null:
+		return false
+	var next: int = stage(great_work_id)
+	return next < def.stages() and material(def.material) >= def.stage_prices[next]
+
+
+## True once any workshop or great work stage is built: before, the works add nothing to the
+## state hash or the save.
 func any() -> bool:
-	return not _shops.is_empty()
+	return not _shops.is_empty() or not stages.is_empty()
 
 
 ## Gives workshop [param workshop_id] the state a save holds ([WorksSave]), already checked.
@@ -193,11 +222,13 @@ func apply(tick: int) -> Array[SimEvent]:
 				var amount: int = command[2]
 				if amount > 0 and material(id) >= amount:
 					restore_material(id, material(id) - amount)
+			Asked.RAISE:
+				_raise(id, tick, events)
 	return events if not events.is_empty() else _none
 
 
-## The workshops in id order and the materials held in id order, as plain values, for the state
-## hash.
+## The workshops in id order, the materials held in id order and the great works built in id
+## order, as plain values, for the state hash.
 func hash_parts() -> Array:
 	var parts: Array = []
 	for id: StringName in _sorted(_shops.keys()):
@@ -205,6 +236,8 @@ func hash_parts() -> Array:
 		parts.append([id, shop.level, shop.held, shop.ticks_left, shop.fired])
 	for id: StringName in _sorted(_materials.keys()):
 		parts.append([id, _materials[id]])
+	for id: StringName in _sorted(stages.keys()):
+		parts.append([id, stages[id]])
 	return parts
 
 
@@ -242,6 +275,17 @@ func _queue(id: StringName, tick: int, events: Array[SimEvent]) -> void:
 		_firing += 1
 	var place: int = Content.workshop_ids().find(id)
 	events.append(SimEvent.new(SimEvent.Kind.BATCH_QUEUED, tick, place, -1, shop.held))
+
+
+func _raise(id: StringName, tick: int, events: Array[SimEvent]) -> void:
+	if not can_raise(id):
+		return
+	var def: GreatWorkDef = Content.great_work(id)
+	var next: int = stage(id)
+	restore_material(def.material, material(def.material) - def.stage_prices[next])
+	stages[id] = next + 1
+	var place: int = Content.great_work_ids().find(id)
+	events.append(SimEvent.new(SimEvent.Kind.GREAT_WORK_RAISED, tick, place, -1, next + 1))
 
 
 ## Workshop [param id]'s batch is done: its material into the store, the next batch started.

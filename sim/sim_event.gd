@@ -69,6 +69,7 @@ enum Kind {
 	WORKSHOP_BUILT,
 	BATCH_QUEUED,
 	BATCH_FIRED,
+	GREAT_WORK_RAISED,
 }
 
 var kind: Kind
@@ -139,6 +140,8 @@ var target_id: int = -1
 ## For the workshops' kinds ([Works]), with [member source_id] the workshop's place in
 ## [method Content.workshop_ids]: WORKSHOP_BUILT: the level reached; BATCH_QUEUED: the batches it
 ## holds after it; BATCH_FIRED: the material made, with [member flag] set when it is idle after.
+## For GREAT_WORK_RAISED ([Works]): the stage reached, with [member source_id] the great work's
+## place in [method Content.great_work_ids].
 var amount: int = 0
 ## Crit for HIT; "is a heal" for PROJECTILE_LAUNCHED; "the heroes won" for ENCOUNTER_ENDED;
 ## "a hazard sprang" for QUEST_MISSED; "a shield absorbed it" for MISSED.

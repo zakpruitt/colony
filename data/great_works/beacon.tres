@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="GreatWorkDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/great_work_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"beacon"
+display_name = "The Beacon"
+material = &"firebrick"
+stage_names = Array[String](["Footing", "Tower", "Lamp room", "The light"])
+stage_lines = Array[String](["A stone base at camp. The party's torch burns wider.", "The tower stands. Dark stretches show their monsters sooner.", "A lit window. Side paths glow from a distance.", "A beam over the camp. Every stage is lit to its walls."])
+stage_prices = Array[int]([10, 30, 60, 150])
