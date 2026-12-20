@@ -70,6 +70,16 @@ static func _swell_of(things: CampThings, id: StringName) -> float:
 	return things.things[id].scale.x / CampScene.SCALE
 
 
+## Where the foot of [param sprite], a part of [param sheet], stands on screen: its pivot's pixel.
+static func _foot_of(sprite: Sprite2D, sheet: PixelSheet) -> Vector2:
+	return sprite.get_global_transform() * (sprite.offset + Vector2(sheet.pivot))
+
+
+## Where the top left of [param sprite]'s canvas stands on screen.
+static func _top_of(sprite: Sprite2D) -> Vector2:
+	return sprite.get_global_transform() * sprite.offset
+
+
 ## Where [param sprite] covers, in its parent's pixels.
 static func _box_of(sprite: Sprite2D) -> Rect2:
 	return Rect2(
@@ -241,19 +251,38 @@ func test_r4_a_rank_bought_is_seen() -> void:
 	_frame(main, 1)
 	assert_eq(sim.upgrades.rank(BLADES), 15, "setup: rank 15 bought")
 	assert_eq(things.things[BLADES].texture, sheet.part(&"sharp_blades_2"), "the second at once")
+	var sprite: Sprite2D = things.things[BLADES]
+	var foot: Vector2 = _foot_of(sprite, sheet)
+	var top: Vector2 = _top_of(sprite)
 	var most: float = _swell_of(things, BLADES)
 	var seconds: float = STEP
 	while seconds < CampThings.SWELL_SECONDS - STEP:
 		_frame(main, 0)
 		seconds += STEP
 		most = maxf(most, _swell_of(things, BLADES))
+		if _swell_of(things, BLADES) > 1.1:
+			assert_true(_foot_of(sprite, sheet).is_equal_approx(foot), "its foot stays put")
+			assert_lt(_top_of(sprite).y, top.y, "while its top rises")
 	assert_gt(most, 1.1, "it swells within the 0.3 s")
 	assert_lte(most, 1.2 + 0.0001, "to no more than 1.2")
 	for i: int in 3:
 		_frame(main, 0)
 	assert_eq(_swell_of(things, BLADES), 1.0, "and is back after")
-	var sprite: Sprite2D = things.things[BLADES]
-	assert_eq(sprite.position, shop.campsite.place_of(&"thing_sharp_blades"), "about its foot")
+	# A swell cut off by closing the Camp does not play its rest when it opens again.
+	sim.upgrades.set_rank(BLADES, 20)
+	_frame(main, 0)
+	sim.camp.buy_upgrade(BLADES)
+	_frame(main, 1)
+	_frame(main, 0)
+	assert_gt(_swell_of(things, BLADES), 1.0, "setup: swelling")
+	shop.close()
+	_frame(main, 0)
+	for i: int in 60:
+		_frame(main, 0)
+	shop.open()
+	for i: int in 20:
+		assert_eq(_swell_of(things, BLADES), 1.0, "reopened: the cut swell is gone")
+		_frame(main, 0)
 	# A stale purchase: the top look, no swell.
 	sim.upgrades.set_rank(BLADES, 29)
 	_frame(main, 0)

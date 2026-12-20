@@ -446,6 +446,7 @@ func _keep_whole() -> void:
 
 func _hidden() -> void:
 	heroes.drop_choice()
+	campsite.things.stop_swells()
 	for row: ShopRow in rows:
 		row.show_under_mouse(false)
 
@@ -501,6 +502,7 @@ func _on_thing_picked(id: StringName) -> void:
 			# The tab was hidden: its rows are laid out only at the end of this frame.
 			var scroll: ScrollContainer = colony_scroll if tab == Page.COLONY else upgrades_scroll
 			scroll.ensure_control_visible.call_deferred(row)
+			break
 
 
 ## Sizes the scene and the tabs. The scene is as tall as the room under the window's default

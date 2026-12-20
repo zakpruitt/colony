@@ -618,7 +618,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   texture only when a rank changed the look (`textured` counts them); `advance`, from the scene's,
   runs only swells. `ShopWindow._on_sim_event` calls `swell` for a purchase it hears fresh while
   open: the new look at once, then the scale to `SWELL` and back over `SWELL_SECONDS`, about the
-  foot. No thing's rectangle meets a seat's footprint, the fire, a tent's door (`CampThings.DOOR`)
+  foot. The swells' times are a fixed array made in `setup` (nothing allocated a frame);
+  `ShopWindow._hidden` calls `stop_swells`, so a swell cut off by closing never resumes. No thing's rectangle meets a seat's footprint, the fire, a tent's door (`CampThings.DOOR`)
   or the rooms kept about `kiln` and `beacon`.
 - **Milestones** (spec 066, `game/ui/frame/milestones.gd`): `Main` makes a `Milestones` node that hears
   every event of the world's (`World.listeners`) and marks the run's biggest events through `UiMoment`: a guardian slain

@@ -43,8 +43,12 @@ var _sheet: PixelSheet
 var _looks: Dictionary[StringName, int] = {}
 var _spots: Dictionary[StringName, StringName] = {}
 var _inked: Dictionary[StringName, Rect2i] = {}
-## Seconds of swell gone, for each thing swelling.
-var _swells: Dictionary[StringName, float] = {}
+## The things in their order, and for each the seconds of its swell gone, or less than 0 while
+## it is not swelling: made once, so a swell allocates nothing a frame.
+var _order: Array[StringName] = []
+var _swells: PackedFloat32Array = PackedFloat32Array()
+## How many things are swelling.
+var _swelling: int = 0
 var _ranks_seen := ShownValues.new()
 
 
@@ -63,6 +67,9 @@ func setup(simulation: Simulation, scene: CampScene) -> void:
 		if id != BEHIND:
 			ids.append(id)
 	for id: StringName in ids:
+		if not _drawn(id):
+			push_error("CampThings: %s has no part %s_1 to _3" % [SHEET, id])
+			continue
 		_spots[id] = StringName("thing_%s" % id)
 		_looks[id] = 0
 		for look: int in [1, 2, 3]:
@@ -77,8 +84,11 @@ func setup(simulation: Simulation, scene: CampScene) -> void:
 		made.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		made.visible = false
 		things[id] = made
+		_order.append(id)
 		add_child(made)
-	for id: StringName in ids:
+	_swells.resize(_order.size())
+	_swells.fill(-1.0)
+	for id: StringName in _order:
 		var box := Control.new()
 		box.name = "Box_%s" % id
 		box.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -114,17 +124,32 @@ func refresh() -> void:
 ## Runs the swells on by [param delta] seconds. The scene calls it only while the Camp is open.
 func advance(delta: float) -> void:
 	advances += 1
-	if _swells.is_empty():
+	if _swelling == 0:
 		return
-	for id: StringName in _swells.keys():
-		var gone: float = _swells[id] + delta
+	for i: int in _order.size():
+		if _swells[i] < 0.0:
+			continue
+		var gone: float = _swells[i] + delta
 		var grown: float = 1.0
 		if gone >= SWELL_SECONDS:
-			_swells.erase(id)
+			gone = -1.0
+			_swelling -= 1
 		else:
-			_swells[id] = gone
 			grown += (SWELL - 1.0) * sin(PI * gone / SWELL_SECONDS)
-		things[id].scale = Vector2.ONE * CampScene.SCALE * grown
+		_swells[i] = gone
+		things[_order[i]].scale = Vector2.ONE * CampScene.SCALE * grown
+
+
+## Ends every swell at once, each thing at rest: the Camp calls it as it closes, so a swell cut
+## off then does not play its rest at the next opening.
+func stop_swells() -> void:
+	if _swelling == 0:
+		return
+	_swelling = 0
+	for i: int in _order.size():
+		if _swells[i] >= 0.0:
+			_swells[i] = -1.0
+			things[_order[i]].scale = Vector2.ONE * CampScene.SCALE
 
 
 ## 0 for rank 0, else 1 to 3.
@@ -143,7 +168,10 @@ func swell(upgrade_id: StringName) -> void:
 	if not things.has(upgrade_id):
 		return
 	_show(upgrade_id)
-	_swells[upgrade_id] = 0.0
+	var i: int = _order.find(upgrade_id)
+	if _swells[i] < 0.0:
+		_swelling += 1
+	_swells[i] = 0.0
 
 
 ## Where the thing of [param upgrade_id] covers in the scene, in its UI pixels, at rest: its
@@ -184,6 +212,14 @@ func _place_one(id: StringName) -> void:
 	var rect: Rect2 = rect_of(id)
 	boxes[id].position = rect.position
 	boxes[id].size = rect.size
+
+
+## True when the sheet has all three looks of [param id].
+func _drawn(id: StringName) -> bool:
+	for look: int in [1, 2, 3]:
+		if not _sheet.has_part(_part(id, look)):
+			return false
+	return true
 
 
 static func _part(id: StringName, look: int) -> StringName:
