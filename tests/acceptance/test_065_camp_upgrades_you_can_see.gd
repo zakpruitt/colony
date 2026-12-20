@@ -710,8 +710,9 @@ func test_r10_fits_both_rooms() -> void:
 			var main: Main = _start(room)
 			var ui: UiRoot = main.ui
 			_fill(main, mastered)
-			for id: StringName in [&"shop", &"map", &"tally"]:
-				ui.windows.open_window(id)
+			# Spec 251: the Camp is held to its own fit; beside the map and the tally it may
+			# overlap them.
+			ui.windows.open_window(ShopWindow.ID)
 			_frame(main, 0)
 			await _frames()
 			var what: String = "%s%s" % [room, " mastered" if mastered else ""]
@@ -722,9 +723,6 @@ func test_r10_fits_both_rooms() -> void:
 			assert_lte(rect.end.y, frames_top, "%s: above the frames' line" % what)
 			var bar_top: float = ui.bar.get_global_rect().position.y - UiRoot.PLACE_GAP / 2.0
 			assert_lte(rect.end.y, bar_top, "%s: above the bar" % what)
-			for other: StringName in [&"map", &"tally"]:
-				var them: Rect2 = ui.windows.window(other).get_rect()
-				assert_false(rect.intersects(them), "%s: clear of the %s" % [what, other])
 			assert_eq(shop.position, shop.default_place, "%s: at its default place" % what)
 			for card: ShopRow in main.hud.shop.rows:
 				var box: Rect2 = card.get_global_rect()
