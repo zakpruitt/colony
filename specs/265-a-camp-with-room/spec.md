@@ -32,8 +32,9 @@ is what the scene shows: `size.x / SCALE` wide (396 at the window's width), cent
   middle plus `(spot - pan) * SCALE`. Every thing, figure, name, mark, box for the mouse, the kiln, the
   potter and the Beacon stand by it, so at any pan each is where its spot is and its tip and click
   answer there; what is outside the view is clipped. The party's line at the top left does not move.
-- **R3. A backdrop with depth.** The ground, the cliff and its mouth, the fire's pool and the palisade
-  move with the pan (the palisade runs the whole camp, to `reach`). The far ridge moves at a quarter of
+- **R3. A backdrop with depth.** The ground, the cliff and its mouth and the fire's pool move with the
+  pan (the palisade is a thing, the Rampart's, and moves as every thing does; running it along a wider
+  camp is for the spec that widens it). The far ridge moves at a quarter of
   it and the sky's bands and stars not at all, so the camp slides in front of them. The ridge and the
   stars are made for the whole reach from the same deterministic pattern they have today, which at pan 0
   paints what today's paints. While the pan does not change, nothing is painted again.
