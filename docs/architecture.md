@@ -607,6 +607,20 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   calls only while the window is open, moves them (at `CALM` of the delta, their `HeroLife`,
   `HeroSparks` and `HeroCloth` too) and the flame (`AmbienceLevel.FLAME_RATE`). A closed Camp
   advances and draws nothing; an open, quiet one paints no backdrop.
+- **Upgrades as things** (spec 252, `game/ui/windows/camp/camp_things.gd`): `CampScene.things`, a
+  `CampThings`, is the scene's first child, so every thing stands behind the tents, the fire and
+  the figures; it has no size and takes no click itself. It holds a `Sprite2D` per upgrade
+  (`things`, the palisade `colony_rampart` first, behind the rest) at `CampSpots`'
+  `thing_<upgrade id>`, its texture a part `<id>_1` to `_3` of `props/camp_things.png` chosen by
+  `look_of(rank, max_rank)`, hidden at rank 0, and a box `Control` over each look's opaque pixels
+  (`rect_of`) that tips the upgrade's name and rank and says `thing_picked` (`ShopWindow` shows the
+  row's tab and scrolls to it, deferred, as the tab was hidden). `refresh`, from the scene's, sets a
+  texture only when a rank changed the look (`textured` counts them); `advance`, from the scene's,
+  runs only swells. `ShopWindow._on_sim_event` calls `swell` for a purchase it hears fresh while
+  open: the new look at once, then the scale to `SWELL` and back over `SWELL_SECONDS`, about the
+  foot. The swells' times are a fixed array made in `setup` (nothing allocated a frame);
+  `ShopWindow._hidden` calls `stop_swells`, so a swell cut off by closing never resumes. No thing's rectangle meets a seat's footprint, the fire, a tent's door (`CampThings.DOOR`)
+  or the rooms kept about `kiln` and `beacon`.
 - **Milestones** (spec 066, `game/ui/frame/milestones.gd`): `Main` makes a `Milestones` node that hears
   every event of the world's (`World.listeners`) and marks the run's biggest events through `UiMoment`: a guardian slain
   gets a banner with the guardian's sprite (`Milestones.guardian_picture`, every part of its sheet

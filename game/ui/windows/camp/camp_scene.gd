@@ -48,6 +48,8 @@ const FIRE_SHEET: StringName = &"res://assets/sprites/ambience/campfire.png"
 const BED_SHEET: StringName = &"res://assets/sprites/ambience/bedroll.png"
 const FLAMES: Array[StringName] = [&"flame_0", &"flame_1", &"flame_2", &"flame_3"]
 
+## The things the colony's upgrades stand as, under everything else the scene shows.
+var things: CampThings
 ## The benched heroes' figures, in seat order.
 var figures: Array[CharacterSprite] = []
 ## The id of the hero standing at each seat, in seat order.
@@ -91,6 +93,9 @@ func setup(simulation: Simulation, world: World) -> void:
 	_simulation = simulation
 	if world != null:
 		_looks = world.looks
+	things = CampThings.new()
+	add_child(things)
+	things.setup(simulation, self)
 	var tent: PixelSheet = PixelSheet.load_sheet(String(TENT_SHEET))
 	var beds: PixelSheet = PixelSheet.load_sheet(String(BED_SHEET))
 	var fire: PixelSheet = PixelSheet.load_sheet(String(FIRE_SHEET))
@@ -128,12 +133,14 @@ func setup(simulation: Simulation, world: World) -> void:
 func add_tips(tips: UiTip) -> void:
 	for seat: int in SEATS:
 		tips.attach(figure_boxes[seat], AT_CAMP, _tip_title.bind(seat))
+	things.add_tips(tips)
 
 
 ## Seats the bench as it is now and rewords the party's line; cheap when neither changed.
 func refresh() -> void:
 	if _simulation == null:
 		return
+	things.refresh()
 	var bench: Array[Hero] = _simulation.party.bench
 	_bench_seen.begin()
 	for i: int in mini(bench.size(), SEATS):
@@ -157,6 +164,7 @@ func refresh() -> void:
 ## Moves the figures and the flame on by delta seconds. The window calls it only while open.
 func advance(delta: float) -> void:
 	_time += delta
+	things.advance(delta)
 	var frame: int = floori(_time * AmbienceLevel.FLAME_RATE) % _flames.size()
 	if frame != _flame_frame:
 		_flame_frame = frame

@@ -1,14 +1,17 @@
 extends Node
 ## A development scene: the game with the Camp open over it, four heroes recruited onto the
 ## bench and standing at the fire. Every [constant PHASE] seconds the bench is taken away or given
-## back, so a shot each phase shows the camp with four at the fire and with no one.
+## back, so a shot each phase shows the camp with four at the fire and with no one; and every
+## upgrade goes from none owned to rank 1 to its top, a step a phase ([constant RANKS]).
 ##
 ## Run it with [code]godot --path . res://game/dev/camp_preview.tscn[/code], or shoot it with
 ## [code]python tools/dev.py shot --scene=res://game/dev/camp_preview.tscn --seconds=2
-## --count=2[/code] (add [code]--ui-room=960x540[/code] for the small room).
+## --count=6[/code] (add [code]--ui-room=960x540[/code] for the small room).
 
 ## The four recruited onto the bench, in order.
 const BENCH: Array[StringName] = [&"ranger", &"bard", &"tinker", &"witch_doctor"]
+## Every upgrade's rank in each phase, in turn: -1 for its top.
+const RANKS: Array[int] = [0, 1, -1]
 ## Seconds the bench stays, then stays away.
 const PHASE: float = 2.0
 ## Their level, so the tooltips read as a late game's.
@@ -46,8 +49,12 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
-	var showing: bool = int(_time / PHASE) % 2 == 0
+	var phase: int = int(_time / PHASE)
+	var showing: bool = phase % 2 == 0
 	var party: Party = main.simulation.party
+	var rank: int = RANKS[phase % RANKS.size()]
+	for id: StringName in Content.upgrade_ids():
+		main.simulation.upgrades.set_rank(id, Content.upgrade(id).max_rank if rank < 0 else rank)
 	if showing and not _away.is_empty():
 		party.bench.append_array(_away)
 		_away.clear()
