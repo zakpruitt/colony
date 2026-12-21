@@ -445,3 +445,18 @@ decisions, merged into `dev` only, and waiting for his playtest.
 | 260 | [The works in balance](260-the-works-in-balance/spec.md) (the headless run plays trips, the kiln and the Beacon at a look every two hours; their numbers moved until they fall in bands): landed (#263), provisional | 253, 255, 257 |
 | 261 | [The kiln and its potter in the camp](261-the-kiln-and-its-potter/spec.md) (four looks, firing seen, finish by use, the potter at work): landed (#260), provisional | 251, 252, 254, 255 |
 | 262 | [The Beacon's light in the labyrinth](262-the-beacons-light/spec.md) (a wider torch, the black further back, side paths glinting, a stage lit to its walls; view only): landed (#259), provisional | 097, 099, 257 |
+
+### Camp, second round (2026-12-21 on)
+
+Zak played the camp works and asked for the camp to be made much better, richer and more compelling:
+"we're onto something here", it "compliments the gameplay cycle a lot". The lead's plan, each piece its
+own slice so any one can be cut: trips that tell a story (a knack, finds, tales), a camp wide enough to
+grow that is looked along, a camp that talks, an apothecary so every area's resource has a late use,
+draughts (tonics spent on a two-hour boon for the party), a notice board of requests, a second great
+work, a trader, and the camp growing through tiers; then a balance run. All are provisional, merge into
+`dev` and wait for his playtest. One lane that changes `sim/` runs at a time.
+
+| Spec | Status | Depends on |
+|---|---|---|
+| 264 | [Trips that tell a story, in the simulation](264-trips-that-tell-a-story/spec.md) (a knack for an area, finds on a whole trip, a tale for every trip, as data; saved): in progress | 253, 255 |
+| 265 | [A camp with room](265-a-camp-with-room/spec.md) (the scene pans by drag, wheel and arrows over a camp that can be wider than its window; nothing new stands in it): in progress | 251, 252, 254, 258, 261 |
