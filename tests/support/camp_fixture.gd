@@ -108,3 +108,19 @@ func _camp_tip(main: Main, box: Control) -> PackedStringArray:
 	tip.point_at(UiTip.NOWHERE)
 	tip.advance(0.0)
 	return said
+
+
+## The away report's rows of a replay of [param seconds] of [param sim], run to its end.
+static func _away_rows(sim: Simulation, seconds: float) -> Array[AwayStory.Row]:
+	var replay := AwayReplay.new(sim, seconds)
+	while not replay.run(1_000_000_000):
+		pass
+	return AwayStory.rows(replay.report, sim.party)
+
+
+## Each of [param rows] as one line of text.
+static func _texts_of(rows: Array[AwayStory.Row]) -> Array[String]:
+	var texts: Array[String] = []
+	for row: AwayStory.Row in rows:
+		texts.append(row.text())
+	return texts

@@ -1,0 +1,292 @@
+class_name BoardNote
+extends Control
+## One place of the notice board on the Camp's Board tab ([BoardTab]): a note pinned on a
+## [code]mid[/code] plate with an [code]edge[/code] border and a pin at its top's middle.
+##
+## A posted request's note shows its line ([member words], [code]soft[/code], the area named in
+## it), what it asks under it in the area's light ([member asks]), a [UiBar] and its count
+## ([code]37 / 120[/code]), what it pays ([member pays]) with its material's icon, and one
+## [member button]. Not done, the button is [code]Take down[/code]: a first click arms it
+## ([code]Sure?[/code]) for [constant ARM_SECONDS], and only an armed click asks. Done, the plate
+## is edged in [code]gold[/code], the pin is gold, the bar full and gold, and the button is
+## [code]Hand in[/code], in gold. An empty place shows the bare pin and when a new request comes,
+## in real time ([constant WAIT_LINE]).
+##
+## It words only when [BoardTab] tells it what to show; [method advance] runs only the arm's
+## lapse and the gain rising from it ([method start_rise]).
+
+## The button was pressed: armed or not, [method is_armed] says which it was before.
+signal clicked
+
+## UI pixels inside the plate's edge, and from its top to the words under the pin.
+const PAD: float = 6.0
+const TOP: float = 10.0
+## UI pixels between the note's lines.
+const GAP: int = 3
+## The pin: its size in UI pixels.
+const PIN: Vector2 = Vector2(4, 4)
+## Seconds an armed [code]Take down[/code] waits for its second click.
+const ARM_SECONDS: float = 3.0
+## Seconds a gain rises from the note, and how far, in UI pixels.
+const RISE_SECONDS: float = 0.9
+const RISE: float = 14.0
+## The words of the button, and of an empty place.
+const TAKE_DOWN: String = "Take down"
+const SURE: String = "Sure?"
+const HAND_IN: String = "Hand in"
+const WAIT_LINE: String = "A new request in %s"
+## A name, not words a player reads: the help's check of window names reads every plain string.
+const ICONS: StringName = &"res://assets/sprites/props/camp_board.png"
+
+static var _icons: Dictionary[StringName, Texture2D] = {}
+
+## Who asks and why; what it asks, in the area's light; the bar and its count; what it pays.
+var words: Label
+var asks: Label
+var bar: UiBar
+var count_label: Label
+var pays: Label
+var pay_icon: TextureRect
+var button: UiButton
+## An empty place's line, and the gain rising from a hand-in.
+var wait_label: Label
+var rise_label: Label
+## The place of the board this note shows.
+var place: int = 0
+## True while the request shown is done, and while the place is empty.
+var done: bool = false
+var empty: bool = true
+## The colour the plate's edge was last drawn in.
+var edge_drawn: Color = Color.TRANSPARENT
+
+var _body: VBoxContainer
+var _wide: float = 0.0
+## Seconds an armed button has left; less than 0 while it is not armed.
+var _armed: float = -1.0
+## Seconds a gain has risen; less than 0 while none does.
+var _rising: float = -1.0
+
+
+func _init() -> void:
+	name = "BoardNote"
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+## Call once: the note of [param at], [param width] UI pixels wide.
+func setup(at: int, width: float) -> void:
+	place = at
+	name = "Note%d" % at
+	_wide = width - 2 * PAD
+	_body = VBoxContainer.new()
+	_body.name = "Body"
+	_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_body.add_theme_constant_override(&"separation", GAP)
+	_body.position = Vector2(PAD, TOP)
+	add_child(_body)
+	words = WindowText.label("Words", "", UiColours.SOFT)
+	asks = WindowText.label("Asks", "", UiColours.BONE)
+	_body.add_child(words)
+	_body.add_child(asks)
+	var progress := HBoxContainer.new()
+	progress.name = "Progress"
+	progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	progress.add_theme_constant_override(&"separation", 6)
+	_body.add_child(progress)
+	bar = UiBar.new()
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	progress.add_child(bar)
+	count_label = WindowText.label("Count", "", UiColours.BONE)
+	progress.add_child(count_label)
+	var paying := HBoxContainer.new()
+	paying.name = "Paying"
+	paying.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	paying.add_theme_constant_override(&"separation", 4)
+	_body.add_child(paying)
+	pays = WindowText.label("Pays", "", UiColours.BONE)
+	paying.add_child(pays)
+	pay_icon = TextureRect.new()
+	pay_icon.name = "PayIcon"
+	pay_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pay_icon.stretch_mode = TextureRect.STRETCH_KEEP
+	pay_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	paying.add_child(pay_icon)
+	var foot := HBoxContainer.new()
+	foot.name = "Foot"
+	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	foot.alignment = BoxContainer.ALIGNMENT_END
+	_body.add_child(foot)
+	button = UiButton.new(TAKE_DOWN)
+	button.name = "Button"
+	button.pressed.connect(clicked.emit)
+	foot.add_child(button)
+	wait_label = WindowText.label("Wait", "", UiColours.FAINT)
+	_body.add_child(wait_label)
+	rise_label = WindowText.label("Rise", "", UiColours.GOLD, true)
+	rise_label.visible = false
+	add_child(rise_label)
+	_body.custom_minimum_size.x = _wide
+	_body.minimum_size_changed.connect(_fit)
+	_fit()
+
+
+## Shows [param request], posted in [param area], [param progress] along, [param is_done] or not,
+## paying [param gold] now.
+func show_request(
+	request: RequestDef, area: StringName, progress: int, is_done: bool, gold: int
+) -> void:
+	var was_empty: bool = empty
+	empty = false
+	if done != is_done or was_empty:
+		done = is_done
+		disarm()
+		queue_redraw()
+	_set_shown(true)
+	_wrap(words, RequestWords.line(request, area))
+	_wrap(asks, RequestWords.asks(request, area))
+	WindowText.set_colour(asks, StringName("%s_light" % area))
+	var shown: int = mini(progress, request.count)
+	bar.fraction = float(shown) / float(maxi(request.count, 1))
+	bar.fill = UiColours.GOLD if is_done else StringName("%s_light" % area)
+	WindowText.set_text(count_label, "%d / %d" % [shown, request.count])
+	_wrap(pays, RequestWords.pays(request, gold))
+	pay_icon.texture = material_icon(request.material)
+	pay_icon.visible = pay_icon.texture != null
+	if is_done:
+		button.text = HAND_IN
+		WindowText.set_colour(button, UiColours.GOLD)
+	elif _armed < 0.0:
+		button.text = TAKE_DOWN
+		WindowText.set_colour(button, UiColours.BONE)
+
+
+## Shows an empty place whose next request comes in [param seconds] of real time.
+func show_empty(seconds: float) -> void:
+	if not empty or done:
+		empty = true
+		done = false
+		disarm()
+		queue_redraw()
+	_set_shown(false)
+	WindowText.set_text(wait_label, WAIT_LINE % UiFormat.hours_minutes(seconds))
+
+
+## True while the [code]Take down[/code] button is armed.
+func is_armed() -> bool:
+	return _armed >= 0.0
+
+
+## Arms the [code]Take down[/code] button for [constant ARM_SECONDS].
+func arm() -> void:
+	_armed = ARM_SECONDS
+	button.text = SURE
+	WindowText.set_colour(button, UiColours.GOLD)
+
+
+## Takes the arm off: the button reads Take down again.
+func disarm() -> void:
+	if _armed < 0.0:
+		return
+	_armed = -1.0
+	if not done:
+		button.text = TAKE_DOWN
+		WindowText.set_colour(button, UiColours.BONE)
+
+
+## Floats [param gold] up from the note, in gold.
+func start_rise(gold: int) -> void:
+	WindowText.set_text(rise_label, "+%s" % UiFormat.group_thousands(gold))
+	rise_label.visible = true
+	_rising = 0.0
+	_place_rise()
+
+
+## True while a gain rises from the note.
+func is_rising() -> bool:
+	return _rising >= 0.0
+
+
+## Runs the arm's lapse and a rising gain on by [param delta] seconds.
+func advance(delta: float) -> void:
+	if _armed >= 0.0:
+		_armed -= delta
+		if _armed < 0.0:
+			_armed = 0.0
+			disarm()
+	if _rising >= 0.0:
+		_rising += delta
+		if _rising >= RISE_SECONDS:
+			_rising = -1.0
+			rise_label.visible = false
+		else:
+			_place_rise()
+
+
+## Ends what runs at once: an arm and a rise.
+func stop() -> void:
+	disarm()
+	_rising = -1.0
+	rise_label.visible = false
+
+
+## The icon of material [param material_id] on the board's sheet, cut to its ink; null for none.
+static func material_icon(material_id: StringName) -> Texture2D:
+	if material_id == &"":
+		return null
+	if _icons.has(material_id):
+		return _icons[material_id]
+	var sheet: PixelSheet = PixelSheet.load_sheet(String(ICONS))
+	var made: Texture2D = null
+	if sheet != null and sheet.has_part(material_id):
+		var part: Texture2D = sheet.part(material_id)
+		var cut := AtlasTexture.new()
+		cut.atlas = part
+		cut.region = Rect2(part.get_image().get_used_rect())
+		made = cut
+	_icons[material_id] = made
+	return made
+
+
+func _set_shown(posted: bool) -> void:
+	for part: Control in [words, asks, bar.get_parent() as Control, pays.get_parent() as Control]:
+		if part.visible != posted:
+			part.visible = posted
+	var foot: Control = button.get_parent() as Control
+	if foot.visible != posted:
+		foot.visible = posted
+	if wait_label.visible == posted:
+		wait_label.visible = not posted
+
+
+## Shows [param text] on [param label], wrapped to the note's width.
+func _wrap(label: Label, text: String) -> void:
+	WindowText.set_text(label, "\n".join(PackedStringArray(WindowText.wrap(text, _wide))))
+
+
+func _fit() -> void:
+	var least := Vector2(_wide + 2 * PAD, TOP + _body.get_combined_minimum_size().y + PAD)
+	if custom_minimum_size != least:
+		custom_minimum_size = least
+	_body.size = Vector2(_wide, _body.get_combined_minimum_size().y)
+
+
+func _place_rise() -> void:
+	var share: float = maxf(_rising, 0.0) / RISE_SECONDS
+	var at: Vector2 = (pays.get_parent() as Control).position + _body.position
+	rise_label.position = Vector2(floorf((size.x - rise_label.size.x) / 2.0), at.y - RISE * share)
+
+
+func _draw() -> void:
+	var plate := Rect2(Vector2.ZERO, size)
+	var border: Color = UiColours.colour(UiColours.GOLD if done else UiColours.EDGE)
+	edge_drawn = border
+	draw_rect(plate, UiColours.colour(UiColours.MID))
+	for edge: Rect2 in [
+		Rect2(0.0, 0.0, size.x, 1.0),
+		Rect2(0.0, size.y - 1.0, size.x, 1.0),
+		Rect2(0.0, 0.0, 1.0, size.y),
+		Rect2(size.x - 1.0, 0.0, 1.0, size.y),
+	]:
+		draw_rect(edge, border)
+	var pin := Rect2(Vector2(floorf((size.x - PIN.x) / 2.0), 3.0), PIN)
+	draw_rect(pin, UiColours.colour(UiColours.GOLD if done else UiColours.SOFT))

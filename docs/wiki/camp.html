@@ -390,9 +390,29 @@ board changes a fight, a drop or a price.</p>
 </table></div>
 <p>Each request is told in a line of who asks and why, such as <em>The cooks want Mossy Hollow quieter
 before they forage there again.</em></p>
-<div class="note"><p><strong>Not built yet</strong> <span class="tag planned">Planned</span>: the board
-on screen. The rules above are in the simulation; a Board tab, the goals list and the board standing in
-the camp come next.</p></div>
+<p><strong>On screen.</strong> The Camp window's sixth tab, <strong>Board</strong>, shows the three
+places side by side as pinned notes. Before a guardian falls it says only <em>Beat an area's guardian
+and the Camp will have work for the party.</em> A note shows who asks, what it asks in the area's light
+(<em>Kill 120 in Mossy Hollow</em>, <em>Slay 2 champions in ...</em>, <em>Open 3 caches in ...</em>,
+<em>Finish 4 quests in ...</em>, <em>Beat the guardian of ...</em>), a bar with <em>37 / 120</em>, what
+it pays now (<em>Pays 1,240 gold and 3 tonics</em>, with the material's icon) and one button. Not done,
+the button is <em>Take down</em>: the first click turns it to <em>Sure?</em> for 3 seconds and only a
+second click in that time takes the request down. Done, the note is edged in gold, its bar is full and
+the button is <em>Hand in</em>, in gold; handing it in bursts the note, floats the gold up from it and
+glints the purse. An empty place shows its pin and <em>A new request in 0:42</em>, in real time. The
+notes are only reworded when something on them can have moved, and their numbers are read at most ten
+times a second while the tab shows.</p>
+<p>Once the board is open it stands in the camp too, at its right end past the apothecary (340 right of
+the fire; the camp now reaches 372): two posts and planks under a small roof, with a pale paper for each
+request up and a gold one for each done. A new request flutters its paper. Pointing at the board lists
+each request and how far it is; clicking it shows the Board tab, and the Board tab's button looks along
+the camp to the board when it is out of view. The Camp button's count includes the requests done, and
+so does a marker on the Board tab's button. The journal writes <em>The board: Kill 120 in Mossy Hollow
+is done</em> and <em>Handed in: +1,240 gold, +3 tonics</em>, and the report after time away ends with
+<em>2 requests on the board are done.</em></p>
+<div class="cards"><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The notice board: two posts, planks and a small roof" title="The notice board" style="width:64px;height:64px;background-image:url(sprites/props/camp_board.png);background-position:-0px 0;background-size:576px 64px"></span></span><figcaption><strong>The notice board</strong>Papers are pinned on its planks</figcaption></figure></div>
+<div class="note"><p><strong>Not built yet</strong> <span class="tag planned">Planned</span>: a request
+shown in the goals list.</p></div>
 <h2 id="beacon">The Beacon</h2>
 <p>The colony's first great work, and what firebrick is for. It is raised in four stages, in order, each
 paid in firebrick from the kiln's store the moment it is built: one stage at a time, and only when the
@@ -874,6 +894,7 @@ carries a gold tag, which blinks, counting the upgrades the party can pay for, o
     <li>269 The camp talks</li>
     <li>270 Draughts, poured and seen</li>
     <li>271 The notice board, in the simulation</li>
+    <li>273 The notice board on screen</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="levels.html">&larr; Levels and skills</a><a href="monsters.html">Monsters &rarr;</a></nav>

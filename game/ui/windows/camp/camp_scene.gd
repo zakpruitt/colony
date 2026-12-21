@@ -81,6 +81,8 @@ var kiln: CampWorkshop
 var beacon: CampBeacon
 ## The trophies of the guardians beaten, over the Beacon and under everything else.
 var trophies: CampTrophies
+## The notice board, over the trophies and under everything else.
+var board: CampBoard
 ## What the heroes back from a trip say, over their heads.
 var tales: CampTales
 ## What the heroes at the fire say to each other now and then, over their heads.
@@ -177,6 +179,9 @@ func setup(simulation: Simulation, world: World) -> void:
 	trophies = CampTrophies.new()
 	add_child(trophies)
 	trophies.setup(simulation, self)
+	board = CampBoard.new()
+	add_child(board)
+	board.setup(simulation, self)
 	var tent: PixelSheet = PixelSheet.load_sheet(String(TENT_SHEET))
 	var beds: PixelSheet = PixelSheet.load_sheet(String(BED_SHEET))
 	var fire: PixelSheet = PixelSheet.load_sheet(String(FIRE_SHEET))
@@ -244,6 +249,7 @@ func add_tips(tips: UiTip) -> void:
 		workshop.add_tips(tips)
 	beacon.add_tips(tips)
 	trophies.add_tips(tips)
+	board.add_tips(tips)
 	things.add_tips(tips)
 
 
@@ -256,6 +262,7 @@ func refresh() -> void:
 		workshop.refresh()
 	beacon.refresh()
 	trophies.refresh()
+	board.refresh()
 	if reach != _reach_seen:
 		_reach_seen = reach
 		_room_changed()
@@ -319,6 +326,7 @@ func advance(delta: float) -> void:
 		workshop.advance(delta)
 	beacon.advance(delta)
 	trophies.advance(delta)
+	board.advance(delta)
 	tales.advance(delta)
 	talk.advance(delta)
 	pets.advance(delta)
@@ -565,6 +573,7 @@ func look_from_start() -> void:
 	tales.opened()
 	talk.opened()
 	trophies.opened()
+	board.opened()
 	if looking.rest_at_start():
 		_panned()
 
@@ -578,6 +587,7 @@ func _panned() -> void:
 		workshop.place()
 	beacon.place()
 	trophies.place()
+	board.place()
 	pets.place()
 	_show_arrows()
 	queue_redraw()

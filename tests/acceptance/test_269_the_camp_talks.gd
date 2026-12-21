@@ -322,7 +322,7 @@ func test_r4_trophies() -> void:
 	var scene: CampScene = await _opened_camp(main)
 	var trophies: CampTrophies = scene.trophies
 	assert_eq(trophies.standing(), [] as Array[StringName], "none beaten: none")
-	assert_eq(CampSpots.REACH, 350, "the camp's reach stays")
+	assert_eq(CampSpots.REACH, 372, "the camp's reach stays")
 	assert_gt(CampSpots.at(&"trophy_0"), CampSpots.at(&"thing_trade_post"), "right of the post")
 	assert_lt(CampSpots.at(&"trophy_3"), CampSpots.REACH, "inside the reach")
 	main.ui.windows.close_window(ShopWindow.ID)
