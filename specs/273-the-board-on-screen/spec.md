@@ -18,7 +18,7 @@ game says when one is done. View only.
 
 - **R1. The Board tab.** The Camp window gains a sixth tab, `Board`, after Works, shown from the start.
   While the board is shut (`Requests.is_open()` false) it reads, in soft, `Beat an area's guardian and
-  the camp will have work for the party.` and nothing else. Open, it shows three notes side by side, one
+  the Camp will have work for the party.` and nothing else. Open, it shows three notes side by side, one
   a place.
 - **R2. A note.** A posted request's note shows: its line, with the area named; under it, in the area's colour,
   what it asks in plain words from its kind (`Kill 120 in Mossy Hollow`, `Slay 2 champions in …`, `Open 3
