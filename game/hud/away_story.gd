@@ -2,7 +2,7 @@ class_name AwayStory
 extends RefCounted
 ## What the report after time away says: how long the party was away and what changed, as rows
 ## of a short list, each a label and a value (a number, where there is one), the first how long,
-## then a gold row for each pet found;
+## then a gold row for each pet found, and last, in gold, what waits at the camp;
 ## and what was gained, the gold and each resource gathered, as numbers ([method gains]), which
 ## are not among the rows. A row is shown only when there is something to say. [AwayWindow] draws
 ## it.
@@ -98,7 +98,50 @@ static func rows(report: AwayReport, party: Party) -> Array[Row]:
 			made.append(Row.new(Journal.mastery_line(area, report.mastery_ranks[area]), ""))
 	if report.upgrades_bought > 0:
 		made.append(Row.new("Upgrades bought", str(report.upgrades_bought)))
+	_works_rows(report, made)
 	return made
+
+
+## The trips ended and the batches fired, then, in gold, what waits at the camp.
+static func _works_rows(report: AwayReport, made: Array[Row]) -> void:
+	if report.trips_ended == 1:
+		made.append(Row.new("A hero came back from gathering.", ""))
+	elif report.trips_ended > 1:
+		var back: String = UiFormat.group_thousands(report.trips_ended)
+		made.append(Row.new("%s heroes came back from gathering." % back, ""))
+	var kiln: WorkshopDef = Content.workshop(WorksTab.KILN)
+	if report.batches_fired > 0 and kiln != null:
+		var batches: String = (
+			"a batch"
+			if report.batches_fired == 1
+			else "%s batches" % UiFormat.group_thousands(report.batches_fired)
+		)
+		var made_text: String = (
+			"%s %s"
+			% [
+				UiFormat.group_thousands(report.firebrick_made),
+				Content.material(kiln.output).plural
+			]
+		)
+		var line: String = (
+			"The %s fired %s: %s." % [kiln.display_name.to_lower(), batches, made_text]
+		)
+		made.append(Row.new(line, ""))
+	for id: StringName in report.idle_workshops:
+		var idle: String = "The %s stands idle." % Content.workshop(id).display_name.to_lower()
+		made.append(_gold_row(idle))
+	for id: StringName in Content.great_work_ids():
+		if report.stages_payable.has(id):
+			var def: GreatWorkDef = Content.great_work(id)
+			var next: String = def.stage_names[report.stages_payable[id]]
+			made.append(_gold_row("%s's %s can be built." % [def.display_name, next]))
+
+
+## A row of [param label] alone, in gold.
+static func _gold_row(label: String) -> Row:
+	var row := Row.new(label, "")
+	row.tone = UiColours.GOLD
+	return row
 
 
 ## Guardians slain, quests done and missed, and the microskill the misses needed most;

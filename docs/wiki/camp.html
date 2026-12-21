@@ -166,8 +166,9 @@ in its class's colour, and the time until it is back where its name would be. Po
 <em>Gathering in the Claypits. Back in 1:12.</em> A hero back stands at its seat again with a sack at
 its feet and what it brought under it in gold. Click either for the Heroes tab. The times change once
 a minute, and only while the Camp is open.</p>
-<div class="note"><p><strong>Not built yet</strong> <span class="tag planned">Planned</span>: the Camp
-button's count of heroes back and the away report's lines for trips come with a later spec.</p></div>
+<p>Each hero back with a haul adds one to the Camp button's gold tag, and the Heroes tab's button
+carries a gold tag of its own with the number back, until each haul is collected (see
+<a href="#waiting">Something waiting</a>).</p>
 <h2 id="kiln">The kiln</h2>
 <p>The camp's first workshop. Once Ember Deep is open the kiln can be built for gold, then raised three
 times. It takes a batch of <strong>400 clay and 150 embers</strong>, paid as the batch is queued, and fires
@@ -217,8 +218,17 @@ the kiln for its level and state (<em>Kiln, Woodpile</em>: <em>Firing a batch, d
 Camp is open swells the kiln for a moment in its new look; a batch fired puffs a larger burst of smoke.
 The kiln and the potter are a first pass of the art.</p>
 <div class="cards"><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The kiln, level 1: a clay oven" title="Kiln" style="width:96px;height:80px;background-image:url(sprites/props/camp_kiln.png);background-position:-0px 0;background-size:1152px 80px"></span></span><figcaption><strong>Kiln</strong>A clay oven</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The kiln, level 2: a brick kiln and a woodpile" title="Woodpile" style="width:96px;height:80px;background-image:url(sprites/props/camp_kiln.png);background-position:-96px 0;background-size:1152px 80px"></span></span><figcaption><strong>Woodpile</strong>A brick kiln and a woodpile</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The kiln, level 3: the potter's works" title="Potter" style="width:96px;height:80px;background-image:url(sprites/props/camp_kiln.png);background-position:-192px 0;background-size:1152px 80px"></span></span><figcaption><strong>Potter</strong>A roof and a shelf of pots</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The kiln, level 4: the great kiln" title="Clay store" style="width:96px;height:80px;background-image:url(sprites/props/camp_kiln.png);background-position:-288px 0;background-size:1152px 80px"></span></span><figcaption><strong>Clay store</strong>Two chimneys and a lean-to</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The potter" title="The potter" style="width:64px;height:64px;background-image:url(sprites/keepers/potter.png),url(sprites/keepers/potter.png),url(sprites/keepers/potter.png),url(sprites/keepers/potter.png);background-position:-192px 0,-128px 0,-64px 0,-0px 0;background-size:256px 64px,256px 64px,256px 64px,256px 64px"></span></span><figcaption><strong>The potter</strong>Keeps the kiln</figcaption></figure></div>
-<div class="note"><p><strong>Not built yet</strong> <span class="tag planned">Planned</span>: the
-Camp button's count and the away report's lines come with the next specs.</p></div>
+<p id="waiting"><strong>Something waiting.</strong> The works ask for a look every couple of hours,
+so the game says when there is something to do. The Camp button's gold tag counts, besides the upgrades
+the party can pay for and the heroes it can recruit: each hero back with a haul; 1 while the kiln is
+built, idle and the colony has a batch's clay and embers; and 1 while the Beacon's next stage can be
+paid. The tab that holds each is marked too: the Heroes tab's button with the number of heroes back,
+the Works tab's with 1 or 2 for the idle kiln and the stage. These marks show with the Camp open, on
+the tab shown as well, and go when there is nothing left to count; the Camp button's tag shows nothing
+while the Camp is open. The "While you were away" report tells the works too: <em>2 heroes came back
+from gathering.</em>, <em>The kiln fired 3 batches: 30 firebrick.</em>, and last, in gold, what waits
+as the game opens, <em>The kiln stands idle.</em> and <em>The Beacon's Tower can be built.</em>, each
+only when there is something to say.</p>
 <h2 id="beacon">The Beacon</h2>
 <p>The colony's first great work, and what firebrick is for. It is raised in four stages, in order, each
 paid in firebrick from the kiln's store the moment it is built: one stage at a time, and only when the
@@ -642,6 +652,7 @@ carries a gold tag, which blinks, counting the upgrades the party can pay for, o
     <li>255 The kiln in the simulation</li>
     <li>256 The Works tab</li>
     <li>257 The Beacon in the simulation</li>
+    <li>259 Something is waiting</li>
     <li>261 The kiln and its potter in the camp</li>
     <li>262 The Beacon's light in the labyrinth</li>
   </ul>
