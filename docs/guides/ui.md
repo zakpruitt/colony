@@ -110,6 +110,10 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   An effect placed over a fighter's head asks `DrawerFighters.head_of` (a hat counts), never
   `height_of`, which is the bare sheet's canvas: right for a share of a body's height, inside a
   hat over the head.
+  A new piece of the frame of the screen (`Hud.add_piece`) moves `test_080`'s R3, which lists
+  every piece and counts them: a spec that adds one names that test in its paths. A local or
+  parameter called `material` in a `Control` or `Node2D` shadows `CanvasItem.material`, an
+  error: call it `material_id`.
   A node that records what its `_draw` painted records nothing while hidden: a test shows it and
   awaits two frames before reading. A `static var` comes before a script's instance variables
   (gdlint's `class-definitions-order`).
