@@ -42,6 +42,9 @@ and is told when it runs out. Nothing the game counts changes.
 - **R6. Pictures.** Four draught pictures in Deepglow (a flask, each in its own colour: the keen one
   ember, the stout one clay, the lucky one gold, the wise one the Mage's blue; a first pass by the lane),
   one small mark for the place plate, in the sheets the UI's pictures live in.
+- **R8. The shop tells the ranks alone.** The Upgrades and Colony rows' numbers (`Damage and healing
+  +15% > +20%`) and every tip and banner that words an upgrade read `Upgrades.ranks_factor`, so a draught
+  running changes none of them.
 - **R7. Cost.** A still frame with a draught running words nothing and draws no plate again; the motes
   cost no more than a hero's idle sparks.
 
@@ -63,6 +66,7 @@ piece is a frame piece as the countdown is.
 | R5 | `test_r5_counted` | The tags with tonics for one and none running; gone once poured |
 | R6 | `test_r6_pictures` | Each draught has its picture and the art lint passes |
 | R7 | `test_r7_cost` | 60 still frames: nothing worded, no plate drawn |
+| R8 | `test_r8_the_shop_tells_the_ranks` | A row's numbers and its tip with a keen draught running equal those without |
 
 For Zak's playtest: whether the motes read without cluttering a fight, and whether `Pour over?` is the
 right guard.
@@ -74,7 +78,8 @@ hero window.
 
 ## Paths
 
-- `game/ui/windows/works_tab.gd`, `game/ui/windows/works/`, `game/ui/windows/shop_window.gd`
+- `game/ui/windows/works_tab.gd`, `game/ui/windows/works/`, `game/ui/windows/shop_window.gd`, and for R8
+  whatever under `game/` words an upgrade from `Upgrades.multiplier` (`grep -rn "multiplier(" game/`)
 - `game/ui/frame/` (the plate's piece), `game/hud/` (journal, ticker words, away story),
   `game/save/away_replay.gd`, `game/save/away_report.gd`
 - `game/world/` or `game/effects/` for the motes (a new class; `tests/acceptance/test_076_one_pool_for_effects.gd`
