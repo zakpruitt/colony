@@ -31,7 +31,7 @@ PLAYER = (
     "--series=180",
 )
 HOURS = 18
-WORKS_KEYS = {"trips", "hauled", "batches", "firebrick", "kiln_levels", "beacon_stages"}
+WORKS_KEYS = {"trips", "hauled", "salvaged", "batches", "firebrick", "kiln_levels", "beacon_stages"}
 # The sha256 of PLAYER's summary without --works, recorded with dev's code before spec 260.
 PLAYER_SHA = "7f88f140b5a64f4c5e5a8117a9a934a2aa6f3b3f84ca5b82bf0e2a09307418ac"
 # A batch's firebrick and the Beacon's prices, as data/ holds them.
@@ -79,8 +79,11 @@ class WorksInARunTest(unittest.TestCase):
             summary["batches"], int((HOURS - levels[0]) / 4), "the queue was kept full"
         )
         paid = sum(price for price, hours in zip(PRICES, stages) if hours is not None)
+        salvaged = summary["salvaged"]["firebrick"]
         self.assertEqual(
-            summary["firebrick"] + paid, summary["batches"] * BATCH, "every brick held or paid"
+            summary["firebrick"] + paid,
+            summary["batches"] * BATCH + salvaged,
+            "every brick, fired or salvaged, held or paid",
         )
         rows = summary["series"]
         self.assertEqual(len(rows), HOURS // 2, "a row every two hours")

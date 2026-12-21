@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="FindDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/find_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"windfall"
+display_name = "A windfall"
+order = 2
+weight = 35
+kind = 1
+amount = 50

@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="TaleDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/tale_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"salvage_for_the_works"
+line = "{hero} dug up something the workshop could use."
+find = &"salvage"

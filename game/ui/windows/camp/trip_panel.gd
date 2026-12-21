@@ -36,6 +36,8 @@ var _areas: Array[StringName] = []
 var _area: StringName = &""
 var _hauls: Array[int] = []
 var _trips: Array[StringName] = []
+## The trips the hauls are asked of, for the area chosen.
+var _gathering: Gathering
 var _area_row: HBoxContainer
 var _rows: GridContainer
 
@@ -65,6 +67,7 @@ func _init() -> void:
 ## the first area chosen.
 func show_for(hero: Hero, simulation: Simulation) -> void:
 	_hero_id = hero.id
+	_gathering = simulation.gathering
 	WindowText.set_text(heading, HEADING % hero.def().display_name)
 	_clear(_area_row)
 	_clear(_rows)
@@ -93,7 +96,7 @@ func show_for(hero: Hero, simulation: Simulation) -> void:
 		var haul: Label = WindowText.label("Haul_%s" % trip_id, "", UiColours.SOFT)
 		_rows.add_child(haul)
 		haul_labels.append(haul)
-		_hauls.append(simulation.gathering.haul_for(hero.id, trip_id))
+		_hauls.append(0)
 		var send: UiButton = WindowText.button("Send_%s" % trip_id, SEND)
 		send.pressed.connect(_send.bind(trip_id))
 		_rows.add_child(send)
@@ -109,6 +112,7 @@ func choose_area(area_id: StringName) -> void:
 		area_buttons[i].lit = _areas[i] == area_id
 	var def: AreaDef = Content.area(area_id)
 	for i: int in haul_labels.size():
+		_hauls[i] = _gathering.haul_for(_hero_id, _trips[i], area_id) if _gathering != null else 0
 		var noun: String = ResourceIcon.named(def.resource, _hauls[i]) if def != null else ""
 		WindowText.set_text(haul_labels[i], "about %d %s" % [_hauls[i], noun])
 

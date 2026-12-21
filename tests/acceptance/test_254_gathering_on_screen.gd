@@ -177,13 +177,15 @@ func test_r1_send() -> void:
 		assert_has(texts, def.display_name, "%s: its name" % trips[i])
 		var hours: int = roundi(GamePace.real(def.game_minutes * 60.0) / 3600.0)
 		assert_has(texts, "%d h" % hours, "%s: its length" % trips[i])
-		var haul: int = sim.gathering.haul_for(ranger.hero_id, trips[i])
+		var haul: int = sim.gathering.haul_for(ranger.hero_id, trips[i], &"mossy_hollow")
 		assert_eq(
 			panel.haul_labels[i].text,
 			"about %d %s" % [haul, ResourceIcon.named(&"glowcaps", haul)],
 			"%s: its haul of the first area's resource" % trips[i]
 		)
-	assert_eq(panel.haul_labels[0].text, "about 15 glowcaps", "a level 50's short trip")
+	assert_eq(
+		panel.haul_labels[0].text, "about 18 glowcaps", "a level 50's short trip, with its knack"
+	)
 	# Another area: the hauls name its resource.
 	panel.area_buttons[1].pressed.emit()
 	assert_true(panel.area_buttons[1].lit, "the Claypits chosen")

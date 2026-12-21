@@ -12,6 +12,8 @@ extends ContentDef
 ## What a level 50 hero brings back from the whole trip; [method Gathering.haul_for] scales it by
 ## level.
 @export var haul: int
+## The chance, 0 to 1, that the trip turns up a find ([FindDef]) when it runs its whole length.
+@export var find_chance: float = 0.0
 
 
 ## What Content finds this definition by: its id.
@@ -31,4 +33,6 @@ func validate() -> PackedStringArray:
 		problems.append("game_minutes %d is not above 0: a trip takes time" % game_minutes)
 	if haul <= 0:
 		problems.append("haul %d is not above 0: a trip brings something back" % haul)
+	if find_chance < 0.0 or find_chance > 1.0:
+		problems.append("find_chance %s is not from 0 to 1" % find_chance)
 	return problems

@@ -6,7 +6,9 @@ extends RefCounted
 ## [code]{"hero", "area", "trip", "ticks_left", "haul", "back"}[/code]. It is written only while a
 ## trip exists; a save without it loads with none. [code]hero[/code] is the id the hero takes on
 ## loading ([RosterSave] saves no ids: the heroes going down take 1, 2 ... and the bench the next),
-## so a trip follows its hero whatever id it had before.
+## so a trip follows its hero whatever id it had before. A trip back may also hold
+## [code]"find"[/code], [code]"find_amount"[/code] and [code]"tale"[/code], each written only when
+## it has one.
 
 
 ## The trips of [param sim] as plain values, written into [param data]; nothing with none.
@@ -20,20 +22,27 @@ static func write(sim: Simulation, data: Dictionary) -> void:
 		var state: Gathering.State = sim.gathering.state_of(id)
 		if state == Gathering.State.NONE:
 			continue
-		(
-			trips
-			. append(
-				{
-					"hero": sim.party.heroes.size() + 1 + i,
-					"area": String(sim.gathering.area_of(id)),
-					"trip": String(sim.gathering.trip_of(id)),
-					"ticks_left": sim.gathering.ticks_left(id),
-					"haul": sim.gathering.haul_of(id),
-					"back": state == Gathering.State.BACK,
-				}
-			)
-		)
+		var entry: Dictionary = {
+			"hero": sim.party.heroes.size() + 1 + i,
+			"area": String(sim.gathering.area_of(id)),
+			"trip": String(sim.gathering.trip_of(id)),
+			"ticks_left": sim.gathering.ticks_left(id),
+			"haul": sim.gathering.haul_of(id),
+			"back": state == Gathering.State.BACK,
+		}
+		_write_story(sim.gathering, id, entry)
+		trips.append(entry)
 	data["trips"] = trips
+
+
+## Adds hero [param id]'s find, its amount and its tale to [param entry], each only when it has one.
+static func _write_story(gathering: Gathering, id: int, entry: Dictionary) -> void:
+	if gathering.find_of(id) != &"":
+		entry["find"] = String(gathering.find_of(id))
+	if gathering.find_amount_of(id) > 0:
+		entry["find_amount"] = gathering.find_amount_of(id)
+	if gathering.tale_of(id) != &"":
+		entry["tale"] = String(gathering.tale_of(id))
 
 
 ## Gives [param sim] the trips of [param data], already checked, after its heroes are read;
@@ -50,7 +59,10 @@ static func read(sim: Simulation, data: Dictionary) -> void:
 			StringName(saved["trip"] as String),
 			SaveChecks.whole(saved["ticks_left"]),
 			SaveChecks.whole(saved["haul"]),
-			back
+			back,
+			StringName(saved.get("find", "") as String),
+			SaveChecks.whole(saved.get("find_amount", 0)),
+			StringName(saved.get("tale", "") as String)
 		)
 
 
@@ -87,6 +99,29 @@ static func check(problems: PackedStringArray, data: Dictionary) -> void:
 		SaveChecks.check_whole(problems, saved, "haul", 0, where + ".")
 		if typeof(saved.get("back")) != TYPE_BOOL:
 			problems.append("%s.back: missing or not true or false" % where)
+		_check_story(problems, saved, where)
+
+
+## Adds a problem for an unknown find or tale, a negative amount, or any of the three on a trip
+## still out.
+static func _check_story(problems: PackedStringArray, saved: Dictionary, where: String) -> void:
+	var out: bool = saved.get("back") is bool and not saved["back"]
+	if saved.has("find"):
+		var find: Variant = saved["find"]
+		if typeof(find) != TYPE_STRING or Content.find(StringName(find as String)) == null:
+			problems.append("%s.find: unknown find '%s'" % [where, str(find)])
+		elif out:
+			problems.append("%s.find: a trip still out has found nothing yet" % where)
+	if saved.has("find_amount"):
+		SaveChecks.check_whole(problems, saved, "find_amount", 0, where + ".")
+		if out:
+			problems.append("%s.find_amount: a trip still out has found nothing yet" % where)
+	if saved.has("tale"):
+		var tale: Variant = saved["tale"]
+		if typeof(tale) != TYPE_STRING or Content.tale(StringName(tale as String)) == null:
+			problems.append("%s.tale: unknown tale '%s'" % [where, str(tale)])
+		elif out:
+			problems.append("%s.tale: a trip still out has no tale yet" % where)
 
 
 ## Adds a problem unless the trip's hero is a benched hero of the save, [param going_down] and

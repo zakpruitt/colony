@@ -65,7 +65,8 @@ extends SceneTree
 ## if never), and each row of --series "looks", how many are owned.
 ## With --works the colony plays the camp works at a look every two real hours (--works-look=H
 ## changes it), as [WorksPlayer] says. The summary gains "trips" (started), "hauled" (collected,
-## by resource), "batches" (fired), "firebrick" (in the store at the end), "kiln_levels" and
+## by resource), "salvaged" (the material the hauls collected found, by material id), "batches"
+## (fired), "firebrick" (in the store at the end), "kiln_levels" and
 ## "beacon_stages" (the real hours each level or stage was built, null if never); each row of
 ## --series gains "firebrick" (in the store) and "beacon" (the stages built).
 ## The summary is printed on one line that starts with "[sim] ".
@@ -643,6 +644,8 @@ class WorksPlayer:
 	var trips: int = 0
 	## What the hauls collected brought, by resource id.
 	var hauled: Dictionary[String, int] = {}
+	## What the salvage the hauls collected found brought, by material id.
+	var salvaged: Dictionary[String, int] = {}
 	## Batches the kiln fired.
 	var batches: int = 0
 	## The real hours each level of the kiln was built, null until it is.
@@ -663,6 +666,8 @@ class WorksPlayer:
 				_trip = id
 		for id: StringName in Content.resource_ids():
 			hauled[String(id)] = 0
+		for id: StringName in Content.material_ids():
+			salvaged[String(id)] = 0
 		kiln_levels.resize(Content.workshop(KILN).levels())
 		beacon_stages.resize(Content.great_work(BEACON).stages())
 
@@ -721,6 +726,10 @@ class WorksPlayer:
 					trips += 1
 				SimEvent.Kind.TRIP_COLLECTED:
 					hauled[String(Content.resource_ids()[event.target_id])] += event.amount
+				SimEvent.Kind.TRIP_FIND:
+					var find: FindDef = Content.find(Content.find_ids()[event.target_id])
+					if find.kind == FindDef.Kind.MATERIAL:
+						salvaged[String(_salvage_material(sim))] += event.amount
 				SimEvent.Kind.BATCH_FIRED:
 					batches += 1
 				SimEvent.Kind.WORKSHOP_BUILT:
@@ -734,10 +743,19 @@ class WorksPlayer:
 			series.rows[_rows]["beacon"] = sim.works.stage(BEACON)
 			_rows += 1
 
+	## The material a salvage find collected now went to: the output of the built workshop first
+	## in [method Content.workshop_ids], as [Gathering] pays it.
+	static func _salvage_material(sim: Simulation) -> StringName:
+		for workshop_id: StringName in Content.workshop_ids():
+			if sim.works.level(workshop_id) > 0:
+				return Content.workshop(workshop_id).output
+		return &""
+
 	## Adds what the works did to [param summary].
 	func tell(sim: Simulation, summary: Dictionary) -> void:
 		summary["trips"] = trips
 		summary["hauled"] = hauled
+		summary["salvaged"] = salvaged
 		summary["batches"] = batches
 		summary["firebrick"] = sim.works.material(_firebrick())
 		summary["kiln_levels"] = kiln_levels

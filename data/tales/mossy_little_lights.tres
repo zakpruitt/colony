@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="TaleDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/tale_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mossy_little_lights"
+line = "{hero} followed the little lights to a fat patch."
+area = &"mossy_hollow"

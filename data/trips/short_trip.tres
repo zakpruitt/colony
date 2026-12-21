@@ -9,3 +9,4 @@ display_name = "Short trip"
 order = 1
 game_minutes = 180
 haul = 15
+find_chance = 0.2

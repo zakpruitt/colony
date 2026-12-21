@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="FindDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/find_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"purse"
+display_name = "A lost purse"
+order = 1
+weight = 50
+kind = 0
+amount = 20
