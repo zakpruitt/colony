@@ -171,3 +171,6 @@ e3f4ff wick_hot
 ff6a14 singe
 ffd0a8 singe_hot
 6b2a08 singe_dim
+b8bcc8 potter
+eceef4 potter_hot
+50535e potter_dim

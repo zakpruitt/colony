@@ -35,8 +35,10 @@ extends WindowContent
 ## opens; its tag on the bar's Camp button counts the upgrades the party can pay for, on either
 ## shelf, the classes it can recruit and the pets found since the Pets tab last showed
 ## ([method WindowContent._show_badge]).
-## A thing of the camp clicked shows its upgrade's tab, scrolled to its row; a purchase heard fresh
-## while the Camp is open swells its thing ([method CampThings.swell]).
+## A thing of the camp clicked shows its upgrade's tab, scrolled to its row, and the kiln or its
+## potter clicked shows the Works tab; a purchase heard fresh
+## while the Camp is open swells its thing ([method CampThings.swell]), and a kiln's level bought
+## or batch fired is the kiln's to show ([method CampKiln.hear]).
 
 ## Its five tabs, in the order of their buttons.
 enum Page { UPGRADES, COLONY, HEROES, PETS, WORKS }
@@ -153,6 +155,7 @@ func setup(simulation: Simulation, world: World) -> void:
 	campsite.custom_minimum_size = Vector2(WIDE, CampScene.LEAST_TALL)
 	campsite.hero_picked.connect(_on_hero_picked)
 	campsite.things.thing_picked.connect(_on_thing_picked)
+	campsite.kiln.picked.connect(set_page.bind(Page.WORKS))
 	var tabs := HBoxContainer.new()
 	tabs.name = "Tabs"
 	tabs.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -637,6 +640,8 @@ func _rule() -> ColorRect:
 func _on_sim_event(event: SimEvent) -> void:
 	if event.kind == SimEvent.Kind.BATCH_FIRED or event.kind == SimEvent.Kind.WORKSHOP_BUILT:
 		works.hear(event)  # one listener for the window: the Works tab hears through it
+		if is_open():
+			campsite.kiln.hear(event)
 		return
 	if event.kind != SimEvent.Kind.UPGRADE_BOUGHT:
 		return

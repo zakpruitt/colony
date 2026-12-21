@@ -136,9 +136,17 @@ class TestR2TheList(DeepglowTestCase):
         for line in lines[89:hats]:
             name = line.split(" ", 1)[1].removesuffix("_hot").removesuffix("_dim")
             self.assertIn(name, cosmetics, f"after the UI's three, only cosmetics: {line}")
-        for line in lines[hats + 3 :]:
-            name = line.split(" ", 1)[1].removesuffix("_hot").removesuffix("_dim")
+        # The camp's keepers' tones come after the pets', each named for its sheet under
+        # assets/sprites/keepers/: a keeper wears no class's colour.
+        keepers = {path.stem for path in (ASSETS / "sprites" / "keepers").glob("*.px")}
+        tones = [line.split(" ", 1)[1].removesuffix("_hot").removesuffix("_dim") for line in lines]
+        first_keeper = next(
+            (i for i in range(hats + 3, len(lines)) if tones[i] in keepers), len(lines)
+        )
+        for line, name in zip(lines[hats + 3 : first_keeper], tones[hats + 3 : first_keeper]):
             self.assertIn(name, pets, f"after the hats' tone, only pets: {line}")
+        for line, name in zip(lines[first_keeper:], tones[first_keeper:]):
+            self.assertIn(name, keepers, f"after the pets, only keepers: {line}")
         colours = art.load_colour_list(DEEPGLOW_PATH)
         self.assertEqual(len(colours), len(lines), "every name different")
         self.assertEqual(len(set(colours.values())), len(lines), "every hex different")

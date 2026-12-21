@@ -5,7 +5,9 @@ extends Node
 ## to the next of three looks, so a shot each phase shows each: the camp with them on the
 ## Upgrades tab, the Heroes tab with the last one's sending panel open, and the camp with no one.
 ## Every upgrade goes from none owned to rank 1 to its top with them, a step a phase
-## ([constant RANKS]).
+## ([constant RANKS]). The kiln stands at the next of its four levels each phase, firing for the
+## first four phases and idle for the next four, then with all its finish earned
+## ([constant WELL_USED]).
 ##
 ## Run it with [code]godot --path . res://game/dev/camp_preview.tscn[/code], or shoot it with
 ## [code]python tools/dev.py shot --scene=res://game/dev/camp_preview.tscn --seconds=2
@@ -26,6 +28,10 @@ const TRIP: StringName = &"short_trip"
 const LEFT_SECONDS: float = 4320.0
 const HAUL: int = 60
 ## A name, not words a player reads: the help's check of window names reads every plain string.
+## Batches fired from the ninth phase on: every finish earned.
+const WELL_USED: int = 400
+## A batch's ticks left while the kiln fires in the preview: longer than it runs.
+const FIRING_TICKS: int = 1_000_000
 const NO_SAVE_PATH: StringName = &"user://camp_preview_no_save_%d.json"
 
 var main: Main
@@ -58,6 +64,7 @@ func _ready() -> void:
 	var back: int = sim.party.bench[2].id
 	sim.gathering.restore(out, TRIP_AREA, TRIP, GamePace.ticks_in(LEFT_SECONDS), HAUL, false)
 	sim.gathering.restore(back, TRIP_AREA, TRIP, 0, HAUL, true)
+	sim.expedition.travel.open[&"ember_deep"] = true
 	main.ui.windows.open_window(ShopWindow.ID)
 
 
@@ -67,6 +74,9 @@ func _process(delta: float) -> void:
 	var rank: int = RANKS[phase % RANKS.size()]
 	for id: StringName in Content.upgrade_ids():
 		main.simulation.upgrades.set_rank(id, Content.upgrade(id).max_rank if rank < 0 else rank)
+	var held: int = 1 if (phase / 4) % 2 == 0 else 0
+	var fired: int = WELL_USED if phase >= 8 else 0
+	main.simulation.works.restore_workshop(&"kiln", phase % 4 + 1, held, FIRING_TICKS, fired)
 	var look: int = phase % 3
 	if look == _look:
 		return
