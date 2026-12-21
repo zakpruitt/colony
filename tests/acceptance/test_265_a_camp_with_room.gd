@@ -92,11 +92,10 @@ func _drag_by(main: Main, at: Vector2, by: Vector2) -> void:
 
 ## The rects the backdrop painted last into [param layer].
 static func _layer_rects(scene: CampScene, layer: StringName) -> Array[Rect2]:
-	var found: Array[Rect2] = []
-	for i: int in scene.painted.size():
-		if scene.painted_layers[i] == layer:
-			found.append(scene.painted[i])
-	return found
+	var at: int = CampBackdrop.LAYERS.find(layer)
+	var last: bool = at + 1 >= scene.painted_from.size()
+	var end: int = scene.painted.size() if last else scene.painted_from[at + 1]
+	return scene.painted.slice(scene.painted_from[at], end)
 
 
 ## [param rects] each moved [param by] UI pixels across.
@@ -309,6 +308,15 @@ func test_r4_looking_along_it() -> void:
 	_drag_by(main, sky, Vector2(100, 0))
 	await _camp_frames(main, 1)
 	assert_eq(scene.pan, 0.0, "a drag past the left end stays")
+	# A press whose release went elsewhere: the mouse moving with the button up pans nothing.
+	mouse_move(main.ui.ui_to_world(sky))
+	mouse_button(main.ui.ui_to_world(sky), true)
+	mouse_move(main.ui.ui_to_world(sky - Vector2(60, 0)))
+	await _camp_frames(main, 1)
+	assert_eq(scene.pan, 0.0, "a hover with the button up pans nothing")
+	mouse_move(main.ui.ui_to_world(sky - Vector2(120, 0)), true)
+	await _camp_frames(main, 1)
+	assert_eq(scene.pan, 0.0, "nor does the press come back")
 	assert_true(picked.size() == 1, "nothing else picked")
 	main.free()
 
@@ -355,6 +363,19 @@ func test_r5_shown_on_request() -> void:
 	assert_eq(scene.pan, 0.0, "opened again at 0")
 	middle = floorf(scene.size.x / 2.0)
 	assert_eq(scene.place_of(&"fire").x, middle, "the fire in the middle")
+	# Reopened while its close still eases out: at 0 too.
+	scene.pan_to(100.0)
+	await _camp_frames(main, EASED)
+	assert_eq(scene.pan, 100.0, "setup: panned again")
+	UiWindow.eases = true
+	shop.close()
+	await _camp_frames(main, 1)
+	assert_true(shop.window().is_closing(), "setup: the close eases out")
+	assert_true(shop.window().visible, "setup: still shown")
+	shop.open()
+	await _camp_frames(main, 2)
+	UiWindow.eases = false
+	assert_eq(scene.pan, 0.0, "reopened mid-close: at 0")
 	main.free()
 
 
@@ -377,7 +398,9 @@ func test_r6_cost() -> void:
 	assert_eq(scene.backdrops, painted, "no backdrop painted")
 	assert_eq(scene.placings, placed, "nothing placed again")
 	assert_eq(scene.things.textured, textured, "no thing shown again")
-	# In motion: one backdrop and one placing a frame it moves.
+	# In motion: one backdrop and one placing a frame it moves, and nothing worded or measured.
+	var worded: int = scene.wordings
+	var measured: int = scene.kiln.measured + scene.beacon.measured
 	scene.pan_to(0.0)
 	var moved: int = 0
 	for i: int in EASED:
@@ -392,4 +415,7 @@ func test_r6_cost() -> void:
 		assert_eq(scene.placings - placed, moving, "frame %d: placed if it moved" % i)
 	assert_gt(moved, 6, "setup: the pan moved over most frames")
 	assert_eq(scene.pan, 0.0, "setup: arrived")
+	assert_eq(scene.wordings, worded, "a pan words no name")
+	assert_eq(scene.kiln.measured + scene.beacon.measured, measured, "and copies no image")
+	assert_eq(scene.things.textured, textured, "nor shows a thing again")
 	main.free()

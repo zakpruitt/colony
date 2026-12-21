@@ -132,7 +132,14 @@ func hear(event: InputEvent, from: Control, pick: Callable) -> bool:
 	return motion != null and _held and _hear_motion(motion, from)
 
 
+## A move of the mouse while a press is held drags; one with the left button up says the
+## release went elsewhere, and the press is forgotten.
 func _hear_motion(motion: InputEventMouseMotion, from: Control) -> bool:
+	if motion.button_mask & MOUSE_BUTTON_MASK_LEFT == 0:
+		_held = false
+		_dragging = false
+		_pick = Callable()
+		return false
 	var moved: Vector2 = _in_scene(from, motion.position) - _held_at
 	if not _dragging and moved.length() <= DRAG_FROM:
 		return true

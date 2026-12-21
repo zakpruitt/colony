@@ -50,6 +50,10 @@ var _swells: PackedFloat32Array = PackedFloat32Array()
 ## How many things are swelling.
 var _swelling: int = 0
 var _ranks_seen := ShownValues.new()
+## Each shown thing's opaque pixels about its spot, in UI pixels, kept as its look is set, and
+## what a click on each does: made once, as a pan places and a box hears every frame.
+var _ink_of: Dictionary[StringName, Rect2] = {}
+var _picks: Dictionary[StringName, Callable] = {}
 
 
 func _init() -> void:
@@ -94,6 +98,7 @@ func setup(simulation: Simulation, scene: CampScene) -> void:
 		box.mouse_filter = Control.MOUSE_FILTER_STOP
 		box.visible = false
 		box.gui_input.connect(_on_box_input.bind(id))
+		_picks[id] = thing_picked.emit.bind(id)
 		boxes[id] = box
 		add_child(box)
 	scene.resized.connect(place)
@@ -180,9 +185,8 @@ func rect_of(upgrade_id: StringName) -> Rect2:
 	var look: int = _looks[upgrade_id] if _looks.has(upgrade_id) else 0
 	if look == 0 or _scene == null:
 		return Rect2()
-	var inked: Rect2i = _inked[_part(upgrade_id, look)]
-	var corner: Vector2 = Vector2(inked.position - _sheet.pivot) * CampScene.SCALE
-	return Rect2(things[upgrade_id].position + corner, Vector2(inked.size) * CampScene.SCALE)
+	var inked: Rect2 = _ink_of[upgrade_id]
+	return Rect2(things[upgrade_id].position + inked.position, inked.size)
 
 
 ## Shows the thing of [param id] in its rank's look; a texture is set only for a new look.
@@ -196,8 +200,14 @@ func _show(id: StringName) -> void:
 	sprite.visible = look > 0
 	boxes[id].visible = look > 0
 	if look > 0:
-		sprite.texture = _sheet.part(_part(id, look))
+		var part: StringName = _part(id, look)
+		sprite.texture = _sheet.part(part)
 		textured += 1
+		var inked: Rect2i = _inked[part]
+		_ink_of[id] = Rect2(
+			Vector2(inked.position - _sheet.pivot) * CampScene.SCALE,
+			Vector2(inked.size) * CampScene.SCALE
+		)
 	_place_one(id)
 
 
@@ -235,5 +245,5 @@ func _rank_line(id: StringName) -> String:
 ## A click on a thing's box picks it; the scene's [CampPan] hears it first, as a drag begun
 ## there pans.
 func _on_box_input(event: InputEvent, id: StringName) -> void:
-	if _scene.looking.hear(event, boxes[id], thing_picked.emit.bind(id)):
+	if _scene.looking.hear(event, boxes[id], _picks[id]):
 		accept_event()

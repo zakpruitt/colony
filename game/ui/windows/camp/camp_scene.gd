@@ -53,6 +53,8 @@ const ARROW_WIDE: float = 18.0
 const NAME_GAP: float = 4.0
 ## A figure's box for the mouse, in sprite pixels: as wide as a seat's room, as tall as a hero.
 const FIGURE_BOX: Vector2 = Vector2(18, 30)
+## Each seat's spot, by seat.
+const SEAT_SPOTS: Array[StringName] = [&"seat_0", &"seat_1", &"seat_2", &"seat_3"]
 ## The words under a figure's tip.
 const AT_CAMP: String = "At Camp"
 ## The sentence at the scene's top left.
@@ -94,10 +96,9 @@ var party_line: Label
 var backdrops: int = 0
 var painted: Array[Rect2] = []
 var painted_colours: Array[Color] = []
-## The part of the backdrop each rect of [member painted] is of: [code]sky[/code],
-## [code]stars[/code], [code]ridge[/code], [code]cliff[/code], [code]mouth[/code],
-## [code]ground[/code] or [code]pool[/code].
-var painted_layers: Array[StringName] = []
+## Where each of [constant CampBackdrop.LAYERS] begins in [member painted], in that order: each
+## ends where the next begins, the last at the end.
+var painted_from: PackedInt32Array = PackedInt32Array()
 ## Sprite pixels right of the fire the camp reaches to; a test sets it and calls [method refresh].
 var reach: float = CampSpots.REACH
 ## Sprite pixels the view's middle stands right of the fire.
@@ -106,8 +107,9 @@ var pan: float
 var pan_arrows: Array[UiButton]
 ## What looks along the camp: the drag, the wheel, the arrows and the ease.
 var looking: CampPan
-## How many times everything was stood at its spot.
+## How many times everything was stood at its spot, and a seat's words worked out.
 var placings: int = 0
+var wordings: int = 0
 
 var _simulation: Simulation
 var _looks: HeroLooks
@@ -122,6 +124,10 @@ var _line_seen := ShownValues.new()
 var _trip_seen := ShownValues.new()
 ## What each seat was last made from.
 var _seat_seen: Array[ShownValues] = []
+## UI pixels each seat's name stands left of its feet, from its words' ink, and what a click on
+## each seat does: made once, as a pan places and a box hears every frame.
+var _name_left: PackedFloat32Array = PackedFloat32Array()
+var _seat_picks: Array[Callable] = []
 ## The reach the room to pan was last worked out for.
 var _reach_seen: float = -1.0
 
@@ -131,6 +137,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = true
 	looking = CampPan.new(self)
+	painted_from.resize(CampBackdrop.LAYERS.size())
 
 
 ## Call once. [param world] may be null: the figures wear nothing then.
@@ -162,7 +169,9 @@ func setup(simulation: Simulation, world: World) -> void:
 	for part: StringName in FLAMES:
 		_flames.append(fire.part(part))
 	flame = _sprite(fire, FLAMES[0], "Flame")
+	_name_left.resize(SEATS)
 	for seat: int in SEATS:
+		_seat_picks.append(_pick_seat.bind(seat))
 		pennants.append(null)
 		sacks.append(null)
 		_seat_seen.append(ShownValues.new())
@@ -417,7 +426,8 @@ func _collect_extras(figure: CharacterSprite) -> void:
 
 
 ## Stands every prop and figure at its spot, each name under its figure and each box over it.
-func _place_all() -> void:
+## With [param word] off (a pan) the names keep their words and are only moved.
+func _place_all(word: bool = true) -> void:
 	if tents.is_empty():
 		return
 	placings += 1
@@ -433,7 +443,7 @@ func _place_all() -> void:
 		figure_boxes[seat].visible = shown
 		if not shown:
 			continue
-		var feet: Vector2 = place_of(StringName("seat_%d" % seat))
+		var feet: Vector2 = place_of(SEAT_SPOTS[seat])
 		if figures[seat] != null:
 			figures[seat].position = feet
 		if pennants[seat] != null:
@@ -441,11 +451,13 @@ func _place_all() -> void:
 		if sacks[seat] != null:
 			var toward_fire: float = SACK_STEP * SCALE * (1.0 if seat < SEATS / 2 else -1.0)
 			(sacks[seat] as CampMark).stand_at(feet + Vector2(toward_fire, 0.0))
-		_word_name(seat)
+		if word:
+			_word_name(seat)
+			_name_left[seat] = floorf(-WindowText.ink(names[seat]) / 2.0)
 		# The inner two names on the first line, the outer two under them: neighbours never meet.
 		var outer: bool = seat == 0 or seat == SEATS - 1
 		var below: float = feet.y + SCALE + NAME_GAP + (float(UiText.LINE_HEIGHT) if outer else 0.0)
-		names[seat].position = Vector2(floorf(feet.x - WindowText.ink(names[seat]) / 2.0), below)
+		names[seat].position = Vector2(feet.x + _name_left[seat], below)
 		var box := Rect2(
 			feet.x - FIGURE_BOX.x * SCALE / 2.0,
 			feet.y - FIGURE_BOX.y * SCALE,
@@ -483,7 +495,7 @@ func _sprite(sheet: PixelSheet, part: StringName, node_name: String) -> Sprite2D
 
 
 func _on_box_input(event: InputEvent, seat: int) -> void:
-	if looking.hear(event, figure_boxes[seat], _pick_seat.bind(seat)):
+	if looking.hear(event, figure_boxes[seat], _seat_picks[seat]):
 		accept_event()
 
 
@@ -497,20 +509,19 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
-		# The Camp opens at pan 0.
-		if looking.rest_at_start():
-			_panned()
-
-
 # --- Looking along it ----------------------------------------------------------
+
+
+## Puts the pan back at 0 at once: the Camp calls it as it opens.
+func look_from_start() -> void:
+	if looking.rest_at_start():
+		_panned()
 
 
 ## Stands everything at its spot for the pan now, the arrows as they show, and paints the
 ## backdrop again.
 func _panned() -> void:
-	_place_all()
+	_place_all(false)
 	things.place()
 	kiln.place()
 	beacon.place()
@@ -556,6 +567,7 @@ func _on_arrow(side: int) -> void:
 ## Words the name under seat [param seat]: its hero's class in its colour, the time until it is
 ## back in [code]soft[/code] while it is out, or what it brought in [code]gold[/code] once back.
 func _word_name(seat: int) -> void:
+	wordings += 1
 	var hero: Hero = hero_at(seat)
 	match _trip_state(hero.id):
 		Gathering.State.OUT:
@@ -627,15 +639,12 @@ func _draw() -> void:
 	backdrops += 1
 	painted.clear()
 	painted_colours.clear()
-	painted_layers.clear()
 	CampBackdrop.paint(self, size, _ground() / SCALE, floorf(size.x / 2.0) / SCALE, pan)
 
 
-## Paints a rect of the backdrop's [param layer], given in sprite pixels of the view, and
-## records it.
-func paint(x: float, y: float, wide: float, tall: float, colour: Color, layer: StringName) -> void:
+## Paints a rect of the backdrop, given in sprite pixels of the view, and records it.
+func paint(x: float, y: float, wide: float, tall: float, colour: Color) -> void:
 	var rect := Rect2(x * SCALE, y * SCALE, wide * SCALE, tall * SCALE)
 	painted.append(rect)
 	painted_colours.append(colour)
-	painted_layers.append(layer)
 	draw_rect(rect, colour)

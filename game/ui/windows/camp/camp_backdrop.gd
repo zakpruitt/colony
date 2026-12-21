@@ -27,6 +27,11 @@ const STARS_OVER: int = 40
 ## The far ridge's heights over the ground, a point every RIDGE_STEP pixels, between them a slope.
 const RIDGE: Array[int] = [4, 7, 5, 9, 6, 3, 5, 8, 10, 7, 4, 6, 9, 5, 3, 6]
 const RIDGE_STEP: int = 26
+## The backdrop's layers in the order they are painted: [member CampScene.painted_from] holds
+## where each begins in [member CampScene.painted].
+const LAYERS: Array[StringName] = [
+	&"sky", &"stars", &"ridge", &"cliff", &"mouth", &"ground", &"pool"
+]
 ## The share of the pan the ridge moves by.
 const RIDGE_DEPTH: float = 0.25
 ## The cliff: its height at the scene's left edge, the columns over which it falls to the ground,
@@ -49,22 +54,34 @@ static func paint(
 ) -> void:
 	var wide: float = ceilf(size.x / CampScene.SCALE)
 	var tall: float = ceilf(size.y / CampScene.SCALE)
+	scene.painted_from.fill(0)
 	if wide < 1.0 or tall < 1.0:
 		return
+	_begin(scene, &"sky")
 	_sky(scene, wide, ground)
+	_begin(scene, &"stars")
 	_stars(scene, wide, ground)
+	_begin(scene, &"ridge")
 	_ridge(scene, wide, ground, floorf(pan * RIDGE_DEPTH))
+	_begin(scene, &"cliff")
 	_cliff(scene, mid + CampSpots.at(&"mouth"), ground, pan)
+	_begin(scene, &"ground")
 	var dirt: Color = _c(&"old_crypt_2")
-	scene.paint(-pan, ground + 1, wide + pan, tall - ground - 1, dirt, &"ground")
-	scene.paint(-pan, ground + 1, wide + pan, 1, _c(&"old_crypt_3"), &"ground")
+	scene.paint(-pan, ground + 1, wide + pan, tall - ground - 1, dirt)
+	scene.paint(-pan, ground + 1, wide + pan, 1, _c(&"old_crypt_3"))
+	_begin(scene, &"pool")
 	for ring: int in POOL.size():
 		var half: int = POOL_HALF[ring]
 		var deep: int = POOL_DEEP[ring]
 		for row: int in deep:
 			var across: float = floorf(half * sqrt(1.0 - pow(float(row) / deep, 2.0)))
 			var x: float = mid - pan - across
-			scene.paint(x, ground + 1 + row, across * 2.0, 1, _c(POOL[ring]), &"pool")
+			scene.paint(x, ground + 1 + row, across * 2.0, 1, _c(POOL[ring]))
+
+
+## Notes that [param layer] begins at the next rect [param scene] paints.
+static func _begin(scene: CampScene, layer: StringName) -> void:
+	scene.painted_from[LAYERS.find(layer)] = scene.painted.size()
 
 
 static func _c(colour_name: StringName) -> Color:
@@ -74,14 +91,14 @@ static func _c(colour_name: StringName) -> Color:
 ## The bands, the highest first so each nearer one is painted over it, a row of dashes at each
 ## band's top so the bands meet in a dither.
 static func _sky(scene: CampScene, wide: float, ground: float) -> void:
-	scene.paint(0, 0, wide, ground + 1, _c(UiColours.FILL), &"sky")
+	scene.paint(0, 0, wide, ground + 1, _c(UiColours.FILL))
 	for band: int in range(SKY.size() - 1, -1, -1):
 		var top: float = maxf(ground - SKY_RISE[band], 0.0)
-		scene.paint(0, top, wide, ground + 1 - top, _c(SKY[band]), &"sky")
+		scene.paint(0, top, wide, ground + 1 - top, _c(SKY[band]))
 		if top <= 0.0:
 			continue
 		for x: int in range(band % 2 * 2, int(wide), 4):
-			scene.paint(x, top - 1, 2, 1, _c(SKY[band]), &"sky")
+			scene.paint(x, top - 1, 2, 1, _c(SKY[band]))
 
 
 static func _stars(scene: CampScene, wide: float, ground: float) -> void:
@@ -92,7 +109,7 @@ static func _stars(scene: CampScene, wide: float, ground: float) -> void:
 		var x: int = (i * 53 + 17) % int(wide)
 		var y: int = 1 + (i * i * 7 + i * 5) % room
 		var colour: StringName = UiColours.BONE if i % 3 == 0 else UiColours.SOFT
-		scene.paint(x, y, 1, 1, _c(colour), &"stars")
+		scene.paint(x, y, 1, 1, _c(colour))
 
 
 ## The far hills along the horizon, in columns two pixels wide, the pattern's column
@@ -103,7 +120,7 @@ static func _ridge(scene: CampScene, wide: float, ground: float, shift: float) -
 		var at: int = (x / RIDGE_STEP) % (RIDGE.size() - 1)
 		var share: float = float(x % RIDGE_STEP) / RIDGE_STEP
 		var rise: int = roundi(lerpf(RIDGE[at], RIDGE[at + 1], share))
-		scene.paint(x - shift, ground + 1 - rise, 2, rise, _c(&"old_crypt_3"), &"ridge")
+		scene.paint(x - shift, ground + 1 - rise, 2, rise, _c(&"old_crypt_3"))
 
 
 ## The cliff rising at the camp's left end, falling to the ground past the mouth, with the
@@ -115,8 +132,9 @@ static func _cliff(scene: CampScene, mouth: float, ground: float, pan: float) ->
 		var rise: int = roundi(CLIFF_TALL * (1.0 - share * share))
 		rise += (x * 7 % 5) - 2
 		var top: float = maxf(ground + 1 - rise, 0.0)
-		scene.paint(x - pan, top, 1, ground + 1 - top, _c(&"old_crypt_2"), &"cliff")
-		scene.paint(x - pan, top, 1, 1, _c(&"old_crypt_3"), &"cliff")
+		scene.paint(x - pan, top, 1, ground + 1 - top, _c(&"old_crypt_2"))
+		scene.paint(x - pan, top, 1, 1, _c(&"old_crypt_3"))
+	_begin(scene, &"mouth")
 	for row: int in MOUTH_TALL:
 		# The arch's top is round: a row over the mouth's half width up is as wide as a circle's.
 		var over: float = float(MOUTH_HALF - row) / MOUTH_HALF
@@ -126,4 +144,4 @@ static func _cliff(scene: CampScene, mouth: float, ground: float, pan: float) ->
 		if half <= 0.0:
 			continue
 		var y: float = ground + 1 - MOUTH_TALL + row
-		scene.paint(mouth - pan - half, y, half * 2.0, 1, _c(UiColours.FILL), &"mouth")
+		scene.paint(mouth - pan - half, y, half * 2.0, 1, _c(UiColours.FILL))

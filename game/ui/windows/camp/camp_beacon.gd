@@ -36,6 +36,8 @@ var box: Control
 ## How many times [method advance] was called, and how many times what shows was set anew.
 var advances: int = 0
 var shown: int = 0
+## How many times the look's opaque pixels were measured.
+var measured: int = 0
 
 var _simulation: Simulation
 var _scene: CampScene
@@ -50,6 +52,9 @@ var _stage: int = -1
 ## Seconds of the swell gone, or less than 0 while none plays.
 var _swell: float = -1.0
 var _seen := ShownValues.new()
+## The look's opaque pixels on the sheet's canvas, measured as it is set, and what a click does.
+var _inked: Rect2i = Rect2i()
+var _pick: Callable = Callable()
 
 
 func _init() -> void:
@@ -63,6 +68,7 @@ func setup(simulation: Simulation, _world: World, scene: CampScene) -> void:
 	_simulation = simulation
 	_scene = scene
 	_sheet = PixelSheet.load_sheet(String(SHEET))
+	_pick = picked.emit
 	_holder = Node2D.new()
 	_holder.name = "Beacon"
 	_holder.scale = Vector2.ONE * CampScene.SCALE
@@ -149,6 +155,8 @@ func _show() -> void:
 	if _stage < 0:
 		return
 	body.texture = _sheet.part(&"plot" if _stage == 0 else StringName("stage_%d" % _stage))
+	_inked = body.texture.get_image().get_used_rect()
+	measured += 1
 	beam.visible = def != null and _stage >= def.stages()
 	place()
 
@@ -161,9 +169,8 @@ func place() -> void:
 	_holder.position = foot
 	if _stage < 0:
 		return
-	var inked: Rect2i = body.texture.get_image().get_used_rect()
-	box.position = foot + Vector2(inked.position - _sheet.pivot) * CampScene.SCALE
-	box.size = Vector2(inked.size) * CampScene.SCALE
+	box.position = foot + Vector2(_inked.position - _sheet.pivot) * CampScene.SCALE
+	box.size = Vector2(_inked.size) * CampScene.SCALE
 
 
 ## A sprite of the sheet's [param part], its pivot at the spot, in the holder.
@@ -181,7 +188,7 @@ func _sprite(part: StringName, node_name: String) -> Sprite2D:
 ## A click on the box picks the Beacon; the scene's [CampPan] hears it first, as a drag begun
 ## there pans.
 func _on_box_input(event: InputEvent) -> void:
-	if _scene.looking.hear(event, box, picked.emit):
+	if _scene.looking.hear(event, box, _pick):
 		accept_event()
 
 
