@@ -121,7 +121,7 @@ row. A third workshop. Any change to the kiln's or the Beacon's numbers.
 - `data/workshops/apothecary.tres`, `data/materials/tonic.tres` (new), `data/workshops/kiln.tres` (its three
   words), `sim/defs/workshop_def.gd` (the three words and their check, nothing else in `sim/`)
 - `game/ui/windows/works_tab.gd`, `game/ui/windows/works/` (new), `game/ui/windows/shop_window.gd`,
-  `game/hud/away_story.gd`, `game/save/away_replay.gd`, `game/dev/camp_preview.gd`, `game/dev/showcase*.gd`
+  `game/hud/away_story.gd`, `game/save/away_replay.gd`, `game/save/away_report.gd` (its batch counts kept by workshop), `game/dev/camp_preview.gd`, `game/dev/showcase*.gd`
 - `game/ui/windows/camp/camp_kiln.gd` and `camp_beacon.gd` only for the words they borrow from `WorksTab`
   and what their click says (spec 265's lane is changing these two files' placing at the same time:
   touch nothing else in them, and rebase on it if it lands first)
