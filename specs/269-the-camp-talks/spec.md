@@ -52,7 +52,7 @@ only: nothing the game counts changes.
   tent, on the ground in front of the heroes), as its own figure at the scene's scale, idling at the
   camp's calm pace. The pet going down is not there; choosing another on the Pets tab swaps them at
   once. Pointing at one tips its name and `At camp`; clicking it shows the Pets tab.
-- **R4. Trophies.** Right of the Trade Post, in room this spec opens (`CampSpots.REACH` 198 to 270), a
+- **R4. Trophies.** Right of the Trade Post, in the room the camp has (`CampSpots.REACH` stays 350), a
   trophy stands for each area whose guardian has been beaten, in the areas' order at `trophy_0` to
   `trophy_3` (210, 226, 242, 258): a post with something of the guardian on it, lit in its area's
   light, drawn by the lane in Deepglow (a crown of slime, a clay fist, a jawbone and tooth of the Maw, the
@@ -86,7 +86,7 @@ refreshes and advances them.
 | R1 | `test_r1_lines_as_data` | The counts; every line's length; each validates; the three refusals |
 | R2 | `test_r2_talking` | With a fixed seed: nothing for 4 s, then a line within 22 s over a seated hero that fits its class; with the party in a guardian's chamber over many lines about two in three are `GUARDIAN` lines; a reply follows over another seat; one hero says no line with a reply; a hero out never speaks; no line twice running; nothing while closed |
 | R3 | `test_r3_pets_at_camp` | Two found and one going down: one figure at `pet_0`; change the one going down and the figures swap on the next refresh; the tip; the click shows the Pets tab |
-| R4 | `test_r4_trophies` | None beaten: none; two beaten: two at their spots with their tips; `REACH` 270 and the pan's room with it; a guardian beaten while open adds its trophy swelling |
+| R4 | `test_r4_trophies` | None beaten: none; two beaten: two at their spots with their tips; a guardian beaten while open adds its trophy swelling |
 | R5 | `test_r5_cost` | 120 still frames between lines: no node made, nothing worded |
 
 For Zak's playtest: whether the camp's voice is right and how often it should speak; the trophies' look.
