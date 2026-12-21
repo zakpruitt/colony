@@ -943,6 +943,24 @@ loads on either with the same progress.
   loading (ids are not saved, above). A save without it loads with none, so the version stays 13.
   Refused by name: an unknown hero, one going down or one twice (`trips[1].hero`), an unknown area or
   trip, a negative `ticks_left` or `haul`, and a `back` that is not true or false.
+- **Trips that tell a story (spec 264).** A class's `knack` (`HeroClassDef`, an area id) adds a
+  quarter to a haul from that area: `haul_for(hero, trip, area)` takes the plain haul times
+  `KNACK_NUMERATOR` / `KNACK_DENOMINATOR` (5 / 4, rounded down); without an area it counts none.
+  Finds (`FindDef`, `data/finds/`, by `order`: a `weight`, a `kind` of GOLD, HAUL or MATERIAL and an
+  `amount`) and tales (`TaleDef`, `data/tales/`, by id: a `line` with `{hero}`, and the `area`,
+  `class_id`, `find` and `called_home` it fits) are content. On the tick a trip ends (`Gathering._end`)
+  it draws from `SimRng.new(seed).fork("trip/<class id>/<tick>")`, a stream nothing else touches:
+  a trip that ran its length finds with `TripDef.find_chance`, by weight (`FindDef.draw`; MATERIAL
+  weighs 0 while no workshop is built), its amount fixed then (`Gathering._find_amount`: a purse is
+  `QuestDef.kill_value` of the party's stage times `amount`, as a cache's gold is counted); then any
+  trip takes a tale drawn evenly from those that fit (`TaleDef.draw`; none fitting is none).
+  `Gathering` is given the seed and `Works` as it is made, so `Simulation` makes `works` first.
+  `collect` gives a windfall with the haul (one `TRIP_COLLECTED`), a purse to `Party.gold` and
+  salvage into `Works`' store (`restore_material`), the output of the first built workshop in
+  `Content.workshop_ids()` as it is collected, then `TRIP_FIND`. A back trip's hash part gains
+  `[find, find_amount, tale]` only when it has a find or a tale, so a game with no trip back hashes
+  as before. `TripSave` writes `find`, `find_amount` and `tale` on a back entry, each only when it
+  has one; it refuses an unknown find or tale, a negative amount, and any of the three on a trip out.
 - **The kiln (spec 255).** Workshops and materials are content (`WorkshopDef`, `data/workshops/`;
   `MaterialDef`, `data/materials/`; both listed by id). A material is not a resource: it is not in
   `Content.resource_ids()`, no area gives it, no price names it and `Party` does not hold it; the
