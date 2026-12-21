@@ -68,6 +68,12 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   The UI fonts (`assets/fonts/ui.px`, `ui_bold.px`) hold printable ASCII only: a `·`, `—`,
   `…` or curly quote in a word on screen draws as a box, and no check catches it. Look at a shot
   of any new punctuation.
+  A Camp tab that scrolls widens the window by its bar (6 UI pixels): its scroll's horizontal mode
+  is off, so its least width is the content's plus the bar. The Colony shelf and the Works tab do
+  in the small room; a test of a tab's width allows the bar while it shows. `MainFixture._frame`
+  moves only the HUD: a banner of `UiMoment` waits until a frame names `&"moment"` among its parts,
+  and a banner breaks a long line with `\n` where it wraps. A test that counts a sprite's opaque
+  pixels asks `BitMap.create_from_image_alpha` and `get_true_bit_count`, not a loop of its own.
   A test that counts `WindowText.changes` over played ticks counts every window's rewords: the
   Camp's shop rows reword as gold comes in on every tab, and a hero card as a hero levels. To show
   one thing rewords nothing, move only that thing on (set its state, then advance its window), as
