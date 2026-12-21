@@ -19,7 +19,8 @@ Beacon is there, and no fight, find or count changes.
   seen round a lit place reach 6 tiles (`AmbienceSeen.REACH` is 3 at stages 0 and 1), so the monsters and
   props of what is then seen show as any seen thing does.
 - **R3. Lamp room: side paths glow from a distance.** At stage 3 and above, every side path's gate on the
-  stage shown has a glint in the black from the moment the stage is shown, in the first Deepglow colour named on the gate's sheet other than `fill` and `mid`, as the
+  stage shown has a glint in the black from the moment the stage is shown, in the most saturated colour of the gate's baked sheet (read from what is baked, never from a `.px`
+  source, which an exported game does not hold; a gate seen and gone black again glints again), as the
   hints in the black are drawn (at `AmbienceDarkness.HINTS_Z`), until its place is seen.
 - **R4. The light: every stage is lit to its walls.** At stage 4 nothing of the stage shown is black: every
   room, tunnel and ladder counts as seen, and every room's torches are lit as the stage is shown.
