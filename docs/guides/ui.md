@@ -18,7 +18,11 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   A window content's `get_combined_minimum_size()` read in its `setup` is wrong: its buttons take their size
   from the theme only once it is on the layer, so measure again as it opens (`ShopWindow._fit`). A
   `UiButton` draws `lit` only with `toggle_mode` on, its default: a tab row that turns it off never shows
-  its open tab.
+  its open tab. A `UiButton` without a key hint sets its own `custom_minimum_size.x` to 0 as it
+  enters the tree, so a width given before is lost and, in a container, its words spill past its
+  plate: give it a fixed-size holder and anchor it full (`WorksTab`'s level prices). The Camp's tab
+  row is laid out again after a change of tab: a test that clicks a tab right after `Q` or `E`
+  awaits a frame first, or the click lands where the button stood before.
 - **A colour on the UI layer is a `UiColours` name** (spec 177; `docs/style-bible.md`, "The UI in
   Deepglow"), and so is a colour of the world's words and bits (spec 180). There is one list of
   colours, `assets/style/deepglow.txt`, and every sheet names its colours from it (spec 187); nothing

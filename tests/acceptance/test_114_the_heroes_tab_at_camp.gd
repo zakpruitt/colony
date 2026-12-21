@@ -135,8 +135,8 @@ func test_r1_two_tabs() -> void:
 	var names: Array[String] = []
 	for tab: UiButton in shop.tab_buttons:
 		names.append(tab.text)
-	var tabs: Array[String] = ["Upgrades", "Colony", "Heroes", "Pets"]
-	assert_eq(names, tabs, "four tabs, the tally's way")
+	var tabs: Array[String] = ["Upgrades", "Colony", "Heroes", "Pets", "Works"]
+	assert_eq(names, tabs, "five tabs, the tally's way")
 	_press(main, KEY_U)
 	await _frames()
 	assert_true(shop.is_open(), "U opens the Camp")
@@ -167,7 +167,7 @@ func test_r1_two_tabs() -> void:
 	_press(main, KEY_Q)
 	assert_eq(shop.page(), ShopWindow.Page.UPGRADES, "Q: back to Upgrades")
 	_press(main, KEY_Q)
-	assert_eq(shop.page(), ShopWindow.Page.PETS, "Q wraps round")
+	assert_eq(shop.page(), ShopWindow.Page.WORKS, "Q wraps round")
 	_press(main, KEY_E)
 	assert_eq(shop.page(), ShopWindow.Page.UPGRADES, "so does E")
 	_press(main, KEY_B)

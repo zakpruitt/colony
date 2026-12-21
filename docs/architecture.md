@@ -567,8 +567,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   flashes, bursts or announces; every fifth rank and the top one get a banner. `UiTip.card_for` reads
   the card a control was given.
 - **The Camp window's tabs** (spec 114; the Colony tab, spec 225; the Pets tab, spec 241; the
-  big window, spec 251): `ShopWindow` is `ShopWindow.WIDE` (792) UI pixels across and opens on the
-  last of four tabs shown. On top stands the camp (`campsite`, a `CampScene`, below), then the
+  big window, spec 251; the Works tab, spec 256): `ShopWindow` is `ShopWindow.WIDE` (792) UI pixels
+  across and opens on the last of five tabs shown. On top stands the camp (`campsite`, a `CampScene`, below), then the
   underlined tabs. The Upgrades and Colony tabs (`upgrades_scroll`, `colony_scroll`) hold their rows
   in two columns of `ShopRow.WIDTH` with `COLUMN_GAP` between, down the left column first, so the
   number keys keep shop order (`1` the top left). Under either shelf stands one foot, outside what
@@ -580,8 +580,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   cascaded under a hero window shortens its tab, never its scene. It fits again as it opens, as it
   is moved or the room changes (`WindowContent._follow_room`), on a change of tab and as the cards
   change. Its default place is `WindowBook.top_right`; it may cover the goals, the stage list, the
-  map and the tally. Number keys and `buy_row` buy from the shelf showing. The Heroes and Pets tabs
-  are laid out across the width by their `fit_width`.
+  map and the tally. Number keys and `buy_row` buy from the shelf showing. The Heroes, Pets and
+  Works tabs are laid out across the width by their `fit_width`.
   Cards tint the landscape behind the portrait and show a recruit's artifact and arrival level. `RosterTab` hears the world's
   events itself and makes its `RosterCard`s again the moment the colony changes (`ARTIFACT_FOUND`,
   `HERO_RECRUITED`, `HERO_FIELDED`), open or not, so a burst lands on the new card in the frame it
@@ -590,7 +590,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   (`UiRoot.setup` hands it `hero_windows`, and `ShopWindow.moment` hands it the moment). The tag on
   the Camp button counts `affordable_count()` plus `RosterTab.recruitable()` plus
   `PetsTab.unseen()`. The fourth page, `Pets`, is a `PetsTab` in `pets_scroll` (below, "Pets at
-  Camp").
+  Camp"); the fifth, `Works`, a `WorksTab` in `works_scroll` (below, "The Works tab").
 - **The living camp** (spec 251, `game/ui/windows/camp/`): `CampScene` is the Camp window's scene,
   view only. Everything in it stands at a spot of `CampSpots.SPOTS` (sprite pixels right of the
   scene's middle, on the ground line; a new thing of the camp adds its spot there), on a grid of
@@ -916,6 +916,25 @@ loads on either with the same progress.
   only once built. `WorksSave` writes `great_works` (id to stage) beside `workshops` and `materials`,
   only once a stage is built; `works` without it, or no `works`, loads with none. Refused by name: an
   unknown great work, a stage below 0 or past the last (`works.great_works.beacon`).
+- **The Works tab (spec 256).** `WorksTab` (`game/ui/windows/works_tab.gd`) is the Camp's fifth
+  tab, view only: the kiln (`WorksTab.KILN`) read from `Simulation.works` and its `WorkshopDef`.
+  Before `opened_by` is open it shows the heading in `faint` and `state_label` saying the area.
+  After, it lies in two columns of `ShopRow.WIDTH`, 12 between (`Columns/Left`, `Columns/Right`),
+  across the whole `WIDE` as the shelves are, so the small room needs no scroll. At the left: the
+  recipe (`recipe_labels`: each input's amount and its `(have N)`, shown while short, then the
+  output), the real time a batch takes (`UiFormat.hours_minutes` of
+  `GamePace.real_of_ticks(batch_ticks(level))`), the state and `held / holds`, the queue button with
+  its reason, and the store and batches fired. At the right: one row a level (a `CheckMark` and a
+  `PriceButton` in a fixed holder, the price in `level_buttons` only at the next level). Its buttons
+  ask `Works.queue` and `Works.build`, at most once a tick and only while `can_queue` and
+  `can_build`. `ShopWindow.advance` calls `refresh` only while the Camp is open on Works: it words
+  through a `ShownValues` (the countdown at a real minute's grain, an input's count only while
+  short), and `worded` counts the times it did. Through `WorksTab.hear`, passed on by the Camp's own
+  listener (one listener for the window), it takes `BATCH_FIRED` (the store's line `white` for
+  `FLASH_SECONDS`) and `WORKSHOP_BUILT` (the level's name rolls from the one before, drawn on
+  `level_label`'s `draw` as `ShopRow`'s rank rolls) for the kiln alone (`source_id`), only while it
+  shows and `World.may_animate`; `advance`, called by the Camp every frame, runs both on and stops
+  them while hidden.
 - **A pet on screen (spec 240).** `World.pet` (`PetView`, `game/world/pet_view.gd`) shows the pet
   `Simulation.pets.fielded` names and nothing else. With none fielded and none fading it holds no
   node and `busy()` is false, so `World.sync` skips it and `WorldCast` adds nothing. Its figure

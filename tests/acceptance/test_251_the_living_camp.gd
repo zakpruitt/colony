@@ -161,7 +161,8 @@ func test_r2_the_big_window() -> void:
 			ShopWindow.Page.UPGRADES,
 			ShopWindow.Page.COLONY,
 			ShopWindow.Page.HEROES,
-			ShopWindow.Page.PETS
+			ShopWindow.Page.PETS,
+			ShopWindow.Page.WORKS
 		]:
 			shop.set_page(page)
 			_frame(main, 0)

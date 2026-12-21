@@ -188,9 +188,23 @@ starts at once. With none left the kiln stands idle until another is queued. A l
 batch fires leaves that batch as long as it was; the next one takes the new time. The kiln counts every
 batch it has ever fired, and its finish rises at 25, 100 and 400. The kiln, its batches and the store
 are kept in the save.</p>
+<p><strong>The Works tab.</strong> The Camp window's fifth tab is where the kiln is built, raised and
+given batches. Until Ember Deep is open it shows only the kiln's name, dim, and <em>Opens with Ember
+Deep</em>. After, it lies in two columns. The left one, from the top: the heading <em>Kiln</em> with the level built at its right
+(<em>Woodpile</em>); the recipe, <em>400 clay + 150 embers &gt; 10 firebrick</em>, each resource with
+its icon, and the real time a batch takes now (<em>2:00</em>, or <em>1:30</em> from the Potter). An
+amount the colony is short of is quieter and says what it holds, <em>(have 120)</em>. Then the state:
+<em>Not built</em>, <em>Idle</em> in gold when the kiln wants a batch, or <em>Firing a batch, done in
+0:48, 1 more waiting</em>, with the batches held against what the level holds at its right
+(<em>1 / 2</em>). The <em>Queue a batch</em> button pays for one; when it is off the line under it says
+why: <em>The kiln is full</em>, <em>Needs 280 more clay</em>, <em>Needs 30 more embers</em> or
+<em>Build the kiln first</em>. The right column has one row a level, with what it gives (<em>Holds 2 batches</em>,
+<em>A batch takes 1:30</em>): a tick for each level built and the gold price of the next, a button
+that lights once the colony can pay. At the foot of the left column, the store (<em>In store: 30 firebrick</em>) and the
+batches fired. A batch fired while the tab shows flashes the store's line; a level built rolls the
+level's name. The countdown changes once a real minute.</p>
 <div class="note"><p><strong>Not built yet</strong> <span class="tag planned">Planned</span>: the
-simulation has the kiln, but nothing on screen builds it or queues a batch yet. The kiln and the potter
-at camp, the Works rows, the Camp button's count and the away report's lines come with the next
+kiln and the potter at camp, the Camp button's count and the away report's lines come with the next
 specs.</p></div>
 <h2 id="beacon">The Beacon</h2>
 <p>The colony's first great work, and what firebrick is for. It is raised in four stages, in order, each
@@ -494,8 +508,8 @@ a new game and kept in the save.</p>
 <h2 id="window">The Camp window</h2>
 <figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/upgrade.png" width="1280" height="720" aria-label="The Camp window's Upgrades tab: Sharp Blades is bought and a banner says rank 5."><source src="clips/upgrade.mp4" type="video/mp4"></video><figcaption>An upgrade bought on the Camp window's Upgrades tab: Sharp Blades goes to rank 5, the banner <em>Sharp Blades, rank 5</em> drops in, the pips fill to 5 with every fifth larger, the next rank costs 149 gold and 6 old bones, and the quiet line says <em>Needs 6 more old bones, from The Old Crypt</em>.</figcaption></figure>
 <figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/recruit.png" width="1280" height="720" aria-label="The Camp window's Heroes tab: the Ranger is recruited and a banner says it joins the colony."><source src="clips/recruit.mp4" type="video/mp4"></video><figcaption>A hero recruited on the Heroes tab: the Ranger, whose whistle was found, costs 300 gold and 40 glowcaps; a click on Recruit and the banner says <em>The Ranger joins the colony</em>.</figcaption></figure>
-<p>The Camp window (<kbd>U</kbd>, or the Camp button) has four tabs, <em>Upgrades</em>, <em>Colony</em>,
-<em>Heroes</em> and <em>Pets</em> (<kbd>Q</kbd> <kbd>E</kbd>, or a click); it opens on the tab it last showed.
+<p>The Camp window (<kbd>U</kbd>, or the Camp button) has five tabs, <em>Upgrades</em>, <em>Colony</em>,
+<em>Heroes</em>, <em>Pets</em> and <em>Works</em> (<kbd>Q</kbd> <kbd>E</kbd>, or a click); it opens on the tab it last showed.
 The underline marks the open tab. It is the big window: 792 pixels of the UI across, and most of it
 is the camp itself, a scene over the tabs.</p>
 <p><strong>The camp.</strong> The camp stands at the labyrinth's mouth under an open dusk sky: bands of
@@ -513,7 +527,7 @@ scene is never shorter than 120 pixels nor taller than 232 (about 150 in the sma
 take the room under it down to the button bar and scroll past it, so opened under hero windows the
 tab is shorter, never the scene. With the Camp closed the scene moves and draws nothing.
 The Heroes tab is on <a href="heroes.html#roster">Heroes</a>, the Pets tab under
-<a href="monsters.html#pets">Pets</a>.</p>
+<a href="monsters.html#pets">Pets</a>, the Works tab under <a href="#kiln">the kiln</a>.</p>
 <p><strong>The upgrades, standing in the camp.</strong> Every upgrade the colony owns stands in the
 camp as a thing, drawn like the rest in black with one glowing colour, behind the tents and the
 heroes. A thing shows from rank 1 and grows twice: a second look from half its top rank (rank 15 of
@@ -613,6 +627,7 @@ carries a gold tag, which blinks, counting the upgrades the party can pay for, o
     <li>253 Gathering trips in the simulation</li>
     <li>254 Gathering on screen</li>
     <li>255 The kiln in the simulation</li>
+    <li>256 The Works tab</li>
     <li>257 The Beacon in the simulation</li>
     <li>262 The Beacon's light in the labyrinth</li>
   </ul>

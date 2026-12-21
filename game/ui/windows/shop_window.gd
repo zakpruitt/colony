@@ -1,7 +1,7 @@
 class_name ShopWindow
 extends WindowContent
 ## The Camp window on the UI layer, [constant WIDE] UI pixels across: on top the camp itself
-## ([member campsite], a [CampScene]), then the four tab buttons, then the tab. The Upgrades tab is
+## ([member campsite], a [CampScene]), then the five tab buttons, then the tab. The Upgrades tab is
 ## the upgrade shop: one row ([ShopRow]) per upgrade of the Camp's shelf in shop order, in two
 ## columns of [constant ShopRow.WIDTH] with [constant COLUMN_GAP] between, down the left column
 ## first, an [code]edge[/code] hairline between rows. The Colony tab lists the Colony's shelf the
@@ -10,8 +10,10 @@ extends WindowContent
 ## Auto-buy switch ([AutoBuySwitch]) at its left and a sentence in [code]soft[/code] at its right
 ## saying what it does, under a hairline. The Heroes tab ([RosterTab], in [member heroes_scroll])
 ## is where heroes are recruited and the four going down are chosen. The Pets tab ([PetsTab], in
-## [member pets_scroll]) is where a pet found is sent down with the party. Every tab takes the room
-## under the scene down to [constant HudFrame.FRAME_GAP] above the button bar and scrolls past it;
+## [member pets_scroll]) is where a pet found is sent down with the party. The Works tab
+## ([WorksTab], in [member works_scroll]) builds the kiln and queues its batches. Every tab takes
+## the room under the scene down to [constant HudFrame.FRAME_GAP] above the button bar and
+## scrolls past it;
 ## the scene is as tall as its window's default place leaves once [constant ROWS_SHOWN] rows and
 ## the foot have their room ([method _fit]). It opens over the running game, never pauses it, and
 ## opens on the tab it last showed. A figure clicked in the scene shows the Heroes tab.
@@ -36,19 +38,20 @@ extends WindowContent
 ## A thing of the camp clicked shows its upgrade's tab, scrolled to its row; a purchase heard fresh
 ## while the Camp is open swells its thing ([method CampThings.swell]).
 
-## Its four tabs, in the order of their buttons.
-enum Page { UPGRADES, COLONY, HEROES, PETS }
+## Its five tabs, in the order of their buttons.
+enum Page { UPGRADES, COLONY, HEROES, PETS, WORKS }
 
 ## The window's id and title (its key is its entry's, in [WindowBook]).
 const ID: StringName = &"shop"
 const TITLE: String = "Camp"
 ## The tab buttons' words and tooltips, in [enum Page] order.
-const TAB_NAMES: Array[String] = ["Upgrades", "Colony", "Heroes", "Pets"]
+const TAB_NAMES: Array[String] = ["Upgrades", "Colony", "Heroes", "Pets", "Works"]
 const TAB_TIPS: Array[String] = [
 	"Spend gold on upgrades for the whole party.",
 	"Spend gold and every resource on the colony's upgrades, opened as guardians fall.",
 	"Recruit heroes, and choose the four who go down.",
 	"The pets found, and which one goes down with the party.",
+	"Workshops that turn what the areas give into something new.",
 ]
 ## UI pixels between the tab row and the tab under it, and the room a scroll bar takes at the
 ## right of the Heroes tab.
@@ -82,6 +85,9 @@ var heroes_scroll: ScrollContainer
 ## The Pets tab, and what it scrolls in.
 var pets: PetsTab
 var pets_scroll: ScrollContainer
+## The Works tab, and what it scrolls in.
+var works: WorksTab
+var works_scroll: ScrollContainer
 ## One row per upgrade, in [method Content.upgrade_ids] order: the Camp's shelf, then the
 ## Colony's.
 var rows: Array[ShopRow] = []
@@ -182,13 +188,22 @@ func setup(simulation: Simulation, world: World) -> void:
 		rows.append(row)
 	_make_foot()
 	if world != null:
-		world.listeners.hear(_on_sim_event, [SimEvent.Kind.UPGRADE_BOUGHT])
+		var kinds: Array[SimEvent.Kind] = [
+			SimEvent.Kind.UPGRADE_BOUGHT,
+			SimEvent.Kind.BATCH_FIRED,
+			SimEvent.Kind.WORKSHOP_BUILT,
+		]
+		world.listeners.hear(_on_sim_event, kinds)
 	_build_heroes(simulation, world)
 	pets_scroll = _scroll("PetsScroll")
 	pets = PetsTab.new()
 	pets.moment = moment
 	pets_scroll.add_child(pets)
 	pets.setup(simulation, world, WIDE - SCROLL_ROOM)
+	works_scroll = _scroll("WorksScroll")
+	works = WorksTab.new()
+	works_scroll.add_child(works)
+	works.setup(simulation, world, WIDE)
 	_fit()
 	_show_page()
 	for row: ShopRow in rows:
@@ -272,6 +287,7 @@ func add_tips(tips: UiTip) -> void:
 		tip.attach(tab_buttons[i], TAB_TIPS[i])
 	heroes.add_tips(tips)
 	pets.add_tips(tips)
+	works.add_tips(tips)
 	campsite.add_tips(tips)
 
 
@@ -308,6 +324,9 @@ func advance(delta: float) -> void:
 		heroes.refresh()
 	if open_now and _page == Page.PETS:
 		pets.refresh()
+	works.advance(delta)
+	if open_now and _page == Page.WORKS:
+		works.refresh()
 	if open_now:
 		campsite.refresh()
 		campsite.advance(delta)
@@ -538,6 +557,9 @@ func _fit_at(top: float) -> void:
 	if pets != null:
 		pets.fit_width(WIDE - SCROLL_ROOM)
 		_size_to(pets_scroll, shelf_tall + foot)
+	if works != null:
+		works.fit_width(WIDE)
+		_size_to(works_scroll, shelf_tall + foot)
 
 
 func _size_to(scroll: ScrollContainer, tall: float) -> void:
@@ -597,6 +619,8 @@ func _show_page() -> void:
 	heroes_scroll.visible = _page == Page.HEROES
 	if pets_scroll != null:
 		pets_scroll.visible = _page == Page.PETS
+	if works_scroll != null:
+		works_scroll.visible = _page == Page.WORKS
 	for i: int in tab_buttons.size():
 		tab_buttons[i].lit = i == _page
 
@@ -611,6 +635,9 @@ func _rule() -> ColorRect:
 
 
 func _on_sim_event(event: SimEvent) -> void:
+	if event.kind == SimEvent.Kind.BATCH_FIRED or event.kind == SimEvent.Kind.WORKSHOP_BUILT:
+		works.hear(event)  # one listener for the window: the Works tab hears through it
+		return
 	if event.kind != SimEvent.Kind.UPGRADE_BOUGHT:
 		return
 	if event.source_id < 0 or event.source_id >= rows.size():

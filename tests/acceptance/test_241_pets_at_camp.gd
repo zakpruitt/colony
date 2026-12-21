@@ -110,12 +110,9 @@ func test_r2_a_pets_tab() -> void:
 	var main: Main = _far_in()
 	var sim: Simulation = main.simulation
 	var shop: ShopWindow = await _open_pets(main)
-	assert_eq(
-		ShopWindow.Page.values().max() as int, ShopWindow.Page.PETS as int, "Pets is the last tab"
-	)
-	assert_eq(ShopWindow.TAB_NAMES.size(), 4, "four tabs")
-	assert_eq(ShopWindow.TAB_NAMES.back() as String, "Pets", "after Heroes")
-	assert_eq(shop.tab_buttons.size(), 4, "four buttons")
+	assert_eq(ShopWindow.Page.PETS as int, ShopWindow.Page.HEROES + 1, "Pets is after Heroes")
+	assert_eq(ShopWindow.TAB_NAMES[ShopWindow.Page.PETS], "Pets", "its name")
+	assert_eq(shop.tab_buttons[ShopWindow.Page.PETS].text, "Pets", "its button")
 	assert_true(shop.pets.is_visible_in_tree(), "the tab shows")
 	var ids: Array[StringName] = []
 	for row: PetRow in shop.pets.rows:
