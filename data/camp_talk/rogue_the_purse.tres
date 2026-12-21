@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CampTalkDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/camp_talk_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rogue_the_purse"
+words = "I count the purse every night. A Rogue's habit."
+class_id = &"rogue"

@@ -32,6 +32,7 @@ enum Kind {
 	TALES,
 	DRAUGHTS,
 	REQUESTS,
+	CAMP_TALK,
 }
 
 const DATA_DIR: String = "res://data"
@@ -88,6 +89,11 @@ const KINDS: Array[Dictionary] = [
 		"order": Order.BY_ORDER
 	},
 	{"folder": "requests", "def": preload("res://sim/defs/request_def.gd"), "order": Order.BY_ID},
+	{
+		"folder": "camp_talk",
+		"def": preload("res://sim/defs/camp_talk_def.gd"),
+		"order": Order.BY_ID
+	},
 ]
 
 ## Per kind, its definitions by key.
@@ -296,6 +302,16 @@ static func request(id: StringName) -> RequestDef:
 ## Every request id, sorted.
 static func request_ids() -> Array[StringName]:
 	return _ids_of(Kind.REQUESTS)
+
+
+## The camp's line with this id, or null if there is none.
+static func camp_talk(id: StringName) -> CampTalkDef:
+	return _find(Kind.CAMP_TALK, id)
+
+
+## Every id of the camp's lines, sorted.
+static func camp_talk_ids() -> Array[StringName]:
+	return _ids_of(Kind.CAMP_TALK)
 
 
 ## The first area, in area order, that gives resource [param id]; &"" when none does.
