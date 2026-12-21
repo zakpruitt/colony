@@ -131,6 +131,13 @@ func _click_on(main: Main, control: Control) -> void:
 	_click_ui(main.ui, control.get_global_rect().get_center())
 
 
+## [param label] shows [param text] in [param colour], and is seen.
+func _says(label: Label, text: String, colour: StringName, what: String) -> void:
+	assert_true(label.is_visible_in_tree(), "%s: shows" % what)
+	assert_eq(label.text, text, "%s: its words" % what)
+	assert_eq(_colour(label), UiColours.colour(colour), "%s: in %s" % [what, colour])
+
+
 ## A real click on [param control], a control on the UI layer, then a frame of the HUD.
 func _click(main: Main, control: Control) -> void:
 	_click_on(main, control)

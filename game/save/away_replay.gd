@@ -85,8 +85,7 @@ func run(budget_usec: int) -> bool:
 				SimEvent.Kind.TRIP_ENDED:
 					report.trips_ended += 1
 				SimEvent.Kind.BATCH_FIRED:
-					report.batches_fired += 1
-					report.firebrick_made += event.amount
+					_count_batch(event)
 				SimEvent.Kind.PET_FOUND:
 					report.pets_found.append(Vector2i(event.target_id, event.amount))
 				SimEvent.Kind.MASTERY_GAINED:
@@ -135,6 +134,17 @@ func _update_report() -> void:
 		report.gates_sealed = _sealed_by_gate[sealed]
 	if is_done():
 		_note_waiting()
+
+
+## Counts a batch made by the workshop whose place in [method Content.workshop_ids] is
+## [param event]'s source.
+func _count_batch(event: SimEvent) -> void:
+	var ids: Array[StringName] = Content.workshop_ids()
+	if event.source_id < 0 or event.source_id >= ids.size():
+		return
+	var id: StringName = ids[event.source_id]
+	report.batches_made[id] = report.batches_made.get(id, 0) + 1
+	report.material_made[id] = report.material_made.get(id, 0) + event.amount
 
 
 ## Notes in the report what waits at the camp as the replay ends.

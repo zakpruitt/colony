@@ -120,6 +120,11 @@ static func _works_told(events: Array[SimEvent]) -> Array:
 	return told
 
 
+## The kiln's place in [method Content.workshop_ids]: the source of its events.
+static func _kiln_place() -> int:
+	return Content.workshop_ids().find(KILN)
+
+
 ## Puts [constant QUICK] among the workshops until the test ends: the kiln with batches of two
 ## game minutes at every level, opened by Mossy Hollow.
 func _quick_kiln() -> WorkshopDef:
@@ -142,8 +147,8 @@ static func _shop(sim: Simulation, id: StringName = KILN) -> Array:
 
 
 func test_r1_the_kiln_is_data() -> void:
-	assert_eq(Content.workshop_ids(), [KILN] as Array[StringName], "one workshop")
-	assert_eq(Content.material_ids(), [FIREBRICK] as Array[StringName], "one material")
+	assert_true(Content.workshop_ids().has(KILN), "a workshop")
+	assert_true(Content.material_ids().has(FIREBRICK), "a material")
 	var kiln: WorkshopDef = Content.workshop(KILN)
 	var brick: MaterialDef = Content.material(FIREBRICK)
 	assert_not_null(kiln, "the kiln is content")
@@ -234,7 +239,9 @@ func test_r2_building() -> void:
 		sim.works.build(KILN)
 		assert_eq(sim.works.level(KILN), i, "not before the step")
 		var events: Array[SimEvent] = _works_step(sim)
-		var expected: Array = [[SimEvent.Kind.WORKSHOP_BUILT, sim.tick, 0, i + 1, false]]
+		var expected: Array = [
+			[SimEvent.Kind.WORKSHOP_BUILT, sim.tick, _kiln_place(), i + 1, false]
+		]
 		assert_eq(_works_told(events), expected, "level %d told" % (i + 1))
 		assert_eq(sim.works.level(KILN), i + 1, "level %d built" % (i + 1))
 		assert_eq(sim.party.gold, gold - (LEVELS[i][1] as int), "level %d paid" % (i + 1))
@@ -282,7 +289,7 @@ func test_r3_queueing() -> void:
 	assert_eq(sim.party.resource(&"clay"), CLAY, "not paid before the step")
 	assert_eq(sim.works.held(KILN), 0, "nor held")
 	var events: Array[SimEvent] = _works_step(sim)
-	var expected: Array = [[SimEvent.Kind.BATCH_QUEUED, sim.tick, 0, 1, false]]
+	var expected: Array = [[SimEvent.Kind.BATCH_QUEUED, sim.tick, _kiln_place(), 1, false]]
 	assert_eq(_works_told(events), expected, "queued, told")
 	assert_eq([sim.party.resource(&"clay"), sim.party.resource(&"embers")], [0, 0], "paid")
 	assert_eq(_shop(sim), [1, 1, 108_000, false, 0], "into an idle kiln: firing on that step")

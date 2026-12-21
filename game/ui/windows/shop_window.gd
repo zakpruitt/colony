@@ -11,7 +11,8 @@ extends WindowContent
 ## saying what it does, under a hairline. The Heroes tab ([RosterTab], in [member heroes_scroll])
 ## is where heroes are recruited and the four going down are chosen. The Pets tab ([PetsTab], in
 ## [member pets_scroll]) is where a pet found is sent down with the party. The Works tab
-## ([WorksTab], in [member works_scroll]) builds the kiln and queues its batches. Every tab takes
+## ([WorksTab], in [member works_scroll]) builds the workshops, queues their batches and raises
+## the great works. Every tab takes
 ## the room under the scene down to [constant HudFrame.FRAME_GAP] above the button bar and
 ## scrolls past it;
 ## the scene is as tall as its window's default place leaves once [constant ROWS_SHOWN] rows and
@@ -34,15 +35,17 @@ extends WindowContent
 ## closed, it words nothing: its rows only run their glints on, and are brought up to date as it
 ## opens; its tag on the bar's Camp button counts the upgrades the party can pay for, on either
 ## shelf, the classes it can recruit, the pets found since the Pets tab last showed and what
-## waits at the camp ([method WindowContent._show_badge]): each hero back with a haul, an idle
-## kiln that could take a batch and a great work's stage that could be paid. Those last are marked
-## on the Heroes and Works tabs too ([member heroes_tag], [member works_tag]), and are worked out
-## only as setup ends and on the frame after an event that can move them is heard.
+## waits at the camp ([method WindowContent._show_badge]): each hero back with a haul, each idle
+## workshop that could take a batch and each great work's stage that could be paid. Those last
+## are marked on the Heroes and Works tabs too ([member heroes_tag], [member works_tag]), and
+## are worked out only as setup ends, as the Works tab opens and on the frame after an event that
+## can move them is heard.
 ## A thing of the camp clicked shows its upgrade's tab, scrolled to its row, and the kiln or its
-## potter clicked shows the Works tab; a purchase heard fresh
+## potter clicked shows the Works tab on the kiln; a purchase heard fresh
 ## while the Camp is open swells its thing ([method CampThings.swell]), and a kiln's level bought
 ## or batch fired is the kiln's to show ([method CampKiln.hear]). The Beacon clicked shows the
-## Works tab too, and a stage of it raised, heard fresh while open, swells it and is announced.
+## Works tab on the Beacon, and a stage of it raised, heard fresh while open, swells it and is
+## announced.
 
 ## Its five tabs, in the order of their buttons.
 enum Page { UPGRADES, COLONY, HEROES, PETS, WORKS }
@@ -177,8 +180,8 @@ func setup(simulation: Simulation, world: World) -> void:
 	campsite.custom_minimum_size = Vector2(WIDE, CampScene.LEAST_TALL)
 	campsite.hero_picked.connect(_on_hero_picked)
 	campsite.things.thing_picked.connect(_on_thing_picked)
-	campsite.kiln.picked.connect(set_page.bind(Page.WORKS))
-	campsite.beacon.picked.connect(set_page.bind(Page.WORKS))
+	campsite.kiln.picked.connect(show_work.bind(CampKiln.KILN))
+	campsite.beacon.picked.connect(show_work.bind(CampBeacon.BEACON))
 	var tabs := HBoxContainer.new()
 	tabs.name = "Tabs"
 	tabs.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -275,6 +278,21 @@ static func _tab_of(id: StringName) -> Page:
 	if Content.upgrade(id).shelf == UpgradeDef.Shelf.COLONY:
 		return Page.COLONY
 	return Page.UPGRADES
+
+
+## Shows the Works tab on work [param work_id].
+func show_work(work_id: StringName) -> void:
+	set_page(Page.WORKS)
+	works.choose(work_id)
+	if is_open():
+		advance(0.0)
+
+
+## The Works tab chooses its work as it opens, from what waits now.
+func _open_works() -> void:
+	if _waits_stale:
+		_count_waits()
+	works.opening()
 
 
 ## A tab's scroll, up and down only, added to the window.
@@ -445,6 +463,8 @@ func _count_waits() -> void:
 	_heroes_waiting = _simulation.gathering.waiting()
 	WorksTab.waiting(_simulation.works, _idle, _payable)
 	_works_waiting = _idle.size() + _payable.size()
+	if works != null:
+		works.mark(_idle, _payable)
 
 
 ## Notes that [param event] may have moved what waits: a trip ended or collected, a workshop's
@@ -522,8 +542,11 @@ func page() -> Page:
 ## Shows tab [param which]: its button is lit and only its content shows. A choice of swap is
 ## dropped.
 func set_page(which: Page) -> void:
+	var opening: bool = which == Page.WORKS and _page != which
 	_page = which
 	heroes.drop_choice()
+	if opening:
+		_open_works()
 	_show_page()
 	_fit()
 	if is_open():
@@ -531,6 +554,8 @@ func set_page(which: Page) -> void:
 
 
 func _shown() -> void:
+	if _page == Page.WORKS:
+		_open_works()
 	_follow_room()
 	var holder: UiWindow = window()
 	if holder != null and not holder.resized.is_connected(_keep_whole):

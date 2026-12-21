@@ -198,4 +198,7 @@ func _tip_line() -> String:
 		said += ": %s" % def.stage_names[stage - 1]
 	if stage >= def.stages():
 		return said + "."
-	return "%s. Next: %s for %s." % [said, def.stage_names[stage], WorksTab.stage_price(def, stage)]
+	return (
+		"%s. Next: %s for %s."
+		% [said, def.stage_names[stage], GreatWorkPanel.stage_price(def, stage)]
+	)

@@ -20,7 +20,7 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   `UiButton` draws `lit` only with `toggle_mode` on, its default: a tab row that turns it off never shows
   its open tab. A `UiButton` without a key hint sets its own `custom_minimum_size.x` to 0 as it
   enters the tree, so a width given before is lost and, in a container, its words spill past its
-  plate: give it a fixed-size holder and anchor it full (`WorksTab`'s level prices). The Camp's tab
+  plate: give it a fixed-size holder and anchor it full (`WorkshopPanel`'s level prices). The Camp's tab
   row is laid out again after a change of tab: a test that clicks a tab right after `Q` or `E`
   awaits a frame first, or the click lands where the button stood before.
 - **A colour on the UI layer is a `UiColours` name** (spec 177; `docs/style-bible.md`, "The UI in

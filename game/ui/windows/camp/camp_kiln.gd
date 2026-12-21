@@ -332,7 +332,9 @@ func _state_line() -> String:
 	if _simulation == null:
 		return ""
 	var works: Works = _simulation.works
-	return WorksTab.state_text(works.held(KILN), works.ticks_left(KILN))
+	return WorkshopPanel.state_text(
+		Content.workshop(KILN), works.held(KILN), works.ticks_left(KILN)
+	)
 
 
 func _potter_line() -> String:
@@ -340,4 +342,4 @@ func _potter_line() -> String:
 	if _simulation == null or def == null:
 		return ""
 	var level: int = maxi(_simulation.works.level(KILN), 1)
-	return POTTER_LINE % WorksTab.batch_time(def, level)
+	return POTTER_LINE % WorkshopPanel.batch_time(def, level)

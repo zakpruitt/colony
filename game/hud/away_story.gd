@@ -109,24 +109,12 @@ static func _works_rows(report: AwayReport, made: Array[Row]) -> void:
 	elif report.trips_ended > 1:
 		var back: String = UiFormat.group_thousands(report.trips_ended)
 		made.append(Row.new("%s heroes came back from gathering." % back, ""))
-	var kiln: WorkshopDef = Content.workshop(WorksTab.KILN)
-	if report.batches_fired > 0 and kiln != null:
-		var batches: String = (
-			"a batch"
-			if report.batches_fired == 1
-			else "%s batches" % UiFormat.group_thousands(report.batches_fired)
-		)
-		var made_text: String = (
-			"%s %s"
-			% [
-				UiFormat.group_thousands(report.firebrick_made),
-				Content.material(kiln.output).plural
-			]
-		)
-		var line: String = (
-			"The %s fired %s: %s." % [kiln.display_name.to_lower(), batches, made_text]
-		)
-		made.append(Row.new(line, ""))
+	for id: StringName in Content.workshop_ids():
+		var count: int = report.batches_made.get(id, 0)
+		if count > 0:
+			made.append(
+				Row.new(made_line(Content.workshop(id), count, report.material_made[id]), "")
+			)
 	for id: StringName in report.idle_workshops:
 		var idle: String = "The %s stands idle." % Content.workshop(id).display_name.to_lower()
 		made.append(_gold_row(idle))
@@ -135,6 +123,19 @@ static func _works_rows(report: AwayReport, made: Array[Row]) -> void:
 			var def: GreatWorkDef = Content.great_work(id)
 			var next: String = def.stage_names[report.stages_payable[id]]
 			made.append(_gold_row("%s's %s can be built." % [def.display_name, next]))
+
+
+## What workshop [param def] made in [param batches] batches coming to [param amount], in its own
+## words: [code]The apothecary brewed 3 batches: 18 tonics.[/code]
+static func made_line(def: WorkshopDef, batches: int, amount: int) -> String:
+	var said: String = (
+		"a batch" if batches == 1 else "%s batches" % UiFormat.group_thousands(batches)
+	)
+	var plural: String = Content.material(def.output).plural
+	return (
+		"The %s %s %s: %s %s."
+		% [def.display_name.to_lower(), def.worked, said, UiFormat.group_thousands(amount), plural]
+	)
 
 
 ## A row of [param label] alone, in gold.
