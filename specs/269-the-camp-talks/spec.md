@@ -17,8 +17,9 @@ only: nothing the game counts changes.
 
 ## Requirements
 
-- **R1. Lines, as data.** `data/camp_talk/` holds the camp's lines, one resource a line, read by the view
-  (not through `Content`: no rule of the simulation reads them). A line has its words (60 characters at
+- **R1. Lines, as data.** `data/camp_talk/` holds the camp's lines, one resource a line, a `CampTalkDef`
+  (`sim/defs/camp_talk_def.gd`, a `ContentDef`) with its row in `Content.KINDS`, as tales are; no rule of
+  the simulation reads them and no hash or save holds them. A line has its words (60 characters at
   most), a `class_id` (`&""` for any class), a `when`, and optionally a `reply`: a second line another
   hero at the fire answers with. `when` is one of:
 
@@ -100,7 +101,9 @@ lines in the labyrinth, a log of what was said, keepers talking, anything the si
 
 - `game/ui/windows/camp/` (new classes; `camp_scene.gd` and `camp_spots.gd` for the spots, the reach and
   the three calls), `game/ui/windows/shop_window.gd` only for the pet's click
-- `data/camp_talk/` (new), the script of its resource under `game/ui/windows/camp/`
+- `data/camp_talk/` (new), `sim/defs/camp_talk_def.gd` (new), `sim/defs/content.gd` (the row and
+  `camp_talk(id)`, `camp_talk_ids()`), `docs/standards.md`, and tests that count `Content.KINDS`' rows,
+  only that count
 - `assets/sprites/props/` (the trophies' sheet), `assets/style/deepglow.txt`,
   `tools/tests/test_121_deepglow_sheets.py`, `docs/wiki/sprites/`
 - `tests/acceptance/test_269_the_camp_talks.gd`; `test_265_a_camp_with_room.gd` where it pins `REACH`
