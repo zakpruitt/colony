@@ -76,7 +76,14 @@ log of old tales, bubbles for anything else (the next spec makes the camp talk).
 
 - `game/ui/windows/roster_tab.gd`, `game/ui/windows/roster_card.gd`, `game/ui/windows/camp/` (the trip
   panel, the scene's bubble as a class of its own, the marks' tips)
-- `game/hud/journal.gd`, `game/hud/away_story.gd`, `game/save/away_replay.gd`
+- `game/hud/journal.gd`, `game/hud/away_story.gd`, `game/save/away_replay.gd`, `game/save/away_report.gd`
+  (the finds carried from the replay to the story)
+- `sim/party/trip_rules.gd` (new) and `sim/party/gathering.gd`, only so the two rules the words need are
+  asked of the simulation and not copied: `TripRules.salvaged(works) -> StringName` (the material salvage
+  gives now, empty for none) and `TripRules.collected(haul, find, amount) -> int` (what collecting gives
+  of the area's resource), both static, both what `Gathering` itself calls. No number and no public
+  method of `Gathering` changes; `test_264` passes unedited. The card's Collect tip is worded again when
+  the salvaged material changes.
 - `game/ui/speech_bubble.gd`, `game/ui/speech_bubbles.gd` only to let a bubble stand in a window
 - `tests/acceptance/test_267_tales_told.gd`; `test_254_gathering_on_screen.gd`,
   `test_259_something_is_waiting.gd` and `test_031_away_report.gd` where a line they pin gains a find or
