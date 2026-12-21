@@ -19,7 +19,7 @@ Beacon is there, and no fight, find or count changes.
   seen round a lit place reach 6 tiles (`AmbienceSeen.REACH` is 3 at stages 0 and 1), so the monsters and
   props of what is then seen show as any seen thing does.
 - **R3. Lamp room: side paths glow from a distance.** At stage 3 and above, every side path's gate on the
-  stage shown has a glint in the black from the moment the stage is shown, in the gate's own colour, as the
+  stage shown has a glint in the black from the moment the stage is shown, in the first Deepglow colour named on the gate's sheet other than `fill` and `mid`, as the
   hints in the black are drawn (at `AmbienceDarkness.HINTS_Z`), until its place is seen.
 - **R4. The light: every stage is lit to its walls.** At stage 4 nothing of the stage shown is black: every
   room, tunnel and ladder counts as seen, and every room's torches are lit as the stage is shown.
@@ -48,7 +48,8 @@ func shows_side_paths() -> bool    # stage 3 and above
 func lights_all() -> bool          # stage 4
 ```
 
-Where the ambience uses the party light's reach, the seen reach, the hints and the seen map, it asks this.
+A public `reads: int` counts the times the stage was read, for tests. A prop within the wider torch does not
+glint (`PropGlints.in_the_dark` asks `torch_scale`). Where the ambience uses the party light's reach, the seen reach, the hints and the seen map, it asks this.
 
 ## Acceptance
 
@@ -72,7 +73,8 @@ torches or props. Changing the look of the black itself.
 
 - `game/ambience/` (`beacon_light.gd` new), `game/world/world.gd`, `game/world/world_cast.gd`,
   `game/world/prop_glints.gd`, `game/world/unseen_eyes.gd`, `game/world/side_props.gd`
-- `tests/acceptance/test_262_the_beacons_light.gd`
+- `tests/acceptance/test_262_the_beacons_light.gd`; `tests/acceptance/test_198_*.gd` (one line in `ORDER` for the new
+  listener) and `tests/acceptance/test_076_*.gd` only if it names listeners
 - `tools/godot/perf_steps.gd`, `docs/architecture.md`, `docs/guides/world.md`, `docs/wiki/`
 
 ## Open questions
