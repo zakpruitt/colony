@@ -30,6 +30,7 @@
     <li><a href="#gold">Gold</a></li>
     <li><a href="#resources">Resources</a></li>
     <li><a href="#kiln">The kiln</a></li>
+    <li><a href="#beacon">The Beacon</a></li>
     <li><a href="#upgrades">Camp upgrades</a></li>
     <li><a href="#colony">The Colony's upgrades</a></li>
     <li><a href="#auto-buy">Auto-buy</a></li>
@@ -173,9 +174,26 @@ batch fires leaves that batch as long as it was; the next one takes the new time
 batch it has ever fired, and its finish rises at 25, 100 and 400. The kiln, its batches and the store
 are kept in the save.</p>
 <div class="note"><p><strong>Not built yet</strong> <span class="tag planned">Planned</span>: the
-simulation has the kiln, but nothing on screen builds it or queues a batch yet, and nothing spends
-firebrick. The kiln and the potter at camp, the Works rows, the Camp button's count and the away
-report's lines, and the Beacon, come with the next specs.</p></div>
+simulation has the kiln, but nothing on screen builds it or queues a batch yet. The kiln and the potter
+at camp, the Works rows, the Camp button's count and the away report's lines come with the next
+specs.</p></div>
+<h2 id="beacon">The Beacon</h2>
+<p>The colony's first great work, and what firebrick is for. It is raised in four stages, in order, each
+paid in firebrick from the kiln's store the moment it is built: one stage at a time, and only when the
+store holds its whole price. After the fourth there is nothing more to raise, and a stage once built
+stays. The stages are kept in the save.</p>
+<div class="table-wrap"><table class="num">
+  <tr><th>Stage</th><th>Name</th><th>Firebrick</th><th>What is seen</th></tr>
+  <tr><td>1</td><td>Footing</td><td>10</td><td>A stone base at camp. The party's torch burns wider.</td></tr>
+  <tr><td>2</td><td>Tower</td><td>30</td><td>The tower stands. Dark stretches show their monsters sooner.</td></tr>
+  <tr><td>3</td><td>Lamp room</td><td>60</td><td>A lit window. Side paths glow from a distance.</td></tr>
+  <tr><td>4</td><td>The light</td><td>150</td><td>A beam over the camp. Every stage is lit to its walls.</td></tr>
+</table></div>
+<p>All four together cost 250 firebrick, 25 batches of the kiln. A stage changes no number of the fight,
+the gold or the XP: what it gives is light, and something to see.</p>
+<div class="note"><p><strong>Not built yet</strong> <span class="tag planned">Planned</span>: the
+simulation has the Beacon and its stages, but nothing on screen raises one yet, and its light does not
+reach the labyrinth. The Beacon at camp, its rows and the wider light come with the next specs.</p></div>
 <h2 id="upgrades">Camp upgrades</h2>
 <p>Five camp upgrades lift every hero at once, for good. Each rank adds the same amount, and the bonuses add
 up within an upgrade (Sharp Blades 4 is +20%, not 1.05 to the fourth). The price of each rank is</p>
@@ -578,6 +596,7 @@ carries a gold tag, which blinks, counting the upgrades the party can pay for, o
     <li>251 The living camp</li>
     <li>253 Gathering trips in the simulation</li>
     <li>255 The kiln in the simulation</li>
+    <li>257 The Beacon in the simulation</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="levels.html">&larr; Levels and skills</a><a href="monsters.html">Monsters &rarr;</a></nav>

@@ -205,3 +205,31 @@ func test_works_load_as_written() -> void:
 	data["works"] = {"workshops": {}, "materials": {}}
 	var empty: Simulation = Simulation.from_save(data)
 	assert_false(empty.to_save().has("works"), "nothing built, nothing written")
+
+
+## Great works written by hand, their stages floats as JSON gives them, load and are written back
+## the same beside a workshop; with no workshop built they still are, and a stage of 0 is none.
+func test_great_works_load_as_written() -> void:
+	var data: Dictionary = _valid()
+	var kiln: Dictionary = {"level": 1.0, "held": 0.0, "ticks_left": 0.0, "fired": 0.0}
+	var works: Dictionary = {
+		"workshops": {"kiln": kiln}, "materials": {"firebrick": 7.0}, "great_works": {"beacon": 3.0}
+	}
+	data["works"] = works
+	assert_eq(Simulation.save_problems(data), PackedStringArray(), "the save is accepted")
+	var sim: Simulation = Simulation.from_save(data)
+	assert_not_null(sim)
+	if sim == null:
+		return
+	assert_eq(sim.works.stage(&"beacon"), 3, "its stage")
+	var written: Dictionary = _through_json(sim.to_save())["works"]
+	assert_eq(written, works, "and written back the same")
+	data["works"] = {"workshops": {}, "materials": {}, "great_works": {"beacon": 1.0}}
+	var alone: Simulation = Simulation.from_save(data)
+	assert_eq(alone.works.stage(&"beacon"), 1, "a stage with no workshop loads")
+	var kept: Dictionary = _through_json(alone.to_save())["works"]
+	assert_eq(kept, data["works"] as Dictionary, "and is written back")
+	data["works"] = {"workshops": {}, "materials": {}, "great_works": {"beacon": 0.0}}
+	var none: Simulation = Simulation.from_save(data)
+	assert_eq(none.works.stage(&"beacon"), 0, "a stage of 0 is none built")
+	assert_false(none.to_save().has("works"), "and nothing is written")

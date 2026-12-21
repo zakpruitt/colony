@@ -14,6 +14,8 @@ themselves are one table, `CAPS` in `tools/dev.py`.
   and the other classes moved out of them to 12 public methods). Only the `art` step of `check`
   runs it, so `--only=compile,tests` passes over a file past those lines. `Simulation`, `Hero` and `Battle` are held to 17: a command the player gives goes on
   the field of `Simulation` for its part (`camp`, `training`, `roster`; `docs/standards.md`).
+  `Works` (the camp's workshops and great works) stands at 20 already: a new job of the works
+  goes on a small class it holds, as the great works' stages are `Works.great` (`GreatWorks`).
   `QuestProps` and `SideProps` are held to 17 too: a question about one prop is a method on
   the prop they hand out (`QuestProps.at` a `QuestProp`, `SideProps.gate_at` and `cache_at` a
   `SideProp`), and one about the work on show on `QuestProps.work` or `SideProps.worked`. A place

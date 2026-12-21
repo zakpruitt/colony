@@ -3,9 +3,11 @@ extends RefCounted
 ## The camp's workshops in the save, kept apart from [Simulation] as [PetSave] is.
 ##
 ## [code]works[/code] is [code]{"workshops": {id: {"level", "held", "ticks_left", "fired"}},
-## "materials": {id: count}}[/code]: each built workshop's level, the batches it holds (the one
-## firing counted), the ticks left of the one firing and the batches it has fired; and each
-## material held. It is written only once a workshop is built; a save without it loads with none.
+## "materials": {id: count}, "great_works": {id: stage}}[/code]: each built workshop's level, the
+## batches it holds (the one firing counted), the ticks left of the one firing and the batches it
+## has fired; each material held; and the stages built of each great work. It is written only once
+## a workshop or a stage is built, and [code]great_works[/code] only once a stage is; a save
+## without either loads with none.
 
 
 ## The works of [param sim] as plain values, written into [param data]; nothing with none built.
@@ -27,6 +29,12 @@ static func write(sim: Simulation, data: Dictionary) -> void:
 		if sim.works.material(id) > 0:
 			materials[String(id)] = sim.works.material(id)
 	data["works"] = {"workshops": workshops, "materials": materials}
+	var raised: Dictionary = {}
+	for id: StringName in Content.great_work_ids():
+		if sim.works.stage(id) > 0:
+			raised[String(id)] = sim.works.stage(id)
+	if not raised.is_empty():
+		(data["works"] as Dictionary)["great_works"] = raised
 
 
 ## Gives [param sim] the works of [param data], already checked; nothing when it has none.
@@ -47,6 +55,9 @@ static func read(sim: Simulation, data: Dictionary) -> void:
 	var materials: Dictionary = saved["materials"]
 	for key: Variant in materials:
 		sim.works.restore_material(StringName(key as String), SaveChecks.whole(materials[key]))
+	var raised: Dictionary = saved.get("great_works", {})
+	for key: Variant in raised:
+		sim.works.great.restore(StringName(key as String), SaveChecks.whole(raised[key]))
 
 
 ## Adds a problem for each thing wrong with the works of [param data], naming the field. A save
@@ -66,6 +77,8 @@ static func check(problems: PackedStringArray, data: Dictionary) -> void:
 		var shops: Dictionary = workshops
 		for key: Variant in shops:
 			_check_workshop(problems, key, shops[key])
+	if saved.has("great_works"):
+		_check_great_works(problems, saved["great_works"])
 	var materials: Variant = saved.get("materials")
 	if not (materials is Dictionary):
 		problems.append("works.materials: missing or not a dictionary of counts")
@@ -105,3 +118,23 @@ static func _check_workshop(problems: PackedStringArray, key: Variant, value: Va
 		var holds: int = def.level_holds[level - 1]
 		if held > holds:
 			problems.append("%sheld: %d batches, more than level %d holds" % [prefix, held, level])
+
+
+## Adds a problem for each thing wrong with the saved stages of the great works, [param value].
+static func _check_great_works(problems: PackedStringArray, value: Variant) -> void:
+	if not (value is Dictionary):
+		problems.append("works.great_works: not a dictionary of stages")
+		return
+	var raised: Dictionary = value
+	for key: Variant in raised:
+		var where: String = "works.great_works.%s" % str(key)
+		var def: GreatWorkDef = null
+		if typeof(key) == TYPE_STRING:
+			def = Content.great_work(StringName(key as String))
+		if def == null:
+			problems.append("%s: unknown great work" % where)
+			continue
+		SaveChecks.check_whole(problems, raised, key as String, 0, "works.great_works.")
+		var built: int = SaveChecks.whole(raised.get(key), 0)
+		if built > def.stages():
+			problems.append("%s: stage %d is past the last, %d" % [where, built, def.stages()])

@@ -27,6 +27,7 @@ enum Kind {
 	TRIPS,
 	WORKSHOPS,
 	MATERIALS,
+	GREAT_WORKS,
 }
 
 const DATA_DIR: String = "res://data"
@@ -70,6 +71,11 @@ const KINDS: Array[Dictionary] = [
 	{"folder": "trips", "def": preload("res://sim/defs/trip_def.gd"), "order": Order.BY_ORDER},
 	{"folder": "workshops", "def": preload("res://sim/defs/workshop_def.gd"), "order": Order.BY_ID},
 	{"folder": "materials", "def": preload("res://sim/defs/material_def.gd"), "order": Order.BY_ID},
+	{
+		"folder": "great_works",
+		"def": preload("res://sim/defs/great_work_def.gd"),
+		"order": Order.BY_ID
+	},
 ]
 
 ## Per kind, its definitions by key.
@@ -228,6 +234,16 @@ static func material(id: StringName) -> MaterialDef:
 ## Every material id, sorted.
 static func material_ids() -> Array[StringName]:
 	return _ids_of(Kind.MATERIALS)
+
+
+## The great work with this id, or null if there is none.
+static func great_work(id: StringName) -> GreatWorkDef:
+	return _find(Kind.GREAT_WORKS, id)
+
+
+## Every great work id, sorted.
+static func great_work_ids() -> Array[StringName]:
+	return _ids_of(Kind.GREAT_WORKS)
 
 
 ## The first area, in area order, that gives resource [param id]; &"" when none does.

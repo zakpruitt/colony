@@ -161,7 +161,7 @@ func state_hash() -> int:
 	# Only while a hero has a trip, to keep the hash of a run without.
 	if gathering.any():
 		parts.append(gathering.hash_parts())
-	# Only once a workshop is built, to keep the hash of a run without.
+	# Only once a workshop or a great work's stage is built, to keep the hash of a run without.
 	if works.any():
 		parts.append(works.hash_parts())
 	return hash(parts)
