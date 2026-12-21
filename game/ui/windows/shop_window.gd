@@ -798,12 +798,14 @@ func _on_sim_event(event: SimEvent) -> void:
 		return
 	if event.kind == SimEvent.Kind.GREAT_WORK_RAISED:
 		_raised(event)
-		return
-	if event.kind == SimEvent.Kind.DRAUGHT_POURED:
+	elif event.kind == SimEvent.Kind.DRAUGHT_POURED:
 		works.hear(event)
-		return
-	if event.kind != SimEvent.Kind.UPGRADE_BOUGHT:
-		return
+	elif event.kind == SimEvent.Kind.UPGRADE_BOUGHT:
+		_bought(event)
+
+
+## An upgrade bought: its row flashes, and steps and bursts when the player asked for it.
+func _bought(event: SimEvent) -> void:
 	if event.source_id < 0 or event.source_id >= rows.size():
 		return
 	var row: ShopRow = rows[event.source_id]
