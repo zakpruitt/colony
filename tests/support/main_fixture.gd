@@ -173,6 +173,14 @@ func _controls(node: Node, into: Array[Control]) -> void:
 		_controls(child, into)
 
 
+## The Heroes tab's card of benched hero [param id], or null.
+static func bench_card(tab: RosterTab, id: int) -> RosterCard:
+	for card: RosterCard in tab.bench_cards:
+		if card.hero_id == id:
+			return card
+	return null
+
+
 ## Appends to [param into] every Label under [param node] that is on show.
 func _labels(node: Node, into: Array[Label]) -> void:
 	for child: Node in node.get_children():

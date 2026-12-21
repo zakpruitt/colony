@@ -21,7 +21,8 @@ extends Control
 ## A benched hero out gathering ([Gathering]) keeps its seat but no figure stands there: a pennant
 ## does ([CampMark]), with the real time until it is back under it in [code]soft[/code] in place of
 ## its name. One back stands at its seat again with a sack at its feet, and what it brought under it
-## in [code]gold[/code]. Their tips say where it is and when it is back, or what it brought. The
+## in [code]gold[/code]. Their tips say where it is and when it is back, or what it brought and,
+## under that, its trip's tale, which it also says in a bubble over its head ([member tales]). The
 ## words under a seat change only when they would read otherwise, once a real minute while a trip
 ## runs.
 ##
@@ -73,6 +74,8 @@ var things: CampThings
 var kiln: CampKiln
 ## The Beacon and its light, over the kiln and under everything else.
 var beacon: CampBeacon
+## What the heroes back from a trip say, over their heads.
+var tales: CampTales
 ## The benched heroes' figures, in seat order; null at a seat whose hero is out gathering.
 var figures: Array[CharacterSprite] = []
 ## The id of the hero standing at each seat, in seat order.
@@ -186,6 +189,9 @@ func setup(simulation: Simulation, world: World) -> void:
 		box.gui_input.connect(_on_box_input.bind(seat))
 		figure_boxes.append(box)
 		add_child(box)
+	tales = CampTales.new()
+	add_child(tales)
+	tales.setup(simulation, self)
 	party_line = WindowText.label("PartyLine", "", UiColours.SOFT)
 	party_line.position = LINE_INSET
 	add_child(party_line)
@@ -245,6 +251,7 @@ func refresh() -> void:
 			move_child(names[seat], -1)
 		for seat: int in SEATS:
 			move_child(figure_boxes[seat], -1)
+		move_child(tales, -1)
 		for arrow: UiButton in pan_arrows:
 			move_child(arrow, -1)
 		_place_all()
@@ -259,6 +266,7 @@ func refresh() -> void:
 				_trip_seen.see(-1)
 	if _trip_seen.changed():
 		_place_all()
+	tales.refresh()
 	var expedition: Expedition = _simulation.expedition
 	_line_seen.begin()
 	_line_seen.see(expedition.place)
@@ -275,6 +283,7 @@ func advance(delta: float) -> void:
 	things.advance(delta)
 	kiln.advance(delta)
 	beacon.advance(delta)
+	tales.advance(delta)
 	var frame: int = floori(_time * AmbienceLevel.FLAME_RATE) % _flames.size()
 	if frame != _flame_frame:
 		_flame_frame = frame
@@ -514,6 +523,7 @@ func _gui_input(event: InputEvent) -> void:
 
 ## Puts the pan back at 0 at once: the Camp calls it as it opens.
 func look_from_start() -> void:
+	tales.opened()
 	if looking.rest_at_start():
 		_panned()
 
@@ -596,7 +606,11 @@ func _tip_text(seat: int) -> String:
 			return "Gathering in %s. Back in %s." % [area, left]
 		Gathering.State.BACK:
 			var haul: int = _simulation.gathering.haul_of(id)
-			return "%s. Back with %s." % [AT_CAMP, TripPanel.haul_text(_simulation, id, haul)]
+			var back: String = (
+				"%s. Back with %s." % [AT_CAMP, TripPanel.haul_text(_simulation, id, haul)]
+			)
+			var tale: String = TripTale.of(_simulation, id)
+			return back if tale.is_empty() else "%s\n%s" % [back, tale]
 	return AT_CAMP
 
 

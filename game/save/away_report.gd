@@ -53,6 +53,10 @@ var mastery_ranks: Dictionary[StringName, int] = {}
 var pets_found: Array[Vector2i] = []
 ## Gathering trips that ended.
 var trips_ended: int
+## Each find a trip that ended brought, in order: the places in [method Content.hero_class_ids],
+## [method Content.find_ids] and [method Content.area_ids] of its hero's class, the find and the
+## trip's area.
+var finds: Array[Vector3i] = []
 ## Each workshop that made something, by id: the batches it made, and the material they came to.
 var batches_made: Dictionary[StringName, int] = {}
 var material_made: Dictionary[StringName, int] = {}

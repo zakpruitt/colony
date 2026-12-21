@@ -31,8 +31,12 @@ extends VBoxContainer
 ## The cards are made again the moment the colony changes (a find, a recruit, a swap), in the
 ## frame the event is heard in, open or not; their words are brought up to date only while the
 ## tab shows ([method refresh]), and only when what they are made from changed. A find heard fresh
-## gets a banner, a recruit a burst of its card and a banner, a swap a burst of both cards; a stale
-## event, or one heard while the world catches up, only moves the cards.
+## gets a banner, a recruit a burst of its card and a banner, a swap a burst of both cards, and what
+## a trip found, as it is collected, a burst of its hero's card; a stale event, or one heard while
+## the world catches up, only moves the cards.
+##
+## A hero back says so on its card with what it found ([method TripTale.back_text]), and its
+## [code]Collect[/code]'s tip is the trip's tale over what collecting gives.
 
 const GOING_WORDS: String = "Going down"
 const BENCH_WORDS: String = "At Camp"
@@ -121,10 +125,13 @@ func setup(simulation: Simulation, world: World, width: float) -> void:
 	hidden_line = WindowText.label("Hidden", "", UiColours.SOFT)
 	add_child(hidden_line)
 	if world != null:
-		world.listeners.hear(
-			_on_sim_event,
-			[SimEvent.Kind.ARTIFACT_FOUND, SimEvent.Kind.HERO_RECRUITED, SimEvent.Kind.HERO_FIELDED]
-		)
+		var kinds: Array[SimEvent.Kind] = [
+			SimEvent.Kind.ARTIFACT_FOUND,
+			SimEvent.Kind.HERO_RECRUITED,
+			SimEvent.Kind.HERO_FIELDED,
+			SimEvent.Kind.TRIP_FIND,
+		]
+		world.listeners.hear(_on_sim_event, kinds)
 	_make_cards()
 
 
@@ -340,7 +347,8 @@ func _see_hero(hero: Hero) -> void:
 
 ## What a bench card's trip words and its button's tip are made from: its state, the minutes left
 ## and what it would bring if called home while out (each changes at most once a real minute or
-## two), and the haul brought once back.
+## two), and once back the haul, the find, its worth, the tale and, with a find, the material
+## salvage would give now.
 func _see_trip(hero_id: int) -> void:
 	var gathering: Gathering = _simulation.gathering
 	var state: Gathering.State = gathering.state_of(hero_id)
@@ -350,6 +358,12 @@ func _see_trip(hero_id: int) -> void:
 		_worded_from.see(gathering.called_haul(hero_id))
 	elif state == Gathering.State.BACK:
 		_worded_from.see(gathering.haul_of(hero_id))
+		_worded_from.see(gathering.find_of(hero_id))
+		_worded_from.see(gathering.find_amount_of(hero_id))
+		_worded_from.see(gathering.tale_of(hero_id))
+		# Salvage gives the material of the first workshop built when it is collected.
+		if gathering.find_of(hero_id) != &"":
+			_worded_from.see(TripRules.salvaged(_simulation.works))
 
 
 ## Words [param card] and its swap button, with [param lit] the card a swap starts from (null
@@ -394,8 +408,9 @@ func _show_trip(card: RosterCard) -> void:
 				"Comes home now with %s" % TripPanel.haul_text(_simulation, id, called)
 			)
 		Gathering.State.BACK:
-			var haul: String = TripPanel.haul_text(_simulation, id, gathering.haul_of(id))
-			card.show_trip(state, "Back with %s" % haul, "")
+			card.show_trip(
+				state, TripTale.back_text(_simulation, id), TripTale.collect_tip(_simulation, id)
+			)
 		_:
 			card.show_trip(state, "", "")
 			if id == _sending:
@@ -533,6 +548,11 @@ func _on_sim_event(event: SimEvent) -> void:
 	match event.kind:
 		SimEvent.Kind.ARTIFACT_FOUND, SimEvent.Kind.HERO_RECRUITED, SimEvent.Kind.HERO_FIELDED:
 			pass
+		SimEvent.Kind.TRIP_FIND:
+			# A find given as it is collected lights its hero's card, as a buy lights its row.
+			if moment != null and (_world == null or _world.may_animate(event)):
+				_burst(_card_of(event.source_id), event)
+			return
 		_:
 			return
 	_follow_colony()

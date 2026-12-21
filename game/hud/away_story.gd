@@ -11,6 +11,8 @@ extends RefCounted
 const TITLE: String = "While you were away"
 ## Microskills learned get a row each up to this many, then one "and N more".
 const MAX_LEARNED_LINES: int = 4
+## The trips' finds get a row each up to this many, then one "and N more finds."
+const MAX_FIND_LINES: int = 3
 ## The id of the gold among [method gains].
 const GOLD: StringName = &"gold"
 
@@ -102,13 +104,14 @@ static func rows(report: AwayReport, party: Party) -> Array[Row]:
 	return made
 
 
-## The trips ended and the batches fired, then, in gold, what waits at the camp.
+## The trips ended and what they found, the batches fired, then, in gold, what waits at the camp.
 static func _works_rows(report: AwayReport, made: Array[Row]) -> void:
 	if report.trips_ended == 1:
 		made.append(Row.new("A hero came back from gathering.", ""))
 	elif report.trips_ended > 1:
 		var back: String = UiFormat.group_thousands(report.trips_ended)
 		made.append(Row.new("%s heroes came back from gathering." % back, ""))
+	_find_rows(report, made)
 	for id: StringName in Content.workshop_ids():
 		var count: int = report.batches_made.get(id, 0)
 		if count > 0:
@@ -123,6 +126,30 @@ static func _works_rows(report: AwayReport, made: Array[Row]) -> void:
 			var def: GreatWorkDef = Content.great_work(id)
 			var next: String = def.stage_names[report.stages_payable[id]]
 			made.append(_gold_row("%s's %s can be built." % [def.display_name, next]))
+
+
+## A row for each of the first [constant MAX_FIND_LINES] finds the trips brought
+## ([method TripTale.found_text]), then one for the rest: [code]and 2 more finds.[/code]
+static func _find_rows(report: AwayReport, made: Array[Row]) -> void:
+	var classes: Array[StringName] = Content.hero_class_ids()
+	var finds: Array[StringName] = Content.find_ids()
+	var areas: Array[StringName] = Content.area_ids()
+	var told: int = 0
+	for found: Vector3i in report.finds:
+		if told == MAX_FIND_LINES:
+			break
+		if found.x < 0 or found.x >= classes.size() or found.y < 0 or found.y >= finds.size():
+			continue
+		if found.z < 0 or found.z >= areas.size():
+			continue
+		var def: HeroClassDef = Content.hero_class(classes[found.x])
+		made.append(Row.new(TripTale.found_text(def, finds[found.y], areas[found.z]), ""))
+		told += 1
+	var rest: int = report.finds.size() - told
+	if rest == 1:
+		made.append(Row.new("and 1 more find.", ""))
+	elif rest > 1:
+		made.append(Row.new("and %s more finds." % UiFormat.group_thousands(rest), ""))
 
 
 ## What workshop [param def] made in [param batches] batches coming to [param amount], in its own
