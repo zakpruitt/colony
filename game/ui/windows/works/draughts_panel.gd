@@ -11,11 +11,12 @@ extends VBoxContainer
 ##
 ## A press asks [method Draughts.pour], once a tick, only while the panel shows. With none running
 ## one press pours; with one running the first press words its button [constant OVER] for
-## [constant ARM_SECONDS] and a second press in that time pours, while another press or the time
-## passing puts it back. A pour heard fresh while the panel shows glints its row (its name in
-## [code]white[/code]) and rolls the heading's words to the new ones; a stale one, or one heard
-## hidden, moves nothing. It words only when [method refresh] is called, and only what changed:
-## the time left once a real minute.
+## [constant ARM_SECONDS] and a second press in that time pours, once it has been shown a
+## frame; a press anywhere else, the time passing or the store falling short puts it back. A
+## pour heard fresh while the panel shows glints its row (its name in [code]white[/code]) and
+## rolls the heading's words to the new ones; a stale one, or one heard hidden, moves nothing.
+## It words only when [method refresh] is called, and only what changed: the time left once a
+## real minute.
 
 ## What the row's button and its panel are known by.
 const ID: StringName = &"draughts"
@@ -61,6 +62,8 @@ var _poured_on: int = -1
 ## The row whose button asks [constant OVER], and seconds it has left; -1 for none.
 var _armed: int = -1
 var _arm_left: float = 0.0
+## True once the button that asks has been shown a frame: a press before that pours nothing.
+var _arm_shown: bool = false
 ## The row glinting and seconds left of it; seconds left of the roll and the words it rolls from.
 var _glint_row: int = -1
 var _glint: float = 0.0
@@ -70,6 +73,7 @@ var _roll_from: String = ""
 
 func _init() -> void:
 	name = "DraughtsPanel"
+	set_process_input(false)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override(&"separation", GAP)
 
@@ -127,13 +131,15 @@ func refresh() -> bool:
 		return false
 	var draughts: Draughts = _simulation.draughts
 	var running: StringName = draughts.running()
+	if _armed >= 0 and (running == &"" or not draughts.can_pour(_ids[_armed])):
+		_set_armed(-1)
 	_shown.begin()
 	_shown.see(running)
 	_shown.see(DraughtWords.minutes_left(draughts.ticks_left()) if running != &"" else -1)
-	_shown.see(_store())
 	_shown.see(_armed)
 	for id: StringName in _ids:
 		_shown.see(draughts.can_pour(id))
+		_shown.see(_works_material(Content.draught(id).material))
 	if not _shown.changed():
 		return false
 	_word(running)
@@ -147,6 +153,7 @@ func advance(delta: float) -> void:
 	var seen: bool = is_visible_in_tree()
 	if _armed >= 0:
 		_arm_left = maxf(_arm_left - delta, 0.0) if seen else 0.0
+		_arm_shown = seen
 		if _arm_left <= 0.0:
 			_disarm()
 	var glinted: bool = _glint > 0.0
@@ -309,17 +316,13 @@ func _word(running: StringName) -> void:
 		if not can:
 			var short: int = def.price - _works_material(def.material)
 			WindowText.set_text(needs_labels[i], DraughtWords.needs(def.material, short))
-	var held: String = DraughtWords.amount_of(_material(), _store())
+	var held: String = DraughtWords.amount_of(_material(), _works_material(_material()))
 	WindowText.set_text(store_label, "In store: %s" % held)
 
 
 ## The material the draughts are poured from: the first's.
 func _material() -> StringName:
 	return Content.draught(_ids[0]).material if not _ids.is_empty() else &""
-
-
-func _store() -> int:
-	return _works_material(_material())
 
 
 func _works_material(material_id: StringName) -> int:
@@ -337,9 +340,10 @@ func _ask(index: int) -> void:
 	if not is_visible_in_tree() or not draughts.can_pour(id):
 		return
 	if draughts.running() != &"" and _armed != index:
-		_armed = index
-		_arm_left = ARM_SECONDS
+		_set_armed(index)
 		refresh()
+		return
+	if _armed == index and not _arm_shown:
 		return
 	var tick: int = _simulation.tick
 	if _poured_on == tick:
@@ -353,9 +357,30 @@ func _ask(index: int) -> void:
 func _disarm() -> void:
 	if _armed < 0:
 		return
-	_armed = -1
-	_arm_left = 0.0
+	_set_armed(-1)
 	refresh()
+
+
+## Row [param index]'s button asks, for [constant ARM_SECONDS], not yet shown; -1: none asks.
+func _set_armed(index: int) -> void:
+	_armed = index
+	_arm_left = ARM_SECONDS if index >= 0 else 0.0
+	_arm_shown = false
+	set_process_input(index >= 0)
+
+
+## While a button asks, a press of the mouse anywhere but on it puts it back; a press on another
+## draught's button then asks for that one.
+func _input(event: InputEvent) -> void:
+	var press := event as InputEventMouseButton
+	if _armed < 0 or press == null or not press.pressed:
+		return
+	if press.button_index != MOUSE_BUTTON_LEFT and press.button_index != MOUSE_BUTTON_RIGHT:
+		return
+	var button: UiButton = pour_buttons[_armed]
+	var local := button.make_input_local(press) as InputEventMouseButton
+	if not Rect2(Vector2.ZERO, button.size).has_point(local.position):
+		_disarm()
 
 
 func _pour_tip(index: int) -> String:

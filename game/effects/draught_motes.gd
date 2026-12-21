@@ -33,19 +33,21 @@ const PROCESS_PRIORITY: int = 20
 ## The longest frame it moves by, in seconds.
 const MAX_STEP: float = 0.1
 
-## What the last draw painted, for tests: each mote's pixel and its colour.
-var drawn: PackedVector2Array = []
-var drawn_colours: Array[Color] = []
+## The motes as placed: the first [member count] of [member points], each in its colour in
+## [member colours]. Both arrays are made once and kept; a frame writes into them.
+var points: Array[Vector2] = []
+var colours: Array[Color] = []
+var count: int = 0
+## How many motes the last draw painted, for tests.
+var drawn_count: int = 0
 
 var _world: World
 var _clock: float = 0.0
 ## The draught whose colours [member _tones] are: hot, its own, dim.
 var _running: StringName = &""
 var _tones: Array[Color] = []
-## The motes as last placed, and as placed now.
-var _points: PackedVector2Array = []
-var _colours: Array[Color] = []
-var _next: PackedVector2Array = []
+## The motes as placed this frame, before they are compared with those shown, made once too.
+var _next: Array[Vector2] = []
 var _next_colours: Array[Color] = []
 
 
@@ -80,9 +82,9 @@ func advance(delta: float) -> void:
 			UiColours.colour(StringName(String(tone) + "_dim")),
 		]
 	_clock = fmod(_clock + minf(delta, MAX_STEP), LIFE)
-	_next.resize(0)
-	_next_colours.clear()
 	var heroes: Array[Hero] = _world.simulation.party.heroes
+	_room_for(heroes.size() * PER_HERO)
+	var placed: int = 0
 	var cast: Vector2 = _world.cast.position
 	for h: int in heroes.size():
 		var hero: Hero = heroes[h]
@@ -95,26 +97,40 @@ func advance(delta: float) -> void:
 			if share >= GONE_FROM:
 				continue
 			var sway: float = roundf(sin(share * TAU + i))
-			_next.append(feet + Vector2(ACROSS[i] + sway, -1.0 - floorf(share * RISE)))
+			_next[placed] = feet + Vector2(ACROSS[i] + sway, -1.0 - floorf(share * RISE))
 			var step: int = 0 if share < HOT_UNTIL else (1 if share < DIM_FROM else 2)
-			_next_colours.append(_tones[step])
-	if _next == _points and _next_colours == _colours:
+			_next_colours[placed] = _tones[step]
+			placed += 1
+	var moved: bool = placed != count
+	for i: int in placed:
+		if moved:
+			break
+		moved = _next[i] != points[i] or _next_colours[i] != colours[i]
+	if not moved:
 		return
-	_points = _next.duplicate()
-	_colours = _next_colours.duplicate()
+	for i: int in placed:
+		points[i] = _next[i]
+		colours[i] = _next_colours[i]
+	count = placed
 	queue_redraw()
 
 
-func _clear() -> void:
-	if _points.is_empty():
+## Grows the kept arrays to hold [param motes], when they are smaller: once, or as the party grows.
+func _room_for(motes: int) -> void:
+	if points.size() >= motes:
 		return
-	_points.resize(0)
-	_colours.clear()
+	for kept: Array in [points, colours, _next, _next_colours]:
+		kept.resize(motes)
+
+
+func _clear() -> void:
+	if count == 0:
+		return
+	count = 0
 	queue_redraw()
 
 
 func _draw() -> void:
-	drawn = _points.duplicate()
-	drawn_colours = _colours.duplicate()
-	for i: int in _points.size():
-		draw_rect(Rect2(_points[i], Vector2.ONE), _colours[i])
+	drawn_count = count
+	for i: int in count:
+		draw_rect(Rect2(points[i], Vector2.ONE), colours[i])

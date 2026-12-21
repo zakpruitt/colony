@@ -25,6 +25,15 @@ const GIVES: Array[String] = [
 const COLOURS: Dictionary[StringName, StringName] = {
 	KEEN: &"ember", STOUT: &"claypits_light", LUCKY: &"gold", WISE: &"mage"
 }
+## Each draught and the stat it raises, with how many Camp rows buy that stat. The rows that
+## word [method Upgrades.bench_share], [method Upgrades.forage_bonus] and
+## [method Upgrades.away_hours] are left alone: no draught raises those.
+const RAISES: Array[Array] = [
+	[KEEN, UpgradeDef.Stat.DAMAGE, 2],
+	[STOUT, UpgradeDef.Stat.HEALTH, 2],
+	[LUCKY, UpgradeDef.Stat.GOLD, 1],
+	[WISE, UpgradeDef.Stat.XP, 1],
+]
 ## A batch in hand no test plays through.
 const BATCH_LONG: int = 1_000_000
 
@@ -152,6 +161,33 @@ func test_r2_pouring() -> void:
 	_frame(main, 1)
 	assert_eq(sim.draughts.running(), STOUT, "nothing poured")
 	assert_eq(sim.works.material(TONIC), 48, "nothing paid")
+	# A press anywhere else in the panel or the window puts it back.
+	assert_eq(panel.armed(), WISE, "(another draught's press asked for it)")
+	_click(main, panel.store_label)
+	assert_eq(panel.armed(), &"", "a press elsewhere in the panel: back")
+	assert_eq(panel.pour_buttons[3].text, "6 tonics", "worded as before")
+	_click(main, panel.pour_buttons[2])
+	assert_eq(panel.armed(), LUCKY, "asks")
+	_click(main, main.ui.windows.window(ShopWindow.ID).title_bar)
+	assert_eq(panel.armed(), &"", "a press elsewhere in the window: back")
+	# Two presses before a frame shows the asking: it asks, and pours nothing.
+	_click_on(main, panel.pour_buttons[2])
+	_click_on(main, panel.pour_buttons[2])
+	_frame(main, 1)
+	_frame(main, 1)
+	assert_eq(sim.draughts.running(), STOUT, "two presses in one tick: nothing poured")
+	assert_eq(sim.works.material(TONIC), 48, "nothing paid")
+	assert_eq(panel.armed(), LUCKY, "it asks")
+	# The store falling short while it asks puts it back at once.
+	sim.works.restore_material(TONIC, 5)
+	_frame(main, 0)
+	assert_eq(panel.armed(), &"", "short of the price: back")
+	assert_ne(panel.pour_buttons[2].text, "Pour over?", "worded as before")
+	sim.works.restore_material(TONIC, 48)
+	_frame(main, 0)
+	_click(main, panel.pour_buttons[3])
+	_frame(main, 0)
+	assert_eq(panel.armed(), WISE, "(asks again)")
 	# A pour heard fresh while the panel shows glints the row and rolls the heading's words.
 	_click(main, panel.pour_buttons[3])
 	_frame(main, 1)
@@ -222,23 +258,25 @@ func test_r3_on_the_party() -> void:
 		_frame(main, 1)
 	await _frames()
 	await _frames()
-	assert_gt(motes.drawn.size(), 0, "motes drawn")
-	assert_eq(motes.drawn_colours.size(), motes.drawn.size(), "(each with its colour)")
+	assert_gt(motes.drawn_count, 0, "motes drawn")
+	assert_eq(motes.drawn_count, motes.count, "(as placed)")
 	assert_eq(motes.get_child_count(), 0, "no node a mote")
 	var tones: Array[Color] = [
 		UiColours.colour(&"ember"), UiColours.colour(&"ember_hot"), UiColours.colour(&"ember_dim")
 	]
-	for colour: Color in motes.drawn_colours:
-		assert_has(tones, colour, "the draught's colour")
-	var cast: Vector2 = main.world.cast.position
+	for i: int in motes.count:
+		assert_has(tones, motes.colours[i], "the draught's colour")
 	for hero: Hero in sim.party.heroes:
-		var feet: Vector2 = main.world.feet_position(hero.id) + cast
-		var near: int = 0
-		for point: Vector2 in motes.drawn:
-			if absf(point.x - feet.x) <= DraughtMotes.SPREAD + 1 and point.y <= feet.y + 1:
-				if point.y >= feet.y - DraughtMotes.RISE - 1:
-					near += 1
-		assert_gt(near, 0, "%s: motes at its feet" % hero.def().display_name)
+		assert_gt(_motes_at(main, hero), 0, "%s: motes at its feet" % hero.def().display_name)
+	# A hero whose sprite is not seen has none.
+	var hidden: Hero = sim.party.heroes[0]
+	main.world.character(hidden.id).visible = false
+	for i: int in 30:
+		_frame(main, 1)
+	await _frames()
+	assert_eq(_motes_at(main, hidden), 0, "no motes at a hero not seen")
+	assert_gt(motes.drawn_count, 0, "(the others keep theirs)")
+	main.world.character(hidden.id).visible = true
 	# Spent: gone from the plate, and no motes.
 	sim.draughts.restore(KEEN, 1)
 	_frame(main, 1)
@@ -246,7 +284,20 @@ func test_r3_on_the_party() -> void:
 	await _frames()
 	assert_eq(sim.draughts.running(), &"", "(spent)")
 	assert_false(mark.visible, "gone from the plate")
-	assert_eq(motes.drawn.size(), 0, "no motes")
+	assert_eq(motes.drawn_count, 0, "no motes")
+
+
+## How many of [param main]'s draught motes rise at [param hero]'s feet.
+func _motes_at(main: Main, hero: Hero) -> int:
+	var motes: DraughtMotes = main.world.draught_motes
+	var feet: Vector2 = main.world.feet_position(hero.id) + main.world.cast.position
+	var near: int = 0
+	for m: int in motes.count:
+		var point: Vector2 = motes.points[m]
+		if absf(point.x - feet.x) <= DraughtMotes.SPREAD + 1 and point.y <= feet.y + 1:
+			if point.y >= feet.y - DraughtMotes.RISE - 1:
+				near += 1
+	return near
 
 
 # --- R4 ------------------------------------------------------------------------
@@ -418,11 +469,20 @@ func test_r7_cost() -> void:
 	# The motes: no more than a hero's idle sparks.
 	var motes: DraughtMotes = main.world.draught_motes
 	var most: int = 0
+	var points: Array[Vector2] = motes.points
+	var colours: Array[Color] = motes.colours
+	var moves: int = 0
+	var last: Vector2 = motes.points[0]
 	for i: int in 60:
 		_frame(main, 1)
 		await get_tree().process_frame
-		most = maxi(most, motes.drawn.size())
+		most = maxi(most, motes.drawn_count)
+		moves += 1 if motes.points[0] != last else 0
+		last = motes.points[0]
 	assert_gt(most, 0, "(motes drawn)")
+	assert_gt(moves, 3, "(the motes moved)")
+	assert_true(is_same(motes.points, points), "the motes' places kept in the one array")
+	assert_true(is_same(motes.colours, colours), "and their colours")
 	var heroes: int = sim.party.heroes.size()
 	assert_lte(most, heroes * HeroSparks.MAX_PIECES, "no more pieces than the heroes' sparks")
 	assert_eq(motes.get_child_count(), 0, "no node a mote")
@@ -437,29 +497,46 @@ func test_r8_the_shop_tells_the_ranks() -> void:
 	var shop: ShopWindow = main.hud.shop
 	sim.upgrades.set_rank(&"sharp_blades", 3)
 	sim.upgrades.set_rank(&"colony_banner", 2)
+	sim.upgrades.set_rank(&"stout_armor", 2)
+	sim.upgrades.set_rank(&"fat_purse", 4)
+	sim.upgrades.set_rank(&"deep_lore", 1)
 	main.ui.windows.open_window(ShopWindow.ID)
 	_frame(main, 0)
 	await _frames()
-	var without: Array[String] = _shop_words(shop, sim)
-	sim.draughts.restore(KEEN, _real_ticks(3600))
-	assert_gt(
-		sim.upgrades.multiplier(UpgradeDef.Stat.DAMAGE),
-		sim.upgrades.ranks_factor(UpgradeDef.Stat.DAMAGE),
-		"(the draught raises the multiplier)"
-	)
-	_frame(main, 0)
-	await _frames()
-	assert_eq(_shop_words(shop, sim), without, "the rows and their tips tell the ranks alone")
+	for raises: Array in RAISES:
+		var id: StringName = raises[0]
+		var stat: UpgradeDef.Stat = raises[1]
+		var rows: int = raises[2]
+		sim.draughts.restore(&"", 0)
+		_frame(main, 0)
+		await _frames()
+		var without: Array[String] = _shop_words(shop, sim, stat, rows)
+		sim.draughts.restore(id, _real_ticks(3600))
+		assert_gt(
+			sim.upgrades.multiplier(stat),
+			sim.upgrades.ranks_factor(stat),
+			"(the %s raises the multiplier)" % id
+		)
+		_frame(main, 0)
+		await _frames()
+		assert_eq(
+			_shop_words(shop, sim, stat, rows),
+			without,
+			"%s: the rows and their tips tell the ranks alone" % id
+		)
 
 
-## Every damage row's numbers and its tip's words, as the Camp shows them now.
-func _shop_words(shop: ShopWindow, sim: Simulation) -> Array[String]:
+## The numbers and tip words of every row buying [param stat] ([param rows] of them), as the Camp
+## shows them now.
+func _shop_words(
+	shop: ShopWindow, sim: Simulation, stat: UpgradeDef.Stat, rows: int
+) -> Array[String]:
 	var words: Array[String] = []
 	for row: ShopRow in shop.rows:
-		if Content.upgrade(row.id).stat != UpgradeDef.Stat.DAMAGE:
+		if Content.upgrade(row.id).stat != stat:
 			continue
 		row.refresh(sim.upgrades, sim.party, 0.0)
 		var card: UiTip.Card = row.card(sim)
 		words.append_array([row.now_label.text, row.next_label.text, card.body, card.stand])
-	assert_eq(words.size(), 8, "(two damage rows)")
+	assert_eq(words.size(), rows * 4, "(%d rows)" % rows)
 	return words
