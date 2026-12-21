@@ -74,8 +74,8 @@ area's opening. A sink for firebrick beyond the Beacon.
 
 - `tools/godot/run_sim.gd`, `tools/dev.py`, `tools/tests/`
 - `data/trips/`, `data/workshops/`, `data/great_works/`
-- `tests/acceptance/test_260_the_works_in_balance.gd`; tests 253, 254, 255, 256, 257 only where they pin a
-  number moved
+- `tests/acceptance/test_260_the_works_in_balance.gd`; tests 253, 254, 255, 256, 257, 258, 259 and 262 only where they
+  pin a number moved, or where a moved price changes what a test must hold to reach its case
 - `docs/balance.md`, `docs/wiki/`, `docs/architecture.md`, `CLAUDE.md` (the `sim` command's flags)
 
 ## Open questions
