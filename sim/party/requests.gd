@@ -5,15 +5,20 @@ extends RefCounted
 ## queue, as [Draughts] is: a hand-in or a take-down waits for the next step, which applies it.
 ##
 ## The board is shut until a guardian is first beaten; it then opens, and an empty place whose
-## wait is over takes a request drawn by weight from those not on it, in an open area drawn
-## evenly. A posted request counts what the step's events say happened in its area, from the step
-## after it is posted, up to its count; done, it waits to be handed in for any length of time.
+## wait is over takes a request drawn by weight from those not on it, in the area the party is
+## in two times in three ([method _area_for]). A posted request counts what the step's events say
+## happened in its area, from the step after it is posted, up to its count; done, it waits to be
+## handed in for any length of time.
 
 ## How many requests the board holds.
 const PLACES: int = 3
 ## Game minutes a place stays empty after a request is handed in, and after one is taken down.
 const PAID_MINUTES: int = 60
 const DISMISSED_MINUTES: int = 180
+## A request is posted in the area the party is in this many times in
+## [constant OWN_AREA_DENOMINATOR], when that area can take it.
+const OWN_AREA_NUMERATOR: int = 2
+const OWN_AREA_DENOMINATOR: int = 3
 ## Game minutes an empty place waits before it tries again when no request could be drawn.
 const RETRY_MINUTES: int = 60
 
@@ -280,7 +285,7 @@ func _post(place: int, tick: int, told: Array[SimEvent]) -> Array[SimEvent]:
 		beaten if Content.request(chosen).kind == RequestDef.Kind.GUARDIAN else open
 	)
 	_ids[place] = chosen
-	_areas[place] = areas[rng.next_int(0, areas.size() - 1)]
+	_areas[place] = _area_for(rng, areas)
 	_progress[place] = 0
 	_waits[place] = 0
 	if told.is_read_only():
@@ -288,6 +293,20 @@ func _post(place: int, tick: int, told: Array[SimEvent]) -> Array[SimEvent]:
 	var index: int = Content.request_ids().find(chosen)
 	told.append(SimEvent.new(SimEvent.Kind.REQUEST_POSTED, tick, place, index, 0))
 	return told
+
+
+## The area a request is posted in, drawn from [param rng] among [param areas], those that can
+## take it: the party's own [constant OWN_AREA_NUMERATOR] times in [constant OWN_AREA_DENOMINATOR]
+## when it is one of them, else one of the others evenly; evenly from all when it is not.
+func _area_for(rng: SimRng, areas: Array[StringName]) -> StringName:
+	var here: StringName = _expedition.place
+	if not areas.has(here):
+		return areas[rng.next_int(0, areas.size() - 1)]
+	var others: Array[StringName] = areas.duplicate()
+	others.erase(here)
+	if others.is_empty() or rng.next_int(1, OWN_AREA_DENOMINATOR) <= OWN_AREA_NUMERATOR:
+		return here
+	return others[rng.next_int(0, others.size() - 1)]
 
 
 ## True when [param material] is none, or a built workshop makes it.
