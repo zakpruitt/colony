@@ -142,6 +142,9 @@ pet or a look; more than three places; the `sim` tool's player and `docs/balance
   in), and under `sim/expedition/` only a call where a kill, a cache or a quest is already counted, if
   the step's events do not say enough
 - `tests/acceptance/test_271_the_notice_board.gd`, `tests/unit/test_save_progress.gd`
+- `tools/tests/godot/test_260_the_works_in_a_run.py`, only its `PLAYER_SHA`, and only once the lane has
+  shown that a plain run's summary differs from `dev`'s in `state_hash` alone (the board is in the hash
+  once it is open)
 - `docs/architecture.md`, `docs/guides/simulation.md`, `docs/standards.md`, `docs/wiki/`
 
 ## Open questions
