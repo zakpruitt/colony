@@ -116,7 +116,7 @@ func setup(simulation: Simulation, world: World, scene: CampScene) -> void:
 	box = _box("KilnBox")
 	potter_box = _box("PotterBox")
 	visible = false
-	scene.resized.connect(_place)
+	scene.resized.connect(place)
 
 
 ## Gives the potter's box and the kiln's their tips, the potter's first: he stands in front.
@@ -228,7 +228,7 @@ func _show() -> void:
 		_free_potter()
 	if potter != null and not _firing:
 		potter.play_idle()
-	_place()
+	place()
 
 
 func _make_potter() -> void:
@@ -256,7 +256,7 @@ func _free_potter() -> void:
 
 
 ## Stands the kiln and the potter at the spot, each box over what it answers for.
-func _place() -> void:
+func place() -> void:
 	if _scene == null:
 		return
 	var foot: Vector2 = _scene.place_of(KILN)
@@ -302,17 +302,16 @@ func _box(node_name: String) -> Control:
 	var made := Control.new()
 	made.name = node_name
 	made.mouse_filter = Control.MOUSE_FILTER_STOP
-	made.gui_input.connect(_on_box_input)
+	made.gui_input.connect(_on_box_input.bind(made))
 	add_child(made)
 	return made
 
 
-func _on_box_input(event: InputEvent) -> void:
-	var click: InputEventMouseButton = event as InputEventMouseButton
-	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
-		return
-	picked.emit()
-	accept_event()
+## A click on [param from], either box, picks the kiln; the scene's [CampPan] hears it first,
+## as a drag begun there pans.
+func _on_box_input(event: InputEvent, from: Control) -> void:
+	if _scene.looking.hear(event, from, picked.emit):
+		accept_event()
 
 
 ## The kiln's name and its level's, as "Kiln, Woodpile"; the first level is named for the kiln

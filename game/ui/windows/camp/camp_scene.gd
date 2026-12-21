@@ -24,6 +24,12 @@ extends Control
 ## in [code]gold[/code]. Their tips say where it is and when it is back, or what it brought. The
 ## words under a seat change only when they would read otherwise, once a real minute while a trip
 ## runs.
+##
+## The camp reaches [member reach] sprite pixels right of the fire; the cliff is its left end.
+## When it reaches past the view, the view looks along it from [member pan] (0: the fire in the
+## middle) by a drag, the wheel or the arrows at its edges ([CampPan], [member looking]), and
+## everything stands at its spot less the pan ([method place_of]). The backdrop is painted again,
+## and everything placed again, only on a frame the pan moved.
 
 ## A benched hero's figure was clicked.
 signal hero_picked(hero_id: int)
@@ -41,6 +47,8 @@ const GROUND_RISE: float = 32.0
 const SEATS: int = 4
 ## Sprite pixels a sack stands from its hero's feet, toward the fire.
 const SACK_STEP: float = 8.0
+## The least width of an arrow at the scene's edge, in UI pixels.
+const ARROW_WIDE: float = 18.0
 ## UI pixels between the feet and the first line of names.
 const NAME_GAP: float = 4.0
 ## A figure's box for the mouse, in sprite pixels: as wide as a seat's room, as tall as a hero.
@@ -86,6 +94,20 @@ var party_line: Label
 var backdrops: int = 0
 var painted: Array[Rect2] = []
 var painted_colours: Array[Color] = []
+## The part of the backdrop each rect of [member painted] is of: [code]sky[/code],
+## [code]stars[/code], [code]ridge[/code], [code]cliff[/code], [code]mouth[/code],
+## [code]ground[/code] or [code]pool[/code].
+var painted_layers: Array[StringName] = []
+## Sprite pixels right of the fire the camp reaches to; a test sets it and calls [method refresh].
+var reach: float = CampSpots.REACH
+## Sprite pixels the view's middle stands right of the fire.
+var pan: float
+## The arrows at the scene's edges, left then right.
+var pan_arrows: Array[UiButton]
+## What looks along the camp: the drag, the wheel, the arrows and the ease.
+var looking: CampPan
+## How many times everything was stood at its spot.
+var placings: int = 0
 
 var _simulation: Simulation
 var _looks: HeroLooks
@@ -100,12 +122,15 @@ var _line_seen := ShownValues.new()
 var _trip_seen := ShownValues.new()
 ## What each seat was last made from.
 var _seat_seen: Array[ShownValues] = []
+## The reach the room to pan was last worked out for.
+var _reach_seen: float = -1.0
 
 
 func _init() -> void:
 	name = "CampScene"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = true
+	looking = CampPan.new(self)
 
 
 ## Call once. [param world] may be null: the figures wear nothing then.
@@ -155,11 +180,22 @@ func setup(simulation: Simulation, world: World) -> void:
 	party_line = WindowText.label("PartyLine", "", UiColours.SOFT)
 	party_line.position = LINE_INSET
 	add_child(party_line)
-	resized.connect(_place_all)
+	for side: int in [-1, 1]:
+		var arrow := UiButton.new("<" if side < 0 else ">")
+		arrow.name = "PanLeft" if side < 0 else "PanRight"
+		arrow.quiet = true
+		arrow.visible = false
+		arrow.pressed.connect(_on_arrow.bind(side))
+		pan_arrows.append(arrow)
+		add_child(arrow)
+	resized.connect(_on_resized)
 
 
-## Gives each figure's box its tip: the hero's class and level, and where it is.
+## Gives each figure's box its tip: the hero's class and level, and where it is. The arrows'
+## are given first: they stand over everything.
 func add_tips(tips: UiTip) -> void:
+	for arrow: UiButton in pan_arrows:
+		tips.attach(arrow, CampPan.ARROW_TIP)
 	for seat: int in SEATS:
 		tips.attach(figure_boxes[seat], _tip_text.bind(seat), _tip_title.bind(seat))
 	kiln.add_tips(tips)
@@ -174,6 +210,9 @@ func refresh() -> void:
 	things.refresh()
 	kiln.refresh()
 	beacon.refresh()
+	if reach != _reach_seen:
+		_reach_seen = reach
+		_room_changed()
 	var bench: Array[Hero] = _simulation.party.bench
 	var count: int = mini(bench.size(), SEATS)
 	_bench_seen.begin()
@@ -197,6 +236,8 @@ func refresh() -> void:
 			move_child(names[seat], -1)
 		for seat: int in SEATS:
 			move_child(figure_boxes[seat], -1)
+		for arrow: UiButton in pan_arrows:
+			move_child(arrow, -1)
 		_place_all()
 	_trip_seen.begin()
 	for id: int in seated:
@@ -220,6 +261,8 @@ func refresh() -> void:
 ## Moves the figures and the flame on by delta seconds. The window calls it only while open.
 func advance(delta: float) -> void:
 	_time += delta
+	if looking.advance(delta):
+		_panned()
 	things.advance(delta)
 	kiln.advance(delta)
 	beacon.advance(delta)
@@ -240,9 +283,25 @@ func advance(delta: float) -> void:
 			(extra as HeroCloth).step(calm)
 
 
-## Where spot stands in the scene, in its own UI pixels: the feet of what stands there.
+## Where spot stands in the scene, in its own UI pixels at the pan now: the feet of what stands
+## there. What stands outside the view is clipped.
 func place_of(spot: StringName) -> Vector2:
-	return Vector2(floorf(size.x / 2.0) + CampSpots.at(spot) * SCALE, _ground())
+	return Vector2(floorf(size.x / 2.0) + (CampSpots.at(spot) - pan) * SCALE, _ground())
+
+
+## The pan's greatest value for the scene's size now.
+func pan_room() -> float:
+	return looking.room()
+
+
+## Eases the pan to [param to], held to its range.
+func pan_to(to: float) -> void:
+	looking.ease_to(to)
+
+
+## Eases the pan so [param spot] stands in the view's middle; nothing when it is well in view.
+func show_spot(spot: StringName) -> void:
+	looking.show_spot(spot)
 
 
 ## The hero at seat [param seat], or null.
@@ -361,6 +420,7 @@ func _collect_extras(figure: CharacterSprite) -> void:
 func _place_all() -> void:
 	if tents.is_empty():
 		return
+	placings += 1
 	tents[0].position = place_of(&"tent_left")
 	tents[1].position = place_of(&"tent_right")
 	bedrolls[0].position = place_of(&"bedroll_left")
@@ -423,12 +483,74 @@ func _sprite(sheet: PixelSheet, part: StringName, node_name: String) -> Sprite2D
 
 
 func _on_box_input(event: InputEvent, seat: int) -> void:
-	var click: InputEventMouseButton = event as InputEventMouseButton
-	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
-		return
+	if looking.hear(event, figure_boxes[seat], _pick_seat.bind(seat)):
+		accept_event()
+
+
+func _pick_seat(seat: int) -> void:
 	if seat < seated.size():
 		hero_picked.emit(seated[seat])
+
+
+func _gui_input(event: InputEvent) -> void:
+	if looking.hear(event, self, Callable()):
 		accept_event()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
+		# The Camp opens at pan 0.
+		if looking.rest_at_start():
+			_panned()
+
+
+# --- Looking along it ----------------------------------------------------------
+
+
+## Stands everything at its spot for the pan now, the arrows as they show, and paints the
+## backdrop again.
+func _panned() -> void:
+	_place_all()
+	things.place()
+	kiln.place()
+	beacon.place()
+	_show_arrows()
+	queue_redraw()
+
+
+func _on_resized() -> void:
+	_place_all()
+	_room_changed()
+
+
+## The room to pan changed: the pan held to it, the scene takes the mouse only while there is
+## room, and the arrows shown as they should be.
+func _room_changed() -> void:
+	mouse_filter = (
+		Control.MOUSE_FILTER_STOP if looking.room() > 0.0 else Control.MOUSE_FILTER_IGNORE
+	)
+	if looking.hold() and things != null:
+		_panned()
+		return
+	_show_arrows()
+
+
+## Each arrow at its edge, middle height, shown while there is more of the camp that way.
+func _show_arrows() -> void:
+	var most: float = looking.room()
+	for i: int in pan_arrows.size():
+		var arrow: UiButton = pan_arrows[i]
+		arrow.visible = (pan > 0.0) if i == 0 else (pan < most)
+		if not arrow.visible:
+			continue
+		var least: Vector2 = arrow.get_combined_minimum_size()
+		arrow.size = Vector2(maxf(least.x, ARROW_WIDE), least.y)
+		var x: float = 0.0 if i == 0 else size.x - arrow.size.x
+		arrow.position = Vector2(x, floorf((size.y - arrow.size.y) / 2.0))
+
+
+func _on_arrow(side: int) -> void:
+	looking.ease_to(looking.goal() + side * CampPan.ARROW_STEP)
 
 
 ## Words the name under seat [param seat]: its hero's class in its colour, the time until it is
@@ -505,12 +627,15 @@ func _draw() -> void:
 	backdrops += 1
 	painted.clear()
 	painted_colours.clear()
-	CampBackdrop.paint(self, size, _ground() / SCALE, floorf(size.x / 2.0) / SCALE)
+	painted_layers.clear()
+	CampBackdrop.paint(self, size, _ground() / SCALE, floorf(size.x / 2.0) / SCALE, pan)
 
 
-## Paints a rect of the backdrop, given in sprite pixels, and records it.
-func paint(x: float, y: float, wide: float, tall: float, colour: Color) -> void:
+## Paints a rect of the backdrop's [param layer], given in sprite pixels of the view, and
+## records it.
+func paint(x: float, y: float, wide: float, tall: float, colour: Color, layer: StringName) -> void:
 	var rect := Rect2(x * SCALE, y * SCALE, wide * SCALE, tall * SCALE)
 	painted.append(rect)
 	painted_colours.append(colour)
+	painted_layers.append(layer)
 	draw_rect(rect, colour)

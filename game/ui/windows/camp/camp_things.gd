@@ -96,7 +96,7 @@ func setup(simulation: Simulation, scene: CampScene) -> void:
 		box.gui_input.connect(_on_box_input.bind(id))
 		boxes[id] = box
 		add_child(box)
-	scene.resized.connect(_place)
+	scene.resized.connect(place)
 
 
 ## Gives each thing's box its tip: the upgrade's name and its rank. The palisade's is given
@@ -202,7 +202,7 @@ func _show(id: StringName) -> void:
 
 
 ## Stands every thing at its spot, each box over it.
-func _place() -> void:
+func place() -> void:
 	for id: StringName in things:
 		_place_one(id)
 
@@ -232,9 +232,8 @@ func _rank_line(id: StringName) -> String:
 	return RANK_LINE % [_simulation.upgrades.rank(id), Content.upgrade(id).max_rank]
 
 
+## A click on a thing's box picks it; the scene's [CampPan] hears it first, as a drag begun
+## there pans.
 func _on_box_input(event: InputEvent, id: StringName) -> void:
-	var click: InputEventMouseButton = event as InputEventMouseButton
-	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
-		return
-	thing_picked.emit(id)
-	accept_event()
+	if _scene.looking.hear(event, boxes[id], thing_picked.emit.bind(id)):
+		accept_event()

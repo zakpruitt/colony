@@ -1,8 +1,12 @@
 class_name CampSpots
 extends RefCounted
-## Where each thing of the camp stands: sprite pixels right of the scene's middle (left is
-## negative), on the ground line. Whatever comes to the camp adds its spot here and nowhere else:
-## each upgrade's thing at [code]thing_<upgrade id>[/code] ([CampThings]).
+## Where each thing of the camp stands: sprite pixels right of the fire (left is negative), on
+## the ground line; at pan 0 the fire stands in the scene's middle. Whatever comes to the camp
+## adds its spot here and nowhere else: each upgrade's thing at [code]thing_<upgrade id>[/code]
+## ([CampThings]).
+
+## Sprite pixels right of the fire the camp extends to. Whatever stands further right raises it.
+const REACH: int = 198
 
 const SPOTS: Dictionary[StringName, int] = {
 	&"thing_deep_lore": -192,

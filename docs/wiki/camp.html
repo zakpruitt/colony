@@ -601,6 +601,14 @@ Everything is drawn on a grid of two UI pixels to a sprite pixel; a taller windo
 scene is never shorter than 120 pixels nor taller than 232 (about 150 in the smallest room); the tabs
 take the room under it down to the button bar and scroll past it, so opened under hero windows the
 tab is shorter, never the scene. With the Camp closed the scene moves and draws nothing.
+The camp can grow wider than its window: the cliff is its left end, so it grows to the right (today it
+reaches 198 sprite pixels right of the fire, exactly half the window, so it all fits and nothing pans).
+Once it reaches further, look along it: drag it with the left button (a press that moves less than 4
+pixels is still a click), turn the wheel over it (24 sprite pixels a notch), or press the quiet arrow
+at either edge (120 a press; its tip says <em>More of the camp</em>). The wheel and the arrows glide
+there over 0.2 seconds. The ground, the cliff and everything standing move with you, the far ridge at
+a quarter of the speed and the sky and stars not at all, so the camp slides in front of the distance.
+The Camp opens at the fire each time, and keeps where you looked while it stays open.
 The Heroes tab is on <a href="heroes.html#roster">Heroes</a>, the Pets tab under
 <a href="monsters.html#pets">Pets</a>, the Works tab under <a href="#kiln">the kiln</a>.</p>
 <p><strong>The upgrades, standing in the camp.</strong> Every upgrade the colony owns stands in the
@@ -706,6 +714,7 @@ carries a gold tag, which blinks, counting the upgrades the party can pay for, o
     <li>259 Something is waiting</li>
     <li>261 The kiln and its potter in the camp</li>
     <li>262 The Beacon's light in the labyrinth</li>
+    <li>265 A camp with room</li>
     <li>266 The apothecary, and a Works tab for many works</li>
   </ul>
 </aside>

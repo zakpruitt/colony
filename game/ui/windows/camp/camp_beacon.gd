@@ -78,7 +78,7 @@ func setup(simulation: Simulation, _world: World, scene: CampScene) -> void:
 	box.gui_input.connect(_on_box_input)
 	add_child(box)
 	visible = false
-	scene.resized.connect(_place)
+	scene.resized.connect(place)
 
 
 ## Gives the box its tip.
@@ -150,11 +150,11 @@ func _show() -> void:
 		return
 	body.texture = _sheet.part(&"plot" if _stage == 0 else StringName("stage_%d" % _stage))
 	beam.visible = def != null and _stage >= def.stages()
-	_place()
+	place()
 
 
 ## Stands the Beacon at its spot, its box over the look's ink.
-func _place() -> void:
+func place() -> void:
 	if _scene == null:
 		return
 	var foot: Vector2 = _scene.place_of(BEACON)
@@ -178,12 +178,11 @@ func _sprite(part: StringName, node_name: String) -> Sprite2D:
 	return made
 
 
+## A click on the box picks the Beacon; the scene's [CampPan] hears it first, as a drag begun
+## there pans.
 func _on_box_input(event: InputEvent) -> void:
-	var click: InputEventMouseButton = event as InputEventMouseButton
-	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
-		return
-	picked.emit()
-	accept_event()
+	if _scene.looking.hear(event, box, picked.emit):
+		accept_event()
 
 
 ## The stage built and what the next costs: [code]Stage 2 of 4: Tower. Next: Lamp room for 60
