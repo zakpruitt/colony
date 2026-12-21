@@ -94,6 +94,8 @@ var _extras: Array[Node] = []
 var _bench_seen := ShownValues.new()
 var _line_seen := ShownValues.new()
 var _trip_seen := ShownValues.new()
+## What each seat was last made from.
+var _seat_seen: Array[ShownValues] = []
 
 
 func _init() -> void:
@@ -128,6 +130,7 @@ func setup(simulation: Simulation, world: World) -> void:
 	for seat: int in SEATS:
 		pennants.append(null)
 		sacks.append(null)
+		_seat_seen.append(ShownValues.new())
 		var label: Label = WindowText.label("Name%d" % seat, "", UiColours.BONE)
 		label.visible = false
 		names.append(label)
@@ -158,18 +161,29 @@ func refresh() -> void:
 		return
 	things.refresh()
 	var bench: Array[Hero] = _simulation.party.bench
+	var count: int = mini(bench.size(), SEATS)
 	_bench_seen.begin()
-	for i: int in mini(bench.size(), SEATS):
-		var hero: Hero = bench[i]
-		_bench_seen.see(hero.id)
-		_bench_seen.see(hero.class_id)
-		_bench_seen.see(_skin(hero.class_id))
-		_bench_seen.see(_colourway(hero.class_id))
-		_bench_seen.see(_hat(hero.class_id))
-		_bench_seen.see(_effect(hero.class_id))
-		_bench_seen.see(_trip_state(hero.id))
-	if _bench_seen.changed():
-		_seat(bench)
+	for i: int in count:
+		_bench_seen.see(bench[i].id)
+	var all: bool = _bench_seen.changed()
+	if all:
+		_clear_seats(bench, count)
+	var made: bool = all
+	for i: int in count:
+		if _seat_changed(i, bench[i]) or all:
+			_make_seat(i, bench[i])
+			made = true
+	if made:
+		_extras.clear()
+		for figure: CharacterSprite in figures:
+			if figure != null:
+				_collect_extras(figure)
+		# Names and boxes stand over every figure.
+		for seat: int in SEATS:
+			move_child(names[seat], -1)
+		for seat: int in SEATS:
+			move_child(figure_boxes[seat], -1)
+		_place_all()
 	_trip_seen.begin()
 	for id: int in seated:
 		match _trip_state(id):
@@ -225,47 +239,60 @@ func hero_at(seat: int) -> Hero:
 # --- Seating ---------------------------------------------------------------------
 
 
-## Makes the figures of [param bench]'s first four again, each at its seat, or the pennant of
-## one out gathering; a sack at the feet of one back.
-func _seat(bench: Array[Hero]) -> void:
-	for figure: CharacterSprite in figures:
-		if figure != null:
-			figure.free()
+## Takes every seat away and seats the ids of [param bench]'s first [param count], with no
+## figure yet.
+func _clear_seats(bench: Array[Hero], count: int) -> void:
 	for seat: int in SEATS:
-		for mark: Control in [pennants[seat], sacks[seat]]:
-			if mark != null:
-				mark.free()
-		pennants[seat] = null
-		sacks[seat] = null
+		_free_seat(seat)
 	figures.clear()
+	figures.resize(count)
 	seated.clear()
-	_extras.clear()
-	for i: int in mini(bench.size(), SEATS):
-		var seat: int = seated.size()
-		var state: Gathering.State = _trip_state(bench[i].id)
-		if state == Gathering.State.OUT:
-			figures.append(null)
-			seated.append(bench[i].id)
-			pennants[seat] = CampMark.pennant(ClassTint.of(bench[i]))
-			add_child(pennants[seat])
-			continue
-		var figure: CharacterSprite = _figure_of(bench[i], seat)
-		if figure == null:
-			continue
-		figures.append(figure)
+	for i: int in count:
 		seated.append(bench[i].id)
+
+
+## True when what seat [param seat] shows of [param hero] changed: its class, what it wears, or
+## its trip's state.
+func _seat_changed(seat: int, hero: Hero) -> bool:
+	var seen: ShownValues = _seat_seen[seat]
+	seen.begin()
+	seen.see(hero.class_id)
+	seen.see(_skin(hero.class_id))
+	seen.see(_colourway(hero.class_id))
+	seen.see(_hat(hero.class_id))
+	seen.see(_effect(hero.class_id))
+	seen.see(_trip_state(hero.id))
+	return seen.changed()
+
+
+## Makes seat [param seat] again for [param hero] alone, the other seats' figures kept as they
+## are: its figure, or its pennant while it is out, and a sack while it is back.
+func _make_seat(seat: int, hero: Hero) -> void:
+	_free_seat(seat)
+	var state: Gathering.State = _trip_state(hero.id)
+	if state == Gathering.State.OUT:
+		pennants[seat] = CampMark.pennant(ClassTint.of(hero))
+		add_child(pennants[seat])
+		return
+	var figure: CharacterSprite = _figure_of(hero, seat)
+	if figure != null:
+		figures[seat] = figure
 		add_child(figure)
-		_collect_extras(figure)
 		figure.play_idle()
-		if state == Gathering.State.BACK:
-			sacks[seat] = CampMark.sack()
-			add_child(sacks[seat])
-	# Names and boxes stand over every figure.
-	for seat: int in SEATS:
-		move_child(names[seat], -1)
-	for seat: int in SEATS:
-		move_child(figure_boxes[seat], -1)
-	_place_all()
+	if state == Gathering.State.BACK:
+		sacks[seat] = CampMark.sack()
+		add_child(sacks[seat])
+
+
+func _free_seat(seat: int) -> void:
+	if seat < figures.size() and figures[seat] != null:
+		figures[seat].free()
+		figures[seat] = null
+	for mark: Control in [pennants[seat], sacks[seat]]:
+		if mark != null:
+			mark.free()
+	pennants[seat] = null
+	sacks[seat] = null
 
 
 ## [param hero]'s figure at seat [param seat], dressed as its class is, facing the fire; null

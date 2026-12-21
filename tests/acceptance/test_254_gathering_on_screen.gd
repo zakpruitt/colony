@@ -151,6 +151,22 @@ func test_r1_send() -> void:
 			button.icon, ResourceIcon.texture(Content.area(open[i]).resource), "%s: icon" % open[i]
 		)
 		assert_eq(button.lit, i == 0, "%s: the first chosen" % open[i])
+		assert_gt(button.icon_rect().size.x, 0.0, "%s: setup: the icon drawn" % open[i])
+		assert_gte(
+			button.name_rect().position.x,
+			button.icon_rect().end.x,
+			"%s: its words start right of its icon" % open[i]
+		)
+		assert_lte(
+			button.name_rect().end.x,
+			button.size.x - UiTheme.BUTTON_PAD_X,
+			"%s: and end inside the button" % open[i]
+		)
+		assert_gte(
+			button.custom_minimum_size.x,
+			UiText.width(button.text, true) + TripPanel.ICON_ROOM,
+			"%s: room kept for its icon once ready" % open[i]
+		)
 	# A row a trip: its name, its length in real time and its haul.
 	var trips: Array[StringName] = Content.trip_ids()
 	assert_eq(panel.send_buttons.size(), trips.size(), "a Send a trip")
@@ -242,6 +258,7 @@ func test_r2_a_hero_out() -> void:
 	var gone: int = length - GamePace.ticks_in(LEFT_SECONDS)
 	var cut: int = 60 * gone / length
 	assert_eq(cut, 23, "setup: 23 clay for the time out")
+	assert_eq(sim.gathering.called_haul(ranger), cut, "setup: as the simulation says")
 	assert_eq(shop.tip.text_for(card.trip_button), "Comes home now with 23 clay", "its tip's haul")
 	card.trip_button.pressed.emit()
 	_frame(main, 1)
@@ -320,6 +337,7 @@ func test_r4_a_pennant() -> void:
 	var scene: CampScene = shop.campsite
 	var hero: Hero = sim.party.bench[0]
 	assert_not_null(scene.figures[0], "setup: the ranger at its seat")
+	var bard: CharacterSprite = scene.figures[1]
 	_trip(sim, hero.id, LEFT_SECONDS, 60)
 	_frame(main, 0)
 	await _frames()
@@ -327,6 +345,7 @@ func test_r4_a_pennant() -> void:
 	assert_eq(scene.seated[0], hero.id, "the seat still the ranger's")
 	assert_null(scene.figures[0], "no figure at the seat")
 	assert_not_null(scene.figures[1], "the bard still there")
+	assert_true(is_same(scene.figures[1], bard), "the bard's figure kept, not made again")
 	assert_eq(scene.pennants.size(), CampScene.SEATS, "a place a seat")
 	assert_null(scene.pennants[1], "no pennant at the bard's")
 	var pennant: CampMark = scene.pennants[0] as CampMark

@@ -118,6 +118,16 @@ func haul_for(hero_id: int, trip_id: StringName) -> int:
 	return def.haul * (HAUL_LEVEL + hero.level) / 100
 
 
+## What [method call_home] asked now would leave hero [param hero_id] holding once the next step
+## applies it: the haul cut to the share of the trip it will have been out, the step's own tick
+## counted (a hero with one tick left comes back whole); 0 with no trip out.
+func called_haul(hero_id: int) -> int:
+	var trip: Trip = _trips.get(hero_id)
+	if trip == null or trip.back:
+		return 0
+	return _cut(trip, trip.ticks_left - 1)
+
+
 ## How many heroes are back with a haul not collected.
 func waiting() -> int:
 	return _trips.size() - _out
@@ -165,12 +175,17 @@ func apply(tick: int) -> Array[SimEvent]:
 			Asked.CALL_HOME:
 				var trip: Trip = _trips.get(hero_id)
 				if trip != null and not trip.back:
-					var length: int = maxi(Content.trip(trip.trip).ticks(), 1)
-					var gone: int = clampi(length - trip.ticks_left, 0, length)
-					_end(hero_id, trip, trip.haul * gone / length, true, tick, events)
+					_end(hero_id, trip, _cut(trip, trip.ticks_left), true, tick, events)
 			Asked.COLLECT:
 				_collect(hero_id, tick, events)
 	return events if not events.is_empty() else _none
+
+
+## [param trip]'s haul cut to the share of its length gone with [param left] ticks left.
+static func _cut(trip: Trip, left: int) -> int:
+	var length: int = maxi(Content.trip(trip.trip).ticks(), 1)
+	var gone: int = clampi(length - left, 0, length)
+	return trip.haul * gone / length
 
 
 ## The trips as plain values in hero id order, for the state hash.

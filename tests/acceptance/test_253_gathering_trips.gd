@@ -604,3 +604,29 @@ func _check_eight_hours() -> void:
 	assert_eq(back_at, SaveChecks.whole(data["tick"]) + 100, "back on the tick its length ends")
 	assert_eq(_trip_of(away, 5), _trip_of(by_ticks, 5), "the same trip either way")
 	assert_eq(away.tick, by_ticks.tick, "(after the same ticks)")
+
+
+# --- Gathering.called_haul (spec 254) ------------------------------------------
+
+
+## Gathering.called_haul is what a hero called home on the next step holds: at the start, part
+## way and with a tick left; 0 for a hero not out.
+func test_called_haul_is_what_call_home_leaves() -> void:
+	# Ticks gone of the long trip's 432,000 when asked: none, a third and a bit, all but one.
+	for gone: int in [0, 144_001, 431_999]:
+		var sim: Simulation = _benched_game(1)
+		var id: int = _bench_ids(sim)[0]
+		sim.gathering.send(id, MOSSY, LONG)
+		sim.step()
+		sim.drain_events()
+		for i: int in gone:
+			sim.gathering.apply(sim.tick)
+		var said: int = sim.gathering.called_haul(id)
+		sim.gathering.call_home(id)
+		sim.step()
+		assert_eq(sim.gathering.state_of(id), Gathering.State.BACK, "%d gone: back" % gone)
+		assert_eq(said, sim.gathering.haul_of(id), "%d gone: what it holds" % gone)
+		assert_eq(sim.gathering.called_haul(id), 0, "%d gone: 0 once back" % gone)
+	var none: Simulation = _benched_game(1)
+	assert_eq(none.gathering.called_haul(_bench_ids(none)[0]), 0, "0 with no trip")
+	assert_eq(none.gathering.called_haul(1), 0, "0 for a hero going down")

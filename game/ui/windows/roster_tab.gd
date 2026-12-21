@@ -264,8 +264,8 @@ func _tip_cards() -> void:
 		var id: int = card.hero_id
 		_tip.attach(card, func() -> String: return _hero_tip(id))
 	for card: RosterCard in bench_cards:
-		var id: int = card.hero_id
-		_tip.attach(card.trip_button, func() -> String: return _trip_tip(id))
+		var shown: RosterCard = card
+		_tip.attach(card.trip_button, func() -> String: return shown.trip_tip)
 	for card: RosterCard in recruit_cards:
 		var class_id: StringName = card.class_id
 		_tip.attach(card.recruit_button, func() -> String: return _recruit_tip(class_id))
@@ -338,15 +338,16 @@ func _see_hero(hero: Hero) -> void:
 	_worded_from.see(_simulation.roster.swap_waits(hero.id) if hero != null else false)
 
 
-## What a bench card's trip words are made from: its state, the minutes left while out (they
-## change once a real minute), and the haul brought once back. The tip of Call home is worked
-## out as it shows ([method _trip_tip]), so the haul growing within a minute rewords nothing.
+## What a bench card's trip words and its button's tip are made from: its state, the minutes left
+## and what it would bring if called home while out (each changes at most once a real minute or
+## two), and the haul brought once back.
 func _see_trip(hero_id: int) -> void:
 	var gathering: Gathering = _simulation.gathering
 	var state: Gathering.State = gathering.state_of(hero_id)
 	_worded_from.see(state)
 	if state == Gathering.State.OUT:
 		_worded_from.see(floori(TripPanel.seconds_left(_simulation, hero_id) / 60.0))
+		_worded_from.see(gathering.called_haul(hero_id))
 	elif state == Gathering.State.BACK:
 		_worded_from.see(gathering.haul_of(hero_id))
 
@@ -383,13 +384,14 @@ func _show_trip(card: RosterCard) -> void:
 		Gathering.State.OUT:
 			var left: String = UiFormat.hours_minutes(TripPanel.seconds_left(_simulation, id))
 			var resource: StringName = Content.area(area).resource
+			var called: int = gathering.called_haul(id)
 			card.show_trip(
 				state,
 				(
 					"Gathering %s in %s, back in %s"
 					% [ResourceIcon.plural(resource), ResourceIcon.in_sentence(area), left]
 				),
-				_trip_tip(id)
+				"Comes home now with %s" % TripPanel.haul_text(_simulation, id, called)
 			)
 		Gathering.State.BACK:
 			var haul: String = TripPanel.haul_text(_simulation, id, gathering.haul_of(id))
@@ -399,15 +401,6 @@ func _show_trip(card: RosterCard) -> void:
 			if id == _sending:
 				card.trip_button.text = RosterCard.CANCEL
 			card.trip_button.disabled = _chosen >= 0
-
-
-## The tip of hero [param hero_id]'s trip button: what it would bring if called home now; "" when
-## it is not out.
-func _trip_tip(hero_id: int) -> String:
-	if _simulation.gathering.state_of(hero_id) != Gathering.State.OUT:
-		return ""
-	var haul: int = TripPanel.called_haul(_simulation, hero_id)
-	return "Comes home now with %s" % TripPanel.haul_text(_simulation, hero_id, haul)
 
 
 ## True while a benched hero with no trip could be swapped in.

@@ -9,7 +9,7 @@ extends VBoxContainer
 ## [code]Send[/code] button, which says [signal sent]. It asks the simulation for nothing itself.
 ##
 ## Its statics word a trip for the card, the camp and their tips, the one place each is worked
-## out.
+## out; what a hero called home would bring is the simulation's ([method Gathering.called_haul]).
 
 ## A row's Send was pressed: send [param hero_id] to [param area_id] on [param trip_id].
 signal sent(hero_id: int, area_id: StringName, trip_id: StringName)
@@ -79,7 +79,9 @@ func show_for(hero: Hero, simulation: Simulation) -> void:
 			continue
 		var button: UiButton = WindowText.button("Area_%s" % area_id, PlaceText.area_name(area_id))
 		button.icon = ResourceIcon.texture(Content.area(area_id).resource)
-		button.custom_minimum_size.x += ICON_ROOM
+		# A button sizes itself to its words as it readies: the icon's room is given after that.
+		var wide: float = button.custom_minimum_size.x + ICON_ROOM
+		button.ready.connect(func() -> void: button.custom_minimum_size.x = wide)
 		button.pressed.connect(choose_area.bind(area_id))
 		_area_row.add_child(button)
 		area_buttons.append(button)
@@ -122,17 +124,6 @@ static func length_text(def: TripDef) -> String:
 ## Real seconds until hero [param hero_id] of [param simulation] is back; 0 with no trip out.
 static func seconds_left(simulation: Simulation, hero_id: int) -> float:
 	return GamePace.real_of_ticks(simulation.gathering.ticks_left(hero_id))
-
-
-## What hero [param hero_id] would bring if called home now: the haul cut to the share of the
-## trip it has been out, as [method Gathering.call_home] cuts it.
-static func called_haul(simulation: Simulation, hero_id: int) -> int:
-	var def: TripDef = Content.trip(simulation.gathering.trip_of(hero_id))
-	if def == null:
-		return 0
-	var length: int = maxi(def.ticks(), 1)
-	var gone: int = clampi(length - simulation.gathering.ticks_left(hero_id), 0, length)
-	return simulation.gathering.haul_of(hero_id) * gone / length
 
 
 ## [param count] of the resource of hero [param hero_id]'s trip's area: [code]60 clay[/code].
