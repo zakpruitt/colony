@@ -49,10 +49,10 @@ only: nothing the game counts changes.
   gathering never speaks. Bubbles move with the pan and are clipped with the scene. Nothing is said while
   the Camp is closed, and opening it says nothing for the first 4 seconds.
 - **R3. Pets at camp.** Each pet the colony has found that is not going down with the party sits by the
-  fire at its own spot (`pet_0` to `pet_2`, in the pets' order, between the fire's seats and the right
-  tent, on the ground in front of the heroes), as its own figure at the scene's scale, idling at the
+  fire at its own spot (`pet_0` to `pet_2`, in the pets' order, just past the right tent at 84, 94
+  and 104, on the ground in front of what stands there, clear of every seat and tent), as its own figure at the scene's scale, idling at the
   camp's calm pace. The pet going down is not there; choosing another on the Pets tab swaps them at
-  once. Pointing at one tips its name and `At camp`; clicking it shows the Pets tab.
+  once. Pointing at one tips its name and `At Camp`; clicking it shows the Pets tab.
 - **R4. Trophies.** Right of the Trade Post, in the room the camp has (`CampSpots.REACH` stays 350), a
   trophy stands for each area whose guardian has been beaten, in the areas' order at `trophy_0` to
   `trophy_3` (210, 226, 242, 258): a post with something of the guardian on it, lit in its area's
