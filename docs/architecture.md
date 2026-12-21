@@ -621,6 +621,22 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   foot. The swells' times are a fixed array made in `setup` (nothing allocated a frame);
   `ShopWindow._hidden` calls `stop_swells`, so a swell cut off by closing never resumes. No thing's rectangle meets a seat's footprint, the fire, a tent's door (`CampThings.DOOR`)
   or the rooms kept about `kiln` and `beacon`.
+- **The kiln and its potter** (spec 261, `game/ui/windows/camp/camp_kiln.gd`): `CampScene.kiln`,
+  a `CampKiln`, is the scene's second child, after the things and under the tents, the fire and the
+  figures; like them it has no size and takes no click. Its sprites (`body`, the `finish` parts,
+  the lit `door`, the `smoke` and a `puff`) are children of one `Node2D` at `CampSpots`' `kiln`, at
+  the scene's scale, each a part of `props/camp_kiln.png` drawn on one 48x40 canvas pivoted at the
+  spot: the four looks `kiln_1` to `_4` share the door's place, and the smoke, drawn on look 4's
+  chimney, is moved down to the others' by `SMOKE_DROP`. `refresh` shows what changed of the level,
+  the firing (`Works.held > 0`) and `Works.finish`; from level 3 it makes the potter, a
+  `CharacterSprite` of `keepers/potter.png` (the heroes' rig, but no class: no life, rim or
+  material), facing the door, its `process_mode` disabled. `advance`, from the scene's, runs the
+  smoke at `SMOKE_RATE`, the potter at `CampScene.CALM` (`play_attack` every `WORK_EVERY` seconds
+  while a batch fires), the swell and the puff. `ShopWindow`'s listener hears `WORKSHOP_BUILT` and
+  `BATCH_FIRED` too and hands them to `CampKiln.hear` while open, which asks `World.may_animate`; a
+  swell or puff cut off as the Camp hides is ended (`stop`, on the visibility change). Two boxes
+  tip the kiln's level and state (`WorksTab.state_text`) and the potter's batch time, and say
+  `picked`, which shows the Works tab.
 - **Gathering on screen** (spec 254): a bench card's `trip_button` (`RosterCard.show_trip`) reads
   `Send`, `Call home` or `Collect` from `Gathering.state_of`; `RosterTab` words it with the rest
   (its `ShownValues` see the state, the real minutes left, `Gathering.called_haul` and the haul

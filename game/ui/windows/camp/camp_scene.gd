@@ -59,6 +59,8 @@ const FLAMES: Array[StringName] = [&"flame_0", &"flame_1", &"flame_2", &"flame_3
 
 ## The things the colony's upgrades stand as, under everything else the scene shows.
 var things: CampThings
+## The kiln and its potter, over the things and under everything else.
+var kiln: CampKiln
 ## The benched heroes' figures, in seat order; null at a seat whose hero is out gathering.
 var figures: Array[CharacterSprite] = []
 ## The id of the hero standing at each seat, in seat order.
@@ -112,6 +114,9 @@ func setup(simulation: Simulation, world: World) -> void:
 	things = CampThings.new()
 	add_child(things)
 	things.setup(simulation, self)
+	kiln = CampKiln.new()
+	add_child(kiln)
+	kiln.setup(simulation, world, self)
 	var tent: PixelSheet = PixelSheet.load_sheet(String(TENT_SHEET))
 	var beds: PixelSheet = PixelSheet.load_sheet(String(BED_SHEET))
 	var fire: PixelSheet = PixelSheet.load_sheet(String(FIRE_SHEET))
@@ -152,6 +157,7 @@ func setup(simulation: Simulation, world: World) -> void:
 func add_tips(tips: UiTip) -> void:
 	for seat: int in SEATS:
 		tips.attach(figure_boxes[seat], _tip_text.bind(seat), _tip_title.bind(seat))
+	kiln.add_tips(tips)
 	things.add_tips(tips)
 
 
@@ -160,6 +166,7 @@ func refresh() -> void:
 	if _simulation == null:
 		return
 	things.refresh()
+	kiln.refresh()
 	var bench: Array[Hero] = _simulation.party.bench
 	var count: int = mini(bench.size(), SEATS)
 	_bench_seen.begin()
@@ -207,6 +214,7 @@ func refresh() -> void:
 func advance(delta: float) -> void:
 	_time += delta
 	things.advance(delta)
+	kiln.advance(delta)
 	var frame: int = floori(_time * AmbienceLevel.FLAME_RATE) % _flames.size()
 	if frame != _flame_frame:
 		_flame_frame = frame
