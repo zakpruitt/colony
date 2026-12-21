@@ -1,9 +1,9 @@
 # 260 — The works in balance
 
-- **Status:** in-progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** Camp works
 - **Depends on:** 253, 255, 257
-- **Pull request:** —
+- **Pull request:** #263
 
 ## Intent
 
