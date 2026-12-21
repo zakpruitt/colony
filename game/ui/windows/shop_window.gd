@@ -187,6 +187,7 @@ func setup(simulation: Simulation, world: World) -> void:
 	for id: StringName in campsite.workshops:
 		campsite.workshops[id].picked.connect(show_work.bind(id))
 	campsite.beacon.picked.connect(show_work.bind(CampBeacon.BEACON))
+	campsite.pets.picked.connect(set_page.bind(Page.PETS))
 	var tabs := HBoxContainer.new()
 	tabs.name = "Tabs"
 	tabs.mouse_filter = Control.MOUSE_FILTER_IGNORE

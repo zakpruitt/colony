@@ -79,8 +79,14 @@ var workshop_list: Array[CampWorkshop] = []
 var kiln: CampWorkshop
 ## The Beacon and its light, over the workshops and under everything else.
 var beacon: CampBeacon
+## The trophies of the guardians beaten, over the Beacon and under everything else.
+var trophies: CampTrophies
 ## What the heroes back from a trip say, over their heads.
 var tales: CampTales
+## What the heroes at the fire say to each other now and then, over their heads.
+var talk: CampTalk
+## The pets found and not going down, by the fire in front of the heroes.
+var pets: CampPets
 ## The benched heroes' figures, in seat order; null at a seat whose hero is out gathering.
 var figures: Array[CharacterSprite] = []
 ## The id of the hero standing at each seat, in seat order.
@@ -168,6 +174,9 @@ func setup(simulation: Simulation, world: World) -> void:
 	beacon = CampBeacon.new()
 	add_child(beacon)
 	beacon.setup(simulation, world, self)
+	trophies = CampTrophies.new()
+	add_child(trophies)
+	trophies.setup(simulation, self)
 	var tent: PixelSheet = PixelSheet.load_sheet(String(TENT_SHEET))
 	var beds: PixelSheet = PixelSheet.load_sheet(String(BED_SHEET))
 	var fire: PixelSheet = PixelSheet.load_sheet(String(FIRE_SHEET))
@@ -200,9 +209,15 @@ func setup(simulation: Simulation, world: World) -> void:
 		box.gui_input.connect(_on_box_input.bind(seat))
 		figure_boxes.append(box)
 		add_child(box)
+	pets = CampPets.new()
+	add_child(pets)
+	pets.setup(simulation, self)
 	tales = CampTales.new()
 	add_child(tales)
 	tales.setup(simulation, self)
+	talk = CampTalk.new()
+	add_child(talk)
+	talk.setup(simulation, self)
 	party_line = WindowText.label("PartyLine", "", UiColours.SOFT)
 	party_line.position = LINE_INSET
 	add_child(party_line)
@@ -222,11 +237,13 @@ func setup(simulation: Simulation, world: World) -> void:
 func add_tips(tips: UiTip) -> void:
 	for arrow: UiButton in pan_arrows:
 		tips.attach(arrow, CampPan.ARROW_TIP)
+	pets.add_tips(tips)
 	for seat: int in SEATS:
 		tips.attach(figure_boxes[seat], _tip_text.bind(seat), _tip_title.bind(seat))
 	for workshop: CampWorkshop in workshop_list:
 		workshop.add_tips(tips)
 	beacon.add_tips(tips)
+	trophies.add_tips(tips)
 	things.add_tips(tips)
 
 
@@ -238,6 +255,7 @@ func refresh() -> void:
 	for workshop: CampWorkshop in workshop_list:
 		workshop.refresh()
 	beacon.refresh()
+	trophies.refresh()
 	if reach != _reach_seen:
 		_reach_seen = reach
 		_room_changed()
@@ -264,7 +282,9 @@ func refresh() -> void:
 			move_child(names[seat], -1)
 		for seat: int in SEATS:
 			move_child(figure_boxes[seat], -1)
+		move_child(pets, -1)
 		move_child(tales, -1)
+		move_child(talk, -1)
 		for arrow: UiButton in pan_arrows:
 			move_child(arrow, -1)
 		_place_all()
@@ -280,6 +300,7 @@ func refresh() -> void:
 	if _trip_seen.changed():
 		_place_all()
 	tales.refresh()
+	pets.refresh()
 	var expedition: Expedition = _simulation.expedition
 	_line_seen.begin()
 	_line_seen.see(expedition.place)
@@ -297,7 +318,10 @@ func advance(delta: float) -> void:
 	for workshop: CampWorkshop in workshop_list:
 		workshop.advance(delta)
 	beacon.advance(delta)
+	trophies.advance(delta)
 	tales.advance(delta)
+	talk.advance(delta)
+	pets.advance(delta)
 	var frame: int = floori(_time * AmbienceLevel.FLAME_RATE) % _flames.size()
 	if frame != _flame_frame:
 		_flame_frame = frame
@@ -539,6 +563,8 @@ func _gui_input(event: InputEvent) -> void:
 ## Puts the pan back at 0 at once: the Camp calls it as it opens.
 func look_from_start() -> void:
 	tales.opened()
+	talk.opened()
+	trophies.opened()
 	if looking.rest_at_start():
 		_panned()
 
@@ -551,6 +577,8 @@ func _panned() -> void:
 	for workshop: CampWorkshop in workshop_list:
 		workshop.place()
 	beacon.place()
+	trophies.place()
+	pets.place()
 	_show_arrows()
 	queue_redraw()
 
