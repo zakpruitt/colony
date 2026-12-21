@@ -79,6 +79,12 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   `ShopWindow`'s one listener, which names the kinds it hears; a listener of its own would move
   `test_198`'s pinned order. A `CharacterSprite` made from a sheet outside the heroes' folder (the
   potter, `keepers/`) is on the heroes' rig but has no class: no blinks, rim, material or cloth.
+  A `PetFigure` made for a window keeps the world's `z_index` (`World.DEEPGLOW_Z`, absolute) and
+  ignores its scene's order: set it to 0 and relative, as `CampPets` does (and
+  `CampScene._figure_of` for a hero). A scene piece that reacts to a change of the simulation
+  with no event of its own (a trophy for a guardian beaten) sees it in `refresh`, which runs only
+  while the Camp is open, and lets the first refresh after `opened` show it without a swell
+  (`CampTrophies`).
   The UI fonts (`assets/fonts/ui.px`, `ui_bold.px`) hold printable ASCII only: a `·`, `—`,
   `…` or curly quote in a word on screen draws as a box, and no check catches it. Look at a shot
   of any new punctuation.

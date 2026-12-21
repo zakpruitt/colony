@@ -187,6 +187,7 @@ func setup(simulation: Simulation, world: World) -> void:
 	for id: StringName in campsite.workshops:
 		campsite.workshops[id].picked.connect(show_work.bind(id))
 	campsite.beacon.picked.connect(show_work.bind(CampBeacon.BEACON))
+	campsite.pets.picked.connect(set_page.bind(Page.PETS))
 	var tabs := HBoxContainer.new()
 	tabs.name = "Tabs"
 	tabs.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -234,6 +235,7 @@ func setup(simulation: Simulation, world: World) -> void:
 			SimEvent.Kind.TRIP_COLLECTED,
 			SimEvent.Kind.RESOURCE_GAINED,
 			SimEvent.Kind.HERO_RECRUITED,
+			SimEvent.Kind.PARTY_WIPED,
 		]
 		world.listeners.hear(_on_sim_event, kinds)
 	var resources: Array[StringName] = Content.resource_ids()
@@ -778,6 +780,9 @@ func _rule() -> ColorRect:
 
 
 func _on_sim_event(event: SimEvent) -> void:
+	if event.kind == SimEvent.Kind.PARTY_WIPED:
+		campsite.talk.wiped_at(event.tick)
+		return
 	_note_waits(event)
 	if event.kind == SimEvent.Kind.BATCH_FIRED or event.kind == SimEvent.Kind.WORKSHOP_BUILT:
 		works.hear(event)  # one listener for the window: the Works tab hears through it

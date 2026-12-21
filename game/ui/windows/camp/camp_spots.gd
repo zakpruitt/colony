@@ -24,6 +24,9 @@ const SPOTS: Dictionary[StringName, int] = {
 	&"fire": 0,
 	&"seat_2": 24,
 	&"seat_3": 44,
+	&"pet_0": 84,
+	&"pet_1": 94,
+	&"pet_2": 104,
 	&"tent_right": 64,
 	&"thing_provisions": 85,
 	&"bedroll_right": 92,
@@ -33,6 +36,10 @@ const SPOTS: Dictionary[StringName, int] = {
 	&"beacon": 140,
 	&"thing_field_medicine": 167,
 	&"thing_trade_post": 187,
+	&"trophy_0": 210,
+	&"trophy_1": 226,
+	&"trophy_2": 242,
+	&"trophy_3": 258,
 	&"apothecary": 300,
 }
 

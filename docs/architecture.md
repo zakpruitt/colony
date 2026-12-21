@@ -726,6 +726,19 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `TRIP_COLLECTED`; a fresh `TRIP_FIND` of gold makes its parent `Hud`'s purse glint
   (`Purse.landed`). `AwayReplay` notes each find in `AwayReport.finds` as its trip ends, and
   `AwayStory` tells up to three after the count of heroes back.
+  `CampTalk`, the scene's child over `CampTales`, keeps a second `SpeechBubble` for the heroes'
+  talk: a `RandomNumberGenerator` of its own (seeded from a constant and the tick the scene was
+  made on) draws a gap of 14 to 22 s from one line's start to the next, a hero standing at the fire
+  and a `CampTalkDef` that fits its class and what `_true_now` finds (asked only as a line is
+  chosen), two in three of a `when` other than `ANY` while one fits, never the id said last; a
+  reply comes 1 s after its line clears, over another seat. A tale showing hushes it, and it waits
+  6 s after the tale; `opened` holds it 4 s. Between lines `advance` only counts down. `CampPets`
+  stands a `PetFigure` (z reset to the scene's order) for each pet found and not fielded at
+  `pet_0` to `pet_2`, made again when which pets are at camp changes, advanced at `CALM`; its boxes
+  say `picked`, which `ShopWindow` turns into the Pets tab. `CampTrophies` stands a part of
+  `camp_trophies.png` per area at `trophy_0` to `trophy_3` once `AreaTravel.is_beaten`, and swells
+  one beaten while the Camp is open (no listener: `refresh` sees the change; the first refresh after
+  `opened` does not swell).
 - **Milestones** (spec 066, `game/ui/frame/milestones.gd`): `Main` makes a `Milestones` node that hears
   every event of the world's (`World.listeners`) and marks the run's biggest events through `UiMoment`: a guardian slain
   gets a banner with the guardian's sprite (`Milestones.guardian_picture`, every part of its sheet

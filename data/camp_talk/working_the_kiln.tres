@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CampTalkDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/camp_talk_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"working_the_kiln"
+words = "The kiln is drawing well tonight."
+when = 6
+reply = "You say that every night."

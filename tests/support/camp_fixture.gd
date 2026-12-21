@@ -40,6 +40,31 @@ func _workshop_camp(
 	return main
 
 
+## Puts a hero of each class of [param class_ids] on [param sim]'s bench at level 20, health
+## full, with ids from 10 on; returns their ids, in bench order.
+static func _bench_classes(sim: Simulation, class_ids: Array[StringName]) -> Array[int]:
+	var ids: Array[int] = []
+	for class_id: StringName in class_ids:
+		var hero := Hero.new(10 + sim.party.bench.size(), Content.hero_class(class_id))
+		hero.upgrades = sim.upgrades
+		hero.level = 20
+		hero.xp = Hero.xp_for_level(20)
+		hero.health = hero.max_health()
+		sim.party.bench.append(hero)
+		ids.append(hero.id)
+	return ids
+
+
+## [param main]'s Camp opened, laid out and drawn.
+func _opened_camp(main: Main) -> CampScene:
+	main.ui.windows.open_window(ShopWindow.ID)
+	_frame(main, 0)
+	await _frames()
+	_frame(main, 0)
+	await _frames()
+	return main.hud.shop.campsite
+
+
 ## The sheet [param workshop_id] stands as in the camp.
 static func _workshop_sheet(workshop_id: StringName) -> PixelSheet:
 	return PixelSheet.load_sheet(String(CampWorkshop.row_of(workshop_id).sheet))
