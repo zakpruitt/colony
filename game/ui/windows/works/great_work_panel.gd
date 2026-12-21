@@ -1,0 +1,232 @@
+class_name GreatWorkPanel
+extends VBoxContainer
+## One great work ([GreatWorkDef]) on the Camp's Works tab ([WorksTab]), alone there: its heading
+## with the stages built at its right, one row a stage (its name, its line in [code]soft[/code], a
+## tick once built, the next one's button worded with its price, the price of those after in
+## [code]faint[/code]), and under them how far the store is from the next stage in batches of
+## its maker, the workshop whose [member WorkshopDef.output] is its material
+## ([method line_text]).
+##
+## Its button asks [method Works.raise], once a tick however often it is pressed, and only while
+## it offers and the panel shows. It words only when [method refresh] is called, and only what
+## changed.
+
+## UI pixels between its parts, and the height of a stage's row.
+const GAP: int = 4
+const STAGE_TALL: int = UiTheme.BUTTON_HEIGHT
+## UI pixels across a stage's name, and its price button.
+const NAME_WIDE: int = WorkshopPanel.NAME_WIDE
+const PRICE_WIDE: int = WorkshopPanel.PRICE_WIDE
+
+## The great work shown.
+var id: StringName
+## The heading and the stages built at its right; one row a stage, its parts named
+## [code]Name[/code], [code]Line[/code], [code]Check[/code], [code]Raise[/code] and
+## [code]Later[/code]; the next stage's button where it stands (null at every other); and the
+## line under the rows.
+var heading: Label
+var stage_label: Label
+var stage_rows: Array[Control] = []
+var stage_buttons: Array[UiButton] = []
+var line: Label
+
+var _simulation: Simulation
+var _def: GreatWorkDef
+## The workshop that makes its material; null when none does.
+var _maker: WorkshopDef
+## Each stage's button, tick and faint price, made once.
+var _raises: Array[UiButton] = []
+var _ticks: Array[CheckMark] = []
+var _laters: Array[Label] = []
+var _raised_on: int = -1
+var _shown: ShownValues = ShownValues.new()
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_theme_constant_override(&"separation", GAP)
+
+
+## Call once: the panel shows [param simulation]'s great work [param great_work_id].
+func setup(simulation: Simulation, great_work_id: StringName) -> void:
+	_simulation = simulation
+	id = great_work_id
+	name = "%sPanel" % String(great_work_id).to_pascal_case()
+	_def = Content.great_work(great_work_id)
+	_maker = maker(_def)
+	var top := HBoxContainer.new()
+	top.name = "Heading"
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(top)
+	heading = WindowText.label("Name", _def.display_name, UiColours.BONE, true)
+	top.add_child(heading)
+	top.add_child(_filler())
+	stage_label = _label(top, "Stage", UiColours.SOFT)
+	var stages := VBoxContainer.new()
+	stages.name = "Stages"
+	stages.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stages.add_theme_constant_override(&"separation", 0)
+	add_child(stages)
+	for i: int in _def.stages():
+		if i > 0:
+			_rule(stages)
+		_make_stage(stages, i)
+	line = _label(self, "Line", UiColours.SOFT)
+	refresh()
+
+
+## Brings the panel up to date with the simulation, wording only what changed. Returns whether
+## it worded anything.
+func refresh() -> bool:
+	if _simulation == null:
+		return false
+	var works: Works = _simulation.works
+	_shown.begin()
+	_shown.see(works.stage(id))
+	_shown.see(works.material(_def.material))
+	_shown.see(works.can_raise(id))
+	if not _shown.changed():
+		return false
+	_word()
+	return true
+
+
+## The workshop whose output is [param def]'s material, the first in content order; null when
+## none makes it.
+static func maker(def: GreatWorkDef) -> WorkshopDef:
+	for workshop_id: StringName in Content.workshop_ids():
+		var workshop: WorkshopDef = Content.workshop(workshop_id)
+		if workshop.output == def.material:
+			return workshop
+	return null
+
+
+## True once [param def] can be seen in [param works]: its maker is built.
+static func seen(def: GreatWorkDef, works: Works) -> bool:
+	var made_by: WorkshopDef = maker(def)
+	return made_by != null and works.level(made_by.id) > 0
+
+
+## Stage [param index]'s (from 0) price in its material: [code]60 firebrick[/code].
+static func stage_price(def: GreatWorkDef, index: int) -> String:
+	var price: int = def.stage_prices[index]
+	return "%s %s" % [UiFormat.group_thousands(price), Content.material(def.material).plural]
+
+
+## How far a store of [param has] is from stage [param index]'s price, its maker making
+## [param batch] a batch: [code]Have 30 of 60 firebrick. 3 more batches.[/code], or
+## [code]Ready to build.[/code] once it can be paid.
+static func line_text(def: GreatWorkDef, index: int, has: int, batch: int) -> String:
+	var price: int = def.stage_prices[index]
+	if has >= price:
+		return "Ready to build."
+	var batches: int = ceili(float(price - has) / maxi(batch, 1))
+	return (
+		"Have %s of %s. %d more %s."
+		% [
+			UiFormat.group_thousands(has),
+			stage_price(def, index),
+			batches,
+			"batch" if batches == 1 else "batches"
+		]
+	)
+
+
+## Stage [param index]'s row, added to [param holder].
+func _make_stage(holder: Control, index: int) -> void:
+	var row := HBoxContainer.new()
+	row.name = "Stage%d" % (index + 1)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.custom_minimum_size.y = STAGE_TALL
+	holder.add_child(row)
+	var named: Label = _label(row, "Name", UiColours.BONE)
+	WindowText.set_text(named, _def.stage_names[index])
+	named.custom_minimum_size.x = NAME_WIDE
+	var said: Label = _label(row, "Line", UiColours.SOFT)
+	WindowText.set_text(said, _def.stage_lines[index])
+	said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# A button sizes itself to its words as it enters the tree: its room is a holder's.
+	var right := Control.new()
+	right.name = "Right"
+	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	right.custom_minimum_size = Vector2(PRICE_WIDE, UiTheme.BUTTON_HEIGHT)
+	right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(right)
+	var tick := CheckMark.new()
+	tick.position = Vector2(
+		PRICE_WIDE - CheckMark.SIZE.x, floorf((UiTheme.BUTTON_HEIGHT - CheckMark.SIZE.y) / 2.0)
+	)
+	right.add_child(tick)
+	_ticks.append(tick)
+	var later: Label = WindowText.label("Later", stage_price(_def, index), UiColours.FAINT)
+	later.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	later.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	right.add_child(later)
+	later.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_laters.append(later)
+	var raise := UiButton.new(stage_price(_def, index))
+	raise.name = "Raise"
+	raise.add_theme_font_override(&"font", UiText.font())
+	raise.pressed.connect(_ask_raise.bind(index))
+	right.add_child(raise)
+	raise.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_raises.append(raise)
+	stage_rows.append(row)
+	stage_buttons.append(null)
+
+
+## An empty label in [param colour] added to [param holder].
+func _label(holder: Control, label_name: String, colour: StringName) -> Label:
+	var made: Label = WindowText.label(label_name, "", colour)
+	made.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	holder.add_child(made)
+	return made
+
+
+## What takes the room between a line's left and its right.
+func _filler() -> Control:
+	var made := Control.new()
+	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	made.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return made
+
+
+## A one-pixel [code]edge[/code] hairline across [param holder], added to it.
+func _rule(holder: Control) -> void:
+	var rule := ColorRect.new()
+	rule.color = UiColours.colour(UiColours.EDGE)
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rule.custom_minimum_size.y = 1
+	holder.add_child(rule)
+
+
+func _word() -> void:
+	var works: Works = _simulation.works
+	var stage: int = works.stage(id)
+	var stages: int = _def.stages()
+	WindowText.set_text(stage_label, "stage %d of %d" % [stage, stages])
+	var can: bool = works.can_raise(id)
+	for i: int in stages:
+		_ticks[i].visible = i < stage
+		var next: bool = i == stage
+		_raises[i].visible = next
+		_raises[i].disabled = not (next and can)
+		_raises[i].offers = next and can
+		_laters[i].visible = i > stage
+		stage_buttons[i] = _raises[i] if next else null
+	line.visible = stage < stages
+	if stage < stages:
+		var has: int = works.material(_def.material)
+		var batch: int = _maker.amount if _maker != null else 0
+		WindowText.set_text(line, line_text(_def, stage, has, batch))
+
+
+func _ask_raise(index: int) -> void:
+	var works: Works = _simulation.works
+	var tick: int = _simulation.tick
+	if _raised_on == tick or not is_visible_in_tree():
+		return
+	if index != works.stage(id) or not works.can_raise(id):
+		return
+	_raised_on = tick
+	works.raise(id)

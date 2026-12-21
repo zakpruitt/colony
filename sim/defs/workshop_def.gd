@@ -7,6 +7,11 @@ extends ContentDef
 
 @export var id: StringName
 @export var display_name: String
+## The three words for what it does to a batch, as the game says them: what it is doing
+## ([code]Firing[/code]), what it did ([code]fired[/code]) and what it does ([code]Fires[/code]).
+@export var working: String
+@export var worked: String
+@export var works: String
 ## The area whose opening lets it first be built.
 @export var opened_by: StringName
 ## What one batch costs: resource id to amount.
@@ -42,6 +47,10 @@ func batch_ticks(level: int) -> int:
 ## One line per problem; empty when the workshop is usable.
 func validate() -> PackedStringArray:
 	var problems: PackedStringArray = DefChecks.naming_problems(id, display_name)
+	var words: Dictionary[String, String] = {"working": working, "worked": worked, "works": works}
+	for word: String in words:
+		if words[word].is_empty():
+			problems.append("%s is empty: the game words a batch with it" % word)
 	if Content.area(opened_by) == null:
 		problems.append("opened_by: unknown area '%s'" % opened_by)
 	if inputs.is_empty():

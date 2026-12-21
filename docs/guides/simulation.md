@@ -59,3 +59,8 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   Such a change also moves asserts that pin what a played stretch gives, not only its hash: a drop
   "as much as its size and stage give" (`test_052_resources`) and the ranks a run reaches in 30
   minutes (`test_052_resources_kept` R10). Grep the tests for the numbers you multiply.
+- **An event names content by its place in the sorted ids** (`source_id` of `WORKSHOP_BUILT`,
+  `BATCH_FIRED`, `GREAT_WORK_RAISED`: `Content.workshop_ids().find(id)`). A new def whose id sorts
+  first (the apothecary before the kiln) moves every other one's place: a test that wrote the place
+  as a number (`[BATCH_QUEUED, tick, 0, ...]`) fails. Write it as `Content.…_ids().find(id)`, and
+  a test that counts a folder's defs as "has", not "equals".

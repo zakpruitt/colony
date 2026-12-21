@@ -6,6 +6,9 @@
 script = ExtResource("1")
 id = &"kiln"
 display_name = "Kiln"
+working = "Firing"
+worked = "fired"
+works = "Fires"
 opened_by = &"ember_deep"
 inputs = Dictionary[StringName, int]({
 &"clay": 40,

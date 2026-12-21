@@ -642,8 +642,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   while a batch fires), the swell and the puff. `ShopWindow`'s listener hears `WORKSHOP_BUILT` and
   `BATCH_FIRED` too and hands them to `CampKiln.hear` while open, which asks `World.may_animate`; a
   swell or puff cut off as the Camp hides is ended (`stop`, on the visibility change). Two boxes
-  tip the kiln's level and state (`WorksTab.state_text`) and the potter's batch time, and say
-  `picked`, which shows the Works tab.
+  tip the kiln's level and state (`WorkshopPanel.state_text`) and the potter's batch time, and say
+  `picked`, which shows the Works tab on the kiln (`ShopWindow.show_work`).
 - **The Beacon at camp** (spec 258, `game/ui/windows/camp/camp_beacon.gd`): `CampScene.beacon`, a
   `CampBeacon`, is the scene's third child, after the kiln and under the tents, the fire and the
   figures, so its `beam` is over the sky (the scene's own `_draw`) and under them. Its `beam`, then
@@ -655,11 +655,9 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   the stage; `advance` turns the beam at stage 4 and runs a swell, and nothing else, so a resting
   Beacon below stage 4 sets nothing. `ShopWindow`'s listener hears `GREAT_WORK_RAISED` too
   (`_raised`): fresh and open, `CampBeacon.swell` (which refreshes first) and a banner through
-  `moment.announce_picture` with the new look, the stage's name and its line. The Works tab's
-  Beacon rows (`WorksTab._make_beacon`) stand under its two columns in a `VBoxContainer` shown once
-  the kiln is built, rows `STAGE_TALL` (a button's height) so the large room shows the whole tab;
-  the next stage's `UiButton` reads its price (`WorksTab.stage_price`) with no coin, and the line
-  under the rows is `WorksTab.beacon_text`, the kiln's batches still to fire rounded up.
+  `moment.announce_picture` with the new look, the stage's name and its line. On the Works tab the
+  Beacon is a work of the row once the kiln is built, its panel a `GreatWorkPanel` (below, "The
+  Works tab"); clicked in the scene it shows the tab on the Beacon.
 - **Gathering on screen** (spec 254): a bench card's `trip_button` (`RosterCard.show_trip`) reads
   `Send`, `Call home` or `Collect` from `Gathering.state_of`; `RosterTab` words it with the rest
   (its `ShownValues` see the state, the real minutes left, `Gathering.called_haul` and the haul
@@ -955,25 +953,42 @@ loads on either with the same progress.
   only once built. `WorksSave` writes `great_works` (id to stage) beside `workshops` and `materials`,
   only once a stage is built; `works` without it, or no `works`, loads with none. Refused by name: an
   unknown great work, a stage below 0 or past the last (`works.great_works.beacon`).
-- **The Works tab (spec 256).** `WorksTab` (`game/ui/windows/works_tab.gd`) is the Camp's fifth
-  tab, view only: the kiln (`WorksTab.KILN`) read from `Simulation.works` and its `WorkshopDef`.
-  Before `opened_by` is open it shows the heading in `faint` and `state_label` saying the area.
-  After, it lies in two columns of `ShopRow.WIDTH`, 12 between (`Columns/Left`, `Columns/Right`),
+- **The Works tab (specs 256, 266).** `WorksTab` (`game/ui/windows/works_tab.gd`) is the Camp's
+  fifth tab, view only, and keeps only a row and which panel shows. The row is one quiet
+  `UiButton` a work (`work_buttons`, as `works_offered()` has them): every workshop in
+  `Content.workshop_ids()` order, faint while its area is closed, then every great work in
+  `Content.great_work_ids()` order once `GreatWorkPanel.seen` (its maker, the workshop whose
+  `output` is its material, is built). The chosen one is `lit`; each carries a `UiBadge` (`tag_of`)
+  set by `mark`, which `ShopWindow._count_waits` calls with what `WorksTab.waiting` found. As the
+  tab shows (`opening`, from `ShopWindow.set_page` and `_shown`, what waits counted first if stale)
+  it chooses the first work that waits, else the one it last showed, else the first open workshop,
+  else the first; `ShopWindow.show_work` shows it on a given work (the scene's kiln and Beacon).
+  Under a hairline, one panel a work, built once, only the chosen one visible and the only one
+  `refresh` words; `worded` counts the frames it did. A great work's panel (`GreatWorkPanel`,
+  `game/ui/windows/works/`) is its heading and stages built, a row a stage (`STAGE_TALL`, a
+  `CheckMark`, the next stage's plain `UiButton` worded `stage_price`, later prices faint) and
+  `line_text`, the maker's batches still to make rounded up. A workshop's panel (`WorkshopPanel`,
+  same folder) is worded from its `WorkshopDef`, its batch in the def's three words (`working`,
+  `worked`, `works`: `Brewing a batch`, `Batches brewed`, `Brews one batch at a time`). Before
+  `opened_by` is open it shows the heading in `faint` and `state_label` saying the area
+  (`ResourceIcon.in_sentence`). After, it lies in two columns of `ShopRow.WIDTH`, 12 between (`Columns/Left`, `Columns/Right`),
   across the whole `WIDE` as the shelves are, so the small room needs no scroll. At the left: the
   recipe (`recipe_labels`: each input's amount and its `(have N)`, shown while short, then the
   output), the real time a batch takes (`UiFormat.hours_minutes` of
   `GamePace.real_of_ticks(batch_ticks(level))`), the state and `held / holds`, the queue button with
-  its reason, and the store and batches fired. At the right: one row a level (a `CheckMark` and a
+  its reason, and the store and batches made (`made_label`). At the right: one row a level (a `CheckMark` and a
   `PriceButton` in a fixed holder, the price in `level_buttons` only at the next level). Its buttons
   ask `Works.queue` and `Works.build`, at most once a tick and only while `can_queue` and
-  `can_build`. `ShopWindow.advance` calls `refresh` only while the Camp is open on Works: it words
-  through a `ShownValues` (the countdown at a real minute's grain, an input's count only while
-  short), and `worded` counts the times it did. Through `WorksTab.hear`, passed on by the Camp's own
-  listener (one listener for the window), it takes `BATCH_FIRED` (the store's line `white` for
-  `FLASH_SECONDS`) and `WORKSHOP_BUILT` (the level's name rolls from the one before, drawn on
-  `level_label`'s `draw` as `ShopRow`'s rank rolls) for the kiln alone (`source_id`), only while it
-  shows and `World.may_animate`; `advance`, called by the Camp every frame, runs both on and stops
-  them while hidden.
+  `can_build`. `ShopWindow.advance` calls `WorksTab.refresh` only while the Camp is open on Works:
+  the panel words through a `ShownValues` (the countdown at a real minute's grain, an input's
+  count only while short). Through `WorksTab.hear`, passed on by the Camp's own listener (one
+  listener for the window), the panel of the event's workshop (`source_id`) takes `BATCH_FIRED`
+  (the store's line `white` for `FLASH_SECONDS`) and `WORKSHOP_BUILT` (the level's name rolls from
+  the one before, drawn on `level_label`'s `draw` as `ShopRow`'s rank rolls), only while it shows
+  and `World.may_animate`; `advance`, called by the Camp every frame, runs both on and stops them
+  while hidden. The away report keeps each workshop's batches and material made by id
+  (`AwayReport.batches_made`, `material_made`) and tells them in content order
+  (`AwayStory.made_line`).
 - **The works in the headless run (spec 260).** `dev.py sim --works` plays trips, the kiln and the
   Beacon through `WorksPlayer`, an inner class of `tools/godot/run_sim.gd` beside `GatherPlayer`:
   a `look(sim)` every two real hours (`--works-look=H`) that only issues the commands a player

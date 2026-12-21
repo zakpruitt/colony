@@ -58,14 +58,16 @@ static func _kiln(
 	sim.works.restore_workshop(KILN, level, held, left, fired)
 
 
-## The Camp of [param main] open on its Works tab, a frame on, drawn.
-func _open_works(main: Main) -> WorksTab:
+## The Camp of [param main] open on its Works tab, the kiln chosen, a frame on, drawn: the kiln's
+## panel.
+func _open_works(main: Main) -> WorkshopPanel:
 	main.ui.windows.open_window(ShopWindow.ID)
 	var shop: ShopWindow = main.hud.shop
 	shop.set_page(ShopWindow.Page.WORKS)
+	shop.works.choose(KILN)
 	_frame(main, 0)
 	await _frames()
-	return shop.works
+	return shop.works.workshop_panel(KILN)
 
 
 ## A frame of the HUD with no tick: the tab words what changed.
@@ -73,21 +75,14 @@ func _settle_tab(main: Main) -> void:
 	_frame(main, 0)
 
 
-## [param label] shows [param text] in [param colour], and is seen.
-func _says(label: Label, text: String, colour: StringName, what: String) -> void:
-	assert_true(label.is_visible_in_tree(), "%s: shows" % what)
-	assert_eq(label.text, text, "%s: its words" % what)
-	assert_eq(_colour(label), UiColours.colour(colour), "%s: in %s" % [what, colour])
-
-
 ## Level row [param index]'s part [param part] ("Name", "Gives", "Check").
-static func _row_part(tab: WorksTab, index: int, part: String) -> Node:
+static func _row_part(tab: WorkshopPanel, index: int, part: String) -> Node:
 	return tab.level_rows[index].find_child(part, true, false)
 
 
 ## Each level row's tick shows for the levels built, the next one's price button offers or not as
 ## [param offers] says, and none after it has either.
-func _check_levels(tab: WorksTab, built: int, offers: bool, what: String) -> void:
+func _check_levels(tab: WorkshopPanel, built: int, offers: bool, what: String) -> void:
 	for i: int in LEVELS.size():
 		var at: String = "%s, %s" % [what, LEVELS[i]]
 		_says(_row_part(tab, i, "Name") as Label, LEVELS[i], UiColours.BONE, at + "'s name")
@@ -158,6 +153,8 @@ func test_r1_a_fifth_tab_works() -> void:
 		await _frames()  # the tab row is laid out again after a change of tab
 		_click(main, shop.tab_buttons[ShopWindow.Page.WORKS])
 		assert_eq(shop.page(), ShopWindow.Page.WORKS, "%s: a click shows it" % what)
+		shop.works.choose(KILN)
+		var kiln: WorkshopPanel = shop.works.workshop_panel(KILN)
 		# The longest words: a kiln firing with one waiting, short of clay, at level 2.
 		_kiln(sim, 2, 2, LEFT_048, 1234)
 		_give_party(sim, 0, 12, 500)
@@ -174,8 +171,7 @@ func test_r1_a_fifth_tab_works() -> void:
 		var inside: Rect2 = window.get_global_rect()
 		assert_almost_eq(inside.end.y, bar_top - HudFrame.FRAME_GAP, 1.0, "%s: to the bar" % what)
 		var scroll: ScrollContainer = shop.works_scroll
-		# The Beacon's rows stand under the kiln's columns: in the small room the tab may scroll to
-		# them, its bar beside the tab as a scrolling shelf's is.
+		# In the small room the tab may scroll, its bar beside the tab as a scrolling shelf's is.
 		var bar: VScrollBar = scroll.get_v_scroll_bar()
 		var wide: float = ShopWindow.WIDE + (bar.size.x if bar.visible else 0.0)
 		assert_eq(scroll.size.x, wide, "%s: as wide as the others" % what)
@@ -183,17 +179,17 @@ func test_r1_a_fifth_tab_works() -> void:
 		var pets_tall: float = shop.pets_scroll.custom_minimum_size.y
 		assert_eq(scroll.custom_minimum_size.y, pets_tall, "%s: the room the others take" % what)
 		var shown: Rect2 = scroll.get_global_rect().intersection(shop.works.get_global_rect())
-		var columns: Rect2 = (shop.works.get_node("Columns") as Control).get_global_rect()
+		var columns: Rect2 = (kiln.get_node("Columns") as Control).get_global_rect()
 		assert_true(_encloses(columns, shown), "%s: the kiln's columns seen whole" % what)
 		# Two columns as the upgrade rows lie, side by side, not overlapping.
-		var left: Rect2 = (shop.works.get_node("Columns/Left") as Control).get_global_rect()
-		var right: Rect2 = (shop.works.get_node("Columns/Right") as Control).get_global_rect()
+		var left: Rect2 = (kiln.get_node("Columns/Left") as Control).get_global_rect()
+		var right: Rect2 = (kiln.get_node("Columns/Right") as Control).get_global_rect()
 		assert_eq(left.size.x, float(ShopRow.WIDTH), "%s: the left column's width" % what)
 		assert_eq(right.size.x, float(ShopRow.WIDTH), "%s: the right column's width" % what)
 		assert_eq(right.position.x - left.end.x, 12.0, "%s: 12 between them" % what)
 		assert_eq(right.position.y, left.position.y, "%s: side by side" % what)
 		var labels: Array[Label] = []
-		_labels_under(shop.works.get_node("Columns"), labels)
+		_labels_under(kiln.get_node("Columns"), labels)
 		assert_gt(labels.size(), 20, "%s: (the tab's words)" % what)
 		for label: Label in labels:
 			var ink := Rect2(
@@ -203,18 +199,16 @@ func test_r1_a_fifth_tab_works() -> void:
 			assert_true(_encloses(ink, shown), said + " in the tab, seen")
 			var column: Rect2 = left if left.grow(0.5).encloses(ink) else right
 			assert_true(_encloses(ink, column), said + " in its column")
-		var buttons: Array[Control] = [shop.works.queue_button]
-		for button: PriceButton in shop.works.level_buttons:
+		var buttons: Array[Control] = [kiln.queue_button]
+		for button: PriceButton in kiln.level_buttons:
 			if button != null:
 				buttons.append(button)
 		assert_eq(buttons.size(), 2, "%s: (the queue button and a price)" % what)
 		for button: Control in buttons:
 			var at: Rect2 = button.get_global_rect()
 			assert_true(_encloses(at, shown), "%s: %s in the tab, seen" % [what, button.name])
-		assert_true(_encloses(shop.works.queue_button.get_global_rect(), left), "queue at the left")
-		assert_true(
-			_encloses(shop.works.level_buttons[2].get_global_rect(), right), "price at right"
-		)
+		assert_true(_encloses(kiln.queue_button.get_global_rect(), left), "queue at the left")
+		assert_true(_encloses(kiln.level_buttons[2].get_global_rect(), right), "price at right")
 
 
 # --- R2 ------------------------------------------------------------------------
@@ -224,7 +218,7 @@ func test_r2_before_the_kiln_can_be_built() -> void:
 	var main: Main = _far_in()
 	var sim: Simulation = main.simulation
 	assert_false(sim.expedition.travel.is_open(EMBER_DEEP), "(Ember Deep is closed)")
-	var tab: WorksTab = await _open_works(main)
+	var tab: WorkshopPanel = await _open_works(main)
 	_says(tab.heading, "Kiln", UiColours.FAINT, "the kiln's name")
 	_says(tab.state_label, "Opens with Ember Deep", UiColours.SOFT, "the one line")
 	for hidden: Control in [
@@ -234,7 +228,7 @@ func test_r2_before_the_kiln_can_be_built() -> void:
 		tab.queue_button,
 		tab.reason_label,
 		tab.store_label,
-		tab.fired_label
+		tab.made_label
 	]:
 		assert_false(hidden.is_visible_in_tree(), "%s does not show" % hidden.name)
 	for label: Label in tab.recipe_labels:
@@ -255,7 +249,7 @@ func test_r3_the_kilns_panel() -> void:
 	var main: Main = _far_in()
 	var sim: Simulation = main.simulation
 	_open_area(sim)
-	var tab: WorksTab = await _open_works(main)
+	var tab: WorkshopPanel = await _open_works(main)
 	var recipe: Array[Label] = tab.recipe_labels
 	assert_eq(recipe.size(), 5, "clay and its have, embers and its have, the firebrick")
 	# Not built, holding nothing.
@@ -270,13 +264,13 @@ func test_r3_the_kilns_panel() -> void:
 	_says(tab.state_label, "Not built", UiColours.SOFT, "not built: the state")
 	assert_false(tab.held_label.is_visible_in_tree(), "not built: nothing held")
 	assert_true(tab.queue_button.is_visible_in_tree(), "not built: the button")
-	assert_eq(tab.queue_button.text, WorksTab.QUEUE, "its words")
+	assert_eq(tab.queue_button.text, WorkshopPanel.QUEUE, "its words")
 	assert_true(tab.queue_button.disabled, "not built: off")
 	assert_false(tab.queue_button.offers, "not built: not offering")
 	_says(tab.reason_label, "Build the kiln first", UiColours.SOFT, "not built: why")
 	_check_levels(tab, 0, false, "not built, no gold")
 	_says(tab.store_label, "In store: 0 firebrick", UiColours.BONE, "the store")
-	_says(tab.fired_label, "Batches fired: 0", UiColours.SOFT, "batches fired")
+	_says(tab.made_label, "Batches fired: 0", UiColours.SOFT, "batches fired")
 	sim.party.gold = 25_000
 	_settle_tab(main)
 	_check_levels(tab, 0, true, "not built, the gold")
@@ -339,7 +333,7 @@ func test_r3_the_kilns_panel() -> void:
 	sim.works.restore_material(FIREBRICK, 30)
 	_settle_tab(main)
 	_says(tab.store_label, "In store: 30 firebrick", UiColours.BONE, "the store")
-	_says(tab.fired_label, "Batches fired: 12", UiColours.SOFT, "batches fired")
+	_says(tab.made_label, "Batches fired: 12", UiColours.SOFT, "batches fired")
 
 
 # --- R4 ------------------------------------------------------------------------
@@ -350,7 +344,7 @@ func test_r4_asking() -> void:
 	var sim: Simulation = main.simulation
 	_kiln(sim, 1)
 	_give_party(sim, 150_000, 2_000, 2_000)
-	var tab: WorksTab = await _open_works(main)
+	var tab: WorkshopPanel = await _open_works(main)
 	# A build, asked once however often it is pressed in a tick.
 	var price: PriceButton = tab.level_buttons[1]
 	_click_on(main, price)
@@ -391,7 +385,7 @@ func test_r5_heard() -> void:
 	var main: Main = _far_in()
 	var sim: Simulation = main.simulation
 	_kiln(sim, 1, 1, 1)
-	var tab: WorksTab = await _open_works(main)
+	var tab: WorkshopPanel = await _open_works(main)
 	var bone: Color = UiColours.colour(UiColours.BONE)
 	assert_eq(_colour(tab.store_label), bone, "(the store at rest)")
 	# A batch fired, heard fresh.
@@ -447,38 +441,39 @@ func test_r6_cheap() -> void:
 	var main: Main = _far_in()
 	var sim: Simulation = main.simulation
 	_kiln(sim, 1, 1, LEFT_048)
-	var tab: WorksTab = await _open_works(main)
+	var tab: WorkshopPanel = await _open_works(main)
+	var works: WorksTab = main.hud.shop.works
 	_settle_tab(main)
 	assert_eq(tab.state_label.text, "Firing a batch, done in 0:48", "(firing)")
-	var worded: int = tab.worded
+	var worded: int = works.worded
 	for i: int in 30:
 		_frame(main, GamePace.ticks_in(1.0), 1.0)
 	assert_eq(sim.works.held(KILN), 1, "(still firing)")
-	assert_eq(tab.worded, worded, "30 real seconds reword nothing")
+	assert_eq(works.worded, worded, "30 real seconds reword nothing")
 	assert_eq(tab.state_label.text, "Firing a batch, done in 0:48", "the same countdown")
 	for i: int in 20:
 		_frame(main, GamePace.ticks_in(1.0), 1.0)
-	assert_eq(tab.worded, worded + 1, "a real minute rewords it once")
+	assert_eq(works.worded, worded + 1, "a real minute rewords it once")
 	assert_eq(tab.state_label.text, "Firing a batch, done in 0:47", "a minute less")
 	# Another tab: nothing worded, though the batch fires.
 	main.hud.shop.set_page(ShopWindow.Page.PETS)
 	_kiln(sim, 1, 1, 2)
 	sim.party.set_resource(CLAY, 1_000)
-	worded = tab.worded
+	worded = works.worded
 	for i: int in 5:
 		_frame(main, 1)
 	assert_eq(sim.works.held(KILN), 0, "(the batch fired)")
-	assert_eq(tab.worded, worded, "nothing worded on another tab")
+	assert_eq(works.worded, worded, "nothing worded on another tab")
 	main.hud.shop.set_page(ShopWindow.Page.WORKS)
 	_settle_tab(main)
 	assert_eq(tab.state_label.text, "Idle", "brought up to date as it shows")
 	# Closed: nothing worded.
 	main.ui.windows.close_window(ShopWindow.ID)
 	_kiln(sim, 1, 1, 2)
-	worded = tab.worded
+	worded = works.worded
 	for i: int in 5:
 		_frame(main, 1)
-	assert_eq(tab.worded, worded, "nothing worded while the Camp is closed")
+	assert_eq(works.worded, worded, "nothing worded while the Camp is closed")
 	main.ui.windows.open_window(ShopWindow.ID)
 	_settle_tab(main)
 	assert_eq(tab.state_label.text, "Idle", "brought up to date as it opens")

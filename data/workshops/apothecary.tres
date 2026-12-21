@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="WorkshopDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/workshop_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"apothecary"
+display_name = "Apothecary"
+working = "Brewing"
+worked = "brewed"
+works = "Brews"
+opened_by = &"old_crypt"
+inputs = Dictionary[StringName, int]({
+&"glowcaps": 40,
+&"old_bones": 40
+})
+output = &"tonic"
+amount = 6
+level_names = Array[String](["Apothecary", "Drying rack", "Herbalist", "Cellar"])
+level_gold = Array[int]([3000, 40000, 250000, 900000])
+level_holds = Array[int]([1, 2, 2, 4])
+level_minutes = Array[int]([180, 180, 135, 135])
+finish_at = Array[int]([25, 100, 400])

@@ -81,16 +81,17 @@ static func _beacon_swell(beacon: CampBeacon) -> float:
 	return (beacon.body.get_parent() as Node2D).scale.x / CampScene.SCALE
 
 
+## The Beacon's panel on the Works tab of [param main], the Beacon chosen and drawn.
+func _beacon_panel(main: Main) -> GreatWorkPanel:
+	main.hud.shop.works.choose(BEACON)
+	_frame(main, 0)
+	await _frames()
+	return main.hud.shop.works.great_work_panel(BEACON)
+
+
 ## Stage row [param index]'s part [param part].
-static func _row_part(tab: WorksTab, index: int, part: String) -> Node:
+static func _row_part(tab: GreatWorkPanel, index: int, part: String) -> Node:
 	return tab.stage_rows[index].find_child(part, true, false)
-
-
-## [param label] shows [param text] in [param colour], and is seen.
-func _says(label: Label, text: String, colour: StringName, what: String) -> void:
-	assert_true(label.is_visible_in_tree(), "%s: shows" % what)
-	assert_eq(label.text, text, "%s: its words" % what)
-	assert_eq(_colour(label), UiColours.colour(colour), "%s: in %s" % [what, colour])
 
 
 func _beacon_tip(main: Main, box: Control) -> PackedStringArray:
@@ -112,9 +113,10 @@ func test_r1_its_rows_on_the_works_tab() -> void:
 	assert_eq(def.stage_prices, [20, 120, 300, 720] as Array[int], "(their prices)")
 	# Before the kiln is built none of it shows.
 	var main: Main = await _beacon_camp(ROOM_LARGE, 0, 0, 0, ShopWindow.Page.WORKS)
-	var tab: WorksTab = main.hud.shop.works
-	assert_true(tab.is_visible_in_tree(), "setup: the Works tab shows")
-	for part: Control in [tab.beacon_heading, tab.beacon_stage_label, tab.beacon_line]:
+	assert_true(main.hud.shop.works.is_visible_in_tree(), "setup: the Works tab shows")
+	assert_false(main.hud.shop.works.works_offered().has(BEACON), "no kiln: not offered")
+	var tab: GreatWorkPanel = await _beacon_panel(main)
+	for part: Control in [tab.heading, tab.stage_label, tab.line]:
 		assert_false(part.is_visible_in_tree(), "no kiln: %s hidden" % part.name)
 	assert_eq(tab.stage_rows.size(), 4, "a row a stage")
 	for row: Control in tab.stage_rows:
@@ -129,10 +131,10 @@ func test_r1_its_rows_on_the_works_tab() -> void:
 	}
 	for held: int in lines:
 		main = await _beacon_camp(ROOM_LARGE, 1, 2, held, ShopWindow.Page.WORKS)
-		tab = main.hud.shop.works
+		tab = await _beacon_panel(main)
 		var what: String = "%d firebrick" % held
-		_says(tab.beacon_heading, "The Beacon", UiColours.BONE, what + ": the heading")
-		_says(tab.beacon_stage_label, "stage 2 of 4", UiColours.SOFT, what + ": the stage")
+		_says(tab.heading, "The Beacon", UiColours.BONE, what + ": the heading")
+		_says(tab.stage_label, "stage 2 of 4", UiColours.SOFT, what + ": the stage")
 		for i: int in 4:
 			var at: String = "%s, %s" % [what, NAMES[i]]
 			_says(_row_part(tab, i, "Name") as Label, NAMES[i], UiColours.BONE, at + "'s name")
@@ -154,32 +156,32 @@ func test_r1_its_rows_on_the_works_tab() -> void:
 			assert_eq(button.text, "300 firebrick", "%s: worded with its price" % what)
 			assert_eq(button.offers, held >= 300, "%s: offering while it can be raised" % what)
 			assert_eq(button.disabled, held < 300, "%s: off while it cannot" % what)
-		assert_eq(tab.beacon_line.text, lines[held], "%s: the line under the rows" % what)
-		assert_true(tab.beacon_line.is_visible_in_tree(), "%s: the line shows" % what)
-		# In the large room all of it shows; under the kiln's columns and as wide as both.
+		assert_eq(tab.line.text, lines[held], "%s: the line under the rows" % what)
+		assert_true(tab.line.is_visible_in_tree(), "%s: the line shows" % what)
+		# In the large room all of it shows, alone on the tab and as wide as it.
 		var shown: Rect2 = main.hud.shop.works_scroll.get_global_rect().grow(0.5)
-		for part: Control in [tab.beacon_heading, tab.beacon_line, tab.stage_rows[3]]:
+		for part: Control in [tab.heading, tab.line, tab.stage_rows[3]]:
 			assert_true(shown.encloses(part.get_global_rect()), "%s: %s seen" % [what, part.name])
-		var columns: Rect2 = (tab.get_node("Columns") as Control).get_global_rect()
+		var kiln: WorkshopPanel = main.hud.shop.works.workshop_panel(KILN)
+		assert_false(kiln.is_visible_in_tree(), "%s: alone" % what)
 		var row: Rect2 = tab.stage_rows[0].get_global_rect()
-		assert_gte(row.position.y, columns.end.y, "%s: under the columns" % what)
-		assert_eq(row.size.x, columns.size.x, "%s: as wide as both" % what)
+		assert_eq(row.size.x, ShopWindow.WIDE, "%s: as wide as the tab" % what)
 		main.free()
 	# None built: stage 0 of 4, the Footing's button.
 	main = await _beacon_camp(ROOM_LARGE, 1, 0, 0, ShopWindow.Page.WORKS)
-	tab = main.hud.shop.works
-	_says(tab.beacon_stage_label, "stage 0 of 4", UiColours.SOFT, "none built")
+	tab = await _beacon_panel(main)
+	_says(tab.stage_label, "stage 0 of 4", UiColours.SOFT, "none built")
 	assert_eq(tab.stage_buttons[0].text, "20 firebrick", "none built: the Footing's price")
-	assert_eq(tab.beacon_line.text, "Have 0 of 20 firebrick. 2 more batches.", "none built")
+	assert_eq(tab.line.text, "Have 0 of 20 firebrick. 2 more batches.", "none built")
 	main.free()
 	# All built: every tick, no button, no line.
 	main = await _beacon_camp(ROOM_LARGE, 1, 4, 0, ShopWindow.Page.WORKS)
-	tab = main.hud.shop.works
-	_says(tab.beacon_stage_label, "stage 4 of 4", UiColours.SOFT, "all built")
+	tab = await _beacon_panel(main)
+	_says(tab.stage_label, "stage 4 of 4", UiColours.SOFT, "all built")
 	for i: int in 4:
 		assert_true((_row_part(tab, i, "Check") as CheckMark).is_visible_in_tree(), "ticked")
 		assert_null(tab.stage_buttons[i], "all built: no button")
-	assert_false(tab.beacon_line.is_visible_in_tree(), "all built: no line")
+	assert_false(tab.line.is_visible_in_tree(), "all built: no line")
 	main.free()
 
 
@@ -189,7 +191,7 @@ func test_r1_its_rows_on_the_works_tab() -> void:
 func test_r2_asking() -> void:
 	var main: Main = await _beacon_camp(ROOM_LARGE, 1, 2, 310, ShopWindow.Page.WORKS)
 	var sim: Simulation = main.simulation
-	var tab: WorksTab = main.hud.shop.works
+	var tab: GreatWorkPanel = await _beacon_panel(main)
 	var button: UiButton = tab.stage_buttons[2]
 	_click_on(main, button)
 	_click_on(main, button)
