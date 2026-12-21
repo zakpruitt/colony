@@ -5,8 +5,13 @@ extends VBoxContainer
 ## button for each open area in [method Content.area_ids] order with its resource's icon and its
 ## name (one chosen, lit), and a row for each trip in [method Content.trip_ids] order: its name,
 ## its length in real time ([code]2 h[/code]), what this hero would bring back of the chosen
-## area's resource ([code]about 60 clay[/code], [method Gathering.haul_for]) and a
-## [code]Send[/code] button, which says [signal sent]. It asks the simulation for nothing itself.
+## area's resource ([code]about 60 clay[/code], [method Gathering.haul_for], its knack counted), a
+## [code]Send[/code] button, which says [signal sent], and its chance of a find in
+## [code]faint[/code] ([code]finds 1 in 5[/code]). It asks the simulation for nothing itself.
+##
+## The button of the area the hero's class has a knack for carries a small [code]gold[/code] star
+## before its icon, and a line under the buttons in [code]soft[/code] names the knack, whichever
+## area is chosen ([method TripTale.knack_text]); a class with none has neither.
 ##
 ## Its statics word a trip for the card, the camp and their tips, the one place each is worked
 ## out; what a hero called home would bring is the simulation's ([method Gathering.called_haul]).
@@ -22,13 +27,24 @@ const AREA_GAP: int = 4
 const COLUMN_GAP: int = 12
 ## UI pixels an area button gives its icon beside its words.
 const ICON_ROOM: float = 12.0
+## The knack's star, a row of UI pixels to a string, and the room it takes before the icon.
+const STAR: PackedStringArray = ["..#..", ".###.", "#####", ".###.", ".#.#."]
+const STAR_ROOM: float = 8.0
 
 ## The area buttons, one an open area; the chosen one is lit.
 var area_buttons: Array[UiButton] = []
 ## One a trip, in [method Content.trip_ids] order.
 var send_buttons: Array[UiButton] = []
 var haul_labels: Array[Label] = []
+var chance_labels: Array[Label] = []
 var heading: Label
+## Under the area buttons: the class's knack; hidden for a class with none.
+var knack_label: Label
+## The place in [member area_buttons] of the button with the star, or -1; where the star was last
+## drawn on it, in its own pixels, and in what colour.
+var star_on: int = -1
+var star_drawn: Rect2 = Rect2()
+var star_colour: Color
 
 ## The hero being sent, the areas its buttons are for, the area chosen, and each trip's haul.
 var _hero_id: int = -1
@@ -54,9 +70,12 @@ func _init() -> void:
 	_area_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_area_row.add_theme_constant_override(&"separation", AREA_GAP)
 	add_child(_area_row)
+	knack_label = WindowText.label("Knack", "", UiColours.SOFT)
+	knack_label.visible = false
+	add_child(knack_label)
 	_rows = GridContainer.new()
 	_rows.name = "Trips"
-	_rows.columns = 4
+	_rows.columns = 5
 	_rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rows.add_theme_constant_override(&"h_separation", COLUMN_GAP)
 	_rows.add_theme_constant_override(&"v_separation", 2)
@@ -74,9 +93,13 @@ func show_for(hero: Hero, simulation: Simulation) -> void:
 	area_buttons.clear()
 	send_buttons.clear()
 	haul_labels.clear()
+	chance_labels.clear()
 	_areas.clear()
 	_hauls.clear()
 	_trips = Content.trip_ids()
+	star_on = -1
+	star_drawn = Rect2()
+	var knack: StringName = hero.def().knack
 	for area_id: StringName in Content.area_ids():
 		if not simulation.expedition.travel.is_open(area_id):
 			continue
@@ -85,10 +108,16 @@ func show_for(hero: Hero, simulation: Simulation) -> void:
 		# A button sizes itself to its words as it readies: the icon's room is given after that.
 		var wide: float = button.custom_minimum_size.x + ICON_ROOM
 		button.ready.connect(func() -> void: button.custom_minimum_size.x = wide)
+		if area_id == knack:
+			star_on = area_buttons.size()
+			button.ready.connect(_make_room_for_star.bind(button))
+			button.draw.connect(_draw_star.bind(button))
 		button.pressed.connect(choose_area.bind(area_id))
 		_area_row.add_child(button)
 		area_buttons.append(button)
 		_areas.append(area_id)
+	WindowText.set_text(knack_label, TripTale.knack_text(hero.def()))
+	knack_label.visible = not knack_label.text.is_empty()
 	for trip_id: StringName in _trips:
 		var def: TripDef = Content.trip(trip_id)
 		_rows.add_child(WindowText.label("Name_%s" % trip_id, def.display_name, UiColours.BONE))
@@ -101,6 +130,10 @@ func show_for(hero: Hero, simulation: Simulation) -> void:
 		send.pressed.connect(_send.bind(trip_id))
 		_rows.add_child(send)
 		send_buttons.append(send)
+		var chance: String = TripTale.chance_text(def.find_chance)
+		var finds: Label = WindowText.label("Chance_%s" % trip_id, chance, UiColours.FAINT)
+		_rows.add_child(finds)
+		chance_labels.append(finds)
 	visible = true
 	choose_area(_areas[0] if not _areas.is_empty() else &"")
 
@@ -135,6 +168,29 @@ static func haul_text(simulation: Simulation, hero_id: int, count: int) -> Strin
 	var area: AreaDef = Content.area(simulation.gathering.area_of(hero_id))
 	var noun: String = ResourceIcon.named(area.resource, count) if area != null else ""
 	return "%d %s" % [count, noun]
+
+
+## Gives [param button] room for the star before its icon: its icon and words start that much
+## further in, and it is that much wider.
+func _make_room_for_star(button: UiButton) -> void:
+	var box: StyleBox = button.get_theme_stylebox(&"normal").duplicate() as StyleBox
+	box.set_content_margin(SIDE_LEFT, box.get_margin(SIDE_LEFT) + STAR_ROOM)
+	button.add_theme_stylebox_override(&"normal", box)
+	button.custom_minimum_size.x += STAR_ROOM
+
+
+## Paints the star on [param button], over its plate, in the room before its icon.
+func _draw_star(button: UiButton) -> void:
+	star_colour = UiColours.colour(UiColours.GOLD)
+	var icon: Rect2 = button.icon_rect()
+	var at := Vector2(
+		icon.position.x - STAR_ROOM, floorf((button.size.y - STAR.size()) / 2.0) + button.sunk_drawn
+	)
+	for y: int in STAR.size():
+		for x: int in STAR[y].length():
+			if STAR[y][x] == "#":
+				button.draw_rect(Rect2(at + Vector2(x, y), Vector2.ONE), star_colour)
+	star_drawn = Rect2(at, Vector2(STAR[0].length(), STAR.size()))
 
 
 func _send(trip_id: StringName) -> void:

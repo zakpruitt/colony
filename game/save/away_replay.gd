@@ -84,6 +84,7 @@ func run(budget_usec: int) -> bool:
 					report.upgrades_bought += 1
 				SimEvent.Kind.TRIP_ENDED:
 					report.trips_ended += 1
+					_count_find(event.source_id)
 				SimEvent.Kind.BATCH_FIRED:
 					_count_batch(event)
 				SimEvent.Kind.PET_FOUND:
@@ -145,6 +146,20 @@ func _count_batch(event: SimEvent) -> void:
 	var id: StringName = ids[event.source_id]
 	report.batches_made[id] = report.batches_made.get(id, 0) + 1
 	report.material_made[id] = report.material_made.get(id, 0) + event.amount
+
+
+## Notes in the report what hero [param hero_id]'s trip found as it ended, if anything: it waits
+## with the hero, uncollected, on the tick it ends.
+func _count_find(hero_id: int) -> void:
+	var find: StringName = simulation.gathering.find_of(hero_id)
+	var hero: Hero = simulation.party.hero(hero_id)
+	if find == &"" or hero == null:
+		return
+	var area: int = Content.area_ids().find(simulation.gathering.area_of(hero_id))
+	var found := Vector3i(
+		Content.hero_class_ids().find(hero.class_id), Content.find_ids().find(find), area
+	)
+	report.finds.append(found)
 
 
 ## Notes in the report what waits at the camp as the replay ends.

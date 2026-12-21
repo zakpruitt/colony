@@ -11,7 +11,9 @@ extends Node
 ## gone down in another's place, a pet found ([method PetsTab.journal_line]), a champion slain
 ## ([method champion_line]), an order changed, a
 ## talent point gained, a node taken, and the first of each resource gathered, each upgrade a
-## guardian slain opens, once, and each rank of an area's mastery gained ([method mastery_line]). A
+## guardian slain opens, once, each rank of an area's mastery gained ([method mastery_line]), and a
+## gathering trip collected, its tale and what it gave ([method _collected_sentence]): the tale and
+## the find are kept as the hero comes back, since the simulation forgets them as it gives them. A
 ## benched hero's level up is written at most once a real minute ([constant BENCH_SECONDS]), at the
 ## level it stands at (one reward may raise it several), and its talent points and microskills not
 ## at all, so a bench at the Drill Yard cannot fill the journal. The newest line shows in the ticker
@@ -32,6 +34,15 @@ class Named:
 	extends RefCounted
 	var word: String
 	var tint: StringName
+
+
+## What a hero back from a trip tells once it is collected: its tale ([TaleDef] id) and its find
+## ([FindDef] id) and what that is worth.
+class Back:
+	extends RefCounted
+	var tale: StringName
+	var find: StringName
+	var amount: int
 
 
 ## Emitted after a line is written.
@@ -65,6 +76,7 @@ const TONES: Dictionary[SimEvent.Kind, StringName] = {
 	SimEvent.Kind.MASTERY_GAINED: UiColours.GOLD,
 	SimEvent.Kind.PET_FOUND: UiColours.GOLD,
 	SimEvent.Kind.CHAMPION_SLAIN: UiColours.GOLD,
+	SimEvent.Kind.TRIP_COLLECTED: UiColours.GOLD,
 	SimEvent.Kind.PARTY_WIPED: UiColours.SOFT,
 	SimEvent.Kind.QUEST_MISSED: UiColours.SOFT,
 	SimEvent.Kind.GATE_SEALED: UiColours.SOFT,
@@ -104,6 +116,9 @@ var _told_open: Dictionary[StringName, bool] = {}
 var _caches: CacheReader = CacheReader.new()
 ## The tick of each benched hero's last line, by hero id.
 var _bench_told: Dictionary[int, int] = {}
+## Each hero back from a trip, by hero id: its tale and what it found, kept from the moment it is
+## back, as the simulation forgets both as it gives the haul.
+var _backs: Dictionary[int, Back] = {}
 
 
 func _init() -> void:
@@ -125,6 +140,8 @@ func setup(simulation: Simulation, world: World) -> void:
 	for id: StringName in Content.upgrade_ids():
 		if simulation.upgrades.is_open(id):
 			_told_open[id] = true
+	for hero: Hero in simulation.party.bench:
+		_remember_back(hero.id)
 	if world != null:
 		world.listeners.hear(_on_sim_event)
 	advance(0.0)
@@ -370,7 +387,62 @@ func _sentence(event: SimEvent) -> String:
 				sentence = PetsTab.journal_line(pet, dropper)
 		SimEvent.Kind.CHAMPION_SLAIN:
 			sentence = champion_line(event.amount)
+		SimEvent.Kind.TRIP_ENDED:
+			_remember_back(event.source_id)
+		SimEvent.Kind.TRIP_COLLECTED:
+			sentence = _collected_sentence(event)
+		SimEvent.Kind.TRIP_FIND:
+			_glint(event)
 	return sentence
+
+
+## Keeps hero [param hero_id]'s tale and find while it is back from a trip; nothing otherwise.
+func _remember_back(hero_id: int) -> void:
+	var gathering: Gathering = _simulation.gathering
+	if gathering.state_of(hero_id) != Gathering.State.BACK:
+		return
+	var back := Back.new()
+	back.tale = gathering.tale_of(hero_id)
+	back.find = gathering.find_of(hero_id)
+	back.amount = gathering.find_amount_of(hero_id)
+	_backs[hero_id] = back
+
+
+## The line for a trip collected: its tale, then what was given ([code]The Ranger sang the clay
+## hounds to sleep and dug in peace. +18 clay, +240 gold[/code]); with no tale, [code]The Ranger
+## is back: +18 clay[/code].
+func _collected_sentence(event: SimEvent) -> String:
+	var hero: Hero = _simulation.party.hero(event.source_id)
+	var back: Back = _backs.get(event.source_id)
+	_backs.erase(event.source_id)
+	var ids: Array[StringName] = Content.resource_ids()
+	if hero == null or event.target_id < 0 or event.target_id >= ids.size():
+		return ""
+	var given: PackedStringArray = [
+		"+%d %s" % [event.amount, ResourceIcon.named(ids[event.target_id], event.amount)]
+	]
+	var tale: String = ""
+	if back != null:
+		tale = TripTale.told(back.tale, hero.def())
+		var more: String = TripTale.find_part(_simulation, back.find, back.amount)
+		if not more.is_empty():
+			given.append("+" + more)
+	if tale.is_empty():
+		return "%s is back: %s" % [UiFormat.capital(TripTale.who(hero.def())), ", ".join(given)]
+	return "%s %s" % [tale, ", ".join(given)]
+
+
+## A find's gold, fresh, glints at the purse as a coin landing does. The journal stands in the
+## [Hud], whose purse it is.
+func _glint(event: SimEvent) -> void:
+	var finds: Array[StringName] = Content.find_ids()
+	if event.target_id < 0 or event.target_id >= finds.size():
+		return
+	if Content.find(finds[event.target_id]).kind != FindDef.Kind.GOLD:
+		return
+	var hud: Hud = get_parent() as Hud
+	if hud != null and hud.purse != null and (_world == null or _world.may_animate(event)):
+		hud.purse.landed()
 
 
 ## The line for a champion slain whose kind is [param kind_index] in [method Content.monster_ids]:
