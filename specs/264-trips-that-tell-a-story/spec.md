@@ -76,7 +76,10 @@ simulation's half: the rules, the data, the save. The next spec shows the tale a
   amount and its tale are in the hash.
 - **R7. What does not change.** With every `find_chance` 0 and every `knack` empty (a test makes them
   so), a trip's haul, events and save are today's. `python tools/dev.py sim` without `--works` prints what
-  it prints today (`tools/tests/godot/test_260_the_works_in_a_run.py`, unedited, passes).
+  it prints today (the half of `tools/tests/godot/test_260_the_works_in_a_run.py` that runs without `--works` passes
+  unedited). With `--works` the summary gains `salvaged`, the material the hauls collected found, by
+  material id, and that test's ledger counts it: the firebrick held or paid is the batches' and the
+  salvage's.
 
 ## Interfaces
 
@@ -165,7 +168,9 @@ balance spec measures the works again).
   `test_259_something_is_waiting.gd` and `test_260_the_works_in_balance.gd` only where a haul they
   pin is now a knack's or a collected amount now holds a find: they may follow the new numbers, or
   send a hero with no knack for the area
-- `tools/godot/run_sim.gd` only if it must pass the area to `haul_for`
+- `tools/godot/run_sim.gd` (the area passed to `haul_for` if it must be, and `salvaged` in the `--works`
+  summary), `tools/tests/godot/test_260_the_works_in_a_run.py` (its ledger and the `--works` keys it
+  lists), `docs/balance.md` only for the summary's new key
 - `docs/architecture.md`, `docs/guides/simulation.md`, `docs/standards.md`, `docs/wiki/`
 
 ## Open questions
