@@ -30,7 +30,7 @@ func after_each() -> void:
 
 
 ## The ids of [param kind] as Content lists them now, copied.
-static func _ids(kind: Content.Kind) -> Array[StringName]:
+static func _listed_now(kind: Content.Kind) -> Array[StringName]:
 	var ids: Array[StringName] = []
 	ids.assign(Content._ids_of(kind))
 	return ids
@@ -51,13 +51,13 @@ static func _made_up(kind: Content.Kind) -> Resource:
 
 func test_r2_the_trips_come_back_in_their_order() -> void:
 	var trips: Array[StringName] = [&"short_trip", &"day_trip", &"long_trip"]
-	assert_eq(_ids(Content.Kind.TRIPS), trips, "setup: the trips by their order")
+	assert_eq(_listed_now(Content.Kind.TRIPS), trips, "setup: the trips by their order")
 	_put_content(Content.Kind.TRIPS, MADE_UP, _made_up(Content.Kind.TRIPS))
 	_put.append(Content.Kind.TRIPS)
-	assert_eq(_ids(Content.Kind.TRIPS), trips + [MADE_UP], "one put in comes by its order")
+	assert_eq(_listed_now(Content.Kind.TRIPS), trips + [MADE_UP], "one put in comes by its order")
 	_put_content(Content.Kind.TRIPS, MADE_UP, null)
 	_put.clear()
-	assert_eq(_ids(Content.Kind.TRIPS), trips, "taken out, the trips as they were")
+	assert_eq(_listed_now(Content.Kind.TRIPS), trips, "taken out, the trips as they were")
 	assert_true(Content.trip_ids().is_read_only(), "and read-only")
 
 
@@ -66,14 +66,14 @@ func test_r2_the_trips_come_back_in_their_order() -> void:
 
 func test_r3_every_kind_keeps_its_order() -> void:
 	for kind: Content.Kind in ORDERED:
-		var before: Array[StringName] = _ids(kind)
+		var before: Array[StringName] = _listed_now(kind)
 		var first: StringName = before[0]
 		var def: Resource = Content._find(kind, first)
 		_put_content(kind, MADE_UP, _made_up(kind))
 		_put.append(kind)
-		assert_eq(_ids(kind), before + [MADE_UP], "%s: one put in comes by its order" % kind)
+		assert_eq(_listed_now(kind), before + [MADE_UP], "%s: one put in comes by its order" % kind)
 		_put_content(kind, first, def)
-		assert_eq(_ids(kind), before + [MADE_UP], "%s: one put back keeps its place" % kind)
+		assert_eq(_listed_now(kind), before + [MADE_UP], "%s: one put back keeps its place" % kind)
 		_put_content(kind, MADE_UP, null)
 		_put.erase(kind)
-		assert_eq(_ids(kind), before, "%s: taken out, as they were" % kind)
+		assert_eq(_listed_now(kind), before, "%s: taken out, as they were" % kind)
