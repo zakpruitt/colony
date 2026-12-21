@@ -30,6 +30,7 @@
     <li><a href="#gold">Gold</a></li>
     <li><a href="#resources">Resources</a></li>
     <li><a href="#kiln">The kiln</a></li>
+    <li><a href="#apothecary">The apothecary</a></li>
     <li><a href="#beacon">The Beacon</a></li>
     <li><a href="#upgrades">Camp upgrades</a></li>
     <li><a href="#colony">The Colony's upgrades</a></li>
@@ -113,9 +114,9 @@ ranks of camp upgrades, every rank of the Colony's, and for recruits, so they ar
 <div class="cards"><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Glowcap" title="Glowcap" style="width:48px;height:48px;background-image:url(sprites/ui/resource_icons.png);background-position:-0px 0;background-size:192px 48px"></span></span><figcaption><strong>Glowcaps</strong>Mossy Hollow</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Clay" title="Clay" style="width:48px;height:48px;background-image:url(sprites/ui/resource_icons.png);background-position:-48px 0;background-size:192px 48px"></span></span><figcaption><strong>Clay</strong>The Claypits</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Old bone" title="Old bone" style="width:48px;height:48px;background-image:url(sprites/ui/resource_icons.png);background-position:-96px 0;background-size:192px 48px"></span></span><figcaption><strong>Old bones</strong>The Old Crypt</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Ember" title="Ember" style="width:48px;height:48px;background-image:url(sprites/ui/resource_icons.png);background-position:-144px 0;background-size:192px 48px"></span></span><figcaption><strong>Embers</strong>Ember Deep</figcaption></figure></div>
 <div class="table-wrap"><table>
   <tr><th></th><th>Resource</th><th>Dropped in</th><th>Spent on</th></tr>
-  <tr><td><span class="spr" aria-hidden="true" style="width:24px;height:24px;background-image:url(sprites/ui/resource_icons.png);background-position:-0px 0;background-size:96px 24px"></span></td><td><strong>Glowcaps</strong></td><td>Mossy Hollow</td><td>Field Medicine, Quick March, recruiting the Ranger</td></tr>
+  <tr><td><span class="spr" aria-hidden="true" style="width:24px;height:24px;background-image:url(sprites/ui/resource_icons.png);background-position:-0px 0;background-size:96px 24px"></span></td><td><strong>Glowcaps</strong></td><td>Mossy Hollow</td><td>Field Medicine, Quick March, recruiting the Ranger, <a href="#apothecary">the apothecary</a></td></tr>
   <tr><td><span class="spr" aria-hidden="true" style="width:24px;height:24px;background-image:url(sprites/ui/resource_icons.png);background-position:-24px 0;background-size:96px 24px"></span></td><td><strong>Clay</strong></td><td>The Claypits</td><td>Stout Armor, recruiting the Bard, <a href="#kiln">the kiln</a></td></tr>
-  <tr><td><span class="spr" aria-hidden="true" style="width:24px;height:24px;background-image:url(sprites/ui/resource_icons.png);background-position:-48px 0;background-size:96px 24px"></span></td><td><strong>Old bones</strong></td><td>The Old Crypt</td><td>Sharp Blades, recruiting the Tinker</td></tr>
+  <tr><td><span class="spr" aria-hidden="true" style="width:24px;height:24px;background-image:url(sprites/ui/resource_icons.png);background-position:-48px 0;background-size:96px 24px"></span></td><td><strong>Old bones</strong></td><td>The Old Crypt</td><td>Sharp Blades, recruiting the Tinker, <a href="#apothecary">the apothecary</a></td></tr>
   <tr><td><span class="spr" aria-hidden="true" style="width:24px;height:24px;background-image:url(sprites/ui/resource_icons.png);background-position:-72px 0;background-size:96px 24px"></span></td><td><strong>Embers</strong></td><td>Ember Deep</td><td>Fat Purse, recruiting the Witch Doctor, <a href="#kiln">the kiln</a></td></tr>
 </table></div>
 <h3>Drops</h3>
@@ -189,9 +190,17 @@ starts at once. With none left the kiln stands idle until another is queued. A l
 batch fires leaves that batch as long as it was; the next one takes the new time. The kiln counts every
 batch it has ever fired, and its finish rises at 25, 100 and 400. The kiln, its batches and the store
 are kept in the save.</p>
-<p><strong>The Works tab.</strong> The Camp window's fifth tab is where the kiln is built, raised and
-given batches. Until Ember Deep is open it shows only the kiln's name, dim, and <em>Opens with Ember
-Deep</em>. After, it lies in two columns. The left one, from the top: the heading <em>Kiln</em> with the level built at its right
+<p><strong>The Works tab.</strong> The Camp window's fifth tab is where the workshops are built, raised
+and given batches, and the Beacon raised. Under the tab buttons a row names every work, one button
+each: <em>Apothecary</em>, <em>Kiln</em> and, once the kiln is built, <em>The Beacon</em>. The one
+showing is underlined; a workshop whose area is not open yet is dim, and can still be looked at. A work
+that has something waiting carries a gold tag with 1. Under the row stands the chosen work alone. The
+tab opens on the first work that waits, else on the one it showed last, else on the first workshop
+whose area is open. Clicking the kiln in the camp opens it on the kiln, the Beacon on the Beacon.</p>
+<p>A workshop's panel reads the same for each, in its own words: the kiln fires (<em>Firing a batch</em>,
+<em>Batches fired: 12</em>), the apothecary brews (<em>Brewing a batch</em>, <em>Batches brewed:
+12</em>). For the kiln: until Ember Deep is open it shows only the kiln's name, dim, and <em>Opens with
+Ember Deep</em>. After, it lies in two columns. The left one, from the top: the heading <em>Kiln</em> with the level built at its right
 (<em>Woodpile</em>); the recipe, <em>40 clay + 150 embers &gt; 10 firebrick</em>, each resource with
 its icon, and the real time a batch takes now (<em>2:00</em>, or <em>1:30</em> from the Potter). An
 amount the colony is short of is quieter and says what it holds, <em>(have 12)</em>. Then the state:
@@ -202,7 +211,7 @@ why: <em>The kiln is full</em>, <em>Needs 28 more clay</em>, <em>Needs 30 more e
 <em>Build the kiln first</em>. The right column has one row a level, with what it gives (<em>Holds 2 batches</em>,
 <em>A batch takes 1:30</em>): a tick for each level built and the gold price of the next, a button
 that lights once the colony can pay. At the foot of the left column, the store (<em>In store: 30 firebrick</em>) and the
-batches fired. A batch fired while the tab shows flashes the store's line; a level built rolls the
+batches fired. A batch fired while its panel shows flashes the store's line; a level built rolls the
 level's name. The countdown changes once a real minute.</p>
 <p><strong>The kiln in the camp.</strong> Left of the tents, once built, the kiln stands in the camp
 and looks like its level: a clay oven, then a brick kiln with a woodpile, then the potter's works under
@@ -220,15 +229,38 @@ The kiln and the potter are a first pass of the art.</p>
 <div class="cards"><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The kiln, level 1: a clay oven" title="Kiln" style="width:96px;height:80px;background-image:url(sprites/props/camp_kiln.png);background-position:-0px 0;background-size:1152px 80px"></span></span><figcaption><strong>Kiln</strong>A clay oven</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The kiln, level 2: a brick kiln and a woodpile" title="Woodpile" style="width:96px;height:80px;background-image:url(sprites/props/camp_kiln.png);background-position:-96px 0;background-size:1152px 80px"></span></span><figcaption><strong>Woodpile</strong>A brick kiln and a woodpile</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The kiln, level 3: the potter's works" title="Potter" style="width:96px;height:80px;background-image:url(sprites/props/camp_kiln.png);background-position:-192px 0;background-size:1152px 80px"></span></span><figcaption><strong>Potter</strong>A roof and a shelf of pots</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The kiln, level 4: the great kiln" title="Clay store" style="width:96px;height:80px;background-image:url(sprites/props/camp_kiln.png);background-position:-288px 0;background-size:1152px 80px"></span></span><figcaption><strong>Clay store</strong>Two chimneys and a lean-to</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The potter" title="The potter" style="width:64px;height:64px;background-image:url(sprites/keepers/potter.png),url(sprites/keepers/potter.png),url(sprites/keepers/potter.png),url(sprites/keepers/potter.png);background-position:-192px 0,-128px 0,-64px 0,-0px 0;background-size:256px 64px,256px 64px,256px 64px,256px 64px"></span></span><figcaption><strong>The potter</strong>Keeps the kiln</figcaption></figure></div>
 <p id="waiting"><strong>Something waiting.</strong> The works ask for a look every couple of hours,
 so the game says when there is something to do. The Camp button's gold tag counts, besides the upgrades
-the party can pay for and the heroes it can recruit: each hero back with a haul; 1 while the kiln is
-built, idle and the colony has a batch's clay and embers; and 1 while the Beacon's next stage can be
-paid. The tab that holds each is marked too: the Heroes tab's button with the number of heroes back,
-the Works tab's with 1 or 2 for the idle kiln and the stage. These marks show with the Camp open, on
+the party can pay for and the heroes it can recruit: each hero back with a haul; 1 for each workshop
+built, idle and with a batch's worth in the purse (the kiln's clay and embers, the apothecary's
+glowcaps and old bones); and 1 while the Beacon's next stage can be paid. The tab that holds each is
+marked too: the Heroes tab's button with the number of heroes back, the Works tab's with the idle
+workshops and the stage, and in the Works tab's row each work that waits. These marks show with the Camp open, on
 the tab shown as well, and go when there is nothing left to count; the Camp button's tag shows nothing
 while the Camp is open. The "While you were away" report tells the works too: <em>2 heroes came back
-from gathering.</em>, <em>The kiln fired 3 batches: 30 firebrick.</em>, and last, in gold, what waits
-as the game opens, <em>The kiln stands idle.</em> and <em>The Beacon's Tower can be built.</em>, each
+from gathering.</em>, each workshop that made something in its own words (<em>The apothecary brewed 3
+batches: 18 tonics.</em>, <em>The kiln fired 3 batches: 30 firebrick.</em>), and last, in gold, what
+waits as the game opens, <em>The apothecary stands idle.</em>, <em>The kiln stands idle.</em> and <em>The Beacon's Tower can be built.</em>, each
 only when there is something to say.</p>
+<h2 id="apothecary">The apothecary</h2>
+<p>The camp's second workshop, and the first to open: once the Old Crypt is open, about two hours in,
+the apothecary can be built for gold, then raised three times. It takes a batch of <strong>40 glowcaps
+and 40 old bones</strong>, paid as the batch is queued, and brews it into <strong>6 tonics</strong>.
+Tonics are a material, like firebrick: kept in the apothecary's own store, not in the purse. What they
+buy comes later; for now they gather in the store. It works as the kiln does: one batch at a time,
+on the game's clock and while the game is closed, nothing to collect; it counts every batch brewed.</p>
+<div class="table-wrap"><table class="num">
+  <tr><th>Level</th><th>Name</th><th>Gold</th><th>Batches held</th><th>A batch takes (game minutes)</th><th>Real time</th></tr>
+  <tr><td>1</td><td>Apothecary</td><td>3,000</td><td>1</td><td>180</td><td>2 hours</td></tr>
+  <tr><td>2</td><td>Drying rack</td><td>40,000</td><td>2</td><td>180</td><td>2 hours</td></tr>
+  <tr><td>3</td><td>Herbalist</td><td>250,000</td><td>2</td><td>135</td><td>1 hour 30</td></tr>
+  <tr><td>4</td><td>Cellar</td><td>900,000</td><td>4</td><td>135</td><td>1 hour 30</td></tr>
+</table></div>
+<p>Its panel on the Works tab is the kiln's, in its own words: <em>Opens with the Old Crypt</em> until
+then, <em>40 glowcaps + 40 old bones &gt; 6 tonics</em>, <em>Brewing a batch, done in 0:48</em>,
+<em>Needs 28 more glowcaps</em>, <em>The apothecary is full</em>, <em>In store: 18 tonics</em> and
+<em>Batches brewed: 12</em>.</p>
+<div class="note"><p><strong>Not built yet</strong> <span class="tag planned">Planned</span>: what
+tonics buy (draughts for the party, a second great work), and the apothecary standing in the camp with
+its keeper.</p></div>
 <h2 id="beacon">The Beacon</h2>
 <p>The colony's first great work, and what firebrick is for. It is raised in four stages, in order, each
 paid in firebrick from the kiln's store the moment it is built: one stage at a time, and only when the
@@ -251,12 +283,12 @@ hours, most of what the kiln burns, and the rest of the game keeps its pace: no 
 economy moves by more than 2%. The numbers are in <code>docs/balance.md</code>, "After spec 260".</p>
 <p>Its light reaches the labyrinth: what each stage does there is on
 <a href="loop.html">The loop</a>, under the stage's black.</p>
-<p><strong>Raising it.</strong> Once the kiln is built, the Works tab shows the Beacon under the kiln's two
-columns: <em>The Beacon</em> with <em>stage 2 of 4</em> at its right, then a row a stage with its name and
+<p><strong>Raising it.</strong> Once the kiln is built, the Works tab's row offers <em>The Beacon</em>,
+which shows alone: <em>The Beacon</em> with <em>stage 2 of 4</em> at its right, then a row a stage with its name and
 what it gives, a tick for each built, a button worded with the next stage's price (<em>300 firebrick</em>,
 lit once the store holds it) and the later prices dim. Under the rows, how far the store is:
 <em>Have 30 of 300 firebrick. 27 more batches.</em> (the kiln's batches still to fire, rounded up), or
-<em>Ready to build.</em> In the small window the tab scrolls down to it; in the large one it all shows.</p>
+<em>Ready to build.</em> It all shows, in the small window as in the large.</p>
 <p><strong>The Beacon in the camp.</strong> Right of the tents, once the kiln is built, the Beacon's plot is
 marked out with stakes and rope. Each stage raised stands there: a stone footing, the tower under
 scaffold, the tower with its lamp room's window lit, and the finished Beacon with braziers on its
@@ -265,7 +297,7 @@ camp, a loop of four frames two a second, the lamp's glow swelling and easing wi
 behind the tents and the heroes. It moves only while the Camp is open. A stage raised while the Camp
 is open swells the Beacon for a moment in its new look and a banner names the stage, its line under
 it. Point at it for <em>Stage 2 of 4: Tower. Next: Lamp room for 300 firebrick.</em>; click it for the
-Works tab. The art is a first pass.</p>
+Works tab, on the Beacon. The art is a first pass.</p>
 <div class="cards"><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The Beacon's plot: stakes and rope" title="Plot" style="width:128px;height:90px;background-image:url(sprites/props/camp_beacon.png);background-position:-0px 0;background-size:1152px 90px"></span></span><figcaption><strong>Plot</strong>Marked out once the kiln stands</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Stage 1: a stone footing" title="Footing" style="width:128px;height:90px;background-image:url(sprites/props/camp_beacon.png);background-position:-128px 0;background-size:1152px 90px"></span></span><figcaption><strong>Footing</strong>A stepped stone base</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Stage 2: the tower under scaffold" title="Tower" style="width:128px;height:90px;background-image:url(sprites/props/camp_beacon.png);background-position:-256px 0;background-size:1152px 90px"></span></span><figcaption><strong>Tower</strong>The tower, scaffold at its top</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Stage 3: the lamp room, its window lit" title="Lamp room" style="width:128px;height:90px;background-image:url(sprites/props/camp_beacon.png);background-position:-384px 0;background-size:1152px 90px"></span></span><figcaption><strong>Lamp room</strong>A gallery and a lit window</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Stage 4: the Beacon, its lamp burning" title="The light" style="width:128px;height:90px;background-image:url(sprites/props/camp_beacon.png);background-position:-512px 0;background-size:1152px 90px"></span></span><figcaption><strong>The light</strong>The spire, braziers and the lamp</figcaption></figure></div>
 <h2 id="upgrades">Camp upgrades</h2>
 <p>Five camp upgrades lift every hero at once, for good. Each rank adds the same amount, and the bonuses add
@@ -674,6 +706,7 @@ carries a gold tag, which blinks, counting the upgrades the party can pay for, o
     <li>259 Something is waiting</li>
     <li>261 The kiln and its potter in the camp</li>
     <li>262 The Beacon's light in the labyrinth</li>
+    <li>266 The apothecary, and a Works tab for many works</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="levels.html">&larr; Levels and skills</a><a href="monsters.html">Monsters &rarr;</a></nav>
