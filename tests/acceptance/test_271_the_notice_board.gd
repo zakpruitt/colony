@@ -1,10 +1,12 @@
-extends ColonyTest
+extends SidePathFixture
 ## Acceptance tests for specs/271-the-notice-board/spec.md, one per requirement.
 
 const SEED: int = 7
 const TONIC: StringName = &"tonic"
 const FIREBRICK: StringName = &"firebrick"
 const OTHER_AREA: StringName = &"claypits"
+## The level the party is raised to before it opens a cache: every hero can open every gate.
+const SKILLED: int = 12
 ## R1's table: kind, count, gold in kills, material, material count.
 const TABLE: Array[Array] = [
 	[RequestDef.Kind.KILLS, 120, 40, &"", 0],
@@ -110,14 +112,15 @@ static func _event_for(kind: RequestDef.Kind, tick: int) -> SimEvent:
 	return SimEvent.new(by_kind[kind], tick, source, -1, 0)
 
 
-## What handing [param def] in pays in [param sim] now: that many average kills of the stage the
-## party is on, grown as a cache's gold is.
-static func _gold_of(sim: Simulation, def: RequestDef) -> int:
+## What handing [param def], a request for [param area], in pays in [param sim] now: that many
+## average kills of the stage the party is on, grown by the gold upgrades and by [param area]'s
+## mastery.
+static func _gold_of(sim: Simulation, def: RequestDef, area: StringName) -> int:
 	var run: Expedition = sim.expedition
 	var value: Vector2 = QuestDef.kill_value(run.level_at(run.depth))
 	var base: int = maxi(roundi(def.gold_kills * value.x), 1)
 	var factor: float = sim.upgrades.multiplier(UpgradeDef.Stat.GOLD)
-	return roundi(base * factor * run.mastery.bonus(run.place))
+	return roundi(base * factor * run.mastery.bonus(area))
 
 
 ## Applies the board alone, with no events, from [param from] to [param to], both included.
@@ -300,24 +303,16 @@ func test_r3_counting() -> void:
 	for place: int in Requests.PLACES:
 		assert_eq(fresh.requests.progress_at(place), 0, "place %d counts nothing of it" % place)
 
-	# Counted through the simulation: kills before the board opens are not counted, those after are.
-	var played: Simulation = Simulation.new(SEED)
-	var early_kills: int = 0
-	for e: SimEvent in run_ticks(played, 3000):
-		if e.kind == SimEvent.Kind.DIED and e.source_id >= Expedition.FIRST_MONSTER_ID:
-			early_kills += 1
-	assert_gt(early_kills, 0, "(the party killed before the board opened)")
-	played.expedition.travel.guardians_beaten[played.expedition.place] = true
-	played.step()
-	played.drain_events()
+	# Counted through the simulation: kills, and a cache opened.
+	var played: Simulation = _open_game()
 	played.requests.restore(0, kills.id, played.expedition.place, 0, 0)
-	assert_eq(played.requests.progress_at(0), 0, "nothing from before")
 	var counted: int = 0
 	for e: SimEvent in run_ticks(played, 3000):
 		if e.kind == SimEvent.Kind.DIED and e.source_id >= Expedition.FIRST_MONSTER_ID:
 			counted += 1
 	assert_gt(counted, 0, "(and after)")
 	assert_eq(played.requests.progress_at(0), mini(counted, kills.count), "every kill after")
+	_check_caches_played()
 
 	# Done on the step of the last, with the event, and no further.
 	var last: Simulation = _open_game()
@@ -337,6 +332,29 @@ func test_r3_counting() -> void:
 	assert_eq(last.requests.progress_at(0), kills.count, "and nothing counts past its count")
 
 
+## A party that opens a cache on its way to stage 2 moves a caches request of its area by each
+## cache opened, and one of another area by none.
+func _check_caches_played() -> void:
+	var ahead: Vector2i = _find(1, false)
+	var going: Simulation = winding_simulation(ahead.x)
+	raise_party(going, SKILLED)
+	var here: StringName = going.expedition.place
+	going.expedition.travel.guardians_beaten[here] = true
+	going.expedition.travel.open[OTHER_AREA] = true
+	going.step()
+	var caches: RequestDef = _request_of(RequestDef.Kind.CACHES)
+	going.requests.restore(0, caches.id, here, 0, 0)
+	going.requests.restore(1, caches.id, OTHER_AREA, 0, 0)
+	_stand_before(going, 1, ahead.y, 1)
+	going.set_target_depth(2)
+	var run: Expedition = going.expedition
+	var events: Array[SimEvent] = _events_until(going, func() -> bool: return run.depth == 2, 6000)
+	var opened: int = _of_kind(events, SimEvent.Kind.CACHE_OPENED).size()
+	assert_gt(opened, 0, "(the party opened a cache)")
+	assert_eq(going.requests.progress_at(0), mini(opened, caches.count), "each cache opened here")
+	assert_eq(going.requests.progress_at(1), 0, "none for another area")
+
+
 # --- R4 ------------------------------------------------------------------------
 
 
@@ -347,7 +365,7 @@ func test_r4_handing_in() -> void:
 	sim.requests.restore(0, def.id, sim.expedition.place, def.count, 0)
 	sim.requests.restore(1, plain.id, sim.expedition.place, 0, 0)
 	sim.requests.restore(2, plain.id, OTHER_AREA, plain.count, 0)
-	var gold: int = _gold_of(sim, def)
+	var gold: int = _gold_of(sim, def, sim.expedition.place)
 	assert_gt(gold, 0, "(it pays gold)")
 	var before: int = sim.party.gold
 	sim.requests.hand_in(0)
@@ -454,6 +472,7 @@ func test_r6_asked() -> void:
 	sim.requests.restore(0, &"", &"", 0, 1234)
 	sim.requests.restore(1, going.id, OTHER_AREA, 2, 0)
 	sim.requests.restore(2, done.id, here, done.count, 0)
+	sim.expedition.mastery.restore(OTHER_AREA, AreaMastery.KILLS * 9)
 	assert_true(sim.requests.is_open(), "open")
 	assert_eq(
 		_answers(sim.requests),
@@ -467,8 +486,17 @@ func test_r6_asked() -> void:
 		"each place's answers"
 	)
 	assert_eq(sim.requests.gold_at(0), 0, "an empty place pays nothing")
-	assert_eq(sim.requests.gold_at(1), _gold_of(sim, going), "one in progress: what it would pay")
-	assert_eq(sim.requests.gold_at(2), _gold_of(sim, done), "a done one: what it pays")
+	assert_eq(
+		sim.requests.gold_at(1),
+		_gold_of(sim, going, OTHER_AREA),
+		"one in progress: what it would pay, grown by its own area's mastery"
+	)
+	assert_ne(
+		sim.requests.gold_at(1),
+		_gold_of(sim, going, here),
+		"(not by the mastery of the area the party is in)"
+	)
+	assert_eq(sim.requests.gold_at(2), _gold_of(sim, done, here), "a done one: what it pays")
 	assert_gt(sim.requests.gold_at(2), sim.requests.gold_at(1), "(a bigger request pays more)")
 
 
@@ -480,7 +508,7 @@ func test_r7_saved() -> void:
 	var going: RequestDef = _request_of(RequestDef.Kind.KILLS)
 	var done: RequestDef = _request_of(RequestDef.Kind.GUARDIAN)
 	sim.requests.restore(0, going.id, sim.expedition.place, 17, 0)
-	sim.requests.restore(1, done.id, OTHER_AREA, done.count, 0)
+	sim.requests.restore(1, done.id, sim.expedition.place, done.count, 0)
 	sim.requests.restore(2, &"", &"", 0, 4321)
 	var saved: Dictionary = _through_json(sim.to_save())
 	assert_true(saved.has("requests"), "an open board is saved")
@@ -521,6 +549,16 @@ func test_r7_saved() -> void:
 		[{"request": going_id, "area": "claypits", "progress": -1, "wait": 0}, ".progress: -1"],
 		[{"request": going_id, "area": "claypits", "progress": 9999, "wait": 0}, ".progress: 9999"],
 		[{"request": "", "area": "", "progress": 0, "wait": "soon"}, ".wait: missing"],
+		[{"request": going_id, "area": "ember_deep", "progress": 0, "wait": 0}, ".area: 'ember"],
+		[
+			{
+				"request": String(_request_of(RequestDef.Kind.GUARDIAN, true).id),
+				"area": "claypits",
+				"progress": 0,
+				"wait": 0
+			},
+			".area: the guardian of 'claypits'"
+		],
 	]
 	for row: Array in bad_places:
 		var board: Dictionary = good.duplicate(true)

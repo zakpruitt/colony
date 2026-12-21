@@ -69,6 +69,11 @@ static func check(problems: PackedStringArray, data: Dictionary) -> void:
 		problems.append("requests.places: not a list of %d places" % Requests.PLACES)
 		return
 	var seen: Dictionary[String, bool] = {}
+	var open_areas: Variant = data.get("open_areas")
+	var beaten: Variant = data.get("guardians_beaten")
+	var known: Array = [
+		open_areas if open_areas is Array else null, beaten if beaten is Array else null
+	]
 	for i: int in Requests.PLACES:
 		var where: String = "requests.places[%d]" % i
 		var entry: Variant = (places as Array)[i]
@@ -76,6 +81,7 @@ static func check(problems: PackedStringArray, data: Dictionary) -> void:
 			problems.append("%s: not a place (request, area, progress, wait)" % where)
 			continue
 		_check_place(problems, entry as Dictionary, where, seen)
+		_check_reach(problems, entry as Dictionary, where, known)
 
 
 ## Adds a problem for an unknown request or area, a request on the board twice, a progress
@@ -112,3 +118,27 @@ static func _check_place(
 	elif SaveChecks.whole(progress) < 0:
 		problems.append("%s.progress: %d is below 0" % [where, SaveChecks.whole(progress)])
 	SaveChecks.check_whole(problems, entry, "wait", 0, where + ".")
+
+
+## Adds a problem for a request whose area is not among the save's open areas, and for a
+## [code]GUARDIAN[/code] request whose area's guardian the save has not beaten. [param known]
+## holds the save's [code]open_areas[/code] and [code]guardians_beaten[/code], each null when
+## unreadable (their own checks name that).
+static func _check_reach(
+	problems: PackedStringArray, entry: Dictionary, where: String, known: Array
+) -> void:
+	var id: Variant = entry.get("request")
+	var area: Variant = entry.get("area")
+	if typeof(id) != TYPE_STRING or typeof(area) != TYPE_STRING:
+		return
+	var def: RequestDef = Content.request(StringName(id as String))
+	if def == null or Content.area(StringName(area as String)) == null:
+		return
+	if known[0] != null and not (known[0] as Array).has(area):
+		problems.append("%s.area: '%s' is not open" % [where, area])
+	elif (
+		def.kind == RequestDef.Kind.GUARDIAN
+		and known[1] != null
+		and not (known[1] as Array).has(area)
+	):
+		problems.append("%s.area: the guardian of '%s' is not beaten" % [where, area])

@@ -14,6 +14,8 @@ const PLACES: int = 3
 ## Game minutes a place stays empty after a request is handed in, and after one is taken down.
 const PAID_MINUTES: int = 60
 const DISMISSED_MINUTES: int = 180
+## Game minutes an empty place waits before it tries again when no request could be drawn.
+const RETRY_MINUTES: int = 60
 
 const _HAND_IN: int = 0
 const _DISMISS: int = 1
@@ -97,8 +99,8 @@ func wait_at(place: int) -> int:
 
 
 ## The gold handing in the request at [param place] would pay now: its kills' worth of the
-## stage the party is on, grown by the gold upgrades and the area's mastery as a cache's gold is.
-## 0 when the place is empty.
+## stage the party is on, grown by the gold upgrades and the mastery of the request's own area, as
+## a cache's gold is by its area's. 0 when the place is empty.
 func gold_at(place: int) -> int:
 	if not _has(place):
 		return 0
@@ -106,8 +108,7 @@ func gold_at(place: int) -> int:
 	var value: Vector2 = QuestDef.kill_value(_expedition.level_at(_expedition.depth))
 	var base: int = maxi(roundi(def.gold_kills * value.x), 1)
 	var grown: float = (
-		_party.upgrades.multiplier(UpgradeDef.Stat.GOLD)
-		* _expedition.mastery.bonus(_expedition.place)
+		_party.upgrades.multiplier(UpgradeDef.Stat.GOLD) * _expedition.mastery.bonus(_areas[place])
 	)
 	return roundi(base * grown)
 
@@ -246,7 +247,8 @@ func _empty(place: int, minutes: int) -> void:
 
 
 ## Draws a request and its area for the empty [param place] from the game's seed, the place and
-## the tick. Nothing when no request can be drawn. Returns [param told] as [method _count] does.
+## the tick. When none can be drawn the place waits [constant RETRY_MINUTES]. Returns
+## [param told] as [method _count] does.
 func _post(place: int, tick: int, told: Array[SimEvent]) -> Array[SimEvent]:
 	var rng: SimRng = SimRng.new(_seed).fork("request/%d/%d" % [place, tick])
 	var open: Array[StringName] = _expedition.travel.open_ids()
@@ -265,6 +267,7 @@ func _post(place: int, tick: int, told: Array[SimEvent]) -> Array[SimEvent]:
 		choices.append(id)
 		total += def.weight
 	if choices.is_empty() or open.is_empty():
+		_waits[place] = RETRY_MINUTES * 60 * Simulation.TICKS_PER_SECOND
 		return told
 	var roll: int = rng.next_int(1, total)
 	var chosen: StringName = choices[-1]

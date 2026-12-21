@@ -1046,14 +1046,16 @@ loads on either with the same progress.
   one with a material only when a built workshop's `output` is it) and an area drawn evenly from the
   open ones (the beaten ones for `GUARDIAN`), from `SimRng.new(seed).fork("request/<place>/<tick>")`.
   `gold_at` is `gold_kills` average kills (`QuestDef.kill_value`) of the stage the party is on, at
-  least 1, grown by the gold multiplier and the area's mastery, as a cache's gold is. Events:
+  least 1, grown by the gold multiplier and the mastery of the request's own area. A place with
+  nothing to draw waits `RETRY_MINUTES` before it tries again. Events:
   `REQUEST_POSTED`, `REQUEST_DONE`, `REQUEST_PAID` (`amount` the gold) and `REQUEST_DISMISSED`, each
   with `source_id` the place and `target_id` the request's place in `Content.request_ids()`. It adds a
   hash part only once open. `RequestSave` (`sim/request_save.gd`) writes `requests`
   (`{"open", "places"}`, each place `{"request", "area", "progress", "wait"}`) only once open, and is
   read after `AreaSave`: a save without it opens the board at once (empty places, filled on the first
   step) when a guardian is beaten in it. Refused by name: an unknown request or area, a request in two
-  places, a progress outside 0 to its count, a wait below 0 (`requests.places[i].…`).
+  places, a progress outside 0 to its count, a wait below 0, an area not among `open_areas`, and
+  a `GUARDIAN` request for an area not in `guardians_beaten` (`requests.places[i].…`).
 - **The Works tab (specs 256, 266).** `WorksTab` (`game/ui/windows/works_tab.gd`) is the Camp's
   fifth tab, view only, and keeps only a row and which panel shows. The row is one quiet
   `UiButton` a work (`work_buttons`, as `works_offered()` has them): every workshop in
