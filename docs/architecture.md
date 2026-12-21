@@ -698,6 +698,23 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   (`_seat_seen`, one `ShownValues` a seat), so the other figures keep their phase; a change of who
   is benched makes every seat again. The words under a seat (time, haul or name) are `_word_name`'s, worked
   out again only when the minutes left or the haul change.
+- **Tales told** (spec 267). `TripTale` (`game/ui/windows/camp/`) is the one place a trip's knack,
+  chance, find and tale are worded: `told` fills a tale's `{hero}` with `who` (`the Ranger`, a
+  capital where a sentence starts) for the card, the bubble, the tips, the journal and the away
+  report alike. `TripPanel` stars the knack area's button (an overridden `normal` stylebox moves its
+  icon and words `STAR_ROOM` in; the star is painted from the button's `draw` signal and recorded
+  in `star_drawn`), says the knack under the buttons and ends each trip's row with
+  `TripTale.chance_text`. `RosterTab` words a card back with `back_text` and its Collect's tip with
+  `collect_tip`, seeing the find and tale among what it is made from, and bursts the card on a fresh
+  `TRIP_FIND`. `CampTales`, a child of `CampScene` over the figures, keeps one `SpeechBubble` (the
+  world's own, used without `SpeechBubbles`): `refresh` queues each seated hero back with a tale not
+  heard since `opened` (from `look_from_start`), `advance` shows one at a time for 5 s and stands it
+  at its seat's `place_of`, so it pans and clips with the scene; with no bubble it does nothing. The
+  simulation forgets a trip's tale and find as it gives them, so the `Journal` keeps each hero's
+  (`_backs`) from `TRIP_ENDED`, and from the bench as it is set up, and writes one gold line on
+  `TRIP_COLLECTED`; a fresh `TRIP_FIND` of gold makes its parent `Hud`'s purse glint
+  (`Purse.landed`). `AwayReplay` notes each find in `AwayReport.finds` as its trip ends, and
+  `AwayStory` tells up to three after the count of heroes back.
 - **Milestones** (spec 066, `game/ui/frame/milestones.gd`): `Main` makes a `Milestones` node that hears
   every event of the world's (`World.listeners`) and marks the run's biggest events through `UiMoment`: a guardian slain
   gets a banner with the guardian's sprite (`Milestones.guardian_picture`, every part of its sheet
