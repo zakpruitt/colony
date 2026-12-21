@@ -1827,3 +1827,133 @@ to come about two thirds of an hour later, the hour of income the colourway is w
 as the income grows.
 
 Under R2's 1.5 hours on every seed.
+
+## After spec 260: the camp works
+
+Spec 260 makes the headless run play the camp works (gathering trips, the kiln and the Beacon) as a
+player who looks in every two real hours, and moves the works' own numbers until the kiln and the
+Beacon fall where they should in the 300-hour economy without moving anything already approved.
+Numbers only: the trips' hauls, the kiln's level prices and its batch's clay, and the Beacon's stage
+prices. Measured on 2026-12-20.
+
+```
+python tools/dev.py sim --seed=N --minutes=27000 --buy-upgrades --spend-talents --winding --travel --recruit --rotate --gather --works --series=900
+```
+
+`--works` (and `--works-look=H`, a look every H real hours instead of two) is new. At each look the
+run collects every benched hero back (one due back on the step its commands take effect counts as
+back), sends every benched hero with no trip on the short trip (the longest trip no longer than the
+look) to the open area of the resource the kiln's next batch is shortest of, else of the one the
+Colony's next rank is shortest of, else of the one the party holds least of; builds the kiln's next
+level when the gold is there, fills its queue, and raises every Beacon stage the store pays for.
+Under `--rotate` a benched hero below the cap is kept at camp once the four are capped, so the
+rotation can send it down (a hero with a trip cannot be swapped). The summary gains `trips`,
+`hauled` (by resource), `batches` (fired), `firebrick` (in the store at the end), `kiln_levels` and
+`beacon_stages` (the real hours each was built, null if never); each `--series` row gains
+`firebrick` and `beacon`, and `--table` prints both columns and the works' lines after the
+milestones. Without `--works` a run is what it was: seed 3 over 60 game minutes prints the same
+summary, byte for byte, as `dev` before the change, and the three runs without it below are 248's.
+Times are on the look's two-hour grain.
+
+### Before: the placeholder numbers
+
+The same command on the works as specs 253, 255 and 257 left them (hauls 60, 96 and 144 at level
+50; a batch of 400 clay and 150 embers; the kiln's levels 20,000, 40,000, 60,000 and 120,000 gold;
+the Beacon 10, 30, 60 and 150 firebrick):
+
+| Milestone | Band | Seed 1 | Seed 2 | Seed 3 | Mean |
+|---|---|---|---|---|---|
+| The kiln built | 7–12 h | 8 h | 6 h | 8 h | 7.33 h |
+| The kiln's last level | 60–100 h | 24 h | 26 h | 28 h | 26.00 h (outside) |
+| The Beacon's footing | 12–25 h | 12 h | 10 h | 12 h | 11.33 h (outside) |
+| The Beacon's light | 160–240 h | 172 h | 170 h | 168 h | 170.00 h |
+
+The bench's 585 to 588 short trips brought 38,229 to 39,871 clay, half as much again as the party
+gathers in 300 hours (48 to 56% more clay), and the Colony was maxed 6.8 hours sooner on average
+(seed 1 29 hours sooner, seed 2 6.5 later). Gold is not what holds the kiln back: by 26 hours the
+whole of its 240,000 is an hour of income, so its last level came when the Colony's ranks first left
+the gold alone. The light came at 170 hours only because the kiln was starved of clay and fired 93
+to 98 batches; it held at most two hours of firing.
+
+### After: the table of R3
+
+| Milestone | Band | Seed 1 | Seed 2 | Seed 3 | Mean |
+|---|---|---|---|---|---|
+| The kiln built | 7–12 h | 12 h | 8 h | 12 h | 10.67 h |
+| The kiln's last level | 60–100 h | 68 h | 68 h | 70 h | 68.67 h |
+| The Beacon's footing | 12–25 h | 22 h | 16 h | 22 h | 20.00 h |
+| The Beacon's light | 160–240 h | 216 h | 216 h | 212 h | 214.67 h |
+
+Every mean inside its band and no seed outside it. Each level and stage, in real hours:
+
+| Seed | Kiln, Woodpile, Potter, Clay store | Footing, Tower, Lamp room, The light | Trips | Batches fired | Firebrick left at 300 h |
+|---|---|---|---|---|---|
+| 1 | 12, 30, 48, 68 | 22, 52, 108, 216 | 588 | 172 | 560 |
+| 2 | 8, 36, 44, 68 | 16, 52, 108, 216 | 588 | 171 | 550 |
+| 3 | 12, 24, 46, 70 | 22, 48, 104, 212 | 589 | 174 | 580 |
+
+### R4: what the works move
+
+| Milestone | Without `--works` (1, 2, 3) | Mean | With `--works` (1, 2, 3) | Mean | Moved |
+|---|---|---|---|---|---|
+| The Claypits open | 0.38, 0.38, 0.35 | 0.37 h | 0.38, 0.38, 0.35 | 0.37 h | +0.0% |
+| The Old Crypt open | 2.33, 2.03, 1.96 | 2.11 h | 2.33, 2.03, 1.96 | 2.11 h | +0.0% |
+| Ember Deep open | 6.84, 5.01, 6.13 | 5.99 h | 6.84, 5.01, 6.13 | 5.99 h | +0.0% |
+| The Deep Maw beaten | 13.69, 14.18, 13.91 | 13.93 h | 13.83, 14.27, 13.24 | 13.78 h | -1.1% |
+| The Camp maxed | 37.06, 40.59, 37.30 | 38.32 h | 37.33, 40.89, 37.64 | 38.62 h | +0.8% |
+| Four heroes at 100 | 138.14, 121.18, 121.68 | 127.00 h | 138.06, 122.34, 123.05 | 127.82 h | +0.6% |
+| The Colony maxed | 283.61, 263.07, 225.35 | 257.34 h | 294.96, 263.66, 226.41 | 261.68 h | +1.7% |
+| All eight at 100 | 219.06, 229.44, 192.39 | 213.63 h | 216.59, 229.42, 192.87 | 212.96 h | -0.3% |
+
+Every milestone within 5% on the mean. Seed 1's Colony moved most (11 hours later): its last ranks
+wait on resources, and a run that differs by a fight here or there lands them a few hours apart
+(248's "a seed moves by 15 hours or more on any small change").
+
+What the party gathered over the 300 hours (drops, as `resources_gathered` counts them) and what the
+trips hauled, against the run without the works:
+
+| Seed | Resource | Without | With: drops | With: hauled | With / without |
+|---|---|---|---|---|---|
+| 1 | clay | 84,861 | 84,524 | 7,433 | +8.4% |
+| 1 | old bones | 85,602 | 81,952 | 2,288 | -1.6% |
+| 1 | glowcaps | 80,440 | 78,211 | 1,433 | -1.0% |
+| 1 | embers | 3,029,524 | 2,900,880 | 0 | -4.2% |
+| 2 | clay | 90,874 | 89,449 | 7,874 | +7.1% |
+| 2 | old bones | 90,685 | 87,079 | 1,760 | -2.0% |
+| 2 | glowcaps | 86,686 | 83,462 | 1,660 | -1.8% |
+| 2 | embers | 3,179,586 | 3,204,586 | 0 | +0.8% |
+| 3 | clay | 97,523 | 94,906 | 8,448 | +6.0% |
+| 3 | old bones | 98,171 | 94,640 | 1,056 | -2.5% |
+| 3 | glowcaps | 93,163 | 89,513 | 1,797 | -2.0% |
+| 3 | embers | 3,833,116 | 3,847,962 | 0 | +0.4% |
+
+At most 8.4% more of any resource, under R4's 15%.
+
+### What moved, and why
+
+| Number | Before | After | Why |
+|---|---|---|---|
+| Hauls (short, day, long trip, at level 50) | 60, 96, 144 | 15, 24, 36 | Four benched heroes on a short trip every look make some 580 trips in 300 hours whatever the haul; at 60 they brought 38,000 clay, half again the party's own. A quarter of it is some 7,500 to 8,500, about what the kiln burns. An hour still falls with length (7.5, 6, 4.5). |
+| A batch's clay | 400 | 40 | The kiln is meant to be held back by its time, not by clay the trips cannot bring: at 40 the four trips of a look (some 70 clay from level 50) outrun what the Clay store fires in two hours (1.3 batches, 53 clay). Embers stay at 150, a breath of what Ember Deep gives. |
+| The kiln's gold (Kiln, Woodpile, Potter, Clay store) | 20,000, 40,000, 60,000, 120,000 | 25,000, 150,000, 400,000, 1,200,000 | `--buy-upgrades` spends the gold as it comes on the cheapest rank, so a level is bought at the first look the gold held reaches its price: the gold held passes 1,200,000 near 70 hours, as the Colony's ranks begin to wait on resources. 30,000 put the first level at 12 to 14 hours, 12,000 and 20,000 at 6 to 8. |
+| The Beacon (Footing, Tower, Lamp room, The light) | 10, 30, 60, 150 | 20, 120, 300, 720 | From the Clay store on the kiln fires a batch every 1.5 hours; 1,160 firebrick is 116 batches, (116 − 4) × 1.5 = 168 hours of firing at the last level, which with the slower levels before brings the light near 215 hours. The footing at 20 is two batches of the first level, which fires one batch every second look (it holds one, and a batch ends a tick after the look that would queue the next). |
+| A batch's output and time, `finish_at` | 10; 180, 180, 135, 135 minutes; 25, 100, 400 | unchanged | Nothing needed them moved. The kiln fires 171 to 174 batches in 300 hours, so its last finish (400) is not reached; moving it would move spec 261's soot, outside this spec. |
+
+### The rounds
+
+Each round ran the three seeds (12 to 25 minutes a run, two at a time).
+
+| Round | Changed | Kiln built (1, 2, 3) | Last level | Footing | Light |
+|---|---|---|---|---|---|
+| Before | | 8, 6, 8 | 24, 26, 28 | 12, 10, 12 | 172, 170, 168 |
+| 1 | Hauls 15, 24, 36; batch 40 clay; gold 40k, 150k, 400k, 1.2M; Beacon 20, 120, 300, 720 (seed 1) | 12 | 74 | 22 | 216 |
+| 2 | Kiln 30,000; footing 10 (seeds 2, 3) | 14, 12 | 74, 68 | 20, 18 | 216, 212 |
+| 3 | Kiln 12,000 | 8, 6, 8 | 74, 70, 72 | 12, 10, 12 | 210, 214, 212 |
+| 4 | Footing 20 (seed 1) | 8 | 74 | 18 | 212 |
+| 5 | Kiln 20,000 (seeds 1, 2) | 8, 6 | 70, 66 | 18, 16 | 214, 216 |
+| 6 | Kiln 25,000: the table above | 12, 8, 12 | 68, 68, 70 | 22, 16, 22 | 216, 216, 212 |
+
+The light and the last level hardly moved from the first round: they are set by the kiln's firing
+time and the gold held past 60 hours. The kiln's first level and the footing are set by the gold
+held at the looks between 6 and 14 hours, which jumps as ranks are bought, so they move in steps of
+the look.
