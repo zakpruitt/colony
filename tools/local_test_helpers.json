@@ -24,14 +24,6 @@
       "tests/unit/ability_kit_test_base.gd"
     ]
   },
-  "_camp_with": {
-    "reason": "three camp builders, each with its own state: every upgrade's rank and a bench, the kiln's, the apothecary's",
-    "scripts": [
-      "tests/acceptance/test_252_upgrades_as_things.gd",
-      "tests/acceptance/test_261_the_kiln_and_its_potter.gd",
-      "tests/acceptance/test_272_the_apothecary_in_the_camp.gd"
-    ]
-  },
   "_check_fits": {
     "reason": "three checks of different things fitting: a hero window, the orders panel, the game's window",
     "scripts": [
@@ -167,14 +159,6 @@
       "tests/acceptance/test_074_one_list_of_windows_and_keys.gd"
     ]
   },
-  "_sheet": {
-    "reason": "three helpers on different things: a side quest's texture, the front hero window, the apothecary's PixelSheet",
-    "scripts": [
-      "tests/acceptance/test_028_seeing_side_quests.gd",
-      "tests/acceptance/test_055_the_tree_on_the_sheet.gd",
-      "tests/acceptance/test_272_the_apothecary_in_the_camp.gd"
-    ]
-  },
   "_situation": {
     "reason": "each spec puts the expedition in the situation its tests need: different arguments and what it advances",
     "scripts": [
@@ -217,14 +201,6 @@
       "tests/acceptance/talent_tree_test_base.gd",
       "tests/acceptance/test_059_shop_map_and_tally_windows.gd",
       "tests/support/hud_fixture.gd"
-    ]
-  },
-  "_tip_of": {
-    "reason": "three tips read from different places: the bar's or the tally's, the frame's, the Camp window's title and words",
-    "scripts": [
-      "tests/acceptance/test_045_the_party_tally.gd",
-      "tests/acceptance/test_046_notes_that_stay_true.gd",
-      "tests/acceptance/test_272_the_apothecary_in_the_camp.gd"
     ]
   },
   "_view": {

@@ -1,0 +1,85 @@
+class_name CampFixture
+extends MainFixture
+## A test of a workshop standing in the Camp window's scene ([CampWorkshop]): the main scene with
+## the workshop in the state the test gives it, as a save would, the Camp open and played by hand
+## a frame at a time.
+
+## Ticks a batch has left that no test plays through.
+const BATCH_LONG: int = 1_000_000
+## Frames over which an ease of the camp's pan has surely arrived, at 60 a second.
+const PAN_FRAMES: int = 14
+
+
+## The main scene in [param room], the area that opens [param workshop_id] open, the workshop at
+## [param level] holding [param held] batches (the one in hand with [param left] ticks to go)
+## and having made [param made], the Camp open and drawn. With [param in_view] the camp then
+## looks along to the workshop, as near as it can.
+func _workshop_camp(
+	room: Vector2i,
+	workshop_id: StringName,
+	level: int,
+	held: int = 0,
+	made: int = 0,
+	left: int = BATCH_LONG,
+	in_view: bool = false
+) -> Main:
+	var main: Main = _main(room)
+	var sim: Simulation = main.simulation
+	sim.expedition.travel.open[Content.workshop(workshop_id).opened_by] = true
+	if level > 0:
+		sim.works.restore_workshop(workshop_id, level, held, left, made)
+	main.ui.windows.open_window(ShopWindow.ID)
+	_frame(main, 0)
+	await _frames()
+	if in_view:
+		main.hud.shop.campsite.pan_to(CampSpots.at(workshop_id))
+		for i: int in PAN_FRAMES:
+			_frame(main, 0)
+	_frame(main, 0)
+	await _frames()
+	return main
+
+
+## The sheet [param workshop_id] stands as in the camp.
+static func _workshop_sheet(workshop_id: StringName) -> PixelSheet:
+	return PixelSheet.load_sheet(String(CampWorkshop.row_of(workshop_id).sheet))
+
+
+## How much larger than at rest [param workshop] is: 1 at rest.
+static func _workshop_swell(workshop: CampWorkshop) -> float:
+	return (workshop.body.get_parent() as Node2D).scale.x / CampScene.SCALE
+
+
+## Where the opaque pixels of [param sprite] cover, in [param scene]'s own pixels.
+static func _inked_rect(sprite: Sprite2D, scene: CampScene) -> Rect2:
+	var used: Rect2i = sprite.texture.get_image().get_used_rect()
+	var to_scene: Transform2D = scene.get_global_transform().affine_inverse()
+	to_scene *= sprite.get_global_transform()
+	var corner: Vector2 = to_scene * (sprite.offset + Vector2(used.position))
+	var far: Vector2 = to_scene * (sprite.offset + Vector2(used.end))
+	return Rect2(corner, far - corner).abs()
+
+
+## The seconds, from now, at which [param keeper] begins an attack over [param seconds] of
+## frames of [param main].
+func _attack_starts(main: Main, keeper: CharacterSprite, seconds: float) -> Array[float]:
+	var starts: Array[float] = []
+	var was: bool = keeper.is_attacking()
+	for i: int in roundi(seconds / STEP):
+		_frame(main, 0)
+		var now: bool = keeper.is_attacking()
+		if now and not was:
+			starts.append((i + 1) * STEP)
+		was = now
+	return starts
+
+
+## The title and words of the Camp window's tip over [param box], pointed at.
+func _camp_tip(main: Main, box: Control) -> PackedStringArray:
+	var tip: UiTip = main.hud.shop.tip
+	tip.point_at(box.get_global_rect().get_center())
+	tip.advance(UiTip.DELAY + 0.05)
+	var said := PackedStringArray([tip.shown_title(), tip.shown_text()])
+	tip.point_at(UiTip.NOWHERE)
+	tip.advance(0.0)
+	return said

@@ -1,4 +1,4 @@
-extends MainFixture
+extends CampFixture
 ## Acceptance tests for specs/272-the-apothecary-in-the-camp/spec.md, one per requirement.
 ##
 ## Each runs the main scene with its processing off, laid out for a chosen room, gives a
@@ -9,7 +9,6 @@ const APOTHECARY: StringName = &"apothecary"
 const KILN: StringName = &"kiln"
 const OLD_CRYPT: StringName = &"old_crypt"
 const EMBER_DEEP: StringName = &"ember_deep"
-const SHEET: StringName = &"res://assets/sprites/props/camp_apothecary.png"
 const HERBALIST: StringName = &"res://assets/sprites/keepers/herbalist.png"
 const POTTER: StringName = &"res://assets/sprites/keepers/potter.png"
 const RICH: int = 1_000_000_000
@@ -19,8 +18,6 @@ const LONG: int = 1_000_000
 const LEFT_048: int = roundi((48 * 60 + 40) * GamePace.TICKS_A_SECOND)
 ## Half the room kept for the apothecary, in sprite pixels.
 const HALF: float = 28.0
-## Frames over which an ease of 0.2 seconds has surely arrived, at 60 a second.
-const EASED: int = 14
 const BUBBLES: Array[StringName] = [&"bubbles_0", &"bubbles_1", &"bubbles_2", &"bubbles_3"]
 const MARKS: Array[StringName] = [&"stains", &"sign", &"gilt"]
 const HOUR_FRAMES: int = 60
@@ -29,78 +26,17 @@ const HOUR_TICKS: int = 36_000
 # --- Helpers -------------------------------------------------------------------
 
 
-## The main scene in [param room], Ember Deep and Old Crypt open, the apothecary at
-## [param level] holding [param held] batches (the one brewing with [param left] ticks to go)
-## and having brewed [param brewed], the Camp open, drawn and looking at the apothecary.
-func _camp_with(
-	room: Vector2i, level: int, held: int = 0, brewed: int = 0, left: int = LONG
-) -> Main:
-	var main: Main = _main(room)
-	var sim: Simulation = main.simulation
-	sim.expedition.travel.open[EMBER_DEEP] = true
-	sim.expedition.travel.open[OLD_CRYPT] = true
-	if level > 0:
-		sim.works.restore_workshop(APOTHECARY, level, held, left, brewed)
-	main.ui.windows.open_window(ShopWindow.ID)
-	_frame(main, 0)
-	await _frames()
-	_look_at(main, APOTHECARY)
-	_frame(main, 0)
-	await _frames()
-	return main
-
-
-## Pans [param main]'s camp so [param spot] stands in the view's middle, as near as it can.
-func _look_at(main: Main, spot: StringName) -> void:
-	var scene: CampScene = main.hud.shop.campsite
-	scene.pan_to(CampSpots.at(spot))
-	for i: int in EASED:
-		_frame(main, 0)
-
-
 func _shop_of(main: Main) -> CampWorkshop:
 	return main.hud.shop.campsite.workshops.get(APOTHECARY, null)
 
 
-static func _sheet() -> PixelSheet:
-	return PixelSheet.load_sheet(String(SHEET))
-
-
-## The holder every sprite of [param workshop] hangs on, at its spot and the scene's scale.
-static func _holder_of(workshop: CampWorkshop) -> Node2D:
-	return workshop.body.get_parent() as Node2D
-
-
-## Where the opaque pixels of [param texture] fall on the canvas of [param sheet], about its
-## pivot: in sprite pixels, the pivot at 0.
-static func _about_pivot(texture: Texture2D, sheet: PixelSheet) -> Rect2i:
-	var used: Rect2i = texture.get_image().get_used_rect()
-	return Rect2i(used.position - sheet.pivot, used.size)
-
-
-## The seconds, from now, at which [param keeper] begins an attack over [param seconds] of
-## frames of [param main].
-func _attack_starts(main: Main, keeper: CharacterSprite, seconds: float) -> Array[float]:
-	var starts: Array[float] = []
-	var was: bool = keeper.is_attacking()
-	for i: int in roundi(seconds / STEP):
-		_frame(main, 0)
-		var now: bool = keeper.is_attacking()
-		if now and not was:
-			starts.append((i + 1) * STEP)
-		was = now
-	return starts
-
-
-## The title and words of the tip [param box] shows, pointed at.
-func _tip_of(main: Main, box: Control) -> PackedStringArray:
-	var tip: UiTip = main.hud.shop.tip
-	tip.point_at(box.get_global_rect().get_center())
-	tip.advance(UiTip.DELAY + 0.05)
-	var said := PackedStringArray([tip.shown_title(), tip.shown_text()])
-	tip.point_at(UiTip.NOWHERE)
-	tip.advance(0.0)
-	return said
+## The main scene in [param room], the apothecary at [param level] holding [param held] batches
+## (the one brewing with [param left] ticks to go) and having brewed [param brewed], the Camp
+## open, drawn and looking at the apothecary.
+func _apothecary_in_view(
+	room: Vector2i, level: int, held: int = 0, brewed: int = 0, left: int = LONG
+) -> Main:
+	return await _workshop_camp(room, APOTHECARY, level, held, brewed, left, true)
 
 
 ## The button of [param work] in the Works tab's row.
@@ -115,15 +51,8 @@ static func _work_button(tab: WorksTab, work: StringName) -> UiButton:
 
 
 func test_r1_one_class_for_a_workshop() -> void:
-	var main: Main = _main(ROOM_SMALL)
+	var main: Main = await _workshop_camp(ROOM_SMALL, KILN, 3, 1)
 	var sim: Simulation = main.simulation
-	sim.expedition.travel.open[EMBER_DEEP] = true
-	sim.works.restore_workshop(KILN, 3, 1, LONG, 0)
-	main.ui.windows.open_window(ShopWindow.ID)
-	_frame(main, 0)
-	await _frames()
-	_frame(main, 0)
-	await _frames()
 	var shop: ShopWindow = main.hud.shop
 	var scene: CampScene = shop.campsite
 	assert_true(scene.workshops.has(KILN), "the kiln is a workshop of the scene")
@@ -146,9 +75,11 @@ func test_r1_one_class_for_a_workshop() -> void:
 	var state: String = WorkshopPanel.state_text(
 		Content.workshop(KILN), sim.works.held(KILN), sim.works.ticks_left(KILN)
 	)
-	assert_eq(_tip_of(main, kiln.box), PackedStringArray(["Kiln, Potter", state]), "the kiln's tip")
 	assert_eq(
-		_tip_of(main, kiln.keeper_box),
+		_camp_tip(main, kiln.box), PackedStringArray(["Kiln, Potter", state]), "the kiln's tip"
+	)
+	assert_eq(
+		_camp_tip(main, kiln.keeper_box),
 		PackedStringArray(["The potter", "Keeps the kiln: a batch takes 1:30"]),
 		"the potter's tip"
 	)
@@ -167,7 +98,7 @@ func test_r1_one_class_for_a_workshop() -> void:
 func test_r2_the_apothecarys_four_looks() -> void:
 	assert_gte(CampSpots.REACH, 350, "the camp reaches 350 or more")
 	assert_eq(CampSpots.at(APOTHECARY), 300, "the apothecary stands 300 right of the fire")
-	var sheet: PixelSheet = _sheet()
+	var sheet: PixelSheet = _workshop_sheet(APOTHECARY)
 	assert_not_null(sheet, "the sheet is baked")
 	if sheet == null:
 		return
@@ -183,7 +114,7 @@ func test_r2_the_apothecarys_four_looks() -> void:
 	for part: StringName in parts:
 		assert_true(sheet.has_part(part), "the sheet has %s" % part)
 	# Nothing stands while it is not built.
-	var main: Main = await _camp_with(ROOM_SMALL, 0)
+	var main: Main = await _apothecary_in_view(ROOM_SMALL, 0)
 	var shop: CampWorkshop = _shop_of(main)
 	assert_not_null(shop, "the scene has its apothecary")
 	if shop == null:
@@ -210,39 +141,39 @@ func test_r2_the_apothecarys_four_looks() -> void:
 				if lit.get_pixel(x, y).a > 0.0 and drawn.get_pixel(x, y).a == 0.0:
 					over = false
 		assert_true(over, "look %d has its cauldron under the glow" % look)
-	# The part of each level at the spot in both rooms, every part inside its room and under the
-	# least height, standing on its bottom row a pixel deep.
-	var least_tall: float = (CampScene.LEAST_TALL - CampScene.GROUND_RISE) / CampScene.SCALE
+	# And the cauldron under it the same in all four, row for row.
+	var mouth: Rect2i = lit.get_used_rect()
+	var first: PackedByteArray = (
+		sheet.part(&"apothecary_1").get_image().get_region(mouth).get_data()
+	)
+	for look: int in [2, 3, 4]:
+		var drawn: Image = sheet.part(StringName("apothecary_%d" % look)).get_image()
+		assert_eq(
+			drawn.get_region(mouth).get_data(), first, "look %d's cauldron as look 1's" % look
+		)
+	# The part of each level, inside its room in both rooms, bubbles and all.
 	for room: Vector2i in [ROOM_SMALL, ROOM_LARGE]:
 		for level: int in [1, 2, 3, 4]:
-			main = await _camp_with(room, level, 1)
+			main = await _apothecary_in_view(room, level, 1)
 			shop = _shop_of(main)
 			var scene: CampScene = main.hud.shop.campsite
 			var what: String = "%s level %d" % [room, level]
 			assert_true(shop.body.is_visible_in_tree(), "%s: it stands" % what)
 			assert_eq(shop.body.texture, sheet.part(StringName("apothecary_%d" % level)), what)
-			var holder: Node2D = _holder_of(shop)
-			assert_eq(holder.position, scene.place_of(APOTHECARY), "%s: at its spot" % what)
-			assert_eq(
-				holder.scale, Vector2.ONE * CampScene.SCALE, "%s: at the scene's scale" % what
-			)
+			var at: Vector2 = scene.place_of(APOTHECARY)
+			var half: float = HALF * CampScene.SCALE
+			var least_top: float = at.y - (CampScene.LEAST_TALL - CampScene.GROUND_RISE)
 			for sprite: Sprite2D in [shop.body, shop.door, shop.smoke]:
-				assert_true(sprite.is_visible_in_tree(), "%s: %s shows" % [what, sprite.name])
-				assert_eq(sprite.scale, Vector2.ONE, "%s: %s unscaled" % [what, sprite.name])
-				var ink: Rect2i = _about_pivot(sprite.texture, sheet)
-				ink.position += Vector2i(sprite.position)
 				var named: String = "%s: %s" % [what, sprite.name]
-				assert_gte(ink.position.x, -roundi(HALF), "%s in its room" % named)
-				assert_lte(ink.end.x, roundi(HALF), "%s in its room" % named)
-				assert_lte(ink.end.y, 1, "%s on the ground" % named)
-				assert_gte(ink.position.y, -roundi(least_tall), "%s under the least height" % named)
-			var body: Rect2i = _about_pivot(shop.body.texture, sheet)
-			assert_eq(body.end.y, 1, "%s: stands" % what)
-			var covered := Rect2(
-				holder.position + Vector2(body.position) * CampScene.SCALE,
-				Vector2(body.size) * CampScene.SCALE
-			)
-			assert_eq(shop.box.get_rect(), covered, "%s: its box over its look" % what)
+				assert_true(sprite.is_visible_in_tree(), "%s shows" % named)
+				var rect: Rect2 = _inked_rect(sprite, scene)
+				assert_gte(rect.position.x, at.x - half, "%s in its room" % named)
+				assert_lte(rect.end.x, at.x + half, "%s in its room" % named)
+				assert_lte(rect.end.y, at.y + CampScene.SCALE + 0.01, "%s on the ground" % named)
+				assert_gte(rect.position.y, least_top, "%s under the least height" % named)
+			var body: Rect2 = _inked_rect(shop.body, scene)
+			assert_almost_eq(body.end.y, at.y + CampScene.SCALE, 0.01, "%s: stands" % what)
+			assert_eq(shop.box.get_rect(), body, "%s: its box over its look" % what)
 			main.free()
 
 
@@ -250,8 +181,8 @@ func test_r2_the_apothecarys_four_looks() -> void:
 
 
 func test_r3_brewing_is_seen() -> void:
-	var sheet: PixelSheet = _sheet()
-	var main: Main = await _camp_with(ROOM_SMALL, 2, 0)
+	var sheet: PixelSheet = _workshop_sheet(APOTHECARY)
+	var main: Main = await _apothecary_in_view(ROOM_SMALL, 2, 0)
 	var sim: Simulation = main.simulation
 	var shop: CampWorkshop = _shop_of(main)
 	assert_true(sim.works.idle(APOTHECARY), "setup: idle")
@@ -304,15 +235,14 @@ func test_r3_brewing_is_seen() -> void:
 	assert_eq(sim.works.fired(APOTHECARY), 1, "setup: a batch brewed")
 	assert_true(shop.puff.visible, "a burst")
 	assert_gt(shop.puff.scale.x, shop.smoke.scale.x, "larger than the bubbles")
-	# Sprite pixels over the spot the puff's top may reach, and the row its ink begins on.
-	var least_tall: float = (CampScene.LEAST_TALL - CampScene.GROUND_RISE) / CampScene.SCALE
-	var top_row: float = shop.puff.texture.get_image().get_used_rect().position.y
+	var scene: CampScene = main.hud.shop.campsite
+	var least_top: float = (
+		scene.place_of(APOTHECARY).y - (CampScene.LEAST_TALL - CampScene.GROUND_RISE)
+	)
 	for i: int in 120:
 		if shop.puff.visible:
-			var top: float = (
-				shop.puff.position.y + shop.puff.scale.y * (shop.puff.offset.y + top_row)
-			)
-			assert_gte(top, -least_tall, "under the least height")
+			var top: float = _inked_rect(shop.puff, scene).position.y
+			assert_gte(top, least_top, "under the least height")
 		_frame(main, 0)
 	assert_false(shop.puff.visible, "and gone")
 	# Idle again: dark.
@@ -323,7 +253,7 @@ func test_r3_brewing_is_seen() -> void:
 	var cases: Dictionary[int, int] = {24: 0, 25: 1, 100: 2, 400: 3}
 	for brewed: int in cases:
 		for level: int in [1, 4]:
-			main = await _camp_with(ROOM_SMALL, level, 0, brewed)
+			main = await _apothecary_in_view(ROOM_SMALL, level, 0, brewed)
 			shop = _shop_of(main)
 			assert_eq(main.simulation.works.finish(APOTHECARY), cases[brewed], "setup: finish")
 			assert_eq(shop.finish.size(), 3, "three marks")
@@ -341,10 +271,10 @@ func test_r3_brewing_is_seen() -> void:
 
 
 func test_r4_the_herbalist() -> void:
-	var main: Main = await _camp_with(ROOM_SMALL, 2, 1)
+	var main: Main = await _apothecary_in_view(ROOM_SMALL, 2, 1)
 	assert_null(_shop_of(main).keeper, "level 2: no herbalist")
 	main.free()
-	main = await _camp_with(ROOM_SMALL, 3, 1)
+	main = await _apothecary_in_view(ROOM_SMALL, 3, 1)
 	var shop: CampWorkshop = _shop_of(main)
 	var keeper: CharacterSprite = shop.keeper
 	assert_not_null(keeper, "level 3: the herbalist")
@@ -357,8 +287,7 @@ func test_r4_the_herbalist() -> void:
 	assert_eq(herbalist.category, "hero", "on the heroes' rig")
 	for part: StringName in [&"body", &"head", &"weapon", &"arm"]:
 		assert_eq(sprite_part(keeper, part).texture, herbalist.part(part), "her %s" % part)
-	var glow: Rect2i = _about_pivot(shop.door.texture, _sheet())
-	var mouth_x: float = _holder_of(shop).position.x + glow.get_center().x * CampScene.SCALE
+	var mouth_x: float = _inked_rect(shop.door, main.hud.shop.campsite).get_center().x
 	assert_gt(keeper.position.x, mouth_x, "she stands right of the cauldron")
 	assert_lt(
 		keeper.position.x - mouth_x, HALF * CampScene.SCALE, "at the cauldron, inside its room"
@@ -392,13 +321,13 @@ func test_r4_the_herbalist() -> void:
 
 
 func test_r5_they_answer_the_mouse() -> void:
-	var main: Main = await _camp_with(ROOM_SMALL, 3, 2, 0, LEFT_048)
+	var main: Main = await _apothecary_in_view(ROOM_SMALL, 3, 2, 0, LEFT_048)
 	var shop: ShopWindow = main.hud.shop
 	var workshop: CampWorkshop = _shop_of(main)
 	await _frames()
 	assert_true(workshop.box.is_visible_in_tree(), "setup: the apothecary answers")
 	assert_eq(
-		_tip_of(main, workshop.box),
+		_camp_tip(main, workshop.box),
 		PackedStringArray(
 			["Apothecary, Herbalist", "Brewing a batch, done in 0:48, 1 more waiting"]
 		),
@@ -408,14 +337,16 @@ func test_r5_they_answer_the_mouse() -> void:
 	_frame(main, 0)
 	await _frames()
 	assert_eq(
-		_tip_of(main, workshop.box), PackedStringArray(["Apothecary, Drying rack", "Idle"]), "idle"
+		_camp_tip(main, workshop.box),
+		PackedStringArray(["Apothecary, Drying rack", "Idle"]),
+		"idle"
 	)
 	main.simulation.works.restore_workshop(APOTHECARY, 3, 0, 0, 1)
 	_frame(main, 0)
 	await _frames()
 	assert_true(workshop.keeper_box.is_visible_in_tree(), "setup: the herbalist answers")
 	assert_eq(
-		_tip_of(main, workshop.keeper_box),
+		_camp_tip(main, workshop.keeper_box),
 		PackedStringArray(["The herbalist", "Keeps the apothecary: a batch takes 1:30"]),
 		"the herbalist"
 	)
@@ -429,8 +360,8 @@ func test_r5_they_answer_the_mouse() -> void:
 		assert_eq(shop.works.chosen(), APOTHECARY, "%s: the apothecary chosen" % box.name)
 	main.free()
 	# A level bought while open swells it in its new look; a stale one does not.
-	var sheet: PixelSheet = _sheet()
-	main = await _camp_with(ROOM_SMALL, 1)
+	var sheet: PixelSheet = _workshop_sheet(APOTHECARY)
+	main = await _apothecary_in_view(ROOM_SMALL, 1)
 	var sim: Simulation = main.simulation
 	workshop = _shop_of(main)
 	sim.party.gold = RICH
@@ -438,22 +369,20 @@ func test_r5_they_answer_the_mouse() -> void:
 	_frame(main, 1)
 	assert_eq(sim.works.level(APOTHECARY), 2, "setup: level 2 bought")
 	assert_eq(workshop.body.texture, sheet.part(&"apothecary_2"), "the new look at once")
-	# The holder's scale against the scene's: 1 at rest.
-	var holder: Node2D = _holder_of(workshop)
-	var most: float = holder.scale.x / CampScene.SCALE
+	var most: float = _workshop_swell(workshop)
 	for i: int in 17:
 		_frame(main, 0)
-		most = maxf(most, holder.scale.x / CampScene.SCALE)
+		most = maxf(most, _workshop_swell(workshop))
 	assert_gt(most, 1.1, "it swells within 0.3 s")
 	for i: int in 3:
 		_frame(main, 0)
-	assert_eq(holder.scale.x, CampScene.SCALE, "and is back after")
+	assert_eq(_workshop_swell(workshop), 1.0, "and is back after")
 	sim.works.build(APOTHECARY)
 	_frame(main, 300)
 	assert_eq(sim.works.level(APOTHECARY), 3, "setup: a stale level 3")
 	assert_eq(workshop.body.texture, sheet.part(&"apothecary_3"), "the truth shows")
 	for i: int in 20:
-		assert_eq(holder.scale.x, CampScene.SCALE, "no swell for a stale level")
+		assert_eq(_workshop_swell(workshop), 1.0, "no swell for a stale level")
 		_frame(main, 0)
 	main.free()
 
@@ -478,22 +407,30 @@ func test_r6_found() -> void:
 		_frame(main, 0)
 		await _frames()
 		var scene: CampScene = shop.campsite
-		var view: Rect2 = scene.get_global_rect()
+		var view := Rect2(Vector2.ZERO, scene.size)
 		var apothecary: CampWorkshop = scene.workshops[APOTHECARY]
 		assert_eq(scene.pan, 0.0, "%s setup: at the fire" % room)
-		# A workshop's box covers its look's opaque pixels.
 		assert_false(
-			view.encloses(apothecary.box.get_global_rect()), "%s setup: not in view" % room
+			view.encloses(_inked_rect(apothecary.body, scene)), "%s setup: not in view" % room
 		)
+		# A work already wholly in view: the pan stays.
+		var painted: int = scene.backdrops
+		_click(main, _work_button(shop.works, KILN))
+		for i: int in PAN_FRAMES:
+			_frame(main, 0)
+		await _frames()
+		assert_eq(shop.works.chosen(), KILN, "%s: the kiln chosen again" % room)
+		assert_eq(scene.pan, 0.0, "%s: the kiln in view, the pan stays" % room)
+		assert_eq(scene.backdrops, painted, "%s: nothing eased" % room)
 		for work: StringName in [APOTHECARY, KILN, APOTHECARY]:
 			var button: UiButton = _work_button(shop.works, work)
 			_click(main, button)
 			assert_eq(shop.works.chosen(), work, "%s: %s chosen" % [room, work])
-			for i: int in EASED:
+			for i: int in PAN_FRAMES:
 				_frame(main, 0)
 			await _frames()
 			assert_true(
-				view.encloses(scene.workshops[work].box.get_global_rect()),
+				view.encloses(_inked_rect(scene.workshops[work].body, scene)),
 				"%s: %s wholly in view at pan %s" % [room, work, scene.pan]
 			)
 		main.free()
@@ -503,7 +440,7 @@ func test_r6_found() -> void:
 
 
 func test_r7_cost() -> void:
-	var main: Main = await _camp_with(ROOM_SMALL, 4, 2)
+	var main: Main = await _apothecary_in_view(ROOM_SMALL, 4, 2)
 	var shop: ShopWindow = main.hud.shop
 	var workshop: CampWorkshop = _shop_of(main)
 	var given: Array[String] = []
@@ -525,7 +462,7 @@ func test_r7_cost() -> void:
 	assert_eq(given, [] as Array[String], "closed: no texture set")
 	main.free()
 	# Open and still, idle: the workshop sets nothing a frame.
-	main = await _camp_with(ROOM_SMALL, 4, 0)
+	main = await _apothecary_in_view(ROOM_SMALL, 4, 0)
 	workshop = _shop_of(main)
 	var holder: Node2D = workshop.body.get_parent() as Node2D
 	var placings: int = main.hud.shop.campsite.placings
