@@ -259,6 +259,24 @@ func test_r3_clicks() -> void:
 	assert_false(late.hud.purse.is_landing(&""), "stale: no glint")
 	late.free()
 
+	# Two hand-ins a tenth of a second apart: both notes swell, and nothing is refused.
+	var twice: Main = _main_of(
+		_board_game([[KILLS, MOSSY, 120, 0], [KILLS_TONIC, MOSSY, 300, 0], [&"", &"", 0, WAIT_42]])
+	)
+	var both: BoardTab = (await _on_board(twice)).board
+	twice.simulation.requests.hand_in(1)
+	_frame(twice, 1)
+	for i: int in 6:
+		_frame(twice, 0)
+	twice.simulation.requests.hand_in(0)
+	_frame(twice, 1)
+	assert_true(twice.ui.moment.is_bursting(both.notes[1]), "the first still swells")
+	assert_true(twice.ui.moment.is_bursting(both.notes[0]), "and the second")
+	for i: int in 30:
+		_frame(twice, 0)
+	assert_false(twice.ui.moment.is_bursting(both.notes[0]), "both end")
+	twice.free()
+
 
 # --- R4 ------------------------------------------------------------------------
 
@@ -371,8 +389,6 @@ func test_r5_it_says_when_one_is_done() -> void:
 	main.world.listeners.tell(_board_event(main, SimEvent.Kind.REQUEST_PAID, 1, KILLS_TONIC, 1240))
 	assert_eq(journal.sentence_of(0), "Handed in: +1,240 gold, +3 tonics", "paid: its words")
 	assert_eq(journal.tone_of(0), UiColours.GOLD, "in gold")
-	# With another tab shown, so no second note bursts beside the first: the journal writes it.
-	shop.set_page(ShopWindow.Page.UPGRADES)
 	main.world.listeners.tell(_board_event(main, SimEvent.Kind.REQUEST_PAID, 0, KILLS, 75))
 	assert_eq(journal.sentence_of(0), "Handed in: +75 gold", "no material")
 	lines = journal.count()
@@ -411,9 +427,11 @@ func test_r6_cost() -> void:
 	var worded: int = board.worded
 	var reads: int = board.reads
 	var nodes: int = _count_nodes(board)
+	var asked: int = shop.board_counted
 	for i: int in 60:
 		_frame(main, 0)
 	assert_eq(board.worded, worded, "60 still frames word nothing")
+	assert_eq(shop.board_counted, asked, "and ask the board nothing of what is done")
 	assert_eq(_count_nodes(board), nodes, "and build nothing")
 	assert_lte(board.reads - reads, 10, "read at most ten times a second")
 	assert_gt(board.reads, reads, "but read")
@@ -424,6 +442,24 @@ func test_r6_cost() -> void:
 		_frame(main, 0)
 	assert_eq(board.worded, worded + 1, "the moved note alone is worded")
 	assert_eq(board.notes[0].count_label.text, "38 / 120", "to its number")
+	# An upgrade bought or a draught poured may move what a request pays: every note is worded.
+	worded = board.worded
+	var bought := SimEvent.new(SimEvent.Kind.UPGRADE_BOUGHT, main.simulation.tick, -1, -1, 1)
+	main.world.listeners.tell(bought)
+	_frame(main, 0)
+	assert_eq(board.worded, worded + 3, "an upgrade bought words the notes")
+	var poured := SimEvent.new(SimEvent.Kind.DRAUGHT_POURED, main.simulation.tick, 0, 0, 10)
+	main.world.listeners.tell(poured)
+	_frame(main, 0)
+	assert_eq(board.worded, worded + 6, "so does a draught poured")
+	for i: int in 60:
+		_frame(main, 0)
+	assert_eq(board.worded, worded + 6, "then still frames word nothing")
+	# A board's event asks again what is done, on the next frame.
+	asked = shop.board_counted
+	main.world.listeners.tell(_board_event(main, SimEvent.Kind.REQUEST_DONE, 0, KILLS))
+	_frame(main, 0)
+	assert_eq(shop.board_counted, asked + 1, "a board's event: asked once")
 	# Another tab shown: not read.
 	shop.set_page(ShopWindow.Page.UPGRADES)
 	reads = board.reads

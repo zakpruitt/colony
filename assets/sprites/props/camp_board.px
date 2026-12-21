@@ -1,7 +1,7 @@
 # The notice board in the camp: two posts in the dark, planks between them under a small
 # roof, and a paper pinned for each request posted, pale, or gold once it is done. Each
-# place's paper is a part of its own at its place on the planks. A first pass, drawn by the
-# lane. Last, a material's small icon at the canvas's top left, for a note's pay.
+# place's paper is a part of its own at its place on the planks. Last, a material's small icon
+# at the canvas's top left, for a note's pay.
 category = fx
 size = 32x32
 pivot = 16,31

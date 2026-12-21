@@ -64,9 +64,18 @@ func setup(simulation: Simulation, world: World) -> void:
 	add_child(_row)
 	var each: float = floorf((ShopWindow.WIDE - NOTE_GAP * (Requests.PLACES - 1)) / Requests.PLACES)
 	for place: int in Requests.PLACES:
+		# A plain holder, not a container, between the row and each note: a burst connects to its
+		# control's container, and two notes bursting in one row would connect it twice.
+		var holder := Control.new()
+		holder.name = "Place%d" % place
+		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_row.add_child(holder)
 		var note := BoardNote.new()
-		_row.add_child(note)
+		holder.add_child(note)
 		note.setup(place, each)
+		note.minimum_size_changed.connect(_hold.bind(note))
+		holder.resized.connect(_fill.bind(note))
+		_hold(note)
 		note.clicked.connect(_on_clicked.bind(place))
 		notes.append(note)
 		_seen.append(ShownValues.new())
@@ -151,7 +160,27 @@ func hear(event: SimEvent) -> void:
 
 ## True for one of the board's four events.
 static func hears(kind: SimEvent.Kind) -> bool:
-	return kind >= SimEvent.Kind.REQUEST_POSTED and kind <= SimEvent.Kind.REQUEST_DISMISSED
+	return (
+		kind == SimEvent.Kind.REQUEST_POSTED
+		or kind == SimEvent.Kind.REQUEST_DONE
+		or kind == SimEvent.Kind.REQUEST_PAID
+		or kind == SimEvent.Kind.REQUEST_DISMISSED
+	)
+
+
+## True for an event after which what a request pays may read otherwise: an upgrade bought, a
+## draught poured or run out.
+static func moves_pay(kind: SimEvent.Kind) -> bool:
+	return (
+		kind == SimEvent.Kind.UPGRADE_BOUGHT
+		or kind == SimEvent.Kind.DRAUGHT_POURED
+		or kind == SimEvent.Kind.DRAUGHT_SPENT
+	)
+
+
+## What a request pays may have moved: every note is worded again on the next refresh.
+func pay_moved() -> void:
+	_stale = true
 
 
 ## How many requests are done and wait to be handed in.
@@ -187,6 +216,22 @@ func _word(place: int) -> void:
 		requests.done_at(place),
 		requests.gold_at(place)
 	)
+
+
+## Keeps [param note]'s holder as large as the note needs.
+func _hold(note: BoardNote) -> void:
+	var holder: Control = note.get_parent() as Control
+	var least: Vector2 = note.get_combined_minimum_size()
+	if holder.custom_minimum_size != least:
+		holder.custom_minimum_size = least
+
+
+## Gives [param note] the whole of its holder, which the row makes as tall as the tallest note.
+func _fill(note: BoardNote) -> void:
+	var holder: Control = note.get_parent() as Control
+	if note.size != holder.size:
+		note.position = Vector2.ZERO
+		note.size = holder.size
 
 
 func _on_clicked(place: int) -> void:

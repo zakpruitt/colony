@@ -126,8 +126,10 @@ var tip: UiTip
 ## How many times the tag's count was worked out from the simulation: a frame where nothing it
 ## counts changed adds none.
 var counted: int = 0
-## How many times what waits was worked out: a still frame adds none.
+## How many times what waits was worked out, and the board asked what is done: a still frame
+## adds none.
 var waits_counted: int = 0
+var board_counted: int = 0
 ## Marks a purchase, a find, a recruit and a swap: the bursts and the banners. Given by [Main];
 ## null for none.
 var moment: UiMoment:
@@ -172,6 +174,10 @@ var _entry: WindowEntry
 var _heroes_waiting: int = 0
 var _works_waiting: int = 0
 var _waits_stale: bool = true
+## The requests done, as last asked of the board, and whether a board's event heard since may
+## have moved it.
+var _board_waiting: int = 0
+var _board_stale: bool = true
 ## The workshops idle and the great works payable, as last worked out.
 var _idle: Array[StringName] = []
 var _payable: Array[StringName] = []
@@ -429,6 +435,8 @@ func advance(delta: float) -> void:
 		board.refresh()
 	if _waits_stale:
 		_count_waits()
+	if _board_stale:
+		_count_board()
 	if open_now:
 		_pin(heroes_tag, _heroes_waiting, delta)
 		_pin(works_tag, _works_waiting, delta)
@@ -505,7 +513,15 @@ func works_waiting() -> int:
 
 ## The requests done and waiting to be handed in.
 func board_waiting() -> int:
-	return _simulation.requests.waiting() if _simulation != null else 0
+	return _board_waiting
+
+
+## Asks the board how many requests are done. Without a world nothing is heard, so it is asked
+## again on every frame.
+func _count_board() -> void:
+	_board_stale = _world == null
+	board_counted += 1
+	_board_waiting = _simulation.requests.waiting()
 
 
 ## Works out what waits from the simulation: the heroes back with a haul, what
@@ -833,6 +849,8 @@ func _rule() -> ColorRect:
 
 
 func _on_sim_event(event: SimEvent) -> void:
+	if board != null and BoardTab.moves_pay(event.kind):
+		board.pay_moved()
 	if event.kind == SimEvent.Kind.PARTY_WIPED or BoardTab.hears(event.kind):
 		_heard_aside(event)
 		return
@@ -882,6 +900,9 @@ func _bought(event: SimEvent) -> void:
 func _heard_aside(event: SimEvent) -> void:
 	if event.kind == SimEvent.Kind.PARTY_WIPED:
 		campsite.talk.wiped_at(event.tick)
+		return
+	_board_stale = true
+	if board == null:
 		return
 	board.hear(event)
 	if is_open():
