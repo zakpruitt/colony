@@ -116,6 +116,8 @@ var cast: WorldCast
 var bolts: Bolts
 ## Where the party's feet are.
 var party_feet: PartyFeet
+## The motes of the draught running, at the heroes' feet.
+var draught_motes: DraughtMotes
 ## The bubbles on the UI layer that characters speak in, set by [Main]; null in a world with no UI
 ## layer, where [method say] does nothing. The world moves them on at the end of each sync.
 var bubbles: SpeechBubbles:
@@ -208,6 +210,9 @@ func _ready() -> void:
 	add_child(effects_layer)
 	fx = FxPool.new()
 	fx.setup(effects_layer)
+	draught_motes = DraughtMotes.new()
+	add_child(draught_motes)
+	draught_motes.setup(self)
 	bolts = Bolts.new(self)
 	class_drawers = ClassDrawers.new()
 	class_drawers.setup(self)

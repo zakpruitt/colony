@@ -345,9 +345,22 @@ health above the lower maximum is lost. A running draught is kept in the save.</
   <tr><td>Lucky draught</td><td>Gold</td><td>15%</td><td>2 hours</td><td>6</td></tr>
   <tr><td>Wise draught</td><td>XP</td><td>15%</td><td>2 hours</td><td>6</td></tr>
 </table></div>
-<div class="note"><p><strong>Not built yet</strong> <span class="tag planned">Planned</span>: pouring
-a draught on screen. The rules above are in the simulation; the button and the party's look while
-one runs come next.</p></div>
+<p>Draughts are poured on the Works tab: once the apothecary is built, the row of works gains
+<strong>Draughts</strong>, after the workshops and before the great works. Its panel shows the draught
+running and its real time left at the top right (<code>Keen draught, 1:12 left</code>, or <code>None
+poured</code>), then a row a draught: its picture, its name, what it gives (<code>Damage and healing +10%
+for 2 hours</code>) and a button with its price (<code>6 tonics</code>), gold while the store holds it.
+A button short of tonics says what it needs under its row (<code>Needs 4 more tonics</code>). With none
+running one press pours; with one running the first press turns the button to <code>Pour over?</code>
+for 3 seconds, and only a second press in that time pours over the one running. While none runs and the
+store holds six tonics, the Camp button, the Works tab and the Draughts button carry a tag.</p>
+<p>While a draught runs, the place plate at the top left carries a small flask in the draught's colour
+and its real time left (<code>1:12</code>); in its last 10 minutes the time turns gold and blinks. A few
+motes of the same colour rise at each hero's feet. Pouring writes a line in the journal (<code>A keen
+draught is poured: damage and healing +10% for 2 hours.</code>) and running out writes <code>The keen
+draught has run out.</code>, shown on the ticker too. The report after time away says which ran out,
+and in gold when one can be poured. The pictures are a first pass of the art.</p>
+<div class="cards"><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="A tall vial glowing ember" title="Keen draught" style="width:64px;height:64px;background-image:url(sprites/ui/pictures_draughts.png);background-position:-0px 0;background-size:256px 64px"></span></span><figcaption><strong>Keen draught</strong>Ember, a tall vial</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="A squat jug glowing the colour of clay" title="Stout draught" style="width:64px;height:64px;background-image:url(sprites/ui/pictures_draughts.png);background-position:-64px 0;background-size:256px 64px"></span></span><figcaption><strong>Stout draught</strong>Clay, a squat jug</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="A round flask glowing gold with a star in it" title="Lucky draught" style="width:64px;height:64px;background-image:url(sprites/ui/pictures_draughts.png);background-position:-128px 0;background-size:256px 64px"></span></span><figcaption><strong>Lucky draught</strong>Gold, a star inside</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="A wide flask glowing blue" title="Wise draught" style="width:64px;height:64px;background-image:url(sprites/ui/pictures_draughts.png);background-position:-192px 0;background-size:256px 64px"></span></span><figcaption><strong>Wise draught</strong>The Mage's blue</figcaption></figure></div>
 <h2 id="board">The notice board</h2>
 <p>The camp asks something of the run. The first time a guardian is beaten, the camp puts up a notice
 board with three places, and each takes a request: a small job for the party in one open area, with a
@@ -859,6 +872,7 @@ carries a gold tag, which blinks, counting the upgrades the party can pay for, o
     <li>266 The apothecary, and a Works tab for many works</li>
     <li>268 Draughts, in the simulation</li>
     <li>269 The camp talks</li>
+    <li>270 Draughts, poured and seen</li>
     <li>271 The notice board, in the simulation</li>
   </ul>
 </aside>

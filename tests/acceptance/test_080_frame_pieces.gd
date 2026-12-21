@@ -267,6 +267,7 @@ func test_r3_a_new_piece_is_driven_like_the_rest() -> void:
 		for piece: Control in [
 			hud.place_panel,
 			hud.countdown,
+			hud.draught_mark,
 			hud.purse,
 			hud.boss_bar,
 			hud.ticker,
@@ -275,7 +276,7 @@ func test_r3_a_new_piece_is_driven_like_the_rest() -> void:
 		]:
 			assert_true(piece is FramePiece, "%s: %s is a frame piece" % [what, piece.name])
 			assert_has(hud.pieces, piece, "%s: %s is in the list" % [what, piece.name])
-		assert_eq(hud.pieces.size(), 7, "%s: seven pieces" % what)
+		assert_eq(hud.pieces.size(), 8, "%s: eight pieces" % what)
 		var counting := CountingPiece.new()
 		hud.add_piece(counting)
 		assert_eq(counting.tipped, 1, "%s: given its tips as it joins" % what)

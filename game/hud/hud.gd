@@ -50,6 +50,8 @@ var worded: int = 0
 var place_panel: PlacePanel
 ## The road to stable, along the place plate's foot.
 var countdown: Countdown
+## The draught running, on the place plate.
+var draught_mark: DraughtMark
 ## The gold and the resources.
 var purse: Purse
 ## One frame per hero, in formation order, left to right.
@@ -444,6 +446,9 @@ func _build_screen_frame() -> void:
 	place_panel.widened.connect(_on_place_widened)
 	countdown = Countdown.new()
 	add_piece(countdown)
+	draught_mark = DraughtMark.new()
+	add_piece(draught_mark)
+	draught_mark.setup(_simulation)
 	boss_bar = BossBarView.new()
 	add_piece(boss_bar)
 	boss_bar.setup(_simulation, _world)
@@ -615,16 +620,20 @@ func _advance_depth(delta: float) -> void:
 		_auto_on,
 		_status,
 		UiColours.BONE,
-		Countdown.room()
+		Countdown.room() + draught_mark.room()
 	)
 	_show_road()
 	_match_column()
 
 
-## The road to stable on the place plate's foot, where the plate stands now.
+## The road to stable on the place plate's foot, and the draught running at its right, where the
+## plate stands now.
 func _show_road() -> void:
-	if countdown != null:
-		countdown.show_road(_road[0], _road[1], _road_filled, Rect2(_place_at(), place_panel.size))
+	if countdown == null:
+		return
+	var plate := Rect2(_place_at(), place_panel.size)
+	countdown.show_road(_road[0], _road[1], _road_filled, plate, draught_mark.room())
+	draught_mark.place(plate)
 
 
 ## The place plate and the goals' plate under it are as wide as the wider of the two.

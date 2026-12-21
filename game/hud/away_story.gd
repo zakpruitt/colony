@@ -104,7 +104,8 @@ static func rows(report: AwayReport, party: Party) -> Array[Row]:
 	return made
 
 
-## The trips ended and what they found, the batches fired, then, in gold, what waits at the camp.
+## The trips ended and what they found, the batches fired and the draughts run out, then, in
+## gold, what waits at the camp.
 static func _works_rows(report: AwayReport, made: Array[Row]) -> void:
 	if report.trips_ended == 1:
 		made.append(Row.new("A hero came back from gathering.", ""))
@@ -118,9 +119,15 @@ static func _works_rows(report: AwayReport, made: Array[Row]) -> void:
 			made.append(
 				Row.new(made_line(Content.workshop(id), count, report.material_made[id]), "")
 			)
+	for id: StringName in report.draughts_spent:
+		var spent: DraughtDef = Content.draught(id)
+		if spent != null:
+			made.append(Row.new(DraughtWords.ran_out_line(spent), ""))
 	for id: StringName in report.idle_workshops:
 		var idle: String = "The %s stands idle." % Content.workshop(id).display_name.to_lower()
 		made.append(_gold_row(idle))
+	if report.draught_waits:
+		made.append(_gold_row(DraughtWords.CAN_POUR))
 	for id: StringName in Content.great_work_ids():
 		if report.stages_payable.has(id):
 			var def: GreatWorkDef = Content.great_work(id)

@@ -87,6 +87,10 @@ func run(budget_usec: int) -> bool:
 					_count_find(event.source_id)
 				SimEvent.Kind.BATCH_FIRED:
 					_count_batch(event)
+				SimEvent.Kind.DRAUGHT_SPENT:
+					var spent: DraughtDef = DraughtWords.of_event(event)
+					if spent != null:
+						report.draughts_spent.append(spent.id)
 				SimEvent.Kind.PET_FOUND:
 					report.pets_found.append(Vector2i(event.target_id, event.amount))
 				SimEvent.Kind.MASTERY_GAINED:
@@ -169,6 +173,7 @@ func _note_waiting() -> void:
 	report.stages_payable.clear()
 	for id: StringName in payable:
 		report.stages_payable[id] = simulation.works.stage(id)
+	report.draught_waits = DraughtWords.waits(simulation)
 
 
 ## The microskill the missed quests needed most often, or &"" if none was missed. A tie goes

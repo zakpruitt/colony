@@ -1,0 +1,421 @@
+class_name DraughtsPanel
+extends VBoxContainer
+## The draughts ([Draughts]) on the Camp's Works tab ([WorksTab]): the heading [code]Draughts[/code]
+## with, at its right, the one running and its real time left ([code]Keen draught, 1:12
+## left[/code]) or [code]None poured[/code] in [code]soft[/code]; then a row a draught in
+## [method Content.draught_ids] order, in two columns as the upgrade rows lie, down the left first:
+## its picture, its name in bold over what it gives ([method DraughtWords.gives_for]), and a
+## button worded with its price, gold while the store holds it, with the line
+## [code]Needs 4 more tonics[/code] under the row while it cannot be pressed; under the rows the
+## store and, while one runs, in [code]soft[/code], that pouring another ends it.
+##
+## A press asks [method Draughts.pour], once a tick, only while the panel shows. With none running
+## one press pours; with one running the first press words its button [constant OVER] for
+## [constant ARM_SECONDS] and a second press in that time pours, once it has been shown a
+## frame; a press anywhere else, the time passing or the store falling short puts it back. A
+## pour heard fresh while the panel shows glints its row (its name in [code]white[/code]) and
+## rolls the heading's words to the new ones; a stale one, or one heard hidden, moves nothing.
+## It words only when [method refresh] is called, and only what changed: the time left once a
+## real minute.
+
+## What the row's button and its panel are known by.
+const ID: StringName = &"draughts"
+const TITLE: String = "Draughts"
+const NONE: String = "None poured"
+## A running draught's button asks before it pours over it.
+const OVER: String = "Pour over?"
+const ENDS: String = "Pouring another ends the one running."
+## Seconds a button asks before it is put back.
+const ARM_SECONDS: float = 3.0
+## UI pixels between the parts, across a column and between the two, and a row's least height.
+const GAP: int = 6
+const COLUMN_WIDE: int = ShopRow.WIDTH
+const COLUMN_GAP: int = 12
+const ROW_TALL: int = 36
+## UI pixels across a picture (twice its own size), and the room a row's button stands in.
+const PICTURE_WIDE: int = 32
+const BUTTON_WIDE: int = 84
+## Seconds a row glints, and the heading's words roll; how far they roll, in UI pixels.
+const GLINT_SECONDS: float = UiBar.GLINT_SECONDS
+const ROLL_SECONDS: float = ShopRow.STEP_SECONDS
+const ROLL: float = ShopRow.ROLL
+
+var heading: Label
+## The draught running and its time left, or [constant NONE], at the heading's right.
+var running_label: Label
+## Each draught's picture, name, what it gives, button and needs line, in
+## [method Content.draught_ids] order.
+var pictures: Array[TextureRect] = []
+var name_labels: Array[Label] = []
+var gives_labels: Array[Label] = []
+var pour_buttons: Array[UiButton] = []
+var needs_labels: Array[Label] = []
+var store_label: Label
+var ends_label: Label
+
+var _simulation: Simulation
+var _world: World
+var _ids: Array[StringName] = []
+var _shown: ShownValues = ShownValues.new()
+## The tick a pour was last asked on: a second press that tick asks nothing.
+var _poured_on: int = -1
+## The row whose button asks [constant OVER], and seconds it has left; -1 for none.
+var _armed: int = -1
+var _arm_left: float = 0.0
+## True once the button that asks has been shown a frame: a press before that pours nothing.
+var _arm_shown: bool = false
+## The row glinting and seconds left of it; seconds left of the roll and the words it rolls from.
+var _glint_row: int = -1
+var _glint: float = 0.0
+var _roll: float = 0.0
+var _roll_from: String = ""
+
+
+func _init() -> void:
+	name = "DraughtsPanel"
+	set_process_input(false)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_theme_constant_override(&"separation", GAP)
+
+
+## Call once: the panel shows [param simulation]'s draughts; an event is fresh by [param world]'s
+## clock (null: every one is).
+func setup(simulation: Simulation, world: World) -> void:
+	_simulation = simulation
+	_world = world
+	_ids = Content.draught_ids()
+	var top: HBoxContainer = _line(self, "Heading")
+	heading = WindowText.label("Name", TITLE, UiColours.BONE, true)
+	top.add_child(heading)
+	top.add_child(_filler())
+	running_label = _label(top, "Running", UiColours.SOFT)
+	running_label.draw.connect(_draw_roll)
+	var columns := HBoxContainer.new()
+	columns.name = "Columns"
+	columns.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	columns.add_theme_constant_override(&"separation", COLUMN_GAP)
+	add_child(columns)
+	var left: int = ceili(_ids.size() / 2.0)
+	for side: String in ["Left", "Right"]:
+		var column := VBoxContainer.new()
+		column.name = side
+		column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		column.custom_minimum_size.x = COLUMN_WIDE
+		column.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		column.add_theme_constant_override(&"separation", GAP)
+		columns.add_child(column)
+	for i: int in _ids.size():
+		var column: VBoxContainer = columns.get_child(0 if i < left else 1)
+		if column.get_child_count() > 0:
+			_rule(column)
+		_make_row(column, i)
+	_rule(self)
+	var foot: HBoxContainer = _line(self, "Foot")
+	store_label = _label(foot, "Store", UiColours.BONE)
+	foot.add_child(_filler())
+	ends_label = _label(foot, "Ends", UiColours.SOFT)
+	WindowText.set_text(ends_label, ENDS)
+	refresh()
+
+
+## Gives each button its tooltip.
+func add_tips(tips: UiTip) -> void:
+	for i: int in pour_buttons.size():
+		tips.attach(pour_buttons[i], _pour_tip.bind(i))
+
+
+## Brings the panel up to date with the simulation, wording only what changed. Returns whether
+## it worded anything.
+func refresh() -> bool:
+	if _simulation == null:
+		return false
+	var draughts: Draughts = _simulation.draughts
+	var running: StringName = draughts.running()
+	if _armed >= 0 and (running == &"" or not draughts.can_pour(_ids[_armed])):
+		_set_armed(-1)
+	_shown.begin()
+	_shown.see(running)
+	_shown.see(DraughtWords.minutes_left(draughts.ticks_left()) if running != &"" else -1)
+	_shown.see(_armed)
+	for id: StringName in _ids:
+		_shown.see(draughts.can_pour(id))
+		_shown.see(_works_material(Content.draught(id).material))
+	if not _shown.changed():
+		return false
+	_word(running)
+	return true
+
+
+## Runs the ask, the glint and the roll on by [param delta] seconds; hidden, all three stop.
+func advance(delta: float) -> void:
+	if _armed < 0 and _glint <= 0.0 and _roll <= 0.0:
+		return
+	var seen: bool = is_visible_in_tree()
+	if _armed >= 0:
+		_arm_left = maxf(_arm_left - delta, 0.0) if seen else 0.0
+		_arm_shown = seen
+		if _arm_left <= 0.0:
+			_disarm()
+	var glinted: bool = _glint > 0.0
+	_glint = maxf(_glint - delta, 0.0) if seen else 0.0
+	if glinted and _glint <= 0.0 and _glint_row >= 0:
+		WindowText.set_colour(name_labels[_glint_row], UiColours.BONE)
+	if _roll > 0.0:
+		_roll = maxf(_roll - delta, 0.0) if seen else 0.0
+		_roll_on()
+
+
+## True while a row glints for a pour.
+func glinting() -> bool:
+	return _glint > 0.0
+
+
+## True while the heading's words roll to the draught poured.
+func rolling() -> bool:
+	return _roll > 0.0
+
+
+## The draught whose button asks [constant OVER]; &"" for none.
+func armed() -> StringName:
+	return _ids[_armed] if _armed >= 0 else &""
+
+
+## Hears a [constant SimEvent.Kind.DRAUGHT_POURED]: fresh and seen, its row glints and the
+## heading's words roll.
+func hear(event: SimEvent) -> void:
+	if event.kind != SimEvent.Kind.DRAUGHT_POURED or not is_visible_in_tree():
+		return
+	if _world != null and not _world.may_animate(event):
+		return
+	if event.source_id < 0 or event.source_id >= _ids.size():
+		return
+	if _glint_row >= 0 and _glint_row != event.source_id:
+		WindowText.set_colour(name_labels[_glint_row], UiColours.BONE)
+	_glint_row = event.source_id
+	_glint = GLINT_SECONDS
+	WindowText.set_colour(name_labels[_glint_row], UiColours.WHITE)
+	_roll_from = running_label.text
+	_roll = ROLL_SECONDS
+	_roll_on()
+
+
+# --- Parts ---------------------------------------------------------------------
+
+
+func _make_row(column: VBoxContainer, index: int) -> void:
+	var def: DraughtDef = Content.draught(_ids[index])
+	var box := VBoxContainer.new()
+	box.name = String(def.id).to_pascal_case()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_theme_constant_override(&"separation", 2)
+	column.add_child(box)
+	var row: HBoxContainer = _line(box, "Row")
+	row.custom_minimum_size.y = ROW_TALL
+	row.add_theme_constant_override(&"separation", GAP)
+	var picture := TextureRect.new()
+	picture.name = "Picture"
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_SCALE
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	picture.custom_minimum_size = Vector2(PICTURE_WIDE, PICTURE_WIDE)
+	picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	picture.texture = DraughtWords.picture(def.id)
+	row.add_child(picture)
+	pictures.append(picture)
+	var words := VBoxContainer.new()
+	words.name = "Words"
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	words.add_theme_constant_override(&"separation", 0)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(words)
+	var called: Label = WindowText.label("Name", def.display_name, UiColours.BONE, true)
+	words.add_child(called)
+	name_labels.append(called)
+	var gives: Label = _label(words, "Gives", UiColours.SOFT)
+	WindowText.set_text(gives, DraughtWords.gives_for(def))
+	gives_labels.append(gives)
+	# A button sizes itself to its words as it enters the tree: its room is a holder's.
+	var holder := Control.new()
+	holder.name = "Right"
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.custom_minimum_size = Vector2(BUTTON_WIDE, UiTheme.BUTTON_HEIGHT)
+	holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(holder)
+	var button := UiButton.new(DraughtWords.price(def))
+	button.name = "Pour"
+	button.pressed.connect(_ask.bind(index))
+	holder.add_child(button)
+	button.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pour_buttons.append(button)
+	var needs: Label = _label(box, "Needs", UiColours.SOFT)
+	needs.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	needs.visible = false
+	needs_labels.append(needs)
+
+
+## A line of parts added to [param holder].
+func _line(holder: Control, line_name: String) -> HBoxContainer:
+	var made := HBoxContainer.new()
+	made.name = line_name
+	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(made)
+	return made
+
+
+## An empty label in [param colour] added to [param holder].
+func _label(holder: Control, label_name: String, colour: StringName) -> Label:
+	var made: Label = WindowText.label(label_name, "", colour)
+	made.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	holder.add_child(made)
+	return made
+
+
+## What takes the room between a line's left and its right.
+func _filler() -> Control:
+	var made := Control.new()
+	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	made.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return made
+
+
+## A one-pixel [code]edge[/code] hairline across [param holder], added to it.
+func _rule(holder: Control) -> void:
+	var line := ColorRect.new()
+	line.color = UiColours.colour(UiColours.EDGE)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.custom_minimum_size.y = 1
+	holder.add_child(line)
+
+
+# --- Showing -------------------------------------------------------------------
+
+
+func _word(running: StringName) -> void:
+	var draughts: Draughts = _simulation.draughts
+	if running == &"":
+		WindowText.set_text(running_label, NONE)
+		WindowText.set_colour(running_label, UiColours.SOFT)
+	else:
+		var def: DraughtDef = Content.draught(running)
+		var left: String = DraughtWords.left(draughts.ticks_left())
+		WindowText.set_text(running_label, "%s, %s left" % [def.display_name, left])
+		WindowText.set_colour(running_label, UiColours.BONE)
+	ends_label.visible = running != &""
+	for i: int in _ids.size():
+		var def: DraughtDef = Content.draught(_ids[i])
+		var can: bool = draughts.can_pour(def.id)
+		var button: UiButton = pour_buttons[i]
+		var words: String = OVER if i == _armed else DraughtWords.price(def)
+		if button.text != words:
+			button.text = words
+		button.disabled = not can
+		button.offers = can
+		needs_labels[i].visible = not can
+		if not can:
+			var short: int = def.price - _works_material(def.material)
+			WindowText.set_text(needs_labels[i], DraughtWords.needs(def.material, short))
+	var held: String = DraughtWords.amount_of(_material(), _works_material(_material()))
+	WindowText.set_text(store_label, "In store: %s" % held)
+
+
+## The material the draughts are poured from: the first's.
+func _material() -> StringName:
+	return Content.draught(_ids[0]).material if not _ids.is_empty() else &""
+
+
+func _works_material(material_id: StringName) -> int:
+	return _simulation.works.material(material_id)
+
+
+# --- Asking --------------------------------------------------------------------
+
+
+## A press of row [param index]'s button: with none running it pours; with one running it asks
+## first, and pours on a second press while it asks.
+func _ask(index: int) -> void:
+	var draughts: Draughts = _simulation.draughts
+	var id: StringName = _ids[index]
+	if not is_visible_in_tree() or not draughts.can_pour(id):
+		return
+	if draughts.running() != &"" and _armed != index:
+		_set_armed(index)
+		refresh()
+		return
+	if _armed == index and not _arm_shown:
+		return
+	var tick: int = _simulation.tick
+	if _poured_on == tick:
+		return
+	_poured_on = tick
+	_disarm()
+	draughts.pour(id)
+
+
+## Puts the button that asks back to its price.
+func _disarm() -> void:
+	if _armed < 0:
+		return
+	_set_armed(-1)
+	refresh()
+
+
+## Row [param index]'s button asks, for [constant ARM_SECONDS], not yet shown; -1: none asks.
+func _set_armed(index: int) -> void:
+	_armed = index
+	_arm_left = ARM_SECONDS if index >= 0 else 0.0
+	_arm_shown = false
+	set_process_input(index >= 0)
+
+
+## While a button asks, a press of the mouse anywhere but on it puts it back; a press on another
+## draught's button then asks for that one.
+func _input(event: InputEvent) -> void:
+	var press := event as InputEventMouseButton
+	if _armed < 0 or press == null or not press.pressed:
+		return
+	if press.button_index != MOUSE_BUTTON_LEFT and press.button_index != MOUSE_BUTTON_RIGHT:
+		return
+	var button: UiButton = pour_buttons[_armed]
+	var local := button.make_input_local(press) as InputEventMouseButton
+	if not Rect2(Vector2.ZERO, button.size).has_point(local.position):
+		_disarm()
+
+
+func _pour_tip(index: int) -> String:
+	var def: DraughtDef = Content.draught(_ids[index])
+	return (
+		"Pour the %s for %s: %s for the whole party. One runs at a time."
+		% [
+			def.display_name.to_lower(),
+			DraughtWords.price(def),
+			UiFormat.lower_first(DraughtWords.gives_for(def))
+		]
+	)
+
+
+## Draws the heading's words again for the roll's next frame: while they roll, their own words
+## give way to the two rolling ([method _draw_roll]).
+func _roll_on() -> void:
+	running_label.visible_characters = 0 if _roll > 0.0 else -1
+	running_label.queue_redraw()
+
+
+## The words rolled from rise and fade as the new ones rise into their place.
+func _draw_roll() -> void:
+	if _roll <= 0.0:
+		return
+	var share: float = 1.0 - _roll / ROLL_SECONDS
+	var ink: Color = UiColours.colour(UiColours.BONE)
+	var font: FontFile = UiText.font()
+	var right: float = running_label.size.x
+	var from := Vector2(right - UiText.width(_roll_from), UiText.ASCENT - share * ROLL)
+	running_label.draw_string(
+		font, from, _roll_from, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.SIZE, Color(ink, 1.0 - share)
+	)
+	var to_words: String = running_label.text
+	var to := Vector2(right - UiText.width(to_words), UiText.ASCENT + (1.0 - share) * ROLL)
+	running_label.draw_string(
+		font, to, to_words, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.SIZE, Color(ink, share)
+	)

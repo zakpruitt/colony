@@ -1116,6 +1116,25 @@ loads on either with the same progress.
   while hidden. The away report keeps each workshop's batches and material made by id
   (`AwayReport.batches_made`, `material_made`) and tells them in content order
   (`AwayStory.made_line`).
+- **Draughts on screen (spec 270).** Every word, picture and colour of a draught is
+  `DraughtWords` (`game/ui/windows/works/draught_words.gd`): `gives_for`, `left` (real minutes
+  rounded up, so a running draught never reads `0:00`), the journal's `poured_line` and
+  `spent_line`, the away report's `ran_out_line`, `COLOURS` (a draught's colour from the Deepglow
+  list), `picture` and `mark` (`pictures_draughts.png`, `draught_mark.png`), and `offered` (a
+  workshop whose output a draught is priced in is built) and `waits` (offered, none running, the
+  store pays for the cheapest). The Works tab's row offers `DraughtsPanel.ID` between the
+  workshops and the great works once `offered`; its panel (`DraughtsPanel`) words through a
+  `ShownValues` (the time at a real minute's grain) and asks `Draughts.pour` once a tick; with one
+  running a press first arms its button (`OVER`) for `ARM_SECONDS`. `ShopWindow`'s listener hears
+  `DRAUGHT_POURED` and `DRAUGHT_SPENT` (what waits is stale) and hands a pour to the panel to glint
+  and roll. `ShopWindow._count_waits` counts `waits` as one more and `WorksTab.mark` tags the
+  Draughts button. On the place plate the running draught is a frame piece, `DraughtMark`
+  (`game/ui/frame/`): `Hud` adds its `room()` to the note's room the plate keeps and hands it to
+  `Countdown.show_road` as `beside`, so the countdown stands left of it. At the party, one node
+  draws every mote: `World.draught_motes` (`DraughtMotes`, `game/effects/`), a child of the world
+  at `EFFECTS_Z` with its own `_process` after the world, clear while none runs or
+  `World.catching_up()`, redrawn only when a mote moves a whole pixel. The away report keeps
+  `draughts_spent` and `draught_waits`.
 - **The works in the headless run (spec 260).** `dev.py sim --works` plays trips, the kiln and the
   Beacon through `WorksPlayer`, an inner class of `tools/godot/run_sim.gd` beside `GatherPlayer`:
   a `look(sim)` every two real hours (`--works-look=H`) that only issues the commands a player

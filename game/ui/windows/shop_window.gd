@@ -36,7 +36,8 @@ extends WindowContent
 ## opens; its tag on the bar's Camp button counts the upgrades the party can pay for, on either
 ## shelf, the classes it can recruit, the pets found since the Pets tab last showed and what
 ## waits at the camp ([method WindowContent._show_badge]): each hero back with a haul, each idle
-## workshop that could take a batch and each great work's stage that could be paid. Those last
+## workshop that could take a batch, each great work's stage that could be paid and a draught
+## that could be poured while none runs ([method DraughtWords.waits]). Those last
 ## are marked on the Heroes and Works tabs too ([member heroes_tag], [member works_tag]), and
 ## are worked out only as setup ends, as the Works tab opens and on the frame after an event that
 ## can move them is heard.
@@ -236,6 +237,8 @@ func setup(simulation: Simulation, world: World) -> void:
 			SimEvent.Kind.RESOURCE_GAINED,
 			SimEvent.Kind.HERO_RECRUITED,
 			SimEvent.Kind.PARTY_WIPED,
+			SimEvent.Kind.DRAUGHT_POURED,
+			SimEvent.Kind.DRAUGHT_SPENT,
 		]
 		world.listeners.hear(_on_sim_event, kinds)
 	var resources: Array[StringName] = Content.resource_ids()
@@ -463,7 +466,8 @@ func toggle_auto_buy() -> void:
 	advance(0.0)
 
 
-## What waits on each tab: heroes back, and the idle kiln plus the payable stage.
+## What waits on each tab: heroes back, and the idle workshops, the payable stages and a
+## draught to pour.
 func heroes_waiting() -> int:
 	return _heroes_waiting
 
@@ -472,21 +476,23 @@ func works_waiting() -> int:
 	return _works_waiting
 
 
-## Works out what waits from the simulation: the heroes back with a haul, and what
-## [method WorksTab.waiting] finds at the works. Without a
+## Works out what waits from the simulation: the heroes back with a haul, what
+## [method WorksTab.waiting] finds at the works and a draught to pour. Without a
 ## world nothing is heard, so it is worked out again on every frame.
 func _count_waits() -> void:
 	_waits_stale = _world == null
 	waits_counted += 1
 	_heroes_waiting = _simulation.gathering.waiting()
 	WorksTab.waiting(_simulation.works, _idle, _payable)
-	_works_waiting = _idle.size() + _payable.size()
+	var draught: bool = DraughtWords.waits(_simulation)
+	_works_waiting = _idle.size() + _payable.size() + (1 if draught else 0)
 	if works != null:
-		works.mark(_idle, _payable)
+		works.mark(_idle, _payable, draught)
 
 
 ## Notes that [param event] may have moved what waits: a trip ended or collected, a workshop's
-## batch or level, a stage raised, or a resource a batch takes gained or spent.
+## batch or level, a stage raised, a draught poured or spent, or a resource a batch takes gained
+## or spent.
 func _note_waits(event: SimEvent) -> void:
 	if event.kind == SimEvent.Kind.RESOURCE_GAINED:
 		_waits_stale = _waits_stale or _batch_inputs.has(event.target_id)
@@ -792,9 +798,14 @@ func _on_sim_event(event: SimEvent) -> void:
 		return
 	if event.kind == SimEvent.Kind.GREAT_WORK_RAISED:
 		_raised(event)
-		return
-	if event.kind != SimEvent.Kind.UPGRADE_BOUGHT:
-		return
+	elif event.kind == SimEvent.Kind.DRAUGHT_POURED:
+		works.hear(event)
+	elif event.kind == SimEvent.Kind.UPGRADE_BOUGHT:
+		_bought(event)
+
+
+## An upgrade bought: its row flashes, and steps and bursts when the player asked for it.
+func _bought(event: SimEvent) -> void:
 	if event.source_id < 0 or event.source_id >= rows.size():
 		return
 	var row: ShopRow = rows[event.source_id]
