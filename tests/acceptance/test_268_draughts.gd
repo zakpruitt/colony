@@ -219,7 +219,12 @@ func test_r3_what_it_does() -> void:
 		for upgrade: StringName in Content.upgrade_ids():
 			sim.upgrades.set_rank(upgrade, 3)
 		var before: Dictionary[int, float] = _multipliers(sim)
+		var ranks_alone: float = sim.upgrades.ranks_factor(stat)
+		assert_eq(ranks_alone, before[stat], "(%s: the ranks alone, before)" % id)
 		_pour(sim, id)
+		assert_eq(
+			sim.upgrades.ranks_factor(stat), ranks_alone, "%s: the ranks alone do not move" % id
+		)
 		var after: Dictionary[int, float] = _multipliers(sim)
 		for other: int in before:
 			if other == stat:

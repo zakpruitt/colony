@@ -24,6 +24,8 @@ var _multipliers: Dictionary[int, float] = {}
 ## What a draught adds to a stat's factor ([method set_boon]), by [enum UpgradeDef.Stat]; a stat
 ## with none is no entry.
 var _boons: Dictionary[int, float] = {}
+## Each stat's [method ranks_factor], kept from its first request until a rank changes.
+var _factors: Dictionary[int, float] = {}
 ## The areas whose guardian has been beaten, as the expedition's [AreaTravel] keeps them: handed
 ## over by it ([method see_beaten]), so a guardian beaten, or a save loaded, opens what it opens
 ## at once. Empty until then: only the upgrades opened by no guardian are open.
@@ -223,12 +225,20 @@ func away_hours() -> float:
 ## draught raising it ([method set_boon]); 1.0 with no ranks and no draught.
 func multiplier(stat: UpgradeDef.Stat) -> float:
 	if not _multipliers.has(stat):
-		var summed: float = _summed(stat)
+		var factor: float = ranks_factor(stat)
 		# Only with a boon, so a factor without one is the very float it is without draughts.
 		if _boons.has(stat):
-			summed *= 1.0 + _boons[stat]
-		_multipliers[stat] = summed
+			factor *= 1.0 + _boons[stat]
+		_multipliers[stat] = factor
 	return _multipliers[stat]
+
+
+## The factor the ranks of every upgrade of [param stat] give together, with no draught's boon;
+## 1.0 with no ranks.
+func ranks_factor(stat: UpgradeDef.Stat) -> float:
+	if not _factors.has(stat):
+		_factors[stat] = _summed(stat)
+	return _factors[stat]
 
 
 ## Sets what a draught adds to [param stat]'s factor: multiplier(stat) is the ranks' sum times
@@ -259,6 +269,7 @@ func set_rank(id: StringName, new_rank: int) -> void:
 		return
 	var clamped: int = clampi(new_rank, 0, def.max_rank)
 	_multipliers.clear()
+	_factors.clear()
 	if clamped == 0:
 		_ranks.erase(id)
 	else:

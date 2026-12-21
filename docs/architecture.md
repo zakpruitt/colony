@@ -1004,7 +1004,7 @@ loads on either with the same progress.
   event and nothing given back. What it does is one factor in `Upgrades`: `set_boon(stat, amount)`
   makes `multiplier(stat)` the ranks' sum times `1 + amount`, so everything that reads the multiplier
   (a hero's damage, healing and maximum health, the gold of kills and caches, `xp_of`) takes it with
-  no change of its own; with no boon the factor is the very float it was. A stout draught heals the
+  no change of its own; with no boon the factor is the very float it was, and `ranks_factor(stat)` is the ranks' alone for a view that shows them. A stout draught heals the
   heroes going down (and their fighters) by what it adds, as a rank of Stout Armor does, and as any
   draught ends every hero's health, and a fighter's, is held to the maximum it lost. It adds a hash
   part only while one runs. `DraughtSave` (`sim/draught_save.gd`) keeps `draught`
