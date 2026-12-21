@@ -1825,6 +1825,8 @@ def sim_works_lines(summary: dict) -> list[str]:
     lines.append(f"finds {found}, find_gold {summary['find_gold']}")
     handed = ", ".join(f"{name} {count}" for name, count in summary["requests"].items())
     lines.append(f"requests {handed}, request_gold {summary['request_gold']}")
+    given = ", ".join(f"{name} {count}" for name, count in summary["request_materials"].items())
+    lines.append(f"requests_dismissed {summary['requests_dismissed']}, request_materials {given}")
     return lines
 
 

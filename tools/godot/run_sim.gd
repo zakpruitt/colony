@@ -71,11 +71,12 @@ extends SceneTree
 ## --series gains "firebrick" (in the store) and "beacon" (the stages built). It plays the camp's
 ## second round too, as [RoundPlayer] says, and the summary gains "finds" (by find id),
 ## "find_gold", "tonics" (every tonic the store took in), "apothecary_levels", "draughts" (poured,
-## by id), "draught_hours" (real hours one ran), "requests" (handed in, by kind) and
-## "request_gold"; each row of --series gains "tonics" (in the store) and "draught" (the one
-## running, or empty). With --no-knacks no class has a knack (each hero still goes where its knack
-## would be); with --no-round the run plays none of the round: no knack, no find, no apothecary,
-## no draught, no hand-in. Both are for comparing runs, and need --works.
+## by id), "draught_hours" (real hours one ran), "requests" (handed in, by kind),
+## "requests_dismissed", "request_gold" and "request_materials" (by material); each row of
+## --series gains "tonics" (in the store) and "draught" (the one running, or empty). With
+## --no-knacks no class has a knack (each hero still goes where its knack would be); with
+## --no-round the run plays none of the round: no knack, no find, no apothecary, no draught, no
+## hand-in or take-down. Both are for comparing runs, and need --works.
 ## The summary is printed on one line that starts with "[sim] ".
 
 ## Ticks between two looks at the classes waiting at camp under --recruit, and at the heroes and

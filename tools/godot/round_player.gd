@@ -6,12 +6,15 @@ extends RefCounted
 ## At a look it builds the apothecary's next level when the gold left after the kiln's next (if
 ## that is built on the same look) pays it, queues tonics while the apothecary holds fewer
 ## batches than its level allows, pours a draught when none runs and the store holds its price,
-## and hands in every request that is done; it takes none down. A benched hero goes to its class's
-## knack area when that area is open and the works' next batch or the Colony's next rank is short
-## of the area's resource. Made not [member playing] (--no-round) it plays none of that and only
-## counts.
+## hands in every request that is done and takes down each one not done whose area is not the one
+## the party is in. A benched hero goes to its class's knack area when that area is open, the
+## works' next batch or the Colony's next rank is short of the area's resource, and the kiln's
+## next batch is short of nothing but what that area gives. Made not [member playing]
+## (--no-round) it plays none of that and only counts.
 
 const APOTHECARY: StringName = &"apothecary"
+## The workshop a knack trip gives way to.
+const KILN: StringName = &"kiln"
 ## The draughts it pours: [constant LUCKY] while an upgrade has a rank to buy, else
 ## [constant WISE] while a hero is under the cap, else [constant KEEN].
 const LUCKY: StringName = &"lucky_draught"
@@ -32,8 +35,12 @@ var apothecary_levels: Array = []
 var draughts: Dictionary[String, int] = {}
 ## The requests handed in, by kind (lower case).
 var requests: Dictionary[String, int] = {}
+## The requests taken down.
+var requests_dismissed: int = 0
 ## The gold the requests handed in paid.
 var request_gold: int = 0
+## The materials the requests handed in gave, by material id.
+var request_materials: Dictionary[String, int] = {}
 ## Ticks a draught was running.
 var _draught_ticks: int = 0
 ## How many of the --series rows have been given the round's columns.
@@ -53,6 +60,8 @@ func _init(plays: bool) -> void:
 		draughts[String(id)] = 0
 	for kind: String in RequestDef.Kind.keys():
 		requests[kind.to_lower()] = 0
+	for id: StringName in Content.material_ids():
+		request_materials[String(id)] = 0
 	apothecary_levels.resize(Content.workshop(APOTHECARY).levels())
 
 
@@ -81,8 +90,8 @@ func build(sim: Simulation, kiln_gold: int) -> bool:
 	return true
 
 
-## Pours the draught of the moment when none runs and the store holds its price, and hands in
-## every request that is done.
+## Pours the draught of the moment when none runs and the store holds its price, hands in every
+## request that is done and takes down each one not done in an area the party is not in.
 func play(sim: Simulation) -> void:
 	if not playing:
 		return
@@ -93,10 +102,13 @@ func play(sim: Simulation) -> void:
 	for place: int in Requests.PLACES:
 		if sim.requests.done_at(place):
 			sim.requests.hand_in(place)
+		elif sim.requests.area_at(place) not in [&"", sim.expedition.place]:
+			sim.requests.dismiss(place)
 
 
-## Where [param hero] goes on a trip: its class's knack area when that area is open and
-## [method needed] says its resource is short, else [param otherwise].
+## Where [param hero] goes on a trip: its class's knack area when that area is open,
+## [method needed] says its resource is short and the kiln's next batch is short of nothing else,
+## else [param otherwise].
 func area_for(
 	sim: Simulation,
 	hero: Hero,
@@ -107,7 +119,13 @@ func area_for(
 	var knack: StringName = _knacks.get(hero.class_id, &"")
 	if knack == &"" or not sim.expedition.travel.is_open(knack):
 		return otherwise
-	return knack if needed(sim, held, Content.area(knack).resource, next) else otherwise
+	var resource: StringName = Content.area(knack).resource
+	var kiln: WorkshopDef = Content.workshop(KILN)
+	if sim.works.level(KILN) > 0:
+		for input: StringName in kiln.inputs:
+			if input != resource and held[input] < kiln.inputs[input]:
+				return otherwise
+	return knack if needed(sim, held, resource, next) else otherwise
 
 
 ## True when a built workshop's next batch asks more of [param resource] than [param held] (what
@@ -156,8 +174,12 @@ func hear(sim: Simulation, events: Array[SimEvent], series: SimSeries, salvage: 
 				var kind: String = RequestDef.Kind.keys()[request.kind]
 				requests[kind.to_lower()] += 1
 				request_gold += event.amount
+				if request.material != &"":
+					request_materials[String(request.material)] += request.material_count
 				if request.material == _tonic():
 					tonics += request.material_count
+			SimEvent.Kind.REQUEST_DISMISSED:
+				requests_dismissed += 1
 	while _rows < series.rows.size():
 		series.rows[_rows]["tonics"] = sim.works.material(_tonic())
 		series.rows[_rows]["draught"] = String(sim.draughts.running())
@@ -173,7 +195,9 @@ func tell(summary: Dictionary) -> void:
 	summary["draughts"] = draughts
 	summary["draught_hours"] = roundf(GamePace.real_of_ticks(_draught_ticks) / 36.0) / 100.0
 	summary["requests"] = requests
+	summary["requests_dismissed"] = requests_dismissed
 	summary["request_gold"] = request_gold
+	summary["request_materials"] = request_materials
 
 
 ## The draught of the moment (see the class).

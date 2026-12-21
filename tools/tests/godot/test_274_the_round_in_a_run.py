@@ -28,7 +28,7 @@ PLAYER = (
     "--recruit",
     "--rotate",
     "--gather",
-    "--series=180",
+    "--series=90",
 )
 HOURS = 27
 ROUND_KEYS = {
@@ -39,10 +39,14 @@ ROUND_KEYS = {
     "draughts",
     "draught_hours",
     "requests",
+    "requests_dismissed",
     "request_gold",
+    "request_materials",
 }
-# The sha256 of PLAYER's summary without --works, recorded with dev's code before spec 274.
-PLAYER_SHA = "d5e7e2da2a6fab4aecc75b1731b65bb8239f169b6b92d8024d6719f71b0ac4d1"
+# The sha256 of PLAYER's summary without --works: recorded with dev's code before spec 274, and
+# again once its board posts where the party is (R3a), which moved the summary in its state_hash
+# alone.
+PLAYER_SHA = "543ca2442029ba9d213584eed0991577abbef1bd7d1ae7376cbe707895c90885"
 
 
 def digest(summary: dict) -> str:
@@ -118,8 +122,10 @@ class RoundInARunTest(unittest.TestCase):
         self.assertEqual(set(summary["draughts"]), set(draught_prices()), "every draught, by id")
         kinds = {"kills", "champions", "caches", "quests", "guardian"}
         self.assertEqual(set(summary["requests"]), kinds, "every kind of request")
+        self.assertEqual(set(summary["request_materials"]), {"firebrick", "tonic"}, "by material")
+        self.assertGreater(summary["requests_dismissed"], 0, "requests elsewhere taken down")
         rows = summary["series"]
-        self.assertEqual(len(rows), 2430 // 180, "a row every two hours")
+        self.assertEqual(len(rows), HOURS, "a row every real hour, the last at the end")
         for row in rows:
             self.assertIn("tonics", row)
             self.assertIn("draught", row)
@@ -128,7 +134,7 @@ class RoundInARunTest(unittest.TestCase):
         header = table.splitlines()[0].split()
         self.assertIn("tonics", header)
         self.assertIn("draught", header)
-        for line in ("apothecary_level 1", "draughts", "draught_hours", "finds", "requests"):
+        for line in ("apothecary_level 1", "draughts", "draught_hours", "finds", "requests", "requests_dismissed"):
             self.assertIn(line, table, f"the table tells {line}")
 
 
