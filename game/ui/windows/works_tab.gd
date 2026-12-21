@@ -85,8 +85,8 @@ func _init() -> void:
 	add_theme_constant_override(&"separation", GAP)
 
 
-## Call once: the tab shows [param simulation]'s kiln across [param width] UI pixels, and hears
-## [param world]'s events (null: none).
+## Call once: the tab shows [param simulation]'s kiln across [param width] UI pixels; an event is
+## fresh by [param world]'s clock (null: every one is).
 func setup(simulation: Simulation, world: World, width: float) -> void:
 	_simulation = simulation
 	_world = world
@@ -112,10 +112,6 @@ func setup(simulation: Simulation, world: World, width: float) -> void:
 	store_label = _label(foot, "Store", UiColours.BONE)
 	foot.add_child(_filler())
 	fired_label = _label(foot, "Fired", UiColours.SOFT)
-	if world != null:
-		world.listeners.hear(
-			_on_sim_event, [SimEvent.Kind.BATCH_FIRED, SimEvent.Kind.WORKSHOP_BUILT]
-		)
 	_word()
 
 
@@ -503,7 +499,9 @@ func _price_tip(index: int) -> String:
 # --- Heard ---------------------------------------------------------------------
 
 
-func _on_sim_event(event: SimEvent) -> void:
+## Hears a [constant SimEvent.Kind.BATCH_FIRED] or [constant SimEvent.Kind.WORKSHOP_BUILT], as
+## the Camp passes it on from its own listener: the kiln's, fresh and seen, flashes or rolls.
+func hear(event: SimEvent) -> void:
 	if event.source_id != _place or not is_visible_in_tree():
 		return
 	if _world != null and not _world.may_animate(event):

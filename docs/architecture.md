@@ -929,7 +929,8 @@ loads on either with the same progress.
   ask `Works.queue` and `Works.build`, at most once a tick and only while `can_queue` and
   `can_build`. `ShopWindow.advance` calls `refresh` only while the Camp is open on Works: it words
   through a `ShownValues` (the countdown at a real minute's grain, an input's count only while
-  short), and `worded` counts the times it did. It hears `BATCH_FIRED` (the store's line `white` for
+  short), and `worded` counts the times it did. Through `WorksTab.hear`, passed on by the Camp's own
+  listener (one listener for the window), it takes `BATCH_FIRED` (the store's line `white` for
   `FLASH_SECONDS`) and `WORKSHOP_BUILT` (the level's name rolls from the one before, drawn on
   `level_label`'s `draw` as `ShopRow`'s rank rolls) for the kiln alone (`source_id`), only while it
   shows and `World.may_animate`; `advance`, called by the Camp every frame, runs both on and stops

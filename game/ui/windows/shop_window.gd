@@ -188,7 +188,12 @@ func setup(simulation: Simulation, world: World) -> void:
 		rows.append(row)
 	_make_foot()
 	if world != null:
-		world.listeners.hear(_on_sim_event, [SimEvent.Kind.UPGRADE_BOUGHT])
+		var kinds: Array[SimEvent.Kind] = [
+			SimEvent.Kind.UPGRADE_BOUGHT,
+			SimEvent.Kind.BATCH_FIRED,
+			SimEvent.Kind.WORKSHOP_BUILT,
+		]
+		world.listeners.hear(_on_sim_event, kinds)
 	_build_heroes(simulation, world)
 	pets_scroll = _scroll("PetsScroll")
 	pets = PetsTab.new()
@@ -630,6 +635,9 @@ func _rule() -> ColorRect:
 
 
 func _on_sim_event(event: SimEvent) -> void:
+	if event.kind == SimEvent.Kind.BATCH_FIRED or event.kind == SimEvent.Kind.WORKSHOP_BUILT:
+		works.hear(event)  # one listener for the window: the Works tab hears through it
+		return
 	if event.kind != SimEvent.Kind.UPGRADE_BOUGHT:
 		return
 	if event.source_id < 0 or event.source_id >= rows.size():
