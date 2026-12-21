@@ -46,7 +46,7 @@ is what the scene shows: `size.x / SCALE` wide (396 at the window's width), cent
   - **The wheel** over the scene pans 24 sprite pixels a notch, down or right toward the right.
   - **Arrows.** A quiet arrow button stands at the scene's right edge, middle height, while there is more
     to the right, and one at its left while the pan is above 0; a press pans 120 sprite pixels that way.
-    Their tips say `More of the camp`.
+    Their tips say `More of the Camp`.
   The wheel and the arrows ease the pan to its new place over 0.2 seconds (the drag follows the mouse at
   once); a second press before it arrives adds to where it was going. Only `advance` moves it.
 - **R5. Shown on request.** `CampScene.show_spot(spot)` eases the pan so the spot stands in the middle
