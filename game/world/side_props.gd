@@ -15,8 +15,8 @@ extends Node2D
 ## breathes a few motes; a closed gate under the mouse shows its [GateTip], unless it stands
 ## where the world is drawn black ([method Ambience.hides]).
 ## From the Beacon's lamp room on ([method BeaconLight.shows_side_paths]) each gate of the stage
-## shown standing in the black glints too, in the first Deepglow colour its sheet's source names
-## past fill and mid ([member gate_glints]).
+## shown standing in the black glints too, in the most saturated colour of its baked sheet
+## ([member gate_glints]).
 ## A gate or a cache answers for itself ([method gate_at], [method cache_at], [SideProp]); the gate
 ## being worked does too ([member worked]), which [QuestProps] asks to stand the worker by it.
 
@@ -35,6 +35,8 @@ const NONE: Vector2i = Vector2i(0, -1)
 ## How far past its gate, in tiles of the path's course, a party must be for the gate to have
 ## been opened.
 const PAST: float = 0.01
+## How far toward white the heart of a gate's glint is from its colour.
+const HEART_WHITE: float = 0.6
 
 ## Each gate sheet's glint colours, read from its source once; null for none.
 static var _gate_tones: Dictionary[String, DeepglowTone] = {}
@@ -52,6 +54,8 @@ var motes_drawn: PackedVector2Array = []
 var worked: GateWork
 ## The glints of the gates standing in the black, lit by the Beacon.
 var gate_glints: PropGlints
+## How many times the gates in the black have been looked over, for tests.
+var gate_lists: int = 0
 
 var _world: World
 var _simulation: Simulation
@@ -68,6 +72,11 @@ var _glints: PropGlints
 ## The gates of the stage shown standing in the black, while the Beacon has them glint; made again
 ## each frame into the same table.
 var _dark_gates: Dictionary[Vector2i, Sprite2D] = {}
+## What the dark gates were last listed for: the seen map's changes, the stage shown, the gates'
+## changes and the Beacon's stage.
+var _dark_for: Vector4i = Vector4i(-1, -1, -1, -1)
+## Goes up each time gates are made or taken away.
+var _gates_made: int = 0
 ## The colours of a full cache's glint: its gold.
 var _gold := DeepglowTone.new()
 ## The side path whose gate was heard to open on the trip the party is on: its gate stands open
@@ -222,6 +231,7 @@ func clear() -> void:
 		gate_glints.forget(key)
 	_gates.clear()
 	_dark_gates.clear()
+	_gates_made += 1
 	_caches.clear()
 	_full.clear()
 	_passed = NONE
@@ -241,6 +251,7 @@ func scan(built: Array[int]) -> void:
 			_gates[key].free()
 			_caches[key].free()
 			_gates.erase(key)
+			_gates_made += 1
 			_caches.erase(key)
 			_full.erase(key)
 			_dark_gates.erase(key)
@@ -252,6 +263,7 @@ func scan(built: Array[int]) -> void:
 			var key := Vector2i(stage, index)
 			if not _gates.has(key):
 				_gates[key] = _add(paths[index].gate, key, false)
+				_gates_made += 1
 				_caches[key] = _add(CACHE, key, true)
 				_glints.set_tone(key, _gold)
 				var tone: DeepglowTone = _gate_tone(paths[index].gate, sheets)
@@ -290,48 +302,59 @@ func point_at(at: Vector2) -> void:
 	_show_tip()
 
 
-## Lists the gates of the stage shown standing in the black, while the Beacon has them glint.
+## Lists the gates of the stage shown standing in the black, while the Beacon has them glint:
+## again only when the seen map, the stage shown, the gates or the Beacon's stage have moved, and
+## none, with nothing looked at, while the Beacon lights everything.
 func _find_dark_gates() -> void:
 	var ambience: Ambience = _world.ambience
-	if ambience == null or not ambience.beacon.shows_side_paths():
-		if not _dark_gates.is_empty():
-			_dark_gates.clear()
+	if ambience == null:
 		return
-	_dark_gates.clear()
+	var beacon: BeaconLight = ambience.beacon
 	var stage: int = _world.shown_stage()
+	var looked: Vector4i = Vector4i(ambience.seen.changes, stage, _gates_made, beacon.stage)
+	if looked == _dark_for:
+		return
+	_dark_for = looked
+	_dark_gates.clear()
+	if not beacon.shows_side_paths() or beacon.lights_all():
+		return
+	gate_lists += 1
 	for key: Vector2i in _gates:
 		var shown: SideProp = _gates[key]
-		if key.x == stage and shown.texture != null and _unseen(shown):
+		if key.x != stage or shown.texture == null:
+			continue
+		if ambience.seen.nearness_at(_rect_of(shown).get_center()) <= 0.0:
 			_dark_gates[key] = shown
 
 
-## The glint colours of the gate [param id]: the first Deepglow colour its sheet's source in
-## [param dir] names, past fill and mid, with its hot and dim where the list has them. Null when
-## the source names none or cannot be read.
+## The glint colours of the gate [param id], from its baked sheet in [param dir]: the most
+## saturated opaque colour on it (the brighter of two as saturated), with a heart nearer white
+## and a dimmer shade. Found once a sheet; null when it has no sheet.
 static func _gate_tone(id: StringName, dir: String) -> DeepglowTone:
-	var path: String = dir + String(id) + ".px"
+	var path: String = dir + String(id) + ".png"
 	if _gate_tones.has(path):
 		return _gate_tones[path]
+	var sheet: PixelSheet = sheet_of(id, dir)
+	var image: Image = null
+	if sheet != null and sheet.part_names.size() > 0:
+		image = SpriteBounds.image_of(sheet.part(StringName(sheet.part_names[0])).atlas)
 	var tone: DeepglowTone = null
-	var source: FileAccess = FileAccess.open(path, FileAccess.READ)
-	while source != null and tone == null and not source.eof_reached():
-		var line: String = source.get_line()
-		if not line.begins_with("colour ") or not line.contains("="):
-			continue
-		var colour_name: String = line.get_slice("=", 1).strip_edges()
-		if colour_name in ["fill", "mid"] or not Deepglow.has_colour(colour_name):
-			continue
-		tone = DeepglowTone.new()
-		tone.colour = Deepglow.colour(colour_name)
-		tone.hot = _or_own(colour_name + "_hot", tone.colour)
-		tone.dim = _or_own(colour_name + "_dim", tone.colour)
+	if image != null:
+		var best: Color = Color.TRANSPARENT
+		for y: int in image.get_height():
+			for x: int in image.get_width():
+				var colour: Color = image.get_pixel(x, y)
+				if colour.a < 1.0:
+					continue
+				if best.a < 1.0 or colour.s > best.s or (colour.s == best.s and colour.v > best.v):
+					best = colour
+		if best.a >= 1.0:
+			tone = DeepglowTone.new()
+			tone.colour = best
+			tone.hot = best.lerp(Color.WHITE, HEART_WHITE)
+			tone.dim = best.darkened(0.5)
 	_gate_tones[path] = tone
 	return tone
-
-
-## The Deepglow colour [param colour_name], or [param own] when the list has none of that name.
-static func _or_own(colour_name: String, own: Color) -> Color:
-	return Deepglow.colour(colour_name) if Deepglow.has_colour(colour_name) else own
 
 
 ## True if [param shown] stands where the world is drawn black.

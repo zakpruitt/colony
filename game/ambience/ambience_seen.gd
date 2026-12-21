@@ -21,6 +21,9 @@ extends RefCounted
 const REACH: int = 3
 ## Seconds for the black to leave a place, and to close over one.
 const SHOW_SECONDS: float = 0.4
+## Places of the level followed listed again a frame when the reach changes, as a stage made
+## ahead is listed a few a frame.
+const WIDEN_PLACES: int = 3
 const HIDE_SECONDS: float = 0.6
 const TILE: int = LabyrinthView.TILE
 
@@ -131,6 +134,8 @@ var _shapes: StageShapes
 ## The reach the earth is shown at now, moving to [member reach], and the one it moves from.
 var _reach_shown: float = REACH
 var _reach_from: float = REACH
+## The level followed listed again for a new reach, a few places a frame; null while none is.
+var _widening: Survey
 ## How much of the whole stage is out of the black (0 to 1), and where that is heading.
 var _whole: float = 0.0
 var _whole_goal: float = 0.0
@@ -144,7 +149,8 @@ func is_on() -> bool:
 ## How many places are coming out of the black or going into it, the earth widening and the whole
 ## stage coming out counted as one each.
 func fading() -> int:
-	return _fading + int(_reach_shown != reach) + int(_whole != _whole_goal)
+	var widening: bool = _widening != null or _reach_shown != reach
+	return _fading + int(widening) + int(_whole != _whole_goal)
 
 
 ## Takes what is seen from [param rooms], the lit rooms of [param level] (the stage shown);
@@ -158,6 +164,8 @@ func follow(
 	if fresh:
 		_level = level
 		_shapes = shapes
+		_widening = null
+		_reach_shown = reach
 		_survey(shapes)
 	if level == null or not (fresh or at_once or _lit_at != rooms.changes):
 		return
@@ -184,28 +192,43 @@ func survey_ahead(level: LabyrinthLevel, shapes: StageShapes, places: int) -> bo
 	return _ahead.work(places)
 
 
-## Sees [param tiles] tiles of earth round a seen place from now on: at once with
-## [param at_once], or widening over [constant SHOW_SECONDS]. The places of the level followed
-## are listed again, each as far out of the black and heading where it did.
+## Sees [param tiles] tiles of earth round a seen place from now on. With [param at_once] the
+## places of the level followed are listed again now and shown at that reach; otherwise they are
+## listed [constant WIDEN_PLACES] a frame, and once all are the earth widens over
+## [constant SHOW_SECONDS]. Each place listed again is as far out of the black, and heading
+## where, it was.
 func set_reach(tiles: int, at_once: bool) -> void:
 	if tiles == reach:
 		return
 	reach = tiles
-	_reach_from = _reach_shown
-	if at_once:
-		_reach_shown = reach
 	_ahead = null
+	_widening = null
+	if _level == null or at_once:
+		_reach_shown = reach
 	if _level == null:
 		return
+	if at_once:
+		_take(Survey.new(_level, _shapes, reach))
+	else:
+		_widening = Survey.new(_level, _shapes, reach)
+
+
+## Shows the places of [param survey], the level followed listed again, each as the place it
+## replaces showed.
+func _take(survey: Survey) -> void:
 	var rooms: Array[Place] = _rooms
 	var links: Array[Place] = _links
 	var lit_at: int = _lit_at
+	var ahead: Survey = _ahead
+	_ahead = survey
 	_survey(_shapes)
+	_ahead = ahead
 	_lit_at = lit_at
 	for i: int in mini(rooms.size(), _rooms.size()):
 		_keep(_rooms[i], rooms[i])
 	for i: int in mini(links.size(), _links.size()):
 		_keep(_links[i], links[i])
+	_reach_from = _reach_shown
 	_near_again()
 	_compose()
 
@@ -222,10 +245,15 @@ func see_all(whole: bool, at_once: bool) -> void:
 
 ## Moves the fades on by [param delta] seconds. Nothing to do, and nothing done, while none runs.
 func advance(delta: float) -> void:
-	if _fading == 0 and _reach_shown == reach and _whole == _whole_goal:
+	if _widening != null and _widening.work(WIDEN_PLACES):
+		var listed: Survey = _widening
+		_widening = null
+		_take(listed)
+	var widening: bool = _widening == null and _reach_shown != reach
+	if _fading == 0 and not widening and _whole == _whole_goal:
 		return
 	_whole = move_toward(_whole, _whole_goal, delta / SHOW_SECONDS)
-	if _reach_shown != reach:
+	if widening:
 		var rate: float = maxf(absf(reach - _reach_from), 1.0) / SHOW_SECONDS
 		_reach_shown = move_toward(_reach_shown, reach, delta * rate)
 		_near_again()
@@ -354,10 +382,14 @@ static func _near(distance: float, tiles: float) -> float:
 
 ## Works out the nearness of the earth round every place again, for the reach shown now.
 func _near_again() -> void:
-	for places: Array[Place] in [_rooms, _links]:
-		for place: Place in places:
-			for i: int in place.around.size():
-				place.nearness[i] = roundi(_near(place.distance[i], _reach_shown) * 255.0)
+	_near_again_in(_rooms)
+	_near_again_in(_links)
+
+
+func _near_again_in(places: Array[Place]) -> void:
+	for place: Place in places:
+		for i: int in place.around.size():
+			place.nearness[i] = roundi(_near(place.distance[i], _reach_shown) * 255.0)
 
 
 ## Shows [param made] as [param was] showed: its share out of the black and where that heads.

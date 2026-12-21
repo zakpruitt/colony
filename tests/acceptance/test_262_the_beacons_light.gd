@@ -8,13 +8,8 @@ extends "res://tests/support/dark_stage_fixture.gd"
 
 const BEACON: StringName = &"beacon"
 const FIREBRICK: StringName = &"firebrick"
-## The first Deepglow colour named on each gate's sheet, past fill and mid.
-const GATE_COLOURS: Dictionary[StringName, StringName] = {
-	&"hidden_crack": &"mossy_hollow_light",
-	&"locked_gate": &"gold",
-	&"rubble": &"mossy_hollow_light",
-	&"rune_seal": &"mossy_hollow_light",
-}
+## Where the gates' baked sheets are.
+const SHEETS: String = "res://assets/sprites/props/"
 ## Real seconds in an hour, in ticks at the game's pace.
 const AN_HOUR: int = 3600 * 15
 
@@ -28,6 +23,43 @@ func _lit_by(beacon: int, stage: int = STAGE) -> Simulation:
 	sim.works.great.restore(BEACON, beacon)
 	_watch_rooms(sim)
 	return sim
+
+
+## The most saturated opaque colour of [param gate]'s baked sheet, the brighter of two as
+## saturated.
+static func _sheet_colour(gate: StringName) -> Color:
+	var sheet: Texture2D = load(SHEETS + String(gate) + ".png")
+	var image: Image = sheet.get_image()
+	if image.is_compressed():
+		image.decompress()
+	var best: Color = Color.TRANSPARENT
+	for y: int in image.get_height():
+		for x: int in image.get_width():
+			var colour: Color = image.get_pixel(x, y)
+			if colour.a < 1.0:
+				continue
+			if best.a < 1.0 or colour.s > best.s or (colour.s == best.s and colour.v > best.v):
+				best = colour
+	return best
+
+
+## Stands [param sim]'s party in the middle of route room [param room] of [constant STAGE], the
+## room cleared, and plays until it has settled there and nothing fades.
+func _stand_in(sim: Simulation, room: int) -> void:
+	var cleared := ChamberState.new(STAGE)
+	cleared.cleared_tick = sim.tick
+	sim.expedition.chambers._records[Vector2i(STAGE, room)] = cleared
+	var stretch: Vector2 = _shown_level().course.stretch_of(room)
+	sim.expedition._place((stretch.x + stretch.y) / 2.0)
+	sim.expedition._reset_trail()
+	sim.expedition._entered_key = sim.expedition._key_here()
+	_walk_until(
+		func() -> bool:
+			return (
+				_ambience.rooms.is_lit(room) and _settled_in(room) and _ambience.seen.fading() == 0
+			),
+		"the party settles in room %d" % room
+	)
 
 
 ## The party's own light.
@@ -212,32 +244,39 @@ func test_r3_side_paths_glow_from_a_distance() -> void:
 		var tone: DeepglowTone = glints.tone_of(Vector2i(STAGE, index))
 		assert_not_null(tone, "gate %d has a tone" % index)
 		if tone != null:
-			assert_eq(tone.colour, Deepglow.colour(GATE_COLOURS[gate]), "in %s's colour" % gate)
-	# The party is stood in the room the first gate stands in: once that is seen, the glint is
-	# gone.
+			assert_eq(tone.colour, _sheet_colour(gate), "in %s's sheet's colour" % gate)
+			assert_gt(tone.colour.s, 0.2, "(a colour, not a grey: %s)" % tone.colour)
+	# The party lights the room the first gate stands in, then stands in a room out of the
+	# torch's reach of the gate: the room is seen, and the glint is gone.
 	var index: int = unseen[0]
 	var feet: Vector2 = SideProps.gate_spot_in(sim.labyrinth, STAGE, index) / TILE
 	var room: int = AmbienceRooms._room_at(_shown_level(), feet - Vector2(0, 0.5))
 	assert_between(room, 0, _shown_level().chambers.size() - 1, "the gate stands in a room")
 	if room < 0:
 		return
-	var cleared := ChamberState.new(STAGE)
-	cleared.cleared_tick = sim.tick
-	sim.expedition.chambers._records[Vector2i(STAGE, room)] = cleared
-	var stretch: Vector2 = _shown_level().course.stretch_of(room)
-	sim.expedition._place((stretch.x + stretch.y) / 2.0)
-	sim.expedition._reset_trail()
-	sim.expedition._entered_key = sim.expedition._key_here()
-	_walk_until(
-		func() -> bool:
-			return (
-				_ambience.rooms.is_lit(room) and _settled_in(room) and _ambience.seen.fading() == 0
-			),
-		"the party settles in the gate's room"
-	)
+	_stand_in(sim, room)
 	var door: SideProp = _world.side_props.gate_at(STAGE, index)
 	var middle: Vector2 = door.position + door.offset + door.texture.get_size() / 2.0
+	var reach: float = Ambience.PARTY_RADIUS * BeaconLight.TORCH_REACH
+	var away: int = -1
+	for other: int in [room + 1, room - 1, room + 2, room - 2]:
+		if other < 0 or other >= _shown_level().chambers.size() or away >= 0:
+			continue
+		var stretch: Vector2 = _shown_level().course.stretch_of(other)
+		var stands: Vector2 = _shown_level().course.point_at((stretch.x + stretch.y) / 2.0)
+		if (stands * TILE).distance_to(middle) > reach + 6.0 * TILE:
+			away = other
+	assert_gt(away, -1, "a room near the gate's, out of the torch's reach of it")
+	if away < 0:
+		return
+	_stand_in(sim, away)
+	assert_true(_ambience.rooms.is_lit(room), "(the gate's room stays lit)")
 	assert_gt(_ambience.seen.nearness_at(middle), 0.0, "(the gate's place is seen)")
+	assert_gt(
+		_ambience.party_light_position.distance_to(middle),
+		reach + 2.0 * TILE,
+		"the party's torch is far from the gate"
+	)
 	assert_eq(_gate_glints_seen(index).keys(), [&""], "seen, its glint is gone")
 
 
@@ -351,3 +390,17 @@ func test_r6_nothing_counted_changes_and_a_still_frame_costs_no_more() -> void:
 	for i: int in 60:
 		_play_frame()
 	assert_lte(beacon.reads - reads, 1, "the stage is read no more than once in 60 frames")
+	var listed: int = _world.side_props.gate_lists
+	for i: int in 60:
+		_play_frame(false)
+	assert_eq(_world.side_props.gate_lists, listed, "stage 4: 60 still frames list no gate")
+	assert_eq(listed, 0, "stage 4: the gates are never looked over")
+	_world.free()
+	_lit_by(3)
+	for i: int in 4:
+		_play_frame(false)
+	listed = _world.side_props.gate_lists
+	assert_gt(listed, 0, "stage 3: the gates in the black were listed")
+	for i: int in 60:
+		_play_frame(false)
+	assert_eq(_world.side_props.gate_lists, listed, "stage 3: 60 still frames list them no more")

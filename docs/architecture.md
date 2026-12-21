@@ -1716,12 +1716,14 @@ earth above and below, and the ambience's open map, exposure map and buried deta
   lit for, at the top of `advance` and `follow_party`, and hands each step on: the party light's
   reach and core are `PARTY_RADIUS` and `PARTY_CORE` times `torch_scale()` (widening over
   `WIDEN_SECONDS`); `AmbienceSeen.set_reach` lists the level's places again for `seen_reach()`
-  tiles, each kept as shown, the earth's nearness worked out from each tile's kept `distance` as the
-  reach widens over `SHOW_SECONDS`; `lights_all()` has `AmbienceRooms.light_all` light every room
+  tiles, `WIDEN_PLACES` a frame as a stage made ahead is, each kept as shown, then works the
+  earth's nearness out from each tile's kept `distance` as the reach widens over `SHOW_SECONDS`; `lights_all()` has `AmbienceRooms.light_all` light every room
   (forgotten by none) and `AmbienceSeen.see_all` lift the whole map, under every place's own share,
   out of the black. `SideProps.gate_glints`, a second `PropGlints`, pulses the gates of the stage
-  shown where `hides` is true while `shows_side_paths()`, in the first Deepglow colour the gate's
-  `.px` source names past `fill` and `mid` (read once a sheet). `PropGlints.in_the_dark` counts the
+  shown where the seen map is black while `shows_side_paths()` (none while `lights_all()`), listed
+  again only when the seen map, the stage shown, the gates or the stage move, in the most
+  saturated colour of the gate's baked sheet (found once a sheet; never a `.px`, which an exported
+  game does not hold). `PropGlints.in_the_dark` counts the
   wider torch. The first change is applied at once (a loaded save shows its stage on the first
   frame); with the Beacon at 0 every number is today's.
 - **The camera** has `WorldCamera.rows`, the world rows its view stays inside (`Vector2.ZERO`: no
