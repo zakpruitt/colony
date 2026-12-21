@@ -1851,7 +1851,7 @@ after that queue, else of the one the Colony's next rank is shortest of, else of
 holds least of; a choice whose area is not open falls through to the next.
 Under `--rotate` a benched hero below the cap is kept at camp once the four are capped, so the
 rotation can send it down (a hero with a trip cannot be swapped). The summary gains `trips`,
-`hauled` (by resource), `batches` (fired), `firebrick` (in the store at the end), `kiln_levels` and
+`hauled` (by resource), `salvaged` (the material the hauls collected found, by material id), `batches` (fired), `firebrick` (in the store at the end), `kiln_levels` and
 `beacon_stages` (the real hours each was built, null if never); each `--series` row gains
 `firebrick` and `beacon`, and `--table` prints both columns and the works' lines after the
 milestones. Without `--works` a run is what it was: seed 3 over 60 game minutes prints the same
