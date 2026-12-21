@@ -27,7 +27,7 @@ thing the kiln's firebrick is for, and each stage is seen the moment it is built
   pixels kept for it: nothing while the kiln is not built; once it is, a plot marked with stakes and rope;
   then by stage a stone footing; the tower on it; the tower with a lamp room whose window is lit; and the
   finished Beacon with its lamp burning. Each is plainly more than the last and the last is the tallest
-  thing in the camp, no taller than the scene's least height leaves above the ground.
+  thing in the camp but the War Banner's top look, which already stands a pixel over the scene's least height, no taller than the scene's least height leaves above the ground.
 - **R4. The light.** At stage 4 a beam turns over the camp: a loop of four frames, two a second, drawn over
   the sky and under the figures, and the lamp's glow pulses with it. It moves only while the Camp is open.
 - **R5. A stage built is seen.** `GREAT_WORK_RAISED` heard fresh with the Camp open swells the Beacon for
@@ -94,7 +94,7 @@ The light in the labyrinth (262). A second great work. Sound. The Camp button's 
   calls), `game/ui/windows/works_tab.gd`, `game/ui/windows/shop_window.gd`, `game/dev/camp_preview.gd`
 - `tests/acceptance/test_258_the_beacon_at_camp.gd`; `tests/acceptance/test_251_the_living_camp.gd` only
   where it holds the `beacon` spot empty; `tests/acceptance/test_256_the_works_tab.gd` only where it holds
-  the tab's foot last
+  the small room to no scroll bar (the kiln's columns must still show whole there)
 - `docs/architecture.md`, `docs/guides/ui.md`, `docs/wiki/`
 
 ## Open questions
