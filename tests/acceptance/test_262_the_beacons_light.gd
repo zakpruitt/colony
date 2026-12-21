@@ -315,7 +315,10 @@ func test_r5_it_follows_the_stage_without_a_jolt() -> void:
 		_play_frame()
 	var black: int = _black_tiles()
 	assert_gt(black, 100, "(stage 0: much is black)")
-	sim.works.restore_material(FIREBRICK, 250)
+	var all_four: int = 0
+	for price: int in Content.great_work(BEACON).stage_prices:
+		all_four += price
+	sim.works.restore_material(FIREBRICK, all_four)
 	for i: int in 4:
 		sim.works.raise(BEACON)
 	var raised: bool = false
