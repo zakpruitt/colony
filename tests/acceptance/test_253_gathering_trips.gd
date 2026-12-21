@@ -221,11 +221,13 @@ func test_r3_the_haul() -> void:
 	for level: int in HAULS:
 		var sim: Simulation = _benched_game(3, level)
 		var ids: Array[int] = _bench_ids(sim)
+		# The Old Crypt: none of the bard, the ranger and the tinker has a knack for it.
+		sim.expedition.travel.open[&"old_crypt"] = true
 		for i: int in 3:
 			var haul: int = HAULS[level][i]
 			var what: String = "level %d, %s" % [level, trips[i]]
 			assert_eq(sim.gathering.haul_for(ids[i], trips[i]), haul, what + ": would bring")
-			sim.gathering.send(ids[i], MOSSY, trips[i])
+			sim.gathering.send(ids[i], &"old_crypt", trips[i])
 		var events: Array[SimEvent] = _trip_step(sim)
 		for i: int in 3:
 			var what: String = "level %d, %s" % [level, trips[i]]
@@ -332,6 +334,7 @@ func test_r6_collecting() -> void:
 	_quick_trip()
 	var sim: Simulation = _benched_game(2)
 	var ids: Array[int] = _bench_ids(sim)
+	ids.reverse()  # the ranger first: the bard has a knack for the Claypits
 	sim.expedition.travel.open[CLAYPITS] = true
 	sim.upgrades.set_rank(&"foragers", 10)  # gathers more of a drop, never of a haul
 	assert_false(sim.camp.has_gathered(&"clay"), "(no clay yet)")
@@ -367,8 +370,8 @@ func test_r6_collecting() -> void:
 ## still marks its resource gathered.
 func _check_spent_at_once() -> void:
 	var quick: TripDef = Content.trip(QUICK)
-	var sim: Simulation = _benched_game(1)
-	var id: int = _bench_ids(sim)[0]
+	var sim: Simulation = _benched_game(2)
+	var id: int = _bench_ids(sim)[1]  # the ranger: the bard has a knack for the Claypits
 	sim.expedition.travel.open[CLAYPITS] = true
 	sim.gathering.send(id, CLAYPITS, QUICK)
 	sim.step()

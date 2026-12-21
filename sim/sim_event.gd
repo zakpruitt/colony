@@ -70,6 +70,7 @@ enum Kind {
 	BATCH_QUEUED,
 	BATCH_FIRED,
 	GREAT_WORK_RAISED,
+	TRIP_FIND,
 }
 
 var kind: Kind

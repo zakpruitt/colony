@@ -44,6 +44,9 @@ const ABILITIES: int = 4
 ## each with its tree of augments, the first known from the start (see [AbilityTree]). An ability
 ## belongs to one class only.
 @export var abilities: Array[StringName] = []
+## The [AreaDef] id of the area this class's heroes bring more from on a gathering trip
+## ([method Gathering.has_knack]); &"" for none.
+@export var knack: StringName = &""
 
 
 ## The class this class's heroes are drawn as: [member looks_like], or its own id.
@@ -79,6 +82,8 @@ func validate() -> PackedStringArray:
 			)
 	_check_look(problems)
 	_check_abilities(problems)
+	if knack != &"" and Content.area(knack) == null:
+		problems.append("knack: %s is not an area" % knack)
 	if not Party.STARTING_CLASSES.has(id):
 		_check_request(problems)
 	return problems

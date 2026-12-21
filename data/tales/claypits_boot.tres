@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="TaleDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/tale_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"claypits_boot"
+line = "{hero} lost a boot in the pits and dug it out again."
+area = &"claypits"

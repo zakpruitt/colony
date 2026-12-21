@@ -9,3 +9,4 @@ display_name = "Long trip"
 order = 3
 game_minutes = 720
 haul = 36
+find_chance = 0.5

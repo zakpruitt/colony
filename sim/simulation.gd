@@ -63,9 +63,9 @@ func _init(seed_value: int, shape: Labyrinth.Shape = Labyrinth.Shape.FLAT) -> vo
 	training = Training.new(party, expedition)
 	wardrobe = Wardrobe.new(party)
 	pets = expedition.pets
-	gathering = Gathering.new(party, expedition, roster, camp)
-	roster.gathering = gathering
 	works = Works.new(party, expedition)
+	gathering = Gathering.new(party, expedition, roster, camp, works, seed_value)
+	roster.gathering = gathering
 
 
 ## Advances the simulation by exactly one tick.

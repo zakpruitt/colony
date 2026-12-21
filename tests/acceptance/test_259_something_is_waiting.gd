@@ -361,4 +361,7 @@ func test_r5_nothing_counted_changes() -> void:
 	_clay(sim, true)
 	for i: int in AN_HOUR:
 		sim.step()
+	# The trip's find and tale, which a trip back holds now, set aside.
+	var id: int = sim.party.bench[0].id
+	sim.gathering.restore(id, CLAYPITS, SHORT, 0, sim.gathering.haul_of(id), true)
 	assert_eq(sim.state_hash(), HOUR_HASH, "an hour's state hash is today's")
