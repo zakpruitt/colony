@@ -628,24 +628,35 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   foot. The swells' times are a fixed array made in `setup` (nothing allocated a frame);
   `ShopWindow._hidden` calls `stop_swells`, so a swell cut off by closing never resumes. No thing's rectangle meets a seat's footprint, the fire, a tent's door (`CampThings.DOOR`)
   or the rooms kept about `kiln` and `beacon`.
-- **The kiln and its potter** (spec 261, `game/ui/windows/camp/camp_kiln.gd`): `CampScene.kiln`,
-  a `CampKiln`, is the scene's second child, after the things and under the tents, the fire and the
-  figures; like them it has no size and takes no click. Its sprites (`body`, the `finish` parts,
-  the lit `door`, the `smoke` and a `puff`) are children of one `Node2D` at `CampSpots`' `kiln`, at
-  the scene's scale, each a part of `props/camp_kiln.png` drawn on one 48x40 canvas pivoted at the
-  spot: the four looks `kiln_1` to `_4` share the door's place, and the smoke, drawn on look 4's
-  chimney, is moved down to the others' by `SMOKE_DROP`. `refresh` shows what changed of the level,
-  the firing (`Works.held > 0`) and `Works.finish`; from level 3 it makes the potter, a
-  `CharacterSprite` of `keepers/potter.png` (the heroes' rig, but no class: no life, rim or
-  material), facing the door, its `process_mode` disabled. `advance`, from the scene's, runs the
-  smoke at `SMOKE_RATE`, the potter at `CampScene.CALM` (`play_attack` every `WORK_EVERY` seconds
-  while a batch fires), the swell and the puff. `ShopWindow`'s listener hears `WORKSHOP_BUILT` and
-  `BATCH_FIRED` too and hands them to `CampKiln.hear` while open, which asks `World.may_animate`; a
-  swell or puff cut off as the Camp hides is ended (`stop`, on the visibility change). Two boxes
-  tip the kiln's level and state (`WorkshopPanel.state_text`) and the potter's batch time, and say
-  `picked`, which shows the Works tab on the kiln (`ShopWindow.show_work`).
+- **The workshops and their keepers** (specs 261 and 272, `game/ui/windows/camp/camp_workshop.gd`):
+  each workshop that stands in the camp is a `CampWorkshop` in `CampScene.workshops` (by id, in
+  `Content.workshop_ids` order; `CampScene.kiln` is the kiln's), after the things and under the
+  tents, the fire and the figures; like them it has no size and takes no click. What differs
+  between workshops is its row of `CampWorkshop.row_of`: its sheet and the parts on it (the looks
+  `<id>_1` to `_4`, the lit part, four rising frames, three marks), `rise_drop` by look, the
+  `mouth` a puff grows about, the room it keeps, its keeper's sheet, level, step and tip words, and
+  its spot; a new workshop is a sheet, a keeper and a row. `CampKiln` only names the kiln's id and
+  sheet. Its sprites (`body`, the `finish` marks, the lit `door`, the rising `smoke` and a `puff`)
+  are children of one `Node2D` at its spot, at the scene's scale, each a part drawn on one canvas
+  pivoted at the spot: the kiln's `props/camp_kiln.png` (48x40, its smoke drawn on look 4's
+  chimney and moved down to the others' by `rise_drop`), the apothecary's
+  `props/camp_apothecary.png` (56x44 at `apothecary`, 300 right of the fire: a cauldron whose mouth
+  is at one place in every look, its `glow`, green `bubbles_0` to `_3`, and `stains`, `sign` and
+  `gilt`). `refresh` shows what changed of the level, the work (`Works.held > 0`) and
+  `Works.finish`; from the keeper's level it makes the keeper, a `CharacterSprite` of
+  `keepers/<keeper>.png` (the potter, the herbalist: the heroes' rig, but no class: no life, rim or
+  material), facing the work, its `process_mode` disabled. `advance`, from the scene's, runs the
+  rising frames at `RISE_RATE`, the keeper at `CampScene.CALM` (`play_attack` every `WORK_EVERY`
+  seconds while a batch is made), the swell and the puff; an idle one sets nothing. `ShopWindow`'s
+  listener hears `WORKSHOP_BUILT` and `BATCH_FIRED` too and hands them to every workshop's `hear`
+  while open, which keeps its own and asks `World.may_animate`; a swell or puff cut off as the
+  Camp hides is ended (`stop`, on the visibility change). Two boxes tip the workshop's level and
+  state (`WorkshopPanel.state_text`) and the keeper's batch time, and say `picked`, which shows the
+  Works tab on that workshop (`ShopWindow.show_work`). A button of the Works tab's row says
+  `WorksTab.row_chose`, and `ShopWindow` brings a work with a spot into view
+  (`CampScene.show_spot`, which keeps a workshop's whole room inside the view, `CampWorkshop.half_of`).
 - **The Beacon at camp** (spec 258, `game/ui/windows/camp/camp_beacon.gd`): `CampScene.beacon`, a
-  `CampBeacon`, is the scene's third child, after the kiln and under the tents, the fire and the
+  `CampBeacon`, is the scene's child after the workshops and under the tents, the fire and the
   figures, so its `beam` is over the sky (the scene's own `_draw`) and under them. Its `beam`, then
   its `body`, are children of one `Node2D` at `CampSpots`' `beacon`, each a part of
   `props/camp_beacon.png` on one 64x45 canvas pivoted at the spot: `plot` once the kiln is built,
@@ -659,16 +670,16 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   Beacon is a work of the row once the kiln is built, its panel a `GreatWorkPanel` (below, "The
   Works tab"); clicked in the scene it shows the tab on the Beacon.
 - **A camp with room** (spec 265, `game/ui/windows/camp/camp_pan.gd`): the camp reaches
-  `CampScene.reach` sprite pixels right of the fire (`CampSpots.REACH`, 198, half the view, so
-  today nothing pans; a spec that stands something further right raises it), the cliff its left
+  `CampScene.reach` sprite pixels right of the fire (`CampSpots.REACH`, 350, past the apothecary;
+  a spec that stands something further right raises it), the cliff its left
   end. `CampScene.pan` is where the view's middle stands right of the fire, a whole sprite pixel
   from 0 to `pan_room()`; `place_of` subtracts it, so everything that stands asks `place_of` and is
   placed again (`_panned`: the scene's `_place_all(false)`, which moves the names without wording
-  them, then `CampThings.place`, `CampKiln.place`, `CampBeacon.place`, the arrows, one
+  them, then `CampThings.place`, each `CampWorkshop.place`, `CampBeacon.place`, the arrows, one
   `queue_redraw`) only on a frame `CampScene.advance` moved the pan; `placings` counts them. A
   placing reads only what was kept as a look or a word was set (each thing's and look's inked
   rect, each name's offset, the seats' spot names, each box's pick Callable, bound once), so a pan
-  words nothing (`wordings`) and copies no image (`CampKiln.measured`, `CampBeacon.measured`). What pans is `CampScene.looking`, a `CampPan`: the wheel and the
+  words nothing (`wordings`) and copies no image (`CampWorkshop.measured`, `CampBeacon.measured`). What pans is `CampScene.looking`, a `CampPan`: the wheel and the
   two quiet `pan_arrows` ease the goal over `EASE_SECONDS`, a drag sets it for the next `advance`.
   Every box of the scene that answers a click hands its events to `CampPan.hear` with what a
   click does: with no room a press picks at once, as before; with room a press and release

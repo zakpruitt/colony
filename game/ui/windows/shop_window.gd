@@ -40,10 +40,12 @@ extends WindowContent
 ## are marked on the Heroes and Works tabs too ([member heroes_tag], [member works_tag]), and
 ## are worked out only as setup ends, as the Works tab opens and on the frame after an event that
 ## can move them is heard.
-## A thing of the camp clicked shows its upgrade's tab, scrolled to its row, and the kiln or its
-## potter clicked shows the Works tab on the kiln; a purchase heard fresh
-## while the Camp is open swells its thing ([method CampThings.swell]), and a kiln's level bought
-## or batch fired is the kiln's to show ([method CampKiln.hear]). The Beacon clicked shows the
+## A thing of the camp clicked shows its upgrade's tab, scrolled to its row, and a workshop or
+## its keeper clicked shows the Works tab on that workshop; a purchase heard fresh
+## while the Camp is open swells its thing ([method CampThings.swell]), and a workshop's level
+## bought or batch done is that workshop's to show ([method CampWorkshop.hear]). A work chosen on
+## the Works tab's row that stands in the camp is brought into view
+## ([method CampScene.show_spot]). The Beacon clicked shows the
 ## Works tab on the Beacon, and a stage of it raised, heard fresh while open, swells it and is
 ## announced.
 
@@ -182,7 +184,8 @@ func setup(simulation: Simulation, world: World) -> void:
 	campsite.custom_minimum_size = Vector2(WIDE, CampScene.LEAST_TALL)
 	campsite.hero_picked.connect(_on_hero_picked)
 	campsite.things.thing_picked.connect(_on_thing_picked)
-	campsite.kiln.picked.connect(show_work.bind(CampKiln.KILN))
+	for id: StringName in campsite.workshops:
+		campsite.workshops[id].picked.connect(show_work.bind(id))
 	campsite.beacon.picked.connect(show_work.bind(CampBeacon.BEACON))
 	var tabs := HBoxContainer.new()
 	tabs.name = "Tabs"
@@ -249,6 +252,7 @@ func setup(simulation: Simulation, world: World) -> void:
 	works = WorksTab.new()
 	works_scroll.add_child(works)
 	works.setup(simulation, world, WIDE)
+	works.row_chose.connect(_on_work_chosen)
 	_fit()
 	_show_page()
 	for row: ShopRow in rows:
@@ -288,6 +292,12 @@ func show_work(work_id: StringName) -> void:
 	works.choose(work_id)
 	if is_open():
 		advance(0.0)
+
+
+## A work chosen on the Works tab's row that stands in the camp is brought into view.
+func _on_work_chosen(work_id: StringName) -> void:
+	if CampSpots.SPOTS.has(work_id):
+		campsite.show_spot(work_id)
 
 
 ## The Works tab chooses its work as it opens, from what waits now.
@@ -772,7 +782,8 @@ func _on_sim_event(event: SimEvent) -> void:
 	if event.kind == SimEvent.Kind.BATCH_FIRED or event.kind == SimEvent.Kind.WORKSHOP_BUILT:
 		works.hear(event)  # one listener for the window: the Works tab hears through it
 		if is_open():
-			campsite.kiln.hear(event)
+			for workshop: CampWorkshop in campsite.workshops.values():
+				workshop.hear(event)
 		return
 	if event.kind == SimEvent.Kind.GREAT_WORK_RAISED:
 		_raised(event)

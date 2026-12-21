@@ -490,7 +490,7 @@ func test_r7_the_scenes_clicks() -> void:
 	_frame(main, 0)
 	await _frames()
 	shop.works.choose(APOTHECARY)
-	var kiln: CampKiln = shop.campsite.kiln
+	var kiln: CampWorkshop = shop.campsite.kiln
 	var beacon: CampBeacon = shop.campsite.beacon
 	for case: Array in [[kiln.box, KILN], [beacon.box, BEACON], [kiln.box, KILN]]:
 		var box: Control = case[0]
