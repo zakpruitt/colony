@@ -151,6 +151,8 @@ var _counted_from: ShownValues = ShownValues.new()
 ## Seconds a row may still be glinting or rolling while the window is closed: the rows are run
 ## on only until then.
 var _lively: float = 0.0
+## Whether the window was open at the last advance.
+var _camp_was_open: bool = false
 ## The window book's entry for this window, found the first time the scene is sized.
 var _entry: WindowEntry
 ## What waits, as last worked out, and whether an event heard since may have moved it.
@@ -390,6 +392,9 @@ func advance(delta: float) -> void:
 	if open_now:
 		_pin(heroes_tag, _heroes_waiting, delta)
 		_pin(works_tag, _works_waiting, delta)
+		# The camp opens at the fire, even reopened while its close still eases out.
+		if not _camp_was_open:
+			campsite.look_from_start()
 		campsite.refresh()
 		campsite.advance(delta)
 		# An empty look forgets what was counted, so the tag is counted anew as the window closes.
@@ -402,6 +407,7 @@ func advance(delta: float) -> void:
 		_show_badge(
 			affordable_count() + RosterTab.recruitable(_simulation) + pets.unseen() + waiting
 		)
+	_camp_was_open = open_now
 
 
 ## True when anything the closed window's tag counts has changed since it was last counted: the

@@ -36,6 +36,8 @@ var box: Control
 ## How many times [method advance] was called, and how many times what shows was set anew.
 var advances: int = 0
 var shown: int = 0
+## How many times the look's opaque pixels were measured.
+var measured: int = 0
 
 var _simulation: Simulation
 var _scene: CampScene
@@ -50,6 +52,9 @@ var _stage: int = -1
 ## Seconds of the swell gone, or less than 0 while none plays.
 var _swell: float = -1.0
 var _seen := ShownValues.new()
+## The look's opaque pixels on the sheet's canvas, measured as it is set, and what a click does.
+var _inked: Rect2i = Rect2i()
+var _pick: Callable = Callable()
 
 
 func _init() -> void:
@@ -63,6 +68,7 @@ func setup(simulation: Simulation, _world: World, scene: CampScene) -> void:
 	_simulation = simulation
 	_scene = scene
 	_sheet = PixelSheet.load_sheet(String(SHEET))
+	_pick = picked.emit
 	_holder = Node2D.new()
 	_holder.name = "Beacon"
 	_holder.scale = Vector2.ONE * CampScene.SCALE
@@ -78,7 +84,7 @@ func setup(simulation: Simulation, _world: World, scene: CampScene) -> void:
 	box.gui_input.connect(_on_box_input)
 	add_child(box)
 	visible = false
-	scene.resized.connect(_place)
+	scene.resized.connect(place)
 
 
 ## Gives the box its tip.
@@ -149,21 +155,22 @@ func _show() -> void:
 	if _stage < 0:
 		return
 	body.texture = _sheet.part(&"plot" if _stage == 0 else StringName("stage_%d" % _stage))
+	_inked = body.texture.get_image().get_used_rect()
+	measured += 1
 	beam.visible = def != null and _stage >= def.stages()
-	_place()
+	place()
 
 
 ## Stands the Beacon at its spot, its box over the look's ink.
-func _place() -> void:
+func place() -> void:
 	if _scene == null:
 		return
 	var foot: Vector2 = _scene.place_of(BEACON)
 	_holder.position = foot
 	if _stage < 0:
 		return
-	var inked: Rect2i = body.texture.get_image().get_used_rect()
-	box.position = foot + Vector2(inked.position - _sheet.pivot) * CampScene.SCALE
-	box.size = Vector2(inked.size) * CampScene.SCALE
+	box.position = foot + Vector2(_inked.position - _sheet.pivot) * CampScene.SCALE
+	box.size = Vector2(_inked.size) * CampScene.SCALE
 
 
 ## A sprite of the sheet's [param part], its pivot at the spot, in the holder.
@@ -178,12 +185,11 @@ func _sprite(part: StringName, node_name: String) -> Sprite2D:
 	return made
 
 
+## A click on the box picks the Beacon; the scene's [CampPan] hears it first, as a drag begun
+## there pans.
 func _on_box_input(event: InputEvent) -> void:
-	var click: InputEventMouseButton = event as InputEventMouseButton
-	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
-		return
-	picked.emit()
-	accept_event()
+	if _scene.looking.hear(event, box, _pick):
+		accept_event()
 
 
 ## The stage built and what the next costs: [code]Stage 2 of 4: Tower. Next: Lamp room for 60

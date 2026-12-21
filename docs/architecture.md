@@ -600,7 +600,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   Camp"); the fifth, `Works`, a `WorksTab` in `works_scroll` (below, "The Works tab").
 - **The living camp** (spec 251, `game/ui/windows/camp/`): `CampScene` is the Camp window's scene,
   view only. Everything in it stands at a spot of `CampSpots.SPOTS` (sprite pixels right of the
-  scene's middle, on the ground line; a new thing of the camp adds its spot there), on a grid of
+  fire, which stands in the scene's middle at pan 0, on the ground line; a new thing of the camp adds its spot there), on a grid of
   `CampScene.SCALE` UI pixels to a sprite pixel, the ground line `GROUND_RISE` over the scene's foot
   so a taller scene shows more sky. Its own `_draw` paints the backdrop (`CampBackdrop.paint`: the
   dusk sky in bands of `UiColours` names, the stars, the ridge, the cliff with the mouth, the ground
@@ -658,6 +658,28 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `moment.announce_picture` with the new look, the stage's name and its line. On the Works tab the
   Beacon is a work of the row once the kiln is built, its panel a `GreatWorkPanel` (below, "The
   Works tab"); clicked in the scene it shows the tab on the Beacon.
+- **A camp with room** (spec 265, `game/ui/windows/camp/camp_pan.gd`): the camp reaches
+  `CampScene.reach` sprite pixels right of the fire (`CampSpots.REACH`, 198, half the view, so
+  today nothing pans; a spec that stands something further right raises it), the cliff its left
+  end. `CampScene.pan` is where the view's middle stands right of the fire, a whole sprite pixel
+  from 0 to `pan_room()`; `place_of` subtracts it, so everything that stands asks `place_of` and is
+  placed again (`_panned`: the scene's `_place_all(false)`, which moves the names without wording
+  them, then `CampThings.place`, `CampKiln.place`, `CampBeacon.place`, the arrows, one
+  `queue_redraw`) only on a frame `CampScene.advance` moved the pan; `placings` counts them. A
+  placing reads only what was kept as a look or a word was set (each thing's and look's inked
+  rect, each name's offset, the seats' spot names, each box's pick Callable, bound once), so a pan
+  words nothing (`wordings`) and copies no image (`CampKiln.measured`, `CampBeacon.measured`). What pans is `CampScene.looking`, a `CampPan`: the wheel and the
+  two quiet `pan_arrows` ease the goal over `EASE_SECONDS`, a drag sets it for the next `advance`.
+  Every box of the scene that answers a click hands its events to `CampPan.hear` with what a
+  click does: with no room a press picks at once, as before; with room a press and release
+  within `DRAG_FROM` picks, a further one drags, and the scene itself takes the mouse
+  (`MOUSE_FILTER_STOP`, only while there is room). The backdrop (`CampBackdrop.paint`, given the
+  pan) moves the ground, the cliff, the mouth and the pool with it, the ridge at `RIDGE_DEPTH`
+  and the sky and stars not at all, and notes where each of `CampBackdrop.LAYERS` begins in
+  `painted` (`painted_from`); at pan 0 it paints what a camp as wide as its view did.
+  `ShopWindow.advance` calls `look_from_start` on the first advance the window is open, so the camp
+  opens at the fire even reopened while its close still eases out, and keeps its pan from tab to
+  tab. A motion heard with the left button up forgets a press whose release went elsewhere.
 - **Gathering on screen** (spec 254): a bench card's `trip_button` (`RosterCard.show_trip`) reads
   `Send`, `Call home` or `Collect` from `Gathering.state_of`; `RosterTab` words it with the rest
   (its `ShownValues` see the state, the real minutes left, `Gathering.called_haul` and the haul

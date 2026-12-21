@@ -64,8 +64,9 @@ var box: Control
 var potter_box: Control
 ## The larger burst of smoke a fired batch puffs; hidden at rest.
 var puff: Sprite2D
-## How many times [method advance] was called.
+## How many times [method advance] was called, and the look's opaque pixels measured.
 var advances: int = 0
+var measured: int = 0
 
 var _simulation: Simulation
 var _world: World
@@ -85,6 +86,9 @@ var _work_in: float = 0.0
 var _swell: float = -1.0
 var _puff: float = -1.0
 var _seen := ShownValues.new()
+## The look's opaque pixels on the sheet's canvas, measured as it is set, and what a click does.
+var _inked: Rect2i = Rect2i()
+var _pick: Callable = Callable()
 
 
 func _init() -> void:
@@ -99,6 +103,7 @@ func setup(simulation: Simulation, world: World, scene: CampScene) -> void:
 	_world = world
 	_scene = scene
 	_sheet = PixelSheet.load_sheet(String(SHEET))
+	_pick = picked.emit
 	_holder = Node2D.new()
 	_holder.name = "Kiln"
 	_holder.scale = Vector2.ONE * CampScene.SCALE
@@ -116,7 +121,7 @@ func setup(simulation: Simulation, world: World, scene: CampScene) -> void:
 	box = _box("KilnBox")
 	potter_box = _box("PotterBox")
 	visible = false
-	scene.resized.connect(_place)
+	scene.resized.connect(place)
 
 
 ## Gives the potter's box and the kiln's their tips, the potter's first: he stands in front.
@@ -212,6 +217,8 @@ func _show() -> void:
 		_free_potter()
 		return
 	body.texture = _sheet.part(StringName("kiln_%d" % _level))
+	_inked = body.texture.get_image().get_used_rect()
+	measured += 1
 	door.visible = _firing
 	smoke.visible = _firing
 	var drop := Vector2(0.0, SMOKE_DROP[_level - 1])
@@ -228,7 +235,7 @@ func _show() -> void:
 		_free_potter()
 	if potter != null and not _firing:
 		potter.play_idle()
-	_place()
+	place()
 
 
 func _make_potter() -> void:
@@ -256,16 +263,15 @@ func _free_potter() -> void:
 
 
 ## Stands the kiln and the potter at the spot, each box over what it answers for.
-func _place() -> void:
+func place() -> void:
 	if _scene == null:
 		return
 	var foot: Vector2 = _scene.place_of(KILN)
 	_holder.position = foot
 	if _level == 0:
 		return
-	var inked: Rect2i = body.texture.get_image().get_used_rect()
-	box.position = foot + Vector2(inked.position - _sheet.pivot) * CampScene.SCALE
-	box.size = Vector2(inked.size) * CampScene.SCALE
+	box.position = foot + Vector2(_inked.position - _sheet.pivot) * CampScene.SCALE
+	box.size = Vector2(_inked.size) * CampScene.SCALE
 	potter_box.visible = potter != null
 	if potter == null:
 		return
@@ -302,17 +308,16 @@ func _box(node_name: String) -> Control:
 	var made := Control.new()
 	made.name = node_name
 	made.mouse_filter = Control.MOUSE_FILTER_STOP
-	made.gui_input.connect(_on_box_input)
+	made.gui_input.connect(_on_box_input.bind(made))
 	add_child(made)
 	return made
 
 
-func _on_box_input(event: InputEvent) -> void:
-	var click: InputEventMouseButton = event as InputEventMouseButton
-	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
-		return
-	picked.emit()
-	accept_event()
+## A click on [param from], either box, picks the kiln; the scene's [CampPan] hears it first,
+## as a drag begun there pans.
+func _on_box_input(event: InputEvent, from: Control) -> void:
+	if _scene.looking.hear(event, from, _pick):
+		accept_event()
 
 
 ## The kiln's name and its level's, as "Kiln, Woodpile"; the first level is named for the kiln

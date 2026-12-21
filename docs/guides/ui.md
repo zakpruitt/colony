@@ -61,6 +61,14 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   have no place until the frame's layout. Defer it (`ShopWindow._on_thing_picked`). Overlapping
   boxes in the scene (`CampThings`' palisade behind the rest) answer `UiTip.point_at` by the
   order they were given tips, not their order in the tree: give the hindmost its tip last.
+  A box of the camp scene that answers a click hands its `gui_input` to `CampScene.looking.hear`
+  (`CampPan`) with what a click does, and stands at `place_of`, never at a spot's own pixels: a box
+  that picks on its own press picks at the start of every drag across it, and one placed without
+  the pan stands in the wrong place once the camp is wider than its view. A test widens it by
+  setting `reach` and calling `refresh()`. Its pick is a Callable bound once in `setup` (a
+  `.bind` in the handler is one made for every mouse move), and its `place` runs every frame of a
+  pan: it reads what was kept as its look was set, never `get_image()`, a format or a measure. A
+  private method named `_set` (or `_get`) overrides `Object`'s and fails to parse.
   A piece of the camp scene that reacts to an event (the kiln's swell and puff) is handed it by
   `ShopWindow`'s one listener, which names the kinds it hears; a listener of its own would move
   `test_198`'s pinned order. A `CharacterSprite` made from a sheet outside the heroes' folder (the
