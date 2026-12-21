@@ -65,3 +65,8 @@ var material_made: Dictionary[StringName, int] = {}
 ## could be paid, by id, the place of that stage.
 var idle_workshops: Array[StringName] = []
 var stages_payable: Dictionary[StringName, int] = {}
+## Each draught that ran out, in order, by id.
+var draughts_spent: Array[StringName] = []
+## True when, as the replay ended, none ran and the store paid for one
+## ([method DraughtWords.waits]).
+var draught_waits: bool = false

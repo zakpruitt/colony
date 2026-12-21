@@ -32,6 +32,7 @@ var _progress: float = 0.0
 ## The note and the plate as last shown: the same are not laid out again.
 var _note: String = ""
 var _plate: Rect2 = Rect2()
+var _beside: float = 0.0
 ## The line's filled pixels as last drawn.
 var _filled: int = -1
 ## The line's size and showing as last drawn: only a change of either draws it whole again.
@@ -77,16 +78,20 @@ static func room() -> float:
 
 
 ## Shows [param note] at the right of the second row of [param plate] (the place plate, in the
-## frame's pixels), its line along the plate's foot [param filled] (0 to 1) filled while it
-## counts, and keeps [param next] for the tooltip.
-func show_road(note: String, next: String, filled: float, plate: Rect2) -> void:
+## frame's pixels), [param beside] UI pixels short of its end (the room the [DraughtMark] takes
+## there), its line along the plate's foot [param filled] (0 to 1) filled while it counts, and
+## keeps [param next] for the tooltip.
+func show_road(
+	note: String, next: String, filled: float, plate: Rect2, beside: float = 0.0
+) -> void:
 	next_text = next
 	_progress = filled
-	if note == _note and plate == _plate:
+	if note == _note and plate == _plate and beside == _beside:
 		_fill()
 		return
 	_note = note
 	_plate = plate
+	_beside = beside
 	var counting: bool = note.contains(" in ")
 	var words: String = note
 	var time: String = ""
@@ -100,7 +105,8 @@ func show_road(note: String, next: String, filled: float, plate: Rect2) -> void:
 	time_label.visible = counting
 	visible = not note.is_empty()
 	var width: float = ink(note)
-	position = Vector2(plate.end.x - PlacePanel.PAD - width, plate.position.y + PlacePanel.LINE_Y)
+	var right: float = plate.end.x - PlacePanel.PAD - beside
+	position = Vector2(right - width, plate.position.y + PlacePanel.LINE_Y)
 	size = Vector2(width, UiText.LINE_HEIGHT)
 	note_label.position = Vector2.ZERO
 	time_label.position = Vector2(FrameInk.of(words) + UiText.SPACING, 0.0)

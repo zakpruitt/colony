@@ -12,7 +12,8 @@ extends Node
 ## ([method champion_line]), an order changed, a
 ## talent point gained, a node taken, and the first of each resource gathered, each upgrade a
 ## guardian slain opens, once, each rank of an area's mastery gained ([method mastery_line]), and a
-## gathering trip collected, its tale and what it gave ([method _collected_sentence]): the tale and
+## gathering trip collected, its tale and what it gave ([method _collected_sentence]), and a draught
+## poured and run out ([DraughtWords]): the tale and
 ## the find are kept as the hero comes back, since the simulation forgets them as it gives them. A
 ## benched hero's level up is written at most once a real minute ([constant BENCH_SECONDS]), at the
 ## level it stands at (one reward may raise it several), and its talent points and microskills not
@@ -77,6 +78,8 @@ const TONES: Dictionary[SimEvent.Kind, StringName] = {
 	SimEvent.Kind.PET_FOUND: UiColours.GOLD,
 	SimEvent.Kind.CHAMPION_SLAIN: UiColours.GOLD,
 	SimEvent.Kind.TRIP_COLLECTED: UiColours.GOLD,
+	SimEvent.Kind.DRAUGHT_POURED: UiColours.GOLD,
+	SimEvent.Kind.DRAUGHT_SPENT: UiColours.SOFT,
 	SimEvent.Kind.PARTY_WIPED: UiColours.SOFT,
 	SimEvent.Kind.QUEST_MISSED: UiColours.SOFT,
 	SimEvent.Kind.GATE_SEALED: UiColours.SOFT,
@@ -393,6 +396,15 @@ func _sentence(event: SimEvent) -> String:
 			sentence = _collected_sentence(event)
 		SimEvent.Kind.TRIP_FIND:
 			_glint(event)
+		SimEvent.Kind.DRAUGHT_POURED, SimEvent.Kind.DRAUGHT_SPENT:
+			var draught: DraughtDef = DraughtWords.of_event(event)
+			if draught != null:
+				var poured: bool = event.kind == SimEvent.Kind.DRAUGHT_POURED
+				sentence = (
+					DraughtWords.poured_line(draught)
+					if poured
+					else DraughtWords.spent_line(draught)
+				)
 	return sentence
 
 

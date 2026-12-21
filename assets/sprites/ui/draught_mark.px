@@ -1,0 +1,16 @@
+# The draught's mark on the place plate: a small stoppered flask in white alone, shown in the
+# colour of the draught running (white taken by that colour is the colour itself).
+category = ui
+size = 8x8
+palette = deepglow
+colour W = white
+
+[draught]
+...WW...
+...WW...
+..WWWW..
+...WW...
+..WWWW..
+.WWWWWW.
+.WWWWWW.
+..WWWW..
