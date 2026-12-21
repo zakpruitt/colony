@@ -93,7 +93,7 @@ for queueing. Taking a batch back. Any change to `sim/` or `data/`.
 - `game/ui/windows/works_tab.gd` (new), `game/ui/windows/shop_window.gd`
 - `tests/acceptance/test_256_the_works_tab.gd`
 - Tests that count the Camp's tabs or go round them, only there, each named in the pull request:
-  `tests/acceptance/` 059, 114, 212, 225, 241, 251
+  `tests/acceptance/` 059, 114, 212, 225, 241, 251; and `test_198`'s `ORDER`, if the tab is a listener of the world's, one line
 - `docs/architecture.md`, `docs/guides/ui.md`, `docs/wiki/`
 
 ## Open questions
