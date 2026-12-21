@@ -159,8 +159,8 @@ func test_r1_the_camp_button_counts_what_waits() -> void:
 		["a hero back", true, NONE, false, 0, 1],
 		["an idle kiln short of clay", false, IDLE, false, 0, 0],
 		["an idle kiln with its clay", false, IDLE, true, 0, 1],
-		["a stage that can be paid, the kiln firing with its clay", false, FIRING, true, 10, 1],
-		["all three", true, IDLE, true, 10, 3],
+		["a stage that can be paid, the kiln firing with its clay", false, FIRING, true, 20, 1],
+		["all three", true, IDLE, true, 20, 3],
 	]
 	for case: Array in cases:
 		var what: String = case[0]
@@ -203,6 +203,7 @@ func test_r2_the_tab_is_marked() -> void:
 	_trip(saved, 0, 1)
 	_trip(saved, 1, 2)
 	saved.works.restore_workshop(KILN, 1, 1, 1, 0)
+	saved.works.restore_material(FIREBRICK, 10)
 	var main: Main = _main_of(saved)
 	var sim: Simulation = main.simulation
 	var shop: ShopWindow = await _open_on(main, ShopWindow.Page.UPGRADES)
@@ -211,7 +212,7 @@ func test_r2_the_tab_is_marked() -> void:
 	_marker(shop.heroes_tag, heroes_tab, 0, "Heroes, both out")
 	_marker(shop.works_tag, works_tab, 0, "Works, the kiln firing")
 	# One back, then the other, by the simulation's clock; the batch fires with clay for the next,
-	# and its firebrick pays for the Footing.
+	# and its firebrick, with the 10 held, pays for the Footing.
 	_clay(sim, true)
 	_frame(main, 1)
 	await _frames()
@@ -264,7 +265,7 @@ func test_r3_the_away_report_tells_the_works() -> void:
 	_trip(sim, 1, 200)
 	sim.works.restore_workshop(KILN, 2, 2, 100, 0)
 	sim.works.great.restore(BEACON, 1)
-	sim.works.restore_material(FIREBRICK, 10)
+	sim.works.restore_material(FIREBRICK, 100)
 	sim.party.set_resource(CLAY, 100_000)
 	sim.party.set_resource(EMBERS, 100_000)
 	var rows: Array[AwayStory.Row] = _replayed(sim, 120.0)
@@ -282,6 +283,7 @@ func test_r3_the_away_report_tells_the_works() -> void:
 	var one: Simulation = _game()
 	_trip(one, 0, 100)
 	one.works.restore_workshop(KILN, 1, 1, 100, 0)
+	one.works.restore_material(FIREBRICK, 10)
 	texts = _row_texts(_replayed(one, 60.0))
 	assert_true(texts.has("A hero came back from gathering."), "one trip: %s" % [texts])
 	assert_true(texts.has("The kiln fired a batch: 10 firebrick."), "one batch: %s" % [texts])
