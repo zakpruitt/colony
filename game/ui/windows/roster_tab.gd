@@ -347,7 +347,8 @@ func _see_hero(hero: Hero) -> void:
 
 ## What a bench card's trip words and its button's tip are made from: its state, the minutes left
 ## and what it would bring if called home while out (each changes at most once a real minute or
-## two), and the haul brought once back.
+## two), and once back the haul, the find, its worth, the tale and, with a find, the material
+## salvage would give now.
 func _see_trip(hero_id: int) -> void:
 	var gathering: Gathering = _simulation.gathering
 	var state: Gathering.State = gathering.state_of(hero_id)
@@ -360,6 +361,9 @@ func _see_trip(hero_id: int) -> void:
 		_worded_from.see(gathering.find_of(hero_id))
 		_worded_from.see(gathering.find_amount_of(hero_id))
 		_worded_from.see(gathering.tale_of(hero_id))
+		# Salvage gives the material of the first workshop built when it is collected.
+		if gathering.find_of(hero_id) != &"":
+			_worded_from.see(TripRules.salvaged(_simulation.works))
 
 
 ## Words [param card] and its swap button, with [param lit] the card a swap starts from (null

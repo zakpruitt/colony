@@ -318,8 +318,7 @@ func _collect(hero_id: int, tick: int, events: Array[SimEvent]) -> void:
 		return
 	_trips.erase(hero_id)
 	var find: FindDef = Content.find(trip.find)
-	var extra: int = trip.find_amount if find != null and find.kind == FindDef.Kind.HAUL else 0
-	var given: int = trip.haul + extra
+	var given: int = TripRules.collected(trip.haul, trip.find, trip.find_amount)
 	var resource: StringName = Content.area(trip.area).resource
 	_party.set_resource(resource, _party.resource(resource) + given)
 	_camp.note_given(resource, given)
@@ -331,7 +330,7 @@ func _collect(hero_id: int, tick: int, events: Array[SimEvent]) -> void:
 		FindDef.Kind.GOLD:
 			_party.gold += trip.find_amount
 		FindDef.Kind.MATERIAL:
-			var material: StringName = _salvaged()
+			var material: StringName = TripRules.salvaged(_works)
 			_works.restore_material(material, _works.material(material) + trip.find_amount)
 	var found: int = Content.find_ids().find(trip.find)
 	events.append(SimEvent.new(SimEvent.Kind.TRIP_FIND, tick, hero_id, found, trip.find_amount))
@@ -345,7 +344,7 @@ func _draw(hero_id: int, trip: Trip, called: bool, tick: int) -> void:
 	var rng: SimRng = SimRng.new(_seed).fork("trip/%s/%d" % [class_id, tick])
 	var def: TripDef = Content.trip(trip.trip)
 	if not called and rng.chance(def.find_chance):
-		trip.find = FindDef.draw(rng, _salvaged() != &"")
+		trip.find = FindDef.draw(rng, TripRules.salvaged(_works) != &"")
 		trip.find_amount = _find_amount(Content.find(trip.find), trip, def)
 	trip.tale = TaleDef.draw(rng, trip.area, class_id, trip.find, called)
 
@@ -361,15 +360,6 @@ func _find_amount(find: FindDef, trip: Trip, def: TripDef) -> int:
 		FindDef.Kind.HAUL:
 			return maxi(trip.haul * find.amount / 100, 1)
 	return maxi(find.amount * (def.game_minutes / FindDef.MATERIAL_MINUTES), 1)
-
-
-## The material a salvage find gives: the output of the built workshop first in
-## [method Content.workshop_ids]; &"" while none is built.
-func _salvaged() -> StringName:
-	for workshop_id: StringName in Content.workshop_ids():
-		if _works.level(workshop_id) > 0:
-			return Content.workshop(workshop_id).output
-	return &""
 
 
 func _count_out() -> void:

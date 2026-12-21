@@ -264,6 +264,29 @@ func test_r3_back_with_a_tale() -> void:
 		assert_true(card.trip_label.is_visible_in_tree(), "%s: shown" % what)
 		assert_eq(card.trip_button.text, RosterCard.COLLECT, "%s: Collect" % what)
 		assert_eq(shop.tip.text_for(card.trip_button), tip, "%s: Collect's tip" % what)
+	# Salvage gives what the first workshop built gives as it is collected: the apothecary built
+	# after the hero came back, the tip says tonics.
+	_back(sim, id, 18, &"salvage", 4, &"salvage_old_cart")
+	_frame(main, 0)
+	await _frames()
+	var salvaged: RosterCard = bench_card(shop.heroes, id)
+	assert_true(
+		shop.tip.text_for(salvaged.trip_button).ends_with("18 clay and 4 firebrick"),
+		"setup: firebrick with the kiln alone"
+	)
+	sim.works.restore_workshop(&"apothecary", 1, 0, 0, 0)
+	_frame(main, 0)
+	await _frames()
+	salvaged = bench_card(shop.heroes, id)
+	assert_eq(
+		shop.tip.text_for(salvaged.trip_button),
+		"The Bard came back with a broken cart's worth of salvage.\n18 clay and 4 tonics",
+		"what collecting gives now"
+	)
+	var tonics: int = sim.works.material(&"tonic")
+	salvaged.trip_button.pressed.emit()
+	_frame(main, 1)
+	assert_eq(sim.works.material(&"tonic"), tonics + 4, "and it gives that")
 	main.free()
 
 

@@ -89,21 +89,12 @@ static func find_part(simulation: Simulation, find_id: StringName, amount: int) 
 		FindDef.Kind.GOLD:
 			return "%s gold" % UiFormat.group_thousands(amount)
 		FindDef.Kind.MATERIAL:
-			var material: MaterialDef = Content.material(salvaged(simulation.works))
+			var material: MaterialDef = Content.material(TripRules.salvaged(simulation.works))
 			if material == null:
 				return ""
 			var noun: String = material.display_name.to_lower() if amount == 1 else material.plural
 			return "%s %s" % [UiFormat.group_thousands(amount), noun]
 	return ""
-
-
-## The material a find of salvage gives, as the simulation gives it: the output of the first
-## built workshop in [method Content.workshop_ids]; &"" while none is built.
-static func salvaged(works: Works) -> StringName:
-	for workshop_id: StringName in Content.workshop_ids():
-		if works.level(workshop_id) > 0:
-			return Content.workshop(workshop_id).output
-	return &""
 
 
 ## A trip's chance of a find as the nearest one in so many: [code]finds 1 in 5[/code]; "" for a
@@ -131,13 +122,13 @@ static func found_text(def: HeroClassDef, find_id: StringName, area_id: StringNa
 	)
 
 
-## The haul hero [param hero_id] is back with, a windfall's extra counted in.
+## The haul hero [param hero_id] is back with, a windfall's extra counted in, as collecting
+## gives it ([method TripRules.collected]).
 static func _haul_back(simulation: Simulation, hero_id: int) -> int:
-	var haul: int = simulation.gathering.haul_of(hero_id)
-	var find: StringName = simulation.gathering.find_of(hero_id)
-	if find != &"" and _kind(find) == FindDef.Kind.HAUL:
-		haul += simulation.gathering.find_amount_of(hero_id)
-	return haul
+	var gathering: Gathering = simulation.gathering
+	return TripRules.collected(
+		gathering.haul_of(hero_id), gathering.find_of(hero_id), gathering.find_amount_of(hero_id)
+	)
 
 
 static func _kind(find_id: StringName) -> FindDef.Kind:
