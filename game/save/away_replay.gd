@@ -91,6 +91,8 @@ func run(budget_usec: int) -> bool:
 					var spent: DraughtDef = DraughtWords.of_event(event)
 					if spent != null:
 						report.draughts_spent.append(spent.id)
+				SimEvent.Kind.REQUEST_DONE:
+					report.requests_done += 1
 				SimEvent.Kind.PET_FOUND:
 					report.pets_found.append(Vector2i(event.target_id, event.amount))
 				SimEvent.Kind.MASTERY_GAINED:

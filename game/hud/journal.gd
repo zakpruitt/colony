@@ -14,7 +14,9 @@ extends Node
 ## guardian slain opens, once, each rank of an area's mastery gained ([method mastery_line]), and a
 ## gathering trip collected, its tale and what it gave ([method _collected_sentence]), and a draught
 ## poured and run out ([DraughtWords]): the tale and
-## the find are kept as the hero comes back, since the simulation forgets them as it gives them. A
+## the find are kept as the hero comes back, since the simulation forgets them as it gives them; a
+## request of the notice board done and one handed in ([RequestWords]), whose gold, fresh, glints
+## at the purse. A
 ## benched hero's level up is written at most once a real minute ([constant BENCH_SECONDS]), at the
 ## level it stands at (one reward may raise it several), and its talent points and microskills not
 ## at all, so a bench at the Drill Yard cannot fill the journal. The newest line shows in the ticker
@@ -80,6 +82,8 @@ const TONES: Dictionary[SimEvent.Kind, StringName] = {
 	SimEvent.Kind.TRIP_COLLECTED: UiColours.GOLD,
 	SimEvent.Kind.DRAUGHT_POURED: UiColours.GOLD,
 	SimEvent.Kind.DRAUGHT_SPENT: UiColours.SOFT,
+	SimEvent.Kind.REQUEST_DONE: UiColours.GOLD,
+	SimEvent.Kind.REQUEST_PAID: UiColours.GOLD,
 	SimEvent.Kind.PARTY_WIPED: UiColours.SOFT,
 	SimEvent.Kind.QUEST_MISSED: UiColours.SOFT,
 	SimEvent.Kind.GATE_SEALED: UiColours.SOFT,
@@ -405,7 +409,25 @@ func _sentence(event: SimEvent) -> String:
 					if poured
 					else DraughtWords.spent_line(draught)
 				)
+		SimEvent.Kind.REQUEST_DONE, SimEvent.Kind.REQUEST_PAID:
+			sentence = _request_sentence(event)
 	return sentence
+
+
+## The line for a request of the board done, or handed in, whose gold then glints at the purse
+## as a coin landing does; "" for an event that names no request.
+func _request_sentence(event: SimEvent) -> String:
+	var def: RequestDef = RequestWords.of_index(event.target_id)
+	if def == null:
+		return ""
+	if event.kind == SimEvent.Kind.REQUEST_PAID:
+		_purse_landed(event)
+		return RequestWords.paid_line(def, event.amount)
+	var requests: Requests = _simulation.requests
+	var area: StringName = (
+		requests.area_at(event.source_id) if requests.request_at(event.source_id) == def.id else &""
+	)
+	return RequestWords.done_line(def, area)
 
 
 ## Keeps hero [param hero_id]'s tale and find while it is back from a trip; nothing otherwise.
@@ -452,6 +474,11 @@ func _glint(event: SimEvent) -> void:
 		return
 	if Content.find(finds[event.target_id]).kind != FindDef.Kind.GOLD:
 		return
+	_purse_landed(event)
+
+
+## Gold of [param event], fresh, glints at the purse.
+func _purse_landed(event: SimEvent) -> void:
 	var hud: Hud = get_parent() as Hud
 	if hud != null and hud.purse != null and (_world == null or _world.may_animate(event)):
 		hud.purse.landed()

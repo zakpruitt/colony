@@ -12,7 +12,9 @@ extends WindowContent
 ## is where heroes are recruited and the four going down are chosen. The Pets tab ([PetsTab], in
 ## [member pets_scroll]) is where a pet found is sent down with the party. The Works tab
 ## ([WorksTab], in [member works_scroll]) builds the workshops, queues their batches and raises
-## the great works. Every tab takes
+## the great works. The Board tab ([BoardTab], in [member board_scroll]) shows the notice
+## board's requests; showing it from its button brings the camp's board into view, and the
+## board clicked in the camp shows it. Every tab takes
 ## the room under the scene down to [constant HudFrame.FRAME_GAP] above the button bar and
 ## scrolls past it;
 ## the scene is as tall as its window's default place leaves once [constant ROWS_SHOWN] rows and
@@ -36,10 +38,11 @@ extends WindowContent
 ## opens; its tag on the bar's Camp button counts the upgrades the party can pay for, on either
 ## shelf, the classes it can recruit, the pets found since the Pets tab last showed and what
 ## waits at the camp ([method WindowContent._show_badge]): each hero back with a haul, each idle
-## workshop that could take a batch, each great work's stage that could be paid and a draught
-## that could be poured while none runs ([method DraughtWords.waits]). Those last
-## are marked on the Heroes and Works tabs too ([member heroes_tag], [member works_tag]), and
-## are worked out only as setup ends, as the Works tab opens and on the frame after an event that
+## workshop that could take a batch, each great work's stage that could be paid, a draught
+## that could be poured while none runs ([method DraughtWords.waits]) and each request done
+## ([method board_waiting]). Those last are marked on the Heroes, Works and Board tabs too
+## ([member heroes_tag], [member works_tag], [member board_tag]); the works' and heroes' are
+## worked out only as setup ends, as the Works tab opens and on the frame after an event that
 ## can move them is heard.
 ## A thing of the camp clicked shows its upgrade's tab, scrolled to its row, and a workshop or
 ## its keeper clicked shows the Works tab on that workshop; a purchase heard fresh
@@ -50,20 +53,21 @@ extends WindowContent
 ## Works tab on the Beacon, and a stage of it raised, heard fresh while open, swells it and is
 ## announced.
 
-## Its five tabs, in the order of their buttons.
-enum Page { UPGRADES, COLONY, HEROES, PETS, WORKS }
+## Its six tabs, in the order of their buttons.
+enum Page { UPGRADES, COLONY, HEROES, PETS, WORKS, BOARD }
 
 ## The window's id and title (its key is its entry's, in [WindowBook]).
 const ID: StringName = &"shop"
 const TITLE: String = "Camp"
 ## The tab buttons' words and tooltips, in [enum Page] order.
-const TAB_NAMES: Array[String] = ["Upgrades", "Colony", "Heroes", "Pets", "Works"]
+const TAB_NAMES: Array[String] = ["Upgrades", "Colony", "Heroes", "Pets", "Works", "Board"]
 const TAB_TIPS: Array[String] = [
 	"Spend gold on upgrades for the whole party.",
 	"Spend gold and every resource on the colony's upgrades, opened as guardians fall.",
 	"Recruit heroes, and choose the four who go down.",
 	"The pets found, and which one goes down with the party.",
 	"Workshops that turn what the areas give into something new.",
+	"The Camp's requests: work for the party, paid when handed in.",
 ]
 ## UI pixels between the tab row and the tab under it, and the room a scroll bar takes at the
 ## right of the Heroes tab.
@@ -102,6 +106,9 @@ var pets_scroll: ScrollContainer
 ## The Works tab, and what it scrolls in.
 var works: WorksTab
 var works_scroll: ScrollContainer
+## The Board tab, and what it scrolls in.
+var board: BoardTab
+var board_scroll: ScrollContainer
 ## One row per upgrade, in [method Content.upgrade_ids] order: the Camp's shelf, then the
 ## Colony's.
 var rows: Array[ShopRow] = []
@@ -113,13 +120,16 @@ var auto_buy_caption: Label
 ## [method works_waiting].
 var heroes_tag: UiBadge
 var works_tag: UiBadge
+var board_tag: UiBadge
 ## The tooltips of the rows, given by [method add_tips]; null until then.
 var tip: UiTip
 ## How many times the tag's count was worked out from the simulation: a frame where nothing it
 ## counts changed adds none.
 var counted: int = 0
-## How many times what waits was worked out: a still frame adds none.
+## How many times what waits was worked out, and the board asked what is done: a still frame
+## adds none.
 var waits_counted: int = 0
+var board_counted: int = 0
 ## Marks a purchase, a find, a recruit and a swap: the bursts and the banners. Given by [Main];
 ## null for none.
 var moment: UiMoment:
@@ -129,6 +139,8 @@ var moment: UiMoment:
 			heroes.moment = value
 		if pets != null:
 			pets.moment = value
+		if board != null:
+			board.moment = value
 
 ## The camp over the tabs.
 var campsite := CampScene.new()
@@ -162,6 +174,10 @@ var _entry: WindowEntry
 var _heroes_waiting: int = 0
 var _works_waiting: int = 0
 var _waits_stale: bool = true
+## The requests done, as last asked of the board, and whether a board's event heard since may
+## have moved it.
+var _board_waiting: int = 0
+var _board_stale: bool = true
 ## The workshops idle and the great works payable, as last worked out.
 var _idle: Array[StringName] = []
 var _payable: Array[StringName] = []
@@ -189,6 +205,7 @@ func setup(simulation: Simulation, world: World) -> void:
 		campsite.workshops[id].picked.connect(show_work.bind(id))
 	campsite.beacon.picked.connect(show_work.bind(CampBeacon.BEACON))
 	campsite.pets.picked.connect(set_page.bind(Page.PETS))
+	campsite.board.picked.connect(set_page.bind(Page.BOARD))
 	var tabs := HBoxContainer.new()
 	tabs.name = "Tabs"
 	tabs.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -198,11 +215,12 @@ func setup(simulation: Simulation, world: World) -> void:
 		var tab := UiButton.new(TAB_NAMES[i])
 		tab.quiet = true
 		tab.name = "%sTab" % TAB_NAMES[i]
-		tab.pressed.connect(set_page.bind(i as Page))
+		tab.pressed.connect(_on_tab_pressed.bind(i as Page))
 		tabs.add_child(tab)
 		tab_buttons.append(tab)
 	heroes_tag = _tag_on(tab_buttons[Page.HEROES], "HeroesTag")
 	works_tag = _tag_on(tab_buttons[Page.WORKS], "WorksTag")
+	board_tag = _tag_on(tab_buttons[Page.BOARD], "BoardTag")
 	add_child(_rule())
 	upgrades_scroll = _scroll("UpgradesScroll")
 	_upgrades = _shelf("Upgrades", upgrades_scroll)
@@ -239,6 +257,10 @@ func setup(simulation: Simulation, world: World) -> void:
 			SimEvent.Kind.PARTY_WIPED,
 			SimEvent.Kind.DRAUGHT_POURED,
 			SimEvent.Kind.DRAUGHT_SPENT,
+			SimEvent.Kind.REQUEST_POSTED,
+			SimEvent.Kind.REQUEST_DONE,
+			SimEvent.Kind.REQUEST_PAID,
+			SimEvent.Kind.REQUEST_DISMISSED,
 		]
 		world.listeners.hear(_on_sim_event, kinds)
 	var resources: Array[StringName] = Content.resource_ids()
@@ -258,6 +280,11 @@ func setup(simulation: Simulation, world: World) -> void:
 	works_scroll.add_child(works)
 	works.setup(simulation, world, WIDE)
 	works.row_chose.connect(_on_work_chosen)
+	board_scroll = _scroll("BoardScroll")
+	board = BoardTab.new()
+	board.moment = moment
+	board_scroll.add_child(board)
+	board.setup(simulation, world)
 	_fit()
 	_show_page()
 	for row: ShopRow in rows:
@@ -363,6 +390,7 @@ func add_tips(tips: UiTip) -> void:
 	heroes.add_tips(tips)
 	pets.add_tips(tips)
 	works.add_tips(tips)
+	board.add_tips(tips)
 	campsite.add_tips(tips)
 
 
@@ -402,11 +430,17 @@ func advance(delta: float) -> void:
 	works.advance(delta)
 	if open_now and _page == Page.WORKS:
 		works.refresh()
+	board.advance(delta)
+	if open_now and _page == Page.BOARD:
+		board.refresh()
 	if _waits_stale:
 		_count_waits()
+	if _board_stale:
+		_count_board()
 	if open_now:
 		_pin(heroes_tag, _heroes_waiting, delta)
 		_pin(works_tag, _works_waiting, delta)
+		_pin(board_tag, board_waiting(), delta)
 		# The camp opens at the fire, even reopened while its close still eases out.
 		if not _camp_was_open:
 			campsite.look_from_start()
@@ -418,7 +452,7 @@ func advance(delta: float) -> void:
 		_show_badge(0)
 	elif _count_changed():
 		counted += 1
-		var waiting: int = _heroes_waiting + _works_waiting
+		var waiting: int = _heroes_waiting + _works_waiting + board_waiting()
 		_show_badge(
 			affordable_count() + RosterTab.recruitable(_simulation) + pets.unseen() + waiting
 		)
@@ -444,6 +478,7 @@ func _count_changed() -> bool:
 	_counted_from.see(pets.unseen())
 	_counted_from.see(_heroes_waiting)
 	_counted_from.see(_works_waiting)
+	_counted_from.see(board_waiting())
 	return _counted_from.changed()
 
 
@@ -474,6 +509,19 @@ func heroes_waiting() -> int:
 
 func works_waiting() -> int:
 	return _works_waiting
+
+
+## The requests done and waiting to be handed in.
+func board_waiting() -> int:
+	return _board_waiting
+
+
+## Asks the board how many requests are done. Without a world nothing is heard, so it is asked
+## again on every frame.
+func _count_board() -> void:
+	_board_stale = _world == null
+	board_counted += 1
+	_board_waiting = _simulation.requests.waiting()
 
 
 ## Works out what waits from the simulation: the heroes back with a haul, what
@@ -567,6 +615,8 @@ func page() -> Page:
 ## dropped.
 func set_page(which: Page) -> void:
 	var opening: bool = which == Page.WORKS and _page != which
+	if which == Page.BOARD and _page != which:
+		board.shown()
 	_page = which
 	heroes.drop_choice()
 	if opening:
@@ -580,6 +630,8 @@ func set_page(which: Page) -> void:
 func _shown() -> void:
 	if _page == Page.WORKS:
 		_open_works()
+	if _page == Page.BOARD:
+		board.shown()
 	_follow_room()
 	var holder: UiWindow = window()
 	if holder != null and not holder.resized.is_connected(_keep_whole):
@@ -662,6 +714,13 @@ func _build_heroes(simulation: Simulation, world: World) -> void:
 	_show_page()
 
 
+## A tab's button shows its tab; the Board's also brings the camp's board into view.
+func _on_tab_pressed(which: Page) -> void:
+	set_page(which)
+	if which == Page.BOARD:
+		campsite.show_spot(CampBoard.SPOT)
+
+
 func _on_hero_picked(_hero_id: int) -> void:
 	set_page(Page.HEROES)
 
@@ -711,6 +770,8 @@ func _fit_at(top: float) -> void:
 	if works != null:
 		works.fit_width(WIDE)
 		_size_to(works_scroll, shelf_tall + foot)
+	if board != null:
+		_size_to(board_scroll, shelf_tall + foot)
 
 
 func _size_to(scroll: ScrollContainer, tall: float) -> void:
@@ -772,6 +833,8 @@ func _show_page() -> void:
 		pets_scroll.visible = _page == Page.PETS
 	if works_scroll != null:
 		works_scroll.visible = _page == Page.WORKS
+	if board_scroll != null:
+		board_scroll.visible = _page == Page.BOARD
 	for i: int in tab_buttons.size():
 		tab_buttons[i].lit = i == _page
 
@@ -786,8 +849,10 @@ func _rule() -> ColorRect:
 
 
 func _on_sim_event(event: SimEvent) -> void:
-	if event.kind == SimEvent.Kind.PARTY_WIPED:
-		campsite.talk.wiped_at(event.tick)
+	if board != null and BoardTab.moves_pay(event.kind):
+		board.pay_moved()
+	if event.kind == SimEvent.Kind.PARTY_WIPED or BoardTab.hears(event.kind):
+		_heard_aside(event)
 		return
 	_note_waits(event)
 	if event.kind == SimEvent.Kind.BATCH_FIRED or event.kind == SimEvent.Kind.WORKSHOP_BUILT:
@@ -828,6 +893,20 @@ func _bought(event: SimEvent) -> void:
 			ShopRow.milestone_line(def, event.amount),
 			event
 		)
+
+
+## A wipe, which the camp's talk hears, or one of the board's events, which the Board tab and
+## the camp's board hear through this one listener.
+func _heard_aside(event: SimEvent) -> void:
+	if event.kind == SimEvent.Kind.PARTY_WIPED:
+		campsite.talk.wiped_at(event.tick)
+		return
+	_board_stale = true
+	if board == null:
+		return
+	board.hear(event)
+	if is_open():
+		campsite.board.hear(event)
 
 
 ## A stage of the Beacon raised: heard fresh while the Camp is open, the Beacon swells in its new

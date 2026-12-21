@@ -739,6 +739,22 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `camp_trophies.png` per area at `trophy_0` to `trophy_3` once `AreaTravel.is_beaten`, and swells
   one beaten while the Camp is open (no listener: `refresh` sees the change; the first refresh after
   `opened` does not swell).
+  `CampBoard` stands `camp_board.png` at `board` (340; `CampSpots.REACH` 372) once
+  `Requests.is_open`, a paper part a posted place (`paper_N`, or `done_N` once done), seen in
+  `refresh` through a `ShownValues`; a `REQUEST_POSTED` that `ShopWindow`'s listener hands it while
+  open flutters its paper; its box's tip is a card (the requests going in the kind line, the done
+  ones in the gold stand line) and says `picked`, which shows the Board tab.
+- **The Board tab** (spec 273, `game/ui/windows/board_tab.gd`, `game/ui/windows/board/`): a
+  `BoardTab` of three `BoardNote`s, worded only on one of the board's four events (heard through
+  `ShopWindow`'s one listener and `BoardTab.hear`), the tab shown (`BoardTab.shown`), or a change in
+  a place's request, progress or empty minute, which `refresh` reads at most every `READ_EVERY`
+  (0.1 s) while the tab shows; `gold_at` (a loop over every monster) is called only as a note is
+  worded. Every wording of a request is `RequestWords` (the note, the camp's board, the journal's
+  `REQUEST_DONE` and `REQUEST_PAID` lines). A material's icon is a part of `camp_board.png` named for
+  it, cut to its ink once (`BoardNote.material_icon`). A fresh `REQUEST_PAID` bursts its note through
+  `UiMoment` and floats the gold from it; the journal glints the purse. `ShopWindow.board_waiting`
+  (`Requests.waiting`) joins the Camp button's count and the Board tab's marker; `AwayReplay` counts
+  `REQUEST_DONE` into `AwayReport.requests_done`, which `AwayStory` tells in gold after the works.
 - **Milestones** (spec 066, `game/ui/frame/milestones.gd`): `Main` makes a `Milestones` node that hears
   every event of the world's (`World.listeners`) and marks the run's biggest events through `UiMoment`: a guardian slain
   gets a banner with the guardian's sprite (`Milestones.guardian_picture`, every part of its sheet

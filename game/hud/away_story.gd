@@ -105,7 +105,7 @@ static func rows(report: AwayReport, party: Party) -> Array[Row]:
 
 
 ## The trips ended and what they found, the batches fired and the draughts run out, then, in
-## gold, what waits at the camp.
+## gold, what waits at the camp and the requests of the board done.
 static func _works_rows(report: AwayReport, made: Array[Row]) -> void:
 	if report.trips_ended == 1:
 		made.append(Row.new("A hero came back from gathering.", ""))
@@ -133,6 +133,11 @@ static func _works_rows(report: AwayReport, made: Array[Row]) -> void:
 			var def: GreatWorkDef = Content.great_work(id)
 			var next: String = def.stage_names[report.stages_payable[id]]
 			made.append(_gold_row("%s's %s can be built." % [def.display_name, next]))
+	if report.requests_done == 1:
+		made.append(_gold_row("A request on the board is done."))
+	elif report.requests_done > 1:
+		var done: String = UiFormat.group_thousands(report.requests_done)
+		made.append(_gold_row("%s requests on the board are done." % done))
 
 
 ## A row for each of the first [constant MAX_FIND_LINES] finds the trips brought
