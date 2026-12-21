@@ -1,9 +1,9 @@
 # 258 — The Beacon at camp
 
-- **Status:** in-progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** Camp works
 - **Depends on:** 256, 257, 261
-- **Pull request:** —
+- **Pull request:** #262
 
 ## Intent
 
