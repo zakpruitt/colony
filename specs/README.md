@@ -460,3 +460,4 @@ work, a trader, and the camp growing through tiers; then a balance run. All are 
 |---|---|---|
 | 264 | [Trips that tell a story, in the simulation](264-trips-that-tell-a-story/spec.md) (a knack for an area, finds on a whole trip, a tale for every trip, as data; saved): in progress | 253, 255 |
 | 265 | [A camp with room](265-a-camp-with-room/spec.md) (the scene pans by drag, wheel and arrows over a camp that can be wider than its window; nothing new stands in it): in progress | 251, 252, 254, 258, 261 |
+| 266 | [The apothecary, and a Works tab for many works](266-the-apothecary/spec.md) (a second workshop opened by the Old Crypt brews glowcaps and old bones into tonics; a row to choose a work, a panel a work; every work counted and told): in progress | 255, 256, 257, 258, 259 |
