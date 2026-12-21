@@ -129,8 +129,8 @@ class TestR1ASkinIsASheetWithTheClasssRig(SkinsTestCase):
             "colour # = fill", "colour o = knight_dim", "colour E = knight_hot", "colour O = knight",
         ]))
         problems = self.lint()
-        self.assertFalse([p for p in problems if "good" in p], f"a sound skin passes: {problems}")
-        self.assertFalse([p for p in problems if "dim" in p], f"the class's dim is its tone: {problems}")
+        self.assertFalse([p for p in problems if "/good.px" in p], f"a sound skin passes: {problems}")
+        self.assertFalse([p for p in problems if "/dim.px" in p], f"the class's dim is its tone: {problems}")
         self.assert_problem(problems, "classless.px", "no `class = <id>`")
         self.assert_problem(problems, "unknown.px", "no sheet for class `jester`")
         self.assert_problem(problems, "item.px", "category `ui`")
