@@ -16,8 +16,8 @@ thing the kiln's firebrick is for, and each stage is seen the moment it is built
 - **R1. Its rows on the Works tab.** Under the kiln's two columns and as wide as both, once the kiln is
   built (in the small room the tab may scroll to them; in the large room all of it shows): a heading "The Beacon"
   with "stage 2 of 4" at its right, then a row for each stage: its name, its line from the def in `soft`,
-  and at the right a tick for a stage built, a price button for the next one (the firebrick's icon and the
-  amount, offering while `Works.can_raise`), and the price in `faint` for those after it. Under the rows,
+  and at the right a tick for a stage built, a button for the next one worded with its price ("60 firebrick", a plain
+  `UiButton` with no coin, offering while `Works.can_raise`), and the price in `faint` for those after it. Under the rows,
   while a stage is left: "Have 30 of 60 firebrick. 3 more batches." (the batches the kiln must still fire
   for the next stage, rounded up; "Ready to build." when it can be paid). Before the kiln is built none of
   this shows.
@@ -58,7 +58,7 @@ func swell() -> void
 var beacon_heading: Label
 var beacon_stage_label: Label
 var stage_rows: Array[Control]
-var stage_buttons: Array[PriceButton]   # null where a stage has none
+var stage_buttons: Array[UiButton]      # null where a stage has none
 var beacon_line: Label
 ```
 
@@ -71,7 +71,9 @@ The sheet's parts: `plot`, `stage_1` to `stage_4`, `beam_0` to `beam_3`. `CampSc
 ## Acceptance
 
 `tests/acceptance/test_258_the_beacon_at_camp.gd`, extending `MainFixture`, one test a requirement: R1 the
-rows' words, ticks, buttons and the line at 0, 30 and 60 firebrick with stage 2 next, and nothing before the
+rows' words, ticks, buttons and the line at 0, 30 and 60 firebrick with two stages built and the Lamp room
+next ("Have 0 of 60 firebrick. 6 more batches.", "... 3 more batches.", "Ready to build."; one left reads
+"1 more batch."; with none built the heading reads "stage 0 of 4"), and nothing before the
 kiln; R2 a raise reaches the simulation, an off button and a double press do not; R3 the part at each of the
 six states, each stage's opaque pixels more than the last, inside its room in both rooms; R4 no beam below
 stage 4, its frame changing within a second at stage 4, standing while closed; R5 the swell, the banner's
