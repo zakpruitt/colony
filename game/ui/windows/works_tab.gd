@@ -162,6 +162,20 @@ func rolled_from() -> String:
 	return _roll_from if _roll > 0.0 else ""
 
 
+## What waits at the camp's works, as the Camp button counts it and the away report tells it:
+## [param idle] is set to each built workshop standing idle that could take a batch, and
+## [param payable] to each great work whose next stage could be paid, both in content order.
+static func waiting(works: Works, idle: Array[StringName], payable: Array[StringName]) -> void:
+	idle.clear()
+	for id: StringName in Content.workshop_ids():
+		if works.idle(id) and works.can_queue(id):
+			idle.append(id)
+	payable.clear()
+	for id: StringName in Content.great_work_ids():
+		if works.can_raise(id):
+			payable.append(id)
+
+
 # --- Words ---------------------------------------------------------------------
 
 

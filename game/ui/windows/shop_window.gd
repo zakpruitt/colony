@@ -33,8 +33,11 @@ extends WindowContent
 ## on the Heroes tab (else it closes the window), while the Camp is in front. While it is
 ## closed, it words nothing: its rows only run their glints on, and are brought up to date as it
 ## opens; its tag on the bar's Camp button counts the upgrades the party can pay for, on either
-## shelf, the classes it can recruit and the pets found since the Pets tab last showed
-## ([method WindowContent._show_badge]).
+## shelf, the classes it can recruit, the pets found since the Pets tab last showed and what
+## waits at the camp ([method WindowContent._show_badge]): each hero back with a haul, an idle
+## kiln that could take a batch and a great work's stage that could be paid. Those last are marked
+## on the Heroes and Works tabs too ([member heroes_tag], [member works_tag]), and are worked out
+## only as setup ends and on the frame after an event that can move them is heard.
 ## A thing of the camp clicked shows its upgrade's tab, scrolled to its row, and the kiln or its
 ## potter clicked shows the Works tab; a purchase heard fresh
 ## while the Camp is open swells its thing ([method CampThings.swell]), and a kiln's level bought
@@ -75,6 +78,8 @@ const FOOT_GAP: int = 6
 const ASK_TICKS: int = 100
 ## Seconds the closed window's rows are still run on after one last glinted or rolled.
 const LIVELY_SECONDS: float = 0.5
+## UI pixels a tab's marker stands in from its button's top right corner, as on a hero window.
+const PIN_IN: float = 6.0
 
 ## The tab buttons, in [enum Page] order; the open one is lit.
 var tab_buttons: Array[UiButton] = []
@@ -97,11 +102,17 @@ var rows: Array[ShopRow] = []
 ## beside it.
 var auto_buy_button: AutoBuySwitch
 var auto_buy_caption: Label
+## The markers on the Heroes and Works tabs' buttons: [method heroes_waiting] and
+## [method works_waiting].
+var heroes_tag: UiBadge
+var works_tag: UiBadge
 ## The tooltips of the rows, given by [method add_tips]; null until then.
 var tip: UiTip
 ## How many times the tag's count was worked out from the simulation: a frame where nothing it
 ## counts changed adds none.
 var counted: int = 0
+## How many times what waits was worked out: a still frame adds none.
+var waits_counted: int = 0
 ## Marks a purchase, a find, a recruit and a swap: the bursts and the banners. Given by [Main];
 ## null for none.
 var moment: UiMoment:
@@ -138,6 +149,16 @@ var _counted_from: ShownValues = ShownValues.new()
 var _lively: float = 0.0
 ## The window book's entry for this window, found the first time the scene is sized.
 var _entry: WindowEntry
+## What waits, as last worked out, and whether an event heard since may have moved it.
+var _heroes_waiting: int = 0
+var _works_waiting: int = 0
+var _waits_stale: bool = true
+## The workshops idle and the great works payable, as last worked out.
+var _idle: Array[StringName] = []
+var _payable: Array[StringName] = []
+## The places in [method Content.resource_ids] of the resources a workshop's batch takes: a gain
+## of one of them can let a batch be queued.
+var _batch_inputs: Array[int] = []
 
 
 func _init() -> void:
@@ -168,6 +189,8 @@ func setup(simulation: Simulation, world: World) -> void:
 		tab.pressed.connect(set_page.bind(i as Page))
 		tabs.add_child(tab)
 		tab_buttons.append(tab)
+	heroes_tag = _tag_on(tab_buttons[Page.HEROES], "HeroesTag")
+	works_tag = _tag_on(tab_buttons[Page.WORKS], "WorksTag")
 	add_child(_rule())
 	upgrades_scroll = _scroll("UpgradesScroll")
 	_upgrades = _shelf("Upgrades", upgrades_scroll)
@@ -195,8 +218,20 @@ func setup(simulation: Simulation, world: World) -> void:
 			SimEvent.Kind.UPGRADE_BOUGHT,
 			SimEvent.Kind.BATCH_FIRED,
 			SimEvent.Kind.WORKSHOP_BUILT,
+			SimEvent.Kind.BATCH_QUEUED,
+			SimEvent.Kind.GREAT_WORK_RAISED,
+			SimEvent.Kind.TRIP_ENDED,
+			SimEvent.Kind.TRIP_COLLECTED,
+			SimEvent.Kind.RESOURCE_GAINED,
+			SimEvent.Kind.HERO_RECRUITED,
 		]
 		world.listeners.hear(_on_sim_event, kinds)
+	var resources: Array[StringName] = Content.resource_ids()
+	for id: StringName in Content.workshop_ids():
+		for input: StringName in Content.workshop(id).inputs:
+			var place: int = resources.find(input)
+			if place >= 0 and not _batch_inputs.has(place):
+				_batch_inputs.append(place)
 	_build_heroes(simulation, world)
 	pets_scroll = _scroll("PetsScroll")
 	pets = PetsTab.new()
@@ -330,7 +365,11 @@ func advance(delta: float) -> void:
 	works.advance(delta)
 	if open_now and _page == Page.WORKS:
 		works.refresh()
+	if _waits_stale:
+		_count_waits()
 	if open_now:
+		_pin(heroes_tag, _heroes_waiting, delta)
+		_pin(works_tag, _works_waiting, delta)
 		campsite.refresh()
 		campsite.advance(delta)
 		# An empty look forgets what was counted, so the tag is counted anew as the window closes.
@@ -339,7 +378,10 @@ func advance(delta: float) -> void:
 		_show_badge(0)
 	elif _count_changed():
 		counted += 1
-		_show_badge(affordable_count() + RosterTab.recruitable(_simulation) + pets.unseen())
+		var waiting: int = _heroes_waiting + _works_waiting
+		_show_badge(
+			affordable_count() + RosterTab.recruitable(_simulation) + pets.unseen() + waiting
+		)
 
 
 ## True when anything the closed window's tag counts has changed since it was last counted: the
@@ -359,6 +401,8 @@ func _count_changed() -> bool:
 	for class_id: StringName in party.artifacts:
 		_counted_from.see(_simulation.roster.is_waiting(class_id))
 	_counted_from.see(pets.unseen())
+	_counted_from.see(_heroes_waiting)
+	_counted_from.see(_works_waiting)
 	return _counted_from.changed()
 
 
@@ -379,6 +423,59 @@ func toggle_auto_buy() -> void:
 	_asked_auto_buy = 1 if enabled else 0
 	_simulation.camp.set_auto_buy(enabled)
 	advance(0.0)
+
+
+## What waits on each tab: heroes back, and the idle kiln plus the payable stage.
+func heroes_waiting() -> int:
+	return _heroes_waiting
+
+
+func works_waiting() -> int:
+	return _works_waiting
+
+
+## Works out what waits from the simulation: the heroes back with a haul, and what
+## [method WorksTab.waiting] finds at the works. Without a
+## world nothing is heard, so it is worked out again on every frame.
+func _count_waits() -> void:
+	_waits_stale = _world == null
+	waits_counted += 1
+	_heroes_waiting = _simulation.gathering.waiting()
+	WorksTab.waiting(_simulation.works, _idle, _payable)
+	_works_waiting = _idle.size() + _payable.size()
+
+
+## Notes that [param event] may have moved what waits: a trip ended or collected, a workshop's
+## batch or level, a stage raised, or a resource a batch takes gained or spent.
+func _note_waits(event: SimEvent) -> void:
+	if event.kind == SimEvent.Kind.RESOURCE_GAINED:
+		_waits_stale = _waits_stale or _batch_inputs.has(event.target_id)
+	else:
+		_waits_stale = true
+
+
+## A marker for [param tab]'s top right corner, hidden until it counts something.
+func _tag_on(tab: UiButton, tag_name: String) -> UiBadge:
+	var tag := UiBadge.new()
+	tag.name = tag_name
+	tab.add_child(tag)
+	return tag
+
+
+## Shows [param count] on [param tag] at its tab's top right corner while above 0, and runs its
+## pulse on by [param delta] seconds.
+func _pin(tag: UiBadge, count: int, delta: float) -> void:
+	tag.count = count
+	var shown: bool = count > 0
+	if tag.visible != shown:
+		tag.visible = shown
+	if not shown:
+		return
+	var tab: Control = tag.get_parent() as Control
+	var at := Vector2(tab.size.x - PIN_IN, -PIN_IN)
+	if tag.position != at:
+		tag.position = at
+	tag.advance(delta)
 
 
 ## How many upgrades, of either shelf, the party can pay both prices of the next rank of.
@@ -638,6 +735,7 @@ func _rule() -> ColorRect:
 
 
 func _on_sim_event(event: SimEvent) -> void:
+	_note_waits(event)
 	if event.kind == SimEvent.Kind.BATCH_FIRED or event.kind == SimEvent.Kind.WORKSHOP_BUILT:
 		works.hear(event)  # one listener for the window: the Works tab hears through it
 		if is_open():

@@ -589,7 +589,14 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   commands are `Roster.recruit` and `Roster.swap`; a picture opens `HeroWindows.open_hero`
   (`UiRoot.setup` hands it `hero_windows`, and `ShopWindow.moment` hands it the moment). The tag on
   the Camp button counts `affordable_count()` plus `RosterTab.recruitable()` plus
-  `PetsTab.unseen()`. The fourth page, `Pets`, is a `PetsTab` in `pets_scroll` (below, "Pets at
+  `PetsTab.unseen()` plus what waits (spec 259): `heroes_waiting()` (`Gathering.waiting()`) and
+  `works_waiting()` (each workshop `idle` that `can_queue`, each great work that `can_raise`). Those
+  two are worked out (`_count_waits`) as `setup` ends and on the frame after the Camp's own listener
+  hears an event that can move them (a trip ended or collected, a batch queued or fired, a level
+  built, a stage raised, a recruit or a purchase, a gain of a resource a batch takes), never on a
+  still frame; with no world, every frame. `heroes_tag` and `works_tag`, `UiBadge`s that are
+  children of the Heroes and Works tab buttons, show them at the button's top right while the Camp
+  is open, on the tab shown too. The fourth page, `Pets`, is a `PetsTab` in `pets_scroll` (below, "Pets at
   Camp"); the fifth, `Works`, a `WorksTab` in `works_scroll` (below, "The Works tab").
 - **The living camp** (spec 251, `game/ui/windows/camp/`): `CampScene` is the Camp window's scene,
   view only. Everything in it stands at a spot of `CampSpots.SPOTS` (sprite pixels right of the
@@ -982,7 +989,10 @@ loads on either with the same progress.
   (`dropper`: `the` for an area's guardian, `a` for any other; `banner_line`, `journal_line`,
   `away_line`), used by `Milestones`, the `Journal` (a gold line, as any line, stale or not) and
   `AwayStory`, whose `Row.tone` makes a pet's row gold above the counts. `AwayReplay` keeps each
-  find in `AwayReport.pets_found` (the pet's place, the dropper's).
+  find in `AwayReport.pets_found` (the pet's place, the dropper's). It also counts `TRIP_ENDED` and
+  `BATCH_FIRED` (`trips_ended`, `batches_fired`, `firebrick_made`) and, as the replay ends, notes what
+  waits as the Camp counts it (`idle_workshops`, `stages_payable`); `AwayStory._works_rows` words
+  them last, what waits in gold (spec 259).
 - **Champions seen (spec 249).** `WorldCast._add_monster` puts a `ChampionMark`
   (`game/entities/champion_mark.gd`) on the sprite of a monster whose `Combatant.champion` is set,
   as it is made or, crowned later (the showcase), at the next scan; `ChampionMark.put_on` makes it

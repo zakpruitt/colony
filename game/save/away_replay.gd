@@ -82,6 +82,11 @@ func run(budget_usec: int) -> bool:
 					report.wipes += 1
 				SimEvent.Kind.UPGRADE_BOUGHT:
 					report.upgrades_bought += 1
+				SimEvent.Kind.TRIP_ENDED:
+					report.trips_ended += 1
+				SimEvent.Kind.BATCH_FIRED:
+					report.batches_fired += 1
+					report.firebrick_made += event.amount
 				SimEvent.Kind.PET_FOUND:
 					report.pets_found.append(Vector2i(event.target_id, event.amount))
 				SimEvent.Kind.MASTERY_GAINED:
@@ -128,6 +133,17 @@ func _update_report() -> void:
 	if sealed >= 0 and sealed < gates.size():
 		report.most_sealed_gate = gates[sealed]
 		report.gates_sealed = _sealed_by_gate[sealed]
+	if is_done():
+		_note_waiting()
+
+
+## Notes in the report what waits at the camp as the replay ends.
+func _note_waiting() -> void:
+	var payable: Array[StringName] = []
+	WorksTab.waiting(simulation.works, report.idle_workshops, payable)
+	report.stages_payable.clear()
+	for id: StringName in payable:
+		report.stages_payable[id] = simulation.works.stage(id)
 
 
 ## The microskill the missed quests needed most often, or &"" if none was missed. A tie goes

@@ -51,3 +51,12 @@ var mastery_ranks: Dictionary[StringName, int] = {}
 ## Each pet found, in order: (its place in [method Content.pet_ids], the place of the kind of
 ## monster that dropped it in [method Content.monster_ids]).
 var pets_found: Array[Vector2i] = []
+## Gathering trips that ended, batches the workshops fired and the firebrick they made.
+var trips_ended: int
+var batches_fired: int
+var firebrick_made: int
+## What waited at the camp when the replay ended: each built workshop standing idle that could
+## take a batch, in [method Content.workshop_ids] order, and each great work whose next stage
+## could be paid, by id, the place of that stage.
+var idle_workshops: Array[StringName] = []
+var stages_payable: Dictionary[StringName, int] = {}
