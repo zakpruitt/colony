@@ -27,15 +27,13 @@ const PASSED: Dictionary[StringName, String] = {
 }
 const AWAY_SECONDS: float = 3600.0
 
-## The gate ids as the data has them, while a test has added one; empty otherwise.
-var _real_gates: Array = []
+## The gate a test has put among the data's, to take out again; empty otherwise.
 var _added_gate: StringName = &""
 
 
 func after_each() -> void:
 	if _added_gate != &"":
-		Content._defs[Content.Kind.GATES].erase(_added_gate)
-		Content._ids[Content.Kind.GATES] = _real_gates
+		_put_content(Content.Kind.GATES, _added_gate, null)
 		_added_gate = &""
 	super()
 
@@ -132,13 +130,7 @@ func _skill_goal() -> String:
 
 ## Puts [param def] among the gates the data has, until the test ends.
 func _add_gate(def: GateDef) -> void:
-	_real_gates = Content.gate_ids()
-	var ids: Array[StringName] = []
-	ids.assign(_real_gates)
-	ids.append(def.id)
-	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
-	Content._defs[Content.Kind.GATES][def.id] = def
-	Content._ids[Content.Kind.GATES] = ids
+	_put_content(Content.Kind.GATES, def.id, def)
 	_added_gate = def.id
 
 

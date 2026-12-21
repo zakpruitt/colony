@@ -52,8 +52,8 @@ const LONGEST_HERO: String = "the Witch Doctor"
 
 ## Every value [method _set_def] changed, to put back: [def, property, old value].
 var _changed: Array[Array] = []
-## The tales' ids while [method _no_tales] has set them aside; empty otherwise.
-var _tales_kept: Array[StringName] = []
+## The tales [method _no_tales] has taken out of the data, by id, to put back; empty otherwise.
+var _tales_kept: Dictionary[StringName, Resource] = {}
 
 
 ## A new game of [constant SEED] with the four classes not going down on its bench at
@@ -91,10 +91,9 @@ func after_each() -> void:
 		var row: Array = _changed[i]
 		(row[0] as Resource).set(row[1] as StringName, row[2])
 	_changed.clear()
-	if not _tales_kept.is_empty():
-		_tales_kept.make_read_only()
-		Content._ids[Content.Kind.TALES] = _tales_kept
-		_tales_kept = []
+	for id: StringName in _tales_kept:
+		_put_content(Content.Kind.TALES, id, _tales_kept[id])
+	_tales_kept.clear()
 	super()
 
 
@@ -104,12 +103,12 @@ func _set_def(def: Resource, property: StringName, value: Variant) -> void:
 	def.set(property, value)
 
 
-## Sets every tale aside until the test ends: no tale fits any trip.
+## Takes every tale out of the data until the test ends: no tale fits any trip.
 func _no_tales() -> void:
-	_tales_kept.assign(Content.tale_ids())
-	var none: Array[StringName] = []
-	none.make_read_only()
-	Content._ids[Content.Kind.TALES] = none
+	for id: StringName in Content.tale_ids().duplicate():
+		_tales_kept[id] = Content.tale(id)
+	for id: StringName in _tales_kept:
+		_put_content(Content.Kind.TALES, id, null)
 
 
 ## Leaves only find [param find_id] with a weight, and every trip sure to find, until the test ends.

@@ -476,18 +476,18 @@ func _restore_hidden_classes() -> void:
 	_hidden_classes.clear()
 
 
-## Adds [param def] to [param kind] under [param key], or with null takes the key out; the kind's
-## ids stay sorted and read-only, as [Content] keeps them.
+## Adds [param def] to [param kind] under [param key], or with null takes it out; the kind's ids
+## listed again as [Content] lists them on loading, read-only, so a definition put in and taken
+## out leaves them as they were for the next script. Tests change Content's lists only here.
 static func _put_content(kind: Content.Kind, key: StringName, def: Resource) -> void:
-	var ids: Array[StringName] = []
-	ids.assign(Content._ids_of(kind))
-	ids.erase(key)
+	Content._load()
 	if def == null:
 		Content._defs[kind].erase(key)
 	else:
 		Content._defs[kind][key] = def
-		ids.append(key)
-	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	var ids: Array[StringName] = Content._listed(
+		Content._defs[kind], Content.KINDS[kind]["order"] as Content.Order
+	)
 	ids.make_read_only()
 	Content._ids[kind] = ids
 
