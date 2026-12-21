@@ -1709,6 +1709,21 @@ earth above and below, and the ambience's open map, exposure map and buried deta
   larger pair for the stage's guardian), redrawn only when a pair comes, goes or blinks.
   `SideProps` shows no `GateTip` for a gate where `hides` is true. A flat labyrinth, an un-zoned
   view and an `Ambience` never told of a party have no veil.
+- **The Beacon's light** (spec 262). `BeaconLight` (`game/ambience/beacon_light.gd`,
+  `Ambience.beacon`) is the view's copy of `Works.stage(&"beacon")`: `World._ready` sets it up after
+  the ambience, and it reads the stage then and on each `GREAT_WORK_RAISED` (a listener, second after
+  `HeroLooks`), never in a frame. `Ambience._follow_beacon` compares the stage with the one it last
+  lit for, at the top of `advance` and `follow_party`, and hands each step on: the party light's
+  reach and core are `PARTY_RADIUS` and `PARTY_CORE` times `torch_scale()` (widening over
+  `WIDEN_SECONDS`); `AmbienceSeen.set_reach` lists the level's places again for `seen_reach()`
+  tiles, each kept as shown, the earth's nearness worked out from each tile's kept `distance` as the
+  reach widens over `SHOW_SECONDS`; `lights_all()` has `AmbienceRooms.light_all` light every room
+  (forgotten by none) and `AmbienceSeen.see_all` lift the whole map, under every place's own share,
+  out of the black. `SideProps.gate_glints`, a second `PropGlints`, pulses the gates of the stage
+  shown where `hides` is true while `shows_side_paths()`, in the first Deepglow colour the gate's
+  `.px` source names past `fill` and `mid` (read once a sheet). `PropGlints.in_the_dark` counts the
+  wider torch. The first change is applied at once (a loaded save shows its stage on the first
+  frame); with the Beacon at 0 every number is today's.
 - **The camera** has `WorldCamera.rows`, the world rows its view stays inside (`Vector2.ZERO`: no
   limit). `World` sets it when the stage shown changes, from `WorldCamera.rows_of`: a winding stage's
   band and 4 rows of earth either side, nothing for a flat stage. Inside it the camera follows its

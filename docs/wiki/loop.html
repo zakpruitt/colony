@@ -68,7 +68,18 @@ things: roots and mushrooms, urns and crates, pillars and alcoves, crystals.</p>
 and the earth round them. Only hints show there: a pair of blinking eyes where each monster waits (a
 guardian's are set wider, in its area's hot light) and a glint where a cache or a quest waits. As the party steps into a
 room the black draws back and its torches catch one by one; when the room's monsters come back behind the
-party it goes black again.</p>
+party it goes black again. The earth within 3 tiles of what is seen is seen too, fading out to the black.</p>
+<p>The colony's <a href="camp.html#beacon">Beacon</a> pushes the black back, a step a stage built, and
+changes nothing else (no fight, find or count):</p>
+<div class="table-wrap"><table>
+  <tr><th>Beacon stage</th><th>In the labyrinth</th></tr>
+  <tr><td>1 Footing</td><td>The party's own light reaches 1.25 times as far (125 pixels instead of 100), its bright core too.</td></tr>
+  <tr><td>2 Tower</td><td>The earth round what is seen is seen 6 tiles out instead of 3, so monsters in it show sooner.</td></tr>
+  <tr><td>3 Lamp room</td><td>Every side path's gate on the stage glints in the black, in the gate's own colour, until its room is seen.</td></tr>
+  <tr><td>4 The light</td><td>Nothing of a stage is black: every room, tunnel and ladder is seen and every torch lit as the party arrives.</td></tr>
+</table></div>
+<p>A stage raised while the game plays takes effect within a second: the light widens over half a second
+and the black leaves over its usual fade.</p>
 <h3>Rooms</h3>
 <div class="table-wrap"><table>
   <tr><th>Room</th><th>How often</th><th>Holds</th></tr>
@@ -404,6 +415,7 @@ the sound switch), and the game's own window in <code>colony.window</code>.</p>
     <li>173 The party waits short of a gate</li>
     <li>180 The old palette leaves the game</li>
     <li>227 Area mastery</li>
+    <li>262 The Beacon's light in the labyrinth</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="index.html">&larr; Start here</a><a href="combat.html">Combat &rarr;</a></nav>
