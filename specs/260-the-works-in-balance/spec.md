@@ -1,6 +1,6 @@
 # 260 — The works in balance
 
-- **Status:** provisional
+- **Status:** in-progress, provisional
 - **Milestone:** Camp works
 - **Depends on:** 253, 255, 257
 - **Pull request:** —
