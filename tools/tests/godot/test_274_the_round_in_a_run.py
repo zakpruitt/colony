@@ -1,0 +1,136 @@
+"""Acceptance test for spec 274, R1 and R2: `dev.py sim --works` also plays the camp's second
+round (knacks, the apothecary, draughts and the notice board) at its looks, and the summary, the
+series and the table tell what it did; without `--works` a run prints what it printed before.
+
+Run: python -m unittest discover tools/tests/godot   (the `tools` check step runs it too)
+Needs Godot, found the way tools/dev.py finds it.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import subprocess
+import sys
+import unittest
+
+from test_sim_command import ROOT, run_sim
+
+# Twenty-seven real hours of seed 2: the Old Crypt opens near two, the board with the first
+# guardian beaten, and the apothecary is built some looks after.
+PLAYER = (
+    "--seed=2",
+    "--minutes=2430",
+    "--buy-upgrades",
+    "--spend-talents",
+    "--winding",
+    "--travel",
+    "--recruit",
+    "--rotate",
+    "--gather",
+    "--series=180",
+)
+HOURS = 27
+ROUND_KEYS = {
+    "finds",
+    "find_gold",
+    "tonics",
+    "apothecary_levels",
+    "draughts",
+    "draught_hours",
+    "requests",
+    "request_gold",
+}
+# The sha256 of PLAYER's summary without --works, recorded with dev's code before spec 274.
+PLAYER_SHA = "d5e7e2da2a6fab4aecc75b1731b65bb8239f169b6b92d8024d6719f71b0ac4d1"
+
+
+def digest(summary: dict) -> str:
+    return hashlib.sha256(json.dumps(summary, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+def draught_prices() -> dict[str, int]:
+    """Each draught's price in tonics, as data/draughts holds it."""
+    prices = {}
+    for path in sorted((ROOT / "data" / "draughts").glob("*.tres")):
+        fields = dict(
+            line.split(" = ", 1) for line in path.read_text("utf-8").splitlines() if " = " in line
+        )
+        prices[fields["id"].strip('&"')] = int(fields["price"])
+    return prices
+
+
+def sim_text(*options: str) -> str:
+    done = subprocess.run(
+        [sys.executable, str(ROOT / "tools" / "dev.py"), "sim", *options],
+        cwd=ROOT,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        encoding="utf-8",
+        errors="replace",
+        timeout=600,
+    )
+    if done.returncode != 0:
+        raise AssertionError(f"dev.py sim failed (exit {done.returncode})\n{done.stdout}")
+    return done.stdout
+
+
+class RoundInARunTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.summary = run_sim(*PLAYER, "--works")
+
+    def test_r1_the_run_plays_the_round(self) -> None:
+        summary = self.summary
+        built = [hours for hours in summary["apothecary_levels"] if hours is not None]
+        self.assertGreater(len(built), 0, "the apothecary was built")
+        self.assertEqual(built, sorted(built), "its levels in order")
+        poured = summary["draughts"]
+        self.assertGreater(sum(poured.values()), 0, "a draught was poured")
+        self.assertGreater(summary["draught_hours"], 0, "and ran")
+        self.assertLessEqual(summary["draught_hours"], HOURS - built[0], "only once it could")
+        self.assertGreater(sum(summary["requests"].values()), 0, "a request was handed in")
+        self.assertGreater(summary["request_gold"], 0, "and paid")
+        # The ledgers close: every tonic the store took in, less what the pours cost, is held.
+        prices = draught_prices()
+        spent = sum(prices[draught] * count for draught, count in poured.items())
+        held = summary["series"][-1]["tonics"]
+        self.assertEqual(summary["tonics"] - spent, held, "tonics in, less poured, are held")
+        gold = summary["series"][-1]["gold_gained"]
+        earned = gold + summary["request_gold"] + summary["find_gold"]
+        self.assertLessEqual(summary["request_gold"] + summary["find_gold"], earned)
+        found = summary["finds"]
+        self.assertEqual(set(found), {"purse", "windfall", "salvage"}, "every find, by id")
+        if found["purse"] == 0:
+            self.assertEqual(summary["find_gold"], 0, "only a purse finds gold")
+        else:
+            self.assertGreaterEqual(summary["find_gold"], found["purse"], "a purse is gold")
+
+    def test_r1_without_works_the_run_is_unchanged(self) -> None:
+        plain = run_sim(*PLAYER)
+        self.assertFalse(ROUND_KEYS & set(plain), "no round keys without --works")
+        self.assertEqual(digest(plain), PLAYER_SHA, "the same summary as before spec 274")
+
+    def test_r2_the_summary_tells_it(self) -> None:
+        summary = self.summary
+        self.assertTrue(ROUND_KEYS <= set(summary), f"the round's keys: {sorted(summary)}")
+        self.assertEqual(len(summary["apothecary_levels"]), 4, "a time or null for each level")
+        self.assertEqual(set(summary["draughts"]), set(draught_prices()), "every draught, by id")
+        kinds = {"kills", "champions", "caches", "quests", "guardian"}
+        self.assertEqual(set(summary["requests"]), kinds, "every kind of request")
+        rows = summary["series"]
+        self.assertEqual(len(rows), 2430 // 180, "a row every two hours")
+        for row in rows:
+            self.assertIn("tonics", row)
+            self.assertIn("draught", row)
+            self.assertIn(row["draught"], {"", *draught_prices()}, "the one running, or empty")
+        table = sim_text(*PLAYER, "--works", "--table")
+        header = table.splitlines()[0].split()
+        self.assertIn("tonics", header)
+        self.assertIn("draught", header)
+        for line in ("apothecary_level 1", "draughts", "draught_hours", "finds", "requests"):
+            self.assertIn(line, table, f"the table tells {line}")
+
+
+if __name__ == "__main__":
+    unittest.main()
