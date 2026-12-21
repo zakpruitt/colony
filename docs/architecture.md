@@ -918,19 +918,22 @@ loads on either with the same progress.
   unknown great work, a stage below 0 or past the last (`works.great_works.beacon`).
 - **The Works tab (spec 256).** `WorksTab` (`game/ui/windows/works_tab.gd`) is the Camp's fifth
   tab, view only: the kiln (`WorksTab.KILN`) read from `Simulation.works` and its `WorkshopDef`.
-  Before `opened_by` is open it shows the heading in `faint` and `state_label` saying the area;
-  after, the recipe (`recipe_labels`: each input's amount and its `(have N)`, shown while short,
-  then the output), the real time a batch takes (`UiFormat.hours_minutes` of
-  `GamePace.real_of_ticks(batch_ticks(level))`), the state and `held / holds`, the queue button
-  with its reason, one row a level (a `CheckMark` and a `PriceButton` in a fixed holder, the price
-  in `level_buttons` only at the next level) and the store and batches fired. Its buttons ask
-  `Works.queue` and `Works.build`, at most once a tick and only while `can_queue` and `can_build`.
-  `ShopWindow.advance` calls `refresh` only while the Camp is open on Works: it words through a
-  `ShownValues` (the countdown at a real minute's grain, an input's count only while short), and
-  `worded` counts the times it did. It hears `BATCH_FIRED` (the store's line `white` for
-  `FLASH_SECONDS`) and `WORKSHOP_BUILT` (the level's name rolls, drawn on `level_label`'s `draw`
-  as `ShopRow`'s rank rolls) only while it shows and `World.may_animate`; `advance`, called by the
-  Camp every frame, runs both on and stops them while hidden.
+  Before `opened_by` is open it shows the heading in `faint` and `state_label` saying the area.
+  After, it lies in two columns of `ShopRow.WIDTH`, 12 between (`Columns/Left`, `Columns/Right`),
+  across the whole `WIDE` as the shelves are, so the small room needs no scroll. At the left: the
+  recipe (`recipe_labels`: each input's amount and its `(have N)`, shown while short, then the
+  output), the real time a batch takes (`UiFormat.hours_minutes` of
+  `GamePace.real_of_ticks(batch_ticks(level))`), the state and `held / holds`, the queue button with
+  its reason, and the store and batches fired. At the right: one row a level (a `CheckMark` and a
+  `PriceButton` in a fixed holder, the price in `level_buttons` only at the next level). Its buttons
+  ask `Works.queue` and `Works.build`, at most once a tick and only while `can_queue` and
+  `can_build`. `ShopWindow.advance` calls `refresh` only while the Camp is open on Works: it words
+  through a `ShownValues` (the countdown at a real minute's grain, an input's count only while
+  short), and `worded` counts the times it did. It hears `BATCH_FIRED` (the store's line `white` for
+  `FLASH_SECONDS`) and `WORKSHOP_BUILT` (the level's name rolls from the one before, drawn on
+  `level_label`'s `draw` as `ShopRow`'s rank rolls) for the kiln alone (`source_id`), only while it
+  shows and `World.may_animate`; `advance`, called by the Camp every frame, runs both on and stops
+  them while hidden.
 - **A pet on screen (spec 240).** `World.pet` (`PetView`, `game/world/pet_view.gd`) shows the pet
   `Simulation.pets.fielded` names and nothing else. With none fielded and none fading it holds no
   node and `busy()` is false, so `World.sync` skips it and `WorldCast` adds nothing. Its figure

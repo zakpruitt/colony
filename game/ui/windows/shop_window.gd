@@ -198,7 +198,7 @@ func setup(simulation: Simulation, world: World) -> void:
 	works_scroll = _scroll("WorksScroll")
 	works = WorksTab.new()
 	works_scroll.add_child(works)
-	works.setup(simulation, world, WIDE - SCROLL_ROOM)
+	works.setup(simulation, world, WIDE)
 	_fit()
 	_show_page()
 	for row: ShopRow in rows:
@@ -553,7 +553,7 @@ func _fit_at(top: float) -> void:
 		pets.fit_width(WIDE - SCROLL_ROOM)
 		_size_to(pets_scroll, shelf_tall + foot)
 	if works != null:
-		works.fit_width(WIDE - SCROLL_ROOM)
+		works.fit_width(WIDE)
 		_size_to(works_scroll, shelf_tall + foot)
 
 

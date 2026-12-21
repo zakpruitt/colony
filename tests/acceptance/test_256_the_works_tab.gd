@@ -174,27 +174,42 @@ func test_r1_a_fifth_tab_works() -> void:
 		var inside: Rect2 = window.get_global_rect()
 		assert_almost_eq(inside.end.y, bar_top - HudFrame.FRAME_GAP, 1.0, "%s: to the bar" % what)
 		assert_eq(shop.works_scroll.size.x, ShopWindow.WIDE, "%s: as wide as the others" % what)
-		assert_eq(shop.works.size.x, ShopWindow.WIDE - ShopWindow.SCROLL_ROOM, "%s: across" % what)
+		assert_eq(shop.works.size.x, ShopWindow.WIDE, "%s: across" % what)
 		var scroll: ScrollContainer = shop.works_scroll
 		var pets_tall: float = shop.pets_scroll.custom_minimum_size.y
 		assert_eq(scroll.custom_minimum_size.y, pets_tall, "%s: the room the others take" % what)
-		var bar_shows: bool = scroll.get_v_scroll_bar().visible
-		var tab_rect: Rect2 = shop.works.get_global_rect()
+		assert_false(scroll.get_v_scroll_bar().visible, "%s: no scroll bar" % what)
+		var shown: Rect2 = scroll.get_global_rect().intersection(shop.works.get_global_rect())
+		# Two columns as the upgrade rows lie, side by side, not overlapping.
+		var left: Rect2 = (shop.works.get_node("Columns/Left") as Control).get_global_rect()
+		var right: Rect2 = (shop.works.get_node("Columns/Right") as Control).get_global_rect()
+		assert_eq(left.size.x, float(ShopRow.WIDTH), "%s: the left column's width" % what)
+		assert_eq(right.size.x, float(ShopRow.WIDTH), "%s: the right column's width" % what)
+		assert_eq(right.position.x - left.end.x, 12.0, "%s: 12 between them" % what)
+		assert_eq(right.position.y, left.position.y, "%s: side by side" % what)
 		var labels: Array[Label] = []
 		_labels_under(shop.works, labels)
 		assert_gt(labels.size(), 20, "%s: (the tab's words)" % what)
-		var cut: bool = false
 		for label: Label in labels:
 			var ink := Rect2(
 				label.get_global_rect().position, Vector2(WindowText.ink(label), UiText.LINE_HEIGHT)
 			)
 			var said: String = "%s: '%s' whole" % [what, label.text]
-			assert_true(ink.position.x >= tab_rect.position.x - 0.5, said + " at the left")
-			assert_true(ink.end.x <= tab_rect.end.x + 0.5, said + " at the right")
-			cut = cut or not _encloses(ink, scroll.get_global_rect())
-		assert_true(not cut or bar_shows, "%s: every word seen, or a scroll bar" % what)
-		if room == ROOM_LARGE:
-			assert_false(cut, "%s: room enough for every word" % what)
+			assert_true(_encloses(ink, shown), said + " in the tab, seen")
+			var column: Rect2 = left if left.grow(0.5).encloses(ink) else right
+			assert_true(_encloses(ink, column), said + " in its column")
+		var buttons: Array[Control] = [shop.works.queue_button]
+		for button: PriceButton in shop.works.level_buttons:
+			if button != null:
+				buttons.append(button)
+		assert_eq(buttons.size(), 2, "%s: (the queue button and a price)" % what)
+		for button: Control in buttons:
+			var at: Rect2 = button.get_global_rect()
+			assert_true(_encloses(at, shown), "%s: %s in the tab, seen" % [what, button.name])
+		assert_true(_encloses(shop.works.queue_button.get_global_rect(), left), "queue at the left")
+		assert_true(
+			_encloses(shop.works.level_buttons[2].get_global_rect(), right), "price at right"
+		)
 
 
 # --- R2 ------------------------------------------------------------------------
@@ -396,10 +411,22 @@ func test_r5_heard() -> void:
 	_frame(main, 1)
 	assert_eq(sim.works.level(KILN), 2, "(the Woodpile is built)")
 	assert_true(tab.rolling(), "the level's name rolls")
+	assert_eq(tab.rolled_from(), "Kiln", "from the name before the build")
 	assert_eq(tab.level_label.text, "Woodpile", "to the new name")
+	assert_eq(tab.level_label.visible_characters, 0, "the rolling names stand in its place")
 	for i: int in 60:
 		_frame(main, 0)
 	assert_false(tab.rolling(), "the roll ends")
+	assert_eq(tab.rolled_from(), "", "rolling from nothing")
+	assert_eq(tab.level_label.text, "Woodpile", "on the new name")
+	assert_eq(tab.level_label.visible_characters, -1, "its own words again")
+	# Another workshop's events, fresh: neither.
+	for kind: SimEvent.Kind in [SimEvent.Kind.BATCH_FIRED, SimEvent.Kind.WORKSHOP_BUILT]:
+		var other := SimEvent.new(kind, sim.tick, Content.workshop_ids().size(), -1, 3)
+		sim._events.append(other)
+		_frame(main, 0)
+		assert_false(tab.flashing(), "another workshop's event flashes nothing")
+		assert_false(tab.rolling(), "nor rolls")
 	# Stale: the name, no roll.
 	_kiln(sim, 3)
 	_heard(main, SimEvent.Kind.WORKSHOP_BUILT, 3, World.ANIMATE_TICKS + 1)

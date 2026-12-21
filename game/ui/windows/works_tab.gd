@@ -2,13 +2,14 @@ class_name WorksTab
 extends VBoxContainer
 ## The Camp window's Works tab: the kiln, the first workshop of [Works]. Before the kiln's area
 ## ([member WorkshopDef.opened_by]) is open it shows the kiln's name in [code]faint[/code] and
-## the area that opens it. After, from the top: a heading with the level built at its right; the
-## recipe ([code]400 clay + 150 embers > 10 firebrick[/code], each resource's icon before its
-## amount, an amount the party is short of in [code]soft[/code] with what it holds after it) and
+## the area that opens it. After, in two columns of [constant COLUMN_WIDE] as the upgrade rows
+## lie: at the left, from the top, a heading with the level built at its right; the recipe
+## ([code]400 clay + 150 embers > 10 firebrick[/code], each resource's icon before its amount,
+## an amount the party is short of in [code]soft[/code] with what it holds after it) and
 ## the real time a batch takes now; the state (not built, [code]Idle[/code] in [code]gold[/code],
 ## or the batch firing's countdown) with the batches held against what the level holds; the
-## [constant QUEUE] button, and under it why it is off; one row a level, a tick for each built
-## and the next one's price; and the store and the batches fired at its foot.
+## [constant QUEUE] button, and under it why it is off; and the store and the batches fired at
+## its foot. At the right, one row a level, a tick for each built and the next one's price.
 ##
 ## Its buttons ask [method Works.queue] and [method Works.build], once a tick however often they
 ## are pressed, and only while they offer. It words only while it shows ([method refresh], called
@@ -18,10 +19,15 @@ extends VBoxContainer
 ## nothing, and a flash or roll still running as it hides stops at once.
 
 const QUEUE: String = "Queue a batch"
+## Why the button is off when no cause the tab knows applies.
+const CANNOT: String = "Cannot queue a batch now"
 ## The one workshop the tab shows.
 const KILN: StringName = &"kiln"
 ## UI pixels between the tab's parts, and the least height of a level's row.
 const GAP: int = 6
+## UI pixels across each of the two columns, and between them: as the upgrade rows lie.
+const COLUMN_WIDE: int = ShopRow.WIDTH
+const COLUMN_GAP: int = 12
 const LEVEL_TALL: int = 28
 ## UI pixels across a level's name, and its price button.
 const NAME_WIDE: int = 110
@@ -53,6 +59,11 @@ var worded: int = 0
 var _simulation: Simulation
 var _world: World
 var _def: WorkshopDef
+## The kiln's place in [method Content.workshop_ids]: the [code]source_id[/code] of its events.
+var _place: int = -1
+## The left column (heading, recipe, state, button, foot) and the right (the levels).
+var _left: VBoxContainer
+var _right: VBoxContainer
 ## The parts shown only once the kiln can be built.
 var _opened: Array[Control] = []
 ## Each level's price button and tick, made once.
@@ -80,7 +91,9 @@ func setup(simulation: Simulation, world: World, width: float) -> void:
 	_simulation = simulation
 	_world = world
 	_def = Content.workshop(KILN)
+	_place = Content.workshop_ids().find(KILN)
 	fit_width(width)
+	_make_columns()
 	var top: HBoxContainer = _line("Heading")
 	heading = WindowText.label("Name", _def.display_name, UiColours.BONE, true)
 	top.add_child(heading)
@@ -94,7 +107,7 @@ func setup(simulation: Simulation, world: World, width: float) -> void:
 	held_label = _label(state, "Held", UiColours.SOFT)
 	_make_queue()
 	_make_levels()
-	_opened.append(_rule())
+	_opened.append(_rule(_left))
 	var foot: HBoxContainer = _line("Foot")
 	store_label = _label(foot, "Store", UiColours.BONE)
 	foot.add_child(_filler())
@@ -146,6 +159,11 @@ func flashing() -> bool:
 ## True while the level's name rolls to a new one.
 func rolling() -> bool:
 	return _roll > 0.0
+
+
+## The level's name a roll running rolls from; "" while none rolls.
+func rolled_from() -> String:
+	return _roll_from if _roll > 0.0 else ""
 
 
 # --- Words ---------------------------------------------------------------------
@@ -215,7 +233,7 @@ func _make_queue() -> void:
 	box.name = "Queue"
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_theme_constant_override(&"separation", 2)
-	add_child(box)
+	_left.add_child(box)
 	_opened.append(box)
 	var line := HBoxContainer.new()
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -231,10 +249,11 @@ func _make_levels() -> void:
 	levels.name = "Levels"
 	levels.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	levels.add_theme_constant_override(&"separation", 0)
-	add_child(levels)
-	_opened.append(levels)
+	_right.add_child(levels)
+	_opened.append(_right)
 	for i: int in _def.levels():
-		levels.add_child(_rule(false))
+		if i > 0:
+			_rule(levels)
 		var row := HBoxContainer.new()
 		row.name = "Level%d" % (i + 1)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -273,12 +292,31 @@ func _make_levels() -> void:
 		level_buttons.append(null)
 
 
-## A row of the tab, added to it.
+## The two columns, side by side, each [constant COLUMN_WIDE] across.
+func _make_columns() -> void:
+	var columns := HBoxContainer.new()
+	columns.name = "Columns"
+	columns.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	columns.add_theme_constant_override(&"separation", COLUMN_GAP)
+	add_child(columns)
+	for side: String in ["Left", "Right"]:
+		var column := VBoxContainer.new()
+		column.name = side
+		column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		column.custom_minimum_size.x = COLUMN_WIDE
+		column.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		column.add_theme_constant_override(&"separation", GAP)
+		columns.add_child(column)
+	_left = columns.get_child(0)
+	_right = columns.get_child(1)
+
+
+## A line of the left column, added to it.
 func _line(line_name: String) -> HBoxContainer:
 	var line := HBoxContainer.new()
 	line.name = line_name
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(line)
+	_left.add_child(line)
 	if line_name != "Heading" and line_name != "State":
 		_opened.append(line)
 	return line
@@ -300,14 +338,13 @@ func _filler() -> Control:
 	return made
 
 
-## A one-pixel [code]edge[/code] hairline across the tab, added to it if [param added].
-func _rule(added: bool = true) -> ColorRect:
+## A one-pixel [code]edge[/code] hairline across [param holder], added to it.
+func _rule(holder: Control) -> ColorRect:
 	var line := ColorRect.new()
 	line.color = UiColours.colour(UiColours.EDGE)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.custom_minimum_size.y = 1
-	if added:
-		add_child(line)
+	holder.add_child(line)
 	return line
 
 
@@ -389,7 +426,8 @@ func _word_state(level: int, held: int) -> void:
 		WindowText.set_text(reason_label, _reason(level, held))
 
 
-## Why a batch cannot be queued: not built, full, or the first input the party is short of.
+## Why a batch cannot be queued: not built, full, the first input the party is short of, or
+## [constant CANNOT].
 func _reason(level: int, held: int) -> String:
 	var called: String = _def.display_name.to_lower()
 	if level <= 0:
@@ -403,7 +441,7 @@ func _reason(level: int, held: int) -> String:
 				"Needs %s more %s"
 				% [UiFormat.group_thousands(short), ResourceIcon.named(resource, short)]
 			)
-	return ""
+	return CANNOT
 
 
 func _word_levels(level: int) -> void:
@@ -466,7 +504,9 @@ func _price_tip(index: int) -> String:
 
 
 func _on_sim_event(event: SimEvent) -> void:
-	if not is_visible_in_tree() or (_world != null and not _world.may_animate(event)):
+	if event.source_id != _place or not is_visible_in_tree():
+		return
+	if _world != null and not _world.may_animate(event):
 		return
 	if event.kind == SimEvent.Kind.BATCH_FIRED:
 		_flash = FLASH_SECONDS
@@ -492,10 +532,12 @@ func _draw_roll() -> void:
 	var ink: Color = UiColours.colour(UiColours.SOFT)
 	var font: FontFile = UiText.font()
 	var right: float = level_label.size.x
-	var parts: Array = [[_roll_from, -share * ROLL, 1.0 - share]]
-	parts.append([level_label.text, (1.0 - share) * ROLL, share])
-	for part: Array in parts:
-		var words: String = part[0]
-		var at := Vector2(right - UiText.width(words), UiText.ASCENT + (part[1] as float))
-		var faded := Color(ink, part[2] as float)
-		level_label.draw_string(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.SIZE, faded)
+	var from := Vector2(right - UiText.width(_roll_from), UiText.ASCENT - share * ROLL)
+	level_label.draw_string(
+		font, from, _roll_from, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.SIZE, Color(ink, 1.0 - share)
+	)
+	var to_words: String = level_label.text
+	var to := Vector2(right - UiText.width(to_words), UiText.ASCENT + (1.0 - share) * ROLL)
+	level_label.draw_string(
+		font, to, to_words, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.SIZE, Color(ink, share)
+	)
