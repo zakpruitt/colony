@@ -258,7 +258,7 @@ func test_r2_the_tab_is_marked() -> void:
 func test_r3_the_away_report_tells_the_works() -> void:
 	var gold: StringName = UiColours.GOLD
 	# Minutes, the kiln quickened: two heroes back, two batches fired, the kiln idle with clay to
-	# spare and the Tower paid for by the twenty made.
+	# spare and the Tower (120) paid for by the 100 held and the twenty made.
 	_quick_kiln()
 	var sim: Simulation = _game()
 	_trip(sim, 0, 100)

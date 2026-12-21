@@ -16,11 +16,8 @@ const LEVELS: Array[Array] = [
 ]
 ## Every level's gold together.
 const ALL_GOLD: int = 1_775_000
-## A batch's clay and embers.
+## A batch's clay.
 const CLAY: int = 40
-const EMBERS: int = 150
-## The batches fired at which the kiln's finish steps up.
-const FINISH: Array[int] = [25, 100, 400]
 ## A kiln whose batches take two game minutes, put among the workshops by [method _quick_kiln], so
 ## a test can play its batches through the whole simulation.
 const QUICK: StringName = &"test_quick_kiln"
@@ -86,7 +83,7 @@ static func _kiln_game(gold: int = 0, batches: int = 0) -> Simulation:
 ## Gives [param sim]'s party the clay and embers of [param batches] kiln batches.
 static func _give_batches(sim: Simulation, batches: int) -> void:
 	sim.party.set_resource(&"clay", sim.party.resource(&"clay") + CLAY * batches)
-	sim.party.set_resource(&"embers", sim.party.resource(&"embers") + EMBERS * batches)
+	sim.party.set_resource(&"embers", sim.party.resource(&"embers") + 150 * batches)
 
 
 ## A game of [method _kiln_game] with workshop [param id] built to [param level], its gold spent.
@@ -158,9 +155,9 @@ func test_r1_the_kiln_is_data() -> void:
 	assert_eq([brick.display_name, brick.plural], ["Firebrick", "firebrick"], "its names")
 	assert_eq(kiln.display_name, "Kiln", "the kiln's name")
 	assert_eq(kiln.opened_by, EMBER_DEEP, "built once Ember Deep is open")
-	assert_eq(kiln.inputs, {&"clay": CLAY, &"embers": EMBERS}, "a batch costs clay and embers")
+	assert_eq(kiln.inputs, {&"clay": CLAY, &"embers": 150}, "a batch costs 40 clay, 150 embers")
 	assert_eq([kiln.output, kiln.amount], [FIREBRICK, 10], "and makes 10 firebrick")
-	assert_eq(kiln.finish_at, FINISH, "its finish")
+	assert_eq(kiln.finish_at, [25, 100, 400] as Array[int], "its finish")
 	assert_eq(kiln.levels(), 4, "four levels")
 	for i: int in LEVELS.size():
 		var row: Array = LEVELS[i]
@@ -315,7 +312,7 @@ func test_r3_queueing() -> void:
 	assert_eq(sim.works.ticks_left(KILN), 108_000 - gone, "queueing behind leaves the first be")
 	# Short of either resource.
 	var short: Simulation = _built(1)
-	for case: Array in [[CLAY - 1, EMBERS, "clay"], [CLAY, EMBERS - 1, "embers"]]:
+	for case: Array in [[CLAY - 1, 150, "clay"], [CLAY, 149, "embers"]]:
 		short.party.set_resource(&"clay", case[0] as int)
 		short.party.set_resource(&"embers", case[1] as int)
 		assert_false(short.works.can_queue(KILN), "short of %s" % case[2])
@@ -404,7 +401,7 @@ func test_r6_use_is_counted() -> void:
 	_quick_kiln()
 	var sim: Simulation = _built(1, QUICK)
 	assert_eq(sim.works.finish(QUICK), 0, "no finish when new")
-	for row: Array in [[FINISH[0] - 1, 0, 1], [FINISH[1] - 1, 1, 2], [FINISH[2] - 1, 2, 3]]:
+	for row: Array in [[24, 0, 1], [99, 1, 2], [399, 2, 3]]:
 		var before: int = row[0]
 		sim.works.restore_workshop(QUICK, 1, 0, 0, before)
 		assert_eq(sim.works.finish(QUICK), row[1] as int, "the finish at %d fired" % before)
