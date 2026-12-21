@@ -61,6 +61,10 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   have no place until the frame's layout. Defer it (`ShopWindow._on_thing_picked`). Overlapping
   boxes in the scene (`CampThings`' palisade behind the rest) answer `UiTip.point_at` by the
   order they were given tips, not their order in the tree: give the hindmost its tip last.
+  A piece of the camp scene that reacts to an event (the kiln's swell and puff) is handed it by
+  `ShopWindow`'s one listener, which names the kinds it hears; a listener of its own would move
+  `test_198`'s pinned order. A `CharacterSprite` made from a sheet outside the heroes' folder (the
+  potter, `keepers/`) is on the heroes' rig but has no class: no blinks, rim, material or cloth.
   The UI fonts (`assets/fonts/ui.px`, `ui_bold.px`) hold printable ASCII only: a `·`, `—`,
   `…` or curly quote in a word on screen draws as a box, and no check catches it. Look at a shot
   of any new punctuation.
