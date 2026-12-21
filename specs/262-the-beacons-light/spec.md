@@ -1,9 +1,9 @@
 # 262 — The Beacon's light in the labyrinth
 
-- **Status:** in-progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** Camp works
 - **Depends on:** 097, 099, 257
-- **Pull request:** —
+- **Pull request:** #259
 
 ## Intent
 
