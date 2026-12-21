@@ -183,12 +183,12 @@ func test_r1_send() -> void:
 			"about %d %s" % [haul, ResourceIcon.named(&"glowcaps", haul)],
 			"%s: its haul of the first area's resource" % trips[i]
 		)
-	assert_eq(panel.haul_labels[0].text, "about 60 glowcaps", "a level 50's short trip")
+	assert_eq(panel.haul_labels[0].text, "about 15 glowcaps", "a level 50's short trip")
 	# Another area: the hauls name its resource.
 	panel.area_buttons[1].pressed.emit()
 	assert_true(panel.area_buttons[1].lit, "the Claypits chosen")
 	assert_false(panel.area_buttons[0].lit, "Mossy Hollow not")
-	assert_eq(panel.haul_labels[0].text, "about 60 clay", "the hauls in clay")
+	assert_eq(panel.haul_labels[0].text, "about 15 clay", "the hauls in clay")
 	# A row's Send starts that trip.
 	panel.send_buttons[0].pressed.emit()
 	assert_false(panel.visible, "sending closes the panel")

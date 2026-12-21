@@ -9,12 +9,12 @@ const DAY: StringName = &"day_trip"
 const LONG: StringName = &"long_trip"
 ## R1's table: id to name, game minutes, real hours and haul.
 const TRIPS: Dictionary[StringName, Array] = {
-	SHORT: ["Short trip", 180, 2, 60],
-	DAY: ["Day trip", 360, 4, 96],
-	LONG: ["Long trip", 720, 8, 144],
+	SHORT: ["Short trip", 180, 2, 15],
+	DAY: ["Day trip", 360, 4, 24],
+	LONG: ["Long trip", 720, 8, 36],
 }
 ## R3's hauls: level to the haul of each trip, in R1's order.
-const HAULS: Dictionary[int, Array] = {1: [30, 48, 73], 50: [60, 96, 144], 100: [90, 144, 216]}
+const HAULS: Dictionary[int, Array] = {1: [7, 12, 18], 50: [15, 24, 36], 100: [22, 36, 54]}
 ## A trip of two game minutes, put among the trips by [method _quick_trip], so a test can play a
 ## whole one through the simulation.
 const QUICK: StringName = &"test_quick_trip"
@@ -183,9 +183,9 @@ func test_r2_sending() -> void:
 	assert_eq(sim.gathering.state_of(first), Gathering.State.NONE, "nothing before the step")
 	var events: Array[SimEvent] = _trip_step(sim)
 	var place: int = Content.area_ids().find(MOSSY)
-	var expected: Array = [[SimEvent.Kind.TRIP_STARTED, sim.tick, first, place, 60, false]]
+	var expected: Array = [[SimEvent.Kind.TRIP_STARTED, sim.tick, first, place, 15, false]]
 	assert_eq(_rows(events), expected, "the next step starts it, to the party's own area")
-	assert_eq(_trip_of(sim, first), [Gathering.State.OUT, MOSSY, SHORT, 108_000, 60], "out")
+	assert_eq(_trip_of(sim, first), [Gathering.State.OUT, MOSSY, SHORT, 108_000, 15], "out")
 	# Refused sends: each does nothing.
 	sim.gathering.send(1, MOSSY, SHORT)  # a hero going down
 	sim.gathering.send(first, MOSSY, DAY)  # already out
@@ -207,10 +207,10 @@ func test_r2_sending() -> void:
 	sim.gathering.send(ids[1], CLAYPITS, DAY)
 	events = _trip_step(sim)
 	place = Content.area_ids().find(CLAYPITS)
-	expected = [[SimEvent.Kind.TRIP_STARTED, sim.tick, ids[1], place, 96, false]]
+	expected = [[SimEvent.Kind.TRIP_STARTED, sim.tick, ids[1], place, 24, false]]
 	assert_eq(_rows(events), expected, "a second hero sets out")
 	assert_eq(sim.gathering.state_of(first), Gathering.State.OUT, "the first still out")
-	assert_eq(_trip_of(sim, ids[1]), [Gathering.State.OUT, CLAYPITS, DAY, 216_000, 96], "both out")
+	assert_eq(_trip_of(sim, ids[1]), [Gathering.State.OUT, CLAYPITS, DAY, 216_000, 24], "both out")
 
 
 # --- R3 ------------------------------------------------------------------------
@@ -241,9 +241,9 @@ func test_r3_the_haul() -> void:
 	raise(fixed.party.hero(out), Hero.LEVEL_CAP)
 	fixed.upgrades.set_rank(&"foragers", 10)
 	fixed.step()
-	assert_eq(fixed.gathering.haul_of(out), 73, "a level gained while out changes nothing")
-	assert_eq(fixed.gathering.haul_for(out, LONG), 216, "(a new trip would bring more)")
-	assert_eq(fixed.gathering.haul_for(home, LONG), 73, "a forager rank changes nothing")
+	assert_eq(fixed.gathering.haul_of(out), 18, "a level gained while out changes nothing")
+	assert_eq(fixed.gathering.haul_for(out, LONG), 54, "(a new trip would bring more)")
+	assert_eq(fixed.gathering.haul_for(home, LONG), 18, "a forager rank changes nothing")
 
 
 # --- R4 ------------------------------------------------------------------------
@@ -303,9 +303,9 @@ func test_r5_called_home() -> void:
 	sim.gathering.call_home(ids[0])
 	var events: Array[SimEvent] = _trip_step(sim)
 	assert_eq(sim.gathering.ticks_left(ids[1]), 432_000 - 108_000, "(the other out a quarter)")
-	var expected: Array = [[SimEvent.Kind.TRIP_ENDED, sim.tick, ids[0], -1, 36, true]]
-	assert_eq(_rows(events), expected, "called home a quarter of the way: a quarter of 144")
-	assert_eq(_trip_of(sim, ids[0]), [Gathering.State.BACK, MOSSY, LONG, 0, 36], "back with it")
+	var expected: Array = [[SimEvent.Kind.TRIP_ENDED, sim.tick, ids[0], -1, 9, true]]
+	assert_eq(_rows(events), expected, "called home a quarter of the way: a quarter of 36")
+	assert_eq(_trip_of(sim, ids[0]), [Gathering.State.BACK, MOSSY, LONG, 0, 9], "back with it")
 	# Called home on the first tick: nothing.
 	var early: Simulation = _benched_game(1)
 	var id: int = _bench_ids(early)[0]
@@ -476,7 +476,7 @@ func test_r8_saved() -> void:
 		assert_eq(_trip_of(loaded, twin.id), _trip_of(sim, hero.id), what + "'s trip loads")
 	assert_eq(loaded.gathering.state_of(5), Gathering.State.OUT, "(one out)")
 	assert_eq(loaded.gathering.state_of(7), Gathering.State.BACK, "(one back)")
-	assert_eq(loaded.gathering.haul_of(7), 96 * 3001 / 216_000, "(with what it brought)")
+	assert_eq(loaded.gathering.haul_of(7), 24 * 3001 / 216_000, "(with what it brought)")
 	# No trips: none written, and a save without loads with none.
 	var fresh := Simulation.new(SEED)
 	var keys: Array = fresh.to_save().keys()
@@ -588,7 +588,7 @@ func _check_eight_hours() -> void:
 	replay.run(1 << 40)
 	assert_true(replay.is_done(), "(the time away played through)")
 	assert_eq(away.gathering.state_of(5), Gathering.State.BACK, "back after the time away")
-	assert_eq(away.gathering.haul_of(5), 60, "with the haul waiting")
+	assert_eq(away.gathering.haul_of(5), 15, "with the haul waiting")
 	var back_at: int = -1
 	var wrong: String = ""
 	for i: int in replay.total_ticks:
