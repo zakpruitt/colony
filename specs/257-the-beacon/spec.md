@@ -1,9 +1,9 @@
 # 257 — The Beacon in the simulation
 
-- **Status:** in-progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** Camp works
 - **Depends on:** 255
-- **Pull request:** —
+- **Pull request:** #257
 
 ## Intent
 

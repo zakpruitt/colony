@@ -1,6 +1,6 @@
 # 262 — The Beacon's light in the labyrinth
 
-- **Status:** provisional
+- **Status:** in-progress, provisional
 - **Milestone:** Camp works
 - **Depends on:** 097, 099, 257
 - **Pull request:** —
