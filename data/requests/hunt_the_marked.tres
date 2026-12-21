@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="RequestDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/request_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hunt_the_marked"
+line = "A tanner wants a champion's hide from {area}, any colour."
+kind = 1
+count = 2
+weight = 3
+gold_kills = 60

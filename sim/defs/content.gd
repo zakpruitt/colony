@@ -31,6 +31,7 @@ enum Kind {
 	FINDS,
 	TALES,
 	DRAUGHTS,
+	REQUESTS,
 }
 
 const DATA_DIR: String = "res://data"
@@ -86,6 +87,7 @@ const KINDS: Array[Dictionary] = [
 		"def": preload("res://sim/defs/draught_def.gd"),
 		"order": Order.BY_ORDER
 	},
+	{"folder": "requests", "def": preload("res://sim/defs/request_def.gd"), "order": Order.BY_ID},
 ]
 
 ## Per kind, its definitions by key.
@@ -284,6 +286,16 @@ static func draught(id: StringName) -> DraughtDef:
 ## Every draught id, by [member DraughtDef.order], then id.
 static func draught_ids() -> Array[StringName]:
 	return _ids_of(Kind.DRAUGHTS)
+
+
+## The notice board's request with this id, or null if there is none.
+static func request(id: StringName) -> RequestDef:
+	return _find(Kind.REQUESTS, id)
+
+
+## Every request id, sorted.
+static func request_ids() -> Array[StringName]:
+	return _ids_of(Kind.REQUESTS)
 
 
 ## The first area, in area order, that gives resource [param id]; &"" when none does.

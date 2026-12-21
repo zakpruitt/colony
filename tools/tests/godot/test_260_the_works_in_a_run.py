@@ -33,7 +33,7 @@ PLAYER = (
 HOURS = 18
 WORKS_KEYS = {"trips", "hauled", "salvaged", "batches", "firebrick", "kiln_levels", "beacon_stages"}
 # The sha256 of PLAYER's summary without --works, recorded with dev's code before spec 260.
-PLAYER_SHA = "7f88f140b5a64f4c5e5a8117a9a934a2aa6f3b3f84ca5b82bf0e2a09307418ac"
+PLAYER_SHA = "3518de9444f4801fe51f56c169e510ca4081a770ed9d36bbfd6f8f55503c68d7"
 # A batch's firebrick and the Beacon's prices, as data/ holds them.
 BATCH = 10
 PRICES = (20, 120, 300, 720)

@@ -32,6 +32,7 @@
     <li><a href="#kiln">The kiln</a></li>
     <li><a href="#apothecary">The apothecary</a></li>
     <li><a href="#draughts">Draughts</a></li>
+    <li><a href="#board">The notice board</a></li>
     <li><a href="#beacon">The Beacon</a></li>
     <li><a href="#upgrades">Camp upgrades</a></li>
     <li><a href="#colony">The Colony's upgrades</a></li>
@@ -347,6 +348,38 @@ health above the lower maximum is lost. A running draught is kept in the save.</
 <div class="note"><p><strong>Not built yet</strong> <span class="tag planned">Planned</span>: pouring
 a draught on screen. The rules above are in the simulation; the button and the party's look while
 one runs come next.</p></div>
+<h2 id="board">The notice board</h2>
+<p>The camp asks something of the run. The first time a guardian is beaten, the camp puts up a notice
+board with three places, and each takes a request: a small job for the party in one open area, with a
+reward. A request counts only what happens in its area after it was pinned up, whoever the four are and
+through time away, and stops at its count. Done, it waits on the board, as long as it takes, for the
+player to hand it in. Handing it in pays gold worth so many average kills of the stage the party is on
+then (grown by the gold upgrades and the mastery of the request's own area), and some requests a
+material into the works' store as well. The place then stays empty for 60 game minutes (40 real
+minutes) before a new request is pinned. A request not done can be taken down; its place waits 180
+game minutes (two real hours). A done one cannot be taken down. Which request comes, and for which
+area, is drawn by weight from those not already up; a guardian request only names an area whose
+guardian has fallen, and a request paying a material only comes once a built workshop makes it. The
+board is kept in the save, and an older save with a guardian beaten opens it at once. Nothing on the
+board changes a fight, a drop or a price.</p>
+<div class="table-wrap"><table class="num">
+  <tr><th>Asks for, in its area</th><th>Count</th><th>Gold, in kills</th><th>And</th></tr>
+  <tr><td>Monsters killed</td><td>120</td><td>40</td><td></td></tr>
+  <tr><td>Monsters killed</td><td>300</td><td>110</td><td>3 tonics</td></tr>
+  <tr><td>Champions slain</td><td>2</td><td>60</td><td></td></tr>
+  <tr><td>Champions slain</td><td>5</td><td>160</td><td>5 firebrick</td></tr>
+  <tr><td>Caches opened</td><td>3</td><td>50</td><td></td></tr>
+  <tr><td>Caches opened</td><td>8</td><td>150</td><td>3 tonics</td></tr>
+  <tr><td>Quests done</td><td>4</td><td>50</td><td></td></tr>
+  <tr><td>Quests done</td><td>10</td><td>140</td><td>5 firebrick</td></tr>
+  <tr><td>Its guardian slain again</td><td>1</td><td>120</td><td>3 tonics</td></tr>
+  <tr><td>Its guardian slain again</td><td>1</td><td>120</td><td></td></tr>
+</table></div>
+<p>Each request is told in a line of who asks and why, such as <em>The cooks want Mossy Hollow quieter
+before they forage there again.</em></p>
+<div class="note"><p><strong>Not built yet</strong> <span class="tag planned">Planned</span>: the board
+on screen. The rules above are in the simulation; a Board tab, the goals list and the board standing in
+the camp come next.</p></div>
 <h2 id="beacon">The Beacon</h2>
 <p>The colony's first great work, and what firebrick is for. It is raised in four stages, in order, each
 paid in firebrick from the kiln's store the moment it is built: one stage at a time, and only when the
@@ -804,6 +837,7 @@ carries a gold tag, which blinks, counting the upgrades the party can pay for, o
     <li>265 A camp with room</li>
     <li>266 The apothecary, and a Works tab for many works</li>
     <li>268 Draughts, in the simulation</li>
+    <li>271 The notice board, in the simulation</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="levels.html">&larr; Levels and skills</a><a href="monsters.html">Monsters &rarr;</a></nav>

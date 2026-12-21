@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RequestDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/request_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"do_the_rounds"
+line = "The healer asks the party to see to every errand in {area}."
+kind = 3
+count = 10
+weight = 2
+gold_kills = 140
+material = &"firebrick"
+material_count = 5
