@@ -36,10 +36,15 @@ const SMOKE_RATE: float = 4.0
 const SMOKE_DROP: Array[int] = [14, 6, 2, 0]
 const SMOKES: Array[StringName] = [&"smoke_0", &"smoke_1", &"smoke_2", &"smoke_3"]
 const FINISH: Array[StringName] = [&"soot", &"lintel", &"trim"]
-## A puff: how long it lasts, how large it grows, and how many sprite pixels it rises.
+## The mouth of look 4's chimney on the sheet's canvas, where the smoke's first frame stands: a
+## puff grows about it, moved down by [constant SMOKE_DROP] as the smoke is.
+const MOUTH: Vector2i = Vector2i(20, 10)
+## A puff: how long it lasts, and its size against the smoke's as it begins and as it ends,
+## across and up. Look 4's chimney leaves 15 sprite pixels under the scene's least height, and
+## the smoke's first frame is 9 tall: a puff grows no taller than 1.6 times it.
 const PUFF_SECONDS: float = 0.8
-const PUFF: float = 1.8
-const PUFF_RISE: float = 10.0
+const PUFF_FROM: Vector2 = Vector2(1.3, 1.2)
+const PUFF_TO: Vector2 = Vector2(1.9, 1.6)
 ## The potter's box for the mouse, in sprite pixels.
 const POTTER_BOX: Vector2 = Vector2(14, 28)
 ## The words of the potter's tip.
@@ -105,7 +110,8 @@ func setup(simulation: Simulation, world: World, scene: CampScene) -> void:
 	for part: StringName in SMOKES:
 		_smokes.append(_sheet.part(part))
 	smoke = _sprite(SMOKES[0], "Smoke")
-	puff = _sprite(SMOKES[1], "Puff")
+	puff = _sprite(SMOKES[0], "Puff")
+	puff.offset = -Vector2(MOUTH)
 	puff.visible = false
 	box = _box("KilnBox")
 	potter_box = _box("PotterBox")
@@ -210,7 +216,7 @@ func _show() -> void:
 	smoke.visible = _firing
 	var drop := Vector2(0.0, SMOKE_DROP[_level - 1])
 	smoke.position = drop
-	puff.position = drop
+	puff.position = Vector2(MOUTH - _sheet.pivot) + drop
 	var earned: int = works.finish(KILN)
 	for i: int in finish.size():
 		finish[i].visible = i < earned
@@ -276,8 +282,7 @@ func _show_puff() -> void:
 		return
 	var share: float = _puff / PUFF_SECONDS
 	puff.visible = true
-	puff.scale = Vector2.ONE * lerpf(PUFF * 0.8, PUFF, share)
-	puff.position.y = SMOKE_DROP[_level - 1] - PUFF_RISE * share
+	puff.scale = PUFF_FROM.lerp(PUFF_TO, share)
 	puff.modulate.a = 1.0 - share
 
 

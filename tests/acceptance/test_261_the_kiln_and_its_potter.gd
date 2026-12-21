@@ -71,6 +71,48 @@ static func _swell_of(kiln: CampKiln) -> float:
 	return (kiln.body.get_parent() as Node2D).scale.x / CampScene.SCALE
 
 
+## The seconds, from now, at which [param potter] begins an attack over [param seconds] of
+## frames of [param main].
+func _attack_starts(main: Main, potter: CharacterSprite, seconds: float) -> Array[float]:
+	var starts: Array[float] = []
+	var was: bool = potter.is_attacking()
+	for i: int in roundi(seconds / STEP):
+		_frame(main, 0)
+		var now: bool = potter.is_attacking()
+		if now and not was:
+			starts.append((i + 1) * STEP)
+		was = now
+	return starts
+
+
+## Plays a fresh fired batch's puff at [param level] in [param room] to its end: its first
+## frame on the smoke, every frame inside the scene and under its least height.
+func _check_puff(room: Vector2i, level: int) -> void:
+	var main: Main = await _camp_with(room, level, 1, 0, 1)
+	var kiln: CampKiln = _kiln_of(main)
+	var scene: CampScene = main.hud.shop.campsite
+	var what: String = "%s level %d" % [room, level]
+	var smoke: Rect2 = _inked_rect(kiln.smoke, scene)
+	_frame(main, 1)
+	assert_true(kiln.puff.visible, "%s: a puff" % what)
+	assert_true(
+		_inked_rect(kiln.puff, scene).intersects(smoke), "%s: it starts on the smoke" % what
+	)
+	var at: Vector2 = scene.place_of(KILN)
+	var least_top: float = at.y - (CampScene.LEAST_TALL - CampScene.GROUND_RISE)
+	var frames: int = 0
+	while kiln.puff.visible and frames < 120:
+		var rect: Rect2 = _inked_rect(kiln.puff, scene)
+		assert_true(
+			Rect2(Vector2.ZERO, scene.size).encloses(rect), "%s: %s in the scene" % [what, rect]
+		)
+		assert_gte(rect.position.y, least_top, "%s: under the least height" % what)
+		_frame(main, 0)
+		frames += 1
+	assert_false(kiln.puff.visible, "%s: and gone" % what)
+	main.free()
+
+
 func _kiln_tip(main: Main, box: Control) -> PackedStringArray:
 	var tip: UiTip = main.hud.shop.tip
 	tip.point_at(box.get_global_rect().get_center())
@@ -249,25 +291,20 @@ func test_r4_the_potter() -> void:
 	var door_x: float = _inked_rect(kiln.door, main.hud.shop.campsite).get_center().x
 	assert_gt(potter.position.x, door_x, "he stands right of the door")
 	assert_eq(potter.seat.facing, -1, "facing it")
-	# Firing: he works within 2.5 s.
-	var worked: bool = false
-	var seconds: float = 0.0
-	while seconds <= CampKiln.WORK_EVERY and not worked:
-		_frame(main, 0)
-		seconds += STEP
-		worked = potter.is_attacking()
-	assert_true(worked, "an attack begun within 2.5 s while firing")
+	# Firing: he works within 2.5 s, and again every 2.5 s.
+	var starts: Array[float] = _attack_starts(main, potter, CampKiln.WORK_EVERY * 2.0 + 0.5)
+	assert_gte(starts.size(), 2, "strokes while firing: %s" % [starts])
+	if starts.size() >= 2:
+		assert_lte(starts[0], CampKiln.WORK_EVERY, "the first within 2.5 s")
+		assert_almost_eq(starts[1] - starts[0], CampKiln.WORK_EVERY, STEP * 1.5, "2.5 s apart")
 	# Idle: none in ten seconds, and he moves at CALM.
 	main.simulation.works.restore_workshop(KILN, 3, 0, 0, 1)
 	_frame(main, 0)
 	for i: int in 120:
 		_frame(main, 0)
 	var clock: float = potter._time
-	var attacked: bool = false
-	for i: int in 600:
-		_frame(main, 0)
-		attacked = attacked or potter.is_attacking()
-	assert_false(attacked, "no attack in 10 s idle")
+	var idle_starts: Array[float] = _attack_starts(main, potter, 10.0)
+	assert_eq(idle_starts, [] as Array[float], "no attack in 10 s idle")
 	assert_almost_eq(potter._time - clock, 600 * STEP * CampScene.CALM, 0.001, "at CALM")
 	# Closed: his clock stands.
 	main.hud.shop.close()
@@ -365,6 +402,10 @@ func test_r6_a_level_bought_is_seen() -> void:
 		assert_false(kiln.puff.visible, "no puff for a stale batch")
 		_frame(main, 0)
 	main.free()
+	# The puff rises from the smoke and stays in the scene.
+	for room: Vector2i in [ROOM_SMALL, ROOM_LARGE]:
+		for level: int in [1, 4]:
+			await _check_puff(room, level)
 
 
 # --- R7 ------------------------------------------------------------------------
@@ -374,13 +415,13 @@ func test_r7_cheap_and_nothing_counted() -> void:
 	var main: Main = await _camp_with(ROOM_SMALL, 4, 2)
 	var shop: ShopWindow = main.hud.shop
 	var kiln: CampKiln = _kiln_of(main)
-	var draws: Array[int] = []
-	for sprite: Sprite2D in [kiln.body, kiln.door, kiln.smoke]:
-		sprite.draw.connect(func() -> void: draws.append(1))
+	var given: Array[String] = []
+	for sprite: Sprite2D in [kiln.body, kiln.door, kiln.smoke, kiln.puff]:
+		sprite.texture_changed.connect(func() -> void: given.append(sprite.name))
 	shop.close()
 	_frame(main, 0)
 	await _frames()
-	draws.clear()
+	given.clear()
 	var advances: int = kiln.advances
 	var clock: float = kiln.potter._time
 	var smoke: Texture2D = kiln.smoke.texture
@@ -390,7 +431,7 @@ func test_r7_cheap_and_nothing_counted() -> void:
 	assert_eq(kiln.advances, advances, "closed: nothing advanced")
 	assert_eq(kiln.potter._time, clock, "closed: the potter stands")
 	assert_eq(kiln.smoke.texture, smoke, "closed: the smoke stands")
-	assert_true(draws.is_empty(), "closed: nothing drawn")
+	assert_eq(given, [] as Array[String], "closed: no texture or frame set")
 	main.free()
 	# An hour with the Camp open counts what an hour closed does.
 	var hashes: Array[int] = []

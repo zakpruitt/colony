@@ -136,8 +136,8 @@ class TestR2TheList(DeepglowTestCase):
         for line in lines[89:hats]:
             name = line.split(" ", 1)[1].removesuffix("_hot").removesuffix("_dim")
             self.assertIn(name, cosmetics, f"after the UI's three, only cosmetics: {line}")
-        # Spec 261: the camp's keepers' tones come after the pets', each named for its sheet
-        # under assets/sprites/keepers/.
+        # The camp's keepers' tones come after the pets', each named for its sheet under
+        # assets/sprites/keepers/: a keeper wears no class's colour.
         keepers = {path.stem for path in (ASSETS / "sprites" / "keepers").glob("*.px")}
         tones = [line.split(" ", 1)[1].removesuffix("_hot").removesuffix("_dim") for line in lines]
         first_keeper = next(
