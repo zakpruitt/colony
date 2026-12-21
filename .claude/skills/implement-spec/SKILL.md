@@ -89,6 +89,8 @@ request names the commit that holds the hash.
   Godot processes at once (about three minutes in eight on Zak's machine, and about 6 GB of memory between
   them): run it when you change something many tests stand on, not after every edit, and not beside
   another lane's screenshots.
+- `gdformat` turns a call whose argument is an array broken over lines into a parenthesised chain
+  (`world . listeners . hear(`): put the array in a typed local first and pass that.
 - `gdlint` allows 100 characters per line. A doc comment copied word for word from the spec's **Interfaces**
   can be longer; rewrap it (the signatures stay exact, the comment's line breaks do not matter).
 - Generating many files (abilities, trees) or editing with a Python script is fine, but on Windows Python

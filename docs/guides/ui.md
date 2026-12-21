@@ -69,6 +69,12 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   `.bind` in the handler is one made for every mouse move), and its `place` runs every frame of a
   pan: it reads what was kept as its look was set, never `get_image()`, a format or a measure. A
   private method named `_set` (or `_get`) overrides `Object`'s and fails to parse.
+  A `SpeechBubble` works alone, outside `SpeechBubbles`: `start`, `advance` each frame and `place`
+  with the holder's size as its room (`CampTales`, a child of the scene, so the scene clips it). To
+  draw a mark before a `UiButton`'s icon, give it a copy of its `normal` stylebox with a wider left
+  margin as it readies (its icon and words both start there) and paint the mark from its `draw`
+  signal (`TripPanel`'s star). The simulation forgets a trip's tale and find as it gives them: words
+  for `TRIP_COLLECTED` come from what was kept at `TRIP_ENDED` (`Journal._backs`).
   A piece of the camp scene that reacts to an event (the kiln's swell and puff) is handed it by
   `ShopWindow`'s one listener, which names the kinds it hears; a listener of its own would move
   `test_198`'s pinned order. A `CharacterSprite` made from a sheet outside the heroes' folder (the
