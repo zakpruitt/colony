@@ -1,9 +1,9 @@
 # 252 — Upgrades as things in the camp
 
-- **Status:** in-progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** Camp works
 - **Depends on:** 251
-- **Pull request:** —
+- **Pull request:** #255
 
 ## Intent
 
