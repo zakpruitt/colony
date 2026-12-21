@@ -57,6 +57,11 @@ func toned() -> Array[Vector2i]:
 	return keys
 
 
+## The colours given to the prop under [param key], or null.
+func tone_of(key: Vector2i) -> DeepglowTone:
+	return _tones.get(key, null)
+
+
 ## The colour of the heart of the glint of the prop under [param key]: its tone's hot shade, or
 ## transparent if it was given none.
 func colour_of(key: Vector2i) -> Color:
@@ -71,13 +76,14 @@ func part(key: Vector2i) -> StringName:
 	return _parts.get(key, &"")
 
 
-## True when [param waiting] is out of the party's light, so it carries a glint (which may be
-## between two pulses).
+## True when [param waiting] is out of the party's light, as far as the Beacon has it reach, so it
+## carries a glint (which may be between two pulses).
 func in_the_dark(waiting: Sprite2D) -> bool:
 	if waiting == null or _world.ambience == null:
 		return false
 	var light: Vector2 = _world.ambience.party_light_position
-	return _glint_at(waiting).distance_to(light) > Ambience.PARTY_RADIUS
+	var reach: float = Ambience.PARTY_RADIUS * _world.ambience.beacon.torch_scale()
+	return _glint_at(waiting).distance_to(light) > reach
 
 
 ## The glints of those of [param props] out of the party's light, pulsing; moved on by

@@ -14,6 +14,9 @@ extends Node2D
 ## party's light carries a glint in its gold ([PropGlints]); a closed hidden crack
 ## breathes a few motes; a closed gate under the mouse shows its [GateTip], unless it stands
 ## where the world is drawn black ([method Ambience.hides]).
+## From the Beacon's lamp room on ([method BeaconLight.shows_side_paths]) each gate of the stage
+## shown standing in the black glints too, in the first Deepglow colour its sheet's source names
+## past fill and mid ([member gate_glints]).
 ## A gate or a cache answers for itself ([method gate_at], [method cache_at], [SideProp]); the gate
 ## being worked does too ([member worked]), which [QuestProps] asks to stand the worker by it.
 
@@ -33,6 +36,9 @@ const NONE: Vector2i = Vector2i(0, -1)
 ## been opened.
 const PAST: float = 0.01
 
+## Each gate sheet's glint colours, read from its source once; null for none.
+static var _gate_tones: Dictionary[String, DeepglowTone] = {}
+
 ## The tip of the gate under the mouse.
 var tip: GateTip
 ## The folder the sheets are looked for in. A gate whose id has no sheet there is drawn as
@@ -44,6 +50,8 @@ var follows_mouse: bool = true
 var motes_drawn: PackedVector2Array = []
 ## The gate the party is working at ([GateWork]), made once.
 var worked: GateWork
+## The glints of the gates standing in the black, lit by the Beacon.
+var gate_glints: PropGlints
 
 var _world: World
 var _simulation: Simulation
@@ -57,6 +65,9 @@ var _empty_cache: SideProp
 ## The full caches: those that may glint.
 var _full: Dictionary[Vector2i, Sprite2D] = {}
 var _glints: PropGlints
+## The gates of the stage shown standing in the black, while the Beacon has them glint; made again
+## each frame into the same table.
+var _dark_gates: Dictionary[Vector2i, Sprite2D] = {}
 ## The colours of a full cache's glint: its gold.
 var _gold := DeepglowTone.new()
 ## The side path whose gate was heard to open on the trip the party is on: its gate stands open
@@ -90,6 +101,10 @@ func setup(world: World, simulation: Simulation) -> void:
 	_glints = PropGlints.new()
 	add_child(_glints)
 	_glints.setup(world)
+	gate_glints = PropGlints.new()
+	add_child(gate_glints)
+	gate_glints.setup(world)
+	gate_glints.name = "GateGlints"
 	_gold.colour = Deepglow.colour(&"gold")
 	_gold.hot = Deepglow.colour(&"gold_hot")
 	_gold.dim = Deepglow.colour(&"gold_dim")
@@ -204,7 +219,9 @@ func clear() -> void:
 		shown.free()
 	for key: Vector2i in _gates:
 		_glints.forget(key)
+		gate_glints.forget(key)
 	_gates.clear()
+	_dark_gates.clear()
 	_caches.clear()
 	_full.clear()
 	_passed = NONE
@@ -226,7 +243,9 @@ func scan(built: Array[int]) -> void:
 			_gates.erase(key)
 			_caches.erase(key)
 			_full.erase(key)
+			_dark_gates.erase(key)
 			_glints.forget(key)
+			gate_glints.forget(key)
 	for stage: int in built:
 		var paths: Array[SidePath] = _simulation.labyrinth.level(stage).side_paths
 		for index: int in paths.size():
@@ -235,12 +254,17 @@ func scan(built: Array[int]) -> void:
 				_gates[key] = _add(paths[index].gate, key, false)
 				_caches[key] = _add(CACHE, key, true)
 				_glints.set_tone(key, _gold)
+				var tone: DeepglowTone = _gate_tone(paths[index].gate, sheets)
+				if tone != null:
+					gate_glints.set_tone(key, tone)
 			_refresh(key)
 
 
 ## Pulses the glints, moves the motes and brings the tip up to date.
 func animate(delta: float) -> void:
 	_glints.pulse(delta, _full)
+	_find_dark_gates()
+	gate_glints.pulse(delta, _dark_gates)
 	if _gates.is_empty():
 		return
 	_time = fposmod(_time + delta, 4096.0)
@@ -264,6 +288,50 @@ func point_at(at: Vector2) -> void:
 			_hovered = key
 			break
 	_show_tip()
+
+
+## Lists the gates of the stage shown standing in the black, while the Beacon has them glint.
+func _find_dark_gates() -> void:
+	var ambience: Ambience = _world.ambience
+	if ambience == null or not ambience.beacon.shows_side_paths():
+		if not _dark_gates.is_empty():
+			_dark_gates.clear()
+		return
+	_dark_gates.clear()
+	var stage: int = _world.shown_stage()
+	for key: Vector2i in _gates:
+		var shown: SideProp = _gates[key]
+		if key.x == stage and shown.texture != null and _unseen(shown):
+			_dark_gates[key] = shown
+
+
+## The glint colours of the gate [param id]: the first Deepglow colour its sheet's source in
+## [param dir] names, past fill and mid, with its hot and dim where the list has them. Null when
+## the source names none or cannot be read.
+static func _gate_tone(id: StringName, dir: String) -> DeepglowTone:
+	var path: String = dir + String(id) + ".px"
+	if _gate_tones.has(path):
+		return _gate_tones[path]
+	var tone: DeepglowTone = null
+	var source: FileAccess = FileAccess.open(path, FileAccess.READ)
+	while source != null and tone == null and not source.eof_reached():
+		var line: String = source.get_line()
+		if not line.begins_with("colour ") or not line.contains("="):
+			continue
+		var colour_name: String = line.get_slice("=", 1).strip_edges()
+		if colour_name in ["fill", "mid"] or not Deepglow.has_colour(colour_name):
+			continue
+		tone = DeepglowTone.new()
+		tone.colour = Deepglow.colour(colour_name)
+		tone.hot = _or_own(colour_name + "_hot", tone.colour)
+		tone.dim = _or_own(colour_name + "_dim", tone.colour)
+	_gate_tones[path] = tone
+	return tone
+
+
+## The Deepglow colour [param colour_name], or [param own] when the list has none of that name.
+static func _or_own(colour_name: String, own: Color) -> Color:
+	return Deepglow.colour(colour_name) if Deepglow.has_colour(colour_name) else own
 
 
 ## True if [param shown] stands where the world is drawn black.

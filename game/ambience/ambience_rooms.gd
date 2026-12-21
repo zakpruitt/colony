@@ -17,6 +17,9 @@ extends RefCounted
 ## The simulation is asked what a room holds only once the tick it said the room refills on has
 ## passed ([method ChamberRules.refill_tick]), never by a rule of the view's own.
 ##
+## Told every room is lit ([method light_all]), every room of the stage shown is lit and stays
+## lit, whoever comes back to it.
+##
 ## A room is named by a number: a room of the route by its index, a cache room by
 ## [constant CACHE] plus its side path's place in the level's list.
 
@@ -51,6 +54,8 @@ var questions: int = 0
 var at_once: bool = false
 
 var _following: bool = false
+## True while every room is lit.
+var _all: bool = false
 ## The stage remembered, the room the party was in at the last look, and the rooms lit.
 var _stage: int = 0
 var _maze: Labyrinth
@@ -157,7 +162,7 @@ func follow(run: Expedition, stage: int, arrived: bool, quiet: bool, tick: int) 
 	for gone: int in refilled:
 		_lit.erase(gone)
 		_awaits.erase(gone)
-		if not at_once:
+		if not at_once and not _all:
 			_stagger(gone, from, false)
 		changes += 1
 	if at_once:
@@ -217,7 +222,18 @@ static func flare_at(age: float) -> float:
 
 ## True if [param room] of the stage shown is lit (its torches may still be catching).
 func is_lit(room: int) -> bool:
-	return not _following or _lit.has(room)
+	return not _following or _all or _lit.has(room)
+
+
+## Lights every room of the stage shown, and of each stage shown after, with [param all_rooms]:
+## its lamps lit at once.
+func light_all(all_rooms: bool) -> void:
+	if all_rooms == _all:
+		return
+	_all = all_rooms
+	for depth: int in _dressed:
+		_apply(depth)
+	changes += 1
 
 
 ## How many lamps are waiting to catch or flaring.
@@ -252,7 +268,7 @@ func _apply(depth: int) -> void:
 	var dressing: Dressing = _dressed[depth]
 	for i: int in dressing.lamps.size():
 		dressing.lamps[i].lit = (
-			not _following or (depth == _stage and _lit.has(dressing.rooms[i]))
+			not _following or (depth == _stage and (_all or _lit.has(dressing.rooms[i])))
 		)
 
 
