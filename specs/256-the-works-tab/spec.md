@@ -18,7 +18,9 @@ is spec 261's.
   "Workshops that turn what the areas give into something new."
 - **R2. Before the kiln can be built.** While the kiln's area (`WorkshopDef.opened_by`) is not open, the tab
   shows the kiln's name in `faint` and one line in `soft`: "Opens with Ember Deep" (the area's name).
-- **R3. The kiln's panel.** Once it can be built, from the top:
+- **R3. The kiln's panel.** Once it can be built, in two columns as the upgrade rows lie (each
+  `ShopRow.WIDTH` wide, 12 between): at the left the heading, recipe, state, queue button, its reason and the
+  foot; at the right the level rows. In the small room every part shows with no scrolling. The parts are:
   - a heading: "Kiln" and, once built, its level's name at the right ("Woodpile");
   - the recipe on one line, with the resources' icons: "400 clay + 150 embers" then an arrow, "10 firebrick"
     and the time a batch takes now in real time ("2:00" or "1:30", `UiFormat.hours_minutes`). Each resource
@@ -91,7 +93,7 @@ for queueing. Taking a batch back. Any change to `sim/` or `data/`.
 - `game/ui/windows/works_tab.gd` (new), `game/ui/windows/shop_window.gd`
 - `tests/acceptance/test_256_the_works_tab.gd`
 - Tests that count the Camp's tabs or go round them, only there, each named in the pull request:
-  `tests/acceptance/` 059, 114, 212, 241, 251
+  `tests/acceptance/` 059, 114, 212, 225, 241, 251
 - `docs/architecture.md`, `docs/guides/ui.md`, `docs/wiki/`
 
 ## Open questions
