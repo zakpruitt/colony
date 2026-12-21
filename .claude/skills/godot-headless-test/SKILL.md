@@ -200,6 +200,13 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
   `Resource.duplicate()` copies a typed array property (`HeroClassDef.abilities`, `AbilityDef.effects`)
   by reference: `copy.abilities[3] = &"x"` changes the real class too. Give the copy its own array
   (`copy.abilities = original.abilities.duplicate()`), or set the value back before the test ends.
+- Content's id lists are shared the same way, and their order is part of what the game shows (the trip
+  panel's rows follow `Content.trip_ids()`). Put a definition in or take it out only through
+  `ColonyTest._put_content(kind, id, def)` (null to take it out), which lists the kind again as Content
+  does on loading; `harness` refuses `Content._ids` or `Content._defs` anywhere else under `tests/`.
+  When `_put_content` sorted every kind by id, `test_253`'s quick trip, put in and taken out, left the
+  trips as day, long, short, and `test_254` read "about 30 glowcaps" from the wrong row, but only when
+  the two shared a process (`test --only=test_25 --jobs=1` finds such a leak in a group; alone it passes).
 - When a test file or `sim/expedition/expedition.gd` is near gdlint's 1000 lines, gdformat may split an edited
   line in two and push it over: run `check --only=format` after every edit there. Python's `write_text` on
   Windows writes CRLF; when editing files from a script, read and write bytes.
