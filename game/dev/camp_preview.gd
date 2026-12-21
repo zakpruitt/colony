@@ -2,8 +2,11 @@ extends Node
 ## A development scene: the game with the Camp open over it, four heroes recruited onto the
 ## bench: the first and the last standing at the fire, the second out gathering (a pennant at its
 ## seat) and the third back with a sack at its feet. Every [constant PHASE] seconds it moves on
-## to the next of three looks, so a shot each phase shows each: the camp with them on the
-## Upgrades tab, the Heroes tab with the last one's sending panel open, and the camp with no one.
+## to the next of six looks, so a shot each phase shows each: the camp with them on the
+## Upgrades tab, the Heroes tab with the last one's sending panel open, the camp with no one, the
+## first at the fire saying a line ([CampTalk]), the last answering it, and the camp looked along
+## to its trophies. Three pets are found, the first going down, so two laze by the fire, and
+## every area's guardian is beaten, so all four trophies stand.
 ## Every upgrade goes from none owned to rank 1 to its top with them, a step a phase
 ## ([constant RANKS]). The kiln stands at the next of its four levels each phase, firing for the
 ## first four phases and idle for the next four, then with all its finish earned
@@ -39,6 +42,12 @@ const FIRING_TICKS: int = 1_000_000
 const FIREBRICK: int = 30
 ## The works the Works tab shows, in turn.
 const WORKS: Array[StringName] = [&"kiln", &"apothecary", &"beacon"]
+## The pets found, the first going down with the party.
+const PETS: Array[StringName] = [&"gloop", &"wick", &"singe"]
+## The line said in the talking look, answered in the next.
+const LINE: StringName = &"any_the_pot"
+## How many looks there are.
+const LOOKS: int = 6
 const NO_SAVE_PATH: StringName = &"user://camp_preview_no_save_%d.json"
 
 var main: Main
@@ -73,6 +82,9 @@ func _ready() -> void:
 	sim.gathering.restore(back, TRIP_AREA, TRIP, 0, HAUL, true)
 	sim.expedition.travel.open[&"ember_deep"] = true
 	sim.expedition.travel.open[&"old_crypt"] = true
+	sim.pets.restore(PETS, PETS[0])
+	for area: StringName in Content.area_ids():
+		sim.expedition.travel.guardians_beaten[area] = true
 	main.ui.windows.open_window(ShopWindow.ID)
 
 
@@ -88,17 +100,21 @@ func _process(delta: float) -> void:
 	main.simulation.works.restore_workshop(&"apothecary", phase % 4 + 1, held, FIRING_TICKS, fired)
 	main.simulation.works.great.restore(&"beacon", phase % 5)
 	main.simulation.works.restore_material(&"firebrick", FIREBRICK)
-	var look: int = phase % 3
+	var look: int = phase % LOOKS
 	if look == _look:
 		return
 	_look = look
 	var party: Party = main.simulation.party
 	var shop: ShopWindow = main.hud.shop
-	if look < 2 and not _away.is_empty():
+	if look != 2 and not _away.is_empty():
 		party.bench.append_array(_away)
 		_away.clear()
-	if look == 0:
+		shop.advance(0.0)
+	if look >= 3:
+		_talk(look)
+	elif look == 0:
 		shop.set_page(ShopWindow.Page.UPGRADES)
+		shop.campsite.pan_to(0.0)
 	elif look == 1:
 		shop.set_page(ShopWindow.Page.HEROES)
 		shop.advance(0.0)
@@ -110,3 +126,18 @@ func _process(delta: float) -> void:
 		shop.campsite.show_spot(work)
 		_away.append_array(party.bench)
 		party.bench.clear()
+
+
+## The talking looks: the first at the fire says [constant LINE], then the last answers it; then
+## the camp looks along to the trophies.
+func _talk(look: int) -> void:
+	var shop: ShopWindow = main.hud.shop
+	shop.set_page(ShopWindow.Page.UPGRADES)
+	var line: CampTalkDef = Content.camp_talk(LINE)
+	if look == 3:
+		shop.campsite.pan_to(0.0)
+		shop.campsite.talk.say(0, line.words)
+	elif look == 4:
+		shop.campsite.talk.say(3, line.reply)
+	else:
+		shop.campsite.pan_to(float(CampSpots.at(&"trophy_0") + CampSpots.at(&"trophy_3")) / 2.0)

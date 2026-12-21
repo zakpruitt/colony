@@ -67,6 +67,11 @@ func _talking_camp(classes: Array[StringName] = CLASSES) -> Main:
 	return main
 
 
+## Where the pet at spot [param i] stands in [param scene]: its spot, in front of the heroes.
+static func _pet_feet(scene: CampScene, i: int) -> Vector2:
+	return scene.place_of(CampPets.SPOTS[i]) + Vector2(0.0, CampPets.FRONT * CampScene.SCALE)
+
+
 # --- R1 ------------------------------------------------------------------------
 
 
@@ -174,6 +179,10 @@ func test_r2_talking() -> void:
 			# A reply: over another seat, a second after its line cleared.
 			replied += 1
 			assert_ne(heard[i].seat, heard[i - 1].seat, "a reply over another hero")
+			var cleared: float = heard[i - 1].at + SpeechBubbles.hold_for(def.words, 0.0)
+			assert_almost_eq(
+				heard[i].at - cleared, 1.0, TALK_STEP * 2.0, "a second after"
+			)
 			continue
 		lines += 1
 		assert_ne(def.id, last, "never the same line twice running")
@@ -204,29 +213,49 @@ func test_r2_talking() -> void:
 	assert_gt(said_out.size(), 20, "the others talk")
 	for each: Said in said_out:
 		assert_ne(each.seat, 1, "the hero out never speaks")
-	# Nothing while the Camp is closed, and nothing for 4 seconds after it opens again.
+	# A speaker who leaves on a trip mid-line is hushed.
+	var leaving: Main = _main(ROOM_SMALL)
+	var leaving_ids: Array[int] = _bench_classes(leaving.simulation, CLASSES)
+	var leaving_scene: CampScene = await _opened_camp(leaving)
+	leaving_scene.talk.say(0, "I am off to the hollow.")
+	leaving.hud.shop.advance(STEP)
+	assert_eq(leaving_scene.talk.line_showing(), "I am off to the hollow.", "(said)")
+	leaving.simulation.gathering.restore(leaving_ids[0], MOSSY, &"short_trip", 100_000, 10, false)
+	leaving.hud.shop.advance(STEP)
+	assert_null(leaving_scene.figures[0], "(it left)")
+	assert_eq(leaving_scene.talk.line_showing(), "", "its line ends with it")
+	assert_false(leaving_scene.talk.bubble.visible, "its bubble too")
+	# Nothing while the Camp is closed, and nothing for 4 seconds after it opens again, even
+	# with the next line due at once.
 	main.ui.windows.close_window(ShopWindow.ID)
 	var count: int = talk.said
 	for i: int in roundi(30.0 / STEP):
 		shop.advance(STEP)
 	assert_eq(talk.said, count, "nothing said while closed")
+	talk.next_in = 0.5
 	main.ui.windows.open_window(ShopWindow.ID)
-	for i: int in roundi(4.0 / STEP):
+	for i: int in roundi(4.0 / STEP) - 1:
 		shop.advance(STEP)
 		assert_eq(talk.line_showing(), "", "nothing in the first 4 seconds open")
+	for i: int in roundi(0.5 / STEP):
+		shop.advance(STEP)
+	assert_ne(talk.line_showing(), "", "then the line due")
 	# A tale comes first: the talk waits until 6 seconds after it.
 	var tale_main: Main = _main(ROOM_SMALL)
 	var tale_ids: Array[int] = _bench_classes(tale_main.simulation, CLASSES)
+	var tale_scene: CampScene = await _opened_camp(tale_main)
+	tale_scene.talk.next_in = 100.0
 	tale_main.simulation.gathering.restore(
 		tale_ids[0], CLAYPITS, &"short_trip", 0, 10, true, &"", 0, &"claypits_hounds"
 	)
-	var tale_scene: CampScene = await _opened_camp(tale_main)
-	var tales: CampTales = tale_scene.tales
-	assert_gte(tales.speaking, 0, "(the tale is told)")
-	var said_tale: Array[Said] = _lines_heard(tale_scene.talk, 40.0, tale_scene)
+	tale_main.hud.shop.advance(STEP)
+	assert_gte(tale_scene.tales.speaking, 0, "(the tale is told)")
+	tale_scene.talk.next_in = 0.0
+	var said_tale: Array[Said] = _lines_heard(tale_scene.talk, 20.0, tale_scene)
 	assert_gt(said_tale.size(), 0, "talk after the tale")
 	if not said_tale.is_empty():
-		assert_gte(said_tale[0].at, CampTales.SECONDS + 6.0, "not before 6 seconds after it")
+		var after: float = CampTales.SECONDS + 6.0
+		assert_almost_eq(said_tale[0].at, after, 0.5, "6 seconds after it, the line due")
 
 
 # --- R3 ------------------------------------------------------------------------
@@ -245,11 +274,11 @@ func test_r3_pets_at_camp() -> void:
 	if figure == null:
 		return
 	assert_eq(figure.pet_id, WICK, "the pet not going down")
-	assert_eq(figure.position, scene.place_of(&"pet_0"), "at pet_0")
+	assert_eq(figure.position, _pet_feet(scene, 0), "at pet_0")
 	assert_eq(figure.scale, Vector2.ONE * CampScene.SCALE, "at the scene's scale")
 	assert_true(scene.is_ancestor_of(figure), "in the scene")
 	assert_lt(CampSpots.at(&"seat_3"), CampSpots.at(&"pet_0"), "right of the seats")
-	assert_lt(CampSpots.at(&"pet_2"), CampSpots.at(&"tent_right"), "left of the right tent")
+	assert_gt(CampSpots.at(&"pet_0"), CampSpots.at(&"tent_right"), "by the right tent's far side")
 	# It idles at the camp's pace, with the scene.
 	var habits: int = figure.habits
 	for i: int in roundi(14.0 / STEP):
@@ -260,13 +289,13 @@ func test_r3_pets_at_camp() -> void:
 	main.hud.shop.advance(STEP)
 	assert_eq(pets.figures.size(), 1, "still one")
 	assert_eq(pets.figures[0].pet_id, GLOOP, "now Gloop")
-	assert_eq(pets.figures[0].position, scene.place_of(&"pet_0"), "at pet_0")
+	assert_eq(pets.figures[0].position, _pet_feet(scene, 0), "at pet_0")
 	assert_false(is_instance_valid(figure), "the other's figure is gone")
 	sim.pets.restore([GLOOP, WICK] as Array[StringName], &"")
 	main.hud.shop.advance(STEP)
 	assert_eq(pets.figures.size(), 2, "both at camp")
 	assert_eq(pets.figures[1].pet_id, WICK, "in the pets' order")
-	assert_eq(pets.figures[1].position, scene.place_of(&"pet_1"), "at pet_1")
+	assert_eq(pets.figures[1].position, _pet_feet(scene, 1), "at pet_1")
 	# The tip and the click.
 	_frame(main, 0)
 	await _frames()
@@ -277,6 +306,11 @@ func test_r3_pets_at_camp() -> void:
 	main.hud.shop.set_page(ShopWindow.Page.UPGRADES)
 	_frame(main, 0)
 	await _frames()
+	for pet_box: Control in pets.boxes:
+		for seat_box: Control in scene.figure_boxes:
+			if pet_box.visible and seat_box.visible:
+				var meets: bool = pet_box.get_rect().intersects(seat_box.get_rect())
+				assert_false(meets, "%s meets no hero's %s" % [pet_box.name, seat_box.name])
 	_click(main, box)
 	assert_eq(main.hud.shop.page(), ShopWindow.Page.PETS, "a click shows the Pets tab")
 
@@ -347,12 +381,14 @@ func test_r5_cost() -> void:
 	var placed: int = scene.placings
 	var pet_moves: int = scene.pets.advances
 	var talk_moves: int = scene.talk.advances
+	var pets_made: int = scene.pets.made
 	assert_eq(scene.pets.figures.size(), 2, "(two pets at camp)")
 	assert_eq(scene.trophies.standing().size(), 1, "(a trophy stands)")
 	for i: int in 120:
 		shop.advance(STEP)
 	assert_eq(scene.pets.advances - pet_moves, 120, "open, the pets idle every frame")
 	assert_eq(scene.talk.advances - talk_moves, 120, "and the talk counts down")
+	assert_eq(scene.pets.made, pets_made, "the pets at camp are not listed again")
 	assert_eq(scene.talk.line_showing(), "", "(still between lines)")
 	assert_eq(Performance.get_monitor(Performance.OBJECT_NODE_COUNT), nodes, "no node made")
 	assert_eq(SpeechBubble.measures, measures, "no words measured")

@@ -44,13 +44,15 @@ var rng := RandomNumberGenerator.new()
 var last_said: StringName = &""
 var said: int = 0
 var advances: int = 0
+## Seconds until the next line may begin.
+var next_in: float = 0.0
 
 var _simulation: Simulation
 var _scene: CampScene
 ## Every line, made once.
 var _lines: Array[CampTalkDef] = []
-## Seconds until the next line may begin.
-var _wait: float = 0.0
+## The tick of the last wipe heard, or -1 with none.
+var _wiped_tick: int = -1
 ## Seconds since a tale last showed.
 var _since_tale: float = INF
 ## The seat the bubble stands over, or -1 while none shows.
@@ -79,20 +81,26 @@ func setup(simulation: Simulation, scene: CampScene) -> void:
 	bubble = SpeechBubble.new()
 	bubble.visible = false
 	add_child(bubble)
-	_wait = _gap()
+	next_in = _gap()
 
 
 ## The Camp opens: whatever was said is gone, and nothing is said for [constant OPEN_HUSH].
 func opened() -> void:
 	_hush()
 	_reply = ""
-	_wait = maxf(_wait, OPEN_HUSH)
+	next_in = maxf(next_in, OPEN_HUSH)
+
+
+## The party was beaten on tick [param tick]: the camp talks of it for
+## [constant WIPE_TALK_SECONDS] of play. The Camp window's listener tells it, open or not.
+func wiped_at(tick: int) -> void:
+	_wiped_tick = tick
 
 
 ## Moves the talk on by [param delta] seconds.
 func advance(delta: float) -> void:
 	advances += 1
-	_wait -= delta
+	next_in -= delta
 	if _scene.tales.speaking >= 0:
 		_since_tale = 0.0
 		if _seat >= 0 or _reply != "":
@@ -105,12 +113,14 @@ func advance(delta: float) -> void:
 			_place()
 			return
 		_hush()
+		if _reply != "":
+			return
 	if _reply != "":
 		_reply_in -= delta
 		if _reply_in <= 0.0:
 			_answer()
 		return
-	if _wait > 0.0 or _since_tale < AFTER_TALE:
+	if next_in > 0.0 or _since_tale < AFTER_TALE:
 		return
 	_speak()
 
@@ -137,7 +147,7 @@ func _gap() -> float:
 
 ## A hero at the fire says a line that fits it, if any does.
 func _speak() -> void:
-	_wait = _gap()
+	next_in = _gap()
 	var seats: Array[int] = _seats_at_fire()
 	if seats.is_empty():
 		return
@@ -202,10 +212,9 @@ func _true_now() -> Array[bool]:
 		and fought.y >= 0
 		and ChamberRules.is_guardians(run.labyrinth, Content.area(run.area), fought.x, fought.y)
 	)
-	var fell: int = run.revive_tick - Combatant.seconds_to_ticks(Expedition.REVIVE_SECONDS)
 	now[CampTalkDef.When.WIPED] = (
-		run.revive_tick > 0
-		and _simulation.tick - fell <= Combatant.seconds_to_ticks(WIPE_TALK_SECONDS)
+		_wiped_tick >= 0
+		and _simulation.tick - _wiped_tick <= Combatant.seconds_to_ticks(WIPE_TALK_SECONDS)
 	)
 	now[CampTalkDef.When.RESTING] = run.state == Expedition.State.RESTING
 	now[CampTalkDef.When.DEEPEST] = (
@@ -248,7 +257,7 @@ func _show(seat: int, text: String) -> void:
 
 ## Stands the bubble over its speaker at the pan now, inside the scene.
 func _place() -> void:
-	if _seat < 0 or _seat >= _scene.seated.size():
+	if _seat < 0 or _seat >= _scene.figures.size() or _scene.figures[_seat] == null:
 		_hush()
 		return
 	var feet: Vector2 = _scene.place_of(CampScene.SEAT_SPOTS[_seat])

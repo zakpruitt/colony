@@ -16,8 +16,11 @@ signal picked
 
 ## Where the pets at camp stand, in order.
 const SPOTS: Array[StringName] = [&"pet_0", &"pet_1", &"pet_2"]
-## A pet's box for the mouse, in sprite pixels about its feet.
-const BOX: Rect2 = Rect2(-6, -12, 12, 13)
+## Sprite pixels below the ground line a pet stands: in front of what stands by the right tent,
+## clear of the heroes' boxes and over no name.
+const FRONT: float = 6.0
+## A pet's box for the mouse, in sprite pixels about its feet: about its ink.
+const BOX: Rect2 = Rect2(-5, -10, 10, 11)
 
 ## The figures standing, in spot order.
 var figures: Array[PetFigure] = []
@@ -64,13 +67,14 @@ func add_tips(tips: UiTip) -> void:
 func refresh() -> void:
 	if _simulation == null:
 		return
-	var found: Array[StringName] = _simulation.pets.found()
+	var pets: Pets = _simulation.pets
 	_seen.begin()
-	_seen.see(_simulation.pets.fielded)
-	for id: StringName in found:
-		_seen.see(id)
+	_seen.see(pets.fielded)
+	for id: StringName in Content.pet_ids():
+		_seen.see(pets.has(id))
 	if not _seen.changed():
 		return
+	var found: Array[StringName] = pets.found()
 	for figure: PetFigure in figures:
 		figure.free()
 	figures.clear()
@@ -110,7 +114,7 @@ func place() -> void:
 		boxes[i].visible = shown
 		if not shown:
 			continue
-		var feet: Vector2 = _scene.place_of(SPOTS[i])
+		var feet: Vector2 = _scene.place_of(SPOTS[i]) + Vector2(0.0, FRONT * CampScene.SCALE)
 		figures[i].position = feet
 		boxes[i].position = feet + BOX.position * CampScene.SCALE
 		boxes[i].size = BOX.size * CampScene.SCALE
